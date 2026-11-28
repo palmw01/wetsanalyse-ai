@@ -28,6 +28,9 @@ class LijstSoort:
     eenheid: tuple[str, str]
     #: Waar de lijst vandaan komt, in woorden onder de lijst.
     bron: str
+    #: Een tweede weergave in het paneel, naast de rijen (`Lijst.graaf`): "kennisgraaf" is de hele kennisgraaf in de
+    #: bestaande graafweergave van de werkplek. Leeg: alleen de rijen.
+    graaf: str = ""
 
 
 LIJSTEN: tuple[LijstSoort, ...] = (
@@ -45,7 +48,7 @@ LIJSTEN: tuple[LijstSoort, ...] = (
                ("connector", "connectors"), "het register van de bronconnectors"),
     LijstSoort("graaf", "Stand van de kennisgraaf",
                "Hoeveel regelingen, artikelen, annotatielagen en begrippenkaders de kennisgraaf heeft",
-               ("telling", "tellingen"), "de kennisgraaf"),
+               ("telling", "tellingen"), "de kennisgraaf", graaf="kennisgraaf"),
 )
 NAMEN: tuple[str, ...] = tuple(s.naam for s in LIJSTEN)
 
@@ -99,6 +102,8 @@ class Lijst(BaseModel):
     kenmerken: list[Kenmerk] = Field(default_factory=list)
     rijen: list[LijstRij] = Field(default_factory=list)
     toelichting: str = ""
+    #: De tweede weergave in het paneel (`LijstSoort.graaf`): "kennisgraaf", of leeg.
+    graaf: Literal["", "kennisgraaf"] = ""
 
 
 def eenheid_bij(lijst: Lijst | dict, aantal: int) -> str:

@@ -287,7 +287,8 @@ export function Graaf({ stand, zichtbaar, groot, onGroot, kopActie, onOnderwerp,
           <div className="flex flex-col items-start gap-2">
           <div className="flex w-full items-start justify-between gap-2">
             <GraafZoek model={model} verborgen={context.verborgen} gekozen={gekozen} onKies={(id) => kies(id)} onWijs={wijsAan} />
-            <div role="group" aria-label="Wat de graaf toont" className="pointer-events-auto flex shrink-0 rounded-knop border border-line bg-paper/95 p-0.5 shadow-kaart">
+            {/* Zonder antwoord (`/graaf`) is er alleen de hele kennisgraaf: dan geen schakelaar. */}
+            {stand.metAntwoord && <div role="group" aria-label="Wat de graaf toont" className="pointer-events-auto flex shrink-0 rounded-knop border border-line bg-paper/95 p-0.5 shadow-kaart">
               {/* Mobiel kort, zodat het zoekveld ernaast leesbaar blijft; de volle naam staat in het label. */}
               {(["antwoord", "kennisgraaf"] as const).map((b) => <button key={b} type="button" aria-pressed={bereik === b}
                 aria-label={b === "antwoord" ? benaming.naam : "Hele kennisgraaf"}
@@ -295,7 +296,7 @@ export function Graaf({ stand, zichtbaar, groot, onGroot, kopActie, onOnderwerp,
                 className={`focus-ring min-h-8 rounded-knop-xs px-3 text-xs coarse:min-h-11 ${bereik === b ? "bg-lint text-paper" : "text-muted hover:text-lint"}`}>
                 <span className="sm:hidden">{b === "antwoord" ? benaming.kort : "Alles"}</span>
                 <span className="hidden sm:inline">{b === "antwoord" ? benaming.naam : "Hele kennisgraaf"}</span></button>)}
-            </div>
+            </div>}
           </div>
           {/* Zolang er een keuze is: de weg terug naar het begin, onder het zoekveld. */}
           {gekozen && focus && <button type="button" onClick={naarAntwoord} data-testid="graaf-terug"
