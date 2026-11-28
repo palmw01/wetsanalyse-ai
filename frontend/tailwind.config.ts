@@ -86,7 +86,15 @@ const config: Config = {
       maxWidth: {
         prose: "72ch",
       },
+      backgroundImage: {
+        // De glans over de lopende stap van het denkproces (zoals Claude): een lichtere band die door de tekst schuift.
+        glans: "linear-gradient(90deg, rgb(var(--muted)) 0%, rgb(var(--muted)) 40%, rgb(var(--muted) / 0.35) 50%, rgb(var(--muted)) 60%, rgb(var(--muted)) 100%)",
+      },
       keyframes: {
+        glans: {
+          "0%": { backgroundPosition: "100% 0" },
+          "100%": { backgroundPosition: "0% 0" },
+        },
         rise: {
           "0%": { opacity: "0", transform: "translateY(8px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
@@ -104,6 +112,7 @@ const config: Config = {
       },
       animation: {
         rise: "rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both",
+        glans: "glans 2s linear infinite",
         onbepaald: "onbepaald 1.4s ease-in-out infinite",
         verschijn: "verschijn 0.2s ease-out 0.25s both",
       },

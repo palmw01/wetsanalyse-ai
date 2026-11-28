@@ -360,7 +360,8 @@ try {
   assert.equal(advice.context.bron_iri, "urn:lid1");
   // Live: het tool_execution-event staat niet los in beeld, de statusregel wel, in het denkproces.
   assert.equal(await page.getByText("geraadpleegd", { exact: false }).count(), 0, "geen tweede spoorblok");
-  await page.getByRole("button", { name: "Denkproces" }).last().click();
+  // Het denkproces staat ingeklapt (ook als de beurt nog loopt en de kop de laatste stap is): de kop opent het.
+  await page.locator("[data-tour=denkproces] button[aria-expanded]").last().click();
   await page.getByText("Lex · leest een annotatie", { exact: false }).last().waitFor();
   assert.equal(await page.getByText("get_annotatie", { exact: false }).count(), 0);
   await page.getByRole("button", { name: "Sluiten", exact: true }).last().click();
