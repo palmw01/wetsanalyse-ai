@@ -17,6 +17,7 @@ from pydantic import BaseModel
 
 from .. import berichten as svc
 from ..auth import require_client
+from ..grenzen import INT4_MAX
 from .auth import actieve_userid
 
 router = APIRouter(
@@ -85,7 +86,7 @@ async def post_lees_alles(userid: str = Depends(actieve_userid)):
 @router.get("", response_model=BerichtenPaginaOut)
 async def get_berichten(
     userid: str = Depends(actieve_userid),
-    pagina: int = Query(default=1, ge=1),
+    pagina: int = Query(default=1, ge=1, le=INT4_MAX),
     per_pagina: int = Query(default=20, ge=1, le=100),
     ongelezen: bool = Query(default=False),
 ):

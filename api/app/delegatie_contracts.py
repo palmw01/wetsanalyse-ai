@@ -22,6 +22,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+from .grenzen import INT4_MAX
+
 Soort = Literal["regie", "subagent"]
 Opdracht = Literal["bronnen", "annoteren", "subagent"]
 DelegatieStatus = Literal["loopt", "wacht", "klaar", "gestopt", "mislukt"]
@@ -40,7 +42,7 @@ class DelegatieStart(BaseModel):
     opdracht: Opdracht
     plan_id: str = Field(pattern=r"^[A-Za-z0-9]{8,64}$")
     plan: dict = Field(default_factory=dict)
-    budget_aandeel: int = Field(default=0, ge=0)
+    budget_aandeel: int = Field(default=0, ge=0, le=INT4_MAX)
     #: `wacht`: het plan staat klaar, maar er draait nog niets (meer subagents wachten op de bevestiging, §A5).
     status: Literal["loopt", "wacht"] = "loopt"
 
