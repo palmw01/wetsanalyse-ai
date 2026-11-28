@@ -10,7 +10,12 @@ test("een productie-URL wordt geweigerd", () => {
 
 test("paden: alleen de BFF, en niet wat een accounttoken niet mag", () => {
   controleerPad("/api/werkgebieden");
-  for (const pad of ["/v1/admin/users", "/api/../v1", "/api/auth/csrf", "/api/admin/api-tokens", "/api/account/2fa/begin"]) {
+  controleerPad("/api/gesprekken?limit=200&offset=0");
+  controleerPad("/api/annotatie/v2/weergave?bron_iri=urn%3Abwb%3Ax&vorm=lijst");
+  for (const pad of ["/v1/admin/users", "/api/../v1", "/api/auth/csrf", "/api/admin/api-tokens", "/api/account/2fa/begin",
+    // Wat `fetch` normaliseert, mag de controle niet als tekst lezen.
+    "/api/gesprekken/x/%2e%2e/%2e%2e/werkgebieden/W", "/api/admin/%2e/api-tokens", "/api/gesprekken/x/%2E%2e/y",
+    "/api/gesprekken/x\\..\\..\\werkgebieden\\W"]) {
     assert.throws(() => controleerPad(pad), Error, pad);
   }
 });

@@ -46,3 +46,8 @@ def zoek_bwb_id(afkorting: str, artikelnummer: str) -> str | None:
         boek, sep, _ = artikelnummer.partition(":")
         return _BW_BOEKEN.get(boek) if sep else None
     return AFKORTING_BWB.get(afkorting)
+
+
+def is_bw_boek(bwb_id: str) -> bool:
+    """Of de regeling een boek van het Burgerlijk Wetboek is (daar heet een ander boek gewoon "Boek 1")."""
+    return bwb_id in _BW_BOEKEN.values()

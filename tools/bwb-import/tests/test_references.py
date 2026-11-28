@@ -120,6 +120,45 @@ def test_verwijzing_naar_de_eigen_regeling_blijft_intern() -> None:
     assert _ankers("zie artikel 9. Van de Wet is geen sprake") == ["artikel 9"]
 
 
+def test_een_artikel_van_een_andere_regeling_is_geen_eigen_artikel() -> None:
+    """De open verwijzingen van 28 nov 2026: elk was een artikel van een richtlijn, verordening of verdrag."""
+    assert _ankers("bedoeld in artikel 51 van die richtlijn.") == []
+    assert _ankers("artikel 44j, derde lid, van die wet is toegepast") == []
+    assert _ankers("bedoeld in artikel 160sexdecies lid 1 van richtlijn (EU) 2017/1132") == []
+    assert _ankers("de grondslag van artikel 54, lid 3, sub g) van het Verdrag betreffende") == []
+    assert _ankers("de handelingen bedoeld in artikel 169, punten a) en b), van BTW-richtlijn 2006;") == []
+    assert _ankers("bedoeld in artikel 288 bis, eerste lid, van de BTW-richtlijn 2006.") == []
+    assert _ankers("de artikelen 2.22, tweede lid, en 3.18, tweede lid, Benelux-verdrag inzake") == []
+    assert _ankers("artikel 28, derde lid, Auteurswet 1912") == []
+    # Een jaartal is geen boeknummer.
+    assert _ankers("artikel 2, onder 1, van Richtlijn 2014/60/EU van het Europees Parlement") == []
+    assert _ankers("het bestanddeel, genoemd in artikel 69, onderdeel a, onder vi, van die verordening") == []
+    # "6A" is het nummer, niet "artikel 6" van de eigen regeling.
+    assert _ankers("een pensioenregeling als bedoeld in artikel 6A van de Wet loonbelasting BES.") == []
+    # Wat geen regeling noemt, blijft van de eigen regeling.
+    assert _ankers("artikel 9 van overeenkomstige toepassing") == ["artikel 9"]
+    assert _ankers("artikel 5 van deze wet") == ["artikel 5"]
+
+
+def test_een_boek_van_het_burgerlijk_wetboek_kiest_de_regeling() -> None:
+    (bw2,) = detect_textual_references(
+        "als bedoeld in artikel 86c van boek 2 van het Burgerlijk Wetboek, welker", eigen_bwb_id="BWBR0001827"
+    )
+    assert (bw2.doel_bwb_id, bw2.doel_artikel) == ("BWBR0003045", "86c")
+    # Binnen het BW heet een ander boek gewoon "Boek 1".
+    (bw1,) = detect_textual_references("artikel 427 lid 1 van Boek 1", eigen_bwb_id="BWBR0002761")
+    assert (bw1.doel_bwb_id, bw1.doel_artikel) == ("BWBR0002656", "427")
+    # In het Rv is "boek 3" een eigen boek, met doorlopende artikelnummers.
+    (rv,) = detect_textual_references("artikel 5 van boek 3", eigen_bwb_id="BWBR0001827")
+    assert (rv.doel_bwb_id, rv.doel_artikel) == ("BWBR0001827", "5")
+
+
+def test_een_afkorting_achter_de_opsomming_geldt_voor_het_eerste_nummer() -> None:
+    (bw,) = detect_textual_references("de artikelen 2:149 en 2:259 BW", eigen_bwb_id="BWBR0024096")
+    assert (bw.doel_bwb_id, bw.doel_artikel) == ("BWBR0003045", "149")
+    assert _ankers("artikel 4 en artikel 5") == ["artikel 4", "artikel 5"]
+
+
 def test_artikelnummer_wordt_niet_afgekapt() -> None:
     """Met één letter werd "artikel 30fa" artikel 30f en "artikel 53ter" artikel 53t."""
     assert _ankers("artikel 30fa, eerste lid") == ["artikel 30fa"]
