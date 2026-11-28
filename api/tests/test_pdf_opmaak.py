@@ -236,3 +236,37 @@ def test_elke_pagina_noemt_het_echte_totaal():
     totaal = pdf_opmaak.aantal_paginas(pdf)
     gewone = [p for p in paginas if not p["titelblad"]]
     assert gewone and all(p["nummer"] == f"Pagina {p['pagina']} van {totaal}" for p in gewone)
+
+
+def _elke_stijl() -> list[tuple[str, str]]:
+    """Elke stijl die `render` kent één keer, met de markeringen vóór een citaat en een stijl die hij niet kent."""
+    T = pdf_opmaak.TITELBLAD
+    return [(T + "titel", "Proef"), (T + "rij", "Status: Concept"), (pdf_opmaak.PAGINA, ""), (pdf_opmaak.INHOUD, ""),
+            (pdf_opmaak.PAGINA, ""), ("Heading1", "1. Hoofdstuk"), (pdf_opmaak.PLAATS, "Hoofdstuk 1 › § 2"),
+            ("Heading2", "Artikel 9"), (pdf_opmaak.BLOK_BEGIN, ""), ("Heading3", "Lid 1"), ("BodyText", "In een blok."),
+            (pdf_opmaak.BLOK_EIND, ""), (pdf_opmaak.SPANS, "[[0, 4, 1, \"Rechtssubject\"], [0, 9, 2, \"Rechtsbetrekking\"]]"),
+            ("Citaat", "Deze wet geldt."), ("Citaat", "Zonder markering."), ("Waarschuwing", "Pas op."),
+            (pdf_opmaak.MARKERING + "Rechtssubject", "1 · Rechtssubject"), (pdf_opmaak.TOELICHTING, "Uitleg."),
+            ("Heading4", "Kop vier"), ("Voorstel", "Een voorstel."), ("Code", "x = 1"), ("Onbekend", "Valt terug."),
+            (pdf_opmaak.PAGINA, ""), (pdf_opmaak.BEGRIP, "belastingschuldige"), ("Meta", "Concept")]
+
+
+def test_elke_stijl_krijgt_haar_eigen_vorm_en_plek():
+    """Karakterisering van `render` (complexiteitsronde 28 nov 2026): welke alinea's er uit welke regels ontstaan, met hun
+    stijl, op welke pagina, en welke koppen in de inhoudsopgave en de kopregel komen."""
+    spoor: list[dict] = []
+    paginas: list[dict] = []
+    pdf = pdf_opmaak.render(_elke_stijl(), titel="Proef", voet="Voet", spoor=spoor, paginas=paginas)
+    assert [(s["pagina"], s["stijl"], s["bovenaan"], s["tekst"], s["inhoud"]) for s in spoor] == [
+        (3, "Heading1", True, "1. Hoofdstuk", True), (3, "Plaats", False, "", False),
+        (3, "Heading2", False, "Artikel 9", True), (3, "Heading3", False, "Lid 1", False),
+        (3, "BodyText", False, "", False), (3, "CitaatBanen", False, "", False), (3, "Citaat", False, "", False),
+        (3, "Waarschuwing", False, "", False), (3, "Rechtssubject", False, "", False),
+        (3, "Toelichting", False, "", False), (3, "Heading4", False, "", False), (3, "Voorstel", False, "", False),
+        (3, "Code", False, "", False), (3, "Markering", False, "", False),
+        (4, "Begrip", True, "belastingschuldige", True), (4, "Meta", False, "", False)]
+    assert [(p["pagina"], p["titelblad"], p["kopregel"]) for p in paginas] == [
+        (1, True, ""), (2, False, "Proef"), (3, False, "Proef · 1. Hoofdstuk"),
+        (4, False, "Proef · 1. Hoofdstuk")]
+    assert {p["nummer"] for p in paginas if not p["titelblad"]} == {"Pagina 2 van 4", "Pagina 3 van 4", "Pagina 4 van 4"}
+    assert pdf_opmaak.aantal_paginas(pdf) == 4
