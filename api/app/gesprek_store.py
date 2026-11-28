@@ -276,18 +276,13 @@ class GesprekStore:
 
     @staticmethod
     async def _bericht_van_run(conn, gesprek_id: str, run_id: str) -> Bericht | None:
-        """Staat de uitkomst van deze run er al? Kijkt alleen naar de staart van het gesprek: een
-        run schrijft aan het eind van zijn eigen beurt, dus verder terug zoeken heeft geen zin."""
-        rows = (await conn.execute(
-            select(db.gesprek_berichten)
-            .where(db.gesprek_berichten.c.gesprek_id == gesprek_id)
-            .order_by(db.gesprek_berichten.c.id.desc())
-            .limit(20)
-        )).fetchall()
-        for row in rows:
-            if (row._mapping["inhoud"] or {}).get("run_id") == run_id:
-                return _bericht_uit_row(row)
-        return None
+        """Staat de uitkomst van deze run er al? Op de kolom `run_id` (met de unieke index), dus ook als er intussen
+        meer berichten bij kwamen: eerst keek dit alleen naar de laatste twintig, en een late herhaling werd een 500."""
+        row = (await conn.execute(
+            select(db.gesprek_berichten).where(db.gesprek_berichten.c.gesprek_id == gesprek_id,
+                                               db.gesprek_berichten.c.run_id == run_id)
+        )).first()
+        return _bericht_uit_row(row) if row is not None else None
 
     async def voeg_bericht_toe(self, gesprek_id: str, inv: BerichtInvoer) -> Bericht:
         """Voeg één beurt toe. Append-only, behalve dat een `run_id` maar één keer mag landen.
@@ -329,7 +324,10 @@ class GesprekStore:
                 bestaand = await self._bericht_van_run(conn, gesprek_id, inv.run_id)
                 if bestaand is not None:
                     return bestaand
-                raise
+                # De index is globaal: deze run_id staat in een ander gesprek. Dat is een fout van de aanroeper, geen 500,
+                # en het andere bericht geven we niet terug.
+                raise HTTPException(409, {"fout": "run_id_elders",
+                                          "melding": "Deze run_id hoort al bij een ander gesprek."}) from None
             # Bump het gesprek zodat de sidebar-sortering (updated desc) meeloopt.
             await conn.execute(
                 update(db.gesprekken)

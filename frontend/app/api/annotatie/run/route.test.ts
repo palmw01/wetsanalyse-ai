@@ -71,6 +71,24 @@ describe("[R12] POST /api/annotatie/run – de eigenaarscontrole", () => {
     expect(naarAgent(aanroepen)).toEqual([]);
   });
 
+  it("telt een ander 2xx-pad onder /v1/gesprekken/ niet als eigen gesprek", async () => {
+    const aanroepen = upstream(() => Response.json({ aantal: 3 }));
+
+    const res = await route.POST(start({ conversation_id: "telling", question: "x" }));
+
+    expect(res.status).toBe(404);
+    expect(naarAgent(aanroepen)).toEqual([]);
+  });
+
+  it("weigert een gespreks-id buiten de vorm van de api zonder iets te vragen", async () => {
+    const aanroepen = upstream(() => Response.json({ id: "g1/berichten" }));
+
+    const res = await route.POST(start({ conversation_id: "g1/berichten", question: "x" }));
+
+    expect(res.status).toBe(404);
+    expect(aanroepen).toEqual([]);
+  });
+
   it("leest een storing bij de api niet als een onbekend gesprek, en start ook dan niets", async () => {
     const aanroepen = upstream(() => Response.json({ detail: "even weg" }, { status: 503 }));
 

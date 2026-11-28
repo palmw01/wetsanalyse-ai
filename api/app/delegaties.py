@@ -36,7 +36,7 @@ async def get_delegaties(werkgebied_id: str | None = Query(None, max_length=64),
 
 @router.get("/{delegatie_id}", response_model=Delegatie)
 async def get_delegatie(delegatie_id: str, user_id: str = Depends(actieve_userid)):
-    return await store.haal(delegatie_id)
+    return await store.haal(delegatie_id, user_id)
 
 
 @router.patch("/{delegatie_id}", response_model=Delegatie)

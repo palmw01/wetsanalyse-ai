@@ -497,7 +497,8 @@ class BerichtInvoer(BaseModel):
     annotatie_doel: AnnotatieDoel | None = None
     # Een beurt levert er hooguit enkele tientallen; de grens is een vangnet, geen verwachting.
     tool_executions: list[dict] = Field(default_factory=list, max_length=200)
-    run_id: str = ""
+    # De kolom is String(64): langer was een 500 op Postgres in plaats van een 422.
+    run_id: str = Field(default="", max_length=64)
     reeks: ReeksPlek | None = None
     artefact: Artefact | None = None
     bevestiging: Bevestiging | None = None

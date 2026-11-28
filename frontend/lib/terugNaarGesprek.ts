@@ -9,7 +9,7 @@
 export const VANUIT_PARAM = "vanuit";
 
 /** Een gesprek-id zoals de api ze maakt (hex), zonder iets wat in een url of pad iets anders zou betekenen. */
-const GESPREK_ID = /^[A-Za-z0-9_-]{1,64}$/;
+export const GESPREK_ID =/^[A-Za-z0-9_-]{1,64}$/;
 
 /** De link naar een volle pagina, met het gesprek erbij als dat er is. De rest van de link blijft letterlijk staan
  *  (geen herschrijving van de query); het id is gecontroleerd, dus het hoeft niet gecodeerd. */

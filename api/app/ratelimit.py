@@ -11,6 +11,7 @@ zijn wél DB-/provenance-gebaseerd en daarmee accuraat over replica's heen.
 
 from __future__ import annotations
 
+import logging
 import time
 from collections import defaultdict, deque
 from dataclasses import dataclass
@@ -19,6 +20,8 @@ from fastapi import Depends, HTTPException, status
 
 from .auth import require_admin, require_client
 from .config import get_settings
+
+logger = logging.getLogger(__name__)
 
 _hits: dict[str, deque[float]] = defaultdict(deque)
 
@@ -83,12 +86,15 @@ def rate_limited_client(client_id: str = Depends(require_client)) -> str:
 # Het IP komt van de BFF (`vertrouwd_client_ip` in `routers/auth.py`); zonder vertrouwd IP valt de sleutel terug op
 # de userid alleen.
 #
-# Daarnaast een globale teller op de missers, op een veelvoud van de limiet per sleutel: legitiem verkeer over veel
-# gebruikers past er ruim in, maar een password-spray over veel userids of IP's raakt alsnog dit plafond. Die teller
-# begrenst ook hoeveel sleutels er per venster bij kunnen komen (`_MAX_KEYS`). In-process (per replica), dus
-# defense-in-depth – echte bescherming hoort op de proxy/WAF.
+# Daarnaast een teller per client-IP over alle userids heen, op een veelvoud van de limiet per sleutel: een
+# password-spray vanaf één adres raakt dat plafond, legitiem verkeer niet. Bewust géén globale teller die weigert:
+# die liet iedereen buitensluiten met een paar honderd foute pogingen per minuut (review api, 28 nov 2026). Een spray
+# over veel adressen remt de proxy/WAF; hier wordt het globale aantal missers alleen gelogd. In-process (per
+# replica), dus defense-in-depth.
 _LOGIN_GLOBAL_FACTOR = 20
 _LOGIN_GLOBAAL = "login:__global__"
+_LOGIN_IP = "login-ip:"
+_LOGIN_PREFIXEN = ("login:", _LOGIN_IP)
 
 
 @dataclass(frozen=True)
@@ -105,23 +111,45 @@ def _login_sleutel(userid: str, client_ip: str | None) -> str:
     return f"login:{client_ip or '-'}|{userid.strip().lower()}"
 
 
+def _login_ruimte(now: float, window_s: float) -> None:
+    """Een volle tabel mag de login niet dichtzetten (dat deed eerst de globale teller): eerst vegen, en blijft hij vol,
+    dan wijken de oudste login-sleutels. Wie de tabel vult, verliest zo zijn eigen oude tellingen, niet de toegang van
+    een ander."""
+    if len(_hits) < _MAX_KEYS:
+        return
+    _sweep(now, window_s)
+    for key in [k for k in _hits if k.startswith(_LOGIN_PREFIXEN)]:
+        if len(_hits) < _MAX_KEYS:
+            break
+        del _hits[key]
+
+
 def login_allowed(userid: str, client_ip: str | None = None) -> Inlogpoging | None:
-    """Brute-force-rem op de login-verificatie: per (client-IP, userid) ÉN een ruimere globale teller, beide op
-    missers. Geeft de poging terug, of None als de rem dicht is (dan telt er niets). Hergebruikt de
-    muterende-rate-knoppen (`WETSANALYSE_RATE_LIMIT_MAX`/`_WINDOW`); 0 = uit. In-process (per replica)."""
+    """Brute-force-rem op de login-verificatie: per (client-IP, userid) ÉN, met een vertrouwd IP, per client-IP over
+    alle userids, beide op missers. Geeft de poging terug, of None als de rem dicht is (dan telt er niets). Hergebruikt
+    de muterende-rate-knoppen (`WETSANALYSE_RATE_LIMIT_MAX`/`_WINDOW`); 0 = uit. In-process (per replica)."""
     s = get_settings()
     if s.rate_limit_max <= 0:
         return Inlogpoging()
     now = time.monotonic()
-    grenzen = (
-        (_login_sleutel(userid, client_ip), s.rate_limit_max),
-        (_LOGIN_GLOBAAL, s.rate_limit_max * _LOGIN_GLOBAL_FACTOR),
-    )
-    # Eerst beide toetsen, dan pas tellen: een poging die op de ene grens strandt, telt ook op de andere niet.
+    grenzen = [(_login_sleutel(userid, client_ip), s.rate_limit_max)]
+    if client_ip:
+        grenzen.append((_LOGIN_IP + client_ip, s.rate_limit_max * _LOGIN_GLOBAL_FACTOR))
+    _login_ruimte(now, s.rate_limit_window_s)
+    # Eerst alle toetsen, dan pas tellen: een poging die op de ene grens strandt, telt ook op de andere niet.
     if not all(_ruimte(sleutel, grens, s.rate_limit_window_s, now) for sleutel, grens in grenzen):
         return None
     for sleutel, _ in grenzen:
         _hits[sleutel].append(now)
+    # Alleen een signaal: het globale aantal voorlopige missers, zonder te weigeren.
+    globaal = _hits[_LOGIN_GLOBAAL]
+    while globaal and globaal[0] <= now - s.rate_limit_window_s:
+        globaal.popleft()
+    globaal.append(now)
+    if len(globaal) == s.rate_limit_max * _LOGIN_GLOBAL_FACTOR:
+        logger.warning("inlogrem: veel missers over alle sleutels", extra={
+            "categorie": "security", "actie": "inlogrem_globaal", "aantal": len(globaal)})
+    grenzen.append((_LOGIN_GLOBAAL, 0))
     return Inlogpoging(tuple((sleutel, now) for sleutel, _ in grenzen))
 
 
