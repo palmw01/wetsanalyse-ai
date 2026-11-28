@@ -9,7 +9,7 @@
 // één `acties`-object dat `WerkplekClient` één keer maakt (zie `useThreadActies` daar), en per rij
 // alleen het eigen document en de eigen vlaggen – niet de hele `docs`-map.
 
-import { memo, useMemo, useState } from "react";
+import { memo, useId, useMemo, useState } from "react";
 
 import { GraafIcoon } from "@/components/graaf/GraafIcoon";
 import { Antwoord } from "@/components/antwoord/Antwoord";
@@ -35,6 +35,7 @@ import {
 } from "@/lib/annotatie";
 import type { NodeDoel } from "@/lib/annotatieNode";
 import { aantal } from "@/lib/aantal";
+import { denkKop } from "@/lib/denkproces";
 import { ARTEFACT_SOORT_LABEL, artefactKop, isTeOpenen, type Artefact } from "@/lib/artefact";
 import { doelenVanKandidaten, reeksPrompt } from "@/lib/reeks";
 import { kaartenVan, normaliseerBronnen, zonderKaarten } from "@/lib/bronnen";
@@ -160,7 +161,7 @@ export const ThreadRij = memo(function ThreadRij({
     </div>
   ) : item.type === "antwoord" ? (
     <BerichtSamenhangContext.Provider value={bericht}>
-    <LexRij denk={item.denk} denkt={bezig && !item.tekst}>
+    <LexRij denk={item.denk} denkt={streamt}>
         {item.delegatie && !demo && (
           <DelegatieBlok weergave={item.delegatie} gesprekId={gesprekId} loopt={streamt} onOpenGesprek={acties.openGesprek} />
         )}
@@ -499,8 +500,10 @@ function LexRij({ denk, denkt = false, naam = "Lex", children }: {
   );
 }
 
-// Inklapbaar "Denkproces"-blok (Claude-stijl): streamt live terwijl de agent werkt (`actief`) en klapt
-// automatisch dicht zodra het antwoord er is. De gebruiker kan het handmatig weer openen.
+/** Het denkproces van een beurt, zoals Claude het toont (besluit gebruiker 28 nov 2026): altijd ingeklapt, ook tijdens de
+ *  beurt, dus geen sprong in de lay-out. De kop is één regel: tijdens de beurt de huidige stap met een zachte glans, na
+ *  afloop "Denkproces · N stappen". Alleen een klik (of Enter/Spatie) klapt de tijdlijn uit; die tijdlijn zelf – de
+ *  stapregels met "·" – blijft zoals hij was. */
 function DenkProces({
   tekst,
   actief,
@@ -508,24 +511,36 @@ function DenkProces({
   tekst: string;
   actief: boolean;
 }) {
-  const [keuze, setKeuze] = useState<boolean | null>(null);
-  const open = keuze ?? actief;
+  const [open, setOpen] = useState(false);
+  const blokId = useId();
+  const { stappen, laatsteStap } = denkKop(tekst);
+  const lopend = actief ? (laatsteStap ?? "Denkt na…") : null;
 
   return (
     <div data-tour="denkproces" className="mb-2">
       <button
         type="button"
-        onClick={() => setKeuze(!open)}
-        className="inline-flex items-center gap-1.5 rounded-knop-xs px-1 text-xs text-muted transition-colors hover:text-ink"
+        onClick={() => setOpen((o) => !o)}
+        className="inline-flex max-w-full items-center gap-1.5 rounded-knop-xs px-1 text-sm text-muted transition-colors hover:text-ink"
         aria-expanded={open}
+        aria-controls={blokId}
+        title={lopend ?? undefined}
+        data-denkproces={actief ? "lopend" : "klaar"}
       >
-        {actief && <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent-soft motion-safe:animate-pulse" aria-hidden />}
-        <span>{actief ? "Denkt na…" : "Denkproces"}</span>
+        {lopend !== null ? (
+          <span className="min-w-0 truncate motion-safe:animate-glans motion-safe:bg-glans motion-safe:[background-size:250%_100%] motion-safe:bg-clip-text motion-safe:text-transparent"
+            aria-live="polite">{lopend}</span>
+        ) : (
+          <span className="min-w-0 truncate">
+            <span>Denkproces</span>
+            {stappen > 0 && <span> · {aantal(stappen, "stap", "stappen")}</span>}
+          </span>
+        )}
         {/* De chevron wijst naar rechts (ingeklapt) en draait omlaag bij openen. */}
-        <ChevronOmlaag className={`-rotate-90 transition-transform ${open ? "rotate-0" : ""}`} />
+        <ChevronOmlaag className={`shrink-0 transition-transform ${open ? "" : "-rotate-90"}`} />
       </button>
       {open && (
-        <div className="mt-1.5 whitespace-pre-wrap rounded-kaart border border-line bg-surface px-3 py-2 text-xs leading-relaxed text-muted [overflow-wrap:anywhere]">
+        <div id={blokId} className="mt-1.5 whitespace-pre-wrap rounded-kaart border border-line bg-surface px-3 py-2 text-xs leading-relaxed text-muted [overflow-wrap:anywhere]">
           {tekst}
         </div>
       )}
