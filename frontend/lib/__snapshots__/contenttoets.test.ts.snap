@@ -1,0 +1,93 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`het oordeel van de mens (C7) > de hele Markdown, met en zonder besluiten, ontbrekende punten en wat niet getoetst is (karakterisering) 1`] = `
+[
+  "# Contenttoets
+
+Getoetst tegen de wet- en regelgeving in de graaf, geldend op 2026-11-25.
+3 beweringen: 2 mogelijk onjuist, 1 niet in de bron. 1 punt ontbreekt.
+Beoordeeld: 0 van 3.
+
+## Voor de redacteur
+
+- Let op
+
+## Per bewering
+
+### [1] Mogelijk onjuist – J1 Waarde
+
+- De tekst: “maximaal 24 maanden”
+- De bron (Artikel 25.3a.1, Leidraad Invordering 2008): “maximaal twaalf maanden”
+- Voorstel van Lex: 12 maanden.
+- Besluit: nog niet beoordeeld
+
+### [2] Niet in de bron
+
+- De tekst: “maximaal 24 maanden”
+- De bron (Artikel 25.3a.1, Leidraad Invordering 2008): “maximaal twaalf maanden”
+- Twijfel of aanname: Twijfel
+- Vraag van Lex: Vraag?
+- Besluit: nog niet beoordeeld
+
+### [3] Mogelijk onjuist – J1 Waarde
+
+- De tekst: “maximaal 24 maanden”
+- De bron (Artikel 25.3a.1, Leidraad Invordering 2008): “maximaal twaalf maanden”
+- Besluit: nog niet beoordeeld
+
+## Ontbreekt
+
+- Mist iets
+  - Artikel 25.3a.1: “maximaal twaalf maanden”
+
+## Niet getoetst
+
+- Een kop
+
+Lex stelt voor; de redacteur en de jurist beoordelen. Dit rapport is geen juridisch advies.",
+  "# Contenttoets
+
+Getoetst tegen de wet- en regelgeving in de graaf, geldend op 2026-11-25.
+3 beweringen: 2 mogelijk onjuist, 1 niet in de bron. 1 punt ontbreekt.
+Beoordeeld: 2 van 3.
+
+## Voor de redacteur
+
+- Let op
+
+## Per bewering
+
+### [1] Mogelijk onjuist – J1 Waarde
+
+- De tekst: “maximaal 24 maanden”
+- De bron (Artikel 25.3a.1, Leidraad Invordering 2008): “maximaal twaalf maanden”
+- Voorstel van Lex: 12 maanden.
+- Besluit: eens met Lex, voorstel overgenomen (a)
+
+### [2] Niet in de bron
+
+- De tekst: “maximaal 24 maanden”
+- De bron (Artikel 25.3a.1, Leidraad Invordering 2008): “maximaal twaalf maanden”
+- Twijfel of aanname: Twijfel
+- Vraag van Lex: Vraag?
+- Besluit: geen (a)
+- Reden: Geen.
+
+### [3] Mogelijk onjuist – J1 Waarde
+
+- De tekst: “maximaal 24 maanden”
+- De bron (Artikel 25.3a.1, Leidraad Invordering 2008): “maximaal twaalf maanden”
+- Besluit: oneens met Lex, voorstel afgewezen (a)
+
+## Ontbreekt
+
+- Mist iets
+  - Artikel 25.3a.1: “maximaal twaalf maanden”
+
+## Niet getoetst
+
+- Een kop
+
+Lex stelt voor; de redacteur en de jurist beoordelen. Dit rapport is geen juridisch advies.",
+]
+`;

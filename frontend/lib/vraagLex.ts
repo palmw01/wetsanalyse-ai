@@ -340,26 +340,33 @@ export function vraagUrl(o: Onderwerp): string | null {
 
 const VELDEN = new Set<string>(Object.keys(VELD_ZIN));
 
+type Zoek = { get(naam: string): string | null };
+type UrlOnderwerp = Exclude<Onderwerp, Markering>;
+const param = (zoek: Zoek, naam: string) => zoek.get(naam) ?? "";
+
 /** Het onderwerp uit de URL van de werkplek, of `null` als het er niet (geldig) staat. */
-export function onderwerpUitUrl(zoek: { get(naam: string): string | null }): Exclude<Onderwerp, Markering> | null {
-  const vraag = zoek.get("vraag") ?? "";
-  const werkgebied = zoek.get("werkgebied") ?? "";
-  const label = (zoek.get("vraag_label") ?? "").slice(0, 200);
+export function onderwerpUitUrl(zoek: Zoek): UrlOnderwerp | null {
+  const vraag = param(zoek, "vraag");
+  const werkgebied = param(zoek, "werkgebied");
+  const label = param(zoek, "vraag_label").slice(0, 200);
   const wg = werkgebied && ID.test(werkgebied) ? { werkgebied_id: werkgebied } : {};
   if (vraag === "bepaling") {
-    const bron = zoek.get("vraag_bron") ?? "";
+    const bron = param(zoek, "vraag_bron");
     return BRON_IRI.test(bron) ? { soort: "bepaling", bron_iri: bron, label, ...wg } : null;
   }
   if (vraag === "stuk") {
-    const connector = zoek.get("vraag_connector") ?? "", stuk = zoek.get("vraag_stuk") ?? "";
+    const connector = param(zoek, "vraag_connector"), stuk = param(zoek, "vraag_stuk");
     return CONNECTOR.test(connector) && STUK_ID.test(stuk) ? { soort: "stuk", connector, stuk_id: stuk, label, ...wg } : null;
   }
+  return objectUitUrl(vraag, werkgebied, label, param(zoek, "vraag_veld"));
+}
+
+/** Een object uit een werkgebied: `vraag=<soort>:<id>`, met het werkgebied verplicht. */
+function objectUitUrl(vraag: string, werkgebied: string, label: string, veld: string): UrlOnderwerp | null {
   const [soort, id] = vraag.split(":");
   if (!SOORTEN.includes(soort as ObjectSoort) || !ID.test(id ?? "") || !ID.test(werkgebied)) return null;
-  const veld = zoek.get("vraag_veld") ?? "";
   return {
-    soort: soort as ObjectSoort, werkgebied_id: werkgebied, id: soort === "werkgebied" ? "" : id,
-    label: (zoek.get("vraag_label") ?? "").slice(0, 200),
+    soort: soort as ObjectSoort, werkgebied_id: werkgebied, id: soort === "werkgebied" ? "" : id, label,
     ...(soort === "werkgebied" && VELDEN.has(veld) ? { veld: veld as DossierVeld } : {}),
     ...(soort === "begrip" && veld === "uitleg" ? { veld: "uitleg" as const } : {}),
   };

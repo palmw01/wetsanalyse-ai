@@ -65,67 +65,71 @@ function werkBij(reeks: Reeks, iri: string, f: (o: ReeksOnderdeel) => ReeksOnder
  *  `reeks`-start nog niet binnen is); de invoer wordt nooit gemuteerd. */
 export function verwerkReeksEvent(reeks: Reeks | null, ev: Ruw): Reeks | null {
   const soort = str(ev.type);
-  if (soort === "reeks" && ev.fase === "start") {
-    const ouder = (ev.ouder && typeof ev.ouder === "object" ? ev.ouder : {}) as Ruw;
-    const onderdelen = Array.isArray(ev.onderdelen) ? ev.onderdelen : [];
-    return {
-      runId: str(ev.run_id),
-      ouder: { bron_iri: str(ouder.bron_iri), label: str(ouder.label) },
-      onderdelen: onderdelen
-        .filter((o): o is Ruw => !!o && typeof o === "object" && typeof (o as Ruw).bron_iri === "string")
-        .map((o) => nieuwOnderdeel(str(o.bron_iri), str(o.label), str(ouder.bron_iri).startsWith("urn:bwb:"))),
-      afgerond: false,
-    };
-  }
+  if (soort === "reeks" && ev.fase === "start") return reeksStart(ev);
   if (!reeks) return null;
-  if (soort === "reeks" && ev.fase === "eind") {
-    const overgeslagen = new Set(Array.isArray(ev.overgeslagen) ? ev.overgeslagen.map(str) : []);
-    const reden = ev.reden === "gestopt" || ev.reden === "budget_op" ? ev.reden : undefined;
-    return {
-      ...reeks, afgerond: true, ...(reden ? { reden } : {}),
-      onderdelen: reeks.onderdelen.map((o) =>
-        overgeslagen.has(o.bron_iri) && (o.status === "wacht" || o.status === "bezig") ? { ...o, status: "overgeslagen" } : o),
-    };
-  }
-  if (soort === "onderdeel") {
-    const iri = str(ev.bron_iri);
-    if (ev.fase === "start") return werkBij(reeks, iri, (o) => ({ ...o, status: "bezig" }));
-    if (ev.fase === "eind") {
-      return werkBij(reeks, iri, (o) => ({
-        ...o,
-        status: EIND_STATUS[str(ev.uitkomst)] ?? "klaar",
-        voorstellen: num(ev.voorstellen),
-        ...(str(ev.fout) ? { fout: str(ev.fout) } : {}),
-      }));
-    }
-    return reeks;
-  }
+  if (soort === "reeks" && ev.fase === "eind") return reeksEind(reeks, ev);
+  if (soort === "onderdeel") return onderdeelEvent(reeks, ev);
   const iri = str(ev.onderdeel);
-  if (!iri) return reeks;
-  switch (soort) {
-    case "status":
-      return werkBij(reeks, iri, (o) => ({ ...o, denk: denkBij(o.denk, "status", str(ev.message)) }));
-    case "reason":
-      return werkBij(reeks, iri, (o) => ({ ...o, denk: denkBij(o.denk, "reason", str(ev.content)) }));
-    case "dekking":
-      return werkBij(reeks, iri, (o) => ({ ...o, zonderZinsontleding: zonderZinsontleding(ev.dekking) }));
-    case "hergebruik": {
-      const h = parseHergebruik(ev.hergebruik);
-      return h ? werkBij(reeks, iri, (o) => ({ ...o, hergebruik: h })) : reeks;
-    }
-    case "opgeslagen": {
-      const doel = ev.annotatie_doel as Ruw | undefined;
-      return doel && typeof doel.bron_iri === "string"
-        ? werkBij(reeks, iri, (o) => ({ ...o, annotatie_doel: { bron_iri: str(doel.bron_iri), label: str(doel.label) || o.label,
-            ...(str(doel.snapshot_id) ? { snapshot_id: str(doel.snapshot_id) } : {}) } }))
-        : reeks;
-    }
-    case "error":
-      return werkBij(reeks, iri, (o) => ({ ...o, status: "fout", fout: str(ev.message) || "Dit onderdeel is mislukt." }));
-    default:
-      return reeks;
-  }
+  const bij = ONDERDEEL_EVENTS.get(soort);
+  if (!iri || !bij) return reeks;
+  return bij(reeks, iri, ev);
 }
+
+function reeksStart(ev: Ruw): Reeks {
+  const ouder = (ev.ouder && typeof ev.ouder === "object" ? ev.ouder : {}) as Ruw;
+  const onderdelen = Array.isArray(ev.onderdelen) ? ev.onderdelen : [];
+  return {
+    runId: str(ev.run_id),
+    ouder: { bron_iri: str(ouder.bron_iri), label: str(ouder.label) },
+    onderdelen: onderdelen
+      .filter((o): o is Ruw => !!o && typeof o === "object" && typeof (o as Ruw).bron_iri === "string")
+      .map((o) => nieuwOnderdeel(str(o.bron_iri), str(o.label), str(ouder.bron_iri).startsWith("urn:bwb:"))),
+    afgerond: false,
+  };
+}
+
+function reeksEind(reeks: Reeks, ev: Ruw): Reeks {
+  const overgeslagen = new Set(Array.isArray(ev.overgeslagen) ? ev.overgeslagen.map(str) : []);
+  const reden = ev.reden === "gestopt" || ev.reden === "budget_op" ? ev.reden : undefined;
+  return {
+    ...reeks, afgerond: true, ...(reden ? { reden } : {}),
+    onderdelen: reeks.onderdelen.map((o) =>
+      overgeslagen.has(o.bron_iri) && (o.status === "wacht" || o.status === "bezig") ? { ...o, status: "overgeslagen" } : o),
+  };
+}
+
+/** Het begin of eind van één onderdeel. */
+function onderdeelEvent(reeks: Reeks, ev: Ruw): Reeks {
+  const iri = str(ev.bron_iri);
+  if (ev.fase === "start") return werkBij(reeks, iri, (o) => ({ ...o, status: "bezig" }));
+  if (ev.fase !== "eind") return reeks;
+  return werkBij(reeks, iri, (o) => ({
+    ...o,
+    status: EIND_STATUS[str(ev.uitkomst)] ?? "klaar",
+    voorstellen: num(ev.voorstellen),
+    ...(str(ev.fout) ? { fout: str(ev.fout) } : {}),
+  }));
+}
+
+function opgeslagenEvent(reeks: Reeks, iri: string, ev: Ruw): Reeks {
+  const doel = ev.annotatie_doel as Ruw | undefined;
+  if (!doel || typeof doel.bron_iri !== "string") return reeks;
+  return werkBij(reeks, iri, (o) => ({ ...o, annotatie_doel: { bron_iri: str(doel.bron_iri), label: str(doel.label) || o.label,
+    ...(str(doel.snapshot_id) ? { snapshot_id: str(doel.snapshot_id) } : {}) } }));
+}
+
+/** De events die bij één onderdeel horen (`onderdeel: <bron_iri>`), per type. */
+const ONDERDEEL_EVENTS = new Map<string, (reeks: Reeks, iri: string, ev: Ruw) => Reeks>([
+  ["status", (r, iri, ev) => werkBij(r, iri, (o) => ({ ...o, denk: denkBij(o.denk, "status", str(ev.message)) }))],
+  ["reason", (r, iri, ev) => werkBij(r, iri, (o) => ({ ...o, denk: denkBij(o.denk, "reason", str(ev.content)) }))],
+  ["dekking", (r, iri, ev) => werkBij(r, iri, (o) => ({ ...o, zonderZinsontleding: zonderZinsontleding(ev.dekking) }))],
+  ["hergebruik", (r, iri, ev) => {
+    const h = parseHergebruik(ev.hergebruik);
+    return h ? werkBij(r, iri, (o) => ({ ...o, hergebruik: h })) : r;
+  }],
+  ["opgeslagen", opgeslagenEvent],
+  ["error", (r, iri, ev) => werkBij(r, iri, (o) => ({ ...o, status: "fout", fout: str(ev.message) || "Dit onderdeel is mislukt." }))],
+]);
 
 /** Hoeveel bronnodes zonder zinsontleding draaiden: dezelfde `dekking`, live en op het bewaarde bericht. */
 function zonderZinsontleding(dekking: unknown): number {
@@ -168,32 +172,38 @@ export function actiefOnderdeel(reeks: Reeks): string | undefined {
 export function reeksUitBerichten(berichten: Bericht[]): Reeks | null {
   const eerste = berichten.find((b) => b.reeks);
   if (!eerste?.reeks) return null;
-  const totaal = eerste.reeks.totaal;
   const perIndex = new Map(berichten.filter((b) => b.reeks).map((b) => [b.reeks!.index, b]));
-  const onderdelen: ReeksOnderdeel[] = [];
-  for (let i = 0; i < totaal; i++) {
+  const onderdelen = Array.from({ length: eerste.reeks.totaal }, (_, i) => {
     const b = perIndex.get(i);
-    if (!b) {
-      onderdelen.push({ ...nieuwOnderdeel(`onbekend:${i}`, `${i + 1}e uit de reeks`), status: "overgeslagen" });
-      continue;
-    }
-    const art = artefactVanBericht(b);
-    const doel = annotatieDoelVan(art);
-    const hergebruik = b.hergebruik ? parseHergebruik(b.hergebruik) : undefined;
-    const uitkomst = parseUitkomst(b.uitkomst);
-    onderdelen.push({
-      bron_iri: doel?.bron_iri ?? `onbekend:${i}`,
-      label: (doel && bepalingLabel(doel.bron_iri, doel.label)) || art?.titel || b.annotatie_titel || `${i + 1}e uit de reeks`,
-      status: doel ? (hergebruik?.volledig ? "hergebruik" : "klaar") : uitkomst?.status === "gestopt" ? "gestopt" : "fout",
-      voorstellen: 0,
-      ...(doel || uitkomst?.status === "gestopt" ? {} : { fout: uitkomst?.melding || b.tekst || "Niet vastgelegd." }),
-      denk: b.denk ?? "",
-      ...(doel ? { annotatie_doel: doel } : {}),
-      ...(hergebruik ? { hergebruik } : {}),
-      ...(zonderZinsontleding(b.dekking) ? { zonderZinsontleding: zonderZinsontleding(b.dekking) } : {}),
-    });
-  }
+    return b ? onderdeelUitBericht(b, i) : { ...nieuwOnderdeel(`onbekend:${i}`, `${i + 1}e uit de reeks`), status: "overgeslagen" as const };
+  });
   return { runId: eerste.reeks.run_id, ouder: { bron_iri: "", label: eerste.reeks.ouder }, onderdelen, afgerond: true };
+}
+
+/** Eén bewaard bericht van een reeks als onderdeel: klaar (of hergebruikt) met een annotatie, anders gestopt of fout. */
+function onderdeelUitBericht(b: Bericht, i: number): ReeksOnderdeel {
+  const art = artefactVanBericht(b);
+  const doel = annotatieDoelVan(art);
+  const hergebruik = b.hergebruik ? parseHergebruik(b.hergebruik) : undefined;
+  const uitkomst = parseUitkomst(b.uitkomst);
+  const gestopt = uitkomst?.status === "gestopt";
+  const zonder = zonderZinsontleding(b.dekking);
+  return {
+    bron_iri: doel?.bron_iri ?? `onbekend:${i}`,
+    label: (doel && bepalingLabel(doel.bron_iri, doel.label)) || art?.titel || b.annotatie_titel || `${i + 1}e uit de reeks`,
+    status: onderdeelStatus(!!doel, hergebruik?.volledig, gestopt),
+    voorstellen: 0,
+    ...(doel || gestopt ? {} : { fout: uitkomst?.melding || b.tekst || "Niet vastgelegd." }),
+    denk: b.denk ?? "",
+    ...(doel ? { annotatie_doel: doel } : {}),
+    ...(hergebruik ? { hergebruik } : {}),
+    ...(zonder ? { zonderZinsontleding: zonder } : {}),
+  };
+}
+
+function onderdeelStatus(vastgelegd: boolean, volledigHergebruikt: boolean | undefined, gestopt: boolean): ReeksOnderdeel["status"] {
+  if (vastgelegd) return volledigHergebruikt ? "hergebruik" : "klaar";
+  return gestopt ? "gestopt" : "fout";
 }
 
 /** De gekozen opties van de keuzekaart als doelen voor één reeks-run. Alleen opties met een

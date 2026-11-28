@@ -210,3 +210,17 @@ describe("antwoordDoelen", () => {
     expect(zonderKaarten(bronnen, een.bepalingen).map((b) => b.uri)).toEqual([bronnen[1].uri]);
   });
 });
+
+describe("normaliseerBronnen – karakterisering", () => {
+  it("de hele lijst van het overzichtsantwoord, met externe bronnen en een bijlage erbij", () => {
+    const extra: Bron[] = [
+      { label: "Kamerstukken 36123, nr. 3", uri: "kst-36123-3", brontype: "kamerstuk", link: "https://zoek.officielebekendmakingen.nl/kst-36123-3" },
+      { label: "", uri: "ECLI:NL:HR:2020:1", brontype: "uitspraak" },
+      { label: "x", uri: "eigen-1", brontype: "eigen-soort" },
+      { label: "Hoofdstuk II – Invordering in eerste aanleg", uri: iri(IW, "hoofdstuk", "II"), regeling: "Invorderingswet 1990" },
+      { label: "b", uri: "jci1.3:c:BWBR0005537&bijlage=2&artikel=5", regeling: "Algemene wet bestuursrecht" },
+      oud("geen-plek"),
+    ];
+    expect(normaliseerBronnen([...extra, ...overzichtsantwoord()])).toMatchSnapshot();
+  });
+});

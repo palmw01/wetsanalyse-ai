@@ -247,19 +247,23 @@ export interface LijnBeeld {
   niveau: number;
 }
 
+/** Staat de laag van deze lijn uit? Alleen verwijzingen, annotaties en begrippen hebben een eigen laag. */
+function laagUit(a: RelatieData, lagen: Lagen): boolean {
+  return (a.groep === "verwijzingen" && !lagen.verwijzingen) || (a.groep === "annotaties" && !lagen.annotaties)
+    || (a.groep === "begrippen" && !lagen.begrippen);
+}
+
 export function lijnBeeld(a: RelatieData, bron: string, doel: string, ctx: WeergaveContext): LijnBeeld {
   const { stand, nadruk, verborgen } = ctx;
   const sel = stand.selectie;
   const raaktKeuze = !!sel && (bron === sel || doel === sel);
-  const laagUit = (a.groep === "verwijzingen" && !stand.lagen.verwijzingen) || (a.groep === "annotaties" && !stand.lagen.annotaties)
-    || (a.groep === "begrippen" && !stand.lagen.begrippen);
   if (a.soort === "jas_relatie") return relatieLijnBeeld(a, bron, doel, ctx, raaktKeuze);
   // Lijnen naar een klasse alleen bij een gekozen markering of klasse: dertien knopen met elk honderden
   // lijnen dekken anders de hele kaart af.
   const klasselijn = a.soort === "heeft_klasse" && !raaktKeuze;
   // Een begripsrelatie heeft een richting ("X omvat ook Y"); de zin staat in de inspector.
   const pijl = a.soort === "verwijst_naar" || a.soort === "begripsrelatie" || a.soort === "begripsvoorstel";
-  if (laagUit || klasselijn || verborgen.has(bron) || verborgen.has(doel)) {
+  if (laagUit(a, stand.lagen) || klasselijn || verborgen.has(bron) || verborgen.has(doel)) {
     return { verborgen: true, kleur: GEDIMDE_LIJN, dikte: 0, pijl, niveau: 0 };
   }
   if (raaktKeuze) return { verborgen: false, kleur: NADRUK_LIJN, dikte: LIJNDIKTE[a.soort] * 2, pijl, niveau: 2 };

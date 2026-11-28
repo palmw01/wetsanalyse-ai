@@ -62,28 +62,7 @@ function utf16Van(tekst: string, codepoints: number): number {
  *  onderdelen) staat niet tussen de segmenten; dan houdt het lid toch zijn kopregel, zodat je ziet
  *  waar de onderdelen bij horen. */
 export function nodeBronVan(view: NodeWeergave): NodeBron {
-  const segmenten = [...view.segmenten].sort((a, b) => a.volgorde - b.volgorde);
-  const groepen: { lid: string; tekst: string; delen: { segment: NodeSegment; binnen: number }[] }[] = [];
-  for (const s of segmenten) {
-    const huidig = groepen.at(-1);
-    const onderdeel = s.type === "Onderdeel";
-    // Een onderdeel zonder lid in zijn IRI (een slottekst, tekst ná een opsomming) blijft bij het lid
-    // waarin het staat: de segmenten staan in documentvolgorde.
-    const lid = s.type === "Lid"
-      ? (s.nummer?.trim() || lidUitIri(s.bron_iri))
-      : lidUitIri(s.bron_iri) || (onderdeel ? (huidig?.lid ?? "") : "");
-    if (!onderdeel || !huidig || huidig.lid !== lid) {
-      // Een onderdeel dat een groep opent heeft een lid zonder eigen tekst boven zich (dan een lege
-      // kopregel voor het lidnummer) of geen lid (dan meteen het onderdeel).
-      const kop = onderdeel ? (lid ? "\n" : "") + nummerVoorvoegsel(s.nummer ?? "") : "";
-      groepen.push({ lid, tekst: kop + s.tekst, delen: [{ segment: s, binnen: kop.length }] });
-    } else {
-      const kop = "\n" + nummerVoorvoegsel(s.nummer ?? "");
-      huidig.delen.push({ segment: s, binnen: huidig.tekst.length + kop.length });
-      huidig.tekst += kop + s.tekst;
-    }
-  }
-
+  const groepen = groepeerSegmenten([...view.segmenten].sort((a, b) => a.volgorde - b.volgorde));
   const info: GraafArtikel = {
     bwbId: view.doel.bwb_id ?? "",
     artikel: view.doel.artikel ?? "",
@@ -92,9 +71,42 @@ export function nodeBronVan(view: NodeWeergave): NodeBron {
     leden_teksten: groepen.map((g) => ({ lid: g.lid, tekst: g.tekst })),
     soort: view.doel.type === "Divisie" ? "Divisie" : "Artikel",
   };
+  return { info, plekken: segmentPlekken(groepen), bron: bronVan(regelsVan(info)) };
+}
 
-  // Dezelfde rekensom als `regelsVan` + `bronVan`: "<lid>. " ervoor, "\n\n" ertussen. De test houdt
-  // beide kanten gelijk; loopt dit uiteen, dan landt elke markering naast zijn tekst.
+/** Eén lid met zijn tekst, en waar elk segment daarin begint. */
+interface LidGroep { lid: string; tekst: string; delen: { segment: NodeSegment; binnen: number }[] }
+
+/** Het lid van een segment. Een onderdeel zonder lid in zijn IRI (een slottekst, tekst ná een opsomming) blijft bij het
+ *  lid waarin het staat: de segmenten staan in documentvolgorde. */
+function lidVan(s: NodeSegment, huidig: LidGroep | undefined): string {
+  if (s.type === "Lid") return s.nummer?.trim() || lidUitIri(s.bron_iri);
+  return lidUitIri(s.bron_iri) || (s.type === "Onderdeel" ? (huidig?.lid ?? "") : "");
+}
+
+function groepeerSegmenten(segmenten: NodeSegment[]): LidGroep[] {
+  const groepen: LidGroep[] = [];
+  for (const s of segmenten) {
+    const huidig = groepen.at(-1);
+    const onderdeel = s.type === "Onderdeel";
+    const lid = lidVan(s, huidig);
+    if (onderdeel && huidig && huidig.lid === lid) {
+      const kop = "\n" + nummerVoorvoegsel(s.nummer ?? "");
+      huidig.delen.push({ segment: s, binnen: huidig.tekst.length + kop.length });
+      huidig.tekst += kop + s.tekst;
+      continue;
+    }
+    // Een onderdeel dat een groep opent heeft een lid zonder eigen tekst boven zich (dan een lege
+    // kopregel voor het lidnummer) of geen lid (dan meteen het onderdeel).
+    const kop = onderdeel ? (lid ? "\n" : "") + nummerVoorvoegsel(s.nummer ?? "") : "";
+    groepen.push({ lid, tekst: kop + s.tekst, delen: [{ segment: s, binnen: kop.length }] });
+  }
+  return groepen;
+}
+
+/** Dezelfde rekensom als `regelsVan` + `bronVan`: "<lid>. " ervoor, "\n\n" ertussen. De test houdt
+ *  beide kanten gelijk; loopt dit uiteen, dan landt elke markering naast zijn tekst. */
+function segmentPlekken(groepen: LidGroep[]): SegmentPlek[] {
   const plekken: SegmentPlek[] = [];
   let pos = 0;
   for (const g of groepen) {
@@ -103,7 +115,7 @@ export function nodeBronVan(view: NodeWeergave): NodeBron {
     for (const d of g.delen) plekken.push({ segment: d.segment, begin: pos + voorvoegsel + d.binnen, lid: g.lid });
     pos += voorvoegsel + g.tekst.length + 2;
   }
-  return { info, plekken, bron: bronVan(regelsVan(info)) };
+  return plekken;
 }
 
 /** Het bereik van een element in de samengestelde bron, of `null` als een anker hier niet (meer)

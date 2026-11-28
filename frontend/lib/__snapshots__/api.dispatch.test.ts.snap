@@ -1,0 +1,355 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`verwerkSseStroom – dispatch per eventtype > elk eventtype gaat naar zijn eigen handler 1`] = `
+[
+  [
+    "onLeeft",
+  ],
+  [
+    "onSeq",
+    1,
+  ],
+  [
+    "onGat",
+    3,
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onGat",
+    0,
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onStatus",
+    "Zoeken",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onStatus",
+    "",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onReason",
+    "denk",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onToken",
+    "tekst",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onToken",
+    "",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onSources",
+    [],
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onKandidaten",
+    [],
+    undefined,
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onOpgeslagen",
+    {
+      "annotatie_doel": {
+        "kind": "x",
+      },
+      "run_id": "r1",
+    },
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onOpgeslagen",
+    {
+      "annotatie_doel": undefined,
+      "run_id": "",
+    },
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onWaarschuwing",
+    "let op",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onWaarschuwing",
+    "",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onBronUit",
+    [
+      {
+        "label": "A",
+        "naam": "a",
+        "reden": "uit",
+      },
+    ],
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onBronstand",
+    [
+      {
+        "naam": "a",
+        "reden": "aan",
+      },
+    ],
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onDelegatie",
+    {
+      "stap": 1,
+      "type": "regie",
+    },
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onDelegatie",
+    {
+      "fase": "eind",
+      "type": "regie_taak",
+    },
+  ],
+  [
+    "onRegieTaak",
+    "eind",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onDelegatie",
+    {
+      "type": "regie_taak",
+    },
+  ],
+  [
+    "onRegieTaak",
+    "start",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onSeq",
+    9,
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onDone",
+    "gestopt",
+  ],
+]
+`;
+
+exports[`verwerkSseStroom – dispatch per eventtype > elk eventtype gaat naar zijn eigen handler 2`] = `
+[
+  [
+    "Agent-event "sources" overgeslagen: vorm klopt niet.",
+  ],
+  [
+    "Agent-event "doel" overgeslagen: vorm klopt niet.",
+  ],
+  [
+    "Agent-event "element" overgeslagen: vorm klopt niet.",
+  ],
+  [
+    "Agent-event "run" overgeslagen: vorm klopt niet.",
+  ],
+  [
+    "Agent-event "kandidaten" overgeslagen: vorm klopt niet.",
+  ],
+  [
+    "Agent-event "overzicht" overgeslagen: vorm klopt niet.",
+  ],
+  [
+    "Agent-event "lijst" overgeslagen: vorm klopt niet.",
+  ],
+  [
+    "Agent-event "antwoord" overgeslagen: vorm klopt niet.",
+  ],
+  [
+    "Agent-event "vraagkaart" overgeslagen: vorm klopt niet.",
+  ],
+  [
+    "Agent-event "hergebruik" overgeslagen: vorm klopt niet.",
+  ],
+]
+`;
+
+exports[`verwerkSseStroom – dispatch per eventtype > reeks-events met een reeks-handler gaan daarheen, ook een done met onderdeel 1`] = `
+[
+  [
+    "onLeeft",
+  ],
+  [
+    "onReeksEvent",
+    {
+      "a": 1,
+      "type": "reeks",
+    },
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onReeksEvent",
+    {
+      "type": "onderdeel",
+    },
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onReeksEvent",
+    {
+      "content": "x",
+      "onderdeel": "u",
+      "type": "token",
+    },
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onToken",
+    "y",
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onReeksEvent",
+    {
+      "onderdeel": "u",
+      "type": "done",
+    },
+  ],
+  [
+    "onLeeft",
+  ],
+  [
+    "onDone",
+    "klaar",
+  ],
+]
+`;

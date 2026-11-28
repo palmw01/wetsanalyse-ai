@@ -46,48 +46,71 @@ export interface BeurtVerzoek {
 
 export type StartOpties = NonNullable<Parameters<typeof startRun>[2]>;
 
+/** Waar een beurt staat: het werkgebied van het gesprek en het onderwerp (de chip). */
+interface BeurtPlek { werkgebiedId?: string | null; onderwerp?: Onderwerp }
+
+/** Een vaste route: de run-aanvraag als het verzoek erbij hoort, anders `null`. */
+type VasteRoute = (v: BeurtVerzoek, plek: BeurtPlek) => StartOpties | null;
+
+// Een lijst: alleen de actie. Een onderwerp of werkgebied verandert de lijst niet, en een markering zou er een
+// adviesvraag van maken.
+const lijstRoute: VasteRoute = ({ lijst }) => (lijst ? { actie: lijst } : null);
+
+// Een regie: het plan uit de bevestiging, op het werkgebied van de bevestiging.
+const regieRoute: VasteRoute = ({ regie }) => (regie
+  ? { actie: regie.opdracht === "bronnen" ? "regie_bronnen" : "regie_annoteren", werkgebied_id: regie.werkgebiedId,
+      plan_id: regie.planId }
+  : null);
+
+// Het werkgebied annoteren (fase B) is een eigen opdracht: geen context, geen doel, het werkgebied uit de bevestiging
+// (een oud gesprek kan buiten de context van dat werkgebied staan).
+const annoteerRoute: VasteRoute = ({ annoteren: a }) => (a
+  ? { modus: a.modus ?? "werkgebied_annoteren", werkgebied_id: a.werkgebiedId,
+      ...(a.bevestigd !== undefined ? { bevestigd: a.bevestigd } : {}),
+      ...(a.bereik ? { bereik: a.bereik } : {}),
+      ...(a.deelvraagId ? { deelvraag_id: a.deelvraagId } : {}),
+      ...(a.werkvoorraadId ? { werkvoorraad_id: a.werkvoorraadId } : {}) }
+  : null);
+
+// Een klik op een vraagkaartje: geen context en geen doel; het werkgebied van het gesprek mag mee.
+const intakeRoute: VasteRoute = ({ intake }, { werkgebiedId }) => (intake
+  ? { intake_actie: intake, ...(werkgebiedId ? { werkgebied_id: werkgebiedId } : {}) }
+  : null);
+
+const actieRoute: VasteRoute = ({ actie }, { werkgebiedId, onderwerp }) => {
+  if (!actie) return null;
+  // Een suggestie met een actie: een vaste route op het werkgebied van het onderwerp, zonder model.
+  if (isObjectOnderwerp(onderwerp)) return { ...actieVerzoek(onderwerp, actie), werkgebied_id: onderwerp.werkgebied_id };
+  // Een werkgebiedsuggestie: dezelfde vaste handeling, op het werkgebied van het gesprek.
+  return werkgebiedId ? { actie, werkgebied_id: werkgebiedId } : null;
+};
+
+/** In deze volgorde: de eerste die past, wint. */
+const VASTE_ROUTES: VasteRoute[] = [lijstRoute, regieRoute, annoteerRoute, intakeRoute, actieRoute];
+
 /** De run-aanvraag bij een verzoek. `onderwerp` is waar de vraag over gaat (de chip), `werkgebiedId` het werkgebied van
  *  het gesprek. */
-export function startOpties(
-  v: BeurtVerzoek,
-  { werkgebiedId, onderwerp }: { werkgebiedId?: string | null; onderwerp?: Onderwerp },
-): StartOpties | undefined {
-  const { annoteren, intake, actie, doel, doelen, hergebruik, regie, lijst } = v;
-  // Een lijst: alleen de actie. Een onderwerp of werkgebied verandert de lijst niet, en een markering zou er een
-  // adviesvraag van maken.
-  if (lijst) return { actie: lijst };
-  // Een regie: het plan uit de bevestiging, op het werkgebied van de bevestiging.
-  if (regie) {
-    return { actie: regie.opdracht === "bronnen" ? "regie_bronnen" : "regie_annoteren", werkgebied_id: regie.werkgebiedId,
-      plan_id: regie.planId };
+export function startOpties(v: BeurtVerzoek, plek: BeurtPlek): StartOpties | undefined {
+  for (const route of VASTE_ROUTES) {
+    const opties = route(v, plek);
+    if (opties) return opties;
   }
-  // Het werkgebied annoteren (fase B) is een eigen opdracht: geen context, geen doel, het werkgebied uit de bevestiging
-  // (een oud gesprek kan buiten de context van dat werkgebied staan).
-  if (annoteren) {
-    return { modus: annoteren.modus ?? "werkgebied_annoteren", werkgebied_id: annoteren.werkgebiedId,
-      ...(annoteren.bevestigd !== undefined ? { bevestigd: annoteren.bevestigd } : {}),
-      ...(annoteren.bereik ? { bereik: annoteren.bereik } : {}),
-      ...(annoteren.deelvraagId ? { deelvraag_id: annoteren.deelvraagId } : {}),
-      ...(annoteren.werkvoorraadId ? { werkvoorraad_id: annoteren.werkvoorraadId } : {}) };
-  }
-  // Een klik op een vraagkaartje: geen context en geen doel; het werkgebied van het gesprek mag mee.
-  if (intake) return { intake_actie: intake, ...(werkgebiedId ? { werkgebied_id: werkgebiedId } : {}) };
-  // Een suggestie met een actie: een vaste route op het werkgebied van het onderwerp, zonder model.
-  if (actie && isObjectOnderwerp(onderwerp)) {
-    return { ...actieVerzoek(onderwerp, actie), werkgebied_id: onderwerp.werkgebied_id };
-  }
-  // Een werkgebiedsuggestie: dezelfde vaste handeling, op het werkgebied van het gesprek.
-  if (actie && werkgebiedId) return { actie, werkgebied_id: werkgebiedId };
   // Een vraag bij een markering gaat als advies, een ander object als `onderwerp` (`lib/vraagLex.ts`). Een vraag over
   // een onderwerp draagt nooit een doel: die route annoteert niet.
+  const extra = doelOpties(v, plek.onderwerp);
+  return plek.werkgebiedId ? { ...extra, werkgebied_id: plek.werkgebiedId } : extra;
+}
+
+/** De vraag met haar onderwerp, en wat er te annoteren is. */
+function doelOpties({ doel, doelen, hergebruik }: BeurtVerzoek, onderwerp: Onderwerp | undefined): StartOpties | undefined {
   const basis = onderwerp ? verzoekVan(onderwerp) : undefined;
-  const extra = doelen?.length && !onderwerp
-    // Meerdere onderdelen van één artikel: één run, elk onderdeel een eigen laag.
-    ? { ...basis, doelen }
-    : doel && !onderwerp ? { ...basis, doel, ...(hergebruik ? { hergebruik } : {}) }
-      // *Annoteer dit onderdeel* bij een bepaling (ontdubbelen PR 5): de annotatieweg met het doel, zonder het onderwerp.
-      : doel && onderwerp?.soort === "bepaling" ? { doel, ...(hergebruik ? { hergebruik } : {}) } : basis;
-  return werkgebiedId ? { ...extra, werkgebied_id: werkgebiedId } : extra;
+  const metHergebruik = hergebruik ? { hergebruik } : {};
+  // Meerdere onderdelen van één artikel: één run, elk onderdeel een eigen laag.
+  if (doelen?.length && !onderwerp) return { ...basis, doelen };
+  if (doel && !onderwerp) return { ...basis, doel, ...metHergebruik };
+  // *Annoteer dit onderdeel* bij een bepaling (ontdubbelen PR 5): de annotatieweg met het doel, zonder het onderwerp.
+  if (doel && onderwerp?.soort === "bepaling") return { doel, ...metHergebruik };
+  return basis;
 }
 
 /** Een knop bij een voorstel van Lex beantwoordt dat voorstel; daarna staat er geen knop meer. */

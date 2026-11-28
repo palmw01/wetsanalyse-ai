@@ -50,21 +50,31 @@ const TONEN: readonly LabelToon[] = ["groen", "geel", "rood", "neutraal", "lint"
 const isTekst = (x: unknown): x is string => typeof x === "string";
 const isObject = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
 
+function parseWaarden(w: unknown): Record<string, string | number> {
+  const waarden: Record<string, string | number> = {};
+  if (isObject(w)) for (const [k, v] of Object.entries(w)) if (isTekst(v) || typeof v === "number") waarden[k] = v;
+  return waarden;
+}
+
+/** Het label van een rij; zonder klasse en zonder tekst geen label. */
+function parseRijLabel(l: unknown): RijLabel | undefined {
+  if (!isObject(l) || !(isTekst(l.klasse) || isTekst(l.tekst))) return undefined;
+  const label = { ...(isTekst(l.klasse) && l.klasse ? { klasse: l.klasse } : {}),
+    toon: TONEN.includes(l.toon as LabelToon) ? l.toon as LabelToon : "neutraal", tekst: isTekst(l.tekst) ? l.tekst : "" };
+  return label.klasse || label.tekst ? label : undefined;
+}
+
+function parseRijDoel(d: unknown): RijDoel | undefined {
+  if (!isObject(d) || (d.soort !== "bron" && d.soort !== "werkgebied") || !isTekst(d.id) || !d.id) return undefined;
+  return { soort: d.soort, id: d.id, ...(isTekst(d.jci) && d.jci ? { jci: d.jci } : {}) } as RijDoel;
+}
+
 function parseRij(x: unknown): LijstRij | undefined {
   if (!isObject(x) || !isTekst(x.id) || !isTekst(x.titel)) return undefined;
-  const waarden: Record<string, string | number> = {};
-  if (isObject(x.waarden))
-    for (const [k, v] of Object.entries(x.waarden)) if (isTekst(v) || typeof v === "number") waarden[k] = v;
-  const l = x.label;
-  const label = isObject(l) && (isTekst(l.klasse) || isTekst(l.tekst))
-    ? { ...(isTekst(l.klasse) && l.klasse ? { klasse: l.klasse } : {}),
-        toon: TONEN.includes(l.toon as LabelToon) ? l.toon as LabelToon : "neutraal", tekst: isTekst(l.tekst) ? l.tekst : "" }
-    : undefined;
-  const d = x.doel;
-  const doel = isObject(d) && (d.soort === "bron" || d.soort === "werkgebied") && isTekst(d.id) && d.id
-    ? { soort: d.soort, id: d.id, ...(isTekst(d.jci) && d.jci ? { jci: d.jci } : {}) } as RijDoel : undefined;
-  return { id: x.id, titel: x.titel, sub: isTekst(x.sub) ? x.sub : "", waarden,
-           ...(label && (label.klasse || label.tekst) ? { label } : {}), ...(doel ? { doel } : {}) };
+  const label = parseRijLabel(x.label);
+  const doel = parseRijDoel(x.doel);
+  return { id: x.id, titel: x.titel, sub: isTekst(x.sub) ? x.sub : "", waarden: parseWaarden(x.waarden),
+           ...(label ? { label } : {}), ...(doel ? { doel } : {}) };
 }
 
 /** Het `lijst`-event of `Bericht.lijst`. Tolerant per rij (een rij die niet past valt weg), streng op de kop: zonder

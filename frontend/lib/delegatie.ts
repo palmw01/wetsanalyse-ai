@@ -136,49 +136,60 @@ export function verwerkDelegatieEvent(lijst: DelegatieVoortgang[], ev: unknown):
   const zet = (d: DelegatieVoortgang) =>
     plek >= 0 ? lijst.map((x, i) => (i === plek ? d : x)) : [...lijst, d];
 
-  if (ev.type === "regie") {
-    if (ev.fase === "start") {
-      const plan = isObject(ev.plan) ? ev.plan : {};
-      const taken = (Array.isArray(plan.taken) ? plan.taken : []).map(taakUit).filter((t): t is DelegatieTaak => !!t);
-      // Een herhaald start-event (het opnieuw verbinden speelt de log vanaf het begin) laat wat er al stond staan.
-      if (oud && !oud.afgerond) return lijst;
-      return zet({ regie_id: id, soort: ev.soort === "subagent" ? "subagent" : "regie", hervat: ev.hervat === true,
-        afgerond: false, status: "loopt", taken });
-    }
-    if (ev.fase !== "eind" || !oud) return undefined;
-    const status = STATUSSEN.includes(tekst(ev.uitkomst)) ? (tekst(ev.uitkomst) as Delegatie["status"]) : "klaar";
-    const kinderen = Array.isArray(ev.kinderen) ? ev.kinderen.filter(isObject) : [];
-    const taken = oud.taken.map((t, i) => {
-      // Per deelgesprek, en anders op de plek in het plan; bij het hervatten noemt het eind alle kinderen van de
-      // delegatie en het begin alleen het hervatte.
-      const kind = kinderen.find((k) => t.gesprek_id && k.gesprek_id === t.gesprek_id) ?? (oud.hervat ? undefined : kinderen[i]);
-      if (kind) return { ...t, stand: standVan(kind.uitkomst), ...(tekst(kind.gesprek_id) ? { gesprek_id: tekst(kind.gesprek_id) } : {}),
-        ...extraVan(kind) };
-      return t.stand === "gepland" || t.stand === "loopt" ? { ...t, stand: "overgeslagen" as const } : t;
-    });
-    return zet({ ...oud, afgerond: true, status, taken });
+  if (ev.type === "regie" && ev.fase === "start") {
+    // Een herhaald start-event (het opnieuw verbinden speelt de log vanaf het begin) laat wat er al stond staan.
+    return oud && !oud.afgerond ? lijst : zet(regieStart(id, ev));
   }
-
-  // `regie_taak`: één kind.
   if (!oud) return undefined;
-  const index = typeof ev.index === "number" && Number.isInteger(ev.index) && ev.index >= 0 ? ev.index : 0;
-  const taken = [...oud.taken];
-  while (taken.length <= index) taken.push({ titel: "Deelopdracht", profiel: "", stand: "gepland" });
-  const huidig = taken[index];
-  const basis: DelegatieTaak = {
-    ...huidig,
+  const nieuw = ev.type === "regie" ? regieEind(oud, ev) : regieTaak(oud, ev);
+  return nieuw ? zet(nieuw) : undefined;
+}
+
+type DelegatieEvent = Record<string, unknown>;
+
+function regieStart(id: string, ev: DelegatieEvent): DelegatieVoortgang {
+  const plan = isObject(ev.plan) ? ev.plan : {};
+  const taken = (Array.isArray(plan.taken) ? plan.taken : []).map(taakUit).filter((t): t is DelegatieTaak => !!t);
+  return { regie_id: id, soort: ev.soort === "subagent" ? "subagent" : "regie", hervat: ev.hervat === true,
+    afgerond: false, status: "loopt", taken };
+}
+
+/** Het eind van een delegatie: per taak de afloop van zijn kind; een taak die nog liep, is overgeslagen. */
+function regieEind(oud: DelegatieVoortgang, ev: DelegatieEvent): DelegatieVoortgang | undefined {
+  if (ev.fase !== "eind") return undefined;
+  const status = STATUSSEN.includes(tekst(ev.uitkomst)) ? (tekst(ev.uitkomst) as Delegatie["status"]) : "klaar";
+  const kinderen = Array.isArray(ev.kinderen) ? ev.kinderen.filter(isObject) : [];
+  const taken = oud.taken.map((t, i) => {
+    // Per deelgesprek, en anders op de plek in het plan; bij het hervatten noemt het eind alle kinderen van de
+    // delegatie en het begin alleen het hervatte.
+    const kind = kinderen.find((k) => t.gesprek_id && k.gesprek_id === t.gesprek_id) ?? (oud.hervat ? undefined : kinderen[i]);
+    if (kind) return { ...t, stand: standVan(kind.uitkomst), ...(tekst(kind.gesprek_id) ? { gesprek_id: tekst(kind.gesprek_id) } : {}),
+      ...extraVan(kind) };
+    return t.stand === "gepland" || t.stand === "loopt" ? { ...t, stand: "overgeslagen" as const } : t;
+  });
+  return { ...oud, afgerond: true, status, taken };
+}
+
+/** Velden van een `regie_taak`-event die een taak overschrijven, als ze er zijn. */
+function taakVelden(ev: DelegatieEvent): Partial<DelegatieTaak> {
+  return {
     ...(tekst(ev.titel) ? { titel: tekst(ev.titel) } : {}),
     ...(tekst(ev.profiel) ? { profiel: tekst(ev.profiel) } : {}),
     ...(tekst(ev.gesprek_id) ? { gesprek_id: tekst(ev.gesprek_id) } : {}),
   };
-  if (ev.fase === "start") {
-    taken[index] = { ...basis, stand: "loopt", ...(tekst(ev.gekozen_model) && !basis.model ? { model: tekst(ev.gekozen_model) } : {}) };
-  } else if (ev.fase === "eind") {
-    taken[index] = { ...basis, stand: standVan(ev.uitkomst), ...extraVan(ev) };
-  } else {
-    return undefined;
-  }
-  return zet({ ...oud, taken });
+}
+
+/** `regie_taak`: het begin of eind van één kind. */
+function regieTaak(oud: DelegatieVoortgang, ev: DelegatieEvent): DelegatieVoortgang | undefined {
+  if (ev.fase !== "start" && ev.fase !== "eind") return undefined;
+  const index = typeof ev.index === "number" && Number.isInteger(ev.index) && ev.index >= 0 ? ev.index : 0;
+  const taken = [...oud.taken];
+  while (taken.length <= index) taken.push({ titel: "Deelopdracht", profiel: "", stand: "gepland" });
+  const basis: DelegatieTaak = { ...taken[index], ...taakVelden(ev) };
+  taken[index] = ev.fase === "start"
+    ? { ...basis, stand: "loopt", ...(tekst(ev.gekozen_model) && !basis.model ? { model: tekst(ev.gekozen_model) } : {}) }
+    : { ...basis, stand: standVan(ev.uitkomst), ...extraVan(ev) };
+  return { ...oud, taken };
 }
 
 /** Een delegatie van de api als stand. Een subagent draagt per kind zijn afloop (`uitkomst.kinderen`, in de volgorde van

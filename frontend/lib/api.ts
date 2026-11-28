@@ -1024,53 +1024,49 @@ export async function startRun(
   const res = await fetch("/api/annotatie/run", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      question: prompt,
-      conversation_id: conversationId,
-      ...(extra?.modus ? { modus: extra.modus } : {}),
-      ...(extra?.context ? { context: extra.context } : {}),
-      // Kennen we de bepaling al, dan hoeft niemand hem meer te zoeken: de agent slaat de
-      // ophaal-agent over en annoteert precies deze.
-      ...(extra?.doel ? { doel: extra.doel } : {}),
-      ...(extra?.hergebruik ? { hergebruik: extra.hergebruik } : {}),
-      ...(extra?.doelen ? { doelen: extra.doelen } : {}),
-      ...(extra?.werkgebied_id ? { werkgebied_id: extra.werkgebied_id } : {}),
-      ...(typeof extra?.bevestigd === "number" ? { bevestigd: extra.bevestigd } : {}),
-      ...(extra?.bereik ? { bereik: extra.bereik } : {}),
-      ...(extra?.deelvraag_id ? { deelvraag_id: extra.deelvraag_id } : {}),
-      ...(extra?.werkvoorraad_id ? { werkvoorraad_id: extra.werkvoorraad_id } : {}),
-      ...(extra?.intake_actie ? { intake_actie: extra.intake_actie } : {}),
-      ...(extra?.onderwerp ? { onderwerp: extra.onderwerp } : {}),
-      ...(extra?.actie ? { actie: extra.actie } : {}),
-      ...(extra?.plan_id ? { plan_id: extra.plan_id } : {}),
-      ...(extra?.bronnen ? { bronnen: extra.bronnen } : {}),
-      ...(extra?.bronnen_herkomst ? { bronnen_herkomst: extra.bronnen_herkomst } : {}),
-      ...(extra?.plugins ? { plugins: extra.plugins } : {}),
-    }),
+    body: JSON.stringify({ question: prompt, conversation_id: conversationId, ...runVelden(extra) }),
   });
+  if (res.status === 409 || res.status === 429) throw await runStartFout(res);
+  const start = geldig(parseRunStart, await json<unknown>(res), "runs");
+  if (!start) throw { status: 502, detail: "De agent gaf een onbegrijpelijk antwoord." } as ApiError;
+  return start;
+}
+
+type RunExtra = NonNullable<Parameters<typeof startRun>[2]>;
+
+/** De velden van `extra` die meegaan, in deze volgorde. Kennen we de bepaling al (`doel`), dan hoeft niemand
+ *  hem meer te zoeken: de agent slaat de ophaal-agent over en annoteert precies deze. */
+const RUN_VELDEN = [
+  "modus", "context", "doel", "hergebruik", "doelen", "werkgebied_id", "bevestigd", "bereik", "deelvraag_id",
+  "werkvoorraad_id", "intake_actie", "onderwerp", "actie", "plan_id", "bronnen", "bronnen_herkomst", "plugins",
+] as const satisfies readonly (keyof RunExtra)[];
+
+/** Alleen de ingevulde velden; `bevestigd` telt ook als het 0 is. */
+function runVelden(extra: RunExtra | undefined): Partial<RunExtra> {
+  const uit: Record<string, unknown> = {};
+  for (const veld of RUN_VELDEN) {
+    const waarde = extra?.[veld];
+    if (veld === "bevestigd" ? typeof waarde === "number" : waarde) uit[veld] = waarde;
+  }
+  return uit as Partial<RunExtra>;
+}
+
+/** De fout bij een 409 of 429 van de run-route. */
+async function runStartFout(res: Response): Promise<ApiError> {
+  const fout = await parseError(res);
   if (res.status === 409) {
     // Er loopt al een beurt op dit gesprek. Dat is geen storing, maar deze vraag is óók niet
     // aangenomen – en dat mag de aanroeper niet verwarren met "hij loopt". Gaf `startRun` hier de
     // bestaande run terug, dan verscheen het antwoord op de vórige vraag onder de nieuwe, en ging
     // de nieuwe vraag stilzwijgend verloren.
-    const fout = await parseError(res);
     const lopend = fout.data?.run_id;
-    throw {
-      ...fout,
-      loopendeRun: typeof lopend === "string" ? lopend : undefined,
-    } as RunLooptAlFout;
+    return { ...fout, loopendeRun: typeof lopend === "string" ? lopend : undefined } as RunLooptAlFout;
   }
-  if (res.status === 429) {
-    // Twee soorten 429 met een heel verschillende betekenis: het tokenbudget is op (wachten tot de
-    // reset, de invoer gaat dicht), of de gewone verzoek-rate-limit van de agent (zo nog eens
-    // proberen). Alleen de eerste krijgt een eigen afhandeling; de tweede blijft een gewone fout.
-    const fout = await parseError(res);
-    if (fout.reden === "budget_op") throw { ...fout, budgetOp: true } as RunBudgetOpFout;
-    throw fout;
-  }
-  const start = geldig(parseRunStart, await json<unknown>(res), "runs");
-  if (!start) throw { status: 502, detail: "De agent gaf een onbegrijpelijk antwoord." } as ApiError;
-  return start;
+  // Twee soorten 429 met een heel verschillende betekenis: het tokenbudget is op (wachten tot de
+  // reset, de invoer gaat dicht), of de gewone verzoek-rate-limit van de agent (zo nog eens
+  // proberen). Alleen de eerste krijgt een eigen afhandeling; de tweede blijft een gewone fout.
+  if (fout.reden === "budget_op") return { ...fout, budgetOp: true } as RunBudgetOpFout;
+  return fout;
 }
 
 /** Een 409 van `startRun`: er loopt al een beurt op dit gesprek. `loopendeRun` wijst hem aan, zodat
@@ -1171,139 +1167,9 @@ async function verwerkSseStroom(res: Response, handlers: AgentHandlers): Promise
       if (done) break;
       // sse-starlette scheidt met \r\n; strip de CR zodat indexOf("\n\n") de frame-grens vindt.
       buffer += decoder.decode(value, { stream: true }).replace(/\r/g, "");
-      let scheiding: number;
-      while ((scheiding = buffer.indexOf("\n\n")) !== -1) {
-        const frame = buffer.slice(0, scheiding);
-        buffer = buffer.slice(scheiding + 2);
-        let data = "";
-        for (const regel of frame.split("\n")) {
-          if (regel.startsWith(":")) continue; // heartbeat
-          if (regel.startsWith("data:")) data += regel.slice(5).trim();
-        }
-        if (!data) continue;
-        // Alleen de envelop is hier bekend. De gestructureerde payloads blijven `unknown` tot
-        // een schema ze heeft goedgekeurd — anders zou één `as` ze als geldige inhoud de UI in
-        // laten lopen.
-        const ev = veiligJson(data) as
-          | {
-              type?: unknown;
-              message?: string;
-              content?: string;
-              doel?: unknown;
-              element?: unknown;
-              run?: unknown;
-              sources?: unknown;
-              kandidaten?: unknown;
-              hergebruik?: unknown;
-              overzicht?: unknown;
-              lijst?: unknown;
-              seq?: number;
-              weggevallen?: number;
-              artefact?: unknown;
-              bevestiging?: unknown; vervolg?: unknown;
-              annotatie_doel?: import("./annotatieNode").NodeDoel;
-              run_id?: string;
-              uitkomst?: unknown;
-            }
-          | null;
-        if (!ev) continue;
-        // Er komt iets door: deze verbinding leeft. Vóór alle inhoudelijke afhandeling, zodat ook
-        // een stroom die met een `error`-event begint het herstel eerst als geslaagd afmeldt.
-        handlers.onLeeft?.();
-        if (typeof ev.seq === "number") handlers.onSeq?.(ev.seq);
-        const onderdeel = (ev as { onderdeel?: unknown }).onderdeel;
-        if (ev.type === "reeks" || ev.type === "onderdeel" || (typeof onderdeel === "string" && onderdeel)) {
-          // Zonder reeks-handler (een oudere aanroeper) valt het event door naar de gewone
-          // afhandeling; een fout bij één onderdeel gooit dan zoals altijd.
-          if (handlers.onReeksEvent) {
-            handlers.onReeksEvent(ev as Record<string, unknown>);
-            continue;
-          }
-        }
-        // Alleen `done` sluit een beurt; graph-qa stuurt hem altijd (`runstore.sluit_af`, en `volg` bij een afgebroken run).
-        if (ev.type === "done") {
-          handlers.onDone?.(parseUitkomst({ status: ev.uitkomst })?.status ?? "klaar");
-          return;
-        }
-        if (ev.type === "gat") handlers.onGat?.(ev.weggevallen ?? 0);
-        else if (ev.type === "status") handlers.onStatus?.(ev.message ?? "");
-        else if (ev.type === "reason") handlers.onReason?.(ev.content ?? "");
-        else if (ev.type === "token") handlers.onToken?.(ev.content ?? "");
-        else if (ev.type === "sources" && ev.sources) {
-          const bronnen = geldig(parseBronnen, ev.sources, "sources");
-          if (bronnen) handlers.onSources?.(bronnen);
-        }
-        else if (ev.type === "grounding") {
-          const grounding = parseGrounding(ev);
-          if (grounding) handlers.onGrounding?.(grounding);
-        }
-        else if (ev.type === "doel" && ev.doel) {
-          const doel = geldig(parseDoel, ev.doel, "doel");
-          if (doel) handlers.onDoel?.(doel);
-        }
-        else if (ev.type === "element" && ev.element) {
-          const element = geldig(parseElement, ev.element, "element");
-          if (element) handlers.onElement?.(element);
-        }
-        else if (ev.type === "run" && ev.run) {
-          const run = geldig(parseRun, ev.run, "run");
-          if (run) handlers.onRun?.(run);
-        }
-        else if (ev.type === "kandidaten") {
-          const kandidaten = geldig(parseKandidaten, ev.kandidaten ?? [], "kandidaten");
-          if (kandidaten) handlers.onKandidaten?.(kandidaten, parseKeuze((ev as { keuze?: unknown }).keuze));
-        }
-        else if (ev.type === "overzicht" && ev.overzicht) {
-          const overzicht = geldig(parseOverzicht, ev.overzicht, "overzicht");
-          if (overzicht) handlers.onOverzicht?.(overzicht);
-        }
-        else if (ev.type === "lijst" && ev.lijst) {
-          const lijst = geldig(parseLijst, ev.lijst, "lijst");
-          if (lijst) handlers.onLijst?.(lijst);
-        }
-        else if (ev.type === "antwoord") {
-          const antwoord = geldig(parseAntwoord, (ev as { antwoord?: unknown }).antwoord, "antwoord");
-          if (antwoord) handlers.onAntwoord?.(antwoord);
-        }
-        else if (ev.type === "vraagkaart") {
-          const kaart = geldig(parseVraagkaart, (ev as { vraagkaart?: unknown }).vraagkaart, "vraagkaart");
-          if (kaart) handlers.onVraagkaart?.(kaart);
-        }
-        else if (ev.type === "hergebruik" && ev.hergebruik) {
-          const hergebruik = geldig(parseHergebruik, ev.hergebruik, "hergebruik");
-          if (hergebruik) handlers.onHergebruik?.(hergebruik);
-        }
-        else if (ev.type === "meting") {
-          const opbouw = parseContextopbouw((ev as { contextopbouw?: unknown }).contextopbouw);
-          if (opbouw) handlers.onContextopbouw?.(opbouw);
-        }
-        else if (ev.type === "opgeslagen")
-          handlers.onOpgeslagen?.({ run_id: ev.run_id ?? "", annotatie_doel: ev.annotatie_doel,
-            ...(parseArtefact(ev.artefact) ? { artefact: parseArtefact(ev.artefact) } : {}),
-            ...(parseBevestiging(ev.bevestiging) ? { bevestiging: parseBevestiging(ev.bevestiging) } : {}),
-            ...(parseVervolg(ev.vervolg) ? { vervolg: parseVervolg(ev.vervolg) } : {}) });
-        else if (ev.type === "waarschuwing") handlers.onWaarschuwing?.(ev.message ?? "");
-        else if (ev.type === "bron_uit") {
-          const lijst = (ev as { bronnen?: unknown }).bronnen;
-          if (Array.isArray(lijst)) handlers.onBronUit?.(lijst.filter((b): b is import("./connectorsMenu").BronUit =>
-            typeof b === "object" && b !== null && typeof (b as { naam?: unknown }).naam === "string" &&
-            typeof (b as { label?: unknown }).label === "string" && typeof (b as { reden?: unknown }).reden === "string"));
-        }
-        else if (ev.type === "bronstand") {
-          const lijst = (ev as { bronnen?: unknown }).bronnen;
-          if (Array.isArray(lijst)) handlers.onBronstand?.(lijst.filter((b): b is import("./connectorsMenu").BronstandRegel =>
-            typeof b === "object" && b !== null && typeof (b as { naam?: unknown }).naam === "string" &&
-            typeof (b as { reden?: unknown }).reden === "string"));
-        }
-        else if (ev.type === "regie" || ev.type === "regie_taak") {
-          handlers.onDelegatie?.(ev as Record<string, unknown>);
-          if (ev.type === "regie_taak") handlers.onRegieTaak?.((ev as { fase?: unknown }).fase === "eind" ? "eind" : "start");
-        }
-        // `agentFout` onderscheidt dit van een 502 die zegt "de BFF kon graph-qa niet bereiken":
-        // die is tijdelijk en mag opnieuw, deze is een uitkomst van de beurt zelf.
-        else if (ev.type === "error")
-          throw { status: 502, detail: ev.message ?? "Agent mislukt.", agentFout: true } as AgentFout;
-      }
+      const { frames, rest } = splitsFrames(buffer);
+      buffer = rest;
+      for (const frame of frames) if (verwerkFrame(frame, handlers)) return;
     }
     // Zonder `done` is de verbinding weggevallen, hoe netjes de stroom ook sloot: de beurt zelf kan nog lopen.
     throw { status: 0, detail: "De verbinding viel weg." } as ApiError;
@@ -1312,6 +1178,159 @@ async function verwerkSseStroom(res: Response, handlers: AgentHandlers): Promise
     reader.cancel().catch(() => {});
   }
 }
+
+/** Alleen de envelop van een SSE-event is hier bekend. De gestructureerde payloads blijven `unknown` tot
+ *  een schema ze heeft goedgekeurd — anders zou één `as` ze als geldige inhoud de UI in laten lopen. */
+type SseEvent = {
+  type?: unknown;
+  message?: string;
+  content?: string;
+  doel?: unknown;
+  element?: unknown;
+  run?: unknown;
+  sources?: unknown;
+  kandidaten?: unknown;
+  keuze?: unknown;
+  hergebruik?: unknown;
+  overzicht?: unknown;
+  lijst?: unknown;
+  antwoord?: unknown;
+  vraagkaart?: unknown;
+  contextopbouw?: unknown;
+  onderdeel?: unknown;
+  bronnen?: unknown;
+  fase?: unknown;
+  seq?: number;
+  weggevallen?: number;
+  artefact?: unknown;
+  bevestiging?: unknown;
+  vervolg?: unknown;
+  annotatie_doel?: import("./annotatieNode").NodeDoel;
+  run_id?: string;
+  uitkomst?: unknown;
+};
+
+/** De complete frames (tot en met de laatste `\n\n`) uit de buffer, en wat er nog na komt. */
+function splitsFrames(buffer: string): { frames: string[]; rest: string } {
+  const frames: string[] = [];
+  let rest = buffer;
+  let scheiding: number;
+  while ((scheiding = rest.indexOf("\n\n")) !== -1) {
+    frames.push(rest.slice(0, scheiding));
+    rest = rest.slice(scheiding + 2);
+  }
+  return { frames, rest };
+}
+
+/** De `data:`-regels van één frame aan elkaar; een heartbeat (`:`) en andere velden tellen niet. */
+function frameData(frame: string): string {
+  let data = "";
+  for (const regel of frame.split("\n")) {
+    if (regel.startsWith(":")) continue; // heartbeat
+    if (regel.startsWith("data:")) data += regel.slice(5).trim();
+  }
+  return data;
+}
+
+/** Hoort dit event bij een reeks (meerdere onderdelen in één run, graph-qa `agent/reeks.py`)? */
+function isReeksEvent(ev: SseEvent): boolean {
+  return ev.type === "reeks" || ev.type === "onderdeel" || (typeof ev.onderdeel === "string" && ev.onderdeel !== "");
+}
+
+/** Verwerk één frame. Geeft `true` als de beurt daarmee klaar is (`done`). */
+function verwerkFrame(frame: string, handlers: AgentHandlers): boolean {
+  const data = frameData(frame);
+  if (!data) return false;
+  const ev = veiligJson(data) as SseEvent | null;
+  if (!ev) return false;
+  // Er komt iets door: deze verbinding leeft. Vóór alle inhoudelijke afhandeling, zodat ook
+  // een stroom die met een `error`-event begint het herstel eerst als geslaagd afmeldt.
+  handlers.onLeeft?.();
+  if (typeof ev.seq === "number") handlers.onSeq?.(ev.seq);
+  // Zonder reeks-handler (een oudere aanroeper) valt het event door naar de gewone
+  // afhandeling; een fout bij één onderdeel gooit dan zoals altijd.
+  if (isReeksEvent(ev) && handlers.onReeksEvent) {
+    handlers.onReeksEvent(ev as Record<string, unknown>);
+    return false;
+  }
+  // Alleen `done` sluit een beurt; graph-qa stuurt hem altijd (`runstore.sluit_af`, en `volg` bij een afgebroken run).
+  if (ev.type === "done") {
+    handlers.onDone?.(parseUitkomst({ status: ev.uitkomst })?.status ?? "klaar");
+    return true;
+  }
+  if (typeof ev.type === "string") SSE_EVENTS.get(ev.type)?.(ev, handlers);
+  return false;
+}
+
+/** Een veld dat via een schema naar een handler gaat; een payload die het schema niet haalt komt er niet. */
+function viaSchema<T>(
+  waarde: unknown,
+  parser: (waarde: unknown) => T | undefined,
+  wat: string,
+  handler: ((v: T) => void) | undefined,
+): void {
+  const v = geldig(parser, waarde, wat);
+  if (v) handler?.(v);
+}
+
+const isBronUit = (b: unknown): b is import("./connectorsMenu").BronUit =>
+  typeof b === "object" && b !== null && typeof (b as { naam?: unknown }).naam === "string" &&
+  typeof (b as { label?: unknown }).label === "string" && typeof (b as { reden?: unknown }).reden === "string";
+
+const isBronstandRegel = (b: unknown): b is import("./connectorsMenu").BronstandRegel =>
+  typeof b === "object" && b !== null && typeof (b as { naam?: unknown }).naam === "string" &&
+  typeof (b as { reden?: unknown }).reden === "string";
+
+function opgeslagenUit(ev: SseEvent): Parameters<NonNullable<AgentHandlers["onOpgeslagen"]>>[0] {
+  return { run_id: ev.run_id ?? "", annotatie_doel: ev.annotatie_doel,
+    ...(parseArtefact(ev.artefact) ? { artefact: parseArtefact(ev.artefact) } : {}),
+    ...(parseBevestiging(ev.bevestiging) ? { bevestiging: parseBevestiging(ev.bevestiging) } : {}),
+    ...(parseVervolg(ev.vervolg) ? { vervolg: parseVervolg(ev.vervolg) } : {}) };
+}
+
+function regieEvent(ev: SseEvent, h: AgentHandlers): void {
+  h.onDelegatie?.(ev as Record<string, unknown>);
+  if (ev.type === "regie_taak") h.onRegieTaak?.(ev.fase === "eind" ? "eind" : "start");
+}
+
+/** Per eventtype de afhandeling (`done` en de reeks staan in `verwerkFrame`). Een `Map`, zodat een type als
+ *  "constructor" niet bij het prototype uitkomt. */
+const SSE_EVENTS = new Map<string, (ev: SseEvent, h: AgentHandlers) => void>([
+  ["gat", (ev, h) => h.onGat?.(ev.weggevallen ?? 0)],
+  ["status", (ev, h) => h.onStatus?.(ev.message ?? "")],
+  ["reason", (ev, h) => h.onReason?.(ev.content ?? "")],
+  ["token", (ev, h) => h.onToken?.(ev.content ?? "")],
+  ["sources", (ev, h) => { if (ev.sources) viaSchema(ev.sources, parseBronnen, "sources", h.onSources); }],
+  ["grounding", (ev, h) => {
+    const grounding = parseGrounding(ev);
+    if (grounding) h.onGrounding?.(grounding);
+  }],
+  ["doel", (ev, h) => { if (ev.doel) viaSchema(ev.doel, parseDoel, "doel", h.onDoel); }],
+  ["element", (ev, h) => { if (ev.element) viaSchema(ev.element, parseElement, "element", h.onElement); }],
+  ["run", (ev, h) => { if (ev.run) viaSchema(ev.run, parseRun, "run", h.onRun); }],
+  ["kandidaten", (ev, h) => viaSchema(ev.kandidaten ?? [], parseKandidaten, "kandidaten",
+    (kandidaten) => h.onKandidaten?.(kandidaten, parseKeuze(ev.keuze)))],
+  ["overzicht", (ev, h) => { if (ev.overzicht) viaSchema(ev.overzicht, parseOverzicht, "overzicht", h.onOverzicht); }],
+  ["lijst", (ev, h) => { if (ev.lijst) viaSchema(ev.lijst, parseLijst, "lijst", h.onLijst); }],
+  ["antwoord", (ev, h) => viaSchema(ev.antwoord, parseAntwoord, "antwoord", h.onAntwoord)],
+  ["vraagkaart", (ev, h) => viaSchema(ev.vraagkaart, parseVraagkaart, "vraagkaart", h.onVraagkaart)],
+  ["hergebruik", (ev, h) => { if (ev.hergebruik) viaSchema(ev.hergebruik, parseHergebruik, "hergebruik", h.onHergebruik); }],
+  ["meting", (ev, h) => {
+    const opbouw = parseContextopbouw(ev.contextopbouw);
+    if (opbouw) h.onContextopbouw?.(opbouw);
+  }],
+  ["opgeslagen", (ev, h) => h.onOpgeslagen?.(opgeslagenUit(ev))],
+  ["waarschuwing", (ev, h) => h.onWaarschuwing?.(ev.message ?? "")],
+  ["bron_uit", (ev, h) => { if (Array.isArray(ev.bronnen)) h.onBronUit?.(ev.bronnen.filter(isBronUit)); }],
+  ["bronstand", (ev, h) => { if (Array.isArray(ev.bronnen)) h.onBronstand?.(ev.bronnen.filter(isBronstandRegel)); }],
+  ["regie", regieEvent],
+  ["regie_taak", regieEvent],
+  // `agentFout` onderscheidt dit van een 502 die zegt "de BFF kon graph-qa niet bereiken":
+  // die is tijdelijk en mag opnieuw, deze is een uitkomst van de beurt zelf.
+  ["error", (ev) => {
+    throw { status: 502, detail: ev.message ?? "Agent mislukt.", agentFout: true } as AgentFout;
+  }],
+]);
 
 /** Exportformaten van een annotatie. */
 export type ExportFormaat = "pdf" | "md" | "csv" | "json" | "trig"
