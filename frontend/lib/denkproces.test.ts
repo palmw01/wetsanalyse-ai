@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { LEGE_STAND, stroomReducer, type StroomEvent } from "./beurtStroom";
-import { denkBij } from "./denkproces";
+import { denkBij, denkKop, GAT_IN_DENK } from "./denkproces";
 import { verwerkReeksEvent } from "./reeks";
 
 // Dezelfde vectoren als graph-qa (`narratie.denk_bij`, `tests/denkproces/test_denkproces_zonder_antwoord.py`): wie meekijkt en wie
@@ -57,4 +57,34 @@ describe("denkproces: één regel aan beide kanten", () => {
     expect(reeks?.onderdelen[0].denk).toBe(denkBij(denkBij("", "status", "Lex · leest lid 1"), "reason", "Ik markeer."));
     expect(reeks?.onderdelen[0].denk).toBe("· Lex · leest lid 1\nIk markeer.");
   });
+});
+
+describe("denkKop: de ingeklapte kop", () => {
+  it("leeg spoor: geen stappen", () => {
+    expect(denkKop("")).toEqual({ stappen: 0, laatsteStap: null });
+  });
+
+  it("alleen narratie telt niet als stap", () => {
+    expect(denkKop("Ik zoek dit op.\nEn lees verder.")).toEqual({ stappen: 0, laatsteStap: null });
+  });
+
+  it("telt de statusregels en geeft de laatste zonder punt", () => {
+    let denk = denkBij("", "status", "Lex · leest artikel 9 (Invorderingswet 1990)");
+    denk = denkBij(denk, "reason", "Ik lees het artikel.");
+    denk = denkBij(denk, "status", "Wetgeving · artikel 9 (Invorderingswet 1990) gelezen");
+    expect(denkKop(denk)).toEqual({ stappen: 2, laatsteStap: "Wetgeving · artikel 9 (Invorderingswet 1990) gelezen" });
+  });
+
+  it("een gat in het spoor is geen stap", () => {
+    const denk = denkBij(denkBij("", "status", "Lex · bekijkt de vraag"), "gat");
+    expect(denk).toContain(GAT_IN_DENK);
+    expect(denkKop(denk)).toEqual({ stappen: 1, laatsteStap: "Lex · bekijkt de vraag" });
+  });
+
+  for (const geval of VECTOREN.gevallen) {
+    it(`telt gelijk aan de statusevents: ${geval.naam}`, () => {
+      const statussen = geval.events.filter((e) => e.type === "status");
+      expect(denkKop(geval.denk).stappen).toBe(statussen.length);
+    });
+  }
 });

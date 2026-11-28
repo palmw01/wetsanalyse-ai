@@ -27,4 +27,13 @@ describe("een beurt van Lex heeft één vorm", () => {
     expect(RIJ).not.toContain("Zo is dit tot stand gekomen");
     expect(RIJ).not.toMatch(/<DenkProces[^>]*label=/);
   });
+
+  it("het denkproces klapt nooit vanzelf open of dicht (zoals Claude, besluit gebruiker 28 nov 2026)", () => {
+    const blok = RIJ.slice(RIJ.indexOf("function DenkProces("), RIJ.indexOf("function Brongetrouwheid("));
+    expect(blok).toContain("const [open, setOpen] = useState(false);");
+    expect(blok).not.toMatch(/\?\? actief|useState\(actief/);
+    // De kop wijst naar de tijdlijn die hij opent, voor wie met een schermlezer of het toetsenbord werkt.
+    expect(blok).toContain("aria-controls={blokId}");
+    expect(blok).toContain("id={blokId}");
+  });
 });

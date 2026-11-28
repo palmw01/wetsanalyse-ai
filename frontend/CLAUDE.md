@@ -623,7 +623,11 @@ wie dat gesprek is, zoals `app/api/annotatie/run/route.ts`. Zet er geen tweede i
 
 graph-qa stuurt per fase een `status`-regel met duur (ingang → ophaal-agent → Bron →
 Taalanalyse → Detectie → Besluit → Classificatie → Review → Resultaat → Klaar); `onStatus` plakt die
-als `· <regel>` aan `denk`, en `DenkProces` toont ze live. Onder de annotatiechip staat de **beurtsamenvatting** van de laatste
+als `· <regel>` aan `denk`, en `DenkProces` toont ze live. Zoals Claude (besluit gebruiker 28 nov 2026) staat het denkproces
+altijd **ingeklapt** en klapt het nooit vanzelf open of dicht (geen sprong in de lay-out): de kop is één regel, tijdens
+de beurt de laatste stap met een zachte glans (`motion-safe:animate-glans`), na afloop *Denkproces · N stappen* (`denkKop`
+in `lib/denkproces.ts`, live en na herladen gelijk). Een klik of Enter/Spatie toont de tijdlijn; die stapregels met `·`
+blijven zoals ze zijn (`scripts/test-denkproces.mjs`). Onder de annotatiechip staat de **beurtsamenvatting** van de laatste
 ronde (`beurtSamenvatting` in `lib/waarom.ts`; de meting komt live uit `instellingen.meting` van het
 `run`-event en na herladen uit `Bericht.dekking`, via `metingUitDekking` in `lib/agentEvents.ts`):
 resultaat, bronnodes zonder zinsontleding en de totale duur. Het `annotatie`-item is een beurt van

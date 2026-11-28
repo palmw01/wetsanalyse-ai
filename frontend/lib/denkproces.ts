@@ -26,3 +26,11 @@ export function denkBij(denk: string, soort: DenkSoort, tekst = ""): string {
     case "gat": return denk + (denk ? "\n" : "") + GAT_IN_DENK;
   }
 }
+
+/** Wat de ingeklapte kop van het denkproces toont (28 nov 2026, zoals Claude): het aantal stappen en de laatste stap.
+ *  Een stap is een statusregel (`· …`); narratie van het model en een gat tellen niet. Alleen een lezer: het denkproces
+ *  zelf bouwt `denkBij`. */
+export function denkKop(denk: string): { stappen: number; laatsteStap: string | null } {
+  const regels = denk.split("\n").filter((r) => r.startsWith("· ") && r !== GAT_IN_DENK);
+  return { stappen: regels.length, laatsteStap: regels.length ? regels[regels.length - 1].slice(2).trim() : null };
+}
