@@ -82,8 +82,11 @@ on:
         default: ""
 
 # Per straat serialiseren: aan acceptatie werken hoeft niet te wachten op productie.
+# Eén slot per straat (`uitrol-<straat>`) voor alles wat er een image of template zet: de deploy-jobs van de
+# publish-workflows, promote, rollback en azure-infra. Anders draait een infra-deploy een swap terug die tussen het
+# uitlezen van de images en het uitrollen viel, en toetst de uitrolpoort de revisie van een ander (review 28 nov 2026).
 concurrency:
-  group: azure-infra-${{ inputs.omgeving }}
+  group: uitrol-${{ inputs.omgeving }}
   cancel-in-progress: false
 
 jobs:
@@ -277,9 +280,20 @@ jobs:
         run: |
           set -euo pipefail
 
+          source .github/scripts/az_opnieuw.sh
+          # Leeg alleen als de app of het secret niet bestaat (een verse straat). Elke andere fout faalt: anders
+          # genereerde gen-deploy.py bij één time-out een nieuwe `llm-config-secret`, en dan is wat de api ermee
+          # versleutelde (API-keys van modelprofielen, 2FA-secrets) onleesbaar. Aanroepen als `v=$(uit_azure …)`,
+          # zodat een fout de stap laat falen.
           uit_azure() {  # $1 = app-suffix, $2 = secretnaam
-            az containerapp secret show -n "$APP_NAME-$1" -g "$RESOURCE_GROUP" \
-              --secret-name "$2" --query value -o tsv 2>/dev/null || true
+            local st=0
+            az_lees containerapp secret show -n "$APP_NAME-$1" -g "$RESOURCE_GROUP" \
+              --secret-name "$2" --query value -o tsv || st=$?
+            if [ "$st" -eq 2 ]; then
+              echo "::error::secret $2 van $APP_NAME-$1 is niet te lezen (zie hierboven); niets gegenereerd of uitgerold." >&2
+              exit 1
+            fi
+            printf '%s' "$AZ_UIT"
           }
 
           # $1 = naam van de WA_-var, $2 = waarde uit GitHub, $3 = waarde uit Azure.
@@ -291,16 +305,23 @@ jobs:
             echo "  $1: overgenomen uit $bron"
           }
 
-          bewaar WA_LLM_CONFIG_SECRET "${GH_LLM_CONFIG_SECRET:-}" "$(uit_azure api llm-config-secret)"
-          bewaar WA_AUTH_SECRET       "${GH_AUTH_SECRET:-}"       "$(uit_azure frontend auth-secret)"
-          bewaar WA_API_TOKEN         "${GH_API_TOKEN:-}"         "$(uit_azure frontend api-token)"
-          bewaar WA_ADMIN_TOKEN       "${GH_ADMIN_TOKEN:-}"       "$(uit_azure frontend admin-api-token)"
-          bewaar WA_QA_API_TOKEN      "${GH_QA_API_TOKEN:-}"      "$(uit_azure graph-qa qa-api-token)"
+          uit=$(uit_azure api llm-config-secret)
+          bewaar WA_LLM_CONFIG_SECRET "${GH_LLM_CONFIG_SECRET:-}" "$uit"
+          uit=$(uit_azure frontend auth-secret)
+          bewaar WA_AUTH_SECRET       "${GH_AUTH_SECRET:-}"       "$uit"
+          uit=$(uit_azure frontend api-token)
+          bewaar WA_API_TOKEN         "${GH_API_TOKEN:-}"         "$uit"
+          uit=$(uit_azure frontend admin-api-token)
+          bewaar WA_ADMIN_TOKEN       "${GH_ADMIN_TOKEN:-}"       "$uit"
+          uit=$(uit_azure graph-qa qa-api-token)
+          bewaar WA_QA_API_TOKEN      "${GH_QA_API_TOKEN:-}"      "$uit"
           # Het token waarmee graph-qa NAAR de api schrijft. Roteert dit, dan valt het schrijfpad
           # stil tot de api-app ook zijn nieuwe tokenlijst heeft – beide krijgen hem in dezelfde
           # deploy, maar overnemen is alsnog netter dan elke keer verversen.
-          bewaar WA_GRAPH_QA_API_TOKEN "${GH_GRAPH_QA_API_TOKEN:-}" "$(uit_azure graph-qa wetsanalyse-api-token)"
-          bewaar WA_GRAPHDB_TOKEN     "${GH_GRAPHDB_TOKEN:-}"     "$(uit_azure graph-qa graphdb-token)"
+          uit=$(uit_azure graph-qa wetsanalyse-api-token)
+          bewaar WA_GRAPH_QA_API_TOKEN "${GH_GRAPH_QA_API_TOKEN:-}" "$uit"
+          uit=$(uit_azure graph-qa graphdb-token)
+          bewaar WA_GRAPHDB_TOKEN     "${GH_GRAPHDB_TOKEN:-}"     "$uit"
           # Het token van de externe MCP-proxy. Dit is het ENIGE token dat een mens moet kennen –
           # het gaat in de MCP-config van een werkstation – dus gen-deploy.py genereert het niet:
           # zet het als environment-secret WA_GRAPHDB_PROXY_TOKEN. De overname uit Azure staat er
@@ -334,17 +355,37 @@ jobs:
         run: |
           set -euo pipefail
           VRAAG='properties.template.containers[0].image'
-          app_image() {   # $1 = suffix van de container app
-            az containerapp show -n "$APP_NAME-$1" -g "$RESOURCE_GROUP" --query "$VRAAG" -o tsv 2>/dev/null || true
+          source .github/scripts/az_opnieuw.sh
+          # Leeg alleen als de app niet bestaat (verse straat); dan pakt de bicep zijn default `:latest`. Elke andere
+          # fout faalt: een time-out zette anders een ongetest `:latest` op de straat (op productie: niet gepromoveerd).
+          image_van() {   # $1 = `containerapp` of `containerapp job`, $2 = suffix
+            local st=0
+            # shellcheck disable=SC2086
+            az_lees $1 show -n "$APP_NAME-$2" -g "$RESOURCE_GROUP" --query "$VRAAG" -o tsv || st=$?
+            if [ "$st" -eq 2 ]; then
+              echo "::error::$APP_NAME-$2 is niet op te vragen (zie hierboven); er is niets uitgerold." >&2
+              exit 1
+            fi
+            printf '%s' "$AZ_UIT"
           }
-          job_image() {   # $1 = suffix van de container apps JOB
-            az containerapp job show -n "$APP_NAME-$1" -g "$RESOURCE_GROUP" --query "$VRAAG" -o tsv 2>/dev/null || true
-          }
+          api=$(image_van containerapp api)
+          frontend=$(image_van containerapp frontend)
+          graph_qa=$(image_van containerapp graph-qa)
+          bwb_import=$(image_van "containerapp job" bwb-import)
+          # Productie krijgt alleen het geteste artefact: alle vier de images zijn bekend, of (verse straat) geen.
+          if [ "${{ inputs.omgeving }}" = "productie" ]; then
+            gevuld=0
+            for i in "$api" "$frontend" "$graph_qa" "$bwb_import"; do if [ -n "$i" ]; then gevuld=$((gevuld + 1)); fi; done
+            if [ "$gevuld" -ne 0 ] && [ "$gevuld" -ne 4 ]; then
+              echo "::error::op productie ontbreekt het image van $((4 - gevuld)) onderdeel/onderdelen; de bicep zou daar :latest zetten. Rol eerst uit via promote."
+              exit 1
+            fi
+          fi
           {
-            echo "api=$(app_image api)"
-            echo "frontend=$(app_image frontend)"
-            echo "graph_qa=$(app_image graph-qa)"
-            echo "bwb_import=$(job_image bwb-import)"
+            echo "api=$api"
+            echo "frontend=$frontend"
+            echo "graph_qa=$graph_qa"
+            echo "bwb_import=$bwb_import"
           } | tee -a "$GITHUB_OUTPUT"
 
       - name: Template valideren (what-if)

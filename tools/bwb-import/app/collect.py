@@ -106,6 +106,9 @@ class Batch:
     nodes: dict[str, list[dict]] = field(default_factory=dict)
     rels: dict[tuple[str, str, str], list[dict]] = field(default_factory=dict)
     verwijzingen: list[dict] = field(default_factory=list)
+    #: Artikel- en divisienummer -> de sleutels van de bepalingen met dat nummer, buiten de bijlagen. Zie `structuurindex`:
+    #: een divisie zonder jci (de Leidraad, "25.1.4") heeft een `id:`-sleutel, terwijl de tekst haar "artikel 25.1.4" noemt.
+    nummers: dict[str, list[str]] = field(default_factory=dict)
 
     def node(self, entiteit: str, props: dict) -> None:
         self.nodes.setdefault(entiteit, []).append(props)
@@ -139,6 +142,12 @@ class _Collector:
         elke afnemer kent hem, en `bwb:jci` houdt de echte jci uit de bron.
         """
         return f"{self._bwb}#id={node_id}"
+
+    def _nummer(self, nummer: str | None, ref_key: str) -> None:
+        """Onthoud onder welk nummer de tekst deze bepaling noemt; in een bijlage niet (daar herhalen de nummers)."""
+        nr = nummer_van(nummer)
+        if nr and not self._in_bijlage:
+            self.batch.nummers.setdefault(f"{self._bwb}#artikel={nr}", []).append(ref_key)
 
     def run(self, wet: Wet) -> None:
         self.batch.node(
@@ -261,6 +270,7 @@ class _Collector:
                 },
             )
             self.batch.rel(ouder_ent, "HEEFT_ARTIKEL", "Artikel", ouder_id, artikel.id)
+            self._nummer(artikel.nummer, ref_key)
             self.summary.artikelen += 1
             if vorige_artikel is not None:
                 self.batch.rel("Artikel", "VOLGT_OP", "Artikel", artikel.id, vorige_artikel)
@@ -301,6 +311,7 @@ class _Collector:
                 },
             )
             self.batch.rel(ouder_ent, "HEEFT_DIVISIE", "Divisie", ouder_id, divisie.id)
+            self._nummer(divisie.nummer, ref_key)
             self.summary.divisies += 1
             if vorige_divisie is not None:
                 self.batch.rel("Divisie", "VOLGT_OP", "Divisie", divisie.id, vorige_divisie)
@@ -523,8 +534,9 @@ class _Collector:
         """
         gezien: set[tuple[str, ...]] = set()
         artikelnummers: set[str] = set()
+        context = _opsommingscontext(refs, tekst)
 
-        for verwijzing in refs:
+        for i, verwijzing in enumerate(refs):
             # `jci_node_ref_key` en niet `jci_doel_ref_key`: draagt de jci van de verwijzing het
             # volledige structuurpad (`&hoofdstuk=VIII&afdeling=2`), dan is dat exact de sleutel van
             # de doelnode en hoeft er niets geraden te worden. Voor artikel-, lid- en
@@ -546,7 +558,7 @@ class _Collector:
                 to_key = f"{to_bwb}#id={to_bwb}{verwijzing.doel_pad}"
                 doel_soort = "pad"
             if to_art:
-                artikelnummers.add(to_art)
+                artikelnummers.add(to_art.lower())
             if to_key == ref_key:
                 continue  # zelfverwijzing
             # De jci noemt alleen het artikel; lid en onderdeel staan in de tekst. Of ze bestaan,
@@ -570,6 +582,7 @@ class _Collector:
                     "soort": verwijzing.soort.value,
                     "doc": verwijzing.doc,
                     "anker_tekst": verwijzing.tekst or None,
+                    "anker_context": context.get(i),
                     "verwijzing_id": verwijzing.verwijzing_id,
                 }
             )
@@ -584,7 +597,8 @@ class _Collector:
             # Ankertekst van een al gestructureerde verwijzing (zelfde
             # artikelnummer) opnieuw detecteren zou een dubbele/onterechte
             # edge opleveren -> overslaan.
-            if verwijzing.doel_artikel in artikelnummers:
+            # Zonder hoofdletters: de jci schrijft `3a:2`, de tekst "artikel 3A:2" (Wft).
+            if (verwijzing.doel_artikel or "").lower() in artikelnummers:
                 continue
             to_key = f"{verwijzing.doel_bwb_id}#artikel={verwijzing.doel_artikel}"
             sleutel = (to_key, verwijzing.soort.value)
@@ -645,7 +659,10 @@ def structuurindex(batches: Iterable[Batch]) -> Structuurindex:
     """
     kandidaten: dict[str, set[str]] = {}
     bekend: set[str] = set()
+    nummers: dict[str, set[str]] = {}
     for batch in batches:
+        for alias, sleutels in batch.nummers.items():
+            nummers.setdefault(alias, set()).update(sleutels)
         for entiteit in _STRUCTUURENTITEITEN:
             for props in batch.nodes.get(entiteit, []):
                 ref_key, nummer, soort = props.get("ref_key"), props.get("nummer"), props.get("soort")
@@ -657,10 +674,17 @@ def structuurindex(batches: Iterable[Batch]) -> Structuurindex:
                 if padloos == ref_key:
                     continue  # sleutel draagt al geen pad; er valt niets op te lossen
                 kandidaten.setdefault(padloos, set()).add(ref_key)
+    # Een nummer dat precies één bepaling draagt, en die bepaling heet anders: de Leidraad-divisie "25.1.4" zonder jci.
+    # Draagt een bepaling de sleutel al (`…#artikel=25.1.4`), of hebben twee bepalingen hetzelfde nummer, dan niets.
+    artikelen = {
+        alias: next(iter(sleutels)) for alias, sleutels in nummers.items()
+        if len(sleutels) == 1 and alias not in sleutels
+    }
     return Structuurindex(
         {k: next(iter(v)) for k, v in kandidaten.items() if len(v) == 1},
         kandidaten={k: v for k, v in kandidaten.items() if len(v) > 1},
         bekend=bekend,
+        artikelen=artikelen,
     )
 
 
@@ -675,9 +699,15 @@ def koppel_structuurverwijzingen(batch: Batch, index: dict[str, str]) -> int:
     """
     bekend = getattr(index, "bekend", set())
     dubbel = getattr(index, "kandidaten", {})
+    artikelen = getattr(index, "artikelen", {})
     gekoppeld = 0
     for rij in batch.verwijzingen:
         to_key = rij.get("to")
+        if rij.get("doel_soort") == "artikel" and to_key in artikelen:
+            # "artikel 25.1.4" van de Leidraad: de divisie heeft geen jci en dus geen artikelsleutel.
+            rij["to"] = artikelen[to_key]
+            gekoppeld += 1
+            continue
         if rij.get("doel_soort") not in _STRUCTUURSOORTEN or not to_key or to_key in bekend:
             continue
         # De jci noemde het boek (`&boek=Vierde`), maar de doelregeling kent geen boekniveau in haar sleutels.
@@ -686,7 +716,9 @@ def koppel_structuurverwijzingen(batch: Batch, index: dict[str, str]) -> int:
             rij["to"] = zonder_boek
             gekoppeld += 1
             continue
-        volledig = index.get(zonder_boek) or _kies_op_ankertekst(dubbel.get(zonder_boek), rij.get("anker_tekst"))
+        volledig = index.get(zonder_boek) or _kies_op_ankertekst(
+            dubbel.get(zonder_boek), rij.get("anker_tekst"), rij.get("anker_context"), rij.get("doel_soort")
+        )
         if volledig and volledig != to_key:
             rij["to"] = volledig
             gekoppeld += 1
@@ -698,12 +730,22 @@ class Structuurindex(dict):
 
     ``kandidaten`` houdt per dubbelzinnige padloze sleutel alle volledige sleutels bij, zodat de ankertekst
     ("afdeling 2 van titel 1 van Boek 3") er één kan aanwijzen; ``bekend`` zijn alle structuursleutels van de run.
+    ``artikelen`` wijst een artikelsleutel uit de tekst (`…#artikel=25.1.4`) naar de enige bepaling met dat nummer
+    die zelf anders heet.
     """
 
-    def __init__(self, uniek: dict[str, str], *, kandidaten: dict[str, set[str]], bekend: set[str]) -> None:
+    def __init__(
+        self,
+        uniek: dict[str, str],
+        *,
+        kandidaten: dict[str, set[str]],
+        bekend: set[str],
+        artikelen: dict[str, str] | None = None,
+    ) -> None:
         super().__init__(uniek)
         self.kandidaten = kandidaten
         self.bekend = bekend
+        self.artikelen = artikelen or {}
 
 
 _BOEK_SEGMENT = re.compile(r"#boek=[^#]+")
@@ -735,6 +777,49 @@ _VOOR_NAAM = re.compile(r"\b([a-z]++)\s++(boek|titel|afdeling|paragraaf|hoofdstu
 _SEGMENT = re.compile(r"#([a-z-]++)=([^#]++)")
 
 
+# Wat twee leden van één opsomming scheidt: "afdeling 2 of 3", "afdelingen 2 en 4", "5.1.1, 5.1.2".
+_OPSOMMING = (", ", " en ", " of ", " tot en met ", " onderscheidenlijk ")
+
+
+def _opsommingscontext(refs: list[Verwijzing], tekst: str | None) -> dict[int, str]:
+    """Per structuurverwijzing in een opsomming: de ankertekst van de andere leden.
+
+    De bron tagt elk lid van "afdeling 2 of 3 van titel 18 van Boek 1" apart, en alleen het laatste anker noemt de titel
+    ("3 van titel 18 van Boek 1"); in "hoofdstuk V, afdelingen 2 en 4, van de AWR" noemt juist het eerste het hoofdstuk.
+    Die kwalificatie geldt voor de hele opsomming. Leden zijn opeenvolgende verwijzingen naar dezelfde regeling en
+    dezelfde structuursoort die in de tekst alleen door een scheidingsteken van elkaar staan.
+    """
+    if not tekst:
+        return {}
+    context: dict[int, str] = {}
+    groep: list[int] = []
+
+    def sluit() -> None:
+        if len(groep) > 1:
+            for i in groep:
+                context[i] = " ".join(refs[j].tekst for j in groep if j != i)
+        groep.clear()
+
+    vorige_soort: str | None = None
+    for i, ref in enumerate(refs):
+        soort = jci_node_ref_key(ref.doc)[1]
+        if soort not in _STRUCTUURSOORTEN or not ref.tekst:
+            sluit()
+            vorige_soort = None
+            continue
+        vorige = refs[groep[-1]] if groep else None
+        aansluitend = (
+            vorige is not None and soort == vorige_soort and ref.doel_bwb_id == vorige.doel_bwb_id
+            and any(f"{vorige.tekst}{scheiding}{ref.tekst}" in tekst for scheiding in _OPSOMMING)
+        )
+        if not aansluitend:
+            sluit()
+        groep.append(i)
+        vorige_soort = soort
+    sluit()
+    return context
+
+
 def _norm(waarde: str) -> str:
     """Eén vorm voor een structuurnummer: `Tweede` en `2` zijn gelijk, `Eerste_B` wordt `1_b`."""
     kop, scheiding, rest = waarde.lower().partition("_")
@@ -758,15 +843,20 @@ def _genoemd(tekst: str) -> list[tuple[str, str]]:
     return genoemd
 
 
-def _kies_op_ankertekst(kandidaten: set[str] | None, tekst: str | None) -> str | None:
+def _kies_op_ankertekst(
+    kandidaten: set[str] | None, tekst: str | None, context: str | None = None, soort: str | None = None
+) -> str | None:
     """De ene kandidaat waarvan het pad klopt met wat de ankertekst noemt; anders niets.
 
     Een segment dat de kandidaat niet kent telt niet mee ("Boek 3" bij een BW-boek dat zelf een regeling is). Blijft er
     meer of minder dan één over, dan blijft de verwijzing open: een gok is schijnzekerheid.
+
+    ``context`` is de tekst van de andere leden van dezelfde opsomming (zie `_opsommingscontext`): daaruit tellen alleen
+    de hogere segmenten mee, niet het nummer van de eigen ``soort`` ("afdeling 3" is niet het doel van "afdeling 2").
     """
     if not kandidaten or not tekst:
         return None
-    genoemd = _genoemd(tekst)
+    genoemd = _genoemd(tekst) + [s for s in _genoemd(context or "") if s[0] != soort]
     if not genoemd:
         return None
     passend = []

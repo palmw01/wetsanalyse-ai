@@ -148,6 +148,11 @@ jobs:
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     environment: acceptatie
+    # Het slot van de straat, gedeeld met azure-infra en rollback (zie azure-infra.yml). Valt een wachtende job weg
+    # omdat er een nieuwere in de rij komt, dan start de bouwwacht hem opnieuw.
+    concurrency:
+      group: uitrol-acceptatie
+      cancel-in-progress: false
     env:
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
       AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
@@ -188,7 +193,14 @@ jobs:
           # De doel-app moet bestaan. Bij een verse straat is de infra nog niet uitgerold en is er
           # niets om een image op te swappen – maar het image staat dan wél in GHCR. Rood worden zou
           # suggereren dat de build mislukte, en dat kost onnodig zoekwerk.
-          if ! az containerapp show -n "$APP-frontend" -g "$RG" --output none 2>/dev/null; then
+          # Alleen "bestaat niet" slaat over; een andere fout (netwerk, rechten) faalt, anders werd de run groen zonder uitrol.
+          st=0
+          az_lees containerapp show -n "$APP-frontend" -g "$RG" --output none || st=$?
+          if [ "$st" -eq 2 ]; then
+            echo "::error::container app $APP-frontend is niet op te vragen (zie hierboven) – niets uitgerold."
+            exit 1
+          fi
+          if [ "$st" -eq 1 ]; then
             echo "::warning::container app $APP-frontend bestaat nog niet in $RG – image is gepusht, de swap is overgeslagen. Rol eerst de infra uit (azure-infra -> deploy)."
             echo "SWAP_OVERGESLAGEN=1" >> "$GITHUB_ENV"
             exit 0

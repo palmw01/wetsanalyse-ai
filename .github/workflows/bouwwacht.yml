@@ -108,14 +108,16 @@ jobs:
           def alleen_deploy_mislukt(run):
               r = draai(["gh", "run", "view", str(run["databaseId"]), "--json", "jobs"])
               jobs = json.loads(r.stdout or "{}").get("jobs", []) if r.returncode == 0 else []
-              return [j["name"] for j in jobs if j["conclusion"] == "failure"] == ["deploy"]
+              # Ook `cancelled`: de deploy-jobs delen het slot `uitrol-acceptatie`, en een wachtende job valt weg zodra er
+              # een nieuwere in de rij komt. Zo'n run is gebouwd maar niet uitgerold, net als bij een mislukte deploy.
+              return [j["name"] for j in jobs if j["conclusion"] in ("failure", "cancelled")] == ["deploy"]
 
           def herstel_deploy(workflow, rev):
               """Is `:latest` wel gebouwd maar niet uitgerold? Dan de deploy-job opnieuw, tot `MAX_POGINGEN`.
               Geeft False als dat op is of niet lukt."""
               run = laatste_run(workflow)
               if not run or run["headSha"] != rev or run["status"] != "completed" \
-                      or run["conclusion"] != "failure" or not alleen_deploy_mislukt(run):
+                      or run["conclusion"] not in ("failure", "cancelled") or not alleen_deploy_mislukt(run):
                   return True
               if run["attempt"] >= MAX_POGINGEN:
                   print(f"::error::{workflow}: de uitrol van {rev[:8]} mislukte {run['attempt']} keer — "
