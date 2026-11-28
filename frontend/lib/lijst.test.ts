@@ -13,7 +13,8 @@ describe("de spiegel van bronmodel/lijsten.py", () => {
   it("kent dezelfde lijsten met dezelfde naam, titel, hulp en eenheid, in dezelfde volgorde", () => {
     const blok = bron.slice(bron.indexOf("LIJSTEN: tuple[LijstSoort, ...] = ("), bron.indexOf("\nNAMEN"));
     const soorten = [...blok.matchAll(/LijstSoort\(([\s\S]*?)\),\n/g)].map((m) => {
-      const teksten = [...m[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((x) => x[1]);
+      // De velden op naam (zoals `graaf=`) staan niet in het menu; de positionele wel.
+      const teksten = [...m[1].replace(/\w+="[^"]*"/g, "").matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((x) => x[1]);
       // naam, titel, hulp (eventueel in delen), enkelvoud, meervoud, bron
       const [naam, titel, ...rest] = teksten;
       return { naam, titel, hulp: rest.slice(0, -3).join(""), eenheid: rest.slice(-3, -1) };
@@ -48,6 +49,12 @@ describe("parseLijst", () => {
     expect(parseLijst({ ...REGELINGEN, soort: 1 })).toBeUndefined();
     expect(parseLijst({ ...REGELINGEN, eenheid: ["regeling"] })).toBeUndefined();
     expect(parseLijst(null)).toBeUndefined();
+  });
+
+  it("de hele kennisgraaf als tweede weergave alleen als de lijst het zegt", () => {
+    expect(parseLijst(REGELINGEN)!.graaf).toBeUndefined();
+    expect(parseLijst({ ...REGELINGEN, graaf: "kennisgraaf" })!.graaf).toBe("kennisgraaf");
+    expect(parseLijst({ ...REGELINGEN, graaf: "iets anders" })!.graaf).toBeUndefined();
   });
 
   it("een onbekende toon wordt neutraal, een label zonder tekst of klasse valt weg", () => {

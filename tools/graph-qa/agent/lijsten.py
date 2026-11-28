@@ -141,7 +141,7 @@ def bouw(b, state: dict[str, Any], naam: str, *, vandaag: date | None = None) ->
         rijen = rijen[:MAX_RIJEN]
     return Lijst(soort=naam, titel=s.titel, eenheid=s.eenheid, bron=s.bron,
                  peildatum=(vandaag or date.today()).isoformat(), kenmerken=kenmerken, rijen=rijen,
-                 toelichting=toelichting)
+                 toelichting=toelichting, graaf=s.graaf)
 
 
 def samenvatting(lijst: Lijst) -> str:

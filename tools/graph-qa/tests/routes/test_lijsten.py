@@ -130,6 +130,10 @@ def test_de_stand_van_de_graaf():
     assert [(r.titel, r.waarden["aantal"]) for r in lijst.rijen] == [
         ("Regelingen", 22), ("Artikelen", 4321), ("Annotatielagen", 17), ("Begrippenkaders", 3)]
     assert "importer" in lijst.toelichting
+    # De tweede weergave in het paneel: de hele kennisgraaf (bronmodel.lijsten). De andere lijsten hebben er geen.
+    assert lijst.graaf == "kennisgraaf"
+    assert all(not lijsten.bouw(Bouw(api=NepApi()), {"user_id": "u1"}, n, vandaag=VANDAAG).graaf
+               for n in bm.NAMEN if n != "graaf")
 
 
 @pytest.mark.parametrize("naam", bm.NAMEN)

@@ -44,6 +44,9 @@ export interface LijstRij {
 export interface Lijst {
   soort: string; titel: string; eenheid: readonly [string, string]; bron: string; peildatum: string;
   kenmerken: Kenmerk[]; rijen: LijstRij[]; toelichting: string;
+  /** Een tweede weergave in het paneel (`bronmodel.lijsten.LijstSoort.graaf`): de hele kennisgraaf in de bestaande
+   *  graafweergave (`/graaf`). Zonder: alleen de rijen. */
+  graaf?: "kennisgraaf";
 }
 
 const TONEN: readonly LabelToon[] = ["groen", "geel", "rood", "neutraal", "lint"];
@@ -88,7 +91,8 @@ export function parseLijst(x: unknown): Lijst | undefined {
   const rijen = Array.isArray(x.rijen) ? x.rijen.map(parseRij).filter((r): r is LijstRij => !!r) : [];
   return { soort: x.soort, titel: x.titel, eenheid: [een, meer], bron: isTekst(x.bron) ? x.bron : "",
            peildatum: isTekst(x.peildatum) ? x.peildatum : "", kenmerken: kenmerken.map(({ sleutel, label }) => ({ sleutel, label })),
-           rijen, toelichting: isTekst(x.toelichting) ? x.toelichting : "" };
+           rijen, toelichting: isTekst(x.toelichting) ? x.toelichting : "",
+           ...(x.graaf === "kennisgraaf" ? { graaf: "kennisgraaf" as const } : {}) };
 }
 
 /** "22 regelingen". */

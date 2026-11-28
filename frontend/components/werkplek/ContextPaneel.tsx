@@ -151,7 +151,12 @@ export function paginaVanContext(d: ContextDoel): string | undefined {
  *  om in te werken: beoordelen gebeurt op de pagina. Een paneel is geen vervanging van die pagina. */
 /** Hoe de graaf een bepaling noemt die zonder antwoord geopend is. */
 const BEPALING: GraafContext = { naam: "Deze bepaling", kort: "Bepaling", terug: "de bepaling", focus: "de bepaling" };
+/** De hele kennisgraaf zonder antwoord (`/graaf`): een klik op de achtergrond brengt de hele graaf terug in beeld. */
+const HELE_KENNISGRAAF: GraafContext = { naam: "De hele kennisgraaf", kort: "Alles", terug: "de hele kennisgraaf",
+  focus: "de hele kennisgraaf" };
 const GEEN_DOEL: NodeDoel = { bron_iri: "" };
+/** De hele kennisgraaf zonder antwoord (`/graaf`): `useGraafStand` laadt dan geen samenhang. */
+const HELE_GRAAF: Samenhang = { extra: [], graaf: { bereik: "kennisgraaf" } };
 
 export function ContextPaneel({ doel, variant, onSluit, onVerberg, onWissel, onMaakWerkgebied, onBeoordelen }: {
   doel: ContextDoel;
@@ -191,6 +196,8 @@ export function ContextPaneel({ doel, variant, onSluit, onVerberg, onWissel, onM
   }, [ov]);
   // De bepalingen van een antwoord: de graaf toont ze samen ("Dit antwoord"), zoals de tab Graaf van één ervan.
   const lijst = doel.soort === "bepalingen" ? doel.bepalingen : undefined;
+  // Een lijst met de hele kennisgraaf als tweede weergave (`/graaf`): geen doel, het bereik is de kennisgraaf.
+  const heleGraaf = doel.soort === "lijst" && doel.lijst.graaf === "kennisgraaf";
   const lijstGraaf = useMemo(() => {
     if (!lijst?.length) return undefined;
     const [eerste, ...rest] = lijst.map(antwoordDoel);
@@ -198,10 +205,12 @@ export function ContextPaneel({ doel, variant, onSluit, onVerberg, onWissel, onM
     return { doel: eerste, samenhang };
   }, [lijst]);
   const graafDoel = useMemo<NodeDoel | undefined>(() => (bronIri
-    ? { ...(bronDoel(bronIri) ?? { bron_iri: bronIri }), ...(jci ? { jci } : {}) } : (overzichtGraaf ?? lijstGraaf)?.doel),
-  [bronIri, jci, overzichtGraaf, lijstGraaf]);
+    ? { ...(bronDoel(bronIri) ?? { bron_iri: bronIri }), ...(jci ? { jci } : {}) }
+    : heleGraaf ? GEEN_DOEL : (overzichtGraaf ?? lijstGraaf)?.doel),
+  [bronIri, jci, overzichtGraaf, lijstGraaf, heleGraaf]);
   const werkgebiedId = doel.soort === "bron" ? doel.werkgebied_id : undefined;
-  const meegegeven = doel.soort === "bron" ? doel.samenhang : (overzichtGraaf ?? lijstGraaf)?.samenhang;
+  const meegegeven = doel.soort === "bron" ? doel.samenhang
+    : heleGraaf ? HELE_GRAAF : (overzichtGraaf ?? lijstGraaf)?.samenhang;
   const samenhang = useMemo<Samenhang>(() => meegegeven
     ? { ...meegegeven, graaf: { ...meegegeven.graaf, werkgebiedId: meegegeven.graaf.werkgebiedId ?? werkgebiedId ?? null } }
     : { extra: [], graaf: { keten: true, werkgebiedId: werkgebiedId ?? null } }, [meegegeven, werkgebiedId]);
@@ -244,13 +253,13 @@ export function ContextPaneel({ doel, variant, onSluit, onVerberg, onWissel, onM
           )}
           balk={metGraaf && <WeergaveBalk weergave={weergave} onKies={setWeergave} />} />
         {graafDoel && (
-          <BronGraaf graaf={graaf} zichtbaar={opGraaf} benaming={samenhang.van === "antwoord" ? ANTWOORD : BEPALING}
+          <BronGraaf graaf={graaf} zichtbaar={opGraaf} benaming={heleGraaf ? HELE_KENNISGRAAF : samenhang.van === "antwoord" ? ANTWOORD : BEPALING}
             weergave={lezing.view} actiefElementId={gekozen} onKiesElement={setGekozen} onOpenTekst={naarTekst}
             vraagOnderwerp={(k) => (k.id.startsWith("urn:bwb:") && !k.element_id
               ? { soort: "bepaling", bron_iri: k.id, label: k.naam, ...(werkgebiedId ? { werkgebied_id: werkgebiedId } : {}) } : undefined)}
             onWisselArtikel={(d, g) => onWissel({ soort: "bron", bron_iri: d.bron_iri, werkgebied_id: werkgebiedId,
               titel: vindplaatsTekst({ iri: d.bron_iri, label: "" }), weergave: "graaf",
-              samenhang: { extra: [graafDoel, ...samenhang.extra].filter((x) => x.bron_iri !== d.bron_iri),
+              samenhang: { extra: [graafDoel, ...samenhang.extra].filter((x) => x.bron_iri && x.bron_iri !== d.bron_iri),
                 graaf: { ...samenhang.graaf, ...g }, van: samenhang.van ?? "bepaling" } })} />
         )}
         <div className={opGraaf ? "hidden" : "min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4"}>

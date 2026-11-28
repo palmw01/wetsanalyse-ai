@@ -71,6 +71,9 @@ export function useGraafStand(doel: NodeDoel, actief: boolean, zichtbaar: boolea
   // de doelen zelf.
   const focusSleutel = (opties.focus ?? [doel.bron_iri, ...extraDoelen.map((d) => d.bron_iri)]).join("|");
   const focusIds = useMemo(() => focusSleutel.split("|").filter(Boolean), [focusSleutel]);
+  // De hele kennisgraaf zonder antwoord eromheen (het lijstcommando `/graaf`): geen doel, dus geen samenhang om te laden
+  // en geen bereik *Dit antwoord*. De kennisgraaf zelf draagt alles.
+  const zonderDoel = !doel.bron_iri && opties.bereik === "kennisgraaf";
   const [bereik, setBereik] = useState<Bereik>(opties.bereik ?? "antwoord");
   const [kennisgraaf, setKennisgraaf] = useState<KennisgraafAntwoord | undefined>(opties.kennisgraaf);
   const [bronnen, setBronnen] = useState<Samenhang[]>();
@@ -111,6 +114,11 @@ export function useGraafStand(doel: NodeDoel, actief: boolean, zichtbaar: boolea
 
   const laad = useCallback(async () => {
     const ronde = gevraagdRef.current;
+    if (zonderDoel) {
+      setBronnen([]);
+      bijTot(ronde);
+      return;
+    }
     setFouten((f) => ({ ...f, samenhang: undefined }));
     setLaadfase({ fase: "ophalen" });
     try {
@@ -130,7 +138,7 @@ export function useGraafStand(doel: NodeDoel, actief: boolean, zichtbaar: boolea
       setBronnen(resultaten.filter((d, i) => resultaten.findIndex((x) => x.artikel_iri === d.artikel_iri) === i));
       bijTot(ronde);
     } catch (e) { setFouten((f) => ({ ...f, samenhang: foutTekst(e, "De samenhang is niet geladen.") })); }
-  }, [doel, extraDoelen, bijTot, opties.keten, opties.werkgebiedId, bron]);
+  }, [doel, extraDoelen, bijTot, opties.keten, opties.werkgebiedId, bron, zonderDoel]);
   useEffect(() => {
     // Externe request initialiseren; dezelfde actie dient ook de retryknop.
     if (actief) void laad();
@@ -259,6 +267,8 @@ export function useGraafStand(doel: NodeDoel, actief: boolean, zichtbaar: boolea
   return {
     bronnen, getekend, laadfase, nietGeladen, fout, melding, ververs, laadErbij, laadtBij,
     bereik, setBereik, focusIds,
+    /** Is er een antwoord (een doel) om naar terug te wisselen? Zonder (`/graaf`) is er alleen de hele kennisgraaf. */
+    metAntwoord: !zonderDoel,
     /** Heeft de aanroeper de focus zelf gezet (een overzicht)? Dan blijft die in de kennisgraaf gelden. */
     eigenFocus: !!opties.focus,
     /** De geladen kennisgraaf, als er sinds het laden geen annotatie veranderde: die mag een volgend
