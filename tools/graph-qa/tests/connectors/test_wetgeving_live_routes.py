@@ -21,13 +21,11 @@ import pytest
 from agent import bepaling_workflow as wf
 from agent import buiten_graaf as bg
 from agent import tools
-from agent.adapters import sru_bwb
 from agent.grounding import alleen_gelezen_extern, live_niet_letterlijk
 from agent.models import Source
 from agent.nodes import supervisie
 from agent.tools import wetgeving_tools as w
 from agent.tools.connectortools import MODULES
-from bronmodel.bwb.dekking import bron_tekens as _bron_tekens
 
 from test_wetgeving_tools import AAN, IW, PW, VANDAAG, _bron, _graaf
 
@@ -416,18 +414,14 @@ def test_een_onbekende_wet_krijgt_de_vaste_melding():
     assert "Basiswettenbestand kent geen geldende regeling" in upd["afwijs_melding"]
 
 
-def test_een_volledig_gelezen_artikel_uit_een_onvolledige_toestand_is_te_lezen(monkeypatch):
+def test_een_volledig_gelezen_artikel_uit_een_onvolledige_toestand_is_te_lezen():
     """I03: de Algemene douanewet (dekking 98,5%) weigerde elk artikel, ook een dat zelf volledig gelezen is. De toestand
-    als geheel blijft onvolledig voor de opbouw; de importer meet de toestand als geheel, en dat verandert niet.
-
-    Een eigen onvolledig geval in plaats van één regeling: de bron telt 2% meer tekst dan de lezer vindt, ergens buiten
-    het artikel. Zo hangt de toets niet af van een gat in de parser, dat een fix dicht (de Adw is sinds die fix volledig,
-    en staat sinds 29 nov 2026 in de graaf)."""
-    monkeypatch.setattr(sru_bwb, "bron_tekens", lambda xml: int(_bron_tekens(xml) * 1.02))
-    r = json.loads(tools.dispatch("get_wettekst", _graaf(), {"bwb_id": PW, "artikel": "1"}, AAN, wetgeving_live=_bron()))
+    als geheel blijft onvolledig voor de opbouw; de importer meet de toestand als geheel, en dat verandert niet."""
+    adw = "BWBR0023746"
+    r = json.loads(tools.dispatch("get_wettekst", _graaf(), {"bwb_id": adw, "artikel": "1:1"}, AAN, wetgeving_live=_bron()))
     assert r["status"] == "ok" and r["resultaten"], r
     assert "niet volledig te lezen" in r["toelichting"] and "volledig en te citeren" in r["toelichting"]
-    opbouw = json.loads(tools.dispatch("zoek_artikelen", _graaf(), {"bwb_id": PW}, AAN, wetgeving_live=_bron()))
+    opbouw = json.loads(tools.dispatch("zoek_artikelen", _graaf(), {"bwb_id": adw}, AAN, wetgeving_live=_bron()))
     assert opbouw["status"] == "error" and opbouw["reden"] == "toestand_onvolledig"
 
 

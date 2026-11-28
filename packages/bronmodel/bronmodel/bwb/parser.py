@@ -90,8 +90,6 @@ _SLOT_AL = (
     "al[preceding-sibling::lijst]"
     "[parent::lid or parent::li or parent::artikel or parent::tekst or parent::bijlage]"
 )
-# Een `<divisie>` zonder koplabel, zonder artikel en zonder nieuwe divisie: alleen tekst (`_is_tekstdivisie`, als XPath).
-_TEKSTDIVISIE = "divisie[not(kop/label)][not(.//artikel | .//divisie)]"
 # Als XPath-voorwaarde: dit element is geen slottekst en staat er ook niet in.
 _GEEN_SLOT = f" and not(ancestor-or-self::{_SLOT_AL})"
 
@@ -529,10 +527,8 @@ class ToestandParser:
                 onderdelen.append(self._parse_slottekst(element, reeks, slotteksten, bwb_id))
                 reeks.clear()
 
-        # Een `<lijst>` kan ook in een `<al-groep>` staan (XSD), en in een bijlage in een tekstdivisie (`_is_tekstdivisie`:
-        # "B. Nationale regelgeving" in de bijlage van de Algemene douanewet, een lijst van zestig wetten). De
-        # lichaamstekst sluit `li` uit, dus anders viel hij weg.
-        for kind in element.xpath(f"./lijst | ./al-groep/lijst | ./{_TEKSTDIVISIE}/lijst | ./{_SLOT_AL}"):
+        # Een `<lijst>` kan ook in een `<al-groep>` staan (XSD); de lichaamstekst sluit `li` uit, dus anders viel hij weg.
+        for kind in element.xpath(f"./lijst | ./al-groep/lijst | ./{_SLOT_AL}"):
             if kind.tag == "al":
                 reeks.append(kind)
                 continue
