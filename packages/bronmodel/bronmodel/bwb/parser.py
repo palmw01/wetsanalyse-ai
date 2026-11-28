@@ -508,7 +508,8 @@ class ToestandParser:
                 onderdelen.append(self._parse_slottekst(element, reeks, slotteksten, bwb_id))
                 reeks.clear()
 
-        for kind in element.xpath(f"./lijst | ./{_SLOT_AL}"):
+        # Een `<lijst>` kan ook in een `<al-groep>` staan (XSD); de lichaamstekst sluit `li` uit, dus anders viel hij weg.
+        for kind in element.xpath(f"./lijst | ./al-groep/lijst | ./{_SLOT_AL}"):
             if kind.tag == "al":
                 reeks.append(kind)
                 continue
@@ -900,9 +901,12 @@ def _tabel_tekst(table: etree._Element) -> str:
 
 
 def _kopie(element: etree._Element) -> etree._Element:
-    """Maak een losse kopie van een element (zonder het uit de boom te halen)."""
+    """Maak een losse kopie van een element (zonder het uit de boom te halen). De `tail` van de kinderen gaat mee: in
+    `artikel 6, onderdeel <nadruk>a</nadruk>, van de …` staat de rest van de ankertekst daarin."""
     nieuw = etree.Element(element.tag, dict(element.attrib))
     nieuw.text = element.text
     for child in element:
-        nieuw.append(_kopie(child))
+        kopie = _kopie(child)
+        kopie.tail = child.tail
+        nieuw.append(kopie)
     return nieuw

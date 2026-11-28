@@ -8,6 +8,7 @@ wordt geïnjecteerd zodat de download-laag testbaar is.
 from __future__ import annotations
 
 import logging
+from datetime import date
 from pathlib import Path
 
 import requests
@@ -26,7 +27,9 @@ _SRU_NS = {
     "bwb": "http://standaarden.overheid.nl/bwb/terms/",  # NOSONAR: namespace-id, geen verbinding
 }
 
-# XSD-schema-namespace voor het volgen van imports/includes/redefines.
+#: Records per SRU-pagina, en een vangnet tegen een eindeloze paginering.
+_SRU_PAGINA = 1000
+_SRU_MAX_PAGINAS = 20
 
 
 class DownloadError(RuntimeError):
@@ -47,30 +50,24 @@ class BwbDownloader:
 
         De lijst is gesorteerd op geldigheidsstartdatum (oudste eerst).
         """
-        params = {
-            "operation": "searchRetrieve",
-            "version": "2.0",
-            "x-connection": "BWB",
-            "maximumRecords": "1000",
-            "query": f"dcterms.identifier={bwb_id}",
-        }
         logger.info("SRU-discovery voor %s", bwb_id)
-        # De SRU-dienst kan HTTP 406 teruggeven terwijl de body een valide
-        # searchRetrieveResponse is; we beoordelen daarom de inhoud, niet de status.
-        response = self._session.get(self._settings.sru_base_url, params=params, timeout=60)
-        if not response.content:
-            raise DownloadError(f"Lege SRU-respons voor {bwb_id} (HTTP {response.status_code})")
-
-        try:
-            root = etree.fromstring(response.content)
-        except etree.XMLSyntaxError as exc:  # pragma: no cover - defensief
-            raise DownloadError(f"Onleesbare SRU-respons voor {bwb_id}: {exc}") from exc
-
         toestanden: list[ToestandRef] = []
-        for record in root.iterfind(".//gzd:gzd", _SRU_NS):
-            ref = self._parse_record(record, bwb_id)
-            if ref is not None:
-                toestanden.append(ref)
+        # Pagineren op `numberOfRecords`: met alleen de eerste pagina kan de nieuwste toestand stil ontbreken.
+        start, gelezen = 1, 0
+        for _ in range(_SRU_MAX_PAGINAS):
+            root = self._sru_pagina(bwb_id, start)
+            records = root.findall(".//gzd:gzd", _SRU_NS)
+            for record in records:
+                ref = self._parse_record(record, bwb_id)
+                if ref is not None:
+                    toestanden.append(ref)
+            gelezen += len(records)
+            totaal = root.findtext("sru:numberOfRecords", namespaces=_SRU_NS)
+            if not records or not totaal or not totaal.strip().isdigit() or gelezen >= int(totaal):
+                break
+            start += len(records)
+        else:
+            raise DownloadError(f"SRU-discovery voor {bwb_id} overschrijdt {_SRU_MAX_PAGINAS} pagina's")
 
         if not toestanden:
             raise DownloadError(f"Geen toestanden gevonden voor {bwb_id}")
@@ -79,6 +76,25 @@ class BwbDownloader:
         toestanden.sort(key=lambda t: (t.geldig_vanaf or "", t.zicht_vanaf or ""))
         logger.info("%d toestanden gevonden voor %s", len(toestanden), bwb_id)
         return toestanden
+
+    def _sru_pagina(self, bwb_id: str, start: int) -> etree._Element:
+        params = {
+            "operation": "searchRetrieve",
+            "version": "2.0",
+            "x-connection": "BWB",
+            "maximumRecords": str(_SRU_PAGINA),
+            "startRecord": str(start),
+            "query": f"dcterms.identifier={bwb_id}",
+        }
+        # De SRU-dienst kan HTTP 406 teruggeven terwijl de body een valide
+        # searchRetrieveResponse is; we beoordelen daarom de inhoud, niet de status.
+        response = self._session.get(self._settings.sru_base_url, params=params, timeout=60)
+        if not response.content:
+            raise DownloadError(f"Lege SRU-respons voor {bwb_id} (HTTP {response.status_code})")
+        try:
+            return etree.fromstring(response.content)
+        except etree.XMLSyntaxError as exc:  # pragma: no cover - defensief
+            raise DownloadError(f"Onleesbare SRU-respons voor {bwb_id}: {exc}") from exc
 
     def _parse_record(self, gzd: etree._Element, bwb_id: str) -> ToestandRef | None:
         locatie = gzd.findtext(".//bwb:locatie_toestand", namespaces=_SRU_NS)
@@ -93,10 +109,17 @@ class BwbDownloader:
             locatie_wti=gzd.findtext(".//bwb:locatie_wti", namespaces=_SRU_NS),
         )
 
-    def latest_toestand(self, bwb_id: str) -> ToestandRef:
-        """Geef de meest recente toestand (hoogste geldigheidsstartdatum)."""
+    def latest_toestand(self, bwb_id: str, *, peildatum: str | None = None) -> ToestandRef:
+        """Geef de toestand die op `peildatum` (ISO, default vandaag) geldt: de laatste die dan al is ingegaan.
+
+        BWB publiceert toestanden vooruit (een Belastingplan per 1 januari staat er in december al). Die tekst geldt nog
+        niet en hoort niet als "de" regeling in de graaf. Is er nog geen enkele toestand ingegaan (een nieuwe regeling),
+        dan de eerste.
+        """
         toestanden = self.discover_toestanden(bwb_id)
-        latest = toestanden[-1]
+        peil = peildatum or date.today().isoformat()
+        geldend = [t for t in toestanden if (t.geldig_vanaf or "") <= peil]
+        latest = geldend[-1] if geldend else toestanden[0]
         logger.info("Nieuwste toestand %s: geldig vanaf %s", bwb_id, latest.geldig_vanaf or "?")
         return latest
 
