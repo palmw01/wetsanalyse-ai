@@ -7,6 +7,7 @@
 import { weergaveUitBericht } from "./delegatie";
 import { parseGrounding, parseHergebruik, parseOverzicht, parseUitkomst, metingUitDekking } from "./agentEvents";
 import { parseAntwoord } from "./antwoord";
+import { parseLijst } from "./lijst";
 import { annotatieDoelVan, artefactVanBericht } from "./artefact";
 import { reeksUitBerichten } from "./reeks";
 import type { ThreadItem } from "./threadItem";
@@ -65,6 +66,8 @@ export function itemsUitGesprek(berichten: Bericht[], uid: () => string): Geschi
             ...(b.run_id ? { runId: b.run_id } : {}),
             // Het overzicht zoals graph-qa het opbouwde: na herladen hetzelfde blok en dezelfde graafdoelen.
             overzicht: b.overzicht ? parseOverzicht(b.overzicht) : undefined,
+            // De lijst van een lijstcommando: na herladen hetzelfde kaartje en paneel.
+            lijst: b.lijst ? parseLijst(b.lijst) : undefined,
             antwoord: parseAntwoord(b.antwoord),
             bevestiging: parseBevestiging(b.bevestiging),
             // Het kaartje van het samenstellen: na herladen nog te beantwoorden als het het laatste is.

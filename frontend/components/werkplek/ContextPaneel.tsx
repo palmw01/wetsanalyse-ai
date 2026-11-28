@@ -18,7 +18,9 @@ import { useBepaling } from "@/lib/useBron";
 
 import { WaaromUitklap } from "@/components/annotaties/WaaromUitklap";
 import { ContextopbouwInhoud } from "@/components/werkplek/Contextweergave";
+import { LijstPaneel } from "@/components/werkplek/LijstPaneel";
 import { OverzichtPaneel } from "@/components/werkplek/OverzichtPaneel";
+import type { Lijst } from "@/lib/lijst";
 import { Dialog, type DialogVariant } from "@/components/ui/Dialog";
 import { StatusLabel } from "@/components/ui/Lijst";
 import { Melding } from "@/components/ui/Melding";
@@ -58,6 +60,9 @@ export type ContextDoel =
    *  zoals *Bronnen* in de chatkop de bronnen van het werkgebied; een rij opent de bepaling als eigen tab. */
   | { soort: "bepalingen"; bepalingen: AntwoordVindplaats[]; titel: string }
   | { soort: "overzicht"; overzicht: Overzicht; titel: string }
+  /** De lijst van een lijstcommando (`/regelingen`, `lib/lijst.ts`): één weergave voor elke lijst (`LijstPaneel`). Komt uit
+   *  het bericht, zoals een overzicht. */
+  | { soort: "lijst"; lijst: Lijst; titel: string }
   /** Het rapport van een contenttoets (plan contenttoets, C6): de content met de bevindingen erin gemarkeerd. Komt uit het
    *  bericht, zoals een overzicht: het hoort bij een antwoord en bestaat nergens anders. */
   | { soort: "contenttoets"; toets: ContenttoetsBlok; titel: string;
@@ -104,6 +109,7 @@ export function metSamenhang(b: BerichtSamenhang, bronIri: string): Samenhang {
 
 const KOP: Record<ContextDoel["soort"], string> = {
   bron: "Bepaling", element: "JAS-element", bibliotheek: "Bronnen van dit werkgebied", overzicht: "Overzicht uit de kennisgraaf",
+  lijst: "Lijst",
   contenttoets: "Contenttoets",
   stuk: "Stuk", bepalingen: "Bepalingen in dit antwoord", contextopbouw: "Context van deze beurt",
 };
@@ -127,12 +133,16 @@ export function overzichtContext(overzicht: Overzicht): ContextDoel {
   return { soort: "overzicht", overzicht, titel: overzicht.gevraagd };
 }
 
+export function lijstContext(lijst: Lijst): ContextDoel {
+  return { soort: "lijst", lijst, titel: lijst.titel };
+}
+
 /** De volledige pagina van wat het paneel toont: daar werk je verder (beoordelen, opnemen). Een overzicht
  *  bestaat alleen in zijn bericht en heeft er geen. */
 export function paginaVanContext(d: ContextDoel): string | undefined {
   return d.soort === "bron" ? bronPad(d.bron_iri, d.werkgebied_id)
     : d.soort === "element" ? elementPad(d.element_id)
-    : d.soort === "overzicht" || d.soort === "contenttoets" || d.soort === "stuk" || d.soort === "bepalingen" || d.soort === "contextopbouw" ? undefined
+    : d.soort === "overzicht" || d.soort === "lijst" || d.soort === "contenttoets" || d.soort === "stuk" || d.soort === "bepalingen" || d.soort === "contextopbouw" ? undefined
     : projectPad(d.werkgebied_id, "bronnen");
 }
 
@@ -250,6 +260,7 @@ export function ContextPaneel({ doel, variant, onSluit, onVerberg, onWissel, onM
             : doel.soort === "element" ? <ElementInhoud id={doel.element_id} />
             : doel.soort === "contenttoets" ? <ContenttoetsPaneel toets={doel.toets} bericht={doel.bericht} />
             : doel.soort === "overzicht" ? <OverzichtPaneel overzicht={doel.overzicht} onMaakWerkgebied={onMaakWerkgebied} />
+            : doel.soort === "lijst" ? <LijstPaneel lijst={doel.lijst} />
             : doel.soort === "stuk" ? <StukVenster stuk={stuk} gelezen={doel.gelezen} voorbeeld={doel.voorbeeld} tekst={doel.tekst}
               onOpenStuk={(v) => onWissel({ soort: "stuk", brontype: doel.brontype, id: v.id, titel: v.label })} />
             : doel.soort === "bepalingen" ? <BepalingenInhoud bepalingen={doel.bepalingen} onWissel={onWissel} />

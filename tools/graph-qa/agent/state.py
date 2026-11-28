@@ -68,6 +68,10 @@ class State(TypedDict, total=False):
     # `overzicht` is het deterministisch gebouwde overzicht. Beide per beurt gereset.
     overzicht_route: bool
     overzicht: dict[str, Any]
+    # Een lijstcommando (`agent/lijsten.py`): de naam van de lijst, en de gebouwde lijst (`bronmodel.lijsten.Lijst`).
+    # Beide per beurt gereset.
+    lijst_route: str
+    lijst: dict[str, Any]
     # De tekst van een bepaling als workflow (ADR-010, D1): wat `bepaling_workflow.lees` las ({bwb_id, artikel, lid}).
     # Per beurt gereset; leeg betekent de gewone weg.
     bepalingsvraag: dict[str, Any]

@@ -361,6 +361,9 @@ class Bericht(BaseModel):
     # opgebouwd door graph-qa: per regeling de delen met hun bepalingen, wat er verder over gaat, de
     # definitie en het trefwoord. De werkplek toont het als blok en opent er de 3D-graaf mee.
     overzicht: dict = {}
+    # Een lijstcommando van de werkplek (`/regelingen`, …; `bronmodel.lijsten.Lijst`): kenmerken en rijen, door graph-qa
+    # zonder model opgebouwd. De werkplek toont het kaartje en het paneel, ook na herladen.
+    lijst: dict = {}
     # Het antwoord als sjabloon (ADR-008): de blokken die de werkplek tekent. Zonder sjabloon leeg, en dan is
     # `tekst` het antwoord.
     antwoord: Antwoord | None = None
@@ -493,6 +496,7 @@ class BerichtInvoer(BaseModel):
     hergebruik: dict = {}
     dekking: dict = {}
     overzicht: dict = {}
+    lijst: dict = {}
     antwoord: Antwoord | None = None
     annotatie_doel: AnnotatieDoel | None = None
     # Een beurt levert er hooguit enkele tientallen; de grens is een vangnet, geen verwachting.

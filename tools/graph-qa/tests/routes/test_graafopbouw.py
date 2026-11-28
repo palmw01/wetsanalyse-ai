@@ -41,6 +41,7 @@ def test_planning_is_de_standaardvorm():
     assert nodes == {
         "ingang", "agent", "tools", "sjabloon", "verify", "correct", "finalize", "annotaties_zoeken", "bron_lezen",
         "bron_lijst", "begrippen_zoeken", "regels_zoeken", "contenttoets_voorbereiden", "overzicht_bouwen", "bepaling_lezen",
+        "lijst_bouwen",
             "annoteer", "emit", "advance",
         "afwijzen",
         "werkgebied_intake", "bronselectie", "agent_taak",
@@ -97,6 +98,10 @@ def test_planning_is_de_standaardvorm():
         ("ingang", "overzicht_bouwen", "", True),
         ("overzicht_bouwen", "verify", "", True),
         ("overzicht_bouwen", "agent", "", True),
+        # Een lijstcommando (`/regelingen`, nodes/lijst.py): lijst en tekst in code, zonder controle naar de uitgifte.
+        ("ingang", "lijst_bouwen", "", True),
+        ("advance", "lijst_bouwen", "", True),
+        ("lijst_bouwen", "finalize", "", False),
         # De tekst van een bepaling (ADR-010, D1): ophalen en vullen in code, dan de controle; lukt het niet, de agent.
         ("ingang", "bepaling_lezen", "", True),
         ("bepaling_lezen", "verify", "", True),
@@ -162,6 +167,6 @@ def test_stopbewaking_zit_om_elke_node():
         "ingang", "agent", "tools", "sjabloon", "correct",
         "annoteer", "emit", "advance", "afwijzen", "verify", "finalize", "annotaties_zoeken", "bron_lezen", "bron_lijst",
         "begrippen_zoeken", "regels_zoeken", "contenttoets_voorbereiden", "overzicht_bouwen", "bepaling_lezen",
-        "werkgebied_intake", "bronselectie",
+        "lijst_bouwen", "werkgebied_intake", "bronselectie",
         "agent_taak", "overdracht", "subagent_vervolg", "subagent_plan", "regie_voorstel", "subagent_route",
     }

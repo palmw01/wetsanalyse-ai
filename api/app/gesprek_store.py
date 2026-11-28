@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 #: contract van nu – een kaartje met een stap die intussen anders heet, een artefact van een vervallen
 #: soort –, dan valt alleen dat veld weg. Anders weigerde de api het hele gesprek (500), en daarmee ook
 #: laden én verwijderen: een gesprek is een verslag en moet altijd te openen en weg te halen zijn.
-_OPTIONEEL = ("hergebruik", "dekking", "overzicht", "antwoord", "annotatie_doel", "tool_executions", "reeks", "artefact",
+_OPTIONEEL = ("hergebruik", "dekking", "overzicht", "lijst", "antwoord", "annotatie_doel", "tool_executions", "reeks", "artefact",
               "bevestiging", "bevestiging_antwoord", "vraagkaart", "intake_antwoord", "uitkomst", "contextopbouw",
               "delegaties", "doorgegeven", "toetsbesluiten")
 
@@ -52,6 +52,7 @@ def _bericht_uit_row(row) -> Bericht:
         hergebruik=inhoud.get("hergebruik", {}) or {},
         dekking=inhoud.get("dekking", {}) or {},
         overzicht=inhoud.get("overzicht", {}) or {},
+        lijst=inhoud.get("lijst", {}) or {},
         antwoord=inhoud.get("antwoord") or None,
         annotatie_doel=inhoud.get("annotatie_doel") or None,
         tool_executions=inhoud.get("tool_executions", []) or [],
@@ -105,6 +106,8 @@ def _inhoud(inv: BerichtInvoer | Bericht) -> dict:
         inhoud["dekking"] = inv.dekking
     if inv.overzicht:
         inhoud["overzicht"] = inv.overzicht
+    if inv.lijst:
+        inhoud["lijst"] = inv.lijst
     if inv.antwoord:
         inhoud["antwoord"] = inv.antwoord.model_dump()
     if inv.annotatie_doel:

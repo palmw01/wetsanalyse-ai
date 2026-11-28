@@ -1,4 +1,5 @@
 import { actieveConnectors, schakelbaar, type ConnectorStand } from "./connectorsMenu";
+import { LIJST_COMMANDOS } from "./lijst";
 import { PLUGINS } from "./plugins";
 import type { CommandoContext, OnderwerpSoort, Suggestie } from "./vraagLex";
 
@@ -11,6 +12,10 @@ import type { CommandoContext, OnderwerpSoort, Suggestie } from "./vraagLex";
  *    (de suggesties die de werkplek nu toont).
  *  - **client**: een handeling in de werkplek zelf, zonder beurt en dus zonder tokens: een nieuw gesprek, een bron aan of
  *    uit, de lijst met commando's.
+ *  - **lijst**: een lijst die graph-qa zonder model opbouwt (`lib/lijst.ts`, de spiegel van `bronmodel.lijsten`): de
+ *    regelingen in de kennisgraaf, de JAS-klassen, de werkgebieden, de bronnen, de stand van de graaf. Overal beschikbaar,
+ *    met of zonder werkgebied. Een beurt met alleen de `actie` (de naam), zonder model en zonder tokens; de lijst staat
+ *    naast het gesprek (`LijstPaneel`). Een nieuw lijstcommando is een regel in `bronmodel.lijsten` en een bouwer in graph-qa.
  *  - **plugin**: een plugin naast de wetsanalyse (`lib/plugins.ts`), met tekst erachter: `/contenttoets <tekst>`. Enter op de
  *    regel vult het commando aan; daarna sluit het menu en gaat de hele tekst als vraag naar Lex, die het commando zonder
  *    model herkent (graph-qa `agent/contenttoets.py`).
@@ -29,7 +34,12 @@ export type ClientHandeling = "nieuw" | "bron" | "context" | "help";
 export type Commando =
   | { soort: "suggestie"; naam: string; hulp: string; suggestie: Suggestie }
   | { soort: "client"; naam: string; hulp: string; handeling: ClientHandeling; argument?: "connector" }
+  | { soort: "lijst"; naam: string; hulp: string; titel: string }
   | { soort: "plugin"; naam: string; hulp: string; argument: "tekst" };
+
+/** De lijstcommando's: overal, na die van de context en vóór de plugins. */
+export const LIJST_COMMANDO_REGELS: Extract<Commando, { soort: "lijst" }>[] =
+  LIJST_COMMANDOS.map((c) => ({ soort: "lijst", naam: c.naam, hulp: c.hulp, titel: c.titel }));
 
 /** De commando's van de plugins: na die van de context, vóór de clientcommando's. */
 export const PLUGIN_COMMANDOS: Extract<Commando, { soort: "plugin" }>[] =
@@ -67,6 +77,11 @@ export function beschikbaar(stand: Stand): Commando[] {
     if (!s.commando || gezien.has(s.commando.naam)) continue;
     gezien.add(s.commando.naam);
     uit.push({ soort: "suggestie", naam: s.commando.naam, hulp: s.commando.hulp, suggestie: s });
+  }
+  for (const c of LIJST_COMMANDO_REGELS) {
+    if (gezien.has(c.naam)) continue;
+    gezien.add(c.naam);
+    uit.push(c);
   }
   for (const c of PLUGIN_COMMANDOS) {
     if (gezien.has(c.naam) || (stand.plugins && !stand.plugins.includes(c.naam))) continue;
@@ -116,11 +131,12 @@ export interface Regel {
 
 export type Uitvoer =
   | { soort: "suggestie"; suggestie: Suggestie }
+  | { soort: "lijst"; naam: string; titel: string }
   | { soort: "client"; handeling: ClientHandeling; argument?: string };
 
 /** Waarom een commando nu niet kan, of `undefined`. */
 function uitReden(c: Commando, stand: Stand): string | undefined {
-  if ((c.soort === "suggestie" && !c.suggestie.invullen) || c.soort === "plugin") {
+  if ((c.soort === "suggestie" && !c.suggestie.invullen) || c.soort === "plugin" || c.soort === "lijst") {
     if (stand.geblokkeerd) return "je tokenbudget is op";
     if (stand.bezig) return "Lex is nog bezig";
   }
@@ -139,6 +155,7 @@ function regelVan(c: Commando, stand: Stand): Regel {
     // Een commando dat een argument vraagt, voert Enter niet zonder uit: dan vult hij aan.
     uitvoer: uit || vraagtArgument ? null
       : c.soort === "suggestie" ? { soort: "suggestie", suggestie: c.suggestie }
+      : c.soort === "lijst" ? { soort: "lijst", naam: c.naam, titel: c.titel }
       : c.soort === "client" ? { soort: "client", handeling: c.handeling }
       : null,
   };
@@ -181,10 +198,11 @@ export function menuRegels(invoer: string, stand: Stand): Regel[] | null {
 
 /** Of een commando een beurt van Lex start. Een suggestie is een beurt, behalve een klaargezette vraag; de client nooit. Een
  *  nieuwe soort commando (een plugin) is een beurt tot hij anders zegt. */
-export type Beurt = "beurt" | "klaarzetten" | "geen";
+export type Beurt = "beurt" | "lijst" | "klaarzetten" | "geen";
 
 export const BEURT_TEKST: Record<Beurt, string> = {
   beurt: "start een beurt van Lex",
+  lijst: "een lijst uit de code, zonder model en zonder tokens",
   klaarzetten: "geen beurt: zet een vraag in het veld",
   geen: "geen beurt, geen tokens",
 };
@@ -216,7 +234,8 @@ export interface HulpGroep {
 function hulpRegel(c: Commando, stand: Stand, hier = false): HulpRegel {
   const { label, hulp, aanvulling } = regelVan(c, stand);
   const uit = hier ? uitReden(c, stand) : undefined;
-  const beurt: Beurt = c.soort === "client" ? "geen" : c.soort === "suggestie" && c.suggestie.invullen ? "klaarzetten" : "beurt";
+  const beurt: Beurt = c.soort === "client" ? "geen" : c.soort === "lijst" ? "lijst"
+    : c.soort === "suggestie" && c.suggestie.invullen ? "klaarzetten" : "beurt";
   const argument = "argument" in c ? c.argument : undefined;
   const voorbeeld = argument
     ? `/${c.naam} ${argument === "connector" ? connectorOpties(stand.connectors)[0]?.naam ?? "<bron>" : `<${argument}>`}`

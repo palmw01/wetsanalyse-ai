@@ -173,6 +173,24 @@ async def test_overzicht_overleeft_het_opslaan(client):
     assert berichten[1]["overzicht"] == {}
 
 
+async def test_de_lijst_overleeft_het_opslaan(client):
+    """De lijst van een lijstcommando (`/regelingen`, `bronmodel.lijsten`): na herladen hetzelfde kaartje en paneel."""
+    gid = await _maak(client)
+    lijst = {"soort": "regelingen", "titel": "Regelingen in de kennisgraaf", "eenheid": ["regeling", "regelingen"],
+             "bron": "de kennisgraaf", "peildatum": "2026-11-28", "toelichting": "",
+             "kenmerken": [{"sleutel": "bwb_id", "label": "BWB-id"}],
+             "rijen": [{"id": "BWBR0004770", "titel": "Invorderingswet 1990", "sub": "IW 1990",
+                        "waarden": {"bwb_id": "BWBR0004770"}, "label": None,
+                        "doel": {"soort": "bron", "id": "urn:bwb:BWBR0004770", "jci": ""}}]}
+    await client.post(f"{BASIS}/{gid}/berichten", json={
+        "rol": "assistant", "tekst": "Regelingen in de kennisgraaf: 1 regeling.", "lijst": lijst,
+    }, headers=A)
+    await client.post(f"{BASIS}/{gid}/berichten", json={"rol": "assistant", "tekst": "gewoon"}, headers=A)
+    berichten = (await client.get(f"{BASIS}/{gid}", headers=A)).json()["berichten"]
+    assert berichten[0]["lijst"] == lijst
+    assert berichten[1]["lijst"] == {}
+
+
 async def test_het_sjabloon_overleeft_het_opslaan(client):
     """Het antwoord als sjabloon (ADR-008): de blokken komen na herladen terug; een ongeldig sjabloon wordt geweigerd."""
     gid = (await client.post(BASIS, json={}, headers=A)).json()["id"]

@@ -654,6 +654,18 @@ Het is een versneller naast de suggesties, geen vervanging, en **geen tweede rou
   werkgebied), `/bron <naam>` (een bron naast de wet om, via `kiesConnector`; de namen uit het connectormenu, alleen wat
   aan te zetten is), `/context` (de contextweergave naast het gesprek, zie hieronder) en `/help` (het overzicht, zie hieronder). Geen `/compact`: de historie is al begrensd en wordt gecachet gelezen
   (sessie contextbeheer, 12 nov 2026), dus samenvatten levert bijna geen tokens op.
+- **Lijstcommando's** (`LIJST_COMMANDO_REGELS`, uit `lib/lijst.ts`, de spiegel van `bronmodel/lijsten.py`): `/regelingen`,
+  `/klassen`, `/werkgebieden`, `/connectors` en `/graaf`. Overal beschikbaar, met of zonder werkgebied of onderwerp. Enter is
+  een beurt met alleen de actie (de naam; `BeurtVerzoek.lijst`, `startOpties` stuurt geen werkgebied of onderwerp mee):
+  graph-qa bouwt de lijst zonder model en zonder tokens (`agent/lijsten.py`, route `lijst_bouwen`) en stuurt haar als
+  `lijst`-event (`parseLijst`, `onLijst`), bewaard op het bericht (`Bericht.lijst`). **Eén weergave voor elke lijst**: in het
+  gesprek de vaste zin met `LijstKaartje` (een `PaneelChip`, "Bekijk de 22 regelingen"), naast het gesprek `LijstPaneel`
+  (soort `lijst` van `ContextPaneel`, één tab per soort lijst): zoeken (vanaf zes rijen), sorteren op een kenmerk, en de
+  rijen als `GroepRij` met de kenmerken eronder (`metaRegel`) en een `KlasseLabel` of `StatusLabel`. Een rij met een
+  werkgebied opent zijn pagina, een regeling linkt naar wetten.overheid.nl. Wat een rij toont, staat in de lijst zelf
+  (`kenmerken`): een nieuw lijstcommando is een regel in `bronmodel.lijsten` en een bouwer in graph-qa, geen code hier. De
+  kopieerknop neemt de lijst mee als Markdown (`lijstAlsMarkdown`, lijsten, geen tabel). In `/help` staan ze als *een lijst
+  uit de code, zonder model en zonder tokens* (`Beurt` `lijst`); tijdens een beurt of zonder budget kunnen ze niet.
 - **Plugincommando's** (`PLUGIN_COMMANDOS`, uit `lib/plugins.ts`, de spiegel van `bronmodel/plugins.py`): een plugin naast
   de wetsanalyse met tekst erachter, nu `/contenttoets <tekst>` (plan `docs/architectuur/plan-contenttoets.md`). Enter op de
   regel vult het commando aan; met tekst erachter is het menu dicht en gaat de hele tekst als gewone vraag naar Lex, die het
@@ -685,8 +697,9 @@ Het is een versneller naast de suggesties, geen vervanging, en **geen tweede rou
   start, en een voorbeeld als dat helpt. Een klik zet het in het veld, zoals Tab. Het komt uit `hulpOverzicht`, dat
   `beschikbaar` per context draait (`commandoContexten` in `lib/vraagLex.ts`, een `Record` op de soort onderwerp): een
   nieuw commando komt vanzelf mee, en `lib/commandos.test.ts` bewaakt dat het menu nooit voorloopt op `/help`.
-- Tests: `lib/commandos.test.ts` (register, context, menu, `/help`), `app/commandos.test.ts` (één ingang) en
-  `scripts/test-commandos.mjs` (met `COMMANDO_SCREENSHOT=<map>` beelden van `/help` op 1440 en 390 px).
+- Tests: `lib/commandos.test.ts` (register, context, menu, `/help`), `lib/lijst.test.ts` (de spiegel, `parseLijst`, zoeken
+  en sorteren), `app/commandos.test.ts` (één ingang) en `scripts/test-commandos.mjs` (ook `/regelingen` naast het gesprek;
+  met `COMMANDO_SCREENSHOT=<map>` beelden van `/help` op 1440 en 390 px en van de lijst).
 
 ### De contextweergave: de meter en `/context` (plan contextweergave, ADR-015)
 

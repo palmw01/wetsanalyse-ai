@@ -28,7 +28,7 @@ from ..doel import _heeft_opgegeven_doel
 from ..bronselectie import is_bronselectievraag
 from ..welke_wijziging import melding as welke_wijziging
 from ..overdracht import _delegatie_stand, is_standvraag
-from ..models import ACTIE_TAAK, BRONSELECTIE_ACTIES, INTAKE_ACTIES
+from ..models import ACTIE_TAAK, BRONSELECTIE_ACTIES, INTAKE_ACTIES, LIJST_ACTIES
 from ..focus import bij_advies, bij_onderwerp
 from ..kaart_beurt import KAARTPREFIX, uit_keuze
 from ..narratie import _stap, doel_in_woorden
@@ -528,6 +528,9 @@ def ingang_node(b: Bouw, state: State) -> dict[str, Any]:
     upd = _kies(b, state)
     if state.get("onderwerp") and "focus" not in upd:
         upd = {**upd, "focus": bij_onderwerp(state.get("focus"), state.get("onderwerp"))}
+    if upd.get("lijst_route"):
+        # Een lijst gebruikt geen bron naast de wet: geen bronkeuze, en de bronstand blijft die van het gesprek.
+        return upd
     if upd.get("contenttoets"):
         # Een werkwijze met een vast profiel: alleen de bronnen van dat profiel, niet de keuze per vraag.
         return {**upd, **_bronnen_van_profiel(state, upd["specialist"])}
@@ -612,6 +615,12 @@ def _kies(b: Bouw, state: State) -> dict[str, Any]:
         if str((state.get("intake_actie") or {}).get("intake_id", "")).startswith(SUBAGENT_PREFIX):
             return _subagent_vervolg(b, writer, state)
         return _werkgebied(writer, "verwerkt het antwoord op het kaartje")
+    if (actie := state.get("actie")) in LIJST_ACTIES:
+        # Een lijstcommando van de werkplek (`/regelingen`, …): de lijst in code, zonder model (`nodes/lijst.py`).
+        _stap(writer, "Lex", "zet de lijst op een rij", route="lijst")
+        logger.info("worker gekozen", extra={"categorie": "functioneel", "worker": "lijst", "lijst": actie})
+        return {"specialist": "", "plan": "", "worker_plan": [], "worker_idx": 0, "afwijzen": False,
+                "annotaties_lezen": False, "lijst_route": actie}
     if state.get("actie") == "contenttoets" or is_contenttoets(state.get("question", "")):
         # Een plugin naast de wetsanalyse (plan contenttoets): vóór elke andere route, want de content kan alles noemen.
         return _contenttoets(b, writer, state)
@@ -898,6 +907,8 @@ def _entry_node(b: Bouw, state: State) -> str:
         return "subagent_route"
     if state.get("specialist") == "subagent_plan":
         return "subagent_plan"
+    if state.get("lijst_route"):
+        return "lijst_bouwen"
     if state.get("bepalingsvraag"):
         return "bepaling_lezen"
     if state.get("bron_lijst"):

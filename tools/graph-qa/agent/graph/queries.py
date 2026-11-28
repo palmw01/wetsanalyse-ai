@@ -509,6 +509,51 @@ def list_regelingen(limit: int = 100, offset: int = 0, meer: bool = False) -> st
 }} GROUP BY ?regeling ?citeertitel ?soort ORDER BY ?citeertitel ?regeling {_pagina(max(1, min(int(limit), 200)), offset, meer)}"""
 
 
+def regelingen_overzicht() -> str:
+    """Elke regeling in de graaf met wat het lijstcommando `/regelingen` toont (`agent/lijsten.py`): citeertitel,
+    opschrift, soort, de geldende toestand en de afkortingen. De artikelen telt `artikelen_per_regeling` apart: in één
+    query vermenigvuldigen de afkortingen de artikelen. Eén rij per regeling (`GROUP BY`), op citeertitel."""
+    return PREFIXES + f"""SELECT ?regeling ?citeertitel ?opschrift ?soort ?vanaf ?tot ?toestand
+       (GROUP_CONCAT(DISTINCT ?afk; separator=" | ") AS ?afkortingen) WHERE {{
+  ?regeling a bwb:Regeling .
+  FILTER(STRSTARTS(STR(?regeling), "{NS}"))
+  OPTIONAL {{ ?regeling bwb:citeertitel ?citeertitel }}
+  OPTIONAL {{ ?regeling bwb:opschrift ?opschrift }}
+  OPTIONAL {{ ?regeling bwb:soort ?soort }}
+  OPTIONAL {{ ?regeling bwb:geldigVanaf ?vanaf }}
+  OPTIONAL {{ ?regeling bwb:geldigTot ?tot }}
+  OPTIONAL {{ ?regeling bwb:toestandUrl ?toestand }}
+  OPTIONAL {{ ?regeling bwb:afkorting ?afk }}
+}} GROUP BY ?regeling ?citeertitel ?opschrift ?soort ?vanaf ?tot ?toestand
+ORDER BY ?citeertitel ?regeling LIMIT 201"""
+
+
+def artikelen_per_regeling() -> str:
+    """Het aantal artikelen per regeling, langs de opbouw (`STRUCTUUR`; `bwb:bevat` bestaat niet). Een regeling zonder
+    artikelen (een beleidsregel met alleen divisies) staat er niet in: die telt 0."""
+    return PREFIXES + f"""SELECT ?regeling (COUNT(DISTINCT ?artikel) AS ?artikelen) WHERE {{
+  ?regeling a bwb:Regeling .
+  FILTER(STRSTARTS(STR(?regeling), "{NS}"))
+  ?regeling ({STRUCTUUR})+ ?artikel .
+  ?artikel a bwb:Artikel .
+}} GROUP BY ?regeling ORDER BY ?regeling LIMIT 201"""
+
+
+def graafstand() -> str:
+    """De stand van de graaf voor `/graaf`: regelingen, artikelen, de JAS-annotatielagen (register
+    `urn:jas:graph:register:v2`, door de api geprojecteerd) en de begrippenkaders per werkgebied (register
+    `urn:wa:graph:register:begrippen`). Eén rij; elke telling is een eigen subquery, zodat ze elkaar niet
+    vermenigvuldigen."""
+    return PREFIXES + f"""SELECT ?regelingen ?artikelen ?lagen ?kaders WHERE {{
+  {{ SELECT (COUNT(DISTINCT ?r) AS ?regelingen) WHERE {{ ?r a bwb:Regeling . FILTER(STRSTARTS(STR(?r), "{NS}")) }} }}
+  {{ SELECT (COUNT(DISTINCT ?a) AS ?artikelen) WHERE {{ ?a a bwb:Artikel . FILTER(STRSTARTS(STR(?a), "{NS}")) }} }}
+  {{ SELECT (COUNT(DISTINCT ?laag) AS ?lagen) WHERE {{
+       GRAPH <urn:jas:graph:register:v2> {{ ?laag <urn:jas-ns:inGraaf> ?g }} }} }}
+  {{ SELECT (COUNT(DISTINCT ?kader) AS ?kaders) WHERE {{
+       GRAPH <urn:wa:graph:register:begrippen> {{ ?kader <urn:wa-ns:inGraaf> ?k }} }} }}
+}} LIMIT 1"""
+
+
 def soort_van_regelingen(bwb_ids: list[str]) -> str:
     """De soort (`bwb:soort`: wet, amvb, beleidsregel, …) van de gegeven regelingen; de BWB-id's gaan
     alleen in de vorm `BWBR…`/`BWBV…` de query in."""

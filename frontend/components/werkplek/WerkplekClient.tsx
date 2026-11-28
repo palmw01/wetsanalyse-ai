@@ -15,7 +15,7 @@ import { VraagLexContext } from "@/components/werkplek/VraagLexKnop";
 import type { GraafOpties } from "@/components/graaf/useGraafStand";
 
 import { WerkgebiedArtefactPaneel } from "@/components/werkplek/WerkgebiedArtefactPaneel";
-import { CONTEXTOPBOUW_DOEL, ContextPaneel, ContextPaneelContext, contextSleutel, overzichtContext, type ContextDoel } from "@/components/werkplek/ContextPaneel";
+import { CONTEXTOPBOUW_DOEL, ContextPaneel, ContextPaneelContext, contextSleutel, lijstContext, overzichtContext, type ContextDoel } from "@/components/werkplek/ContextPaneel";
 import { ContextMeter, ContextopbouwContext } from "@/components/werkplek/Contextweergave";
 import { beurtenUitBerichten, metBeurt, type Beurt } from "@/lib/contextweergave";
 import { WerkgebiedUitOverzicht } from "@/components/werkplek/WerkgebiedUitOverzicht";
@@ -78,7 +78,7 @@ import { bevestigt, startOpties, userVelden, type BeurtVerzoek } from "@/lib/beu
 import { DEMO_DOEL, DEMO_SLUG, type DemoScene } from "@/lib/rondleidingDemo";
 import {
   SOORT_LABEL, VERVOLG_TEKST, chipTekst, commandoContexten, overVan, suggestiesVan, werkgebiedSuggesties, type Onderwerp, type Suggestie as SuggestieRegel,
-  type Vervolg,
+  type Vervolg, type VraagLexActie,
 } from "@/lib/vraagLex";
 
 // De thread-items staan in `lib/threadItem.ts`, zodat de rondleiding er een voorbeeldbeurt
@@ -734,6 +734,11 @@ export function WerkplekClient({
           // scherm niet: daar ligt het paneel over het antwoord, en het kaartje is één tik.
           if (breed && o.regelingen.length) wisselPaneel(undefined, { ook: () => { setNodeDoel(undefined); setCtx(overzichtContext(o)); } });
         },
+        onLijst: (l) => {
+          updateItem(antId, { lijst: l });
+          // Net als het overzicht: op een breed scherm meteen naast het antwoord, op een smal scherm met het kaartje.
+          if (breed) wisselPaneel(undefined, { ook: () => { setNodeDoel(undefined); setCtx(lijstContext(l)); } });
+        },
         onVraagkaart: (k) => updateItem(antId, { vraagkaart: k }),
         onDoel: (d) => p.pas({ type: "doel", doel: d }),
         onKandidaten: (k, kz) => p.pas({ type: "kandidaten", kandidaten: k, keuze: kz }),
@@ -906,6 +911,7 @@ export function WerkplekClient({
       stop: () => void beurt.stop(),
       annuleer: () => void annuleer(),
       openOverzicht: (ov) => openContext(overzichtContext(ov)),
+      openLijst: (l) => openContext(lijstContext(l)),
       openVraag: () => setWeggeklikt(null),
       openGesprek: (id) => onOpenGesprek?.(id),
       vulIn: (tekst) => {
@@ -925,6 +931,7 @@ export function WerkplekClient({
     stop: () => actiesRef.current?.stop(),
     annuleer: () => actiesRef.current?.annuleer(),
     openOverzicht: (ov) => actiesRef.current?.openOverzicht(ov),
+    openLijst: (l) => actiesRef.current?.openLijst(l),
     openVraag: () => actiesRef.current?.openVraag(),
     openGesprek: (id) => actiesRef.current?.openGesprek(id),
     vulIn: (tekst) => actiesRef.current?.vulIn(tekst),
@@ -947,6 +954,8 @@ export function WerkplekClient({
   /** Wat een regel uit het commandomenu doet. Een clientcommando is geen beurt: geen tokens, niets in de thread. */
   function voerCommandoUit(u: Uitvoer) {
     if (u.soort === "suggestie") return voerSuggestieUit(u.suggestie);
+    // Een lijstcommando: een beurt zonder model, met het commando als vraag in de thread (`lib/lijst.ts`).
+    if (u.soort === "lijst") return void verstuur({ prompt: `/${u.naam}`, lijst: u.naam as VraagLexActie });
     setInvoer("");
     // Het overzicht van alle commando's, als bericht van de werkplek: geen beurt, niets bewaard.
     if (u.handeling === "help") setItems((xs) => [...xs, { id: uid(), type: "hulp", groepen: hulpOverzicht(
