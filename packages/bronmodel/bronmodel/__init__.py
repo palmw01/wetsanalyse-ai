@@ -221,17 +221,39 @@ def parse_rows(result: Any) -> list[dict[str, str]]:
     return rijen
 
 
-def _sort(waarde: str) -> tuple:
-    if re.fullmatch(r"[IVXLCDM]+", waarde):
-        roman = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
-        total, previous = 0, 0
-        for character in reversed(waarde):
-            number = roman[character]
-            total += -number if number < previous else number
-            previous = max(previous, number)
-        return ((0, total),)
+#: Rangtelwoorden als nummer ("Titeldeel Eerste" in Rv): op hun getal sorteren, niet op het alfabet.
+_RANGTELWOORD = {w: i for i, w in enumerate(
+    "eerste tweede derde vierde vijfde zesde zevende achtste negende tiende elfde twaalfde dertiende veertiende "
+    "vijftiende zestiende zeventiende achttiende negentiende twintigste".split(), start=1)}
+#: Een Romeins nummer met een toevoeging: "VIIIA", "IVbis", "IIb", "IAa". De toevoeging is kort, zodat een woord als
+#: "Derde" geen D met staart wordt.
+_ROMEINS = re.compile(r"([IVXLCDM]+)([A-Z]|[A-Z]?[a-z]{1,2}|bis|ter|quater)?")
+
+
+def _romeins(waarde: str) -> int:
+    roman = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
+    total, previous = 0, 0
+    for character in reversed(waarde):
+        number = roman[character]
+        total += -number if number < previous else number
+        previous = max(previous, number)
+    return total
+
+
+def _delen(waarde: str) -> tuple:
     return tuple((0, int(x)) if x.isdigit() else (1, x.casefold())
                  for x in re.findall(r"\d+|\D+", waarde))
+
+
+def _sort(waarde: str) -> tuple:
+    """Sorteersleutel van een nummer. Structuurdelen hebben geen `volgtOp`, dus hun volgorde komt alleen hieruit:
+    "IV" < "IVA" < "IVbis" < "V", en "Tweede" < "Tiende" < "Tiende A"."""
+    woorden = waarde.split(maxsplit=1)
+    if woorden and woorden[0].casefold() in _RANGTELWOORD:
+        return ((0, _RANGTELWOORD[woorden[0].casefold()]),) + _delen(woorden[1] if len(woorden) > 1 else "")
+    if match := _ROMEINS.fullmatch(waarde):
+        return ((0, _romeins(match[1])),) + _delen(match[2] or "")
+    return _delen(waarde)
 
 
 def subtree(nodes: list[dict], bron_iri: str) -> list[dict]:

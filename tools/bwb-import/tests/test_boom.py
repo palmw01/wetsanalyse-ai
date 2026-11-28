@@ -47,3 +47,14 @@ def test_een_boek_van_het_bw_is_de_regeling_zelf():
     assert not met.overgeslagen
     assert [a.nummer for _, a in artikelen(met)] == [a.nummer for _, a in artikelen(zonder)]
     assert model_tekens(met) == model_tekens(zonder)
+
+
+def test_sortering_van_nummers() -> None:
+    """Structuurdelen hebben geen `volgtOp`: hun volgorde komt uit `_sort` (AWR VIIIA, Rv "Titeldeel Eerste")."""
+    from bronmodel import _sort
+
+    romeins = ["I", "II", "IIA", "IV", "IVA", "IVbis", "V", "VA", "VIII", "VIIIA", "IX", "X"]
+    assert sorted(reversed(romeins), key=_sort) == romeins
+    woorden = ["Eerste", "Tweede", "Derde", "Vierde", "Tiende", "Tiende A", "Elfde", "Twaalfde"]
+    assert sorted(reversed(woorden), key=_sort) == woorden
+    assert sorted(["10", "2", "1a", "1"], key=_sort) == ["1", "1a", "2", "10"]

@@ -415,3 +415,41 @@ def test_brondata_ontbreekt_dan_leeg(sample_bijlage_xml: Path) -> None:
     bijlage = wet.bijlagen[0]
     assert bijlage.dossiers == []
     assert bijlage.opmerking is None
+
+
+def _toestand(lid: str) -> bytes:
+    return (
+        '<toestand bwb-id="BWBR9999999"><wetgeving soort="wet"><citeertitel>T</citeertitel><wet-besluit><wettekst>'
+        '<artikel bwb-ng-variabel-deel="/Artikel1"><kop><nr>1</nr></kop>'
+        f'<lid bwb-ng-variabel-deel="/Artikel1/Lid1"><lidnr>1</lidnr>{lid}</lid>'
+        '</artikel></wettekst></wet-besluit></wetgeving></toestand>'
+    ).encode()
+
+
+def test_ankertekst_houdt_tekst_na_opmaak() -> None:
+    """De tail van een `<nadruk>` binnen een verwijzing hoort bij de ankertekst (IW 1990, art. 9 lid 8)."""
+    xml = _toestand(
+        '<al>Zie <extref doc="jci1.3:c:BWBR0007678&amp;artikel=6" bwb-id="BWBR0007678">artikel 6, onderdeel '
+        '<nadruk type="cur">a</nadruk>, van de Wet belasting zware motorrijtuigen</extref>.</al>'
+    )
+    lid = ToestandParser().parse(xml).losse_artikelen[0].leden[0]
+    assert [v.tekst for v in lid.verwijzingen] == [
+        "artikel 6, onderdeel a, van de Wet belasting zware motorrijtuigen"
+    ]
+
+
+def test_lijst_in_al_groep_wordt_onderdeel() -> None:
+    """Het XSD staat een `<lijst>` in een `<al-groep>` toe; de tekst ervan mag niet wegvallen."""
+    from bronmodel.bwb.boom import model_tekens
+    from bronmodel.bwb.dekking import bron_tekens
+
+    xml = _toestand(
+        '<al>Aanhef:</al><al-groep><al>Groepstekst</al><lijst><li bwb-ng-variabel-deel="/Artikel1/Lid1/Onderdeela">'
+        '<li.nr>a.</li.nr><al>onderdeeltekst</al></li></lijst></al-groep>'
+    )
+    wet = ToestandParser().parse(xml)
+    lid = wet.losse_artikelen[0].leden[0]
+    assert lid.tekst == "Aanhef: Groepstekst"
+    assert [(o.nummer, o.tekst) for o in lid.onderdelen] == [("a.", "onderdeeltekst")]
+    # De graaf voegt alinea's samen met een spatie: een klein overschot, nooit een tekort.
+    assert model_tekens(wet) >= bron_tekens(xml)
