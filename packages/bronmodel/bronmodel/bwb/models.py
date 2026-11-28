@@ -65,6 +65,9 @@ class Onderdeel:
     # Tekst die in de bron ná een opsomming doorloopt: geen `<li>` maar een `<al>` in de houder. Hij
     # staat op zijn plek tussen de onderdelen en heeft geen nummer.
     slottekst: bool = False
+    # De plek van het element in het document (de parser telt de elementen van de toestand in volgorde). Een nummer zegt
+    # dat niet: "IVbis" staat in de AWR vóór "IVA", "aa." volgt op "z.". De importer schrijft hem als `bwb:volgnummer`.
+    plek: int | None = None
 
 
 @dataclass(slots=True)
@@ -81,6 +84,9 @@ class Lid:
     voetnoten: list[str] = field(default_factory=list)
     definieert_begrippen: list[str] = field(default_factory=list)
     illustraties: list[Illustratie] = field(default_factory=list)
+    # De plek van het element in het document (de parser telt de elementen van de toestand in volgorde). Een nummer zegt
+    # dat niet: "IVbis" staat in de AWR vóór "IVA", "aa." volgt op "z.". De importer schrijft hem als `bwb:volgnummer`.
+    plek: int | None = None
 
 
 @dataclass(slots=True)
@@ -111,6 +117,9 @@ class Artikel:
     onderdelen: list[Onderdeel] = field(default_factory=list)
     voetnoten: list[str] = field(default_factory=list)
     illustraties: list[Illustratie] = field(default_factory=list)
+    # De plek van het element in het document (de parser telt de elementen van de toestand in volgorde). Een nummer zegt
+    # dat niet: "IVbis" staat in de AWR vóór "IVA", "aa." volgt op "z.". De importer schrijft hem als `bwb:volgnummer`.
+    plek: int | None = None
 
 
 @dataclass(slots=True)
@@ -148,6 +157,9 @@ class Divisie:
     artikelen: list[Artikel] = field(default_factory=list)
     voetnoten: list[str] = field(default_factory=list)
     illustraties: list[Illustratie] = field(default_factory=list)
+    # De plek van het element in het document (de parser telt de elementen van de toestand in volgorde). Een nummer zegt
+    # dat niet: "IVbis" staat in de AWR vóór "IVA", "aa." volgt op "z.". De importer schrijft hem als `bwb:volgnummer`.
+    plek: int | None = None
 
 
 @dataclass(slots=True)
@@ -183,6 +195,9 @@ class Bijlage:
     onderdelen: list[Onderdeel] = field(default_factory=list)
     voetnoten: list[str] = field(default_factory=list)
     illustraties: list[Illustratie] = field(default_factory=list)
+    # De plek van het element in het document (de parser telt de elementen van de toestand in volgorde). Een nummer zegt
+    # dat niet: "IVbis" staat in de AWR vóór "IVA", "aa." volgt op "z.". De importer schrijft hem als `bwb:volgnummer`.
+    plek: int | None = None
 
 
 @dataclass(slots=True)
@@ -224,6 +239,9 @@ class Structuurdeel:
     # van de paragraaf: dezelfde node als een divisie van een circulaire, dus de importer, de dekking en de leestools
     # behandelen haar zoals de Leidraad.
     divisies: list[Divisie] = field(default_factory=list)
+    # De plek van het element in het document (de parser telt de elementen van de toestand in volgorde). Een nummer zegt
+    # dat niet: "IVbis" staat in de AWR vóór "IVA", "aa." volgt op "z.". De importer schrijft hem als `bwb:volgnummer`.
+    plek: int | None = None
 
 
 @dataclass(slots=True)

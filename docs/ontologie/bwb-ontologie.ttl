@@ -13,8 +13,8 @@
 <urn:bwb-ns> a owl:Ontology ;
     rdfs:label "BWB-ontologie"@nl ;
     rdfs:comment "Vocabulaire voor het Basiswettenbestand, gealigneerd op ELI."@nl ;
-    owl:versionIRI <urn:bwb-ns:versie:1.1.0> ;
-    owl:versionInfo "1.1.0" .
+    owl:versionIRI <urn:bwb-ns:versie:1.1.1> ;
+    owl:versionInfo "1.1.1" .
 
 bwb:AMvB a owl:Class ;
     rdfs:label "AMvB"@nl ;
@@ -398,7 +398,7 @@ bwb:voetnoot a owl:DatatypeProperty ;
 
 bwb:volgnummer a owl:DatatypeProperty ;
     rdfs:label "volgnummer"@nl ;
-    rdfs:comment "Plek van een onderdeel in de documentvolgorde van zijn regeling, om op te sorteren."@nl ;
+    rdfs:comment "Plek van een bronnode in de documentvolgorde van zijn regeling, om op te sorteren."@nl ;
     rdfs:range xsd:integer .
 
 bwb:volgtOp a owl:ObjectProperty ;
