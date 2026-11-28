@@ -69,6 +69,24 @@ param bwbIds array = [
   'BWBR0002761' // Burgerlijk Wetboek Boek 4
   'BWBR0005289' // Burgerlijk Wetboek Boek 6
   'BWBR0005290' // Burgerlijk Wetboek Boek 7
+  // De rest van wat de Belastingdienst heft, int of toekent (meting graaf-ontbrekende-bd-regelingen-2026-11-29): de
+  // ontbrekende heffingswetten, Toeslagen, Douane, de premies en bijdragen die met LB en IB meegaan, en de invorderingskern.
+  'BWBR0002515' // Wet op de dividendbelasting 1965
+  'BWBR0002740' // Wet op belastingen van rechtsverkeer
+  'BWBR0005806' // Wet op de belasting van personenauto's en motorrijwielen 1992
+  'BWBR0006324' // Wet op de motorrijtuigenbelasting 1994
+  'BWBR0005251' // Wet op de accijns
+  'BWBR0007168' // Wet belastingen op milieugrondslag
+  'BWBR0008659' // Wet op de huurtoeslag
+  'BWBR0018451' // Wet op de zorgtoeslag
+  'BWBR0017017' // Wet kinderopvang
+  'BWBR0022751' // Wet op het kindgebonden budget
+  'BWBR0047436' // Wet hersteloperatie toeslagen
+  'BWBR0023746' // Algemene douanewet
+  'BWBR0018450' // Zorgverzekeringswet
+  'BWBR0017745' // Wet financiering sociale verzekeringen
+  'BWBR0002448' // Algemene termijnenwet
+  'BWBR0004772' // Uitvoeringsbesluit Invorderingswet 1990
 ]
 
 @description('Ondergrens voor de tekstdekking van de import (graaf/bron). Zakt een regeling eronder, dan eindigt de import-job met exitcode 2 en wordt hij rood — de poort beslist vóór de named-graph PUT en vervangt nooit door minder, dus de bestaande graph blijft staan. Zet op 0 om de dipregel uit te zetten; dat is de ontsnapping voor een regeling die legitiem lager meet. Let op: de job heeft replicaRetryLimit 1, dus een dip wordt eerst nog één keer volledig opnieuw geprobeerd.')
