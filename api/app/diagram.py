@@ -309,6 +309,29 @@ def labelregels(tekst: str) -> list[str]:
     return regels if len(regels) <= 2 else [regels[0], textwrap.shorten(" ".join(regels[1:]), LABEL_TEKENS, placeholder=" …")]
 
 
+def _per_diepte(knopen: list[Knoop], verste_eerst: bool = False) -> list[list[Knoop]]:
+    """De knopen van een zone per stap van het midden, in hun eigen volgorde."""
+    return [[k for k in knopen if k.diepte == d] for d in sorted({k.diepte for k in knopen}, reverse=verste_eerst)]
+
+
+def _buren(d: Diagram) -> dict[str, list[str]]:
+    buren: dict[str, list[str]] = {}
+    for lijn in d.lijnen:
+        buren.setdefault(lijn.van, []).append(lijn.naar)
+        buren.setdefault(lijn.naar, []).append(lijn.van)
+    return buren
+
+
+def _naar_ouders(rijen: list[list[Knoop]], buren: dict[str, list[str]]) -> None:
+    """Een verdere stap staat in de volgorde van de knopen waar hij aan hangt, zodat de lijnen elkaar zo min mogelijk kruisen."""
+    for i in range(1, len(rijen)):
+        plek = {k.id: j for j, k in enumerate(rijen[i - 1])}
+        def sleutel(k: Knoop, plek=plek) -> float:
+            p_ = [plek[n] for n in buren.get(k.id, []) if n in plek]
+            return sum(p_) / len(p_) if p_ else len(plek)
+        rijen[i].sort(key=sleutel)
+
+
 def plaats(d: Diagram, breedte: float = 480.0, vorm: Literal["formuleringen", "begrippen"] = "formuleringen") -> Plaatsing:
     """Een vaste plaats per rol: voorwaarden en uitzonderingen boven, partijen links, het voorwerp rechts, de rest eronder, de centrale
     formulering in het midden. Binnen een zone de volgorde van `Diagram.knopen`."""
@@ -337,33 +360,18 @@ def plaats(d: Diagram, breedte: float = 480.0, vorm: Literal["formuleringen", "b
     # Elke stap boven en onder krijgt één rij, de tweede stap verder van het midden. Een rij breekt nooit af: dan liep een
     # lijn naar de verste rij door een knoop van de dichtste. Past een rij niet, dan wordt de tekening breder en schaalt de
     # tekenaar haar terug naar de pagina.
-    boven = [[k for k in per_zone["boven"] if k.diepte == d] for d in sorted({k.diepte for k in per_zone["boven"]}, reverse=True)]
-    onder = [[k for k in per_zone["onder"] if k.diepte == d] for d in sorted({k.diepte for k in per_zone["onder"]})]
+    boven = _per_diepte(per_zone["boven"], verste_eerst=True)
+    onder = _per_diepte(per_zone["onder"])
     rijbreedte = lambda rij: len(rij) * b + (len(rij) - 1) * TUSSEN_X
-    # Een verdere stap staat in de volgorde van de knopen waar hij aan hangt, zodat de lijnen elkaar zo min mogelijk kruisen.
-    buren: dict[str, list[str]] = {}
-    for lijn in d.lijnen:
-        buren.setdefault(lijn.van, []).append(lijn.naar)
-        buren.setdefault(lijn.naar, []).append(lijn.van)
-
-    def naar_ouders(rijen: list[list[Knoop]]) -> None:
-        for i in range(1, len(rijen)):
-            plek = {k.id: j for j, k in enumerate(rijen[i - 1])}
-            def sleutel(k: Knoop, plek=plek) -> float:
-                p_ = [plek[n] for n in buren.get(k.id, []) if n in plek]
-                return sum(p_) / len(p_) if p_ else len(plek)
-            rijen[i].sort(key=sleutel)
-
-    naar_ouders(boven[::-1])
-    naar_ouders(onder)
+    buren = _buren(d)
+    _naar_ouders(boven[::-1], buren)
+    _naar_ouders(onder, buren)
     # De middelste band: links de partijen, rechts het voorwerp, met elke verdere stap een kolom verder van het midden
     # (Handleiding §3.4c: de variabele bij het rechtsobject, de afleidingsregel die haar oplevert, haar invoer). Een keten
     # in één kolom gestapeld liet de lijnen door de knopen ertussen lopen (acceptatie 24 nov 2026, art. 9 lid 1 IW).
-    def kolommen(zone: str) -> list[list[Knoop]]:
-        return [[k for k in per_zone[zone] if k.diepte == dd] for dd in sorted({k.diepte for k in per_zone[zone]})]
-    rechts, links = kolommen("rechts"), kolommen("links")
-    naar_ouders([per_zone["midden"]] + rechts)
-    naar_ouders([per_zone["midden"]] + links)
+    rechts, links = _per_diepte(per_zone["rechts"]), _per_diepte(per_zone["links"])
+    _naar_ouders([per_zone["midden"]] + rechts, buren)
+    _naar_ouders([per_zone["midden"]] + links, buren)
     banden = links[::-1] + [per_zone["midden"]] + rechts
     bandbreedte = len(banden) * b + (len(banden) - 1) * tussen
     totaal = max([breedte, bandbreedte] + [rijbreedte(r) for r in boven + onder])
