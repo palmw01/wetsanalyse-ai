@@ -44,7 +44,11 @@ class AnthropicLLM:
         # Eén meter per adapter, en de adapter wordt per beurt gebouwd – dus deze telt precies één
         # beurt op. `answer_stream` leest hem aan het eind uit en meldt het verbruik aan de api.
         self.meter = Verbruiksmeter()
-        self._client = anthropic.Anthropic(
+        # `AnthropicFoundry`, niet de gewone client: sinds SDK 2 stuurt `Anthropic` de sleutel als
+        # `Authorization: Bearer`, en Foundry wil hem als `api-key`/`x-api-key` (wat deze client doet). De
+        # API-versie is die van de SDK (2026-10-21): daarin weigert de API `temperature`, `top_p` en `top_k`
+        # met een 400, dus zet `CLASSIFIER_TEMPERATURE` niet.
+        self._client = anthropic.AnthropicFoundry(
             api_key=settings.azure_foundry_api_key,
             base_url=settings.azure_foundry_base_url.rstrip("/"),
             default_query={"api-version": "2025-04-15"},
