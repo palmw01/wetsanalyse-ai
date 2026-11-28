@@ -21,6 +21,7 @@ import json
 import logging
 import os
 import re
+import threading
 from typing import Any
 
 import httpx
@@ -126,6 +127,9 @@ class MCPClient:
         self._sparql_tool = sparql_tool
         self._similarity_index = similarity_index
         self._session_id: str | None = None
+        # De handshake en de sessiewissel onder één slot: de stdio-MCP-server roept deze client uit meer threads aan.
+        # Herintredend, want `initialize` loopt zelf via `_rpc`.
+        self._sessieslot = threading.RLock()
         self._client = httpx.Client(
             timeout=httpx.Timeout(connect=10.0, read=60.0, write=10.0, pool=10.0),
         )
@@ -152,15 +156,21 @@ class MCPClient:
         moet zichtbaar zijn in plaats van in een lus verdwijnen.
         """
         if method != "initialize" and not self._session_id:
-            self.initialize()
+            with self._sessieslot:
+                if not self._session_id:
+                    self.initialize()
 
+        verzonden = self._session_id
         antwoord = self._post(method, params)
         if antwoord is not _SESSIE_WEG:
             return antwoord
 
-        logger.info("MCP-sessie onbekend bij de server; opnieuw initialiseren")
-        self._session_id = None
-        self.initialize()
+        with self._sessieslot:
+            # Alleen opnieuw als niemand anders de sessie intussen al verving: anders volstaat de nieuwe.
+            if self._session_id == verzonden:
+                logger.info("MCP-sessie onbekend bij de server; opnieuw initialiseren")
+                self._session_id = None
+                self.initialize()
         antwoord = self._post(method, params)
         if antwoord is _SESSIE_WEG:
             raise MCPError(
@@ -195,7 +205,7 @@ class MCPClient:
 
         # 404 op een aanroep mét sessie = de server kent hem niet meer. Alleen dán, want zonder
         # sessie is een 404 gewoon een verkeerde URL en die moet je niet wegpoetsen met een retry.
-        if resp.status_code == 404 and self._session_id and method != "initialize":
+        if resp.status_code == 404 and "Mcp-Session-Id" in headers and method != "initialize":
             return _SESSIE_WEG
 
         if resp.status_code == 202:

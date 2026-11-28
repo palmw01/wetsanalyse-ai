@@ -35,7 +35,7 @@ from bronmodel.connectors import CONNECTORS, leestools, van_id
 from bronmodel.extern import externe_verwijzingen, externe_vindplaats
 
 from .provenance import _BWB_RE, citations_in, first_bwb, noemt_regeling
-from .resultaat import is_contract, waarden
+from .resultaat import is_contract, waarden, waarden_lijst
 from .tools.begrip_tools import AFGELEIDE_TOOL_NAMEN
 
 #: Deze controle in de catalogus (ADR-014 §7, concept hook): deterministisch, op een vast moment, niet door het model
@@ -296,9 +296,13 @@ def check_grounding(answer_text: str, source_trace: list[tuple[str, str]],
     # terecht citaat als afwijking uit de bus komen.
     citaten = _citaten(answer_text)
     namen = afgeleide_namen(source_trace)
+    # Per waarde, gescheiden door een teken dat de normalisatie niet tot een spatie maakt: een citaat dat het einde van
+    # de ene bepaling aan het begin van een andere plakt, staat zo niet letterlijk in de trace.
+    citaatcorpus = "\x00".join(w for name, t in source_trace if t and name not in AFGELEIDE_TOOL_NAMEN
+                               for w in waarden_lijst(t))
     niet_letterlijk = [
         c for c in citaten
-        if "\\" not in c and not komt_letterlijk_voor(trace_text, c) and _normaal(c) not in namen
+        if "\\" not in c and not komt_letterlijk_voor(citaatcorpus, c) and _normaal(c) not in namen
     ]
 
     if overzicht:

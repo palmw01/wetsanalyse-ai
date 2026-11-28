@@ -214,7 +214,8 @@ def _prune_hits(now: float, window: float) -> None:
         _hits.pop(k, None)
 
 
-def _rate_limit(request: Request) -> None:
+async def _rate_limit(request: Request) -> None:
+    # Async, zodat hij op de event loop draait en niet in de threadpool: `_hits` heeft dan één schrijver tegelijk.
     ip = _limiet_sleutel(request)
     now = time.monotonic()
     window = settings.rate_window_seconds
@@ -281,8 +282,8 @@ async def health(keten: bool = False):
 async def verwijder_conversation(
     conversation_id: str,
     gebruiker: str = Depends(_aanroeper),
-    _rl: None = Depends(_rate_limit),
     _auth: None = Depends(_check_auth),
+    _rl: None = Depends(_rate_limit),
 ) -> None:
     """Wis het agent-geheugen (checkpointer-thread) van één gesprek. Idempotent (onbekende id → 204).
     De werkplek roept dit aan náást de API-berichten-delete, zodat een verwijderd gesprek niet in de
@@ -298,7 +299,7 @@ async def verwijder_conversation(
     # vreemd gespreks-id andermans lopende beurt afkapt. Zonder deze regel was de eigenaarscontrole
     # op `/v1/runs/{id}/cancel` langs deze route te omzeilen.
     lopend = await runs.actief_voor(conversation_id)
-    if lopend is not None and gebruiker and lopend.user_id and lopend.user_id != gebruiker:
+    if lopend is not None and lopend.user_id != gebruiker:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Onbekend gesprek")
     if lopend is not None and lopend.loopt:
         await stop_met_kinderen(lopend)
@@ -316,8 +317,8 @@ async def verwijder_conversation(
 async def verwijder_conversations(
     req: GesprekkenWissen,
     gebruiker: str = Depends(_aanroeper),
-    _rl: None = Depends(_rate_limit),
     _auth: None = Depends(_check_auth),
+    _rl: None = Depends(_rate_limit),
 ) -> None:
     """Hetzelfde als `verwijder_conversation`, voor een reeks gesprekken in één verzoek (opruimen in de instellingen).
 
@@ -328,7 +329,7 @@ async def verwijder_conversations(
     te_wissen: list[str] = []
     for conversation_id in gevraagd:
         lopend = await runs.actief_voor(conversation_id)
-        if lopend is not None and gebruiker and lopend.user_id and lopend.user_id != gebruiker:
+        if lopend is not None and lopend.user_id != gebruiker:
             continue
         if lopend is not None and lopend.loopt:
             await stop_met_kinderen(lopend)
@@ -485,8 +486,8 @@ async def controleer_budget(gebruiker: str) -> None:
 async def start_run(
     request: ChatRequest,
     gebruiker: str = Depends(_aanroeper),
-    _rl: None = Depends(_rate_limit),
     _auth: None = Depends(_check_auth),
+    _rl: None = Depends(_rate_limit),
     _budget: None = Depends(_budget_check),
 ) -> RunStart:
     """Start een beurt als achtergrondtaak en geef het run_id terug.
