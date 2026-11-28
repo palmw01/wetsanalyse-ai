@@ -93,25 +93,34 @@ const isVindplaats = (v: unknown): v is AntwoordVindplaats =>
 
 const metVindplaats = (x: unknown) => isObject(x) && typeof x.tekst === "string" && isVindplaats(x.vindplaats);
 
+type Ruw = Record<string, unknown>;
+/** Elk item van `b.items` haalt de toets. */
+const items = (b: Ruw, toets: (x: unknown) => boolean) => Array.isArray(b.items) && b.items.every(toets);
+const metIdEn = (veld: string) => (x: unknown) => isObject(x) && typeof x.id === "string" && typeof x[veld] === "string";
+
+/** Per soort blok de vorm; een `Record`, dus een nieuw soort zonder toets compileert niet. */
+const BLOK_VORM: Record<BlokSoort, (b: Ruw) => boolean> = {
+  definities: (b) => items(b, metVindplaats),
+  wettekst: (b) => items(b, metVindplaats),
+  citaten: (b) => items(b, metVindplaats),
+  begrippen: (b) => items(b, metIdEn("naam")),
+  regels: (b) => items(b, (x) => metIdEn("naam")(x) && isObject(x) && typeof x.status === "string" &&
+    Array.isArray(x.dragers) && Array.isArray(x.gevallen)),
+  verwijzingen: (b) => items(b, isVindplaats),
+  annotaties: (b) => items(b, (x) => isObject(x) && typeof x.klasse === "string" && typeof x.tekst === "string"),
+  toelichting: (b) => typeof b.tekst === "string",
+  leemte: (b) => typeof b.tekst === "string",
+  twijfel: (b) => Array.isArray(b.punten) && b.punten.every((p) => typeof p === "string"),
+  extern: (b) => typeof b.id === "string" && typeof b.label === "string" && typeof b.kop === "string" &&
+    (b.kern == null || typeof b.kern === "string") && Array.isArray(b.passages) &&
+    b.passages.every((p) => isObject(p) && typeof p.tekst === "string"),
+  stukken: (b) => typeof b.kop === "string" && items(b, metIdEn("label")) &&
+    (b.telling == null || (isObject(b.telling) && typeof b.telling.aantal === "number")),
+  contenttoets: (b) => isContenttoets(b),
+};
+
 function isBlok(b: unknown): b is AntwoordBlok {
-  if (!isObject(b) || !BLOK_SOORTEN.includes(b.soort as BlokSoort)) return false;
-  const lijst = (toets: (x: unknown) => boolean) => Array.isArray(b.items) && b.items.every(toets);
-  switch (b.soort as BlokSoort) {
-    case "definities": case "wettekst": case "citaten": return lijst(metVindplaats);
-    case "begrippen": return lijst((x) => isObject(x) && typeof x.id === "string" && typeof x.naam === "string");
-    case "regels": return lijst((x) => isObject(x) && typeof x.id === "string" && typeof x.naam === "string" &&
-      typeof x.status === "string" && Array.isArray(x.dragers) && Array.isArray(x.gevallen));
-    case "verwijzingen": return lijst(isVindplaats);
-    case "annotaties": return lijst((x) => isObject(x) && typeof x.klasse === "string" && typeof x.tekst === "string");
-    case "toelichting": case "leemte": return typeof b.tekst === "string";
-    case "twijfel": return Array.isArray(b.punten) && b.punten.every((p) => typeof p === "string");
-    case "extern": return typeof b.id === "string" && typeof b.label === "string" && typeof b.kop === "string" &&
-      (b.kern == null || typeof b.kern === "string") && Array.isArray(b.passages) && b.passages.every((p) => isObject(p) && typeof p.tekst === "string");
-    case "stukken": return typeof b.kop === "string" &&
-      lijst((x) => isObject(x) && typeof x.id === "string" && typeof x.label === "string") &&
-      (b.telling == null || (isObject(b.telling) && typeof b.telling.aantal === "number"));
-    case "contenttoets": return isContenttoets(b);
-  }
+  return isObject(b) && BLOK_SOORTEN.includes(b.soort as BlokSoort) && BLOK_VORM[b.soort as BlokSoort](b);
 }
 
 /** Streng: een sjabloon met een gat zou zich als volledig voordoen. */

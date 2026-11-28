@@ -149,35 +149,37 @@ export function toetsMarkdown(b: ContenttoetsBlok, besluiten: readonly Toetsbesl
     tellingTekst(b), `Beoordeeld: ${beoordeeld(b, besluiten)} van ${b.bevindingen.length}.`, ""];
   if (b.voor_redacteur.length) r.push("## Voor de redacteur", "", ...b.voor_redacteur.map((x) => `- ${x}`), "");
   r.push("## Per bewering", "");
-  for (const x of b.bevindingen) {
-    const d = per.get(x.nr);
-    r.push(`### [${x.nr}] ${OORDEEL_LABEL[x.oordeel]}${x.criterium ? ` – ${criteriumTekst(x.criterium)}` : ""}`, "",
-      `- De tekst: “${x.citaat}”`);
-    for (const bron of x.bronnen) r.push(`- De bron (${bron.vindplaats.label}${bron.vindplaats.regeling ? `, ${bron.vindplaats.regeling}` : ""}): “${bron.tekst}”`);
-    if (x.toelichting) r.push(`- Toelichting van Lex: ${x.toelichting}`);
-    if (x.twijfel) r.push(`- Twijfel of aanname: ${x.twijfel}`);
-    if (x.voorstel) r.push(`- ${x.oordeel === "niet_in_de_bron" ? "Vraag" : "Voorstel"} van Lex: ${x.voorstel}`);
-    if (!d) r.push("- Besluit: nog niet beoordeeld");
-    else {
-      const delen = [d.oordeel ? `${TOETSOORDEEL_LABEL[d.oordeel].toLowerCase()} met Lex` : "",
-        d.voorstel ? `voorstel ${VOORSTELBESLUIT_LABEL[d.voorstel].toLowerCase()}` : ""].filter(Boolean);
-      r.push(`- Besluit: ${delen.join(", ") || "geen"} (${d.door})`);
-      if (d.voorstel === "aangepast") r.push(`- Nieuwe tekst: ${d.tekst}`);
-      if (d.reden) r.push(`- Reden: ${d.reden}`);
-    }
-    r.push("");
-  }
-  if (b.ontbreekt.length) {
-    r.push("## Ontbreekt", "");
-    for (const o of b.ontbreekt) {
-      r.push(`- ${o.tekst}`);
-      for (const bron of o.bronnen) r.push(`  - ${bron.vindplaats.label}: “${bron.tekst}”`);
-    }
-    r.push("");
-  }
+  for (const x of b.bevindingen) r.push(...bevindingMarkdown(x, per.get(x.nr)), "");
+  if (b.ontbreekt.length) r.push("## Ontbreekt", "", ...b.ontbreekt.flatMap(ontbreektMarkdown), "");
   if (b.niet_getoetst.length) r.push("## Niet getoetst", "", ...b.niet_getoetst.map((x) => `- ${x}`), "");
   r.push("Lex stelt voor; de redacteur en de jurist beoordelen. Dit rapport is geen juridisch advies.");
   return r.join("\n");
+}
+
+type Bevinding = ContenttoetsBlok["bevindingen"][number];
+
+/** Eén bevinding: de tekst, de bronnen, wat Lex erbij zei en het besluit. */
+function bevindingMarkdown(x: Bevinding, d: Toetsbesluit | undefined): string[] {
+  const r = [`### [${x.nr}] ${OORDEEL_LABEL[x.oordeel]}${x.criterium ? ` – ${criteriumTekst(x.criterium)}` : ""}`, "",
+    `- De tekst: “${x.citaat}”`];
+  for (const bron of x.bronnen) r.push(`- De bron (${bron.vindplaats.label}${bron.vindplaats.regeling ? `, ${bron.vindplaats.regeling}` : ""}): “${bron.tekst}”`);
+  if (x.toelichting) r.push(`- Toelichting van Lex: ${x.toelichting}`);
+  if (x.twijfel) r.push(`- Twijfel of aanname: ${x.twijfel}`);
+  if (x.voorstel) r.push(`- ${x.oordeel === "niet_in_de_bron" ? "Vraag" : "Voorstel"} van Lex: ${x.voorstel}`);
+  return [...r, ...besluitMarkdown(d)];
+}
+
+function besluitMarkdown(d: Toetsbesluit | undefined): string[] {
+  if (!d) return ["- Besluit: nog niet beoordeeld"];
+  const delen = [d.oordeel ? `${TOETSOORDEEL_LABEL[d.oordeel].toLowerCase()} met Lex` : "",
+    d.voorstel ? `voorstel ${VOORSTELBESLUIT_LABEL[d.voorstel].toLowerCase()}` : ""].filter(Boolean);
+  return [`- Besluit: ${delen.join(", ") || "geen"} (${d.door})`,
+    ...(d.voorstel === "aangepast" ? [`- Nieuwe tekst: ${d.tekst}`] : []),
+    ...(d.reden ? [`- Reden: ${d.reden}`] : [])];
+}
+
+function ontbreektMarkdown(o: ContenttoetsBlok["ontbreekt"][number]): string[] {
+  return [`- ${o.tekst}`, ...o.bronnen.map((bron) => `  - ${bron.vindplaats.label}: “${bron.tekst}”`)];
 }
 
 export function parseToetsbesluiten(v: unknown): Toetsbesluit[] {

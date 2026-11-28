@@ -79,3 +79,23 @@ describe("artefactKaarten", () => {
     expect(k[1].status?.tekst).toBe("1 voorstel van Lex");
   });
 });
+
+describe("artefactKaarten – karakterisering", () => {
+  const eenheid = (status: string) => ({ stand: { status } });
+  const regel = (k: { versie: string; status: { tekst: string; toon: string } | null }) =>
+    `${k.versie} | ${k.status ? `${k.status.tekst} (${k.status.toon})` : "-"}`;
+  const kaarten = (extra: Record<string, unknown>, w = wg()) => artefactKaarten(w, extra as never).map(regel);
+  it("elke stand per kaart", () => {
+    const vol = { ...wg(), aanleiding: "a", context: "c", doel: "d", analysevraag: "v", praktijkvoorbeeld: "p", afbakening: "b" };
+    expect({
+      dossier: [kaarten({})[0], kaarten({}, vol as never)[0]],
+      bronselectie: [null, [], [{ status: "voorgesteld", in_selectie: false }]].map((kandidaten) => kaarten({ kandidaten })[1]),
+      annotaties: [null, { eenheden: [] }, { eenheden: [eenheid("nieuw")] }, { eenheden: [eenheid("afgerond"), eenheid("nieuw")] },
+        { eenheden: [eenheid("beoordeeld"), eenheid("zonder_markeringen")] }].map((werkvoorraad) => kaarten({ werkvoorraad })[2]),
+      begrippen: [null, [], [{ status: "vervangen" }], [{ status: "concept" }], [{ status: "geaccordeerd" }, { status: "concept" }],
+        [{ status: "geaccordeerd" }]].map((begrippen) => kaarten({ begrippen })[3]),
+      regels: [null, [], [{ status: "concept" }], [{ status: "geaccordeerd" }, { status: "concept" }], [{ status: "geaccordeerd" }]]
+        .map((regels) => kaarten({ regels })[4]),
+    }).toMatchSnapshot();
+  });
+});

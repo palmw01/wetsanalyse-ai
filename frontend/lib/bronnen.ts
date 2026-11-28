@@ -107,79 +107,98 @@ function rang(sleutel: string): number {
 }
 
 export function normaliseerBronnen(bronnen: readonly Bron[]): Bronnenlijst {
-  const groepen = new Map<string, BronGroep & { paden: Map<string, [string, string][]> }>();
-  const overig: BronItem[] = [];
-  const gezien = new Set<string>();
-  const extern = new Map<string, BronGroep>();
-  for (const b of bronnen) {
-    // Een externe bron (ADR-013) staat in een eigen groep per brontype, onder de regelingen.
-    if (b.brontype && b.brontype !== "wettekst") {
-      if (gezien.has(b.uri)) continue;
-      gezien.add(b.uri);
-      let groep = extern.get(b.brontype);
-      if (!groep) {
-        groep = { bwb_id: `extern:${b.brontype}`, naam: BRONTYPE_NAAM[b.brontype] ?? b.brontype, items: [] };
-        extern.set(b.brontype, groep);
-      }
-      groep.items.push({ sleutel: b.uri, label: b.label || b.uri, soort: b.brontype, href: bronLinkVan(b) });
-      continue;
-    }
-    const vp = vindplaatsVan(b.bron_iri || b.uri) ?? vindplaatsVan(b.uri);
-    const href = bronHref(b.jci || b.uri) ?? bronHref(b.uri);
-    if (!vp) {
-      // Een plek in een bijlage wijst geen bronnode aan (`bronmodel.vindplaats`), maar heeft wél een plek in de regeling:
-      // die staat leesbaar onder haar regeling, met de link naar de bron en zonder tab.
-      const bijlage = bijlagePlek(b.jci || b.uri);
-      if (bijlage) {
-        const sleutel = b.jci || b.uri;
-        if (gezien.has(sleutel)) continue;
-        gezien.add(sleutel);
-        let groep = groepen.get(bijlage.bwb_id);
-        if (!groep) {
-          groep = { bwb_id: bijlage.bwb_id, naam: bijlage.bwb_id, items: [], paden: new Map() };
-          groepen.set(bijlage.bwb_id, groep);
-        }
-        if (b.regeling && groep.naam === bijlage.bwb_id) groep.naam = b.regeling;
-        groep.items.push({ sleutel, label: bijlage.label, soort: "bijlage", href });
-        groep.paden.set(sleutel, [["bijlage", bijlage.label]]);
-        continue;
-      }
-      if (gezien.has(b.uri)) continue;
-      gezien.add(b.uri);
-      overig.push({ sleutel: b.uri, label: b.label || b.uri, soort: "", href });
-      continue;
-    }
-    let groep = groepen.get(vp.bwb_id);
-    if (!groep) {
-      groep = { bwb_id: vp.bwb_id, naam: vp.bwb_id, items: [], paden: new Map() };
-      groepen.set(vp.bwb_id, groep);
-    }
-    if (b.regeling && groep.naam === vp.bwb_id) groep.naam = b.regeling;
-    if (gezien.has(vp.bron_iri)) {
-      // Dezelfde bepaling als IRI én als jci (een ouder bericht): de jci geeft de preciezere link.
-      const item = groep.items.find((i) => i.sleutel === vp.bron_iri);
-      if (item && b.jci && href) item.href = href;
-      continue;
-    }
-    gezien.add(vp.bron_iri);
-    if (vp.soort === "regeling") {
-      groep.href ??= href;
-      continue;
-    }
-    // graph-qa geeft een structuurdeel zijn titel mee ("Hoofdstuk II – Invordering in eerste aanleg");
-    // die wint van het kale vindplaatslabel, dat er het begin van is.
-    const label = vp.label && b.label?.startsWith(`${vp.label} – `) ? b.label : vp.label || b.label || vp.bron_iri;
-    groep.items.push({ sleutel: vp.bron_iri, label, soort: vp.soort, href });
-    groep.paden.set(vp.bron_iri, vp.pad);
+  const st: Verzameling = { groepen: new Map(), overig: [], gezien: new Set(), extern: new Map() };
+  for (const b of bronnen) voegBronToe(st, b);
+  return sluitAf(st);
+}
+
+/** Wat `normaliseerBronnen` onderweg opbouwt. */
+interface Verzameling {
+  groepen: Map<string, BronGroep & { paden: Map<string, [string, string][]> }>;
+  overig: BronItem[];
+  gezien: Set<string>;
+  extern: Map<string, BronGroep>;
+}
+
+/** Voor het eerst gezien? Zo ja, dan telt hij vanaf nu als gezien. */
+function eersteKeer(st: Verzameling, sleutel: string): boolean {
+  if (st.gezien.has(sleutel)) return false;
+  st.gezien.add(sleutel);
+  return true;
+}
+
+/** De groep van een regeling; de naam van de regeling wint van het kale BWB-id zodra een bron hem noemt. */
+function regelingGroep(st: Verzameling, bwbId: string, regeling: Bron["regeling"]) {
+  let groep = st.groepen.get(bwbId);
+  if (!groep) {
+    groep = { bwb_id: bwbId, naam: bwbId, items: [], paden: new Map() };
+    st.groepen.set(bwbId, groep);
   }
+  if (regeling && groep.naam === bwbId) groep.naam = regeling;
+  return groep;
+}
+
+function voegBronToe(st: Verzameling, b: Bron): void {
+  // Een externe bron (ADR-013) staat in een eigen groep per brontype, onder de regelingen.
+  if (b.brontype && b.brontype !== "wettekst") return voegExternToe(st, b, b.brontype);
+  const vp = vindplaatsVan(b.bron_iri || b.uri) ?? vindplaatsVan(b.uri);
+  const href = bronHref(b.jci || b.uri) ?? bronHref(b.uri);
+  if (vp) return voegBepalingToe(st, b, vp, href);
+  // Een plek in een bijlage wijst geen bronnode aan (`bronmodel.vindplaats`), maar heeft wél een plek in de regeling:
+  // die staat leesbaar onder haar regeling, met de link naar de bron en zonder tab.
+  const bijlage = bijlagePlek(b.jci || b.uri);
+  if (bijlage) return voegBijlageToe(st, b, bijlage, href);
+  if (eersteKeer(st, b.uri)) st.overig.push({ sleutel: b.uri, label: b.label || b.uri, soort: "", href });
+}
+
+function voegExternToe(st: Verzameling, b: Bron, brontype: string): void {
+  if (!eersteKeer(st, b.uri)) return;
+  let groep = st.extern.get(brontype);
+  if (!groep) {
+    groep = { bwb_id: `extern:${brontype}`, naam: BRONTYPE_NAAM[brontype] ?? brontype, items: [] };
+    st.extern.set(brontype, groep);
+  }
+  groep.items.push({ sleutel: b.uri, label: b.label || b.uri, soort: brontype, href: bronLinkVan(b) });
+}
+
+function voegBijlageToe(st: Verzameling, b: Bron, bijlage: { bwb_id: string; label: string }, href: BronItem["href"]): void {
+  const sleutel = b.jci || b.uri;
+  if (!eersteKeer(st, sleutel)) return;
+  const groep = regelingGroep(st, bijlage.bwb_id, b.regeling);
+  groep.items.push({ sleutel, label: bijlage.label, soort: "bijlage", href });
+  groep.paden.set(sleutel, [["bijlage", bijlage.label]]);
+}
+
+function voegBepalingToe(st: Verzameling, b: Bron, vp: NonNullable<ReturnType<typeof vindplaatsVan>>,
+  href: BronItem["href"]): void {
+  const groep = regelingGroep(st, vp.bwb_id, b.regeling);
+  if (!eersteKeer(st, vp.bron_iri)) {
+    // Dezelfde bepaling als IRI én als jci (een ouder bericht): de jci geeft de preciezere link.
+    const item = groep.items.find((i) => i.sleutel === vp.bron_iri);
+    if (item && b.jci && href) item.href = href;
+    return;
+  }
+  if (vp.soort === "regeling") {
+    groep.href ??= href;
+    return;
+  }
+  // graph-qa geeft een structuurdeel zijn titel mee ("Hoofdstuk II – Invordering in eerste aanleg");
+  // die wint van het kale vindplaatslabel, dat er het begin van is.
+  const label = vp.label && b.label?.startsWith(`${vp.label} – `) ? b.label : vp.label || b.label || vp.bron_iri;
+  groep.items.push({ sleutel: vp.bron_iri, label, soort: vp.soort, href });
+  groep.paden.set(vp.bron_iri, vp.pad);
+}
+
+/** De regelingen met hun bepalingen in de volgorde van de wet, en daaronder de externe bronnen per brontype. */
+function sluitAf(st: Verzameling): Bronnenlijst {
   const uit: BronGroep[] = [];
-  for (const { paden, ...groep } of groepen.values()) {
+  for (const { paden, ...groep } of st.groepen.values()) {
     groep.items.sort((a, b) => vergelijkPad(paden.get(a.sleutel) ?? [], paden.get(b.sleutel) ?? []));
     uit.push(groep);
   }
-  for (const b of BRONTYPE_VOLGORDE) if (extern.has(b)) uit.push(extern.get(b)!);
-  for (const [b, groep] of extern) if (!BRONTYPE_VOLGORDE.includes(b)) uit.push(groep);
-  return { groepen: uit, overig, aantal: gezien.size };
+  for (const b of BRONTYPE_VOLGORDE) if (st.extern.has(b)) uit.push(st.extern.get(b)!);
+  for (const [b, groep] of st.extern) if (!BRONTYPE_VOLGORDE.includes(b)) uit.push(groep);
+  return { groepen: uit, overig: st.overig, aantal: st.gezien.size };
 }
 
 /** Hoeveel artikelen de graaf hoogstens tegelijk opent vanuit één antwoord. Meer wordt een

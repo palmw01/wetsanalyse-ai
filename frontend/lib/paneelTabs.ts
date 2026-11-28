@@ -82,34 +82,42 @@ export function sluitTab(stand: TabStand, sleutel: string): TabStand & { buur?: 
   return { tabs, actief: buur?.sleutel, buur };
 }
 
-/** Het korte label op de tab en het volle in de tooltip. */
-export function tabLabel(t: PaneelTab): { kort: string; vol: string } {
-  const i = t.inhoud;
-  let kort: string, vol: string;
-  if (i.soort === "context") {
-    const c = i.ctx;
-    if (c.soort === "bron") {
-      const h = herkomstVan({ iri: c.bron_iri, label: c.titel });
-      kort = h.bepaling;
-      vol = c.titel || h.bepaling;
-    } else if (c.soort === "element") { kort = "Element"; vol = c.titel || "JAS-element"; }
-    else if (c.soort === "bibliotheek") { kort = "Bronnen"; vol = "Bronnen van dit werkgebied"; }
-    else if (c.soort === "stuk") { kort = c.titel || c.id; vol = c.titel || c.id; }
-    else if (c.soort === "contextopbouw") { kort = "Context"; vol = "Context van deze beurt"; }
-    else if (c.soort === "contenttoets") { kort = "Contenttoets"; vol = `Contenttoets: ${tellingTekst(c.toets)}`; }
-    else if (c.soort === "bepalingen") { kort = c.titel || "Bepalingen"; vol = `Bepalingen in dit antwoord: ${c.titel}`; }
-    else if (c.soort === "lijst") { kort = c.titel || "Lijst"; vol = `${c.titel}: ${lijstAantal(c.lijst)}`; }
-    else { kort = c.titel || "Overzicht"; vol = `Overzicht: ${c.titel}`; }
-  } else if (i.soort === "annotatie") {
+type TabTekst = { kort: string; vol: string };
+
+/** Het label van een context per soort; een soort die er niet in staat, is een overzicht. */
+const CONTEXT_LABEL: { [S in ContextDoel["soort"]]?: (c: Extract<ContextDoel, { soort: S }>) => TabTekst } = {
+  bron: (c) => {
+    const h = herkomstVan({ iri: c.bron_iri, label: c.titel });
+    return { kort: h.bepaling, vol: c.titel || h.bepaling };
+  },
+  element: (c) => ({ kort: "Element", vol: c.titel || "JAS-element" }),
+  bibliotheek: () => ({ kort: "Bronnen", vol: "Bronnen van dit werkgebied" }),
+  stuk: (c) => ({ kort: c.titel || c.id, vol: c.titel || c.id }),
+  contextopbouw: () => ({ kort: "Context", vol: "Context van deze beurt" }),
+  contenttoets: (c) => ({ kort: "Contenttoets", vol: `Contenttoets: ${tellingTekst(c.toets)}` }),
+  bepalingen: (c) => ({ kort: c.titel || "Bepalingen", vol: `Bepalingen in dit antwoord: ${c.titel}` }),
+  lijst: (c) => ({ kort: c.titel || "Lijst", vol: `${c.titel}: ${lijstAantal(c.lijst)}` }),
+};
+
+function contextLabel(c: ContextDoel): TabTekst {
+  const label = CONTEXT_LABEL[c.soort] as ((c: ContextDoel) => TabTekst) | undefined;
+  return label ? label(c) : { kort: c.titel || "Overzicht", vol: `Overzicht: ${c.titel}` };
+}
+
+function inhoudLabel(i: PaneelInhoud): TabTekst {
+  if (i.soort === "context") return contextLabel(i.ctx);
+  if (i.soort === "annotatie") {
     const h = herkomstVan({ iri: i.doel.bron_iri, label: i.doel.label, regeling: i.doel.citeertitel });
     // Dezelfde tab als bij lezen: de bepaling zelf. De tooltip zegt dat ze in beoordeling openstaat.
-    kort = h.bepaling;
-    vol = `${h.regeling ? `${h.bepaling}, ${h.regeling}` : h.bepaling} · annotatie`;
-  } else {
-    const k = artefactKop(i.artefact);
-    kort = k.titel;
-    vol = k.soort ? `${k.soort}: ${k.titel}` : k.titel;
+    return { kort: h.bepaling, vol: `${h.regeling ? `${h.bepaling}, ${h.regeling}` : h.bepaling} · annotatie` };
   }
+  const k = artefactKop(i.artefact);
+  return { kort: k.titel, vol: k.soort ? `${k.soort}: ${k.titel}` : k.titel };
+}
+
+/** Het korte label op de tab en het volle in de tooltip. */
+export function tabLabel(t: PaneelTab): TabTekst {
+  const { kort, vol } = inhoudLabel(t.inhoud);
   return { kort, vol: t.vanuit ? `${vol} · geopend vanuit ${t.vanuit}` : vol };
 }
 
@@ -144,21 +152,28 @@ export function zonderKennisgraaf(g: GraafOpties): GraafOpties {
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
+const isBepaling = (v: unknown) => isObject(v) && typeof v.iri === "string" && typeof v.label === "string";
+
+/** Per soort context of een bewaarde stand klopt; een soort die er niet in staat (de contextweergave), wordt niet bewaard. */
+const CONTEXT_GELDIG = new Map<string, (c: Record<string, unknown>) => boolean>([
+  ["bron", (c) => typeof c.bron_iri === "string"],
+  ["element", (c) => typeof c.element_id === "string"],
+  ["bibliotheek", (c) => typeof c.werkgebied_id === "string"],
+  ["stuk", (c) => typeof c.brontype === "string" && typeof c.id === "string"],
+  ["bepalingen", (c) => Array.isArray(c.bepalingen) && c.bepalingen.length > 0 && c.bepalingen.every(isBepaling)],
+  ["contenttoets", (c) => isObject(c.toets) && isContenttoets(c.toets)],
+  ["lijst", (c) => parseLijst(c.lijst) !== undefined],
+  ["overzicht", (c) => isObject(c.overzicht) && typeof c.overzicht.gevraagd === "string"],
+]);
+
+function geldigeContext(c: unknown): boolean {
+  if (!isObject(c) || typeof c.soort !== "string") return false;
+  return CONTEXT_GELDIG.get(c.soort)?.(c) ?? false;
+}
+
 function geldigeInhoud(v: unknown): v is PaneelInhoud {
   if (!isObject(v)) return false;
-  if (v.soort === "context") {
-    const c = v.ctx;
-    if (!isObject(c) || typeof c.soort !== "string") return false;
-    if (c.soort === "bron") return typeof c.bron_iri === "string";
-    if (c.soort === "element") return typeof c.element_id === "string";
-    if (c.soort === "bibliotheek") return typeof c.werkgebied_id === "string";
-    if (c.soort === "stuk") return typeof c.brontype === "string" && typeof c.id === "string";
-    if (c.soort === "bepalingen") return Array.isArray(c.bepalingen) && c.bepalingen.length > 0
-      && c.bepalingen.every((v) => isObject(v) && typeof v.iri === "string" && typeof v.label === "string");
-    if (c.soort === "contenttoets") return isObject(c.toets) && isContenttoets(c.toets);
-    if (c.soort === "lijst") return parseLijst(c.lijst) !== undefined;
-    return c.soort === "overzicht" && isObject(c.overzicht) && typeof (c.overzicht as Record<string, unknown>).gevraagd === "string";
-  }
+  if (v.soort === "context") return geldigeContext(v.ctx);
   if (v.soort === "annotatie") {
     return isObject(v.doel) && typeof v.doel.bron_iri === "string" && (v.tab === "tekst" || v.tab === "graaf")
       && Array.isArray(v.extra) && isObject(v.graaf);

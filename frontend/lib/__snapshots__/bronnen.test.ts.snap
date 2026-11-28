@@ -1,0 +1,360 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`normaliseerBronnen – karakterisering > de hele lijst van het overzichtsantwoord, met externe bronnen en een bijlage erbij 1`] = `
+{
+  "aantal": 52,
+  "groepen": [
+    {
+      "bwb_id": "BWBR0004770",
+      "href": "https://wetten.overheid.nl/BWBR0004770",
+      "items": [
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&hoofdstuk=I",
+          "label": "Hoofdstuk I",
+          "sleutel": "urn:bwb:BWBR0004770:hoofdstuk:I",
+          "soort": "hoofdstuk",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&hoofdstuk=II",
+          "label": "Hoofdstuk II – Invordering in eerste aanleg",
+          "sleutel": "urn:bwb:BWBR0004770:hoofdstuk:II",
+          "soort": "hoofdstuk",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&hoofdstuk=III",
+          "label": "Hoofdstuk III",
+          "sleutel": "urn:bwb:BWBR0004770:hoofdstuk:III",
+          "soort": "hoofdstuk",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&hoofdstuk=IV",
+          "label": "Hoofdstuk IV",
+          "sleutel": "urn:bwb:BWBR0004770:hoofdstuk:IV",
+          "soort": "hoofdstuk",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&hoofdstuk=V",
+          "label": "Hoofdstuk V",
+          "sleutel": "urn:bwb:BWBR0004770:hoofdstuk:V",
+          "soort": "hoofdstuk",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&hoofdstuk=VI",
+          "label": "Hoofdstuk VI",
+          "sleutel": "urn:bwb:BWBR0004770:hoofdstuk:VI",
+          "soort": "hoofdstuk",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&hoofdstuk=VII",
+          "label": "Hoofdstuk VII",
+          "sleutel": "urn:bwb:BWBR0004770:hoofdstuk:VII",
+          "soort": "hoofdstuk",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&hoofdstuk=VIIa",
+          "label": "Hoofdstuk VIIa",
+          "sleutel": "urn:bwb:BWBR0004770:hoofdstuk:VIIa",
+          "soort": "hoofdstuk",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&hoofdstuk=VIIbis",
+          "label": "Hoofdstuk VIIbis",
+          "sleutel": "urn:bwb:BWBR0004770:hoofdstuk:VIIbis",
+          "soort": "hoofdstuk",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&hoofdstuk=VIII",
+          "label": "Hoofdstuk VIII",
+          "sleutel": "urn:bwb:BWBR0004770:hoofdstuk:VIII",
+          "soort": "hoofdstuk",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&hoofdstuk=IX",
+          "label": "Hoofdstuk IX",
+          "sleutel": "urn:bwb:BWBR0004770:hoofdstuk:IX",
+          "soort": "hoofdstuk",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&hoofdstuk=X",
+          "label": "Hoofdstuk X",
+          "sleutel": "urn:bwb:BWBR0004770:hoofdstuk:X",
+          "soort": "hoofdstuk",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=1",
+          "label": "Artikel 1",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:1",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=2",
+          "label": "Artikel 2",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:2",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=3",
+          "label": "Artikel 3",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:3",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=4",
+          "label": "Artikel 4",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:4",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9",
+          "label": "Artikel 9",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:9",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=10",
+          "label": "Artikel 10",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:10",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=11",
+          "label": "Artikel 11",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:11",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=12",
+          "label": "Artikel 12",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:12",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=13",
+          "label": "Artikel 13",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:13",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=14",
+          "label": "Artikel 14",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:14",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=15",
+          "label": "Artikel 15",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:15",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=16",
+          "label": "Artikel 16",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:16",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=17",
+          "label": "Artikel 17",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:17",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=18",
+          "label": "Artikel 18",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:18",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=18a",
+          "label": "Artikel 18a",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:18a",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=19",
+          "label": "Artikel 19",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:19",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=20",
+          "label": "Artikel 20",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:20",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=24&lid=1",
+          "label": "Artikel 24, lid 1",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:24:lid:1",
+          "soort": "lid",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=26a&lid=2",
+          "label": "Artikel 26a, lid 2",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:26a:lid:2",
+          "soort": "lid",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=27a",
+          "label": "Artikel 27a",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:27a",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=27quinquies",
+          "label": "Artikel 27quinquies",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:27quinquies",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=28",
+          "label": "Artikel 28",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:28",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=28a",
+          "label": "Artikel 28a",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:28a",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=28b",
+          "label": "Artikel 28b",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:28b",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=28c",
+          "label": "Artikel 28c",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:28c",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=29",
+          "label": "Artikel 29",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:29",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=31",
+          "label": "Artikel 31",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:31",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=63",
+          "label": "Artikel 63",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:63",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=68",
+          "label": "Artikel 68",
+          "sleutel": "urn:bwb:BWBR0004770:artikel:68",
+          "soort": "artikel",
+        },
+      ],
+      "naam": "Invorderingswet 1990",
+    },
+    {
+      "bwb_id": "BWBR0005537",
+      "items": [
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=4%3A94a",
+          "label": "Artikel 4:94a",
+          "sleutel": "urn:bwb:BWBR0005537:artikel:4%3A94a",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=4%3A121",
+          "label": "Artikel 4:121",
+          "sleutel": "urn:bwb:BWBR0005537:artikel:4%3A121",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=4%3A124",
+          "label": "Artikel 4:124",
+          "sleutel": "urn:bwb:BWBR0005537:artikel:4%3A124",
+          "soort": "artikel",
+        },
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&bijlage=2&artikel=5",
+          "label": "Bijlage 2, artikel 5",
+          "sleutel": "jci1.3:c:BWBR0005537&bijlage=2&artikel=5",
+          "soort": "bijlage",
+        },
+      ],
+      "naam": "Algemene wet bestuursrecht",
+    },
+    {
+      "bwb_id": "BWBR0002320",
+      "items": [
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0002320&artikel=61",
+          "label": "Artikel 61",
+          "sleutel": "urn:bwb:BWBR0002320:artikel:61",
+          "soort": "artikel",
+        },
+      ],
+      "naam": "BWBR0002320",
+    },
+    {
+      "bwb_id": "BWBR0018472",
+      "items": [
+        {
+          "href": "https://wetten.overheid.nl/jci1.3:c:BWBR0018472&artikel=31bis",
+          "label": "Artikel 31bis",
+          "sleutel": "urn:bwb:BWBR0018472:artikel:31bis",
+          "soort": "artikel",
+        },
+      ],
+      "naam": "BWBR0018472",
+    },
+    {
+      "bwb_id": "extern:kamerstuk",
+      "items": [
+        {
+          "href": "https://zoek.officielebekendmakingen.nl/kst-36123-3",
+          "label": "Kamerstukken 36123, nr. 3",
+          "sleutel": "kst-36123-3",
+          "soort": "kamerstuk",
+        },
+      ],
+      "naam": "Parlementaire stukken",
+    },
+    {
+      "bwb_id": "extern:uitspraak",
+      "items": [
+        {
+          "href": undefined,
+          "label": "ECLI:NL:HR:2020:1",
+          "sleutel": "ECLI:NL:HR:2020:1",
+          "soort": "uitspraak",
+        },
+      ],
+      "naam": "Uitspraken",
+    },
+    {
+      "bwb_id": "extern:eigen-soort",
+      "items": [
+        {
+          "href": undefined,
+          "label": "x",
+          "sleutel": "eigen-1",
+          "soort": "eigen-soort",
+        },
+      ],
+      "naam": "eigen-soort",
+    },
+  ],
+  "overig": [
+    {
+      "href": undefined,
+      "label": "geen-plek",
+      "sleutel": "geen-plek",
+      "soort": "",
+    },
+  ],
+}
+`;

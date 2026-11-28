@@ -1,0 +1,144 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`parseAntwoord – elk blok > per blok of het sjabloon geldig is 1`] = `
+[
+  true,
+  false,
+  true,
+  false,
+  true,
+  false,
+  true,
+  false,
+  true,
+  false,
+  true,
+  false,
+  true,
+  false,
+  true,
+  false,
+  true,
+  false,
+  false,
+  true,
+  false,
+  false,
+  true,
+  false,
+  false,
+  false,
+]
+`;
+
+exports[`parseLijst – rijen > waarden, label en doel in elke vorm 1`] = `
+{
+  "bron": "",
+  "eenheid": [
+    "rij",
+    "rijen",
+  ],
+  "kenmerken": [],
+  "peildatum": "",
+  "rijen": [
+    {
+      "id": "a",
+      "sub": "s",
+      "titel": "A",
+      "waarden": {
+        "n": 1,
+        "t": "x",
+      },
+    },
+    {
+      "doel": {
+        "id": "urn:x",
+        "jci": "jci",
+        "soort": "bron",
+      },
+      "id": "b",
+      "label": {
+        "klasse": "Rechtsfeit",
+        "tekst": "t",
+        "toon": "groen",
+      },
+      "sub": "",
+      "titel": "B",
+      "waarden": {},
+    },
+    {
+      "doel": {
+        "id": "w",
+        "soort": "werkgebied",
+      },
+      "id": "c",
+      "sub": "",
+      "titel": "C",
+      "waarden": {},
+    },
+    {
+      "id": "d",
+      "label": {
+        "tekst": "alleen tekst",
+        "toon": "neutraal",
+      },
+      "sub": "",
+      "titel": "D",
+      "waarden": {},
+    },
+    {
+      "id": "e",
+      "sub": "",
+      "titel": "E",
+      "waarden": {},
+    },
+    {
+      "id": "f",
+      "sub": "",
+      "titel": "F",
+      "waarden": {},
+    },
+  ],
+  "soort": "s",
+  "titel": "T",
+  "toelichting": "",
+}
+`;
+
+exports[`revisieZin – elke actie > begrip-aangemaakt {"element_ids":["a"]} 1`] = `"Aangemaakt (1 passage)"`;
+
+exports[`revisieZin – elke actie > begrip-geaccordeerd {"reden":""} 1`] = `"Geaccordeerd"`;
+
+exports[`revisieZin – elke actie > begrip-geaccordeerd {"reden":"klopt"} 1`] = `"Geaccordeerd: klopt"`;
+
+exports[`revisieZin – elke actie > begrip-gekoppeld {"element_ids":["a","b"]} 1`] = `"Passages gekoppeld (2 passages)"`;
+
+exports[`revisieZin – elke actie > begrip-gekoppeld {} 1`] = `"Passages gekoppeld"`;
+
+exports[`revisieZin – elke actie > begrip-gewijzigd {"velden":["naam","definitie","eigen"]} 1`] = `"Gewijzigd: naam, definitie, eigen"`;
+
+exports[`revisieZin – elke actie > begrip-gewijzigd {} 1`] = `"Gewijzigd"`;
+
+exports[`revisieZin – elke actie > begrip-gewijzigd undefined 1`] = `"Gewijzigd"`;
+
+exports[`revisieZin – elke actie > iets-anders {} 1`] = `"iets-anders"`;
+
+exports[`revisieZin – elke actie > koppeling-bevestigd {"koppelingen":["a","b"]} 1`] = `"2 veranderde passages bevestigd"`;
+
+exports[`revisieZin – elke actie > koppeling-bevestigd {"koppelingen":["a"]} 1`] = `"Veranderde passage bevestigd"`;
+
+exports[`revisieZin – elke actie > koppeling-gewijzigd {"beoordeling":"afgewezen","koppelingen":["a","b"]} 1`] = `"2 passages beoordeeld: afgewezen"`;
+
+exports[`revisieZin – elke actie > koppeling-gewijzigd {"beoordeling":"akkoord","koppelingen":["a"]} 1`] = `"Passage beoordeeld: akkoord"`;
+
+exports[`revisieZin – elke actie > koppeling-gewijzigd {"beoordeling":"raar"} 1`] = `"Passage beoordeeld: raar"`;
+
+exports[`revisieZin – elke actie > koppeling-gewijzigd {} 1`] = `"Koppeling gewijzigd"`;
+
+exports[`revisieZin – elke actie > koppeling-verwijderd {} 1`] = `"Passage losgemaakt"`;
+
+exports[`revisieZin – elke actie > voorstel-overgenomen {"veld":"definitie","aangepast":true} 1`] = `"Aangepast overgenomen van Lex: definitie"`;
+
+exports[`revisieZin – elke actie > voorstel-overgenomen {"veld":"eigen"} 1`] = `"Overgenomen van Lex: eigen"`;
+
+exports[`revisieZin – elke actie > voorstel-overgenomen {} 1`] = `"Overgenomen van Lex"`;

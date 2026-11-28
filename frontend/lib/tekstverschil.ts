@@ -32,48 +32,66 @@ function splits(tekst: string): string[] {
   return regels;
 }
 
-export function tekstverschil(oud: string, nieuw: string, maxCellen = MAX_CELLEN): Tekstverschil {
-  const a = splits(oud), b = splits(nieuw);
+/** Hoeveel regels aan het begin en aan het eind gelijk zijn (de staart overlapt het begin niet). */
+function gelijkeRanden(a: string[], b: string[]): { begin: number; eind: number } {
   let begin = 0;
   while (begin < a.length && begin < b.length && a[begin] === b[begin]) begin++;
   let eind = 0;
   while (eind < a.length - begin && eind < b.length - begin && a[a.length - 1 - eind] === b[b.length - 1 - eind]) eind++;
-  const n = a.length - begin - eind, m = b.length - begin - eind;
+  return { begin, eind };
+}
 
+/** Het midden tussen de gelijke randen: `x` en `y` zijn de regels daarvan, `begin` waar ze in de hele tekst beginnen. */
+interface Midden { x: string[]; y: string[]; begin: number }
+
+/** Het midden als regels, via de langste gemeenschappelijke reeks; boven `maxCellen` grof: alles weg, dan alles erbij. */
+function middenRegels({ x, y, begin }: Midden, grof: boolean): VerschilRegel[] {
   const regels: VerschilRegel[] = [];
-  for (let i = 0; i < begin; i++) regels.push({ soort: "gelijk", tekst: a[i], oud: i + 1, nieuw: i + 1 });
-  const weg = (i: number) => regels.push({ soort: "weg", tekst: a[begin + i], oud: begin + i + 1, nieuw: null });
-  const erbij = (j: number) => regels.push({ soort: "erbij", tekst: b[begin + j], oud: null, nieuw: begin + j + 1 });
-
-  const grof = n * m > maxCellen;
-  if (grof) {
-    for (let i = 0; i < n; i++) weg(i);
-    for (let j = 0; j < m; j++) erbij(j);
-  } else if (n > 0 || m > 0) {
-    // lengte[i][j] = de langste gemeenschappelijke reeks van a[i..] en b[j..], in één platte tabel.
+  const n = x.length, m = y.length;
+  const weg = (i: number) => regels.push({ soort: "weg", tekst: x[i], oud: begin + i + 1, nieuw: null });
+  const erbij = (j: number) => regels.push({ soort: "erbij", tekst: y[j], oud: null, nieuw: begin + j + 1 });
+  let i = 0, j = 0;
+  if (!grof) {
+    const lengte = lcsTabel(x, y);
     const breed = m + 1;
-    const lengte = new Uint32Array((n + 1) * breed);
-    for (let i = n - 1; i >= 0; i--) {
-      for (let j = m - 1; j >= 0; j--) {
-        lengte[i * breed + j] = a[begin + i] === b[begin + j]
-          ? lengte[(i + 1) * breed + j + 1] + 1
-          : Math.max(lengte[(i + 1) * breed + j], lengte[i * breed + j + 1]);
-      }
-    }
-    let i = 0, j = 0;
     while (i < n && j < m) {
-      if (a[begin + i] === b[begin + j]) {
-        regels.push({ soort: "gelijk", tekst: a[begin + i], oud: begin + i + 1, nieuw: begin + j + 1 });
+      if (x[i] === y[j]) {
+        regels.push({ soort: "gelijk", tekst: x[i], oud: begin + i + 1, nieuw: begin + j + 1 });
         i++; j++;
       } else if (lengte[(i + 1) * breed + j] >= lengte[i * breed + j + 1]) weg(i++);
       else erbij(j++);
     }
-    while (i < n) weg(i++);
-    while (j < m) erbij(j++);
   }
-  for (let k = 0; k < eind; k++) {
-    regels.push({ soort: "gelijk", tekst: a[a.length - eind + k], oud: a.length - eind + k + 1, nieuw: b.length - eind + k + 1 });
+  while (i < n) weg(i++);
+  while (j < m) erbij(j++);
+  return regels;
+}
+
+/** lengte[i][j] = de langste gemeenschappelijke reeks van x[i..] en y[j..], in één platte tabel. */
+function lcsTabel(x: string[], y: string[]): Uint32Array {
+  const n = x.length, m = y.length, breed = m + 1;
+  const lengte = new Uint32Array((n + 1) * breed);
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      lengte[i * breed + j] = x[i] === y[j]
+        ? lengte[(i + 1) * breed + j + 1] + 1
+        : Math.max(lengte[(i + 1) * breed + j], lengte[i * breed + j + 1]);
+    }
   }
+  return lengte;
+}
+
+export function tekstverschil(oud: string, nieuw: string, maxCellen = MAX_CELLEN): Tekstverschil {
+  const a = splits(oud), b = splits(nieuw);
+  const { begin, eind } = gelijkeRanden(a, b);
+  const x = a.slice(begin, a.length - eind), y = b.slice(begin, b.length - eind);
+  const grof = x.length * y.length > maxCellen;
+  const regels: VerschilRegel[] = [
+    ...a.slice(0, begin).map((tekst, i): VerschilRegel => ({ soort: "gelijk", tekst, oud: i + 1, nieuw: i + 1 })),
+    ...middenRegels({ x, y, begin }, grof),
+    ...a.slice(a.length - eind).map((tekst, k): VerschilRegel =>
+      ({ soort: "gelijk", tekst, oud: a.length - eind + k + 1, nieuw: b.length - eind + k + 1 })),
+  ];
   return { regels, erbij: regels.filter((r) => r.soort === "erbij").length, weg: regels.filter((r) => r.soort === "weg").length, grof };
 }
 

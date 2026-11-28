@@ -1,0 +1,166 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`paneeltabs – karakterisering > het label van elke geldige tab, met en zonder vanuit 1`] = `
+[
+  {
+    "kort": "Artikel 9",
+    "vol": "Artikel 9",
+  },
+  {
+    "kort": "Artikel 9",
+    "vol": "Artikel 9 · geopend vanuit het gesprek",
+  },
+  {
+    "kort": "Artikel 9 eigen",
+    "vol": "Artikel 9 eigen",
+  },
+  {
+    "kort": "Artikel 9 eigen",
+    "vol": "Artikel 9 eigen · geopend vanuit het gesprek",
+  },
+  {
+    "kort": "Element",
+    "vol": "JAS-element",
+  },
+  {
+    "kort": "Element",
+    "vol": "JAS-element · geopend vanuit het gesprek",
+  },
+  {
+    "kort": "Element",
+    "vol": "E",
+  },
+  {
+    "kort": "Element",
+    "vol": "E · geopend vanuit het gesprek",
+  },
+  {
+    "kort": "Bronnen",
+    "vol": "Bronnen van dit werkgebied",
+  },
+  {
+    "kort": "Bronnen",
+    "vol": "Bronnen van dit werkgebied · geopend vanuit het gesprek",
+  },
+  {
+    "kort": "kst-1",
+    "vol": "kst-1",
+  },
+  {
+    "kort": "kst-1",
+    "vol": "kst-1 · geopend vanuit het gesprek",
+  },
+  {
+    "kort": "Stuk",
+    "vol": "Stuk",
+  },
+  {
+    "kort": "Stuk",
+    "vol": "Stuk · geopend vanuit het gesprek",
+  },
+  {
+    "kort": "Contenttoets",
+    "vol": "Contenttoets: 0 beweringen. 1 punt ontbreekt.",
+  },
+  {
+    "kort": "Contenttoets",
+    "vol": "Contenttoets: 0 beweringen. 1 punt ontbreekt. · geopend vanuit het gesprek",
+  },
+  {
+    "kort": "Bepalingen",
+    "vol": "Bepalingen in dit antwoord: ",
+  },
+  {
+    "kort": "Bepalingen",
+    "vol": "Bepalingen in dit antwoord:  · geopend vanuit het gesprek",
+  },
+  {
+    "kort": "Zes",
+    "vol": "Bepalingen in dit antwoord: Zes",
+  },
+  {
+    "kort": "Zes",
+    "vol": "Bepalingen in dit antwoord: Zes · geopend vanuit het gesprek",
+  },
+  {
+    "kort": "Overzicht",
+    "vol": "Overzicht: ",
+  },
+  {
+    "kort": "Overzicht",
+    "vol": "Overzicht:  · geopend vanuit het gesprek",
+  },
+  {
+    "kort": "Artikel 9",
+    "vol": "Artikel 9, Iw 1990 · annotatie",
+  },
+  {
+    "kort": "Artikel 9",
+    "vol": "Artikel 9, Iw 1990 · annotatie · geopend vanuit het gesprek",
+  },
+  {
+    "kort": "Artikel 9",
+    "vol": "Artikel 9, BWBR0004770 · annotatie",
+  },
+  {
+    "kort": "Artikel 9",
+    "vol": "Artikel 9, BWBR0004770 · annotatie · geopend vanuit het gesprek",
+  },
+  {
+    "kort": "W",
+    "vol": "Werkgebied: W",
+  },
+  {
+    "kort": "W",
+    "vol": "Werkgebied: W · geopend vanuit het gesprek",
+  },
+  {
+    "kort": "Begripsvoorstellen",
+    "vol": "Begripsvoorstellen",
+  },
+  {
+    "kort": "Begripsvoorstellen",
+    "vol": "Begripsvoorstellen · geopend vanuit het gesprek",
+  },
+]
+`;
+
+exports[`paneeltabs – karakterisering > welke bewaarde inhoud geldig is 1`] = `
+[
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  false,
+  true,
+  true,
+  true,
+  false,
+  false,
+  false,
+  false,
+  false,
+  true,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  false,
+  true,
+  true,
+  false,
+  false,
+  true,
+  true,
+  false,
+  false,
+  false,
+  false,
+]
+`;

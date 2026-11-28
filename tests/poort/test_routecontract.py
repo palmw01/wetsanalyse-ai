@@ -78,11 +78,13 @@ def test_de_catch_alls_laten_de_client_door(tmp_path):
     """`isWerkgebiedRoute` en `isGeneriekRoute` zijn de allowlists; ze draaien uit de echte bron."""
     bron = (FRONTEND / "lib" / "werkgebied.ts").read_text(encoding="utf-8")
 
-    def functie(naam: str) -> str:
-        begin = bron.index(f"export function {naam}")
-        return bron[begin:bron.index("\n}\n", begin) + 3]
+    def functie(naam: str, vanaf: str | None = None) -> str:
+        """De functie uit de bron, of met `vanaf` het blok van die kop tot het einde van de functie (zijn regels)."""
+        begin = bron.index(vanaf or f"export function {naam}")
+        return bron[begin:bron.index("\n}\n", bron.index(f"export function {naam}")) + 3]
 
-    (tmp_path / "allow.ts").write_text(functie("isWerkgebiedRoute") + functie("isGeneriekRoute"), encoding="utf-8")
+    allow = functie("isWerkgebiedRoute", vanaf="// ── De allowlist van de werkgebiedroutes") + functie("isGeneriekRoute")
+    (tmp_path / "allow.ts").write_text(allow, encoding="utf-8")
     paden = sorted({a.pad for a in client_aanroepen()})
     werkgebied = [p.removeprefix("/api/werkgebieden/").replace("{}", "x").split("/")
                   for p in paden if p.startswith("/api/werkgebieden/")]

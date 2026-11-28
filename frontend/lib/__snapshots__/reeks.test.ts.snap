@@ -1,0 +1,762 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`reeks – karakterisering > de berichten van een reeks, in elke vorm 1`] = `
+{
+  "afgerond": true,
+  "onderdelen": [
+    {
+      "annotatie_doel": {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+      },
+      "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+      "denk": "· a",
+      "label": "Artikel 9, lid 1",
+      "status": "klaar",
+      "voorstellen": 0,
+      "zonderZinsontleding": 1,
+    },
+    {
+      "annotatie_doel": {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:2",
+        "label": "Lid 2",
+      },
+      "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:2",
+      "denk": "",
+      "hergebruik": {
+        "bijgewerkt": "",
+        "leden": [],
+        "slug": "urn:bwb:BWBR0004770:artikel:9:lid:2",
+        "telling": {
+          "afgewezen": 0,
+          "beoordeeld": 0,
+          "markeringen": 0,
+          "te_beoordelen": 0,
+        },
+        "volledig": false,
+      },
+      "label": "Artikel 9, lid 2",
+      "status": "klaar",
+      "voorstellen": 0,
+    },
+    {
+      "bron_iri": "onbekend:2",
+      "denk": "",
+      "fout": "kapot",
+      "label": "Titel",
+      "status": "fout",
+      "voorstellen": 0,
+    },
+    {
+      "bron_iri": "onbekend:3",
+      "denk": "",
+      "label": "4e uit de reeks",
+      "status": "overgeslagen",
+      "voorstellen": 0,
+    },
+    {
+      "bron_iri": "onbekend:4",
+      "denk": "",
+      "fout": "Mis.",
+      "label": "5e uit de reeks",
+      "status": "fout",
+      "voorstellen": 0,
+    },
+  ],
+  "ouder": {
+    "bron_iri": "",
+    "label": "Art. 9",
+  },
+  "runId": "r",
+}
+`;
+
+exports[`reeks – karakterisering > elk event van de stroom, ook de randen 1`] = `
+[
+  null,
+  {
+    "afgerond": false,
+    "onderdelen": [
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+        "denk": "",
+        "label": "Lid 1",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:2",
+        "denk": "",
+        "label": "Lid 2",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:3",
+        "denk": "",
+        "label": "Lid 3",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+    ],
+    "ouder": {
+      "bron_iri": "urn:bwb:BWBR0004770:artikel:9",
+      "label": "Art. 9",
+    },
+    "runId": "r",
+  },
+  {
+    "afgerond": false,
+    "onderdelen": [
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+        "denk": "",
+        "label": "Lid 1",
+        "status": "bezig",
+        "voorstellen": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:2",
+        "denk": "",
+        "label": "Lid 2",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:3",
+        "denk": "",
+        "label": "Lid 3",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+    ],
+    "ouder": {
+      "bron_iri": "urn:bwb:BWBR0004770:artikel:9",
+      "label": "Art. 9",
+    },
+    "runId": "r",
+  },
+  {
+    "afgerond": false,
+    "onderdelen": [
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+        "denk": "",
+        "label": "Lid 1",
+        "status": "bezig",
+        "voorstellen": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:2",
+        "denk": "",
+        "label": "Lid 2",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:3",
+        "denk": "",
+        "label": "Lid 3",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+    ],
+    "ouder": {
+      "bron_iri": "urn:bwb:BWBR0004770:artikel:9",
+      "label": "Art. 9",
+    },
+    "runId": "r",
+  },
+  {
+    "afgerond": false,
+    "onderdelen": [
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+        "denk": "· Bron",
+        "label": "Lid 1",
+        "status": "bezig",
+        "voorstellen": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:2",
+        "denk": "",
+        "label": "Lid 2",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:3",
+        "denk": "",
+        "label": "Lid 3",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+    ],
+    "ouder": {
+      "bron_iri": "urn:bwb:BWBR0004770:artikel:9",
+      "label": "Art. 9",
+    },
+    "runId": "r",
+  },
+  {
+    "afgerond": false,
+    "onderdelen": [
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+        "denk": "· Bron
+denk",
+        "label": "Lid 1",
+        "status": "bezig",
+        "voorstellen": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:2",
+        "denk": "",
+        "label": "Lid 2",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:3",
+        "denk": "",
+        "label": "Lid 3",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+    ],
+    "ouder": {
+      "bron_iri": "urn:bwb:BWBR0004770:artikel:9",
+      "label": "Art. 9",
+    },
+    "runId": "r",
+  },
+  {
+    "afgerond": false,
+    "onderdelen": [
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+        "denk": "· Bron
+denk",
+        "label": "Lid 1",
+        "status": "bezig",
+        "voorstellen": 0,
+        "zonderZinsontleding": 1,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:2",
+        "denk": "",
+        "label": "Lid 2",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:3",
+        "denk": "",
+        "label": "Lid 3",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+    ],
+    "ouder": {
+      "bron_iri": "urn:bwb:BWBR0004770:artikel:9",
+      "label": "Art. 9",
+    },
+    "runId": "r",
+  },
+  {
+    "afgerond": false,
+    "onderdelen": [
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+        "denk": "· Bron
+denk",
+        "label": "Lid 1",
+        "status": "bezig",
+        "voorstellen": 0,
+        "zonderZinsontleding": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:2",
+        "denk": "",
+        "label": "Lid 2",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:3",
+        "denk": "",
+        "label": "Lid 3",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+    ],
+    "ouder": {
+      "bron_iri": "urn:bwb:BWBR0004770:artikel:9",
+      "label": "Art. 9",
+    },
+    "runId": "r",
+  },
+  {
+    "afgerond": false,
+    "onderdelen": [
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+        "denk": "· Bron
+denk",
+        "label": "Lid 1",
+        "status": "bezig",
+        "voorstellen": 0,
+        "zonderZinsontleding": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:2",
+        "denk": "",
+        "label": "Lid 2",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:3",
+        "denk": "",
+        "label": "Lid 3",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+    ],
+    "ouder": {
+      "bron_iri": "urn:bwb:BWBR0004770:artikel:9",
+      "label": "Art. 9",
+    },
+    "runId": "r",
+  },
+  {
+    "afgerond": false,
+    "onderdelen": [
+      {
+        "annotatie_doel": {
+          "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+          "label": "Lid 1",
+          "snapshot_id": "s",
+        },
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+        "denk": "· Bron
+denk",
+        "label": "Lid 1",
+        "status": "bezig",
+        "voorstellen": 0,
+        "zonderZinsontleding": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:2",
+        "denk": "",
+        "label": "Lid 2",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:3",
+        "denk": "",
+        "label": "Lid 3",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+    ],
+    "ouder": {
+      "bron_iri": "urn:bwb:BWBR0004770:artikel:9",
+      "label": "Art. 9",
+    },
+    "runId": "r",
+  },
+  {
+    "afgerond": false,
+    "onderdelen": [
+      {
+        "annotatie_doel": {
+          "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+          "label": "Lid 1",
+          "snapshot_id": "s",
+        },
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+        "denk": "· Bron
+denk",
+        "label": "Lid 1",
+        "status": "bezig",
+        "voorstellen": 0,
+        "zonderZinsontleding": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:2",
+        "denk": "",
+        "label": "Lid 2",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:3",
+        "denk": "",
+        "label": "Lid 3",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+    ],
+    "ouder": {
+      "bron_iri": "urn:bwb:BWBR0004770:artikel:9",
+      "label": "Art. 9",
+    },
+    "runId": "r",
+  },
+  {
+    "afgerond": false,
+    "onderdelen": [
+      {
+        "annotatie_doel": {
+          "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+          "label": "Lid 1",
+          "snapshot_id": "s",
+        },
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+        "denk": "· Bron
+denk",
+        "label": "Lid 1",
+        "status": "klaar",
+        "voorstellen": 4,
+        "zonderZinsontleding": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:2",
+        "denk": "",
+        "label": "Lid 2",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:3",
+        "denk": "",
+        "label": "Lid 3",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+    ],
+    "ouder": {
+      "bron_iri": "urn:bwb:BWBR0004770:artikel:9",
+      "label": "Art. 9",
+    },
+    "runId": "r",
+  },
+  {
+    "afgerond": false,
+    "onderdelen": [
+      {
+        "annotatie_doel": {
+          "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+          "label": "Lid 1",
+          "snapshot_id": "s",
+        },
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+        "denk": "· Bron
+denk",
+        "label": "Lid 1",
+        "status": "klaar",
+        "voorstellen": 4,
+        "zonderZinsontleding": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:2",
+        "denk": "",
+        "label": "Lid 2",
+        "status": "bezig",
+        "voorstellen": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:3",
+        "denk": "",
+        "label": "Lid 3",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+    ],
+    "ouder": {
+      "bron_iri": "urn:bwb:BWBR0004770:artikel:9",
+      "label": "Art. 9",
+    },
+    "runId": "r",
+  },
+  {
+    "afgerond": false,
+    "onderdelen": [
+      {
+        "annotatie_doel": {
+          "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+          "label": "Lid 1",
+          "snapshot_id": "s",
+        },
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+        "denk": "· Bron
+denk",
+        "label": "Lid 1",
+        "status": "klaar",
+        "voorstellen": 4,
+        "zonderZinsontleding": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:2",
+        "denk": "",
+        "fout": "Dit onderdeel is mislukt.",
+        "label": "Lid 2",
+        "status": "fout",
+        "voorstellen": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:3",
+        "denk": "",
+        "label": "Lid 3",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+    ],
+    "ouder": {
+      "bron_iri": "urn:bwb:BWBR0004770:artikel:9",
+      "label": "Art. 9",
+    },
+    "runId": "r",
+  },
+  {
+    "afgerond": false,
+    "onderdelen": [
+      {
+        "annotatie_doel": {
+          "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+          "label": "Lid 1",
+          "snapshot_id": "s",
+        },
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+        "denk": "· Bron
+denk",
+        "label": "Lid 1",
+        "status": "klaar",
+        "voorstellen": 4,
+        "zonderZinsontleding": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:2",
+        "denk": "",
+        "fout": "Dit onderdeel is mislukt.",
+        "label": "Lid 2",
+        "status": "fout",
+        "voorstellen": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:3",
+        "denk": "",
+        "label": "Lid 3",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+    ],
+    "ouder": {
+      "bron_iri": "urn:bwb:BWBR0004770:artikel:9",
+      "label": "Art. 9",
+    },
+    "runId": "r",
+  },
+  {
+    "afgerond": false,
+    "onderdelen": [
+      {
+        "annotatie_doel": {
+          "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+          "label": "Lid 1",
+          "snapshot_id": "s",
+        },
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+        "denk": "· Bron
+denk",
+        "label": "Lid 1",
+        "status": "klaar",
+        "voorstellen": 4,
+        "zonderZinsontleding": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:2",
+        "denk": "",
+        "fout": "Dit onderdeel is mislukt.",
+        "label": "Lid 2",
+        "status": "fout",
+        "voorstellen": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:3",
+        "denk": "",
+        "label": "Lid 3",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+    ],
+    "ouder": {
+      "bron_iri": "urn:bwb:BWBR0004770:artikel:9",
+      "label": "Art. 9",
+    },
+    "runId": "r",
+  },
+  {
+    "afgerond": false,
+    "onderdelen": [
+      {
+        "annotatie_doel": {
+          "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+          "label": "Lid 1",
+          "snapshot_id": "s",
+        },
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+        "denk": "· Bron
+denk",
+        "label": "Lid 1",
+        "status": "klaar",
+        "voorstellen": 4,
+        "zonderZinsontleding": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:2",
+        "denk": "",
+        "fout": "Dit onderdeel is mislukt.",
+        "label": "Lid 2",
+        "status": "fout",
+        "voorstellen": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:3",
+        "denk": "",
+        "label": "Lid 3",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+    ],
+    "ouder": {
+      "bron_iri": "urn:bwb:BWBR0004770:artikel:9",
+      "label": "Art. 9",
+    },
+    "runId": "r",
+  },
+  {
+    "afgerond": false,
+    "onderdelen": [
+      {
+        "annotatie_doel": {
+          "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+          "label": "Lid 1",
+          "snapshot_id": "s",
+        },
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+        "denk": "· Bron
+denk",
+        "label": "Lid 1",
+        "status": "klaar",
+        "voorstellen": 4,
+        "zonderZinsontleding": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:2",
+        "denk": "",
+        "fout": "stuk",
+        "label": "Lid 2",
+        "status": "klaar",
+        "voorstellen": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:3",
+        "denk": "",
+        "label": "Lid 3",
+        "status": "wacht",
+        "voorstellen": 0,
+      },
+    ],
+    "ouder": {
+      "bron_iri": "urn:bwb:BWBR0004770:artikel:9",
+      "label": "Art. 9",
+    },
+    "runId": "r",
+  },
+  {
+    "afgerond": true,
+    "onderdelen": [
+      {
+        "annotatie_doel": {
+          "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+          "label": "Lid 1",
+          "snapshot_id": "s",
+        },
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+        "denk": "· Bron
+denk",
+        "label": "Lid 1",
+        "status": "klaar",
+        "voorstellen": 4,
+        "zonderZinsontleding": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:2",
+        "denk": "",
+        "fout": "stuk",
+        "label": "Lid 2",
+        "status": "klaar",
+        "voorstellen": 0,
+      },
+      {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:3",
+        "denk": "",
+        "label": "Lid 3",
+        "status": "overgeslagen",
+        "voorstellen": 0,
+      },
+    ],
+    "ouder": {
+      "bron_iri": "urn:bwb:BWBR0004770:artikel:9",
+      "label": "Art. 9",
+    },
+    "reden": "budget_op",
+    "runId": "r",
+  },
+]
+`;
+
+exports[`reeks – karakterisering > elk event van de stroom, ook de randen 2`] = `
+{
+  "afgerond": true,
+  "onderdelen": [
+    {
+      "annotatie_doel": {
+        "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+        "label": "Lid 1",
+        "snapshot_id": "s",
+      },
+      "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+      "denk": "· Bron
+denk",
+      "label": "Lid 1",
+      "status": "klaar",
+      "voorstellen": 4,
+      "zonderZinsontleding": 0,
+    },
+    {
+      "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:2",
+      "denk": "",
+      "fout": "stuk",
+      "label": "Lid 2",
+      "status": "klaar",
+      "voorstellen": 0,
+    },
+    {
+      "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:3",
+      "denk": "",
+      "label": "Lid 3",
+      "status": "overgeslagen",
+      "voorstellen": 0,
+    },
+  ],
+  "ouder": {
+    "bron_iri": "urn:bwb:BWBR0004770:artikel:9",
+    "label": "Art. 9",
+  },
+  "reden": "budget_op",
+  "runId": "r",
+}
+`;

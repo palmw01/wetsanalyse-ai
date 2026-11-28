@@ -280,3 +280,41 @@ describe("isGeneriekRoute", async () => {
     expect(isWerkgebiedRoute(["wg", "begrippen", "b1", "combineren-generiek"])).toBe(true);
   });
 });
+
+describe("auditZin – elke actie (karakterisering)", async () => {
+  const { auditZin } = await import("./werkgebied");
+  const r = (actie: string, detail: Record<string, unknown> = {}) =>
+    ({ id: 1, actie, detail, wie: "a", wanneer: "2026-01-01" }) as unknown as Parameters<typeof auditZin>[0];
+  const labels = new Map([["urn:a", "Art. 1"]]);
+  const namen = new Map([["b1", "Aanslag"]]);
+  const gevallen: [string, Record<string, unknown>][] = [
+    ["aangemaakt", {}], ["gewijzigd", {}], ["gewijzigd", { velden: ["naam", "eigen"] }], ["gearchiveerd", {}],
+    ["bron-toegevoegd", { bron_iri: "urn:a", rol: "analyseren" }], ["bron-toegevoegd", { bron_iri: "urn:b" }],
+    ["bron-gewijzigd", {}], ["bron-gewijzigd", { velden: ["rol", "reden"] }], ["bron-verwijderd", {}],
+    ["bronnen-run-gestart", {}], ["bronnen-voorgesteld", {}], ["bronnen-voorgesteld", { kandidaten: 4, nieuw: 2 }],
+    ["kandidaat-opgenomen", { bron_iri: "urn:a", rol: "context" }], ["kandidaat-opgenomen", { bron_iri: "urn:a", rol: "raar" }],
+    ["kandidaat-later", { bron_iri: "urn:a" }], ["kandidaat-uitgesloten", { bron_iri: "urn:a" }],
+    ["kandidaat-uitgesloten", { bron_iri: "urn:a", reden: "te ver" }], ["kandidaat-voorgesteld", { bron_iri: "urn:a" }],
+    ["groep-akkoord", {}], ["groep-akkoord", { begrip_id: "b1", geaccordeerd: true, deels: ["x"] }],
+    ["groep-overgenomen", { begrip_id: "b1" }], ["groep-overgenomen", { begrip_id: "weg", deels: [] }],
+    ["groep-gekoppeld", { begrip_id: "b1", deels: ["x"] }], ["groep-afgewezen", {}], ["groep-afgewezen", { reden: "" }],
+    ["groep-geparkeerd", { reden: "later" }], ["groep-geparkeerd", {}], ["groep-open", {}],
+    ["vraag-beantwoord", { antwoord: "samen" }], ["vraag-beantwoord", {}],
+    ["element-buiten-behandeling", {}], ["element-buiten-behandeling", { element_ids: ["a"], reden: "dubbel" }],
+    ["element-buiten-behandeling", { element_ids: ["a", "b"] }], ["element-in-behandeling", {}],
+    ["relatie-vastgelegd", { type: "kwalificatie", herkomst: "lex" }], ["relatie-vastgelegd", { type: "eigen" }],
+    ["relatie-afgewezen", {}], ["relatie-afgewezen", { reden: "niet" }], ["relatie-verwijderd", {}], ["relatie-bevestigd", {}],
+    ["deelvraag-toegevoegd", {}], ["deelvraag-toegevoegd", { vraag: "Wie?" }], ["deelvraag-gewijzigd", {}],
+    ["deelvraag-overgenomen", {}], ["deelvraag-afgewezen", {}], ["deelvraag-verwijderd", {}],
+    ["deelvraag-gekoppeld", {}], ["deelvraag-gekoppeld", { bronnen: 1, begrippen: 3 }],
+    ["deelvragen-voorgesteld", {}], ["deelvragen-voorgesteld", { nieuw: ["a"] }],
+    ["begrip-aangemaakt", { naam: "X" }], ["begrip-geaccordeerd", { begrip_id: "b1", reden: "klopt" }],
+    ["begrip-geaccordeerd", { reden: "" }], ["koppeling-toegevoegd", { begrip_id: "b1" }], ["iets-anders", {}],
+  ];
+  it.each(gevallen)("%s %j", (actie, detail) => {
+    expect(auditZin(r(actie, detail), labels, namen)).toMatchSnapshot();
+  });
+  it("zonder detail", () => {
+    expect(auditZin({ ...r("bron-verwijderd"), detail: undefined } as never, labels)).toBe("een bron uit het werkgebied gehaald");
+  });
+});

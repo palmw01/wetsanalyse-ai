@@ -147,67 +147,82 @@ export interface ArtefactKaart {
 
 /** De vijf kaarten van de tab Artefacten, uit wat er al ligt. Een bron die (nog) niet geladen is, geeft
  *  een kaart zonder status in plaats van een verzonnen getal. */
-export function artefactKaarten(wg: Werkgebied, extra: {
+export function artefactKaarten(wg: Werkgebied, extra: ArtefactExtra = {}): ArtefactKaart[] {
+  return [dossierKaart(wg), bronselectieKaart(wg, extra.kandidaten), annotatieKaart(extra.werkvoorraad),
+    begrippenKaart(extra.begrippen), regelsKaart(extra.regels)];
+}
+
+interface ArtefactExtra {
   begrippen?: BegripSamenvatting[] | null;
   werkvoorraad?: Werkvoorraad | null;
   kandidaten?: BronKandidaat[] | null;
   regels?: Regel[] | null;
-} = {}): ArtefactKaart[] {
-  const velden = ["aanleiding", "context", "doel", "analysevraag", "praktijkvoorbeeld", "afbakening"] as const;
-  const gevuld = velden.filter((v) => (wg[v] ?? "").trim()).length;
+}
+
+/** De status van een kaart die telt hoeveel er af is: geen status zonder iets om te tellen, groen als alles af is,
+ *  anders "k van n …" (geel zodra er iets af is). */
+function voortgangStatus(klaar: number, totaal: number, af: string, woord: string): ArtefactKaart["status"] {
+  if (!totaal) return null;
+  if (klaar === totaal) return { tekst: af, toon: "groen" };
+  return { tekst: `${klaar} van ${totaal} ${woord}`, toon: klaar ? "geel" : "neutraal" };
+}
+
+const DOSSIER_KAART_VELDEN = ["aanleiding", "context", "doel", "analysevraag", "praktijkvoorbeeld", "afbakening"] as const;
+
+function dossierKaart(wg: Werkgebied): ArtefactKaart {
+  const gevuld = DOSSIER_KAART_VELDEN.filter((v) => (wg[v] ?? "").trim()).length;
   const deelvragen = (wg.deelvragen ?? []).filter((d) => d.status === "actief").length;
+  return {
+    soort: "dossier", titel: ARTEFACT_LABEL.dossier,
+    omschrijving: "Aanleiding, context, doel, analysevraag, praktijkvoorbeeld, afbakening en deelvragen.",
+    versie: `revisie ${wg.revisie}`,
+    status: gevuld === DOSSIER_KAART_VELDEN.length
+      ? { tekst: "Volledig", toon: "groen" }
+      : { tekst: `${gevuld} van ${DOSSIER_KAART_VELDEN.length} velden · ${deelvragen} deelvragen`, toon: "neutraal" },
+  };
+}
+
+function bronselectieKaart(wg: Werkgebied, kandidaten: BronKandidaat[] | null | undefined): ArtefactKaart {
   const analyse = wg.bronnen.filter((b) => b.rol === "analyseren").length;
-  const open = extra.kandidaten?.filter(isOpen).length;
+  const open = kandidaten?.filter(isOpen).length;
+  return {
+    soort: "bronselectie", titel: ARTEFACT_LABEL.bronselectie,
+    omschrijving: "De bepalingen van dit werkgebied, met hun rol en reden.",
+    versie: `${wg.bronnen.length} bepalingen · ${analyse} om te analyseren`,
+    status: open ? { tekst: `${aantal(open, "voorstel", "voorstellen")} van Lex`, toon: "geel" } : null,
+  };
+}
 
-  const wv = extra.werkvoorraad;
+const EENHEID_KLAAR = ["afgerond", "beoordeeld", "zonder_markeringen"];
+
+function annotatieKaart(wv: Werkvoorraad | null | undefined): ArtefactKaart {
   const eenheden = wv?.eenheden.length ?? 0;
-  const klaar = wv?.eenheden.filter((e) => ["afgerond", "beoordeeld", "zonder_markeringen"].includes(e.stand.status)).length ?? 0;
+  const klaar = wv?.eenheden.filter((e) => EENHEID_KLAAR.includes(e.stand.status)).length ?? 0;
+  return {
+    soort: "annotaties", titel: ARTEFACT_LABEL.annotaties,
+    omschrijving: "De geannoteerde elementen van de bepalingen om te analyseren, met hun beoordeling.",
+    versie: wv ? `${eenheden} bepalingen` : "",
+    status: wv ? voortgangStatus(klaar, eenheden, "Beoordeeld", "beoordeeld") : null,
+  };
+}
 
-  const b = extra.begrippen;
+function begrippenKaart(b: BegripSamenvatting[] | null | undefined): ArtefactKaart {
   const geaccordeerd = b?.filter((x) => x.status === "geaccordeerd").length ?? 0;
   const actief = b?.filter((x) => x.status !== "vervangen").length ?? 0;
+  return {
+    soort: "begrippen", titel: ARTEFACT_LABEL.begrippen,
+    omschrijving: "De begrippen van dit werkgebied: betekenis, passages, relaties en beoordeling.",
+    versie: b ? `${actief} begrippen` : "",
+    status: b ? voortgangStatus(geaccordeerd, actief, "Geaccordeerd", "geaccordeerd") : null,
+  };
+}
 
-  const rg = extra.regels?.filter((x) => x.status !== "vervangen" && x.status !== "afgewezen");
-  const rgKlaar = rg?.filter(isGeaccordeerd).length ?? 0;
-
-  return [
-    {
-      soort: "dossier", titel: ARTEFACT_LABEL.dossier,
-      omschrijving: "Aanleiding, context, doel, analysevraag, praktijkvoorbeeld, afbakening en deelvragen.",
-      versie: `revisie ${wg.revisie}`,
-      status: gevuld === velden.length
-        ? { tekst: "Volledig", toon: "groen" }
-        : { tekst: `${gevuld} van ${velden.length} velden · ${deelvragen} deelvragen`, toon: "neutraal" },
-    },
-    {
-      soort: "bronselectie", titel: ARTEFACT_LABEL.bronselectie,
-      omschrijving: "De bepalingen van dit werkgebied, met hun rol en reden.",
-      versie: `${wg.bronnen.length} bepalingen · ${analyse} om te analyseren`,
-      status: open ? { tekst: `${aantal(open, "voorstel", "voorstellen")} van Lex`, toon: "geel" } : null,
-    },
-    {
-      soort: "annotaties", titel: ARTEFACT_LABEL.annotaties,
-      omschrijving: "De geannoteerde elementen van de bepalingen om te analyseren, met hun beoordeling.",
-      versie: wv ? `${eenheden} bepalingen` : "",
-      status: !wv || !eenheden ? null
-        : klaar === eenheden ? { tekst: "Beoordeeld", toon: "groen" }
-        : { tekst: `${klaar} van ${eenheden} beoordeeld`, toon: klaar ? "geel" : "neutraal" },
-    },
-    {
-      soort: "begrippen", titel: ARTEFACT_LABEL.begrippen,
-      omschrijving: "De begrippen van dit werkgebied: betekenis, passages, relaties en beoordeling.",
-      versie: b ? `${actief} begrippen` : "",
-      status: !b || !actief ? null
-        : geaccordeerd === actief ? { tekst: "Geaccordeerd", toon: "groen" }
-        : { tekst: `${geaccordeerd} van ${actief} geaccordeerd`, toon: geaccordeerd ? "geel" : "neutraal" },
-    },
-    {
-      soort: "regels", titel: ARTEFACT_LABEL.regels,
-      omschrijving: "Hoe de uitkomsten uit de begrippen volgen: regels in de volgorde van de keten, met grondslag en voorbeelden.",
-      versie: rg ? aantal(rg.length, "regel", "regels") : "",
-      status: !rg || !rg.length ? null
-        : rgKlaar === rg.length ? { tekst: "Geaccordeerd", toon: "groen" }
-        : { tekst: `${rgKlaar} van ${rg.length} geaccordeerd`, toon: rgKlaar ? "geel" : "neutraal" },
-    },
-  ];
+function regelsKaart(regels: Regel[] | null | undefined): ArtefactKaart {
+  const rg = regels?.filter((x) => x.status !== "vervangen" && x.status !== "afgewezen");
+  return {
+    soort: "regels", titel: ARTEFACT_LABEL.regels,
+    omschrijving: "Hoe de uitkomsten uit de begrippen volgen: regels in de volgorde van de keten, met grondslag en voorbeelden.",
+    versie: rg ? aantal(rg.length, "regel", "regels") : "",
+    status: rg ? voortgangStatus(rg.filter(isGeaccordeerd).length, rg.length, "Geaccordeerd", "geaccordeerd") : null,
+  };
 }

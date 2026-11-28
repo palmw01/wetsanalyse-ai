@@ -118,6 +118,16 @@ describe("het oordeel van de mens (C7)", () => {
     expect(md).not.toMatch(/\|/);
   });
 
+  it("de hele Markdown, met en zonder besluiten, ontbrekende punten en wat niet getoetst is (karakterisering)", () => {
+    const vol = { ...blok, voor_redacteur: ["Let op"], niet_getoetst: ["Een kop"], getoetst_tegen: [],
+      ontbreekt: [{ tekst: "Mist iets", bronnen: blok.bevindingen[0].bronnen }],
+      bevindingen: [...blok.bevindingen, { ...blok.bevindingen[0], nr: 2, oordeel: "niet_in_de_bron", criterium: "", toelichting: "",
+        twijfel: "Twijfel", voorstel: "Vraag?" }, { ...blok.bevindingen[0], nr: 3, voorstel: "" }] };
+    expect([toetsMarkdown(vol as never), toetsMarkdown(vol as never, [
+      besluit({ voorstel: "overgenomen" }), besluit({ nr: 2, oordeel: null, voorstel: null, reden: "Geen." }),
+      besluit({ nr: 3, oordeel: "oneens", voorstel: "afgewezen" })])]).toMatchSnapshot();
+  });
+
   it("leest alleen besluiten die kloppen", () => {
     expect(parseToetsbesluiten([besluit(), { nr: 2, oordeel: "misschien" }, null])).toHaveLength(1);
   });
