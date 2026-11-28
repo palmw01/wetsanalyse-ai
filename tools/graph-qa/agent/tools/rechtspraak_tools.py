@@ -23,6 +23,7 @@ import datetime as dt
 import re
 from dataclasses import dataclass
 import xml.etree.ElementTree as ET
+from collections.abc import Callable
 from typing import Any, Protocol
 
 from bronmodel.connectors import INSTANTIE_MEERVOUD, INSTANTIES, RECHTSPRAAK
@@ -504,14 +505,23 @@ def _regeling_buiten_graaf(graph: Any, bwb_id: str) -> bool:
         return False
 
 
-def _zoek(bron: RechtspraakBron, graph: Any, a: dict[str, Any]) -> str:
-    bwb_id, artikel = (a.get("bwb_id") or "").strip(), (a.get("artikel") or "").strip()
-    # Een regeling zonder artikel mag: de uitspraken die de regeling als geheel noemen ("Welke uitspraken noemen de
-    # Leidraad Invordering 2008?", ronde 2, R26: de zoekfeed gaf willekeurige uitspraken in het belastingrecht).
-    if (bwb_id or artikel) and not re.fullmatch(r"BWB[RV]\d{7}", bwb_id):
-        return fout("ongeldige_argumenten", "geef de regeling (en eventueel het artikel), bijvoorbeeld "
-                    "{\"bwb_id\": \"BWBR0004770\", \"artikel\": \"36\"}, of laat ze allebei weg om in de zoekfeed van "
-                    "de Rechtspraak te zoeken, bijvoorbeeld {\"instantie\": \"Hoge Raad\"}")
+@dataclass(frozen=True)
+class _Zoekvraag:
+    """De getoetste argumenten van `zoek_uitspraken`."""
+    bwb_id: str
+    artikel: str
+    volgorde: str
+    keuze: Any
+    vanaf: str
+    tot: str
+    aantal: int
+    offset: int
+    stand: str
+    peildatum: str
+
+
+def _toets_filters(bron: RechtspraakBron, a: dict[str, Any]) -> str | tuple[str, Any, str, str, int, int]:
+    """(volgorde, instantiekeuze, vanaf, tot, aantal, offset), of de fout voor het model."""
     volgorde = a.get("volgorde") or "nieuwste"
     if volgorde not in RECHTSPRAAK.volgordes:
         return fout("ongeldige_volgorde", f"de volgorde is 'nieuwste' of 'oudste', bijvoorbeeld "
@@ -532,7 +542,11 @@ def _zoek(bron: RechtspraakBron, graph: Any, a: dict[str, Any]) -> str:
         aantal = 0
     if not 1 <= aantal <= LIMIT:
         return fout("ongeldig_aantal", f"het aantal is 1 tot {LIMIT}, bijvoorbeeld {{\"aantal\": 10}}")
-    offset = max(int(a.get("offset") or 0), 0)
+    return volgorde, keuze, vanaf, tot, aantal, max(int(a.get("offset") or 0), 0)
+
+
+def _toets_tekststand(a: dict[str, Any], bwb_id: str) -> str | tuple[str, str]:
+    """(tekststand, peildatum), of de fout voor het model."""
     stand = str(a.get("tekststand") or "").strip().lower()
     if stand and stand not in TEKSTSTANDEN:
         return fout("ongeldige_argumenten", "de tekststand is 'huidige tekst', 'eerdere tekst' of 'op peildatum', "
@@ -548,6 +562,85 @@ def _zoek(bron: RechtspraakBron, graph: Any, a: dict[str, Any]) -> str:
         return fout("ongeldige_argumenten", "de tekststand en de peildatum gaan over de tekst van een artikel: geef "
                     "ook 'bwb_id' en 'artikel', bijvoorbeeld {\"bwb_id\": \"BWBR0004770\", \"artikel\": \"36\", "
                     "\"peildatum\": \"2015-01-01\"}")
+    return stand, peildatum
+
+
+def _zoekvraag(bron: RechtspraakBron, a: dict[str, Any]) -> str | _Zoekvraag:
+    """De argumenten van `zoek_uitspraken`, getoetst; een fout voor het model als er een niet klopt."""
+    bwb_id, artikel = (a.get("bwb_id") or "").strip(), (a.get("artikel") or "").strip()
+    # Een regeling zonder artikel mag: de uitspraken die de regeling als geheel noemen ("Welke uitspraken noemen de
+    # Leidraad Invordering 2008?", ronde 2, R26: de zoekfeed gaf willekeurige uitspraken in het belastingrecht).
+    if (bwb_id or artikel) and not re.fullmatch(r"BWB[RV]\d{7}", bwb_id):
+        return fout("ongeldige_argumenten", "geef de regeling (en eventueel het artikel), bijvoorbeeld "
+                    "{\"bwb_id\": \"BWBR0004770\", \"artikel\": \"36\"}, of laat ze allebei weg om in de zoekfeed van "
+                    "de Rechtspraak te zoeken, bijvoorbeeld {\"instantie\": \"Hoge Raad\"}")
+    if isinstance(filters := _toets_filters(bron, a), str):
+        return filters
+    if isinstance(tekststand := _toets_tekststand(a, bwb_id), str):
+        return tekststand
+    return _Zoekvraag(bwb_id, artikel, *filters, *tekststand)
+
+
+def _bepalingsrijen(bron: RechtspraakBron, graph: Any, bwb_id: str, artikel: str) -> str | tuple[list[dict[str, Any]], bool]:
+    """(de rij van de bepaling uit de graaf, of de regeling buiten de graaf staat), of de fout voor het model.
+
+    Uit de graaf: de jci (de terugvalroute van LiDO, nodig voor de Awb), het label en of het een artikel is. Zonder
+    graaf (een MCP-client, de contractharnas) zoekt LiDO het artikel op bwb-id en nummer."""
+    zonder_graaf = [{"label": f"artikel {artikel}", "soort": "Artikel"}]
+    if not artikel:
+        # De regeling als geheel: LiDO koppelt een uitspraak die de regeling noemt zonder artikel aan de regeling zelf.
+        titel = (getattr(bron, "titel", None) or (lambda _b: ""))(bwb_id)
+        return [{"label": titel or bwb_id, "soort": "Regeling"}], False
+    rijen = parse_select(graph.sparql(_q_artikel(bwb_id, artikel))) if graph is not None else zonder_graaf
+    if rijen:
+        return rijen, False
+    # Een regeling die niet in de kennisgraaf staat (de Wet IB 2001, de Wet OB 1968) kent LiDO wel: zoek dan op
+    # bwb-id en nummer, zoals zonder graaf (meting 11 nov 2026, R09/R10: "staat niet in de graaf" bij een artikel
+    # met honderden uitspraken). Staat de regeling er wel in, dan bestaat het artikel niet: een tikfout.
+    if not _regeling_buiten_graaf(graph, bwb_id):
+        return fout("niet_gevonden", f"artikel {artikel} van {bwb_id} staat niet in de graaf. Controleer het "
+                    "nummer, bijvoorbeeld met get_artikel.")
+    # De naam uit de BWB-zoekdienst, zodat de zoekvraag en de bronnenlijst de regeling noemen (ronde 2, R09/R10).
+    titel = (getattr(bron, "titel", None) or (lambda _b: ""))(bwb_id)
+    return [{**zonder_graaf[0], **({"citeertitel": titel} if titel else {})}], True
+
+
+def _tel(rijen: list[Any], sleutel: Callable[[Any], str]) -> dict[str, int]:
+    """Hoe vaak elke waarde van `sleutel` voorkomt, in de volgorde waarin ze voor het eerst voorkomt."""
+    uit: dict[str, int] = {}
+    for r in rijen:
+        w = sleutel(r)
+        uit[w] = uit.get(w, 0) + 1
+    return uit
+
+
+def _onvolledig_zin(k: Any, per: dict[str, tuple[str, set[str], set[str]]], label: str, bwb_id: str,
+                    lijst: list[dict[str, Any]]) -> str:
+    """De toelichting over wat LiDO niet (helemaal) gaf, of ''."""
+    if k.onvolledig:
+        toelichting = (f"Van {len(k.onvolledig)} van de {len(k.versies)} versies kwam niet alles binnen (plafond of een "
+                       "afgebroken antwoord van LiDO); de lijst is daar korter dan wat LiDO kent.")
+        # LiDO telt zelf hoeveel uitspraken een versie noemt (het facet van de eerste pagina): noem dat, zodat "ten
+        # minste" een getal heeft.
+        telling = sum(k.totaal_lido.get(v, 0) for v, _ in k.onvolledig)
+        binnen_v = sum(1 for _, (_, _, vs) in per.items() if vs & {v for v, _ in k.onvolledig})
+        if telling > binnen_v:
+            toelichting += (f" LiDO telt bij die versie{'s' if len(k.onvolledig) > 1 else ''} {telling} uitspraken; "
+                            f"hiervan kwamen er {binnen_v} binnen.")
+        return toelichting
+    if not k.versies:
+        return (f"LiDO kent {label} van {bwb_id} niet; dat zegt niet dat er geen uitspraken over zijn. Zoek "
+                "eventueel via een andere bron.")
+    if not lijst:
+        return "LiDO noemt bij dit artikel geen uitspraken die aan de filters voldoen."
+    return ""
+
+
+def _zoek(bron: RechtspraakBron, graph: Any, a: dict[str, Any]) -> str:
+    if isinstance(zv := _zoekvraag(bron, a), str):
+        return zv
+    bwb_id, artikel, volgorde, keuze = zv.bwb_id, zv.artikel, zv.volgorde, zv.keuze
+    vanaf, tot, aantal, offset, stand, peildatum = zv.vanaf, zv.tot, zv.aantal, zv.offset, zv.stand, zv.peildatum
     if not bwb_id:
         return _zoek_feed(bron, a, keuze, volgorde=volgorde, vanaf=vanaf, tot=tot, aantal=aantal, offset=offset)
     # LiDO kent geen rechtsgebied. Weigeren liet het model de vraag overnemen en het filter stil laten vallen (meting 11
@@ -555,26 +648,9 @@ def _zoek(bron: RechtspraakBron, graph: Any, a: dict[str, Any]) -> str:
     genegeerd = str(a.get("rechtsgebied") or "").strip()
     a = {k: v for k, v in a.items() if k != "rechtsgebied"}
 
-    # Uit de graaf: de jci (de terugvalroute van LiDO, nodig voor de Awb), het label en of het een artikel is. Zonder
-    # graaf (een MCP-client, de contractharnas) zoekt LiDO het artikel op bwb-id en nummer.
-    zonder_graaf = [{"label": f"artikel {artikel}", "soort": "Artikel"}]
-    buiten_graaf = False
-    if not artikel:
-        # De regeling als geheel: LiDO koppelt een uitspraak die de regeling noemt zonder artikel aan de regeling zelf.
-        titel = (getattr(bron, "titel", None) or (lambda _b: ""))(bwb_id)
-        rijen = [{"label": titel or bwb_id, "soort": "Regeling"}]
-    else:
-        rijen = parse_select(graph.sparql(_q_artikel(bwb_id, artikel))) if graph is not None else zonder_graaf
-    if not rijen:
-        # Een regeling die niet in de kennisgraaf staat (de Wet IB 2001, de Wet OB 1968) kent LiDO wel: zoek dan op
-        # bwb-id en nummer, zoals zonder graaf (meting 11 nov 2026, R09/R10: "staat niet in de graaf" bij een artikel
-        # met honderden uitspraken). Staat de regeling er wel in, dan bestaat het artikel niet: een tikfout.
-        if not _regeling_buiten_graaf(graph, bwb_id):
-            return fout("niet_gevonden", f"artikel {artikel} van {bwb_id} staat niet in de graaf. Controleer het "
-                        "nummer, bijvoorbeeld met get_artikel.")
-        # De naam uit de BWB-zoekdienst, zodat de zoekvraag en de bronnenlijst de regeling noemen (ronde 2, R09/R10).
-        titel = (getattr(bron, "titel", None) or (lambda _b: ""))(bwb_id)
-        rijen, buiten_graaf = [{**zonder_graaf[0], **({"citeertitel": titel} if titel else {})}], True
+    if isinstance(gevonden := _bepalingsrijen(bron, graph, bwb_id, artikel), str):
+        return gevonden
+    rijen, buiten_graaf = gevonden
     kop = rijen[0]
     label = kop.get("label") or f"artikel {artikel}"
     bepaling = compact({"bwb_id": bwb_id, "artikel": artikel, "label": label})
@@ -612,19 +688,10 @@ def _zoek(bron: RechtspraakBron, graph: Any, a: dict[str, Any]) -> str:
         return all(t(r) for n, t in toetsen.items() if n != behalve)
 
     lijst = [r for r in alle if binnen(r)]
-    per_instantie: dict[str, int] = {}
-    for r in alle:
-        if binnen(r, "instantie"):
-            per_instantie[instantie(r["id"])] = per_instantie.get(instantie(r["id"]), 0) + 1
-    koppelingen: dict[str, int] = {}
-    for r in lijst:
-        soort_k = koppeling_van(per[r["id"]][1])
-        koppelingen[soort_k] = koppelingen.get(soort_k, 0) + 1
+    per_instantie = _tel([r for r in alle if binnen(r, "instantie")], lambda r: instantie(r["id"]))
+    koppelingen = _tel(lijst, lambda r: koppeling_van(per[r["id"]][1]))
     zonder_stand = [r for r in alle if binnen(r, "tekststand")]
-    per_tekststand: dict[str, int] = {}
-    for r in zonder_stand:
-        if r.get("tekststand"):
-            per_tekststand[r["tekststand"]] = per_tekststand.get(r["tekststand"], 0) + 1
+    per_tekststand = _tel([r for r in zonder_stand if r.get("tekststand")], lambda r: r["tekststand"])
     # Rijen zonder titel krijgen hun datum uit de metadata, vóór het sorteren, zodat de volgorde op de dag klopt. Zijn
     # het er meer dan `MAX_AANVULLEN`, dan alleen de getoonde pagina (hieronder): de Rechtspraak vraagt rust.
     vooraf = sum(1 for r in lijst if not r.get("titel")) <= MAX_AANVULLEN
@@ -633,41 +700,22 @@ def _zoek(bron: RechtspraakBron, graph: Any, a: dict[str, Any]) -> str:
     # Op datum; bij dezelfde datum de hoogste instantie eerst, dan de ECLI (vast, dus dezelfde vraag dezelfde lijst).
     lijst.sort(key=lambda r: (_RANG.get(instantie(r["id"]), 99), r["id"]))
     lijst.sort(key=lambda r: r["datum"], reverse=volgorde == "nieuwste")
-    toelichting = ""
-    if k.onvolledig:
-        toelichting = (f"Van {len(k.onvolledig)} van de {len(k.versies)} versies kwam niet alles binnen (plafond of een "
-                       "afgebroken antwoord van LiDO); de lijst is daar korter dan wat LiDO kent.")
-        # LiDO telt zelf hoeveel uitspraken een versie noemt (het facet van de eerste pagina): noem dat, zodat "ten
-        # minste" een getal heeft.
-        telling = sum(k.totaal_lido.get(v, 0) for v, _ in k.onvolledig)
-        binnen_v = sum(1 for _, (_, _, vs) in per.items() if vs & {v for v, _ in k.onvolledig})
-        if telling > binnen_v:
-            toelichting += (f" LiDO telt bij die versie{'s' if len(k.onvolledig) > 1 else ''} {telling} uitspraken; "
-                            f"hiervan kwamen er {binnen_v} binnen.")
-    elif not k.versies:
-        toelichting = (f"LiDO kent {label} van {bwb_id} niet; dat zegt niet dat er geen uitspraken over zijn. Zoek "
-                       "eventueel via een andere bron.")
-    elif not lijst:
-        toelichting = "LiDO noemt bij dit artikel geen uitspraken die aan de filters voldoen."
+    toelichting = _onvolledig_zin(k, per, label, bwb_id, lijst)
+    stand_zin = _stand_zin(label, versies, huidig, loopt_achter, per_tekststand, len(zonder_stand), buiten_graaf)
     # Wat de jurist bij de lijst moet weten: waar deze zoekvraag minder kon dan ze vroeg (`kanttekening`, het blok
     # toont het). De toelichting zegt het ook, voor het model.
     kanttekening = " ".join(z for z in (
         toelichting if (k.onvolledig or not k.versies) else "",
-        _stand_zin(label, versies, huidig, loopt_achter, per_tekststand, len(zonder_stand), buiten_graaf)
-        if buiten_graaf else "",
+        stand_zin if buiten_graaf else "",
         (f"LiDO kent geen rechtsgebied; het filter op “{genegeerd}” is niet toegepast." if genegeerd else ""),
         ("Dit zijn de uitspraken die de regeling als geheel noemen; een uitspraak die een artikel of onderdeel noemt, "
          "staat bij dat artikel." if not artikel else ""),
     ) if z)
-    if (stand_zin := _stand_zin(label, versies, huidig, loopt_achter, per_tekststand, len(zonder_stand),
-                                buiten_graaf)):
+    if stand_zin:
         toelichting = f"{toelichting} {stand_zin}".strip()
     if genegeerd:
         toelichting = f"{toelichting} LiDO kent geen rechtsgebied: het filter op {genegeerd!r} is niet toegepast; zeg dat.".strip()
-    per_tv: dict[str, int] = {}
-    for r in zonder_stand:
-        for v in per[r["id"]][2]:
-            per_tv[v] = per_tv.get(v, 0) + 1
+    per_tv = _tel([v for r in zonder_stand for v in per[r["id"]][2]], lambda v: v)
     extra = compact({
         "bepaling": bepaling, "totaal": len(lijst), "dekking": "ten minste", "versies": len(k.versies),
         "kanttekening": kanttekening,
