@@ -28,9 +28,9 @@ from ..graph.results import parse_select
 from ..regelingnamen import regelingnamen
 from ..resultaat import compact, fout, per_eenheid
 from .op_xml import lees
-from .sru_zoeken import LIMIT, MAX_WOORDEN, OP_VOLGORDE, cql_woorden, per_record, tekst_cql, tekst_woorden, zoekvraag
+from .sru_zoeken import LIMIT, MAX_WOORDEN, OP_VOLGORDE, cql_woorden, per_record, tekst_cql, zoekvraag
+from .sru_zoeken import eerste_fout, toets_aantal, toets_periode, toets_relevantie, toets_tekst
 from .stuk_tekst import INHOUD_ARG, inhoudpagina, tekstpagina
-from .zoekfilters import datum
 
 logger = logging.getLogger("graph_qa.bekendmakingen")
 
@@ -425,14 +425,8 @@ def _woorden_cql(index: str, waarde: str) -> str:
     return f' AND {index} all "{" ".join(woorden)}"'
 
 
-def _zoek(bron: BekendmakingBron, graph: Any, a: dict[str, Any]) -> str:
-    for veld in ("woorden", "dossier", "tekst"):
-        if (vp := _vp(a.get(veld) or "")) is not None:
-            return fout("is_een_id", f"'{vp.id}' is het id van één publicatie: lees haar met "
-                        f"get_bekendmaking(id='{vp.id}').")
-    w = {k: str(a.get(k) or "").strip() for k in ("bwb_id", "artikel", "publicatie", "woorden", "tekst", "soort",
-                                                   "orgaan", "dossier", "vanaf", "tot", "jaar", "volgorde")}
-    offset = max(int(a.get("offset") or 0), 0)
+def _toets_velden(w: dict[str, str]) -> str:
+    """De vorm van de argumenten van `zoek_bekendmakingen`: de fout voor het model, of ''. Zet een dossier in zijn vorm."""
     if w["artikel"] and not w["bwb_id"]:
         return fout("ongeldige_argumenten", "een artikel hoort bij een regeling, bijvoorbeeld "
                     "{\"bwb_id\": \"BWBR0004770\", \"artikel\": \"36\"}.")
@@ -449,47 +443,32 @@ def _zoek(bron: BekendmakingBron, graph: Any, a: dict[str, Any]) -> str:
             return fout("ongeldig_dossier", f"'{w['dossier']}' is geen Kamerdossier, bijvoorbeeld {{\"dossier\": \"33755\"}}.")
     if w["jaar"] and not _JAAR_RE.fullmatch(w["jaar"]):
         return fout("ongeldige_datum", "een jaargang is een jaartal, bijvoorbeeld {\"jaar\": \"2010\"}.")
-    try:
-        vanaf = datum(w["vanaf"], eind=False) if w["vanaf"] else ""
-        tot = datum(w["tot"], eind=True) if w["tot"] else ""
-    except ValueError:
-        return fout("ongeldige_datum", "geef een datum als JJJJ-MM-DD, JJJJ-MM of JJJJ, bijvoorbeeld "
-                    "{\"vanaf\": \"2024\", \"tot\": \"2024-06-30\"}.")
-    if vanaf and tot and vanaf > tot:
-        return fout("ongeldige_datum", "'vanaf' ligt na 'tot'; bijvoorbeeld {\"vanaf\": \"2023\", \"tot\": \"2024\"}.")
-    volgorde = w["volgorde"]
+    return ""
+
+
+def _volgorde_fout(volgorde: str) -> str:
     if volgorde and volgorde not in BEKENDMAKINGEN.volgordes:
         return fout("ongeldige_volgorde", "kies relevantie, nieuwste of oudste, bijvoorbeeld {\"volgorde\": \"nieuwste\"}.")
-    aantal = a.get("aantal")
-    if aantal is not None and (not isinstance(aantal, int) or isinstance(aantal, bool) or not 1 <= aantal <= LIMIT):
-        return fout("ongeldig_aantal", f"'aantal' is een getal van 1 tot {LIMIT}, bijvoorbeeld {{\"aantal\": 10}}.")
-    if w["tekst"] and not 0 < tekst_woorden(w["tekst"]) <= MAX_WOORDEN:
-        return fout("ongeldige_tekst", f"geef één tot {MAX_WOORDEN} woorden van minstens drie letters, bijvoorbeeld "
-                    "{\"tekst\": \"leidraad invordering\"}.")
-    filters = {k: w[k] for k in ("publicatie", "woorden", "tekst", "soort", "orgaan", "dossier", "jaar")}
-    filters.update(vanaf=vanaf, tot=tot)
-    if w["bwb_id"]:
-        if any(filters[k] for k in ("woorden", "tekst", "orgaan", "dossier")):
-            return fout("ongeldige_argumenten", "bij een bepaling filtert alleen op blad, soort, jaar en periode; zoek "
-                        "anders zonder bwb_id, bijvoorbeeld {\"bwb_id\": \"BWBR0004770\", \"vanaf\": \"2024\"}.")
-        if volgorde == "relevantie":
-            return fout("ongeldige_volgorde", "relevantie gaat over woorden; kies bij een bepaling nieuwste of oudste, "
-                        "bijvoorbeeld {\"bwb_id\": \"BWBR0004770\", \"volgorde\": \"nieuwste\"}.")
-        na = {k: filters[k] for k in ("publicatie", "soort", "jaar", "vanaf", "tot") if filters[k]}
-        args = {k: v for k, v in (("bwb_id", w["bwb_id"]), ("artikel", w["artikel"]), *na.items(),
-                                  ("volgorde", volgorde)) if v}
-        return _bij_bepaling(bron, graph, w["bwb_id"], w["artikel"], args, offset, volgorde, na)
-    if not any(filters.values()) and volgorde not in {"nieuwste", "oudste"}:
-        return fout("ongeldige_argumenten", "geef een bepaling, woorden, een soort, een blad of een periode, of vraag de "
-                    "nieuwste, bijvoorbeeld {\"bwb_id\": \"BWBR0004770\", \"artikel\": \"36\"} of "
-                    "{\"publicatie\": \"Staatscourant\", \"woorden\": \"Leidraad Invordering\"}.")
-    gezocht = bool(w["woorden"] or w["tekst"])
-    volgorde = volgorde or ("relevantie" if gezocht else "nieuwste")
-    if volgorde == "relevantie" and not gezocht:
-        return fout("ongeldige_volgorde", "relevantie gaat over woorden: geef 'woorden' of 'tekst', of kies een datum, "
-                    "bijvoorbeeld {\"volgorde\": \"nieuwste\"}.")
-    args = {**{k: v for k, v in filters.items() if v}, **({"volgorde": a["volgorde"]} if a.get("volgorde") else {}),
-            **({"aantal": aantal} if aantal is not None else {})}
+    return ""
+
+
+def _zoek_bij_bepaling(bron: BekendmakingBron, graph: Any, w: dict[str, str], filters: dict[str, str], offset: int,
+                       volgorde: str) -> str:
+    """De bekendmakingen bij een bepaling (`bwb_id`): alleen blad, soort, jaar en periode filteren."""
+    if any(filters[k] for k in ("woorden", "tekst", "orgaan", "dossier")):
+        return fout("ongeldige_argumenten", "bij een bepaling filtert alleen op blad, soort, jaar en periode; zoek "
+                    "anders zonder bwb_id, bijvoorbeeld {\"bwb_id\": \"BWBR0004770\", \"vanaf\": \"2024\"}.")
+    if volgorde == "relevantie":
+        return fout("ongeldige_volgorde", "relevantie gaat over woorden; kies bij een bepaling nieuwste of oudste, "
+                    "bijvoorbeeld {\"bwb_id\": \"BWBR0004770\", \"volgorde\": \"nieuwste\"}.")
+    na = {k: filters[k] for k in ("publicatie", "soort", "jaar", "vanaf", "tot") if filters[k]}
+    args = {k: v for k, v in (("bwb_id", w["bwb_id"]), ("artikel", w["artikel"]), *na.items(),
+                              ("volgorde", volgorde)) if v}
+    return _bij_bepaling(bron, graph, w["bwb_id"], w["artikel"], args, offset, volgorde, na)
+
+
+def _cql(w: dict[str, str], vanaf: str, tot: str) -> str | None:
+    """De CQL van de zoekvraag zonder volgorde; None als de woorden te kort zijn."""
     try:
         cql = _blad_cql(w["publicatie"], gericht=bool(w["woorden"] or w["tekst"] or w["dossier"]))
         cql += (" AND " + cql_woorden(w["woorden"])) if w["woorden"] else ""
@@ -499,11 +478,46 @@ def _zoek(bron: BekendmakingBron, graph: Any, a: dict[str, Any]) -> str:
                 if w["soort"] else "")
         cql += _woorden_cql("dt.creator", w["orgaan"]) if w["orgaan"] else ""
     except ValueError:
-        return fout("ongeldige_argumenten", "geef woorden van minstens drie letters, bijvoorbeeld "
-                    "{\"woorden\": \"Leidraad Invordering\"}.")
+        return None
     cql += f' AND w.behandeldDossier=="{w["dossier"]}"' if w["dossier"] else ""
     cql += f' AND w.jaargang=="{w["jaar"]}"' if w["jaar"] else ""
-    cql += (f" AND dt.date>={vanaf}" if vanaf else "") + (f" AND dt.date<={tot}" if tot else "")
+    return cql + (f" AND dt.date>={vanaf}" if vanaf else "") + (f" AND dt.date<={tot}" if tot else "")
+
+
+def _zoek(bron: BekendmakingBron, graph: Any, a: dict[str, Any]) -> str:
+    for veld in ("woorden", "dossier", "tekst"):
+        if (vp := _vp(a.get(veld) or "")) is not None:
+            return fout("is_een_id", f"'{vp.id}' is het id van één publicatie: lees haar met "
+                        f"get_bekendmaking(id='{vp.id}').")
+    w = {k: str(a.get(k) or "").strip() for k in ("bwb_id", "artikel", "publicatie", "woorden", "tekst", "soort",
+                                                   "orgaan", "dossier", "vanaf", "tot", "jaar", "volgorde")}
+    offset = max(int(a.get("offset") or 0), 0)
+    if fout_ := _toets_velden(w):
+        return fout_
+    if isinstance(periode := toets_periode(w["vanaf"], w["tot"]), str):
+        return periode
+    vanaf, tot = periode
+    volgorde, aantal = w["volgorde"], a.get("aantal")
+    if fout_ := eerste_fout(lambda: _volgorde_fout(volgorde), lambda: toets_aantal(aantal),
+                            lambda: toets_tekst(w["tekst"], "leidraad invordering")):
+        return fout_
+    filters = {k: w[k] for k in ("publicatie", "woorden", "tekst", "soort", "orgaan", "dossier", "jaar")}
+    filters.update(vanaf=vanaf, tot=tot)
+    if w["bwb_id"]:
+        return _zoek_bij_bepaling(bron, graph, w, filters, offset, volgorde)
+    if not any(filters.values()) and volgorde not in {"nieuwste", "oudste"}:
+        return fout("ongeldige_argumenten", "geef een bepaling, woorden, een soort, een blad of een periode, of vraag de "
+                    "nieuwste, bijvoorbeeld {\"bwb_id\": \"BWBR0004770\", \"artikel\": \"36\"} of "
+                    "{\"publicatie\": \"Staatscourant\", \"woorden\": \"Leidraad Invordering\"}.")
+    gezocht = bool(w["woorden"] or w["tekst"])
+    volgorde = volgorde or ("relevantie" if gezocht else "nieuwste")
+    if fout_ := toets_relevantie(volgorde, gezocht):
+        return fout_
+    args = {**{k: v for k, v in filters.items() if v}, **({"volgorde": a["volgorde"]} if a.get("volgorde") else {}),
+            **({"aantal": aantal} if aantal is not None else {})}
+    if (cql := _cql(w, vanaf, tot)) is None:
+        return fout("ongeldige_argumenten", "geef woorden van minstens drie letters, bijvoorbeeld "
+                    "{\"woorden\": \"Leidraad Invordering\"}.")
     verrijkt = _MetRegelingen(bron, graph)
     return per_record(verrijkt, cql + OP_VOLGORDE.get(volgorde, ""), args, offset, tool="zoek_bekendmakingen",
                       rij=lambda rec: _rij(rec, verrijkt.bij),
