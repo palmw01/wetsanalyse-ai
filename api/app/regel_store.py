@@ -802,7 +802,20 @@ def keten(regels: list[dict]) -> dict:
     door: dict[str, list[str]] = {}
     for x in actief:
         door.setdefault(x["inhoud"]["uitvoer_begrip_id"], []).append(x["id"])
-    pijlen, basis, sig = [], {}, []
+    pijlen, basis = _invoerpijlen(actief, door)
+    _voorwaardepijlen(actief, pijlen)
+    sig = _ketensignalen(actief, door)
+    volgorde = _van_onder_naar_boven(actief, pijlen, sig)
+    return {"regels": [{"id": x["id"], "naam": x["naam"], "uitvoer": x["uitvoer"], "status": x["status"],
+                        "soort": x["inhoud"]["soort"], "gevallen": len(x["inhoud"]["gevallen"]),
+                        "brontype": x["inhoud"].get("brontype", "wet")} for x in actief],
+            "volgorde": volgorde, "pijlen": pijlen,
+            "basisgegevens": [{"begrip_id": k, "naam": v} for k, v in basis.items()], "signalen": sig}
+
+
+def _invoerpijlen(actief: list[dict], door: dict[str, list[str]]) -> tuple[list[dict], dict[str, str]]:
+    """Een pijl per invoer die een andere regel afleidt; een invoer zonder regel is een basisgegeven."""
+    pijlen, basis = [], {}
     for x in actief:
         for i in x["inhoud"].get("invoer", []):
             bronnen = door.get(i["begrip_id"], [])
@@ -810,9 +823,13 @@ def keten(regels: list[dict]) -> dict:
                 pijlen.append({"van": van, "naar": x["id"], "begrip_id": i["begrip_id"], "via": "invoer"})
             if not bronnen and i.get("rol", "invoer") == "invoer":
                 basis.setdefault(i["begrip_id"], x["begrippen"].get(i["begrip_id"], {}).get("naam", ""))
-    # Een voorwaarde over een geval van een andere regel (`geval_van`) is ook een pijl, met dat geval erbij: zo sluit de
-    # keten op het niveau van een geval. Een pijl die er via de invoer al is, krijgt het geval erbij in plaats van een
-    # tweede pijl.
+    return pijlen, basis
+
+
+def _voorwaardepijlen(actief: list[dict], pijlen: list[dict]) -> None:
+    """Een voorwaarde over een geval van een andere regel (`geval_van`) is ook een pijl, met dat geval erbij: zo sluit de
+    keten op het niveau van een geval. Een pijl die er via de invoer al is, krijgt het geval erbij in plaats van een
+    tweede pijl."""
     per_id = {x["id"]: x for x in actief}
     for x in actief:
         for label, blad in voorwaarde_bladen(x["inhoud"]):
@@ -827,22 +844,23 @@ def keten(regels: list[dict]) -> dict:
             plek = {"van_geval": v.get("geval", ""), "in_geval": label}
             if plek not in pijl.setdefault("gevallen", []):
                 pijl["gevallen"].append(plek)
-    for uitvoer, ids in door.items():
-        if len(ids) > 1:
-            g = gat("zelfde_uitvoer")
-            sig.append({"soort": "zelfde_uitvoer", "code": g["code"], "regel_ids": ids, "begrip_id": uitvoer,
-                        "melding": g["tekst"]})
+
+
+def _signaal(soort: str, **velden) -> dict:
+    g = gat(soort)
+    return {"soort": soort, "code": g["code"], **velden, "melding": g["tekst"]}
+
+
+def _ketensignalen(actief: list[dict], door: dict[str, list[str]]) -> list[dict]:
+    sig = [_signaal("zelfde_uitvoer", regel_ids=ids, begrip_id=uitvoer) for uitvoer, ids in door.items() if len(ids) > 1]
     # L-3a-1: één regelbegrip voor regels met verschillende uitvoeren. Het omgekeerde (twee regelbegrippen voor één
     # uitvoer) is `zelfde_uitvoer` hierboven: dan zijn het twee regels.
     per_begrip: dict[str, set[str]] = {}
     for x in actief:
         per_begrip.setdefault(x["inhoud"]["regelbegrip_id"], set()).add(x["inhoud"]["uitvoer_begrip_id"])
-    for begrip, uitvoeren in per_begrip.items():
-        if len(uitvoeren) > 1:
-            g = gat("regelbegrip_meer_uitvoeren")
-            sig.append({"soort": "regelbegrip_meer_uitvoeren", "code": g["code"], "begrip_id": begrip,
-                        "regel_ids": [x["id"] for x in actief if x["inhoud"]["regelbegrip_id"] == begrip],
-                        "melding": g["tekst"]})
+    sig += [_signaal("regelbegrip_meer_uitvoeren", begrip_id=begrip,
+                     regel_ids=[x["id"] for x in actief if x["inhoud"]["regelbegrip_id"] == begrip])
+            for begrip, uitvoeren in per_begrip.items() if len(uitvoeren) > 1]
     # V6: dezelfde voorwaarde (dezelfde markeringen, zonder verwijzing) in meer regels is één begrip met een eigen regel.
     per_voorwaarde: dict[tuple[str, ...], list[str]] = {}
     for x in actief:
@@ -851,12 +869,13 @@ def keten(regels: list[dict]) -> dict:
                 ids = per_voorwaarde.setdefault(tuple(sorted(blad["element_ids"])), [])
                 if x["id"] not in ids:
                     ids.append(x["id"])
-    for elementen, ids in per_voorwaarde.items():
-        if len(ids) > 1:
-            g = gat("voorwaarde_herhaald")
-            sig.append({"soort": "voorwaarde_herhaald", "code": g["code"], "regel_ids": ids, "element_ids": list(elementen),
-                        "melding": g["tekst"]})
-    # Van onder naar boven: een regel komt na alles waar hij op volgt (Kahn); wat overblijft zit in een kring.
+    sig += [_signaal("voorwaarde_herhaald", regel_ids=ids, element_ids=list(elementen))
+            for elementen, ids in per_voorwaarde.items() if len(ids) > 1]
+    return sig
+
+
+def _van_onder_naar_boven(actief: list[dict], pijlen: list[dict], sig: list[dict]) -> list[str]:
+    """Van onder naar boven: een regel komt na alles waar hij op volgt (Kahn); wat overblijft zit in een kring."""
     na = {x["id"]: {p["van"] for p in pijlen if p["naar"] == x["id"] and p["van"] != x["id"]} for x in actief}
     volgorde: list[str] = []
     rest = dict(na)
@@ -871,11 +890,7 @@ def keten(regels: list[dict]) -> dict:
         volgorde += klaar
         for i in klaar:
             rest.pop(i)
-    return {"regels": [{"id": x["id"], "naam": x["naam"], "uitvoer": x["uitvoer"], "status": x["status"],
-                        "soort": x["inhoud"]["soort"], "gevallen": len(x["inhoud"]["gevallen"]),
-                        "brontype": x["inhoud"].get("brontype", "wet")} for x in actief],
-            "volgorde": volgorde, "pijlen": pijlen,
-            "basisgegevens": [{"begrip_id": k, "naam": v} for k, v in basis.items()], "signalen": sig}
+    return volgorde
 
 
 async def hierarchie(werkgebied_id: str) -> dict:
