@@ -62,48 +62,34 @@ GEWEIGERD = "Op deze vraag kan ik geen antwoord geven: het model weigerde hem te
 AFGEKAPT_ZONDER_TEKST = "Ik kon deze vraag niet afronden: het antwoord paste niet in één beurt. Stel de vraag gerichter."
 
 
-def agent_node(b: Bouw, state: State) -> dict[str, Any]:
-    writer = get_stream_writer()
+def _slot_uit_code(state: State, tekst: str, **extra: Any) -> dict[str, Any]:
+    """Een beurt die de code afsluit met een vaste tekst, zonder modelronde."""
+    return {"messages": [{"role": "assistant", "content": [{"type": "text", "text": tekst}]}],
+            "pending_tools": [], "turns": state.get("turns", 0) + 1, "afgekapt": False, "sjabloon_nu": False,
+            "corrected": True, "sjabloon_gevraagd": True, "answer": tekst, **extra}
+
+
+def _vroeg_slot(b: Bouw, state: State) -> dict[str, Any] | None:
+    """De gevallen waarin de code de beurt afsluit vóór een modelronde; None als het model aan de beurt is."""
     if voorbij_laatste(b, state):
         # Een subagent na zijn laatste ronde, of over zijn rondegrens of plafond (een geweigerd rapport in de laatste
         # ronde): geen modelronde meer, de code sluit af met wat hij las (meting bundel 115: elk kind 9 aanroepen).
-        return {"messages": [{"role": "assistant", "content": [{"type": "text", "text": SUBAGENT_AFGESLOTEN}]}],
-                "pending_tools": [], "turns": state.get("turns", 0) + 1, "afgekapt": False, "sjabloon_nu": False,
-                "corrected": True, "sjabloon_gevraagd": True, "answer": SUBAGENT_AFGESLOTEN, "afgesloten": True}
+        return _slot_uit_code(state, SUBAGENT_AFGESLOTEN, afgesloten=True)
     if not state.get("opdracht") and (tekst := zonder_rapport(state.get("subagenten") or [])):
         # Geen subagent gaf een rapport (de code sloot af, of hij rondde niet af): de beurt eindigt met tekst uit code,
         # wat er gelezen is en een vraag om het kleiner te maken. Geen modelronde: die schreef samenvattingen die nergens
         # op rustten (meting bundel 117, D01: zeven, geen enkele klopte, en toch *gegrond*).
-        return {"messages": [{"role": "assistant", "content": [{"type": "text", "text": tekst}]}],
-                "pending_tools": [], "turns": state.get("turns", 0) + 1, "afgekapt": False, "sjabloon_nu": False,
-                "corrected": True, "sjabloon_gevraagd": True, "answer": tekst}
+        return _slot_uit_code(state, tekst)
     if not state.get("opdracht") and open_vraag(state.get("subagenten") or []):
         # Een subagent wacht op een antwoord van de jurist (ADR-016 §A4): de beurt eindigt met zijn vraag als kaart
         # (`finalize_node`), en daarvoor alleen een zin uit code. Een antwoord van de centrale agent had geen gelezen
         # stukken onder zich (meting bundel 116, D01: samenvattingen van uitspraken die niemand las, toch *gegrond*).
-        return {"messages": [{"role": "assistant", "content": [{"type": "text", "text": VRAAG_VAN_SUBAGENT}]}],
-                "pending_tools": [], "turns": state.get("turns", 0) + 1, "afgekapt": False, "sjabloon_nu": False,
-                "corrected": True, "sjabloon_gevraagd": True, "answer": VRAAG_VAN_SUBAGENT}
-    # Alleen bij de eerste beurt: daarna is elke ronde al herkenbaar aan de graafbevragingen, en
-    # zou dit bij elke tool-lus opnieuw voorbijkomen.
-    # Niet bij de centrale agent en niet bij een subagent: hun ingang zei al wat Lex doet ("bekijkt de vraag", "werkt als
-    # subagent"), en welke bronnen hij gebruikt, zeggen de toolstappen (ADR-016 §A7: twee "zoekt"-regels vóór de eerste tool).
-    # De agent van deze beurt (ADR-016): het profiel bepaalt de systeemtekst, de tools, de sjablonen, het model en de
-    # rol, en de agent doet de modelaanroep. ADR-013: staat er een connector aan die het profiel noemt, dan krijgt elk
-    # sjabloon het veld voor bronnen naast de wet (het subsjabloon) en is er het eigen sjabloon `antwoord_extern`.
-    agent = agent_van(state)
-    # De regel noemt alleen de bronnen die déze agent kan gebruiken: de connectors die aanstaan én in zijn profiel staan,
-    # en zonder zo'n connector geen regel (de toolstappen zeggen dan waar hij kijkt). Eerst stonden alle aangezette
-    # bronnen erin, ook bij de ophaal-agent van de annotatieroute die alleen de wetgeving leest (acceptatie 24 nov 2026).
-    if (not state.get("turns") and state.get("specialist") not in (CENTRAAL, CENTRAAL_BREED) and not state.get("opdracht")
-            and (eigen := bronstand_eigen(state.get("bronstand"), agent.profiel.connectors))):
-        _stap(writer, "Lex", f"zoekt in {bronstand_waar(eigen)}", route=state.get("specialist") or DEFAULT_SPECIALIST)
-    # De annotatie-route draait de agent⇄tools-lus als OPHAAL-agent (retrieval-specialist): hij
-    # vindt de exacte bepaling. De JAS-annotatie gebeurt daarna in annoteer_node (pure LLM-call).
-    spec_naam = "retrieval" if state.get("specialist") == "annotatie" else state.get("specialist")
-    extern_aan = bool(agent.extern(state.get("bronstand")))
-    sjablonen = agent.sjablonen(state.get("bronstand"))
-    stabiel = agent.systeemtekst
+        return _slot_uit_code(state, VRAAG_VAN_SUBAGENT)
+    return None
+
+
+def _variabele_context(b: Bouw, state: State, extern_aan: bool) -> str:
+    """De context van deze beurt: wat per beurt verschilt en dus na het cachepunt staat."""
     variabel = ""
     if state.get("plan"):
         variabel += f"AANPAK (door jou gepland):\n{state['plan']}"
@@ -126,11 +112,11 @@ def agent_node(b: Bouw, state: State) -> dict[str, Any]:
         # de code daarna alsnog om het sjabloon: elk antwoord na een vondst werd twee keer geschreven (iteratie
         # wetgeving_live ronde 4: ~20–25k tokens per vraag, bij alle connectors).
         variabel += AFRONDEN_EXTERN.format(extern=EXTERN)
+    return variabel
 
-    # De annotatie-worker produceert JSON, geen leesbaar antwoord – díe narratie tonen we niet
-    # (annoteer_node emit straks een korte samenvatting).
-    narratie_tonen = state.get("specialist") != "annotatie"
-    historie = _schoon_messages(state["messages"])
+
+def _modelverzoek(b: Bouw, state: State, historie: list[dict[str, Any]], stabiel: str, variabel: str):
+    """Wat de modelronde krijgt: (systeem, venster, cachepunten op de berichten, meetkader, reden van een laatste ronde)."""
     # Historie begrenzen (tegen onbegrensde promptgroei in een lange sessie); state blijft heel.
     venster = _trim_messages(historie, b.settings.max_history_chars, state.get("question", ""))
     telling = venster_telling(historie, venster)
@@ -175,10 +161,12 @@ def agent_node(b: Bouw, state: State) -> dict[str, Any]:
         # vroeg het model nog een tool, die het vangnet hieronder liet vallen, en werd zijn tussenzin het antwoord
         # (acceptatie 24 nov 2026, 20 rondes: "Laat me de overige halen.").
         venster = met_laatste_ronde(venster, "rondegrens", tekst=AFRONDEN_OP_DE_GRENS)
-    final = agent.ronde(b.llm, b.settings, systeem=systeem, berichten=venster, berichtpunten=berichtpunten,
-                        bronnen=state.get("bronnen"), bronstand=state.get("bronstand"), kader=meetkader,
-                        werkgebied=bool(state.get("werkgebied_id")))
+    return systeem, venster, berichtpunten, meetkader, laatste
 
+
+def _aanroepen(state: State, final: Any, sjablonen: Any, agent: Any):
+    """De tool-aanroepen en tekst van de modelronde, na de regels voor sjablonen, overdracht, weigering en afkappen:
+    (tool_uses, text_parts, sjabloontelling, afgekapt)."""
     tool_uses, text_parts = _parse_final(final)
     telling: dict[str, Any] = {}
     if not tool_uses and sjablonen and (aanroep := sjabloon_uit_tekst(text_parts, sjablonen)):
@@ -210,12 +198,16 @@ def agent_node(b: Bouw, state: State) -> dict[str, Any]:
         tool_uses = []
         if not any(p and p.strip() for p in text_parts):
             text_parts = [AFGEKAPT_ZONDER_TEKST]
+    return tool_uses, text_parts, telling, afgekapt
 
-    # max_turns-vangnet: op de laatste toegestane beurt geen openstaande tool_use persisteren.
-    # Anders belandt er een assistant(tool_use) zónder tool_result in de checkpointer (orphan →
-    # de volgende beurt in dezelfde conversatie crasht op Anthropic 400) én blijft het antwoord
-    # leeg. Laat de tools dan vallen en lever een net eind-antwoord (desnoods een korte melding).
-    # Een sjabloon mag de laatste beurt nog afronden, maar een sjabloon dat onvulbaar blijft mag er niet voorbij.
+
+def _binnen_de_grens(b: Bouw, state: State, tool_uses: list[dict[str, Any]], text_parts: list[str], laatste: str):
+    """Het max_turns-vangnet en de laatste ronde van een subagent: (tool_uses, text_parts, afgesloten).
+
+    Op de laatste toegestane beurt geen openstaande tool_use persisteren. Anders belandt er een assistant(tool_use)
+    zónder tool_result in de checkpointer (orphan → de volgende beurt in dezelfde conversatie crasht op Anthropic 400)
+    én blijft het antwoord leeg. Laat de tools dan vallen en lever een net eind-antwoord (desnoods een korte melding).
+    Een sjabloon mag de laatste beurt nog afronden, maar een sjabloon dat onvulbaar blijft mag er niet voorbij."""
     grens = max_rondes(b.settings, state)
     limiet = grens if tool_uses and tool_uses[0]["name"] in SJABLONEN else grens - 1
     afgesloten = False
@@ -230,6 +222,184 @@ def agent_node(b: Bouw, state: State) -> dict[str, Any]:
             text_parts = [
                 "Ik kon deze vraag niet binnen de beurtlimiet afronden; stel 'm eventueel gerichter."
             ]
+    return tool_uses, text_parts, afgesloten
+
+
+def _als_aanroep(upd: dict[str, Any], state: State, aanroep: dict[str, Any]) -> dict[str, Any]:
+    """De ronde wordt één sjabloonaanroep die de code zelf opstelde (een omzetting): geen modelronde meer."""
+    upd["messages"] = [{"role": "assistant", "content": [
+        {"type": "tool_use", "id": aanroep["id"], "name": aanroep["name"], "input": aanroep["input"]}]}]
+    upd["pending_tools"] = [aanroep]
+    upd.update(tel_sjabloon({**state, **upd}, "omgezet"))
+    return upd
+
+
+def _lijst_in_tekst(state: State, upd: dict[str, Any], tekst: str, gevonden: dict[str, list[tuple[str, str]]],
+                    sjablonen: Any, assistant_content: list[dict[str, Any]], spec_naam: str | None) -> dict[str, Any] | None:
+    """Een lijst gevonden stukken in tekst: omzetten naar het sjabloon, of één keer om het sjabloon vragen. None als de
+    tekst het antwoord blijft."""
+    lijst = bool(gevonden) and heeft_lijst(tekst)
+    if lijst and (omzetting := lijst_omzetten(tekst, gevonden, sjablonen, controletrace(state))) is not None:
+        # Een lijst gevonden stukken in tekst zet de code zelf om naar het sjabloon: de stukken die de lijst noemt, met
+        # de rest van de tekst als kort antwoord. Het herhaalverzoek kostte de hele context opnieuw en zette er soms
+        # stukken bij die niet gevraagd waren (iteratie wetgeving_live ronde 5: I01 en I14 elk een ronde van ~25k, I12
+        # 25 paragrafen en twee weigeringen, 213k).
+        soort, aanroep = omzetting
+        logger.info("lijst in tekst", extra={"categorie": "functioneel", "run_id": state.get("run_id", ""),
+                                             "specialist": spec_naam, "uitkomst": soort,
+                                             "stukken": len((aanroep or {}).get("input", {}).get("stukken") or [])})
+        if aanroep is not None:
+            return _als_aanroep(upd, state, aanroep)
+        lijst = False  # een opbouw of een lijst zonder stukken: de tekst is het antwoord
+        upd.update(tel_sjabloon({**state, **upd}, "lijst_aangenomen"))
+    if not lijst:
+        return None
+    # Eén keer per beurt: een lijst gevonden stukken in tekst mist de links, de zoekvraag en het totaal uit de code.
+    # Alleen bij een lijst: tekst zonder lijst is een geldig antwoord, en een tweede ronde kostte de hele context
+    # opnieuw. Het verzoek noemt de stukken die de lijst noemt, zodat er geen lijst bij komt die niet gevraagd is
+    # (iteratie wetgeving_live ronde 4, I13 en I30: 25 en 17 artikelen onder een opbouw en een telling).
+    genoemd = genoemde_stukken(tekst, gevonden)
+    logger.info("sjabloon gevraagd", extra={"categorie": "functioneel", "run_id": state.get("run_id", ""),
+                                            "specialist": spec_naam, "zoektools": sorted(gevonden),
+                                            "genoemd": len(genoemd)})
+    upd["messages"] = [{"role": "assistant", "content": assistant_content},
+                       {"role": "user", "content": sjabloon_gevraagd(sorted(gevonden), sorted(sjablonen), genoemd)}]
+    upd.update(sjabloon_gevraagd=True, sjabloon_nu=True, **tel_sjabloon({**state, **upd}, "gevraagd"))
+    return upd
+
+
+def _ophalen_vragen(b: Bouw, state: State, upd: dict[str, Any], tekst: str,
+                    assistant_content: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """De ophaalstap van een annotatie die niets ophaalde en geen doel gaf: één keer per beurt terug."""
+    if state.get("specialist") != "annotatie" or state.get("ophalen_gevraagd") \
+            or state.get("turns", 0) + 1 >= max_rondes(b.settings, state) or ophaal_uitkomst(state, tekst):
+        return None
+    # De ophaalstap van een annotatie haalde in deze beurt niets op en gaf geen doel: hij las in het gesprek dat de
+    # bepaling al geannoteerd was (acceptatie 23 nov 2026, dezelfde opdracht twee keer: "Ongeldig BWB-id"). Het gesprek
+    # is geen ophaling, en of er iets te hergebruiken is, toetst de keten zelf. Eén keer per beurt terug.
+    logger.info("ophalen gevraagd", extra={"categorie": "functioneel", "run_id": state.get("run_id", "")})
+    upd["messages"] = [{"role": "assistant", "content": assistant_content or [{"type": "text", "text": "…"}]},
+                       {"role": "user", "content": OPHALEN_GEVRAAGD}]
+    upd.update(ophalen_gevraagd=True, ophalen_nu=True)
+    return upd
+
+
+def _regels_omzetten(state: State, upd: dict[str, Any], tekst: str, sjablonen: Any) -> dict[str, Any] | None:
+    """De leesroute voor afleidingsregels: de tekst wordt het korte antwoord van `antwoord_regels`."""
+    if not state.get("regels_lezen") or "antwoord_regels" not in sjablonen or state.get("corrected"):
+        return None
+    # De leesroute voor afleidingsregels (laatste meting na #1797: `sjabloon.gemist` in beide runs): de tekst wordt
+    # het korte antwoord van `antwoord_regels`, en de code zet de regels erbij uit de api. Geen modelronde.
+    from ..sjablonen.regels import omzetting as regel_omzetting
+    if (aanroep := regel_omzetting(zonder_aanloop(tekst)[0], controletrace(state))) is None:
+        return None
+    logger.info("regelantwoord omgezet", extra={"categorie": "functioneel", "run_id": state.get("run_id", ""),
+                                                "regels": len(aanroep["input"]["regels"])})
+    return _als_aanroep(upd, state, aanroep)
+
+
+def _begrensd(state: State, antwoord: str) -> str:
+    """Het antwoord van een leesroute (annotaties of begrippen), begrensd tot wat de tools vonden."""
+    if state.get("annotaties_lezen"):
+        begrensd = begrens_antwoord(antwoord, state.get("source_trace", []))
+        if begrensd != antwoord:
+            # Wél melden, anders gebeurt dit volledig stil: in de logs staat dan alleen
+            # "antwoord klaar". NIET in `messages` schrijven – die historie gaat via de
+            # checkpointer mee naar de volgende beurt, en dan leest het model zijn eigen
+            # "ik kon niet raadplegen" als vaststaand feit en probeert het niet opnieuw.
+            logger.warning(
+                "leesroute: antwoord begrensd",
+                extra={"categorie": "functioneel", "run_id": state.get("run_id", ""),
+                       "annotatietools": sum(1 for naam, _ in state.get("source_trace", [])
+                                             if naam in ANNOTATIE_TOOL_NAMEN)},
+            )
+        return begrensd
+    if state.get("begrippen_lezen") or alleen_begrippen_gezocht(state.get("source_trace", [])):
+        begrensd = begrens_begrippen_antwoord(antwoord, state.get("source_trace", []))
+        if begrensd != antwoord:
+            logger.warning("leesroute begrippen: antwoord begrensd",
+                           extra={"categorie": "functioneel", "run_id": state.get("run_id", "")})
+        return begrensd
+    return antwoord
+
+
+def _eindantwoord(writer: Any, state: State, upd: dict[str, Any], text_parts: list[str],
+                  assistant_content: list[dict[str, Any]], gevonden: dict[str, list[tuple[str, str]]],
+                  sjablonen: Any, spec_naam: str | None) -> dict[str, Any]:
+    """De tool-loze beurt is het eindantwoord. Het gaat de state in en pas in `finalize_node` naar de jurist: `verify`
+    kan het nog afkeuren."""
+    if gevonden and not (upd.get("sjabloon_telling") or {}).get("lijst_aangenomen"):
+        logger.info("tekst zonder lijst aangenomen", extra={"categorie": "functioneel", "run_id": state.get("run_id", ""),
+                                                            "specialist": spec_naam, "zoektools": sorted(gevonden)})
+        upd.update(tel_sjabloon({**state, **upd}, "tekst_zonder_lijst"))
+    elif sjablonen and not state.get("corrected"):
+        logger.info("sjabloon gemist", extra={"categorie": "functioneel", "run_id": state.get("run_id", ""), "specialist": spec_naam})
+        upd.update(tel_sjabloon({**state, **upd}, "gemist"))
+    antwoord = _begrensd(state, "\n\n".join(p for p in text_parts if p))
+    # Vóór de controle: een bijna-letterlijk citaat (hoofdletter, punt binnen de aanhalingstekens)
+    # wordt de brontekst. Anders volgde er een volledige correctieronde voor een afwijking die
+    # mechanisch te herstellen is.
+    antwoord, hersteld = herstel_citaten(antwoord, controletrace(state))
+    # Een eigen kanttekening als blokcitaat ("> Let op: …") lijkt een citaat uit de bron (ronde 6, I28): de vorm valt weg,
+    # de tekst blijft. Ook in de historie, zodat een vervolgbeurt hem niet als citaat leest.
+    antwoord, ontcitaat = kanttekening_als_tekst(antwoord, controletrace(state))
+    # Procestaal boven een scheidingslijn ("Nu heb ik … Ik kan het antwoord nu opbouwen. ---") is geen antwoord
+    # (nameting #1274, K07): ze gaat naar het denkproces, niet naar de jurist en niet de historie in.
+    antwoord, aanloop = zonder_aanloop(antwoord)
+    if aanloop:
+        writer({"type": "reason", "content": aanloop + "\n\n"})
+    if ontcitaat:
+        logger.info("blokcitaat zonder bron als tekst", extra={"categorie": "functioneel",
+                                                               "run_id": state.get("run_id", ""), "aantal": ontcitaat})
+    if hersteld:
+        _stap(writer, "Controle", f"{len(hersteld)} citaat letterlijk gemaakt naar de bron"
+              if len(hersteld) == 1 else f"{len(hersteld)} citaten letterlijk gemaakt naar de bron")
+    if hersteld or ontcitaat or aanloop:
+        # Ook in de historie: de volgende beurt bouwt voort op het herstelde antwoord.
+        assistant_content = [{**blok, "text": zonder_aanloop(kanttekening_als_tekst(
+                                 herstel_citaten(blok["text"], controletrace(state))[0], controletrace(state))[0])[0]}
+                             if blok.get("type") == "text" else blok for blok in assistant_content]
+        upd["messages"] = [{"role": "assistant", "content": assistant_content}]
+    upd["answer"] = antwoord
+    return upd
+
+
+def agent_node(b: Bouw, state: State) -> dict[str, Any]:
+    writer = get_stream_writer()
+    if (slot := _vroeg_slot(b, state)) is not None:
+        return slot
+    # Alleen bij de eerste beurt: daarna is elke ronde al herkenbaar aan de graafbevragingen, en
+    # zou dit bij elke tool-lus opnieuw voorbijkomen.
+    # Niet bij de centrale agent en niet bij een subagent: hun ingang zei al wat Lex doet ("bekijkt de vraag", "werkt als
+    # subagent"), en welke bronnen hij gebruikt, zeggen de toolstappen (ADR-016 §A7: twee "zoekt"-regels vóór de eerste tool).
+    # De agent van deze beurt (ADR-016): het profiel bepaalt de systeemtekst, de tools, de sjablonen, het model en de
+    # rol, en de agent doet de modelaanroep. ADR-013: staat er een connector aan die het profiel noemt, dan krijgt elk
+    # sjabloon het veld voor bronnen naast de wet (het subsjabloon) en is er het eigen sjabloon `antwoord_extern`.
+    agent = agent_van(state)
+    # De regel noemt alleen de bronnen die déze agent kan gebruiken: de connectors die aanstaan én in zijn profiel staan,
+    # en zonder zo'n connector geen regel (de toolstappen zeggen dan waar hij kijkt). Eerst stonden alle aangezette
+    # bronnen erin, ook bij de ophaal-agent van de annotatieroute die alleen de wetgeving leest (acceptatie 24 nov 2026).
+    if (not state.get("turns") and state.get("specialist") not in (CENTRAAL, CENTRAAL_BREED) and not state.get("opdracht")
+            and (eigen := bronstand_eigen(state.get("bronstand"), agent.profiel.connectors))):
+        _stap(writer, "Lex", f"zoekt in {bronstand_waar(eigen)}", route=state.get("specialist") or DEFAULT_SPECIALIST)
+    # De annotatie-route draait de agent⇄tools-lus als OPHAAL-agent (retrieval-specialist): hij
+    # vindt de exacte bepaling. De JAS-annotatie gebeurt daarna in annoteer_node (pure LLM-call).
+    spec_naam = "retrieval" if state.get("specialist") == "annotatie" else state.get("specialist")
+    extern_aan = bool(agent.extern(state.get("bronstand")))
+    sjablonen = agent.sjablonen(state.get("bronstand"))
+    variabel = _variabele_context(b, state, extern_aan)
+
+    # De annotatie-worker produceert JSON, geen leesbaar antwoord – díe narratie tonen we niet
+    # (annoteer_node emit straks een korte samenvatting).
+    narratie_tonen = state.get("specialist") != "annotatie"
+    historie = _schoon_messages(state["messages"])
+    systeem, venster, berichtpunten, meetkader, laatste = _modelverzoek(b, state, historie, agent.systeemtekst, variabel)
+    final = agent.ronde(b.llm, b.settings, systeem=systeem, berichten=venster, berichtpunten=berichtpunten,
+                        bronnen=state.get("bronnen"), bronstand=state.get("bronstand"), kader=meetkader,
+                        werkgebied=bool(state.get("werkgebied_id")))
+
+    tool_uses, text_parts, telling, afgekapt = _aanroepen(state, final, sjablonen, agent)
+    tool_uses, text_parts, afgesloten = _binnen_de_grens(b, state, tool_uses, text_parts, laatste)
 
     # Een ronde die afrondt met een sjabloon is het antwoord, geen narratie: wat het model ernaast schreef, zegt het
     # sjabloon opnieuw. Het gaat niet naar het denkproces en niet de historie in (die krijgt de tekst van het sjabloon,
@@ -265,116 +435,15 @@ def agent_node(b: Bouw, state: State) -> dict[str, Any]:
         upd["source_trace"] = [*eerder, *(state.get("source_trace") or [])]
     gevonden = _gevonden_zonder_sjabloon(b, state) if not tool_uses and sjablonen else {}
     tekst = "\n\n".join(p for p in text_parts if p)
-    lijst = bool(gevonden) and heeft_lijst(tekst)
-    if lijst and (omzetting := lijst_omzetten(tekst, gevonden, sjablonen, controletrace(state))) is not None:
-        # Een lijst gevonden stukken in tekst zet de code zelf om naar het sjabloon: de stukken die de lijst noemt, met
-        # de rest van de tekst als kort antwoord. Het herhaalverzoek kostte de hele context opnieuw en zette er soms
-        # stukken bij die niet gevraagd waren (iteratie wetgeving_live ronde 5: I01 en I14 elk een ronde van ~25k, I12
-        # 25 paragrafen en twee weigeringen, 213k).
-        soort, aanroep = omzetting
-        logger.info("lijst in tekst", extra={"categorie": "functioneel", "run_id": state.get("run_id", ""),
-                                             "specialist": spec_naam, "uitkomst": soort,
-                                             "stukken": len((aanroep or {}).get("input", {}).get("stukken") or [])})
-        if aanroep is not None:
-            upd["messages"] = [{"role": "assistant", "content": [
-                {"type": "tool_use", "id": aanroep["id"], "name": aanroep["name"], "input": aanroep["input"]}]}]
-            upd["pending_tools"] = [aanroep]
-            upd.update(tel_sjabloon({**state, **upd}, "omgezet"))
-            return upd
-        lijst = False  # een opbouw of een lijst zonder stukken: de tekst is het antwoord
-        upd.update(tel_sjabloon({**state, **upd}, "lijst_aangenomen"))
-    if lijst:
-        # Eén keer per beurt: een lijst gevonden stukken in tekst mist de links, de zoekvraag en het totaal uit de code.
-        # Alleen bij een lijst: tekst zonder lijst is een geldig antwoord, en een tweede ronde kostte de hele context
-        # opnieuw. Het verzoek noemt de stukken die de lijst noemt, zodat er geen lijst bij komt die niet gevraagd is
-        # (iteratie wetgeving_live ronde 4, I13 en I30: 25 en 17 artikelen onder een opbouw en een telling).
-        genoemd = genoemde_stukken(tekst, gevonden)
-        logger.info("sjabloon gevraagd", extra={"categorie": "functioneel", "run_id": state.get("run_id", ""),
-                                                "specialist": spec_naam, "zoektools": sorted(gevonden),
-                                                "genoemd": len(genoemd)})
-        upd["messages"] = [{"role": "assistant", "content": assistant_content},
-                           {"role": "user", "content": sjabloon_gevraagd(sorted(gevonden), sorted(sjablonen), genoemd)}]
-        upd.update(sjabloon_gevraagd=True, sjabloon_nu=True, **tel_sjabloon({**state, **upd}, "gevraagd"))
+    if (klaar := _lijst_in_tekst(state, upd, tekst, gevonden, sjablonen, assistant_content, spec_naam)) is not None:
+        return klaar
+    if tool_uses:
         return upd
-    if not tool_uses and state.get("specialist") == "annotatie" and not state.get("ophalen_gevraagd") \
-            and state.get("turns", 0) + 1 < max_rondes(b.settings, state) and not ophaal_uitkomst(state, tekst):
-        # De ophaalstap van een annotatie haalde in deze beurt niets op en gaf geen doel: hij las in het gesprek dat de
-        # bepaling al geannoteerd was (acceptatie 23 nov 2026, dezelfde opdracht twee keer: "Ongeldig BWB-id"). Het gesprek
-        # is geen ophaling, en of er iets te hergebruiken is, toetst de keten zelf. Eén keer per beurt terug.
-        logger.info("ophalen gevraagd", extra={"categorie": "functioneel", "run_id": state.get("run_id", "")})
-        upd["messages"] = [{"role": "assistant", "content": assistant_content or [{"type": "text", "text": "…"}]},
-                           {"role": "user", "content": OPHALEN_GEVRAAGD}]
-        upd.update(ophalen_gevraagd=True, ophalen_nu=True)
-        return upd
-    if not tool_uses and state.get("regels_lezen") and "antwoord_regels" in sjablonen and not state.get("corrected"):
-        # De leesroute voor afleidingsregels (laatste meting na #1797: `sjabloon.gemist` in beide runs): de tekst wordt
-        # het korte antwoord van `antwoord_regels`, en de code zet de regels erbij uit de api. Geen modelronde.
-        from ..sjablonen.regels import omzetting as regel_omzetting
-        if (aanroep := regel_omzetting(zonder_aanloop(tekst)[0], controletrace(state))) is not None:
-            logger.info("regelantwoord omgezet", extra={"categorie": "functioneel", "run_id": state.get("run_id", ""),
-                                                        "regels": len(aanroep["input"]["regels"])})
-            upd["messages"] = [{"role": "assistant", "content": [
-                {"type": "tool_use", "id": aanroep["id"], "name": aanroep["name"], "input": aanroep["input"]}]}]
-            upd["pending_tools"] = [aanroep]
-            upd.update(tel_sjabloon({**state, **upd}, "omgezet"))
-            return upd
-    if not tool_uses:
-        if gevonden and not (upd.get("sjabloon_telling") or {}).get("lijst_aangenomen"):
-            logger.info("tekst zonder lijst aangenomen", extra={"categorie": "functioneel", "run_id": state.get("run_id", ""),
-                                                                "specialist": spec_naam, "zoektools": sorted(gevonden)})
-            upd.update(tel_sjabloon({**state, **upd}, "tekst_zonder_lijst"))
-        elif sjablonen and not state.get("corrected"):
-            logger.info("sjabloon gemist", extra={"categorie": "functioneel", "run_id": state.get("run_id", ""), "specialist": spec_naam})
-            upd.update(tel_sjabloon({**state, **upd}, "gemist"))
-        # De tool-loze beurt is het eindantwoord. Het gaat de state in en pas in `finalize_node` naar
-        # de jurist: `verify` kan het nog afkeuren.
-        antwoord = "\n\n".join(p for p in text_parts if p)
-        if state.get("annotaties_lezen"):
-            begrensd = begrens_antwoord(antwoord, state.get("source_trace", []))
-            if begrensd != antwoord:
-                # Wél melden, anders gebeurt dit volledig stil: in de logs staat dan alleen
-                # "antwoord klaar". NIET in `messages` schrijven – die historie gaat via de
-                # checkpointer mee naar de volgende beurt, en dan leest het model zijn eigen
-                # "ik kon niet raadplegen" als vaststaand feit en probeert het niet opnieuw.
-                logger.warning(
-                    "leesroute: antwoord begrensd",
-                    extra={"categorie": "functioneel", "run_id": state.get("run_id", ""),
-                           "annotatietools": sum(1 for naam, _ in state.get("source_trace", [])
-                                                 if naam in ANNOTATIE_TOOL_NAMEN)},
-                )
-            antwoord = begrensd
-        elif state.get("begrippen_lezen") or alleen_begrippen_gezocht(state.get("source_trace", [])):
-            begrensd = begrens_begrippen_antwoord(antwoord, state.get("source_trace", []))
-            if begrensd != antwoord:
-                logger.warning("leesroute begrippen: antwoord begrensd",
-                               extra={"categorie": "functioneel", "run_id": state.get("run_id", "")})
-            antwoord = begrensd
-        # Vóór de controle: een bijna-letterlijk citaat (hoofdletter, punt binnen de aanhalingstekens)
-        # wordt de brontekst. Anders volgde er een volledige correctieronde voor een afwijking die
-        # mechanisch te herstellen is.
-        antwoord, hersteld = herstel_citaten(antwoord, controletrace(state))
-        # Een eigen kanttekening als blokcitaat ("> Let op: …") lijkt een citaat uit de bron (ronde 6, I28): de vorm valt weg,
-        # de tekst blijft. Ook in de historie, zodat een vervolgbeurt hem niet als citaat leest.
-        antwoord, ontcitaat = kanttekening_als_tekst(antwoord, controletrace(state))
-        # Procestaal boven een scheidingslijn ("Nu heb ik … Ik kan het antwoord nu opbouwen. ---") is geen antwoord
-        # (nameting #1274, K07): ze gaat naar het denkproces, niet naar de jurist en niet de historie in.
-        antwoord, aanloop = zonder_aanloop(antwoord)
-        if aanloop:
-            writer({"type": "reason", "content": aanloop + "\n\n"})
-        if ontcitaat:
-            logger.info("blokcitaat zonder bron als tekst", extra={"categorie": "functioneel",
-                                                                   "run_id": state.get("run_id", ""), "aantal": ontcitaat})
-        if hersteld:
-            _stap(writer, "Controle", f"{len(hersteld)} citaat letterlijk gemaakt naar de bron"
-                  if len(hersteld) == 1 else f"{len(hersteld)} citaten letterlijk gemaakt naar de bron")
-        if hersteld or ontcitaat or aanloop:
-            # Ook in de historie: de volgende beurt bouwt voort op het herstelde antwoord.
-            assistant_content = [{**blok, "text": zonder_aanloop(kanttekening_als_tekst(
-                                     herstel_citaten(blok["text"], controletrace(state))[0], controletrace(state))[0])[0]}
-                                 if blok.get("type") == "text" else blok for blok in assistant_content]
-            upd["messages"] = [{"role": "assistant", "content": assistant_content}]
-        upd["answer"] = antwoord
-    return upd
+    if (klaar := _ophalen_vragen(b, state, upd, tekst, assistant_content)) is not None:
+        return klaar
+    if (klaar := _regels_omzetten(state, upd, tekst, sjablonen)) is not None:
+        return klaar
+    return _eindantwoord(writer, state, upd, text_parts, assistant_content, gevonden, sjablonen, spec_naam)
 
 #: Het afronden als er een bron naast de wet aanstaat; in de context van de beurt (`met_beurtcontext`), na de historie.
 AFRONDEN_EXTERN = (
