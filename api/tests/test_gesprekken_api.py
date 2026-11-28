@@ -321,6 +321,21 @@ async def test_hetzelfde_run_id_levert_nooit_een_tweede_bericht(client):
     assert len([b for b in gesprek.berichten if b.run_id == "run-abc"]) == 1
 
 
+async def test_run_id_na_veel_berichten_en_in_een_ander_gesprek(client):
+    """Review api, 28 nov 2026: een late herhaling na meer dan twintig berichten, dezelfde run_id in een ander gesprek en
+    een te lange run_id gaven een 500."""
+    gid, ander = await _maak(client), await _maak(client)
+    eerste = await client.post(f"{BASIS}/{gid}/berichten", json={"rol": "assistant", "run_id": "run-laat"}, headers=A)
+    for i in range(25):
+        await client.post(f"{BASIS}/{gid}/berichten", json={"rol": "user", "tekst": f"vraag {i}"}, headers=A)
+    later = await client.post(f"{BASIS}/{gid}/berichten", json={"rol": "assistant", "run_id": "run-laat"}, headers=A)
+    assert later.status_code == 201 and later.json()["id"] == eerste.json()["id"]
+    elders = await client.post(f"{BASIS}/{ander}/berichten", json={"rol": "assistant", "run_id": "run-laat"}, headers=A)
+    assert elders.status_code == 409 and elders.json()["detail"]["fout"] == "run_id_elders"
+    te_lang = await client.post(f"{BASIS}/{gid}/berichten", json={"rol": "assistant", "run_id": "r" * 65}, headers=A)
+    assert te_lang.status_code == 422
+
+
 async def test_berichten_zonder_run_id_blijven_naast_elkaar_bestaan(client):
     """De index is partieel: alleen niet-lege run_ids zijn uniek. Vragen van de gebruiker dragen er
     geen, en die mogen er zoveel zijn als je wilt."""

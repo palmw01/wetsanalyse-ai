@@ -308,3 +308,19 @@ async def test_een_hartslag_zet_een_wachtende_delegatie_niet_terug_op_loopt(clie
     # Op een afgeronde delegatie is een hartslag geen fout.
     await client.patch(f"{D}/{d['id']}", json={"status": "klaar", "uitkomst": {}})
     assert (await client.patch(f"{D}/{d['id']}", json={"status": "loopt", "hartslag": True})).status_code == 200
+
+
+async def test_een_subagent_ziet_alleen_zijn_eigenaar(client):
+    """Een subagent komt uit een gesprek van één gebruiker: een collega in hetzelfde werkgebied ziet zijn opdracht niet
+    (review api, 28 nov 2026). Een regie blijft gedeeld, zoals het werkgebied."""
+    wg = await _nieuw(client)
+    gb = await _gesprek(client, headers=B, werkgebied_id=wg["id"])
+    sub = (await _subagent(client, gb, headers=B, werkgebied_id=wg["id"])).json()
+    g = await _gesprek(client, werkgebied_id=wg["id"])
+    regie = (await _start(client, wg, g)).json()
+    assert (await client.get(f"{D}/{sub['id']}")).status_code == 404
+    assert (await client.get(f"{D}/{sub['id']}", headers=B)).status_code == 200
+    assert [x["id"] for x in (await client.get(D, params={"werkgebied_id": wg["id"]})).json()] == [regie["id"]]
+    assert {x["id"] for x in (await client.get(D, headers=B, params={"werkgebied_id": wg["id"]})).json()} == {
+        regie["id"], sub["id"]}
+    assert (await client.get(f"{D}/{regie['id']}", headers=B)).status_code == 200

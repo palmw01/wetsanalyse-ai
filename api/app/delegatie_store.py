@@ -92,10 +92,21 @@ async def start(user_id: str, inv: DelegatieStart) -> Delegatie:
     return _delegatie(row)
 
 
-async def haal(delegatie_id: str) -> Delegatie:
+def _zichtbaar(user_id: str):
+    """Een regie hoort bij het werkgebied en is gedeeld; een subagent komt uit een gesprek van één gebruiker (zijn
+    opdracht en plan zijn afgeleid uit diens vraag), dus die ziet alleen de eigenaar. Gesprekken zijn per gebruiker."""
     t = db.delegaties
+    return or_(t.c.soort != "subagent", t.c.user_id == user_id)
+
+
+async def haal(delegatie_id: str, user_id: str | None = None) -> Delegatie:
+    """Eén delegatie; met `user_id` alleen als die gebruiker haar mag zien (anders 404, zodat het bestaan niet lekt)."""
+    t = db.delegaties
+    q = select(t).where(t.c.id == delegatie_id)
+    if user_id is not None:
+        q = q.where(_zichtbaar(user_id))
     async with db.get_engine().connect() as conn:
-        row = (await conn.execute(select(t).where(t.c.id == delegatie_id))).first()
+        row = (await conn.execute(q)).first()
     if row is None:
         raise HTTPException(404, f"Onbekende delegatie: {delegatie_id}")
     return _delegatie(row)
@@ -103,13 +114,14 @@ async def haal(delegatie_id: str) -> Delegatie:
 
 async def lijst(*, werkgebied_id: str | None = None, gesprek_id: str | None = None, user_id: str | None = None,
                 limit: int = 20) -> list[Delegatie]:
-    """De laatste delegaties in een werkgebied (gedeeld, zoals het werkgebied), of van een gesprek van de gebruiker."""
+    """De laatste delegaties in een werkgebied (een regie is gedeeld, zoals het werkgebied; een subagent alleen voor zijn
+    eigenaar), of van een gesprek van de gebruiker."""
     t = db.delegaties
     q = select(t)
     async with db.get_engine().connect() as conn:
         if werkgebied_id is not None:
             await _werkgebied_bestaat(conn, werkgebied_id)
-            q = q.where(t.c.werkgebied_id == werkgebied_id)
+            q = q.where(t.c.werkgebied_id == werkgebied_id, _zichtbaar(user_id or ""))
         if gesprek_id is not None:
             q = q.where(t.c.gesprek_id == gesprek_id, t.c.user_id == user_id)
         rows = (await conn.execute(q.order_by(t.c.gestart.desc(), t.c.id).limit(limit))).all()

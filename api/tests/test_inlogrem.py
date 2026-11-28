@@ -1,4 +1,4 @@
-"""De inlogrem op `/v1/auth/verify` (SEC-4): alleen missers tellen, op (client-IP, userid), plus een globale teller.
+"""De inlogrem op `/v1/auth/verify` (SEC-4): alleen missers tellen, op (client-IP, userid), plus een teller per client-IP.
 
 Het IP komt uit `X-Client-IP`, en alleen van de frontend-client: van elke andere client is de header een bewering.
 """
@@ -115,7 +115,7 @@ async def test_de_2fa_stap_telt_alleen_een_foute_code(ac):
     assert (await _verify(ac, ip, password="", ticket=stap_a["ticket"], totp="000000")).status_code == 429
 
 
-def test_de_globale_rem_telt_missers_over_alle_sleutels(monkeypatch):
+def test_de_rem_per_ip_telt_missers_over_alle_userids(monkeypatch):
     from app import ratelimit
     from app.config import get_settings
 
@@ -126,9 +126,11 @@ def test_de_globale_rem_telt_missers_over_alle_sleutels(monkeypatch):
         plafond = 2 * ratelimit._LOGIN_GLOBAL_FACTOR
         for i in range(plafond):
             assert ratelimit.login_allowed(f"gebruiker{i}", "203.0.113.1") is not None
-        assert ratelimit.login_allowed("nog-een", "198.51.100.7") is None, "spraying raakt het globale plafond"
+        assert ratelimit.login_allowed("nog-een", "203.0.113.1") is None, "spraying vanaf één adres raakt het plafond"
         # Een geweigerde poging telt nergens: de sleutel bestaat niet eens.
-        assert ratelimit._login_sleutel("nog-een", "198.51.100.7") not in ratelimit._hits
+        assert ratelimit._login_sleutel("nog-een", "203.0.113.1") not in ratelimit._hits
+        # Een ander adres merkt niets van die spray: niemand sluit een ander buiten (review api, 28 nov 2026).
+        assert ratelimit.login_allowed("jurist", "198.51.100.7") is not None
 
         # Wat geen misser was, komt terug van het plafond.
         ratelimit.reset()
@@ -137,6 +139,41 @@ def test_de_globale_rem_telt_missers_over_alle_sleutels(monkeypatch):
             assert poging is not None
             ratelimit.login_telt_niet(poging)
         assert not ratelimit._hits
+    finally:
+        ratelimit.reset()
+        get_settings.cache_clear()
+
+
+def test_een_spray_over_veel_adressen_sluit_niemand_buiten(monkeypatch):
+    """De globale teller weigert niet meer: 600 missers over veel adressen laten een geldige login door."""
+    from app import ratelimit
+    from app.config import get_settings
+
+    monkeypatch.setenv("WETSANALYSE_RATE_LIMIT_MAX", "30")
+    get_settings.cache_clear()
+    ratelimit.reset()
+    try:
+        for i in range(30 * ratelimit._LOGIN_GLOBAL_FACTOR + 50):
+            assert ratelimit.login_allowed(f"nep{i}", f"10.0.{i // 250}.{i % 250}") is not None
+        assert ratelimit.login_allowed("jurist", "192.0.2.7") is not None
+    finally:
+        ratelimit.reset()
+        get_settings.cache_clear()
+
+
+def test_een_volle_tabel_sluit_de_login_niet(monkeypatch):
+    from app import ratelimit
+    from app.config import get_settings
+
+    monkeypatch.setenv("WETSANALYSE_RATE_LIMIT_MAX", "30")
+    monkeypatch.setattr(ratelimit, "_MAX_KEYS", 50)
+    get_settings.cache_clear()
+    ratelimit.reset()
+    try:
+        for i in range(200):
+            ratelimit.login_allowed(f"nep{i}", f"10.1.{i // 250}.{i % 250}")
+        assert len(ratelimit._hits) <= 50 + 3  # vóór het tellen maakt hij ruimte; één poging voegt hoogstens drie sleutels toe
+        assert ratelimit.login_allowed("jurist", "192.0.2.7") is not None
     finally:
         ratelimit.reset()
         get_settings.cache_clear()

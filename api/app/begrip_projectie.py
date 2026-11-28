@@ -35,6 +35,7 @@ import hashlib
 import json
 import logging
 import re
+import weakref
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -79,7 +80,8 @@ _ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
 _actief = False
 _taken: set[asyncio.Task] = set()
-_locks: dict[str, asyncio.Lock] = {}
+# Zwak: een slot leeft zolang iemand het vasthoudt of erop wacht, en verdwijnt daarna (anders één per id ooit).
+_locks: weakref.WeakValueDictionary[str, asyncio.Lock] = weakref.WeakValueDictionary()
 _geschreven: dict[str, str | None] = {}     # wat dit proces het laatst schreef (hash of weg)
 
 
@@ -516,6 +518,18 @@ def _register_statement(werkgebied_id: str, hash_: str | None) -> str:
             f"<{WA.schemaVersie}> {SCHEMA_VERSIE} }} }}")
 
 
+#: Hoe vaak een projectie opnieuw schrijft als de stand tijdens het schrijven veranderde. Daarna neemt de lus het mee.
+POGINGEN = 3
+
+
+async def _invoer_onder_slot(werkgebied_id: str) -> dict | None:
+    """De invoer van nu; het leesslot op het werkgebied wacht een lopende schrijftransactie af."""
+    async with db.get_engine().begin() as conn:
+        w = db.werkgebieden
+        await conn.execute(select(w.c.id).where(w.c.id == werkgebied_id).with_for_update(read=True))
+        return await invoer(conn, werkgebied_id)
+
+
 async def projecteer(werkgebied_id: str, zeker: bool = False) -> str:
     """Zet de graph van één werkgebied neer, of haalt hem weg als er niets (meer) te projecteren is.
     `geschreven` | `verwijderd` | `ongewijzigd`. Het leesslot op het werkgebied wacht een lopende
@@ -525,27 +539,35 @@ async def projecteer(werkgebied_id: str, zeker: bool = False) -> str:
     een ander werkgebiedveld of een dekkingsbesluit); `reconcile` schrijft altijd, want hij kijkt naar de
     graaf zelf."""
     async with _locks.setdefault(werkgebied_id, asyncio.Lock()):
-        async with db.get_engine().begin() as conn:
-            w = db.werkgebieden
-            await conn.execute(select(w.c.id).where(w.c.id == werkgebied_id).with_for_update(read=True))
-            inv = await invoer(conn, werkgebied_id)
-        stand = invoer_hash(inv) if inv is not None else None
-        if not zeker and werkgebied_id in _geschreven and _geschreven[werkgebied_id] == stand:
-            return "ongewijzigd"
-        async with httpx.AsyncClient(timeout=30) as client:
-            if inv is None:
-                r = await client.post(repo() + "/statements", data={"update": _register_statement(werkgebied_id, None)})
-                r.raise_for_status()
-                _geschreven[werkgebied_id] = None
-                return "verwijderd"
-            data = await asyncio.to_thread(lambda: bouw_graaf(inv).serialize(format="turtle").encode())
-            r = await client.put(repo() + "/rdf-graphs/service", params={"graph": str(graph_iri(werkgebied_id))},
-                                 content=data, headers={"Content-Type": "text/turtle"})
-            r.raise_for_status()
-            r = await client.post(repo() + "/statements", data={"update": _register_statement(werkgebied_id, stand)})
-            r.raise_for_status()
+        inv = await _invoer_onder_slot(werkgebied_id)
+        for poging in range(POGINGEN):
+            stand = invoer_hash(inv) if inv is not None else None
+            if poging == 0 and not zeker and werkgebied_id in _geschreven and _geschreven[werkgebied_id] == stand:
+                return "ongewijzigd"
+            async with httpx.AsyncClient(timeout=30) as client:
+                if inv is None:
+                    r = await client.post(repo() + "/statements",
+                                          data={"update": _register_statement(werkgebied_id, None)})
+                    r.raise_for_status()
+                else:
+                    data = await asyncio.to_thread(lambda inv=inv: bouw_graaf(inv).serialize(format="turtle").encode())
+                    r = await client.put(repo() + "/rdf-graphs/service", params={"graph": str(graph_iri(werkgebied_id))},
+                                         content=data, headers={"Content-Type": "text/turtle"})
+                    r.raise_for_status()
+                    r = await client.post(repo() + "/statements",
+                                          data={"update": _register_statement(werkgebied_id, stand)})
+                    r.raise_for_status()
             _geschreven[werkgebied_id] = stand
-    return "geschreven"
+            # Een andere replica kan intussen een nieuwere stand hebben geschreven die wij net overschreven: lees de
+            # stand opnieuw en schrijf nog eens als hij veranderde (zoals `graaf_projectie_v2.projecteer`). Alleen op
+            # Postgres: daar draaien replica's naast elkaar; één proces (SQLite, de tests) serialiseert al met `_locks`,
+            # en een extra transactie op de gedeelde testverbinding liep een gelijktijdig verzoek in de weg.
+            if db.get_engine().dialect.name != "postgresql":
+                break
+            inv = await _invoer_onder_slot(werkgebied_id)
+            if (invoer_hash(inv) if inv is not None else None) == stand:
+                break
+    return "verwijderd" if stand is None else "geschreven"
 
 
 _REGISTER_QUERY = f"""SELECT ?id ?hash ?g WHERE {{ GRAPH <{REGISTER}> {{
