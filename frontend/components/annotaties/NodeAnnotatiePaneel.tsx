@@ -7,7 +7,7 @@ import { LaadStand } from "@/components/ui/LaadStand";
 import { ARTEFACT_SOORT_LABEL } from "@/lib/artefact";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { DekkingOverzicht } from "@/components/annotaties/DekkingOverzicht";
 import { PrullenbakBlok } from "@/components/annotaties/Prullenbak";
@@ -44,6 +44,7 @@ import type { GraafOpties } from "@/components/graaf/useGraafStand";
 import { BronGraaf, WEERGAVE_TABS, WeergaveBalk, useBronGraaf, type Weergave } from "@/components/wettekst/BronGraaf";
 import { CENTRALE_KLASSEN } from "@/lib/jasRelaties";
 import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
+import { useBijWissel } from "@/lib/useBijWissel";
 import type { Onderwerp } from "@/lib/vraagLex";
 
 // sigma zit in `GraafTekenaar`, dat `Graaf` zelf lui laadt: pas als de tab opengaat.
@@ -88,38 +89,14 @@ export function NodeAnnotatiePaneel({ doel, extraDoelen, graaf, onWisselDoel, on
 }) {
   // De versiekiezer: `undefined` zolang hij nog kiest, `null` voor *Nu*, anders de versie die het paneel alleen-lezend
   // toont. De opname komt binnen via dezelfde opslag-haak als de rondleiding (`momentopnameOpslag`).
-  const [opname, setOpname] = useState<ArtefactVersie | null | undefined>(doel.versie ? undefined : null);
-  const opslag = useMemo(() => (opname ? momentopnameOpslag(opname.inhoud.weergave as NodeWeergave) : basisOpslag),
-    [opname, basisOpslag]);
-  const [apiSamenhang, setApiSamenhang] = useState(false);
-  const [tab, setTab] = useState<PaneelTab>(gevraagdeTab ?? beginTab);
-  useEffect(() => {
-    if (basisOpslag.levend && !basisOpslag.graaf) void samenhangBeschikbaar().then(setApiSamenhang);
-  }, [basisOpslag]);
-  // Een eigen graafbron (de rondleiding) is er altijd; de api zegt zelf of ze de samenhang kent.
-  const samenhang = !!basisOpslag.graaf || apiSamenhang;
+  const { opname, setOpname, opslag } = useVersie(doel, basisOpslag);
+  const { tab, kiesTab, diagramGezien } = usePaneelTab(gevraagdeTab, beginTab);
+  const samenhang = useSamenhang(basisOpslag);
   const [view, setView] = useState<NodeWeergave>();
   // De graaf van het venster (`useBronGraaf`): één *Vergroten*, en Escape laag voor laag.
-  const bronGraaf = useBronGraaf({ doel, samenhang: { extra: extraDoelen ?? [], graaf: graaf ?? {} },
-    aan: samenhang && !!view, weergave: tab === "graaf" ? "graaf" : "tekst", claim: !!onSluit, bron: basisOpslag.graaf });
-  // Afronden vraagt eerst de samenhang (deelactiviteit 2c), één keer per paneel: wie de tab *Diagram* al bekeek, rondt
-  // meteen af.
-  const [diagramGezien, setDiagramGezien] = useState((gevraagdeTab ?? beginTab) === "diagram");
+  const bronGraaf = useBronGraaf(bronGraafOpties({ doel, extraDoelen, graaf, aan: samenhang && !!view, tab, claim: !!onSluit,
+    bron: basisOpslag.graaf }));
   const [afrondVraag, setAfrondVraag] = useState(false);
-  const kiesTab = useCallback((t: PaneelTab) => {
-    setTab(t);
-    if (t === "diagram") setDiagramGezien(true);
-  }, []);
-  // Een gevraagde tab volgt de vraag, tijdens het renderen (geen effect): zo staat de tab er meteen bij de stap.
-  const [vorigeVraag, setVorigeVraag] = useState(gevraagdeTab);
-  if (gevraagdeTab !== vorigeVraag) {
-    setVorigeVraag(gevraagdeTab);
-    if (gevraagdeTab) {
-      setTab(gevraagdeTab);
-      if (gevraagdeTab === "diagram") setDiagramGezien(true);
-    }
-  }
-  const diagramMogelijk = !!view && !opname && !!opslag.diagrammen;
   const graafStand = bronGraaf.stand;
   const [laadFout, setLaadFout] = useState("");
   const [actiefId, setActiefId] = useState<string | undefined>(beginElement);
@@ -129,7 +106,7 @@ export function NodeAnnotatiePaneel({ doel, extraDoelen, graaf, onWisselDoel, on
   const { data: sessie } = useSession();
   const openBron = useOpenBron();
   const router = useRouter();
-  const gebruiker = sessie?.user?.userid ?? undefined;
+  const gebruiker = useridVan(sessie);
 
   const laad = useCallback(async () => {
     if (opname === undefined) return;       // de kiezer kiest nog: geen knoppen op wat een oude versie blijkt
@@ -251,8 +228,7 @@ export function NodeAnnotatiePaneel({ doel, extraDoelen, graaf, onWisselDoel, on
   }
 
   /** Wat verwijderen kost, voor de bevestiging; zonder opslag die het kent (de rondleiding) een bevestiging zonder telling. */
-  const verwijderImpact = view && opslag.verwijderImpact
-    ? () => opslag.verwijderImpact!({ bron_iri: view.doel.bron_iri, snapshot_id: view.snapshot_id }) : undefined;
+  const verwijderImpact = impactVan(view, opslag);
 
   /** Terugzetten uit de prullenbak; daarna opnieuw laden. Een 409 (intussen een nieuwe annotatie) blijft een melding. */
   async function terugzetten(id: string) {
@@ -264,28 +240,7 @@ export function NodeAnnotatiePaneel({ doel, extraDoelen, graaf, onWisselDoel, on
   // --- Relaties en impliciete partijen (ADR-011). De revisie is die van de dragerlaag; ligt die niet in beeld, dan
   // geeft de api een 412 en leest `muteer` de weergave opnieuw.
   const laagOpen = (laagId?: string) => view?.lagen.find((l) => l.id === laagId)?.status !== "geaccordeerd";
-  const relatieBediening: RelatieBediening | undefined = view && !opname && opslag.legRelatie && opslag.beslisRelatie
-    && opslag.wisRelatie ? {
-      async leg(invoer: RelatieInvoer) {
-        await muteer(() => opslag.legRelatie!({ ...invoer, verwachte_revisies: dragerRevisies(view, invoer) }));
-        setMelding("Relatie gelegd.");
-      },
-      async beslis(r: NodeRelatie, type, comment = "") {
-        await muteer(() => opslag.beslisRelatie!(r.id, { type, comment, verwachte_revisies: dragerRevisies(view, r) }));
-        setMelding(type === "approve" ? "Relatie akkoord." : type === "reject" ? "Relatie afgewezen." : "Relatie heropend.");
-      },
-      async wis(r: NodeRelatie) {
-        await muteer(() => opslag.wisRelatie!(r.id, { verwachte_revisies: dragerRevisies(view, r) }));
-        setMelding("Relatie gewist.");
-      },
-      async bevestig(r: NodeRelatie) {
-        const verwachte_revisies = dragerRevisies(view, r);
-        await muteer(() => opslag.bevestigRelatie
-          ? opslag.bevestigRelatie(r.id, { verwachte_revisies })
-          : opslag.beslisRelatie!(r.id, { type: "approve", comment: "", verwachte_revisies }));
-        setMelding("Relatie klopt nog.");
-      },
-    } : undefined;
+  const relatieBediening = relatieBedieningVan(opname ? undefined : view, opslag, muteer, setMelding);
 
   async function maakImpliciet(invoer: { label: string; toelichting: string }) {
     if (!view || !opslag.maakImpliciet) return;
@@ -325,53 +280,34 @@ export function NodeAnnotatiePaneel({ doel, extraDoelen, graaf, onWisselDoel, on
   // *Over deze bepaling* onder de wettekst (melding gebruiker 23 nov 2026): dezelfde metadata als in het bronvenster. Een
   // verwijzing opent in de werkplek als tab (`useOpenBron`), daarbuiten op de bronpagina. Niet bij een oude versie (die
   // toont de stand van toen) en niet in de rondleiding.
-  const graafFeiten = basisOpslag.levend && !opname && (
-    <OverDezeBepaling bronIri={doel.bron_iri} onOpen={(v) => openBron
-      ? openBron({ soort: "bron", bron_iri: v.iri, titel: vindplaatsTekst(v) }) : router.push(bronPad(v.iri))} />
-  );
-  const kopVraag = view && !opname && (
-    <VraagLexKnop onderwerp={{ soort: "bepaling", bron_iri: view.doel.bron_iri, label: view.doel.label || doel.label || "",
-      annotatie: view.lagen.length > 0 }} />
-  );
-  // Een oude versie heeft geen graaf en geen diagram: de kaart toont de stand van nu.
-  const toonGraaf = samenhang && !!view && !opname;
-  const tabLijst = [...(toonGraaf ? WEERGAVE_TABS : WEERGAVE_TABS.slice(0, 1)),
-    ...(diagramMogelijk ? [{ key: "diagram", label: "Diagram" }] : [])];
-  // Een tabrij alleen bij twee of meer tabs (zie `PaneelKop`). Een tab die er (nog) niet is – Graaf zonder kennisgraaf –
-  // toont de tekst, niet een leeg paneel.
-  const toonTabs = tabLijst.length > 1;
-  const actief: PaneelTab = tabLijst.some((t) => t.key === tab) ? tab : "tekst";
+  const openVerwijzing = (v: { iri: string; label: string }) => (openBron
+    ? openBron({ soort: "bron", bron_iri: v.iri, titel: vindplaatsTekst(v) }) : router.push(bronPad(v.iri)));
+  const graafFeiten = basisOpslag.levend && !opname && <OverDezeBepaling bronIri={doel.bron_iri} onOpen={openVerwijzing} />;
+  const kopVraag = view && !opname && <KopVraag view={view} doel={doel} />;
+  const { diagramMogelijk, toonGraaf, tabLijst, toonTabs, actief, opTekst, bewerkbaar, magImpliciet } =
+    paneelStand({ view, opname, opslag, samenhang, tab, laagOpen });
   // Tekst | Graaf | Diagram staat in de balk van de ene paneelkop (`PaneelKop.balk`), op elke tab.
   const tabs = toonTabs && <WeergaveBalk<PaneelTab> weergave={actief} onKies={kiesTab} tabs={tabLijst} />;
 
   // Bladeren door de reeks gaat met ‹ › in de balk; Lex heeft geen sneltoetsen (besluit 26 okt 2026).
-  const reeksBalk = (reeks || doel.versie) && <>
-    {reeks && <ReeksBalk reeks={reeks} label={view?.doel.label || doel.label || ""} />}
-    {doel.versie && <VersieKiezer versie={doel.versie} gekozen={opname === undefined ? undefined : opname?.id ?? null}
-      onKies={(v) => { setActiefId(undefined); setOpname(v); }} />}
-  </>;
+  const label = labelVan(view, doel);
+  const reeksBalk = (reeks || doel.versie) && <ReeksEnVersie reeks={reeks} label={label || ""} versie={doel.versie} opname={opname}
+    onKies={(v) => { setActiefId(undefined); setOpname(v); }} />;
 
-  const pagina = onSluit && basisOpslag.levend && view
-    ? nodeLink({ bron_iri: view.doel.bron_iri ?? doel.bron_iri, snapshot_id: doel.snapshot_id }) : undefined;
+  const pagina = onSluit && basisOpslag.levend ? paginaVan(view, doel) : undefined;
   const inhoud = !view || !nb || !doc ? (
-    <div data-artefact-schil className="flex min-h-0 flex-1 flex-col">
-      <PaneelKop soort={ARTEFACT_SOORT_LABEL.annotatie} titel={view?.doel.label || doel.label || "Laden…"} onder={reeksBalk} />
-      {/* De kop (met het kruisje op dezelfde plek) staat erboven, anders zit je op een smal scherm vast achter een
-          paneel dat niet opent. */}
-      <div className="min-h-0 flex-1 p-5"><LaadStand wat="De annotatie" skelet="tekst" fout={laadFout} onOpnieuw={() => void laad()} /></div>
-    </div>
+    <LaadPaneel titel={label || "Laden…"} onder={reeksBalk} fout={laadFout} onOpnieuw={() => void laad()} />
   ) : (
     <div data-artefact-schil className="flex min-h-0 flex-1 flex-col">
       <p className="sr-only" aria-live="polite">{melding}</p>
       {/* Eén kop voor beide tabs: op de tab Tekst draagt de inhoud hem (met de acties), op de graaf het paneel. */}
-      {toonTabs && (actief === "graaf" || actief === "diagram") && (
-        <>
+      {!opTekst && (
+        <GraafKopBlok fout={kopFout}>
           <AnnotatieKop doc={doc} opschrift={annotatieKopTekst(nb.info, doc)} pagina={pagina} onder={reeksBalk} balk={tabs} vraag={kopVraag}
-            onStatus={view.lagen.length && !opname ? status : undefined}
-            onVerwijder={view.lagen.length && !opname ? verwijder : undefined} verwijderImpact={verwijderImpact}
+            onStatus={bewerkbaar ? status : undefined}
+            onVerwijder={bewerkbaar ? verwijder : undefined} verwijderImpact={verwijderImpact}
             onExport={opname ? undefined : exporteer} onFout={setKopFout} />
-          {kopFout && <div className="px-4 pt-3"><Melding type="fout" compact>{kopFout}</Melding></div>}
-        </>
+        </GraafKopBlok>
       )}
       {toonGraaf && (
         <BronGraaf graaf={bronGraaf} zichtbaar={tab === "graaf"} pagina={!onSluit}
@@ -380,17 +316,14 @@ export function NodeAnnotatiePaneel({ doel, extraDoelen, graaf, onWisselDoel, on
           onWisselArtikel={onWisselDoel}
           vraagOnderwerp={vraagOverKnoop} />
       )}
-      {toonTabs && actief === "diagram" && opslag.diagrammen && (
-        <DiagramTab view={view} haal={opslag.diagrammen} gebruiker={gebruiker} afronden={afrondVraag}
+      {actief === "diagram" && (
+        <DiagramWeergave view={view} opslag={opslag} gebruiker={gebruiker} afronden={afrondVraag}
           bediening={(laagId) => (relatieBediening && laagOpen(laagId) ? relatieBediening : undefined)}
-          impliciet={{
-            onMaak: opslag.maakImpliciet && laagOpen(view.lagen.find((l) => l.bron_iri === view.doel.bron_iri)?.id) ? maakImpliciet : undefined,
-            onWis: opslag.wisImpliciet ? wisImpliciet : undefined,
-          }}
+          onMaakImpliciet={magImpliciet ? maakImpliciet : undefined} onWisImpliciet={wisImpliciet}
           onToonInTekst={(id) => { kiesTab("tekst"); setActiefId(id); }} />
       )}
-      {(!toonTabs || actief === "tekst") && view?.segmenten.some(nogNietInWerking) && <div className="px-4 pt-3"><StandMelding meldingen={[NOG_NIET_IN_WERKING]} /></div>}
-      {(!toonTabs || actief === "tekst") && <ArtefactInhoud
+      {opTekst && view.segmenten.some(nogNietInWerking) && <div className="px-4 pt-3"><StandMelding meldingen={[NOG_NIET_IN_WERKING]} /></div>}
+      {opTekst && <ArtefactInhoud
         doc={doc}
         info={nb.info}
         plekken={nb.plekken}
@@ -403,8 +336,8 @@ export function NodeAnnotatiePaneel({ doel, extraDoelen, graaf, onWisselDoel, on
         vraagOnderwerp={(el) => vraagOverElement(el.id)}
         kopVraag={kopVraag}
         naTekst={graafFeiten}
-        onStatus={view.lagen.length && !opname ? status : undefined}
-        onVerwijder={view.lagen.length && !opname ? verwijder : undefined}
+        onStatus={bewerkbaar ? status : undefined}
+        onVerwijder={bewerkbaar ? verwijder : undefined}
         verwijderImpact={verwijderImpact}
         alleenLezen={!!opname}
         onSluiten={onSluit}
@@ -413,13 +346,9 @@ export function NodeAnnotatiePaneel({ doel, extraDoelen, graaf, onWisselDoel, on
         kopOnder={reeksBalk}
         kopBalk={tabs || undefined}
         onExport={opname ? undefined : exporteer}
-        extra={<>
-          <NodeExtra view={view} doel={doel} onKies={setActiefId} historie={opslag.levend}
-            prullenbak={!opname && opslag.terugzetten ? { haalItem: opslag.prullenbakItem, terugzetten } : undefined} />
-          <ImplicietePartijen partijen={view.impliciet ?? []} gebruiker={gebruiker}
-            onMaak={!opname && opslag.maakImpliciet && laagOpen(view.lagen.find((l) => l.bron_iri === view.doel.bron_iri)?.id) ? maakImpliciet : undefined}
-            onWis={!opname && opslag.wisImpliciet ? wisImpliciet : undefined} />
-        </>}
+        extra={<NodeExtraBlokken view={view} doel={doel} onKies={setActiefId} historie={opslag.levend} opslag={opslag}
+          bewerkbaar={!opname} terugzetten={terugzetten} gebruiker={gebruiker}
+          onMaakImpliciet={magImpliciet ? maakImpliciet : undefined} onWisImpliciet={wisImpliciet} />}
         elementExtra={(el) => {
           const node = view.elementen.find((e) => e.id === el.id);
           return node ? <RelatieBlok view={view} elementId={el.id} gebruiker={gebruiker}
@@ -430,21 +359,210 @@ export function NodeAnnotatiePaneel({ doel, extraDoelen, graaf, onWisselDoel, on
     </div>
   );
 
+  /** Escape: in de tekst pelt de inhoud hem zelf af; in de graaf doet het venster dat, van binnen naar buiten: lagen dicht
+   *  → selectie op → verkleinen → sluiten. (De zoeklijst vangt haar eigen Escape.) Het diagram verbergt meteen. */
+  function escape() {
+    const weg = onVerberg ?? onSluit!;
+    if (tab === "diagram") { weg(); return; }
+    if (tab !== "graaf") return;
+    if (!bronGraaf.escape({ id: actiefId, wis: () => setActiefId(undefined) })) weg();
+  }
+
   if (!onSluit) return inhoud;
   // `onEscape` is een no-op om dezelfde reden als in `ArtefactPaneel`: de inhoud pelt Escape zelf
   // laag voor laag af.
   return (
-    <Dialog label={`Annotatie: ${view?.doel.label || doel.label || "bepaling"}`} variant={variant}
-      onSluit={onSluit} onEscape={view ? () => {
-        // In de tekst pelt de inhoud Escape zelf af; in de graaf doet het venster dat, van binnen naar
-        // buiten: lagen dicht → selectie op → verkleinen → sluiten. (De zoeklijst vangt haar eigen Escape.)
-        if (tab === "diagram") { (onVerberg ?? onSluit)(); return; }
-        if (tab !== "graaf") return;
-        if (!bronGraaf.escape({ id: actiefId, wis: () => setActiefId(undefined) })) (onVerberg ?? onSluit)();
-      } : undefined}>
+    <Dialog label={`Annotatie: ${label || "bepaling"}`} variant={variant}
+      onSluit={onSluit} onEscape={view ? escape : undefined}>
       {inhoud}
     </Dialog>
   );
+}
+
+/** Relaties leggen, beoordelen, wissen en bevestigen (ADR-011); `undefined` met een opslag die het niet kent. Elke
+ *  handeling via `muteer`, dus daarna opnieuw geladen. */
+function relatieBedieningVan(view: NodeWeergave | undefined, opslag: NodeOpslag, muteer: <T>(h: () => Promise<T>) => Promise<T>,
+  setMelding: (m: string) => void): RelatieBediening | undefined {
+  if (!view || !opslag.legRelatie || !opslag.beslisRelatie || !opslag.wisRelatie) return undefined;
+  return {
+      async leg(invoer: RelatieInvoer) {
+        await muteer(() => opslag.legRelatie!({ ...invoer, verwachte_revisies: dragerRevisies(view, invoer) }));
+        setMelding("Relatie gelegd.");
+      },
+      async beslis(r: NodeRelatie, type, comment = "") {
+        await muteer(() => opslag.beslisRelatie!(r.id, { type, comment, verwachte_revisies: dragerRevisies(view, r) }));
+        setMelding(type === "approve" ? "Relatie akkoord." : type === "reject" ? "Relatie afgewezen." : "Relatie heropend.");
+      },
+      async wis(r: NodeRelatie) {
+        await muteer(() => opslag.wisRelatie!(r.id, { verwachte_revisies: dragerRevisies(view, r) }));
+        setMelding("Relatie gewist.");
+      },
+      async bevestig(r: NodeRelatie) {
+        const verwachte_revisies = dragerRevisies(view, r);
+        await muteer(() => opslag.bevestigRelatie
+          ? opslag.bevestigRelatie(r.id, { verwachte_revisies })
+          : opslag.beslisRelatie!(r.id, { type: "approve", comment: "", verwachte_revisies }));
+        setMelding("Relatie klopt nog.");
+      },
+  };
+}
+
+/** De versiekiezer: `undefined` zolang hij nog kiest, `null` voor *Nu*, anders de versie die het paneel alleen-lezend toont.
+ *  De opname komt binnen via dezelfde opslag-haak als de rondleiding (`momentopnameOpslag`). */
+function useVersie(doel: NodeDoel, basisOpslag: NodeOpslag) {
+  const [opname, setOpname] = useState<ArtefactVersie | null | undefined>(doel.versie ? undefined : null);
+  const opslag = useMemo(() => (opname ? momentopnameOpslag(opname.inhoud.weergave as NodeWeergave) : basisOpslag),
+    [opname, basisOpslag]);
+  return { opname, setOpname, opslag };
+}
+
+/** Is de samenhang (de graaf) er? Een eigen graafbron (de rondleiding) is er altijd; de api zegt zelf of ze hem kent. */
+function useSamenhang(basisOpslag: NodeOpslag): boolean {
+  const [apiSamenhang, setApiSamenhang] = useState(false);
+  useEffect(() => {
+    if (basisOpslag.levend && !basisOpslag.graaf) void samenhangBeschikbaar().then(setApiSamenhang);
+  }, [basisOpslag]);
+  return !!basisOpslag.graaf || apiSamenhang;
+}
+
+function labelVan(view: NodeWeergave | undefined, doel: NodeDoel): string | undefined {
+  return view?.doel.label || doel.label;
+}
+
+/** Zolang de annotatie laadt (of niet laadt): de kop staat er al, met het kruisje op dezelfde plek; anders zit je op een
+ *  smal scherm vast achter een paneel dat niet opent. */
+function LaadPaneel({ titel, onder, fout, onOpnieuw }: { titel: string; onder: ReactNode; fout: string; onOpnieuw: () => void }) {
+  return (
+    <div data-artefact-schil className="flex min-h-0 flex-1 flex-col">
+      <PaneelKop soort={ARTEFACT_SOORT_LABEL.annotatie} titel={titel} onder={onder} />
+      <div className="min-h-0 flex-1 p-5"><LaadStand wat="De annotatie" skelet="tekst" fout={fout} onOpnieuw={onOpnieuw} /></div>
+    </div>
+  );
+}
+
+/** De tab Diagram (deelactiviteit 2c), alleen met een opslag die het diagram kent. */
+function DiagramWeergave({ view, opslag, gebruiker, afronden, bediening, onMaakImpliciet, onWisImpliciet, onToonInTekst }: {
+  view: NodeWeergave; opslag: NodeOpslag; gebruiker?: string; afronden: boolean;
+  bediening: (laagId?: string) => RelatieBediening | undefined;
+  onMaakImpliciet?: (invoer: { label: string; toelichting: string }) => Promise<void>; onWisImpliciet: (p: NodeImpliciet) => Promise<void>;
+  onToonInTekst: (id: string) => void;
+}) {
+  if (!opslag.diagrammen) return null;
+  return (
+    <DiagramTab view={view} haal={opslag.diagrammen} gebruiker={gebruiker} afronden={afronden} bediening={bediening}
+      impliciet={{ onMaak: onMaakImpliciet, onWis: opslag.wisImpliciet ? onWisImpliciet : undefined }}
+      onToonInTekst={onToonInTekst} />
+  );
+}
+
+/** De opties van de graaf van het venster (`useBronGraaf`): één *Vergroten*, en Escape laag voor laag. */
+function bronGraafOpties({ doel, extraDoelen, graaf, aan, tab, claim, bron }: {
+  doel: NodeDoel; extraDoelen?: NodeDoel[]; graaf?: GraafOpties; aan: boolean; tab: PaneelTab; claim: boolean;
+  bron: NodeOpslag["graaf"];
+}): Parameters<typeof useBronGraaf>[0] {
+  return { doel, samenhang: { extra: extraDoelen ?? [], graaf: graaf ?? {} }, aan, weergave: tab === "graaf" ? "graaf" : "tekst", claim, bron };
+}
+
+function useridVan(sessie: ReturnType<typeof useSession>["data"]): string | undefined {
+  return sessie?.user?.userid ?? undefined;
+}
+
+/** Welke tabs er zijn en wat er mag, uit wat er geladen is. Een oude versie heeft geen graaf en geen diagram (de kaart toont
+ *  de stand van nu) en niets om af te ronden of te verwijderen. Een tabrij alleen bij twee of meer tabs (zie `PaneelKop`);
+ *  een tab die er (nog) niet is – Graaf zonder kennisgraaf – toont de tekst, niet een leeg paneel. */
+function paneelStand({ view, opname, opslag, samenhang, tab, laagOpen }: {
+  view?: NodeWeergave; opname: ArtefactVersie | null | undefined; opslag: NodeOpslag; samenhang: boolean; tab: PaneelTab;
+  laagOpen: (laagId?: string) => boolean;
+}) {
+  const nu = !!view && !opname;
+  const diagramMogelijk = nu && !!opslag.diagrammen;
+  const toonGraaf = samenhang && nu;
+  const tabLijst = tabLijstVan(toonGraaf, diagramMogelijk);
+  const toonTabs = tabLijst.length > 1;
+  const actief: PaneelTab = tabLijst.some((t) => t.key === tab) ? tab : "tekst";
+  const eigen = view?.lagen.find((l) => l.bron_iri === view.doel.bron_iri);
+  return {
+    diagramMogelijk, toonGraaf, tabLijst, toonTabs, actief,
+    opTekst: !toonTabs || actief === "tekst",
+    // Afronden en verwijderen alleen met een laag in beeld, en niet op een oude versie.
+    bewerkbaar: !!view?.lagen.length && !opname,
+    magImpliciet: !!opslag.maakImpliciet && !!view && laagOpen(eigen?.id),
+  };
+}
+
+/** De kop op de tabs Graaf en Diagram (op de tab Tekst draagt de inhoud hem), met de fout van een kopactie eronder. */
+function GraafKopBlok({ fout, children }: { fout: string | null; children: ReactNode }) {
+  return <>
+    {children}
+    {fout && <div className="px-4 pt-3"><Melding type="fout" compact>{fout}</Melding></div>}
+  </>;
+}
+
+/** De tab van het paneel. Afronden vraagt eerst de samenhang (deelactiviteit 2c), één keer per paneel: wie de tab *Diagram*
+ *  al bekeek, rondt meteen af. Een gevraagde tab volgt de vraag, tijdens het renderen (geen effect): zo staat de tab er
+ *  meteen bij de stap van de rondleiding. */
+function usePaneelTab(gevraagdeTab: PaneelTab | undefined, beginTab: PaneelTab) {
+  const [tab, setTab] = useState<PaneelTab>(gevraagdeTab ?? beginTab);
+  const [diagramGezien, setDiagramGezien] = useState((gevraagdeTab ?? beginTab) === "diagram");
+  const kiesTab = useCallback((t: PaneelTab) => {
+    setTab(t);
+    if (t === "diagram") setDiagramGezien(true);
+  }, []);
+  useBijWissel([gevraagdeTab] as const, () => {
+    if (!gevraagdeTab) return;
+    setTab(gevraagdeTab);
+    if (gevraagdeTab === "diagram") setDiagramGezien(true);
+  });
+  return { tab, kiesTab, diagramGezien };
+}
+
+function impactVan(view: NodeWeergave | undefined, opslag: NodeOpslag) {
+  if (!view || !opslag.verwijderImpact) return undefined;
+  return () => opslag.verwijderImpact!({ bron_iri: view.doel.bron_iri, snapshot_id: view.snapshot_id });
+}
+
+/** *Vraag Lex* in de kop: over de bepaling, met of zonder annotatie. */
+function KopVraag({ view, doel }: { view: NodeWeergave; doel: NodeDoel }) {
+  return <VraagLexKnop onderwerp={{ soort: "bepaling", bron_iri: view.doel.bron_iri, label: view.doel.label || doel.label || "",
+    annotatie: view.lagen.length > 0 }} />;
+}
+
+/** Tekst, en Graaf met een kennisgraaf, en Diagram met een opslag die het kent. */
+function tabLijstVan(graaf: boolean, diagram: boolean) {
+  return [...(graaf ? WEERGAVE_TABS : WEERGAVE_TABS.slice(0, 1)), ...(diagram ? [{ key: "diagram", label: "Diagram" }] : [])];
+}
+
+/** *Openen als pagina*: de annotatiepagina van deze bepaling. */
+function paginaVan(view: NodeWeergave | undefined, doel: NodeDoel) {
+  return view ? nodeLink({ bron_iri: view.doel.bron_iri ?? doel.bron_iri, snapshot_id: doel.snapshot_id }) : undefined;
+}
+
+/** De reeksbalk (‹ › naar het buurlid) en de versiekiezer, onder de kop. */
+function ReeksEnVersie({ reeks, label, versie, opname, onKies }: {
+  reeks?: ReeksNavigatie & { onGa: (doel: NodeDoel) => void }; label: string; versie?: NodeDoel["versie"];
+  opname: ArtefactVersie | null | undefined; onKies: (v: ArtefactVersie | null) => void;
+}) {
+  return <>
+    {reeks && <ReeksBalk reeks={reeks} label={label} />}
+    {versie && <VersieKiezer versie={versie} gekozen={opname === undefined ? undefined : opname?.id ?? null} onKies={onKies} />}
+  </>;
+}
+
+/** Onder de reviewlijst: wat alleen een bronnode-annotatie kent, en de impliciete partijen. Op een oude versie alleen
+ *  lezen. */
+function NodeExtraBlokken({ view, doel, onKies, historie, opslag, bewerkbaar, terugzetten, gebruiker, onMaakImpliciet, onWisImpliciet }: {
+  view: NodeWeergave; doel: NodeDoel; onKies: (elementId: string) => void; historie: boolean; opslag: NodeOpslag;
+  /** Geen oude versie: terugzetten en impliciete partijen wissen kan. */
+  bewerkbaar: boolean; terugzetten: (id: string) => Promise<void>; gebruiker?: string;
+  onMaakImpliciet?: (invoer: { label: string; toelichting: string }) => Promise<void>; onWisImpliciet: (p: NodeImpliciet) => Promise<void>;
+}) {
+  return <>
+    <NodeExtra view={view} doel={doel} onKies={onKies} historie={historie}
+      prullenbak={bewerkbaar && opslag.terugzetten ? { haalItem: opslag.prullenbakItem, terugzetten } : undefined} />
+    <ImplicietePartijen partijen={view.impliciet ?? []} gebruiker={gebruiker}
+      onMaak={bewerkbaar ? onMaakImpliciet : undefined}
+      onWis={bewerkbaar && opslag.wisImpliciet ? onWisImpliciet : undefined} />
+  </>;
 }
 
 /** Bovenin het paneel als het lid bij een reeks hoort: waar je bent, en ‹ › naar het buurlid. */

@@ -23,33 +23,50 @@ export function KenmerkenBlok({ stand, begrip, weergave, bewerkbaar, onOnbewaard
   onOnbewaard: (onbewaard: boolean) => void;
 }) {
   const i = begrip.inhoud;
-  const w = i.waardebereik ?? null;
-  const begin = {
-    klasse: i.klasse_keuze?.klasse ?? "", reden: i.klasse_keuze?.reden ?? "", eigenaar: i.eigenaar ?? "",
-    geldig_vanaf: i.geldig_vanaf ?? "", geldig_tot: i.geldig_tot ?? "",
-    soort: w?.soort ?? "", eenheid: w?.eenheid ?? "", decimalen: w?.decimalen != null ? String(w.decimalen) : "",
-    minimum: w?.minimum ?? "", maximum: w?.maximum ?? "", waarden: regels(w?.waarden ?? []), toelichting: w?.toelichting ?? "",
-  };
   const b = useBewerken({
-    begin, onOnbewaard,
+    begin: kenmerkenVan(i), onOnbewaard,
     opslaan: (c) => stand.muteer((r) => stand.api.wijzig(r, {
       ...i, eigenaar: c.eigenaar.trim(), waardebereik: waardebereikUit(c), geldig_vanaf: c.geldig_vanaf, geldig_tot: c.geldig_tot,
       klasse_keuze: c.klasse ? { klasse: c.klasse, reden: c.reden.trim() } : null,
     } as BegripInhoud), { gelukt: "Opgeslagen." }),
   });
-  const c = b.concept;
-  const zet = (v: Partial<typeof begin>) => b.zet({ ...c, ...v });
-  const k = klasseZin(begrip.klasse);
-  const zonderReden = !!c.klasse && c.klasse !== begrip.klasse?.afgeleid && !c.reden.trim();
-  const zonderWaarden = c.soort === "opsomming" && !c.waarden.trim();
-  const omgekeerd = !!c.geldig_vanaf && !!c.geldig_tot && c.geldig_tot < c.geldig_vanaf;
-  const geldig = geldigheidZin(i);
 
   return (
     <BegripBlok weergave={weergave} titel="Kenmerken" data-blok="kenmerken"
       toelichting="Wat voor begrip het is en welke waarde het heeft."
       acties={bewerkbaar && !b.open && <BewerkKnop wat="Kenmerken" onClick={b.start} />}>
-      {b.open ? (
+      {b.open ? <KenmerkenFormulier b={b} begrip={begrip} /> : <KenmerkenLezen begrip={begrip} />}
+    </BegripBlok>
+  );
+}
+
+/** De velden van de kenmerken zoals het formulier ze bewerkt. */
+function kenmerkenVan(i: BegripInhoud) {
+  const w = i.waardebereik ?? null;
+  return {
+    klasse: i.klasse_keuze?.klasse ?? "", reden: i.klasse_keuze?.reden ?? "", eigenaar: i.eigenaar ?? "",
+    geldig_vanaf: i.geldig_vanaf ?? "", geldig_tot: i.geldig_tot ?? "",
+    soort: w?.soort ?? "", eenheid: w?.eenheid ?? "", decimalen: w?.decimalen != null ? String(w.decimalen) : "",
+    minimum: w?.minimum ?? "", maximum: w?.maximum ?? "", waarden: regels(w?.waarden ?? []), toelichting: w?.toelichting ?? "",
+  };
+}
+
+type Kenmerken = ReturnType<typeof kenmerkenVan>;
+
+/** Wat opslaan tegenhoudt: een andere klasse zonder reden, een opsomming zonder waarden, een geldigheid die omkeert. */
+function kenmerkenFouten(c: Kenmerken, begrip: Begrip) {
+  return {
+    zonderReden: !!c.klasse && c.klasse !== begrip.klasse?.afgeleid && !c.reden.trim(),
+    zonderWaarden: c.soort === "opsomming" && !c.waarden.trim(),
+    omgekeerd: !!c.geldig_vanaf && !!c.geldig_tot && c.geldig_tot < c.geldig_vanaf,
+  };
+}
+
+function KenmerkenFormulier({ b, begrip }: { b: ReturnType<typeof useBewerken<Kenmerken>>; begrip: Begrip }) {
+  const c = b.concept;
+  const zet = (v: Partial<Kenmerken>) => b.zet({ ...c, ...v });
+  const { zonderReden, zonderWaarden, omgekeerd } = kenmerkenFouten(c, begrip);
+  return (
         <div className="space-y-4" role="group" aria-label="Kenmerken bewerken" onKeyDown={b.toetsen(false)}>
           <Field label="Klasse" hint={begrip.klasse?.afgeleid ? `uit de passages: ${begrip.klasse.afgeleid}` : "nog geen passage"}>
             <Select value={c.klasse} onChange={(e) => zet({ klasse: e.target.value })}>
@@ -101,7 +118,15 @@ export function KenmerkenBlok({ stand, begrip, weergave, bewerkbaar, onOnbewaard
             gewijzigd={b.gewijzigd && !zonderReden && !zonderWaarden && !omgekeerd}
             fout={b.fout ?? (omgekeerd ? "Geldig tot ligt vóór geldig vanaf." : undefined)} />
         </div>
-      ) : (
+  );
+}
+
+function KenmerkenLezen({ begrip }: { begrip: Begrip }) {
+  const i = begrip.inhoud;
+  const w = i.waardebereik ?? null;
+  const k = klasseZin(begrip.klasse);
+  const geldig = geldigheidZin(i);
+  return (
         <Regels data-begrip-kenmerken>
           <Regel naam="Klasse">
             {k.klasse ? <>{k.klasse}{k.herkomst && <span className="text-muted"> · {k.herkomst}</span>}
@@ -114,7 +139,5 @@ export function KenmerkenBlok({ stand, begrip, weergave, bewerkbaar, onOnbewaard
           {geldig && <Regel naam="Geldig">{geldig}</Regel>}
           {i.eigenaar && <Regel naam="Eigenaar">{i.eigenaar}</Regel>}
         </Regels>
-      )}
-    </BegripBlok>
   );
 }

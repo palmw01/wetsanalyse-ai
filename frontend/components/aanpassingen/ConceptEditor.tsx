@@ -182,9 +182,7 @@ export function ConceptEditor({ o, versie, grenzen, bewerkbaar, onOpgeslagen, zi
   const perBestand = (p: string) => controle.bevindingen.filter((b) => b.bestand === p);
   const algemeen = controle.bevindingen.filter((b) => !paden.includes(b.bestand));
   const formulierFout = formulier ? padFout(formulier.pad, formulier.soort === "hernoem" ? paden.filter((p) => p !== gekozen) : paden) : "";
-  const isMarkdown = gekozen.endsWith(".md");
   const tekst = werk[gekozen] ?? "";
-  const tekens = [...tekst].length;
 
   return (
     <div data-concept-versie={versie.nummer} data-gewijzigd={gewijzigd ? "ja" : "nee"}>
@@ -192,6 +190,39 @@ export function ConceptEditor({ o, versie, grenzen, bewerkbaar, onOpgeslagen, zi
         <OnbewaardMelding className="mb-4" waar="In dit concept" handeling={bewaker.wachtend.handeling}
           onBlijf={bewaker.blijf} onToch={tochWeg} />
       )}
+      <HerstelMeldingen hersteld={hersteld} gewijzigd={gewijzigd} klaargezet={klaargezet} nummer={versie.nummer} />
+      <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-4">
+          <BestandenKaart paden={paden} gekozen={gekozen} kies={kies} w={w} perBestand={perBestand} bewerkbaar={bewerkbaar}
+            formulier={formulier} setFormulier={setFormulier} formulierFout={formulierFout} onFormulier={voerFormulierUit} />
+          <ControleKaart o={o} controle={controle} gewijzigd={gewijzigd} paden={paden} algemeen={algemeen} perBestand={perBestand} kies={kies} />
+          {zij}
+        </div>
+
+        <InhoudKaart gekozen={gekozen} tekst={tekst} lezen={lezen} setLezen={setLezen} bewerkbaar={bewerkbaar} grenzen={grenzen}
+          maat={maat} onWijzig={(t) => setWerk((b) => ({ ...b, [gekozen]: t }))}
+          onHernoem={() => setFormulier({ soort: "hernoem", pad: gekozen })}
+          onVerwijder={() => setWerk(({ [gekozen]: _weg, ...rest }) => rest)} />
+      </div>
+
+      {(gewijzigd || looptAchter) && (
+        <OpslaanBalk looptAchter={looptAchter} nieuwer={nieuwer} verwerkt={verwerkt} setVerwerkt={setVerwerkt} bezig={bezig}
+          slaOp={slaOp} verwerp={verwerp} onVerwerpNieuwer={() => { schrijfOpslag(sleutel, undefined); setAfgerond(true); verwerp(); onOpgeslagen(); }}
+          w={w} toelichting={toelichting} setToelichting={setToelichting} versie={versie} gewijzigd={gewijzigd} maat={maat} fout={fout}
+          controle={controle} />
+      )}
+    </div>
+  );
+}
+
+type Wijzigingen = ReturnType<typeof wijzigingen>;
+type Formulier = null | { soort: "nieuw" | "hernoem"; pad: string };
+
+/** Wat er klaarstaat: werk van een vorig bezoek, of een versie die is teruggezet. */
+function HerstelMeldingen({ hersteld, gewijzigd, klaargezet, nummer }: {
+  hersteld: boolean; gewijzigd: boolean; klaargezet?: { bestanden: Bestanden; van: number | "draait" } | null; nummer: number;
+}) {
+  return (<>
       {hersteld && gewijzigd && (
         <div className="mb-4" data-melding="hersteld">
           <Melding type="uitleg">Je niet-opgeslagen wijzigingen van de vorige keer staan er weer. Sla ze op, of verwerp ze onderaan.</Melding>
@@ -201,20 +232,28 @@ export function ConceptEditor({ o, versie, grenzen, bewerkbaar, onOpgeslagen, zi
         <div className="mb-4" data-melding="teruggezet">
           <Melding type="uitleg">
             {klaargezet.van === "draait" ? "De bestanden die nu draaien staan" : `De bestanden van versie ${klaargezet.van} staan`} klaar
-            als wijziging op versie {versie.nummer}. Er is nog niets veranderd: opslaan maakt er versie {versie.nummer + 1} van,
-            verwerpen laat versie {versie.nummer} staan.
-            {klaargezet.van === "draait" && ` Wat jij veranderde zit hier niet in; het blijft bewaard in versie ${versie.nummer} en eerder.`}
+            als wijziging op versie {nummer}. Er is nog niets veranderd: opslaan maakt er versie {nummer + 1} van,
+            verwerpen laat versie {nummer} staan.
+            {klaargezet.van === "draait" && ` Wat jij veranderde zit hier niet in; het blijft bewaard in versie ${nummer} en eerder.`}
           </Melding>
         </div>
       )}
-      <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <div className="min-w-0 space-y-4">
+  </>);
+}
+
+/** De bestanden van het concept, met wat er gewijzigd is en een formulier voor een nieuw of hernoemd bestand. */
+function BestandenKaart({ paden, gekozen, kies, w, perBestand, bewerkbaar, formulier, setFormulier, formulierFout, onFormulier }: {
+  paden: string[]; gekozen: string; kies: (p: string) => void; w: Wijzigingen; perBestand: (p: string) => Bevinding[];
+  bewerkbaar: boolean; formulier: Formulier; setFormulier: (f: Formulier) => void; formulierFout: string;
+  onFormulier: (e: React.FormEvent) => void;
+}) {
+  return (
           <Kaart titel="Bestanden" telling={paden.length} data-blok="bestanden"
             acties={bewerkbaar && !formulier ? (
               <Button variant="secondary" size="xs" onClick={() => setFormulier({ soort: "nieuw", pad: "" })} data-actie="bestand-nieuw">
                 <Plus className="h-3 w-3" />Bestand</Button>) : undefined}>
             {formulier && (
-              <form onSubmit={voerFormulierUit} className="mb-3" data-bestand-formulier={formulier.soort}>
+              <form onSubmit={onFormulier} className="mb-3" data-bestand-formulier={formulier.soort}>
                 <Field label={formulier.soort === "nieuw" ? "Pad van het nieuwe bestand" : `Nieuwe naam voor ${gekozen}`} error={formulierFout || undefined}>
                   <Input value={formulier.pad} onChange={(e) => setFormulier({ ...formulier, pad: e.target.value.trim() })} autoFocus
                     autoComplete="off" spellCheck={false} placeholder="references/uitleg.md" aria-invalid={!!formulierFout} className="font-mono text-xs" />
@@ -242,11 +281,17 @@ export function ConceptEditor({ o, versie, grenzen, bewerkbaar, onOpgeslagen, zi
               </p>
             )}
           </Kaart>
+  );
+}
+
+/** Wat de controle vond: per bestand, en wat bij geen bestand hoort. */
+function ControleKaart({ o, controle, gewijzigd, paden, algemeen, perBestand, kies }: {
+  o: WerkplaatsOnderdeel; controle: Controle; gewijzigd: boolean; paden: string[]; algemeen: Bevinding[];
+  perBestand: (p: string) => Bevinding[]; kies: (p: string) => void;
+}) {
+  return (
           <Kaart titel="Controle" telling={controle.bevindingen.length} data-blok="controle" data-controle={controle.stand}
-            toelichting={controle.stand === "mislukt" ? "De controle kon nu niet draaien. Opslaan kan wel; dan toetst de api de versie."
-              : controle.stand === "bezig" ? "Wordt gecontroleerd…"
-              : `${gewijzigd ? "Wat er nu staat" : "Deze versie"} ${controle.geldig ? "haalt de controle." : "haalt de controle niet."}${
-                !controle.geldig && !gewijzigd ? " Ze is bewaard, maar kan zo niet verder." : ""}`}>
+            toelichting={controleToelichting(controle, gewijzigd)}>
             {!o.image_bekend && o.soort === "skill" && (
               <p className="mb-2 text-xs text-muted">Lex heeft nog niet gemeld wat er draait. De controle tegen de andere skills kon daarom nog niet.</p>
             )}
@@ -263,9 +308,25 @@ export function ConceptEditor({ o, versie, grenzen, bewerkbaar, onOpgeslagen, zi
               </ul>
             )}
           </Kaart>
-          {zij}
-        </div>
+  );
+}
 
+function controleToelichting(controle: Controle, gewijzigd: boolean): string {
+  if (controle.stand === "mislukt") return "De controle kon nu niet draaien. Opslaan kan wel; dan toetst de api de versie.";
+  if (controle.stand === "bezig") return "Wordt gecontroleerd…";
+  return `${gewijzigd ? "Wat er nu staat" : "Deze versie"} ${controle.geldig ? "haalt de controle." : "haalt de controle niet."}${
+    !controle.geldig && !gewijzigd ? " Ze is bewaard, maar kan zo niet verder." : ""}`;
+}
+
+/** Het gekozen bestand: lezen of bewerken, met de omvang eronder. */
+function InhoudKaart({ gekozen, tekst, lezen, setLezen, bewerkbaar, grenzen, maat, onWijzig, onHernoem, onVerwijder }: {
+  gekozen: string; tekst: string; lezen: boolean; setLezen: (f: (l: boolean) => boolean) => void; bewerkbaar: boolean;
+  grenzen: WerkplaatsStand["grenzen"]; maat: ReturnType<typeof omvang>; onWijzig: (tekst: string) => void;
+  onHernoem: () => void; onVerwijder: () => void;
+}) {
+  const isMarkdown = gekozen.endsWith(".md");
+  const tekens = [...tekst].length;
+  return (
         <Kaart data-blok="inhoud" titel={<span className="font-mono text-sm [overflow-wrap:anywhere]">{gekozen || "Geen bestanden"}</span>}
           acties={gekozen ? (
             <span className="flex items-center gap-1.5">
@@ -276,9 +337,9 @@ export function ConceptEditor({ o, versie, grenzen, bewerkbaar, onOpgeslagen, zi
               {bewerkbaar && (
                 <MeerMenu label={`Meer bij ${gekozen}`}>
                   {(sluit) => (<>
-                    <MenuKnop icoon={<Potlood />} onClick={() => { sluit(); setFormulier({ soort: "hernoem", pad: gekozen }); }}>Hernoemen</MenuKnop>
+                    <MenuKnop icoon={<Potlood />} onClick={() => { sluit(); onHernoem(); }}>Hernoemen</MenuKnop>
                     <MenuVerwijder ariaLabel={`${gekozen} verwijderen`} titel="Het bestand gaat pas echt weg als je opslaat."
-                      onBevestig={() => { sluit(); setWerk(({ [gekozen]: _weg, ...rest }) => rest); }} />
+                      onBevestig={() => { sluit(); onVerwijder(); }} />
                   </>)}
                 </MeerMenu>
               )}
@@ -287,7 +348,7 @@ export function ConceptEditor({ o, versie, grenzen, bewerkbaar, onOpgeslagen, zi
             : (lezen && isMarkdown) || !bewerkbaar ? <Leesweergave pad={gekozen} tekst={tekst} opgemaakt={lezen && isMarkdown} />
             : (
               <>
-                <AutoTextarea value={tekst} onChange={(e) => setWerk((b) => ({ ...b, [gekozen]: e.target.value }))} rows={12}
+                <AutoTextarea value={tekst} onChange={(e) => onWijzig(e.target.value)} rows={12}
                   aria-label={`Inhoud van ${gekozen}`} spellCheck={false} data-bestand-inhoud={gekozen}
                   className="font-mono text-xs leading-relaxed [overflow-wrap:anywhere]" />
                 <p className="mt-2 text-xs tabular-nums text-muted" data-omvang>
@@ -297,9 +358,19 @@ export function ConceptEditor({ o, versie, grenzen, bewerkbaar, onOpgeslagen, zi
               </>
             )}
         </Kaart>
-      </div>
+  );
+}
 
-      {(gewijzigd || looptAchter) && (
+/** Onderaan, zolang er iets op te slaan is: de toelichting en *Opslaan*, of de keuze als er intussen een nieuwere versie
+ *  is. */
+function OpslaanBalk({ looptAchter, nieuwer, verwerkt, setVerwerkt, bezig, slaOp, verwerp, onVerwerpNieuwer, w, toelichting,
+  setToelichting, versie, gewijzigd, maat, fout, controle }: {
+  looptAchter: boolean; nieuwer: WerkplaatsVersie | null; verwerkt: boolean; setVerwerkt: (v: boolean) => void; bezig: boolean;
+  slaOp: (naVersie: number) => Promise<void>; verwerp: () => void; onVerwerpNieuwer: () => void; w: Wijzigingen;
+  toelichting: string; setToelichting: (t: string) => void; versie: WerkplaatsVersie; gewijzigd: boolean;
+  maat: ReturnType<typeof omvang>; fout: string | null; controle: Controle;
+}) {
+  return (
         <div className="sticky bottom-0 z-10 -mx-1 mt-4 rounded-kaart border border-line bg-paper p-3 shadow-kaart" data-opslaan>
           {looptAchter && !nieuwer && (
             <label className="mb-3 flex items-start gap-2 text-sm text-ink" data-verwerkt>
@@ -320,7 +391,7 @@ export function ConceptEditor({ o, versie, grenzen, bewerkbaar, onOpgeslagen, zi
                 <Button size="sm" onClick={() => slaOp(nieuwer.nummer)} disabled={bezig} data-actie="toch-opslaan">
                   {bezig ? "Bezig…" : `Opslaan als versie ${nieuwer.nummer + 1}`}</Button>
                 <BevestigKnop bevestigTekst="Wijzigingen verwerpen?" className={`${knopKlasse("secondary", "sm")} w-full sm:w-auto`}
-                  onBevestig={() => { schrijfOpslag(sleutel, undefined); setAfgerond(true); verwerp(); onOpgeslagen(); }}>Mijn wijzigingen verwerpen</BevestigKnop>
+                  onBevestig={onVerwerpNieuwer}>Mijn wijzigingen verwerpen</BevestigKnop>
               </div>
             </div>
           ) : (
@@ -346,8 +417,6 @@ export function ConceptEditor({ o, versie, grenzen, bewerkbaar, onOpgeslagen, zi
             <p className="mt-2 text-xs text-muted">Wat er nu staat haalt de controle niet. Opslaan kan: de versie wordt bewaard, maar kan zo niet verder.</p>
           )}
         </div>
-      )}
-    </div>
   );
 }
 
