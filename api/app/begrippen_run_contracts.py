@@ -10,6 +10,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+from .grenzen import INT4_MAX
+
 
 class Voorstel(BaseModel):
     """Wat de keten bij een groep voorstelt: een naam en, als een lid een wettelijke term vastlegt,
@@ -193,7 +195,7 @@ class BatchInvoer(BaseModel):
     ids: list[str] = Field(min_length=1, max_length=50)
     model: str = Field(min_length=1, max_length=128)
     promptversie: str = Field(min_length=1, max_length=32)
-    tokens: int = Field(default=0, ge=0)
+    tokens: int = Field(default=0, ge=0, le=INT4_MAX)
     oordelen: list[ModelOordeel] = Field(default_factory=list, max_length=50)
     kaarten: list[Kaart] = Field(default_factory=list, max_length=50)
 

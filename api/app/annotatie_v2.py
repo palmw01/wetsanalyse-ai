@@ -25,6 +25,7 @@ from . import samenhang_antwoord
 from .annotatie_v2_contracts import (Batch, Beslissing, Doel, Element, ImplicietInvoer, Laagbesluiten, Relatiebesluiten,
                                      RelatieBeslissing, RelatieInvoer, Zoekvraag)
 from .auth import require_client
+from .grenzen import INT4_MAX
 from .bron_resolver import bwb_van, haal_bronrijen, snapshot_uit
 from .bron_resolver import resolve_bron as _resolve_bron
 from .routers.auth import actieve_userid
@@ -465,7 +466,7 @@ async def post_zoeken(req: Zoekvraag, actor: str = Depends(actieve_userid)):
 
 @router.get("/node-lagen")
 async def node_lagen(mijn: bool = False, bwbId: str = "", limit: int = Query(50, ge=1, le=200),
-                     offset: int = Query(0, ge=0), actor: str = Depends(actieve_userid)):
+                     offset: int = Query(0, ge=0, le=INT4_MAX), actor: str = Depends(actieve_userid)):
     return await store.overzicht(actor if mijn else None, bwbId, limit, offset)
 
 

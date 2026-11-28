@@ -52,6 +52,7 @@ from .. import (
     werkplaats_store,
 )
 from ..auth import require_admin
+from ..grenzen import INT4_MAX
 from ..config import get_settings
 from ..llm.litellm_client import build_llm_client
 from ..llm_profile import LlmProfile
@@ -868,7 +869,7 @@ class AdminBerichtenPaginaOut(BaseModel):
 
 @router.get("/berichten", response_model=AdminBerichtenPaginaOut)
 async def lijst_berichten(
-    pagina: int = Query(default=1, ge=1),
+    pagina: int = Query(default=1, ge=1, le=INT4_MAX),
     # Default ruim gehouden (i.t.t. de 20 van de analist-route): tools/wetsanalyse-admin-mcp
     # roept dit endpoint ongepagineerd aan voor de "release notes schrijven"-workflow en
     # heeft geen offset/limit-parameter om verder te bladeren – een kleinere default zou
