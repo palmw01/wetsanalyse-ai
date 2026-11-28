@@ -74,7 +74,7 @@ export const STAPPEN: Stap[] = [
     anker: "denkproces",
     fase: "opdracht",
     titel: "Lex werkt",
-    tekst: "Onder Denkproces volg je wat Lex doet. De beurt loopt door als je herlaadt of weggaat.",
+    tekst: "Boven het antwoord staat de stap waar Lex nu mee bezig is; een klik toont alle stappen. De beurt loopt door als je herlaadt of weggaat.",
   },
   {
     id: "artefact-openen",
