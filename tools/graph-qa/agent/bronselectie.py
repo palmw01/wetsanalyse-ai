@@ -30,6 +30,7 @@ en toont het kaartje dat daarbij hoort.
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from contextvars import ContextVar
 from typing import Any, Awaitable, Callable
 
@@ -781,6 +782,108 @@ async def _kies_gebeurtenis(api, wid: str, ov: dict[str, Any], actie: dict[str, 
                               *uit["zinnen"]]}
 
 
+@dataclass
+class _Klik:
+    """Een klik op een kaartje van de bronselectie, met wat elke stap nodig heeft."""
+
+    api: Any
+    wid: str
+    ov: dict[str, Any]
+    actie: dict[str, Any]
+    did: str
+    keuzes: list[str]
+    tekst: str
+    regels: list[str]
+    zoek: Zoek | None
+    vind: Callable[[str], list[str]] | None
+    namen: Namen | None
+
+    @property
+    def keuze(self) -> str:
+        return self.keuzes[0] if self.keuzes else ""
+
+    async def naar(self, did: str, zinnen: list[str], **kw: Any) -> dict[str, Any]:
+        """De fase van deelvraag `did` tonen, met de deelvraag in het resultaat."""
+        return {**await _toon_fase(self.api, self.wid, self.ov, did, self.zoek, zinnen, **kw), "deelvraag": did}
+
+
+async def _klik_kies(k: _Klik) -> dict[str, Any]:
+    did = k.keuze
+    nr = deelvraag_nr_in(k.tekst)
+    if not did and nr and 1 <= nr <= len(k.ov["deelvragen"]):
+        did = k.ov["deelvragen"][nr - 1]["id"]
+    if not _dq(k.ov, did):
+        return {"kaart": kaart_kies(k.wid, k.ov), "zinnen": ["Kies een van de deelvragen."]}
+    k.ov = await _open(k.api, k.wid, did)
+    d = _dq(k.ov, did)
+    return await k.naar(did, [f"Dan {_naam(d)}: {d['vraag']}"])
+
+
+async def _klik_verder(k: _Klik) -> dict[str, Any]:
+    keuze = k.keuze
+    if keuze.startswith("verder:") and _dq(k.ov, keuze[7:]):
+        did = keuze[7:]
+        k.ov = await _open(k.api, k.wid, did)
+        d = _dq(k.ov, did)
+        return await k.naar(did, [f"Dan {_naam(d)}: {d['vraag']}"])
+    if keuze.startswith("heropen:") and _dq(k.ov, keuze[8:]):
+        did = keuze[8:]
+        d = _dq(k.ov, did)
+        if d["status"] in ("voorlopig_afgerond", "beoordeeld"):
+            k.ov = await k.api.zet_bronselectie_status(k.wid, did, {"actie": "heropenen", "verwachte_revisie": d["revisie"]})
+        k.ov = await _open(k.api, k.wid, did)
+        k.ov = await _fase(k.api, k.wid, k.ov, did, "kern")
+        return await k.naar(did, [f"We kijken nog eens naar {_naam(d)}."], opnieuw=True)
+    if keuze == "controle":
+        return {"zinnen": [controle_tekst(k.ov)], "kaart": kaart_kies(k.wid, k.ov) if k.ov["modus"] == "deelvragen" else None}
+    return {"kaart": kaart_kies(k.wid, k.ov), "zinnen": []}
+
+
+async def _klik_bepalingen(k: _Klik) -> dict[str, Any]:
+    # *Klaar* (het compacte kaartje): de besluiten staan al bij de api, via het paneel. Eigen regels zijn bepalingen
+    # die de analist noemt: Lex zet ze als voorstel in het paneel, en het kaartje blijft (een voorstel schuift de
+    # fase niet door).
+    if k.regels and k.actie.get("actie") != "klaar":
+        return await noem(k.api, k.wid, k.ov, k.did, k.regels, k.vind, k.namen)
+    volgende_fase = "afhankelijkheden" if k.actie.get("stap") == "bs_bepalingen" else "afronden"
+    k.ov = await _fase(k.api, k.wid, k.ov, k.did, volgende_fase)
+    # Met nieuwe bronnen in de selectie hoort er een nieuwe zoekopdracht bij: wat eraan hangt.
+    return await k.naar(k.did, [])
+
+
+async def _klik_afronden(k: _Klik) -> dict[str, Any]:
+    zinnen: list[str] = []
+    did = k.did
+    if k.tekst:
+        k.ov, genoteerd = await _punt(k.api, k.wid, k.ov, did, k.tekst)
+        zinnen.append(f"Genoteerd als onderzoekspunt: ‘{_kort(k.tekst, 200)}’." if genoteerd else
+                      "Deze deelvraag is afgerond; heropen haar om een onderzoekspunt toe te voegen.")
+    keuze = k.keuze or ("" if k.tekst else "afronden")
+    d = _dq(k.ov, did)
+    if not keuze:
+        return {"kaart": kaart_afronden(k.wid, k.ov, d), "zinnen": zinnen, "deelvraag": did}
+    if keuze == "overzicht":
+        return {"kaart": kaart_kies(k.wid, k.ov), "zinnen": zinnen}
+    if keuze == "onderzoeken":
+        k.ov = await _fase(k.api, k.wid, k.ov, did, "kern")
+        return await k.naar(did, zinnen + ["We kijken nog eens."], opnieuw=True)
+    if keuze == "beoordelen" and not d["beoordelen"]["mag"]:
+        zinnen.append("Beoordelen kan nog niet: " + " ".join(d["beoordelen"]["redenen"]))
+        return {"kaart": kaart_afronden(k.wid, k.ov, d), "zinnen": zinnen, "deelvraag": did}
+    k.ov = await k.api.zet_bronselectie_status(k.wid, did, {"actie": "beoordelen" if keuze == "beoordelen" else "afronden",
+                                                            "verwachte_revisie": d["revisie"]})
+    d = _dq(k.ov, did)
+    zinnen.append(f"{_naam(d).capitalize()} is {'beoordeeld' if keuze == 'beoordelen' else 'voorlopig afgerond'}.")
+    if k.ov.get("alle_klaar"):
+        zinnen.append("Alle deelvragen zijn nu afgerond. Ik kan de bronselectie als geheel controleren.")
+    return {"kaart": kaart_verder(k.wid, k.ov, d), "zinnen": zinnen, "deelvraag": did}
+
+
+#: De stappen die over een deelvraag gaan: `verwerk` opent haar eerst als ze nog niet gestart is.
+_STAPPEN_BIJ_DEELVRAAG = {"bs_bepalingen": _klik_bepalingen, "bs_afhankelijkheden": _klik_bepalingen,
+                          "bs_afronden": _klik_afronden}
+
+
 async def verwerk(api, actie: dict[str, Any], zoek: Zoek | None,
                   vind: Callable[[str], list[str]] | None = None, stel_voor: StelVoor | None = None,
                   toets: Toets | None = None, namen: Namen | None = None) -> dict[str, Any]:
@@ -804,74 +907,16 @@ async def verwerk(api, actie: dict[str, Any], zoek: Zoek | None,
         return await _toevoegen(api, wid, ov, did, keuzes, regels, vind, namen)
     if ov["modus"] == "analysevraag" and stap != "bs_kies":
         did = ANALYSEVRAAG
+    k = _Klik(api, wid, ov, actie, did, keuzes, tekst, regels, zoek, vind, namen)
     if stap == "bs_kies":
-        did = keuzes[0] if keuzes else ""
-        nr = deelvraag_nr_in(tekst)
-        if not did and nr and 1 <= nr <= len(ov["deelvragen"]):
-            did = ov["deelvragen"][nr - 1]["id"]
-        if not _dq(ov, did):
-            return {"kaart": kaart_kies(wid, ov), "zinnen": ["Kies een van de deelvragen."]}
-        ov = await _open(api, wid, did)
-        d = _dq(ov, did)
-        return {**await _toon_fase(api, wid, ov, did, zoek, [f"Dan {_naam(d)}: {d['vraag']}"]), "deelvraag": did}
+        return await _klik_kies(k)
     if stap == "bs_verder":
-        keuze = keuzes[0] if keuzes else ""
-        if keuze.startswith("verder:") and _dq(ov, keuze[7:]):
-            did = keuze[7:]
-            ov = await _open(api, wid, did)
-            d = _dq(ov, did)
-            return {**await _toon_fase(api, wid, ov, did, zoek, [f"Dan {_naam(d)}: {d['vraag']}"]), "deelvraag": did}
-        if keuze.startswith("heropen:") and _dq(ov, keuze[8:]):
-            did = keuze[8:]
-            d = _dq(ov, did)
-            if d["status"] in ("voorlopig_afgerond", "beoordeeld"):
-                ov = await api.zet_bronselectie_status(wid, did, {"actie": "heropenen", "verwachte_revisie": d["revisie"]})
-            ov = await _open(api, wid, did)
-            ov = await _fase(api, wid, ov, did, "kern")
-            return {**await _toon_fase(api, wid, ov, did, zoek, [f"We kijken nog eens naar {_naam(d)}."],
-                                       opnieuw=True), "deelvraag": did}
-        if keuze == "controle":
-            return {"zinnen": [controle_tekst(ov)], "kaart": kaart_kies(wid, ov) if ov["modus"] == "deelvragen" else None}
-        return {"kaart": kaart_kies(wid, ov), "zinnen": []}
+        return await _klik_verder(k)
     d = _dq(ov, did)
     if d is None:
         return {"kaart": kaart_kies(wid, ov), "zinnen": ["Deze deelvraag is er niet meer (of niet meer actief)."]}
     if d["status"] == "niet_gestart":
-        ov = await _open(api, wid, did)
-    zinnen: list[str] = []
-    if stap in ("bs_bepalingen", "bs_afhankelijkheden"):
-        # *Klaar* (het compacte kaartje): de besluiten staan al bij de api, via het paneel. Eigen regels zijn bepalingen
-        # die de analist noemt: Lex zet ze als voorstel in het paneel, en het kaartje blijft (een voorstel schuift de
-        # fase niet door).
-        if regels and actie.get("actie") != "klaar":
-            return await noem(api, wid, ov, did, regels, vind, namen)
-        volgende_fase = "afhankelijkheden" if stap == "bs_bepalingen" else "afronden"
-        ov = await _fase(api, wid, ov, did, volgende_fase)
-        # Met nieuwe bronnen in de selectie hoort er een nieuwe zoekopdracht bij: wat eraan hangt.
-        return {**await _toon_fase(api, wid, ov, did, zoek, zinnen), "deelvraag": did}
-    if stap == "bs_afronden":
-        if tekst:
-            ov, genoteerd = await _punt(api, wid, ov, did, tekst)
-            zinnen.append(f"Genoteerd als onderzoekspunt: ‘{_kort(tekst, 200)}’." if genoteerd else
-                          "Deze deelvraag is afgerond; heropen haar om een onderzoekspunt toe te voegen.")
-        keuze = keuzes[0] if keuzes else ("" if tekst else "afronden")
-        d = _dq(ov, did)
-        if not keuze:
-            return {"kaart": kaart_afronden(wid, ov, d), "zinnen": zinnen, "deelvraag": did}
-        if keuze == "overzicht":
-            return {"kaart": kaart_kies(wid, ov), "zinnen": zinnen}
-        if keuze == "onderzoeken":
-            ov = await _fase(api, wid, ov, did, "kern")
-            return {**await _toon_fase(api, wid, ov, did, zoek, zinnen + ["We kijken nog eens."], opnieuw=True),
-                    "deelvraag": did}
-        if keuze == "beoordelen" and not d["beoordelen"]["mag"]:
-            zinnen.append("Beoordelen kan nog niet: " + " ".join(d["beoordelen"]["redenen"]))
-            return {"kaart": kaart_afronden(wid, ov, d), "zinnen": zinnen, "deelvraag": did}
-        ov = await api.zet_bronselectie_status(wid, did, {"actie": "beoordelen" if keuze == "beoordelen" else "afronden",
-                                                           "verwachte_revisie": d["revisie"]})
-        d = _dq(ov, did)
-        zinnen.append(f"{_naam(d).capitalize()} is {'beoordeeld' if keuze == 'beoordelen' else 'voorlopig afgerond'}.")
-        if ov.get("alle_klaar"):
-            zinnen.append("Alle deelvragen zijn nu afgerond. Ik kan de bronselectie als geheel controleren.")
-        return {"kaart": kaart_verder(wid, ov, d), "zinnen": zinnen, "deelvraag": did}
-    return {"kaart": kaart_kies(wid, ov), "zinnen": zinnen}
+        k.ov = await _open(api, wid, did)
+    if (klik := _STAPPEN_BIJ_DEELVRAAG.get(stap)) is not None:
+        return await klik(k)
+    return {"kaart": kaart_kies(wid, k.ov), "zinnen": []}
