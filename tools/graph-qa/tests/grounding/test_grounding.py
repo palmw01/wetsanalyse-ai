@@ -1,6 +1,8 @@
 """Grounding-verificatie en bron-curatie."""
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from agent.grounding import check_grounding, curate_sources
@@ -384,3 +386,19 @@ def test_curate_laat_een_regeling_vallen_die_het_antwoord_niet_noemt():
     leidraad = _met_naam(LEIDRAAD, "BWBR0024096", "Leidraad Invordering 2008", ["Leidr. Inv."])
     antwoord = "In de Leidraad Invordering 2008 (BWBR0024096): artikel 26 noemt de awards niet."
     assert [s.uri for s in curate_sources([awr, leidraad], antwoord)] == [LEIDRAAD]
+
+
+def test_citaat_over_twee_toolresultaten_heen_is_niet_letterlijk():
+    """Het einde van de ene bepaling aan het begin van een andere geplakt, is geen letterlijk citaat (review 28 nov 2026)."""
+    a = json.dumps({"status": "ok", "volledig": True, "aantal": 1, "resultaten": [
+        {"iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+         "tekst": "De belastingschuldige is gehouden de belasting te betalen binnen de termijn"}]})
+    b = json.dumps({"status": "ok", "volledig": True, "aantal": 1, "resultaten": [
+        {"tekst": "zonder dat hij daartoe door de ontvanger is aangemaand", "iri": "urn:bwb:BWBR0004770:artikel:25:lid:2"}]})
+    citaat = "gehouden de belasting te betalen binnen de termijn zonder dat hij daartoe door de ontvanger is aangemaand"
+    r = check_grounding(f'Artikel 9 zegt: "{citaat}".', [("get_lid", a), ("get_lid", b)])
+    assert r.niet_letterlijk == [citaat]
+    assert r.niveau == "ongegrond"
+    # Binnen één waarde blijft een citaat letterlijk.
+    r = check_grounding('Artikel 9 zegt: "gehouden de belasting te betalen binnen de termijn".', [("get_lid", a)])
+    assert r.niet_letterlijk == []

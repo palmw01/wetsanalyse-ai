@@ -281,9 +281,15 @@ def waarden(tekst: str) -> str:
     newline staat er als `\n`, een aanhalingsteken als `\"`, en een letterlijk citaat over zo'n grens
     zou als afwijking uit de bus komen. Daarom de waarden zelf, gedecodeerd, elk op een eigen regel.
     Geen contract: de tekst ongewijzigd."""
+    return "\n".join(waarden_lijst(tekst))
+
+
+def waarden_lijst(tekst: str) -> list[str]:
+    """Dezelfde waarden als `waarden`, elk apart: een citaat hoort binnen één waarde te staan, niet over de grens
+    van twee (het einde van de ene bepaling plus het begin van de volgende is geen letterlijk citaat)."""
     data = is_contract(tekst)
     if data is None:
-        return tekst
+        return [tekst]
     uit: list[str] = []
 
     def loop(v: Any) -> None:
@@ -297,7 +303,7 @@ def waarden(tekst: str) -> str:
                 loop(w)
 
     loop({k: v for k, v in data.items() if k not in ("status", "volledig", "aantal", "toelichting")})
-    return "\n".join(uit)
+    return uit
 
 
 #: Het resultaatcontract als JSON Schema, voor de `outputSchema` van de MCP-server (review ADR-013). Eén schema voor

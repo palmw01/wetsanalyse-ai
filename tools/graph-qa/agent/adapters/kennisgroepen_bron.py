@@ -91,7 +91,7 @@ class Gelezen:
 
 def literal(waarde: str) -> str:
     """Een waarde van de jurist als SPARQL-literal: alleen ontsnapt, nooit als syntaxis."""
-    return '"' + str(waarde).replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ") + '"'
+    return '"' + str(waarde).replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ").replace("\r", " ") + '"'
 
 
 def _bevat(var: str, waarde: str) -> str:

@@ -242,7 +242,7 @@ class PostgresStore:
         run = await self._lees("SELECT * FROM agent_runs WHERE run_id = %s", (run_id,))
         if run is None:
             return None
-        if user_id is not None and run.user_id and run.user_id != user_id:
+        if user_id is not None and run.user_id != user_id:
             return None
         return run
 
@@ -256,7 +256,7 @@ class PostgresStore:
         )
         if run is None or not run.loopt:
             return None
-        if user_id is not None and run.user_id and run.user_id != user_id:
+        if user_id is not None and run.user_id != user_id:
             return None
         return run
 
@@ -501,7 +501,8 @@ class PostgresStore:
 
             vers = await self.get(run.run_id)
             if vers is None:
-                return
+                # De rij is weg (gewist): toch het eindblok, zodat de kijker een `done` krijgt.
+                break
             run.status, run.geproduceerd = vers.status, vers.geproduceerd
             if cursor >= vers.geproduceerd and not vers.loopt:
                 break
