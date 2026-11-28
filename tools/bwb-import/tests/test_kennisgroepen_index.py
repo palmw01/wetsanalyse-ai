@@ -91,6 +91,16 @@ def test_idempotent():
     assert eerste == tweede
 
 
+def test_de_index_van_de_fixtures_ligt_vast():
+    """Karakterisering: dezelfde fixtures geven exact dezelfde triples en tellingen. Een herschikking van `bouw_graph`
+    mag dit niet veranderen; een bewuste wijziging van de index past de hash hier aan."""
+    g, uit = kgi.bouw_graph(PUBLICATIES, BERICHTEN)
+    assert len(g) == 478
+    assert inhoud_hash(g) == "91e5f80f722617a7031b4fba03036ed7fa7dcb8c8dcf3b19eb6aea6da17d50b5"
+    assert (uit.standpunten, uit.berichten, uit.bepalingen) == (4, 1, 11)
+    assert uit.per_status == {"geldend": 2, "ingetrokken": 1, "vervallen": 1}
+
+
 def _waarden(g, s, p) -> set[str]:
     return {str(o) for o in g.objects(URIRef(s), kgi.KGO[p])}
 

@@ -201,21 +201,24 @@ class _Lezer(HTMLParser):
         elif tag == "br":
             self._tekst_naar(" ")
         elif tag == "img":
-            # Een afbeelding staat niet in de tekst, maar het standpunt draagt haar: een bijlage met haar link.
-            a = dict(attrs)
-            if src := _html.unescape(a.get("src") or ""):
-                link = Link(src, _schoon(a.get("alt") or "") or "afbeelding")
-                if self._tabel is not None:
-                    self._tabel_links.append(link)
-                elif self._buf is not None:
-                    self._links.append(link)
-                elif self.rijen:
-                    self.rijen[-1].links.append(link)
-                else:
-                    self._los.append(link)
+            self._afbeelding(attrs)
         elif tag == "a":
             href = dict(attrs).get("href") or ""
             self._a = (_html.unescape(href), [])
+
+    def _afbeelding(self, attrs: list[tuple[str, str | None]]) -> None:
+        """Een afbeelding staat niet in de tekst, maar het standpunt draagt haar: een bijlage met haar link."""
+        a = dict(attrs)
+        if src := _html.unescape(a.get("src") or ""):
+            link = Link(src, _schoon(a.get("alt") or "") or "afbeelding")
+            if self._tabel is not None:
+                self._tabel_links.append(link)
+            elif self._buf is not None:
+                self._links.append(link)
+            elif self.rijen:
+                self.rijen[-1].links.append(link)
+            else:
+                self._los.append(link)
 
     def handle_endtag(self, tag: str) -> None:
         if tag in _OVERSLAAN:
