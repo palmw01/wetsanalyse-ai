@@ -296,8 +296,20 @@ def _begrip(g: Graph, kader: URIRef, b: dict, paginas: dict[str, str], uitgevers
     if b["status"] == "geaccordeerd" and b.get("geaccordeerd_op"):
         g.add((c, WA.geaccordeerdOp, Literal(b["geaccordeerd_op"], datatype=XSD.dateTime)))
         g.add((c, WA.geaccordeerdRevisie, Literal(b["geaccordeerd_revisie"])))
+    bronnen = _koppelingen(g, c, b["koppelingen"])
+    # Spoor M: de bronnen waarop de overgenomen definitie rust, ook een contextbron zonder passage. Een
+    # bron die alleen onderzocht is maar niet gekozen, wordt geen bron.
+    onderbouwing = set(b.get("onderbouwing") or [])
+    bronnen |= {(bron, "") for bron in onderbouwing if not any(x == bron for x, _ in bronnen)}
+    # NL-SBB: de bron als `dct:source` → brondocument. Eén per bronnode van een dragende passage.
+    for bron, vindplaats in sorted(bronnen):
+        _brondocument(g, c, b["id"], bron, vindplaats, bron in onderbouwing, paginas, uitgevers)
+
+
+def _koppelingen(g: Graph, c: URIRef, koppelingen: list[dict]) -> set[tuple[str, str]]:
+    """De koppelingen van een begrip; geeft (bron, vindplaats) van elke bronnode onder een dragende passage."""
     bronnen: set[tuple[str, str]] = set()
-    for k in b["koppelingen"]:
+    for k in koppelingen:
         n = URIRef("urn:wa:koppeling:" + k["id"])
         g.add((c, WA.koppeling, n))
         g.add((n, RDF.type, WA.Koppeling))
@@ -311,27 +323,26 @@ def _begrip(g: Graph, kader: URIRef, b: dict, paginas: dict[str, str], uitgevers
             g.add((n, WA.bron, URIRef(bron)))
             if k["rol"] in DRAGEND and k["beoordeling"] != "afgewezen":
                 bronnen.add((bron, k["vindplaats"]))
-    # Spoor M: de bronnen waarop de overgenomen definitie rust, ook een contextbron zonder passage. Een
-    # bron die alleen onderzocht is maar niet gekozen, wordt geen bron.
-    onderbouwing = set(b.get("onderbouwing") or [])
-    bronnen |= {(bron, "") for bron in onderbouwing if not any(x == bron for x, _ in bronnen)}
-    # NL-SBB: de bron als `dct:source` → brondocument. Eén per bronnode van een dragende passage.
-    for bron, vindplaats in sorted(bronnen):
-        doc = URIRef("urn:wa:bron:" + hashlib.sha256(f"{b['id']}\x1f{bron}".encode()).hexdigest()[:16])
-        if bron in onderbouwing:
-            g.add((doc, WA.rol, Literal("definitieonderbouwing")))
-        g.add((c, DCT.source, doc))
-        g.add((doc, RDF.type, FOAF.Document))
-        g.add((doc, WA.bron, URIRef(bron)))
-        # NL-SBB wil een naam op het brondocument; een bron die alleen de definitie onderbouwt heeft geen vindplaats.
-        g.add((doc, DCT.title, _nl(vindplaats or _leesbaar(bron))))
-        if vindplaats:
-            g.add((doc, RDFS.label, _nl(vindplaats)))
-            g.add((doc, DCT.bibliographicCitation, Literal(vindplaats)))
-        if paginas.get(bron):
-            g.add((doc, FOAF.page, URIRef(paginas[bron])))
-        if uitgevers.get(bron):
-            g.add((doc, DCT.publisher, URIRef(uitgevers[bron])))
+    return bronnen
+
+
+def _brondocument(g: Graph, c: URIRef, begrip_id: str, bron: str, vindplaats: str, onderbouwt: bool,
+                  paginas: dict[str, str], uitgevers: dict[str, str]) -> None:
+    doc = URIRef("urn:wa:bron:" + hashlib.sha256(f"{begrip_id}\x1f{bron}".encode()).hexdigest()[:16])
+    if onderbouwt:
+        g.add((doc, WA.rol, Literal("definitieonderbouwing")))
+    g.add((c, DCT.source, doc))
+    g.add((doc, RDF.type, FOAF.Document))
+    g.add((doc, WA.bron, URIRef(bron)))
+    # NL-SBB wil een naam op het brondocument; een bron die alleen de definitie onderbouwt heeft geen vindplaats.
+    g.add((doc, DCT.title, _nl(vindplaats or _leesbaar(bron))))
+    if vindplaats:
+        g.add((doc, RDFS.label, _nl(vindplaats)))
+        g.add((doc, DCT.bibliographicCitation, Literal(vindplaats)))
+    if paginas.get(bron):
+        g.add((doc, FOAF.page, URIRef(paginas[bron])))
+    if uitgevers.get(bron):
+        g.add((doc, DCT.publisher, URIRef(uitgevers[bron])))
 
 
 # --- conformiteit ------------------------------------------------------------------------------
