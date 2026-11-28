@@ -26,6 +26,10 @@ jobs:
       packages: write   # om de tags `prd`/`prd-vorige` te zetten (bescherming tegen ghcr-cleanup)
     # De required reviewer op deze environment is de poort vóór productie.
     environment: productie
+    # Het slot van de straat, gedeeld met rollback en azure-infra (zie azure-infra.yml).
+    concurrency:
+      group: uitrol-productie
+      cancel-in-progress: false
     env:
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
       AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
@@ -47,6 +51,12 @@ jobs:
       - name: Preflight (credentials en omgevingsvars aanwezig?)
         run: |
           set -euo pipefail
+          # Productie krijgt een tag `v*`, ook bij een handmatige start: anders gaat `release/prd` naar een commit
+          # zonder tag als ijkpunt.
+          case "$GITHUB_REF" in
+            refs/tags/v*) ;;
+            *) echo "::error::promote draait alleen op een tag v* (nu: $GITHUB_REF). Start hem vanaf de tag."; exit 1 ;;
+          esac
           for v in AZURE_CLIENT_ID AZURE_CLIENT_SECRET AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID \
                    ACC_RG ACC_APP PRD_RG PRD_APP; do
             [ -n "${!v:-}" ] || { echo "::error::ontbrekende secret/var: $v (zie deploy/azure/README.md)"; exit 1; }
@@ -124,7 +134,14 @@ jobs:
           az_opnieuw containerapp job update -n "$PRD_APP-bwb-import" -g "$PRD_RG" --image "$IMG_BWB_IMPORT" --output none
           # De graafwacht draait hetzelfde importer-image; zonder deze regel blijft productie op de
           # versie van de laatste infra-deploy staan terwijl de tag iets anders belooft.
-          if az containerapp job show -n "$PRD_APP-graafwacht" -g "$PRD_RG" --output none 2>/dev/null; then
+          # Alleen "bestaat niet" slaat over; een andere fout (netwerk, rechten) faalt, anders werd de run groen zonder uitrol.
+          st=0
+          az_lees containerapp job show -n "$PRD_APP-graafwacht" -g "$PRD_RG" --output none || st=$?
+          if [ "$st" -eq 2 ]; then
+            echo "::error::container app job $PRD_APP-graafwacht is niet op te vragen (zie hierboven) – niets uitgerold."
+            exit 1
+          fi
+          if [ "$st" -eq 0 ]; then
             az_opnieuw containerapp job update -n "$PRD_APP-graafwacht" -g "$PRD_RG" --image "$IMG_BWB_IMPORT" --output none
           else
             echo "::warning::job $PRD_APP-graafwacht bestaat nog niet – rol de infra op productie uit."

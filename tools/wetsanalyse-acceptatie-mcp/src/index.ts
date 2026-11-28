@@ -30,7 +30,7 @@ import { z } from "zod";
 import { inleveren, opdrachtLezen, pythonControle } from "./bench.js";
 import { lexStart, type LexStartArgs } from "./beurt.js";
 import { BronClient } from "./bron.js";
-import { AcceptatieClient, controleerUrl } from "./client.js";
+import { AcceptatieClient, controleerPad, controleerUrl } from "./client.js";
 import { GraafClient } from "./graaf.js";
 import { aanvullen, lezen, type LogRegel, ROLLEN, SOORTEN, standaardMap } from "./logboek.js";
 import { zoekLogs } from "./logs.js";
@@ -87,6 +87,7 @@ async function ik(c: AcceptatieClient): Promise<string> {
 
 /** `bff` langs de vangrail: verwijderen alleen in de ruimte van een testrun (runruimte.ts). */
 async function bffMetVangrail(c: AcceptatieClient, methode: string, pad: string, body: unknown): Promise<unknown> {
+  controleerPad(pad); // vóór de vangrail: die leest het pad als tekst, en moet hetzelfde pad zien als `fetch`
   if (isVerwijderend(methode, pad)) {
     const oordeel = await toetsVerwijderen(c, methode, pad, await ik(c));
     if (!oordeel.mag) throw new Error(`Geweigerd door de vangrail: ${oordeel.reden}`);
