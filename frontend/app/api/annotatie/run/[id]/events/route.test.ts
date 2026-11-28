@@ -68,8 +68,16 @@ describe("GET /api/annotatie/run/[id]/events", () => {
   it("begint zonder `vanaf` bij 0 en codeert een vreemd run-id als segment", async () => {
     const f = vi.fn(async () => new Response(sse(), { headers: { "content-type": "text/event-stream" } }));
     vi.stubGlobal("fetch", f);
-    await GET(new Request("http://x/api/annotatie/run/x/events"), params("../admin"));
-    expect((f.mock.calls[0] as unknown as [string])[0]).toBe("http://agent.test/v1/runs/..%2Fadmin/events?vanaf=0");
+    await GET(new Request("http://x/api/annotatie/run/x/events"), params("run:1 a"));
+    expect((f.mock.calls[0] as unknown as [string])[0]).toBe("http://agent.test/v1/runs/run%3A1%20a/events?vanaf=0");
+  });
+
+  it("weigert een run-id met een slash zonder upstream: uvicorn zou de `%2F` als padscheiding lezen", async () => {
+    const f = vi.fn();
+    vi.stubGlobal("fetch", f);
+    const res = await GET(new Request("http://x/api/annotatie/run/x/events"), params("../admin"));
+    expect(res.status).toBe(404);
+    expect(f).not.toHaveBeenCalled();
   });
 
   it("de disconnect van de kijker gaat niet naar boven: het signaal van het verzoek reist niet mee", async () => {

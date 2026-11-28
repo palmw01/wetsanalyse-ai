@@ -106,7 +106,7 @@ describe("de routes van de opslag", () => {
     const r = { verwachte_revisies: { "urn:L2": 7 } };
     await apiOpslag.legRelatie!({ van: { soort: "element", id: "a" }, naar: { soort: "impliciet", id: "I1" }, type: "invoer",
       volgorde: 2, toelichting: "", ...r });
-    await apiOpslag.beslisRelatie!("R/1", { type: "reject", comment: "past niet", ...r });
+    await apiOpslag.beslisRelatie!("R:1", { type: "reject", comment: "past niet", ...r });
     await apiOpslag.wisRelatie!("R1", r);
     await apiOpslag.bevestigRelatie!("R1", r);
     await apiOpslag.maakImpliciet!({ doel: { bron_iri: "urn:L1" }, snapshot_id: "s", label: "x", toelichting: "y", ...r });
@@ -114,7 +114,7 @@ describe("de routes van de opslag", () => {
     const calls = fetch.mock.calls as unknown as [string, RequestInit][];
     expect(calls.map(([url, init]) => [url, init.method])).toEqual([
       ["/api/annotatie/v2/relaties", "POST"],
-      ["/api/annotatie/v2/relaties/R%2F1/beslissing", "POST"],
+      ["/api/annotatie/v2/relaties/R%3A1/beslissing", "POST"],
       ["/api/annotatie/v2/relaties/R1/wis", "POST"],
       ["/api/annotatie/v2/relaties/R1/bevestig", "POST"],
       ["/api/annotatie/v2/impliciet", "POST"],

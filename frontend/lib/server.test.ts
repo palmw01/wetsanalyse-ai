@@ -116,8 +116,8 @@ describe("getAccountStatus (de herverificatie van de sessie)", () => {
 describe("accounttokens", () => {
   it("getTokenStatus: 401 ingetrokken, ok actief, anders of bij storing onbekend; het id als één segment", async () => {
     const f = upstream(new Response("", { status: 200 }));
-    expect(await server.getTokenStatus("a/b")).toEqual({ status: "actief" });
-    expect((f.mock.calls[0] as unknown as [string])[0]).toBe("http://api.test/v1/auth/api-token/a%2Fb/status");
+    expect(await server.getTokenStatus("a:b c")).toEqual({ status: "actief" });
+    expect((f.mock.calls[0] as unknown as [string])[0]).toBe("http://api.test/v1/auth/api-token/a%3Ab%20c/status");
     upstream(new Response("", { status: 401 }));
     expect(await server.getTokenStatus("t")).toEqual({ status: "ingetrokken" });
     upstream(new Response("", { status: 502 }));

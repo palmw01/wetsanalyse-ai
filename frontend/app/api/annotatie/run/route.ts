@@ -6,6 +6,7 @@
 
 import { proxy, sluit } from "@/app/api/_lib/proxy";
 import { geenSessie, sessionUserId } from "@/app/api/_lib/session";
+import { GESPREK_ID } from "@/lib/terugNaarGesprek";
 import { isPuntSegment, pathSegment } from "@/lib/url";
 
 export const dynamic = "force-dynamic";
@@ -37,18 +38,23 @@ export async function POST(req: Request) {
   // zonder deze controle kan iemand met een vreemd gespreks-id een vraag in andermans geheugen
   // injecteren en de context daarvan teruglezen. De api is de eigenaarsadministratie; die vragen we.
   if (gesprekId) {
+    const onbekend = () => Response.json({ detail: "Onbekend gesprek." }, { status: 404 });
+    // Een id in de vorm van de api, en geen ander pad onder /v1/gesprekken/ (`telling` geeft daar ook een 200).
+    if (!GESPREK_ID.test(gesprekId)) return onbekend();
     const eigen = await proxy(`/v1/gesprekken/${pathSegment(gesprekId)}`, {
       headers: { "X-User-Id": userid },
     });
     if (eigen.status === 404) {
       await sluit(eigen);
-      return Response.json({ detail: "Onbekend gesprek." }, { status: 404 });
+      return onbekend();
     }
     // Elke andere fout is een storing bij de api, geen oordeel over het gesprek: die status gaat
     // ongewijzigd door, zodat de werkplek "probeer het zo opnieuw" kan zeggen in plaats van
     // "onbekend gesprek".
     if (!eigen.ok) return eigen;
-    await sluit(eigen);
+    // Een 2xx is pas een eigen gesprek als het antwoord dít gesprek is.
+    const gesprek = (await eigen.json().catch(() => null)) as { id?: unknown } | null;
+    if (gesprek?.id !== gesprekId) return onbekend();
   }
 
   // Bewust ZONDER `req.signal`: de browser die deze POST afbreekt mag de run niet meenemen — dat was

@@ -25,12 +25,18 @@ export function pathSegment(value: string): string {
   return encodeURIComponent(decoded);
 }
 
-/** Is dit segment – na hoogstens drie rondes decoderen – `.` of `..`? Meerdere rondes omdat elke
- *  laag (browser, Next, `pathSegment`) er één kan afpellen. Leeg telt niet: dat is geen sprong. */
+/** Is dit segment – na hoogstens drie rondes decoderen – `.` of `..`, of draagt het een `/` of `\`?
+ *  Meerdere rondes omdat elke laag (browser, Next, `pathSegment`) er één kan afpellen. Leeg telt
+ *  niet: dat is geen sprong.
+ *
+ *  Een slash erin is net zo goed een sprong: `pathSegment` codeert hem als `%2F`, en uvicorn
+ *  decodeert dat tot een `/` voordat Starlette routeert. `<wg>%2Fdeelvragen%2Fvoorstellen` was voor
+ *  de allowlist van de BFF één segment en kwam upstream uit bij een route van graph-qa. */
 export function isPuntSegment(segment: string): boolean {
+  const ongeldig = (s: string) => s === "." || s === ".." || /[/\\]/.test(s);
   let s = segment;
   for (let i = 0; i < 3; i++) {
-    if (s === "." || s === "..") return true;
+    if (ongeldig(s)) return true;
     let volgende: string;
     try {
       volgende = decodeURIComponent(s);
@@ -40,7 +46,7 @@ export function isPuntSegment(segment: string): boolean {
     if (volgende === s) return false;
     s = volgende;
   }
-  return s === "." || s === "..";
+  return ongeldig(s);
 }
 
 // wetten.overheid.nl heeft voor een jci-deeplink zowel de zichtdatum (`&z=`) als de

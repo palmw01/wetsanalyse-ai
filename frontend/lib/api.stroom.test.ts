@@ -122,8 +122,15 @@ describe("verwerkSseStroom – stukken en randen", () => {
   it("haakt aan op het gevraagde punt, met het run-id als één segment", async () => {
     const f = vi.fn(async () => stroom([frame({ type: "done" })]));
     vi.stubGlobal("fetch", f);
-    await volgRun("a/b", {}, 17);
-    expect((f.mock.calls[0] as unknown as [string])[0]).toBe("/api/annotatie/run/a%2Fb/events?vanaf=17");
+    await volgRun("a:b c", {}, 17);
+    expect((f.mock.calls[0] as unknown as [string])[0]).toBe("/api/annotatie/run/a%3Ab%20c/events?vanaf=17");
+  });
+
+  it("stuurt een run-id met een slash niet weg: dat zou upstream een ander pad worden", async () => {
+    const f = vi.fn();
+    vi.stubGlobal("fetch", f);
+    await expect(volgRun("a/b", {})).rejects.toThrow();
+    expect(f).not.toHaveBeenCalled();
   });
 });
 
