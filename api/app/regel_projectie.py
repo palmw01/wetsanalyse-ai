@@ -20,7 +20,7 @@ de invoer uit Postgres en de triples; projecteren, register, reconcile en graafc
 """
 from __future__ import annotations
 
-from functools import cache
+from functools import cache, partial
 from pathlib import Path
 from typing import Any
 
@@ -83,103 +83,127 @@ def _nl(tekst: str) -> Literal:
 def bouw(g: Graph, kader: URIRef, regels: list[dict[str, Any]]) -> None:
     """De triples van de regels van één werkgebied, in `g`. Een verwijzing naar een regel die hier niet staat, wijst
     naar de regel-IRI (en een onbekend geval naar de regel), zodat er niets stil wegvalt."""
-    from .begrip_projectie import begrip_iri
     g.bind("prov", PROV)
     labels = {x["id"]: [gv.get("label", "") for gv in x["inhoud"].get("gevallen", [])] for x in regels}
-
-    def doel(v: dict) -> URIRef:
-        lb = labels.get(v["regel_id"])
-        if lb is None:
-            return regel_iri(v["regel_id"])
-        nr = lb.index(v["geval"]) + 1 if v.get("geval") in lb else (1 if len(lb) == 1 else 0)
-        return geval_iri(v["regel_id"], nr) if nr else regel_iri(v["regel_id"])
-
+    doel = partial(_doel, labels)
     for x in regels:
-        i, rid = x["inhoud"], x["id"]
-        rg = regel_iri(rid)
-        g.add((rg, RDF.type, WA.Afleidingsregel))
-        g.add((rg, WA.inKader, kader))
-        g.add((rg, WA.status, Literal(x["status"])))
-        g.add((rg, WA.revisie, Literal(x["revisie"])))
-        g.add((rg, WA.soort, Literal(i["soort"])))
-        g.add((rg, WA.brontype, Literal(i.get("brontype", "wet"))))
-        g.add((rg, WA.herkomst, Literal(x["herkomst"])))
-        g.add((rg, WA.regelbegrip, begrip_iri(i["regelbegrip_id"])))
-        g.add((rg, WA.uitvoer, begrip_iri(i["uitvoer_begrip_id"])))
-        if i.get("onderwerp_begrip_id"):
-            g.add((rg, WA.onderwerp, begrip_iri(i["onderwerp_begrip_id"])))
-        if x["regeltekst"]["tekst"]:
-            g.add((rg, WA.regeltekst, _nl(x["regeltekst"]["tekst"])))
-        if x["status"] in ("geaccordeerd", "geaccordeerd_als_beleidsregel") and x.get("geaccordeerd_op"):
-            g.add((rg, WA.geaccordeerdOp, Literal(x["geaccordeerd_op"], datatype=XSD.dateTime)))
-            g.add((rg, WA.geaccordeerdRevisie, Literal(x["geaccordeerd_revisie"])))
-        if x["vervangen_door"]:
-            g.add((rg, DCT.isReplacedBy, regel_iri(x["vervangen_door"])))
-        if x["opvolger_van"]:
-            g.add((rg, DCT.replaces, regel_iri(x["opvolger_van"])))
-        for n, inv in enumerate(i.get("invoer", []), start=1):
-            node = URIRef(f"{rg}:invoer:{n}")
-            g.add((rg, WA.invoer, node))
-            g.add((node, RDF.type, WA.Invoer))
-            g.add((node, WA.begrip, begrip_iri(inv["begrip_id"])))
-            g.add((node, WA.rol, Literal(inv.get("rol", "invoer"))))
-            g.add((node, WA.volgorde, Literal(n)))
-        teksten = {gv["label"]: gv["tekst"] for gv in x["regeltekst"].get("gevallen", [])}
-        for n, gv in enumerate(i.get("gevallen", []), start=1):
-            gi = geval_iri(rid, n)
-            g.add((rg, WA.geval, gi))
-            g.add((gi, RDF.type, WA.Geval))
-            g.add((gi, WA.volgorde, Literal(n)))
-            g.add((gi, WA.voorrang, Literal(int(gv.get("voorrang", 0) or 0))))
-            if gv.get("label"):
-                g.add((gi, WA.label, Literal(gv["label"])))
-            if teksten.get(gv.get("label", "")):
-                g.add((gi, WA.regeltekst, _nl(teksten[gv.get("label", "")])))
-            for t in gv.get("uitkomst", []):
-                if t.get("begrip_id"):
-                    g.add((gi, WA.gebruiktBegrip, begrip_iri(t["begrip_id"])))
-            if gv.get("voorwaarden"):
-                g.add((gi, WA.voorwaarden, _voorwaarde(g, URIRef(f"{gi}:voorwaarde:1"), gv["voorwaarden"], doel)))
-        per_label = {gv.get("label", ""): geval_iri(rid, n) for n, gv in enumerate(i.get("gevallen", []), start=1)}
-        enkel = geval_iri(rid, 1) if len(per_label) == 1 else None
-        # De voorbeelden: invoer per invoerbegrip, het gekozen geval en de verwachte uitkomst, met het oordeel.
-        for n, v in enumerate(i.get("voorbeelden", []), start=1):
-            vb = URIRef(f"{rg}:voorbeeld:{n}")
-            g.add((rg, WA.voorbeeld, vb))
-            g.add((vb, RDF.type, WA.Voorbeeld))
-            g.add((vb, WA.volgorde, Literal(n)))
-            g.add((vb, WA.voorbeeldInvoer, _nl(v.get("invoer", ""))))
-            g.add((vb, WA.verwachteUitkomst, _nl(v.get("uitkomst", ""))))
-            g.add((vb, WA.oordeel, Literal(v.get("oordeel", "open"))))
-            if (gi := per_label.get(v.get("geval") or "") or enkel) is not None:
-                g.add((vb, WA.inGeval, gi))
-            for m, w in enumerate(v.get("waarden") or [], start=1):
-                wn = URIRef(f"{vb}:waarde:{m}")
-                g.add((vb, WA.waarde, wn))
-                g.add((wn, WA.begrip, begrip_iri(w["begrip_id"])))
-                g.add((wn, WA.waarde, Literal(w["waarde"])))
-            for geval in v.get("van_geval") or []:
-                # Niet `x`: dat is de regel van de buitenste lus, en die is hieronder nog nodig voor de dragers.
-                g.add((vb, WA.gevalVan, doel(geval)))
-        for d in x["dragers"]:
-            dn = URIRef(f"urn:wa:regeldrager:{d['id']}")
-            g.add((rg, WA.drager, dn))
-            g.add((dn, RDF.type, WA.Regeldrager))
-            g.add((dn, WA.rol, Literal(d["rol"])))
-            g.add((dn, WA.beoordeling, Literal(d["beoordeling"])))
-            g.add((dn, WA.element, element_iri(d["element_id"])))
-            g.add((dn, WA.elementHash, Literal(d["element_hash"])))
-            if d["tekst"]:
-                g.add((dn, WA.passage, Literal(d["tekst"])))
-            if d["geval"] and d["geval"] in per_label:
-                g.add((dn, WA.inGeval, per_label[d["geval"]]))
-            for bron in d["bron"]:
-                g.add((dn, WA.bron, URIRef(bron)))
-            if d["beoordeling"] != "afgewezen" and d["rol"] in DRAGEND:
-                g.add((rg, WA.rustOp, element_iri(d["element_id"])))
-                if d["rol"] == "grondslag":
-                    for bron in d["bron"]:
-                        g.add((rg, PROV.wasDerivedFrom, URIRef(bron)))
+        rg = regel_iri(x["id"])
+        _regel(g, rg, kader, x)
+        _invoer(g, rg, x["inhoud"])
+        _gevallen(g, rg, x, doel)
+        per_label = {gv.get("label", ""): geval_iri(x["id"], n) for n, gv in enumerate(x["inhoud"].get("gevallen", []), start=1)}
+        _voorbeelden(g, rg, x["inhoud"], per_label, geval_iri(x["id"], 1), doel)
+        _dragers(g, rg, x["dragers"], per_label)
+
+
+def _doel(labels: dict[str, list[str]], v: dict) -> URIRef:
+    """Het geval van een andere regel waarnaar een voorwaarde of voorbeeld verwijst, of anders die regel."""
+    lb = labels.get(v["regel_id"])
+    if lb is None:
+        return regel_iri(v["regel_id"])
+    nr = lb.index(v["geval"]) + 1 if v.get("geval") in lb else (1 if len(lb) == 1 else 0)
+    return geval_iri(v["regel_id"], nr) if nr else regel_iri(v["regel_id"])
+
+
+def _regel(g: Graph, rg: URIRef, kader: URIRef, x: dict) -> None:
+    from .begrip_projectie import begrip_iri
+    i = x["inhoud"]
+    g.add((rg, RDF.type, WA.Afleidingsregel))
+    g.add((rg, WA.inKader, kader))
+    g.add((rg, WA.status, Literal(x["status"])))
+    g.add((rg, WA.revisie, Literal(x["revisie"])))
+    g.add((rg, WA.soort, Literal(i["soort"])))
+    g.add((rg, WA.brontype, Literal(i.get("brontype", "wet"))))
+    g.add((rg, WA.herkomst, Literal(x["herkomst"])))
+    g.add((rg, WA.regelbegrip, begrip_iri(i["regelbegrip_id"])))
+    g.add((rg, WA.uitvoer, begrip_iri(i["uitvoer_begrip_id"])))
+    if i.get("onderwerp_begrip_id"):
+        g.add((rg, WA.onderwerp, begrip_iri(i["onderwerp_begrip_id"])))
+    if x["regeltekst"]["tekst"]:
+        g.add((rg, WA.regeltekst, _nl(x["regeltekst"]["tekst"])))
+    if x["status"] in ("geaccordeerd", "geaccordeerd_als_beleidsregel") and x.get("geaccordeerd_op"):
+        g.add((rg, WA.geaccordeerdOp, Literal(x["geaccordeerd_op"], datatype=XSD.dateTime)))
+        g.add((rg, WA.geaccordeerdRevisie, Literal(x["geaccordeerd_revisie"])))
+    if x["vervangen_door"]:
+        g.add((rg, DCT.isReplacedBy, regel_iri(x["vervangen_door"])))
+    if x["opvolger_van"]:
+        g.add((rg, DCT.replaces, regel_iri(x["opvolger_van"])))
+
+
+def _invoer(g: Graph, rg: URIRef, i: dict) -> None:
+    from .begrip_projectie import begrip_iri
+    for n, inv in enumerate(i.get("invoer", []), start=1):
+        node = URIRef(f"{rg}:invoer:{n}")
+        g.add((rg, WA.invoer, node))
+        g.add((node, RDF.type, WA.Invoer))
+        g.add((node, WA.begrip, begrip_iri(inv["begrip_id"])))
+        g.add((node, WA.rol, Literal(inv.get("rol", "invoer"))))
+        g.add((node, WA.volgorde, Literal(n)))
+
+
+def _gevallen(g: Graph, rg: URIRef, x: dict, doel) -> None:
+    from .begrip_projectie import begrip_iri
+    teksten = {gv["label"]: gv["tekst"] for gv in x["regeltekst"].get("gevallen", [])}
+    for n, gv in enumerate(x["inhoud"].get("gevallen", []), start=1):
+        gi = geval_iri(x["id"], n)
+        g.add((rg, WA.geval, gi))
+        g.add((gi, RDF.type, WA.Geval))
+        g.add((gi, WA.volgorde, Literal(n)))
+        g.add((gi, WA.voorrang, Literal(int(gv.get("voorrang", 0) or 0))))
+        if gv.get("label"):
+            g.add((gi, WA.label, Literal(gv["label"])))
+        if teksten.get(gv.get("label", "")):
+            g.add((gi, WA.regeltekst, _nl(teksten[gv.get("label", "")])))
+        for t in gv.get("uitkomst", []):
+            if t.get("begrip_id"):
+                g.add((gi, WA.gebruiktBegrip, begrip_iri(t["begrip_id"])))
+        if gv.get("voorwaarden"):
+            g.add((gi, WA.voorwaarden, _voorwaarde(g, URIRef(f"{gi}:voorwaarde:1"), gv["voorwaarden"], doel)))
+
+
+def _voorbeelden(g: Graph, rg: URIRef, i: dict, per_label: dict[str, URIRef], eerste: URIRef, doel) -> None:
+    """De voorbeelden: invoer per invoerbegrip, het gekozen geval en de verwachte uitkomst, met het oordeel."""
+    from .begrip_projectie import begrip_iri
+    enkel = eerste if len(per_label) == 1 else None
+    for n, v in enumerate(i.get("voorbeelden", []), start=1):
+        vb = URIRef(f"{rg}:voorbeeld:{n}")
+        g.add((rg, WA.voorbeeld, vb))
+        g.add((vb, RDF.type, WA.Voorbeeld))
+        g.add((vb, WA.volgorde, Literal(n)))
+        g.add((vb, WA.voorbeeldInvoer, _nl(v.get("invoer", ""))))
+        g.add((vb, WA.verwachteUitkomst, _nl(v.get("uitkomst", ""))))
+        g.add((vb, WA.oordeel, Literal(v.get("oordeel", "open"))))
+        if (gi := per_label.get(v.get("geval") or "") or enkel) is not None:
+            g.add((vb, WA.inGeval, gi))
+        for m, w in enumerate(v.get("waarden") or [], start=1):
+            wn = URIRef(f"{vb}:waarde:{m}")
+            g.add((vb, WA.waarde, wn))
+            g.add((wn, WA.begrip, begrip_iri(w["begrip_id"])))
+            g.add((wn, WA.waarde, Literal(w["waarde"])))
+        for geval in v.get("van_geval") or []:
+            g.add((vb, WA.gevalVan, doel(geval)))
+
+
+def _dragers(g: Graph, rg: URIRef, dragers: list[dict], per_label: dict[str, URIRef]) -> None:
+    for d in dragers:
+        dn = URIRef(f"urn:wa:regeldrager:{d['id']}")
+        g.add((rg, WA.drager, dn))
+        g.add((dn, RDF.type, WA.Regeldrager))
+        g.add((dn, WA.rol, Literal(d["rol"])))
+        g.add((dn, WA.beoordeling, Literal(d["beoordeling"])))
+        g.add((dn, WA.element, element_iri(d["element_id"])))
+        g.add((dn, WA.elementHash, Literal(d["element_hash"])))
+        if d["tekst"]:
+            g.add((dn, WA.passage, Literal(d["tekst"])))
+        if d["geval"] and d["geval"] in per_label:
+            g.add((dn, WA.inGeval, per_label[d["geval"]]))
+        for bron in d["bron"]:
+            g.add((dn, WA.bron, URIRef(bron)))
+        if d["beoordeling"] != "afgewezen" and d["rol"] in DRAGEND:
+            g.add((rg, WA.rustOp, element_iri(d["element_id"])))
+            if d["rol"] == "grondslag":
+                for bron in d["bron"]:
+                    g.add((rg, PROV.wasDerivedFrom, URIRef(bron)))
 
 
 def _voorwaarde(g: Graph, node: URIRef, v: dict, doel) -> URIRef:
