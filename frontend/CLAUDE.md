@@ -682,7 +682,11 @@ Het is een versneller naast de suggesties, geen vervanging, en **geen tweede rou
   actielijsten), en die actie is een ingang van een `Onderdeel`. Er komt dus geen eigen lijst van wat Lex kan. Vanaf
   C1 toetst een drift-test dat elke actie van een commando een ingang van een onderdeel is.
 - **Toetsen**: ↑/↓ kiest, Tab vult aan, Enter voert uit (een commando met een argument vult eerst aan), Escape sluit het menu
-  en laat de tekst staan. Geen treffer: het menu zegt dat en Enter verstuurt de tekst als vraag. `/` is tekst, geen
+  en laat de tekst staan. **De gemarkeerde regel is de beste treffer** (`menuRegels`): de exacte naam, anders het kortste
+  commando dat met het getypte begint, bij gelijke lengte in de volgorde van het menu; zonder letters (alleen `/`) de
+  volgorde van het menu. Zo hangt wat Enter doet af van wat je typte, niet van welke groep er later bij kwam (`/con` is
+  `/context`, `/conn` is `/connectors`). De gemarkeerde regel zegt het zelf: "Enter", of "Enter vult aan" bij een argument
+  (`data-commando-enter`, niet op een aanraakscherm). Geen treffer: het menu zegt dat en Enter verstuurt de tekst als vraag. `/` is tekst, geen
   sneltoets: niets reageert op `/` buiten het veld (`app/commandos.test.ts`).
 - **Toegankelijk**: zolang het menu openstaat is het veld een combobox (`aria-expanded`, `aria-controls`,
   `aria-activedescendant`) met een listbox; de focus blijft in het veld en een `aria-live`-regel telt de treffers.

@@ -9,7 +9,8 @@
  *    zonder modus of doel – graph-qa kiest dan zonder model;
  *  - ↓ kiest een volgende regel, Tab vult de naam aan, Escape sluit het menu en laat de tekst staan;
  *  - een onbekend commando zegt dat, en Enter verstuurt de tekst gewoon als vraag (zonder actie);
- *  - bij een deelvraag als onderwerp zijn het de commando's van de deelvraag;
+ *  - bij een deelvraag als onderwerp zijn het de commando's van de deelvraag; de eerste regel is de beste treffer (de
+ *    kortste naam die met het getypte begint), draagt "Enter", en Enter voert hem uit;
  *  - `/help` zet het overzicht van alle commando's in het gesprek (zonder beurt): wat hier kan, en ingeklapt wat elders kan
  *    met de reden; een klik zet een commando in het veld. `/nieuw` begint een leeg gesprek, zonder beurt;
  *  - op een telefoon (375 px, touch) past het menu en zijn de regels minstens 44 px hoog; het overzicht van `/help` past ook;
@@ -183,12 +184,15 @@ try {
   await page.goto(`${base}/workbench?werkgebied=wg1&vraag=deelvraag%3Ad1&vraag_label=${encodeURIComponent("Wanneer vervalt de termijn?")}`);
   await page.locator('[data-onderwerp="deelvraag"]').waitFor();
   await veld.fill("/s");
-  // Wat met "/s" begint staat voorop; een commando met de letter elders in de naam (/contenttoets) mag erachter.
-  assert.deepEqual((await regels.locator("span.font-mono").allTextContents()).slice(0, 2), ["/scherper", "/splits"]);
+  // Wat met "/s" begint staat voorop, de kortste naam eerst (de beste treffer, die Enter uitvoert); een commando met de
+  // letter elders in de naam (/contenttoets) mag erachter. De gemarkeerde regel zegt "Enter".
+  assert.deepEqual((await regels.locator("span.font-mono").allTextContents()).slice(0, 2), ["/splits", "/scherper"]);
+  assert.equal(await regels.first().locator("[data-commando-enter]").innerText(), "Enter");
+  assert.equal(await menu.locator("[data-commando-enter]").count(), 1, "alleen de gemarkeerde regel");
   await veld.press("Enter");
   await wachtOp(page, 3);
-  assert.equal(runs[2].actie, "deelvraag_herformuleren");
-  assert.equal(runs[2].question, "Formuleer scherper");
+  assert.equal(runs[2].actie, "deelvraag_splitsen");
+  assert.equal(runs[2].question, "Splits deze deelvraag");
   assert.deepEqual([runs[2].onderwerp.soort, runs[2].onderwerp.id], ["deelvraag", "d1"]);
   await page.close();
 

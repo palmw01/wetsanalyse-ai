@@ -164,6 +164,11 @@ function regelVan(c: Commando, stand: Stand): Regel {
 /** De regels van het menu bij deze invoer, of `null` als het menu dicht is (geen `/` vooraan). Een lege lijst: geen
  *  commando – Enter verstuurt de tekst dan als vraag.
  *
+ *  **De eerste regel is de beste treffer, en die voert Enter uit** (de werkplek markeert hem en zet er "Enter" bij): de
+ *  exacte naam, anders het kortste commando dat met het getypte begint – het minst aan te vullen –, bij gelijke lengte in
+ *  de volgorde van het menu. Zo hangt wat Enter doet af van wat je typte, niet van welke groep commando's er later bij
+ *  kwam: `/con` is `/context` (7 letters) vóór `/connectors` (10), `/conn` is `/connectors`.
+ *
  *  - `/` of `/dee`: de commando's waarvan de naam zo begint, dan die waarin het getypte voorkomt; past geen naam, dan de
  *    hulpteksten (`/definitie` vindt `/brondefinitie`, `/taal` de uitleg);
  *  - `/bron ` en verder: de bronnen om om te zetten;
@@ -186,14 +191,15 @@ export function menuRegels(invoer: string, stand: Stand): Regel[] | null {
         uitvoer: { soort: "client", handeling: "bron", argument: k.naam },
       }));
   }
+  // Bij `/` alleen (geen letters) de volgorde van het menu; anders de kortste naam eerst, stabiel.
   const begin = lijst.filter((c) => c.naam.startsWith(o.naam));
+  if (o.naam) begin.sort((a, b) => a.naam.length - b.naam.length);
   const inNaam = o.naam ? lijst.filter((c) => !c.naam.startsWith(o.naam) && c.naam.includes(o.naam)) : [];
   // De hulptekst alleen als geen naam past: anders vult "deelvraag" in elke hulp het menu.
   const elders = inNaam.length || begin.length || !o.naam ? inNaam
     : lijst.filter((c) => c.hulp.toLowerCase().includes(o.naam));
-  // De exacte naam eerst: `/annoteer` kiest `annoteer`, niet `annoteer-deelvragen`.
-  const exact = begin.filter((c) => c.naam === o.naam);
-  return [...exact, ...begin.filter((c) => c.naam !== o.naam), ...elders].map((c) => regelVan(c, stand));
+  // De exacte naam is altijd de kortste: `/annoteer` kiest `annoteer`, niet `annoteer-deelvragen`.
+  return [...begin, ...elders].map((c) => regelVan(c, stand));
 }
 
 /** Of een commando een beurt van Lex start. Een suggestie is een beurt, behalve een klaargezette vraag; de client nooit. Een

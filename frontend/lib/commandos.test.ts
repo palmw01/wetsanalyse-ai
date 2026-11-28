@@ -138,6 +138,20 @@ describe("het menu", () => {
     expect(menuRegels("/ hoe zit het", wg)).toBeNull();
   });
 
+  it("de eerste regel, die Enter uitvoert, is de beste treffer: de exacte naam, anders de kortste die zo begint", () => {
+    const st = stand([], { connectors: bronnen });
+    const eerste = (tekst: string, s = st) => menuRegels(tekst, s)![0].label;
+    // `/con`: /context (7) vóór /connectors (10), welke groep er ook eerder in het menu staat.
+    expect(menuRegels("/con", st)!.map((r) => r.label).slice(0, 2)).toEqual(["/context", "/connectors"]);
+    expect(eerste("/conn")).toBe("/connectors");
+    expect(eerste("/context")).toBe("/context");
+    // Bij een deelvraag: /splits (6) vóór /scherper (8); een gelijke lengte houdt de volgorde van het menu.
+    expect(menuRegels("/s", stand(suggestiesVan(deelvraag)))!.map((r) => r.label).slice(0, 2)).toEqual(["/splits", "/scherper"]);
+    expect(eerste("/annoteer", stand(werkgebiedSuggesties()))).toBe("/annoteer");
+    // Alleen `/`: de volgorde van het menu, niets herschikt.
+    expect(menuRegels("/", st)!.map((r) => r.label)).toEqual(beschikbaar(st).map((c) => `/${c.naam}`));
+  });
+
   it("filtert op het begin van de naam, de exacte naam eerst, dan wat elders past", () => {
     expect(menuRegels("/dee", wg)!.map((r) => r.label)).toEqual(["/deelvragen", "/annoteer-deelvragen"]);
     expect(menuRegels("/annoteer", wg)!.map((r) => r.label)).toEqual(["/annoteer", "/annoteer-deelvragen"]);
