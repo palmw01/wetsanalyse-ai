@@ -33,8 +33,11 @@ on:
         type: string
         default: ""
 
+# Eén slot per straat (`uitrol-<straat>`) voor alles wat er een image of template zet: de deploy-jobs van de
+# publish-workflows, promote, rollback en azure-infra. Anders draait een infra-deploy een swap terug die tussen het
+# uitlezen van de images en het uitrollen viel, en toetst de uitrolpoort de revisie van een ander (review 28 nov 2026).
 concurrency:
-  group: rollback-${{ inputs.omgeving }}
+  group: uitrol-${{ inputs.omgeving }}
   cancel-in-progress: false
 
 jobs:
@@ -42,6 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      packages: read   # om te toetsen of het image van de revisie nog in GHCR staat
     # Dezelfde poort als een uitrol: terugrollen is net zo goed een productiewijziging.
     environment: ${{ inputs.omgeving }}
     env:
@@ -78,6 +82,15 @@ jobs:
             --tenant "$AZURE_TENANT_ID" >/dev/null
           az account set --subscription "$AZURE_SUBSCRIPTION_ID"
 
+      # ghcr-cleanup bewaart alleen de vijf nieuwste builds plus `prd`/`prd-vorige`; Azure bewaart vijf revisies. Een
+      # revisie kan dus naar een image wijzen dat weg is, en dan komt de teruggezette revisie niet op.
+      - name: Log in bij GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Revisies tonen
         env:
           APP: ${{ inputs.app }}
@@ -103,6 +116,11 @@ jobs:
           image=$(az containerapp revision show -n "$naam" -g "$RG" --revision "$REVISIE" \
                     --query "properties.template.containers[0].image" -o tsv 2>/dev/null || true)
           [ -n "$image" ] || { echo "::error::revisie '$REVISIE' bestaat niet op $naam"; exit 1; }
+
+          if ! docker buildx imagetools inspect "$image" >/dev/null 2>&1; then
+            echo "::error::het image van revisie '$REVISIE' staat niet meer in het register ($image); kies een nieuwere revisie, of de tag prd-vorige."
+            exit 1
+          fi
 
           echo "Terugzetten van $naam naar $REVISIE"
           echo "  image: $image"

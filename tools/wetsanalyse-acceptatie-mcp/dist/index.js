@@ -29,7 +29,7 @@ import { z } from "zod";
 import { inleveren, opdrachtLezen, pythonControle } from "./bench.js";
 import { lexStart } from "./beurt.js";
 import { BronClient } from "./bron.js";
-import { AcceptatieClient, controleerUrl } from "./client.js";
+import { AcceptatieClient, controleerPad, controleerUrl } from "./client.js";
 import { GraafClient } from "./graaf.js";
 import { aanvullen, lezen, ROLLEN, SOORTEN, standaardMap } from "./logboek.js";
 import { zoekLogs } from "./logs.js";
@@ -80,6 +80,7 @@ async function ik(c) {
 }
 /** `bff` langs de vangrail: verwijderen alleen in de ruimte van een testrun (runruimte.ts). */
 async function bffMetVangrail(c, methode, pad, body) {
+    controleerPad(pad); // vóór de vangrail: die leest het pad als tekst, en moet hetzelfde pad zien als `fetch`
     if (isVerwijderend(methode, pad)) {
         const oordeel = await toetsVerwijderen(c, methode, pad, await ik(c));
         if (!oordeel.mag)

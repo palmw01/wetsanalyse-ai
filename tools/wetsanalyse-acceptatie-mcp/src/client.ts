@@ -49,8 +49,24 @@ export function controleerUrl(url: string): string {
   return basis.origin;
 }
 
+/** Een segment zoals `fetch` het leest: `%2e%2e` is daar `..` (WHATWG), dus de controle moet het ook zo lezen. */
+function gedecodeerd(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
+/** Het pad moet zijn wat er aankomt. `fetch` haalt `.`/`..` weg, ook als `%2e`, en leest `\` als `/`; dan keurde de
+ *  vangrail een ander pad goed dan er werd aangeroepen (review 28 nov 2026). */
 export function controleerPad(pad: string): void {
-  if (!pad.startsWith("/api/") || pad.split(/[/?]/).some((s) => s === ".." || s === ".")) {
+  const padZonderQuery = pad.split("?")[0];
+  if (
+    !pad.startsWith("/api/") ||
+    padZonderQuery.includes("\\") ||
+    padZonderQuery.split("/").some((s) => [".", ".."].includes(gedecodeerd(s)))
+  ) {
     throw new Error(`Ongeldig BFF-pad: ${pad}`);
   }
   if (GEBLOKKEERD.some((p) => pad.startsWith(p))) throw new Error(`Niet via deze MCP: ${pad}`);
