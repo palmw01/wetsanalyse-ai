@@ -25,8 +25,8 @@ from bronmodel.extern import externe_vindplaats
 from ..resultaat import compact, fout, per_eenheid
 from .op_xml import alineas, lees  # noqa: F401 – de lezer van elke officiële publicatie
 from .sru_zoeken import LIMIT, MAX_WOORDEN, OP_VOLGORDE, WOORD_RE as _WOORD_RE, per_record, tekst_cql as _tekst_cql
-from .sru_zoeken import cql_woorden, tekst_woorden, zoekvraag as _zoekvraag
-from .zoekfilters import datum as _datum
+from .sru_zoeken import cql_woorden, zoekvraag as _zoekvraag
+from .sru_zoeken import eerste_fout, toets_aantal, toets_periode, toets_relevantie, toets_tekst
 from .stuk_tekst import (  # noqa: F401 – gedeeld met elke leestool
     INHOUD_ARG, MAX_INHOUD, MAX_TREFFERS_ZONDER_KOPPEN, inhoud, inhoudpagina, tekstpagina, treffers_per_kop)
 
@@ -359,6 +359,60 @@ def _soort_cql(bron: KamerstukBron, rest: str, soort: str) -> tuple[str, bool, l
             onbeslist)
 
 
+def _toets_dossier(dossier: str, nummer: str) -> str:
+    if dossier and not _DOSSIER_RE.fullmatch(dossier):
+        return fout("ongeldig_dossier", f"'{dossier}' is geen dossiernummer (bijvoorbeeld '33755' of '36200-IX').")
+    if nummer and (not dossier or not _NUMMER_RE.fullmatch(nummer)):
+        return fout("ongeldig_nummer", "een nummer hoort bij een dossier, bijvoorbeeld "
+                    "{\"dossier\": \"32140\", \"nummer\": \"342\"}.")
+    return ""
+
+
+def _toets_kamer_en_volgorde(kamer: str, volgorde: str) -> str:
+    if kamer and kamer not in _KAMERS:
+        return fout("ongeldige_kamer", "kies 'Tweede Kamer' of 'Eerste Kamer', bijvoorbeeld {\"kamer\": \"Eerste Kamer\"}.")
+    if volgorde and volgorde not in KAMERSTUKKEN.volgordes:
+        return fout("ongeldige_volgorde", "kies nieuwste, oudste, nummer of relevantie, bijvoorbeeld "
+                    "{\"volgorde\": \"nieuwste\"}.")
+    return ""
+
+
+def _vergaderjaar_arg(a: dict[str, Any]) -> str | None:
+    """Het vergaderjaar uit de argumenten ('' zonder), of None als het geen vergaderjaar is."""
+    if not (ruw := (a.get("vergaderjaar") or "").strip()):
+        return ""
+    return _vergaderjaar(ruw) or None
+
+
+def _cql(f: dict[str, str], dossiertitel: str) -> str:
+    """De CQL van de zoekvraag zonder het soort en de volgorde."""
+    cql = _BASIS + (f' AND w.dossiernummer=="{f["dossier"]}"' if f["dossier"] else "")
+    cql += f' AND w.ondernummer=="{f["nummer"]}"' if f["nummer"] else ""
+    cql += (" AND " + _cql_woorden(f["woorden"])) if f["woorden"] else ""
+    # De dossiertitel als woordgroep: "Belastingplan 2025" is niet "Belastingplan BES-eilanden 2025" (Kamerstukken ronde 6,
+    # K10: op woorden in de titel 94 amendementen, in dossier 36602 zijn het er 88).
+    cql += f' AND w.dossiertitel adj "{dossiertitel}"' if dossiertitel else ""
+    cql += _tekst_cql(f["tekst"]) if f["tekst"] else ""
+    cql += (f" AND dt.date>={f['vanaf']}" if f["vanaf"] else "") + (f" AND dt.date<={f['tot']}" if f["tot"] else "")
+    cql += f' AND w.vergaderjaar=="{f["vergaderjaar"]}"' if f["vergaderjaar"] else ""
+    return cql + (f' AND dt.creator=="{_KAMERS[f["kamer"]]}"' if f["kamer"] else "")
+
+
+def _soortfilter(bron: KamerstukBron, cql: str, soort: str) -> tuple[str, str, str]:
+    """(het filter op het soort, de kanttekening voor de jurist, de toelichting voor het model)."""
+    ruim, onbeslist, filter_ = False, [], ""
+    if soort:
+        filter_, ruim, onbeslist = _soort_cql(bron, cql, soort)
+    # Voor de jurist, bij de lijst: welke stukken het soortfilter niet zeker kon toetsen (ze staan erbij).
+    kanttekening = (f"Bij {len(onbeslist)} {'stuk' if len(onbeslist) == 1 else 'stukken'} zonder rubriek kon ik het soort "
+                    f"“{soort}” niet zeker uit de titel halen; {'het staat' if len(onbeslist) == 1 else 'ze staan'} "
+                    f"erbij: {', '.join(onbeslist)}." if onbeslist else "")
+    toelichting = (f"Bij oudere stukken staat het soort alleen in de titel, en er zijn er te veel om elk te toetsen: "
+                   f"een stuk met '{soort}' elders in de titel kan ertussen staan. Kijk naar het soort per stuk."
+                   if ruim else "")
+    return filter_, kanttekening, toelichting
+
+
 def _zoek(bron: KamerstukBron, a: dict[str, Any]) -> str:
     for veld in ("dossier", "woorden"):
         if (vp := externe_vindplaats((a.get(veld) or "").strip())) is not None and vp.id.startswith("kst-"):
@@ -372,37 +426,20 @@ def _zoek(bron: KamerstukBron, a: dict[str, Any]) -> str:
     tekst = (a.get("tekst") or "").strip()
     soort = (a.get("soort") or "").strip()
     offset = max(int(a.get("offset") or 0), 0)
-    if dossier and not _DOSSIER_RE.fullmatch(dossier):
-        return fout("ongeldig_dossier", f"'{dossier}' is geen dossiernummer (bijvoorbeeld '33755' of '36200-IX').")
-    if nummer and (not dossier or not _NUMMER_RE.fullmatch(nummer)):
-        return fout("ongeldig_nummer", "een nummer hoort bij een dossier, bijvoorbeeld "
-                    "{\"dossier\": \"32140\", \"nummer\": \"342\"}.")
-    try:
-        vanaf = _datum((a.get("vanaf") or "").strip(), eind=False) if (a.get("vanaf") or "").strip() else ""
-        tot = _datum((a.get("tot") or "").strip(), eind=True) if (a.get("tot") or "").strip() else ""
-    except ValueError:
-        return fout("ongeldige_datum", "geef een datum als JJJJ-MM-DD, JJJJ-MM of JJJJ, bijvoorbeeld "
-                    "{\"vanaf\": \"2024\", \"tot\": \"2024-06-30\"}.")
-    if vanaf and tot and vanaf > tot:
-        return fout("ongeldige_datum", "'vanaf' ligt na 'tot'; bijvoorbeeld {\"vanaf\": \"2023\", \"tot\": \"2024\"}.")
-    jaar = ""
-    if (ruw := (a.get("vergaderjaar") or "").strip()):
-        if (jaar := _vergaderjaar(ruw) or "") == "":
-            return fout("ongeldig_vergaderjaar", "een vergaderjaar is een paar opeenvolgende jaren, bijvoorbeeld "
-                        "{\"vergaderjaar\": \"2025-2026\"}.")
+    if fout_ := _toets_dossier(dossier, nummer):
+        return fout_
+    if isinstance(periode := toets_periode((a.get("vanaf") or "").strip(), (a.get("tot") or "").strip()), str):
+        return periode
+    vanaf, tot = periode
+    if (jaar := _vergaderjaar_arg(a)) is None:
+        return fout("ongeldig_vergaderjaar", "een vergaderjaar is een paar opeenvolgende jaren, bijvoorbeeld "
+                    "{\"vergaderjaar\": \"2025-2026\"}.")
     kamer = (a.get("kamer") or "").strip()
-    if kamer and kamer not in _KAMERS:
-        return fout("ongeldige_kamer", "kies 'Tweede Kamer' of 'Eerste Kamer', bijvoorbeeld {\"kamer\": \"Eerste Kamer\"}.")
     volgorde = (a.get("volgorde") or "").strip()
-    if volgorde and volgorde not in KAMERSTUKKEN.volgordes:
-        return fout("ongeldige_volgorde", "kies nieuwste, oudste, nummer of relevantie, bijvoorbeeld "
-                    "{\"volgorde\": \"nieuwste\"}.")
     aantal = a.get("aantal")
-    if aantal is not None and (not isinstance(aantal, int) or isinstance(aantal, bool) or not 1 <= aantal <= LIMIT):
-        return fout("ongeldig_aantal", f"'aantal' is een getal van 1 tot {LIMIT}, bijvoorbeeld {{\"aantal\": 10}}.")
-    if tekst and not 0 < tekst_woorden(tekst) <= MAX_WOORDEN:
-        return fout("ongeldige_tekst", f"geef één tot {MAX_WOORDEN} woorden van minstens drie letters, bijvoorbeeld "
-                    "{\"tekst\": \"bankrekeningnummer toeslagen\"}.")
+    if fout_ := eerste_fout(lambda: _toets_kamer_en_volgorde(kamer, volgorde), lambda: toets_aantal(aantal),
+                            lambda: toets_tekst(tekst, "bankrekeningnummer toeslagen")):
+        return fout_
     filters = {"dossier": dossier, "nummer": nummer, "woorden": woorden, "dossiertitel": (a.get("dossiertitel") or "").strip()
                if dossiertitel else "", "tekst": tekst, "soort": soort,
                "vanaf": vanaf, "tot": tot, "vergaderjaar": jaar, "kamer": kamer}
@@ -419,32 +456,13 @@ def _zoek(bron: KamerstukBron, a: dict[str, Any]) -> str:
     # acceptatie gaf dat eerst een invoerfout (9 nov 2026).
     volgorde = volgorde or ("nummer" if alleen_dossier and aantal is None
                             else "relevantie" if gezocht and not dossier else "nieuwste")
-    if volgorde == "relevantie" and not gezocht:
-        return fout("ongeldige_volgorde", "relevantie gaat over woorden: geef 'woorden' of 'tekst', of kies een datum, "
-                    "bijvoorbeeld {\"volgorde\": \"nieuwste\"}.")
+    if fout_ := toets_relevantie(volgorde, gezocht):
+        return fout_
     args = {**{k: v for k, v in filters.items() if v}, **({"volgorde": a["volgorde"]} if a.get("volgorde") else {}),
             **({"aantal": aantal} if aantal is not None else {})}
-    cql = _BASIS + (f' AND w.dossiernummer=="{dossier}"' if dossier else "")
-    cql += f' AND w.ondernummer=="{nummer}"' if nummer else ""
-    cql += (" AND " + _cql_woorden(woorden)) if woorden else ""
-    # De dossiertitel als woordgroep: "Belastingplan 2025" is niet "Belastingplan BES-eilanden 2025" (Kamerstukken ronde 6,
-    # K10: op woorden in de titel 94 amendementen, in dossier 36602 zijn het er 88).
-    cql += f' AND w.dossiertitel adj "{dossiertitel}"' if dossiertitel else ""
-    cql += _tekst_cql(tekst) if tekst else ""
-    cql += (f" AND dt.date>={vanaf}" if vanaf else "") + (f" AND dt.date<={tot}" if tot else "")
-    cql += f' AND w.vergaderjaar=="{jaar}"' if jaar else ""
-    cql += f' AND dt.creator=="{_KAMERS[kamer]}"' if kamer else ""
-    ruim, onbeslist = False, []
-    if soort:
-        filter_, ruim, onbeslist = _soort_cql(bron, cql, soort)
-        cql += filter_
-    # Voor de jurist, bij de lijst: welke stukken het soortfilter niet zeker kon toetsen (ze staan erbij).
-    kanttekening = (f"Bij {len(onbeslist)} {'stuk' if len(onbeslist) == 1 else 'stukken'} zonder rubriek kon ik het soort "
-                    f"“{soort}” niet zeker uit de titel halen; {'het staat' if len(onbeslist) == 1 else 'ze staan'} "
-                    f"erbij: {', '.join(onbeslist)}." if onbeslist else "")
-    toelichting = (f"Bij oudere stukken staat het soort alleen in de titel, en er zijn er te veel om elk te toetsen: "
-                   f"een stuk met '{soort}' elders in de titel kan ertussen staan. Kijk naar het soort per stuk."
-                   if ruim else "")
+    cql = _cql(filters, dossiertitel)
+    filter_, kanttekening, toelichting = _soortfilter(bron, cql, soort)
+    cql += filter_
     if volgorde == "nummer":
         return _dossier(bron, dossier, cql, args, offset, aantal=aantal, toelichting=toelichting,
                         kanttekening=kanttekening)

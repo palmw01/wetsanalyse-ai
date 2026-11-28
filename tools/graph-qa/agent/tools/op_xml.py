@@ -135,6 +135,192 @@ def alineas(xml: bytes) -> tuple[dict[str, str], list[dict[str, Any]], dict[str,
     return kop, rijen, overgeslagen
 
 
+def _tel(overgeslagen: dict[str, int], soort: str) -> None:
+    overgeslagen[soort] = overgeslagen.get(soort, 0) + 1
+
+
+def _kop_van(divisie: ET.Element) -> str:
+    kop = divisie.find("kop")
+    if kop is None:
+        return ""
+    return " ".join(" ".join(_platte_tekst(k, {}).split()) for k in kop if k.tag in {"nr", "titel"}).strip()
+
+
+def _artikelkop(artikel: ET.Element) -> str:
+    """"Artikel I – Wijziging", "Enig artikel", "Artikel 2": label en nr, met de titel erachter. Een label of titel
+    in hoofdletters ("ARTIKEL", "WIJZIGING") krijgt alleen een beginhoofdletter; een nummer blijft zoals het staat."""
+    kop = artikel.find("kop")
+    if kop is None:
+        return ""
+    deel = {k.tag: " ".join(_platte_tekst(k, {}).split()) for k in kop if k.tag in {"label", "nr", "titel"}}
+    label, nr, titel = (_zacht(deel.get(t, "")) if t != "nr" else deel.get(t, "") for t in ("label", "nr", "titel"))
+    # Het oude schema zet het hele label in `nr` ("ARTIKEL I", "ARTIKEL 12"): het woord krijgt een beginhoofdletter.
+    nr = " ".join(_zacht(w) if i == 0 and len(nr.split()) > 1 else w for i, w in enumerate(nr.split()))
+    hoofd = " ".join(x for x in (label, nr) if x)
+    if titel:
+        return f"{hoofd} – {titel}" if nr else f"{hoofd} {titel}".strip()
+    return hoofd
+
+
+def _lidnr(lid: ET.Element) -> ET.Element | None:
+    """Het element met het nummer van een lid: `lidnr`, in het oude schema `kop/nr` (een `wlid`) of een `nr` als
+    eerste kind (een `lid`)."""
+    if (e := lid.find("lidnr")) is not None or (e := lid.find("kop/nr")) is not None:
+        return e
+    eerste = next(iter(lid), None)
+    return eerste if eerste is not None and eerste.tag == "nr" else None
+
+
+def _lidkop(lid: ET.Element) -> str:
+    """"lid 2" bij een lid, de letter bij een wijzigingsonderdeel ("A")."""
+    e = _lidnr(lid)
+    nr = " ".join(_platte_tekst(e, {}).split()) if e is not None else ""
+    if not nr:
+        return ""
+    # "C." in de bron is onderdeel C: zonder punt in de kop ("Artikel XI › C", meting bekendmakingen B03).
+    return nr.rstrip(".") if lid.tag in _ONDERDEEL else f"lid {nr.rstrip('.')}"
+
+
+class _Plek:
+    """Wat binnen één divisie doorloopt van kind naar kind: de tussenkop en een nummer dat vóór de volgende tekst komt."""
+
+    __slots__ = ("tussen", "voor")
+
+    def __init__(self) -> None:
+        self.tussen, self.voor = "", ""
+
+
+#: Elementen die alleen een kop of metadata dragen: de lezer daalt er niet in af.
+_GEEN_TEKST = {"kop", "stuknr", "titel", "intitule", "lidnr", "metadata"}
+
+
+class _Lezer:
+    """Loopt één publicatie door en bouwt de rijen, de tabellen en de telling van wat is overgeslagen (`lees`)."""
+
+    def __init__(self, met_onderdeel: bool) -> None:
+        self.met_onderdeel = met_onderdeel
+        self.overgeslagen: dict[str, int] = {}
+        self.uit: list[dict[str, Any]] = []
+        self.tabellen: dict[int, tuple[list[dict[str, Any]], int]] = {}
+        self.teller = 0
+        #: Per soort element wat de lezer ermee doet; een element dat er niet in staat, loopt hij door (`loop`).
+        self.soorten: dict[str, Any] = {
+            **{t: self._tabel for t in ("table", "tabel")},
+            **{t: self._overgeslagen for t in _OVERGESLAGEN if t not in ("table", "tabel")},
+            **{t: self._tussenkop for t in _TUSSENKOP},
+            **{t: self._divisie for t in ("divisie", "nota-toelichting")},
+            **{t: self._artikel for t in _ARTIKEL},
+            **{t: self._lid for t in _LID},
+            **{t: self._nummer for t in ("nr", "li.nr")},
+            "uitgifte": self._uitgifte,
+            **{t: self._tekstblok for t in _TEKSTBLOK},
+            **{t: self._niets for t in _GEEN_TEKST},
+        }
+
+    def volgende(self) -> int:
+        self.teller += 1
+        return self.teller
+
+    def voetnootrijen(self, noten: list[ET.Element], kop: str) -> list[dict[str, Any]]:
+        rijen: list[dict[str, Any]] = []
+        for nr, ntekst, naar in (_voetnoot(n) for n in noten):
+            if not ntekst:  # een lege noot valt niet stil weg
+                _tel(self.overgeslagen, "voetnoot")
+            else:
+                rijen.append(compact({"nr": self.volgende(), "soort": "voetnoot", "noot": nr, "kop": kop, "tekst": ntekst,
+                                      "verwijst_naar": naar}))
+        return rijen
+
+    def loop(self, e: ET.Element, koppen: tuple[str, ...], zonder: ET.Element | None = None) -> None:
+        # Een `tussenkop` ("Artikel I (artikel 30hb …)") geldt voor de alinea's die erna komen in dezelfde divisie: in de
+        # artikelsgewijze toelichting zegt juist die kop bij welk artikel een alinea hoort. Eerst viel hij stil weg.
+        plek = _Plek()
+        for kind in e:
+            if kind is zonder:
+                continue
+            hier = (*koppen, plek.tussen) if plek.tussen else koppen
+            self.soorten.get(kind.tag, self._dieper)(kind, hier, plek)
+
+    def _niets(self, kind: ET.Element, hier: tuple[str, ...], plek: _Plek) -> None:
+        return None
+
+    def _dieper(self, kind: ET.Element, hier: tuple[str, ...], plek: _Plek) -> None:
+        self.loop(kind, hier)
+
+    def _overgeslagen(self, kind: ET.Element, hier: tuple[str, ...], plek: _Plek) -> None:
+        _tel(self.overgeslagen, _OVERGESLAGEN[kind.tag])
+
+    def _tabel(self, kind: ET.Element, hier: tuple[str, ...], plek: _Plek) -> None:
+        if _is_inhoudsopgave(kind):
+            _tel(self.overgeslagen, "inhoudsopgave")
+            return
+        if kind.find(".//tgroup") is None:
+            # Alleen een CALS-tabel (met `tgroup`) is te lezen als tabel; iets anders telt in `overgeslagen`.
+            self._overgeslagen(kind, hier, plek)
+            return
+        kop, nr, noten = " › ".join(hier), self.volgende(), []
+        titel = (" ".join(_platte_tekst(kind.find("title"), {}).split()) if kind.find("title") is not None
+                 else "") or "Tabel zonder titel"
+        kolommen, cellen, samen = _cals(kind, noten)
+        inhoud_t = [compact({"nr": nr, "soort": "tabel", "kop": kop, "tekst": titel, "cellen": kolommen})]
+        inhoud_t += [{"nr": self.volgende(), "soort": "tabelrij", "cellen": c, "tekst": " | ".join(c)} for c in cellen]
+        inhoud_t += self.voetnootrijen(noten, kop)
+        self.tabellen[nr] = (inhoud_t, samen)
+        breed = max([len(kolommen), *(len(c) for c in cellen)], default=0)
+        # `tot_nr`: het laatste nr van de tabel; een passage over de tabel heen toont dan de titel, en wie de
+        # rijen wil, opent de tabel.
+        self.uit.append({"nr": nr, "soort": "tabel", **({"kop": kop} if kop else {}), "tekst": titel,
+                         "tot_nr": self.teller,
+                         "omvang": f"{len(cellen)} {'rij' if len(cellen) == 1 else 'rijen'}, {breed} "
+                                   f"{'kolom' if breed == 1 else 'kolommen'}"})
+
+    def _tussenkop(self, kind: ET.Element, hier: tuple[str, ...], plek: _Plek) -> None:
+        plek.tussen = " ".join(_platte_tekst(kind, self.overgeslagen).split())
+
+    def _divisie(self, kind: ET.Element, hier: tuple[str, ...], plek: _Plek) -> None:
+        kop = _kop_van(kind)
+        self.loop(kind, (*hier, kop) if kop else hier)
+
+    def _artikel(self, kind: ET.Element, hier: tuple[str, ...], plek: _Plek) -> None:
+        kop = _artikelkop(kind)
+        self.loop(kind, (*hier, kop) if kop else hier)
+
+    def _lid(self, kind: ET.Element, hier: tuple[str, ...], plek: _Plek) -> None:
+        kop = _lidkop(kind)
+        begin = len(self.uit)
+        # Het nummer staat al in de kop; in het oude schema is het een `nr`, dat anders vóór de tekst kwam.
+        self.loop(kind, (*hier, kop) if kop else hier, zonder=_lidnr(kind) if kop else None)
+        if self.met_onderdeel and kind.tag in _ONDERDEEL:
+            # Het wijzigingsonderdeel ("Artikel I – Wijziging › A") waar de rij bij hoort; een genest onderdeel
+            # houdt het zijne.
+            for r in self.uit[begin:]:
+                r.setdefault("onderdeel", " › ".join((*hier, kop)))
+
+    def _nummer(self, kind: ET.Element, hier: tuple[str, ...], plek: _Plek) -> None:
+        # Het nummer van een opsomming of een wijziging ("a.", "1.", "–") hoort vóór de tekst die volgt.
+        plek.voor = " ".join(_platte_tekst(kind, {}).split())
+
+    def _uitgifte(self, kind: ET.Element, hier: tuple[str, ...], plek: _Plek) -> None:
+        # "Uitgegeven de negende november 2026": de datum van uitgifte, met de ondertekening als overgeslagen.
+        for deel in kind:
+            if deel.tag == "datum" and (tekst := " ".join(_platte_tekst(deel, self.overgeslagen).split())):
+                self.uit.append(compact({"nr": self.volgende(), "kop": " › ".join(hier), "tekst": tekst}))
+            elif deel.tag in _OVERGESLAGEN:
+                _tel(self.overgeslagen, _OVERGESLAGEN[deel.tag])
+
+    def _tekstblok(self, kind: ET.Element, hier: tuple[str, ...], plek: _Plek) -> None:
+        noten: list[ET.Element] = []
+        tekst = " ".join(_platte_tekst(kind, self.overgeslagen, noten).split())
+        if tekst and plek.voor:
+            tekst, plek.voor = f"{plek.voor} {tekst}", ""
+        kop = " › ".join(hier)
+        gelezen = [_voetnoot(n) for n in noten]
+        if tekst:
+            self.uit.append(compact({"nr": self.volgende(), "kop": kop, "tekst": tekst,
+                                     "noten": [nr for nr, _, _ in gelezen if nr]}))
+        self.uit.extend(self.voetnootrijen(noten, kop))
+
+
 def lees(xml: bytes, *, met_onderdeel: bool = False) -> tuple[dict[str, str], list[dict[str, Any]], dict[str, int], dict[int, tuple[list[dict[str, Any]], int]]]:
     """(kop van het stuk, rijen in documentvolgorde, overgeslagen per soort, tabellen) uit de XML van een officiële publicatie.
 
@@ -151,137 +337,9 @@ def lees(xml: bytes, *, met_onderdeel: bool = False) -> tuple[dict[str, str], li
                  if w is not None), None)
     if stuk is None:
         raise ValueError("geen stuk in het document")
-    overgeslagen: dict[str, int] = {}
-    uit: list[dict[str, Any]] = []
-    tabellen: dict[int, tuple[list[dict[str, Any]], int]] = {}
-    teller = [0]
-
-    def volgende() -> int:
-        teller[0] += 1
-        return teller[0]
-
-    def voetnootrijen(noten: list[ET.Element], kop: str) -> list[dict[str, Any]]:
-        rijen: list[dict[str, Any]] = []
-        for nr, ntekst, naar in (_voetnoot(n) for n in noten):
-            if not ntekst:  # een lege noot valt niet stil weg
-                overgeslagen["voetnoot"] = overgeslagen.get("voetnoot", 0) + 1
-            else:
-                rijen.append(compact({"nr": volgende(), "soort": "voetnoot", "noot": nr, "kop": kop, "tekst": ntekst,
-                                      "verwijst_naar": naar}))
-        return rijen
-
-    def kop_van(divisie: ET.Element) -> str:
-        kop = divisie.find("kop")
-        if kop is None:
-            return ""
-        return " ".join(" ".join(_platte_tekst(k, {}).split()) for k in kop if k.tag in {"nr", "titel"}).strip()
-
-    def artikelkop(artikel: ET.Element) -> str:
-        """"Artikel I – Wijziging", "Enig artikel", "Artikel 2": label en nr, met de titel erachter. Een label of titel
-        in hoofdletters ("ARTIKEL", "WIJZIGING") krijgt alleen een beginhoofdletter; een nummer blijft zoals het staat."""
-        kop = artikel.find("kop")
-        if kop is None:
-            return ""
-        deel = {k.tag: " ".join(_platte_tekst(k, {}).split()) for k in kop if k.tag in {"label", "nr", "titel"}}
-        label, nr, titel = (_zacht(deel.get(t, "")) if t != "nr" else deel.get(t, "") for t in ("label", "nr", "titel"))
-        # Het oude schema zet het hele label in `nr` ("ARTIKEL I", "ARTIKEL 12"): het woord krijgt een beginhoofdletter.
-        nr = " ".join(_zacht(w) if i == 0 and len(nr.split()) > 1 else w for i, w in enumerate(nr.split()))
-        hoofd = " ".join(x for x in (label, nr) if x)
-        if titel:
-            return f"{hoofd} – {titel}" if nr else f"{hoofd} {titel}".strip()
-        return hoofd
-
-    def lidnr(lid: ET.Element) -> ET.Element | None:
-        """Het element met het nummer van een lid: `lidnr`, in het oude schema `kop/nr` (een `wlid`) of een `nr` als
-        eerste kind (een `lid`)."""
-        if (e := lid.find("lidnr")) is not None or (e := lid.find("kop/nr")) is not None:
-            return e
-        eerste = next(iter(lid), None)
-        return eerste if eerste is not None and eerste.tag == "nr" else None
-
-    def lidkop(lid: ET.Element) -> str:
-        """"lid 2" bij een lid, de letter bij een wijzigingsonderdeel ("A")."""
-        e = lidnr(lid)
-        nr = " ".join(_platte_tekst(e, {}).split()) if e is not None else ""
-        if not nr:
-            return ""
-        # "C." in de bron is onderdeel C: zonder punt in de kop ("Artikel XI › C", meting bekendmakingen B03).
-        return nr.rstrip(".") if lid.tag in _ONDERDEEL else f"lid {nr.rstrip('.')}"
-
-    def loop(e: ET.Element, koppen: tuple[str, ...], zonder: ET.Element | None = None) -> None:
-        # Een `tussenkop` ("Artikel I (artikel 30hb …)") geldt voor de alinea's die erna komen in dezelfde divisie: in de
-        # artikelsgewijze toelichting zegt juist die kop bij welk artikel een alinea hoort. Eerst viel hij stil weg.
-        tussen, voor = "", ""
-        for kind in e:
-            if kind is zonder:
-                continue
-            hier = (*koppen, tussen) if tussen else koppen
-            if kind.tag in {"table", "tabel"} and _is_inhoudsopgave(kind):
-                overgeslagen["inhoudsopgave"] = overgeslagen.get("inhoudsopgave", 0) + 1
-            elif kind.tag in {"table", "tabel"} and kind.find(".//tgroup") is not None:
-                # Alleen een CALS-tabel (met `tgroup`) is te lezen als tabel; iets anders telt in `overgeslagen`.
-                kop, nr, noten = " › ".join(hier), volgende(), []
-                titel = (" ".join(_platte_tekst(kind.find("title"), {}).split()) if kind.find("title") is not None
-                         else "") or "Tabel zonder titel"
-                kolommen, cellen, samen = _cals(kind, noten)
-                inhoud_t = [compact({"nr": nr, "soort": "tabel", "kop": kop, "tekst": titel, "cellen": kolommen})]
-                inhoud_t += [{"nr": volgende(), "soort": "tabelrij", "cellen": c, "tekst": " | ".join(c)} for c in cellen]
-                inhoud_t += voetnootrijen(noten, kop)
-                tabellen[nr] = (inhoud_t, samen)
-                breed = max([len(kolommen), *(len(c) for c in cellen)], default=0)
-                # `tot_nr`: het laatste nr van de tabel; een passage over de tabel heen toont dan de titel, en wie de
-                # rijen wil, opent de tabel.
-                uit.append({"nr": nr, "soort": "tabel", **({"kop": kop} if kop else {}), "tekst": titel,
-                            "tot_nr": teller[0],
-                            "omvang": f"{len(cellen)} {'rij' if len(cellen) == 1 else 'rijen'}, {breed} "
-                                      f"{'kolom' if breed == 1 else 'kolommen'}"})
-            elif kind.tag in _OVERGESLAGEN:
-                overgeslagen[_OVERGESLAGEN[kind.tag]] = overgeslagen.get(_OVERGESLAGEN[kind.tag], 0) + 1
-            elif kind.tag in _TUSSENKOP:
-                tussen = " ".join(_platte_tekst(kind, overgeslagen).split())
-            elif kind.tag in {"divisie", "nota-toelichting"}:
-                kop = kop_van(kind)
-                loop(kind, (*hier, kop) if kop else hier)
-            elif kind.tag in _ARTIKEL:
-                kop = artikelkop(kind)
-                loop(kind, (*hier, kop) if kop else hier)
-            elif kind.tag in _LID:
-                kop = lidkop(kind)
-                begin = len(uit)
-                # Het nummer staat al in de kop; in het oude schema is het een `nr`, dat anders vóór de tekst kwam.
-                loop(kind, (*hier, kop) if kop else hier, zonder=lidnr(kind) if kop else None)
-                if met_onderdeel and kind.tag in _ONDERDEEL:
-                    # Het wijzigingsonderdeel ("Artikel I – Wijziging › A") waar de rij bij hoort; een genest onderdeel
-                    # houdt het zijne.
-                    for r in uit[begin:]:
-                        r.setdefault("onderdeel", " › ".join((*hier, kop)))
-            elif kind.tag in {"nr", "li.nr"}:
-                # Het nummer van een opsomming of een wijziging ("a.", "1.", "–") hoort vóór de tekst die volgt.
-                voor = " ".join(_platte_tekst(kind, {}).split())
-            elif kind.tag == "uitgifte":
-                # "Uitgegeven de negende november 2026": de datum van uitgifte, met de ondertekening als overgeslagen.
-                for deel in kind:
-                    if deel.tag == "datum" and (tekst := " ".join(_platte_tekst(deel, overgeslagen).split())):
-                        uit.append(compact({"nr": volgende(), "kop": " › ".join(hier), "tekst": tekst}))
-                    elif deel.tag in _OVERGESLAGEN:
-                        overgeslagen[_OVERGESLAGEN[deel.tag]] = overgeslagen.get(_OVERGESLAGEN[deel.tag], 0) + 1
-            elif kind.tag in _TEKSTBLOK:
-                noten: list[ET.Element] = []
-                tekst = " ".join(_platte_tekst(kind, overgeslagen, noten).split())
-                if tekst and voor:
-                    tekst, voor = f"{voor} {tekst}", ""
-                kop = " › ".join(hier)
-                gelezen = [_voetnoot(n) for n in noten]
-                if tekst:
-                    uit.append(compact({"nr": volgende(), "kop": kop, "tekst": tekst,
-                                        "noten": [nr for nr, _, _ in gelezen if nr]}))
-                uit.extend(voetnootrijen(noten, kop))
-            elif kind.tag not in {"kop", "stuknr", "titel", "intitule", "lidnr", "metadata"}:
-                loop(kind, hier)
-
-    loop(stuk, ())
+    lezer = _Lezer(met_onderdeel)
+    lezer.loop(stuk, ())
     titel_e = stuk.find("titel") if stuk.find("titel") is not None else stuk.find("intitule")
     titel = " ".join(_platte_tekst(titel_e, {}).split()) if titel_e is not None else ""
-    return {"documenttitel": titel}, uit, overgeslagen, tabellen
-
+    return {"documenttitel": titel}, lezer.uit, lezer.overgeslagen, lezer.tabellen
 

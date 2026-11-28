@@ -580,15 +580,8 @@ def _bronkeuze(b: Bouw, state: State, upd: dict[str, Any]) -> dict[str, Any]:
     return uit
 
 
-def _kies(b: Bouw, state: State) -> dict[str, Any]:
-    """Bepaalt de worker-keten (antwoord/annotatie) voor deze vraag; zet de eerste worker actief.
-
-    In een lopend gesprek leest hij eerst het gesprek: een vervolgvraag wordt herschreven tot een
-    zelfstandige vraag (`zelfstandige_vraag`), en dáárop draaien de harde regels en de keuze. Bij de
-    eerste vraag van een gesprek is er niets te herschrijven en blijft alles zoals het was."""
-    writer = get_stream_writer()
-    modus = state.get("modus", "auto")
-
+def _kies_subagent(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, bool]) -> dict[str, Any] | None:
+    """Een subagent (ADR-016 §A3): het profiel en de opdracht liggen vast."""
     # Een subagent (ADR-016 §A3): de centrale agent koos het profiel en schreef de opdracht. Geen route en geen model:
     # de beurt gaat naar de agent met dat profiel, die met het rapport afrondt.
     if state.get("opdracht"):
@@ -598,13 +591,11 @@ def _kies(b: Bouw, state: State) -> dict[str, Any]:
         return {"zelfstandige_vraag": "", "specialist": profiel, "plan": "", "worker_plan": [profiel], "worker_idx": 0,
                 "afwijzen": False, "annotaties_lezen": False}
 
-    # Doorvragen in het deelgesprek van een regiekind (A6 eind, F03): de delegatie hoort het, de beurt loopt verder de
-    # gewone weg (het profiel van het kind, `retrieval`, is niet kiesbaar). De eigen beurt van het kind draagt een actie.
-    dg = state.get("deelgesprek") or {}
-    if dg.get("delegatie_id") and dg.get("profiel") not in register_kiesbaar() and not state.get("actie") \
-            and not state.get("intake_actie"):
-        _markeer_doorvraag(b, writer, state, dg)
+    return None
 
+
+def _kies_klik(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, bool]) -> dict[str, Any] | None:
+    """Een klik op een kaartje, suggestie of commando: vóór alles en zonder model."""
     # Een klik op een vraagkaartje, of een verzoek om een werkgebied samen te stellen: vóór alles en
     # zonder modelaanroep. De klik weet al waar hij bij hoort; de startzin heeft een vaste vorm.
     if state.get("intake_actie"):
@@ -645,6 +636,11 @@ def _kies(b: Bouw, state: State) -> dict[str, Any]:
         return {"specialist": "", "plan": "", "worker_plan": [], "worker_idx": 0, "afwijzen": True,
                 "afwijs_melding": methodekeuze.melding(skill), "afwijs_stap": "niets gestart: deze methode voer ik nog niet uit",
                 "annotaties_lezen": False}
+    return None
+
+
+def _kies_werkgebied(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, bool]) -> dict[str, Any] | None:
+    """Een opdracht of vraag binnen een werkgebied, of om er een samen te stellen."""
     if modus == "auto" and state.get("werkgebied_id") and (melding := geen_deelvraag(state)):
         return melding
     if modus == "auto" and state.get("werkgebied_id") and (taak := werkgebied_annoteeropdracht(state.get("question", ""))):
@@ -660,7 +656,11 @@ def _kies(b: Bouw, state: State) -> dict[str, Any]:
         # De stand van het werkgebied staat bij de api: geen LLM-call, en geen model dat een eigen indeling bouwt.
         return _agent(writer, state, "deelvragen", "dekking", "")
 
-    gesprek = _vervolgcontext(b, state)
+    return None
+
+
+def _kies_leesvorm(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, bool]) -> dict[str, Any] | None:
+    """Een doorvraag, of een vraag naar wat er al ligt (begrippen, regels, annotaties); zet de vorm in `vorm`."""
     if gesprek and modus == "auto" and (melding := _doorvraag(state)):
         # Een open keuzevraag van Lex, en een vervolgvraag die hem niet beantwoordt: opnieuw vragen, niet gokken (R3).
         _stap(writer, "Lex", "vraagt eerst welk artikel je bedoelt", route="verduidelijken")
@@ -668,18 +668,23 @@ def _kies(b: Bouw, state: State) -> dict[str, Any]:
                 "afwijs_melding": melding, "afwijs_stap": "vraagt eerst welk artikel je bedoelt", "annotaties_lezen": False}
     # Vóór de annotatie-leesvraag: "welke begrippen hebben we" noemt geen annotatie, maar "welke
     # begrippen rusten op deze markering" wel – het begrip is dan het onderwerp.
-    begripvraag = modus == "auto" and is_begrip_leesvraag(state.get("question", ""))
+    vorm["begrip"] = begripvraag = modus == "auto" and is_begrip_leesvraag(state.get("question", ""))
     if begripvraag and not gesprek:
         return _begrippen_lees(writer, "")
-    regelvraag = modus == "auto" and is_regel_leesvraag(state.get("question", ""))
+    vorm["regel"] = regelvraag = modus == "auto" and is_regel_leesvraag(state.get("question", ""))
     if regelvraag and not gesprek:
         return _regels_lees(writer, "")
-    leesvraag = is_leesvraag(state.get("question", ""), modus)
+    vorm["lees"] = leesvraag = is_leesvraag(state.get("question", ""), modus)
     if leesvraag and (not gesprek or _heeft_opgegeven_doel(state)):
         # Een leesvraag kan topologisch geen annotatie worden – ook niet met een doel erbij: dan is
         # het doel het zoekbereik. Zonder gesprek valt er niets te herschrijven, dus geen LLM-call.
         return _lees(writer, "")
 
+    return None
+
+
+def _kies_vaste_vorm(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, bool]) -> dict[str, Any] | None:
+    """Een aangewezen bepaling, een overzicht, een wijziging, de tekst van een bepaling, of advies."""
     if _heeft_opgegeven_doel(state) and modus != "advies":
         # De aanroeper weet welke bepaling geannoteerd moet worden. Dan is er niets te kiezen en
         # niets te zoeken: geen supervisor-call, en `_entry_node` slaat de ophaal-agent over.
@@ -723,6 +728,11 @@ def _kies(b: Bouw, state: State) -> dict[str, Any]:
             "focus": bij_advies(state.get("focus"), state.get("context")),
         }
 
+    return None
+
+
+def _kies_bron(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, bool]) -> dict[str, Any] | None:
+    """Een bron die uit staat, een regeling buiten de graaf, een genoemd stuk of een lijstvraag."""
     if modus == "auto" and (uit := _bron_uit(writer, state, state.get("question", ""))):
         # Een vraag naar een bron die uit staat: zeggen wie hem aanzet, niet raden of afwijzen (ADR-013).
         return uit
@@ -770,7 +780,11 @@ def _kies(b: Bouw, state: State) -> dict[str, Any]:
         # Doorvragen in het deelgesprek van een subagent (ADR-016 §A4): het profiel ligt op het gesprek vast, en de
         # delegatie hoort dat er later iets veranderde. Geen supervisorstap en geen centrale agent.
         return _deelgesprek(b, writer, state, dg)
+    return None
 
+
+def _kies_delegatie(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, bool]) -> dict[str, Any] | None:
+    """Een vraag die de code aan subagents geeft (ADR-016 §A5)."""
     delegatie, opdracht = [], state.get("question", "")
     if modus == "auto":
         titels = _regelingtitels(b.graph)
@@ -794,20 +808,60 @@ def _kies(b: Bouw, state: State) -> dict[str, Any]:
                 "afwijzen": False, "annotaties_lezen": False, "subagent_plan": subagent_route.als_state(delegatie),
                 **({"zelfstandige_vraag": opdracht} if opdracht != state.get("question", "") else {})}
 
+    return None
+
+
+def _kies_centraal(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, bool]) -> dict[str, Any]:
+    """Geen vaste route pakte de vraag: de leesroutes van de vorm, anders de centrale agent."""
     # ADR-016 §A1 en §A7: geen vaste route pakte de vraag, dus de centrale agent beantwoordt hem. Er is geen modelstap
     # vóór hem en niets wordt herschreven: het gesprek leest hij zelf. Een leesvraag in de vraag zoals de analist haar
     # stelde, gaat ook hier voor: de code zoekt eerst.
-    if begripvraag:
+    if vorm.get("begrip"):
         return _begrippen_lees(writer, "")
-    if regelvraag:
+    if vorm.get("regel"):
         return _regels_lees(writer, "")
-    if leesvraag:
+    if vorm.get("lees"):
         return _lees(writer, "")
     if is_standvraag(state.get("question", "")) and isinstance(stand := _delegatie_stand(b, state, {}), tuple):
         # "Wat is er in de deelgesprekken veranderd?" (A6 eind, F03): de code leest de stand per deelgesprek bij de api
         # en geeft hem mee als gegeven; het model riep `delegatie_stand` niet aan en noemde alle drie gewijzigd.
         return {**_naar_centraal(writer, state), "rapporten": stand[1] + "\n\n"}
     return _naar_centraal(writer, state)
+
+
+#: De fases van `_kies` vóór en na het lezen van het gesprek, in deze volgorde: de eerste die een route geeft, wint.
+_FASES_ZONDER_GESPREK = (_kies_klik, _kies_werkgebied)
+_FASES_MET_GESPREK = (_kies_leesvorm, _kies_vaste_vorm, _kies_bron, _kies_delegatie)
+
+
+def _kies(b: Bouw, state: State) -> dict[str, Any]:
+    """Bepaalt de worker-keten (antwoord/annotatie) voor deze vraag; zet de eerste worker actief.
+
+    In een lopend gesprek leest hij eerst het gesprek: een vervolgvraag wordt herschreven tot een
+    zelfstandige vraag (`zelfstandige_vraag`), en dáárop draaien de harde regels en de keuze. Bij de
+    eerste vraag van een gesprek is er niets te herschrijven en blijft alles zoals het was."""
+    writer = get_stream_writer()
+    modus = state.get("modus", "auto")
+
+    vorm: dict[str, bool] = {}
+    if (uit := _kies_subagent(b, writer, state, modus, "", vorm)) is not None:
+        return uit
+    # Doorvragen in het deelgesprek van een regiekind (A6 eind, F03): de delegatie hoort het, de beurt loopt verder de
+    # gewone weg (het profiel van het kind, `retrieval`, is niet kiesbaar). De eigen beurt van het kind draagt een actie.
+    dg = state.get("deelgesprek") or {}
+    if dg.get("delegatie_id") and dg.get("profiel") not in register_kiesbaar() and not state.get("actie") \
+            and not state.get("intake_actie"):
+        _markeer_doorvraag(b, writer, state, dg)
+
+    for fase in _FASES_ZONDER_GESPREK:
+        if (uit := fase(b, writer, state, modus, "", vorm)) is not None:
+            return uit
+
+    gesprek = _vervolgcontext(b, state)
+    for fase in _FASES_MET_GESPREK:
+        if (uit := fase(b, writer, state, modus, gesprek, vorm)) is not None:
+            return uit
+    return _kies_centraal(b, writer, state, modus, gesprek, vorm)
 
 
 def _regel_begrippen(b: Bouw, writer, state: State, vraag: str, zelfstandig: str, modus: str):

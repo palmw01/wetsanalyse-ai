@@ -286,3 +286,26 @@ def test_de_uitkomst_volgt_het_api_contract():
     groep = bv._groep_contract(her.groepen[0], MANIFEST, UITKOMST, {VRAAG})
     assert set(groep) == _velden("VerdiepingGroep") and groep["door"] == "model"
     assert set(groep["voorstel"]) <= _velden("Voorstel")
+
+
+# --- karakterisering bij de splitsing van `verdieping_kern` (28 nov 2026) ---------------------------------------------
+
+class _WegApi(NepApi):
+    def __init__(self, status):
+        super().__init__()
+        self.status = status
+
+    async def haal_werkgebied(self, wg):
+        from agent.wetsanalyse_api import WetsanalyseApiFout
+        raise WetsanalyseApiFout("weg", status=self.status)
+
+
+def test_een_werkgebied_dat_niet_bestaat_wordt_geweigerd():
+    u = _draai(_WegApi(404))
+    assert u.status == "geweigerd" and "bestaat niet (meer)" in _tekst(u) and NepModel.aanroepen == []
+
+
+def test_een_andere_fout_van_de_api_gaat_door():
+    from agent.wetsanalyse_api import WetsanalyseApiFout
+    with pytest.raises(WetsanalyseApiFout):
+        _draai(_WegApi(500))

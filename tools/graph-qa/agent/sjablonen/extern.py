@@ -496,6 +496,84 @@ def herkies(tekst: str, items: Any, trace: Trace) -> list[dict[str, Any]]:
                      for ident, nrs in nieuw.items() for k, n in enumerate(nrs)]
 
 
+def _toets_aanwijzing(item: Any, trace: Trace, sectie_van: dict[str, dict[int, str]]):
+    """(vindplaats, connector, stuk, rijen, van, tot) van één aanwijzing, of de fout als tekst. Legt de secties van een
+    gelezen stuk vast in `sectie_van`."""
+    ident = str((item or {}).get("id") or "").strip()
+    vp = externe_vindplaats(ident)
+    c = van_id(ident)
+    if vp is None or c is None:
+        return (f"'{ident}' is geen id van een bron naast de wet die hier aanstaat. Een stuk waar de tekst alleen "
+                f"naar verwijst, hoort niet in '{VELD}': noem het in je eigen woorden of in de twijfel.")
+    stuk, rijen, alleen_eerder, in_tabel = _gelezen(trace, c, vp.id)
+    if rijen and vp.id not in sectie_van:
+        sectie_van[vp.id] = secties(rijen)
+    if not stuk:
+        return (f"{vp.label} is in dit gesprek niet gelezen: haal het stuk eerst op met {c.leestool} en wijs "
+                f"dan de passages aan, of laat het weg uit '{VELD}' en noem het in je eigen woorden of in de "
+                "twijfel (niet gelezen).")
+    van, tot = item.get("van_nr"), item.get("tot_nr")
+    if not isinstance(van, int) or not isinstance(tot, int) or van > tot:
+        return f"{vp.label}: van_nr en tot_nr zijn alineanummers, met van_nr ≤ tot_nr."
+    ontbreekt = [n for n in range(van, tot + 1) if n not in rijen and n not in in_tabel]
+    if ontbreekt and set(ontbreekt) & alleen_eerder:
+        return (f"{vp.label} is veranderd sinds alinea {_reeksen(set(ontbreekt) & alleen_eerder)} gelezen "
+                f"werd. Haal het stuk opnieuw op met {c.leestool}, en wijs de passages aan in de versie van nu.")
+    if ontbreekt:
+        return (f"{vp.label}: alinea {_reeksen(ontbreekt)} is niet opgehaald. Haal het vervolg op, of wijs "
+                f"alinea's aan die in het resultaat staan (gelezen: {_reeksen(rijen)}).")
+    return vp, c, stuk, rijen, van, tot
+
+
+def _weg_in_rapport(vp: Any, rijen: dict[int, dict[str, Any]], van: int, tot: int, al: set[int],
+                    zonder_kopregels: bool, overgeslagen: list[str] | None) -> set[int]:
+    """De alinea's die niet als passage meetellen (kopregels, een formule binnen een reeks), bij `al` gevoegd."""
+    if (zonder_kopregels or vp.brontype == "uitspraak") and overgeslagen is not None:
+        # In een rapport telt een kopregel niet als passage: hij draagt geen duiding, en de centrale agent toetst erop.
+        # Bij een uitspraak ook niet in een antwoord: "Locatie Arnhem" en het zaaknummer zijn geen citaat (meting
+        # bundel 123, D01); daar zonder melding, want de kop van het blok noemt het stuk al.
+        kop = [n for n in range(van, tot + 1) if n in rijen and n not in al
+               and is_kopregel(rijen[n].get("tekst", ""), str(rijen[n].get("kop") or ""))]
+        if kop:
+            if zonder_kopregels:
+                overgeslagen.append(f"{vp.label}: alinea {_reeksen(kop)} is een kopregel zonder inhoud")
+            al |= set(kop)
+    if overgeslagen is not None:
+        # Een formule binnen een reeks valt weg als er iets met inhoud overblijft; een aanwijzing van alleen de formule
+        # blijft staan (wie om de aanhef vraagt, krijgt de aanhef).
+        formule = {n for n in range(van, tot + 1) if n in rijen and n not in al
+                   and is_formule(rijen[n].get("tekst", ""), str(rijen[n].get("kop") or ""))}
+        if formule and any(n in rijen and n not in al and n not in formule for n in range(van, tot + 1)):
+            al |= formule
+    return al
+
+
+def _passage(rij: dict[str, Any], n: int) -> ExternePassage:
+    return ExternePassage(nr=n, tekst=rij["tekst"], kop=str(rij.get("kop") or ""), soort=str(rij.get("soort") or "alinea"),
+                          cellen=[str(x) for x in rij["cellen"]] if isinstance(rij.get("cellen"), list) else None,
+                          verwijst_naar=_verwijzingen(rij), plek=str(rij.get("plek") or ""))
+
+
+def _begrensd(per_stuk: dict[str, Extern], sectie_van: dict[str, dict[int, str]], fouten: list[str],
+              overgeslagen: list[str] | None, max_stukken: int, zonder_kopregels: bool) -> dict[str, Extern]:
+    """De stukken met passages, binnen `max_stukken`; in een rapport gaat wat wegvalt naar `overgeslagen`, anders is het
+    een fout."""
+    if overgeslagen is not None:
+        # Waar de kopregels al wegvielen (een uitspraak, een rapport): per stuk ook het procesverloop. Een tabel of voetnoot
+        # in een Kamerstuk heeft een korte titel en is geen kopregel.
+        for k, blok in per_stuk.items():
+            if zonder_kopregels or blok.brontype == "uitspraak":
+                blok.passages = zonder_procesverloop(blok.passages, sectie_van.get(k) or {})
+    per_stuk = {k: v for k, v in per_stuk.items() if v.passages}
+    if len(per_stuk) > max_stukken and overgeslagen is not None:
+        weg = list(per_stuk)[max_stukken:]
+        overgeslagen.append(boven_grens([per_stuk[i].label for i in weg], max_stukken))
+        per_stuk = {k: v for k, v in per_stuk.items() if k not in weg}
+    elif len(per_stuk) > max_stukken:
+        fouten.append(f"Hoogstens {max_stukken} stukken per antwoord.")
+    return per_stuk
+
+
 def blokken(items: Any, trace: Trace, *, overgeslagen: list[str] | None = None,
             max_stukken: int = MAX_STUKKEN, zonder_kopregels: bool = False,
             voorkeur: dict[str, set[str]] | None = None) -> list[Extern | Leemte]:
@@ -522,80 +600,24 @@ def blokken(items: Any, trace: Trace, *, overgeslagen: list[str] | None = None,
     fouten: list[str] = []
     kern_van = kernen(items)
     for item in items:
-        ident = str((item or {}).get("id") or "").strip()
-        vp = externe_vindplaats(ident)
-        c = van_id(ident)
-        if vp is None or c is None:
-            fouten.append(f"'{ident}' is geen id van een bron naast de wet die hier aanstaat. Een stuk waar de tekst alleen "
-                          f"naar verwijst, hoort niet in '{VELD}': noem het in je eigen woorden of in de twijfel.")
+        if isinstance(getoetst := _toets_aanwijzing(item, trace, sectie_van), str):
+            fouten.append(getoetst)
             continue
-        stuk, rijen, alleen_eerder, in_tabel = _gelezen(trace, c, vp.id)
-        if rijen and vp.id not in sectie_van:
-            sectie_van[vp.id] = secties(rijen)
-        if not stuk:
-            fouten.append(f"{vp.label} is in dit gesprek niet gelezen: haal het stuk eerst op met {c.leestool} en wijs "
-                          f"dan de passages aan, of laat het weg uit '{VELD}' en noem het in je eigen woorden of in de "
-                          "twijfel (niet gelezen).")
-            continue
-        van, tot = item.get("van_nr"), item.get("tot_nr")
-        if not isinstance(van, int) or not isinstance(tot, int) or van > tot:
-            fouten.append(f"{vp.label}: van_nr en tot_nr zijn alineanummers, met van_nr ≤ tot_nr.")
-            continue
-        ontbreekt = [n for n in range(van, tot + 1) if n not in rijen and n not in in_tabel]
-        if ontbreekt and set(ontbreekt) & alleen_eerder:
-            fouten.append(f"{vp.label} is veranderd sinds alinea {_reeksen(set(ontbreekt) & alleen_eerder)} gelezen "
-                          f"werd. Haal het stuk opnieuw op met {c.leestool}, en wijs de passages aan in de versie van nu.")
-            continue
-        if ontbreekt:
-            fouten.append(f"{vp.label}: alinea {_reeksen(ontbreekt)} is niet opgehaald. Haal het vervolg op, of wijs "
-                          f"alinea's aan die in het resultaat staan (gelezen: {_reeksen(rijen)}).")
-            continue
+        vp, c, stuk, rijen, van, tot = getoetst
         blok = per_stuk.setdefault(vp.id, Extern(
             brontype=vp.brontype, id=vp.id, label=str(stuk.get("label") or vp.label),
             link=str(stuk.get("link") or vp.uri), kop=c.kop_in_antwoord, kern=kern_van.get(vp.id, ""), passages=[],
             bron_hash=str(stuk.get("bron_hash") or ""), gewijzigd=str(stuk.get("gewijzigd") or ""),
             datum=str(stuk.get("datum") or ""), soort_stuk=str(stuk.get("soort") or ""),
             **_tekst_bij(trace, c, vp.id), **status_velden(c, stuk)))
-        al = {p.nr for p in blok.passages}
-        if (zonder_kopregels or vp.brontype == "uitspraak") and overgeslagen is not None:
-            # In een rapport telt een kopregel niet als passage: hij draagt geen duiding, en de centrale agent toetst erop.
-            # Bij een uitspraak ook niet in een antwoord: "Locatie Arnhem" en het zaaknummer zijn geen citaat (meting
-            # bundel 123, D01); daar zonder melding, want de kop van het blok noemt het stuk al.
-            kop = [n for n in range(van, tot + 1) if n in rijen and n not in al
-                   and is_kopregel(rijen[n].get("tekst", ""), str(rijen[n].get("kop") or ""))]
-            if kop:
-                if zonder_kopregels:
-                    overgeslagen.append(f"{vp.label}: alinea {_reeksen(kop)} is een kopregel zonder inhoud")
-                al |= set(kop)
-        if overgeslagen is not None:
-            # Een formule binnen een reeks valt weg als er iets met inhoud overblijft; een aanwijzing van alleen de formule
-            # blijft staan (wie om de aanhef vraagt, krijgt de aanhef).
-            formule = {n for n in range(van, tot + 1) if n in rijen and n not in al
-                       and is_formule(rijen[n].get("tekst", ""), str(rijen[n].get("kop") or ""))}
-            if formule and any(n in rijen and n not in al and n not in formule for n in range(van, tot + 1)):
-                al |= formule
-        blok.passages += [ExternePassage(nr=n, tekst=rijen[n]["tekst"], kop=str(rijen[n].get("kop") or ""),
-                                         soort=str(rijen[n].get("soort") or "alinea"),
-                                         cellen=[str(x) for x in rijen[n]["cellen"]] if isinstance(rijen[n].get("cellen"), list)
-                                         else None, verwijst_naar=_verwijzingen(rijen[n]),
-                                         plek=str(rijen[n].get("plek") or ""))
-                          for n in range(van, tot + 1) if n not in al and n in rijen]
-    if overgeslagen is not None:
-        # Waar de kopregels al wegvielen (een uitspraak, een rapport): per stuk ook het procesverloop. Een tabel of voetnoot
-        # in een Kamerstuk heeft een korte titel en is geen kopregel.
-        for k, blok in per_stuk.items():
-            if zonder_kopregels or blok.brontype == "uitspraak":
-                blok.passages = zonder_procesverloop(blok.passages, sectie_van.get(k) or {})
-    per_stuk = {k: v for k, v in per_stuk.items() if v.passages}
-    if len(per_stuk) > max_stukken and overgeslagen is not None:
-        weg = list(per_stuk)[max_stukken:]
-        overgeslagen.append(boven_grens([per_stuk[i].label for i in weg], max_stukken))
-        per_stuk = {k: v for k, v in per_stuk.items() if k not in weg}
-    elif len(per_stuk) > max_stukken:
-        fouten.append(f"Hoogstens {max_stukken} stukken per antwoord.")
+        al = _weg_in_rapport(vp, rijen, van, tot, {p.nr for p in blok.passages}, zonder_kopregels, overgeslagen)
+        blok.passages += [_passage(rijen[n], n) for n in range(van, tot + 1) if n not in al and n in rijen]
+    per_stuk = _begrensd(per_stuk, sectie_van, fouten, overgeslagen, max_stukken, zonder_kopregels)
     if overgeslagen is not None:
         overgeslagen.extend(fouten)
         fouten = []
+    # De weigering komt uit `blokken` zelf: de meting telt haar op de functie die haar gooit (`extern.blokken`,
+    # `nodes.sjabloon.redencode`).
     if len(fouten) == 1:
         raise Onvulbaar(fouten[0])
     if fouten:

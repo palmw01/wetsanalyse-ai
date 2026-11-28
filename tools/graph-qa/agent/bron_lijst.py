@@ -219,6 +219,255 @@ def _arg(c: ConnectorBeschrijving, sleutel: str, index: int = 0) -> str:
     return veld.filters[index] if veld is not None and len(veld.filters) > index else ""
 
 
+@dataclass
+class _Lezing:
+    """Wat `lees` stap voor stap uit de vraag haalt: de argumenten van de zoektool en de tekst die nog niet geplaatst is
+    (`rest`). Elke stap haalt wat hij plaatst uit `rest`; wat er aan het eind overblijft, moet leeg zijn."""
+
+    c: ConnectorBeschrijving
+    tekst: str
+    zonder_organen: str
+    regelingen: Callable[[str], list[tuple[str, set[str]]]] | None
+    vandaag: date
+    rest: str = ""
+    args: dict[str, Any] = field(default_factory=dict)
+    gevraagd: int = 0
+    tellen: bool = False
+    verdeling: str = ""
+    #: (de gelezen woorden, de uitleg) van een periode tegenover vandaag (`_relatief`).
+    relatief: tuple[str, str] = ("", "")
+    kanttekening: str = ""
+
+    def weg(self, gelezen: str) -> None:
+        self.rest = self.rest.replace(gelezen, " ")
+
+    def datumargs(self) -> tuple[str, str]:
+        return _arg(self.c, "datum", 0), _arg(self.c, "datum", 1)
+
+
+#: Een stap van `lees`: False als de code de vraag niet (helemaal) kan lezen; dan geen lijstvraag.
+_Stap = Callable[[_Lezing], bool]
+
+
+def _stap_relatief(lz: _Lezing) -> bool:
+    # Vóór de volgorde ("de laatste 3 maanden" is een periode, geen aantal) en vóór het onderwerp na "over" (anders
+    # werden de woorden zoektekst).
+    if (relatief := _relatief(lz.c, lz.rest, lz.args, lz.vandaag)) is None:
+        return False
+    lz.relatief = relatief
+    if relatief[0]:
+        lz.weg(relatief[0])
+        lz.zonder_organen = lz.zonder_organen.replace(relatief[0], " ")
+    return True
+
+
+def _stap_telling(lz: _Lezing) -> bool:
+    lz.tellen = bool(_TEL_RE.match(lz.tekst))
+    per = _PER_RE.search(lz.tekst)
+    if _VERDELING_RE.search(lz.tekst) or (lz.tellen and per is not None and per.group("p")):
+        # "Hoe verdelen … zich over de instanties?", "hoeveel uitspraken per instantie": een telling per instantie. Zonder
+        # woord waarover geen route.
+        if per is None:
+            return False
+        lz.tellen, lz.verdeling = True, (per.group("w") or per.group("p")).lower()
+        lz.rest = _VERDELING_RE.sub(" ", lz.rest.replace(per.group(0), " "))
+    if lz.tellen:
+        lz.rest = _TEL_RE.sub(" ", lz.rest)
+    return True
+
+
+def _stap_titel(lz: _Lezing) -> bool:
+    if (t := _TITEL_RE.search(lz.rest)) is None:
+        return True
+    # Woorden in de titel zijn het titelfilter van de connector (`MetadataVeld("titel", filters=…)`).
+    woorden = [w for w in re.findall(r"[0-9A-Za-zÀ-ÿ'-]+", t.group("w")) if w.lower() not in _VULWOORDEN]
+    if not woorden or len(woorden) > MAX_ONDERWERP or not (arg := _arg(lz.c, "titel")):
+        return False
+    lz.args[arg] = " ".join(woorden)
+    lz.weg(t.group(0))
+    return True
+
+
+def _stap_volgorde(lz: _Lezing) -> bool:
+    c, args = lz.c, lz.args
+    if (m := _VOLGORDE_RE.search(lz.zonder_organen)) is None:
+        if _ALLE_RE.search(lz.tekst) and "aantal" in _zoekargumenten(c):
+            args["aantal"] = MAX_AANTAL
+        return True
+    volgorde = "nieuwste" if m.group("nieuw") else "oudste"
+    if volgorde not in c.volgordes:
+        return False
+    args["volgorde"] = volgorde
+    if (a := _AANTAL_RE.search(lz.zonder_organen)) is not None:
+        lz.gevraagd = _getal(a.group("voor") or a.group("na"))
+        args["aantal"] = min(max(lz.gevraagd, 1), MAX_AANTAL)
+        lz.weg(a.group(0))
+    elif (een := _EEN_RE.search(lz.zonder_organen)) and not _meervoud(c, een.group(0).split()[-1]):
+        args["aantal"] = 1
+    args.setdefault("aantal", MAX_AANTAL if _ALLE_RE.search(lz.tekst) else 10)
+    return True
+
+
+def _stap_dossier(lz: _Lezing) -> bool:
+    # Zonder volgorde ("Kamerstukken uit vergaderjaar 2025-2026 over invorderingsrente") kiest de zoektool de volgorde en
+    # de pagina: relevantie bij woorden of tekst, een dossier op nummer, anders de nieuwste. Dan moet er wel een filter
+    # zijn.
+    if (d := _DOSSIER_RE.search(lz.tekst)) and (arg := _arg(lz.c, "reeks")):
+        lz.args[arg] = re.sub(r"\s+", "-", d.group("d") or d.group("k") or d.group("i")).upper()
+        lz.weg(d.group(0))
+    return True
+
+
+def _stap_soort(lz: _Lezing) -> bool:
+    for label, patroon in lz.c.soorten:
+        if (s := re.search(patroon, lz.rest, re.IGNORECASE)) and (arg := _arg(lz.c, "soort")):
+            # De soort die het brontype zelf is ("uitspraken" bij Rechtspraak) is de algemene naam van een stuk, geen
+            # filter: anders sloot "de nieuwste uitspraken van de Hoge Raad" de conclusies stil uit (meting 10 nov 2026).
+            if label != lz.c.brontype:
+                lz.args[arg] = label
+            lz.weg(s.group(0))
+            break
+    return True
+
+
+def _stap_regeling(lz: _Lezing) -> bool:
+    """Een genoemd artikel (`_wetsverwijzing`), anders een regeling (`_bij_regeling`), anders een naam (`_bij_naam`)."""
+    if (wv := _wetsverwijzing(lz.c, lz.rest, lz.regelingen)) is not None:
+        if wv is _NIET_EENDUIDIG:
+            return False
+        lz.args.update(wv[0])
+        lz.rest = wv[1]
+        return True
+    if (rg := _bij_regeling(lz.c, lz.rest, lz.regelingen)) is not None:
+        if rg is _NIET_EENDUIDIG:
+            return False
+        lz.args.update(rg[0])
+        lz.rest, lz.kanttekening = rg[1], rg[2]
+    elif (bn := _bij_naam(lz.c, lz.rest)) is not None and bn is not _NIET_EENDUIDIG:
+        lz.args.update(bn[0])
+        lz.rest, lz.kanttekening = bn[1], bn[2]
+    return True
+
+
+def _stap_orgaan(lz: _Lezing) -> bool:
+    for orgaan in lz.c.organen:
+        # Het eerste dat past: een gerecht bij naam ("Rechtbank Gelderland") staat vóór de soort gerecht erin.
+        if re.search(rf"\b{re.escape(orgaan)}\b", lz.rest, re.IGNORECASE) and (arg := _arg(lz.c, "orgaan")):
+            lz.args[arg] = orgaan
+            lz.rest = re.sub(rf"\b{re.escape(orgaan)}\b", " ", lz.rest, flags=re.IGNORECASE)
+            break
+    return True
+
+
+def _stap_vaste_waarden(lz: _Lezing) -> bool:
+    for veld in lz.c.metadata:
+        # Een veld met vaste waarden ("in het belastingrecht"): het filter krijgt de waarde.
+        for waarde, patroon in veld.waarden:
+            if veld.filters and (w := re.search(patroon, lz.rest, re.IGNORECASE)):
+                lz.args[veld.filters[0]] = waarde
+                lz.weg(w.group(0))
+                break
+    return True
+
+
+def _stap_vergaderjaar(lz: _Lezing) -> bool:
+    if (v := _VERGADERJAAR_RE.search(lz.rest)) and (arg := _arg(lz.c, "jaar")):
+        lz.args[arg] = f"{v.group('a')}-{v.group('b')}"
+        lz.weg(v.group(0))
+    return True
+
+
+def _stap_maand(lz: _Lezing) -> bool:
+    if (mnd := _MAAND_RE.search(lz.rest)) is None:
+        return True
+    vanaf, tot = lz.datumargs()
+    if not (vanaf and tot):
+        return False
+    j, nr = int(mnd.group("jaar")), _MAANDEN.index(mnd.group("maand").lower()) + 1
+    if mnd.group("sinds"):
+        lz.args[vanaf] = f"{j}-{nr:02d}"
+    elif mnd.group("tot"):
+        # "voor maart 2025": tot en met februari.
+        vj, vm = (j, nr - 1) if nr > 1 else (j - 1, 12)
+        lz.args[tot] = f"{vj}-{vm:02d}"
+    else:
+        lz.args[vanaf] = lz.args[tot] = f"{j}-{nr:02d}"
+    lz.weg(mnd.group(0))
+    return True
+
+
+def _stap_periode(lz: _Lezing) -> bool:
+    if (p := _PERIODE_RE.search(lz.rest)) and int(p.group("a")) <= int(p.group("b")):
+        vanaf, tot = lz.datumargs()
+        if not (vanaf and tot):
+            return False
+        lz.args[vanaf], lz.args[tot] = p.group("a"), p.group("b")
+        lz.weg(p.group(0))
+    return True
+
+
+def _stap_jaren(lz: _Lezing) -> bool:
+    for j in _JAAR_RE.finditer(lz.rest):
+        vanaf, tot = lz.datumargs()
+        if j.group("sinds") and vanaf:
+            lz.args[vanaf] = j.group("j1")
+        elif j.group("in") and vanaf and tot:
+            lz.args[vanaf] = lz.args[tot] = j.group("j2")
+        elif j.group("tot") and tot:
+            lz.args[tot] = str(int(j.group("j3")) - 1)
+        lz.weg(j.group(0))
+    return True
+
+
+def _stap_onderwerp(lz: _Lezing) -> bool:
+    if (o := _OVER_RE.search(lz.rest)) is None:
+        return True
+    woorden = [w for w in re.findall(r"[0-9A-Za-zÀ-ÿ'-]+", o.group("o"))
+               if w.lower() not in _VULWOORDEN and w.lower() not in _WERKWOORDEN]
+    if any(w.lower() in _TIJDWOORDEN for w in woorden):
+        # Een tijdwoord dat de code niet als periode las, is geen zoektekst (zie `_TIJDWOORDEN`).
+        return False
+    if woorden and (len(woorden) > MAX_ONDERWERP or "tekst" not in _zoekargumenten(lz.c)):
+        return False
+    if woorden:
+        lz.args["tekst"] = f'"{" ".join(woorden)}"' if len(woorden) > 1 else woorden[0]
+    # Zonder woorden ging het "over" iets dat de code al plaatste ("gaan over artikel 36 Iw").
+    lz.weg(o.group(0))
+    return True
+
+
+def _stap_alles_geplaatst(lz: _Lezing) -> bool:
+    lz.rest = _VOLGORDE_RE.sub(" ", lz.rest)
+    # Een woord dat de bron aanwijst ("jurisprudentie", "rechtspraak") zoekt niets.
+    lz.rest = " ".join(w for w in lz.rest.split() if not _bronwoord(lz.c, w))
+    if not lz.args:
+        return False
+    if _BEGRIP_RE.match(lz.tekst) and set(lz.args) <= {_arg(lz.c, "soort")}:
+        return False
+    # Wat er overblijft, moet leeg zijn: een woord dat de code niet plaatst, is een vraag die het model beter leest.
+    # Ook een getal: een jaartal of nummer dat de code niet plaatste, is een filter dat anders stil wegvalt ("uit 2023 en
+    # 2024" werd alleen 2023, meting bekendmakingen 10 nov 2026). Aantal, dossier en vergaderjaar zijn al uit `rest`.
+    over = [w for w in re.findall(r"[0-9A-Za-zÀ-ÿ]+", lz.rest)
+            if w.lower() not in _VULWOORDEN and w.lower() not in _WERKWOORDEN]
+    return not over
+
+
+def _stap_recent_eerst(lz: _Lezing) -> bool:
+    if lz.relatief[0] and "volgorde" not in lz.args and "nieuwste" in lz.c.volgordes and not lz.tellen:
+        # "Van afgelopen maand" vraagt wat er recent is: de nieuwste eerst, niet de meest relevante (acceptatie 24 nov
+        # 2026). Een eigen volgorde in de vraag gaat voor; een telvraag heeft geen volgorde nodig.
+        lz.args["volgorde"] = "nieuwste"
+    return True
+
+
+#: De stappen van `lees`, in deze volgorde: wat een stap uit `rest` haalt, ziet de volgende niet meer.
+_STAPPEN: tuple[_Stap, ...] = (
+    _stap_relatief, _stap_telling, _stap_titel, _stap_volgorde, _stap_dossier, _stap_soort, _stap_regeling,
+    _stap_orgaan, _stap_vaste_waarden, _stap_vergaderjaar, _stap_maand, _stap_periode, _stap_jaren, _stap_onderwerp,
+    _stap_alles_geplaatst, _stap_recent_eerst,
+)
+
+
 def lees(vraag: str, aan: frozenset[str],
          regelingen: Callable[[str], list[tuple[str, set[str]]]] | None = None,
          vandaag: date | None = None) -> Lijstvraag | None:
@@ -231,153 +480,12 @@ def lees(vraag: str, aan: frozenset[str],
     if c is None or c.geciteerd(tekst) or not (zoektool := sorted(c.tools - {c.leestool})):
         return None
     # Een orgaan is geen volgorde: "Eerste Kamer" las als "eerste", dus oudste eerst (acceptatie 9 nov 2026).
-    zonder_organen = _zonder_organen(c, tekst)
-    args: dict[str, Any] = {}
-    gevraagd = 0
-    rest = tekst
-    # Vóór de volgorde ("de laatste 3 maanden" is een periode, geen aantal) en vóór het onderwerp na "over" (anders
-    # werden de woorden zoektekst).
-    if (relatief := _relatief(c, rest, args, vandaag or date.today())) is None:
+    lz = _Lezing(c, tekst, _zonder_organen(c, tekst), regelingen, vandaag or date.today(), rest=tekst)
+    if not all(stap(lz) for stap in _STAPPEN):
         return None
-    if relatief[0]:
-        rest, zonder_organen = rest.replace(relatief[0], " "), zonder_organen.replace(relatief[0], " ")
-    tellen, verdeling = bool(_TEL_RE.match(tekst)), ""
-    per = _PER_RE.search(tekst)
-    if _VERDELING_RE.search(tekst) or (tellen and per is not None and per.group("p")):
-        # "Hoe verdelen … zich over de instanties?", "hoeveel uitspraken per instantie": een telling per instantie. Zonder
-        # woord waarover geen route.
-        if per is None:
-            return None
-        tellen, verdeling = True, (per.group("w") or per.group("p")).lower()
-        rest = _VERDELING_RE.sub(" ", rest.replace(per.group(0), " "))
-    if tellen:
-        rest = _TEL_RE.sub(" ", rest)
-    if (t := _TITEL_RE.search(rest)) is not None:
-        # Woorden in de titel zijn het titelfilter van de connector (`MetadataVeld("titel", filters=…)`).
-        woorden = [w for w in re.findall(r"[0-9A-Za-zÀ-ÿ'-]+", t.group("w")) if w.lower() not in _VULWOORDEN]
-        if not woorden or len(woorden) > MAX_ONDERWERP or not (arg := _arg(c, "titel")):
-            return None
-        args[arg] = " ".join(woorden)
-        rest = rest.replace(t.group(0), " ")
-    if (m := _VOLGORDE_RE.search(zonder_organen)) is not None:
-        volgorde = "nieuwste" if m.group("nieuw") else "oudste"
-        if volgorde not in c.volgordes:
-            return None
-        args["volgorde"] = volgorde
-        if (a := _AANTAL_RE.search(zonder_organen)) is not None:
-            gevraagd = _getal(a.group("voor") or a.group("na"))
-            args["aantal"] = min(max(gevraagd, 1), MAX_AANTAL)
-            rest = rest.replace(a.group(0), " ")
-        elif (een := _EEN_RE.search(zonder_organen)) and not _meervoud(c, een.group(0).split()[-1]):
-            args["aantal"] = 1
-        args.setdefault("aantal", MAX_AANTAL if _ALLE_RE.search(tekst) else 10)
-    elif _ALLE_RE.search(tekst) and "aantal" in _zoekargumenten(c):
-        args["aantal"] = MAX_AANTAL
-    # Zonder volgorde ("Kamerstukken uit vergaderjaar 2025-2026 over invorderingsrente") kiest de zoektool de volgorde en
-    # de pagina: relevantie bij woorden of tekst, een dossier op nummer, anders de nieuwste. Dan moet er wel een filter
-    # zijn.
-    if (d := _DOSSIER_RE.search(tekst)) and (arg := _arg(c, "reeks")):
-        args[arg] = re.sub(r"\s+", "-", d.group("d") or d.group("k") or d.group("i")).upper()
-        rest = rest.replace(d.group(0), " ")
-    for label, patroon in c.soorten:
-        if (s := re.search(patroon, rest, re.IGNORECASE)) and (arg := _arg(c, "soort")):
-            # De soort die het brontype zelf is ("uitspraken" bij Rechtspraak) is de algemene naam van een stuk, geen
-            # filter: anders sloot "de nieuwste uitspraken van de Hoge Raad" de conclusies stil uit (meting 10 nov 2026).
-            if label != c.brontype:
-                args[arg] = label
-            rest = rest.replace(s.group(0), " ")
-            break
-    if (wv := _wetsverwijzing(c, rest, regelingen)) is not None:
-        if wv is _NIET_EENDUIDIG:
-            return None
-        args.update(wv[0])
-        rest = wv[1]
-    kanttekening = ""
-    if wv is None and (rg := _bij_regeling(c, rest, regelingen)) is not None:
-        if rg is _NIET_EENDUIDIG:
-            return None
-        args.update(rg[0])
-        rest, kanttekening = rg[1], rg[2]
-    elif wv is None and (bn := _bij_naam(c, rest)) is not None and bn is not _NIET_EENDUIDIG:
-        args.update(bn[0])
-        rest, kanttekening = bn[1], bn[2]
-    for orgaan in c.organen:
-        # Het eerste dat past: een gerecht bij naam ("Rechtbank Gelderland") staat vóór de soort gerecht erin.
-        if re.search(rf"\b{re.escape(orgaan)}\b", rest, re.IGNORECASE) and (arg := _arg(c, "orgaan")):
-            args[arg] = orgaan
-            rest = re.sub(rf"\b{re.escape(orgaan)}\b", " ", rest, flags=re.IGNORECASE)
-            break
-    for veld in c.metadata:
-        # Een veld met vaste waarden ("in het belastingrecht"): het filter krijgt de waarde.
-        for waarde, patroon in veld.waarden:
-            if veld.filters and (w := re.search(patroon, rest, re.IGNORECASE)):
-                args[veld.filters[0]] = waarde
-                rest = rest.replace(w.group(0), " ")
-                break
-    if (v := _VERGADERJAAR_RE.search(rest)) and (arg := _arg(c, "jaar")):
-        args[arg] = f"{v.group('a')}-{v.group('b')}"
-        rest = rest.replace(v.group(0), " ")
-    if (mnd := _MAAND_RE.search(rest)) is not None:
-        vanaf, tot = _arg(c, "datum", 0), _arg(c, "datum", 1)
-        if not (vanaf and tot):
-            return None
-        j, nr = int(mnd.group("jaar")), _MAANDEN.index(mnd.group("maand").lower()) + 1
-        if mnd.group("sinds"):
-            args[vanaf] = f"{j}-{nr:02d}"
-        elif mnd.group("tot"):
-            # "voor maart 2025": tot en met februari.
-            vj, vm = (j, nr - 1) if nr > 1 else (j - 1, 12)
-            args[tot] = f"{vj}-{vm:02d}"
-        else:
-            args[vanaf] = args[tot] = f"{j}-{nr:02d}"
-        rest = rest.replace(mnd.group(0), " ")
-    if (p := _PERIODE_RE.search(rest)) and int(p.group("a")) <= int(p.group("b")):
-        vanaf, tot = _arg(c, "datum", 0), _arg(c, "datum", 1)
-        if not (vanaf and tot):
-            return None
-        args[vanaf], args[tot] = p.group("a"), p.group("b")
-        rest = rest.replace(p.group(0), " ")
-    for j in _JAAR_RE.finditer(rest):
-        vanaf, tot = _arg(c, "datum", 0), _arg(c, "datum", 1)
-        if j.group("sinds") and vanaf:
-            args[vanaf] = j.group("j1")
-        elif j.group("in") and vanaf and tot:
-            args[vanaf] = args[tot] = j.group("j2")
-        elif j.group("tot") and tot:
-            args[tot] = str(int(j.group("j3")) - 1)
-        rest = rest.replace(j.group(0), " ")
-    if (o := _OVER_RE.search(rest)) is not None:
-        woorden = [w for w in re.findall(r"[0-9A-Za-zÀ-ÿ'-]+", o.group("o"))
-                   if w.lower() not in _VULWOORDEN and w.lower() not in _WERKWOORDEN]
-        if any(w.lower() in _TIJDWOORDEN for w in woorden):
-            # Een tijdwoord dat de code niet als periode las, is geen zoektekst (zie `_TIJDWOORDEN`).
-            return None
-        if woorden and (len(woorden) > MAX_ONDERWERP or "tekst" not in _zoekargumenten(c)):
-            return None
-        if woorden:
-            args["tekst"] = f'"{" ".join(woorden)}"' if len(woorden) > 1 else woorden[0]
-        # Zonder woorden ging het "over" iets dat de code al plaatste ("gaan over artikel 36 Iw").
-        rest = rest.replace(o.group(0), " ")
-    rest = _VOLGORDE_RE.sub(" ", rest)
-    # Een woord dat de bron aanwijst ("jurisprudentie", "rechtspraak") zoekt niets.
-    rest = " ".join(w for w in rest.split() if not _bronwoord(c, w))
-    if not args:
-        return None
-    if _BEGRIP_RE.match(tekst) and set(args) <= {_arg(c, "soort")}:
-        return None
-    # Wat er overblijft, moet leeg zijn: een woord dat de code niet plaatst, is een vraag die het model beter leest.
-    # Ook een getal: een jaartal of nummer dat de code niet plaatste, is een filter dat anders stil wegvalt ("uit 2023 en
-    # 2024" werd alleen 2023, meting bekendmakingen 10 nov 2026). Aantal, dossier en vergaderjaar zijn al uit `rest`.
-    over = [w for w in re.findall(r"[0-9A-Za-zÀ-ÿ]+", rest)
-            if w.lower() not in _VULWOORDEN and w.lower() not in _WERKWOORDEN]
-    if over:
-        return None
-    if relatief[0] and "volgorde" not in args and "nieuwste" in c.volgordes and not tellen:
-        # "Van afgelopen maand" vraagt wat er recent is: de nieuwste eerst, niet de meest relevante (acceptatie 24 nov
-        # 2026). Een eigen volgorde in de vraag gaat voor; een telvraag heeft geen volgorde nodig.
-        args["volgorde"] = "nieuwste"
-    kanttekening = " ".join(filter(None, [relatief[1], kanttekening]))
-    return Lijstvraag(c.naam, zoektool[0], args, gevraagd if gevraagd > MAX_AANTAL else 0, tellen, verdeling, kanttekening)
+    kanttekening = " ".join(filter(None, [lz.relatief[1], lz.kanttekening]))
+    return Lijstvraag(c.naam, zoektool[0], lz.args, lz.gevraagd if lz.gevraagd > MAX_AANTAL else 0, lz.tellen,
+                      lz.verdeling, kanttekening)
 
 
 class _Filter(NamedTuple):
