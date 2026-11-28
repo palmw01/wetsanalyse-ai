@@ -140,23 +140,156 @@ def _groep_contract(g, manifest, uitkomst, model_links: set[str], onderzoek=None
             "door": "model" if set(g.kandidaten) & model_links else "regel"}
 
 
+class _Batches:
+    """De batches van één verdieping: uit de api als ze klaar zijn, anders rekenen, boeken en bewaren."""
+
+    def __init__(self, ctx: Context, werkgebied_id: str, api_run_id: str, wv: dict[str, Any], onderzoek: Any,
+                 met_model: bool) -> None:
+        self.ctx, self.werkgebied_id, self.api_run_id, self.onderzoek = ctx, werkgebied_id, api_run_id, onderzoek
+        self.met_model = met_model
+        self.model = ctx.settings.llm_model
+        self.klaar = {b["id"]: b for b in wv.get("batches") or []}
+        self.budget_toegestaan = ctx.budget_toegestaan
+        if self.budget_toegestaan is None and ctx.settings.legt_zelf_vast and ctx.user_id:
+            self.budget_toegestaan = budget_poort(ctx.settings, ctx.user_id)
+        self.teller = {"n": len(self.klaar), "fout": 0, "gestopt": "", "nieuw": 0, "tokens": 0}
+
+    async def _mag_rekenen(self) -> bool:
+        if not self.met_model or self.teller["gestopt"]:
+            return False
+        if self.ctx.gestopt():
+            self.teller["gestopt"] = "gestopt"
+            return False
+        if self.budget_toegestaan is not None and not await self.budget_toegestaan():
+            self.teller["gestopt"] = "budget_op"
+            return False
+        return True
+
+    async def batch(self, soort: str, ids: list[str], versie: str, reken: Callable[[Any], Any],
+                    bewaar: Callable[[Any], dict[str, Any]], lees: Callable[[dict], Any]) -> Any | None:
+        """Eén batch: uit de api als hij klaar is, anders rekenen, boeken en bewaren. None = niet gedaan."""
+        ctx, teller, model = self.ctx, self.teller, self.model
+        bid = vd.batch_id(soort, ids, versie, model, self.onderzoek.id if self.onderzoek else "")
+        if bid in self.klaar:
+            return lees(self.klaar[bid]["resultaat"])
+        if not await self._mag_rekenen():
+            return None
+        llm = (ctx.maak_llm or _anthropic)(ctx.settings)
+        try:
+            uit = await asyncio.to_thread(reken, llm)
+        except Exception:  # noqa: BLE001 – een fout in één batch stopt de rest niet
+            logger.exception("verdieping: batch faalde", extra={"categorie": "technisch", "run_id": ctx.run_id})
+            teller["fout"] += 1
+            await boek(ctx.api, llm, model, ctx.gesprek_id, f"{ctx.run_id}.v{teller['n']}")
+            teller["n"] += 1
+            return None
+        tokens = await boek(ctx.api, llm, model, ctx.gesprek_id, f"{ctx.run_id}.v{teller['n']}")
+        teller["n"] += 1
+        teller["tokens"] += tokens
+        await ctx.api.zet_begrippen_batch(self.werkgebied_id, self.api_run_id, bid,
+                                          {"soort": soort, "ids": ids, "model": model, "promptversie": versie,
+                                           "tokens": tokens, **bewaar(uit)})
+        teller["nieuw"] += 1
+        return uit
+
+
+async def _werkvoorraad(ctx: Context, werkgebied_id: str) -> Uitkomst | tuple[str, list[Any], dict[str, Any]]:
+    """(naam, selecties, werkvoorraad) van het werkgebied, of een weigering als het niet bestaat."""
+    try:
+        werkgebied = await ctx.api.haal_werkgebied(werkgebied_id)
+        naam = str(werkgebied.get("naam") or "zonder naam")
+        selecties = list(werkgebied.get("bronnen") or [])
+        ctx.melding(f"Werkgebied {naam}: wat er te verdiepen is")
+        wv = {"werkgebied_id": werkgebied_id, **await ctx.api.haal_verdieping(werkgebied_id)}
+    except WetsanalyseApiFout as fout:
+        if fout.status != 404:
+            raise
+        return geweigerd("meedenken", "Dit werkgebied bestaat niet (meer).")
+    return naam, selecties, wv
+
+
+def _om_bevestiging(naam: str, wv: dict[str, Any], wid: str, aantal: int, bevestigd: int | None) -> Uitkomst:
+    """Het voorstel met een bevestiging; na een bevestiging van een andere werkvoorraad met de reden erbij."""
+    tekst, bevestiging = voorstel_tekst(naam, wv, wid)
+    if bevestigd is not None and bevestigd != aantal:
+        tekst = f"De werkvoorraad veranderde: nu {aantal} in plaats van {bevestigd}. Ik ben niet begonnen. " + tekst
+    elif bevestigd is not None:
+        tekst = ("De werkvoorraad is even groot, maar niet meer dezelfde (andere voorstellen, onderzoek of model). "
+                 "Ik ben niet begonnen. " + tekst)
+    return Uitkomst(taak="meedenken", status="bevestiging", tekst=tekst, bevestiging=bevestiging,
+                    meting={"aantal": aantal, "model": False})
+
+
+def _keten_veranderd(uitkomst: Any, bewaard: dict[str, Any]) -> bool:
+    """Geeft de begrippenketen nu andere groepen of vragen dan toen de voorstellen werden gemaakt?"""
+    return sorted(g.id for g in uitkomst.groepen) != sorted(bewaard.get("groep_ids", [])) or \
+        sorted(v.kandidaat_id for v in uitkomst.vragen) != sorted(v["kandidaat_id"] for v in bewaard.get("vragen", []))
+
+
+async def _oordelen(ctx: Context, batches: _Batches, manifest: Any, uitkomst: Any) -> tuple[list[ModelOordeel], bool]:
+    """De oordelen over de twijfelpunten, en of ze compleet zijn."""
+    oordelen: list[ModelOordeel] = []
+    compleet = True
+    model = batches.model
+    vbatches = classificatie.batches(vd.te_vergelijken(uitkomst))
+    for i, b in enumerate(vbatches, 1):
+        if batches.met_model:
+            ctx.melding(f"Twijfelpunten {i}/{len(vbatches)}")
+        uit = await batches.batch("vraag", [v.kandidaat_id for v in b], classificatie.promptversie(),
+                                  lambda llm, b=b: classificatie.vergelijk(llm, model, manifest, b),
+                                  lambda os_: {"oordelen": [o.model_dump(mode="json") for o in os_]},
+                                  lambda r: [ModelOordeel(**o) for o in r["oordelen"]])
+        if uit is not None:
+            oordelen += uit
+        elif batches.met_model:
+            compleet = False
+    return oordelen, compleet
+
+
+async def _kaarten(ctx: Context, batches: _Batches, manifest: Any, uitkomst: Any, her: Any, onderzoek: Any,
+                   selecties: list[Any]) -> tuple[dict[str, Any], dict[str, Any], bool]:
+    """(de begripskaarten, de kaarten met een brondefinitie uit de wet, of alle kaarten er zijn)."""
+    model = batches.model
+    compleet = True
+    kaarten, opdrachten = vd.kaartopdrachten(manifest, uitkomst, her.groepen, onderzoek)
+    met_brondefinitie: dict[str, Any] = {}
+    geel = {g.id: g.aandacht is Aandacht.GEEL for g in her.groepen}
+    if ctx.graph is not None and opdrachten:
+        ctx.melding(f"Eerst de brondefinities van {len(opdrachten)} begrippen, zonder model")
+        opdrachten, met_brondefinitie = await asyncio.to_thread(brondefinitie_eerst, ctx.graph, selecties, opdrachten)
+        kaarten.update(met_brondefinitie)
+    kbatches = kaart_mod.batches(opdrachten)
+    for i, b in enumerate(kbatches, 1):
+        if batches.met_model:
+            ctx.melding(f"Begripskaarten {i}/{len(kbatches)}")
+        uit = await batches.batch("kaart", [o.kaart.groep_id for o in b], kaart_mod.promptversie(),
+                                  lambda llm, b=b: kaart_mod.vul(llm, model, manifest, b, geel),
+                                  lambda ks: {"kaarten": [k.model_dump(mode="json") for k in ks]},
+                                  lambda r: [Kaart(**k) for k in r["kaarten"]])
+        if uit is not None:
+            kaarten.update({k.groep_id: k for k in uit})
+        elif batches.met_model:
+            compleet = False
+    return kaarten, met_brondefinitie, compleet
+
+
+def _niet_klaar(artefact: Any, meting: dict[str, Any], teller: dict[str, Any]) -> Uitkomst:
+    waarom = {"budget_op": " – je tokenbudget is op", "gestopt": " – gestopt op verzoek"}.get(teller["gestopt"], "")
+    fout = f" {_meervoud(teller['fout'], 'batch mislukte', 'batches mislukten')}." if teller["fout"] else ""
+    return Uitkomst(taak="meedenken", artefact=artefact, meting=meting,
+                    tekst=(f"Ik ben niet helemaal klaar{waarom}: {teller['nieuw']} nieuwe batches bewaard.{fout} "
+                           "Vraag het opnieuw; ik ga verder waar ik bleef."))
+
+
 async def verdieping_kern(ctx: Context, werkgebied_id: str, bevestigd: int | None = None,
                           bevestigd_id: str = "") -> Uitkomst:
     """Meedenken (taak `meedenken` van de begrippen-agent). Zonder `bevestigd` het voorstel met een
     bevestiging; met `bevestigd` gelijk aan de werkvoorraad de batches. Is er niets voor het model, dan
     rekent hij meteen, zonder model."""
-    api, taak = ctx.api, "meedenken"
-    settings, run_id, gesprek_id = ctx.settings, ctx.run_id, ctx.gesprek_id
-    try:
-        werkgebied = await api.haal_werkgebied(werkgebied_id)
-        naam = str(werkgebied.get("naam") or "zonder naam")
-        selecties = list(werkgebied.get("bronnen") or [])
-        ctx.melding(f"Werkgebied {naam}: wat er te verdiepen is")
-        wv = {"werkgebied_id": werkgebied_id, **await api.haal_verdieping(werkgebied_id)}
-    except WetsanalyseApiFout as fout:
-        if fout.status != 404:
-            raise
-        return geweigerd(taak, "Dit werkgebied bestaat niet (meer).")
+    api, taak, settings = ctx.api, "meedenken", ctx.settings
+    if isinstance(gelezen := await _werkvoorraad(ctx, werkgebied_id), Uitkomst):
+        return gelezen
+    naam, selecties, wv = gelezen
     api_run = wv.get("run")
     if not api_run:
         return geweigerd(taak, f"In werkgebied *{naam}* zijn nog geen begripsvoorstellen om over mee te denken. "
@@ -169,14 +302,7 @@ async def verdieping_kern(ctx: Context, werkgebied_id: str, bevestigd: int | Non
     wid = werkvoorraad_id(wv, settings.llm_model)
     met_model = bevestigd is not None and bevestigd == aantal and bevestigd_id == wid
     if aantal and not met_model:
-        tekst, bevestiging = voorstel_tekst(naam, wv, wid)
-        if bevestigd is not None and bevestigd != aantal:
-            tekst = f"De werkvoorraad veranderde: nu {aantal} in plaats van {bevestigd}. Ik ben niet begonnen. " + tekst
-        elif bevestigd is not None:
-            tekst = ("De werkvoorraad is even groot, maar niet meer dezelfde (andere voorstellen, onderzoek of model). "
-                     "Ik ben niet begonnen. " + tekst)
-        return Uitkomst(taak=taak, status="bevestiging", tekst=tekst, bevestiging=bevestiging,
-                        meting={"aantal": aantal, "model": False})
+        return _om_bevestiging(naam, wv, wid, aantal, bevestigd)
 
     # -- rekenen ------------------------------------------------------------------------------
     data = await api.haal_begrippen_run(werkgebied_id, str(api_run["id"]))
@@ -185,98 +311,26 @@ async def verdieping_kern(ctx: Context, werkgebied_id: str, bevestigd: int | Non
     ctx.melding(f"De keten opnieuw op {len(manifest.formuleringen)} passages"
                 + (f" en {len(onderzoek.bronnen)} bepalingen als context" if onderzoek else ""))
     uitkomst = await asyncio.to_thread(analyseer, manifest, ctx.provider, None, onderzoek)
-    bewaard = data.get("uitkomst") or {}
-    if sorted(g.id for g in uitkomst.groepen) != sorted(bewaard.get("groep_ids", [])) or \
-            sorted(v.kandidaat_id for v in uitkomst.vragen) != sorted(v["kandidaat_id"] for v in bewaard.get("vragen", [])):
+    if _keten_veranderd(uitkomst, data.get("uitkomst") or {}):
         return Uitkomst(taak=taak, status="fout", reden="De begrippenketen geeft nu andere voorstellen dan toen ze "
                         "werden gemaakt. Vraag eerst opnieuw om begrippen; daarna kan ik meedenken.")
 
-    model = settings.llm_model
-    klaar = {b["id"]: b for b in wv.get("batches") or []}
-    budget_toegestaan = ctx.budget_toegestaan
-    if budget_toegestaan is None and settings.legt_zelf_vast and ctx.user_id:
-        budget_toegestaan = budget_poort(settings, ctx.user_id)
-    teller = {"n": len(klaar), "fout": 0, "gestopt": "", "nieuw": 0, "tokens": 0}
-
-    async def batch(soort: str, ids: list[str], versie: str, reken: Callable[[Any], Any],
-                    bewaar: Callable[[Any], dict[str, Any]], lees: Callable[[dict], Any]) -> Any | None:
-        """Eén batch: uit de api als hij klaar is, anders rekenen, boeken en bewaren. None = niet gedaan."""
-        bid = vd.batch_id(soort, ids, versie, model, onderzoek.id if onderzoek else "")
-        if bid in klaar:
-            return lees(klaar[bid]["resultaat"])
-        if not met_model or teller["gestopt"]:
-            return None
-        if ctx.gestopt():
-            teller["gestopt"] = "gestopt"
-            return None
-        if budget_toegestaan is not None and not await budget_toegestaan():
-            teller["gestopt"] = "budget_op"
-            return None
-        llm = (ctx.maak_llm or _anthropic)(settings)
-        try:
-            uit = await asyncio.to_thread(reken, llm)
-        except Exception:  # noqa: BLE001 – een fout in één batch stopt de rest niet
-            logger.exception("verdieping: batch faalde", extra={"categorie": "technisch", "run_id": run_id})
-            teller["fout"] += 1
-            await boek(api, llm, model, gesprek_id, f"{run_id}.v{teller['n']}")
-            teller["n"] += 1
-            return None
-        tokens = await boek(api, llm, model, gesprek_id, f"{run_id}.v{teller['n']}")
-        teller["n"] += 1
-        teller["tokens"] += tokens
-        await api.zet_begrippen_batch(werkgebied_id, str(api_run["id"]), bid,
-                                      {"soort": soort, "ids": ids, "model": model, "promptversie": versie,
-                                       "tokens": tokens, **bewaar(uit)})
-        teller["nieuw"] += 1
-        return uit
-
     # Klare batches leest hij altijd terug; nieuw rekenen alleen na bevestiging. Zonder model blijft
     # een vraag zonder oordeel en een kaart zoals de keten haar gaf – dat is dan geen onvolledigheid.
-    oordelen: list[ModelOordeel] = []
-    compleet = True
-    vbatches = classificatie.batches(vd.te_vergelijken(uitkomst))
-    for i, b in enumerate(vbatches, 1):
-        if met_model:
-            ctx.melding(f"Twijfelpunten {i}/{len(vbatches)}")
-        uit = await batch("vraag", [v.kandidaat_id for v in b], classificatie.promptversie(),
-                          lambda llm, b=b: classificatie.vergelijk(llm, model, manifest, b),
-                          lambda os_: {"oordelen": [o.model_dump(mode="json") for o in os_]},
-                          lambda r: [ModelOordeel(**o) for o in r["oordelen"]])
-        if uit is not None:
-            oordelen += uit
-        elif met_model:
-            compleet = False
+    batches = _Batches(ctx, werkgebied_id, str(api_run["id"]), wv, onderzoek, met_model)
+    model, teller = batches.model, batches.teller
+    oordelen, compleet = await _oordelen(ctx, batches, manifest, uitkomst)
     her = vd.hergroepeer(manifest, uitkomst, oordelen) if compleet else None
     kaarten: dict[str, Any] = {}
     met_brondefinitie: dict[str, Any] = {}
     if her is not None:
-        kaarten, opdrachten = vd.kaartopdrachten(manifest, uitkomst, her.groepen, onderzoek)
-        geel = {g.id: g.aandacht is Aandacht.GEEL for g in her.groepen}
-        if ctx.graph is not None and opdrachten:
-            ctx.melding(f"Eerst de brondefinities van {len(opdrachten)} begrippen, zonder model")
-            opdrachten, met_brondefinitie = await asyncio.to_thread(brondefinitie_eerst, ctx.graph, selecties, opdrachten)
-            kaarten.update(met_brondefinitie)
-        kbatches = kaart_mod.batches(opdrachten)
-        for i, b in enumerate(kbatches, 1):
-            if met_model:
-                ctx.melding(f"Begripskaarten {i}/{len(kbatches)}")
-            uit = await batch("kaart", [o.kaart.groep_id for o in b], kaart_mod.promptversie(),
-                              lambda llm, b=b: kaart_mod.vul(llm, model, manifest, b, geel),
-                              lambda ks: {"kaarten": [k.model_dump(mode="json") for k in ks]},
-                              lambda r: [Kaart(**k) for k in r["kaarten"]])
-            if uit is not None:
-                kaarten.update({k.groep_id: k for k in uit})
-            elif met_model:
-                compleet = False
+        kaarten, met_brondefinitie, compleet = await _kaarten(ctx, batches, manifest, uitkomst, her, onderzoek,
+                                                              selecties)
 
     meting = {"batches": teller["n"], "nieuw": teller["nieuw"], "model": met_model, "tokens": teller["tokens"],
               "brondefinities": len(met_brondefinitie)}
     if not compleet or her is None:
-        waarom = {"budget_op": " – je tokenbudget is op", "gestopt": " – gestopt op verzoek"}.get(teller["gestopt"], "")
-        fout = f" {_meervoud(teller['fout'], 'batch mislukte', 'batches mislukten')}." if teller["fout"] else ""
-        return Uitkomst(taak=taak, artefact=artefact, meting=meting,
-                        tekst=(f"Ik ben niet helemaal klaar{waarom}: {teller['nieuw']} nieuwe batches bewaard.{fout} "
-                               "Vraag het opnieuw; ik ga verder waar ik bleef."))
+        return _niet_klaar(artefact, meting, teller)
 
     model_links = {o.kandidaat_id for o in oordelen if o.oordeel is Oordeel.ZELFDE_BETEKENIS}
     await api.zet_verdieping(werkgebied_id, str(api_run["id"]), {
