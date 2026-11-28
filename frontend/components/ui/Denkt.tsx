@@ -1,6 +1,6 @@
 /** Lex is bezig (generieke componenten, 15 nov 2026, `docs/architectuur/plan-generieke-componenten.md` §9): drie stippen
- *  die na elkaar oplichten, alleen als de gebruiker beweging toestaat. Bij een antwoord zonder tekst en bij een vraagkaart
- *  die nadenkt; de ene stip van een lopend denkproces is een stand, geen wachten. `app/eenDenkproces.test.ts` bewaakt
+ *  die na elkaar oplichten, alleen als de gebruiker beweging toestaat. Bij een antwoord zonder tekst, vóór de kop van een
+ *  lopend denkproces en bij een vraagkaart die nadenkt. `app/eenDenkproces.test.ts` bewaakt
  *  dat er geen tweede vorm naast komt. */
 export function Denkt({ label = "Bezig" }: { label?: string }) {
   return (

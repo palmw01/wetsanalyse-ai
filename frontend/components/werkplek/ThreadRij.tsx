@@ -523,8 +523,8 @@ function LexRij({ denk, denkt = false, naam = "Lex", children }: {
 }
 
 /** Het denkproces van een beurt, zoals Claude het toont (besluit gebruiker 28 nov 2026): altijd ingeklapt, ook tijdens de
- *  beurt, dus geen sprong in de lay-out. De kop is één regel: tijdens de beurt de huidige stap met een zachte glans, na
- *  afloop "Denkproces · N stappen". Alleen een klik (of Enter/Spatie) klapt de tijdlijn uit; die tijdlijn zelf – de
+ *  beurt, dus geen sprong in de lay-out. De kop is één regel: tijdens de beurt de drie puntjes van Lex en de huidige stap
+ *  met een zachte glans, na afloop "Denkproces · N stappen". Alleen een klik (of Enter/Spatie) klapt de tijdlijn uit; die tijdlijn zelf – de
  *  stapregels met "·" – blijft zoals hij was. */
 function DenkProces({
   tekst,
@@ -540,6 +540,10 @@ function DenkProces({
 
   return (
     <div data-tour="denkproces" className="mb-2">
+      {/* Zolang de beurt loopt staan de drie puntjes van Lex (`Denkt`, ongewijzigd) vóór de kop, ook na de eerste stap;
+          ze gaan weg als de beurt klaar is (besluit gebruiker 29 nov 2026). Buiten de knop: de naam van de knop is de stap. */}
+      <div className="flex min-w-0 items-center gap-1.5">
+      {actief && <Denkt />}
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -561,6 +565,7 @@ function DenkProces({
         {/* De chevron wijst naar rechts (ingeklapt) en draait omlaag bij openen. */}
         <ChevronOmlaag className={`shrink-0 transition-transform ${open ? "" : "-rotate-90"}`} />
       </button>
+      </div>
       {open && (
         <div id={blokId} className="mt-1.5 whitespace-pre-wrap rounded-kaart border border-line bg-surface px-3 py-2 text-xs leading-relaxed text-muted [overflow-wrap:anywhere]">
           {tekst}

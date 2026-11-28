@@ -4,7 +4,7 @@
  * en draai `node scripts/test-denkproces.mjs`.
  *
  * Bewaakt:
- *  - tijdens de beurt is het denkproces ingeklapt en toont de kop één regel: de laatste stap;
+ *  - tijdens de beurt is het denkproces ingeklapt en toont de kop één regel: de drie puntjes van Lex en de laatste stap;
  *  - na afloop staat er "Denkproces · N stappen", nog steeds ingeklapt, en het antwoord verschuift niet door het einde
  *    van de beurt (geen sprong in de lay-out);
  *  - Enter en Spatie op de kop klappen de tijdlijn open en dicht; de stapregels staan er letterlijk, met "·";
@@ -84,6 +84,9 @@ try {
   assert.equal(await kop.getAttribute("aria-expanded"), "false", "tijdens de beurt ingeklapt");
   assert.equal((await kop.innerText()).trim(), STAP2);
   assert.equal(await page.getByText(STAP1, { exact: false }).count(), 0, "geen stapregels zolang het dicht is");
+  // De drie puntjes van Lex blijven staan zolang de beurt loopt, ook na de eerste stap (besluit gebruiker 29 nov 2026).
+  assert.equal(await blok.locator("[data-denkt]").count(), 1, "de puntjes staan vóór de lopende stap");
+  assert.equal(await blok.locator("[data-denkt] > span").count(), 3);
   await page.screenshot({ path: `${shots}/lopend.png` });
   const yVoor = await page.getByText(TEKST).evaluate((el) => el.getBoundingClientRect().top);
 
@@ -92,6 +95,7 @@ try {
   await blok.locator("[data-denkproces=klaar]").waitFor();
   assert.equal((await kop.innerText()).trim(), "Denkproces · 3 stappen");
   assert.equal(await kop.getAttribute("aria-expanded"), "false", "na afloop ingeklapt");
+  assert.equal(await page.locator("[data-denkt]").count(), 0, "na afloop zijn de puntjes weg");
   const yNa = await page.getByText(TEKST).first().evaluate((el) => el.getBoundingClientRect().top);
   assert.ok(Math.abs(yNa - yVoor) < 2, `het antwoord sprong ${yNa - yVoor}px bij het einde van de beurt`);
   await page.screenshot({ path: `${shots}/klaar.png` });
