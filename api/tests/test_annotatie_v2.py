@@ -787,3 +787,40 @@ async def test_een_oud_subtype_bij_een_tijdsaanduiding_is_te_corrigeren(bulk):
     per_id = {e["id"]: e for e in (await store.weergave(snap))["elementen"]}
     assert per_id[eid]["jas_subtype"] == "verbijzondert parameter"
     assert per_id[ander]["jas_subtype"] == ""   # parameterwaarde past niet bij een Tijdsaanduiding
+
+
+async def test_zoeken_verifieert_klasse_tekst_en_laagstatus_in_postgres(monkeypatch):
+    """Karakterisering van de inhoudsfilters: de graaf levert alles, Postgres beslist (klasse, tekst per veld, exact of
+    bevat, laagstatus), en een element buiten het bereik van een lid is een verwijzing."""
+    from app import graaf_projectie_v2, annotatie_v2_zoeken
+    snap = snapshot(ONE)
+    eerste = await store.batch(request(snap, [element(snap, toelichting="Een partij"),
+                                              {**element(snap, ONE, 7, 11), "klasse": "Rechtsobject"}]), snap, "lex")
+    ids = {e["klasse"]: e["id"] for e in eerste["elementen"]}
+    laag = eerste["lagen"][0]["id"]
+    async with db.get_engine().begin() as conn:
+        from sqlalchemy import update
+        await conn.execute(update(db.annotatie_v2_lagen).values(geprojecteerd_revisie=1))
+
+    async def candidates(_):
+        return {"ids": sorted(ids.values()), "manifest": {laag: 1}, "beschikbaar": True}
+
+    async def resolve(_):
+        return snap
+    monkeypatch.setattr(graaf_projectie_v2, "zoek_kandidaten", candidates)
+    monkeypatch.setattr(annotatie_v2_zoeken, "resolve_bron", resolve)
+
+    async def gevonden(**filters):
+        page = await annotatie_v2_zoeken.zoek(Zoekvraag(bron_iri=ONE, **filters))
+        assert page["status"] == "ok" and page["volledig"]
+        return {r["klasse"] for r in page["resultaten"]}
+    assert await gevonden() == {"Rechtssubject", "Rechtsobject"}
+    assert await gevonden(jas_klassen=["Rechtsobject"]) == {"Rechtsobject"}
+    assert await gevonden(tekst="alfa") == {"Rechtssubject", "Rechtsobject"}
+    assert await gevonden(tekst="alfa", match="exact") == set()
+    assert await gevonden(tekst="Alfa", match="exact", tekstveld="citaat") == {"Rechtssubject", "Rechtsobject"}
+    assert await gevonden(tekst="partij") == {"Rechtssubject"}
+    assert await gevonden(tekst="partij", tekstveld="citaat") == set()
+    assert await gevonden(tekst="partij", tekstveld="toelichting") == {"Rechtssubject"}
+    assert await gevonden(laagstatus=["geaccordeerd"]) == set()
+    assert await gevonden(laagstatus=[eerste["lagen"][0]["status"]]) == {"Rechtssubject", "Rechtsobject"}

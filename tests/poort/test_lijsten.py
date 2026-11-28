@@ -45,4 +45,7 @@ def test_de_api_bewaart_de_lijst_op_het_bericht():
     contracten = (WORTEL / "api" / "app" / "gesprek_contracts.py").read_text(encoding="utf-8")
     store = (WORTEL / "api" / "app" / "gesprek_store.py").read_text(encoding="utf-8")
     assert contracten.count("    lijst: dict = {}") == 2, "BerichtInvoer en Bericht dragen allebei de lijst"
-    assert 'lijst=inhoud.get("lijst"' in store and 'inhoud["lijst"] = inv.lijst' in store and '"lijst"' in store.split("_OPTIONEEL", 1)[1].split(")", 1)[0]
+    # `_inhoud` schrijft de velden uit de tabel `_VELDEN` in de JSON-kolom; de lijst gaat er ongewijzigd in.
+    velden = store.split("_VELDEN = ", 1)[1].split("\n\n", 1)[0]
+    assert 'lijst=inhoud.get("lijst"' in store and '("lijst", None)' in velden and "for veld, zet in _VELDEN" in store \
+        and '"lijst"' in store.split("_OPTIONEEL", 1)[1].split(")", 1)[0]

@@ -145,7 +145,16 @@ def poort(inhoud: dict, dragers: list[dict], begrippen: dict[str, dict], open_pu
     Na de e2e-run van 20 nov 2026 (B2) vraagt de poort per geval een beoordeelde grondslag (een grondslag zonder geval
     geldt voor de hele regel), elke dragende drager beoordeeld (zoals de dragende koppelingen van een begrip), geen
     voorwaarde op een afgewezen markering of op een markering die geen drager is, en geen voorbeeld dat nog open is."""
-    redenen: list[str] = []
+    actief = [d for d in dragers if d["beoordeling"] != "afgewezen"]
+    labels = [g.get("label", "") for g in inhoud["gevallen"]]
+    redenen = (_begripredenen(inhoud, begrippen) + _grondslagredenen(actief, labels) + _dragerredenen(inhoud, dragers, actief)
+               + _puntredenen(open_punten, geerfd) + _voorbeeldredenen(inhoud, labels))
+    # Accorderen vraagt daarna nog een reden (veld `reden`); dat zegt de poort vooraf, zodat `mag` geen verrassing geeft.
+    return {"mag": not redenen, "redenen": redenen, "vraagt": ["reden"]}
+
+
+def _begripredenen(inhoud: dict, begrippen: dict[str, dict]) -> list[str]:
+    redenen = []
     ontbreekt = [i for i in genoemde_begrippen(inhoud) if i not in begrippen]
     if ontbreekt:
         redenen.append(_meervoud(len(ontbreekt), "1 genoemd begrip bestaat niet (meer) in dit werkgebied.",
@@ -154,20 +163,28 @@ def poort(inhoud: dict, dragers: list[dict], begrippen: dict[str, dict], open_pu
                   if i in begrippen and begrippen[i]["status"] != "geaccordeerd"]
     if niet_geacc:
         redenen.append("Nog niet geaccordeerd: " + ", ".join(niet_geacc) + ".")
-    actief = [d for d in dragers if d["beoordeling"] != "afgewezen"]
+    return redenen
+
+
+def _grondslagredenen(actief: list[dict], labels: list[str]) -> list[str]:
+    """Per geval een beoordeelde, actuele grondslag; een grondslag zonder geval geldt voor de hele regel."""
     grondslag = [d for d in actief if d["rol"] == "grondslag"]
     goed = [d for d in grondslag if d["beoordeling"] == "akkoord" and d["actualiteit"] == "actueel"]
-    labels = [g.get("label", "") for g in inhoud["gevallen"]]
     if not grondslag:
-        redenen.append("Er is geen grondslag meer: geen dragende formulering die niet is afgewezen.")
-    elif len(labels) == 1:
-        if not goed:
-            redenen.append("De grondslag is nog niet beoordeeld, of de passage is gewijzigd, verworpen of verdwenen.")
-    else:
-        zonder = [l for l in labels if not any(d["geval"] in ("", l) for d in goed)]
-        if zonder:
-            redenen.append(f"Geval {zonder[0]} heeft nog geen beoordeelde, actuele grondslag." if len(zonder) == 1
-                           else f"De gevallen {', '.join(zonder)} hebben nog geen beoordeelde, actuele grondslag.")
+        return ["Er is geen grondslag meer: geen dragende formulering die niet is afgewezen."]
+    if len(labels) == 1:
+        return [] if goed else ["De grondslag is nog niet beoordeeld, of de passage is gewijzigd, verworpen of verdwenen."]
+    zonder = [l for l in labels if not any(d["geval"] in ("", l) for d in goed)]
+    if not zonder:
+        return []
+    return [f"Geval {zonder[0]} heeft nog geen beoordeelde, actuele grondslag." if len(zonder) == 1
+            else f"De gevallen {', '.join(zonder)} hebben nog geen beoordeelde, actuele grondslag."]
+
+
+def _dragerredenen(inhoud: dict, dragers: list[dict], actief: list[dict]) -> list[str]:
+    """Elke dragende drager actueel en beoordeeld, en geen voorwaarde op een afgewezen markering of op een markering die
+    geen drager is."""
+    redenen = []
     weg = [d for d in actief if d["rol"] in DRAGEND and d.get("actualiteit", "actueel") != "actueel"]
     if weg:
         redenen.append(_meervoud(len(weg), "1 dragende passage is gewijzigd, verworpen of verdwenen: ververs de drager "
@@ -187,6 +204,11 @@ def poort(inhoud: dict, dragers: list[dict], begrippen: dict[str, dict], open_pu
         redenen.append(_meervoud(len(geen_drager), "1 markering in een voorwaarde is geen drager van de regel, en valt "
                                  "zo buiten de beoordeling.", "{n} markeringen in een voorwaarde zijn geen drager van de "
                                  "regel, en vallen zo buiten de beoordeling."))
+    return redenen
+
+
+def _puntredenen(open_punten: list[dict] | None, geerfd: list[dict] | None) -> list[str]:
+    redenen = []
     open_punten_ = [p for p in open_punten or [] if p["status"] in BLOKKERENDE_STANDEN]
     if open_punten_:
         redenen.append(_meervoud(len(open_punten_), "1 open punt is nog niet besloten: ",
@@ -197,6 +219,11 @@ def poort(inhoud: dict, dragers: list[dict], begrippen: dict[str, dict], open_pu
         redenen.append(_meervoud(len(oud), "1 open punt hangt nog aan de regel die deze vervangt: ",
                                  "{n} open punten hangen nog aan de regel die deze vervangt: ")
                        + "; ".join(_punt_zin(p) for p in oud) + ". Hang ze om naar deze regel.")
+    return redenen
+
+
+def _voorbeeldredenen(inhoud: dict, labels: list[str]) -> list[str]:
+    redenen = []
     voorbeelden = inhoud.get("voorbeelden", [])
     # De nummers (vanaf 1, de route `…/voorbeelden/{nr}/oordeel`), zodat niemand de hele regel hoeft te lezen om te
     # weten welk voorbeeld het is (vervolgronde 20 nov 2026).
@@ -229,8 +256,7 @@ def poort(inhoud: dict, dragers: list[dict], begrippen: dict[str, dict], open_pu
         zonder = [l for l in labels if l not in juist]
         if zonder:
             redenen.append("Nog geen voorbeeld met een juridisch juiste uitkomst bij geval " + ", ".join(zonder) + ".")
-    # Accorderen vraagt daarna nog een reden (veld `reden`); dat zegt de poort vooraf, zodat `mag` geen verrassing geeft.
-    return {"mag": not redenen, "redenen": redenen, "vraagt": ["reden"]}
+    return redenen
 
 
 def _evalueer(knoop: dict | None, gelden: dict[str, str]) -> bool | None:
@@ -802,7 +828,20 @@ def keten(regels: list[dict]) -> dict:
     door: dict[str, list[str]] = {}
     for x in actief:
         door.setdefault(x["inhoud"]["uitvoer_begrip_id"], []).append(x["id"])
-    pijlen, basis, sig = [], {}, []
+    pijlen, basis = _invoerpijlen(actief, door)
+    _voorwaardepijlen(actief, pijlen)
+    sig = _ketensignalen(actief, door)
+    volgorde = _van_onder_naar_boven(actief, pijlen, sig)
+    return {"regels": [{"id": x["id"], "naam": x["naam"], "uitvoer": x["uitvoer"], "status": x["status"],
+                        "soort": x["inhoud"]["soort"], "gevallen": len(x["inhoud"]["gevallen"]),
+                        "brontype": x["inhoud"].get("brontype", "wet")} for x in actief],
+            "volgorde": volgorde, "pijlen": pijlen,
+            "basisgegevens": [{"begrip_id": k, "naam": v} for k, v in basis.items()], "signalen": sig}
+
+
+def _invoerpijlen(actief: list[dict], door: dict[str, list[str]]) -> tuple[list[dict], dict[str, str]]:
+    """Een pijl per invoer die een andere regel afleidt; een invoer zonder regel is een basisgegeven."""
+    pijlen, basis = [], {}
     for x in actief:
         for i in x["inhoud"].get("invoer", []):
             bronnen = door.get(i["begrip_id"], [])
@@ -810,9 +849,13 @@ def keten(regels: list[dict]) -> dict:
                 pijlen.append({"van": van, "naar": x["id"], "begrip_id": i["begrip_id"], "via": "invoer"})
             if not bronnen and i.get("rol", "invoer") == "invoer":
                 basis.setdefault(i["begrip_id"], x["begrippen"].get(i["begrip_id"], {}).get("naam", ""))
-    # Een voorwaarde over een geval van een andere regel (`geval_van`) is ook een pijl, met dat geval erbij: zo sluit de
-    # keten op het niveau van een geval. Een pijl die er via de invoer al is, krijgt het geval erbij in plaats van een
-    # tweede pijl.
+    return pijlen, basis
+
+
+def _voorwaardepijlen(actief: list[dict], pijlen: list[dict]) -> None:
+    """Een voorwaarde over een geval van een andere regel (`geval_van`) is ook een pijl, met dat geval erbij: zo sluit de
+    keten op het niveau van een geval. Een pijl die er via de invoer al is, krijgt het geval erbij in plaats van een
+    tweede pijl."""
     per_id = {x["id"]: x for x in actief}
     for x in actief:
         for label, blad in voorwaarde_bladen(x["inhoud"]):
@@ -827,22 +870,23 @@ def keten(regels: list[dict]) -> dict:
             plek = {"van_geval": v.get("geval", ""), "in_geval": label}
             if plek not in pijl.setdefault("gevallen", []):
                 pijl["gevallen"].append(plek)
-    for uitvoer, ids in door.items():
-        if len(ids) > 1:
-            g = gat("zelfde_uitvoer")
-            sig.append({"soort": "zelfde_uitvoer", "code": g["code"], "regel_ids": ids, "begrip_id": uitvoer,
-                        "melding": g["tekst"]})
+
+
+def _signaal(soort: str, **velden) -> dict:
+    g = gat(soort)
+    return {"soort": soort, "code": g["code"], **velden, "melding": g["tekst"]}
+
+
+def _ketensignalen(actief: list[dict], door: dict[str, list[str]]) -> list[dict]:
+    sig = [_signaal("zelfde_uitvoer", regel_ids=ids, begrip_id=uitvoer) for uitvoer, ids in door.items() if len(ids) > 1]
     # L-3a-1: één regelbegrip voor regels met verschillende uitvoeren. Het omgekeerde (twee regelbegrippen voor één
     # uitvoer) is `zelfde_uitvoer` hierboven: dan zijn het twee regels.
     per_begrip: dict[str, set[str]] = {}
     for x in actief:
         per_begrip.setdefault(x["inhoud"]["regelbegrip_id"], set()).add(x["inhoud"]["uitvoer_begrip_id"])
-    for begrip, uitvoeren in per_begrip.items():
-        if len(uitvoeren) > 1:
-            g = gat("regelbegrip_meer_uitvoeren")
-            sig.append({"soort": "regelbegrip_meer_uitvoeren", "code": g["code"], "begrip_id": begrip,
-                        "regel_ids": [x["id"] for x in actief if x["inhoud"]["regelbegrip_id"] == begrip],
-                        "melding": g["tekst"]})
+    sig += [_signaal("regelbegrip_meer_uitvoeren", begrip_id=begrip,
+                     regel_ids=[x["id"] for x in actief if x["inhoud"]["regelbegrip_id"] == begrip])
+            for begrip, uitvoeren in per_begrip.items() if len(uitvoeren) > 1]
     # V6: dezelfde voorwaarde (dezelfde markeringen, zonder verwijzing) in meer regels is één begrip met een eigen regel.
     per_voorwaarde: dict[tuple[str, ...], list[str]] = {}
     for x in actief:
@@ -851,12 +895,13 @@ def keten(regels: list[dict]) -> dict:
                 ids = per_voorwaarde.setdefault(tuple(sorted(blad["element_ids"])), [])
                 if x["id"] not in ids:
                     ids.append(x["id"])
-    for elementen, ids in per_voorwaarde.items():
-        if len(ids) > 1:
-            g = gat("voorwaarde_herhaald")
-            sig.append({"soort": "voorwaarde_herhaald", "code": g["code"], "regel_ids": ids, "element_ids": list(elementen),
-                        "melding": g["tekst"]})
-    # Van onder naar boven: een regel komt na alles waar hij op volgt (Kahn); wat overblijft zit in een kring.
+    sig += [_signaal("voorwaarde_herhaald", regel_ids=ids, element_ids=list(elementen))
+            for elementen, ids in per_voorwaarde.items() if len(ids) > 1]
+    return sig
+
+
+def _van_onder_naar_boven(actief: list[dict], pijlen: list[dict], sig: list[dict]) -> list[str]:
+    """Van onder naar boven: een regel komt na alles waar hij op volgt (Kahn); wat overblijft zit in een kring."""
     na = {x["id"]: {p["van"] for p in pijlen if p["naar"] == x["id"] and p["van"] != x["id"]} for x in actief}
     volgorde: list[str] = []
     rest = dict(na)
@@ -871,11 +916,7 @@ def keten(regels: list[dict]) -> dict:
         volgorde += klaar
         for i in klaar:
             rest.pop(i)
-    return {"regels": [{"id": x["id"], "naam": x["naam"], "uitvoer": x["uitvoer"], "status": x["status"],
-                        "soort": x["inhoud"]["soort"], "gevallen": len(x["inhoud"]["gevallen"]),
-                        "brontype": x["inhoud"].get("brontype", "wet")} for x in actief],
-            "volgorde": volgorde, "pijlen": pijlen,
-            "basisgegevens": [{"begrip_id": k, "naam": v} for k, v in basis.items()], "signalen": sig}
+    return volgorde
 
 
 async def hierarchie(werkgebied_id: str) -> dict:

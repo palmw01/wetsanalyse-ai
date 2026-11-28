@@ -196,8 +196,6 @@ async def bouw(werkgebied: dict, manifest: dict, manifest_id: str, per_bwb: dict
     for f in manifest["formuleringen"]:
         per_anker.setdefault(f["bron_iri"], []).append(f["element_id"])
     termen = {f["element_id"]: _norm(f["tekst"]) for f in manifest["formuleringen"]}
-
-    kandidaten: list[tuple[str, str, list[str]]] = []   # (reden, iri, voor), in prioriteitsvolgorde
     ontbrekend: list[dict] = []
 
     # Eerst de verwijzingen: een regeling die alleen zo in beeld komt, hoort mee bij het zoeken naar definities.
@@ -205,6 +203,29 @@ async def bouw(werkgebied: dict, manifest: dict, manifest_id: str, per_bwb: dict
     if rijen is None:
         ontbrekend.append({"wat": "verwijzingen vanaf de passages", "reden": "onbereikbaar"})
         rijen = []
+    await _laad_verwezen_regelingen(nodes, rijen, resolve)
+
+    op_regeling = sorted(nodes, key=lambda i: (bwb_van({"bwb_id": nodes[i].get("bwb_id", ""), "bron_iri": i}),
+                                               nodes[i].get("volgorde", 1 << 30), i))
+    # (reden, iri, voor), in prioriteitsvolgorde
+    kandidaten = (_term_definities(nodes, op_regeling, termen) + _zelfde_artikel(nodes, ankers, per_anker)
+                  + _definities_met_term(nodes, op_regeling, termen) + _verwezen(nodes, rijen, per_anker, ontbrekend)
+                  + _contextselecties(nodes, werkgebied))
+    gekozen = _toelaten(kandidaten, nodes, in_manifest, rollen, ontbrekend)
+
+    if begrippen is None:
+        namen = set(termen.values())
+        begrippen = await vergelijkingsbegrippen(werkgebied["id"], namen)
+    bronnen = list(gekozen.values())
+    onderzoek = {"manifest_id": manifest_id, "bronnen": bronnen, "begrippen": begrippen,
+                 "ontbrekend": ontbrekend, "versie": VERSIE}
+    return {"onderzoek": onderzoek, "onderzoek_id": onderzoek_id(manifest_id, bronnen, begrippen, ontbrekend)}
+
+
+Kandidaat = tuple[str, str, list[str]]
+
+
+async def _laad_verwezen_regelingen(nodes: dict, rijen: list, resolve: Resolver) -> None:
     for _van, naar in rijen:
         if naar not in nodes and naar.startswith("urn:bwb:BWB"):
             try:
@@ -212,54 +233,76 @@ async def bouw(werkgebied: dict, manifest: dict, manifest_id: str, per_bwb: dict
             except (HTTPException, ConnectionError, ValueError, httpx.HTTPError):
                 pass
 
-    op_regeling = sorted(nodes, key=lambda i: (bwb_van({"bwb_id": nodes[i].get("bwb_id", ""), "bron_iri": i}),
-                                               nodes[i].get("volgorde", 1 << 30), i))
 
-    # 1. De definitie van een term.
+def _aanhef(nodes: dict, n: dict) -> str:
+    return nodes.get(n.get("parent_iri") or "", {}).get("tekst") or ""
+
+
+def _term_definities(nodes: dict, op_regeling: list[str], termen: dict[str, str]) -> list[Kandidaat]:
+    """1. De definitie van een term."""
     kaal = {e: _kaal(t) for e, t in termen.items()}
+    uit = []
     for iri in op_regeling:
         n = nodes[iri]
-        aanhef = nodes.get(n.get("parent_iri") or "", {}).get("tekst") or ""
-        eigen = gedefinieerd(n.get("tekst") or "", aanhef)
+        eigen = gedefinieerd(n.get("tekst") or "", _aanhef(nodes, n))
         voor = sorted(e for e, t in kaal.items() if t in eigen)
         if voor:
-            kandidaten.append(("definitie_in_regeling", iri, voor))
+            uit.append(("definitie_in_regeling", iri, voor))
+    return uit
 
-    # 2. Zelfde artikel.
+
+def _zelfde_artikel(nodes: dict, ankers: list[str], per_anker: dict[str, list[str]]) -> list[Kandidaat]:
+    """2. Zelfde artikel."""
+    uit = []
     for anker in ankers:
         artikel = next((i for i in _keten(nodes, anker) if nodes[i].get("type") in _ARTIKEL), "")
         for iri in _onder(nodes, artikel) if artikel else []:
-            kandidaten.append(("zelfde_artikel", iri, per_anker.get(anker, [])))
+            uit.append(("zelfde_artikel", iri, per_anker.get(anker, [])))
+    return uit
 
-    # 3. Definities en kwalificaties in de geladen regelingen die een formuleringstekst dragen.
+
+def _definities_met_term(nodes: dict, op_regeling: list[str], termen: dict[str, str]) -> list[Kandidaat]:
+    """3. Definities en kwalificaties in de geladen regelingen die een formuleringstekst dragen."""
+    uit = []
     for iri in op_regeling:
         n = nodes[iri]
         tekst = n.get("tekst") or ""
-        aanhef = (nodes.get(n.get("parent_iri") or "", {}).get("tekst") or "")
-        if not tekst or not (_DEFINITIE.search(tekst) or _AANHEF.search(aanhef)):
+        if not tekst or not (_DEFINITIE.search(tekst) or _AANHEF.search(_aanhef(nodes, n))):
             continue
         voor = sorted(e for e, t in termen.items() if _bevat(tekst, t))
         if voor:
-            kandidaten.append(("definitie_in_regeling", iri, voor))
+            uit.append(("definitie_in_regeling", iri, voor))
+    return uit
 
-    # 4. Verwijzingen, één stap vanaf de ankers.
+
+def _verwezen(nodes: dict, rijen: list, per_anker: dict[str, list[str]], ontbrekend: list[dict]) -> list[Kandidaat]:
+    """4. Verwijzingen, één stap vanaf de ankers. Een doel buiten de graaf komt in `ontbrekend`."""
+    uit = []
     for van, naar in rijen:
         if naar not in nodes:
             ontbrekend.append({"wat": naar, "reden": "niet_in_graaf"})
             continue
         for iri in _onder(nodes, naar):
-            kandidaten.append(("verwijzing", iri, per_anker.get(van, [van])))
+            uit.append(("verwijzing", iri, per_anker.get(van, [van])))
+    return uit
 
-    # 5. Contextselecties.
+
+def _contextselecties(nodes: dict, werkgebied: dict) -> list[Kandidaat]:
+    """5. Contextselecties."""
+    uit = []
     for sel in werkgebied.get("bronnen") or []:
         if sel.get("rol") != "context" or sel["bron_iri"] not in nodes:
             continue
         wortel = sel["bron_iri"]
         for iri in _onder(nodes, wortel) if sel.get("bereik") == "onderliggend" else [wortel]:
-            kandidaten.append(("contextselectie", iri, [sel["bron_iri"]]))
+            uit.append(("contextselectie", iri, [sel["bron_iri"]]))
+    return uit
 
-    # Toelaten in prioriteitsvolgorde: elke node één keer (de eerste reden wint, `voor` groeit mee),
-    # alleen met eigen tekst, nooit een manifestbron, binnen het budget per reden en in totaal.
+
+def _toelaten(kandidaten: list[Kandidaat], nodes: dict, in_manifest: set[str], rollen: dict[str, str],
+              ontbrekend: list[dict]) -> dict[str, dict]:
+    """Toelaten in prioriteitsvolgorde: elke node één keer (de eerste reden wint, `voor` groeit mee),
+    alleen met eigen tekst, nooit een manifestbron, binnen het budget per reden en in totaal."""
     gekozen: dict[str, dict] = {}
     per_reden: dict[str, int] = {}
     tekens = 0
@@ -278,19 +321,11 @@ async def bouw(werkgebied: dict, manifest: dict, manifest_id: str, per_bwb: dict
             continue
         per_reden[reden] = per_reden.get(reden, 0) + 1
         tekens += len(n["tekst"])
-        ouder = nodes.get(n.get("parent_iri") or "", {})
         gekozen[iri] = {"bron_iri": iri, "tekst": n["tekst"], "bron_hash": n["bron_hash"],
-                        "label": _vindplaats(nodes, iri), "aanhef": ouder.get("tekst") or "",
+                        "label": _vindplaats(nodes, iri), "aanhef": _aanhef(nodes, n),
                         "regeling": n.get("bwb_id") or iri.split(":")[2],
                         "rol": rollen.get(iri, "onderzoek"), "reden": reden, "voor": sorted(set(voor))}
-
-    if begrippen is None:
-        namen = set(termen.values())
-        begrippen = await vergelijkingsbegrippen(werkgebied["id"], namen)
-    bronnen = list(gekozen.values())
-    onderzoek = {"manifest_id": manifest_id, "bronnen": bronnen, "begrippen": begrippen,
-                 "ontbrekend": ontbrekend, "versie": VERSIE}
-    return {"onderzoek": onderzoek, "onderzoek_id": onderzoek_id(manifest_id, bronnen, begrippen, ontbrekend)}
+    return gekozen
 
 
 async def manifest_en_onderzoek(werkgebied: dict, resolve: Resolver) -> dict:
