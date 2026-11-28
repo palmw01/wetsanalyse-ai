@@ -37,6 +37,7 @@ import bcrypt
 import pyotp
 from fastapi import HTTPException, status
 from sqlalchemy import case, delete, func, insert, or_, select, text, update
+from sqlalchemy.exc import IntegrityError
 
 from . import db
 from .secrets_crypto import crypto_beschikbaar, decrypt, decrypt_ttl, encrypt
@@ -520,10 +521,30 @@ async def _insert_user(userid: str, email: str, password: str, *, role: str) -> 
 # --- eenmalige registratie (bootstrap) -----------------------------------------
 
 async def bootstrap_admin(userid: str, email: str, password: str) -> User:
-    """Maak de allereerste beheerder – alleen zolang de tabel leeg is (anders UserError)."""
+    """Maak de allereerste beheerder – alleen zolang de tabel leeg is (anders UserError).
+
+    De telling en de insert staan in één transactie onder het beheerdersslot: twee gelijktijdige `/setup`-verzoeken
+    op een lege database maakten anders allebei een beheerder (review api, 28 nov 2026)."""
     if await _count() > 0:
         raise UserError("Er bestaat al een account; registratie is gesloten.")
-    return await _insert_user(userid, email, password, role="beheerder")
+    norm_id, norm_email = _valideer_userid(userid), _valideer_email(email)
+    if await userid_ooit_verwijderd(norm_id):
+        raise UserError(f"Userid is eerder gebruikt en wordt niet opnieuw uitgegeven: {norm_id}")
+    password_hash = await hash_wachtwoord(password)
+    now = _utcnow()
+    try:
+        async with db.get_engine().begin() as conn:
+            await _beheerdersslot(conn)
+            if (await conn.execute(select(func.count()).select_from(db.users))).scalar():
+                raise UserError("Er bestaat al een account; registratie is gesloten.")
+            await conn.execute(insert(db.users).values(
+                userid=norm_id, email=norm_email, password_hash=password_hash, role="beheerder",
+                totp_secret_enc=None, totp_enabled=False, active=True, created=now, updated=now,
+            ))
+    except IntegrityError as e:
+        raise UserError("Userid of e-mailadres bestaat al.") from e
+    return User(userid=norm_id, email=norm_email, password_hash=password_hash, role="beheerder",
+                created=now, updated=now)
 
 
 # --- admin-CRUD ----------------------------------------------------------------

@@ -10,6 +10,7 @@ import asyncio
 import json
 import logging
 import re
+import weakref
 import hashlib
 from functools import lru_cache
 from urllib.parse import quote
@@ -33,7 +34,8 @@ PROV = Namespace("http://www.w3.org/ns/prov#")
 REGISTER = URIRef("urn:jas:graph:register:v2")
 SCHEMA = URIRef("urn:jas:projectieschema:v2")
 logger = logging.getLogger(__name__)
-_locks: dict[str, asyncio.Lock] = {}
+# Zwak: een slot leeft zolang iemand het vasthoudt of erop wacht, en verdwijnt daarna (anders één per id ooit).
+_locks: weakref.WeakValueDictionary[str, asyncio.Lock] = weakref.WeakValueDictionary()
 # Directe projectie na een commit (`na_mutatie`): alleen aan als de lus
 # draait (GRAPHDB_URL gezet). De taken houden we vast, anders ruimt de garbage collector ze op.
 _actief = False
@@ -687,9 +689,10 @@ async def verwijder_projecties(laag_ids: list[str]) -> str:
 async def verwijder_verweesde_projecties(limit: int = 50) -> int:
     """Ruim uitsluitend geregistreerde v2-afgeleiden zonder Postgres-laag op.
 
-Het globale schrijversslot sluit creatie van dezelfde laag tussen de DB-controle
-en het verwijderen uit. Normale projecties lopen buiten dit slot; dat voorkomt
-een lockcyclus met hun per-laag rowlocks.
+Het globale schrijversslot dekt alleen de toets of de laag bestaat; de DROP naar
+GraphDB loopt erbuiten. Komt de laag intussen terug (terugzetten uit de
+prullenbak houdt het laag-id), dan ziet de toets erna dat en projecteert hij haar
+opnieuw.
 """
     from .annotatie_v2_store import schrijftransactie
     query = f'''PREFIX jas: <urn:jas-ns:>
@@ -711,14 +714,22 @@ SELECT ?id ?laag ?g WHERE {{ GRAPH <{REGISTER}> {{
                     or item.get("laag") != str(laag_iri(layer_id))
                     or item.get("g") != str(graph_iri(layer_id))):
                 continue  # nooit een willekeurige of legacy-graaf uit registratiegegevens wissen
+            # Onder het slot alleen de toets; de DROP naar GraphDB loopt erbuiten, zodat een hangende GraphDB geen besluit
+            # van een jurist laat wachten (F5, API-05; review api 28 nov 2026).
             async with schrijftransactie() as conn:
                 exists = (await conn.execute(select(db.annotatie_v2_lagen.c.id).where(
                     db.annotatie_v2_lagen.c.id == layer_id))).first()
-                if exists:
-                    continue
-                response = await client.post(repo() + "/statements", data={"update": _verwijder_statement(layer_id)})
-                response.raise_for_status()
-                removed += 1
+            if exists:
+                continue
+            response = await client.post(repo() + "/statements", data={"update": _verwijder_statement(layer_id)})
+            response.raise_for_status()
+            removed += 1
+            # Intussen teruggezet (de prullenbak houdt het laag-id): dan hoort de graph er weer te staan.
+            async with db.get_engine().connect() as conn:
+                terug = (await conn.execute(select(db.annotatie_v2_lagen.c.id).where(
+                    db.annotatie_v2_lagen.c.id == layer_id))).first()
+            if terug:
+                await projecteer(layer_id)
     if removed:
         logger.info("annotatie_v2_verweesde_projecties_verwijderd", extra={"aantal": removed})
     return removed

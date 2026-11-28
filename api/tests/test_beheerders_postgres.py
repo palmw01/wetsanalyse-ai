@@ -89,3 +89,14 @@ async def test_promotie_en_degradatie_tegelijk_raken_de_telling_niet_kwijt():
         # Terug naar de begintoestand: anna enige beheerder, xander actief analist.
         await users.patch_user("anna", role="beheerder", active=True)
         await users.patch_user("xander", role="analist", active=True)
+
+
+async def test_twee_eerste_beheerders_tegelijk():
+    """Twee `/setup`-verzoeken op een lege database: er komt er één (review api, 28 nov 2026)."""
+    uitkomst = await asyncio.gather(
+        users.bootstrap_admin("anna", "anna@example.test", "wachtwoord1"),
+        users.bootstrap_admin("bram", "bram@example.test", "wachtwoord1"),
+        return_exceptions=True,
+    )
+    assert sum(isinstance(r, users.UserError) for r in uitkomst) == 1
+    assert len(await _actief()) == 1
