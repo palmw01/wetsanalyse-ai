@@ -74,52 +74,54 @@ def markdown(regels: list[tuple[str, str]]) -> str:
     for stijl, tekst in regels:
         if stijl == SPANS:
             spans = [tuple(x) for x in json.loads(tekst)]
+        elif stijl in (BLOK_BEGIN, BLOK_EIND):
             continue
-        if stijl in (BLOK_BEGIN, BLOK_EIND):
-            continue
-        if stijl in (DIAGRAM, DIAGRAM_BEGRIPPEN):
+        elif stijl in (DIAGRAM, DIAGRAM_BEGRIPPEN):
             from .diagram import Diagram
             from .diagram_teken import als_mermaid
             uit.append(als_mermaid(Diagram.model_validate_json(tekst),
                                    "begrippen" if stijl == DIAGRAM_BEGRIPPEN else "formuleringen"))
-            continue
-        if stijl.startswith(TITELBLAD):
-            veld = stijl.removeprefix(TITELBLAD)
-            if veld == "titel":
-                uit.append(f"# {_ontsnapt(tekst)}")
-            elif veld == "rij":
-                label, _, waarde = tekst.partition(": ")
-                rij = f"- **{_veilig(label)}:** {_veilig(waarde)}"
-                # De rijen vormen samen één lijst.
-                if uit and uit[-1].startswith("- **"):
-                    uit[-1] += "\n" + rij
-                else:
-                    uit.append(rij)
-            elif veld == "voetnoot":
-                uit.append(f"*{_veilig(tekst)}*")
-            else:
-                uit.append(_alinea(tekst))
-            continue
-        if stijl == PAGINA:
+        elif stijl.startswith(TITELBLAD):
+            _titelblad(uit, stijl.removeprefix(TITELBLAD), tekst)
+        elif stijl == PAGINA:
             if uit and uit[-1] != "---":
                 uit.append("---")
-        elif stijl == INHOUD:
-            uit.append("\n".join(f"- {_veilig(t)}" for s, t in regels if s == "Heading1"))
-        elif stijl in _KOP:
-            uit.append(f"{_KOP[stijl]} {_ontsnapt(tekst)}")
         elif stijl == "Citaat" and spans:
             uit.append(_gemarkeerd(tekst, spans))
             spans = None
-        elif stijl == "Citaat":
-            uit.append(_alinea(tekst, "> ").replace("\n", "\n>\n"))
-        elif stijl == "Heading4" or stijl.startswith(MARKERING):
-            uit.append(f"**{_veilig(tekst)}**")
-        elif stijl == "Waarschuwing":
-            uit.append(f"**Let op:** {_veilig(tekst)}")
-        elif stijl == PLAATS:
-            uit.append(f"*{_veilig(tekst)}*")
-        elif stijl == "Voorstel":
-            uit.append(f"*{_veilig(tekst)}*")
         else:
-            uit.append(_alinea(tekst))
+            uit.append(_alinea_in_stijl(stijl, tekst, regels))
     return "\n\n".join(uit).strip() + "\n"
+
+
+def _titelblad(uit: list[str], veld: str, tekst: str) -> None:
+    if veld == "titel":
+        uit.append(f"# {_ontsnapt(tekst)}")
+    elif veld == "rij":
+        label, _, waarde = tekst.partition(": ")
+        rij = f"- **{_veilig(label)}:** {_veilig(waarde)}"
+        # De rijen vormen samen één lijst.
+        if uit and uit[-1].startswith("- **"):
+            uit[-1] += "\n" + rij
+        else:
+            uit.append(rij)
+    elif veld == "voetnoot":
+        uit.append(f"*{_veilig(tekst)}*")
+    else:
+        uit.append(_alinea(tekst))
+
+
+def _alinea_in_stijl(stijl: str, tekst: str, regels: list[tuple[str, str]]) -> str:
+    if stijl == INHOUD:
+        return "\n".join(f"- {_veilig(t)}" for s, t in regels if s == "Heading1")
+    if stijl in _KOP:
+        return f"{_KOP[stijl]} {_ontsnapt(tekst)}"
+    if stijl == "Citaat":
+        return _alinea(tekst, "> ").replace("\n", "\n>\n")
+    if stijl == "Heading4" or stijl.startswith(MARKERING):
+        return f"**{_veilig(tekst)}**"
+    if stijl == "Waarschuwing":
+        return f"**Let op:** {_veilig(tekst)}"
+    if stijl in (PLAATS, "Voorstel"):
+        return f"*{_veilig(tekst)}*"
+    return _alinea(tekst)
