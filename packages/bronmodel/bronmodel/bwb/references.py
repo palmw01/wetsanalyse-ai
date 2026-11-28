@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from lxml import etree
 
-from .afkortingen import zoek_bwb_id
+from .afkortingen import AFKORTING_BWB, is_bw_boek, zoek_bwb_id
 from .models import Verwijzing, VerwijzingSoort
 
 # Verwijzingen mogen niet uit meta-data-subtrees komen.
@@ -26,7 +26,9 @@ _REF_XPATH = ".//*[self::intref or self::extref][not(ancestor::meta-data)]"
 # zodat losse woorden als "en"/"van" niet als afkorting worden aangezien.
 _TEXT_REF = re.compile(
     r"\b[Aa]rtikel(?:en)?\s+"
-    r"(?P<nummer>\d+[a-z]*(?:[.:]\d+[a-z]*)*)"
+    # Een hoofdletter direct achter de cijfers ("artikel 6A van de Wet loonbelasting BES") hoort bij het nummer: anders
+    # werd het "artikel 6" van de eigen wet.
+    r"(?P<nummer>\d+(?:[A-Z]\b|[a-z]*)(?:[.:]\d+[a-z]*)*)"
     r"(?:\s+(?P<wet>[A-Z][A-Za-z]{0,6}))?"
 )
 
@@ -221,15 +223,30 @@ _REGELINGSNAAM = re.compile(r"(?<!\s)\s++(?:van|in|bij)\s++(?:de|het|die|deze|da
 # en de rest van een opsomming ("artikelen 107 en 108", "artikel 4 en artikel 5").
 _AANWIJZING = (
     rf"(?:{_WOORD}|laatste|lid|leden|onderdelen|onderdeel|onder|sub|subonderdeel|aanhef|volzin"
-    r"|alinea|artikelen|artikel|onderscheidenlijk|volgende|en|of|tot|met"
-    r"|\d+[a-z]*(?:[.:]\d+[a-z]*)*°?|[a-z])"
+    r"|alinea|artikelen|artikel|onderscheidenlijk|volgende|en|of|tot|met|punt|punten|bis|ter|quater"
+    # "sub g)", "punten a) en b)": een sluithaakje achter een letter of nummer hoort bij de aanwijzing.
+    # "onder vi": een romeins cijfer van kleine letters.
+    r"|\d+[a-z]*(?:[.:]\d+[a-z]*)*°?\)?|[ivxl]++\)?|[a-z]\)?)"
 )
+# Soortnamen waarmee een andere regeling zonder lidwoord wordt genoemd: "van richtlijn (EU) 2017/1132", "van boek 2 van
+# het Burgerlijk Wetboek". Alleen deze: "artikel 5 van overeenkomstige toepassing" noemt geen regeling.
+_AFKORTINGEN = "|".join(sorted({*AFKORTING_BWB, "BW"}, key=len, reverse=True))
+_SOORTNAAM = r"richtlijn|verordening|verdrag|besluit|wet|wetboek|regeling|beschikking|uitvoeringsverordening"
+# Een regelingsnaam direct achter de aanwijzing, zonder "van": "artikel 28, derde lid, Auteurswet 1912", "de artikelen
+# 2.22, tweede lid, en 3.18, tweede lid, Benelux-verdrag".
+_LOSSE_NAAM = r"[A-Z][\w-]*?(?:wet|wetboek|verdrag|besluit|regeling|richtlijn|verordening)"
 # "…, eerste lid, van het Douanewetboek van de Unie", "van Verordening (EU) nr. 910/2014". "van deze
-# wet" past hier niet: die wijst naar de eigen regeling.
+# wet" past hier niet: die wijst naar de eigen regeling; "van die wet" (`verwijzend`) juist naar een eerder genoemde.
 _NAAM_NA_ARTIKEL = re.compile(
-    rf"(?:[\s,]+{_AANWIJZING}(?!\w))*[\s,]+van\s+"
-    r"(?:(?:de|het)\s+(?P<naam>\w+)|(?P<eigennaam>[A-Z]\w*))"
+    rf"(?:[\s,]+{_AANWIJZING}(?!\w))*(?:[\s,]+van\s+"
+    rf"(?:(?i:boek)\s+(?P<boeknr>\d+)\b|(?P<soortnaam>(?i:{_SOORTNAAM}))\b"
+    r"|(?:de|het)\s+(?P<naam>\w+)|(?P<verwijzend>die|dat)\s+\w|(?P<eigennaam>[A-Z]\w*))"
+    rf"|,\s+(?P<losse_naam>{_LOSSE_NAAM})\b"
+    # "de artikelen 2:149 en 2:259 BW": de afkorting achter de opsomming geldt ook voor het eerste nummer.
+    rf"|\s+(?P<afkorting>{_AFKORTINGEN})\b)"
 )
+# Wat na "boek 2" het Burgerlijk Wetboek aanwijst: "van het Burgerlijk Wetboek", "BW".
+_BW_NA_BOEK = re.compile(r"\s+(?:van\s+het\s+Burgerlijk\s+Wetboek|BW)\b")
 # Een soortnaam waarmee een regeling zichzelf aanduidt: "artikel 14.1.4 van de leidraad".
 _EIGEN_REGELING = {"leidraad"}
 
@@ -380,8 +397,24 @@ def detect_textual_references(tekst: str, *, eigen_bwb_id: str) -> list[Verwijzi
                 continue
             anker = f"artikel {nummer} {wet}"
         elif naam_match := _NAAM_NA_ARTIKEL.match(tekst, match.end("nummer")):
-            naam = naam_match["naam"] or naam_match["eigennaam"]
-            if naam.lower() in _EIGEN_REGELING:
+            naam = (
+                naam_match["naam"] or naam_match["eigennaam"] or naam_match["losse_naam"] or naam_match["afkorting"]
+            )
+            if naam_match["verwijzend"] or naam is None and not naam_match["boeknr"]:
+                # "van die richtlijn", "van richtlijn (EU) …": een andere regeling, die we niet kennen.
+                continue
+            if naam is None and not (_BW_NA_BOEK.match(tekst, naam_match.end()) or is_bw_boek(eigen_bwb_id)):
+                # "artikel 5 van boek 3" in het Rv: een boek van de eigen regeling, wiens artikelnummers doorlopen.
+                doel_bwb, anker = eigen_bwb_id, f"artikel {nummer}"
+            elif naam is None:
+                # "artikel 86c van boek 2 van het Burgerlijk Wetboek", of "Boek 1" binnen het BW: elk boek is een eigen
+                # regeling, en het boeknummer kiest haar.
+                doel_bwb = zoek_bwb_id("BW", f"{naam_match['boeknr']}:{nummer}")
+                if doel_bwb is None:
+                    continue
+                anker, naam = f"artikel {naam_match['boeknr']}:{nummer} BW", "BW"
+                nummer = f"{naam_match['boeknr']}:{nummer}"
+            elif naam.lower() in _EIGEN_REGELING:
                 doel_bwb, anker = eigen_bwb_id, f"artikel {nummer}"
             elif doel_bwb := zoek_bwb_id(naam, nummer):
                 anker = f"artikel {nummer} {naam}"

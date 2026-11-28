@@ -205,6 +205,18 @@ waarde niet als segmentgrens leest.
   (`&boek=Vierde`, Rv), dan staat dat in de sleutel, zoals bij de nodes van een regeling met boeken; kent de
   doelregeling geen boeken, dan valt het weer weg.
 
+  **Een opsomming deelt haar kwalificatie.** De bron tagt elk lid van "afdeling 2 of 3 van titel 18 van Boek 1"
+  apart, en alleen het laatste anker noemt de titel; in "hoofdstuk V, afdelingen 2 en 4, van de AWR" noemt juist het
+  eerste het hoofdstuk. Opeenvolgende verwijzingen naar dezelfde regeling en structuursoort die in de tekst alleen
+  door een scheidingsteken (", ", " en ", " of ", " tot en met ") van elkaar staan, lenen daarom elkaars hogere
+  segmenten (`_opsommingscontext`); het eigen nummer van een ander lid telt niet mee.
+
+  **Een bepaling zonder jci is bereikbaar onder haar nummer.** Divisies van de Leidraad hebben vaak geen jci en dus
+  een `id:`-sleutel, terwijl de tekst ze "artikel 25.1.4" noemt. De `structuurindex` houdt daarom per regeling bij
+  welk artikel- of divisienummer (buiten de bijlagen) precies één bepaling draagt; een verwijzing naar
+  `…#artikel=25.1.4` die zelf geen node is, komt daar uit. Is het nummer dubbel, dan blijft ze open. De IRI van de
+  divisie zelf verandert niet, want daar hangen annotaties aan.
+
   Die volgorde is het hele punt. Los je een verwijzing op tijdens de import van de *citerende* wet,
   dan kan dat per definitie niet voor een doel in een ándere wet: die is dan nog niet gezien, en de
   verwijzing landt op een lege node. Een run met één wet heeft precies die grens.
@@ -226,6 +238,13 @@ waarde niet als segmentgrens leest.
   gemarkeerd met `bwb:soort "tekstueel"` + `bwb:betrouwbaarheid "laag"`,
   zodat een chatbot erop kan filteren (uit te zetten met
   `BWB_DETECT_TEKSTUELE_REFS=false`).
+  **Een artikel van een andere regeling is geen eigen artikel.** De detector neemt een treffer alleen als artikel
+  van de eigen regeling als er na de aanwijzing geen andere regeling volgt. "van die richtlijn" of "van die wet"
+  (een eerder genoemde regeling), "van richtlijn (EU) 2017/1132" (een soortnaam zonder lidwoord), "sub g) van het
+  Verdrag", ", Benelux-verdrag" en "artikel 6A van de Wet loonbelasting BES" vallen weg, want ze verwijzen naar een
+  regeling die we niet kennen. "van boek 2 van het Burgerlijk Wetboek" en, binnen het BW, "van Boek 1" kiezen het
+  BW-boek. Een bekende afkorting achter een opsomming ("de artikelen 2:149 en 2:259 BW") geldt ook voor het eerste
+  nummer.
   **Een verwijzing volgt haar hele tekst.** De `doc` stopt in de BWB altijd bij het artikel; lid en
   onderdeel staan alleen in de ankertekst ("artikel 25, derde lid"). `deeldoelen` (`app/references.py`)
   leest die tekst, en `koppel_deelverwijzingen` (`app/collect.py`) laat `bwb:verwijstNaar` uitkomen op
