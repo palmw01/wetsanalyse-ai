@@ -96,31 +96,7 @@ export function BegripVoorstellen({ id, runId, kop = "Voorstellen van Lex", sub,
             </Melding>
           )}
 
-          {run && (
-            <div className="space-y-1 text-xs text-muted">
-              <p>
-                Laatste voorstel {datum(run.gewijzigd)} · {run.aantal_formuleringen} passages ·{" "}
-                {aantal(data?.groepen.length ?? 0, "groep", "groepen")} · {aantal(vragen.length, "vraag", "vragen")}
-                {run.status === "mislukt" && <span className="text-aandacht-geel-tekst"> · mislukt: {run.reden || "onbekend"}</span>}
-                {laatste?.verouderd && (
-                  <span className="text-aandacht-geel-tekst" data-verouderd>
-                    {" "}· gebaseerd op een oudere stand van het werkgebied (er kwamen passages of bronnen bij). Vraag Lex opnieuw om voorstellen om ze mee te nemen.
-                  </span>
-                )}
-              </p>
-              {data?.verdieping && (
-                <p>Lex dacht mee{data.verdieping.op ? ` op ${datum(data.verdieping.op)}` : ""}: advies bij de twijfelvragen en
-                  een kaart per groep. Een definitie die Lex formuleerde, staat geel.</p>
-              )}
-              {run.overgeslagen.length > 0 && (
-                <Uitklap samenvatting={<>{aantal(run.overgeslagen.length, "passage", "passages")} niet meegenomen</>}>
-                  <ul className="mt-1 space-y-0.5 pl-4">
-                    {run.overgeslagen.map((o) => <li key={o.element_id}>“{o.tekst}” – {o.reden}</li>)}
-                  </ul>
-                </Uitklap>
-              )}
-            </div>
-          )}
+          {run && <RondeRegel run={run} data={data} laatste={laatste} vragen={vragen.length} />}
 
           {!run && data && (
             <p className="text-sm text-muted">
@@ -133,18 +109,7 @@ export function BegripVoorstellen({ id, runId, kop = "Voorstellen van Lex", sub,
           {(boven?.length || open.length > 0) ? (
             <Groep kop={kop} telling={(boven?.length ?? 0) + open.length} sub={sub} label="Voorstellen van Lex per term">
               {boven}
-              {open.map((t) => (
-                <GroepRij key={t.sleutel} href={termPad(id, t.sleutel)} data-term={t.sleutel} titel={t.naam}
-                  sub={<>
-                    {termOmvang(t)} · {aantal(t.passages, "passage", "passages")}
-                    {t.vragenBuiten.length > 0 && ` · ${aantal(t.vragenBuiten.length, "vraag", "vragen")} naar een andere term`}
-                  </>}
-                  status={<>
-                    <StatusLabel toon="lint">Voorstel van Lex</StatusLabel>
-                    {t.lijktOp.length > 0 && <StatusLabel rekbaar><span className="truncate">lijkt op {t.lijktOp[0].naam}{t.lijktOp[0].generiek ? " (generiek)" : ""}</span></StatusLabel>}
-                    {t.open.some((g) => g.aandacht === "geel") && <StatusLabel toon="geel">{AANDACHT_LABEL.geel}</StatusLabel>}
-                  </>} />
-              ))}
+              {open.map((t) => <TermRij key={t.sleutel} id={id} t={t} />)}
             </Groep>
           ) : null}
           {data?.run && open.length === 0 && termen.length > 0 && (
@@ -189,5 +154,54 @@ export function BegripVoorstellen({ id, runId, kop = "Voorstellen van Lex", sub,
             </Uitklap>
           )}
     </section>
+  );
+}
+
+type Term = ReturnType<typeof termenVan>[number];
+
+/** Wat de laatste ronde van Lex opleverde: wanneer, hoeveel, of ze mislukte of verouderd is, en wat niet meeging. */
+function RondeRegel({ run, data, laatste, vragen }: {
+  run: BegrippenRun; data: GroepenAntwoord | null; laatste: BegrippenRun | null; vragen: number;
+}) {
+  return (
+            <div className="space-y-1 text-xs text-muted">
+              <p>
+                Laatste voorstel {datum(run.gewijzigd)} · {run.aantal_formuleringen} passages ·{" "}
+                {aantal(data?.groepen.length ?? 0, "groep", "groepen")} · {aantal(vragen, "vraag", "vragen")}
+                {run.status === "mislukt" && <span className="text-aandacht-geel-tekst"> · mislukt: {run.reden || "onbekend"}</span>}
+                {laatste?.verouderd && (
+                  <span className="text-aandacht-geel-tekst" data-verouderd>
+                    {" "}· gebaseerd op een oudere stand van het werkgebied (er kwamen passages of bronnen bij). Vraag Lex opnieuw om voorstellen om ze mee te nemen.
+                  </span>
+                )}
+              </p>
+              {data?.verdieping && (
+                <p>Lex dacht mee{data.verdieping.op ? ` op ${datum(data.verdieping.op)}` : ""}: advies bij de twijfelvragen en
+                  een kaart per groep. Een definitie die Lex formuleerde, staat geel.</p>
+              )}
+              {run.overgeslagen.length > 0 && (
+                <Uitklap samenvatting={<>{aantal(run.overgeslagen.length, "passage", "passages")} niet meegenomen</>}>
+                  <ul className="mt-1 space-y-0.5 pl-4">
+                    {run.overgeslagen.map((o) => <li key={o.element_id}>“{o.tekst}” – {o.reden}</li>)}
+                  </ul>
+                </Uitklap>
+              )}
+            </div>
+  );
+}
+
+/** Eén term met open voorstellen, naar zijn pagina. */
+function TermRij({ id, t }: { id: string; t: Term }) {
+  return (
+                <GroepRij href={termPad(id, t.sleutel)} data-term={t.sleutel} titel={t.naam}
+                  sub={<>
+                    {termOmvang(t)} · {aantal(t.passages, "passage", "passages")}
+                    {t.vragenBuiten.length > 0 && ` · ${aantal(t.vragenBuiten.length, "vraag", "vragen")} naar een andere term`}
+                  </>}
+                  status={<>
+                    <StatusLabel toon="lint">Voorstel van Lex</StatusLabel>
+                    {t.lijktOp.length > 0 && <StatusLabel rekbaar><span className="truncate">lijkt op {t.lijktOp[0].naam}{t.lijktOp[0].generiek ? " (generiek)" : ""}</span></StatusLabel>}
+                    {t.open.some((g) => g.aandacht === "geel") && <StatusLabel toon="geel">{AANDACHT_LABEL.geel}</StatusLabel>}
+                  </>} />
   );
 }

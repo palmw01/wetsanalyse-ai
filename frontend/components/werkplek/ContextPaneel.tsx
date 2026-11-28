@@ -30,7 +30,7 @@ import { haalElementDetail, type ElementDetail } from "@/lib/annotatieNode";
 import { WettekstBlok } from "@/components/wettekst/WettekstBlok";
 import { foutTekst, haalWerkgebied } from "@/lib/api";
 import { jasStyle, klasseLabel } from "@/lib/jas";
-import { herkomstKop, herkomstVan, vindplaatsTekst } from "@/lib/herkomst";
+import { herkomstKop, herkomstVan, vindplaatsTekst, type Herkomst } from "@/lib/herkomst";
 import type { AntwoordVindplaats } from "@/lib/antwoord";
 import { stukHerkomst, type StukPassage } from "@/lib/bronStuk";
 import { useStuk } from "@/lib/useStuk";
@@ -178,8 +178,7 @@ export function ContextPaneel({ doel, variant, onSluit, onVerberg, onWissel, onM
   const stuk = useStuk(doel.soort === "stuk" ? doel : null);
   const herkomst = bron.herkomst ?? (doel.soort === "stuk"
     ? stukHerkomst(stuk.stand?.antwoord.beschrijving, stuk.stand?.antwoord.deel.stuk, doel.titel) : undefined);
-  const kop = herkomst ? { soort: doel.soort === "stuk" ? stuk.stand?.antwoord.beschrijving.label ?? KOP.stuk : herkomstKop(herkomst).soort,
-    titel: herkomst.bepaling } : { soort: KOP[doel.soort], titel: doel.titel || KOP[doel.soort] };
+  const kop = kopVan(doel, herkomst, stuk);
 
   // Tekst | Graaf (ontdubbelen PR 1): de samenhang is een weergave van het venster, geen eigen paneel. Een bepaling
   // tekent haar eigen ketting (of die van het antwoord waaruit ze kwam); een overzicht zijn delen in de hele kennisgraaf,
@@ -227,9 +226,7 @@ export function ContextPaneel({ doel, variant, onSluit, onVerberg, onWissel, onM
   const opGraaf = metGraaf && weergave === "graaf";
 
   // *Vraag Lex* over wat het venster toont (ontdubbelen PR 5): de bepaling of het stuk, met het werkgebied van het gesprek.
-  const vraagOver: Onderwerp | undefined = doel.soort === "bron"
-    ? { soort: "bepaling", bron_iri: doel.bron_iri, label: herkomst?.bepaling ?? doel.titel, ...(werkgebiedId ? { werkgebied_id: werkgebiedId } : {}) }
-    : doel.soort === "stuk" ? { soort: "stuk", connector: doel.brontype, stuk_id: doel.id, label: doel.titel } : undefined;
+  const vraagOver = vraagOverVan(doel, herkomst, werkgebiedId);
 
   /** *Bekijk in de tekst*: terug naar de tekst, de markering gekozen en het segment in beeld. */
   function naarTekst(knoop: { id: string; element_id?: string }, anker?: string) {
@@ -263,22 +260,48 @@ export function ContextPaneel({ doel, variant, onSluit, onVerberg, onWissel, onM
                 graaf: { ...samenhang.graaf, ...g }, van: samenhang.van ?? "bepaling" } })} />
         )}
         <div className={opGraaf ? "hidden" : "min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4"}>
-          {doel.soort === "bron" ? <BronVenster bronIri={doel.bron_iri} meldingen={bron.meldingen} gekozen={gekozen} beoordelenInKop={!!onBeoordelen}
-              onOpenElement={(id, titel) => onWissel({ soort: "element", element_id: id, titel })}
-              onOpenBron={(v) => onWissel({ soort: "bron", bron_iri: v.iri, werkgebied_id: doel.werkgebied_id, titel: vindplaatsTekst(v) })} />
-            : doel.soort === "element" ? <ElementInhoud id={doel.element_id} />
-            : doel.soort === "contenttoets" ? <ContenttoetsPaneel toets={doel.toets} bericht={doel.bericht} />
-            : doel.soort === "overzicht" ? <OverzichtPaneel overzicht={doel.overzicht} onMaakWerkgebied={onMaakWerkgebied} />
-            : doel.soort === "lijst" ? <LijstPaneel lijst={doel.lijst} />
-            : doel.soort === "stuk" ? <StukVenster stuk={stuk} gelezen={doel.gelezen} voorbeeld={doel.voorbeeld} tekst={doel.tekst}
-              onOpenStuk={(v) => onWissel({ soort: "stuk", brontype: doel.brontype, id: v.id, titel: v.label })} />
-            : doel.soort === "bepalingen" ? <BepalingenInhoud bepalingen={doel.bepalingen} onWissel={onWissel} />
-            : doel.soort === "contextopbouw" ? <ContextopbouwInhoud />
-            : <BibliotheekInhoud werkgebiedId={doel.werkgebied_id} onWissel={onWissel} />}
+          <ContextInhoud doel={doel} bron={bron} stuk={stuk} gekozen={gekozen} beoordelenInKop={!!onBeoordelen} onWissel={onWissel}
+            onMaakWerkgebied={onMaakWerkgebied} />
         </div>
       </div>
     </Dialog>
   );
+}
+
+/** De kop van het venster: van een bepaling of stuk de herkomst (de bepaling als titel), anders de soort. */
+function kopVan(doel: ContextDoel, herkomst: Herkomst | undefined, stuk: ReturnType<typeof useStuk>) {
+  if (!herkomst) return { soort: KOP[doel.soort], titel: doel.titel || KOP[doel.soort] };
+  return { soort: doel.soort === "stuk" ? stuk.stand?.antwoord.beschrijving.label ?? KOP.stuk : herkomstKop(herkomst).soort,
+    titel: herkomst.bepaling };
+}
+
+/** *Vraag Lex* over wat het venster toont (ontdubbelen PR 5): de bepaling of het stuk, met het werkgebied van het gesprek. */
+function vraagOverVan(doel: ContextDoel, herkomst: Herkomst | undefined, werkgebiedId: string | undefined): Onderwerp | undefined {
+  if (doel.soort === "bron") {
+    return { soort: "bepaling", bron_iri: doel.bron_iri, label: herkomst?.bepaling ?? doel.titel, ...(werkgebiedId ? { werkgebied_id: werkgebiedId } : {}) };
+  }
+  return doel.soort === "stuk" ? { soort: "stuk", connector: doel.brontype, stuk_id: doel.id, label: doel.titel } : undefined;
+}
+
+/** De inhoud van het venster, per soort context. */
+function ContextInhoud({ doel, bron, stuk, gekozen, beoordelenInKop, onWissel, onMaakWerkgebied }: {
+  doel: ContextDoel; bron: ReturnType<typeof useBronHerkomst>; stuk: ReturnType<typeof useStuk>; gekozen?: string;
+  beoordelenInKop: boolean; onWissel: (doel: ContextDoel) => void; onMaakWerkgebied?: (overzicht: Overzicht) => void;
+}) {
+  switch (doel.soort) {
+    case "bron": return <BronVenster bronIri={doel.bron_iri} meldingen={bron.meldingen} gekozen={gekozen} beoordelenInKop={beoordelenInKop}
+      onOpenElement={(id, titel) => onWissel({ soort: "element", element_id: id, titel })}
+      onOpenBron={(v) => onWissel({ soort: "bron", bron_iri: v.iri, werkgebied_id: doel.werkgebied_id, titel: vindplaatsTekst(v) })} />;
+    case "element": return <ElementInhoud id={doel.element_id} />;
+    case "contenttoets": return <ContenttoetsPaneel toets={doel.toets} bericht={doel.bericht} />;
+    case "overzicht": return <OverzichtPaneel overzicht={doel.overzicht} onMaakWerkgebied={onMaakWerkgebied} />;
+    case "lijst": return <LijstPaneel lijst={doel.lijst} />;
+    case "stuk": return <StukVenster stuk={stuk} gelezen={doel.gelezen} voorbeeld={doel.voorbeeld} tekst={doel.tekst}
+      onOpenStuk={(v) => onWissel({ soort: "stuk", brontype: doel.brontype, id: v.id, titel: v.label })} />;
+    case "bepalingen": return <BepalingenInhoud bepalingen={doel.bepalingen} onWissel={onWissel} />;
+    case "contextopbouw": return <ContextopbouwInhoud />;
+    default: return <BibliotheekInhoud werkgebiedId={doel.werkgebied_id} onWissel={onWissel} />;
+  }
 }
 
 function Laden() {
