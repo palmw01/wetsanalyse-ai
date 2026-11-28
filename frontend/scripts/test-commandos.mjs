@@ -9,12 +9,16 @@
  *    zonder modus of doel – graph-qa kiest dan zonder model;
  *  - ↓ kiest een volgende regel, Tab vult de naam aan, Escape sluit het menu en laat de tekst staan;
  *  - een onbekend commando zegt dat, en Enter verstuurt de tekst gewoon als vraag (zonder actie);
- *  - bij een deelvraag als onderwerp zijn het de commando's van de deelvraag;
+ *  - bij een deelvraag als onderwerp zijn het de commando's van de deelvraag; de eerste regel is de beste treffer (de
+ *    kortste naam die met het getypte begint), draagt "Enter", en Enter voert hem uit;
  *  - `/help` zet het overzicht van alle commando's in het gesprek (zonder beurt): wat hier kan, en ingeklapt wat elders kan
  *    met de reden; een klik zet een commando in het veld. `/nieuw` begint een leeg gesprek, zonder beurt;
- *  - op een telefoon (375 px, touch) past het menu en zijn de regels minstens 44 px hoog; het overzicht van `/help` past ook.
+ *  - op een telefoon (375 px, touch) past het menu en zijn de regels minstens 44 px hoog; het overzicht van `/help` past ook;
+ *  - een lijstcommando (`/regelingen`, `lib/lijst.ts`) staat ook zonder werkgebied in het menu, start een beurt met alleen
+ *    de actie, zet een kaartje in het gesprek en de lijst naast het gesprek (zoeken filtert de rijen), en `/help` noemt het
+ *    als lijst zonder model.
  *
- * Met `COMMANDO_SCREENSHOT=<map>` schrijft hij het overzicht van `/help` weg op 1440 en 390 px.
+ * Met `COMMANDO_SCREENSHOT=<map>` schrijft hij het overzicht van `/help` weg op 1440 en 390 px, en de lijst op 1440 px.
  */
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -38,6 +42,18 @@ const wg = { id: "wg1", naam: "Invordering", status: "in_voorbereiding", revisie
   deelvragen: [{ id: "d1", vraag: "Wanneer vervalt de termijn?", volgorde: 0, status: "actief", herkomst: "analist", reden: "",
     aangemaakt_door: "t", aangemaakt: nu, bronnen: [], begrippen: [] }] };
 const leeg = { denk: "", bronnen: [], annotatie_slug: "", annotatie_titel: "" };
+/** De lijst die graph-qa op `/regelingen` stuurt (`bronmodel.lijsten.Lijst`). */
+const REGELINGEN = {
+  soort: "regelingen", titel: "Regelingen in de kennisgraaf", eenheid: ["regeling", "regelingen"], bron: "de kennisgraaf",
+  peildatum: "2026-11-28", toelichting: "De geldende versie is de toestand die de importer heeft opgehaald.",
+  kenmerken: [{ sleutel: "bwb_id", label: "BWB-id" }, { sleutel: "soort", label: "Soort" }, { sleutel: "artikelen", label: "Artikelen" }],
+  rijen: [
+    { id: "BWBR0005537", titel: "Algemene wet bestuursrecht", sub: "Awb", waarden: { bwb_id: "BWBR0005537", soort: "wet", artikelen: 120 },
+      doel: { soort: "bron", id: "urn:bwb:BWBR0005537" } },
+    { id: "BWBR0004770", titel: "Invorderingswet 1990", sub: "IW 1990, Iw", waarden: { bwb_id: "BWBR0004770", soort: "wet", artikelen: 1800 },
+      doel: { soort: "bron", id: "urn:bwb:BWBR0004770" } },
+  ],
+};
 const gesprekken = {
   g5: [
     { rol: "user", tekst: "Kunnen we een werkgebied samenstellen?", ...leeg },
@@ -57,8 +73,13 @@ async function opzet(page) {
       runs.push(req.postDataJSON());
       return route.fulfill({ json: { run_id: "live", conversation_id: req.postDataJSON().conversation_id, status: "loopt" } });
     }
-    if (p === "/api/annotatie/run/live/events")
-      return route.fulfill({ contentType: "text/event-stream", body: sse([{ type: "token", content: "Goed." }, { type: "done" }]) });
+    if (p === "/api/annotatie/run/live/events") {
+      // Een lijstcommando: de lijst uit de code, dan de vaste zin (graph-qa `nodes/lijst.py`).
+      const lijst = runs.at(-1)?.actie === "regelingen";
+      return route.fulfill({ contentType: "text/event-stream", body: sse(lijst
+        ? [{ type: "lijst", lijst: REGELINGEN }, { type: "token", content: "Regelingen in de kennisgraaf: 2 regelingen." }, { type: "done" }]
+        : [{ type: "token", content: "Goed." }, { type: "done" }]) });
+    }
     if (p === "/api/werkgebieden/wg1") return route.fulfill({ json: wg });
     if (p === "/api/werkgebieden/wg1/kandidaten") return route.fulfill({ json: { kandidaten: [], run: null } });
     const gesprek = p.match(/^\/api\/gesprekken\/(g\d)$/);
@@ -163,12 +184,15 @@ try {
   await page.goto(`${base}/workbench?werkgebied=wg1&vraag=deelvraag%3Ad1&vraag_label=${encodeURIComponent("Wanneer vervalt de termijn?")}`);
   await page.locator('[data-onderwerp="deelvraag"]').waitFor();
   await veld.fill("/s");
-  // Wat met "/s" begint staat voorop; een commando met de letter elders in de naam (/contenttoets) mag erachter.
-  assert.deepEqual((await regels.locator("span.font-mono").allTextContents()).slice(0, 2), ["/scherper", "/splits"]);
+  // Wat met "/s" begint staat voorop, de kortste naam eerst (de beste treffer, die Enter uitvoert); een commando met de
+  // letter elders in de naam (/contenttoets) mag erachter. De gemarkeerde regel zegt "Enter".
+  assert.deepEqual((await regels.locator("span.font-mono").allTextContents()).slice(0, 2), ["/splits", "/scherper"]);
+  assert.equal(await regels.first().locator("[data-commando-enter]").innerText(), "Enter");
+  assert.equal(await menu.locator("[data-commando-enter]").count(), 1, "alleen de gemarkeerde regel");
   await veld.press("Enter");
   await wachtOp(page, 3);
-  assert.equal(runs[2].actie, "deelvraag_herformuleren");
-  assert.equal(runs[2].question, "Formuleer scherper");
+  assert.equal(runs[2].actie, "deelvraag_splitsen");
+  assert.equal(runs[2].question, "Splits deze deelvraag");
   assert.deepEqual([runs[2].onderwerp.soort, runs[2].onderwerp.id], ["deelvraag", "d1"]);
   await page.close();
 
@@ -210,6 +234,45 @@ try {
   assert.equal(runs[3]?.actie, "deelvragen_voorstellen", "een tik voert uit");
   await mobiel.close();
 
+  // --- Een lijstcommando, ook zonder werkgebied: de actie alleen, een kaartje, en de lijst naast het gesprek ---
+  const lp = await context.newPage();
+  await opzet(lp);
+  await lp.goto(`${base}/workbench`);
+  const lVeld = lp.locator('[data-tour="invoer"] textarea');
+  await lVeld.fill("/regel");
+  const lMenu = lp.locator("[data-commandomenu]");
+  await lMenu.waitFor();
+  assert.deepEqual(await lMenu.getByRole("option").locator("span.font-mono").allTextContents(), ["/regelingen"]);
+  await lVeld.press("Enter");
+  for (let i = 0; i < 100 && runs.length < 5; i++) await lp.waitForTimeout(50);
+  assert.equal(runs[4].question, "/regelingen");
+  assert.equal(runs[4].actie, "regelingen");
+  assert.equal(runs[4].werkgebied_id, undefined, "een lijst hoort bij geen werkgebied");
+  assert.equal(runs[4].modus, undefined);
+  await lp.getByTestId("lijst-kaartje").waitFor();
+  assert.match(await lp.getByTestId("lijst-kaartje").innerText(), /Bekijk de 2 regelingen/);
+  const paneel = lp.locator('[data-context-paneel="lijst"]');
+  await paneel.waitFor();
+  assert.equal(await paneel.locator("[data-lijst-rij]").count(), 2);
+  assert.match(await paneel.locator('[data-lijst-rij="BWBR0004770"]').innerText(), /Artikelen: 1\.800/);
+  // Bij een korte lijst geen zoekveld; sorteren kan wel, in de werkplek zelf: er start niets.
+  assert.equal(await paneel.locator("[data-lijst-zoek]").count(), 0, "twee rijen: geen zoekveld");
+  await paneel.locator("[data-lijst-sorteer=artikelen]").click();
+  assert.deepEqual(await paneel.locator("[data-lijst-rij]").evaluateAll((rs) => rs.map((r) => r.getAttribute("data-lijst-rij"))),
+    ["BWBR0004770", "BWBR0005537"], "de meeste artikelen eerst");
+  assert.equal(runs.length, 5);
+  await lVeld.fill("/help");
+  await lVeld.press("Enter");
+  const lOverzicht = lp.locator("[data-commando-overzicht]");
+  await lOverzicht.waitFor();
+  assert.match(await lOverzicht.locator('section [data-commando="/regelingen"]').innerText(), /zonder model/);
+  assert.equal(runs.length, 5, "/help is geen beurt");
+  if (beelden) {
+    await lp.setViewportSize({ width: 1440, height: 1000 });
+    await paneel.screenshot({ path: `${beelden}/lijst-regelingen-1440.png` });
+  }
+  await lp.close();
+
   // Beelden van het overzicht op 1440 en 390 px (de PR): een hoge viewport, zodat het hele overzicht in beeld staat.
   if (beelden) {
     for (const [breed, hoog, mobiel] of [[1440, 2000, false], [390, 3200, true]]) {
@@ -232,7 +295,7 @@ try {
 
   assert.deepEqual(errors, []);
   controleerOnbekend();
-  console.log("Browser OK: het commandomenu bij /, /dee + Enter als de suggestie, ↓/Tab/Escape, onbekend als vraag, /help als overzicht zonder beurt (klik zet in het veld), /nieuw zonder beurt, de commando's van een deelvraag, en mobiel (375 px, 44 px, tikken).");
+  console.log("Browser OK: het commandomenu bij /, /dee + Enter als de suggestie, ↓/Tab/Escape, onbekend als vraag, /help als overzicht zonder beurt (klik zet in het veld), /nieuw zonder beurt, de commando's van een deelvraag, mobiel (375 px, 44 px, tikken), en /regelingen als lijst naast het gesprek.");
 } finally {
   await browser.close();
 }

@@ -39,6 +39,7 @@ import { denkKop } from "@/lib/denkproces";
 import { ARTEFACT_SOORT_LABEL, artefactKop, isTeOpenen, type Artefact } from "@/lib/artefact";
 import { doelenVanKandidaten, reeksPrompt } from "@/lib/reeks";
 import { kaartenVan, normaliseerBronnen, zonderKaarten } from "@/lib/bronnen";
+import { lijstAantal, lijstAlsMarkdown, type Lijst } from "@/lib/lijst";
 import { overzichtAlsMarkdown, telling } from "@/lib/overzicht";
 import { beurtSamenvatting } from "@/lib/waarom";
 import { KOPIEER_MISLUKT, KOPIEER_MISLUKT_KORT, useKopieer } from "@/lib/kopieer";
@@ -73,6 +74,8 @@ export interface ThreadActies {
   annuleer: () => void;
   /** Het overzicht van een antwoord naast het gesprek openen. */
   openOverzicht: (overzicht: Overzicht) => void;
+  /** De lijst van een lijstcommando naast het gesprek openen. */
+  openLijst: (lijst: Lijst) => void;
   /** "Een vraag stellen ›": de weggeklikte vraag onderaan weer openen (activiteit 1). */
   openVraag: () => void;
   /** Een ander gesprek openen: het deelgesprek van een subagent of regie. */
@@ -188,6 +191,10 @@ export const ThreadRij = memo(function ThreadRij({
         {item.overzicht && item.overzicht.regelingen.length > 0 && !demo && (
           <div className="mt-3"><OverzichtKaartje overzicht={item.overzicht} onOpen={() => acties.openOverzicht(item.overzicht!)} /></div>
         )}
+        {/* Een lijstcommando: de lijst staat naast het gesprek, hier het kaartje (`LijstPaneel`). */}
+        {item.lijst && !demo && (
+          <div className="mt-3"><LijstKaartje lijst={item.lijst} onOpen={() => acties.openLijst(item.lijst!)} /></div>
+        )}
         {/* Bij een overzicht linkt het paneel elke vindplaats: een bronnenlijst van 40–90 regels ernaast
             zegt niets nieuws. De bronnen blijven in het bericht (herkomst, eval). */}
         {!item.overzicht && !item.antwoord?.doelen.length && restBronnen.length > 0 && <Bronnen bronnen={restBronnen} />}
@@ -196,7 +203,8 @@ export const ThreadRij = memo(function ThreadRij({
         )}
         {/* Een antwoord met alleen afgeleide duiding of tekst van de code (een leemte) heeft niets van het model te controleren. */}
         {item.tekst && item.grounding && !(item.grounding.niveau === "onbepaald" && alleenNietGetoetst(item.antwoord)) && <Brongetrouwheid grounding={item.grounding} />}
-        {item.tekst && <KopieerKnop tekst={item.overzicht ? `${item.tekst}\n\n${overzichtAlsMarkdown(item.overzicht)}` : item.tekst} />}
+        {item.tekst && <KopieerKnop tekst={item.overzicht ? `${item.tekst}\n\n${overzichtAlsMarkdown(item.overzicht)}`
+          : item.lijst ? `${item.tekst}\n\n${lijstAlsMarkdown(item.lijst)}` : item.tekst} />}
     </LexRij>
     </BerichtSamenhangContext.Provider>
   ) : item.type === "kandidaten" ? (
@@ -297,6 +305,20 @@ function zelfdeRij(a: Props, b: Props): boolean {
   if (Object.keys(a).length !== sleutels.length) return false;
   return sleutels.every((k) => k === "vragen" ? JSON.stringify(a.vragen) === JSON.stringify(b.vragen) : a[k] === b[k]);
 }
+
+/** Het kaartje van een lijst (`/regelingen`, …): dezelfde chip voor elke lijst, de rijen staan naast het gesprek. */
+function LijstKaartje({ lijst, onOpen }: { lijst: Lijst; onOpen: () => void }) {
+  return (
+    <PaneelChip titel={`Bekijk de ${lijstAantal(lijst)}`} icoon={LIJSTICOON} onClick={onOpen} data-testid="lijst-kaartje"
+      data-lijst-kaartje={lijst.soort} sub={lijst.titel} />
+  );
+}
+
+const LIJSTICOON = (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+  </svg>
+);
 
 /** Het kaartje van een overzicht, in de vorm van de artefactchip: de inhoud staat naast het gesprek. */
 function OverzichtKaartje({ overzicht, onOpen }: { overzicht: Overzicht; onOpen: () => void }) {

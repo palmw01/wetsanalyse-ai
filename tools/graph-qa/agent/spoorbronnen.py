@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from bronmodel import connectors as _connectors
+from bronmodel import lijsten as _lijsten
 from bronmodel.antwoord import getal
 
 from .agent_common import truncate
@@ -129,7 +130,15 @@ METHODE = Spoorbron(
     zoektools=frozenset(), leestools=frozenset({"jas_klasse_opvragen"}),
 )
 
-INTERN: tuple[Spoorbron, ...] = (WETGEVING, ANNOTATIES, BEGRIPPEN, REGELS, METHODE)
+#: De lijstcommando's van de werkplek (`agent/lijsten.py`, `bronmodel.lijsten`): elke lijst is een zoekaanroep van de
+#: code, met het aantal rijen als uitkomst ("Lijst · 22 gevonden"). De werkwoorden komen uit het register.
+LIJSTEN = Spoorbron(
+    naam="lijsten", label="Lijst",
+    werkwoorden={f"lijst_{s.naam}": (f"zet op een rij: {s.titel[:1].lower()}{s.titel[1:]}",) for s in _lijsten.LIJSTEN},
+    zoektools=frozenset(f"lijst_{s.naam}" for s in _lijsten.LIJSTEN), leestools=frozenset(),
+)
+
+INTERN: tuple[Spoorbron, ...] = (WETGEVING, ANNOTATIES, BEGRIPPEN, REGELS, METHODE, LIJSTEN)
 
 
 def uit_connector(c: _connectors.ConnectorBeschrijving) -> Spoorbron:

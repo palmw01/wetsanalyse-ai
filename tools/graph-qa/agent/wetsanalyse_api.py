@@ -186,6 +186,11 @@ class WetsanalyseApi:
         """Het modelprofiel per agentprofiel en per stap (`GET /v1/modelkeuzes`, `agent/modelkeuze.py`)."""
         return await self._haal("/v1/modelkeuzes")
 
+    async def lijst_werkgebieden(self) -> list[dict[str, Any]]:
+        """Alle werkgebieden (`GET /v1/werkgebieden`), voor het lijstcommando `/werkgebieden` (`agent/lijsten.py`):
+        werkgebieden zijn gedeeld, dus dezelfde lijst voor elke gebruiker."""
+        return list((await self._haal("/v1/werkgebieden")).get("werkgebieden") or [])
+
     async def haal_werkgebied(self, werkgebied_id: str) -> dict[str, Any]:
         return await self._haal(self._werkgebied_pad(werkgebied_id))
 

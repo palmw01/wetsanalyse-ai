@@ -60,7 +60,7 @@ export const STAPPEN: Stap[] = [
     ankerSmal: "sidebar-mobiel",
     fase: "orientatie",
     titel: "Gesprek en zijbalk",
-    tekst: "Vragen en opdrachten typ je in het gesprek. Je annotaties vind je in de zijbalk onder Annotaties.",
+    tekst: "Vragen en opdrachten typ je in het gesprek; een / vooraan opent de commando’s, zoals /regelingen. Je annotaties staan in de zijbalk.",
   },
   {
     id: "vraag",

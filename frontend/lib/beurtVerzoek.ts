@@ -37,6 +37,9 @@ export interface BeurtVerzoek {
   intake?: IntakeActie;
   /** Een suggestie met een actie: een vaste route, zonder model. */
   actie?: VraagLexActie;
+  /** Een lijstcommando (`/regelingen`, `lib/lijst.ts`): alleen de actie, zonder werkgebied of onderwerp, want dezelfde
+   *  lijst geldt overal. */
+  lijst?: VraagLexActie;
   /** De knop bij een regie (ADR-012): het bevestigde plan van een regie over deelgesprekken. */
   regie?: { werkgebiedId: string; opdracht: "bronnen" | "annoteren"; planId: string };
 }
@@ -49,7 +52,10 @@ export function startOpties(
   v: BeurtVerzoek,
   { werkgebiedId, onderwerp }: { werkgebiedId?: string | null; onderwerp?: Onderwerp },
 ): StartOpties | undefined {
-  const { annoteren, intake, actie, doel, doelen, hergebruik, regie } = v;
+  const { annoteren, intake, actie, doel, doelen, hergebruik, regie, lijst } = v;
+  // Een lijst: alleen de actie. Een onderwerp of werkgebied verandert de lijst niet, en een markering zou er een
+  // adviesvraag van maken.
+  if (lijst) return { actie: lijst };
   // Een regie: het plan uit de bevestiging, op het werkgebied van de bevestiging.
   if (regie) {
     return { actie: regie.opdracht === "bronnen" ? "regie_bronnen" : "regie_annoteren", werkgebied_id: regie.werkgebiedId,

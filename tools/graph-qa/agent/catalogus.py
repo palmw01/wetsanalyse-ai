@@ -22,6 +22,7 @@ import yaml
 from bronmodel.agentprofiel import Agentprofiel
 from bronmodel.catalogus import EIGEN, NEUTRAAL, Herkomst, Onderdeel, Stap, oid, versie, zwaarste
 from bronmodel.connectors import CONNECTORS, ConnectorBeschrijving
+from bronmodel.lijsten import LIJSTEN as _LIJSTSOORTEN
 
 from . import bronnen_vinden, bronpakket, bronselectie, profielen, werkgebied_intake
 from .agentvorm import CENTRAAL, CENTRAAL_BREED, Agent
@@ -29,7 +30,7 @@ from .agents.register import AGENTS, NAAM
 from .begrippen_pipeline import keten as begrippenketen
 from .jas_pipeline import keten as annotatieketen
 from .llm_stap import Rol
-from .models import ACTIE_TAAK, BRONSELECTIE_ACTIES, INTAKE_ACTIES, REGIE_ACTIES
+from .models import ACTIE_TAAK, BRONSELECTIE_ACTIES, INTAKE_ACTIES, LIJST_ACTIES, REGIE_ACTIES
 from .methode import vingerafdruk
 from .methodepakket import PAKKET
 from .sjablonen import SJABLONEN, Sjabloon
@@ -426,6 +427,14 @@ def uit_workflows() -> list[Onderdeel]:
             bestand=("tools/graph-qa/agent/overzicht.py", "tools/graph-qa/agent/nodes/overzicht.py"),
             tests=("tools/graph-qa/tests/routes/test_overzicht.py",), uitvoer="het overzicht-event en een kaartje",
             twijfel="een bouwfout gaat naar de agent"),
+        _wf("lijsten", "Lijsten van de werkplek (/regelingen, …)",
+            "Bouwt op een lijstcommando (de regelingen in de graaf, de JAS-klassen, de werkgebieden, de bronnen, de stand van "
+            "de graaf) een lijst en een vaste zin, zonder model: dezelfde vraag geeft dezelfde lijst.", "workflow",
+            tuple(Stap(f"lijst {s.naam}", "geen") for s in _LIJSTSOORTEN),
+            bestand=("packages/bronmodel/bronmodel/lijsten.py", "tools/graph-qa/agent/lijsten.py",
+                     "tools/graph-qa/agent/nodes/lijst.py"),
+            tests=("tools/graph-qa/tests/routes/test_lijsten.py",), ingang=LIJST_ACTIES,
+            uitvoer="het lijst-event en een kaartje", twijfel="lukt het niet, dan een vaste zin; nooit het model"),
         _wf("bepaling", "De tekst van een bepaling (ADR-010, D1)",
             "Haalt de tekst van één genoemde bepaling uit de graaf (of live bij overheid.nl); het model schrijft alleen "
             "de toelichting.", "workflow",

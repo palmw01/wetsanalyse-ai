@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 from bronmodel import connectors as bm
+from bronmodel.lijsten import NAMEN as LIJST_NAMEN
 
 from agent import overzicht, spoorbronnen as sb
 from agent.resultaat import REDEN_ZIN
@@ -20,7 +21,7 @@ from agent.tools.jas_tools import JAS_TOOL_NAMEN
 
 AGENT = Path(__file__).resolve().parents[2] / "agent"
 #: Namen die de code zelf aan `execute_tool` geeft, zonder dat ze in `TOOLS` staan.
-IN_CODE = {"get_bronnode", "get_annotatieweergave"}
+IN_CODE = {"get_bronnode", "get_annotatieweergave"} | {f"lijst_{n}" for n in LIJST_NAMEN}
 
 
 def _alle_tools() -> set[str]:

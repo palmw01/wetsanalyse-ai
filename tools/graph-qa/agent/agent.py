@@ -380,6 +380,8 @@ async def answer_stream(
         # vraag in dezelfde thread het blok en de bronnen van de vorige.
         "overzicht_route": False,
         "overzicht": {},
+        "lijst_route": "",
+        "lijst": {},
         "bepalingsvraag": {},
         "antwoord": {},
         "modus": modus,

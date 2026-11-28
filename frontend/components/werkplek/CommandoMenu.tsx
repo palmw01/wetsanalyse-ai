@@ -33,7 +33,14 @@ export function CommandoMenu({ id, regels, actief, onKies, onActief }: {
               className={`${MENU_RIJ} cursor-pointer gap-3 ${i === actief ? "bg-surface" : ""} ${r.uit ? "opacity-60" : ""}`}>
               <span className="shrink-0 font-mono text-meta text-ink">{r.label}</span>
               <span className="min-w-0 flex-1 truncate text-meta text-muted" data-commando-hulp>{r.hulp}</span>
-              {r.uit && <span className="shrink-0 text-meta text-ink">{r.uit}</span>}
+              {r.uit ? <span className="shrink-0 text-meta text-ink">{r.uit}</span>
+                // Wat Enter doet, op de gemarkeerde regel (de beste treffer, `menuRegels`): uitvoeren, of bij een commando
+                // met een argument eerst aanvullen. Op een aanraakscherm is er geen Enter: daar tik je de regel.
+                : i === actief && (
+                  <kbd aria-hidden data-commando-enter className="shrink-0 rounded-knop-xs border border-line px-1.5 font-sans text-2xs text-muted coarse:hidden">
+                    {r.uitvoer ? "Enter" : "Enter vult aan"}
+                  </kbd>
+                )}
             </li>
           ))}
         </ul>

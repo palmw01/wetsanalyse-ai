@@ -29,6 +29,7 @@ TOEGESTAAN: frozenset[tuple[str, str]] = frozenset({
     ("GET", "/v1/begrippen"),
     ("GET", "/v1/begrippen/{}"),
     ("GET", "/v1/verbruik/controle"),
+    ("GET", "/v1/werkgebieden"),
     ("GET", "/v1/werkgebieden/{}"),
     ("GET", "/v1/werkgebieden/{}/annotatie-werkvoorraad"),
     ("GET", "/v1/werkgebieden/{}/begrippen-runs/{}"),

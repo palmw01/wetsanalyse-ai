@@ -177,12 +177,16 @@ PluginNaam = Literal[PLUGIN_NAMEN]  # type: ignore[valid-type]
 Actie = Literal["werkgebied_annoteren", "deelvragen_annoteren", "deelvragen_voorstellen", "deelvraag_herformuleren", "deelvraag_splitsen",
                 "bronnen_zoeken", "dekking", "begrippen_voorstellen", "begrippen_meedenken", "brondefinitie",
                 "scherper", "uitleg", "voorbeelden", "betekenisverschil", "begrip_uitwerken", "relaties", "dossier_aanvullen",
-                "bronselectie", "bepaling_toevoegen", "regie_bronnen", "regie_annoteren", "contenttoets"]
+                "bronselectie", "bepaling_toevoegen", "regie_bronnen", "regie_annoteren", "contenttoets",
+                "regelingen", "klassen", "werkgebieden", "connectors", "graaf"]
 # Een regie binnen het werkgebied (ADR-012): de regisseur verdeelt het werk over deelgesprekken. Geen taak van een agent
 # maar een eigen stroom (`agent/regie/regisseur.py`); met `plan_id` start hij het bevestigde plan.
 REGIE_ACTIES = ("regie_bronnen", "regie_annoteren")
 # De actie van een plugin (`bronmodel.plugins`): een eigen route naast de wetsanalyse (plan contenttoets, C2).
 PLUGIN_ACTIES = ("contenttoets",)
+# Een lijstcommando van de werkplek (`bronmodel.lijsten`, de enige bron): een lijst in code, zonder model en zonder
+# werkgebied (`agent/lijsten.py`). `tests/routes/test_lijsten.py` houdt dit gelijk aan `bronmodel.lijsten.NAMEN`.
+LIJST_ACTIES = ("regelingen", "klassen", "werkgebieden", "connectors", "graaf")
 # Acties die eerst om een bevestiging vragen; alleen daar hoort `bevestigd` bij.
 BEVESTIG_ACTIES = ("werkgebied_annoteren", "deelvragen_annoteren", "begrippen_meedenken")
 
@@ -304,6 +308,11 @@ class ChatRequest(BaseModel):
             raise ValueError("geef 'actie' of 'modus', niet allebei")
         if self.doel is not None or self.doelen is not None or self.intake_actie is not None:
             raise ValueError("een actie kiest zelf wat ze doet; geef geen 'doel', 'doelen' of 'intake_actie'")
+        if self.actie in LIJST_ACTIES:
+            # Een lijst hoort bij geen werkgebied: dezelfde lijst, waar je hem ook vraagt.
+            if self.bevestigd is not None:
+                raise ValueError("'bevestigd' hoort bij een actie die om bevestiging vraagt")
+            return self
         if not self.werkgebied_id and self.onderwerp is not None:
             self.werkgebied_id = self.onderwerp.werkgebied_id
         if not self.werkgebied_id:

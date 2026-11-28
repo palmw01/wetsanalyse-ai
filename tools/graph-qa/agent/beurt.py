@@ -128,6 +128,8 @@ class BeurtSchrijver:
         self.hergebruik: dict[str, Any] = {}
         self.dekking: dict[str, Any] = {}
         self.overzicht: dict[str, Any] = {}
+        # Een lijstcommando (`agent/lijsten.py`): de lijst, ook na herladen in het paneel.
+        self.lijst: dict[str, Any] = {}
         self.antwoord: dict[str, Any] = {}
         self.tekst = ""
         self.denk = ""
@@ -151,7 +153,7 @@ class BeurtSchrijver:
     def heeft_inhoud(self) -> bool:
         """Draagt het bericht iets anders dan tekst dat de jurist leest of beantwoordt (een kaart, een artefact, een
         overzicht, een sjabloon, kandidaten)?"""
-        return bool(self.vraagkaart or self.artefact or self.bevestiging or self.overzicht or self.antwoord
+        return bool(self.vraagkaart or self.artefact or self.bevestiging or self.overzicht or self.lijst or self.antwoord
                     or self.kandidaten or self.elementen)
 
     def verwerk(self, event: dict[str, Any]) -> None:
@@ -179,6 +181,8 @@ class BeurtSchrijver:
             self.dekking = event.get("dekking") or {}
         elif soort == "overzicht":
             self.overzicht = event.get("overzicht") or {}
+        elif soort == "lijst":
+            self.lijst = event.get("lijst") or {}
         elif soort == "antwoord":
             self.antwoord = event.get("antwoord") or {}
         elif soort == "regie" and event.get("fase") == "start" and event.get("regie_id"):
@@ -545,6 +549,7 @@ async def _leg_vast(
                 # Het overzicht uit de graaf (`agent/overzicht.py`): zonder dit veld toonde de werkplek
                 # na herladen alleen de duiding, en het blok en de 3D-doelen waren weg.
                 **({"overzicht": schrijver.overzicht} if schrijver.overzicht else {}),
+                **({"lijst": schrijver.lijst} if schrijver.lijst else {}),
                 **({"antwoord": schrijver.antwoord} if schrijver.antwoord else {}),
                 # Het kaartje van het samenstellen (activiteit 1): ook na herladen te beantwoorden.
                 **({"vraagkaart": schrijver.vraagkaart} if schrijver.vraagkaart else {}),

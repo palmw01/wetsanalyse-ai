@@ -6,6 +6,7 @@ import {
 } from "@/lib/modelkeuzes";
 import { parseContextopbouw, type ContextBoom } from "./contextweergave";
 import { parseAntwoord } from "./antwoord";
+import { parseLijst } from "./lijst";
 import type { Toetsbesluit, ToetsbesluitInvoer } from "./contenttoets";
 import {
   UIT as WERKPLAATS_UIT, parseImageOnderdeel, parseOnderdeel as parseWerkplaatsOnderdeel, parseOnderdelen, parseStand, parseToets,
@@ -925,6 +926,8 @@ export type AgentHandlers = {
   onVraagkaart?: (k: import("./vraagkaart").Vraagkaart) => void;
   /** Het overzicht van een onderwerp, deterministisch uit de graaf; komt vóór de duiding. */
   onOverzicht?: (o: import("./types").Overzicht) => void;
+  /** Een lijst van een lijstcommando (`/regelingen`, `lib/lijst.ts`), zonder model uit de code. */
+  onLijst?: (l: import("./lijst").Lijst) => void;
   onAntwoord?: (a: import("./antwoord").Antwoord) => void;
   /** Het volgnummer van het laatst verwerkte event. Daarmee haakt een client na een onderbreking
    *  weer aan op precies het juiste punt in plaats van vanaf het begin. */
@@ -1193,6 +1196,7 @@ async function verwerkSseStroom(res: Response, handlers: AgentHandlers): Promise
               kandidaten?: unknown;
               hergebruik?: unknown;
               overzicht?: unknown;
+              lijst?: unknown;
               seq?: number;
               weggevallen?: number;
               artefact?: unknown;
@@ -1252,6 +1256,10 @@ async function verwerkSseStroom(res: Response, handlers: AgentHandlers): Promise
         else if (ev.type === "overzicht" && ev.overzicht) {
           const overzicht = geldig(parseOverzicht, ev.overzicht, "overzicht");
           if (overzicht) handlers.onOverzicht?.(overzicht);
+        }
+        else if (ev.type === "lijst" && ev.lijst) {
+          const lijst = geldig(parseLijst, ev.lijst, "lijst");
+          if (lijst) handlers.onLijst?.(lijst);
         }
         else if (ev.type === "antwoord") {
           const antwoord = geldig(parseAntwoord, (ev as { antwoord?: unknown }).antwoord, "antwoord");

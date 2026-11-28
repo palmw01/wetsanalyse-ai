@@ -30,6 +30,8 @@ export type ThreadItem = (
       // Het overzicht van een onderwerp, uit de graaf (graph-qa `agent/overzicht.py`): de werkplek
       // toont het als blok onder de duiding, en de graafknop opent er de delen van.
       overzicht?: Overzicht;
+      // Een lijst van een lijstcommando (`/regelingen`, `lib/lijst.ts`): het kaartje hier, de rijen naast het gesprek.
+      lijst?: import("./lijst").Lijst;
       // Het antwoord als sjabloon (ADR-008): vaste blokken; `tekst` blijft het hele antwoord.
       antwoord?: import("./antwoord").Antwoord;
       // Lex stelt voor het werkgebied te annoteren (fase B): de knop eronder start de run.

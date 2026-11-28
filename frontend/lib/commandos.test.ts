@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { LIJST_ACTIES } from "./lijst";
 import { CLIENT_COMMANDOS, NAAM_RE, beschikbaar, connectorOpties, hulpOverzicht, menuRegels, ontleed, type Stand } from "./commandos";
 import type { ConnectorStand } from "./connectorsMenu";
 import { ACTIES, MODULES, commandoContexten, suggestiesVan, werkgebiedSuggesties, type Onderwerp, type Suggestie } from "./vraagLex";
@@ -56,17 +57,46 @@ describe("het register", () => {
     }
   });
 
-  it("de commando's van een context zijn de suggesties van die context, dan de plugins en de clientcommando's", () => {
+  it("de commando's van een context zijn de suggesties van die context, dan de lijsten, de plugins en de clientcommando's", () => {
     const namen = beschikbaar(stand(werkgebiedSuggesties())).map((c) => c.naam);
     expect(namen.slice(0, 3)).toEqual(["dossier", "thema", "deelvragen"]);
     expect(namen).toContain("annoteer");
     expect(namen.slice(-2)).toEqual(["context", "help"]);
     // Zonder bron om om te zetten geen /bron.
     expect(namen).not.toContain("bron");
-    expect(beschikbaar(stand([], { connectors: bronnen })).map((c) => c.naam)).toEqual(["contenttoets", "nieuw", "bron", "context", "help"]);
+    expect(beschikbaar(stand([], { connectors: bronnen })).map((c) => c.naam)).toEqual(["regelingen", "klassen", "werkgebieden", "connectors", "graaf", "contenttoets", "nieuw", "bron", "context", "help"]);
     // Bij een deelvraag de handelingen op de deelvraag, niet die van het werkgebied.
     const bijDeelvraag = beschikbaar(stand(suggestiesVan(deelvraag))).map((c) => c.naam);
-    expect(bijDeelvraag).toEqual(["scherper", "splits", "bronnen", "bepaling", "annoteer", "dekking", "contenttoets", "nieuw", "context", "help"]);
+    expect(bijDeelvraag).toEqual(["scherper", "splits", "bronnen", "bepaling", "annoteer", "dekking", "regelingen", "klassen", "werkgebieden", "connectors", "graaf", "contenttoets", "nieuw", "context",
+      "help"]);
+  });
+});
+
+describe("een lijstcommando", () => {
+  it("staat overal in het menu, ook zonder werkgebied of onderwerp, met dezelfde namen als de acties van graph-qa", () => {
+    const zonder = beschikbaar(stand([])).filter((c) => c.soort === "lijst").map((c) => c.naam);
+    expect(zonder).toEqual(LIJST_ACTIES);
+    for (const n of zonder) expect((ACTIES as readonly string[]).includes(n)).toBe(true);
+    const bijDeelvraag = beschikbaar(stand(suggestiesVan(deelvraag))).filter((c) => c.soort === "lijst").map((c) => c.naam);
+    expect(bijDeelvraag).toEqual(LIJST_ACTIES);
+  });
+
+  it("geen suggestie of clientcommando heeft de naam van een lijst", () => {
+    for (const c of CLIENT_COMMANDOS) expect(LIJST_ACTIES).not.toContain(c.naam);
+    for (const lijst of alleSuggesties())
+      for (const s of lijst) if (s.commando) expect(LIJST_ACTIES).not.toContain(s.commando.naam);
+  });
+
+  it("Enter voert de lijst uit, zonder aanvullen; tijdens een beurt of zonder budget niet", () => {
+    expect(menuRegels("/regelingen", stand([]))![0]).toMatchObject({
+      label: "/regelingen", aanvulling: "/regelingen", uitvoer: { soort: "lijst", naam: "regelingen", titel: "Regelingen in de kennisgraaf" } });
+    expect(menuRegels("/regelingen", stand([], { bezig: true }))![0]).toMatchObject({ uit: "Lex is nog bezig", uitvoer: null });
+    expect(menuRegels("/regelingen", stand([], { geblokkeerd: true }))![0].uit).toBe("je tokenbudget is op");
+  });
+
+  it("/help noemt elke lijst bij wat hier kan, als lijst zonder model", () => {
+    const hier = hulpOverzicht(stand([]), commandoContexten())[0];
+    for (const n of LIJST_ACTIES) expect(hier.regels.find((r) => r.naam === n)).toMatchObject({ beurt: "lijst" });
   });
 });
 
@@ -106,6 +136,20 @@ describe("het menu", () => {
     expect(menuRegels("deelvragen", wg)).toBeNull();
     expect(menuRegels("/deelvragen bij artikel 9", wg)).toBeNull();
     expect(menuRegels("/ hoe zit het", wg)).toBeNull();
+  });
+
+  it("de eerste regel, die Enter uitvoert, is de beste treffer: de exacte naam, anders de kortste die zo begint", () => {
+    const st = stand([], { connectors: bronnen });
+    const eerste = (tekst: string, s = st) => menuRegels(tekst, s)![0].label;
+    // `/con`: /context (7) vóór /connectors (10), welke groep er ook eerder in het menu staat.
+    expect(menuRegels("/con", st)!.map((r) => r.label).slice(0, 2)).toEqual(["/context", "/connectors"]);
+    expect(eerste("/conn")).toBe("/connectors");
+    expect(eerste("/context")).toBe("/context");
+    // Bij een deelvraag: /splits (6) vóór /scherper (8); een gelijke lengte houdt de volgorde van het menu.
+    expect(menuRegels("/s", stand(suggestiesVan(deelvraag)))!.map((r) => r.label).slice(0, 2)).toEqual(["/splits", "/scherper"]);
+    expect(eerste("/annoteer", stand(werkgebiedSuggesties()))).toBe("/annoteer");
+    // Alleen `/`: de volgorde van het menu, niets herschikt.
+    expect(menuRegels("/", st)!.map((r) => r.label)).toEqual(beschikbaar(st).map((c) => `/${c.naam}`));
   });
 
   it("filtert op het begin van de naam, de exacte naam eerst, dan wat elders past", () => {

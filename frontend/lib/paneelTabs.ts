@@ -15,6 +15,7 @@ import type { NodeDoel } from "@/lib/annotatieNode";
 import { artefactKop, type WerkgebiedArtefact } from "@/lib/artefact";
 import { herkomstVan } from "@/lib/herkomst";
 import { isContenttoets, tellingTekst, toetsSleutel } from "@/lib/contenttoets";
+import { lijstAantal, parseLijst } from "@/lib/lijst";
 
 export type PaneelInhoud =
   | { soort: "context"; ctx: ContextDoel }
@@ -40,6 +41,8 @@ export function contextSleutelVan(c: ContextDoel): string {
   return c.soort === "bron" ? bepalingSleutel(c.bron_iri)
     : c.soort === "element" ? `element:${c.element_id}`
     : c.soort === "overzicht" ? `overzicht:${c.overzicht.gevraagd}`
+    // Een lijst: één tab per soort, een nieuwere lijst vervangt de oudere op haar plek.
+    : c.soort === "lijst" ? `lijst:${c.lijst.soort}`
     : c.soort === "contenttoets" ? `contenttoets:${toetsSleutel(c.toets)}`
     : c.soort === "stuk" ? `stuk:${c.id}`
     // De bepalingen van een antwoord: dezelfde lijst is dezelfde tab, dus een tweede klik opent geen tweede.
@@ -95,6 +98,7 @@ export function tabLabel(t: PaneelTab): { kort: string; vol: string } {
     else if (c.soort === "contextopbouw") { kort = "Context"; vol = "Context van deze beurt"; }
     else if (c.soort === "contenttoets") { kort = "Contenttoets"; vol = `Contenttoets: ${tellingTekst(c.toets)}`; }
     else if (c.soort === "bepalingen") { kort = c.titel || "Bepalingen"; vol = `Bepalingen in dit antwoord: ${c.titel}`; }
+    else if (c.soort === "lijst") { kort = c.titel || "Lijst"; vol = `${c.titel}: ${lijstAantal(c.lijst)}`; }
     else { kort = c.titel || "Overzicht"; vol = `Overzicht: ${c.titel}`; }
   } else if (i.soort === "annotatie") {
     const h = herkomstVan({ iri: i.doel.bron_iri, label: i.doel.label, regeling: i.doel.citeertitel });
@@ -152,6 +156,7 @@ function geldigeInhoud(v: unknown): v is PaneelInhoud {
     if (c.soort === "bepalingen") return Array.isArray(c.bepalingen) && c.bepalingen.length > 0
       && c.bepalingen.every((v) => isObject(v) && typeof v.iri === "string" && typeof v.label === "string");
     if (c.soort === "contenttoets") return isObject(c.toets) && isContenttoets(c.toets);
+    if (c.soort === "lijst") return parseLijst(c.lijst) !== undefined;
     return c.soort === "overzicht" && isObject(c.overzicht) && typeof (c.overzicht as Record<string, unknown>).gevraagd === "string";
   }
   if (v.soort === "annotatie") {
