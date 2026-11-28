@@ -670,6 +670,12 @@ Het is een versneller naast de suggesties, geen vervanging, en **geen tweede rou
   (`kenmerken`): een nieuw lijstcommando is een regel in `bronmodel.lijsten` en een bouwer in graph-qa, geen code hier. De
   kopieerknop neemt de lijst mee als Markdown (`lijstAlsMarkdown`, lijsten, geen tabel). In `/help` staan ze als *een lijst
   uit de code, zonder model en zonder tokens* (`Beurt` `lijst`); tijdens een beurt of zonder budget kunnen ze niet.
+  **Een lijst kan een tweede weergave dragen** (`Lijst.graaf`, per soort in `bronmodel.lijsten`): `/graaf` opent op de
+  tellingen, met *Tekst | Graaf* (`WeergaveBalk`) de **hele kennisgraaf** in de bestaande graafweergave (`BronGraaf`,
+  besluit gebruiker 28 nov 2026: geen nieuwe graafcomponent, tellingen eerst, nog geen filter op rechtsgebied). Er is dan
+  geen antwoord: `useGraafStand` laadt zonder doel geen samenhang (`metAntwoord: false`), `Graaf` toont de schakelaar
+  *Dit antwoord / Hele kennisgraaf* niet, en een klik op de achtergrond brengt de hele graaf terug (`HELE_KENNISGRAAF` in
+  `ContextPaneel`). De kennisgraaf laadt pas als je de tab Graaf opent.
 - **Plugincommando's** (`PLUGIN_COMMANDOS`, uit `lib/plugins.ts`, de spiegel van `bronmodel/plugins.py`): een plugin naast
   de wetsanalyse met tekst erachter, nu `/contenttoets <tekst>` (plan `docs/architectuur/plan-contenttoets.md`). Enter op de
   regel vult het commando aan; met tekst erachter is het menu dicht en gaat de hele tekst als gewone vraag naar Lex, die het

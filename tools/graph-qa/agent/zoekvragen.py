@@ -22,6 +22,7 @@ from __future__ import annotations
 import logging
 import math
 import re
+from dataclasses import dataclass, field
 from typing import Any
 
 from .bepaling_namen import bwb_van, rijen as _rijen
@@ -433,6 +434,132 @@ def regelingen_van_gebeurtenis(graph: GraphPort, gebeurtenis: str) -> list[str]:
     return uit[:MAX_REGELINGEN_GEBEURTENIS]
 
 
+@dataclass
+class _Pool:
+    """Wat `pool` stap voor stap opbouwt. Elke stap vult aan; een fout halverwege laat staan wat er al was."""
+
+    graph: GraphPort
+    gebeurtenis: str
+    bereik: list[str]
+    stammen: list[str]
+    buiten: list[str]
+    rang: dict[str, int]
+    gs: list[dict[str, Any]]
+    kandidaten: dict[str, dict[str, Any]] = field(default_factory=dict)
+    volledig: bool = True
+    delen: list[str] = field(default_factory=list)
+    hoofddivisies: set[str] = field(default_factory=set)
+    teksten: list[dict[str, str]] = field(default_factory=list)
+    artikelen: list[str] = field(default_factory=list)
+    per_eenheid: dict[str, list[str]] = field(default_factory=dict)
+
+    def beleid(self, bwb: str) -> bool:
+        from .overzicht import RANG
+
+        return self.rang.get(bwb, 0) >= RANG["beleidsregel"]
+
+    def valt_buiten(self, tekst: str) -> bool:
+        return uitsluiting_gewicht(self.buiten, tekst, woordbegin=True) > sum(_raakt_woord(st, tekst) for st in self.stammen)
+
+    def kop_draagt(self, label: str) -> bool:
+        return any(st in g.casefold() for g in kop_gebeurtenissen(label) for st in self.stammen)
+
+    def delen_met_de_gebeurtenis(self) -> None:
+        """De delen waarvan de kop de gebeurtenis draagt; bij een beleidsregel hun hoofddivisie."""
+        for bwb in self.bereik:
+            for r in _rijen(self.graph, queries.zoek_opbouw(self.gebeurtenis, bwb_id=bwb, limit=MAX_DELEN)):
+                if not self.kop_draagt(r.get("label") or ""):
+                    continue
+                if self.beleid(bwb):
+                    if (hd := _hoofddivisie(r["node"])):
+                        self.hoofddivisies.add(hd)
+                else:
+                    self.delen.append(r["node"])
+
+    def artikelen_in_de_delen(self) -> None:
+        from .overzicht import padsleutel
+
+        if self.delen:
+            for r in _rijen(self.graph, queries.bepalingen_in_delen(self.delen)):
+                if r["bepaling"] not in self.artikelen:
+                    self.artikelen.append(r["bepaling"])
+        self.artikelen.sort(key=padsleutel)
+        if len(self.artikelen) > MAX_OMGEVING:
+            self.volledig, self.artikelen = False, self.artikelen[:MAX_OMGEVING]
+
+    def teksten_per_eenheid(self) -> None:
+        from .bronnen_vinden import q_teksten
+
+        for i in range(0, len(self.artikelen), PER_QUERY):
+            for r in _rijen(self.graph, q_teksten(self.artikelen[i:i + PER_QUERY])):
+                eenheid = r["deel"].split(":o:", 1)[0]
+                self.per_eenheid.setdefault(eenheid, []).append(r.get("tekst", ""))
+        # Een uitsluitstam die in de helft of meer van de omgeving staat, onderscheidt niets: "belastin" (uit
+        # "gemeentelijke belastingen valt erbuiten") stond in bijna elk lid en haalde Uitv.reg. 12 (vermogen) weg.
+        alles = [" ".join(t) for t in self.per_eenheid.values()]
+        self.buiten[:] = [b for b in self.buiten
+                          if 2 * sum(raakt_uitsluiting(b, t, woordbegin=True) for t in alles) < max(1, len(alles))]
+
+    def omgeving(self) -> None:
+        """Per lid (of artikel zonder leden) van de omgeving de zoekvraag uit de tekst; zonder signaal geen kandidaat."""
+        # Een artikel met leden telt per lid; het artikel zelf alleen als het geen leden heeft.
+        met_leden = {e.split(":lid:", 1)[0] for e in self.per_eenheid if ":lid:" in e}
+        for eenheid, delen_tekst in self.per_eenheid.items():
+            if eenheid in met_leden or eenheid in self.kandidaten:
+                continue
+            tekst = " ".join(delen_tekst)
+            self.teksten.append({"deel": eenheid, "tekst": tekst})
+            if self.valt_buiten(tekst):
+                continue
+            zoekvraag, signaal, zin = zoekvraag_van(tekst)
+            if zoekvraag:
+                self.kandidaten[eenheid] = {"bron_iri": eenheid, "bwb_id": bwb_van(eenheid), "zoekvraag": zoekvraag,
+                                            "signaal": signaal, "zin": " ".join(zin.split())[:300],
+                                            "tekst": tekst[:2000], "via": "omgeving"}
+
+    def beleid_bij_de_grondslag(self) -> None:
+        """De beleidsregel die naar de grondslag verwijst (Leidraad art. 26 → Iw art. 26)."""
+        from .bronnen_vinden import q_inkomend
+
+        gs_artikelen = sorted({k["bron_iri"].split(":lid:", 1)[0] for k in self.gs})
+        if gs_artikelen:
+            for r in _rijen(self.graph, q_inkomend(gs_artikelen, MAX_BELEID)):
+                if self.beleid(bwb_van(r["bron"])) and (hd := _hoofddivisie(r["bron"])):
+                    self.hoofddivisies.add(hd)
+
+    def beleidsregels(self) -> None:
+        if not self.hoofddivisies:
+            return
+        rijen = _rijen(self.graph, q_subdivisies(sorted(self.hoofddivisies), MAX_BELEID))
+        if len(rijen) > MAX_BELEID:
+            self.volledig, rijen = False, rijen[:MAX_BELEID]
+        for r in rijen:
+            if r["sub"] in self.kandidaten or self.valt_buiten(r.get("tekst", "")):
+                continue
+            self.kandidaten[r["sub"]] = {"bron_iri": r["sub"], "bwb_id": bwb_van(r["sub"]), "zoekvraag": "d",
+                                         "signaal": "beleidsregel", "zin": " ".join((r.get("tekst") or "").split())[:300],
+                                         "tekst": (r.get("tekst") or "")[:2000], "via": "beleidsregel"}
+
+    def definities(self) -> None:
+        """Definities van termen in a–c."""
+        from .bronnen_vinden import definities_in
+
+        abc = [t for t in self.teksten if self.kandidaten.get(t["deel"], {}).get("zoekvraag") in ("a", "b", "c")] + \
+              [{"deel": k["bron_iri"], "tekst": k["zin"]} for k in self.gs]
+        defs, ok = definities_in(self.graph, abc, [b for b in self.bereik if not self.beleid(b)])
+        self.volledig &= ok
+        for d in defs:
+            if d["node"] not in self.kandidaten:
+                self.kandidaten[d["node"]] = {"bron_iri": d["node"], "bwb_id": bwb_van(d["node"]), "zoekvraag": "d",
+                                              "signaal": f"definitie van “{d['begrip']}”", "zin": "", "tekst": d["begrip"],
+                                              "via": "definitie"}
+
+
+#: De stappen van `pool` na de grondslag, in deze volgorde.
+_POOLSTAPPEN = (_Pool.delen_met_de_gebeurtenis, _Pool.artikelen_in_de_delen, _Pool.teksten_per_eenheid, _Pool.omgeving,
+                _Pool.beleid_bij_de_grondslag, _Pool.beleidsregels, _Pool.definities)
+
+
 def pool(graph: GraphPort, *, gebeurtenis: str, regelingen: list[str], buiten: list[str] | None = None
          ) -> dict[str, Any]:
     """Zoekvragen a–d vanaf de gebeurtenis, zonder model: per kandidaat `{bron_iri, bwb_id, zoekvraag, signaal,
@@ -448,9 +575,8 @@ def pool(graph: GraphPort, *, gebeurtenis: str, regelingen: list[str], buiten: l
 
     De afbakening werkt zoals bij `grondslag`. Een plafond of een haperende graaf maakt `volledig` false; wat er
     al was, blijft."""
-    from .bronnen_vinden import definities_in, q_inkomend, q_teksten
     from .deelvraag_zoeken import _soortrang, om_de_beurt
-    from .overzicht import RANG, padsleutel
+    from .overzicht import padsleutel
 
     woorden = zoektermen(gebeurtenis)
     bereik = [r for r in dict.fromkeys(regelingen) if r] or regelingen_van_gebeurtenis(graph, gebeurtenis)
@@ -460,94 +586,19 @@ def pool(graph: GraphPort, *, gebeurtenis: str, regelingen: list[str], buiten: l
     stammen = [_stamdeel(w) for w in woorden]
     buiten = [b for b in buiten or [] if not all(any(d.startswith(st) or st.startswith(d) for st in stammen) for d in b.split())]
     rang = _soortrang(graph, bereik)
-
-    def beleid(bwb: str) -> bool:
-        return rang.get(bwb, 0) >= RANG["beleidsregel"]
-
-    def valt_buiten(tekst: str) -> bool:
-        return uitsluiting_gewicht(buiten, tekst, woordbegin=True) > sum(_raakt_woord(st, tekst) for st in stammen)
-
-    def kop_draagt(label: str) -> bool:
-        return any(st in g.casefold() for g in kop_gebeurtenissen(label) for st in stammen)
-
     gs = grondslag(graph, gebeurtenis=gebeurtenis, regelingen=bereik, buiten=buiten)
-    kandidaten: dict[str, dict[str, Any]] = {
+    p = _Pool(graph, gebeurtenis, bereik, stammen, buiten, rang, gs, kandidaten={
         k["bron_iri"]: {"bron_iri": k["bron_iri"], "bwb_id": k["bwb_id"], "zoekvraag": "a", "signaal": k["signaal"],
-                        "zin": k["zin"], "tekst": k.get("tekst", ""), "via": "grondslag"} for k in gs}
-    volledig, delen, hoofddivisies, teksten = True, [], set(), []
+                        "zin": k["zin"], "tekst": k.get("tekst", ""), "via": "grondslag"} for k in gs})
     try:
-        for bwb in bereik:
-            for r in _rijen(graph, queries.zoek_opbouw(gebeurtenis, bwb_id=bwb, limit=MAX_DELEN)):
-                if not kop_draagt(r.get("label") or ""):
-                    continue
-                if beleid(bwb):
-                    if (hd := _hoofddivisie(r["node"])):
-                        hoofddivisies.add(hd)
-                else:
-                    delen.append(r["node"])
-        artikelen: list[str] = []
-        if delen:
-            for r in _rijen(graph, queries.bepalingen_in_delen(delen)):
-                if r["bepaling"] not in artikelen:
-                    artikelen.append(r["bepaling"])
-        artikelen.sort(key=padsleutel)
-        if len(artikelen) > MAX_OMGEVING:
-            volledig, artikelen = False, artikelen[:MAX_OMGEVING]
-        per_eenheid: dict[str, list[str]] = {}
-        for i in range(0, len(artikelen), PER_QUERY):
-            for r in _rijen(graph, q_teksten(artikelen[i:i + PER_QUERY])):
-                eenheid = r["deel"].split(":o:", 1)[0]
-                per_eenheid.setdefault(eenheid, []).append(r.get("tekst", ""))
-        # Een uitsluitstam die in de helft of meer van de omgeving staat, onderscheidt niets: "belastin" (uit
-        # "gemeentelijke belastingen valt erbuiten") stond in bijna elk lid en haalde Uitv.reg. 12 (vermogen) weg.
-        alles = [" ".join(t) for t in per_eenheid.values()]
-        buiten[:] = [b for b in buiten if 2 * sum(raakt_uitsluiting(b, t, woordbegin=True) for t in alles) < max(1, len(alles))]
-        # Een artikel met leden telt per lid; het artikel zelf alleen als het geen leden heeft.
-        met_leden = {e.split(":lid:", 1)[0] for e in per_eenheid if ":lid:" in e}
-        for eenheid, delen_tekst in per_eenheid.items():
-            if eenheid in met_leden or eenheid in kandidaten:
-                continue
-            tekst = " ".join(delen_tekst)
-            teksten.append({"deel": eenheid, "tekst": tekst})
-            if valt_buiten(tekst):
-                continue
-            zoekvraag, signaal, zin = zoekvraag_van(tekst)
-            if zoekvraag:
-                kandidaten[eenheid] = {"bron_iri": eenheid, "bwb_id": bwb_van(eenheid), "zoekvraag": zoekvraag,
-                                       "signaal": signaal, "zin": " ".join(zin.split())[:300], "tekst": tekst[:2000],
-                                       "via": "omgeving"}
-        # De beleidsregel die naar de grondslag verwijst (Leidraad art. 26 → Iw art. 26).
-        gs_artikelen = sorted({k["bron_iri"].split(":lid:", 1)[0] for k in gs})
-        if gs_artikelen:
-            for r in _rijen(graph, q_inkomend(gs_artikelen, MAX_BELEID)):
-                if beleid(bwb_van(r["bron"])) and (hd := _hoofddivisie(r["bron"])):
-                    hoofddivisies.add(hd)
-        if hoofddivisies:
-            rijen = _rijen(graph, q_subdivisies(sorted(hoofddivisies), MAX_BELEID))
-            if len(rijen) > MAX_BELEID:
-                volledig, rijen = False, rijen[:MAX_BELEID]
-            for r in rijen:
-                if r["sub"] in kandidaten or valt_buiten(r.get("tekst", "")):
-                    continue
-                kandidaten[r["sub"]] = {"bron_iri": r["sub"], "bwb_id": bwb_van(r["sub"]), "zoekvraag": "d",
-                                        "signaal": "beleidsregel", "zin": " ".join((r.get("tekst") or "").split())[:300],
-                                        "tekst": (r.get("tekst") or "")[:2000], "via": "beleidsregel"}
-        # Definities van termen in a–c.
-        abc = [t for t in teksten if kandidaten.get(t["deel"], {}).get("zoekvraag") in ("a", "b", "c")] + \
-              [{"deel": k["bron_iri"], "tekst": k["zin"]} for k in gs]
-        defs, ok = definities_in(graph, abc, [b for b in bereik if not beleid(b)])
-        volledig &= ok
-        for d in defs:
-            if d["node"] not in kandidaten:
-                kandidaten[d["node"]] = {"bron_iri": d["node"], "bwb_id": bwb_van(d["node"]), "zoekvraag": "d",
-                                         "signaal": f"definitie van “{d['begrip']}”", "zin": "", "tekst": d["begrip"],
-                                         "via": "definitie"}
+        for stap in _POOLSTAPPEN:
+            stap(p)
     except Exception:  # noqa: BLE001 – wat er al is blijft; de meting zegt dat het onvolledig is
         logger.warning("zoekvragen-pool onvolledig", extra={"categorie": "technisch"}, exc_info=True)
-        volledig = False
-    per = sorted(kandidaten.values(), key=lambda k: (VOLGORDE[k["zoekvraag"]], padsleutel(k["bron_iri"])))
+        p.volledig = False
+    per = sorted(p.kandidaten.values(), key=lambda k: (VOLGORDE[k["zoekvraag"]], padsleutel(k["bron_iri"])))
     uit = [k for z in "abcd" for k in om_de_beurt([k for k in per if k["zoekvraag"] == z], rang, bereik)]
-    return {"grondslag": gs, "kandidaten": uit, "omgeving": delen + sorted(hoofddivisies), "volledig": volledig,
+    return {"grondslag": gs, "kandidaten": uit, "omgeving": p.delen + sorted(p.hoofddivisies), "volledig": p.volledig,
             "regelingen": bereik}
 
 

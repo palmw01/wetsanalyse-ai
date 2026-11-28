@@ -89,7 +89,10 @@ def test_elk_filter_van_zoek_query_is_ingedeeld():
     import re
 
     from app import graaf_projectie_v2
-    bron = inspect.getsource(graaf_projectie_v2.zoek_query)
+    # `zoek_query` en de stappen waarin hij de clausules bouwt: een filter in een van die stappen telt ook.
+    bron = "".join(inspect.getsource(f) for f in (graaf_projectie_v2.zoek_query, graaf_projectie_v2._bron_clausules,
+                                                  graaf_projectie_v2._veld_clausules, graaf_projectie_v2._tekst_clausule))
+    assert "_bron_clausules(filters)" in bron and "_veld_clausules(filters)" in bron and "_tekst_clausule(filters" in bron
     sleutels = set(re.findall(r'filters\.get\("(\w+)"', bron)) | set(re.findall(r'filters\["(\w+)"\]', bron))
     sleutels |= {k for k in re.findall(r'\(\("(\w+)", "\w+"\)', bron)} | set(re.findall(r'\("(\w+)", "\w+"\)', bron))
     gevalideerd_of_vast = {"scoped_nodes", "bron_iri", "scope", "bwb_id", "met_twijfel", "inclusief_verouderd",

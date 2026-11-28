@@ -584,3 +584,20 @@ describe("laadGesprekken", () => {
     expect(urls[0].searchParams.has("gearchiveerd")).toBe(false);
   });
 });
+
+describe("startRun – de body", () => {
+  it("neemt alleen de ingevulde velden mee, in vaste volgorde; bevestigd 0 telt mee", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ run_id: "r", seq: 0 }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await startRun("v", "g", {
+      plugins: ["p"], bronnen_herkomst: "gesprek", bronnen: ["b"], plan_id: "pl", actie: undefined, onderwerp: undefined,
+      werkvoorraad_id: "", deelvraag_id: "d", bereik: "deelvragen", bevestigd: 0, werkgebied_id: "w", hergebruik: "opnieuw",
+      modus: "advies",
+    }).catch(() => {});
+    const body = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body;
+    expect(body).toBe(JSON.stringify({
+      question: "v", conversation_id: "g", modus: "advies", hergebruik: "opnieuw", werkgebied_id: "w", bevestigd: 0,
+      bereik: "deelvragen", deelvraag_id: "d", plan_id: "pl", bronnen: ["b"], bronnen_herkomst: "gesprek", plugins: ["p"],
+    }));
+  });
+});

@@ -151,31 +151,45 @@ export function metKoppelstand(begrip: Begrip, stand: KoppelStand): Begrip | nul
   return { ...begrip, ...stand, koppelingen: stand.koppelingen.map(({ bevestigingen: _, ...k }) => ({ ...oud.get(k.id)!, ...k })) };
 }
 
-/** Eén revisie als zin, voor de historie op de kaart. */
-export function revisieZin(r: Pick<BegripRevisie, "actie" | "detail">): string {
-  const d = r.detail ?? {};
-  if (r.actie === "begrip-gewijzigd") {
+type RevisieDetail = NonNullable<BegripRevisie["detail"]>;
+
+function passagesZin(actie: string, d: RevisieDetail): string {
+  const n = Array.isArray(d.element_ids) ? d.element_ids.length : 0;
+  const basis = ACTIE[actie];
+  return n ? `${basis} (${aantal(n, "passage", "passages")})` : basis;
+}
+
+const aantalKoppelingen = (d: RevisieDetail) => (Array.isArray(d.koppelingen) ? d.koppelingen.length : 0);
+
+/** Per actie een eigen zin; `undefined` valt terug op de vaste naam van de actie. */
+const REVISIE_ZIN = new Map<string, (d: RevisieDetail, actie: string) => string | undefined>([
+  ["begrip-gewijzigd", (d) => {
     const velden = Array.isArray(d.velden) ? (d.velden as string[]).map((v) => VELD[v] ?? v) : [];
     return velden.length ? `Gewijzigd: ${velden.join(", ")}` : "Gewijzigd";
-  }
-  if (r.actie === "begrip-gekoppeld" || r.actie === "begrip-aangemaakt") {
-    const n = Array.isArray(d.element_ids) ? d.element_ids.length : 0;
-    const basis = ACTIE[r.actie];
-    return n ? `${basis} (${aantal(n, "passage", "passages")})` : basis;
-  }
-  if (r.actie === "voorstel-overgenomen") {
-    // Lex naast de kaart (fase E): het voorstel, en of de analist het aanpaste.
+  }],
+  ["begrip-gekoppeld", (d, actie) => passagesZin(actie, d)],
+  ["begrip-aangemaakt", (d, actie) => passagesZin(actie, d)],
+  // Lex naast de kaart (fase E): het voorstel, en of de analist het aanpaste.
+  ["voorstel-overgenomen", (d) => {
     const veld = typeof d.veld === "string" ? (VELD[d.veld] ?? d.veld).toLowerCase() : "";
     return `${d.aangepast ? "Aangepast overgenomen" : "Overgenomen"} van Lex${veld ? `: ${veld}` : ""}`;
-  }
-  const koppelingen = Array.isArray(d.koppelingen) ? d.koppelingen.length : 0;
-  if (r.actie === "koppeling-gewijzigd" && typeof d.beoordeling === "string") {
+  }],
+  ["koppeling-gewijzigd", (d) => {
+    if (typeof d.beoordeling !== "string") return undefined;
     const uitkomst = BEOORDELING_LABEL[d.beoordeling as KoppelBeoordeling] ?? d.beoordeling;
-    return koppelingen ? `${koppelingen === 1 ? "Passage" : `${koppelingen} passages`} beoordeeld: ${uitkomst}` : `Passage beoordeeld: ${uitkomst}`;
-  }
-  if (r.actie === "koppeling-bevestigd" && koppelingen > 1) return `${koppelingen} veranderde passages bevestigd`;
-  if (r.actie === "begrip-geaccordeerd" && typeof d.reden === "string" && d.reden) return `Geaccordeerd: ${d.reden}`;
-  return ACTIE[r.actie] ?? r.actie;
+    const n = aantalKoppelingen(d);
+    return n ? `${n === 1 ? "Passage" : `${n} passages`} beoordeeld: ${uitkomst}` : `Passage beoordeeld: ${uitkomst}`;
+  }],
+  ["koppeling-bevestigd", (d) => {
+    const n = aantalKoppelingen(d);
+    return n > 1 ? `${n} veranderde passages bevestigd` : undefined;
+  }],
+  ["begrip-geaccordeerd", (d) => (typeof d.reden === "string" && d.reden ? `Geaccordeerd: ${d.reden}` : undefined)],
+]);
+
+/** Eén revisie als zin, voor de historie op de kaart. */
+export function revisieZin(r: Pick<BegripRevisie, "actie" | "detail">): string {
+  return REVISIE_ZIN.get(r.actie)?.(r.detail ?? {}, r.actie) ?? ACTIE[r.actie] ?? r.actie;
 }
 
 /** Een lijst als tekst met één item per regel, en terug. */

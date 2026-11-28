@@ -1,0 +1,37 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`artefactKaarten – karakterisering > elke stand per kaart 1`] = `
+{
+  "annotaties": [
+    " | -",
+    "0 bepalingen | -",
+    "1 bepalingen | 0 van 1 beoordeeld (neutraal)",
+    "2 bepalingen | 1 van 2 beoordeeld (geel)",
+    "2 bepalingen | Beoordeeld (groen)",
+  ],
+  "begrippen": [
+    " | -",
+    "0 begrippen | -",
+    "0 begrippen | -",
+    "1 begrippen | 0 van 1 geaccordeerd (neutraal)",
+    "2 begrippen | 1 van 2 geaccordeerd (geel)",
+    "1 begrippen | Geaccordeerd (groen)",
+  ],
+  "bronselectie": [
+    "0 bepalingen · 0 om te analyseren | -",
+    "0 bepalingen · 0 om te analyseren | -",
+    "0 bepalingen · 0 om te analyseren | 1 voorstel van Lex (geel)",
+  ],
+  "dossier": [
+    "revisie 4 | 1 van 6 velden · 0 deelvragen (neutraal)",
+    "revisie 4 | Volledig (groen)",
+  ],
+  "regels": [
+    " | -",
+    "0 regels | -",
+    "1 regel | 0 van 1 geaccordeerd (neutraal)",
+    "2 regels | 1 van 2 geaccordeerd (geel)",
+    "1 regel | Geaccordeerd (groen)",
+  ],
+}
+`;

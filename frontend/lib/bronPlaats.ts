@@ -89,19 +89,10 @@ export function bouwBoom<T>(items: readonly T[], opties: {
 }): BoomKnoop<T>[] {
   const plaatsen = opties.plaatsen ?? new Map<string, Plaats>();
   const gesorteerd = items.map((item, i) => ({ item, i, iri: opties.iri(item), plaats: plaatsen.get(opties.iri(item)) }))
-    .sort((a, b) => {
-      const va = a.plaats?.volgorde, vb = b.plaats?.volgorde;
-      if (va != null && vb != null && a.plaats!.regeling.bwb_id === b.plaats!.regeling.bwb_id) return va - vb;
-      return a.iri.localeCompare(b.iri, "nl", { numeric: true }) || a.i - b.i;
-    });
+    .sort(inWetsvolgorde);
   const regelingen = new Map<string, BoomKnoop<T>>();
-  const kind = (ouder: BoomKnoop<T>, sleutel: string, soort: BoomKnoop<T>["soort"], label: string) => {
-    let k = ouder.kinderen.find((x) => x.sleutel === sleutel);
-    if (!k) { k = { sleutel, soort, label, kinderen: [], bladeren: [] }; ouder.kinderen.push(k); }
-    return k;
-  };
   for (const { item, iri, plaats } of gesorteerd) {
-    const bwb = plaats?.regeling.bwb_id || vindplaatsVan(iri)?.bwb_id || iri.match(/^urn:bwb:(BWB[A-Z]\d+)/)?.[1] || "onbekend";
+    const bwb = bwbVan(iri, plaats);
     let reg = regelingen.get(bwb);
     if (!reg) {
       const label = plaats?.regeling.citeertitel || opties.regelingNaam?.(item, bwb) || bwb;
@@ -110,15 +101,37 @@ export function bouwBoom<T>(items: readonly T[], opties: {
     }
     const { delen, artikel, rest } = stappen(iri, plaats);
     let ouder = reg;
-    for (const d of delen) ouder = kind(ouder, d.sleutel, "deel", d.label);
+    for (const d of delen) ouder = kindKnoop(ouder, d.sleutel, "deel", d.label);
+    const sleutel = opties.sleutel?.(item) ?? iri;
     if (artikel) {
-      const a = kind(ouder, artikel.sleutel, "artikel", artikel.label);
-      a.bladeren.push({ sleutel: opties.sleutel?.(item) ?? iri, bron_iri: iri, label: rest || "Hele bepaling", data: item });
+      kindKnoop(ouder, artikel.sleutel, "artikel", artikel.label).bladeren
+        .push({ sleutel, bron_iri: iri, label: rest || "Hele bepaling", data: item });
     } else {
-      ouder.bladeren.push({ sleutel: opties.sleutel?.(item) ?? iri, bron_iri: iri, label: opties.naam(item), data: item });
+      ouder.bladeren.push({ sleutel, bron_iri: iri, label: opties.naam(item), data: item });
     }
   }
   return [...regelingen.values()];
+}
+
+type Geplaatst = { i: number; iri: string; plaats?: Plaats };
+
+/** Binnen één regeling op de volgorde van de plaats, anders op de IRI (numeriek) en dan de invoervolgorde. */
+function inWetsvolgorde(a: Geplaatst, b: Geplaatst): number {
+  const va = a.plaats?.volgorde, vb = b.plaats?.volgorde;
+  if (va != null && vb != null && a.plaats!.regeling.bwb_id === b.plaats!.regeling.bwb_id) return va - vb;
+  return a.iri.localeCompare(b.iri, "nl", { numeric: true }) || a.i - b.i;
+}
+
+/** Het BWB-id van een bepaling: uit de plaats, de vindplaats of de IRI. */
+function bwbVan(iri: string, plaats: Plaats | undefined): string {
+  return plaats?.regeling.bwb_id || vindplaatsVan(iri)?.bwb_id || iri.match(/^urn:bwb:(BWB[A-Z]\d+)/)?.[1] || "onbekend";
+}
+
+/** Het kind met deze sleutel, of een nieuw. */
+function kindKnoop<T>(ouder: BoomKnoop<T>, sleutel: string, soort: BoomKnoop<T>["soort"], label: string): BoomKnoop<T> {
+  let k = ouder.kinderen.find((x) => x.sleutel === sleutel);
+  if (!k) { k = { sleutel, soort, label, kinderen: [], bladeren: [] }; ouder.kinderen.push(k); }
+  return k;
 }
 
 /** Alle bladeren onder een knoop, in volgorde. */

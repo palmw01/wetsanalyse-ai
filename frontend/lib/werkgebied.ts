@@ -86,80 +86,110 @@ export function isGeneriekRoute(pad: readonly string[]): boolean {
   return pad.length === 1 || ["accorderen", "heropenen", "revisies", "nieuwe-betekenis"].includes(b);
 }
 
-export function isWerkgebiedRoute(pad: readonly string[]): boolean {
-  const [id, deel, a, b, c] = pad;
-  if (!id || pad.length > 6) return false;
-  if (pad.length === 1) return true;
-  if (deel === "bronnen") return pad.length <= 3;
-  // Deelvragen (optioneel): één lezen of wijzigen, samen opslaan en de dekking. `voorstellen` zet graph-qa (de
-  // deelvragen-agent, die je in het gesprek vraagt).
-  if (deel === "deelvragen") return pad.length === 3 && !!a && a !== "voorstellen";
-  if (deel === "export" || deel === "elementen" || deel === "audit" || deel === "annotatie-werkvoorraad"
-      || deel === "herbeoordelingen" || deel === "thema-voorstel" || deel === "toestanden")
-    return pad.length === 2;
-  // Relaties (fase F2): lezen en vastleggen, één relatie weghalen, bevestigen of afwijzen, een voorstel afwijzen.
-  if (deel === "relaties") {
-    if (pad.length <= 3) return true;
-    if (pad.length === 4) return b === "bevestigen" || (b === "afwijzen" && a !== "voorstellen");
-    return pad.length === 5 && a === "voorstellen" && !!b && c === "afwijzen";
-  }
-  // Dekking (fase F1): lezen, en een element buiten behandeling zetten of terughalen.
-  if (deel === "dekking") return pad.length === 2 || (a === "buiten-behandeling" && pad.length <= 4);
-  // Voorstellen van Lex. Een run maken, `loopt`, `uitkomst` en `mislukt` zijn van graph-qa (de
-  // begrippen-agent, die je in het gesprek vraagt): die laat de werkplek nooit door.
-  if (deel === "begrippen-runs") {
-    if (pad.length === 3) return !!a;                                 // `laatste` of één run (lezen)
-    return pad.length === 5 && b === "vragen" && !!c;                 // een twijfelvraag beantwoorden
-  }
-  // Bronnen vinden met Lex (fase A): zelfde regel – een run maken, `loopt`, `uitkomst` en `mislukt`
-  // zijn van graph-qa (de deelvragen-agent).
-  if (deel === "bronnen-runs") return pad.length === 3 && !!a;
-  // De bronselectie per deelvraag (spoor J): het overzicht lezen en een besluit over één kandidaat bij één
-  // deelvraag. De stand van een deelvraag zet Lex in het gesprek, en een bepaling toevoegen is een suggestie bij Lex.
-  if (deel === "bronselectie") {
-    if (pad.length === 2) return true;
-    return pad.length === 5 && !!a && b === "kandidaten" && !!c;
-  }
-  // De bronverkenner leest alleen (spoor J): kiezen gaat per deelvraag, via `bronselectie`.
-  if (deel === "kandidaten") return pad.length === 2;
-  // Afleidingsregels (ADR-018, R2): de lijst, de keten (`hierarchie`), één regel, zijn revisies en besluiten, zijn
-  // dragers en zijn poort, en het oordeel over een voorbeeld (e2e-run 20 nov 2026). Een regel maken doen Lex en de
-  // import; de api toetst de grondslag.
-  if (deel === "regels") {
-    if (pad.length <= 3) return true;
-    if (pad.length === 4) return ["accorderen", "heropenen", "afwijzen", "revisies", "dragers", "poort", "voorbeelden"].includes(b);
-    if (pad.length === 6) {
-      return (b === "voorbeelden" && !!c && pad[5] === "oordeel") || (b === "dragers" && !!c && pad[5] === "verversen");
-    }
-    return pad.length === 5 && b === "dragers" && !!c;
-  }
-  if (deel === "parameterwaarden") return pad.length <= 3;
-  // Open punten (lessenbundel 4): lezen, een punt vastleggen, het besluit van de jurist en omhangen (na een vervanging).
-  if (deel === "open-punten") {
-    return pad.length <= 3 || (pad.length === 4 && ["besluit", "revisies", "omhangen"].includes(b));
-  }
-  if (deel === "groepen") {
-    if (pad.length === 2) return true;
-    if (pad.length === 3) return a === "akkoord";
-    return pad.length === 4 && ["koppelen", "afwijzen", "parkeren", "heropenen"].includes(b);
-  }
-  if (deel !== "begrippen") return false;
+
+// ── De allowlist van de werkgebiedroutes ────────────────────────────────────────────────────────────────────────────
+// Dit blok staat op zichzelf (geen imports): `tests/poort/test_routecontract.py` knipt het van deze kop tot het einde van
+// `isWerkgebiedRoute` uit de bron en draait het tegen elke aanroep van de client.
+
+/** Een regel over een pad onder `/v1/werkgebieden/<id>/<deel>/…`: `a`, `b` en `c` zijn de segmenten na het deel. */
+type RouteRegel = (pad: readonly string[]) => boolean;
+
+/** Alleen het deel zelf (`<id>/<deel>`). */
+const alleenDeel: RouteRegel = (pad) => pad.length === 2;
+
+const isEen = (waarde: string | undefined, ...opties: string[]) => waarde !== undefined && opties.includes(waarde);
+
+// Relaties (fase F2): lezen en vastleggen, één relatie weghalen, bevestigen of afwijzen, een voorstel afwijzen.
+const relatieRoute: RouteRegel = (pad) => {
+  const [, , a, b, c] = pad;
+  if (pad.length <= 3) return true;
+  if (pad.length === 4) return b === "bevestigen" || (b === "afwijzen" && a !== "voorstellen");
+  return pad.length === 5 && a === "voorstellen" && !!b && c === "afwijzen";
+};
+
+// Voorstellen van Lex. Een run maken, `loopt`, `uitkomst` en `mislukt` zijn van graph-qa (de
+// begrippen-agent, die je in het gesprek vraagt): die laat de werkplek nooit door.
+const begrippenRunRoute: RouteRegel = (pad) => {
+  const [, , a, b, c] = pad;
+  if (pad.length === 3) return !!a;                                   // `laatste` of één run (lezen)
+  return pad.length === 5 && b === "vragen" && !!c;                   // een twijfelvraag beantwoorden
+};
+
+// De bronselectie per deelvraag (spoor J): het overzicht lezen en een besluit over één kandidaat bij één
+// deelvraag. De stand van een deelvraag zet Lex in het gesprek, en een bepaling toevoegen is een suggestie bij Lex.
+const bronselectieRoute: RouteRegel = (pad) => {
+  const [, , a, b, c] = pad;
+  if (pad.length === 2) return true;
+  return pad.length === 5 && !!a && b === "kandidaten" && !!c;
+};
+
+// Afleidingsregels (ADR-018, R2): de lijst, de keten (`hierarchie`), één regel, zijn revisies en besluiten, zijn
+// dragers en zijn poort, en het oordeel over een voorbeeld (e2e-run 20 nov 2026). Een regel maken doen Lex en de
+// import; de api toetst de grondslag.
+const regelRoute: RouteRegel = (pad) => {
+  const [, , , b, c, d] = pad;
+  if (pad.length <= 3) return true;
+  if (pad.length === 4) return isEen(b, "accorderen", "heropenen", "afwijzen", "revisies", "dragers", "poort", "voorbeelden");
+  if (pad.length === 6) return (b === "voorbeelden" && !!c && d === "oordeel") || (b === "dragers" && !!c && d === "verversen");
+  return pad.length === 5 && b === "dragers" && !!c;
+};
+
+const groepRoute: RouteRegel = (pad) => {
+  const [, , a, b] = pad;
+  if (pad.length === 2) return true;
+  if (pad.length === 3) return a === "akkoord";
+  return pad.length === 4 && isEen(b, "koppelen", "afwijzen", "parkeren", "heropenen");
+};
+
+const BEGRIP_ACTIES = ["koppelingen", "accorderen", "heropenen", "revisies", "nieuwe-betekenis", "combineren",
+  "generiek-maken", "combineren-generiek"];
+
+const begripRoute: RouteRegel = (pad) => {
+  const [, , a, b, c, d] = pad;
   if (pad.length <= 3) return true;                                   // lijst, export, één begrip
   if (a === "export") return false;
   // Een generiek begrip gebruiken (ADR-006): stoppen, de wijziging zien, de opvolger overnemen.
-  if (a === "gebruik") return pad.length === 4 || (pad.length === 5 && (c === "bevestigen" || c === "opvolger"));
+  if (a === "gebruik") return pad.length === 4 || (pad.length === 5 && isEen(c, "bevestigen", "opvolger"));
   // Lex naast de kaart (fase E): voorstellen lezen en besluiten. Een kaartrun maken, de run zelf (met
   // invoer), `loopt`, `uitkomst` en `mislukt` zijn van graph-qa (de begrippen-agent).
-  if (b === "voorstellen") {
-    if (pad.length === 4) return true;
-    return pad.length === 6 && !!c && (pad[5] === "overnemen" || pad[5] === "afwijzen");
-  }
+  if (b === "voorstellen") return pad.length === 4 || (pad.length === 6 && !!c && isEen(d, "overnemen", "afwijzen"));
   // Herbeoordelen (fase F1): een koppeling herkoppelen aan haar opvolger, of bevestigen.
-  if (pad.length === 6) return b === "koppelingen" && !!c && (pad[5] === "herkoppelen" || pad[5] === "bevestigen");
-  if (pad.length === 4)
-    return ["koppelingen", "accorderen", "heropenen", "revisies", "nieuwe-betekenis", "combineren", "generiek-maken",
-      "combineren-generiek"].includes(b);
+  if (pad.length === 6) return b === "koppelingen" && !!c && isEen(d, "herkoppelen", "bevestigen");
+  if (pad.length === 4) return isEen(b, ...BEGRIP_ACTIES);
   return b === "koppelingen" && !!c;                                  // één koppeling
+};
+
+/** Per deel van een werkgebied welke paden de werkplek doorlaat; een deel dat er niet in staat, gaat dicht. */
+const WERKGEBIED_ROUTES = new Map<string, RouteRegel>([
+  ["bronnen", (pad) => pad.length <= 3],
+  // Deelvragen (optioneel): één lezen of wijzigen, samen opslaan en de dekking. `voorstellen` zet graph-qa (de
+  // deelvragen-agent, die je in het gesprek vraagt).
+  ["deelvragen", (pad) => pad.length === 3 && !!pad[2] && pad[2] !== "voorstellen"],
+  ...["export", "elementen", "audit", "annotatie-werkvoorraad", "herbeoordelingen", "thema-voorstel", "toestanden"]
+    .map((deel): [string, RouteRegel] => [deel, alleenDeel]),
+  ["relaties", relatieRoute],
+  // Dekking (fase F1): lezen, en een element buiten behandeling zetten of terughalen.
+  ["dekking", (pad) => pad.length === 2 || (pad[2] === "buiten-behandeling" && pad.length <= 4)],
+  ["begrippen-runs", begrippenRunRoute],
+  // Bronnen vinden met Lex (fase A): zelfde regel als bij begrippen – een run maken, `loopt`, `uitkomst` en
+  // `mislukt` zijn van graph-qa (de deelvragen-agent).
+  ["bronnen-runs", (pad) => pad.length === 3 && !!pad[2]],
+  ["bronselectie", bronselectieRoute],
+  // De bronverkenner leest alleen (spoor J): kiezen gaat per deelvraag, via `bronselectie`.
+  ["kandidaten", alleenDeel],
+  ["regels", regelRoute],
+  ["parameterwaarden", (pad) => pad.length <= 3],
+  // Open punten (lessenbundel 4): lezen, een punt vastleggen, het besluit van de jurist en omhangen (na een vervanging).
+  ["open-punten", (pad) => pad.length <= 3 || (pad.length === 4 && isEen(pad[3], "besluit", "revisies", "omhangen"))],
+  ["groepen", groepRoute],
+  ["begrippen", begripRoute],
+]);
+
+export function isWerkgebiedRoute(pad: readonly string[]): boolean {
+  const [id, deel] = pad;
+  if (!id || pad.length > 6) return false;
+  if (pad.length === 1) return true;
+  return WERKGEBIED_ROUTES.get(deel)?.(pad) ?? false;
 }
 
 export interface SelectieGroep {
@@ -241,92 +271,85 @@ const VELD_LABEL: Record<string, string> = {
 export function auditZin(regel: WerkgebiedAuditRegel, labels: Map<string, string>,
   begrippen: Map<string, string> = new Map()): string {
   const d = regel.detail ?? {};
-  if (regel.actie.startsWith("begrip-") || regel.actie.startsWith("koppeling-")) {
-    const naam = typeof d.naam === "string" ? d.naam
-      : typeof d.begrip_id === "string" ? begrippen.get(d.begrip_id) : undefined;
-    const wie = naam ? `Begrip "${naam}"` : "Een begrip";
-    if (regel.actie === "begrip-geaccordeerd" && typeof d.reden === "string" && d.reden) return `${wie}: geaccordeerd (${d.reden})`;
-    return `${wie}: ${revisieZin(regel).toLowerCase()}`;
-  }
-  const bron = typeof d.bron_iri === "string" ? (labels.get(d.bron_iri) ?? d.bron_iri) : "een bron";
-  const velden = Array.isArray(d.velden) ? (d.velden as string[]).map((v) => VELD_LABEL[v] ?? v) : [];
-  switch (regel.actie) {
-    case "aangemaakt":
-      return "Werkgebied aangemaakt";
-    case "gewijzigd":
-      return velden.length ? `Gewijzigd: ${velden.join(", ")}` : "Opgeslagen zonder wijziging";
-    case "gearchiveerd":
-      return "Gearchiveerd";
-    case "bron-toegevoegd":
-      return `${bron} opgenomen als ${ROL_LABEL[d.rol as BronRol]?.toLowerCase() ?? "bron"}`;
-    case "bron-gewijzigd":
-      return velden.length ? `Bronselectie gewijzigd: ${velden.join(", ")}` : "Bronselectie opgeslagen";
-    case "bron-verwijderd":
-      return `${bron} uit het werkgebied gehaald`;
-    case "bronnen-run-gestart":
-      return "Lex zocht bepalingen";
-    case "bronnen-voorgesteld":
-      return `Lex stelde ${d.kandidaten ?? 0} bepalingen voor${d.nieuw ? ` (${d.nieuw} nieuw)` : ""}`;
-    case "kandidaat-opgenomen":
-      return `Voorstel van Lex opgenomen: ${bron} als ${ROL_LABEL[d.rol as BronRol]?.toLowerCase() ?? "bron"}`;
-    case "kandidaat-later":
-      return `Voorstel van Lex voor later: ${bron}`;
-    case "kandidaat-uitgesloten":
-      return `Voorstel van Lex uitgesloten: ${bron}${typeof d.reden === "string" ? ` – ${d.reden}` : ""}`;
-    case "kandidaat-voorgesteld":
-      return `Voorstel van Lex heropend: ${bron}`;
-    case "groep-akkoord":
-    case "groep-overgenomen":
-    case "groep-gekoppeld": {
-      const naam = typeof d.begrip_id === "string" ? begrippen.get(d.begrip_id) : undefined;
-      const wie = naam ? `begrip "${naam}"` : "een begrip";
-      const deels = Array.isArray(d.deels) && d.deels.length ? " (een deel van de passages)" : "";
-      if (regel.actie === "groep-gekoppeld") return `Voorstel van Lex gekoppeld aan ${wie}${deels}`;
-      if (regel.actie === "groep-overgenomen") return `Voorstel van Lex overgenomen als ${wie}${deels}`;
-      return `Akkoord op een voorstel van Lex: ${wie}${d.geaccordeerd ? " geaccordeerd" : ", nog een concept"}${deels}`;
-    }
-    case "groep-afgewezen":
-      return `Voorstel van Lex afgewezen${typeof d.reden === "string" && d.reden ? ` – ${d.reden}` : ""}`;
-    case "groep-geparkeerd":
-      return `Voorstel van Lex geparkeerd${typeof d.reden === "string" && d.reden ? ` – ${d.reden}` : ""}`;
-    case "groep-open":
-      return "Voorstel van Lex heropend";
-    case "vraag-beantwoord":
-      return `Twijfelvraag beantwoord: ${d.antwoord === "samen" ? "samen" : "apart"}`;
-    case "element-buiten-behandeling": {
-      const n = Array.isArray(d.element_ids) ? d.element_ids.length : 0;
-      return `${aantal(n, "element", "elementen")} buiten behandeling gezet${typeof d.reden === "string" && d.reden ? ` – ${d.reden}` : ""}`;
-    }
-    case "element-in-behandeling":
-      return "Element weer in behandeling";
-    case "relatie-vastgelegd":
-      return `Relatie vastgelegd (${TYPE_LABEL[d.type as RelatieType] ?? d.type}${d.herkomst === "lex" ? ", voorstel van Lex" : ""})`;
-    case "relatie-afgewezen":
-      return `Voorstel voor een relatie afgewezen${typeof d.reden === "string" && d.reden ? ` – ${d.reden}` : ""}`;
-    case "relatie-verwijderd":
-      return "Relatie verwijderd";
-    case "relatie-bevestigd":
-      return "Relatie bevestigd na een wijziging";
-    case "deelvraag-toegevoegd":
-      return `Deelvraag toegevoegd${typeof d.vraag === "string" ? `: ${d.vraag}` : ""}`;
-    case "deelvraag-gewijzigd":
-      return "Deelvraag gewijzigd";
-    case "deelvraag-overgenomen":
-      return "Deelvraag van Lex overgenomen";
-    case "deelvraag-afgewezen":
-      return "Deelvraag van Lex afgewezen";
-    case "deelvraag-verwijderd":
-      return "Deelvraag verwijderd";
-    case "deelvraag-gekoppeld":
-      return `Bij een deelvraag ${aantal(Number(d.bronnen ?? 0), "bron", "bronnen")} en ${aantal(Number(d.begrippen ?? 0), "begrip", "begrippen")} vastgelegd`;
-    case "deelvragen-voorgesteld": {
-      const n = Array.isArray(d.nieuw) ? d.nieuw.length : 0;
-      return `Lex stelde ${aantal(n, "deelvraag", "deelvragen")} voor`;
-    }
-    default:
-      return regel.actie;
-  }
+  if (regel.actie.startsWith("begrip-") || regel.actie.startsWith("koppeling-")) return begripAuditZin(regel, d, begrippen);
+  const zin = AUDIT_ZINNEN.get(regel.actie);
+  return zin ? zin({ d, labels, begrippen, actie: regel.actie }) : regel.actie;
 }
+
+type AuditDetail = NonNullable<WerkgebiedAuditRegel["detail"]>;
+interface AuditInvoer { d: AuditDetail; labels: Map<string, string>; begrippen: Map<string, string>; actie: string }
+
+function begripAuditZin(regel: WerkgebiedAuditRegel, d: AuditDetail, begrippen: Map<string, string>): string {
+  const naam = typeof d.naam === "string" ? d.naam
+    : typeof d.begrip_id === "string" ? begrippen.get(d.begrip_id) : undefined;
+  const wie = naam ? `Begrip "${naam}"` : "Een begrip";
+  if (regel.actie === "begrip-geaccordeerd" && typeof d.reden === "string" && d.reden) return `${wie}: geaccordeerd (${d.reden})`;
+  return `${wie}: ${revisieZin(regel).toLowerCase()}`;
+}
+
+/** De bron van een auditregel zoals de analist hem kent. */
+const auditBron = ({ d, labels }: AuditInvoer) =>
+  typeof d.bron_iri === "string" ? (labels.get(d.bron_iri) ?? d.bron_iri) : "een bron";
+/** De gewijzigde velden, met het label dat de analist kent. */
+const auditVelden = ({ d }: AuditInvoer) => (Array.isArray(d.velden) ? (d.velden as string[]).map((v) => VELD_LABEL[v] ?? v) : []);
+const auditRol = ({ d }: AuditInvoer) => ROL_LABEL[d.rol as BronRol]?.toLowerCase() ?? "bron";
+/** ` – <reden>` als er een (niet-lege) reden is. */
+const metReden = ({ d }: AuditInvoer) => (typeof d.reden === "string" && d.reden ? ` – ${d.reden}` : "");
+
+function groepZin(i: AuditInvoer): string {
+  const { d, begrippen, actie } = i;
+  const naam = typeof d.begrip_id === "string" ? begrippen.get(d.begrip_id) : undefined;
+  const wie = naam ? `begrip "${naam}"` : "een begrip";
+  const deels = Array.isArray(d.deels) && d.deels.length ? " (een deel van de passages)" : "";
+  if (actie === "groep-gekoppeld") return `Voorstel van Lex gekoppeld aan ${wie}${deels}`;
+  if (actie === "groep-overgenomen") return `Voorstel van Lex overgenomen als ${wie}${deels}`;
+  return `Akkoord op een voorstel van Lex: ${wie}${d.geaccordeerd ? " geaccordeerd" : ", nog een concept"}${deels}`;
+}
+
+/** Per actie de zin; een actie die er niet in staat, verschijnt als zichzelf. */
+const AUDIT_ZINNEN = new Map<string, (i: AuditInvoer) => string>([
+  ["aangemaakt", () => "Werkgebied aangemaakt"],
+  ["gewijzigd", (i) => { const v = auditVelden(i); return v.length ? `Gewijzigd: ${v.join(", ")}` : "Opgeslagen zonder wijziging"; }],
+  ["gearchiveerd", () => "Gearchiveerd"],
+  ["bron-toegevoegd", (i) => `${auditBron(i)} opgenomen als ${auditRol(i)}`],
+  ["bron-gewijzigd", (i) => {
+    const v = auditVelden(i);
+    return v.length ? `Bronselectie gewijzigd: ${v.join(", ")}` : "Bronselectie opgeslagen";
+  }],
+  ["bron-verwijderd", (i) => `${auditBron(i)} uit het werkgebied gehaald`],
+  ["bronnen-run-gestart", () => "Lex zocht bepalingen"],
+  ["bronnen-voorgesteld", ({ d }) => `Lex stelde ${d.kandidaten ?? 0} bepalingen voor${d.nieuw ? ` (${d.nieuw} nieuw)` : ""}`],
+  ["kandidaat-opgenomen", (i) => `Voorstel van Lex opgenomen: ${auditBron(i)} als ${auditRol(i)}`],
+  ["kandidaat-later", (i) => `Voorstel van Lex voor later: ${auditBron(i)}`],
+  ["kandidaat-uitgesloten", (i) =>
+    `Voorstel van Lex uitgesloten: ${auditBron(i)}${typeof i.d.reden === "string" ? ` – ${i.d.reden}` : ""}`],
+  ["kandidaat-voorgesteld", (i) => `Voorstel van Lex heropend: ${auditBron(i)}`],
+  ["groep-akkoord", groepZin],
+  ["groep-overgenomen", groepZin],
+  ["groep-gekoppeld", groepZin],
+  ["groep-afgewezen", (i) => `Voorstel van Lex afgewezen${metReden(i)}`],
+  ["groep-geparkeerd", (i) => `Voorstel van Lex geparkeerd${metReden(i)}`],
+  ["groep-open", () => "Voorstel van Lex heropend"],
+  ["vraag-beantwoord", ({ d }) => `Twijfelvraag beantwoord: ${d.antwoord === "samen" ? "samen" : "apart"}`],
+  ["element-buiten-behandeling", (i) => {
+    const n = Array.isArray(i.d.element_ids) ? i.d.element_ids.length : 0;
+    return `${aantal(n, "element", "elementen")} buiten behandeling gezet${metReden(i)}`;
+  }],
+  ["element-in-behandeling", () => "Element weer in behandeling"],
+  ["relatie-vastgelegd", ({ d }) =>
+    `Relatie vastgelegd (${TYPE_LABEL[d.type as RelatieType] ?? d.type}${d.herkomst === "lex" ? ", voorstel van Lex" : ""})`],
+  ["relatie-afgewezen", (i) => `Voorstel voor een relatie afgewezen${metReden(i)}`],
+  ["relatie-verwijderd", () => "Relatie verwijderd"],
+  ["relatie-bevestigd", () => "Relatie bevestigd na een wijziging"],
+  ["deelvraag-toegevoegd", ({ d }) => `Deelvraag toegevoegd${typeof d.vraag === "string" ? `: ${d.vraag}` : ""}`],
+  ["deelvraag-gewijzigd", () => "Deelvraag gewijzigd"],
+  ["deelvraag-overgenomen", () => "Deelvraag van Lex overgenomen"],
+  ["deelvraag-afgewezen", () => "Deelvraag van Lex afgewezen"],
+  ["deelvraag-verwijderd", () => "Deelvraag verwijderd"],
+  ["deelvraag-gekoppeld", ({ d }) =>
+    `Bij een deelvraag ${aantal(Number(d.bronnen ?? 0), "bron", "bronnen")} en ${aantal(Number(d.begrippen ?? 0), "begrip", "begrippen")} vastgelegd`],
+  ["deelvragen-voorgesteld", ({ d }) => `Lex stelde ${aantal(Array.isArray(d.nieuw) ? d.nieuw.length : 0, "deelvraag", "deelvragen")} voor`],
+]);
 
 /** De link naar de bronnode-annotatie van een element. Via `URLSearchParams`, want een IRI bevat
  *  `:` en `#`. */

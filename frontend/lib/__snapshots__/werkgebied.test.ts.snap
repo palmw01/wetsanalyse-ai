@@ -1,0 +1,111 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`auditZin – elke actie (karakterisering) > aangemaakt {} 1`] = `"Werkgebied aangemaakt"`;
+
+exports[`auditZin – elke actie (karakterisering) > begrip-aangemaakt {"naam":"X"} 1`] = `"Begrip "X": aangemaakt"`;
+
+exports[`auditZin – elke actie (karakterisering) > begrip-geaccordeerd {"begrip_id":"b1","reden":"klopt"} 1`] = `"Begrip "Aanslag": geaccordeerd (klopt)"`;
+
+exports[`auditZin – elke actie (karakterisering) > begrip-geaccordeerd {"reden":""} 1`] = `"Een begrip: geaccordeerd"`;
+
+exports[`auditZin – elke actie (karakterisering) > bron-gewijzigd {"velden":["rol","reden"]} 1`] = `"Bronselectie gewijzigd: rol, reden"`;
+
+exports[`auditZin – elke actie (karakterisering) > bron-gewijzigd {} 1`] = `"Bronselectie opgeslagen"`;
+
+exports[`auditZin – elke actie (karakterisering) > bron-toegevoegd {"bron_iri":"urn:a","rol":"analyseren"} 1`] = `"Art. 1 opgenomen als analyseren"`;
+
+exports[`auditZin – elke actie (karakterisering) > bron-toegevoegd {"bron_iri":"urn:b"} 1`] = `"urn:b opgenomen als bron"`;
+
+exports[`auditZin – elke actie (karakterisering) > bron-verwijderd {} 1`] = `"een bron uit het werkgebied gehaald"`;
+
+exports[`auditZin – elke actie (karakterisering) > bronnen-run-gestart {} 1`] = `"Lex zocht bepalingen"`;
+
+exports[`auditZin – elke actie (karakterisering) > bronnen-voorgesteld {"kandidaten":4,"nieuw":2} 1`] = `"Lex stelde 4 bepalingen voor (2 nieuw)"`;
+
+exports[`auditZin – elke actie (karakterisering) > bronnen-voorgesteld {} 1`] = `"Lex stelde 0 bepalingen voor"`;
+
+exports[`auditZin – elke actie (karakterisering) > deelvraag-afgewezen {} 1`] = `"Deelvraag van Lex afgewezen"`;
+
+exports[`auditZin – elke actie (karakterisering) > deelvraag-gekoppeld {"bronnen":1,"begrippen":3} 1`] = `"Bij een deelvraag 1 bron en 3 begrippen vastgelegd"`;
+
+exports[`auditZin – elke actie (karakterisering) > deelvraag-gekoppeld {} 1`] = `"Bij een deelvraag 0 bronnen en 0 begrippen vastgelegd"`;
+
+exports[`auditZin – elke actie (karakterisering) > deelvraag-gewijzigd {} 1`] = `"Deelvraag gewijzigd"`;
+
+exports[`auditZin – elke actie (karakterisering) > deelvraag-overgenomen {} 1`] = `"Deelvraag van Lex overgenomen"`;
+
+exports[`auditZin – elke actie (karakterisering) > deelvraag-toegevoegd {"vraag":"Wie?"} 1`] = `"Deelvraag toegevoegd: Wie?"`;
+
+exports[`auditZin – elke actie (karakterisering) > deelvraag-toegevoegd {} 1`] = `"Deelvraag toegevoegd"`;
+
+exports[`auditZin – elke actie (karakterisering) > deelvraag-verwijderd {} 1`] = `"Deelvraag verwijderd"`;
+
+exports[`auditZin – elke actie (karakterisering) > deelvragen-voorgesteld {"nieuw":["a"]} 1`] = `"Lex stelde 1 deelvraag voor"`;
+
+exports[`auditZin – elke actie (karakterisering) > deelvragen-voorgesteld {} 1`] = `"Lex stelde 0 deelvragen voor"`;
+
+exports[`auditZin – elke actie (karakterisering) > element-buiten-behandeling {"element_ids":["a","b"]} 1`] = `"2 elementen buiten behandeling gezet"`;
+
+exports[`auditZin – elke actie (karakterisering) > element-buiten-behandeling {"element_ids":["a"],"reden":"dubbel"} 1`] = `"1 element buiten behandeling gezet – dubbel"`;
+
+exports[`auditZin – elke actie (karakterisering) > element-buiten-behandeling {} 1`] = `"0 elementen buiten behandeling gezet"`;
+
+exports[`auditZin – elke actie (karakterisering) > element-in-behandeling {} 1`] = `"Element weer in behandeling"`;
+
+exports[`auditZin – elke actie (karakterisering) > gearchiveerd {} 1`] = `"Gearchiveerd"`;
+
+exports[`auditZin – elke actie (karakterisering) > gewijzigd {"velden":["naam","eigen"]} 1`] = `"Gewijzigd: naam, eigen"`;
+
+exports[`auditZin – elke actie (karakterisering) > gewijzigd {} 1`] = `"Opgeslagen zonder wijziging"`;
+
+exports[`auditZin – elke actie (karakterisering) > groep-afgewezen {"reden":""} 1`] = `"Voorstel van Lex afgewezen"`;
+
+exports[`auditZin – elke actie (karakterisering) > groep-afgewezen {} 1`] = `"Voorstel van Lex afgewezen"`;
+
+exports[`auditZin – elke actie (karakterisering) > groep-akkoord {"begrip_id":"b1","geaccordeerd":true,"deels":["x"]} 1`] = `"Akkoord op een voorstel van Lex: begrip "Aanslag" geaccordeerd (een deel van de passages)"`;
+
+exports[`auditZin – elke actie (karakterisering) > groep-akkoord {} 1`] = `"Akkoord op een voorstel van Lex: een begrip, nog een concept"`;
+
+exports[`auditZin – elke actie (karakterisering) > groep-gekoppeld {"begrip_id":"b1","deels":["x"]} 1`] = `"Voorstel van Lex gekoppeld aan begrip "Aanslag" (een deel van de passages)"`;
+
+exports[`auditZin – elke actie (karakterisering) > groep-geparkeerd {"reden":"later"} 1`] = `"Voorstel van Lex geparkeerd – later"`;
+
+exports[`auditZin – elke actie (karakterisering) > groep-geparkeerd {} 1`] = `"Voorstel van Lex geparkeerd"`;
+
+exports[`auditZin – elke actie (karakterisering) > groep-open {} 1`] = `"Voorstel van Lex heropend"`;
+
+exports[`auditZin – elke actie (karakterisering) > groep-overgenomen {"begrip_id":"b1"} 1`] = `"Voorstel van Lex overgenomen als begrip "Aanslag""`;
+
+exports[`auditZin – elke actie (karakterisering) > groep-overgenomen {"begrip_id":"weg","deels":[]} 1`] = `"Voorstel van Lex overgenomen als een begrip"`;
+
+exports[`auditZin – elke actie (karakterisering) > iets-anders {} 1`] = `"iets-anders"`;
+
+exports[`auditZin – elke actie (karakterisering) > kandidaat-later {"bron_iri":"urn:a"} 1`] = `"Voorstel van Lex voor later: Art. 1"`;
+
+exports[`auditZin – elke actie (karakterisering) > kandidaat-opgenomen {"bron_iri":"urn:a","rol":"context"} 1`] = `"Voorstel van Lex opgenomen: Art. 1 als contextbron"`;
+
+exports[`auditZin – elke actie (karakterisering) > kandidaat-opgenomen {"bron_iri":"urn:a","rol":"raar"} 1`] = `"Voorstel van Lex opgenomen: Art. 1 als bron"`;
+
+exports[`auditZin – elke actie (karakterisering) > kandidaat-uitgesloten {"bron_iri":"urn:a","reden":"te ver"} 1`] = `"Voorstel van Lex uitgesloten: Art. 1 – te ver"`;
+
+exports[`auditZin – elke actie (karakterisering) > kandidaat-uitgesloten {"bron_iri":"urn:a"} 1`] = `"Voorstel van Lex uitgesloten: Art. 1"`;
+
+exports[`auditZin – elke actie (karakterisering) > kandidaat-voorgesteld {"bron_iri":"urn:a"} 1`] = `"Voorstel van Lex heropend: Art. 1"`;
+
+exports[`auditZin – elke actie (karakterisering) > koppeling-toegevoegd {"begrip_id":"b1"} 1`] = `"Begrip "Aanslag": koppeling-toegevoegd"`;
+
+exports[`auditZin – elke actie (karakterisering) > relatie-afgewezen {"reden":"niet"} 1`] = `"Voorstel voor een relatie afgewezen – niet"`;
+
+exports[`auditZin – elke actie (karakterisering) > relatie-afgewezen {} 1`] = `"Voorstel voor een relatie afgewezen"`;
+
+exports[`auditZin – elke actie (karakterisering) > relatie-bevestigd {} 1`] = `"Relatie bevestigd na een wijziging"`;
+
+exports[`auditZin – elke actie (karakterisering) > relatie-vastgelegd {"type":"eigen"} 1`] = `"Relatie vastgelegd (eigen)"`;
+
+exports[`auditZin – elke actie (karakterisering) > relatie-vastgelegd {"type":"kwalificatie","herkomst":"lex"} 1`] = `"Relatie vastgelegd (kwalificatie, voorstel van Lex)"`;
+
+exports[`auditZin – elke actie (karakterisering) > relatie-verwijderd {} 1`] = `"Relatie verwijderd"`;
+
+exports[`auditZin – elke actie (karakterisering) > vraag-beantwoord {"antwoord":"samen"} 1`] = `"Twijfelvraag beantwoord: samen"`;
+
+exports[`auditZin – elke actie (karakterisering) > vraag-beantwoord {} 1`] = `"Twijfelvraag beantwoord: apart"`;

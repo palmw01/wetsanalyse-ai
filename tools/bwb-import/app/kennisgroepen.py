@@ -106,6 +106,99 @@ def _datum(waarde: str) -> Literal | None:
     return Literal(waarde, datatype=XSD.date) if waarde else None
 
 
+def _publicatie_velden(g: Graph, iri: URIRef, s: Any) -> None:
+    """De enkelvoudige velden, de datums en de lijstvelden van één publicatie."""
+    m = s.metadata
+    bron = m["bron"]
+    for p, o in (
+        (KGO.id, s.id), (KGO.kenmerk, s.kenmerk), (KGO.titel, s.titel), (KGO.titelBron, bron["titel_bron"]),
+        (KGO.status, s.status), (KGO.link, s.link), (KGO.slug, s.slug), (KGO.gewijzigdBron, s.gewijzigd_bron),
+        (KGO.bronHash, s.bron_hash), (KGO.soort, m.get("soort")), (KGO.nummer, m.get("nummer")),
+        (KGO.jaar, m.get("jaar")),
+    ):
+        if o:
+            g.add((iri, p, _lit(str(o))))
+    g.add((iri, KGO.wpId, Literal(s.wp_id)))
+    g.add((iri, RDFS.label, _lit(s.label)))
+    for p, sleutel in ((KGO.datum, "datum"), (KGO.gepubliceerd, "gepubliceerd"), (KGO.gewijzigd, "gewijzigd"),
+                       (KGO.vastgesteld, "vastgesteld")):
+        if d := _datum(m.get(sleutel, "")):
+            g.add((iri, p, d))
+    for p, waarden in ((KGO.kennisgroep, bron["kennisgroepen"]), (KGO.middel, bron["middelen"]),
+                       (KGO.belastingsoort, bron["belastingsoorten"]), (KGO.rubriek, bron["rubrieken"]),
+                       (KGO.subrubriek, bron["subrubrieken"]), (KGO.berichtsoort, bron["soorten"]),
+                       (KGO.klasse, bron["class_list"]), (KGO.bijlage, m["bijlagen"])):
+        for w in waarden:
+            g.add((iri, p, _lit(str(w))))
+    for p, waarden in ((KGO.kennisgroepId, bron["kennisgroep_ids"]), (KGO.middelId, bron["middel_ids"])):
+        for w in waarden:
+            g.add((iri, p, Literal(int(w))))
+
+
+def _intrekkingen(g: Graph, iri: URIRef, s: Any, op_id: dict[str, Any], door: dict[str, list[str]]) -> None:
+    """De intrekkingen in beide richtingen: wat deze publicatie vervangt, en waardoor ze vervangen is."""
+    for oud in s.vervangt:
+        g.add((iri, KGO.vervangtId, _lit(oud)))
+        if oud in op_id:
+            g.add((iri, KGO.vervangt, URIRef(kg.subject_iri(op_id[oud].wp_id))))
+    for nieuw in door.get(s.id or "", []):
+        if nieuw:
+            g.add((iri, KGO.vervangenDoorId, _lit(nieuw)))
+
+
+def _rijen(g: Graph, iri: URIRef, s: Any) -> None:
+    """De tekst per rij, voor zoeken op woorden (in de eigen graaf, nooit in de wet-FTS)."""
+    for r in s.rijen:
+        rij = URIRef(f"{iri}/rij/{r.nr}")
+        g.add((iri, KGO.rij, rij))
+        g.add((rij, KGO.nr, Literal(r.nr)))
+        g.add((rij, KGO.tekst, _lit(r.tekst)))
+        if r.kop:
+            g.add((rij, KGO.kop, _lit(r.kop)))
+        g.add((rij, KGO.rijsoort, _lit(r.soort)))
+
+
+def _noemt(g: Graph, iri: URIRef, s: Any, op_slug: dict[str, Any], uit: Uitkomst) -> None:
+    """Wat het standpunt noemt, met herkomst en de rij waar het staat."""
+    for n, v in enumerate(s.verwijzingen, start=1):
+        if v.soort == "bijlage":
+            continue
+        ref = URIRef(f"{iri}/noemt/{n}")
+        g.add((iri, KGO.noemt, ref))
+        g.add((ref, KGO.doelsoort, _lit(v.soort)))
+        g.add((ref, KGO.doel, _lit(v.doel)))
+        g.add((ref, KGO.herkomst, _lit(v.herkomst)))
+        g.add((ref, KGO.inRij, Literal(v.rij)))
+        if v.bwb_id:
+            g.add((ref, KGO.bwbId, _lit(v.bwb_id)))
+        delen = dict(v.delen)
+        if delen.get("artikel"):
+            g.add((ref, KGO.artikel, _lit(delen["artikel"])))
+        if delen.get("lid"):
+            g.add((ref, KGO.lid, _lit(delen["lid"])))
+        if v.soort == "bepaling":
+            uit.bepalingen += 1
+        if v.soort == "publicatie" and v.doel in op_slug:
+            g.add((ref, KGO.publicatie, URIRef(kg.subject_iri(op_slug[v.doel].wp_id))))
+
+
+def _gebeurtenissen(g: Graph, berichten: list[dict[str, Any]], op_slug: dict[str, Any], uit: Uitkomst) -> None:
+    """De nieuwsberichten als gebeurtenissen bij de publicatie die ze noemen."""
+    for b in berichten:
+        geb = kg.lees_bericht(b)
+        uit.berichten += 1
+        doelen = {op_slug[x].wp_id for x in geb.publicaties if x in op_slug}
+        for wp_id in doelen:
+            iri = URIRef(kg.subject_iri(wp_id))
+            ref = URIRef(f"{iri}/gebeurtenis/{int(b.get('id') or 0)}")
+            g.add((iri, KGO.gebeurtenis, ref))
+            g.add((ref, KGO.gebeurtenissoort, _lit(geb.soort)))
+            if d := _datum(geb.datum):
+                g.add((ref, KGO.datum, d))
+            g.add((ref, KGO.link, _lit(geb.link)))
+            g.add((ref, KGO.titel, _lit(geb.titel)))
+
+
 def bouw_graph(publicaties: list[dict[str, Any]], berichten: list[dict[str, Any]]) -> tuple[Graph, Uitkomst]:
     """De index als graaf. Per publicatie alle velden en verwijzingen uit de lezer (§2.6 van het plan), de tekst per
     rij, de intrekkingen in beide richtingen, en de nieuwsberichten als gebeurtenissen bij de publicatie die ze noemen."""
@@ -122,89 +215,17 @@ def bouw_graph(publicaties: list[dict[str, Any]], berichten: list[dict[str, Any]
 
     for s in standpunten:
         iri = URIRef(kg.subject_iri(s.wp_id))
-        m = s.metadata
-        bron = m["bron"]
         g.add((iri, RDF.type, KGO.Publicatie))
         if s.is_standpunt:
             g.add((iri, RDF.type, KGO.Standpunt))
             uit.standpunten += 1
         uit.per_status[s.status] = uit.per_status.get(s.status, 0) + 1
-        for p, o in (
-            (KGO.id, s.id), (KGO.kenmerk, s.kenmerk), (KGO.titel, s.titel), (KGO.titelBron, bron["titel_bron"]),
-            (KGO.status, s.status), (KGO.link, s.link), (KGO.slug, s.slug), (KGO.gewijzigdBron, s.gewijzigd_bron),
-            (KGO.bronHash, s.bron_hash), (KGO.soort, m.get("soort")), (KGO.nummer, m.get("nummer")),
-            (KGO.jaar, m.get("jaar")),
-        ):
-            if o:
-                g.add((iri, p, _lit(str(o))))
-        g.add((iri, KGO.wpId, Literal(s.wp_id)))
-        g.add((iri, RDFS.label, _lit(s.label)))
-        for p, sleutel in ((KGO.datum, "datum"), (KGO.gepubliceerd, "gepubliceerd"), (KGO.gewijzigd, "gewijzigd"),
-                           (KGO.vastgesteld, "vastgesteld")):
-            if d := _datum(m.get(sleutel, "")):
-                g.add((iri, p, d))
-        for p, waarden in ((KGO.kennisgroep, bron["kennisgroepen"]), (KGO.middel, bron["middelen"]),
-                           (KGO.belastingsoort, bron["belastingsoorten"]), (KGO.rubriek, bron["rubrieken"]),
-                           (KGO.subrubriek, bron["subrubrieken"]), (KGO.berichtsoort, bron["soorten"]),
-                           (KGO.klasse, bron["class_list"]), (KGO.bijlage, m["bijlagen"])):
-            for w in waarden:
-                g.add((iri, p, _lit(str(w))))
-        for p, waarden in ((KGO.kennisgroepId, bron["kennisgroep_ids"]), (KGO.middelId, bron["middel_ids"])):
-            for w in waarden:
-                g.add((iri, p, Literal(int(w))))
-        for oud in s.vervangt:
-            g.add((iri, KGO.vervangtId, _lit(oud)))
-            if oud in op_id:
-                g.add((iri, KGO.vervangt, URIRef(kg.subject_iri(op_id[oud].wp_id))))
-        for nieuw in door.get(s.id or "", []):
-            if nieuw:
-                g.add((iri, KGO.vervangenDoorId, _lit(nieuw)))
-        # De tekst per rij, voor zoeken op woorden (in de eigen graaf, nooit in de wet-FTS).
-        for r in s.rijen:
-            rij = URIRef(f"{iri}/rij/{r.nr}")
-            g.add((iri, KGO.rij, rij))
-            g.add((rij, KGO.nr, Literal(r.nr)))
-            g.add((rij, KGO.tekst, _lit(r.tekst)))
-            if r.kop:
-                g.add((rij, KGO.kop, _lit(r.kop)))
-            g.add((rij, KGO.rijsoort, _lit(r.soort)))
-        # Wat het standpunt noemt, met herkomst en de rij waar het staat.
-        for n, v in enumerate(s.verwijzingen, start=1):
-            if v.soort == "bijlage":
-                continue
-            ref = URIRef(f"{iri}/noemt/{n}")
-            g.add((iri, KGO.noemt, ref))
-            g.add((ref, KGO.doelsoort, _lit(v.soort)))
-            g.add((ref, KGO.doel, _lit(v.doel)))
-            g.add((ref, KGO.herkomst, _lit(v.herkomst)))
-            g.add((ref, KGO.inRij, Literal(v.rij)))
-            if v.bwb_id:
-                g.add((ref, KGO.bwbId, _lit(v.bwb_id)))
-            delen = dict(v.delen)
-            if delen.get("artikel"):
-                g.add((ref, KGO.artikel, _lit(delen["artikel"])))
-            if delen.get("lid"):
-                g.add((ref, KGO.lid, _lit(delen["lid"])))
-            if v.soort == "bepaling":
-                uit.bepalingen += 1
-            if v.soort == "publicatie" and v.doel in op_slug:
-                g.add((ref, KGO.publicatie, URIRef(kg.subject_iri(op_slug[v.doel].wp_id))))
+        _publicatie_velden(g, iri, s)
+        _intrekkingen(g, iri, s, op_id, door)
+        _rijen(g, iri, s)
+        _noemt(g, iri, s, op_slug, uit)
 
-    for b in berichten:
-        geb = kg.lees_bericht(b)
-        uit.berichten += 1
-        doelen = {op_slug[x].wp_id for x in geb.publicaties if x in op_slug}
-        if not doelen:
-            continue
-        for wp_id in doelen:
-            iri = URIRef(kg.subject_iri(wp_id))
-            ref = URIRef(f"{iri}/gebeurtenis/{int(b.get('id') or 0)}")
-            g.add((iri, KGO.gebeurtenis, ref))
-            g.add((ref, KGO.gebeurtenissoort, _lit(geb.soort)))
-            if d := _datum(geb.datum):
-                g.add((ref, KGO.datum, d))
-            g.add((ref, KGO.link, _lit(geb.link)))
-            g.add((ref, KGO.titel, _lit(geb.titel)))
+    _gebeurtenissen(g, berichten, op_slug, uit)
     return g, uit
 
 

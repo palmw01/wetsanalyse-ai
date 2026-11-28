@@ -1,0 +1,113 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`bewijsZin – elke methode > artikelleden 1`] = `
+[
+  "staat in hetzelfde artikel als Artikel 9",
+  "staat in hetzelfde artikel als de kern",
+  "staat in hetzelfde artikel als Artikel 9",
+]
+`;
+
+exports[`bewijsZin – elke methode > beleidsregel 1`] = `
+[
+  "beleidsregel die Artikel 9 noemt",
+  "beleidsregel met opschrift “?”",
+  "beleidsregel met opschrift “?”, waarvan Artikel 9 de woorden noemt",
+]
+`;
+
+exports[`bewijsZin – elke methode > deelvraag 1`] = `
+[
+  "gevonden bij de deelvraag “Wie?”",
+  "gevonden bij een deelvraag",
+  "gevonden bij een deelvraag",
+]
+`;
+
+exports[`bewijsZin – elke methode > definitie 1`] = `
+[
+  "definieert “aanslag”, dat in Artikel 9 staat",
+  "definieert “?”",
+  "definieert “?”, dat in Artikel 9 staat",
+]
+`;
+
+exports[`bewijsZin – elke methode > gelijkenis 1`] = `
+[
+  "lijkt qua tekst op Artikel 9 (zwak signaal)",
+  "lijkt qua tekst op de kern (zwak signaal)",
+  "lijkt qua tekst op Artikel 9 (zwak signaal)",
+]
+`;
+
+exports[`bewijsZin – elke methode > genoemd 1`] = `
+[
+  "zelf genoemd (“art. 4”)",
+  "zelf genoemd",
+  "zelf genoemd",
+]
+`;
+
+exports[`bewijsZin – elke methode > grondslag 1`] = `
+[
+  "grondslag van “betaling” in Hoofdstuk II (sterk)",
+  "grondslag van “de gebeurtenis”",
+  "grondslag van “de gebeurtenis”",
+]
+`;
+
+exports[`bewijsZin – elke methode > lid_verwijzing 1`] = `
+[
+  "genoemd in Artikel 9 (“artikel 3”)",
+  "noemt de kern",
+  "noemt Artikel 9",
+]
+`;
+
+exports[`bewijsZin – elke methode > onbekend 1`] = `
+[
+  "onbekend",
+  "onbekend",
+  "onbekend",
+]
+`;
+
+exports[`bewijsZin – elke methode > opbouw 1`] = `
+[
+  "staat in hetzelfde deel als Artikel 9",
+  "staat in hetzelfde deel als de kern",
+  "staat in hetzelfde deel als Artikel 9",
+]
+`;
+
+exports[`bewijsZin – elke methode > opschrift 1`] = `
+[
+  "opschrift “Uitstel”, waarvan Artikel 9 de woorden noemt",
+  "opschrift “?”",
+  "opschrift “?”, waarvan Artikel 9 de woorden noemt",
+]
+`;
+
+exports[`bewijsZin – elke methode > overzicht 1`] = `
+[
+  "in het overzicht op “invordering”",
+  "in het overzicht op de analysevraag",
+  "in het overzicht op de analysevraag",
+]
+`;
+
+exports[`bewijsZin – elke methode > verwijzing_in 1`] = `
+[
+  "verwijst naar Artikel 9 (“artikel 3”)",
+  "verwijst naar de kern",
+  "verwijst naar Artikel 9",
+]
+`;
+
+exports[`bewijsZin – elke methode > verwijzing_uit 1`] = `
+[
+  "verwezen vanuit Artikel 9 (“artikel 3”) – definitie",
+  "verwezen vanuit de kern – functie onbekend",
+  "verwezen vanuit Artikel 9 – raar",
+]
+`;

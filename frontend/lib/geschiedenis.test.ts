@@ -61,3 +61,29 @@ describe("itemsUitGesprek", () => {
     expect(items.map((x) => x.id)).toEqual(["id1", "id2"]);
   });
 });
+
+describe("itemsUitGesprek – karakterisering", () => {
+  it("elke soort bericht", () => {
+    const wg = { soort: "werkgebied", ref: { werkgebied_id: "w1" }, titel: "W" };
+    const bs = { soort: "bronselectie", ref: { werkgebied_id: "w1" }, titel: "B" };
+    const kaart = { intake_id: "bs-1", stap: "bs_bepalingen", vraag: "?", modus: "bronselectie" };
+    const geschiedenis = itemsUitGesprek([
+      b({ rol: "user", tekst: "opdracht", doorgegeven: "opdracht" } as unknown as Partial<Bericht>),
+      b({ tekst: "antwoorden", doorgegeven: "antwoorden" } as unknown as Partial<Bericht>),
+      b({ rol: "user", tekst: "v", intake_antwoord: { intake_id: "i", stap: "naam", actie: "antwoord" },
+        bevestiging_antwoord: { keuze: "gestart" } } as unknown as Partial<Bericht>),
+      b({ rol: "user", tekst: "kaal" }),
+      b({ tekst: "  ", denk: "· d", artefact: wg, bevestiging: { soort: "x" }, delegaties: ["d1"] } as unknown as Partial<Bericht>),
+      b({ tekst: " met tekst ", artefact: wg } as unknown as Partial<Bericht>),
+      b({ tekst: "bs", artefact: bs, vraagkaart: kaart } as unknown as Partial<Bericht>),
+      b({ tekst: "bs zonder kaart", artefact: bs } as unknown as Partial<Bericht>),
+      b({ tekst: " sam ", annotatie_titel: "Oud", annotatie_doel: { bron_iri: ART, label: "Art 9" }, run_id: "r2",
+        hergebruik: { slug: ART, leden: [], volledig: true, bijgewerkt: "", telling: {} }, dekking: { gedegradeerd: [] } } as unknown as Partial<Bericht>),
+      b({ annotatie_doel: { bron_iri: ART, label: "" } } as unknown as Partial<Bericht>),
+      b({ tekst: "antwoord", run_id: "r3", overzicht: { kapot: 1 }, lijst: { kapot: 1 }, antwoord: { kapot: 1 },
+        vraagkaart: { intake_id: "i", stap: "naam", vraag: "Naam?" }, delegaties: ["d2"] } as unknown as Partial<Bericht>),
+      b({ tekst: "zonder run" }),
+    ], teller());
+    expect(geschiedenis).toMatchSnapshot();
+  });
+});

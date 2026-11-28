@@ -18,6 +18,7 @@ from __future__ import annotations
 import logging
 import re
 from collections import defaultdict
+from dataclasses import dataclass, field
 from typing import Literal
 
 import httpx
@@ -241,117 +242,160 @@ def _bestaand_doel(nodes: dict, iri: str) -> str:
     return iri
 
 
+@dataclass
+class _Ketting:
+    """Wat de stappen van `antwoord` samen opbouwen."""
+    fouten: list[dict] = field(default_factory=list)
+    knopen: dict[str, AntwoordKnoop] = field(default_factory=dict)
+    relaties: list[AntwoordRelatie] = field(default_factory=list)
+    ingekort: Ingekort = field(default_factory=Ingekort)
+    doelen: list[str] = field(default_factory=list)
+    getoond_per_bwb: dict[str, dict[str, list[str]]] = field(default_factory=dict)
+    bomen: dict[str, dict] = field(default_factory=dict)
+    alle_nodes: dict[str, dict] = field(default_factory=dict)
+
+    def bronknoop(self, nodes: dict, iri: str) -> AntwoordKnoop:
+        self.knopen[iri] = AntwoordKnoop.model_validate(bronknoop(nodes[iri], nodes=nodes).model_dump())
+        return self.knopen[iri]
+
+
 async def antwoord(bron_iris: list[str], werkgebied_id: str = "") -> dict:
     """De ketting van één of meer doelen, ontdubbeld, in de vorm van `/samenhang`."""
-    fouten: list[dict] = []
+    k = _Ketting()
     per_bwb: dict[str, list[str]] = {}
     for iri in bron_iris:
         try:
             per_bwb.setdefault(bwb_van({"bron_iri": iri}), []).append(iri)
         except BronFout as exc:
-            fouten.append({"bron_iri": iri, "reden": str(exc)})
-
-    knopen: dict[str, AntwoordKnoop] = {}
-    relaties: list[AntwoordRelatie] = []
-    ingekort = Ingekort()
-    doelen: list[str] = []
-    getoond_per_bwb: dict[str, dict[str, list[str]]] = {}
-    bomen: dict[str, dict] = {}
-    alle_nodes: dict[str, dict] = {}
+            k.fouten.append({"bron_iri": iri, "reden": str(exc)})
     for bwb, iris in per_bwb.items():
         try:
             snapshot = await graaf.lees_bron({"bron_iri": f"urn:bwb:{bwb}"})
         except BronFout as exc:
-            fouten += [{"bron_iri": i, "reden": str(exc)} for i in iris]
+            k.fouten += [{"bron_iri": i, "reden": str(exc)} for i in iris]
             continue
-        nodes = store.nodes_van(snapshot)
-        bomen[bwb] = snapshot
-        alle_nodes.update(nodes)
-        getoond = getoond_per_bwb.setdefault(bwb, {})
-        kinderen: dict[str, list[str]] = defaultdict(list)
-        for n in nodes.values():
-            if n.get("parent_iri"):
-                kinderen[n["parent_iri"]].append(n["bron_iri"])
-        for iri in iris:
-            doel = _bestaand_doel(nodes, iri)
-            if not doel:
-                fouten.append({"bron_iri": iri, "reden": "Bronnode bestaat niet in deze bronstand."})
-                continue
-            if doel != iri:
-                fouten.append({"bron_iri": iri, "reden": "Dit onderdeel bestaat niet; de graaf toont de bepaling erboven."})
-            if doel not in doelen:
-                doelen.append(doel)
-            for ouder in reversed(store.keten(nodes, doel)):
-                if ouder not in knopen:
-                    knopen[ouder] = AntwoordKnoop.model_validate(bronknoop(nodes[ouder], nodes=nodes).model_dump())
-                    if nodes[ouder].get("type") == "Regeling":
-                        knopen[ouder].label = citeertitel_van(snapshot) or knopen[ouder].label
-                    if p := nodes[ouder].get("parent_iri"):
-                        relaties.append(AntwoordRelatie(bron=p, doel=ouder, soort="bevat", groep="structuur"))
-            eronder = kinderen.get(doel, [])
-            toon = eronder if len(eronder) <= MAX_KINDEREN else []
-            if eronder and not toon:
-                ingekort.kinderen[doel] = len(eronder)
-            for kind in toon:
-                if kind not in knopen:
-                    knopen[kind] = AntwoordKnoop.model_validate(bronknoop(nodes[kind], nodes=nodes).model_dump())
-                    relaties.append(AntwoordRelatie(bron=doel, doel=kind, soort="bevat", groep="structuur"))
-            getoond[doel] = [doel, *toon]
+        _structuur(k, bwb, snapshot, iris)
 
-    if not doelen:
+    if not k.doelen:
         return {"schema_versie": 1, "keten": True, "doel": {}, "doelen": [], "snapshot_id": "", "artikel_iri": "", "knopen": [],
                 "relaties": [], "verwijzingen_beschikbaar": False, "afgekapt": False, "begrippen_beschikbaar": False,
-                "ingekort": ingekort.model_dump(), "fouten": fouten}
+                "ingekort": k.ingekort.model_dump(), "fouten": k.fouten}
 
-    # Markeringen: alleen op wat er staat, met per doel een grens. De klasse draagt de kleur van de knoop.
-    elementen = await store.actuele_elementen(alle_nodes)
+    uniek = await _markeringen_erbij(k)
+    begrippen_beschikbaar = await _begrippen_erbij(k, uniek, werkgebied_id)
+    beschikbaar, afgekapt = await _verwijzingen_erbij(k)
+
+    eerste = k.doelen[0]
+    eerste_bwb = next(b for b, g in k.getoond_per_bwb.items() if eerste in g)
+    nodes = store.nodes_van(k.bomen[eerste_bwb])
+    return AntwoordKeten(doel=nodes[eerste], doelen=k.doelen, snapshot_id=k.bomen[eerste_bwb]["snapshot_id"],
+                         artikel_iri=artikel_van(nodes, eerste), knopen=list(k.knopen.values()), relaties=k.relaties,
+                         verwijzingen_beschikbaar=beschikbaar, afgekapt=afgekapt,
+                         begrippen_beschikbaar=begrippen_beschikbaar, ingekort=k.ingekort, fouten=k.fouten).model_dump()
+
+
+def _structuur(k: _Ketting, bwb: str, snapshot: dict, iris: list[str]) -> None:
+    """Per doel de keten erboven, het doel en één niveau eronder, in de bronboom van één regeling."""
+    nodes = store.nodes_van(snapshot)
+    k.bomen[bwb] = snapshot
+    k.alle_nodes.update(nodes)
+    getoond = k.getoond_per_bwb.setdefault(bwb, {})
+    kinderen: dict[str, list[str]] = defaultdict(list)
+    for n in nodes.values():
+        if n.get("parent_iri"):
+            kinderen[n["parent_iri"]].append(n["bron_iri"])
+    for iri in iris:
+        doel = _bestaand_doel(nodes, iri)
+        if not doel:
+            k.fouten.append({"bron_iri": iri, "reden": "Bronnode bestaat niet in deze bronstand."})
+            continue
+        if doel != iri:
+            k.fouten.append({"bron_iri": iri, "reden": "Dit onderdeel bestaat niet; de graaf toont de bepaling erboven."})
+        if doel not in k.doelen:
+            k.doelen.append(doel)
+        _keten_erboven(k, nodes, snapshot, doel)
+        getoond[doel] = [doel, *_kinderen_eronder(k, nodes, kinderen.get(doel, []), doel)]
+
+
+def _keten_erboven(k: _Ketting, nodes: dict, snapshot: dict, doel: str) -> None:
+    for ouder in reversed(store.keten(nodes, doel)):
+        if ouder in k.knopen:
+            continue
+        knoop = k.bronknoop(nodes, ouder)
+        if nodes[ouder].get("type") == "Regeling":
+            knoop.label = citeertitel_van(snapshot) or knoop.label
+        if p := nodes[ouder].get("parent_iri"):
+            k.relaties.append(AntwoordRelatie(bron=p, doel=ouder, soort="bevat", groep="structuur"))
+
+
+def _kinderen_eronder(k: _Ketting, nodes: dict, eronder: list[str], doel: str) -> list[str]:
+    """Eén niveau onder het doel; boven `MAX_KINDEREN` alleen de telling."""
+    toon = eronder if len(eronder) <= MAX_KINDEREN else []
+    if eronder and not toon:
+        k.ingekort.kinderen[doel] = len(eronder)
+    for kind in toon:
+        if kind not in k.knopen:
+            k.bronknoop(nodes, kind)
+            k.relaties.append(AntwoordRelatie(bron=doel, doel=kind, soort="bevat", groep="structuur"))
+    return toon
+
+
+async def _markeringen_erbij(k: _Ketting) -> dict[str, dict]:
+    """Markeringen: alleen op wat er staat, met per doel een grens. De klasse draagt de kleur van de knoop."""
+    elementen = await store.actuele_elementen(k.alle_nodes)
     per_doel: list[dict] = []
-    for tekstnodes in (t for g in getoond_per_bwb.values() for t in g.values()):
+    for tekstnodes in (t for g in k.getoond_per_bwb.values() for t in g.values()):
         hier = set(tekstnodes)
         raak = [e for e in elementen if e.get("lifecycle") != "rejected" and not e.get("verouderd")
                 and hier & {a["bron_iri"] for a in e["ankers"]}]
         if len(raak) > MAX_MARKERINGEN:
-            ingekort.markeringen[tekstnodes[0]] = len(raak)
+            k.ingekort.markeringen[tekstnodes[0]] = len(raak)
         else:
             per_doel += raak
     uniek = {e["id"]: e for e in per_doel}
-    m_knopen, m_relaties = markeringen(list(uniek.values()), set(knopen))
-    for k in m_knopen:
-        if k.soort == "markering":
-            knopen[k.id] = AntwoordKnoop.model_validate(k.model_dump())
-    relaties += [AntwoordRelatie.model_validate(r.model_dump()) for r in m_relaties if r.soort == "markeert"]
+    m_knopen, m_relaties = markeringen(list(uniek.values()), set(k.knopen))
+    for knoop in m_knopen:
+        if knoop.soort == "markering":
+            k.knopen[knoop.id] = AntwoordKnoop.model_validate(knoop.model_dump())
+    k.relaties += [AntwoordRelatie.model_validate(r.model_dump()) for r in m_relaties if r.soort == "markeert"]
+    return uniek
 
-    # Begrippen. Een haperende graaf verzwijgt niets: dat staat in `begrippen_beschikbaar`.
+
+async def _begrippen_erbij(k: _Ketting, uniek: dict[str, dict], werkgebied_id: str) -> bool:
+    """Begrippen. Een haperende graaf verzwijgt niets: dat staat in `begrippen_beschikbaar`."""
     begrippen_beschikbaar = True
     b_relaties: list[AntwoordRelatie] = []
-    for bwb, getoond in getoond_per_bwb.items():
+    for bwb, getoond in k.getoond_per_bwb.items():
         try:
-            rijen = await _definities(bwb, bomen[bwb]["snapshot_id"])
+            rijen = await _definities(bwb, k.bomen[bwb]["snapshot_id"])
         except (httpx.HTTPError, ConnectionError, ValueError) as exc:
             logger.warning("definities voor de ketting niet beschikbaar", extra={"fout": type(exc).__name__})
             begrippen_beschikbaar = False
             continue
-        b_knopen, rel, bepalingen, te_veel = _wettelijke_begrippen(store.nodes_van(bomen[bwb]), bwb, rijen, getoond)
-        ingekort.begrippen += te_veel
-        knopen.update({k.id: k for k in b_knopen})
-        for iri, k in bepalingen.items():
-            knopen.setdefault(iri, k)
+        b_knopen, rel, bepalingen, te_veel = _wettelijke_begrippen(store.nodes_van(k.bomen[bwb]), bwb, rijen, getoond)
+        k.ingekort.begrippen += te_veel
+        k.knopen.update({knoop.id: knoop for knoop in b_knopen})
+        for iri, knoop in bepalingen.items():
+            k.knopen.setdefault(iri, knoop)
         b_relaties += rel
     tekst_per_markering = {f"element:{e['id']}": (a["bron_iri"], e["tekst"]) for e in uniek.values() for a in e["ankers"]
-                           if a["bron_iri"] in knopen}
+                           if a["bron_iri"] in k.knopen}
     _naar_kortste_markering(b_relaties, tekst_per_markering)
-    relaties += b_relaties
+    k.relaties += b_relaties
 
     element_ids = set(uniek)
     if element_ids:
         w_knopen, w_relaties = await (_werkgebied_begrippen(werkgebied_id, element_ids) if werkgebied_id
                                       else _generieke_begrippen(element_ids))
-        knopen.update({k.id: k for k in w_knopen})
-        relaties += w_relaties
+        k.knopen.update({knoop.id: knoop for knoop in w_knopen})
+        k.relaties += w_relaties
+    return begrippen_beschikbaar
 
-    # Verwijzingen: uitgaand, één stap, vanaf wat er staat. Een tekstuele verwijzing naar een artikel dat niet in de
-    # eigen boom staat, is geen knoop maar een telling: het doel is onzeker.
-    bepalingen = sorted({i for g in getoond_per_bwb.values() for t in g.values() for i in t})
+
+async def _verwijzingen_erbij(k: _Ketting) -> tuple[bool, bool]:
+    """Verwijzingen: uitgaand, één stap, vanaf wat er staat. Een tekstuele verwijzing naar een artikel dat niet in de
+    eigen boom staat, is geen knoop maar een telling: het doel is onzeker. Geeft (beschikbaar, afgekapt)."""
+    bepalingen = sorted({i for g in k.getoond_per_bwb.values() for t in g.values() for i in t})
     beschikbaar = True
     try:
         async with httpx.AsyncClient(timeout=20) as client:
@@ -363,19 +407,12 @@ async def antwoord(bron_iris: list[str], werkgebied_id: str = "") -> dict:
     zeker = []
     for r in rijen[:MAX_VERWIJZINGEN]:
         naar = r.get("naar", "")
-        if r.get("betrouwbaarheid") == "laag" and not r.get("label") and naar not in alle_nodes:
-            ingekort.onzekere_verwijzingen += 1
+        if r.get("betrouwbaarheid") == "laag" and not r.get("label") and naar not in k.alle_nodes:
+            k.ingekort.onzekere_verwijzingen += 1
         else:
             zeker.append(("uit", r))
-    buiten: dict = dict.fromkeys(knopen)     # `verwijzingen` vult aan wat er nog niet is
+    buiten: dict = dict.fromkeys(k.knopen)     # `verwijzingen` vult aan wat er nog niet is
     v_relaties = verwijzingen(zeker, buiten)
-    knopen.update({k: AntwoordKnoop.model_validate(v.model_dump()) for k, v in buiten.items() if v is not None})
-    relaties += [AntwoordRelatie.model_validate(r.model_dump()) for r in v_relaties]
-
-    eerste = doelen[0]
-    eerste_bwb = next(b for b, g in getoond_per_bwb.items() if eerste in g)
-    nodes = store.nodes_van(bomen[eerste_bwb])
-    return AntwoordKeten(doel=nodes[eerste], doelen=doelen, snapshot_id=bomen[eerste_bwb]["snapshot_id"],
-                         artikel_iri=artikel_van(nodes, eerste), knopen=list(knopen.values()), relaties=relaties,
-                         verwijzingen_beschikbaar=beschikbaar, afgekapt=afgekapt,
-                         begrippen_beschikbaar=begrippen_beschikbaar, ingekort=ingekort, fouten=fouten).model_dump()
+    k.knopen.update({i: AntwoordKnoop.model_validate(v.model_dump()) for i, v in buiten.items() if v is not None})
+    k.relaties += [AntwoordRelatie.model_validate(r.model_dump()) for r in v_relaties]
+    return beschikbaar, afgekapt

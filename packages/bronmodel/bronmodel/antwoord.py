@@ -513,6 +513,37 @@ def _regel_tekst(r: VastgelegdeRegel) -> str:
     return "\n".join(regels)
 
 
+def _extern_tekst(b: Extern) -> str:
+    regel = (f"[{b.label}]({b.link})" if b.link else b.label) + (
+        f" ({', '.join(x for x in (b.soort_stuk, b.datum) if x)})" if b.soort_stuk or b.datum else "")
+    # De statusregel en een ingetrokken standpunt staan vóór de passages: de lezer weet eerst wat de bron is.
+    vooraf = [f"*{b.status_regel}*"] if b.status_regel else []
+    if b.brontype == "standpunt" and b.status in ("ingetrokken", "vervallen"):
+        door = ", ".join(x.upper() for x in b.vervangen_door)
+        vooraf.append(f"**Dit standpunt is {b.status} en is geen geldend beleid" + (f"; ingetrokken door {door}" if door
+                                                                                   else "") + ".**")
+    # De kern staat onder een kop met het stuk, zodat de toetsen op een stuk (`gelezen.per_stuk`) weten waarover hij gaat.
+    if b.kern:
+        vooraf.append(f"**{b.label}**" + ("" if b.id in b.label else f" ({b.id})") + f"\n{b.kern}")
+    return "\n\n".join([*vooraf, *(f'> "{p.tekst}"' + (f" ({p.plek})" if p.plek else "") for p in b.passages)]) \
+        + f"\n\n{regel}"
+
+
+def _stukken_tekst(b: Stukken) -> str:
+    def regel(x: Stuk) -> str:
+        naam = f"[{x.label}]({x.link})" if x.link else x.label
+        wat = " · ".join(v for v in (x.soort, x.datum) if v)
+        geen = f" ({x.zonder_tekst or 'geen tekst bij de bron'})" if not x.leesbaar else ""
+        return f"- {naam}{' · ' + wat if wat else ''}{': ' + x.titel if x.titel else ''}{geen}{gezamenlijk_tekst(x.gezamenlijk)}"
+    # Het totaal staat er ook als alles getoond is: "hoeveel stukken zitten er in dossier 33755?" kreeg anders een
+    # lijst zonder getal (ronde 1 Kamerstukken, 11 nov 2026, K25).
+    aantal = ("" if not b.totaal else f"{len(b.items)} van de {getal(b.totaal)} stukken." if b.totaal > len(b.items)
+              else f"{getal(b.totaal)} {'stuk' if b.totaal == 1 else 'stukken'}.")
+    voet = " ".join(v for v in (b.zoekvraag, aantal) if v)
+    lijst = "\n".join(regel(x) for x in b.items) + (f"\n\n{voet}" if voet else "")
+    return f"{telling_tekst(b.telling)}\n\n{lijst}" if b.telling else lijst
+
+
 def _blok_tekst(b: BaseModel) -> str:
     if isinstance(b, Definities):
         return "\n\n".join(
@@ -540,32 +571,9 @@ def _blok_tekst(b: BaseModel) -> str:
     if isinstance(b, Twijfel):
         return "\n".join(f"- {p}" for p in b.punten)
     if isinstance(b, Extern):
-        regel = (f"[{b.label}]({b.link})" if b.link else b.label) + (
-            f" ({', '.join(x for x in (b.soort_stuk, b.datum) if x)})" if b.soort_stuk or b.datum else "")
-        # De statusregel en een ingetrokken standpunt staan vóór de passages: de lezer weet eerst wat de bron is.
-        vooraf = [f"*{b.status_regel}*"] if b.status_regel else []
-        if b.brontype == "standpunt" and b.status in ("ingetrokken", "vervallen"):
-            door = ", ".join(x.upper() for x in b.vervangen_door)
-            vooraf.append(f"**Dit standpunt is {b.status} en is geen geldend beleid" + (f"; ingetrokken door {door}" if door
-                                                                                       else "") + ".**")
-        # De kern staat onder een kop met het stuk, zodat de toetsen op een stuk (`gelezen.per_stuk`) weten waarover hij gaat.
-        if b.kern:
-            vooraf.append(f"**{b.label}**" + ("" if b.id in b.label else f" ({b.id})") + f"\n{b.kern}")
-        return "\n\n".join([*vooraf, *(f'> "{p.tekst}"' + (f" ({p.plek})" if p.plek else "") for p in b.passages)]) \
-            + f"\n\n{regel}"
+        return _extern_tekst(b)
     if isinstance(b, Stukken):
-        def regel(x: Stuk) -> str:
-            naam = f"[{x.label}]({x.link})" if x.link else x.label
-            wat = " · ".join(v for v in (x.soort, x.datum) if v)
-            geen = f" ({x.zonder_tekst or 'geen tekst bij de bron'})" if not x.leesbaar else ""
-            return f"- {naam}{' · ' + wat if wat else ''}{': ' + x.titel if x.titel else ''}{geen}{gezamenlijk_tekst(x.gezamenlijk)}"
-        # Het totaal staat er ook als alles getoond is: "hoeveel stukken zitten er in dossier 33755?" kreeg anders een
-        # lijst zonder getal (ronde 1 Kamerstukken, 11 nov 2026, K25).
-        aantal = ("" if not b.totaal else f"{len(b.items)} van de {getal(b.totaal)} stukken." if b.totaal > len(b.items)
-                  else f"{getal(b.totaal)} {'stuk' if b.totaal == 1 else 'stukken'}.")
-        voet = " ".join(v for v in (b.zoekvraag, aantal) if v)
-        lijst = "\n".join(regel(x) for x in b.items) + (f"\n\n{voet}" if voet else "")
-        return f"{telling_tekst(b.telling)}\n\n{lijst}" if b.telling else lijst
+        return _stukken_tekst(b)
     if isinstance(b, Contenttoets):
         return _toets_tekst(b)
     if isinstance(b, Leemte):

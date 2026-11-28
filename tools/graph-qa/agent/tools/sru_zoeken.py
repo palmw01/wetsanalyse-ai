@@ -10,7 +10,8 @@ import re
 from collections.abc import Callable
 from typing import Any
 
-from ..resultaat import BUDGET, TeGroot, compact, resultaat
+from ..resultaat import BUDGET, TeGroot, compact, fout, resultaat
+from .zoekfilters import datum
 
 WOORD_RE = re.compile(r"[0-9A-Za-zÀ-ÿ]{3,}")
 MAX_WOORDEN = 6
@@ -21,6 +22,50 @@ LIMIT = 25
 OP_VOLGORDE = {"nieuwste": " sortBy dt.date/sort.descending dt.identifier/sort.ascending",
                "oudste": " sortBy dt.date/sort.ascending dt.identifier/sort.ascending"}
 _ZINSDEEL_RE = re.compile(r'"([^"]*)"|[„“]([^”]*)”')
+
+
+# --- de toetsen van een zoekvraag ---------------------------------------------------------------------------------
+# Wat de zoektools van Kamerstukken en Staatsblad en Staatscourant allebei toetsen, met dezelfde melding. Een toets geeft
+# de fout voor het model, of '' als het argument klopt.
+
+def eerste_fout(*toetsen: Callable[[], str]) -> str:
+    """De fout van de eerste toets die faalt, in deze volgorde; '' als ze allemaal kloppen."""
+    return next((f for toets in toetsen if (f := toets())), "")
+
+
+def toets_periode(vanaf: str, tot: str) -> str | tuple[str, str]:
+    """(vanaf, tot) als datums (`zoekfilters.datum`), of de fout: een datum in een andere vorm, of vanaf na tot."""
+    try:
+        begin = datum(vanaf, eind=False) if vanaf else ""
+        eind = datum(tot, eind=True) if tot else ""
+    except ValueError:
+        return fout("ongeldige_datum", "geef een datum als JJJJ-MM-DD, JJJJ-MM of JJJJ, bijvoorbeeld "
+                    "{\"vanaf\": \"2024\", \"tot\": \"2024-06-30\"}.")
+    if begin and eind and begin > eind:
+        return fout("ongeldige_datum", "'vanaf' ligt na 'tot'; bijvoorbeeld {\"vanaf\": \"2023\", \"tot\": \"2024\"}.")
+    return begin, eind
+
+
+def toets_aantal(aantal: Any) -> str:
+    if aantal is not None and (not isinstance(aantal, int) or isinstance(aantal, bool) or not 1 <= aantal <= LIMIT):
+        return fout("ongeldig_aantal", f"'aantal' is een getal van 1 tot {LIMIT}, bijvoorbeeld {{\"aantal\": 10}}.")
+    return ""
+
+
+def toets_tekst(tekst: str, voorbeeld: str) -> str:
+    """Een tekstfilter heeft één tot `MAX_WOORDEN` woorden; `voorbeeld` staat in de melding."""
+    if tekst and not 0 < tekst_woorden(tekst) <= MAX_WOORDEN:
+        return fout("ongeldige_tekst", f"geef één tot {MAX_WOORDEN} woorden van minstens drie letters, bijvoorbeeld "
+                    f"{{\"tekst\": \"{voorbeeld}\"}}.")
+    return ""
+
+
+def toets_relevantie(volgorde: str, gezocht: bool) -> str:
+    """Relevantie vraagt woorden om op te rangschikken."""
+    if volgorde == "relevantie" and not gezocht:
+        return fout("ongeldige_volgorde", "relevantie gaat over woorden: geef 'woorden' of 'tekst', of kies een datum, "
+                    "bijvoorbeeld {\"volgorde\": \"nieuwste\"}.")
+    return ""
 
 
 def cql_woorden(woorden: str, *, zonder: str = "geef woorden van minstens drie letters") -> str:

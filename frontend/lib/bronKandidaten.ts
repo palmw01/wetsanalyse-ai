@@ -93,43 +93,39 @@ export function plekNaam(iri: string, labels: Map<string, string> = new Map()): 
 
 /** Het bewijs van één methode in gewone woorden. `labels`: bron-IRI → naam (de selecties). */
 export function bewijsZin(b: KandidaatBewijs, labels: Map<string, string> = new Map()): string {
-  const vanuit = plekNaam(b.vanuit, labels);
-  const d = b.detail ?? {};
-  switch (b.methode) {
-    case "overzicht":
-      return d.onderwerp ? `in het overzicht op “${d.onderwerp}”` : "in het overzicht op de analysevraag";
-    case "deelvraag":
-      return d.vraag ? `gevonden bij de deelvraag “${d.vraag}”` : "gevonden bij een deelvraag";
-    case "verwijzing_uit":
-      return `verwezen vanuit ${vanuit || "de kern"}${d.anker ? ` (“${d.anker}”)` : ""} – ${FUNCTIE_LABEL[d.functie ?? "onbekend"] ?? d.functie}`;
-    case "verwijzing_in":
-      return `verwijst naar ${vanuit || "de kern"}${d.anker ? ` (“${d.anker}”)` : ""}`;
-    case "definitie":
-      return `definieert “${d.begrip ?? "?"}”${vanuit ? `, dat in ${vanuit} staat` : ""}`;
-    case "opschrift":
-      return `opschrift “${d.opschrift ?? "?"}”${vanuit ? `, waarvan ${vanuit} de woorden noemt` : ""}`;
-    case "lid_verwijzing":
-      return d.richting === "de kern noemt het"
-        ? `genoemd in ${vanuit || "de kern"}${d.anker ? ` (“${d.anker}”)` : ""}`
-        : `noemt ${vanuit || "de kern"}${d.anker ? ` (“${d.anker}”)` : ""}`;
-    case "beleidsregel":
-      return d.grond === "noemt de kern"
-        ? `beleidsregel die ${vanuit || "de kern"} noemt`
-        : `beleidsregel met opschrift “${d.opschrift ?? "?"}”${vanuit ? `, waarvan ${vanuit} de woorden noemt` : ""}`;
-    case "artikelleden":
-      return `staat in hetzelfde artikel als ${vanuit || "de kern"}`;
-    case "opbouw":
-      return `staat in hetzelfde deel als ${vanuit || "de kern"}`;
-    case "gelijkenis":
-      return `lijkt qua tekst op ${vanuit || "de kern"} (zwak signaal)`;
-    case "genoemd":
-      return `zelf genoemd${d.tekst ? ` (“${d.tekst}”)` : ""}`;
-    case "grondslag":
-      return `grondslag van “${d.gebeurtenis ?? "de gebeurtenis"}”${d.kop ? ` in ${d.kop}` : ""}${d.signaal ? ` (${d.signaal})` : ""}`;
-    default:
-      return b.methode;
-  }
+  const zin = BEWIJS_ZINNEN.get(b.methode);
+  return zin ? zin(b.detail ?? {}, plekNaam(b.vanuit, labels)) : b.methode;
 }
+
+type BewijsDetail = NonNullable<KandidaatBewijs["detail"]>;
+
+/** De vindplaats waarvandaan het bewijs komt, of "de kern" als die er niet is. */
+const ofKern = (vanuit: string) => vanuit || "de kern";
+/** ` (“<anker>”)` als het bewijs een anker heeft. */
+const metAnker = (d: BewijsDetail) => (d.anker ? ` (“${d.anker}”)` : "");
+const opschriftZin = (d: BewijsDetail, vanuit: string) =>
+  `opschrift “${d.opschrift ?? "?"}”${vanuit ? `, waarvan ${vanuit} de woorden noemt` : ""}`;
+
+/** Per methode de zin; een methode die er niet in staat, verschijnt als zichzelf. */
+const BEWIJS_ZINNEN = new Map<string, (d: BewijsDetail, vanuit: string) => string>([
+  ["overzicht", (d) => (d.onderwerp ? `in het overzicht op “${d.onderwerp}”` : "in het overzicht op de analysevraag")],
+  ["deelvraag", (d) => (d.vraag ? `gevonden bij de deelvraag “${d.vraag}”` : "gevonden bij een deelvraag")],
+  ["verwijzing_uit", (d, vanuit) =>
+    `verwezen vanuit ${ofKern(vanuit)}${metAnker(d)} – ${FUNCTIE_LABEL[d.functie ?? "onbekend"] ?? d.functie}`],
+  ["verwijzing_in", (d, vanuit) => `verwijst naar ${ofKern(vanuit)}${metAnker(d)}`],
+  ["definitie", (d, vanuit) => `definieert “${d.begrip ?? "?"}”${vanuit ? `, dat in ${vanuit} staat` : ""}`],
+  ["opschrift", opschriftZin],
+  ["lid_verwijzing", (d, vanuit) =>
+    `${d.richting === "de kern noemt het" ? "genoemd in" : "noemt"} ${ofKern(vanuit)}${metAnker(d)}`],
+  ["beleidsregel", (d, vanuit) =>
+    d.grond === "noemt de kern" ? `beleidsregel die ${ofKern(vanuit)} noemt` : `beleidsregel met ${opschriftZin(d, vanuit)}`],
+  ["artikelleden", (_, vanuit) => `staat in hetzelfde artikel als ${ofKern(vanuit)}`],
+  ["opbouw", (_, vanuit) => `staat in hetzelfde deel als ${ofKern(vanuit)}`],
+  ["gelijkenis", (_, vanuit) => `lijkt qua tekst op ${ofKern(vanuit)} (zwak signaal)`],
+  ["genoemd", (d) => `zelf genoemd${d.tekst ? ` (“${d.tekst}”)` : ""}`],
+  ["grondslag", (d) =>
+    `grondslag van “${d.gebeurtenis ?? "de gebeurtenis"}”${d.kop ? ` in ${d.kop}` : ""}${d.signaal ? ` (${d.signaal})` : ""}`],
+]);
 
 /** Open voorstellen eerst, dan sterkste rol, dan meeste bewijs – zoals de api ze geeft, maar stabiel
  *  na een besluit. */

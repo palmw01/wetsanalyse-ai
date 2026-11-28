@@ -70,27 +70,31 @@ export function plaatsKort(plaats: readonly Deel[]): string {
  *  `bronmodel.vindplaats`) als de bron alleen een staart gaf; de regeling is de citeertitel, anders het BWB-id. */
 export function herkomstVan(b: HerkomstBron): Herkomst {
   const vp = vindplaatsVan(b.iri);
-  const bwb = vp?.bwb_id ?? "";
+  const { bepaling, regeling } = bepalingEnRegelingVan(b, vp);
+  const jci = b.jci ? normaliseerJci(b.jci) : "";
+  return {
+    bepaling,
+    regeling: regeling === bepaling ? "" : regeling,
+    bwb_id: vp?.bwb_id ?? "",
+    plek: plaatsKort(b.plaats ?? []),
+    plekVoluit: plaatsZin(b.plaats ?? []),
+    stand: b.geldig_vanaf ?? undefined,
+    href: bronHref(jci || b.url || b.iri),
+  };
+}
+
+/** De bepaling en de regeling uit het label, de IRI en wat de bron als regeling meegaf. */
+function bepalingEnRegelingVan(b: HerkomstBron, vp: ReturnType<typeof vindplaatsVan>): { bepaling: string; regeling: string } {
   // Een label dat de regeling al draagt ("Invorderingswet 1990 – Artikel 9, Lid 1"): splitsen, niet herhalen.
   const gesplitst = bepalingEnRegeling((b.label ?? "").trim());
   // Of het volle label van een chip ("Artikel 9, lid 2, Invorderingswet 1990"): het pad uit de IRI, en de rest is de regeling.
   const uitIri = vp?.label ?? "";
   const staart = uitIri && gesplitst.bepaling.toLowerCase().startsWith(`${uitIri.toLowerCase()}, `)
     ? gesplitst.bepaling.slice(uitIri.length + 2).trim() : "";
-  const regeling = (b.regeling ?? "").trim() || gesplitst.regeling || staart || bwb;
+  const regeling = (b.regeling ?? "").trim() || gesplitst.regeling || staart || (vp?.bwb_id ?? "");
   // Een kaal label ("Lid 2", "Onderdeel –", "Onderdeel c.") wordt de plek uit de IRI; een eigen naam blijft (`bepalingLabel`).
   const eigen = staart ? uitIri : bepalingLabel(b.iri, gesplitst.bepaling);
-  const bepaling = eigen || regeling || b.iri;
-  const jci = b.jci ? normaliseerJci(b.jci) : "";
-  return {
-    bepaling,
-    regeling: regeling === bepaling ? "" : regeling,
-    bwb_id: bwb,
-    plek: plaatsKort(b.plaats ?? []),
-    plekVoluit: plaatsZin(b.plaats ?? []),
-    stand: b.geldig_vanaf ?? undefined,
-    href: bronHref(jci || b.url || b.iri),
-  };
+  return { bepaling: eigen || regeling || b.iri, regeling };
 }
 
 /** Het label van een bepaling: `kort` alleen de bepaling, `vol` met de regeling erachter ("Artikel 9, lid 2,

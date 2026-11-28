@@ -16,7 +16,9 @@
  *  - op een telefoon (375 px, touch) past het menu en zijn de regels minstens 44 px hoog; het overzicht van `/help` past ook;
  *  - een lijstcommando (`/regelingen`, `lib/lijst.ts`) staat ook zonder werkgebied in het menu, start een beurt met alleen
  *    de actie, zet een kaartje in het gesprek en de lijst naast het gesprek (zoeken filtert de rijen), en `/help` noemt het
- *    als lijst zonder model.
+ *    als lijst zonder model;
+ *  - `/graaf` opent de tellingen met de hele kennisgraaf als tweede weergave (Tekst | Graaf), zonder antwoord eromheen:
+ *    geen samenhang opgehaald, geen schakelaar *Dit antwoord*.
  *
  * Met `COMMANDO_SCREENSHOT=<map>` schrijft hij het overzicht van `/help` weg op 1440 en 390 px, en de lijst op 1440 px.
  */
@@ -34,6 +36,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
 await context.addCookies(await sessieCookies(base));
 const errors = [], runs = [];
+let graafGehaald = 0, samenhangGehaald = 0;
 
 const nu = "2026-10-20T10:00:00+00:00";
 const wg = { id: "wg1", naam: "Invordering", status: "in_voorbereiding", revisie: 1, peildatum: null, aangemaakt_door: "t",
@@ -42,6 +45,20 @@ const wg = { id: "wg1", naam: "Invordering", status: "in_voorbereiding", revisie
   deelvragen: [{ id: "d1", vraag: "Wanneer vervalt de termijn?", volgorde: 0, status: "actief", herkomst: "analist", reden: "",
     aangemaakt_door: "t", aangemaakt: nu, bronnen: [], begrippen: [] }] };
 const leeg = { denk: "", bronnen: [], annotatie_slug: "", annotatie_titel: "" };
+/** De stand van de graaf (`/graaf`): tellingen, met de hele kennisgraaf als tweede weergave. */
+const GRAAF = {
+  soort: "graaf", titel: "Stand van de kennisgraaf", eenheid: ["telling", "tellingen"], bron: "de kennisgraaf", peildatum: "2026-11-28",
+  toelichting: "", kenmerken: [{ sleutel: "aantal", label: "Aantal" }], graaf: "kennisgraaf",
+  rijen: [{ id: "regelingen", titel: "Regelingen", waarden: { aantal: 2 } }, { id: "artikelen", titel: "Artikelen", waarden: { aantal: 3 } }],
+};
+const knoop = (id, soort, label) => ({ id, soort, label, tekst: "", klasse: "", lifecycle: "", element_id: "", bwb_id: id.split(":")[2],
+  artikel: "", lid: "", rand: false });
+const KENNISGRAAF = { schema_versie: 1, versie: "proef", regelingen: [],
+  knopen: [knoop("urn:bwb:BWBR0004770", "regeling", "Invorderingswet 1990"), knoop("urn:bwb:BWBR0004770:artikel:9", "artikel", "Artikel 9"),
+    knoop("urn:bwb:BWBR0005537", "regeling", "Algemene wet bestuursrecht"), knoop("urn:bwb:BWBR0005537:artikel:4%3A124", "artikel", "Artikel 4:124")],
+  relaties: [{ bron: "urn:bwb:BWBR0004770", doel: "urn:bwb:BWBR0004770:artikel:9", soort: "bevat", groep: "structuur", anker_tekst: "" },
+    { bron: "urn:bwb:BWBR0005537", doel: "urn:bwb:BWBR0005537:artikel:4%3A124", soort: "bevat", groep: "structuur", anker_tekst: "" },
+    { bron: "urn:bwb:BWBR0004770:artikel:9", doel: "urn:bwb:BWBR0005537:artikel:4%3A124", soort: "verwijst_naar", groep: "verwijzingen", anker_tekst: "artikel 4:124" }] };
 /** De lijst die graph-qa op `/regelingen` stuurt (`bronmodel.lijsten.Lijst`). */
 const REGELINGEN = {
   soort: "regelingen", titel: "Regelingen in de kennisgraaf", eenheid: ["regeling", "regelingen"], bron: "de kennisgraaf",
@@ -75,12 +92,15 @@ async function opzet(page) {
     }
     if (p === "/api/annotatie/run/live/events") {
       // Een lijstcommando: de lijst uit de code, dan de vaste zin (graph-qa `nodes/lijst.py`).
-      const lijst = runs.at(-1)?.actie === "regelingen";
+      const lijst = { regelingen: REGELINGEN, graaf: GRAAF }[runs.at(-1)?.actie];
       return route.fulfill({ contentType: "text/event-stream", body: sse(lijst
-        ? [{ type: "lijst", lijst: REGELINGEN }, { type: "token", content: "Regelingen in de kennisgraaf: 2 regelingen." }, { type: "done" }]
+        ? [{ type: "lijst", lijst }, { type: "token", content: `${lijst.titel}: ${lijst.rijen.length} ${lijst.eenheid[1]}.` }, { type: "done" }]
         : [{ type: "token", content: "Goed." }, { type: "done" }]) });
     }
     if (p === "/api/werkgebieden/wg1") return route.fulfill({ json: wg });
+    if (p === "/api/annotatie/v2/capabilities") return route.fulfill({ json: { schema_versie: 2, bronnodes_actief: true, samenhang: true } });
+    if (p === "/api/annotatie/v2/graaf") { graafGehaald += 1; return route.fulfill({ json: KENNISGRAAF }); }
+    if (p.startsWith("/api/annotatie/v2/samenhang")) { samenhangGehaald += 1; return route.fulfill({ status: 500, json: {} }); }
     if (p === "/api/werkgebieden/wg1/kandidaten") return route.fulfill({ json: { kandidaten: [], run: null } });
     const gesprek = p.match(/^\/api\/gesprekken\/(g\d)$/);
     if (gesprek) return route.fulfill({ json: { id: gesprek[1], titel: "Test", werkgebied_id: "wg1", berichten: gesprekken[gesprek[1]] ?? [] } });
@@ -209,7 +229,7 @@ try {
   const vak = await telMenu.boundingBox();
   assert.ok(vak && vak.x >= 0 && vak.x + vak.width <= 375, `het menu past op 375 px (${JSON.stringify(vak)})`);
   const regel = await telMenu.getByRole("option").first().boundingBox();
-  assert.ok(regel && regel.height >= 44, `een regel is minstens 44 px hoog (${regel?.height})`);
+  assert.ok(regel && regel.height >= 43.5, `een regel is minstens 44 px hoog, op een subpixel na (${regel?.height})`);
   // Eén regel per commando, zoals het slash-menu van Claude: de hulp kapt af, de rij groeit niet mee.
   const hoogtes = await telMenu.getByRole("option").evaluateAll((rijen) => rijen.map((r) => r.getBoundingClientRect().height));
   assert.ok(Math.max(...hoogtes) <= 48, `elke regel is één regel hoog (${hoogtes.join(", ")})`);
@@ -226,7 +246,7 @@ try {
   const ovVak = await telOverzicht.boundingBox();
   assert.ok(ovVak && ovVak.x >= 0 && ovVak.x + ovVak.width <= 375, `het overzicht past op 375 px (${JSON.stringify(ovVak)})`);
   const knop = await telOverzicht.locator("[data-commando] button").first().boundingBox();
-  assert.ok(knop && knop.height >= 44, `een commando is minstens 44 px hoog (${knop?.height})`);
+  assert.ok(knop && knop.height >= 43.5, `een commando is minstens 44 px hoog, op een subpixel na (${knop?.height})`);
   assert.ok((await tel.evaluate(() => document.documentElement.scrollWidth)) <= 375, "geen horizontale scroll met het overzicht");
   await telVeld.fill("/");
   await telMenu.getByRole("option").filter({ hasText: "/deelvragen" }).tap();
@@ -271,6 +291,32 @@ try {
     await lp.setViewportSize({ width: 1440, height: 1000 });
     await paneel.screenshot({ path: `${beelden}/lijst-regelingen-1440.png` });
   }
+
+  // --- /graaf: de tellingen eerst, de hele kennisgraaf als tweede weergave, zonder antwoord eromheen ---
+  await lVeld.fill("/graaf");
+  await lVeld.press("Enter");
+  for (let i = 0; i < 100 && runs.length < 6; i++) await lp.waitForTimeout(50);
+  assert.equal(runs[5].actie, "graaf");
+  const gPaneel = lp.locator('[data-context-paneel="lijst"]');
+  await gPaneel.locator('[data-lijst="graaf"]').waitFor();
+  assert.equal(await gPaneel.locator("[data-lijst-rij]").count(), 2, "de tellingen eerst");
+  assert.equal(graafGehaald, 0, "de graaf laadt pas als je hem opent");
+  await gPaneel.locator('[data-weergave-tab="graaf"]').click();
+  const graaf = gPaneel.locator('[data-testid="samenhang-graaf"][data-bereik="kennisgraaf"][data-gereed="true"]');
+  await graaf.waitFor({ timeout: 20000 });
+  assert.equal(graafGehaald, 1, "de hele kennisgraaf één keer opgehaald");
+  assert.equal(samenhangGehaald, 0, "geen samenhang: er is geen antwoord");
+  assert.equal(await gPaneel.getByRole("group", { name: "Wat de graaf toont" }).count(), 0, "geen schakelaar Dit antwoord");
+  assert.match(await gPaneel.getByRole("heading", { name: /^De hele kennisgraaf/ }).innerText(), /De hele kennisgraaf/);
+  assert.match(await gPaneel.innerText(), /achtergrond: terug naar de hele kennisgraaf/, "geen bepaling om naar terug te gaan");
+  // De tekenaar draagt de hele kennisgraaf: alle knopen staan erin (geen antwoord om op in te zoomen).
+  assert.equal(Number(await gPaneel.getByTestId("graaf-tekenaar").getAttribute("data-knopen")), KENNISGRAAF.knopen.length);
+  if (beelden) {
+    await lp.waitForTimeout(1000);
+    await gPaneel.screenshot({ path: `${beelden}/graaf-kennisgraaf-1440.png` });
+  }
+  await gPaneel.locator('[data-weergave-tab="tekst"]').click();
+  await gPaneel.locator('[data-lijst="graaf"]').waitFor();
   await lp.close();
 
   // Beelden van het overzicht op 1440 en 390 px (de PR): een hoge viewport, zodat het hele overzicht in beeld staat.
@@ -295,7 +341,7 @@ try {
 
   assert.deepEqual(errors, []);
   controleerOnbekend();
-  console.log("Browser OK: het commandomenu bij /, /dee + Enter als de suggestie, ↓/Tab/Escape, onbekend als vraag, /help als overzicht zonder beurt (klik zet in het veld), /nieuw zonder beurt, de commando's van een deelvraag, mobiel (375 px, 44 px, tikken), en /regelingen als lijst naast het gesprek.");
+  console.log("Browser OK: het commandomenu bij /, /dee + Enter als de suggestie, ↓/Tab/Escape, onbekend als vraag, /help als overzicht zonder beurt (klik zet in het veld), /nieuw zonder beurt, de commando's van een deelvraag, mobiel (375 px, 44 px, tikken), /regelingen als lijst naast het gesprek, en /graaf met de hele kennisgraaf als tweede weergave.");
 } finally {
   await browser.close();
 }

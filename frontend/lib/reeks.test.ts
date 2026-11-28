@@ -187,3 +187,48 @@ describe("reeksNavigatie", () => {
     expect(reeksNavigatie(speel([START, { type: "opgeslagen", annotatie_doel: { bron_iri: L1 }, onderdeel: L1 }])!, L1)).toBeNull();
   });
 });
+
+describe("reeks – karakterisering", () => {
+  it("elk event van de stroom, ook de randen", () => {
+    const stappen: Record<string, unknown>[] = [
+      { type: "status", onderdeel: L1, message: "te vroeg" },
+      { type: "reeks", fase: "start", run_id: "r", ouder: { bron_iri: ART, label: "Art. 9" },
+        onderdelen: [{ bron_iri: L1, label: "Lid 1" }, { bron_iri: L2 }, { label: "zonder iri" }, null, { bron_iri: L3, label: "" }] },
+      { type: "onderdeel", fase: "start", bron_iri: L1 },
+      { type: "onderdeel", fase: "raar", bron_iri: L1 },
+      { type: "status", onderdeel: L1, message: "Bron" },
+      { type: "reason", onderdeel: L1, content: "denk" },
+      { type: "dekking", onderdeel: L1, dekking: { gedegradeerd: ["a"] } },
+      { type: "dekking", onderdeel: L1, dekking: "geen" },
+      { type: "hergebruik", onderdeel: L1, hergebruik: "kapot" },
+      { type: "opgeslagen", onderdeel: L1, annotatie_doel: { bron_iri: L1, snapshot_id: "s" } },
+      { type: "opgeslagen", onderdeel: L1, annotatie_doel: { label: "geen iri" } },
+      { type: "onderdeel", fase: "eind", bron_iri: L1, uitkomst: "klaar", voorstellen: 4 },
+      { type: "onderdeel", fase: "start", bron_iri: L2 },
+      { type: "error", onderdeel: L2 },
+      { type: "error", onderdeel: "urn:onbekend", message: "x" },
+      { type: "token", onderdeel: L2, content: "x" },
+      { type: "status", message: "zonder onderdeel" },
+      { type: "onderdeel", fase: "eind", bron_iri: L2, uitkomst: "raar", fout: "stuk" },
+      { type: "reeks", fase: "eind", overgeslagen: [L3, L1], reden: "budget_op" },
+    ];
+    const standen: (Reeks | null)[] = [];
+    stappen.reduce<Reeks | null>((r, e) => { const n = verwerkReeksEvent(r, e); standen.push(n); return n; }, null);
+    expect(standen).toMatchSnapshot();
+    expect(verwerkReeksEvent(standen.at(-1)!, { type: "reeks", fase: "eind", reden: "anders" })).toMatchSnapshot();
+  });
+
+  it("de berichten van een reeks, in elke vorm", () => {
+    const b = (index: number, extra: Partial<Bericht> = {}): Bericht => ({
+      rol: "assistant", tekst: "", bronnen: [], annotatie_titel: "", run_id: `r.${index + 1}`,
+      reeks: { run_id: "r", index, totaal: 5, ouder: "Art. 9" }, ...extra,
+    } as Bericht);
+    expect(reeksUitBerichten([
+      { rol: "user", tekst: "vraag" } as Bericht,
+      b(0, { annotatie_doel: { bron_iri: L1, label: "" }, denk: "· a", dekking: { gedegradeerd: ["x"] } } as Partial<Bericht>),
+      b(1, { annotatie_doel: { bron_iri: L2, label: "Lid 2" }, hergebruik: { slug: L2, leden: [], volledig: false, bijgewerkt: "", telling: {} } }),
+      b(2, { tekst: "kapot", annotatie_titel: "Titel" }),
+      b(4, { uitkomst: { status: "mislukt", melding: "Mis." } } as Partial<Bericht>),
+    ])).toMatchSnapshot();
+  });
+});

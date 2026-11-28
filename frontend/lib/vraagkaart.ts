@@ -161,61 +161,79 @@ const STAP_SET = new Set<string>([...STAPPEN, "thema", "samenvatting", "bepaling
   ...SUBAGENT_STAPPEN]);
 const DEELVRAAG_ID = /^[A-Za-z0-9-]{0,64}$/;
 
+type Ruw = Record<string, unknown>;
+/** Een object, of null. */
+const object = (v: unknown): Ruw | null => (v && typeof v === "object" ? v as Ruw : null);
+/** Een positief geheel getal, anders `terug`. */
+const getal = (v: unknown, terug: number) => (typeof v === "number" && Number.isInteger(v) && v > 0 ? v : terug);
+const MODI = new Set<Vraagkaart["modus"]>(["aanvullen", "bronselectie", "begrip", "subagent"]);
+
 /** Streng: een kaartje zonder intake, met een onbekende stap of zonder vraag wordt niet getoond. Liever
  *  geen kaartje dan een kaartje dat een klik naar een niet-bestaande stap stuurt. */
 export function parseVraagkaart(ruw: unknown): Vraagkaart | undefined {
-  if (!ruw || typeof ruw !== "object") return undefined;
-  const r = ruw as Record<string, unknown>;
+  const r = object(ruw);
+  if (!r) return undefined;
   const intake_id = tekst(r.intake_id), stap = tekst(r.stap), vraag = tekst(r.vraag);
   if (!/^[A-Za-z0-9-]{1,64}$/.test(intake_id) || !STAP_SET.has(stap) || !vraag) return undefined;
-  const opties = Array.isArray(r.opties) ? r.opties.flatMap((o): VraagOptie[] => {
-    const x = (o ?? {}) as Record<string, unknown>;
-    return tekst(x.label) && tekst(x.waarde)
-      ? [{ label: tekst(x.label), waarde: tekst(x.waarde), omschrijving: tekst(x.omschrijving),
-          bron: x.bron && typeof x.bron === "object" ? x.bron as Record<string, unknown> : {} }]
-      : [];
-  }) : [];
-  const s = r.samenvatting && typeof r.samenvatting === "object" ? r.samenvatting as Record<string, unknown> : null;
-  const getal = (v: unknown, terug: number) => (typeof v === "number" && Number.isInteger(v) && v > 0 ? v : terug);
-  const d = r.deel && typeof r.deel === "object" ? r.deel as Record<string, unknown> : null;
-  const deel = stap === "bepalingen" && d && typeof d.index === "number" && Number.isInteger(d.index) && d.index >= 0
-    ? { index: d.index, totaal: getal(d.totaal, d.index + 1), deelvraag: tekst(d.deelvraag) || null } : null;
-  const wijzigingen = s && Array.isArray(s.wijzigingen) ? s.wijzigingen.flatMap((w): Wijziging[] => {
-    const x = (w ?? {}) as Record<string, unknown>;
-    return tekst(x.veld) && tekst(x.label)
-      ? [{ veld: tekst(x.veld), label: tekst(x.label), toen: tekst(x.toen), nu: tekst(x.nu) }] : [];
-  }) : [];
+  const s = object(r.samenvatting);
   return {
-    intake_id, stap: stap as IntakeStap, vraag, deel,
-    modus: r.modus === "aanvullen" || r.modus === "bronselectie" || r.modus === "begrip" || r.modus === "subagent"
-      ? r.modus : "samenstellen",
+    intake_id, stap: stap as IntakeStap, vraag, deel: stap === "bepalingen" ? parseDeel(object(r.deel)) : null,
+    modus: MODI.has(r.modus as Vraagkaart["modus"]) ? r.modus as Vraagkaart["modus"] : "samenstellen",
     deelvraag_id: DEELVRAAG_ID.test(tekst(r.deelvraag_id)) ? tekst(r.deelvraag_id) : "",
     soort: r.soort === "samenvatting" ? "samenvatting" : "vraag",
     nr: getal(r.nr, 1), totaal: getal(r.totaal, STAPPEN.length),
     toelichting: tekst(r.toelichting),
-    opties,
+    opties: Array.isArray(r.opties) ? r.opties.flatMap(parseOptie) : [],
     meerkeuze: r.meerkeuze === true,
     vrije_tekst: r.vrije_tekst !== false,
     meer_tekst: r.meer_tekst === true,
-    regel: (() => {
-      const g = r.regel && typeof r.regel === "object" ? r.regel as Record<string, unknown> : null;
-      return g && tekst(g.enkel) ? { enkel: tekst(g.enkel).slice(0, 40), voorbeeld: tekst(g.voorbeeld).slice(0, 200) } : null;
-    })(),
+    regel: parseRegel(object(r.regel)),
     overslaanbaar: r.overslaanbaar === true,
-    vooringevuld: Array.isArray(r.vooringevuld) ? r.vooringevuld.filter((v): v is string => typeof v === "string") : [],
+    vooringevuld: lijst(r.vooringevuld),
     terug: r.terug === true,
     beantwoord: r.beantwoord === true,
     weergave: r.weergave === "paneel" ? "paneel" : "kaart",
-    telling: r.weergave === "paneel" && s ? {
-      kandidaten: typeof s.kandidaten === "number" ? s.kandidaten : 0,
-      opgenomen: typeof s.opgenomen === "number" ? s.opgenomen : 0,
-    } : null,
-    samenvatting: s && r.soort === "samenvatting" ? {
-      naam: tekst(s.naam), aanleiding: tekst(s.aanleiding), context: tekst(s.context), doel: tekst(s.doel),
-      analysevraag: tekst(s.analysevraag), praktijkvoorbeeld: tekst(s.praktijkvoorbeeld),
-      deelvragen: lijst(s.deelvragen), afbakening: tekst(s.afbakening), regelingen: lijst(s.regelingen),
-      gebeurtenis: tekst(s.gebeurtenis), bronnen: lijst(s.bronnen), wijzigingen,
-    } : null,
+    telling: r.weergave === "paneel" && s ? parseTelling(s) : null,
+    samenvatting: s && r.soort === "samenvatting" ? parseSamenvatting(s) : null,
+  };
+}
+
+function parseOptie(o: unknown): VraagOptie[] {
+  const x = object(o) ?? {};
+  return tekst(x.label) && tekst(x.waarde)
+    ? [{ label: tekst(x.label), waarde: tekst(x.waarde), omschrijving: tekst(x.omschrijving), bron: object(x.bron) ?? {} }]
+    : [];
+}
+
+/** Het deel bij de bepalingen (een deelvraag van de reeks). */
+function parseDeel(d: Ruw | null): IntakeDeel | null {
+  if (!d || typeof d.index !== "number" || !Number.isInteger(d.index) || d.index < 0) return null;
+  return { index: d.index, totaal: getal(d.totaal, d.index + 1), deelvraag: tekst(d.deelvraag) || null };
+}
+
+function parseRegel(g: Ruw | null): Regel | null {
+  return g && tekst(g.enkel) ? { enkel: tekst(g.enkel).slice(0, 40), voorbeeld: tekst(g.voorbeeld).slice(0, 200) } : null;
+}
+
+function parseTelling(s: Ruw): NonNullable<Vraagkaart["telling"]> {
+  return {
+    kandidaten: typeof s.kandidaten === "number" ? s.kandidaten : 0,
+    opgenomen: typeof s.opgenomen === "number" ? s.opgenomen : 0,
+  };
+}
+
+function parseWijziging(w: unknown): Wijziging[] {
+  const x = object(w) ?? {};
+  return tekst(x.veld) && tekst(x.label) ? [{ veld: tekst(x.veld), label: tekst(x.label), toen: tekst(x.toen), nu: tekst(x.nu) }] : [];
+}
+
+function parseSamenvatting(s: Ruw): Samenvatting {
+  return {
+    naam: tekst(s.naam), aanleiding: tekst(s.aanleiding), context: tekst(s.context), doel: tekst(s.doel),
+    analysevraag: tekst(s.analysevraag), praktijkvoorbeeld: tekst(s.praktijkvoorbeeld),
+    deelvragen: lijst(s.deelvragen), afbakening: tekst(s.afbakening), regelingen: lijst(s.regelingen),
+    gebeurtenis: tekst(s.gebeurtenis), bronnen: lijst(s.bronnen),
+    wijzigingen: Array.isArray(s.wijzigingen) ? s.wijzigingen.flatMap(parseWijziging) : [],
   };
 }
 
@@ -236,30 +254,43 @@ export function beginstand(k: Vraagkaart): { gekozen: string[]; eigen: string; t
 /** Wat er bij een klik in het gesprek komt te staan: de leesbare weergave van het antwoord. graph-qa
  *  leest de `intake_actie`, niet deze tekst; ze staat er voor de jurist en voor de historie. */
 export function antwoordTekst(k: Vraagkaart, actie: IntakeActie): string {
-  if (actie.actie === "aanmaken") return "Maak het werkgebied aan.";
-  if (actie.actie === "opslaan") return "Sla de wijziging op.";
-  if (actie.actie === "afbreken") {
-    return k.modus === "aanvullen" ? "Stop met aanvullen." : k.modus === "bronselectie" ? "Zet de bronselectie even stil."
-      : k.modus === "begrip" || k.modus === "subagent" ? "Laat maar." : "Stop met samenstellen.";
-  }
-  if (actie.actie === "overslaan") {
+  return (ANTWOORD_TEKST.get(actie.actie) ?? antwoordZin)(k, actie);
+}
+
+/** Het antwoord zelf: de labels van de gekozen opties, en de eigen tekst. */
+function antwoordZin(k: Vraagkaart, actie: IntakeActie): string {
+  const labels = (actie.keuzes ?? []).map((w) => k.opties.find((o) => o.waarde === w)?.label ?? w);
+  const eigen = [...(actie.teksten ?? []), ...(actie.tekst?.trim() ? [actie.tekst.trim()] : [])];
+  return [...labels, ...eigen].join("; ") || "—";
+}
+
+const AFBREKEN_TEKST: Record<Vraagkaart["modus"], string> = {
+  samenstellen: "Stop met samenstellen.",
+  aanvullen: "Stop met aanvullen.",
+  bronselectie: "Zet de bronselectie even stil.",
+  begrip: "Laat maar.",
+  subagent: "Laat maar.",
+};
+
+/** Per actie (behalve het antwoord zelf) de tekst in het gesprek. */
+const ANTWOORD_TEKST = new Map<IntakeActie["actie"], (k: Vraagkaart, actie: IntakeActie) => string>([
+  ["aanmaken", () => "Maak het werkgebied aan."],
+  ["opslaan", () => "Sla de wijziging op."],
+  ["afbreken", (k) => AFBREKEN_TEKST[k.modus]],
+  ["overslaan", (k) => {
     if (k.stap === "bs_gebeurtenis") return "Zonder gebeurtenis verder.";
     return k.modus === "bronselectie" ? "Niets erbij; verder." : "Sla deze vraag over.";
-  }
-  if (actie.actie === "klaar") {
-    return actie.tekst?.trim() || (k.stap === "bs_afhankelijkheden" ? "Klaar; ronden we af." : "Klaar met de kernbepalingen; verder.");
-  }
-  if (actie.actie === "wijzig") {
+  }],
+  ["klaar", (k, actie) =>
+    actie.tekst?.trim() || (k.stap === "bs_afhankelijkheden" ? "Klaar; ronden we af." : "Klaar met de kernbepalingen; verder.")],
+  ["wijzig", (k, actie) => {
     const metDeelvragen = !!k.deel?.deelvraag || !!k.samenvatting?.deelvragen.length;
     if (actie.naar === "bepalingen" && metDeelvragen && typeof actie.naar_deel === "number") {
       return `Terug naar de bepalingen bij deelvraag ${actie.naar_deel + 1}.`;
     }
     return `Terug naar ${STAP_NAAM[actie.naar as IntakeStap] ?? "de vorige vraag"}.`;
-  }
-  const labels = (actie.keuzes ?? []).map((w) => k.opties.find((o) => o.waarde === w)?.label ?? w);
-  const eigen = [...(actie.teksten ?? []), ...(actie.tekst?.trim() ? [actie.tekst.trim()] : [])];
-  return [...labels, ...eigen].join("; ") || "—";
-}
+  }],
+]);
 
 /** Een antwoord-klik: de keuzes, en eigen tekst alleen als die er is. Zonder iets is er geen antwoord.
  *  `teksten` zijn de eigen regels van een kaartje met `meer_tekst`; lege regels tellen niet. */
@@ -385,35 +416,12 @@ export function groepeerVragen<T extends GroepItem>(items: T[], bezig: boolean):
   let huidig: VragenGroep | null = null;
   items.forEach((x, i) => {
     if (x.type === "antwoord" && x.vraagkaart) {
-      const k = x.vraagkaart;
-      if (huidig && huidig.intake_id === k.intake_id) {
-        verborgen.add(x.id);
-        huidig.open = k; huidig.openId = x.id; huidig.denkt = false;
-      } else {
-        huidig = { sleutel: x.id, intake_id: k.intake_id, tekst: (x.tekst ?? "").trim(), paren: [], open: k,
-          openId: x.id, denkt: false };
-        groepen.set(x.id, huidig);
-      }
+      huidig = volgendeVraag(huidig, x, x.vraagkaart, groepen, verborgen);
       return;
     }
     if (x.type === "user" && x.antwoordOp && huidig && huidig.intake_id === x.antwoordOp.intake_id) {
       verborgen.add(x.id);
-      const k = huidig.open;
-      // Terugbladeren is geen antwoord: de vraag waar je naartoe gaat komt als nieuw kaartje. Beantwoord
-      // je een stap opnieuw, dan vervangt dat het eerdere paar en wat erna kwam – de reeks begint daar opnieuw.
-      if (k && x.antwoordOp.actie !== "wijzig") {
-        // Bij de bepalingen is elk deel een eigen vraag: het antwoord op deelvraag 2 vervangt dat op 1 niet.
-        // Bij de bronselectie komt dezelfde stap per deelvraag terug, en ook bij dezelfde deelvraag (verder
-        // onderzoeken): dat is een nieuw antwoord in de reeks, geen vervanging van het vorige.
-        // Een subagent stelt elke vraag één keer, en een volgende ronde is een nieuwe vraag.
-        const eerder = k.modus === "bronselectie" || k.modus === "subagent" ? -1
-          : huidig.paren.findIndex((p) => p.stap === k.stap && p.deel === k.deel?.index);
-        if (eerder >= 0) huidig.paren.splice(eerder);
-        huidig.paren.push({ stap: k.stap, ...(k.deel ? { deel: k.deel.index } : {}),
-          ...(k.deelvraag_id ? { deelvraag_id: k.deelvraag_id } : {}), vraag: k.vraag,
-          antwoord: x.tekst ?? "", overgeslagen: x.antwoordOp.actie === "overslaan" });
-      }
-      huidig.open = undefined; huidig.openId = undefined;
+      verwerkAntwoord(huidig, x.antwoordOp, x.tekst ?? "");
       return;
     }
     if (x.type === "antwoord" && huidig && !huidig.open && bezig && i === items.length - 1) {
@@ -424,6 +432,40 @@ export function groepeerVragen<T extends GroepItem>(items: T[], bezig: boolean):
     huidig = null;
   });
   return { groepen, verborgen };
+}
+
+/** Een Lex-item met een vraagkaart: de volgende vraag van de lopende reeks, of het begin van een nieuwe. */
+function volgendeVraag(huidig: VragenGroep | null, x: GroepItem, k: Vraagkaart, groepen: Map<string, VragenGroep>,
+  verborgen: Set<string>): VragenGroep {
+  if (huidig && huidig.intake_id === k.intake_id) {
+    verborgen.add(x.id);
+    huidig.open = k; huidig.openId = x.id; huidig.denkt = false;
+    return huidig;
+  }
+  const nieuw: VragenGroep = { sleutel: x.id, intake_id: k.intake_id, tekst: (x.tekst ?? "").trim(), paren: [], open: k,
+    openId: x.id, denkt: false };
+  groepen.set(x.id, nieuw);
+  return nieuw;
+}
+
+/** Een antwoord op de open vraag van de reeks: het paar erbij, en de vraag is niet meer open. */
+function verwerkAntwoord(huidig: VragenGroep, op: AntwoordOp, antwoord: string): void {
+  const k = huidig.open;
+  // Terugbladeren is geen antwoord: de vraag waar je naartoe gaat komt als nieuw kaartje. Beantwoord
+  // je een stap opnieuw, dan vervangt dat het eerdere paar en wat erna kwam – de reeks begint daar opnieuw.
+  if (k && op.actie !== "wijzig") {
+    // Bij de bepalingen is elk deel een eigen vraag: het antwoord op deelvraag 2 vervangt dat op 1 niet.
+    // Bij de bronselectie komt dezelfde stap per deelvraag terug, en ook bij dezelfde deelvraag (verder
+    // onderzoeken): dat is een nieuw antwoord in de reeks, geen vervanging van het vorige.
+    // Een subagent stelt elke vraag één keer, en een volgende ronde is een nieuwe vraag.
+    const eerder = k.modus === "bronselectie" || k.modus === "subagent" ? -1
+      : huidig.paren.findIndex((p) => p.stap === k.stap && p.deel === k.deel?.index);
+    if (eerder >= 0) huidig.paren.splice(eerder);
+    huidig.paren.push({ stap: k.stap, ...(k.deel ? { deel: k.deel.index } : {}),
+      ...(k.deelvraag_id ? { deelvraag_id: k.deelvraag_id } : {}), vraag: k.vraag,
+      antwoord, overgeslagen: op.actie === "overslaan" });
+  }
+  huidig.open = undefined; huidig.openId = undefined;
 }
 
 /** Welke Vragen-kaart *Een vraag stellen ›* krijgt: alleen de kaart van de open vraag (`openVraag`), en alleen als

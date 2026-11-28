@@ -89,55 +89,25 @@ def _contenttoets_van(inhoud: dict) -> dict | None:
                 None)
 
 
+def _dump(waarde) -> dict:
+    return waarde.model_dump()
+
+
+#: De velden van een beurt in de JSON-kolom, op volgorde, met hoe ze erin gaan (`None`: zoals ze zijn).
+_VELDEN = (("denk", None), ("bronnen", None), ("annotatie_slug", None), ("annotatie_titel", None), ("hergebruik", None),
+           ("dekking", None), ("overzicht", None), ("lijst", None), ("antwoord", _dump), ("annotatie_doel", _dump),
+           ("tool_executions", None), ("run_id", None), ("reeks", _dump), ("artefact", _dump), ("bevestiging", _dump),
+           ("bevestiging_antwoord", _dump), ("vraagkaart", _dump), ("intake_antwoord", _dump), ("uitkomst", _dump),
+           ("grounding", None), ("contextopbouw", _dump), ("delegaties", list), ("doorgegeven", None))
+
+
 def _inhoud(inv: BerichtInvoer | Bericht) -> dict:
     """De heterogene beurt-payload → de JSON-kolom (weglaten wat leeg is houdt de rij compact)."""
     inhoud: dict = {"tekst": inv.tekst}
-    if inv.denk:
-        inhoud["denk"] = inv.denk
-    if inv.bronnen:
-        inhoud["bronnen"] = inv.bronnen
-    if inv.annotatie_slug:
-        inhoud["annotatie_slug"] = inv.annotatie_slug
-    if inv.annotatie_titel:
-        inhoud["annotatie_titel"] = inv.annotatie_titel
-    if inv.hergebruik:
-        inhoud["hergebruik"] = inv.hergebruik
-    if inv.dekking:
-        inhoud["dekking"] = inv.dekking
-    if inv.overzicht:
-        inhoud["overzicht"] = inv.overzicht
-    if inv.lijst:
-        inhoud["lijst"] = inv.lijst
-    if inv.antwoord:
-        inhoud["antwoord"] = inv.antwoord.model_dump()
-    if inv.annotatie_doel:
-        inhoud["annotatie_doel"] = inv.annotatie_doel.model_dump()
-    if inv.tool_executions:
-        inhoud["tool_executions"] = inv.tool_executions
-    if inv.run_id:
-        inhoud["run_id"] = inv.run_id
-    if inv.reeks:
-        inhoud["reeks"] = inv.reeks.model_dump()
-    if inv.artefact:
-        inhoud["artefact"] = inv.artefact.model_dump()
-    if inv.bevestiging:
-        inhoud["bevestiging"] = inv.bevestiging.model_dump()
-    if inv.bevestiging_antwoord:
-        inhoud["bevestiging_antwoord"] = inv.bevestiging_antwoord.model_dump()
-    if inv.vraagkaart:
-        inhoud["vraagkaart"] = inv.vraagkaart.model_dump()
-    if inv.intake_antwoord:
-        inhoud["intake_antwoord"] = inv.intake_antwoord.model_dump()
-    if inv.uitkomst:
-        inhoud["uitkomst"] = inv.uitkomst.model_dump()
-    if inv.grounding:
-        inhoud["grounding"] = inv.grounding
-    if inv.contextopbouw:
-        inhoud["contextopbouw"] = inv.contextopbouw.model_dump()
-    if inv.delegaties:
-        inhoud["delegaties"] = list(inv.delegaties)
-    if inv.doorgegeven:
-        inhoud["doorgegeven"] = inv.doorgegeven
+    for veld, zet in _VELDEN:
+        waarde = getattr(inv, veld)
+        if waarde:
+            inhoud[veld] = zet(waarde) if zet else waarde
     return inhoud
 
 

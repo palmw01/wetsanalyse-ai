@@ -210,74 +210,89 @@ def bouw_graaf(laag: dict, elementen: list[dict], prov: bool = True, dekking: di
     if relaties:
         _relaties(g, owner, relaties)
     for element in elementen:
-        e = element_iri(element["id"])
-        g.add((e, RDF.type, JAS.Markering))
-        g.add((e, RDF.type, OA.Annotation))
-        g.add((e, JAS.inLaag, owner))
-        for p, value in ((JAS.elementId, element["id"]),
-                         (JAS.lifecycle, element.get("lifecycle", "")),
-                         (JAS.verouderd, bool(element.get("verouderd", False))),
-                         (JAS.tekst, element.get("tekst", "")),
-                         (JAS.toelichting, element.get("toelichting", "")),
-                         (JAS.herkomst, element.get("herkomst", ""))):
-            g.add((e, p, Literal(value)))
-        if element["klasse"]:
-            g.add((e, JAS.klasseNaam, Literal(element["klasse"])))
-            g.add((e, JAS.klasse, klasse_iri(element["klasse"])))
-            g.add((e, OA.motivatedBy, OA.classifying))
-            g.add((e, OA.hasBody, klasse_iri(element["klasse"])))
-        else:
-            # Terugval: geen klasse gekozen. Geen klasseclaim in de graaf – een voorlopige klasse las
-            # als een echte keuze – maar een vraag aan de jurist (W3C `oa:questioning`); de mogelijke
-            # klassen staan als `jas:alternatief`.
-            g.add((e, OA.motivatedBy, OA.questioning))
-        if element.get("aandacht"):
-            g.add((e, JAS.aandacht, Literal(element["aandacht"])))
-        if element.get("jas_subtype"):
-            g.add((e, JAS.subtype, Literal(element["jas_subtype"])))
-        body = BNode()
-        g.add((e, OA.hasBody, body))
-        g.add((body, RDF.type, OA.TextualBody))
-        g.add((body, RDF.value, Literal(element.get("toelichting", ""))))
-        for index, anker in enumerate(element.get("ankers", [])):
-            target, position, quote = BNode(), BNode(), BNode()
-            g.add((e, OA.hasTarget, target))
-            g.add((target, RDF.type, OA.SpecificResource))
-            g.add((target, OA.hasSource, URIRef(anker["bron_iri"])))
-            g.add((target, JAS.volgorde, Literal(index)))
-            g.add((target, JAS.bronHash, Literal(anker["bron_hash"])))
-            g.add((target, JAS.snapshotId, Literal(element.get("snapshot_id", ""))))
-            g.add((target, OA.hasSelector, position))
-            g.add((position, RDF.type, OA.TextPositionSelector))
-            g.add((position, OA.start, Literal(anker["start"])))
-            g.add((position, OA.end, Literal(anker["eind"])))
-            g.add((target, OA.hasSelector, quote))
-            g.add((quote, RDF.type, OA.TextQuoteSelector))
-            g.add((quote, OA.exact, Literal(anker["tekst"])))
-        for alt in element.get("alternatieven") or []:
-            a = BNode()
-            g.add((e, JAS.alternatief, a))
-            g.add((a, RDF.type, JAS.Alternatief))
-            g.add((a, JAS.klasse, klasse_iri(alt.get("klasse", ""))))
-            g.add((a, JAS.klasseNaam, Literal(alt.get("klasse", ""))))
-            if alt.get("motivatie"):
-                g.add((a, JAS.reden, Literal(alt["motivatie"])))
-        spoor = element.get("trace") or {}
-        kandidaat = spoor.get("kandidaat") or {}
-        bron = (kandidaat.get("span") or {}).get("bron_iri", "")
-        for optie in kandidaat.get("spanopties") or []:
-            o = BNode()
-            g.add((e, JAS.grensoptie, o))
-            g.add((o, RDF.type, JAS.Grensoptie))
-            g.add((o, JAS.soort, Literal(optie.get("soort", ""))))
-            g.add((o, JAS.start, Literal(int(optie["start"]))))
-            g.add((o, JAS.eind, Literal(int(optie["eind"]))))
-            if bron:
-                g.add((o, JAS.bron, URIRef(bron)))
-        if prov:
-            _prov(g, e, spoor, element.get("geproduceerd_door") or {})
-        _beoordelingen(g, e, element, spoor)
+        _markering(g, owner, element, prov)
     return g
+
+
+def _markering(g: Graph, owner: URIRef, element: dict, prov: bool) -> None:
+    e = element_iri(element["id"])
+    g.add((e, RDF.type, JAS.Markering))
+    g.add((e, RDF.type, OA.Annotation))
+    g.add((e, JAS.inLaag, owner))
+    for p, value in ((JAS.elementId, element["id"]),
+                     (JAS.lifecycle, element.get("lifecycle", "")),
+                     (JAS.verouderd, bool(element.get("verouderd", False))),
+                     (JAS.tekst, element.get("tekst", "")),
+                     (JAS.toelichting, element.get("toelichting", "")),
+                     (JAS.herkomst, element.get("herkomst", ""))):
+        g.add((e, p, Literal(value)))
+    if element["klasse"]:
+        g.add((e, JAS.klasseNaam, Literal(element["klasse"])))
+        g.add((e, JAS.klasse, klasse_iri(element["klasse"])))
+        g.add((e, OA.motivatedBy, OA.classifying))
+        g.add((e, OA.hasBody, klasse_iri(element["klasse"])))
+    else:
+        # Terugval: geen klasse gekozen. Geen klasseclaim in de graaf – een voorlopige klasse las
+        # als een echte keuze – maar een vraag aan de jurist (W3C `oa:questioning`); de mogelijke
+        # klassen staan als `jas:alternatief`.
+        g.add((e, OA.motivatedBy, OA.questioning))
+    if element.get("aandacht"):
+        g.add((e, JAS.aandacht, Literal(element["aandacht"])))
+    if element.get("jas_subtype"):
+        g.add((e, JAS.subtype, Literal(element["jas_subtype"])))
+    body = BNode()
+    g.add((e, OA.hasBody, body))
+    g.add((body, RDF.type, OA.TextualBody))
+    g.add((body, RDF.value, Literal(element.get("toelichting", ""))))
+    _ankers(g, e, element)
+    _alternatieven(g, e, element)
+    spoor = element.get("trace") or {}
+    _grensopties(g, e, spoor.get("kandidaat") or {})
+    if prov:
+        _prov(g, e, spoor, element.get("geproduceerd_door") or {})
+    _beoordelingen(g, e, element, spoor)
+
+
+def _ankers(g: Graph, e: URIRef, element: dict) -> None:
+    for index, anker in enumerate(element.get("ankers", [])):
+        target, position, quote = BNode(), BNode(), BNode()
+        g.add((e, OA.hasTarget, target))
+        g.add((target, RDF.type, OA.SpecificResource))
+        g.add((target, OA.hasSource, URIRef(anker["bron_iri"])))
+        g.add((target, JAS.volgorde, Literal(index)))
+        g.add((target, JAS.bronHash, Literal(anker["bron_hash"])))
+        g.add((target, JAS.snapshotId, Literal(element.get("snapshot_id", ""))))
+        g.add((target, OA.hasSelector, position))
+        g.add((position, RDF.type, OA.TextPositionSelector))
+        g.add((position, OA.start, Literal(anker["start"])))
+        g.add((position, OA.end, Literal(anker["eind"])))
+        g.add((target, OA.hasSelector, quote))
+        g.add((quote, RDF.type, OA.TextQuoteSelector))
+        g.add((quote, OA.exact, Literal(anker["tekst"])))
+
+
+def _alternatieven(g: Graph, e: URIRef, element: dict) -> None:
+    for alt in element.get("alternatieven") or []:
+        a = BNode()
+        g.add((e, JAS.alternatief, a))
+        g.add((a, RDF.type, JAS.Alternatief))
+        g.add((a, JAS.klasse, klasse_iri(alt.get("klasse", ""))))
+        g.add((a, JAS.klasseNaam, Literal(alt.get("klasse", ""))))
+        if alt.get("motivatie"):
+            g.add((a, JAS.reden, Literal(alt["motivatie"])))
+
+
+def _grensopties(g: Graph, e: URIRef, kandidaat: dict) -> None:
+    bron = (kandidaat.get("span") or {}).get("bron_iri", "")
+    for optie in kandidaat.get("spanopties") or []:
+        o = BNode()
+        g.add((e, JAS.grensoptie, o))
+        g.add((o, RDF.type, JAS.Grensoptie))
+        g.add((o, JAS.soort, Literal(optie.get("soort", ""))))
+        g.add((o, JAS.start, Literal(int(optie["start"]))))
+        g.add((o, JAS.eind, Literal(int(optie["eind"]))))
+        if bron:
+            g.add((o, JAS.bron, URIRef(bron)))
 
 
 def _prov(g: Graph, e: URIRef, spoor: dict, run: dict) -> None:
@@ -288,24 +303,7 @@ def _prov(g: Graph, e: URIRef, spoor: dict, run: dict) -> None:
     IRI's in de vocabulaire), twijfel, resolutie, validatie en de exacte modelvraag. Modelherkomst is
     geen juridische autoriteit; het zegt alleen hoe het voorstel ontstond."""
     if run:
-        r = run_iri(run)
-        g.add((r, RDF.type, PROV.Activity))
-        g.add((r, RDF.type, JAS.AgentRonde))
-        if run.get("model"):
-            agent = URIRef("urn:jas:agent:model:" + quote(str(run["model"]), safe="-_."))
-            g.add((r, PROV.wasAssociatedWith, agent))
-            g.add((agent, RDF.type, PROV.SoftwareAgent))
-            g.add((agent, JAS.modelNaam, Literal(str(run["model"]))))
-        for p, k in ((JAS.agentVersie, "agent_versie"), (JAS.promptHash, "prompt_hash"),
-                     (JAS.methodeVersie, "methode_versie"), (JAS.provider, "provider"), (JAS.modus, "modus")):
-            if run.get(k):
-                g.add((r, p, Literal(str(run[k]))))
-        taal = ((run.get("instellingen") or {}).get("meting") or {}).get("taal_model")
-        if taal:
-            g.add((r, JAS.taalModel, Literal(str(taal))))
-        t = _tijd(run.get("tijd"))
-        if t is not None:
-            g.add((r, PROV.startedAtTime, t))
+        _ronde(g, run)
     if not spoor:
         if run:
             g.add((e, PROV.wasGeneratedBy, run_iri(run)))
@@ -321,16 +319,7 @@ def _prov(g: Graph, e: URIRef, spoor: dict, run: dict) -> None:
     if beslissing.get("door"):
         g.add((activiteit, JAS.beslistDoor, _code_iri("besluit", beslissing["door"])))
     g.add((activiteit, JAS.jasVersie, Literal(str(spoor.get("jas_versie", "")))))
-    kandidaat = spoor.get("kandidaat") or {}
-    for bewijs in kandidaat.get("bewijs") or []:
-        if bewijs.get("code"):
-            g.add((activiteit, JAS.bewijs, _code_iri("code", bewijs["code"])))
-        if bewijs.get("regel"):
-            g.add((activiteit, JAS.regel, _code_iri("regel", bewijs["regel"])))
-        if bewijs.get("detector"):
-            g.add((activiteit, JAS.detector, Literal(str(bewijs["detector"]))))
-    for klasse in kandidaat.get("mogelijke_klassen") or []:
-        g.add((activiteit, JAS.mogelijkeKlasse, klasse_iri(klasse)))
+    _bewijs(g, activiteit, spoor.get("kandidaat") or {})
     for t in spoor.get("twijfel") or []:
         g.add((activiteit, JAS.twijfel, _code_iri("twijfel", t.get("reden", ""))))
     for t in spoor.get("resolutie") or []:
@@ -341,6 +330,40 @@ def _prov(g: Graph, e: URIRef, spoor: dict, run: dict) -> None:
             g.add((activiteit, JAS.validatie, _code_iri("validatie", v["code"])))
     if spoor.get("vraag"):
         g.add((activiteit, JAS.modelvraag, Literal(str(spoor["vraag"]))))
+
+
+def _ronde(g: Graph, run: dict) -> None:
+    """De ronde als `prov:Activity`, met het model als `prov:SoftwareAgent`."""
+    r = run_iri(run)
+    g.add((r, RDF.type, PROV.Activity))
+    g.add((r, RDF.type, JAS.AgentRonde))
+    if run.get("model"):
+        agent = URIRef("urn:jas:agent:model:" + quote(str(run["model"]), safe="-_."))
+        g.add((r, PROV.wasAssociatedWith, agent))
+        g.add((agent, RDF.type, PROV.SoftwareAgent))
+        g.add((agent, JAS.modelNaam, Literal(str(run["model"]))))
+    for p, k in ((JAS.agentVersie, "agent_versie"), (JAS.promptHash, "prompt_hash"),
+                 (JAS.methodeVersie, "methode_versie"), (JAS.provider, "provider"), (JAS.modus, "modus")):
+        if run.get(k):
+            g.add((r, p, Literal(str(run[k]))))
+    taal = ((run.get("instellingen") or {}).get("meting") or {}).get("taal_model")
+    if taal:
+        g.add((r, JAS.taalModel, Literal(str(taal))))
+    t = _tijd(run.get("tijd"))
+    if t is not None:
+        g.add((r, PROV.startedAtTime, t))
+
+
+def _bewijs(g: Graph, activiteit: BNode, kandidaat: dict) -> None:
+    for bewijs in kandidaat.get("bewijs") or []:
+        if bewijs.get("code"):
+            g.add((activiteit, JAS.bewijs, _code_iri("code", bewijs["code"])))
+        if bewijs.get("regel"):
+            g.add((activiteit, JAS.regel, _code_iri("regel", bewijs["regel"])))
+        if bewijs.get("detector"):
+            g.add((activiteit, JAS.detector, Literal(str(bewijs["detector"]))))
+    for klasse in kandidaat.get("mogelijke_klassen") or []:
+        g.add((activiteit, JAS.mogelijkeKlasse, klasse_iri(klasse)))
 
 
 def _beoordelingen(g: Graph, e: URIRef, element: dict, spoor: dict) -> None:
@@ -412,6 +435,31 @@ def _lit(value: Any) -> str:
 
 
 def zoek_query(filters: dict, limit: int = 10001) -> str:
+    clauses = _bron_clausules(filters) + _veld_clausules(filters)
+    text = filters.get("tekst") or filters.get("query")
+    if text:
+        clauses.append(_tekst_clausule(filters, text))
+    # Scope is validated in PostgreSQL against the canonical snapshot. Fetch IDs only;
+    # multi-target annotations cannot multiply rows or split a page.
+    return f'''PREFIX jas: <urn:jas-ns:>
+PREFIX oa: <http://www.w3.org/ns/oa#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX bwb: <urn:bwb-ns:>
+SELECT DISTINCT ?id WHERE {{
+ GRAPH <{REGISTER}> {{ <{SCHEMA}> jas:versie {SCHEMA_VERSIE} . ?laag jas:inGraaf ?g ; jas:revisie ?rev . }}
+ GRAPH ?g {{
+  ?laag jas:revisie ?rev ; jas:status ?laagstatus .
+  ?e a jas:Markering ; jas:inLaag ?laag ; jas:elementId ?id ;
+     jas:lifecycle ?lifecycle ; jas:verouderd ?verouderd ;
+     jas:tekst ?tekst ; jas:toelichting ?toelichting .
+  OPTIONAL {{ ?e jas:klasseNaam ?klasse }}
+  {' '.join(clauses)}
+ }}
+}} ORDER BY ?id LIMIT {max(1, min(10001, int(limit)))}'''
+
+
+def _bron_clausules(filters: dict) -> list[str]:
+    """Waar de markering op ankert: het bereik, de bronnode (met of zonder wat eronder hangt) of de regeling."""
     clauses = []
     if "scoped_nodes" in filters:
         iris = filters["scoped_nodes"]
@@ -437,6 +485,12 @@ def zoek_query(filters: dict, limit: int = 10001) -> str:
         clauses.append("FILTER EXISTS { ?e oa:hasTarget/oa:hasSource ?bron . FILTER("
                        f"STR(?bron) = {_lit('urn:bwb:' + bwb)} || STRSTARTS(STR(?bron), {_lit('urn:bwb:' + bwb + ':')})"
                        ") }")
+    return clauses
+
+
+def _veld_clausules(filters: dict) -> list[str]:
+    """De filters op de velden van de markering en haar herkomst."""
+    clauses = []
     for key, var in (("jas_klassen", "klasse"), ("lifecycle", "lifecycle"),
                      ("laagstatus", "laagstatus")):
         values = filters.get(key) or []
@@ -456,32 +510,17 @@ def zoek_query(filters: dict, limit: int = 10001) -> str:
         clauses.append("FILTER(?verouderd = false)")
     if not filters.get("lifecycle"):
         clauses.append('FILTER(?lifecycle != "rejected")')
-    text = filters.get("tekst") or filters.get("query")
-    if text:
-        field = filters.get("tekstveld", "beide")
-        variables = ["tekst", "toelichting"] if field == "beide" else ["tekst" if field == "citaat" else "toelichting"]
-        if filters.get("match", "bevat") == "exact":
-            expressions = [f"STR(?{v}) = {_lit(text)}" for v in variables]
-        else:
-            expressions = [f"CONTAINS(LCASE(STR(?{v})), LCASE({_lit(text)}))" for v in variables]
-        clauses.append("FILTER(" + " || ".join(expressions) + ")")
-    # Scope is validated in PostgreSQL against the canonical snapshot. Fetch IDs only;
-    # multi-target annotations cannot multiply rows or split a page.
-    return f'''PREFIX jas: <urn:jas-ns:>
-PREFIX oa: <http://www.w3.org/ns/oa#>
-PREFIX prov: <http://www.w3.org/ns/prov#>
-PREFIX bwb: <urn:bwb-ns:>
-SELECT DISTINCT ?id WHERE {{
- GRAPH <{REGISTER}> {{ <{SCHEMA}> jas:versie {SCHEMA_VERSIE} . ?laag jas:inGraaf ?g ; jas:revisie ?rev . }}
- GRAPH ?g {{
-  ?laag jas:revisie ?rev ; jas:status ?laagstatus .
-  ?e a jas:Markering ; jas:inLaag ?laag ; jas:elementId ?id ;
-     jas:lifecycle ?lifecycle ; jas:verouderd ?verouderd ;
-     jas:tekst ?tekst ; jas:toelichting ?toelichting .
-  OPTIONAL {{ ?e jas:klasseNaam ?klasse }}
-  {' '.join(clauses)}
- }}
-}} ORDER BY ?id LIMIT {max(1, min(10001, int(limit)))}'''
+    return clauses
+
+
+def _tekst_clausule(filters: dict, text: str) -> str:
+    field = filters.get("tekstveld", "beide")
+    variables = ["tekst", "toelichting"] if field == "beide" else ["tekst" if field == "citaat" else "toelichting"]
+    if filters.get("match", "bevat") == "exact":
+        expressions = [f"STR(?{v}) = {_lit(text)}" for v in variables]
+    else:
+        expressions = [f"CONTAINS(LCASE(STR(?{v})), LCASE({_lit(text)}))" for v in variables]
+    return "FILTER(" + " || ".join(expressions) + ")"
 
 
 async def zoek_kandidaten(filters: dict) -> dict:

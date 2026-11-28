@@ -238,6 +238,94 @@ def _omschrijving(tekst: str, geraakt: list[str]) -> str:
     return " · ".join(d for d in (begin, raakt) if d)[:300]
 
 
+def _poolzoektermen(graph: GraphPort, deelvraag: str | None, dossier: dict[str, Any], regelingen: list[str],
+                    profiel: Zoekprofiel, wetstermen: list[str] | None):
+    """(vraagtekst, termen, bruggen, wetstermen, gedeelde termen) van `kandidatenpool`; None zonder termen."""
+    vraagtekst = onderwerp_van_deelvraag(deelvraag) if deelvraag else ""
+    termen = _termen(graph, vraagtekst, regelingen, profiel)
+    if not termen:
+        vraagtekst = deelvraag or dossier.get("analysevraag") or dossier.get("naam") or ""
+        termen = _termen(graph, vraagtekst, regelingen, profiel)
+    if not termen:
+        return None
+    bruggen = definitie_bruggen(graph, termen, regelingen, profiel) if profiel.definitie_brug else {}
+    termen = termen + [w for w in bruggen if w not in termen]
+    wet = [w for w in wetstermen or [] if w not in termen]
+    termen = termen + wet
+    gedeeld = gedeelde_termen(termen, dossier.get("deelvragen") or []) if profiel.onderscheidend and deelvraag else []
+    termen = [w for w in termen if w not in gedeeld]
+    return vraagtekst, termen, bruggen, wet, gedeeld
+
+
+def _neem(gevonden: dict[str, dict[str, Any]], geraakte_artikelen: set[str], iri: str, tekst: str, soort: str,
+          bwb: str, citeertitel: str, lijst: str, rang: int, term: str = "", in_bepaling: str | None = None) -> None:
+    """Een treffer bij zijn bepaling in `gevonden`: de tekst, de rang per lijst en de term die hem vond."""
+    if not queries.is_bron_iri(iri):
+        return
+    doel = in_bepaling or _doel_van(iri)
+    k = gevonden.setdefault(doel, {"iri": doel, "bwb_id": bwb or _bwb(doel), "citeertitel": citeertitel,
+                                   "teksten": [], "eigen": "", "rang": {}, "index_termen": [],
+                                   "dossier_index": []})
+    if doel == iri and soort != "Onderdeel":
+        k["eigen"] = k["eigen"] or tekst
+    if tekst and tekst not in k["teksten"]:
+        k["teksten"].append(tekst)
+    k["rang"][lijst] = min(rang, k["rang"].get(lijst, rang))
+    if term and lijst.startswith("dossier:"):
+        if term not in k["dossier_index"]:
+            k["dossier_index"].append(term)
+    elif term and term not in k["index_termen"]:
+        k["index_termen"].append(term)
+    if ":lid:" in doel:
+        geraakte_artikelen.add(doel.split(":lid:", 1)[0])
+
+
+def _lees_lijst(graph: GraphPort, treffers: list[tuple], soorten: Any, lijst: str, query: str, bwb: str | None,
+                term: str = "", soort_van_query: str = "") -> None:
+    """De treffers van één zoeklijst, met hun rang in die lijst, achter `treffers`."""
+    rang = 0
+    for r in _rijen(graph, query):
+        if bwb and r.get("bwbId") != bwb:
+            continue
+        soort = r.get("soort") or soort_van_query
+        if soort and soort not in soorten:
+            continue
+        rang += 1
+        treffers.append((r["node"], r.get("tekst", ""), soort, r.get("bwbId", ""), r.get("citeertitel", ""),
+                         lijst, rang, term))
+
+
+def _indextreffers(graph: GraphPort, bereik: list[Any], soorten: Any, termen: list[str], lemma: dict[str, str],
+                   profiel: Zoekprofiel, dossiertermen: list[str]) -> list[tuple]:
+    """De treffers uit de index per regeling (alle termen, per term, per dossierterm) en de definities van de
+    eerste termen. Een haperende graaf werpt; de aanroeper vangt."""
+    treffers: list[tuple] = []
+    for bwb in bereik:
+        for soort in soorten:
+            _lees_lijst(graph, treffers, soorten, f"alle:{bwb}:{soort}",
+                        queries.fts(_lucene(termen, lemma, profiel), limit=MAX_TREFFERS, bwb_id=bwb, soort=soort),
+                        bwb, soort_van_query=soort)
+        if profiel.per_term:
+            for term in termen:
+                _lees_lijst(graph, treffers, soorten, f"term:{bwb}:{term}",
+                            queries.fts("tekst:" + _term_lucene(term, lemma.get(term, ""), profiel),
+                                        limit=MAX_TREFFERS, bwb_id=bwb), bwb, term)
+        if profiel.dossier_lijsten:
+            for term in dossiertermen:
+                _lees_lijst(graph, treffers, soorten, f"dossier:{bwb}:{term}",
+                            queries.fts("tekst:" + _term_lucene(term, "", profiel), limit=MAX_TREFFERS, bwb_id=bwb),
+                            bwb, term)
+    for term in termen[:4]:
+        rang = 0
+        for r in _rijen(graph, queries.definities_van(term)):
+            if bereik != [None] and r.get("bwbId") not in bereik:
+                continue
+            rang += 1
+            treffers.append((r["node"], r.get("tekst", ""), "Definitie", r.get("bwbId", ""),
+                             r.get("citeertitel", ""), f"definitie:{term}", rang, ""))
+    return treffers
+
+
 def kandidatenpool(graph: GraphPort, *, regelingen: list[str], deelvraag: str | None,
                    dossier: dict[str, Any], profiel: Zoekprofiel = STANDAARD_PROFIEL,
                    wetstermen: list[str] | None = None) -> dict[str, Any] | None:
@@ -252,19 +340,9 @@ def kandidatenpool(graph: GraphPort, *, regelingen: list[str], deelvraag: str | 
 
     `wetstermen` (`Zoekprofiel.wetstermen`, uit `wetstermen.wetstermen`) zijn de woorden van de wet bij deze deelvraag:
     ze zoeken als gewone termen mee, na de termen van de deelvraag zelf, en de pool zegt ze in `wetstermen`."""
-    vraagtekst = onderwerp_van_deelvraag(deelvraag) if deelvraag else ""
-    termen = _termen(graph, vraagtekst, regelingen, profiel)
-    if not termen:
-        vraagtekst = deelvraag or dossier.get("analysevraag") or dossier.get("naam") or ""
-        termen = _termen(graph, vraagtekst, regelingen, profiel)
-    if not termen:
+    if (gezocht := _poolzoektermen(graph, deelvraag, dossier, regelingen, profiel, wetstermen)) is None:
         return None
-    bruggen = definitie_bruggen(graph, termen, regelingen, profiel) if profiel.definitie_brug else {}
-    termen = termen + [w for w in bruggen if w not in termen]
-    wet = [w for w in wetstermen or [] if w not in termen]
-    termen = termen + wet
-    gedeeld = gedeelde_termen(termen, dossier.get("deelvragen") or []) if profiel.onderscheidend and deelvraag else []
-    termen = [w for w in termen if w not in gedeeld]
+    vraagtekst, termen, bruggen, wet, gedeeld = gezocht
     velden = DOSSIERVELDEN_ALLE if profiel.dossier_velden else DOSSIERVELDEN
     alle_dossiertermen = zoektermen(" ".join(str(dossier.get(k) or "") for k in velden))[:MAX_DOSSIERTERMEN]
     dossiertermen = list(dict.fromkeys([*gedeeld, *(w for w in zoektermen(" ".join(str(dossier.get(k) or "")
@@ -274,65 +352,8 @@ def kandidatenpool(graph: GraphPort, *, regelingen: list[str], deelvraag: str | 
     lemma = lemmas(vraagtekst, termen) if profiel.lemma else {}
     soorten = SOORTEN if profiel.divisies else SOORTEN[:3]
 
-    gevonden: dict[str, dict[str, Any]] = {}
-    geraakte_artikelen: set[str] = set()
-
-    def neem(iri: str, tekst: str, soort: str, bwb: str, citeertitel: str, lijst: str, rang: int,
-             term: str = "", in_bepaling: str | None = None) -> None:
-        if not queries.is_bron_iri(iri):
-            return
-        doel = in_bepaling or _doel_van(iri)
-        k = gevonden.setdefault(doel, {"iri": doel, "bwb_id": bwb or _bwb(doel), "citeertitel": citeertitel,
-                                       "teksten": [], "eigen": "", "rang": {}, "index_termen": [],
-                                       "dossier_index": []})
-        if doel == iri and soort != "Onderdeel":
-            k["eigen"] = k["eigen"] or tekst
-        if tekst and tekst not in k["teksten"]:
-            k["teksten"].append(tekst)
-        k["rang"][lijst] = min(rang, k["rang"].get(lijst, rang))
-        if term and lijst.startswith("dossier:"):
-            if term not in k["dossier_index"]:
-                k["dossier_index"].append(term)
-        elif term and term not in k["index_termen"]:
-            k["index_termen"].append(term)
-        if ":lid:" in doel:
-            geraakte_artikelen.add(doel.split(":lid:", 1)[0])
-
-    treffers: list[tuple] = []
-
-    def lees(lijst: str, query: str, bwb: str | None, term: str = "", soort_van_query: str = "") -> None:
-        rang = 0
-        for r in _rijen(graph, query):
-            if bwb and r.get("bwbId") != bwb:
-                continue
-            soort = r.get("soort") or soort_van_query
-            if soort and soort not in soorten:
-                continue
-            rang += 1
-            treffers.append((r["node"], r.get("tekst", ""), soort, r.get("bwbId", ""), r.get("citeertitel", ""),
-                             lijst, rang, term))
-
     try:
-        for bwb in bereik:
-            for soort in soorten:
-                lees(f"alle:{bwb}:{soort}", queries.fts(_lucene(termen, lemma, profiel), limit=MAX_TREFFERS,
-                                                         bwb_id=bwb, soort=soort), bwb, soort_van_query=soort)
-            if profiel.per_term:
-                for term in termen:
-                    lees(f"term:{bwb}:{term}", queries.fts("tekst:" + _term_lucene(term, lemma.get(term, ""), profiel),
-                                                           limit=MAX_TREFFERS, bwb_id=bwb), bwb, term)
-            if profiel.dossier_lijsten:
-                for term in dossiertermen:
-                    lees(f"dossier:{bwb}:{term}", queries.fts("tekst:" + _term_lucene(term, "", profiel),
-                                                              limit=MAX_TREFFERS, bwb_id=bwb), bwb, term)
-        for term in termen[:4]:
-            rang = 0
-            for r in _rijen(graph, queries.definities_van(term)):
-                if bereik != [None] and r.get("bwbId") not in bereik:
-                    continue
-                rang += 1
-                treffers.append((r["node"], r.get("tekst", ""), "Definitie", r.get("bwbId", ""),
-                                 r.get("citeertitel", ""), f"definitie:{term}", rang, ""))
+        treffers = _indextreffers(graph, bereik, soorten, termen, lemma, profiel, dossiertermen)
     except Exception:  # noqa: BLE001 – een haperende graaf geeft geen opties, geen crash van de intake
         logger.warning("bepalingen zoeken faalde", extra={"categorie": "technisch"}, exc_info=True)
         return None
@@ -347,8 +368,10 @@ def kandidatenpool(graph: GraphPort, *, regelingen: list[str], deelvraag: str | 
 
         onderdelen = [t[0] for t in treffers if t[2] in ("Onderdeel", "Definitie")]
         bepaling = {iri: p["bepaling"] for iri, p in plekken(graph, onderdelen).items() if p.get("bepaling")}
+    gevonden: dict[str, dict[str, Any]] = {}
+    geraakte_artikelen: set[str] = set()
     for iri, tekst, soort, bwb, citeertitel, lijst, rang, term in treffers:
-        neem(iri, tekst, soort, bwb, citeertitel, lijst, rang, term, bepaling.get(iri))
+        _neem(gevonden, geraakte_artikelen, iri, tekst, soort, bwb, citeertitel, lijst, rang, term, bepaling.get(iri))
 
     return {"termen": termen, "dossiertermen": dossiertermen, "alle_dossiertermen": alle_dossiertermen,
             "bereik": bereik, "gevonden": gevonden, "geraakte_artikelen": geraakte_artikelen, "lemma": lemma,

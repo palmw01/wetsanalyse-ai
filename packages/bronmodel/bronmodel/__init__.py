@@ -382,8 +382,8 @@ def _vast(n: dict) -> dict:
     return {k: v for k, v in n.items() if k not in PLEK}
 
 
-def bouw_snapshot(rows: list[dict], *, bron_iri: str = "", bwb_id: str,
-                  artikel: str = "", lid: str = "") -> dict:
+def _lees_nodes(rows: list[dict], bwb_id: str) -> tuple[dict[str, dict], set[str]]:
+    """De nodes uit de SPARQL-rijen, ontdubbeld op IRI, met de bronstanden die ze noemen."""
     nodes: dict[str, dict] = {}
     toestanden = set()
     for row in rows:
@@ -411,6 +411,11 @@ def bouw_snapshot(rows: list[dict], *, bron_iri: str = "", bwb_id: str,
         raise BronFout("Regeling niet gevonden in de brongraaf")
     if len(toestanden) > 1:
         raise BronFout("Meerdere bronstanden in één regeling")
+    return nodes, toestanden
+
+
+def _orden(nodes: dict[str, dict]) -> tuple[list[dict], dict[str, list[dict]]]:
+    """De nodes in bronvolgorde (diepte eerst, per ouder langs `volgtOp`), met `volgorde` en de geërfde status."""
     children: dict[str, list[dict]] = defaultdict(list)
     for n in nodes.values():
         if n["parent_iri"] and n["parent_iri"] not in nodes:
@@ -442,23 +447,48 @@ def bouw_snapshot(rows: list[dict], *, bron_iri: str = "", bwb_id: str,
     for n in ordered:  # de ouder staat eerder in de lijst: een lid erft van zijn artikel, een onderdeel van zijn lid
         if not n["status"] and n["parent_iri"]:
             n["status"] = nodes[n["parent_iri"]]["status"]
+    return ordered, children
+
+
+def _kies_bron(nodes: dict[str, dict], ordered: list[dict], children: dict[str, list[dict]], *, bwb_id: str,
+               artikel: str, lid: str, titel: str) -> str:
+    """De bronnode bij een artikel (en lid), of de regeling zelf als er niets gevraagd is."""
+    if not artikel:
+        if lid:
+            raise BronFout("Een lid vereist een artikel")
+        return f"urn:bwb:{bwb_id}"
+    candidates = [n for n in ordered if n["type"] in {"Artikel", "Divisie"}
+                  and n["nummer"].strip() == artikel.strip()]
+    if len(candidates) > 1:
+        raise BronKeuze(f"Artikel {artikel} komt {len(candidates)} keer voor in {titel}",
+                        [_optie(nodes, n, ordered, met_pad=True) for n in candidates])
+    if not candidates:
+        raise BronFout("Bepaling niet gevonden of dubbelzinnig; kies een bronnode")
+    bron_iri = candidates[0]["bron_iri"]
+    if lid:
+        bron_iri = _kies_lid(nodes, ordered, children, nodes[bron_iri], lid, titel)
+    return bron_iri
+
+
+def _doel_label(rows: list[dict], titel: str, path: list[dict], target: dict, bron_iri: str) -> str:
+    """Detailkop: wet + concrete vindplaats, niet alleen "Lid 1". Bronlabels zelf blijven los van de tekst waar de
+    ankers tegen worden gecontroleerd."""
+    begin = next((i for i, n in enumerate(path) if n["type"] in {"Artikel", "Divisie"}), 0)
+    label = titel + (" – " + ", ".join(_kop(n) for n in path[begin:]) if path else "")
+    # Een structuurdeel als doel draagt zijn opschrift: "Hoofdstuk V – Invorderingsrente".
+    if path and _kaal(target) and (opschrift := next((r.get("titel") for r in rows
+                                                     if r.get("node") == bron_iri and r.get("titel")), "")):
+        label += f" – {opschrift}"
+    return label
+
+
+def bouw_snapshot(rows: list[dict], *, bron_iri: str = "", bwb_id: str,
+                  artikel: str = "", lid: str = "") -> dict:
+    nodes, toestanden = _lees_nodes(rows, bwb_id)
+    ordered, children = _orden(nodes)
     titel = next((r["citeertitel"] for r in rows if r.get("citeertitel")), bwb_id)
     if not bron_iri:
-        if artikel:
-            candidates = [n for n in ordered if n["type"] in {"Artikel", "Divisie"}
-                          and n["nummer"].strip() == artikel.strip()]
-            if len(candidates) > 1:
-                raise BronKeuze(f"Artikel {artikel} komt {len(candidates)} keer voor in {titel}",
-                                [_optie(nodes, n, ordered, met_pad=True) for n in candidates])
-            if not candidates:
-                raise BronFout("Bepaling niet gevonden of dubbelzinnig; kies een bronnode")
-            bron_iri = candidates[0]["bron_iri"]
-            if lid:
-                bron_iri = _kies_lid(nodes, ordered, children, nodes[bron_iri], lid, titel)
-        elif lid:
-            raise BronFout("Een lid vereist een artikel")
-        else:
-            bron_iri = f"urn:bwb:{bwb_id}"
+        bron_iri = _kies_bron(nodes, ordered, children, bwb_id=bwb_id, artikel=artikel, lid=lid, titel=titel)
     chosen = subtree(ordered, bron_iri)
     target = nodes[bron_iri]
     parents = []
@@ -473,14 +503,7 @@ def bouw_snapshot(rows: list[dict], *, bron_iri: str = "", bwb_id: str,
     canonical = json.dumps({"nodes": [_vast(n) for n in ordered], "toestand": sorted(toestanden)}, ensure_ascii=False,
                            sort_keys=True, separators=(",", ":"))
     path = [n for n in [*reversed(parents), target] if n["type"] != "Regeling"]
-    # Detailkop: wet + concrete vindplaats, niet alleen "Lid 1". Bronlabels zelf
-    # blijven los van de tekst waar de ankers tegen worden gecontroleerd.
-    begin = next((i for i, n in enumerate(path) if n["type"] in {"Artikel", "Divisie"}), 0)
-    label = titel + (" – " + ", ".join(_kop(n) for n in path[begin:]) if path else "")
-    # Een structuurdeel als doel draagt zijn opschrift: "Hoofdstuk V – Invorderingsrente".
-    if path and _kaal(target) and (opschrift := next((r.get("titel") for r in rows
-                                                     if r.get("node") == bron_iri and r.get("titel")), "")):
-        label += f" – {opschrift}"
+    label = _doel_label(rows, titel, path, target, bron_iri)
     return {"schema_versie": 2, "snapshot_id": tekst_hash(canonical),
             "doel": {**target, "artikel": article, "lid": lidnummer, "label": label,
                      "citeertitel": titel, "bronpad": [n["bron_iri"] for n in path]},

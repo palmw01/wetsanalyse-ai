@@ -342,70 +342,7 @@ class GraphDbWriter:
         g.bind("dcterms", DCTERMS)
         g.bind("skos", SKOS)
 
-        # 1) Nodes -> klassen + literals; onthoud id -> IRI voor de relaties.
-        # Een node mét ref_key is JuriConnect-adresseerbaar: IRI uit de
-        # ref_key (= verwijs-doel-IRI, open-world) + het Citeerbaar-type.
-        iri_by_id: dict[str, URIRef] = {}
-        bezet: dict[URIRef, str] = {}
-        # label-id -> IRI, voor het koppelen van WTI-regelingelementen aan hun node.
-        label_iri: dict[str, URIRef] = {}
-        for entiteit, rows in batch.nodes.items():
-            klasse = v.klasse(entiteit)
-            for row in rows:
-                ref_key = row.get("ref_key")
-                # Een wet-overstijgende entiteit (ondertekenaar/organisatie/…)
-                # krijgt een deterministische slug-IRI zodat dezelfde entiteit over
-                # wetten heen samenvalt; anders de ref_key-IRI (JuriConnect-
-                # adresseerbaar) of een wet-lokale by_id-IRI.
-                if row.get("iri_soort"):
-                    iri = v.entiteit(row["iri_soort"], row["iri_sleutel"])
-                elif ref_key:
-                    iri = v.by_ref_key(ref_key)
-                else:
-                    iri = v.by_id(wet.bwb_id, row["id"])
-                if iri == v.wet(wet.bwb_id) and entiteit != "Regeling":
-                    # Een deel op de regeling-IRI maakt de bronboom van de hele regeling
-                    # onleesbaar (bronmodel: "Dubbelzinnige bronnode"). Liever geen import.
-                    raise ValueError(
-                        f"{entiteit} {row['id']} krijgt de IRI van de regeling zelf ({iri})"
-                    )
-                # Twee verschillende bepalingen op één IRI vloeien stil samen tot één node met de
-                # tekst van allebei (bijlage-artikelen die `artikel:1` deelden).
-                if ref_key and bezet.setdefault(iri, row["id"]) != row["id"]:
-                    raise ValueError(f"{row['id']} en {bezet[iri]} krijgen dezelfde IRI ({iri})")
-                iri_by_id[row["id"]] = iri
-                if row.get("label_id"):
-                    label_iri[row["label_id"]] = iri
-                g.add((iri, RDF.type, klasse))
-                # Documenttype als subklasse van bwb:Regeling; expliciet
-                # geassert (naast de inferentie) zodat exports zonder
-                # inferentie het type zien.
-                if entiteit == "Regeling":
-                    subklasse = _SOORT_KLASSE.get(row.get("soort") or "")
-                    if subklasse:
-                        g.add((iri, RDF.type, v.klasse(subklasse)))
-                if ref_key:
-                    g.add((iri, RDF.type, v.klasse("Citeerbaar")))
-                    # Canonieke identiteit op wetten.overheid.nl (jci-resolver).
-                    canoniek = v.canonieke_url(ref_key)
-                    if canoniek is not None:
-                        g.add((iri, OWL.sameAs, canoniek))
-                    # Vindplaats – ook waar er géén jci is. Op élke citeerbare node, ook die mét
-                    # jci: zou hij alleen bij de jci-lozen staan, dan wordt zijn aanwezigheid zelf
-                    # een signaal ("deze heeft geen jci") waarop consumenten gaan redeneren.
-                    bron = v.bron_url(ref_key, wet.geldig_vanaf)
-                    if bron is not None:
-                        g.add((iri, v.ns.bronUrl, bron))
-                g.add((iri, RDFS.label, Literal(_rdfs_label(entiteit, row), lang="nl")))
-                for key, value in row.items():
-                    if v.skip_prop(key) or value is None:
-                        continue
-                    pred = v.predicaat_prop(key)
-                    waarden = value if isinstance(value, list) else [value]
-                    for item in waarden:
-                        if item is None or item == "":
-                            continue
-                        g.add((iri, pred, v.literal(key, item)))
+        iri_by_id, label_iri = self._schrijf_nodes(g, wet, batch)
 
         # Toestand-identiteit (versie) op wetten.overheid.nl: ander FRBR-niveau
         # dan de wet zelf, dus een eigen property i.p.v. owl:sameAs.
@@ -418,7 +355,100 @@ class GraphDbWriter:
             self._wti_verrijking(g, v.wet(wet.bwb_id), wti)
             self._wti_element_relaties(g, label_iri, wti)
 
-        # 2) Structuur- en volgrelaties.
+        self._schrijf_relaties(g, batch, iri_by_id, summary)
+        self._schrijf_verwijzingen(g, batch, set(iri_by_id.values()), summary)
+
+        # Een vingerafdruk van wat er in deze graph staat. De api cachet de bronboom erop: een herimport met een
+        # andere parser verandert de tekst zonder nieuwe toestand, en dan moet de cache dat zien (F4).
+        g.add((v.wet(wet.bwb_id), v.ns.inhoudHash, Literal(inhoud_hash(g))))
+        return g, summary
+
+    def _node_iri(self, wet: Wet, entiteit: str, row: dict, bezet: dict[URIRef, str]) -> URIRef:
+        """De IRI van één node, met de twee weigeringen die een onleesbare bronboom voorkomen."""
+        v = self._vocab
+        ref_key = row.get("ref_key")
+        # Een wet-overstijgende entiteit (ondertekenaar/organisatie/…)
+        # krijgt een deterministische slug-IRI zodat dezelfde entiteit over
+        # wetten heen samenvalt; anders de ref_key-IRI (JuriConnect-
+        # adresseerbaar) of een wet-lokale by_id-IRI.
+        if row.get("iri_soort"):
+            iri = v.entiteit(row["iri_soort"], row["iri_sleutel"])
+        elif ref_key:
+            iri = v.by_ref_key(ref_key)
+        else:
+            iri = v.by_id(wet.bwb_id, row["id"])
+        if iri == v.wet(wet.bwb_id) and entiteit != "Regeling":
+            # Een deel op de regeling-IRI maakt de bronboom van de hele regeling
+            # onleesbaar (bronmodel: "Dubbelzinnige bronnode"). Liever geen import.
+            raise ValueError(
+                f"{entiteit} {row['id']} krijgt de IRI van de regeling zelf ({iri})"
+            )
+        # Twee verschillende bepalingen op één IRI vloeien stil samen tot één node met de
+        # tekst van allebei (bijlage-artikelen die `artikel:1` deelden).
+        if ref_key and bezet.setdefault(iri, row["id"]) != row["id"]:
+            raise ValueError(f"{row['id']} en {bezet[iri]} krijgen dezelfde IRI ({iri})")
+        return iri
+
+    def _schrijf_node(self, g: Graph, wet: Wet, entiteit: str, row: dict, iri: URIRef) -> None:
+        """De typen, de identiteiten op wetten.overheid.nl, het label en de literals van één node."""
+        v = self._vocab
+        ref_key = row.get("ref_key")
+        g.add((iri, RDF.type, v.klasse(entiteit)))
+        # Documenttype als subklasse van bwb:Regeling; expliciet
+        # geassert (naast de inferentie) zodat exports zonder
+        # inferentie het type zien.
+        if entiteit == "Regeling":
+            subklasse = _SOORT_KLASSE.get(row.get("soort") or "")
+            if subklasse:
+                g.add((iri, RDF.type, v.klasse(subklasse)))
+        if ref_key:
+            g.add((iri, RDF.type, v.klasse("Citeerbaar")))
+            # Canonieke identiteit op wetten.overheid.nl (jci-resolver).
+            canoniek = v.canonieke_url(ref_key)
+            if canoniek is not None:
+                g.add((iri, OWL.sameAs, canoniek))
+            # Vindplaats – ook waar er géén jci is. Op élke citeerbare node, ook die mét
+            # jci: zou hij alleen bij de jci-lozen staan, dan wordt zijn aanwezigheid zelf
+            # een signaal ("deze heeft geen jci") waarop consumenten gaan redeneren.
+            bron = v.bron_url(ref_key, wet.geldig_vanaf)
+            if bron is not None:
+                g.add((iri, v.ns.bronUrl, bron))
+        g.add((iri, RDFS.label, Literal(_rdfs_label(entiteit, row), lang="nl")))
+        for key, value in row.items():
+            if v.skip_prop(key) or value is None:
+                continue
+            pred = v.predicaat_prop(key)
+            waarden = value if isinstance(value, list) else [value]
+            for item in waarden:
+                if item is None or item == "":
+                    continue
+                g.add((iri, pred, v.literal(key, item)))
+
+    def _schrijf_nodes(
+        self, g: Graph, wet: Wet, batch: Batch
+    ) -> tuple[dict[str, URIRef], dict[str, URIRef]]:
+        """Nodes -> klassen + literals; geeft id -> IRI (voor de relaties) en label-id -> IRI terug.
+
+        Een node mét ref_key is JuriConnect-adresseerbaar: IRI uit de ref_key (= verwijs-doel-IRI,
+        open-world) + het Citeerbaar-type. Het label-id koppelt de WTI-regelingelementen aan hun node.
+        """
+        iri_by_id: dict[str, URIRef] = {}
+        bezet: dict[URIRef, str] = {}
+        label_iri: dict[str, URIRef] = {}
+        for entiteit, rows in batch.nodes.items():
+            for row in rows:
+                iri = self._node_iri(wet, entiteit, row, bezet)
+                iri_by_id[row["id"]] = iri
+                if row.get("label_id"):
+                    label_iri[row["label_id"]] = iri
+                self._schrijf_node(g, wet, entiteit, row, iri)
+        return iri_by_id, label_iri
+
+    def _schrijf_relaties(
+        self, g: Graph, batch: Batch, iri_by_id: dict[str, URIRef], summary: ImportSummary
+    ) -> None:
+        """Structuur- en volgrelaties."""
+        v = self._vocab
         for (_src, rel_type, _dst), rows in batch.rels.items():
             pred = v.predicaat_rel(rel_type)
             for row in rows:
@@ -428,8 +458,11 @@ class GraphDbWriter:
                 g.add((a, pred, b))
             summary.relaties += len(rows)
 
-        # 3) Verwijzingen: directe edge + tussenresource met doel-metadata.
-        node_iris = set(iri_by_id.values())
+    def _schrijf_verwijzingen(
+        self, g: Graph, batch: Batch, node_iris: set[URIRef], summary: ImportSummary
+    ) -> None:
+        """Verwijzingen: directe edge + tussenresource met doel-metadata."""
+        v = self._vocab
         for row in batch.verwijzingen:
             bron = v.by_ref_key(row["from"])
             doel = v.by_ref_key(row["to"])
@@ -468,11 +501,6 @@ class GraphDbWriter:
             if row.get("anker_tekst"):
                 g.add((vw, v.ns.ankerTekst, Literal(row["anker_tekst"], lang="nl")))
             summary.relaties += 1
-
-        # Een vingerafdruk van wat er in deze graph staat. De api cachet de bronboom erop: een herimport met een
-        # andere parser verandert de tekst zonder nieuwe toestand, en dan moet de cache dat zien (F4).
-        g.add((v.wet(wet.bwb_id), v.ns.inhoudHash, Literal(inhoud_hash(g))))
-        return g, summary
 
     def graaf_stand(self, bwb_ids: list[str]) -> dict[str, Stand]:
         """Wat staat er nu per regeling in de graaf: tekens, en of de WTI-verrijking erbij zit.

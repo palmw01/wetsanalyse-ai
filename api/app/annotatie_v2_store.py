@@ -352,6 +352,164 @@ async def _raak(conn, layer: dict, snapshot_id: str):
         revisie=db.annotatie_v2_state.c.revisie + 1))
 
 
+def _sleutel(e: dict) -> str:
+    """Canonieke ankers onderscheiden identieke woorden op verschillende plekken."""
+    return digest({"klasse": e["klasse"], "ankers": e["ankers"]})
+
+
+def _levend(e: dict) -> bool:
+    """Verouderd en vervangen zijn historie: een nieuw voorstel vergelijkt er niet mee."""
+    return not e.get("verouderd") and not is_vervangen(e)
+
+
+def _toets_batch(req: Batch, snapshot: dict, scope: set[str]) -> list[dict]:
+    """De gevalideerde elementen van de batch; een batch die niet bij de bronstand of het bereik past, gaat niet door."""
+    values = [valideer(e, snapshot, scope) for e in req.elementen]
+    if not set(req.dekking.bereik) <= scope:
+        raise HTTPException(422, "Dekking valt buiten het gevraagde bereik.")
+    if req.dekking.voltooid:
+        text_nodes = {i for i in scope if nodes_van(snapshot)[i].get("tekst")}
+        if not text_nodes <= set(req.dekking.bereik):
+            raise HTTPException(422, "Voltooide dekking mist tekstsegmenten.")
+        if len(text_nodes) > 1 and not req.dekking.parent_context:
+            raise HTTPException(422, "Volledige ouderdekking vereist analyse van de oudercontext.")
+    return values
+
+
+class _Ronde:
+    """Eén batch in zijn schrijftransactie: de lagen, de elementen van nu en de lagen die de batch raakt."""
+
+    def __init__(self, conn, req: Batch, snapshot: dict, actor: str, mens: bool, scope: set[str], layers: dict,
+                 current: dict):
+        self.conn, self.req, self.snapshot, self.actor, self.mens = conn, req, snapshot, actor, mens
+        self.scope, self.layers, self.current = scope, layers, current
+        self.touched: dict = {}
+
+    async def raak(self, owner: str) -> dict:
+        if owner not in self.touched:
+            self.touched[owner] = await _laag(self.conn, self.layers, owner, self.req.snapshot_id, self.req.verwachte_revisies)
+        return self.touched[owner]
+
+    def bekend(self, value: dict) -> dict | None:
+        # Het id volgt uit de kandidaat. Is het element daarna gecorrigeerd, dan wijkt de digest af
+        # terwijl het hetzelfde voorstel blijft: een nieuwe ronde mag daar niet op stranden.
+        bestaand = self.current.get(value["id"]) if value["id"] else None
+        return bestaand if bestaand and _levend(bestaand) else None
+
+    def niet_actueel(self, e: dict) -> bool:
+        return any(a["bron_iri"] in self.scope and not anker_actueel(a, nodes_van(self.snapshot)) for a in e["ankers"])
+
+    async def heropen_gewijzigde_lagen(self) -> set[str]:
+        """Een nieuwe brontekst heropent de getroffen laag, maar wist nooit het oude oordeel."""
+        changed_owners = {e["eigenaar_iri"] for e in self.current.values() if not e.get("verouderd") and self.niet_actueel(e)}
+        for iri in changed_owners:
+            layer = self.layers.get(iri)
+            if layer and layer["status"] != "in_review":
+                if verwacht_per_bron(self.req.verwachte_revisies, self.layers).get(iri, 0) != layer["revisie"]:
+                    raise HTTPException(412, "Laag is intussen gewijzigd.")
+                layer["status"] = "in_review"
+                await _audit(self.conn, self.actor, "laag-bron-gewijzigd",
+                             {"laag_id": layer["id"], "snapshot_id": self.req.snapshot_id}, laag_id=layer["id"])
+        return changed_owners
+
+    async def raak_eigenaren(self, values: list[dict], changed_owners: set[str]) -> None:
+        """Iedere volledig behandelde tekstnode krijgt ook zonder gevonden elementen een laag."""
+        existing_keys = {_sleutel(e) for e in self.current.values() if _levend(e)}
+        owners = ({v["eigenaar_iri"] for v in values if _sleutel(v) not in existing_keys and not self.bekend(v)}
+                  | {i for i in self.req.dekking.bereik if i not in self.layers} | changed_owners)
+        for iri in sorted(owners):
+            self.touched[iri] = await _laag(self.conn, self.layers, iri, self.req.snapshot_id, self.req.verwachte_revisies)
+
+    async def verouder(self) -> None:
+        """Verouder alleen werkelijk gewijzigde bronankers; oordelen blijven als historie staan."""
+        for old in self.current.values():
+            if old.get("verouderd") or not any(a["bron_iri"] in self.scope for a in old["ankers"]):
+                continue
+            if self.niet_actueel(old):
+                await self.raak(old["eigenaar_iri"])
+                old["verouderd"] = True
+                await self.conn.execute(update(db.annotatie_v2_elementen).where(
+                    db.annotatie_v2_elementen.c.id == old["id"]).values(inhoud=old))
+                await _audit(self.conn, self.actor, "bron-gewijzigd", {"snapshot_id": self.req.snapshot_id}, old["id"],
+                             old["laag_id"])
+
+    async def leg_vast(self, value: dict, opnieuw: bool) -> dict:
+        """Eén voorgesteld element: een bestaand voorstel blijft of wordt ververst, anders komt er een nieuw."""
+        existing = next((x for x in self.current.values() if _levend(x) and _sleutel(x) == _sleutel(value)), None)
+        existing = existing or self.bekend(value)
+        if existing and opnieuw and _ververs(existing, value):
+            return await self._ververs_voorstel(existing, value)
+        if existing:
+            return existing  # nooit menselijke historie of afwijzingen met agentwerk overschrijven
+        # Een terugval (geen klasse) en een element mét klasse op dezelfde ankers zijn hetzelfde
+        # voorstel. Een nieuwe terugval laat een bestaande klasse staan; een nieuwe klassekeuze
+        # vervangt een terugval die nog niemand beoordeelde – anders staan ze naast elkaar.
+        zelfde = next((x for x in self.current.values() if _levend(x) and x["ankers"] == value["ankers"]
+                       and (x["klasse"] == "" or value["klasse"] == "")), None)
+        if zelfde and value["klasse"] == "":
+            return zelfde
+        if zelfde and not zelfde.get("beslissingen") and zelfde.get("herkomst") != "mens":
+            return await self._kies_klasse(zelfde, value)
+        # Maakt een latere ronde een vervangen voorstel weer (zelfde id), dan leeft het weer op: niemand
+        # besliste erover (anders was het niet vervangen), dus de nieuwe uitkomst neemt zijn plaats in.
+        terug = self.current.get(value["id"]) if value["id"] and not self.mens else None
+        if terug and is_vervangen(terug) and not terug.get("verouderd"):
+            return await self._herstel(terug, value)
+        return await self._maak(value)
+
+    async def _ververs_voorstel(self, existing: dict, value: dict) -> dict:
+        # Een ronde opnieuw ververst een voorstel waar niemand over besliste: anders bereikt een betere
+        # keten (subtype, toelichting, alternatieven) een element met hetzelfde id nooit.
+        await self.raak(existing["eigenaar_iri"])
+        velden = sorted(k for k in VERVERS if existing.get(k) != value.get(k))
+        bijgewerkt = {**existing, **{k: value[k] for k in VERVERS | {"trace"} if k in value},
+                      "geproduceerd_door": self.req.run}
+        await self.conn.execute(update(db.annotatie_v2_elementen).where(
+            db.annotatie_v2_elementen.c.id == existing["id"]).values(inhoud=bijgewerkt))
+        await _audit(self.conn, self.actor, "element-bijgewerkt", {"batch_id": self.req.batch_id, "velden": velden},
+                     existing["id"], existing["laag_id"])
+        self.current[existing["id"]] = bijgewerkt
+        return bijgewerkt
+
+    async def _kies_klasse(self, zelfde: dict, value: dict) -> dict:
+        bijgewerkt = {**zelfde, **{k: v for k, v in value.items() if k not in {"id", "eigenaar_iri"}},
+                      "laag_id": self.touched[zelfde["eigenaar_iri"]]["id"] if zelfde["eigenaar_iri"] in self.touched
+                      else zelfde["laag_id"], "geproduceerd_door": self.req.run}
+        await self.conn.execute(update(db.annotatie_v2_elementen).where(
+            db.annotatie_v2_elementen.c.id == zelfde["id"]).values(inhoud=bijgewerkt))
+        await _audit(self.conn, self.actor, "element-klasse-gekozen", {"batch_id": self.req.batch_id,
+                     "klasse": value["klasse"]}, zelfde["id"], bijgewerkt["laag_id"])
+        self.current[zelfde["id"]] = bijgewerkt
+        return bijgewerkt
+
+    async def _herstel(self, terug: dict, value: dict) -> dict:
+        hersteld = {**{k: v for k, v in terug.items() if k != "vervangen_in"},
+                    **{k: v for k, v in value.items() if k != "id"},
+                    "laag_id": self.touched[value["eigenaar_iri"]]["id"], "lifecycle": Lifecycle.voorgesteld.value,
+                    "geproduceerd_door": self.req.run}
+        await self.conn.execute(update(db.annotatie_v2_elementen).where(
+            db.annotatie_v2_elementen.c.id == terug["id"]).values(laag_id=hersteld["laag_id"], inhoud=hersteld))
+        await _audit(self.conn, self.actor, "element-hersteld", {"batch_id": self.req.batch_id}, terug["id"], hersteld["laag_id"])
+        self.current[terug["id"]] = hersteld
+        return hersteld
+
+    async def _maak(self, value: dict) -> dict:
+        mens, actor = self.mens, self.actor
+        # Een verouderd element met dit id blijft als historie staan; het nieuwe krijgt een eigen id.
+        element_id = value["id"] if value["id"] and value["id"] not in self.current else uuid.uuid4().hex
+        value.update(id=element_id, laag_id=self.touched[value["eigenaar_iri"]]["id"],
+                     lifecycle="human_approved" if mens else "voorgesteld", herkomst="mens" if mens else "agent",
+                     aangemaakt_door=actor, verouderd=False, geproduceerd_door=self.req.run,
+                     # Ook een eigen markering staat in de beslissingen: de audit van een element is compleet.
+                     beslissingen=[{"type": MARKERING, "actor": actor, "tijd": db.utcnow().isoformat(), "comment": "",
+                                    "review_reason": None, "wijziging": {"klasse": value["klasse"]}}] if mens else [])
+        await self.conn.execute(insert(db.annotatie_v2_elementen).values(
+            id=element_id, laag_id=value["laag_id"], inhoud=value))
+        await _audit(self.conn, actor, "element-gemaakt", {"batch_id": self.req.batch_id}, element_id, value["laag_id"])
+        self.current[element_id] = value
+        return value
+
+
 async def batch(req: Batch, snapshot: dict, actor: str, *, mens: bool = False) -> dict:
     # Zonder relatievoorstellen dezelfde vingerafdruk als voor het veld bestond: een herhaalde batch blijft idempotent.
     fingerprint = digest({"request": req.model_dump(mode="json", exclude=None if req.relaties else {"relaties"}),
@@ -366,166 +524,57 @@ async def batch(req: Batch, snapshot: dict, actor: str, *, mens: bool = False) -
         if req.snapshot_id != snapshot["snapshot_id"]:
             raise HTTPException(409, "Bronstand gewijzigd; laad het bereik opnieuw.")
         scope = bereik_van(snapshot)
-        values = [valideer(e, snapshot, scope) for e in req.elementen]
-        if not set(req.dekking.bereik) <= scope:
-            raise HTTPException(422, "Dekking valt buiten het gevraagde bereik.")
-        if req.dekking.voltooid:
-            text_nodes = {i for i in scope if nodes_van(snapshot)[i].get("tekst")}
-            if not text_nodes <= set(req.dekking.bereik):
-                raise HTTPException(422, "Voltooide dekking mist tekstsegmenten.")
-            if len(text_nodes) > 1 and not req.dekking.parent_context:
-                raise HTTPException(422, "Volledige ouderdekking vereist analyse van de oudercontext.")
+        values = _toets_batch(req, snapshot, scope)
         await _bewaar_snapshot(conn, snapshot)
         layers = await _lagen(conn)
-        touched = {}
         all_elements = (await conn.execute(select(db.annotatie_v2_elementen))).mappings().all()
-        current = {r["id"]: r["inhoud"] for r in all_elements}
-        # Een nieuwe brontekst heropent de getroffen laag, maar wist nooit het oude oordeel.
-        changed_owners = {e["eigenaar_iri"] for e in current.values() if not e.get("verouderd") and any(
-            a["bron_iri"] in scope and not anker_actueel(a, nodes_van(snapshot)) for a in e["ankers"])}
-        for iri in changed_owners:
-            layer = layers.get(iri)
-            if layer and layer["status"] != "in_review":
-                if verwacht_per_bron(req.verwachte_revisies, layers).get(iri, 0) != layer["revisie"]:
-                    raise HTTPException(412, "Laag is intussen gewijzigd.")
-                layer["status"] = "in_review"
-                await _audit(conn, actor, "laag-bron-gewijzigd", {"laag_id": layer["id"], "snapshot_id": req.snapshot_id},
-                             laag_id=layer["id"])
-        # Iedere volledig behandelde tekstnode krijgt ook zonder gevonden elementen een laag.
+        r = _Ronde(conn, req, snapshot, actor, mens, scope, layers, {e["id"]: e["inhoud"] for e in all_elements})
+        changed_owners = await r.heropen_gewijzigde_lagen()
         reuse = req.run.get("modus") == "hergebruik" and not values
         if reuse and not (await dekking(snapshot, conn))["voltooid"]:
             raise HTTPException(409, "Dit bereik is nog niet volledig geannoteerd.")
         # Dekkingsregistratie is geen inhoudswijziging: een ouderanalyse mag afgeronde,
         # ongewijzigde kindlagen hergebruiken zonder hun status/revisie aan te raken.
-        def levend(e: dict) -> bool:
-            # Verouderd en vervangen zijn historie: een nieuw voorstel vergelijkt er niet mee.
-            return not e.get("verouderd") and not is_vervangen(e)
-        existing_keys = {digest({"klasse": e["klasse"], "ankers": e["ankers"]})
-                         for e in current.values() if levend(e)}
-        def bekend(value: dict) -> dict | None:
-            # Het id volgt uit de kandidaat. Is het element daarna gecorrigeerd, dan wijkt de digest af
-            # terwijl het hetzelfde voorstel blijft: een nieuwe ronde mag daar niet op stranden.
-            bestaand = current.get(value["id"]) if value["id"] else None
-            return bestaand if bestaand and levend(bestaand) else None
-        owners = set() if reuse else ({v["eigenaar_iri"] for v in values
-            if digest({"klasse": v["klasse"], "ankers": v["ankers"]}) not in existing_keys and not bekend(v)}
-            | {i for i in req.dekking.bereik if i not in layers} | changed_owners)
-        for iri in sorted(owners):
-            touched[iri] = await _laag(conn, layers, iri, req.snapshot_id, req.verwachte_revisies)
-        # Verouder alleen werkelijk gewijzigde bronankers; oordelen blijven als historie staan.
-        for old in current.values():
-            if reuse or old.get("verouderd") or not any(a["bron_iri"] in scope for a in old["ankers"]):
-                continue
-            if any(a["bron_iri"] in scope and not anker_actueel(a, nodes_van(snapshot)) for a in old["ankers"]):
-                owner = old["eigenaar_iri"]
-                if owner not in touched:
-                    touched[owner] = await _laag(conn, layers, owner, req.snapshot_id, req.verwachte_revisies)
-                old["verouderd"] = True
-                await conn.execute(update(db.annotatie_v2_elementen).where(
-                    db.annotatie_v2_elementen.c.id == old["id"]).values(inhoud=old))
-                await _audit(conn, actor, "bron-gewijzigd", {"snapshot_id": req.snapshot_id}, old["id"], old["laag_id"])
-        saved = []
+        if not reuse:
+            await r.raak_eigenaren(values, changed_owners)
+            await r.verouder()
         opnieuw = req.run.get("modus") == "opnieuw" and not mens
-        for value in values:
-            # Canonieke ankers onderscheiden identieke woorden op verschillende plekken.
-            key = digest({"klasse": value["klasse"], "ankers": value["ankers"]})
-            existing = next((x for x in current.values() if levend(x)
-                             and digest({"klasse": x["klasse"], "ankers": x["ankers"]}) == key), None)
-            existing = existing or bekend(value)
-            if existing and opnieuw and _ververs(existing, value):
-                # Een ronde opnieuw ververst een voorstel waar niemand over besliste: anders bereikt een betere
-                # keten (subtype, toelichting, alternatieven) een element met hetzelfde id nooit.
-                eigenaar = existing["eigenaar_iri"]
-                if eigenaar not in touched:
-                    touched[eigenaar] = await _laag(conn, layers, eigenaar, req.snapshot_id, req.verwachte_revisies)
-                velden = sorted(k for k in VERVERS if existing.get(k) != value.get(k))
-                bijgewerkt = {**existing, **{k: value[k] for k in VERVERS | {"trace"} if k in value},
-                              "geproduceerd_door": req.run}
-                await conn.execute(update(db.annotatie_v2_elementen).where(
-                    db.annotatie_v2_elementen.c.id == existing["id"]).values(inhoud=bijgewerkt))
-                await _audit(conn, actor, "element-bijgewerkt", {"batch_id": req.batch_id, "velden": velden},
-                             existing["id"], existing["laag_id"])
-                current[existing["id"]] = bijgewerkt
-                saved.append(bijgewerkt)
-                continue
-            if existing:
-                saved.append(existing)
-                continue  # nooit menselijke historie of afwijzingen met agentwerk overschrijven
-            # Een terugval (geen klasse) en een element mét klasse op dezelfde ankers zijn hetzelfde
-            # voorstel. Een nieuwe terugval laat een bestaande klasse staan; een nieuwe klassekeuze
-            # vervangt een terugval die nog niemand beoordeelde – anders staan ze naast elkaar.
-            zelfde = next((x for x in current.values() if levend(x) and x["ankers"] == value["ankers"]
-                           and (x["klasse"] == "" or value["klasse"] == "")), None)
-            if zelfde and value["klasse"] == "":
-                saved.append(zelfde)
-                continue
-            if zelfde and not zelfde.get("beslissingen") and zelfde.get("herkomst") != "mens":
-                bijgewerkt = {**zelfde, **{k: v for k, v in value.items() if k not in {"id", "eigenaar_iri"}},
-                              "laag_id": touched[zelfde["eigenaar_iri"]]["id"] if zelfde["eigenaar_iri"] in touched
-                              else zelfde["laag_id"], "geproduceerd_door": req.run}
-                await conn.execute(update(db.annotatie_v2_elementen).where(
-                    db.annotatie_v2_elementen.c.id == zelfde["id"]).values(inhoud=bijgewerkt))
-                await _audit(conn, actor, "element-klasse-gekozen", {"batch_id": req.batch_id,
-                             "klasse": value["klasse"]}, zelfde["id"], bijgewerkt["laag_id"])
-                current[zelfde["id"]] = bijgewerkt
-                saved.append(bijgewerkt)
-                continue
-            # Maakt een latere ronde een vervangen voorstel weer (zelfde id), dan leeft het weer op: niemand
-            # besliste erover (anders was het niet vervangen), dus de nieuwe uitkomst neemt zijn plaats in.
-            terug = current.get(value["id"]) if value["id"] and not mens else None
-            if terug and is_vervangen(terug) and not terug.get("verouderd"):
-                hersteld = {**{k: v for k, v in terug.items() if k != "vervangen_in"},
-                            **{k: v for k, v in value.items() if k != "id"},
-                            "laag_id": touched[value["eigenaar_iri"]]["id"], "lifecycle": Lifecycle.voorgesteld.value,
-                            "geproduceerd_door": req.run}
-                await conn.execute(update(db.annotatie_v2_elementen).where(
-                    db.annotatie_v2_elementen.c.id == terug["id"]).values(laag_id=hersteld["laag_id"], inhoud=hersteld))
-                await _audit(conn, actor, "element-hersteld", {"batch_id": req.batch_id}, terug["id"], hersteld["laag_id"])
-                current[terug["id"]] = hersteld
-                saved.append(hersteld)
-                continue
-            # Een verouderd element met dit id blijft als historie staan; het nieuwe krijgt een eigen id.
-            element_id = value["id"] if value["id"] and value["id"] not in current else uuid.uuid4().hex
-            value.update(id=element_id, laag_id=touched[value["eigenaar_iri"]]["id"],
-                         lifecycle="human_approved" if mens else "voorgesteld", herkomst="mens" if mens else "agent",
-                         aangemaakt_door=actor, verouderd=False, geproduceerd_door=req.run,
-                         # Ook een eigen markering staat in de beslissingen: de audit van een element is compleet.
-                         beslissingen=[{"type": MARKERING, "actor": actor, "tijd": db.utcnow().isoformat(), "comment": "",
-                                        "review_reason": None, "wijziging": {"klasse": value["klasse"]}}] if mens else [])
-            await conn.execute(insert(db.annotatie_v2_elementen).values(
-                id=element_id, laag_id=value["laag_id"], inhoud=value))
-            await _audit(conn, actor, "element-gemaakt", {"batch_id": req.batch_id}, element_id, value["laag_id"])
-            current[element_id] = value
-            saved.append(value)
-        vervangen = await _vervang_oude_voorstellen(conn, req, current, saved, scope, layers, touched, actor) \
-            if req.run.get("modus") == "opnieuw" and req.dekking.voltooid and not mens else []
-        # Relatievoorstellen van de keten (ADR-011): ná de elementen, onder hetzelfde slot, met de ankers omgezet naar de
-        # elementen die hier net zijn opgeslagen. Een eigen markering (`mens`) draagt er geen.
-        relaties = {"relaties": [], "overgeslagen": [], "vervangen": []}
-        if not mens and (req.relaties or (opnieuw and req.dekking.voltooid)):
-            from .annotatie_v2_relaties import leg_voorstellen
-            relaties = await leg_voorstellen(conn, req, saved, layers, touched, scope, actor,
-                                             opnieuw=opnieuw and req.dekking.voltooid)
-        for layer in touched.values():
-            await _raak(conn, layer, req.snapshot_id)
-        if req.dekking.voltooid:
-            await conn.execute(insert(db.annotatie_v2_dekking).values(id=uuid.uuid4().hex,
-                bron_iri=snapshot["doel"]["bron_iri"], snapshot_id=req.snapshot_id,
-                inhoud={**req.dekking.model_dump(), "run": req.run, "batch_id": req.batch_id,
-                        "tijd": db.utcnow().isoformat()}))
-        result = {"schema_versie": 2, "batch_id": req.batch_id, "doel": snapshot["doel"],
-                  "annotatie_doel": {**snapshot["doel"], "snapshot_id": req.snapshot_id},
-                  "snapshot_id": req.snapshot_id, "lagen": [publiek_laag(x) for x in touched.values()],
-                  "elementen": saved, "vervangen": vervangen, "relaties": relaties["relaties"],
-                  "relaties_overgeslagen": relaties["overgeslagen"], "relaties_vervangen": relaties["vervangen"]}
-        # Het beslisregister (V4) hoort bij de batch en staat daarom in dit auditrecord: zo is het
-        # terug te lezen via de weergave en de export, ook voor kandidaten zonder element.
-        await _audit(conn, actor, "batch", {"batch_id": req.batch_id,
-            "bron_iri": snapshot["doel"]["bron_iri"], "run": req.run, "dekking": req.dekking.model_dump(),
-            "beslissingen": [b.model_dump() for b in req.beslissingen]})
-        await conn.execute(insert(db.annotatie_v2_batches).values(
-            id=req.batch_id, payload_hash=fingerprint, antwoord=result))
-        return result
+        saved = [await r.leg_vast(value, opnieuw) for value in values]
+        return await _rond_af(r, saved, opnieuw, fingerprint)
+
+
+async def _rond_af(r: _Ronde, saved: list[dict], opnieuw: bool, fingerprint: str) -> dict:
+    """Na de elementen: vervangen voorstellen, relatievoorstellen, de revisies, de dekking en het antwoord."""
+    conn, req, snapshot, actor, mens, touched = r.conn, r.req, r.snapshot, r.actor, r.mens, r.touched
+    vervangen = await _vervang_oude_voorstellen(conn, req, r.current, saved, r.scope, r.layers, touched, actor) \
+        if req.run.get("modus") == "opnieuw" and req.dekking.voltooid and not mens else []
+    # Relatievoorstellen van de keten (ADR-011): ná de elementen, onder hetzelfde slot, met de ankers omgezet naar de
+    # elementen die hier net zijn opgeslagen. Een eigen markering (`mens`) draagt er geen.
+    relaties = {"relaties": [], "overgeslagen": [], "vervangen": []}
+    if not mens and (req.relaties or (opnieuw and req.dekking.voltooid)):
+        from .annotatie_v2_relaties import leg_voorstellen
+        relaties = await leg_voorstellen(conn, req, saved, r.layers, touched, r.scope, actor,
+                                         opnieuw=opnieuw and req.dekking.voltooid)
+    for layer in touched.values():
+        await _raak(conn, layer, req.snapshot_id)
+    if req.dekking.voltooid:
+        await conn.execute(insert(db.annotatie_v2_dekking).values(id=uuid.uuid4().hex,
+            bron_iri=snapshot["doel"]["bron_iri"], snapshot_id=req.snapshot_id,
+            inhoud={**req.dekking.model_dump(), "run": req.run, "batch_id": req.batch_id,
+                    "tijd": db.utcnow().isoformat()}))
+    result = {"schema_versie": 2, "batch_id": req.batch_id, "doel": snapshot["doel"],
+              "annotatie_doel": {**snapshot["doel"], "snapshot_id": req.snapshot_id},
+              "snapshot_id": req.snapshot_id, "lagen": [publiek_laag(x) for x in touched.values()],
+              "elementen": saved, "vervangen": vervangen, "relaties": relaties["relaties"],
+              "relaties_overgeslagen": relaties["overgeslagen"], "relaties_vervangen": relaties["vervangen"]}
+    # Het beslisregister (V4) hoort bij de batch en staat daarom in dit auditrecord: zo is het
+    # terug te lezen via de weergave en de export, ook voor kandidaten zonder element.
+    await _audit(conn, actor, "batch", {"batch_id": req.batch_id,
+        "bron_iri": snapshot["doel"]["bron_iri"], "run": req.run, "dekking": req.dekking.model_dump(),
+        "beslissingen": [b.model_dump() for b in req.beslissingen]})
+    await conn.execute(insert(db.annotatie_v2_batches).values(
+        id=req.batch_id, payload_hash=fingerprint, antwoord=result))
+    return result
 
 
 async def _vervang_oude_voorstellen(conn, req: Batch, current: dict, saved: list[dict], scope: set[str], layers: dict,

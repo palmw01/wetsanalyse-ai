@@ -291,8 +291,7 @@ def gezien_bij(huidig: dict, oud: dict | None, gehad_oud: dict[str, bool], gehad
 
 
 def _per_vraag(werkgebied: dict, lees: dict) -> list[dict]:
-    selecties, kandidaten = lees["selecties"], lees["kandidaten"]
-    sel_per_iri = {r.bron_iri: r for r in selecties.values()}
+    selecties = lees["selecties"]
     gekoppeld: dict[str, dict[str, str]] = {}            # deelvraag → selectie-id → rol
     koppelrij: dict[tuple[str, str], Any] = {}           # (deelvraag, selectie-id) → koppeling (wie, reden)
     for x in lees["koppelingen"]:
@@ -300,109 +299,139 @@ def _per_vraag(werkgebied: dict, lees: dict) -> list[dict]:
             gekoppeld.setdefault(x.deelvraag_id, {})[x.doel_id] = x.rol or ""
             koppelrij[(x.deelvraag_id, x.doel_id)] = x
     besluit = {(x.kandidaat_id, x.deelvraag_id): x for x in lees["besluiten"]}
-    uit = []
-    for nr, vraag in enumerate(lees["vragen"], start=1):
-        did = vraag["id"]
-        alleen = did == ANALYSEVRAAG
-        hier = gekoppeld.get(did, {})
-        if alleen:
-            hier = {sid: "" for sid in selecties}
-        bronnen = [{"selectie_id": sid, "bron_iri": selecties[sid].bron_iri, "label": selecties[sid].label,
-                    "rol": rol or selecties[sid].rol, "rol_selectie": selecties[sid].rol,
-                    # Wie haar hier opnam en waarom (de koppeling; zonder deelvragen de selectie), en wie haar voorstelde.
-                    "reden": (getattr(koppelrij.get((did, sid)), "reden", "") or "") or selecties[sid].reden or "",
-                    "besloten_door": getattr(koppelrij.get((did, sid)), "gekoppeld_door", "") or selecties[sid].toegevoegd_door,
-                    "voorgesteld_door": selecties[sid].voorgesteld_door or ""}
-                   for sid, rol in hier.items()]
-        bronnen.sort(key=lambda x: (x["rol"] != "analyseren", x["label"], x["bron_iri"]))
-        iris_hier = {x["bron_iri"] for x in bronnen}
-        eigen = {did} | lees["voorgangers"].get(did, set())
-        r = lees["rijen"].get(did)
-        voortgang = _rij(r) if r is not None else {
-            "status": Voortgang.niet_gestart.value, "fase": Fase.kern.value, "revisie": 0,
-            "scope_stand": "", "gewijzigd_door": None, "gewijzigd": None, "geopend": None}
-        voortgang["open_punten"] = lees["punten"].get(did, [])
-        # Het kaartje beantwoorden is het besluit: wat er toen niet aangevinkt werd, is niet gekozen. Dat volgt
-        # uit de fase (de kernbepalingen zijn gehad zodra de deelvraag voorbij `kern` is, de rest bij `afronden`)
-        # en uit wat er toen openstond (`gezien`); de vragen opnieuw doorlopen maakt er weer een keuze van.
-        gehad = _gehad(voortgang["status"], voortgang["fase"])
-        gezien = getattr(r, "gezien", None) if r is not None else None
-        lijst = []
-        for kd in kandidaten:
-            if not alleen and not ((kd.id, did) in besluit or kd.bron_iri in iris_hier
-                                   or _hoort_bij(kd, did, eigen, iris_hier)):
-                continue
-            rij = besluit.get((kd.id, did))
-            # Opgenomen kan het geheel zijn, of een lid of onderdeel ervan (per lid opnemen).
-            vo = lees.get("voorouders")
-            delen_hier = sorted(i for i in iris_hier if onder(i, kd.bron_iri, vo))
-            elders = any(onder(i, kd.bron_iri, vo) for i in sel_per_iri) and not delen_hier
-            if delen_hier:
-                stand, overal = "opgenomen", False
-            elif kd.status == "uitgesloten":
-                stand, overal = "uitgesloten", True
-            elif rij is not None and rij.status == "uitgesloten":
-                stand, overal = "uitgesloten", False
-            # Wat de laatste zoekopdracht niet meer vond (het dossier of de selectie veranderde), is geen voorstel meer.
-            elif bronnen_run_store.vervallen(kd.status, kd.run_id, lees["basis"], kd.bewijs):
-                continue
-            # Een zelf genoemd voorstel blijft open tot er een besluit is: de analist vroeg er zelf om.
-            elif niet_gekozen(kd.id, kd.rol, gehad, gezien) and not bronnen_run_store.genoemd(kd.bewijs):
-                stand, overal = "niet_gekozen", False
-            else:
-                stand, overal = "voorgesteld", False
-            uitgesloten_hier = rij is not None and stand == "uitgesloten" and not overal
-            reden, besloten_door = (rij.reden, rij.besloten_door) if uitgesloten_hier else \
-                (kd.reden, kd.besloten_door) if overal else ("", None)
-            if stand == "opgenomen":
-                # Opgenomen is een koppeling van de selectie aan deze deelvraag: wie dat deed en waarom staat daar
-                # (zonder deelvragen: op de selectie). Eerder stond hier altijd een lege reden en `None`.
-                sel = sel_per_iri[kd.bron_iri if kd.bron_iri in delen_hier else delen_hier[0]]
-                kop = koppelrij.get((did, sel.id))
-                reden = (getattr(kop, "reden", "") or "") if kop is not None else ""
-                reden = reden or sel.reden or ""
-                besloten_door = kop.gekoppeld_door if kop is not None else sel.toegevoegd_door
-            direct = (kd.id, did) in besluit or any(
-                str((x.get("detail") or {}).get("deelvraag_id", "")) in eigen for x in kd.bewijs or [])
-            lijst.append({"id": kd.id, "bron_iri": kd.bron_iri, "label": kd.label, "bwb_id": kd.bwb_id,
-                          "_direct": direct, "_genoemd": bronnen_run_store.genoemd(kd.bewijs),
-                          "rol": kd.rol, "bewijs_soorten": bewijs_soorten(kd.bewijs or []), "zoekvragen": zoekvragen(kd.bewijs or []),
-                          "_bewijzen": len(kd.bewijs or []),
-                          "stand": stand, "overal": overal, "elders_opgenomen": elders,
-                          "reden": reden, "besloten_door": besloten_door,
-                          # Een deel opgenomen in plaats van het geheel: welke leden of onderdelen (anders leeg).
-                          "opgenomen_delen": [{"bron_iri": i, "label": sel_per_iri[i].label} for i in delen_hier
-                                              if i != kd.bron_iri]})
-        lijst.sort(key=voorstel_volgorde)
-        stand_nu = scope_stand(werkgebied, vraag["vraag"] if not alleen else "")
-        bewaard = voortgang["scope_stand"] or ""
-        # Een stand van vóór SCOPE_VERSIE hashte ook de kandidaten en is niet te vergelijken: dan telt alleen een
-        # nieuw voorstel (proefdata, geen migratie nodig).
-        tekst_anders = bewaard.startswith(SCOPE_VERSIE) and bewaard != stand_nu
-        nieuw = any(nieuw_voorstel(x) for x in lijst)
-        opnieuw = voortgang["status"] in KLAAR and (tekst_anders or nieuw)
-        # Waarom, zodat de werkplek het goede zegt: een veranderde tekst weegt zwaarder dan een nieuw voorstel.
-        opnieuw_reden = ("tekst" if tekst_anders else "voorstel") if opnieuw else None
-        for x in lijst:
-            for sleutel in ("_bewijzen", "_direct", "_genoemd"):
-                x.pop(sleutel)
-        telling = {st: sum(1 for x in lijst if x["stand"] == st) for st in STANDEN_TELLING}
-        telling["opgenomen"] = len(bronnen)
-        redenen = []
-        if not gehad["rest"]:
-            redenen.append("De vragen bij deze deelvraag zijn nog niet doorlopen.")
-        if voortgang["open_punten"]:
-            redenen.append("Er staan nog onderzoekspunten open.")
-        # Dekking (skill, deelvragen en bronnen): een deelvraag zonder bron om te analyseren is nog open. Voorlopig
-        # afronden kan; als beoordeeld vastleggen niet, anders zegt de status meer dan er ligt.
-        if not bronnen:
-            redenen.append("Er is nog geen bron opgenomen bij deze deelvraag.")
-        uit.append({"id": did, "nr": nr, "vraag": vraag["vraag"], **voortgang, "opnieuw_bekijken": opnieuw,
-                    "opnieuw_reden": opnieuw_reden,
-                    "klaar": voortgang["status"] in KLAAR and not opnieuw,
-                    "bronnen": bronnen, "kandidaten": lijst, "telling": telling, "_scope_nu": stand_nu,
-                    "beoordelen": {"mag": not redenen, "redenen": redenen}})
-    return uit
+    return [_vraag(werkgebied, lees, nr, vraag, gekoppeld, koppelrij, besluit)
+            for nr, vraag in enumerate(lees["vragen"], start=1)]
+
+
+def _vraag(werkgebied: dict, lees: dict, nr: int, vraag: dict, gekoppeld: dict, koppelrij: dict, besluit: dict) -> dict:
+    """Eén deelvraag in het overzicht: haar bronnen, voortgang, kandidaten met hun stand hier, en de poort."""
+    selecties = lees["selecties"]
+    did = vraag["id"]
+    alleen = did == ANALYSEVRAAG
+    hier = {sid: "" for sid in selecties} if alleen else gekoppeld.get(did, {})
+    bronnen = [_bron_hier(selecties[sid], rol, koppelrij.get((did, sid))) for sid, rol in hier.items()]
+    bronnen.sort(key=lambda x: (x["rol"] != "analyseren", x["label"], x["bron_iri"]))
+    r = lees["rijen"].get(did)
+    voortgang = _rij(r) if r is not None else {
+        "status": Voortgang.niet_gestart.value, "fase": Fase.kern.value, "revisie": 0,
+        "scope_stand": "", "gewijzigd_door": None, "gewijzigd": None, "geopend": None}
+    voortgang["open_punten"] = lees["punten"].get(did, [])
+    # Het kaartje beantwoorden is het besluit: wat er toen niet aangevinkt werd, is niet gekozen. Dat volgt
+    # uit de fase (de kernbepalingen zijn gehad zodra de deelvraag voorbij `kern` is, de rest bij `afronden`)
+    # en uit wat er toen openstond (`gezien`); de vragen opnieuw doorlopen maakt er weer een keuze van.
+    gehad = _gehad(voortgang["status"], voortgang["fase"])
+    k = _Kandidaten(lees, did, alleen, {x["bron_iri"] for x in bronnen}, besluit, koppelrij, gehad,
+                    getattr(r, "gezien", None) if r is not None else None)
+    lijst = [x for x in map(k.kandidaat, lees["kandidaten"]) if x is not None]
+    lijst.sort(key=voorstel_volgorde)
+    stand_nu = scope_stand(werkgebied, vraag["vraag"] if not alleen else "")
+    bewaard = voortgang["scope_stand"] or ""
+    # Een stand van vóór SCOPE_VERSIE hashte ook de kandidaten en is niet te vergelijken: dan telt alleen een
+    # nieuw voorstel (proefdata, geen migratie nodig).
+    tekst_anders = bewaard.startswith(SCOPE_VERSIE) and bewaard != stand_nu
+    nieuw = any(nieuw_voorstel(x) for x in lijst)
+    opnieuw = voortgang["status"] in KLAAR and (tekst_anders or nieuw)
+    # Waarom, zodat de werkplek het goede zegt: een veranderde tekst weegt zwaarder dan een nieuw voorstel.
+    opnieuw_reden = ("tekst" if tekst_anders else "voorstel") if opnieuw else None
+    for x in lijst:
+        for sleutel in ("_bewijzen", "_direct", "_genoemd"):
+            x.pop(sleutel)
+    telling = {st: sum(1 for x in lijst if x["stand"] == st) for st in STANDEN_TELLING}
+    telling["opgenomen"] = len(bronnen)
+    redenen = _beoordelen_redenen(gehad, voortgang, bronnen)
+    return {"id": did, "nr": nr, "vraag": vraag["vraag"], **voortgang, "opnieuw_bekijken": opnieuw,
+            "opnieuw_reden": opnieuw_reden,
+            "klaar": voortgang["status"] in KLAAR and not opnieuw,
+            "bronnen": bronnen, "kandidaten": lijst, "telling": telling, "_scope_nu": stand_nu,
+            "beoordelen": {"mag": not redenen, "redenen": redenen}}
+
+
+def _bron_hier(sel, rol: str, kop) -> dict:
+    return {"selectie_id": sel.id, "bron_iri": sel.bron_iri, "label": sel.label,
+            "rol": rol or sel.rol, "rol_selectie": sel.rol,
+            # Wie haar hier opnam en waarom (de koppeling; zonder deelvragen de selectie), en wie haar voorstelde.
+            "reden": (getattr(kop, "reden", "") or "") or sel.reden or "",
+            "besloten_door": getattr(kop, "gekoppeld_door", "") or sel.toegevoegd_door,
+            "voorgesteld_door": sel.voorgesteld_door or ""}
+
+
+def _beoordelen_redenen(gehad: dict, voortgang: dict, bronnen: list[dict]) -> list[str]:
+    redenen = []
+    if not gehad["rest"]:
+        redenen.append("De vragen bij deze deelvraag zijn nog niet doorlopen.")
+    if voortgang["open_punten"]:
+        redenen.append("Er staan nog onderzoekspunten open.")
+    # Dekking (skill, deelvragen en bronnen): een deelvraag zonder bron om te analyseren is nog open. Voorlopig
+    # afronden kan; als beoordeeld vastleggen niet, anders zegt de status meer dan er ligt.
+    if not bronnen:
+        redenen.append("Er is nog geen bron opgenomen bij deze deelvraag.")
+    return redenen
+
+
+class _Kandidaten:
+    """De kandidaten van één deelvraag met hun stand hier."""
+
+    def __init__(self, lees: dict, did: str, alleen: bool, iris_hier: set[str], besluit: dict, koppelrij: dict,
+                 gehad: dict, gezien):
+        self.lees, self.did, self.alleen, self.iris_hier = lees, did, alleen, iris_hier
+        self.besluit, self.koppelrij, self.gehad, self.gezien = besluit, koppelrij, gehad, gezien
+        self.eigen = {did} | lees["voorgangers"].get(did, set())
+        self.sel_per_iri = {r.bron_iri: r for r in lees["selecties"].values()}
+
+    def kandidaat(self, kd) -> dict | None:
+        did, besluit = self.did, self.besluit
+        if not self.alleen and not ((kd.id, did) in besluit or kd.bron_iri in self.iris_hier
+                                    or _hoort_bij(kd, did, self.eigen, self.iris_hier)):
+            return None
+        rij = besluit.get((kd.id, did))
+        # Opgenomen kan het geheel zijn, of een lid of onderdeel ervan (per lid opnemen).
+        vo = self.lees.get("voorouders")
+        delen_hier = sorted(i for i in self.iris_hier if onder(i, kd.bron_iri, vo))
+        elders = any(onder(i, kd.bron_iri, vo) for i in self.sel_per_iri) and not delen_hier
+        stand = self._stand(kd, rij, delen_hier)
+        if stand is None:
+            return None
+        stand, overal = stand
+        reden, besloten_door = self._reden_en_door(kd, rij, stand, overal, delen_hier)
+        direct = (kd.id, did) in besluit or any(
+            str((x.get("detail") or {}).get("deelvraag_id", "")) in self.eigen for x in kd.bewijs or [])
+        return {"id": kd.id, "bron_iri": kd.bron_iri, "label": kd.label, "bwb_id": kd.bwb_id,
+                "_direct": direct, "_genoemd": bronnen_run_store.genoemd(kd.bewijs),
+                "rol": kd.rol, "bewijs_soorten": bewijs_soorten(kd.bewijs or []), "zoekvragen": zoekvragen(kd.bewijs or []),
+                "_bewijzen": len(kd.bewijs or []),
+                "stand": stand, "overal": overal, "elders_opgenomen": elders,
+                "reden": reden, "besloten_door": besloten_door,
+                # Een deel opgenomen in plaats van het geheel: welke leden of onderdelen (anders leeg).
+                "opgenomen_delen": [{"bron_iri": i, "label": self.sel_per_iri[i].label} for i in delen_hier
+                                    if i != kd.bron_iri]}
+
+    def _stand(self, kd, rij, delen_hier: list[str]) -> tuple[str, bool] | None:
+        """(stand, overal), of None als het geen voorstel meer is."""
+        if delen_hier:
+            return "opgenomen", False
+        if kd.status == "uitgesloten":
+            return "uitgesloten", True
+        if rij is not None and rij.status == "uitgesloten":
+            return "uitgesloten", False
+        # Wat de laatste zoekopdracht niet meer vond (het dossier of de selectie veranderde), is geen voorstel meer.
+        if bronnen_run_store.vervallen(kd.status, kd.run_id, self.lees["basis"], kd.bewijs):
+            return None
+        # Een zelf genoemd voorstel blijft open tot er een besluit is: de analist vroeg er zelf om.
+        if niet_gekozen(kd.id, kd.rol, self.gehad, self.gezien) and not bronnen_run_store.genoemd(kd.bewijs):
+            return "niet_gekozen", False
+        return "voorgesteld", False
+
+    def _reden_en_door(self, kd, rij, stand: str, overal: bool, delen_hier: list[str]) -> tuple[str, str | None]:
+        if stand == "opgenomen":
+            # Opgenomen is een koppeling van de selectie aan deze deelvraag: wie dat deed en waarom staat daar
+            # (zonder deelvragen: op de selectie). Eerder stond hier altijd een lege reden en `None`.
+            sel = self.sel_per_iri[kd.bron_iri if kd.bron_iri in delen_hier else delen_hier[0]]
+            kop = self.koppelrij.get((self.did, sel.id))
+            reden = (getattr(kop, "reden", "") or "") if kop is not None else ""
+            return reden or sel.reden or "", kop.gekoppeld_door if kop is not None else sel.toegevoegd_door
+        if rij is not None and stand == "uitgesloten" and not overal:
+            return rij.reden, rij.besloten_door
+        return (kd.reden, kd.besloten_door) if overal else ("", None)
 
 
 def volgende(vragen: list[dict], na: str | None) -> str | None:
@@ -583,121 +612,152 @@ async def besluit(werkgebied_id: str, deelvraag_id: str, kandidaat_id: str, req:
     bepaling nog niet in het werkgebied staat). Start de deelvraag als dat nog niet gebeurd was."""
     wg = await werkgebied_store.haal(werkgebied_id)
     _toets_deelvraag(wg, deelvraag_id)
-    alleen = deelvraag_id == ANALYSEVRAAG
-    k, b, kp, s = db.bron_kandidaten, db.bron_kandidaat_deelvragen, db.werkgebied_deelvraag_koppelingen, \
-        db.werkgebied_bronselecties
-    # De bronboom vóór de verbinding: alleen nodig als een IRI-vorm het pad breekt (Leidraad: artikel 9 › 9.5).
-    kandidaat_iri = await bronnen_run_store.bron_iri_van(werkgebied_id, kandidaat_id)
-    gekozen = req.bron_iri or kandidaat_iri
-    voorouders = await voorouders_van([(gekozen, kandidaat_iri)]
-                                      + [p for x in wg["bronnen"] for p in ((x["bron_iri"], kandidaat_iri),
+    b = _Besluit(werkgebied_id, deelvraag_id, kandidaat_id, req, bron, actor)
+    await b.lees(wg)
+    await {"opnemen": b.opnemen, "loskoppelen": b.loskoppelen, "uitsluiten": b.uitsluiten,
+           "heropenen": b.heropenen}[req.besluit]()
+    # Wie over een kandidaat beslist, werkt aan deze deelvraag.
+    async with db.get_engine().begin() as conn:
+        await _slot(conn, werkgebied_id)
+        await _start_in(conn, werkgebied_id, deelvraag_id, actor)
+
+
+class _Besluit:
+    """Eén besluit over een kandidaat bij een deelvraag: eerst lezen wat er staat (`lees`), dan de handeling."""
+
+    def __init__(self, werkgebied_id: str, deelvraag_id: str, kandidaat_id: str, req: KandidaatBesluit, bron: dict,
+                 actor: str):
+        self.werkgebied_id, self.deelvraag_id, self.kandidaat_id = werkgebied_id, deelvraag_id, kandidaat_id
+        self.req, self.bron, self.actor = req, bron, actor
+        self.alleen = deelvraag_id == ANALYSEVRAAG
+
+    async def lees(self, wg: dict) -> None:
+        req, werkgebied_id, deelvraag_id, kandidaat_id = self.req, self.werkgebied_id, self.deelvraag_id, self.kandidaat_id
+        k, b, kp, s = db.bron_kandidaten, db.bron_kandidaat_deelvragen, db.werkgebied_deelvraag_koppelingen, \
+            db.werkgebied_bronselecties
+        # De bronboom vóór de verbinding: alleen nodig als een IRI-vorm het pad breekt (Leidraad: artikel 9 › 9.5).
+        kandidaat_iri = await bronnen_run_store.bron_iri_van(werkgebied_id, kandidaat_id)
+        gekozen = req.bron_iri or kandidaat_iri
+        self.voorouders = voorouders = await voorouders_van(
+            [(gekozen, kandidaat_iri)] + [p for x in wg["bronnen"] for p in ((x["bron_iri"], kandidaat_iri),
                                                                              (gekozen, x["bron_iri"]))]
-                                      ) if kandidaat_iri else {}
-    async with db.get_engine().connect() as conn:
-        kd = (await conn.execute(select(k).where(k.c.werkgebied_id == werkgebied_id, k.c.id == kandidaat_id))).first()
-        if kd is None:
-            raise HTTPException(404, "Kandidaat bestaat niet.")
-        # Per lid opnemen (WA TRM H1, 8 nov 2026): `bron_iri` kiest de kandidaat zelf of een lid of onderdeel eronder.
-        doel = req.bron_iri or kd.bron_iri
-        if not onder(doel, kd.bron_iri, voorouders):
-            raise HTTPException(422, {"fout": "niet_onder_kandidaat",
-                                      "melding": "Kies de bepaling zelf, of een lid of onderdeel ervan."})
-        sels = (await conn.execute(select(s).where(s.c.werkgebied_id == werkgebied_id, s.c.verwijderd.is_(None)))).all()
-        hier_ids = set() if alleen else set((await conn.execute(select(kp.c.doel_id).where(
-            kp.c.deelvraag_id == deelvraag_id, kp.c.soort == "bron"))).scalars())
-        hier = [x for x in sels if alleen or x.id in hier_ids]
-        if req.besluit == "opnemen":
-            sid = next((x.id for x in sels if x.bron_iri == doel), None)
-            kiezen = [sid] if sid else []
-        else:
-            # Loskoppelen en uitsluiten gaan over wat van deze kandidaat hier staat: het geheel, of de leden ervan.
-            kiezen = [x.id for x in hier if onder(x.bron_iri, kd.bron_iri, voorouders)
-                      and (not req.bron_iri or x.bron_iri == doel)]
-            sid = kiezen[0] if kiezen else None
-        koppeling = None if alleen or not sid or sid not in hier_ids else (await conn.execute(select(kp).where(
-            kp.c.deelvraag_id == deelvraag_id, kp.c.soort == "bron", kp.c.doel_id == sid))).first()
-        rij = (await conn.execute(select(b).where(b.c.werkgebied_id == werkgebied_id, b.c.kandidaat_id == kandidaat_id,
-                                                  b.c.deelvraag_id == deelvraag_id))).first()
-    detail = {"deelvraag": deelvraag_id, "kandidaat": kandidaat_id, "bron_iri": doel}
+        ) if kandidaat_iri else {}
+        async with db.get_engine().connect() as conn:
+            self.kd = kd = (await conn.execute(select(k).where(k.c.werkgebied_id == werkgebied_id,
+                                                               k.c.id == kandidaat_id))).first()
+            if kd is None:
+                raise HTTPException(404, "Kandidaat bestaat niet.")
+            # Per lid opnemen (WA TRM H1, 8 nov 2026): `bron_iri` kiest de kandidaat zelf of een lid of onderdeel eronder.
+            self.doel = doel = req.bron_iri or kd.bron_iri
+            if not onder(doel, kd.bron_iri, voorouders):
+                raise HTTPException(422, {"fout": "niet_onder_kandidaat",
+                                          "melding": "Kies de bepaling zelf, of een lid of onderdeel ervan."})
+            sels = (await conn.execute(select(s).where(s.c.werkgebied_id == werkgebied_id,
+                                                       s.c.verwijderd.is_(None)))).all()
+            hier_ids = set() if self.alleen else set((await conn.execute(select(kp.c.doel_id).where(
+                kp.c.deelvraag_id == deelvraag_id, kp.c.soort == "bron"))).scalars())
+            self.hier = [x for x in sels if self.alleen or x.id in hier_ids]
+            self._kies(sels)
+            self.koppeling = None if self.alleen or not self.sid or self.sid not in hier_ids else (await conn.execute(
+                select(kp).where(kp.c.deelvraag_id == deelvraag_id, kp.c.soort == "bron", kp.c.doel_id == self.sid))).first()
+            self.rij = (await conn.execute(select(b).where(b.c.werkgebied_id == werkgebied_id,
+                                                           b.c.kandidaat_id == kandidaat_id,
+                                                           b.c.deelvraag_id == deelvraag_id))).first()
+        self.detail = {"deelvraag": deelvraag_id, "kandidaat": kandidaat_id, "bron_iri": doel}
 
-    async def wis_besluit(conn) -> None:
-        await conn.execute(delete(b).where(b.c.werkgebied_id == werkgebied_id, b.c.kandidaat_id == kandidaat_id,
-                                           b.c.deelvraag_id == deelvraag_id))
+    def _kies(self, sels: list) -> None:
+        """De selectie(s) waar het besluit over gaat: bij opnemen die van het doel, anders wat van deze kandidaat hier
+        staat (het geheel, of de leden ervan)."""
+        if self.req.besluit == "opnemen":
+            self.sid = next((x.id for x in sels if x.bron_iri == self.doel), None)
+            self.kiezen = [self.sid] if self.sid else []
+            return
+        self.kiezen = [x.id for x in self.hier if onder(x.bron_iri, self.kd.bron_iri, self.voorouders)
+                       and (not self.req.bron_iri or x.bron_iri == self.doel)]
+        self.sid = self.kiezen[0] if self.kiezen else None
 
-    if req.besluit == "opnemen":
-        if kd.status == "uitgesloten":
+    async def wis_besluit(self, conn) -> None:
+        b = db.bron_kandidaat_deelvragen
+        await conn.execute(delete(b).where(b.c.werkgebied_id == self.werkgebied_id, b.c.kandidaat_id == self.kandidaat_id,
+                                           b.c.deelvraag_id == self.deelvraag_id))
+
+    async def opnemen(self) -> None:
+        req, doel = self.req, self.doel
+        if self.kd.status == "uitgesloten":
             raise HTTPException(409, {"fout": "status", "status": "uitgesloten",
                                       "melding": "Deze bepaling is voor het hele werkgebied uitgesloten; heropen haar eerst."})
-        ruimer = next((x for x in hier if x.bereik == "onderliggend" and doel != x.bron_iri
-                       and onder(doel, x.bron_iri, voorouders)), None)
+        ruimer = next((x for x in self.hier if x.bereik == "onderliggend" and doel != x.bron_iri
+                       and onder(doel, x.bron_iri, self.voorouders)), None)
         if ruimer is not None:
             # Een lid onder een artikel dat hier al staat: dubbelop, en twee rollen voor één tekst.
             raise HTTPException(409, {"fout": "valt_onder", "selectie_id": ruimer.id,
                                       "melding": f"Dit valt al onder {ruimer.label or ruimer.bron_iri}, dat bij deze "
                                                  "deelvraag is opgenomen."})
-        if sid is None:
+        if self.sid is None:
             # Nog niet in het werkgebied: opnemen zoals altijd, gekoppeld aan alleen deze deelvraag.
             await bronnen_run_store.opnemen(
-                werkgebied_id, kandidaat_id,
-                Opnemen(verwachte_revisie=req.verwachte_revisie, rol=req.rol, reden=req.reden), bron, actor,
-                deelvraag_ids=[] if alleen else [deelvraag_id], koppel_rol=req.rol or "", binnen=wis_besluit,
-                bron_iri=doel)
-        elif not alleen:
-            await _koppel(werkgebied_id, deelvraag_id, sid, req.rol or "", req.verwachte_revisie, actor, detail,
-                          koppeling, binnen=wis_besluit, reden=req.reden.strip())
-    elif req.besluit == "loskoppelen":
-        if alleen:
+                self.werkgebied_id, self.kandidaat_id,
+                Opnemen(verwachte_revisie=req.verwachte_revisie, rol=req.rol, reden=req.reden), self.bron, self.actor,
+                deelvraag_ids=[] if self.alleen else [self.deelvraag_id], koppel_rol=req.rol or "",
+                binnen=self.wis_besluit, bron_iri=doel)
+        elif not self.alleen:
+            await _koppel(self.werkgebied_id, self.deelvraag_id, self.sid, req.rol or "", req.verwachte_revisie,
+                          self.actor, self.detail, self.koppeling, binnen=self.wis_besluit, reden=req.reden.strip())
+
+    async def loskoppelen(self) -> None:
+        if self.alleen:
             raise HTTPException(422, {"fout": "geen_deelvraag",
                                       "melding": "Zonder deelvragen haal je een bron weg op de tab Bronnen."})
-        if kiezen:
-            async with _gewijzigd(werkgebied_id, req.verwachte_revisie, actor, "bronselectie-losgekoppeld",
-                                  detail) as (conn, _):
-                await conn.execute(delete(kp).where(kp.c.deelvraag_id == deelvraag_id, kp.c.soort == "bron",
-                                                    kp.c.doel_id.in_(kiezen)))
-    elif req.besluit == "uitsluiten":
-        if kiezen:
+        if not self.kiezen:
+            return
+        kp = db.werkgebied_deelvraag_koppelingen
+        async with _gewijzigd(self.werkgebied_id, self.req.verwachte_revisie, self.actor, "bronselectie-losgekoppeld",
+                              self.detail) as (conn, _):
+            await conn.execute(delete(kp).where(kp.c.deelvraag_id == self.deelvraag_id, kp.c.soort == "bron",
+                                                kp.c.doel_id.in_(self.kiezen)))
+
+    async def uitsluiten(self) -> None:
+        if self.kiezen:
             raise HTTPException(409, {"fout": "status", "status": "opgenomen",
                                       "melding": "Deze bepaling is bij deze deelvraag opgenomen; koppel haar eerst los."})
+        req, kd = self.req, self.kd
         naar = "uitgesloten"
         reden = req.reden.strip()
         async with db.get_engine().begin() as conn:
-            await _slot(conn, werkgebied_id)
+            await _slot(conn, self.werkgebied_id)
             # Opnieuw onder het slot: de toets hierboven las buiten het slot, en een gelijktijdig `opnemen` kon intussen
             # winnen. Zonder deze toets was de kandidaat daarna opgenomen én uitgesloten (testplan api V4).
-            if not alleen and await _opgenomen_hier(conn, werkgebied_id, deelvraag_id, kd.bron_iri, req.bron_iri, doel,
-                                                    voorouders):
+            if not self.alleen and await _opgenomen_hier(conn, self.werkgebied_id, self.deelvraag_id, kd.bron_iri,
+                                                         req.bron_iri, self.doel, self.voorouders):
                 raise HTTPException(409, {"fout": "status", "status": "opgenomen",
                                           "melding": "Deze bepaling is bij deze deelvraag net opgenomen; koppel haar eerst los."})
-            if alleen or (req.overal and naar == "uitgesloten"):
+            detail = {**self.detail, **({"reden": reden} if reden else {})}
+            if self.alleen or (req.overal and naar == "uitgesloten"):
                 if kd.status != naar or kd.reden != reden:
-                    nu = db.utcnow()
-                    await conn.execute(update(k).where(k.c.werkgebied_id == werkgebied_id, k.c.id == kandidaat_id)
-                                       .values(status=naar, reden=reden, besloten_door=actor, besloten_op=nu,
+                    k, nu = db.bron_kandidaten, db.utcnow()
+                    await conn.execute(update(k).where(k.c.werkgebied_id == self.werkgebied_id, k.c.id == self.kandidaat_id)
+                                       .values(status=naar, reden=reden, besloten_door=self.actor, besloten_op=nu,
                                                gewijzigd=nu))
-                    await _audit(conn, werkgebied_id, actor, f"kandidaat-{naar}",
-                                 {**detail, **({"reden": reden} if reden else {})})
-            elif rij is None or rij.status != naar or rij.reden != reden:
-                await wis_besluit(conn)
-                await conn.execute(insert(b).values(werkgebied_id=werkgebied_id, kandidaat_id=kandidaat_id,
-                                                    deelvraag_id=deelvraag_id, status=naar, reden=reden,
-                                                    besloten_door=actor, besloten_op=db.utcnow()))
-                await _audit(conn, werkgebied_id, actor, f"bronselectie-{naar}",
-                             {**detail, **({"reden": reden} if reden else {})})
-    elif req.besluit == "heropenen":
+                    await _audit(conn, self.werkgebied_id, self.actor, f"kandidaat-{naar}", detail)
+            elif self.rij is None or self.rij.status != naar or self.rij.reden != reden:
+                await self.wis_besluit(conn)
+                await conn.execute(insert(db.bron_kandidaat_deelvragen).values(
+                    werkgebied_id=self.werkgebied_id, kandidaat_id=self.kandidaat_id, deelvraag_id=self.deelvraag_id,
+                    status=naar, reden=reden, besloten_door=self.actor, besloten_op=db.utcnow()))
+                await _audit(conn, self.werkgebied_id, self.actor, f"bronselectie-{naar}", detail)
+
+    async def heropenen(self) -> None:
         async with db.get_engine().begin() as conn:
-            await _slot(conn, werkgebied_id)
-            if rij is not None:
-                await wis_besluit(conn)
-                await _audit(conn, werkgebied_id, actor, "bronselectie-heropend", detail)
-            if (alleen or req.overal) and kd.status == "uitgesloten":
-                await conn.execute(update(k).where(k.c.werkgebied_id == werkgebied_id, k.c.id == kandidaat_id)
+            await _slot(conn, self.werkgebied_id)
+            if self.rij is not None:
+                await self.wis_besluit(conn)
+                await _audit(conn, self.werkgebied_id, self.actor, "bronselectie-heropend", self.detail)
+            if (self.alleen or self.req.overal) and self.kd.status == "uitgesloten":
+                k = db.bron_kandidaten
+                await conn.execute(update(k).where(k.c.werkgebied_id == self.werkgebied_id, k.c.id == self.kandidaat_id)
                                    .values(status="voorgesteld", reden="", besloten_door=None, besloten_op=None,
                                            gewijzigd=db.utcnow()))
-                await _audit(conn, werkgebied_id, actor, "kandidaat-voorgesteld", detail)
-    # Wie over een kandidaat beslist, werkt aan deze deelvraag.
-    async with db.get_engine().begin() as conn:
-        await _slot(conn, werkgebied_id)
-        await _start_in(conn, werkgebied_id, deelvraag_id, actor)
+                await _audit(conn, self.werkgebied_id, self.actor, "kandidaat-voorgesteld", self.detail)
 
 
 async def _koppel(werkgebied_id: str, deelvraag_id: str, sid: str, rol: str, verwacht: int, actor: str,

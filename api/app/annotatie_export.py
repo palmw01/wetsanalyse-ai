@@ -203,64 +203,80 @@ def pdf_regels(view: dict, verklaringen: dict) -> list[tuple[str, str]]:
         uit.append(("BodyText", segment.get("tekst", "")))
     uit.append(("Heading2", "Markeringen"))
     for e in view["elementen"]:
-        # Een terugval draagt geen klasse: zeg dat, en noem de keuze.
-        kop = e["klasse"] or "Nog geen klasse (" + ", ".join(a.get("klasse", "") for a in e.get("alternatieven") or []) + ")"
-        uit.append(("Heading4", f"{kop}: {e['tekst']} ({e['lifecycle']})"))
-        uit.append(("BodyText", "Eigenaar: " + e["eigenaar_iri"]))
-        if e.get("toelichting"):
-            uit.append(("BodyText", e["toelichting"]))
-        uit.append(("BodyText", "Herkomst: " + herkomst_zin(herkomst_regels(e, verklaringen))))
-        vraag = (e.get("trace") or {}).get("vraag")
-        if vraag:
-            uit.append(("Code", "Modelvraag: " + vraag))
-        for anchor in e["ankers"]:
-            uit.append(("BodyText", f"Anker: {anchor['bron_iri']} [{anchor['start']}, {anchor['eind']}) – "
-                                    f"bronhash {anchor['bron_hash']} – fragment: {anchor['tekst']}"))
-        if e.get("beslissingen"):
-            uit.append(("BodyText", "Beoordelingen: " + "; ".join(
-                f"{b.get('type', '')} door {b.get('actor', '')} op {b.get('tijd', '')}"
-                + (f" ({b['comment']})" if b.get("comment") else "") for b in e["beslissingen"])))
+        uit += _markering_regels(e, verklaringen)
     uit += _relatie_regels(view)
     if view["verwijzingen"]:
         uit.append(("BodyText", "Dit bereik bevat verwijzingen naar annotaties met een ruimere bronselectie."))
         for ref in view["verwijzingen"]:
             uit.append(("BodyText", f"{ref['id']}: {ref['klasse']} — {ref['eigenaar_iri']}"))
-    rondes = runs(view)
-    if rondes:
-        uit.append(("Heading2", "Beurtmeting"))
-        for run in rondes:
-            meting = (run.get("instellingen") or {}).get("meting") or {}
-            fasen = meting.get("fasen") or []
-            uit.append(("Heading4", f"Ronde {run.get('ronde', '')} – {run.get('model', '')} – {run.get('tijd', '')}"))
-            for f in fasen:
-                uit.append(("BodyText", f"{f.get('fase', '')}: {f.get('samenvatting', '')} ({_seconden(int(f.get('ms') or 0))})"))
-            if fasen:
-                uit.append(("BodyText", "Totaal: " + _seconden(sum(int(f.get("ms") or 0) for f in fasen))))
-            if meting.get("gedegradeerd"):
-                uit.append(("BodyText", f"Zonder zinsontleding: {len(meting['gedegradeerd'])} bronnode(s)."))
-    structureel = (view.get("dekking") or {}).get("structureel") or {}
-    if structureel:
-        uit.append(("Heading2", "Dekking"))
-        uit.append(("BodyText", "Wat de detectoren konden bekijken – niet of de annotatie juist of volledig is."))
-        for bron_iri, m in structureel.items():
-            dims = m.get("dimensies") or {}
-            onvolledig = [f"{d} {s}" for d, s in dims.items() if s != "uitgevoerd"]
-            uit.append(("BodyText", f"{bron_iri}: {sum(s == 'uitgevoerd' for s in dims.values())} van {len(dims)} "
-                                    "dimensies volledig bekeken" + (f" ({', '.join(onvolledig)})" if onvolledig else "")))
-            gevonden = m.get("aangetroffen") or {}
-            if gevonden:
-                # Gezocht is niet hetzelfde als gevonden: per dimensie wat er aangetroffen werd.
-                uit.append(("BodyText", "Gevonden: " + " · ".join(
-                    f"{d} {gevonden[d] if gevonden.get(d) else 'niets'}" for d in dims if d in gevonden)))
-            for deel in m.get("ongedekt") or []:
-                uit.append(("BodyText", f"Zonder detectortreffer: “{deel.get('tekst', '')}”"))
-            for deel in m.get("alleen_als_geheel") or []:
-                # Geraakt, maar alleen door een kandidaat over het geheel: binnen de zin niets gevonden.
-                uit.append(("BodyText", f"Alleen als geheel gemarkeerd: “{deel.get('tekst', '')}”"))
+    uit += _beurtmeting_regels(view) + _dekking_regels(view)
     if view.get("audit"):
         uit.append(("Heading2", "Historie"))
         for audit in view["audit"]:
             uit.append(("Code", json.dumps(audit, ensure_ascii=False, default=str)))
+    return uit
+
+
+def _markering_regels(e: dict, verklaringen: dict) -> list[tuple[str, str]]:
+    # Een terugval draagt geen klasse: zeg dat, en noem de keuze.
+    kop = e["klasse"] or "Nog geen klasse (" + ", ".join(a.get("klasse", "") for a in e.get("alternatieven") or []) + ")"
+    uit = [("Heading4", f"{kop}: {e['tekst']} ({e['lifecycle']})"), ("BodyText", "Eigenaar: " + e["eigenaar_iri"])]
+    if e.get("toelichting"):
+        uit.append(("BodyText", e["toelichting"]))
+    uit.append(("BodyText", "Herkomst: " + herkomst_zin(herkomst_regels(e, verklaringen))))
+    vraag = (e.get("trace") or {}).get("vraag")
+    if vraag:
+        uit.append(("Code", "Modelvraag: " + vraag))
+    for anchor in e["ankers"]:
+        uit.append(("BodyText", f"Anker: {anchor['bron_iri']} [{anchor['start']}, {anchor['eind']}) – "
+                                f"bronhash {anchor['bron_hash']} – fragment: {anchor['tekst']}"))
+    if e.get("beslissingen"):
+        uit.append(("BodyText", "Beoordelingen: " + "; ".join(
+            f"{b.get('type', '')} door {b.get('actor', '')} op {b.get('tijd', '')}"
+            + (f" ({b['comment']})" if b.get("comment") else "") for b in e["beslissingen"])))
+    return uit
+
+
+def _beurtmeting_regels(view: dict) -> list[tuple[str, str]]:
+    rondes = runs(view)
+    if not rondes:
+        return []
+    uit: list[tuple[str, str]] = [("Heading2", "Beurtmeting")]
+    for run in rondes:
+        meting = (run.get("instellingen") or {}).get("meting") or {}
+        fasen = meting.get("fasen") or []
+        uit.append(("Heading4", f"Ronde {run.get('ronde', '')} – {run.get('model', '')} – {run.get('tijd', '')}"))
+        for f in fasen:
+            uit.append(("BodyText", f"{f.get('fase', '')}: {f.get('samenvatting', '')} ({_seconden(int(f.get('ms') or 0))})"))
+        if fasen:
+            uit.append(("BodyText", "Totaal: " + _seconden(sum(int(f.get("ms") or 0) for f in fasen))))
+        if meting.get("gedegradeerd"):
+            uit.append(("BodyText", f"Zonder zinsontleding: {len(meting['gedegradeerd'])} bronnode(s)."))
+    return uit
+
+
+def _dekking_regels(view: dict) -> list[tuple[str, str]]:
+    structureel = (view.get("dekking") or {}).get("structureel") or {}
+    if not structureel:
+        return []
+    uit: list[tuple[str, str]] = [
+        ("Heading2", "Dekking"),
+        ("BodyText", "Wat de detectoren konden bekijken – niet of de annotatie juist of volledig is.")]
+    for bron_iri, m in structureel.items():
+        dims = m.get("dimensies") or {}
+        onvolledig = [f"{d} {s}" for d, s in dims.items() if s != "uitgevoerd"]
+        uit.append(("BodyText", f"{bron_iri}: {sum(s == 'uitgevoerd' for s in dims.values())} van {len(dims)} "
+                                "dimensies volledig bekeken" + (f" ({', '.join(onvolledig)})" if onvolledig else "")))
+        gevonden = m.get("aangetroffen") or {}
+        if gevonden:
+            # Gezocht is niet hetzelfde als gevonden: per dimensie wat er aangetroffen werd.
+            uit.append(("BodyText", "Gevonden: " + " · ".join(
+                f"{d} {gevonden[d] if gevonden.get(d) else 'niets'}" for d in dims if d in gevonden)))
+        for deel in m.get("ongedekt") or []:
+            uit.append(("BodyText", f"Zonder detectortreffer: “{deel.get('tekst', '')}”"))
+        for deel in m.get("alleen_als_geheel") or []:
+            # Geraakt, maar alleen door een kandidaat over het geheel: binnen de zin niets gevonden.
+            uit.append(("BodyText", f"Alleen als geheel gemarkeerd: “{deel.get('tekst', '')}”"))
     return uit
 
 
