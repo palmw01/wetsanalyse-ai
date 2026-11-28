@@ -12,7 +12,7 @@ import { graphQaAuthHeader, graphQaBaseUrl } from "@/lib/config";
 import { metTrace } from "@/lib/trace";
 import { logger } from "@/lib/logger";
 import { geenSessie, sessionUserId } from "@/app/api/_lib/session";
-import { pathSegment } from "@/lib/url";
+import { isPuntSegment, pathSegment } from "@/lib/url";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +24,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!userid) return geenSessie();
 
   const { id } = await params;
+  // Geen run-id met een punt-segment of slash: `pathSegment` zou gooien, en dat werd een kale 500.
+  if (isPuntSegment(id)) return Response.json({ detail: "Onbekende run." }, { status: 404 });
   const vanaf = new URL(req.url).searchParams.get("vanaf") ?? "0";
   const url = `${graphQaBaseUrl()}/v1/runs/${pathSegment(id)}/events?vanaf=${encodeURIComponent(vanaf)}`;
 

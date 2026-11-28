@@ -51,6 +51,13 @@ describe("pathSegment", () => {
   it.each(["..", ".", "%2E%2E", "%2e", "%252E%252E"])("weigert het punt-segment %s", (v) => {
     expect(() => pathSegment(v)).toThrow();
   });
+  // uvicorn decodeert `%2F` tot `/` vóór Starlette routeert: één segment voor de allowlist werd er upstream drie.
+  it.each(["wg%2Fdeelvragen%2Fvoorstellen", "wg/verdieping", "wg%252Fverdieping", "a%5Cb", "a\\b"])(
+    "weigert een segment met een slash %s",
+    (v) => {
+      expect(() => pathSegment(v)).toThrow();
+    },
+  );
 });
 
 describe("isPuntSegment", () => {
@@ -66,6 +73,13 @@ describe("isPuntSegment", () => {
     expect(isPuntSegment("art.9")).toBe(false);
     expect(isPuntSegment("...")).toBe(false);
     expect(isPuntSegment("100%")).toBe(false);
+    expect(isPuntSegment("ECLI:NL:HR:2023:563")).toBe(false);
+  });
+
+  it("ziet een (gecodeerde) slash als sprong", () => {
+    expect(isPuntSegment("wg%2Fverdieping")).toBe(true);
+    expect(isPuntSegment("wg%252Fverdieping")).toBe(true);
+    expect(isPuntSegment("a%5Cb")).toBe(true);
   });
 });
 
