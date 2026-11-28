@@ -238,8 +238,9 @@ Niemand anders roept `toLocaleDateString`/`toLocaleTimeString` aan; alleen de re
 rekent bewust in lokale kalenderdagen.
 
 **Lex is bezig** (generieke componenten, 15 nov 2026; `app/eenDenkproces.test.ts`): drie stippen die na elkaar oplichten
-zijn `Denkt` (`components/ui/Denkt.tsx`), bij een antwoord dat nog geen tekst heeft en bij een vraagkaart die nadenkt. Beweging
-alleen met `motion-safe:`. Geen eigen stippenrij; de ene stip van een lopend denkproces is een stand, geen wachten.
+zijn `Denkt` (`components/ui/Denkt.tsx`), bij een antwoord dat nog geen tekst heeft, vóór de kop van een lopend denkproces
+en bij een vraagkaart die nadenkt. Beweging
+alleen met `motion-safe:`. Geen eigen stippenrij.
 
 **Kopiëren naar het klembord** (generieke componenten, 15 nov 2026; `app/kopieer.test.ts`) gaat via `lib/kopieer.ts`:
 `useKopieer` voor een knop (de stand gekopieerd of mislukt, na 1,5 s terug, of blijvend met `null` bij een eenmalig token)
@@ -625,7 +626,8 @@ graph-qa stuurt per fase een `status`-regel met duur (ingang → ophaal-agent �
 Taalanalyse → Detectie → Besluit → Classificatie → Review → Resultaat → Klaar); `onStatus` plakt die
 als `· <regel>` aan `denk`, en `DenkProces` toont ze live. Zoals Claude (besluit gebruiker 28 nov 2026) staat het denkproces
 altijd **ingeklapt** en klapt het nooit vanzelf open of dicht (geen sprong in de lay-out): de kop is één regel, tijdens
-de beurt de laatste stap met een zachte glans (`motion-safe:animate-glans`), na afloop *Denkproces · N stappen* (`denkKop`
+de beurt de drie puntjes van Lex (`Denkt`, tot de beurt klaar is; besluit gebruiker 29 nov 2026) en de laatste stap met een
+zachte glans (`motion-safe:animate-glans`), na afloop *Denkproces · N stappen* (`denkKop`
 in `lib/denkproces.ts`, live en na herladen gelijk). Een klik of Enter/Spatie toont de tijdlijn; die stapregels met `·`
 blijven zoals ze zijn (`scripts/test-denkproces.mjs`). Onder de annotatiechip staat de **beurtsamenvatting** van de laatste
 ronde (`beurtSamenvatting` in `lib/waarom.ts`; de meting komt live uit `instellingen.meting` van het
