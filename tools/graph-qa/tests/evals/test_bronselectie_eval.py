@@ -185,3 +185,24 @@ def test_de_standaard_van_stap_8_houdt_de_gemeten_uitkomst(naam, woorden, zoekvr
     assert graaf.ontbrekend == 0
     assert round(r["standaard (stap 8)"]["recall_nodig"], 3) == woorden
     assert round(r["zoekvragen standaard (stap 8)"]["recall_nodig"], 3) == zoekvragen
+
+
+def test_een_cachesleutel_per_graaf_hergebruikt_geen_id_van_een_opgeruimde_graaf():
+    """#1957: met `id(graph)` als sleutel las een nieuwe graaf met het id van een opgeruimde de pool van die vorige uit
+    de cache (en vroeg dus minder). De sleutel houdt zijn graaf vast en is alleen gelijk aan dezelfde graaf."""
+    import gc
+
+    from eval.bronselectie_eval import per_graaf
+
+    class G:
+        pass
+
+    a = G()
+    cache = {(per_graaf(a), "set"): "pool van a"}
+    del a
+    gc.collect()
+    # Zolang de sleutel bestaat, leeft de graaf: geen nieuwe graaf kan haar id krijgen.
+    nieuw = [G() for _ in range(1000)]
+    assert all((per_graaf(g), "set") not in cache for g in nieuw)
+    (sleutel, _), = cache.items()
+    assert sleutel[0] == per_graaf(sleutel[0].graaf) and hash(sleutel[0]) == id(sleutel[0].graaf)

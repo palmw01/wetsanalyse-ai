@@ -176,14 +176,14 @@ def rangen(graaf: Any, s: dict[str, Any], llm: Any, model: str, meting: dict[str
 
     from agent import deelvraag_keuze, deelvraag_zoeken, zoekvragen
     from agent.bronnen_vinden import artikel_van
-    from eval.bronselectie_eval import _dossier, _raakt, wetstermen_voor
+    from eval.bronselectie_eval import _dossier, _raakt, per_graaf, wetstermen_voor
 
     profiel = replace(deelvraag_zoeken.STANDAARD_PROFIEL, model_kiest=True, verwijzingen=False)
     dossier = _dossier(s)
     buiten = buiten_van(s)
     pool = None
     if s.get("gebeurtenis"):
-        sleutel = (id(graaf), s["naam"])
+        sleutel = (per_graaf(graaf), s["naam"])
         if sleutel not in cache:
             cache[sleutel] = zoekvragen.pool(graaf, gebeurtenis=s["gebeurtenis"], regelingen=s["regelingen"], buiten=buiten)
         pool = cache[sleutel]["kandidaten"]
