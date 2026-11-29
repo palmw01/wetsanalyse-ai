@@ -107,13 +107,14 @@ def bouw() -> tuple[Graph, dict]:
 
     # Een verbijzondering is geen officieel begrip (dat blijven er zestien), maar een subtype dat een element van de
     # ene klasse kan dragen omdat het ook de andere klasse is (H2:107, JAS-PRIORITY-001).
-    for subtype, (klasse, verbijzonderd, bron) in sorted(VERBIJZONDERINGEN.items()):
+    for subtype, (klassen, verbijzonderd, bron) in sorted(VERBIJZONDERINGEN.items()):
         iri = URIRef("urn:jas-ns:subtype:" + slug(subtype))
         g.add((iri, RDF.type, SKOS.Concept))
         g.add((iri, RDF.type, JAS.Subtype))
         g.add((iri, SKOS.inScheme, SCHEMA))
         g.add((iri, SKOS.prefLabel, Literal(subtype, lang="nl")))
-        g.add((iri, SKOS.broader, klasse_iri(klasse)))
+        for klasse in klassen:
+            g.add((iri, SKOS.broader, klasse_iri(klasse)))
         g.add((iri, SKOS.related, klasse_iri(verbijzonderd)))
         g.add((iri, JAS.subtype, Literal(subtype)))
         g.add((iri, DCTERMS.source, Literal(bron)))
@@ -172,7 +173,7 @@ def bouw() -> tuple[Graph, dict]:
                      "vraag": k.vraag, "bron": profielen[k.naam].bron,
                      "begrippen": profielen[k.naam].data.get("begrippen", []),
                      "verbijzonderingen": [{"subtype": s, "verbijzondert": v, "bron": b}
-                                           for s, (kl, v, b) in sorted(VERBIJZONDERINGEN.items()) if kl == k.naam]}
+                                           for s, (kl, v, b) in sorted(VERBIJZONDERINGEN.items()) if k.naam in kl]}
                     for k in JAS_KLASSEN],
         "regels": {**{r.id: {"naam": r.id, "uitleg": r.description, "soort": "methode"} for r in REGELS},
                    **{r["id"]: {"naam": verklaringen["detectie"][r["code"]]["naam"],

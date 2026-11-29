@@ -1179,8 +1179,9 @@
 
 <urn:jas-ns:subtype:VerbijzondertParameter> a skos:Concept,
         jas:Subtype ;
-    dcterms:source "H2:107" ;
-    skos:broader <urn:jas-ns:klasse:Tijdsaanduiding> ;
+    dcterms:source "H2:107; H2:116" ;
+    skos:broader <urn:jas-ns:klasse:Plaatsaanduiding>,
+        <urn:jas-ns:klasse:Tijdsaanduiding> ;
     skos:inScheme <urn:jas-ns:schema:jas-1.0.10> ;
     skos:prefLabel "verbijzondert parameter"@nl ;
     skos:related <urn:jas-ns:klasse:ParameterEnParameterwaarde> ;
@@ -1188,8 +1189,9 @@
 
 <urn:jas-ns:subtype:VerbijzondertVariabele> a skos:Concept,
         jas:Subtype ;
-    dcterms:source "H2:107" ;
-    skos:broader <urn:jas-ns:klasse:Tijdsaanduiding> ;
+    dcterms:source "H2:107; H2:116" ;
+    skos:broader <urn:jas-ns:klasse:Plaatsaanduiding>,
+        <urn:jas-ns:klasse:Tijdsaanduiding> ;
     skos:inScheme <urn:jas-ns:schema:jas-1.0.10> ;
     skos:prefLabel "verbijzondert variabele"@nl ;
     skos:related <urn:jas-ns:klasse:VariabeleEnVariabelewaarde> ;
@@ -1468,19 +1470,6 @@
     jas:uitdrukkingswijze "Een artikel met brondefinities bestaat in de regel uit een aanhef en verschillende onderdelen, bij voorkeur in alfabetische volgorde. Vaak staat dit artikel aan het begin van de regeling, maar er kunnen ook brondefinities zijn die voor een specifiek onderdeel gelden — een hoofdstuk, paragraaf of zelfs één artikel."@nl ;
     jas:volgorde 12 .
 
-<urn:jas-ns:klasse:Plaatsaanduiding> a skos:Concept,
-        jas:Klasse ;
-    dcterms:source "omschrijving H2:116",
-        "uitdrukkingswijze H2:118",
-        "vraag H2:117" ;
-    skos:definition "Een plaatsaanduiding is een plaats of een gebied waar bepaalde wetgeving betrekking op heeft. Zij bepaalt het toepassingsbereik van de regels voor rechtssubjecten, rechtsobjecten, rechtsbetrekkingen of rechtsfeiten. De meeste wetgeving geldt voor heel Nederland en heeft daarom geen expliciete plaatsaanduiding. Zodra het werkingsgebied beperkter of ruimer moet zijn, wordt in wetgeving wel een expliciete plaatsaanduiding opgenomen."@nl ;
-    skos:inScheme <urn:jas-ns:schema:jas-1.0.10> ;
-    skos:prefLabel "Plaatsaanduiding"@nl ;
-    skos:topConceptOf <urn:jas-ns:schema:jas-1.0.10> ;
-    jas:herkenningsvraag "Waar (voor welk gebied of welke plaats) geldt de wettelijke regel (niet)?"@nl ;
-    jas:uitdrukkingswijze "Uitgedrukt met een algemene beschrijving van het gebied (een lidstaat van de EU) of met de naam van een specifiek gebied (de gemeente Amsterdam, de provincie Limburg, Nederland, Zwitserland)."@nl ;
-    jas:volgorde 10 .
-
 <urn:jas-ns:klasse:DelegatiebevoegdheidEnDelegatieInvulling> a skos:Concept,
         jas:Klasse ;
     dcterms:source "omschrijving H2:125",
@@ -1493,6 +1482,19 @@
     jas:herkenningsvraag "Geeft een wetsartikel de opdracht om (nadere) regels te stellen? Verwijst een bepaling in een gedelegeerde regeling naar een artikel in de bovenliggende wet?"@nl ;
     jas:uitdrukkingswijze "Verplichte delegatie: ‘bij (of krachtens) algemene maatregel van bestuur / bij ministeriële regeling worden regels gesteld (…)’. Facultatieve bevoegdheid: ‘kunnen regels worden gesteld’. Bij ‘bij of krachtens’ kan subdelegatie plaatsvinden."@nl ;
     jas:volgorde 11 .
+
+<urn:jas-ns:klasse:Plaatsaanduiding> a skos:Concept,
+        jas:Klasse ;
+    dcterms:source "omschrijving H2:116",
+        "uitdrukkingswijze H2:118",
+        "vraag H2:117" ;
+    skos:definition "Een plaatsaanduiding is een plaats of een gebied waar bepaalde wetgeving betrekking op heeft. Zij bepaalt het toepassingsbereik van de regels voor rechtssubjecten, rechtsobjecten, rechtsbetrekkingen of rechtsfeiten. De meeste wetgeving geldt voor heel Nederland en heeft daarom geen expliciete plaatsaanduiding. Zodra het werkingsgebied beperkter of ruimer moet zijn, wordt in wetgeving wel een expliciete plaatsaanduiding opgenomen."@nl ;
+    skos:inScheme <urn:jas-ns:schema:jas-1.0.10> ;
+    skos:prefLabel "Plaatsaanduiding"@nl ;
+    skos:topConceptOf <urn:jas-ns:schema:jas-1.0.10> ;
+    jas:herkenningsvraag "Waar (voor welk gebied of welke plaats) geldt de wettelijke regel (niet)?"@nl ;
+    jas:uitdrukkingswijze "Uitgedrukt met een algemene beschrijving van het gebied (een lidstaat van de EU) of met de naam van een specifiek gebied (de gemeente Amsterdam, de provincie Limburg, Nederland, Zwitserland)."@nl ;
+    jas:volgorde 10 .
 
 <urn:jas-ns:klasse:Rechtsobject> a skos:Concept,
         jas:Klasse ;
@@ -1628,5 +1630,5 @@
     dcterms:source "docs/wetsanalyse/wetsanalyse-rijk/H2-JAS.md" ;
     skos:prefLabel "Juridisch Analyseschema"@nl ;
     jas:jasVersie "1.0.10" ;
-    jas:vocabulaireVersie "24778175ee6e" .
+    jas:vocabulaireVersie "7aa1db509f44" .
 

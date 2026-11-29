@@ -22,6 +22,13 @@
     {"type": "tijd", "van": "Tijdsaanduiding", "naar": "Tijdsaanduiding", "van_subtype": "verbijzondert variabele", "verwacht": true},
     {"type": "tijd", "van": "Rechtsfeit", "naar": "Tijdsaanduiding", "naar_subtype": "verbijzondert variabele", "verwacht": true},
     {"type": "plaats", "van": "Tijdsaanduiding", "naar": "Plaatsaanduiding", "van_subtype": "verbijzondert parameter", "verwacht": true},
-    {"type": "plaats", "van": "Tijdsaanduiding", "naar": "Plaatsaanduiding", "verwacht": false}
+    {"type": "plaats", "van": "Tijdsaanduiding", "naar": "Plaatsaanduiding", "verwacht": false},
+    {"type": "kenmerk", "van": "Plaatsaanduiding", "naar": "Rechtssubject", "van_subtype": "verbijzondert variabele", "verwacht": true},
+    {"type": "kenmerk", "van": "Plaatsaanduiding", "naar": "Rechtssubject", "van_subtype": "verbijzondert parameter", "verwacht": false},
+    {"type": "kenmerk", "van": "Plaatsaanduiding", "naar": "Rechtssubject", "verwacht": false},
+    {"type": "invoer", "van": "Plaatsaanduiding", "naar": "Voorwaarde", "van_subtype": "verbijzondert parameter", "verwacht": true},
+    {"type": "invoer", "van": "Plaatsaanduiding", "naar": "Voorwaarde", "verwacht": false},
+    {"type": "operand", "van": "Plaatsaanduiding", "naar": "Operator", "van_subtype": "verbijzondert variabele", "verwacht": true},
+    {"type": "plaats", "van": "Rechtsbetrekking", "naar": "Plaatsaanduiding", "naar_subtype": "verbijzondert parameter", "verwacht": true}
   ]
 }
