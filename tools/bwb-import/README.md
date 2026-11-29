@@ -2,13 +2,14 @@
 
 ETL-pijplijn die Nederlandse wetgeving uit het **Basiswettenbestand (BWB)**
 importeert in **GraphDB** (RDF/SPARQL). Welke regelingen dat zijn, staat in **`app/regelingen.txt`**: de vaste lijst, één
-BWB-id per regel met de naam als commentaar (64 regelingen: het formele belastingrecht en de invordering, de heffingswetten
+BWB-id per regel met de naam als commentaar (63 regelingen: het formele belastingrecht en de invordering, de heffingswetten
 met hun uitvoeringsbesluiten en -regelingen, box 3, Toeslagen, Douane, en civiel recht en insolventie voor de invordering).
 De importer leest die lijst altijd (`app/regelingen.py`); de BWB-id's in de args van de job (param `bwbIds` in
 `deploy/azure/main.bicep`) komen er aanvullend bij, zonder dubbelen (`main.te_importeren`). De lijst reist met het image
 mee, en dat is het punt: een bicep-param komt pas binnen bij een infra-deploy, een nieuwe regeling in de lijst met de
 volgende uitrol van bwb-import. De graafwacht (`--alleen-bij-verlies`) peilt dezelfde vereniging, ziet een nieuwe regeling
 als ontbrekend en importeert. `BWB_VASTE_LIJST=false` importeert alleen de genoemde regelingen (lokaal, de tests).
+Een regeling die de importpoort niet haalt of niet te schrijven is, staat als commentaar in de lijst met de reden (bv. de Uitvoeringsbeschikking OB 1968: de PUT faalde op acceptatie). Een mislukte PUT logt de melding van GraphDB zelf (`_put_graph`), niet alleen de status.
 Waarom deze regelingen, en welke nog niet: [de meting van 29 nov 2026](../../docs/architectuur/metingen/graaf-ontbrekende-bd-regelingen-2026-11-29/README.md).
 
 **Boeken.** Een regeling met meer boeken (Rv) krijgt een `bwb:Boek` als structuurniveau, en de sleutel van wat erin staat

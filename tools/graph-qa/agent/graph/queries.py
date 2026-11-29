@@ -80,6 +80,14 @@ _BWB_RE = re.compile(r"^BWBR\d+$")
 # Aan de IRI-kant hoeft niets: `rdf_vocab._iri` doet `quote(s, safe="")`, dus "5:2" wordt "5%3A2"
 # — precies de vorm die de importer in de graaf zet (`…:artikel:5%3A2:lid:1`).
 _ART_RE = re.compile(r"^[0-9]+[a-z]*(:[0-9]+[a-z]*)*$", re.IGNORECASE)
+#: Een Romeins artikelnummer, met een letter erachter: "I", "Ia", "XIV". Een wijzigingswet nummert zo (de Overbruggingswet
+#: box 3: I, Ia, II, III), en de importer schrijft het als `…:artikel:I`. Hoofdletters: "via" of "mix" is geen nummer.
+_ROMEINS = r"[IVXLCDM]+[a-z]*"
+_ROMEINS_RE = re.compile(rf"^{_ROMEINS}$")
+#: Het nummer van een artikel zoals de importer het in de IRI zet (`…:artikel:<nummer>`): ook met een punt, want de Wet IB
+#: 2001 nummert "5.1" en "10.6ter" (rooktest acceptatie 29 nov 2026: get_artikel weigerde ze alle). Een decimaal nummer kan
+#: ook een divisie van een beleidsregel zijn, zonder artikel-IRI; die vindt `node_patroon` op `bwb:nummer`.
+_ART_IRI_RE = re.compile(rf"^(?:[0-9]+[A-Za-z]*|{_ROMEINS})(?:[:.](?:[0-9]+[A-Za-z]*|[A-Za-z]+))*$")
 _NUM_RE = re.compile(r"^[0-9]+[a-z]*$", re.IGNORECASE)
 # Vrij bepaling-nummer: staat decimale (divisie-)vormen en letters toe: "9", "9.1", "22a", "22bis".
 #
@@ -87,7 +95,7 @@ _NUM_RE = re.compile(r"^[0-9]+[a-z]*$", re.IGNORECASE)
 # `^[0-9]+(\.[0-9]+)*[a-z]*$` eiste dat elk segment ná de eerste punt puur numeriek was, en wees
 # daarmee 52 bestaande Leidraad-bepalingen af: "7a.1", "22bis.1", "73.3a.2", "25.3a.1", "44a.2" …
 # Die gaven geen "niets gevonden" maar een tikfout-melding voor een bepaling die gewoon bestaat. Een puur alfabetisch segment ("14.4.5.a", "25.2.2.a") komt ook voor.
-_NUMMER_VRIJ_RE = re.compile(r"^[0-9]+[a-z]*(\.(?:[0-9]+[a-z]*|[a-z]+))*$", re.IGNORECASE)
+_NUMMER_VRIJ_RE = re.compile(rf"^(?:[0-9]+[A-Za-z]*|{_ROMEINS})(\.(?:[0-9]+[A-Za-z]*|[A-Za-z]+))*$")
 
 
 def _bwb(value: str) -> str:
@@ -99,7 +107,7 @@ def _bwb(value: str) -> str:
 
 def _art(value: str) -> str:
     v = str(value).strip()
-    if not _ART_RE.match(v):
+    if not _ART_IRI_RE.match(v):
         raise ValueError(f"Ongeldig artikelnummer: {value!r}.")
     return v
 
@@ -175,8 +183,9 @@ def lid_iri(bwb_id: str, artikel: str, lid: str) -> str:
 
 
 def is_artikelnummer(aanduiding: str) -> bool:
-    """True voor '9', '22a' – False voor '9.1', '73.3a.2' (divisies van een beleidsregel)."""
-    return bool(_ART_RE.match(str(aanduiding).strip()))
+    """True voor '9', '22a', 'I', 'Ia' – False voor '9.1', '73.3a.2' (ook een divisie van een beleidsregel draagt die)."""
+    v = str(aanduiding).strip()
+    return bool(_ART_RE.match(v) or _ROMEINS_RE.match(v))
 
 
 def _pagina(lim: int, offset: int, meer: bool) -> str:
@@ -578,7 +587,8 @@ def get_artikel(bwb_id: str, artikel: str) -> str:
     wie hem als het hele lid toont, laat stil de helft van de wet weg (artikel 9, lid 11 IW 1990).
     """
     iri = artikel_iri(bwb_id, artikel)
-    return PREFIXES + f"""SELECT ?tekst ?jci ?status ?lid ?lidnummer ?lidtekst ?lidjci ?lidonderdelen ?o ?onderdeel ?onderdeeltekst WHERE {{
+    return PREFIXES + f"""SELECT ?bestaat ?tekst ?jci ?status ?lid ?lidnummer ?lidtekst ?lidjci ?lidonderdelen ?o ?onderdeel ?onderdeeltekst WHERE {{
+  BIND(EXISTS {{ <{iri}> ?p ?x }} AS ?bestaat)
   OPTIONAL {{ <{iri}> bwb:tekst ?tekst }}
   OPTIONAL {{ <{iri}> bwb:jci ?jci }}
   OPTIONAL {{ <{iri}> bwb:status ?status }}
@@ -627,7 +637,8 @@ def get_lid(bwb_id: str, artikel: str, lid: str) -> str:
     # Eén rij per onderdeel (de handler zet de lidvelden één keer apart en pagineert op hele
     # onderdelen). Vroeger zaten ze in één GROUP_CONCAT-cel om onder de 8000-tekenkap te blijven –
     # één cel kan niet op een onderdeelgrens worden voortgezet, rijen wel.
-    return PREFIXES + f"""SELECT ?nummer ?tekst ?jci ?status ?o ?onummer ?otekst ?ojci ?ovolg WHERE {{
+    return PREFIXES + f"""SELECT ?bestaat ?nummer ?tekst ?jci ?status ?o ?onummer ?otekst ?ojci ?ovolg WHERE {{
+  BIND(EXISTS {{ <{iri}> ?p ?x }} AS ?bestaat)
   OPTIONAL {{ <{iri}> bwb:nummer ?nummer }}
   OPTIONAL {{ <{iri}> bwb:tekst ?tekst }}
   OPTIONAL {{ <{iri}> bwb:jci ?jci }}

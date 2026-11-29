@@ -12,7 +12,7 @@ from bronmodel.connectors import CONNECTORS
 from . import id_herkomst
 from .annotatie_read import AnnotatieReadApi
 from .begrip_read import BegripReadApi
-from .tools import dispatch
+from .tools import dispatch, tekstfoutcode
 from .tools.annotatie_tools import ANNOTATIE_TOOL_NAMEN
 from .tools.begrip_tools import AFGELEIDE_TOOL_NAMEN, BEGRIP_TOOL_NAMEN
 from .tools.regel_tools import REGEL_TOOL_NAMEN
@@ -122,7 +122,8 @@ def execute_tool(b, state, writer, tool, *, operation=None, van_model=False):
                             if status in ("ok", "partial") else None,
                 "duur_ms": round((monotonic() - start) * 1000),
                 "actualiteit": {k: data[k] for k in ("snapshot_id", "peilmoment", "volledig") if k in data},
-                "foutcode": ("tool_resultaat_te_groot" if te_groot else data.get("reden", ""))
+                "foutcode": ("tool_resultaat_te_groot" if te_groot else data.get("reden") or tekstfoutcode(raw)
+                             or "tool_fout")
                             if status not in ("ok", "partial") else "",
                 **({"omvang": omvang, "budget": BUDGET} if te_groot else {})}
         writer(eind)

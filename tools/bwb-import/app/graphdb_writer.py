@@ -109,6 +109,9 @@ def _doel_label(row: dict) -> str | None:
     return None
 
 
+#: Hoeveel tekens van een foutmelding van GraphDB in de log komen.
+_MAX_MELDING = 500
+
 # Naam van de Lucene-FTS-connector (GraphDB Connectors).
 _FTS_CONNECTOR_NAAM = "bwb_tekst"
 _LUC = "http://www.ontotext.com/connectors/lucene#"  # NOSONAR: namespace-id, geen verbinding
@@ -726,7 +729,13 @@ class GraphDbWriter:
             auth=self._auth,
             timeout=self._timeout,
         )
-        resp.raise_for_status()
+        if not resp.ok:
+            # De melding van GraphDB zelf mee: `raise_for_status` noemt alleen status en URL, en daarmee was niet te zien
+            # waarom de PUT van de Uitvoeringsbeschikking OB 1968 op acceptatie faalde (29 nov 2026).
+            raise requests.HTTPError(
+                f"PUT {graph_iri} gaf HTTP {resp.status_code}: {(resp.text or '').strip()[:_MAX_MELDING]}",
+                response=resp,
+            )
 
     def _wti_verrijking(self, g: Graph, wet_iri: URIRef, wti: WtiInfo) -> None:
         """WTI-triples op de wet-node: titels, thesaurustermen, grondslagen."""

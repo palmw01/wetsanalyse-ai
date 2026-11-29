@@ -22,6 +22,7 @@ van deze tools tellen in `provenance.collect_sources` nooit als graafbron.
 """
 from __future__ import annotations
 
+import logging
 import re
 import threading
 import time
@@ -49,6 +50,7 @@ CONNECTOR = WETGEVING_LIVE.naam
 _BWB_RE = re.compile(r"^BWB[RV]\d{7}$")
 _DATUM_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _NUMMER_RE = re.compile(r"^[0-9A-Za-z][0-9A-Za-z.:]{0,24}$")
+logger = logging.getLogger(__name__)
 _URN = "urn:bwb:"
 #: Hoogstens zo veel records per zoekvraag aan de dienst; daarbinnen rangschikt de code.
 MAX_RECORDS = 100
@@ -226,7 +228,7 @@ def _graafbesluit(graph: Any, bwb_id: str, peil: str, *, artikel: str = "", lid:
     if periode is None:
         return None
     van, tot = periode
-    if van and van <= peil <= tot:
+    if van and van <= peil <= tot and not _leest_de_graaf_niet(graph, bwb_id, artikel):
         graaftool = ({"tool": "get_lid", "args": {"bwb_id": bwb_id, "artikel": artikel, "lid": lid}} if lid else
                      {"tool": "get_artikel", "args": {"bwb_id": bwb_id, "artikel": artikel}} if artikel else
                      {"tool": "inhoudsopgave", "args": {"bwb_id": bwb_id}})
@@ -237,6 +239,35 @@ def _graafbesluit(graph: Any, bwb_id: str, peil: str, *, artikel: str = "", lid:
             + (f" of na {tot}" if tot != OPEN_EIND else "") + "."), graaftool=graaftool, graaf_van=van,
             graaf_tot=_tot_tekst(tot))
     return None
+
+
+def q_leesbaar(bwb_id: str, artikel: str = "") -> str:
+    """Eén node van deze regeling in de graaf met dit nummer, of zonder nummer: met tekst."""
+    if not _BWB_RE.match(bwb_id):
+        raise ValueError(f"Ongeldig BWB-id: {bwb_id!r}")
+    if artikel:
+        nummer = '"' + artikel.replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ") + '"'
+        patroon = f"?n <urn:bwb-ns:nummer> {nummer} ."
+    else:
+        patroon = "?n <urn:bwb-ns:tekst> ?t ."
+    return f"SELECT ?n WHERE {{ GRAPH <{_URN}graph:{bwb_id}> {{ {patroon} }} }} LIMIT 1"
+
+
+def _leest_de_graaf_niet(graph: Any, bwb_id: str, artikel: str) -> bool:
+    """Staat de regeling wel in de graaf, maar dit artikel (of, zonder artikel, geen enkele tekst) niet? Dan blokkeert de
+    graaf deze bron niet: de graaftools kunnen het niet geven, en twee tools die naar elkaar wijzen laten de jurist zonder
+    tekst (rooktest acceptatie 29 nov 2026, de Overbruggingswet box 3). Alleen een geldig leeg antwoord telt; een storing
+    houdt het besluit zoals het was: uit de graaf."""
+    try:
+        ruw = graph.sparql(q_leesbaar(bwb_id, artikel))
+    except Exception:  # noqa: BLE001 – een storing is geen bewijs dat de graaf het niet heeft
+        return False
+    if "?n" not in str(ruw or ""):
+        return False
+    leeg = not parse_select(ruw)
+    if leeg:
+        logger.info("wetgeving_live: in de graaf maar niet leesbaar", extra={"bwb_id": bwb_id, "artikel": artikel})
+    return leeg
 
 
 def _tot_tekst(tot: str) -> str:

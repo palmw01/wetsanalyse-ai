@@ -53,7 +53,6 @@ BWBR0002740  # Wet op belastingen van rechtsverkeer
 
 # Omzetbelasting, verbruik, auto en milieu
 BWBR0002629  # Wet op de omzetbelasting 1968
-BWBR0002634  # Uitvoeringsbeschikking omzetbelasting 1968
 BWBR0005806  # Wet op de belasting van personenauto's en motorrijwielen 1992
 BWBR0006324  # Wet op de motorrijtuigenbelasting 1994
 BWBR0005251  # Wet op de accijns
@@ -81,6 +80,8 @@ BWBR0047436  # Wet hersteloperatie toeslagen
 #   BWBR0002633  Uitvoeringsbesluit omzetbelasting 1968 (dekking 98,2%)
 #   BWBR0024235  Algemeen douanebesluit (SHACL: een ondertekenaar zonder naam)
 #   BWBR0024291  Algemene douaneregeling (bijlage/divisie overgeslagen)
+#   BWBR0002634  Uitvoeringsbeschikking omzetbelasting 1968 (de PUT faalde op acceptatie, 29 nov 2026; lokaal conform,
+#                dekking 101,1%. De importer logt nu de melding van GraphDB: lees die eerst.)
 
 # Civiel recht en insolventie (voor de invordering). BW Boek 5 en 8 bewust niet (samen vier verwijzingen, Boek 8 is groot).
 BWBR0001827  # Wetboek van Burgerlijke Rechtsvordering
