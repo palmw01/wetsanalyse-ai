@@ -14,10 +14,10 @@ const normaal = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "")
 const RANG: Record<KnoopSoort, number> = { artikel: 0, lid: 1, onderdeel: 2, regeling: 3, deel: 3, begrip: 4, markering: 4, impliciet: 4, klasse: 5, extern: 6 };
 const VOLG = new Intl.Collator("nl", { numeric: true });
 
-/** De zoekindex van een model: per knoop zijn naam en wat erbij hoort (klasse, regeling), één keer genormaliseerd. De hele
+/** De zoekindex van een model: per knoop zijn naam, klasse en regeling, één keer genormaliseerd. De hele
  *  kennisgraaf heeft ~50.000 knopen; normaliseren bij elke toetsaanslag kostte seconden. Het model groeit alleen (een laag,
  *  een markering erbij), dus de index is opnieuw nodig als het aantal knopen verandert. */
-interface Zoekregel { id: string; a: KnoopData; naam: string; rest: string }
+interface Zoekregel { id: string; a: KnoopData; naam: string; klasse: string; regeling: string }
 const INDEX = new WeakMap<GraafModel, { order: number; regels: Zoekregel[] }>();
 
 function zoekindex(g: GraafModel): Zoekregel[] {
@@ -28,39 +28,55 @@ function zoekindex(g: GraafModel): Zoekregel[] {
   const regels: Zoekregel[] = [];
   g.forEachNode((id, a) => {
     const regeling = a.soort !== "regeling" && a.bwb_id ? regelingen.get(a.bwb_id) ?? "" : "";
-    regels.push({ id, a, naam: normaal(a.naam), rest: normaal(`${a.klasse ?? ""} ${regeling}`) });
+    regels.push({ id, a, naam: normaal(a.naam), klasse: normaal(a.klasse ?? ""), regeling });
   });
   INDEX.set(g, { order: g.order, regels });
   return regels;
 }
 
-/** Hoe goed een treffer is, laagste eerst: de naam is precies wat je zocht, begint ermee, of bevat het alleen. Woorden die
- *  niet in de naam staan maar in de regeling of klasse ("artikel 9 invorderingswet") verfijnen, maar tellen hier niet. */
-function soortTreffer(naam: string, woorden: string[]): number {
-  const inNaam = woorden.filter((w) => naam.includes(w)).join(" ");
-  if (!inNaam) return 3;
-  if (naam === inNaam) return 0;
-  return naam.startsWith(inNaam) ? 1 : 2;
+const CIJFERS = /^\d/;
+
+/** Of een woord past. Een woord dat met een cijfer begint, past alleen in de naam: anders vond "artikel 9 invorderingswet"
+ *  elk artikel van de Invorderingswet 1990, want de "9" staat in "1990". Andere woorden mogen ook in de klasse of de
+ *  regeling staan, zodat "artikel 9 invorderingswet" verfijnt op de wet. */
+function past(r: Zoekregel, w: string): boolean {
+  return r.naam.includes(w) || (!CIJFERS.test(w) && (r.klasse.includes(w) || r.regeling.includes(w)));
 }
 
-function eerder(x: { a: KnoopData; soort: number; naam: string }, y: { a: KnoopData; soort: number; naam: string }): number {
-  return x.soort - y.soort || Number(x.a.rand) - Number(y.a.rand) || RANG[x.a.soort] - RANG[y.a.soort]
-    || x.naam.length - y.naam.length || VOLG.compare(x.a.naam, y.a.naam);
+interface Treffer { id: string; a: KnoopData; naam: string; soort: number; inNaam: number; regelingBegint: boolean }
+
+/** Hoe goed de naam past, laagste eerst: precies de woorden die erin staan (0), begint ermee (1), bevat ze als één reeks
+ *  (2), bevat ze los (3), of geen enkel woord staat in de naam (4). Woorden die alleen in de regeling of klasse staan,
+ *  verfijnen maar tellen hier niet. */
+function soortTreffer(naam: string, inNaam: string[]): number {
+  if (!inNaam.length) return 4;
+  const reeks = inNaam.join(" ");
+  if (naam === reeks) return 0;
+  if (naam.startsWith(reeks)) return 1;
+  return naam.includes(reeks) ? 2 : 3;
 }
 
-/** Knopen die bij de zoekvraag passen, over het hele model (ook wat een laag verbergt). Elk woord van de vraag moet in
- *  de naam, de klasse of de regeling staan, dus "artikel 9 invorderingswet" vindt artikel 9 van die wet. Eerst wat precies
- *  zo heet, dan wat ermee begint, dan wat het bevat; daarbinnen geladen vóór rand, bronnen vóór markeringen en klassen,
+function eerder(x: Treffer, y: Treffer): number {
+  return x.soort - y.soort || y.inNaam - x.inNaam || Number(x.a.rand) - Number(y.a.rand) || RANG[x.a.soort] - RANG[y.a.soort]
+    || Number(y.regelingBegint) - Number(x.regelingBegint) || x.naam.length - y.naam.length || VOLG.compare(x.a.naam, y.a.naam);
+}
+
+/** Knopen die bij de zoekvraag passen, over het hele model (ook wat een laag verbergt). Elk woord van de vraag moet passen
+ *  (`past`), dus "artikel 9 invorderingswet" vindt artikel 9 van die wet. Eerst hoe goed de naam past (`soortTreffer`), dan
+ *  hoeveel woorden in de naam staan; daarbinnen geladen vóór rand, bronnen vóór markeringen en klassen, de regeling
+ *  waarvan de naam met een zoekwoord begint (de Invorderingswet 1990 vóór de Uitvoeringsregeling Invorderingswet 1990),
  *  korte namen vóór lange en op naam in natuurlijke volgorde (artikel 9 vóór artikel 10). Alleen de beste `max` worden
  *  gesorteerd: "a" past op tienduizenden knopen. */
 export function zoekKnopen(g: GraafModel, vraag: string, max = 12): string[] {
   const v = normaal(vraag.trim());
   if (!v) return [];
   const woorden = v.split(/\s+/);
-  const beste: { id: string; a: KnoopData; soort: number; naam: string }[] = [];
+  const beste: Treffer[] = [];
   for (const r of zoekindex(g)) {
-    if (!woorden.every((w) => r.naam.includes(w) || r.rest.includes(w))) continue;
-    const t = { id: r.id, a: r.a, soort: soortTreffer(r.naam, woorden), naam: r.naam };
+    if (!woorden.every((w) => past(r, w))) continue;
+    const inNaam = woorden.filter((w) => r.naam.includes(w));
+    const t: Treffer = { id: r.id, a: r.a, naam: r.naam, soort: soortTreffer(r.naam, inNaam), inNaam: inNaam.length,
+      regelingBegint: woorden.some((w) => !r.naam.includes(w) && r.regeling.startsWith(w)) };
     if (beste.length === max && eerder(t, beste[max - 1]) >= 0) continue;
     let i = beste.length;
     while (i > 0 && eerder(t, beste[i - 1]) < 0) i--;

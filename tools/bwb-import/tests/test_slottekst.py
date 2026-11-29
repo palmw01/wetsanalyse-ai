@@ -228,7 +228,8 @@ def _lid_xml(na_de_lijst: str) -> etree._Element:
     )
 
 
-@pytest.mark.parametrize("leeg", ["<al/>", "<al> </al>", "<al/><al/>"])
+@pytest.mark.parametrize("leeg", ["<al/>", "<al> </al>", "<al/><al/>", "<al><nadruk/></al>",
+                                  "<al><noot><al>Een noot.</al></noot></al>"])
 def test_lege_alinea_na_de_lijst_is_geen_slottekst(leeg: str) -> None:
     """Een lege `<al/>` achter de lijst werd een slottekst zonder tekst en zonder kinderen: een bronnode zonder inhoud
     (37 keer op acceptatie, in Rv, Fw en UB IB 2001)."""

@@ -25,7 +25,10 @@ export function GraafZoek({ model, verborgen, gekozen, onKies, onWijs }: {
   useEffect(() => () => clearTimeout(sluitTimer.current), []);
   // Typen blijft vlot ook bij de hele kennisgraaf: de lijst volgt de vraag zodra er tijd is.
   const gezocht = useDeferredValue(vraag);
-  const resultaten = useMemo(() => zoekKnopen(model, gezocht), [model, gezocht]);
+  const uitgesteld = useMemo(() => zoekKnopen(model, gezocht), [model, gezocht]);
+  // Kiezen gaat altijd over de vraag van nu: wie typt en meteen op Enter drukt, mag geen treffer van de vorige krijgen.
+  const actueel = () => (gezocht === vraag ? uitgesteld : zoekKnopen(model, vraag));
+  const resultaten = uitgesteld;
   // De regeling bij elke treffer: "Artikel 1" staat in bijna elke wet, dus zonder de wet zegt de lijst niets.
   const regelingen = useMemo(() => {
     const m = new Map<string, string>();
@@ -56,7 +59,7 @@ export function GraafZoek({ model, verborgen, gekozen, onKies, onWijs }: {
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") { e.preventDefault(); openLijst(); setActief((i) => Math.max(0, Math.min(i + 1, resultaten.length - 1))); }
           else if (e.key === "ArrowUp") { e.preventDefault(); setActief((i) => Math.max(i - 1, 0)); }
-          else if (e.key === "Enter" && resultaten[actief]) { e.preventDefault(); kies(resultaten[actief]); }
+          else if (e.key === "Enter") { const nu = actueel(); if (nu[actief]) { e.preventDefault(); kies(nu[actief]); } }
           else if (e.key === "Escape" && (open || vraag)) { e.stopPropagation(); setOpen(false); setVraag(""); }
         }}
         className="min-h-9 w-full bg-transparent py-1.5 text-xs text-ink outline-none placeholder:text-faint coarse:min-h-11" />

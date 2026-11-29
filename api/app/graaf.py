@@ -21,8 +21,9 @@ wordt bewaard (`_wettekst`) en alleen de annotaties komen per verzoek vers.
 Gelijktijdige verzoeken. Direct na een (her)import is de cache leeg en kost de eerste graaf tientallen seconden. Kwamen er
 dan meer verzoeken tegelijk binnen, dan bouwde elk de hele graaf en zijn JSON (35 MB) opnieuw, en liepen ze tegen de
 time-out (504). `graaf_json` voegt daarom gelijktijdige verzoeken voor dezelfde keuze samen: één bouwt, de rest wacht op
-dezelfde bytes. Dat is één momentopname voor wie tegelijk vroeg; het volgende verzoek bouwt weer vers (de markeringen).
-De regelingen zelf worden naast elkaar opgehaald (`GELIJKTIJDIG`), niet één voor één.
+dezelfde bytes. Alleen wie vroeg zonder dat er intussen iets is vastgelegd (`db.commits`), haakt aan: wie net een
+markering opsloeg, krijgt een eigen, verse bouw. De regelingen zelf worden naast elkaar opgehaald (`GELIJKTIJDIG`), en
+het omzetten en serialiseren gebeurt in een thread, zodat de event loop andere verzoeken blijft bedienen.
 """
 from __future__ import annotations
 
@@ -37,6 +38,7 @@ from bronmodel import BronFout
 
 from . import annotatie_v2_relaties
 from . import annotatie_v2_store as store
+from . import db
 from .bron_resolver import bwb_van, haal_bronrijen, snapshot_uit
 from .graaf_client import sparql_select
 from .samenhang import _PREFIXES, Knoop, Relatie, _label, bronknoop, citeertitel_van, jas_relaties, markeringen, verwijzingen
@@ -52,12 +54,14 @@ _CACHE: dict[tuple[str, str], dict] = {}
 # en vervalt deze grens.
 GELDIG_S = 600
 _SLOTEN: dict[str, asyncio.Lock] = {}
-# De omgezette wettekst van de laatst gevraagde stand (`_wettekst`).
+# De omgezette wettekst van de laatst gevraagde standen (`_wettekst`): een paar, zodat een keuze van regelingen de hele
+# graaf niet verdringt.
 _WETTEKST: dict[tuple, dict] = {}
+MAX_WETTEKST = 3
 # Hoeveel regelingen `graaf` tegelijk ophaalt (twee SPARQL-query's per regeling); GraphDB blijft zo bereikbaar voor Lex.
 GELIJKTIJDIG = 8
-# De graaf die nu gebouwd wordt, per keuze van regelingen (`graaf_json`).
-_LOPEND: dict[tuple[str, ...], asyncio.Task] = {}
+# De graaf die nu gebouwd wordt, per keuze van regelingen en stand van de database (`graaf_json`).
+_LOPEND: dict[tuple, asyncio.Task] = {}
 
 
 def _toestanden_query(bwbs: list[str]) -> str:
@@ -162,13 +166,16 @@ _BWB = re.compile(r"^BWB[RV]\d+$")
 
 
 def _wettekst(delen: list[tuple[dict, dict]]) -> dict:
-    """De wettekst van de graaf – bronknopen, `bevat`, verwijzingen en randknopen – als modellen én als dicts.
+    """De wettekst van de graaf – bronknopen, `bevat`, verwijzingen en randknopen – als dicts, met de ids van de
+    bronknopen. Alleen dicts: de modellen zelf zijn na het omzetten niet meer nodig, en dubbel bewaard kostten ~50.000
+    knopen veel geheugen. Draait in een thread (`graaf`).
 
     Die verandert alleen als een regeling opnieuw wordt opgehaald, maar het omzetten van ~50.000 knopen kostte per
     verzoek seconden. De sleutel is de identiteit van de opgehaalde delen (`gehaald`): een nieuwe toestand, andere
     inhoud of een verlopen boom geeft vanzelf een nieuwe. Markeringen horen er niet in: die komen per verzoek vers."""
     sleutel = tuple((r["bwbId"], deel["gehaald"]) for r, deel in delen)
-    if (bewaard := _WETTEKST.get(sleutel)) is not None:
+    if (bewaard := _WETTEKST.pop(sleutel, None)) is not None:
+        _WETTEKST[sleutel] = bewaard    # weer achteraan: het laatst gebruikt
         return bewaard
     knopen: dict[str, Knoop] = {}
     bevat: list[Relatie] = []
@@ -187,9 +194,10 @@ def _wettekst(delen: list[tuple[dict, dict]]) -> dict:
     met_rand = dict(knopen)
     verwijs = verwijzingen([("uit", rij) for _, deel in delen for rij in deel["verwijzingen"]], met_rand)
     rand = [k for i, k in met_rand.items() if i not in knopen]
-    _WETTEKST.clear()                   # één stand tegelijk: de vorige is voorbij
+    while len(_WETTEKST) >= MAX_WETTEKST:
+        del _WETTEKST[next(iter(_WETTEKST))]   # de langst niet gebruikte stand
     _WETTEKST[sleutel] = bewaard = {
-        "knopen": knopen, "nodes": alle_nodes,
+        "ids": frozenset(knopen), "nodes": alle_nodes,
         "knopen_json": [k.model_dump() for k in knopen.values()],
         "bevat_json": [rel.model_dump() for rel in bevat],
         "rand_json": [k.model_dump() for k in rand],
@@ -214,16 +222,18 @@ async def graaf(bwbs: list[str] | None = None) -> dict:
                 return r, await _regeling(client, r["bwbId"], stand_van(r))
         delen = list(await asyncio.gather(*(deel(r) for r in toestanden)))   # gather houdt de volgorde
 
-    wettekst = _wettekst(delen)
-    knopen: dict[str, Knoop] = dict(wettekst["knopen"])
-    m_knopen, m_relaties = markeringen(await store.actuele_elementen(wettekst["nodes"]), set(knopen))
+    wettekst = await asyncio.to_thread(_wettekst, delen)
+    ids: frozenset[str] = wettekst["ids"]
+    # De bronknopen alleen als sleutels: `jas_relaties` toetst erop en vult de impliciete partijen aan.
+    knopen: dict[str, Knoop | None] = dict.fromkeys(ids)
+    m_knopen, m_relaties = markeringen(await store.actuele_elementen(wettekst["nodes"]), set(ids))
     knopen.update({k.id: k for k in m_knopen})
     # Relaties tussen markeringen (ADR-011), in één lezing. Een impliciete partij staat erin als haar laag bij een
     # regeling in beeld hoort; een relatie met een eindpunt buiten de graaf valt weg en telt.
     alle, partijen = await annotatie_v2_relaties.alle_relaties()
     r_relaties, weggelaten = jas_relaties(alle, [p for p in partijen if p["bron_iri"] in wettekst["nodes"]], knopen)
     # De wettekst komt al als dicts uit de cache; alleen de annotaties worden per verzoek omgezet.
-    annotaties = [k.model_dump() for i, k in knopen.items() if i not in wettekst["knopen"]]
+    annotaties = [k.model_dump() for i, k in knopen.items() if i not in ids and k is not None]
     versie = store.digest(sorted((r["bwbId"], stand_van(r)) for r, _ in delen))
     return {
         "schema_versie": 1,
@@ -243,18 +253,32 @@ async def graaf_json(bwbs: list[str] | None = None) -> bytes:
     naar iedereen die wachtte; het volgende verzoek probeert het opnieuw."""
     if any(not _BWB.match(b) for b in bwbs or []):
         raise ValueError("Ongeldig BWB-id.")
-    sleutel = tuple(sorted(set(bwbs or [])))
+    keuze = tuple(sorted(set(bwbs or [])))
+    sleutel = (keuze, db.commits())
     taak = _LOPEND.get(sleutel)
     if taak is None:
-        taak = asyncio.create_task(_bouw_json(list(sleutel)))
+        taak = asyncio.create_task(_bouw_json(list(keuze)))
         _LOPEND[sleutel] = taak
-        taak.add_done_callback(lambda t: _LOPEND.pop(sleutel, None) if _LOPEND.get(sleutel) is t else None)
+        taak.add_done_callback(lambda t: _klaar(sleutel, t))
     return await asyncio.shield(taak)
 
 
+def _klaar(sleutel: tuple, taak: asyncio.Task) -> None:
+    if _LOPEND.get(sleutel) is taak:
+        del _LOPEND[sleutel]
+    # Haakte iedereen af, dan haalt niemand de fout op; log hem zelf in plaats van asyncio's ongestructureerde melding.
+    if not taak.cancelled() and (fout := taak.exception()) is not None:
+        logger.warning("graaf_bouw_mislukt", extra={"fout": type(fout).__name__})
+
+
+def _json(graaf_: dict) -> bytes:
+    # Dezelfde vorm als `JSONResponse.render`.
+    return json.dumps(graaf_, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
+
+
 async def _bouw_json(bwbs: list[str]) -> bytes:
-    # Dezelfde vorm als `JSONResponse.render`, één keer voor iedereen die wacht.
-    return json.dumps(await graaf(bwbs), ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
+    # Eén keer voor iedereen die wacht, in een thread: 35 MB serialiseren hield de event loop anders seconden bezet.
+    return await asyncio.to_thread(_json, await graaf(bwbs))
 
 
 _IRI_BWB = re.compile(r"^urn:bwb:(BWB[RV]\d+)(?::.*)?$")

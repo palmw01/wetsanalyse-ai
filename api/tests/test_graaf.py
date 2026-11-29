@@ -245,6 +245,48 @@ async def test_de_bouw_gaat_door_als_het_eerste_verzoek_afhaakt(bron):
     assert b'"regelingen"' in await tweede
 
 
+async def test_na_een_commit_haakt_een_verzoek_niet_aan_bij_een_oudere_bouw(bron, monkeypatch):
+    """Wie net een markering opsloeg en de graaf herlaadt, krijgt een eigen bouw: geen momentopname van vóór zijn besluit."""
+    gebouwd = []
+    echt = graaf.graaf
+
+    async def tel(bwbs=None):
+        gebouwd.append(1)
+        await asyncio.sleep(0.01)
+        return await echt(bwbs)
+    monkeypatch.setattr(graaf, "graaf", tel)
+    eerste = asyncio.create_task(graaf.graaf_json())
+    await asyncio.sleep(0)
+    monkeypatch.setattr(db, "_COMMITS", db.commits() + 1)
+    await asyncio.gather(eerste, graaf.graaf_json())
+    assert len(gebouwd) == 2
+
+
+async def test_een_keuze_verdringt_de_wettekst_van_de_hele_graaf_niet(bron, monkeypatch):
+    omgezet = []
+    echt = graaf.bronknoop
+    monkeypatch.setattr(graaf, "bronknoop", lambda *a, **k: omgezet.append(1) or echt(*a, **k))
+    await graaf.graaf()
+    na_alles = len(omgezet)
+    await graaf.graaf(["BWBR0005537"])
+    tussen = len(omgezet)
+    await graaf.graaf()
+    assert len(omgezet) == tussen > na_alles, "de hele graaf staat er nog: niet opnieuw omgezet"
+
+
+async def test_een_mislukte_bouw_zonder_wachtenden_wordt_gelogd(bron, monkeypatch, caplog):
+    async def stuk(bwbs=None):
+        await asyncio.sleep(0.01)
+        raise ConnectionError("graaf weg")
+    monkeypatch.setattr(graaf, "graaf", stuk)
+    vrager = asyncio.create_task(graaf.graaf_json())
+    await asyncio.sleep(0)
+    vrager.cancel()
+    with caplog.at_level("WARNING", logger="app.graaf"):
+        await asyncio.sleep(0.05)
+    assert "graaf_bouw_mislukt" in caplog.text and not graaf._LOPEND
+
+
 # --- de plek van een bepaling (spoor H) ------------------------------------------------------------
 
 async def test_plaatsen_geeft_het_pad_onder_de_regeling(bron):

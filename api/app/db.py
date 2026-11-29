@@ -1144,7 +1144,18 @@ def noteer_na_commit(conn, sleutel: str, waarde: str) -> None:
     sync.info.setdefault(_NA_COMMIT, {}).setdefault(sleutel, set()).add(waarde)
 
 
+_COMMITS = 0
+
+
+def commits() -> int:
+    """Hoeveel commits dit proces heeft gezien: wie iets leest dat na een schrijfactie vers moet zijn, kan daaraan zien
+    of er sinds een eerdere lezing iets is vastgelegd (`graaf.graaf_json`)."""
+    return _COMMITS
+
+
 def _na_commit(conn) -> None:
+    global _COMMITS
+    _COMMITS += 1
     for sleutel, waarden in (conn.info.pop(_NA_COMMIT, None) or {}).items():
         haak = _haken.get(sleutel)
         if haak is not None:
