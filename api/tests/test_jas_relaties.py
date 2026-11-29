@@ -77,3 +77,23 @@ def test_toegestaan_volgt_de_gedeelde_gevallen():
     for g in json.loads(pad.read_text(encoding="utf-8"))["gevallen"]:
         uit = rel.toegestaan(g["type"], g["van"], g["naar"], g.get("van_subtype", ""), g.get("naar_subtype", ""))
         assert uit is g["verwacht"], g
+
+
+def test_een_plaatsaanduiding_verbijzondert_een_parameter_of_variabele():
+    """M01 h.4 §13: net als de tijdsaanduiding verbijzondert een plaatsaanduiding een parameter of een variabele en
+    neemt zij de relaties van die klasse over; zonder subtype alleen haar eigen relaties (H2:116)."""
+    plaats = "Plaatsaanduiding"
+    assert rel.als_klassen(plaats, "verbijzondert variabele")[1] == ("Variabele en variabelewaarde", "variabele")
+    assert rel.toegestaan("kenmerk", plaats, "Rechtssubject", "verbijzondert variabele")
+    assert not rel.toegestaan("kenmerk", plaats, "Rechtssubject", "verbijzondert parameter")
+    assert not rel.toegestaan("kenmerk", plaats, "Rechtssubject")
+    assert rel.toegestaan("invoer", plaats, "Voorwaarde", "verbijzondert parameter")
+    assert rel.toegestaan("plaats", "Rechtsbetrekking", plaats, "", "verbijzondert parameter")
+
+
+def test_een_plaatsaanduiding_als_variabele_is_een_kenmerk_voor_de_begripscontrole():
+    from app.begrip_store import _is_kenmerk
+    assert _is_kenmerk({"klasse": "Plaatsaanduiding", "jas_subtype": "verbijzondert variabele"})
+    assert _is_kenmerk({"klasse": "Tijdsaanduiding", "jas_subtype": "verbijzondert variabele"})
+    assert not _is_kenmerk({"klasse": "Plaatsaanduiding", "jas_subtype": "verbijzondert parameter"})
+    assert not _is_kenmerk({"klasse": "Plaatsaanduiding"})

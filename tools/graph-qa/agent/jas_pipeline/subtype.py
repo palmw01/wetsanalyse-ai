@@ -39,6 +39,7 @@ from collections.abc import Iterable
 VAR, PAR, DEL = ("Variabele en variabelewaarde", "Parameter en parameterwaarde",
                  "Delegatiebevoegdheid en delegatie-invulling")
 TIJD = "Tijdsaanduiding"
+PLAATS = "Plaatsaanduiding"
 VERBIJZONDERT_PARAMETER = "verbijzondert parameter"
 VERBIJZONDERT_VARIABELE = "verbijzondert variabele"
 
@@ -65,9 +66,12 @@ ALLE_SUBTYPEN: tuple[str, ...] = ("variabele", "variabelewaarde", "parameter", "
                                   VERBIJZONDERT_VARIABELE)
 
 #: Subtypen die geen eigen officieel begrip zijn maar een verbijzondering:
-#: subtype → (klasse, verbijzonderde klasse, bron). De vocabulaire maakt er een eigen concept van.
-VERBIJZONDERINGEN: dict[str, tuple[str, str, str]] = {VERBIJZONDERT_PARAMETER: (TIJD, PAR, "H2:107"),
-                                                      VERBIJZONDERT_VARIABELE: (TIJD, VAR, "H2:107")}
+#: subtype → (klassen die het kunnen dragen, verbijzonderde klasse, bron). Een tijds- en een plaatsaanduiding
+#: verbijzonderen allebei een parameter of een variabele (H2:107, H2:116; M01 h.4 §12–13), met hetzelfde subtype. De
+#: vocabulaire maakt er een eigen concept van.
+VERBIJZONDERINGEN: dict[str, tuple[tuple[str, ...], str, str]] = {
+    VERBIJZONDERT_PARAMETER: ((TIJD, PLAATS), PAR, "H2:107; H2:116"),
+    VERBIJZONDERT_VARIABELE: ((TIJD, PLAATS), VAR, "H2:107; H2:116")}
 
 
 def codes_van(evidence: Iterable) -> list[str]:

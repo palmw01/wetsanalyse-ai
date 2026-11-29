@@ -65,11 +65,11 @@ def test_alle_subtypen_omvat_wat_de_regels_kunnen_zetten():
 
 def test_de_verbijzonderingen_zijn_die_van_de_relatiecatalogus():
     """De vocabulaire leest `VERBIJZONDERINGEN` hier, de relaties lezen de catalogus (`jas_relaties`): dezelfde
-    subtypes en dezelfde verbijzonderde klassen (H2:107; M01 h.4 §12)."""
+    subtypes en dezelfde verbijzonderde klassen, voor de tijds- en de plaatsaanduiding (H2:107, H2:116; M01 h.4 §12–13)."""
     from agent.jas_pipeline.subtype import VERBIJZONDERINGEN
     from agent.jas_relaties import VERBIJZONDERINGEN as CATALOGUS
-    assert {s: (k, v) for s, (k, v, _bron) in VERBIJZONDERINGEN.items()} == {
-        s: (k, w["klasse"]) for k, per in CATALOGUS.items() for s, w in per.items()}
+    assert {(k, s, v) for s, (ks, v, _bron) in VERBIJZONDERINGEN.items() for k in ks} == {
+        (k, s, w["klasse"]) for k, per in CATALOGUS.items() for s, w in per.items()}
 
 
 @pytest.mark.parametrize("tekst, verwacht", [

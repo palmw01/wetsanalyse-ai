@@ -566,12 +566,12 @@
       "omschrijving": "Een tijdsaanduiding is een omschrijving van een tijdstip of tijdvak. Een tijdsaanduiding is nodig om de geldigheid van een rechtsbetrekking te duiden, om een tijdsverloop met rechtsgevolg uit te drukken of als variabele bij een specifiek rechtssubject of rechtsobject. Ook kan een tijdsaanduiding (met name een tijdstip) een parameterwaarde zijn — een voorbeeld is een peildatum die wordt vergeleken met een andere datum (als variabele) in een voorwaarde. De tijdsaanduiding is als aparte klasse opgenomen, hoewel deze ook beschouwd zou kunnen worden als een verduidelijking van de klassen variabele of parameter. Gelet op het belang van de tijdsaanduiding voor het bepalen van de duur van een rechtsbetrekking of het tijdstip van een tijdsverloop met rechtsgevolgen, is tijdsaanduiding als aparte klasse opgenomen.",
       "verbijzonderingen": [
         {
-          "bron": "H2:107",
+          "bron": "H2:107; H2:116",
           "subtype": "verbijzondert parameter",
           "verbijzondert": "Parameter en parameterwaarde"
         },
         {
-          "bron": "H2:107",
+          "bron": "H2:107; H2:116",
           "subtype": "verbijzondert variabele",
           "verbijzondert": "Variabele en variabelewaarde"
         }
@@ -593,7 +593,18 @@
       "iri": "urn:jas-ns:klasse:Plaatsaanduiding",
       "naam": "Plaatsaanduiding",
       "omschrijving": "Een plaatsaanduiding is een plaats of een gebied waar bepaalde wetgeving betrekking op heeft. Zij bepaalt het toepassingsbereik van de regels voor rechtssubjecten, rechtsobjecten, rechtsbetrekkingen of rechtsfeiten. De meeste wetgeving geldt voor heel Nederland en heeft daarom geen expliciete plaatsaanduiding. Zodra het werkingsgebied beperkter of ruimer moet zijn, wordt in wetgeving wel een expliciete plaatsaanduiding opgenomen.",
-      "verbijzonderingen": [],
+      "verbijzonderingen": [
+        {
+          "bron": "H2:107; H2:116",
+          "subtype": "verbijzondert parameter",
+          "verbijzondert": "Parameter en parameterwaarde"
+        },
+        {
+          "bron": "H2:107; H2:116",
+          "subtype": "verbijzondert variabele",
+          "verbijzondert": "Variabele en variabelewaarde"
+        }
+      ],
       "vraag": "Waar (voor welk gebied of welke plaats) geldt de wettelijke regel (niet)?"
     },
     {
@@ -1153,5 +1164,5 @@
       "uitleg": "Waarschuwing: hetzelfde fragment kreeg twee klassen."
     }
   },
-  "vocabulaire_versie": "a7f5e1a0aff3"
+  "vocabulaire_versie": "0ad783586b5e"
 }

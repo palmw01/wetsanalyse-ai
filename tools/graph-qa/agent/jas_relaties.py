@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 #: De eerste twaalf tekens van de sha256 van de bron.
-CATALOGUS_VERSIE = '6834a2fd062c'
+CATALOGUS_VERSIE = 'e3b7851a8c5d'
 
 #: De pseudoklasse van een eindpunt dat een hele bepaling is (soort bron, M-1-1).
 BRON = 'Bron'
@@ -297,7 +297,13 @@ VERBIJZONDERINGEN = {'Tijdsaanduiding': {'verbijzondert parameter': {'klasse': '
                                                  'bron': ['H2:107', 'M01']},
                      'verbijzondert variabele': {'klasse': 'Variabele en variabelewaarde',
                                                  'subtype': 'variabele',
-                                                 'bron': ['H2:107', 'M01']}}}
+                                                 'bron': ['H2:107', 'M01']}},
+ 'Plaatsaanduiding': {'verbijzondert parameter': {'klasse': 'Parameter en parameterwaarde',
+                                                  'subtype': 'parameter',
+                                                  'bron': ['H2:116', 'M01']},
+                      'verbijzondert variabele': {'klasse': 'Variabele en variabelewaarde',
+                                                  'subtype': 'variabele',
+                                                  'bron': ['H2:116', 'M01']}}}
 
 #: Diagnostisch, nooit in het schrijfpad.
 KARDINALITEIT = {'Afleidingsregel': {'uitvoer': {'min': 1, 'max': 1}, 'invoer': {'min': 1}}}
