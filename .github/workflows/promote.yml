@@ -87,6 +87,7 @@ jobs:
         id: digests
         run: |
           set -euo pipefail
+          source .github/scripts/image_digest.sh
           VERWACHT="${{ github.sha }}"
           echo "Tag $GITHUB_REF_NAME wijst naar commit $VERWACHT"
           afwijking=0
@@ -101,6 +102,11 @@ jobs:
             fi
             if [ -z "$image" ]; then
               echo "::error::geen image gevonden voor $ACC_APP-$2 op acceptatie"; afwijking=1; return
+            fi
+            # Altijd een digest: draait acceptatie op een tag (`:latest` na een infra-deploy op een verse straat), dan
+            # schuift die tag mee met master, en kreeg productie iets anders dan er hier getoetst wordt.
+            if ! image=$(op_digest "$image"); then
+              echo "::error::$2: de digest van het image op acceptatie is niet op te zoeken in het register"; afwijking=1; return
             fi
             revisie=$(docker buildx imagetools inspect "$image" --format '{{ index .Image.Config.Labels "org.opencontainers.image.revision" }}' 2>/dev/null || echo "")
             if [ "$revisie" != "$VERWACHT" ]; then

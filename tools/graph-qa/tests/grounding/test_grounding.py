@@ -402,3 +402,43 @@ def test_citaat_over_twee_toolresultaten_heen_is_niet_letterlijk():
     # Binnen één waarde blijft een citaat letterlijk.
     r = check_grounding('Artikel 9 zegt: "gehouden de belasting te betalen binnen de termijn".', [("get_lid", a)])
     assert r.niet_letterlijk == []
+
+
+def _twee_leden():
+    a = json.dumps({"status": "ok", "volledig": True, "aantal": 1, "resultaten": [
+        {"iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+         "tekst": "De belastingschuldige is gehouden de belasting te betalen binnen de termijn"}]})
+    b = json.dumps({"status": "ok", "volledig": True, "aantal": 1, "resultaten": [
+        {"tekst": "zonder dat hij daartoe door de ontvanger is aangemaand", "iri": "urn:bwb:BWBR0004770:artikel:25:lid:2"}]})
+    return [("get_lid", a), ("get_lid", b)]
+
+
+_SAMENGESTELD = "gehouden de belasting te betalen binnen de termijn zonder dat hij daartoe door de ontvanger is aangemaand"
+
+
+def test_blokcitaat_over_twee_toolresultaten_heen_is_geen_citaat():
+    """Review ronde 2: de fix voor citaten over twee waarden gold alleen `check_grounding`. Een blokcitaat dat twee
+    bepalingen aan elkaar plakt, bleef een blokcitaat (`kanttekening_als_tekst`) en kwam niet in `onbevestigd`."""
+    from agent.nodes.antwoord import kanttekening_als_tekst
+
+    blok = f"Artikel 9:\n\n> {_SAMENGESTELD}\n"
+    tekst, omgezet = kanttekening_als_tekst(blok, _twee_leden())
+    assert omgezet == 1 and ">" not in tekst
+    assert check_grounding(blok, _twee_leden()).onbevestigd
+    # Binnen één waarde blijft een blokcitaat staan.
+    echt = "Artikel 9:\n\n> De belastingschuldige is gehouden de belasting te betalen binnen de termijn\n"
+    assert kanttekening_als_tekst(echt, _twee_leden()) == (echt, 0)
+    assert check_grounding(echt, _twee_leden()).onbevestigd == []
+
+
+def test_herstel_maakt_geen_citaat_over_twee_toolresultaten():
+    """Review ronde 2: `herstel_citaten` zette een bijna-letterlijk citaat om naar tekst over twee bepalingen heen en
+    meldde in het denkproces "citaat letterlijk gemaakt naar de bron"."""
+    from agent.grounding import herstel_citaten
+
+    antwoord = f'Artikel 9: "{_SAMENGESTELD[0].upper()}{_SAMENGESTELD[1:]}."'
+    assert herstel_citaten(antwoord, _twee_leden()) == (antwoord, [])
+    # Binnen één waarde herstelt hij wel.
+    _, hersteld = herstel_citaten('Artikel 9: "Gehouden de belasting te betalen binnen de termijn."', _twee_leden())
+    assert hersteld == [("Gehouden de belasting te betalen binnen de termijn.",
+                         "gehouden de belasting te betalen binnen de termijn")]

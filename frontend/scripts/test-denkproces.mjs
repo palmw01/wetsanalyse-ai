@@ -4,7 +4,7 @@
  * en draai `node scripts/test-denkproces.mjs`.
  *
  * Bewaakt:
- *  - tijdens de beurt is het denkproces ingeklapt en toont de kop één regel: de laatste stap;
+ *  - tijdens de beurt is het denkproces ingeklapt en toont de kop één regel: de drie puntjes van Lex en de laatste stap;
  *  - na afloop staat er "Denkproces · N stappen", nog steeds ingeklapt, en het antwoord verschuift niet door het einde
  *    van de beurt (geen sprong in de lay-out);
  *  - Enter en Spatie op de kop klappen de tijdlijn open en dicht; de stapregels staan er letterlijk, met "·";
@@ -38,21 +38,39 @@ const TEKST = "Artikel 9 regelt wanneer een aanslag invorderbaar is.";
 // werkplek speelt hem bij het heraanhaken opnieuw af en toont tussendoor niets.
 const EVENTS = [{ type: "status", message: STAP1 }, { type: "status", message: STAP2 }, { type: "token", content: TEKST },
   { type: "status", message: STAP3 }, { type: "opgeslagen", run_id: "r1" }, { type: "done" }];
-const BREEK = 3;
-let laatLos;
-const vastgehouden = new Promise((r) => { laatLos = r; });
+// Een begripsvraag (de route van "Wat betekent het begrip 'belastingschuldige'?", melding gebruiker 29 nov 2026): eerst
+// alleen stappen, seconden lang zonder antwoordtekst, en pas aan het eind het sjabloon. Juist dan moeten de puntjes staan.
+const BEGRIP_STAPPEN = ["Lex · bekijkt de vraag", "Lex · zoekt de definitie van “belastingschuldige”", "Wetgeving · 1 gevonden"];
+const BEGRIP_TEKST = "Belastingschuldige: degene te wiens naam de belastingaanslag is gesteld.";
+const BEGRIP = [...BEGRIP_STAPPEN.map((message) => ({ type: "status", message })),
+  { type: "token", content: BEGRIP_TEKST }, { type: "opgeslagen", run_id: "r2" }, { type: "done" }];
+function maakRun(events, breek, bewaar) {
+  let laatLos;
+  const vastgehouden = new Promise((r) => { laatLos = r; });
+  return { events, breek, bewaar, vastgehouden, laatLos };
+}
+const RUNS = {
+  r1: maakRun(EVENTS, 3, () => [{ id: 1, rol: "user", tekst: "Wat regelt artikel 9?" },
+    { id: 2, rol: "assistant", tekst: TEKST, denk: DENK, bronnen: [], run_id: "r1" }]),
+  r2: maakRun(BEGRIP, BEGRIP_STAPPEN.length, () => [{ id: 1, rol: "user", tekst: "Wat betekent belastingschuldige?" },
+    { id: 2, rol: "assistant", tekst: BEGRIP_TEKST, denk: BEGRIP_STAPPEN.map((r) => `· ${r}`).join("\n"), bronnen: [], run_id: "r2" }]),
+};
+const laatLos = () => RUNS.r1.laatLos();
+let volgendeRun = 1;
 let bewaard = [];
 const server = createServer(async (req, res) => {
-  const vanaf = Number(new URL(req.url, "http://x").searchParams.get("vanaf") ?? "0");
+  const url = new URL(req.url, "http://x");
+  const run = RUNS[url.pathname.split("/").pop()];
+  const vanaf = Number(url.searchParams.get("vanaf") ?? "0");
   res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", "access-control-allow-origin": "*" });
-  res.write(sse(EVENTS.slice(0, BREEK), { vanaf }));
-  await vastgehouden;
-  bewaard = [{ id: 1, rol: "user", tekst: "Wat regelt artikel 9?" },
-    { id: 2, rol: "assistant", tekst: TEKST, denk: DENK, bronnen: [], run_id: "r1" }];
-  res.end(sse(EVENTS, { vanaf: Math.max(vanaf, BREEK) }));
+  res.write(sse(run.events.slice(0, run.breek), { vanaf }));
+  await run.vastgehouden;
+  bewaard = run.bewaar();
+  res.end(sse(run.events, { vanaf: Math.max(vanaf, run.breek) }));
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const stroomServer = `http://127.0.0.1:${server.address().port}/events`;
+
 
 await context.route("**/api/**", async (route) => {
   const req = route.request(), url = new URL(req.url()), p = url.pathname, m = req.method();
@@ -62,9 +80,11 @@ await context.route("**/api/**", async (route) => {
   if (p === "/api/gesprekken") return route.fulfill({ json: [] });
   if (/^\/api\/gesprekken\/g\d$/.test(p)) return route.fulfill({ json: { id: "g9", titel: "Test", berichten: bewaard } });
   if (p.endsWith("/berichten") && m === "POST") return route.fulfill({ status: 201, json: { id: 1 } });
-  if (p === "/api/annotatie/run" && m === "POST") return route.fulfill({ status: 201, json: { run_id: "r1", conversation_id: body.conversation_id, status: "loopt" } });
+  if (p === "/api/annotatie/run" && m === "POST")
+    return route.fulfill({ status: 201, json: { run_id: `r${volgendeRun++}`, conversation_id: body.conversation_id, status: "loopt" } });
   if (p === "/api/annotatie/run") return route.fulfill({ json: null });
-  if (/\/run\/[^/]+\/events$/.test(p)) return route.continue({ url: `${stroomServer}${url.search}` });
+  const events = p.match(/\/run\/([^/]+)\/events$/);
+  if (events) return route.continue({ url: `${stroomServer}/${events[1]}${url.search}` });
   if (p.endsWith("/capabilities")) return route.fulfill({ json: { samenhang: false } });
   return onbekend(route, { stil: SCHIL });
 });
@@ -84,6 +104,9 @@ try {
   assert.equal(await kop.getAttribute("aria-expanded"), "false", "tijdens de beurt ingeklapt");
   assert.equal((await kop.innerText()).trim(), STAP2);
   assert.equal(await page.getByText(STAP1, { exact: false }).count(), 0, "geen stapregels zolang het dicht is");
+  // De drie puntjes van Lex blijven staan zolang de beurt loopt, ook na de eerste stap (besluit gebruiker 29 nov 2026).
+  assert.equal(await blok.locator("[data-denkt]").count(), 1, "de puntjes staan vóór de lopende stap");
+  assert.equal(await blok.locator("[data-denkt] > span").count(), 3);
   await page.screenshot({ path: `${shots}/lopend.png` });
   const yVoor = await page.getByText(TEKST).evaluate((el) => el.getBoundingClientRect().top);
 
@@ -92,6 +115,7 @@ try {
   await blok.locator("[data-denkproces=klaar]").waitFor();
   assert.equal((await kop.innerText()).trim(), "Denkproces · 3 stappen");
   assert.equal(await kop.getAttribute("aria-expanded"), "false", "na afloop ingeklapt");
+  assert.equal(await page.locator("[data-denkt]").count(), 0, "na afloop zijn de puntjes weg");
   const yNa = await page.getByText(TEKST).first().evaluate((el) => el.getBoundingClientRect().top);
   assert.ok(Math.abs(yNa - yVoor) < 2, `het antwoord sprong ${yNa - yVoor}px bij het einde van de beurt`);
   await page.screenshot({ path: `${shots}/klaar.png` });
@@ -118,11 +142,28 @@ try {
   assert.ok(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), "past op een telefoon");
   await page.screenshot({ path: `${shots}/mobiel.png` });
 
+  // --- Een begripsvraag: seconden lang alleen stappen, nog geen antwoord; de puntjes staan bij elke stap ---
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${base}/workbench`);
+  await vraag.fill("Wat betekent belastingschuldige?");
+  await vraag.press("Enter");
+  await blok.locator("[data-denkproces=lopend]").waitFor();
+  await page.waitForFunction((t) => document.querySelector("[data-tour=denkproces] button")?.innerText.trim() === t,
+    BEGRIP_STAPPEN.at(-1));
+  assert.equal(await blok.locator("[data-denkt]").count(), 1, "tijdens het zoeken staan de puntjes er, ook zonder antwoordtekst");
+  assert.equal(await page.getByText(BEGRIP_TEKST).count(), 0, "er is nog geen antwoord");
+  await page.screenshot({ path: `${shots}/begrip-lopend.png` });
+  RUNS.r2.laatLos();
+  await page.getByText(BEGRIP_TEKST).waitFor();
+  await blok.locator("[data-denkproces=klaar]").waitFor();
+  assert.equal((await kop.innerText()).trim(), "Denkproces · 3 stappen");
+  assert.equal(await page.locator("[data-denkt]").count(), 0, "na afloop zijn de puntjes weg");
+
   assert.deepEqual(errors, []);
   controleerOnbekend();
   console.log("denkproces: ok");
 } finally {
-  laatLos();
+  for (const run of Object.values(RUNS)) run.laatLos();
   await browser.close();
   server.close();
 }

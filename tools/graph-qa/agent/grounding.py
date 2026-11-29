@@ -161,6 +161,16 @@ def _teruggevonden(answer_text: str, source_trace: list[tuple[str, str]]) -> lis
             if v.startswith("artikel ") and v.removeprefix("artikel ").casefold() in bekend]
 
 
+def citaat_corpus(source_trace: Any, *, afgeleid: bool = False) -> str:
+    """De tekst waarin een citaat letterlijk moet staan: de waarden van de toolresultaten, elk apart, gescheiden door een
+    teken dat de normalisatie niet tot een spatie maakt (`\\x00`). Een citaat dat het einde van de ene bepaling aan het
+    begin van een andere plakt, staat er zo niet letterlijk in (review 28 nov 2026). Eén corpus voor elke toets op
+    letterlijkheid: `check_grounding`, de blokcitaten in `_onbevestigd`, `herstel_citaten` en
+    `antwoord.kanttekening_als_tekst`. Zonder de afgeleide tools (een annotatie is geen bron), tenzij `afgeleid`."""
+    return "\x00".join(w for name, t in source_trace or [] if t and (afgeleid or name not in AFGELEIDE_TOOL_NAMEN)
+                        for w in waarden_lijst(t))
+
+
 def _onbevestigd(answer_text: str, source_trace: list[tuple[str, str]], trace_text: str) -> list[str]:
     """Wat het antwoord noemt maar niet in het opgehaalde terug te vinden is: artikelen in gewone taal, en blokcitaten
     die niet letterlijk kloppen. Een signaal en geen afkeuring: een blokcitaat over twee leden en een artikel uit een
@@ -193,8 +203,7 @@ def herstel_citaten(answer_text: str, source_trace: list[tuple[str, str]]) -> tu
     Alleen bij één eenduidige vindplaats. Al het andere – weglatingen, eigen woorden, een andere
     verbuiging – blijft een afwijking voor `check_grounding`. Het citaat wordt hier dus alleen
     letterlijker, nooit losser. Geeft het herstelde antwoord en de paren (oud, nieuw)."""
-    trace_text = _normaliseer(
-        "\n".join(waarden(t) for name, t in source_trace if t and name not in AFGELEIDE_TOOL_NAMEN))
+    trace_text = _normaliseer(citaat_corpus(source_trace))
     hersteld: list[tuple[str, str]] = []
     for citaat in _citaten(answer_text):
         if "\\" in citaat or komt_letterlijk_voor(trace_text, citaat):
@@ -296,10 +305,7 @@ def check_grounding(answer_text: str, source_trace: list[tuple[str, str]],
     # terecht citaat als afwijking uit de bus komen.
     citaten = _citaten(answer_text)
     namen = afgeleide_namen(source_trace)
-    # Per waarde, gescheiden door een teken dat de normalisatie niet tot een spatie maakt: een citaat dat het einde van
-    # de ene bepaling aan het begin van een andere plakt, staat zo niet letterlijk in de trace.
-    citaatcorpus = "\x00".join(w for name, t in source_trace if t and name not in AFGELEIDE_TOOL_NAMEN
-                               for w in waarden_lijst(t))
+    citaatcorpus = citaat_corpus(source_trace)
     niet_letterlijk = [
         c for c in citaten
         if "\\" not in c and not komt_letterlijk_voor(citaatcorpus, c) and _normaal(c) not in namen
@@ -314,7 +320,7 @@ def check_grounding(answer_text: str, source_trace: list[tuple[str, str]],
         cited = [*cited, *(v for v in vermeldingen(answer_text) if v not in cited)]
 
     # De overzichtsroute heeft hierboven elke genoemde bepaling al hard getoetst.
-    onbevestigd = [] if overzicht else _onbevestigd(answer_text, source_trace, trace_text)
+    onbevestigd = [] if overzicht else _onbevestigd(answer_text, source_trace, citaatcorpus)
     # `bekend`: wat de jurist zelf schreef (de vraag, het dossier). Een feit dat hij noemt, is geen bewering van Lex.
     # De aantallen uit wat een bron teruggaf. Rust de beurt alleen op afgeleide tools (de annotaties), dan is er geen bron
     # om een aantal tegen te toetsen, en geldt de toets zonder aantallen (een overzicht van annotaties telt per groep).

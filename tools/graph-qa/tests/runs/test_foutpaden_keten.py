@@ -201,3 +201,31 @@ def test_k5_budget_op_bij_de_start_weigert_met_de_reden_en_start_niets(keten, mo
     detail = start.json()["detail"]
     assert detail["reden"] == "budget_op" and "budget" in detail["melding"] and detail["reset_op"]
     assert status_van(keten) == "" and not llm.calls, "er loopt geen run en het model is niet aangeroepen"
+
+
+def test_k5_zonder_gebruiker_geen_beurt_buiten_het_budget(keten, monkeypatch):
+    """Review ronde 2: zonder `X-User-Id` sloeg de budgetpoort zich over, terwijl de beurt met een api erachter pas aan
+    het eind vastliep op het wegschrijven. De tokens waren dan op, buiten elk budget. Nu een 400 vooraf."""
+    gevraagd = []
+
+    class Api:
+        def __init__(self, *_a):
+            pass
+
+        async def budget_toegestaan(self):
+            gevraagd.append(True)
+            return True, {}
+
+        async def aclose(self):
+            pass
+
+    monkeypatch.setattr(main.settings, "wetsanalyse_api_url", "https://api.test", raising=False)
+    monkeypatch.setattr(main.settings, "wetsanalyse_api_token", "t", raising=False)
+    monkeypatch.setattr(main, "WetsanalyseApi", Api)
+    llm = FakeLLM([])
+    keten.zet(llm=llm, graph=FakeGraph(result=""))
+
+    start = keten.post("/v1/runs", json={"question": VRAAG, "conversation_id": "g1"})
+    assert start.status_code == 400
+    assert start.json()["detail"]["reden"] == "gebruiker_ontbreekt"
+    assert status_van(keten) == "" and not llm.calls and not gevraagd

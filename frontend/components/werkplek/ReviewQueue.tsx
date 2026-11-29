@@ -282,6 +282,9 @@ function DecisionCard({
     await verstuur({ type: "edit", wijziging: w });
   }
 
+  const k: KaartStand = { slot, palet, verwerpOpen, bezig, setBezig, beslist, eigen, elVergrendeld, docVergrendeld: !!docVergrendeld,
+    aandacht, gedegradeerd, toonLid: !!toonLid };
+
   return (
     <div
       ref={kaartRef}
@@ -295,6 +298,77 @@ function DecisionCard({
         beslist ? "opacity-75" : aandacht ? `${aandacht.rand} ${aandacht.tint}` : "border-l-line"
       } ${actief ? "border-lint ring-1 ring-lint" : ""}`}
     >
+      <KaartKop el={el} k={k} openRij={openRij} verstuur={verstuur} onAkkoord={onAkkoord} />
+      {/* Het subtype hoort bij de klasse (`JAS_SUBTYPEN`): bij een Tijdsaanduiding zegt het of zij een parameter of een
+          variabele verbijzondert, en daarmee welke relaties zij mag aangaan (H2:107; de relatiecatalogus). In het palet
+          te kiezen, met dezelfde chips als de filters; een tweede klik op het gekozen subtype maakt het weer onbepaald. */}
+      {el.jas_subtype && !(k.palet && !k.slot) && (
+        <p className="mt-1 text-3xs text-muted">Subtype: <span className="text-ink">{el.jas_subtype}</span></p>
+      )}
+      {k.palet && !k.slot && (JAS_SUBTYPEN[el.klasse] ?? []).length > 0 && (
+        <div className="mt-2" role="presentation" onClick={(e) => e.stopPropagation()}>
+          <KeuzeRij label="Subtype">
+            <span className="self-center text-3xs text-muted">Subtype</span>
+            {JAS_SUBTYPEN[el.klasse].map((st) => (
+              <FilterChip key={st} gekozen={el.jas_subtype === st} disabled={k.bezig}
+                onKies={() => void wijzig({ jas_subtype: el.jas_subtype === st ? "" : st })}>
+                {st}
+              </FilterChip>
+            ))}
+          </KeuzeRij>
+        </div>
+      )}
+      {k.palet && !k.slot && (
+        <div className="mt-2 flex flex-wrap gap-1" role="presentation" onClick={(e) => e.stopPropagation()}>
+          {JAS_KLASSEN.filter((klasse) => klasse !== el.klasse).map((klasse) => (
+            <button
+              key={klasse}
+              type="button"
+              disabled={k.bezig}
+              onClick={() => void wijzig({ klasse })}
+              className={`focus-ring inline-flex min-h-[28px] items-center rounded-knop-xs border px-2 py-0.5 text-xs transition coarse:min-h-[44px] disabled:opacity-50 ${jasStyle(klasse)}`}
+            >
+              {klasse}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {k.verwerpOpen && !k.slot && <VerwerpRij k={k} onVerwijder={onVerwijder} onOpen={onOpen} verstuur={verstuur} />}
+
+      <PassageCitaat data-kaart-citaat tekst={el.tekst} className="mt-2" />
+
+      {/* Een markering die niet in de tekst te vinden is, mag niet stilzwijgend uit de weergave
+          verdwijnen. Dan lijkt hij weg terwijl hij er nog is – zeg het gewoon. */}
+      {zwevend && (
+        <p className="mt-1.5 flex items-center gap-1 text-xs text-aandacht-geel-tekst">
+          <Waarschuwing /> Niet terug te vinden in de tekst – pas het fragment aan of
+          verwerp de markering.
+        </p>
+      )}
+
+      {uitgeklapt && <KaartDetails el={el} slot={k.slot} bezig={k.bezig} wijzig={wijzig} verstuur={verstuur} extra={extra} vraag={vraag}
+        verklaringen={verklaringen} />}
+
+      <KaartMeta el={el} uitgeklapt={uitgeklapt} notitieDicht={notitieDicht} notitie={notitie} setNotitie={setNotitie} verstuur={verstuur} />
+    </div>
+  );
+}
+
+/** Wat de onderdelen van een reviewkaart delen: de sloten, welke rij openstaat en of er een handeling loopt. */
+interface KaartStand {
+  slot: boolean; palet: boolean; verwerpOpen: boolean; bezig: boolean; setBezig: (b: boolean) => void; beslist: boolean;
+  eigen: boolean; elVergrendeld: boolean; docVergrendeld: boolean; aandacht: (typeof AANDACHT)[keyof typeof AANDACHT] | null;
+  gedegradeerd: boolean; toonLid: boolean;
+}
+
+/** De kop van een reviewkaart: aandacht en lid, de klasse (een knop, op slot een label) en de acties. */
+function KaartKop({ el, k, openRij, verstuur, onAkkoord }: {
+  el: AnnotatieElement; k: KaartStand; openRij: (rij: OpenRij) => void; verstuur: (req: BeslissingInvoer) => Promise<void>;
+  onAkkoord: () => Promise<void>;
+}) {
+  const { slot, palet, verwerpOpen, bezig, setBezig, beslist, eigen, elVergrendeld, docVergrendeld, aandacht, gedegradeerd, toonLid } = k;
+  return (<>
       {/* De kop in twee lagen, en op `sm:` weer op één regel.
           Op één regel vecht alles om dezelfde ruimte: een lange klassenaam ("Parameter en
           parameterwaarde") duwt het lidnummer naar een eigen regel en perst Akkoord en het kruisje
@@ -409,45 +483,18 @@ function DecisionCard({
         </span>
       </div>
 
-      {/* Het subtype hoort bij de klasse (`JAS_SUBTYPEN`): bij een Tijdsaanduiding zegt het of zij een parameter of een
-          variabele verbijzondert, en daarmee welke relaties zij mag aangaan (H2:107; de relatiecatalogus). In het palet
-          te kiezen, met dezelfde chips als de filters; een tweede klik op het gekozen subtype maakt het weer onbepaald. */}
-      {el.jas_subtype && !(palet && !slot) && (
-        <p className="mt-1 text-3xs text-muted">Subtype: <span className="text-ink">{el.jas_subtype}</span></p>
-      )}
-      {palet && !slot && (JAS_SUBTYPEN[el.klasse] ?? []).length > 0 && (
-        <div className="mt-2" role="presentation" onClick={(e) => e.stopPropagation()}>
-          <KeuzeRij label="Subtype">
-            <span className="self-center text-3xs text-muted">Subtype</span>
-            {JAS_SUBTYPEN[el.klasse].map((st) => (
-              <FilterChip key={st} gekozen={el.jas_subtype === st} disabled={bezig}
-                onKies={() => void wijzig({ jas_subtype: el.jas_subtype === st ? "" : st })}>
-                {st}
-              </FilterChip>
-            ))}
-          </KeuzeRij>
-        </div>
-      )}
-      {palet && !slot && (
-        <div className="mt-2 flex flex-wrap gap-1" role="presentation" onClick={(e) => e.stopPropagation()}>
-          {JAS_KLASSEN.filter((k) => k !== el.klasse).map((k) => (
-            <button
-              key={k}
-              type="button"
-              disabled={bezig}
-              onClick={() => void wijzig({ klasse: k })}
-              className={`focus-ring inline-flex min-h-[28px] items-center rounded-knop-xs border px-2 py-0.5 text-xs transition coarse:min-h-[44px] disabled:opacity-50 ${jasStyle(k)}`}
-            >
-              {k}
-            </button>
-          ))}
-        </div>
-      )}
+  </>);
+}
 
-      {/* Wissen (eigen markering) of verwerpen (agent-voorstel): hetzelfde gebaar, twee uitkomsten.
-          Wissen is onomkeerbaar – vandaar de tweede klik in plaats van een dialoog. Bij verwerpen is
-          de reden echte informatie die alleen de mens heeft; die is niet af te leiden. */}
-      {verwerpOpen && !slot && (
+/** Wissen (eigen markering) of verwerpen (agent-voorstel): hetzelfde gebaar, twee uitkomsten. Wissen is onomkeerbaar –
+ *  vandaar de tweede klik in plaats van een dialoog. Bij verwerpen is de reden echte informatie die alleen de mens heeft;
+ *  die is niet af te leiden. */
+function VerwerpRij({ k, onVerwijder, onOpen, verstuur }: {
+  k: KaartStand; onVerwijder?: () => Promise<void>; onOpen: (rij: OpenRij) => void;
+  verstuur: (req: BeslissingInvoer) => Promise<void>;
+}) {
+  const { bezig, setBezig, eigen } = k;
+  return (
         <div className="mt-2 flex flex-wrap items-center gap-1.5" role="presentation" onClick={(e) => e.stopPropagation()}>
           {eigen ? (
             <button
@@ -485,20 +532,18 @@ function DecisionCard({
             </>
           )}
         </div>
-      )}
+  );
+}
 
-      <PassageCitaat data-kaart-citaat tekst={el.tekst} className="mt-2" />
-
-      {/* Een markering die niet in de tekst te vinden is, mag niet stilzwijgend uit de weergave
-          verdwijnen. Dan lijkt hij weg terwijl hij er nog is – zeg het gewoon. */}
-      {zwevend && (
-        <p className="mt-1.5 flex items-center gap-1 text-xs text-aandacht-geel-tekst">
-          <Waarschuwing /> Niet terug te vinden in de tekst – pas het fragment aan of
-          verwerp de markering.
-        </p>
-      )}
-
-      {uitgeklapt && (
+/** De uitgeklapte kaart: toelichting, de uitleg van de review, waarom, de pagina, de alternatieven en grenzen, de relaties
+ *  en *Vraag Lex*. */
+function KaartDetails({ el, slot, bezig, wijzig, verstuur, extra, vraag, verklaringen }: {
+  el: AnnotatieElement; slot: boolean; bezig: boolean; wijzig: (w: Wijziging) => Promise<void>;
+  verstuur: (req: BeslissingInvoer) => Promise<void>; extra?: ReactNode; vraag?: Onderwerp;
+  verklaringen: ReturnType<typeof useVerklaringen>;
+}) {
+  return (<>
+      {(
         <div className="mt-1.5 text-xs text-muted" role="presentation" onClick={(e) => e.stopPropagation()}>
           {slot ? (
             el.toelichting && <p className="px-1 py-0.5">{el.toelichting}</p>
@@ -513,18 +558,18 @@ function DecisionCard({
       )}
 
       {/* De uitleg van de gerichte review bij een twijfelgeval (resolver, ADR-001). */}
-      {uitgeklapt && el.review_uitleg && <p className="mt-1 text-xs italic text-muted">Review: {el.review_uitleg}</p>}
+      {el.review_uitleg && <p className="mt-1 text-xs italic text-muted">Review: {el.review_uitleg}</p>}
 
-      {uitgeklapt && <WaaromUitklap el={el} />}
+      {<WaaromUitklap el={el} />}
       {/* Het element heeft een eigen pagina (spoor G3): bronvoorkomen, classificatie en beoordeling. */}
-      {uitgeklapt && (
+      {(
         <Link href={elementPad(el.id)} data-element-pagina-link={el.id}
           className="focus-ring mt-1 inline-block rounded text-xs font-medium text-lint hover:underline">
           Open als pagina
         </Link>
       )}
 
-      {uitgeklapt && !slot && el.alternatieven.length > 0 && (
+      {!slot && el.alternatieven.length > 0 && (
         <div className="mt-1.5 flex flex-wrap items-center gap-1 text-xs text-muted" role="presentation" onClick={(e) => e.stopPropagation()}>
           <span>Twijfel – klik om te wisselen:</span>
           {el.alternatieven.map((a) => (
@@ -541,7 +586,7 @@ function DecisionCard({
         </div>
       )}
 
-      {uitgeklapt && !slot && (el.grensopties?.length ?? 0) > 0 && (
+      {!slot && (el.grensopties?.length ?? 0) > 0 && (
         <div className="mt-1.5 flex flex-wrap items-center gap-1 text-xs text-muted" role="presentation" onClick={(e) => e.stopPropagation()}>
           <span>Andere grens:</span>
           {el.grensopties!.map((o) => (
@@ -554,13 +599,22 @@ function DecisionCard({
         </div>
       )}
 
-      {uitgeklapt && extra && <div role="presentation" onClick={(e) => e.stopPropagation()}>{extra}</div>}
+      {extra && <div role="presentation" onClick={(e) => e.stopPropagation()}>{extra}</div>}
 
       {/* Vragen doe je in het centrale gespreksvenster, niet in een tweede chatje hier: de ene knop (`VraagLexKnop`) zet de
           markering daar als onderwerp, met de suggesties erbij; het antwoord komt in de thread – inclusief bronnen en
           grounding. Buiten de werkplek heeft een markering geen weg, en dan geen knop. */}
-      {uitgeklapt && vraag && <div className="mt-2" role="presentation" onClick={(e) => e.stopPropagation()}><VraagLexKnop onderwerp={vraag} /></div>}
+      {vraag && <div className="mt-2" role="presentation" onClick={(e) => e.stopPropagation()}><VraagLexKnop onderwerp={vraag} /></div>}
 
+  </>);
+}
+
+/** De metaregel zoals onder een rij bij een begrip of regel: een opmerking toevoegen, en herkomst en tijd. */
+function KaartMeta({ el, uitgeklapt, notitieDicht, notitie, setNotitie, verstuur }: {
+  el: AnnotatieElement; uitgeklapt: boolean; notitieDicht: boolean; notitie: boolean; setNotitie: (n: boolean) => void;
+  verstuur: (req: BeslissingInvoer) => Promise<void>;
+}) {
+  return (<>
       {/* De metaregel zoals onder een rij bij een begrip of regel (`LijstRij`): klein, gedempt, zonder lijn erboven. */}
       <div data-kaart-meta className="mt-1.5 flex items-center justify-between gap-2 text-xs text-muted">
         <span className="min-w-0 flex-1" role="presentation" onClick={(e) => e.stopPropagation()}>
@@ -588,8 +642,7 @@ function DecisionCard({
           {tijdstip(el) && ` · ${tijdstip(el)}`}
         </span>
       </div>
-    </div>
-  );
+  </>);
 }
 
 /** Welke bedieningsrij op de actieve kaart openstaat. */

@@ -105,48 +105,57 @@ interface Props {
   acties: ThreadActies;
 }
 
-export const ThreadRij = memo(function ThreadRij({
-  item, streamt, bezig, geblokkeerd, demo, loopt, vragen, vraagTeOpenen, keuze, gesprekId, acties,
-}: Props) {
-  // De kaarten onder een antwoord (ontdubbelen PR 2): per bepaling één, en de samenhang van het bericht voor elke ingang
-  // erin (kaart, vindplaats, citatie). De bronnenlijst laat weg wat een kaart heeft.
-  const kaarten = useMemo(() => (item.type === "antwoord" ? kaartenVan(item) : null), [item]);
-  const bericht = useMemo<BerichtSamenhang | null>(() => (kaarten?.doelen.length
-    ? { doelen: kaarten.doelen, graaf: { keten: true } } : null), [kaarten]);
-  // Het bewaarde bericht (gesprek + run), voor wat een blok bij zijn bericht bewaart (C7). Niet in een demo.
-  const runId = item.type === "antwoord" ? item.runId : undefined;
-  const runBericht = useMemo(() => (gesprekId && runId && !demo ? { gesprek_id: gesprekId, run_id: runId } : null),
-    [gesprekId, runId, demo]);
-  const restBronnen = useMemo(() => (item.type === "antwoord" && item.bronnen
-    ? zonderKaarten(item.bronnen, kaarten?.bepalingen ?? []) : []), [item, kaarten]);
-  if (vragen) {
-    // Het samenstellen van een werkgebied: wat Lex bij de eerste vraag zei, en de vragen met je antwoorden.
-    return (
-      <LexRij>
-          {vragen.tekst && <div className="mb-2"><Markdown tekst={vragen.tekst} /></div>}
-          {/* De vraag van een subagent (ADR-016 §A4): wat de subagents deden, boven de vraag. */}
-          {(item.type === "antwoord" || item.type === "artefact") && item.delegatie && !demo && (
-            <div className="mb-2"><DelegatieBlok weergave={item.delegatie} gesprekId={gesprekId} loopt={streamt}
-              onOpenGesprek={acties.openGesprek} /></div>
-          )}
-          <VragenKaart groep={vragen} kanOpenen={!!vraagTeOpenen} onOpen={acties.openVraag} />
-      </LexRij>
-    );
+export const ThreadRij = memo(function ThreadRij(p: Props) {
+  const { item } = p;
+  if (p.vragen) return <VragenRij {...p} vragen={p.vragen} />;
+  switch (item.type) {
+    case "user": return item.doorgegeven ? <DoorgegevenRij item={item} doorgegeven={item.doorgegeven} /> : <UserRij item={item} />;
+    case "antwoord": return <AntwoordRij {...p} item={item} />;
+    case "kandidaten": return <KandidatenRij {...p} item={item} />;
+    case "reeks": return <ReeksRij {...p} item={item} />;
+    // Het overzicht van `/help`: een bericht van de werkplek zelf, geen beurt van Lex.
+    case "hulp": return <LexRij naam="Werkplek · geen beurt"><CommandoOverzicht groepen={item.groepen} onKies={p.acties.vulIn} /></LexRij>;
+    case "artefact": return <ArtefactRij {...p} item={item} />;
+    default: return <AnnotatieRij {...p} item={item} />;
   }
-  return item.type === "user" && item.doorgegeven ? (
+}, zelfdeRij);
+
+type ItemVan<T extends ThreadItem["type"]> = Extract<ThreadItem, { type: T }>;
+type RijProps<T extends ThreadItem["type"]> = Omit<Props, "item"> & { item: ItemVan<T> };
+
+function VragenRij({ item, demo, gesprekId, streamt, acties, vragen, vraagTeOpenen }: Props & { vragen: VragenGroep }) {
+  return (
+      <LexRij>
+        {vragen.tekst && <div className="mb-2"><Markdown tekst={vragen.tekst} /></div>}
+        {/* De vraag van een subagent (ADR-016 §A4): wat de subagents deden, boven de vraag. */}
+        {(item.type === "antwoord" || item.type === "artefact") && item.delegatie && !demo && (
+          <div className="mb-2"><DelegatieBlok weergave={item.delegatie} gesprekId={gesprekId} loopt={streamt}
+            onOpenGesprek={acties.openGesprek} /></div>
+        )}
+        <VragenKaart groep={vragen} kanOpenen={!!vraagTeOpenen} onOpen={acties.openVraag} />
+    </LexRij>
+  );
+}
+
+function DoorgegevenRij({ item, doorgegeven }: { item: ItemVan<"user">; doorgegeven: NonNullable<ItemVan<"user">["doorgegeven"]> }) {
+  return (
     // Wat de code in een deelgesprek doorgaf (B5): geen bubbel van de jurist, maar een blok van Lex met wat het is.
-    <div className="flex animate-rise gap-3" data-doorgegeven={item.doorgegeven}>
+    <div className="flex animate-rise gap-3" data-doorgegeven={doorgegeven}>
       <LexAvatar />
       <div className="min-w-0 flex-1 text-sm text-ink">
         <p className="mb-1 text-xs font-medium text-muted">
-          Lex · {item.doorgegeven === "opdracht" ? "Opdracht aan de subagent" : "Antwoorden van de jurist, doorgegeven"}
+          Lex · {doorgegeven === "opdracht" ? "Opdracht aan de subagent" : "Antwoorden van de jurist, doorgegeven"}
         </p>
         <div className="whitespace-pre-wrap break-words rounded-kaart border border-line bg-surface px-4 py-2.5 text-sm text-ink">
           {item.tekst}
         </div>
       </div>
     </div>
-  ) : item.type === "user" ? (
+  );
+}
+
+function UserRij({ item }: { item: ItemVan<"user"> }) {
+  return (
     <div className="flex animate-rise flex-col items-end gap-1">
       {item.over && (
         <span className="max-w-[85%] truncate rounded-full bg-surface px-2.5 py-0.5 text-2xs text-muted">
@@ -162,30 +171,29 @@ export const ThreadRij = memo(function ThreadRij({
         </span>
       )}
     </div>
-  ) : item.type === "antwoord" ? (
+  );
+}
+
+function AntwoordRij({ item, streamt, bezig, geblokkeerd, demo, keuze, gesprekId, acties }: RijProps<"antwoord">) {
+  // De kaarten onder een antwoord (ontdubbelen PR 2): per bepaling één, en de samenhang van het bericht voor elke ingang
+  // erin (kaart, vindplaats, citatie). De bronnenlijst laat weg wat een kaart heeft.
+  const kaarten = useMemo(() => kaartenVan(item), [item]);
+  const bericht = useMemo<BerichtSamenhang | null>(() => (kaarten.doelen.length
+    ? { doelen: kaarten.doelen, graaf: { keten: true } } : null), [kaarten]);
+  // Het bewaarde bericht (gesprek + run), voor wat een blok bij zijn bericht bewaart (C7). Niet in een demo.
+  const runId = item.runId;
+  const runBericht = useMemo(() => (gesprekId && runId && !demo ? { gesprek_id: gesprekId, run_id: runId } : null),
+    [gesprekId, runId, demo]);
+  const restBronnen = useMemo(() => (item.bronnen ? zonderKaarten(item.bronnen, kaarten.bepalingen) : []), [item, kaarten]);
+  return (
     <BerichtSamenhangContext.Provider value={bericht}>
     <LexRij denk={item.denk} denkt={streamt}>
         {item.delegatie && !demo && (
           <DelegatieBlok weergave={item.delegatie} gesprekId={gesprekId} loopt={streamt} onOpenGesprek={acties.openGesprek} />
         )}
-        {item.antwoord ? (
-          <BerichtRunContext.Provider value={runBericht}>
-          <Antwoord antwoord={item.antwoord} bronnen={item.bronnen} nietLetterlijk={item.grounding?.niet_letterlijk}
-            interpretatie={item.grounding?.interpretatie} />
-          </BerichtRunContext.Provider>
-        ) : item.tekst ? (
-          streamt ? (
-            <StreamendeTekst tekst={item.tekst} />
-          ) : (
-            // De afgekeurde citaten worden in de tekst zelf aangewezen; het blok eronder
-            // blijft staan voor wat níét in de weergave terug te vinden was.
-            <Markdown tekst={item.tekst} nietLetterlijk={item.grounding?.niet_letterlijk} bronnen={item.bronnen} />
-          )
-        ) : item.denk || item.overzicht || !streamt ? null : (
-          <Denkt />
-        )}
+        <AntwoordInhoud item={item} streamt={streamt} runBericht={runBericht} />
         {/* Wat het antwoord aanwijst, naast het gesprek te openen met wat de graaf er verder over weet (ADR-008). */}
-        {!demo && kaarten && <BepalingChips bepalingen={kaarten.bepalingen} />}
+        {!demo && <BepalingChips bepalingen={kaarten.bepalingen} />}
         <BeurtUitkomstBlok uitkomst={item.uitkomst} />
         {/* Het overzicht uit de graaf staat naast het gesprek: hier de samenvatting en een kaartje. */}
         {item.overzicht && item.overzicht.regelingen.length > 0 && !demo && (
@@ -202,12 +210,47 @@ export const ThreadRij = memo(function ThreadRij({
           <BevestigingBlok bevestiging={item.bevestiging} keuze={keuze} bezig={bezig} geblokkeerd={geblokkeerd} acties={acties} />
         )}
         {/* Een antwoord met alleen afgeleide duiding of tekst van de code (een leemte) heeft niets van het model te controleren. */}
-        {item.tekst && item.grounding && !(item.grounding.niveau === "onbepaald" && alleenNietGetoetst(item.antwoord)) && <Brongetrouwheid grounding={item.grounding} />}
-        {item.tekst && <KopieerKnop tekst={item.overzicht ? `${item.tekst}\n\n${overzichtAlsMarkdown(item.overzicht)}`
-          : item.lijst ? `${item.tekst}\n\n${lijstAlsMarkdown(item.lijst)}` : item.tekst} />}
+        {item.tekst && toonBrongetrouwheid(item) && <Brongetrouwheid grounding={item.grounding!} />}
+        {item.tekst && <KopieerKnop tekst={kopieerTekst(item)} />}
     </LexRij>
     </BerichtSamenhangContext.Provider>
-  ) : item.type === "kandidaten" ? (
+  );
+}
+
+/** Het antwoord zelf: het sjabloon, of de tekst (live of bewaard), of de stippen zolang er nog niets is. */
+function AntwoordInhoud({ item, streamt, runBericht }: {
+  item: ItemVan<"antwoord">; streamt: boolean; runBericht: { gesprek_id: string; run_id: string } | null;
+}) {
+  if (item.antwoord) {
+    return (
+      <BerichtRunContext.Provider value={runBericht}>
+      <Antwoord antwoord={item.antwoord} bronnen={item.bronnen} nietLetterlijk={item.grounding?.niet_letterlijk}
+        interpretatie={item.grounding?.interpretatie} />
+      </BerichtRunContext.Provider>
+    );
+  }
+  if (item.tekst) {
+    // De afgekeurde citaten worden in de tekst zelf aangewezen; het blok eronder blijft staan voor wat níét in de
+    // weergave terug te vinden was.
+    return streamt ? <StreamendeTekst tekst={item.tekst} />
+      : <Markdown tekst={item.tekst} nietLetterlijk={item.grounding?.niet_letterlijk} bronnen={item.bronnen} />;
+  }
+  return item.denk || item.overzicht || !streamt ? null : <Denkt />;
+}
+
+/** Een antwoord met alleen afgeleide duiding of tekst van de code (een leemte) heeft niets van het model te controleren. */
+function toonBrongetrouwheid(item: ItemVan<"antwoord">): boolean {
+  return !!item.grounding && !(item.grounding.niveau === "onbepaald" && alleenNietGetoetst(item.antwoord));
+}
+
+/** Wat de kopieerknop meeneemt: de tekst, met het overzicht of de lijst erbij. */
+function kopieerTekst(item: ItemVan<"antwoord">): string {
+  if (item.overzicht) return `${item.tekst}\n\n${overzichtAlsMarkdown(item.overzicht)}`;
+  return item.lijst ? `${item.tekst}\n\n${lijstAlsMarkdown(item.lijst)}` : item.tekst;
+}
+
+function KandidatenRij({ item, bezig, geblokkeerd, demo, acties }: RijProps<"kandidaten">) {
+  return (
     <LexRij>
         {item.tekst && <Markdown tekst={item.tekst} />}
         {item.keuze ? (
@@ -227,7 +270,11 @@ export const ThreadRij = memo(function ThreadRij({
           />
         )}
     </LexRij>
-  ) : item.type === "reeks" ? (
+  );
+}
+
+function ReeksRij({ item, loopt, acties }: RijProps<"reeks">) {
+  return (
     <LexRij>
         <BeurtUitkomstBlok uitkomst={item.uitkomst} />
         <ReeksBlok
@@ -242,12 +289,11 @@ export const ThreadRij = memo(function ThreadRij({
         {/* De samenvatting van een werkgebied-run komt ná de bepalingen. */}
         {item.tekst && <div className="mt-3"><Markdown tekst={item.tekst} /></div>}
     </LexRij>
-  ) : item.type === "hulp" ? (
-    // Het overzicht van `/help`: een bericht van de werkplek zelf, geen beurt van Lex.
-    <LexRij naam="Werkplek · geen beurt">
-      <CommandoOverzicht groepen={item.groepen} onKies={acties.vulIn} />
-    </LexRij>
-  ) : item.type === "artefact" ? (
+  );
+}
+
+function ArtefactRij({ item, bezig, geblokkeerd, demo, keuze, gesprekId, streamt, acties }: RijProps<"artefact">) {
+  return (
     // Een ander artefact (begripsvoorstellen): dezelfde vorm als een annotatie – naam, wat Lex erover
     // zegt en de chip naar het paneel; het denkproces bovenaan, zoals bij elke beurt.
     <LexRij denk={item.denk}>
@@ -261,7 +307,11 @@ export const ThreadRij = memo(function ThreadRij({
           <BevestigingBlok bevestiging={item.bevestiging} keuze={keuze} bezig={bezig} geblokkeerd={geblokkeerd} acties={acties} />
         )}
     </LexRij>
-  ) : (
+  );
+}
+
+function AnnotatieRij({ item, bezig, geblokkeerd, demo, acties }: RijProps<"annotatie">) {
+  return (
     // Een annotatie is ook een beurt van Lex: zijn naam, wat hij erover zegt (hoogstens vier zinnen,
     // door graph-qa uit de data opgebouwd) en de kaart naar het artefact. Het denkproces staat bovenaan, net als bij
     // een antwoord: één plek en één label voor elke beurt (besluit gebruiker 15 nov 2026).
@@ -296,7 +346,7 @@ export const ThreadRij = memo(function ThreadRij({
         })()}
     </LexRij>
   );
-}, zelfdeRij);
+}
 
 /** De `memo`-vergelijking: alles op identiteit, behalve de Vragen-kaart – die wordt elke render opnieuw
  *  gegroepeerd (`groepeerVragen`) en telt als gelijk zolang de inhoud gelijk is. */
@@ -523,8 +573,8 @@ function LexRij({ denk, denkt = false, naam = "Lex", children }: {
 }
 
 /** Het denkproces van een beurt, zoals Claude het toont (besluit gebruiker 28 nov 2026): altijd ingeklapt, ook tijdens de
- *  beurt, dus geen sprong in de lay-out. De kop is één regel: tijdens de beurt de huidige stap met een zachte glans, na
- *  afloop "Denkproces · N stappen". Alleen een klik (of Enter/Spatie) klapt de tijdlijn uit; die tijdlijn zelf – de
+ *  beurt, dus geen sprong in de lay-out. De kop is één regel: tijdens de beurt de drie puntjes van Lex en de huidige stap
+ *  met een zachte glans, na afloop "Denkproces · N stappen". Alleen een klik (of Enter/Spatie) klapt de tijdlijn uit; die tijdlijn zelf – de
  *  stapregels met "·" – blijft zoals hij was. */
 function DenkProces({
   tekst,
@@ -540,6 +590,10 @@ function DenkProces({
 
   return (
     <div data-tour="denkproces" className="mb-2">
+      {/* Zolang de beurt loopt staan de drie puntjes van Lex (`Denkt`, ongewijzigd) vóór de kop, ook na de eerste stap;
+          ze gaan weg als de beurt klaar is (besluit gebruiker 29 nov 2026). Buiten de knop: de naam van de knop is de stap. */}
+      <div className="flex min-w-0 items-center gap-1.5">
+      {actief && <Denkt />}
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -561,6 +615,7 @@ function DenkProces({
         {/* De chevron wijst naar rechts (ingeklapt) en draait omlaag bij openen. */}
         <ChevronOmlaag className={`shrink-0 transition-transform ${open ? "" : "-rotate-90"}`} />
       </button>
+      </div>
       {open && (
         <div id={blokId} className="mt-1.5 whitespace-pre-wrap rounded-kaart border border-line bg-surface px-3 py-2 text-xs leading-relaxed text-muted [overflow-wrap:anywhere]">
           {tekst}

@@ -34,12 +34,11 @@ export function KaartVoorstelKaart({ v, verouderd, onbewaard, geaccordeerd, onOv
   onOvernemen: (extra: { aanpassing?: string; oordeel?: VoorbeeldOordeel; nu_gezien?: string }) => Promise<boolean>;
   onAfwijzen: (reden: string) => Promise<boolean>;
 }) {
-  const [stand, setStand] = useState<"rust" | "aanpassen" | "afwijzen">("rust");
+  const [stand, setStand] = useState<Stand>("rust");
   const [tekst, setTekst] = useState(voorstelTekst(v));
   const [oordeel, setOordeel] = useState<VoorbeeldOordeel | undefined>((v.waarde as TekstWaarde).oordeel);
   const [reden, setReden] = useState("");
   const [bezig, setBezig] = useState(false);
-  const w = v.waarde;
   const isVerouderd = !!verouderd || !!v.verouderd;
   // B-6: rust het op een voorgestelde definitie die nog open staat, dan gaat er niets het begrip in tot die er staat.
   const wacht = !!v.wacht_op_definitie && !isVerouderd;
@@ -54,6 +53,10 @@ export function KaartVoorstelKaart({ v, verouderd, onbewaard, geaccordeerd, onOv
     setBezig(false);
     if (gelukt) setStand("rust");
   }
+  /** *Aangepast overnemen*: de eigen tekst (en bij een voorbeeld het oordeel), alleen als er iets staat. */
+  const overnemenAangepast = () => {
+    if (!uit && tekst.trim()) void doe(() => onOvernemen({ ...bewust, aanpassing: tekst.trim(), ...(oordeel ? { oordeel } : {}) }));
+  };
 
   return (
     <section
@@ -65,7 +68,44 @@ export function KaartVoorstelKaart({ v, verouderd, onbewaard, geaccordeerd, onOv
         Voorstel van Lex · <span className="font-normal text-muted">{herkomstLabel(v)}</span>
       </p>
 
-      {isVerouderd ? (
+      <VoorstelTekst v={v} verouderd={verouderd} isVerouderd={isVerouderd} nuTekst={nuTekst} />
+      <VoorstelUitleg v={v} />
+
+      {stand === "aanpassen" && (
+        <AanpasVeld v={v} tekst={tekst} setTekst={setTekst} oordeel={oordeel} setOordeel={setOordeel}
+          onAnnuleer={() => setStand("rust")} onOvernemen={overnemenAangepast} />
+      )}
+      {stand === "afwijzen" && (
+        <Input value={reden} onChange={(e) => setReden(e.target.value)} placeholder="Waarom niet? (optioneel)"
+          aria-label="Reden van afwijzen" autoFocus
+          onKeyDown={(e) => {
+            // In het formulier van de kaart: Enter mag het begrip niet opslaan.
+            if (e.key === "Enter") { e.preventDefault(); void doe(() => onAfwijzen(reden)); }
+            if (e.key === "Escape") { e.preventDefault(); setStand("rust"); }
+          }} />
+      )}
+
+      {onbewaard && <p className="text-xs text-muted">Sla eerst je wijzigingen op; overnemen werkt op het bewaarde begrip.</p>}
+      {geaccordeerd && !onbewaard && stand !== "afwijzen" && (
+        <p className="text-xs text-muted">Het begrip is geaccordeerd; overnemen maakt het weer een concept.</p>
+      )}
+
+      <VoorstelKnoppen stand={stand} setStand={setStand} uit={uit} bezig={bezig} isVerouderd={isVerouderd} tekst={tekst}
+        onOvernemen={() => void doe(() => onOvernemen(bewust))} onAangepast={overnemenAangepast}
+        onAfwijzen={() => void doe(() => onAfwijzen(reden))} />
+      {isVerouderd && stand === "rust" && (
+        <Melding type="uitleg" compact>“Toch overnemen” vervangt de definitie die er nu staat door het voorstel.</Melding>
+      )}
+    </section>
+  );
+}
+
+type Stand = "rust" | "aanpassen" | "afwijzen";
+
+/** De voorgestelde tekst; is de definitie intussen veranderd, dan toen, nu en het voorstel naast elkaar. */
+function VoorstelTekst({ v, verouderd, isVerouderd, nuTekst }: { v: KaartVoorstel; verouderd: Verouderd | null; isVerouderd: boolean; nuTekst: string }) {
+  return (
+      isVerouderd ? (
         <div className="space-y-1.5" aria-label="Vergelijking">
           <p className="text-xs text-aandacht-geel-tekst">{verouderdReden(v)}</p>
           <dl className="grid gap-1 text-xs sm:grid-cols-[6rem_minmax(0,1fr)]">
@@ -79,7 +119,15 @@ export function KaartVoorstelKaart({ v, verouderd, onbewaard, geaccordeerd, onOv
         </div>
       ) : (
         <blockquote className="whitespace-pre-line text-ink">{voorstelTekst(v)}</blockquote>
-      )}
+      )
+  );
+}
+
+/** Waarop het voorstel rust en wat Lex erbij zegt: het oordeel en de uitkomst van een voorbeeld, de duiding, de
+ *  fragmenten uit de bron, wat er nog te onderzoeken is en de aandachtspunten. */
+function VoorstelUitleg({ v }: { v: KaartVoorstel }) {
+  const w = v.waarde;
+  return (<>
       {rustOp(v) && (
         <p className="text-xs text-muted" data-rust-op={v.basis.voorstel_id}>
           {rustOp(v)}
@@ -111,8 +159,16 @@ export function KaartVoorstelKaart({ v, verouderd, onbewaard, geaccordeerd, onOv
           {v.aandachtspunten.map((a) => <li key={a}>{aandachtTekst(a)}</li>)}
         </ul>
       )}
+  </>);
+}
 
-      {stand === "aanpassen" && (
+/** Aanpassen: eerst in een eigen veld. Eén manier van bewerken (4 nov 2026): Escape annuleert, Ctrl/⌘+Enter neemt
+ *  aangepast over. */
+function AanpasVeld({ v, tekst, setTekst, oordeel, setOordeel, onAnnuleer, onOvernemen }: {
+  v: KaartVoorstel; tekst: string; setTekst: (t: string) => void; oordeel?: VoorbeeldOordeel; setOordeel: (o: VoorbeeldOordeel) => void;
+  onAnnuleer: () => void; onOvernemen: () => void;
+}) {
+  return (
         <div className="space-y-2">
           {/* Eén manier van bewerken (4 nov 2026): Escape annuleert, Ctrl/⌘+Enter neemt aangepast over. */}
           <AutoTextarea value={tekst} onChange={(e) => setTekst(e.target.value)} rows={isDefinitie(v) ? 3 : 2} autoFocus
@@ -121,8 +177,8 @@ export function KaartVoorstelKaart({ v, verouderd, onbewaard, geaccordeerd, onOv
               const wat = bewerkToets({ key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, isComposing: e.nativeEvent.isComposing }, false);
               if (!wat) return;
               e.preventDefault(); e.stopPropagation();
-              if (wat === "annuleren") setStand("rust");
-              else if (!uit && tekst.trim()) void doe(() => onOvernemen({ ...bewust, aanpassing: tekst.trim(), ...(oordeel ? { oordeel } : {}) }));
+              if (wat === "annuleren") onAnnuleer();
+              else onOvernemen();
             }} />
           {v.veld === "voorbeelden" && (
             <OordeelKeuze waarde={oordeel ?? "wel"} onKies={setOordeel} label="Verwacht oordeel" naam={`oordeel-voorstel-${v.id}`} />
@@ -131,26 +187,19 @@ export function KaartVoorstelKaart({ v, verouderd, onbewaard, geaccordeerd, onOv
             <p className="text-xs text-muted">Een aangepaste definitie wordt “geformuleerd”, door de analist.</p>
           )}
         </div>
-      )}
-      {stand === "afwijzen" && (
-        <Input value={reden} onChange={(e) => setReden(e.target.value)} placeholder="Waarom niet? (optioneel)"
-          aria-label="Reden van afwijzen" autoFocus
-          onKeyDown={(e) => {
-            // In het formulier van de kaart: Enter mag het begrip niet opslaan.
-            if (e.key === "Enter") { e.preventDefault(); void doe(() => onAfwijzen(reden)); }
-            if (e.key === "Escape") { e.preventDefault(); setStand("rust"); }
-          }} />
-      )}
+  );
+}
 
-      {onbewaard && <p className="text-xs text-muted">Sla eerst je wijzigingen op; overnemen werkt op het bewaarde begrip.</p>}
-      {geaccordeerd && !onbewaard && stand !== "afwijzen" && (
-        <p className="text-xs text-muted">Het begrip is geaccordeerd; overnemen maakt het weer een concept.</p>
-      )}
-
+/** Overnemen, aanpassen of afwijzen; in elke stand de knoppen die erbij horen. */
+function VoorstelKnoppen({ stand, setStand, uit, bezig, isVerouderd, tekst, onOvernemen, onAangepast, onAfwijzen }: {
+  stand: Stand; setStand: (s: Stand) => void; uit: boolean; bezig: boolean; isVerouderd: boolean; tekst: string;
+  onOvernemen: () => void; onAangepast: () => void; onAfwijzen: () => void;
+}) {
+  return (
       <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap">
         {stand === "rust" && (
           <>
-            <Button type="button" size="sm" className="w-full sm:w-auto" disabled={uit} onClick={() => void doe(() => onOvernemen(bewust))}>
+            <Button type="button" size="sm" className="w-full sm:w-auto" disabled={uit} onClick={onOvernemen}>
               {isVerouderd ? "Toch overnemen" : "Overnemen"}
             </Button>
             <Button type="button" size="sm" variant="secondary" className="w-full sm:w-auto" disabled={uit} onClick={() => setStand("aanpassen")}>
@@ -164,21 +213,17 @@ export function KaartVoorstelKaart({ v, verouderd, onbewaard, geaccordeerd, onOv
         {stand === "aanpassen" && (
           <div className="w-full">
             <BewerkVoet onAnnuleer={() => setStand("rust")} bezig={bezig} gewijzigd={!uit && !!tekst.trim()} opslaanTekst="Aangepast overnemen"
-              onOpslaan={() => void doe(() => onOvernemen({ ...bewust, aanpassing: tekst.trim(), ...(oordeel ? { oordeel } : {}) }))} />
+              onOpslaan={onAangepast} />
           </div>
         )}
         {stand === "afwijzen" && (
           <>
-            <Button type="button" size="sm" variant="secondary" className="w-full sm:w-auto" disabled={bezig} onClick={() => void doe(() => onAfwijzen(reden))}>
+            <Button type="button" size="sm" variant="secondary" className="w-full sm:w-auto" disabled={bezig} onClick={onAfwijzen}>
               Afwijzen
             </Button>
             <Button type="button" size="sm" variant="ghost" className="w-full sm:w-auto" onClick={() => setStand("rust")}>Annuleren</Button>
           </>
         )}
       </div>
-      {isVerouderd && stand === "rust" && (
-        <Melding type="uitleg" compact>“Toch overnemen” vervangt de definitie die er nu staat door het voorstel.</Melding>
-      )}
-    </section>
   );
 }

@@ -6,7 +6,7 @@ Gegenereerd door `tools/graph-qa/scripts/genereer_ontologie_docs.py` uit de T-Bo
 
 | Ontologie | Namespace | Versie |
 |---|---|---|
-| Wettekst (BWB) | `urn:bwb-ns:` | 1.1.0 |
+| Wettekst (BWB) | `urn:bwb-ns:` | 1.1.1 |
 | JAS-annotatielagen | `urn:jas-ns:` | 4.0.0 |
 | Begrippen en afleidingsregels | `urn:wa-ns:` | 3.0.0 |
 | Kennisgroepstandpunten | `urn:wa-kg-ns:` | 1.0.0 |
@@ -315,7 +315,7 @@ Opsommings- of definitieonderdeel (<li>) binnen een lijst, of de tekst die ná e
 |---|---|---|---|
 | `bwb:inBepaling` | 1 | IRI | De bepaling waarin een onderdeel staat (lid, artikel, divisie of bijlage), uit de echte boom: de IRI van een onderdeel van een beleidsregel zegt dat niet. |
 | `bwb:vindplaats` | 1 | – | Leesbare plek van een bepaling binnen haar regeling ("Artikel 9, lid 1", "Artikel 9.2, onderdeel d"), uit de echte boom. |
-| `bwb:volgnummer` | 1 | xsd:integer | Plek van een onderdeel in de documentvolgorde van zijn regeling, om op te sorteren. |
+| `bwb:volgnummer` | 1 | xsd:integer | Plek van een bronnode in de documentvolgorde van zijn regeling, om op te sorteren. |
 | `rdfs:label` | 1 | – |  |
 | `bwb:heeftOnderdeel` | 0..n | → bwb:Onderdeel | Bevat lijstonderdeel. |
 | `bwb:heeftVerwijzing` | 0..n | → bwb:Verwijzing | Koppelt de gereïficeerde verwijzing aan de bron. |
@@ -482,7 +482,7 @@ Gereïficeerde verwijzing met soort/doel-metadata.
 | `bwb:verwijzingId` | datatype | `xsd:string` |  | Bron-id van de verwijzing. |
 | `bwb:vindplaats` | datatype | `xsd:string` |  | Leesbare plek van een bepaling binnen haar regeling ("Artikel 9, lid 1", "Artikel 9.2, onderdeel d"), uit de echte boom. |
 | `bwb:voetnoot` | datatype |  |  | Voetnoot bij het tekstdeel. |
-| `bwb:volgnummer` | datatype | `xsd:integer` |  | Plek van een onderdeel in de documentvolgorde van zijn regeling, om op te sorteren. |
+| `bwb:volgnummer` | datatype | `xsd:integer` |  | Plek van een bronnode in de documentvolgorde van zijn regeling, om op te sorteren. |
 | `bwb:volgtOp` | object |  |  | Documentvolgorde binnen dezelfde ouder. |
 | `bwb:voornaam` | datatype |  |  | Voornaam van de ondertekenaar. |
 | `bwb:wijzigingsbronnen` | datatype |  |  | Stb-bron van een wijziging (<juncto>). |
