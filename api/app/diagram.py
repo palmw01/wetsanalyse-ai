@@ -376,9 +376,15 @@ def plaats(d: Diagram, breedte: float = 480.0, vorm: Literal["formuleringen", "b
     bandbreedte = len(banden) * b + (len(banden) - 1) * tussen
     totaal = max([breedte, bandbreedte] + [rijbreedte(r) for r in boven + onder])
 
+    # De oude verdeling over de hele breedte geldt alleen met hoogstens één kolom aan elke kant. Met twee stappen aan één
+    # kant en niets aan de andere zijn er ook drie banden, maar dan bouwde de oude verdeling maar twee posities en viel de
+    # verste kolom uit de plaatsing (acceptatie 29 nov 2026, art. 9 lid 1 IW: het kenmerk van het voorwerp van een
+    # rechtsfeit).
+    oude_verdeling = len(links) <= 1 and len(rechts) <= 1 and (breedte - 3 * b) / 2 >= tussen
+
     # Een rij boven of onder staat onder de centrale formulering, niet in het midden van een brede tekening (dan liep een
     # lange schuine lijn naar haar tijdsaanduiding); ze blijft binnen de tekening.
-    if len(banden) <= 3 and (breedte - 3 * b) / 2 >= tussen:
+    if oude_verdeling:
         midden_kolom = (totaal - b) / 2
     else:
         midden_kolom = (totaal - bandbreedte) / 2 + len(links) * (b + tussen)
@@ -393,7 +399,7 @@ def plaats(d: Diagram, breedte: float = 480.0, vorm: Literal["formuleringen", "b
     for r in boven:
         y = rij(r, y)
     # Met één kolom aan elke kant de oude verdeling over de hele breedte; met meer kolommen sluiten ze aan.
-    if len(banden) <= 3 and (breedte - 3 * b) / 2 >= tussen:
+    if oude_verdeling:
         verschuif = (totaal - breedte) / 2
         xs = {"links": verschuif, "midden": verschuif + (breedte - b) / 2, "rechts": verschuif + breedte - b}
         kolom_x = ([xs["links"]] if links else []) + [xs["midden"]] + ([xs["rechts"]] if rechts else [])
@@ -402,7 +408,7 @@ def plaats(d: Diagram, breedte: float = 480.0, vorm: Literal["formuleringen", "b
         kolom_x = [x0 + j * (b + tussen) for j in range(len(banden))]
     stapel = [sum(hoogte(k) for k in kol) + TUSSEN_Y * max(0, len(kol) - 1) for kol in banden]
     band = max(stapel)
-    for kol, x, h in zip(banden, kolom_x, stapel):
+    for kol, x, h in zip(banden, kolom_x, stapel, strict=True):
         yz = y + (band - h) / 2
         for k in kol:
             yz += zet(k, x, yz) + TUSSEN_Y
