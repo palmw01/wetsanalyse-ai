@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict
 
 from .bewijssterkte import generiek_bewijs, klasse_van_bewijs
 from .kandidaten import GEEN_ANNOTATIE, Candidate, CandidateStatus
+from .subtype import VERBIJZONDERT_PARAMETER, VERBIJZONDERT_VARIABELE
 
 # De reden van een modelafwijzing; ook de herbeoordeling van centrale normen herkent haar hieraan.
 GEEN_ANNOTATIE_REDEN = "geen annotatie"
@@ -91,8 +92,41 @@ def kernouder(e) -> str:
     return json.loads(e.detail)["ouder"]
 
 
+#: Waarom een geregistreerde tijdkern toch blijft staan (skill, markeren-fragmentgrenzen *Overlap en alternatieven*;
+#: besluit van de eigenaar 29 nov 2026). Binnen een afleidingsregel is de duur een vaste waarde van de regel (H2:71):
+#: invoer en operand van de operator 'na'/'voor'/'later'. Staat er een geaccepteerde operator tussen de duur en het
+#: startmoment, dan is de duur diens operand: zonder de kern mist de bewerking haar operand.
+KERN_IN_AFLEIDINGSREGEL = "DUUR_IN_AFLEIDINGSREGEL"
+KERN_ALS_OPERAND = "DUUR_ALS_OPERAND"
+
+
+def _grens(k, optie: str) -> tuple[int, int]:
+    if not optie:
+        return k.span.start, k.span.eind
+    from .classificatie import optie_ids              # pas hier: classificatie hoort niet bij elke import van besluit
+    return optie_ids(k)[optie]
+
+
+def _waarom_kern_blijft(kort, lang, geaccepteerd: list[tuple[str, str, int, int]]) -> str:
+    """De reden om de kern `kort` van termijn `lang` te bewaren, of "" (dan is hij een dubbele tijdgrens).
+
+    `geaccepteerd`: (klasse, bron_iri, start, eind) van elke geaccepteerde beslissing met een voorstel."""
+    bron = lang.span.bron_iri
+    if any(klasse == "Afleidingsregel" and iri == bron and s <= lang.span.start and lang.span.eind <= e
+           for klasse, iri, s, e in geaccepteerd):
+        return KERN_IN_AFLEIDINGSREGEL
+    if any(klasse == "Operator" and iri == bron and kort.span.eind <= s and e <= lang.span.eind
+           for klasse, iri, s, e in geaccepteerd):
+        return KERN_ALS_OPERAND
+    return ""
+
+
 def ontdubbel_tijd(voorstellen, beslissingen, kandidaten):
-    """Alleen expliciete kernalternatieven van dezelfde geaccepteerde T-functie ontdubbelen."""
+    """Alleen expliciete kernalternatieven van dezelfde geaccepteerde T-functie ontdubbelen.
+
+    Een kern met een eigen functie – de duur in een afleidingsregel, of de operand van een operator in de termijn –
+    blijft staan (`_waarom_kern_blijft`), met de reden in zijn spoor (`trace.tijdkern`). Valt de termijn binnen een
+    afleidingsregel, dan is zij het afgeleide tijdstip: dat verschilt per geval, dus *verbijzondert variabele*."""
     bs = {b.kandidaat_id: b for b in beslissingen}
     vs = {}
     for v in voorstellen:
@@ -105,6 +139,9 @@ def ontdubbel_tijd(voorstellen, beslissingen, kandidaten):
         b = bs.get(kid)
         return bool(b and b.status is CandidateStatus.ACCEPTED and b.klasse == "Tijdsaanduiding" and not b.optie)
 
+    geaccepteerd = [(b.klasse, kandidaten[b.kandidaat_id].span.bron_iri, *_grens(kandidaten[b.kandidaat_id], b.optie))
+                    for b in beslissingen if b.status is CandidateStatus.ACCEPTED and b.kandidaat_id in vs
+                    and b.kandidaat_id in kandidaten]
     vervangen = {}
     for kort in kandidaten.values():
         if not t_geaccepteerd(kort.id):
@@ -113,6 +150,11 @@ def ontdubbel_tijd(voorstellen, beslissingen, kandidaten):
                   if o in kandidaten and o in vs and t_geaccepteerd(o)]
         if ouders:
             lang = max(ouders, key=lambda k: (k.span.eind - k.span.start, k.id))
+            if reden := _waarom_kern_blijft(kort, lang, geaccepteerd):
+                vs[kort.id]["trace"]["tijdkern"] = {"ouder": lang.id, "bewaard": reden}
+                if reden == KERN_IN_AFLEIDINGSREGEL and vs[lang.id].get("jas_subtype") == VERBIJZONDERT_PARAMETER:
+                    vs[lang.id]["jas_subtype"] = VERBIJZONDERT_VARIABELE
+                continue
             vervangen[kort.id] = lang.id
     for kid in vervangen:
         gezien = {kid}

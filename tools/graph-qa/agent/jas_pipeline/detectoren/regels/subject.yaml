@@ -18,3 +18,17 @@
     negatief: [{tekst: "Bij voetgangerslichten betekent:", span: "voetgangers"}]
     rand: [{tekst: "reeds overstekende voetgangers moeten doorlopen", span: "reeds overstekende voetgangers"}]
     overlap: [{tekst: "ieder van de bestuurders", spans: ["ieder van de bestuurders", "de bestuurders"]}]
+# Een betrekkelijk voornaamwoord dat een voorwerp aanwijst (H2:37: 'dat', 'hetgeen', 'welk(e)'). Alleen 'hetgeen' en
+# 'datgene wat': 'dat' en 'welk(e)' zijn te vaak een voegwoord of lidwoord om zonder parse een kandidaat te geven.
+- id: jas.object.betrekkelijk
+  klassen: [Rechtsobject]
+  code: RELATIVE_PRONOUN_OBJECT
+  bewijs: zwak
+  bron: "H2:37"
+  versie: 1
+  patroon: '\b(?:hetgeen|datgene\s+wat)\b'
+  tests:
+    positief: [{tekst: "De belastingplichtige is verschuldigd hetgeen hij heeft genoten.", span: "hetgeen"}]
+    negatief: [{tekst: "Het geen bezwaar maken heeft geen gevolg.", span: "Het geen"}]
+    rand: [{tekst: "datgene wat is ontvangen", span: "datgene wat"}]
+    overlap: [{tekst: "hetgeen door de verzekeringsplichtige is genoten", spans: ["hetgeen"]}]

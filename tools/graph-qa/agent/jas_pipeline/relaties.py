@@ -15,8 +15,10 @@ Vier regels, in de volgorde van ADR-011, elk met een eigen code (verklaard in `v
    rechtsobject erbinnen niet ('de dagtekening van het aanslagbiljet': de dagtekening). Dat rechtsobject krijgt een
    `kenmerk` van de variabele (`REL_KENMERK_INVOER`). Zonder waarde blijft het binnenste voorstel de invoer. De invoer
    krijgt de woordvolgorde als `volgorde` (1 = de eerste). Een datumregel (`DATE_ASSIGNMENT`, "invorderbaar zes weken
-   na de dagtekening van …") noemt als invoer het tijdstip: de invoer is wat daarbinnen ligt, niet de duur eromheen
-   (meting bundel 3, 20 nov 2026). De datum zelf heeft geen formulering; de uitvoer is de toestand die op die datum
+   na de dagtekening van …") noemt als invoer het tijdstip: de invoer is wat daarbinnen ligt, niet de termijn eromheen
+   (meting bundel 3, 20 nov 2026). Daarna komt de duur: de tijdsaanduiding tussen de toestand en het tijdstip ('zes
+   weken'), die binnen een afleidingsregel een eigen element is (`besluit.ontdubbel_tijd`; skill, markeren-fragmentgrenzen,
+   besluit eigenaar 29 nov 2026). De datum zelf heeft geen formulering; de uitvoer is de toestand die op die datum
    intreedt ('invorderbaar'), als variabele gemarkeerd (`uitkomst`, voorbeelden.md E03; meting keten-termijnpatroon,
    24 nov 2026).
 2. **`waarde` uit de nesting** (`REL_WAARDE_NESTING`): een parameterwaarde binnen een tijdsaanduiding die een parameter
@@ -79,7 +81,9 @@ from .taal import LinguisticAnalysis
 # 9: "ten behoeve van" wijst de tegenpartij aan; `toepassing` vanuit een toepasselijkheidsregel ("is van overeenkomstige toepassing"; ronde 2 annotatie-iteraties)
 # 8: een norm in de tegenwoordige tijd zonder modaal woord is een plicht (H2:46), en in een lijdende zin is de partij na
 #    "door" de handelende partij (ronde 1 annotatie-iteraties: "wordt door de inspecteur toegewezen")
-VERSIE = "9"
+# 10: in een datumregel is ook de duur vóór het tijdstip invoer, na het tijdstip ('invorderbaar zes weken na de
+#     dagtekening': de dagtekening 1, zes weken 2; besluit eigenaar 29 nov 2026, skill markeren-fragmentgrenzen)
+VERSIE = "10"
 
 REL_UITVOER_FUNCTIE = "REL_UITVOER_FUNCTIE"
 REL_INVOER_FUNCTIE = "REL_INVOER_FUNCTIE"
@@ -235,11 +239,22 @@ def _functie(els: list[_El]) -> list[dict[str, Any]]:
                 kandidaten = [x for x in binnen if x.overlapt(i["start"], i["eind"])
                               and not x.overlapt(u["start"], u["eind"])]
             invoer, kenmerken = _invoer(kandidaten, regel)
-            for volgorde, x in enumerate(sorted(invoer, key=lambda e: (e.start, e.eind)), start=1):
+            invoer = sorted(invoer, key=lambda e: (e.start, e.eind))
+            if u is None or u.get("precies"):
+                invoer += [x for x in [_duur(binnen, regel, u, i)] if x is not None and x not in invoer]
+            for volgorde, x in enumerate(invoer, start=1):
                 uit.append(_voorstel("invoer", x, regel, REL_INVOER_FUNCTIE, volgorde, span=i.get("tekst", "")))
             for var, obj in kenmerken:
                 uit.append(_voorstel("kenmerk", var, obj, REL_KENMERK_INVOER))
     return uit
+
+
+def _duur(binnen: list[_El], regel: _El, u: dict | None, i: dict) -> _El | None:
+    """De duur van een datumregel: de tijdsaanduiding tussen de toestand en het tijdstip ('zes weken' in 'invorderbaar
+    zes weken na de dagtekening'). Niet de termijn die het tijdstip omvat, en alleen als er precies één is."""
+    na_toestand = u["eind"] if _span(u) else regel.start
+    return _enige([x for x in binnen if x.klasse == TIJD and na_toestand <= x.start and x.eind <= i["start"]
+                   and _past("invoer", x, regel)])
 
 
 def _invoer(kandidaten: list[_El], regel: _El) -> tuple[list[_El], list[tuple[_El, _El]]]:
