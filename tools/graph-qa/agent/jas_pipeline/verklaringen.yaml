@@ -36,7 +36,6 @@ detectie:
   VALUE_EQUATION: {naam: "Gelijkstelling", uitleg: "'Is gesteld op', 'valt op', 'vervalt op' gevolgd door een waarde of dag: een grootheid krijgt een waarde. Ook een afleiding is mogelijk."}
   VALUE_INEQUALITY: {naam: "Ongelijkheid", uitleg: "'Valt op een andere dag dan': twee waarden of momenten worden vergeleken en verschillen."}
   DATE_COMPARISON: {naam: "Vergelijking met een moment", uitleg: "'Vóór', 'na' of 'uiterlijk' direct voor een datum, of 'of eerder'/'of later' erna: een vergelijking met dat moment. De tijdsaanduiding zelf blijft een eigen fragment."}
-  NEGATED_CONDITION: {naam: "Ontkende voorwaarde", uitleg: "'Tenzij': het gevolg treedt in zolang de voorwaarde erna níét vervuld is (logisch NIET). De bijzin zelf blijft een eigen Voorwaarde."}
   DURATION_OFFSET: {naam: "Duur vanaf een moment", uitleg: "'Na' of 'vóór' tussen een duur en een moment ('zes weken na de dagtekening'): het moment plus of min die duur."}
   LOCATION_NAME: {naam: "Plaatsnaam", uitleg: "Een gemeente, provincie of land uit de lijst van bekende namen."}
   LOCATION_DESCRIPTION: {naam: "Gebiedsomschrijving", uitleg: "Een omschreven gebied, zoals 'een lidstaat van de Europese Unie'."}

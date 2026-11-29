@@ -143,3 +143,32 @@ def test_regels_kennen_geen_onderwerp_van_een_casus():
     for pad in map_.glob("*.yaml"):
         regels = [r for r in pad.read_text(encoding="utf-8").splitlines() if not re.match(r"\s*(tests:|positief:|negatief:|rand:|overlap:|#)", r)]
         assert not [r for r in regels if onderwerp.search(r)], pad.name
+
+
+@pytest.mark.parametrize(("tekst", "verwacht"), [
+    # positief: een bereik tussen 'wordt' en 'verstaan', met een verwijzing vol punten in de omschrijving (BW 7:274d lid 2)
+    ("Onder student wordt in dit artikel verstaan de student die is ingeschreven aan een instelling als bedoeld in "
+     "artikel 1.1.1 van de Wet educatie en beroepsonderwijs of aan een universiteit als bedoeld in artikel 1.2, "
+     "onderdelen a en b, van de Wet op het hoger onderwijs.", None),
+    # positief: de omgekeerde volgorde, het bereik vooraan hoort bij de definitie
+    ("Voor de toepassing van dit artikel wordt onder werknemer verstaan: de persoon die loon geniet.", None),
+    ("In deze paragraaf worden onder kosten verstaan de uitgaven voor de inning.", None),
+    # rand: twee zinnen, alleen de definitie telt
+    ("Onder lid wordt verstaan een lid van de vereniging. De vereniging houdt een register bij.",
+     "Onder lid wordt verstaan een lid van de vereniging."),
+])
+def test_definitiezin_met_bereik_omgekeerd_en_verwijzing(tekst, verwacht):
+    ks = DefinitieDetector().detecteer(BronTekst.van_tekst("urn:test", tekst)).kandidaten
+    assert [k.span.tekst for k in ks] == [verwacht or tekst]
+    assert list(ks[0].possible_classes) == ["Brondefinitie"]
+
+
+@pytest.mark.parametrize("tekst", [
+    # negatief: 'verstaan' zonder definitieformule
+    "De inspecteur kan de belanghebbende verstaan als hij in persoon verschijnt.",
+    "Onder voorwaarden wordt de aanvraag toegewezen.",
+    # overlap: 'wordt verstaan onder:' met onderdelen is een aanhef, geen definitiezin
+    "In deze wet wordt verstaan onder:",
+])
+def test_geen_definitiezin_zonder_formule(tekst):
+    assert DefinitieDetector().detecteer(BronTekst.van_tekst("urn:test", tekst)).kandidaten == ()

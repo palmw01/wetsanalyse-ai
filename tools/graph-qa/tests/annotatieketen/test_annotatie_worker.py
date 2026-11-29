@@ -220,3 +220,16 @@ def test_de_centrale_agent_annoteert_via_annoteer_het_gewone_pad():
     assert (doel["bwbId"], doel["artikel"], doel["lid"]) == ("BWBR0004770", "9", "1")
     assert ("Rechtssubject", "De ontvanger") in {(el["klasse"], el["tekst"]) for el in _elementen(events)}
     assert any(e.get("type") == "status" and e.get("route") == "annotatie" for e in events)
+
+
+def test_genoemd_lid_is_het_doel_ook_als_de_ophaalstap_het_artikel_haalde():
+    """Ronde 1 annotatie-iteraties (29 nov 2026): "artikel 274d lid 2" gaf een keuzekaart met alle leden, omdat de
+    ophaal-agent eindigde op `get_artikel`. Noemt de vraag één lid van precies dat artikel, dan is dat lid het doel."""
+    doel_zonder_lid = '{"bwbId":"BWBR0004770","artikel":"9","lid":"","nummer":"","citeertitel":"IW 1990"}'
+    llm = KetenLLM(_aanloop("get_artikel", {"bwb_id": "BWBR0004770", "artikel": "9"}, doel=doel_zonder_lid),
+                   kies=_alleen(**{"De ontvanger": "Rechtssubject"}))
+    events = _run(answer_stream("annoteer artikel 9 lid 1 van de Invorderingswet 1990",
+                                settings=make_settings(), llm=llm, graph=FakeGraph(result=LID_TSV)))
+    assert not [e for e in events if e["type"] == "kandidaten"]
+    doel = next(e for e in events if e["type"] == "doel")["doel"]
+    assert (doel["artikel"], doel["lid"]) == ("9", "1")

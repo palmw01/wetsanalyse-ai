@@ -130,3 +130,19 @@ def test_misser_in_een_andere_regeling_telt_niet_als_tweede_artikel():
         {"type": "tool_use", "name": "get_bepaling", "input": {"bwb_id": IW, "nummer": "9.1"}},
     ]}]
     assert _meerdere_artikelen({"messages": berichten, "answer": ""}) == []
+
+
+@pytest.mark.parametrize("vraag, artikelen, leden", [
+    # Een wet die decimaal nummert (Wet IB 2001): naast een lid is het decimale nummer het artikel.
+    ("Annoteer artikel 3.57 lid 4 van de Wet inkomstenbelasting 2001.", ("3.57",), ("4",)),
+    ("annoteer artikel 3.57 leden 1 en 4 Wet IB 2001", ("3.57",), ("1", "4")),
+    ("annoteer het vierde lid van artikel 10.6ter Wet IB 2001", ("10.6ter",), ("4",)),
+    # Zonder lid blijft de stamregel van een beleidsregel: 9.1 is bepaling 1 van artikel 9.
+    ("annoteer artikel 9.1 van de Leidraad Invordering 2008", ("9",), ("1",)),
+    # Een kaal artikel met een lid verandert niet.
+    ("annoteer artikel 9 lid 1 Invorderingswet 1990", ("9",), ("1",)),
+])
+def test_decimaal_artikel_naast_een_lid_is_het_artikel(vraag, artikelen, leden):
+    a = lees_aanwijzing(vraag)
+    assert a.artikelen == artikelen
+    assert a.leden == leden
