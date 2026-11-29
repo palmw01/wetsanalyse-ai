@@ -12,22 +12,62 @@ export const SOORT_LABEL: Record<KnoopSoort, string> = {
 
 const normaal = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("nl");
 const RANG: Record<KnoopSoort, number> = { artikel: 0, lid: 1, onderdeel: 2, regeling: 3, deel: 3, begrip: 4, markering: 4, impliciet: 4, klasse: 5, extern: 6 };
+const VOLG = new Intl.Collator("nl", { numeric: true });
 
-/** Knopen die bij de zoekvraag passen, over het hele model (ook wat een laag verbergt): eerst wat met
- *  de vraag begint, dan wat hem bevat; daarbinnen geladen vóór rand, bronnen vóór markeringen en
- *  klassen, en op naam in natuurlijke volgorde (artikel 9 vóór artikel 10). */
+/** De zoekindex van een model: per knoop zijn naam en wat erbij hoort (klasse, regeling), één keer genormaliseerd. De hele
+ *  kennisgraaf heeft ~50.000 knopen; normaliseren bij elke toetsaanslag kostte seconden. Het model groeit alleen (een laag,
+ *  een markering erbij), dus de index is opnieuw nodig als het aantal knopen verandert. */
+interface Zoekregel { id: string; a: KnoopData; naam: string; rest: string }
+const INDEX = new WeakMap<GraafModel, { order: number; regels: Zoekregel[] }>();
+
+function zoekindex(g: GraafModel): Zoekregel[] {
+  const bewaard = INDEX.get(g);
+  if (bewaard && bewaard.order === g.order) return bewaard.regels;
+  const regelingen = new Map<string, string>();
+  g.forEachNode((_, a) => { if (a.soort === "regeling" && a.bwb_id) regelingen.set(a.bwb_id, normaal(a.naam)); });
+  const regels: Zoekregel[] = [];
+  g.forEachNode((id, a) => {
+    const regeling = a.soort !== "regeling" && a.bwb_id ? regelingen.get(a.bwb_id) ?? "" : "";
+    regels.push({ id, a, naam: normaal(a.naam), rest: normaal(`${a.klasse ?? ""} ${regeling}`) });
+  });
+  INDEX.set(g, { order: g.order, regels });
+  return regels;
+}
+
+/** Hoe goed een treffer is, laagste eerst: de naam is precies wat je zocht, begint ermee, of bevat het alleen. Woorden die
+ *  niet in de naam staan maar in de regeling of klasse ("artikel 9 invorderingswet") verfijnen, maar tellen hier niet. */
+function soortTreffer(naam: string, woorden: string[]): number {
+  const inNaam = woorden.filter((w) => naam.includes(w)).join(" ");
+  if (!inNaam) return 3;
+  if (naam === inNaam) return 0;
+  return naam.startsWith(inNaam) ? 1 : 2;
+}
+
+function eerder(x: { a: KnoopData; soort: number; naam: string }, y: { a: KnoopData; soort: number; naam: string }): number {
+  return x.soort - y.soort || Number(x.a.rand) - Number(y.a.rand) || RANG[x.a.soort] - RANG[y.a.soort]
+    || x.naam.length - y.naam.length || VOLG.compare(x.a.naam, y.a.naam);
+}
+
+/** Knopen die bij de zoekvraag passen, over het hele model (ook wat een laag verbergt). Elk woord van de vraag moet in
+ *  de naam, de klasse of de regeling staan, dus "artikel 9 invorderingswet" vindt artikel 9 van die wet. Eerst wat precies
+ *  zo heet, dan wat ermee begint, dan wat het bevat; daarbinnen geladen vóór rand, bronnen vóór markeringen en klassen,
+ *  korte namen vóór lange en op naam in natuurlijke volgorde (artikel 9 vóór artikel 10). Alleen de beste `max` worden
+ *  gesorteerd: "a" past op tienduizenden knopen. */
 export function zoekKnopen(g: GraafModel, vraag: string, max = 12): string[] {
   const v = normaal(vraag.trim());
   if (!v) return [];
-  const treffers: { id: string; a: KnoopData; begint: boolean }[] = [];
-  g.forEachNode((id, a) => {
-    const tekst = normaal(`${a.naam} ${a.klasse}`);
-    if (tekst.includes(v)) treffers.push({ id, a, begint: tekst.startsWith(v) });
-  });
-  return treffers
-    .sort((x, y) => Number(!x.begint) - Number(!y.begint) || Number(x.a.rand) - Number(y.a.rand)
-      || RANG[x.a.soort] - RANG[y.a.soort] || x.a.naam.localeCompare(y.a.naam, "nl", { numeric: true }))
-    .slice(0, max).map((t) => t.id);
+  const woorden = v.split(/\s+/);
+  const beste: { id: string; a: KnoopData; soort: number; naam: string }[] = [];
+  for (const r of zoekindex(g)) {
+    if (!woorden.every((w) => r.naam.includes(w) || r.rest.includes(w))) continue;
+    const t = { id: r.id, a: r.a, soort: soortTreffer(r.naam, woorden), naam: r.naam };
+    if (beste.length === max && eerder(t, beste[max - 1]) >= 0) continue;
+    let i = beste.length;
+    while (i > 0 && eerder(t, beste[i - 1]) < 0) i--;
+    beste.splice(i, 0, t);
+    if (beste.length > max) beste.pop();
+  }
+  return beste.map((t) => t.id);
 }
 
 export type RelatieGroepNaam = "Onderdeel van" | "Bevat" | "Markeringen" | "Markeert" | "Klasse" | "Verwijst naar" | "Wordt verwezen door"
