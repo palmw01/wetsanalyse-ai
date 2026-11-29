@@ -128,7 +128,10 @@ def test_de_gebeurtenis_en_de_grondslag_op_de_ontwikkelset():
 @pytest.mark.parametrize("naam, pool, recall_nodig, juist, per_zoekvraag", [
     ("kwijtschelding-concept", 226, 1.0, 0.87, {"a": (2, 2), "b": (3, 3), "c": (5, 5), "d": (13, 13)}),
     ("bestuurdersaansprakelijkheid-concept", 218, 0.889, 0.95, {"a": (1, 1), "b": (3, 4), "c": (3, 3), "d": (13, 14)}),
-    ("bezwaar-ontvankelijkheid-concept", 104, 0.615, 0.111, {"a": (2, 5), "b": (7, 10), "c": (0, 1), "d": (0, 1)}),
+    # Ronde 2 annotatie-iteraties (29 nov 2026): de tijdregel `jas.tijd.termijn_als_referent` is ook een signaal van
+    # zoekvraag b en vindt Awb 6:8 lid 1 ("De termijn vangt aan …"), in de set kern met zoekvraag b; geen uitgesloten
+    # bepaling erbij (pool 104 → 107, recall 0,615 → 0,692, juist 0,111 → 0,2).
+    ("bezwaar-ontvankelijkheid-concept", 107, 0.692, 0.2, {"a": (2, 5), "b": (8, 10), "c": (0, 1), "d": (0, 1)}),
     ("invorderbaarheid-deelvragen-concept", 116, 0.818, 0.636, {"a": (0, 0), "b": (10, 12), "c": (1, 1), "d": (0, 5)}),
 ])
 def test_de_pool_van_de_zoekvragen_op_de_ontwikkelsets(naam, pool, recall_nodig, juist, per_zoekvraag):
