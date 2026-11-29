@@ -79,5 +79,6 @@ export const JAS_SUBTYPEN: Record<string, readonly string[]> = {
   "Variabele en variabelewaarde": ["variabele", "variabelewaarde"],
   "Parameter en parameterwaarde": ["parameter", "parameterwaarde"],
   Tijdsaanduiding: ["verbijzondert parameter", "verbijzondert variabele"],
+  Plaatsaanduiding: ["verbijzondert parameter", "verbijzondert variabele"],
   "Delegatiebevoegdheid en delegatie-invulling": ["delegatiebevoegdheid", "delegatie-invulling"],
 };

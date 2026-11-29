@@ -11,7 +11,7 @@
   "impliciet_toegestaan": [
     "Rechtssubject"
   ],
-  "verbijzonderingen_toelichting": "Een formulering die zowel tijdsaanduiding als parameter of variabele kan zijn, krijgt de specifiekere klasse (H2:107); de analyse legt met het subtype vast welke klasse zij verbijzondert, en zij neemt de relaties van die klasse over (M01 h.4 §12, Relatie met andere klassen). Per klasse: subtype → de klasse waarvan zij de relaties overneemt, als welk subtype daar.",
+  "verbijzonderingen_toelichting": "Een formulering die zowel tijds- of plaatsaanduiding als parameter of variabele kan zijn, krijgt de specifiekere klasse (H2:107, H2:116); de analyse legt met het subtype vast welke klasse zij verbijzondert, en zij neemt de relaties van die klasse over (M01 h.4 §12 en §13, Relatie met andere klassen). Per klasse: subtype → de klasse waarvan zij de relaties overneemt, als welk subtype daar.",
   "verbijzonderingen": {
     "Tijdsaanduiding": {
       "verbijzondert parameter": {
@@ -27,6 +27,24 @@
         "subtype": "variabele",
         "bron": [
           "H2:107",
+          "M01"
+        ]
+      }
+    },
+    "Plaatsaanduiding": {
+      "verbijzondert parameter": {
+        "klasse": "Parameter en parameterwaarde",
+        "subtype": "parameter",
+        "bron": [
+          "H2:116",
+          "M01"
+        ]
+      },
+      "verbijzondert variabele": {
+        "klasse": "Variabele en variabelewaarde",
+        "subtype": "variabele",
+        "bron": [
+          "H2:116",
           "M01"
         ]
       }

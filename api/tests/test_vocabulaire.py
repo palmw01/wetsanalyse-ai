@@ -47,19 +47,21 @@ def test_zestien_officiele_begrippen_onder_hun_klasse():
 
 
 def test_de_verbijzondering_is_een_subtype_en_geen_begrip():
-    """ "verbijzondert parameter" hangt onder Tijdsaanduiding, verwijst naar Parameter en telt niet als officieel
-    begrip (H2:107; ADR-001 PR 8, aanvulling 7 nov 2026)."""
+    """ "verbijzondert parameter" hangt onder Tijdsaanduiding en Plaatsaanduiding, verwijst naar Parameter en telt niet
+    als officieel begrip (H2:107, H2:116; M01 h.4 §12–13; ADR-001 PR 8, aanvulling 7 nov 2026)."""
     g = _graaf()
+    beide = {projectie.klasse_iri("Tijdsaanduiding"), projectie.klasse_iri("Plaatsaanduiding")}
     [s] = g.subjects(URIRef(JAS_NS + "subtype"), Literal("verbijzondert parameter"))
     assert (s, RDF.type, URIRef(JAS_NS + "Subtype")) in g
     assert (s, RDF.type, URIRef(JAS_NS + "Begrip")) not in g
-    assert g.value(s, SKOS.broader) == projectie.klasse_iri("Tijdsaanduiding")
+    assert set(g.objects(s, SKOS.broader)) == beide
     assert g.value(s, SKOS.related) == projectie.klasse_iri("Parameter en parameterwaarde")
     [v] = g.subjects(URIRef(JAS_NS + "subtype"), Literal("verbijzondert variabele"))
-    assert g.value(v, SKOS.broader) == projectie.klasse_iri("Tijdsaanduiding")
+    assert set(g.objects(v, SKOS.broader)) == beide
     assert g.value(v, SKOS.related) == projectie.klasse_iri("Variabele en variabelewaarde")
-    tijd = next(k for k in projectie.verklaringen()["klassen"] if k["naam"] == "Tijdsaanduiding")
-    assert [v["subtype"] for v in tijd["verbijzonderingen"]] == ["verbijzondert parameter", "verbijzondert variabele"]
+    for naam in ("Tijdsaanduiding", "Plaatsaanduiding"):
+        k = next(k for k in projectie.verklaringen()["klassen"] if k["naam"] == naam)
+        assert [v["subtype"] for v in k["verbijzonderingen"]] == ["verbijzondert parameter", "verbijzondert variabele"]
 
 
 def test_versie_in_ttl_en_json_is_dezelfde():

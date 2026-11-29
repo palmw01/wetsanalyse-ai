@@ -75,6 +75,8 @@ JAS_SUBTYPEN: dict[str, tuple[str, ...]] = {
     "Variabele en variabelewaarde": ("variabele", "variabelewaarde"),
     "Parameter en parameterwaarde": ("parameter", "parameterwaarde"),
     "Tijdsaanduiding": ("verbijzondert parameter", "verbijzondert variabele"),
+    # Ook een plaatsaanduiding verbijzondert een parameter of een variabele (H2:116; M01 h.4 §13).
+    "Plaatsaanduiding": ("verbijzondert parameter", "verbijzondert variabele"),
     "Delegatiebevoegdheid en delegatie-invulling": ("delegatiebevoegdheid", "delegatie-invulling"),
 }
 

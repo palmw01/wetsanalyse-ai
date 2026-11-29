@@ -41,6 +41,7 @@ from sqlalchemy import delete, func, insert, or_, select, update
 from . import annotatie_v2_store as annotaties, db
 from .annotatie_export import cel
 from .annotatie_v2_contracts import BEOORDEELD, is_vervangen
+from .jas_relaties import als_klassen
 from .begrip_contracts import (
     BegripInhoud, BegripInvoer, BegripWijziging, KoppelBeoordelingen, KoppelInvoer, KoppelWijziging,
 )
@@ -256,8 +257,8 @@ _LIDWOORD_VOORAAN = re.compile(r"^(?:de|het|een|van|voor|in|op|bij|met|aan|door|
 _ROMEINS = re.compile(r"\b(?=[IVXLC]{2,}\b)C{0,3}(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})\b")
 _ONTKENNING = re.compile(r"\b(?:niet|geen)\b", re.IGNORECASE)
 _VOOR = re.compile(r"\bvoor\b", re.IGNORECASE)
-#: Een markering die een kenmerk van een object is (M02 §3.6.1): een variabele, of een tijdsaanduiding die er een
-#: verbijzondert (M3).
+#: Een markering die een kenmerk van een object is (M02 §3.6.1): een variabele, of een tijds- of plaatsaanduiding die
+#: er een verbijzondert (M3; M01 h.4 §12–13).
 _VARIABELE = "Variabele en variabelewaarde"
 
 
@@ -308,8 +309,8 @@ def eenduidigheid(inhoud: dict, koppelingen: list[dict], andere_namen: dict[str,
 
 
 def _is_kenmerk(bewijs: dict) -> bool:
-    return bewijs.get("klasse") == _VARIABELE or (
-        bewijs.get("klasse") == "Tijdsaanduiding" and bewijs.get("jas_subtype") == "verbijzondert variabele")
+    """Een variabele, of een tijds- of plaatsaanduiding die er een verbijzondert (de catalogus, `als_klassen`)."""
+    return any(k == _VARIABELE for k, _ in als_klassen(bewijs.get("klasse") or "", bewijs.get("jas_subtype") or ""))
 
 
 async def _met_kenmerk(conn) -> set[str]:

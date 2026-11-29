@@ -1269,8 +1269,9 @@
 
 <urn:jas-ns:subtype:VerbijzondertParameter> a skos:Concept,
         jas:Subtype ;
-    dcterms:source "H2:107" ;
-    skos:broader <urn:jas-ns:klasse:Tijdsaanduiding> ;
+    dcterms:source "H2:107; H2:116" ;
+    skos:broader <urn:jas-ns:klasse:Plaatsaanduiding>,
+        <urn:jas-ns:klasse:Tijdsaanduiding> ;
     skos:inScheme <urn:jas-ns:schema:jas-1.0.10> ;
     skos:prefLabel "verbijzondert parameter"@nl ;
     skos:related <urn:jas-ns:klasse:ParameterEnParameterwaarde> ;
@@ -1278,8 +1279,9 @@
 
 <urn:jas-ns:subtype:VerbijzondertVariabele> a skos:Concept,
         jas:Subtype ;
-    dcterms:source "H2:107" ;
-    skos:broader <urn:jas-ns:klasse:Tijdsaanduiding> ;
+    dcterms:source "H2:107; H2:116" ;
+    skos:broader <urn:jas-ns:klasse:Plaatsaanduiding>,
+        <urn:jas-ns:klasse:Tijdsaanduiding> ;
     skos:inScheme <urn:jas-ns:schema:jas-1.0.10> ;
     skos:prefLabel "verbijzondert variabele"@nl ;
     skos:related <urn:jas-ns:klasse:VariabeleEnVariabelewaarde> ;
@@ -1773,5 +1775,5 @@
     dcterms:source "docs/wetsanalyse/wetsanalyse-rijk/H2-JAS.md" ;
     skos:prefLabel "Juridisch Analyseschema"@nl ;
     jas:jasVersie "1.0.10" ;
-    jas:vocabulaireVersie "c628e2f947af" .
+    jas:vocabulaireVersie "c855eb896f76" .
 
