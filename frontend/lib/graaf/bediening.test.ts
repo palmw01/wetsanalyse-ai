@@ -43,6 +43,21 @@ describe("bediening", () => {
     expect(zoekKnopen(benoemd, "  ")).toEqual([]);
   });
 
+  it("verfijnt op regeling, zet een exacte naam vooraan en sorteert alleen de beste", () => {
+    const AWR = "urn:bwb:BWBR0002320";
+    const benoemd = bouwModel([samenhang([
+      knoop(LAW, "regeling", { label: "Invorderingswet 1990", bwb_id: "BWBR0004770" }),
+      knoop(ART, "artikel", { label: "Artikel 9", bwb_id: "BWBR0004770" }),
+      knoop(`${LAW}:artikel:90`, "artikel", { label: "Artikel 90", bwb_id: "BWBR0004770" }),
+      knoop(AWR, "regeling", { label: "Algemene wet inzake rijksbelastingen", bwb_id: "BWBR0002320" }),
+      knoop(`${AWR}:artikel:9`, "artikel", { label: "Artikel 9", bwb_id: "BWBR0002320" })])]);
+    expect(zoekKnopen(benoemd, "artikel 9 invorderingswet")).toEqual([ART, `${LAW}:artikel:90`]);
+    expect(zoekKnopen(benoemd, "rijksbelastingen artikel 9")).toEqual([`${AWR}:artikel:9`]);
+    expect(zoekKnopen(benoemd, "artikel 9")[2]).toBe(`${LAW}:artikel:90`);
+    expect(zoekKnopen(benoemd, "artikel", 2)).toHaveLength(2);
+    expect(zoekKnopen(benoemd, "artikel", 2)).toEqual(zoekKnopen(benoemd, "artikel").slice(0, 2));
+  });
+
   it("groepeert relaties per soort en richting", () => {
     expect(relatieGroepen(g, L2).map((x) => x.naam)).toEqual(["Onderdeel van", "Verwijst naar"]);
     const lid1 = relatieGroepen(g, L1);

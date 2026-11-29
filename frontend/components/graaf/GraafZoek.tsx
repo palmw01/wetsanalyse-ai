@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Kruis, Zoek } from "@/components/ui/Icoon";
 import { SOORT_LABEL, zoekKnopen } from "@/lib/graaf/bediening";
 import type { GraafModel } from "@/lib/graaf/model";
@@ -23,7 +23,9 @@ export function GraafZoek({ model, verborgen, gekozen, onKies, onWijs }: {
   const sluitTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const openLijst = () => { clearTimeout(sluitTimer.current); setOpen(true); };
   useEffect(() => () => clearTimeout(sluitTimer.current), []);
-  const resultaten = useMemo(() => zoekKnopen(model, vraag), [model, vraag]);
+  // Typen blijft vlot ook bij de hele kennisgraaf: de lijst volgt de vraag zodra er tijd is.
+  const gezocht = useDeferredValue(vraag);
+  const resultaten = useMemo(() => zoekKnopen(model, gezocht), [model, gezocht]);
   // De regeling bij elke treffer: "Artikel 1" staat in bijna elke wet, dus zonder de wet zegt de lijst niets.
   const regelingen = useMemo(() => {
     const m = new Map<string, string>();
