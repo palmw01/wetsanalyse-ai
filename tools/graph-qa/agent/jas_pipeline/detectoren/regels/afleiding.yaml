@@ -30,11 +30,13 @@
   # 5: ook 'is … verminderd met' (H2:73; ronde 3, Wet Vpb 17 lid 2: 'Het belastbare bedrag is het inkomen verminderd met …')
   # 4: ook 'wordt verminderd/vermeerderd/verhoogd/verlaagd met' (H2:73 'is … verminderd met'; ronde 2 annotatie-iteraties,
   # Wet MRB 1994 art. 35 lid 5: de rekenregel kreeg alleen een Rechtsbetrekking aangeboden)
-  versie: 6
+  # 7: het verlengstuk stopt vóór een tweede bewerking ('… op nihil gesteld en wordt tot geen hoger bedrag …'): die is
+  # een eigen afleidingsregel (tweede_bewerking; M01 h.6, Zvw 43 lid 3; hermeting 30 nov 2026)
+  versie: 7
   bereik: segment
   niet_binnen: []
   patroon: '[\s\S]*?(?:\b(?:wordt|worden)\b[\s\S]*?\b(?:op\s+(?:nihil|nul|€\s*\d|\d[\d.,]*|(?:een|het|dat|dit)\s+(?:bedrag|percentage|getal|aantal)\b)[^.;:]{0,60}?\s(?:gesteld|bepaald|vastgesteld)|gesteld\s+op|bepaald\s+op|berekend|vastgesteld\s+op|in\s+aanmerking\s+genomen|verminderd\s+met|vermeerderd\s+met|verhoogd\s+met|verlaagd\s+met)\b|\b(?:is|zijn)\b[\s\S]*?\b(?:verminderd|vermeerderd|verhoogd|verlaagd)\s+met\b)'
-  rechts: '[\s\S]*'
+  rechts: '(?:(?!\s+en\s+(?:wordt|worden)\b)[\s\S])*'
   tests:
     positief:
     - {tekst: "Voor een verzekerde met een partner wordt daarbij tweemaal de standaardpremie in aanmerking genomen; klaar.", span: "Voor een verzekerde met een partner wordt daarbij tweemaal de standaardpremie in aanmerking genomen"}
@@ -45,6 +47,7 @@
     - {tekst: "Bij ministeriële regeling worden regels gesteld.", span: "regels gesteld"}
     - {tekst: "De belanghebbende wordt op de hoogte gesteld.", span: "De belanghebbende wordt op de hoogte gesteld"}
     rand: [{tekst: "De rente wordt gesteld op 4%.", span: "De rente wordt gesteld op"},
+           {tekst: "Het inkomen wordt ten minste op nihil gesteld en wordt tot geen hoger bedrag in aanmerking genomen.", span: "Het inkomen wordt ten minste op nihil gesteld"},
            {tekst: "Het bedrag wordt op € 500 vastgesteld.", span: "Het bedrag wordt op € 500 vastgesteld"}]
     overlap: [{tekst: "Het bedrag wordt berekend. De rente wordt gesteld op 4%.", spans: ["Het bedrag wordt berekend", "De rente wordt gesteld op"]}]
 # Twee bewerkingen in één zin: 'Het bijdrage-inkomen wordt ten minste op nihil gesteld en wordt tot geen hoger bedrag in

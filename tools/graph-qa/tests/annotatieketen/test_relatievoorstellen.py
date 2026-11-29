@@ -274,6 +274,21 @@ def operand_rand():
     assert {r for r in kort(z.voorstel()) if r[0] == "operand"} == {("operand", "het inkomen", "meer bedraagt dan", 1)}
 
 
+def test_bij_een_tijdoperator_is_de_tijdsaanduiding_de_operand():
+    """Hermeting 30 nov 2026 (Iw 9 lid 5): 'telkens een maand' (een variabele) en 'een maand' (de duur) eindigen allebei
+    vlak vóór 'later'; de operand van een tijdoperator is de tijdsaanduiding, en die is dan ook de invoer."""
+    tekst = "De eerste termijn vervalt na de dagtekening en elk van de volgende termijnen telkens een maand later."
+    regel = tekst.rstrip(".")
+    z = Zin(tekst)
+    z.markeer(regel, AR)
+    z.markeer("telkens een maand", VAR)
+    z.markeer("een maand", TIJD, "verbijzondert parameter")
+    z.markeer("later", OP)
+    rel = kort(z.voorstel())
+    assert ("operand", "een maand", "later", 1) in rel and ("operand", "telkens een maand", "later", 1) not in rel
+    assert ("invoer", "een maand", regel, 1) in rel
+
+
 def operand_overlap():
     # Twee operatoren: de korting staat tussen beide en is van allebei operand; het inkomen alleen van de eerste,
     # want er staat een operator tussen hem en de tweede.

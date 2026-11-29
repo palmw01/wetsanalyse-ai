@@ -85,7 +85,8 @@ from .taal import LinguisticAnalysis
 #     dagtekening': de dagtekening 1, zes weken 2; besluit eigenaar 29 nov 2026, skill markeren-fragmentgrenzen)
 # 11: de operanden van een operator in een afleidingsregel zijn ook invoer van die regel, als de functiedetector geen
 #     invoerspan gaf ('De eerste termijn vervalt één maand na de dagtekening …', Iw 9 lid 5; hermeting 30 nov 2026)
-VERSIE = "11"
+# 12: bij een tijdoperator gaat een tijdsaanduiding als operand voor
+VERSIE = "12"
 
 REL_UITVOER_FUNCTIE = "REL_UITVOER_FUNCTIE"
 REL_INVOER_FUNCTIE = "REL_INVOER_FUNCTIE"
@@ -342,6 +343,10 @@ def _operand(op: _El, ouder: _El, els: list[_El], links: bool, unair: set[str] =
         return None
     naast = max(x.eind for x in kandidaten) if links else min(x.start for x in kandidaten)
     dichtst = [x for x in kandidaten if (x.eind if links else x.start) == naast]
+    # Bij een tijdoperator ('na', 'later') is de operand een tijdsaanduiding: de duur 'een maand', niet een groep
+    # 'telkens een maand' van een andere klasse (hermeting 30 nov 2026, Iw 9 lid 5 en 6).
+    if str(op.ankers[0].get("tekst", "")).strip().lower() in TIJDOPERATOREN and any(x.klasse == TIJD for x in dichtst):
+        dichtst = [x for x in dichtst if x.klasse == TIJD]
     # Van de groepen die even dicht staan, de volle: 'het bedrag van de aanslag', niet ook 'de aanslag'.
     grootst = max(x.lengte for x in dichtst)
     return _enige([x for x in dichtst if x.lengte == grootst])
