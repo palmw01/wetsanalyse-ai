@@ -267,3 +267,27 @@ def test_geen_label_op_een_lijn_valt_onder_een_blok():
     for lijn, _, (lx, ly, w, h) in lijnstukken(d, p):
         x, y = lx - w / 2, ly - h / 2
         assert not any(x < vx + vb and vx < x + w and y < vy + vh and vy < y + h for vx, vy, vb, vh in vakken), lijn.leesvorm
+
+
+@pytest.mark.parametrize("kant", ["rechts", "links"])
+def test_elke_knoop_van_het_model_krijgt_een_plaats_en_elke_lijn_wordt_getekend(kant):
+    """Acceptatie 29 nov 2026, art. 9 lid 1 IW: rechtsfeit → voorwerp → kenmerk, zonder partij links. Dat zijn drie banden
+    (midden, rechts-1, rechts-2); de oude verdeling bouwde er twee posities voor en de kenmerk-knoop viel uit de plaatsing,
+    met haar lijn. Hetzelfde aan de linkerkant: twee stappen links, niets rechts."""
+    from app.diagram_teken import lijnstukken
+    rf = _m("rf", "Rechtsfeit", 1)
+    if kant == "rechts":
+        obj, var = _m("obj", "Rechtsobject", 2), _m("var", "Variabele en variabelewaarde", 3)
+        relaties = [_r(rf, obj, "voorwerp"), _r(var, obj, "kenmerk")]
+    else:
+        obj, var = _m("subj", "Rechtssubject", 2), _m("var", "Variabele en variabelewaarde", 3)
+        relaties = [_r(obj, rf, "verricht"), _r(var, obj, "kenmerk")]
+    d = diagram.bouw(rf, relaties)
+    assert {k.zone for k in d.knopen if k.id != "rf"} == {kant}
+    assert max(k.diepte for k in d.knopen) == 2
+    p = diagram.plaats(d)
+    assert {(g.knoop.soort, g.knoop.id) for g in p.knopen} == {(k.soort, k.id) for k in d.knopen}
+    assert len(lijnstukken(d, p)) == len(d.lijnen) == 2
+    pos = {g.knoop.id: g for g in p.knopen}
+    volgorde = [pos["rf"].x, pos[obj["id"]].x, pos["var"].x]
+    assert volgorde == (sorted(volgorde) if kant == "rechts" else sorted(volgorde, reverse=True))
