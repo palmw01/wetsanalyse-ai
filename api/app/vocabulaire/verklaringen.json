@@ -54,7 +54,7 @@
     },
     "APPLICABILITY_RULE": {
       "naam": "Toepasselijkheidsregel",
-      "uitleg": "'Is (niet / overeenkomstig) van toepassing': de bepaling zegt welke regel geldt, een beslisregel; de verwezen bepaling is het doel van de relatie toepassing."
+      "uitleg": "'Is (niet / overeenkomstig) van toepassing', 'geldt voor': de bepaling zegt welke regel geldt, een beslisregel; de verwezen bepaling is het doel van de relatie toepassing."
     },
     "ARITHMETIC": {
       "naam": "Rekenkundige bewerking",
@@ -646,6 +646,13 @@
       "soort": "detector",
       "uitleg": "'Wordt vermoed dat', 'wordt geacht': de wet leidt een feit af."
     },
+    "jas.afleiding.geldt_voor": {
+      "bron": "H2:71",
+      "code": "APPLICABILITY_RULE",
+      "naam": "Toepasselijkheidsregel",
+      "soort": "detector",
+      "uitleg": "'Is (niet / overeenkomstig) van toepassing', 'geldt voor': de bepaling zegt welke regel geldt, een beslisregel; de verwezen bepaling is het doel van de relatie toepassing."
+    },
     "jas.afleiding.gelijkstelling": {
       "bron": "H2:71",
       "code": "LEGAL_EQUATION",
@@ -658,7 +665,7 @@
       "code": "APPLICABILITY_RULE",
       "naam": "Toepasselijkheidsregel",
       "soort": "detector",
-      "uitleg": "'Is (niet / overeenkomstig) van toepassing': de bepaling zegt welke regel geldt, een beslisregel; de verwezen bepaling is het doel van de relatie toepassing."
+      "uitleg": "'Is (niet / overeenkomstig) van toepassing', 'geldt voor': de bepaling zegt welke regel geldt, een beslisregel; de verwezen bepaling is het doel van de relatie toepassing."
     },
     "jas.afleiding.verdeling": {
       "bron": "H2:71",
@@ -1102,5 +1109,5 @@
       "uitleg": "Waarschuwing: hetzelfde fragment kreeg twee klassen."
     }
   },
-  "vocabulaire_versie": "dd247e16facf"
+  "vocabulaire_versie": "24778175ee6e"
 }
