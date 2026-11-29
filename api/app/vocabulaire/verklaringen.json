@@ -726,6 +726,13 @@
       "soort": "detector",
       "uitleg": "'X zijn de Y die …': de regel bepaalt wie of wat tot een groep hoort (H2:71; M01 h.4 §6)."
     },
+    "jas.afleiding.tweede_bewerking": {
+      "bron": "H2:73",
+      "code": "CALCULATION_PASSIVE",
+      "naam": "Berekening in de lijdende vorm",
+      "soort": "detector",
+      "uitleg": "'Wordt gesteld op', 'wordt berekend', 'wordt in aanmerking genomen': een waarde wordt vastgesteld."
+    },
     "jas.afleiding.van_toepassing": {
       "bron": "H2:71",
       "code": "APPLICABILITY_RULE",
@@ -816,6 +823,13 @@
       "naam": "Vergelijking met een moment",
       "soort": "detector",
       "uitleg": "'Vóór', 'na' of 'uiterlijk' direct voor een datum, of 'of eerder'/'of later' erna: een vergelijking met dat moment. De tijdsaanduiding zelf blijft een eigen fragment."
+    },
+    "jas.operator.duur_later": {
+      "bron": "H2:98",
+      "code": "DURATION_OFFSET",
+      "naam": "Duur vanaf een moment",
+      "soort": "detector",
+      "uitleg": "'Na' of 'vóór' tussen een duur en een moment ('zes weken na de dagtekening'): het moment plus of min die duur."
     },
     "jas.operator.duur_vanaf_moment": {
       "bron": "H2:98",
@@ -1089,6 +1103,10 @@
       "naam": "Invoer van de berekening",
       "uitleg": "De afleidingsregel noemt waaruit ze rekent ('… als er maanden overblijven'); de waarden op die plek binnen de regel zijn haar invoer, in de volgorde van de tekst. Een rechtsobject binnen een waarde is geen invoer."
     },
+    "REL_INVOER_OPERAND": {
+      "naam": "Invoer via de operator",
+      "uitleg": "Wat een operator in een afleidingsregel verbindt, is invoer van die regel; bij 'na' of 'later' eerst het moment, dan de duur."
+    },
     "REL_KENMERK_INVOER": {
       "naam": "Kenmerk binnen de invoer",
       "uitleg": "Binnen de invoer van een regel staat een variabele met een rechtsobject erin ('de dagtekening van het aanslagbiljet'): de variabele is een kenmerk van dat object."
@@ -1252,5 +1270,5 @@
       "uitleg": "Waarschuwing: hetzelfde fragment kreeg twee klassen."
     }
   },
-  "vocabulaire_versie": "c855eb896f76"
+  "vocabulaire_versie": "6eda1d12d6ce"
 }

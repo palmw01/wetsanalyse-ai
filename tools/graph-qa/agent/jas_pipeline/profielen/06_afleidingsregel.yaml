@@ -27,6 +27,7 @@ candidate_rules:
   - {id: jas.afleiding.fictie_vermoeden, status: geïmplementeerd}
   - {id: jas.afleiding.datumtoewijzing, status: geïmplementeerd}
   - {id: jas.afleiding.specialisatie, status: geïmplementeerd}
+  - {id: jas.afleiding.tweede_bewerking, status: geïmplementeerd}
 confusable_classes:
   - {klasse: Parameter en parameterwaarde, reden: "'bedraagt € 23' kan een parameterwaarde vastleggen"}
   - {klasse: Rechtsbetrekking, reden: "'is … verschuldigd' als norm of als uitkomst"}

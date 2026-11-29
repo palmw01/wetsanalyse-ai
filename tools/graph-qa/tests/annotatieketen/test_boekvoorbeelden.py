@@ -51,7 +51,8 @@ def _met(parser, tekst, code, context=""):
 def test_propositie_positief_ja_nee_variabele_zonder_onderwerp(parser):
     ks = _met(parser, "Indien de ontvanger een brief niet kan bezorgen bij de schuldenaar, verstuurt hij de brief opnieuw.",
               "CONDITION_PROPOSITION")
-    assert len(ks) == 1 and set(ks[0].possible_classes) == {VAR, RF}
+    # 'kan … bezorgen' is een toestand (een vermogen), dus alleen een ja/nee-variabele (M01 h.7, Awb 2:11).
+    assert len(ks) == 1 and ks[0].possible_classes == (VAR,)
     assert "de ontvanger een brief niet kan bezorgen bij de schuldenaar" in _grenzen(ks[0])
     assert "een brief niet kan bezorgen bij de schuldenaar" in _grenzen(ks[0])
 

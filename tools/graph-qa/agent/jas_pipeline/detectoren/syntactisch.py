@@ -422,12 +422,13 @@ def _tot_nevenschikking(a: LinguisticAnalysis, tokens: set[int]) -> set[int]:
     return set()
 
 
-def _proposities(a: LinguisticAnalysis, t: Token, voegwoord: Token) -> list[list[tuple[tuple[int, int], str]]]:
+def _proposities(a: LinguisticAnalysis, t: Token, voegwoord: Token) -> list[tuple[Token, list[tuple[tuple[int, int], str]]]]:
     """De proposities in een voorwaardelijke bijzin, elk met haar grenzen (M01 h.7, Awb 2:7, 2:10 en 2:11; M02 p. 33:
     in een voorwaarde staat altijd een variabele). Een nevengeschikte zin met een eigen werkwoord is een eigen
     propositie. Per propositie drie grenzen: zonder voegwoord ('propositie'), zonder onderwerp ('zonder_onderwerp':
     'een bericht elektronisch verzendt'), en het kenmerk zonder koppel- of hulpwerkwoord en ontkenning ('kenmerk':
-    'geregistreerd in het kentekenregister', M01 h.4 §7; besluit eigenaar 24 nov 2026)."""
+    'geregistreerd in het kentekenregister', M01 h.4 §7; besluit eigenaar 24 nov 2026). Per propositie haar kop en
+    grenzen."""
     koppen = [t] + [a.tokens[k] for k in a.kinderen(t.i) if a.tokens[k].deprel == "conj"
                     and a.tokens[k].upos in {"VERB", "AUX", "ADJ"}
                     and any(a.tokens[c].deprel in _ONDERWERP_REL for c in a.kinderen(k))]
@@ -461,8 +462,25 @@ def _proposities(a: LinguisticAnalysis, t: Token, voegwoord: Token) -> list[list
                 if g and all(g != x for x, _ in grenzen):
                     grenzen.append((g, s))
         if grenzen:
-            uit.append(grenzen)
+            uit.append((h, grenzen))
     return uit
+
+
+#: Hulpwerkwoorden van vermogen of noodzaak: 'kan … bezorgen' is een toestand (kan het of niet), geen handeling.
+_MODAAL_LEMMA = {"kunnen", "mogen", "moeten", "zullen", "dienen"}
+
+
+def _toestand(a: LinguisticAnalysis, h: Token) -> bool:
+    """Draagt de propositie een toestand en geen handeling? Een lijdende vorm, een koppelwerkwoord of een modaal
+    hulpwerkwoord ('is geregistreerd', 'is gelegen', 'kan bezorgen'), of een bijvoeglijk gezegde. Het boek markeert die
+    als ja/nee-variabele, een handeling ('een bericht elektronisch verzendt') als rechtsfeit (M01 h.4 §7, h.7)."""
+    if h.upos == "ADJ":
+        return True
+    for k in a.kinderen(h.i):
+        x = a.tokens[k]
+        if x.deprel in {"aux:pass", "cop"} or (x.deprel == "aux" and (x.lemma or x.tekst).lower() in _MODAAL_LEMMA):
+            return True
+    return False
 
 
 class BijzinDetector:
@@ -475,7 +493,8 @@ class BijzinDetector:
     # 6: geen interpunctie vooraan in de bijzin
     # 7: geen beperkende bijzin bij de kern van een vaste uitdrukking ('met betrekking tot de gegevens die …')
     # 8: de propositie in een voorwaardelijke bijzin als ja/nee-variabele of rechtsfeit (M01 h.7)
-    versie = f"8+verwijzing.{VERWIJZING_VERSIE}"
+    # 9: een propositie met een toestand (lijdende vorm, koppelwerkwoord, modaal) alleen als variabele
+    versie = f"9+verwijzing.{VERWIJZING_VERSIE}"
 
     def detecteer(self, bron: BronTekst) -> DetectorResult:
         a, reden = _parse_of_reden(bron)
@@ -502,8 +521,8 @@ class BijzinDetector:
                 a.tokens[k].deprel == "parataxis" for k in kinderen)
             if als is not None and eigen_predicaat and (t.deprel in _BIJZIN or als_kop) \
                     and not _in_verwijzing(bron, als.start, als.eind):
-                for grenzen in _proposities(a, t, als):
-                    kandidaten.append(_kandidaat(bron, grenzen, [VAR, FEIT], [Evidence(
+                for kop, grenzen in _proposities(a, t, als):
+                    kandidaten.append(_kandidaat(bron, grenzen, [VAR] if _toestand(a, kop) else [VAR, FEIT], [Evidence(
                         detector=self.naam, code="CONDITION_PROPOSITION",
                         regel="jas.variabele.propositie_in_voorwaarde", relatie=t.deprel,
                         detail=als.tekst.lower())]))

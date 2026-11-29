@@ -632,7 +632,68 @@ def tijd_overlap():
     assert {r for r in kort(z.voorstel()) if r[0] == "tijd"} == {("tijd", tekst.rstrip("."), "binnen 48 uur", None)}
 
 
+# --- invoer via de operator (v11, hermeting 30 nov 2026) ------------------------------------------------------------
+
+VERVAL = "De eerste termijn vervalt één maand na de dagtekening van het besluit."
+VERVAL_REGEL = VERVAL.rstrip(".")
+
+
+def _verval(code="DATE_ASSIGNMENT") -> Zin:
+    """Een datumregel zoals de functiedetector hem geeft: zonder invoerspan in het bewijs."""
+    z = Zin(VERVAL)
+    z.markeer(VERVAL_REGEL, AR, code=code, detail="één maand na de dagtekening van het besluit")
+    z.markeer("één maand", TIJD, "verbijzondert parameter")
+    z.markeer("na", OP)
+    z.markeer("de dagtekening van het besluit", TIJD)
+    return z
+
+
+def invoer_operand_positief():
+    # Het moment eerst, dan de duur (een tijdoperator), zoals in de skill (voorbeeld 1).
+    assert {r for r in kort(_verval().voorstel()) if r[0] == "invoer"} == {
+        ("invoer", "de dagtekening van het besluit", VERVAL_REGEL, 1), ("invoer", "één maand", VERVAL_REGEL, 2)}
+
+
+def invoer_operand_negatief():
+    # Een operator in een voorwaarde maakt geen invoer: alleen in een afleidingsregel.
+    tekst = "Indien het inkomen meer bedraagt dan de drempel, vervalt de toeslag."
+    z = Zin(tekst)
+    z.markeer("Indien het inkomen meer bedraagt dan de drempel", VW)
+    z.markeer("het inkomen", VAR)
+    z.markeer("meer bedraagt dan", OP)
+    z.markeer("de drempel", PAR, "parameter")
+    assert not [r for r in z.voorstel() if r["spoor"]["regel"] == R.REL_INVOER_OPERAND]
+
+
+def invoer_operand_rand():
+    # Gaf de functiedetector al invoer, dan komt de operand er niet nog eens bij, en de rest volgt die nummering.
+    z = Zin(VERVAL)
+    tijdstip = z.span("de dagtekening van het besluit")
+    z.markeer(VERVAL_REGEL, AR, code="DATE_ASSIGNMENT", detail=json.dumps(
+        {"invoer": {"start": tijdstip.start, "eind": tijdstip.eind, "tekst": tijdstip.tekst}}))
+    z.markeer("één maand", TIJD, "verbijzondert parameter")
+    z.markeer("na", OP)
+    z.markeer("de dagtekening van het besluit", TIJD)
+    rel = kort(z.voorstel())
+    assert {r for r in rel if r[0] == "invoer"} == {
+        ("invoer", "de dagtekening van het besluit", VERVAL_REGEL, 1), ("invoer", "één maand", VERVAL_REGEL, 2)}
+
+
+def invoer_operand_overlap():
+    # Een rekenkundige operator houdt de woordvolgorde; een rechtsobject als operand is geen invoer (geen waarde).
+    tekst = "Het loon is het inkomen verminderd met de aftrek van de werkgever."
+    regel = tekst.rstrip(".")
+    z = Zin(tekst)
+    z.markeer(regel, AR)
+    z.markeer("het inkomen", VAR)
+    z.markeer("verminderd met", OP)
+    z.markeer("de aftrek", VAR)
+    rel = kort(z.voorstel())
+    assert {r for r in rel if r[0] == "invoer"} == {("invoer", "het inkomen", regel, 1), ("invoer", "de aftrek", regel, 2)}
+
+
 GEVALLEN = {
+    R.REL_INVOER_OPERAND: (invoer_operand_positief, invoer_operand_negatief, invoer_operand_rand, invoer_operand_overlap),
     R.REL_UITVOER_FUNCTIE: (uitvoer_positief, uitvoer_negatief, uitvoer_rand, uitvoer_overlap),
     R.REL_INVOER_FUNCTIE: (invoer_positief, invoer_negatief, invoer_rand, invoer_overlap),
     R.REL_KENMERK_INVOER: (kenmerk_positief, kenmerk_negatief, kenmerk_rand, kenmerk_overlap),

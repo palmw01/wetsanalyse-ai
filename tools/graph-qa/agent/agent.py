@@ -36,6 +36,15 @@ from .gelezen import gekozen_periode, zelf_afgebakend
 logger = logging.getLogger(__name__)
 
 
+_OPNIEUW = re.compile(r"\b(?:opnieuw|nogmaals|nog\s+een\s+keer)\s+(?:te\s+)?(?:annoter|marker)|"
+                      r"\b(?:annoteer|markeer)\b[^.?!]*\b(?:opnieuw|nogmaals|nog\s+een\s+keer)\b", re.IGNORECASE)
+
+
+def vraagt_opnieuw(vraag: str | None) -> bool:
+    """Vraagt de jurist om een nieuwe annotatieronde ('Annoteer artikel 9 opnieuw', 'opnieuw annoteren')?"""
+    return bool(_OPNIEUW.search(vraag or ""))
+
+
 def _checkpointer_ctx(settings: Settings):
     """Async context manager die de gekozen checkpointer levert. Voorrang: Postgres (gedeeld →
     horizontaal veilig) → SQLite-bestand (durable, per-instance) → in-memory."""
@@ -272,6 +281,10 @@ async def answer_stream(
       {"type": "error", "message": "..."}
     """
     settings = settings or Settings.from_env()
+    # Hergebruikt Lex een laag, dan zegt hij "vraag dan om opnieuw annoteren". Die vraag telt dan ook, niet alleen de
+    # knop in de werkplek (hermeting 30 nov 2026: "Annoteer artikel 9, vijfde lid, … opnieuw" hergebruikte toch).
+    if hergebruik == "auto" and vraagt_opnieuw(question):
+        hergebruik = "opnieuw"
 
     # Providers: injecteer voor tests, of bouw defaults uit Settings.
     try:
