@@ -265,15 +265,16 @@ eisen die alle vervuld moeten zijn (cumulatief) of waarvan er één vervuld moet
 **Uit de JAS-tabel** (rij 5) — "Conditie bij een rechtssubject, rechtsobject, rechtsbetrekking,
 rechtsfeit **of afleidingsregel**. Bepaalt aan welke eisen voldaan moet worden."
 
-> *Eigen toevoeging, niet uit de bron:* in de praktijk werkt **‘voor zover’** ook als
-> voorwaardelijk signaalwoord. De bron noemt het niet — behandel het als hulpmiddel bij het
-> herkennen, niet als bronformulering.
+> *Uit het boek, niet uit H2:* **‘voor zover’** leidt ook een voorwaarde in. H2:64 noemt het niet; het boek
+> classificeert "Voor zover geen toepassing is gegeven aan …" en "voor zover de geadresseerde kenbaar heeft gemaakt
+> dat …" als voorwaarde (M01 h.7, Awb 2:9 en 2:13), en ook "voor zover van toepassing".
 
 **Let op** — een voorwaarde hoeft geen voegwoord te hebben. Een bijwoord (‘schriftelijk’) of een
 voorzetselbepaling draagt hem net zo goed.
 
 **Samengestelde voorwaarden** (M01 h.4 §5; M04 H2:64) — Naast "en" en "of" zeggen ook "in elk geval" en "ten minste"
-iets over de samenhang. "Bevat ten minste a en b" is cumulatief en vaak niet uitputtend: zoek dan of een andere
+iets over de samenhang. Een opsomming onder een aanhef als "bevat ten minste:" is een samengestelde voorwaarde: elk
+onderdeel ("de naam en het adres van de indiener") is een eis, en dus een eigen Voorwaarde (M01 h.4 §5, Awb 6:5). "Bevat ten minste a en b" is cumulatief en vaak niet uitputtend: zoek dan of een andere
 bepaling of een beleidsregel er eisen aan toevoegt. Een voorwaarde kan zelf weer een samengestelde voorwaarde
 bevatten; leg het bereik vast voor je classificeert.
 
@@ -290,6 +291,14 @@ onvolledig. Wat zij vergelijkt, is haar invoer. In de catalogus: `voorwaarde`, `
   erin. Een losse eis is alleen een voorwaarde.
 - *Brondefinitie* — een definitie bevat vaak eisen ("voor zover …"). Het geheel is de brondefinitie; de eis daarin kan
   een eigen markering Voorwaarde krijgen.
+- *Variabele en variabelewaarde* — in een voorwaarde staat altijd een variabele (M02 p. 33, deelactiviteit 2b). De
+  propositie in een voorwaardelijke bijzin ("Indien een bestuursorgaan een elektronisch bericht niet met succes kan
+  bezorgen …") is een ja/nee-variabele: het boek markeert "een elektronisch bericht niet met succes kan bezorgen bij de
+  geadresseerde" en "een vormvoorschrift zich daartegen verzet" als variabele met de waarde ja of nee (M01 h.7, Awb
+  2:7 en 2:11). Het voegwoord hoort bij de voorwaarde, niet bij de variabele.
+- *Rechtsfeit* — staat in de voorwaardelijke bijzin een handeling ("Indien een bestuursorgaan een bericht elektronisch
+  verzendt"), dan krijgt die handeling een eigen markering Rechtsfeit, zonder het voegwoord (M01 h.7, Awb 2:10: "een
+  bericht elektronisch verzendt", "heeft laten weten een dergelijke kennisgeving niet te willen ontvangen").
 - *Tijdsaanduiding* — een voorwaarde kan op een tijdsverloop slaan: een handeling moet binnen een termijn plaatsvinden om
   rechtsgevolg te hebben, of een bevoegdheid vervalt na een termijn (M01 h.4 §4.2.2 *Voorwaarden*; §3 bij Awb 3:18 en AWR
   11). De termijn blijft een Tijdsaanduiding; stelt de tekst haar als eis, dan kan het zinsdeel daarnaast een Voorwaarde
@@ -330,7 +339,9 @@ bij het opstellen van regels (activiteit 3b).
 
 **Andere vormen** (M01 h.3 stap 3a, h.6 en h.7) — Ook een begrenzing is een afleiding: "wordt ten minste op nihil
 gesteld" en "wordt tot geen hoger bedrag in aanmerking genomen dan" leveren elk een eigen uitkomst (het bedrag na de
-nihilstelling, het bedrag na de maximumstelling). En een tijdstip kan worden afgeleid: "geldt als tijdstip" of "is
+nihilstelling, het bedrag na de maximumstelling). In de nihilstelling is "ten minste op nihil gesteld" daarnaast een
+Voorwaarde (alleen als het bedrag negatief is), en "nihil" een vaste waarde zonder eigen begrip (M01 h.6, Zvw 43
+lid 3). Twee bewerkingen in één lid, verbonden door "en", zijn twee afleidingsregels. En een tijdstip kan worden afgeleid: "geldt als tijdstip" of "is
 invorderbaar zes weken na de dagtekening" bepaalt een tijdstip uit andere waarden. Dan is de duur ("zes weken") invoer
 en het woord "na" de operator (zie §10, *Verbijzondering*).
 
@@ -561,6 +572,12 @@ rechtsbetrekking of rechtsfeit verschillen, dan een variabele.
   markering Parameter en parameterwaarde, subtype parameterwaarde: het is de concrete waarde, de
   tijdsaanduiding is de omschrijving waarin die waarde staat. Een telwoord in woorden ('zes' in 'zes
   weken') is deel van de duur en geen los getal.
+- Een **leeftijd** die een rechtsbetrekking begrenst ('die de leeftijd van een en twintig jaren niet hebben bereikt')
+  is een tijdstip: de dag waarop iemand die leeftijd bereikt (M01 h.4 §12, BW 1:395a). Zij verbijzondert een
+  variabele: de datum verschilt per persoon.
+- Wat **als tijdstip geldt** ('De tweede verzending van een bericht … geldt als tijdstip waarop het bericht is
+  verzonden'), is zelf een Tijdsaanduiding: een moment in de vorm van een handeling, *verbijzondert variabele* (M01
+  h.7, Awb 2:11 lid 3). De gelijkstelling zelf is de afleidingsregel.
 - Zegt de context niet of het moment per geval verschilt ('de overige dagen', 'het kalenderjaar' zonder meer), dan
   blijft het subtype leeg en noteer je de twijfel. Raad het niet. De annotatieketen zet daarom alleen bij een duur of
   hoeveelheid zelf een subtype; bij een datum of moment is het een oordeel over de context, dat de jurist maakt.
@@ -607,6 +624,11 @@ kiezen we voor de meest specifieke klasse, namelijk de plaatsaanduiding."
 
 **Let op** — markeer geen plaatsaanduiding waar er geen staat. Het landelijke bereik is impliciet
 en is dus géén markering.
+
+**Verbijzondering** (H2:116; M01 h.4 §13) — Net als de tijdsaanduiding kan een plaatsaanduiding een parameter of een
+variabele verbijzonderen, en dat leg je vast met hetzelfde subtype. Is het gebied voor iedereen hetzelfde ('in
+Nederland', 'het continentaal plat'), dan *verbijzondert parameter*; verschilt het per geval ('de gemeente waar hij
+woont', 'het land van vestiging'), dan *verbijzondert variabele*. Zegt de context het niet, laat het subtype dan leeg.
 
 **Samenhang** (M01 h.4 §13, *Relatie met andere klassen*) — Net als de tijdsaanduiding neemt een plaatsaanduiding de
 verbanden over van de klasse die zij verbijzondert. Vaak is zij deel van een voorwaarde of bepaalt zij wie tot een
@@ -662,7 +684,10 @@ stellen." / "Gedelegeerde regeling waarin (nadere) regels zijn gesteld."
 **Andere vormen** (M01 h.4 §14–15) — Een delegatie staat niet altijd als "worden regels gesteld". Ook "het door Onze
 Minister vastgestelde bedrag" of "wordt vastgesteld bij regeling van Onze Minister" draagt een opdracht om iets in
 lagere regelgeving vast te leggen. Een delegatie-invulling herken je aan de verwijzing terug naar de grondslag ("het
-loon, bedoeld in artikel 42, tweede lid, van de wet").
+loon, bedoeld in artikel 42, tweede lid, van de wet"). "Het bij regeling van Onze Minister … vastgestelde bedrag" is
+tegelijk een delegatiebevoegdheid en een parameter: het boek classificeert dezelfde formulering twee keer (M01 h.6,
+Zvw 43 lid 3). Ook "bij of krachtens de wet worden voorgeschreven" is een delegatiebevoegdheid (M01 h.7, Awb 2:7
+lid 3).
 
 **Samenhang** (M01 h.4 §14–15, *Relatie met andere klassen*) — Delegatiebevoegdheid en delegatie-invulling horen bij
 elkaar, en de bevoegdheid komt toe aan een rechtssubject (de regering, een minister). In de catalogus:

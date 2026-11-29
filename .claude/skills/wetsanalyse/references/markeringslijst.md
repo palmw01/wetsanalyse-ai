@@ -71,6 +71,9 @@ extern onderzoek en je maakt geen volledigheidsclaim over de regeling. Wil ieman
   Afleidingsregel. Levert één stuk tekst twee waarden op, dan zijn het twee afleidingsregels, die mogen overlappen. Of
   een recht in een geval bestaat, beslis je in activiteit 3b met een regel op de formulering van dat recht. Daarvoor is
   geen extra markering nodig (zie [afleidingsregels](afleidingsregels.md)).
+- **Een voorwaardelijke bijzin draagt meer dan de voorwaarde.** Markeer de bijzin als Voorwaarde, de propositie erin
+  (zonder voegwoord) als ja/nee-variabele, en een handeling erin als Rechtsfeit (M01 h.7). Een opsomming onder "bevat
+  ten minste:" is een samengestelde voorwaarde: elk onderdeel is een Voorwaarde (M01 h.4 §5).
 - **Lees een opsomming met haar aanhef.** Onderscheid cumulatie, alternatief, minimum en exclusiviteit. *En*, *of*,
   *kan* en *ten minste* bepalen op zichzelf geen klasse.
 - **Overlap mag bij een andere functie.** Er is geen regel "de diepste klasse wint"; alleen tijd en plaats gaan voor
