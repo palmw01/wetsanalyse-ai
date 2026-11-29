@@ -1092,3 +1092,23 @@ def test_elke_citeerbare_node_heeft_een_weg_naar_de_wettekst(wet) -> None:
     assert citeerbaar
     zonder = [s for s in citeerbaar if not list(g.objects(s, V.ns.bronUrl))]
     assert zonder == []
+
+
+def test_een_mislukte_put_noemt_de_melding_van_graphdb() -> None:
+    """Zonder de melding van GraphDB zei de log alleen "400 Client Error" (acceptatie 29 nov 2026)."""
+    import requests
+
+    class _Fout:
+        ok, status_code, text = False, 400, "  MALFORMED DATA: Illegal character in IRI  " + "x" * 2000
+
+    class _Sessie:
+        def put(self, *_a, **_kw):
+            return _Fout()
+
+    writer = GraphDbWriter(url="http://graphdb:7200", repository="inning", vocab=V, session=_Sessie())
+    g, _ = writer.build_graph(_kleine_wet())
+    with pytest.raises(requests.HTTPError) as fout:
+        writer._put_graph(V.graph("BWBR0000001"), g)
+    melding = str(fout.value)
+    assert "HTTP 400" in melding and "MALFORMED DATA: Illegal character in IRI" in melding
+    assert "urn:bwb:graph:BWBR0000001" in melding and len(melding) < 700
