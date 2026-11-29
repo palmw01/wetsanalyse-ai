@@ -57,8 +57,8 @@ De nummers E24–E26 lopen door na voorbeeld 4, zodat de andere voorbeelden hun 
 | R13 | E05 | invoer | E24 | Volgnummer 1: het startmoment. |
 | R14 | E25 | invoer | E24 | Volgnummer 2: de duur. |
 | R15 | E26 | operator_in | E24 | De bewerking van de regel. |
-| R16 | E05 | operand | E26 | Volgnummer 1: het startmoment. |
-| R17 | E25 | operand | E26 | Volgnummer 2: de duur; "zes weken voor de dagtekening" zou iets anders zijn. |
+| R16 | E25 | operand | E26 | Volgnummer 1: de duur, in de volgorde van de tekst; "zes weken voor de dagtekening" zou iets anders zijn. |
+| R17 | E05 | operand | E26 | Volgnummer 2: het startmoment. |
 
 R12 tot en met R17 zijn het regelskelet ([relaties](relaties.md), *Het regelskelet*). De nummers lopen door na
 voorbeeld 4.
