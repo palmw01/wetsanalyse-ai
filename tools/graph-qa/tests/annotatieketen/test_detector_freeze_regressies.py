@@ -117,8 +117,9 @@ def test_aantalsgrens_valt_buiten_de_naamwoordgroep(parser, tekst, zaak, getal):
 
 def test_de_duur_in_een_herhaling_is_de_kern_ervan():
     """'een maand' in 'een maand later' is de kern van dezelfde tijdsfunctie, zoals 'zes weken' in 'zes weken na …': de
-    fusie registreert hem zo, en `ontdubbel_tijd` laat dan alleen de herhaling staan (skill, markeren-fragmentgrenzen:
-    de duur binnen een termijn; Leidraad 9.5, meting keten-rekenvoorbeelden-model 25 nov 2026)."""
+    fusie registreert hem zo, en `ontdubbel_tijd` laat dan alleen de herhaling staan, tenzij de termijn in een
+    afleidingsregel valt of er een operator in staat (skill, markeren-fragmentgrenzen, *Overlap en alternatieven*;
+    besluit eigenaar 29 nov 2026; zie test_duur_in_afleidingsregel.py)."""
     from agent.jas_pipeline.fusie import fuseer
     tekst = "Dan vervalt de termijn een maand later."
     per = {k.span.tekst: k for k in fuseer(detecteer_alles(BronTekst.van_tekst("test", tekst))).kandidaten}

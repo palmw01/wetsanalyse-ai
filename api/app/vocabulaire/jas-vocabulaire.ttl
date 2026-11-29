@@ -327,7 +327,7 @@
     jas:codeWaarde "TEMPORAL_DESCRIPTION" .
 
 <urn:jas-ns:code:TEMPORAL_KERNEL> a jas:Detectiecode ;
-    skos:definition "Deze exacte korte grens is als kern van een langere tijdsaanduiding geregistreerd. Het bewijs blijft herleidbaar."@nl ;
+    skos:definition "Deze exacte korte grens is als kern van een langere tijdsaanduiding geregistreerd. Het bewijs blijft herleidbaar. Valt de termijn in een afleidingsregel, of staat er een operator in, dan is de kern de duur van de regel en blijft zij een eigen element."@nl ;
     skos:prefLabel "Kern van dezelfde tijdsfunctie"@nl ;
     jas:codeWaarde "TEMPORAL_KERNEL" .
 
@@ -396,6 +396,13 @@
     jas:regelVersie 2 ;
     jas:wijstAan <urn:jas-ns:klasse:Afleidingsregel> .
 
+<urn:jas-ns:regel:jas.afleiding.specialisatie> a jas:Detectorregel ;
+    dcterms:source "H2:71" ;
+    skos:prefLabel "Specialisatie"@nl ;
+    jas:code <urn:jas-ns:code:SPECIALISATION_RULE> ;
+    jas:regelVersie 1 ;
+    jas:wijstAan <urn:jas-ns:klasse:Afleidingsregel> .
+
 <urn:jas-ns:regel:jas.afleiding.van_toepassing> a jas:Detectorregel ;
     dcterms:source "H2:71" ;
     skos:prefLabel "Toepasselijkheidsregel"@nl ;
@@ -414,14 +421,14 @@
     dcterms:source "H2:73" ;
     skos:prefLabel "Verhouding of som"@nl ;
     jas:code <urn:jas-ns:code:CALCULATION_RATIO> ;
-    jas:regelVersie 1 ;
+    jas:regelVersie 2 ;
     jas:wijstAan <urn:jas-ns:klasse:Afleidingsregel> .
 
 <urn:jas-ns:regel:jas.afleiding.wordt_gesteld_op> a jas:Detectorregel ;
     dcterms:source "H2:73" ;
     skos:prefLabel "Berekening in de lijdende vorm"@nl ;
     jas:code <urn:jas-ns:code:CALCULATION_PASSIVE> ;
-    jas:regelVersie 5 ;
+    jas:regelVersie 6 ;
     jas:wijstAan <urn:jas-ns:klasse:Afleidingsregel> .
 
 <urn:jas-ns:regel:jas.delegatie.aan_te_wijzen> a jas:Detectorregel ;
@@ -452,6 +459,20 @@
     jas:code <urn:jas-ns:code:DELEGATION_FORMULA> ;
     jas:regelVersie 1 ;
     jas:wijstAan <urn:jas-ns:klasse:DelegatiebevoegdheidEnDelegatieInvulling> .
+
+<urn:jas-ns:regel:jas.delegatie.vaststelling_bij_regeling> a jas:Detectorregel ;
+    dcterms:source "H2:125" ;
+    skos:prefLabel "Vastgesteld bij regeling"@nl ;
+    jas:code <urn:jas-ns:code:DELEGATION_ASSIGNMENT> ;
+    jas:regelVersie 1 ;
+    jas:wijstAan <urn:jas-ns:klasse:DelegatiebevoegdheidEnDelegatieInvulling> .
+
+<urn:jas-ns:regel:jas.object.betrekkelijk> a jas:Detectorregel ;
+    dcterms:source "H2:37" ;
+    skos:prefLabel "Betrekkelijk voornaamwoord voor een voorwerp"@nl ;
+    jas:code <urn:jas-ns:code:RELATIVE_PRONOUN_OBJECT> ;
+    jas:regelVersie 1 ;
+    jas:wijstAan <urn:jas-ns:klasse:Rechtsobject> .
 
 <urn:jas-ns:regel:jas.operator.cumulatie> a jas:Detectorregel ;
     dcterms:source "H2:98" ;
@@ -506,14 +527,14 @@
     dcterms:source "H2:100" ;
     skos:prefLabel "Rekenkundige bewerking"@nl ;
     jas:code <urn:jas-ns:code:ARITHMETIC> ;
-    jas:regelVersie 1 ;
+    jas:regelVersie 2 ;
     jas:wijstAan <urn:jas-ns:klasse:Operator> .
 
 <urn:jas-ns:regel:jas.operator.vergelijking> a jas:Detectorregel ;
     dcterms:source "H2:100" ;
     skos:prefLabel "Vergelijking"@nl ;
     jas:code <urn:jas-ns:code:COMPARISON> ;
-    jas:regelVersie 2 ;
+    jas:regelVersie 3 ;
     jas:wijstAan <urn:jas-ns:klasse:Operator> .
 
 <urn:jas-ns:regel:jas.plaats.gazetteer> a jas:Detectorregel ;
@@ -570,6 +591,13 @@
     dcterms:source "H2:109" ;
     skos:prefLabel "Benoemde maand"@nl ;
     jas:code <urn:jas-ns:code:TEMPORAL_MONTH> ;
+    jas:regelVersie 1 ;
+    jas:wijstAan <urn:jas-ns:klasse:Tijdsaanduiding> .
+
+<urn:jas-ns:regel:jas.tijd.peilmoment> a jas:Detectorregel ;
+    dcterms:source "H2:109" ;
+    skos:prefLabel "Peilmoment"@nl ;
+    jas:code <urn:jas-ns:code:TEMPORAL_REFERENCE_POINT> ;
     jas:regelVersie 1 ;
     jas:wijstAan <urn:jas-ns:klasse:Tijdsaanduiding> .
 
@@ -1310,6 +1338,11 @@
     skos:prefLabel "Aantal"@nl ;
     jas:codeWaarde "COUNT" .
 
+<urn:jas-ns:code:DELEGATION_ASSIGNMENT> a jas:Detectiecode ;
+    skos:definition "Lagere regelgeving stelt iets vast zonder dat er 'regels gesteld' staat ('wordt vastgesteld bij regeling van Onze Minister', 'het door Onze Minister vastgestelde bedrag'): ook een delegatie (M01 h.4 §14)."@nl ;
+    skos:prefLabel "Vastgesteld bij regeling"@nl ;
+    jas:codeWaarde "DELEGATION_ASSIGNMENT" .
+
 <urn:jas-ns:code:DELEGATION_DESIGNATION> a jas:Detectiecode ;
     skos:definition "Lagere regelgeving moet gevallen of bedragen aanwijzen of bepalen."@nl ;
     skos:prefLabel "Aan te wijzen bij regeling"@nl ;
@@ -1365,10 +1398,20 @@
     skos:prefLabel "Percentage"@nl ;
     jas:codeWaarde "PERCENTAGE" .
 
+<urn:jas-ns:code:RELATIVE_PRONOUN_OBJECT> a jas:Detectiecode ;
+    skos:definition "'Hetgeen' of 'datgene wat' wijst een voorwerp aan (H2:37)."@nl ;
+    skos:prefLabel "Betrekkelijk voornaamwoord voor een voorwerp"@nl ;
+    jas:codeWaarde "RELATIVE_PRONOUN_OBJECT" .
+
 <urn:jas-ns:code:ROLE_NOUN> a jas:Detectiecode ;
     skos:definition "Een woord uit de lijst van rollen en instanties (de ontvanger, de inspecteur, Onze Minister)."@nl ;
     skos:prefLabel "Rol of instantie"@nl ;
     jas:codeWaarde "ROLE_NOUN" .
+
+<urn:jas-ns:code:SPECIALISATION_RULE> a jas:Detectiecode ;
+    skos:definition "'X zijn de Y die …': de regel bepaalt wie of wat tot een groep hoort (H2:71; M01 h.4 §6)."@nl ;
+    skos:prefLabel "Specialisatie"@nl ;
+    jas:codeWaarde "SPECIALISATION_RULE" .
 
 <urn:jas-ns:code:TEMPORAL_ADVERB> a jas:Detectiecode ;
     skos:definition "'Spoedig', 'onverwijld': een bijwoord van tijd."@nl ;
@@ -1414,6 +1457,11 @@
     skos:definition "Een duur eerder of later, eventueel telkens herhaald; het referentiepunt blijft te beoordelen."@nl ;
     skos:prefLabel "Relatieve of herhaalde termijn"@nl ;
     jas:codeWaarde "TEMPORAL_RECURRENCE" .
+
+<urn:jas-ns:code:TEMPORAL_REFERENCE_POINT> a jas:Detectiecode ;
+    skos:definition "Een omschrijving die een datum beschrijft: het einde van het kalenderjaar, de eerste maandag van de maand (H2:109; M01 h.4 §12)."@nl ;
+    skos:prefLabel "Peilmoment"@nl ;
+    jas:codeWaarde "TEMPORAL_REFERENCE_POINT" .
 
 <urn:jas-ns:code:TEMPORAL_RELATIVE_PERIOD> a jas:Detectiecode ;
     skos:definition "Een periode ten opzichte van iets anders: 'de eerste veertien dagen'."@nl ;
@@ -1494,19 +1542,6 @@
     jas:uitdrukkingswijze "Verplichte delegatie: ‘bij (of krachtens) algemene maatregel van bestuur / bij ministeriële regeling worden regels gesteld (…)’. Facultatieve bevoegdheid: ‘kunnen regels worden gesteld’. Bij ‘bij of krachtens’ kan subdelegatie plaatsvinden."@nl ;
     jas:volgorde 11 .
 
-<urn:jas-ns:klasse:Rechtsobject> a skos:Concept,
-        jas:Klasse ;
-    dcterms:source "omschrijving H2:35",
-        "uitdrukkingswijze H2:37",
-        "vraag H2:36" ;
-    skos:definition "Een rechtsobject is het voorwerp van een rechtsbetrekking en/of rechtsfeit. Een rechtsobject kan zowel een fysieke (bijvoorbeeld een personenauto of een huis) als een niet-fysieke verschijningsvorm (bijvoorbeeld medische zorg) hebben."@nl ;
-    skos:inScheme <urn:jas-ns:schema:jas-1.0.10> ;
-    skos:prefLabel "Rechtsobject"@nl ;
-    skos:topConceptOf <urn:jas-ns:schema:jas-1.0.10> ;
-    jas:herkenningsvraag "Wat is het voorwerp van een recht of plicht? Waar is het rechtssubject eigenaar of houder van? Waar heeft een waarde betrekking op? Waarover is iets verschuldigd?"@nl ;
-    jas:uitdrukkingswijze "Te herkennen aan een zelfstandig naamwoord waarmee het voorwerp van een recht of plicht wordt omschreven, bijvoorbeeld een studie, een woning of een dienstbetrekking. Ook een aanwijzend of betrekkelijk voornaamwoord kan wijzen op een rechtsobject, bijvoorbeeld ‘dat’, ‘hetgeen’ en ‘welk(e)’."@nl ;
-    jas:volgorde 1 .
-
 <urn:jas-ns:klasse:Voorwaarde> a skos:Concept,
         jas:Klasse ;
     dcterms:source "omschrijving H2:62",
@@ -1519,6 +1554,19 @@
     jas:herkenningsvraag "Welke eisen worden gesteld aan een rechtssubject, een rechtsobject, een rechtsbetrekking of een rechtsfeit? Onder welke omstandigheden geldt een waarde bij een rechtsobject?"@nl ;
     jas:uitdrukkingswijze "Te herkennen aan een voorwaardelijke bijzin, in de meeste gevallen ingeleid door een voegwoord zoals ‘indien’, ‘als’, ‘tenzij’, ‘mits’ of een combinatie van woorden, zoals ‘met dien verstande dat’ of ‘met uitzondering van’. Ook kan een voorwaarde afgeleid worden uit een bijwoord bij een werkwoord, zoals ‘schriftelijk’ of ‘elektronisch’. Voorwaarden kunnen enkelvoudig of samengesteld zijn: een samengestelde voorwaarde bestaat uit verschillende eisen die alle vervuld moeten zijn (cumulatief) of waarvan er één vervuld moet zijn (alternatief)."@nl ;
     jas:volgorde 4 .
+
+<urn:jas-ns:klasse:Rechtsobject> a skos:Concept,
+        jas:Klasse ;
+    dcterms:source "omschrijving H2:35",
+        "uitdrukkingswijze H2:37",
+        "vraag H2:36" ;
+    skos:definition "Een rechtsobject is het voorwerp van een rechtsbetrekking en/of rechtsfeit. Een rechtsobject kan zowel een fysieke (bijvoorbeeld een personenauto of een huis) als een niet-fysieke verschijningsvorm (bijvoorbeeld medische zorg) hebben."@nl ;
+    skos:inScheme <urn:jas-ns:schema:jas-1.0.10> ;
+    skos:prefLabel "Rechtsobject"@nl ;
+    skos:topConceptOf <urn:jas-ns:schema:jas-1.0.10> ;
+    jas:herkenningsvraag "Wat is het voorwerp van een recht of plicht? Waar is het rechtssubject eigenaar of houder van? Waar heeft een waarde betrekking op? Waarover is iets verschuldigd?"@nl ;
+    jas:uitdrukkingswijze "Te herkennen aan een zelfstandig naamwoord waarmee het voorwerp van een recht of plicht wordt omschreven, bijvoorbeeld een studie, een woning of een dienstbetrekking. Ook een aanwijzend of betrekkelijk voornaamwoord kan wijzen op een rechtsobject, bijvoorbeeld ‘dat’, ‘hetgeen’ en ‘welk(e)’."@nl ;
+    jas:volgorde 1 .
 
 <urn:jas-ns:klasse:Rechtssubject> a skos:Concept,
         jas:Klasse ;
@@ -1628,5 +1676,5 @@
     dcterms:source "docs/wetsanalyse/wetsanalyse-rijk/H2-JAS.md" ;
     skos:prefLabel "Juridisch Analyseschema"@nl ;
     jas:jasVersie "1.0.10" ;
-    jas:vocabulaireVersie "24778175ee6e" .
+    jas:vocabulaireVersie "a7f5e1a0aff3" .
 

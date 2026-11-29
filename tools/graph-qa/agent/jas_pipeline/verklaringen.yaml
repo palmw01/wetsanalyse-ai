@@ -16,7 +16,7 @@ detectie:
   TEMPORAL_DESCRIPTION: {naam: "Beschreven datum", uitleg: "Een dag of tijdstip met een beperkende omschrijving; de omschrijving hoort bij het fragment."}
   CONDITIONAL_ELLIPSIS: {naam: "Verkorte voorwaarde", uitleg: "Een nominale bepaling zoals bij afwijkende omstandigheden begrenst de bijbehorende uitspraak."}
   LEGAL_EFFECT_PREDICATE: {naam: "Rechtsgevolg in de norm", uitleg: "Het normsegment noemt een rechtsgevolg (ontstaan, vervallen, verschuldigd, invorderbaar …); pas dan is Rechtsfeit een hypothese."}
-  TEMPORAL_KERNEL: {naam: "Kern van dezelfde tijdsfunctie", uitleg: "Deze exacte korte grens is als kern van een langere tijdsaanduiding geregistreerd. Het bewijs blijft herleidbaar."}
+  TEMPORAL_KERNEL: {naam: "Kern van dezelfde tijdsfunctie", uitleg: "Deze exacte korte grens is als kern van een langere tijdsaanduiding geregistreerd. Het bewijs blijft herleidbaar. Valt de termijn in een afleidingsregel, of staat er een operator in, dan is de kern de duur van de regel en blijft zij een eigen element."}
   TEMPORAL_MONTH: {naam: "Benoemde maand", uitleg: "Een maand in een temporele bepaling, zonder een ontbrekend jaar aan te vullen."}
   TEMPORAL_RECURRENCE: {naam: "Relatieve of herhaalde termijn", uitleg: "Een duur eerder of later, eventueel telkens herhaald; het referentiepunt blijft te beoordelen."}
   # vaste patronen (detectoren/regels/*.yaml)
@@ -40,16 +40,20 @@ detectie:
   LOCATION_NAME: {naam: "Plaatsnaam", uitleg: "Een gemeente, provincie of land uit de lijst van bekende namen."}
   LOCATION_DESCRIPTION: {naam: "Gebiedsomschrijving", uitleg: "Een omschreven gebied, zoals 'een lidstaat van de Europese Unie'."}
   ROLE_NOUN: {naam: "Rol of instantie", uitleg: "Een woord uit de lijst van rollen en instanties (de ontvanger, de inspecteur, Onze Minister)."}
+  RELATIVE_PRONOUN_OBJECT: {naam: "Betrekkelijk voornaamwoord voor een voorwerp", uitleg: "'Hetgeen' of 'datgene wat' wijst een voorwerp aan (H2:37)."}
   DELEGATION_DESIGNATION: {naam: "Aan te wijzen bij regeling", uitleg: "Lagere regelgeving moet gevallen of bedragen aanwijzen of bepalen."}
+  DELEGATION_ASSIGNMENT: {naam: "Vastgesteld bij regeling", uitleg: "Lagere regelgeving stelt iets vast zonder dat er 'regels gesteld' staat ('wordt vastgesteld bij regeling van Onze Minister', 'het door Onze Minister vastgestelde bedrag'): ook een delegatie (M01 h.4 §14)."}
   DELEGATION_FILLING: {naam: "Aanwijzing op grond van een wet", uitleg: "Deze bepaling wijst aan wat de hogere regeling aan haar overliet."}
   APPLICABILITY_RULE: {naam: "Toepasselijkheidsregel", uitleg: "'Is (niet / overeenkomstig) van toepassing', 'geldt voor': de bepaling zegt welke regel geldt, een beslisregel; de verwezen bepaling is het doel van de relatie toepassing."}
   LEGAL_EQUATION: {naam: "Gelijkstelling", uitleg: "De bepaling stelt het een met het ander gelijk: geldt als, wordt aangemerkt als."}
   CALCULATION_RATIO: {naam: "Verhouding of som", uitleg: "De uitkomst volgt uit een verhouding of optelling van andere waarden."}
+  SPECIALISATION_RULE: {naam: "Specialisatie", uitleg: "'X zijn de Y die …': de regel bepaalt wie of wat tot een groep hoort (H2:71; M01 h.4 §6)."}
   PARTY_NP: {naam: "Mogelijke partij", uitleg: "Een naamwoordgroep die een partij kan aanduiden: een woord voor een organisatie of persoon, een eigennaam of het handelend voorwerp."}
   TEMPORAL_DATE: {naam: "Datum", uitleg: "Een concrete datum."}
   TEMPORAL_DURATION: {naam: "Termijn", uitleg: "Een duur, zoals 'zes weken na de dagtekening'."}
   TEMPORAL_RELATIVE_PERIOD: {naam: "Relatieve periode", uitleg: "Een periode ten opzichte van iets anders: 'de eerste veertien dagen'."}
   TEMPORAL_PERIOD_NOUN: {naam: "Periodewoord", uitleg: "Een woord dat een periode aanduidt: kalenderjaar, berekeningsjaar, tijdvak."}
+  TEMPORAL_REFERENCE_POINT: {naam: "Peilmoment", uitleg: "Een omschrijving die een datum beschrijft: het einde van het kalenderjaar, de eerste maandag van de maand (H2:109; M01 h.4 §12)."}
   TEMPORAL_PERIOD_OF: {naam: "Periode van", uitleg: "'De periode van drie jaren': een benoemde periode."}
   TEMPORAL_TERM: {naam: "Termijn als referent", uitleg: "'De termijn, bedoeld in het eerste lid', 'gedurende de genoemde termijn': een tijdvak waarvan de duur elders staat; een Tijdsaanduiding, geen variabele."}
   TEMPORAL_DEADLINE: {naam: "Uiterste moment", uitleg: "'Uiterlijk bij de bekendmaking van …': het laatste moment, bepaald door een gebeurtenis; een Tijdsaanduiding."}

@@ -144,6 +144,10 @@
       "naam": "Begripsbepaling (zin)",
       "uitleg": "'In deze wet wordt verstaan onder X: …'."
     },
+    "DELEGATION_ASSIGNMENT": {
+      "naam": "Vastgesteld bij regeling",
+      "uitleg": "Lagere regelgeving stelt iets vast zonder dat er 'regels gesteld' staat ('wordt vastgesteld bij regeling van Onze Minister', 'het door Onze Minister vastgestelde bedrag'): ook een delegatie (M01 h.4 §14)."
+    },
     "DELEGATION_DESIGNATION": {
       "naam": "Aan te wijzen bij regeling",
       "uitleg": "Lagere regelgeving moet gevallen of bedragen aanwijzen of bepalen."
@@ -268,6 +272,10 @@
       "naam": "Eigenschap",
       "uitleg": "'De hoogte van', 'het bedrag van', 'de betalingstermijn': een naamwoordgroep die een eigenschap of grootheid noemt."
     },
+    "RELATIVE_PRONOUN_OBJECT": {
+      "naam": "Betrekkelijk voornaamwoord voor een voorwerp",
+      "uitleg": "'Hetgeen' of 'datgene wat' wijst een voorwerp aan (H2:37)."
+    },
     "RESTRICTIVE_RELATIVE": {
       "naam": "Beperkende bijzin",
       "uitleg": "Een betrekkelijke bijzin die de groep beperkt ('die …', 'waarvan …') – vaak een voorwaarde."
@@ -275,6 +283,10 @@
     "ROLE_NOUN": {
       "naam": "Rol of instantie",
       "uitleg": "Een woord uit de lijst van rollen en instanties (de ontvanger, de inspecteur, Onze Minister)."
+    },
+    "SPECIALISATION_RULE": {
+      "naam": "Specialisatie",
+      "uitleg": "'X zijn de Y die …': de regel bepaalt wie of wat tot een groep hoort (H2:71; M01 h.4 §6)."
     },
     "STATE_PROPERTY": {
       "naam": "Toestand als uitvoer",
@@ -306,7 +318,7 @@
     },
     "TEMPORAL_KERNEL": {
       "naam": "Kern van dezelfde tijdsfunctie",
-      "uitleg": "Deze exacte korte grens is als kern van een langere tijdsaanduiding geregistreerd. Het bewijs blijft herleidbaar."
+      "uitleg": "Deze exacte korte grens is als kern van een langere tijdsaanduiding geregistreerd. Het bewijs blijft herleidbaar. Valt de termijn in een afleidingsregel, of staat er een operator in, dan is de kern de duur van de regel en blijft zij een eigen element."
     },
     "TEMPORAL_MOMENT": {
       "naam": "Tijdstip",
@@ -327,6 +339,10 @@
     "TEMPORAL_RECURRENCE": {
       "naam": "Relatieve of herhaalde termijn",
       "uitleg": "Een duur eerder of later, eventueel telkens herhaald; het referentiepunt blijft te beoordelen."
+    },
+    "TEMPORAL_REFERENCE_POINT": {
+      "naam": "Peilmoment",
+      "uitleg": "Een omschrijving die een datum beschrijft: het einde van het kalenderjaar, de eerste maandag van de maand (H2:109; M01 h.4 §12)."
     },
     "TEMPORAL_RELATIVE_PERIOD": {
       "naam": "Relatieve periode",
@@ -660,6 +676,13 @@
       "soort": "detector",
       "uitleg": "De bepaling stelt het een met het ander gelijk: geldt als, wordt aangemerkt als."
     },
+    "jas.afleiding.specialisatie": {
+      "bron": "H2:71",
+      "code": "SPECIALISATION_RULE",
+      "naam": "Specialisatie",
+      "soort": "detector",
+      "uitleg": "'X zijn de Y die …': de regel bepaalt wie of wat tot een groep hoort (H2:71; M01 h.4 §6)."
+    },
     "jas.afleiding.van_toepassing": {
       "bron": "H2:71",
       "code": "APPLICABILITY_RULE",
@@ -715,6 +738,20 @@
       "naam": "Delegatieformule",
       "soort": "detector",
       "uitleg": "'Bij of krachtens … worden regels gesteld': de vaste vorm waarmee de wet een bevoegdheid delegeert."
+    },
+    "jas.delegatie.vaststelling_bij_regeling": {
+      "bron": "H2:125",
+      "code": "DELEGATION_ASSIGNMENT",
+      "naam": "Vastgesteld bij regeling",
+      "soort": "detector",
+      "uitleg": "Lagere regelgeving stelt iets vast zonder dat er 'regels gesteld' staat ('wordt vastgesteld bij regeling van Onze Minister', 'het door Onze Minister vastgestelde bedrag'): ook een delegatie (M01 h.4 §14)."
+    },
+    "jas.object.betrekkelijk": {
+      "bron": "H2:37",
+      "code": "RELATIVE_PRONOUN_OBJECT",
+      "naam": "Betrekkelijk voornaamwoord voor een voorwerp",
+      "soort": "detector",
+      "uitleg": "'Hetgeen' of 'datgene wat' wijst een voorwerp aan (H2:37)."
     },
     "jas.operator.cumulatie": {
       "bron": "H2:98",
@@ -834,6 +871,13 @@
       "naam": "Benoemde maand",
       "soort": "detector",
       "uitleg": "Een maand in een temporele bepaling, zonder een ontbrekend jaar aan te vullen."
+    },
+    "jas.tijd.peilmoment": {
+      "bron": "H2:109",
+      "code": "TEMPORAL_REFERENCE_POINT",
+      "naam": "Peilmoment",
+      "soort": "detector",
+      "uitleg": "Een omschrijving die een datum beschrijft: het einde van het kalenderjaar, de eerste maandag van de maand (H2:109; M01 h.4 §12)."
     },
     "jas.tijd.periode_van": {
       "bron": "H2:109",
@@ -1109,5 +1153,5 @@
       "uitleg": "Waarschuwing: hetzelfde fragment kreeg twee klassen."
     }
   },
-  "vocabulaire_versie": "24778175ee6e"
+  "vocabulaire_versie": "a7f5e1a0aff3"
 }
