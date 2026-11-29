@@ -729,7 +729,9 @@ bruikbaar is.
 - **`tools/__init__.py`** – `TOOLS` (33 declaraties: 21 graaftools, de vier annotatieleestools uit
   `tools/annotatie_tools.py`, de twee begrippenleestools uit `tools/begrip_tools.py`, de twee Kamerstuktools uit
   `tools/kamerstuk_tools.py`, de twee bekendmakingtools uit `tools/bekendmaking_tools.py` en de twee Rechtspraaktools uit `tools/rechtspraak_tools.py`), `anthropic_schemas(only=)` en `dispatch()` (vangt
-  `ValueError`/`MCPError`/`KeyError` als tekst). Een tool met `needs_settings` krijgt `settings` mee.
+  `ValueError`/`MCPError`/`KeyError` als tekst, met de code tussen haken: "Fout bij tool 'x' [ongeldige_invoer]: …";
+  `tekstfoutcode` maakt er de `foutcode` van het event van, zodat een fout nooit een lege code draagt). Een tool met
+  `needs_settings` krijgt `settings` mee.
   `tools/jas_tools.py` (`JAS_TOOLS`): `jas_klasse_opvragen`, alleen in het profiel `duiding`. Hij geeft de bronvelden
   van een klasse uit `jas_klassen.py` en de toelichting uit de skill (subklassen, samenhang, afbakening) uit
   `agent/jas_toelichting.py`; die genereert `genereer_jas_klassen.py` apart, zodat de annotatieketen dezelfde
@@ -980,7 +982,7 @@ bruikbaar is.
   lidwoord), wat de graaf bij naam kent valt af, de rest opgezocht bij de zoekdienst (exacte titel, of één regeling met die
   afkorting). In `supervisie._kies`: een dubbelzinnige afkorting is een vraag terug zonder model (`_keuze_regeling`), een
   genoemd artikel in een nieuw gesprek leest de code vooraf (`bron_lezen`), en na een modelkeuze komt het in het plan
-  (`plan_regel`) en `bron_lezen`. Noemt het **antwoord** een regeling buiten de graaf die de vraag niet noemde, en ziet de controle haar als bewering, dan zoekt de correctie haar met dezelfde herkenning op en geeft het BWB-id en de leestool mee (`antwoord._regelingen_buiten_graaf`; acceptatie 28 nov 2026, box 3: "ik kan die regelingen niet opzoeken" met de connector aan). Een titel die de vorm te kort knipt ("Overbruggingswet" uit "Overbruggingswet box 3") vindt de regeling waarvan de hele titel in de tekst staat, als dat er één is. Annoteren (`nodes/annotatie._niet_in_graaf`) en opnemen in een werkgebied
+  (`plan_regel`) en `bron_lezen`. Noemt het **antwoord** een regeling buiten de graaf die de vraag niet noemde, en ziet de controle haar als bewering, dan zoekt de correctie haar met dezelfde herkenning op en geeft het BWB-id en de leestool mee (`antwoord._regelingen_buiten_graaf`; acceptatie 28 nov 2026, box 3: "ik kan die regelingen niet opzoeken" met de connector aan). Een titel die de vorm te kort knipt ("Overbruggingswet" uit "Overbruggingswet box 3") vindt de regeling waarvan de hele titel in de tekst staat, als dat er één is. Staat de regeling in de graaf maar het gevraagde artikel niet (of, zonder artikel, geen enkele tekst), dan blokkeert de graaf deze bron niet (`_leest_de_graaf_niet`, `q_leesbaar`): anders wijzen twee tools naar elkaar. Annoteren (`nodes/annotatie._niet_in_graaf`) en opnemen in een werkgebied
   (`bronselectie.NIET_IN_GRAAF`) zeggen dat het pas na een import kan. Tests met opnames van overheid.nl
   (`tests/fixtures/bwb_live/`, `WETGEVING_OPNEMEN=1`): `tests/connectors/test_wetgeving_tools.py`, `tests/routes/test_buiten_graaf.py` en de
   vragenset `tests/evals/test_wetgeving_live_vragenset.py`; live `tests/connectors/test_wetgeving_live_live.py`.
@@ -1146,14 +1148,17 @@ hier vandaan maar uit `bronmodel.resolve` (zie §*De annotatieketen*).
   `ORDER BY ?o` is lexicaal) – en `get_bepaling` de subdivisies, numeriek gesorteerd. Past het niet,
   dan gaat `vervolg` verder bij de eerstvolgende eenheid; een lid of onderdeel wordt nooit
   doorgeknipt. De gegevens van de bepaling zelf (tekst, jci) staan één keer apart in het resultaat.
-- **Decimale nummers ("25.1") lopen via `get_bepaling`** (op `bwb:nummer` binnen de regeling), want
-  `artikel_iri` weigert een punt. `bwb:tekst` is daar optioneel: veel bepalingen hebben alleen
+- **Decimale nummers ("25.1") van een beleidsregel lopen via `get_bepaling`** (op `bwb:nummer` binnen de regeling): een
+  divisie heeft geen artikel-IRI. Een artikel met een punt ("5.1", "10.6ter" in de Wet IB 2001) of een Romeins nummer
+  ("I", "Ia" in een wijzigingswet) neemt `artikel_iri` wel aan (`_ART_IRI_RE`), want de importer schrijft `…:artikel:5.1`;
+  een artikel dat de graaf niet kent, is in `get_artikel`/`get_lid` `niet_gevonden` met `get_bepaling` als alternatief
+  (`?bestaat`), nooit een leeg `ok` (rooktest acceptatie 29 nov 2026). `bwb:tekst` is daar optioneel: veel bepalingen hebben alleen
   onderdelen of subdivisies.
 - **Een bepaling kan een container zijn.** Een circulaire heeft `heeftDivisie`/`heeftArtikel`
   (subdivisies) náást `heeftOnderdeel` (de opsomming ván één divisie). `get_bepaling` noemt de
   subdivisies met het begin van hun tekst, zodat het model ziet dát er inhoud is. Een **heel getal**
   bij een beleidsregel heeft wél een `:artikel:`-IRI.
-- **`_NUMMER_VRIJ_RE` staat letters op elk segment toe** ("7a.1", "22bis.1", "73.3a.2") – anders
+- **`_NUMMER_VRIJ_RE` staat letters op elk segment toe, en een Romeins eerste segment** ("7a.1", "22bis.1", "73.3a.2") – anders
   worden bestaande bepalingen als tikfout geweigerd.
 - **Een divisie is geen artikel.** `aanduiding_in_woorden` maakt "art. 9 lid 1" of "bepaling 25, 25.1"
   op grond van het knooptype, niet uit het nummer.

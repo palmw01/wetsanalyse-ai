@@ -119,6 +119,8 @@ GEVALLEN: list[tuple[str, str]] = [
     ("tools.begrip_tools.q_begrippen", begrip_tools.q_begrippen("bestuurder", ["onderzocht"], "wg", 10)),
     ("tools.__init__._q_regeling_bestaat", _tools._q_regeling_bestaat(IW)),
     ("tools.wetgeving_tools.q_in_graaf", wetgeving_tools.q_in_graaf([IW, "BWBR0015703"])),
+    ("tools.wetgeving_tools.q_leesbaar", wetgeving_tools.q_leesbaar("BWBR0047702", 'I"a')),
+    ("tools.wetgeving_tools.q_leesbaar+tekst", wetgeving_tools.q_leesbaar("BWBR0047702")),
     ("adapters.kennisgroepen_bron.q_pagina", kgb.q_pagina(kgb.Zoekvraag(woorden=("reisbureau",)), 0, 25)),
     ("adapters.kennisgroepen_bron.q_pagina+alles", kgb.q_pagina(KG_ALLES, 25, 25)),
     ("adapters.kennisgroepen_bron.q_pagina+status_alle", kgb.q_pagina(kgb.Zoekvraag(status="alle", volgorde="oudste"), 0, 5)),

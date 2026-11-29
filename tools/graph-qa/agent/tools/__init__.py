@@ -58,6 +58,24 @@ _STR = {"type": "string"}
 # Handlers
 # ------------------------------------------------------------------
 
+#: Een fout van `dispatch` als tekst draagt haar code tussen haken: "Fout bij tool 'get_artikel' [ongeldige_invoer]: …".
+#: `tool_execution` leest hem als foutcode (`tekstfoutcode`); zonder code was een fout in het event niet te diagnosticeren
+#: (rooktest acceptatie 29 nov 2026: `get_artikel` op de Wet IB 2001, status error, foutcode leeg).
+_TEKSTFOUT_RE = re.compile(r"^Fout bij tool '[^']*' \[(?P<code>[a-z_]+)\]")
+
+
+def _tekstfout(name: str, code: str) -> str:
+    return f"Fout bij tool '{name}' [{code}]"
+
+
+def tekstfoutcode(raw: str) -> str:
+    """De code van een tekstfout van `dispatch`, of "tool_fout" voor een tekstfout zonder code (van elders)."""
+    if not raw.startswith("Fout bij tool"):
+        return ""
+    m = _TEKSTFOUT_RE.match(raw)
+    return m.group("code") if m else "tool_fout"
+
+
 def _aanduiding(a: dict[str, Any]) -> str:
     """Het artikelnummer óf het decimale bepaling-nummer – wat de aanroeper ook meegaf.
 
@@ -205,10 +223,27 @@ def _niet_in_graaf(g: GraphPort, bwb_id: str, lezen: dict[str, Any]) -> str | No
                                     "args": {"bwb_id": bwb_id, **lezen}})
 
 
+def _bestaat_niet(rijen: list[dict[str, Any]]) -> bool:
+    """Zegt de graaf dat de bepaling er niet is? Alleen een expliciete `false`: een antwoord zonder de vlag (een oudere
+    vorm, een nep-graaf) is geen bewijs."""
+    return bool(rijen) and all(str(r.get("bestaat", "")).lower() == "false" for r in rijen)
+
+
+def _niet_gevonden(a: dict[str, Any], wat: str) -> str:
+    """Een artikel of lid dat de graaf niet kent: een fout met de weg die wel kan, nooit een leeg resultaat dat lijkt
+    alsof de bepaling geen tekst heeft. Een decimaal nummer kan een divisie van een beleidsregel zijn (Leidraad 25.1)."""
+    return fout("niet_gevonden", (
+        f"{wat} staat niet in de kennisgraaf onder {a['bwb_id']}. Is het een bepaling met een decimaal nummer van een "
+        "beleidsregel, lees haar dan met get_bepaling; zoek anders het nummer met inhoudsopgave of search_wetgeving."),
+        alternatief={"tool": "get_bepaling", "args": {"bwb_id": a["bwb_id"], "nummer": a["artikel"]}})
+
+
 def _h_get_artikel(g: GraphPort, a: dict[str, Any]) -> str:
     rijen = parse_select(g.sparql(queries.get_artikel(a["bwb_id"], a["artikel"])))
     if not rijen and (weg := _niet_in_graaf(g, a["bwb_id"], {"artikel": a["artikel"]})):
         return weg
+    if _bestaat_niet(rijen):
+        return _niet_in_graaf(g, a["bwb_id"], {"artikel": a["artikel"]}) or _niet_gevonden(a, f"Artikel {a['artikel']}")
     kop = rijen[0] if rijen else {}
     artikel = {"iri": queries.artikel_iri(a["bwb_id"], a["artikel"]), "tekst": kop.get("tekst", ""), "jci": kop.get("jci", ""),
                **_werking(kop)}
@@ -232,6 +267,9 @@ def _h_get_lid(g: GraphPort, a: dict[str, Any]) -> str:
     rijen = parse_select(g.sparql(queries.get_lid(a["bwb_id"], a["artikel"], a["lid"])))
     if not rijen and (weg := _niet_in_graaf(g, a["bwb_id"], {"artikel": a["artikel"], "lid": a["lid"]})):
         return weg
+    if _bestaat_niet(rijen):
+        return (_niet_in_graaf(g, a["bwb_id"], {"artikel": a["artikel"], "lid": a["lid"]})
+                or _niet_gevonden(a, f"Artikel {a['artikel']}, lid {a['lid']}"))
     kop = rijen[0] if rijen else {}
     lid = {"iri": queries.lid_iri(a["bwb_id"], a["artikel"], a["lid"]), "nummer": kop.get("nummer", ""),
            "tekst": kop.get("tekst", ""), "jci": kop.get("jci", ""), **_werking(kop)}
@@ -1147,19 +1185,21 @@ def dispatch(name: str, graph: GraphPort, args: dict[str, Any] | None, settings:
                 extra={"graaf_weg": True, "tool": name, "fout": str(exc)[:200]},
             )
             return (
-                f"Fout bij tool '{name}': de kennisgraaf is op dit moment niet beschikbaar — de "
+                f"{_tekstfout(name, 'graaf_weg')}: de kennisgraaf is op dit moment niet beschikbaar — de "
                 "repository ontbreekt. Dat gebeurt na een herstart van de graafdatabase; hij wordt "
                 "automatisch opnieuw gevuld en is doorgaans binnen een kwartier terug. Beantwoord "
                 "de vraag NIET uit eigen kennis; meld dit en stel voor het straks opnieuw te "
                 "proberen."
             )
-        # Verwachte fouten (ongeldig argument, MCP-fout, ontbrekende sleutel): als tekst teruggeven.
-        return f"Fout bij tool '{name}': {exc}"
+        # Verwachte fouten (ongeldig argument, MCP-fout, ontbrekende sleutel): als tekst teruggeven, met een code.
+        code = "graaf_fout" if isinstance(exc, MCPError) else "ontbrekend_argument" if isinstance(exc, KeyError) \
+            else "ongeldige_invoer"
+        return f"{_tekstfout(name, code)}: {exc}"
     except httpx.HTTPError as exc:
         # Transport-/statusfout naar de graaf (timeout, connection-reset): NIET de hele beurt breken —
         # geef 'm als tool-resultaat terug zodat de agent kan herstellen/rapporteren.
         logger.warning("tool '%s' netwerkfout naar de graaf", name, exc_info=True)
-        return f"Fout bij tool '{name}': de kennisgraaf was tijdelijk onbereikbaar ({type(exc).__name__})."
+        return f"{_tekstfout(name, 'graaf_onbereikbaar')}: de kennisgraaf was tijdelijk onbereikbaar ({type(exc).__name__})."
     except Exception as exc:  # noqa: BLE001 – vangnet: nooit de agent-beurt laten crashen op een tool
         logger.error("tool '%s' onverwachte fout", name, exc_info=True)
-        return f"Fout bij tool '{name}': {exc}"
+        return f"{_tekstfout(name, 'tool_mislukt')}: {exc}"
