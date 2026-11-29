@@ -1,15 +1,15 @@
 # Gegenereerd uit de wetsanalyse-skill; niet handmatig bewerken.
 # Draai scripts/genereer_jas_klassen.py.
-PAKKET = {'bronbestanden': {'SKILL.md': 'f93633fc990b075c0b1de92fdb5f321d13c25c111d21f46e3accbbe633976309',
+PAKKET = {'bronbestanden': {'SKILL.md': '45e67e43561a1559451675008fad8ba668823aaea088cbc1b59657a7d35adbe7',
                    'agentrollen.json': 'a87a8bc9a2c6cb16a46fa33150f32cc83f1f2a47c1f0e01184f38a8b7c5994fa',
                    'contenttoets/SKILL.md': '3f9b8fd878e98d7c765143ef66419a99a82ad340f5762f6d3bf396610bac1756',
                    'contenttoets/agentrollen.json': '75a21f94f4ff6c7ed9d228c1e92fcb0d7a578aa1de5bc64d6a07b371de002082',
                    'contenttoets/references/agentrollen.md': 'ffebe30fa08efa1f5d212542d806189ad5387149f10b1722a733e9d9a55539b1',
                    'contenttoets/references/bronnen.md': '04f9fe22cf049b18bc8d09a57ce78b38850d5f6395e03736ed20377fabe013f6',
                    'references/agentrollen.md': '26e1550d15e59ed7fa2c7910b09337cb7e8aa7d476a80d8990a9d8e4cef5564f',
-                   'references/bronnen.md': 'ab5d92391edce2613217efc77e829f14ac93745c8d914bb0404820d176b84852',
+                   'references/bronnen.md': '501a86d618ba6161fd0d7d8bec08ec4f6ed671543df2ebfcaac661da9624c0ac',
                    'references/deelvragen-en-bronnen.md': '480d3ff17a613799e4f1cc380488e2c47d60bd1babe9256f85ba75c205c17490',
-                   'references/jas-klassen-referentie.md': '7e02481953ff545b322f5f46e7a598ef8f663c73de2749ef7c7b0d50290f583d',
+                   'references/jas-klassen-referentie.md': '0b880464b31038ca168f0cfbceb935c9b110f87113987665a863f3557389a1a7',
                    'references/nl-sbb-en-b1.md': 'ceeb1110d57ed267ef04fe4289ae701562290689525b14c9783908dcb3575411',
                    'wetsuitvoering/BRON.md': '1860919287fd49783ead620f664ffc5abe302ffdcdcc62b78138f0d1b31a1a31',
                    'wetsuitvoering/SKILL.md': 'ed21ad044b2d0a661a8f5a6fbc19c2f34247d8ac8d732e37ec4d8046c5af2807',
@@ -289,7 +289,7 @@ PAKKET = {'bronbestanden': {'SKILL.md': 'f93633fc990b075c0b1de92fdb5f321d13c25c1
                                     'doelcontract; verricht geen juridische duiding. Gebruik '
                                     'alleen aangetroffen versiegegevens, geen veronderstelde '
                                     'geldigheid.'}},
- 'sha256': '2367632c5024e50f1766f9729e167e26ae5d437c19f359449b46a8e1d6bac2b8',
+ 'sha256': 'edf5d650eb4536a43795ab87c2884c9ffbc9a27601ea0449dacffb51a72d922e',
  'skills': {'contenttoets': {'lex': {'beschrijving': 'Toetst een stuk content, zoals een webtekst, '
                                                      'brief of FAQ, op juistheid en volledigheid '
                                                      'tegen de bron: de geldende wet- en '

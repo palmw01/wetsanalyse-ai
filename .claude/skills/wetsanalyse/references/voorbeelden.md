@@ -23,8 +23,10 @@ anders kiezen, en dat is precies waarom alternatieven zichtbaar blijven.
 
 **Ontleding.** Eén normeenheid (N01). Onderwerp: *een belastingaanslag*. Gezegde: *is invorderbaar* (naamwoordelijk:
 een toestand, geen handeling). Geen actor, geen modaliteit, geen ontkenning. De tijdsbepaling *zes weken na de
-dagtekening van het aanslagbiljet* bepaalt wanneer de toestand intreedt. Let op: lid 11 maakt hierop een uitzondering
-(zie voorbeeld 2). Wie alleen lid 1 leest, mist dat.
+dagtekening van het aanslagbiljet* bepaalt wanneer de toestand intreedt. Daarmee leidt de zin iets af: uit de
+dagtekening en de duur volgt het tijdstip, en daaruit of de aanslag invorderbaar is. Dat is een afleidingsregel, met
+*na* als operator die de duur bij de dagtekening telt. Let op: lid 11 maakt hierop een uitzondering (zie voorbeeld 2).
+Wie alleen lid 1 leest, mist dat.
 
 **Markeringslijst.**
 
@@ -33,11 +35,15 @@ dagtekening van het aanslagbiljet* bepaalt wanneer de toestand intreedt. Let op:
 | E01 | Een belastingaanslag is invorderbaar zes weken na de dagtekening van het aanslagbiljet. | Rechtsfeit | Dragende normzin: het verstrijken van de termijn brengt de invorderbaarheid teweeg (tijdsverloop als rechtsfeit). | Rechtsbetrekking, als je invorderbaarheid leest als de bevoegdheid van de ontvanger om in te vorderen; ter beoordeling. |
 | E02 | Een belastingaanslag | Rechtsobject | Het voorwerp waarover de norm gaat. | — |
 | E03 | invorderbaar | Variabele en variabelewaarde | Booleaanse eigenschap van de aanslag (wel of niet invorderbaar). | — |
-| E04 | zes weken na de dagtekening van het aanslagbiljet | Tijdsaanduiding | Subtype *verbijzondert parameter*: de termijn van zes weken is voor iedereen gelijk, maar de functie is temporeel, dus geen tweede markering Parameter. | — |
+| E04 | zes weken na de dagtekening van het aanslagbiljet | Tijdsaanduiding | Subtype *verbijzondert variabele*: het tijdstip dat de afleidingsregel E24 afleidt; het verschilt per aanslagbiljet. | *Verbijzondert parameter* als je de termijn alleen als begrenzing leest, zonder afleidingsregel (zo stond het hier tot 29 nov 2026). |
 | E05 | de dagtekening | Tijdsaanduiding | Subtype *verbijzondert variabele*: een datum die per aanslagbiljet verschilt, het startmoment van de termijn. Tijd gaat voor variabele (H2:107), dus geen markering Variabele; als variabele is zij wel kenmerk van het aanslagbiljet (M01 h.4 §12). | Variabele en variabelewaarde, zoals vóór 24 nov 2026; dat laat de tijdsfunctie weg. |
 | E06 | het aanslagbiljet | Rechtsobject | Het stuk waarop de dagtekening staat. | — |
+| E24 | invorderbaar zes weken na de dagtekening van het aanslagbiljet. | Afleidingsregel | Een beslisregel: uit de dagtekening en de duur volgt het tijdstip waarop de aanslag invorderbaar is. Gemarkeerd met het werkwoordelijke deel en het zinseinde. | — |
+| E25 | zes weken | Tijdsaanduiding | Subtype *verbijzondert parameter*: de duur is een vaste waarde in de regel, voor iedereen gelijk (H2:71). Tijd gaat voor parameter, dus geen markering Parameter. | — |
+| E26 | na | Operator | Telt de duur bij de dagtekening op: een rekenkundige bewerking (H2:98). | — |
 
-E02 tot en met E06 liggen binnen E01: dat is overlap met verschillende functies, geen dubbeling.
+E02 tot en met E06 en E24 tot en met E26 liggen binnen E01: dat is overlap met verschillende functies, geen dubbeling.
+De nummers E24–E26 lopen door na voorbeeld 4, zodat de andere voorbeelden hun nummers houden.
 
 **Samenhang** (zie [relaties](relaties.md); de kolom Type is de code uit de catalogus).
 
@@ -47,6 +53,15 @@ E02 tot en met E06 liggen binnen E01: dat is overlap met verschillende functies,
 | R02 | E03 (variabele) | kenmerk | E02 | Invorderbaar is een eigenschap van de aanslag. |
 | R03 | E01 | tijd | E04 | Wanneer het rechtsfeit intreedt. |
 | R04 | E05 (tijdsaanduiding, verbijzondert variabele) | kenmerk | E06 | De dagtekening is een eigenschap van het aanslagbiljet; een tijdsaanduiding neemt die relatie over van de variabele die zij verbijzondert. |
+| R12 | E24 (afleidingsregel) | uitvoer | E03 | Precies één uitvoer: of de aanslag invorderbaar is. |
+| R13 | E05 | invoer | E24 | Volgnummer 1: het startmoment. |
+| R14 | E25 | invoer | E24 | Volgnummer 2: de duur. |
+| R15 | E26 | operator_in | E24 | De bewerking van de regel. |
+| R16 | E05 | operand | E26 | Volgnummer 1: het startmoment. |
+| R17 | E25 | operand | E26 | Volgnummer 2: de duur; "zes weken voor de dagtekening" zou iets anders zijn. |
+
+R12 tot en met R17 zijn het regelskelet ([relaties](relaties.md), *Het regelskelet*). De nummers lopen door na
+voorbeeld 4.
 
 **De partij die lid 1 niet noemt.** Wie vordert in? Lid 1 zegt het niet. Zoek eerst waar de regeling haar wel noemt
 (de definities, de bepaling die de bevoegdheid toekent) en koppel daaraan. Vind je haar daar, noem haar dan als
@@ -217,7 +232,8 @@ en waar het restant landt, zegt de tekst niet: dat is een open punt (ontbrekend 
 ## Wat de voorbeelden laten zien
 
 - De hele normzin draagt de functie; de onderdelen krijgen daarnaast hun eigen markering.
-- Een termijn is één Tijdsaanduiding, niet ook een Parameter.
+- Een termijn is één Tijdsaanduiding, niet ook een Parameter. Leidt de zin uit de termijn een tijdstip af, dan is er
+  ook een afleidingsregel, met de duur als eigen Tijdsaanduiding en "na" als operator.
 - Een uitzondering in een ander lid hoort bij de analyse van het eerste lid.
 - Een alternatief schrijf je op met reden; je kiest niet stil.
 - Een partij die de tekst niet noemt, maak je expliciet met de bepaling waaruit zij volgt, of je noemt haar onbekend.

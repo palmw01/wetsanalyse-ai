@@ -33,15 +33,16 @@ TOELICHTING: dict[str, dict[str, object]] = {'Rechtssubject': {'samenhang': 'Een
                                     'sanctie maakt een verplichting niet zwak. Bevoegdheid tegenover gehoudenheid — de '
                                     'ene partij kan een rechtshandeling verrichten, de andere is daaraan onderworpen. '
                                     'Gebonden: de bevoegdheid moet worden uitgeoefend als aan de voorwaarden is '
-                                    'voldaan; te herkennen aan de tegenwoordige tijd ("kent toe", "neemt het '
-                                    'besluit"). Discretionair: er is ruimte om haar wel of niet uit te oefenen, of om '
-                                    'af te wegen; te herkennen aan "kan", "naar zijn oordeel", "naar zijn mening" (M01 '
-                                    'h.4 §4.2.2). Immuniteit tegenover geen bevoegdheid — een partij is gevrijwaard '
-                                    'van de bevoegdheid van een ander. Lastig te onderscheiden van een bevoegdheid '
-                                    'onder een voorwaarde: een termijn waarna een bevoegdheid vervalt, is een '
-                                    'voorwaarde in de tijd, geen immuniteit. Laat een onderbouwde immuniteit staan. '
-                                    'Vrijheid tegenover geen aanspraak — een partij mag kiezen, en een ander kan daar '
-                                    'niets tegen inbrengen. Hier horen geen rechtsfeiten bij.',
+                                    'voldaan; te herkennen aan de tegenwoordige tijd ("kent toe", "neemt het besluit") '
+                                    'of aan een werkwoord als "moeten". Discretionair: er is ruimte om haar wel of '
+                                    'niet uit te oefenen, of om af te wegen; te herkennen aan "kan", "naar zijn '
+                                    'oordeel", "naar zijn mening" (M01 h.4 §4.2.2). Immuniteit tegenover geen '
+                                    'bevoegdheid — een partij is gevrijwaard van de bevoegdheid van een ander. Lastig '
+                                    'te onderscheiden van een bevoegdheid onder een voorwaarde: een termijn waarna een '
+                                    'bevoegdheid vervalt, is een voorwaarde in de tijd, geen immuniteit. Laat een '
+                                    'onderbouwde immuniteit staan. Vrijheid tegenover geen aanspraak — een partij mag '
+                                    'kiezen, en een ander kan daar niets tegen inbrengen. Hier horen geen rechtsfeiten '
+                                    'bij.',
                       'samenhang': 'Een rechtsbetrekking heeft altijd twee partijen en een voorwerp, vaak een duur, en '
                                    'ontstaat, wijzigt of eindigt door een rechtsfeit. Loop bij elke rechtsbetrekking '
                                    'na: wie is rechthebbende, wie plichthebbende, wat is het voorwerp, welke '
@@ -92,7 +93,12 @@ TOELICHTING: dict[str, dict[str, object]] = {'Rechtssubject': {'samenhang': 'Een
                                'Afleidingsregel — een regel die bepaalt óf een recht bestaat, is een beslisregel '
                                '(afleidingsregel) met voorwaarden erin. Een losse eis is alleen een voorwaarde.',
                                'Brondefinitie — een definitie bevat vaak eisen ("voor zover …"). Het geheel is de '
-                               'brondefinitie; de eis daarin kan een eigen markering Voorwaarde krijgen.']},
+                               'brondefinitie; de eis daarin kan een eigen markering Voorwaarde krijgen.',
+                               'Tijdsaanduiding — een voorwaarde kan op een tijdsverloop slaan: een handeling moet '
+                               'binnen een termijn plaatsvinden om rechtsgevolg te hebben, of een bevoegdheid vervalt '
+                               'na een termijn (M01 h.4 §4.2.2 Voorwaarden; §3 bij Awb 3:18 en AWR 11). De termijn '
+                               'blijft een Tijdsaanduiding; stelt de tekst haar als eis, dan kan het zinsdeel '
+                               'daarnaast een Voorwaarde zijn.']},
  'Afleidingsregel': {'samenhang': 'Een afleidingsregel heeft altijd precies één uitvoer (een variabele, rechtssubject '
                                   'of rechtsobject), en invoer, operatoren en vaak voorwaarden. In de catalogus: '
                                   'uitvoer, invoer, operator_in, voorwaarde.',
@@ -143,7 +149,9 @@ TOELICHTING: dict[str, dict[str, object]] = {'Rechtssubject': {'samenhang': 'Een
                                                  'duur als "zes weken" is één element Tijdsaanduiding met het subtype '
                                                  'verbijzondert parameter, niet nog eens een Parameter; een los getal '
                                                  'in cijfers erin (de "48" in "binnen 48 uur") is een geneste '
-                                                 'parameterwaarde.',
+                                                 'parameterwaarde. Binnen een afleidingsregel is de duur een vaste '
+                                                 'waarde van de regel (H2:71) en dus een eigen element, als '
+                                                 'Tijdsaanduiding, niet als Parameter.',
                                                  'Operator — "tweemaal" en "de helft van" drukken een bewerking uit: '
                                                  'de operator. Het getal daarin is geen eigen parameter, tenzij de '
                                                  'tekst het als waarde vastlegt.']},
@@ -156,7 +164,13 @@ TOELICHTING: dict[str, dict[str, object]] = {'Rechtssubject': {'samenhang': 'Een
                              'daarbinnen verbindt; beide markeren mag.',
                              'Voorwaarde — de vergelijking is de operator, de hele eis de voorwaarde. Een voegwoord '
                              'dat een voorwaarde inleidt ("indien", "tenzij") is geen operator; "en" tussen twee '
-                             'woorden van één naamwoordgroep ook niet.']},
+                             'woorden van één naamwoordgroep ook niet. "Met uitzondering van" is in een berekening wel '
+                             'een operator: het boek maakt er een aftrekking van ("min"), net als van "wordt niet in '
+                             'aanmerking genomen" (M01 h.6). Buiten een berekening blijft het een signaal van een '
+                             'voorwaarde (H2:64).',
+                             'Tijdsaanduiding — in een regel die een tijdstip afleidt, is het woord dat de duur bij '
+                             'het startmoment telt ("na", "voor", "later") de operator; de duur zelf is een '
+                             'Tijdsaanduiding, geen operator.']},
  'Tijdsaanduiding': {'samenhang': 'Een tijdsaanduiding neemt de relaties over van de klasse die zij verbijzondert. Met '
                                   'verbijzondert parameter mag zij wat een Parameter mag: invoer van een regel, '
                                   'operand, en de plek waar een parameterwaarde hoort (waarde). Met verbijzondert '

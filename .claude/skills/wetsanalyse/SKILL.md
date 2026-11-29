@@ -161,9 +161,12 @@ uitdrukkingswijze geeft. De JAS-tabel telt zestien rijen; drie paren zijn hier �
 
 **Samenloop.** Een fragment mag meer markeringen hebben als ze verschillende functies dragen. Er is geen regel
 "de diepste klasse wint". Eén voorrang geldt wel: bij dezelfde functie gaan tijd en plaats voor variabele en
-parameter. Een duur in een tijdsaanduiding ("zes weken na …") is één Tijdsaanduiding met het subtype *verbijzondert
-parameter*, een datum die per geval verschilt ("de dagtekening") één met het subtype *verbijzondert variabele*; zij
-neemt de relaties van die klasse over. Een getal in cijfers daarin is een eigen, geneste parameterwaarde.
+parameter. Een termijn die een handeling, recht of plicht begrenst ("binnen zes weken …") is één Tijdsaanduiding met
+het subtype *verbijzondert parameter*, een datum die per geval verschilt ("de dagtekening") één met het subtype
+*verbijzondert variabele*; zij neemt de relaties van die klasse over. Een getal in cijfers daarin is een eigen, geneste
+parameterwaarde. Leidt de zin uit de termijn een tijdstip af ("is invorderbaar zes weken na de dagtekening"), dan is
+er een afleidingsregel: de duur ("zes weken") wordt een eigen Tijdsaanduiding (*verbijzondert parameter*), invoer en
+operand van de operator "na", en de hele termijn het afgeleide tijdstip (*verbijzondert variabele*).
 
 ## Veelgemaakte fouten
 
@@ -174,6 +177,8 @@ neemt de relaties van die klasse over. Een getal in cijfers daarin is een eigen,
 - "De Staat" of "de inspecteur" invullen als partij die de tekst niet noemt, zonder de bepaling waaruit dat volgt. Of
   het omgekeerde: een rechtsbetrekking met één partij laten staan zonder te zeggen wie de andere is of dat dat onbekend is.
 - Een parameter én een tijdsaanduiding op dezelfde termijn zetten.
+- Bij een termijn die een tijdstip afleidt ("invorderbaar zes weken na …") de afleidingsregel, de duur als invoer of de
+  operator "na" weglaten.
 - Een samengestelde voorwaarde als zinsdeel in een regel laten staan, in plaats van er een begrip met een eigen regel
   van te maken.
 - Een markering in een rekenvoorbeeld afwijzen omdat het een voorbeeld is, terwijl een begrip of regel erop rust.

@@ -87,13 +87,29 @@ andere klassen*):
 - een moment dat per geval verschilt ('de dagtekening van het aanslagbiljet'): *verbijzondert variabele*; geen
   tweede markering Variabele.
 
-Ook de duur binnen een termijn krijgt geen eigen markering. Bij 'zes weken na de dagtekening van het aanslagbiljet'
-is de hele termijn, duur en startmoment samen, één Tijdsaanduiding met *verbijzondert parameter*. 'zes weken' markeer je
-niet nog eens apart als Tijdsaanduiding. De bron doet het zo: H2:107 kiest voor één formulering één klasse, en het boek
-neemt in zijn voorbeelden de termijn steeds als geheel: 'ten minste een maand na het uitnodigen tot het doen van
-aangifte' (art. 9 AWR) en 'binnen 48 uur' (Awb, elektronisch verkeer). Dat is M01 h.4 §12 en de uitwerking van de Awb in
-het boek. Het startmoment heeft een andere functie (het moment, *verbijzondert variabele*) en is daarom wél een eigen,
-geneste Tijdsaanduiding.
+Of de duur binnen een termijn een eigen markering krijgt, hangt af van de functie van de termijn:
+
+- **De termijn begrenst een handeling, recht of plicht** ('binnen een termijn van ten minste een maand na het uitnodigen
+  tot het doen van aangifte', art. 9 AWR; 'binnen 48 uur', Awb 2:10). Dan is de hele termijn, duur en startmoment
+  samen, één Tijdsaanduiding met *verbijzondert parameter*, en de duur ('een maand') krijgt geen eigen markering. Het
+  boek bespreekt de termijn bij art. 9 AWR als geheel en markeert bij Awb 2:10 de termijn en daarbinnen alleen het getal
+  (M01 h.4 §12 en h.7).
+- **De zin leidt uit de termijn een tijdstip af** waarop een kenmerk of toestand intreedt ('Een belastingaanslag is
+  invorderbaar zes weken na de dagtekening van het aanslagbiljet'). Dan is er een Afleidingsregel: uit het startmoment
+  en de duur volgt het tijdstip, en daaruit de uitkomst. Binnen die afleidingsregel krijgt de duur ('zes weken') een eigen
+  Tijdsaanduiding met *verbijzondert parameter*: zij is een vaste waarde in de regel, en vaste waarden in een
+  afleidingsregel zijn parameters (H2:71; de wachttijd van 104 weken in M01 h.4 §9–10). Het woord dat de duur bij het
+  startmoment telt ('na', 'voor', 'later') is de Operator (H2:98). De hele termijn is dan het afgeleide tijdstip: één
+  Tijdsaanduiding met *verbijzondert variabele*, want het tijdstip verschilt per geval. Dat een tijdstip uit andere
+  waarden volgt, is in het boek een afleidingsregel (M01 h.7, de tijdstippen van verzending in Awb 2:11 en 2:19).
+  Besluit van de eigenaar, 29 nov 2026.
+
+Het startmoment heeft in beide gevallen een andere functie (het moment, *verbijzondert variabele*) en is daarom wél een
+eigen, geneste Tijdsaanduiding. De duur markeer je nooit als Parameter: tijd gaat voor parameter (H2:107).
+
+Een termijn kan ook als voorwaarde werken: een handeling moet binnen de termijn plaatsvinden om rechtsgevolg te hebben,
+of een bevoegdheid vervalt na de termijn (M01 h.4 §4.2.2 *Voorwaarden*, en §3 bij Awb 3:18 en AWR 11). De termijn blijft
+dan een Tijdsaanduiding; stelt de tekst haar als eis, dan kan het zinsdeel daarnaast een Voorwaarde zijn.
 
 Zij neemt de relaties over van de klasse die zij verbijzondert: als variabele is zij bijvoorbeeld kenmerk van het
 aanslagbiljet. Zegt de context niet of het moment per geval verschilt, laat het subtype dan leeg en noteer de twijfel.

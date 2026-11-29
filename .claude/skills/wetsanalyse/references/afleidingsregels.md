@@ -32,8 +32,9 @@ buiten deze skill.
     Rechtsbetrekking) met haar voorwaarden. Je hoeft die formulering niet ook als Afleidingsregel te markeren. Voor elk
     geclassificeerd begrip maak je, waar dat aan de orde is, de regels die het afleiden (M03 hoofdactiviteit 3; het
     voorbeeld *bepalen recht op zorgtoeslag* in M02 §3.5.2b).
-  - Een tijdstip dat een Tijdsaanduiding beschrijft ("zes weken na de dagtekening"), leidt een regel af die op die
-    Tijdsaanduiding rust.
+  - Een tijdstip dat een Tijdsaanduiding beschrijft ("zes weken na de dagtekening"), leidt een regel af. Bepaalt de zin
+    daarmee wanneer een kenmerk of toestand intreedt ("is invorderbaar zes weken na …"), dan is die zin in activiteit 2
+    als Afleidingsregel gemarkeerd en rust de regel daarop; anders rust hij op de Tijdsaanduiding.
 - Een **contextbron** heb je niet geannoteerd. Daar kan dus geen regel op rusten. Draagt ze toch een regel die je nodig
   hebt, dan is dat een signaal: wordt zij een bron om te analyseren?
 
@@ -94,8 +95,10 @@ Grondslag: M01 §2.2.2 en h.6; M02 §1.2; M15 (gevalideerd praktijkwerk); P23.
 - Het **taalpatroon** van de regel ("moet berekend worden als", "is", "indien aan alle volgende voorwaarden is
   voldaan") is geen begrip.
 - Een **duur bij een tijdstip** ("zes weken na de dagtekening", "telkens een maand later") is een Tijdsaanduiding, geen
-  operator: de tijdsaanduiding gaat als meest specifieke klasse voor (M04 H2 *Tijdsaanduiding*). Het tijdstip dat zo
-  ontstaat, krijgt een begrip, en de regel die het afleidt noemt de bewerking in het taalpatroon.
+  operator: de tijdsaanduiding gaat als meest specifieke klasse voor (M04 H2 *Tijdsaanduiding*). Het woord dat de duur
+  bij het startmoment telt ("na", "voor", "later") is de operator (M04 H2 *Operator*: een rekenkundige bewerking), met
+  het startmoment en de duur als operanden, op volgorde. Het tijdstip dat zo ontstaat, krijgt een begrip; de duur
+  krijgt een begrip als parameter (zoals de duur van een termijn in M01 h.7, Awb 2:10).
 - Een **parameter** is de omschrijving van een waarde, de **parameterwaarde** de waarde in een periode (M04 H2). De
   parameterwaarde is een eigen formulering met een eigen begrip, gerelateerd aan de parameter. De regel gebruikt de
   parameter, niet de waarde. Wijzigt de wetgever de waarde, dan verandert alleen de parameterwaarde (M01 h.6). Zet een

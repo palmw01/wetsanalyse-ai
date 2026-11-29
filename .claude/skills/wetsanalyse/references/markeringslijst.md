@@ -60,11 +60,17 @@ extern onderzoek en je maakt geen volledigheidsclaim over de regeling. Wil ieman
   het subtype *verbijzondert parameter* legt vast dat de duur voor iedereen gelijk is, en de tijdsaanduiding neemt de
   relaties van een parameter over (H2:107; M01 h.4 §12). Een datum die per geval verschilt ("de dagtekening van het
   aanslagbiljet") is evenzo één Tijdsaanduiding, met het subtype *verbijzondert variabele*.
+- **Leidt de zin uit een termijn een tijdstip af, dan is er een afleidingsregel.** "Een belastingaanslag is invorderbaar
+  zes weken na de dagtekening" bepaalt wanneer een kenmerk intreedt: dat is een Afleidingsregel, met het startmoment en
+  de duur als invoer en het woord "na" als Operator. Binnen die regel krijgt de duur ("zes weken") een eigen
+  Tijdsaanduiding (*verbijzondert parameter*), en de hele termijn is het afgeleide tijdstip (*verbijzondert variabele*).
+  Begrenst de termijn alleen een handeling, recht of plicht ("binnen zes weken bezwaar maken"), dan blijft zij één
+  Tijdsaanduiding zonder aparte duur ([fragmentgrenzen](markeren-fragmentgrenzen.md), *Overlap en alternatieven*).
 - **Een recht met voorwaarden blijft een Rechtsbetrekking.** Draagt dezelfde zin daarnaast een afleiding (een aantal,
   een bedrag of een keuze, zoals "zoveel … als …" of "in gelijke termijnen"), dan markeer je die ook, als
   Afleidingsregel. Levert één stuk tekst twee waarden op, dan zijn het twee afleidingsregels, die mogen overlappen. Of
-  een recht in een geval bestaat, of welk tijdstip uit een tijdsaanduiding volgt, beslis je in activiteit 3b met een
-  regel op die formulering. Daarvoor is geen extra markering nodig (zie [afleidingsregels](afleidingsregels.md)).
+  een recht in een geval bestaat, beslis je in activiteit 3b met een regel op de formulering van dat recht. Daarvoor is
+  geen extra markering nodig (zie [afleidingsregels](afleidingsregels.md)).
 - **Lees een opsomming met haar aanhef.** Onderscheid cumulatie, alternatief, minimum en exclusiviteit. *En*, *of*,
   *kan* en *ten minste* bepalen op zichzelf geen klasse.
 - **Overlap mag bij een andere functie.** Er is geen regel "de diepste klasse wint"; alleen tijd en plaats gaan voor
