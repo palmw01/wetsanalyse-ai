@@ -34,7 +34,7 @@ REGELINGEN = _tsv(["regeling", "citeertitel", "opschrift", "soort", "vanaf", "to
     [IW, "Invorderingswet 1990", "Wet van 30 mei 1990", "wet", "2025-01-01", "9999-12-31", "", "IW 1990 | Iw"],
 ])
 ARTIKELEN = _tsv(["regeling", "artikelen"], [[AWB, "1800"], [IW, "120"]])
-STAND = _tsv(["regelingen", "artikelen", "lagen", "kaders"], [["22", "4321", "17", "3"]])
+STAND = _tsv(["regelingen", "artikelen", "vervallen", "lagen", "kaders"], [["22", "4321", "654", "17", "3"]])
 
 
 class Graaf(FakeGraph):
@@ -44,10 +44,10 @@ class Graaf(FakeGraph):
     def _antwoord(self, q: str) -> str:
         if "?afkortingen" in q:
             return REGELINGEN
-        if "COUNT(DISTINCT ?artikel)" in q:
-            return ARTIKELEN
         if "?kaders" in q:
             return STAND
+        if "COUNT(DISTINCT ?artikel)" in q:
+            return ARTIKELEN
         return ""
 
 
@@ -128,12 +128,24 @@ def test_de_connectors_volgen_de_bronstand_van_de_beurt():
 def test_de_stand_van_de_graaf():
     lijst = lijsten.bouw(Bouw(), {}, "graaf", vandaag=VANDAAG)
     assert [(r.titel, r.waarden["aantal"]) for r in lijst.rijen] == [
-        ("Regelingen", 22), ("Artikelen", 4321), ("Annotatielagen", 17), ("Begrippenkaders", 3)]
+        ("Regelingen", 22), ("Artikelen", 4321), ("Vervallen artikelen", 654), ("Annotatielagen", 17),
+        ("Begrippenkaders", 3)]
     assert "importer" in lijst.toelichting
     # De tweede weergave in het paneel: de hele kennisgraaf (bronmodel.lijsten). De andere lijsten hebben er geen.
     assert lijst.graaf == "kennisgraaf"
     assert all(not lijsten.bouw(Bouw(api=NepApi()), {"user_id": "u1"}, n, vandaag=VANDAAG).graaf
                for n in bm.NAMEN if n != "graaf")
+
+
+def test_een_vervallen_artikel_telt_niet_als_artikel():
+    """Een vervallen artikel staat nog in de toestand, maar geldt niet: 1.778 van de 10.435 op acceptatie (29 nov 2026).
+    `/graaf` en `/regelingen` tellen het allebei niet als artikel; `/graaf` noemt de vervallen apart."""
+    from agent.graph import queries as q
+
+    stand, per_regeling = q.graafstand(), q.artikelen_per_regeling()
+    assert q.VERVALLEN_UIT in per_regeling
+    assert stand.count(q.VERVALLEN_UIT) == 1
+    assert 'bwb:status "vervallen"' in stand.split("?vervallen) WHERE")[1]
 
 
 @pytest.mark.parametrize("naam", bm.NAMEN)
