@@ -36,6 +36,7 @@ candidate_rules:
   - {id: jas.operator.woordgroep, status: geïmplementeerd}
   - {id: jas.operator.percentage_van, status: geïmplementeerd}
   - {id: jas.operator.uitzondering_in_berekening, status: geïmplementeerd}
+  - {id: jas.operator.duur_later, status: geïmplementeerd}
 confusable_classes:
   - {klasse: Afleidingsregel, reden: "de operator is een deel van de regel, niet de regel"}
   - {klasse: Voorwaarde, reden: "de vergelijking tegenover de hele voorwaarde"}

@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict
 
 from .bewijssterkte import generiek_bewijs, klasse_van_bewijs
 from .kandidaten import GEEN_ANNOTATIE, Candidate, CandidateStatus
-from .subtype import VERBIJZONDERT_PARAMETER, VERBIJZONDERT_VARIABELE
+from .subtype import DUURCODES, VERBIJZONDERT_PARAMETER, VERBIJZONDERT_VARIABELE, codes_van
 
 # De reden van een modelafwijzing; ook de herbeoordeling van centrale normen herkent haar hieraan.
 GEEN_ANNOTATIE_REDEN = "geen annotatie"
@@ -110,7 +110,11 @@ def _grens(k, optie: str) -> tuple[int, int]:
 def _waarom_kern_blijft(kort, lang, geaccepteerd: list[tuple[str, str, int, int]]) -> str:
     """De reden om de kern `kort` van termijn `lang` te bewaren, of "" (dan is hij een dubbele tijdgrens).
 
+    Alleen een duur ('zes weken', 'een maand'): de kern van een periode met een rangtelwoord ('de eerste maand van het
+    jaar', Iw 9 lid 7) is geen vaste waarde van de regel (hermeting 30 nov 2026).
     `geaccepteerd`: (klasse, bron_iri, start, eind) van elke geaccepteerde beslissing met een voorstel."""
+    if not set(codes_van(kort.evidence)) & DUURCODES:
+        return ""
     bron = lang.span.bron_iri
     if any(klasse == "Afleidingsregel" and iri == bron and s <= lang.span.start and lang.span.eind <= e
            for klasse, iri, s, e in geaccepteerd):

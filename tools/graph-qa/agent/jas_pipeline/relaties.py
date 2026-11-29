@@ -83,7 +83,9 @@ from .taal import LinguisticAnalysis
 #    "door" de handelende partij (ronde 1 annotatie-iteraties: "wordt door de inspecteur toegewezen")
 # 10: in een datumregel is ook de duur vóór het tijdstip invoer, na het tijdstip ('invorderbaar zes weken na de
 #     dagtekening': de dagtekening 1, zes weken 2; besluit eigenaar 29 nov 2026, skill markeren-fragmentgrenzen)
-VERSIE = "10"
+# 11: de operanden van een operator in een afleidingsregel zijn ook invoer van die regel, als de functiedetector geen
+#     invoerspan gaf ('De eerste termijn vervalt één maand na de dagtekening …', Iw 9 lid 5; hermeting 30 nov 2026)
+VERSIE = "11"
 
 REL_UITVOER_FUNCTIE = "REL_UITVOER_FUNCTIE"
 REL_INVOER_FUNCTIE = "REL_INVOER_FUNCTIE"
@@ -98,11 +100,12 @@ REL_KENMERK_INVOER = "REL_KENMERK_INVOER"
 REL_UITZONDERING_VERWIJZING = "REL_UITZONDERING_VERWIJZING"
 REL_TOEPASSING_VERWIJZING = "REL_TOEPASSING_VERWIJZING"
 REL_TIJD_NESTING = "REL_TIJD_NESTING"
+REL_INVOER_OPERAND = "REL_INVOER_OPERAND"
 #: Alle codes die deze module kan uitgeven; `tests/test_verklaringen.py` eist voor elk een verklaring.
 CODES = (REL_UITVOER_FUNCTIE, REL_INVOER_FUNCTIE, REL_WAARDE_NESTING, REL_OPERATOR_IN_NESTING,
          REL_OPERAND_WOORDVOLGORDE, REL_VOORWAARDE_AANHECHTING, REL_ROL_ONDERWERP, REL_ROL_VOORZETSEL,
          REL_VOORWERP_ZINSDEEL, REL_KENMERK_INVOER, REL_UITZONDERING_VERWIJZING, REL_TOEPASSING_VERWIJZING,
-         REL_TIJD_NESTING)
+         REL_TIJD_NESTING, REL_INVOER_OPERAND)
 
 AR, VW, OP, RB, RF = "Afleidingsregel", "Voorwaarde", "Operator", "Rechtsbetrekking", "Rechtsfeit"
 RS, RO = "Rechtssubject", "Rechtsobject"
@@ -362,6 +365,45 @@ def _operator(els: list[_El], genest: set[tuple[str, str]],
     return uit
 
 
+#: Operatoren die een duur bij een moment tellen: het moment is de eerste invoer, de duur de tweede (skill,
+#: voorbeelden.md vb. 1: invoer 1 de dagtekening, 2 zes weken).
+TIJDOPERATOREN = frozenset({"na", "vóór", "voor", "later", "eerder"})
+
+
+def _invoer_uit_operanden(els: list[_El], functie: list[dict[str, Any]], operatoren: list[dict[str, Any]],
+                          uitvoer: frozenset[tuple[str, str]]) -> list[dict[str, Any]]:
+    """`invoer` (`REL_INVOER_OPERAND`): wat een operator in een afleidingsregel verbindt, is invoer van die regel (skill,
+    relaties.md: 'een afleidingsregel bestaat uit operanden en operatoren'; M01 h.4 §6). Alleen een waarde (variabele,
+    parameter, tijdsaanduiding), alleen wat nog geen invoer of uitvoer van de regel is, en na de invoer die de
+    functiedetector al gaf. Bij een tijdoperator ('na', 'later') eerst het moment, dan de duur."""
+    per_id = {e.id: e for e in els}
+    al = {(r["spoor"]["van_element"], r["spoor"]["naar_element"]) for r in functie if r["type"] == "invoer"}
+    volgnr: dict[str, int] = {}
+    for r in functie:
+        if r["type"] == "invoer":
+            regel = r["spoor"]["naar_element"]
+            volgnr[regel] = max(volgnr.get(regel, 0), r["volgorde"] or 0)
+    operanden: dict[str, list[tuple[int, str]]] = {}
+    for r in operatoren:
+        if r["type"] == "operand":
+            operanden.setdefault(r["spoor"]["naar_element"], []).append((r["volgorde"] or 0, r["spoor"]["van_element"]))
+    uit = []
+    for r in (x for x in operatoren if x["type"] == "operator_in"):
+        op, regel = per_id.get(r["spoor"]["van_element"]), per_id.get(r["spoor"]["naar_element"])
+        if op is None or regel is None or regel.klasse != AR:
+            continue
+        tijd = str(op.ankers[0].get("tekst", "")).strip().lower() in TIJDOPERATOREN
+        for _, x_id in sorted(operanden.get(op.id, []), reverse=tijd):
+            x = per_id.get(x_id)
+            if (x is None or x.klasse not in WAARDEN or (x.id, regel.id) in al or (regel.id, x.id) in uitvoer
+                    or not _past("invoer", x, regel)):
+                continue
+            al.add((x.id, regel.id))
+            volgnr[regel.id] = volgnr.get(regel.id, 0) + 1
+            uit.append(_voorstel("invoer", x, regel, REL_INVOER_OPERAND, volgnr[regel.id]))
+    return uit
+
+
 # --- 4. voorwaarde -------------------------------------------------------------------------------------------------
 
 def _aanhechting(v: _El, a: LinguisticAnalysis) -> int | None:
@@ -617,8 +659,9 @@ def stel_voor(voorstellen: list[dict[str, Any]], fusie: Fusie,
     functie = _functie(els)
     uitvoer = frozenset((r["spoor"]["van_element"], r["spoor"]["naar_element"]) for r in functie
                         if r["type"] == "uitvoer")
-    alle = [*functie, *_waarde(els, genest), *_operator(els, genest, uitvoer), *_voorwaarde(els, analyses or {}),
-            *_rollen(els, analyses or {})]
+    operatoren = _operator(els, genest, uitvoer)
+    alle = [*functie, *_waarde(els, genest), *operatoren, *_invoer_uit_operanden(els, functie, operatoren, uitvoer),
+            *_voorwaarde(els, analyses or {}), *_rollen(els, analyses or {})]
     if verwijzingen and teksten:
         alle += [*_uitzondering(els, verwijzingen, teksten), *_toepassing(els, verwijzingen),
                  *_van_toepassing(els, verwijzingen, teksten)]

@@ -70,13 +70,16 @@
   code: TEMPORAL_REFERENCE_POINT
   bewijs: zwak
   bron: "H2:109"
-  versie: 2
-  patroon: '\b(?:(?:het|de)\s+(?:(?:eerste|tweede|derde|vierde|laatste)\s+(?:dag|werkdag|maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag))\s+van\s+(?:het|de|dat|dit|elk|iedere?)\s+{PERIODENAAM}|het\s+(?:einde|begin)\s+van\s+(?:het|de|dat|dit|zijn|haar)\s+(?:[\w-]+\s+)?[\w-]+?(?:plicht|verzekering|dienstbetrekking|huwelijk|partnerschap|{PERIODENAAM}))\b'
+  # 3: ook 'het eind van' ('De eerste termijn vervalt aan het eind van de maand van de dagtekening', Iw 9 lid 6; hermeting
+  # 30 nov 2026)
+  versie: 3
+  patroon: '\b(?:(?:het|de)\s+(?:(?:eerste|tweede|derde|vierde|laatste)\s+(?:dag|werkdag|maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag))\s+van\s+(?:het|de|dat|dit|elk|iedere?)\s+{PERIODENAAM}|het\s+(?:einde?|begin)\s+van\s+(?:het|de|dat|dit|zijn|haar)\s+(?:[\w-]+\s+)?[\w-]*?(?:plicht|verzekering|dienstbetrekking|huwelijk|partnerschap|{PERIODENAAM}))\b'
   tests:
     positief: [{tekst: "de ouderenkorting geldt bij het einde van het kalenderjaar", span: "het einde van het kalenderjaar"},
                {tekst: "bij het einde van de belastingplicht", span: "het einde van de belastingplicht"}]
     negatief: [{tekst: "Aan het einde van de zin staat een punt.", span: "het einde van de zin"}]
-    rand: [{tekst: "De vergadering is op de eerste maandag van de maand.", span: "de eerste maandag van de maand"}]
+    rand: [{tekst: "De vergadering is op de eerste maandag van de maand.", span: "de eerste maandag van de maand"},
+           {tekst: "De termijn vervalt aan het eind van de eerste maand van het jaar.", span: "het eind van de eerste maand"}]
     overlap: [{tekst: "bij het einde van het kalenderjaar", spans: ["het einde van het kalenderjaar", "het kalenderjaar"]}]
 # Een leeftijd die iemand bereikt is een tijdstip (M01 h.4 §12, BW 1:395a: 'die de leeftijd van een en twintig jaren
 # niet hebben bereikt'; Wet IB 2001 art. 8.17: 'de pensioengerechtigde leeftijd … heeft bereikt'). Alleen met 'bereik…'

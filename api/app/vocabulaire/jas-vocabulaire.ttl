@@ -408,6 +408,13 @@
     jas:regelVersie 1 ;
     jas:wijstAan <urn:jas-ns:klasse:Afleidingsregel> .
 
+<urn:jas-ns:regel:jas.afleiding.tweede_bewerking> a jas:Detectorregel ;
+    dcterms:source "H2:73" ;
+    skos:prefLabel "Berekening in de lijdende vorm"@nl ;
+    jas:code <urn:jas-ns:code:CALCULATION_PASSIVE> ;
+    jas:regelVersie 1 ;
+    jas:wijstAan <urn:jas-ns:klasse:Afleidingsregel> .
+
 <urn:jas-ns:regel:jas.afleiding.van_toepassing> a jas:Detectorregel ;
     dcterms:source "H2:71" ;
     skos:prefLabel "Toepasselijkheidsregel"@nl ;
@@ -498,6 +505,13 @@
     dcterms:source "H2:98" ;
     skos:prefLabel "Vergelijking met een moment"@nl ;
     jas:code <urn:jas-ns:code:DATE_COMPARISON> ;
+    jas:regelVersie 1 ;
+    jas:wijstAan <urn:jas-ns:klasse:Operator> .
+
+<urn:jas-ns:regel:jas.operator.duur_later> a jas:Detectorregel ;
+    dcterms:source "H2:98" ;
+    skos:prefLabel "Duur vanaf een moment"@nl ;
+    jas:code <urn:jas-ns:code:DURATION_OFFSET> ;
     jas:regelVersie 1 ;
     jas:wijstAan <urn:jas-ns:klasse:Operator> .
 
@@ -639,7 +653,7 @@
     dcterms:source "H2:109" ;
     skos:prefLabel "Peilmoment"@nl ;
     jas:code <urn:jas-ns:code:TEMPORAL_REFERENCE_POINT> ;
-    jas:regelVersie 2 ;
+    jas:regelVersie 3 ;
     jas:wijstAan <urn:jas-ns:klasse:Tijdsaanduiding> .
 
 <urn:jas-ns:regel:jas.tijd.periode_van> a jas:Detectorregel ;
@@ -1132,6 +1146,11 @@
     skos:prefLabel "Invoer van de berekening"@nl ;
     jas:codeWaarde "REL_INVOER_FUNCTIE" .
 
+<urn:jas-ns:relatieregel:REL_INVOER_OPERAND> a jas:Relatieregel ;
+    skos:definition "Wat een operator in een afleidingsregel verbindt, is invoer van die regel; bij 'na' of 'later' eerst het moment, dan de duur."@nl ;
+    skos:prefLabel "Invoer via de operator"@nl ;
+    jas:codeWaarde "REL_INVOER_OPERAND" .
+
 <urn:jas-ns:relatieregel:REL_KENMERK_INVOER> a jas:Relatieregel ;
     skos:definition "Binnen de invoer van een regel staat een variabele met een rechtsobject erin ('de dagtekening van het aanslagbiljet'): de variabele is een kenmerk van dat object."@nl ;
     skos:prefLabel "Kenmerk binnen de invoer"@nl ;
@@ -1367,11 +1386,6 @@
     skos:prefLabel "Verdeling in gelijke delen"@nl ;
     jas:codeWaarde "CALCULATION_DIVISION" .
 
-<urn:jas-ns:code:CALCULATION_PASSIVE> a jas:Detectiecode ;
-    skos:definition "'Wordt gesteld op', 'wordt berekend', 'wordt in aanmerking genomen': een waarde wordt vastgesteld."@nl ;
-    skos:prefLabel "Berekening in de lijdende vorm"@nl ;
-    jas:codeWaarde "CALCULATION_PASSIVE" .
-
 <urn:jas-ns:code:CALCULATION_RATIO> a jas:Detectiecode ;
     skos:definition "De uitkomst volgt uit een verhouding of optelling van andere waarden."@nl ;
     skos:prefLabel "Verhouding of som"@nl ;
@@ -1436,11 +1450,6 @@
     skos:definition "Het getal in cijfers van een duur ('48' in 'binnen 48 uur'): een vaste waarde in de wettekst. De duur zelf blijft één Tijdsaanduiding die een parameter verbijzondert."@nl ;
     skos:prefLabel "Getal in een termijn"@nl ;
     jas:codeWaarde "DURATION_NUMBER" .
-
-<urn:jas-ns:code:DURATION_OFFSET> a jas:Detectiecode ;
-    skos:definition "'Na' of 'vóór' tussen een duur en een moment ('zes weken na de dagtekening'): het moment plus of min die duur."@nl ;
-    skos:prefLabel "Duur vanaf een moment"@nl ;
-    jas:codeWaarde "DURATION_OFFSET" .
 
 <urn:jas-ns:code:ENUMERATED_REQUIREMENT> a jas:Detectiecode ;
     skos:definition "Onder 'bevat ten minste:' is elk onderdeel een eis, en dus een voorwaarde (M01 h.4 §5, Awb 6:5)."@nl ;
@@ -1587,6 +1596,11 @@
     skos:prefLabel "Rekenkundige bewerking"@nl ;
     jas:codeWaarde "ARITHMETIC" .
 
+<urn:jas-ns:code:CALCULATION_PASSIVE> a jas:Detectiecode ;
+    skos:definition "'Wordt gesteld op', 'wordt berekend', 'wordt in aanmerking genomen': een waarde wordt vastgesteld."@nl ;
+    skos:prefLabel "Berekening in de lijdende vorm"@nl ;
+    jas:codeWaarde "CALCULATION_PASSIVE" .
+
 <urn:jas-ns:code:DATE_COMPARISON> a jas:Detectiecode ;
     skos:definition "'Vóór', 'na' of 'uiterlijk' direct voor een datum, of 'of eerder'/'of later' erna: een vergelijking met dat moment. De tijdsaanduiding zelf blijft een eigen fragment."@nl ;
     skos:prefLabel "Vergelijking met een moment"@nl ;
@@ -1596,6 +1610,11 @@
     skos:definition "'Bij of krachtens … worden regels gesteld': de vaste vorm waarmee de wet een bevoegdheid delegeert."@nl ;
     skos:prefLabel "Delegatieformule"@nl ;
     jas:codeWaarde "DELEGATION_FORMULA" .
+
+<urn:jas-ns:code:DURATION_OFFSET> a jas:Detectiecode ;
+    skos:definition "'Na' of 'vóór' tussen een duur en een moment ('zes weken na de dagtekening'): het moment plus of min die duur."@nl ;
+    skos:prefLabel "Duur vanaf een moment"@nl ;
+    jas:codeWaarde "DURATION_OFFSET" .
 
 <urn:jas-ns:code:LOGICAL> a jas:Detectiecode ;
     skos:definition "'Dan wel', 'en', 'of' tussen voorwaarden, of 'in ieder geval' vóór een opsomming: een logische operator."@nl ;
@@ -1775,5 +1794,5 @@
     dcterms:source "docs/wetsanalyse/wetsanalyse-rijk/H2-JAS.md" ;
     skos:prefLabel "Juridisch Analyseschema"@nl ;
     jas:jasVersie "1.0.10" ;
-    jas:vocabulaireVersie "c855eb896f76" .
+    jas:vocabulaireVersie "6eda1d12d6ce" .
 

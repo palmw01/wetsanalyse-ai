@@ -33,6 +33,21 @@
     overlap: [{tekst: "de som van a verminderd met b", spans: ["de som van", "verminderd met"]}]
 # 'Percentage van' (H2:100) ook als teken: '2,8% van het arbeidsinkomen' is het percentage maal het bedrag. Het woord
 # 'van' na een percentage is de bewerking; het getal ervoor is de waarde (numeriek.yaml).
+# 'telkens een maand later': de duur bij de vorige termijn opgeteld (H2:98; skill markeren-fragmentgrenzen: 'na', 'voor',
+# 'later' is de operator). Alleen direct na een duur; 'later dan' is een vergelijking (datumvergelijking).
+- id: jas.operator.duur_later
+  klassen: [Operator]
+  code: DURATION_OFFSET
+  bewijs: zwak
+  bron: "H2:98"
+  versie: 1
+  patroon: '\b(?:later|eerder)\b(?!\s+dan\b)'
+  alleen_na: '\b{TELWOORD}\s+{PERIODE}\s+'
+  tests:
+    positief: [{tekst: "elk van de volgende termijnen telkens een maand later", span: "later"}]
+    negatief: [{tekst: "De betaling volgt later.", span: "later"}]
+    rand: [{tekst: "de beslissing volgt drie dagen eerder", span: "eerder"}]
+    overlap: [{tekst: "telkens een maand later", spans: ["later", "telkens een maand later"]}]
 - id: jas.operator.percentage_van
   klassen: [Operator]
   code: ARITHMETIC

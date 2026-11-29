@@ -47,6 +47,23 @@
     rand: [{tekst: "De rente wordt gesteld op 4%.", span: "De rente wordt gesteld op"},
            {tekst: "Het bedrag wordt op € 500 vastgesteld.", span: "Het bedrag wordt op € 500 vastgesteld"}]
     overlap: [{tekst: "Het bedrag wordt berekend. De rente wordt gesteld op 4%.", spans: ["Het bedrag wordt berekend", "De rente wordt gesteld op"]}]
+# Twee bewerkingen in één zin: 'Het bijdrage-inkomen wordt ten minste op nihil gesteld en wordt tot geen hoger bedrag in
+# aanmerking genomen dan …' zijn twee afleidingsregels (M01 h.6, Zvw 43 lid 3: 'het woordje en geeft aan dat er twee
+# afleidingsregels in het lid zitten'). De eerste draagt wordt_gesteld_op als kern; dit is de tweede, vanaf 'wordt'.
+- id: jas.afleiding.tweede_bewerking
+  klassen: [Afleidingsregel]
+  code: CALCULATION_PASSIVE
+  bewijs: zwak
+  bron: "H2:73"
+  versie: 1
+  niet_binnen: []
+  patroon: '(?<=\ben\s)(?:wordt|worden)\b[^.;:]*?\b(?:in\s+aanmerking\s+genomen|gesteld\s+op|vastgesteld\s+op|berekend|verminderd\s+met|vermeerderd\s+met|verhoogd\s+met|verlaagd\s+met|op\s+nihil\s+gesteld)\b[^.;:]*'
+  alleen_na: '\b(?:gesteld|genomen|berekend|vastgesteld|verminderd|vermeerderd|verhoogd|verlaagd|bepaald)\b[^.;:]*?\sen\s+'
+  tests:
+    positief: [{tekst: "Het inkomen wordt ten minste op nihil gesteld en wordt tot geen hoger bedrag in aanmerking genomen dan het maximum.", span: "wordt tot geen hoger bedrag in aanmerking genomen dan het maximum"}]
+    negatief: [{tekst: "Het inkomen wordt berekend.", span: "wordt berekend"}]
+    rand: [{tekst: "De premie wordt berekend en wordt verhoogd met de toeslag.", span: "wordt verhoogd met de toeslag"}]
+    overlap: [{tekst: "Het inkomen wordt op nihil gesteld en wordt verminderd met de aftrek.", spans: ["wordt verminderd met de aftrek"]}]
 - id: jas.afleiding.fictie_vermoeden
   klassen: [Afleidingsregel]
   code: LEGAL_FICTION
