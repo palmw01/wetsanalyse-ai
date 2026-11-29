@@ -24,6 +24,37 @@
     negatief: [{tekst: "Hij verstaat het goed.", span: "verstaat"}]
     rand: [{tekst: "met uitzondering van de accijns", span: "met uitzondering van de accijns"}]
     overlap: [{tekst: "met uitzondering van de periode van drie jaren", spans: ["met uitzondering van de periode van drie jaren", "de periode van drie jaren"]}]
+# Een minimum of maximum als eis: 'wordt ten minste op nihil gesteld' geldt alleen als het bedrag daaronder ligt
+# (M01 h.6, Zvw 43 lid 3: 'ten minste op nihil gesteld' is een voorwaarde, de zin eromheen de afleidingsregel).
+- id: jas.voorwaarde.grens
+  klassen: [Voorwaarde]
+  code: CONDITION_BOUND
+  bewijs: zwak
+  bron: "H2:62"
+  versie: 1
+  niet_binnen: []
+  patroon: '\bten\s+(?:minste|hoogste)\s+op\s+[^.;:,]{1,40}?\s(?:gesteld|bepaald|vastgesteld)\b'
+  tests:
+    positief: [{tekst: "Het bijdrage-inkomen wordt ten minste op nihil gesteld.", span: "ten minste op nihil gesteld"}]
+    negatief: [{tekst: "Het bedrag wordt op nihil gesteld.", span: "op nihil gesteld"}]
+    rand: [{tekst: "De vergoeding wordt ten hoogste op € 500 vastgesteld.", span: "ten hoogste op € 500 vastgesteld"}]
+    overlap: [{tekst: "wordt ten minste op nihil gesteld en ten hoogste op € 500 bepaald", spans: ["ten minste op nihil gesteld", "ten hoogste op € 500 bepaald"]}]
+# Een opsomming van eisen: onder 'bevat ten minste:' is elk onderdeel een voorwaarde (M01 h.4 §5, Awb 6:5 lid 1: 'de
+# naam en het adres van de indiener'). Alleen een onderdeel onder zo'n aanhef; de aanhef zelf (eindigt op ':') niet.
+- id: jas.voorwaarde.eis_in_opsomming
+  klassen: [Voorwaarde]
+  code: ENUMERATED_REQUIREMENT
+  bewijs: zwak
+  bron: "H2:64"
+  versie: 1
+  niet_binnen: []
+  patroon: '^(?![^\n]*:\s*$)\s*(?:[a-z]\.\s+|\d+°\.\s+)?[^;:.]+?(?=\s*(?:[;.]|,?\s+(?:en|of)\s*$|$))'
+  alleen_bij: '\b(?:bevat|bevatten|vermeldt|vermelden|omvat|omvatten)\s+(?:ten\s+minste|in\s+(?:ieder|elk)\s+geval)\s*:'
+  tests:
+    positief: [{tekst: "de naam en het adres van de indiener;", span: "de naam en het adres van de indiener", context: "Het bezwaarschrift wordt ondertekend en bevat ten minste:"}]
+    negatief: [{tekst: "de naam en het adres van de indiener;", span: "de naam en het adres van de indiener", context: "In deze wet wordt verstaan onder:"}]
+    rand: [{tekst: "de gronden van het bezwaar.", span: "de gronden van het bezwaar", context: "Het bezwaarschrift bevat ten minste:"}]
+    overlap: [{tekst: "de dagtekening;", spans: ["de dagtekening"], context: "Het bezwaarschrift bevat ten minste:"}]
 - id: jas.voorwaarde.bijwoord
   klassen: [Voorwaarde]
   code: CONDITIONAL_ADVERB

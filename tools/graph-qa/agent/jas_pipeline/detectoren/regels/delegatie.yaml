@@ -35,15 +35,32 @@
   code: DELEGATION_ASSIGNMENT
   bewijs: zwak
   bron: "H2:125"
-  versie: 1
+  # 2: ook 'bij of krachtens de wet worden voorgeschreven' (Awb 2:7 lid 3; M01 h.7); de vastgestelde waarde staat apart
+  versie: 2
   niet_binnen: []
-  patroon: '\b(?:(?:wordt|worden)\s+(?:[\w-]+\s+){0,3}?(?:vastgesteld|bepaald)\s+(?:bij|krachtens)(?:\s+of\s+krachtens)?\s+{REGELINGSVORM}|(?:bij|krachtens)(?:\s+of\s+krachtens)?\s+{REGELINGSVORM}\s+(?:wordt|worden)\s+[^.;:]{1,80}?\s(?:vastgesteld|bepaald)|(?:het|de)\s+(?:door\s+Onze\s+Ministers?\b[^.;:]{0,160}?|bij\s+(?:of\s+krachtens\s+)?{REGELINGSVORM}\s+)vastgestelde\s+[\w-]+)\b'
+  patroon: '\b(?:(?:wordt|worden)\s+(?:[\w-]+\s+){0,3}?(?:vastgesteld|bepaald)\s+(?:bij|krachtens)(?:\s+of\s+krachtens)?\s+{REGELINGSVORM}|(?:bij|krachtens)(?:\s+of\s+krachtens)?\s+{REGELINGSVORM}\s+(?:wordt|worden)\s+[^.;:]{1,80}?\s(?:vastgesteld|bepaald)|bij\s+of\s+krachtens\s+(?:de\s+)?wet\s+(?:[\w-]+\s+){0,3}?(?:worden|wordt)\s+(?:voorgeschreven|geregeld|bepaald))\b'
   tests:
     positief: [{tekst: "Het model van het legitimatiebewijs wordt vastgesteld bij regeling van Onze Minister.", span: "wordt vastgesteld bij regeling van Onze Minister"}]
     negatief: [{tekst: "Het bedrag wordt vastgesteld door de inspecteur.", span: "wordt vastgesteld door de inspecteur"}]
-    rand: [{tekst: "tot geen hoger bedrag dan het door Onze Minister met betrekking tot een kalenderjaar vastgestelde bedrag.", span: "het door Onze Minister met betrekking tot een kalenderjaar vastgestelde bedrag"},
-           {tekst: "Bij ministeriële regeling wordt de datum vastgesteld.", span: "Bij ministeriële regeling wordt de datum vastgesteld"}]
+    rand: [{tekst: "Bij ministeriële regeling wordt de datum vastgesteld.", span: "Bij ministeriële regeling wordt de datum vastgesteld"},
+           {tekst: "In dat verkeer kan het gebruik bij of krachtens de wet worden voorgeschreven.", span: "bij of krachtens de wet worden voorgeschreven"}]
     overlap: [{tekst: "Het model wordt vastgesteld bij ministeriële regeling; bij ministeriële regeling worden regels gesteld.", spans: ["wordt vastgesteld bij ministeriële regeling"]}]
+# 'Het door Onze Minister … vastgestelde bedrag', 'het bij regeling van Onze Minister, …, vastgestelde bedrag' (Zvw 42
+# lid 2 en 43 lid 3): het boek classificeert die formulering als delegatiebevoegdheid én als parameter (M01 h.4 §14 en
+# h.6). De keten kent één klasse per grens; beide staan als hypothese, de jurist ziet het alternatief.
+- id: jas.delegatie.vastgestelde_waarde
+  klassen: [Delegatiebevoegdheid en delegatie-invulling, Parameter en parameterwaarde]
+  code: DELEGATED_VALUE
+  bewijs: zwak
+  bron: "H2:125"
+  versie: 1
+  niet_binnen: []
+  patroon: '\b(?:het|de)\s+(?:door\s+Onze\s+Ministers?\b|bij\s+(?:of\s+krachtens\s+)?{REGELINGSVORM}\b)[^.;:]{0,200}?\svastgestelde\s+(?:bedrag|percentage|tarief|maximum|minimum|aantal|getal|datum)\b'
+  tests:
+    positief: [{tekst: "tot geen hoger bedrag dan het door Onze Minister met betrekking tot een kalenderjaar vastgestelde bedrag.", span: "het door Onze Minister met betrekking tot een kalenderjaar vastgestelde bedrag"}]
+    negatief: [{tekst: "het door de inspecteur vastgestelde bedrag", span: "het door de inspecteur vastgestelde bedrag"}]
+    rand: [{tekst: "dan het bij regeling van Onze Minister, in overeenstemming met Onze Ministers van Financiën, met betrekking tot een kalenderjaar vastgestelde bedrag.", span: "het bij regeling van Onze Minister, in overeenstemming met Onze Ministers van Financiën, met betrekking tot een kalenderjaar vastgestelde bedrag"}]
+    overlap: [{tekst: "het door Onze Minister vastgestelde bedrag en het door Onze Minister vastgestelde percentage", spans: ["het door Onze Minister vastgestelde bedrag", "het door Onze Minister vastgestelde percentage"]}]
 - id: jas.delegatie.regels_verwijzend
   klassen: [Delegatiebevoegdheid en delegatie-invulling]
   code: DELEGATION_FORMULA

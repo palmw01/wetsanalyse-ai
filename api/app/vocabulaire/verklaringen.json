@@ -60,6 +60,14 @@
       "naam": "Rekenkundige bewerking",
       "uitleg": "'Vermeerderd met', 'verminderd met', 'de som van': een rekenkundige operator."
     },
+    "ARITHMETIC_EXCLUSION": {
+      "naam": "Uitzondering in een berekening",
+      "uitleg": "'Met uitzondering van' of 'wordt niet in aanmerking genomen' in een berekening: een aftrekking (M01 h.6)."
+    },
+    "ASSIGNED_NUMBER": {
+      "naam": "Vastgestelde waarde",
+      "uitleg": "Een getal na 'wordt vastgesteld op': de waarde van een parameter (H2:91; M01 h.6)."
+    },
     "CALCULATION_APPLICABILITY": {
       "naam": "Keuze van toepasselijke regel",
       "uitleg": "Een voorwaardelijke uitspraak bepaalt welke aangewezen regel toepassing vindt. De verwijzing en de voorwaarde blijven bij elkaar."
@@ -120,6 +128,14 @@
       "naam": "Vaste voorwaardeformule",
       "uitleg": "'Met dien verstande dat', 'met uitzondering van': een vaste inleiding van een voorwaarde."
     },
+    "CONDITION_BOUND": {
+      "naam": "Minimum of maximum als eis",
+      "uitleg": "'Ten minste op nihil gesteld': de begrenzing geldt alleen als het bedrag daaronder of daarboven ligt (M01 h.6, Zvw 43 lid 3)."
+    },
+    "CONDITION_PROPOSITION": {
+      "naam": "Propositie in een voorwaarde",
+      "uitleg": "Wat de voorwaardelijke bijzin stelt, zonder het voegwoord: een ja/nee-variabele ('een vormvoorschrift zich daartegen verzet') of een handeling als rechtsfeit ('een bericht elektronisch verzendt'); M01 h.7."
+    },
     "COUNT": {
       "naam": "Aantal",
       "uitleg": "Een getal direct na een grens als 'ten hoogste' of 'niet meer dan'."
@@ -143,6 +159,10 @@
     "DEFINITION_SENTENCE": {
       "naam": "Begripsbepaling (zin)",
       "uitleg": "'In deze wet wordt verstaan onder X: …'."
+    },
+    "DELEGATED_VALUE": {
+      "naam": "Bij regeling vastgestelde waarde",
+      "uitleg": "'Het door Onze Minister … vastgestelde bedrag': een delegatiebevoegdheid en tegelijk een parameter (M01 h.4 §14, h.6)."
     },
     "DELEGATION_ASSIGNMENT": {
       "naam": "Vastgesteld bij regeling",
@@ -175,6 +195,10 @@
     "ENUMERATED_NP": {
       "naam": "Opsommingsonderdeel",
       "uitleg": "Een naamwoordgroep als onderdeel van een opsomming."
+    },
+    "ENUMERATED_REQUIREMENT": {
+      "naam": "Eis in een opsomming",
+      "uitleg": "Onder 'bevat ten minste:' is elk onderdeel een eis, en dus een voorwaarde (M01 h.4 §5, Awb 6:5)."
     },
     "HOOFDZIN_VAN_REGEL": {
       "naam": "Hoofdzin van een regel",
@@ -300,6 +324,10 @@
       "naam": "Tijdsbijwoord",
       "uitleg": "'Spoedig', 'onverwijld': een bijwoord van tijd."
     },
+    "TEMPORAL_AGE": {
+      "naam": "Leeftijd als tijdstip",
+      "uitleg": "Een leeftijd die iemand bereikt, is het moment waarop dat gebeurt (M01 h.4 §12)."
+    },
     "TEMPORAL_DATE": {
       "naam": "Datum",
       "uitleg": "Een concrete datum."
@@ -315,6 +343,10 @@
     "TEMPORAL_DURATION": {
       "naam": "Termijn",
       "uitleg": "Een duur, zoals 'zes weken na de dagtekening'."
+    },
+    "TEMPORAL_EQUATED": {
+      "naam": "Geldt als tijdstip",
+      "uitleg": "Wat als tijdstip, dag of datum geldt, is zelf een tijdsaanduiding (M01 h.7, Awb 2:11)."
     },
     "TEMPORAL_KERNEL": {
       "naam": "Kern van dezelfde tijdsfunctie",
@@ -739,6 +771,13 @@
       "soort": "detector",
       "uitleg": "'Bij of krachtens … worden regels gesteld': de vaste vorm waarmee de wet een bevoegdheid delegeert."
     },
+    "jas.delegatie.vastgestelde_waarde": {
+      "bron": "H2:125",
+      "code": "DELEGATED_VALUE",
+      "naam": "Bij regeling vastgestelde waarde",
+      "soort": "detector",
+      "uitleg": "'Het door Onze Minister … vastgestelde bedrag': een delegatiebevoegdheid en tegelijk een parameter (M01 h.4 §14, h.6)."
+    },
     "jas.delegatie.vaststelling_bij_regeling": {
       "bron": "H2:125",
       "code": "DELEGATION_ASSIGNMENT",
@@ -802,12 +841,26 @@
       "soort": "detector",
       "uitleg": "'Valt op een andere dag dan': twee waarden of momenten worden vergeleken en verschillen."
     },
+    "jas.operator.percentage_van": {
+      "bron": "H2:100",
+      "code": "ARITHMETIC",
+      "naam": "Rekenkundige bewerking",
+      "soort": "detector",
+      "uitleg": "'Vermeerderd met', 'verminderd met', 'de som van': een rekenkundige operator."
+    },
     "jas.operator.rekenkundig": {
       "bron": "H2:100",
       "code": "ARITHMETIC",
       "naam": "Rekenkundige bewerking",
       "soort": "detector",
       "uitleg": "'Vermeerderd met', 'verminderd met', 'de som van': een rekenkundige operator."
+    },
+    "jas.operator.uitzondering_in_berekening": {
+      "bron": "H2:98",
+      "code": "ARITHMETIC_EXCLUSION",
+      "naam": "Uitzondering in een berekening",
+      "soort": "detector",
+      "uitleg": "'Met uitzondering van' of 'wordt niet in aanmerking genomen' in een berekening: een aftrekking (M01 h.6)."
     },
     "jas.operator.vergelijking": {
       "bron": "H2:100",
@@ -858,12 +911,26 @@
       "soort": "detector",
       "uitleg": "Een duur, zoals 'zes weken na de dagtekening'."
     },
+    "jas.tijd.geldt_als_tijdstip": {
+      "bron": "H2:107",
+      "code": "TEMPORAL_EQUATED",
+      "naam": "Geldt als tijdstip",
+      "soort": "detector",
+      "uitleg": "Wat als tijdstip, dag of datum geldt, is zelf een tijdsaanduiding (M01 h.7, Awb 2:11)."
+    },
     "jas.tijd.herhaling": {
       "bron": "H2:109",
       "code": "TEMPORAL_RECURRENCE",
       "naam": "Relatieve of herhaalde termijn",
       "soort": "detector",
       "uitleg": "Een duur eerder of later, eventueel telkens herhaald; het referentiepunt blijft te beoordelen."
+    },
+    "jas.tijd.leeftijd": {
+      "bron": "H2:107",
+      "code": "TEMPORAL_AGE",
+      "naam": "Leeftijd als tijdstip",
+      "soort": "detector",
+      "uitleg": "Een leeftijd die iemand bereikt, is het moment waarop dat gebeurt (M01 h.4 §12)."
     },
     "jas.tijd.maandnaam": {
       "bron": "H2:109",
@@ -928,6 +995,20 @@
       "soort": "detector",
       "uitleg": "Een bijwoord dat een voorwaarde stelt, zoals 'schriftelijk'."
     },
+    "jas.voorwaarde.eis_in_opsomming": {
+      "bron": "H2:64",
+      "code": "ENUMERATED_REQUIREMENT",
+      "naam": "Eis in een opsomming",
+      "soort": "detector",
+      "uitleg": "Onder 'bevat ten minste:' is elk onderdeel een eis, en dus een voorwaarde (M01 h.4 §5, Awb 6:5)."
+    },
+    "jas.voorwaarde.grens": {
+      "bron": "H2:62",
+      "code": "CONDITION_BOUND",
+      "naam": "Minimum of maximum als eis",
+      "soort": "detector",
+      "uitleg": "'Ten minste op nihil gesteld': de begrenzing geldt alleen als het bedrag daaronder of daarboven ligt (M01 h.6, Zvw 43 lid 3)."
+    },
     "jas.voorwaarde.vaste_inleiding": {
       "bron": "H2:64",
       "code": "CONDITIONAL_FORMULA",
@@ -976,6 +1057,13 @@
       "naam": "Percentage",
       "soort": "detector",
       "uitleg": "Een percentage, in cijfers of woorden."
+    },
+    "jas.waarde.vastgesteld_op": {
+      "bron": "H2:91",
+      "code": "ASSIGNED_NUMBER",
+      "naam": "Vastgestelde waarde",
+      "soort": "detector",
+      "uitleg": "Een getal na 'wordt vastgesteld op': de waarde van een parameter (H2:91; M01 h.6)."
     },
     "jas.waarde.veelvoud": {
       "bron": "H2:100",
@@ -1153,5 +1241,5 @@
       "uitleg": "Waarschuwing: hetzelfde fragment kreeg twee klassen."
     }
   },
-  "vocabulaire_versie": "a7f5e1a0aff3"
+  "vocabulaire_versie": "c628e2f947af"
 }

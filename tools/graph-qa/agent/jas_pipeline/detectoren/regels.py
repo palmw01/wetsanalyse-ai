@@ -11,6 +11,9 @@ Schema van een regel (zie `regels/*.yaml`):
     links:      optioneel; regex die direct vóór de kern moet eindigen ('$' wordt toegevoegd)
     rechts:     optioneel; regex die direct na de kern moet beginnen
     niet_binnen: maskers waarbinnen de regel niet vuurt (default: [verwijzing])
+    alleen_bij: optioneel; regex die in de aanhef van de ouder (`BronTekst.context`) of in de eigen tekst moet staan,
+                anders vuurt de regel niet ('met uitzondering van' is alleen in een berekening een operator, en het
+                rekenwoord staat vaak in de aanhef). Een testgeval mag daarvoor een `context` meegeven.
     niet_woordsoort: optioneel; woordsoorten (UD, eventueel `VERB:Fin`, of `NOUN:zinsdeel` voor een naamwoord dat
                 niet de kern van de zin is: de parser ziet een gezegde soms als naamwoord) die de treffer afkeuren
                 als er een parse is. Kijkt naar de groep `(?P<doel>…)` in het patroon, anders naar de hele treffer: 'staat' als
@@ -85,6 +88,7 @@ class Regel:
     bewijs: str = "zwak"
     niet_woordsoort: tuple[str, ...] = ()
     alleen_na: re.Pattern | None = None     # de treffer telt alleen direct na deze tekst, die zelf buiten de span blijft
+    alleen_bij: re.Pattern | None = None    # de regel vuurt alleen als dit in de aanhef of de eigen tekst staat
 
     @classmethod
     def van(cls, detector: str, d: dict[str, Any]) -> Regel:
@@ -107,7 +111,7 @@ class Regel:
                    comp(d["patroon"]), comp(d.get("links"), "$"), comp(d.get("rechts")),
                    tuple(d.get("niet_binnen", ["verwijzing"])), d.get("tests", {}),
                    d.get("bereik", "bron"), d.get("controle", ""), d["bewijs"], tuple(d.get("niet_woordsoort", ())),
-                   comp(d.get("alleen_na"), "$"))
+                   comp(d.get("alleen_na"), "$"), comp(d.get("alleen_bij")))
 
     def vind(self, tekst: str, analyse: Any = None) -> list[list[tuple[int, int]]]:
         """Per treffer de mogelijke grenzen: kern, links+kern, kern+rechts, links+kern+rechts."""
@@ -220,6 +224,8 @@ class RegelDetector:
         kandidaten: dict[str, Candidate] = {}
         bijdragen = []
         for regel in self.familie:
+            if regel.alleen_bij and not regel.alleen_bij.search(f"{bron.context}\n{bron.tekst}"):
+                continue
             weg = [b for naam in regel.niet_binnen for b in masker.get(naam, [])]
             for grenzen in regel.vind(bron.tekst, bron.analyse):
                 if _binnen(grenzen[0], weg):

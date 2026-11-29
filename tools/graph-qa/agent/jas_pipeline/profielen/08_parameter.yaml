@@ -18,6 +18,7 @@ candidate_rules:
   - {id: jas.waarde.aantal, status: geïmplementeerd}
   - {id: jas.waarde.getal_in_duur, status: geïmplementeerd}
   - {id: jas.parameter.beschrijving, status: geïmplementeerd}
+  - {id: jas.waarde.vastgesteld_op, status: geïmplementeerd}
 confusable_classes:
   - {klasse: Variabele en variabelewaarde, reden: "constant of per geval verschillend"}
   - {klasse: Tijdsaanduiding, reden: "een termijn of datum met vaste waarde", regel: JAS-PRIORITY-001}

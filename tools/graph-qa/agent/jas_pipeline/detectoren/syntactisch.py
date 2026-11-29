@@ -230,6 +230,15 @@ def _duur() -> re.Pattern:
     return re.compile(rf"(?:{woordenlijsten()['TELWOORD']})\s+(?:{woordenlijsten()['PERIODE']})", re.IGNORECASE)
 
 
+def _tot_eerste_komma(a: LinguisticAnalysis, tokens: set[int]) -> set[int]:
+    """De tokens vóór de eerste komma, of leeg als er geen komma in staat."""
+    geordend = sorted(tokens)
+    for j, i in enumerate(geordend):
+        if a.tokens[i].tekst == ",":
+            return set(geordend[:j])
+    return set()
+
+
 class NaamwoordgroepDetector:
     REGELS: tuple[str, ...] = (
         "jas.parameter.beschrijving", "jas.variabele.uitvoer_van_afleiding", "jas.variabele.eigenschap_np",
@@ -250,7 +259,8 @@ class NaamwoordgroepDetector:
     # 7: een aantalsgrens valt buiten de groep
     # 8: een grootheid ('de betalingstermijn') is een eigenschap; een duur ('zes weken') geen subject of object
     # 9: de groep van een naamwoordelijk gezegde zonder koppelwerkwoord, onderwerp en bepalingen
-    versie = f"9+verwijzing.{VERWIJZING_VERSIE}"
+    # 10: de groep met haar verwijzing ('bedoeld in …') en, in een onderdeel zonder werkwoord, tot de eerste komma
+    versie = f"10+verwijzing.{VERWIJZING_VERSIE}"
 
     def detecteer(self, bron: BronTekst) -> DetectorResult:
         a, reden = _parse_of_reden(bron)
@@ -280,9 +290,20 @@ class NaamwoordgroepDetector:
             geheel = set(a.subboom(t.i)) - gezegde - {i for k in a.kinderen(t.i)
                                                       if a.tokens[k].deprel in {"conj", "parataxis", "cc", "punct"}
                                                       for i in a.subboom(k)}
+            # Een verwijzing gaat mee in de markering (M02 p. 33): 'Het percentage, bedoeld in artikel 45, …' (Rzv 5.4).
+            bedoeld = {i for k in a.kinderen(t.i) if a.tokens[k].deprel == "acl"
+                       and (a.tokens[k].lemma or a.tokens[k].tekst).lower() in {"bedoelen", "bedoeld"}
+                       for i in a.subboom(k)}
+            # Een onderdeel zonder werkwoord ('belastbare winst uit onderneming, met uitzondering van …', Zvw 43 lid 2):
+            # de groep tot de eerste komma.
+            tot_komma = _tot_eerste_komma(a, geheel) if t.deprel == "root" else set()
             grenzen = [(g, soort) for g, soort in (
                 (_bereik(a, _zonder_randfunctie(a, kern - aantal, t.i)), "np_kern"),
                 (_bereik(a, _zonder_randfunctie(a, zonder_bijzin - aantal, t.i)), "np"),
+                (_bijzinbereik(a, _gevuld(a, set(_zonder_randfunctie(a, (zonder_bijzin | bedoeld) - aantal, t.i))))
+                 if bedoeld else None,
+                 "np_met_verwijzing"),
+                (_bereik(a, _zonder_randfunctie(a, tot_komma - aantal, t.i)) if tot_komma else None, "np_tot_komma"),
                 (_bereik(a, _zonder_randfunctie(a, geheel - aantal, t.i)), "np_met_bijzin")) if g]
             if not grenzen or _in_verwijzing(bron, *grenzen[0][0]):
                 continue
@@ -376,16 +397,85 @@ def _bijzinbereik(a: LinguisticAnalysis, tokens: set[int]) -> tuple[int, int] | 
     return (a.tokens[geordend[0]].start, a.tokens[geordend[-1]].eind) if geordend else None
 
 
+_ONDERWERP_REL = {"nsubj", "nsubj:pass", "csubj", "expl"}
+_HULP_REL = {"aux", "aux:pass", "cop"}
+_ONTKENNING_WOORD = {"niet", "geen"}
+
+
+def _gevuld(a: LinguisticAnalysis, tokens: set[int]) -> set[int]:
+    """Een gat van alleen leestekens hoort erbij: de parser hangt een komma soms aan een ander woord."""
+    if not tokens:
+        return set()
+    binnen = set(range(min(tokens), max(tokens) + 1))
+    return binnen if all(a.tokens[i].upos == "PUNCT" for i in binnen - tokens) else set(tokens)
+
+
+def _tot_nevenschikking(a: LinguisticAnalysis, tokens: set[int]) -> set[int]:
+    """Tot de eerste 'en'/'of' na een werkwoord: de parser hangt een nevengeschikte zin soms aan een naamwoord ('… in
+    het kentekenregister en de datum … is gelegen voor …', MRB 23 lid 5), en het werkwoord erna valt dan soms buiten de
+    bijzin. Een extra grens, geen vervanging: het model kiest. Zonder zo'n plek: leeg."""
+    geordend = sorted(tokens)
+    for j, i in enumerate(geordend):
+        if a.tokens[i].upos == "CCONJ" and a.tokens[i].tekst.lower() in {"en", "of"} \
+                and any(a.tokens[x].upos in {"VERB", "AUX"} for x in geordend[:j]) and j + 1 < len(geordend):
+            return set(geordend[:j])
+    return set()
+
+
+def _proposities(a: LinguisticAnalysis, t: Token, voegwoord: Token) -> list[list[tuple[tuple[int, int], str]]]:
+    """De proposities in een voorwaardelijke bijzin, elk met haar grenzen (M01 h.7, Awb 2:7, 2:10 en 2:11; M02 p. 33:
+    in een voorwaarde staat altijd een variabele). Een nevengeschikte zin met een eigen werkwoord is een eigen
+    propositie. Per propositie drie grenzen: zonder voegwoord ('propositie'), zonder onderwerp ('zonder_onderwerp':
+    'een bericht elektronisch verzendt'), en het kenmerk zonder koppel- of hulpwerkwoord en ontkenning ('kenmerk':
+    'geregistreerd in het kentekenregister', M01 h.4 §7; besluit eigenaar 24 nov 2026)."""
+    koppen = [t] + [a.tokens[k] for k in a.kinderen(t.i) if a.tokens[k].deprel == "conj"
+                    and a.tokens[k].upos in {"VERB", "AUX", "ADJ"}
+                    and any(a.tokens[c].deprel in _ONDERWERP_REL for c in a.kinderen(k))]
+    uit = []
+    for h in koppen:
+        # Weg: het voegwoord, nevengeschikte zinnen (eigen propositie) en een geneste voorwaardelijke bijzin ('dan wel
+        # indien …': die heeft haar eigen kandidaat).
+        # Een 'te' (mark) blijft: 'door het bericht te plaatsen'. Een hoofdzin die de parser als parataxis aan de bijzin
+        # hangt ('Indien …, verstuurt hij …') valt weg.
+        weg = set(a.subboom(voegwoord.i)) | {i for k in a.kinderen(h.i) if a.tokens[k].deprel in {"conj", "cc", "parataxis"}
+                                             or (a.tokens[k].deprel in _BIJZIN and _voegwoord_van(a, a.tokens[k]))
+                                             for i in a.subboom(k)}
+        # Een leesteken vóór het voegwoord (', tenzij …') hoort niet bij de propositie.
+        prop = {i for i in set(a.subboom(h.i)) - weg if not (a.tokens[i].upos == "PUNCT" and i < voegwoord.i)}
+        woorden = [i for i in prop if a.tokens[i].upos != "PUNCT"]
+        # Een leesteken buiten de woorden (de slotpunt van de zin aan een bijzin-als-hoofdzin) valt ook weg.
+        prop = {i for i in prop if woorden and min(woorden) <= i <= max(woorden)}
+        onderwerp = {i for k in a.kinderen(h.i) if a.tokens[k].deprel in _ONDERWERP_REL for i in a.subboom(k)}
+        hulp = {k for k in a.kinderen(h.i) if a.tokens[k].deprel in _HULP_REL
+                or (a.tokens[k].deprel == "advmod" and a.tokens[k].tekst.lower() in _ONTKENNING_WOORD)}
+        # De wijze waarop ('door het bericht te plaatsen in …', Awb 2:10): het boek classificeert de handeling met en
+        # zonder die bepaling als rechtsfeit (M01 h.7).
+        wijze = {i for k in a.kinderen(h.i) if a.tokens[k].deprel in {"advcl", "obl"}
+                 and any(a.tokens[c].deprel in {"mark", "case"} and a.tokens[c].tekst.lower() == "door"
+                         for c in a.kinderen(k)) for i in a.subboom(k)}
+        grenzen = []
+        for tokens, soort in ((prop, "propositie"), (prop - onderwerp, "zonder_onderwerp"),
+                              (prop - onderwerp - wijze, "zonder_wijze"), (prop - onderwerp - hulp, "kenmerk")):
+            for deel, s in ((tokens, soort), (_tot_nevenschikking(a, tokens), soort + "_tot_en")):
+                g = _bijzinbereik(a, _gevuld(a, deel)) if deel else None
+                if g and all(g != x for x, _ in grenzen):
+                    grenzen.append((g, s))
+        if grenzen:
+            uit.append(grenzen)
+    return uit
+
+
 class BijzinDetector:
     REGELS: tuple[str, ...] = ("jas.voorwaarde.als_bijzin", "jas.voorwaarde.beperkende_bijzin",
-                               "jas.voorwaarde.beperkende_bijzin_bij_zaak")
+                               "jas.voorwaarde.beperkende_bijzin_bij_zaak", "jas.variabele.propositie_in_voorwaarde")
     naam = "bijzin"
     # 3: een beperkende bijzin bij een zaak of handeling biedt geen Rechtssubject aan
     # 4: elk voorwaardelijk voegwoord, en de bijzin zelf als spanoptie
     # 5: de groep van een naamwoordelijk gezegde zonder koppelwerkwoord, onderwerp en bepalingen
     # 6: geen interpunctie vooraan in de bijzin
     # 7: geen beperkende bijzin bij de kern van een vaste uitdrukking ('met betrekking tot de gegevens die …')
-    versie = f"7+verwijzing.{VERWIJZING_VERSIE}"
+    # 8: de propositie in een voorwaardelijke bijzin als ja/nee-variabele of rechtsfeit (M01 h.7)
+    versie = f"8+verwijzing.{VERWIJZING_VERSIE}"
 
     def detecteer(self, bron: BronTekst) -> DetectorResult:
         a, reden = _parse_of_reden(bron)
@@ -406,6 +496,17 @@ class BijzinDetector:
                     kandidaten.append(_kandidaat(bron, [(g, "bijzin")], [VW], [Evidence(
                         detector=self.naam, code="CONDITIONAL_CLAUSE", regel="jas.voorwaarde.als_bijzin",
                         relatie=t.deprel, detail=als.tekst.lower())]))
+            # De propositie erin: een ja/nee-variabele, of een handeling als rechtsfeit (M01 h.7). Ook als de parser de
+            # bijzin tot hoofdzin maakt en de echte hoofdzin als parataxis eraan hangt ('Indien …, verstuurt hij …').
+            als_kop = als is not None and als.head == t.i and t.deprel == "root" and any(
+                a.tokens[k].deprel == "parataxis" for k in kinderen)
+            if als is not None and eigen_predicaat and (t.deprel in _BIJZIN or als_kop) \
+                    and not _in_verwijzing(bron, als.start, als.eind):
+                for grenzen in _proposities(a, t, als):
+                    kandidaten.append(_kandidaat(bron, grenzen, [VAR, FEIT], [Evidence(
+                        detector=self.naam, code="CONDITION_PROPOSITION",
+                        regel="jas.variabele.propositie_in_voorwaarde", relatie=t.deprel,
+                        detail=als.tekst.lower())]))
             # 'een partner die geen verzekerde is': de bijzin stelt een eis aan de referent.
             if _nominaal(a, t) and any(a.tokens[k].deprel == "acl:relcl" for k in kinderen) \
                     and not _in_vaste_uitdrukking(t, uitgesloten):

@@ -20,15 +20,49 @@
   code: ARITHMETIC
   bewijs: sterk
   bron: "H2:100"
+  # 3: ook 'verhoogd met' en 'verlaagd met' (MRB 23 lid 4, M01 h.4 §7: 'wordt … verhoogd met een fijnstoftoeslag')
   # 2: ook 'het totaal van' (M01 h.4 §6, Wet studiefinanciering 2000 art. 3.3: het budget is het totaal van …)
-  versie: 2
-  patroon: '\b(?:vermeerderd\s+met|verminderd\s+met|vermenigvuldigd\s+met|gedeeld\s+door|de\s+som\s+van|het\s+gezamenlijke\s+bedrag\s+van|het\s+totaal\s+van|het\s+verschil\s+tussen|(?:een\s+)?percentage\s+van)\b'
+  versie: 3
+  patroon: '\b(?:vermeerderd\s+met|verminderd\s+met|vermenigvuldigd\s+met|gedeeld\s+door|de\s+som\s+van|het\s+gezamenlijke\s+bedrag\s+van|het\s+totaal\s+van|verhoogd\s+met|verlaagd\s+met|het\s+verschil\s+tussen|(?:een\s+)?percentage\s+van)\b'
   tests:
     positief: [{tekst: "in het berekeningsjaar, vermeerderd met een percentage", span: "vermeerderd met"}]
     negatief: [{tekst: "verminderde vraag", span: "verminderd"}]
     rand: [{tekst: "De normpremie bedraagt een percentage van het drempelinkomen", span: "een percentage van"},
-           {tekst: "Het budget is het totaal van een normbedrag en een reisvoorziening.", span: "het totaal van"}]
+           {tekst: "Het budget is het totaal van een normbedrag en een reisvoorziening.", span: "het totaal van"},
+           {tekst: "De belasting wordt verhoogd met een toeslag.", span: "verhoogd met"}]
     overlap: [{tekst: "de som van a verminderd met b", spans: ["de som van", "verminderd met"]}]
+# 'Percentage van' (H2:100) ook als teken: '2,8% van het arbeidsinkomen' is het percentage maal het bedrag. Het woord
+# 'van' na een percentage is de bewerking; het getal ervoor is de waarde (numeriek.yaml).
+- id: jas.operator.percentage_van
+  klassen: [Operator]
+  code: ARITHMETIC
+  bewijs: sterk
+  bron: "H2:100"
+  versie: 1
+  patroon: '\bvan\b(?=\s+(?:de|het|dat|dit|zijn|haar|een)\b)'
+  alleen_na: '(?:%|\bp(?:ro|er)cent)\s+'
+  tests:
+    positief: [{tekst: "De korting bedraagt 2,8% van het arbeidsinkomen.", span: "van"}]
+    negatief: [{tekst: "De korting van het arbeidsinkomen bedraagt 2,8%.", span: "van"}]
+    rand: [{tekst: "een toeslag van 19 percent van dat bedrag", span: "van"}]
+    overlap: [{tekst: "2,8% van het inkomen en 5% van de winst", spans: ["van"]}]
+# 'Met uitzondering van' in een berekening is een aftrekking (M01 h.6: Zvw 43 lid 2 onderdeel b, 'belastbare winst uit
+# onderneming, met uitzondering van …', onder de aanhef 'is het gezamenlijke bedrag van'; Rzv 5.6 'wordt niet in
+# aanmerking genomen'). Alleen als de bronnode zelf of de aanhef erboven een berekening noemt (`alleen_bij`); buiten een
+# berekening blijft het een voorwaarde (H2:64, voorwaarde.yaml).
+- id: jas.operator.uitzondering_in_berekening
+  klassen: [Operator]
+  code: ARITHMETIC_EXCLUSION
+  bewijs: zwak
+  bron: "H2:98"
+  versie: 1
+  patroon: '\b(?:met\s+uitzondering\s+van|niet\s+in\s+aanmerking\s+(?:genomen|nemen))\b'
+  alleen_bij: '\b(?:het\s+gezamenlijke\s+bedrag\s+van|de\s+som\s+van|het\s+totaal\s+van|verminderd\s+met|vermeerderd\s+met|bedraagt|bedragen|wordt\s+berekend|worden\s+berekend)\b'
+  tests:
+    positief: [{tekst: "belastbare winst uit onderneming, met uitzondering van de afname van de reserve;", span: "met uitzondering van", context: "Het bijdrage-inkomen is het gezamenlijke bedrag van:"}]
+    negatief: [{tekst: "Een ieder, met uitzondering van de minister, kan bezwaar maken.", span: "met uitzondering van"}]
+    rand: [{tekst: "Een bedrag dat al is belast, wordt bij het berekenen van het loon niet in aanmerking genomen; het loon wordt berekend als het totaal van de bestanddelen.", span: "niet in aanmerking genomen"}]
+    overlap: [{tekst: "Het inkomen is de som van de winst, met uitzondering van de reserve, en het loon.", spans: ["met uitzondering van", "de som van"]}]
 - id: jas.operator.logisch
   klassen: [Operator]
   code: LOGICAL

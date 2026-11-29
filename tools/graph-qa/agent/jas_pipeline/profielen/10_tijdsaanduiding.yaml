@@ -29,6 +29,8 @@ candidate_rules:
   - {id: jas.tijd.uiterlijk_bij, status: geïmplementeerd}
   - {id: jas.tijd.bijwoord, status: geïmplementeerd}
   - {id: jas.tijd.peilmoment, status: geïmplementeerd}
+  - {id: jas.tijd.leeftijd, status: geïmplementeerd}
+  - {id: jas.tijd.geldt_als_tijdstip, status: geïmplementeerd}
 confusable_classes:
   - {klasse: Variabele en variabelewaarde, reden: "tijdswaarde als kenmerk", regel: JAS-PRIORITY-001}
   - {klasse: Parameter en parameterwaarde, reden: "vaste termijn", regel: JAS-PRIORITY-001}

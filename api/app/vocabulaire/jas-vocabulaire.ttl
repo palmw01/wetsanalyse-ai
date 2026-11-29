@@ -196,6 +196,11 @@
     skos:prefLabel "Verkorte voorwaarde"@nl ;
     jas:codeWaarde "CONDITIONAL_ELLIPSIS" .
 
+<urn:jas-ns:code:CONDITION_PROPOSITION> a jas:Detectiecode ;
+    skos:definition "Wat de voorwaardelijke bijzin stelt, zonder het voegwoord: een ja/nee-variabele ('een vormvoorschrift zich daartegen verzet') of een handeling als rechtsfeit ('een bericht elektronisch verzendt'); M01 h.7."@nl ;
+    skos:prefLabel "Propositie in een voorwaarde"@nl ;
+    jas:codeWaarde "CONDITION_PROPOSITION" .
+
 <urn:jas-ns:code:DATE_ASSIGNMENT> a jas:Detectiecode ;
     skos:definition "Een rechtsgevolg legt een moment vast ('vervalt één maand na de dagtekening', 'vervalt op 15 april'): ook een afleiding van een datum. Met een voorwaarde ervoor is de hele als-dan-zin een eigen kandidaat."@nl ;
     skos:prefLabel "Datum uit een rechtsgevolg"@nl ;
@@ -379,7 +384,7 @@
     dcterms:source "H2:71" ;
     skos:prefLabel "Wettelijk vermoeden of fictie"@nl ;
     jas:code <urn:jas-ns:code:LEGAL_FICTION> ;
-    jas:regelVersie 3 ;
+    jas:regelVersie 4 ;
     jas:wijstAan <urn:jas-ns:klasse:Afleidingsregel> .
 
 <urn:jas-ns:regel:jas.afleiding.geldt_voor> a jas:Detectorregel ;
@@ -460,11 +465,19 @@
     jas:regelVersie 1 ;
     jas:wijstAan <urn:jas-ns:klasse:DelegatiebevoegdheidEnDelegatieInvulling> .
 
+<urn:jas-ns:regel:jas.delegatie.vastgestelde_waarde> a jas:Detectorregel ;
+    dcterms:source "H2:125" ;
+    skos:prefLabel "Bij regeling vastgestelde waarde"@nl ;
+    jas:code <urn:jas-ns:code:DELEGATED_VALUE> ;
+    jas:regelVersie 1 ;
+    jas:wijstAan <urn:jas-ns:klasse:DelegatiebevoegdheidEnDelegatieInvulling>,
+        <urn:jas-ns:klasse:ParameterEnParameterwaarde> .
+
 <urn:jas-ns:regel:jas.delegatie.vaststelling_bij_regeling> a jas:Detectorregel ;
     dcterms:source "H2:125" ;
     skos:prefLabel "Vastgesteld bij regeling"@nl ;
     jas:code <urn:jas-ns:code:DELEGATION_ASSIGNMENT> ;
-    jas:regelVersie 1 ;
+    jas:regelVersie 2 ;
     jas:wijstAan <urn:jas-ns:klasse:DelegatiebevoegdheidEnDelegatieInvulling> .
 
 <urn:jas-ns:regel:jas.object.betrekkelijk> a jas:Detectorregel ;
@@ -523,11 +536,25 @@
     jas:regelVersie 1 ;
     jas:wijstAan <urn:jas-ns:klasse:Operator> .
 
+<urn:jas-ns:regel:jas.operator.percentage_van> a jas:Detectorregel ;
+    dcterms:source "H2:100" ;
+    skos:prefLabel "Rekenkundige bewerking"@nl ;
+    jas:code <urn:jas-ns:code:ARITHMETIC> ;
+    jas:regelVersie 1 ;
+    jas:wijstAan <urn:jas-ns:klasse:Operator> .
+
 <urn:jas-ns:regel:jas.operator.rekenkundig> a jas:Detectorregel ;
     dcterms:source "H2:100" ;
     skos:prefLabel "Rekenkundige bewerking"@nl ;
     jas:code <urn:jas-ns:code:ARITHMETIC> ;
-    jas:regelVersie 2 ;
+    jas:regelVersie 3 ;
+    jas:wijstAan <urn:jas-ns:klasse:Operator> .
+
+<urn:jas-ns:regel:jas.operator.uitzondering_in_berekening> a jas:Detectorregel ;
+    dcterms:source "H2:98" ;
+    skos:prefLabel "Uitzondering in een berekening"@nl ;
+    jas:code <urn:jas-ns:code:ARITHMETIC_EXCLUSION> ;
+    jas:regelVersie 1 ;
     jas:wijstAan <urn:jas-ns:klasse:Operator> .
 
 <urn:jas-ns:regel:jas.operator.vergelijking> a jas:Detectorregel ;
@@ -580,11 +607,25 @@
     jas:regelVersie 3 ;
     jas:wijstAan <urn:jas-ns:klasse:Tijdsaanduiding> .
 
+<urn:jas-ns:regel:jas.tijd.geldt_als_tijdstip> a jas:Detectorregel ;
+    dcterms:source "H2:107" ;
+    skos:prefLabel "Geldt als tijdstip"@nl ;
+    jas:code <urn:jas-ns:code:TEMPORAL_EQUATED> ;
+    jas:regelVersie 1 ;
+    jas:wijstAan <urn:jas-ns:klasse:Tijdsaanduiding> .
+
 <urn:jas-ns:regel:jas.tijd.herhaling> a jas:Detectorregel ;
     dcterms:source "H2:109" ;
     skos:prefLabel "Relatieve of herhaalde termijn"@nl ;
     jas:code <urn:jas-ns:code:TEMPORAL_RECURRENCE> ;
     jas:regelVersie 3 ;
+    jas:wijstAan <urn:jas-ns:klasse:Tijdsaanduiding> .
+
+<urn:jas-ns:regel:jas.tijd.leeftijd> a jas:Detectorregel ;
+    dcterms:source "H2:107" ;
+    skos:prefLabel "Leeftijd als tijdstip"@nl ;
+    jas:code <urn:jas-ns:code:TEMPORAL_AGE> ;
+    jas:regelVersie 1 ;
     jas:wijstAan <urn:jas-ns:klasse:Tijdsaanduiding> .
 
 <urn:jas-ns:regel:jas.tijd.maandnaam> a jas:Detectorregel ;
@@ -598,14 +639,14 @@
     dcterms:source "H2:109" ;
     skos:prefLabel "Peilmoment"@nl ;
     jas:code <urn:jas-ns:code:TEMPORAL_REFERENCE_POINT> ;
-    jas:regelVersie 1 ;
+    jas:regelVersie 2 ;
     jas:wijstAan <urn:jas-ns:klasse:Tijdsaanduiding> .
 
 <urn:jas-ns:regel:jas.tijd.periode_van> a jas:Detectorregel ;
     dcterms:source "H2:109" ;
     skos:prefLabel "Periode van"@nl ;
     jas:code <urn:jas-ns:code:TEMPORAL_PERIOD_OF> ;
-    jas:regelVersie 2 ;
+    jas:regelVersie 3 ;
     jas:wijstAan <urn:jas-ns:klasse:Tijdsaanduiding> .
 
 <urn:jas-ns:regel:jas.tijd.periodewoord> a jas:Detectorregel ;
@@ -633,7 +674,7 @@
     dcterms:source "H2:109" ;
     skos:prefLabel "Tijdstip"@nl ;
     jas:code <urn:jas-ns:code:TEMPORAL_MOMENT> ;
-    jas:regelVersie 1 ;
+    jas:regelVersie 2 ;
     jas:wijstAan <urn:jas-ns:klasse:Tijdsaanduiding> .
 
 <urn:jas-ns:regel:jas.tijd.uiterlijk_bij> a jas:Detectorregel ;
@@ -647,6 +688,20 @@
     dcterms:source "H2:64" ;
     skos:prefLabel "Voorwaardelijk bijwoord"@nl ;
     jas:code <urn:jas-ns:code:CONDITIONAL_ADVERB> ;
+    jas:regelVersie 1 ;
+    jas:wijstAan <urn:jas-ns:klasse:Voorwaarde> .
+
+<urn:jas-ns:regel:jas.voorwaarde.eis_in_opsomming> a jas:Detectorregel ;
+    dcterms:source "H2:64" ;
+    skos:prefLabel "Eis in een opsomming"@nl ;
+    jas:code <urn:jas-ns:code:ENUMERATED_REQUIREMENT> ;
+    jas:regelVersie 1 ;
+    jas:wijstAan <urn:jas-ns:klasse:Voorwaarde> .
+
+<urn:jas-ns:regel:jas.voorwaarde.grens> a jas:Detectorregel ;
+    dcterms:source "H2:62" ;
+    skos:prefLabel "Minimum of maximum als eis"@nl ;
+    jas:code <urn:jas-ns:code:CONDITION_BOUND> ;
     jas:regelVersie 1 ;
     jas:wijstAan <urn:jas-ns:klasse:Voorwaarde> .
 
@@ -699,9 +754,16 @@
     dcterms:source "H2:91" ;
     skos:prefLabel "Percentage"@nl ;
     jas:code <urn:jas-ns:code:PERCENTAGE> ;
-    jas:regelVersie 2 ;
+    jas:regelVersie 3 ;
     jas:wijstAan <urn:jas-ns:klasse:ParameterEnParameterwaarde>,
         <urn:jas-ns:klasse:VariabeleEnVariabelewaarde> .
+
+<urn:jas-ns:regel:jas.waarde.vastgesteld_op> a jas:Detectorregel ;
+    dcterms:source "H2:91" ;
+    skos:prefLabel "Vastgestelde waarde"@nl ;
+    jas:code <urn:jas-ns:code:ASSIGNED_NUMBER> ;
+    jas:regelVersie 1 ;
+    jas:wijstAan <urn:jas-ns:klasse:ParameterEnParameterwaarde> .
 
 <urn:jas-ns:regel:jas.waarde.veelvoud> a jas:Detectorregel ;
     dcterms:source "H2:100" ;
@@ -1283,10 +1345,15 @@
     skos:prefLabel "Twee klassen op hetzelfde fragment"@nl ;
     jas:codeWaarde "W_ZELFDE_SPAN" .
 
-<urn:jas-ns:code:ARITHMETIC> a jas:Detectiecode ;
-    skos:definition "'Vermeerderd met', 'verminderd met', 'de som van': een rekenkundige operator."@nl ;
-    skos:prefLabel "Rekenkundige bewerking"@nl ;
-    jas:codeWaarde "ARITHMETIC" .
+<urn:jas-ns:code:ARITHMETIC_EXCLUSION> a jas:Detectiecode ;
+    skos:definition "'Met uitzondering van' of 'wordt niet in aanmerking genomen' in een berekening: een aftrekking (M01 h.6)."@nl ;
+    skos:prefLabel "Uitzondering in een berekening"@nl ;
+    jas:codeWaarde "ARITHMETIC_EXCLUSION" .
+
+<urn:jas-ns:code:ASSIGNED_NUMBER> a jas:Detectiecode ;
+    skos:definition "Een getal na 'wordt vastgesteld op': de waarde van een parameter (H2:91; M01 h.6)."@nl ;
+    skos:prefLabel "Vastgestelde waarde"@nl ;
+    jas:codeWaarde "ASSIGNED_NUMBER" .
 
 <urn:jas-ns:code:CALCULATION_COPULA> a jas:Detectiecode ;
     skos:definition "Een zin waarin iets een bedrag of waarde 'bedraagt' – de vorm van een afleidingsregel."@nl ;
@@ -1333,10 +1400,20 @@
     skos:prefLabel "Vaste voorwaardeformule"@nl ;
     jas:codeWaarde "CONDITIONAL_FORMULA" .
 
+<urn:jas-ns:code:CONDITION_BOUND> a jas:Detectiecode ;
+    skos:definition "'Ten minste op nihil gesteld': de begrenzing geldt alleen als het bedrag daaronder of daarboven ligt (M01 h.6, Zvw 43 lid 3)."@nl ;
+    skos:prefLabel "Minimum of maximum als eis"@nl ;
+    jas:codeWaarde "CONDITION_BOUND" .
+
 <urn:jas-ns:code:COUNT> a jas:Detectiecode ;
     skos:definition "Een getal direct na een grens als 'ten hoogste' of 'niet meer dan'."@nl ;
     skos:prefLabel "Aantal"@nl ;
     jas:codeWaarde "COUNT" .
+
+<urn:jas-ns:code:DELEGATED_VALUE> a jas:Detectiecode ;
+    skos:definition "'Het door Onze Minister … vastgestelde bedrag': een delegatiebevoegdheid en tegelijk een parameter (M01 h.4 §14, h.6)."@nl ;
+    skos:prefLabel "Bij regeling vastgestelde waarde"@nl ;
+    jas:codeWaarde "DELEGATED_VALUE" .
 
 <urn:jas-ns:code:DELEGATION_ASSIGNMENT> a jas:Detectiecode ;
     skos:definition "Lagere regelgeving stelt iets vast zonder dat er 'regels gesteld' staat ('wordt vastgesteld bij regeling van Onze Minister', 'het door Onze Minister vastgestelde bedrag'): ook een delegatie (M01 h.4 §14)."@nl ;
@@ -1362,6 +1439,11 @@
     skos:definition "'Na' of 'vóór' tussen een duur en een moment ('zes weken na de dagtekening'): het moment plus of min die duur."@nl ;
     skos:prefLabel "Duur vanaf een moment"@nl ;
     jas:codeWaarde "DURATION_OFFSET" .
+
+<urn:jas-ns:code:ENUMERATED_REQUIREMENT> a jas:Detectiecode ;
+    skos:definition "Onder 'bevat ten minste:' is elk onderdeel een eis, en dus een voorwaarde (M01 h.4 §5, Awb 6:5)."@nl ;
+    skos:prefLabel "Eis in een opsomming"@nl ;
+    jas:codeWaarde "ENUMERATED_REQUIREMENT" .
 
 <urn:jas-ns:code:LEGAL_EQUATION> a jas:Detectiecode ;
     skos:definition "De bepaling stelt het een met het ander gelijk: geldt als, wordt aangemerkt als."@nl ;
@@ -1418,6 +1500,11 @@
     skos:prefLabel "Tijdsbijwoord"@nl ;
     jas:codeWaarde "TEMPORAL_ADVERB" .
 
+<urn:jas-ns:code:TEMPORAL_AGE> a jas:Detectiecode ;
+    skos:definition "Een leeftijd die iemand bereikt, is het moment waarop dat gebeurt (M01 h.4 §12)."@nl ;
+    skos:prefLabel "Leeftijd als tijdstip"@nl ;
+    jas:codeWaarde "TEMPORAL_AGE" .
+
 <urn:jas-ns:code:TEMPORAL_DATE> a jas:Detectiecode ;
     skos:definition "Een concrete datum."@nl ;
     skos:prefLabel "Datum"@nl ;
@@ -1432,6 +1519,11 @@
     skos:definition "Een duur, zoals 'zes weken na de dagtekening'."@nl ;
     skos:prefLabel "Termijn"@nl ;
     jas:codeWaarde "TEMPORAL_DURATION" .
+
+<urn:jas-ns:code:TEMPORAL_EQUATED> a jas:Detectiecode ;
+    skos:definition "Wat als tijdstip, dag of datum geldt, is zelf een tijdsaanduiding (M01 h.7, Awb 2:11)."@nl ;
+    skos:prefLabel "Geldt als tijdstip"@nl ;
+    jas:codeWaarde "TEMPORAL_EQUATED" .
 
 <urn:jas-ns:code:TEMPORAL_MOMENT> a jas:Detectiecode ;
     skos:definition "'Het tijdstip waarop …': een moment dat door een gebeurtenis wordt bepaald."@nl ;
@@ -1488,6 +1580,11 @@
     skos:prefLabel "Toepasselijkheidsregel"@nl ;
     jas:codeWaarde "APPLICABILITY_RULE" .
 
+<urn:jas-ns:code:ARITHMETIC> a jas:Detectiecode ;
+    skos:definition "'Vermeerderd met', 'verminderd met', 'de som van': een rekenkundige operator."@nl ;
+    skos:prefLabel "Rekenkundige bewerking"@nl ;
+    jas:codeWaarde "ARITHMETIC" .
+
 <urn:jas-ns:code:DATE_COMPARISON> a jas:Detectiecode ;
     skos:definition "'Vóór', 'na' of 'uiterlijk' direct voor een datum, of 'of eerder'/'of later' erna: een vergelijking met dat moment. De tijdsaanduiding zelf blijft een eigen fragment."@nl ;
     skos:prefLabel "Vergelijking met een moment"@nl ;
@@ -1542,19 +1639,6 @@
     jas:uitdrukkingswijze "Verplichte delegatie: ‘bij (of krachtens) algemene maatregel van bestuur / bij ministeriële regeling worden regels gesteld (…)’. Facultatieve bevoegdheid: ‘kunnen regels worden gesteld’. Bij ‘bij of krachtens’ kan subdelegatie plaatsvinden."@nl ;
     jas:volgorde 11 .
 
-<urn:jas-ns:klasse:Voorwaarde> a skos:Concept,
-        jas:Klasse ;
-    dcterms:source "omschrijving H2:62",
-        "uitdrukkingswijze H2:64",
-        "vraag H2:63" ;
-    skos:definition "Een voorwaarde is een conditie die beschrijft aan welke omstandigheid voldaan moet zijn voor het intreden van een rechtsgevolg. Een voorwaarde kan ook betrekking hebben op een rechtssubject of op een waarde die bij een rechtsobject of bij een afleidingsregel hoort. Een voorwaarde bevat vaste elementen, die in de logica operanden en operatoren worden genoemd. Operanden kunnen rechtssubjecten of rechtsobjecten, eigenschappen van rechtssubjecten of rechtsobjecten, berekeningen of waarden zijn. Een operator is de beschrijving van een vergelijking die in de voorwaarde voorkomt, zoals ‘groter dan’, ‘kleiner dan’ en ‘gelijk aan’."@nl ;
-    skos:inScheme <urn:jas-ns:schema:jas-1.0.10> ;
-    skos:prefLabel "Voorwaarde"@nl ;
-    skos:topConceptOf <urn:jas-ns:schema:jas-1.0.10> ;
-    jas:herkenningsvraag "Welke eisen worden gesteld aan een rechtssubject, een rechtsobject, een rechtsbetrekking of een rechtsfeit? Onder welke omstandigheden geldt een waarde bij een rechtsobject?"@nl ;
-    jas:uitdrukkingswijze "Te herkennen aan een voorwaardelijke bijzin, in de meeste gevallen ingeleid door een voegwoord zoals ‘indien’, ‘als’, ‘tenzij’, ‘mits’ of een combinatie van woorden, zoals ‘met dien verstande dat’ of ‘met uitzondering van’. Ook kan een voorwaarde afgeleid worden uit een bijwoord bij een werkwoord, zoals ‘schriftelijk’ of ‘elektronisch’. Voorwaarden kunnen enkelvoudig of samengesteld zijn: een samengestelde voorwaarde bestaat uit verschillende eisen die alle vervuld moeten zijn (cumulatief) of waarvan er één vervuld moet zijn (alternatief)."@nl ;
-    jas:volgorde 4 .
-
 <urn:jas-ns:klasse:Rechtsobject> a skos:Concept,
         jas:Klasse ;
     dcterms:source "omschrijving H2:35",
@@ -1581,18 +1665,18 @@
     jas:uitdrukkingswijze "Te herkennen aan een zelfstandig naamwoord waarmee een persoon of andere entiteit wordt beschreven, of aan een persoonlijk voornaamwoord zoals ‘hij’, ‘zij’ en soms ook ‘het’. Maar ook een onbepaald of betrekkelijk voornaamwoord kan wijzen op een rechtssubject, bijvoorbeeld ‘iemand’, ‘een ieder’ of ‘degene’."@nl ;
     jas:volgorde 0 .
 
-<urn:jas-ns:klasse:Operator> a skos:Concept,
+<urn:jas-ns:klasse:Voorwaarde> a skos:Concept,
         jas:Klasse ;
-    dcterms:source "omschrijving H2:98",
-        "uitdrukkingswijze H2:100",
-        "vraag H2:99" ;
-    skos:definition "Een operator is een woord, een combinatie van woorden of een teken dat een rekenkundige bewerking, een samengestelde voorwaarde, een gelijkstelling of een vergelijking van twee waarden of berekeningen uitdrukt. Een operator beschrijft hoe verschillende elementen van een berekening, voorwaarde of samengestelde voorwaarde met elkaar verbonden worden om tot een resultaat te leiden. Drie typen: rekenkundige operatoren — voeren een bewerking uit, zoals optellen, aftrekken, vermenigvuldigen; vergelijkingsoperatoren — vergelijken variabelen met elkaar of een variabele met een parameter; logische operatoren — bepalen bij samengestelde voorwaarden of aan (ten minste) één voorwaarde moet worden voldaan (OF, disjunctie, alternatief) of aan alle (EN, conjunctie, cumulatief); ook kan er sprake zijn van een voorwaarde waaraan niet voldaan mag zijn (NIET, negatie)."@nl ;
+    dcterms:source "omschrijving H2:62",
+        "uitdrukkingswijze H2:64",
+        "vraag H2:63" ;
+    skos:definition "Een voorwaarde is een conditie die beschrijft aan welke omstandigheid voldaan moet zijn voor het intreden van een rechtsgevolg. Een voorwaarde kan ook betrekking hebben op een rechtssubject of op een waarde die bij een rechtsobject of bij een afleidingsregel hoort. Een voorwaarde bevat vaste elementen, die in de logica operanden en operatoren worden genoemd. Operanden kunnen rechtssubjecten of rechtsobjecten, eigenschappen van rechtssubjecten of rechtsobjecten, berekeningen of waarden zijn. Een operator is de beschrijving van een vergelijking die in de voorwaarde voorkomt, zoals ‘groter dan’, ‘kleiner dan’ en ‘gelijk aan’."@nl ;
     skos:inScheme <urn:jas-ns:schema:jas-1.0.10> ;
-    skos:prefLabel "Operator"@nl ;
+    skos:prefLabel "Voorwaarde"@nl ;
     skos:topConceptOf <urn:jas-ns:schema:jas-1.0.10> ;
-    jas:herkenningsvraag "Hoe worden variabelen of parameters verbonden in een berekening? In welke verhouding staan voorwaarden tot elkaar? Welke vergelijking wordt in een voorwaarde gemaakt?"@nl ;
-    jas:uitdrukkingswijze "rekenkundig: ‘het gezamenlijke bedrag van’, ‘de som van’, ‘vermeerderd met’, ‘verminderd met’, ‘percentage van’; vergelijking: ‘groter dan’, ‘kleiner dan’, ‘meer bedraagt dan’, ‘is gelijk aan’; logisch: ‘en’, ‘of’, ‘niet’, ‘ten minste’."@nl ;
-    jas:volgorde 8 .
+    jas:herkenningsvraag "Welke eisen worden gesteld aan een rechtssubject, een rechtsobject, een rechtsbetrekking of een rechtsfeit? Onder welke omstandigheden geldt een waarde bij een rechtsobject?"@nl ;
+    jas:uitdrukkingswijze "Te herkennen aan een voorwaardelijke bijzin, in de meeste gevallen ingeleid door een voegwoord zoals ‘indien’, ‘als’, ‘tenzij’, ‘mits’ of een combinatie van woorden, zoals ‘met dien verstande dat’ of ‘met uitzondering van’. Ook kan een voorwaarde afgeleid worden uit een bijwoord bij een werkwoord, zoals ‘schriftelijk’ of ‘elektronisch’. Voorwaarden kunnen enkelvoudig of samengesteld zijn: een samengestelde voorwaarde bestaat uit verschillende eisen die alle vervuld moeten zijn (cumulatief) of waarvan er één vervuld moet zijn (alternatief)."@nl ;
+    jas:volgorde 4 .
 
 <urn:jas-ns:klasse:Rechtsfeit> a skos:Concept,
         jas:Klasse ;
@@ -1606,6 +1690,19 @@
     jas:herkenningsvraag "Wat is de gebeurtenis of handeling die, of het tijdsverloop dat gevolgen heeft voor de rechtsbetrekking?"@nl ;
     jas:uitdrukkingswijze "Te herkennen aan een actieve werkwoordsvorm, al dan niet in combinatie met een zelfstandig naamwoord, zoals ‘indienen van een bezwaarschrift’, ‘toekennen van een subsidie’, ‘horen van belanghebbende’ of ‘kenbaar maken van elektronische bereikbaarheid’."@nl ;
     jas:volgorde 3 .
+
+<urn:jas-ns:klasse:Operator> a skos:Concept,
+        jas:Klasse ;
+    dcterms:source "omschrijving H2:98",
+        "uitdrukkingswijze H2:100",
+        "vraag H2:99" ;
+    skos:definition "Een operator is een woord, een combinatie van woorden of een teken dat een rekenkundige bewerking, een samengestelde voorwaarde, een gelijkstelling of een vergelijking van twee waarden of berekeningen uitdrukt. Een operator beschrijft hoe verschillende elementen van een berekening, voorwaarde of samengestelde voorwaarde met elkaar verbonden worden om tot een resultaat te leiden. Drie typen: rekenkundige operatoren — voeren een bewerking uit, zoals optellen, aftrekken, vermenigvuldigen; vergelijkingsoperatoren — vergelijken variabelen met elkaar of een variabele met een parameter; logische operatoren — bepalen bij samengestelde voorwaarden of aan (ten minste) één voorwaarde moet worden voldaan (OF, disjunctie, alternatief) of aan alle (EN, conjunctie, cumulatief); ook kan er sprake zijn van een voorwaarde waaraan niet voldaan mag zijn (NIET, negatie)."@nl ;
+    skos:inScheme <urn:jas-ns:schema:jas-1.0.10> ;
+    skos:prefLabel "Operator"@nl ;
+    skos:topConceptOf <urn:jas-ns:schema:jas-1.0.10> ;
+    jas:herkenningsvraag "Hoe worden variabelen of parameters verbonden in een berekening? In welke verhouding staan voorwaarden tot elkaar? Welke vergelijking wordt in een voorwaarde gemaakt?"@nl ;
+    jas:uitdrukkingswijze "rekenkundig: ‘het gezamenlijke bedrag van’, ‘de som van’, ‘vermeerderd met’, ‘verminderd met’, ‘percentage van’; vergelijking: ‘groter dan’, ‘kleiner dan’, ‘meer bedraagt dan’, ‘is gelijk aan’; logisch: ‘en’, ‘of’, ‘niet’, ‘ten minste’."@nl ;
+    jas:volgorde 8 .
 
 <urn:jas-ns:klasse:Rechtsbetrekking> a skos:Concept,
         jas:Klasse ;
@@ -1646,19 +1743,6 @@
     jas:uitdrukkingswijze "Een parameter is te herkennen aan een beschrijving van een waarde, bijvoorbeeld van een tarief, een (drempel)bedrag (eventueel met een maximum of een minimum) of een vrijstelling. Een parameterwaarde is te herkennen aan bijvoorbeeld een bedrag in geld, een percentage of een datum."@nl ;
     jas:volgorde 7 .
 
-<urn:jas-ns:klasse:Tijdsaanduiding> a skos:Concept,
-        jas:Klasse ;
-    dcterms:source "omschrijving H2:107",
-        "uitdrukkingswijze H2:109",
-        "vraag H2:108" ;
-    skos:definition "Een tijdsaanduiding is een omschrijving van een tijdstip of tijdvak. Een tijdsaanduiding is nodig om de geldigheid van een rechtsbetrekking te duiden, om een tijdsverloop met rechtsgevolg uit te drukken of als variabele bij een specifiek rechtssubject of rechtsobject. Ook kan een tijdsaanduiding (met name een tijdstip) een parameterwaarde zijn — een voorbeeld is een peildatum die wordt vergeleken met een andere datum (als variabele) in een voorwaarde. De tijdsaanduiding is als aparte klasse opgenomen, hoewel deze ook beschouwd zou kunnen worden als een verduidelijking van de klassen variabele of parameter. Gelet op het belang van de tijdsaanduiding voor het bepalen van de duur van een rechtsbetrekking of het tijdstip van een tijdsverloop met rechtsgevolgen, is tijdsaanduiding als aparte klasse opgenomen."@nl ;
-    skos:inScheme <urn:jas-ns:schema:jas-1.0.10> ;
-    skos:prefLabel "Tijdsaanduiding"@nl ;
-    skos:topConceptOf <urn:jas-ns:schema:jas-1.0.10> ;
-    jas:herkenningsvraag "Wanneer, op welk moment? Sinds wanneer of tot wanneer, vanaf welk moment of tot welk moment?"@nl ;
-    jas:uitdrukkingswijze "Te herkennen aan een concrete datum (bijvoorbeeld 1 september 2009), of aan een omschrijving die een datum beschrijft (de eerste maandag van de maand). Tijdvakken zijn vaak te herkennen aan woorden die een periode duiden, zoals jaar, maand, week en dag, of specialisaties daarvan zoals kalenderjaar."@nl ;
-    jas:volgorde 9 .
-
 <urn:jas-ns:klasse:Afleidingsregel> a skos:Concept,
         jas:Klasse ;
     dcterms:source "omschrijving H2:71",
@@ -1672,9 +1756,22 @@
     jas:uitdrukkingswijze "Te herkennen aan woorden die duiden op een berekening of afleiding, zoals ‘is (…) verminderd met’, ‘bedraagt (…) vermeerderd met’, ‘wordt gesteld op’ of ‘is het gezamenlijke bedrag van’, maar ook eenvoudigweg ‘en’."@nl ;
     jas:volgorde 5 .
 
+<urn:jas-ns:klasse:Tijdsaanduiding> a skos:Concept,
+        jas:Klasse ;
+    dcterms:source "omschrijving H2:107",
+        "uitdrukkingswijze H2:109",
+        "vraag H2:108" ;
+    skos:definition "Een tijdsaanduiding is een omschrijving van een tijdstip of tijdvak. Een tijdsaanduiding is nodig om de geldigheid van een rechtsbetrekking te duiden, om een tijdsverloop met rechtsgevolg uit te drukken of als variabele bij een specifiek rechtssubject of rechtsobject. Ook kan een tijdsaanduiding (met name een tijdstip) een parameterwaarde zijn — een voorbeeld is een peildatum die wordt vergeleken met een andere datum (als variabele) in een voorwaarde. De tijdsaanduiding is als aparte klasse opgenomen, hoewel deze ook beschouwd zou kunnen worden als een verduidelijking van de klassen variabele of parameter. Gelet op het belang van de tijdsaanduiding voor het bepalen van de duur van een rechtsbetrekking of het tijdstip van een tijdsverloop met rechtsgevolgen, is tijdsaanduiding als aparte klasse opgenomen."@nl ;
+    skos:inScheme <urn:jas-ns:schema:jas-1.0.10> ;
+    skos:prefLabel "Tijdsaanduiding"@nl ;
+    skos:topConceptOf <urn:jas-ns:schema:jas-1.0.10> ;
+    jas:herkenningsvraag "Wanneer, op welk moment? Sinds wanneer of tot wanneer, vanaf welk moment of tot welk moment?"@nl ;
+    jas:uitdrukkingswijze "Te herkennen aan een concrete datum (bijvoorbeeld 1 september 2009), of aan een omschrijving die een datum beschrijft (de eerste maandag van de maand). Tijdvakken zijn vaak te herkennen aan woorden die een periode duiden, zoals jaar, maand, week en dag, of specialisaties daarvan zoals kalenderjaar."@nl ;
+    jas:volgorde 9 .
+
 <urn:jas-ns:schema:jas-1.0.10> a skos:ConceptScheme ;
     dcterms:source "docs/wetsanalyse/wetsanalyse-rijk/H2-JAS.md" ;
     skos:prefLabel "Juridisch Analyseschema"@nl ;
     jas:jasVersie "1.0.10" ;
-    jas:vocabulaireVersie "a7f5e1a0aff3" .
+    jas:vocabulaireVersie "c628e2f947af" .
 

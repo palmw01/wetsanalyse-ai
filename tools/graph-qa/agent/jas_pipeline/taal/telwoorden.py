@@ -28,7 +28,8 @@ def _alt(woorden) -> str:
 _E, _T, _X = _alt(_EENHEDEN), _alt(_TIENERS), _alt(_TIENTALLEN)
 # "eenentwintig", "tweeëntwintig" (ook zonder trema geschreven), "vierentachtig". Na honderd en
 # duizend volgt het rest-getal er direct achter ("honderdtwintig", "tweeduizendvijftig").
-_ONDER_HONDERD = rf"(?:(?:{_E})(?:ën|en)(?:{_X})|{_X}|{_T}|{_E})"
+# Ook de oude spelling met spaties: "een en twintig jaren" (BW 1:395a; M01 h.4 §12).
+_ONDER_HONDERD = rf"(?:(?:{_E})(?:ën|en|\s+en\s+)(?:{_X})|{_X}|{_T}|{_E})"
 _ONDER_DUIZEND = rf"(?:(?:{_E})?honderd{_ONDER_HONDERD}?|{_ONDER_HONDERD})"
 _WOORD = rf"(?:{_ONDER_DUIZEND}?duizend{_ONDER_DUIZEND}?|{_ONDER_DUIZEND}|nul)"
 
@@ -36,7 +37,7 @@ _WOORD = rf"(?:{_ONDER_DUIZEND}?duizend{_ONDER_DUIZEND}?|{_ONDER_DUIZEND}|nul)"
 TELWOORD = rf"(?:\d+|{_WOORD})"
 
 _HEEL = re.compile(rf"^{_WOORD}$", re.IGNORECASE)
-_SAMEN = re.compile(rf"^({_E})(?:ën|en)({_X})$")
+_SAMEN = re.compile(rf"^({_E})(?:ën|en|\s+en\s+)({_X})$")
 _ALLE = {**_EENHEDEN, **_TIENERS, **_TIENTALLEN}
 
 
@@ -55,7 +56,7 @@ def _reken(t: str) -> int:
 
 def waarde(tekst: str) -> int | None:
     """Het getal achter een telwoord ("eenentwintig" → 21, "14" → 14); None als het er geen is."""
-    t = tekst.strip().lower()
+    t = re.sub(r"\s+", " ", tekst.strip().lower())
     if t.isdigit():
         return int(t)
     if not _HEEL.match(t):

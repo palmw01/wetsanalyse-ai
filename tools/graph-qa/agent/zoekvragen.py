@@ -363,7 +363,8 @@ def _jas_regels() -> list:
     signaal van zoekvraag b. Alleen het patroon, niet de keten."""
     from .jas_pipeline.detectoren.regels import alle_regels
 
-    return [r for r in alle_regels() if {"Voorwaarde", "Tijdsaanduiding"} & set(r.klassen)]
+    # Een regel die de aanhef nodig heeft (`alleen_bij`), kan hier niet beslissen: de zin staat los van haar ouder.
+    return [r for r in alle_regels() if {"Voorwaarde", "Tijdsaanduiding"} & set(r.klassen) and r.alleen_bij is None]
 
 
 def zoekvraag_van(tekst: str) -> tuple[str, str, str]:
