@@ -7,7 +7,6 @@ import uuid
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 import httpx
 from bronmodel import BronFout, element_actueel
@@ -152,10 +151,10 @@ async def get_graaf(bwb_id: list[str] = Query(default=[]), actor: str = Depends(
     """De complete graaf – alle regelingen, of de gekozen – met structuur, verwijzingen en markeringen.
     Zie `graaf.py`. Groot (tientallen MB JSON voor alles, ~1 MB gecomprimeerd).
 
-    Als `JSONResponse` en niet als dict: FastAPI haalt een dict eerst door `jsonable_encoder`, en dat kostte bij de
-    hele graaf (~125.000 knopen en relaties) seconden voor gegevens die al gewone JSON-waarden zijn."""
+    Als kant-en-klare JSON-bytes en niet als dict: FastAPI haalt een dict eerst door `jsonable_encoder`, en dat kostte bij
+    de hele graaf (~125.000 knopen en relaties) seconden. `graaf_json` voegt gelijktijdige verzoeken samen."""
     try:
-        return JSONResponse(await graaf_mod.graaf(bwb_id))
+        return Response(await graaf_mod.graaf_json(bwb_id), media_type="application/json")
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     except (httpx.HTTPError, ConnectionError) as exc:
