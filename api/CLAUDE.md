@@ -111,6 +111,7 @@ ombouwen zonder reden.
 | `annotatie_statistiek.py`, `scripts/statistiek.py` | Reviewstatistiek over de elementen: uitkomst per klasse en per model, klasse-verschuivingen, aandacht tegenover correctie. |
 | `jas_klassen.py`, `validation.py` | De dertien JAS-klassen, volgorde en kleuren (canoniek); `GELDIGE_JAS_KLASSEN`, `JAS_KLASSE_KLEUREN`, `jas_sorteersleutel`. |
 | `ratelimit.py` | In-process rate limit per client. |
+| `grenzen.py` | `INT4_MAX`: de bovengrens voor een getal uit een verzoek dat een `Integer`-kolom of een `OFFSET` in gaat (anders een 500 van de driver). Een nieuwe `offset`, `pagina` of teller krijgt `le=INT4_MAX`. |
 | `observability.py` | JSON-logging en OpenTelemetry. |
 
 ## Annotaties: bronnodes

@@ -96,8 +96,8 @@ export function Graaf({ stand, zichtbaar, groot, onGroot, kopActie, onOnderwerp,
   /** Een extra handeling bij de gekozen knoop, naast de hoofdactie – bv. opnemen in een werkgebied. */
   bijKnoop?: (knoop: KnoopData & { id: string }) => ReactNode;
 }) {
-  const { bronnen, getekend, laadfase, fout, melding, selectie, setSelectie,
-    lagen, setLagen, markering, setMarkering, lagenOpen, setLagenOpen, aangeraakt, setAangeraakt, camera, bediening,
+  const { bronnen, getekend, laadfase, fout, selectie, setSelectie,
+    lagen, setLagen, markering, setMarkering, setAangeraakt, camera, bediening,
     laadErbij, laadtBij, bereik, setBereik, focusIds, eigenFocus } = stand;
   const [geenWebgl, setGeenWebgl] = useState(false);
   const bedekking = useRef<HTMLDivElement>(null);
@@ -121,13 +121,12 @@ export function Graaf({ stand, zichtbaar, groot, onGroot, kopActie, onOnderwerp,
   const model = getekend?.model ?? LEEG;
   const ketting = bronnen?.find((d) => d.keten);
   // Het hele artikel kan erbij zolang het er niet staat: de stap tussen de ketting en de hele kennisgraaf.
-  const heelArtikel = ketting && !bronnen?.some((d) => !d.keten && d.artikel_iri === ketting.artikel_iri) ? ketting.artikel_iri : null;
+  const heelArtikel = heelArtikelVan(bronnen, ketting);
   const ongedekt = useMemo(() => new Set(Object.keys(dekking ?? {})), [dekking]);
 
   // De gekozen markering van het paneel gaat voor; anders de eigen keuze, zolang die nog bestaat (na
   // een annotatiewijziging kan een markering weg zijn).
-  const actieveKnoop = actiefElementId ? `element:${actiefElementId}` : null;
-  const gekozen = actieveKnoop && model.hasNode(actieveKnoop) ? actieveKnoop : selectie && model.hasNode(selectie) ? selectie : null;
+  const gekozen = gekozenKnoop(model, actiefElementId, selectie);
   // Wat het antwoord noemt heeft de nadruk, in beide bereiken: dat is het begin, en waar een
   // achtergrondklik of Escape naar terugkeert. Beslaat de focus het hele model (een heel artikel), dan
   // is er niets te dimmen.
@@ -162,18 +161,15 @@ export function Graaf({ stand, zichtbaar, groot, onGroot, kopActie, onOnderwerp,
   const actie = gekozen && gekozenData ? bepaalHoofdactie(gekozenData, gekozen, inPaneel) : null;
   // De tekst voor de inspector: van de gekozen bepaling, of bij een markering van haar anker. Alleen
   // bepalingen: de tekst van een heel hoofdstuk of een regeling past niet in een inspector.
-  const tekstBron = !gekozen || !gekozenData ? null : gekozenData.soort === "markering" ? ankerVan(model, gekozen) ?? null
-    : ["artikel", "lid", "onderdeel"].includes(gekozenData.soort) ? gekozen : null;
+  const tekstBron = tekstBronVan(model, gekozen, gekozenData);
   const detail = useKnoopDetail(tekstBron, weergave, stand.detailCache, stand.detailVersie, stand.bron);
   // Wat de kennisgraaf over een bronknoop weet; een markering of klasse staat niet in de BWB-graaf,
   // een niet-geïmporteerde bepaling evenmin.
-  const info = useKnoopInfo(gekozen && gekozenData && !["markering", "klasse", "extern", "begrip"].includes(gekozenData.soort) ? gekozen : null,
-    stand.infoCache, stand.bron);
+  const info = useKnoopInfo(inKennisgraaf(gekozen, gekozenData), stand.infoCache, stand.bron);
   const bekendeElementen = useMemo(() => [...(weergave?.elementen ?? []), ...(detail && typeof detail === "object" ? detail.elementen : [])],
     [weergave, detail]);
   // Zolang de tekst van het anker laadt, wachten: het element zit er meestal in.
-  const element = useMarkeringElement(gekozenData?.soort === "markering" ? gekozenData.element_id || undefined : undefined, bekendeElementen,
-    detail === "laden", stand.bron);
+  const element = useMarkeringElement(markeringVan(gekozenData), bekendeElementen, detail === "laden", stand.bron);
 
   /** Kiezen, of met `null` de keuze opheffen. Via zoeken of de inspector vliegt de camera mee; in de
    *  graaf zelf niet – daar staat de knoop al onder je muis. Een knoop die een laag verbergt, zet die
@@ -238,27 +234,158 @@ export function Graaf({ stand, zichtbaar, groot, onGroot, kopActie, onOnderwerp,
   }
 
   // Waar de graaf over gaat, los van de schakelaar *Dit antwoord* / *Hele kennisgraaf*: de titel van het venster.
-  const onderwerp: string = ketting && (ketting.doelen?.length ?? 0) > 1 ? `${ketting.doelen!.length} ${ketting.knopen.some((k) => k.soort === "deel" && ketting.doelen!.includes(k.id)) ? "delen en bepalingen" : "bepalingen"}`
-    : ketting?.doelen?.[0] && model.hasNode(ketting.doelen[0]) ? model.getNodeAttribute(ketting.doelen[0], "naam")
-    : bronnen && bronnen.length > 1 ? clusterOmschrijving(bronnen)
-    : (hoofd && model.hasNode(hoofd.artikel_iri) ? model.getNodeAttribute(hoofd.artikel_iri, "naam") : hoofd?.doel.label) ?? "de bepaling";
+  const onderwerp = graafOnderwerp(model, bronnen, ketting);
   useEffect(() => { onOnderwerp?.(`Samenhang van ${onderwerp}`); }, [onderwerp, onOnderwerp]);
 
   if (!bronnen && fout) return <div className="p-5"><LaadStand wat="De graaf" fout={fout.tekst} onOpnieuw={fout.herstel} /></div>;
 
-  const titel = bereik === "kennisgraaf" ? "de hele kennisgraaf" : onderwerp;
-  const hoofdNaam = hoofd && model.hasNode(hoofd.artikel_iri) ? model.getNodeAttribute(hoofd.artikel_iri, "naam") : "het eerste artikel";
   return <div className="flex min-h-0 flex-1 flex-col" data-testid="samenhang-graaf" data-vergroot={groot}
     data-gereed={!!getekend && opBereik} data-bereik={bereik} data-zijbalk={groot && zijbalkIn ? "in" : "uit"} data-selectie={gekozen ?? ""}>
+    <GraafKop stand={stand} model={model} onderwerp={onderwerp} getekend={!!getekend} opBereik={opBereik} tel={tel} focus={focus}
+      ketting={ketting} heelArtikel={heelArtikel} herkomst={herkomst} benaming={benaming} weergave={weergave}
+      metTelling={!!onOnderwerp} kopActie={kopActie} />
+    <div className={`flex min-h-0 flex-1 ${groot ? "flex-col md:flex-row" : "flex-col"}`}>
+      <div className="relative min-h-[260px] min-w-0 flex-1 bg-[#f7f9fc]">
+        {geenWebgl ? <CanvasMelding>{GEEN_WEBGL}</CanvasMelding>
+          : getekend && <TekenGrens><Tekenaar model={getekend.model} posities={getekend.posities} context={context} zichtbaar={zichtbaar}
+            inpassen={inpassen || undefined} rand={kettingRand(ketting, bereik, bronnen)} cameraRef={camera} bedieningRef={bediening} bedekking={bedekking} onKies={(id) => kies(id, false)} onFout={() => setGeenWebgl(true)} /></TekenGrens>}
+        <CanvasStand opBereik={opBereik} fout={fout} laadfase={laadfase} kennisgraaf={bereik === "kennisgraaf"} getekend={!!getekend} />
+        {/* Bediening zweeft over het canvas; de lege ruimte ertussen laat klikken door naar de graaf. */}
+        {getekend && <GraafBediening bedekking={bedekking} stand={stand} model={model} verborgen={context.verborgen} gekozen={gekozen}
+          terug={!!(gekozen && focus)} benaming={benaming} dekking={ongedekt.size > 0} begrippen={heeftBegrippen} relaties={heeftRelaties}
+          onKies={kies} onWijs={wijsAan} onBereik={wisselBereik} onNaarAntwoord={naarAntwoord}
+          onAllesInBeeld={() => { kies(null); bediening.current?.pasIn(); }} onGroot={onGroot} />}
+      </div>
+      {/* De inspector heeft één scrollvak (de details erin); deze schil geeft alleen de hoogte door. Een
+          tweede scrollvak eromheen slikte het muiswiel: met `overscroll-behavior: contain` op elke
+          scroller gaf het binnenste, dat niets te scrollen had, het wiel niet door. */}
+      <GraafZijbalk groot={groot} zijbalkIn={zijbalkIn} onWissel={wisselZijbalk} gekozenData={gekozenData}>
+        <GraafInspector key={gekozen ?? ""} model={model} id={gekozen} smal={!groot}
+          detail={detail} info={info} element={element} doelen={inspectorDoelen(focus, hoofd)}
+          ongedekt={lagen.dekking ? ongedektBij(dekking, gekozen) : undefined}
+          hoofdactie={actie} laadt={!!gekozen && laadtBij === gekozen}
+          groepen={groepen} telling={tel}
+          onCentreer={() => gekozen && bediening.current?.focus(gekozen)}
+          onSluit={() => kies(null)}
+          onHoofdactie={doeHoofdactie}
+          vraag={vraagBijKnoop(vraagOnderwerp, gekozenData)}
+          doelenKop={benaming.naam} extra={extraBijKnoop(bijKnoop, gekozen, gekozenData)}
+          onKies={(id) => kies(id)} />
+      </GraafZijbalk>
+    </div>
+  </div>;
+}
+
+type Model = ReturnType<typeof bouwModel>;
+type Bronnen = GraafStand["bronnen"];
+type Ketting = NonNullable<Bronnen>[number] | undefined;
+type Focus = ReturnType<typeof focusVan> | null;
+
+/** Waar de graaf over gaat, los van de schakelaar *Dit antwoord* / *Hele kennisgraaf*: de titel van het venster. */
+function graafOnderwerp(model: Model, bronnen: Bronnen, ketting: Ketting): string {
+  const doelen = ketting?.doelen ?? [];
+  if (ketting && doelen.length > 1) {
+    return `${doelen.length} ${ketting.knopen.some((k) => k.soort === "deel" && doelen.includes(k.id)) ? "delen en bepalingen" : "bepalingen"}`;
+  }
+  if (doelen[0] && model.hasNode(doelen[0])) return model.getNodeAttribute(doelen[0], "naam");
+  if (bronnen && bronnen.length > 1) return clusterOmschrijving(bronnen);
+  const hoofd = bronnen?.[0];
+  return (hoofd && model.hasNode(hoofd.artikel_iri) ? model.getNodeAttribute(hoofd.artikel_iri, "naam") : hoofd?.doel.label) ?? "de bepaling";
+}
+
+/** Het hele artikel kan erbij zolang het er niet staat: de stap tussen de ketting en de hele kennisgraaf. */
+function heelArtikelVan(bronnen: Bronnen, ketting: Ketting): string | null {
+  return ketting && !bronnen?.some((d) => !d.keten && d.artikel_iri === ketting.artikel_iri) ? ketting.artikel_iri : null;
+}
+
+/** De gekozen markering van het paneel gaat voor; anders de eigen keuze, zolang die nog bestaat (na een annotatiewijziging
+ *  kan een markering weg zijn). */
+function gekozenKnoop(model: Model, actiefElementId: string | undefined, selectie: string | null): string | null {
+  const actieveKnoop = actiefElementId ? `element:${actiefElementId}` : null;
+  if (actieveKnoop && model.hasNode(actieveKnoop)) return actieveKnoop;
+  return selectie && model.hasNode(selectie) ? selectie : null;
+}
+
+/** Het element van een gekozen markering; zolang de tekst van het anker laadt, wacht `useMarkeringElement`. */
+function markeringVan(data: KnoopData | undefined): string | undefined {
+  return data?.soort === "markering" ? data.element_id || undefined : undefined;
+}
+
+/** Ruimte rond de ketting van één bron in het eigen bereik, zodat de rand niet tegen de bediening valt. */
+function kettingRand(ketting: Ketting, bereik: Bereik, bronnen: Bronnen): number | undefined {
+  return ketting && bereik === "antwoord" && bronnen?.length === 1 ? 72 : undefined;
+}
+
+function ongedektBij(dekking: Record<string, string[]> | undefined, gekozen: string | null): string[] | undefined {
+  return gekozen ? dekking?.[gekozen] : undefined;
+}
+
+function extraBijKnoop(bijKnoop: ((k: KnoopData & { id: string }) => ReactNode) | undefined, gekozen: string | null,
+  data: KnoopData | undefined): ReactNode {
+  return bijKnoop && gekozen && data ? bijKnoop({ ...data, id: gekozen }) : undefined;
+}
+
+/** Over het canvas: de laadbalk bij een wissel van bereik (de vorige kaart blijft eronder zichtbaar), of wat het tekenen
+ *  in dit bereik tegenhoudt, midden op het canvas, met de weg terug. */
+function CanvasStand({ opBereik, fout, laadfase, kennisgraaf, getekend }: {
+  opBereik: boolean; fout: GraafStand["fout"]; laadfase: GraafStand["laadfase"]; kennisgraaf: boolean; getekend: boolean;
+}) {
+  if (fout) {
+    return <CanvasMelding rol="alert"><span data-testid="graaf-fout">{fout.tekst}</span>{" "}
+      <MeldingActie onClick={fout.herstel}>Opnieuw proberen</MeldingActie></CanvasMelding>;
+  }
+  return opBereik ? null : <Laadbalk fase={laadfase} kennisgraaf={kennisgraaf} over={getekend} />;
+}
+
+/** De tekst voor de inspector: van de gekozen bepaling, of bij een markering van haar anker. Alleen bepalingen: de tekst
+ *  van een heel hoofdstuk of een regeling past niet in een inspector. */
+function tekstBronVan(model: Model, gekozen: string | null, data: KnoopData | undefined): string | null {
+  if (!gekozen || !data) return null;
+  if (data.soort === "markering") return ankerVan(model, gekozen) ?? null;
+  return ["artikel", "lid", "onderdeel"].includes(data.soort) ? gekozen : null;
+}
+
+/** Wat de kennisgraaf over een bronknoop weet; een markering of klasse staat niet in de BWB-graaf, een niet-geïmporteerde
+ *  bepaling evenmin. */
+function inKennisgraaf(gekozen: string | null, data: KnoopData | undefined): string | null {
+  return gekozen && data && !["markering", "klasse", "extern", "begrip"].includes(data.soort) ? gekozen : null;
+}
+
+/** De doelen in de kop van de inspector: wat de nadruk heeft, anders de eerste bepaling. */
+function inspectorDoelen(focus: Focus, hoofd: NonNullable<Bronnen>[number] | undefined): string[] {
+  if (focus) return [...focus.doelen];
+  return hoofd ? [hoofd.doel.bron_iri] : [];
+}
+
+/** *Vraag Lex* bij de gekozen knoop; niet bij een klasse, een begrip of een impliciete partij. */
+function vraagBijKnoop(vraag: ((k: KnoopData) => Onderwerp | undefined) | undefined, data: KnoopData | undefined) {
+  if (!vraag || !data || data.soort === "klasse" || data.soort === "begrip" || data.soort === "impliciet") return undefined;
+  return vraag(data);
+}
+
+/** De kop boven de graaf: de titel met de telling, en wat de kaart wel en niet toont. */
+function GraafKop({ stand, model, onderwerp, getekend, opBereik, tel, focus, ketting, heelArtikel, herkomst, benaming, weergave,
+  metTelling, kopActie }: {
+  stand: GraafStand; model: Model; onderwerp: string; getekend: boolean; opBereik: boolean; tel: ReturnType<typeof telling>;
+  focus: Focus; ketting: Ketting; heelArtikel: string | null; herkomst?: string; benaming: GraafContext; weergave?: NodeWeergave;
+  /** In `TekeningVenster` staat het onderwerp in de titel van het venster: hier dan alleen de telling. */
+  metTelling: boolean; kopActie?: ReactNode;
+}) {
+  const { bronnen, bereik, laadErbij, laadtBij, melding } = stand;
+  const hoofd = bronnen?.[0];
+  const titel = bereik === "kennisgraaf" ? "de hele kennisgraaf" : onderwerp;
+  const hoofdNaam = hoofd && model.hasNode(hoofd.artikel_iri) ? model.getNodeAttribute(hoofd.artikel_iri, "naam") : "het eerste artikel";
+  const opAntwoord = opBereik && bereik === "antwoord";
+  return (
     <div className="flex shrink-0 items-center gap-3 border-b border-line px-5 py-2.5">
     <div className="min-w-0 flex-1">
-      {onOnderwerp
+      {metTelling
         ? getekend && <p className="text-xs text-muted" data-testid="graaf-telling">{tellingTekst(tel)}</p>
         : <h2 className="text-sm font-semibold text-lint">
           {bereik === "kennisgraaf" ? "De hele kennisgraaf" : `Samenhang van ${titel}`}
           {getekend && <span className="ml-2 text-xs font-normal text-muted" data-testid="graaf-telling">{tellingTekst(tel)}</span>}
         </h2>}
-      {ketting && opBereik && bereik === "antwoord" && <p className="mt-1 text-xs text-muted" data-testid="graaf-keten-zin">
+      {ketting && opAntwoord && <p className="mt-1 text-xs text-muted" data-testid="graaf-keten-zin">
         {ketenZin(ketting, herkomst === "eerste_bron")}{" "}
         {heelArtikel && <button type="button" data-testid="graaf-heel-artikel" disabled={!!laadtBij} onClick={() => void laadErbij(heelArtikel)}
           className="focus-ring rounded text-lint underline disabled:opacity-50">Toon het hele artikel</button>}</p>}
@@ -272,76 +399,73 @@ export function Graaf({ stand, zichtbaar, groot, onGroot, kopActie, onOnderwerp,
     </div>
     {kopActie}
     </div>
-    <div className={`flex min-h-0 flex-1 ${groot ? "flex-col md:flex-row" : "flex-col"}`}>
-      <div className="relative min-h-[260px] min-w-0 flex-1 bg-[#f7f9fc]">
-        {geenWebgl ? <CanvasMelding>{GEEN_WEBGL}</CanvasMelding>
-          : getekend && <TekenGrens><Tekenaar model={getekend.model} posities={getekend.posities} context={context} zichtbaar={zichtbaar}
-            inpassen={inpassen ?? undefined} rand={ketting && bereik === "antwoord" && bronnen?.length === 1 ? 72 : undefined} cameraRef={camera} bedieningRef={bediening} bedekking={bedekking} onKies={(id) => kies(id, false)} onFout={() => setGeenWebgl(true)} /></TekenGrens>}
-        {/* Bij een wissel van bereik blijft de vorige kaart zichtbaar onder de laadbalk. */}
-        {!opBereik && !fout && <Laadbalk fase={laadfase} kennisgraaf={bereik === "kennisgraaf"} over={!!getekend} />}
-        {/* Wat het tekenen in dit bereik tegenhoudt, midden op het canvas, met de weg terug. */}
-        {fout && <CanvasMelding rol="alert"><span data-testid="graaf-fout">{fout.tekst}</span>{" "}
-          <MeldingActie onClick={fout.herstel}>Opnieuw proberen</MeldingActie></CanvasMelding>}
-        {/* Bediening zweeft over het canvas; de lege ruimte ertussen laat klikken door naar de graaf. */}
-        {getekend && <div ref={bedekking} className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
-          <div className="flex flex-col items-start gap-2">
-          <div className="flex w-full items-start justify-between gap-2">
-            <GraafZoek model={model} verborgen={context.verborgen} gekozen={gekozen} onKies={(id) => kies(id)} onWijs={wijsAan} />
-            {/* Zonder antwoord (`/graaf`) is er alleen de hele kennisgraaf: dan geen schakelaar. */}
-            {stand.metAntwoord && <div role="group" aria-label="Wat de graaf toont" className="pointer-events-auto flex shrink-0 rounded-knop border border-line bg-paper/95 p-0.5 shadow-kaart">
-              {/* Mobiel kort, zodat het zoekveld ernaast leesbaar blijft; de volle naam staat in het label. */}
-              {(["antwoord", "kennisgraaf"] as const).map((b) => <button key={b} type="button" aria-pressed={bereik === b}
-                aria-label={b === "antwoord" ? benaming.naam : "Hele kennisgraaf"}
-                onClick={() => wisselBereik(b)}
-                className={`focus-ring min-h-8 rounded-knop-xs px-3 text-xs coarse:min-h-11 ${bereik === b ? "bg-lint text-paper" : "text-muted hover:text-lint"}`}>
-                <span className="sm:hidden">{b === "antwoord" ? benaming.kort : "Alles"}</span>
-                <span className="hidden sm:inline">{b === "antwoord" ? benaming.naam : "Hele kennisgraaf"}</span></button>)}
-            </div>}
-          </div>
-          {/* Zolang er een keuze is: de weg terug naar het begin, onder het zoekveld. */}
-          {gekozen && focus && <button type="button" onClick={naarAntwoord} data-testid="graaf-terug"
-            className="focus-ring pointer-events-auto flex min-h-8 shrink-0 items-center gap-1.5 rounded-knop border border-line bg-paper/95 px-3 text-xs text-lint shadow-kaart hover:bg-surface coarse:min-h-11">
-            <Terug />Terug naar {benaming.terug}</button>}
-          </div>
-          <div className="flex items-end justify-between gap-2">
-            <GraafLagen lagen={lagen} open={lagenOpen} onOpen={setLagenOpen}
-              onWissel={(l) => setLagen((oud) => ({ ...oud, [l]: !oud[l] }))}
-              dekking={ongedekt.size > 0} begrippen={heeftBegrippen} relaties={heeftRelaties} markering={{ waarde: markering, onKies: setMarkering }} />
-            <GraafHint klaar={aangeraakt} terug={benaming.terug} />
-            <GraafBeeld onTerug={() => { kies(null); bediening.current?.pasIn(); }} onGroot={onGroot} />
-          </div>
+  );
+}
+
+/** De bediening die over het canvas zweeft: zoeken en het bereik linksboven, de weg terug eronder, lagen en legenda
+ *  linksonder, het beeld rechtsonder. De lege ruimte ertussen laat klikken door naar de graaf. */
+function GraafBediening({ bedekking, stand, model, verborgen, gekozen, terug, benaming, dekking, begrippen, relaties, onKies, onWijs,
+  onBereik, onNaarAntwoord, onAllesInBeeld, onGroot }: {
+  bedekking: React.RefObject<HTMLDivElement | null>; stand: GraafStand; model: Model; verborgen: ReadonlySet<string>; gekozen: string | null;
+  /** Zolang er een keuze is: de weg terug naar het begin, onder het zoekveld. */
+  terug: boolean; benaming: GraafContext; dekking: boolean; begrippen: boolean; relaties: boolean;
+  onKies: (id: string | null) => void; onWijs: (id: string | null) => void; onBereik: (b: Bereik) => void;
+  onNaarAntwoord: () => void; onAllesInBeeld: () => void; onGroot?: () => void;
+}) {
+  const { bereik, lagen, setLagen, markering, setMarkering, lagenOpen, setLagenOpen, aangeraakt } = stand;
+  return (
+    <div ref={bedekking} className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
+      <div className="flex flex-col items-start gap-2">
+      <div className="flex w-full items-start justify-between gap-2">
+        <GraafZoek model={model} verborgen={verborgen} gekozen={gekozen} onKies={(id) => onKies(id)} onWijs={onWijs} />
+        {/* Zonder antwoord (`/graaf`) is er alleen de hele kennisgraaf: dan geen schakelaar. */}
+        {stand.metAntwoord && <div role="group" aria-label="Wat de graaf toont" className="pointer-events-auto flex shrink-0 rounded-knop border border-line bg-paper/95 p-0.5 shadow-kaart">
+          {/* Mobiel kort, zodat het zoekveld ernaast leesbaar blijft; de volle naam staat in het label. */}
+          {(["antwoord", "kennisgraaf"] as const).map((b) => <button key={b} type="button" aria-pressed={bereik === b}
+            aria-label={b === "antwoord" ? benaming.naam : "Hele kennisgraaf"}
+            onClick={() => onBereik(b)}
+            className={`focus-ring min-h-8 rounded-knop-xs px-3 text-xs coarse:min-h-11 ${bereik === b ? "bg-lint text-paper" : "text-muted hover:text-lint"}`}>
+            <span className="sm:hidden">{b === "antwoord" ? benaming.kort : "Alles"}</span>
+            <span className="hidden sm:inline">{b === "antwoord" ? benaming.naam : "Hele kennisgraaf"}</span></button>)}
         </div>}
       </div>
-      {/* De inspector heeft één scrollvak (de details erin); deze schil geeft alleen de hoogte door. Een
-          tweede scrollvak eromheen slikte het muiswiel: met `overscroll-behavior: contain` op elke
-          scroller gaf het binnenste, dat niets te scrollen had, het wiel niet door. */}
-      <div data-testid="graaf-zijbalk" className={`relative flex shrink-0 flex-col border-t border-line bg-paper ${!groot ? "max-h-[45%]"
-        : `max-h-[40dvh] md:max-h-none md:border-l md:border-t-0 ${zijbalkIn ? "md:w-10" : "md:w-[22rem] lg:w-[26rem] xl:w-[28rem]"}`}`}>
-        {/* Breed: de zijbalk is in te klappen tot een strook, met een greep op zijn linkerrand. */}
-        {groot && <button type="button" onClick={wisselZijbalk} aria-expanded={!zijbalkIn}
-          aria-label={zijbalkIn ? "Zijbalk uitklappen" : "Zijbalk inklappen"} title={zijbalkIn ? "Zijbalk uitklappen" : "Zijbalk inklappen"}
-          className="focus-ring absolute -left-3 top-1/2 z-10 hidden h-12 w-6 -translate-y-1/2 items-center justify-center rounded-knop border border-line bg-paper text-muted shadow-kaart hover:text-lint md:flex">
-          <ChevronOmlaag className={zijbalkIn ? "rotate-90" : "-rotate-90"} /></button>}
-        {groot && zijbalkIn && gekozenData && <div className="hidden flex-col items-center pt-4 md:flex">
-          <span className="h-3 w-3 rounded-full border border-black/10" style={{ background: eigenKleur(gekozenData) }}
-            title={`Gekozen: ${gekozenData.naam}`} data-testid="graaf-zijbalk-keuze" />
-        </div>}
-        <div className={`flex min-h-0 flex-1 flex-col ${groot && zijbalkIn ? "md:hidden" : ""}`}>
-        <GraafInspector key={gekozen ?? ""} model={model} id={gekozen} smal={!groot}
-          detail={detail} info={info} element={element} doelen={focus ? [...focus.doelen] : hoofd ? [hoofd.doel.bron_iri] : []}
-          ongedekt={lagen.dekking && gekozen ? dekking?.[gekozen] : undefined}
-          hoofdactie={actie} laadt={!!gekozen && laadtBij === gekozen}
-          groepen={groepen} telling={tel}
-          onCentreer={() => gekozen && bediening.current?.focus(gekozen)}
-          onSluit={() => kies(null)}
-          onHoofdactie={doeHoofdactie}
-          vraag={vraagOnderwerp && gekozenData && gekozenData.soort !== "klasse" && gekozenData.soort !== "begrip" && gekozenData.soort !== "impliciet" ? vraagOnderwerp(gekozenData) : undefined}
-          doelenKop={benaming.naam} extra={bijKnoop && gekozen && gekozenData ? bijKnoop({ ...gekozenData, id: gekozen }) : undefined}
-          onKies={(id) => kies(id)} />
-        </div>
+      {terug && <button type="button" onClick={onNaarAntwoord} data-testid="graaf-terug"
+        className="focus-ring pointer-events-auto flex min-h-8 shrink-0 items-center gap-1.5 rounded-knop border border-line bg-paper/95 px-3 text-xs text-lint shadow-kaart hover:bg-surface coarse:min-h-11">
+        <Terug />Terug naar {benaming.terug}</button>}
+      </div>
+      <div className="flex items-end justify-between gap-2">
+        <GraafLagen lagen={lagen} open={lagenOpen} onOpen={setLagenOpen}
+          onWissel={(l) => setLagen((oud) => ({ ...oud, [l]: !oud[l] }))}
+          dekking={dekking} begrippen={begrippen} relaties={relaties} markering={{ waarde: markering, onKies: setMarkering }} />
+        <GraafHint klaar={aangeraakt} terug={benaming.terug} />
+        <GraafBeeld onTerug={onAllesInBeeld} onGroot={onGroot} />
       </div>
     </div>
-  </div>;
+  );
+}
+
+/** De zijbalk met de inspector: onder de graaf, of naast de vergrote graaf. Breed is hij in te klappen tot een strook,
+ *  met een greep op zijn linkerrand. */
+function GraafZijbalk({ groot, zijbalkIn, onWissel, gekozenData, children }: {
+  groot: boolean; zijbalkIn: boolean; onWissel: () => void; gekozenData?: KnoopData; children: ReactNode;
+}) {
+  const breedte = zijbalkIn ? "md:w-10" : "md:w-[22rem] lg:w-[26rem] xl:w-[28rem]";
+  return (
+    <div data-testid="graaf-zijbalk" className={`relative flex shrink-0 flex-col border-t border-line bg-paper ${!groot ? "max-h-[45%]"
+      : `max-h-[40dvh] md:max-h-none md:border-l md:border-t-0 ${breedte}`}`}>
+      {groot && <button type="button" onClick={onWissel} aria-expanded={!zijbalkIn}
+        aria-label={zijbalkIn ? "Zijbalk uitklappen" : "Zijbalk inklappen"} title={zijbalkIn ? "Zijbalk uitklappen" : "Zijbalk inklappen"}
+        className="focus-ring absolute -left-3 top-1/2 z-10 hidden h-12 w-6 -translate-y-1/2 items-center justify-center rounded-knop border border-line bg-paper text-muted shadow-kaart hover:text-lint md:flex">
+        <ChevronOmlaag className={zijbalkIn ? "rotate-90" : "-rotate-90"} /></button>}
+      {groot && zijbalkIn && gekozenData && <div className="hidden flex-col items-center pt-4 md:flex">
+        <span className="h-3 w-3 rounded-full border border-black/10" style={{ background: eigenKleur(gekozenData) }}
+          title={`Gekozen: ${gekozenData.naam}`} data-testid="graaf-zijbalk-keuze" />
+      </div>}
+      <div className={`flex min-h-0 flex-1 flex-col ${groot && zijbalkIn ? "md:hidden" : ""}`}>
+        {children}
+      </div>
+    </div>
+  );
 }
 
 /** Zolang er niets te tekenen is: wat er gebeurt en hoe ver het is. Verschijnt pas na een kort moment,

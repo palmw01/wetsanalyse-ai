@@ -36,4 +36,9 @@ describe("een beurt van Lex heeft één vorm", () => {
     expect(blok).toContain("aria-controls={blokId}");
     expect(blok).toContain("id={blokId}");
   });
+
+  it("de drie puntjes van Lex staan vóór de kop zolang de beurt loopt (besluit gebruiker 29 nov 2026)", () => {
+    const blok = RIJ.slice(RIJ.indexOf("function DenkProces("), RIJ.indexOf("function Brongetrouwheid("));
+    expect(blok).toContain("{actief && <Denkt />}");
+  });
 });

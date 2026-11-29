@@ -508,11 +508,13 @@ def kanttekening_als_tekst(tekst: str, trace: Any) -> tuple[str, int]:
     en een eigen kanttekening als citaat kwam als `onbevestigd` door de controle (wetgeving_live ronde 6, I28: "> Let op:
     artikel 33 IW 1990 ziet op …"). Een echt blokcitaat blijft staan. Geeft de tekst en het aantal omgezette blokken."""
     from ..annotatie import _normaliseer, komt_letterlijk_voor
-    from ..resultaat import waarden
+    from ..grounding import citaat_corpus
 
     if ">" not in (tekst or ""):
         return tekst, 0
-    bron = _normaliseer("\n".join(waarden(t) for _, t in trace or [] if t))
+    # Per waarde (`citaat_corpus`): een blok dat twee bepalingen aan elkaar plakt, is geen citaat uit de bron. Met de
+    # afgeleide tools, zoals altijd hier: een fragment van een markering is tekst uit de bron.
+    bron = _normaliseer(citaat_corpus(trace, afgeleid=True))
     omgezet = 0
 
     def vervang(m: re.Match[str]) -> str:

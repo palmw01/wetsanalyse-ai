@@ -67,13 +67,8 @@ export function VraagDock({ kaart, uitgeschakeld, onActie, onSluit }: {
   const basis = { intake_id: kaart.intake_id, stap: kaart.stap, ...(kaart.deel ? { deel: kaart.deel.index } : {}) };
   const actie = antwoordActie(kaart, gekozen, eigen, teksten);
   const stuur = (a: IntakeActie | undefined) => { if (!uitgeschakeld && a) onActie(a); };
-  const vorige = vorigeKaart(kaart);
   const zoekt = kaart.stap === "regelingen" && !!eigen.trim() && !gekozen.length;
-  const aanvullen = kaart.modus === "aanvullen";
-  const knop = kaart.soort === "samenvatting" ? (aanvullen ? "Opslaan" : "Werkgebied aanmaken")
-    : zoekt ? "Zoek" : isLaatsteVraag(kaart) ? "Verzend" : "Volgende";
-  // Bij het aanvullen zonder wijziging is er niets op te slaan: dan geen knop, alleen "Er verandert niets."
-  const toonKnop = !(kaart.soort === "samenvatting" && aanvullen && !kaart.samenvatting?.wijzigingen.length);
+  const samenvatting = kaart.soort === "samenvatting" ? kaart.samenvatting : null;
 
   return (
     <section
@@ -85,9 +80,44 @@ export function VraagDock({ kaart, uitgeschakeld, onActie, onSluit }: {
       <div className="overflow-y-auto overscroll-contain px-5 pb-4"
         style={{ maxHeight: hoogte ? `min(70dvh, ${Math.max(hoogte - 24, 240)}px)` : "70dvh" }}>
         {/* Bladeren en sluiten blijven staan terwijl de vraag meescrollt. */}
+        <DockKop kaart={kaart} actie={actie} uitgeschakeld={uitgeschakeld} onVorige={(v) => stuur({ ...basis, actie: "wijzig", ...v })}
+          onVolgende={() => stuur(actie)} onSluit={onSluit} />
+
+        <h2 className="mt-1 font-display text-lg font-semibold leading-snug text-ink sm:text-xl">{kaart.vraag}</h2>
+        {kaart.deel?.deelvraag && <p className="mt-1 text-lees text-ink">“{kaart.deel.deelvraag}”</p>}
+        {kaart.toelichting && <p className="mt-1 text-sm text-muted">{kaart.toelichting}</p>}
+
+        {samenvatting && kaart.modus === "aanvullen" ? (
+          samenvatting.wijzigingen.length > 0 && <Wijzigingen wijzigingen={samenvatting.wijzigingen} />
+        ) : samenvatting ? (
+          <SamenvattingRegels samenvatting={samenvatting} />
+        ) : (
+          <OptieLijst kaart={kaart} lijst={lijst} veld={veld} lijstId={lijstId} cursor={cursor} setCursor={setCursor}
+            gekozen={gekozen} kies={kies} eigen={eigen} setEigen={setEigen} setGekozen={setGekozen} teksten={teksten}
+            setTeksten={setTeksten} uitgeschakeld={uitgeschakeld} actie={actie} stuur={stuur} />
+        )}
+
+        <DockKnoppen kaart={kaart} actie={actie} zoekt={zoekt} uitgeschakeld={uitgeschakeld}
+          onAfbreken={() => stuur({ ...basis, actie: "afbreken" })} onOverslaan={() => stuur({ ...basis, actie: "overslaan" })}
+          onHoofd={() => stuur(kaart.soort === "samenvatting" ? { ...basis, actie: kaart.modus === "aanvullen" ? "opslaan" : "aanmaken" } : actie)} />
+      </div>
+    </section>
+  );
+}
+
+type Samenvatting = NonNullable<Vraagkaart["samenvatting"]>;
+
+/** ‹ naar de vorige vraag (graph-qa vult je eerdere antwoord in), › verder met het antwoord dat er staat (alleen als deze
+ *  vraag al beantwoord was), en ✕ om de vraag weg te klappen. */
+function DockKop({ kaart, actie, uitgeschakeld, onVorige, onVolgende, onSluit }: {
+  kaart: Vraagkaart; actie?: IntakeActie; uitgeschakeld: boolean; onVorige: (v: NonNullable<ReturnType<typeof vorigeKaart>>) => void;
+  onVolgende: () => void; onSluit: () => void;
+}) {
+  const vorige = vorigeKaart(kaart);
+  return (
         <div className="sticky top-0 z-10 -mx-5 flex items-center gap-1 bg-paper/95 px-3 pt-3 pb-1 backdrop-blur">
           <button type="button" aria-label="Vorige vraag" disabled={!vorige || uitgeschakeld}
-            onClick={() => vorige && stuur({ ...basis, actie: "wijzig", ...vorige })}
+            onClick={() => vorige && onVorige(vorige)}
             className="focus-ring inline-flex h-9 w-9 items-center justify-center rounded-knop text-ink hover:bg-surface disabled:opacity-30 coarse:h-11 coarse:w-11">
             <ChevronOmlaag className="rotate-90 text-lg" />
           </button>
@@ -95,7 +125,7 @@ export function VraagDock({ kaart, uitgeschakeld, onActie, onSluit }: {
             {kaart.soort === "samenvatting" ? "Samenvatting" : `${kaart.nr} van ${kaart.totaal}`}
           </span>
           <button type="button" aria-label="Volgende vraag" disabled={!kaart.beantwoord || !actie || uitgeschakeld}
-            onClick={() => stuur(actie)}
+            onClick={onVolgende}
             className="focus-ring inline-flex h-9 w-9 items-center justify-center rounded-knop text-ink hover:bg-surface disabled:opacity-30 coarse:h-11 coarse:w-11">
             <ChevronOmlaag className="-rotate-90 text-lg" />
           </button>
@@ -105,14 +135,14 @@ export function VraagDock({ kaart, uitgeschakeld, onActie, onSluit }: {
           </button>
         </div>
 
-        <h2 className="mt-1 font-display text-lg font-semibold leading-snug text-ink sm:text-xl">{kaart.vraag}</h2>
-        {kaart.deel?.deelvraag && <p className="mt-1 text-lees text-ink">“{kaart.deel.deelvraag}”</p>}
-        {kaart.toelichting && <p className="mt-1 text-sm text-muted">{kaart.toelichting}</p>}
+  );
+}
 
-        {kaart.soort === "samenvatting" && kaart.samenvatting && aanvullen ? (
-          kaart.samenvatting.wijzigingen.length > 0 && (
+/** Bij het aanvullen: per veld toen → nu. */
+function Wijzigingen({ wijzigingen }: { wijzigingen: Samenvatting["wijzigingen"] }) {
+  return (
             <Regels className="mt-3 text-lees" data-wijzigingen>
-              {kaart.samenvatting.wijzigingen.map((w) => (
+              {wijzigingen.map((w) => (
                 <Regel key={w.veld} naam={w.label} data-wijziging={w.veld}>
                   <span className="block text-muted" data-toen>
                     {w.toen.trim()
@@ -126,46 +156,63 @@ export function VraagDock({ kaart, uitgeschakeld, onActie, onSluit }: {
                 </Regel>
               ))}
             </Regels>
-          )
-        ) : kaart.soort === "samenvatting" && kaart.samenvatting ? (
+  );
+}
+
+/** De samenvatting van het werkgebied: het hele dossier, het zoekbereik en de gebeurtenis. */
+function SamenvattingRegels({ samenvatting }: { samenvatting: Samenvatting }) {
+  return (
           <Regels className="mt-3 text-lees">
-            <Regel naam="Naam">{kaart.samenvatting.naam}</Regel>
+            <Regel naam="Naam">{samenvatting.naam}</Regel>
             {(["aanleiding", "context", "doel"] as const).map((v) => (
               <Regel key={v} naam={DOSSIER_NAAM[v]}>
-                {kaart.samenvatting?.[v] || <span className="text-muted">geen</span>}
+                {samenvatting[v] || <span className="text-muted">geen</span>}
               </Regel>
             ))}
-            <Regel naam="Analysevraag">{kaart.samenvatting.analysevraag || <span className="text-muted">geen</span>}</Regel>
+            <Regel naam="Analysevraag">{samenvatting.analysevraag || <span className="text-muted">geen</span>}</Regel>
             <Regel naam="Praktijkvoorbeeld">
-              {kaart.samenvatting.praktijkvoorbeeld || <span className="text-muted">geen</span>}
+              {samenvatting.praktijkvoorbeeld || <span className="text-muted">geen</span>}
             </Regel>
             <Regel naam="Deelvragen">
-              {kaart.samenvatting.deelvragen.length
-                ? <ol className="list-decimal space-y-0.5 pl-5">{kaart.samenvatting.deelvragen.map((d) => <li key={d}>{d}</li>)}</ol>
+              {samenvatting.deelvragen.length
+                ? <ol className="list-decimal space-y-0.5 pl-5">{samenvatting.deelvragen.map((d) => <li key={d}>{d}</li>)}</ol>
                 : <span className="text-muted">geen</span>}
             </Regel>
             <Regel naam="Afbakening">
-              {kaart.samenvatting.afbakening
-                ? <span className="whitespace-pre-line">{kaart.samenvatting.afbakening}</span>
+              {samenvatting.afbakening
+                ? <span className="whitespace-pre-line">{samenvatting.afbakening}</span>
                 : <span className="text-muted">geen</span>}
             </Regel>
             {/* Wat het werkgebied onderzoekt: het zoekbereik en de gebeurtenis. De bronnen per deelvraag volgen in de
                 bronselectie, direct na het aanmaken (een oud kaartje toont nog zijn bronnen). */}
             <Regel naam="Regelingen">
-              {kaart.samenvatting.regelingen.length
-                ? <ul className="space-y-0.5">{kaart.samenvatting.regelingen.map((r) => <li key={r}>{r}</li>)}</ul>
+              {samenvatting.regelingen.length
+                ? <ul className="space-y-0.5">{samenvatting.regelingen.map((r) => <li key={r}>{r}</li>)}</ul>
                 : <span className="text-muted">nog te bepalen</span>}
             </Regel>
             <Regel naam="Gebeurtenis">
-              {kaart.samenvatting.gebeurtenis || <span className="text-muted">nog te bepalen</span>}
+              {samenvatting.gebeurtenis || <span className="text-muted">nog te bepalen</span>}
             </Regel>
-            {kaart.samenvatting.bronnen.length > 0 && (
+            {samenvatting.bronnen.length > 0 && (
               <Regel naam="Bronnen">
-                <ul className="space-y-0.5">{kaart.samenvatting.bronnen.map((b) => <li key={b}>{b}</li>)}</ul>
+                <ul className="space-y-0.5">{samenvatting.bronnen.map((b) => <li key={b}>{b}</li>)}</ul>
               </Regel>
             )}
           </Regels>
-        ) : (
+  );
+}
+
+/** De opties als regels (een klik selecteert, pas *Volgende* of Enter stuurt in), en het eigen antwoord: één tekstveld, of
+ *  met `meer_tekst` een regel per antwoord. */
+function OptieLijst({ kaart, lijst, veld, lijstId, cursor, setCursor, gekozen, kies, eigen, setEigen, setGekozen, teksten, setTeksten,
+  uitgeschakeld, actie, stuur }: {
+  kaart: Vraagkaart; lijst: React.RefObject<HTMLUListElement | null>; veld: React.RefObject<HTMLTextAreaElement | null>;
+  lijstId: string; cursor: number; setCursor: React.Dispatch<React.SetStateAction<number>>; gekozen: string[];
+  kies: (waarde: string) => void; eigen: string; setEigen: (e: string) => void; setGekozen: (g: string[]) => void;
+  teksten: string[]; setTeksten: (t: string[]) => void; uitgeschakeld: boolean; actie?: IntakeActie;
+  stuur: (a: IntakeActie | undefined) => void;
+}) {
+  return (
           <ul
             ref={lijst}
             id={lijstId}
@@ -235,33 +282,56 @@ export function VraagDock({ kaart, uitgeschakeld, onActie, onSluit }: {
               </li>
             )}
           </ul>
-        )}
+  );
+}
 
+/** De knoppen onder de vraag: stoppen links, overslaan en de hoofdknop rechts. */
+function DockKnoppen({ kaart, actie, zoekt, uitgeschakeld, onAfbreken, onOverslaan, onHoofd }: {
+  kaart: Vraagkaart; actie?: IntakeActie; zoekt: boolean; uitgeschakeld: boolean; onAfbreken: () => void; onOverslaan: () => void;
+  onHoofd: () => void;
+}) {
+  const aanvullen = kaart.modus === "aanvullen";
+  const knop = hoofdknopTekst(kaart, zoekt);
+  // Bij het aanvullen zonder wijziging is er niets op te slaan: dan geen knop, alleen "Er verandert niets."
+  const toonKnop = !(kaart.soort === "samenvatting" && aanvullen && !kaart.samenvatting?.wijzigingen.length);
+  return (
         <div className="mt-3 flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
-          <button type="button" disabled={uitgeschakeld} onClick={() => stuur({ ...basis, actie: "afbreken" })}
+          <button type="button" disabled={uitgeschakeld} onClick={onAfbreken}
             className="focus-ring self-center rounded text-xs text-muted underline-offset-2 hover:underline disabled:opacity-50 sm:mr-auto sm:self-auto">
-            {aanvullen ? "Stop met aanvullen" : kaart.modus === "bronselectie" ? "Zet de bronselectie stil"
-              // Een vraag van een subagent (ADR-016 §A4) of van de begrippen-agent: niets samen te stellen.
-              : kaart.modus === "begrip" || kaart.modus === "subagent" ? "Laat maar" : "Stop met samenstellen"}
+            {AFBREKEN[kaart.modus]}
           </button>
           <div className="flex gap-2 sm:justify-end">
             {kaart.overslaanbaar && (
               <Button variant="secondary" disabled={uitgeschakeld} className="flex-1 px-5 sm:flex-none"
-                onClick={() => stuur({ ...basis, actie: "overslaan" })}>
+                onClick={onOverslaan}>
                 Sla over
               </Button>
             )}
             {toonKnop && (
               <Button disabled={uitgeschakeld || (kaart.soort !== "samenvatting" && !actie)} className="flex-1 px-5 sm:flex-none"
-                onClick={() => stuur(kaart.soort === "samenvatting" ? { ...basis, actie: aanvullen ? "opslaan" : "aanmaken" } : actie)}>
+                onClick={onHoofd}>
                 {knop}{knop !== "Verzend" && knop !== "Opslaan" && <PijlRechts />}
               </Button>
             )}
           </div>
         </div>
-      </div>
-    </section>
   );
+}
+
+/** Stoppen, per soort vraagkaart. Een vraag van een subagent (ADR-016 §A4) of van de begrippen-agent: niets samen te
+ *  stellen. */
+const AFBREKEN: Record<Vraagkaart["modus"], string> = {
+  aanvullen: "Stop met aanvullen",
+  bronselectie: "Zet de bronselectie stil",
+  begrip: "Laat maar",
+  subagent: "Laat maar",
+  samenstellen: "Stop met samenstellen",
+};
+
+function hoofdknopTekst(kaart: Vraagkaart, zoekt: boolean): string {
+  if (kaart.soort === "samenvatting") return kaart.modus === "aanvullen" ? "Opslaan" : "Werkgebied aanmaken";
+  if (zoekt) return "Zoek";
+  return isLaatsteVraag(kaart) ? "Verzend" : "Volgende";
 }
 
 // Vrije tekst die meer dan een regel vraagt (Shift+Enter voor een nieuwe regel).

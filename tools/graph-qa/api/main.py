@@ -463,8 +463,16 @@ async def controleer_budget(gebruiker: str) -> None:
     Een lopende beurt wordt nooit afgekapt: dit is een poort vooraf. Raakt het budget halverwege op,
     dan maakt die beurt af – een halve annotatie is erger dan een kleine overschrijding.
     """
-    if not (settings.legt_zelf_vast and gebruiker):
+    if not settings.legt_zelf_vast:
         return
+    if not gebruiker:
+        # Zonder `X-User-Id` sloeg de poort zich over (fail-open), terwijl de beurt pas aan het eind vastliep op het
+        # wegschrijven: de tokens waren dan op, buiten elk budget. De BFF zet de header altijd; ontbreekt hij, dan is
+        # dat een fout van de aanroeper, en de beurt kan niet vastgelegd worden (review ronde 2).
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"reden": "gebruiker_ontbreekt", "melding": "Een beurt hoort bij een gebruiker (X-User-Id)."},
+        )
     api = WetsanalyseApi(settings, gebruiker)
     try:
         toegestaan, stand = await api.budget_toegestaan()

@@ -53,7 +53,7 @@ import type {
 } from "@/lib/types";
 import { ANNULEER_TEKST, afgehandeld } from "@/lib/werkgebiedAnnoteren";
 import {
-  antwoordOp, antwoordTekst, groepeerVragen, klaarActie, openVraag, teHeropenen,
+  antwoordOp, antwoordTekst, groepeerVragen, klaarActie, openVraag, teHeropenen, type IntakeActie, type Vraagkaart,
 } from "@/lib/vraagkaart";
 import { VraagDock } from "@/components/werkplek/VraagDock";
 import { BronselectieKaart } from "@/components/werkplek/BronselectieKaart";
@@ -74,6 +74,8 @@ import { jasStyle, klasseLabel } from "@/lib/jas";
 import type { ThreadItem } from "@/lib/threadItem";
 import { LEX_KORT, WerkplekHeader } from "./WerkplekHeader";
 import { itemsUitGesprek } from "@/lib/geschiedenis";
+import { laatsteWerk } from "@/lib/laatsteWerk";
+import { useBijWissel } from "@/lib/useBijWissel";
 import { bevestigt, startOpties, userVelden, type BeurtVerzoek } from "@/lib/beurtVerzoek";
 import { DEMO_DOEL, DEMO_SLUG, type DemoScene } from "@/lib/rondleidingDemo";
 import {
@@ -170,13 +172,8 @@ export function WerkplekClient({
   const [gesprekConnectors, setGesprekConnectors] = useState<string[] | null>(null);
   // De standaard van het werkgebied hoort bij dát werkgebied: na een wissel telt de oude niet meer.
   const [wgConnectors, setWgConnectors] = useState<{ id: string; connectors: string[] | null } | null>(null);
-  const connectorStand: ConnectorStand = {
-    beschikbaar: connectorLijst.beschikbaar,
-    laden: connectorLijst.laden ?? undefined,
-    controleert: connectorLijst.controleert,
-    gesprek: gesprekConnectors,
-    werkgebied: werkgebiedId && wgConnectors?.id === werkgebiedId ? wgConnectors.connectors : null,
-  };
+  const connectorStand = connectorStandVan(connectorLijst, gesprekConnectors, werkgebiedId, wgConnectors);
+
   const connectorRef = useRef(connectorStand);
   connectorRef.current = connectorStand;
   const connectorsTeBewaren = useRef(false);
@@ -244,20 +241,15 @@ export function WerkplekClient({
   // element, de bronnen van het werkgebied. Ook hier hoogstens één paneel tegelijk: opent er een
   // annotatie of artefact, dan gaat de context dicht; opent de context, dan gaan die dicht.
   const [ctx, setCtx] = useState<ContextDoel>();
-  const [vorigPaneel, setVorigPaneel] = useState<{ n?: NodeDoel; w?: WerkgebiedArtefact }>({});
-  if (vorigPaneel.n !== nodeDoel || vorigPaneel.w !== wgArtefact) {
-    setVorigPaneel({ n: nodeDoel, w: wgArtefact });
+  useBijWissel([nodeDoel, wgArtefact] as const, () => {
     if (nodeDoel || wgArtefact) setCtx(undefined);
-  }
-  const [vorigBronnenSignaal, setVorigBronnenSignaal] = useState(bronnenSignaal);
-  if (vorigBronnenSignaal !== bronnenSignaal) {
-    setVorigBronnenSignaal(bronnenSignaal);
-    if (werkgebiedId) {
-      const bibliotheek: ContextDoel = { soort: "bibliotheek", werkgebied_id: werkgebiedId, titel: "" };
-      setVolgendeVanuit("Bronnen in de chatkop");
-      wisselPaneel(undefined, { ook: () => { setNodeDoel(undefined); setCtx(bibliotheek); } });
-    }
-  }
+  });
+  useBijWissel([bronnenSignaal], () => {
+    if (!werkgebiedId) return;
+    const bibliotheek: ContextDoel = { soort: "bibliotheek", werkgebied_id: werkgebiedId, titel: "" };
+    setVolgendeVanuit("Bronnen in de chatkop");
+    wisselPaneel(undefined, { ook: () => { setNodeDoel(undefined); setCtx(bibliotheek); } });
+  });
 
   /** De enige weg naar het paneel van een werkgebied naast het gesprek (FB-05). Alles wat dat paneel vervangt, sluit of
    *  opnieuw laadt – een ander artefact, een annotatie of context die ervoor in de plaats komt, een beurt die hetzelfde
@@ -325,9 +317,7 @@ export function WerkplekClient({
     : nodeDoel ? { soort: "annotatie", doel: nodeDoel, tab: nodeTab, extra: nodeExtra, graaf: nodeGraaf, reeks: nodeReeks }
       : wgArtefact ? { soort: "artefact", artefact: wgArtefact } : undefined,
   [ctx, nodeDoel, nodeTab, nodeExtra, nodeGraaf, nodeReeks, wgArtefact]);
-  const [vorigHuidig, setVorigHuidig] = useState<PaneelInhoud | undefined>();
-  if (vorigHuidig !== huidig) {
-    setVorigHuidig(huidig);
+  useBijWissel([huidig] as const, ([vorigHuidig]) => {
     if (huidig) {
       setTabStand((st) => openTab(st, huidig, volgendeVanuit));
       setVolgendeVanuit(undefined);
@@ -337,7 +327,7 @@ export function WerkplekClient({
       // Dicht zonder dat een tab gesloten werd (een paneel dat zichzelf sloot): de actieve tab vervalt.
       setTabStand((st) => (st.actief ? { tabs: st.tabs.filter((t) => t.sleutel !== st.actief), actief: undefined } : st));
     }
-  }
+  });
 
   // De tabs van dit gesprek terughalen, één keer na het mounten (de server kent geen opslag). Een nieuw gesprek begint
   // leeg: zonder id is er niets te halen, en er wordt pas bewaard zodra het gesprek een id heeft. Op een breed scherm komt
@@ -483,6 +473,18 @@ export function WerkplekClient({
     setItems((xs) => xs.map((x) => (x.id === id ? ({ ...x, ...patch } as Item) : x)));
   }
 
+  // Het laatst gevraagde artefact. Opent de jurist A (traag) en dan B, dan mag A bij het binnenkomen
+  // B niet meer verdringen.
+  const gevraagdArtefact = useRef<string | null>(null);
+
+  async function openArtefact(slug: string, doel?: NodeDoel) {
+    gevraagdArtefact.current = slug;
+    wisselPaneel(undefined, { ook: () => {
+      if (doel?.bron_iri) { setNodeTab("tekst"); setNodeExtra([]); setNodeGraaf({ keten: true }); setNodeDoel(doel); return; }
+      setNodeDoel(undefined);
+    } });
+  }
+
   useEffect(() => {
     if (!demo || demoOpenSignaal === 0) return;
     void openArtefact(DEMO_SLUG, DEMO_DOEL);
@@ -510,18 +512,6 @@ export function WerkplekClient({
     // effect bij iedere render opnieuw vuren.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nodeDoel]);
-
-  // Het laatst gevraagde artefact. Opent de jurist A (traag) en dan B, dan mag A bij het binnenkomen
-  // B niet meer verdringen.
-  const gevraagdArtefact = useRef<string | null>(null);
-
-  async function openArtefact(slug: string, doel?: NodeDoel) {
-    gevraagdArtefact.current = slug;
-    wisselPaneel(undefined, { ook: () => {
-      if (doel?.bron_iri) { setNodeTab("tekst"); setNodeExtra([]); setNodeGraaf({ keten: true }); setNodeDoel(doel); return; }
-      setNodeDoel(undefined);
-    } });
-  }
 
   /** Persisteer één beurt. Mislukken mag de chat niet blokkeren – maar ook niet stil gebeuren:
    *  de beurt staat dan wél in beeld en is na herladen weg. Eén onopvallende melding boven de thread
@@ -891,6 +881,34 @@ export function WerkplekClient({
     await persisteer(gesprekId, "user", { tekst: ANNULEER_TEKST, bevestiging_antwoord: { keuze: "geannuleerd" } });
   }
 
+  /** Een context naast het gesprek (`ContextPaneelContext`): een bron uit een antwoord krijgt het werkgebied
+   *  van het gesprek mee, zodat *Openen als pagina* in dat werkgebied landt. */
+  function openContext(d: ContextDoel, vanuit = "het gesprek") {
+    const naar = d.soort === "bron" && !d.werkgebied_id && werkgebiedId ? { ...d, werkgebied_id: werkgebiedId } : d;
+    setVolgendeVanuit(vanuit);
+    // Eén tab per bepaling (ontdubbelen PR 2): staat ze al in beoordeling open, dan gaat de ingang naar die tab, met de
+    // weergave (en samenhang) die de ingang vraagt. Anders opent ze om te lezen.
+    const inBeoordeling = naar.soort === "bron" ? [...tabStand.tabs, ...(huidig ? [{ sleutel: sleutelVan(huidig), inhoud: huidig }] : [])]
+      .find((t) => t.sleutel === bepalingSleutel(naar.bron_iri) && t.inhoud.soort === "annotatie") : undefined;
+    if (naar.soort === "bron" && inBeoordeling?.inhoud.soort === "annotatie") {
+      const a = inBeoordeling.inhoud;
+      return laad({ ...a, tab: naar.weergave ?? a.tab,
+        ...(naar.samenhang ? { extra: naar.samenhang.extra, graaf: naar.samenhang.graaf } : {}) });
+    }
+    wisselPaneel(undefined, { ook: () => { setNodeDoel(undefined); setCtx(naar); } });
+  }
+
+  /** *Beoordelen* in de kop van een bepaling: de annotatie als laag op dezelfde tab (dezelfde sleutel), op de weergave
+   *  waar je was. */
+  function beoordeel(c: Extract<ContextDoel, { soort: "bron" }>, weergave: "tekst" | "graaf") {
+    setVolgendeVanuit("het paneel");
+    const doel: NodeDoel = { ...(bronDoel(c.bron_iri) ?? { bron_iri: c.bron_iri }), ...(c.jci ? { jci: c.jci } : {}) };
+    wisselPaneel(undefined, { ook: () => {
+      setCtx(undefined); setNodeTab(weergave); setNodeExtra(c.samenhang?.extra ?? []);
+      setNodeGraaf(c.samenhang?.graaf ?? { keten: true }); setNodeReeks(undefined); setNodeDoel(doel);
+    } });
+  }
+
   // De handelingen van de thread-rijen, als één object dat nooit verandert. `ThreadRij` is een
   // `memo`: een verse callback per render zou elke rij toch weer laten renderen. De ref wijst naar
   // de handlers van de laatste render (die lezen actuele state), het object zelf blijft gelijk.
@@ -996,29 +1014,9 @@ export function WerkplekClient({
     }
   }
 
-  // De laatste annotatie in dit gesprek: die hoort altijd één klik weg te zijn.
-  // Ook over de soorten artefacten heen: stelde Lex na een annotatie begrippen voor, dan is dát het
-  // laatste werk. Een artefact dat de werkplek (nog) niet kan openen, telt niet mee.
-  const laatsteItem = [...items]
-    .reverse()
-    .find((x): x is Extract<Item, { type: "annotatie" | "artefact" }> =>
-      x.type === "annotatie" || (x.type === "artefact" && !!werkgebiedArtefactVan(x.artefact)));
-  // De bronselectie (spoor J) is een antwoord met een kaartje, geen artefact-item: komt ze na het laatste
-  // artefact, dan is zij het laatste werk.
-  const bsIndex = items.length - 1 - [...items].reverse().findIndex((x) => x.type === "antwoord" && x.vraagkaart?.modus === "bronselectie");
-  const bsItem = items[bsIndex];
-  const laatsteBronselectie = bsItem?.type === "antwoord" && bsIndex > (laatsteItem ? items.lastIndexOf(laatsteItem) : -1)
-    ? bronselectieVanKaart(bsItem.vraagkaart) : undefined;
-  // Een overzicht (het hoort bij een antwoord) is het laatste werk als er daarna geen artefact meer kwam.
-  const ovIndex = items.length - 1 - [...items].reverse().findIndex((x) => x.type === "antwoord" && !!x.overzicht?.regelingen.length);
-  const ovItem = items[ovIndex];
-  const laatsteOverzicht = ovItem?.type === "antwoord" && ovIndex > Math.max(laatsteItem ? items.lastIndexOf(laatsteItem) : -1, laatsteBronselectie ? bsIndex : -1)
-    ? ovItem.overzicht : undefined;
-  const laatsteAnnotatieItem = !laatsteBronselectie && !laatsteOverzicht && laatsteItem?.type === "annotatie" ? laatsteItem : undefined;
-  const laatsteNodeAnnotatie = laatsteAnnotatieItem?.annotatie_doel ? laatsteAnnotatieItem : undefined;
-  const laatsteWgArtefact = laatsteBronselectie
-    ?? (!laatsteOverzicht && laatsteItem?.type === "artefact" ? werkgebiedArtefactVan(laatsteItem.artefact) : undefined);
-  const laatsteKop = laatsteWgArtefact && artefactKop(laatsteWgArtefact);
+  // Het laatste werk in dit gesprek: dat hoort altijd één klik weg te zijn, ook over de soorten artefacten heen
+  // (`lib/laatsteWerk.ts`).
+  const laatste = laatsteWerk(items);
   // Het samenstellen van een werkgebied (activiteit 1): de vragen per reeks als één kaart, de open vraag
   // onderaan in plaats van het invoerveld.
   const { groepen: vraagGroepen, verborgen: verborgenItems } = useStabieleGroepen(items, bezig);
@@ -1026,9 +1024,7 @@ export function WerkplekClient({
   const keuzes = useMemo(() => afgehandeld(items), [items]);
   const open = openVraag(vraagGroepen);
   // Het open compacte kaartje van de bronselectie: *Klaar* mag dan ook vanuit het paneel.
-  const paneelKaart = open?.open?.weergave === "paneel" ? open.open : undefined;
-  const toonDock = !!open?.open && !bezig && !demo && weggeklikt !== open.openId;
-  const heropenbaar = demo ? undefined : teHeropenen(open, toonDock, bezig);
+  const { paneelKaart, toonDock, dockKaart, heropenbaar } = dockStand(open, { bezig, demo: !!demo, weggeklikt });
 
   // Auto-groeiende textarea (groeit met de inhoud tot een max; daarna intern scrollen). Ook de breedte telt: een
   // plaatshouder die op een smal scherm afbrak, hield anders na het verbreden zijn hoogte, en dan staan tekst en knop
@@ -1053,12 +1049,8 @@ export function WerkplekClient({
 
   // Wat Lex in deze context kan: de suggesties van het onderwerp, of anders van het werkgebied. De rij boven het invoerveld
   // toont die van het werkgebied alleen zolang je niet typt; het commandomenu kent ze altijd (`lib/commandos.ts`).
-  const contextSuggesties = onderwerp ? suggestiesVan(onderwerp) : werkgebiedId && !demo ? werkgebiedSuggesties() : [];
-  const suggesties = onderwerp || !invoer.trim() ? contextSuggesties : [];
-  const commandoRegels = demo || menuDicht ? null
-    : menuRegels(invoer, { suggesties: contextSuggesties, connectors: connectorStand, bezig, geblokkeerd,
-      plugins: actievePlugins(pluginStand) });
-  const actieveRegel = commandoRegels?.length ? Math.min(menuCursor, commandoRegels.length - 1) : -1;
+  const { contextSuggesties, suggesties, toonSuggesties, commandoRegels, actieveRegel } = invoerStand({
+    onderwerp, werkgebiedId, demo: !!demo, invoer, menuDicht, menuCursor, connectorStand, pluginStand, bezig, geblokkeerd });
 
   // Hoort de open annotatie bij een reeks in dit gesprek, dan bladert het paneel door de leden.
   const nodeReeksNav = (() => {
@@ -1070,34 +1062,43 @@ export function WerkplekClient({
   /** De enige ✕ van het paneel (in de kop): sluit wat er open is; de buur wordt actief. */
   const sluitActief = () => sluitPaneelTab(tabStand.actief);
   const paneelGesprek = demo ? null : gesprekId;
-  const paneelVariant: DialogVariant = breed ? "kolom" : sheetVergroot ? "fullscreen" : "side";
-  const artefact = nodeDoel ? <NodeAnnotatiePaneel key={`${nodeDoel.bron_iri}:${nodeDoel.snapshot_id ?? ""}:${nodeDoel.versie ?? ""}:${nodeTab}:${nodeGraaf.bereik ?? ""}:${nodeGraaf.keten ? "keten" : ""}:${nodeExtra.map((d) => d.bron_iri).join("|")}`} doel={nodeDoel}
-    extraDoelen={nodeExtra} graaf={nodeGraaf.keten ? { ...nodeGraaf, werkgebiedId } : nodeGraaf}
-    // Een knoop uit een ander artikel (meegeopend, of uit de hele kennisgraaf): het paneel op dát
-    // artikel; de rest van de kaart, het bereik en de nadruk blijven mee.
-    // *Open in het paneel* in de graaf: de andere bepaling als eigen tab, op de graaf, met dezelfde samenhang (ontdubbelen
-    // PR 3) – niet deze tab overschrijven.
-    onWisselDoel={demo ? undefined : (nieuw, graaf) => openContext({ soort: "bron", bron_iri: nieuw.bron_iri, titel: vindplaatsTekst({ iri: nieuw.bron_iri, label: "" }),
-      weergave: "graaf", samenhang: { extra: [nodeDoel, ...nodeExtra].filter((d) => d.bron_iri !== nieuw.bron_iri),
-        graaf: { ...nodeGraaf, ...graaf }, van: "antwoord" } }, "het paneel")}
-    variant={paneelVariant} onSluit={() => sluitPaneelTab(tabStand.actief)} onVerberg={verbergPaneel} beginTab={nodeTab}
-    reeks={nodeReeksNav}
-    // De rondleiding draait op een voorbeeld in het geheugen (weergave, diagram en een uitsnede van de graaf), met het
-    // invoerveld stil: daar is geen vraag te stellen, en er gaat geen verzoek naar de api.
-    opslag={demo?.opslag}
-    onBeslist={demo ? onDemoBeslissing : undefined}
-    gevraagdeTab={demo ? demoTab : undefined}
-    /> : (wgArtefact && (
-    <WerkgebiedArtefactPaneel
-      key={`${artefactSleutel(wgArtefact)}:${wgLading}`}
-      doel={wgArtefact}
-      onKlaar={paneelKaart && wgArtefact.soort === "bronselectie" && !bezig
-        && wgArtefact.werkgebied_id === paneelKaart.intake_id.slice(3)
-        ? (deelvraagId: string) => {
-          if (deelvraagId !== paneelKaart.deelvraag_id) return;
-          const a = klaarActie(paneelKaart);
-          void verstuur({ prompt: antwoordTekst(paneelKaart, a), intake: a });
-        } : undefined}
+  const paneelVariant = paneelVariantVan(breed, sheetVergroot);
+  /** De annotatie naast het gesprek. De sleutel draagt alles waarmee het paneel opent: een andere bron, versie, tab of
+   *  graaf is een nieuw paneel. */
+  function annotatiePaneel(d: NodeDoel) {
+    return <NodeAnnotatiePaneel key={nodePaneelSleutel(d, nodeTab, nodeGraaf, nodeExtra)} doel={d}
+      extraDoelen={nodeExtra} graaf={nodeGraaf.keten ? { ...nodeGraaf, werkgebiedId } : nodeGraaf}
+      // Een knoop uit een ander artikel (meegeopend, of uit de hele kennisgraaf): het paneel op dát
+      // artikel; de rest van de kaart, het bereik en de nadruk blijven mee.
+      // *Open in het paneel* in de graaf: de andere bepaling als eigen tab, op de graaf, met dezelfde samenhang (ontdubbelen
+      // PR 3) – niet deze tab overschrijven.
+      onWisselDoel={demo ? undefined : (nieuw, graaf) => openContext({ soort: "bron", bron_iri: nieuw.bron_iri, titel: vindplaatsTekst({ iri: nieuw.bron_iri, label: "" }),
+        weergave: "graaf", samenhang: { extra: [d, ...nodeExtra].filter((x) => x.bron_iri !== nieuw.bron_iri),
+          graaf: { ...nodeGraaf, ...graaf }, van: "antwoord" } }, "het paneel")}
+      variant={paneelVariant} onSluit={() => sluitPaneelTab(tabStand.actief)} onVerberg={verbergPaneel} beginTab={nodeTab}
+      reeks={nodeReeksNav}
+      // De rondleiding draait op een voorbeeld in het geheugen (weergave, diagram en een uitsnede van de graaf), met het
+      // invoerveld stil: daar is geen vraag te stellen, en er gaat geen verzoek naar de api.
+      opslag={demo?.opslag}
+      onBeslist={demo ? onDemoBeslissing : undefined}
+      gevraagdeTab={demo ? demoTab : undefined}
+      />;
+  }
+  /** *Klaar met deze deelvraag* in het paneel van de bronselectie: de actie van het open compacte kaartje, alleen bij
+   *  diens werkgebied en zolang er geen beurt loopt. */
+  function klaarInPaneel(a: WerkgebiedArtefact) {
+    if (!paneelKaart || a.soort !== "bronselectie" || bezig || a.werkgebied_id !== paneelKaart.intake_id.slice(3)) return undefined;
+    return (deelvraagId: string) => {
+      if (deelvraagId !== paneelKaart.deelvraag_id) return;
+      const actie = klaarActie(paneelKaart);
+      void verstuur({ prompt: antwoordTekst(paneelKaart, actie), intake: actie });
+    };
+  }
+  function werkgebiedPaneel(a: WerkgebiedArtefact) {
+    return <WerkgebiedArtefactPaneel
+      key={`${artefactSleutel(a)}:${wgLading}`}
+      doel={a}
+      onKlaar={klaarInPaneel(a)}
       klaarVoor={paneelKaart?.deelvraag_id}
       variant={paneelVariant}
       bewaker={wgBewaker}
@@ -1106,52 +1107,32 @@ export function WerkplekClient({
       onVerberg={verbergPaneel}
       onWissel={(d) => wisselPaneel(d)}
       onVerwijderd={(id) => { if (id === werkgebiedId) onVerlaatWerkgebied?.(); }}
-    />
-  ));
-
-  /** Een context naast het gesprek (`ContextPaneelContext`): een bron uit een antwoord krijgt het werkgebied
-   *  van het gesprek mee, zodat *Openen als pagina* in dat werkgebied landt. */
-  function openContext(d: ContextDoel, vanuit = "het gesprek") {
-    const naar = d.soort === "bron" && !d.werkgebied_id && werkgebiedId ? { ...d, werkgebied_id: werkgebiedId } : d;
-    setVolgendeVanuit(vanuit);
-    // Eén tab per bepaling (ontdubbelen PR 2): staat ze al in beoordeling open, dan gaat de ingang naar die tab, met de
-    // weergave (en samenhang) die de ingang vraagt. Anders opent ze om te lezen.
-    const inBeoordeling = naar.soort === "bron" ? [...tabStand.tabs, ...(huidig ? [{ sleutel: sleutelVan(huidig), inhoud: huidig }] : [])]
-      .find((t) => t.sleutel === bepalingSleutel(naar.bron_iri) && t.inhoud.soort === "annotatie") : undefined;
-    if (naar.soort === "bron" && inBeoordeling?.inhoud.soort === "annotatie") {
-      const a = inBeoordeling.inhoud;
-      return laad({ ...a, tab: naar.weergave ?? a.tab,
-        ...(naar.samenhang ? { extra: naar.samenhang.extra, graaf: naar.samenhang.graaf } : {}) });
-    }
-    wisselPaneel(undefined, { ook: () => { setNodeDoel(undefined); setCtx(naar); } });
+    />;
   }
-
-  /** *Beoordelen* in de kop van een bepaling: de annotatie als laag op dezelfde tab (dezelfde sleutel), op de weergave
-   *  waar je was. */
-  function beoordeel(c: Extract<ContextDoel, { soort: "bron" }>, weergave: "tekst" | "graaf") {
-    setVolgendeVanuit("het paneel");
-    const doel: NodeDoel = { ...(bronDoel(c.bron_iri) ?? { bron_iri: c.bron_iri }), ...(c.jci ? { jci: c.jci } : {}) };
-    wisselPaneel(undefined, { ook: () => {
-      setCtx(undefined); setNodeTab(weergave); setNodeExtra(c.samenhang?.extra ?? []);
-      setNodeGraaf(c.samenhang?.graaf ?? { keten: true }); setNodeReeks(undefined); setNodeDoel(doel);
-    } });
+  /** Wat er naast het gesprek staat: een context, een annotatie of een artefact van een werkgebied, of niets. */
+  function paneelInhoud() {
+    if (ctx) {
+      return <ContextPaneel key={contextSleutel(ctx)} doel={ctx} variant={paneelVariant}
+        onSluit={() => sluitPaneelTab(tabStand.actief)} onVerberg={verbergPaneel}
+        onWissel={(d) => openContext(d, "het paneel")} onMaakWerkgebied={setWgUitOverzicht}
+        onBeoordelen={demo ? undefined : beoordeel} />;
+    }
+    if (nodeDoel) return annotatiePaneel(nodeDoel);
+    return wgArtefact && werkgebiedPaneel(wgArtefact);
   }
 
   // Wat er in het paneel staat: iets anders openen klapt een ingeklapt zijpaneel uit.
   // De tabrij: boven de inhoud van het zijpaneel, en op een telefoon boven de kop van de sheet (`PaneelContext.tabs`).
   // Pas bij twee of meer open items: met één is de kop van wat er open is genoeg. Geen ✕ op de tabs: sluiten is één
   // handeling, in de kop (`lib/paneelBediening.ts`).
-  const tabRij = tabStand.tabs.length > 1 && (
-    <TabRij label="Open in het paneel" active={tabStand.actief}
-      tabs={tabStand.tabs.map((t) => { const l = tabLabel(t); return { key: t.sleutel, label: l.kort, title: l.vol }; })}
-      onChange={(k) => { const t = tabStand.tabs.find((x) => x.sleutel === k); if (t && k !== tabStand.actief) laad(t.inhoud); }} />
+  const tabRij = (
+    <PaneelTabRij stand={tabStand} onKies={(t) => laad(t.inhoud)} />
   );
-  const paneel = ctx ? (
-    <ContextPaneel key={contextSleutel(ctx)} doel={ctx} variant={paneelVariant}
-      onSluit={() => sluitPaneelTab(tabStand.actief)} onVerberg={verbergPaneel}
-      onWissel={(d) => openContext(d, "het paneel")} onMaakWerkgebied={setWgUitOverzicht}
-      onBeoordelen={demo ? undefined : beoordeel} />
-  ) : artefact;
+  const paneel = paneelInhoud();
+  // De invoer staat stil in de rondleiding en zonder budget.
+  const invoerUit = Boolean(demo) || geblokkeerd;
+  // De tabrij, pas bij twee of meer open items (`PaneelTabRij`).
+  const paneelTabs = tabStand.tabs.length > 1 ? tabRij : undefined;
 
   /** *Vraag Lex* vanuit een object in een paneel (`VraagLexKnop`): de chip boven het invoerveld. Op een smal
    *  scherm ligt het paneel over de chat en sluit het – anders typ je in een veld dat je niet ziet. De
@@ -1166,16 +1147,14 @@ export function WerkplekClient({
     taRef.current?.focus();
   }
 
+
   return (
-    <VraagLexContext.Provider value={demo ? null : kiesOnderwerp}>
-    <ContextopbouwContext.Provider value={demo ? null : contextStand}>
-    <ContextPaneelContext.Provider value={demo ? null : openContext}>
+    <WerkplekContexten demo={!!demo} kiesOnderwerp={kiesOnderwerp} contextStand={contextStand} openContext={openContext}>
     <div className="relative flex min-h-0 min-w-0 flex-1">
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       {/* Beknopte statusmelding voor schermlezers (niet de hele thread live maken → geen token-spam). */}
       <p className="sr-only" aria-live="polite">
-        {stopt ? "Bezig met stoppen; de agent rondt zijn huidige stap af." : bezig ? "Bezig met antwoorden…"
-          : [beurtEinde, melding].filter(Boolean).join(" ")}
+        {statusZin(stopt, bezig, [beurtEinde, melding])}
       </p>
       {/* Begroeting en silhouet: volledig in de lege werkplek, een smalle strook zodra er een gesprek
           loopt. Buiten de scroller, zodat alleen de thread scrolt. */}
@@ -1201,119 +1180,26 @@ export function WerkplekClient({
         </div>
       )}
       {/* Op een telefoon: de sheet is verborgen (Escape, Vraag Lex) of er staan herstelde tabs klaar. Eén tik haalt hem terug. */}
-      {!breed && !demo && tabStand.tabs.length > 0 && (sheetVerborgen || !huidig) && (
-        <button type="button" data-paneel-terug
-          onClick={() => {
-            if (huidig) return setSheetVerborgen(false);
-            const t = tabStand.tabs.find((x) => x.sleutel === tabStand.actief) ?? tabStand.tabs.at(-1);
-            if (t) laad(t.inhoud);
-          }}
-          className="focus-ring flex w-full shrink-0 items-center gap-2 border-b border-line bg-surface px-4 py-2 text-left text-xs text-muted transition hover:bg-surface-2">
-          <span className="truncate"><span className="font-medium text-ink">Paneel</span> · {aantal(tabStand.tabs.length, "open", "open")}</span>
-          <span className="ml-auto shrink-0 font-medium text-lint">Openen</span>
-        </button>
+      {toonPaneelTerug({ breed, demo: !!demo, tabs: tabStand.tabs.length, verborgen: sheetVerborgen, open: !!huidig }) && (
+        <PaneelTerugKnop aantal={tabStand.tabs.length} onClick={() => {
+          if (huidig) return setSheetVerborgen(false);
+          const t = tabStand.tabs.find((x) => x.sleutel === tabStand.actief) ?? tabStand.tabs.at(-1);
+          if (t) laad(t.inhoud);
+        }} />
       )}
-      {!nodeDoel && !wgArtefact && !ctx && laatsteWgArtefact && (
-        <button
-          type="button"
-          onClick={() => wisselPaneel(laatsteWgArtefact)}
-          className="focus-ring flex w-full shrink-0 items-center gap-2 border-b border-line bg-surface px-4 py-2 text-left text-xs text-muted transition hover:bg-surface-2"
-        >
-          <span className="truncate"><span className="font-medium text-ink">{laatsteKop?.titel}</span>{laatsteKop?.soort && <> · {laatsteKop.soort.toLowerCase()}</>}</span>
-          <span className="ml-auto shrink-0 font-medium text-lint">Openen</span>
-        </button>
+      {!huidig && (
+        <LaatsteWerkBalk laatsteWgArtefact={laatste.wgArtefact} overzicht={laatste.overzicht} annotatie={laatste.annotatie}
+          onWerkgebied={(a) => wisselPaneel(a)} onOverzicht={(o) => openContext(overzichtContext(o))}
+          onAnnotatie={(x) => void openArtefact(x.slug, x.annotatie_doel)} />
       )}
-      {!nodeDoel && !wgArtefact && !ctx && laatsteOverzicht && (
-        <button
-          type="button"
-          onClick={() => openContext(overzichtContext(laatsteOverzicht))}
-          data-testid="laatste-overzicht"
-          className="focus-ring flex w-full shrink-0 items-center gap-2 border-b border-line bg-surface px-4 py-2 text-left text-xs text-muted transition hover:bg-surface-2"
-        >
-          <span className="truncate"><span className="font-medium text-ink">{laatsteOverzicht.gevraagd}</span> · overzicht</span>
-          <span className="ml-auto shrink-0 font-medium text-lint">Openen</span>
-        </button>
-      )}
-      {!nodeDoel && !wgArtefact && !ctx && laatsteNodeAnnotatie && (
-        <button
-          type="button"
-          onClick={() => void openArtefact(laatsteNodeAnnotatie.slug, laatsteNodeAnnotatie.annotatie_doel)}
-          className="focus-ring flex w-full shrink-0 items-center gap-2 border-b border-line bg-surface px-4 py-2 text-left text-xs text-muted transition hover:bg-surface-2"
-        >
-          <span className="truncate font-medium text-ink">{laatsteNodeAnnotatie.titel || "Laatste annotatie"}</span>
-          <span className="ml-auto shrink-0 font-medium text-lint">Openen</span>
-        </button>
-      )}
-      {hydratieFout && (
-        <div className="shrink-0 px-4 pt-2">
-          <Melding type={hydratieFout.weg ? "uitleg" : "fout"} compact>
-            {hydratieFout.weg ? hydratieFout.melding : <>De eerdere berichten zijn niet geladen ({hydratieFout.melding}).</>}{" "}
-            {!hydratieFout.weg && hydratieId && (
-              <MeldingActie onClick={() => hydrateer(hydratieId)}>Opnieuw proberen</MeldingActie>
-            )}
-          </Melding>
-        </div>
-      )}
-
-      {/* De verbinding met de lopende beurt is weg. Geen sluitknop: deze melding hóórt vanzelf te
-          verdwijnen zodra de stroom weer loopt – dat is het hele punt. */}
-      {verbindingWeg && (
-        <div className="shrink-0 px-4 pt-2">
-          <Melding type="waarschuwing" compact>
-            De verbinding met Lex is weggevallen. Je vraag loopt gewoon door bij de agent; ik probeer
-            opnieuw te verbinden…
-          </Melding>
-        </div>
-      )}
-
-      {/* De vraag is geweigerd omdat het budget op is. Kort houden: wanneer het weer kan staat al in
-          de strook bovenaan het scherm én onder de invoerbalk – dezelfde datum drie keer noemen
-          leest als een storing. Geen sluitknop: hij verdwijnt zodra je weer een vraag verstuurt. */}
-      {/* Een gevraagde bron stond uit, en de jurist kan hem zelf aanzetten (ADR-013). Lex zei het al in het antwoord;
-          dit is de knop erbij. */}
-      {zelfAanTeZetten(bronUit, connectorStand).length > 0 && (
-        <div className="shrink-0 px-4 pt-2" data-bron-uit>
-          <Melding type="uitleg" compact>
-            {zelfAanTeZetten(bronUit, connectorStand).map((b) => (
-              <span key={b.naam} className="mr-3 inline-flex items-center gap-2">
-                {b.label} staat uit.
-                <MeldingActie onClick={() => {
-                    zetGesprekConnectors(wisselConnector(connectorStand, b.naam));
-                    setBronUit((nu) => nu.filter((x) => x.naam !== b.naam));
-                  }}>Zet {b.label} aan</MeldingActie>
-              </span>
-            ))}
-            Stel je vraag daarna opnieuw.
-          </Melding>
-        </div>
-      )}
-
-      {budgetGeweigerd && (
-        <div className="shrink-0 px-4 pt-2">
-          <Melding type="waarschuwing" compact>
-            Je vraag is niet verstuurd: je tokenbudget is op.
-          </Melding>
-        </div>
-      )}
-
-      {/* Een herstart van de agent wist het run-register. Zeg dat, in plaats van een gesprek dat
-          halverwege ophoudt zonder uitleg. */}
-      {runVerdwenen && (
-        <div className="shrink-0 px-4 pt-2">
-          <Melding type="waarschuwing" compact>
-            De vorige vraag is afgebroken doordat de agent opnieuw is opgestart. Stel hem gerust nog
-            een keer.{" "}
-            <MeldingActie onClick={beurt.sluitRunVerdwenen}>Sluiten</MeldingActie>
-          </Melding>
-        </div>
-      )}
-
-      {bewaarFout && (
-        <Melding type="fout" strook>
-          Dit gesprek wordt op dit moment niet bewaard ({bewaarFout}). Wat je hier ziet verdwijnt bij
-          het herladen.
-        </Melding>
-      )}
+      <BeurtMeldingen hydratieFout={hydratieFout} onHydrateer={hydratieId ? () => hydrateer(hydratieId) : undefined}
+        verbindingWeg={verbindingWeg} aanTeZetten={zelfAanTeZetten(bronUit, connectorStand)}
+        onZetAan={(b) => {
+          zetGesprekConnectors(wisselConnector(connectorStand, b.naam));
+          setBronUit((nu) => nu.filter((x) => x.naam !== b.naam));
+        }}
+        budgetGeweigerd={budgetGeweigerd} runVerdwenen={runVerdwenen} onSluitRunVerdwenen={beurt.sluitRunVerdwenen}
+        bewaarFout={bewaarFout} />
       {/* Thread – enige scrollende gebied; berichten in een gecentreerde leeskolom */}
       <div data-tour="thread" ref={lijstRef} onScroll={onThreadScroll} className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
@@ -1323,31 +1209,7 @@ export function WerkplekClient({
               dan de ander mee. Op een smal scherm toont de header alleen de groet; daar staat de
               kadering hieronder. */}
           {items.length === 0 && (
-            <div className="pt-[6dvh] text-center">
-              <p className="mx-auto max-w-md text-sm text-muted md:hidden">
-                {LEX_KORT}
-              </p>
-              {/* Wat je kunt vragen staat al in het invoerveld; hier geen tweede uitnodiging. */}
-              {onRondleiding && (
-                <div className="mt-5 md:mt-0">
-                  <button
-                    type="button"
-                    onClick={onRondleiding}
-                    className="focus-ring rounded-knop border border-lint/30 bg-lint/5 px-4 py-2 text-sm font-medium text-lint transition-colors hover:bg-lint/10"
-                  >
-                    Laat me de werkplek zien
-                  </button>
-                </div>
-              )}
-              <SuggestieRij className="mt-6">
-                {VOORBEELDEN.map((v) => (
-                  <Suggestie key={v} disabled={geblokkeerd} title={geblokkeerd ? "Je tokenbudget is op" : undefined}
-                    onClick={() => void verstuur({ prompt: v })}>
-                    {v}
-                  </Suggestie>
-                ))}
-              </SuggestieRij>
-            </div>
+            <LegeWerkplek onRondleiding={onRondleiding} geblokkeerd={geblokkeerd} onVoorbeeld={(v) => void verstuur({ prompt: v })} />
           )}
 
           {items.map((item, i) => verborgenItems.has(item.id) ? null : (
@@ -1391,15 +1253,11 @@ export function WerkplekClient({
       {/* Invoerbalk – gepind onderaan, gecentreerd, auto-groeiend */}
       <div className="shrink-0 bg-paper">
         <div className="mx-auto max-w-3xl px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
-          {toonDock && open?.open && open.open.weergave === "paneel" ? (
-            <BronselectieKaart key={open.openId} kaart={open.open} uitgeschakeld={geblokkeerd}
-              onSluit={() => setWeggeklikt(open.openId ?? null)}
-              onActie={(a) => void verstuur({ prompt: antwoordTekst(open.open!, a), intake: a })}
-              onBeoordelen={() => { const doel = bronselectieVanKaart(open.open); if (doel) wisselPaneel(doel, { ook: () => setNodeDoel(undefined) }); }} />
-          ) : toonDock && open?.open ? (
-            <VraagDock key={open.openId} kaart={open.open} uitgeschakeld={geblokkeerd}
-              onSluit={() => setWeggeklikt(open.openId ?? null)}
-              onActie={(a) => void verstuur({ prompt: antwoordTekst(open.open!, a), intake: a })} />
+          {dockKaart ? (
+            <OpenVraag kaart={dockKaart} openId={open?.openId} geblokkeerd={geblokkeerd}
+              onSluit={() => setWeggeklikt(open?.openId ?? null)}
+              onActie={(a) => void verstuur({ prompt: antwoordTekst(dockKaart, a), intake: a })}
+              onBeoordelen={() => { const doel = bronselectieVanKaart(dockKaart); if (doel) wisselPaneel(doel, { ook: () => setNodeDoel(undefined) }); }} />
           ) : (<>
           {/* Waar de volgende vraag over gaat. Zichtbaar zolang hij geldt, want anders stel je
               ongemerkt een adviesvraag over een element dat je allang niet meer voor je hebt. */}
@@ -1407,72 +1265,22 @@ export function WerkplekClient({
               met "Wat wil je weten over deze markering?" is een open vraag op het moment dat je juist
               snel wilt beoordelen. Ze verdwijnen zodra er een beurt loopt: een tweede vraag zou de
               eerste toch afgewezen krijgen (er loopt al een run op dit gesprek). */}
-          {onderwerp && (
-            <div className="mb-1.5 flex items-center gap-1.5" data-onderwerp={onderwerp.soort}>
-              <StatusLabel toon="lint" rekbaar className="gap-1.5 py-1 font-normal">
-                {onderwerp.soort === "markering" ? (
-                  <span className={`shrink-0 rounded px-1 text-2xs ${jasStyle(onderwerp.element.klasse)}`}>
-                    {klasseLabel(onderwerp.element.klasse)}
-                  </span>
-                ) : (
-                  <span className="shrink-0 rounded bg-lint/10 px-1 text-2xs font-medium">{SOORT_LABEL[onderwerp.soort]}</span>
-                )}
-                <span className="truncate">{onderwerp.soort === "markering" ? `“${chipTekst(onderwerp)}”` : chipTekst(onderwerp)}</span>
-                <button
-                  type="button"
-                  onClick={() => setOnderwerp(undefined)}
-                  aria-label={onderwerp.soort === "markering" ? "Vraag niet aan deze markering koppelen"
-                    : `Vraag niet aan deze ${SOORT_LABEL[onderwerp.soort].toLowerCase()} koppelen`}
-                  className="focus-ring inline-flex min-h-[24px] min-w-[24px] shrink-0 items-center justify-center rounded-knop-xs p-0.5 hover:bg-lint/10 coarse:min-h-[44px] coarse:min-w-[44px]"
-                >
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden>
-                    <path d="M18 6 6 18M6 6l12 12" />
-                  </svg>
-                </button>
-              </StatusLabel>
-            </div>
-          )}
+          {onderwerp && <OnderwerpChip onderwerp={onderwerp} onWis={() => setOnderwerp(undefined)} />}
           {/* Wat Lex met het onderwerp kan; zonder onderwerp, in een werkgebied, wat hij met het werkgebied kan
               (F3d: dat waren de knoppen in de werkgebiedbalk). Die laatste wijken zodra je typt. */}
           {commandoRegels && (
             <CommandoMenu id={commandoId} regels={commandoRegels} actief={actieveRegel} onKies={kiesRegel} onActief={setMenuCursor} />
           )}
-          {!commandoRegels && !bezig && suggesties.length > 0 && (
-            // Eén rij die zijwaarts schuift: naast een paneel wordt de chat smal, en dan namen rijen suggesties de
-            // leesruimte weg. De rand vervaagt, zodat je ziet dat er meer staat; de focus scrolt een knop in beeld.
-            <div className="mb-1 flex gap-1.5 overflow-x-auto p-0.5 pb-1 pr-8 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]"
-              data-testid="vraag-suggesties"
-              data-suggesties-van={onderwerp?.soort ?? "werkgebied"}>
-              {suggesties.map((s) => (
-                <Suggestie
-                  key={s.tekst}
-                  klein
-                  className="shrink-0 whitespace-nowrap"
-                  disabled={geblokkeerd}
-                  data-actie={s.actie ?? (s.doel ? "annoteren" : undefined)}
-                  data-invullen={s.invullen ? "" : undefined}
-                  title={geblokkeerd ? "Je tokenbudget is op" : undefined}
-                  onClick={() => voerSuggestieUit(s)}
-                >
-                  {s.tekst}
-                </Suggestie>
-              ))}
-            </div>
+          {toonSuggesties && (
+            <SuggestieBalk suggesties={suggesties} onderwerp={onderwerp} geblokkeerd={geblokkeerd}
+              voerSuggestieUit={voerSuggestieUit} />
           )}
-          {!demo && (toonMenu(connectorStand) || aangebodenPlugins.length > 0 || contextBeurten.length > 0 || items.length > 0) && (
-            <div className="mb-1 flex min-w-0 items-center gap-2">
-              <div className="flex min-w-0 flex-1" data-connectors-ruimte>
-                {(toonMenu(connectorStand) || aangebodenPlugins.length > 0) && (
-                  <ConnectorsMenu stand={connectorStand} onWissel={kiesConnector} onOpen={verversAlsOnbekend}
-                    plugins={pluginStand} onWisselPlugin={kiesPlugin}
-                    onOpnieuw={connectorLijst.ververs}
-                    onAlsStandaard={werkgebiedId ? () => void maakConnectorStandaard() : undefined}
-                    onTerugNaarStandaard={() => zetGesprekConnectors(null)} />
-                )}
-              </div>
-              <ContextMeter beurten={contextBeurten} heeftBeurten={items.some((x) => x.type !== "user")}
-                onOpen={() => openContext(CONTEXTOPBOUW_DOEL, "de contextmeter")} />
-            </div>
+          {!demo && (
+            <BronnenRij stand={connectorStand} plugins={pluginStand} beurten={contextBeurten} items={items}
+              onWissel={kiesConnector} onOpen={verversAlsOnbekend} onWisselPlugin={kiesPlugin} onOpnieuw={connectorLijst.ververs}
+              onAlsStandaard={werkgebiedId ? () => void maakConnectorStandaard() : undefined}
+              onTerugNaarStandaard={() => zetGesprekConnectors(null)}
+              onOpenContext={() => openContext(CONTEXTOPBOUW_DOEL, "de contextmeter")} />
           )}
           <div data-tour="invoer" className="flex items-end gap-2 rounded-bubbel border border-line bg-paper px-2 py-1.5 shadow-zacht transition-shadow focus-within:border-lint focus-within:shadow-kaart">
             <textarea
@@ -1485,75 +1293,449 @@ export function WerkplekClient({
               onKeyDown={opToets}
               // Een combobox (ARIA 1.2) zolang `/` vooraan staat: de focus blijft hier, de actieve regel heet in het menu.
               // Daarbuiten is het een gewoon tekstveld.
-              role={commandoRegels ? "combobox" : undefined}
-              aria-autocomplete={commandoRegels ? "list" : undefined}
-              aria-expanded={commandoRegels ? true : undefined}
-              aria-controls={commandoRegels ? commandoId : undefined}
-              aria-activedescendant={actieveRegel >= 0 ? `${commandoId}-${actieveRegel}` : undefined}
+              {...comboboxAria(!!commandoRegels, commandoId, actieveRegel)}
               rows={1}
-              disabled={Boolean(demo) || geblokkeerd}
-              placeholder={
-                demo
-                  ? "Tijdens de rondleiding staat het invoerveld stil"
-                  : geblokkeerd
-                    ? "Je tokenbudget is op"
-                    : "Vraag of opdracht voor Lex…"
-              }
+              disabled={invoerUit}
+              placeholder={plaatshouder(Boolean(demo), geblokkeerd)}
               className="max-h-[200px] flex-1 resize-none bg-transparent px-2 py-2 text-sm text-ink placeholder:text-faint focus:outline-none"
             />
             {/* Tijdens het antwoorden is dit de stopknop: hetzelfde plekje, andere betekenis – je hoeft
                 niet te zoeken waar je moet klikken om te onderbreken. */}
-            <button
-              type="button"
-              onClick={() => (bezig ? void beurt.stop() : void verstuur())}
-              disabled={Boolean(demo) || geblokkeerd || (!bezig && !invoer.trim()) || stopt}
-              aria-label={bezig ? (stopt ? "Bezig met stoppen" : "Stoppen") : "Versturen"}
-              title={stopt ? "De agent rondt zijn huidige stap nog af" : undefined}
-              className="focus-ring inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-paper transition-colors hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {stopt ? (
-                // Stoppen kan tientallen seconden duren (de agent rondt zijn stap af). Een knop die
-                // er hetzelfde uitziet maar niet meer reageert, leest als kapot; deze draait zolang
-                // het wachten duurt.
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="motion-safe:animate-spin" aria-hidden>
-                  <path d="M12 3a9 9 0 1 0 9 9" strokeLinecap="round" />
-                </svg>
-              ) : bezig ? (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                  <rect x="5" y="5" width="14" height="14" rx="2" />
-                </svg>
-              ) : (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M12 19V5M5 12l7-7 7 7" />
-                </svg>
-              )}
-            </button>
+            <VerstuurKnop bezig={bezig} stopt={stopt} uit={invoerUit || (!bezig && !invoer.trim()) || stopt}
+              onClick={() => (bezig ? void beurt.stop() : void verstuur())} />
           </div>
-          <p className="mt-2 text-center text-xs text-faint">
-            {demo
-              ? "Dit is een voorbeeld voor de rondleiding – er gaat niets naar de agent."
-              : geblokkeerd && verbruik
-                ? `Je tokenbudget is op. Je kunt weer verder op ${resetdatum(verbruik.reset_op)}.`
-                : "Lex zoekt in de wetgeving en de bronnen die aanstaan – controleer altijd de bron."}
-          </p>
+          <p className="mt-2 text-center text-xs text-faint">{voetregel(Boolean(demo), geblokkeerd, verbruik)}</p>
           </>)}
         </div>
       </div>
 
       {/* Op een smal scherm schuift het artefact als overlay over de chat heen. */}
       {!breed && !sheetVerborgen && paneel && (
-        <PaneelContext.Provider value={{ plek: sheetVergroot ? "sheet-vergroot" : "sheet", zetVergroot: setSheetVergroot,
-          sluiten: sluitActief, gesprekId: paneelGesprek, tabs: tabRij || undefined }}>{paneel}</PaneelContext.Provider>
+        <SheetPaneel vergroot={sheetVergroot} zetVergroot={setSheetVergroot} sluiten={sluitActief} gesprekId={paneelGesprek}
+          tabs={paneelTabs}>{paneel}</SheetPaneel>
       )}
     </div>
 
     {/* Op een breed scherm staat het ernaast: chat en review tegelijk in beeld. */}
-    {breed && paneel && <Zijpaneel sleutel={String(openTeller)} hersteld={tabsHersteld} vast={Boolean(demo)} tabs={tabRij || undefined}
+    {breed && paneel && <Zijpaneel sleutel={String(openTeller)} hersteld={tabsHersteld} vast={Boolean(demo)} tabs={paneelTabs}
       inklapSignaal={inklapSignaal} omgeving={{ sluiten: sluitActief, gesprekId: paneelGesprek }}>{paneel}</Zijpaneel>}
     </div>
+    </WerkplekContexten>
+  );
+}
+
+/** Op een telefoon: de sheet is verborgen of er staan herstelde tabs klaar. Eén tik haalt hem terug. */
+function PaneelTerugKnop({ aantal: n, onClick }: { aantal: number; onClick: () => void }) {
+  return (
+    <button type="button" data-paneel-terug
+      onClick={onClick}
+      className="focus-ring flex w-full shrink-0 items-center gap-2 border-b border-line bg-surface px-4 py-2 text-left text-xs text-muted transition hover:bg-surface-2">
+      <span className="truncate"><span className="font-medium text-ink">Paneel</span> · {aantal(n, "open", "open")}</span>
+      <span className="ml-auto shrink-0 font-medium text-lint">Openen</span>
+    </button>
+  );
+}
+
+/** De annotatie blijft bereikbaar. De chip in de thread scrolt weg zodra het gesprek doorloopt; dan is er geen weg terug
+ *  naar het werk waar je middenin zat. Alleen zolang er niets naast het gesprek openstaat. */
+function LaatsteWerkBalk({ laatsteWgArtefact, overzicht, annotatie, onWerkgebied, onOverzicht, onAnnotatie }: {
+  laatsteWgArtefact?: WerkgebiedArtefact; overzicht?: Overzicht; annotatie?: Extract<Item, { type: "annotatie" }>;
+  onWerkgebied: (a: WerkgebiedArtefact) => void; onOverzicht: (o: Overzicht) => void;
+  onAnnotatie: (x: Extract<Item, { type: "annotatie" }>) => void;
+}) {
+  const laatsteKop = laatsteWgArtefact && artefactKop(laatsteWgArtefact);
+  return (<>
+    {laatsteWgArtefact && (
+      <button
+        type="button"
+        onClick={() => onWerkgebied(laatsteWgArtefact)}
+        className="focus-ring flex w-full shrink-0 items-center gap-2 border-b border-line bg-surface px-4 py-2 text-left text-xs text-muted transition hover:bg-surface-2"
+      >
+        <span className="truncate"><span className="font-medium text-ink">{laatsteKop?.titel}</span>{laatsteKop?.soort && <> · {laatsteKop.soort.toLowerCase()}</>}</span>
+        <span className="ml-auto shrink-0 font-medium text-lint">Openen</span>
+      </button>
+    )}
+    {overzicht && (
+      <button
+        type="button"
+        onClick={() => onOverzicht(overzicht)}
+        data-testid="laatste-overzicht"
+        className="focus-ring flex w-full shrink-0 items-center gap-2 border-b border-line bg-surface px-4 py-2 text-left text-xs text-muted transition hover:bg-surface-2"
+      >
+        <span className="truncate"><span className="font-medium text-ink">{overzicht.gevraagd}</span> · overzicht</span>
+        <span className="ml-auto shrink-0 font-medium text-lint">Openen</span>
+      </button>
+    )}
+    {annotatie && (
+      <button
+        type="button"
+        onClick={() => onAnnotatie(annotatie)}
+        className="focus-ring flex w-full shrink-0 items-center gap-2 border-b border-line bg-surface px-4 py-2 text-left text-xs text-muted transition hover:bg-surface-2"
+      >
+        <span className="truncate font-medium text-ink">{annotatie.titel || "Laatste annotatie"}</span>
+        <span className="ml-auto shrink-0 font-medium text-lint">Openen</span>
+      </button>
+    )}
+  </>);
+}
+
+/** De meldingen boven de thread over de beurt en het gesprek: wat er misging, of anders loopt dan je denkt. */
+function BeurtMeldingen({ hydratieFout, onHydrateer, verbindingWeg, aanTeZetten, onZetAan, budgetGeweigerd, runVerdwenen,
+  onSluitRunVerdwenen, bewaarFout }: {
+  hydratieFout: { melding: string; weg: boolean } | null; onHydrateer?: () => void; verbindingWeg: boolean;
+  aanTeZetten: BronUit[]; onZetAan: (b: BronUit) => void; budgetGeweigerd: boolean; runVerdwenen: boolean;
+  onSluitRunVerdwenen: () => void; bewaarFout: string | null;
+}) {
+  return (<>
+      {hydratieFout && (
+        <div className="shrink-0 px-4 pt-2">
+          <Melding type={hydratieFout.weg ? "uitleg" : "fout"} compact>
+            {hydratieFout.weg ? hydratieFout.melding : <>De eerdere berichten zijn niet geladen ({hydratieFout.melding}).</>}{" "}
+            {!hydratieFout.weg && onHydrateer && (
+              <MeldingActie onClick={onHydrateer}>Opnieuw proberen</MeldingActie>
+            )}
+          </Melding>
+        </div>
+      )}
+
+      {/* De verbinding met de lopende beurt is weg. Geen sluitknop: deze melding hóórt vanzelf te
+          verdwijnen zodra de stroom weer loopt – dat is het hele punt. */}
+      {verbindingWeg && (
+        <div className="shrink-0 px-4 pt-2">
+          <Melding type="waarschuwing" compact>
+            De verbinding met Lex is weggevallen. Je vraag loopt gewoon door bij de agent; ik probeer
+            opnieuw te verbinden…
+          </Melding>
+        </div>
+      )}
+
+      {/* De vraag is geweigerd omdat het budget op is. Kort houden: wanneer het weer kan staat al in
+          de strook bovenaan het scherm én onder de invoerbalk – dezelfde datum drie keer noemen
+          leest als een storing. Geen sluitknop: hij verdwijnt zodra je weer een vraag verstuurt. */}
+      {/* Een gevraagde bron stond uit, en de jurist kan hem zelf aanzetten (ADR-013). Lex zei het al in het antwoord;
+          dit is de knop erbij. */}
+      {aanTeZetten.length > 0 && (
+        <div className="shrink-0 px-4 pt-2" data-bron-uit>
+          <Melding type="uitleg" compact>
+            {aanTeZetten.map((b) => (
+              <span key={b.naam} className="mr-3 inline-flex items-center gap-2">
+                {b.label} staat uit.
+                <MeldingActie onClick={() => onZetAan(b)}>Zet {b.label} aan</MeldingActie>
+              </span>
+            ))}
+            Stel je vraag daarna opnieuw.
+          </Melding>
+        </div>
+      )}
+
+      {budgetGeweigerd && (
+        <div className="shrink-0 px-4 pt-2">
+          <Melding type="waarschuwing" compact>
+            Je vraag is niet verstuurd: je tokenbudget is op.
+          </Melding>
+        </div>
+      )}
+
+      {/* Een herstart van de agent wist het run-register. Zeg dat, in plaats van een gesprek dat
+          halverwege ophoudt zonder uitleg. */}
+      {runVerdwenen && (
+        <div className="shrink-0 px-4 pt-2">
+          <Melding type="waarschuwing" compact>
+            De vorige vraag is afgebroken doordat de agent opnieuw is opgestart. Stel hem gerust nog
+            een keer.{" "}
+            <MeldingActie onClick={onSluitRunVerdwenen}>Sluiten</MeldingActie>
+          </Melding>
+        </div>
+      )}
+
+      {bewaarFout && (
+        <Melding type="fout" strook>
+          Dit gesprek wordt op dit moment niet bewaard ({bewaarFout}). Wat je hier ziet verdwijnt bij
+          het herladen.
+        </Melding>
+      )}
+  </>);
+}
+
+/** De open vraag op de plek van het invoerveld: het compacte kaartje van de bronselectie, of de vraagkaart. */
+function OpenVraag({ kaart, openId, geblokkeerd, onSluit, onActie, onBeoordelen }: {
+  kaart: Vraagkaart; openId?: string; geblokkeerd: boolean; onSluit: () => void; onActie: (a: IntakeActie) => void;
+  onBeoordelen: () => void;
+}) {
+  return kaart.weergave === "paneel"
+    ? <BronselectieKaart key={openId} kaart={kaart} uitgeschakeld={geblokkeerd} onSluit={onSluit} onActie={onActie}
+      onBeoordelen={onBeoordelen} />
+    : <VraagDock key={openId} kaart={kaart} uitgeschakeld={geblokkeerd} onSluit={onSluit} onActie={onActie} />;
+}
+
+/** Waar de volgende vraag over gaat: de chip boven het invoerveld, met een kruisje om hem los te maken. */
+function OnderwerpChip({ onderwerp, onWis }: { onderwerp: Onderwerp; onWis: () => void }) {
+  const markering = onderwerp.soort === "markering";
+  return (
+    <div className="mb-1.5 flex items-center gap-1.5" data-onderwerp={onderwerp.soort}>
+      <StatusLabel toon="lint" rekbaar className="gap-1.5 py-1 font-normal">
+        {onderwerp.soort === "markering" ? (
+          <span className={`shrink-0 rounded px-1 text-2xs ${jasStyle(onderwerp.element.klasse)}`}>
+            {klasseLabel(onderwerp.element.klasse)}
+          </span>
+        ) : (
+          <span className="shrink-0 rounded bg-lint/10 px-1 text-2xs font-medium">{SOORT_LABEL[onderwerp.soort]}</span>
+        )}
+        <span className="truncate">{markering ? `“${chipTekst(onderwerp)}”` : chipTekst(onderwerp)}</span>
+        <button
+          type="button"
+          onClick={onWis}
+          aria-label={onderwerp.soort === "markering" ? "Vraag niet aan deze markering koppelen"
+            : `Vraag niet aan deze ${SOORT_LABEL[onderwerp.soort].toLowerCase()} koppelen`}
+          className="focus-ring inline-flex min-h-[24px] min-w-[24px] shrink-0 items-center justify-center rounded-knop-xs p-0.5 hover:bg-lint/10 coarse:min-h-[44px] coarse:min-w-[44px]"
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden>
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </StatusLabel>
+    </div>
+  );
+}
+
+/** De suggesties boven het invoerveld. Eén rij die zijwaarts schuift: naast een paneel wordt de chat smal, en dan namen
+ *  rijen suggesties de leesruimte weg. De rand vervaagt, zodat je ziet dat er meer staat; de focus scrolt een knop in beeld. */
+function SuggestieBalk({ suggesties, onderwerp, geblokkeerd, voerSuggestieUit }: {
+  suggesties: SuggestieRegel[]; onderwerp?: Onderwerp; geblokkeerd: boolean; voerSuggestieUit: (s: SuggestieRegel) => void;
+}) {
+  return (
+    <div className="mb-1 flex gap-1.5 overflow-x-auto p-0.5 pb-1 pr-8 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]"
+      data-testid="vraag-suggesties"
+      data-suggesties-van={onderwerp?.soort ?? "werkgebied"}>
+      {suggesties.map((s) => (
+        <Suggestie
+          key={s.tekst}
+          klein
+          className="shrink-0 whitespace-nowrap"
+          disabled={geblokkeerd}
+          data-actie={s.actie ?? (s.doel ? "annoteren" : undefined)}
+          data-invullen={s.invullen ? "" : undefined}
+          title={geblokkeerd ? "Je tokenbudget is op" : undefined}
+          onClick={() => voerSuggestieUit(s)}
+        >
+          {s.tekst}
+        </Suggestie>
+      ))}
+    </div>
+  );
+}
+
+/** Een combobox (ARIA 1.2) zolang het commandomenu openstaat; daarbuiten een gewoon tekstveld. */
+function comboboxAria(menu: boolean, id: string, actieveRegel: number) {
+  return {
+    role: menu ? "combobox" : undefined,
+    "aria-autocomplete": menu ? ("list" as const) : undefined,
+    "aria-expanded": menu ? true : undefined,
+    "aria-controls": menu ? id : undefined,
+    "aria-activedescendant": actieveRegel >= 0 ? `${id}-${actieveRegel}` : undefined,
+  };
+}
+
+function plaatshouder(demo: boolean, geblokkeerd: boolean): string {
+  if (demo) return "Tijdens de rondleiding staat het invoerveld stil";
+  return geblokkeerd ? "Je tokenbudget is op" : "Vraag of opdracht voor Lex…";
+}
+
+function voetregel(demo: boolean, geblokkeerd: boolean, verbruik: Verbruiksstand | null): string {
+  if (demo) return "Dit is een voorbeeld voor de rondleiding – er gaat niets naar de agent.";
+  if (geblokkeerd && verbruik) return `Je tokenbudget is op. Je kunt weer verder op ${resetdatum(verbruik.reset_op)}.`;
+  return "Lex zoekt in de wetgeving en de bronnen die aanstaan – controleer altijd de bron.";
+}
+
+/** Versturen, en tijdens het antwoorden stoppen: hetzelfde plekje, andere betekenis. */
+function VerstuurKnop({ bezig, stopt, uit, onClick }: { bezig: boolean; stopt: boolean; uit: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={uit}
+      aria-label={bezig ? (stopt ? "Bezig met stoppen" : "Stoppen") : "Versturen"}
+      title={stopt ? "De agent rondt zijn huidige stap nog af" : undefined}
+      className="focus-ring inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-paper transition-colors hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      {stopt ? (
+        // Stoppen kan tientallen seconden duren (de agent rondt zijn stap af). Een knop die
+        // er hetzelfde uitziet maar niet meer reageert, leest als kapot; deze draait zolang
+        // het wachten duurt.
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="motion-safe:animate-spin" aria-hidden>
+          <path d="M12 3a9 9 0 1 0 9 9" strokeLinecap="round" />
+        </svg>
+      ) : bezig ? (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+          <rect x="5" y="5" width="14" height="14" rx="2" />
+        </svg>
+      ) : (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M12 19V5M5 12l7-7 7 7" />
+        </svg>
+      )}
+    </button>
+  );
+}
+
+/** De sleutel van het annotatiepaneel: alles waarmee het opent. */
+function nodePaneelSleutel(d: NodeDoel, tab: string, graaf: GraafOpties, extra: NodeDoel[]): string {
+  return `${d.bron_iri}:${d.snapshot_id ?? ""}:${d.versie ?? ""}:${tab}:${graaf.bereik ?? ""}:${graaf.keten ? "keten" : ""}:${extra.map((x) => x.bron_iri).join("|")}`;
+}
+
+/** Wat de werkplek aan de rest van de boom geeft: *Vraag Lex*, de contextweergave en een context naast het gesprek. In de
+ *  rondleiding niets: daar is het een voorbeeld. */
+function WerkplekContexten({ demo, kiesOnderwerp, contextStand, openContext, children }: {
+  demo: boolean; kiesOnderwerp: (o: Onderwerp) => void; contextStand: React.ContextType<typeof ContextopbouwContext>;
+  openContext: (d: ContextDoel, vanuit?: string) => void; children: React.ReactNode;
+}) {
+  return (
+    <VraagLexContext.Provider value={demo ? null : kiesOnderwerp}>
+    <ContextopbouwContext.Provider value={demo ? null : contextStand}>
+    <ContextPaneelContext.Provider value={demo ? null : openContext}>
+      {children}
     </ContextPaneelContext.Provider>
     </ContextopbouwContext.Provider>
     </VraagLexContext.Provider>
+  );
+}
+
+/** De beknopte statusmelding voor schermlezers: niet de hele thread live maken (geen token-spam). */
+function statusZin(stopt: boolean, bezig: boolean, meldingen: (string | null | undefined)[]): string {
+  if (stopt) return "Bezig met stoppen; de agent rondt zijn huidige stap af.";
+  return bezig ? "Bezig met antwoorden…" : meldingen.filter(Boolean).join(" ");
+}
+
+/** De lege werkplek. De begroeting en wat Lex doet staan in de header (`WerkplekHeader`); die zin is de KORTE variant van
+ *  het IDENTITEIT-blok in tools/graph-qa/agent/prompts.py – dezelfde kadering (hulpmiddel, de jurist beslist), minder
+ *  woorden. Verander je de een, verander dan de ander mee. Op een smal scherm toont de header alleen de groet; daar staat
+ *  de kadering hier. */
+function LegeWerkplek({ onRondleiding, geblokkeerd, onVoorbeeld }: {
+  onRondleiding?: () => void; geblokkeerd: boolean; onVoorbeeld: (v: string) => void;
+}) {
+  return (
+            <div className="pt-[6dvh] text-center">
+              <p className="mx-auto max-w-md text-sm text-muted md:hidden">
+                {LEX_KORT}
+              </p>
+              {/* Wat je kunt vragen staat al in het invoerveld; hier geen tweede uitnodiging. */}
+              {onRondleiding && (
+                <div className="mt-5 md:mt-0">
+                  <button
+                    type="button"
+                    onClick={onRondleiding}
+                    className="focus-ring rounded-knop border border-lint/30 bg-lint/5 px-4 py-2 text-sm font-medium text-lint transition-colors hover:bg-lint/10"
+                  >
+                    Laat me de werkplek zien
+                  </button>
+                </div>
+              )}
+              <SuggestieRij className="mt-6">
+                {VOORBEELDEN.map((v) => (
+                  <Suggestie key={v} disabled={geblokkeerd} title={geblokkeerd ? "Je tokenbudget is op" : undefined}
+                    onClick={() => onVoorbeeld(v)}>
+                    {v}
+                  </Suggestie>
+                ))}
+              </SuggestieRij>
+            </div>
+  );
+}
+
+/** Boven het invoerveld: *Bronnen en plugins* en de contextmeter, zodra er een menu of een beurt is. */
+function BronnenRij({ stand, plugins, beurten, items, onWissel, onOpen, onWisselPlugin, onOpnieuw, onAlsStandaard,
+  onTerugNaarStandaard, onOpenContext }: {
+  stand: ConnectorStand; plugins: PluginStand; beurten: Beurt[]; items: Item[];
+  onWissel: (naam: string) => void; onOpen: () => void; onWisselPlugin: (naam: string) => void; onOpnieuw: () => void;
+  onAlsStandaard?: () => void; onTerugNaarStandaard: () => void; onOpenContext: () => void;
+}) {
+  const menu = toonMenu(stand) || plugins.aangeboden.length > 0;
+  if (!menu && !beurten.length && !items.length) return null;
+  return (
+    <div className="mb-1 flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 flex-1" data-connectors-ruimte>
+        {menu && (
+          <ConnectorsMenu stand={stand} onWissel={onWissel} onOpen={onOpen}
+            plugins={plugins} onWisselPlugin={onWisselPlugin}
+            onOpnieuw={onOpnieuw}
+            onAlsStandaard={onAlsStandaard}
+            onTerugNaarStandaard={onTerugNaarStandaard} />
+        )}
+      </div>
+      <ContextMeter beurten={beurten} heeftBeurten={items.some((x) => x.type !== "user")} onOpen={onOpenContext} />
+    </div>
+  );
+}
+
+/** De stand van *Bronnen en plugins*: wat de beheerder aanzette, de keuze van dit gesprek en de standaard van het
+ *  werkgebied. Die standaard hoort bij dát werkgebied: na een wissel telt de oude niet meer. */
+function connectorStandVan(lijst: ReturnType<typeof useConnectorLijst>, gesprek: string[] | null, werkgebiedId: string | null,
+  wg: { id: string; connectors: string[] | null } | null): ConnectorStand {
+  return {
+    beschikbaar: lijst.beschikbaar,
+    laden: lijst.laden ?? undefined,
+    controleert: lijst.controleert,
+    gesprek,
+    werkgebied: werkgebiedId && wg?.id === werkgebiedId ? wg.connectors : null,
+  };
+}
+
+/** De open vraag onderaan: of de dock zichtbaar is, het compacte kaartje van de bronselectie (*Klaar* mag dan ook vanuit
+ *  het paneel), en welke Vragen-kaart *Een vraag stellen ›* krijgt. */
+function dockStand(open: ReturnType<typeof openVraag>, { bezig, demo, weggeklikt }: { bezig: boolean; demo: boolean; weggeklikt: string | null }) {
+  const paneelKaart = open?.open?.weergave === "paneel" ? open.open : undefined;
+  const toonDock = !!open?.open && !bezig && !demo && weggeklikt !== open.openId;
+  return { paneelKaart, toonDock, dockKaart: toonDock ? open?.open : undefined,
+    heropenbaar: demo ? undefined : teHeropenen(open, toonDock, bezig) };
+}
+
+/** Wat Lex in deze context kan: de suggesties van het onderwerp, of anders van het werkgebied. De rij boven het invoerveld
+ *  toont die van het werkgebied alleen zolang je niet typt; het commandomenu kent ze altijd (`lib/commandos.ts`). */
+function invoerStand(v: {
+  onderwerp?: Onderwerp; werkgebiedId: string | null; demo: boolean; invoer: string; menuDicht: boolean; menuCursor: number;
+  connectorStand: ConnectorStand; pluginStand: PluginStand; bezig: boolean; geblokkeerd: boolean;
+}) {
+  const contextSuggesties = v.onderwerp ? suggestiesVan(v.onderwerp) : v.werkgebiedId && !v.demo ? werkgebiedSuggesties() : [];
+  const suggesties = v.onderwerp || !v.invoer.trim() ? contextSuggesties : [];
+  const commandoRegels = v.demo || v.menuDicht ? null
+    : menuRegels(v.invoer, { suggesties: contextSuggesties, connectors: v.connectorStand, bezig: v.bezig, geblokkeerd: v.geblokkeerd,
+      plugins: actievePlugins(v.pluginStand) });
+  const actieveRegel = commandoRegels?.length ? Math.min(v.menuCursor, commandoRegels.length - 1) : -1;
+  // De suggesties wijken voor het commandomenu en zolang er een beurt loopt.
+  return { contextSuggesties, suggesties, toonSuggesties: !commandoRegels && !v.bezig && suggesties.length > 0, commandoRegels,
+    actieveRegel };
+}
+
+/** Breed een kolom naast de chat; op een telefoon een sheet, of vergroot over het hele scherm. */
+function paneelVariantVan(breed: boolean, vergroot: boolean): DialogVariant {
+  if (breed) return "kolom";
+  return vergroot ? "fullscreen" : "side";
+}
+
+/** Op een telefoon: de knop die het paneel terughaalt, als de sheet verborgen is of er herstelde tabs klaarstaan. */
+function toonPaneelTerug({ breed, demo, tabs, verborgen, open }: { breed: boolean; demo: boolean; tabs: number; verborgen: boolean; open: boolean }) {
+  return !breed && !demo && tabs > 0 && (verborgen || !open);
+}
+
+/** De tabrij van het paneel: boven de inhoud van het zijpaneel, en op een telefoon boven de kop van de sheet
+ *  (`PaneelContext.tabs`). Geen ✕ op de tabs: sluiten is één handeling, in de kop (`lib/paneelBediening.ts`). */
+function PaneelTabRij({ stand, onKies }: { stand: TabStand; onKies: (t: TabStand["tabs"][number]) => void }) {
+  return (
+    <TabRij label="Open in het paneel" active={stand.actief}
+      tabs={stand.tabs.map((t) => { const l = tabLabel(t); return { key: t.sleutel, label: l.kort, title: l.vol }; })}
+      onChange={(k) => { const t = stand.tabs.find((x) => x.sleutel === k); if (t && k !== stand.actief) onKies(t); }} />
+  );
+}
+
+/** Op een smal scherm schuift het paneel als sheet over de chat heen. */
+function SheetPaneel({ vergroot, zetVergroot, sluiten, gesprekId, tabs, children }: {
+  vergroot: boolean; zetVergroot: (v: boolean) => void; sluiten: () => void; gesprekId: string | null;
+  tabs?: React.ReactNode; children: React.ReactNode;
+}) {
+  return (
+    <PaneelContext.Provider value={{ plek: vergroot ? "sheet-vergroot" : "sheet", zetVergroot, sluiten, gesprekId, tabs }}>
+      {children}
+    </PaneelContext.Provider>
   );
 }
 

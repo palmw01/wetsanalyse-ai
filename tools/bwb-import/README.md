@@ -160,8 +160,9 @@ waarde niet als segmentgrens leest.
   is alleen wat vóór de eerste lijst staat. Een `<al>` heeft geen jci, dus de IRI is wet-lokaal
   (`…:id:…%2FSlottekst1`) en de node is niet citeerbaar; zijn `bwb:vindplaats` is die van zijn ouder.
   De volgorde staat in `bwb:volgtOp` (alleen tussen onderdelen van een houder met een slottekst, zodat
-  de rest van de regeling haar snapshot-id houdt) en `bwb:volgnummer` (alle onderdelen, om op te
-  sorteren).
+  de rest van de regeling haar snapshot-id houdt) en `bwb:volgnummer`: de plek in het document, op elke
+  bronnode (structuurdeel, artikel, lid, onderdeel, divisie, bijlage). `bronmodel` sorteert erop, want een nummer
+  zegt het niet: in de AWR staat hoofdstuk IVbis vóór IVA, en "aa." volgt op "z.".
 - **Predicaten**: `bwb:heeftHoofdstuk/…/heeftArtikel/heeftLid/heeftOnderdeel/
   heeftDivisie/heeftBijlage`, `bwb:bevatIllustratie`, `bwb:ondertekendDoor`,
   `bwb:volgtOp`, `bwb:verwijstNaar`, `bwb:heeftVerwijzing`, `bwb:inBepaling`; properties als

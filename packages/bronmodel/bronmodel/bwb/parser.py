@@ -108,6 +108,7 @@ class ToestandParser:
         self._schema_path = schema_path
         self._overgeslagen: list[str] = []
         self._schema: etree.XMLSchema | None = None
+        self._plekken: dict[etree._Element, int] = {}
 
     # ------------------------------------------------------------- validatie
     def validate(self, xml_path: Path | bytes) -> bool:
@@ -143,8 +144,16 @@ class ToestandParser:
     # ----------------------------------------------------------------- parse
     def parse(self, xml_path: Path | bytes) -> Wet:
         """Parse de toestand-XML (een pad of de XML zelf) naar een :class:`Wet`."""
-        tree = etree.parse(_bron(xml_path))
-        root = tree.getroot()
+        root = etree.parse(_bron(xml_path)).getroot()
+        # De plek van elk element in het document: de volgorde van de bronboom (`Structuurdeel.plek` e.d.). Na het parsen
+        # weer los, anders houdt een parser die blijft bestaan (de connector) de hele boom vast.
+        self._plekken = {element: i for i, element in enumerate(root.iter())}
+        try:
+            return self._parse_toestand(root)
+        finally:
+            self._plekken = {}
+
+    def _parse_toestand(self, root: etree._Element) -> Wet:
         if root.tag != "toestand":
             raise ParseError(f"Onverwacht root-element: {root.tag!r} (verwacht 'toestand')")
 
@@ -217,6 +226,10 @@ class ToestandParser:
         return wet
 
     # ------------------------------------------------------------- structuur
+    def _plek(self, element: etree._Element) -> int | None:
+        """De plek van `element` in het document, of None buiten `parse`."""
+        return self._plekken.get(element)
+
     def _meld_onbekend(self, houder: etree._Element, tag: str) -> None:
         """Noteer structuur die de parser niet leest. De importpoort behandelt dat als een dip.
 
@@ -299,6 +312,7 @@ class ToestandParser:
             titel=self._tekst(kop.find("titel")) if kop is not None else "",
             jci=self._element_jci(element),
             label_id=element.get("label-id"),
+            plek=self._plek(element),
         )
         self._lees_kinderen(element, bwb_id, deel.subdelen, deel.artikelen, divisies=deel.divisies)
         return deel
@@ -328,6 +342,7 @@ class ToestandParser:
             onderdelen=self._parse_onderdelen(element, bwb_id),
             voetnoten=[self._noot_tekst(noot) for noot in element.xpath(f".//noot[not(ancestor::li){_GEEN_SLOT}]")],
             illustraties=self._illustraties(element, base=".//illustratie", extra_excl=excl),
+            plek=self._plek(element),
         )
 
     def _parse_divisie(self, element: etree._Element, bwb_id: str) -> Divisie:
@@ -378,6 +393,7 @@ class ToestandParser:
                 base="./tekst//illustratie",
                 extra_excl=f" and not(ancestor::li){_GEEN_SLOT}",
             ),
+            plek=self._plek(element),
         )
         for child in element:
             tag = child.tag if isinstance(child.tag, str) else ""
@@ -421,6 +437,7 @@ class ToestandParser:
             onderdelen=self._parse_onderdelen(element, bwb_id),
             voetnoten=self._noten(element, excl),
             illustraties=self._illustraties(element, extra_excl=excl),
+            plek=self._plek(element),
         )
         self._lees_kinderen(
             element, bwb_id, bijlage.structuurdelen, bijlage.artikelen, _BIJLAGE_TEKST
@@ -452,6 +469,7 @@ class ToestandParser:
             ),
             voetnoten=self._noten(element, excl),
             illustraties=self._illustraties(element, extra_excl=excl),
+            plek=self._plek(element),
         )
         for lid in element.iterfind("lid"):
             artikel.leden.append(self._parse_lid(lid, bwb_id))
@@ -482,6 +500,7 @@ class ToestandParser:
             voetnoten=self._noten(element, excl),
             definieert_begrippen=self._definities(element, aanduiding=self.aanduiding),
             illustraties=self._illustraties(element, extra_excl=excl),
+            plek=self._plek(element),
         )
 
     # --------------------------------------------------------------- onderdelen
@@ -548,6 +567,7 @@ class ToestandParser:
             verwijzingen=verwijzingen,
             voetnoten=voetnoten,
             illustraties=illustraties,
+            plek=self._plek(alineas[0]),
         )
 
     def _parse_onderdeel(
@@ -571,6 +591,7 @@ class ToestandParser:
             definieert_begrippen=self._definities(li, definitie_context=definitie_context,
                                                      aanduiding=self.aanduiding),
             illustraties=self._illustraties(li, base="./al//illustratie", extra_excl=_GEEN_SLOT),
+            plek=self._plek(li),
         )
 
     # --------------------------------------------------------------- helpers

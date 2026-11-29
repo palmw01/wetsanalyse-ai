@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 
 from .. import verbruik as svc
 from ..auth import require_client
+from ..grenzen import INT4_MAX
 from ..verbruik_contracts import Verbruiksstand
 from .auth import actieve_userid, huidige_userid
 
@@ -37,10 +38,10 @@ class VerbruikIn(BaseModel):
 
     bron: str = Field(default="agent", max_length=32)
     model: str = Field(default="", max_length=128)
-    invoer: int = Field(default=0, ge=0)
-    uitvoer: int = Field(default=0, ge=0)
-    cache_lees: int = Field(default=0, ge=0)
-    cache_schrijf: int = Field(default=0, ge=0)
+    invoer: int = Field(default=0, ge=0, le=INT4_MAX)
+    uitvoer: int = Field(default=0, ge=0, le=INT4_MAX)
+    cache_lees: int = Field(default=0, ge=0, le=INT4_MAX)
+    cache_schrijf: int = Field(default=0, ge=0, le=INT4_MAX)
     gesprek_id: str = Field(default="", max_length=64)
     run_id: str = Field(default="", max_length=64)
 

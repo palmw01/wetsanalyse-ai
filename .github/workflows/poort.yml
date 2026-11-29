@@ -251,7 +251,6 @@ jobs:
           import pathlib, re, sys
 
           BICEP = pathlib.Path("deploy/azure/main.bicep")
-          FLOW = pathlib.Path(".github/workflows/azure-infra.yml")
           fout = []
 
           # 1. De veilige waarde is de DEFAULT. Wie niets meegeeft houdt een dichte api; alleen een
@@ -273,14 +272,8 @@ jobs:
           if re.search(r"external:\s*true", api_blok):
               fout.append("main.bicep: hardgecodeerde `external: true` op de api – gebruik de parameter")
 
-          # 3. Elke `--api-extern` in de workflow staat achter een acceptatie-conditie. Valt die
-          #    conditie weg, dan zet de eerstvolgende productie-deploy de api daar publiek — en dat
-          #    is precies het soort verschil dat niemand opmerkt tot het misgaat.
-          for regel in FLOW.read_text(encoding="utf-8").splitlines():
-              if "--api-extern" not in regel or regel.strip().startswith("#"):
-                  continue
-              if "acceptatie" not in regel:
-                  fout.append(f"azure-infra.yml: `--api-extern` zonder acceptatie-conditie: {regel.strip()}")
+          # 3. Dat elke `--api-extern` in de workflow achter de acceptatie-conditie staat, toetst de stap
+          #    *Acceptatievlaggen* hieronder (scripts/acceptatievlaggen.py), samen met de andere vlaggen.
 
           if fout:
               for f in fout:
@@ -310,7 +303,6 @@ jobs:
           import pathlib, re, sys
 
           bicep = pathlib.Path("deploy/azure/main.bicep").read_text(encoding="utf-8")
-          flow = pathlib.Path(".github/workflows/azure-infra.yml").read_text(encoding="utf-8")
           fout = []
 
           # De frontend is op elke straat publiek, dus deze vlag is het enige dat de inlogweg op
@@ -321,9 +313,6 @@ jobs:
           for regel in re.findall(r".*name: 'API_TOKEN_LOGIN'.*", bicep):
               if "value: apiTokenLogin ?" not in regel:
                   fout.append(f"main.bicep: API_TOKEN_LOGIN zonder de parameter: {regel.strip()}")
-          for regel in flow.splitlines():
-              if "--api-token-login" in regel and not regel.strip().startswith("#") and "acceptatie" not in regel:
-                  fout.append(f"azure-infra.yml: `--api-token-login` zonder acceptatie-conditie: {regel.strip()}")
 
           # De bronconnectors halen tekst van buiten de graaf. Eén parameter voor allemaal (`connectoren`, standaard leeg),
           # één weg naar de env (`connectorEnv`). Sinds 15 nov 2026 (besluit gebruiker) biedt elke straat ze aan; het
@@ -346,9 +335,6 @@ jobs:
           for regel in re.findall(r".*name: 'RELATIE_VOORSTELLEN'.*", bicep):
               if "value: relatieVoorstellen ?" not in regel:
                   fout.append(f"main.bicep: RELATIE_VOORSTELLEN zonder de parameter: {regel.strip()}")
-          for regel in flow.splitlines():
-              if "--relatie-voorstellen" in regel and not regel.strip().startswith("#") and "acceptatie" not in regel:
-                  fout.append(f"azure-infra.yml: `--relatie-voorstellen` zonder acceptatie-conditie: {regel.strip()}")
 
           # De contenttoets (plan contenttoets, C2) is een proefvlag: alleen acceptatie, tot de meting beslist.
           m = re.search(r"^param contenttoets bool = (\w+)$", bicep, re.M)
@@ -357,9 +343,6 @@ jobs:
           regels = re.findall(r".*name: 'CONTENTTOETS'.*", bicep)
           if len(regels) != 2 or any("value: contenttoets ?" not in r for r in regels):
               fout.append("main.bicep: CONTENTTOETS hoort met de parameter in de env van graph-qa én de eval-job")
-          for regel in flow.splitlines():
-              if "--contenttoets" in regel and not regel.strip().startswith("#") and "acceptatie" not in regel:
-                  fout.append(f"azure-infra.yml: `--contenttoets` zonder acceptatie-conditie: {regel.strip()}")
 
           # Regels uit een methode-skill (ADR-014 §7) zijn een proefvlag: alleen acceptatie, tot een meting beslist.
           m = re.search(r"^param skillRegels bool = (\w+)$", bicep, re.M)
@@ -368,9 +351,6 @@ jobs:
           for regel in re.findall(r".*name: 'SKILL_REGELS'.*", bicep):
               if "value: skillRegels ?" not in regel:
                   fout.append(f"main.bicep: SKILL_REGELS zonder de parameter: {regel.strip()}")
-          for regel in flow.splitlines():
-              if "--skill-regels" in regel and not regel.strip().startswith("#") and "acceptatie" not in regel:
-                  fout.append(f"azure-infra.yml: `--skill-regels` zonder acceptatie-conditie: {regel.strip()}")
 
           # De werkplaats (ADR-016 deel B): standaard uit, alleen op acceptatie aan.
           m = re.search(r"^param werkplaats bool = (\w+)$", bicep, re.M)
@@ -379,9 +359,6 @@ jobs:
           for regel in re.findall(r".*name: 'WERKPLAATS'.*", bicep):
               if "value: werkplaats ?" not in regel:
                   fout.append(f"main.bicep: WERKPLAATS zonder de parameter: {regel.strip()}")
-          for regel in flow.splitlines():
-              if "--werkplaats" in regel and not regel.strip().startswith("#") and "acceptatie" not in regel:
-                  fout.append(f"azure-infra.yml: `--werkplaats` zonder acceptatie-conditie: {regel.strip()}")
 
           if fout:
               print("\n".join(f"  {f}" for f in fout))
@@ -395,7 +372,6 @@ jobs:
           import pathlib, re, sys
 
           BICEP = pathlib.Path("deploy/azure/main.bicep")
-          FLOW = pathlib.Path(".github/workflows/azure-infra.yml")
           fout = []
 
           # Commentaar eruit vóór we zoeken: deze bicep LEGT UIT waarom `external: true` op GraphDB
@@ -436,12 +412,8 @@ jobs:
               fout.append("main.bicep: de proxy heeft geen revisionSuffix uit de config-hash – "
                           "een configwijziging rolt dan niet uit")
 
-          # 5. Elke `--graphdb-proxy-extern` in de workflow staat achter een acceptatie-conditie.
-          for regel in FLOW.read_text(encoding="utf-8").splitlines():
-              if "--graphdb-proxy-extern" not in regel or regel.strip().startswith("#"):
-                  continue
-              if "acceptatie" not in regel:
-                  fout.append(f"azure-infra.yml: `--graphdb-proxy-extern` zonder acceptatie-conditie: {regel.strip()}")
+          # 5. Dat `--graphdb-proxy-extern` alleen achter de acceptatie-conditie staat, toetst de stap
+          #    *Acceptatievlaggen* hieronder (scripts/acceptatievlaggen.py).
 
           if fout:
               for f in fout:
@@ -454,6 +426,12 @@ jobs:
               sys.exit(1)
           print("ok - graphdb blijft intern; de proxy staat default uit en alleen op acceptatie")
           PYEOF
+
+      # Eén controle voor alle vlaggen die alleen op acceptatie mogen (api-ingress, accounttoken, proefvlaggen, proxy):
+      # elke regel staat achter precies `[ "${{ inputs.omgeving }}" = "acceptatie" ] &&`. Eerst stond hier per vlag
+      # "het woord acceptatie staat in de regel", en dan kwam `!= "acceptatie"` erdoor (review ronde 2).
+      - name: Acceptatievlaggen – alleen achter de acceptatie-conditie
+        run: python3 scripts/acceptatievlaggen.py
 
   # Altijd bij code, wat de PR ook raakt: een test die de bicep of de andere laag leest, moet draaien
   # als alleen die andere kant wijzigt. Het routecontract staat hier ook in. Zie het script.

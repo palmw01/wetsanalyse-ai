@@ -41,6 +41,7 @@ from ..gesprek_contracts import (
     GesprekkenBulkUitkomst, GesprekPatch, GesprekSamenvatting, GesprekTelling, Rol, Toetsbesluit, ToetsbesluitInvoer,
 )
 from ..gesprek_store import GesprekStore
+from ..grenzen import INT4_MAX
 from .. import artefact_versies, werkgebied_store
 from .auth import actieve_userid
 
@@ -128,7 +129,7 @@ async def maak_gesprek(
 @router.get("", response_model=list[GesprekSamenvatting])
 async def lijst_gesprekken(
     limit: int = Query(100, ge=1, le=200),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=INT4_MAX),
     werkgebied_id: str | None = Query(None, description='Leeg ("") = alleen losse gesprekken.'),
     ouder_id: str | None = Query(None, max_length=64, description='De deelgesprekken van één gesprek; "" = alleen gesprekken zonder ouder.'),
     gearchiveerd: bool | None = Query(None, description="Weglaten = actief én gearchiveerd."),

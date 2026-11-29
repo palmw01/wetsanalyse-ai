@@ -148,7 +148,7 @@ def bron_query(bwb_id: str, *, limit: int | None = None, offset: int = 0) -> str
         raise BronFout("Ongeldig BWB-id")
     types = " ".join("bwb:" + t for t in TYPEN)
     query = f'''PREFIX bwb: <urn:bwb-ns:>
-SELECT DISTINCT ?node ?type ?parent ?nummer ?label ?titel ?tekst ?vorige ?jci ?url ?bron_url ?toestand ?citeertitel ?vindplaats ?bepaling ?status WHERE {{
+SELECT DISTINCT ?node ?type ?parent ?nummer ?label ?titel ?tekst ?vorige ?jci ?url ?bron_url ?toestand ?citeertitel ?vindplaats ?bepaling ?status ?volgnummer WHERE {{
  GRAPH <urn:bwb:graph:{bwb_id}> {{
   VALUES ?type {{ {types} }}
   ?node a ?type .
@@ -164,6 +164,7 @@ SELECT DISTINCT ?node ?type ?parent ?nummer ?label ?titel ?tekst ?vorige ?jci ?u
   OPTIONAL {{ ?node bwb:vindplaats ?vindplaats }}
   OPTIONAL {{ ?node bwb:inBepaling ?bepaling }}
   OPTIONAL {{ ?node bwb:status ?status }}
+  OPTIONAL {{ ?node bwb:volgnummer ?volgnummer }}
   OPTIONAL {{ <urn:bwb:{bwb_id}> bwb:toestandUrl ?toestand }}
   OPTIONAL {{ <urn:bwb:{bwb_id}> bwb:citeertitel ?citeertitel }}
  }}
@@ -371,7 +372,10 @@ def _kop(n: dict) -> str:
 # snapshot niet veranderen (L-2-6). De keten leest het als kop van de ouder.
 # De vindplaats-URL (`bwb:bronUrl`, het anker op de toestandspagina) hoort hier ook: bij een node zonder jci (een
 # Leidraad-divisie) is dat de enige weg naar de wettekst, en ze kwam er pas later bij (regels herleidbaar, 20 nov 2026).
-PLEK = ("vindplaats", "bepaling", "status", "titel", "bron_url")
+# Het volgnummer (`bwb:volgnummer`, de plek van een node in het document) hoort hier ook: het legt alleen de volgorde vast,
+# en die telt via `volgorde` al mee in de snapshot-id. Zo krijgt alleen een regeling waarvan de volgorde echt verandert een
+# nieuwe snapshot.
+PLEK = ("vindplaats", "bepaling", "status", "titel", "bron_url", "volgnummer")
 
 #: `bwb:status` van een bepaling die al in de regeling staat maar nog niet geldt. `vervallen` hoeft geen eigen stand:
 #: daar zegt de tekst het zelf.
@@ -414,6 +418,20 @@ def _lees_nodes(rows: list[dict], bwb_id: str) -> tuple[dict[str, dict], set[str
     return nodes, toestanden
 
 
+def _volgorde(n: dict) -> tuple:
+    """Sorteersleutel van broers en zussen; `volgtOp` beslist daarna binnen een soort.
+
+    Een bronnode draagt zijn plek in het document (`bwb:volgnummer`). Zijn nummer zegt die niet: in de AWR staat
+    hoofdstuk IVbis vóór IVA, de Wet LB heeft een hoofdstuk IIC (Romeins gelezen 98), de Faillissementswet een afdeling A
+    tussen Vijfde en Zesde, BW Boek 6 een onderdeel "aa." na "z.", en een opsomming met streepjes of zonder nummer viel
+    terug op de IRI, waar `Onderdeel_10` vóór `Onderdeel_2` staat. Zonder volgnummer (een graaf van vóór deze regel)
+    blijft het de sortering op nummer.
+    """
+    volg = n.get("volgnummer") or ""
+    plek = (0, int(volg)) if volg.isdigit() else (1, 0)
+    return (n["type"] == "Bijlage", plek, _sort(n["nummer"]), n["bron_iri"])
+
+
 def _orden(nodes: dict[str, dict]) -> tuple[list[dict], dict[str, list[dict]]]:
     """De nodes in bronvolgorde (diepte eerst, per ouder langs `volgtOp`), met `volgorde` en de geërfde status."""
     children: dict[str, list[dict]] = defaultdict(list)
@@ -428,7 +446,7 @@ def _orden(nodes: dict[str, dict]) -> tuple[list[dict], dict[str, list[dict]]]:
             raise BronFout("Bronboom is te diep")
         # `volgtOp` ketent per soort, dus tussen soorten beslist deze sortering. Een bijlage staat in de bron altijd ná
         # de tekst van de regeling; zonder die regel kwam bijlage 1 tussen hoofdstuk 1 en 2 (D5, GR-08).
-        remaining = sorted(children[parent], key=lambda n: (n["type"] == "Bijlage", _sort(n["nummer"]), n["bron_iri"]))
+        remaining = sorted(children[parent], key=_volgorde)
         sibling_ids = {n["bron_iri"] for n in remaining}
         done = set()
         while remaining:

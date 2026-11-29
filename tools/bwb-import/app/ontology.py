@@ -253,7 +253,7 @@ _DATA_PROPS: dict[str, tuple[str, str, tuple[URIRef, ...], URIRef | None]] = {
     "nummer": ("nummer", "Nummer binnen de ouder (artikel-/lid-/onderdeelnummer).", (), None),
     "volgnummer": (
         "volgnummer",
-        "Plek van een onderdeel in de documentvolgorde van zijn regeling, om op te sorteren.",
+        "Plek van een bronnode in de documentvolgorde van zijn regeling, om op te sorteren.",
         (),
         XSD.integer,
     ),

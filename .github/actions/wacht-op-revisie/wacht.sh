@@ -14,10 +14,21 @@ case "$zonder_revisie" in fout|overslaan) ;; *) echo "::error::zonder-revisie: '
 pogingen="${WACHT_POGINGEN:-30}"
 interval="${WACHT_INTERVAL:-10}"
 
+# `az_lees` (naast de publish-workflows): alleen "bestaat niet" telt als een app zonder revisie. Eerst gold elke fout van
+# `az` zo, en met `zonder-revisie: overslaan` (azure-infra na een deploy) werd een app dan stil niet getoetst: een
+# netwerkfout of ontbrekende rechten, en de poort was groen zonder naar die app te kijken (review ronde 2).
+# shellcheck source=../../scripts/az_opnieuw.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../scripts/az_opnieuw.sh"
+
 fout=0
 for app in $WACHT_APPS; do
-  rev=$(az containerapp show -n "$app" -g "$WACHT_RG" \
-          --query "properties.latestRevisionName" -o tsv 2>/dev/null || true)
+  st=0
+  az_lees containerapp show -n "$app" -g "$WACHT_RG" --query "properties.latestRevisionName" -o tsv || st=$?
+  if [[ "$st" -eq 2 ]]; then
+    echo "::error::$app is niet op te vragen (zie hierboven); de revisie is niet getoetst"; fout=1
+    continue
+  fi
+  rev="$AZ_UIT"
   if [[ -z "$rev" ]]; then
     if [[ "$zonder_revisie" = "overslaan" ]]; then
       echo "::warning::$app heeft geen revisie – overgeslagen."

@@ -155,7 +155,6 @@ export function WerkgebiedArtefactPaneel({ doel, variant = "side", bewaker, onOn
   /** Een ander artefact in hetzelfde paneel (de opvolger van een vervangen deelvraag of begrip). */
   onWissel?: (doel: WerkgebiedArtefact) => void;
 }) {
-  const router = useRouter();
   const [exportFout, setExportFout] = useState<string | null>(null);
   // De vraag staat bovenaan de inhoud: wie ver naar beneden gescrold zat, moet hem toch zien.
   const vraagRef = useRef<HTMLDivElement>(null);
@@ -170,11 +169,7 @@ export function WerkgebiedArtefactPaneel({ doel, variant = "side", bewaker, onOn
   // het paneel alleen-lezend toont. Zonder versie op de chip is het gewoon *Nu*.
   const metVersie = doel.versie;
   const [opname, setOpname] = useState<Opname | null | undefined>(metVersie ? undefined : null);
-  const vraagOver: Onderwerp | undefined = doel.soort === "werkgebied"
-    ? { soort: "werkgebied", werkgebied_id: doel.werkgebied_id, id: "", label: titel }
-    : doel.soort === "begrip" && doel.begrip_id ? { soort: "begrip", werkgebied_id: doel.werkgebied_id, id: doel.begrip_id, label: titel }
-    : doel.soort === "deelvraag" && doel.deelvraag_id
-      ? { soort: "deelvraag", werkgebied_id: doel.werkgebied_id, id: doel.deelvraag_id, label: titel } : undefined;
+  const vraagOver = vraagOverVan(doel, titel);
   return (
     <Dialog label={soort ? `${soort}: ${titel}` : titel} variant={variant} onSluit={sluit} onEscape={onVerberg}>
       <PaneelKopVuller>
@@ -201,9 +196,35 @@ export function WerkgebiedArtefactPaneel({ doel, variant = "side", bewaker, onOn
               />
             </div>
           )}
-          {opname === undefined ? (
-            <SkeletonCard regels={4} />
-          ) : doel.soort === "werkgebied" ? (
+          {opname === undefined ? <SkeletonCard regels={4} />
+            : <ArtefactSoortInhoud doel={doel} opname={opname} naarWerkgebied={naarWerkgebied} onOnbewaard={onOnbewaard}
+              onVerwijderd={onVerwijderd} onWissel={onWissel} onKlaar={onKlaar} klaarVoor={klaarVoor} />}
+        </div>
+      </div>
+      </PaneelKopVuller>
+    </Dialog>
+  );
+}
+
+/** *Vraag Lex* over wat het paneel toont: het werkgebied, een begrip of een deelvraag. */
+function vraagOverVan(doel: WerkgebiedArtefact, titel: string): Onderwerp | undefined {
+  if (doel.soort === "werkgebied") return { soort: "werkgebied", werkgebied_id: doel.werkgebied_id, id: "", label: titel };
+  if (doel.soort === "begrip" && doel.begrip_id) return { soort: "begrip", werkgebied_id: doel.werkgebied_id, id: doel.begrip_id, label: titel };
+  if (doel.soort === "deelvraag" && doel.deelvraag_id) {
+    return { soort: "deelvraag", werkgebied_id: doel.werkgebied_id, id: doel.deelvraag_id, label: titel };
+  }
+  return undefined;
+}
+
+/** De inhoud per soort artefact, op de gekozen versie (`null` is *Nu*). */
+function ArtefactSoortInhoud({ doel, opname, naarWerkgebied, onOnbewaard, onVerwijderd, onWissel, onKlaar, klaarVoor }: {
+  doel: WerkgebiedArtefact; opname: Opname | null; naarWerkgebied: string; onOnbewaard: (onbewaard: boolean) => void;
+  onVerwijderd?: (werkgebiedId: string) => void; onWissel?: (doel: WerkgebiedArtefact) => void;
+  onKlaar?: (deelvraagId: string) => void; klaarVoor?: string;
+}) {
+  const router = useRouter();
+  return (
+          doel.soort === "werkgebied" ? (
             <WerkgebiedInhoud id={doel.werkgebied_id} naarWerkgebied={naarWerkgebied} opname={opname?.inhoud}
               onVerwijderd={() => onVerwijderd?.(doel.werkgebied_id)} />
           ) : doel.soort === "begrip" && doel.begrip_id ? (
@@ -231,11 +252,7 @@ export function WerkgebiedArtefactPaneel({ doel, variant = "side", bewaker, onOn
           ) : (
             <BegripVoorstellen key={opname?.id ?? "nu"} id={doel.werkgebied_id} runId={doel.run_id}
               opname={opname?.inhoud.groepen} />
-          )}
-        </div>
-      </div>
-      </PaneelKopVuller>
-    </Dialog>
+          )
   );
 }
 

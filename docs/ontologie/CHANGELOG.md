@@ -9,6 +9,13 @@ begrippenprojectie (`wa:schemaVersie 3`). Een nieuwe verplichte eigenschap of ee
 hoofdversie; een nieuwe optionele term of een strengere waardelijst een nieuwe tussenversie; uitleg alleen een
 nieuwe patchversie.
 
+## bwb 1.1.1
+
+29 nov 2026. `bwb:volgnummer` staat nu op elke bronnode (structuurdeel, artikel, lid, onderdeel, divisie, bijlage), niet
+alleen op een onderdeel: de plek in het document, waarop `bronmodel` de bronboom sorteert. Een nummer zegt die niet (in de
+AWR staat hoofdstuk IVbis vóór IVA, "aa." volgt op "z."). Alleen de omschrijving veranderde; geen nieuwe term en geen
+nieuwe verplichting.
+
 ## bwb 1.1.0
 
 27 nov 2026. Civiel en insolventie (Rv, Faillissementswet, BW-boeken). In de shapes heeft een structuurdeel nu een

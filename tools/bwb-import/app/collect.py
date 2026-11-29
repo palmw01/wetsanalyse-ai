@@ -221,6 +221,7 @@ class _Collector:
                 "ref_key": ref_key,
                 "jci": deel.jci,
                 "label_id": deel.label_id,
+                "volgnummer": deel.plek,
             },
         )
         self.batch.rel(ouder_ent, STRUCT_REL[deel.soort], entiteit, ouder_id, deel.id)
@@ -267,6 +268,7 @@ class _Collector:
                     "inwerkingtredingsbron": artikel.inwerkingtredingsbron,
                     "opmerking": artikel.opmerking,
                     "voetnoot": artikel.voetnoten,
+                    "volgnummer": artikel.plek,
                 },
             )
             self.batch.rel(ouder_ent, "HEEFT_ARTIKEL", "Artikel", ouder_id, artikel.id)
@@ -308,6 +310,7 @@ class _Collector:
                     "inwerkingtredingsbron": divisie.inwerkingtredingsbron,
                     "opmerking": divisie.opmerking,
                     "voetnoot": divisie.voetnoten,
+                    "volgnummer": divisie.plek,
                 },
             )
             self.batch.rel(ouder_ent, "HEEFT_DIVISIE", "Divisie", ouder_id, divisie.id)
@@ -351,6 +354,7 @@ class _Collector:
                     "inwerkingtredingsbron": bijlage.inwerkingtredingsbron,
                     "opmerking": bijlage.opmerking,
                     "voetnoot": bijlage.voetnoten,
+                    "volgnummer": bijlage.plek,
                 },
             )
             self.batch.rel(ouder_ent, "HEEFT_BIJLAGE", "Bijlage", ouder_id, bijlage.id)
@@ -441,6 +445,7 @@ class _Collector:
                     "terugwerkend_tot": lid.terugwerkend_tot,
                     "voetnoot": lid.voetnoten,
                     "definieert_begrip": lid.definieert_begrippen,
+                    "volgnummer": lid.plek,
                 },
             )
             self.batch.rel("Artikel", "HEEFT_LID", "Lid", artikel.id, lid.id)
@@ -470,12 +475,11 @@ class _Collector:
         onderdeel van een beleidsregel zegt niet waar het staat (`…:artikel:9:o:d` hangt onder divisie
         9.2). Een ongenummerd opsommingsteken heeft geen eigen naam: het heet zoals zijn ouder.
 
-        **De volgorde.** `bwb:volgnummer` is de plek in het document, voor een query die op één
-        niveau sorteert: de IRI's van een regeling zeggen dat niet (`…:o:aa` staat lexicaal vóór
-        `…:o:b`, en een slottekst heeft een `:id:`-IRI). `bronmodel` leest `bwb:volgtOp` en sorteert
-        verder op nummer. Alleen onderdelen met een slottekst ertussen krijgen die keten: een node
-        zonder nummer staat anders vooraan, terwijl de rest van de regeling ongewijzigd blijft en
-        haar snapshot-id houdt."""
+        **De volgorde.** `bwb:volgnummer` is de plek in het document (`plek` uit de parser), op elke
+        bronnode; `bronmodel` sorteert erop (`_volgorde`). De IRI's en nummers van een regeling zeggen
+        dat niet: `…:o:aa` staat lexicaal vóór `…:o:b`, "aa." volgt op "z.", een slottekst heeft een
+        `:id:`-IRI en in de AWR staat hoofdstuk IVbis vóór IVA. `bwb:volgtOp` komt daar bovenop, en
+        alleen onderdelen met een slottekst ertussen krijgen die keten."""
         keten = any(o.slottekst for o in onderdelen)
         vorige: str | None = None
         for onderdeel in onderdelen:
@@ -501,7 +505,8 @@ class _Collector:
                     "id": onderdeel.id,
                     "nummer": onderdeel.nummer,
                     "label": "Slottekst" if onderdeel.slottekst else None,
-                    "volgnummer": self._onderdeel_teller,
+                    # De plek in het document, zoals bij elke bronnode; zonder parser (een model uit een test) de telling.
+                    "volgnummer": onderdeel.plek if onderdeel.plek is not None else self._onderdeel_teller,
                     "tekst": onderdeel.tekst,
                     "ref_key": ref_key,
                     "jci": onderdeel.jci,

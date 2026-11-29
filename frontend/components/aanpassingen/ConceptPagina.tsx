@@ -43,35 +43,8 @@ export function ConceptPagina({ id }: { id: string }) {
   const router = useRouter();
   const pad = usePathname();
   const zoekParams = useSearchParams();
-  const nummers = (o?.versielijst ?? []).map((v) => v.nummer);
-  const keuze = versieKeuze(zoekParams.get("versie"), zoekParams.get("met"), nummers);
-  // Een versie verandert nooit, dus wat gelezen is, blijft bruikbaar.
-  const [gelezen, setGelezen] = useState<Record<number, WerkplaatsVersie>>({});
-  const bekeken = keuze.versie !== null ? gelezen[keuze.versie] ?? null : null;
-  const vergeleken = keuze.met !== null ? gelezen[keuze.met] ?? null : null;
-  const achter = zoekParams.get("achter") === "1" && !!o?.basis_verouderd;
-  const basisNummer = o ? basisVersie(o) : null;
-  const teLezen = [keuze.versie, keuze.versie !== null ? keuze.met : null, achter ? basisNummer : null]
-    .filter((n): n is number => n !== null && !gelezen[n]).join(",");
-  const loopt = !!o?.basis_verouderd, soort = o?.soort, naam = o?.naam, laatsteHash = o?.laatste?.hash;
-
-  useEffect(() => {
-    if (!loopt || !soort || !naam) return;
-    let weg = false;
-    haalImageOnderdeel(soort, naam).then((d) => { if (!weg) setDraait(d); })
-      .catch((e) => { if (!weg) setMelding(foutTekst(e, "De versie die nu draait kon niet worden geladen.")); });
-    return () => { weg = true; };
-  }, [loopt, soort, naam, laatsteHash]);
-
-  useEffect(() => {
-    if (!teLezen) return;
-    let weg = false;
-    for (const n of teLezen.split(",").map(Number)) {
-      haalConceptVersie(id, n).then((v) => { if (!weg) setGelezen((g) => ({ ...g, [n]: v })); })
-        .catch((e) => { if (!weg) setMelding(foutTekst(e, `Versie ${n} kon niet worden geladen.`)); });
-    }
-    return () => { weg = true; };
-  }, [id, teLezen]);
+  const { nummers, keuze, gelezen, bekeken, vergeleken, achter, basisNummer } = useVersieKeuze(id, o, zoekParams, setMelding);
+  useDraait(o, setDraait, setMelding);
 
   function zetParam(naam: string, waarde: string) {
     const qs = new URLSearchParams(zoekParams.toString());
@@ -113,11 +86,7 @@ export function ConceptPagina({ id }: { id: string }) {
     }
   }
 
-  // Terug naar de lijst in Instellingen › Aanpassingen waar het concept staat, op het segment Concepten.
-  const tab = o?.soort === "agentprofiel" ? "agents" : o?.soort === "mcp" ? "connectors" : "methodes";
-  const kruimels = [{ label: "Instellingen", href: aanpassingPad(tab) },
-    { label: { methodes: "Methodes", agents: "Agents", connectors: "Connectors" }[tab], href: `${aanpassingPad(tab)}&segment=concepten` },
-    { label: o?.naam ?? "Concept" }];
+  const kruimels = kruimelsVan(o);
   const vanMij = !!o && o.eigenaar === sessie?.user?.userid;
   const bewerkbaar = vanMij && o?.stand !== "ingetrokken";
 
@@ -137,48 +106,24 @@ export function ConceptPagina({ id }: { id: string }) {
         <div className="space-y-3"><Skeleton className="h-6 w-64" /><Skeleton className="h-40 w-full" /></div>
       ) : (
         <>
-          <PaginaKop kruimels={kruimels} titel={o.naam}
-            meta={<><StatusLabel toon="lint">{WERKPLAATS_SOORT_LABEL[o.soort]}</StatusLabel><ConceptLabels o={o} />
-              <span>versie {o.laatste?.nummer ?? 0}</span>{!vanMij && <span>van {o.eigenaar}</span>}</>}
-            acties={bewerkbaar ? (
-              <MeerMenu label="Meer over dit concept" maat="sm">
-                {() => <MenuVerwijder vraag="Intrekken?" ariaLabel="Concept intrekken" onBevestig={trekIn}
-                  titel="Intrekken haalt het concept uit gebruik en uit het overzicht. Verwijderen kan niet: de versies blijven bewaard en te lezen, en de naam is weer vrij.">Intrekken</MenuVerwijder>}
-              </MeerMenu>) : undefined} />
+          <ConceptKop o={o} kruimels={kruimels} vanMij={vanMij} bewerkbaar={bewerkbaar} onTrekIn={trekIn} />
           {melding && <Melding type="fout" className="mb-4">{melding}</Melding>}
-          {o.basis_verouderd && (
-            <div className="mb-4" data-melding="loopt-achter">
-              <Melding type="waarschuwing">
-                Er draait intussen een andere versie dan waar dit concept op voortbouwt.
-                {!achter && (
-                  <span className="mt-2 block">
-                    <LinkButton href={achterPad(o.id)} variant="secondary" size="xs" className="w-full sm:w-auto">Bekijk wat er veranderde</LinkButton>
-                  </span>
-                )}
-              </Melding>
-            </div>
-          )}
+          {o.basis_verouderd && <AchterMelding id={o.id} achter={achter} />}
           {!versie || !stand ? <Skeleton className="h-40 w-full" />
-            : achter ? (!draait || (basisNummer !== null && !gelezen[basisNummer]) ? <Skeleton className="h-40 w-full" /> : (
-              <LooptAchter o={o} laatste={versie} basis={basisNummer !== null ? gelezen[basisNummer] : null} draait={draait}
-                bestand={zoekParams.get("bestand") ?? ""} onKiesBestand={(p) => zetParam("bestand", p)}
-                onOpnieuw={bewerkbaar ? () => {
+            : achter ? (
+              <AchterWeergave o={o} versie={versie} basis={basisNummer !== null ? gelezen[basisNummer] : null} draait={draait}
+                wacht={!draait || (basisNummer !== null && !gelezen[basisNummer])} bestand={zoekParams.get("bestand") ?? ""}
+                onKiesBestand={(p) => zetParam("bestand", p)}
+                onOpnieuw={bewerkbaar && draait ? () => {
                   setKlaargezet({ bestanden: draait.bestanden, van: "draait" });
                   router.push(conceptPad(o.id));
-                } : undefined}
-                zij={<VersiesKaart o={o} gekozen={null} />} />
-            ))
-            : keuze.versie !== null ? (!bekeken || (keuze.met !== null && !vergeleken) ? <Skeleton className="h-40 w-full" /> : (
-              <VersieWeergave o={o} versie={bekeken} met={keuze.met !== null ? vergeleken : null}
-                andere={nummers.filter((n) => n !== keuze.versie).sort((a, b) => b - a)}
-                bestand={zoekParams.get("bestand") ?? ""} onKiesBestand={(p) => zetParam("bestand", p)}
-                onKiesMet={(n) => zetParam("met", String(n ?? 0))}
-                onTerugzetten={bewerkbaar && bekeken.nummer !== o.laatste?.nummer && bekeken.bestanden ? () => {
-                  setKlaargezet({ bestanden: bekeken.bestanden!, van: bekeken.nummer });
-                  router.push(conceptPad(o.id));
-                } : undefined}
-                zij={<VersiesKaart o={o} gekozen={keuze.versie} />} />
-            ))
+                } : undefined} />
+            )
+            : keuze.versie !== null ? (
+              <EerdereVersie o={o} nummer={keuze.versie} bekeken={bekeken} met={keuze.met} vergeleken={vergeleken} nummers={nummers}
+                bestand={zoekParams.get("bestand") ?? ""} zetParam={zetParam} bewerkbaar={bewerkbaar}
+                onTerugzetten={(v) => { setKlaargezet({ bestanden: v.bestanden!, van: v.nummer }); router.push(conceptPad(o.id)); }} />
+            )
             // Een nieuwe versie is een nieuwe editor: de bewaarde stand is dan het vertrekpunt.
             : <ConceptEditor key={`${o.id}.${versie.nummer}`} o={o} versie={versie} grenzen={stand.grenzen} bewerkbaar={bewerkbaar}
                 onOpgeslagen={herlaad} klaargezet={klaargezet} onVerworpen={() => setKlaargezet(null)}
@@ -188,4 +133,113 @@ export function ConceptPagina({ id }: { id: string }) {
       )}
     </WerkgebiedSchil>
   );
+}
+
+type Kruimels = { label: string; href?: string }[];
+
+/** Terug naar de lijst in Instellingen › Aanpassingen waar het concept staat, op het segment Concepten. */
+function kruimelsVan(o: WerkplaatsOnderdeel | null): Kruimels {
+  const tab = o?.soort === "agentprofiel" ? "agents" : o?.soort === "mcp" ? "connectors" : "methodes";
+  return [{ label: "Instellingen", href: aanpassingPad(tab) },
+    { label: { methodes: "Methodes", agents: "Agents", connectors: "Connectors" }[tab], href: `${aanpassingPad(tab)}&segment=concepten` },
+    { label: o?.naam ?? "Concept" }];
+}
+
+/** De kop van het concept: soort, labels en versie, en voor de eigenaar *Intrekken* in het menu. */
+function ConceptKop({ o, kruimels, vanMij, bewerkbaar, onTrekIn }: {
+  o: WerkplaatsOnderdeel; kruimels: Kruimels; vanMij: boolean; bewerkbaar: boolean; onTrekIn: () => Promise<void>;
+}) {
+  return (
+    <PaginaKop kruimels={kruimels} titel={o.naam}
+      meta={<><StatusLabel toon="lint">{WERKPLAATS_SOORT_LABEL[o.soort]}</StatusLabel><ConceptLabels o={o} />
+        <span>versie {o.laatste?.nummer ?? 0}</span>{!vanMij && <span>van {o.eigenaar}</span>}</>}
+      acties={bewerkbaar ? (
+        <MeerMenu label="Meer over dit concept" maat="sm">
+          {() => <MenuVerwijder vraag="Intrekken?" ariaLabel="Concept intrekken" onBevestig={onTrekIn}
+            titel="Intrekken haalt het concept uit gebruik en uit het overzicht. Verwijderen kan niet: de versies blijven bewaard en te lezen, en de naam is weer vrij.">Intrekken</MenuVerwijder>}
+        </MeerMenu>) : undefined} />
+  );
+}
+
+/** Er draait intussen een andere versie dan waar het concept op voortbouwt. */
+function AchterMelding({ id, achter }: { id: string; achter: boolean }) {
+  return (
+    <div className="mb-4" data-melding="loopt-achter">
+      <Melding type="waarschuwing">
+        Er draait intussen een andere versie dan waar dit concept op voortbouwt.
+        {!achter && (
+          <span className="mt-2 block">
+            <LinkButton href={achterPad(id)} variant="secondary" size="xs" className="w-full sm:w-auto">Bekijk wat er veranderde</LinkButton>
+          </span>
+        )}
+      </Melding>
+    </div>
+  );
+}
+
+/** Wat er veranderde in wat er draait, naast het concept; laadt nog zolang wat er draait of de basis er niet is. */
+function AchterWeergave({ o, versie, basis, draait, wacht, bestand, onKiesBestand, onOpnieuw }: {
+  o: WerkplaatsOnderdeel; versie: WerkplaatsVersie; basis: WerkplaatsVersie | null; draait: ImageOnderdeel | null; wacht: boolean;
+  bestand: string; onKiesBestand: (p: string) => void; onOpnieuw?: () => void;
+}) {
+  if (wacht || !draait) return <Skeleton className="h-40 w-full" />;
+  return (
+    <LooptAchter o={o} laatste={versie} basis={basis} draait={draait} bestand={bestand} onKiesBestand={onKiesBestand}
+      onOpnieuw={onOpnieuw} zij={<VersiesKaart o={o} gekozen={null} />} />
+  );
+}
+
+/** Een eerdere versie om te lezen, eventueel vergeleken met een andere; laadt nog zolang een van beide er niet is. */
+function EerdereVersie({ o, nummer, bekeken, met, vergeleken, nummers, bestand, zetParam, bewerkbaar, onTerugzetten }: {
+  o: WerkplaatsOnderdeel; nummer: number; bekeken: WerkplaatsVersie | null; met: number | null; vergeleken: WerkplaatsVersie | null;
+  nummers: number[]; bestand: string; zetParam: (naam: string, waarde: string) => void; bewerkbaar: boolean;
+  onTerugzetten: (v: WerkplaatsVersie) => void;
+}) {
+  if (!bekeken || (met !== null && !vergeleken)) return <Skeleton className="h-40 w-full" />;
+  const terug = bewerkbaar && bekeken.nummer !== o.laatste?.nummer && bekeken.bestanden;
+  return (
+    <VersieWeergave o={o} versie={bekeken} met={met !== null ? vergeleken : null}
+      andere={nummers.filter((n) => n !== nummer).sort((a, b) => b - a)}
+      bestand={bestand} onKiesBestand={(p) => zetParam("bestand", p)}
+      onKiesMet={(n) => zetParam("met", String(n ?? 0))}
+      onTerugzetten={terug ? () => onTerugzetten(bekeken) : undefined}
+      zij={<VersiesKaart o={o} gekozen={nummer} />} />
+  );
+}
+
+/** Welke versie je leest en waarmee je vergelijkt (uit de URL), en de versies die daarvoor gelezen worden. Een versie
+ *  verandert nooit, dus wat gelezen is, blijft bruikbaar. */
+function useVersieKeuze(id: string, o: WerkplaatsOnderdeel | null, zoekParams: URLSearchParams | ReturnType<typeof useSearchParams>,
+  setMelding: (m: string) => void) {
+  const nummers = (o?.versielijst ?? []).map((v) => v.nummer);
+  const keuze = versieKeuze(zoekParams.get("versie"), zoekParams.get("met"), nummers);
+  const [gelezen, setGelezen] = useState<Record<number, WerkplaatsVersie>>({});
+  const bekeken = keuze.versie !== null ? gelezen[keuze.versie] ?? null : null;
+  const vergeleken = keuze.met !== null ? gelezen[keuze.met] ?? null : null;
+  const achter = zoekParams.get("achter") === "1" && !!o?.basis_verouderd;
+  const basisNummer = o ? basisVersie(o) : null;
+  const teLezen = [keuze.versie, keuze.versie !== null ? keuze.met : null, achter ? basisNummer : null]
+    .filter((n): n is number => n !== null && !gelezen[n]).join(",");
+  useEffect(() => {
+    if (!teLezen) return;
+    let weg = false;
+    for (const n of teLezen.split(",").map(Number)) {
+      haalConceptVersie(id, n).then((v) => { if (!weg) setGelezen((g) => ({ ...g, [n]: v })); })
+        .catch((e) => { if (!weg) setMelding(foutTekst(e, `Versie ${n} kon niet worden geladen.`)); });
+    }
+    return () => { weg = true; };
+  }, [id, teLezen, setMelding]);
+  return { nummers, keuze, gelezen, bekeken, vergeleken, achter, basisNummer };
+}
+
+/** Loopt het concept achter, dan hoort de versie die nu draait erbij: om te vergelijken, en als nieuwe basis bij opslaan. */
+function useDraait(o: WerkplaatsOnderdeel | null, setDraait: (d: ImageOnderdeel) => void, setMelding: (m: string) => void) {
+  const loopt = !!o?.basis_verouderd, soort = o?.soort, naam = o?.naam, laatsteHash = o?.laatste?.hash;
+  useEffect(() => {
+    if (!loopt || !soort || !naam) return;
+    let weg = false;
+    haalImageOnderdeel(soort, naam).then((d) => { if (!weg) setDraait(d); })
+      .catch((e) => { if (!weg) setMelding(foutTekst(e, "De versie die nu draait kon niet worden geladen.")); });
+    return () => { weg = true; };
+  }, [loopt, soort, naam, laatsteHash, setDraait, setMelding]);
 }
