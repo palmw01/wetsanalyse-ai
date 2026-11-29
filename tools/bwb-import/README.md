@@ -1,25 +1,21 @@
 # bwb-import
 
 ETL-pijplijn die Nederlandse wetgeving uit het **Basiswettenbestand (BWB)**
-importeert in **GraphDB** (RDF/SPARQL). Op Azure gaat het om achtendertig regelingen (param `bwbIds` in
-`deploy/azure/main.bicep`): `BWBR0002320`, `BWBR0004766`, `BWBR0004770` (Invorderingswet 1990, de
-standaardregeling), `BWBR0005537`, `BWBR0014168` (Mijnbouwwet), `BWBR0018472`, `BWBR0019237` en `BWBR0024096`, plus
-de fiscale en invorderingskern: `BWBR0011353` (Wet IB 2001), `BWBR0002471` (Wet LB 1964), `BWBR0002672` (Wet Vpb
-1969), `BWBR0002629` (Wet OB 1968), `BWBR0002645` (Kostenwet invordering rijksbelastingen) en `BWBR0002226`
-(Successiewet 1956), en civiel en insolventie: `BWBR0001827` (Rv), `BWBR0001860` (Faillissementswet) en de BW-boeken 1,
-2, 3, 4, 6 en 7 (`BWBR0002656`, `BWBR0003045`, `BWBR0005291`, `BWBR0002761`, `BWBR0005289`, `BWBR0005290`),
-en de rest van wat de Belastingdienst heft, int of toekent: `BWBR0002515` (Wet DB 1965), `BWBR0002740` (Wet BRV),
-`BWBR0005806` (Wet BPM 1992), `BWBR0006324` (Wet MRB 1994), `BWBR0005251` (Wet op de accijns), `BWBR0007168` (Wbm), de
-toeslagwetten `BWBR0008659` (huurtoeslag), `BWBR0018451` (zorgtoeslag), `BWBR0017017` (Wet kinderopvang) en `BWBR0022751`
-(kindgebonden budget) met `BWBR0047436` (Wet hersteloperatie toeslagen), `BWBR0023746` (Algemene douanewet),
-`BWBR0018450` (Zvw), `BWBR0017745` (Wfsv), `BWBR0002448` (Algemene termijnenwet) en `BWBR0004772` (Uitvoeringsbesluit
-Invorderingswet 1990). Wat er dan nog ontbreekt en waarom: [de meting van 29 nov 2026](../../docs/architectuur/metingen/graaf-ontbrekende-bd-regelingen-2026-11-29/README.md).
+importeert in **GraphDB** (RDF/SPARQL). Welke regelingen dat zijn, staat in **`app/regelingen.txt`**: de vaste lijst, één
+BWB-id per regel met de naam als commentaar (64 regelingen: het formele belastingrecht en de invordering, de heffingswetten
+met hun uitvoeringsbesluiten en -regelingen, box 3, Toeslagen, Douane, en civiel recht en insolventie voor de invordering).
+De importer leest die lijst altijd (`app/regelingen.py`); de BWB-id's in de args van de job (param `bwbIds` in
+`deploy/azure/main.bicep`) komen er aanvullend bij, zonder dubbelen (`main.te_importeren`). De lijst reist met het image
+mee, en dat is het punt: een bicep-param komt pas binnen bij een infra-deploy, een nieuwe regeling in de lijst met de
+volgende uitrol van bwb-import. De graafwacht (`--alleen-bij-verlies`) peilt dezelfde vereniging, ziet een nieuwe regeling
+als ontbrekend en importeert. `BWB_VASTE_LIJST=false` importeert alleen de genoemde regelingen (lokaal, de tests).
+Waarom deze regelingen, en welke nog niet: [de meting van 29 nov 2026](../../docs/architectuur/metingen/graaf-ontbrekende-bd-regelingen-2026-11-29/README.md).
 
 **Boeken.** Een regeling met meer boeken (Rv) krijgt een `bwb:Boek` als structuurniveau, en de sleutel van wat erin staat
 begint met het boek (`…#boek=Eerste#titeldeel=Eerste`): de redactie schrijft het boek niet in de jci, en anders vallen
 gelijknamige titeldelen uit verschillende boeken op één IRI. Een BW-boek heeft één `<boek>`; dat is de regeling zelf.
-**Geheugen.** De batch-import laat elke regeling na het schrijven los; met 22 regelingen is het piekgeheugen ~600 MB
-(was ~860 MB), ruim onder de 1 GiB van de graafwacht. Het overzicht logt de piek na verzamelen en na schrijven. Een andere regeling
+**Geheugen.** De batch-import laat elke regeling na het schrijven los; met 22 regelingen was het piekgeheugen ~600 MB
+(was ~860 MB), met de 64 van de vaste lijst 725 MB (droogloop 29 nov 2026), onder de 1 GiB van de graafwacht. Het overzicht logt de piek na verzamelen en na schrijven. Een andere regeling
 importeer je met haar BWB-id, zolang ze tot een van de drie documentsoorten hieronder behoort.
 
 ## Pijplijn

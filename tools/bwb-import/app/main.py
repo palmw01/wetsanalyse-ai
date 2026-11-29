@@ -24,6 +24,7 @@ from app.dekking import Dekking, Stand, bron_tekens, poortbesluit
 from app.downloader import BwbDownloader
 from app.graphdb_writer import GraphDbWriter
 from bronmodel.padcontrole import OnveiligPad, veilig_pad
+from app import regelingen
 from app.rdf_vocab import Vocab
 from app.shacl import toets
 from app.wti_parser import WtiInfo, WtiParser
@@ -339,6 +340,15 @@ def _dekkingsrapport(resultaten: list[ImportResult], drempel: float) -> list[Dek
     return tekort
 
 
+def te_importeren(genoemd: list[str], settings: Settings) -> list[str]:
+    """De regelingen van deze run: de vaste lijst (`app/regelingen.txt`) plus de genoemde, zonder dubbelen. De import,
+    de droogloop en de graafwacht (`--alleen-bij-verlies`) krijgen dezelfde lijst: anders ziet de wacht een regeling uit
+    de lijst nooit als verlies, of juist steeds. Met `BWB_VASTE_LIJST=false` alleen de genoemde."""
+    if not settings.vaste_lijst:
+        return genoemd or [settings.default_bwb_id]
+    return regelingen.samen(regelingen.vaste_lijst(), genoemd)
+
+
 def main(argv: list[str] | None = None) -> int:
     """Importeer de opgegeven regelingen. Exitcodes: 0 = goed, 1 = een import mislukte,
     2 = de importpoort sloeg aan (dekking onder `BWB_MIN_DEKKING`, of de WTI mislukte).
@@ -359,8 +369,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "bwb_ids",
         nargs="*",
-        default=[settings.default_bwb_id],
-        help=f"BWB-id's van de regelingen (default: {settings.default_bwb_id})",
+        default=[],
+        help=("BWB-id's van de regelingen, bovenop de vaste lijst (app/regelingen.txt). Met BWB_VASTE_LIJST=false "
+              f"alleen deze (default: {settings.default_bwb_id})"),
     )
     parser.add_argument(
         "--alleen-bij-verlies",
@@ -388,7 +399,7 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     args = parser.parse_args(argv)
-    bwb_ids = args.bwb_ids or [settings.default_bwb_id]
+    bwb_ids = te_importeren(args.bwb_ids, settings)
 
     # De index van de kennisgroepen staat naast de wet, nooit erin: hij wordt apart gepeild en apart geschreven, en een
     # fout of een poort daar telt in de exitcode maar houdt de wet niet tegen (en andersom).

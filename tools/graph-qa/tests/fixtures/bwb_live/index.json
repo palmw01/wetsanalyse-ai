@@ -99,6 +99,10 @@
   "bestand": "1c4b88055bcd58a0.xml.gz",
   "status": 406
  },
+ "query=overheidbwb.afkorting=\"Overbruggingswet\" and overheidbwb.geldigheidsdatum=2026-11-11 | startRecord=1 | maximumRecords=20": {
+  "bestand": "b1707030f1ada2a3.xml.gz",
+  "status": 406
+ },
  "query=overheidbwb.afkorting=\"Participatiewet\" and overheidbwb.geldigheidsdatum=2015-01-15 | startRecord=1 | maximumRecords=100": {
   "bestand": "79f60b7c5ca3c5fa.xml.gz",
   "status": 406
@@ -135,6 +139,10 @@
   "bestand": "ea8c7fd150cbd6f9.xml.gz",
   "status": 406
  },
+ "query=overheidbwb.titel adj \"Overbruggingswet\" and overheidbwb.geldigheidsdatum=2026-11-11 | startRecord=1 | maximumRecords=50": {
+  "bestand": "0b03ff0b563f3b18.xml.gz",
+  "status": 406
+ },
  "query=overheidbwb.titel adj \"Participatiewet\" and overheidbwb.geldigheidsdatum=2015-01-15 | startRecord=1 | maximumRecords=100": {
   "bestand": "ffde3e578ceb8f22.xml.gz",
   "status": 406
@@ -155,6 +163,10 @@
   "bestand": "cfd6dc24a59fde83.xml.gz",
   "status": 406
  },
+ "query=overheidbwb.titel adj \"Wet inkomstenbelasting 2001\" and overheidbwb.geldigheidsdatum=2026-11-11 | startRecord=1 | maximumRecords=50": {
+  "bestand": "49098801016d142f.xml.gz",
+  "status": 406
+ },
  "query=overheidbwb.titel adj \"Wet langdurige zorg\" and overheidbwb.geldigheidsdatum=2026-11-11 | startRecord=1 | maximumRecords=100": {
   "bestand": "e23c08124c4507f7.xml.gz",
   "status": 406
@@ -169,6 +181,10 @@
  },
  "query=overheidbwb.titel adj \"Wet op de robotbelasting\" | startRecord=1 | maximumRecords=100": {
   "bestand": "b683e1c2baa7246a.xml.gz",
+  "status": 406
+ },
+ "query=overheidbwb.titel adj \"Wet rechtsherstel box 3\" and overheidbwb.geldigheidsdatum=2026-11-11 | startRecord=1 | maximumRecords=50": {
+  "bestand": "57813c4ebf671596.xml.gz",
   "status": 406
  },
  "query=overheidbwb.titel all \"Wet op de robotbelasting\" and overheidbwb.geldigheidsdatum=2026-11-11 | startRecord=1 | maximumRecords=100": {

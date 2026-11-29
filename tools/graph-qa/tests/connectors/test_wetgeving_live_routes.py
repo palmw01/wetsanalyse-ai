@@ -24,6 +24,7 @@ from agent import tools
 from agent.adapters import sru_bwb
 from agent.grounding import alleen_gelezen_extern, live_niet_letterlijk
 from agent.models import Source
+from agent.nodes import antwoord as antwoordnodes
 from agent.nodes import supervisie
 from agent.tools import wetgeving_tools as w
 from agent.tools.connectortools import MODULES
@@ -613,3 +614,41 @@ def test_een_regeling_uit_een_overzicht_is_alleen_een_bron_als_het_antwoord_haar
     gelezen = bron("BWBR0004770", "Invorderingswet 1990", ["IW"], tool="get_artikel")
     assert alleen_genoemde_regelingen([awr, iw, gelezen], "De Wet op de inkomstenbelasting 1964 staat er niet in.") == [gelezen]
     assert alleen_genoemde_regelingen([awr, iw], "In de graaf staan de AWR en de Invorderingswet 1990.") == [awr, iw]
+
+
+BOX3 = ("Box 3 is de heffing over inkomen uit sparen en beleggen in de Wet inkomstenbelasting 2001. De Wet rechtsherstel "
+        "box 3 en de Overbruggingswet box 3 staan niet in de kennisgraaf; ik kan die regelingen hier niet opzoeken.")
+BOX3_BEWERINGEN = ["de regeling Overbruggingswet", "de regeling Wet rechtsherstel box 3"]
+
+
+@pytest.fixture
+def _ib_in_graaf(monkeypatch):
+    """De Wet IB 2001 staat in de graaf (de nep-graaf kent alleen de Iw 1990)."""
+    monkeypatch.setattr(bg, "_graafnamen", lambda graph: NAMEN | {"wet inkomstenbelasting 2001"})
+    monkeypatch.setattr(antwoordnodes, "get_stream_writer", lambda: (lambda _e: None))
+
+
+def test_een_titel_die_de_vorm_te_kort_knipt_vindt_de_regeling_die_de_tekst_noemt(_ib_in_graaf):
+    """Acceptatie 28 nov 2026: de vorm las "Overbruggingswet" uit "de Overbruggingswet box 3", en die titel bestaat niet.
+    De regeling waarvan de hele titel in de tekst staat, is de regeling; een punt achter de naam hoort bij de zin."""
+    assert ("Wet tegenbewijsregeling box 3", "Wet tegenbewijsregeling box 3", "") in \
+        bg._kandidaten("Zie ook de Wet tegenbewijsregeling box 3.")
+    uit = bg.genoemd(BOX3, _graaf(), _bron(), vandaag=VANDAAG)
+    assert [(g.bwb_id, g.titel) for g in uit] == [("BWBR0047699", "Wet rechtsherstel box 3"),
+                                                   ("BWBR0047702", "Overbruggingswet box 3")]
+
+
+def test_de_correctie_noemt_een_regeling_buiten_de_graaf_met_haar_id_en_de_leestool(_ib_in_graaf):
+    """Acceptatie 28 nov 2026 ("wat kun je vinden over box 3"): het antwoord noemde twee regelingen buiten de graaf uit
+    eigen kennis; de correctie zei alleen "haal het op met de tools", het model zocht in de graaf en schreef dat het ze
+    niet kon opzoeken, met de connector aan. De correctie zoekt ze nu zelf op en geeft het id en de leestool mee."""
+    state = {"answer": BOX3, "beweringen": BOX3_BEWERINGEN, "bronstand": _AAN}
+    tekst = antwoordnodes.correct_node(_bouw(_graaf()), state)["messages"][0]["content"]
+    assert "Wet rechtsherstel box 3 (BWBR0047699)" in tekst and "Overbruggingswet box 3 (BWBR0047702)" in tekst
+    assert "get_wettekst" in tekst
+    # Met de connector uit gaat er niets naar overheid.nl, en blijft de correctie zoals ze was.
+    uit = antwoordnodes.correct_node(_bouw(_graaf()), {**state, "bronstand": _UIT})["messages"][0]["content"]
+    assert "BWBR0047699" not in uit and "get_wettekst" not in uit
+    # Een regeling die de controle niet als bewering zag, zoekt de code niet op.
+    zonder = antwoordnodes.correct_node(_bouw(_graaf()), {**state, "beweringen": ["het getal 412"]})
+    assert "get_wettekst" not in zonder["messages"][0]["content"]
