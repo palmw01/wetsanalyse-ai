@@ -61,6 +61,21 @@
     negatief: [{tekst: "het jaarverslag", span: "het jaar"}]
     rand: [{tekst: "in dat jaar.", span: "in dat jaar"}]
     overlap: [{tekst: "in het berekeningsjaar en in dat jaar", spans: ["in het berekeningsjaar", "in dat jaar"]}]
+# Een peilmoment (M01 h.4 §12, art. 8.17 Wet IB 2001: 'bij het einde van het kalenderjaar'; H2:109 'de eerste maandag
+# van de maand'): een omschrijving die een datum beschrijft. Alleen bij een periodenaam; 'het einde van de
+# belastingplicht' hangt van het subject af en blijft aan het oordeel over de context.
+- id: jas.tijd.peilmoment
+  klassen: [Tijdsaanduiding]
+  code: TEMPORAL_REFERENCE_POINT
+  bewijs: zwak
+  bron: "H2:109"
+  versie: 1
+  patroon: '\b(?:het|de)\s+(?:einde|begin|aanvang|(?:eerste|tweede|derde|vierde|laatste)\s+(?:dag|werkdag|maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag))\s+van\s+(?:het|de|dat|dit|elk|iedere?)\s+{PERIODENAAM}\b'
+  tests:
+    positief: [{tekst: "de ouderenkorting geldt bij het einde van het kalenderjaar", span: "het einde van het kalenderjaar"}]
+    negatief: [{tekst: "bij het einde van de belastingplicht", span: "het einde van de belastingplicht"}]
+    rand: [{tekst: "De vergadering is op de eerste maandag van de maand.", span: "de eerste maandag van de maand"}]
+    overlap: [{tekst: "bij het einde van het kalenderjaar", spans: ["het einde van het kalenderjaar", "het kalenderjaar"]}]
 - id: jas.tijd.periode_van
   klassen: [Tijdsaanduiding]
   code: TEMPORAL_PERIOD_OF

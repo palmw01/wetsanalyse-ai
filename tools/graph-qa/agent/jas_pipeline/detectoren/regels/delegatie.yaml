@@ -27,6 +27,23 @@
     negatief: [{tekst: "Bij ministeriële regeling wordt de datum vastgesteld.", span: "Bij ministeriële regeling wordt de datum"}]
     rand: [{tekst: "De bij of krachtens ministeriële regeling vast te stellen bedragen worden bekendgemaakt.", span: "bij of krachtens ministeriële regeling vast te stellen bedragen"}]
     overlap: [{tekst: "In bij ministeriële regeling te bepalen gevallen en bij algemene maatregel van bestuur aan te wijzen organen.", spans: ["In bij ministeriële regeling te bepalen gevallen", "bij algemene maatregel van bestuur aan te wijzen organen"]}]
+# Een delegatie die geen 'regels gesteld' noemt (M01 h.4 §14–15): 'Het model … wordt vastgesteld bij regeling van Onze
+# Minister' (Awb 5:12 lid 3, verplichte delegatie) en 'het door Onze Minister … vastgestelde bedrag' (Zvw 42 lid 2).
+# Zwak: het model kiest, ook tegen een afleidingsregel of rechtsbetrekking.
+- id: jas.delegatie.vaststelling_bij_regeling
+  klassen: [Delegatiebevoegdheid en delegatie-invulling]
+  code: DELEGATION_ASSIGNMENT
+  bewijs: zwak
+  bron: "H2:125"
+  versie: 1
+  niet_binnen: []
+  patroon: '\b(?:(?:wordt|worden)\s+(?:[\w-]+\s+){0,3}?(?:vastgesteld|bepaald)\s+(?:bij|krachtens)(?:\s+of\s+krachtens)?\s+{REGELINGSVORM}|(?:bij|krachtens)(?:\s+of\s+krachtens)?\s+{REGELINGSVORM}\s+(?:wordt|worden)\s+[^.;:]{1,80}?\s(?:vastgesteld|bepaald)|(?:het|de)\s+(?:door\s+Onze\s+Ministers?\b[^.;:]{0,160}?|bij\s+(?:of\s+krachtens\s+)?{REGELINGSVORM}\s+)vastgestelde\s+[\w-]+)\b'
+  tests:
+    positief: [{tekst: "Het model van het legitimatiebewijs wordt vastgesteld bij regeling van Onze Minister.", span: "wordt vastgesteld bij regeling van Onze Minister"}]
+    negatief: [{tekst: "Het bedrag wordt vastgesteld door de inspecteur.", span: "wordt vastgesteld door de inspecteur"}]
+    rand: [{tekst: "tot geen hoger bedrag dan het door Onze Minister met betrekking tot een kalenderjaar vastgestelde bedrag.", span: "het door Onze Minister met betrekking tot een kalenderjaar vastgestelde bedrag"},
+           {tekst: "Bij ministeriële regeling wordt de datum vastgesteld.", span: "Bij ministeriële regeling wordt de datum vastgesteld"}]
+    overlap: [{tekst: "Het model wordt vastgesteld bij ministeriële regeling; bij ministeriële regeling worden regels gesteld.", spans: ["wordt vastgesteld bij ministeriële regeling"]}]
 - id: jas.delegatie.regels_verwijzend
   klassen: [Delegatiebevoegdheid en delegatie-invulling]
   code: DELEGATION_FORMULA

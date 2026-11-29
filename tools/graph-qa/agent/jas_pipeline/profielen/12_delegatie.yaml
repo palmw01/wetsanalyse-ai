@@ -17,6 +17,7 @@ candidate_rules:
   - {id: jas.delegatie.regels_verwijzend, status: geïmplementeerd}
   - {id: jas.delegatie.invulling_aanwijzing, status: geïmplementeerd}
   - {id: jas.delegatie.regels_gesteld, status: geïmplementeerd}
+  - {id: jas.delegatie.vaststelling_bij_regeling, status: geïmplementeerd}
   - {id: jas.delegatie.grondslag_wti, status: gepland}
 confusable_classes:
   - {klasse: Rechtsbetrekking, reden: "een bevoegdheid in het algemeen tegenover delegatie van regelgeving"}

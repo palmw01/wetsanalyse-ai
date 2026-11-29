@@ -327,7 +327,7 @@
     jas:codeWaarde "TEMPORAL_DESCRIPTION" .
 
 <urn:jas-ns:code:TEMPORAL_KERNEL> a jas:Detectiecode ;
-    skos:definition "Deze exacte korte grens is als kern van een langere tijdsaanduiding geregistreerd. Het bewijs blijft herleidbaar."@nl ;
+    skos:definition "Deze exacte korte grens is als kern van een langere tijdsaanduiding geregistreerd. Het bewijs blijft herleidbaar. Valt de termijn in een afleidingsregel, of staat er een operator in, dan is de kern de duur van de regel en blijft zij een eigen element."@nl ;
     skos:prefLabel "Kern van dezelfde tijdsfunctie"@nl ;
     jas:codeWaarde "TEMPORAL_KERNEL" .
 
@@ -396,6 +396,13 @@
     jas:regelVersie 2 ;
     jas:wijstAan <urn:jas-ns:klasse:Afleidingsregel> .
 
+<urn:jas-ns:regel:jas.afleiding.specialisatie> a jas:Detectorregel ;
+    dcterms:source "H2:71" ;
+    skos:prefLabel "Specialisatie"@nl ;
+    jas:code <urn:jas-ns:code:SPECIALISATION_RULE> ;
+    jas:regelVersie 1 ;
+    jas:wijstAan <urn:jas-ns:klasse:Afleidingsregel> .
+
 <urn:jas-ns:regel:jas.afleiding.van_toepassing> a jas:Detectorregel ;
     dcterms:source "H2:71" ;
     skos:prefLabel "Toepasselijkheidsregel"@nl ;
@@ -414,14 +421,14 @@
     dcterms:source "H2:73" ;
     skos:prefLabel "Verhouding of som"@nl ;
     jas:code <urn:jas-ns:code:CALCULATION_RATIO> ;
-    jas:regelVersie 1 ;
+    jas:regelVersie 2 ;
     jas:wijstAan <urn:jas-ns:klasse:Afleidingsregel> .
 
 <urn:jas-ns:regel:jas.afleiding.wordt_gesteld_op> a jas:Detectorregel ;
     dcterms:source "H2:73" ;
     skos:prefLabel "Berekening in de lijdende vorm"@nl ;
     jas:code <urn:jas-ns:code:CALCULATION_PASSIVE> ;
-    jas:regelVersie 5 ;
+    jas:regelVersie 6 ;
     jas:wijstAan <urn:jas-ns:klasse:Afleidingsregel> .
 
 <urn:jas-ns:regel:jas.delegatie.aan_te_wijzen> a jas:Detectorregel ;
@@ -452,6 +459,20 @@
     jas:code <urn:jas-ns:code:DELEGATION_FORMULA> ;
     jas:regelVersie 1 ;
     jas:wijstAan <urn:jas-ns:klasse:DelegatiebevoegdheidEnDelegatieInvulling> .
+
+<urn:jas-ns:regel:jas.delegatie.vaststelling_bij_regeling> a jas:Detectorregel ;
+    dcterms:source "H2:125" ;
+    skos:prefLabel "Vastgesteld bij regeling"@nl ;
+    jas:code <urn:jas-ns:code:DELEGATION_ASSIGNMENT> ;
+    jas:regelVersie 1 ;
+    jas:wijstAan <urn:jas-ns:klasse:DelegatiebevoegdheidEnDelegatieInvulling> .
+
+<urn:jas-ns:regel:jas.object.betrekkelijk> a jas:Detectorregel ;
+    dcterms:source "H2:37" ;
+    skos:prefLabel "Betrekkelijk voornaamwoord voor een voorwerp"@nl ;
+    jas:code <urn:jas-ns:code:RELATIVE_PRONOUN_OBJECT> ;
+    jas:regelVersie 1 ;
+    jas:wijstAan <urn:jas-ns:klasse:Rechtsobject> .
 
 <urn:jas-ns:regel:jas.operator.cumulatie> a jas:Detectorregel ;
     dcterms:source "H2:98" ;
@@ -506,14 +527,14 @@
     dcterms:source "H2:100" ;
     skos:prefLabel "Rekenkundige bewerking"@nl ;
     jas:code <urn:jas-ns:code:ARITHMETIC> ;
-    jas:regelVersie 1 ;
+    jas:regelVersie 2 ;
     jas:wijstAan <urn:jas-ns:klasse:Operator> .
 
 <urn:jas-ns:regel:jas.operator.vergelijking> a jas:Detectorregel ;
     dcterms:source "H2:100" ;
     skos:prefLabel "Vergelijking"@nl ;
     jas:code <urn:jas-ns:code:COMPARISON> ;
-    jas:regelVersie 2 ;
+    jas:regelVersie 3 ;
     jas:wijstAan <urn:jas-ns:klasse:Operator> .
 
 <urn:jas-ns:regel:jas.plaats.gazetteer> a jas:Detectorregel ;
@@ -570,6 +591,13 @@
     dcterms:source "H2:109" ;
     skos:prefLabel "Benoemde maand"@nl ;
     jas:code <urn:jas-ns:code:TEMPORAL_MONTH> ;
+    jas:regelVersie 1 ;
+    jas:wijstAan <urn:jas-ns:klasse:Tijdsaanduiding> .
+
+<urn:jas-ns:regel:jas.tijd.peilmoment> a jas:Detectorregel ;
+    dcterms:source "H2:109" ;
+    skos:prefLabel "Peilmoment"@nl ;
+    jas:code <urn:jas-ns:code:TEMPORAL_REFERENCE_POINT> ;
     jas:regelVersie 1 ;
     jas:wijstAan <urn:jas-ns:klasse:Tijdsaanduiding> .
 
@@ -1312,6 +1340,11 @@
     skos:prefLabel "Aantal"@nl ;
     jas:codeWaarde "COUNT" .
 
+<urn:jas-ns:code:DELEGATION_ASSIGNMENT> a jas:Detectiecode ;
+    skos:definition "Lagere regelgeving stelt iets vast zonder dat er 'regels gesteld' staat ('wordt vastgesteld bij regeling van Onze Minister', 'het door Onze Minister vastgestelde bedrag'): ook een delegatie (M01 h.4 §14)."@nl ;
+    skos:prefLabel "Vastgesteld bij regeling"@nl ;
+    jas:codeWaarde "DELEGATION_ASSIGNMENT" .
+
 <urn:jas-ns:code:DELEGATION_DESIGNATION> a jas:Detectiecode ;
     skos:definition "Lagere regelgeving moet gevallen of bedragen aanwijzen of bepalen."@nl ;
     skos:prefLabel "Aan te wijzen bij regeling"@nl ;
@@ -1367,10 +1400,20 @@
     skos:prefLabel "Percentage"@nl ;
     jas:codeWaarde "PERCENTAGE" .
 
+<urn:jas-ns:code:RELATIVE_PRONOUN_OBJECT> a jas:Detectiecode ;
+    skos:definition "'Hetgeen' of 'datgene wat' wijst een voorwerp aan (H2:37)."@nl ;
+    skos:prefLabel "Betrekkelijk voornaamwoord voor een voorwerp"@nl ;
+    jas:codeWaarde "RELATIVE_PRONOUN_OBJECT" .
+
 <urn:jas-ns:code:ROLE_NOUN> a jas:Detectiecode ;
     skos:definition "Een woord uit de lijst van rollen en instanties (de ontvanger, de inspecteur, Onze Minister)."@nl ;
     skos:prefLabel "Rol of instantie"@nl ;
     jas:codeWaarde "ROLE_NOUN" .
+
+<urn:jas-ns:code:SPECIALISATION_RULE> a jas:Detectiecode ;
+    skos:definition "'X zijn de Y die …': de regel bepaalt wie of wat tot een groep hoort (H2:71; M01 h.4 §6)."@nl ;
+    skos:prefLabel "Specialisatie"@nl ;
+    jas:codeWaarde "SPECIALISATION_RULE" .
 
 <urn:jas-ns:code:TEMPORAL_ADVERB> a jas:Detectiecode ;
     skos:definition "'Spoedig', 'onverwijld': een bijwoord van tijd."@nl ;
@@ -1416,6 +1459,11 @@
     skos:definition "Een duur eerder of later, eventueel telkens herhaald; het referentiepunt blijft te beoordelen."@nl ;
     skos:prefLabel "Relatieve of herhaalde termijn"@nl ;
     jas:codeWaarde "TEMPORAL_RECURRENCE" .
+
+<urn:jas-ns:code:TEMPORAL_REFERENCE_POINT> a jas:Detectiecode ;
+    skos:definition "Een omschrijving die een datum beschrijft: het einde van het kalenderjaar, de eerste maandag van de maand (H2:109; M01 h.4 §12)."@nl ;
+    skos:prefLabel "Peilmoment"@nl ;
+    jas:codeWaarde "TEMPORAL_REFERENCE_POINT" .
 
 <urn:jas-ns:code:TEMPORAL_RELATIVE_PERIOD> a jas:Detectiecode ;
     skos:definition "Een periode ten opzichte van iets anders: 'de eerste veertien dagen'."@nl ;
@@ -1470,19 +1518,6 @@
     jas:uitdrukkingswijze "Een artikel met brondefinities bestaat in de regel uit een aanhef en verschillende onderdelen, bij voorkeur in alfabetische volgorde. Vaak staat dit artikel aan het begin van de regeling, maar er kunnen ook brondefinities zijn die voor een specifiek onderdeel gelden — een hoofdstuk, paragraaf of zelfs één artikel."@nl ;
     jas:volgorde 12 .
 
-<urn:jas-ns:klasse:DelegatiebevoegdheidEnDelegatieInvulling> a skos:Concept,
-        jas:Klasse ;
-    dcterms:source "omschrijving H2:125",
-        "uitdrukkingswijze H2:127",
-        "vraag H2:126" ;
-    skos:definition "Een delegatiebevoegdheid maakt het mogelijk of schrijft voor dat (nadere) regels worden gesteld over een rechtsbetrekking, rechtsfeit of afleidingsregel. Met delegatie-invulling duiden we de regeling of het regelingsonderdeel aan waarin de delegatiebevoegdheid is gebruikt. Een delegatiebevoegdheid wordt altijd aan een specifiek rechtssubject toegekend: de regering (bij een amvb, vastgesteld door de Koning) of een minister (bij een ministeriële regeling). De delegatie kan verplicht of facultatief zijn. Vaak is subdelegatie mogelijk: bepalingen in een amvb kunnen verder worden uitgewerkt in een ministeriële regeling. Vier dingen die de bron hier expliciet maakt en die je bij het annoteren nodig hebt: 1. Delegaties bepalen het werkgebied. \"Het herkennen van delegatiebevoegdheden is vooral van belang voor het bepalen van het werkgebied van de Wetsanalyse. Als de delegatiebevoegdheid daadwerkelijk is gebruikt, moet de op grond daarvan vastgestelde gedelegeerde regelgeving in het werkgebied worden betrokken.\" 2. De delegerende wet wijst nooit naar de invulling. \"De delegerende wet bevat logischerwijs geen concrete verwijzingen naar de delegatie-invulling. Die is immers op het moment van voorbereiden van die wet nog niet vastgesteld.\" Zoek een delegatie-invulling dus niet in de moederwet. 3. wetten.nl-metadata is onvolledig. De wetsinformatie bij een artikel \"is echter niet altijd volledig. Afstemming met wetgevingsjuristen om het werkgebied compleet te maken is daarom van belang.\" Dat geldt ook voor de verwijzingen die de kennisgraaf uit die bron overneemt. 4. Een delegatie-invulling is niet lexicaal te herkennen. \"In de delegatie-invulling wordt niet met standaard uitdrukkingswijzen gewerkt\" (H2:127). Je vindt hem alleen via de relatie met de grondslag, niet via signaalwoorden."@nl ;
-    skos:inScheme <urn:jas-ns:schema:jas-1.0.10> ;
-    skos:prefLabel "Delegatiebevoegdheid en delegatie-invulling"@nl ;
-    skos:topConceptOf <urn:jas-ns:schema:jas-1.0.10> ;
-    jas:herkenningsvraag "Geeft een wetsartikel de opdracht om (nadere) regels te stellen? Verwijst een bepaling in een gedelegeerde regeling naar een artikel in de bovenliggende wet?"@nl ;
-    jas:uitdrukkingswijze "Verplichte delegatie: ‘bij (of krachtens) algemene maatregel van bestuur / bij ministeriële regeling worden regels gesteld (…)’. Facultatieve bevoegdheid: ‘kunnen regels worden gesteld’. Bij ‘bij of krachtens’ kan subdelegatie plaatsvinden."@nl ;
-    jas:volgorde 11 .
-
 <urn:jas-ns:klasse:Plaatsaanduiding> a skos:Concept,
         jas:Klasse ;
     dcterms:source "omschrijving H2:116",
@@ -1496,18 +1531,18 @@
     jas:uitdrukkingswijze "Uitgedrukt met een algemene beschrijving van het gebied (een lidstaat van de EU) of met de naam van een specifiek gebied (de gemeente Amsterdam, de provincie Limburg, Nederland, Zwitserland)."@nl ;
     jas:volgorde 10 .
 
-<urn:jas-ns:klasse:Rechtsobject> a skos:Concept,
+<urn:jas-ns:klasse:DelegatiebevoegdheidEnDelegatieInvulling> a skos:Concept,
         jas:Klasse ;
-    dcterms:source "omschrijving H2:35",
-        "uitdrukkingswijze H2:37",
-        "vraag H2:36" ;
-    skos:definition "Een rechtsobject is het voorwerp van een rechtsbetrekking en/of rechtsfeit. Een rechtsobject kan zowel een fysieke (bijvoorbeeld een personenauto of een huis) als een niet-fysieke verschijningsvorm (bijvoorbeeld medische zorg) hebben."@nl ;
+    dcterms:source "omschrijving H2:125",
+        "uitdrukkingswijze H2:127",
+        "vraag H2:126" ;
+    skos:definition "Een delegatiebevoegdheid maakt het mogelijk of schrijft voor dat (nadere) regels worden gesteld over een rechtsbetrekking, rechtsfeit of afleidingsregel. Met delegatie-invulling duiden we de regeling of het regelingsonderdeel aan waarin de delegatiebevoegdheid is gebruikt. Een delegatiebevoegdheid wordt altijd aan een specifiek rechtssubject toegekend: de regering (bij een amvb, vastgesteld door de Koning) of een minister (bij een ministeriële regeling). De delegatie kan verplicht of facultatief zijn. Vaak is subdelegatie mogelijk: bepalingen in een amvb kunnen verder worden uitgewerkt in een ministeriële regeling. Vier dingen die de bron hier expliciet maakt en die je bij het annoteren nodig hebt: 1. Delegaties bepalen het werkgebied. \"Het herkennen van delegatiebevoegdheden is vooral van belang voor het bepalen van het werkgebied van de Wetsanalyse. Als de delegatiebevoegdheid daadwerkelijk is gebruikt, moet de op grond daarvan vastgestelde gedelegeerde regelgeving in het werkgebied worden betrokken.\" 2. De delegerende wet wijst nooit naar de invulling. \"De delegerende wet bevat logischerwijs geen concrete verwijzingen naar de delegatie-invulling. Die is immers op het moment van voorbereiden van die wet nog niet vastgesteld.\" Zoek een delegatie-invulling dus niet in de moederwet. 3. wetten.nl-metadata is onvolledig. De wetsinformatie bij een artikel \"is echter niet altijd volledig. Afstemming met wetgevingsjuristen om het werkgebied compleet te maken is daarom van belang.\" Dat geldt ook voor de verwijzingen die de kennisgraaf uit die bron overneemt. 4. Een delegatie-invulling is niet lexicaal te herkennen. \"In de delegatie-invulling wordt niet met standaard uitdrukkingswijzen gewerkt\" (H2:127). Je vindt hem alleen via de relatie met de grondslag, niet via signaalwoorden."@nl ;
     skos:inScheme <urn:jas-ns:schema:jas-1.0.10> ;
-    skos:prefLabel "Rechtsobject"@nl ;
+    skos:prefLabel "Delegatiebevoegdheid en delegatie-invulling"@nl ;
     skos:topConceptOf <urn:jas-ns:schema:jas-1.0.10> ;
-    jas:herkenningsvraag "Wat is het voorwerp van een recht of plicht? Waar is het rechtssubject eigenaar of houder van? Waar heeft een waarde betrekking op? Waarover is iets verschuldigd?"@nl ;
-    jas:uitdrukkingswijze "Te herkennen aan een zelfstandig naamwoord waarmee het voorwerp van een recht of plicht wordt omschreven, bijvoorbeeld een studie, een woning of een dienstbetrekking. Ook een aanwijzend of betrekkelijk voornaamwoord kan wijzen op een rechtsobject, bijvoorbeeld ‘dat’, ‘hetgeen’ en ‘welk(e)’."@nl ;
-    jas:volgorde 1 .
+    jas:herkenningsvraag "Geeft een wetsartikel de opdracht om (nadere) regels te stellen? Verwijst een bepaling in een gedelegeerde regeling naar een artikel in de bovenliggende wet?"@nl ;
+    jas:uitdrukkingswijze "Verplichte delegatie: ‘bij (of krachtens) algemene maatregel van bestuur / bij ministeriële regeling worden regels gesteld (…)’. Facultatieve bevoegdheid: ‘kunnen regels worden gesteld’. Bij ‘bij of krachtens’ kan subdelegatie plaatsvinden."@nl ;
+    jas:volgorde 11 .
 
 <urn:jas-ns:klasse:Voorwaarde> a skos:Concept,
         jas:Klasse ;
@@ -1521,6 +1556,19 @@
     jas:herkenningsvraag "Welke eisen worden gesteld aan een rechtssubject, een rechtsobject, een rechtsbetrekking of een rechtsfeit? Onder welke omstandigheden geldt een waarde bij een rechtsobject?"@nl ;
     jas:uitdrukkingswijze "Te herkennen aan een voorwaardelijke bijzin, in de meeste gevallen ingeleid door een voegwoord zoals ‘indien’, ‘als’, ‘tenzij’, ‘mits’ of een combinatie van woorden, zoals ‘met dien verstande dat’ of ‘met uitzondering van’. Ook kan een voorwaarde afgeleid worden uit een bijwoord bij een werkwoord, zoals ‘schriftelijk’ of ‘elektronisch’. Voorwaarden kunnen enkelvoudig of samengesteld zijn: een samengestelde voorwaarde bestaat uit verschillende eisen die alle vervuld moeten zijn (cumulatief) of waarvan er één vervuld moet zijn (alternatief)."@nl ;
     jas:volgorde 4 .
+
+<urn:jas-ns:klasse:Rechtsobject> a skos:Concept,
+        jas:Klasse ;
+    dcterms:source "omschrijving H2:35",
+        "uitdrukkingswijze H2:37",
+        "vraag H2:36" ;
+    skos:definition "Een rechtsobject is het voorwerp van een rechtsbetrekking en/of rechtsfeit. Een rechtsobject kan zowel een fysieke (bijvoorbeeld een personenauto of een huis) als een niet-fysieke verschijningsvorm (bijvoorbeeld medische zorg) hebben."@nl ;
+    skos:inScheme <urn:jas-ns:schema:jas-1.0.10> ;
+    skos:prefLabel "Rechtsobject"@nl ;
+    skos:topConceptOf <urn:jas-ns:schema:jas-1.0.10> ;
+    jas:herkenningsvraag "Wat is het voorwerp van een recht of plicht? Waar is het rechtssubject eigenaar of houder van? Waar heeft een waarde betrekking op? Waarover is iets verschuldigd?"@nl ;
+    jas:uitdrukkingswijze "Te herkennen aan een zelfstandig naamwoord waarmee het voorwerp van een recht of plicht wordt omschreven, bijvoorbeeld een studie, een woning of een dienstbetrekking. Ook een aanwijzend of betrekkelijk voornaamwoord kan wijzen op een rechtsobject, bijvoorbeeld ‘dat’, ‘hetgeen’ en ‘welk(e)’."@nl ;
+    jas:volgorde 1 .
 
 <urn:jas-ns:klasse:Rechtssubject> a skos:Concept,
         jas:Klasse ;
@@ -1630,5 +1678,5 @@
     dcterms:source "docs/wetsanalyse/wetsanalyse-rijk/H2-JAS.md" ;
     skos:prefLabel "Juridisch Analyseschema"@nl ;
     jas:jasVersie "1.0.10" ;
-    jas:vocabulaireVersie "7aa1db509f44" .
+    jas:vocabulaireVersie "0ad783586b5e" .
 

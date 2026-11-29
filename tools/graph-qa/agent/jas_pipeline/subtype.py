@@ -26,7 +26,9 @@ eerlijke "onbepaald", een verkeerd subtype is een stille fout.
 Delegatie-invulling vraagt de graaf (de bovenliggende grondslag) en blijft hier leeg. Een datum of een
 relatieve periode ('de overige dagen', 'de dagtekening van het aanslagbiljet') zegt niet eenduidig of hij een
 parameter of een variabele verbijzondert, en blijft leeg: of een moment per geval verschilt, vraagt de context. Het
-subtype *verbijzondert variabele* zet de keten dus nooit zelf; de jurist kiest het in de werkplek. Welke relaties
+subtype *verbijzondert variabele* zet de keten op één plek zelf: een termijn binnen een geaccepteerde afleidingsregel is
+het afgeleide tijdstip, dat per geval verschilt (`besluit.ontdubbel_tijd`; skill markeren-fragmentgrenzen, besluit
+eigenaar 29 nov 2026). Verder kiest de jurist het in de werkplek. Welke relaties
 een verbijzondering overneemt, zegt de relatiecatalogus (`jas_relaties.VERBIJZONDERINGEN`).
 """
 from __future__ import annotations
