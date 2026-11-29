@@ -126,7 +126,9 @@ def test_de_gebeurtenis_en_de_grondslag_op_de_ontwikkelset():
 
 
 @pytest.mark.parametrize("naam, pool, recall_nodig, juist, per_zoekvraag", [
-    ("kwijtschelding-concept", 226, 1.0, 0.87, {"a": (2, 2), "b": (3, 3), "c": (5, 5), "d": (13, 13)}),
+    # Skill naast boek (30 nov 2026): de nieuwe tijd- en voorwaarderegels uit het boek zijn ook signalen van zoekvraag b
+    # en brengen één bepaling meer in de pool; recall en juistheid blijven gelijk (pool 226 → 227).
+    ("kwijtschelding-concept", 227, 1.0, 0.87, {"a": (2, 2), "b": (3, 3), "c": (5, 5), "d": (13, 13)}),
     ("bestuurdersaansprakelijkheid-concept", 218, 0.889, 0.95, {"a": (1, 1), "b": (3, 4), "c": (3, 3), "d": (13, 14)}),
     # Ronde 2 annotatie-iteraties (29 nov 2026): de tijdregel `jas.tijd.termijn_als_referent` is ook een signaal van
     # zoekvraag b en vindt Awb 6:8 lid 1 ("De termijn vangt aan …"), in de set kern met zoekvraag b; geen uitgesloten

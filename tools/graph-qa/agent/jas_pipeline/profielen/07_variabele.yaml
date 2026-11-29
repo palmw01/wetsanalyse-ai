@@ -23,6 +23,7 @@ candidate_rules:
   - {id: jas.variabele.duur_np, status: geïmplementeerd}
   - {id: jas.variabele.tijdstip_als_waarde, status: geïmplementeerd}
   - {id: jas.variabele.toestand_als_uitvoer, status: geïmplementeerd}
+  - {id: jas.variabele.propositie_in_voorwaarde, status: geïmplementeerd}
   - {id: jas.waarde.numeriek, status: gepland}
 confusable_classes:
   - {klasse: Parameter en parameterwaarde, reden: "variabel per geval of constant voor iedereen"}

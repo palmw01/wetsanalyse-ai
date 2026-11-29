@@ -27,11 +27,13 @@ detectie:
   DELEGATION_FORMULA: {naam: "Delegatieformule", uitleg: "'Bij of krachtens … worden regels gesteld': de vaste vorm waarmee de wet een bevoegdheid delegeert."}
   MONEY_AMOUNT: {naam: "Geldbedrag", uitleg: "Een bedrag in euro's."}
   PERCENTAGE: {naam: "Percentage", uitleg: "Een percentage, in cijfers of woorden."}
+  ASSIGNED_NUMBER: {naam: "Vastgestelde waarde", uitleg: "Een getal na 'wordt vastgesteld op': de waarde van een parameter (H2:91; M01 h.6)."}
   COUNT: {naam: "Aantal", uitleg: "Een getal direct na een grens als 'ten hoogste' of 'niet meer dan'."}
   DURATION_NUMBER: {naam: "Getal in een termijn", uitleg: "Het getal in cijfers van een duur ('48' in 'binnen 48 uur'): een vaste waarde in de wettekst. De duur zelf blijft één Tijdsaanduiding die een parameter verbijzondert."}
   MULTIPLIER: {naam: "Veelvoud", uitleg: "'Tweemaal', 'het drievoudige': een vermenigvuldiging."}
   COMPARISON: {naam: "Vergelijking", uitleg: "'Meer bedraagt dan', 'ten minste', 'niet meer dan': een vergelijkende operator."}
   ARITHMETIC: {naam: "Rekenkundige bewerking", uitleg: "'Vermeerderd met', 'verminderd met', 'de som van': een rekenkundige operator."}
+  ARITHMETIC_EXCLUSION: {naam: "Uitzondering in een berekening", uitleg: "'Met uitzondering van' of 'wordt niet in aanmerking genomen' in een berekening: een aftrekking (M01 h.6)."}
   LOGICAL: {naam: "Logische verbinding", uitleg: "'Dan wel', 'en', 'of' tussen voorwaarden, of 'in ieder geval' vóór een opsomming: een logische operator."}
   VALUE_EQUATION: {naam: "Gelijkstelling", uitleg: "'Is gesteld op', 'valt op', 'vervalt op' gevolgd door een waarde of dag: een grootheid krijgt een waarde. Ook een afleiding is mogelijk."}
   VALUE_INEQUALITY: {naam: "Ongelijkheid", uitleg: "'Valt op een andere dag dan': twee waarden of momenten worden vergeleken en verschillen."}
@@ -43,6 +45,7 @@ detectie:
   RELATIVE_PRONOUN_OBJECT: {naam: "Betrekkelijk voornaamwoord voor een voorwerp", uitleg: "'Hetgeen' of 'datgene wat' wijst een voorwerp aan (H2:37)."}
   DELEGATION_DESIGNATION: {naam: "Aan te wijzen bij regeling", uitleg: "Lagere regelgeving moet gevallen of bedragen aanwijzen of bepalen."}
   DELEGATION_ASSIGNMENT: {naam: "Vastgesteld bij regeling", uitleg: "Lagere regelgeving stelt iets vast zonder dat er 'regels gesteld' staat ('wordt vastgesteld bij regeling van Onze Minister', 'het door Onze Minister vastgestelde bedrag'): ook een delegatie (M01 h.4 §14)."}
+  DELEGATED_VALUE: {naam: "Bij regeling vastgestelde waarde", uitleg: "'Het door Onze Minister … vastgestelde bedrag': een delegatiebevoegdheid en tegelijk een parameter (M01 h.4 §14, h.6)."}
   DELEGATION_FILLING: {naam: "Aanwijzing op grond van een wet", uitleg: "Deze bepaling wijst aan wat de hogere regeling aan haar overliet."}
   APPLICABILITY_RULE: {naam: "Toepasselijkheidsregel", uitleg: "'Is (niet / overeenkomstig) van toepassing', 'geldt voor': de bepaling zegt welke regel geldt, een beslisregel; de verwezen bepaling is het doel van de relatie toepassing."}
   LEGAL_EQUATION: {naam: "Gelijkstelling", uitleg: "De bepaling stelt het een met het ander gelijk: geldt als, wordt aangemerkt als."}
@@ -54,14 +57,19 @@ detectie:
   TEMPORAL_RELATIVE_PERIOD: {naam: "Relatieve periode", uitleg: "Een periode ten opzichte van iets anders: 'de eerste veertien dagen'."}
   TEMPORAL_PERIOD_NOUN: {naam: "Periodewoord", uitleg: "Een woord dat een periode aanduidt: kalenderjaar, berekeningsjaar, tijdvak."}
   TEMPORAL_REFERENCE_POINT: {naam: "Peilmoment", uitleg: "Een omschrijving die een datum beschrijft: het einde van het kalenderjaar, de eerste maandag van de maand (H2:109; M01 h.4 §12)."}
+  TEMPORAL_AGE: {naam: "Leeftijd als tijdstip", uitleg: "Een leeftijd die iemand bereikt, is het moment waarop dat gebeurt (M01 h.4 §12)."}
+  TEMPORAL_EQUATED: {naam: "Geldt als tijdstip", uitleg: "Wat als tijdstip, dag of datum geldt, is zelf een tijdsaanduiding (M01 h.7, Awb 2:11)."}
   TEMPORAL_PERIOD_OF: {naam: "Periode van", uitleg: "'De periode van drie jaren': een benoemde periode."}
   TEMPORAL_TERM: {naam: "Termijn als referent", uitleg: "'De termijn, bedoeld in het eerste lid', 'gedurende de genoemde termijn': een tijdvak waarvan de duur elders staat; een Tijdsaanduiding, geen variabele."}
   TEMPORAL_DEADLINE: {naam: "Uiterste moment", uitleg: "'Uiterlijk bij de bekendmaking van …': het laatste moment, bepaald door een gebeurtenis; een Tijdsaanduiding."}
   TEMPORAL_MOMENT: {naam: "Tijdstip", uitleg: "'Het tijdstip waarop …': een moment dat door een gebeurtenis wordt bepaald."}
   TEMPORAL_ADVERB: {naam: "Tijdsbijwoord", uitleg: "'Spoedig', 'onverwijld': een bijwoord van tijd."}
   CONDITIONAL_CLAUSE: {naam: "Voorwaardelijke bijzin", uitleg: "Een bijzin met 'indien', 'als', 'tenzij', 'mits' of 'voor zover'."}
+  CONDITION_PROPOSITION: {naam: "Propositie in een voorwaarde", uitleg: "Wat de voorwaardelijke bijzin stelt, zonder het voegwoord: een ja/nee-variabele ('een vormvoorschrift zich daartegen verzet') of een handeling als rechtsfeit ('een bericht elektronisch verzendt'); M01 h.7."}
   CONDITIONAL_FORMULA: {naam: "Vaste voorwaardeformule", uitleg: "'Met dien verstande dat', 'met uitzondering van': een vaste inleiding van een voorwaarde."}
   CONDITIONAL_ADVERB: {naam: "Voorwaardelijk bijwoord", uitleg: "Een bijwoord dat een voorwaarde stelt, zoals 'schriftelijk'."}
+  CONDITION_BOUND: {naam: "Minimum of maximum als eis", uitleg: "'Ten minste op nihil gesteld': de begrenzing geldt alleen als het bedrag daaronder of daarboven ligt (M01 h.6, Zvw 43 lid 3)."}
+  ENUMERATED_REQUIREMENT: {naam: "Eis in een opsomming", uitleg: "Onder 'bevat ten minste:' is elk onderdeel een eis, en dus een voorwaarde (M01 h.4 §5, Awb 6:5)."}
   CAUSAL_PHRASE: {naam: "Oorzaak", uitleg: "'Wegens', 'ten gevolge van': een oorzaak die een voorwaarde of rechtsfeit kan zijn."}
   # structuur (detectoren/structuur.py)
   DEFINITION_ITEM: {naam: "Begripsbepaling (onderdeel)", uitleg: "Een onderdeel van een begripsbepalingenartikel: 'a. X: …'."}

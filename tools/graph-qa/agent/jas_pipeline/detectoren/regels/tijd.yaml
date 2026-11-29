@@ -61,44 +61,81 @@
     negatief: [{tekst: "het jaarverslag", span: "het jaar"}]
     rand: [{tekst: "in dat jaar.", span: "in dat jaar"}]
     overlap: [{tekst: "in het berekeningsjaar en in dat jaar", spans: ["in het berekeningsjaar", "in dat jaar"]}]
-# Een peilmoment (M01 h.4 §12, art. 8.17 Wet IB 2001: 'bij het einde van het kalenderjaar'; H2:109 'de eerste maandag
-# van de maand'): een omschrijving die een datum beschrijft. Alleen bij een periodenaam; 'het einde van de
-# belastingplicht' hangt van het subject af en blijft aan het oordeel over de context.
+# Een peilmoment (M01 h.4 §12, art. 8.17 Wet IB 2001: 'bij het einde van het kalenderjaar', en 'bij het einde van de
+# belastingplicht'; H2:109 'de eerste maandag van de maand'): een omschrijving die een datum beschrijft. Het einde of
+# begin van iets anders dan een periode ('de belastingplicht') is evengoed een moment; of het per geval verschilt,
+# beslist de context (subtype leeg).
 - id: jas.tijd.peilmoment
   klassen: [Tijdsaanduiding]
   code: TEMPORAL_REFERENCE_POINT
   bewijs: zwak
   bron: "H2:109"
-  versie: 1
-  patroon: '\b(?:het|de)\s+(?:einde|begin|aanvang|(?:eerste|tweede|derde|vierde|laatste)\s+(?:dag|werkdag|maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag))\s+van\s+(?:het|de|dat|dit|elk|iedere?)\s+{PERIODENAAM}\b'
+  versie: 2
+  patroon: '\b(?:(?:het|de)\s+(?:(?:eerste|tweede|derde|vierde|laatste)\s+(?:dag|werkdag|maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag))\s+van\s+(?:het|de|dat|dit|elk|iedere?)\s+{PERIODENAAM}|het\s+(?:einde|begin)\s+van\s+(?:het|de|dat|dit|zijn|haar)\s+(?:[\w-]+\s+)?[\w-]+?(?:plicht|verzekering|dienstbetrekking|huwelijk|partnerschap|{PERIODENAAM}))\b'
   tests:
-    positief: [{tekst: "de ouderenkorting geldt bij het einde van het kalenderjaar", span: "het einde van het kalenderjaar"}]
-    negatief: [{tekst: "bij het einde van de belastingplicht", span: "het einde van de belastingplicht"}]
+    positief: [{tekst: "de ouderenkorting geldt bij het einde van het kalenderjaar", span: "het einde van het kalenderjaar"},
+               {tekst: "bij het einde van de belastingplicht", span: "het einde van de belastingplicht"}]
+    negatief: [{tekst: "Aan het einde van de zin staat een punt.", span: "het einde van de zin"}]
     rand: [{tekst: "De vergadering is op de eerste maandag van de maand.", span: "de eerste maandag van de maand"}]
     overlap: [{tekst: "bij het einde van het kalenderjaar", spans: ["het einde van het kalenderjaar", "het kalenderjaar"]}]
+# Een leeftijd die iemand bereikt is een tijdstip (M01 h.4 §12, BW 1:395a: 'die de leeftijd van een en twintig jaren
+# niet hebben bereikt'; Wet IB 2001 art. 8.17: 'de pensioengerechtigde leeftijd … heeft bereikt'). Alleen met 'bereik…'
+# verderop in het segment; zonder dat is een leeftijd een kenmerk (EIGENSCHAP, naamwoordgroep).
+- id: jas.tijd.leeftijd
+  klassen: [Tijdsaanduiding]
+  code: TEMPORAL_AGE
+  bewijs: zwak
+  bron: "H2:107"
+  versie: 1
+  patroon: '\bde\s+(?:[\w-]+\s+)?leeftijd(?:\s+van\s+{TELWOORD}\s+(?:jaar|jaren))?\b(?=[^.;:]*\bbereik)'
+  tests:
+    positief: [{tekst: "kinderen die de leeftijd van een en twintig jaren niet hebben bereikt", span: "de leeftijd van een en twintig jaren"}]
+    negatief: [{tekst: "De leeftijd van de aanvrager staat op het formulier.", span: "De leeftijd van de aanvrager"}]
+    rand: [{tekst: "die de pensioengerechtigde leeftijd heeft bereikt", span: "de pensioengerechtigde leeftijd"}]
+    overlap: [{tekst: "die de leeftijd van 18 jaar heeft bereikt", spans: ["de leeftijd van 18 jaar", "18 jaar"]}]
+# Wat als tijdstip geldt, is zelf een tijdsaanduiding: 'De tweede verzending van een bericht … geldt als tijdstip waarop
+# het bericht is verzonden' (Awb 2:11 lid 3; M01 h.7: een variabele in de vorm van een tijdsaanduiding).
+- id: jas.tijd.geldt_als_tijdstip
+  klassen: [Tijdsaanduiding]
+  code: TEMPORAL_EQUATED
+  bewijs: zwak
+  bron: "H2:107"
+  versie: 1
+  bereik: segment
+  niet_binnen: []
+  patroon: '[^.;:]+?(?=\s+(?:geldt|gelden)\s+als\s+(?:het\s+|de\s+)?(?:tijdstip|dag|datum|moment)\b)'
+  tests:
+    positief: [{tekst: "De tweede verzending van een bericht geldt als tijdstip waarop het bericht is verzonden.", span: "De tweede verzending van een bericht"}]
+    negatief: [{tekst: "De tweede verzending geldt als nieuw bericht.", span: "De tweede verzending"}]
+    rand: [{tekst: "De dag van ontvangst geldt als de dag van betaling.", span: "De dag van ontvangst"}]
+    overlap: [{tekst: "De ontvangst geldt als het tijdstip van betaling; de verzending geldt als dag van indiening.", spans: ["De ontvangst", "de verzending"]}]
 - id: jas.tijd.periode_van
   klassen: [Tijdsaanduiding]
   code: TEMPORAL_PERIOD_OF
   bewijs: sterk
   bron: "H2:109"
-  versie: 2
-  patroon: '\b(?:de|een)\s+(?:periode|termijn)\s+van\s+{TELWOORD}\s+{PERIODE}\b'
+  # 3: ook een samenstelling op -tijd, -termijn, -duur of -periode ('een wachttijd van 104 weken', WIA 23; M01 h.4 §9)
+  versie: 3
+  patroon: '\b(?:de|een)\s+[\w-]*(?:periode|termijn|tijd|duur)\s+van\s+{TELWOORD}\s+{PERIODE}\b'
   tests:
     positief: [{tekst: "dat de periode van drie jaren wordt geacht in te gaan", span: "de periode van drie jaren"}]
     negatief: [{tekst: "de periode waarin", span: "de periode waarin"}]
-    rand: [{tekst: "een termijn van 6 weken", span: "een termijn van 6 weken"}]
+    rand: [{tekst: "een termijn van 6 weken", span: "een termijn van 6 weken"},
+           {tekst: "geldt voor hem een wachttijd van 104 weken", span: "een wachttijd van 104 weken"}]
     overlap: [{tekst: "een termijn van zes weken", spans: ["een termijn van zes weken", "zes weken"]}]
 - id: jas.tijd.tijdstip
   klassen: [Tijdsaanduiding]
   code: TEMPORAL_MOMENT
   bewijs: sterk
   bron: "H2:109"
-  versie: 1
-  patroon: '\bhet\s+tijdstip\s+(?:waarop|van)\s+[^,.;:]+'
+  # 2: ook zonder lidwoord na 'als' ('geldt als tijdstip waarop het bericht is verzonden', Awb 2:11 lid 3; M01 h.7)
+  versie: 2
+  patroon: '(?:\bhet\s+|(?<=\bals\s))tijdstip\s+(?:waarop|van)\s+[^,.;:]+'
   tests:
     positief: [{tekst: "wordt geacht in te gaan op het tijdstip waarop het lichaam in gebreke is.", span: "het tijdstip waarop het lichaam in gebreke is"}]
     negatief: [{tekst: "op enig moment", span: "enig moment"}]
-    rand: [{tekst: "het tijdstip van ontvangst", span: "het tijdstip van ontvangst"}]
+    rand: [{tekst: "het tijdstip van ontvangst", span: "het tijdstip van ontvangst"},
+           {tekst: "De verzending geldt als tijdstip waarop het bericht is verzonden.", span: "tijdstip waarop het bericht is verzonden"}]
     overlap: [{tekst: "het tijdstip waarop de termijn van zes weken eindigt", spans: ["het tijdstip waarop de termijn van zes weken eindigt", "zes weken"]}]
 # Een termijn als referent ('de termijn, bedoeld in het eerste lid', 'gedurende de in artikel 137d, tweede lid, genoemde
 # termijn'): een tijdvak, ook als de duur elders staat (H2:107; ronde 2 annotatie-iteraties: in Awir 16 lid 3 werd

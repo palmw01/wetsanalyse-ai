@@ -16,13 +16,14 @@
   code: PERCENTAGE
   bewijs: zwak
   bron: "H2:91"
-  versie: 2
-  patroon: '\b(?:\d+(?:,\d+)?\s?%|(?:\d+(?:,\d+)?|{TELWOORD})\s+procent)'
+  # 3: ook 'percent' ('een fijnstoftoeslag van 19 percent', MRB 23 lid 4; M01 h.4 §7)
+  versie: 3
+  patroon: '\b(?:\d+(?:,\d+)?\s?%|(?:\d+(?:,\d+)?|{TELWOORD})\s+p(?:ro|er)cent)'
   tests:
     positief: [{tekst: "vijftig procent van het berekende bedrag", span: "vijftig procent"},
                {tekst: "vijfentwintig procent van de schuld", span: "vijfentwintig procent"}]
     negatief: [{tekst: "procentueel", span: "procent"}]
-    rand: [{tekst: "tegen 5,25%", span: "5,25%"}]
+    rand: [{tekst: "tegen 5,25%", span: "5,25%"}, {tekst: "een toeslag van 19 percent van dat bedrag", span: "19 percent"}]
     overlap: [{tekst: "20% of vijftig procent", spans: ["20%", "vijftig procent"]}]
 - id: jas.waarde.aantal
   klassen: [Parameter en parameterwaarde, Variabele en variabelewaarde]
@@ -68,3 +69,18 @@
     negatief: [{tekst: "tweemaandelijks", span: "twee"}]
     rand: [{tekst: "Driemaal.", span: "Driemaal"}]
     overlap: [{tekst: "tweemaal of driemaal", spans: ["tweemaal", "driemaal"]}]
+# Een kaal getal dat een vastgestelde waarde is: 'wordt vastgesteld op 6,70' (Rzv 5.4; M01 h.4 §9 en h.6). Een
+# parameterwaarde; het percentage of bedrag zelf staat in de regel ervoor.
+- id: jas.waarde.vastgesteld_op
+  klassen: [Parameter en parameterwaarde]
+  code: ASSIGNED_NUMBER
+  bewijs: zwak
+  bron: "H2:91"
+  versie: 1
+  patroon: '(?<![\d.,€])\d+(?:[.,]\d+)*(?![\d%])(?!\s*(?:%|procent\b|percent\b))'
+  alleen_na: '\b(?:gesteld|vastgesteld|bepaald)\s+op\s+'
+  tests:
+    positief: [{tekst: "Het percentage wordt vastgesteld op 6,70.", span: "6,70"}]
+    negatief: [{tekst: "Het percentage wordt vastgesteld in artikel 6.", span: "6"}]
+    rand: [{tekst: "De rente wordt gesteld op 4.", span: "4"}]
+    overlap: [{tekst: "wordt vastgesteld op 5,45 en op 6,70", spans: ["5,45"]}]

@@ -21,8 +21,8 @@ def _grenzen(kandidaten) -> set[str]:
     return {k.span.tekst for k in kandidaten} | {o.span.tekst for k in kandidaten for o in k.span_options}
 
 
-def _van_regel(regel, tekst):
-    bron = BronTekst.van_tekst("urn:test", tekst)
+def _van_regel(regel, tekst, context=""):
+    bron = BronTekst.van_tekst("urn:test", tekst, context=context)
     return RegelDetector(regel.detector, (regel,)).detecteer(bron).kandidaten
 
 
@@ -34,20 +34,20 @@ def test_elke_regel_heeft_de_vier_testsoorten(regel):
 @pytest.mark.parametrize("regel,geval", [(r, g) for r in REGELS for c in ("positief", "rand") for g in r.tests.get(c, [])],
                          ids=lambda x: getattr(x, "id", None) or x.get("span", ""))
 def test_positief_en_rand(regel, geval):
-    assert geval["span"] in _grenzen(_van_regel(regel, geval["tekst"]))
+    assert geval["span"] in _grenzen(_van_regel(regel, geval["tekst"], geval.get("context", "")))
 
 
 @pytest.mark.parametrize("regel,geval", [(r, g) for r in REGELS for g in r.tests.get("negatief", [])],
                          ids=lambda x: getattr(x, "id", None) or x.get("tekst", ""))
 def test_negatief_vuurt_niet(regel, geval):
-    assert _van_regel(regel, geval["tekst"]) == ()
+    assert _van_regel(regel, geval["tekst"], geval.get("context", "")) == ()
 
 
 @pytest.mark.parametrize("regel,geval", [(r, g) for r in REGELS for g in r.tests.get("overlap", [])],
                          ids=lambda x: getattr(x, "id", None) or x.get("tekst", ""))
 def test_overlap_laat_elke_kandidaat_bestaan(regel, geval):
     """Overlappende of geneste kandidaten verdringen elkaar niet – ook niet over detectoren heen."""
-    alle = kandidaten_van(detecteer_alles(BronTekst.van_tekst("urn:test", geval["tekst"])))
+    alle = kandidaten_van(detecteer_alles(BronTekst.van_tekst("urn:test", geval["tekst"], context=geval.get("context", ""))))
     assert set(geval["spans"]) <= _grenzen(alle)
 
 
