@@ -536,7 +536,9 @@ class ToestandParser:
             if kind.tag == "al":
                 # Een lege `<al/>` ná de lijst (Rv art. 1020 lid 4, Fw art. 212d lid 2) is geen tekst: een slottekst
                 # zonder inhoud werd een bronnode zonder tekst en zonder kinderen (37 op acceptatie, 29 nov 2026).
-                if len(kind) or _tekst_zonder_noot(kind).strip():
+                # Inhoud is leesbare tekst (zonder noten) of iets dat zelf inhoud is: een afbeelding of tabel. Een leeg
+                # opmaakelement (`<al><nadruk/></al>`) of alleen een noot telt niet.
+                if _tekst_zonder_noot(kind).strip() or kind.xpath(".//illustratie | .//table"):
                     reeks.append(kind)
                 continue
             sluit_reeks()

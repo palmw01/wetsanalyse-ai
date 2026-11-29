@@ -58,6 +58,23 @@ describe("bediening", () => {
     expect(zoekKnopen(benoemd, "artikel", 2)).toEqual(zoekKnopen(benoemd, "artikel").slice(0, 2));
   });
 
+  it("een reeks in de naam gaat vóór losse woorden, een cijfer past alleen in de naam, de eigen wet eerst", () => {
+    const UR = "urn:bwb:BWBR0004772";
+    const benoemd = bouwModel([samenhang([
+      knoop(LAW, "regeling", { label: "Invorderingswet 1990", bwb_id: "BWBR0004770" }),
+      knoop(UR, "regeling", { label: "Uitvoeringsregeling Invorderingswet 1990", bwb_id: "BWBR0004772" }),
+      knoop(`${UR}:artikel:9`, "artikel", { label: "Artikel 9", bwb_id: "BWBR0004772" }),
+      knoop(ART, "artikel", { label: "Artikel 9", bwb_id: "BWBR0004770" }),
+      knoop(`${LAW}:artikel:1`, "artikel", { label: "Artikel 1", bwb_id: "BWBR0004770" }),
+      knoop(`${LAW}:artikel:90`, "artikel", { label: "Artikel 90", bwb_id: "BWBR0004770" }),
+      knoop(`${LAW}:artikel:2:lid:1`, "lid", { lid: "1", artikel: "2", bwb_id: "BWBR0004770" }),
+      knoop(`${LAW}:artikel:9:lid:2`, "lid", { lid: "2", artikel: "9", bwb_id: "BWBR0004770" })])]);
+    const iw9 = zoekKnopen(benoemd, "invorderingswet artikel 9");
+    expect(iw9.slice(0, 3)).toEqual([ART, `${UR}:artikel:9`, `${LAW}:artikel:90`]);
+    expect(iw9).not.toContain(`${LAW}:artikel:1`);
+    expect(zoekKnopen(benoemd, "lid 2")[0]).toBe(`${LAW}:artikel:9:lid:2`);
+  });
+
   it("groepeert relaties per soort en richting", () => {
     expect(relatieGroepen(g, L2).map((x) => x.naam)).toEqual(["Onderdeel van", "Verwijst naar"]);
     const lid1 = relatieGroepen(g, L1);
