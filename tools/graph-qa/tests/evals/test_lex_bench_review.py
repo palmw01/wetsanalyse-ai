@@ -176,7 +176,9 @@ class _Graaf:
         pass
 
 
-def test_opnemen_vraagt_alleen_het_dossier_en_overschrijft_niets(tmp_path):
+def test_opnemen_vraagt_alleen_het_dossier_en_overschrijft_niets(tmp_path, caplog):
+    import logging
+    caplog.set_level(logging.WARNING)
     s, opname = _set_en_opname()
     graaf, uit = _Graaf(opname), tmp_path / "meet" / "graafantwoorden.json"
     aantal = rv.neem_op(s, uit, graaf)
@@ -184,7 +186,14 @@ def test_opnemen_vraagt_alleen_het_dossier_en_overschrijft_niets(tmp_path):
     # De verwachting doet er voor de queries niet toe: met de hele set komen precies dezelfde.
     met = _Graaf(opname)
     from eval.bronselectie_eval import ROUTES, meet_intake
-    meet_intake(met, s, {lb.ROUTE_L1: ROUTES[lb.ROUTE_L1]})
+    r_met = meet_intake(met, s, {lb.ROUTE_L1: ROUTES[lb.ROUTE_L1]})
+    if set(met.gezien) != set(graaf.gezien):  # DIAGNOSE (tijdelijk)
+        import traceback
+        meldingen = [(r.getMessage(), getattr(r, "methode", ""), "".join(traceback.format_exception(*r.exc_info))[-1500:]
+                      if r.exc_info else "") for r in caplog.records]
+        print("DIAGNOSE meldingen:", meldingen)
+        print("DIAGNOSE aantallen:", len(set(graaf.gezien)), len(set(met.gezien)))
+        print("DIAGNOSE r_met:", json.dumps(r_met, default=str, ensure_ascii=False)[:4000])
     assert set(met.gezien) == set(graaf.gezien)
     # Met de nieuwe opname geeft L1 hetzelfde als met de opname van de set.
     tv = _als_team(s)
