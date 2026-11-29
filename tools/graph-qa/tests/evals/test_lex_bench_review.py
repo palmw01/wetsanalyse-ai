@@ -176,15 +176,40 @@ class _Graaf:
         pass
 
 
+def _raises(fn):
+    """DIAGNOSE (tijdelijk): elke exception die in agent/ of eval/ wordt opgegooid, met plek; het gedrag blijft gelijk."""
+    import sys
+    gezien, mon, tool = [], sys.monitoring, 4
+
+    def bij(code, offset, exc):
+        if "/agent/" in code.co_filename or "/eval/" in code.co_filename:
+            gezien.append((code.co_filename.split("graph-qa/")[-1], code.co_name, type(exc).__name__, str(exc)[:200]))
+    mon.use_tool_id(tool, "diagnose")
+    mon.register_callback(tool, mon.events.RAISE, bij)
+    mon.set_events(tool, mon.events.RAISE)
+    try:
+        uit = fn()
+    finally:
+        mon.set_events(tool, 0)
+        mon.register_callback(tool, mon.events.RAISE, None)
+        mon.free_tool_id(tool)
+    return uit, gezien
+
+
 def test_opnemen_vraagt_alleen_het_dossier_en_overschrijft_niets(tmp_path):
     s, opname = _set_en_opname()
     graaf, uit = _Graaf(opname), tmp_path / "meet" / "graafantwoorden.json"
-    aantal = rv.neem_op(s, uit, graaf)
+    aantal, fouten_op = _raises(lambda: rv.neem_op(s, uit, graaf))
     assert aantal == len(set(graaf.gezien)) > 0
     # De verwachting doet er voor de queries niet toe: met de hele set komen precies dezelfde.
     met = _Graaf(opname)
     from eval.bronselectie_eval import ROUTES, meet_intake
-    meet_intake(met, s, {lb.ROUTE_L1: ROUTES[lb.ROUTE_L1]})
+    _, fouten_met = _raises(lambda: meet_intake(met, s, {lb.ROUTE_L1: ROUTES[lb.ROUTE_L1]}))
+    if set(met.gezien) != set(graaf.gezien):  # DIAGNOSE (tijdelijk)
+        from collections import Counter
+        print("DIAGNOSE aantallen:", len(set(graaf.gezien)), len(set(met.gezien)))
+        print("DIAGNOSE fouten neem_op:", Counter(fouten_op).most_common(15))
+        print("DIAGNOSE fouten meet_intake:", Counter(fouten_met).most_common(15))
     assert set(met.gezien) == set(graaf.gezien)
     # Met de nieuwe opname geeft L1 hetzelfde als met de opname van de set.
     tv = _als_team(s)
