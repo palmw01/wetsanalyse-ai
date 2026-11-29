@@ -165,7 +165,7 @@ een soort alleen als de tekst haar draagt; een markering krijgt er geen eigen la
   is, staat vaak in een andere bepaling: één passage zonder sanctie maakt een verplichting niet zwak.
 - *Bevoegdheid tegenover gehoudenheid* — de ene partij kan een rechtshandeling verrichten, de andere is daaraan
   onderworpen. *Gebonden*: de bevoegdheid moet worden uitgeoefend als aan de voorwaarden is voldaan; te herkennen aan
-  de tegenwoordige tijd ("kent toe", "neemt het besluit"). *Discretionair*: er is ruimte om haar wel of niet uit te
+  de tegenwoordige tijd ("kent toe", "neemt het besluit") of aan een werkwoord als "moeten". *Discretionair*: er is ruimte om haar wel of niet uit te
   oefenen, of om af te wegen; te herkennen aan "kan", "naar zijn oordeel", "naar zijn mening" (M01 h.4 §4.2.2).
 - *Immuniteit tegenover geen bevoegdheid* — een partij is gevrijwaard van de bevoegdheid van een ander. Lastig te
   onderscheiden van een bevoegdheid onder een voorwaarde: een termijn waarna een bevoegdheid vervalt, is een voorwaarde
@@ -290,6 +290,10 @@ onvolledig. Wat zij vergelijkt, is haar invoer. In de catalogus: `voorwaarde`, `
   erin. Een losse eis is alleen een voorwaarde.
 - *Brondefinitie* — een definitie bevat vaak eisen ("voor zover …"). Het geheel is de brondefinitie; de eis daarin kan
   een eigen markering Voorwaarde krijgen.
+- *Tijdsaanduiding* — een voorwaarde kan op een tijdsverloop slaan: een handeling moet binnen een termijn plaatsvinden om
+  rechtsgevolg te hebben, of een bevoegdheid vervalt na een termijn (M01 h.4 §4.2.2 *Voorwaarden*; §3 bij Awb 3:18 en AWR
+  11). De termijn blijft een Tijdsaanduiding; stelt de tekst haar als eis, dan kan het zinsdeel daarnaast een Voorwaarde
+  zijn.
 
 ---
 
@@ -323,6 +327,12 @@ iemand of iets tot een groep hoort: ook dat is een afleidingsregel, met een rech
 Een afleidingsregel kan de uitkomst van een andere regel nodig hebben (eerst het dagloon, dan de uitkering). Signaleer
 dat bij de samenhang: de invoer van deze regel is de uitvoer van een andere bepaling. Het uitwerken van die keten hoort
 bij het opstellen van regels (activiteit 3b).
+
+**Andere vormen** (M01 h.3 stap 3a, h.6 en h.7) — Ook een begrenzing is een afleiding: "wordt ten minste op nihil
+gesteld" en "wordt tot geen hoger bedrag in aanmerking genomen dan" leveren elk een eigen uitkomst (het bedrag na de
+nihilstelling, het bedrag na de maximumstelling). En een tijdstip kan worden afgeleid: "geldt als tijdstip" of "is
+invorderbaar zes weken na de dagtekening" bepaalt een tijdstip uit andere waarden. Dan is de duur ("zes weken") invoer
+en het woord "na" de operator (zie §10, *Verbijzondering*).
 
 **Samenhang** (M01 h.4 §6, *Relatie met andere klassen*) — Een afleidingsregel heeft altijd precies één uitvoer (een
 variabele, rechtssubject of rechtsobject), en invoer, operatoren en vaak voorwaarden. In de catalogus: `uitvoer`,
@@ -433,7 +443,8 @@ catalogus: `invoer`, `waarde`, `tijd`.
   de specifiekere klasse: de tijds- of plaatsaanduiding (H2:107, H2:116). De parameter gaat daarbij niet verloren: de
   tijdsaanduiding verbijzondert hem. Een duur als "zes weken" is één element Tijdsaanduiding met het subtype
   *verbijzondert parameter*, niet nog eens een Parameter; een los getal in cijfers erin (de "48" in "binnen 48 uur")
-  is een geneste parameterwaarde.
+  is een geneste parameterwaarde. Binnen een afleidingsregel is de duur een vaste waarde van de regel (H2:71) en dus een
+  eigen element, als Tijdsaanduiding, niet als Parameter.
 - *Operator* — "tweemaal" en "de helft van" drukken een bewerking uit: de operator. Het getal daarin is geen eigen
   parameter, tenzij de tekst het als waarde vastlegt.
 
@@ -485,7 +496,11 @@ catalogus: `operator_in`, `operand`.
   uitdrukkingswijzen (H2:73, H2:100), en de bron geeft geen voorrang. Werkafspraak: de afleidingsregel is de regel als
   geheel, de operator het woord dat daarbinnen verbindt; beide markeren mag.
 - *Voorwaarde* — de vergelijking is de operator, de hele eis de voorwaarde. Een voegwoord dat een voorwaarde inleidt
-  ("indien", "tenzij") is geen operator; "en" tussen twee woorden van één naamwoordgroep ook niet.
+  ("indien", "tenzij") is geen operator; "en" tussen twee woorden van één naamwoordgroep ook niet. "Met uitzondering
+  van" is in een berekening wel een operator: het boek maakt er een aftrekking van ("min"), net als van "wordt niet in
+  aanmerking genomen" (M01 h.6). Buiten een berekening blijft het een signaal van een voorwaarde (H2:64).
+- *Tijdsaanduiding* — in een regel die een tijdstip afleidt, is het woord dat de duur bij het startmoment telt ("na",
+  "voor", "later") de operator; de duur zelf is een Tijdsaanduiding, geen operator.
 
 ---
 
@@ -528,6 +543,12 @@ rechtsbetrekking of rechtsfeit verschillen, dan een variabele.
 - Een **duur of hoeveelheid** in de tijdsaanduiding ('zes weken', 'één maand', 'binnen 48 uur') is
   één element Tijdsaanduiding met het subtype **verbijzondert parameter**: een termijn is voor iedereen gelijk. Markeer
   dezelfde formulering niet nog eens als Parameter.
+- **Begrenst de termijn een handeling, recht of plicht** ('binnen een termijn van ten minste een maand na het
+  uitnodigen', art. 9 AWR), dan is de hele termijn één Tijdsaanduiding en krijgt de duur geen eigen element. **Leidt de
+  zin uit de termijn een tijdstip af** ('is invorderbaar zes weken na de dagtekening'), dan is er een Afleidingsregel
+  (H2:71; M01 h.7, de tijdstippen in Awb 2:11 en 2:19). Daarin is de duur ('zes weken') een eigen Tijdsaanduiding met
+  *verbijzondert parameter*, invoer van de regel en operand van de operator ('na'), en de hele termijn het afgeleide
+  tijdstip, met *verbijzondert variabele*: het verschilt per geval. Besluit van de eigenaar, 29 nov 2026.
 - Een **vaste datum of peildatum** ('1 september 2009', 'het einde van het kalenderjaar') verbijzondert ook een
   **parameter**: zij is voor ieder geval dezelfde. Het boek noemt zo'n datum een tijdsaanduiding als parameterwaarde
   (M01 h.4 §12, de voorbeelden bij art. 23 Wet MRB 1994 en art. 8.17 Wet IB 2001).
@@ -676,9 +697,10 @@ specifiek onderdeel gelden** — een hoofdstuk, paragraaf of zelfs één artikel
 
 **Uit de JAS-tabel** (rij 16) — "In de wetgeving opgenomen definitie."
 
-> *Eigen toevoeging, niet uit de bron:* de aanhef luidt in de praktijk vaak "In deze wet wordt
-> verstaan onder…". `H2-JAS.md` noemt die formulering niet; gebruik hem als herkenningshulp, niet
-> als bronformulering.
+> *Uit het boek, niet uit H2:* de aanhef luidt vaak "In deze wet (en de daarop berustende bepalingen) wordt
+> verstaan onder…". `H2-JAS.md` noemt die formulering niet; de voorbeelden in het boek hebben haar allemaal (M01 h.4
+> §16). Een brondefinitie kan een term ook uitbreiden: "onder X wordt mede verstaan …" (M01 h.4 §16, het pleegkind in
+> de Wet IB 2001).
 
 **Twee valkuilen**
 
