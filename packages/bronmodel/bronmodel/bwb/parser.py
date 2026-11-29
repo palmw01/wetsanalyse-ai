@@ -534,7 +534,10 @@ class ToestandParser:
         # lichaamstekst sluit `li` uit, dus anders viel hij weg.
         for kind in element.xpath(f"./lijst | ./al-groep/lijst | ./{_TEKSTDIVISIE}/lijst | ./{_SLOT_AL}"):
             if kind.tag == "al":
-                reeks.append(kind)
+                # Een lege `<al/>` ná de lijst (Rv art. 1020 lid 4, Fw art. 212d lid 2) is geen tekst: een slottekst
+                # zonder inhoud werd een bronnode zonder tekst en zonder kinderen (37 op acceptatie, 29 nov 2026).
+                if len(kind) or _tekst_zonder_noot(kind).strip():
+                    reeks.append(kind)
                 continue
             sluit_reeks()
             for li in kind.findall("li"):
