@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Samenhang, SamenhangKnoop, SamenhangRelatie } from "@/lib/samenhang";
-import { layoutSleutel, leesLayout, naarReeksen, uitReeksen } from "./cache";
-import { berekenLayout, layoutSterrenstel, plaatsAnnotaties, startposities, structuurVan, type Posities } from "./layout";
+import { layoutSleutel, leesLayouts, naarReeksen, uitReeksen } from "./cache";
+import { berekenLayout, layoutSterrenstel, plaatsAnnotaties, startposities, structuurVan, verdeel, type Posities } from "./layout";
 import { bouwModel, type GraafBron } from "./model";
 import { proefgraaf } from "./proefgraaf";
 import { layoutVoor } from "./rekenaar";
@@ -93,6 +93,20 @@ describe("layout", () => {
     expect(na.has(`${A10}:lid:1`)).toBe(true);
   });
 
+  it("verdeelt per regeling: een randbepaling hoort bij de boom die naar haar verwijst", () => {
+    const s = structuurVan(bouwModel([BRON]));
+    const delen = verdeel(s);
+    expect(delen.flatMap((d) => d.knopen.map((k) => k.id)).sort()).toEqual(s.knopen.map((k) => k.id).sort());
+    const vanIW = delen.find((d) => d.knopen.some((k) => k.id === IW))!;
+    expect(vanIW.knopen.some((k) => k.id === AWB)).toBe(true);
+    expect(delen.map((d) => d.knopen.length)).toEqual([...delen.map((d) => d.knopen.length)].sort((a, b) => b - a));
+    // Een relatie tussen twee delen telt in geen van beide mee: elk deel is los te leggen.
+    for (const d of delen) {
+      const ids = new Set(d.knopen.map((k) => k.id));
+      expect(d.relaties.every((r) => ids.has(r.bron) && ids.has(r.doel))).toBe(true);
+    }
+  });
+
   it("een randbepaling start naast de bepaling die naar haar verwijst", () => {
     const s = structuurVan(bouwModel([BRON]));
     const pos = startposities(s);
@@ -176,7 +190,7 @@ describe("cache", () => {
   });
 
   it("zonder opslag is lezen gewoon een misser", async () => {
-    expect(await leesLayout("bestaat-niet")).toBeUndefined();
+    expect(await leesLayouts(["bestaat-niet"])).toEqual([undefined]);
   });
 
   it("een vervallen vraag levert niets op, ook niet na het wachten op de cache", async () => {

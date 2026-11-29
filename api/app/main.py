@@ -140,9 +140,10 @@ app = FastAPI(
 settings = get_settings()
 # Request-id-correlatie + access-logging (pure ASGI, veilig voor de SSE-streams).
 app.add_middleware(observability.RequestContextMiddleware)
-# Grote JSON-antwoorden comprimeren: de complete graaf (`/v1/annotatie/graaf`) is ~2 MB. Starlette
-# slaat `text/event-stream` zelf over, dus een stream wordt nooit gebufferd.
-app.add_middleware(GZipMiddleware, minimum_size=1024)
+# Grote JSON-antwoorden comprimeren: de complete graaf (`/v1/annotatie/graaf`) is ~35 MB JSON. Starlette
+# slaat `text/event-stream` zelf over, dus een stream wordt nooit gebufferd. Niveau 5 in plaats van de standaard 9:
+# bij de hele graaf 0,2 s in plaats van 1,2 s, voor een antwoord dat 15 % groter is (1,26 tegen 1,09 MB).
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=5)
 # CORS als laatste, dus als buitenste laag: elk antwoord – ook een fout uit een andere middleware – krijgt de
 # CORS-headers, en een preflight komt nergens anders langs (SonarQube S8414).
 app.add_middleware(

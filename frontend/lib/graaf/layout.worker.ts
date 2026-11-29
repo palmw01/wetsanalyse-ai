@@ -1,7 +1,8 @@
 /// <reference lib="webworker" />
-/** Rekent de layout buiten de hoofdthread, zodat de werkplek bedienbaar blijft terwijl de hele
- *  kennisgraaf wordt gelegd. Eén verzoek per worker; `rekenaar.ts` maakt hem aan en ruimt hem op. */
-import { berekenLayout } from "./layout";
+/** Rekent de layout van één deel buiten de hoofdthread, zodat de werkplek bedienbaar blijft terwijl de hele
+ *  kennisgraaf wordt gelegd. Een worker krijgt de delen één voor één (`rekenaar.ts` houdt er een paar naast elkaar aan
+ *  en ruimt ze op). */
+import { berekenDeel } from "./layout";
 import { naarReeksen, uitReeksen } from "./cache";
 import type { LayoutBericht, LayoutVerzoek } from "./rekenaar";
 
@@ -11,7 +12,7 @@ self.onmessage = (e: MessageEvent<LayoutVerzoek>) => {
   try {
     const { structuur, vast } = e.data;
     let laatst = -1;
-    const pos = berekenLayout(structuur, {
+    const pos = berekenDeel(structuur, {
       vast: vast ? uitReeksen(vast.ids, vast.xy) : undefined,
       // Hooguit honderd berichten: elke procent.
       opVoortgang: (f) => {

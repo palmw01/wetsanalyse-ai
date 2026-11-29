@@ -117,6 +117,30 @@ async def test_de_bronboom_wordt_per_toestand_een_keer_opgehaald(bron):
     assert nieuw["versie"] != eerste["versie"], "de werkplek cachet zijn layout op de versie"
 
 
+async def test_de_wettekst_wordt_bewaard_en_de_markeringen_komen_vers(bron, monkeypatch):
+    """De omgezette wettekst (bronknopen, verwijzingen, randknopen) blijft staan zolang de delen dezelfde zijn; de
+    markeringen zijn bij elk verzoek nieuw. Een nieuwe toestand zet de wettekst opnieuw om."""
+    omgezet = []
+    echt = graaf.bronknoop
+    monkeypatch.setattr(graaf, "bronknoop", lambda *a, **k: omgezet.append(1) or echt(*a, **k))
+    eerste = await graaf.graaf()
+    aantal = len(omgezet)
+
+    async def anders(nodes):
+        return [{"id": "e2", "klasse": "Rechtsfeit", "tekst": "vordert", "lifecycle": "voorgesteld",
+                 "eigenaar_iri": L1, "ankers": [{"bron_iri": L1}], "trace": {}}]
+    monkeypatch.setattr(store, "actuele_elementen", anders)
+    tweede = await graaf.graaf()
+    assert len(omgezet) == aantal, "dezelfde stand: de wettekst wordt niet opnieuw omgezet"
+    ids = {k["id"] for k in tweede["knopen"]}
+    assert "element:e2" in ids and "element:e1" not in ids, "de markeringen komen vers"
+    assert [k for k in tweede["knopen"] if k["id"].startswith("urn:")] == [k for k in eerste["knopen"] if k["id"].startswith("urn:")]
+    assert ("verwijst_naar", L1, BUITEN) in {(r["soort"], r["bron"], r["doel"]) for r in tweede["relaties"]}
+    bron.toestand["BWBR0004770"] = "http://wetten.overheid.nl/id/BWBR0004770/2027-01-01/0"
+    await graaf.graaf()
+    assert len(omgezet) > aantal, "een nieuwe toestand: opnieuw omgezet"
+
+
 async def test_lees_bron_haalt_per_toestand_een_keer_op_ook_tegelijk(bron):
     uit = await asyncio.gather(*(graaf.lees_bron({"bron_iri": A9}) for _ in range(5)))
     assert bron.bronbomen == ["BWBR0004770"], "een scherm vraagt drie routes tegelijk: één bronboom"
