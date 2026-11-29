@@ -24,17 +24,19 @@
   code: CALCULATION_PASSIVE
   bewijs: zwak
   bron: "H2:73"
+  # 5: ook 'is … verminderd met' (H2:73; ronde 3, Wet Vpb 17 lid 2: 'Het belastbare bedrag is het inkomen verminderd met …')
   # 4: ook 'wordt verminderd/vermeerderd/verhoogd/verlaagd met' (H2:73 'is … verminderd met'; ronde 2 annotatie-iteraties,
   # Wet MRB 1994 art. 35 lid 5: de rekenregel kreeg alleen een Rechtsbetrekking aangeboden)
-  versie: 4
+  versie: 5
   bereik: segment
   niet_binnen: []
-  patroon: '[\s\S]*?\b(?:wordt|worden)\b[\s\S]*?\b(?:gesteld\s+op|bepaald\s+op|berekend|vastgesteld\s+op|in\s+aanmerking\s+genomen|verminderd\s+met|vermeerderd\s+met|verhoogd\s+met|verlaagd\s+met)\b'
+  patroon: '[\s\S]*?(?:\b(?:wordt|worden)\b[\s\S]*?\b(?:gesteld\s+op|bepaald\s+op|berekend|vastgesteld\s+op|in\s+aanmerking\s+genomen|verminderd\s+met|vermeerderd\s+met|verhoogd\s+met|verlaagd\s+met)\b|\b(?:is|zijn)\b[\s\S]*?\b(?:verminderd|vermeerderd|verhoogd|verlaagd)\s+met\b)'
   rechts: '[\s\S]*'
   tests:
     positief:
     - {tekst: "Voor een verzekerde met een partner wordt daarbij tweemaal de standaardpremie in aanmerking genomen; klaar.", span: "Voor een verzekerde met een partner wordt daarbij tweemaal de standaardpremie in aanmerking genomen"}
     - {tekst: "De na te heffen belasting wordt verminderd met de belasting die is betaald.", span: "De na te heffen belasting wordt verminderd met"}
+    - {tekst: "Het belastbare bedrag is het genoten inkomen verminderd met de verliezen.", span: "Het belastbare bedrag is het genoten inkomen verminderd met"}
     negatief: [{tekst: "Bij ministeriële regeling worden regels gesteld.", span: "regels gesteld"}]
     rand: [{tekst: "De rente wordt gesteld op 4%.", span: "De rente wordt gesteld op"}]
     overlap: [{tekst: "Het bedrag wordt berekend. De rente wordt gesteld op 4%.", spans: ["Het bedrag wordt berekend", "De rente wordt gesteld op"]}]
@@ -61,12 +63,16 @@
   code: LEGAL_EQUATION
   bewijs: zwak
   bron: "H2:71"
-  versie: 1
+  # 2: ook de gesplitste volgorde 'wordt als X (tevens) aangemerkt' en 'wordt X (mede) aangemerkt als' (ronde 3 annotatie-
+  # iteraties, Uitvoeringsregeling Awir art. 5 lid 4: 'wordt als een omstandigheid … tevens aangemerkt de beëindiging …')
+  versie: 2
   bereik: segment
   niet_binnen: []
-  patroon: '[\s\S]*?\b(?:geldt\s+als|gelden\s+als|wordt\s+aangemerkt\s+als|worden\s+aangemerkt\s+als|wordt\s+gelijkgesteld\s+met|worden\s+gelijkgesteld\s+met|wordt\s+beschouwd\s+als|worden\s+beschouwd\s+als)\b[\s\S]*'
+  patroon: '[\s\S]*?\b(?:geldt\s+als|gelden\s+als|wordt\s+aangemerkt\s+als|worden\s+aangemerkt\s+als|wordt\s+gelijkgesteld\s+met|worden\s+gelijkgesteld\s+met|wordt\s+beschouwd\s+als|worden\s+beschouwd\s+als|(?:wordt|worden)\s+als\s+[^.;:]{1,150}?\s+(?:(?:mede|tevens|ook|eveneens)\s+)?(?:aangemerkt|beschouwd)|(?:wordt|worden)\s+[^.;:]{1,150}?\s+(?:(?:mede|tevens|ook|eveneens)\s+)?(?:aangemerkt|beschouwd)\s+als)\b[\s\S]*'
   tests:
-    positief: [{tekst: "Als tijdstip van betaling geldt als dag de datum van ontvangst.", span: "Als tijdstip van betaling geldt als dag de datum van ontvangst."}]
+    positief:
+    - {tekst: "Als tijdstip van betaling geldt als dag de datum van ontvangst.", span: "Als tijdstip van betaling geldt als dag de datum van ontvangst."}
+    - {tekst: "Indien een voorschot is verleend, wordt als een omstandigheid tevens aangemerkt de beëindiging van de verzekering.", span: "Indien een voorschot is verleend, wordt als een omstandigheid tevens aangemerkt de beëindiging van de verzekering."}
     negatief: [{tekst: "De regel geldt voor iedereen.", span: "geldt voor iedereen"}]
     rand: [{tekst: "Een stiefkind wordt gelijkgesteld met een eigen kind.", span: "Een stiefkind wordt gelijkgesteld met een eigen kind."}]
     overlap: [{tekst: "Een pleegkind wordt aangemerkt als kind; een partner wordt beschouwd als gezinslid.", spans: ["Een pleegkind wordt aangemerkt als kind;", "een partner wordt beschouwd als gezinslid."]}]

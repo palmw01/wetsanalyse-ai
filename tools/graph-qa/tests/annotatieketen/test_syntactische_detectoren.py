@@ -116,7 +116,10 @@ def _codes(tekst, parser):
 
 
 def test_en_tussen_clauses_is_een_zinsverbinding_en_tussen_objecten_een_woordgroepverbinding(parser):
-    assert _codes("De inspecteur stelt de aanslag vast en hij verzendt het aanslagbiljet.", parser) == [("en", "CLAUSE_COORDINATION")]
+    # Binnen een voorwaarde: twee bijzinnen. Tussen twee hoofdzinnen (twee normeenheden) is 'en' geen operator (ronde 3).
+    assert _codes("Indien de inspecteur de aanslag vaststelt en hij het aanslagbiljet verzendt, betaalt de belastingschuldige.",
+                  parser) == [("en", "CLAUSE_COORDINATION")]
+    assert _codes("De inspecteur stelt de aanslag vast en hij verzendt het aanslagbiljet.", parser) == []
     assert _codes("Hij betaalt de loonbelasting en de omzetbelasting.", parser) == [("en", "PHRASE_COORDINATION")]
 
 
@@ -389,8 +392,9 @@ def test_nietig_en_toepasselijkheid_zijn_normsignalen(parser, tekst):
 
 @pytest.mark.parametrize(("tekst", "verwacht"), [
     # positief: het tweede conjunct heeft alleen een hulpwerkwoord als persoonsvorm, de kop is een deelwoord
-    ("De termijn is gesteld op zes weken of is gesteld op één maand.", ["of"]),
-    ("De vergunning wordt verleend en wordt bekendgemaakt.", ["en"]),
+    # (binnen een voorwaarde: tussen twee hoofdzinnen is het geen operator, ronde 3)
+    ("Indien de termijn is gesteld op zes weken of is gesteld op één maand, vervalt het recht.", ["of"]),
+    ("Indien de vergunning wordt verleend en wordt bekendgemaakt, vervalt het recht.", ["en"]),
     # negatief: tussen naamwoordgroepen is het geen zinsverbinding (wel een woordgroepverbinding, hieronder)
     ("Hij betaalt de loonbelasting en de omzetbelasting.", []),
     # rand: een deelwoord zonder eigen persoonsvorm verbindt woorden, geen zinnen
@@ -570,3 +574,31 @@ def test_een_vaste_uitdrukking_is_geen_kandidaat(parser, tekst, verboden):
     assert not [s for s in spans if s.split()[0] == verboden], spans
     # negatief: de groep zelf blijft een kandidaat
     assert any(s.startswith(("de gegevens", "de grootte")) for s in spans), spans
+
+
+@pytest.mark.parametrize(("tekst", "verwacht"), [
+    # negatief: 'en' tussen twee hoofdzinnen (twee normeenheden) is geen operator (Wbm 91 lid 3, Awb 7:13 lid 5)
+    ("De inspecteur stelt de belanghebbende in kennis en hij noemt de nieuwe termijn.", False),
+    # positief: 'en' tussen twee bijzinnen binnen een voorwaarde blijft een operator
+    ("Indien de belanghebbende de aangifte niet heeft gedaan en hij de belasting niet heeft betaald, legt de "
+     "inspecteur een aanslag op.", True),
+])
+def test_nevenschikking_tussen_hoofdzinnen_is_geen_operator(parser, tekst, verwacht):
+    from agent.jas_pipeline.detectoren.syntactisch import LogischeOperatorDetector
+    codes = [e.code for k in LogischeOperatorDetector().detecteer(_bron(tekst, parser)).kandidaten for e in k.evidence]
+    assert ("CLAUSE_COORDINATION" in codes) is verwacht, codes
+
+
+@pytest.mark.parametrize(("tekst", "verwacht"), [
+    # positief: de parser maakt het onderwerp root en de persoonsvorm een acl (Wet kinderopvang 1.58 lid 1)
+    ("Een houder van een kindercentrum of van een gastouderbureau stelt binnen zes maanden na de registratie, bedoeld in "
+     "artikel 1.46, tweede lid, voor elk door hem geëxploiteerd kindercentrum of gastouderbureau een oudercommissie in "
+     "die tot taak heeft hem te adviseren over de aangelegenheden, genoemd in artikel 1.60.", True),
+    # negatief: een echte betrekkelijke bijzin bij een naamwoord is geen hoofdzin
+    ("Een aanslag die de inspecteur vaststelt.", False),
+])
+def test_een_persoonsvorm_onder_een_naamwoordelijke_root_is_de_hoofdzin(parser, tekst, verwacht):
+    from agent.jas_pipeline.detectoren import standaard_detectoren
+    b = _bron(tekst, parser)
+    codes = {e.code for d in standaard_detectoren() if d.naam == "tegenwoordige_tijd" for k in d.detecteer(b).kandidaten for e in k.evidence}
+    assert ("NORM_IN_PRESENT_TENSE" in codes) is verwacht, codes

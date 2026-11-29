@@ -559,7 +559,24 @@ def _in_hoofdzin(a: LinguisticAnalysis, i: int) -> bool:
     while a.tokens[i].deprel in {"conj", "parataxis"} and i not in gezien:
         gezien.add(i)
         i = a.tokens[i].head
-    return a.tokens[i].deprel == "root"
+    return a.tokens[i].deprel == "root" or _hoofdzin_onder_naamwoord(a, i)
+
+
+def _hoofdzin_onder_naamwoord(a: LinguisticAnalysis, i: int) -> bool:
+    """Een bekende ontleedfout: het onderwerp wordt de root en de persoonsvorm een `acl` eronder ('Een houder van een
+    kindercentrum … stelt … een oudercommissie in': root 'houder', 'stelt' acl; ronde 3 annotatie-iteraties, Wet
+    kinderopvang art. 1.58 lid 1). Zo'n persoonsvorm is de hoofdzin als ze geen betrekkelijk voornaamwoord of voegwoord
+    heeft en de zin geen andere persoonsvorm als hoofdwerkwoord kent."""
+    t = a.tokens[i]
+    if t.deprel != "acl" or t.feat("VerbForm") != "Fin" or t.head < 0:
+        return False
+    kop = a.tokens[t.head]
+    if kop.deprel != "root" or kop.upos not in {"NOUN", "PROPN", "PRON"}:
+        return False
+    if any(a.tokens[k].deprel == "mark" or a.tokens[k].feat("PronType") == "Rel" for k in a.kinderen(i)):
+        return False
+    return not any(x.i != i and x.feat("VerbForm") == "Fin" and x.deprel in {"acl", "conj"} and x.head == kop.i
+                   for x in a.tokens)
 
 
 def _norm_in_tegenwoordige_tijd(a: LinguisticAnalysis, i: int, tekst: str, segmenten) -> bool:
@@ -849,7 +866,8 @@ class LogischeOperatorDetector:
     # 2: geen nevenschikking binnen een naamwoordgroep
     # 3: een persoonsvorm als hulp- of koppelwerkwoord maakt het conjunct een eigen zin ('of is gesteld op')
     # 4: 'en'/'of' tussen naamwoordgroepen is een eigen, zwakkere regel (H2:98: EN/OF tussen operanden)
-    versie = "4"
+    # 5: geen operator tussen twee hoofdzinnen (twee normeenheden)
+    versie = "5"
 
     def detecteer(self, bron: BronTekst) -> DetectorResult:
         a, reden = _parse_of_reden(bron)
@@ -873,7 +891,11 @@ class LogischeOperatorDetector:
                              or kop.feat("VerbForm") == "Fin"
                              or any(a.tokens[k].deprel in {"aux", "aux:pass", "cop"}
                                     and a.tokens[k].feat("VerbForm") == "Fin" for k in a.kinderen(kop.i)))
-                clause = kop.deprel == "conj" and eerste.upos in {"VERB", "AUX", "ADJ"} and eigen_zin
+                # Niet tussen twee hoofdzinnen: dat zijn twee normeenheden, en een operator verbindt alleen binnen een
+                # voorwaarde of afleidingsregel (skill §9 Afbakening; ronde 3 annotatie-iteraties: Awb 7:13 lid 5, Wbm 91
+                # lid 3 'stelt hij … in kennis en noemt hij …').
+                clause = (kop.deprel == "conj" and eerste.upos in {"VERB", "AUX", "ADJ"} and eigen_zin
+                          and eerste.deprel != "root")
             # 'en'/'of' tussen twee naamwoordgroepen ('de aanslag of de beschikking'): een operator
             # binnen een voorwaarde, berekening of opsomming (H2:98: EN/OF verbindt operanden). Zwakker
             # dan tussen zinnen, want het kan ook een gewone opsomming van objecten zijn; dat oordeel

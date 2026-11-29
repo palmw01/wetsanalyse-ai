@@ -9,6 +9,8 @@
     - {tekst: "bedoeld in artikel 9, derde lid, onderdeel a", span: "artikel 9, derde lid, onderdeel a"}
     - {tekst: "als bedoeld in artikel 1.2, onderdelen a en b, van de Wet op het hoger onderwijs en wetenschappelijk onderzoek.", span: "artikel 1.2, onderdelen a en b, van de Wet op het hoger onderwijs en wetenschappelijk onderzoek"}
     - {tekst: "het bepaalde bij of krachtens artikel 5 van deze wet.", span: "artikel 5 van deze wet"}
+    - {tekst: "kennisgevingen, bedoeld in de artikelen 45m, 45n, 45o en 45p, moeten worden ingediend", span: "de artikelen 45m, 45n, 45o en 45p"}
+    - {tekst: "vastgesteld op de voet van artikel 7, eerste lid, aanhef en onderdeel a, van de Wet op de motorrijtuigenbelasting 1994 ten name van degene", span: "artikel 7, eerste lid, aanhef en onderdeel a, van de Wet op de motorrijtuigenbelasting 1994"}
     negatief:
     - {tekst: "artikel 9 van de belastingschuld", span: "van de belastingschuld"}
     - {tekst: "met toepassing van artikel 2.8, zevende lid, van de Wet inkomstenbelasting 2001 uitstel van betaling verleend", span: "uitstel van betaling"}
@@ -31,3 +33,12 @@
   herkenner: bedoeld
   tests:
     positief: [{tekst: "een aanslag als bedoeld in artikel 10", span: "als bedoeld in"}]
+- id: masker.verwijzing.structuur
+  masker: verwijzing
+  bron: "adr-001:negatieve-patronen"
+  herkenner: structuur
+  tests:
+    positief: [{tekst: "de op de voet van Hoofdstuk IV te verrekenen verliezen", span: "Hoofdstuk IV"}]
+    negatief: [{tekst: "de titel van het hoofdstuk wordt vermeld", span: "hoofdstuk"}]
+    rand: [{tekst: "de regels van afdeling 3.2 van de Algemene wet bestuursrecht", span: "afdeling 3.2 van de Algemene wet bestuursrecht"}]
+    overlap: [{tekst: "in titel 4 en hoofdstuk 2", spans: ["titel 4", "hoofdstuk 2"]}]
