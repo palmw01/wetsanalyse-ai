@@ -4,8 +4,9 @@
  *     krachtlayout: eerst een radiale boom per regeling als startpunt (de opbouw van de wet blijft zo
  *     herkenbaar), dan ForceAtlas2 met de verwijzingen als zwakke veren, en tot slot een fase met
  *     `adjustSizes` die overlap wegduwt. ForceAtlas2 kent geen willekeur, dus dezelfde structuur geeft
- *     dezelfde kaart. Dit is het dure deel; het draait in een worker (`layout.worker.ts`) en de
- *     uitkomst wordt bewaard (`cache.ts`).
+ *     dezelfde kaart. Dit is het dure deel. Het gebeurt per regeling (`verdeel`): de delen draaien naast
+ *     elkaar in workers (`rekenaar.ts`, `layout.worker.ts`), elk deel wordt apart bewaard (`cache.ts`), en
+ *     daarna komen ze samen op één kaart (`zetSamen`).
  *  2. **De annotaties** (markeringen en JAS-klassen) worden afgeleid, niet gesimuleerd
  *     (`plaatsAnnotaties`): een markering bij haar anker, de klassen op een ring om de kaart, een begrip of
  *     impliciete partij bij het zwaartepunt van wat ze verbindt. Een beoordeling, een nieuwe markering of een
@@ -18,7 +19,7 @@ import { jasVolgorde, JAS_KLASSEN } from "@/lib/jas";
 import { ankerVan, isBron, voegToe, type GraafModel, type KnoopSoort, type RelatieData } from "./model";
 
 /** Verhoog bij elke wijziging die de uitkomst verandert: de cache onder de oude sleutel vervalt dan. */
-export const LAYOUT_VERSIE = 2;
+export const LAYOUT_VERSIE = 3;
 
 export type Punt = [number, number];
 export type Posities = Map<string, Punt>;
@@ -174,13 +175,21 @@ const RUIMTE: Record<KnoopSoort, number> = {
   impliciet: 0.5,
 };
 
-/** Hoeveel iteraties, naar grootte: genoeg om uit te kristalliseren, begrensd zodat de hele
- *  kennisgraaf (~6.500 knopen) binnen enkele seconden ligt. Vast per grootte, dus deterministisch. */
+/** Hoeveel iteraties, naar grootte van één deel (`verdeel`): genoeg om uit te kristalliseren vanuit de radiale boom.
+ *  Vergeleken op de grootste regelingen (29 nov 2026): 60 + 10 geeft hetzelfde beeld als 120 + 20 in de helft van de
+ *  tijd, 30 + 10 is zichtbaar nog niet uitgekristalliseerd. Vast per grootte, dus deterministisch. */
 export function iteraties(order: number): { krachten: number; overlap: number } {
-  return { krachten: order <= 1000 ? 200 : order <= 4000 ? 120 : 80, overlap: 20 };
+  return { krachten: order <= 1000 ? 100 : 60, overlap: 10 };
+}
+
+/** Wat een deel ongeveer kost: knopen maal iteraties. Voor de voortgang over meer delen en de volgorde in de workers. */
+export function kosten(s: Structuur): number {
+  const { krachten, overlap } = iteraties(s.knopen.length);
+  return Math.max(1, s.knopen.length * (krachten + overlap));
 }
 
 const PER_STAP = 10;
+const BARNES_HUT_VANAF = 300;
 
 export interface LayoutOpties {
   /** Posities uit een vorige stand. Die knopen liggen vast; alleen wat nieuw is, wordt geplaatst. */
@@ -189,7 +198,8 @@ export interface LayoutOpties {
   opVoortgang?: (fractie: number) => void;
 }
 
-export function berekenLayout(s: Structuur, opties: LayoutOpties = {}): Posities {
+/** De krachtlayout van één deel: radiale boom als start, dan ForceAtlas2. Dit draait in de worker. */
+export function berekenDeel(s: Structuur, opties: LayoutOpties = {}): Posities {
   const vast = opties.vast ?? new Map();
   const start = startposities(s, vast);
   const g = new Graph({ type: "directed", multi: true, allowSelfLoops: false });
@@ -205,7 +215,9 @@ export function berekenLayout(s: Structuur, opties: LayoutOpties = {}): Posities
   const nieuw = g.filterNodes((_, a) => !a.fixed).length;
   if (nieuw && g.size) {
     const { krachten, overlap } = iteraties(g.order);
-    const basis = { ...forceAtlas2.inferSettings(g), edgeWeightInfluence: 1 };
+    // Barnes-Hut al vanaf een paar honderd knopen: `inferSettings` zet het pas boven de 2.000 aan, en daaronder is elke
+    // iteratie kwadratisch (een regeling van 1.700 knopen kostte zo 4,5 s, met Barnes-Hut een fractie).
+    const basis = { ...forceAtlas2.inferSettings(g), barnesHutOptimize: g.order > BARNES_HUT_VANAF, edgeWeightInfluence: 1 };
     const totaal = krachten + overlap;
     for (let gedaan = 0; gedaan < totaal; gedaan += PER_STAP) {
       const settings = gedaan < krachten ? basis : { ...basis, adjustSizes: true };
@@ -216,6 +228,164 @@ export function berekenLayout(s: Structuur, opties: LayoutOpties = {}): Posities
   const uit: Posities = new Map();
   g.forEachNode((id, a) => uit.set(id, vast.get(id) ?? [a.x, a.y]));
   return uit;
+}
+
+// ── Delen: elke regeling haar eigen layout ──────────────────────────────────────────────────────
+
+/** De structuur in delen die los van elkaar te leggen zijn: één per boom (een regeling, of een los deel). Een knoop
+ *  zonder plek in een boom (een randbepaling) hoort bij de boom van zijn eerste buur, in vaste volgorde; zonder buur in
+ *  een boom bij één restdeel.
+ *
+ *  Waarom: de vorm komt alleen uit `bevat` (`vormend`), dus de bomen trekken elkaar niet aan. Als één simulatie
+ *  kostte de hele kennisgraaf (63 regelingen, ~51.000 knopen) ruim een minuut; per regeling zijn de delen hoogstens
+ *  enkele duizenden knopen, ze kunnen naast elkaar in meer workers, en een deel dat niet veranderde komt uit de cache
+ *  (`rekenaar.ts`). Gesorteerd van groot naar klein, dan op wortel: dezelfde structuur geeft dezelfde delen. */
+export function verdeel(s: Structuur): Structuur[] {
+  const ouder = new Map<string, string>();
+  const heeftKind = new Set<string>();
+  for (const r of s.relaties) {
+    if (r.soort !== "bevat" || r.bron === r.doel || ouder.has(r.doel)) continue;
+    ouder.set(r.doel, r.bron);
+    heeftKind.add(r.bron);
+  }
+  const wortel = new Map<string, string>();
+  const wortelVan = (id: string): string => {
+    const pad: string[] = [];
+    let x = id;
+    while (!wortel.has(x) && ouder.has(x) && !pad.includes(x)) {
+      pad.push(x);
+      x = ouder.get(x)!;
+    }
+    const w = wortel.get(x) ?? x;
+    for (const p of [x, ...pad]) wortel.set(p, w);
+    return w;
+  };
+  const buren = new Map<string, string[]>();
+  for (const r of s.relaties) {
+    voegToe(buren, r.bron, r.doel);
+    voegToe(buren, r.doel, r.bron);
+  }
+  const inBoom = (id: string) => ouder.has(id) || heeftKind.has(id);
+  const groep = new Map<string, string>();
+  for (const k of s.knopen) {
+    if (inBoom(k.id)) groep.set(k.id, wortelVan(k.id));
+    else {
+      const buur = (buren.get(k.id) ?? []).filter(inBoom).sort(natuurlijk)[0];
+      groep.set(k.id, buur ? wortelVan(buur) : "");
+    }
+  }
+  const delen = new Map<string, Structuur>();
+  for (const k of s.knopen) {
+    const g = groep.get(k.id)!;
+    let deel = delen.get(g);
+    if (!deel) delen.set(g, (deel = { knopen: [], relaties: [] }));
+    deel.knopen.push(k);
+  }
+  for (const r of s.relaties) {
+    const g = groep.get(r.bron);
+    if (g !== undefined && g === groep.get(r.doel)) delen.get(g)!.relaties.push(r);
+  }
+  return [...delen.entries()]
+    .sort(([a, x], [b, y]) => y.knopen.length - x.knopen.length || natuurlijk(a, b))
+    .map(([, deel]) => deel);
+}
+
+/** Eén deel met wat er al vastligt. `klaar`: alles lag er al, er is niets te rekenen. */
+export interface Taak {
+  deel: Structuur;
+  vast?: Posities;
+  klaar?: Posities;
+}
+
+/** De delen met hun vaste posities. Een deel dat helemaal in `vast` ligt, is klaar; een deel met een paar nieuwe knopen
+ *  rekent alleen die (de rest ligt vast); een nieuw deel wordt gewoon gelegd en komt naast de bestaande kaart. */
+export function planLayout(s: Structuur, vast?: Posities): Taak[] {
+  return verdeel(s).map((deel) => {
+    if (!vast) return { deel };
+    const eigen: Posities = new Map(deel.knopen.filter((k) => vast.has(k.id)).map((k) => [k.id, vast.get(k.id)!]));
+    if (eigen.size === deel.knopen.length) return { deel, vast: eigen, klaar: eigen };
+    return eigen.size ? { deel, vast: eigen } : { deel };
+  });
+}
+
+interface Schijf { pos: Posities; cx: number; cy: number; r: number }
+
+function schijf(pos: Posities): Schijf {
+  const punten = [...pos.values()];
+  const cx = punten.reduce((s, p) => s + p[0], 0) / Math.max(1, punten.length);
+  const cy = punten.reduce((s, p) => s + p[1], 0) / Math.max(1, punten.length);
+  return { pos, cx, cy, r: Math.max(RING / 2, ...punten.map(([x, y]) => Math.hypot(x - cx, y - cy))) };
+}
+
+/** Losse delen samen op één kaart: het eerste (grootste) in het midden, de andere in ringen eromheen, elke ring zo vol
+ *  als past en gelijk verdeeld. Alleen afhankelijk van de volgorde en de vorm van de delen, dus deterministisch. */
+function pak(delen: Posities[]): Posities {
+  const uit: Posities = new Map();
+  const zet = (s: Schijf, mx: number, my: number) => {
+    for (const [id, [x, y]] of s.pos) uit.set(id, [x - s.cx + mx, y - s.cy + my]);
+  };
+  const [eerste, ...rest] = delen.map(schijf);
+  if (!eerste) return uit;
+  zet(eerste, 0, 0);
+  let binnen = eerste.r;
+  for (let i = 0; i < rest.length;) {
+    const straal = binnen + TUSSENRUIMTE + rest[i].r;
+    const ring: { s: Schijf; breedte: number }[] = [];
+    let hoek = 0;
+    while (i < rest.length) {
+      const breedte = (2 * rest[i].r + TUSSENRUIMTE) / straal;
+      if (ring.length && hoek + breedte > 2 * Math.PI) break;
+      ring.push({ s: rest[i], breedte });
+      hoek += breedte;
+      i++;
+    }
+    let a = -Math.PI / 2;
+    for (const { s, breedte } of ring) {
+      const b = (breedte * 2 * Math.PI) / hoek;
+      const [mx, my] = pool(straal, a + b / 2);
+      zet(s, mx, my);
+      a += b;
+    }
+    binnen = straal + Math.max(...ring.map(({ s }) => s.r));
+  }
+  return uit;
+}
+
+/** De uitkomsten per deel samen. Een deel met vaste posities blijft waar het lag; de andere worden gepakt (`pak`) en
+ *  staan, als er al een kaart ligt, rechts daarnaast. */
+export function zetSamen(taken: readonly Taak[], uitkomsten: readonly Posities[]): Posities {
+  const uit: Posities = new Map();
+  const los: Posities[] = [];
+  taken.forEach((t, i) => {
+    if (t.vast) for (const [id, p] of uitkomsten[i]) uit.set(id, p);
+    else los.push(uitkomsten[i]);
+  });
+  const gepakt = pak(los);
+  if (!uit.size || !gepakt.size) {
+    for (const [id, p] of gepakt) uit.set(id, p);
+    return uit;
+  }
+  const rechts = Math.max(...[...uit.values()].map(([x]) => x));
+  const links = Math.min(...[...gepakt.values()].map(([x]) => x));
+  for (const [id, [x, y]] of gepakt) uit.set(id, [x - links + rechts + TUSSENRUIMTE, y]);
+  return uit;
+}
+
+/** De hele layout in dit proces: per deel (`planLayout`), dan samen (`zetSamen`). `rekenaar.ts` doet hetzelfde met de
+ *  delen verdeeld over workers en uit de cache; de uitkomst is gelijk. */
+export function berekenLayout(s: Structuur, opties: LayoutOpties = {}): Posities {
+  const taken = planLayout(s, opties.vast);
+  const gewicht = taken.map((t) => (t.klaar ? 0 : kosten(t.deel)));
+  const totaal = gewicht.reduce((a, b) => a + b, 0);
+  let gedaan = 0;
+  const uitkomsten = taken.map((t, i) => {
+    if (t.klaar) return t.klaar;
+    const pos = berekenDeel(t.deel, { vast: t.vast, opVoortgang: (f) => opties.opVoortgang?.((gedaan + f * gewicht[i]) / totaal) });
+    gedaan += gewicht[i];
+    return pos;
+  });
+  if (!totaal) opties.opVoortgang?.(1);
+  return zetSamen(taken, uitkomsten);
 }
 
 // ── Het sterrenstel: de kaart bij een antwoord ───────────────────────────────────────────────────
