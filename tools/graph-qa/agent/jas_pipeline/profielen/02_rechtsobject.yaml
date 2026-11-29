@@ -18,6 +18,7 @@ candidate_rules:
   - {id: jas.object.opsommingsonderdeel, status: geïmplementeerd}
   - {id: jas.object.zaak_als_kern, status: geïmplementeerd}
   - {id: jas.object.handeling_als_kern, status: geïmplementeerd}
+  - {id: jas.object.betrekkelijk, status: geïmplementeerd}
 confusable_classes:
   - {klasse: Rechtssubject, reden: "beide naamwoordgroep"}
   - {klasse: Variabele en variabelewaarde, reden: "een bedrag of toeslag kan de uitkomst van een afleiding zijn"}

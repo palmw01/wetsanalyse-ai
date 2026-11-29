@@ -5,12 +5,14 @@
   code: COMPARISON
   bewijs: sterk
   bron: "H2:100"
-  versie: 2
-  patroon: '\b(?:(?:niet\s+)?(?:meer|minder|groter|kleiner|hoger|lager)\s+(?:(?:bedraagt|bedragen|is|zijn)\s+)?dan|(?:is|zijn)\s+gelijk\s+aan|te\s+boven\s+(?:gaat|gaan))\b'
+  # 3: ook de bijzinvolgorde 'gelijk is aan' ('indien het bedrag gelijk is aan nihil'; H2:100 'is gelijk aan')
+  versie: 3
+  patroon: '\b(?:(?:niet\s+)?(?:meer|minder|groter|kleiner|hoger|lager)\s+(?:(?:bedraagt|bedragen|is|zijn)\s+)?dan|(?:is|zijn)\s+gelijk\s+aan|gelijk\s+(?:is|zijn)\s+aan|te\s+boven\s+(?:gaat|gaan))\b'
   tests:
     positief: [{tekst: "in het berekeningsjaar minder bedraagt dan de standaardpremie", span: "minder bedraagt dan"}]
     negatief: [{tekst: "Hij is dan ook bevoegd.", span: "dan"}]
-    rand: [{tekst: "voorzover dat toetsingsinkomen het drempelinkomen te boven gaat.", span: "te boven gaat"}]
+    rand: [{tekst: "voorzover dat toetsingsinkomen het drempelinkomen te boven gaat.", span: "te boven gaat"},
+           {tekst: "indien het bedrag gelijk is aan nihil", span: "gelijk is aan"}]
     overlap: [{tekst: "groter dan of gelijk aan", spans: ["groter dan"]},
               {tekst: "niet meer dan drie kinderen", spans: ["niet meer dan"]}]
 - id: jas.operator.rekenkundig
@@ -18,12 +20,14 @@
   code: ARITHMETIC
   bewijs: sterk
   bron: "H2:100"
-  versie: 1
-  patroon: '\b(?:vermeerderd\s+met|verminderd\s+met|vermenigvuldigd\s+met|gedeeld\s+door|de\s+som\s+van|het\s+gezamenlijke\s+bedrag\s+van|het\s+verschil\s+tussen|(?:een\s+)?percentage\s+van)\b'
+  # 2: ook 'het totaal van' (M01 h.4 §6, Wet studiefinanciering 2000 art. 3.3: het budget is het totaal van …)
+  versie: 2
+  patroon: '\b(?:vermeerderd\s+met|verminderd\s+met|vermenigvuldigd\s+met|gedeeld\s+door|de\s+som\s+van|het\s+gezamenlijke\s+bedrag\s+van|het\s+totaal\s+van|het\s+verschil\s+tussen|(?:een\s+)?percentage\s+van)\b'
   tests:
     positief: [{tekst: "in het berekeningsjaar, vermeerderd met een percentage", span: "vermeerderd met"}]
     negatief: [{tekst: "verminderde vraag", span: "verminderd"}]
-    rand: [{tekst: "De normpremie bedraagt een percentage van het drempelinkomen", span: "een percentage van"}]
+    rand: [{tekst: "De normpremie bedraagt een percentage van het drempelinkomen", span: "een percentage van"},
+           {tekst: "Het budget is het totaal van een normbedrag en een reisvoorziening.", span: "het totaal van"}]
     overlap: [{tekst: "de som van a verminderd met b", spans: ["de som van", "verminderd met"]}]
 - id: jas.operator.logisch
   klassen: [Operator]
