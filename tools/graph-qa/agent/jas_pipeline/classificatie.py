@@ -29,6 +29,7 @@ from typing import Any
 from ..llm_stap import Rol, lijst, vraag_tool
 from .besluit import Beslissing, onzeker, uit_modelkeuze
 from .kandidaten import GEEN_ANNOTATIE, Candidate
+from . import verklaringen
 from .profielen import laad
 
 logger = logging.getLogger("graph_qa.jas_pipeline")
@@ -86,6 +87,25 @@ def _klassenblok(klassen: list[str]) -> str:
     return "KLASSEN IN DEZE VRAAG (JAS, officiële omschrijving):\n" + "\n".join(regels)
 
 
+# De kop van het signalenblok. Hij staat in `promptversie`: een andere uitleg is een andere prompt.
+SIGNALEN_KOP = ("SIGNALEN IN DEZE VRAAG (wat de detectoren in het fragment zagen; een signaal is een aanwijzing, "
+                "geen besluit: past de uitleg bij het fragment, dan is dat een argument voor de klasse van de "
+                "kandidaat):")
+
+
+def _signalenblok(kandidaten: list[Candidate]) -> str:
+    """De uitleg van elk signaal in deze batch, uit dezelfde catalogus als de werkplek (`verklaringen.yaml`).
+
+    Zonder dit zag het model alleen een code als `DATE_ASSIGNMENT` en wees het de kandidaat af ("geen annotatie"):
+    acceptatie, 29 nov 2026, Iw art. 9 lid 1 en de verdeling 'in zoveel gelijke termijnen' in lid 5–7. Een code
+    zonder uitleg blijft weg: het model ziet hem al in de kandidaatregel."""
+    detectie = verklaringen.laad().get("detectie", {})
+    codes = sorted({e.code for k in kandidaten for e in k.evidence if e.code != "PRIORITY_APPLIED"})
+    regels = [f"- {c} ({detectie[c]['naam']}): {detectie[c]['uitleg']}"
+              for c in codes if detectie.get(c, {}).get("uitleg")]
+    return SIGNALEN_KOP + "\n" + "\n".join(regels) if regels else ""
+
+
 def optie_ids(k: Candidate) -> dict[str, tuple[int, int]]:
     return {f"{k.label}.O{i}": (o.span.start, o.span.eind) for i, o in enumerate(k.span_options, 1)}
 
@@ -93,7 +113,9 @@ def optie_ids(k: Candidate) -> dict[str, tuple[int, int]]:
 def systeemprompt(kandidaten: list[Candidate], spankeuze: bool = False) -> str:
     klassen = sorted({c for k in kandidaten for c in k.possible_classes},
                      key=list(FAMILIES).index)
-    return (SYSTEEM if spankeuze else SYSTEEM_ZONDER_OPTIES) + "\n\n" + _klassenblok(klassen)
+    signalen = _signalenblok(kandidaten)
+    return ((SYSTEEM if spankeuze else SYSTEEM_ZONDER_OPTIES) + "\n\n" + _klassenblok(klassen)
+            + ("\n\n" + signalen if signalen else ""))
 
 
 def kandidaatregel(k: Candidate, spankeuze: bool = False) -> str:
@@ -138,7 +160,8 @@ def toolschema(kandidaten: list[Candidate], spankeuze: bool = False) -> dict[str
 
 def promptversie(spankeuze: bool = False) -> str:
     """Vingerafdruk van de vaste delen van de classifier-prompt, voor de provenance."""
-    vast = (SYSTEEM if spankeuze else SYSTEEM_ZONDER_OPTIES) + json.dumps(toolschema([], spankeuze), sort_keys=True)
+    vast = ((SYSTEEM if spankeuze else SYSTEEM_ZONDER_OPTIES) + SIGNALEN_KOP
+            + json.dumps(toolschema([], spankeuze), sort_keys=True))
     return hashlib.sha256(vast.encode()).hexdigest()[:12]
 
 
