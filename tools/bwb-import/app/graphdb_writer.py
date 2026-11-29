@@ -17,7 +17,7 @@ import json
 import logging
 
 import requests
-from bronmodel.bwb.models import ImportSummary, Wet
+from bronmodel.bwb.models import ImportSummary, VerwijzingSoort, Wet
 from rdflib import OWL, RDF, RDFS, Graph, Literal, Namespace, URIRef
 
 from app import tooi
@@ -469,6 +469,14 @@ class GraphDbWriter:
         for row in batch.verwijzingen:
             bron = v.by_ref_key(row["from"])
             doel = v.by_ref_key(row["to"])
+            # Een tekstuele treffer (betrouwbaarheid "laag") naar de eigen regeling is alleen een verwijzing als het
+            # artikel er ook is. Die regeling is hier volledig bekend, dus een doel dat niet bestaat is een
+            # misdetectie: "artikel 3, onder 10, van Verordening (EU) nr. 910/2014" in de Awb, "artikel 1.3, onderdeel
+            # ee, van de Kaderregeling" in de Wva. Zo'n edge wijst naar een knoop zonder inhoud en suggereert een
+            # samenhang die er niet is (graafcontrole acceptatie 29 nov 2026: 9 van de 347 tekstuele verwijzingen).
+            if (row["soort"] == VerwijzingSoort.TEKSTUEEL.value and doel not in node_iris
+                    and row.get("to_bwb") == row["from"].partition("#")[0]):
+                continue
             # Extern doel (andere, nog niet geïmporteerde wet): geef het een leesbaar
             # label zodat het in de viewers niet als kaal nummer/IRI verschijnt.
             #

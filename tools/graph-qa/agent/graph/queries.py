@@ -537,25 +537,36 @@ def regelingen_overzicht() -> str:
 ORDER BY ?citeertitel ?regeling LIMIT 201"""
 
 
+#: Een vervallen artikel blijft in de toestand staan ("[Vervallen per …]", `bwb:status "vervallen"`), maar is geen
+#: geldend artikel. Op acceptatie (29 nov 2026) waren dat er 1.778 van de 10.435, en "Artikelen" telde ze mee. Nog niet in
+#: werking getreden artikelen tellen wel: die staan in de wet.
+VERVALLEN_UIT = 'FILTER NOT EXISTS { ?artikel bwb:status "vervallen" }'
+
+
 def artikelen_per_regeling() -> str:
     """Het aantal artikelen per regeling, langs de opbouw (`STRUCTUUR`; `bwb:bevat` bestaat niet). Een regeling zonder
-    artikelen (een beleidsregel met alleen divisies) staat er niet in: die telt 0."""
+    artikelen (een beleidsregel met alleen divisies) staat er niet in: die telt 0. Een vervallen artikel telt niet mee
+    (`VERVALLEN_UIT`), net als in `graafstand`."""
     return PREFIXES + f"""SELECT ?regeling (COUNT(DISTINCT ?artikel) AS ?artikelen) WHERE {{
   ?regeling a bwb:Regeling .
   FILTER(STRSTARTS(STR(?regeling), "{NS}"))
   ?regeling ({STRUCTUUR})+ ?artikel .
   ?artikel a bwb:Artikel .
+  {VERVALLEN_UIT}
 }} GROUP BY ?regeling ORDER BY ?regeling LIMIT 201"""
 
 
 def graafstand() -> str:
-    """De stand van de graaf voor `/graaf`: regelingen, artikelen, de JAS-annotatielagen (register
+    """De stand van de graaf voor `/graaf`: regelingen, artikelen (zonder de vervallen, die apart), de JAS-annotatielagen (register
     `urn:jas:graph:register:v2`, door de api geprojecteerd) en de begrippenkaders per werkgebied (register
     `urn:wa:graph:register:begrippen`). Eén rij; elke telling is een eigen subquery, zodat ze elkaar niet
     vermenigvuldigen."""
-    return PREFIXES + f"""SELECT ?regelingen ?artikelen ?lagen ?kaders WHERE {{
+    return PREFIXES + f"""SELECT ?regelingen ?artikelen ?vervallen ?lagen ?kaders WHERE {{
   {{ SELECT (COUNT(DISTINCT ?r) AS ?regelingen) WHERE {{ ?r a bwb:Regeling . FILTER(STRSTARTS(STR(?r), "{NS}")) }} }}
-  {{ SELECT (COUNT(DISTINCT ?a) AS ?artikelen) WHERE {{ ?a a bwb:Artikel . FILTER(STRSTARTS(STR(?a), "{NS}")) }} }}
+  {{ SELECT (COUNT(DISTINCT ?artikel) AS ?artikelen) WHERE {{
+       ?artikel a bwb:Artikel . FILTER(STRSTARTS(STR(?artikel), "{NS}")) {VERVALLEN_UIT} }} }}
+  {{ SELECT (COUNT(DISTINCT ?artikel) AS ?vervallen) WHERE {{
+       ?artikel a bwb:Artikel ; bwb:status "vervallen" . FILTER(STRSTARTS(STR(?artikel), "{NS}")) }} }}
   {{ SELECT (COUNT(DISTINCT ?laag) AS ?lagen) WHERE {{
        GRAPH <urn:jas:graph:register:v2> {{ ?laag <urn:jas-ns:inGraaf> ?g }} }} }}
   {{ SELECT (COUNT(DISTINCT ?kader) AS ?kaders) WHERE {{

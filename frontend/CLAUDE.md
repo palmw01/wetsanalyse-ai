@@ -2212,13 +2212,21 @@ api /samenhang, /samenhang/meer, /graaf ─► lib/graaf/model ─► layout (wo
   plek uit haar eigen id, de JAS-klassen in tabelvolgorde op een ring net buiten de kaart. Een
   beoordeling verschuift dus niets en vraagt geen nieuwe layout. Geen `graphology-layout-noverlap`:
   die gebruikt `Math.random`. Verhoog `LAYOUT_VERSIE` bij elke wijziging die de uitkomst verandert.
-- **`lib/graaf/rekenaar.ts` + `layout.worker.ts`** – `layoutVoor(model, {vast})`: uit de cache, of in een
-  Web Worker met voortgang. Met `vast` (bijladen, annotatiewijziging) liggen bestaande knopen vast en
-  wordt er alleen gerekend als er nieuwe wettekst is. De worker vraagt `worker-src 'self'` in de CSP
+  **Per regeling** (`verdeel`): elke boom is een eigen deel (een randbepaling bij de boom van haar eerste
+  buur), gelegd met Barnes-Hut vanaf 300 knopen (`inferSettings` doet dat pas vanaf 2.000, daaronder is
+  het kwadratisch) en daarna samen gepakt (`zetSamen`: de grootste in het midden, de rest in ringen). Als
+  één simulatie kostte de hele kennisgraaf (~51.000 knopen) ruim een minuut. `berekenLayout` doet het in
+  één proces en geeft hetzelfde als de rekenaar.
+- **`lib/graaf/rekenaar.ts` + `layout.worker.ts`** – `layoutVoor(model, {vast})`: per deel uit de cache,
+  of in een paar Web Workers naast elkaar (hoogstens vier, één kern vrij), het duurste deel eerst, met
+  gewogen voortgang. Met `vast` (bijladen, annotatiewijziging) blijft een deel dat er lag liggen, worden
+  in een deel alleen nieuwe knopen geplaatst en komt een nieuwe regeling naast de kaart; zonder nieuwe
+  wettekst wordt er niets gerekend. De worker vraagt `worker-src 'self'` in de CSP
   (`lib/csp.ts`), anders blokkeert `'strict-dynamic'` hem. Turbopack bundelt hem via
   `new Worker(new URL("./layout.worker.ts", import.meta.url))` – houd die vorm letterlijk.
-- **`lib/graaf/cache.ts`** – posities in IndexedDB onder een SHA-256 van de structuur; elke toegang in
-  try/catch, zonder opslag wordt er gewoon gerekend.
+- **`lib/graaf/cache.ts`** – posities per deel in IndexedDB onder een SHA-256 van de structuur van dat
+  deel (een herimport van één regeling rekent alleen die regeling); elke toegang in try/catch, zonder
+  opslag wordt er gewoon gerekend.
 - **`lib/graaf/weergave.ts`** – **het enige selectiemodel**, puur en getest:
   - *zichtbaar* = lagen (*Leden en onderdelen*, *Verwijzingen*, *Annotaties*) + markeringsfilter. **Een
     klik in de graaf verandert nooit wat zichtbaar is.** Wie via zoeken of de inspector een verborgen

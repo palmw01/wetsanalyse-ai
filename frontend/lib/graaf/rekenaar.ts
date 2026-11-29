@@ -1,7 +1,8 @@
-/** De layout van een model ophalen: uit de cache, of gerekend in een worker met voortgang. Dit is de
- *  enige ingang die de UI gebruikt; `layout.ts` blijft puur en testbaar. */
-import { bewaarLayout, layoutSleutel, leesLayout, naarReeksen, uitReeksen } from "./cache";
-import { layoutSterrenstel, plaatsAnnotaties, structuurVan, type Posities, type Structuur } from "./layout";
+/** De layout van een model ophalen: per deel (een regeling) uit de cache, of gerekend in een paar workers naast
+ *  elkaar, met voortgang. Dit is de enige ingang die de UI gebruikt; `layout.ts` blijft puur en testbaar, en
+ *  `berekenLayout` daar geeft dezelfde uitkomst in één proces. */
+import { bewaarLayouts, layoutSleutel, leesLayouts, naarReeksen, uitReeksen } from "./cache";
+import { kosten, layoutSterrenstel, planLayout, plaatsAnnotaties, structuurVan, zetSamen, type Posities, type Structuur } from "./layout";
 import type { GraafModel } from "./model";
 
 export interface LayoutVerzoek {
@@ -19,74 +20,111 @@ function blijfBijDeZaak(signal?: AbortSignal): void {
   if (signal?.aborted) throw new DOMException("Afgebroken", "AbortError");
 }
 
-function rekenInWorker(verzoek: LayoutVerzoek, opVoortgang?: (f: number) => void, signal?: AbortSignal): Promise<Posities> {
+/** Hoeveel workers naast elkaar: één kern blijft vrij voor de werkplek, en meer dan vier levert weinig op (de grootste
+ *  regeling bepaalt dan de duur). */
+function aantalWorkers(): number {
+  const kernen = typeof navigator !== "undefined" && navigator.hardwareConcurrency ? navigator.hardwareConcurrency : 2;
+  return Math.max(1, Math.min(4, kernen - 1));
+}
+
+/** Reken de verzoeken in een paar workers, het duurste eerst; elke worker pakt het volgende als hij klaar is. De
+ *  voortgang is gewogen naar wat elk deel kost en wordt hoogstens per procent gemeld. Een fout of afbreken beëindigt
+ *  alle workers. */
+function rekenInWorkers(verzoeken: readonly LayoutVerzoek[], opVoortgang?: (f: number) => void, signal?: AbortSignal): Promise<Posities[]> {
   return new Promise((klaar, faal) => {
     if (signal?.aborted) return faal(new DOMException("Afgebroken", "AbortError"));
-    // De vorm `new Worker(new URL(…, import.meta.url))` is wat de bundler herkent en meeneemt.
-    const worker = new Worker(new URL("./layout.worker.ts", import.meta.url), { type: "module" });
-    const stop = () => {
-      worker.terminate();
-      faal(new DOMException("Afgebroken", "AbortError"));
+    if (!verzoeken.length) return klaar([]);
+    const gewicht = verzoeken.map((v) => kosten(v.structuur));
+    const totaal = gewicht.reduce((a, b) => a + b, 0);
+    const gedaan = verzoeken.map(() => 0);
+    const volgorde = verzoeken.map((_, i) => i).sort((a, b) => gewicht[b] - gewicht[a] || a - b);
+    const uit: Posities[] = new Array(verzoeken.length);
+    const workers: Worker[] = [];
+    let volgende = 0, open = verzoeken.length, afgelopen = false, procent = -1;
+
+    const opruimen = () => {
+      afgelopen = true;
+      signal?.removeEventListener("abort", afbreken);
+      for (const w of workers) w.terminate();
     };
-    signal?.addEventListener("abort", stop, { once: true });
-    const einde = () => {
-      signal?.removeEventListener("abort", stop);
-      worker.terminate();
+    const mislukt = (fout: Error) => {
+      if (afgelopen) return;
+      opruimen();
+      faal(fout);
     };
-    worker.onmessage = (e: MessageEvent<LayoutBericht>) => {
-      const b = e.data;
-      if (b.soort === "voortgang") opVoortgang?.(b.fractie);
-      else if (b.soort === "klaar") {
-        einde();
-        klaar(uitReeksen(b.ids, b.xy));
-      } else {
-        einde();
-        faal(new Error(`De layout van de graaf kon niet worden berekend: ${b.reden}`));
-      }
+    const afbreken = () => mislukt(new DOMException("Afgebroken", "AbortError"));
+    signal?.addEventListener("abort", afbreken, { once: true });
+    const meld = () => {
+      const fractie = gedaan.reduce((a, b) => a + b, 0) / totaal;
+      if (Math.floor(fractie * 100) === procent) return;
+      procent = Math.floor(fractie * 100);
+      opVoortgang?.(fractie);
     };
-    worker.onerror = (e) => {
-      einde();
-      faal(new Error(`De layout van de graaf kon niet worden berekend: ${e.message || "de rekenaar startte niet"}`));
+    const geef = (w: Worker) => {
+      if (volgende >= volgorde.length) return;
+      const i = volgorde[volgende++];
+      w.onmessage = (e: MessageEvent<LayoutBericht>) => {
+        if (afgelopen) return;
+        const b = e.data;
+        if (b.soort === "voortgang") {
+          gedaan[i] = b.fractie * gewicht[i];
+          meld();
+        } else if (b.soort === "klaar") {
+          uit[i] = uitReeksen(b.ids, b.xy);
+          gedaan[i] = gewicht[i];
+          meld();
+          if (--open === 0) {
+            opruimen();
+            klaar(uit);
+          } else geef(w);
+        } else mislukt(new Error(`De layout van de graaf kon niet worden berekend: ${b.reden}`));
+      };
+      w.onerror = (e) => mislukt(new Error(`De layout van de graaf kon niet worden berekend: ${e.message || "de rekenaar startte niet"}`));
+      const v = verzoeken[i];
+      w.postMessage(v, v.vast ? [v.vast.xy.buffer] : []);
     };
-    worker.postMessage(verzoek, verzoek.vast ? [verzoek.vast.xy.buffer] : []);
+    for (let n = Math.min(verzoeken.length, aantalWorkers()); n > 0 && !afgelopen; n--) {
+      // De vorm `new Worker(new URL(…, import.meta.url))` is wat de bundler herkent en meeneemt.
+      const w = new Worker(new URL("./layout.worker.ts", import.meta.url), { type: "module" });
+      workers.push(w);
+      geef(w);
+    }
   });
 }
 
 export interface LayoutResultaat {
   posities: Posities;
-  /** Uit de cache: er was niets te rekenen (de UI toont dan geen laadbalk). */
+  /** Er was niets te rekenen: alles uit de cache of de vorige stand (de UI toont dan geen laadbalk). */
   uitCache: boolean;
 }
 
-/** Posities voor alle knopen van het model.
+/** Posities voor alle knopen van het model, per deel (`layout.ts:planLayout`).
  *
- *  - Zonder `vast` (een nieuwe kaart): uit de cache als de structuur bekend is, anders gerekend en
- *    bewaard.
- *  - Met `vast` (bijladen in een bestaande kaart): bestaande knopen blijven staan, alleen nieuwe worden
- *    geplaatst. Niets nieuw in de wettekst – alleen annotaties veranderd – dan wordt er niets gerekend.
- *    Zo'n uitkomst hangt af van wat er eerder lag en gaat de cache niet in.
+ *  - Een deel zonder vaste posities komt uit de cache als zijn structuur bekend is, anders wordt het gerekend en
+ *    bewaard. Zo rekent een herimport van één regeling alleen die regeling.
+ *  - Met `vast` (bijladen in een bestaande kaart): een deel dat er al lag, blijft staan; in een deel met nieuwe knopen
+ *    worden alleen die geplaatst. Zo'n uitkomst hangt af van wat er eerder lag en gaat de cache niet in. Niets nieuw in
+ *    de wettekst – alleen annotaties veranderd – dan wordt er niets gerekend.
  *
- *  Markeringen en klassen worden daarna afgeleid (`plaatsAnnotaties`). */
+ *  Daarna komen de delen samen (`zetSamen`) en worden markeringen en klassen afgeleid (`plaatsAnnotaties`). */
 export async function layoutVoor(g: GraafModel, opties: { vast?: Posities; opVoortgang?: (f: number) => void; signal?: AbortSignal; sterrenstel?: readonly string[] } = {}): Promise<LayoutResultaat> {
   const { vast, signal } = opties;
   blijfBijDeZaak(signal);
   if (opties.sterrenstel) return { posities: layoutSterrenstel(g, opties.sterrenstel), uitCache: true };
-  const structuur = structuurVan(g);
-  if (vast) {
-    const nieuw = structuur.knopen.some((k) => !vast.has(k.id));
-    const posities = nieuw
-      ? await rekenInWorker({ structuur, vast: naarReeksen(new Map(structuur.knopen.filter((k) => vast.has(k.id)).map((k) => [k.id, vast.get(k.id)!]))) }, opties.opVoortgang, signal)
-      : new Map(structuur.knopen.map((k) => [k.id, vast.get(k.id)!]));
-    return { posities: plaatsAnnotaties(g, posities), uitCache: !nieuw };
-  }
-  const sleutel = await layoutSleutel(structuur);
+  const taken = planLayout(structuurVan(g), vast);
+  const sleutels = await Promise.all(taken.map((t) => (t.vast ? undefined : layoutSleutel(t.deel))));
   blijfBijDeZaak(signal);
-  const bewaard = await leesLayout(sleutel);
+  const bewaard = await leesLayouts(sleutels);
   blijfBijDeZaak(signal);
-  if (bewaard && structuur.knopen.every((k) => bewaard.has(k.id))) {
-    return { posities: plaatsAnnotaties(g, bewaard), uitCache: true };
-  }
-  const posities = await rekenInWorker({ structuur }, opties.opVoortgang, signal);
-  void bewaarLayout(sleutel, posities);
-  return { posities: plaatsAnnotaties(g, posities), uitCache: false };
+  const uitkomsten = taken.map((t, i) => t.klaar ?? (t.deel.knopen.every((k) => bewaard[i]?.has(k.id)) ? bewaard[i] : undefined));
+  const open = taken.map((_, i) => i).filter((i) => !uitkomsten[i]);
+  const gerekend = await rekenInWorkers(open.map((i) => {
+    const t = taken[i];
+    return { structuur: t.deel, ...(t.vast ? { vast: naarReeksen(t.vast) } : {}) };
+  }), opties.opVoortgang, signal);
+  open.forEach((i, j) => { uitkomsten[i] = gerekend[j]; });
+  const nieuw = open.flatMap((i, j) => { const sleutel = sleutels[i]; return sleutel ? [[sleutel, gerekend[j]] as const] : []; });
+  if (nieuw.length) void bewaarLayouts(nieuw);
+  const posities = zetSamen(taken, uitkomsten as Posities[]);
+  return { posities: plaatsAnnotaties(g, posities), uitCache: !open.length };
 }

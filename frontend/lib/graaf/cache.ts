@@ -1,7 +1,8 @@
-/** De layoutcache: posities in IndexedDB, zodat de hele kennisgraaf de tweede keer direct in beeld
- *  staat. De sleutel is een hash van de structuur (knopen en relaties die de layout vormen) plus
- *  `LAYOUT_VERSIE`: dezelfde structuur geeft dezelfde layout, dus een treffer is altijd juist, en een
- *  herimport of een andere layoutcode geeft vanzelf een nieuwe sleutel.
+/** De layoutcache: posities in IndexedDB, per deel (`layout.ts:verdeel`, een regeling), zodat de hele kennisgraaf de
+ *  tweede keer direct in beeld staat en een herimport van één regeling alleen die regeling opnieuw laat rekenen. De
+ *  sleutel is een hash van de structuur van het deel (knopen en relaties) plus `LAYOUT_VERSIE`: dezelfde structuur geeft
+ *  dezelfde layout, dus een treffer is altijd juist, en een herimport of een andere layoutcode geeft vanzelf een nieuwe
+ *  sleutel.
  *
  *  Opslag is een gemak, geen voorwaarde: in een privévenster, met geblokkeerde sitedata of zonder
  *  IndexedDB (node) geeft lezen `undefined` en is bewaren een no-op. Dan wordt er gewoon gerekend. */
@@ -10,8 +11,8 @@ import { opCodepunt } from "../rand";
 
 const DB = "wetsanalyse-graaf";
 const STORE = "layouts";
-/** Hoeveel layouts er blijven staan: genoeg voor de hele graaf en een paar antwoorden. */
-const BEWAAR = 8;
+/** Hoeveel delen er blijven staan: ruim boven het aantal regelingen, plus een paar antwoorden. Samen een paar MB. */
+const BEWAAR = 400;
 
 interface Opgeslagen {
   sleutel: string;
@@ -66,26 +67,32 @@ function wacht<T>(verzoek: IDBRequest<T>): Promise<T> {
   });
 }
 
-export async function leesLayout(sleutel: string): Promise<Posities | undefined> {
+/** De bewaarde layouts bij de sleutels, in één transactie; `undefined` voor een misser (of geen sleutel). */
+export async function leesLayouts(sleutels: readonly (string | undefined)[]): Promise<(Posities | undefined)[]> {
+  const leeg = sleutels.map(() => undefined);
+  if (!sleutels.some(Boolean)) return leeg;
   const db = await open();
-  if (!db) return undefined;
+  if (!db) return leeg;
   try {
-    const rij = await wacht(db.transaction(STORE).objectStore(STORE).get(sleutel)) as Opgeslagen | undefined;
-    return rij && rij.xy.length === rij.ids.length * 2 ? uitReeksen(rij.ids, rij.xy) : undefined;
+    const store = db.transaction(STORE).objectStore(STORE);
+    const rijen = await Promise.all(sleutels.map((s) => (s ? wacht(store.get(s)) as Promise<Opgeslagen | undefined> : undefined)));
+    return rijen.map((rij) => (rij && rij.xy.length === rij.ids.length * 2 ? uitReeksen(rij.ids, rij.xy) : undefined));
   } catch {
-    return undefined;
+    return leeg;
   } finally {
     db.close();
   }
 }
 
-export async function bewaarLayout(sleutel: string, pos: Posities): Promise<void> {
+/** Bewaar layouts onder hun sleutel, in één transactie; daarna gaan de oudste weg zodra er meer dan BEWAAR staan. */
+export async function bewaarLayouts(rijen: readonly (readonly [string, Posities])[]): Promise<void> {
+  if (!rijen.length) return;
   const db = await open();
   if (!db) return;
   try {
     const store = db.transaction(STORE, "readwrite").objectStore(STORE);
-    await wacht(store.put({ sleutel, ...naarReeksen(pos), tijd: Date.now() } satisfies Opgeslagen));
-    // De oudste weg zodra er meer dan BEWAAR staan; een layout van de hele graaf is ~100 kB.
+    const tijd = Date.now();
+    await Promise.all(rijen.map(([sleutel, pos]) => wacht(store.put({ sleutel, ...naarReeksen(pos), tijd } satisfies Opgeslagen))));
     const alle = await wacht(store.getAll()) as Opgeslagen[];
     for (const oud of alle.sort((a, b) => b.tijd - a.tijd).slice(BEWAAR)) store.delete(oud.sleutel);
   } catch {

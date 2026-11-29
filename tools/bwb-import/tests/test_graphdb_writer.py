@@ -399,9 +399,9 @@ def test_doel_pad_en_ankertekst_op_verwijzing() -> None:
     assert (vw, V.ns.verwijzingId, Literal("2386592")) in g
 
 
-def _wet_met_losse_verwijzing() -> Wet:
+def _wet_met_losse_verwijzing(tekst: str = "zie artikel 1, tweede lid") -> Wet:
     wet = _kleine_wet()
-    wet.structuurdelen[0].artikelen[1].tekst = "zie artikel 9, tweede lid"
+    wet.structuurdelen[0].artikelen[1].tekst = tekst
     return wet
 
 
@@ -409,11 +409,29 @@ def test_tekstuele_fallback_verwijzing() -> None:
     """Ongetagde tekstverwijzingen worden gedetecteerd, gemarkeerd 'laag'."""
     g, _ = _writer().build_graph(_wet_met_losse_verwijzing())
     bron = V.by_ref_key("BWBR0000001#artikel=2")
-    doel = V.by_ref_key("BWBR0000001#artikel=9")
+    doel = V.by_ref_key("BWBR0000001#artikel=1")
     assert (bron, V.ns.verwijstNaar, doel) in g
     vw = V.verwijzing(bron, doel, "tekstueel")
     assert (vw, V.ns.soort, Literal("tekstueel")) in g
     assert (vw, V.ns.betrouwbaarheid, Literal("laag")) in g
+
+
+def test_tekstuele_verwijzing_naar_een_eigen_artikel_dat_niet_bestaat_vervalt() -> None:
+    """"artikel 3, onder 10, van Verordening (EU) nr. 910/2014" (Awb art. 2:18 lid 2) is geen artikel 3 van de Awb.
+
+    De eigen regeling is bij het schrijven volledig bekend: een tekstueel doel dat er niet in staat is een misdetectie,
+    en geen edge naar een lege knoop."""
+    g, _ = _writer().build_graph(_wet_met_losse_verwijzing("als bedoeld in artikel 9, onder 10, van Verordening X"))
+    bron = V.by_ref_key("BWBR0000001#artikel=2")
+    assert (bron, V.ns.verwijstNaar, V.by_ref_key("BWBR0000001#artikel=9")) not in g
+    assert (None, V.ns.soort, Literal("tekstueel")) not in g
+
+
+def test_tekstuele_verwijzing_naar_een_andere_regeling_blijft_staan() -> None:
+    """Een andere regeling staat niet in deze graph: of het doel bestaat, beslist deze import niet."""
+    g, _ = _writer().build_graph(_wet_met_losse_verwijzing("zie artikel 3:40 Awb"))
+    bron = V.by_ref_key("BWBR0000001#artikel=2")
+    assert (bron, V.ns.verwijstNaar, V.by_ref_key("BWBR0005537#artikel=3:40")) in g
 
 
 def test_verwijzing_naar_het_douanewetboek_landt_niet_in_de_eigen_wet() -> None:

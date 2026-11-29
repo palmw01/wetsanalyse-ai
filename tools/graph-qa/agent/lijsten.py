@@ -53,7 +53,8 @@ def _regelingen(b, state) -> tuple[list[Kenmerk], list[LijstRij], str]:
             doel=RijDoel(soort="bron", id=iri)))
     kenmerken = [Kenmerk(sleutel="bwb_id", label="BWB-id"), Kenmerk(sleutel="soort", label="Soort"),
                  Kenmerk(sleutel="artikelen", label="Artikelen"), Kenmerk(sleutel="geldig", label="Geldende versie vanaf")]
-    return kenmerken, uit, "De geldende versie is de toestand die de importer heeft opgehaald."
+    return kenmerken, uit, ("De geldende versie is de toestand die de importer heeft opgehaald. Vervallen artikelen "
+                            "tellen niet mee.")
 
 
 def _klassen(b, state) -> tuple[list[Kenmerk], list[LijstRij], str]:
@@ -112,11 +113,12 @@ def _connectors(b, state) -> tuple[list[Kenmerk], list[LijstRij], str]:
 
 def _graaf(b, state) -> tuple[list[Kenmerk], list[LijstRij], str]:
     rij = (parse_select(b.graph.sparql(queries.graafstand())) or [{}])[0]
-    tellingen = (("regelingen", "Regelingen"), ("artikelen", "Artikelen"), ("lagen", "Annotatielagen"),
-                 ("kaders", "Begrippenkaders"))
+    tellingen = (("regelingen", "Regelingen"), ("artikelen", "Artikelen"), ("vervallen", "Vervallen artikelen"),
+                 ("lagen", "Annotatielagen"), ("kaders", "Begrippenkaders"))
     rijen = [LijstRij(id=sleutel, titel=label, waarden={"aantal": int(rij.get(sleutel) or 0)})
              for sleutel, label in tellingen]
     return ([Kenmerk(sleutel="aantal", label="Aantal")], rijen,
+            "Artikelen zijn de geldende en de nog niet in werking getreden artikelen; de vervallen staan apart. "
             "Een annotatielaag hoort bij één bepaling, een begrippenkader bij één werkgebied. Wanneer een wet is "
             "geïmporteerd, staat niet in de graaf: de importer draait elke week en na een lege graaf.")
 

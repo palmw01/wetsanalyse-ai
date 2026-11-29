@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 from bronmodel.bwb.models import Onderdeel, Wet
 from bronmodel.bwb.parser import ToestandParser
+from lxml import etree
 from rdflib import Dataset, URIRef
 
 from app.collect import collect
@@ -212,3 +213,34 @@ def test_bronmodel_slottekst_is_een_eigen_ankerbron() -> None:
     assert slot["tekst"].startswith("voor zover")
     assert slot["parent_iri"].endswith(":o:c")
     assert slot["bepaling"].endswith(":artikel:6:lid:2")
+
+
+def _lid_xml(na_de_lijst: str) -> etree._Element:
+    """Rv art. 1020 lid 4 (BWBR0001827) zoals de bron hem levert: een lijst, en daarna `na_de_lijst`."""
+    return etree.fromstring(
+        '<lid bwb-ng-variabel-deel="/Artikel1020/Lid4"><lidnr>4</lidnr>'
+        "<al>Bij overeenkomst kunnen tevens aan arbitrage worden onderworpen: </al>"
+        '<lijst><li bwb-ng-variabel-deel="/Artikel1020/Lid4/Onderdeela"><li.nr>a.</li.nr>'
+        "<al>de enkele vaststelling van de hoedanigheid of van de toestand van zaken; </al></li>"
+        '<li bwb-ng-variabel-deel="/Artikel1020/Lid4/Onderdeelb"><li.nr>b.</li.nr>'
+        "<al>de aanvulling of wijziging van de rechtsbetrekking.</al></li></lijst>"
+        f"{na_de_lijst}</lid>"
+    )
+
+
+@pytest.mark.parametrize("leeg", ["<al/>", "<al> </al>", "<al/><al/>"])
+def test_lege_alinea_na_de_lijst_is_geen_slottekst(leeg: str) -> None:
+    """Een lege `<al/>` achter de lijst werd een slottekst zonder tekst en zonder kinderen: een bronnode zonder inhoud
+    (37 keer op acceptatie, in Rv, Fw en UB IB 2001)."""
+    onderdelen = ToestandParser()._parse_onderdelen(_lid_xml(leeg), "BWBR0001827")
+
+    assert [o.nummer for o in onderdelen] == ["a.", "b."]
+    assert not any(o.slottekst for o in onderdelen)
+
+
+def test_alinea_met_tekst_na_de_lijst_blijft_een_slottekst() -> None:
+    onderdelen = ToestandParser()._parse_onderdelen(_lid_xml("<al/><al>een slotzin.</al>"), "BWBR0001827")
+
+    assert onderdelen[-1].slottekst
+    assert onderdelen[-1].tekst == "een slotzin."
+    assert onderdelen[-1].id.endswith("/Slottekst1")
