@@ -141,7 +141,8 @@ Leidraad wel. `herkomst=graaf` is een intern contract, geen cryptografisch bewij
   cijfers, met `waarde()` voor de omrekening. Regels gebruiken het als `{TELWOORD}`. Breuken en
   rangtelwoorden vallen erbuiten: die hebben een eigen functie en een eigen patroon.
 - **`jas_pipeline/taal/verwijzingen.py`**: de gedeelde verwijzingspatronen. Ook `artikel 9.1` en `artikel 3:4`
-  vallen volledig binnen het masker, net als meer onderdelen (*onderdelen a en b*), een lid met een cijfer (*lid 4*, *lid 2 en 3*) en de
+  vallen volledig binnen het masker, net als meer onderdelen (*onderdelen a en b*), een lid met een cijfer (*lid 4*, *lid 2 en 3*), de aanhef, een reeks artikelen (*de artikelen 45m en
+  45n*), een structuurdeel (*Hoofdstuk IV*) en de
   regeling erachter (*van de Wet educatie en beroepsonderwijs*, *van deze wet*; een jaartal sluit de naam). De masker-YAML verwijst ernaar via `herkenner`.
 - **`jas_pipeline/taal/structuur.py`**: een venster vanaf de eigen aanhef (of de bronstart als de aanhef in de
   ouder staat) tot de volgende aanhef of het einde van de node. Nummering begrenst onderdelen, ook
@@ -167,7 +168,7 @@ Brondefinitie. Actuele versies staan in de runmeting. De regels en hun vier test
 | tijd | datum (ook zonder jaartal), duur, periode, moment, bijwoord, een termijn als referent (*de termijn, bedoeld in …*), het uiterste moment (*uiterlijk bij de bekendmaking van …*) | T | nee | contextloze tijdswoorden; `binnen een redelijke termijn` gemist |
 | voorwaarde | conditioneel of causaal voegwoord, vaste formule | VW (bij *wegens* ook RF) | nee | `zodra`, samengestelde eisen; een komma kapt een bijzin af |
 | operator | vergelijkings-, reken- en logische lexemen; gelijkstelling (*is gesteld op*, *valt op* + dag), *in ieder geval*, *vóór*/*na*/*uiterlijk* + datum, *of eerder/later*, *na* tussen een duur en een moment. Binnen een tijdsaanduiding een eigen geneste kandidaat; de tijdspan blijft heel | O | nee | operanden ontbreken; voegwoorden van een voorwaarde (H2:64) en *en/of* tussen naamwoordgroepen bewust niet |
-| afleiding | *bedraagt*, passieve berekening (ook *wordt verminderd/vermeerderd met*), fictie of vermoeden, toepasselijkheidsregel (*is/zijn (overeenkomstig) van toepassing*, met de relatie `toepassing` naar de bepaling vóór de formule) | AR (bij *bedraagt* ook P) | nee | invoer en uitvoer niet gemodelleerd |
+| afleiding | *bedraagt*, passieve berekening (ook *wordt/is … verminderd/vermeerderd met*), gelijkstelling (ook *wordt als X tevens aangemerkt*), fictie of vermoeden, toepasselijkheidsregel (*is/zijn (overeenkomstig) van toepassing*, met de relatie `toepassing` naar de bepaling vóór de formule) | AR (bij *bedraagt* ook P) | nee | invoer en uitvoer niet gemodelleerd |
 | numeriek | eurobedrag, percentage, veelvoud | P/V, veelvoud O/P | nee | kaal getal niet gedekt |
 | delegatie | *bij/krachtens … regels gesteld* | D | nee | delegatie-invulling heeft geen eigen route |
 | plaats | gazetteer, lidstaatomschrijving | L | nee | gebied in een eigennaam niet gemaskeerd |
@@ -179,7 +180,7 @@ Brondefinitie. Actuele versies staan in de runmeting. De regels en hun vier test
 | naamwoordgroep | NP-kop, rol, eigenschap, grammaticale positie, referent (persoon, zaak, handeling) | P/V, V/RO (eigenschap of grootheid, ook *de betalingstermijn*), RS; een kale duur (*zes weken*) alleen V (`DURATION_NP`), waarna JAS-PRIORITY-001 T overlaat; generiek RS/RO/V. Geen RS zonder normcontext bij object en lijdend onderwerp, en nooit bij een zaak (`THING_NP`) of handeling (`ACTION_NP`) als kop | ja | grammatica als juridische keuzeruimte; generieke NP's ("het jaar") houden RS; parsergrenzen |
 | bijzin | *als* + eigen predicatie; restrictieve relatieve bijzin | VW; relatief VW/RS/RO, bij een zaak of handeling VW/RO | ja | vergelijkend *als* met werkwoord; ellipsen |
 | nominalisatie | Inf + *het*, of -ing met van/door-bepaling | RF/VW/RO; als referentiemoment achter een tijdvoorzetsel RF/V; als onderwerp of voorwerp in een voorwaardelijke bijzin RF/RO | ja | actienamen buiten -ing; andere contexten (*in de dagtekening … vermeld*) houden VW |
-| logisch | nevenschikking tussen predicaten, negatie in voorwaarde | O | ja | bereik en operanden ontbreken; *tenzij* is geen operator maar de voorwaarde (skill §9) |
+| logisch | nevenschikking tussen predicaten (niet tussen twee hoofdzinnen: dat zijn twee normeenheden), negatie in voorwaarde | O | ja | bereik en operanden ontbreken; *tenzij* is geen operator maar de voorwaarde (skill §9) |
 | functie | datumtoewijzing (ook passief), aantalberekening (*zoveel X als … <werkwoord>*, met een telbare uitkomst en invoer; de invoer loopt tot het eerste werkwoord buiten een betrekkelijke bijzin), kalenderpositie, relatieve datum, elliptische voorwaarde, toepassingskeuze, een tijdstip als waarde (*de dagtekening van …*, `TEMPORAL_VALUE`) | T/AR/VW (hypothesen); een tijdstip als waarde V/T. Aantal en toepassingskeuze op hun eigen span (de constructie, de clause van *vindt*), het segment als optie | ja | begrensde patronen, geen juridische redeneerder; toewijzing en kalenderpositie nog op het segment |
 
 ## Herkomst en registratie
