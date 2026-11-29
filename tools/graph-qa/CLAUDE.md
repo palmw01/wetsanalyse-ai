@@ -980,7 +980,7 @@ bruikbaar is.
   lidwoord), wat de graaf bij naam kent valt af, de rest opgezocht bij de zoekdienst (exacte titel, of één regeling met die
   afkorting). In `supervisie._kies`: een dubbelzinnige afkorting is een vraag terug zonder model (`_keuze_regeling`), een
   genoemd artikel in een nieuw gesprek leest de code vooraf (`bron_lezen`), en na een modelkeuze komt het in het plan
-  (`plan_regel`) en `bron_lezen`. Annoteren (`nodes/annotatie._niet_in_graaf`) en opnemen in een werkgebied
+  (`plan_regel`) en `bron_lezen`. Noemt het **antwoord** een regeling buiten de graaf die de vraag niet noemde, en ziet de controle haar als bewering, dan zoekt de correctie haar met dezelfde herkenning op en geeft het BWB-id en de leestool mee (`antwoord._regelingen_buiten_graaf`; acceptatie 28 nov 2026, box 3: "ik kan die regelingen niet opzoeken" met de connector aan). Een titel die de vorm te kort knipt ("Overbruggingswet" uit "Overbruggingswet box 3") vindt de regeling waarvan de hele titel in de tekst staat, als dat er één is. Annoteren (`nodes/annotatie._niet_in_graaf`) en opnemen in een werkgebied
   (`bronselectie.NIET_IN_GRAAF`) zeggen dat het pas na een import kan. Tests met opnames van overheid.nl
   (`tests/fixtures/bwb_live/`, `WETGEVING_OPNEMEN=1`): `tests/connectors/test_wetgeving_tools.py`, `tests/routes/test_buiten_graaf.py` en de
   vragenset `tests/evals/test_wetgeving_live_vragenset.py`; live `tests/connectors/test_wetgeving_live_live.py`.

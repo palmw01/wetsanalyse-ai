@@ -8,6 +8,12 @@ import pytest
 from bronmodel.bwb import TOESTAND_XSD
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
+@pytest.fixture(autouse=True)
+def _zonder_vaste_lijst(monkeypatch):
+    """Een test importeert precies de regelingen die hij noemt; de vaste lijst toetst `test_regelingen.py`."""
+    monkeypatch.setenv("BWB_VASTE_LIJST", "false")
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
 

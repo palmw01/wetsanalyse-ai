@@ -157,6 +157,31 @@ def test_een_divisie_zonder_label_in_een_bijlage_is_tekst(tmp_path: Path) -> Non
     assert "Tot tabel I behoren niet pootgoed." in wet.bijlagen[0].tekst
 
 
+def test_een_lijst_in_een_tekstdivisie_wordt_onderdelen(tmp_path: Path) -> None:
+    """"B. Nationale regelgeving" in de bijlage van de Algemene douanewet: een kop met alleen een titel en een lijst.
+
+    De bijlage sluit `li` uit haar eigen tekst uit, dus zonder onderdelen viel de lijst stil weg (dekking 98,5%).
+    """
+    pad = _toestand(
+        tmp_path,
+        '<wet-besluit><wettekst/><bijlage bwb-ng-variabel-deel="/Bijlage"><kop/>'
+        "<divisie><kop><titel>A. Europese regelgeving</titel></kop><al>Voorschriften.</al></divisie>"
+        '<divisie bwb-ng-variabel-deel="/Bijlage/Divisie_2"><kop><titel>B. Nationale regelgeving</titel></kop>'
+        '<lijst><li bwb-ng-variabel-deel="/Bijlage/Divisie_2/Onderdeel._1"><li.nr>–</li.nr><al>Algemene douanewet</al></li>'
+        '<li bwb-ng-variabel-deel="/Bijlage/Divisie_2/Onderdeel._2"><li.nr>–</li.nr><al>'
+        '<extref doc="jci1.3:c:BWBR0001886" bwb-id="BWBR0001886">Auteurswet</extref></al></li></lijst>'
+        "</divisie></bijlage></wet-besluit>",
+    )
+    wet = ToestandParser().parse(pad)
+    bijlage = wet.bijlagen[0]
+    assert wet.overgeslagen == []
+    assert bijlage.tekst == "Voorschriften."
+    assert [o.tekst for o in bijlage.onderdelen] == ["Algemene douanewet", "Auteurswet"]
+    assert [v.doel_bwb_id for v in bijlage.onderdelen[1].verwijzingen] == ["BWBR0001886"]
+    dekking = meet(pad)
+    assert dekking.graaf_tekens >= dekking.bron_tekens > 0
+
+
 def test_een_divisie_zonder_label_met_artikelen_blijft_een_signaal(tmp_path: Path) -> None:
     wet = ToestandParser().parse(
         _toestand(

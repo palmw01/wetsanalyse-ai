@@ -1288,6 +1288,30 @@ def route_after_verify(b: Bouw, state: State) -> str:
         return "correct"
     return "finalize"
 
+def _regelingen_buiten_graaf(b: Bouw, state: State, beweringen: list[str]) -> str:
+    """Wat de correctie zegt over een regeling die het antwoord noemt en die niet in de kennisgraaf staat.
+
+    Acceptatie 28 nov 2026 ("wat kun je vinden over box 3"): het antwoord noemde de Wet rechtsherstel box 3 en de
+    Overbruggingswet box 3 uit eigen kennis, de correctie zei "haal het op met de tools", het model zocht alleen in de
+    graaf en schreef "ik kan die regelingen hier niet opzoeken", met *Wetgeving buiten de kennisgraaf* aan. De herkenning
+    vóór het model (`supervisie._buiten_graaf`) leest de vraag, en die noemde geen regeling. Hier zoekt de code dezelfde
+    herkenning op het antwoord: met het BWB-id en de leestool erbij kan het model haar lezen, en een naam die het
+    Basiswettenbestand niet kent, laat het weg. Alleen met de connector aan, en alleen voor een regeling die de controle
+    al als bewering zag; anders leeg, en een storing ook.
+    """
+    if not any(x.startswith("de regeling ") for x in beweringen):
+        return ""
+    from ..buiten_graaf import plan_regel
+    from .supervisie import _buiten_graaf
+
+    genoemde = _buiten_graaf(b, state, state.get("answer") or "")
+    onbekend = [g.naam for g in genoemde if g.onbekend]
+    delen = [plan_regel(genoemde).strip()] if any(g.bwb_id for g in genoemde) else []
+    if onbekend:
+        delen.append(f"Het Basiswettenbestand kent geen geldende regeling met de naam {', '.join(onbekend)}: laat die weg.")
+    return " ".join(delen)
+
+
 def correct_node(b: Bouw, state: State) -> dict[str, Any]:
     """Eén herkansing op wat de groundingcontrole afkeurde.
 
@@ -1350,6 +1374,8 @@ def correct_node(b: Bouw, state: State) -> dict[str, Any]:
             "hebt. Haal het op met de tools en noem de bron, of laat het weg; schrijf geen datum, nummer, aantal of "
             "instantie uit eigen kennis."
         )
+        if buiten := _regelingen_buiten_graaf(b, state, beweringen):
+            opdrachten.append(buiten)
         if any(b.startswith("samenvatting van ") for b in beweringen):
             # Meting bundel 120, D01: HR:2023:1371 samengevat uit de conclusie die hem besprak, zonder dat te zeggen.
             opdrachten.append(

@@ -97,6 +97,8 @@ def _kandidaten(vraag: str) -> list[tuple[str, str, str]]:
         for m in patroon.finditer(vraag):
             # Een jaartal sluit de titel af: "Wet op de loonbelasting 1964 ook" → tot en met 1964.
             naam = re.sub(r"^(.*?\b(?:18|19|20)\d{2})\b.*$", r"\1", m.group("naam"))
+            # Een leesteken achter de naam hoort bij de zin ("de Wet tegenbewijsregeling box 3."), niet bij de titel.
+            naam = naam.rstrip(".,;:")
             uit.append((m.start("naam"), naam, naam, ""))
     gezien: dict[str, tuple[str, str, str]] = {}
     bezet: list[tuple[int, int]] = []
@@ -159,8 +161,14 @@ def genoemd(vraag: str, graph: Any, bron: Any, *, vandaag: str) -> list[Genoemd]
             return []
         exact = [t for t in [*afk, *tit] if t.titel.casefold() == titel.casefold()]
         per_id = {t.bwb_id: t.titel for t in afk}
+        # De vorm knipt een titel soms te kort: "Overbruggingswet" uit "de Overbruggingswet box 3". Staat de hele titel
+        # van precies één regeling die zo begint in de tekst, dan is dat de regeling (de tekst noemt haar, geen gok).
+        heel = {t.bwb_id: t for t in tit
+                if t.titel.casefold().startswith(f"{titel.casefold()} ") and t.titel.casefold() in vraag.casefold()}
         if exact:
             gekozen = exact[0]
+        elif len(heel) == 1:
+            gekozen = next(iter(heel.values()))
         elif len(per_id) == 1:
             gekozen = afk[0]
         elif len(per_id) > 1:

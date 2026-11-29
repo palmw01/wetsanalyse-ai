@@ -1,0 +1,93 @@
+# De regelingen die de importer altijd in de graaf zet (app/regelingen.py). Eén BWB-id per regel; na # commentaar.
+#
+# Deze lijst reist met het image mee: een wijziging komt binnen met de volgende uitrol van bwb-import, en de graafwacht
+# (--alleen-bij-verlies) importeert een regeling die er nog niet staat. De BWB-id's in de args van de job (de bicep)
+# komen er aanvullend bij, zonder dubbelen. Waarom deze regelingen: de meting
+# docs/architectuur/metingen/graaf-ontbrekende-bd-regelingen-2026-11-29/.
+
+# Formeel belastingrecht en invordering
+BWBR0002320  # Algemene wet inzake rijksbelastingen
+BWBR0004770  # Invorderingswet 1990
+BWBR0004766  # Uitvoeringsregeling Invorderingswet 1990
+BWBR0004772  # Uitvoeringsbesluit Invorderingswet 1990
+BWBR0024096  # Leidraad Invordering 2008
+BWBR0002645  # Kostenwet invordering rijksbelastingen
+BWBR0006736  # Uitvoeringsregeling Algemene wet inzake rijksbelastingen 1994
+BWBR0014506  # Uitvoeringsregeling Belastingdienst 2003
+BWBR0038145  # Besluit Bestuurlijke Boeten Belastingdienst
+BWBR0003954  # Wet op de internationale bijstandsverlening bij de heffing van belastingen
+BWBR0002464  # Belastingregeling voor het Koninkrijk
+
+# Algemeen bestuursrecht
+BWBR0005537  # Algemene wet bestuursrecht
+BWBR0002448  # Algemene termijnenwet
+
+# Inkomstenbelasting, box 3 en loonheffingen
+BWBR0011353  # Wet inkomstenbelasting 2001
+BWBR0012066  # Uitvoeringsbesluit inkomstenbelasting 2001
+BWBR0012031  # Uitvoeringsregeling inkomstenbelasting 2001
+BWBR0047699  # Wet rechtsherstel box 3
+BWBR0047702  # Overbruggingswet box 3
+BWBR0051293  # Wet tegenbewijsregeling box 3
+BWBR0053081  # Box 3-besluit
+BWBR0002471  # Wet op de loonbelasting 1964
+BWBR0002489  # Uitvoeringsbesluit loonbelasting 1965
+BWBR0028236  # Uitvoeringsregeling loonbelasting 2011
+BWBR0017745  # Wet financiering sociale verzekeringen
+BWBR0018450  # Zorgverzekeringswet (inkomensafhankelijke bijdrage)
+BWBR0007746  # Wet vermindering afdracht loonbelasting en premie voor de volksverzekeringen
+BWBR0037522  # Wet tegemoetkomingen loondomein
+BWBR0007119  # Wet waardering onroerende zaken
+
+# Winst, dividend en vermogen
+BWBR0002672  # Wet op de vennootschapsbelasting 1969
+BWBR0002786  # Uitvoeringsbesluit vennootschapsbelasting 1971
+BWBR0002784  # Uitvoeringsbeschikking vennootschapsbelasting 1971
+BWBR0002515  # Wet op de dividendbelasting 1965
+BWBR0042952  # Wet bronbelasting 2021
+BWBR0049111  # Wet minimumbelasting 2024
+BWBR0014168  # Mijnbouwwet (winstaandeel, geheven en ingevorderd met AWR en Iw 1990)
+BWBR0002226  # Successiewet 1956
+BWBR0027018  # Uitvoeringsregeling schenk- en erfbelasting
+BWBR0002740  # Wet op belastingen van rechtsverkeer
+
+# Omzetbelasting, verbruik, auto en milieu
+BWBR0002629  # Wet op de omzetbelasting 1968
+BWBR0002634  # Uitvoeringsbeschikking omzetbelasting 1968
+BWBR0005806  # Wet op de belasting van personenauto's en motorrijwielen 1992
+BWBR0006324  # Wet op de motorrijtuigenbelasting 1994
+BWBR0005251  # Wet op de accijns
+BWBR0005802  # Wet op de verbruiksbelasting van alcoholvrije dranken
+BWBR0007168  # Wet belastingen op milieugrondslag
+BWBR0002359  # Wet op de kansspelbelasting
+BWBR0031796  # Wet bankenbelasting
+
+# Douane
+BWBR0023746  # Algemene douanewet
+
+# Toeslagen
+BWBR0018472  # Algemene wet inkomensafhankelijke regelingen
+BWBR0018707  # Uitvoeringsbesluit Algemene wet inkomensafhankelijke regelingen
+BWBR0019237  # Uitvoeringsregeling Algemene wet inkomensafhankelijke regelingen
+BWBR0008659  # Wet op de huurtoeslag
+BWBR0018451  # Wet op de zorgtoeslag
+BWBR0017017  # Wet kinderopvang
+BWBR0022751  # Wet op het kindgebonden budget
+BWBR0047436  # Wet hersteloperatie toeslagen
+
+# Nog niet: ze halen de importpoort niet (droogloop 29 nov 2026), en een poort die aanslaat maakt de job elke week rood.
+# Eerst de lezer of de shapes, dan pas hier. Zie de meting.
+#   BWBR0048958  Besluit Fiscaal Bestuursrecht (circulaire-tekst/tekst onbekend, dekking 99,0%)
+#   BWBR0002633  Uitvoeringsbesluit omzetbelasting 1968 (dekking 98,2%)
+#   BWBR0024235  Algemeen douanebesluit (SHACL: een ondertekenaar zonder naam)
+#   BWBR0024291  Algemene douaneregeling (bijlage/divisie overgeslagen)
+
+# Civiel recht en insolventie (voor de invordering). BW Boek 5 en 8 bewust niet (samen vier verwijzingen, Boek 8 is groot).
+BWBR0001827  # Wetboek van Burgerlijke Rechtsvordering
+BWBR0001860  # Faillissementswet
+BWBR0002656  # Burgerlijk Wetboek Boek 1
+BWBR0003045  # Burgerlijk Wetboek Boek 2
+BWBR0005291  # Burgerlijk Wetboek Boek 3
+BWBR0002761  # Burgerlijk Wetboek Boek 4
+BWBR0005289  # Burgerlijk Wetboek Boek 6
+BWBR0005290  # Burgerlijk Wetboek Boek 7
