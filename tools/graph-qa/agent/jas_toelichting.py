@@ -94,6 +94,18 @@ TOELICHTING: dict[str, dict[str, object]] = {'Rechtssubject': {'samenhang': 'Een
                                '(afleidingsregel) met voorwaarden erin. Een losse eis is alleen een voorwaarde.',
                                'Brondefinitie — een definitie bevat vaak eisen ("voor zover …"). Het geheel is de '
                                'brondefinitie; de eis daarin kan een eigen markering Voorwaarde krijgen.',
+                               'Variabele en variabelewaarde — in een voorwaarde staat altijd een variabele (M02 p. '
+                               '33, deelactiviteit 2b). De propositie in een voorwaardelijke bijzin ("Indien een '
+                               'bestuursorgaan een elektronisch bericht niet met succes kan bezorgen …") is een '
+                               'ja/nee-variabele: het boek markeert "een elektronisch bericht niet met succes kan '
+                               'bezorgen bij de geadresseerde" en "een vormvoorschrift zich daartegen verzet" als '
+                               'variabele met de waarde ja of nee (M01 h.7, Awb 2:7 en 2:11). Het voegwoord hoort bij '
+                               'de voorwaarde, niet bij de variabele.',
+                               'Rechtsfeit — staat in de voorwaardelijke bijzin een handeling ("Indien een '
+                               'bestuursorgaan een bericht elektronisch verzendt"), dan krijgt die handeling een eigen '
+                               'markering Rechtsfeit, zonder het voegwoord (M01 h.7, Awb 2:10: "een bericht '
+                               'elektronisch verzendt", "heeft laten weten een dergelijke kennisgeving niet te willen '
+                               'ontvangen").',
                                'Tijdsaanduiding — een voorwaarde kan op een tijdsverloop slaan: een handeling moet '
                                'binnen een termijn plaatsvinden om rechtsgevolg te hebben, of een bevoegdheid vervalt '
                                'na een termijn (M01 h.4 §4.2.2 Voorwaarden; §3 bij Awb 3:18 en AWR 11). De termijn '

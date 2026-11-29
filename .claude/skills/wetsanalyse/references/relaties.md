@@ -20,7 +20,8 @@ centrale klassen: de rechtsbetrekking, het rechtsfeit, de afleidingsregel en de 
   - Een variabele is een kenmerk van een subject, object, betrekking of feit.
   - Een tijdsaanduiding neemt de relaties over van de klasse die zij verbijzondert (M01 h.4 §12): met het subtype
     *verbijzondert variabele* is zij bijvoorbeeld kenmerk van het aanslagbiljet, met *verbijzondert parameter* krijgt
-    zij een parameterwaarde. De catalogus legt dat vast in `verbijzonderingen`.
+    zij een parameterwaarde. Een plaatsaanduiding doet hetzelfde (M01 h.4 §13). De catalogus legt dat vast in
+    `verbijzonderingen`.
   - Een voorwaarde en een afleidingsregel bestaan uit operanden en operatoren.
 
   Dat zijn de rollen in de catalogus (M01 h.4, M05).
