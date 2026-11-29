@@ -33,7 +33,6 @@ candidate_rules:
   - {id: jas.operator.datumvergelijking, status: geïmplementeerd}
   - {id: jas.operator.inclusieve_tijdgrens, status: geïmplementeerd}
   - {id: jas.operator.duur_vanaf_moment, status: geïmplementeerd}
-  - {id: jas.operator.ontkende_voorwaarde, status: geïmplementeerd}
   - {id: jas.operator.woordgroep, status: geïmplementeerd}
 confusable_classes:
   - {klasse: Afleidingsregel, reden: "de operator is een deel van de regel, niet de regel"}

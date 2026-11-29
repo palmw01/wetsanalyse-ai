@@ -369,6 +369,10 @@ def _bijzinbereik(a: LinguisticAnalysis, tokens: set[int]) -> tuple[int, int] | 
         return None
     while geordend and a.tokens[geordend[-1]].upos == "PUNCT":
         geordend.pop()
+    # Ook vooraan: de parser hangt de komma vóór 'tenzij' aan de bijzin, en dan stonden ', tenzij …' en 'tenzij …' als
+    # twee kandidaten naast elkaar (ronde 1 annotatie-iteraties, Rv 1061l lid 2).
+    while geordend and a.tokens[geordend[0]].upos == "PUNCT":
+        geordend.pop(0)
     return (a.tokens[geordend[0]].start, a.tokens[geordend[-1]].eind) if geordend else None
 
 
@@ -379,7 +383,8 @@ class BijzinDetector:
     # 3: een beperkende bijzin bij een zaak of handeling biedt geen Rechtssubject aan
     # 4: elk voorwaardelijk voegwoord, en de bijzin zelf als spanoptie
     # 5: de groep van een naamwoordelijk gezegde zonder koppelwerkwoord, onderwerp en bepalingen
-    versie = f"5+verwijzing.{VERWIJZING_VERSIE}"
+    # 6: geen interpunctie vooraan in de bijzin
+    versie = f"6+verwijzing.{VERWIJZING_VERSIE}"
 
     def detecteer(self, bron: BronTekst) -> DetectorResult:
         a, reden = _parse_of_reden(bron)

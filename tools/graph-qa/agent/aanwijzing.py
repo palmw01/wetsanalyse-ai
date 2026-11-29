@@ -73,19 +73,26 @@ def _stam(nummer: str) -> str:
 
 
 def lees_aanwijzing(vraag: str) -> Aanwijzing:
+    """Een decimaal nummer ("9.1") is bij een beleidsregel stam plus subbepaling, maar bij een wet die zo nummert (Wet IB
+    2001: "3.57") het artikelnummer zelf. Noemt de vraag ook een lid ("artikel 3.57 lid 4", "het vierde lid van
+    artikel 3.57"), dan is het decimale nummer het artikel: een subbepaling van een beleidsregel heeft geen leden.
+    Zonder lid blijft de stamregel; de graaf beslist daarna (`bronmodel._kies_lid`). Ronde 1 annotatie-iteraties
+    (29 nov 2026): "artikel 3.57 lid 4" werd artikel 3 met de leden 57 en 4, en het annoteren mislukte."""
     artikelen: list[str] = []
     leden: list[str] = []
-    for match in _ARTIKEL.finditer(vraag):
-        for nummer in _items(match.group(1)):
-            if _stam(nummer) not in artikelen:
-                artikelen.append(_stam(nummer))
-            if "." in nummer:
-                leden.append(nummer.split(".", 1)[1])
     for match in _LEDEN.finditer(vraag):
         leden.extend(_items(match.group(1)))
     for match in _RANG_LEDEN.finditer(vraag):
         woorden = re.split(_SCHEIDER, match.group(1).lower())
         leden.extend(str(_RANGTELWOORDEN.index(w) + 1) for w in woorden if w in _RANGTELWOORDEN)
+    lid_genoemd = bool(leden)
+    for match in _ARTIKEL.finditer(vraag):
+        for nummer in _items(match.group(1)):
+            artikel = nummer if lid_genoemd else _stam(nummer)
+            if artikel not in artikelen:
+                artikelen.append(artikel)
+            if "." in nummer and not lid_genoemd:
+                leden.append(nummer.split(".", 1)[1])
     uniek = tuple(dict.fromkeys(leden))
     return Aanwijzing(artikelen=tuple(artikelen), leden=uniek if len(artikelen) <= 1 else ())
 

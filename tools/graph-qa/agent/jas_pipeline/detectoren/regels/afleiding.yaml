@@ -39,12 +39,16 @@
   code: LEGAL_FICTION
   bewijs: zwak
   bron: "H2:71"
-  versie: 2
+  # 3: een tussenzin tussen twee komma's tussen 'wordt' en 'geacht' ('De fusie wordt, tenzij het tegendeel aannemelijk
+  # wordt gemaakt, geacht …', Wet IB 2001 art. 3.57 lid 4; ronde 1 annotatie-iteraties)
+  versie: 3
   bereik: segment
   niet_binnen: []
-  patroon: '\b(?:wordt|worden)\s+(?:[\w-]+\s+){0,3}?(?:vermoed|geacht)\b[^,]*?(?=\s+en\s+dat\b|,|[.;:]?$)'
+  patroon: '\b(?:wordt|worden)\s*(?:,[^,.;:]{1,160},\s*)?(?:[\w-]+\s+){0,3}?(?:vermoed|geacht)\b[^,]*?(?=\s+en\s+dat\b|,|[.;:]?$)'
   tests:
-    positief: [{tekst: "met dien verstande dat wordt vermoed dat de niet betaling aan hem is te wijten en dat de periode loopt.", span: "wordt vermoed dat de niet betaling aan hem is te wijten"}]
+    positief:
+    - {tekst: "met dien verstande dat wordt vermoed dat de niet betaling aan hem is te wijten en dat de periode loopt.", span: "wordt vermoed dat de niet betaling aan hem is te wijten"}
+    - {tekst: "De fusie wordt, tenzij het tegendeel aannemelijk wordt gemaakt, geacht te zijn gericht op het ontgaan van belasting.", span: "wordt, tenzij het tegendeel aannemelijk wordt gemaakt, geacht te zijn gericht op het ontgaan van belasting"}
     negatief: [{tekst: "Hij vermoedt dat het klopt.", span: "vermoedt"}]
     rand: [{tekst: "de periode wordt geacht in te gaan op het tijdstip waarop het lichaam in gebreke is.", span: "wordt geacht in te gaan op het tijdstip waarop het lichaam in gebreke is"}]
     overlap: [{tekst: "wordt geacht in te gaan op het tijdstip waarop hij in gebreke is", spans: ["wordt geacht in te gaan op het tijdstip waarop hij in gebreke is", "het tijdstip waarop hij in gebreke is"]}]

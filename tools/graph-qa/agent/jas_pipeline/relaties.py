@@ -76,7 +76,9 @@ from .fusie import Fusie
 from .kandidaten import Candidate
 from .taal import LinguisticAnalysis
 
-VERSIE = "7"
+# 8: een norm in de tegenwoordige tijd zonder modaal woord is een plicht (H2:46), en in een lijdende zin is de partij na
+#    "door" de handelende partij (ronde 1 annotatie-iteraties: "wordt door de inspecteur toegewezen")
+VERSIE = "8"
 
 REL_UITVOER_FUNCTIE = "REL_UITVOER_FUNCTIE"
 REL_INVOER_FUNCTIE = "REL_INVOER_FUNCTIE"
@@ -398,10 +400,17 @@ def _woorden(tekst: str) -> str:
 
 
 def _modaliteit(drager: _El, a: LinguisticAnalysis, uitgezonderd: list[_El]) -> str | None:
-    """`recht`, `plicht` of None (geen van beide, of beide: twijfel), uit de lemma's binnen de drager buiten de voorwaarden."""
+    """`recht`, `plicht` of None (geen van beide, of beide: twijfel), uit de lemma's binnen de drager buiten de voorwaarden.
+
+    Zonder modaal woord is een norm in de tegenwoordige tijd een plicht ("wordt … toegewezen", "stelt … in kennis"; H2:46,
+    jas-klassen-referentie §3), maar alleen als de detector haar zo aanbood (`NORM_IN_PRESENT_TENSE`): een gevolg of een
+    toestand in de tegenwoordige tijd is geen plicht."""
     lemmas = {t.lemma.lower() for t in a.tokens if drager.start <= t.start and t.eind <= drager.eind
               and not any(u.start <= t.start and t.eind <= u.eind for u in uitgezonderd)}
     recht, plicht = bool(lemmas & RECHT), bool(lemmas & PLICHT)
+    if not recht and not plicht and drager.kandidaat is not None \
+            and any(e.code == "NORM_IN_PRESENT_TENSE" for e in drager.kandidaat.evidence):
+        return "plicht"
     return "recht" if recht and not plicht else "plicht" if plicht and not recht else None
 
 
@@ -436,6 +445,9 @@ def _rollen(els: list[_El], analyses: Mapping[str, LinguisticAnalysis | None]) -
                                  and (d := _drager_van(t, subjecten)) is not None}.values()))
         rol_onderwerp = ("verricht" if drager.klasse == RF else
                          "rechthebbende" if modaliteit == "recht" else "plichthebbende" if modaliteit == "plicht" else None)
+        if onderwerp is None and any(t.deprel == "aux:pass" for t in tokens):
+            # Een lijdende zin: de partij na "door" handelt ("wordt door de inspecteur toegewezen"), niet het onderwerp.
+            onderwerp = _enige([s for s in subjecten if _voor(tekst, s, drager, ("door",))])
         if onderwerp is not None and rol_onderwerp and _past(rol_onderwerp, onderwerp, drager):
             uit.append(_voorstel(rol_onderwerp, onderwerp, drager, REL_ROL_ONDERWERP, modaliteit=modaliteit or "feit"))
         # 6. De tegenpartij en de plichtige van een heffing.

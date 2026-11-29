@@ -878,3 +878,45 @@ def test_de_driver_verzamelt_het_relaties_event():
 def test_de_proefvlag_staat_standaard_uit():
     assert Settings().relatie_voorstellen is False
     assert Settings.from_env({"RELATIE_VOORSTELLEN": "true"}).relatie_voorstellen is True
+
+
+# --- ronde 1 annotatie-iteraties (29 nov 2026): tegenwoordige tijd en de partij na "door" ---------------------------
+
+def _rb_tt(parser, tekst: str) -> Zin:
+    """Een rechtsbetrekking zoals de normdetector haar aanbiedt: een norm in de tegenwoordige tijd."""
+    z = Zin(tekst, parser.analyseer(tekst))
+    z.markeer(tekst.rstrip("."), RB, code="NORM_IN_PRESENT_TENSE")
+    return z
+
+
+def test_lijdende_zin_in_de_tegenwoordige_tijd_maakt_de_partij_na_door_plichthebbende(parser):
+    # positief: Wet op de accijns art. 43 lid 1 (vereenvoudigd)
+    tekst = "Een verzoek om een vergunning wordt door de inspecteur toegewezen."
+    z = _rb_tt(parser, tekst)
+    z.markeer("de inspecteur", RS)
+    assert _rollen(z, *ROLLEN) == {("plichthebbende", "de inspecteur", tekst.rstrip("."), None)}
+
+
+def test_tegenwoordige_tijd_met_onderwerp_is_een_plicht(parser):
+    # rand: bedrijvende zin, het onderwerp draagt de plicht (Awir art. 16 lid 3, derde zin)
+    tekst = "De Dienst Toeslagen stelt de belanghebbende schriftelijk in kennis."
+    z = _rb_tt(parser, tekst)
+    z.markeer("De Dienst Toeslagen", RS)
+    assert ("plichthebbende", "De Dienst Toeslagen", tekst.rstrip("."), None) in _rollen(z, *ROLLEN)
+
+
+def test_zonder_normbewijs_geeft_de_tegenwoordige_tijd_geen_rol(parser):
+    # negatief: dezelfde zin, maar niet als norm aangeboden (een gevolg of toestand): geen rol
+    tekst = "Een verzoek om een vergunning wordt door de inspecteur toegewezen."
+    z = _rb(parser, tekst)
+    z.markeer("de inspecteur", RS)
+    assert not _rollen(z, *ROLLEN)
+
+
+def test_twee_partijen_na_door_is_twijfel(parser):
+    # overlap: twee kandidaten voor de handelende partij, dan geen voorstel
+    tekst = "Het bezwaar wordt door de inspecteur of door de ontvanger behandeld."
+    z = _rb_tt(parser, tekst)
+    z.markeer("de inspecteur", RS)
+    z.markeer("de ontvanger", RS)
+    assert not {r for r in _rollen(z, *ROLLEN) if r[0] == "plichthebbende"}

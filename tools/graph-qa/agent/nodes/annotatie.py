@@ -115,9 +115,20 @@ def _bereid_voor(b: Bouw, state: State, writer) -> dict[str, Any]:
     # "artikel 9 lid 1 en 3" of "9.1 en 9.5": één artikel, meerdere leden. Dan wordt het artikel
     # het doel en staan de genoemde leden vooraf aangevinkt op de kaart. Een meegestuurd doel (een
     # keuze op de kaart zelf) blijft precies wat de jurist aanwees.
-    genoemd = () if _heeft_opgegeven_doel(state) else lees_aanwijzing(state.get("zelfstandige_vraag") or state.get("question", "")).leden
+    aanwijzing = None if _heeft_opgegeven_doel(state) else lees_aanwijzing(state.get("zelfstandige_vraag") or state.get("question", ""))
+    genoemd = aanwijzing.leden if aanwijzing else ()
+    if (len(genoemd) == 1 and not geheel and aanwijzing and len(aanwijzing.artikelen) == 1
+            and not str(doel.get("lid") or "").strip() and not str(doel.get("bron_iri") or "").strip()
+            and str(doel.get("artikel") or "").strip().lower() == aanwijzing.artikelen[0]):
+        # "artikel 274d lid 2" terwijl de ophaalstap eindigde op het hele artikel: dan is het genoemde lid het doel, geen
+        # keuzekaart met alle leden. Alleen als het artikel van het doel precies het genoemde is: bij een beleidsregel is
+        # "9.1" het doel en "1" geen lid (ronde 1 annotatie-iteraties, 29 nov 2026).
+        doel = {**doel, "lid": genoemd[0]}
     if len(genoemd) > 1 and not geheel:
-        stam = str(doel.get("artikel") or doel.get("nummer") or "").split(".", 1)[0]
+        # Het artikel zoals de vraag het noemt ("3.57" bij "artikel 3.57 leden 1 en 4"), niet de stam van het doel: een
+        # wet als de Wet IB 2001 nummert haar artikelen decimaal.
+        stam = (aanwijzing.artikelen[0] if aanwijzing and len(aanwijzing.artikelen) == 1
+                else str(doel.get("artikel") or doel.get("nummer") or "").split(".", 1)[0])
         doel = {"bwbId": doel.get("bwbId", ""), "artikel": stam, "lid": "", "nummer": "",
                 "citeertitel": doel.get("citeertitel", "")}
     try:

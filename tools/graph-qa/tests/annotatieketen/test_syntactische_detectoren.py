@@ -538,3 +538,18 @@ def test_een_naamwoordgroep_met_een_periodewoord_is_nog_geen_duur(parser):
     assert not [k for k in NaamwoordgroepDetector().detecteer(_bron("De eerste weken betaalt de huurder niets.", parser))
                 .kandidaten if k.evidence[0].code == "DURATION_NP"]
 
+
+
+@pytest.mark.parametrize(("tekst", "bijzin"), [
+    # positief: de komma vóór 'tenzij' hoort niet bij de bijzin (Rv 1061l lid 2)
+    ("Het vonnis vervalt van rechtswege, tenzij de rechter bepaalt dat het in stand blijft.",
+     "tenzij de rechter bepaalt dat het in stand blijft"),
+    # rand: een bijzin vooraan in de zin, en een bijzin achter de komma
+    ("Indien de ontvanger uitstel verleent, vervalt de rente.", "Indien de ontvanger uitstel verleent"),
+    ("De rente vervalt, indien de ontvanger uitstel verleent.", "indien de ontvanger uitstel verleent"),
+])
+def test_een_bijzin_begint_niet_met_interpunctie(parser, tekst, bijzin):
+    spans = [k.span.tekst for k in BijzinDetector().detecteer(_bron(tekst, parser)).kandidaten
+             if any(e.code == "CONDITIONAL_CLAUSE" for e in k.evidence)]
+    assert bijzin in spans
+    assert not any(s.startswith((",", ";")) for s in spans)
