@@ -28,7 +28,8 @@ def bereik(a: LinguisticAnalysis, tokens) -> tuple[int, int] | None:
     return a.bereik(tokens)
 
 
-_RANDFUNCTIE = {"case", "cc", "mark", "punct"}
+# "fixed": de rest van een meerwoordig voorzetsel ("met betrekking tot", "ten aanzien van") hoort er ook niet bij.
+_RANDFUNCTIE = {"case", "cc", "mark", "punct", "fixed"}
 
 #: De zinsdelen van een naamwoordelijk gezegde: is een zelfstandig naamwoord de kern van een zin ('In afwijking van het
 #: eerste lid is een voorlopige aanslag waarvan …'), dan hangen het koppelwerkwoord, het onderwerp en de bepalingen aan

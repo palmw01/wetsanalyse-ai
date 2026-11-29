@@ -24,13 +24,17 @@
   code: CALCULATION_PASSIVE
   bewijs: zwak
   bron: "H2:73"
-  versie: 3
+  # 4: ook 'wordt verminderd/vermeerderd/verhoogd/verlaagd met' (H2:73 'is … verminderd met'; ronde 2 annotatie-iteraties,
+  # Wet MRB 1994 art. 35 lid 5: de rekenregel kreeg alleen een Rechtsbetrekking aangeboden)
+  versie: 4
   bereik: segment
   niet_binnen: []
-  patroon: '[\s\S]*?\b(?:wordt|worden)\b[\s\S]*?\b(?:gesteld\s+op|bepaald\s+op|berekend|vastgesteld\s+op|in\s+aanmerking\s+genomen)\b'
+  patroon: '[\s\S]*?\b(?:wordt|worden)\b[\s\S]*?\b(?:gesteld\s+op|bepaald\s+op|berekend|vastgesteld\s+op|in\s+aanmerking\s+genomen|verminderd\s+met|vermeerderd\s+met|verhoogd\s+met|verlaagd\s+met)\b'
   rechts: '[\s\S]*'
   tests:
-    positief: [{tekst: "Voor een verzekerde met een partner wordt daarbij tweemaal de standaardpremie in aanmerking genomen; klaar.", span: "Voor een verzekerde met een partner wordt daarbij tweemaal de standaardpremie in aanmerking genomen"}]
+    positief:
+    - {tekst: "Voor een verzekerde met een partner wordt daarbij tweemaal de standaardpremie in aanmerking genomen; klaar.", span: "Voor een verzekerde met een partner wordt daarbij tweemaal de standaardpremie in aanmerking genomen"}
+    - {tekst: "De na te heffen belasting wordt verminderd met de belasting die is betaald.", span: "De na te heffen belasting wordt verminderd met"}
     negatief: [{tekst: "Bij ministeriële regeling worden regels gesteld.", span: "regels gesteld"}]
     rand: [{tekst: "De rente wordt gesteld op 4%.", span: "De rente wordt gesteld op"}]
     overlap: [{tekst: "Het bedrag wordt berekend. De rente wordt gesteld op 4%.", spans: ["Het bedrag wordt berekend", "De rente wordt gesteld op"]}]
@@ -97,3 +101,24 @@
     negatief: [{tekst: "De termijnen zijn niet gelijk aan de maanden.", span: "termijnen zijn niet gelijk"}]
     rand: [{tekst: "De nalatenschap wordt voor gelijke delen verdeeld.", span: "voor gelijke delen"}]
     overlap: [{tekst: "Betaling in twee gelijke termijnen; de rest in drie gelijke delen.", spans: ["in twee gelijke termijnen", "in drie gelijke delen"]}]
+# Een toepasselijkheidsregel ('<bepaling> is (niet / overeenkomstig) van toepassing', 'zijn … van overeenkomstige toepassing')
+# bepaalt welke regel geldt: een beslisregel, en de tekstuele relatie `toepassing` wijst de bepaling aan (relaties.md §6–7,
+# jas-klassen-referentie §6). Zwak: de normdetector biedt dezelfde zin als Rechtsbetrekking aan, het model kiest. Ronde 2
+# annotatie-iteraties: BW 6:194 lid 4 kreeg nul markeringen, de referentie markeerde de schakelbepaling als Afleidingsregel.
+- id: jas.afleiding.van_toepassing
+  klassen: [Afleidingsregel]
+  code: APPLICABILITY_RULE
+  bewijs: zwak
+  bron: "H2:71"
+  versie: 1
+  bereik: segment
+  niet_binnen: []
+  patroon: '[\s\S]*?\b(?:is|zijn|blijft|blijven)\b[^.;:]{0,200}?\bvan\s+(?:overeenkomstige\s+)?toepassing\b'
+  rechts: '[\s\S]*'
+  tests:
+    positief:
+    - {tekst: "Artikel 2.16, derde lid, van de Wet inkomstenbelasting 2001 is van overeenkomstige toepassing.", span: "Artikel 2.16, derde lid, van de Wet inkomstenbelasting 2001 is van overeenkomstige toepassing"}
+    - {tekst: "Bij de beoordeling zijn artikel 193d, lid 4, en artikel 193e van overeenkomstige toepassing.", span: "Bij de beoordeling zijn artikel 193d, lid 4, en artikel 193e van overeenkomstige toepassing"}
+    negatief: [{tekst: "Voor de toepassing van dit artikel wordt onder werknemer verstaan de persoon die loon geniet.", span: "toepassing"}]
+    rand: [{tekst: "De eerste zin is niet van toepassing op artikel 18a.", span: "De eerste zin is niet van toepassing"}]
+    overlap: [{tekst: "Het tweede lid is niet van toepassing indien de fusie is gericht op het ontgaan van belasting.", spans: ["Het tweede lid is niet van toepassing"]}]

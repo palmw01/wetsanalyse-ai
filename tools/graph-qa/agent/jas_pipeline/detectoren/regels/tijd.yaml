@@ -85,6 +85,39 @@
     negatief: [{tekst: "op enig moment", span: "enig moment"}]
     rand: [{tekst: "het tijdstip van ontvangst", span: "het tijdstip van ontvangst"}]
     overlap: [{tekst: "het tijdstip waarop de termijn van zes weken eindigt", spans: ["het tijdstip waarop de termijn van zes weken eindigt", "zes weken"]}]
+# Een termijn als referent ('de termijn, bedoeld in het eerste lid', 'gedurende de in artikel 137d, tweede lid, genoemde
+# termijn'): een tijdvak, ook als de duur elders staat (H2:107; ronde 2 annotatie-iteraties: in Awir 16 lid 3 werd
+# 'de termijn' een Variabele, in Fw 137e lid 1 bleef de termijn ongemarkeerd). Zwak: 'termijn' heeft ook andere
+# betekenissen ('in termijnen betalen'), het model kiest.
+- id: jas.tijd.termijn_als_referent
+  klassen: [Tijdsaanduiding]
+  code: TEMPORAL_TERM
+  bewijs: zwak
+  bron: "H2:107"
+  versie: 1
+  patroon: '\b(?:(?:gedurende|binnen|na\s+afloop\s+van)\s+)?(?:de|deze|die|dezelfde)\s+(?:in\s+(?:artikel|het|lid)\b[^.;:]{0,80}?\s+(?:genoemde|bedoelde|gestelde)\s+|(?:gestelde|genoemde|bedoelde|voorgeschreven|vastgestelde|wettelijke)\s+)?termijn\b(?:,\s+bedoeld\s+in\s+(?:het\s+|de\s+)?[\w\s]{1,60}?\b(?:lid|artikel\s+\S+|onderdeel\s+\S+))?'
+  tests:
+    positief:
+    - {tekst: "kan de termijn, bedoeld in het eerste lid, worden verlengd met 13 weken.", span: "de termijn, bedoeld in het eerste lid"}
+    - {tekst: "Gedurende de in artikel 137d, tweede lid, genoemde termijn kan iedere schuldeiser in verzet komen.", span: "Gedurende de in artikel 137d, tweede lid, genoemde termijn"}
+    negatief: [{tekst: "De belasting wordt in termijnen betaald.", span: "termijnen"}]
+    rand: [{tekst: "Binnen de gestelde termijn beslist de inspecteur.", span: "Binnen de gestelde termijn"}]
+    overlap: [{tekst: "een termijn van zes weken", spans: ["zes weken"]}]
+# 'Uiterlijk bij/op de bekendmaking van …': het uiterste moment, bepaald door een gebeurtenis (H2:107, AWR art. 66a lid 1;
+# ronde 2 annotatie-iteraties: de tijdsaanduiding werd een Voorwaarde over de rest van de zin). Tot een leesteken of een
+# woord dat een nieuw zinsdeel begint.
+- id: jas.tijd.uiterlijk_bij
+  klassen: [Tijdsaanduiding]
+  code: TEMPORAL_DEADLINE
+  bewijs: zwak
+  bron: "H2:107"
+  versie: 1
+  patroon: '\buiterlijk\s+(?:bij|op|met|tegelijk\s+met)\s+(?:de|het)\s+[^,.;:]+?(?=\s+(?:jegens|aan|door|tot|ten|indien|tenzij|wordt|worden|is|zijn)\b|[,.;:]|$)'
+  tests:
+    positief: [{tekst: "De inspecteur verleent uiterlijk bij de bekendmaking van een belastingaanslag of een voor bezwaar vatbare beschikking jegens een belastingplichtige inzage.", span: "uiterlijk bij de bekendmaking van een belastingaanslag of een voor bezwaar vatbare beschikking"}]
+    negatief: [{tekst: "De aangifte wordt uiterlijk gedaan.", span: "uiterlijk"}]
+    rand: [{tekst: "Hij betaalt uiterlijk op de vervaldag.", span: "uiterlijk op de vervaldag"}]
+    overlap: [{tekst: "uiterlijk bij de indiening van de aangifte, tenzij", spans: ["uiterlijk bij de indiening van de aangifte"]}]
 - id: jas.tijd.bijwoord
   klassen: [Tijdsaanduiding]
   code: TEMPORAL_ADVERB

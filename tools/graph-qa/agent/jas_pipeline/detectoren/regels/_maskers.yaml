@@ -9,7 +9,9 @@
     - {tekst: "bedoeld in artikel 9, derde lid, onderdeel a", span: "artikel 9, derde lid, onderdeel a"}
     - {tekst: "als bedoeld in artikel 1.2, onderdelen a en b, van de Wet op het hoger onderwijs en wetenschappelijk onderzoek.", span: "artikel 1.2, onderdelen a en b, van de Wet op het hoger onderwijs en wetenschappelijk onderzoek"}
     - {tekst: "het bepaalde bij of krachtens artikel 5 van deze wet.", span: "artikel 5 van deze wet"}
-    negatief: [{tekst: "artikel 9 van de belastingschuld", span: "van de belastingschuld"}]
+    negatief:
+    - {tekst: "artikel 9 van de belastingschuld", span: "van de belastingschuld"}
+    - {tekst: "met toepassing van artikel 2.8, zevende lid, van de Wet inkomstenbelasting 2001 uitstel van betaling verleend", span: "uitstel van betaling"}
     rand: [{tekst: "artikel 1.1.1 van de Wet educatie en beroepsonderwijs of aan een universiteit", span: "artikel 1.1.1 van de Wet educatie en beroepsonderwijs"}]
     overlap: [{tekst: "artikel 19a, eerste lid, onderdelen d of e, zoals dat artikel luidde", spans: ["artikel 19a, eerste lid, onderdelen d of e"]}]
 - id: masker.verwijzing.lid
@@ -17,7 +19,12 @@
   bron: "adr-001:negatieve-patronen"
   herkenner: lid
   tests:
-    positief: [{tekst: "op de voet van het bepaalde in het derde lid", span: "het derde lid"}]
+    positief:
+    - {tekst: "op de voet van het bepaalde in het derde lid", span: "het derde lid"}
+    - {tekst: "een omissie als bedoeld in lid 2 en 3, zijn artikel 193d van toepassing", span: "lid 2 en 3"}
+    negatief: [{tekst: "Het lid van de vereniging betaalt de contributie.", span: "lid van"}]
+    rand: [{tekst: "aan de in het eerste lid, onderdeel b, opgenomen voorwaarde", span: "het eerste lid, onderdeel b"}]
+    overlap: [{tekst: "zijn artikel 193d, lid 4, en artikel 193e van toepassing", spans: ["lid 4"]}]
 - id: masker.verwijzing.bedoeld
   masker: verwijzing
   bron: "adr-001:negatieve-patronen"

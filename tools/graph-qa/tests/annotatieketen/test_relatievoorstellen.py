@@ -920,3 +920,58 @@ def test_twee_partijen_na_door_is_twijfel(parser):
     z.markeer("de inspecteur", RS)
     z.markeer("de ontvanger", RS)
     assert not {r for r in _rollen(z, *ROLLEN) if r[0] == "plichthebbende"}
+
+
+# --- ronde 2 annotatie-iteraties: toepassing vanuit een toepasselijkheidsregel ('is van toepassing') ---------------
+
+SCHAKEL = ("Bij de beoordeling of sprake is van een omissie als bedoeld in lid 2, zijn artikel 193d en artikel 193e "
+           "van overeenkomstige toepassing.")
+A193D, A193E, L2 = "urn:bwb:X:artikel:193d", "urn:bwb:X:artikel:193e", "urn:bwb:X:artikel:194:lid:2"
+SCHAKEL_VERW = [{"anker": "lid 2", "naar": L2}, {"anker": "artikel 193d", "naar": A193D},
+                {"anker": "artikel 193e", "naar": A193E}]
+
+
+def _schakel(code="APPLICABILITY_RULE", klasse=AR) -> Zin:
+    z = Zin(SCHAKEL)
+    z.markeer(SCHAKEL.rstrip("."), klasse, code=code)
+    return z
+
+
+def test_toepasselijkheidsregel_wijst_de_geschakelde_bepalingen_aan():
+    # positief: beide geschakelde bepalingen, niet het begrip na 'als bedoeld in'
+    assert {r[2] for r in kort(_schakel().voorstel(SCHAKEL_VERW)) if r[0] == "toepassing"} == {A193D, A193E}
+
+
+def test_toepasselijkheidsregel_zonder_bewijs_of_als_rechtsbetrekking_geeft_geen_toepassing():
+    # negatief: een ander bewijs, of een rechtsbetrekking (catalogus: toepassing alleen vanuit een Afleidingsregel)
+    assert not [r for r in _schakel(code="TEST").voorstel(SCHAKEL_VERW) if r["type"] == "toepassing"]
+    assert not [r for r in _schakel(klasse=RB).voorstel(SCHAKEL_VERW) if r["type"] == "toepassing"]
+
+
+def test_toepasselijkheidsregel_met_de_bepaling_vooraan():
+    # rand: het onderwerp staat vóór 'is van toepassing'
+    tekst = "Artikel 2.16, derde lid, van de Wet is van overeenkomstige toepassing."
+    z = Zin(tekst)
+    z.markeer(tekst.rstrip("."), AR, code="APPLICABILITY_RULE")
+    doel = "urn:bwb:Y:artikel:2.16:lid:3"
+    assert kort(z.voorstel([{"anker": "Artikel 2.16, derde lid", "naar": doel}])) == {
+        ("toepassing", tekst.rstrip("."), doel, None)}
+
+
+def test_toepasselijkheidsregel_noemt_een_verwijzing_na_de_formule_niet():
+    # overlap: 'op artikel 18a' na de formule is waarop de regel werkt, niet de regel die (niet) geldt
+    tekst = "De eerste zin is niet van toepassing op artikel 18a."
+    z = Zin(tekst)
+    z.markeer(tekst.rstrip("."), AR, code="APPLICABILITY_RULE")
+    assert not [r for r in z.voorstel([{"anker": "artikel 18a", "naar": "urn:bwb:Z:artikel:18a"}])
+                if r["type"] == "toepassing"]
+
+
+def test_ten_behoeve_van_wijst_de_rechthebbende_van_een_plicht_aan(parser):
+    # BW 4:229 lid 1 (vereenvoudigd): de plicht van de erfgenamen bestaat ten behoeve van de mede-erfgenamen
+    tekst = "Erfgenamen zijn verplicht ten behoeve van hun mede-erfgenamen de giften in te brengen."
+    z = _rb(parser, tekst)
+    z.markeer("Erfgenamen", RS)
+    z.markeer("hun mede-erfgenamen", RS)
+    assert _rollen(z, *ROLLEN) == {("plichthebbende", "Erfgenamen", tekst.rstrip("."), None),
+                                   ("rechthebbende", "hun mede-erfgenamen", tekst.rstrip("."), None)}

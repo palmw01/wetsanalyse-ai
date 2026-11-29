@@ -22,6 +22,7 @@ candidate_rules:
   - {id: jas.afleiding.kalenderpositie, status: geïmplementeerd}
   - {id: jas.afleiding.bedraagt, status: geïmplementeerd}
   - {id: jas.afleiding.wordt_gesteld_op, status: geïmplementeerd}
+  - {id: jas.afleiding.van_toepassing, status: geïmplementeerd}
   - {id: jas.afleiding.fictie_vermoeden, status: geïmplementeerd}
   - {id: jas.afleiding.datumtoewijzing, status: geïmplementeerd}
 confusable_classes:

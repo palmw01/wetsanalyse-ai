@@ -153,6 +153,9 @@ def test_regels_kennen_geen_onderwerp_van_een_casus():
     # positief: de omgekeerde volgorde, het bereik vooraan hoort bij de definitie
     ("Voor de toepassing van dit artikel wordt onder werknemer verstaan: de persoon die loon geniet.", None),
     ("In deze paragraaf worden onder kosten verstaan de uitgaven voor de inning.", None),
+    # positief: een uitbreidende definitie met 'mede' en een opsomming als term (BW 3:46 lid 4)
+    ("Onder bestuurder, commissaris of aandeelhouder wordt mede verstaan hij die minder dan een jaar vóór de "
+     "rechtshandeling bestuurder is geweest.", None),
     # rand: twee zinnen, alleen de definitie telt
     ("Onder lid wordt verstaan een lid van de vereniging. De vereniging houdt een register bij.",
      "Onder lid wordt verstaan een lid van de vereniging."),

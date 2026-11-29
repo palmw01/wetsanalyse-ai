@@ -384,7 +384,8 @@ class BijzinDetector:
     # 4: elk voorwaardelijk voegwoord, en de bijzin zelf als spanoptie
     # 5: de groep van een naamwoordelijk gezegde zonder koppelwerkwoord, onderwerp en bepalingen
     # 6: geen interpunctie vooraan in de bijzin
-    versie = f"6+verwijzing.{VERWIJZING_VERSIE}"
+    # 7: geen beperkende bijzin bij de kern van een vaste uitdrukking ('met betrekking tot de gegevens die …')
+    versie = f"7+verwijzing.{VERWIJZING_VERSIE}"
 
     def detecteer(self, bron: BronTekst) -> DetectorResult:
         a, reden = _parse_of_reden(bron)
@@ -406,7 +407,8 @@ class BijzinDetector:
                         detector=self.naam, code="CONDITIONAL_CLAUSE", regel="jas.voorwaarde.als_bijzin",
                         relatie=t.deprel, detail=als.tekst.lower())]))
             # 'een partner die geen verzekerde is': de bijzin stelt een eis aan de referent.
-            if _nominaal(a, t) and any(a.tokens[k].deprel == "acl:relcl" for k in kinderen):
+            if _nominaal(a, t) and any(a.tokens[k].deprel == "acl:relcl" for k in kinderen) \
+                    and not _in_vaste_uitdrukking(t, uitgesloten):
                 geheel = set(a.subboom(t.i)) - zinsdelen(a, t.i) - {
                     i for k in kinderen if a.tokens[k].deprel in {"conj", "parataxis"} for i in a.subboom(k)}
                 g = _bereik(a, _zonder_randfunctie(a, geheel, t.i))
