@@ -250,6 +250,10 @@ VOORZETSELUITDRUKKING:
   - ter uitvoering van
   - in overeenstemming met
   - met betrekking tot
+  # 'betrekking hebben op' is een werkwoordelijke uitdrukking, 'betrekking' geen zaak (ronde 2 annotatie-iteraties: een
+  # eigen kandidaat in Wet Vpb 23d lid 7 en Wet MRB 35 lid 5)
+  - "re:betrekking\\s+(?:heeft|hebben|had|hadden)"
+  - "re:(?:heeft|hebben|had|hadden|kan|kunnen)\\s+(?:uitsluitend\\s+|slechts\\s+|mede\\s+)?betrekking"
   - met uitzondering van
   - onder vermelding van
 # Rechtsgevolg in een normsegment (H2:53): alleen dan biedt NormDetector ook Rechtsfeit aan (audit D03).

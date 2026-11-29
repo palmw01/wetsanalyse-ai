@@ -76,9 +76,10 @@ from .fusie import Fusie
 from .kandidaten import Candidate
 from .taal import LinguisticAnalysis
 
+# 9: "ten behoeve van" wijst de tegenpartij aan; `toepassing` vanuit een toepasselijkheidsregel ("is van overeenkomstige toepassing"; ronde 2 annotatie-iteraties)
 # 8: een norm in de tegenwoordige tijd zonder modaal woord is een plicht (H2:46), en in een lijdende zin is de partij na
 #    "door" de handelende partij (ronde 1 annotatie-iteraties: "wordt door de inspecteur toegewezen")
-VERSIE = "8"
+VERSIE = "9"
 
 REL_UITVOER_FUNCTIE = "REL_UITVOER_FUNCTIE"
 REL_INVOER_FUNCTIE = "REL_INVOER_FUNCTIE"
@@ -390,7 +391,8 @@ RECHT = frozenset({"kunnen", "mogen", "bevoegd", "gerechtigd", "aanspraak", "rec
 #: Lemma's die een plicht maken van de betrekking: het onderwerp is plichthebbende.
 PLICHT = frozenset({"moeten", "verplichten", "verplicht", "gehouden", "dienen", "verschuldigd"})
 #: Woorden vlak voor een rechtssubject die de tegenpartij aanwijzen: de andere rol dan het onderwerp.
-TEGENPARTIJ = ("ten aanzien van", "tegenover", "jegens", "aan")
+#: "ten behoeve van" (ronde 2 annotatie-iteraties, BW 4:229 lid 1: "verplicht ten behoeve van hun mede-erfgenamen").
+TEGENPARTIJ = ("ten aanzien van", "ten behoeve van", "tegenover", "jegens", "aan")
 #: Werkwoorden (deelwoord) waarbij "van X" de plichtige noemt: "wordt geheven van de houder".
 HEFFEN = ("geheven", "ingevorderd", "geïnd", "gevorderd")
 
@@ -541,6 +543,36 @@ def _toepassing(els: list[_El], verwijzingen: Mapping[str, list[dict[str, str]]]
     return uit
 
 
+#: "is (niet / overeenkomstig) van toepassing": waar de toepasselijkheid staat.
+_VAN_TOEPASSING = re.compile(r"\bvan\s+(?:overeenkomstige\s+)?toepassing\b", re.IGNORECASE)
+#: Een verwijzing direct na deze woorden wijst een begrip aan ("een omissie als bedoeld in lid 2"), niet de regel die geldt.
+_BEDOELD = re.compile(r"\bbedoeld\s+in\s*$", re.IGNORECASE)
+
+
+def _van_toepassing(els: list[_El], verwijzingen: Mapping[str, list[dict[str, str]]],
+                    teksten: Mapping[str, str]) -> list[dict[str, Any]]:
+    """De toepasselijkheidsregel ("<bepaling> is van (overeenkomstige) toepassing", "zijn <bepalingen> van overeenkomstige
+    toepassing"): `toepassing` naar elke bepaling die vóór "van … toepassing" in de regel staat, behalve een verwijzing na "bedoeld in" (relaties.md §6–7; ronde 2
+    annotatie-iteraties, BW 6:194 lid 4)."""
+    uit = []
+    for regel in (e for e in els if e.klasse == AR and e.kandidaat is not None
+                  and any(ev.code == "APPLICABILITY_RULE" for ev in e.kandidaat.evidence)):
+        tekst = teksten.get(regel.bron_iri, "")
+        m = _VAN_TOEPASSING.search(tekst, regel.start, regel.eind)
+        if not m:
+            continue
+        gezien: set[str] = set()
+        for v in verwijzingen.get(regel.bron_iri, []):
+            anker = v.get("anker") or ""
+            i = tekst.find(anker, regel.start, m.start()) if anker else -1
+            if i < 0 or _BEDOELD.search(tekst[max(regel.start, i - 30):i]) or v["naar"] in gezien:
+                continue
+            if toegestaan("toepassing", regel.klasse, BRON, regel.subtype, ""):
+                gezien.add(v["naar"])
+                uit.append(_voorstel_bron("toepassing", regel, v["naar"], REL_TOEPASSING_VERWIJZING, regel=anker))
+    return uit
+
+
 # --- 9. tijd uit de nesting ----------------------------------------------------------------------------------------
 
 def _tijd(els: list[_El], genest: set[tuple[str, str]], al: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -573,7 +605,8 @@ def stel_voor(voorstellen: list[dict[str, Any]], fusie: Fusie,
     alle = [*functie, *_waarde(els, genest), *_operator(els, genest, uitvoer), *_voorwaarde(els, analyses or {}),
             *_rollen(els, analyses or {})]
     if verwijzingen and teksten:
-        alle += [*_uitzondering(els, verwijzingen, teksten), *_toepassing(els, verwijzingen)]
+        alle += [*_uitzondering(els, verwijzingen, teksten), *_toepassing(els, verwijzingen),
+                 *_van_toepassing(els, verwijzingen, teksten)]
     alle += _tijd(els, genest, alle)
     uniek: dict[tuple, dict[str, Any]] = {}
     for r in alle:

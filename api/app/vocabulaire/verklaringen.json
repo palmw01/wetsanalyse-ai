@@ -52,6 +52,10 @@
       "naam": "Toepasselijkheid als gevolg",
       "uitleg": "De bepaling zegt dat een andere regel toepassing vindt. Dat is het gevolg zelf; de voorwaarde ervoor is een eigen markering."
     },
+    "APPLICABILITY_RULE": {
+      "naam": "Toepasselijkheidsregel",
+      "uitleg": "'Is (niet / overeenkomstig) van toepassing': de bepaling zegt welke regel geldt, een beslisregel; de verwezen bepaling is het doel van de relatie toepassing."
+    },
     "ARITHMETIC": {
       "naam": "Rekenkundige bewerking",
       "uitleg": "'Vermeerderd met', 'verminderd met', 'de som van': een rekenkundige operator."
@@ -288,6 +292,10 @@
       "naam": "Datum",
       "uitleg": "Een concrete datum."
     },
+    "TEMPORAL_DEADLINE": {
+      "naam": "Uiterste moment",
+      "uitleg": "'Uiterlijk bij de bekendmaking van …': het laatste moment, bepaald door een gebeurtenis; een Tijdsaanduiding."
+    },
     "TEMPORAL_DESCRIPTION": {
       "naam": "Beschreven datum",
       "uitleg": "Een dag of tijdstip met een beperkende omschrijving; de omschrijving hoort bij het fragment."
@@ -323,6 +331,10 @@
     "TEMPORAL_RELATIVE_PERIOD": {
       "naam": "Relatieve periode",
       "uitleg": "Een periode ten opzichte van iets anders: 'de eerste veertien dagen'."
+    },
+    "TEMPORAL_TERM": {
+      "naam": "Termijn als referent",
+      "uitleg": "'De termijn, bedoeld in het eerste lid', 'gedurende de genoemde termijn': een tijdvak waarvan de duur elders staat; een Tijdsaanduiding, geen variabele."
     },
     "TEMPORAL_VALUE": {
       "naam": "Tijdstip als waarde",
@@ -641,6 +653,13 @@
       "soort": "detector",
       "uitleg": "De bepaling stelt het een met het ander gelijk: geldt als, wordt aangemerkt als."
     },
+    "jas.afleiding.van_toepassing": {
+      "bron": "H2:71",
+      "code": "APPLICABILITY_RULE",
+      "naam": "Toepasselijkheidsregel",
+      "soort": "detector",
+      "uitleg": "'Is (niet / overeenkomstig) van toepassing': de bepaling zegt welke regel geldt, een beslisregel; de verwezen bepaling is het doel van de relatie toepassing."
+    },
     "jas.afleiding.verdeling": {
       "bron": "H2:71",
       "code": "CALCULATION_DIVISION",
@@ -830,12 +849,26 @@
       "soort": "detector",
       "uitleg": "Een periode ten opzichte van iets anders: 'de eerste veertien dagen'."
     },
+    "jas.tijd.termijn_als_referent": {
+      "bron": "H2:107",
+      "code": "TEMPORAL_TERM",
+      "naam": "Termijn als referent",
+      "soort": "detector",
+      "uitleg": "'De termijn, bedoeld in het eerste lid', 'gedurende de genoemde termijn': een tijdvak waarvan de duur elders staat; een Tijdsaanduiding, geen variabele."
+    },
     "jas.tijd.tijdstip": {
       "bron": "H2:109",
       "code": "TEMPORAL_MOMENT",
       "naam": "Tijdstip",
       "soort": "detector",
       "uitleg": "'Het tijdstip waarop …': een moment dat door een gebeurtenis wordt bepaald."
+    },
+    "jas.tijd.uiterlijk_bij": {
+      "bron": "H2:107",
+      "code": "TEMPORAL_DEADLINE",
+      "naam": "Uiterste moment",
+      "soort": "detector",
+      "uitleg": "'Uiterlijk bij de bekendmaking van …': het laatste moment, bepaald door een gebeurtenis; een Tijdsaanduiding."
     },
     "jas.voorwaarde.bijwoord": {
       "bron": "H2:64",
@@ -1069,5 +1102,5 @@
       "uitleg": "Waarschuwing: hetzelfde fragment kreeg twee klassen."
     }
   },
-  "vocabulaire_versie": "72b895d3f826"
+  "vocabulaire_versie": "f4bdc78cadb8"
 }

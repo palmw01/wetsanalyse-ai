@@ -553,3 +553,20 @@ def test_een_bijzin_begint_niet_met_interpunctie(parser, tekst, bijzin):
              if any(e.code == "CONDITIONAL_CLAUSE" for e in k.evidence)]
     assert bijzin in spans
     assert not any(s.startswith((",", ";")) for s in spans)
+
+
+@pytest.mark.parametrize(("tekst", "verboden"), [
+    # positief: het meerwoordige voorzetsel hoort niet bij de groep met de beperkende bijzin (Wbm art. 39 lid 2)
+    ("Bij regeling van Onze Minister worden nadere regels gesteld met betrekking tot de gegevens die het verzoek dient "
+     "te bevatten.", "betrekking"),
+    # rand: 'betrekking hebben op' is een werkwoordelijke uitdrukking, geen zaak (Wet Vpb 23d lid 7)
+    ("Rechtsmiddelen tegen een beschikking kunnen uitsluitend betrekking hebben op de grootte van het bedrag.",
+     "betrekking"),
+])
+def test_een_vaste_uitdrukking_is_geen_kandidaat(parser, tekst, verboden):
+    from agent.jas_pipeline.detectoren import standaard_detectoren
+    b = _bron(tekst, parser)
+    spans = [k.span.tekst for d in standaard_detectoren() for k in d.detecteer(b).kandidaten]
+    assert not [s for s in spans if s.split()[0] == verboden], spans
+    # negatief: de groep zelf blijft een kandidaat
+    assert any(s.startswith(("de gegevens", "de grootte")) for s in spans), spans

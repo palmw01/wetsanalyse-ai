@@ -389,6 +389,13 @@
     jas:regelVersie 1 ;
     jas:wijstAan <urn:jas-ns:klasse:Afleidingsregel> .
 
+<urn:jas-ns:regel:jas.afleiding.van_toepassing> a jas:Detectorregel ;
+    dcterms:source "H2:71" ;
+    skos:prefLabel "Toepasselijkheidsregel"@nl ;
+    jas:code <urn:jas-ns:code:APPLICABILITY_RULE> ;
+    jas:regelVersie 1 ;
+    jas:wijstAan <urn:jas-ns:klasse:Afleidingsregel> .
+
 <urn:jas-ns:regel:jas.afleiding.verdeling> a jas:Detectorregel ;
     dcterms:source "H2:71" ;
     skos:prefLabel "Verdeling in gelijke delen"@nl ;
@@ -407,7 +414,7 @@
     dcterms:source "H2:73" ;
     skos:prefLabel "Berekening in de lijdende vorm"@nl ;
     jas:code <urn:jas-ns:code:CALCULATION_PASSIVE> ;
-    jas:regelVersie 3 ;
+    jas:regelVersie 4 ;
     jas:wijstAan <urn:jas-ns:klasse:Afleidingsregel> .
 
 <urn:jas-ns:regel:jas.delegatie.aan_te_wijzen> a jas:Detectorregel ;
@@ -580,10 +587,24 @@
     jas:regelVersie 3 ;
     jas:wijstAan <urn:jas-ns:klasse:Tijdsaanduiding> .
 
+<urn:jas-ns:regel:jas.tijd.termijn_als_referent> a jas:Detectorregel ;
+    dcterms:source "H2:107" ;
+    skos:prefLabel "Termijn als referent"@nl ;
+    jas:code <urn:jas-ns:code:TEMPORAL_TERM> ;
+    jas:regelVersie 1 ;
+    jas:wijstAan <urn:jas-ns:klasse:Tijdsaanduiding> .
+
 <urn:jas-ns:regel:jas.tijd.tijdstip> a jas:Detectorregel ;
     dcterms:source "H2:109" ;
     skos:prefLabel "Tijdstip"@nl ;
     jas:code <urn:jas-ns:code:TEMPORAL_MOMENT> ;
+    jas:regelVersie 1 ;
+    jas:wijstAan <urn:jas-ns:klasse:Tijdsaanduiding> .
+
+<urn:jas-ns:regel:jas.tijd.uiterlijk_bij> a jas:Detectorregel ;
+    dcterms:source "H2:107" ;
+    skos:prefLabel "Uiterste moment"@nl ;
+    jas:code <urn:jas-ns:code:TEMPORAL_DEADLINE> ;
     jas:regelVersie 1 ;
     jas:wijstAan <urn:jas-ns:klasse:Tijdsaanduiding> .
 
@@ -1227,6 +1248,11 @@
     skos:prefLabel "Twee klassen op hetzelfde fragment"@nl ;
     jas:codeWaarde "W_ZELFDE_SPAN" .
 
+<urn:jas-ns:code:APPLICABILITY_RULE> a jas:Detectiecode ;
+    skos:definition "'Is (niet / overeenkomstig) van toepassing': de bepaling zegt welke regel geldt, een beslisregel; de verwezen bepaling is het doel van de relatie toepassing."@nl ;
+    skos:prefLabel "Toepasselijkheidsregel"@nl ;
+    jas:codeWaarde "APPLICABILITY_RULE" .
+
 <urn:jas-ns:code:ARITHMETIC> a jas:Detectiecode ;
     skos:definition "'Vermeerderd met', 'verminderd met', 'de som van': een rekenkundige operator."@nl ;
     skos:prefLabel "Rekenkundige bewerking"@nl ;
@@ -1352,6 +1378,11 @@
     skos:prefLabel "Datum"@nl ;
     jas:codeWaarde "TEMPORAL_DATE" .
 
+<urn:jas-ns:code:TEMPORAL_DEADLINE> a jas:Detectiecode ;
+    skos:definition "'Uiterlijk bij de bekendmaking van …': het laatste moment, bepaald door een gebeurtenis; een Tijdsaanduiding."@nl ;
+    skos:prefLabel "Uiterste moment"@nl ;
+    jas:codeWaarde "TEMPORAL_DEADLINE" .
+
 <urn:jas-ns:code:TEMPORAL_DURATION> a jas:Detectiecode ;
     skos:definition "Een duur, zoals 'zes weken na de dagtekening'."@nl ;
     skos:prefLabel "Termijn"@nl ;
@@ -1386,6 +1417,11 @@
     skos:definition "Een periode ten opzichte van iets anders: 'de eerste veertien dagen'."@nl ;
     skos:prefLabel "Relatieve periode"@nl ;
     jas:codeWaarde "TEMPORAL_RELATIVE_PERIOD" .
+
+<urn:jas-ns:code:TEMPORAL_TERM> a jas:Detectiecode ;
+    skos:definition "'De termijn, bedoeld in het eerste lid', 'gedurende de genoemde termijn': een tijdvak waarvan de duur elders staat; een Tijdsaanduiding, geen variabele."@nl ;
+    skos:prefLabel "Termijn als referent"@nl ;
+    jas:codeWaarde "TEMPORAL_TERM" .
 
 <urn:jas-ns:code:VALUE_EQUATION> a jas:Detectiecode ;
     skos:definition "'Is gesteld op', 'valt op', 'vervalt op' gevolgd door een waarde of dag: een grootheid krijgt een waarde. Ook een afleiding is mogelijk."@nl ;
@@ -1555,19 +1591,6 @@
     jas:uitdrukkingswijze "Een parameter is te herkennen aan een beschrijving van een waarde, bijvoorbeeld van een tarief, een (drempel)bedrag (eventueel met een maximum of een minimum) of een vrijstelling. Een parameterwaarde is te herkennen aan bijvoorbeeld een bedrag in geld, een percentage of een datum."@nl ;
     jas:volgorde 7 .
 
-<urn:jas-ns:klasse:Tijdsaanduiding> a skos:Concept,
-        jas:Klasse ;
-    dcterms:source "omschrijving H2:107",
-        "uitdrukkingswijze H2:109",
-        "vraag H2:108" ;
-    skos:definition "Een tijdsaanduiding is een omschrijving van een tijdstip of tijdvak. Een tijdsaanduiding is nodig om de geldigheid van een rechtsbetrekking te duiden, om een tijdsverloop met rechtsgevolg uit te drukken of als variabele bij een specifiek rechtssubject of rechtsobject. Ook kan een tijdsaanduiding (met name een tijdstip) een parameterwaarde zijn — een voorbeeld is een peildatum die wordt vergeleken met een andere datum (als variabele) in een voorwaarde. De tijdsaanduiding is als aparte klasse opgenomen, hoewel deze ook beschouwd zou kunnen worden als een verduidelijking van de klassen variabele of parameter. Gelet op het belang van de tijdsaanduiding voor het bepalen van de duur van een rechtsbetrekking of het tijdstip van een tijdsverloop met rechtsgevolgen, is tijdsaanduiding als aparte klasse opgenomen."@nl ;
-    skos:inScheme <urn:jas-ns:schema:jas-1.0.10> ;
-    skos:prefLabel "Tijdsaanduiding"@nl ;
-    skos:topConceptOf <urn:jas-ns:schema:jas-1.0.10> ;
-    jas:herkenningsvraag "Wanneer, op welk moment? Sinds wanneer of tot wanneer, vanaf welk moment of tot welk moment?"@nl ;
-    jas:uitdrukkingswijze "Te herkennen aan een concrete datum (bijvoorbeeld 1 september 2009), of aan een omschrijving die een datum beschrijft (de eerste maandag van de maand). Tijdvakken zijn vaak te herkennen aan woorden die een periode duiden, zoals jaar, maand, week en dag, of specialisaties daarvan zoals kalenderjaar."@nl ;
-    jas:volgorde 9 .
-
 <urn:jas-ns:klasse:Afleidingsregel> a skos:Concept,
         jas:Klasse ;
     dcterms:source "omschrijving H2:71",
@@ -1581,9 +1604,22 @@
     jas:uitdrukkingswijze "Te herkennen aan woorden die duiden op een berekening of afleiding, zoals ‘is (…) verminderd met’, ‘bedraagt (…) vermeerderd met’, ‘wordt gesteld op’ of ‘is het gezamenlijke bedrag van’, maar ook eenvoudigweg ‘en’."@nl ;
     jas:volgorde 5 .
 
+<urn:jas-ns:klasse:Tijdsaanduiding> a skos:Concept,
+        jas:Klasse ;
+    dcterms:source "omschrijving H2:107",
+        "uitdrukkingswijze H2:109",
+        "vraag H2:108" ;
+    skos:definition "Een tijdsaanduiding is een omschrijving van een tijdstip of tijdvak. Een tijdsaanduiding is nodig om de geldigheid van een rechtsbetrekking te duiden, om een tijdsverloop met rechtsgevolg uit te drukken of als variabele bij een specifiek rechtssubject of rechtsobject. Ook kan een tijdsaanduiding (met name een tijdstip) een parameterwaarde zijn — een voorbeeld is een peildatum die wordt vergeleken met een andere datum (als variabele) in een voorwaarde. De tijdsaanduiding is als aparte klasse opgenomen, hoewel deze ook beschouwd zou kunnen worden als een verduidelijking van de klassen variabele of parameter. Gelet op het belang van de tijdsaanduiding voor het bepalen van de duur van een rechtsbetrekking of het tijdstip van een tijdsverloop met rechtsgevolgen, is tijdsaanduiding als aparte klasse opgenomen."@nl ;
+    skos:inScheme <urn:jas-ns:schema:jas-1.0.10> ;
+    skos:prefLabel "Tijdsaanduiding"@nl ;
+    skos:topConceptOf <urn:jas-ns:schema:jas-1.0.10> ;
+    jas:herkenningsvraag "Wanneer, op welk moment? Sinds wanneer of tot wanneer, vanaf welk moment of tot welk moment?"@nl ;
+    jas:uitdrukkingswijze "Te herkennen aan een concrete datum (bijvoorbeeld 1 september 2009), of aan een omschrijving die een datum beschrijft (de eerste maandag van de maand). Tijdvakken zijn vaak te herkennen aan woorden die een periode duiden, zoals jaar, maand, week en dag, of specialisaties daarvan zoals kalenderjaar."@nl ;
+    jas:volgorde 9 .
+
 <urn:jas-ns:schema:jas-1.0.10> a skos:ConceptScheme ;
     dcterms:source "docs/wetsanalyse/wetsanalyse-rijk/H2-JAS.md" ;
     skos:prefLabel "Juridisch Analyseschema"@nl ;
     jas:jasVersie "1.0.10" ;
-    jas:vocabulaireVersie "72b895d3f826" .
+    jas:vocabulaireVersie "f4bdc78cadb8" .
 

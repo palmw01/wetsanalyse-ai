@@ -27,7 +27,7 @@ _KOP = re.compile(r"^[ \t]*(?:definities?|begripsbepaling(?:en)?|begripsomschrij
 # punt in 'artikel 1.1.1' of '1.2, onderdelen a en b' sluit hem niet (ronde 1 annotatie-iteraties, BW 7:274d lid 2: de
 # vorm met een bereik werd niet herkend, en een verwijzing knipte de omschrijving af).
 _ZINEINDE = r".+?(?:[.;](?=\s|$)|$)"
-_BEREIK = r"(?:(?:in|voor)\s+[^.;:]{0,80}?\s+)?"
+_BEREIK = r"(?:(?:in|voor)\s+[^.;:]{0,80}?\s+)?(?:(?:mede|ook|tevens|eveneens|niet)\s+)?"
 _ZIN = re.compile(r"\b[Oo]nder\s++[^.;:]{1,120}?\s++(?:wordt|worden)\s++" + _BEREIK + r"verstaan\b\s*+:?\s*+" + _ZINEINDE)
 _ZIN_OMGEKEERD = re.compile(r"(?:^|(?<=[.;:]\s)|(?<=\n))(?P<zin>[^.;:\n]{0,120}?\b(?:wordt|worden)\s+" + _BEREIK
                             + r"onder\s+[^.;:]{1,120}?\s+verstaan\b\s*:?\s*" + _ZINEINDE + ")")
@@ -43,7 +43,8 @@ class DefinitieDetector:
     # 3: de benoemende formule 'wordt aangeduid als' (L-2-6); 4: een lijst onder het opschrift 'Definities' (L-2-6)
     # 5: een bereik tussen 'wordt' en 'verstaan', de omgekeerde volgorde 'wordt onder X verstaan', en een punt in een
     # verwijzing sluit de zin niet (ronde 1 annotatie-iteraties)
-    versie = "5"
+    # 6: een bijwoord vóór 'verstaan' ('wordt mede verstaan', BW 3:46 lid 4; ronde 2)
+    versie = "6"
     REGEL_ONDERDEEL = "jas.definitie.onderdeel_term_dubbelepunt"
     REGEL_KOP = "jas.definitie.onderdeel_onder_kop"
     REGEL_ZIN = "jas.definitie.verstaan_onder"
