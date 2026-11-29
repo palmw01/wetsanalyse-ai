@@ -58,6 +58,13 @@ De Handleiding geeft daarbij vaste regels (M02 §3.4 activiteit 2, deelactivitei
     waarde* (art. 23 lid 5 Wet op de motorrijtuigenbelasting 1994): de wet zegt "niet is geregistreerd in het
     kentekenregister", het boek noemt als variabele "geregistreerd in het kentekenregister". Besluit van de eigenaar,
     24 nov 2026.
+  - **De propositie in een voorwaardelijke bijzin is een ja/nee-variabele.** Bij "Indien een bestuursorgaan een
+    elektronisch bericht niet met succes kan bezorgen bij de geadresseerde" markeer je de propositie zonder het
+    voegwoord als variabele, naast de voorwaarde (M01 h.7, Awb 2:7 en 2:11). Is de propositie een handeling ("een
+    bericht elektronisch verzendt"), dan is zij daarnaast een Rechtsfeit (M01 h.7, Awb 2:10). Het boek neemt in deze
+    voorbeelden "niet" mee in de markering en laat het weg uit het begrip; bij art. 23 lid 5 MRB laat het "niet is" ook
+    uit de markering. Die twee voorbeelden spreken elkaar tegen; tot de eigenaar beslist, geldt het besluit van 24 nov
+    2026: de ontkenning hoort niet bij de variabele.
 - **Een afleidingsregel markeer je met werkwoord en voorwaarden**, en met lidwoord, verwijzing en het zinseinde.
 - **Een voorwaarde is bij voorkeur de hele zin of het hele zinsdeel** waarin zij staat.
 - **De grens volgt het begrip dat je wilt vastleggen.** Twijfel je over de grens, maak dan een concreet voorbeeld van

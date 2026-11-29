@@ -166,7 +166,9 @@ het subtype *verbijzondert parameter*, een datum die per geval verschilt ("de da
 *verbijzondert variabele*; zij neemt de relaties van die klasse over. Een getal in cijfers daarin is een eigen, geneste
 parameterwaarde. Leidt de zin uit de termijn een tijdstip af ("is invorderbaar zes weken na de dagtekening"), dan is
 er een afleidingsregel: de duur ("zes weken") wordt een eigen Tijdsaanduiding (*verbijzondert parameter*), invoer en
-operand van de operator "na", en de hele termijn het afgeleide tijdstip (*verbijzondert variabele*).
+operand van de operator "na", en de hele termijn het afgeleide tijdstip (*verbijzondert variabele*). Een
+plaatsaanduiding verbijzondert op dezelfde manier een parameter ("in Nederland") of een variabele ("de gemeente waar
+hij woont"), met hetzelfde subtype (H2:116; M01 h.4 §13).
 
 ## Veelgemaakte fouten
 
