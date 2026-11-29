@@ -205,6 +205,46 @@ async def test_de_route_comprimeert(bron, monkeypatch):
     get_settings.cache_clear()
 
 
+async def test_gelijktijdige_verzoeken_bouwen_de_graaf_een_keer(bron, monkeypatch):
+    """Na een import is de cache leeg; vijf verzoeken tegelijk mogen de graaf niet vijf keer bouwen (dat gaf een 504)."""
+    gebouwd = []
+    echt = graaf.graaf
+
+    async def tel(bwbs=None):
+        gebouwd.append(1)
+        await asyncio.sleep(0.01)          # laat de andere verzoeken binnenkomen terwijl er gebouwd wordt
+        return await echt(bwbs)
+    monkeypatch.setattr(graaf, "graaf", tel)
+    uit = await asyncio.gather(*(graaf.graaf_json() for _ in range(5)))
+    assert len(gebouwd) == 1 and all(b is uit[0] for b in uit), "één bouw, dezelfde bytes voor iedereen"
+    assert sorted(bron.bronbomen) == ["BWBR0004770", "BWBR0005537"]
+    await graaf.graaf_json()
+    assert len(gebouwd) == 2, "daarna weer vers: de markeringen veranderen per beoordeling"
+    await asyncio.gather(graaf.graaf_json(["BWBR0005537"]), graaf.graaf_json())
+    assert len(gebouwd) == 4, "een andere keuze is een eigen bouw"
+    assert not graaf._LOPEND
+
+
+async def test_een_fout_gaat_naar_iedereen_en_blijft_niet_hangen(bron, monkeypatch):
+    async def stuk(bwbs=None):
+        await asyncio.sleep(0.01)
+        raise ConnectionError("graaf weg")
+    monkeypatch.setattr(graaf, "graaf", stuk)
+    uit = await asyncio.gather(*(graaf.graaf_json() for _ in range(3)), return_exceptions=True)
+    assert all(isinstance(u, ConnectionError) for u in uit) and not graaf._LOPEND
+    with pytest.raises(ValueError):
+        await graaf.graaf_json(["nee"])
+
+
+async def test_de_bouw_gaat_door_als_het_eerste_verzoek_afhaakt(bron):
+    eerste = asyncio.create_task(graaf.graaf_json())
+    await asyncio.sleep(0)
+    tweede = asyncio.create_task(graaf.graaf_json())
+    await asyncio.sleep(0)
+    eerste.cancel()
+    assert b'"regelingen"' in await tweede
+
+
 # --- de plek van een bepaling (spoor H) ------------------------------------------------------------
 
 async def test_plaatsen_geeft_het_pad_onder_de_regeling(bron):

@@ -17,10 +17,17 @@ bewust niet: wat ze vastleggen toetsen ze tegen de bron van nu (`bron_resolver.r
 Tekst zit bewust niet in de knopen; de werkplek haalt de tekst van een gekozen bepaling op als die nodig is. Ook zonder
 tekst is de hele graaf groot (63 regelingen: ~50.000 knopen, ~75.000 relaties, ~35 MB JSON), dus de omgezette wettekst
 wordt bewaard (`_wettekst`) en alleen de annotaties komen per verzoek vers.
+
+Gelijktijdige verzoeken. Direct na een (her)import is de cache leeg en kost de eerste graaf tientallen seconden. Kwamen er
+dan meer verzoeken tegelijk binnen, dan bouwde elk de hele graaf en zijn JSON (35 MB) opnieuw, en liepen ze tegen de
+time-out (504). `graaf_json` voegt daarom gelijktijdige verzoeken voor dezelfde keuze samen: één bouwt, de rest wacht op
+dezelfde bytes. Dat is één momentopname voor wie tegelijk vroeg; het volgende verzoek bouwt weer vers (de markeringen).
+De regelingen zelf worden naast elkaar opgehaald (`GELIJKTIJDIG`), niet één voor één.
 """
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import re
 import time
@@ -47,6 +54,10 @@ GELDIG_S = 600
 _SLOTEN: dict[str, asyncio.Lock] = {}
 # De omgezette wettekst van de laatst gevraagde stand (`_wettekst`).
 _WETTEKST: dict[tuple, dict] = {}
+# Hoeveel regelingen `graaf` tegelijk ophaalt (twee SPARQL-query's per regeling); GraphDB blijft zo bereikbaar voor Lex.
+GELIJKTIJDIG = 8
+# De graaf die nu gebouwd wordt, per keuze van regelingen (`graaf_json`).
+_LOPEND: dict[tuple[str, ...], asyncio.Task] = {}
 
 
 def _toestanden_query(bwbs: list[str]) -> str:
@@ -196,7 +207,12 @@ async def graaf(bwbs: list[str] | None = None) -> dict:
     async with httpx.AsyncClient(timeout=60) as client:
         toestanden = [r for r in await sparql_select(client, _toestanden_query(sorted(set(bwbs or []))))
                       if r.get("bwbId")]
-        delen = [(r, await _regeling(client, r["bwbId"], stand_van(r))) for r in toestanden]
+        rem = asyncio.Semaphore(GELIJKTIJDIG)
+
+        async def deel(r: dict) -> tuple[dict, dict]:
+            async with rem:
+                return r, await _regeling(client, r["bwbId"], stand_van(r))
+        delen = list(await asyncio.gather(*(deel(r) for r in toestanden)))   # gather houdt de volgorde
 
     wettekst = _wettekst(delen)
     knopen: dict[str, Knoop] = dict(wettekst["knopen"])
@@ -218,6 +234,27 @@ async def graaf(bwbs: list[str] | None = None) -> dict:
         "relaties": wettekst["bevat_json"] + [rel.model_dump() for rel in m_relaties + r_relaties] + wettekst["verwijzingen_json"],
         "relaties_weggelaten": weggelaten,
     }
+
+
+async def graaf_json(bwbs: list[str] | None = None) -> bytes:
+    """`graaf` als JSON-bytes, met gelijktijdige verzoeken voor dezelfde keuze samengevoegd (zie de moduledocstring).
+
+    De bouw loopt als eigen taak: haakt het verzoek dat hem startte af, dan krijgen de anderen hem toch. Een fout gaat
+    naar iedereen die wachtte; het volgende verzoek probeert het opnieuw."""
+    if any(not _BWB.match(b) for b in bwbs or []):
+        raise ValueError("Ongeldig BWB-id.")
+    sleutel = tuple(sorted(set(bwbs or [])))
+    taak = _LOPEND.get(sleutel)
+    if taak is None:
+        taak = asyncio.create_task(_bouw_json(list(sleutel)))
+        _LOPEND[sleutel] = taak
+        taak.add_done_callback(lambda t: _LOPEND.pop(sleutel, None) if _LOPEND.get(sleutel) is t else None)
+    return await asyncio.shield(taak)
+
+
+async def _bouw_json(bwbs: list[str]) -> bytes:
+    # Dezelfde vorm als `JSONResponse.render`, één keer voor iedereen die wacht.
+    return json.dumps(await graaf(bwbs), ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
 
 
 _IRI_BWB = re.compile(r"^urn:bwb:(BWB[RV]\d+)(?::.*)?$")
