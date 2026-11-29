@@ -382,6 +382,13 @@
     jas:regelVersie 3 ;
     jas:wijstAan <urn:jas-ns:klasse:Afleidingsregel> .
 
+<urn:jas-ns:regel:jas.afleiding.geldt_voor> a jas:Detectorregel ;
+    dcterms:source "H2:71" ;
+    skos:prefLabel "Toepasselijkheidsregel"@nl ;
+    jas:code <urn:jas-ns:code:APPLICABILITY_RULE> ;
+    jas:regelVersie 1 ;
+    jas:wijstAan <urn:jas-ns:klasse:Afleidingsregel> .
+
 <urn:jas-ns:regel:jas.afleiding.gelijkstelling> a jas:Detectorregel ;
     dcterms:source "H2:71" ;
     skos:prefLabel "Gelijkstelling"@nl ;
@@ -1248,11 +1255,6 @@
     skos:prefLabel "Twee klassen op hetzelfde fragment"@nl ;
     jas:codeWaarde "W_ZELFDE_SPAN" .
 
-<urn:jas-ns:code:APPLICABILITY_RULE> a jas:Detectiecode ;
-    skos:definition "'Is (niet / overeenkomstig) van toepassing': de bepaling zegt welke regel geldt, een beslisregel; de verwezen bepaling is het doel van de relatie toepassing."@nl ;
-    skos:prefLabel "Toepasselijkheidsregel"@nl ;
-    jas:codeWaarde "APPLICABILITY_RULE" .
-
 <urn:jas-ns:code:ARITHMETIC> a jas:Detectiecode ;
     skos:definition "'Vermeerderd met', 'verminderd met', 'de som van': een rekenkundige operator."@nl ;
     skos:prefLabel "Rekenkundige bewerking"@nl ;
@@ -1433,6 +1435,11 @@
     skos:prefLabel "Ongelijkheid"@nl ;
     jas:codeWaarde "VALUE_INEQUALITY" .
 
+<urn:jas-ns:code:APPLICABILITY_RULE> a jas:Detectiecode ;
+    skos:definition "'Is (niet / overeenkomstig) van toepassing', 'geldt voor': de bepaling zegt welke regel geldt, een beslisregel; de verwezen bepaling is het doel van de relatie toepassing."@nl ;
+    skos:prefLabel "Toepasselijkheidsregel"@nl ;
+    jas:codeWaarde "APPLICABILITY_RULE" .
+
 <urn:jas-ns:code:DATE_COMPARISON> a jas:Detectiecode ;
     skos:definition "'Vóór', 'na' of 'uiterlijk' direct voor een datum, of 'of eerder'/'of later' erna: een vergelijking met dat moment. De tijdsaanduiding zelf blijft een eigen fragment."@nl ;
     skos:prefLabel "Vergelijking met een moment"@nl ;
@@ -1591,19 +1598,6 @@
     jas:uitdrukkingswijze "Een parameter is te herkennen aan een beschrijving van een waarde, bijvoorbeeld van een tarief, een (drempel)bedrag (eventueel met een maximum of een minimum) of een vrijstelling. Een parameterwaarde is te herkennen aan bijvoorbeeld een bedrag in geld, een percentage of een datum."@nl ;
     jas:volgorde 7 .
 
-<urn:jas-ns:klasse:Afleidingsregel> a skos:Concept,
-        jas:Klasse ;
-    dcterms:source "omschrijving H2:71",
-        "uitdrukkingswijze H2:73",
-        "vraag H2:72" ;
-    skos:definition "Een afleidingsregel is een regel die nieuwe feiten of waarden creëert met behulp van bestaande feiten of waarden. Te denken valt aan regels die bepalen of een recht bestaat (een beslisregel), of die de hoogte en duur van een recht bepalen (een rekenregel). De variabele die vastgesteld wordt door de afleidingsregels, noemen we uitvoervariabele. Bij een rekenregel is dit de uitkomst van de rekensom; bij een beslisregel een conclusie als ja/nee of waar/onwaar. De variabelen die gebruikt worden voor de vaststelling, noemen we invoervariabelen. Als sprake is van vaste getallen of waarden in een afleidingsregel die over een periode gelijk zijn voor alle rechtssubjecten en rechtsobjecten, noemen we deze parameters. Afleidingsregels worden ook gebruikt om te bepalen of een rechtssubject of rechtsobject tot een bepaalde doelgroep behoort; het gaat dan om het afleiden van specialisaties van rechtssubjecten en rechtsobjecten op basis van bepaalde kenmerken."@nl ;
-    skos:inScheme <urn:jas-ns:schema:jas-1.0.10> ;
-    skos:prefLabel "Afleidingsregel"@nl ;
-    skos:topConceptOf <urn:jas-ns:schema:jas-1.0.10> ;
-    jas:herkenningsvraag "Hoe wordt een variabele berekend of afgeleid? Hoe wordt een specifiek rechtssubject of rechtsobject bepaald?"@nl ;
-    jas:uitdrukkingswijze "Te herkennen aan woorden die duiden op een berekening of afleiding, zoals ‘is (…) verminderd met’, ‘bedraagt (…) vermeerderd met’, ‘wordt gesteld op’ of ‘is het gezamenlijke bedrag van’, maar ook eenvoudigweg ‘en’."@nl ;
-    jas:volgorde 5 .
-
 <urn:jas-ns:klasse:Tijdsaanduiding> a skos:Concept,
         jas:Klasse ;
     dcterms:source "omschrijving H2:107",
@@ -1617,9 +1611,22 @@
     jas:uitdrukkingswijze "Te herkennen aan een concrete datum (bijvoorbeeld 1 september 2009), of aan een omschrijving die een datum beschrijft (de eerste maandag van de maand). Tijdvakken zijn vaak te herkennen aan woorden die een periode duiden, zoals jaar, maand, week en dag, of specialisaties daarvan zoals kalenderjaar."@nl ;
     jas:volgorde 9 .
 
+<urn:jas-ns:klasse:Afleidingsregel> a skos:Concept,
+        jas:Klasse ;
+    dcterms:source "omschrijving H2:71",
+        "uitdrukkingswijze H2:73",
+        "vraag H2:72" ;
+    skos:definition "Een afleidingsregel is een regel die nieuwe feiten of waarden creëert met behulp van bestaande feiten of waarden. Te denken valt aan regels die bepalen of een recht bestaat (een beslisregel), of die de hoogte en duur van een recht bepalen (een rekenregel). De variabele die vastgesteld wordt door de afleidingsregels, noemen we uitvoervariabele. Bij een rekenregel is dit de uitkomst van de rekensom; bij een beslisregel een conclusie als ja/nee of waar/onwaar. De variabelen die gebruikt worden voor de vaststelling, noemen we invoervariabelen. Als sprake is van vaste getallen of waarden in een afleidingsregel die over een periode gelijk zijn voor alle rechtssubjecten en rechtsobjecten, noemen we deze parameters. Afleidingsregels worden ook gebruikt om te bepalen of een rechtssubject of rechtsobject tot een bepaalde doelgroep behoort; het gaat dan om het afleiden van specialisaties van rechtssubjecten en rechtsobjecten op basis van bepaalde kenmerken."@nl ;
+    skos:inScheme <urn:jas-ns:schema:jas-1.0.10> ;
+    skos:prefLabel "Afleidingsregel"@nl ;
+    skos:topConceptOf <urn:jas-ns:schema:jas-1.0.10> ;
+    jas:herkenningsvraag "Hoe wordt een variabele berekend of afgeleid? Hoe wordt een specifiek rechtssubject of rechtsobject bepaald?"@nl ;
+    jas:uitdrukkingswijze "Te herkennen aan woorden die duiden op een berekening of afleiding, zoals ‘is (…) verminderd met’, ‘bedraagt (…) vermeerderd met’, ‘wordt gesteld op’ of ‘is het gezamenlijke bedrag van’, maar ook eenvoudigweg ‘en’."@nl ;
+    jas:volgorde 5 .
+
 <urn:jas-ns:schema:jas-1.0.10> a skos:ConceptScheme ;
     dcterms:source "docs/wetsanalyse/wetsanalyse-rijk/H2-JAS.md" ;
     skos:prefLabel "Juridisch Analyseschema"@nl ;
     jas:jasVersie "1.0.10" ;
-    jas:vocabulaireVersie "dd247e16facf" .
+    jas:vocabulaireVersie "24778175ee6e" .
 

@@ -69,6 +69,25 @@ SETS = WORTEL_REPO / "docs" / "wetsanalyse" / "referentieset-bronselectie"
 STANDAARD_SET = "invorderbaarheid-concept"
 
 
+class per_graaf:  # noqa: N801 – gebruikt als sleuteldeel, zoals id()
+    """Een graaf als deel van een cachesleutel: gelijk alleen aan dezelfde graaf, en houdt haar vast.
+
+    `id(graph)` alleen is geen sleutel: is de graaf weg, dan kan een nieuwe hetzelfde id krijgen en de uitkomst van de
+    vorige uit de cache lezen. Dat hangt af van de geheugenindeling (#1957: de opname van Lex Bench en de controle
+    erna vroegen in CI verschillende queries, lokaal niet)."""
+
+    __slots__ = ("graaf",)
+
+    def __init__(self, graaf: Any) -> None:
+        self.graaf = graaf
+
+    def __eq__(self, ander: object) -> bool:
+        return isinstance(ander, per_graaf) and ander.graaf is self.graaf
+
+    def __hash__(self) -> int:
+        return id(self.graaf)
+
+
 def _sleutel(tekst: str) -> str:
     return hashlib.sha256(tekst.encode()).hexdigest()[:24]
 
@@ -322,7 +341,7 @@ def _zoekvragen_route(profiel: "deelvraag_zoeken.Zoekprofiel | None" = None):
     def route(graph: Any, s: dict[str, Any], vraag: str) -> list[dict[str, Any]]:
         if not s.get("gebeurtenis"):
             return woordenroute(graph, s, vraag)
-        sleutel = (id(graph), s["naam"])
+        sleutel = (per_graaf(graph), s["naam"])
         if sleutel not in cache:
             buiten = buiten_van(s, profiel)
             cache[sleutel] = zoekvragen.pool(graph, gebeurtenis=s["gebeurtenis"], regelingen=s["regelingen"], buiten=buiten)
@@ -343,7 +362,7 @@ def _zoekvragen_route(profiel: "deelvraag_zoeken.Zoekprofiel | None" = None):
         woorden = _pool(graph, s, vraag, profiel)
         if not s.get("gebeurtenis"):
             return {"pool": woorden, "rang": []}
-        sleutel = (id(graph), s["naam"])
+        sleutel = (per_graaf(graph), s["naam"])
         if sleutel not in cache:
             route(graph, s, vraag)
         kandidaten = cache[sleutel]["kandidaten"]
@@ -426,7 +445,7 @@ def model_kiest_route(llm: Any, model: str, meting: dict[str, Any] | None = None
     keuzes: dict[tuple, tuple[list[dict[str, Any]], list[list[dict[str, Any]]] | None]] = {}
 
     def per_werkgebied(graph: Any, s: dict[str, Any], vraag: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]] | None]:
-        sleutel = (id(graph), s["naam"])
+        sleutel = (per_graaf(graph), s["naam"])
         if sleutel not in keuzes:
             dossier = {**_dossier(s), "buiten": s.get("buiten", "")}
             per = [kandidaten_voor(graph, s, v, profiel, cache, limit,
@@ -465,7 +484,7 @@ def wetstermen_voor(graph: Any, s: dict[str, Any], vraag: str, profiel: "deelvra
         return []
     from agent.wetstermen import wetstermen
 
-    sleutel = ("wetstermen", id(graph), s["naam"], vraag)
+    sleutel = ("wetstermen", per_graaf(graph), s["naam"], vraag)
     if sleutel not in cache:
         cache[sleutel] = wetstermen(graph, llm, model, vraag, {**_dossier(s), "buiten": s.get("buiten", "")},
                                     s["regelingen"], meting)
@@ -488,7 +507,7 @@ def kandidaten_voor(graph: Any, s: dict[str, Any], vraag: str, profiel: "deelvra
                                                wetstermen=wetstermen)
     uit_pool: list[dict[str, Any]] = []
     if s.get("gebeurtenis"):
-        sleutel = (id(graph), s["naam"])
+        sleutel = (per_graaf(graph), s["naam"])
         if sleutel not in cache:
             cache[sleutel] = zoekvragen.pool(graph, gebeurtenis=s["gebeurtenis"], regelingen=s["regelingen"], buiten=buiten)
         uit_pool = zoekvragen.opties_bij_deelvraag(cache[sleutel]["kandidaten"], vraag, gebeurtenis=s["gebeurtenis"],

@@ -128,3 +128,20 @@
     negatief: [{tekst: "Voor de toepassing van dit artikel wordt onder werknemer verstaan de persoon die loon geniet.", span: "toepassing"}]
     rand: [{tekst: "De eerste zin is niet van toepassing op artikel 18a.", span: "De eerste zin is niet van toepassing"}]
     overlap: [{tekst: "Het tweede lid is niet van toepassing indien de fusie is gericht op het ontgaan van belasting.", spans: ["Het tweede lid is niet van toepassing"]}]
+# 'X geldt (uitsluitend) voor de ondernemer die …' (Wet IB 2001 art. 3.79 lid 1; ronde 4 annotatie-iteraties): een
+# toepasselijkheidsregel zoals 'is van toepassing op', geen plicht of recht tussen partijen. Zwak: het model kiest.
+- id: jas.afleiding.geldt_voor
+  klassen: [Afleidingsregel]
+  code: APPLICABILITY_RULE
+  bewijs: zwak
+  bron: "H2:71"
+  versie: 1
+  bereik: segment
+  niet_binnen: []
+  patroon: '[\s\S]*?\b(?:geldt|gelden)\s+(?:(?:niet|uitsluitend|slechts|alleen|mede|eveneens|tevens|ook)\s+)?(?:voor|ten\s+aanzien\s+van)\b'
+  rechts: '[\s\S]*'
+  tests:
+    positief: [{tekst: "De stakingsaftrek geldt voor de ondernemer die winst behaalt.", span: "De stakingsaftrek geldt voor de ondernemer die winst behaalt."}]
+    negatief: [{tekst: "Als tijdstip van betaling geldt als dag de datum van ontvangst.", span: "geldt als"}]
+    rand: [{tekst: "Deze vrijstelling geldt uitsluitend voor lichamen in Nederland.", span: "Deze vrijstelling geldt uitsluitend voor lichamen in Nederland."}]
+    overlap: [{tekst: "Het tarief geldt ten aanzien van alle aanslagen; het geldt niet voor naheffingen.", spans: ["Het tarief geldt ten aanzien van alle aanslagen;", "het geldt niet voor naheffingen."]}]
