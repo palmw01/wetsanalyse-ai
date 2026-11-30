@@ -62,7 +62,8 @@ regel (regel 1).
 9. **Tijd uit de nesting** (`REL_TIJD_NESTING`): de buitenste tijdsaanduiding binnen een rechtsbetrekking of
    rechtsfeit is daarvan de `tijd`, tenzij ze er al invoer of operand is. Valt een afleidingsregel binnen die drager, dan
    hoort de tijd bij de drager en niet bij de regel; alleen zonder drager is de regel de ouder (Handleiding §3.4c: de
-   regel levert het tijdstip, de drager heeft het).
+   regel levert het tijdstip, de drager heeft het). Een tijdsaanduiding binnen een variabele of parameter hoort bij die
+   waarde en krijgt geen `tijd`.
 10. **Kenmerk van een object** (`REL_KENMERK_VAN`, `REL_KENMERK_GEZEGDE`, M01 h.4 §12): een variabele, of een tijds- of
    plaatsaanduiding die een variabele verbijzondert, met "van <rechtsobject>" erachter of aan haar eind ('de dagtekening
    van het aanslagbiljet') is een kenmerk van dat object; dat object is dan geen eigen invoer. En een variabele als
@@ -82,6 +83,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..jas_relaties import BRON, als_klassen, toegestaan
+from .besluit import eindigt_op_van, is_van
 from .detectoren.syntactisch import _VOORWAARDELIJK
 from .fusie import Fusie
 from .kandidaten import Candidate
@@ -97,7 +99,9 @@ from .taal import LinguisticAnalysis
 # 12: bij een tijdoperator gaat een tijdsaanduiding als operand voor
 # 13: tijd en voorwerp bij de drager (ook een rechtsfeit met een naamwoordelijk gezegde), niet bij de regel erin; kenmerk
 #     via "van <rechtsobject>" en via het gezegde (bevinding eigenaar bij Iw 9 lid 1, 30 nov 2026)
-VERSIE = "13"
+# 14: van geneste eigenschappen met hetzelfde object is alleen de binnenste het kenmerk; een tijdsaanduiding binnen een
+#     waarde is geen tijd van de uitspraak (nameting 30 nov 2026)
+VERSIE = "14"
 
 REL_UITVOER_FUNCTIE = "REL_UITVOER_FUNCTIE"
 REL_INVOER_FUNCTIE = "REL_INVOER_FUNCTIE"
@@ -567,9 +571,6 @@ def _rollen(els: list[_El], analyses: Mapping[str, LinguisticAnalysis | None]) -
 
 # --- 10. kenmerk van een object ---------------------------------------------------------------------------------------
 
-_VAN = re.compile(r"\s+van\s+$", re.IGNORECASE)
-
-
 def _eigenschap(x: _El) -> bool:
     """Wat een kenmerk kan zijn: een variabele, of wat er een verbijzondert (de catalogus beslist)."""
     return any(k == VAR for k, _ in als_klassen(x.klasse, x.subtype))
@@ -577,24 +578,25 @@ def _eigenschap(x: _El) -> bool:
 
 def _kenmerk_van(els: list[_El], teksten: Mapping[str, str]) -> list[dict[str, Any]]:
     """`kenmerk` (`REL_KENMERK_VAN`): een eigenschap gevolgd door "van <rechtsobject>", met het object erin aan het eind
-    of er direct na. Het naaste object; zijn er twee even goede, geen voorstel."""
-    uit = []
+    of er direct na. "van" hoort bij wat er direct voor staat: van geneste eigenschappen die hetzelfde object noemen
+    ('zes weken na de dagtekening van het aanslagbiljet' om 'de dagtekening van het aanslagbiljet') is alleen de binnenste
+    het kenmerk (nameting 30 nov 2026). Per eigenschap het naaste object; twee even goede is twijfel."""
+    paren: list[tuple[_El, _El]] = []
     objecten = [x for x in els if x.klasse == RO]
     for x in (e for e in els if _eigenschap(e)):
         tekst = teksten.get(x.bron_iri)
         if not tekst:
             continue
-        # "van" hoort bij wat er direct voor staat: zit daar een eigen markering in `x` ('zes weken na de dagtekening van
-        # het aanslagbiljet'), dan is het object een kenmerk van die markering, niet van `x`.
-        binnen = [o for o in objecten if x.bevat(o) and o.eind == x.eind and _VAN.search(tekst[x.start:o.start])
+        binnen = [o for o in objecten if x.bevat(o) and o.eind == x.eind and eindigt_op_van(tekst[x.start:o.start])
                   and not any(x.bevat(y) and y.id != o.id and not y.bevat(o)
-                              and re.fullmatch(r"\s+van\s+", tekst[y.eind:o.start], re.IGNORECASE) for y in els)]
+                              and is_van(tekst[y.eind:o.start]) for y in els)]
         erna = [o for o in objecten if o.bron_iri == x.bron_iri and o.start > x.eind
-                and re.fullmatch(r"\s+van\s+", tekst[x.eind:o.start], re.IGNORECASE)]
+                and is_van(tekst[x.eind:o.start])]
         o = _enige(_grootste(binnen)) or _enige(_grootste(erna))
         if o is not None and _past("kenmerk", x, o):
-            uit.append(_voorstel("kenmerk", x, o, REL_KENMERK_VAN))
-    return uit
+            paren.append((x, o))
+    return [_voorstel("kenmerk", x, o, REL_KENMERK_VAN) for x, o in paren
+            if not any(o2.id == o.id and x.bevat(y) for y, o2 in paren)]
 
 
 def _grootste(kandidaten: list[_El]) -> list[_El]:
@@ -718,7 +720,9 @@ def _tijd(els: list[_El], genest: set[tuple[str, str]], al: list[dict[str, Any]]
     tijden = [e for e in els if e.klasse == TIJD]
     uit = []
     for t in tijden:
-        if t.id in bezet or any(o.bevat(t) for o in tijden):
+        # Binnen een waarde ('er met inbegrip van de maand … nog maanden van het jaar overblijven') hoort een
+        # tijdsaanduiding bij die waarde, niet bij de uitspraak (nameting Iw 9 lid 6, 30 nov 2026).
+        if t.id in bezet or any(o.bevat(t) for o in tijden) or any(w.klasse in (VAR, PAR) and w.bevat(t) for w in els):
             continue
         ouder = (_binnenste([o for o in els if o.klasse in (RB, RF) and _in(o, t, genest)])
                  or _binnenste([o for o in els if o.klasse == AR and _in(o, t, genest)]))

@@ -1187,7 +1187,7 @@
     jas:codeWaarde "REL_ROL_VOORZETSEL" .
 
 <urn:jas-ns:relatieregel:REL_TIJD_NESTING> a jas:Relatieregel ;
-    skos:definition "De buitenste tijdsaanduiding binnen een rechtsbetrekking of rechtsfeit is daarvan de tijd, ook als ze in een afleidingsregel erin staat; zonder zo'n drager hoort ze bij de afleidingsregel. Niet als ze er al invoer of operand is."@nl ;
+    skos:definition "De buitenste tijdsaanduiding binnen een rechtsbetrekking of rechtsfeit is daarvan de tijd, ook als ze in een afleidingsregel erin staat; zonder zo'n drager hoort ze bij de afleidingsregel. Niet als ze er al invoer of operand is, of binnen een variabele of parameter staat."@nl ;
     skos:prefLabel "Tijdsaanduiding bij de uitspraak"@nl ;
     jas:codeWaarde "REL_TIJD_NESTING" .
 
@@ -1804,5 +1804,5 @@
     dcterms:source "docs/wetsanalyse/wetsanalyse-rijk/H2-JAS.md" ;
     skos:prefLabel "Juridisch Analyseschema"@nl ;
     jas:jasVersie "1.0.10" ;
-    jas:vocabulaireVersie "3a4298abf525" .
+    jas:vocabulaireVersie "409f448ce102" .
 

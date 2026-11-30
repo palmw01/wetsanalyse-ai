@@ -156,3 +156,10 @@ def test_moment_overlap_van_hoort_bij_de_markering_ervoor():
                 ("het aanslagbiljet", "Rechtsobject", ""))
     assert v["na de dagtekening van het aanslagbiljet"]["jas_subtype"] == ""
     assert v["de dagtekening"]["jas_subtype"] == "verbijzondert variabele"
+
+
+def test_moment_overlap_ook_als_de_binnenste_het_object_omvat():
+    v = _moment(LID1, ("na de dagtekening van het aanslagbiljet", TIJD, ""),
+                ("de dagtekening van het aanslagbiljet", TIJD, ""), ("het aanslagbiljet", "Rechtsobject", ""))
+    assert v["na de dagtekening van het aanslagbiljet"]["jas_subtype"] == ""
+    assert v["de dagtekening van het aanslagbiljet"]["jas_subtype"] == "verbijzondert variabele"

@@ -740,6 +740,27 @@ def kenmerk_van_rand():
     assert kort(z.voorstel()) == {("kenmerk", "de dagtekening van het aanslagbiljet", "het aanslagbiljet", None)}
 
 
+def test_een_tijdsaanduiding_binnen_een_waarde_is_geen_tijd_van_de_uitspraak():
+    """Nameting 30 nov 2026, Iw 9 lid 6: de maand en het jaar in de invoervariabele zijn geen tijd van de rechtsbetrekking."""
+    tekst = "De aanslag is invorderbaar in zoveel termijnen als er nog maanden van het jaar overblijven."
+    z = Zin(tekst)
+    z.markeer(tekst.rstrip("."), RB)
+    z.markeer("er nog maanden van het jaar overblijven", VAR)
+    z.markeer("het jaar", TIJD)
+    assert not [r for r in z.voorstel() if r["type"] == "tijd"]
+
+
+def test_kenmerk_van_alleen_de_binnenste_eigenschap():
+    """Nameting 30 nov 2026, Iw 9 lid 1: de termijn en de dagtekening eindigen allebei op 'van het aanslagbiljet'; alleen
+    de dagtekening is het kenmerk."""
+    z = Zin(VB1)
+    z.markeer("zes weken na de dagtekening van het aanslagbiljet", TIJD, "verbijzondert variabele")
+    z.markeer("de dagtekening van het aanslagbiljet", TIJD, "verbijzondert variabele")
+    z.markeer("het aanslagbiljet", RO)
+    assert {r for r in kort(z.voorstel()) if r[0] == "kenmerk"} == {
+        ("kenmerk", "de dagtekening van het aanslagbiljet", "het aanslagbiljet", None)}
+
+
 def kenmerk_van_overlap():
     # Binnen de invoer van een regel: het object is geen eigen invoer meer, wel het kenmerk van de dagtekening.
     tekst = "De termijn vervalt één maand na de dagtekening van het aanslagbiljet."
@@ -1147,7 +1168,7 @@ VB1 = "Een belastingaanslag is invorderbaar zes weken na de dagtekening van het 
 VB1_REGEL = "invorderbaar zes weken na de dagtekening van het aanslagbiljet"
 
 
-def _lid1(parser, dagtekening_subtype="verbijzondert variabele") -> Zin:
+def _lid1(parser, dagtekening_subtype="verbijzondert variabele", dagtekening="de dagtekening") -> Zin:
     z = Zin(VB1, parser.analyseer(VB1))
     tijdstip, toestand = z.span("de dagtekening van het aanslagbiljet"), z.span("invorderbaar")
     z.markeer(VB1.rstrip("."), RF)
@@ -1159,7 +1180,7 @@ def _lid1(parser, dagtekening_subtype="verbijzondert variabele") -> Zin:
     z.markeer("zes weken na de dagtekening van het aanslagbiljet", TIJD, "verbijzondert variabele")
     z.markeer("zes weken", TIJD, "verbijzondert parameter")
     z.markeer("na", OP)
-    z.markeer("de dagtekening", TIJD, dagtekening_subtype)
+    z.markeer(dagtekening, TIJD, dagtekening_subtype)
     z.markeer("het aanslagbiljet", RO)
     return z
 
@@ -1184,3 +1205,18 @@ def test_voorbeeld_1_zonder_drager_krijgt_de_regel_de_tijd():
     z.markeer(VB1_REGEL, AR)
     z.markeer("zes weken na de dagtekening van het aanslagbiljet", TIJD, "verbijzondert variabele")
     assert ("tijd", VB1_REGEL, "zes weken na de dagtekening van het aanslagbiljet", None) in kort(z.voorstel())
+
+
+def test_voorbeeld_1_zoals_op_acceptatie_de_dagtekening_omvat_het_aanslagbiljet(parser):
+    """Nameting 30 nov 2026 (laag 220ccd93, rev 2): de dagtekening is 'de dagtekening van het aanslagbiljet'. Ook dan
+    alleen R01–R04 en het skelet; de termijn eromheen is geen kenmerk van het aanslagbiljet."""
+    rf, dt = VB1.rstrip("."), "de dagtekening van het aanslagbiljet"
+    assert kort(_lid1(parser, dagtekening=dt).voorstel()) == {
+        ("voorwerp", rf, "Een belastingaanslag", None),
+        ("kenmerk", "invorderbaar", "Een belastingaanslag", None),
+        ("tijd", rf, "zes weken na de dagtekening van het aanslagbiljet", None),
+        ("kenmerk", dt, "het aanslagbiljet", None),
+        ("uitvoer", VB1_REGEL, "invorderbaar", None),
+        ("invoer", dt, VB1_REGEL, 1), ("invoer", "zes weken", VB1_REGEL, 2),
+        ("operator_in", "na", VB1_REGEL, None),
+        ("operand", "zes weken", "na", 1), ("operand", dt, "na", 2)}
