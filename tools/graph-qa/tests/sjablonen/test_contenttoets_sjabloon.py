@@ -454,6 +454,32 @@ def test_voor_de_redacteur_staat_op_nummervolgorde():
     assert rapport(a).voor_redacteur == ["[1] Maak er 12 maanden van.", "[3] Waar komt dit vandaan?", "Lees alles na."]
 
 
+@pytest.mark.parametrize("van,tot,delen", [
+    ("met uitzondering van:", "conserverende aanslagen, en", 3),                        # aanhef tot onderdeel 2
+    ("voorlopige aanslagen inkomstenbelasting", "is dan wel is toegewezen.", 3),         # onderdeel 1 tot 3
+    ("voorlopige aanslagen inkomstenbelasting", "conserverende aanslagen, en", 2),       # twee rijen, zoals eerder
+])
+def test_een_passage_over_een_paar_rijen_blijft_juist(van, tot, delen):
+    """Meting C5d (standaardregeling): "Een voorlopige aanslag … en een conserverende aanslag vallen er niet onder" werd
+    niet in de bron, omdat de passage over de aanhef en twee onderdelen van 25.3a.1 liep. De code maakt haar af over een
+    paar opeenvolgende rijen van dezelfde bepaling: een citaat per rij, de rijen ertussen heel."""
+    lead = (TEKST_STANDAARD + " De ontvanger verleent de betalingsregeling voor alle belastingaanslagen van de "
+            "belastingschuldige die ten tijde van het verzoek openstaan, met uitzondering van:")
+    onderdelen = ["voorlopige aanslagen inkomstenbelasting over het lopende jaar,", "conserverende aanslagen, en",
+                  "aanslagen waartegen op dat moment een verzoek om uitstel in verband met bezwaar of (hoger) beroep in "
+                  "behandeling is dan wel is toegewezen."]
+    content = "Een voorlopige aanslag inkomstenbelasting over het lopende jaar en een conserverende aanslag vallen er niet onder."
+    t = [(CONTENT_TOOL, content_resultaat(content)), ("get_bepaling", json.dumps({
+        "status": "ok", "volledig": True, "aantal": 3,
+        "bepaling": {"iri": STANDAARD, "nummer": "25.3a.1", "tekst": lead, "citeertitel": "Leidraad Invordering 2008"},
+        "resultaten": [{"onderdeel": f"{STANDAARD}%2FTekst%2FOnderdeel._{i + 1}", "nummer": "–", "tekst": o}
+                       for i, o in enumerate(onderdelen)]}, ensure_ascii=False))]
+    b = rapport(vul(NAAM, invoer(bevinding(content, "juist", "", [{"bepaling": STANDAARD, "van": van, "tot": tot}])),
+                    t)).bevindingen[0]
+    assert b.oordeel == "juist" and len(b.bronnen) == delen
+    assert b.bronnen[-1].tekst.endswith(tot.rstrip())
+
+
 def test_getoetst_tegen_krijgt_alle_regelingen_na_het_vullen(monkeypatch):
     """Acceptatie, 30 nov 2026: "Getoetst tegen" bleef leeg (standaardregeling) of noemde alleen de Wet IB 2001 naast een
     passage uit het Box 3-besluit: een divisie draagt haar regeling niet in de tool-rij. Na het vullen zoekt de code de
