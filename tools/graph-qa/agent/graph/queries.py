@@ -556,6 +556,17 @@ def artikelen_per_regeling() -> str:
 }} GROUP BY ?regeling ORDER BY ?regeling LIMIT 201"""
 
 
+def paragrafen_per_regeling() -> str:
+    """Het aantal paragrafen (`bwb:Divisie`) per regeling, voor een regeling zonder artikelen: een beleidsregel als het
+    Box 3-besluit is een circulaire met genummerde paragrafen en telt anders 0 (`agent/lijsten.py`)."""
+    return PREFIXES + f"""SELECT ?regeling (COUNT(DISTINCT ?paragraaf) AS ?paragrafen) WHERE {{
+  ?regeling a bwb:Regeling .
+  FILTER(STRSTARTS(STR(?regeling), "{NS}"))
+  ?regeling ({STRUCTUUR})+ ?paragraaf .
+  ?paragraaf a bwb:Divisie .
+}} GROUP BY ?regeling ORDER BY ?regeling LIMIT 201"""
+
+
 #: De tellingen van `/graaf`, elk een subquery. De registers van de lagen en de kaders schrijft de api; zolang er geen laag
 #: of werkgebied is, bestaan ze niet, en dan weigert de GraphDB-MCP elke query die hun IRI noemt ("not used in the data").
 GRAAFSTAND = {

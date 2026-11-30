@@ -34,6 +34,7 @@ REGELINGEN = _tsv(["regeling", "citeertitel", "opschrift", "soort", "vanaf", "to
     [IW, "Invorderingswet 1990", "Wet van 30 mei 1990", "wet", "2025-01-01", "9999-12-31", "", "IW 1990 | Iw"],
 ])
 ARTIKELEN = _tsv(["regeling", "artikelen"], [[AWB, "1800"], [IW, "120"]])
+BOX3 = "urn:bwb:BWBR0053081"
 STAND = _tsv(["regelingen", "artikelen", "vervallen", "lagen", "kaders"], [["22", "4321", "654", "17", "3"]])
 
 
@@ -48,7 +49,21 @@ class Graaf(FakeGraph):
             return STAND
         if "COUNT(DISTINCT ?artikel)" in q:
             return ARTIKELEN
+        if "?paragrafen" in q:
+            raise AssertionError("elke regeling heeft artikelen: de paragrafen hoeven niet geteld")
         return ""
+
+
+class GraafMetCirculaire(Graaf):
+    """Een beleidsregel als het Box 3-besluit: genummerde paragrafen (`bwb:Divisie`), geen artikelen."""
+
+    def _antwoord(self, q: str) -> str:
+        if "?afkortingen" in q:
+            return REGELINGEN + "\t".join(["<" + BOX3 + ">", '"Box 3-besluit"', "", '"beleidsregel"', '"2026-09-05"',
+                                           "", "", ""]) + "\n"
+        if "?paragrafen" in q:
+            return _tsv(["regeling", "paragrafen"], [[BOX3, "14"], [IW, "40"]])
+        return super()._antwoord(q)
 
 
 class Bouw:
@@ -99,6 +114,17 @@ def test_regelingen_uit_de_graaf():
     assert iw.waarden == {"bwb_id": "BWBR0004770", "soort": "wet", "artikelen": 120, "geldig": "2025-01-01"}
     assert iw.doel and iw.doel.soort == "bron" and iw.doel.id == IW
     assert [k.sleutel for k in lijst.kenmerken] == ["bwb_id", "soort", "artikelen", "geldig"]
+
+
+def test_een_regeling_zonder_artikelen_telt_haar_paragrafen():
+    """Acceptatie, 30 nov 2026: het Box 3-besluit stond op 0 artikelen, alsof het leeg was. Een regeling met artikelen
+    houdt alleen haar artikelen; de kolom Paragrafen verschijnt pas als er een regeling zonder artikelen is."""
+    lijst = lijsten.bouw(Bouw(graph=GraafMetCirculaire()), {}, "regelingen", vandaag=VANDAAG)
+    per = {r.id: r.waarden for r in lijst.rijen}
+    assert per["BWBR0053081"]["artikelen"] == 0 and per["BWBR0053081"]["paragrafen"] == 14
+    assert "paragrafen" not in per["BWBR0004770"]
+    assert [k.sleutel for k in lijst.kenmerken] == ["bwb_id", "soort", "artikelen", "paragrafen", "geldig"]
+    assert "Paragrafen" in lijst.toelichting
 
 
 def test_de_klassen_komen_uit_de_methode():
