@@ -13,7 +13,10 @@ export function useSluitendheid(bronIri: string, versie: string, aan: boolean): 
   useEffect(() => {
     if (!aan || !bronIri) return;
     let actueel = true;
-    haalSluitendheid(bronIri).then((s) => { if (actueel) setStand({ sleutel, s }); }).catch(() => undefined);
+    // Een antwoord in een andere vorm (een oudere api, een nep-api) geeft geen label, geen fout.
+    haalSluitendheid(bronIri).then((s) => {
+      if (actueel && s && typeof s.markeringen === "number" && Array.isArray(s.gaten)) setStand({ sleutel, s });
+    }).catch(() => undefined);
     return () => { actueel = false; };
   }, [aan, bronIri, sleutel]);
   return aan && stand ? stand.s : undefined;
