@@ -196,14 +196,19 @@ def _maak_citaat(plek: str, tekst: str, stuk: dict[str, Any], rijen: dict[str, d
                                             label=rij.get("inLabel") or rij.get("label", "")))
 
 
+#: Over zoveel opeenvolgende rijen maakt de code een passage hoogstens af; daarboven is het geen passage meer.
+MAX_RIJEN_AFMAKEN = 4
+
+
 def _afgemaakt(van: str, tot: str, onder: dict[str, tuple[str, dict[str, Any]]],
                rijen: dict[str, dict[str, Any]]) -> list[tuple[str, str]]:
     """Het begin staat in de aangewezen bepaling, het einde niet ná het begin in dezelfde rij: het model nam het einde uit
     een andere rij. Een weigering liet het model het hele sjabloon opnieuw schrijven (~2.900 tekens, ~10 s; meting 19 nov
     2026: 103 van de 124 weigeringen "staat niet in" hadden het begin wel). De code maakt de passage zelf af, letterlijk:
 
-    - staat het einde in de rij direct na die van het begin, binnen de aangewezen bepaling, dan twee citaten: van het
-      begin tot het eind van die rij, en van het begin van de volgende rij tot het einde (elk met zijn eigen vindplaats);
+    - staat het einde in een rij kort na die van het begin (hoogstens `MAX_RIJEN_AFMAKEN` rijen samen), binnen de
+      aangewezen bepaling, dan een citaat per rij: van het begin tot het eind van die rij, de rijen ertussen heel, en van
+      het begin van de laatste rij tot het einde (elk met zijn eigen vindplaats);
     - staat het einde elders in de opgehaalde tekst, buiten de aangewezen bepaling, dan van het begin tot het einde van de
       zin.
 
@@ -222,11 +227,18 @@ def _afgemaakt(van: str, tot: str, onder: dict[str, tuple[str, dict[str, Any]]],
         return []                                             # einde vóór het begin, in dezelfde rij
     met_tot = rijen_met(tot, onder)
     volgorde = list(onder)
-    if len(met_tot) == 1 and volgorde.index(met_tot[0]) == volgorde.index(a) + 1:
+    stap = volgorde.index(met_tot[0]) - volgorde.index(a) if len(met_tot) == 1 else 0
+    if 1 <= stap <= MAX_RIJEN_AFMAKEN - 1:
+        # Ook over een paar rijen heen: van de aanhef tot een onderdeel, of van onderdeel 1 tot 3 (meting C5d,
+        # contenttoets: "voorlopige aanslagen … conserverende aanslagen" over de aanhef en twee onderdelen van 25.3a.1
+        # werd niet in de bron). De rijen ertussen staan er heel, elk met zijn eigen vindplaats.
+        tussen = volgorde[volgorde.index(a) + 1:volgorde.index(met_tot[0])]
         plek_b, rij_b = onder[met_tot[0]]
-        deel_a, deel_b = _passage(van, "", rij_a["tekst"]), _passage("", tot, rij_b["tekst"])
-        if deel_a and deel_b and len(deel_a) <= MAX_HELE_TEKST and len(deel_b) <= MAX_HELE_TEKST:
-            return [(plek_a, deel_a), (plek_b, deel_b)]
+        delen = [(plek_a, _passage(van, "", rij_a["tekst"])),
+                 *((onder[k][0], " ".join(str(onder[k][1].get("tekst") or "").split())) for k in tussen),
+                 (plek_b, _passage("", tot, rij_b["tekst"]))]
+        if all(t and len(t) <= MAX_HELE_TEKST for _, t in delen):
+            return delen
         return []
     if met_tot or not any(_ankers(tot, _normaliseer(str(r.get("tekst") or ""))) for r in rijen.values()):
         return []                                             # einde verderop in de bepaling, of nergens
