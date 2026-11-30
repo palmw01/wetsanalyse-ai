@@ -499,6 +499,46 @@
       }
     }
   },
+  "verwacht_toelichting": "Wanneer een diagram sluitend is (deelactiviteit 2c, references/relaties.md §Wanneer is een diagram sluitend). Per klasse de relaties die de bron bij die klasse noemt, gezien vanuit een markering van die klasse: richting in = de relatie wijst naar haar, uit = zij is de van-kant. altijd = de bron zegt dat het verband er altijd is (M01 h.4, Relatie met andere klassen; M02 p. 33–35): ontbreekt het, dan noemt het diagram het als ontbrekend. Niet altijd = na te gaan: de bron noemt het verband alleen bij een soort van de klasse of als gebruikelijk, en het diagram noemt het als vraag, niet als gat. Eén van de typen volstaat. De lijst geldt voor elke markering in het diagram die niet alleen eindpunt is, niet alleen voor de centrale; een tijds- of plaatsaanduiding toetst het diagram op haar eigen klasse, niet op de klasse die zij verbijzondert.",
+  "verwacht": {
+    "Rechtsbetrekking": [
+      {"rol": "rechthebbende", "typen": ["rechthebbende"], "richting": "in", "altijd": true, "bron": ["M01 h.4 §3", "M02 p. 34", "H2:44"]},
+      {"rol": "plichthebbende", "typen": ["plichthebbende"], "richting": "in", "altijd": true, "bron": ["M01 h.4 §3", "M02 p. 34", "H2:44"]},
+      {"rol": "voorwerp", "typen": ["voorwerp"], "richting": "uit", "altijd": true, "bron": ["M01 h.4 §3", "M02 p. 34"]},
+      {"rol": "het rechtsfeit waardoor zij ontstaat, wijzigt of eindigt", "typen": ["creeert", "wijzigt", "beeindigt"], "richting": "in", "altijd": false, "bron": ["M01 h.4 §3", "M02 p. 33"]}
+    ],
+    "Rechtsfeit": [
+      {"rol": "de rechtsbetrekking die het creëert, wijzigt of beëindigt", "typen": ["creeert", "wijzigt", "beeindigt"], "richting": "uit", "altijd": true, "bron": ["M01 h.4 §4"]},
+      {"rol": "voorwerp", "typen": ["voorwerp"], "richting": "uit", "altijd": true, "bron": ["M01 h.4 §4"]},
+      {"rol": "tijdstip of periode", "typen": ["tijd"], "richting": "uit", "altijd": true, "bron": ["M01 h.4 §4"]},
+      {"rol": "wie het verricht (bij een handeling)", "typen": ["verricht"], "richting": "in", "altijd": false, "bron": ["M01 h.4 §4"]}
+    ],
+    "Afleidingsregel": [
+      {"rol": "uitvoer", "typen": ["uitvoer"], "richting": "uit", "altijd": true, "bron": ["M01 h.4 §6", "H2:71"]},
+      {"rol": "invoer", "typen": ["invoer"], "richting": "in", "altijd": true, "bron": ["M01 h.4 §6", "H2:71"]}
+    ],
+    "Voorwaarde": [
+      {"rol": "de drager waarvoor zij geldt", "typen": ["voorwaarde"], "richting": "in", "altijd": true, "bron": ["M01 h.4 §5", "M02 p. 34"]},
+      {"rol": "wat zij toetst", "typen": ["invoer"], "richting": "in", "altijd": true, "bron": ["M02 p. 33", "H2:62"]}
+    ],
+    "Variabele en variabelewaarde": [
+      {"rol": "waarvan zij een kenmerk is", "typen": ["kenmerk"], "richting": "uit", "subtypen": ["variabele"], "altijd": true, "bron": ["M01 h.4 §7–8", "H2:80"]},
+      {"rol": "de variabele waarvan zij een waarde is", "typen": ["waarde"], "richting": "uit", "subtypen": ["variabelewaarde"], "altijd": true, "bron": ["M01 h.4 §7–8"]}
+    ],
+    "Parameter en parameterwaarde": [
+      {"rol": "de parameter waarvan zij een waarde is", "typen": ["waarde"], "richting": "uit", "subtypen": ["parameterwaarde"], "altijd": true, "bron": ["M01 h.4 §9–10"]}
+    ],
+    "Operator": [
+      {"rol": "de regel of voorwaarde waarin zij werkt", "typen": ["operator_in"], "richting": "uit", "altijd": true, "bron": ["M01 h.4 §11"]},
+      {"rol": "operanden", "typen": ["operand"], "richting": "in", "altijd": true, "bron": ["M01 h.4 §11", "H2:98"]}
+    ],
+    "Delegatiebevoegdheid en delegatie-invulling": [
+      {"rol": "wie bevoegd is", "typen": ["bevoegde"], "richting": "in", "subtypen": ["delegatiebevoegdheid"], "altijd": true, "bron": ["M01 h.4 §14–15"]}
+    ],
+    "Brondefinitie": [
+      {"rol": "wat zij definieert", "typen": ["definieert"], "richting": "uit", "altijd": true, "bron": ["M01 h.4 §16"]}
+    ]
+  },
   "buiten_activiteit_2": [
     "relaties tussen afleidingsregels (vertakking, volgorde, herhaling)",
     "waarden en takken als label op een relatie",

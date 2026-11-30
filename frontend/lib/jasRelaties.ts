@@ -17,7 +17,7 @@ export type RelatieType = {
   bron: readonly string[];
 };
 
-export const CATALOGUS_VERSIE = "e3b7851a8c5d";
+export const CATALOGUS_VERSIE = "2d429e541aaa";
 
 /** De pseudoklasse van een eindpunt dat een hele bepaling is (soort bron, M-1-1). */
 export const BRON = "Bron";
@@ -593,6 +593,282 @@ export const VERBIJZONDERINGEN: Record<string, Record<string, { klasse: string; 
       ]
     }
   }
+};
+
+export type VerwachteRelatie = { rol: string; typen: readonly string[]; richting: "in" | "uit"; subtypen: readonly string[]; altijd: boolean; bron: readonly string[] };
+
+/** klasse → wat de methode aan relaties verwacht (wanneer een diagram sluitend is; relaties.md). */
+export const VERWACHT: Record<string, readonly VerwachteRelatie[]> = {
+  "Rechtsbetrekking": [
+    {
+      "rol": "rechthebbende",
+      "typen": [
+        "rechthebbende"
+      ],
+      "richting": "in",
+      "subtypen": [],
+      "altijd": true,
+      "bron": [
+        "M01 h.4 §3",
+        "M02 p. 34",
+        "H2:44"
+      ]
+    },
+    {
+      "rol": "plichthebbende",
+      "typen": [
+        "plichthebbende"
+      ],
+      "richting": "in",
+      "subtypen": [],
+      "altijd": true,
+      "bron": [
+        "M01 h.4 §3",
+        "M02 p. 34",
+        "H2:44"
+      ]
+    },
+    {
+      "rol": "voorwerp",
+      "typen": [
+        "voorwerp"
+      ],
+      "richting": "uit",
+      "subtypen": [],
+      "altijd": true,
+      "bron": [
+        "M01 h.4 §3",
+        "M02 p. 34"
+      ]
+    },
+    {
+      "rol": "het rechtsfeit waardoor zij ontstaat, wijzigt of eindigt",
+      "typen": [
+        "creeert",
+        "wijzigt",
+        "beeindigt"
+      ],
+      "richting": "in",
+      "subtypen": [],
+      "altijd": false,
+      "bron": [
+        "M01 h.4 §3",
+        "M02 p. 33"
+      ]
+    }
+  ],
+  "Rechtsfeit": [
+    {
+      "rol": "de rechtsbetrekking die het creëert, wijzigt of beëindigt",
+      "typen": [
+        "creeert",
+        "wijzigt",
+        "beeindigt"
+      ],
+      "richting": "uit",
+      "subtypen": [],
+      "altijd": true,
+      "bron": [
+        "M01 h.4 §4"
+      ]
+    },
+    {
+      "rol": "voorwerp",
+      "typen": [
+        "voorwerp"
+      ],
+      "richting": "uit",
+      "subtypen": [],
+      "altijd": true,
+      "bron": [
+        "M01 h.4 §4"
+      ]
+    },
+    {
+      "rol": "tijdstip of periode",
+      "typen": [
+        "tijd"
+      ],
+      "richting": "uit",
+      "subtypen": [],
+      "altijd": true,
+      "bron": [
+        "M01 h.4 §4"
+      ]
+    },
+    {
+      "rol": "wie het verricht (bij een handeling)",
+      "typen": [
+        "verricht"
+      ],
+      "richting": "in",
+      "subtypen": [],
+      "altijd": false,
+      "bron": [
+        "M01 h.4 §4"
+      ]
+    }
+  ],
+  "Afleidingsregel": [
+    {
+      "rol": "uitvoer",
+      "typen": [
+        "uitvoer"
+      ],
+      "richting": "uit",
+      "subtypen": [],
+      "altijd": true,
+      "bron": [
+        "M01 h.4 §6",
+        "H2:71"
+      ]
+    },
+    {
+      "rol": "invoer",
+      "typen": [
+        "invoer"
+      ],
+      "richting": "in",
+      "subtypen": [],
+      "altijd": true,
+      "bron": [
+        "M01 h.4 §6",
+        "H2:71"
+      ]
+    }
+  ],
+  "Voorwaarde": [
+    {
+      "rol": "de drager waarvoor zij geldt",
+      "typen": [
+        "voorwaarde"
+      ],
+      "richting": "in",
+      "subtypen": [],
+      "altijd": true,
+      "bron": [
+        "M01 h.4 §5",
+        "M02 p. 34"
+      ]
+    },
+    {
+      "rol": "wat zij toetst",
+      "typen": [
+        "invoer"
+      ],
+      "richting": "in",
+      "subtypen": [],
+      "altijd": true,
+      "bron": [
+        "M02 p. 33",
+        "H2:62"
+      ]
+    }
+  ],
+  "Variabele en variabelewaarde": [
+    {
+      "rol": "waarvan zij een kenmerk is",
+      "typen": [
+        "kenmerk"
+      ],
+      "richting": "uit",
+      "subtypen": [
+        "variabele"
+      ],
+      "altijd": true,
+      "bron": [
+        "M01 h.4 §7–8",
+        "H2:80"
+      ]
+    },
+    {
+      "rol": "de variabele waarvan zij een waarde is",
+      "typen": [
+        "waarde"
+      ],
+      "richting": "uit",
+      "subtypen": [
+        "variabelewaarde"
+      ],
+      "altijd": true,
+      "bron": [
+        "M01 h.4 §7–8"
+      ]
+    }
+  ],
+  "Parameter en parameterwaarde": [
+    {
+      "rol": "de parameter waarvan zij een waarde is",
+      "typen": [
+        "waarde"
+      ],
+      "richting": "uit",
+      "subtypen": [
+        "parameterwaarde"
+      ],
+      "altijd": true,
+      "bron": [
+        "M01 h.4 §9–10"
+      ]
+    }
+  ],
+  "Operator": [
+    {
+      "rol": "de regel of voorwaarde waarin zij werkt",
+      "typen": [
+        "operator_in"
+      ],
+      "richting": "uit",
+      "subtypen": [],
+      "altijd": true,
+      "bron": [
+        "M01 h.4 §11"
+      ]
+    },
+    {
+      "rol": "operanden",
+      "typen": [
+        "operand"
+      ],
+      "richting": "in",
+      "subtypen": [],
+      "altijd": true,
+      "bron": [
+        "M01 h.4 §11",
+        "H2:98"
+      ]
+    }
+  ],
+  "Delegatiebevoegdheid en delegatie-invulling": [
+    {
+      "rol": "wie bevoegd is",
+      "typen": [
+        "bevoegde"
+      ],
+      "richting": "in",
+      "subtypen": [
+        "delegatiebevoegdheid"
+      ],
+      "altijd": true,
+      "bron": [
+        "M01 h.4 §14–15"
+      ]
+    }
+  ],
+  "Brondefinitie": [
+    {
+      "rol": "wat zij definieert",
+      "typen": [
+        "definieert"
+      ],
+      "richting": "uit",
+      "subtypen": [],
+      "altijd": true,
+      "bron": [
+        "M01 h.4 §16"
+      ]
+    }
+  ]
 };
 
 /** De klassen waarvan een markering de relaties mag aangaan: haar eigen klasse, en bij een verbijzondering ook de klasse
