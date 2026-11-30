@@ -41,9 +41,14 @@ Vier regels, in de volgorde van ADR-011, elk met een eigen code (verklaard in `v
    modaliteit wie het onderwerp is – rechthebbende bij een bevoegdheid ("kan", "mag", "is bevoegd"), plichthebbende
    bij een plicht ("moet", "is verplicht"). Het onderwerp is het rechtssubject dat het `nsubj`-token draagt. Een
    rechtsfeit: wie het onderwerp is, verricht het. Een zin met beide soorten woorden is twijfel.
+   Ook `nsubj:pass` bij een naamwoordelijk modaal gezegde ("De belastingschuldige is gehouden …"), en zonder onderwerp in
+   de ontleding het ene rechtssubject waarmee de normzin begint (`zinsbegin` in het spoor). De modaliteit leest lemma én
+   woordvorm.
 6. **De tegenpartij via het voorzetsel** (`REL_ROL_VOORZETSEL`): een rechtssubject na "aan", "ten aanzien van",
    "jegens" of "tegenover" heeft de andere rol dan het onderwerp; na "op verzoek van" is het rechthebbende van een
    plicht; na "van" bij een heffing of invordering ("wordt geheven van") plichthebbende.
+   Zonder voorzetsel: het meewerkend voorwerp (`REL_ROL_MEEWERKEND`): een `iobj`, of het eerste van twee lijdende
+   voorwerpen bij hetzelfde werkwoord ("de ontvanger mededeling te doen").
 7. **Het voorwerp** (`REL_VOORWERP_ZINSDEEL`): het rechtsobject dat het lijdend voorwerp (`obj`) draagt, of in een
    lijdende of naamwoordelijke zin het onderwerp ("Winstaandeel wordt geheven", "is een aanslag invorderbaar"),
    met wat daarmee is nevengeschikt.
@@ -121,7 +126,10 @@ from .taal import LinguisticAnalysis
 #     dat zelf bij de drager blijft (diagram sluitend, Iw 9 lid 5 en 7, 30 nov 2026)
 # 16: een verband dat de catalogus altijd verwacht (`verwacht`) en dat geen regel legde, met precies één passende
 #     kandidaat binnen de formulering (voorwerp, voorwaarde bij haar drager, invoer); bij twijfel niets
-VERSIE = "16"
+# 17: partijen: `nsubj:pass` bij "is gehouden/verplicht", het rechtssubject waarmee de normzin begint als de ontleding geen
+#     onderwerp vond, het meewerkend voorwerp als tegenpartij, en de modaliteit ook op de woordvorm (meting diagram
+#     sluitend, 30 nov 2026: 12 van de 35 gaten waren partijen)
+VERSIE = "17"
 
 REL_UITVOER_FUNCTIE = "REL_UITVOER_FUNCTIE"
 REL_INVOER_FUNCTIE = "REL_INVOER_FUNCTIE"
@@ -141,12 +149,13 @@ REL_KENMERK_VAN = "REL_KENMERK_VAN"
 REL_KENMERK_GEZEGDE = "REL_KENMERK_GEZEGDE"
 REL_VOORWAARDE_ANTECEDENT = "REL_VOORWAARDE_ANTECEDENT"
 REL_ENIGE_KANDIDAAT = "REL_ENIGE_KANDIDAAT"
+REL_ROL_MEEWERKEND = "REL_ROL_MEEWERKEND"
 #: Alle codes die deze module kan uitgeven; `tests/test_verklaringen.py` eist voor elk een verklaring.
 CODES = (REL_UITVOER_FUNCTIE, REL_INVOER_FUNCTIE, REL_WAARDE_NESTING, REL_OPERATOR_IN_NESTING,
          REL_OPERAND_WOORDVOLGORDE, REL_VOORWAARDE_AANHECHTING, REL_ROL_ONDERWERP, REL_ROL_VOORZETSEL,
          REL_VOORWERP_ZINSDEEL, REL_KENMERK_INVOER, REL_UITZONDERING_VERWIJZING, REL_TOEPASSING_VERWIJZING,
          REL_TIJD_NESTING, REL_INVOER_OPERAND, REL_KENMERK_VAN, REL_KENMERK_GEZEGDE, REL_VOORWAARDE_ANTECEDENT,
-         REL_ENIGE_KANDIDAAT)
+         REL_ENIGE_KANDIDAAT, REL_ROL_MEEWERKEND)
 
 AR, VW, OP, RB, RF = "Afleidingsregel", "Voorwaarde", "Operator", "Rechtsbetrekking", "Rechtsfeit"
 RS, RO = "Rechtssubject", "Rechtsobject"
@@ -540,13 +549,29 @@ def _modaliteit(drager: _El, a: LinguisticAnalysis, uitgezonderd: list[_El]) -> 
     Zonder modaal woord is een norm in de tegenwoordige tijd een plicht ("wordt … toegewezen", "stelt … in kennis"; H2:46,
     jas-klassen-referentie §3), maar alleen als de detector haar zo aanbood (`NORM_IN_PRESENT_TENSE`): een gevolg of een
     toestand in de tegenwoordige tijd is geen plicht."""
-    lemmas = {t.lemma.lower() for t in a.tokens if drager.start <= t.start and t.eind <= drager.eind
-              and not any(u.start <= t.start and t.eind <= u.eind for u in uitgezonderd)}
+    # Lemma én woordvorm: spaCy maakt van "gehouden" het lemma "houden" (Iw 1990 art. 22bis lid 3, 30 nov 2026).
+    lemmas = {w for t in a.tokens if drager.start <= t.start and t.eind <= drager.eind
+              and not any(u.start <= t.start and t.eind <= u.eind for u in uitgezonderd)
+              for w in (t.lemma.lower(), t.tekst.lower())}
     recht, plicht = bool(lemmas & RECHT), bool(lemmas & PLICHT)
     if not recht and not plicht and drager.kandidaat is not None \
             and any(e.code == "NORM_IN_PRESENT_TENSE" for e in drager.kandidaat.evidence):
         return "plicht"
     return "recht" if recht and not plicht else "plicht" if plicht and not recht else None
+
+
+def _meewerkend(s: _El, tokens: list, a: LinguisticAnalysis) -> bool:
+    """Draagt rechtssubject `s` het meewerkend voorwerp: een `iobj`, of een `obj` naast een tweede `obj` van hetzelfde
+    werkwoord ("de ontvanger mededeling te doen"). Eén lijdend voorwerp alleen is het voorwerp, geen partij."""
+    for t in tokens:
+        if not (s.start <= t.start and t.eind <= s.eind) or t.deprel not in ("iobj", "obj"):
+            continue
+        if t.deprel == "iobj":
+            return True
+        broers = [x for x in tokens if x.deprel == "obj" and x.head == t.head and x.i != t.i]
+        if broers and all(not (s.start <= x.start and x.eind <= s.eind) for x in broers) and t.i < min(x.i for x in broers):
+            return True
+    return False
 
 
 def _drager_van(token, kandidaten: list[_El]) -> _El | None:
@@ -580,16 +605,28 @@ def _rollen(els: list[_El], analyses: Mapping[str, LinguisticAnalysis | None]) -
                   and not any(v.start <= t.start and t.eind <= v.eind for v in voorwaarden)]
         modaliteit = _modaliteit(drager, a, voorwaarden) if drager.klasse == RB else None
         tekst = a.tekst
-        # 5. Het onderwerp.
-        onderwerp = _enige(list({d.id: d for t in tokens if t.deprel == "nsubj"
-                                 and (d := _drager_van(t, subjecten)) is not None}.values()))
+        # 5. Het onderwerp: `nsubj`, of `nsubj:pass` bij een naamwoordelijk modaal gezegde ("is gehouden", "is verplicht":
+        # geen lijdende vorm, het onderwerp is de partij).
+        modaal = RECHT | PLICHT
+        onderwerp = _enige(list({d.id: d for t in tokens if (t.deprel == "nsubj" or (
+            t.deprel == "nsubj:pass" and 0 <= t.head < len(a.tokens) and a.tokens[t.head].tekst.lower() in modaal))
+            and (d := _drager_van(t, subjecten)) is not None}.values()))
+        zinsbegin = False
+        if onderwerp is None and modaliteit and not any(t.deprel == "aux:pass" for t in tokens):
+            # De ontleding vond geen onderwerp (AWR 50 lid 4: "De gebruiker van het gebouw … is verplicht …" maakte
+            # 'gebruiker' tot kern van de zin): het ene rechtssubject waarmee de normzin begint.
+            begin = tekst[drager.start:].lstrip()
+            eerste = drager.start + (len(tekst[drager.start:]) - len(begin))
+            onderwerp = _enige([s for s in subjecten if s.start == eerste])
+            zinsbegin = onderwerp is not None
         rol_onderwerp = ("verricht" if drager.klasse == RF else
                          "rechthebbende" if modaliteit == "recht" else "plichthebbende" if modaliteit == "plicht" else None)
         if onderwerp is None and any(t.deprel == "aux:pass" for t in tokens):
             # Een lijdende zin: de partij na "door" handelt ("wordt door de inspecteur toegewezen"), niet het onderwerp.
             onderwerp = _enige([s for s in subjecten if _voor(tekst, s, drager, ("door",))])
         if onderwerp is not None and rol_onderwerp and _past(rol_onderwerp, onderwerp, drager):
-            uit.append(_voorstel(rol_onderwerp, onderwerp, drager, REL_ROL_ONDERWERP, modaliteit=modaliteit or "feit"))
+            uit.append(_voorstel(rol_onderwerp, onderwerp, drager, REL_ROL_ONDERWERP, modaliteit=modaliteit or "feit",
+                                 **({"zinsbegin": True} if zinsbegin else {})))
         # 6. De tegenpartij en de plichtige van een heffing.
         if drager.klasse == RB:
             heffing = any(w in _woorden(tekst[drager.start:drager.eind]).split() for w in HEFFEN)
@@ -606,6 +643,11 @@ def _rollen(els: list[_El], analyses: Mapping[str, LinguisticAnalysis | None]) -
                 if rol and _past(rol, s, drager):
                     uit.append(_voorstel(rol, s, drager, REL_ROL_VOORZETSEL,
                                          voorzetsel=_voor(tekst, s, drager, ("op verzoek van", *TEGENPARTIJ, "van")) or ""))
+                elif modaliteit and _meewerkend(s, tokens, a):
+                    # Het meewerkend voorwerp zonder "aan" ("de ontvanger mededeling te doen"): de tegenpartij.
+                    rol = "plichthebbende" if modaliteit == "recht" else "rechthebbende"
+                    if _past(rol, s, drager):
+                        uit.append(_voorstel(rol, s, drager, REL_ROL_MEEWERKEND))
         # 7. Het voorwerp: het lijdend voorwerp, of het onderwerp van een lijdende of naamwoordelijke zin.
         lijdend = {t.i for t in tokens if t.deprel == "obj"}
         lijdend |= {t.i for t in tokens if t.deprel == "nsubj:pass"}

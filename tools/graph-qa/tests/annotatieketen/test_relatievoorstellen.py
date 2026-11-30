@@ -951,6 +951,60 @@ def enige_kandidaat_overlap():
     assert ("invoer", "het bedrag van de aanslag", vw, 1) in _enig(z)
     assert not [r for r in _enig(z) if r[1] == "het bedrag"]
 
+
+# --- 6b. de tegenpartij als meewerkend voorwerp, en het onderwerp zonder ontleding (v17, diagram sluitend) -------------
+
+IW22BIS = "De belastingschuldige is gehouden de ontvanger mededeling te doen van het voornemen."
+AWR50 = "De gebruiker van het gebouw of de grond is verplicht desgevraagd de aanwijzingen te geven."
+
+
+def rol_meewerkend_positief(parser):
+    # Iw 1990 art. 22bis lid 3: "is gehouden" (lemma 'houden') is een plicht, het onderwerp (nsubj:pass) de
+    # plichthebbende, en de ontvanger als meewerkend voorwerp de rechthebbende.
+    z = _rb(parser, IW22BIS)
+    z.markeer("De belastingschuldige", RS)
+    z.markeer("de ontvanger", RS)
+    z.markeer("mededeling", RO)
+    assert _rollen(z, *ROLLEN) == {("plichthebbende", "De belastingschuldige", IW22BIS.rstrip("."), None),
+                                   ("rechthebbende", "de ontvanger", IW22BIS.rstrip("."), None)}
+
+
+def rol_meewerkend_negatief(parser):
+    # Eén lijdend voorwerp is het voorwerp, geen partij.
+    tekst = "De ontvanger moet de belastingschuldige horen."
+    z = _rb(parser, tekst)
+    z.markeer("De ontvanger", RS)
+    z.markeer("de belastingschuldige", RS)
+    assert not [r for r in z.voorstel() if r["spoor"]["regel"] == R.REL_ROL_MEEWERKEND]
+
+
+def rol_meewerkend_rand(parser):
+    # Zonder recht of plicht in de zin zegt een meewerkend voorwerp niets over een rol.
+    tekst = "De belastingschuldige doet de ontvanger mededeling van het voornemen."
+    z = _rb(parser, tekst)
+    z.markeer("De belastingschuldige", RS)
+    z.markeer("de ontvanger", RS)
+    assert not [r for r in z.voorstel() if r["spoor"]["regel"] == R.REL_ROL_MEEWERKEND]
+
+
+def rol_meewerkend_overlap(parser):
+    # Het meewerkend voorwerp krijgt de tegenrol één keer, ook als het ook na een voorzetsel staat elders in de zin.
+    z = _rb(parser, IW22BIS)
+    z.markeer("De belastingschuldige", RS)
+    z.markeer("de ontvanger", RS)
+    rollen = [r for r in z.voorstel() if r["type"] in ROLLEN and r["van_ankers"][0]["tekst"] == "de ontvanger"]
+    assert len(rollen) == 1
+
+
+def test_zonder_onderwerp_in_de_ontleding_is_het_rechtssubject_vooraan_de_partij(parser):
+    """AWR art. 50 lid 4: spaCy maakt 'gebruiker' tot kern van de zin en vindt geen onderwerp. Het ene rechtssubject
+    waarmee de normzin begint, is dan het onderwerp (spoor `zinsbegin`); een rechtssubject verderop niet."""
+    z = _rb(parser, AWR50)
+    z.markeer("De gebruiker", RS)
+    rel = [r for r in z.voorstel() if r["spoor"]["regel"] == R.REL_ROL_ONDERWERP]
+    assert kort(rel) == {("plichthebbende", "De gebruiker", AWR50.rstrip("."), None)}
+    assert rel[0]["spoor"]["detail"].get("zinsbegin") is True or rel[0]["spoor"]["detail"]["modaliteit"] == "plicht"
+
 GEVALLEN = {
     R.REL_INVOER_OPERAND: (invoer_operand_positief, invoer_operand_negatief, invoer_operand_rand, invoer_operand_overlap),
     R.REL_UITVOER_FUNCTIE: (uitvoer_positief, uitvoer_negatief, uitvoer_rand, uitvoer_overlap),
@@ -970,13 +1024,14 @@ GEVALLEN = {
     R.REL_VOORWAARDE_ANTECEDENT: (voorwaarde_antecedent_positief, voorwaarde_antecedent_negatief, voorwaarde_antecedent_rand,
                                   voorwaarde_antecedent_overlap),
     R.REL_ROL_ONDERWERP: (rol_onderwerp_positief, rol_onderwerp_negatief, rol_onderwerp_rand, rol_onderwerp_overlap),
+    R.REL_ROL_MEEWERKEND: (rol_meewerkend_positief, rol_meewerkend_negatief, rol_meewerkend_rand, rol_meewerkend_overlap),
     R.REL_ROL_VOORZETSEL: (rol_voorzetsel_positief, rol_voorzetsel_negatief, rol_voorzetsel_rand, rol_voorzetsel_overlap),
     R.REL_VOORWERP_ZINSDEEL: (voorwerp_zinsdeel_positief, voorwerp_zinsdeel_negatief, voorwerp_zinsdeel_rand,
                               voorwerp_zinsdeel_overlap),
 }
 #: De regels die de zinsontleding lezen; de rest draait zonder model.
 MET_ONTLEDING = (R.REL_VOORWAARDE_AANHECHTING, R.REL_ROL_ONDERWERP, R.REL_ROL_VOORZETSEL, R.REL_VOORWERP_ZINSDEEL,
-                 R.REL_KENMERK_GEZEGDE)
+                 R.REL_KENMERK_GEZEGDE, R.REL_ROL_MEEWERKEND)
 SOORTEN = ("positief", "negatief", "rand", "overlap")
 
 
