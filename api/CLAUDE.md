@@ -532,7 +532,16 @@ spoor D (*Werkgebied als node*).
     `GET /v1/annotatie/diagrammen?bron_iri=` alle diagrammen van één bepaling (de tab *Diagram* van de werkplek; dezelfde
     keuze van wortels, maar binnen die bepaling, dus een rechtsfeit in een los lid krijgt daar wél een eigen diagram). In
     JSON dragen beide per lijn haar stuk en label (`diagram_teken.lijnstukken`, met `relatie_id`) en `ontbreekt_rollen`
-    (type en richting uit `diagram.VERWACHT`): de werkplek tekent hetzelfde plaatje als de PDF en meet zelf niets.
+    (`Diagram.open`): de werkplek tekent hetzelfde plaatje als de PDF en meet zelf niets.
+    **Sluitend** (skill `relaties.md` §*Wanneer is een diagram sluitend*): wat de bron per klasse verwacht, staat in de
+    catalogus (`verwacht` → `jas_relaties.VERWACHT`, gegenereerd; geen eigen tabel in de api). `diagram.getoetst` kiest
+    de knopen die bij het diagram horen (alles behalve een rechtsbetrekking of rechtsfeit als eindpunt): die worden getoetst
+    op al hun geldende methodische relaties, ook buiten de tekening, en gedekt (geen eigen diagram). `Diagram.open` geeft per
+    knoop rol, typen, richting en `altijd`; `ontbreekt` alleen de labels met `altijd` (het rapport noemt die). Een markering
+    zonder subtype telt als de hoofdvorm van haar klasse (`HOOFDVORM`). Het rechtsfeit dat de centrale rechtsbetrekking
+    creëert, wijzigt of beëindigt, staat uitgewerkt in haar diagram (`GEBEURTENIS`, Handleiding p. 33). Een relatie met
+    een eindpunt dat niet bestaat of afgewezen/vervangen is, telt nergens (`_actief`). `GET …/diagrammen` draagt `los`:
+    de markeringen zonder diagram en zonder relatie (`diagram.los`). Een relatiekant draagt `subtype` als die er is.
   - **Relaties en regelskelet** (ADR-009, aanvulling relaties; ADR-011): `Bepaling.relaties` (elke relatie één keer, bij de bepaling
     van de drager) en per Afleidingsregel `Markering.regelskelet` (uitvoer, invoer op volgorde, operatoren met operanden, voorwaarden,
     parameters met waarde, tijd, uitzonderingen, toepassing), uit `annotatie_v2_relaties.bij_elementen`. Een afgewezen relatie staat er
