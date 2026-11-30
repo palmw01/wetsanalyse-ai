@@ -29,7 +29,7 @@ from .. import modelkeuze
 from . import relaties as relatieregels, uitleg
 from ..annotatie import _maak_anker
 from ..models import AnnotatieAlternatief, AnnotatieVoorstel
-from .besluit import Beslissing, deterministisch, ontdubbel_tijd
+from .besluit import Beslissing, deterministisch, moment_van_object, ontdubbel_tijd
 from .broncontext import BronContext
 from .classificatie import batches, classificeer, kandidaatregel, optie_ids, promptversie, toolschema
 from .dekking import controleer_a, structureel
@@ -338,6 +338,7 @@ def analyseer(*, snapshot: dict[str, Any], corpus_segmenten: list[dict[str, Any]
     beslissingen = _verwerp(beslissingen, na)
     voorstellen, beslissingen, alternatieven = ontdubbel_tijd(voorstellen, beslissingen, per_id)
     meting["alternatieve_tijdgrenzen"] = alternatieven
+    moment_van_object(voorstellen, {t.bron_iri: t.tekst for t in teksten})
     meting["validatie"] = [x.model_dump() for x in (*bevindingen, *(x for x in na if x.ernst == "fout"))]
     _vervolledig(voorstellen, beslissingen, (*bevindingen, *na), twijfels, transities)
     oorspronkelijk = {b["label"]: b for b in meting["oorspronkelijke_beslissingen"]}

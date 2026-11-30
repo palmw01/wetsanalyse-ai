@@ -1107,9 +1107,17 @@
       "naam": "Invoer via de operator",
       "uitleg": "Wat een operator in een afleidingsregel verbindt, is invoer van die regel; bij 'na' of 'later' eerst het moment, dan de duur."
     },
+    "REL_KENMERK_GEZEGDE": {
+      "naam": "Kenmerk via het gezegde",
+      "uitleg": "Een variabele als naamwoordelijk deel van het gezegde ('Een belastingaanslag is invorderbaar'): een kenmerk van het onderwerp."
+    },
     "REL_KENMERK_INVOER": {
       "naam": "Kenmerk binnen de invoer",
       "uitleg": "Binnen de invoer van een regel staat een variabele met een rechtsobject erin ('de dagtekening van het aanslagbiljet'): de variabele is een kenmerk van dat object."
+    },
+    "REL_KENMERK_VAN": {
+      "naam": "Kenmerk van een object",
+      "uitleg": "Een variabele, of een tijds- of plaatsaanduiding die er een verbijzondert, met 'van' en een rechtsobject erachter ('de dagtekening van het aanslagbiljet'): een kenmerk van dat object, dat dan geen eigen invoer is."
     },
     "REL_OPERAND_WOORDVOLGORDE": {
       "naam": "Operand naast de operator",
@@ -1129,7 +1137,7 @@
     },
     "REL_TIJD_NESTING": {
       "naam": "Tijdsaanduiding bij de uitspraak",
-      "uitleg": "De buitenste tijdsaanduiding binnen een rechtsbetrekking, rechtsfeit of afleidingsregel is daarvan de tijd, tenzij ze er al invoer of operand is."
+      "uitleg": "De buitenste tijdsaanduiding binnen een rechtsbetrekking of rechtsfeit is daarvan de tijd, ook als ze in een afleidingsregel erin staat; zonder zo'n drager hoort ze bij de afleidingsregel. Niet als ze er al invoer of operand is."
     },
     "REL_TOEPASSING_VERWIJZING": {
       "naam": "Toepassing van een bepaling",
@@ -1270,5 +1278,5 @@
       "uitleg": "Waarschuwing: hetzelfde fragment kreeg twee klassen."
     }
   },
-  "vocabulaire_versie": "6eda1d12d6ce"
+  "vocabulaire_versie": "3a4298abf525"
 }

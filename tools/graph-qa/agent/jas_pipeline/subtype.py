@@ -28,7 +28,8 @@ relatieve periode ('de overige dagen', 'de dagtekening van het aanslagbiljet') z
 parameter of een variabele verbijzondert, en blijft leeg: of een moment per geval verschilt, vraagt de context. Het
 subtype *verbijzondert variabele* zet de keten op één plek zelf: een termijn binnen een geaccepteerde afleidingsregel is
 het afgeleide tijdstip, dat per geval verschilt (`besluit.ontdubbel_tijd`; skill markeren-fragmentgrenzen, besluit
-eigenaar 29 nov 2026). Verder kiest de jurist het in de werkplek. Welke relaties
+eigenaar 29 nov 2026). En een moment met "van <rechtsobject>" erachter, als dat object zelf is voorgesteld, is een
+eigenschap van dat object en verschilt dus per object (`besluit.moment_van_object`; skill voorbeelden E05). Verder kiest de jurist het in de werkplek. Welke relaties
 een verbijzondering overneemt, zegt de relatiecatalogus (`jas_relaties.VERBIJZONDERINGEN`).
 """
 from __future__ import annotations

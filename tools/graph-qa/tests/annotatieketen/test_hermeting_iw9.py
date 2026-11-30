@@ -17,7 +17,8 @@ import pytest
 from bronmodel import Span, tekst_hash
 
 from agent.agent import vraagt_opnieuw
-from agent.jas_pipeline.besluit import KERN_IN_AFLEIDINGSREGEL, Beslissing, ontdubbel_tijd
+from agent.jas_pipeline.besluit import (KERN_IN_AFLEIDINGSREGEL, MOMENT_VAN_OBJECT, Beslissing, moment_van_object,
+                                        ontdubbel_tijd)
 from agent.jas_pipeline.detectoren import BronTekst, detecteer_alles
 from agent.jas_pipeline.fusie import fuseer
 from agent.jas_pipeline.kandidaten import Candidate, CandidateStatus, Evidence
@@ -116,3 +117,42 @@ def test_kern_rand_een_herhaling_is_een_duur():
 def test_kern_overlap_een_periodewoord_valt_weg():
     (_, _, vervangen), kort, lang = _termijn("TEMPORAL_PERIOD_NOUN")
     assert vervangen == {kort.id: lang.id}
+
+
+# --- een moment van een object verbijzondert een variabele ------------------------------------------------------
+
+def _moment(tekst: str, *markeringen: tuple[str, str, str]) -> dict[str, dict]:
+    vs = []
+    for fragment, klasse, subtype in markeringen:
+        s = tekst.index(fragment)
+        vs.append({"klasse": klasse, "jas_subtype": subtype, "tekst": fragment, "trace": {},
+                   "ankers": [{"bron_iri": "urn:x", "start": s, "eind": s + len(fragment), "tekst": fragment}]})
+    moment_van_object(vs, {"urn:x": tekst})
+    return {v["tekst"]: v for v in vs}
+
+
+LID1 = "Een belastingaanslag is invorderbaar zes weken na de dagtekening van het aanslagbiljet."
+
+
+def test_moment_positief_van_een_object_erachter():
+    v = _moment(LID1, ("de dagtekening", TIJD, ""), ("het aanslagbiljet", "Rechtsobject", ""))["de dagtekening"]
+    assert v["jas_subtype"] == "verbijzondert variabele" and v["trace"]["subtype"]["reden"] == MOMENT_VAN_OBJECT
+
+
+def test_moment_negatief_zonder_voorgesteld_object_of_met_subtype():
+    assert _moment(LID1, ("de dagtekening", TIJD, ""))["de dagtekening"]["jas_subtype"] == ""
+    assert _moment(LID1, ("zes weken", TIJD, "verbijzondert parameter"),
+                   ("het aanslagbiljet", "Rechtsobject", ""))["zes weken"]["jas_subtype"] == "verbijzondert parameter"
+
+
+def test_moment_rand_het_object_aan_het_eind():
+    v = _moment(LID1, ("de dagtekening van het aanslagbiljet", TIJD, ""), ("het aanslagbiljet", "Rechtsobject", ""))
+    assert v["de dagtekening van het aanslagbiljet"]["jas_subtype"] == "verbijzondert variabele"
+
+
+def test_moment_overlap_van_hoort_bij_de_markering_ervoor():
+    """'na de dagtekening van het aanslagbiljet': het object hoort bij de dagtekening, niet bij het moment eromheen."""
+    v = _moment(LID1, ("na de dagtekening van het aanslagbiljet", TIJD, ""), ("de dagtekening", TIJD, ""),
+                ("het aanslagbiljet", "Rechtsobject", ""))
+    assert v["na de dagtekening van het aanslagbiljet"]["jas_subtype"] == ""
+    assert v["de dagtekening"]["jas_subtype"] == "verbijzondert variabele"

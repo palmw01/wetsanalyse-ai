@@ -16,7 +16,10 @@ Lex), bouwt hier het `Diagram`; de tekenaars (`diagram_teken`) maken er een PDF-
   en wat aan de niet-centrale formuleringen hangt, staat in hetzelfde diagram – ook een afleidingsregel die een kenmerk
   van het voorwerp oplevert, met haar invoer en operatoren. Een andere rechtsbetrekking of een ander rechtsfeit is een
   eindpunt: die krijgt haar eigen diagram (`EIGEN_DIAGRAM`). Acceptatie 24 nov 2026, art. 9 lid 1 IW: met een vaste
-  diepte van twee kreeg de afleidingsregel (drie stappen van de rechtsbetrekking) een tweede diagram.
+  diepte van twee kreeg de afleidingsregel (drie stappen van de rechtsbetrekking) een tweede diagram. Een afleidingsregel
+  die de uitvoer of het tijdstip van de drager levert, hangt zo in diens diagram en wordt geen eigen wortel, zolang de
+  relaties dat verband dragen (voorwerp ← kenmerk ← uitvoer; de relatieregels van de keten leggen ze sinds v13 bij de
+  drager, bevinding eigenaar 30 nov 2026).
 - **De buurt van de graaf.** `buurt` met `DIEPTE` volgt `diagramBuurt` in `frontend/lib/graaf/weergave.ts` (beide
   richtingen, twee relaties ver); `frontend/lib/graaf/diagram.vectoren.json` houdt die twee gelijk. Dat is de
   diagrammodus van de graaf, een buurt over bepalingen heen; het 2c-diagram gebruikt `buurt` zonder diepte.

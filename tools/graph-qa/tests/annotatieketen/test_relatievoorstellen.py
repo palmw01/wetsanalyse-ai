@@ -274,6 +274,21 @@ def operand_rand():
     assert {r for r in kort(z.voorstel()) if r[0] == "operand"} == {("operand", "het inkomen", "meer bedraagt dan", 1)}
 
 
+def test_bij_een_tijdoperator_is_de_tijdsaanduiding_de_operand():
+    """Hermeting 30 nov 2026 (Iw 9 lid 5): 'telkens een maand' (een variabele) en 'een maand' (de duur) eindigen allebei
+    vlak vóór 'later'; de operand van een tijdoperator is de tijdsaanduiding, en die is dan ook de invoer."""
+    tekst = "De eerste termijn vervalt na de dagtekening en elk van de volgende termijnen telkens een maand later."
+    regel = tekst.rstrip(".")
+    z = Zin(tekst)
+    z.markeer(regel, AR)
+    z.markeer("telkens een maand", VAR)
+    z.markeer("een maand", TIJD, "verbijzondert parameter")
+    z.markeer("later", OP)
+    rel = kort(z.voorstel())
+    assert ("operand", "een maand", "later", 1) in rel and ("operand", "telkens een maand", "later", 1) not in rel
+    assert ("invoer", "een maand", regel, 1) in rel
+
+
 def operand_overlap():
     # Twee operatoren: de korting staat tussen beide en is van allebei operand; het inkomen alleen van de eerste,
     # want er staat een operator tussen hem en de tweede.
@@ -692,11 +707,98 @@ def invoer_operand_overlap():
     assert {r for r in rel if r[0] == "invoer"} == {("invoer", "het inkomen", regel, 1), ("invoer", "de aftrek", regel, 2)}
 
 
+# --- 10. kenmerk van een object (v13, bevinding eigenaar bij Iw 9 lid 1, 30 nov 2026) ------------------------------
+
+BEGIN = "De termijn begint op de dagtekening van het aanslagbiljet."
+
+
+def kenmerk_van_positief():
+    # Een variabele met het object erachter: kenmerk van dat object.
+    z = Zin(BEGIN)
+    z.markeer("de dagtekening", VAR)
+    z.markeer("het aanslagbiljet", RO)
+    assert kort(z.voorstel()) == {("kenmerk", "de dagtekening", "het aanslagbiljet", None)}
+
+
+def kenmerk_van_negatief():
+    # Een tijdsaanduiding zonder subtype is geen variabele (de catalogus), en zonder "van" geen eigenschap.
+    z = Zin(BEGIN)
+    z.markeer("de dagtekening", TIJD)
+    z.markeer("het aanslagbiljet", RO)
+    assert not z.voorstel()
+    z = Zin("De dagtekening staat op het aanslagbiljet.")
+    z.markeer("De dagtekening", VAR)
+    z.markeer("het aanslagbiljet", RO)
+    assert not z.voorstel()
+
+
+def kenmerk_van_rand():
+    # Een tijdsaanduiding die een variabele verbijzondert, met het object erin aan het eind.
+    z = Zin(BEGIN)
+    z.markeer("de dagtekening van het aanslagbiljet", TIJD, "verbijzondert variabele")
+    z.markeer("het aanslagbiljet", RO)
+    assert kort(z.voorstel()) == {("kenmerk", "de dagtekening van het aanslagbiljet", "het aanslagbiljet", None)}
+
+
+def kenmerk_van_overlap():
+    # Binnen de invoer van een regel: het object is geen eigen invoer meer, wel het kenmerk van de dagtekening.
+    tekst = "De termijn vervalt één maand na de dagtekening van het aanslagbiljet."
+    regel = tekst.rstrip(".")
+    z = Zin(tekst)
+    tijdstip = z.span("de dagtekening van het aanslagbiljet")
+    z.markeer(regel, AR, code="DATE_ASSIGNMENT", detail=json.dumps(
+        {"invoer": {"start": tijdstip.start, "eind": tijdstip.eind, "tekst": tijdstip.tekst}}))
+    z.markeer("de dagtekening", TIJD, "verbijzondert variabele")
+    z.markeer("het aanslagbiljet", RO)
+    rel = kort(z.voorstel())
+    assert {r for r in rel if r[0] in ("invoer", "kenmerk")} == {
+        ("invoer", "de dagtekening", regel, 1), ("kenmerk", "de dagtekening", "het aanslagbiljet", None)}
+
+
+GEZEGDE = "Een belastingaanslag is invorderbaar."
+
+
+def kenmerk_gezegde_positief(parser):
+    z = Zin(GEZEGDE, parser.analyseer(GEZEGDE))
+    z.markeer("Een belastingaanslag", RO)
+    z.markeer("invorderbaar", VAR)
+    assert kort(z.voorstel()) == {("kenmerk", "invorderbaar", "Een belastingaanslag", None)}
+
+
+def kenmerk_gezegde_negatief(parser):
+    # Geen koppelwerkwoord: een variabele als lijdend voorwerp is geen kenmerk van het onderwerp.
+    tekst = "De ontvanger berekent de rente."
+    z = Zin(tekst, parser.analyseer(tekst))
+    z.markeer("De ontvanger", RS)
+    z.markeer("de rente", VAR)
+    assert not z.voorstel()
+
+
+def kenmerk_gezegde_rand(parser):
+    # Het onderwerp is een rechtssubject: ook dat kan een kenmerk dragen.
+    tekst = "De belastingschuldige is aansprakelijk."
+    z = Zin(tekst, parser.analyseer(tekst))
+    z.markeer("De belastingschuldige", RS)
+    z.markeer("aansprakelijk", VAR)
+    assert kort(z.voorstel()) == {("kenmerk", "aansprakelijk", "De belastingschuldige", None)}
+
+
+def kenmerk_gezegde_overlap(parser):
+    # Een onderwerp dat geen object of subject is, levert niets; een tweede variabele ernaast niet ook.
+    z = Zin(GEZEGDE, parser.analyseer(GEZEGDE))
+    z.markeer("Een belastingaanslag", VAR)
+    z.markeer("invorderbaar", VAR)
+    assert not [r for r in z.voorstel() if r["type"] == "kenmerk"]
+
+
 GEVALLEN = {
     R.REL_INVOER_OPERAND: (invoer_operand_positief, invoer_operand_negatief, invoer_operand_rand, invoer_operand_overlap),
     R.REL_UITVOER_FUNCTIE: (uitvoer_positief, uitvoer_negatief, uitvoer_rand, uitvoer_overlap),
     R.REL_INVOER_FUNCTIE: (invoer_positief, invoer_negatief, invoer_rand, invoer_overlap),
     R.REL_KENMERK_INVOER: (kenmerk_positief, kenmerk_negatief, kenmerk_rand, kenmerk_overlap),
+    R.REL_KENMERK_VAN: (kenmerk_van_positief, kenmerk_van_negatief, kenmerk_van_rand, kenmerk_van_overlap),
+    R.REL_KENMERK_GEZEGDE: (kenmerk_gezegde_positief, kenmerk_gezegde_negatief, kenmerk_gezegde_rand,
+                            kenmerk_gezegde_overlap),
     R.REL_UITZONDERING_VERWIJZING: (uitzondering_positief, uitzondering_negatief, uitzondering_rand, uitzondering_overlap),
     R.REL_TOEPASSING_VERWIJZING: (toepassing_positief, toepassing_negatief, toepassing_rand, toepassing_overlap),
     R.REL_TIJD_NESTING: (tijd_positief, tijd_negatief, tijd_rand, tijd_overlap),
@@ -710,7 +812,8 @@ GEVALLEN = {
                               voorwerp_zinsdeel_overlap),
 }
 #: De regels die de zinsontleding lezen; de rest draait zonder model.
-MET_ONTLEDING = (R.REL_VOORWAARDE_AANHECHTING, R.REL_ROL_ONDERWERP, R.REL_ROL_VOORZETSEL, R.REL_VOORWERP_ZINSDEEL)
+MET_ONTLEDING = (R.REL_VOORWAARDE_AANHECHTING, R.REL_ROL_ONDERWERP, R.REL_ROL_VOORZETSEL, R.REL_VOORWERP_ZINSDEEL,
+                 R.REL_KENMERK_GEZEGDE)
 SOORTEN = ("positief", "negatief", "rand", "overlap")
 
 
@@ -1036,3 +1139,48 @@ def test_ten_behoeve_van_wijst_de_rechthebbende_van_een_plicht_aan(parser):
     z.markeer("hun mede-erfgenamen", RS)
     assert _rollen(z, *ROLLEN) == {("plichthebbende", "Erfgenamen", tekst.rstrip("."), None),
                                    ("rechthebbende", "hun mede-erfgenamen", tekst.rstrip("."), None)}
+
+
+# --- voorbeeld 1 (skill voorbeelden.md, Iw 1990 art. 9 lid 1): R01–R04 en het regelskelet --------------------------
+
+VB1 = "Een belastingaanslag is invorderbaar zes weken na de dagtekening van het aanslagbiljet."
+VB1_REGEL = "invorderbaar zes weken na de dagtekening van het aanslagbiljet"
+
+
+def _lid1(parser, dagtekening_subtype="verbijzondert variabele") -> Zin:
+    z = Zin(VB1, parser.analyseer(VB1))
+    tijdstip, toestand = z.span("de dagtekening van het aanslagbiljet"), z.span("invorderbaar")
+    z.markeer(VB1.rstrip("."), RF)
+    z.markeer("Een belastingaanslag", RO)
+    z.markeer(VB1_REGEL, AR, code="DATE_ASSIGNMENT", detail=json.dumps(
+        {"uitkomst": {"start": toestand.start, "eind": toestand.eind, "tekst": toestand.tekst},
+         "invoer": {"start": tijdstip.start, "eind": tijdstip.eind, "tekst": tijdstip.tekst}}))
+    z.markeer("invorderbaar", VAR)
+    z.markeer("zes weken na de dagtekening van het aanslagbiljet", TIJD, "verbijzondert variabele")
+    z.markeer("zes weken", TIJD, "verbijzondert parameter")
+    z.markeer("na", OP)
+    z.markeer("de dagtekening", TIJD, dagtekening_subtype)
+    z.markeer("het aanslagbiljet", RO)
+    return z
+
+
+def test_voorbeeld_1_voorwerp_tijd_en_kenmerken_bij_de_drager(parser):
+    """De afleidingsregel valt binnen het rechtsfeit: voorwerp en tijd horen bij het rechtsfeit (R01, R03), de
+    variabelen zijn kenmerk van hun object (R02, R04), en de regel houdt alleen haar skelet (R12–R17)."""
+    rf = VB1.rstrip(".")
+    assert kort(_lid1(parser).voorstel()) == {
+        ("voorwerp", rf, "Een belastingaanslag", None),                                           # R01
+        ("kenmerk", "invorderbaar", "Een belastingaanslag", None),                                # R02
+        ("tijd", rf, "zes weken na de dagtekening van het aanslagbiljet", None),                  # R03
+        ("kenmerk", "de dagtekening", "het aanslagbiljet", None),                                 # R04
+        ("uitvoer", VB1_REGEL, "invorderbaar", None),                                            # R12
+        ("invoer", "de dagtekening", VB1_REGEL, 1), ("invoer", "zes weken", VB1_REGEL, 2),      # R13, R14
+        ("operator_in", "na", VB1_REGEL, None),                                                  # R15
+        ("operand", "zes weken", "na", 1), ("operand", "de dagtekening", "na", 2)}                # R16, R17
+
+
+def test_voorbeeld_1_zonder_drager_krijgt_de_regel_de_tijd():
+    z = Zin(VB1)
+    z.markeer(VB1_REGEL, AR)
+    z.markeer("zes weken na de dagtekening van het aanslagbiljet", TIJD, "verbijzondert variabele")
+    assert ("tijd", VB1_REGEL, "zes weken na de dagtekening van het aanslagbiljet", None) in kort(z.voorstel())

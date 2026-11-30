@@ -291,3 +291,27 @@ def test_elke_knoop_van_het_model_krijgt_een_plaats_en_elke_lijn_wordt_getekend(
     pos = {g.knoop.id: g for g in p.knopen}
     volgorde = [pos["rf"].x, pos[obj["id"]].x, pos["var"].x]
     assert volgorde == (sorted(volgorde) if kant == "rechts" else sorted(volgorde, reverse=True))
+
+
+def test_voorbeeld_1_een_diagram_rond_het_rechtsfeit_met_de_regel_erin():
+    """Skill voorbeelden.md, voorbeeld 1 (Iw 1990 art. 9 lid 1), Handleiding §3.4c: het rechtsfeit is het vertrekpunt;
+    de afleidingsregel levert zijn uitvoer ('invorderbaar', kenmerk van het voorwerp) en hangt daarom in zijn diagram,
+    niet als eigen wortel. Bevinding eigenaar 30 nov 2026: zonder voorwerp en kenmerk (R01, R02) kreeg de regel een
+    eigen diagram en stond het rechtsfeit alleen."""
+    rf, aanslag = _m("E01", "Rechtsfeit", 1), _m("E02", "Rechtsobject", 2)
+    invorderbaar, termijn = _m("E03", "Variabele en variabelewaarde", 3), _m("E04", "Tijdsaanduiding", 4)
+    dagtekening, biljet = _m("E05", "Tijdsaanduiding", 5), _m("E06", "Rechtsobject", 6)
+    ar, duur, na = _m("E24", "Afleidingsregel", 7), _m("E25", "Tijdsaanduiding", 8), _m("E26", "Operator", 9)
+    alle = [rf, aanslag, invorderbaar, termijn, dagtekening, biljet, ar, duur, na]
+    skelet = [_r(ar, invorderbaar, "uitvoer"), _r(dagtekening, ar, "invoer", volgorde=1),
+              _r(duur, ar, "invoer", volgorde=2), _r(na, ar, "operator_in"), _r(duur, na, "operand", volgorde=1),
+              _r(dagtekening, na, "operand", volgorde=2)]
+    relaties = [_r(rf, aanslag, "voorwerp"), _r(invorderbaar, aanslag, "kenmerk"), _r(rf, termijn, "tijd"),
+                _r(dagtekening, biljet, "kenmerk"), *skelet]
+    ds = diagram.diagrammen(alle, relaties)
+    assert [d.centraal for d in ds] == ["E01"]
+    assert {k.id for k in ds[0].knopen} == {m["id"] for m in alle}
+    assert len(ds[0].lijnen) == len(relaties) and ds[0].ontbreekt == diagram.ontbreekt(ds[0])
+    # Zonder R01–R04 (de tijd bij de regel, zoals vóór relatieregels v13): twee diagrammen, het rechtsfeit alleen.
+    oud = diagram.diagrammen(alle, [_r(ar, termijn, "tijd"), *skelet])
+    assert [d.centraal for d in oud] == ["E01", "E24"] and len(oud[0].knopen) == 1

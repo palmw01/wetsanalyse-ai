@@ -440,7 +440,7 @@
     dcterms:source "H2:73" ;
     skos:prefLabel "Berekening in de lijdende vorm"@nl ;
     jas:code <urn:jas-ns:code:CALCULATION_PASSIVE> ;
-    jas:regelVersie 6 ;
+    jas:regelVersie 7 ;
     jas:wijstAan <urn:jas-ns:klasse:Afleidingsregel> .
 
 <urn:jas-ns:regel:jas.delegatie.aan_te_wijzen> a jas:Detectorregel ;
@@ -1151,10 +1151,20 @@
     skos:prefLabel "Invoer via de operator"@nl ;
     jas:codeWaarde "REL_INVOER_OPERAND" .
 
+<urn:jas-ns:relatieregel:REL_KENMERK_GEZEGDE> a jas:Relatieregel ;
+    skos:definition "Een variabele als naamwoordelijk deel van het gezegde ('Een belastingaanslag is invorderbaar'): een kenmerk van het onderwerp."@nl ;
+    skos:prefLabel "Kenmerk via het gezegde"@nl ;
+    jas:codeWaarde "REL_KENMERK_GEZEGDE" .
+
 <urn:jas-ns:relatieregel:REL_KENMERK_INVOER> a jas:Relatieregel ;
     skos:definition "Binnen de invoer van een regel staat een variabele met een rechtsobject erin ('de dagtekening van het aanslagbiljet'): de variabele is een kenmerk van dat object."@nl ;
     skos:prefLabel "Kenmerk binnen de invoer"@nl ;
     jas:codeWaarde "REL_KENMERK_INVOER" .
+
+<urn:jas-ns:relatieregel:REL_KENMERK_VAN> a jas:Relatieregel ;
+    skos:definition "Een variabele, of een tijds- of plaatsaanduiding die er een verbijzondert, met 'van' en een rechtsobject erachter ('de dagtekening van het aanslagbiljet'): een kenmerk van dat object, dat dan geen eigen invoer is."@nl ;
+    skos:prefLabel "Kenmerk van een object"@nl ;
+    jas:codeWaarde "REL_KENMERK_VAN" .
 
 <urn:jas-ns:relatieregel:REL_OPERAND_WOORDVOLGORDE> a jas:Relatieregel ;
     skos:definition "De markering direct links (plek 1) of rechts (plek 2) van de operator, binnen dezelfde voorwaarde of regel, is een operand. De woordvolgorde geeft de plek; een andere operator ertussen breekt de reeks. Een ontkenning ('niet', 'geen') heeft één operand, rechts."@nl ;
@@ -1177,7 +1187,7 @@
     jas:codeWaarde "REL_ROL_VOORZETSEL" .
 
 <urn:jas-ns:relatieregel:REL_TIJD_NESTING> a jas:Relatieregel ;
-    skos:definition "De buitenste tijdsaanduiding binnen een rechtsbetrekking, rechtsfeit of afleidingsregel is daarvan de tijd, tenzij ze er al invoer of operand is."@nl ;
+    skos:definition "De buitenste tijdsaanduiding binnen een rechtsbetrekking of rechtsfeit is daarvan de tijd, ook als ze in een afleidingsregel erin staat; zonder zo'n drager hoort ze bij de afleidingsregel. Niet als ze er al invoer of operand is."@nl ;
     skos:prefLabel "Tijdsaanduiding bij de uitspraak"@nl ;
     jas:codeWaarde "REL_TIJD_NESTING" .
 
@@ -1794,5 +1804,5 @@
     dcterms:source "docs/wetsanalyse/wetsanalyse-rijk/H2-JAS.md" ;
     skos:prefLabel "Juridisch Analyseschema"@nl ;
     jas:jasVersie "1.0.10" ;
-    jas:vocabulaireVersie "6eda1d12d6ce" .
+    jas:vocabulaireVersie "3a4298abf525" .
 
