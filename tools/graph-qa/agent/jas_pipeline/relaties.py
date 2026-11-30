@@ -83,6 +83,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..jas_relaties import BRON, als_klassen, toegestaan
+from .besluit import eindigt_op_van, is_van
 from .detectoren.syntactisch import _VOORWAARDELIJK
 from .fusie import Fusie
 from .kandidaten import Candidate
@@ -570,9 +571,6 @@ def _rollen(els: list[_El], analyses: Mapping[str, LinguisticAnalysis | None]) -
 
 # --- 10. kenmerk van een object ---------------------------------------------------------------------------------------
 
-_VAN = re.compile(r"\s+van\s+$", re.IGNORECASE)
-
-
 def _eigenschap(x: _El) -> bool:
     """Wat een kenmerk kan zijn: een variabele, of wat er een verbijzondert (de catalogus beslist)."""
     return any(k == VAR for k, _ in als_klassen(x.klasse, x.subtype))
@@ -589,11 +587,11 @@ def _kenmerk_van(els: list[_El], teksten: Mapping[str, str]) -> list[dict[str, A
         tekst = teksten.get(x.bron_iri)
         if not tekst:
             continue
-        binnen = [o for o in objecten if x.bevat(o) and o.eind == x.eind and _VAN.search(tekst[x.start:o.start])
+        binnen = [o for o in objecten if x.bevat(o) and o.eind == x.eind and eindigt_op_van(tekst[x.start:o.start])
                   and not any(x.bevat(y) and y.id != o.id and not y.bevat(o)
-                              and re.fullmatch(r"\s+van\s+", tekst[y.eind:o.start], re.IGNORECASE) for y in els)]
+                              and is_van(tekst[y.eind:o.start]) for y in els)]
         erna = [o for o in objecten if o.bron_iri == x.bron_iri and o.start > x.eind
-                and re.fullmatch(r"\s+van\s+", tekst[x.eind:o.start], re.IGNORECASE)]
+                and is_van(tekst[x.eind:o.start])]
         o = _enige(_grootste(binnen)) or _enige(_grootste(erna))
         if o is not None and _past("kenmerk", x, o):
             paren.append((x, o))

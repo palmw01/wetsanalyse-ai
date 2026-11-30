@@ -12,7 +12,6 @@ de classifier. Een grammaticaal signaal is geen classificatie (ADR-001 §4).
 from __future__ import annotations
 
 import json
-import re
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
@@ -176,7 +175,17 @@ def ontdubbel_tijd(voorstellen, beslissingen, kandidaten):
 
 #: Waarom een tijds- of plaatsaanduiding *verbijzondert variabele* kreeg: ze is een eigenschap van een rechtsobject.
 MOMENT_VAN_OBJECT = "MOMENT_VAN_OBJECT"
-_VAN = re.compile(r"\s+van\s+", re.IGNORECASE)
+
+
+def is_van(tussen: str) -> bool:
+    """Staat er tussen twee markeringen alleen het woord "van", met witruimte eromheen? Een stringcheck, geen regex."""
+    return len(tussen) > 4 and tussen[0].isspace() and tussen[-1].isspace() and tussen.strip().lower() == "van"
+
+
+def eindigt_op_van(tekst: str) -> bool:
+    """Eindigt `tekst` op witruimte, "van" en witruimte ('de dagtekening van ')? Een stringcheck, geen regex."""
+    kern = tekst.rstrip()
+    return (len(kern) < len(tekst) and len(kern) > 3 and kern[-3:].lower() == "van" and kern[-4].isspace())
 
 
 def moment_van_object(voorstellen: list[dict], teksten: dict[str, str]) -> list[dict]:
@@ -195,13 +204,13 @@ def moment_van_object(voorstellen: list[dict], teksten: dict[str, str]) -> list[
         tekst = teksten.get(x[0]) or ""
         iri, s, e = x
         # "van" hoort bij wat er direct voor staat; is dat een eigen markering binnen dit moment, dan niet bij dit moment.
-        binnen = any(i == iri and s < os_ and oe == e and re.search(r"\s+van\s+$", tekst[s:os_], re.IGNORECASE)
+        binnen = any(i == iri and s < os_ and oe == e and eindigt_op_van(tekst[s:os_])
                      and not any(j == iri and s <= ys and (ys, ye) != (s, e)
-                                 and (ye < os_ and _VAN.fullmatch(tekst[ye:os_])
-                                      or ys < os_ and ye == oe and re.search(r"\s+van\s+$", tekst[ys:os_], re.IGNORECASE))
+                                 and (ye < os_ and is_van(tekst[ye:os_])
+                                      or ys < os_ and ye == oe and eindigt_op_van(tekst[ys:os_]))
                                  for j, ys, ye in alle if (j, ys, ye) != (i, os_, oe))
                      for i, os_, oe in objecten)
-        erna = any(i == iri and os_ > e and _VAN.fullmatch(tekst[e:os_]) for i, os_, oe in objecten)
+        erna = any(i == iri and os_ > e and is_van(tekst[e:os_]) for i, os_, oe in objecten)
         if tekst and (binnen or erna):
             v["jas_subtype"] = VERBIJZONDERT_VARIABELE
             v.setdefault("trace", {})["subtype"] = {"reden": MOMENT_VAN_OBJECT}
