@@ -11,7 +11,7 @@ import re
 from typing import Any
 from uuid import uuid4
 
-from bronmodel.antwoord import Annotaties, Antwoord, Vindplaats, antwoord_tekst
+from bronmodel.antwoord import Annotaties, Antwoord, Contenttoets, Vindplaats, antwoord_tekst
 from bronmodel.vindplaats import vindplaats
 from langgraph.config import get_stream_writer
 
@@ -35,7 +35,12 @@ _BWB = re.compile(r"\bBWB[RV]\d+\b")
 
 def _met_regelingen(b: Bouw, antwoord: Antwoord) -> None:
     """De naam van de regeling bij elke vindplaats waar de tool-rij hem niet droeg."""
-    alle = [*antwoord.doelen, *(getattr(rij, "vindplaats", None) for blok in antwoord.blokken for rij in getattr(blok, "items", []))]
+    toetsen = [blok for blok in antwoord.blokken if isinstance(blok, Contenttoets)]
+    # De bronpassages in een toetsrapport dragen ook een vindplaats (acceptatie 30 nov 2026: "Getoetst tegen" bleef leeg
+    # of noemde één van twee regelingen, omdat een divisie of onderdeel haar naam niet in de tool-rij had).
+    in_toets = [br.vindplaats for t in toetsen for b in [*t.bevindingen, *t.ontbreekt] for br in b.bronnen]
+    alle = [*antwoord.doelen, *in_toets,
+            *(getattr(rij, "vindplaats", None) for blok in antwoord.blokken for rij in getattr(blok, "items", []))]
     open = [(v, vp.bwb_id) for v in alle if isinstance(v, Vindplaats) and not v.regeling and (vp := vindplaats(v.iri)) and vp.bwb_id]
     # Een markering draagt haar vindplaats als regel ("BWBR0004770 art. 9 lid 1"): de jurist leest liever de naam.
     markeringen = [m for blok in antwoord.blokken if isinstance(blok, Annotaties) for m in blok.items]
@@ -44,6 +49,9 @@ def _met_regelingen(b: Bouw, antwoord: Antwoord) -> None:
         v.regeling = namen.get(bwb, "")
     for m in markeringen:
         m.vindplaats = _BWB.sub(lambda x: namen.get(x.group(0), x.group(0)), m.vindplaats)
+    for t in toetsen:
+        regelingen = [br.vindplaats.regeling for b in [*t.bevindingen, *t.ontbreekt] for br in b.bronnen]
+        t.getoetst_tegen = list(dict.fromkeys([*t.getoetst_tegen, *(r for r in regelingen if r)]))
 
 
 def _zoek_vooraf(b: Bouw, state: State, tu: dict[str, Any]) -> list[tuple[str, str]]:

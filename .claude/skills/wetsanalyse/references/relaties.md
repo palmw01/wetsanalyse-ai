@@ -76,19 +76,55 @@ een antwoord of toelichting, als interpretatie met de vindplaats, en legt haar n
 ## Het diagram rond een centrale klasse
 
 De samenhang van activiteit 2 is in de methode een diagram per centrale klasse (M02 §3.4 activiteit 2,
-deelactiviteit c). Het toont de brontekst, de markeringen met hun klasse, en de verbanden daartussen. Het is een
-tussenresultaat: zodra de begrippen er zijn, kan hetzelfde diagram met begrippen in plaats van formuleringen worden
-getekend.
+deelactiviteit c, p. 32–35). Het toont de brontekst, de markeringen met hun klasse, en de verbanden daartussen. Het helpt
+overzicht te houden tijdens het markeren, het werk te bespreken, en het slaat de brug tussen de gebeurtenis uit het
+werkgebied (activiteit 1) en de markeringen. Het is een tussenresultaat: zodra elke formulering die een begrip verwacht er een heeft,
+kan hetzelfde diagram met begrippen in plaats van formuleringen worden getekend, herleidbaar naar de markeringen (M02
+p. 34–35; zie [begrippen](begrippen.md)).
 
-Loop per centrale klasse deze verbanden na (zie per klasse *Samenhang* in de [klassenreferentie](jas-klassen-referentie.md)):
+Wat de bron over de vorm zegt, in eigen woorden:
 
-- **rechtsbetrekking**: rechthebbende, plichthebbende, voorwerp, voorwaarden, duur;
-- **rechtsfeit**: de rechtsbetrekking die het creëert, wijzigt of beëindigt, wie het verricht, het voorwerp, het
-  tijdstip;
-- **afleidingsregel**: precies één uitvoer, de invoer op volgorde, de operatoren, de voorwaarden;
-- **voorwaarde**: waar zij op werkt, wat zij vergelijkt, de operator.
+- **Het vertrekpunt is een rechtsbetrekking bij een gebeurtenis.** De handleiding begint bij de rechtsbetrekking die bij
+  een gebeurtenis (een rechtsfeit) uit het werkgebied hoort (M02 p. 33). Het rechtsfeit dat haar creëert, wijzigt of beëindigt, hoort dus in
+  haar diagram en krijgt daarnaast geen los diagram. Een rechtsfeit zonder zo'n rechtsbetrekking in de bepaling, een
+  afleidingsregel die nergens aan hangt en een voorwaarde met een drager elders zijn zelf een vertrekpunt.
+- **Ook verder dan één stap.** De niet-centrale formuleringen hebben zelf ook verbanden (het voorwerp met de variabele die
+  zijn kenmerk is, die variabele met de afleidingsregel die haar oplevert); die staan in hetzelfde diagram (M02 p. 34).
+- **Alleen wat aan een centrale klasse hangt.** Een formulering die met geen enkele centrale formulering samenhangt, hoort
+  niet in de analyse van deze gebeurtenis (M02 p. 35). Een markering die nergens aan hangt, is dus een signaal: de relatie
+  mist, of de markering is overbodig.
 
-Een verband dat ontbreekt, is een signaal: de tekst noemt het niet, of de markering mist nog.
+## Wanneer is een diagram sluitend
+
+De bron noemt per klasse met welke klassen zij samenhangt, en zegt bij een deel daarvan dat dat verband er *altijd* is
+(M01 h.4, *Relatie met andere klassen*, per klasse). Die lijst staat in de catalogus onder `verwacht`, met per verband
+de bron. Een diagram is sluitend als:
+
+1. elke markering in de bepaling in een diagram staat, of als losse markering genoemd wordt;
+2. elke markering in het diagram die niet alleen een eindpunt is (een knoop in een andere bepaling of een rechtsbetrekking
+   met een eigen diagram), de verbanden heeft die de bron *altijd* verwacht, of ze als ontbrekend genoemd krijgt;
+3. elke relatie een drager heeft: beide eindpunten bestaan en zijn niet afgewezen.
+
+Wat de bron *altijd* verwacht:
+
+- **rechtsbetrekking**: rechthebbende, plichthebbende (ook als de tekst er maar één noemt: zie *De partij die de tekst
+  niet noemt*), voorwerp;
+- **rechtsfeit**: de rechtsbetrekking die het creëert, wijzigt of beëindigt, het voorwerp, het tijdstip of de periode;
+- **afleidingsregel**: uitvoer (precies één) en invoer;
+- **voorwaarde**: de drager waarvoor zij geldt, en wat zij toetst (in een voorwaarde staat altijd een variabele, M02 p. 33);
+- **variabele**: waarvan zij een kenmerk is; een **variabelewaarde** of **parameterwaarde**: waarvan zij een waarde is;
+- **operator**: de regel of voorwaarde waarin zij werkt, en haar operanden;
+- **delegatiebevoegdheid**: wie bevoegd is; **brondefinitie**: wat zij definieert.
+
+Wat je *nagaat* maar niet eist, omdat de bron het alleen bij een soort van de klasse noemt of als gebruikelijk: wie een
+rechtsfeit verricht (alleen bij een handeling, niet bij een gebeurtenis of tijdsverloop), het rechtsfeit waardoor een
+rechtsbetrekking ontstaat (het staat vaak in een andere bepaling, of volgt uit de gebeurtenis van het werkgebied), de duur van een rechtsbetrekking,
+voorwaarden en operatoren. Een tijds- of plaatsaanduiding neemt de verbanden over van de klasse die zij verbijzondert; het
+diagram toetst haar op haar eigen klasse, want het verband waarmee zij in het diagram hangt (tijd van een rechtsfeit,
+invoer van een regel) is al het verband dat de methode van haar vraagt.
+
+Een ontbrekend verband is een signaal, geen fout: de tekst noemt het niet (dan staat het in een andere bepaling, of het
+is een impliciete partij), of de relatie of markering mist nog. Het diagram noemt het; de jurist beslist.
 
 ## Specialisatie en afleidingshiërarchie
 
