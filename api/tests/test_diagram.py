@@ -55,15 +55,21 @@ def test_een_voorwaarde_hoort_bij_haar_drager_en_elke_wortel_krijgt_een_diagram(
     assert [d.centraal for d in ds] == ["rb", "ar"]            # vw hangt bij rb, los bij ar (diepte 2), kaal heeft niets
     rb = ds[0]
     assert {k.id: k.zone for k in rb.knopen} == {"rb": "midden", "ontv": "links", "aanslag": "rechts", "vw": "boven"}
-    assert rb.ontbreekt == ["rechthebbende"]
-    assert ds[1].ontbreekt == ["invoer"]
+    # De centrale formulering mist een partij; de voorwaarde in haar diagram (uitgewerkt, geen eindpunt) mist wat zij
+    # toetst (skill relaties.md §Wanneer is een diagram sluitend).
+    assert rb.ontbreekt == ["rechthebbende", "voorwaarde “tekst van vw”: wat zij toetst"]
+    assert ds[1].ontbreekt == ["invoer", "variabele en variabelewaarde “tekst van uit”: waarvan zij een kenmerk is",
+                               "voorwaarde “tekst van los”: de drager waarvoor zij geldt",
+                               "voorwaarde “tekst van los”: wat zij toetst"]
+    assert diagram.los([RB, ONTV, AANSLAG, VW, AR, UIT, LOS, KAAL], ds) == [
+        {"id": "kaal", "klasse": "Voorwaarde", "tekst": "tekst van kaal", "nr": 8}]
 
 
 def test_een_losse_voorwaarde_met_een_relatie_krijgt_een_eigen_diagram():
     op = _m("op", "Operator", 9)
     ds = diagram.diagrammen([KAAL, op], [_r(op, KAAL, "operator_in")])
     assert [d.centraal for d in ds] == ["kaal"]
-    assert ds[0].ontbreekt == ["de drager waarvoor zij geldt"]
+    assert ds[0].ontbreekt == ["de drager waarvoor zij geldt", "wat zij toetst", "operator “tekst van op”: operanden"]
 
 
 def test_verworpen_en_afgewezen_vallen_weg():
@@ -311,7 +317,56 @@ def test_voorbeeld_1_een_diagram_rond_het_rechtsfeit_met_de_regel_erin():
     ds = diagram.diagrammen(alle, relaties)
     assert [d.centraal for d in ds] == ["E01"]
     assert {k.id for k in ds[0].knopen} == {m["id"] for m in alle}
-    assert len(ds[0].lijnen) == len(relaties) and ds[0].ontbreekt == diagram.ontbreekt(ds[0])
+    assert len(ds[0].lijnen) == len(relaties)
+    # Sluitend binnen de bepaling: alleen de rechtsbetrekking die het rechtsfeit raakt, staat in een andere bepaling
+    # (de invorderingsbevoegdheid); wie het verricht is bij een tijdsverloop alleen na te gaan.
+    assert ds[0].ontbreekt == ["de rechtsbetrekking die het creëert, wijzigt of beëindigt"]
+    assert [(o.rol, o.altijd) for o in ds[0].open] == [
+        ("de rechtsbetrekking die het creëert, wijzigt of beëindigt", True), ("wie het verricht (bij een handeling)", False)]
+    assert diagram.los(alle, ds) == []
     # Zonder R01–R04 (de tijd bij de regel, zoals vóór relatieregels v13): twee diagrammen, het rechtsfeit alleen.
     oud = diagram.diagrammen(alle, [_r(ar, termijn, "tijd"), *skelet])
     assert [d.centraal for d in oud] == ["E01", "E24"] and len(oud[0].knopen) == 1
+
+
+def test_het_rechtsfeit_van_de_gebeurtenis_staat_uitgewerkt_in_het_diagram_van_de_rechtsbetrekking():
+    """Handleiding p. 33: het vertrekpunt is de rechtsbetrekking bij een gebeurtenis. Het rechtsfeit dat haar creëert,
+    staat in haar diagram met wat eraan hangt, en krijgt geen los diagram ernaast."""
+    rf, tijd, wie = _m("rf", "Rechtsfeit", 9), _m("t", "Tijdsaanduiding", 10), _m("wie", "Rechtssubject", 11)
+    relaties = [_r(ONTV, RB, "plichthebbende"), _r(RB, AANSLAG, "voorwerp"), _r(rf, RB, "creeert"), _r(rf, tijd, "tijd"),
+                _r(wie, rf, "verricht"), _r(rf, AANSLAG, "voorwerp")]
+    ds = diagram.diagrammen([RB, ONTV, AANSLAG, rf, tijd, wie], relaties)
+    assert [d.centraal for d in ds] == ["rb"]
+    knopen = {k.id: k for k in ds[0].knopen}
+    assert set(knopen) == {"rb", "ontv", "aanslag", "rf", "t", "wie"} and not knopen["rf"].eindpunt
+    assert ds[0].ontbreekt == ["rechthebbende"]                     # het rechtsfeit is compleet
+    # Vanuit het rechtsfeit bekeken is de rechtsbetrekking een eindpunt met een eigen diagram.
+    vanuit = diagram.bouw(rf, relaties)
+    assert {k.id: k.eindpunt for k in vanuit.knopen}["rb"] is True
+
+
+def test_een_knoop_elders_telt_haar_relaties_daar_en_een_relatie_zonder_drager_valt_weg():
+    """Een variabele in een andere bepaling is hier een eindpunt (wat eraan hangt, staat in haar eigen bepaling), maar ze
+    wordt wel getoetst, op al haar relaties: haar kenmerk daar telt. Een rechtsbetrekking als eindpunt wordt niet
+    getoetst: die heeft een eigen diagram."""
+    var = {**_m("var", "Variabele en variabelewaarde", 9), "subtype": "variabele"}
+    obj, rb = _m("obj", "Rechtsobject", 10), _m("rb2", "Rechtsbetrekking", 11)
+    waar = {"var": "elders", "obj": "elders"}
+    d = diagram.bouw(AR, [_r(AR, var, "uitvoer"), _r(var, obj, "kenmerk"), _r(rb, AR, "invoer")],
+                     info=lambda k: {"waar": waar.get(k["id"], "hier"), "waar_label": k["id"]})
+    assert {k.id for k in d.knopen} == {"ar", "var", "rb2"}            # obj hangt aan var, en var staat elders
+    assert d.open == [] and d.ontbreekt == []
+    zonder = diagram.bouw(AR, [_r(AR, var, "uitvoer")], info=lambda k: {"waar": waar.get(k["id"], "hier")})
+    assert [o.knoop for o in zonder.open] == ["ar", "var"]
+    weg = _r(UIT, AR, "invoer")
+    weg["van"]["bestaat"] = False
+    assert [k.id for k in diagram.bouw(AR, [weg]).knopen] == ["ar"]
+
+
+def test_een_variabelewaarde_vraagt_haar_variabele_en_geen_kenmerk():
+    waarde = {**_m("w", "Variabele en variabelewaarde", 10), "subtype": "variabelewaarde"}
+    assert [v["rol"] for v in diagram.verwacht_bij("Variabele en variabelewaarde", "variabelewaarde")] == [
+        "de variabele waarvan zij een waarde is"]
+    assert [v["rol"] for v in diagram.verwacht_bij("Variabele en variabelewaarde")] == ["waarvan zij een kenmerk is"]
+    d = diagram.bouw(AR, [_r(AR, waarde, "uitvoer")])
+    assert "variabele en variabelewaarde “tekst van w”: de variabele waarvan zij een waarde is" in d.ontbreekt

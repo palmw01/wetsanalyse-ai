@@ -528,8 +528,9 @@ def beschrijf(relatie: dict, elementen: dict, impliciet: dict) -> dict:
     def kant(ep, info):
         if info is None:
             return {**ep, "bestaat": False}
+        # Het subtype alleen als er een is: het diagram toetst ermee wat de bron verwacht (`diagram.verwacht_bij`).
         return {**ep, "bestaat": True, "klasse": info["klasse"], "tekst": info["tekst"], "laag_id": info["laag_id"],
-                "actueel": info["actueel"]}
+                "actueel": info["actueel"], **({"subtype": info["subtype"]} if info["subtype"] else {})}
     veranderd = not (info_van and info_naar and info_van["actueel"] and info_naar["actueel"]
                      and info_van["stand"] == relatie.get("stand_van") and info_naar["stand"] == relatie.get("stand_naar"))
     return {**{k: v for k, v in relatie.items() if k not in ("van", "naar")}, "leesvorm": t.get("leesvorm", ""),

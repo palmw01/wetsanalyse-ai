@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { inhoudKader, LEESBARE_SCHAAL, leesbaarBegin, type DiagramData } from "./diagram2c";
+import { inhoudKader, LEESBARE_SCHAAL, leesbaarBegin, rollenVerdeeld, type DiagramData } from "./diagram2c";
 
 const knoop = (x: number, y: number) => ({ knoop: {} as never, x, y, b: 60, h: 30, kop: "", regels: [] });
 
@@ -40,5 +40,14 @@ describe("een leesbaar begin in een paneel", () => {
     expect(links.x).toBe(alles.x);
     const rechts = leesbaarBegin(alles, { x: 1000, b: 20 }, 300);
     expect(rechts.x + rechts.b).toBeCloseTo(alles.x + alles.b);
+  });
+});
+
+describe("rollenVerdeeld", () => {
+  it("scheidt wat de bron altijd verwacht van wat je alleen nagaat; zonder vlag telt het als gat", () => {
+    const r = (label: string, altijd?: boolean) => ({ label, codes: ["x"], richting: "in" as const, altijd });
+    const { gaten, naTeGaan } = rollenVerdeeld([r("voorwerp", true), r("wie het verricht (bij een handeling)", false), r("oud")]);
+    expect(gaten.map((x) => x.label)).toEqual(["voorwerp", "oud"]);
+    expect(naTeGaan.map((x) => x.label)).toEqual(["wie het verricht (bij een handeling)"]);
   });
 });
