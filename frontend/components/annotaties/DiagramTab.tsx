@@ -14,7 +14,12 @@ import { aantal } from "@/lib/aantal";
 import { bewaar, diagramSvg, svgNaarPng, tekeningNaam } from "@/lib/tekeningExport";
 import { TekstEnLijst } from "@/components/ui/TekstEnLijst";
 import { weergaveVersie, type NodeImpliciet, type NodeWeergave } from "@/lib/annotatieNode";
-import { knoopSleutel, rollenVerdeeld, type DiagramData, type DiagramKnoop, type DiagramSet, type OntbrekendeRol } from "@/lib/diagram2c";
+import { gatPuntInhoud, knoopSleutel, rollenVerdeeld, type DiagramData, type DiagramKnoop, type DiagramSet, type Gat, type OntbrekendeRol,
+  type Sluitendheid } from "@/lib/diagram2c";
+import { besluitOpenPunt, foutTekst, maakOpenPunt } from "@/lib/api";
+import { Input } from "@/components/ui/Field";
+import { Uitklap } from "@/components/ui/Uitklap";
+import { SluitendLabel } from "@/components/annotaties/SluitendLabel";
 
 /** Wat er in een diagram gekozen is: een knoop, eventueel via een lijn (dan is die lijn gemarkeerd), of een ontbrekende
  *  rol (dan opent *Verbind met…* bij de centrale formulering, met het type voorgekozen). */
@@ -36,8 +41,10 @@ const DIAGRAM_AANDEEL = 70;
  *  daar verbind, beoordeel en wis je, met dezelfde handelingen als op de reviewkaart. Dezelfde indeling als tekst en
  *  kaartjes (`TekstEnLijst`), zodat het diagram in beeld blijft terwijl je werkt. Het diagram tekent wat is vastgelegd;
  *  na elke handeling haalt het zich opnieuw op. */
-export function DiagramTab({ view, haal, gebruiker, bediening, impliciet, afronden, onToonInTekst }: {
+export function DiagramTab({ view, haal, gebruiker, bediening, impliciet, afronden, onToonInTekst, werkgebiedId }: {
   view: NodeWeergave;
+  /** Het werkgebied van het gesprek: daar legt *Niet in deze tekst* het open punt vast. Zonder: alleen lezen. */
+  werkgebiedId?: string | null;
   haal: (bronIri: string) => Promise<DiagramSet>;
   gebruiker?: string;
   /** Zonder (een afgeronde laag, een oude versie) is het diagram alleen te lezen. */
@@ -80,6 +87,9 @@ export function DiagramTab({ view, haal, gebruiker, bediening, impliciet, afrond
         </Melding>
       )}
       {fout && <Melding type="fout" compact>{fout}</Melding>}
+      {set.sluitendheid && set.sluitendheid.markeringen > 0 && (
+        <SluitendBlok s={set.sluitendheid} werkgebiedId={werkgebiedId} onGewijzigd={() => setPoging((n) => n + 1)} />
+      )}
       {set.diagrammen.length === 0 ? (
         <Leeg>
           Deze bepaling heeft nog geen rechtsbetrekking, rechtsfeit, afleidingsregel of voorwaarde: er is geen diagram
@@ -241,5 +251,73 @@ function Gekozen({ keuze, view, gebruiker, bediening, onToonInTekst, onSluit }: 
         </p>
       )}
     </div>
+  );
+}
+
+/** De maat per bepaling boven de diagrammen (skill relaties.md §De maat per bepaling en §Een gat afhandelen): het label,
+ *  de gaten met hun open punt, en per gat *Niet in deze tekst…* in een werkgebied: een open punt *gat in de annotatie*,
+ *  meteen besloten met de reden. Een relatie leggen gaat in het diagram zelf (*Nog niet vastgelegd*). */
+function SluitendBlok({ s, werkgebiedId, onGewijzigd }: { s: Sluitendheid; werkgebiedId?: string | null; onGewijzigd: () => void }) {
+  return (
+    <Sectie niveau={3} titel={<span className="flex items-center gap-2">Samenhang van de bepaling <SluitendLabel s={s} /></span>}
+      className="rounded-kaart border border-line p-3" data-sluitend-blok>
+      <p className="mb-2 text-xs text-muted">
+        {aantal(s.verbonden, "markering hangt", "markeringen hangen")} van de {s.markeringen} aan een centrale formulering.
+        {s.na_te_gaan > 0 && ` ${aantal(s.na_te_gaan, "verband", "verbanden")} om na te gaan.`}
+      </p>
+      {s.gaten.length > 0 && (
+        <ul className="space-y-2 text-sm" data-gaten>
+          {s.gaten.map((g) => <GatRij key={`${g.knoop}:${g.rol}`} gat={g} werkgebiedId={werkgebiedId} onGewijzigd={onGewijzigd} />)}
+        </ul>
+      )}
+      {s.besloten.length > 0 && (
+        <Uitklap vorm="regel" samenvatting={`Besloten: niet in deze tekst (${s.besloten.length})`} className="mt-2">
+          <ul className="space-y-1 text-xs text-muted">
+            {s.besloten.map((g) => <li key={`${g.knoop}:${g.rol}`}>{g.label}{g.open_punt?.vraag ? ` – ${g.open_punt.vraag}` : ""}</li>)}
+          </ul>
+        </Uitklap>
+      )}
+    </Sectie>
+  );
+}
+
+function GatRij({ gat, werkgebiedId, onGewijzigd }: { gat: Gat; werkgebiedId?: string | null; onGewijzigd: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [reden, setReden] = useState("");
+  const [bezig, setBezig] = useState(false);
+  const [fout, setFout] = useState("");
+  async function leg() {
+    if (!werkgebiedId || !reden.trim()) return;
+    setBezig(true); setFout("");
+    try {
+      const p = await maakOpenPunt(werkgebiedId, gatPuntInhoud(gat));
+      await besluitOpenPunt(werkgebiedId, p.id, p.revisie, { gekozen: "", motivering: reden.trim(), methode: null });
+      setOpen(false); onGewijzigd();
+    } catch (e) {
+      setFout(foutTekst(e, "Het besluit is niet vastgelegd."));
+    } finally {
+      setBezig(false);
+    }
+  }
+  return (
+    <li className="flex flex-col gap-1" data-gat={`${gat.knoop}:${gat.rol}`}>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span>{gat.label}</span>
+        {gat.open_punt && <StatusLabel klein toon="geel" uitleg={gat.open_punt.vraag}>open punt</StatusLabel>}
+        {werkgebiedId && !gat.open_punt && !open && (
+          <Button size="xs" variant="ghost" onClick={() => setOpen(true)}>Niet in deze tekst…</Button>
+        )}
+      </div>
+      {open && (
+        <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
+          <Input aria-label={`Waarom draagt de tekst dit niet: ${gat.label}`} placeholder="Waarom niet (bijv. staat in een andere regeling)"
+            value={reden} onChange={(e) => setReden(e.target.value)} className="sm:flex-1"
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void leg(); } if (e.key === "Escape") setOpen(false); }} />
+          <Button size="xs" variant="secondary" disabled={bezig || !reden.trim()} onClick={() => void leg()}>{bezig ? "Bezig…" : "Vastleggen"}</Button>
+          <Button size="xs" variant="ghost" onClick={() => setOpen(false)}>Annuleren</Button>
+        </div>
+      )}
+      {fout && <Melding type="fout" compact>{fout}</Melding>}
+    </li>
   );
 }

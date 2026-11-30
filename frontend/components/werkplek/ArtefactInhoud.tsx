@@ -42,6 +42,8 @@ export interface ArtefactInhoudProps {
   kopBalk?: React.ReactNode;
   /** *Vraag Lex* over de bepaling, in de kop. */
   kopVraag?: React.ReactNode;
+  /** Naast de status in de kop: de maat per bepaling (`SluitendLabel`). */
+  kopStatus?: React.ReactNode;
   /** Onder de wettekst, in dezelfde kolom (de annotatie: *Wat de graaf weet*). */
   naTekst?: React.ReactNode;
   /** Een oude versie (de versiekiezer): vergrendeld zoals een afgeronde annotatie, zonder de uitleg over heropenen. */
@@ -100,7 +102,7 @@ export interface ArtefactInhoudProps {
  *  schillen – anders gaan de twee weergaven uit elkaar lopen. */
 export function ArtefactInhoud({
   doc, info, plekken, actiefId, onKies, onBeslissing, onAkkoordGroen, onEigenMarkering,
-  onWisEigenMarkering, vraagOnderwerp, onStatus, onVerwijder, verwijderImpact, onSluiten, onEscapeEinde, pagina, onExport, extra, elementExtra, ongedekt, kopOnder, kopBalk, kopVraag, naTekst, alleenLezen = false,
+  onWisEigenMarkering, vraagOnderwerp, onStatus, onVerwijder, verwijderImpact, onSluiten, onEscapeEinde, pagina, onExport, extra, elementExtra, ongedekt, kopOnder, kopBalk, kopVraag, kopStatus, naTekst, alleenLezen = false,
 }: ArtefactInhoudProps) {
   // Eén bron voor de bewoording (`lib/herkomst.ts`): `bepalingKort` weet uit het graaf-`soort` of dit een artikel
   // met leden is of een bepaling van een beleidsregel. Hier raden op puntjes in het nummer zou bij
@@ -318,7 +320,7 @@ export function ArtefactInhoud({
             afronden rechts. Exporteren en verwijderen staan in het menu ⋯: in een paneel van 360 px braken ze anders
             af naar een derde rij. Elke gebruiker mag verwijderen, ook op een afgeronde annotatie; de audit legt vast
             wie het deed, en een venster noemt vooraf wat er verloren gaat. */}
-        <AnnotatieKop doc={doc} opschrift={opschrift} pagina={pagina} onder={kopOnder} balk={kopBalk} vraag={kopVraag}
+        <AnnotatieKop doc={doc} opschrift={opschrift} pagina={pagina} onder={kopOnder} balk={kopBalk} vraag={kopVraag} extraStatus={kopStatus}
           onStatus={onStatus} onVerwijder={onVerwijder} verwijderImpact={verwijderImpact} onExport={onExport} onFout={setFout} />
 
         {/* Tekst en kaartjes met elk een EIGEN scroll (`TekstEnLijst`). Eén gedeelde scroller liet de wettekst uit beeld
@@ -436,13 +438,15 @@ export function focusBijArtefact(doel: EventTarget | null): boolean {
 /** De kop van een annotatie (`PaneelKop`): de status links, afronden rechts, exporteren en verwijderen in het menu ⋯.
  *  Eén component voor de tab Tekst (hier) en de tab Graaf (`NodeAnnotatiePaneel`), zodat de kop bij een tabwissel
  *  niet springt. Een fout landt via `onFout` in de melding van de tab die openstaat. */
-export function AnnotatieKop({ doc, opschrift, pagina, onder, balk, vraag, onStatus, onVerwijder, verwijderImpact, onExport, onFout }: {
+export function AnnotatieKop({ doc, opschrift, pagina, onder, balk, vraag, extraStatus, onStatus, onVerwijder, verwijderImpact, onExport, onFout }: {
   doc: AnnotatieDocument;
   opschrift: string;
   pagina?: string;
   onder?: ReactNode;
   balk?: ReactNode;
   vraag?: ReactNode;
+  /** Een tweede label naast de status (de maat per bepaling). */
+  extraStatus?: ReactNode;
   onStatus?: (status: "geaccordeerd" | "in_review") => Promise<void>;
   onVerwijder?: () => Promise<void>;
   verwijderImpact?: () => Promise<VerwijderImpact>;
@@ -481,7 +485,8 @@ export function AnnotatieKop({ doc, opschrift, pagina, onder, balk, vraag, onSta
     // `VerwijderBevestiging` noemt vooraf wat er naar de prullenbak gaat.
     <>
     <PaneelKop soort={ARTEFACT_SOORT_LABEL.annotatie} titel={opschrift} pagina={pagina} onder={onder} balk={balk} vraag={vraag}
-      status={<StatusLabel toon={stand.toon} uitleg={stand.uitleg}>{stand.label}</StatusLabel>}
+      status={<span className="flex min-w-0 items-center gap-1.5">
+        <StatusLabel toon={stand.toon} uitleg={stand.uitleg}>{stand.label}</StatusLabel>{extraStatus}</span>}
       hoofdactie={onStatus && <StatusKnop status={doc.status} bezig={statusBezig} onZet={zetStatus} />}
       menu={(sluit) => <>
         <ExportRegels sluit={sluit} onFout={onFout} onDownload={onExport} titel={opschrift} markdown={() => annotatieAlsMarkdown(doc, opschrift)} />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { inhoudKader, LEESBARE_SCHAAL, leesbaarBegin, rollenVerdeeld, type DiagramData } from "./diagram2c";
+import { gatPuntInhoud, inhoudKader, LEESBARE_SCHAAL, leesbaarBegin, rollenVerdeeld, sluitendTekst, type DiagramData, type Sluitendheid } from "./diagram2c";
 
 const knoop = (x: number, y: number) => ({ knoop: {} as never, x, y, b: 60, h: 30, kop: "", regels: [] });
 
@@ -49,5 +49,22 @@ describe("rollenVerdeeld", () => {
     const { gaten, naTeGaan } = rollenVerdeeld([r("voorwerp", true), r("wie het verricht (bij een handeling)", false), r("oud")]);
     expect(gaten.map((x) => x.label)).toEqual(["voorwerp", "oud"]);
     expect(naTeGaan.map((x) => x.label)).toEqual(["wie het verricht (bij een handeling)"]);
+  });
+});
+
+
+describe("sluitendheid", () => {
+  const gat = { knoop: "e1", rol: "voorwerp", label: "voorwerp", codes: ["voorwerp"], richting: "uit" as const, altijd: true };
+  const s = (over: Partial<Sluitendheid>): Sluitendheid =>
+    ({ sluitend: false, gaten: [], los: [], besloten: [], na_te_gaan: 0, markeringen: 3, verbonden: 3, ...over });
+  it("noemt sluitend, of de gaten en losse markeringen; zonder markeringen niets", () => {
+    expect(sluitendTekst(s({ sluitend: true }))).toBe("Sluitend");
+    expect(sluitendTekst(s({ gaten: [gat, gat], los: [{ id: "x", klasse: "Operator", tekst: "en", nr: 1 }] }))).toBe("2 gaten · 1 los");
+    expect(sluitendTekst(s({ gaten: [gat] }))).toBe("1 gat");
+    expect(sluitendTekst(s({ markeringen: 0 }))).toBe("");
+  });
+  it("een gat sluiten is een open punt gat in de annotatie aan de markering, met de rol", () => {
+    expect(gatPuntInhoud(gat)).toEqual({ soort: "gat_in_de_annotatie", vraag: "Niet in deze tekst: voorwerp",
+      hangt_aan: [{ soort: "markering", id: "e1", rol: "voorwerp" }] });
   });
 });

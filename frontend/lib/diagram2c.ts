@@ -3,6 +3,7 @@
  *  plaatsen én de stukken en labels van de lijnen uit (`diagram.plaats`, `diagram_teken.lijnstukken`), dus de werkplek
  *  tekent hetzelfde plaatje als de PDF en meet zelf niets. Dit bestand is puur: geen React, geen fetch-logica buiten
  *  `haalDiagrammen`/`haalDiagram`. */
+import { aantal } from "@/lib/aantal";
 import { jasRandKleur, jasVlakKleur } from "@/lib/jas";
 
 export interface DiagramKnoop {
@@ -83,6 +84,52 @@ export interface DiagramSet {
   bron_iri: string;
   diagrammen: DiagramData[];
   los?: LosseMarkering[];
+  sluitendheid?: Sluitendheid;
+}
+
+/** Het open punt *gat in de annotatie* bij een gat (api `open_punt_store.gatbesluiten`): niet `open` = besloten. */
+export interface GatOpenPunt { id: string; werkgebied_id: string; status: string; vraag: string }
+
+/** Een gat: een verband dat de bron altijd verwacht en dat niet is vastgelegd (skill relaties.md §De maat per bepaling). */
+export interface Gat extends OntbrekendeRol {
+  knoop: string;
+  rol: string;
+  open_punt?: GatOpenPunt | null;
+}
+
+/** De maat per bepaling (`GET /v1/annotatie/sluitendheid`, en `sluitendheid` in `/diagrammen`). */
+export interface Sluitendheid {
+  sluitend: boolean;
+  gaten: Gat[];
+  los: LosseMarkering[];
+  besloten: Gat[];
+  na_te_gaan: number;
+  markeringen: number;
+  verbonden: number;
+}
+
+/** Het label van de maat: "Sluitend", of wat er open is ("2 gaten · 1 los"). Zonder markeringen: niets. */
+export function sluitendTekst(s: Sluitendheid): string {
+  if (!s.markeringen) return "";
+  if (s.sluitend) return "Sluitend";
+  const delen = [];
+  if (s.gaten.length) delen.push(aantal(s.gaten.length, "gat", "gaten"));
+  if (s.los.length) delen.push(`${s.los.length} los`);
+  return delen.join(" · ");
+}
+
+/** De tooltip bij het label: wat de maat telt. */
+export function sluitendUitleg(s: Sluitendheid): string {
+  const basis = `${s.verbonden} van ${s.markeringen} markeringen hangen aan een centrale formulering`;
+  const besloten = s.besloten.length ? `; ${s.besloten.length} besloten (niet in deze tekst)` : "";
+  return s.sluitend ? `Elk verwacht verband is vastgelegd of besloten. ${basis}${besloten}.`
+    : `Een gat is een verband dat de bron altijd verwacht en dat niet is vastgelegd; los is een markering zonder relatie. ${basis}${besloten}.`;
+}
+
+/** Het open punt dat een gat sluit omdat de tekst het verband niet draagt (skill relaties.md §Een gat afhandelen). */
+export function gatPuntInhoud(gat: Pick<Gat, "knoop" | "rol" | "label">): unknown {
+  return { soort: "gat_in_de_annotatie", vraag: `Niet in deze tekst: ${gat.label}`,
+    hangt_aan: [{ soort: "markering", id: gat.knoop, rol: gat.rol }] };
 }
 
 /** Wat de bron altijd verwacht en ontbreekt (een gat), en wat je alleen nagaat. */
@@ -159,6 +206,11 @@ async function haal<T>(pad: string): Promise<T> {
 /** Alle diagrammen van een bepaling (de tab *Diagram* van het annotatiepaneel). */
 export function haalDiagrammen(bronIri: string): Promise<DiagramSet> {
   return haal(`diagrammen?${new URLSearchParams({ bron_iri: bronIri })}`);
+}
+
+/** Alleen de maat per bepaling (de kop van de annotatie). */
+export function haalSluitendheid(bronIri: string): Promise<Sluitendheid> {
+  return haal(`sluitendheid?${new URLSearchParams({ bron_iri: bronIri })}`);
 }
 
 /** Het diagram rond één markering van een centrale klasse (onder haar relaties op de reviewkaart). */

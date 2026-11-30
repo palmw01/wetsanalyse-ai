@@ -13,6 +13,8 @@ import { DekkingOverzicht } from "@/components/annotaties/DekkingOverzicht";
 import { PrullenbakBlok } from "@/components/annotaties/Prullenbak";
 import type { PrullenbakInhoud } from "@/lib/annotatiePrullenbak";
 import { DiagramTab } from "@/components/annotaties/DiagramTab";
+import { SluitendLabel } from "@/components/annotaties/SluitendLabel";
+import { useSluitendheid } from "@/lib/useSluitendheid";
 import { ImplicietePartijen, RelatieBlok, type RelatieBediening } from "@/components/annotaties/Relaties";
 import { ongedektPerBron } from "@/lib/dekking";
 import { RevisieHistorie } from "@/components/annotaties/RevisieHistorie";
@@ -24,7 +26,7 @@ import { StandMelding } from "@/components/ui/StandMelding";
 import { AnnotatieKop, ArtefactInhoud } from "@/components/werkplek/ArtefactInhoud";
 import { foutTekst, type ExportFormaat } from "@/lib/api";
 import {
-  apiOpslag, bepalingRevisies, dragerRevisies, momentopnameOpslag, nodeLink, nogNietInWerking, segmentLabel, verwachteRevisies,
+  apiOpslag, bepalingRevisies, dragerRevisies, momentopnameOpslag, nodeLink, nogNietInWerking, segmentLabel, verwachteRevisies, weergaveVersie,
   type NodeDoel, type NodeImpliciet, type NodeOpslag, type NodeRelatie, type NodeWeergave, type RelatieInvoer,
 } from "@/lib/annotatieNode";
 import {
@@ -61,8 +63,10 @@ export type PaneelTab = Weergave | "diagram";
  *
  *  Met `onSluit` staat hij in dezelfde `Dialog`-schil als `ArtefactPaneel` (werkplek); zonder is
  *  het de kale inhoud voor een eigen pagina. */
-export function NodeAnnotatiePaneel({ doel, extraDoelen, graaf, onWisselDoel, onSluit, onVerberg, variant = "side", beginTab = "tekst", reeks, beginElement, opslag: basisOpslag = apiOpslag, onBeslist, gevraagdeTab }: {
+export function NodeAnnotatiePaneel({ doel, extraDoelen, graaf, onWisselDoel, onSluit, onVerberg, variant = "side", beginTab = "tekst", reeks, beginElement, opslag: basisOpslag = apiOpslag, onBeslist, gevraagdeTab, werkgebiedId }: {
   doel: NodeDoel; onSluit?: () => void; variant?: DialogVariant;
+  /** Het werkgebied van het gesprek: daar legt *Niet in deze tekst* in de tab Diagram het open punt vast. */
+  werkgebiedId?: string | null;
   /** De laatste laag van Escape: het paneel verbergen zonder de tab te sluiten (het bronvenster, PR 3b). */
   onVerberg?: () => void;
   /** Andere bepalingen of delen die de graaf meeopent (wat een antwoord noemt). Tekst en annotatie
@@ -286,6 +290,10 @@ export function NodeAnnotatiePaneel({ doel, extraDoelen, graaf, onWisselDoel, on
   const kopVraag = view && !opname && <KopVraag view={view} doel={doel} />;
   const { diagramMogelijk, toonGraaf, tabLijst, toonTabs, actief, opTekst, bewerkbaar, magImpliciet } =
     paneelStand({ view, opname, opslag, samenhang, tab, laagOpen });
+  // De maat per bepaling naast de status (skill relaties.md §De maat per bepaling), alleen waar het diagram kan.
+  const sluitendheid = useSluitendheid(view?.doel.bron_iri ?? "", view ? weergaveVersie(view) : "",
+    !!view && diagramMogelijk && opslag.levend && !opname && view.lagen.length > 0);
+  const kopStatus = sluitendheid && <SluitendLabel s={sluitendheid} />;
   // Tekst | Graaf | Diagram staat in de balk van de ene paneelkop (`PaneelKop.balk`), op elke tab.
   const tabs = toonTabs && <WeergaveBalk<PaneelTab> weergave={actief} onKies={kiesTab} tabs={tabLijst} />;
 
@@ -304,6 +312,7 @@ export function NodeAnnotatiePaneel({ doel, extraDoelen, graaf, onWisselDoel, on
       {!opTekst && (
         <GraafKopBlok fout={kopFout}>
           <AnnotatieKop doc={doc} opschrift={annotatieKopTekst(nb.info, doc)} pagina={pagina} onder={reeksBalk} balk={tabs} vraag={kopVraag}
+            extraStatus={kopStatus}
             onStatus={bewerkbaar ? status : undefined}
             onVerwijder={bewerkbaar ? verwijder : undefined} verwijderImpact={verwijderImpact}
             onExport={opname ? undefined : exporteer} onFout={setKopFout} />
@@ -317,7 +326,7 @@ export function NodeAnnotatiePaneel({ doel, extraDoelen, graaf, onWisselDoel, on
           vraagOnderwerp={vraagOverKnoop} />
       )}
       {actief === "diagram" && (
-        <DiagramWeergave view={view} opslag={opslag} gebruiker={gebruiker} afronden={afrondVraag}
+        <DiagramWeergave view={view} opslag={opslag} gebruiker={gebruiker} afronden={afrondVraag} werkgebiedId={werkgebiedId}
           bediening={(laagId) => (relatieBediening && laagOpen(laagId) ? relatieBediening : undefined)}
           onMaakImpliciet={magImpliciet ? maakImpliciet : undefined} onWisImpliciet={wisImpliciet}
           onToonInTekst={(id) => { kiesTab("tekst"); setActiefId(id); }} />
@@ -335,6 +344,7 @@ export function NodeAnnotatiePaneel({ doel, extraDoelen, graaf, onWisselDoel, on
         onWisEigenMarkering={wisEigenMarkering}
         vraagOnderwerp={(el) => vraagOverElement(el.id)}
         kopVraag={kopVraag}
+        kopStatus={kopStatus}
         naTekst={graafFeiten}
         onStatus={bewerkbaar ? status : undefined}
         onVerwijder={bewerkbaar ? verwijder : undefined}
@@ -441,8 +451,8 @@ function LaadPaneel({ titel, onder, fout, onOpnieuw }: { titel: string; onder: R
 }
 
 /** De tab Diagram (deelactiviteit 2c), alleen met een opslag die het diagram kent. */
-function DiagramWeergave({ view, opslag, gebruiker, afronden, bediening, onMaakImpliciet, onWisImpliciet, onToonInTekst }: {
-  view: NodeWeergave; opslag: NodeOpslag; gebruiker?: string; afronden: boolean;
+function DiagramWeergave({ view, opslag, gebruiker, afronden, bediening, onMaakImpliciet, onWisImpliciet, onToonInTekst, werkgebiedId }: {
+  view: NodeWeergave; opslag: NodeOpslag; gebruiker?: string; afronden: boolean; werkgebiedId?: string | null;
   bediening: (laagId?: string) => RelatieBediening | undefined;
   onMaakImpliciet?: (invoer: { label: string; toelichting: string }) => Promise<void>; onWisImpliciet: (p: NodeImpliciet) => Promise<void>;
   onToonInTekst: (id: string) => void;
@@ -451,7 +461,7 @@ function DiagramWeergave({ view, opslag, gebruiker, afronden, bediening, onMaakI
   return (
     <DiagramTab view={view} haal={opslag.diagrammen} gebruiker={gebruiker} afronden={afronden} bediening={bediening}
       impliciet={{ onMaak: onMaakImpliciet, onWis: opslag.wisImpliciet ? onWisImpliciet : undefined }}
-      onToonInTekst={onToonInTekst} />
+      onToonInTekst={onToonInTekst} werkgebiedId={werkgebiedId} />
   );
 }
 
