@@ -356,11 +356,9 @@ def _diagram_json(d, rel: list[dict], weergave: str = "formuleringen") -> dict:
     return {"diagram": d.model_dump(), "plaatsing": p.model_dump(), "lijnen": lijnen, "ontbreekt_rollen": rollen}
 
 
-@router.get("/diagrammen")
-async def get_diagrammen(doel: dict = Depends(doel_query), actor: str = Depends(actieve_userid)):
-    """Alle 2c-diagrammen van een bepaling (Handleiding §3.4c), met dezelfde keuze als het werkgebiedrapport
-    (`diagram.diagrammen`): één per centrale formulering die niet al in een ander diagram hangt. Voor de tab *Diagram*
-    van het annotatiepaneel. Alleen wat is vastgelegd; `ontbreekt` per diagram is wat de methode nog verwacht."""
+async def _bepaling_diagrammen(doel: dict) -> tuple[dict, list[dict], list[dict], list]:
+    """De weergave, markeringen, relaties en diagrammen van één bepaling (`diagram.diagrammen`), gedeeld door
+    `/diagrammen` en `/sluitendheid`."""
     from . import diagram as diagram_mod
     view = await store.weergave(await resolve_bron(doel))
     markeringen = [{"id": e["id"], "klasse": e.get("klasse") or "", "subtype": e.get("jas_subtype") or "",
@@ -368,7 +366,7 @@ async def get_diagrammen(doel: dict = Depends(doel_query), actor: str = Depends(
                     "eigenaar_iri": e.get("eigenaar_iri") or ""}
                    for e in view["elementen"] if e.get("lifecycle") not in ("rejected", "vervangen")]
     if not markeringen:
-        return {"bron_iri": view["doel"]["bron_iri"], "diagrammen": [], "los": []}
+        return view, [], [], []
     # Tot de diepte van het diagram: de relaties van de markeringen, dan die van hun buren (ook in een andere bepaling).
     eigen = {m["id"] for m in markeringen}
     rel = await relaties.bij_elementen(eigen)
@@ -379,10 +377,44 @@ async def get_diagrammen(doel: dict = Depends(doel_query), actor: str = Depends(
     def info(kant: dict) -> dict:
         iri = kant.get("eigenaar_iri") or iri_van.get(kant["id"], "")
         return {"waar": iri, "waar_label": _waar_label(iri)}
-    ds = diagram_mod.diagrammen(markeringen, rel, info)
-    # Een markering in deze bepaling die in geen diagram staat, hangt aan geen centrale formulering (`diagram.los`).
+    return view, markeringen, rel, diagram_mod.diagrammen(markeringen, rel, info)
+
+
+async def _sluitendheid(markeringen: list[dict], rel: list[dict], ds: list) -> dict:
+    """De maat per bepaling (skill relaties.md §De maat per bepaling), met de besluiten van de jurist over gaten (open
+    punten *gat in de annotatie* met een rol, over alle werkgebieden). Per gat en besloten gat het open punt erbij."""
+    from . import diagram as diagram_mod
+    from . import open_punt_store
+    punten = await open_punt_store.gatbesluiten({m["id"] for m in markeringen})
+    besloten = {k for k, p in punten.items() if p["status"] != "open"}
+    s = diagram_mod.sluitendheid(markeringen, ds, rel, besloten).model_dump()
+    for lijst in ("gaten", "besloten"):
+        s[lijst] = [{**o, "open_punt": punten.get((o["knoop"], o["rol"]))} for o in s[lijst]]
+    return s
+
+
+@router.get("/diagrammen")
+async def get_diagrammen(doel: dict = Depends(doel_query), actor: str = Depends(actieve_userid)):
+    """Alle 2c-diagrammen van een bepaling (Handleiding §3.4c), met dezelfde keuze als het werkgebiedrapport
+    (`diagram.diagrammen`): één per centrale formulering die niet al in een ander diagram hangt. Voor de tab *Diagram*
+    van het annotatiepaneel. Alleen wat is vastgelegd; `ontbreekt` per diagram is wat de methode nog verwacht,
+    `sluitendheid` de maat van de bepaling."""
+    view, markeringen, rel, ds = await _bepaling_diagrammen(doel)
     return {"bron_iri": view["doel"]["bron_iri"], "diagrammen": [_diagram_json(d, rel) for d in ds],
-            "los": diagram_mod.los(markeringen, ds, rel)}
+            "los": diagram_los(markeringen, rel), "sluitendheid": await _sluitendheid(markeringen, rel, ds)}
+
+
+@router.get("/sluitendheid")
+async def get_sluitendheid(doel: dict = Depends(doel_query), actor: str = Depends(actieve_userid)):
+    """Alleen de maat per bepaling (gaten, losse markeringen, sluitend), voor de annotatiekaart: zonder plaatsing en
+    lijnen. Dezelfde berekening als `sluitendheid` in `/diagrammen`."""
+    view, markeringen, rel, ds = await _bepaling_diagrammen(doel)
+    return {"bron_iri": view["doel"]["bron_iri"], **(await _sluitendheid(markeringen, rel, ds))}
+
+
+def diagram_los(markeringen: list[dict], rel: list[dict]) -> list[dict]:
+    from . import diagram as diagram_mod
+    return diagram_mod.los(markeringen, (), rel)
 
 
 @router.delete("/elementen/{element_id}")

@@ -1385,3 +1385,30 @@ def test_een_ongenummerd_onderdeel_heet_naar_zijn_plaats_niet_naar_de_vindplaats
     assert [_vindplaats(i, nodes) for i in nodes] == ["Artikel 25.3a.1, 1e streepje", "Artikel 25.3a.1, 2e streepje"]
     assert _plek(f"{ouder}%2FTekst%2FOnderdeel._2", {}, "Onderdeel –").label == "Artikel 25.3a.1, 2e streepje"
     assert _plek(ouder, {}, "Voorwaarden standaardbetalingsregeling").label == "Voorwaarden standaardbetalingsregeling"
+
+
+async def test_de_maat_per_bepaling_en_een_besloten_gat(client, graaf, monkeypatch):
+    """Skill relaties.md §De maat per bepaling en §Een gat afhandelen: `/sluitendheid` telt de gaten en losse
+    markeringen van lid 1; een open punt *gat in de annotatie* met die rol telt pas niet meer als de jurist besloot."""
+    from app import annotatie_v2
+
+    monkeypatch.setattr(annotatie_v2, "_resolve_bron", graaf.resolve)
+    wg, ids = await _regel_met_relaties(client)
+    s = (await client.get("/v1/annotatie/sluitendheid", params={"bron_iri": ONE})).json()
+    alfa = ids[(VAR, "Alfa")]
+    assert not s["sluitend"] and s["los"] == []
+    assert (alfa, "waarvan zij een kenmerk is") in {(g["knoop"], g["rol"]) for g in s["gaten"]}
+    assert s == {**(await client.get("/v1/annotatie/diagrammen", params={"bron_iri": ONE})).json()["sluitendheid"],
+                 "bron_iri": s["bron_iri"]}
+    url = f"/v1/werkgebieden/{wg['id']}/open-punten"
+    p = (await client.post(url, json={"inhoud": {"soort": "gat_in_de_annotatie", "vraag": "Waarvan is Alfa een kenmerk?",
+                                                 "hangt_aan": [{"soort": "markering", "id": alfa,
+                                                                "rol": "waarvan zij een kenmerk is"}]}})).json()
+    s = (await client.get("/v1/annotatie/sluitendheid", params={"bron_iri": ONE})).json()
+    gat = next(g for g in s["gaten"] if g["knoop"] == alfa)
+    assert gat["open_punt"]["id"] == p["id"] and gat["open_punt"]["status"] == "open"     # open: telt nog
+    r = await client.post(f"{url}/{p['id']}/besluit", json={"verwachte_revisie": p["revisie"],
+                                                           "motivering": "De wet noemt het object niet."})
+    assert r.status_code == 200, r.text
+    s = (await client.get("/v1/annotatie/sluitendheid", params={"bron_iri": ONE})).json()
+    assert alfa not in {g["knoop"] for g in s["gaten"]} and alfa in {g["knoop"] for g in s["besloten"]}
