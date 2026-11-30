@@ -1181,6 +1181,11 @@
     skos:prefLabel "Operator in de voorwaarde of regel"@nl ;
     jas:codeWaarde "REL_OPERATOR_IN_NESTING" .
 
+<urn:jas-ns:relatieregel:REL_ROL_MEEWERKEND> a jas:Relatieregel ;
+    skos:definition "Een rechtssubject dat zonder voorzetsel het meewerkend voorwerp is ('de ontvanger mededeling te doen') heeft in de rechtsbetrekking de andere rol dan het onderwerp."@nl ;
+    skos:prefLabel "De tegenpartij als meewerkend voorwerp"@nl ;
+    jas:codeWaarde "REL_ROL_MEEWERKEND" .
+
 <urn:jas-ns:relatieregel:REL_ROL_ONDERWERP> a jas:Relatieregel ;
     skos:definition "Binnen een rechtsbetrekking zegt de modaliteit de rol van het onderwerp: rechthebbende bij een bevoegdheid ('kan', 'mag', 'is bevoegd'), plichthebbende bij een plicht ('moet', 'is verplicht'). Bij een rechtsfeit verricht het onderwerp het. Staan beide soorten woorden in de zin, of geen van beide, dan is er geen voorstel."@nl ;
     skos:prefLabel "Rol van het onderwerp"@nl ;
@@ -1814,5 +1819,5 @@
     dcterms:source "docs/wetsanalyse/wetsanalyse-rijk/H2-JAS.md" ;
     skos:prefLabel "Juridisch Analyseschema"@nl ;
     jas:jasVersie "1.0.10" ;
-    jas:vocabulaireVersie "0eccf138c583" .
+    jas:vocabulaireVersie "588718e883c0" .
 
