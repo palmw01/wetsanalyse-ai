@@ -1067,6 +1067,7 @@ export function WerkplekClient({
    *  graaf is een nieuw paneel. */
   function annotatiePaneel(d: NodeDoel) {
     return <NodeAnnotatiePaneel key={nodePaneelSleutel(d, nodeTab, nodeGraaf, nodeExtra)} doel={d}
+      werkgebiedId={demo ? undefined : werkgebiedId}
       extraDoelen={nodeExtra} graaf={nodeGraaf.keten ? { ...nodeGraaf, werkgebiedId } : nodeGraaf}
       // Een knoop uit een ander artikel (meegeopend, of uit de hele kennisgraaf): het paneel op dát
       // artikel; de rest van de kaart, het bereik en de nadruk blijven mee.

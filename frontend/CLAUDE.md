@@ -178,6 +178,12 @@ stand komt uit `lib/herkomst.ts`.
   klik zonder slepen kiest nog steeds. Smaller dan 56rem staat de keuze onder het diagram in één doorlopende
   scroll (`TekstEnLijst smal="doorlopend"`), niet in twee vensters van 45/55. Het diagram volgt de weergave: elke nieuwe
   revisie van een laag (besluit, markering, relatie, heropenen) haalt het opnieuw op bij de api.
+  **De maat per bepaling** (skill relaties.md §De maat per bepaling; api `diagram.sluitendheid`): naast de status in de
+  kop van de annotatie staat `SluitendLabel` (groen *Sluitend*, geel "2 gaten · 1 los"; `useSluitendheid`, faalt stil,
+  opnieuw per revisie). Bovenaan de tab Diagram staat het blok *Samenhang van de bepaling* (`SluitendBlok`): de gaten met
+  hun open punt, en in een werkgebied per gat *Niet in deze tekst…*: een open punt *gat in de annotatie* met de rol,
+  meteen besloten met de reden (`gatPuntInhoud`); daarna telt het gat niet meer. Een relatie leggen gaat in het diagram
+  (*Nog niet vastgelegd*), losse markeringen in het blok *Hangt aan geen centrale formulering*.
 
 **Eén ingang, één venster, één Vraag Lex** (ontdubbelen PR 1–5, besluit gebruiker 10 nov 2026, naar het voorbeeld van
 Claude: een citaat in de tekst, één kaart per object, en het object opent in één paneel):
