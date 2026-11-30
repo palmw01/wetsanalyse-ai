@@ -556,22 +556,33 @@ def artikelen_per_regeling() -> str:
 }} GROUP BY ?regeling ORDER BY ?regeling LIMIT 201"""
 
 
+#: De tellingen van `/graaf`, elk een subquery. De registers van de lagen en de kaders schrijft de api; zolang er geen laag
+#: of werkgebied is, bestaan ze niet, en dan weigert de GraphDB-MCP elke query die hun IRI noemt ("not used in the data").
+GRAAFSTAND = {
+    "regelingen": f'SELECT (COUNT(DISTINCT ?r) AS ?regelingen) WHERE {{ ?r a bwb:Regeling . FILTER(STRSTARTS(STR(?r), "{NS}")) }}',
+    "artikelen": ("SELECT (COUNT(DISTINCT ?artikel) AS ?artikelen) WHERE {\n"
+                  f'       ?artikel a bwb:Artikel . FILTER(STRSTARTS(STR(?artikel), "{NS}")) {VERVALLEN_UIT} }}'),
+    "vervallen": ("SELECT (COUNT(DISTINCT ?artikel) AS ?vervallen) WHERE {\n"
+                  f'       ?artikel a bwb:Artikel ; bwb:status "vervallen" . FILTER(STRSTARTS(STR(?artikel), "{NS}")) }}'),
+    "lagen": ("SELECT (COUNT(DISTINCT ?laag) AS ?lagen) WHERE {\n"
+              "       GRAPH <urn:jas:graph:register:v2> { ?laag <urn:jas-ns:inGraaf> ?g } }"),
+    "kaders": ("SELECT (COUNT(DISTINCT ?kader) AS ?kaders) WHERE {\n"
+               "       GRAPH <urn:wa:graph:register:begrippen> { ?kader <urn:wa-ns:inGraaf> ?k } }"),
+}
+
+
 def graafstand() -> str:
     """De stand van de graaf voor `/graaf`: regelingen, artikelen (zonder de vervallen, die apart), de JAS-annotatielagen (register
     `urn:jas:graph:register:v2`, door de api geprojecteerd) en de begrippenkaders per werkgebied (register
     `urn:wa:graph:register:begrippen`). Eén rij; elke telling is een eigen subquery, zodat ze elkaar niet
-    vermenigvuldigen."""
-    return PREFIXES + f"""SELECT ?regelingen ?artikelen ?vervallen ?lagen ?kaders WHERE {{
-  {{ SELECT (COUNT(DISTINCT ?r) AS ?regelingen) WHERE {{ ?r a bwb:Regeling . FILTER(STRSTARTS(STR(?r), "{NS}")) }} }}
-  {{ SELECT (COUNT(DISTINCT ?artikel) AS ?artikelen) WHERE {{
-       ?artikel a bwb:Artikel . FILTER(STRSTARTS(STR(?artikel), "{NS}")) {VERVALLEN_UIT} }} }}
-  {{ SELECT (COUNT(DISTINCT ?artikel) AS ?vervallen) WHERE {{
-       ?artikel a bwb:Artikel ; bwb:status "vervallen" . FILTER(STRSTARTS(STR(?artikel), "{NS}")) }} }}
-  {{ SELECT (COUNT(DISTINCT ?laag) AS ?lagen) WHERE {{
-       GRAPH <urn:jas:graph:register:v2> {{ ?laag <urn:jas-ns:inGraaf> ?g }} }} }}
-  {{ SELECT (COUNT(DISTINCT ?kader) AS ?kaders) WHERE {{
-       GRAPH <urn:wa:graph:register:begrippen> {{ ?kader <urn:wa-ns:inGraaf> ?k }} }} }}
-}} LIMIT 1"""
+    vermenigvuldigen. Weigert de graaf hem, dan telt `graafstand_telling` elke telling apart."""
+    delen = "\n".join(f"  {{ {sub} }}" for sub in GRAAFSTAND.values())
+    return PREFIXES + f"SELECT {' '.join('?' + n for n in GRAAFSTAND)} WHERE {{\n{delen}\n}} LIMIT 1"
+
+
+def graafstand_telling(naam: str) -> str:
+    """Eén telling uit `GRAAFSTAND`, als eigen query."""
+    return PREFIXES + f"SELECT ?{naam} WHERE {{ {{ {GRAAFSTAND[naam]} }} }} LIMIT 1"
 
 
 def soort_van_regelingen(bwb_ids: list[str]) -> str:

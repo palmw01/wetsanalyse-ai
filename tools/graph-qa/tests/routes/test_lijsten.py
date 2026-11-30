@@ -215,3 +215,34 @@ def test_zonder_graaf_een_vaste_zin_en_geen_model():
     assert not [e for e in events if e["type"] == "lijst"], "geen halve lijst"
     tekst = "".join(e["content"] for e in events if e["type"] == "token")
     assert "kon ik nu niet ophalen" in tekst
+
+
+class _GraafZonderKaders(Graaf):
+    """Zonder werkgebied bestaat het begrippenregister niet, en de GraphDB-MCP weigert elke query die het noemt
+    (acceptatie, 30 nov 2026: `/graaf` toonde toen overal 0)."""
+
+    def __init__(self, kapot: str = "") -> None:
+        super().__init__()
+        self.kapot = kapot
+
+    def _antwoord(self, q: str) -> str:
+        if "urn:wa:graph:register:begrippen" in q:
+            return "The following IRIs are not used in the data stored in GraphDB: urn:wa:graph:register:begrippen"
+        if self.kapot and f"?{self.kapot}" in q:
+            return "Error: timeout"
+        for naam, waarde in (("regelingen", "22"), ("artikelen", "4321"), ("vervallen", "654"), ("lagen", "17")):
+            if f"SELECT ?{naam} WHERE" in q:
+                return _tsv([naam], [[waarde]])
+        return ""
+
+
+def test_zonder_begrippenregister_telt_de_graaf_per_telling():
+    lijst = lijsten.bouw(Bouw(graph=_GraafZonderKaders()), {}, "graaf", vandaag=VANDAAG)
+    assert [(r.id, r.waarden["aantal"]) for r in lijst.rijen] == [
+        ("regelingen", 22), ("artikelen", 4321), ("vervallen", 654), ("lagen", 17), ("kaders", 0)]
+
+
+def test_een_andere_fout_is_onbekend_en_geen_stille_nul():
+    lijst = lijsten.bouw(Bouw(graph=_GraafZonderKaders(kapot="lagen")), {}, "graaf", vandaag=VANDAAG)
+    per = {r.id: r.waarden["aantal"] for r in lijst.rijen}
+    assert per["lagen"] == lijsten.ONBEKEND and per["regelingen"] == 22 and per["kaders"] == 0

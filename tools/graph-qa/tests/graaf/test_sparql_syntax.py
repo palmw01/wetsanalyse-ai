@@ -56,6 +56,7 @@ GEVALLEN: list[tuple[str, str]] = [
     ("regelingen_overzicht", q.regelingen_overzicht()),
     ("artikelen_per_regeling", q.artikelen_per_regeling()),
     ("graafstand", q.graafstand()),
+    *((f"graafstand_telling+{n}", q.graafstand_telling(n)) for n in q.GRAAFSTAND),
     ("soort_van_regelingen", q.soort_van_regelingen(["BWBR0004770", "BWBR0024096"])),
     ("get_artikel", q.get_artikel(IW, "36")),
     ("get_lid", q.get_lid(IW, "2", "1")),
