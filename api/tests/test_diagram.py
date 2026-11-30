@@ -61,7 +61,7 @@ def test_een_voorwaarde_hoort_bij_haar_drager_en_elke_wortel_krijgt_een_diagram(
     assert ds[1].ontbreekt == ["invoer", "variabele en variabelewaarde “tekst van uit”: waarvan zij een kenmerk is",
                                "voorwaarde “tekst van los”: de drager waarvoor zij geldt",
                                "voorwaarde “tekst van los”: wat zij toetst"]
-    assert diagram.los([RB, ONTV, AANSLAG, VW, AR, UIT, LOS, KAAL], ds) == [
+    assert diagram.los([RB, ONTV, AANSLAG, VW, AR, UIT, LOS, KAAL], ds, relaties) == [
         {"id": "kaal", "klasse": "Voorwaarde", "tekst": "tekst van kaal", "nr": 8}]
 
 
@@ -323,7 +323,7 @@ def test_voorbeeld_1_een_diagram_rond_het_rechtsfeit_met_de_regel_erin():
     assert ds[0].ontbreekt == ["de rechtsbetrekking die het creëert, wijzigt of beëindigt"]
     assert [(o.rol, o.altijd) for o in ds[0].open] == [
         ("de rechtsbetrekking die het creëert, wijzigt of beëindigt", True), ("wie het verricht (bij een handeling)", False)]
-    assert diagram.los(alle, ds) == []
+    assert diagram.los(alle, ds, relaties) == []
     # Zonder R01–R04 (de tijd bij de regel, zoals vóór relatieregels v13): twee diagrammen, het rechtsfeit alleen.
     oud = diagram.diagrammen(alle, [_r(ar, termijn, "tijd"), *skelet])
     assert [d.centraal for d in oud] == ["E01", "E24"] and len(oud[0].knopen) == 1
@@ -370,3 +370,24 @@ def test_een_variabelewaarde_vraagt_haar_variabele_en_geen_kenmerk():
     assert [v["rol"] for v in diagram.verwacht_bij("Variabele en variabelewaarde")] == ["waarvan zij een kenmerk is"]
     d = diagram.bouw(AR, [_r(AR, waarde, "uitvoer")])
     assert "variabele en variabelewaarde “tekst van w”: de variabele waarvan zij een waarde is" in d.ontbreekt
+
+
+def test_de_maat_per_bepaling_telt_gaten_en_losse_markeringen_en_een_besluit_sluit_een_gat():
+    """Skill relaties.md §De maat per bepaling en §Een gat afhandelen: gaten zijn wat de bron altijd verwacht en niet is
+    vastgelegd; los is zonder relatie (en geen rechtsbetrekking, rechtsfeit of afleidingsregel); een besloten gat telt
+    niet; wat je nagaat ook niet. Een gat bij een knoop in een andere bepaling hoort bij die bepaling."""
+    rf, tijd, ro = _m("rf", "Rechtsfeit", 1), _m("t", "Tijdsaanduiding", 2), _m("ro", "Rechtsobject", 3)
+    losse = _m("v", "Variabele en variabelewaarde", 4)
+    relaties = [_r(rf, tijd, "tijd"), _r(rf, ro, "voorwerp")]
+    alle = [rf, tijd, ro, losse]
+    ds = diagram.diagrammen(alle, relaties)
+    s = diagram.sluitendheid(alle, ds, relaties)
+    assert not s.sluitend and [(o.knoop, o.rol) for o in s.gaten] == [
+        ("rf", "de rechtsbetrekking die het creëert, wijzigt of beëindigt")]
+    assert [m["id"] for m in s.los] == ["v"] and s.na_te_gaan == 1 and (s.markeringen, s.verbonden) == (4, 3)
+    besloten = diagram.sluitendheid([rf, tijd, ro], ds, relaties,
+                                    {("rf", "de rechtsbetrekking die het creëert, wijzigt of beëindigt")})
+    assert besloten.sluitend and [o.knoop for o in besloten.besloten] == ["rf"]
+    # Een rechtsfeit zonder relaties is niet los (het is een leeg diagram), een voorwaarde zonder relaties wel.
+    alleen = diagram.sluitendheid([rf, _m("vw", "Voorwaarde", 5)], diagram.diagrammen([rf], []), [])
+    assert [m["id"] for m in alleen.los] == ["vw"] and {o.rol for o in alleen.gaten} >= {"voorwerp", "tijdstip of periode"}

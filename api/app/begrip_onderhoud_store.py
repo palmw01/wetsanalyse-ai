@@ -22,7 +22,8 @@ blijft.*
   `gekoppeld` (aan een geaccordeerd begrip), `bij_drager` (een voorwaarde die aan haar drager hangt) of
   `buiten_behandeling` (bewust, met reden), plus `nieuw_sinds_run` voor wat de laatste klare begrippenrun niet zag.
   Per element staat wat de methode verwacht (`verwacht`, uit `jas_begripverwachting`: een begrip, een omschrijving of
-  een definitie), en `zonder_samenhang` als het geen relatie (ADR-011) heeft en zelf geen centrale klasse is: dat is
+  een definitie), en `zonder_samenhang` als het geen geldende methodische relatie (ADR-011) heeft en zelf geen centrale
+  klasse is (`diagram.is_los`, dezelfde regel als het diagram en de maat per bepaling): dat is
   een vraag ("hoort deze erbij?", M02 §3.4.2c), geen stand. De totalen staan er ook per klasse.
 """
 from __future__ import annotations
@@ -34,7 +35,7 @@ from fastapi import HTTPException
 from bronmodel import tekst_hash
 from sqlalchemy import insert, select, update
 
-from . import annotatie_v2_relaties, begrip_relatie_store, begrip_store, begrippen_run_store, db, jas_relaties
+from . import annotatie_v2_relaties, begrip_relatie_store, begrip_store, begrippen_run_store, db, diagram
 from .jas_begripverwachting import verwacht as verwachting_van
 from .jas_klassen import JAS_KLASSEN_VOLGORDE
 from .annotatie_v2_contracts import BEOORDEELD, is_vervangen
@@ -431,8 +432,9 @@ async def dekking(werkgebied: dict, resolve: Resolver) -> dict:
             per_element.setdefault(k["element_id"], []).append(k)
     relaties = await annotatie_v2_relaties.bij_elementen({e["id"] for e in inv["elementen"]}) \
         if inv["elementen"] else []
-    met_relatie, aan_drager = _samenhang(relaties)
-    centraal = set(jas_relaties.CENTRALE_KLASSEN)
+    _, aan_drager = _samenhang(relaties)
+    # Eén definitie met het diagram en de maat per bepaling (`diagram.is_los`, skill relaties.md §De maat per bepaling).
+    verbonden = diagram.verbonden(relaties)
     elementen, totalen = [], dict.fromkeys(STANDEN, 0)
     per_klasse: dict[str, dict[str, int]] = {}
     for e in inv["elementen"]:
@@ -456,7 +458,7 @@ async def dekking(werkgebied: dict, resolve: Resolver) -> dict:
         per_klasse.setdefault(klasse, dict.fromkeys(STANDEN, 0))[stand] += 1
         elementen.append({"element_id": e["id"], "tekst": e.get("tekst", ""), "klasse": klasse,
                           "rol": e["rol"], "stand": stand, "verwacht": verwacht,
-                          "zonder_samenhang": klasse not in centraal and e["id"] not in met_relatie,
+                          "zonder_samenhang": diagram.is_los(klasse, e["id"], verbonden),
                           "begrippen": [{"begrip_id": i, "naam": n, "rol": r} for i, n, r in begrippen],
                           "buiten_behandeling": besluiten.get(e["id"]),
                           "nieuw_sinds_run": gezien is not None and e["id"] not in gezien})
