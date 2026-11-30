@@ -127,7 +127,39 @@ def lees(bron: Path = BRON) -> dict:
         "impliciet_toegestaan": data["impliciet_toegestaan"],
         "kardinaliteit": data["kardinaliteit"],
         "verbijzonderingen": data["verbijzonderingen"],
+        "verwacht": _verwacht(data, typen),
     }
+
+
+#: De velden van een verwachte relatie (`verwacht` in de catalogus), met hun standaard.
+VERWACHT_VELDEN = {"rol": "", "typen": [], "richting": "", "subtypen": [], "altijd": True, "bron": []}
+
+
+def _verwacht(data: dict, typen: dict) -> dict:
+    """Wat de methode per klasse aan relaties verwacht (wanneer een diagram sluitend is), aangevuld tot alle velden en
+    getoetst tegen de typen: elk type bestaat en de klasse staat aan de kant die de richting noemt (`in`: zij is de
+    naar-kant). Een fout hier is een fout in de skill, dus het script weigert."""
+    uit = {}
+    for klasse, lijst in data.get("verwacht", {}).items():
+        rijen = []
+        for v in lijst:
+            onbekend = set(v) - set(VERWACHT_VELDEN)
+            if onbekend:
+                raise ValueError(f"onbekend veld in verwacht bij {klasse}: {sorted(onbekend)}")
+            rij = {veld: v.get(veld, standaard) for veld, standaard in VERWACHT_VELDEN.items()}
+            if rij["richting"] not in ("in", "uit") or not rij["typen"] or not rij["rol"]:
+                raise ValueError(f"verwacht bij {klasse}: rol, typen en richting (in/uit) zijn verplicht")
+            kant = "naar" if rij["richting"] == "in" else "van"
+            for code in rij["typen"]:
+                t = typen.get(code)
+                if t is None:
+                    raise ValueError(f"verwacht bij {klasse}: onbekend type {code!r}")
+                klassen = set(t[kant]) | {p[kant] for p in t["paren"]}
+                if klasse not in klassen:
+                    raise ValueError(f"verwacht bij {klasse}: {code} heeft {klasse} niet aan de kant {kant}")
+            rijen.append(rij)
+        uit[klasse] = rijen
+    return uit
 
 
 def api_bron(catalogus: dict) -> str:
@@ -145,7 +177,9 @@ def api_bron(catalogus: dict) -> str:
                    "De klassen van een impliciete partij (besluit gebruiker, 7 nov 2026).")
             + blok("VERBIJZONDERINGEN", catalogus["verbijzonderingen"],
                    "klasse → subtype → de klasse die zij verbijzondert en haar subtype daar (H2:107, M01 h.4 §12).")
-            + blok("KARDINALITEIT", catalogus["kardinaliteit"], "Diagnostisch, nooit in het schrijfpad.").rstrip("\n")
+            + blok("KARDINALITEIT", catalogus["kardinaliteit"], "Diagnostisch, nooit in het schrijfpad.")
+            + blok("VERWACHT", catalogus["verwacht"],
+                   "klasse → wat de methode aan relaties verwacht (wanneer een diagram sluitend is; relaties.md).").rstrip("\n")
             + "\n" + _API_FUNCTIES)
 
 
@@ -167,7 +201,11 @@ def frontend_bron(catalogus: dict) -> str:
             f"export const IMPLICIET_TOEGESTAAN: readonly string[] = {j(catalogus['impliciet_toegestaan'])};\n\n"
             "/** klasse → subtype → de klasse die zij verbijzondert en haar subtype daar (H2:107, M01 h.4 §12). */\n"
             "export const VERBIJZONDERINGEN: Record<string, Record<string, { klasse: string; subtype: string; bron: readonly string[] }>> = "
-            f"{j(catalogus['verbijzonderingen'])};\n"
+            f"{j(catalogus['verbijzonderingen'])};\n\n"
+            "export type VerwachteRelatie = { rol: string; typen: readonly string[]; richting: \"in\" | \"uit\"; "
+            "subtypen: readonly string[]; altijd: boolean; bron: readonly string[] };\n\n"
+            "/** klasse → wat de methode aan relaties verwacht (wanneer een diagram sluitend is; relaties.md). */\n"
+            f"export const VERWACHT: Record<string, readonly VerwachteRelatie[]> = {j(catalogus['verwacht'])};\n"
             + _TS_FUNCTIES)
 
 
