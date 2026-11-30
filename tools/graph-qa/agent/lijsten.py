@@ -39,6 +39,10 @@ def _regelingen(b, state) -> tuple[list[Kenmerk], list[LijstRij], str]:
     rijen = parse_select(b.graph.sparql(queries.regelingen_overzicht()))
     artikelen = {r["regeling"]: int(r.get("artikelen") or 0)
                  for r in parse_select(b.graph.sparql(queries.artikelen_per_regeling()))}
+    # Een regeling zonder artikelen (een beleidsregel als circulaire) telt haar paragrafen, anders lijkt ze leeg.
+    paragrafen = ({r["regeling"]: int(r.get("paragrafen") or 0)
+                   for r in parse_select(b.graph.sparql(queries.paragrafen_per_regeling()))}
+                  if any(artikelen.get(r["regeling"], 0) == 0 for r in rijen) else {})
     uit: list[LijstRij] = []
     for r in rijen:
         iri = r["regeling"]
@@ -46,15 +50,23 @@ def _regelingen(b, state) -> tuple[list[Kenmerk], list[LijstRij], str]:
         afk = [a for a in (r.get("afkortingen") or "").split(" | ") if a]
         vanaf, tot = _datum(r.get("vanaf", "")), _datum(r.get("tot", ""))
         geldig = f"{vanaf} t/m {tot}" if vanaf and tot and not tot.startswith("9999") else vanaf
+        n_art = artikelen.get(iri, 0)
+        n_par = paragrafen.get(iri, 0) if n_art == 0 else 0
         uit.append(LijstRij(
             id=bwb, titel=r.get("citeertitel") or r.get("opschrift") or bwb, sub=", ".join(afk),
-            waarden={k: v for k, v in {"bwb_id": bwb, "soort": r.get("soort", ""), "artikelen": artikelen.get(iri, 0),
-                                        "geldig": geldig}.items() if v != ""},
+            waarden={k: v for k, v in {"bwb_id": bwb, "soort": r.get("soort", ""), "artikelen": n_art,
+                                        "paragrafen": n_par or "", "geldig": geldig}.items() if v != ""},
             doel=RijDoel(soort="bron", id=iri)))
     kenmerken = [Kenmerk(sleutel="bwb_id", label="BWB-id"), Kenmerk(sleutel="soort", label="Soort"),
-                 Kenmerk(sleutel="artikelen", label="Artikelen"), Kenmerk(sleutel="geldig", label="Geldende versie vanaf")]
-    return kenmerken, uit, ("De geldende versie is de toestand die de importer heeft opgehaald. Vervallen artikelen "
-                            "tellen niet mee.")
+                 Kenmerk(sleutel="artikelen", label="Artikelen")]
+    if any("paragrafen" in r.waarden for r in uit):
+        kenmerken.append(Kenmerk(sleutel="paragrafen", label="Paragrafen"))
+    kenmerken.append(Kenmerk(sleutel="geldig", label="Geldende versie vanaf"))
+    toelichting = "De geldende versie is de toestand die de importer heeft opgehaald. Vervallen artikelen tellen niet mee."
+    if len(kenmerken) == 5:
+        toelichting += (" Een regeling zonder artikelen, zoals een beleidsregel in de vorm van een circulaire, is "
+                        "ingedeeld in paragrafen; die staan in de kolom Paragrafen.")
+    return kenmerken, uit, toelichting
 
 
 def _klassen(b, state) -> tuple[list[Kenmerk], list[LijstRij], str]:
