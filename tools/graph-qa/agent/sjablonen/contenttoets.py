@@ -217,8 +217,16 @@ def kanttekening_j4(citaat: str, content: str, bronnen: list[ToetsBron]) -> str:
     return " ".join(zinnen)
 
 
+#: De toelichting bij een bewering waarvan de passage niet letterlijk in de gelezen tekst stond.
+NIET_TERUGGEVONDEN = ("Lex vond deze bewering {oordeel}, maar de passage die het daarvoor aanwees, stond niet letterlijk in "
+                      "de gelezen wet- en regelgeving. Zonder passage is de bewering niet getoetst: lees de bron zelf na.")
+
+ZONDER_PASSAGE = ("Lex vond deze bewering {oordeel}, maar wees er geen passage uit de wet- en regelgeving voor aan. Zonder "
+                  "passage is de bewering niet getoetst: lees de bron zelf na.")
+
+
 def _bevinding(i: int, x: dict[str, Any], content: str, rijen: dict[str, dict[str, Any]], trace: Trace,
-               fouten: list[str]) -> Toetsbevinding | None:
+               fouten: list[str], omgezet: list[str] | None = None) -> Toetsbevinding | None:
     citaat = str(x.get("citaat") or "").strip()
     oordeel = str(x.get("oordeel") or "")
     criterium = str(x.get("criterium") or "")
@@ -237,10 +245,21 @@ def _bevinding(i: int, x: dict[str, Any], content: str, rijen: dict[str, dict[st
     eigen: list[str] = []
     bronnen = _bronnen(x.get("bron"), rijen, trace, eigen) if oordeel in MET_BRON else []
     if oordeel in MET_BRON and not bronnen:
-        fouten.append(f"{naam}: {OORDEEL_LABEL[oordeel].lower()} rust op een passage uit de bron, en die is niet te tonen"
-                      + (" (" + "; ".join(eigen) + ")" if eigen else "")
-                      + ". Wijs een passage aan uit wat je las, of kies niet_in_de_bron")
-        return None
+        if any("niet in de kennisgraaf" in e for e in eigen):
+            fouten.append(f"{naam}: {OORDEEL_LABEL[oordeel].lower()} rust op een passage uit de bron, en die is niet te "
+                          "tonen (" + "; ".join(eigen) + "). Wijs een passage aan uit wat je las, of kies niet_in_de_bron")
+            return None
+        # De passage stond niet letterlijk in wat Lex las. Zonder passage geen oordeel over juistheid: de bewering staat
+        # er als *niet in de bron*, met wat Lex dacht apart (acceptatie 30 nov 2026: in twee runs viel een bevinding
+        # zo weg, en de redacteur zag niet dat die zin getoetst was).
+        if omgezet is not None:
+            omgezet.append(naam)
+        gedacht = _lex(x.get("toelichting"), trace)
+        return Toetsbevinding(nr=0, citaat=content[plek[0]:plek[1]], begin=plek[0], eind=plek[1],
+                              oordeel="niet_in_de_bron", criterium="", bronnen=[],
+                              toelichting=(NIET_TERUGGEVONDEN if x.get("bron") else ZONDER_PASSAGE).format(
+                                  oordeel=OORDEEL_LABEL[oordeel].lower()),
+                              twijfel=f"Lex dacht: {gedacht}" if gedacht else "", voorstel="")
     twijfel = _lex(x.get("twijfel"), trace)
     if oordeel == "juist" and (kant := kanttekening_j4(content[plek[0]:plek[1]], content, bronnen)):
         twijfel = f"{twijfel} {kant}".strip()
@@ -423,9 +442,12 @@ def voor_redacteur(regels: Any, nummers: dict[int, int]) -> list[str]:
     return sorted(uit, key=lambda r: int(m.group(1)) if (m := _VERWIJZING.search(r)) else MAX_BEVINDINGEN + 1)
 
 
-def meld_weggevallen(fouten: list[str]) -> None:
+def meld_weggevallen(fouten: list[str], omgezet: list[str] = ()) -> None:
     """Zet per weggevallen bevinding de reden in het denkproces (welk citaat, welke bronpassage), zodat de jurist en de
-    meting zien waarom het rapport er een minder toont. De logregel telt alleen: de reden draagt tekst uit de content."""
+    meting zien waarom het rapport er een minder toont. De logregel telt alleen: de reden draagt tekst uit de content.
+    Een bevinding die als *niet in de bron* bleef staan (`omgezet`), telt apart."""
+    if omgezet:
+        logger.info("contenttoets: passage niet teruggevonden", extra={"categorie": "functioneel", "aantal": len(omgezet)})
     if not fouten:
         return
     from ..narratie import _stap
@@ -456,8 +478,13 @@ def vul(invoer: dict[str, Any], trace: Trace) -> Antwoord:
                         code="geen_bevinding")
     rijen, fouten = bron_rijen(trace), []
     # Per bevinding het nummer zoals het model haar aanwees (1 = de eerste in zijn lijst), voor `voor_redacteur`.
+    omgezet: list[str] = []
     getoond = [(i + 1, b) for i, x in enumerate(aanwijzingen[:MAX_BEVINDINGEN])
-               if (b := _bevinding(i, x, content, rijen, trace, fouten))]
+               if (b := _bevinding(i, x, content, rijen, trace, fouten, omgezet))]
+    # Een regel voor de redacteur bij een omgezette bevinding valt weg: die rustte op het oordeel zonder passage.
+    zonder_passage = {i + 1 for i, x in enumerate(aanwijzingen[:MAX_BEVINDINGEN])
+                      if str(x.get("oordeel") or "") in MET_BRON
+                      and any(n.startswith(f"bevinding {i + 1}") for n in omgezet)}
     if not getoond:
         raise Onvulbaar("Niets te tonen. " + "; ".join(fouten) + ". Rond daarna opnieuw af.", code="niets_te_tonen")
     # In de volgorde van de content, één bevinding per plek, genummerd zoals de redacteur ze leest.
@@ -465,7 +492,7 @@ def vul(invoer: dict[str, Any], trace: Trace) -> Antwoord:
     nr_van_plek = {p: n for n, p in enumerate(plekken, 1)}
     uniek = {(b.begin, b.eind): b for _, b in sorted(getoond, key=lambda x: (x[1].begin, x[1].eind))}
     bevindingen = [b.model_copy(update={"nr": nr_van_plek[p]}) for p, b in uniek.items()]
-    nummers = {eigen: nr_van_plek[(b.begin, b.eind)] for eigen, b in getoond}
+    nummers = {eigen: nr_van_plek[(b.begin, b.eind)] for eigen, b in getoond if eigen not in zonder_passage}
     ontbreekt: list[ToetsOntbreekt] = []
     for o in invoer.get("ontbreekt") or []:
         if not isinstance(o, dict) or not (wat := _lex(o.get("wat"), trace)):
@@ -491,6 +518,6 @@ def vul(invoer: dict[str, Any], trace: Trace) -> Antwoord:
     if fouten:
         blokken.append(Leemte(tekst=f"{len(fouten)} {'bevinding is' if len(fouten) == 1 else 'bevindingen zijn'} niet "
                                     "getoond: het citaat of de bronpassage was niet letterlijk te vinden."))
-    meld_weggevallen(fouten)
+    meld_weggevallen(fouten, omgezet)
     doelen = {br.vindplaats.iri: br.vindplaats for b in [*bevindingen, *ontbreekt] for br in b.bronnen}
     return Antwoord(sjabloon="contenttoets", blokken=blokken, doelen=list(doelen.values()))
