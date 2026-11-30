@@ -1099,6 +1099,10 @@
     }
   },
   "relatie": {
+    "REL_ENIGE_KANDIDAAT": {
+      "naam": "De enige passende kandidaat",
+      "uitleg": "Een verband dat de methode altijd verwacht (voorwerp, de drager van een voorwaarde, invoer) en dat geen andere regel legde, met precies één passende markering binnen de formulering."
+    },
     "REL_INVOER_FUNCTIE": {
       "naam": "Invoer van de berekening",
       "uitleg": "De afleidingsregel noemt waaruit ze rekent ('… als er maanden overblijven'); de waarden op die plek binnen de regel zijn haar invoer, in de volgorde van de tekst. Een rechtsobject binnen een waarde is geen invoer."
@@ -1282,5 +1286,5 @@
       "uitleg": "Waarschuwing: hetzelfde fragment kreeg twee klassen."
     }
   },
-  "vocabulaire_versie": "75955e8c9014"
+  "vocabulaire_versie": "0eccf138c583"
 }

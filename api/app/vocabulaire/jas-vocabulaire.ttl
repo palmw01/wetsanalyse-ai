@@ -1141,6 +1141,11 @@
     jas:naarKlasse <urn:jas-ns:klasse:Rechtsbetrekking> ;
     jas:vanKlasse <urn:jas-ns:klasse:Rechtsfeit> .
 
+<urn:jas-ns:relatieregel:REL_ENIGE_KANDIDAAT> a jas:Relatieregel ;
+    skos:definition "Een verband dat de methode altijd verwacht (voorwerp, de drager van een voorwaarde, invoer) en dat geen andere regel legde, met precies één passende markering binnen de formulering."@nl ;
+    skos:prefLabel "De enige passende kandidaat"@nl ;
+    jas:codeWaarde "REL_ENIGE_KANDIDAAT" .
+
 <urn:jas-ns:relatieregel:REL_INVOER_FUNCTIE> a jas:Relatieregel ;
     skos:definition "De afleidingsregel noemt waaruit ze rekent ('… als er maanden overblijven'); de waarden op die plek binnen de regel zijn haar invoer, in de volgorde van de tekst. Een rechtsobject binnen een waarde is geen invoer."@nl ;
     skos:prefLabel "Invoer van de berekening"@nl ;
@@ -1809,5 +1814,5 @@
     dcterms:source "docs/wetsanalyse/wetsanalyse-rijk/H2-JAS.md" ;
     skos:prefLabel "Juridisch Analyseschema"@nl ;
     jas:jasVersie "1.0.10" ;
-    jas:vocabulaireVersie "75955e8c9014" .
+    jas:vocabulaireVersie "0eccf138c583" .
 
