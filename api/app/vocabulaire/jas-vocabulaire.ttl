@@ -1211,6 +1211,11 @@
     skos:prefLabel "Voorwaarde bij het hoofdpredicaat"@nl ;
     jas:codeWaarde "REL_VOORWAARDE_AANHECHTING" .
 
+<urn:jas-ns:relatieregel:REL_VOORWAARDE_ANTECEDENT> a jas:Relatieregel ;
+    skos:definition "Een voorwaarde in de vorm van een beperkende bijzin ('een aanslag waarvan het aanslagbiljet …') stelt een eis aan het rechtssubject of rechtsobject waarmee zij begint."@nl ;
+    skos:prefLabel "Voorwaarde bij het antecedent"@nl ;
+    jas:codeWaarde "REL_VOORWAARDE_ANTECEDENT" .
+
 <urn:jas-ns:relatieregel:REL_VOORWERP_ZINSDEEL> a jas:Relatieregel ;
     skos:definition "Het rechtsobject dat het lijdend voorwerp draagt, of in een lijdende of naamwoordelijke zin het onderwerp ('Winstaandeel wordt geheven', 'is een aanslag invorderbaar'), is het voorwerp van de rechtsbetrekking of het rechtsfeit."@nl ;
     skos:prefLabel "Voorwerp uit het zinsdeel"@nl ;
@@ -1804,5 +1809,5 @@
     dcterms:source "docs/wetsanalyse/wetsanalyse-rijk/H2-JAS.md" ;
     skos:prefLabel "Juridisch Analyseschema"@nl ;
     jas:jasVersie "1.0.10" ;
-    jas:vocabulaireVersie "7911b2238438" .
+    jas:vocabulaireVersie "75955e8c9014" .
 

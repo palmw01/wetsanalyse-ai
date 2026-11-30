@@ -1155,6 +1155,10 @@
       "naam": "Voorwaarde bij het hoofdpredicaat",
       "uitleg": "Een voorwaardelijke bijzin ('indien', 'als', 'tenzij' …) hangt in de zinsontleding aan het hoofdpredicaat; de rechtsbetrekking of afleidingsregel die dat predicaat draagt, geldt onder die voorwaarde. Dragen een rechtsbetrekking en een afleidingsregel het samen, dan allebei."
     },
+    "REL_VOORWAARDE_ANTECEDENT": {
+      "naam": "Voorwaarde bij het antecedent",
+      "uitleg": "Een voorwaarde in de vorm van een beperkende bijzin ('een aanslag waarvan het aanslagbiljet …') stelt een eis aan het rechtssubject of rechtsobject waarmee zij begint."
+    },
     "REL_VOORWERP_ZINSDEEL": {
       "naam": "Voorwerp uit het zinsdeel",
       "uitleg": "Het rechtsobject dat het lijdend voorwerp draagt, of in een lijdende of naamwoordelijke zin het onderwerp ('Winstaandeel wordt geheven', 'is een aanslag invorderbaar'), is het voorwerp van de rechtsbetrekking of het rechtsfeit."
@@ -1278,5 +1282,5 @@
       "uitleg": "Waarschuwing: hetzelfde fragment kreeg twee klassen."
     }
   },
-  "vocabulaire_versie": "7911b2238438"
+  "vocabulaire_versie": "75955e8c9014"
 }

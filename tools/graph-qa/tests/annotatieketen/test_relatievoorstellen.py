@@ -842,6 +842,58 @@ def kenmerk_gezegde_overlap(parser):
     assert not [r for r in z.voorstel() if r["type"] == "kenmerk"]
 
 
+
+# --- 11. voorwaarde bij het antecedent (diagram sluitend, Iw 1990 art. 9 lid 7) ----------------------------------------
+
+LID7 = ("In afwijking van het eerste lid is een voorlopige aanslag waarvan het aanslagbiljet een dagtekening heeft die "
+        "ligt voor het jaar waarover deze is vastgesteld, invorderbaar in zoveel gelijke termijnen als er maanden van het "
+        "jaar zijn.")
+LID7_VW = "een voorlopige aanslag waarvan het aanslagbiljet een dagtekening heeft die ligt voor het jaar waarover deze is vastgesteld"
+
+
+def voorwaarde_antecedent_positief():
+    z = Zin(LID7)
+    z.markeer(LID7_VW, VW)
+    z.markeer("een voorlopige aanslag", RO)
+    assert {r for r in kort(z.voorstel()) if r[0] == "voorwaarde"} == {("voorwaarde", "een voorlopige aanslag", LID7_VW, None)}
+
+
+def voorwaarde_antecedent_negatief():
+    # Geen betrekkelijk voornaamwoord na het rechtsobject: geen beperkende bijzin, geen relatie.
+    tekst = "Indien de aanslag is vastgesteld, is zij invorderbaar."
+    z = Zin(tekst)
+    z.markeer("Indien de aanslag is vastgesteld", VW)
+    z.markeer("de aanslag", RO)
+    assert not [r for r in z.voorstel() if r["spoor"]["regel"] == R.REL_VOORWAARDE_ANTECEDENT]
+
+
+def voorwaarde_antecedent_rand():
+    # Een rechtsobject dat niet aan het begin van de voorwaarde staat, is niet haar antecedent.
+    z = Zin(LID7)
+    z.markeer(LID7_VW, VW)
+    z.markeer("het aanslagbiljet", RO)
+    assert not [r for r in z.voorstel() if r["spoor"]["regel"] == R.REL_VOORWAARDE_ANTECEDENT]
+
+
+def voorwaarde_antecedent_overlap():
+    # Twee rechtsobjecten op het begin ("een voorlopige aanslag" en "aanslag" erin): het grootste is het antecedent.
+    z = Zin(LID7)
+    z.markeer(LID7_VW, VW)
+    z.markeer("een voorlopige aanslag", RO)
+    z.markeer("een voorlopige", RO)
+    assert {r[1] for r in kort(z.voorstel()) if r[0] == "voorwaarde"} == {"een voorlopige aanslag"}
+
+
+def test_het_antecedent_blijft_het_voorwerp_van_de_rechtsbetrekking(parser):
+    """Lid 7: de voorwaarde (een beperkende bijzin) begint met de aanslag. Die hoort bij de rechtsbetrekking als
+    voorwerp, en de voorwaarde hangt aan haar (skill relaties.md §Wanneer is een diagram sluitend)."""
+    z = _rb(parser, LID7)
+    z.markeer(LID7_VW, VW)
+    z.markeer("een voorlopige aanslag", RO)
+    rel = kort(z.voorstel())
+    assert ("voorwerp", LID7.rstrip("."), "een voorlopige aanslag", None) in rel
+    assert ("voorwaarde", "een voorlopige aanslag", LID7_VW, None) in rel
+
 GEVALLEN = {
     R.REL_INVOER_OPERAND: (invoer_operand_positief, invoer_operand_negatief, invoer_operand_rand, invoer_operand_overlap),
     R.REL_UITVOER_FUNCTIE: (uitvoer_positief, uitvoer_negatief, uitvoer_rand, uitvoer_overlap),
@@ -857,6 +909,8 @@ GEVALLEN = {
     R.REL_OPERATOR_IN_NESTING: (operator_in_positief, operator_in_negatief, operator_in_rand, operator_in_overlap),
     R.REL_OPERAND_WOORDVOLGORDE: (operand_positief, operand_negatief, operand_rand, operand_overlap),
     R.REL_VOORWAARDE_AANHECHTING: (voorwaarde_positief, voorwaarde_negatief, voorwaarde_rand, voorwaarde_overlap),
+    R.REL_VOORWAARDE_ANTECEDENT: (voorwaarde_antecedent_positief, voorwaarde_antecedent_negatief, voorwaarde_antecedent_rand,
+                                  voorwaarde_antecedent_overlap),
     R.REL_ROL_ONDERWERP: (rol_onderwerp_positief, rol_onderwerp_negatief, rol_onderwerp_rand, rol_onderwerp_overlap),
     R.REL_ROL_VOORZETSEL: (rol_voorzetsel_positief, rol_voorzetsel_negatief, rol_voorzetsel_rand, rol_voorzetsel_overlap),
     R.REL_VOORWERP_ZINSDEEL: (voorwerp_zinsdeel_positief, voorwerp_zinsdeel_negatief, voorwerp_zinsdeel_rand,

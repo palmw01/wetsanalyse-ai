@@ -71,6 +71,10 @@ regel (regel 1).
    van het aanslagbiljet') is een kenmerk van dat object; dat object is dan geen eigen invoer. En een variabele als
    naamwoordelijk deel van het gezegde ('Een belastingaanslag is invorderbaar') is een kenmerk van het onderwerp.
 
+11. **Voorwaarde bij het antecedent** (`REL_VOORWAARDE_ANTECEDENT`): een voorwaarde in de vorm van een beperkende
+   bijzin ("een voorlopige aanslag waarvan het aanslagbiljet …") stelt een eis aan het rechtssubject of rechtsobject
+   waarmee zij begint. Dat antecedent hoort voor de regels 5–7 bij de drager, niet bij de voorwaarde.
+
 Binnen een rechtsbetrekking of rechtsfeit horen voorwerp, tijd en partijen bij die drager; een afleidingsregel erin
 krijgt alleen haar invoer, uitvoer, operator en voorwaarde.
 
@@ -104,7 +108,8 @@ from .taal import LinguisticAnalysis
 # 14: van geneste eigenschappen met hetzelfde object is alleen de binnenste het kenmerk; een tijdsaanduiding binnen een
 #     waarde is geen tijd van de uitspraak (nameting 30 nov 2026)
 # 15: een voorwaarde krijgt de operanden van haar operatoren als invoer (wat zij toetst); het voorwerp van een lange
-#     naamwoordelijke zin die de ontleding verkeerd ophangt (diagram sluitend, Iw 9 lid 5, 30 nov 2026)
+#     naamwoordelijke zin die de ontleding verkeerd ophangt; een beperkende bijzin is een voorwaarde bij haar antecedent,
+#     dat zelf bij de drager blijft (diagram sluitend, Iw 9 lid 5 en 7, 30 nov 2026)
 VERSIE = "15"
 
 REL_UITVOER_FUNCTIE = "REL_UITVOER_FUNCTIE"
@@ -123,11 +128,12 @@ REL_TIJD_NESTING = "REL_TIJD_NESTING"
 REL_INVOER_OPERAND = "REL_INVOER_OPERAND"
 REL_KENMERK_VAN = "REL_KENMERK_VAN"
 REL_KENMERK_GEZEGDE = "REL_KENMERK_GEZEGDE"
+REL_VOORWAARDE_ANTECEDENT = "REL_VOORWAARDE_ANTECEDENT"
 #: Alle codes die deze module kan uitgeven; `tests/test_verklaringen.py` eist voor elk een verklaring.
 CODES = (REL_UITVOER_FUNCTIE, REL_INVOER_FUNCTIE, REL_WAARDE_NESTING, REL_OPERATOR_IN_NESTING,
          REL_OPERAND_WOORDVOLGORDE, REL_VOORWAARDE_AANHECHTING, REL_ROL_ONDERWERP, REL_ROL_VOORZETSEL,
          REL_VOORWERP_ZINSDEEL, REL_KENMERK_INVOER, REL_UITZONDERING_VERWIJZING, REL_TOEPASSING_VERWIJZING,
-         REL_TIJD_NESTING, REL_INVOER_OPERAND, REL_KENMERK_VAN, REL_KENMERK_GEZEGDE)
+         REL_TIJD_NESTING, REL_INVOER_OPERAND, REL_KENMERK_VAN, REL_KENMERK_GEZEGDE, REL_VOORWAARDE_ANTECEDENT)
 
 AR, VW, OP, RB, RF = "Afleidingsregel", "Voorwaarde", "Operator", "Rechtsbetrekking", "Rechtsfeit"
 RS, RO = "Rechtssubject", "Rechtsobject"
@@ -470,6 +476,34 @@ def _voorwaarde(els: list[_El], analyses: Mapping[str, LinguisticAnalysis | None
     return uit
 
 
+#: Het begin van een beperkende bijzin, direct na zijn antecedent ("een aanslag waarvan het aanslagbiljet …").
+_BETREKKELIJK = re.compile(r"\s*,?\s*(?:waar(?:van|op|in|bij|aan|mee|voor|uit|over|door|naar|tegen|onder)|die|dat|wiens|"
+                           r"wier|welke|wie)\b", re.IGNORECASE)
+
+
+def _antecedent(v: _El, els: list[_El], tekst: str) -> _El | None:
+    """Het rechtssubject of rechtsobject waarmee een voorwaarde begint en waarop de beperkende bijzin erna slaat
+    ("een voorlopige aanslag waarvan het aanslagbiljet een dagtekening heeft die ligt voor het jaar …"), of None. Het
+    grootste dat op het begin van de voorwaarde staat, en direct erna een betrekkelijk voornaamwoord."""
+    kandidaten = [x for x in els if x.klasse in (RS, RO) and v.bevat(x) and x.start == v.start]
+    if not kandidaten or not tekst:
+        return None
+    x = max(kandidaten, key=lambda e: e.lengte)
+    return x if _BETREKKELIJK.match(tekst, x.eind) else None
+
+
+def _voorwaarde_antecedent(els: list[_El], teksten: Mapping[str, str]) -> list[dict[str, Any]]:
+    """`voorwaarde` (`REL_VOORWAARDE_ANTECEDENT`): een voorwaarde in de vorm van een beperkende bijzin stelt een eis aan
+    haar antecedent (M01 h.4 §5: voorwaarden worden gesteld aan rechtssubjecten en rechtsobjecten; de catalogus laat
+    `voorwaarde` vanaf beide toe). Diagram sluitend, Iw 1990 art. 9 lid 7 (30 nov 2026): zo'n voorwaarde had geen drager."""
+    uit = []
+    for v in (e for e in els if e.klasse == VW):
+        x = _antecedent(v, els, teksten.get(v.bron_iri, ""))
+        if x is not None and _past("voorwaarde", x, v):
+            uit.append(_voorstel("voorwaarde", x, v, REL_VOORWAARDE_ANTECEDENT))
+    return uit
+
+
 # --- 5–7. rollen en voorwerp (ADR-011 stap 7: een lexicon van predicaten) ------------------------------------------
 
 #: Lemma's die een bevoegdheid of recht maken van de betrekking: het onderwerp is rechthebbende.
@@ -521,6 +555,11 @@ def _rollen(els: list[_El], analyses: Mapping[str, LinguisticAnalysis | None]) -
             continue
         binnen = [x for x in els if drager.bevat(x) and x.bron_iri == drager.bron_iri]
         voorwaarden = [x for x in binnen if x.klasse == VW]
+        # Het antecedent van een beperkende bijzin hoort bij de drager, niet bij de voorwaarde: de voorwaarde begint
+        # pas erna ("is een voorlopige aanslag waarvan … invorderbaar": de aanslag is het voorwerp).
+        antecedenten = {v.id: x for v in voorwaarden if (x := _antecedent(v, binnen, a.tekst)) is not None}
+        voorwaarden = [_El(v.id, v.klasse, v.subtype, v.bron_iri, antecedenten[v.id].eind, v.eind, v.ankers, v.kandidaat)
+                       if v.id in antecedenten else v for v in voorwaarden]
         binnen = [x for x in binnen if not any(v.bevat(x) or v.id == x.id for v in voorwaarden)]
         subjecten = [x for x in binnen if x.klasse == RS]
         objecten = [x for x in binnen if x.klasse == RO]
@@ -762,6 +801,8 @@ def stel_voor(voorstellen: list[dict[str, Any]], fusie: Fusie,
     operatoren = _operator(els, genest, uitvoer)
     alle = [*functie, *_waarde(els, genest), *operatoren, *_invoer_uit_operanden(els, functie, operatoren, uitvoer),
             *_voorwaarde(els, analyses or {}), *_rollen(els, analyses or {}), *kenmerk_van,
+            *_voorwaarde_antecedent(els, {**{i: a.tekst for i, a in (analyses or {}).items() if a is not None},
+                                          **(teksten or {})}),
             *_kenmerk_gezegde(els, analyses or {})]
     if verwijzingen and teksten:
         alle += [*_uitzondering(els, verwijzingen, teksten), *_toepassing(els, verwijzingen),
