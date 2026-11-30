@@ -75,6 +75,15 @@ regel (regel 1).
    bijzin ("een voorlopige aanslag waarvan het aanslagbiljet …") stelt een eis aan het rechtssubject of rechtsobject
    waarmee zij begint. Dat antecedent hoort voor de regels 5–7 bij de drager, niet bij de voorwaarde.
 
+12. **De enige passende kandidaat** (`REL_ENIGE_KANDIDAAT`, na alle andere regels): mist een verband dat de catalogus
+   altijd verwacht (`verwacht`, skill relaties.md §Wanneer is een diagram sluitend), en is er binnen de formulering precies
+   één markering die past, dan legt de keten het. Alleen voor verbanden waar *binnen* een vaste betekenis heeft: het
+   voorwerp van een rechtsbetrekking of rechtsfeit (een rechtsobject erin, niet in een voorwaarde of regel erin), de
+   drager van een voorwaarde (alleen in een bepaling met precies één centrale formulering, die haar omvat) en de invoer
+   van een voorwaarde (de enige waarde erin die nog niets is). Partijen niet: welke rol een subject heeft, zegt de plek
+   niet; de invoer van een afleidingsregel niet: de enige waarde erin is vaak haar uitvoer. Een rechtsobject direct na een
+   voorzetsel is geen voorwerp, en een markering met dezelfde span als een andere (twee klassen) krijgt niets.
+
 Binnen een rechtsbetrekking of rechtsfeit horen voorwerp, tijd en partijen bij die drager; een afleidingsregel erin
 krijgt alleen haar invoer, uitvoer, operator en voorwaarde.
 
@@ -88,7 +97,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from ..jas_relaties import BRON, als_klassen, toegestaan
+from ..jas_relaties import BRON, VERWACHT, als_klassen, toegestaan
 from .besluit import eindigt_op_van, is_van
 from .detectoren.syntactisch import _VOORWAARDELIJK
 from .fusie import Fusie
@@ -110,7 +119,9 @@ from .taal import LinguisticAnalysis
 # 15: een voorwaarde krijgt de operanden van haar operatoren als invoer (wat zij toetst); het voorwerp van een lange
 #     naamwoordelijke zin die de ontleding verkeerd ophangt; een beperkende bijzin is een voorwaarde bij haar antecedent,
 #     dat zelf bij de drager blijft (diagram sluitend, Iw 9 lid 5 en 7, 30 nov 2026)
-VERSIE = "15"
+# 16: een verband dat de catalogus altijd verwacht (`verwacht`) en dat geen regel legde, met precies één passende
+#     kandidaat binnen de formulering (voorwerp, voorwaarde bij haar drager, invoer); bij twijfel niets
+VERSIE = "16"
 
 REL_UITVOER_FUNCTIE = "REL_UITVOER_FUNCTIE"
 REL_INVOER_FUNCTIE = "REL_INVOER_FUNCTIE"
@@ -129,11 +140,13 @@ REL_INVOER_OPERAND = "REL_INVOER_OPERAND"
 REL_KENMERK_VAN = "REL_KENMERK_VAN"
 REL_KENMERK_GEZEGDE = "REL_KENMERK_GEZEGDE"
 REL_VOORWAARDE_ANTECEDENT = "REL_VOORWAARDE_ANTECEDENT"
+REL_ENIGE_KANDIDAAT = "REL_ENIGE_KANDIDAAT"
 #: Alle codes die deze module kan uitgeven; `tests/test_verklaringen.py` eist voor elk een verklaring.
 CODES = (REL_UITVOER_FUNCTIE, REL_INVOER_FUNCTIE, REL_WAARDE_NESTING, REL_OPERATOR_IN_NESTING,
          REL_OPERAND_WOORDVOLGORDE, REL_VOORWAARDE_AANHECHTING, REL_ROL_ONDERWERP, REL_ROL_VOORZETSEL,
          REL_VOORWERP_ZINSDEEL, REL_KENMERK_INVOER, REL_UITZONDERING_VERWIJZING, REL_TOEPASSING_VERWIJZING,
-         REL_TIJD_NESTING, REL_INVOER_OPERAND, REL_KENMERK_VAN, REL_KENMERK_GEZEGDE, REL_VOORWAARDE_ANTECEDENT)
+         REL_TIJD_NESTING, REL_INVOER_OPERAND, REL_KENMERK_VAN, REL_KENMERK_GEZEGDE, REL_VOORWAARDE_ANTECEDENT,
+         REL_ENIGE_KANDIDAAT)
 
 AR, VW, OP, RB, RF = "Afleidingsregel", "Voorwaarde", "Operator", "Rechtsbetrekking", "Rechtsfeit"
 RS, RO = "Rechtssubject", "Rechtsobject"
@@ -784,6 +797,74 @@ def _tijd(els: list[_El], genest: set[tuple[str, str]], al: list[dict[str, Any]]
     return uit
 
 
+# --- 12. de enige passende kandidaat ---------------------------------------------------------------------------------
+
+#: Per verwacht verband (type, richting vanuit de markering) waar "binnen de formulering" een vaste betekenis heeft.
+ENIGE_KANDIDAAT = frozenset({("voorwerp", "uit"), ("voorwaarde", "in"), ("invoer", "in")})
+
+
+def _zonder_genest(drager: _El, kandidaten: list[_El], els: list[_El]) -> list[_El]:
+    """De kandidaten die niet in een voorwaarde of afleidingsregel binnen `drager` liggen: die horen daarbij."""
+    binnen = [x for x in els if drager.bevat(x) and x.klasse in (VW, AR)]
+    return [k for k in kandidaten if not any(b.bevat(k) or b.id == k.id for b in binnen)]
+
+
+#: Een rechtsobject direct na een voorzetsel staat in een voorzetselgroep ("bij de aanslag"): geen voorwerp.
+_VOORZETSEL = re.compile(r"\b(?:bij|in|op|aan|van|voor|met|door|over|uit|tot|naar|onder|tegen|om|na|binnen|zonder|"
+                         r"wegens|ingevolge|krachtens|volgens)\s*$", re.IGNORECASE)
+
+
+def _kandidaten(e: _El, type_: str, els: list[_El], bezet: set[str], tekst: str) -> list[_El]:
+    """De markeringen die het verband `type_` van `e` kunnen dragen, volgens de catalogus en de plek."""
+    if type_ == "voorwerp":
+        objecten = [x for x in els if e.bevat(x) and _past("voorwerp", e, x)
+                    and not (tekst and _VOORZETSEL.search(tekst[max(0, x.start - 20):x.start]))]
+        return _zonder_genest(e, objecten, els)
+    if type_ == "voorwaarde":
+        # Alleen als de bepaling precies één centrale formulering heeft en die de voorwaarde omvat: bij meer kiest de
+        # zinsontleding (regel 4), en die zegt hier niets.
+        centraal = [x for x in els if x.bron_iri == e.bron_iri and x.klasse in (RB, RF, AR)]
+        return [d for d in centraal if len(centraal) == 1 and d.bevat(e) and _past("voorwaarde", d, e)]
+    if type_ == "invoer" and e.klasse == VW:        # bij een afleidingsregel is de enige waarde vaak haar uitvoer
+        waarden = [x for x in els if e.bevat(x) and x.klasse in WAARDEN and x.id not in bezet and _past("invoer", x, e)]
+        binnen = [x for x in els if e.bevat(x) and x.klasse in (VW, AR)]
+        return [w for w in waarden if not any(b.bevat(w) for b in binnen)
+                and not any(o.bevat(w) for o in waarden)]   # de buitenste waarde, niet wat erin ligt
+    return []
+
+
+def _enige_kandidaat(els: list[_El], al: list[dict[str, Any]], teksten: Mapping[str, str]) -> list[dict[str, Any]]:
+    """`REL_ENIGE_KANDIDAAT`: per markering de verbanden uit `VERWACHT` die altijd gelden, in `ENIGE_KANDIDAAT` staan en
+    nog niet gelegd zijn; precies één kandidaat legt het verband, anders niets."""
+    gelegd = {(r["spoor"]["van_element"], r["spoor"]["naar_element"], r["type"]) for r in al}
+    per_kant = {(r["spoor"]["van_element"] if k == "uit" else r["spoor"]["naar_element"], r["type"], k)
+                for r in al for k in ("uit", "in")}
+    # Wat al een rol in een regel of vergelijking heeft (invoer, uitvoer, operand, waarde), is geen nieuwe invoer.
+    bezet = {r["spoor"]["van_element"] for r in al if r["type"] in ("invoer", "operand", "waarde")} \
+        | {r["spoor"]["naar_element"] for r in al if r["type"] == "uitvoer"}
+    uit = []
+    for e in els:
+        if any(x.id != e.id and (x.bron_iri, x.start, x.eind) == (e.bron_iri, e.start, e.eind) for x in els):
+            continue                                 # dezelfde span met een tweede klasse: twijfel over wat zij is
+        for v in VERWACHT.get(e.klasse, []):
+            if not v["altijd"] or (v["subtypen"] and (e.subtype or "") not in v["subtypen"]):
+                continue
+            for type_ in v["typen"]:
+                if (type_, v["richting"]) not in ENIGE_KANDIDAAT:
+                    continue
+                if any((e.id, t, v["richting"]) in per_kant for t in v["typen"]):
+                    break                            # het verband ligt er al (met een van de typen van de rol)
+                k = _enige(_kandidaten(e, type_, els, bezet, teksten.get(e.bron_iri, "")))
+                if k is None:
+                    break
+                van, naar = (e, k) if v["richting"] == "uit" else (k, e)
+                if (van.id, naar.id, type_) not in gelegd:
+                    volgorde = 1 if type_ == "invoer" else None
+                    uit.append(_voorstel(type_, van, naar, REL_ENIGE_KANDIDAAT, volgorde, rol=v["rol"]))
+                break
+    return uit
+
+
 def stel_voor(voorstellen: list[dict[str, Any]], fusie: Fusie,
               analyses: Mapping[str, LinguisticAnalysis | None] | None = None, *,
               verwijzingen: Mapping[str, list[dict[str, str]]] | None = None,
@@ -808,6 +889,8 @@ def stel_voor(voorstellen: list[dict[str, Any]], fusie: Fusie,
         alle += [*_uitzondering(els, verwijzingen, teksten), *_toepassing(els, verwijzingen),
                  *_van_toepassing(els, verwijzingen, teksten)]
     alle += _tijd(els, genest, alle)
+    alle += _enige_kandidaat(els, alle, {**{i: a.tekst for i, a in (analyses or {}).items() if a is not None},
+                                         **(teksten or {})})
     uniek: dict[tuple, dict[str, Any]] = {}
     for r in alle:
         sleutel = (r["spoor"]["van_element"], r["spoor"]["naar_element"], r["type"], r["volgorde"])

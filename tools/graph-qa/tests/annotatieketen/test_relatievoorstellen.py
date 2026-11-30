@@ -894,6 +894,63 @@ def test_het_antecedent_blijft_het_voorwerp_van_de_rechtsbetrekking(parser):
     assert ("voorwerp", LID7.rstrip("."), "een voorlopige aanslag", None) in rel
     assert ("voorwaarde", "een voorlopige aanslag", LID7_VW, None) in rel
 
+
+# --- 12. de enige passende kandidaat (diagram sluitend, catalogus `verwacht`) ----------------------------------------
+
+def _enig(z: Zin) -> set[tuple]:
+    return {kort([r]).pop() for r in z.voorstel() if r["spoor"]["regel"] == R.REL_ENIGE_KANDIDAAT}
+
+
+def enige_kandidaat_positief():
+    # Eén rechtsobject in een rechtsfeit zonder zinsontleding: het voorwerp (geen parse nodig, de plek beslist). En de enige
+    # waarde in een voorwaarde is wat zij toetst; de enige afleidingsregel om de voorwaarde heen is haar drager.
+    tekst = "Bij overlijden vervalt de aanslag."
+    z = Zin(tekst)
+    z.markeer(tekst.rstrip("."), RF)
+    z.markeer("de aanslag", RO)
+    assert _enig(z) == {("voorwerp", tekst.rstrip("."), "de aanslag", None)}
+    tekst = "Het bedrag is nihil indien het inkomen lager is."
+    z = Zin(tekst)
+    z.markeer(tekst.rstrip("."), AR)
+    z.markeer("indien het inkomen lager is", VW)
+    z.markeer("het inkomen", VAR, "variabele")
+    rel = _enig(z)
+    assert ("voorwaarde", tekst.rstrip("."), "indien het inkomen lager is", None) in rel
+    assert ("invoer", "het inkomen", "indien het inkomen lager is", 1) in rel
+
+
+def enige_kandidaat_negatief():
+    # Twee rechtsobjecten: twijfel, geen voorwerp. Een rechtsobject in een voorwaarde binnen het rechtsfeit telt niet.
+    tekst = "Bij overlijden vervallen de aanslag en de beschikking."
+    z = Zin(tekst)
+    z.markeer(tekst.rstrip("."), RF)
+    z.markeer("de aanslag", RO)
+    z.markeer("de beschikking", RO)
+    assert not _enig(z)
+    tekst = "De aanslag vervalt indien de beschikking is ingetrokken."
+    z = Zin(tekst)
+    z.markeer(tekst.rstrip("."), RF)
+    z.markeer("indien de beschikking is ingetrokken", VW)
+    z.markeer("de beschikking", RO)
+    assert not [r for r in _enig(z) if r[0] == "voorwerp"]
+
+
+def enige_kandidaat_rand():
+    # Ligt het verband er al (een andere regel legde het), dan niets erbij: hier de invoer van de datumregel.
+    assert not [r for r in _verval().voorstel() if r["spoor"]["regel"] == R.REL_ENIGE_KANDIDAAT and r["type"] == "invoer"]
+
+
+def enige_kandidaat_overlap():
+    # Geneste waarden in een voorwaarde: de buitenste is de invoer, niet wat erin ligt.
+    tekst = "Indien het bedrag van de aanslag hoger is, vervalt de korting."
+    vw = "Indien het bedrag van de aanslag hoger is"
+    z = Zin(tekst)
+    z.markeer(vw, VW)
+    z.markeer("het bedrag van de aanslag", VAR, "variabele")
+    z.markeer("het bedrag", VAR, "variabele")
+    assert ("invoer", "het bedrag van de aanslag", vw, 1) in _enig(z)
+    assert not [r for r in _enig(z) if r[1] == "het bedrag"]
+
 GEVALLEN = {
     R.REL_INVOER_OPERAND: (invoer_operand_positief, invoer_operand_negatief, invoer_operand_rand, invoer_operand_overlap),
     R.REL_UITVOER_FUNCTIE: (uitvoer_positief, uitvoer_negatief, uitvoer_rand, uitvoer_overlap),
@@ -909,6 +966,7 @@ GEVALLEN = {
     R.REL_OPERATOR_IN_NESTING: (operator_in_positief, operator_in_negatief, operator_in_rand, operator_in_overlap),
     R.REL_OPERAND_WOORDVOLGORDE: (operand_positief, operand_negatief, operand_rand, operand_overlap),
     R.REL_VOORWAARDE_AANHECHTING: (voorwaarde_positief, voorwaarde_negatief, voorwaarde_rand, voorwaarde_overlap),
+    R.REL_ENIGE_KANDIDAAT: (enige_kandidaat_positief, enige_kandidaat_negatief, enige_kandidaat_rand, enige_kandidaat_overlap),
     R.REL_VOORWAARDE_ANTECEDENT: (voorwaarde_antecedent_positief, voorwaarde_antecedent_negatief, voorwaarde_antecedent_rand,
                                   voorwaarde_antecedent_overlap),
     R.REL_ROL_ONDERWERP: (rol_onderwerp_positief, rol_onderwerp_negatief, rol_onderwerp_rand, rol_onderwerp_overlap),
