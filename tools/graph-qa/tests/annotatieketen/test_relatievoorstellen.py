@@ -1005,6 +1005,62 @@ def test_zonder_onderwerp_in_de_ontleding_is_het_rechtssubject_vooraan_de_partij
     assert kort(rel) == {("plichthebbende", "De gebruiker", AWR50.rstrip("."), None)}
     assert rel[0]["spoor"]["detail"].get("zinsbegin") is True or rel[0]["spoor"]["detail"]["modaliteit"] == "plicht"
 
+
+# --- 13. kenmerk via de drager (v18, diagram sluitend) -----------------------------------------------------------------
+
+TERMIJNEN = "De aanslag is invorderbaar in zoveel gelijke termijnen als er maanden overblijven."
+
+
+def _met_regel(z: Zin, regel: str) -> Zin:
+    z.markeer(regel, AR, code="CALCULATION_QUANTITY", detail=z.aantal(regel, "zoveel gelijke termijnen", "er maanden overblijven"))
+    return z
+
+
+def _kd(z: Zin) -> set[tuple]:
+    return {kort([r]).pop() for r in z.voorstel() if r["spoor"]["regel"] == R.REL_KENMERK_DRAGER}
+
+
+def kenmerk_drager_positief():
+    # De uitvoer van de regel in de rechtsbetrekking is een kenmerk van haar enige voorwerp.
+    z = Zin(TERMIJNEN)
+    z.markeer(TERMIJNEN.rstrip("."), RB)
+    z.markeer("De aanslag", RO)
+    _met_regel(z, "zoveel gelijke termijnen als er maanden overblijven")
+    z.markeer("zoveel gelijke termijnen", VAR, "variabele")
+    assert _kd(z) == {("kenmerk", "zoveel gelijke termijnen", "De aanslag", None)}
+
+
+def kenmerk_drager_negatief():
+    # Twee voorwerpen die niet nevengeschikt zijn: twijfel, niets. Zonder voorwerp ook niets.
+    tekst = "De aanslag en het bedrag zijn invorderbaar in zoveel gelijke termijnen als er maanden overblijven."
+    z = Zin(tekst)
+    z.markeer(tekst.rstrip("."), RB)
+    _met_regel(z, "zoveel gelijke termijnen als er maanden overblijven")
+    z.markeer("zoveel gelijke termijnen", VAR, "variabele")
+    assert not _kd(z)
+
+
+def kenmerk_drager_rand():
+    # Een variabele die al een kenmerk heeft, krijgt er via de drager geen tweede bij.
+    tekst = "De aanslag is invorderbaar in zoveel termijnen van het aanslagbiljet als er maanden overblijven."
+    z = Zin(tekst)
+    z.markeer(tekst.rstrip("."), RB)
+    z.markeer("De aanslag", RO)
+    z.markeer("zoveel termijnen van het aanslagbiljet", VAR, "variabele")
+    z.markeer("het aanslagbiljet", RO)
+    assert not _kd(z)
+
+
+def kenmerk_drager_overlap():
+    # Een variabele in een voorwaarde binnen de drager hoort bij die voorwaarde, niet bij het voorwerp.
+    tekst = "De aanslag is invorderbaar indien het bedrag hoger is."
+    z = Zin(tekst)
+    z.markeer(tekst.rstrip("."), RB)
+    z.markeer("De aanslag", RO)
+    z.markeer("indien het bedrag hoger is", VW)
+    z.markeer("het bedrag", VAR, "variabele")
+    assert not _kd(z)
+
 GEVALLEN = {
     R.REL_INVOER_OPERAND: (invoer_operand_positief, invoer_operand_negatief, invoer_operand_rand, invoer_operand_overlap),
     R.REL_UITVOER_FUNCTIE: (uitvoer_positief, uitvoer_negatief, uitvoer_rand, uitvoer_overlap),
@@ -1024,6 +1080,7 @@ GEVALLEN = {
     R.REL_VOORWAARDE_ANTECEDENT: (voorwaarde_antecedent_positief, voorwaarde_antecedent_negatief, voorwaarde_antecedent_rand,
                                   voorwaarde_antecedent_overlap),
     R.REL_ROL_ONDERWERP: (rol_onderwerp_positief, rol_onderwerp_negatief, rol_onderwerp_rand, rol_onderwerp_overlap),
+    R.REL_KENMERK_DRAGER: (kenmerk_drager_positief, kenmerk_drager_negatief, kenmerk_drager_rand, kenmerk_drager_overlap),
     R.REL_ROL_MEEWERKEND: (rol_meewerkend_positief, rol_meewerkend_negatief, rol_meewerkend_rand, rol_meewerkend_overlap),
     R.REL_ROL_VOORZETSEL: (rol_voorzetsel_positief, rol_voorzetsel_negatief, rol_voorzetsel_rand, rol_voorzetsel_overlap),
     R.REL_VOORWERP_ZINSDEEL: (voorwerp_zinsdeel_positief, voorwerp_zinsdeel_negatief, voorwerp_zinsdeel_rand,
