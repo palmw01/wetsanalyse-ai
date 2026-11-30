@@ -80,6 +80,11 @@ regel (regel 1).
    bijzin ("een voorlopige aanslag waarvan het aanslagbiljet …") stelt een eis aan het rechtssubject of rechtsobject
    waarmee zij begint. Dat antecedent hoort voor de regels 5–7 bij de drager, niet bij de voorwaarde.
 
+14. **Het object van een subject** (`REL_OBJECT_VAN_SUBJECT`): een rechtsobject direct na een rechtssubject en "van"
+   ("De gebruiker van het gebouw"), en wat daarmee met "of" of "en" is nevengeschikt ("of de grond"), krijgt
+   `betrokken_object` vanaf dat subject (M01 h.4 §1: een rechtssubject staat in relatie tot rechtsobjecten, als eigenaar
+   of houder). Alleen tekst ertussen die precies "van" (of "of"/"en") is.
+
 13. **Kenmerk via de drager** (`REL_KENMERK_DRAGER`, na de andere regels): een variabele zonder kenmerk die de uitvoer is
    van een afleidingsregel binnen een rechtsbetrekking of rechtsfeit ('zoveel gelijke termijnen' in 'is een aanslag …
    invorderbaar in zoveel gelijke termijnen …'), of een eigenschap als bijvoeglijk woord zonder relatie ('invorderbaar'),
@@ -137,7 +142,9 @@ from .taal import LinguisticAnalysis
 #     sluitend, 30 nov 2026: 12 van de 35 gaten waren partijen)
 # 18: kenmerk via de drager: de uitvoer van een regel in een rechtsbetrekking of rechtsfeit, of een eigenschap als
 #     bijvoeglijk woord zonder relatie, is een kenmerk van het voorwerp van die drager (één, of nevengeschikte)
-VERSIE = "18"
+# 19: een rechtssubject staat in relatie tot het rechtsobject na "van" ("de gebruiker van het gebouw of de grond"),
+#     nieuw type `betrokken_object` (M01 h.4 §1)
+VERSIE = "19"
 
 REL_UITVOER_FUNCTIE = "REL_UITVOER_FUNCTIE"
 REL_INVOER_FUNCTIE = "REL_INVOER_FUNCTIE"
@@ -159,12 +166,13 @@ REL_VOORWAARDE_ANTECEDENT = "REL_VOORWAARDE_ANTECEDENT"
 REL_ENIGE_KANDIDAAT = "REL_ENIGE_KANDIDAAT"
 REL_ROL_MEEWERKEND = "REL_ROL_MEEWERKEND"
 REL_KENMERK_DRAGER = "REL_KENMERK_DRAGER"
+REL_OBJECT_VAN_SUBJECT = "REL_OBJECT_VAN_SUBJECT"
 #: Alle codes die deze module kan uitgeven; `tests/test_verklaringen.py` eist voor elk een verklaring.
 CODES = (REL_UITVOER_FUNCTIE, REL_INVOER_FUNCTIE, REL_WAARDE_NESTING, REL_OPERATOR_IN_NESTING,
          REL_OPERAND_WOORDVOLGORDE, REL_VOORWAARDE_AANHECHTING, REL_ROL_ONDERWERP, REL_ROL_VOORZETSEL,
          REL_VOORWERP_ZINSDEEL, REL_KENMERK_INVOER, REL_UITZONDERING_VERWIJZING, REL_TOEPASSING_VERWIJZING,
          REL_TIJD_NESTING, REL_INVOER_OPERAND, REL_KENMERK_VAN, REL_KENMERK_GEZEGDE, REL_VOORWAARDE_ANTECEDENT,
-         REL_ENIGE_KANDIDAAT, REL_ROL_MEEWERKEND, REL_KENMERK_DRAGER)
+         REL_ENIGE_KANDIDAAT, REL_ROL_MEEWERKEND, REL_KENMERK_DRAGER, REL_OBJECT_VAN_SUBJECT)
 
 AR, VW, OP, RB, RF = "Afleidingsregel", "Voorwaarde", "Operator", "Rechtsbetrekking", "Rechtsfeit"
 RS, RO = "Rechtssubject", "Rechtsobject"
@@ -916,6 +924,31 @@ def _enige_kandidaat(els: list[_El], al: list[dict[str, Any]], teksten: Mapping[
     return uit
 
 
+# --- 14. het object van een subject ---------------------------------------------------------------------------------
+
+_VAN = re.compile(r"\s+van\s+$", re.IGNORECASE)
+_NEVEN = re.compile(r"\s*,?\s+(?:of|en)\s+$", re.IGNORECASE)
+
+
+def _object_van_subject(els: list[_El], teksten: Mapping[str, str]) -> list[dict[str, Any]]:
+    """`REL_OBJECT_VAN_SUBJECT`: zie regel 14 in de moduledocstring."""
+    uit = []
+    for s in (e for e in els if e.klasse == RS):
+        tekst = teksten.get(s.bron_iri, "")
+        objecten = sorted((o for o in els if o.klasse == RO and o.bron_iri == s.bron_iri and o.start >= s.eind),
+                          key=lambda o: (o.start, -o.eind))
+        vorige, patroon = s, _VAN
+        for o in objecten:
+            if not tekst or o.start < vorige.eind or not patroon.fullmatch(" " + tekst[vorige.eind:o.start]):
+                if o.start >= vorige.eind:
+                    break
+                continue
+            if _past("betrokken_object", s, o):
+                uit.append(_voorstel("betrokken_object", s, o, REL_OBJECT_VAN_SUBJECT))
+            vorige, patroon = o, _NEVEN
+    return uit
+
+
 # --- 13. kenmerk via de drager ------------------------------------------------------------------------------------
 
 def _kenmerk_drager(els: list[_El], al: list[dict[str, Any]],
@@ -982,6 +1015,8 @@ def stel_voor(voorstellen: list[dict[str, Any]], fusie: Fusie,
     alle += _tijd(els, genest, alle)
     alle += _enige_kandidaat(els, alle, {**{i: a.tekst for i, a in (analyses or {}).items() if a is not None},
                                          **(teksten or {})})
+    alle += _object_van_subject(els, {**{i: a.tekst for i, a in (analyses or {}).items() if a is not None},
+                                      **(teksten or {})})
     alle += _kenmerk_drager(els, alle, analyses or {})
     uniek: dict[tuple, dict[str, Any]] = {}
     for r in alle:

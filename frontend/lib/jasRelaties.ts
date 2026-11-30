@@ -17,7 +17,7 @@ export type RelatieType = {
   bron: readonly string[];
 };
 
-export const CATALOGUS_VERSIE = "2d429e541aaa";
+export const CATALOGUS_VERSIE = "df09c61ceb62";
 
 /** De pseudoklasse van een eindpunt dat een hele bepaling is (soort bron, M-1-1). */
 export const BRON = "Bron";
@@ -42,6 +42,25 @@ export const RELATIETYPEN: Record<string, RelatieType> = {
       "H2:53",
       "M01",
       "M05"
+    ]
+  },
+  "betrokken_object": {
+    "leesvorm": "staat in relatie tot",
+    "invers": "heeft als betrokkene",
+    "van": [
+      "Rechtssubject"
+    ],
+    "naar": [
+      "Rechtsobject"
+    ],
+    "paren": [],
+    "drager": "van",
+    "volgorde": false,
+    "tekstueel": false,
+    "eindpunt_bron": false,
+    "methodisch": true,
+    "bron": [
+      "M01"
     ]
   },
   "bevoegde": {

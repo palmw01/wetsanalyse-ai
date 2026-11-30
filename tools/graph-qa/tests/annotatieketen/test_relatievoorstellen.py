@@ -1061,6 +1061,52 @@ def kenmerk_drager_overlap():
     z.markeer("het bedrag", VAR, "variabele")
     assert not _kd(z)
 
+
+# --- 14. het object van een subject (v19, betrokken_object, M01 h.4 §1) --------------------------------------------
+
+def _ovs(z: Zin) -> set[tuple]:
+    return {kort([r]).pop() for r in z.voorstel() if r["spoor"]["regel"] == R.REL_OBJECT_VAN_SUBJECT}
+
+
+def object_van_subject_positief():
+    # AWR art. 50 lid 4: de gebruiker van het gebouw of de grond.
+    z = Zin("De gebruiker van het gebouw of de grond is verplicht inlichtingen te geven.")
+    z.markeer("De gebruiker", RS)
+    z.markeer("het gebouw", RO)
+    z.markeer("de grond", RO)
+    assert _ovs(z) == {("betrokken_object", "De gebruiker", "het gebouw", None),
+                       ("betrokken_object", "De gebruiker", "de grond", None)}
+
+
+def object_van_subject_negatief():
+    # Een ander woord dan 'van' ertussen, of iets anders tussen de objecten: niets (meer).
+    z = Zin("De gebruiker met het gebouw is verplicht inlichtingen te geven.")
+    z.markeer("De gebruiker", RS)
+    z.markeer("het gebouw", RO)
+    assert not _ovs(z)
+    z = Zin("De gebruiker van het gebouw is verplicht de grond te tonen.")
+    z.markeer("De gebruiker", RS)
+    z.markeer("het gebouw", RO)
+    z.markeer("de grond", RO)
+    assert _ovs(z) == {("betrokken_object", "De gebruiker", "het gebouw", None)}
+
+
+def object_van_subject_rand():
+    # Een rechtsobject vóór het subject telt niet.
+    z = Zin("Het gebouw van de gebruiker wordt onderzocht.")
+    z.markeer("Het gebouw", RO)
+    z.markeer("de gebruiker", RS)
+    assert not _ovs(z)
+
+
+def object_van_subject_overlap():
+    # Geneste objecten na 'van': het grootste direct erna telt, het geneste overslaan.
+    z = Zin("De houder van het kenteken van de auto moet betalen.")
+    z.markeer("De houder", RS)
+    z.markeer("het kenteken van de auto", RO)
+    z.markeer("de auto", RO)
+    assert _ovs(z) == {("betrokken_object", "De houder", "het kenteken van de auto", None)}
+
 GEVALLEN = {
     R.REL_INVOER_OPERAND: (invoer_operand_positief, invoer_operand_negatief, invoer_operand_rand, invoer_operand_overlap),
     R.REL_UITVOER_FUNCTIE: (uitvoer_positief, uitvoer_negatief, uitvoer_rand, uitvoer_overlap),
@@ -1080,6 +1126,8 @@ GEVALLEN = {
     R.REL_VOORWAARDE_ANTECEDENT: (voorwaarde_antecedent_positief, voorwaarde_antecedent_negatief, voorwaarde_antecedent_rand,
                                   voorwaarde_antecedent_overlap),
     R.REL_ROL_ONDERWERP: (rol_onderwerp_positief, rol_onderwerp_negatief, rol_onderwerp_rand, rol_onderwerp_overlap),
+    R.REL_OBJECT_VAN_SUBJECT: (object_van_subject_positief, object_van_subject_negatief, object_van_subject_rand,
+                               object_van_subject_overlap),
     R.REL_KENMERK_DRAGER: (kenmerk_drager_positief, kenmerk_drager_negatief, kenmerk_drager_rand, kenmerk_drager_overlap),
     R.REL_ROL_MEEWERKEND: (rol_meewerkend_positief, rol_meewerkend_negatief, rol_meewerkend_rand, rol_meewerkend_overlap),
     R.REL_ROL_VOORZETSEL: (rol_voorzetsel_positief, rol_voorzetsel_negatief, rol_voorzetsel_rand, rol_voorzetsel_overlap),

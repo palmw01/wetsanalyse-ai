@@ -431,6 +431,21 @@
         "M01"
       ]
     },
+    "betrokken_object": {
+      "leesvorm": "staat in relatie tot",
+      "invers": "heeft als betrokkene",
+      "van": [
+        "Rechtssubject"
+      ],
+      "naar": [
+        "Rechtsobject"
+      ],
+      "drager": "van",
+      "methodisch": true,
+      "bron": [
+        "M01"
+      ]
+    },
     "onderdeel": {
       "leesvorm": "bevat",
       "invers": "is onderdeel van",
