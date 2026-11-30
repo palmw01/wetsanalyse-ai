@@ -95,6 +95,8 @@ export interface Gat extends OntbrekendeRol {
   knoop: string;
   rol: string;
   open_punt?: GatOpenPunt | null;
+  /** Bij *uitvoer*: het begrip met de rol `afgeleid` dat de uitkomst vastlegt (een tussenresultaat, M01 §2.2.2). */
+  afgeleid_begrip?: { begrip_id: string; werkgebied_id: string; naam: string } | null;
 }
 
 /** De maat per bepaling (`GET /v1/annotatie/sluitendheid`, en `sluitendheid` in `/diagrammen`). */

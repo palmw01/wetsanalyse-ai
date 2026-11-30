@@ -1369,3 +1369,23 @@ def csv_export(data: dict) -> bytes:
                 k["bewijs"].get("tekst", ""), k["bewijs"].get("klasse", ""), k["bewijs"].get("vindplaats", ""),
                 bron, k["element_id"], k["motivatie"], door]])
     return tekst.getvalue().encode("utf-8-sig")
+
+
+async def afgeleide_begrippen(element_ids: set[str]) -> dict[str, dict]:
+    """Per markering (een afleidingsregel) het begrip dat er met de rol `afgeleid` op rust, over alle werkgebieden: de
+    uitvoer van die regel is dan vastgelegd als tussenresultaat (M01 §2.2.2). Alleen een geldende koppeling (niet
+    verwijderd, niet afgewezen) aan een begrip dat niet vervangen is. Alleen lezen; voor de maat per bepaling."""
+    if not element_ids:
+        return {}
+    k, b = db.begrip_koppelingen, db.begrippen
+    async with db.get_engine().connect() as conn:
+        rows = (await conn.execute(select(k.c.element_id, k.c.begrip_id, k.c.werkgebied_id, b.c.inhoud)
+                                   .join(b, b.c.id == k.c.begrip_id)
+                                   .where(k.c.element_id.in_(sorted(element_ids)), k.c.rol == "afgeleid",
+                                          k.c.verwijderd.is_(None), k.c.beoordeling != "afgewezen",
+                                          b.c.status != "vervangen"))).all()
+    uit: dict[str, dict] = {}
+    for r in sorted(rows, key=lambda r: (r.element_id, r.begrip_id)):
+        uit.setdefault(r.element_id, {"begrip_id": r.begrip_id, "werkgebied_id": r.werkgebied_id,
+                                      "naam": (r.inhoud or {}).get("naam", "")})
+    return uit

@@ -1412,3 +1412,22 @@ async def test_de_maat_per_bepaling_en_een_besloten_gat(client, graaf, monkeypat
     assert r.status_code == 200, r.text
     s = (await client.get("/v1/annotatie/sluitendheid", params={"bron_iri": ONE})).json()
     assert alfa not in {g["knoop"] for g in s["gaten"]} and alfa in {g["knoop"] for g in s["besloten"]}
+
+
+async def test_een_uitvoer_zonder_formulering_sluit_met_een_afgeleid_begrip(client, graaf, monkeypatch):
+    """Skill relaties.md §Een gat afhandelen, punt 3 (M01 §2.2.2): heeft de uitkomst van een regel geen eigen formulering,
+    dan legt een begrip met de rol `afgeleid` op de regel haar vast; het gat *uitvoer* telt dan niet meer."""
+    from app import annotatie_v2
+
+    monkeypatch.setattr(annotatie_v2, "_resolve_bron", graaf.resolve)
+    wg, ids = await _regel_met_relaties(client, compleet=False)
+    regel = ids[(AR, "😀 Alfa Alfa")]
+    s = (await client.get("/v1/annotatie/sluitendheid", params={"bron_iri": ONE})).json()
+    assert (regel, "uitvoer") in {(g["knoop"], g["rol"]) for g in s["gaten"]}
+    r = await client.post(f"/v1/werkgebieden/{wg['id']}/begrippen",
+                          json={"inhoud": {"naam": "Vervaldag"}, "element_ids": [regel], "rol": "afgeleid"})
+    assert r.status_code == 201, r.text
+    s = (await client.get("/v1/annotatie/sluitendheid", params={"bron_iri": ONE})).json()
+    assert (regel, "uitvoer") not in {(g["knoop"], g["rol"]) for g in s["gaten"]}
+    besloten = next(g for g in s["besloten"] if g["knoop"] == regel)
+    assert besloten["afgeleid_begrip"]["naam"] == "Vervaldag" and besloten["open_punt"] is None
