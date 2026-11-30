@@ -299,16 +299,74 @@ def diagrammen(markeringen: Iterable[dict], relaties: list[dict], info: Info | N
     return sorted(uit, key=lambda d: volgorde.get(d.centraal, 0))
 
 
-def los(markeringen: Iterable[dict], diagrammen_: Iterable[Diagram], relaties: Iterable[dict] = ()) -> list[dict]:
-    """De markeringen die in geen enkel diagram staan en geen geldende methodische relatie hebben: ze hangen aan geen
-    centrale formulering (Handleiding p. 35: alleen wat aan een centrale klasse hangt, doet mee). Een signaal: de relatie
-    mist, of de markering is overbodig. Wat via een andere bepaling aan een centrale formulering hangt, is niet los. Een
-    afgewezen of vervangen markering telt niet. Dezelfde regel als `zonder_samenhang` in de dekking van een werkgebied."""
-    in_diagram = {k.id for d in diagrammen_ for k in d.knopen if k.soort == "element"}
-    verbonden = {k["id"] for r in relaties if _actief(r) and RELATIETYPEN.get(r["type"], {}).get("methodisch", True)
-                 for k in (r["van"], r["naar"]) if k.get("soort", "element") == "element"}
+def verbonden(relaties: Iterable[dict]) -> set[str]:
+    """De markeringen met een geldende methodische relatie (een voorstel van Lex telt mee; afgewezen, vervangen of zonder
+    drager niet). Eén definitie voor `los`, de maat per bepaling en `zonder_samenhang` in de dekking."""
+    return {k["id"] for r in relaties if _actief(r) and RELATIETYPEN.get(r["type"], {}).get("methodisch", True)
+            for k in (r["van"], r["naar"]) if k.get("soort", "element") == "element"}
+
+
+#: De centrale klassen die zonder relaties een (leeg) diagram zijn en dus niet los: een voorwaarde hoort bij haar drager
+#: (`diagrammen` slaat een voorwaarde zonder relatie over), en zonder drager is zij los. De leidraad noemt deze drie als
+#: centrale klassen (M03 p. 11), de handleiding ook de voorwaarde (M02 p. 34).
+ZELFSTANDIG = ("Rechtsbetrekking", "Rechtsfeit", "Afleidingsregel")
+
+
+def is_los(klasse: str, element_id: str, verbonden_: set[str]) -> bool:
+    """Los: geen geldende methodische relatie, en geen rechtsbetrekking, rechtsfeit of afleidingsregel (skill relaties.md
+    §De maat per bepaling; Handleiding p. 36: alleen wat aan een centrale klasse hangt, doet mee). Die drie zijn zonder
+    relaties het vertrekpunt van een (leeg) diagram; een voorwaarde zonder relatie is los."""
+    return klasse not in ZELFSTANDIG and element_id not in verbonden_
+
+
+def los(markeringen: Iterable[dict], diagrammen_: Iterable[Diagram] = (), relaties: Iterable[dict] = ()) -> list[dict]:
+    """De losse markeringen (`is_los`), in hun volgorde. Een afgewezen of vervangen markering telt niet. Wat via een
+    andere bepaling aan een centrale formulering hangt, is niet los. Een voorwaarde zonder relatie is los (zij krijgt
+    geen eigen diagram), net als een variabele. `diagrammen_` blijft voor de aanroepers; de regel staat in `is_los`."""
+    del diagrammen_
+    v = verbonden(relaties)
     return [{"id": m["id"], "klasse": m.get("klasse") or "", "tekst": m.get("tekst") or "", "nr": m.get("nr", 0) or 0}
-            for m in markeringen if m.get("lifecycle") not in _WEG and m["id"] not in in_diagram | verbonden]
+            for m in markeringen if m.get("lifecycle") not in _WEG and is_los(m.get("klasse") or "", m["id"], v)]
+
+
+class Sluitendheid(_Deel):
+    """De maat per bepaling (skill relaties.md §De maat per bepaling): gaten (wat de bron altijd verwacht, niet
+    vastgelegd en niet besloten) en losse markeringen. Sluitend = geen van beide. Wat je alleen nagaat, telt niet mee."""
+
+    sluitend: bool
+    gaten: list[Open] = []
+    los: list[dict] = []
+    besloten: list[Open] = []                        # gaten waarover de jurist besloot (open punt *gat in de annotatie*)
+    na_te_gaan: int = 0
+    markeringen: int = 0
+    verbonden: int = 0                               # markeringen die een centrale formulering zijn of eraan hangen
+
+
+def sluitendheid(markeringen: Iterable[dict], diagrammen_: Iterable[Diagram], relaties: Iterable[dict],
+                 besloten: Iterable[tuple[str, str]] = ()) -> Sluitendheid:
+    """De maat voor de markeringen van één bepaling. `besloten` zijn (element-id, rol) waarover de jurist besloot dat de
+    tekst het verband niet draagt; die tellen niet als gat. Alleen gaten bij markeringen van deze bepaling: een knoop
+    elders hoort bij de maat van zijn eigen bepaling. Elk gat één keer, ook als het in twee diagrammen staat."""
+    markeringen = [m for m in markeringen if m.get("lifecycle") not in _WEG]
+    hier = {m["id"] for m in markeringen}
+    besloten_ = set(besloten)
+    relaties = list(relaties)
+    gezien: set[tuple[str, str]] = set()
+    gaten, beslist, na = [], [], 0
+    for d in diagrammen_:
+        for o in d.open:
+            if o.knoop not in hier or (o.knoop, o.rol) in gezien:
+                continue
+            gezien.add((o.knoop, o.rol))
+            if not o.altijd:
+                na += 1
+            elif (o.knoop, o.rol) in besloten_:
+                beslist.append(o)
+            else:
+                gaten.append(o)
+    losse = los(markeringen, (), relaties)
+    return Sluitendheid(sluitend=not gaten and not losse, gaten=gaten, los=losse, besloten=beslist, na_te_gaan=na,
+                        markeringen=len(markeringen), verbonden=len(markeringen) - len(losse))
 
 
 # --- layout ---------------------------------------------------------------------------------------------------------

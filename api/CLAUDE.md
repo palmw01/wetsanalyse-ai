@@ -542,6 +542,13 @@ spoor D (*Werkgebied als node*).
     creëert, wijzigt of beëindigt, staat uitgewerkt in haar diagram (`GEBEURTENIS`, Handleiding p. 33). Een relatie met
     een eindpunt dat niet bestaat of afgewezen/vervangen is, telt nergens (`_actief`). `GET …/diagrammen` draagt `los`:
     de markeringen zonder diagram en zonder relatie (`diagram.los`). Een relatiekant draagt `subtype` als die er is.
+    **De maat per bepaling** (`diagram.sluitendheid`, skill relaties.md §De maat per bepaling): gaten (altijd verwacht,
+    niet vastgelegd, niet besloten; alleen bij markeringen van de bepaling, elk één keer), losse markeringen
+    (`diagram.is_los`: geen geldende methodische relatie en geen rechtsbetrekking, rechtsfeit of afleidingsregel; één
+    definitie, ook voor `zonder_samenhang` in de dekking) en `sluitend`. `GET …/diagrammen` draagt haar als
+    `sluitendheid`, `GET …/sluitendheid` alleen haar (de annotatiekaart). Een gat sluit de jurist ook met een open punt
+    *gat in de annotatie* aan de markering met `rol` (`Aanhaking.rol`, alleen bij een markering): besloten (status niet
+    `open`) telt het niet meer, over alle werkgebieden (`open_punt_store.gatbesluiten`); per gat staat het punt erbij.
   - **Relaties en regelskelet** (ADR-009, aanvulling relaties; ADR-011): `Bepaling.relaties` (elke relatie één keer, bij de bepaling
     van de drager) en per Afleidingsregel `Markering.regelskelet` (uitvoer, invoer op volgorde, operatoren met operanden, voorwaarden,
     parameters met waarde, tijd, uitzonderingen, toepassing), uit `annotatie_v2_relaties.bij_elementen`. Een afgewezen relatie staat er

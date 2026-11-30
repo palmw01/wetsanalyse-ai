@@ -142,7 +142,7 @@ def kort(p: dict) -> dict:
     lezing = next((x for x in p["inhoud"].get("lezingen") or [] if x["label"] == keuze.get("gekozen")), None)
     return {"id": p["id"], "soort": p["soort"], "soort_naam": p["soort_naam"], "status": p["status"],
             "vraag": p["inhoud"]["vraag"],
-            "hangt_aan": [{k: a[k] for k in ("soort", "id", "geval") if a.get(k)} for a in p["inhoud"]["hangt_aan"]],
+            "hangt_aan": [{k: a[k] for k in ("soort", "id", "geval", "rol") if a.get(k)} for a in p["inhoud"]["hangt_aan"]],
             "gekozen": keuze.get("gekozen", ""), "gekozen_lezing": lezing["omschrijving"] if lezing else "",
             "methode": keuze.get("methode") or "",
             "nog_te_toetsen": [t["bronsoort"] for t in p["inhoud"].get("te_toetsen") or [] if not t.get("getoetst")]}
@@ -397,3 +397,27 @@ async def verwijder(werkgebied_id: str, punt_id: str, verwacht: int, actor: str,
                                {"open_punt_id": punt_id, "soort": row.inhoud["soort"], "vraag": row.inhoud["vraag"],
                                 "status": row.status, **({"reden": reden} if reden else {})})
     return {"verwijderd": punt_id}
+
+
+async def gatbesluiten(element_ids: set[str]) -> dict[tuple[str, str], dict]:
+    """De open punten van de soort *gat in de annotatie* die aan een van deze markeringen hangen met een rol, over alle
+    werkgebieden (een annotatie is gedeeld, dus een besluit over haar samenhang ook): per (element-id, rol) het punt
+    (`id`, `werkgebied_id`, `status`, `vraag`). Een besloten punt (niet `open`) wint van een open punt. Alleen lezen;
+    voor de maat per bepaling (`diagram.sluitendheid`)."""
+    if not element_ids:
+        return {}
+    t = db.open_punten
+    async with db.get_engine().connect() as conn:
+        rows = (await conn.execute(select(t.c.id, t.c.werkgebied_id, t.c.status, t.c.inhoud))).all()
+    uit: dict[tuple[str, str], dict] = {}
+    for r in rows:
+        inhoud = r.inhoud or {}
+        if inhoud.get("soort") != Soort.gat_in_de_annotatie.value:
+            continue
+        for a in inhoud.get("hangt_aan") or []:
+            if a.get("soort") == "markering" and a.get("rol") and a.get("id") in element_ids:
+                sleutel = (a["id"], a["rol"])
+                nu = {"id": r.id, "werkgebied_id": r.werkgebied_id, "status": r.status, "vraag": inhoud.get("vraag", "")}
+                if sleutel not in uit or (uit[sleutel]["status"] == "open" and r.status != "open"):
+                    uit[sleutel] = nu
+    return uit

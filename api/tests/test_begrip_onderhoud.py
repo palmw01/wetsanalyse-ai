@@ -359,9 +359,10 @@ async def test_een_voorwaarde_bij_haar_drager_is_verwerkt_en_een_los_element_mis
     per = {e["element_id"]: e for e in d["elementen"]}
     assert {i: (e["stand"], e["verwacht"], e["zonder_samenhang"]) for i, e in per.items()} == {
         ids["rb"]: ("te_verwerken", "begrip", False),          # een centrale klasse is zelf de samenhang
-        ids["vw"]: ("te_verwerken", "omschrijving", False),
+        # Een voorwaarde zonder drager is los: zij hoort bij haar drager (diagram.is_los, skill relaties.md §De maat).
+        ids["vw"]: ("te_verwerken", "omschrijving", True),
         ids["awr"]: ("te_verwerken", "begrip", True)}
-    assert d["zonder_samenhang"] == 1
+    assert d["zonder_samenhang"] == 2
     assert [(k["klasse"], k["verwacht"], k["totaal"]) for k in d["per_klasse"]] == [
         ("Rechtssubject", "begrip", 1), ("Rechtsbetrekking", "begrip", 1), ("Voorwaarde", "omschrijving", 1)]
 

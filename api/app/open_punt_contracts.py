@@ -77,12 +77,16 @@ class Bronsoort(str, Enum):
 
 class Aanhaking(BaseModel):
     """Waar het punt aan hangt. `geval` alleen bij een regel: het label van de rij. `werkgebied` is het werkgebied zelf:
-    een onderzoekspunt bij de bronselectie van een werkgebied zonder deelvragen (de analysevraag)."""
+    een onderzoekspunt bij de bronselectie van een werkgebied zonder deelvragen (de analysevraag). `rol` alleen bij een
+    markering: het verband uit de catalogus (`verwacht`, de rol zoals het diagram haar noemt) dat de tekst volgens dit
+    punt niet draagt; een besloten gat in de annotatie met een rol telt in de maat per bepaling niet meer als gat (skill
+    relaties.md §Een gat afhandelen)."""
     model_config = ConfigDict(extra="ignore")
 
     soort: Literal["regel", "geval", "markering", "begrip", "deelvraag", "werkgebied"]
     id: str = Field(pattern=_ID)
     geval: str = Field(default="", max_length=80)
+    rol: str = Field(default="", max_length=200)
 
     @model_validator(mode="after")
     def _geval(self) -> "Aanhaking":
@@ -90,6 +94,8 @@ class Aanhaking(BaseModel):
             raise ValueError("een geval noemt het label van de rij")
         if self.soort != "geval" and self.geval:
             raise ValueError("alleen een geval heeft een label")
+        if self.rol and self.soort != "markering":
+            raise ValueError("alleen een markering heeft een rol")
         return self
 
 
