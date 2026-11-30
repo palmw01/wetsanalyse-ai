@@ -30,6 +30,8 @@ Vier regels, in de volgorde van ADR-011, elk met een eigen code (verklaard in `v
    niet en is zelf nooit diens linkeroperand (M04 H2 *Operator*; Termijnen: "'niet' heeft één operand").
    De uitvoer van een afleidingsregel is nooit operand van een operator in die regel: een operator verbindt invoer
    (M01 h.4 §11; meting keten-termijnpatroon, 24 nov 2026: 'invorderbaar' werd operand van 'na').
+   Wat een operator in een afleidingsregel of voorwaarde verbindt, is daarvan ook `invoer` (`REL_INVOER_OPERAND`): wat
+   een voorwaarde vergelijkt, is wat zij toetst (M04 H2:62; skill relaties.md §*Wanneer is een diagram sluitend*).
 4. **`voorwaarde` uit de aanhechting** (`REL_VOORWAARDE_AANHECHTING`): een voorwaardelijke bijzin (`advcl` met een
    voorwaardelijk `mark`) aan het hoofdpredicaat (`root`) hangt aan de enige rechtsbetrekking of afleidingsregel die dat
    predicaat draagt. Dragen precies één rechtsbetrekking en één afleidingsregel het predicaat samen (een bepaling met
@@ -69,6 +71,10 @@ regel (regel 1).
    van het aanslagbiljet') is een kenmerk van dat object; dat object is dan geen eigen invoer. En een variabele als
    naamwoordelijk deel van het gezegde ('Een belastingaanslag is invorderbaar') is een kenmerk van het onderwerp.
 
+11. **Voorwaarde bij het antecedent** (`REL_VOORWAARDE_ANTECEDENT`): een voorwaarde in de vorm van een beperkende
+   bijzin ("een voorlopige aanslag waarvan het aanslagbiljet …") stelt een eis aan het rechtssubject of rechtsobject
+   waarmee zij begint. Dat antecedent hoort voor de regels 5–7 bij de drager, niet bij de voorwaarde.
+
 Binnen een rechtsbetrekking of rechtsfeit horen voorwerp, tijd en partijen bij die drager; een afleidingsregel erin
 krijgt alleen haar invoer, uitvoer, operator en voorwaarde.
 
@@ -101,7 +107,10 @@ from .taal import LinguisticAnalysis
 #     via "van <rechtsobject>" en via het gezegde (bevinding eigenaar bij Iw 9 lid 1, 30 nov 2026)
 # 14: van geneste eigenschappen met hetzelfde object is alleen de binnenste het kenmerk; een tijdsaanduiding binnen een
 #     waarde is geen tijd van de uitspraak (nameting 30 nov 2026)
-VERSIE = "14"
+# 15: een voorwaarde krijgt de operanden van haar operatoren als invoer (wat zij toetst); het voorwerp van een lange
+#     naamwoordelijke zin die de ontleding verkeerd ophangt; een beperkende bijzin is een voorwaarde bij haar antecedent,
+#     dat zelf bij de drager blijft (diagram sluitend, Iw 9 lid 5 en 7, 30 nov 2026)
+VERSIE = "15"
 
 REL_UITVOER_FUNCTIE = "REL_UITVOER_FUNCTIE"
 REL_INVOER_FUNCTIE = "REL_INVOER_FUNCTIE"
@@ -119,11 +128,12 @@ REL_TIJD_NESTING = "REL_TIJD_NESTING"
 REL_INVOER_OPERAND = "REL_INVOER_OPERAND"
 REL_KENMERK_VAN = "REL_KENMERK_VAN"
 REL_KENMERK_GEZEGDE = "REL_KENMERK_GEZEGDE"
+REL_VOORWAARDE_ANTECEDENT = "REL_VOORWAARDE_ANTECEDENT"
 #: Alle codes die deze module kan uitgeven; `tests/test_verklaringen.py` eist voor elk een verklaring.
 CODES = (REL_UITVOER_FUNCTIE, REL_INVOER_FUNCTIE, REL_WAARDE_NESTING, REL_OPERATOR_IN_NESTING,
          REL_OPERAND_WOORDVOLGORDE, REL_VOORWAARDE_AANHECHTING, REL_ROL_ONDERWERP, REL_ROL_VOORZETSEL,
          REL_VOORWERP_ZINSDEEL, REL_KENMERK_INVOER, REL_UITZONDERING_VERWIJZING, REL_TOEPASSING_VERWIJZING,
-         REL_TIJD_NESTING, REL_INVOER_OPERAND, REL_KENMERK_VAN, REL_KENMERK_GEZEGDE)
+         REL_TIJD_NESTING, REL_INVOER_OPERAND, REL_KENMERK_VAN, REL_KENMERK_GEZEGDE, REL_VOORWAARDE_ANTECEDENT)
 
 AR, VW, OP, RB, RF = "Afleidingsregel", "Voorwaarde", "Operator", "Rechtsbetrekking", "Rechtsfeit"
 RS, RO = "Rechtssubject", "Rechtsobject"
@@ -396,10 +406,11 @@ TIJDOPERATOREN = frozenset({"na", "vóór", "voor", "later", "eerder"})
 
 def _invoer_uit_operanden(els: list[_El], functie: list[dict[str, Any]], operatoren: list[dict[str, Any]],
                           uitvoer: frozenset[tuple[str, str]]) -> list[dict[str, Any]]:
-    """`invoer` (`REL_INVOER_OPERAND`): wat een operator in een afleidingsregel verbindt, is invoer van die regel (skill,
-    relaties.md: 'een afleidingsregel bestaat uit operanden en operatoren'; M01 h.4 §6). Alleen een waarde (variabele,
-    parameter, tijdsaanduiding), alleen wat nog geen invoer of uitvoer van de regel is, en na de invoer die de
-    functiedetector al gaf. Bij een tijdoperator ('na', 'later') eerst het moment, dan de duur."""
+    """`invoer` (`REL_INVOER_OPERAND`): wat een operator in een afleidingsregel of voorwaarde verbindt, is invoer van die
+    regel of voorwaarde (skill, relaties.md: 'een voorwaarde en een afleidingsregel bestaan uit operanden en operatoren';
+    wat een voorwaarde vergelijkt, is haar invoer, M04 H2:62; M01 h.4 §6). Alleen een waarde (variabele, parameter,
+    tijdsaanduiding), alleen wat nog geen invoer of uitvoer van de regel is, en na de invoer die de functiedetector al
+    gaf. Bij een tijdoperator ('na', 'later') eerst het moment, dan de duur."""
     per_id = {e.id: e for e in els}
     al = {(r["spoor"]["van_element"], r["spoor"]["naar_element"]) for r in functie if r["type"] == "invoer"}
     volgnr: dict[str, int] = {}
@@ -414,7 +425,7 @@ def _invoer_uit_operanden(els: list[_El], functie: list[dict[str, Any]], operato
     uit = []
     for r in (x for x in operatoren if x["type"] == "operator_in"):
         op, regel = per_id.get(r["spoor"]["van_element"]), per_id.get(r["spoor"]["naar_element"])
-        if op is None or regel is None or regel.klasse != AR:
+        if op is None or regel is None or regel.klasse not in (AR, VW):
             continue
         tijd = str(op.ankers[0].get("tekst", "")).strip().lower() in TIJDOPERATOREN
         for _, x_id in sorted(operanden.get(op.id, []), reverse=tijd):
@@ -462,6 +473,34 @@ def _voorwaarde(els: list[_El], analyses: Mapping[str, LinguisticAnalysis | None
             if _past("voorwaarde", drager, v):
                 uit.append(_voorstel("voorwaarde", drager, v, REL_VOORWAARDE_AANHECHTING, ud_pad="advcl+mark→root",
                                      predicaat=t.tekst, **({"twee_dragers": True} if twee else {})))
+    return uit
+
+
+#: Het begin van een beperkende bijzin, direct na zijn antecedent ("een aanslag waarvan het aanslagbiljet …").
+_BETREKKELIJK = re.compile(r"\s*,?\s*(?:waar(?:van|op|in|bij|aan|mee|voor|uit|over|door|naar|tegen|onder)|die|dat|wiens|"
+                           r"wier|welke|wie)\b", re.IGNORECASE)
+
+
+def _antecedent(v: _El, els: list[_El], tekst: str) -> _El | None:
+    """Het rechtssubject of rechtsobject waarmee een voorwaarde begint en waarop de beperkende bijzin erna slaat
+    ("een voorlopige aanslag waarvan het aanslagbiljet een dagtekening heeft die ligt voor het jaar …"), of None. Het
+    grootste dat op het begin van de voorwaarde staat, en direct erna een betrekkelijk voornaamwoord."""
+    kandidaten = [x for x in els if x.klasse in (RS, RO) and v.bevat(x) and x.start == v.start]
+    if not kandidaten or not tekst:
+        return None
+    x = max(kandidaten, key=lambda e: e.lengte)
+    return x if _BETREKKELIJK.match(tekst, x.eind) else None
+
+
+def _voorwaarde_antecedent(els: list[_El], teksten: Mapping[str, str]) -> list[dict[str, Any]]:
+    """`voorwaarde` (`REL_VOORWAARDE_ANTECEDENT`): een voorwaarde in de vorm van een beperkende bijzin stelt een eis aan
+    haar antecedent (M01 h.4 §5: voorwaarden worden gesteld aan rechtssubjecten en rechtsobjecten; de catalogus laat
+    `voorwaarde` vanaf beide toe). Diagram sluitend, Iw 1990 art. 9 lid 7 (30 nov 2026): zo'n voorwaarde had geen drager."""
+    uit = []
+    for v in (e for e in els if e.klasse == VW):
+        x = _antecedent(v, els, teksten.get(v.bron_iri, ""))
+        if x is not None and _past("voorwaarde", x, v):
+            uit.append(_voorstel("voorwaarde", x, v, REL_VOORWAARDE_ANTECEDENT))
     return uit
 
 
@@ -516,6 +555,11 @@ def _rollen(els: list[_El], analyses: Mapping[str, LinguisticAnalysis | None]) -
             continue
         binnen = [x for x in els if drager.bevat(x) and x.bron_iri == drager.bron_iri]
         voorwaarden = [x for x in binnen if x.klasse == VW]
+        # Het antecedent van een beperkende bijzin hoort bij de drager, niet bij de voorwaarde: de voorwaarde begint
+        # pas erna ("is een voorlopige aanslag waarvan … invorderbaar": de aanslag is het voorwerp).
+        antecedenten = {v.id: x for v in voorwaarden if (x := _antecedent(v, binnen, a.tekst)) is not None}
+        voorwaarden = [_El(v.id, v.klasse, v.subtype, v.bron_iri, antecedenten[v.id].eind, v.eind, v.ankers, v.kandidaat)
+                       if v.id in antecedenten else v for v in voorwaarden]
         binnen = [x for x in binnen if not any(v.bevat(x) or v.id == x.id for v in voorwaarden)]
         subjecten = [x for x in binnen if x.klasse == RS]
         objecten = [x for x in binnen if x.klasse == RO]
@@ -560,6 +604,15 @@ def _rollen(els: list[_El], analyses: Mapping[str, LinguisticAnalysis | None]) -
             lijdend |= {t.i for t in tokens if t.deprel == "root" and t.upos in ("NOUN", "PROPN")
                         and any(a.tokens[k].deprel == "cop" for k in a.kinderen(t.i))}
         lijdend |= {t.i for t in tokens if t.deprel == "conj" and t.head in lijdend}
+        if not subjecten and not any(_drager_van(a.tokens[i], objecten) for i in lijdend):
+            # Een lange naamwoordelijke zin die de ontleding verkeerd ophangt (Iw 1990 art. 9 lid 5, 30 nov 2026: "is een
+            # voorlopige aanslag …, invorderbaar in …" maakte 'aanslag' onderwerp van een bijzin, met het koppelwerkwoord
+            # eronder): het ene zelfstandig naamwoord dat het koppelwerkwoord draagt, met wat daarmee is nevengeschikt.
+            # Bij twee of meer: twijfel, dus niets.
+            kern = _enige([t for t in tokens if t.upos in ("NOUN", "PROPN")
+                           and any(a.tokens[k].deprel == "cop" for k in a.kinderen(t.i))])
+            if kern is not None:
+                lijdend = {kern.i} | {t.i for t in tokens if t.deprel == "conj" and t.head == kern.i}
         gezien: set[str] = set()
         for i in sorted(lijdend):
             o = _drager_van(a.tokens[i], objecten)
@@ -748,6 +801,8 @@ def stel_voor(voorstellen: list[dict[str, Any]], fusie: Fusie,
     operatoren = _operator(els, genest, uitvoer)
     alle = [*functie, *_waarde(els, genest), *operatoren, *_invoer_uit_operanden(els, functie, operatoren, uitvoer),
             *_voorwaarde(els, analyses or {}), *_rollen(els, analyses or {}), *kenmerk_van,
+            *_voorwaarde_antecedent(els, {**{i: a.tekst for i, a in (analyses or {}).items() if a is not None},
+                                          **(teksten or {})}),
             *_kenmerk_gezegde(els, analyses or {})]
     if verwijzingen and teksten:
         alle += [*_uitzondering(els, verwijzingen, teksten), *_toepassing(els, verwijzingen),
