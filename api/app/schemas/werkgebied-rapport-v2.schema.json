@@ -607,6 +607,14 @@
           },
           "title": "Ontbreekt",
           "type": "array"
+        },
+        "open": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Open"
+          },
+          "title": "Open",
+          "type": "array"
         }
       },
       "required": [
@@ -898,6 +906,11 @@
           "title": "Klasse",
           "type": "string"
         },
+        "subtype": {
+          "default": "",
+          "title": "Subtype",
+          "type": "string"
+        },
         "tekst": {
           "default": "",
           "title": "Tekst",
@@ -934,6 +947,11 @@
           "default": 0,
           "title": "Diepte",
           "type": "integer"
+        },
+        "eindpunt": {
+          "default": false,
+          "title": "Eindpunt",
+          "type": "boolean"
         }
       },
       "required": [
@@ -1188,6 +1206,53 @@
         "reden"
       ],
       "title": "Onbereikbaar",
+      "type": "object"
+    },
+    "Open": {
+      "additionalProperties": false,
+      "description": "Eén verband dat de bron bij de klasse van een knoop verwacht en dat (nog) niet is vastgelegd.",
+      "properties": {
+        "knoop": {
+          "title": "Knoop",
+          "type": "string"
+        },
+        "rol": {
+          "title": "Rol",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "codes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Codes",
+          "type": "array"
+        },
+        "richting": {
+          "enum": [
+            "in",
+            "uit"
+          ],
+          "title": "Richting",
+          "type": "string"
+        },
+        "altijd": {
+          "title": "Altijd",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "knoop",
+        "rol",
+        "label",
+        "codes",
+        "richting",
+        "altijd"
+      ],
+      "title": "Open",
       "type": "object"
     },
     "OpenGroep": {

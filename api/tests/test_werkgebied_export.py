@@ -1251,6 +1251,10 @@ async def test_de_route_kiest_standaard_alleen_beoordeeld(client):
     assert (await client.get(f"/v1/werkgebieden/{wg['id']}/export?inhoud=soms")).status_code == 422
 
 
+ONTBREEKT_REGEL = ["variabele en variabelewaarde “Alfa”: waarvan zij een kenmerk is", "voorwaarde “Beta”: wat zij toetst",
+                   "variabele en variabelewaarde “ta”: waarvan zij een kenmerk is"]
+
+
 async def test_een_bepaling_draagt_het_diagram_rond_haar_centrale_markering(client):
     """Deelactiviteit 2c (Handleiding §3.4c): onder de bepaling met de afleidingsregel één diagram, met de voorwaarde uit lid 2
     erin. Het rechtsfeit hangt er alleen tekstueel aan ("vindt toepassing op", geen structuur): het krijgt in lid 2 een eigen
@@ -1259,7 +1263,10 @@ async def test_een_bepaling_draagt_het_diagram_rond_haar_centrale_markering(clie
     data = await _data(wg)
     lid1, lid2 = export.bouw_rapport(data, V).wettekst.regelingen[0].artikelen[0].bepalingen
     [d] = lid1.diagrammen
-    assert (d.centraal, d.klasse, d.nr, d.ontbreekt) == (ids[(AR, "😀 Alfa Alfa")], AR, 1, [])
+    assert (d.centraal, d.klasse, d.nr) == (ids[(AR, "😀 Alfa Alfa")], AR, 1)
+    # Sluitend (skill relaties.md): de regel zelf is compleet; wat de bron verder verwacht en ontbreekt, staat erbij, ook
+    # bij de voorwaarde en variabele in lid 2 (daar eindpunt, maar wel getoetst op hun relaties).
+    assert sorted(d.ontbreekt) == sorted(ONTBREEKT_REGEL)
     knopen = {k.id: k for k in d.knopen}
     assert knopen[ids[(VW, "Beta")]].elders == "Lid 2" and knopen[ids[(VW, "Beta")]].nr == 0
     assert ids[(RF, "eta")] not in knopen and [x.centraal for x in lid2.diagrammen] == [ids[(RF, "eta")]]
@@ -1280,7 +1287,7 @@ async def test_de_route_geeft_hetzelfde_diagram_als_json_en_als_svg(client):
     r = await client.get("/v1/annotatie/diagram", params={"element_id": regel})
     assert r.status_code == 200, r.text
     d = r.json()["diagram"]
-    assert d["centraal"] == regel and d["ontbreekt"] == []
+    assert d["centraal"] == regel and sorted(d["ontbreekt"]) == sorted(ONTBREEKT_REGEL)
     assert {k["id"] for k in d["knopen"]} >= {ids[(VW, "Beta")], ids[(OP, "Be")], ids[(VAR, "Alfa")]}
     assert len(r.json()["plaatsing"]["knopen"]) == len(d["knopen"])
     svg = await client.get("/v1/annotatie/diagram", params={"element_id": regel, "vorm": "svg"})
@@ -1305,19 +1312,30 @@ async def test_de_diagrammen_van_een_bepaling_zijn_die_van_het_rapport(client, g
         r = await client.get("/v1/annotatie/diagrammen", params={"bron_iri": iri})
         assert r.status_code == 200, r.text
         assert [x["diagram"]["centraal"] for x in r.json()["diagrammen"]] == verwacht
-    [x] = (await client.get("/v1/annotatie/diagrammen", params={"bron_iri": ONE})).json()["diagrammen"]
+    een = (await client.get("/v1/annotatie/diagrammen", params={"bron_iri": ONE})).json()
+    [x] = een["diagrammen"]
     knopen = {k["id"]: k for k in x["diagram"]["knopen"]}
     assert knopen[ids[(VW, "Beta")]]["elders"] == "Artikel 9, lid 2" and len(x["plaatsing"]["knopen"]) == len(knopen)
-    assert all(l["relatie_id"] for l in x["lijnen"]) and x["ontbreekt_rollen"] == []
+    assert all(l["relatie_id"] for l in x["lijnen"])
+    assert sorted((r["knoop"], r["codes"], r["richting"]) for r in x["ontbreekt_rollen"]) == sorted([
+        (ids[(VAR, "Alfa")], ["kenmerk"], "uit"), (ids[(VW, "Beta")], ["invoer"], "in"), (ids[(VAR, "ta")], ["kenmerk"], "uit")])
+    assert een["los"] == []                                      # elke markering in lid 1 hangt aan de regel
     # Alleen lid 2 in beeld: de afleidingsregel in lid 1 is daar een eindpunt (wat eraan hangt, hoort bij lid 1), dus het
     # rechtsfeit en de voorwaarde in lid 2 krijgen elk een eigen diagram (in het rapport hangen ze in dat van lid 1).
-    los = {x["diagram"]["centraal"]: x for x in (await client.get("/v1/annotatie/diagrammen", params={"bron_iri": TWO})).json()["diagrammen"]}
+    twee = (await client.get("/v1/annotatie/diagrammen", params={"bron_iri": TWO})).json()
+    los = {x["diagram"]["centraal"]: x for x in twee["diagrammen"]}
+    # Wat in lid 2 alleen aan de regel in lid 1 hangt, staat met alleen lid 2 in beeld in geen diagram, maar het is niet
+    # los: het hangt via lid 1 aan een centrale formulering.
+    assert twee["los"] == []
     assert set(los) == {ids[(RF, "eta")], ids[(VW, "Beta")]} and [x.centraal for x in lid2.diagrammen] == [ids[(RF, "eta")]]
     rf = los[ids[(RF, "eta")]]
     assert {k["id"] for k in rf["diagram"]["knopen"]} == {ids[(RF, "eta")]}, "vindt toepassing op is geen structuur"
-    # Het rechtsfeit mist wie het verricht en wat het creëert: met type en richting, om meteen aan te vullen.
-    rollen = {r["label"]: (r["codes"], r["richting"]) for r in rf["ontbreekt_rollen"]}
-    assert rollen["wie het verricht"] == (["verricht"], "in") and set(rollen) == set(rf["diagram"]["ontbreekt"])
+    # Het rechtsfeit mist wat het creëert, zijn voorwerp en zijn tijdstip (altijd), en wie het verricht (na te gaan): met
+    # type en richting, om meteen aan te vullen.
+    rollen = {r["label"]: (r["codes"], r["richting"], r["altijd"]) for r in rf["ontbreekt_rollen"]}
+    assert rollen["wie het verricht (bij een handeling)"] == (["verricht"], "in", False)
+    assert {k for k, v in rollen.items() if v[2]} == set(rf["diagram"]["ontbreekt"]) == {
+        "de rechtsbetrekking die het creëert, wijzigt of beëindigt", "voorwerp", "tijdstip of periode"}
 
 
 
