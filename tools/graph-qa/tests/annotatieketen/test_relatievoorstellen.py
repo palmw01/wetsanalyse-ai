@@ -670,14 +670,44 @@ def invoer_operand_positief():
 
 
 def invoer_operand_negatief():
-    # Een operator in een voorwaarde maakt geen invoer: alleen in een afleidingsregel.
+    # Een rechtsobject als operand is geen waarde, ook niet in een voorwaarde: geen invoer.
+    tekst = "Indien de aanslag meer bedraagt dan de drempel, vervalt de toeslag."
+    z = Zin(tekst)
+    z.markeer("Indien de aanslag meer bedraagt dan de drempel", VW)
+    z.markeer("de aanslag", RO)
+    z.markeer("meer bedraagt dan", OP)
+    z.markeer("de drempel", PAR, "parameter")
+    assert {r for r in kort(z.voorstel()) if r[0] == "invoer"} == {
+        ("invoer", "de drempel", "Indien de aanslag meer bedraagt dan de drempel", 1)}
+
+
+def test_wat_een_voorwaarde_vergelijkt_is_haar_invoer():
+    """Skill relaties.md: een voorwaarde vergelijkt operanden, en wat zij vergelijkt is haar invoer (M04 H2:62). Zo heeft
+    het diagram 'wat zij toetst' (§Wanneer is een diagram sluitend). Woordvolgorde: links eerst."""
     tekst = "Indien het inkomen meer bedraagt dan de drempel, vervalt de toeslag."
     z = Zin(tekst)
-    z.markeer("Indien het inkomen meer bedraagt dan de drempel", VW)
+    vw = "Indien het inkomen meer bedraagt dan de drempel"
+    z.markeer(vw, VW)
     z.markeer("het inkomen", VAR)
     z.markeer("meer bedraagt dan", OP)
     z.markeer("de drempel", PAR, "parameter")
-    assert not [r for r in z.voorstel() if r["spoor"]["regel"] == R.REL_INVOER_OPERAND]
+    assert {r for r in kort(z.voorstel()) if r[0] == "invoer"} == {("invoer", "het inkomen", vw, 1), ("invoer", "de drempel", vw, 2)}
+
+
+def test_een_lange_naamwoordelijke_zin_die_de_ontleding_verkeerd_ophangt_houdt_haar_voorwerp(parser):
+    """Iw 1990 art. 9 lid 5 (30 nov 2026): spaCy maakt 'aanslag' onderwerp van de bijzin aan het eind, met het
+    koppelwerkwoord eronder. Het ene zelfstandig naamwoord met het koppelwerkwoord is dan het onderwerp van de
+    naamwoordelijke zin, dus het voorwerp, met wat daarmee is nevengeschikt (skill relaties.md: een rechtsbetrekking
+    heeft altijd een voorwerp)."""
+    tekst = ("In afwijking van het eerste lid is een voorlopige aanslag in de inkomstenbelasting of in de "
+             "vennootschapsbelasting en een voorlopige conserverende aanslag in de inkomstenbelasting, waarvan het "
+             "aanslagbiljet een dagtekening heeft die ligt in het jaar waarover deze is vastgesteld, invorderbaar in zoveel "
+             "gelijke termijnen als er na de maand, die in de dagtekening van het aanslagbiljet is vermeld, nog maanden van "
+             "het jaar overblijven.")
+    z = _rb(parser, tekst)
+    z.markeer("een voorlopige aanslag", RO)
+    z.markeer("een voorlopige conserverende aanslag", RO)
+    assert {r[2] for r in _rollen(z, "voorwerp")} == {"een voorlopige aanslag", "een voorlopige conserverende aanslag"}
 
 
 def invoer_operand_rand():
@@ -812,6 +842,58 @@ def kenmerk_gezegde_overlap(parser):
     assert not [r for r in z.voorstel() if r["type"] == "kenmerk"]
 
 
+
+# --- 11. voorwaarde bij het antecedent (diagram sluitend, Iw 1990 art. 9 lid 7) ----------------------------------------
+
+LID7 = ("In afwijking van het eerste lid is een voorlopige aanslag waarvan het aanslagbiljet een dagtekening heeft die "
+        "ligt voor het jaar waarover deze is vastgesteld, invorderbaar in zoveel gelijke termijnen als er maanden van het "
+        "jaar zijn.")
+LID7_VW = "een voorlopige aanslag waarvan het aanslagbiljet een dagtekening heeft die ligt voor het jaar waarover deze is vastgesteld"
+
+
+def voorwaarde_antecedent_positief():
+    z = Zin(LID7)
+    z.markeer(LID7_VW, VW)
+    z.markeer("een voorlopige aanslag", RO)
+    assert {r for r in kort(z.voorstel()) if r[0] == "voorwaarde"} == {("voorwaarde", "een voorlopige aanslag", LID7_VW, None)}
+
+
+def voorwaarde_antecedent_negatief():
+    # Geen betrekkelijk voornaamwoord na het rechtsobject: geen beperkende bijzin, geen relatie.
+    tekst = "Indien de aanslag is vastgesteld, is zij invorderbaar."
+    z = Zin(tekst)
+    z.markeer("Indien de aanslag is vastgesteld", VW)
+    z.markeer("de aanslag", RO)
+    assert not [r for r in z.voorstel() if r["spoor"]["regel"] == R.REL_VOORWAARDE_ANTECEDENT]
+
+
+def voorwaarde_antecedent_rand():
+    # Een rechtsobject dat niet aan het begin van de voorwaarde staat, is niet haar antecedent.
+    z = Zin(LID7)
+    z.markeer(LID7_VW, VW)
+    z.markeer("het aanslagbiljet", RO)
+    assert not [r for r in z.voorstel() if r["spoor"]["regel"] == R.REL_VOORWAARDE_ANTECEDENT]
+
+
+def voorwaarde_antecedent_overlap():
+    # Twee rechtsobjecten op het begin ("een voorlopige aanslag" en "aanslag" erin): het grootste is het antecedent.
+    z = Zin(LID7)
+    z.markeer(LID7_VW, VW)
+    z.markeer("een voorlopige aanslag", RO)
+    z.markeer("een voorlopige", RO)
+    assert {r[1] for r in kort(z.voorstel()) if r[0] == "voorwaarde"} == {"een voorlopige aanslag"}
+
+
+def test_het_antecedent_blijft_het_voorwerp_van_de_rechtsbetrekking(parser):
+    """Lid 7: de voorwaarde (een beperkende bijzin) begint met de aanslag. Die hoort bij de rechtsbetrekking als
+    voorwerp, en de voorwaarde hangt aan haar (skill relaties.md §Wanneer is een diagram sluitend)."""
+    z = _rb(parser, LID7)
+    z.markeer(LID7_VW, VW)
+    z.markeer("een voorlopige aanslag", RO)
+    rel = kort(z.voorstel())
+    assert ("voorwerp", LID7.rstrip("."), "een voorlopige aanslag", None) in rel
+    assert ("voorwaarde", "een voorlopige aanslag", LID7_VW, None) in rel
+
 GEVALLEN = {
     R.REL_INVOER_OPERAND: (invoer_operand_positief, invoer_operand_negatief, invoer_operand_rand, invoer_operand_overlap),
     R.REL_UITVOER_FUNCTIE: (uitvoer_positief, uitvoer_negatief, uitvoer_rand, uitvoer_overlap),
@@ -827,6 +909,8 @@ GEVALLEN = {
     R.REL_OPERATOR_IN_NESTING: (operator_in_positief, operator_in_negatief, operator_in_rand, operator_in_overlap),
     R.REL_OPERAND_WOORDVOLGORDE: (operand_positief, operand_negatief, operand_rand, operand_overlap),
     R.REL_VOORWAARDE_AANHECHTING: (voorwaarde_positief, voorwaarde_negatief, voorwaarde_rand, voorwaarde_overlap),
+    R.REL_VOORWAARDE_ANTECEDENT: (voorwaarde_antecedent_positief, voorwaarde_antecedent_negatief, voorwaarde_antecedent_rand,
+                                  voorwaarde_antecedent_overlap),
     R.REL_ROL_ONDERWERP: (rol_onderwerp_positief, rol_onderwerp_negatief, rol_onderwerp_rand, rol_onderwerp_overlap),
     R.REL_ROL_VOORZETSEL: (rol_voorzetsel_positief, rol_voorzetsel_negatief, rol_voorzetsel_rand, rol_voorzetsel_overlap),
     R.REL_VOORWERP_ZINSDEEL: (voorwerp_zinsdeel_positief, voorwerp_zinsdeel_negatief, voorwerp_zinsdeel_rand,
@@ -1047,7 +1131,9 @@ def test_emit_neemt_alleen_relaties_naar_uitgestuurde_elementen_mee_in_contractv
     lokaal = lokale_relaties(relaties, uitgestuurd, {"bron_snapshot": snap})
     assert lokaal and all("de drempel" not in (r["van_ankers"][0]["tekst"], r["naar_ankers"][0]["tekst"])
                           for r in lokaal)
-    assert len(lokaal) == len(relaties) - 1
+    # Weg vallen precies de relaties met 'de drempel' (operand en, sinds v15, invoer van de voorwaarde).
+    assert len(lokaal) == len(relaties) - sum("de drempel" in (r["van_ankers"][0]["tekst"], r["naar_ankers"][0]["tekst"])
+                                              for r in relaties)
     assert [RelatieVoorstel.model_validate(r).model_dump() for r in lokaal] == lokaal
     assert lokale_relaties([], uitgestuurd, {}) == []
 
