@@ -111,12 +111,29 @@ def _connectors(b, state) -> tuple[list[Kenmerk], list[LijstRij], str]:
             "De kennisgraaf met de wetten staat altijd aan; een bron zet je aan of uit bij *Bronnen en tools*.")
 
 
+#: Wat de GraphDB-MCP zegt als een query een IRI noemt die nergens in de data staat: er is dan niets te tellen.
+_ONGEBRUIKT = "not used in the data"
+ONBEKEND = "onbekend"
+
+
+def _telling(b, naam: str) -> int | str:
+    """Eén telling apart. Een register dat (nog) niet bestaat telt 0; een andere fout is `onbekend`, nooit een stille 0."""
+    antwoord = b.graph.sparql(queries.graafstand_telling(naam))
+    rijen = parse_select(antwoord)
+    if rijen and naam in rijen[0]:
+        return int(rijen[0][naam] or 0)
+    return 0 if _ONGEBRUIKT in (antwoord or "") else ONBEKEND
+
+
 def _graaf(b, state) -> tuple[list[Kenmerk], list[LijstRij], str]:
     rij = (parse_select(b.graph.sparql(queries.graafstand())) or [{}])[0]
     tellingen = (("regelingen", "Regelingen"), ("artikelen", "Artikelen"), ("vervallen", "Vervallen artikelen"),
                  ("lagen", "Annotatielagen"), ("kaders", "Begrippenkaders"))
-    rijen = [LijstRij(id=sleutel, titel=label, waarden={"aantal": int(rij.get(sleutel) or 0)})
-             for sleutel, label in tellingen]
+    # De ene query faalt als één register ontbreekt (acceptatie, 30 nov 2026: zonder werkgebied geen begrippenregister,
+    # en de lijst toonde overal 0). Dan elke telling apart.
+    waarden = ({s: int(rij.get(s) or 0) for s, _ in tellingen} if all(s in rij for s, _ in tellingen)
+               else {s: _telling(b, s) for s, _ in tellingen})
+    rijen = [LijstRij(id=sleutel, titel=label, waarden={"aantal": waarden[sleutel]}) for sleutel, label in tellingen]
     return ([Kenmerk(sleutel="aantal", label="Aantal")], rijen,
             "Artikelen zijn de geldende en de nog niet in werking getreden artikelen; de vervallen staan apart. "
             "Een annotatielaag hoort bij één bepaling, een begrippenkader bij één werkgebied. Wanneer een wet is "
