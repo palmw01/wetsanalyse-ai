@@ -14,7 +14,7 @@ import { aantal } from "@/lib/aantal";
 import { bewaar, diagramSvg, svgNaarPng, tekeningNaam } from "@/lib/tekeningExport";
 import { TekstEnLijst } from "@/components/ui/TekstEnLijst";
 import { weergaveVersie, type NodeImpliciet, type NodeWeergave } from "@/lib/annotatieNode";
-import { knoopSleutel, type DiagramData, type DiagramKnoop, type DiagramSet, type OntbrekendeRol } from "@/lib/diagram2c";
+import { knoopSleutel, rollenVerdeeld, type DiagramData, type DiagramKnoop, type DiagramSet, type OntbrekendeRol } from "@/lib/diagram2c";
 
 /** Wat er in een diagram gekozen is: een knoop, eventueel via een lijn (dan is die lijn gemarkeerd), of een ontbrekende
  *  rol (dan opent *Verbind met…* bij de centrale formulering, met het type voorgekozen). */
@@ -89,6 +89,24 @@ export function DiagramTab({ view, haal, gebruiker, bediening, impliciet, afrond
         <DiagramKaart key={d.diagram.centraal} data={d} view={view} keuze={actief?.diagram === d.diagram.centraal ? actief : undefined}
           onKies={setKeuze} bediening={bediening} />
       ))}
+      {(set.los ?? []).length > 0 && (
+        <Sectie niveau={3} titel="Hangt aan geen centrale formulering" className="rounded-kaart border border-line p-3" data-diagram-los>
+          <p className="mb-2 text-xs text-muted">
+            Deze markeringen staan in geen diagram en hebben geen relatie. Leg de relatie, of beoordeel of de markering
+            nodig is (deelactiviteit 2c: alleen wat aan een centrale klasse hangt, doet mee).
+          </p>
+          <ul className="space-y-1 text-sm">
+            {(set.los ?? []).map((m) => (
+              <li key={m.id} className="flex flex-wrap items-center gap-1.5">
+                <KlasseLabel klasse={m.klasse} />
+                <button type="button" className="text-left underline-offset-2 hover:underline" onClick={() => onToonInTekst(m.id)}>
+                  “{m.tekst.length > 90 ? `${m.tekst.slice(0, 87)}…` : m.tekst}”
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Sectie>
+      )}
       {impliciet && (impliciet.onMaak || (view.impliciet ?? []).length > 0) && (
         <ImplicietePartijen partijen={view.impliciet ?? []} gebruiker={gebruiker} onMaak={impliciet.onMaak} onWis={impliciet.onWis} />
       )}
@@ -124,6 +142,9 @@ function DiagramKaart({ data, view, keuze, onKies, bediening }: {
   const centraal = d.knopen.find((k) => k.soort === "element" && k.id === d.centraal)!;
   const tekst = centraal.tekst.length > 90 ? `${centraal.tekst.slice(0, 87)}…` : centraal.tekst;
   const kanBewerken = !!bediening?.(view.elementen.find((e) => e.id === d.centraal)?.laag_id);
+  const { gaten, naTeGaan } = rollenVerdeeld(data.ontbreekt_rollen);
+  // Een ontbrekende rol hoort bij haar knoop (de centrale formulering of een andere uitgewerkte knoop).
+  const knoopVan = (r: OntbrekendeRol) => d.knopen.find((k) => k.soort === "element" && k.id === r.knoop) ?? centraal;
   const kies = (k: Keuze) => onKies(keuze && knoopSleutel(keuze.knoop) === knoopSleutel(k.knoop) && keuze.lijn === k.lijn
     && keuze.rol?.label === k.rol?.label ? undefined : k);
 
@@ -146,7 +167,7 @@ function DiagramKaart({ data, view, keuze, onKies, bediening }: {
       </div>
       {groot && (
         <TekeningVenster titel={<>Rond {d.klasse.toLowerCase()} <span className="font-normal text-muted">“{tekst}”</span></>}
-          omschrijving={`${aantal(data.diagram.knopen.length, "formulering", "formuleringen")} en ${aantal(data.lijnen.length, "relatie", "relaties")} in deze bepaling${data.ontbreekt_rollen.length ? `; nog niet vastgelegd: ${data.ontbreekt_rollen.map((r) => r.label).join(", ")}` : ""}.`}
+          omschrijving={`${aantal(data.diagram.knopen.length, "formulering", "formuleringen")} en ${aantal(data.lijnen.length, "relatie", "relaties")} in deze bepaling${gaten.length ? `; nog niet vastgelegd: ${gaten.map((r) => r.label).join(", ")}` : ""}.`}
           onSluit={() => setGroot(false)} exporteer={{ formaten: ["svg", "png"], onDownload: async (f) => {
             const naam = tekeningNaam(["diagram", d.klasse, d.centraal], f === "png" ? "png" : "svg");
             await bewaar(async () => (f === "png" ? svgNaarPng(await diagramSvg(d.centraal)) : diagramSvg(d.centraal)), naam);
@@ -155,19 +176,21 @@ function DiagramKaart({ data, view, keuze, onKies, bediening }: {
             gekozenKnoop={keuze ? knoopSleutel(keuze.knoop) : undefined} gekozenLijn={keuze?.lijn} />
         </TekeningVenster>
       )}
-      {data.ontbreekt_rollen.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 text-xs" data-ontbreekt>
-          <span className="text-muted">Nog niet vastgelegd:</span>
-          {data.ontbreekt_rollen.map((r) => (
-            kanBewerken ? (
-              <Button key={r.label} size="xs" variant="secondary" aria-pressed={keuze?.rol?.label === r.label}
-                title={`Leg de relatie: ${r.label}`} onClick={() => kies({ diagram: d.centraal, knoop: centraal, rol: r })}>
-                + {r.label}
-              </Button>
-            ) : <StatusLabel key={r.label} klein>{r.label}</StatusLabel>
-          ))}
-        </div>
-      )}
+      {([["Nog niet vastgelegd:", gaten, "data-ontbreekt"], ["Na te gaan:", naTeGaan, "data-na-te-gaan"]] as const).map(([kop, rollen, attr]) =>
+        rollen.length > 0 && (
+          <div key={attr} className="flex flex-wrap items-center gap-1.5 text-xs" {...{ [attr]: "" }}>
+            <span className="text-muted">{kop}</span>
+            {rollen.map((r) => (
+              kanBewerken ? (
+                <Button key={r.label} size="xs" variant={attr === "data-ontbreekt" ? "secondary" : "ghost"}
+                  aria-pressed={keuze?.rol?.label === r.label}
+                  title={`Leg de relatie: ${r.label}`} onClick={() => kies({ diagram: d.centraal, knoop: knoopVan(r), rol: r })}>
+                  + {r.label}
+                </Button>
+              ) : <StatusLabel key={r.label} klein>{r.label}</StatusLabel>
+            ))}
+          </div>
+        ))}
     </Sectie>
   );
 }

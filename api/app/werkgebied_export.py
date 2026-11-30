@@ -401,7 +401,8 @@ def _met_diagrammen(regelingen: list[Regeling], relaties: list[dict], plek: Plek
     """Per bepaling de 2c-diagrammen rond haar centrale markeringen (`diagram.diagrammen`). Over het hele rapport, zodat
     een voorwaarde in een onderdeel bij de rechtsbetrekking in haar lid hoort en niet nog een eigen diagram krijgt."""
     bepalingen = [b for r in regelingen for a in r.artikelen for b in a.bepalingen]
-    markeringen = [{"id": m.id, "klasse": m.klasse, "tekst": m.tekst, "nr": m.nr, "lifecycle": m.lifecycle}
+    markeringen = [{"id": m.id, "klasse": m.klasse, "subtype": m.subtype, "tekst": m.tekst, "nr": m.nr,
+                    "lifecycle": m.lifecycle}
                    for b in bepalingen for m in b.markeringen]
 
     def info(kant: dict) -> dict:

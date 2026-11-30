@@ -308,8 +308,8 @@ async def get_diagram(element_id: str, vorm: Literal["json", "svg"] = "json",
     def info(kant: dict) -> dict:
         iri = kant.get("eigenaar_iri") or (e["eigenaar_iri"] if kant["id"] == element_id else "")
         return {"waar": iri, "waar_label": _waar_label(iri)}
-    d = diagram_mod.bouw({"id": element_id, "klasse": e["klasse"], "tekst": e.get("tekst") or "",
-                          "lifecycle": e.get("lifecycle") or ""}, rel, info)
+    d = diagram_mod.bouw({"id": element_id, "klasse": e["klasse"], "subtype": e.get("jas_subtype") or "",
+                          "tekst": e.get("tekst") or "", "lifecycle": e.get("lifecycle") or ""}, rel, info)
     if vorm == "svg":
         return Response(als_svg(d, vorm=weergave), media_type="image/svg+xml")
     return _diagram_json(d, rel, weergave)
@@ -350,10 +350,9 @@ def _diagram_json(d, rel: list[dict], weergave: str = "formuleringen") -> dict:
                "x1": round(x1, 2), "y1": round(y1, 2), "x2": round(x2, 2), "y2": round(y2, 2),
                "lx": round(lx, 2), "ly": round(ly, 2), "lb": round(lb, 2), "lh": round(lh, 2)}
               for lijn, (x1, y1, x2, y2), (lx, ly, lb, lh) in lijnstukken(d, p)]
-    # Wat ontbreekt, met de relatietypen en de richting (gezien vanuit de centrale formulering), zodat de werkplek het
-    # meteen kan laten aanvullen. Dezelfde tabel als `Diagram.ontbreekt` (`diagram.VERWACHT`).
-    rollen = [{"label": label, "codes": sorted(codes), "richting": richting}
-              for codes, richting, label in diagram_mod.VERWACHT.get(d.klasse, ()) if label in d.ontbreekt]
+    # Wat ontbreekt, per uitgewerkte knoop met de relatietypen en de richting (gezien vanuit die knoop), zodat de werkplek
+    # het meteen kan laten aanvullen; `altijd: false` is na te gaan (`Diagram.open`, catalogus `verwacht`).
+    rollen = [o.model_dump() for o in d.open]
     return {"diagram": d.model_dump(), "plaatsing": p.model_dump(), "lijnen": lijnen, "ontbreekt_rollen": rollen}
 
 
@@ -364,11 +363,12 @@ async def get_diagrammen(doel: dict = Depends(doel_query), actor: str = Depends(
     van het annotatiepaneel. Alleen wat is vastgelegd; `ontbreekt` per diagram is wat de methode nog verwacht."""
     from . import diagram as diagram_mod
     view = await store.weergave(await resolve_bron(doel))
-    markeringen = [{"id": e["id"], "klasse": e.get("klasse") or "", "tekst": e.get("tekst") or "",
-                    "lifecycle": e.get("lifecycle") or "", "eigenaar_iri": e.get("eigenaar_iri") or ""}
+    markeringen = [{"id": e["id"], "klasse": e.get("klasse") or "", "subtype": e.get("jas_subtype") or "",
+                    "tekst": e.get("tekst") or "", "lifecycle": e.get("lifecycle") or "",
+                    "eigenaar_iri": e.get("eigenaar_iri") or ""}
                    for e in view["elementen"] if e.get("lifecycle") not in ("rejected", "vervangen")]
     if not markeringen:
-        return {"bron_iri": view["doel"]["bron_iri"], "diagrammen": []}
+        return {"bron_iri": view["doel"]["bron_iri"], "diagrammen": [], "los": []}
     # Tot de diepte van het diagram: de relaties van de markeringen, dan die van hun buren (ook in een andere bepaling).
     eigen = {m["id"] for m in markeringen}
     rel = await relaties.bij_elementen(eigen)
@@ -379,8 +379,10 @@ async def get_diagrammen(doel: dict = Depends(doel_query), actor: str = Depends(
     def info(kant: dict) -> dict:
         iri = kant.get("eigenaar_iri") or iri_van.get(kant["id"], "")
         return {"waar": iri, "waar_label": _waar_label(iri)}
-    return {"bron_iri": view["doel"]["bron_iri"],
-            "diagrammen": [_diagram_json(d, rel) for d in diagram_mod.diagrammen(markeringen, rel, info)]}
+    ds = diagram_mod.diagrammen(markeringen, rel, info)
+    # Een markering in deze bepaling die in geen diagram staat, hangt aan geen centrale formulering (`diagram.los`).
+    return {"bron_iri": view["doel"]["bron_iri"], "diagrammen": [_diagram_json(d, rel) for d in ds],
+            "los": diagram_mod.los(markeringen, ds, rel)}
 
 
 @router.delete("/elementen/{element_id}")

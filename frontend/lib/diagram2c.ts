@@ -17,6 +17,10 @@ export interface DiagramKnoop {
   begrip: string;
   zone: "boven" | "links" | "midden" | "rechts" | "onder";
   diepte: number;
+  subtype?: string;
+  /** Staat erin, maar wordt hier niet uitgewerkt: een knoop in een andere bepaling, of een rechtsbetrekking of rechtsfeit
+   *  met een eigen diagram. */
+  eindpunt?: boolean;
 }
 
 export interface Diagram {
@@ -25,6 +29,7 @@ export interface Diagram {
   nr: number;
   knopen: DiagramKnoop[];
   lijnen: { van: string; naar: string; code: string; leesvorm: string; volgorde: number | null; lifecycle: string }[];
+  /** Wat de bron altijd verwacht en niet is vastgelegd (de labels van `ontbreekt_rollen` met `altijd`). */
   ontbreekt: string[];
 }
 
@@ -47,12 +52,24 @@ export interface DiagramLijn {
   lx: number; ly: number; lb: number; lh: number;
 }
 
-/** Wat de methode bij de centrale klasse verwacht en nog niet is vastgelegd, met het type en de richting gezien vanuit
- *  de centrale formulering (`in`: de relatie wijst naar haar). */
+/** Wat de bron bij de klasse van een knoop verwacht en nog niet is vastgelegd (catalogus `verwacht`, skill `relaties.md`
+ *  §*Wanneer is een diagram sluitend*), met het type en de richting gezien vanuit die knoop (`in`: de relatie wijst naar
+ *  haar). Zonder `knoop` de centrale formulering; `altijd: false` is na te gaan, geen gat. */
 export interface OntbrekendeRol {
   label: string;
   codes: string[];
   richting: "in" | "uit";
+  knoop?: string;
+  rol?: string;
+  altijd?: boolean;
+}
+
+/** Een markering die in geen diagram staat en geen relatie heeft: zij hangt aan geen centrale formulering. */
+export interface LosseMarkering {
+  id: string;
+  klasse: string;
+  tekst: string;
+  nr: number;
 }
 
 export interface DiagramData {
@@ -65,6 +82,12 @@ export interface DiagramData {
 export interface DiagramSet {
   bron_iri: string;
   diagrammen: DiagramData[];
+  los?: LosseMarkering[];
+}
+
+/** Wat de bron altijd verwacht en ontbreekt (een gat), en wat je alleen nagaat. */
+export function rollenVerdeeld(rollen: OntbrekendeRol[]): { gaten: OntbrekendeRol[]; naTeGaan: OntbrekendeRol[] } {
+  return { gaten: rollen.filter((r) => r.altijd !== false), naTeGaan: rollen.filter((r) => r.altijd === false) };
 }
 
 /** Het kader van wat er werkelijk getekend is: de knopen en de labels van de lijnen, met een rand. De plaatsing van de api
