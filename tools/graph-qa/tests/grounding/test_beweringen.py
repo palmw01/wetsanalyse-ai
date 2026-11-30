@@ -306,6 +306,20 @@ def test_een_bekende_of_gevraagde_regeling_is_geen_bewering(antwoord, bron, vraa
     assert beweringen(antwoord, bron, bekend=vraag, regelingen=GRAAFNAMEN) == []
 
 
+def test_een_titel_loopt_niet_over_een_regelovergang():
+    """Acceptatie, 30 nov 2026 (contenttoets): in een rapport met kopjes las "Wet inkomstenbelasting 2001" als "Wet
+    inkomstenbelasting 2001\n\nToelichting". Zo'n naam kent de graaf niet, en elke regeling kreeg zo een correctieronde
+    van twee minuten. Een titel eindigt bij het eind van de regel."""
+    from agent.beweringen import regelingen_genoemd
+
+    tekst = ("Getoetst tegen de Wet inkomstenbelasting 2001\n\nToelichting: de bron zegt iets anders.\n\n"
+             "De bron:\n\nWet rechtsherstel box 3\n\nDe bron: artikel 2.\n\nZie de Wet\nop de loonbelasting.")
+    assert regelingen_genoemd(tekst) == ["Wet inkomstenbelasting 2001", "Wet rechtsherstel box 3"]
+    bron = json.dumps({"resultaten": [{"citeertitel": "Wet inkomstenbelasting 2001"},
+                                      {"citeertitel": "Wet rechtsherstel box 3"}]})
+    assert beweringen(tekst, bron, regelingen=GRAAFNAMEN) == []
+
+
 def test_de_controle_meldt_de_regeling_als_bewering_en_keurt_niet_af():
     """In `check_grounding`: een bewering is een signaal voor één correctieronde, geen afkeuring van het antwoord."""
     antwoord = "In de kennisgraaf staat geen Milieuwet. Wel bijvoorbeeld de Belastingwet."

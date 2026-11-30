@@ -104,14 +104,25 @@ def test_een_citaat_dat_niet_in_de_content_staat_gaat_terug():
 
 
 def test_mogelijk_onjuist_zonder_bronpassage_bestaat_niet():
-    with pytest.raises(Onvulbaar, match="niet_in_de_bron"):
-        vul(NAAM, invoer(bevinding("maximaal 24 maanden", "mogelijk_onjuist", "J1", [])), trace())
+    """Zonder passage is het niet in de bron: de code zet het zo, met een toelichting die zegt waarom."""
+    b = rapport(vul(NAAM, invoer(bevinding("maximaal 24 maanden", "mogelijk_onjuist", "J1", [])), trace())).bevindingen[0]
+    assert b.oordeel == "niet_in_de_bron" and "geen passage" in b.toelichting
 
 
-def test_een_bronpassage_die_niet_in_de_bron_staat_gaat_terug():
+def test_een_bronpassage_die_niet_in_de_bron_staat_wordt_niet_in_de_bron():
+    """Acceptatie, 30 nov 2026: zo viel een bevinding weg, en zag de redacteur niet dat die zin getoetst was. Zonder
+    passage geen oordeel over juistheid (de methode): de bewering blijft staan als niet in de bron, met wat Lex dacht
+    apart, zonder voorstel, en de regel voor de redacteur die erop rustte valt weg."""
     vals = {"bepaling": STANDAARD, "van": "een looptijd van maximaal", "tot": "vierentwintig maanden"}
-    with pytest.raises(Onvulbaar):
-        vul(NAAM, invoer(bevinding("maximaal 24 maanden", "mogelijk_onjuist", "J1", [vals])), trace())
+    a = vul(NAAM, invoer(bevinding("maximaal 24 maanden", "mogelijk_onjuist", "J1", [vals],
+                                   toelichting="De Leidraad noemt twaalf maanden.", voorstel="Maak er 12 van."),
+                         voor_redacteur=["[1] Zet de looptijd op 12 maanden."]), trace())
+    b = rapport(a).bevindingen[0]
+    assert (b.oordeel, b.criterium, b.bronnen, b.voorstel) == ("niet_in_de_bron", "", [], "")
+    assert "mogelijk onjuist" in b.toelichting and "niet letterlijk" in b.toelichting
+    assert b.twijfel == "Lex dacht: De Leidraad noemt twaalf maanden."
+    assert rapport(a).voor_redacteur == []
+    assert not any(x.soort == "leemte" for x in a.blokken)
 
 
 def test_niet_in_de_bron_mag_zonder_passage():

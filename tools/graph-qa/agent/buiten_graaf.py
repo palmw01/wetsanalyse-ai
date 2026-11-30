@@ -28,22 +28,27 @@ logger = logging.getLogger(__name__)
 #: Hoogstens zo veel kandidaten zoekt de code op; meer is een overzichtsvraag, en die zoekt het model.
 MAX_KANDIDATEN = 3
 
-_SAMENSTELLING_RE = re.compile(r"(?<![\w-])(?P<naam>[A-Z][a-zà-ÿ]+(?:wet|wetboek)(?:\s+(?:19|20)\d{2})?)(?![\w-])")
+#: Witruimte binnen een titel: een titel loopt nooit over een regelovergang (acceptatie 30 nov 2026, contenttoets: "Wet
+#: inkomstenbelasting 2001" las als "Wet inkomstenbelasting 2001\n\nToelichting", een naam die de graaf niet kent, en dat
+#: kostte een correctieronde).
+_SP = r"[^\S\n]"
+_SAMENSTELLING_RE = re.compile(rf"(?<![\w-])(?P<naam>[A-Z][a-zà-ÿ]+(?:wet|wetboek)(?:{_SP}+(?:19|20)\d{{2}})?)(?![\w-])")
 #: Waar de titel van een wet ophoudt: een voegwoord, een werkwoord of een vindplaats. "op", "tot", "de" en "van" horen er
 #: juist in ("Wet op de loonbelasting 1964", "Wet tot ...").
 _STOP = (r"(?:en|of|in|over|bij|voor|met|is|zijn|wordt|worden|was|staat|staan|stond|zegt|zei|regelt|bepaalt|geldt|gold|"
          r"wat|die|dat|lid|artikel|art|opgebouwd|gewijzigd|geregeld|bedoeld|genoemd|ingevoerd)")
-_WET_RE = re.compile(rf"(?<![\w-])(?P<naam>Wet\s+(?:(?!{_STOP}\b)[A-Za-zà-ÿ0-9][\w.-]*\s+){{0,7}}?"
-                     rf"(?!{_STOP}\b)[A-Za-zà-ÿ0-9][\w.-]*)(?=\s*(?:[?!,;:()]|\.(?:\s|$)|$)|\s+{_STOP}\b)")
+_WET_RE = re.compile(rf"(?<![\w-])(?P<naam>Wet{_SP}+(?:(?!{_STOP}\b)[A-Za-zà-ÿ0-9][\w.-]*{_SP}+){{0,7}}?"
+                     rf"(?!{_STOP}\b)[A-Za-zà-ÿ0-9][\w.-]*)(?={_SP}*(?:[?!,;:()\n]|\.(?:\s|$)|$)|{_SP}+{_STOP}\b)")
 #: Titels die niet op -wet eindigen of met "Wet" beginnen (meting 11 nov 2026, I03/I10/I11/I12: Lex zocht ze zelf op):
 #: een besluit of regeling met een jaartal ("Uitvoeringsbesluit inkomstenbelasting 2001"), een algemene wet ("Algemene
 #: douanewet") en een besluit of regeling met woorden met een hoofdletter ("Besluit Bestuurlijke Boeten Belastingdienst").
 #: De zoekdienst beslist daarna: alleen een exact gelijke titel telt.
 _TITEL_RES = (
-    re.compile(r"(?<![\w-])(?P<naam>[A-Z][a-zà-ÿ]*(?:besluit|regeling)\s+(?:[a-zà-ÿ][\w-]*\s+){0,5}?(?:19|20)\d{2})(?![\w-])"),
-    re.compile(r"(?<![\w-])(?P<naam>Algemene\s+[a-zà-ÿ]+(?:wet|wetboek)(?:\s+(?:19|20)\d{2})?)(?![\w-])"),
-    re.compile(r"(?<![\w-])(?P<naam>(?:Besluit|Regeling)(?:\s+(?:[A-Z][a-zà-ÿ]+|en|op|van|de|het|inzake)){0,6}"
-               r"\s+[A-Z][a-zà-ÿ]+)(?![\w-])"),
+    re.compile(rf"(?<![\w-])(?P<naam>[A-Z][a-zà-ÿ]*(?:besluit|regeling){_SP}+(?:[a-zà-ÿ][\w-]*{_SP}+){{0,5}}?"
+               rf"(?:19|20)\d{{2}})(?![\w-])"),
+    re.compile(rf"(?<![\w-])(?P<naam>Algemene{_SP}+[a-zà-ÿ]+(?:wet|wetboek)(?:{_SP}+(?:19|20)\d{{2}})?)(?![\w-])"),
+    re.compile(rf"(?<![\w-])(?P<naam>(?:Besluit|Regeling)(?:{_SP}+(?:[A-Z][a-zà-ÿ]+|en|op|van|de|het|inzake)){{0,6}}"
+               rf"{_SP}+[A-Z][a-zà-ÿ]+)(?![\w-])"),
 )
 _BW_BOEK = re.compile(r"Burgerlijk Wetboek Boek (\d+)", re.IGNORECASE)
 _BW_RE = re.compile(r"(?<![\w:])(?P<boek>[1-8]|10):(?P<artikel>\d+[a-z]*)(?:\s*,?\s*lid\s+\d+[a-z]*)?\s*"
