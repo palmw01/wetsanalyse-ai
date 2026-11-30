@@ -590,8 +590,12 @@ def vul(invoer: dict[str, Any], trace: Trace) -> Antwoord:
             blokken.append(Leemte(tekst=f"Het rapport toont de eerste {MAX_BEVINDINGEN} beweringen; {overgeslagen} "
                                         "verder niet. Toets de rest van de tekst apart."))
     if fouten:
-        blokken.append(Leemte(tekst=f"{len(fouten)} {'bevinding is' if len(fouten) == 1 else 'bevindingen zijn'} niet "
-                                    "getoond: het citaat of de bronpassage was niet letterlijk te vinden."))
+        punten = sum(1 for f in fouten if f.startswith("ontbreekt ("))
+        delen = [f"{n} {enk if n == 1 else mv}" for n, enk, mv in (
+            (len(fouten) - punten, "bevinding", "bevindingen"), (punten, "punt onder Ontbreekt", "punten onder Ontbreekt"))
+            if n]
+        blokken.append(Leemte(tekst=f"Niet getoond: {' en '.join(delen)}. Het citaat of de bronpassage was niet letterlijk "
+                                    "te vinden."))
     meld_weggevallen(fouten, omgezet)
     doelen = {br.vindplaats.iri: br.vindplaats for b in [*bevindingen, *ontbreekt] for br in b.bronnen}
     return Antwoord(sjabloon="contenttoets", blokken=blokken, doelen=list(doelen.values()))
