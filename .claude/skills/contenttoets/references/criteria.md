@@ -41,6 +41,11 @@ belastingschulden (art. 25.3a.1).
 Vergelijk de sterkte. "De ontvanger kan uitstel verlenen" is een bevoegdheid, geen recht van de burger. "U krijgt
 uitstel" is sterker dan de bron; "misschien kunt u" is zwakker en vaak juist goed.
 
+**Vragen is geen krijgen.** "U kunt ons vragen dat niet te doen" zegt dat de lezer een verzoek mag doen, niet dat het
+wordt toegekend. Zegt de bron "de ontvanger kan op verzoek afzien van …", dan is de bewering *juist*: ze is niet sterker
+dan de bron. J4 geldt pas als de tekst zegt dat het gebeurt of dat de lezer er recht op heeft (meting C5c: een vals
+*mogelijk onjuist* bij de verrekening).
+
 Let ook op de **doelgroep**. Steunt een bewering op een bepaling voor een andere groep dan de lezer van de tekst (de
 bepaling voor ondernemers bij een tekst voor particulieren), dan is dat een signaal: de bepaling voor de eigen groep kan
 anders luiden ("kan … worden getroffen" tegenover "kunnen … krijgen"). Een *juist* mag dan niet zonder die kanttekening.

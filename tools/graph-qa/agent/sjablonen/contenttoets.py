@@ -269,8 +269,21 @@ def _bevinding(i: int, x: dict[str, Any], content: str, rijen: dict[str, dict[st
                           voorstel="" if oordeel == "juist" else str(x.get("voorstel") or "").strip())
 
 
-def _getoetst_tegen(bevindingen: list[Toetsbevinding], ontbreekt: list[ToetsOntbreekt]) -> list[str]:
-    namen = [br.vindplaats.regeling or br.vindplaats.label for b in [*bevindingen, *ontbreekt] for br in b.bronnen]
+def _bwb(iri: str) -> str:
+    return iri.removeprefix(GRAAF).split(":")[0]
+
+
+def _getoetst_tegen(bevindingen: list[Toetsbevinding], ontbreekt: list[ToetsOntbreekt],
+                    rijen: dict[str, dict[str, Any]] | None = None) -> list[str]:
+    """De regelingen waartegen getoetst is: hun citeertitel, nooit het label van een bepaling. Een vindplaats zonder
+    regeling (een onderdeel, een divisie) krijgt die uit de gelezen rijen van dezelfde regeling (acceptatie 30 nov 2026:
+    "Getoetst tegen Leidraad Invordering 2008, Artikel 25.5.3, onderdeel a, …")."""
+    titel: dict[str, str] = {}
+    for k, r in (rijen or {}).items():
+        if t := str(r.get("citeertitel") or r.get("regeling") or "").strip():
+            titel.setdefault(_bwb(k), t)
+    namen = [br.vindplaats.regeling or titel.get(_bwb(br.vindplaats.iri), "")
+             for b in [*bevindingen, *ontbreekt] for br in b.bronnen]
     return list(dict.fromkeys(n for n in namen if n))
 
 
@@ -506,7 +519,7 @@ def vul(invoer: dict[str, Any], trace: Trace) -> Antwoord:
     ontbreekt += ontbreekt_uit_controle(na_te_lopen(bevindingen, ontbreekt, content, rijen, trace), rijen, trace)
     blok = Contenttoets(
         content=content, peildatum=str(gegeven.get("peildatum") or ""),
-        getoetst_tegen=_getoetst_tegen(bevindingen, ontbreekt),
+        getoetst_tegen=_getoetst_tegen(bevindingen, ontbreekt, rijen),
         voor_redacteur=voor_redacteur(invoer.get("voor_redacteur"), nummers),
         bevindingen=bevindingen, ontbreekt=ontbreekt,
         niet_getoetst=[r for x in invoer.get("niet_getoetst") or [] if (r := str(x).strip())])

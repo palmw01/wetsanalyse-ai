@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: box3-belastingschuld-en-negatief-saldo
+expected_outcome: |
+  Een toetsrapport tegen het Box 3-besluit (BWBR0053081), een beleidsregel met alleen paragrafen. Dat ook een
+  erfbelastingschuld niet als schuld in box 3 telt, is mogelijk onjuist: de bron zondert erfbelastingschulden juist uit.
+  Dat de banktegoeden door de vermindering negatief mogen worden, is mogelijk onjuist: de bron zegt dat dat niet mag. De
+  termijnen van acht en dertien weken zijn juist. Dat er op de peildatum voldoende banktegoeden moeten zijn, staat als
+  onvolledig of ontbreekt. Elk oordeel heeft een letterlijk citaat uit paragraaf 2.1 met vindplaats.
