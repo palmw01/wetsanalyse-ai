@@ -50,7 +50,7 @@ class Graaf(FakeGraph):
         if "COUNT(DISTINCT ?artikel)" in q:
             return ARTIKELEN
         if "?paragrafen" in q:
-            raise AssertionError("elke regeling heeft artikelen: de paragrafen hoeven niet geteld")
+            return _tsv(["regeling", "paragrafen"], [[IW, "3"]])
         return ""
 
 
@@ -62,7 +62,7 @@ class GraafMetCirculaire(Graaf):
             return REGELINGEN + "\t".join(["<" + BOX3 + ">", '"Box 3-besluit"', "", '"beleidsregel"', '"2026-09-05"',
                                            "", "", ""]) + "\n"
         if "?paragrafen" in q:
-            return _tsv(["regeling", "paragrafen"], [[BOX3, "14"], [IW, "40"]])
+            return _tsv(["regeling", "paragrafen"], [[BOX3, "14"], [IW, "40"], [AWB, "2000"]])
         return super()._antwoord(q)
 
 
@@ -122,6 +122,8 @@ def test_een_regeling_zonder_artikelen_telt_haar_paragrafen():
     lijst = lijsten.bouw(Bouw(graph=GraafMetCirculaire()), {}, "regelingen", vandaag=VANDAAG)
     per = {r.id: r.waarden for r in lijst.rijen}
     assert per["BWBR0053081"]["artikelen"] == 0 and per["BWBR0053081"]["paragrafen"] == 14
+    # Meer paragrafen dan artikelen (de Leidraad: 11 tegen 800; hier de Awb, 1800 tegen 2000) telt ook; minder (de Iw: 120 tegen 40) niet.
+    assert per["BWBR0005537"]["paragrafen"] == 2000
     assert "paragrafen" not in per["BWBR0004770"]
     assert [k.sleutel for k in lijst.kenmerken] == ["bwb_id", "soort", "artikelen", "paragrafen", "geldig"]
     assert "Paragrafen" in lijst.toelichting
@@ -187,7 +189,29 @@ def test_elke_lijst_heeft_het_contract_en_is_deterministisch(naam):
     sleutels = {k.sleutel for k in een.kenmerken}
     assert all(set(r.waarden) <= sleutels for r in een.rijen)
     assert lijsten.samenvatting(een) == lijsten.samenvatting(twee)
-    assert json.loads(lijsten.voor_model(een))["aantal"] == len(een.rijen)
+    # Het totaal klopt; een lange lijst (de klassen met omschrijving en vraag) gaat deels mee, binnen de begroting.
+    data = json.loads(lijsten.voor_model(een))
+    assert data.get("totaal", data["aantal"]) == len(een.rijen) and data["volledig"] == (data["aantal"] == len(een.rijen))
+
+
+def test_de_lijst_voor_het_model_past_binnen_de_begroting():
+    """Acceptatie, 30 nov 2026: 63 regelingen gaven 12.002 tekens, en de vervolgvraag kreeg een fout in plaats van de
+    lijst. Zonder herhaling (het BWB-id als waarde, het graafadres van het id) past ze; is ze dan nog te lang, dan de
+    eerste rijen met `volledig: false` en het totaal."""
+    from bronmodel.lijsten import LijstRij, RijDoel
+    from agent.resultaat import BUDGET
+
+    lijst = lijsten.bouw(Bouw(), {}, "regelingen", vandaag=VANDAAG)
+    rij = json.loads(lijsten.voor_model(lijst))["resultaten"][1]
+    assert rij["id"] == "BWBR0004770" and "bwb_id" not in rij and "node" not in rij and rij["artikelen"] == 120
+    veel = lijst.model_copy(update={"rijen": [
+        LijstRij(id=f"BWBR{i:07d}", titel=f"Regeling met een lange naam nummer {i}", sub="Afk, Afk 2",
+                 waarden={"bwb_id": f"BWBR{i:07d}", "soort": "ministeriele-regeling", "artikelen": i,
+                          "geldig": "2026-01-01"}, doel=RijDoel(soort="bron", id=f"urn:bwb:BWBR{i:07d}"))
+        for i in range(200)]})
+    tekst = lijsten.voor_model(veel)
+    data = json.loads(tekst)
+    assert len(tekst) <= BUDGET and data["volledig"] is False and data["totaal"] == 200 and 0 < data["aantal"] < 200
 
 
 def test_de_tekst_is_een_vaste_zin():

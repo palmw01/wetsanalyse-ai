@@ -557,8 +557,9 @@ def artikelen_per_regeling() -> str:
 
 
 def paragrafen_per_regeling() -> str:
-    """Het aantal paragrafen (`bwb:Divisie`) per regeling, voor een regeling zonder artikelen: een beleidsregel als het
-    Box 3-besluit is een circulaire met genummerde paragrafen en telt anders 0 (`agent/lijsten.py`)."""
+    """Het aantal paragrafen (`bwb:Divisie`) per regeling: een beleidsregel als het Box 3-besluit of de Leidraad
+    Invordering 2008 is een circulaire met genummerde paragrafen, en telt anders (bijna) geen artikelen
+    (`agent/lijsten.py`)."""
     return PREFIXES + f"""SELECT ?regeling (COUNT(DISTINCT ?paragraaf) AS ?paragrafen) WHERE {{
   ?regeling a bwb:Regeling .
   FILTER(STRSTARTS(STR(?regeling), "{NS}"))

@@ -20,6 +20,7 @@ from bronmodel.lijsten import Kenmerk, Lijst, LijstRij, RijDoel, RijLabel, eenhe
 
 from .graph import queries
 from .graph.results import parse_select
+from .resultaat import passend, resultaat
 
 #: Een lijst draagt hoogstens zoveel rijen; daarboven zegt de toelichting het (nu ruim: 22 regelingen op acceptatie).
 MAX_RIJEN = 200
@@ -39,10 +40,10 @@ def _regelingen(b, state) -> tuple[list[Kenmerk], list[LijstRij], str]:
     rijen = parse_select(b.graph.sparql(queries.regelingen_overzicht()))
     artikelen = {r["regeling"]: int(r.get("artikelen") or 0)
                  for r in parse_select(b.graph.sparql(queries.artikelen_per_regeling()))}
-    # Een regeling zonder artikelen (een beleidsregel als circulaire) telt haar paragrafen, anders lijkt ze leeg.
-    paragrafen = ({r["regeling"]: int(r.get("paragrafen") or 0)
-                   for r in parse_select(b.graph.sparql(queries.paragrafen_per_regeling()))}
-                  if any(artikelen.get(r["regeling"], 0) == 0 for r in rijen) else {})
+    # Een beleidsregel als circulaire is ingedeeld in paragrafen: zonder die telling lijkt ze leeg (Box 3-besluit: 0
+    # artikelen) of klein (Leidraad Invordering 2008: 11 artikelen naast 800 paragrafen).
+    paragrafen = {r["regeling"]: int(r.get("paragrafen") or 0)
+                  for r in parse_select(b.graph.sparql(queries.paragrafen_per_regeling()))}
     uit: list[LijstRij] = []
     for r in rijen:
         iri = r["regeling"]
@@ -51,7 +52,7 @@ def _regelingen(b, state) -> tuple[list[Kenmerk], list[LijstRij], str]:
         vanaf, tot = _datum(r.get("vanaf", "")), _datum(r.get("tot", ""))
         geldig = f"{vanaf} t/m {tot}" if vanaf and tot and not tot.startswith("9999") else vanaf
         n_art = artikelen.get(iri, 0)
-        n_par = paragrafen.get(iri, 0) if n_art == 0 else 0
+        n_par = paragrafen.get(iri, 0) if paragrafen.get(iri, 0) > n_art else 0
         uit.append(LijstRij(
             id=bwb, titel=r.get("citeertitel") or r.get("opschrift") or bwb, sub=", ".join(afk),
             waarden={k: v for k, v in {"bwb_id": bwb, "soort": r.get("soort", ""), "artikelen": n_art,
@@ -64,8 +65,8 @@ def _regelingen(b, state) -> tuple[list[Kenmerk], list[LijstRij], str]:
     kenmerken.append(Kenmerk(sleutel="geldig", label="Geldende versie vanaf"))
     toelichting = "De geldende versie is de toestand die de importer heeft opgehaald. Vervallen artikelen tellen niet mee."
     if len(kenmerken) == 5:
-        toelichting += (" Een regeling zonder artikelen, zoals een beleidsregel in de vorm van een circulaire, is "
-                        "ingedeeld in paragrafen; die staan in de kolom Paragrafen.")
+        toelichting += (" Een beleidsregel in de vorm van een circulaire is vooral ingedeeld in paragrafen; die staan in "
+                        "de kolom Paragrafen als er meer paragrafen dan artikelen zijn.")
     return kenmerken, uit, toelichting
 
 
@@ -185,9 +186,31 @@ def samenvatting(lijst: Lijst) -> str:
 
 def voor_model(lijst: Lijst) -> str:
     """Het resultaat in de historie (en het bronspoor): het resultaatcontract met de rijen, zodat een vervolgvraag
-    ("welke daarvan hebben de meeste artikelen?") de lijst kent en de controle het aantal terugvindt."""
-    rijen = [{"id": r.id, "titel": r.titel, **({"sub": r.sub} if r.sub else {}), **r.waarden,
-              **({"stand": r.label.tekst} if r.label and r.label.tekst else {}),
-              **({"node": r.doel.id} if r.doel and r.doel.soort == "bron" else {})} for r in lijst.rijen]
-    return json.dumps({"status": "ok", "volledig": True, "aantal": len(rijen), "lijst": lijst.titel,
-                       "resultaten": rijen}, ensure_ascii=False, separators=(",", ":"))
+    ("welke daarvan hebben de meeste artikelen?") de lijst kent en de controle het aantal terugvindt.
+
+    Zonder herhaling: een waarde gelijk aan het id (het BWB-id) en een graafadres dat alleen het id draagt, staan er niet
+    nog eens in. Past het dan nog niet binnen de begroting, dan zonder ondertitel, en anders de eerste rijen met
+    `volledig: false` en het totaal
+    (acceptatie 30 nov 2026: 63 regelingen, 12.002 tekens, en de vervolgvraag kreeg een fout in plaats van de lijst)."""
+    def rij(r: LijstRij) -> dict[str, Any]:
+        node = r.doel.id if r.doel and r.doel.soort == "bron" else ""
+        return {"id": r.id, "titel": r.titel, **({"sub": r.sub} if r.sub else {}),
+                **{k: v for k, v in r.waarden.items() if v != r.id},
+                **({"stand": r.label.tekst} if r.label and r.label.tekst else {}),
+                **({"node": node} if node and node != f"{queries.NS}{r.id}" else {})}
+
+    rijen = [rij(r) for r in lijst.rijen]
+
+    def maak(deel) -> str:
+        return resultaat(deel, volledig=len(deel) == len(rijen), totaal=len(rijen) if len(deel) < len(rijen) else None,
+                         extra={"lijst": lijst.titel},
+                         toelichting="" if len(deel) == len(rijen) else
+                         f"De eerste {len(deel)} van {len(rijen)}; de hele lijst staat naast het gesprek.")
+
+    k, tekst = passend(rijen, maak)
+    if k < len(rijen):
+        # Eerst de ondertitel eraf (de omschrijving van een klasse, de afkortingen): de werkplek toont hem, het model
+        # heeft de rest nodig om de lijst te kennen.
+        rijen = [{x: v for x, v in r.items() if x != "sub"} for r in rijen]
+        tekst = passend(rijen, maak)[1]
+    return tekst
