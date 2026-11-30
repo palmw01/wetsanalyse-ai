@@ -10,12 +10,18 @@ Lex), bouwt hier het `Diagram`; de tekenaars (`diagram_teken`) maken er een PDF-
   andere bepaling gaat het niet verder.
 - **Alles behalve afgewezen.** Een voorstel van Lex, een goedgekeurde en een aangepaste markering staan erin, net als in
   de graaf; een afgewezen of vervangen markering en een afgewezen relatie niet (besluit eigenaar 24 nov 2026). Een
-  voorstel is gestippeld, zodat je het in het diagram kunt beoordelen. Wat de methode bij
-  een centrale klasse verwacht en ontbreekt, staat in `ontbreekt`: een signaal, geen oordeel.
+  voorstel is gestippeld, zodat je het in het diagram kunt beoordelen.
+- **Sluitend** (skill `relaties.md` §*Wanneer is een diagram sluitend*; catalogus `verwacht`, M01 h.4 *Relatie met
+  andere klassen*): elke uitgewerkte knoop – de centrale formulering en elke knoop die geen eindpunt is – wordt getoetst
+  op wat de bron bij haar klasse verwacht. Wat de bron *altijd* verwacht en ontbreekt, staat in `ontbreekt`; alles wat
+  ontbreekt (ook wat je alleen nagaat) in `open`, met knoop, typen en richting. Een markering die in geen diagram staat,
+  noemt `los`. Een signaal, geen oordeel.
 - **De hele samenhang binnen de bepaling** (Handleiding §3.4c, p. 34–35): het vertrekpunt is de centrale formulering,
   en wat aan de niet-centrale formuleringen hangt, staat in hetzelfde diagram – ook een afleidingsregel die een kenmerk
   van het voorwerp oplevert, met haar invoer en operatoren. Een andere rechtsbetrekking of een ander rechtsfeit is een
-  eindpunt: die krijgt haar eigen diagram (`EIGEN_DIAGRAM`). Acceptatie 24 nov 2026, art. 9 lid 1 IW: met een vaste
+  eindpunt: die krijgt haar eigen diagram (`EIGEN_DIAGRAM`). Behalve het rechtsfeit dat de centrale rechtsbetrekking
+  creëert, wijzigt of beëindigt: het vertrekpunt is de rechtsbetrekking bij haar gebeurtenis (Handleiding p. 33), dus
+  het rechtsfeit staat in haar diagram, uitgewerkt, en krijgt geen los diagram ernaast. Acceptatie 24 nov 2026, art. 9 lid 1 IW: met een vaste
   diepte van twee kreeg de afleidingsregel (drie stappen van de rechtsbetrekking) een tweede diagram. Een afleidingsregel
   die de uitvoer of het tijdstip van de drager levert, hangt zo in diens diagram en wordt geen eigen wortel, zolang de
   relaties dat verband dragen (voorwerp ← kenmerk ← uitvoer; de relatieregels van de keten leggen ze sinds v13 bij de
@@ -36,15 +42,20 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from .jas_relaties import CENTRALE_KLASSEN, RELATIETYPEN
+from .jas_klassen import JAS_SUBTYPEN
+from .jas_relaties import CENTRALE_KLASSEN, RELATIETYPEN, VERWACHT
 
 DIEPTE = 2
 """Hoe ver de diagrammodus van de graaf reikt, in relaties: de centrale formulering, wat eraan hangt en wat daar weer aan
 hangt. Het 2c-diagram heeft geen vaste diepte (`bouw`)."""
 
 #: Centrale klassen die altijd een eigen diagram krijgen. Bereikt een diagram er een, dan staat ze erin als eindpunt en
-#: gaat het daar niet verder. Een afleidingsregel en een voorwaarde hangen bij hun drager.
+#: gaat het daar niet verder. Een afleidingsregel en een voorwaarde hangen bij hun drager. Uitzondering: het rechtsfeit
+#: dat de centrale rechtsbetrekking creëert, wijzigt of beëindigt (`GEBEURTENIS`), hoort in haar diagram.
 EIGEN_DIAGRAM = ("Rechtsbetrekking", "Rechtsfeit")
+#: De relaties waarmee een rechtsfeit aan zijn rechtsbetrekking hangt (Handleiding p. 33: de rechtsbetrekking bij een
+#: gebeurtenis is het vertrekpunt).
+GEBEURTENIS = frozenset({"creeert", "wijzigt", "beeindigt"})
 #: De volgorde waarin een centrale formulering wortel wordt: de methode neemt een rechtsbetrekking als vertrekpunt.
 WORTELVOLGORDE = {k: i for i, k in enumerate(("Rechtsbetrekking", "Rechtsfeit", "Afleidingsregel", "Voorwaarde"))}
 
@@ -57,19 +68,9 @@ ZONE_VAN: dict[str, Zone] = {
     "voorwerp": "rechts", "kenmerk": "rechts", "onderdeel": "rechts",
 }
 
-#: Wat de methode bij een centrale klasse verwacht (skill `relaties.md` §*Het diagram rond een centrale klasse*):
-#: (relatietypen, richting gezien vanuit de centrale formulering, label). "in" = de relatie wijst naar haar.
-VERWACHT: dict[str, tuple[tuple[frozenset[str], Literal["in", "uit"], str], ...]] = {
-    "Rechtsbetrekking": ((frozenset({"rechthebbende"}), "in", "rechthebbende"),
-                         (frozenset({"plichthebbende"}), "in", "plichthebbende"),
-                         (frozenset({"voorwerp"}), "uit", "voorwerp")),
-    "Rechtsfeit": ((frozenset({"creeert", "wijzigt", "beeindigt"}), "uit", "de rechtsbetrekking die het creëert, wijzigt of beëindigt"),
-                   (frozenset({"verricht"}), "in", "wie het verricht"),
-                   (frozenset({"voorwerp"}), "uit", "voorwerp")),
-    "Afleidingsregel": ((frozenset({"uitvoer"}), "uit", "uitvoer"),
-                        (frozenset({"invoer"}), "in", "invoer")),
-    "Voorwaarde": ((frozenset({"voorwaarde"}), "in", "de drager waarvoor zij geldt"),),
-}
+#: Het subtype dat een markering zonder subtype heeft bij de toets van `verwacht`: de hoofdvorm van haar klasse (de
+#: eerste in `JAS_SUBTYPEN`; een variabele zonder subtype is een variabele, geen variabelewaarde).
+HOOFDVORM = {k: v[0] for k, v in JAS_SUBTYPEN.items()}
 
 _WEG = frozenset({"rejected", "vervangen"})
 
@@ -83,12 +84,14 @@ class Knoop(_Deel):
     soort: Literal["element", "impliciet"] = "element"
     nr: int = 0                                      # het nummer van de markering in haar bepaling; 0 als onbekend
     klasse: str = ""
+    subtype: str = ""
     tekst: str = ""                                  # het letterlijke fragment, of het label van een impliciete partij
     elders: str = ""                                 # de vindplaats als de markering in een andere bepaling staat
     lifecycle: str = ""
     begrip: str = ""                                 # de naam van het begrip dat de markering aanduidt, als dat er is
     zone: Zone = "onder"
     diepte: int = 0                                  # 0 voor de centrale formulering
+    eindpunt: bool = False                           # staat erin, maar wordt niet uitgewerkt (elders, eigen diagram)
 
 
 class Lijn(_Deel):
@@ -100,6 +103,17 @@ class Lijn(_Deel):
     lifecycle: str = ""
 
 
+class Open(_Deel):
+    """Eén verband dat de bron bij de klasse van een knoop verwacht en dat (nog) niet is vastgelegd."""
+
+    knoop: str                                       # het id van de knoop
+    rol: str                                         # de rol uit de catalogus ("voorwerp", "waarvan zij een kenmerk is")
+    label: str                                       # uniek in het diagram: de rol, bij een andere knoop met haar tekst
+    codes: list[str]
+    richting: Literal["in", "uit"]                   # gezien vanuit de knoop: "in" = de relatie wijst naar haar
+    altijd: bool                                     # de bron verwacht het altijd (anders: na te gaan)
+
+
 class Diagram(_Deel):
     """Het diagram rond één centrale markering. Structuur, geen plaatsen: die rekent `plaats` uit."""
 
@@ -108,7 +122,8 @@ class Diagram(_Deel):
     nr: int = 0
     knopen: list[Knoop]
     lijnen: list[Lijn]
-    ontbreekt: list[str] = []                        # wat de methode bij deze klasse verwacht en niet is vastgelegd
+    ontbreekt: list[str] = []                        # wat de bron altijd verwacht en niet is vastgelegd (labels van `open`)
+    open: list[Open] = []                            # alles wat de bron verwacht en ontbreekt, per uitgewerkte knoop
 
 
 Info = Callable[[dict], dict]
@@ -118,7 +133,10 @@ nummer: dat nummer hoort bij een andere lijst."""
 
 
 def _actief(r: dict) -> bool:
-    return r.get("lifecycle") not in _WEG and r["van"].get("lifecycle") != "rejected" and r["naar"].get("lifecycle") != "rejected"
+    """Een geldende relatie met een drager: zij is niet afgewezen of vervangen, en beide eindpunten bestaan en zijn niet
+    afgewezen of vervangen (skill `relaties.md`: geen relatie zonder drager)."""
+    return r.get("lifecycle") not in _WEG and all(r[k].get("lifecycle") not in _WEG and r[k].get("bestaat", True)
+                                                  for k in ("van", "naar"))
 
 
 def _sleutel(kant: dict) -> str:
@@ -176,8 +194,13 @@ def bouw(centraal: dict, relaties: Iterable[dict], info: Info | None = None, die
         k = kanten.get(sleutel) or {}
         waar = info(k).get("waar") if k.get("soort", "element") == "element" else None
         return bool(hier_ and waar and waar != hier_)
+    start = f"element:{centraal['id']}"
+    # Het rechtsfeit van de gebeurtenis hoort in het diagram van de rechtsbetrekking (Handleiding p. 33).
+    gebeurtenis = {_sleutel(r["van"]) for r in relaties if centraal.get("klasse") == "Rechtsbetrekking"
+                   and r["type"] in GEBEURTENIS and _sleutel(r["naar"]) == start} - {start}
+
     def eigen_diagram(sleutel: str) -> bool:
-        return (kanten.get(sleutel) or {}).get("klasse") in EIGEN_DIAGRAM
+        return (kanten.get(sleutel) or {}).get("klasse") in EIGEN_DIAGRAM and sleutel not in gebeurtenis
 
     afstand = buurt(centraal["id"], relaties, diepte, eindpunt=lambda s: elders(s) or eigen_diagram(s))
     lijnen = [r for r in relaties if _sleutel(r["van"]) in afstand and _sleutel(r["naar"]) in afstand]
@@ -185,7 +208,6 @@ def bouw(centraal: dict, relaties: Iterable[dict], info: Info | None = None, die
 
     # De zone volgt de eerste relatie waarlangs een knoop bereikt is: vanaf de centrale formulering naar het type,
     # verder die van de ouder.
-    start = f"element:{centraal['id']}"
     zone: dict[str, Zone] = {start: "midden"}
     for d in range(1, max(afstand.values()) + 1):
         for r in lijnen:
@@ -203,25 +225,51 @@ def bouw(centraal: dict, relaties: Iterable[dict], info: Info | None = None, die
             elders = extra.get("waar_label") or extra["waar"]
         nr = 0 if elders else extra.get("nr", k.get("nr", 0)) or 0
         knopen.append(Knoop(id=k["id"], soort=k.get("soort", "element"), nr=nr,
-                            klasse=k.get("klasse") or "", tekst=k.get("tekst") or "", elders=elders,
-                            lifecycle=k.get("lifecycle") or "", begrip=extra.get("begrip", ""), zone=zone.get(s, "onder"),
-                            diepte=d))
+                            klasse=k.get("klasse") or "", subtype=k.get("subtype") or "", tekst=k.get("tekst") or "",
+                            elders=elders, lifecycle=k.get("lifecycle") or "", begrip=extra.get("begrip", ""),
+                            zone=zone.get(s, "onder"), diepte=d,
+                            eindpunt=s != start and (bool(elders) or eigen_diagram(s))))
     knopen.sort(key=lambda k: (k.diepte, k.nr or 10 ** 6, k.id))
     uit = Diagram(centraal=centraal["id"], klasse=centraal.get("klasse", ""), nr=centraal.get("nr", 0) or 0, knopen=knopen,
                   lijnen=[Lijn(van=_sleutel(r["van"]).split(":", 1)[1], naar=_sleutel(r["naar"]).split(":", 1)[1], code=r["type"],
                                leesvorm=r.get("leesvorm") or RELATIETYPEN.get(r["type"], {}).get("leesvorm", r["type"]),
                                volgorde=r.get("volgorde"), lifecycle=r.get("lifecycle") or "") for r in lijnen])
-    uit.ontbreekt = ontbreekt(uit)
+    uit.open = open_verbanden(uit, [(_sleutel(r["van"]).split(":", 1)[1], _sleutel(r["naar"]).split(":", 1)[1], r["type"])
+                                     for r in relaties])
+    uit.ontbreekt = [o.label for o in uit.open if o.altijd]
     return uit
 
 
-def ontbreekt(d: Diagram) -> list[str]:
-    """Wat de methode bij de klasse van de centrale formulering verwacht en niet als relatie is vastgelegd."""
-    uit = []
-    for codes, richting, label in VERWACHT.get(d.klasse, ()):
-        kant = (lambda l: l.naar) if richting == "in" else (lambda l: l.van)
-        if not any(l.code in codes and kant(l) == d.centraal for l in d.lijnen):
-            uit.append(label)
+def verwacht_bij(klasse: str, subtype: str = "") -> list[dict]:
+    """Wat de bron bij een markering van deze klasse (en dit subtype) aan relaties verwacht (catalogus `verwacht`). Een
+    rij met `subtypen` geldt alleen bij dat subtype; zonder subtype telt de hoofdvorm van de klasse (`HOOFDVORM`)."""
+    eigen = subtype or HOOFDVORM.get(klasse, "")
+    return [v for v in VERWACHT.get(klasse, ()) if not v["subtypen"] or eigen in v["subtypen"]]
+
+
+def getoetst(k: Knoop) -> bool:
+    """Hoort deze knoop bij dit diagram – getoetst op wat de bron verwacht, en gedekt zodat ze geen eigen diagram krijgt?
+    Alles behalve een rechtsbetrekking of rechtsfeit die alleen eindpunt is (die heeft een eigen diagram) en een impliciete
+    partij (geen markering). Ook een voorwaarde of variabele in een andere bepaling: zij hangt hier aan haar drager."""
+    return k.soort == "element" and not (k.eindpunt and k.klasse in EIGEN_DIAGRAM)
+
+
+def open_verbanden(d: Diagram, relaties: Iterable[tuple[str, str, str]] | None = None) -> list[Open]:
+    """Per getoetste knoop (`getoetst`) wat de bron bij haar klasse verwacht en niet als relatie is vastgelegd. `relaties`
+    zijn alle geldende methodische relaties als (van, naar, type), ook die buiten het diagram: een knoop in een andere
+    bepaling is hier een eindpunt, maar haar relaties daar tellen wel. Zonder `relaties` de lijnen van het diagram."""
+    paren = list(relaties) if relaties is not None else [(l.van, l.naar, l.code) for l in d.lijnen]
+    uit: list[Open] = []
+    for k in d.knopen:
+        if not getoetst(k):
+            continue
+        for v in verwacht_bij(k.klasse, k.subtype):
+            i = 1 if v["richting"] == "in" else 0
+            if any(p[2] in v["typen"] and p[i] == k.id for p in paren):
+                continue
+            label = v["rol"] if k.id == d.centraal else f"{k.klasse.lower()} “{ingekort(k.tekst, 40)}”: {v['rol']}"
+            uit.append(Open(knoop=k.id, rol=v["rol"], label=label, codes=sorted(v["typen"]), richting=v["richting"],
+                            altijd=v["altijd"]))
     return uit
 
 
@@ -245,10 +293,22 @@ def diagrammen(markeringen: Iterable[dict], relaties: list[dict], info: Info | N
             d = bouw(m, relaties, info, diepte)
             if voorwaarden and len(d.knopen) == 1:
                 continue
-            gedekt |= {k.id for k in d.knopen if k.soort == "element" and (k.id == d.centraal or k.klasse not in EIGEN_DIAGRAM)}
+            gedekt |= {k.id for k in d.knopen if getoetst(k)}
             uit.append(d)
     volgorde = {m["id"]: i for i, m in enumerate(markeringen)}
     return sorted(uit, key=lambda d: volgorde.get(d.centraal, 0))
+
+
+def los(markeringen: Iterable[dict], diagrammen_: Iterable[Diagram], relaties: Iterable[dict] = ()) -> list[dict]:
+    """De markeringen die in geen enkel diagram staan en geen geldende methodische relatie hebben: ze hangen aan geen
+    centrale formulering (Handleiding p. 35: alleen wat aan een centrale klasse hangt, doet mee). Een signaal: de relatie
+    mist, of de markering is overbodig. Wat via een andere bepaling aan een centrale formulering hangt, is niet los. Een
+    afgewezen of vervangen markering telt niet. Dezelfde regel als `zonder_samenhang` in de dekking van een werkgebied."""
+    in_diagram = {k.id for d in diagrammen_ for k in d.knopen if k.soort == "element"}
+    verbonden = {k["id"] for r in relaties if _actief(r) and RELATIETYPEN.get(r["type"], {}).get("methodisch", True)
+                 for k in (r["van"], r["naar"]) if k.get("soort", "element") == "element"}
+    return [{"id": m["id"], "klasse": m.get("klasse") or "", "tekst": m.get("tekst") or "", "nr": m.get("nr", 0) or 0}
+            for m in markeringen if m.get("lifecycle") not in _WEG and m["id"] not in in_diagram | verbonden]
 
 
 # --- layout ---------------------------------------------------------------------------------------------------------

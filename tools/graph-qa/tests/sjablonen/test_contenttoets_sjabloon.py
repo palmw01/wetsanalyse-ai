@@ -158,7 +158,7 @@ def test_wat_niet_te_tonen_is_valt_weg_met_een_leemte_als_er_iets_overblijft():
     a = vul(NAAM, invoer(bevinding("maximaal 24 maanden", "mogelijk_onjuist", "J1", [TWAALF]),
                          bevinding("bestaat niet", "juist", "", [TWINTIG])), trace())
     assert len(rapport(a).bevindingen) == 1
-    assert a.blokken[-1].soort == "leemte" and "1 bevinding is niet getoond" in a.blokken[-1].tekst
+    assert a.blokken[-1].soort == "leemte" and a.blokken[-1].tekst.startswith("Niet getoond: 1 bevinding.")
 
 
 def test_wat_onder_niet_getoetst_staat_is_geen_bevinding():
@@ -193,6 +193,7 @@ def test_ontbreekt_rust_op_een_passage():
                                     {"wat": "Iets zonder bron.", "bron": []}]), trace())
     r = rapport(a)
     assert [o.tekst for o in r.ontbreekt] == ["Kort uitstel telt vanaf de laatste vervaldag."]
+    assert a.blokken[-1].tekst.startswith("Niet getoond: 1 punt onder Ontbreekt.")
     assert "Leemte" not in toets_telling(r) and toets_telling(r) == "1 bewering: 1 mogelijk onjuist. 1 punt ontbreekt."
 
 
@@ -451,3 +452,48 @@ def test_voor_de_redacteur_staat_op_nummervolgorde():
                          voor_redacteur=["[3] Waar komt dit vandaan?", "Lees alles na.", "[1] Maak er 12 maanden van."]),
             trace())
     assert rapport(a).voor_redacteur == ["[1] Maak er 12 maanden van.", "[3] Waar komt dit vandaan?", "Lees alles na."]
+
+
+@pytest.mark.parametrize("van,tot,delen", [
+    ("met uitzondering van:", "conserverende aanslagen, en", 3),                        # aanhef tot onderdeel 2
+    ("voorlopige aanslagen inkomstenbelasting", "is dan wel is toegewezen.", 3),         # onderdeel 1 tot 3
+    ("voorlopige aanslagen inkomstenbelasting", "conserverende aanslagen, en", 2),       # twee rijen, zoals eerder
+])
+def test_een_passage_over_een_paar_rijen_blijft_juist(van, tot, delen):
+    """Meting C5d (standaardregeling): "Een voorlopige aanslag … en een conserverende aanslag vallen er niet onder" werd
+    niet in de bron, omdat de passage over de aanhef en twee onderdelen van 25.3a.1 liep. De code maakt haar af over een
+    paar opeenvolgende rijen van dezelfde bepaling: een citaat per rij, de rijen ertussen heel."""
+    lead = (TEKST_STANDAARD + " De ontvanger verleent de betalingsregeling voor alle belastingaanslagen van de "
+            "belastingschuldige die ten tijde van het verzoek openstaan, met uitzondering van:")
+    onderdelen = ["voorlopige aanslagen inkomstenbelasting over het lopende jaar,", "conserverende aanslagen, en",
+                  "aanslagen waartegen op dat moment een verzoek om uitstel in verband met bezwaar of (hoger) beroep in "
+                  "behandeling is dan wel is toegewezen."]
+    content = "Een voorlopige aanslag inkomstenbelasting over het lopende jaar en een conserverende aanslag vallen er niet onder."
+    t = [(CONTENT_TOOL, content_resultaat(content)), ("get_bepaling", json.dumps({
+        "status": "ok", "volledig": True, "aantal": 3,
+        "bepaling": {"iri": STANDAARD, "nummer": "25.3a.1", "tekst": lead, "citeertitel": "Leidraad Invordering 2008"},
+        "resultaten": [{"onderdeel": f"{STANDAARD}%2FTekst%2FOnderdeel._{i + 1}", "nummer": "–", "tekst": o}
+                       for i, o in enumerate(onderdelen)]}, ensure_ascii=False))]
+    b = rapport(vul(NAAM, invoer(bevinding(content, "juist", "", [{"bepaling": STANDAARD, "van": van, "tot": tot}])),
+                    t)).bevindingen[0]
+    assert b.oordeel == "juist" and len(b.bronnen) == delen
+    assert b.bronnen[-1].tekst.endswith(tot.rstrip())
+
+
+def test_getoetst_tegen_krijgt_alle_regelingen_na_het_vullen(monkeypatch):
+    """Acceptatie, 30 nov 2026: "Getoetst tegen" bleef leeg (standaardregeling) of noemde alleen de Wet IB 2001 naast een
+    passage uit het Box 3-besluit: een divisie draagt haar regeling niet in de tool-rij. Na het vullen zoekt de code de
+    naam op voor elke vindplaats in het rapport, ook die van de bronpassages."""
+    from types import SimpleNamespace
+
+    from agent.nodes import sjabloon
+    monkeypatch.setattr(sjabloon, "regelingnamen", lambda _, bwbs: {b: {"BWBR0024096": "Leidraad Invordering 2008"}[b]
+                                                                       for b in bwbs})
+    t = [(CONTENT_TOOL, content_resultaat(CONTENT)), ("get_bepaling", json.dumps({"status": "ok", "volledig": True,
+         "aantal": 1, "resultaten": [{"iri": STANDAARD, "nummer": "25.3a.1", "tekst": TEKST_STANDAARD}]},
+         ensure_ascii=False))]
+    a = vul(NAAM, invoer(bevinding("maximaal 24 maanden", "mogelijk_onjuist", "J1", [TWAALF])), t)
+    assert rapport(a).getoetst_tegen == []
+    sjabloon._met_regelingen(SimpleNamespace(graph=None), a)
+    assert rapport(a).getoetst_tegen == ["Leidraad Invordering 2008"]
+    assert rapport(a).bevindingen[0].bronnen[0].vindplaats.regeling == "Leidraad Invordering 2008"
