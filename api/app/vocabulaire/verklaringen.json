@@ -1111,6 +1111,10 @@
       "naam": "Invoer via de operator",
       "uitleg": "Wat een operator in een afleidingsregel of voorwaarde verbindt, is invoer daarvan (wat de voorwaarde toetst); bij 'na' of 'later' eerst het moment, dan de duur."
     },
+    "REL_KENMERK_DRAGER": {
+      "naam": "Kenmerk via de drager",
+      "uitleg": "De uitvoer van een regel binnen een rechtsbetrekking of rechtsfeit, of een eigenschap als bijvoeglijk woord zonder relatie, is een kenmerk van het voorwerp van die drager (één, of nevengeschikte voorwerpen)."
+    },
     "REL_KENMERK_GEZEGDE": {
       "naam": "Kenmerk via het gezegde",
       "uitleg": "Een variabele als naamwoordelijk deel van het gezegde ('Een belastingaanslag is invorderbaar'): een kenmerk van het onderwerp."
@@ -1290,5 +1294,5 @@
       "uitleg": "Waarschuwing: hetzelfde fragment kreeg twee klassen."
     }
   },
-  "vocabulaire_versie": "588718e883c0"
+  "vocabulaire_versie": "9952ce49f935"
 }

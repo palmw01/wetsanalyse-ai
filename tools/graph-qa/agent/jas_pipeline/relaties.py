@@ -80,6 +80,12 @@ regel (regel 1).
    bijzin ("een voorlopige aanslag waarvan het aanslagbiljet …") stelt een eis aan het rechtssubject of rechtsobject
    waarmee zij begint. Dat antecedent hoort voor de regels 5–7 bij de drager, niet bij de voorwaarde.
 
+13. **Kenmerk via de drager** (`REL_KENMERK_DRAGER`, na de andere regels): een variabele zonder kenmerk die de uitvoer is
+   van een afleidingsregel binnen een rechtsbetrekking of rechtsfeit ('zoveel gelijke termijnen' in 'is een aanslag …
+   invorderbaar in zoveel gelijke termijnen …'), of een eigenschap als bijvoeglijk woord zonder relatie ('invorderbaar'),
+   is een kenmerk van het voorwerp van die drager (M01 h.4 §7–8: een variabele is een kenmerk van een rechtsobject of
+   rechtssubject). Alleen bij één voorwerp, of bij voorwerpen die nevengeschikt zijn (dan van elk); anders niets.
+
 12. **De enige passende kandidaat** (`REL_ENIGE_KANDIDAAT`, na alle andere regels): mist een verband dat de catalogus
    altijd verwacht (`verwacht`, skill relaties.md §Wanneer is een diagram sluitend), en is er binnen de formulering precies
    één markering die past, dan legt de keten het. Alleen voor verbanden waar *binnen* een vaste betekenis heeft: het
@@ -129,7 +135,9 @@ from .taal import LinguisticAnalysis
 # 17: partijen: `nsubj:pass` bij "is gehouden/verplicht", het rechtssubject waarmee de normzin begint als de ontleding geen
 #     onderwerp vond, het meewerkend voorwerp als tegenpartij, en de modaliteit ook op de woordvorm (meting diagram
 #     sluitend, 30 nov 2026: 12 van de 35 gaten waren partijen)
-VERSIE = "17"
+# 18: kenmerk via de drager: de uitvoer van een regel in een rechtsbetrekking of rechtsfeit, of een eigenschap als
+#     bijvoeglijk woord zonder relatie, is een kenmerk van het voorwerp van die drager (één, of nevengeschikte)
+VERSIE = "18"
 
 REL_UITVOER_FUNCTIE = "REL_UITVOER_FUNCTIE"
 REL_INVOER_FUNCTIE = "REL_INVOER_FUNCTIE"
@@ -150,12 +158,13 @@ REL_KENMERK_GEZEGDE = "REL_KENMERK_GEZEGDE"
 REL_VOORWAARDE_ANTECEDENT = "REL_VOORWAARDE_ANTECEDENT"
 REL_ENIGE_KANDIDAAT = "REL_ENIGE_KANDIDAAT"
 REL_ROL_MEEWERKEND = "REL_ROL_MEEWERKEND"
+REL_KENMERK_DRAGER = "REL_KENMERK_DRAGER"
 #: Alle codes die deze module kan uitgeven; `tests/test_verklaringen.py` eist voor elk een verklaring.
 CODES = (REL_UITVOER_FUNCTIE, REL_INVOER_FUNCTIE, REL_WAARDE_NESTING, REL_OPERATOR_IN_NESTING,
          REL_OPERAND_WOORDVOLGORDE, REL_VOORWAARDE_AANHECHTING, REL_ROL_ONDERWERP, REL_ROL_VOORZETSEL,
          REL_VOORWERP_ZINSDEEL, REL_KENMERK_INVOER, REL_UITZONDERING_VERWIJZING, REL_TOEPASSING_VERWIJZING,
          REL_TIJD_NESTING, REL_INVOER_OPERAND, REL_KENMERK_VAN, REL_KENMERK_GEZEGDE, REL_VOORWAARDE_ANTECEDENT,
-         REL_ENIGE_KANDIDAAT, REL_ROL_MEEWERKEND)
+         REL_ENIGE_KANDIDAAT, REL_ROL_MEEWERKEND, REL_KENMERK_DRAGER)
 
 AR, VW, OP, RB, RF = "Afleidingsregel", "Voorwaarde", "Operator", "Rechtsbetrekking", "Rechtsfeit"
 RS, RO = "Rechtssubject", "Rechtsobject"
@@ -907,6 +916,46 @@ def _enige_kandidaat(els: list[_El], al: list[dict[str, Any]], teksten: Mapping[
     return uit
 
 
+# --- 13. kenmerk via de drager ------------------------------------------------------------------------------------
+
+def _kenmerk_drager(els: list[_El], al: list[dict[str, Any]],
+                    analyses: Mapping[str, LinguisticAnalysis | None]) -> list[dict[str, Any]]:
+    """`REL_KENMERK_DRAGER`: zie regel 13 in de moduledocstring."""
+    per_id = {e.id: e for e in els}
+    met_kenmerk = {r["spoor"]["van_element"] for r in al if r["type"] == "kenmerk"}
+    met_relatie = {r["spoor"][k] for r in al for k in ("van_element", "naar_element")}
+    uitvoer_van = {r["spoor"]["naar_element"]: r["spoor"]["van_element"] for r in al if r["type"] == "uitvoer"}
+    voorwerpen: dict[str, list[dict[str, Any]]] = {}
+    for r in al:
+        if r["type"] == "voorwerp":
+            voorwerpen.setdefault(r["spoor"]["van_element"], []).append(r)
+    uit = []
+    for x in els:
+        if x.klasse != VAR or (x.subtype or "variabele") != "variabele" or x.id in met_kenmerk:
+            continue
+        drager = _binnenste([d for d in els if d.klasse in (RB, RF) and d.bevat(x)])
+        if drager is None or any(v.klasse == VW and drager.bevat(v) and (v.bevat(x) or v.id == x.id) for v in els):
+            continue
+        regel = per_id.get(uitvoer_van.get(x.id, ""))
+        if regel is not None:
+            if not drager.bevat(regel):
+                continue
+        else:
+            # Een eigenschap zonder relatie: alleen een bijvoeglijk woord ('invorderbaar'), geen naamwoordgroep
+            # ('een dagtekening' hoort bij het aanslagbiljet, niet bij het voorwerp van de zin).
+            a = analyses.get(x.bron_iri)
+            kern = [tk for tk in (a.tokens if a and not a.gedegradeerd else []) if x.start <= tk.start and tk.eind <= x.eind]
+            if x.id in met_relatie or len(kern) != 1 or kern[0].upos != "ADJ" \
+                    or any(o.klasse == AR and o.bevat(x) for o in els):
+                continue
+        rs = voorwerpen.get(drager.id, [])
+        doelen = [per_id[r["spoor"]["naar_element"]] for r in rs if r["spoor"]["naar_element"] in per_id]
+        nevengeschikt = len(rs) > 1 and sum((r["spoor"].get("detail") or {}).get("zinsdeel") == "conj" for r in rs) == len(rs) - 1
+        if len(doelen) == 1 or (doelen and nevengeschikt):
+            uit += [_voorstel("kenmerk", x, o, REL_KENMERK_DRAGER, drager=drager.id) for o in doelen if _past("kenmerk", x, o)]
+    return uit
+
+
 def stel_voor(voorstellen: list[dict[str, Any]], fusie: Fusie,
               analyses: Mapping[str, LinguisticAnalysis | None] | None = None, *,
               verwijzingen: Mapping[str, list[dict[str, str]]] | None = None,
@@ -933,6 +982,7 @@ def stel_voor(voorstellen: list[dict[str, Any]], fusie: Fusie,
     alle += _tijd(els, genest, alle)
     alle += _enige_kandidaat(els, alle, {**{i: a.tekst for i, a in (analyses or {}).items() if a is not None},
                                          **(teksten or {})})
+    alle += _kenmerk_drager(els, alle, analyses or {})
     uniek: dict[tuple, dict[str, Any]] = {}
     for r in alle:
         sleutel = (r["spoor"]["van_element"], r["spoor"]["naar_element"], r["type"], r["volgorde"])

@@ -1156,6 +1156,11 @@
     skos:prefLabel "Invoer via de operator"@nl ;
     jas:codeWaarde "REL_INVOER_OPERAND" .
 
+<urn:jas-ns:relatieregel:REL_KENMERK_DRAGER> a jas:Relatieregel ;
+    skos:definition "De uitvoer van een regel binnen een rechtsbetrekking of rechtsfeit, of een eigenschap als bijvoeglijk woord zonder relatie, is een kenmerk van het voorwerp van die drager (één, of nevengeschikte voorwerpen)."@nl ;
+    skos:prefLabel "Kenmerk via de drager"@nl ;
+    jas:codeWaarde "REL_KENMERK_DRAGER" .
+
 <urn:jas-ns:relatieregel:REL_KENMERK_GEZEGDE> a jas:Relatieregel ;
     skos:definition "Een variabele als naamwoordelijk deel van het gezegde ('Een belastingaanslag is invorderbaar'): een kenmerk van het onderwerp."@nl ;
     skos:prefLabel "Kenmerk via het gezegde"@nl ;
@@ -1819,5 +1824,5 @@
     dcterms:source "docs/wetsanalyse/wetsanalyse-rijk/H2-JAS.md" ;
     skos:prefLabel "Juridisch Analyseschema"@nl ;
     jas:jasVersie "1.0.10" ;
-    jas:vocabulaireVersie "588718e883c0" .
+    jas:vocabulaireVersie "9952ce49f935" .
 
