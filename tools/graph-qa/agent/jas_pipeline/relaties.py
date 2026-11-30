@@ -30,6 +30,8 @@ Vier regels, in de volgorde van ADR-011, elk met een eigen code (verklaard in `v
    niet en is zelf nooit diens linkeroperand (M04 H2 *Operator*; Termijnen: "'niet' heeft één operand").
    De uitvoer van een afleidingsregel is nooit operand van een operator in die regel: een operator verbindt invoer
    (M01 h.4 §11; meting keten-termijnpatroon, 24 nov 2026: 'invorderbaar' werd operand van 'na').
+   Wat een operator in een afleidingsregel of voorwaarde verbindt, is daarvan ook `invoer` (`REL_INVOER_OPERAND`): wat
+   een voorwaarde vergelijkt, is wat zij toetst (M04 H2:62; skill relaties.md §*Wanneer is een diagram sluitend*).
 4. **`voorwaarde` uit de aanhechting** (`REL_VOORWAARDE_AANHECHTING`): een voorwaardelijke bijzin (`advcl` met een
    voorwaardelijk `mark`) aan het hoofdpredicaat (`root`) hangt aan de enige rechtsbetrekking of afleidingsregel die dat
    predicaat draagt. Dragen precies één rechtsbetrekking en één afleidingsregel het predicaat samen (een bepaling met
@@ -101,7 +103,9 @@ from .taal import LinguisticAnalysis
 #     via "van <rechtsobject>" en via het gezegde (bevinding eigenaar bij Iw 9 lid 1, 30 nov 2026)
 # 14: van geneste eigenschappen met hetzelfde object is alleen de binnenste het kenmerk; een tijdsaanduiding binnen een
 #     waarde is geen tijd van de uitspraak (nameting 30 nov 2026)
-VERSIE = "14"
+# 15: een voorwaarde krijgt de operanden van haar operatoren als invoer (wat zij toetst); het voorwerp van een lange
+#     naamwoordelijke zin die de ontleding verkeerd ophangt (diagram sluitend, Iw 9 lid 5, 30 nov 2026)
+VERSIE = "15"
 
 REL_UITVOER_FUNCTIE = "REL_UITVOER_FUNCTIE"
 REL_INVOER_FUNCTIE = "REL_INVOER_FUNCTIE"
@@ -396,10 +400,11 @@ TIJDOPERATOREN = frozenset({"na", "vóór", "voor", "later", "eerder"})
 
 def _invoer_uit_operanden(els: list[_El], functie: list[dict[str, Any]], operatoren: list[dict[str, Any]],
                           uitvoer: frozenset[tuple[str, str]]) -> list[dict[str, Any]]:
-    """`invoer` (`REL_INVOER_OPERAND`): wat een operator in een afleidingsregel verbindt, is invoer van die regel (skill,
-    relaties.md: 'een afleidingsregel bestaat uit operanden en operatoren'; M01 h.4 §6). Alleen een waarde (variabele,
-    parameter, tijdsaanduiding), alleen wat nog geen invoer of uitvoer van de regel is, en na de invoer die de
-    functiedetector al gaf. Bij een tijdoperator ('na', 'later') eerst het moment, dan de duur."""
+    """`invoer` (`REL_INVOER_OPERAND`): wat een operator in een afleidingsregel of voorwaarde verbindt, is invoer van die
+    regel of voorwaarde (skill, relaties.md: 'een voorwaarde en een afleidingsregel bestaan uit operanden en operatoren';
+    wat een voorwaarde vergelijkt, is haar invoer, M04 H2:62; M01 h.4 §6). Alleen een waarde (variabele, parameter,
+    tijdsaanduiding), alleen wat nog geen invoer of uitvoer van de regel is, en na de invoer die de functiedetector al
+    gaf. Bij een tijdoperator ('na', 'later') eerst het moment, dan de duur."""
     per_id = {e.id: e for e in els}
     al = {(r["spoor"]["van_element"], r["spoor"]["naar_element"]) for r in functie if r["type"] == "invoer"}
     volgnr: dict[str, int] = {}
@@ -414,7 +419,7 @@ def _invoer_uit_operanden(els: list[_El], functie: list[dict[str, Any]], operato
     uit = []
     for r in (x for x in operatoren if x["type"] == "operator_in"):
         op, regel = per_id.get(r["spoor"]["van_element"]), per_id.get(r["spoor"]["naar_element"])
-        if op is None or regel is None or regel.klasse != AR:
+        if op is None or regel is None or regel.klasse not in (AR, VW):
             continue
         tijd = str(op.ankers[0].get("tekst", "")).strip().lower() in TIJDOPERATOREN
         for _, x_id in sorted(operanden.get(op.id, []), reverse=tijd):
@@ -560,6 +565,15 @@ def _rollen(els: list[_El], analyses: Mapping[str, LinguisticAnalysis | None]) -
             lijdend |= {t.i for t in tokens if t.deprel == "root" and t.upos in ("NOUN", "PROPN")
                         and any(a.tokens[k].deprel == "cop" for k in a.kinderen(t.i))}
         lijdend |= {t.i for t in tokens if t.deprel == "conj" and t.head in lijdend}
+        if not subjecten and not any(_drager_van(a.tokens[i], objecten) for i in lijdend):
+            # Een lange naamwoordelijke zin die de ontleding verkeerd ophangt (Iw 1990 art. 9 lid 5, 30 nov 2026: "is een
+            # voorlopige aanslag …, invorderbaar in …" maakte 'aanslag' onderwerp van een bijzin, met het koppelwerkwoord
+            # eronder): het ene zelfstandig naamwoord dat het koppelwerkwoord draagt, met wat daarmee is nevengeschikt.
+            # Bij twee of meer: twijfel, dus niets.
+            kern = _enige([t for t in tokens if t.upos in ("NOUN", "PROPN")
+                           and any(a.tokens[k].deprel == "cop" for k in a.kinderen(t.i))])
+            if kern is not None:
+                lijdend = {kern.i} | {t.i for t in tokens if t.deprel == "conj" and t.head == kern.i}
         gezien: set[str] = set()
         for i in sorted(lijdend):
             o = _drager_van(a.tokens[i], objecten)

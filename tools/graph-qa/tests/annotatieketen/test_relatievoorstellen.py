@@ -670,14 +670,44 @@ def invoer_operand_positief():
 
 
 def invoer_operand_negatief():
-    # Een operator in een voorwaarde maakt geen invoer: alleen in een afleidingsregel.
+    # Een rechtsobject als operand is geen waarde, ook niet in een voorwaarde: geen invoer.
+    tekst = "Indien de aanslag meer bedraagt dan de drempel, vervalt de toeslag."
+    z = Zin(tekst)
+    z.markeer("Indien de aanslag meer bedraagt dan de drempel", VW)
+    z.markeer("de aanslag", RO)
+    z.markeer("meer bedraagt dan", OP)
+    z.markeer("de drempel", PAR, "parameter")
+    assert {r for r in kort(z.voorstel()) if r[0] == "invoer"} == {
+        ("invoer", "de drempel", "Indien de aanslag meer bedraagt dan de drempel", 1)}
+
+
+def test_wat_een_voorwaarde_vergelijkt_is_haar_invoer():
+    """Skill relaties.md: een voorwaarde vergelijkt operanden, en wat zij vergelijkt is haar invoer (M04 H2:62). Zo heeft
+    het diagram 'wat zij toetst' (§Wanneer is een diagram sluitend). Woordvolgorde: links eerst."""
     tekst = "Indien het inkomen meer bedraagt dan de drempel, vervalt de toeslag."
     z = Zin(tekst)
-    z.markeer("Indien het inkomen meer bedraagt dan de drempel", VW)
+    vw = "Indien het inkomen meer bedraagt dan de drempel"
+    z.markeer(vw, VW)
     z.markeer("het inkomen", VAR)
     z.markeer("meer bedraagt dan", OP)
     z.markeer("de drempel", PAR, "parameter")
-    assert not [r for r in z.voorstel() if r["spoor"]["regel"] == R.REL_INVOER_OPERAND]
+    assert {r for r in kort(z.voorstel()) if r[0] == "invoer"} == {("invoer", "het inkomen", vw, 1), ("invoer", "de drempel", vw, 2)}
+
+
+def test_een_lange_naamwoordelijke_zin_die_de_ontleding_verkeerd_ophangt_houdt_haar_voorwerp(parser):
+    """Iw 1990 art. 9 lid 5 (30 nov 2026): spaCy maakt 'aanslag' onderwerp van de bijzin aan het eind, met het
+    koppelwerkwoord eronder. Het ene zelfstandig naamwoord met het koppelwerkwoord is dan het onderwerp van de
+    naamwoordelijke zin, dus het voorwerp, met wat daarmee is nevengeschikt (skill relaties.md: een rechtsbetrekking
+    heeft altijd een voorwerp)."""
+    tekst = ("In afwijking van het eerste lid is een voorlopige aanslag in de inkomstenbelasting of in de "
+             "vennootschapsbelasting en een voorlopige conserverende aanslag in de inkomstenbelasting, waarvan het "
+             "aanslagbiljet een dagtekening heeft die ligt in het jaar waarover deze is vastgesteld, invorderbaar in zoveel "
+             "gelijke termijnen als er na de maand, die in de dagtekening van het aanslagbiljet is vermeld, nog maanden van "
+             "het jaar overblijven.")
+    z = _rb(parser, tekst)
+    z.markeer("een voorlopige aanslag", RO)
+    z.markeer("een voorlopige conserverende aanslag", RO)
+    assert {r[2] for r in _rollen(z, "voorwerp")} == {"een voorlopige aanslag", "een voorlopige conserverende aanslag"}
 
 
 def invoer_operand_rand():
@@ -1047,7 +1077,9 @@ def test_emit_neemt_alleen_relaties_naar_uitgestuurde_elementen_mee_in_contractv
     lokaal = lokale_relaties(relaties, uitgestuurd, {"bron_snapshot": snap})
     assert lokaal and all("de drempel" not in (r["van_ankers"][0]["tekst"], r["naar_ankers"][0]["tekst"])
                           for r in lokaal)
-    assert len(lokaal) == len(relaties) - 1
+    # Weg vallen precies de relaties met 'de drempel' (operand en, sinds v15, invoer van de voorwaarde).
+    assert len(lokaal) == len(relaties) - sum("de drempel" in (r["van_ankers"][0]["tekst"], r["naar_ankers"][0]["tekst"])
+                                              for r in relaties)
     assert [RelatieVoorstel.model_validate(r).model_dump() for r in lokaal] == lokaal
     assert lokale_relaties([], uitgestuurd, {}) == []
 

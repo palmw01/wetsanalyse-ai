@@ -1147,7 +1147,7 @@
     jas:codeWaarde "REL_INVOER_FUNCTIE" .
 
 <urn:jas-ns:relatieregel:REL_INVOER_OPERAND> a jas:Relatieregel ;
-    skos:definition "Wat een operator in een afleidingsregel verbindt, is invoer van die regel; bij 'na' of 'later' eerst het moment, dan de duur."@nl ;
+    skos:definition "Wat een operator in een afleidingsregel of voorwaarde verbindt, is invoer daarvan (wat de voorwaarde toetst); bij 'na' of 'later' eerst het moment, dan de duur."@nl ;
     skos:prefLabel "Invoer via de operator"@nl ;
     jas:codeWaarde "REL_INVOER_OPERAND" .
 
@@ -1804,5 +1804,5 @@
     dcterms:source "docs/wetsanalyse/wetsanalyse-rijk/H2-JAS.md" ;
     skos:prefLabel "Juridisch Analyseschema"@nl ;
     jas:jasVersie "1.0.10" ;
-    jas:vocabulaireVersie "409f448ce102" .
+    jas:vocabulaireVersie "7911b2238438" .
 

@@ -1105,7 +1105,7 @@
     },
     "REL_INVOER_OPERAND": {
       "naam": "Invoer via de operator",
-      "uitleg": "Wat een operator in een afleidingsregel verbindt, is invoer van die regel; bij 'na' of 'later' eerst het moment, dan de duur."
+      "uitleg": "Wat een operator in een afleidingsregel of voorwaarde verbindt, is invoer daarvan (wat de voorwaarde toetst); bij 'na' of 'later' eerst het moment, dan de duur."
     },
     "REL_KENMERK_GEZEGDE": {
       "naam": "Kenmerk via het gezegde",
@@ -1278,5 +1278,5 @@
       "uitleg": "Waarschuwing: hetzelfde fragment kreeg twee klassen."
     }
   },
-  "vocabulaire_versie": "409f448ce102"
+  "vocabulaire_versie": "7911b2238438"
 }
