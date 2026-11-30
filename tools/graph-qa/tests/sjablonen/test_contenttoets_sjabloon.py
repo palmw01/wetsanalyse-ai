@@ -161,6 +161,21 @@ def test_wat_niet_te_tonen_is_valt_weg_met_een_leemte_als_er_iets_overblijft():
     assert a.blokken[-1].soort == "leemte" and "1 bevinding is niet getoond" in a.blokken[-1].tekst
 
 
+def test_wat_onder_niet_getoetst_staat_is_geen_bevinding():
+    """Meting C5b en C5c: "Vul het formulier in en stuur het naar ons op" stond onder niet getoetst én als bevinding niet
+    in de bron. Procesinformatie toetst de contenttoets niet: de bevinding valt weg, de nummering schuift mee."""
+    content = "U betaalt in maximaal 24 maanden. Vul het formulier in en stuur het naar ons op."
+    t = [(CONTENT_TOOL, content_resultaat(content)), bepaling()]
+    a = vul(NAAM, invoer(bevinding("maximaal 24 maanden", "mogelijk_onjuist", "J1", [TWAALF]),
+                         bevinding("Vul het formulier in en stuur het naar ons op.", "niet_in_de_bron"),
+                         voor_redacteur=["[1] Maak er 12 van.", "[2] Waar staat het formulier?"],
+                         niet_getoetst=["Toon en aansporing in de tekst ('Vul het formulier in')"]), t)
+    r = rapport(a)
+    assert [b.citaat for b in r.bevindingen] == ["maximaal 24 maanden"]
+    assert r.voor_redacteur == ["[1] Maak er 12 van."]
+    assert r.niet_getoetst == ["Toon en aansporing in de tekst ('Vul het formulier in')"]
+
+
 def test_zonder_content_in_de_trace_geen_rapport():
     with pytest.raises(Onvulbaar) as fout:
         vul(NAAM, invoer(bevinding("maximaal 24 maanden", "mogelijk_onjuist", "J1", [TWAALF])), [bepaling()])
@@ -231,6 +246,20 @@ def test_een_regel_voor_de_redacteur_bij_een_weggevallen_bevinding_valt_mee_weg(
                                          "Lees de hele tekst nog eens na."]
 
 
+def test_voor_de_redacteur_komt_uit_de_wijziging_per_bevinding():
+    """Meting C5c: het model nummerde zelf, en "[2] Voeg toe dat …" hoorde bij een punt onder Ontbreekt in plaats van bij
+    bevinding 2. Nu schrijft het model de wijziging bij de bevinding of het punt, en zet de code het nummer erbij: in de
+    volgorde van het rapport, een juiste bevinding zonder regel, een punt onder Ontbreekt achteraan."""
+    a = vul(NAAM, invoer(bevinding("4 maanden kort uitstel", "onvolledig", "V1", [VIER], wijziging="Noem de vervaldag."),
+                         bevinding("maximaal 24 maanden", "mogelijk_onjuist", "J1", [TWAALF],
+                                   wijziging="[7] Zet de looptijd op 12 maanden."),
+                         bevinding("minimaal € 20 per maand", "juist", "", [TWINTIG], wijziging="Niets."),
+                         ontbreekt=[{"wat": "Kort uitstel telt vanaf de laatste vervaldag.", "bron": [VIER],
+                                     "wijziging": "Voeg de vervaldag toe."}]), trace())
+    assert rapport(a).voor_redacteur == ["[1] Zet de looptijd op 12 maanden.", "[3] Noem de vervaldag.",
+                                         "Voeg de vervaldag toe."]
+
+
 def test_de_verwijzing_volgt_de_volgorde_van_de_content():
     # Het model zette de bevindingen niet in de volgorde van de content: het rapport nummert om, de regels ook.
     a = vul(NAAM, invoer(bevinding("4 maanden kort uitstel", "niet_in_de_bron"),
@@ -292,11 +321,32 @@ def test_een_onderdeel_van_de_opsomming_wordt_nagelopen():
     # Meting C5, 25.3a.1: de uitzondering stond in onderdeel 3 van de opsomming.
     o3 = f"{STANDAARD}%2FTekst%2FOnderdeel._3"
     tr = [*trace(), ("get_bepaling", json.dumps({
-        "status": "ok", "volledig": True, "aantal": 1, "bepaling": {"iri": STANDAARD, "tekst": TEKST_STANDAARD},
+        "status": "ok", "volledig": True, "aantal": 1, "bepaling": {"iri": STANDAARD, "tekst": TEKST_STANDAARD + (
+            " De ontvanger verleent de betalingsregeling voor alle belastingaanslagen van de belastingschuldige die ten "
+            "tijde van het verzoek openstaan, met uitzondering van:")},
         "resultaten": [{"onderdeel": o3, "nummer": "–", "tekst": "aanslagen waartegen bezwaar in behandeling is."}]},
         ensure_ascii=False))]
     a = vul(NAAM, invoer(bevinding("maximaal 24 maanden", "mogelijk_onjuist", "J1", [TWAALF])), tr)
     assert any("“aanslagen waartegen bezwaar in behandeling is.”" in m for m in _na_te_lopen(a))
+
+
+def test_een_onderdeel_van_een_opsomming_van_losse_regels_niet():
+    """Meting C5c (box 3): de controle zette art. 5.3 lid 3 onder a, b en f Wet IB onder Ontbreekt, terwijl de tekst
+    alleen over belastingschulden ging. Die aanhef ("met dien verstande dat:") kondigt geen voorwaarden of uitzonderingen
+    van één regel aan, maar losse regels: dan loopt de controle de onderdelen niet na."""
+    lid = "urn:bwb:BWBR0011353:artikel:5.3:lid:3"
+    tr = [(CONTENT_TOOL, content_resultaat("Uw belastingschulden tellen niet mee als schuld in box 3.")),
+          ("get_lid", json.dumps({"status": "ok", "volledig": True, "aantal": 2,
+           "bepaling": {"iri": lid, "tekst": "Schulden zijn verplichtingen met waarde in het economische verkeer, met dien "
+                                           "verstande dat:", "citeertitel": "Wet inkomstenbelasting 2001"},
+           "resultaten": [
+               {"onderdeel": f"{lid}:o:a", "nummer": "a.", "tekst": "verplichtingen die kunnen leiden tot uitgaven die "
+                "worden aangemerkt als een persoonsgebonden aftrekpost, niet in aanmerking worden genomen;"},
+               {"onderdeel": f"{lid}:o:c", "nummer": "c.", "tekst": "verplichtingen die voortvloeien uit de Algemene wet "
+                "inzake rijksbelastingen niet in aanmerking worden genomen;"}]}, ensure_ascii=False))]
+    a = vul(NAAM, invoer(bevinding("Uw belastingschulden tellen niet mee als schuld in box 3.", "juist", "",
+                                   [{"bepaling": f"{lid}:o:c", "van": "", "tot": ""}])), tr)
+    assert not any("persoonsgebonden" in m for m in _na_te_lopen(a))
 
 
 ONDERNEMERS = "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.6%2FCirculaire.divisie25.6.2d"

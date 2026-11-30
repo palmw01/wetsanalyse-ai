@@ -86,8 +86,10 @@ _HIERNA = re.compile(r"\(\s*+hierna(?:\s++te\s++noemen)?\s*+:?\s++(?:(?:de|het|e
 # slottekst-node (zie `ToestandParser._parse_onderdelen`). De ouders zijn precies de elementen
 # waarvan die methode de lijsten leest; een `<lijst>` in iets anders heeft geen onderdelen en dan
 # blijft de alinea bij zijn ouder staan, zodat er nooit tekst tussen wal en schip valt.
+# Een `<tussenkop>` ná de lijst hoort daar ook bij: anders bleef hij aan de aanhef hangen ("… is tijdig als: Goedkeuring
+# Toelichting", Box 3-besluit par. 2.1, acceptatie 30 nov 2026), los van de alinea die hij aankondigt.
 _SLOT_AL = (
-    "al[preceding-sibling::lijst]"
+    "*[self::al or self::tussenkop][preceding-sibling::lijst]"
     "[parent::lid or parent::li or parent::artikel or parent::tekst or parent::bijlage]"
 )
 # Een `<divisie>` zonder koplabel, zonder artikel en zonder nieuwe divisie: alleen tekst (`_is_tekstdivisie`, als XPath).
@@ -533,7 +535,7 @@ class ToestandParser:
         # "B. Nationale regelgeving" in de bijlage van de Algemene douanewet, een lijst van zestig wetten). De
         # lichaamstekst sluit `li` uit, dus anders viel hij weg.
         for kind in element.xpath(f"./lijst | ./al-groep/lijst | ./{_TEKSTDIVISIE}/lijst | ./{_SLOT_AL}"):
-            if kind.tag == "al":
+            if kind.tag in ("al", "tussenkop"):
                 # Een lege `<al/>` ná de lijst (Rv art. 1020 lid 4, Fw art. 212d lid 2) is geen tekst: een slottekst
                 # zonder inhoud werd een bronnode zonder tekst en zonder kinderen (37 op acceptatie, 29 nov 2026).
                 # Inhoud is leesbare tekst (zonder noten) of iets dat zelf inhoud is: een afbeelding of tabel. Een leeg

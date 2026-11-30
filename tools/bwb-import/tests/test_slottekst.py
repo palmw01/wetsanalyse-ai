@@ -109,8 +109,26 @@ def test_divisie_leidraad() -> None:
     assert sum(1 for s in tweede.subonderdelen if not s.slottekst) >= 2
 
 
+def test_een_tussenkop_na_de_lijst_hoort_bij_de_slottekst() -> None:
+    """Box 3-besluit, paragraaf 2.1 (acceptatie 30 nov 2026): de tussenkoppen "Goedkeuring" en "Toelichting" na de lijst
+    hingen aan de aanhef ("… is tijdig als: Goedkeuring Toelichting"). Ze horen bij de tekst na de lijst, op hun plek."""
+    wet = _wet("slottekst_tussenkop_box3")
+    alles, rij = list(wet.divisies), []
+    while alles:
+        d = alles.pop(0)
+        rij.append(d)
+        alles.extend(d.subdivisies)
+    divisie = next(d for d in rij if d.nummer == "2.1")
+    assert divisie.tekst.endswith("Een verzoek of een aangifte is tijdig als:")
+    slot = [o for o in divisie.onderdelen if o.slottekst]
+    assert len(slot) == 1
+    assert "betalen. Goedkeuring Voor die situatie keur ik" in slot[0].tekst
+    assert "verschuldigd. Toelichting Omdat belastingschulden" in slot[0].tekst
+
+
 @pytest.mark.parametrize(
     "fixture",
+    # Niet de fixture met tussenkoppen: de bronmeting telt alleen `<al>`, en een tussenkop staat wel in de graaf.
     ["slottekst_ur_awir", "slottekst_awir", "slottekst_iw1990", "slottekst_awr", "slottekst_leidraad"],
 )
 def test_geen_tekst_verloren_en_elke_node_uniek(fixture: str) -> None:
