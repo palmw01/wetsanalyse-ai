@@ -622,9 +622,12 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                               'plek in de content er zelf bij. Een oordeel juist, '
                                               'mogelijk_onjuist of onvolledig zonder passage uit '
                                               'wat je las, weigert de code: dan is het '
-                                              'niet_in_de_bron. Schrijf voor_redacteur in gewone '
-                                              'taal, met het nummer van de bevinding in je lijst '
-                                              'bevindingen (de eerste is [1]), zoals [2]; zet de '
+                                              'niet_in_de_bron. Schrijf bij elke bevinding die om '
+                                              'een wijziging vraagt, en bij elk punt onder '
+                                              'ontbreekt, in wijziging één regel in gewone taal '
+                                              'voor de redacteur: wat er in de tekst moet '
+                                              'veranderen (leeg als er niets hoeft); de code '
+                                              'nummert die regels naar het rapport. Zet de '
                                               'bevindingen in de volgorde van de content.',
                                 'kiesbaar': False,
                                 'max_rondes': 12,
@@ -963,4 +966,4 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                           'tools': ('geldigheid',
                                                     'get_artikel',
                                                     'search_wetgeving')}},
- 'sha256': 'ca953ee05fd8c5239b796493d27789bc75d5bd9b27fe75c793bbe788135f4a0a'}
+ 'sha256': 'aea3f88d2c25f2724cf64016ce113aae52d5c6c1da691adfdcb6e174dd2002cc'}

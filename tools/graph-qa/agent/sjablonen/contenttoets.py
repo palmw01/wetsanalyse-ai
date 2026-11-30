@@ -56,6 +56,9 @@ _BRON = {
     "additionalProperties": False,
 }
 
+_WIJZIGING = ("Voor de redacteur, in gewone taal: wat er in de tekst moet veranderen, in één regel. Leeg als er niets "
+              "hoeft. Geen nummer: de code zet het nummer van de bevinding erbij.")
+
 SCHEMA: dict[str, Any] = {
     "name": NAAM,
     "description": (
@@ -71,10 +74,6 @@ SCHEMA: dict[str, Any] = {
         "properties": {
             "kort_antwoord": {"type": "string", "description": "Twee tot vier zinnen: waartegen je toetste en wat de "
                                                                "belangrijkste bevindingen zijn."},
-            "voor_redacteur": {"type": "array", "items": {"type": "string"},
-                               "description": "Per punt dat om een wijziging vraagt één regel in gewone taal: wat er in de "
-                                              "tekst moet veranderen. Begin met het nummer van de bevinding in je lijst "
-                                              "'bevindingen' (de eerste is [1]), zoals [2]; de code nummert mee."},
             "bevindingen": {
                 "type": "array",
                 "description": "De toetsbare beweringen, in de volgorde van de content.",
@@ -95,8 +94,10 @@ SCHEMA: dict[str, Any] = {
                                      "description": "Een betere zin in de taal van de content, of bij niet_in_de_bron een "
                                                     "vraag aan de redacteur. Leeg bij juist. Geen nieuwe bewering die de "
                                                     "bron niet draagt."},
+                        "wijziging": {"type": "string", "description": _WIJZIGING},
                     },
-                    "required": ["citaat", "oordeel", "criterium", "bron", "toelichting", "twijfel", "voorstel"],
+                    "required": ["citaat", "oordeel", "criterium", "bron", "toelichting", "twijfel", "voorstel",
+                                 "wijziging"],
                     "additionalProperties": False,
                 },
             },
@@ -105,15 +106,16 @@ SCHEMA: dict[str, Any] = {
                 "description": "Wat de bron wezenlijk zegt en de content nergens noemt. Alleen wat de lezer nodig heeft.",
                 "items": {
                     "type": "object",
-                    "properties": {"wat": {"type": "string"}, "bron": {"type": "array", "items": _BRON}},
-                    "required": ["wat", "bron"],
+                    "properties": {"wat": {"type": "string"}, "bron": {"type": "array", "items": _BRON},
+                                   "wijziging": {"type": "string", "description": _WIJZIGING}},
+                    "required": ["wat", "bron", "wijziging"],
                     "additionalProperties": False,
                 },
             },
             "niet_getoetst": {"type": "array", "items": {"type": "string"},
                               "description": "Wat geen bewering is (procesinformatie), kort."},
         },
-        "required": ["kort_antwoord", "voor_redacteur", "bevindingen", "ontbreekt", "niet_getoetst"],
+        "required": ["kort_antwoord", "bevindingen", "ontbreekt", "niet_getoetst"],
         "additionalProperties": False,
     },
 }
@@ -385,6 +387,11 @@ def na_te_lopen(bevindingen: list[Toetsbevinding], ontbreekt: list[ToetsOntbreek
     for iri, label in label_van.items():
         onder = [(k, r) for k, r in rijen.items() if _binnen(k, iri) or lid_van.get(k) == iri]
         for k, r in onder:
+            # Een onderdeel van een opsomming die geen voorwaarden of uitzonderingen aankondigt, is een losse regel over
+            # iets anders ("Schulden zijn …, met dien verstande dat:" in art. 5.3 lid 3 Wet IB): niet nalopen (meting C5c).
+            if (r.get("onderdeel") and k != iri and not _is_slottekst(k)
+                    and not _kondigt_aan(str((rijen.get(lid_van.get(k, iri)) or {}).get("tekst") or ""))):
+                continue
             tekst = " ".join(str(r.get("tekst") or "").split())
             zinnen = [tekst] if r.get("onderdeel") and k != iri else _ZIN.split(tekst)
             for zin in zinnen:
@@ -399,6 +406,19 @@ def na_te_lopen(bevindingen: list[Toetsbevinding], ontbreekt: list[ToetsOntbreek
                 uit.append((k, label, zin))
     # Eerst de onderdelen en de gevolgen en uitzonderingen, dan de voorwaarden; binnen elk de volgorde van de bron.
     return sorted(uit, key=lambda p: 0 if _STERK.search(p[2]) or p[2] in _onderdelen(rijen) else 1)[:MAX_NA_TE_LOPEN]
+
+
+def _is_slottekst(iri: str) -> bool:
+    return "Slottekst" in iri
+
+
+def _kondigt_aan(aanhef: str) -> bool:
+    """Kondigt de aanhef van een opsomming voorwaarden of uitzonderingen aan ("als aan de volgende cumulatieve
+    voorwaarden is voldaan:", "met uitzondering van:")? Dan horen de onderdelen bij de regel ervoor, en loopt de controle
+    ze na. Een aanhef zonder tekst (alleen onderdelen) telt als aankondiging: dan is er niets om op te beslissen."""
+    zinnen = _ZIN.split(" ".join(aanhef.split()))
+    laatste = zinnen[-1] if zinnen and zinnen[-1] else ""
+    return not laatste or bool(_STERK.search(laatste) or _DRAGEND.search(laatste))
 
 
 def _onderdelen(rijen: dict[str, dict[str, Any]]) -> set[str]:
@@ -435,6 +455,25 @@ def ontbreekt_uit_controle(punten: list[tuple[str, str, str]], rijen: dict[str, 
             for label, bronnen in per.items() if bronnen]
 
 
+_GECITEERD = re.compile(r"[‘'“\"]([^‘'’“”\"]{8,})[’'”\"]")
+
+
+def _vorm(tekst: str) -> str:
+    return " ".join(tekst.translate(TYPOGRAFISCH).casefold().split()).strip(" .,;:!?")
+
+
+def _niet_getoetst(citaat: str, niet_getoetst: list[str]) -> bool:
+    """Noemt een regel onder *niet getoetst* deze bewering: het citaat staat erin, of een stuk dat de regel aanhaalt
+    ("Toon en aansporing ('Vul het formulier in')") staat in het citaat."""
+    c = _vorm(citaat)
+    for regel in niet_getoetst:
+        if c and c in _vorm(regel):
+            return True
+        if any((f := _vorm(m.group(1))) and f in c for m in _GECITEERD.finditer(regel)):
+            return True
+    return False
+
+
 _VERWIJZING = re.compile(r"\[(\d+)\]")
 
 
@@ -453,6 +492,20 @@ def voor_redacteur(regels: Any, nummers: dict[int, int]) -> list[str]:
     # Op het nummer van de bevinding, zoals de redacteur het rapport leest (meting C5b: [3], [2], [4]); een regel zonder
     # nummer achteraan, in de volgorde van het model.
     return sorted(uit, key=lambda r: int(m.group(1)) if (m := _VERWIJZING.search(r)) else MAX_BEVINDINGEN + 1)
+
+
+def wijzigingen(getoond: list[tuple[int, Toetsbevinding]], aanwijzingen: list[dict[str, Any]], nummers: dict[int, int],
+                bij_ontbreekt: list[str]) -> list[str]:
+    """*Voor de redacteur* uit de `wijziging` per bevinding en per punt onder *Ontbreekt*: de code zet het nummer van de
+    bevinding in het rapport erbij. Het model nummerde eerst zelf naar zijn eigen lijst, en dat ging mis (meting C5c:
+    "[2] Voeg toe dat …" hoorde bij een punt onder Ontbreekt). Een bevinding zonder nummer (juist, of omgezet naar niet in
+    de bron) geeft geen regel; een punt onder Ontbreekt staat erachter, zonder nummer."""
+    regels: dict[int, str] = {}
+    for eigen, b in getoond:
+        tekst = str((aanwijzingen[eigen - 1] if eigen - 1 < len(aanwijzingen) else {}).get("wijziging") or "").strip()
+        if tekst and eigen in nummers and b.oordeel != "juist":
+            regels.setdefault(nummers[eigen], f"[{nummers[eigen]}] {_VERWIJZING.sub('', tekst).strip()}")
+    return [regels[n] for n in sorted(regels)] + [_VERWIJZING.sub("", w).strip() for w in bij_ontbreekt]
 
 
 def meld_weggevallen(fouten: list[str], omgezet: list[str] = ()) -> None:
@@ -498,6 +551,10 @@ def vul(invoer: dict[str, Any], trace: Trace) -> Antwoord:
     zonder_passage = {i + 1 for i, x in enumerate(aanwijzingen[:MAX_BEVINDINGEN])
                       if str(x.get("oordeel") or "") in MET_BRON
                       and any(n.startswith(f"bevinding {i + 1}") for n in omgezet)}
+    niet_getoetst = [r for x in invoer.get("niet_getoetst") or [] if (r := str(x).strip())]
+    # Wat het model zelf onder niet getoetst zet (procesinformatie: het formulier, DigiD), is geen bevinding: een *niet in
+    # de bron* over dezelfde woorden valt weg (meting C5b en C5c: "Vul het formulier in" stond onder allebei).
+    getoond = [(n, b) for n, b in getoond if not (b.oordeel == "niet_in_de_bron" and _niet_getoetst(b.citaat, niet_getoetst))]
     if not getoond:
         raise Onvulbaar("Niets te tonen. " + "; ".join(fouten) + ". Rond daarna opnieuw af.", code="niets_te_tonen")
     # In de volgorde van de content, één bevinding per plek, genummerd zoals de redacteur ze leest.
@@ -507,12 +564,15 @@ def vul(invoer: dict[str, Any], trace: Trace) -> Antwoord:
     bevindingen = [b.model_copy(update={"nr": nr_van_plek[p]}) for p, b in uniek.items()]
     nummers = {eigen: nr_van_plek[(b.begin, b.eind)] for eigen, b in getoond if eigen not in zonder_passage}
     ontbreekt: list[ToetsOntbreekt] = []
+    bij_ontbreekt: list[str] = []
     for o in invoer.get("ontbreekt") or []:
         if not isinstance(o, dict) or not (wat := _lex(o.get("wat"), trace)):
             continue
         eigen: list[str] = []
         if bronnen := _bronnen(o.get("bron"), rijen, trace, eigen):
             ontbreekt.append(ToetsOntbreekt(tekst=wat, bronnen=bronnen))
+            if w := str(o.get("wijziging") or "").strip():
+                bij_ontbreekt.append(w)
         else:
             fouten.append(f"ontbreekt (“{wat[:40]}”): zonder passage uit de bron niet te tonen")
     # De controlestap per gelezen bepaling: wat het rapport en de tekst allebei missen, onder Ontbreekt.
@@ -520,9 +580,10 @@ def vul(invoer: dict[str, Any], trace: Trace) -> Antwoord:
     blok = Contenttoets(
         content=content, peildatum=str(gegeven.get("peildatum") or ""),
         getoetst_tegen=_getoetst_tegen(bevindingen, ontbreekt, rijen),
-        voor_redacteur=voor_redacteur(invoer.get("voor_redacteur"), nummers),
+        voor_redacteur=(voor_redacteur(invoer.get("voor_redacteur"), nummers) if invoer.get("voor_redacteur")
+                        else wijzigingen(getoond, aanwijzingen, nummers, bij_ontbreekt)),
         bevindingen=bevindingen, ontbreekt=ontbreekt,
-        niet_getoetst=[r for x in invoer.get("niet_getoetst") or [] if (r := str(x).strip())])
+        niet_getoetst=niet_getoetst)
     blokken: list[Any] = [Toelichting(kop="Kort antwoord", tekst=kort), blok]
     if overgeslagen := len(aanwijzingen) - MAX_BEVINDINGEN:
         if overgeslagen > 0:
