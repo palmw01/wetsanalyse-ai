@@ -4,7 +4,7 @@ PAKKET = {'bronbestanden': {'SKILL.md': '162d9707ccf07975764dae6061e35d3443c8dc3
                    'agentrollen.json': 'a87a8bc9a2c6cb16a46fa33150f32cc83f1f2a47c1f0e01184f38a8b7c5994fa',
                    'contenttoets/SKILL.md': '3f9b8fd878e98d7c765143ef66419a99a82ad340f5762f6d3bf396610bac1756',
                    'contenttoets/agentrollen.json': '75a21f94f4ff6c7ed9d228c1e92fcb0d7a578aa1de5bc64d6a07b371de002082',
-                   'contenttoets/references/agentrollen.md': 'ffebe30fa08efa1f5d212542d806189ad5387149f10b1722a733e9d9a55539b1',
+                   'contenttoets/references/agentrollen.md': 'd0f607165d7d8f995cef5f19c65cc68b47259b48b0b952cf007c426c358b26a0',
                    'contenttoets/references/bronnen.md': '04f9fe22cf049b18bc8d09a57ce78b38850d5f6395e03736ed20377fabe013f6',
                    'references/agentrollen.md': '26e1550d15e59ed7fa2c7910b09337cb7e8aa7d476a80d8990a9d8e4cef5564f',
                    'references/bronnen.md': '47983e57e8185fbc36875d48e3a360892e163c1d6cd94a5d10f81ea7374bd051',
@@ -61,7 +61,7 @@ PAKKET = {'bronbestanden': {'SKILL.md': '162d9707ccf07975764dae6061e35d3443c8dc3
                                 'extra tools of bevoegdheden.'},
              'contenttoets': {'bestand': 'references/agentrollen.md',
                               'bronnen': ['CT01', 'CT02', 'CT03'],
-                              'sha256': '0f2f84e6f5bccfd5a83235946fe5ab5a8681587f1bea6bfd6095f6ba9b32212b',
+                              'sha256': 'c10b3b320b635ae06411950d4bc708c0a67ef5848c85cca88c8bca490e92ee74',
                               'skill': 'contenttoets',
                               'tekst': 'METHODE CONTENTTOETS (eigen werk van het project, versie '
                                        '0.1). Je toetst content, zoals een webtekst, op juistheid '
@@ -98,12 +98,14 @@ PAKKET = {'bronbestanden': {'SKILL.md': '162d9707ccf07975764dae6061e35d3443c8dc3
                                        'percentage, datum gelijk aan de bron); J2 voorwaarde en '
                                        'uitzondering (dezelfde grens); J3 reikwijdte (dezelfde '
                                        'groep, belasting, schuld of regeling); J4 modaliteit (niet '
-                                       'sterker of zwakker dan de bron); J5 telmoment (de termijn '
-                                       'begint en eindigt op het moment van de bron); J6 samenhang '
-                                       '(de tekst spreekt zichzelf niet tegen); J7 geldigheid (de '
-                                       'bron geldt op de peildatum). Volledigheid, alleen als het '
-                                       'materieel is: V1 een voorwaarde ontbreekt, V2 een gevolg '
-                                       'ontbreekt, V3 een uitzondering ontbreekt.\n'
+                                       'sterker of zwakker dan de bron; "u kunt vragen" zegt niet '
+                                       'dat het verzoek wordt toegekend, en is juist als de bron '
+                                       'zegt dat de ontvanger op verzoek kan); J5 telmoment (de '
+                                       'termijn begint en eindigt op het moment van de bron); J6 '
+                                       'samenhang (de tekst spreekt zichzelf niet tegen); J7 '
+                                       'geldigheid (de bron geldt op de peildatum). Volledigheid, '
+                                       'alleen als het materieel is: V1 een voorwaarde ontbreekt, '
+                                       'V2 een gevolg ontbreekt, V3 een uitzondering ontbreekt.\n'
                                        'Oordelen: juist, mogelijk_onjuist, onvolledig, '
                                        'niet_in_de_bron, en voor de tekst als geheel ontbreekt. '
                                        'Niet in de bron is geen verkapt onjuist: een '
@@ -289,7 +291,7 @@ PAKKET = {'bronbestanden': {'SKILL.md': '162d9707ccf07975764dae6061e35d3443c8dc3
                                     'doelcontract; verricht geen juridische duiding. Gebruik '
                                     'alleen aangetroffen versiegegevens, geen veronderstelde '
                                     'geldigheid.'}},
- 'sha256': '0ee74d2318c8682eaf4cf88b07debd59449aeb3a767a7f8e36a90fc87abae0ff',
+ 'sha256': 'e64b1362de00b9d221ebe00f41592113ca70b7ad8bd27e4aa425adc24e8b6e59',
  'skills': {'contenttoets': {'lex': {'beschrijving': 'Toetst een stuk content, zoals een webtekst, '
                                                      'brief of FAQ, op juistheid en volledigheid '
                                                      'tegen de bron: de geldende wet- en '

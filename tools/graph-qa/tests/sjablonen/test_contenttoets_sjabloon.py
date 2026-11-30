@@ -84,6 +84,21 @@ def test_de_code_vult_citaat_plek_en_letterlijke_bron():
     assert [d.iri for d in a.doelen] == [STANDAARD]
 
 
+def test_getoetst_tegen_noemt_regelingen_en_geen_onderdelen():
+    """Acceptatie, 30 nov 2026: "Getoetst tegen Leidraad Invordering 2008, Artikel 25.5.3, onderdeel a, …". Een
+    onderdeel is geen regeling: de naam komt uit een gelezen rij van dezelfde regeling."""
+    onderdeel = f"{KORT}%2FTekst%2FOnderdeela"
+    t = [(CONTENT_TOOL, content_resultaat(CONTENT)), ("get_bepaling", json.dumps({"status": "ok", "volledig": True,
+         "aantal": 2, "resultaten": [
+             {"iri": KORT, "nummer": "25.5.3", "tekst": TEKST_KORT, "citeertitel": "Leidraad Invordering 2008"},
+             {"iri": onderdeel, "label": "Artikel 25.5.3, onderdeel a", "onderdeel": True,
+              "tekst": "De totale openstaande schuld van de belastingschuldige bedraagt minder dan € 20.000."}]},
+         ensure_ascii=False))]
+    a = vul(NAAM, invoer(bevinding("4 maanden kort uitstel", "onvolledig", "V2",
+                                   [{"bepaling": onderdeel, "van": "", "tot": ""}])), t)
+    assert rapport(a).getoetst_tegen == ["Leidraad Invordering 2008"]
+
+
 def test_de_bevindingen_staan_in_de_volgorde_van_de_content():
     a = vul(NAAM, invoer(bevinding("4 maanden kort uitstel", "onvolledig", "V1", [VIER]),
                          bevinding("maximaal 24 maanden", "mogelijk_onjuist", "J1", [TWAALF])), trace())

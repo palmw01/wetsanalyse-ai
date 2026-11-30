@@ -604,8 +604,11 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                               'of zegt de bron dat iets kan waar de tekst zegt dat '
                                               'het gebeurt, dan is dat J4: zoek de bepaling voor '
                                               'de eigen groep, en zet het verschil in de twijfel. '
-                                              'Je toetst alleen tegen de kennisgraaf: een bron '
-                                              'buiten de graaf, zoals een kennisgroepstandpunt of '
+                                              'Vragen is geen krijgen: "u kunt vragen …" zegt niet '
+                                              'dat het verzoek wordt toegekend, en is juist als de '
+                                              'bron zegt dat de ontvanger op verzoek kan. Je '
+                                              'toetst alleen tegen de kennisgraaf: een bron buiten '
+                                              'de graaf, zoals een kennisgroepstandpunt of '
                                               'wettekst die live van overheid.nl komt, draagt geen '
                                               'bewering, ook niet als die bron in het gesprek '
                                               'aanstaat.\n'
@@ -960,4 +963,4 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                           'tools': ('geldigheid',
                                                     'get_artikel',
                                                     'search_wetgeving')}},
- 'sha256': 'b3022c96b0fd34d8a24a75681169612c8e2a8af75ba745b2ae553ebad5127772'}
+ 'sha256': 'ca953ee05fd8c5239b796493d27789bc75d5bd9b27fe75c793bbe788135f4a0a'}

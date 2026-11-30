@@ -280,6 +280,12 @@ opgepakt, weer in het algemene mechanisme:
 
 Methodetekst en profiel zijn weer gewijzigd: na de uitrol volgt meting C5c (één run per eval).
 
+**C5c is gemeten** (30 nov 2026), na #1969 (geen correctieronde om een titel over een witregel; een bevinding zonder
+passage blijft staan als *niet in de bron*): 17 van 20 op de vier evals van C5b en 5/5 op een nieuwe eval tegen het Box
+3-besluit, met één vals *mogelijk onjuist* (J4 bij "u kunt ons vragen"). Opgelost in de methode (*vragen is geen
+krijgen*) en in de kop *Getoetst tegen*, die alleen regelingen noemt. Zie
+[`metingen/contenttoets-c5c-2026-11-30/`](metingen/contenttoets-c5c-2026-11-30/README.md).
+
 **C3 staat er** (26 nov 2026): `/contenttoets` in het menu van de werkplek (een plugincommando, `lib/plugins.ts` en
 `PLUGIN_COMMANDOS` in `lib/commandos.ts`). Enter vult aan; met tekst erachter gaat de hele tekst als vraag naar Lex. Het
 rapport staat als blok in het gesprek. Schermafbeeldingen in `docs/architectuur/media/contenttoets/`, browserregressie
