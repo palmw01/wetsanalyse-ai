@@ -740,6 +740,27 @@ def kenmerk_van_rand():
     assert kort(z.voorstel()) == {("kenmerk", "de dagtekening van het aanslagbiljet", "het aanslagbiljet", None)}
 
 
+def test_een_tijdsaanduiding_binnen_een_waarde_is_geen_tijd_van_de_uitspraak():
+    """Nameting 30 nov 2026, Iw 9 lid 6: de maand en het jaar in de invoervariabele zijn geen tijd van de rechtsbetrekking."""
+    tekst = "De aanslag is invorderbaar in zoveel termijnen als er nog maanden van het jaar overblijven."
+    z = Zin(tekst)
+    z.markeer(tekst.rstrip("."), RB)
+    z.markeer("er nog maanden van het jaar overblijven", VAR)
+    z.markeer("het jaar", TIJD)
+    assert not [r for r in z.voorstel() if r["type"] == "tijd"]
+
+
+def test_kenmerk_van_alleen_de_binnenste_eigenschap():
+    """Nameting 30 nov 2026, Iw 9 lid 1: de termijn en de dagtekening eindigen allebei op 'van het aanslagbiljet'; alleen
+    de dagtekening is het kenmerk."""
+    z = Zin(VB1)
+    z.markeer("zes weken na de dagtekening van het aanslagbiljet", TIJD, "verbijzondert variabele")
+    z.markeer("de dagtekening van het aanslagbiljet", TIJD, "verbijzondert variabele")
+    z.markeer("het aanslagbiljet", RO)
+    assert {r for r in kort(z.voorstel()) if r[0] == "kenmerk"} == {
+        ("kenmerk", "de dagtekening van het aanslagbiljet", "het aanslagbiljet", None)}
+
+
 def kenmerk_van_overlap():
     # Binnen de invoer van een regel: het object is geen eigen invoer meer, wel het kenmerk van de dagtekening.
     tekst = "De termijn vervalt één maand na de dagtekening van het aanslagbiljet."

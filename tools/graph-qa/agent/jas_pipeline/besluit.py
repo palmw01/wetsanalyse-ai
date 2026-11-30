@@ -196,8 +196,10 @@ def moment_van_object(voorstellen: list[dict], teksten: dict[str, str]) -> list[
         iri, s, e = x
         # "van" hoort bij wat er direct voor staat; is dat een eigen markering binnen dit moment, dan niet bij dit moment.
         binnen = any(i == iri and s < os_ and oe == e and re.search(r"\s+van\s+$", tekst[s:os_], re.IGNORECASE)
-                     and not any(j == iri and s <= ys and ye < os_ and (ys, ye) != (s, e)
-                                 and _VAN.fullmatch(tekst[ye:os_]) for j, ys, ye in alle)
+                     and not any(j == iri and s <= ys and (ys, ye) != (s, e)
+                                 and (ye < os_ and _VAN.fullmatch(tekst[ye:os_])
+                                      or ys < os_ and ye == oe and re.search(r"\s+van\s+$", tekst[ys:os_], re.IGNORECASE))
+                                 for j, ys, ye in alle if (j, ys, ye) != (i, os_, oe))
                      for i, os_, oe in objecten)
         erna = any(i == iri and os_ > e and _VAN.fullmatch(tekst[e:os_]) for i, os_, oe in objecten)
         if tekst and (binnen or erna):
