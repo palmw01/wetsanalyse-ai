@@ -126,6 +126,33 @@ invoer van een regel) is al het verband dat de methode van haar vraagt.
 Een ontbrekend verband is een signaal, geen fout: de tekst noemt het niet (dan staat het in een andere bepaling, of het
 is een impliciete partij), of de relatie of markering mist nog. Het diagram noemt het; de jurist beslist.
 
+### De maat per bepaling
+
+Of de samenhang van een bepaling af is, telt het platform op één manier (projectkeuze, uit de regels hierboven):
+
+- een **gat** is een verband dat de bron *altijd* verwacht, dat niet is vastgelegd en waarover de jurist niet besliste;
+- een **losse markering** heeft geen geldende relatie en is zelf geen centrale formulering (de handleiding laat zulke
+  markeringen niet meedoen, M02 p. 36; de leidraad zegt hetzelfde, M03 p. 12);
+- wat je alleen *nagaat*, telt niet mee;
+- een bepaling is **sluitend** als zij geen gaten en geen losse markeringen heeft. De maat geldt voor wat er nu staat,
+  voorstellen van Lex meegerekend; een afgewezen markering of relatie telt niet.
+
+### Een gat afhandelen
+
+Een gat sluit je op een van drie manieren:
+
+1. **Leg de relatie**, ook naar een markering in een andere bepaling (een partij in een ander lid, een term in een
+   definitieartikel).
+2. **Leg een impliciete partij vast** als de tekst een partij van een rechtsbetrekking niet noemt en de regeling haar
+   wel aanwijst (*De partij die de tekst niet noemt*). Alleen de jurist doet dat.
+3. **Besluit dat de tekst het niet draagt**: een open punt van de soort *gat in de annotatie* aan die markering, met de
+   rol die ontbreekt en de reden (de rechtsbetrekking die dit rechtsfeit creëert, staat in een andere regeling; de wet
+   noemt geen voorwerp). Zolang het punt open staat, telt het gat; heeft de jurist het besloten, dan telt het niet meer.
+   Zo blijft zichtbaar wat er bewust niet is vastgelegd, en waarom.
+
+Een losse markering sluit je door haar relatie te leggen, of door haar af te wijzen als zij niets bijdraagt aan een
+centrale formulering. Lex stelt relaties voor; het besluit is van de jurist.
+
 ## Specialisatie en afleidingshiërarchie
 
 Twee verbanden uit het boek die geen relatietype in de catalogus zijn, en waar je ze dan laat:
