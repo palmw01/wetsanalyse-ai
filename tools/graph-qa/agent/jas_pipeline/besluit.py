@@ -12,6 +12,7 @@ de classifier. Een grammaticaal signaal is geen classificatie (ADR-001 §4).
 from __future__ import annotations
 
 import json
+import re
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
@@ -171,3 +172,35 @@ def ontdubbel_tijd(voorstellen, beslissingen, kandidaten):
                                 "reden": "DUBBELE_TIJD_FUNCTIE:" + vervangen[b.kandidaat_id]})
            if b.kandidaat_id in vervangen else b for b in beslissingen]
     return [v for kid, v in vs.items() if kid not in vervangen], uit, vervangen
+
+
+#: Waarom een tijds- of plaatsaanduiding *verbijzondert variabele* kreeg: ze is een eigenschap van een rechtsobject.
+MOMENT_VAN_OBJECT = "MOMENT_VAN_OBJECT"
+_VAN = re.compile(r"\s+van\s+", re.IGNORECASE)
+
+
+def moment_van_object(voorstellen: list[dict], teksten: dict[str, str]) -> list[dict]:
+    """Een tijds- of plaatsaanduiding zonder subtype met "van <rechtsobject>" erachter of aan haar eind ('de dagtekening
+    van het aanslagbiljet') is een eigenschap van dat object: zij verschilt per object en verbijzondert dus een variabele
+    (M01 h.4 §12; skill voorbeelden E05). Het object moet zelf als rechtsobject zijn voorgesteld; anders blijft het
+    subtype leeg (`subtype.py`: zonder context zegt een moment het niet). Wijzigt de voorstellen ter plekke."""
+    def anker(v):
+        a = (v.get("ankers") or [None])[0]
+        return (a["bron_iri"], a["start"], a["eind"]) if a and len(v["ankers"]) == 1 else None
+    alle = [x for v in voorstellen if (x := anker(v))]
+    objecten = [x for v in voorstellen if v.get("klasse") == "Rechtsobject" and (x := anker(v))]
+    for v in voorstellen:
+        if v.get("klasse") not in ("Tijdsaanduiding", "Plaatsaanduiding") or v.get("jas_subtype") or not (x := anker(v)):
+            continue
+        tekst = teksten.get(x[0]) or ""
+        iri, s, e = x
+        # "van" hoort bij wat er direct voor staat; is dat een eigen markering binnen dit moment, dan niet bij dit moment.
+        binnen = any(i == iri and s < os_ and oe == e and re.search(r"\s+van\s+$", tekst[s:os_], re.IGNORECASE)
+                     and not any(j == iri and s <= ys and ye < os_ and (ys, ye) != (s, e)
+                                 and _VAN.fullmatch(tekst[ye:os_]) for j, ys, ye in alle)
+                     for i, os_, oe in objecten)
+        erna = any(i == iri and os_ > e and _VAN.fullmatch(tekst[e:os_]) for i, os_, oe in objecten)
+        if tekst and (binnen or erna):
+            v["jas_subtype"] = VERBIJZONDERT_VARIABELE
+            v.setdefault("trace", {})["subtype"] = {"reden": MOMENT_VAN_OBJECT}
+    return voorstellen

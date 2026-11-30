@@ -59,8 +59,17 @@ regel (regel 1).
    woorden tot `uitzondering_op` naar het doel van de verwijzing; "vindt <verwijzing> toepassing" (de toepassingskeuze
    van de functiedetector) maakt de afleidingsregel tot `toepassing` naar dat doel. Het doel komt uit de graaf
    (`verwijzingen`, anker en `bwb:naar`), en is een hele bepaling (`naar_bron`): ook als niemand haar annoteerde.
-9. **Tijd uit de nesting** (`REL_TIJD_NESTING`): de buitenste tijdsaanduiding binnen een rechtsbetrekking, rechtsfeit of
-   afleidingsregel is daarvan de `tijd`, tenzij ze er al invoer of operand is.
+9. **Tijd uit de nesting** (`REL_TIJD_NESTING`): de buitenste tijdsaanduiding binnen een rechtsbetrekking of
+   rechtsfeit is daarvan de `tijd`, tenzij ze er al invoer of operand is. Valt een afleidingsregel binnen die drager, dan
+   hoort de tijd bij de drager en niet bij de regel; alleen zonder drager is de regel de ouder (Handleiding §3.4c: de
+   regel levert het tijdstip, de drager heeft het).
+10. **Kenmerk van een object** (`REL_KENMERK_VAN`, `REL_KENMERK_GEZEGDE`, M01 h.4 §12): een variabele, of een tijds- of
+   plaatsaanduiding die een variabele verbijzondert, met "van <rechtsobject>" erachter of aan haar eind ('de dagtekening
+   van het aanslagbiljet') is een kenmerk van dat object; dat object is dan geen eigen invoer. En een variabele als
+   naamwoordelijk deel van het gezegde ('Een belastingaanslag is invorderbaar') is een kenmerk van het onderwerp.
+
+Binnen een rechtsbetrekking of rechtsfeit horen voorwerp, tijd en partijen bij die drager; een afleidingsregel erin
+krijgt alleen haar invoer, uitvoer, operator en voorwaarde.
 
 Deterministisch: dezelfde invoer geeft dezelfde lijst, in dezelfde volgorde.
 """
@@ -86,7 +95,9 @@ from .taal import LinguisticAnalysis
 # 11: de operanden van een operator in een afleidingsregel zijn ook invoer van die regel, als de functiedetector geen
 #     invoerspan gaf ('De eerste termijn vervalt één maand na de dagtekening …', Iw 9 lid 5; hermeting 30 nov 2026)
 # 12: bij een tijdoperator gaat een tijdsaanduiding als operand voor
-VERSIE = "12"
+# 13: tijd en voorwerp bij de drager (ook een rechtsfeit met een naamwoordelijk gezegde), niet bij de regel erin; kenmerk
+#     via "van <rechtsobject>" en via het gezegde (bevinding eigenaar bij Iw 9 lid 1, 30 nov 2026)
+VERSIE = "13"
 
 REL_UITVOER_FUNCTIE = "REL_UITVOER_FUNCTIE"
 REL_INVOER_FUNCTIE = "REL_INVOER_FUNCTIE"
@@ -102,11 +113,13 @@ REL_UITZONDERING_VERWIJZING = "REL_UITZONDERING_VERWIJZING"
 REL_TOEPASSING_VERWIJZING = "REL_TOEPASSING_VERWIJZING"
 REL_TIJD_NESTING = "REL_TIJD_NESTING"
 REL_INVOER_OPERAND = "REL_INVOER_OPERAND"
+REL_KENMERK_VAN = "REL_KENMERK_VAN"
+REL_KENMERK_GEZEGDE = "REL_KENMERK_GEZEGDE"
 #: Alle codes die deze module kan uitgeven; `tests/test_verklaringen.py` eist voor elk een verklaring.
 CODES = (REL_UITVOER_FUNCTIE, REL_INVOER_FUNCTIE, REL_WAARDE_NESTING, REL_OPERATOR_IN_NESTING,
          REL_OPERAND_WOORDVOLGORDE, REL_VOORWAARDE_AANHECHTING, REL_ROL_ONDERWERP, REL_ROL_VOORZETSEL,
          REL_VOORWERP_ZINSDEEL, REL_KENMERK_INVOER, REL_UITZONDERING_VERWIJZING, REL_TOEPASSING_VERWIJZING,
-         REL_TIJD_NESTING, REL_INVOER_OPERAND)
+         REL_TIJD_NESTING, REL_INVOER_OPERAND, REL_KENMERK_VAN, REL_KENMERK_GEZEGDE)
 
 AR, VW, OP, RB, RF = "Afleidingsregel", "Voorwaarde", "Operator", "Rechtsbetrekking", "Rechtsfeit"
 RS, RO = "Rechtssubject", "Rechtsobject"
@@ -222,7 +235,9 @@ def _functiespans(k: Candidate) -> list[tuple[dict | None, dict]]:
     return uit
 
 
-def _functie(els: list[_El]) -> list[dict[str, Any]]:
+def _functie(els: list[_El], eigendom: frozenset[str] = frozenset()) -> list[dict[str, Any]]:
+    """`eigendom`: de rechtsobjecten die een kenmerk dragen ("de dagtekening van het aanslagbiljet", `_kenmerk_van`);
+    die zijn geen eigen invoer."""
     uit = []
     for regel in (e for e in els if e.klasse == AR and e.kandidaat is not None):
         for u, i in _functiespans(regel.kandidaat):
@@ -242,7 +257,7 @@ def _functie(els: list[_El]) -> list[dict[str, Any]]:
                     uit.append(_voorstel("uitvoer", regel, x, REL_UITVOER_FUNCTIE, span=u.get("tekst", "")))
                 kandidaten = [x for x in binnen if x.overlapt(i["start"], i["eind"])
                               and not x.overlapt(u["start"], u["eind"])]
-            invoer, kenmerken = _invoer(kandidaten, regel)
+            invoer, kenmerken = _invoer([x for x in kandidaten if x.id not in eigendom], regel)
             invoer = sorted(invoer, key=lambda e: (e.start, e.eind))
             if u is None or u.get("precies"):
                 invoer += [x for x in [_duur(binnen, regel, u, i)] if x is not None and x not in invoer]
@@ -533,8 +548,8 @@ def _rollen(els: list[_El], analyses: Mapping[str, LinguisticAnalysis | None]) -
         # 7. Het voorwerp: het lijdend voorwerp, of het onderwerp van een lijdende of naamwoordelijke zin.
         lijdend = {t.i for t in tokens if t.deprel == "obj"}
         lijdend |= {t.i for t in tokens if t.deprel == "nsubj:pass"}
-        if drager.klasse == RB and not subjecten:
-            # Een naamwoordelijke zin: het onderwerp van het koppelwerkwoord, of – als de ontleding het zelfstandig
+        if not subjecten:
+            # Een naamwoordelijke zin (een rechtsbetrekking, of een rechtsfeit: 'Een belastingaanslag is invorderbaar …'): het onderwerp van het koppelwerkwoord, of – als de ontleding het zelfstandig
             # naamwoord tot kern maakt ("is een aanslag … invorderbaar") – die kern zelf.
             lijdend |= {t.i for t in tokens if t.deprel == "nsubj" and t.head >= 0
                         and any(a.tokens[k].deprel == "cop" for k in a.kinderen(t.head))}
@@ -547,6 +562,65 @@ def _rollen(els: list[_El], analyses: Mapping[str, LinguisticAnalysis | None]) -
             if o is not None and o.id not in gezien and _past("voorwerp", drager, o):
                 gezien.add(o.id)
                 uit.append(_voorstel("voorwerp", drager, o, REL_VOORWERP_ZINSDEEL, zinsdeel=a.tokens[i].deprel))
+    return uit
+
+
+# --- 10. kenmerk van een object ---------------------------------------------------------------------------------------
+
+_VAN = re.compile(r"\s+van\s+$", re.IGNORECASE)
+
+
+def _eigenschap(x: _El) -> bool:
+    """Wat een kenmerk kan zijn: een variabele, of wat er een verbijzondert (de catalogus beslist)."""
+    return any(k == VAR for k, _ in als_klassen(x.klasse, x.subtype))
+
+
+def _kenmerk_van(els: list[_El], teksten: Mapping[str, str]) -> list[dict[str, Any]]:
+    """`kenmerk` (`REL_KENMERK_VAN`): een eigenschap gevolgd door "van <rechtsobject>", met het object erin aan het eind
+    of er direct na. Het naaste object; zijn er twee even goede, geen voorstel."""
+    uit = []
+    objecten = [x for x in els if x.klasse == RO]
+    for x in (e for e in els if _eigenschap(e)):
+        tekst = teksten.get(x.bron_iri)
+        if not tekst:
+            continue
+        # "van" hoort bij wat er direct voor staat: zit daar een eigen markering in `x` ('zes weken na de dagtekening van
+        # het aanslagbiljet'), dan is het object een kenmerk van die markering, niet van `x`.
+        binnen = [o for o in objecten if x.bevat(o) and o.eind == x.eind and _VAN.search(tekst[x.start:o.start])
+                  and not any(x.bevat(y) and y.id != o.id and not y.bevat(o)
+                              and re.fullmatch(r"\s+van\s+", tekst[y.eind:o.start], re.IGNORECASE) for y in els)]
+        erna = [o for o in objecten if o.bron_iri == x.bron_iri and o.start > x.eind
+                and re.fullmatch(r"\s+van\s+", tekst[x.eind:o.start], re.IGNORECASE)]
+        o = _enige(_grootste(binnen)) or _enige(_grootste(erna))
+        if o is not None and _past("kenmerk", x, o):
+            uit.append(_voorstel("kenmerk", x, o, REL_KENMERK_VAN))
+    return uit
+
+
+def _grootste(kandidaten: list[_El]) -> list[_El]:
+    return [k for k in kandidaten if not any(o.bevat(k) for o in kandidaten)]
+
+
+def _kenmerk_gezegde(els: list[_El], analyses: Mapping[str, LinguisticAnalysis | None]) -> list[dict[str, Any]]:
+    """`kenmerk` (`REL_KENMERK_GEZEGDE`): een variabele die de kern is van een naamwoordelijk gezegde (een kind `cop`)
+    hoort bij het onderwerp (`nsubj`) als dat een rechtsobject of rechtssubject is."""
+    uit = []
+    dragers = [x for x in els if x.klasse in (RO, RS)]
+    for x in (e for e in els if _eigenschap(e)):
+        a = analyses.get(x.bron_iri)
+        if a is None or a.gedegradeerd:
+            continue
+        kernen = [t for t in a.tokens if x.start <= t.start and t.eind <= x.eind and t.deprel != "punct"
+                  and not (t.head >= 0 and x.start <= a.tokens[t.head].start and a.tokens[t.head].eind <= x.eind)]
+        if len(kernen) != 1:
+            continue
+        kinderen = [a.tokens[k] for k in a.kinderen(kernen[0].i)]
+        if not any(k.deprel == "cop" for k in kinderen):
+            continue
+        onderwerp = _enige(list({d.id: d for k in kinderen if k.deprel in ("nsubj", "nsubj:pass")
+                                 and (d := _drager_van(k, dragers)) is not None}.values()))
+        if onderwerp is not None and _past("kenmerk", x, onderwerp):
+            uit.append(_voorstel("kenmerk", x, onderwerp, REL_KENMERK_GEZEGDE))
     return uit
 
 
@@ -638,15 +712,16 @@ def _van_toepassing(els: list[_El], verwijzingen: Mapping[str, list[dict[str, st
 # --- 9. tijd uit de nesting ----------------------------------------------------------------------------------------
 
 def _tijd(els: list[_El], genest: set[tuple[str, str]], al: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """De buitenste tijdsaanduiding in een rechtsbetrekking, rechtsfeit of afleidingsregel. Een tijdsaanduiding die al
-    invoer of operand is (de datumregel, een vergelijking), krijgt geen `tijd` erbij."""
+    """De buitenste tijdsaanduiding in een rechtsbetrekking of rechtsfeit, en zonder zo'n drager in een afleidingsregel.
+    Een tijdsaanduiding die al invoer of operand is (de datumregel, een vergelijking), krijgt geen `tijd` erbij."""
     bezet = {r["spoor"]["van_element"] for r in al if r["type"] in ("invoer", "operand")}
     tijden = [e for e in els if e.klasse == TIJD]
     uit = []
     for t in tijden:
         if t.id in bezet or any(o.bevat(t) for o in tijden):
             continue
-        ouder = _binnenste([o for o in els if o.klasse in (RB, RF, AR) and _in(o, t, genest)])
+        ouder = (_binnenste([o for o in els if o.klasse in (RB, RF) and _in(o, t, genest)])
+                 or _binnenste([o for o in els if o.klasse == AR and _in(o, t, genest)]))
         if ouder is not None and _past("tijd", ouder, t):
             uit.append(_voorstel("tijd", ouder, t, REL_TIJD_NESTING))
     return uit
@@ -661,12 +736,15 @@ def stel_voor(voorstellen: list[dict[str, Any]], fusie: Fusie,
     relaties naar een hele bepaling; zonder komen die niet."""
     els = _elementen(voorstellen, fusie)
     genest = _genest(fusie)
-    functie = _functie(els)
+    kenmerk_van = _kenmerk_van(els, {**{i: a.tekst for i, a in (analyses or {}).items() if a is not None},
+                                     **(teksten or {})})
+    functie = _functie(els, frozenset(r["spoor"]["naar_element"] for r in kenmerk_van))
     uitvoer = frozenset((r["spoor"]["van_element"], r["spoor"]["naar_element"]) for r in functie
                         if r["type"] == "uitvoer")
     operatoren = _operator(els, genest, uitvoer)
     alle = [*functie, *_waarde(els, genest), *operatoren, *_invoer_uit_operanden(els, functie, operatoren, uitvoer),
-            *_voorwaarde(els, analyses or {}), *_rollen(els, analyses or {})]
+            *_voorwaarde(els, analyses or {}), *_rollen(els, analyses or {}), *kenmerk_van,
+            *_kenmerk_gezegde(els, analyses or {})]
     if verwijzingen and teksten:
         alle += [*_uitzondering(els, verwijzingen, teksten), *_toepassing(els, verwijzingen),
                  *_van_toepassing(els, verwijzingen, teksten)]
