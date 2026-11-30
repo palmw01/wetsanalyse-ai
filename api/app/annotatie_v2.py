@@ -383,13 +383,19 @@ async def _bepaling_diagrammen(doel: dict) -> tuple[dict, list[dict], list[dict]
 async def _sluitendheid(markeringen: list[dict], rel: list[dict], ds: list) -> dict:
     """De maat per bepaling (skill relaties.md §De maat per bepaling), met de besluiten van de jurist over gaten (open
     punten *gat in de annotatie* met een rol, over alle werkgebieden). Per gat en besloten gat het open punt erbij."""
+    from . import begrip_store
     from . import diagram as diagram_mod
     from . import open_punt_store
-    punten = await open_punt_store.gatbesluiten({m["id"] for m in markeringen})
-    besloten = {k for k, p in punten.items() if p["status"] != "open"}
+    ids = {m["id"] for m in markeringen}
+    punten = await open_punt_store.gatbesluiten(ids)
+    # Een uitvoer zonder eigen formulering is een tussenresultaat: een begrip met de rol `afgeleid` op de regel legt haar
+    # vast (skill relaties.md §Een gat afhandelen, punt 3; M01 §2.2.2).
+    afgeleid = await begrip_store.afgeleide_begrippen(ids)
+    besloten = {k for k, p in punten.items() if p["status"] != "open"} | {(i, "uitvoer") for i in afgeleid}
     s = diagram_mod.sluitendheid(markeringen, ds, rel, besloten).model_dump()
     for lijst in ("gaten", "besloten"):
-        s[lijst] = [{**o, "open_punt": punten.get((o["knoop"], o["rol"]))} for o in s[lijst]]
+        s[lijst] = [{**o, "open_punt": punten.get((o["knoop"], o["rol"])),
+                     "afgeleid_begrip": afgeleid.get(o["knoop"]) if o["rol"] == "uitvoer" else None} for o in s[lijst]]
     return s
 
 

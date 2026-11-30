@@ -271,9 +271,11 @@ function SluitendBlok({ s, werkgebiedId, onGewijzigd }: { s: Sluitendheid; werkg
         </ul>
       )}
       {s.besloten.length > 0 && (
-        <Uitklap vorm="regel" samenvatting={`Besloten: niet in deze tekst (${s.besloten.length})`} className="mt-2">
+        <Uitklap vorm="regel" samenvatting={`Besloten (${s.besloten.length})`} className="mt-2">
           <ul className="space-y-1 text-xs text-muted">
-            {s.besloten.map((g) => <li key={`${g.knoop}:${g.rol}`}>{g.label}{g.open_punt?.vraag ? ` – ${g.open_punt.vraag}` : ""}</li>)}
+            {s.besloten.map((g) => <li key={`${g.knoop}:${g.rol}`}>{g.label}{g.afgeleid_begrip
+              ? ` – vastgelegd als begrip “${g.afgeleid_begrip.naam}” (afgeleid)`
+              : g.open_punt?.vraag ? ` – ${g.open_punt.vraag}` : ""}</li>)}
           </ul>
         </Uitklap>
       )}
