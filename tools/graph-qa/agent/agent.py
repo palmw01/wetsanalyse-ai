@@ -236,6 +236,48 @@ async def _onderwerp_blok(settings: Settings, user_id: str, onderwerp: dict[str,
         await api.aclose()
 
 
+def _graaf_of_standaard(graph: GraphPort | None, settings: Settings) -> GraphPort:
+    """De meegegeven graaf (tests), of de standaard uit Settings."""
+    if graph is None:
+        from .adapters.graphdb_graph import make_graph
+
+        graph = make_graph(settings)
+    return graph
+
+
+def _llm_of_standaard(llm: LLMPort | None, settings: Settings, meter: Verbruiksmeter | None) -> LLMPort:
+    """Het meegegeven model (tests), of de standaard uit Settings met de meter van de aanroeper."""
+    if llm is None:
+        from .adapters.anthropic_llm import AnthropicLLM
+
+        llm = AnthropicLLM(settings)
+        # De aanroeper kan een eigen meter meegeven; die leest het verbruik ná afloop uit, ook
+        # als deze beurt met een fout of een stopverzoek eindigt. Een SSE-event zou dat niet
+        # halen: de foutpaden yielden geen verbruik meer, en de tokens zijn dan wél op.
+        if meter is not None:
+            llm.meter = meter
+    return llm
+
+
+async def _initialiseer(graph: GraphPort, question: str, modus: str) -> None:
+    """Verbind met de graaf. Een leesvraag over annotaties gaat ook zonder brongraaf door."""
+    try:
+        await run_sync(graph.initialize)
+    except Exception:
+        if not is_leesvraag(question, modus):
+            raise
+        # Annotatiezoeken heeft een eigen API-poort. Een defecte brontool mag die read-route
+        # niet uitschakelen; eventuele aanvullende brontools rapporteren hun eigen fout.
+        logger.warning("brongraaf niet beschikbaar; annotatieleesroute blijft bereikbaar", exc_info=True)
+
+
+def _meet_route(meter: Verbruiksmeter | None, chunk: dict[str, Any]) -> None:
+    """De route en de sjablonen van de beurt op de meter, uit de laatste stand van de graaf."""
+    if meter is not None:
+        meter.route = route_van(chunk)
+        meter.sjabloon = chunk.get("sjabloon_telling") or {}
+
+
 async def answer_stream(
     question: str,
     conversation_id: str | None = None,
@@ -288,27 +330,9 @@ async def answer_stream(
 
     # Providers: injecteer voor tests, of bouw defaults uit Settings.
     try:
-        if graph is None:
-            from .adapters.graphdb_graph import make_graph
-
-            graph = make_graph(settings)
-        if llm is None:
-            from .adapters.anthropic_llm import AnthropicLLM
-
-            llm = AnthropicLLM(settings)
-            # De aanroeper kan een eigen meter meegeven; die leest het verbruik ná afloop uit, ook
-            # als deze beurt met een fout of een stopverzoek eindigt. Een SSE-event zou dat niet
-            # halen: de foutpaden yielden geen verbruik meer, en de tokens zijn dan wél op.
-            if meter is not None:
-                llm.meter = meter
-        try:
-            await run_sync(graph.initialize)
-        except Exception:
-            if not is_leesvraag(question, modus):
-                raise
-            # Annotatiezoeken heeft een eigen API-poort. Een defecte brontool mag die read-route
-            # niet uitschakelen; eventuele aanvullende brontools rapporteren hun eigen fout.
-            logger.warning("brongraaf niet beschikbaar; annotatieleesroute blijft bereikbaar", exc_info=True)
+        graph = _graaf_of_standaard(graph, settings)
+        llm = _llm_of_standaard(llm, settings, meter)
+        await _initialiseer(graph, question, modus)
     except Exception as exc:
         # Hetzelfde `try` bouwt ook de LLM-client, en de ruwe fout kan endpoints bevatten: de jurist krijgt
         # een vaste melding, het detail staat in het log. `soort` zoals bij elke andere fout.
@@ -458,9 +482,7 @@ async def answer_stream(
                     elif mode == "values":
                         laatste = chunk
                         grounded = chunk.get("grounded", grounded)
-                        if meter is not None:
-                            meter.route = route_van(chunk)
-                            meter.sjabloon = chunk.get("sjabloon_telling") or {}
+                        _meet_route(meter, chunk)
                 span.set_attribute("graph_qa.grounded", grounded)
                 if resultaat is not None and laatste:
                     # Wat de ouder van een subagent leest (`agent/subagent.py`): het rapport en de toolresultaten, nooit

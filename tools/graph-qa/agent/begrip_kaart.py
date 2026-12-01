@@ -250,12 +250,48 @@ def _anthropic(settings: Settings) -> Any:
     return AnthropicLLM(settings)
 
 
+async def _budget_op(settings: Settings, user_id: str,
+                     budget_toegestaan: Callable[[], Awaitable[bool]] | None) -> bool:
+    """Is het tokenbudget op? Zonder eigen poort die van de api, als graph-qa zelf vastlegt."""
+    from .verbruik import budget_poort
+
+    if budget_toegestaan is None and settings.legt_zelf_vast and user_id:
+        budget_toegestaan = budget_poort(settings, user_id)
+    return budget_toegestaan is not None and not await budget_toegestaan()
+
+
+def _reken(actie: str, invoer: dict[str, Any], graph: GraphPort | None, settings: Settings, llm: Any, model: str,
+           meting: dict[str, Any]) -> ka.Uitkomst:
+    """Het eigenlijke werk, in een thread: brondefinities zoeken in de graaf, of het model laten voorstellen."""
+    if actie not in MODEL_ACTIES:
+        g = graph or _graaf(settings)
+        try:
+            return zoek_brondefinities(g, invoer)
+        finally:
+            if graph is None:
+                g.close()
+    return reken_met_model(llm, model, invoer, meting)
+
+
+def _slot(uitkomst: ka.Uitkomst, api_run_id: str) -> list[dict[str, Any]]:
+    """De events na het opslaan: wat er bij de kaart ligt, `opgeslagen` en `done`."""
+    if uitkomst.voorstellen:
+        n = len(uitkomst.voorstellen)
+        regel = _status(f"{n} {'voorstel' if n == 1 else 'voorstellen'} bij de kaart")
+    else:
+        regel = _status(uitkomst.melding or "Geen voorstel")
+    return [regel,
+            {"type": "opgeslagen", "kaart_run": api_run_id, "voorstellen": len(uitkomst.voorstellen),
+             "melding": uitkomst.melding, **({"onderzoek": uitkomst.onderzoek} if uitkomst.onderzoek else {})},
+            {"type": "done"}]
+
+
 async def kaart_stroom(werkgebied_id: str, begrip_id: str, api_run_id: str, run: Any, *, settings: Settings,
                        user_id: str, graph: GraphPort | None = None, maak_llm: Callable[[Any], Any] | None = None,
                        budget_toegestaan: Callable[[], Awaitable[bool]] | None = None,
                        api: WetsanalyseApi | None = None) -> AsyncIterator[dict[str, Any]]:
     """`graph`, `maak_llm`, `budget_toegestaan` en `api` zijn er voor tests."""
-    from .verbruik import boek, budget_poort
+    from .verbruik import boek
 
     eigen_api = api is None
     api = api or WetsanalyseApi(settings, user_id)
@@ -288,27 +324,15 @@ async def kaart_stroom(werkgebied_id: str, begrip_id: str, api_run_id: str, run:
 
         model, llm, meting = "", None, {"llm_calls": 0}
         if actie in MODEL_ACTIES:
-            if budget_toegestaan is None and settings.legt_zelf_vast and user_id:
-                budget_toegestaan = budget_poort(settings, user_id)
-            if budget_toegestaan is not None and not await budget_toegestaan():
+            if await _budget_op(settings, user_id, budget_toegestaan):
                 await mislukt("Het tokenbudget is op.")
                 yield {"type": "error", "message": "Je tokenbudget voor deze periode is op.", "soort": "budget"}
                 return
             model = settings.llm_model
             llm = (maak_llm or _anthropic)(settings)
 
-        def reken() -> ka.Uitkomst:
-            if actie not in MODEL_ACTIES:
-                g = graph or _graaf(settings)
-                try:
-                    return zoek_brondefinities(g, invoer)
-                finally:
-                    if graph is None:
-                        g.close()
-            return reken_met_model(llm, model, invoer, meting)
-
         try:
-            uitkomst = await asyncio.to_thread(reken)
+            uitkomst = await asyncio.to_thread(_reken, actie, invoer, graph, settings, llm, model, meting)
         except Exception as fout:  # noqa: BLE001 – een storing is een mislukte run, geen crash
             logger.exception("kaartrun mislukt", extra={"categorie": "technisch", "actie": actie})
             if llm is not None:
@@ -333,14 +357,8 @@ async def kaart_stroom(werkgebied_id: str, begrip_id: str, api_run_id: str, run:
             yield {"type": "error", "message": "Lex had een voorstel, maar de api weigerde het op te slaan.",
                    "soort": "api", "status": fout.status}
             return
-        if uitkomst.voorstellen:
-            n = len(uitkomst.voorstellen)
-            yield _status(f"{n} {'voorstel' if n == 1 else 'voorstellen'} bij de kaart")
-        else:
-            yield _status(uitkomst.melding or "Geen voorstel")
-        yield {"type": "opgeslagen", "kaart_run": api_run_id, "voorstellen": len(uitkomst.voorstellen),
-               "melding": uitkomst.melding, **({"onderzoek": uitkomst.onderzoek} if uitkomst.onderzoek else {})}
-        yield {"type": "done"}
+        for ev in _slot(uitkomst, api_run_id):
+            yield ev
     finally:
         if eigen_api:
             await api.aclose()

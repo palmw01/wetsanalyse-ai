@@ -47,7 +47,7 @@ import json
 import logging
 import re
 import uuid
-from typing import Any
+from typing import Any, NamedTuple
 
 from bronmodel.taal import normaliseer_vraag as normaliseer  # gelijk aan de api (`werkgebied_deelvragen`)
 
@@ -368,6 +368,144 @@ def _deelvragen_uit(intake: dict[str, Any], keuzes: list[str], teksten: list[str
     return uit[:MAX_DEELVRAGEN]
 
 
+class _Invoer(NamedTuple):
+    """Wat een klik op een kaartje meegeeft, genormaliseerd."""
+    keuzes: list[str]
+    tekst: str
+    alinea: str
+    teksten: list[str]
+    overslaan: bool
+    aanvullen: bool
+
+
+def _aanmaken_of_opslaan(intake: dict[str, Any], soort: str, stap: str, aanvullen: bool) -> tuple[dict[str, Any], str]:
+    """Aanmaken hoort bij het samenstellen, opslaan bij het aanvullen – en alleen met iets te wijzigen.
+    Ook vanuit `klaar`: een herhaling na een storing mag (aanmaken is idempotent bij de api; een
+    opslag die al landde herkent de beurt-driver aan de stand van het werkgebied)."""
+    past = (soort == "opslaan") == aanvullen and (soort == "aanmaken" or bool(wijzigingen(intake)))
+    if past and stap in ("samenvatting", "klaar") and not intake.get("afgebroken"):
+        return {**intake, "stap": "klaar"}, soort
+    return intake, "verouderd"
+
+
+def _wijzig_aanvullen(intake: dict[str, Any], actie: dict[str, Any], stap: str) -> tuple[dict[str, Any], str]:
+    """Terug naar een eerdere gevraagde stap. De werkplek kent de stappen van dit aanvullen niet en
+    vraagt de vorige stap van het samenstellen: dat wordt de laatste gevraagde stap die daar niet na komt."""
+    stappen = intake.get("stappen") or []
+    naar = BEPALINGEN_WAS.get(actie.get("naar", ""), actie.get("naar", ""))
+    # De volgorde van het aanvullen kent het thema (na het praktijkvoorbeeld); een stap van het samenstellen
+    # die er niet in staat (de deelvragen), telt als de laatste dossierstap ervóór.
+    orde = list(VOLGORDE_AANVULLEN)
+    if naar not in orde and naar in STAPPEN:
+        # De dossierstap direct vóór de eerste dossierstap die in het samenstellen na `naar` komt:
+        # de deelvragen liggen tussen het praktijkvoorbeeld en de afbakening, dus daar zit het thema.
+        na = next((x for x in STAPPEN[STAPPEN.index(naar) + 1:] if x in orde), None)
+        naar = orde[orde.index(na) - 1] if na and orde.index(na) > 0 else (orde[-1] if na is None else "")
+    if naar not in orde or actie.get("stap") != stap or stap not in (*stappen, "samenvatting"):
+        return intake, "verouderd"
+    grens = len(stappen) if stap == "samenvatting" else stappen.index(stap)
+    eerder = [s for s in stappen[:grens] if orde.index(s) <= orde.index(naar)]
+    return ({**intake, "stap": eerder[-1], "deel": 0}, "verder") if eerder else (intake, "verouderd")
+
+
+def _wijzig(intake: dict[str, Any], actie: dict[str, Any], stap: str) -> tuple[dict[str, Any], str]:
+    """Terugbladeren (‹): naar een eerdere stap of een eerder deel, vanaf elke stap; vanaf de
+    samenvatting naar elke stap."""
+    naar = BEPALINGEN_WAS.get(actie.get("naar", ""), actie.get("naar", ""))
+    eerder = stap == "samenvatting" or (stap in STAPPEN and naar in STAPPEN and STAPPEN.index(naar) < STAPPEN.index(stap))
+    if naar in STAPPEN and actie.get("stap") == stap and eerder:
+        return {**intake, "stap": naar, "deel": 0}, "verder"
+    return intake, "verouderd"
+
+
+def _beantwoord_dossier(stap: str, antwoorden: dict[str, Any], intake: dict[str, Any],
+                        i: _Invoer) -> tuple[dict[str, Any], str] | None:
+    """Het antwoord op de stappen naam tot en met de deelvragen; `None` als het antwoord is opgenomen."""
+    if stap == "naam":
+        naam = (i.tekst or (i.keuzes[0] if i.keuzes else "")).strip()[:200]
+        if i.overslaan or not naam:
+            return intake, "naam_nodig"
+        antwoorden["naam"] = naam
+    elif stap == "aanleiding":
+        keuze = "" if i.overslaan else next((k for k in i.keuzes if k in AANLEIDING), "")
+        antwoorden["aanleiding"] = {"keuze": keuze, "tekst": "" if i.overslaan else i.alinea[:2000]}
+    elif stap == "doel":
+        antwoorden["doel"] = {"keuzes": [] if i.overslaan else [k for k in i.keuzes if k in DOEL],
+                              "tekst": "" if i.overslaan else i.alinea[:2000]}
+    elif stap in ("context", "praktijkvoorbeeld"):
+        antwoorden[stap] = "" if i.overslaan else i.alinea[:4000]
+    elif stap == "analysevraag":
+        antwoorden["analysevraag"] = "" if i.overslaan else (i.tekst or (i.keuzes[0] if i.keuzes else ""))[:4000]
+    elif stap == "deelvragen":
+        antwoorden["deelvragen"] = [] if i.overslaan else _deelvragen_uit(intake, i.keuzes, i.teksten)
+    return None
+
+
+def _beantwoord_bereik(stap: str, antwoorden: dict[str, Any], intake: dict[str, Any],
+                       i: _Invoer) -> tuple[dict[str, Any], str] | None:
+    """Het antwoord op de stappen regelingen tot en met buiten; `None` als het antwoord is opgenomen."""
+    if stap == "regelingen":
+        return _beantwoord_regelingen(antwoorden, intake, i)
+    if stap == "gebeurtenis":
+        # De gebeurtenis in de term van de wet: een eigen term gaat voor de keuze; overslaan laat haar leeg (de
+        # bronselectie vraagt er dan zelf naar).
+        antwoorden["gebeurtenis"] = "" if i.overslaan else " ".join((i.tekst or (i.keuzes[0] if i.keuzes else "")).split())[:200]
+    elif stap == "thema":
+        # Alleen een thema dat op het kaartje stond (de voorstellen van Lex en het huidige): een URI uit tooitop.
+        o = None if i.overslaan else next((x for k in i.keuzes if (x := _optie(intake, "thema", k))), None)
+        antwoorden["thema"] = {"uri": o["waarde"], "label": o["label"]} if o else (antwoorden.get("thema") or {})
+    elif stap == "buiten":
+        # Bij het aanvullen is dit de hele afbakening (tot 4000 tekens, zoals de api).
+        antwoorden["buiten"] = "" if i.overslaan else i.alinea[:4000 if i.aanvullen else 2000]
+    return None
+
+
+def _beantwoord_regelingen(antwoorden: dict[str, Any], intake: dict[str, Any],
+                           i: _Invoer) -> tuple[dict[str, Any], str] | None:
+    """De regelingen: een getypte regeling is een zoekopdracht, anders de aangevinkte keuzes."""
+    stap = "regelingen"
+    if not i.overslaan and i.tekst and ONBEKEND not in i.keuzes:
+        # Een getypte regeling is een zoekopdracht. Wat er al aangevinkt was, blijft gekozen en staat op het
+        # volgende kaartje aangevinkt: typen naast aanvinken liet de tekst eerst stil vallen (spoor L).
+        if i.keuzes:
+            antwoorden["regelingen"] = [{"bwb_id": o["waarde"], "label": o["label"]}
+                                        for k in i.keuzes if (o := _optie(intake, stap, k))]
+        return {**intake, "antwoorden": antwoorden, "zoekterm": i.tekst[:200]}, "zoek"
+    gekozen = [] if i.overslaan or ONBEKEND in i.keuzes else [
+        {"bwb_id": o["waarde"], "label": o["label"]} for k in i.keuzes if (o := _optie(intake, stap, k))]
+    antwoorden["regelingen"] = gekozen
+    antwoorden["regelingen_onbekend"] = ONBEKEND in i.keuzes
+    return None
+
+
+def _neem_antwoord_op(intake: dict[str, Any], actie: dict[str, Any], soort: str, stap: str, deel: int,
+                aanvullen: bool) -> tuple[dict[str, Any], str]:
+    """Een antwoord (of overslaan) op de stap van het kaartje."""
+    antwoorden = dict(intake.get("antwoorden") or {})
+    tekst = " ".join(str(actie.get("tekst") or "").split())
+    i = _Invoer(
+        keuzes=[str(k) for k in actie.get("keuzes") or [] if str(k).strip()],
+        tekst=tekst,
+        # Een lang veld houdt zijn alinea's (context, praktijkvoorbeeld, wat erbuiten valt, de toelichting bij
+        # aanleiding en doel): alleen de spaties binnen een regel en lege regels in een reeks worden samengevoegd.
+        alinea=_met_alineas(str(actie.get("tekst") or "")),
+        teksten=[str(t) for t in actie.get("teksten") or []] + ([tekst] if tekst else []),
+        overslaan=soort == "overslaan",
+        aanvullen=aanvullen,
+    )
+
+    if aanvullen and i.overslaan:
+        # Bij het aanvullen laat overslaan het veld zoals het staat: wissen is iets anders dan overslaan.
+        volgende, _ = _volgende(stap, antwoorden, 0, intake.get("stappen"))
+        return {**intake, "stap": volgende, "deel": 0}, "verder"
+    if (vroeg := _beantwoord_dossier(stap, antwoorden, intake, i) or
+            _beantwoord_bereik(stap, antwoorden, intake, i)) is not None:
+        return vroeg
+
+    volgende, volgend_deel = _volgende(stap, antwoorden, deel, intake.get("stappen") if aanvullen else None)
+    return {**intake, "antwoorden": antwoorden, "stap": volgende, "deel": volgend_deel, "zoekterm": "", "concept": {}}, "verder"
+
+
 def verwerk(intake: dict[str, Any], actie: dict[str, Any]) -> tuple[dict[str, Any], str]:
     """Eén klik op een kaartje → de nieuwe intake en wat er gebeurde.
 
@@ -380,99 +518,13 @@ def verwerk(intake: dict[str, Any], actie: dict[str, Any]) -> tuple[dict[str, An
     if soort == "afbreken":
         return {**intake, "stap": "klaar", "afgebroken": True}, "afgebroken"
     if soort in ("aanmaken", "opslaan"):
-        # Aanmaken hoort bij het samenstellen, opslaan bij het aanvullen – en alleen met iets te wijzigen.
-        # Ook vanuit `klaar`: een herhaling na een storing mag (aanmaken is idempotent bij de api; een
-        # opslag die al landde herkent de beurt-driver aan de stand van het werkgebied).
-        past = (soort == "opslaan") == aanvullen and (soort == "aanmaken" or bool(wijzigingen(intake)))
-        if past and stap in ("samenvatting", "klaar") and not intake.get("afgebroken"):
-            return {**intake, "stap": "klaar"}, soort
-        return intake, "verouderd"
+        return _aanmaken_of_opslaan(intake, soort, stap, aanvullen)
     deel = int(intake.get("deel") or 0)
-    if soort == "wijzig" and aanvullen:
-        # Terug naar een eerdere gevraagde stap. De werkplek kent de stappen van dit aanvullen niet en
-        # vraagt de vorige stap van het samenstellen: dat wordt de laatste gevraagde stap die daar niet na komt.
-        stappen = intake.get("stappen") or []
-        naar = BEPALINGEN_WAS.get(actie.get("naar", ""), actie.get("naar", ""))
-        # De volgorde van het aanvullen kent het thema (na het praktijkvoorbeeld); een stap van het samenstellen
-        # die er niet in staat (de deelvragen), telt als de laatste dossierstap ervóór.
-        orde = list(VOLGORDE_AANVULLEN)
-        if naar not in orde and naar in STAPPEN:
-            # De dossierstap direct vóór de eerste dossierstap die in het samenstellen na `naar` komt:
-            # de deelvragen liggen tussen het praktijkvoorbeeld en de afbakening, dus daar zit het thema.
-            na = next((x for x in STAPPEN[STAPPEN.index(naar) + 1:] if x in orde), None)
-            naar = orde[orde.index(na) - 1] if na and orde.index(na) > 0 else (orde[-1] if na is None else "")
-        if naar not in orde or actie.get("stap") != stap or stap not in (*stappen, "samenvatting"):
-            return intake, "verouderd"
-        grens = len(stappen) if stap == "samenvatting" else stappen.index(stap)
-        eerder = [s for s in stappen[:grens] if orde.index(s) <= orde.index(naar)]
-        return ({**intake, "stap": eerder[-1], "deel": 0}, "verder") if eerder else (intake, "verouderd")
     if soort == "wijzig":
-        # Terugbladeren (‹): naar een eerdere stap of een eerder deel, vanaf elke stap; vanaf de
-        # samenvatting naar elke stap.
-        naar = BEPALINGEN_WAS.get(actie.get("naar", ""), actie.get("naar", ""))
-        eerder = stap == "samenvatting" or (stap in STAPPEN and naar in STAPPEN and STAPPEN.index(naar) < STAPPEN.index(stap))
-        if naar in STAPPEN and actie.get("stap") == stap and eerder:
-            return {**intake, "stap": naar, "deel": 0}, "verder"
-        return intake, "verouderd"
+        return _wijzig_aanvullen(intake, actie, stap) if aanvullen else _wijzig(intake, actie, stap)
     if actie.get("stap") != stap or stap in ("samenvatting", "klaar"):
         return intake, "verouderd"
-
-    antwoorden = dict(intake.get("antwoorden") or {})
-    keuzes = [str(k) for k in actie.get("keuzes") or [] if str(k).strip()]
-    tekst = " ".join(str(actie.get("tekst") or "").split())
-    # Een lang veld houdt zijn alinea's (context, praktijkvoorbeeld, wat erbuiten valt, de toelichting bij aanleiding
-    # en doel): alleen de spaties binnen een regel en lege regels in een reeks worden samengevoegd.
-    alinea = _met_alineas(str(actie.get("tekst") or ""))
-    teksten = [str(t) for t in actie.get("teksten") or []] + ([tekst] if tekst else [])
-    overslaan = soort == "overslaan"
-
-    if aanvullen and overslaan:
-        # Bij het aanvullen laat overslaan het veld zoals het staat: wissen is iets anders dan overslaan.
-        volgende, _ = _volgende(stap, antwoorden, 0, intake.get("stappen"))
-        return {**intake, "stap": volgende, "deel": 0}, "verder"
-    if stap == "naam":
-        naam = (tekst or (keuzes[0] if keuzes else "")).strip()[:200]
-        if overslaan or not naam:
-            return intake, "naam_nodig"
-        antwoorden["naam"] = naam
-    elif stap == "aanleiding":
-        keuze = "" if overslaan else next((k for k in keuzes if k in AANLEIDING), "")
-        antwoorden["aanleiding"] = {"keuze": keuze, "tekst": "" if overslaan else alinea[:2000]}
-    elif stap == "doel":
-        antwoorden["doel"] = {"keuzes": [] if overslaan else [k for k in keuzes if k in DOEL],
-                              "tekst": "" if overslaan else alinea[:2000]}
-    elif stap in ("context", "praktijkvoorbeeld"):
-        antwoorden[stap] = "" if overslaan else alinea[:4000]
-    elif stap == "analysevraag":
-        antwoorden["analysevraag"] = "" if overslaan else (tekst or (keuzes[0] if keuzes else ""))[:4000]
-    elif stap == "deelvragen":
-        antwoorden["deelvragen"] = [] if overslaan else _deelvragen_uit(intake, keuzes, teksten)
-    elif stap == "regelingen":
-        if not overslaan and tekst and ONBEKEND not in keuzes:
-            # Een getypte regeling is een zoekopdracht. Wat er al aangevinkt was, blijft gekozen en staat op het
-            # volgende kaartje aangevinkt: typen naast aanvinken liet de tekst eerst stil vallen (spoor L).
-            if keuzes:
-                antwoorden["regelingen"] = [{"bwb_id": o["waarde"], "label": o["label"]}
-                                            for k in keuzes if (o := _optie(intake, stap, k))]
-            return {**intake, "antwoorden": antwoorden, "zoekterm": tekst[:200]}, "zoek"
-        gekozen = [] if overslaan or ONBEKEND in keuzes else [
-            {"bwb_id": o["waarde"], "label": o["label"]} for k in keuzes if (o := _optie(intake, stap, k))]
-        antwoorden["regelingen"] = gekozen
-        antwoorden["regelingen_onbekend"] = ONBEKEND in keuzes
-    elif stap == "gebeurtenis":
-        # De gebeurtenis in de term van de wet: een eigen term gaat voor de keuze; overslaan laat haar leeg (de
-        # bronselectie vraagt er dan zelf naar).
-        antwoorden["gebeurtenis"] = "" if overslaan else " ".join((tekst or (keuzes[0] if keuzes else "")).split())[:200]
-    elif stap == "thema":
-        # Alleen een thema dat op het kaartje stond (de voorstellen van Lex en het huidige): een URI uit tooitop.
-        o = None if overslaan else next((x for k in keuzes if (x := _optie(intake, "thema", k))), None)
-        antwoorden["thema"] = {"uri": o["waarde"], "label": o["label"]} if o else (antwoorden.get("thema") or {})
-    elif stap == "buiten":
-        # Bij het aanvullen is dit de hele afbakening (tot 4000 tekens, zoals de api).
-        antwoorden["buiten"] = "" if overslaan else alinea[:4000 if aanvullen else 2000]
-
-    volgende, volgend_deel = _volgende(stap, antwoorden, deel, intake.get("stappen") if aanvullen else None)
-    return {**intake, "antwoorden": antwoorden, "stap": volgende, "deel": volgend_deel, "zoekterm": "", "concept": {}}, "verder"
+    return _neem_antwoord_op(intake, actie, soort, stap, deel, aanvullen)
 
 
 # --- Het dossier: alles wat er ligt ------------------------------------------------------------------
