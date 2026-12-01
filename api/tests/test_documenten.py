@@ -663,10 +663,12 @@ async def test_een_gelijktijdige_upload_zonder_actief_document_is_een_melding(cl
 
     from app import documenten_store as store
 
-    async def botsing(conn):
+    async def botsing(conn, eigenaar):
+        # De eerste stap in de transactie van `ontvang`: zo valt de botsing binnen de afhandeling, en de route ervoor
+        # (die het beleid al las) blijft gewoon werken.
         raise IntegrityError("INSERT", {}, Exception("unieke index"))
 
-    monkeypatch.setattr(store, "_beleid_in", botsing)
+    monkeypatch.setattr(store, "_slot_eigenaar", botsing)
     r = await upload(client)
     assert r.status_code == 409
     assert r.json()["detail"]["code"] == "gelijktijdig" and r.json()["detail"]["melding"]
