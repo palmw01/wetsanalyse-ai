@@ -26,7 +26,10 @@ const nodig = createRequire(FRONTEND);
  * van ons is. Voorbeelden: `turbopack:///[project]/components/A.tsx`, `[project]/frontend/lib/b.ts`,
  * `webpack://_N_E/./components/A.tsx`, `file:///repo/frontend/lib/b.ts`. */
 export function eigenPad(bron) {
-  let p = decodeURIComponent(String(bron)).replace(/\\/g, "/").replace(/\?.*$/, "");
+  let p = decodeURIComponent(String(bron)).replace(/\\/g, "/");
+  // Zonder regex: `\?.*$` vraagt bij veel vraagtekens kwadratisch veel stappen (Sonar S8786).
+  const vraag = p.indexOf("?");
+  if (vraag >= 0) p = p.slice(0, vraag);
   if (p.includes("node_modules/")) return null;
   p = p.replace(/^[a-z]+:\/\/\/?/i, "/").replace(/^\/?_N_E\//, "/");
   const project = p.indexOf("[project]/");
