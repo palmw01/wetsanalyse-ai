@@ -85,7 +85,7 @@ export function PaperclipKnop({ onBestanden, uit }: { onBestanden: (f: File[]) =
     <>
       <button type="button" data-paperclip disabled={uit} onClick={() => veld.current?.click()}
         aria-label="Document toevoegen" title="Document toevoegen (PDF)"
-        className={`${icoonKnopKlasse("sm")} mb-0.5 border-transparent`}>
+        className={`${icoonKnopKlasse("sm")} mb-0.5 border-transparent coarse:-my-1`}>
         <Paperclip className="h-4 w-4" />
       </button>
       <input ref={veld} type="file" accept="application/pdf,.pdf" multiple hidden data-bestandsveld

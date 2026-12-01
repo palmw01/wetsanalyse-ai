@@ -1313,7 +1313,7 @@ export function WerkplekClient({
               rows={1}
               disabled={invoerUit}
               placeholder={plaatshouder(Boolean(demo), geblokkeerd)}
-              className="max-h-[200px] min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-sm text-ink placeholder:truncate placeholder:text-faint focus:outline-none"
+              className="max-h-[200px] min-w-0 flex-1 resize-none bg-transparent pl-0 pr-2 py-2 text-sm text-ink placeholder:truncate placeholder:text-faint focus:outline-none"
             />
             {/* Tijdens het antwoorden is dit de stopknop: hetzelfde plekje, andere betekenis – je hoeft
                 niet te zoeken waar je moet klikken om te onderbreken. */}
