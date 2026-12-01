@@ -265,6 +265,23 @@ def afgeleide_namen(source_trace: list[tuple[str, str]]) -> set[str]:
     return uit
 
 
+def _niet_in_trace(cited: list[str], trace_text: str, trace_bwbs: set[str], trace_extern: set[str]) -> list[str]:
+    """De verwijzingen die de trace niet draagt: een externe bron op zijn canonieke id, een BWB-verwijzing op haar
+    exacte id, anders de verwijzing letterlijk."""
+    unsupported: list[str] = []
+    for c in cited:
+        bwb = first_bwb(c)
+        if (ext := externe_vindplaats(c)) is not None:
+            if ext.id not in trace_extern:
+                unsupported.append(c)
+        elif bwb is not None:
+            if bwb not in trace_bwbs:
+                unsupported.append(c)
+        elif c not in trace_text:
+            unsupported.append(c)
+    return unsupported
+
+
 def check_grounding(answer_text: str, source_trace: list[tuple[str, str]],
                     overzicht: dict | None = None, *, bekend: str = "",
                     regelingen: set[str] | None = None, steun: dict[str, str] | None = None,
@@ -287,17 +304,7 @@ def check_grounding(answer_text: str, source_trace: list[tuple[str, str]],
     # Een externe bron (ADR-013) op zijn canonieke id: `celex:` en `CELEX:`, een ELI over http of https.
     trace_extern = {e.id for e in externe_verwijzingen(trace_text)}
     cited = citations_in(answer_text)
-    unsupported: list[str] = []
-    for c in cited:
-        bwb = first_bwb(c)
-        if (ext := externe_vindplaats(c)) is not None:
-            if ext.id not in trace_extern:
-                unsupported.append(c)
-        elif bwb is not None:
-            if bwb not in trace_bwbs:
-                unsupported.append(c)
-        elif c not in trace_text:
-            unsupported.append(c)
+    unsupported = _niet_in_trace(cited, trace_text, trace_bwbs, trace_extern)
 
     # Dezelfde eis en dezelfde normalisatie als bij een JAS-markering: witruimte-ongevoelig, verder
     # letterlijk. Een citaat dat een aanhalingsteken bevat slaan we over – de trace draagt de

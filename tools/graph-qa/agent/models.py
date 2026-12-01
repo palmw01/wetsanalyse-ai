@@ -317,6 +317,11 @@ class ChatRequest(BaseModel):
             self.werkgebied_id = self.onderwerp.werkgebied_id
         if not self.werkgebied_id:
             raise ValueError(f"de actie '{self.actie}' vraagt een werkgebied_id of een onderwerp")
+        return self._actie_in_werkgebied()
+
+    def _actie_in_werkgebied(self) -> "ChatRequest":
+        """Het deel van `_actie_kiest_de_route` voor een actie binnen een werkgebied: de bevestiging toetsen en de modus
+        zetten die de actie kiest. Geen eigen validator: het draait alleen vanuit `_actie_kiest_de_route`."""
         if self.werkvoorraad_id and self.bevestigd is None:
             raise ValueError("'werkvoorraad_id' hoort bij 'bevestigd'")
         if self.bevestigd is not None and self.actie not in BEVESTIG_ACTIES:

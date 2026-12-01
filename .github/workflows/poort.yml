@@ -616,10 +616,27 @@ jobs:
             if curl -fsS http://127.0.0.1:3109/api/auth/session > /dev/null; then break; fi
             sleep 1
           done
-          node ../scripts/browsertests.mjs ${{ matrix.shard }}/4
+          # De dekking voor SonarQube (plan SonarQube G2): de preload omhult `chromium.launch` en meet per pagina de
+          # V8-dekking, met de sourcemaps van `next dev`. Alleen voor de testscripts zelf, niet voor `next dev`.
+          BROWSERDEKKING=/tmp/browserdekking NODE_OPTIONS="--import $GITHUB_WORKSPACE/scripts/browserdekking.mjs"             node ../scripts/browsertests.mjs ${{ matrix.shard }}/4
       - name: Next-log bij een fout
         if: failure()
         run: tail -n 200 /tmp/annotatie-next.log || true
+      # Een meting, geen test: zonder dekking faalt de shard niet (de Sonar-gate ziet het dan wel).
+      - name: Dekking naar LCOV
+        if: always()
+        continue-on-error: true
+        working-directory: frontend
+        run: node ../scripts/browserdekking.mjs lcov /tmp/browserdekking "$GITHUB_WORKSPACE/dekking/frontend-browser/lcov-${{ matrix.shard }}.info"
+      - name: Dekking bewaren
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dekking-frontend-browser-${{ matrix.shard }}
+          path: dekking
+          retention-days: 14
+          if-no-files-found: ignore
 
   # ── Python-onderdelen ───────────────────────────────────────────────────────
   # De gedeelde run-store van graph-qa en de annotatieopslag van de api praten met PostgreSQL. Zonder
@@ -821,7 +838,7 @@ jobs:
   # laatste tag `v*`, zodat "nieuwe code" op master telt sinds de vorige release.
   sonar:
     name: sonarqube
-    needs: [raakt, kruistests, mcp-tools, frontend, graph-qa, api, bwb-import]
+    needs: [raakt, kruistests, mcp-tools, frontend, frontend-browser, graph-qa, api, bwb-import]
     if: always() && !cancelled() && needs.raakt.result == 'success'
     runs-on: ubuntu-latest
     env:

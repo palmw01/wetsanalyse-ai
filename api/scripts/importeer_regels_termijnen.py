@@ -518,19 +518,8 @@ def werkgebied_id(bff: Bff, naam: str) -> str:
     return treffers[0]["id"]
 
 
-def importeer(bff: Bff, wid: str, uitvoeren: bool, log: Callable[[str], None] = print) -> Verslag:
-    """Leest het werkgebied, lost alle id's op (vóór er iets geschreven wordt) en maakt wat er nog niet is."""
-    v = Verslag()
-    wg = f"/api/werkgebieden/{wid}"
-    begrippen = _ok(*bff("GET", f"{wg}/begrippen"), "Begrippen lezen")["begrippen"]
-    elementen = _ok(*bff("GET", f"{wg}/elementen"), "Elementen lezen")["elementen"]
-    regels = _ok(*bff("GET", f"{wg}/regels"), "Regels lezen")["regels"]
-    punten = _ok(*bff("GET", f"{wg}/open-punten"), "Open punten lezen")["open_punten"]
-    waarden = _ok(*bff("GET", f"{wg}/parameterwaarden"), "Parameterwaarden lezen")["parameterwaarden"]
-    begrip_ids = [x["id"] for x in begrippen]
-    element_ids = [x["id"] for x in elementen]
-
-    # Eerst alles oplossen wat al kan: een fout id stopt de import voor er iets geschreven is.
+def _proef(begrip_ids: list[str], element_ids: list[str], log: Callable[[str], None]) -> None:
+    """Lost alles op wat al kan: een fout id stopt de import voor er iets geschreven is."""
     proef = oplosser(begrip_ids, element_ids, {f"regelbegrip:{r['sleutel']}": "-" for r in REGELS if "regelbegrip" in r}
                      | {f"regel:{r['sleutel']}": "-" for r in REGELS})
     for r in REGELS:
@@ -544,7 +533,9 @@ def importeer(bff: Bff, wid: str, uitvoeren: bool, log: Callable[[str], None] = 
     log(f"Alle id's opgelost: {len(REGELS)} regels, {len(OPEN_PUNTEN)} open punten, "
         f"{len(PARAMETERWAARDEN)} parameterwaarden.")
 
-    extra: dict[str, str] = {}
+
+def _regelbegrippen(bff: Bff, wg: str, uitvoeren: bool, v: Verslag, begrippen: list[dict[str, Any]],
+                    begrip_ids: list[str], element_ids: list[str], extra: dict[str, str]) -> None:
     for r in REGELS:
         if "regelbegrip" not in r:
             continue
@@ -562,6 +553,9 @@ def importeer(bff: Bff, wid: str, uitvoeren: bool, log: Callable[[str], None] = 
         else:
             extra[f"regelbegrip:{r['sleutel']}"] = "(nieuw)"
 
+
+def _regels(bff: Bff, wg: str, uitvoeren: bool, v: Verslag, regels: list[dict[str, Any]], begrip_ids: list[str],
+            element_ids: list[str], extra: dict[str, str], log: Callable[[str], None]) -> None:
     for r in REGELS:
         al = [x for x in regels if heeft_sleutel(x["inhoud"].get("toelichting", ""), r["sleutel"])]
         if al:
@@ -577,6 +571,9 @@ def importeer(bff: Bff, wid: str, uitvoeren: bool, log: Callable[[str], None] = 
             extra[f"regel:{r['sleutel']}"] = "(nieuw)"
         log(f"Regel {r['sleutel']}: {'gemaakt' if uitvoeren else 'te maken'}.")
 
+
+def _open_punten(bff: Bff, wg: str, uitvoeren: bool, v: Verslag, punten: list[dict[str, Any]],
+                 los: Callable[[Any], Any], log: Callable[[str], None]) -> None:
     for p in OPEN_PUNTEN:
         al = [x for x in punten if heeft_sleutel(x["inhoud"].get("toelichting", ""), p["sleutel"])]
         punt = al[0] if al else None
@@ -585,9 +582,7 @@ def importeer(bff: Bff, wid: str, uitvoeren: bool, log: Callable[[str], None] = 
         else:
             v.gemaakt["open_punt"].append(p["sleutel"])
             if uitvoeren:
-                punt = _ok(*bff("POST", f"{wg}/open-punten",
-                                oplosser(begrip_ids, element_ids, extra)(open_punt_aanmaak(p))),
-                           f"Open punt {p['sleutel']}")
+                punt = _ok(*bff("POST", f"{wg}/open-punten", los(open_punt_aanmaak(p))), f"Open punt {p['sleutel']}")
         besluit = besluit_van(p)
         if besluit is None:
             continue
@@ -601,7 +596,9 @@ def importeer(bff: Bff, wid: str, uitvoeren: bool, log: Callable[[str], None] = 
         log(f"Open punt {p['sleutel']}: {'bestond al' if al else 'gemaakt' if uitvoeren else 'te maken'}"
             f"{', keuze ' + besluit['gekozen'] if besluit else ''}.")
 
-    los = oplosser(begrip_ids, element_ids, extra)
+
+def _parameterwaarden(bff: Bff, wg: str, uitvoeren: bool, v: Verslag, waarden: list[dict[str, Any]],
+                      los: Callable[[Any], Any]) -> None:
     for w in PARAMETERWAARDEN:
         invoer = los(w)
         al = [x for x in waarden if x["parameter_begrip_id"] == invoer["parameter_begrip_id"]
@@ -613,6 +610,27 @@ def importeer(bff: Bff, wid: str, uitvoeren: bool, log: Callable[[str], None] = 
         v.gemaakt["parameterwaarde"].append(naam)
         if uitvoeren:
             _ok(*bff("POST", f"{wg}/parameterwaarden", invoer), f"Parameterwaarde {naam}")
+
+
+def importeer(bff: Bff, wid: str, uitvoeren: bool, log: Callable[[str], None] = print) -> Verslag:
+    """Leest het werkgebied, lost alle id's op (vóór er iets geschreven wordt) en maakt wat er nog niet is."""
+    v = Verslag()
+    wg = f"/api/werkgebieden/{wid}"
+    begrippen = _ok(*bff("GET", f"{wg}/begrippen"), "Begrippen lezen")["begrippen"]
+    elementen = _ok(*bff("GET", f"{wg}/elementen"), "Elementen lezen")["elementen"]
+    regels = _ok(*bff("GET", f"{wg}/regels"), "Regels lezen")["regels"]
+    punten = _ok(*bff("GET", f"{wg}/open-punten"), "Open punten lezen")["open_punten"]
+    waarden = _ok(*bff("GET", f"{wg}/parameterwaarden"), "Parameterwaarden lezen")["parameterwaarden"]
+    begrip_ids = [x["id"] for x in begrippen]
+    element_ids = [x["id"] for x in elementen]
+
+    _proef(begrip_ids, element_ids, log)
+    extra: dict[str, str] = {}
+    _regelbegrippen(bff, wg, uitvoeren, v, begrippen, begrip_ids, element_ids, extra)
+    _regels(bff, wg, uitvoeren, v, regels, begrip_ids, element_ids, extra, log)
+    # Na de regelbegrippen en de regels: een open punt en een parameterwaarde kunnen ernaar verwijzen.
+    _open_punten(bff, wg, uitvoeren, v, punten, oplosser(begrip_ids, element_ids, extra), log)
+    _parameterwaarden(bff, wg, uitvoeren, v, waarden, oplosser(begrip_ids, element_ids, extra))
     return v
 
 

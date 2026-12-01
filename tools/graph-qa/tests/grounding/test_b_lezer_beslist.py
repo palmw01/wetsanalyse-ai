@@ -66,9 +66,33 @@ def test_verify_laat_de_lezer_draaien_bij_alleen_niet_dragen():
 
     from agent.nodes import antwoord
 
-    bron = inspect.getsource(antwoord.verify_node)
+    # De lezerronde staat in een eigen helper (Sonar G4), die `verify_node` aanroept.
+    assert "_lezer_ronde(b, state, tekst, report)" in inspect.getsource(antwoord.verify_node)
+    bron = inspect.getsource(antwoord._lezer_ronde)
     assert "andere = [x for x in report.beweringen if x not in niet_dragen(report.beweringen).values()]" in bron
     assert "vervalt_op_lezer(report.beweringen, oordelen)" in bron
+
+
+def test_de_lezerronde_laat_een_weerlegde_melding_vallen_en_het_oordeel_wordt_weer_gegrond(monkeypatch):
+    """`_lezer_ronde` (uit `verify_node`, Sonar G4): de lezer steunt elke zin, dus de melding "niet dragen" vervalt; met
+    citaten en zonder andere fout is het oordeel weer `gegrond`. Een opdracht slaat de lezer over."""
+    from types import SimpleNamespace
+
+    from agent.grounding import GroundingReport
+    from agent.nodes import antwoord
+
+    def lezer(llm, settings, tekst, steun, trace, oordelen=None):
+        oordelen[ID] = {"steunt"}
+        return []
+
+    monkeypatch.setattr(stukcontrole, "controleer", lezer)
+    b = SimpleNamespace(llm=None, settings=make_settings())
+    report = GroundingReport(grounded=False, beweringen=[NIET_DRAGEN], niveau="onbepaald", citaten=1)
+    uit = antwoord._lezer_ronde(b, {"run_id": "r1"}, TEKST, report)
+    assert (uit.beweringen, uit.niveau) == ([], "gegrond")
+    zonder_citaat = GroundingReport(grounded=False, beweringen=[NIET_DRAGEN], niveau="onbepaald")
+    assert antwoord._lezer_ronde(b, {}, TEKST, zonder_citaat).niveau == "onbepaald"
+    assert antwoord._lezer_ronde(b, {"opdracht": {"x": 1}}, TEKST, report) is report
 
 
 def test_de_gerichte_set_heeft_de_vorm_van_het_plan():

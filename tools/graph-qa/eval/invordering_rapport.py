@@ -38,6 +38,34 @@ def laad_runs():
     return runs
 
 
+def _controleer_spans(r, nodes):
+    """Elk fragment van een run staat letterlijk op zijn plek in de bronnode, met dezelfde hash."""
+    def controleer_span(a):
+        n = nodes[a["bron_iri"]]
+        if not (0 <= a["start"] < a["eind"] <= len(n["tekst"])) or n["tekst"][a["start"]:a["eind"]] != a["tekst"] or a["bron_hash"] != n["bron_hash"]:
+            raise ValueError("fragment is niet brongetrouw")
+    for k in r["fusie"]["kandidaten"]:
+        controleer_span(k["span"])
+        for o in k["span_options"]:
+            controleer_span(o["span"])
+    for v in r["voorstellen"]:
+        for a in v["ankers"]:
+            controleer_span(a)
+
+
+def _controleer_detectie(r, versie, cases):
+    """De detectorversies van de bijdragen, en bij een variant de aangeboden context."""
+    versies = {(d["detector"], d["versie"]) for d in r["meting"]["detectorresultaten"]}
+    if versie == "variant":
+        versies.add(("fusie", r["meting"]["fusie_versie"]))
+        context = r["meting"]["broncontext"]
+        verwacht_context = cases[r["casus"]]["context"] if r["variant"] == "C_context" else []
+        if [(x["bron_iri"], x["bron_hash"]) for x in context["passages"]] != [(x["bron_iri"], x["bron_hash"]) for x in verwacht_context]:
+            raise ValueError("aangeboden context wijkt af")
+    if any((b["detector"], b["versie"]) not in versies for b in r["fusie"]["bijdragen"]):
+        raise ValueError("bijdrage heeft onjuiste detectorversie")
+
+
 def valideer_runs(pakket, runs, manifest, *, volledig=True):
     controleer_cases(pakket)
     cases = {c["id"]: c for c in pakket["casussen"]}
@@ -59,27 +87,8 @@ def valideer_runs(pakket, runs, manifest, *, volledig=True):
             continue  # blijft een mislukte primaire poging, nooit een stille vervanging
         if r["meting"]["gedegradeerd"]:
             raise ValueError("onverwachte terugvalparse")
-        nodes = {n["bron_iri"]: n for n in cases[r["casus"]]["snapshot"]["segmenten"]}
-        def controleer_span(a):
-            n = nodes[a["bron_iri"]]  # noqa: B023 – direct aangeroepen in dezelfde iteratie
-            if not (0 <= a["start"] < a["eind"] <= len(n["tekst"])) or n["tekst"][a["start"]:a["eind"]] != a["tekst"] or a["bron_hash"] != n["bron_hash"]:
-                raise ValueError("fragment is niet brongetrouw")
-        for k in r["fusie"]["kandidaten"]:
-            controleer_span(k["span"])
-            for o in k["span_options"]:
-                controleer_span(o["span"])
-        for v in r["voorstellen"]:
-            for a in v["ankers"]:
-                controleer_span(a)
-        versies = {(d["detector"], d["versie"]) for d in r["meting"]["detectorresultaten"]}
-        if versie == "variant":
-            versies.add(("fusie", r["meting"]["fusie_versie"]))
-            context = r["meting"]["broncontext"]
-            verwacht_context = cases[r["casus"]]["context"] if r["variant"] == "C_context" else []
-            if [(x["bron_iri"], x["bron_hash"]) for x in context["passages"]] != [(x["bron_iri"], x["bron_hash"]) for x in verwacht_context]:
-                raise ValueError("aangeboden context wijkt af")
-        if any((b["detector"], b["versie"]) not in versies for b in r["fusie"]["bijdragen"]):
-            raise ValueError("bijdrage heeft onjuiste detectorversie")
+        _controleer_spans(r, {n["bron_iri"]: n for n in cases[r["casus"]]["snapshot"]["segmenten"]})
+        _controleer_detectie(r, versie, cases)
         # B en C verschillen alleen in modelcontext, nooit in detectie.
         key = (r["casus"], versie)
         h = sha(r["fusie"])
@@ -219,30 +228,44 @@ def detectierapport():
     return "\n".join(md)
 
 
+# De verklaring van een kandidaatverschil, op het eerste bewijs dat past (volgorde telt).
+VERKLARINGEN = (
+    ("TEMPORAL_KERNEL", "Expliciete temporele kernhypothese met oorspronkelijke bijdrage; specificiteit opnieuw toegepast."),
+    ("CALCULATION_QUANTITY", "Aantalregel: berekende uitkomst en resterende invoer."),
+    ("CALCULATION_APPLICABILITY", "Afzonderlijke terugverwijzende toepassingskeuze."),
+    ("CALCULATION_ASSIGNMENT", "Passieve toewijzing met benoemde grootheid, omgekeerde woordvolgorde."),
+    ("CALCULATION_CALENDAR_POSITION", "Afleiding van vervaldag uit gelijke kalenderpositie."),
+    ("TEMPORAL_DESCRIPTION", "Volledige relatieve datumomschrijving."),
+    ("TEMPORAL_DATE", "Geldige dag/maand zonder verplicht jaartal."),
+    ("TEMPORAL_MONTH", "Maandbepaling inclusief eerder/later."),
+    ("TEMPORAL_RECURRENCE", "Herhaalde relatieve termijn."),
+    ("CONDITIONAL_ELLIPSIS", "Elliptische voorwaarde met governor."),
+    ("NOMINALIZED_ACTION", "Nominalisatie stopt vóór zelfstandige/distributieve vervolgregel."),
+)
+
+
+def verklaring(bewijs):
+    for code, reden in VERKLARINGEN:
+        if code in bewijs:
+            return reden
+    if any(e.startswith("CALCULATION_") for e in bewijs):
+        return "Afleiding gebruikt beschermde segmentgrenzen, inclusief grens bij puntkomma."
+    if bewijs & {"TEMPORAL_PERIOD_NOUN", "TEMPORAL_RELATIVE_PERIOD"}:
+        return "Maand-/kalenderperiodeherkenning uitgebreid."
+    return "Bewijs/klasseruimte gewijzigd; zie volledige voor/na-rijen in het meetbestand."
+
+
 def kandidaatverschillen(voor, na):
     def key(k): return k["bron"], k["start"], k["eind"]
     def zonderlabel(k): return {n: v for n, v in k.items() if n != "label"} if k else None
+    def oms(c): return cel(", ".join(c["possible_classes"]) + " / " + c["route"]) if c else "—"
     a, b = {key(k): k for k in voor}, {key(k): k for k in na}
     md = ["| Offset | Fragment | Voor: klassen / route | Na: klassen / route | Verklaring |", "|---|---|---|---|---|"]
     for k in sorted(a.keys() | b.keys()):
         x, y = a.get(k), b.get(k)
-        if zonderlabel(x) == zonderlabel(y): continue
-        bewijs = {e["code"] for c in (x, y) if c for e in c["bewijs"]}
-        if "TEMPORAL_KERNEL" in bewijs: reden = "Expliciete temporele kernhypothese met oorspronkelijke bijdrage; specificiteit opnieuw toegepast."
-        elif "CALCULATION_QUANTITY" in bewijs: reden = "Aantalregel: berekende uitkomst en resterende invoer."
-        elif "CALCULATION_APPLICABILITY" in bewijs: reden = "Afzonderlijke terugverwijzende toepassingskeuze."
-        elif "CALCULATION_ASSIGNMENT" in bewijs: reden = "Passieve toewijzing met benoemde grootheid, omgekeerde woordvolgorde."
-        elif "CALCULATION_CALENDAR_POSITION" in bewijs: reden = "Afleiding van vervaldag uit gelijke kalenderpositie."
-        elif "TEMPORAL_DESCRIPTION" in bewijs: reden = "Volledige relatieve datumomschrijving."
-        elif "TEMPORAL_DATE" in bewijs: reden = "Geldige dag/maand zonder verplicht jaartal."
-        elif "TEMPORAL_MONTH" in bewijs: reden = "Maandbepaling inclusief eerder/later."
-        elif "TEMPORAL_RECURRENCE" in bewijs: reden = "Herhaalde relatieve termijn."
-        elif "CONDITIONAL_ELLIPSIS" in bewijs: reden = "Elliptische voorwaarde met governor."
-        elif "NOMINALIZED_ACTION" in bewijs: reden = "Nominalisatie stopt vóór zelfstandige/distributieve vervolgregel."
-        elif any(e.startswith("CALCULATION_") for e in bewijs): reden = "Afleiding gebruikt beschermde segmentgrenzen, inclusief grens bij puntkomma."
-        elif bewijs & {"TEMPORAL_PERIOD_NOUN", "TEMPORAL_RELATIVE_PERIOD"}: reden = "Maand-/kalenderperiodeherkenning uitgebreid."
-        else: reden = "Bewijs/klasseruimte gewijzigd; zie volledige voor/na-rijen in het meetbestand."
-        def oms(c): return cel(", ".join(c["possible_classes"]) + " / " + c["route"]) if c else "—"
+        if zonderlabel(x) == zonderlabel(y):
+            continue
+        reden = verklaring({e["code"] for c in (x, y) if c for e in c["bewijs"]})
         md.append(f'| [{k[1]},{k[2]}) | {cel((y or x)["tekst"])} | {oms(x)} | {oms(y)} | {reden} |')
     return md + [""]
 

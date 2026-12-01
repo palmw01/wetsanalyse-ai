@@ -764,6 +764,55 @@ def _bepaling_in_woorden(zoekvraag: dict[str, Any]) -> str:
     return f"artikel {artikel} van {regeling}" if artikel else regeling
 
 
+def _zoekdeel(arg: str, waarde: Any, veld: Any, sleutel: str) -> str | None:
+    """Eén argument van de zoekvraag in woorden; `None` bij een datumveld, dat in de periode hoort."""
+    if arg == "tekst":
+        kaal = " ".join(_AANHALING.sub(" ", str(waarde)).split())
+        return f"“{kaal}” in de tekst"
+    if sleutel == "titel":
+        return f"“{waarde}” in de titel"
+    if sleutel == "reekstitel":
+        return f"“{waarde}” in de titel van het dossier"
+    if veld is not None and veld.type == "datum":
+        return None
+    if sleutel == "orgaan":
+        return van_orgaan(str(waarde))
+    if sleutel == "op_peildatum":
+        return f"peildatum {_voluit(str(waarde))}"
+    if sleutel == "tekststand":
+        return {"huidige tekst": "de huidige tekst", "eerdere tekst": "een eerdere tekst",
+                "op peildatum": "de tekst op de peildatum"}.get(str(waarde), str(waarde))
+    if sleutel == "soort":
+        return f"{veld.label} “{waarde}”"
+    if veld is not None:
+        return f"{veld.label} {waarde}"
+    return f"{arg} {waarde}"
+
+
+def _periodedeel(periode: dict[str, str]) -> str:
+    """De periode in woorden, of leeg zonder periode."""
+    if periode.get("vanaf") and periode.get("tot") and periode["vanaf"] == periode["tot"]:
+        # Eén maand of één jaar: "in maart 2025", niet "van 2025-03 tot en met 2025-03" (meting Rechtspraak ronde 2, R04).
+        return f"in {periode['vanaf']}"
+    if periode.get("vanaf") and periode.get("tot"):
+        return f"van {periode['vanaf']} tot en met {periode['tot']}"
+    if periode.get("vanaf"):
+        return f"vanaf {periode['vanaf']}"
+    if periode.get("tot"):
+        return f"tot en met {periode['tot']}"
+    return ""
+
+
+def _begin(bepaling: str, delen: list[str], alleen_van: bool) -> str:
+    """De eerste zin: bij een bepaling, naar stukken van een orgaan of periode, of op de zoekdelen."""
+    if bepaling:
+        return f"Gezocht bij {bepaling}" + (f", {' '.join(delen)}" if alleen_van else
+                                             f", op {_en_opsomming(delen)}" if delen else "") + "."
+    if alleen_van:
+        return f"Gezocht naar stukken {' '.join(delen)}."
+    return f"Gezocht op {_en_opsomming(delen)}." if delen else ""
+
+
 def zoekvraag_tekst(c: ConnectorBeschrijving, zoekvraag: dict[str, Any], *, volgorde: bool = True) -> str:
     """De zoekvraag onder een lijst, in gewone zinnen: "Gezocht op “invorderingsrente” in de tekst, vergaderjaar
     2025-2026 en van de Eerste Kamer. Meest relevante eerst." Uit de code, met de labels uit de metadata van de
@@ -782,50 +831,19 @@ def zoekvraag_tekst(c: ConnectorBeschrijving, zoekvraag: dict[str, Any], *, volg
             # Eén bepaling, ook al zijn het twee argumenten (regeling en artikel): in woorden, zoals de tool haar noemt.
             bepaling = str(zoekvraag.get("bepaling") or _bepaling_in_woorden(zoekvraag))
             continue
-        if arg == "tekst":
-            kaal = " ".join(_AANHALING.sub(" ", str(waarde)).split())
-            delen.append(f"“{kaal}” in de tekst")
-        elif sleutel == "titel":
-            delen.append(f"“{waarde}” in de titel")
-        elif sleutel == "reekstitel":
-            delen.append(f"“{waarde}” in de titel van het dossier")
-        elif veld is not None and veld.type == "datum":
-            periode["vanaf" if arg == veld.filters[0] else "tot"] = _voluit(str(waarde))
-        elif sleutel == "orgaan":
-            delen.append(van_orgaan(str(waarde)))
-        elif sleutel == "op_peildatum":
-            delen.append(f"peildatum {_voluit(str(waarde))}")
-        elif sleutel == "tekststand":
-            delen.append({"huidige tekst": "de huidige tekst", "eerdere tekst": "een eerdere tekst",
-                          "op peildatum": "de tekst op de peildatum"}.get(str(waarde), str(waarde)))
-        elif sleutel == "soort":
-            delen.append(f"{veld.label} “{waarde}”")
-        elif veld is not None:
-            delen.append(f"{veld.label} {waarde}")
+        if (deel := _zoekdeel(arg, waarde, veld, sleutel)) is not None:
+            delen.append(deel)
         else:
-            delen.append(f"{arg} {waarde}")
-    if periode.get("vanaf") and periode.get("tot") and periode["vanaf"] == periode["tot"]:
-        # Eén maand of één jaar: "in maart 2025", niet "van 2025-03 tot en met 2025-03" (meting Rechtspraak ronde 2, R04).
-        delen.append(f"in {periode['vanaf']}")
-    elif periode.get("vanaf") and periode.get("tot"):
-        delen.append(f"van {periode['vanaf']} tot en met {periode['tot']}")
-    elif periode.get("vanaf"):
-        delen.append(f"vanaf {periode['vanaf']}")
-    elif periode.get("tot"):
-        delen.append(f"tot en met {periode['tot']}")
+            periode["vanaf" if arg == veld.filters[0] else "tot"] = _voluit(str(waarde))
+    if (in_periode := _periodedeel(periode)):
+        delen.append(in_periode)
     # Wat met "van" begint (een orgaan, een periode) staat achteraan: "Gezocht op van de Hoge Raad" liep niet (nameting
     # 10 nov 2026). Is er verder niets, dan is het "Gezocht naar stukken van de Hoge Raad".
     delen.sort(key=lambda d: d.startswith(("van ", "vanaf ", "tot en met ", "in ")))
     alleen_van = bool(delen) and all(d.startswith(("van ", "vanaf ", "tot en met ", "in ")) for d in delen)
     # Delen die met een voorzetsel beginnen, lopen zonder "en" door: "van de Centrale Raad van Beroep in maart 2025"
     # (meting Rechtspraak ronde 2, R04: "… en in maart 2025").
-    if bepaling:
-        begin = f"Gezocht bij {bepaling}" + (f", {' '.join(delen)}" if alleen_van else
-                                              f", op {_en_opsomming(delen)}" if delen else "") + "."
-    elif alleen_van:
-        begin = f"Gezocht naar stukken {' '.join(delen)}."
-    else:
-        begin = f"Gezocht op {_en_opsomming(delen)}." if delen else ""
+    begin = _begin(bepaling, delen, alleen_van)
     # Bij niets gevonden zegt een volgorde niets ("Meest relevante eerst." onder 0 treffers, meting Staatsblad B14).
     zinnen = [begin,
               _VOLGORDE_TEKST.get(str(zoekvraag.get("volgorde") or ""), "") if volgorde else ""]

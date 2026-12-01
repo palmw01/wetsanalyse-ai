@@ -29,6 +29,53 @@ ZONDER_WERKGEBIED = ("De bronselectie hoort bij een werkgebied. Open het gesprek
 CONFLICT = "Iemand anders werkte intussen aan deze deelvraag; hieronder de stand van nu."
 
 
+def _graafhulpen(b, stuur):
+    """De hulpen van de bronselectie over de graaf, alle zonder model: de regelingen in een tekst, de citeertitels, de
+    gebeurtenissen, de woordenkloof en de schakelregelingen (`bs.verwerk` en `bs.start` roepen ze aan)."""
+
+    def vind(tekst: str) -> list[str]:
+        """De regelingen die een eigen tekst bij naam of afkorting noemt (uit de graaf, zonder model)."""
+        from ..overzicht import regelingen_in_vraag
+        return regelingen_in_vraag(b.graph, tekst) if b.graph is not None else []
+
+    def namen(bwb_ids: set[str]) -> dict[str, str]:
+        """De citeertitels voor de bevestiging; zonder graaf geen namen."""
+        from ..regelingnamen import regelingnamen
+        return regelingnamen(b.graph, bwb_ids) if b.graph is not None else {}
+
+    def stel_voor(werkgebied: dict[str, Any], regelingen: list[str]) -> list[dict[str, Any]]:
+        """De gebeurtenissen uit de koppen van de regelingen (zonder model); zonder graaf geen voorstel."""
+        from ..zoekvragen import gebeurtenis_opties
+        if b.graph is None:
+            return []
+        _stap(stuur, "Lex", "zoekt de gebeurtenis in de koppen van de regelingen")
+        return gebeurtenis_opties(b.graph, regelingen=regelingen, dossier=werkgebied)
+
+    def toets(werkgebied: dict[str, Any], regelingen: list[str], woorden: list[str], voorwerp: bool) -> dict[str, Any]:
+        """De woordenkloof en het voorwerp (zonder model); zonder graaf niets."""
+        from ..deelvraag_zoeken import STANDAARD_PROFIEL
+        from ..zoekvragen import (brugtermen, is_voorwerp, ontbrekende_woorden, regelingen_met_woord,
+                                  regelingen_van_gebeurtenis)
+        if b.graph is None:
+            return {}
+        streng = STANDAARD_PROFIEL.brug_omschrijving
+        gekozen = (werkgebied.get("gebeurtenis") or "").strip()
+        bereik = regelingen or (regelingen_van_gebeurtenis(b.graph, gekozen) if gekozen else [])
+        ontbrekend = ontbrekende_woorden(b.graph, woorden, bereik) if woorden else []
+        elders = {w: regelingen_met_woord(b.graph, w, bereik) for w in ontbrekend} if streng and bereik else {}
+        return {"voorwerp": bool(voorwerp and gekozen and is_voorwerp(b.graph, gekozen, regelingen)),
+                "ontbrekend": ontbrekend,
+                "brug": {w: brugtermen(werkgebied, w, alleen_omschrijving=streng)[:5] for w in ontbrekend},
+                "elders": {w: r for w, r in elders.items() if r}}
+
+    def schakel(regelingen: list[str]) -> list[dict[str, Any]]:
+        """Regelingen buiten het zoekbereik die er een van toepassing verklaren (zonder model); zonder graaf geen."""
+        from ..schakelbepalingen import schakelregelingen
+        return schakelregelingen(b.graph, regelingen) if b.graph is not None else []
+
+    return vind, namen, stel_voor, toets, schakel
+
+
 def bronselectie_node(b, state: State) -> dict[str, Any]:
     from ..wetsanalyse_api import WetsanalyseApiFout
 
@@ -57,45 +104,7 @@ def bronselectie_node(b, state: State) -> dict[str, Any]:
             _stap(stuur, "Lex", "zoekt bepalingen bij het werkgebied en zijn deelvragen")
             return await zoek_run(ctx, wid)
 
-        def vind(tekst: str) -> list[str]:
-            """De regelingen die een eigen tekst bij naam of afkorting noemt (uit de graaf, zonder model)."""
-            from ..overzicht import regelingen_in_vraag
-            return regelingen_in_vraag(b.graph, tekst) if b.graph is not None else []
-
-        def namen(bwb_ids: set[str]) -> dict[str, str]:
-            """De citeertitels voor de bevestiging; zonder graaf geen namen."""
-            from ..regelingnamen import regelingnamen
-            return regelingnamen(b.graph, bwb_ids) if b.graph is not None else {}
-
-        def stel_voor(werkgebied: dict[str, Any], regelingen: list[str]) -> list[dict[str, Any]]:
-            """De gebeurtenissen uit de koppen van de regelingen (zonder model); zonder graaf geen voorstel."""
-            from ..zoekvragen import gebeurtenis_opties
-            if b.graph is None:
-                return []
-            _stap(stuur, "Lex", "zoekt de gebeurtenis in de koppen van de regelingen")
-            return gebeurtenis_opties(b.graph, regelingen=regelingen, dossier=werkgebied)
-
-        def toets(werkgebied: dict[str, Any], regelingen: list[str], woorden: list[str], voorwerp: bool) -> dict[str, Any]:
-            """De woordenkloof en het voorwerp (zonder model); zonder graaf niets."""
-            from ..deelvraag_zoeken import STANDAARD_PROFIEL
-            from ..zoekvragen import (brugtermen, is_voorwerp, ontbrekende_woorden, regelingen_met_woord,
-                                      regelingen_van_gebeurtenis)
-            if b.graph is None:
-                return {}
-            streng = STANDAARD_PROFIEL.brug_omschrijving
-            gekozen = (werkgebied.get("gebeurtenis") or "").strip()
-            bereik = regelingen or (regelingen_van_gebeurtenis(b.graph, gekozen) if gekozen else [])
-            ontbrekend = ontbrekende_woorden(b.graph, woorden, bereik) if woorden else []
-            elders = {w: regelingen_met_woord(b.graph, w, bereik) for w in ontbrekend} if streng and bereik else {}
-            return {"voorwerp": bool(voorwerp and gekozen and is_voorwerp(b.graph, gekozen, regelingen)),
-                    "ontbrekend": ontbrekend,
-                    "brug": {w: brugtermen(werkgebied, w, alleen_omschrijving=streng)[:5] for w in ontbrekend},
-                    "elders": {w: r for w, r in elders.items() if r}}
-
-        def schakel(regelingen: list[str]) -> list[dict[str, Any]]:
-            """Regelingen buiten het zoekbereik die er een van toepassing verklaren (zonder model); zonder graaf geen."""
-            from ..schakelbepalingen import schakelregelingen
-            return schakelregelingen(b.graph, regelingen) if b.graph is not None else []
+        vind, namen, stel_voor, toets, schakel = _graafhulpen(b, stuur)
 
         try:
             if actie:

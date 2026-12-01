@@ -774,17 +774,7 @@ def _get(bron: WetgevingBron, graph: Any, a: dict[str, Any]) -> str:
     g = bron.lees(t)
     kandidaten = _bepalingen(g)
     gezocht = staart_gevraagd if staart_gevraagd and not a.get("artikel") else f":artikel:{quote(artikel, safe='')}"
-    treffer = next(((s, p, b) for s, p, b in kandidaten if s.casefold() == gezocht.casefold()), None)
-    if treffer is None and ":" in artikel:
-        # "7:610" bij Boek 7 van het BW: het nummer in de BWB is "610".
-        kort = f":artikel:{quote(artikel.rsplit(':', 1)[1], safe='')}"
-        treffer = next(((s, p, b) for s, p, b in kandidaten if s.casefold() == kort.casefold()), None)
-    if treffer is None and artikel:
-        # Een beleidsregel zonder artikelen nummert haar divisies ("§ 1", "26.5"): een nummer dat precies één divisie
-        # draagt, is die divisie (iteratie wetgeving_live, I12: het BBBB kent geen "artikel 1", wel "§ 1").
-        zelfde = [(s, p, b) for s, p, b in kandidaten if isinstance(b, Divisie)
-                  and (b.nummer or "").strip().rstrip(".").casefold() == artikel.removeprefix("§").strip().casefold()]
-        treffer = zelfde[0] if len(zelfde) == 1 else None
+    treffer = _zoek_treffer(kandidaten, gezocht, artikel)
     if treffer is None:
         titel = g.wet.citeertitel or t.titel
         onbekend = (f" De bron heeft structuur die de lezer niet als eigen deel kent ({', '.join(g.wet.overgeslagen)}): "
@@ -823,7 +813,32 @@ def _get(bron: WetgevingBron, graph: Any, a: dict[str, Any]) -> str:
     args = {"id": stuk_id, **({"lid": lid} if lid else {}), **({"onderdeel": o_nr} if o_nr and a.get("onderdeel") else {})}
     if a.get("inhoud"):
         return inhoudpagina(rijen, tool="get_wettekst", args=args, offset=offset, stuk=stuk)
-    zinnen = [f"Deze tekst komt van overheid.nl ({kop['tekststand']}, geldig van {t.geldig_vanaf} tot "
+    toelichting = _leestoelichting(g, t, b, kop["tekststand"], stuk_id, werking, rijen, lid, o_nr)
+    return tekstpagina(rijen, tool="get_wettekst", args=args, offset=offset, stuk=stuk, toelichting=toelichting)
+
+
+def _zoek_treffer(kandidaten: list[Any], gezocht: str, artikel: str) -> tuple[Any, Any, Any] | None:
+    """De bepaling met staart `gezocht` uit de kandidaten (staart, plek, bepaling); anders het korte nummer van een
+    boekartikel, en anders de enige divisie met dat nummer. None als er niets past."""
+    treffer = next(((s, p, b) for s, p, b in kandidaten if s.casefold() == gezocht.casefold()), None)
+    if treffer is None and ":" in artikel:
+        # "7:610" bij Boek 7 van het BW: het nummer in de BWB is "610".
+        kort = f":artikel:{quote(artikel.rsplit(':', 1)[1], safe='')}"
+        treffer = next(((s, p, b) for s, p, b in kandidaten if s.casefold() == kort.casefold()), None)
+    if treffer is None and artikel:
+        # Een beleidsregel zonder artikelen nummert haar divisies ("§ 1", "26.5"): een nummer dat precies één divisie
+        # draagt, is die divisie (iteratie wetgeving_live, I12: het BBBB kent geen "artikel 1", wel "§ 1").
+        zelfde = [(s, p, b) for s, p, b in kandidaten if isinstance(b, Divisie)
+                  and (b.nummer or "").strip().rstrip(".").casefold() == artikel.removeprefix("§").strip().casefold()]
+        treffer = zelfde[0] if len(zelfde) == 1 else None
+    return treffer
+
+
+def _leestoelichting(g: Any, t: Any, b: Any, tekststand: str, stuk_id: str, werking: str,
+                     rijen: list[dict[str, Any]], lid: str, o_nr: str) -> str:
+    """De toelichting bij een tekst van overheid.nl: waar hij vandaan komt, of de bepaling (nog) geldt, een gevraagd
+    lid of onderdeel dat er niet is, en een toestand die niet volledig of niet XSD-geldig is."""
+    zinnen = [f"Deze tekst komt van overheid.nl ({tekststand}, geldig van {t.geldig_vanaf} tot "
               f"{_tot_tekst(t.geldig_tot)}) en staat niet in de kennisgraaf. Citeer letterlijk met het id {stuk_id}; "
               "voor een werkgebied of een annotatie moet de regeling eerst in de graaf."]
     if werking.startswith("nog niet"):
@@ -839,7 +854,7 @@ def _get(bron: WetgevingBron, graph: Any, a: dict[str, Any]) -> str:
                       "tekst is volledig en te citeren.")
     if not g.xsd_geldig:
         zinnen.append("De toestand valideert niet tegen de XSD van de BWB; de tekst is wel volledig gelezen.")
-    return tekstpagina(rijen, tool="get_wettekst", args=args, offset=offset, stuk=stuk, toelichting=" ".join(zinnen))
+    return " ".join(zinnen)
 
 
 # --- fouten en dispatch -----------------------------------------------------------------------------------------------

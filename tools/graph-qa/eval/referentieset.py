@@ -140,6 +140,43 @@ def _gevuld(waar: str, d: dict[str, Any], velden: tuple[str, ...]) -> None:
         raise ReferentieFout(f"{waar}: adjudicated zonder {', '.join(leeg)}")
 
 
+def _valideer_gold(gw: str, g: dict[str, Any], tekst: str, gids: list[Any]) -> None:
+    """Schema §10.4 voor één gold-element."""
+    _velden(gw, g, GOLD_VELDEN)
+    _span(gw, tekst, g)
+    _keuze(f"{gw}.klasse", g["klasse"], tuple(GELDIGE_JAS_KLASSEN))
+    _keuze(f"{gw}.annotation_status", g["annotation_status"], ANNOTATION_STATUS, leeg_mag=True)
+    if g["subtype"] is not None:
+        _keuze(f"{gw}.subtype", g["subtype"], tuple(s for s, _ in SUBTYPES.get(g["klasse"], ())))
+    if g["h2_ref"] is not None and not _H2.match(g["h2_ref"]):
+        raise ReferentieFout(f"{gw}.h2_ref: {g['h2_ref']!r} is geen H2:NN")
+    if g["herkenningsvraag"] is not None and g["herkenningsvraag"] not in _VRAAG[g["klasse"]]:
+        raise ReferentieFout(f"{gw}.herkenningsvraag staat niet letterlijk in het profiel van {g['klasse']}")
+    for r in g["relaties"]:
+        _velden(f"{gw}.relaties", r, ("soort", "naar_gid"))
+        _keuze(f"{gw}.relaties.soort", r["soort"], RELATIESOORTEN)
+        if r["naar_gid"] not in gids:
+            raise ReferentieFout(f"{gw}.relaties: onbekende gid {r['naar_gid']!r}")
+    if g["adjudicatie"] is not None:
+        _velden(f"{gw}.adjudicatie", g["adjudicatie"], ELEMENT_ADJUDICATIE)
+        _keuze(f"{gw}.adjudicatie.verschil", g["adjudicatie"]["verschil"], VERSCHILLEN)
+        _keuze(f"{gw}.adjudicatie.besluit", g["adjudicatie"]["besluit"], BESLUITEN)
+        if (g["adjudicatie"]["besluit"] == "debatable") != (g["annotation_status"] == "debatable"):
+            raise ReferentieFout(f"{gw}: besluit debatable en annotation_status debatable horen samen")
+
+
+def _valideer_gevalideerd(waar: str, c: dict[str, Any]) -> None:
+    """Een gevalideerde casus draagt zijn adjudicatie en een volledig gemotiveerd gold."""
+    _gevuld(waar, c, ("source_status", "constructies", "adjudicatie"))
+    _velden(f"{waar}.adjudicatie", c["adjudicatie"], CASUS_ADJUDICATIE)
+    _gevuld(f"{waar}.adjudicatie", c["adjudicatie"], CASUS_ADJUDICATIE)
+    if c["source_status"] == "unusable":
+        raise ReferentieFout(f"{waar}: unusable bron kan geen {c['referentie_status']} referentie zijn")
+    for g in c["gold"]:
+        _gevuld(f"{waar}/{g['gid']}", g, ("motivatie", "herkenningsvraag", "h2_ref", "annotation_status",
+                                          "adjudicatie"))
+
+
 def valideer_casus(c: dict[str, Any]) -> str:
     """Schema §10.4 voor één casus; geeft de referentiestatus terug."""
     waar = str(c.get("id", "?"))
@@ -157,28 +194,7 @@ def valideer_casus(c: dict[str, Any]) -> str:
     if len(gids) != len(set(gids)):
         raise ReferentieFout(f"{waar}: dubbele gid")
     for g in c["gold"]:
-        gw = f"{waar}/{g.get('gid', '?')}"
-        _velden(gw, g, GOLD_VELDEN)
-        _span(gw, c["tekst"], g)
-        _keuze(f"{gw}.klasse", g["klasse"], tuple(GELDIGE_JAS_KLASSEN))
-        _keuze(f"{gw}.annotation_status", g["annotation_status"], ANNOTATION_STATUS, leeg_mag=True)
-        if g["subtype"] is not None:
-            _keuze(f"{gw}.subtype", g["subtype"], tuple(s for s, _ in SUBTYPES.get(g["klasse"], ())))
-        if g["h2_ref"] is not None and not _H2.match(g["h2_ref"]):
-            raise ReferentieFout(f"{gw}.h2_ref: {g['h2_ref']!r} is geen H2:NN")
-        if g["herkenningsvraag"] is not None and g["herkenningsvraag"] not in _VRAAG[g["klasse"]]:
-            raise ReferentieFout(f"{gw}.herkenningsvraag staat niet letterlijk in het profiel van {g['klasse']}")
-        for r in g["relaties"]:
-            _velden(f"{gw}.relaties", r, ("soort", "naar_gid"))
-            _keuze(f"{gw}.relaties.soort", r["soort"], RELATIESOORTEN)
-            if r["naar_gid"] not in gids:
-                raise ReferentieFout(f"{gw}.relaties: onbekende gid {r['naar_gid']!r}")
-        if g["adjudicatie"] is not None:
-            _velden(f"{gw}.adjudicatie", g["adjudicatie"], ELEMENT_ADJUDICATIE)
-            _keuze(f"{gw}.adjudicatie.verschil", g["adjudicatie"]["verschil"], VERSCHILLEN)
-            _keuze(f"{gw}.adjudicatie.besluit", g["adjudicatie"]["besluit"], BESLUITEN)
-            if (g["adjudicatie"]["besluit"] == "debatable") != (g["annotation_status"] == "debatable"):
-                raise ReferentieFout(f"{gw}: besluit debatable en annotation_status debatable horen samen")
+        _valideer_gold(f"{waar}/{g.get('gid', '?')}", g, c["tekst"], gids)
     for i, n in enumerate(c["negatief"]):
         nw = f"{waar}/negatief[{i}]"
         _velden(nw, n, NEGATIEF_VELDEN)
@@ -187,14 +203,7 @@ def valideer_casus(c: dict[str, Any]) -> str:
             raise ReferentieFout(f"{nw}: zonder waarom_geen_element")
 
     if c["referentie_status"] in GEVALIDEERD:
-        _gevuld(waar, c, ("source_status", "constructies", "adjudicatie"))
-        _velden(f"{waar}.adjudicatie", c["adjudicatie"], CASUS_ADJUDICATIE)
-        _gevuld(f"{waar}.adjudicatie", c["adjudicatie"], CASUS_ADJUDICATIE)
-        if c["source_status"] == "unusable":
-            raise ReferentieFout(f"{waar}: unusable bron kan geen {c['referentie_status']} referentie zijn")
-        for g in c["gold"]:
-            _gevuld(f"{waar}/{g['gid']}", g, ("motivatie", "herkenningsvraag", "h2_ref", "annotation_status",
-                                              "adjudicatie"))
+        _valideer_gevalideerd(waar, c)
     return c["referentie_status"]
 
 

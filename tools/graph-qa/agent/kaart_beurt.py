@@ -284,13 +284,9 @@ def _kort(tekst: str, n: int = 300) -> str:
     return tekst if len(tekst) <= n else tekst[:n - 1] + "…"
 
 
-async def kaart_kern(ctx: Context, actie: str, b: dict[str, Any], ander: dict[str, Any] | None = None,
-                     *, volgende: bool = True, op_voorstel: str = "") -> Uitkomst:
-    """Eén kaartactie op één begrip, als de knop op de begripskaart: `POST …/kaart-runs` en
-    `begrip_kaart.kaart_stroom` (met zijn budgetpoort), of wachten als dezelfde actie al loopt. `b` en
-    `ander` zijn rijen in de vorm van `GET /v1/begrippen`. Met `volgende` noemt Lex na een voorstel het
-    volgende logische stuk (spoor I7); `uitwerken` zegt dat zelf aan het eind. Met `op_voorstel` (B-6) rust de actie
-    op dat open definitievoorstel in plaats van op de bewaarde definitie."""
+def _weigering_vooraf(actie: str, b: dict[str, Any], ander: dict[str, Any] | None) -> Uitkomst | None:
+    """Wat Lex weigert vóór er iets gestart wordt: een vervangen begrip, of een vergelijking zonder (passend) ander
+    begrip."""
     if b.get("status") == "vervangen":
         opvolger = (b.get("vervangen_door") or {}).get("naam", "")
         return geweigerd(actie, f"Het begrip *{b['naam']}* is vervangen" + (f" door *{opvolger}*" if opvolger else "")
@@ -302,6 +298,52 @@ async def kaart_kern(ctx: Context, actie: str, b: dict[str, Any], ander: dict[st
         if ander["werkgebied_id"] != b["werkgebied_id"]:
             return geweigerd(actie, f"*{b['naam']}* en *{ander['naam']}* staan in verschillende werkgebieden; ik "
                                     "vergelijk alleen begrippen binnen één werkgebied.")
+    return None
+
+
+async def _wacht_op_andere_run(ctx: Context, wid: str, begrip_id: str, kr: dict[str, Any]) -> dict[str, Any]:
+    """Dezelfde actie loopt al (de knop op de kaart): peil de api tot die klaar of mislukt is, of tot de wachttijd op
+    is; de laatste stand terug."""
+    wacht, stand = 0.0, kr
+    while stand.get("status") not in ("klaar", "mislukt") and wacht < WACHT_OP_ANDERE_RUN_S:  # NOSONAR: peilt de api (ander proces); een Event werkt niet over procesgrenzen
+        if ctx.gestopt():
+            break
+        await asyncio.sleep(PEIL_S)
+        wacht += PEIL_S
+        stand = await ctx.api.haal_kaartrun_stand(wid, begrip_id, kr["id"])
+    return stand
+
+
+async def _volg_kaart_run(ctx: Context, wid: str, begrip_id: str, kaart_run_id: str,
+                          aangekondigd: str) -> tuple[str | None, tuple[int, str, dict[str, Any]]]:
+    """Draai de kaart-run en volg zijn events: de statusregels als melding, en terug de foutreden (of `None`) met
+    het aantal voorstellen, de melding en het onderzoek."""
+    aantal, melding, onderzoek = 0, "", {}
+    async for ev in kaart_stroom(wid, begrip_id, kaart_run_id, ctx.run, settings=ctx.settings, user_id=ctx.user_id,
+                                 api=ctx.api):
+        if ev.get("type") == "status":
+            # De eerste regel van de kaart-run zegt wat hierboven al staat, zonder het werkgebied: dan niet nog eens
+            # (E2E 16 nov 2026, D-9: elke stap stond twee keer, met en zonder werkgebied).
+            if not aangekondigd.startswith(regel := str(ev.get("message", "")).removeprefix("Lex · ")):
+                ctx.melding(regel)
+        elif ev.get("type") == "opgeslagen":
+            aantal, melding = int(ev.get("voorstellen") or 0), str(ev.get("melding") or "")
+            onderzoek = ev.get("onderzoek") or {}
+        elif ev.get("type") == "error":
+            return (str(ev.get("message") or "De actie op het begrip mislukte; probeer het opnieuw."),
+                    (aantal, melding, onderzoek))
+    return None, (aantal, melding, onderzoek)
+
+
+async def kaart_kern(ctx: Context, actie: str, b: dict[str, Any], ander: dict[str, Any] | None = None,
+                     *, volgende: bool = True, op_voorstel: str = "") -> Uitkomst:
+    """Eén kaartactie op één begrip, als de knop op de begripskaart: `POST …/kaart-runs` en
+    `begrip_kaart.kaart_stroom` (met zijn budgetpoort), of wachten als dezelfde actie al loopt. `b` en
+    `ander` zijn rijen in de vorm van `GET /v1/begrippen`. Met `volgende` noemt Lex na een voorstel het
+    volgende logische stuk (spoor I7); `uitwerken` zegt dat zelf aan het eind. Met `op_voorstel` (B-6) rust de actie
+    op dat open definitievoorstel in plaats van op de bewaarde definitie."""
+    if (weigering := _weigering_vooraf(actie, b, ander)) is not None:
+        return weigering
     wid, naam, wg_naam = b["werkgebied_id"], b["naam"], b.get("werkgebied_naam", "")
     aangekondigd = (f"{NAAM.get(actie, actie)} " + (f"tussen “{naam}” en “{ander['naam']}”" if ander else f"voor “{naam}”")
                     + (f" (werkgebied {wg_naam})" if wg_naam else ""))
@@ -323,31 +365,15 @@ async def kaart_kern(ctx: Context, actie: str, b: dict[str, Any], ander: dict[st
     elif not kr.get("nieuw"):
         # Dezelfde actie loopt al (de knop op de kaart): wacht op die uitkomst.
         ctx.melding("Deze actie loopt al; ik wacht op de uitkomst")
-        wacht, stand = 0.0, kr
-        while stand.get("status") not in ("klaar", "mislukt") and wacht < WACHT_OP_ANDERE_RUN_S:  # NOSONAR: peilt de api (ander proces); een Event werkt niet over procesgrenzen
-            if ctx.gestopt():
-                break
-            await asyncio.sleep(PEIL_S)
-            wacht += PEIL_S
-            stand = await ctx.api.haal_kaartrun_stand(wid, b["id"], kr["id"])
+        stand = await _wacht_op_andere_run(ctx, wid, b["id"], kr)
         if stand.get("status") != "klaar":
             return Uitkomst(taak=actie, status="fout", artefact=artefact,
                             reden="De actie die al liep, is niet afgerond. Vraag het straks nog eens.")
         melding, al_gedaan = stand.get("melding") or "", True
     else:
-        async for ev in kaart_stroom(wid, b["id"], kr["id"], ctx.run, settings=ctx.settings, user_id=ctx.user_id,
-                                     api=ctx.api):
-            if ev.get("type") == "status":
-                # De eerste regel van de kaart-run zegt wat hierboven al staat, zonder het werkgebied: dan niet nog eens
-                # (E2E 16 nov 2026, D-9: elke stap stond twee keer, met en zonder werkgebied).
-                if not aangekondigd.startswith(regel := str(ev.get("message", "")).removeprefix("Lex · ")):
-                    ctx.melding(regel)
-            elif ev.get("type") == "opgeslagen":
-                aantal, melding = int(ev.get("voorstellen") or 0), str(ev.get("melding") or "")
-                onderzoek = ev.get("onderzoek") or {}
-            elif ev.get("type") == "error":
-                return Uitkomst(taak=actie, status="fout", artefact=artefact,
-                                reden=str(ev.get("message") or "De actie op het begrip mislukte; probeer het opnieuw."))
+        fout, (aantal, melding, onderzoek) = await _volg_kaart_run(ctx, wid, b["id"], kr["id"], aangekondigd)
+        if fout is not None:
+            return Uitkomst(taak=actie, status="fout", artefact=artefact, reden=fout)
     tekst = samenvatting(actie, naam, wg_naam, aantal, melding, al_gedaan, ander["naam"] if ander else "")
     if onderzoek:                                  # spoor M: wat er naast de passages onderzocht is
         tekst += " " + betekenis.zin(onderzoek)

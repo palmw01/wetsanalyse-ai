@@ -87,6 +87,84 @@ def _lopende_loop():
         return None
 
 
+def _memory_context(settings: Settings, state: State) -> str:
+    """De context van het gesprek voor de agent (`Bouw.memory_context`, met `settings` vooraf ingevuld)."""
+    # Het werkgebied van het gesprek: wat de analist vastlegde, ook zonder gespreksgeheugen.
+    # Wat de analist met *Vraag Lex* aanwees: deze beurt, ook zonder gespreksgeheugen.
+    werkgebied = (state.get("onderwerp_context") or "") + (state.get("werkgebied_context") or "")
+    if not settings.enable_memory_context:
+        return werkgebied
+    # Bij advies staan de open markeringen al in het adviesblok, mét de afbakening erbij.
+    open_elementen = [] if state.get("modus") == "advies" else \
+        (state.get("context") or {}).get("bestaande_elementen")
+    return focus_als_context(state.get("focus"), state.get("entities_seen"), open_elementen) + werkgebied
+
+
+def _advies_context(state: State) -> str:
+    """Contextblok voor een adviesvraag: waar gaat het over, en wat mag de agent niet doen.
+
+    De 'wijzig niets'-instructie is hier een toelichting, geen slot – dat slot is topologisch
+    (deze route emit geen element-events). Het staat er zodat het antwoord de juiste vorm heeft:
+    een onderbouwing, geen voorstel voor een nieuwe annotatie.
+    """
+    if state.get("modus") != "advies":
+        return ""
+    c = state.get("context") or {}
+    regels = ["", "--- WAAR DE VRAAG OVER GAAT ---"]
+    plek = " ".join(x for x in (c.get("bwbId", ""), f"art. {c['artikel']}" if c.get("artikel") else "",
+                                f"lid {c['lid']}" if c.get("lid") else "") if x)
+    if plek:
+        regels.append(f"Bepaling: {plek}")
+    for veld, label in (("bron_iri", "Bronnode"), ("element_id", "Annotatie-ID"),
+                        ("snapshot_id", "Getoonde bronsnapshot")):
+        if c.get(veld):
+            regels.append(f"{label}: {c[veld]}")
+    if c.get("klasse"):
+        regels.append(f"Voorgestelde JAS-klasse: {c['klasse']}")
+    if c.get("fragment"):
+        regels.append(f'Fragment: "{c["fragment"]}"')
+    if c.get("corpus"):
+        regels.append(f"\nBrontekst:\n{truncate(str(c['corpus']), 6000)}")
+    regels += [
+        "--- EINDE ---",
+        "",
+        "Dit is een ADVIESVRAAG bij een bestaande JAS-annotatie. Geef uitsluitend onderbouwing en "
+        "duiding; stel geen nieuwe annotatie voor en zeg niet dat je iets hebt gewijzigd.",
+    ]
+    # Zonder deze afbakening motiveert het model álle markeringen die het in de gesprekshistorie
+    # ziet staan – de annotatiebeurt zit immers in dezelfde thread. Wie één element aanklikt en
+    # "motiveer" vraagt, verwacht één motivering. De laatste zin is de tegenkracht tegen dat
+    # geheugen: zonder die toevoeging pakt het model er alsnog zijn eerdere voorstellen bij.
+    if c.get("fragment"):
+        buren = [b for b in (c.get("bestaande_elementen") or []) if isinstance(b, dict)]
+        regels += [
+            "",
+            # Niet "ONDERWERP": dat woord gebruikt de basis-systeemprompt al voor de
+            # onderwerp-afbakening van de agent (wel/geen wetgevingsvraag).
+            f'AFBAKENING VAN DEZE VRAAG – het gaat over dit ene fragment: "{c["fragment"]}". '
+            "Motiveer alleen dat element.",
+            "Een andere markering uit dezelfde bepaling mag je erbij halen wanneer die NODIG is om "
+            "dit element te onderbouwen – samenhang, afbakening, of het rechtsgevolg waar een "
+            "voorwaarde bij hoort. Houd dat kort en breng het terug naar het onderwerp.",
+            "Geef die andere markeringen GEEN eigen motivering, ook niet als je ze eerder in dit "
+            "gesprek hebt voorgesteld.",
+        ]
+        if buren:
+            # Meesturen in plaats van op het geheugen vertrouwen: anders hangt het antwoord af van
+            # wat er toevallig nog in de historie stond, en verschilt het per gesprek.
+            regels += [
+                "",
+                "--- ANDERE MARKERINGEN IN DEZE BEPALING (niet motiveren; alleen ter ondersteuning) ---",
+            ]
+            for b in buren[:20]:
+                klasse = str(b.get("klasse", "")).strip()
+                tekst = truncate(str(b.get("tekst", "")).strip(), 200)
+                if klasse and tekst:
+                    regels.append(f'{klasse} – "{tekst}"')
+            regels.append("--- EINDE ---")
+    return "\n".join(regels)
+
+
 def build_graph(
     settings: Settings,
     llm: LLMPort,
@@ -106,89 +184,13 @@ def build_graph(
     model_router = settings.model_voor("router")
     model_ophaal = settings.model_voor("ophaal")
 
-    def _memory_context(state: State) -> str:
-        # Het werkgebied van het gesprek: wat de analist vastlegde, ook zonder gespreksgeheugen.
-        # Wat de analist met *Vraag Lex* aanwees: deze beurt, ook zonder gespreksgeheugen.
-        werkgebied = (state.get("onderwerp_context") or "") + (state.get("werkgebied_context") or "")
-        if not settings.enable_memory_context:
-            return werkgebied
-        # Bij advies staan de open markeringen al in het adviesblok, mét de afbakening erbij.
-        open_elementen = [] if state.get("modus") == "advies" else \
-            (state.get("context") or {}).get("bestaande_elementen")
-        return focus_als_context(state.get("focus"), state.get("entities_seen"), open_elementen) + werkgebied
-
-    def _advies_context(state: State) -> str:
-        """Contextblok voor een adviesvraag: waar gaat het over, en wat mag de agent niet doen.
-
-        De 'wijzig niets'-instructie is hier een toelichting, geen slot – dat slot is topologisch
-        (deze route emit geen element-events). Het staat er zodat het antwoord de juiste vorm heeft:
-        een onderbouwing, geen voorstel voor een nieuwe annotatie.
-        """
-        if state.get("modus") != "advies":
-            return ""
-        c = state.get("context") or {}
-        regels = ["", "--- WAAR DE VRAAG OVER GAAT ---"]
-        plek = " ".join(x for x in (c.get("bwbId", ""), f"art. {c['artikel']}" if c.get("artikel") else "",
-                                    f"lid {c['lid']}" if c.get("lid") else "") if x)
-        if plek:
-            regels.append(f"Bepaling: {plek}")
-        for veld, label in (("bron_iri", "Bronnode"), ("element_id", "Annotatie-ID"),
-                            ("snapshot_id", "Getoonde bronsnapshot")):
-            if c.get(veld):
-                regels.append(f"{label}: {c[veld]}")
-        if c.get("klasse"):
-            regels.append(f"Voorgestelde JAS-klasse: {c['klasse']}")
-        if c.get("fragment"):
-            regels.append(f'Fragment: "{c["fragment"]}"')
-        if c.get("corpus"):
-            regels.append(f"\nBrontekst:\n{truncate(str(c['corpus']), 6000)}")
-        regels += [
-            "--- EINDE ---",
-            "",
-            "Dit is een ADVIESVRAAG bij een bestaande JAS-annotatie. Geef uitsluitend onderbouwing en "
-            "duiding; stel geen nieuwe annotatie voor en zeg niet dat je iets hebt gewijzigd.",
-        ]
-        # Zonder deze afbakening motiveert het model álle markeringen die het in de gesprekshistorie
-        # ziet staan – de annotatiebeurt zit immers in dezelfde thread. Wie één element aanklikt en
-        # "motiveer" vraagt, verwacht één motivering. De laatste zin is de tegenkracht tegen dat
-        # geheugen: zonder die toevoeging pakt het model er alsnog zijn eerdere voorstellen bij.
-        if c.get("fragment"):
-            buren = [b for b in (c.get("bestaande_elementen") or []) if isinstance(b, dict)]
-            regels += [
-                "",
-                # Niet "ONDERWERP": dat woord gebruikt de basis-systeemprompt al voor de
-                # onderwerp-afbakening van de agent (wel/geen wetgevingsvraag).
-                f'AFBAKENING VAN DEZE VRAAG – het gaat over dit ene fragment: "{c["fragment"]}". '
-                "Motiveer alleen dat element.",
-                "Een andere markering uit dezelfde bepaling mag je erbij halen wanneer die NODIG is om "
-                "dit element te onderbouwen – samenhang, afbakening, of het rechtsgevolg waar een "
-                "voorwaarde bij hoort. Houd dat kort en breng het terug naar het onderwerp.",
-                "Geef die andere markeringen GEEN eigen motivering, ook niet als je ze eerder in dit "
-                "gesprek hebt voorgesteld.",
-            ]
-            if buren:
-                # Meesturen in plaats van op het geheugen vertrouwen: anders hangt het antwoord af van
-                # wat er toevallig nog in de historie stond, en verschilt het per gesprek.
-                regels += [
-                    "",
-                    "--- ANDERE MARKERINGEN IN DEZE BEPALING (niet motiveren; alleen ter ondersteuning) ---",
-                ]
-                for b in buren[:20]:
-                    klasse = str(b.get("klasse", "")).strip()
-                    tekst = truncate(str(b.get("tekst", "")).strip(), 200)
-                    if klasse and tekst:
-                        regels.append(f'{klasse} – "{tekst}"')
-                regels.append("--- EINDE ---")
-        return "\n".join(regels)
-
-
     # Alles wat een verhuisde node uit deze scope nodig had, expliciet in één object. Nodes die nog
     # closure zijn gebruiken de vrije variabelen rechtstreeks; dat verschil verdwijnt naarmate de
     # rest volgt.
     b = Bouw(
         settings=settings, llm=llm, graph=graph, stop_check=stop_check,
         model=model, model_router=model_router, model_ophaal=model_ophaal,
-        memory_context=_memory_context, advies_context=_advies_context,
+        memory_context=functools.partial(_memory_context, settings), advies_context=_advies_context,
         annotaties=annotaties, begrippen=begrippen, regels=regels, loop=_lopende_loop(), agent_api=agent_api,
         kinderen=kinderen,
     )
