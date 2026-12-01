@@ -125,6 +125,8 @@ def test_bevestigd_mag_bij_de_acties_die_bevestiging_vragen():
     assert ChatRequest(question="x", actie="begrippen_meedenken", werkgebied_id="wg1", bevestigd=2).bevestigd == 2
     with pytest.raises(ValidationError, match="bevestigd"):
         ChatRequest(question="x", actie="bronnen_zoeken", werkgebied_id="wg1", bevestigd=1)
+    with pytest.raises(ValidationError, match="'werkvoorraad_id' hoort bij 'bevestigd'"):
+        ChatRequest(question="x", actie="begrippen_meedenken", werkgebied_id="wg1", werkvoorraad_id="W" + "0" * 16)
 
 
 def test_alleen_het_werkgebied_annoteren_is_nog_een_harde_route():

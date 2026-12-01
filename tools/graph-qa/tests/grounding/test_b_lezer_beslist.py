@@ -66,7 +66,9 @@ def test_verify_laat_de_lezer_draaien_bij_alleen_niet_dragen():
 
     from agent.nodes import antwoord
 
-    bron = inspect.getsource(antwoord.verify_node)
+    # De lezerronde staat in een eigen helper (Sonar G4), die `verify_node` aanroept.
+    assert "_lezer_ronde(b, state, tekst, report)" in inspect.getsource(antwoord.verify_node)
+    bron = inspect.getsource(antwoord._lezer_ronde)
     assert "andere = [x for x in report.beweringen if x not in niet_dragen(report.beweringen).values()]" in bron
     assert "vervalt_op_lezer(report.beweringen, oordelen)" in bron
 

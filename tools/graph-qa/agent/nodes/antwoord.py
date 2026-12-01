@@ -1065,6 +1065,48 @@ def route_na_tools(b: Bouw, state: State) -> str:
     """Terug naar de agent, tenzij een sjabloon naast de graaftools het antwoord al vulde (`tools_node`)."""
     return "verify" if state.get("antwoord") else "agent"
 
+def _lezer_ronde(b: Bouw, state: State, tekst: str, report: Any) -> Any:
+    """De controle per stuk (`stukcontrole.py`) in `verify_node`: een tegenbewering van de lezer komt erbij, een melding
+    "niet dragen" die de lezer weerlegt vervalt."""
+    from ..stukcontrole import niet_dragen, vervalt_op_lezer
+
+    andere = [x for x in report.beweringen if x not in niet_dragen(report.beweringen).values()]
+    if not ((not andere or state.get("corrected")) and not state.get("opdracht") and not state.get("overzicht")):
+        return report
+    from ..stukcontrole import controleer
+
+    oordelen: dict[str, set[str]] = {}
+    tegen = controleer(b.llm, b.settings, tekst, rapport_steun(state), controletrace(state), oordelen=oordelen)
+    vervalt = vervalt_op_lezer(report.beweringen, oordelen)
+    if tegen or vervalt:
+        report = replace(report, beweringen=[*(x for x in report.beweringen if x not in vervalt), *tegen])
+    if vervalt:
+        logger.info("grounding: niet dragen weerlegd door de lezer",
+                    extra={"categorie": "functioneel", "run_id": state.get("run_id", ""), "aantal": len(vervalt)})
+        # Zonder bewering, onbevestigd of een andere fout is het oordeel weer het oordeel op de citaten.
+        if not report.beweringen and report.niveau == "onbepaald" and not report.onbevestigd \
+                and (report.cited or report.citaten) and not report.niet_letterlijk and not report.unsupported:
+            report = replace(report, niveau="gegrond")
+    return report
+
+
+def _rapporten_behandeld(b: Bouw, state: State, tekst: str, report: Any) -> Any:
+    """In `verify_node`: een rapport `klaar` dat het eindantwoord niet behandelt, wordt een bewering voor de
+    correctieronde (alleen vóór de correctie, en alleen als die aanstaat)."""
+    if state.get("opdracht") or state.get("overzicht"):
+        return report
+    from ..subagent import ontbreekt_bewering, ontbrekende_rapporten
+
+    if ontbrekend := ontbrekende_rapporten(state.get("subagenten") or [], state.get("antwoord"),
+                                           state.get("answer", "") or tekst):
+        logger.info("grounding: rapport niet behandeld", extra={
+            "categorie": "functioneel", "run_id": state.get("run_id", ""), "aantal": len(ontbrekend),
+            "na_correctie": bool(state.get("corrected"))})
+        if not state.get("corrected") and b.settings.grounding_correct:
+            report = replace(report, beweringen=[*report.beweringen, *map(ontbreekt_bewering, ontbrekend)])
+    return report
+
+
 def verify_node(b: Bouw, state: State) -> dict[str, Any]:
     writer = get_stream_writer()
     # Getoetst tegen deze beurt én wat eerder in het gesprek letterlijk is opgehaald: een vervolgantwoord
@@ -1086,38 +1128,12 @@ def verify_node(b: Bouw, state: State) -> dict[str, Any]:
     # Een melding "niet dragen" van de woordtoets is een kandidaat, geen bewering (plan centrale agent na A6, PR B): de
     # lezer draait ook dan, en zegt hij bij elke zin van dat stuk `steunt`, dan vervalt de melding. Een juiste
     # samenvatting in eigen woorden (HR:2023:1371 in S01 en F01) kreeg anders steeds een correctieronde.
-    from ..stukcontrole import niet_dragen, vervalt_op_lezer
-
-    andere = [x for x in report.beweringen if x not in niet_dragen(report.beweringen).values()]
-    if (not andere or state.get("corrected")) and not state.get("opdracht") and not state.get("overzicht"):
-        from ..stukcontrole import controleer
-
-        oordelen: dict[str, set[str]] = {}
-        tegen = controleer(b.llm, b.settings, tekst, rapport_steun(state), controletrace(state), oordelen=oordelen)
-        vervalt = vervalt_op_lezer(report.beweringen, oordelen)
-        if tegen or vervalt:
-            report = replace(report, beweringen=[*(x for x in report.beweringen if x not in vervalt), *tegen])
-        if vervalt:
-            logger.info("grounding: niet dragen weerlegd door de lezer",
-                        extra={"categorie": "functioneel", "run_id": state.get("run_id", ""), "aantal": len(vervalt)})
-            # Zonder bewering, onbevestigd of een andere fout is het oordeel weer het oordeel op de citaten.
-            if not report.beweringen and report.niveau == "onbepaald" and not report.onbevestigd \
-                    and (report.cited or report.citaten) and not report.niet_letterlijk and not report.unsupported:
-                report = replace(report, niveau="gegrond")
+    report = _lezer_ronde(b, state, tekst, report)
     # Na meer rapporten behandelt het eindantwoord elk rapport `klaar`: minstens één van zijn stukken buiten de twijfel
     # (meting P01 na #1618: het rapport over de rechtspraak stond er alleen als aantal onder Twijfel). Ontbreekt er een,
     # dan is dat een bewering voor de correctieronde, met de opdracht het mee te nemen (`correct_node`). Na de correctie
     # geen tweede ronde en geen `onbevestigd`: het is geen feit zonder bron, de logregel telt het.
-    if not state.get("opdracht") and not state.get("overzicht"):
-        from ..subagent import ontbreekt_bewering, ontbrekende_rapporten
-
-        if ontbrekend := ontbrekende_rapporten(state.get("subagenten") or [], state.get("antwoord"),
-                                               state.get("answer", "") or tekst):
-            logger.info("grounding: rapport niet behandeld", extra={
-                "categorie": "functioneel", "run_id": state.get("run_id", ""), "aantal": len(ontbrekend),
-                "na_correctie": bool(state.get("corrected"))})
-            if not state.get("corrected") and b.settings.grounding_correct:
-                report = replace(report, beweringen=[*report.beweringen, *map(ontbreekt_bewering, ontbrekend)])
+    report = _rapporten_behandeld(b, state, tekst, report)
     # Wettekst uit een sjabloon staat zonder aanhalingstekens, dus de toets ziet "niets te controleren". Maar de code
     # toonde hem uit de tool-rijen, met de vindplaats erbij: de melding dat er geen vindplaats is, zou onwaar zijn.
     if report.niveau == "onbepaald" and not report.onbevestigd and (state.get("antwoord") or {}).get("doelen"):
