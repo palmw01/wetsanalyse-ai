@@ -55,3 +55,15 @@ def test_de_vaste_vorm_mag(regel):
 ])
 def test_een_andere_vorm_faalt(regel):
     assert vlaggen.fouten(regel), regel
+
+
+def test_main_meldt_wat_er_mis_is(monkeypatch, tmp_path, capsys):
+    workflow = tmp_path / "azure-infra.yml"
+    monkeypatch.setattr(vlaggen, "WORKFLOW", workflow)
+    workflow.write_text(f"          {ACC}args+=(--api-extern)\n", encoding="utf-8")
+    assert vlaggen.main() == 0
+    assert capsys.readouterr().out.startswith(f"ok - {len(vlaggen.VLAGGEN)} acceptatievlaggen")
+    workflow.write_text("          args+=(--api-extern)\n", encoding="utf-8")
+    assert vlaggen.main() == 1
+    uit = capsys.readouterr().out
+    assert "azure-infra.yml:1: `--api-extern` zonder de vaste acceptatie-conditie" in uit and "Schrijf het als" in uit

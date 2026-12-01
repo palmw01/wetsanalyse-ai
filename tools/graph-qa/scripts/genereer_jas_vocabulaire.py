@@ -69,19 +69,7 @@ def detectorregels() -> list[dict]:
     return sorted(uit, key=lambda r: r["id"])
 
 
-def bouw() -> tuple[Graph, dict]:
-    g = Graph()
-    g.bind("jas", JAS)
-    g.bind("skos", SKOS)
-    g.bind("dcterms", DCTERMS)
-    verklaringen = laad_verklaringen()
-    profielen = laad_profielen()
-
-    g.add((SCHEMA, RDF.type, SKOS.ConceptScheme))
-    g.add((SCHEMA, SKOS.prefLabel, Literal("Juridisch Analyseschema", lang="nl")))
-    g.add((SCHEMA, JAS.jasVersie, Literal(JAS_VERSIE)))
-    g.add((SCHEMA, DCTERMS.source, Literal("docs/wetsanalyse/wetsanalyse-rijk/H2-JAS.md")))
-
+def _klassen(g: Graph, profielen: dict) -> None:
     for i, k in enumerate(JAS_KLASSEN):
         iri, p = klasse_iri(k.naam), profielen[k.naam]
         g.add((iri, RDF.type, SKOS.Concept))
@@ -105,6 +93,8 @@ def bouw() -> tuple[Graph, dict]:
             if b.get("subtype"):
                 g.add((begrip, JAS.subtype, Literal(b["subtype"])))
 
+
+def _verbijzonderingen(g: Graph) -> None:
     # Een verbijzondering is geen officieel begrip (dat blijven er zestien), maar een subtype dat een element van de
     # ene klasse kan dragen omdat het ook de andere klasse is (H2:107, JAS-PRIORITY-001).
     for subtype, (klassen, verbijzonderd, bron) in sorted(VERBIJZONDERINGEN.items()):
@@ -119,6 +109,8 @@ def bouw() -> tuple[Graph, dict]:
         g.add((iri, JAS.subtype, Literal(subtype)))
         g.add((iri, DCTERMS.source, Literal(bron)))
 
+
+def _relatietypen(g: Graph) -> None:
     # De relatietypen (ADR-011) uit de catalogus van de skill. Concepten, geen predicaten: geen domain/range
     # (invariant 3); de toegestane klassen staan als `jas:vanKlasse`/`jas:naarKlasse`.
     from scripts.genereer_jas_relaties import lees as lees_relaties
@@ -138,6 +130,8 @@ def bouw() -> tuple[Graph, dict]:
         for bron in t["bron"]:
             g.add((iri, DCTERMS.source, Literal(bron)))
 
+
+def _regels(g: Graph, verklaringen: dict) -> None:
     for r in REGELS:
         iri = URIRef("urn:jas-ns:regel:" + r.id)
         g.add((iri, RDF.type, JAS.Methoderegel))
@@ -166,6 +160,25 @@ def bouw() -> tuple[Graph, dict]:
             g.add((iri, JAS.codeWaarde, Literal(code)))
             g.add((iri, SKOS.prefLabel, Literal(v["naam"], lang="nl")))
             g.add((iri, SKOS.definition, Literal(v["uitleg"], lang="nl")))
+
+
+def bouw() -> tuple[Graph, dict]:
+    g = Graph()
+    g.bind("jas", JAS)
+    g.bind("skos", SKOS)
+    g.bind("dcterms", DCTERMS)
+    verklaringen = laad_verklaringen()
+    profielen = laad_profielen()
+
+    g.add((SCHEMA, RDF.type, SKOS.ConceptScheme))
+    g.add((SCHEMA, SKOS.prefLabel, Literal("Juridisch Analyseschema", lang="nl")))
+    g.add((SCHEMA, JAS.jasVersie, Literal(JAS_VERSIE)))
+    g.add((SCHEMA, DCTERMS.source, Literal("docs/wetsanalyse/wetsanalyse-rijk/H2-JAS.md")))
+
+    _klassen(g, profielen)
+    _verbijzonderingen(g)
+    _relatietypen(g)
+    _regels(g, verklaringen)
 
     json_uit = {
         "jas_versie": JAS_VERSIE,
