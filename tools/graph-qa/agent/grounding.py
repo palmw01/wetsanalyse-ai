@@ -233,6 +233,37 @@ def _feitenbron(source_trace: list[tuple[str, str]], trace_text: str) -> str:
     return f"{trace_text}\n{ruw}\n{uit_tabellen(source_trace)}"
 
 
+def _feiten(tekst: str, trace: list[tuple[str, str]], *, bekend: str, regelingen: set[str] | None) -> list[str]:
+    """De feiten (datums, termijnen, bedragen, tellingen) in `tekst` die `trace` niet draagt."""
+    if not tekst.strip():
+        return []
+    trace_alles = "\n".join(waarden(t) for name, t in trace if t and name not in AFGELEIDE_TOOL_NAMEN)
+    uit_bron = [t for name, t in trace if t and name not in AFGELEIDE_TOOL_NAMEN]
+    return feiten_buiten(tekst, _feitenbron(trace, trace_alles), bekend=bekend,
+                         tellingen=tellingen_uit(uit_bron) if uit_bron else None,
+                         bronnen=[f"{waarden(t)}\n{t}" for t in uit_bron], regelingen=regelingen,
+                         gelezen=len(gelezen_en_gevonden(trace)[0]))
+
+
+def _feiten_met_documenten(answer_text: str, source_trace: list[tuple[str, str]], *, bekend: str,
+                           regelingen: set[str] | None) -> list[str]:
+    """Een feit uit een eigen document draagt alleen een alinea die dat document als vindplaats noemt (besluit gebruiker
+    1 dec 2026, na de review van ADR-019). Elders, in een zin over de wet, toetst de controle tegen de trace zonder
+    documenten: "artikel 9 geeft zes weken" rust niet op een notitie die dat zegt."""
+    if source_trace == (zonder := zonder_documenten(source_trace)):
+        return _feiten(answer_text, source_trace, bekend=bekend, regelingen=regelingen)
+    met_doc, zonder_doc = [], []
+    for alinea in _ALINEA_RE.split(answer_text or ""):
+        noemt = any(e.brontype == "document" for e in externe_verwijzingen(alinea))
+        (met_doc if noemt else zonder_doc).append(alinea)
+    uit = _feiten("\n\n".join(met_doc), source_trace, bekend=bekend, regelingen=regelingen)
+    return uit + [f for f in _feiten("\n\n".join(zonder_doc), zonder, bekend=bekend, regelingen=regelingen)
+                  if f not in uit]
+
+
+_ALINEA_RE = re.compile(r"\n\s*\n")
+
+
 #: De tools waarvan een naam (`naam`, `uitvoer`) een feit uit de api is: een regel of een vastgelegd begrip.
 _NAAMTOOLS = frozenset({"search_regels", "get_regel", "search_begrippen", "get_begrip"})
 
@@ -299,7 +330,6 @@ def check_grounding(answer_text: str, source_trace: list[tuple[str, str]],
     Zonder die tekst het hele bronspoor (`gelezen.gelezen_tekst`)."""
     # De waarden van een contractresultaat, niet zijn JSON-tekst: anders staat een newline in de
     # brontekst er als `\n` en valt een letterlijk citaat over die grens af (`resultaat.waarden`).
-    trace_alles = "\n".join(waarden(t) for name, t in source_trace if t and name not in AFGELEIDE_TOOL_NAMEN)
     # Een eigen document (ADR-019 D4) onderbouwt nooit wat de wet zegt: een BWB-id of Kamerstuk dat alleen in een document
     # staat, is voor de vindplaatsen niet opgehaald. De vindplaatsen van het document zelf (`doc:<id>:p<n>`) wel.
     trace_text = "\n".join(waarden(t) for name, t in zonder_documenten(source_trace)
@@ -345,13 +375,8 @@ def check_grounding(answer_text: str, source_trace: list[tuple[str, str]],
     # `bekend`: wat de jurist zelf schreef (de vraag, het dossier). Een feit dat hij noemt, is geen bewering van Lex.
     # De aantallen uit wat een bron teruggaf. Rust de beurt alleen op afgeleide tools (de annotaties), dan is er geen bron
     # om een aantal tegen te toetsen, en geldt de toets zonder aantallen (een overzicht van annotaties telt per groep).
-    uit_bron = [t for name, t in source_trace if t and name not in AFGELEIDE_TOOL_NAMEN]
-    tellingen = tellingen_uit(uit_bron) if uit_bron else None
-    feiten = [] if overzicht else [f for f in feiten_buiten(answer_text, _feitenbron(source_trace, trace_alles),
-                                                              bekend=bekend, tellingen=tellingen,
-                                                              bronnen=[f"{waarden(t)}\n{t}" for t in uit_bron],
-                                                              regelingen=regelingen,
-                                                              gelezen=len(gelezen_en_gevonden(source_trace)[0]))
+    feiten = [] if overzicht else [f for f in _feiten_met_documenten(answer_text, source_trace, bekend=bekend,
+                                                                       regelingen=regelingen)
                                    if f not in unsupported]
     # Wat het antwoord over een stuk naast de wet zegt, rust op zijn gelezen tekst: een inhoudelijke samenvatting van een
     # stuk dat alleen in een zoekresultaat stond, is een bewering (meting bundel 116, D01). Een vermelding niet: zie hieronder.
