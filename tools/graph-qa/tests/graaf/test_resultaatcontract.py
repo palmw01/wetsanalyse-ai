@@ -57,7 +57,9 @@ ARGS: dict[str, dict] = {
 
 
 # De bronconnectors (ADR-013) lezen niet uit de graaf; hun contract toetst onderaan dezelfde harnas, met een nepbron.
-GRAAFTOOLS = [t["name"] for t in tools.TOOLS if t["name"] not in AFGELEIDE_TOOL_NAMEN | tools.CONNECTOR_TOOLS]
+# Zonder de eigen documenten (ADR-019): die lezen de api met een eigen begroting (getoetst in tests/documenten).
+GRAAFTOOLS = [t["name"] for t in tools.TOOLS
+              if t["name"] not in AFGELEIDE_TOOL_NAMEN | tools.CONNECTOR_TOOLS | tools.DOCUMENT_TOOL_NAMEN]
 # Gerangschikte lijsten: via `vervolg` moet de hele (fake) dataset langskomen.
 PAGINEREND = {"search_wetgeving", "zoek_opbouw", "semantic_search", "verwijst_naar_deze", "zoek_definitie", "list_regelingen",
               "follow_verwijzingen", "referenced_by", "grondslagen", "get_context", "resolve_begrip"}
