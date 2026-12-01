@@ -31,6 +31,7 @@ def normaliseer(tekst: str) -> str:
     """De enige bewerking op de tekstlaag: `\\r\\n` en `\\r` worden `\\n`, NUL valt weg (Postgres-tekst draagt hem
     niet), een losse surrogaat wordt U+FFFD, en daarna NFC."""
     tekst = tekst.replace("\r\n", "\n").replace("\r", "\n").replace("\x00", "")
+    # Als escape: het letterlijke teken U+FFFD in de broncode leest Sonar als een coderingsfout.
     tekst = "".join("�" if 0xD800 <= ord(c) <= 0xDFFF else c for c in tekst)
     return unicodedata.normalize("NFC", tekst)
 
