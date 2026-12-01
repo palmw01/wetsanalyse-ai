@@ -35,7 +35,8 @@ def test_de_quality_gate_is_een_poort():
     assert "sonar" not in RAPPORT
     assert "sonar" in re.search(r"^    needs: \[(.*)\]\s*$", JOBS["poort"], re.M).group(1)
     scan = next(s for s in _stappen(JOB) if "sonarqube-scan-action@" in s)
-    assert "-Dsonar.qualitygate.wait=true" in scan, "zonder wachten is de job groen bij een rode gate"
+    # Op een PR wachten (anders is de job groen bij een rode gate); op master is de gate een meting.
+    assert "-Dsonar.qualitygate.wait=${{ github.event_name == 'pull_request' }}" in scan
     assert "continue-on-error" not in scan
     assert "if: env.SONAR_TOKEN != ''" in scan, "zonder token (fork, Dependabot) slaat de scan zich over"
 
