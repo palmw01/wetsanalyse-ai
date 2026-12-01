@@ -289,3 +289,46 @@ def test_l2_heeft_geen_pool_maar_wel_de_verkeerde_deelvraag():
     assert all("in_pool" not in v["lex"] for v in l2["verschillen"])
     assert all(v.get("plek_voorstel") in (None, "verkeerde_deelvraag") for v in l2["verschillen"])
     assert l2["maten"] == json.loads((METING / "LB-08" / "kaart-l2.json").read_text(encoding="utf-8"))["maten"]
+
+
+# --- als programma (offline: de opname van de casus, geen graaf) --------------------------------------------------------
+
+@pytest.fixture
+def teambestand(tmp_path):
+    s, _ = _set_en_opname()
+    pad = tmp_path / "teamverwachting.json"
+    pad.write_text(json.dumps(_als_team(s)), encoding="utf-8")
+    return pad
+
+
+def test_main_geeft_de_opdracht_en_verwerkt_een_review(kaart, teambestand, tmp_path, capsys):
+    assert rv.main(["opdracht", "--casus", CASUS, "--team", str(teambestand), "--run", "lb-06-proef-r"]) == 0
+    assert "De verschillen" in capsys.readouterr().out
+    review = tmp_path / "review.json"
+    review.write_text(json.dumps(_review(kaart)), encoding="utf-8")
+    assert rv.main(["verwerk", "--casus", CASUS, "--team", str(teambestand), str(review)]) == 0
+    assert json.loads(capsys.readouterr().out)["categorieen"]["status"].startswith("voorstel van de reviewer")
+    fout = _review(kaart)
+    fout["oordelen"] = fout["oordelen"][1:]
+    review.write_text(json.dumps(fout), encoding="utf-8")
+    assert rv.main(["verwerk", "--casus", CASUS, "--team", str(teambestand), str(review)]) == 1
+    assert "geen oordeel" in capsys.readouterr().out
+
+
+def test_een_dossier_zonder_opname_is_een_fout(tmp_path):
+    with pytest.raises(SystemExit, match="--opname"):
+        rv._set_en_opname(CASUS, tmp_path / "set.json", None)
+
+
+def test_een_review_van_een_andere_casus_of_modus(kaart):
+    r = _review(kaart)
+    assert rv.controleer(r, "verschillen", "LB-99", kaart=kaart)[0].startswith("verwacht modus verschillen en casus LB-99")
+    r["oordelen"][0]["categorie"] = "ontbreekt"
+    assert any("hoort niet bij de modus verschillen" in f for f in rv.controleer(r, "verschillen", CASUS, kaart=kaart))
+    r = _review(kaart)
+    r["oordelen"][0]["deelvraag"] += 1
+    r["oordelen"].append(dict(r["oordelen"][1]))
+    r["oordelen"].append({**r["oordelen"][1], "verschil": "V999"})
+    fouten = rv.controleer(r, "verschillen", CASUS, kaart=kaart)
+    assert any("hoort bij" in f for f in fouten) and any("twee oordelen" in f for f in fouten)
+    assert any("V999: geen verschil uit de opdracht" in f for f in fouten)
