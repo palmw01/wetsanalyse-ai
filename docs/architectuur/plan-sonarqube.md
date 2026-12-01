@@ -61,6 +61,67 @@ hoofdsessie bundelt en volgt de uitrol naar acceptatie.
 | **F6** | Azure-bicep: managed identity en clientcertificaten | – | **geparkeerd** (besluit gebruiker 26 nov 2026): de Azure-inrichting blijft ongewijzigd, want de gebruiker kan er zelf niet bij. De bevindingen blijven open en tellen niet mee voor F7 |
 | **F7** | de quality gate als verplichte check in `poort` | – | **gedaan** (1 dec 2026, besluit gebruiker): de job `sonar` wacht op de gate (`sonar.qualitygate.wait`) en `poort` wacht op `sonar`. De gate toetst nieuwe code, dus het ene open issue van daarvoor houdt niets tegen. De gate blijft *Sonar way*, met ≥ 80% dekking op nieuwe code (besluit gebruiker 1 dec 2026); de browserregressie telt niet mee voor dekking, dus een wijziging aan de UI krijgt een vitest-test |
 
+## Fase 2: de kwaliteit omhoog (vanaf 1 dec 2026)
+
+Prioriteit 1 (besluit gebruiker 1 dec 2026: "dit moet beter"). De eerste volledige scan van master liet de rest zien
+die de automatische analyse niet kon meten.
+
+### Stand (1 dec 2026, master `f2be50b9`)
+
+| meting | stand | doel |
+|---|---|---|
+| quality gate master | rood: 73,8% dekking op nieuwe code (< 80%) | groen |
+| dekking | **71,1%** (17.490 van 82.708 regels ongedekt) | **≥ 85%** |
+| open issues | **52** | **0**, op aantoonbaar niet-toepasselijke na (met reden) |
+| duplicatie | 0,2% | < 3% (gehaald) |
+
+**Waar de ongedekte regels zitten.** Meer dan de helft zit in één map:
+
+| map | dekking | ongedekt | waarom |
+|---|---|---|---|
+| `frontend/components` | 0,9% | **10.361** | de componenten (213 `.tsx`) draaien alleen in de browserregressie (51 Playwright-scripts), en die meet geen dekking. vitest test alleen `*.test.ts` in de node-omgeving |
+| `tools/graph-qa/eval` | 65,6% | 2.520 | meetharnas; deels eenmalige meetscripts |
+| `tools/graph-qa/agent` | 94,6% | 1.586 | – |
+| `api/app` | 95,1% | 921 | – |
+| `frontend/lib` | 87,5% | 593 | – |
+| `tools/graph-qa/scripts` | 75,8% | 295 | generatoren |
+| `tools/wetsanalyse-acceptatie-mcp` | 84,8% | 229 | – |
+| `scripts` | 65,9% | 198 | poortgereedschap |
+
+**De issues.** 10 Trivy-kwetsbaarheden in de admin-MCP (opgelost in palmw01/wetsanalyse-ai#1995), 38× ruff `C901`
+(complexiteit > 15: 25 in `agent/`, 10 in `eval/`, 3 in scripts), 2× `F401` (ongebruikte import), 1× `F811`
+(`api/app/diagram.py`) en 1× `S8786` (regex met backtracking, `jas_pipeline/relaties.py:930`).
+
+**De gate op master.** "Nieuwe code" telt sinds de vorige versie (`v1.18.1`), dus ook de week werk van vóór de
+dekkingsmeting. Op een PR toetst de gate alleen de wijziging, en daar houdt hij tegen; op master is hij sinds
+palmw01/wetsanalyse-ai#1994 een meting.
+
+### Stappen
+
+Elke stap is een eigen PR door de volledige poort en de gate. Stappen zonder gedeelde bestanden lopen parallel, elk in
+een eigen sessie.
+
+| stap | wat | opbrengst | risico voor Lex | hoe het veilig blijft |
+|---|---|---|---|---|
+| **G1** | de kleine issues: `F401` ×2, `F811`; #1994 en #1995 mergen | −13 issues | geen | de suites |
+| **G2** | **dekking van de browserregressie meten**: een preload (`NODE_OPTIONS=--import`) die `chromium.launch` van Playwright omhult en per pagina de V8-dekking verzamelt, omgezet met de sourcemaps van `next dev` naar LCOV van `frontend/**` (bv. `monocart-coverage-reports`), per shard bewaard en samengevoegd door `scripts/sonar_dekking.py`. De 51 testscripts veranderen niet | dekking ~71% → **~85%** (schatting: 70% van de componenten geraakt) | geen (alleen meten) | de browserregressie blijft zoals hij is; zonder de vlag meet niets |
+| **G3** | de componenten die de browserregressie niet raakt (na G2 zichtbaar; nu op 0%: `admin`, `aanpassingen`, `instellingen`, `account`, `auth`, `rondleiding`): componenttests met vitest, `happy-dom` en `@testing-library/react` (staan al in de devDependencies) voor `*.test.tsx` | richting **≥ 85%** op `frontend` | laag | tests voegen alleen toe |
+| **G4** | complexiteit in `tools/graph-qa/agent/` (25× `C901`) en de regex `S8786`, in kleine stapels per module (jas_pipeline, nodes, tools, beurt/kaart) | −26 issues | **hoog**: dit is het gedrag van Lex | per functie eerst een karakteriseringstest; alleen extract-function, geen gedragswijziging; bij `jas_pipeline` daarna de annotatie-eval (ADR-001, ADR-010) |
+| **G5** | `tools/graph-qa/eval`, `tools/graph-qa/scripts`, `api/scripts` en `scripts/`: de complexiteit (13× `C901`) en de dekking | −13 issues, dekking eval 66% → ≥ 80% | laag (meetgereedschap) | tests op de rekenregels; de bevroren meetscripts in `docs/architectuur/metingen/` blijven buiten |
+| **G6** | de gate op master groen: na G1–G5 een release `v*`, waarmee "nieuwe code" opnieuw begint; daarna houdt de gate op elke PR ≥ 80% vast | gate master groen | – | – |
+
+**Parallel.** G2 (frontend-meting, `poort.yml`, `scripts/sonar_dekking.py`), G4 (`tools/graph-qa/agent/`) en G5
+(`eval/`, scripts) raken elkaar niet. G3 volgt op G2, omdat pas dan zichtbaar is welke componenten echt ongedekt zijn.
+G1 is klein en gaat eerst.
+
+**Besluiten die nog open staan** (de hoofdsessie legt ze voor):
+
+- G5: eenmalige meetscripts in `eval/` (bv. `*_meting.py`) testen of uitsluiten van de dekking
+  (`sonar.coverage.exclusions`, met reden). Voorstel: testen wat herbruikbaar is, uitsluiten wat bewijs van één meting
+  is.
+- G2: als de sourcemaps van `next dev` (Turbopack) de componenten niet betrouwbaar terugleggen, een geïnstrumenteerde
+  build (istanbul) in de browserregressie. Dat kost CI-tijd.
+
 ## Regels
 
 - **Een fix is generiek.** Eén mechanisme voor een groep, geen uitzondering per bestand.
