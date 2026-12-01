@@ -142,6 +142,13 @@ Interpretaties die nog niet in uitvoeringsbeleid staan, signaleer je (M01 stap 5
 bedrag, een vervaldag die op een dag valt die in de volgende maand niet bestaat, of het tijdvak waarin een drempel
 geldt. Kies niet stil.
 
+Zeg bij ontbrekend uitvoeringsbeleid welke vorm het nodig heeft, voor zover je dat kunt zien (M01 h.5 §5.5.3). Er zijn
+twee soorten: een **beleidsregel** in de zin van de Awb (art. 1:3 lid 4), vastgesteld en bekendgemaakt door het
+bestuursorgaan, en een **intern beleidsdocument** van de uitvoeringsorganisatie zonder die status. Een
+**werkinstructie** gaat vooral over de bedrijfsvoering en is geen uitvoeringsbeleid, al zit er soms een inhoudelijke
+keuze in. Een keuze die alleen in de documentatie of de code van een bestaand systeem staat, is nog geen vastgesteld
+beleid: signaleer haar ook. De vorm kiest het beleid, niet jij.
+
 Ook een interpretatiekeuze kun je signaleren. Je kiest dan een lezing, zodat de analyse verder kan, en zegt aan wie de
 keuze gaat. Het **beleid** legt haar vast in een beleidsregel. De **wetgever** past de wet aan, bijvoorbeeld als twee
 termen hetzelfde betekenen of één term twee dingen (M02 §3.5.2a en §3.7). Ontbrekend uitvoeringsbeleid gaat altijd naar

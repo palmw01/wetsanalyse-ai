@@ -31,7 +31,7 @@ Een akte is één stap, zoals een akte in een toneelstuk (geen notariële akte):
 | Deel | Wat erin staat |
 |---|---|
 | Begintoestand | De rechtsbetrekkingen en juridisch relevante feiten die vóór de gebeurtenis gelden (mag leeg zijn) |
-| Rechtsfeit | De handeling, gebeurtenis of het tijdsverloop dat de toestand verandert |
+| Rechtsfeit | De handeling, gebeurtenis of het tijdsverloop dat de toestand verandert, met de soort (zie [classificaties](classificaties.md)) |
 | Rechtsgevolgen | Wat daardoor ontstaat, wijzigt of eindigt |
 | Eindtoestand | De begintoestand plus de rechtsgevolgen |
 
