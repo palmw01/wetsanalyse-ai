@@ -62,7 +62,7 @@ def test_de_trivy_scan_is_een_rapport_en_komt_voor_de_omzetting():
 
 def test_sonar_draait_na_alle_testjobs_ook_op_master():
     nodig = {n.strip() for n in re.search(r"^    needs: \[(.*)\]\s*$", JOB, re.M).group(1).split(",")}
-    assert nodig == {"raakt", "kruistests", "mcp-tools", "frontend", "graph-qa", "api", "bwb-import"}
+    assert nodig == {"raakt", "kruistests", "mcp-tools", "frontend", "frontend-browser", "graph-qa", "api", "bwb-import"}
     kop = TEKST.partition("\njobs:\n")[0]
     assert re.search(r"^  push:\n    branches: \[master\]", kop, re.M), "master krijgt anders geen volledige meting"
     assert 'github.event_name }}" = push' in JOBS["raakt"], "op een push draaien alle suites"
@@ -90,6 +90,30 @@ def test_elk_onderdeel_bewaart_zijn_meting_waar_het_script_zoekt():
             assert (WORTEL / map_).name == f"wetsanalyse-{naam}", naam
             assert "--test-reporter-destination=lcov.info" in (WORTEL / map_ / "package.json").read_text(encoding="utf-8")
     assert '"lcovonly"' in (WORTEL / "frontend" / "vitest.config.ts").read_text(encoding="utf-8")
+
+
+def test_de_browserregressie_meet_zijn_dekking_per_shard():
+    """Plan SonarQube G2: de preload meet in elke shard, de LCOV gaat als eigen artefact mee, en het script voegt hem bij
+    de frontend. Een stap die de dekking maakt of bewaart mag nooit de shard laten falen."""
+    job = JOBS["frontend-browser"]
+    stappen = _stappen(job)
+    test = next(s for s in stappen if "browsertests.mjs" in s)
+    assert 'BROWSERDEKKING=/tmp/browserdekking NODE_OPTIONS="--import $GITHUB_WORKSPACE/scripts/browserdekking.mjs"' in test
+    assert "npm run dev" in test.split("BROWSERDEKKING=")[0], "next dev zelf draait zonder de preload"
+    lcov = next(s for s in stappen if "browserdekking.mjs lcov" in s)
+    assert '/tmp/browserdekking "$GITHUB_WORKSPACE/dekking/frontend-browser/lcov-${{ matrix.shard }}.info"' in lcov
+    upload = next(s for s in stappen if "name: dekking-frontend-browser-${{ matrix.shard }}" in s)
+    assert re.search(r"^          path: dekking$", upload, re.M)
+    for stap in (lcov, upload):
+        assert "if: always()" in stap and "continue-on-error: true" in stap
+    assert stappen.index(test) < stappen.index(lcov) < stappen.index(upload)
+    assert sonar_dekking.LCOV_ERBIJ == {"frontend": ("frontend-browser",)}
+    # De preload zelf telt mee in Sonar (scripts/ staat niet in de uitsluitingen): zijn test draait in vitest.
+    vitest = (WORTEL / "frontend" / "vitest.config.ts").read_text(encoding="utf-8")
+    assert '"../scripts/browserdekking.mjs"' in vitest and "allowExternal: true" in vitest
+    assert (WORTEL / "frontend" / "lib" / "browserdekking.test.ts").is_file()
+    pakket = (WORTEL / "frontend" / "package.json").read_text(encoding="utf-8")
+    assert re.search(r'"monocart-coverage-reports": "\d+\.\d+\.\d+"', pakket), "gepind, zonder ^ of ~"
 
 
 def test_de_rapporten_gaan_absoluut_mee_als_scannerargumenten():
@@ -166,6 +190,38 @@ def test_lcov_paden_absoluut():
     assert re.findall(r"^SF:(.*)$", uit, re.M) == [
         "/repo/frontend/lib/a.ts", "/repo/frontend/lib/b.ts", "/repo/frontend/src/c.ts", "/elders/d.ts"]
     assert "DA:1,1" in uit
+
+
+def test_lcov_samenvoegen_telt_per_bestand_en_regel_op():
+    a = "TN:\nSF:/r/a.ts\nFN:1,f\nFNDA:0,f\nBRDA:2,0,0,-\nBRDA:2,0,1,1\nDA:1,0\nDA:2,3\nend_of_record\n"
+    b = ("TN:\nSF:/r/a.ts\nFN:1,f\nFNDA:2,f\nBRDA:2,0,0,4\nBRDA:2,0,1,-\nDA:1,1\nDA:3,0\nend_of_record\n"
+         "SF:/r/b.ts\nDA:1,1\nend_of_record\nDA:9,9\n")
+    uit = sonar_dekking.voeg_lcov_samen([a, b])
+    a_rec, b_rec = uit.split("end_of_record\n")[:2]
+    assert re.findall(r"^DA:.*$", a_rec, re.M) == ["DA:1,1", "DA:2,3", "DA:3,0"]
+    assert "LF:3" in a_rec and "LH:2" in a_rec
+    assert re.findall(r"^BRDA:.*$", a_rec, re.M) == ["BRDA:2,0,0,4", "BRDA:2,0,1,1"]
+    assert "BRF:2" in a_rec and "BRH:2" in a_rec
+    assert "FNDA:2,f" in a_rec and "FNF:1" in a_rec and "FNH:1" in a_rec
+    assert "SF:/r/b.ts" in b_rec and "DA:9" not in uit, "een regel buiten een record telt niet"
+    assert "BRDA:1,0,0,2" in sonar_dekking.voeg_lcov_samen(["SF:x\nBRDA:1,0,0,1\n", "SF:x\nBRDA:1,0,0,1\n"])
+
+
+def test_de_frontend_neemt_de_shards_van_de_browserregressie_mee(tmp_path, monkeypatch):
+    monkeypatch.setattr(sonar_dekking, "WORTEL", WORTEL_CI)
+    (tmp_path / "frontend").mkdir()
+    (tmp_path / "frontend" / "lcov.info").write_text("SF:/repo/frontend/lib/a.ts\nDA:1,0\nend_of_record\n", encoding="utf-8")
+    (tmp_path / "frontend-browser").mkdir()
+    for n, hits in ((1, 0), (2, 5)):
+        (tmp_path / "frontend-browser" / f"lcov-{n}.info").write_text(
+            f"SF:lib/a.ts\nDA:1,{hits}\nend_of_record\nSF:components/K.tsx\nDA:4,1\nend_of_record\n", encoding="utf-8")
+    tekst = sonar_dekking.lcov_rapport("frontend", "frontend", tmp_path, tmp_path).read_text(encoding="utf-8")
+    assert re.findall(r"^SF:(.*)$", tekst, re.M) == ["/repo/frontend/lib/a.ts", "/repo/frontend/components/K.tsx"]
+    assert "DA:1,5" in tekst and "DA:4,2" in tekst
+    # Alleen de browserregressie (de PR raakte vitest niet, of die job faalde): ook dan een rapport.
+    (tmp_path / "frontend" / "lcov.info").unlink()
+    alleen = sonar_dekking.lcov_rapport("frontend", "frontend", tmp_path, tmp_path).read_text(encoding="utf-8")
+    assert "SF:/repo/frontend/components/K.tsx" in alleen
 
 
 # ── de omzetting, met een nagebootste coverage en ruff ──────────────────────────────────────────────────────────────
