@@ -34,6 +34,8 @@ from .models import Source
 from bronmodel.connectors import CONNECTORS, leestools, van_id
 from bronmodel.extern import externe_verwijzingen, externe_vindplaats
 
+from .documenten import citaat_buiten_pagina, gelezen_pagina_ids, zonder_documenten
+
 from .provenance import _BWB_RE, citations_in, first_bwb, noemt_regeling
 from .resultaat import is_contract, waarden, waarden_lijst
 from .tools.begrip_tools import AFGELEIDE_TOOL_NAMEN
@@ -297,12 +299,18 @@ def check_grounding(answer_text: str, source_trace: list[tuple[str, str]],
     Zonder die tekst het hele bronspoor (`gelezen.gelezen_tekst`)."""
     # De waarden van een contractresultaat, niet zijn JSON-tekst: anders staat een newline in de
     # brontekst er als `\n` en valt een letterlijk citaat over die grens af (`resultaat.waarden`).
-    trace_text = "\n".join(waarden(t) for name, t in source_trace if t and name not in AFGELEIDE_TOOL_NAMEN)
+    trace_alles = "\n".join(waarden(t) for name, t in source_trace if t and name not in AFGELEIDE_TOOL_NAMEN)
+    # Een eigen document (ADR-019 D4) onderbouwt nooit wat de wet zegt: een BWB-id of Kamerstuk dat alleen in een document
+    # staat, is voor de vindplaatsen niet opgehaald. De vindplaatsen van het document zelf (`doc:<id>:p<n>`) wel.
+    trace_text = "\n".join(waarden(t) for name, t in zonder_documenten(source_trace)
+                           if t and name not in AFGELEIDE_TOOL_NAMEN)
     # Exacte BWB-id's uit de trace (woordgrens via _BWB_RE), zodat een gehallucineerde prefix-id
     # (bv. BWBR0001 t.o.v. het opgehaalde BWBR00012345) niet vals als gegrond geldt.
     trace_bwbs = set(_BWB_RE.findall(trace_text))
-    # Een externe bron (ADR-013) op zijn canonieke id: `celex:` en `CELEX:`, een ELI over http of https.
-    trace_extern = {e.id for e in externe_verwijzingen(trace_text)}
+    # Een externe bron (ADR-013) op zijn canonieke id: `celex:` en `CELEX:`, een ELI over http of https. Een document-id
+    # alleen als een documenttool die pagina opleverde: een id dat Lex verzint of dat bij een ander hoort, is ongegrond.
+    trace_extern = ({e.id for e in externe_verwijzingen(trace_text) if e.brontype != "document"}
+                    | gelezen_pagina_ids(source_trace))
     cited = citations_in(answer_text)
     unsupported = _niet_in_trace(cited, trace_text, trace_bwbs, trace_extern)
 
@@ -317,6 +325,12 @@ def check_grounding(answer_text: str, source_trace: list[tuple[str, str]],
         c for c in citaten
         if "\\" not in c and not komt_letterlijk_voor(citaatcorpus, c) and _normaal(c) not in namen
     ]
+    # Een citaat uit een eigen document staat letterlijk op de pagina die de alinea noemt (ADR-019 D4); een citaat dat
+    # alleen in een document staat en geen vindplaats van die pagina draagt, lijkt wettekst en is ongegrond.
+    niet_letterlijk += [c for c in citaat_buiten_pagina(answer_text, citaten, source_trace,
+                                                        citaat_corpus(zonder_documenten(source_trace)),
+                                                        komt_letterlijk_voor)
+                        if c not in niet_letterlijk and "\\" not in c and _normaal(c) not in namen]
 
     if overzicht:
         # Elke genoemde bepaling is getoetst tegen het overzicht: wat erin staat is gecontroleerd en
@@ -333,7 +347,7 @@ def check_grounding(answer_text: str, source_trace: list[tuple[str, str]],
     # om een aantal tegen te toetsen, en geldt de toets zonder aantallen (een overzicht van annotaties telt per groep).
     uit_bron = [t for name, t in source_trace if t and name not in AFGELEIDE_TOOL_NAMEN]
     tellingen = tellingen_uit(uit_bron) if uit_bron else None
-    feiten = [] if overzicht else [f for f in feiten_buiten(answer_text, _feitenbron(source_trace, trace_text),
+    feiten = [] if overzicht else [f for f in feiten_buiten(answer_text, _feitenbron(source_trace, trace_alles),
                                                               bekend=bekend, tellingen=tellingen,
                                                               bronnen=[f"{waarden(t)}\n{t}" for t in uit_bron],
                                                               regelingen=regelingen,
@@ -454,6 +468,12 @@ def genoemd_extern(tekst: str) -> set[str]:
     return {e.id for e in externe_verwijzingen(tekst or "")} | {i for _, i in genoemde_stukken(tekst or "")}
 
 
+def _genoemd(s: Source, genoemd: set[str]) -> bool:
+    """Noemt het antwoord deze bron? Een pagina van een eigen document ook als het het document als geheel noemt
+    (`doc:<id>`, ADR-019)."""
+    return s.uri in genoemd or (s.brontype == "document" and s.uri.split(":p", 1)[0] in genoemd)
+
+
 def curate_sources(sources: list[Source], answer_text: str) -> list[Source]:
     """Beperk de bronnenlijst tot wat het antwoord aanhaalt.
 
@@ -479,7 +499,7 @@ def curate_sources(sources: list[Source], answer_text: str) -> list[Source]:
     # Een externe bron (ADR-013) blijft staan als het antwoord haar id noemt; zonder id volgt ze de regel
     # van de regelingen: onbesproken, dus weg zodra het antwoord wél regelingen noemt.
     genoemd = genoemd_extern(answer_text)
-    extern = [s for s in sources if s.brontype not in (None, "wettekst") and s.uri in genoemd]
+    extern = [s for s in sources if s.brontype not in (None, "wettekst") and _genoemd(s, genoemd)]
     # Exacte BWB-id-match (woordgrens) i.p.v. substring, zodat een genoemde prefix-id geen bron van
     # een langere regeling meesleept.
     kept = [s for s in sources if (m := _BWB_RE.search(s.uri)) and m.group(0) in bwbs]
@@ -547,7 +567,10 @@ def alleen_gelezen_extern(sources: list[Source], trace: list[tuple[str, str]], a
             or (s.uri in gevraagd | geciteerd and s.uri in stukken)
             # Wettekst van overheid.nl (`wettekst_live`) is wettekst, geen stuk naast de wet: gelezen is genoeg. Haar id
             # (`bwbt:…`) staat nooit in lopende tekst, dus de jurist zag "Klaar · 0 bronnen" (meting 11 nov 2026, W07/W12/W15).
-            or (s.brontype == "wettekst_live" and s.uri in stukken)]
+            or (s.brontype == "wettekst_live" and s.uri in stukken)
+            # Een pagina van een eigen document (ADR-019): alleen als het antwoord haar (of het document) noemt. Ze komt
+            # alleen uit een documenttool (`provenance.document_bronnen`), dus genoemd is genoeg.
+            or (s.brontype == "document" and _genoemd(s, genoemd))]
 
 
 #: Een zoektool waarvan het resultaat de tekst zelf is, met vindplaats: een wettelijke definitie.

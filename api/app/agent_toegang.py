@@ -21,6 +21,11 @@ TOEGESTAAN: frozenset[tuple[str, str]] = frozenset({
     ("GET", "/v1/connectors"),
     ("GET", "/v1/delegaties"),
     ("GET", "/v1/delegaties/{}"),
+    # Eigen documenten (ADR-019 fase 2): de bijlagen van het gesprek, de tekst per pagina en zoeken. Per gebruiker gescopet
+    # met de X-User-Id van de beurt; uploaden, koppelen en verwijderen doet alleen de gebruiker.
+    ("GET", "/v1/documenten"),
+    ("GET", "/v1/documenten/zoek"),
+    ("GET", "/v1/documenten/{}/paginas"),
     ("GET", "/v1/modelkeuzes"),
     ("GET", "/v1/regels"),
     ("GET", "/v1/werkgebieden/{}/regels/{}"),

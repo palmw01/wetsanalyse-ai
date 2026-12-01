@@ -1,0 +1,312 @@
+// Eigen documenten (ADR-019, fase 3): de rekenkern van de werkplek. Wat de api (`api/app/documenten.py`) stuurt, lezen
+// we hier streng in; de upload, de chips, het paneel en de beheertab rekenen alleen met wat hier staat.
+//
+// Een document is **nooit wettekst** (D4): het heeft een eigen vindplaats `doc:<id>:p<n>` met offsets in Unicode-
+// codepoints binnen die pagina, een eigen groep in de bronnenlijst en een eigen paneel.
+
+import type { Bron } from "./types";
+import { pathSegment } from "./url";
+
+/** Het origineel van een eigen document: pdf.js leest het in het paneel, en een link downloadt het. */
+export const documentBestandUrl = (id: string): string => `/api/documenten/${pathSegment(id)}/bestand`;
+
+export type DocumentStatus = "ontvangen" | "controle" | "verwerken" | "klaar" | "geweigerd" | "verwijderd";
+const STATUSSEN: readonly DocumentStatus[] = ["ontvangen", "controle", "verwerken", "klaar", "geweigerd", "verwijderd"];
+
+/** Eén document zoals de api het toont: metadata, nooit de inhoud (K9). */
+export interface EigenDocument {
+  id: string;
+  eigenaar: string;
+  titel: string;
+  bestandsnaam: string;
+  grootte: number;
+  paginas: number | null;
+  tokens_geschat: number | null;
+  status: DocumentStatus;
+  weigerreden: string | null;
+  geupload_op: string | null;
+  laatst_gebruikt_op: string | null;
+  verloopt_op: string | null;
+  verwijderd_op: string | null;
+  verwijderd_door: string | null;
+  /** De gesprekken waaraan het hangt (ids). */
+  gesprekken: string[];
+  /** Een upload die een bestaand document trof (200 in plaats van 202). */
+  bestond?: boolean;
+}
+
+/** De limieten en de bewaartermijn (D6, D8), zoals de beheerder ze zette. */
+export interface DocumentBeleid {
+  max_mb: number;
+  max_paginas: number;
+  max_per_gesprek: number;
+  max_per_gebruiker: number;
+  max_mb_per_gebruiker: number;
+  bewaardagen: number;
+}
+export const BELEID_SLEUTELS: readonly (keyof DocumentBeleid)[] = [
+  "max_mb", "max_paginas", "max_per_gesprek", "max_per_gebruiker", "max_mb_per_gebruiker", "bewaardagen",
+];
+
+export interface DocumentStand {
+  aan: boolean;
+  formaten: string[];
+  beleid: DocumentBeleid | null;
+}
+
+/** Wat de werkplek doet als de stand niet te lezen is: alsof de functie uit staat (geen paperclip, geen tab). */
+export const DOCUMENTEN_UIT: DocumentStand = { aan: false, formaten: [], beleid: null };
+
+/** De vaste melding bij het uploaden (D8). */
+export const UPLOAD_MELDING = "Upload geen documenten met persoonsgegevens of vertrouwelijke casusinformatie.";
+
+const PDF = "application/pdf";
+
+function isRecord(x: unknown): x is Record<string, unknown> {
+  return typeof x === "object" && x !== null && !Array.isArray(x);
+}
+const tekst = (x: unknown): string => (typeof x === "string" ? x : "");
+const ofNull = (x: unknown): string | null => (typeof x === "string" && x ? x : null);
+const getal = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) ? x : null);
+
+function parseBeleid(x: unknown): DocumentBeleid | null {
+  if (!isRecord(x)) return null;
+  const uit: Partial<DocumentBeleid> = {};
+  for (const k of BELEID_SLEUTELS) {
+    const w = getal(x[k]);
+    if (w === null) return null;
+    uit[k] = w;
+  }
+  return uit as DocumentBeleid;
+}
+
+export function parseDocumentStand(x: unknown): DocumentStand {
+  if (!isRecord(x) || x.aan !== true) return DOCUMENTEN_UIT;
+  const formaten = Array.isArray(x.formaten) ? x.formaten.filter((f): f is string => typeof f === "string") : [PDF];
+  return { aan: true, formaten: formaten.length ? formaten : [PDF], beleid: parseBeleid(x.beleid) };
+}
+
+export function parseDocument(x: unknown): EigenDocument | null {
+  if (!isRecord(x) || typeof x.id !== "string" || !x.id) return null;
+  const status = STATUSSEN.find((s) => s === x.status);
+  if (!status) return null;
+  return {
+    id: x.id, eigenaar: tekst(x.eigenaar), titel: tekst(x.titel) || tekst(x.bestandsnaam), bestandsnaam: tekst(x.bestandsnaam),
+    grootte: getal(x.grootte) ?? 0, paginas: getal(x.paginas), tokens_geschat: getal(x.tokens_geschat), status,
+    weigerreden: ofNull(x.weigerreden), geupload_op: ofNull(x.geupload_op), laatst_gebruikt_op: ofNull(x.laatst_gebruikt_op),
+    verloopt_op: ofNull(x.verloopt_op), verwijderd_op: ofNull(x.verwijderd_op), verwijderd_door: ofNull(x.verwijderd_door),
+    gesprekken: Array.isArray(x.gesprekken) ? x.gesprekken.filter((g): g is string => typeof g === "string") : [],
+    ...(x.bestond === true ? { bestond: true } : {}),
+  };
+}
+
+export function parseDocumenten(x: unknown): EigenDocument[] {
+  return Array.isArray(x) ? x.flatMap((d) => parseDocument(d) ?? []) : [];
+}
+
+// --- de beheertab (K9: alleen metadata) ---------------------------------------------------------------------------
+
+export interface DocumentSom { eigenaar: string; aantal: number; grootte: number }
+export interface DocumentBeheer { documenten: EigenDocument[]; per_eigenaar: DocumentSom[] }
+export interface DocumentAuditRegel {
+  id: number;
+  document_id: string | null;
+  eigenaar: string | null;
+  actie: string;
+  actor: string;
+  rol: string;
+  reden: string | null;
+  tijdstip: string | null;
+}
+export interface DocumentInstellingen { beleid: DocumentBeleid; standaard: DocumentBeleid | null; maximum: DocumentBeleid | null }
+
+export function parseDocumentBeheer(x: unknown): DocumentBeheer {
+  if (!isRecord(x)) return { documenten: [], per_eigenaar: [] };
+  const per = Array.isArray(x.per_eigenaar) ? x.per_eigenaar.flatMap((s): DocumentSom[] => (isRecord(s) && typeof s.eigenaar === "string"
+    ? [{ eigenaar: s.eigenaar, aantal: getal(s.aantal) ?? 0, grootte: getal(s.grootte) ?? 0 }] : [])) : [];
+  return { documenten: parseDocumenten(x.documenten), per_eigenaar: per };
+}
+
+export function parseDocumentAudit(x: unknown): DocumentAuditRegel[] {
+  if (!Array.isArray(x)) return [];
+  return x.flatMap((r): DocumentAuditRegel[] => (isRecord(r) && typeof r.actie === "string" ? [{
+    id: getal(r.id) ?? 0, document_id: ofNull(r.document_id), eigenaar: ofNull(r.eigenaar), actie: r.actie,
+    actor: tekst(r.actor), rol: tekst(r.rol), reden: ofNull(r.reden), tijdstip: ofNull(r.tijdstip),
+  }] : []));
+}
+
+export function parseDocumentInstellingen(x: unknown): DocumentInstellingen | null {
+  if (!isRecord(x)) return null;
+  const beleid = parseBeleid(x.beleid);
+  return beleid ? { beleid, standaard: parseBeleid(x.standaard), maximum: parseBeleid(x.maximum) } : null;
+}
+
+/** De namen van de instellingen in de beheertab. */
+export const BELEID_LABEL: Record<keyof DocumentBeleid, { label: string; eenheid: string }> = {
+  max_mb: { label: "Grootte per document", eenheid: "MB" },
+  max_paginas: { label: "Pagina's per document", eenheid: "pagina's" },
+  max_per_gesprek: { label: "Documenten per gesprek", eenheid: "documenten" },
+  max_per_gebruiker: { label: "Documenten per gebruiker", eenheid: "documenten" },
+  max_mb_per_gebruiker: { label: "Omvang per gebruiker", eenheid: "MB" },
+  bewaardagen: { label: "Bewaartermijn na het laatste gebruik", eenheid: "dagen" },
+};
+
+/** De wijzigingen ten opzichte van wat er stond, of een fout als een waarde geen geheel getal binnen 1 en het maximum is. */
+export function beleidWijziging(oud: DocumentBeleid, invoer: Record<keyof DocumentBeleid, string>, maximum: DocumentBeleid | null):
+  { wijziging: Partial<DocumentBeleid>; fout?: string } {
+  const wijziging: Partial<DocumentBeleid> = {};
+  for (const k of BELEID_SLEUTELS) {
+    const ruw = invoer[k].trim();
+    if (!/^\d+$/.test(ruw)) return { wijziging: {}, fout: `${BELEID_LABEL[k].label}: vul een heel getal in.` };
+    const w = Number(ruw);
+    const max = maximum?.[k];
+    if (w < 1 || (max !== undefined && w > max)) {
+      return { wijziging: {}, fout: `${BELEID_LABEL[k].label}: kies een waarde tussen 1 en ${max ?? "het maximum"}.` };
+    }
+    if (w !== oud[k]) wijziging[k] = w;
+  }
+  return { wijziging };
+}
+
+// --- de upload en de chips ----------------------------------------------------------------------------------------
+
+/** Waar een bijlage staat: de client is nog aan het uploaden, de api verwerkt (status), of het ging mis. */
+export type BijlageFase = "uploaden" | DocumentStatus | "fout";
+
+export const FASE_LABEL: Record<BijlageFase, string> = {
+  uploaden: "Uploaden", ontvangen: "Ontvangen", controle: "Controleren", verwerken: "Verwerken", klaar: "Klaar",
+  geweigerd: "Geweigerd", verwijderd: "Verwijderd", fout: "Niet toegevoegd",
+};
+
+export function faseToon(fase: BijlageFase): "groen" | "geel" | "rood" | "neutraal" {
+  if (fase === "klaar") return "groen";
+  if (fase === "geweigerd" || fase === "fout") return "rood";
+  if (fase === "verwijderd") return "neutraal";
+  return "geel";
+}
+
+/** Loopt de verwerking nog (dan peilt de werkplek de status)? */
+export function loopt(fase: BijlageFase): boolean {
+  return fase === "uploaden" || fase === "ontvangen" || fase === "controle" || fase === "verwerken";
+}
+
+/** "2,4 MB", "820 kB", "312 bytes". */
+export function grootteTekst(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toLocaleString("nl-NL", { maximumFractionDigits: 1 })} MB`;
+  if (bytes >= 1024) return `${Math.round(bytes / 1024)} kB`;
+  return `${bytes} bytes`;
+}
+
+/** Een PDF volgens wat de browser weet: het type, of bij een leeg type de extensie. */
+export function isPdf(bestand: { name: string; type: string }): boolean {
+  return bestand.type === PDF || (!bestand.type && /\.pdf$/i.test(bestand.name));
+}
+
+/** De toets vooraf: alleen PDF en niet groter dan de grens. De api beslist; dit spaart alleen een vergeefse upload.
+ *  Geeft de reden, of `null` als het bestand door mag. */
+export function toetsBestand(bestand: { name: string; type: string; size: number }, beleid: DocumentBeleid | null): string | null {
+  if (!isPdf(bestand)) return "Alleen PDF-bestanden kunnen erbij.";
+  if (bestand.size === 0) return "Het bestand is leeg.";
+  if (beleid && bestand.size > beleid.max_mb * 1024 * 1024) return `Het bestand is groter dan ${beleid.max_mb} MB.`;
+  return null;
+}
+
+/** De leesbare reden van een mislukte upload of koppeling; de melding van de api gaat voor. */
+export function uploadFoutTekst(e: { status?: number; detail?: string } | null | undefined): string {
+  const detail = e?.detail?.trim();
+  if (detail && !detail.startsWith("{") && !/^HTTP \d+$/.test(detail)) return detail;
+  switch (e?.status) {
+    case 413: return "Het bestand is te groot.";
+    case 415: return "Alleen PDF-bestanden kunnen erbij.";
+    case 409: return "Je zit aan de grens van het aantal documenten.";
+    case 404: return "Eigen documenten staan hier niet aan.";
+    default: return "Het document kon niet worden toegevoegd.";
+  }
+}
+
+// --- de vindplaats en de bron in een antwoord ---------------------------------------------------------------------
+
+/** `doc:<uuid>:p<n>` (D4). Streng: alleen deze vorm met een uuid, zodat het model geen document kan "verzinnen". */
+const VINDPLAATS = /^doc:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):p([1-9]\d{0,5})$/i;
+
+export interface DocVindplaats { id: string; pagina: number }
+
+export function parseDocVindplaats(s: string | null | undefined): DocVindplaats | null {
+  const m = (s ?? "").trim().match(VINDPLAATS);
+  return m ? { id: m[1].toLowerCase(), pagina: Number(m[2]) } : null;
+}
+
+export const docVindplaats = (v: DocVindplaats): string => `doc:${v.id}:p${v.pagina}`;
+
+/** Een bron uit een eigen document: brontype `document` of een `doc:`-vindplaats. */
+export function isDocumentBron(b: Pick<Bron, "brontype" | "uri">): boolean {
+  return b.brontype === "document" || parseDocVindplaats(b.uri) !== null;
+}
+
+/** Wat het paneel nodig heeft om een documentbron te openen: welk document, welke pagina en de passage. */
+export interface DocumentPlek extends DocVindplaats {
+  titel: string;
+  /** De offsets in codepoints binnen de paginatekst; samen of geen van beide. */
+  start?: number;
+  eind?: number;
+}
+
+/** De plek van een documentbron, of `null` als de vindplaats niet klopt (dan geen link: liever niets dan iets verkeerds).
+ *  De offsets gelden alleen als ze samen een geldig, niet-leeg bereik zijn. */
+export function documentPlek(b: Pick<Bron, "uri" | "label"> & { start?: unknown; eind?: unknown }): DocumentPlek | null {
+  const v = parseDocVindplaats(b.uri);
+  if (!v) return null;
+  const start = getal(b.start), eind = getal(b.eind);
+  const bereik = start !== null && eind !== null && Number.isInteger(start) && Number.isInteger(eind) && start >= 0 && eind > start;
+  return { ...v, titel: b.label || "Eigen document", ...(bereik ? { start, eind } : {}) };
+}
+
+/** "notitie.pdf, p. 3". */
+export function plekLabel(p: Pick<DocumentPlek, "titel" | "pagina">): string {
+  return `${p.titel}, p. ${p.pagina}`;
+}
+
+// --- de markering op de offsets -----------------------------------------------------------------------------------
+
+/** De paginatekst in drie delen rond de passage, op codepoints (zoals de tekstankers van `bronmodel`): een emoji of een
+ *  teken buiten het BMP telt als één. Valt het bereik buiten de tekst, dan geen markering. */
+export function markeerDelen(paginatekst: string, start?: number, eind?: number): { voor: string; passage: string; na: string } | null {
+  if (start === undefined || eind === undefined) return null;
+  const tekens = [...paginatekst];
+  if (start < 0 || eind <= start || eind > tekens.length) return null;
+  return { voor: tekens.slice(0, start).join(""), passage: tekens.slice(start, eind).join(""), na: tekens.slice(eind).join("") };
+}
+
+/** Witruimte telt niet mee bij het terugvinden in de tekstlaag van pdf.js: die knipt regels anders dan onze extractie. */
+function zonderWit(s: string): { tekst: string; plek: number[] } {
+  let tekst = "";
+  const plek: number[] = [];
+  [...s].forEach((c, i) => {
+    if (/\s/.test(c)) return;
+    tekst += c;
+    plek.push(i);
+  });
+  return { tekst, plek };
+}
+
+/** Welke tekststukken van pdf.js (een `item` per stuk, in leesvolgorde) de passage dragen, voor de markering op het
+ *  origineel. Een best-effort: de tekst van pdf.js is niet onze canonieke tekst. Vindt hij de passage niet letterlijk
+ *  (zonder witruimte), dan geen markering op het beeld; de markering in de tekst staat er altijd. */
+export function passageInStukken(stukken: readonly string[], passage: string): number[] {
+  const gezocht = zonderWit(passage).tekst;
+  if (!gezocht) return [];
+  let alles = "";
+  const eigenaar: number[] = [];
+  stukken.forEach((s, i) => {
+    const z = zonderWit(s).tekst;
+    alles += z;
+    for (let k = 0; k < [...z].length; k++) eigenaar.push(i);
+  });
+  const tekens = [...alles];
+  const doel = [...gezocht];
+  const begin = tekens.join("").indexOf(gezocht);
+  if (begin < 0) return [];
+  // indexOf telt UTF-16; reken terug naar codepoints.
+  const beginCp = [...tekens.join("").slice(0, begin)].length;
+  return [...new Set(eigenaar.slice(beginCp, beginCp + doel.length))];
+}

@@ -19,6 +19,10 @@ const securityHeaders = [
 const nextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  // De proxy (`proxy.ts`) loopt over elke BFF-route en buffert daarvoor de body; standaard tot 10 MB, en daarboven kapt
+  // Next hem stil af. Een eigen document mag tot 50 MB zijn (de bovengrens die een beheerder kan zetten, ADR-019 D6):
+  // zonder deze grens kwam een groter bestand afgekapt bij de api aan, als een kapotte PDF.
+  experimental: { proxyClientMaxBodySize: "51mb" },
   reactStrictMode: true,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

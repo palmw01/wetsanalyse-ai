@@ -15,6 +15,7 @@ import { VraagLexContext } from "@/components/werkplek/VraagLexKnop";
 import type { GraafOpties } from "@/components/graaf/useGraafStand";
 
 import { WerkgebiedArtefactPaneel } from "@/components/werkplek/WerkgebiedArtefactPaneel";
+import { BijlageChips, Dropzone, PaperclipKnop, UploadAkkoord, useDocumentInvoer } from "@/components/werkplek/DocumentBijlagen";
 import { CONTEXTOPBOUW_DOEL, ContextPaneel, ContextPaneelContext, contextSleutel, lijstContext, overzichtContext, type ContextDoel } from "@/components/werkplek/ContextPaneel";
 import { ContextMeter, ContextopbouwContext } from "@/components/werkplek/Contextweergave";
 import { beurtenUitBerichten, metBeurt, type Beurt } from "@/lib/contextweergave";
@@ -1132,6 +1133,8 @@ export function WerkplekClient({
   const paneel = paneelInhoud();
   // De invoer staat stil in de rondleiding en zonder budget.
   const invoerUit = Boolean(demo) || geblokkeerd;
+  // Eigen documenten (ADR-019, fase 3): paperclip, slepen en de chips; zonder de proefvlag staat er niets van.
+  const eigenDocs = useDocumentInvoer(gesprekId ?? undefined, !invoerUit);
   // De tabrij, pas bij twee of meer open items (`PaneelTabRij`).
   const paneelTabs = tabStand.tabs.length > 1 ? tabRij : undefined;
 
@@ -1152,7 +1155,8 @@ export function WerkplekClient({
   return (
     <WerkplekContexten demo={!!demo} kiesOnderwerp={kiesOnderwerp} contextStand={contextStand} openContext={openContext}>
     <div className="relative flex min-h-0 min-w-0 flex-1">
-    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col" {...eigenDocs.sleep.handlers}>
+      {eigenDocs.sleep.slepen && <Dropzone maxMb={eigenDocs.beleid?.max_mb} />}
       {/* Beknopte statusmelding voor schermlezers (niet de hele thread live maken → geen token-spam). */}
       <p className="sr-only" aria-live="polite">
         {statusZin(stopt, bezig, [beurtEinde, melding])}
@@ -1283,7 +1287,13 @@ export function WerkplekClient({
               onTerugNaarStandaard={() => zetGesprekConnectors(null)}
               onOpenContext={() => openContext(CONTEXTOPBOUW_DOEL, "de contextmeter")} />
           )}
+          {eigenDocs.wacht && (
+            <UploadAkkoord aantal={eigenDocs.wacht.length} onAkkoord={eigenDocs.akkoord} onAnnuleer={eigenDocs.annuleer} />
+          )}
+          <BijlageChips bijlagen={eigenDocs.bijlagen} onVerwijder={(s) => void eigenDocs.verwijder(s)}
+            onOpen={(b) => b.document && openContext({ soort: "document", id: b.document.id, titel: b.naam }, "de bijlagen")} />
           <div data-tour="invoer" className="flex items-end gap-2 rounded-bubbel border border-line bg-paper px-2 py-1.5 shadow-zacht transition-shadow focus-within:border-lint focus-within:shadow-kaart">
+            {eigenDocs.actief && <PaperclipKnop onBestanden={eigenDocs.kies} />}
             <textarea
               ref={taRef}
               // Een klaargezette vraag (`beginInvoer`) krijgt de focus, zodat één Enter volstaat. Bewust autoFocus: de

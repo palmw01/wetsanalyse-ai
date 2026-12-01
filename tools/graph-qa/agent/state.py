@@ -49,6 +49,9 @@ class State(TypedDict, total=False):
     # De peildatum van dat werkgebied (JJJJ-MM-DD of leeg), per beurt opgehaald. `nodes/bron_lijst.py` geeft hem mee
     # aan een zoektool met een argument `peildatum`; het model leest hem uit het contextblok.
     werkgebied_peildatum: str
+    # De eigen documenten die aan het gesprek hangen (ADR-019, `documenten.bijlagen_van`): id, titel, pagina's, omvang en
+    # status, nooit de inhoud. Per beurt vers uit de api, alleen met de vlag `documenten`; leeg = geen blok.
+    bijlagen: list[dict[str, Any]]
     # Waar de analist *Vraag Lex* op koos (F3b, `models.Onderwerp` als dict) en het blok dat
     # `agent/onderwerp.py` daarvan maakt; beide per beurt gereset. Het object zelf blijft in de focus
     # (`focus.bij_onderwerp`) voor vervolgvragen.

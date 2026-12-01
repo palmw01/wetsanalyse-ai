@@ -218,6 +218,23 @@ async def _bronnen_van_beurt(settings: Settings, user_id: str, bronnen: list[str
     return sorted(gevraagd & register), bronstand.bepaal(settings, bronnen, herkomst, register=register)
 
 
+async def _bijlagen_van_beurt(settings: Settings, user_id: str, gesprek_id: str, poort: Any = None) -> list[dict[str, Any]]:
+    """De eigen documenten van het gesprek (ADR-019 fase 2): wat de context van de beurt noemt. Zonder de vlag, zonder
+    gesprek of bij een storing leeg: de bijlagen zijn context, geen voorwaarde om te antwoorden (de tools melden een storing
+    zelf)."""
+    if not settings.documenten or not gesprek_id or not (settings.legt_zelf_vast or poort is not None):
+        return []
+    from .document_read import DocumentReadApi
+    from .documenten import bijlagen_van
+
+    poort = poort or DocumentReadApi(settings, user_id, gesprek_id)
+    try:
+        return bijlagen_van(await run_sync(poort.bijlagen))
+    except Exception:  # noqa: BLE001
+        logger.warning("bijlagen niet opgehaald", extra={"categorie": "technisch"}, exc_info=True)
+        return []
+
+
 async def _onderwerp_blok(settings: Settings, user_id: str, onderwerp: dict[str, Any]) -> str:
     """Het contextblok van het aangewezen object (`onderwerp.haal`). Zonder api zegt het blok dat de
     gegevens ontbreken, met het label uit de werkplek."""
@@ -312,6 +329,7 @@ async def answer_stream(
     kinderen: Any = None,
     resultaat: dict[str, Any] | None = None,
     delegatie_id: str = "",
+    documenten: Any = None,
 ) -> AsyncIterator[dict[str, Any]]:
     """
     Async generator die SSE-events yield:
@@ -349,7 +367,7 @@ async def answer_stream(
     # `kinderen` start en stopt een subagent langs de ene ingang (`api.main.start_beurt`, ADR-016 §A3); `resultaat`
     # krijgt na afloop wat een subagent opleverde, voor de ouder op deze replica.
     builder = build_graph(settings, llm, graph, stop_check=stop_check, annotaties=annotaties, begrippen=begrippen, regels=regels,
-                          agent_api=agent_api, kinderen=kinderen)
+                          agent_api=agent_api, kinderen=kinderen, documenten=documenten)
     thread_id = conversation_id or uuid.uuid4().hex
     onderwerp_dict = onderwerp.model_dump() if hasattr(onderwerp, "model_dump") else dict(onderwerp or {})
     config = {
@@ -396,6 +414,9 @@ async def answer_stream(
         "werkgebied_context": werkgebied_blok,
         # Zijn peildatum: de vaste lijstroute geeft hem mee aan een zoektool die er een kent (meting 11 nov 2026).
         "werkgebied_peildatum": werkgebied_peildatum,
+        # De eigen documenten van het gesprek (ADR-019): per beurt vers, zodat een net gekoppelde bijlage meteen telt.
+        "bijlagen": await _bijlagen_van_beurt(settings, user_id, conversation_id or "", documenten)
+        if not opdracht_dict else [],
         # Waar de analist *Vraag Lex* op koos: alleen deze beurt; het object blijft in de focus.
         "onderwerp": onderwerp_dict,
         "onderwerp_context": await _onderwerp_blok(settings, user_id, onderwerp_dict) if onderwerp_dict else "",

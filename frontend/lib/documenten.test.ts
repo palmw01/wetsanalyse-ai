@@ -1,0 +1,184 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  BELEID_SLEUTELS, DOCUMENTEN_UIT, beleidWijziging, docVindplaats, documentBestandUrl, documentPlek, faseToon, grootteTekst,
+  isDocumentBron, isPdf, loopt, markeerDelen, parseDocVindplaats, parseDocument, parseDocumentAudit, parseDocumentBeheer,
+  parseDocumentInstellingen, parseDocumentStand, parseDocumenten, passageInStukken, plekLabel, toetsBestand, uploadFoutTekst,
+  type DocumentBeleid,
+} from "./documenten";
+import { contextSleutelVan, tabLabel } from "./paneelTabs";
+import { normaliseerBronnen, zonderKaarten, EIGEN_DOCUMENTEN } from "./bronnen";
+
+const ID = "0b9e2c1a-3f4d-4e5f-8a9b-0c1d2e3f4a5b";
+const BELEID: DocumentBeleid = { max_mb: 20, max_paginas: 300, max_per_gesprek: 10, max_per_gebruiker: 50, max_mb_per_gebruiker: 500, bewaardagen: 90 };
+
+const doc = (over: Record<string, unknown> = {}) => ({
+  id: ID, scope: "gebruiker", eigenaar: "wpalm", titel: "Beleidsnotitie", bestandsnaam: "notitie.pdf", mimetype: "application/pdf",
+  grootte: 2_400_000, sha256: "x", paginas: 12, tokens_geschat: 18000, status: "klaar", weigerreden: null, extractor_versie: "1",
+  virusscan: "overgeslagen", geupload_op: "2026-12-01T10:00:00Z", bijgewerkt_op: "2026-12-01T10:00:00Z",
+  laatst_gebruikt_op: "2026-12-01T11:00:00Z", verloopt_op: "2027-03-01T11:00:00Z", verwijderd_op: null, verwijderd_door: null,
+  gesprekken: ["g1"], in_gebruik: 1, ...over,
+});
+
+describe("de stand en de documenten uit de api", () => {
+  it("een stand die niet aan staat of niet te lezen is, is uit", () => {
+    expect(parseDocumentStand({ aan: false })).toBe(DOCUMENTEN_UIT);
+    expect(parseDocumentStand(null)).toBe(DOCUMENTEN_UIT);
+    expect(parseDocumentStand("aan")).toBe(DOCUMENTEN_UIT);
+  });
+
+  it("leest de limieten mee, en een onvolledig beleid als geen beleid", () => {
+    expect(parseDocumentStand({ aan: true, formaten: ["application/pdf"], beleid: BELEID })).toEqual(
+      { aan: true, formaten: ["application/pdf"], beleid: BELEID });
+    expect(parseDocumentStand({ aan: true, beleid: { max_mb: 20 } })).toEqual({ aan: true, formaten: ["application/pdf"], beleid: null });
+    expect(parseDocumentStand({ aan: true, formaten: [] }).formaten).toEqual(["application/pdf"]);
+  });
+
+  it("leest een document streng: zonder id of met een onbekende status geen document", () => {
+    const d = parseDocument(doc());
+    expect(d).toMatchObject({ id: ID, titel: "Beleidsnotitie", status: "klaar", paginas: 12, gesprekken: ["g1"] });
+    expect(d && "bestond" in d).toBe(false);
+    expect(parseDocument(doc({ bestond: true }))?.bestond).toBe(true);
+    expect(parseDocument(doc({ status: "zoek" }))).toBeNull();
+    expect(parseDocument(doc({ id: "" }))).toBeNull();
+    expect(parseDocument([])).toBeNull();
+    expect(parseDocument(doc({ titel: "" }))?.titel).toBe("notitie.pdf");
+    expect(parseDocument(doc({ gesprekken: "g1", paginas: "12" }))).toMatchObject({ gesprekken: [], paginas: null });
+    expect(parseDocumenten([doc(), { id: 1 }, doc({ id: "b" })]).map((x) => x.id)).toEqual([ID, "b"]);
+    expect(parseDocumenten({})).toEqual([]);
+  });
+
+  it("het beheer: documenten, de som per eigenaar, de audit en de instellingen", () => {
+    expect(parseDocumentBeheer({ documenten: [doc()], per_eigenaar: [{ eigenaar: "wpalm", aantal: 2, grootte: 10 }, { aantal: 1 }] }))
+      .toEqual({ documenten: [expect.objectContaining({ id: ID })], per_eigenaar: [{ eigenaar: "wpalm", aantal: 2, grootte: 10 }] });
+    expect(parseDocumentBeheer(null)).toEqual({ documenten: [], per_eigenaar: [] });
+    expect(parseDocumentAudit([{ id: 3, actie: "verwijderd", actor: "beheer", rol: "beheerder", reden: "vertrek", tijdstip: "t",
+      document_id: ID, eigenaar: "wpalm" }, { actie: 4 }])).toEqual([{ id: 3, actie: "verwijderd", actor: "beheer", rol: "beheerder",
+      reden: "vertrek", tijdstip: "t", document_id: ID, eigenaar: "wpalm" }]);
+    expect(parseDocumentAudit("x")).toEqual([]);
+    expect(parseDocumentInstellingen({ beleid: BELEID, standaard: BELEID, maximum: { ...BELEID, max_mb: 50 } })?.maximum?.max_mb).toBe(50);
+    expect(parseDocumentInstellingen({ beleid: {} })).toBeNull();
+    expect(parseDocumentInstellingen(7)).toBeNull();
+  });
+});
+
+describe("de toets vooraf en de chips", () => {
+  it("alleen een PDF tot de grens; de api beslist, dit spaart een vergeefse upload", () => {
+    expect(toetsBestand({ name: "a.pdf", type: "application/pdf", size: 1000 }, BELEID)).toBeNull();
+    expect(toetsBestand({ name: "a.PDF", type: "", size: 1000 }, BELEID)).toBeNull();
+    expect(toetsBestand({ name: "a.docx", type: "application/vnd.openxmlformats", size: 10 }, BELEID)).toBe("Alleen PDF-bestanden kunnen erbij.");
+    expect(toetsBestand({ name: "a.pdf", type: "application/pdf", size: 0 }, BELEID)).toBe("Het bestand is leeg.");
+    expect(toetsBestand({ name: "a.pdf", type: "application/pdf", size: 21 * 1024 * 1024 }, BELEID)).toBe("Het bestand is groter dan 20 MB.");
+    expect(toetsBestand({ name: "a.pdf", type: "application/pdf", size: 21 * 1024 * 1024 }, null)).toBeNull();
+    expect(isPdf({ name: "x.txt", type: "" })).toBe(false);
+  });
+
+  it("de reden van een weigering: de melding van de api gaat voor, anders een zin per status", () => {
+    expect(uploadFoutTekst({ status: 415, detail: "Dit is geen PDF (het bestand begint niet met %PDF)." })).toBe(
+      "Dit is geen PDF (het bestand begint niet met %PDF).");
+    expect(uploadFoutTekst({ status: 413, detail: "HTTP 413" })).toBe("Het bestand is te groot.");
+    expect(uploadFoutTekst({ status: 415 })).toBe("Alleen PDF-bestanden kunnen erbij.");
+    expect(uploadFoutTekst({ status: 409, detail: "{\"code\":1}" })).toBe("Je zit aan de grens van het aantal documenten.");
+    expect(uploadFoutTekst({ status: 404 })).toBe("Eigen documenten staan hier niet aan.");
+    expect(uploadFoutTekst(null)).toBe("Het document kon niet worden toegevoegd.");
+  });
+
+  it("de toon draagt het oordeel, en een lopende verwerking wordt gepeild", () => {
+    expect(faseToon("klaar")).toBe("groen");
+    expect(faseToon("geweigerd")).toBe("rood");
+    expect(faseToon("fout")).toBe("rood");
+    expect(faseToon("verwijderd")).toBe("neutraal");
+    expect(faseToon("controle")).toBe("geel");
+    expect(["uploaden", "ontvangen", "controle", "verwerken"].every((f) => loopt(f as never))).toBe(true);
+    expect(loopt("klaar")).toBe(false);
+  });
+
+  it("de grootte in gewone woorden", () => {
+    expect(grootteTekst(312)).toBe("312 bytes");
+    expect(grootteTekst(820 * 1024)).toBe("820 kB");
+    expect(grootteTekst(2.4 * 1024 * 1024)).toBe("2,4 MB");
+  });
+
+  it("de limieten: alleen gehele getallen binnen het maximum, en alleen wat veranderde", () => {
+    const invoer = Object.fromEntries(BELEID_SLEUTELS.map((k) => [k, String(BELEID[k])])) as Record<keyof DocumentBeleid, string>;
+    expect(beleidWijziging(BELEID, invoer, null)).toEqual({ wijziging: {} });
+    expect(beleidWijziging(BELEID, { ...invoer, bewaardagen: " 30 " }, null)).toEqual({ wijziging: { bewaardagen: 30 } });
+    expect(beleidWijziging(BELEID, { ...invoer, max_mb: "2,5" }, null).fout).toMatch(/heel getal/);
+    expect(beleidWijziging(BELEID, { ...invoer, max_mb: "60" }, { ...BELEID, max_mb: 50 }).fout).toMatch(/tussen 1 en 50/);
+    expect(beleidWijziging(BELEID, { ...invoer, max_mb: "0" }, null).fout).toMatch(/het maximum/);
+  });
+});
+
+describe("de vindplaats doc:<id>:p<n> (D4)", () => {
+  it("alleen de vaste vorm met een uuid", () => {
+    expect(parseDocVindplaats(`doc:${ID}:p3`)).toEqual({ id: ID, pagina: 3 });
+    expect(parseDocVindplaats(`doc:${ID.toUpperCase()}:p3`)?.id).toBe(ID);
+    expect(parseDocVindplaats(`doc:${ID}:p0`)).toBeNull();
+    expect(parseDocVindplaats("doc:notitie:p3")).toBeNull();
+    expect(parseDocVindplaats(`doc:${ID}:b3`)).toBeNull();
+    expect(parseDocVindplaats(undefined)).toBeNull();
+    expect(docVindplaats({ id: ID, pagina: 7 })).toBe(`doc:${ID}:p7`);
+    expect(documentBestandUrl(ID)).toBe(`/api/documenten/${ID}/bestand`);
+  });
+
+  it("een documentbron herken je aan het brontype of de vindplaats; de offsets alleen als geldig bereik", () => {
+    expect(isDocumentBron({ uri: `doc:${ID}:p2`, brontype: undefined })).toBe(true);
+    expect(isDocumentBron({ uri: "x", brontype: "document" })).toBe(true);
+    expect(isDocumentBron({ uri: "urn:bwb:BWBR0004770:artikel:9", brontype: "wettekst" })).toBe(false);
+    expect(documentPlek({ uri: `doc:${ID}:p2`, label: "notitie.pdf", start: 4, eind: 9 })).toEqual(
+      { id: ID, pagina: 2, titel: "notitie.pdf", start: 4, eind: 9 });
+    expect(documentPlek({ uri: `doc:${ID}:p2`, label: "", start: 9, eind: 4 })).toEqual({ id: ID, pagina: 2, titel: "Eigen document" });
+    expect(documentPlek({ uri: `doc:${ID}:p2`, label: "a", start: 1.5, eind: 4 })).not.toHaveProperty("start");
+    expect(documentPlek({ uri: "doc:x:p2", label: "a" })).toBeNull();
+    expect(plekLabel({ titel: "notitie.pdf", pagina: 3 })).toBe("notitie.pdf, p. 3");
+  });
+});
+
+describe("de markering op de offsets", () => {
+  it("telt in codepoints, zoals de tekstankers van bronmodel", () => {
+    expect(markeerDelen("De termijn is zes weken.", 3, 10)).toEqual({ voor: "De ", passage: "termijn", na: " is zes weken." });
+    // Een teken buiten het BMP telt als één.
+    expect(markeerDelen("😀 termijn", 2, 9)).toEqual({ voor: "😀 ", passage: "termijn", na: "" });
+    expect(markeerDelen("kort", 2, 10)).toBeNull();
+    expect(markeerDelen("kort", 3, 3)).toBeNull();
+    expect(markeerDelen("kort")).toBeNull();
+  });
+
+  it("vindt de passage in de stukken van pdf.js, los van witruimte en regelafbreking", () => {
+    const stukken = ["De invorderings", "termijn is ", "zes weken", " na dagtekening.", "Artikel 2"];
+    expect(passageInStukken(stukken, "termijn is zes weken")).toEqual([1, 2]);
+    expect(passageInStukken(stukken, "invorderingstermijn")).toEqual([0, 1]);
+    expect(passageInStukken(stukken, "niet aanwezig")).toEqual([]);
+    expect(passageInStukken(stukken, "   ")).toEqual([]);
+    expect(passageInStukken(["😀 ab", "cd"], "abcd")).toEqual([0, 1]);
+  });
+});
+
+describe("in de werkplek: tab en bronnenlijst", () => {
+  it("één tab per document, met de titel", () => {
+    const d = { soort: "document" as const, id: ID, titel: "notitie.pdf", pagina: 3, start: 1, eind: 4 };
+    expect(contextSleutelVan(d)).toBe(`document:${ID}`);
+    expect(contextSleutelVan({ ...d, pagina: 5 })).toBe(`document:${ID}`);
+    expect(tabLabel({ sleutel: "x", inhoud: { soort: "context", ctx: d } })).toMatchObject({ kort: "notitie.pdf" });
+  });
+
+  it("eigen documenten staan in een eigen groep onder de wettekst, met hun plek", () => {
+    const bronnen = [
+      { label: "Artikel 9", uri: "urn:bwb:BWBR0004770:artikel:9", bron_iri: "urn:bwb:BWBR0004770:artikel:9", regeling: "Invorderingswet 1990" },
+      { label: "notitie.pdf", uri: `doc:${ID}:p3`, brontype: "document", start: 4, eind: 12 },
+      { label: "notitie.pdf", uri: `doc:${ID}:p3`, brontype: "document", start: 4, eind: 12 },
+      { label: "notitie.pdf", uri: `doc:${ID}:p5`, brontype: "document" },
+      { label: "verzonnen", uri: "doc:verzonnen:p1", brontype: "document" },
+    ];
+    const lijst = normaliseerBronnen(bronnen);
+    const laatste = lijst.groepen.at(-1)!;
+    expect(laatste.bwb_id).toBe(EIGEN_DOCUMENTEN);
+    expect(laatste.naam).toBe("Eigen documenten");
+    expect(laatste.items.map((i) => i.label)).toEqual(["notitie.pdf, p. 3", "notitie.pdf, p. 5", "verzonnen"]);
+    expect(laatste.items[0].document).toEqual({ id: ID, pagina: 3, titel: "notitie.pdf", start: 4, eind: 12 });
+    expect(laatste.items[2].document).toBeUndefined();
+    expect(lijst.groepen[0].naam).toBe("Invorderingswet 1990");
+    // Een kaart onder het antwoord haalt een document nooit uit de lijst.
+    expect(zonderKaarten(bronnen, [{ iri: "urn:bwb:BWBR0004770:artikel:9", label: "", jci: "", regeling: "" }])).toHaveLength(4);
+  });
+});

@@ -45,6 +45,7 @@ from ..overdracht import OVERDRACHT
 from ..state import State
 from ..subagent import RAPPORT_ONTBREEKT, open_aanbod, open_vraag, stukkengrens, vraagkaart, zonder_rapport
 from ..bronstand import prompt_blok as bronstand_blok
+from ..documenten import beurtcontext_blok, prompt_regel
 from ..bronstand import eigen as bronstand_eigen, waar as bronstand_waar
 from ..tool_execution import execute_tool
 from ..tools.annotatie_tools import ANNOTATIE_TOOL_NAMEN, begrens_antwoord
@@ -105,6 +106,8 @@ def _variabele_context(b: Bouw, state: State, extern_aan: bool) -> str:
         from ..overdracht import open_kaartje
 
         variabel += open_kaartje(state)
+        # De bijlagen van het gesprek (ADR-019): id, titel, omvang, nooit de inhoud; zonder bijlage leeg.
+        variabel += beurtcontext_blok(state.get("bijlagen"))
     # Welke bronnen naast de wet aanstaan, en waarom niet (ADR-013): na het cachepunt, want het verschilt per beurt.
     variabel += bronstand_blok(state.get("bronstand") or {}, state.get("zelfstandige_vraag") or state.get("question", ""))
     if extern_aan:
@@ -393,7 +396,10 @@ def agent_node(b: Bouw, state: State) -> dict[str, Any]:
     # (annoteer_node emit straks een korte samenvatting).
     narratie_tonen = state.get("specialist") != "annotatie"
     historie = _schoon_messages(state["messages"])
-    systeem, venster, berichtpunten, meetkader, laatste = _modelverzoek(b, state, historie, agent.systeemtekst, variabel)
+    # De normhiërarchie voor eigen documenten (ADR-019 D4): in het voorvoegsel van de centrale agent als de straat
+    # documenten aanbiedt, los van de bijlagen, dus byte-gelijk met en zonder bijlage (ADR-015).
+    stabiel = agent.systeemtekst + prompt_regel(b.settings, getattr(agent, "naam", ""))
+    systeem, venster, berichtpunten, meetkader, laatste = _modelverzoek(b, state, historie, stabiel, variabel)
     final = agent.ronde(b.llm, b.settings, systeem=systeem, berichten=venster, berichtpunten=berichtpunten,
                         bronnen=state.get("bronnen"), bronstand=state.get("bronstand"), kader=meetkader,
                         werkgebied=bool(state.get("werkgebied_id")))

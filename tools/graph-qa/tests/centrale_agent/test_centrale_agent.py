@@ -136,13 +136,20 @@ def test_een_overdracht_naast_andere_tools_laat_alleen_de_overdracht_over():
 # --- de kernset en de overdracht aan het brede profiel (A2-2b) --------------------------------------------------
 
 def _graaftools() -> set[str]:
-    """De leestools van de graaf en de begrippen: alles uit de toollaag behalve de connectoren en de annotatietools."""
+    """De leestools van de graaf en de begrippen: alles uit de toollaag behalve de connectoren, de annotatietools en de
+    eigen documenten (ADR-019: die lezen de api en staan in beide profielen, zie hieronder)."""
     from agent import tools
-    return {t["name"] for t in tools.TOOLS} - tools.CONNECTOR_TOOLS - set(tools.ANNOTATIE_TOOL_NAMEN)
+    return ({t["name"] for t in tools.TOOLS} - tools.CONNECTOR_TOOLS - set(tools.ANNOTATIE_TOOL_NAMEN)
+            - tools.DOCUMENT_TOOL_NAMEN)
 
 
 def test_de_kernset_en_de_rest_zijn_samen_de_graaftools():
+    from agent.tools import DOCUMENT_TOOL_NAMEN
+
     kern, breed = (set(profielen.PROFIELEN[n].tools) for n in (CENTRAAL, CENTRAAL_BREED))
+    # De eigen documenten (ADR-019) staan in allebei: met een bijlage moet de kernset ze hebben, zonder `meer_tools`.
+    assert DOCUMENT_TOOL_NAMEN <= kern and DOCUMENT_TOOL_NAMEN <= breed
+    kern, breed = kern - DOCUMENT_TOOL_NAMEN, breed - DOCUMENT_TOOL_NAMEN
     assert kern < breed == _graaftools(), "het brede profiel heeft elke graaftool; de kernset is een deel ervan"
     # De kernset op gebruik (de nulmeting en de rondes van A2): wat een gewone vraag draagt.
     assert kern == {"search_wetgeving", "get_artikel", "get_lid", "list_regelingen", "get_bepaling", "zoek_opbouw",

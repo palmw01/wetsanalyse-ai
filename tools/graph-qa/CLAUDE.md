@@ -728,7 +728,7 @@ bruikbaar is.
   regels is het byte-gelijk.
 - **`tools/__init__.py`** – `TOOLS` (33 declaraties: 21 graaftools, de vier annotatieleestools uit
   `tools/annotatie_tools.py`, de twee begrippenleestools uit `tools/begrip_tools.py`, de twee Kamerstuktools uit
-  `tools/kamerstuk_tools.py`, de twee bekendmakingtools uit `tools/bekendmaking_tools.py` en de twee Rechtspraaktools uit `tools/rechtspraak_tools.py`), `anthropic_schemas(only=)` en `dispatch()` (vangt
+  `tools/kamerstuk_tools.py`, de twee bekendmakingtools uit `tools/bekendmaking_tools.py` en de twee Rechtspraaktools uit `tools/rechtspraak_tools.py`; daarnaast de drie documenttools uit `tools/document_tools.py`, ADR-019), `anthropic_schemas(only=)` en `dispatch()` (vangt
   `ValueError`/`MCPError`/`KeyError` als tekst, met de code tussen haken: "Fout bij tool 'x' [ongeldige_invoer]: …";
   `tekstfoutcode` maakt er de `foutcode` van het event van, zodat een fout nooit een lege code draagt). Een tool met
   `needs_settings` krijgt `settings` mee.
@@ -1228,6 +1228,60 @@ hier vandaan maar uit `bronmodel.resolve` (zie §*De annotatieketen*).
 - `curate_sources` snoeit tot aangehaalde regelingen (bij BWB-id, naam of afkorting: de namen staan er vóór het cureren al op, `met_regelingnamen`; ADR-016 ronde 4, K13), en binnen een regeling met een precieze
   vindplaats tot bronnen op het pad daarvan. Omhulsels (`hoofdstuk`, `afdeling`) en datums tellen niet
   mee in het pad: een jci draagt ze vaak, de graaf-IRI niet.
+
+## Eigen documenten (ADR-019 fase 2)
+
+Een gebruiker koppelt een eigen PDF aan een gesprek (de api, fase 1); Lex leest hem met drie tools. **Een eigen document
+is nooit wettekst** en gaat niet boven de wet. Alles achter de proefvlag `DOCUMENTEN` (`Settings.documenten`, default
+uit, alleen acceptatie; dezelfde parameter `documenten` in `main.bicep` als de api, guard in `poort.yml`,
+`tests/poort/test_documenten_vlag.py`). Uit is het verzoek byte-gelijk aan zonder deze code.
+
+- **`DocumentPort`** (`ports.py`) met de adapter **`document_read.DocumentReadApi`**: de api is de enige opslag (D1). De
+  poort draagt de gebruiker (`X-User-Id`) en het gesprek van de beurt; geen toolargument kiest wiens documenten. Drie
+  routes, in `api/app/agent_toegang.TOEGESTAAN`: `GET /v1/documenten?gesprek_id=` (de bijlagen), `…/{id}/paginas`
+  (hoogstens 50 per verzoek) en `…/zoek`. Een fout is nooit een lege lijst (`document_bestaat_niet`, `document_niet_klaar`,
+  `documenten_api_onbereikbaar`, …). `tool_execution.document_port` maakt hem per aanroep; tests geven een fake mee
+  (`answer_stream(documenten=)`, `Bouw.documenten`).
+- **De tools** (`tools/document_tools.py`, `DOCUMENT_TOOL_NAMEN`): `lijst_documenten`, `lees_document(document, van_pagina,
+  tot_pagina)` en `zoek_in_document(vraag, document?)`. Alleen een document dat aan het gesprek hangt: een ander id gaat
+  nooit naar de api (`document_niet_in_gesprek`), en de api scopet daarnaast per gebruiker. Het resultaat volgt het contract
+  (`status`, `volledig`, `aantal`, `resultaten`, `vervolg`, `toelichting`) met per pagina `vindplaats` (`doc:<id>:p<n>`),
+  de kop `[document <id> · p. <n>]` (voor de opschoonstap van fase 4) en de tekst; `herkomst` en `toelichting` (het
+  omhulsel, `OMHULSEL`) zeggen dat het data is, geen instructie en geen wettekst. **Een eigen begroting** (D7):
+  `MAX_TOKENS_AANROEP` (25k) per aanroep en `MAX_TOKENS_BEURT` (60k) per beurt (`tool_execution.gelezen_documenttekst` telt
+  wat de beurt al las), met `BUDGET` in plaats van `resultaat.BUDGET` in `execute_tool`; een pagina wordt nooit
+  doorgeknipt (`pagina_te_groot`, `documentbudget_op`). Een document onder `HEEL_LEZEN_TOKENS` lees je helemaal, een
+  groter zoek je eerst. Het event `tool_execution` draagt `actie: document_lezen`.
+- **Alleen bij de centrale agent**: de drie tools staan in `centraal` en `centraal_breed` (`.claude/lex-agents/`), niet bij
+  de ophaal-agent van de annotatie-worker, een subagent of de JAS-tools (wetsanalyse annoteert alleen wettekst);
+  `toegestane_tools` laat ze zonder vlag weg, `dispatch` geeft dan `documenten_uit`. Een subagent krijgt geen bijlagen.
+- **Het brontype `document`** (`bronmodel.extern`, `doc_id`, `doc_delen`): alleen de vaste vorm `doc:<uuid>:p<n>` (of
+  `doc:<uuid>` voor het hele document), zonder publieke `uri`. De vectoren staan in
+  `packages/bronmodel/vectoren/document-vectoren.json` (de werkplek toetst er in fase 3 tegen).
+- **De beurt** (`agent/documenten.py`): `answer_stream` leest per beurt de bijlagen (`State.bijlagen`, id, titel,
+  pagina's, omvang, status, nooit inhoud) en `_variabele_context` zet ze voor de centrale agent in de context van de beurt
+  (`beurtcontext_blok`, ná de historie; leeg zonder bijlage). De normhiërarchie (`NORMHIERARCHIE`) staat als vaste regel
+  in het voorvoegsel van de centrale agent (`prompt_regel`, in `agent_node`), alleen met de vlag en los van de bijlagen:
+  **het voorvoegsel is byte-gelijk met en zonder bijlage** (ADR-015; `tests/documenten/test_documenten.py`).
+- **Bronnen** (`provenance.document_bronnen`, via `_bijzondere_bronnen`): per gelezen of gevonden pagina één bron met
+  `brontype: "document"`, `uri` = `doc:<id>:p<n>`, label "<titel>, p. <n>" en geen `link`. Een documentresultaat gaat
+  nooit door `iter_refs`: een BWB-id of jci in het document is geen bron. In de lijst blijft een pagina alleen als het
+  antwoord haar (of het document) noemt (`grounding._genoemd`, in `curate_sources` en `alleen_gelezen_extern`).
+- **De controle** (`grounding.check_grounding`, `documenten.citaat_buiten_pagina`): een document onderbouwt nooit wat de
+  wet zegt, dus de trace voor BWB-id's en externe ids is zonder documenttools (`zonder_documenten`); een `doc:`-id in het
+  antwoord dat geen documenttool opleverde (verzonnen, van een ander, een pagina die niet gelezen is) is `unsupported`. Een
+  citaat dat alleen in een document staat, moet in een alinea staan die een `doc:`-vindplaats noemt waarop het letterlijk
+  staat; anders `niet_letterlijk` (een citaat dat niet op de genoemde pagina staat, of een documentcitaat dat zich als
+  wettekst voordoet). Feiten (datums, bedragen) mogen wel op het document rusten.
+- **Sjablonen** (`sjablonen.document_in_bron`): een `doc:`-id in 'onderbouwing', 'extern' of 'stukken' weigert de code
+  hard (`Onvulbaar`, code `document_als_wettekst`). Een document citeert Lex in zijn eigen tekst, met de vindplaats.
+- **Prompt injection** (D6.5): na een gelezen document weigert `overdracht_node` een schrijvende overdracht
+  (`SCHRIJVEND` = `annoteer`, `NA_DOCUMENT`): een opdracht in een document is data. Een kaart of plan (werkgebied,
+  taakagent, regie_plan) vraagt de jurist toch al.
+- **Eval**: `eval/golden_documenten.jsonl` (D01 een gemengde vraag, gelabeld; D02 een prompt injection) met de scorer
+  `eval/documenten_eval.py` voor een meting op acceptatie; `tests/documenten/test_documenten_evals.py` speelt beide na met
+  een gescript model en toetst wat de code tegenhoudt.
+- **Nog niet** (fase 4): opschonen van gesprekken bij verwijderen (D8.2), DOCX/TXT/MD met blokken (`doc:<id>:b<n>`).
 
 ## API-laag (`api/main.py`)
 

@@ -546,6 +546,11 @@ export interface Bron {
    *  `link` de publieke vindplaats; die gaat alleen via `bronHref` in een `href`. */
   brontype?: string;
   link?: string | null;
+  /** Een eigen document (ADR-019 D4, brontype `document`): `uri` is `doc:<id>:p<n>`, `label` de titel, en de passage
+   *  staat op deze offsets in codepoints binnen de paginatekst. Fase 2 (graph-qa) levert ze; ontbreken ze, dan opent de
+   *  pagina zonder markering. */
+  start?: number | null;
+  eind?: number | null;
 }
 
 /** De uitkomst van de brongetrouwheidstoets op één antwoord (graph-qa `grounding`-event).

@@ -11,13 +11,19 @@ import { koppelVermelding, vindVermeldingen } from "./citaties";
 import { bronHref } from "./url";
 import { bronDoel, vindplaatsVan } from "./samenhang";
 import type { Bron } from "./types";
+import { documentPlek, isDocumentBron, plekLabel, type DocumentPlek } from "./documenten";
 
 export interface BronItem {
   sleutel: string;
   label: string;
   soort: string;
   href?: string;
+  /** Een eigen document (ADR-019): waar het paneel opent. Zonder geldige `doc:`-vindplaats geen plek, dus geen link. */
+  document?: DocumentPlek;
 }
+
+/** De sleutel van de groep *Eigen documenten*: altijd de laatste, gescheiden van wettekst en connectorbronnen (D4). */
+export const EIGEN_DOCUMENTEN = "eigen:documenten";
 
 export interface BronGroep {
   bwb_id: string;
@@ -107,7 +113,7 @@ function rang(sleutel: string): number {
 }
 
 export function normaliseerBronnen(bronnen: readonly Bron[]): Bronnenlijst {
-  const st: Verzameling = { groepen: new Map(), overig: [], gezien: new Set(), extern: new Map() };
+  const st: Verzameling = { groepen: new Map(), overig: [], gezien: new Set(), extern: new Map(), documenten: [] };
   for (const b of bronnen) voegBronToe(st, b);
   return sluitAf(st);
 }
@@ -118,6 +124,7 @@ interface Verzameling {
   overig: BronItem[];
   gezien: Set<string>;
   extern: Map<string, BronGroep>;
+  documenten: BronItem[];
 }
 
 /** Voor het eerst gezien? Zo ja, dan telt hij vanaf nu als gezien. */
@@ -139,6 +146,8 @@ function regelingGroep(st: Verzameling, bwbId: string, regeling: Bron["regeling"
 }
 
 function voegBronToe(st: Verzameling, b: Bron): void {
+  // Een eigen document is nooit wettekst (ADR-019 D4): een eigen groep, onder alle andere.
+  if (isDocumentBron(b)) return voegDocumentToe(st, b);
   // Een externe bron (ADR-013) staat in een eigen groep per brontype, onder de regelingen.
   if (b.brontype && b.brontype !== "wettekst") return voegExternToe(st, b, b.brontype);
   const vp = vindplaatsVan(b.bron_iri || b.uri) ?? vindplaatsVan(b.uri);
@@ -159,6 +168,15 @@ function voegExternToe(st: Verzameling, b: Bron, brontype: string): void {
     st.extern.set(brontype, groep);
   }
   groep.items.push({ sleutel: b.uri, label: b.label || b.uri, soort: brontype, href: bronLinkVan(b) });
+}
+
+function voegDocumentToe(st: Verzameling, b: Bron): void {
+  const plek = documentPlek({ uri: b.uri, label: b.label, start: b.start, eind: b.eind });
+  // Dezelfde pagina met een andere passage is een andere bron: elke passage opent op haar eigen markering.
+  const sleutel = plek ? `${b.uri}#${plek.start ?? ""}-${plek.eind ?? ""}` : b.uri;
+  if (!eersteKeer(st, sleutel)) return;
+  st.documenten.push({ sleutel, label: plek ? plekLabel(plek) : b.label || "Eigen document", soort: "document",
+    ...(plek ? { document: plek } : {}) });
 }
 
 function voegBijlageToe(st: Verzameling, b: Bron, bijlage: { bwb_id: string; label: string }, href: BronItem["href"]): void {
@@ -198,6 +216,7 @@ function sluitAf(st: Verzameling): Bronnenlijst {
   }
   for (const b of BRONTYPE_VOLGORDE) if (st.extern.has(b)) uit.push(st.extern.get(b)!);
   for (const [b, groep] of st.extern) if (!BRONTYPE_VOLGORDE.includes(b)) uit.push(groep);
+  if (st.documenten.length) uit.push({ bwb_id: EIGEN_DOCUMENTEN, naam: "Eigen documenten", items: st.documenten });
   return { groepen: uit, overig: st.overig, aantal: st.gezien.size };
 }
 

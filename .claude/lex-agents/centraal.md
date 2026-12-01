@@ -29,6 +29,12 @@ tools:
   - search_wetgeving
   - zoek_definitie
   - zoek_opbouw
+# Eigen documenten (ADR-019 fase 2): alleen aangeboden als de straat de proefvlag `documenten` aanzet (`toegestane_tools`),
+# dus zonder de vlag is het voorvoegsel gelijk. Niet bij de annotatie-worker of de JAS-tools: wetsanalyse annoteert
+# alleen wettekst.
+  - lees_document
+  - lijst_documenten
+  - zoek_in_document
 connectors:
   - bekendmakingen
   - kamerstukken

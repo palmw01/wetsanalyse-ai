@@ -335,7 +335,10 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                       'list_regelingen',
                                       'search_wetgeving',
                                       'zoek_definitie',
-                                      'zoek_opbouw')},
+                                      'zoek_opbouw',
+                                      'lees_document',
+                                      'lijst_documenten',
+                                      'zoek_in_document')},
                'centraal_breed': {'beschrijving': 'De centrale agent met alle graaftools: voor een '
                                                   'vraag over geldigheid, grondslag, verwijzingen '
                                                   'naar een bepaling, vastgelegde begrippen of een '
@@ -565,7 +568,10 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                             'semantic_search',
                                             'verwijst_naar_deze',
                                             'zoek_definitie',
-                                            'zoek_opbouw')},
+                                            'zoek_opbouw',
+                                            'lees_document',
+                                            'lijst_documenten',
+                                            'zoek_in_document')},
                'contenttoets': {'beschrijving': 'Toetst content, zoals een webtekst, op juistheid '
                                                 'en volledigheid tegen de wet- en regelgeving in '
                                                 'de graaf.',
@@ -966,4 +972,4 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                           'tools': ('geldigheid',
                                                     'get_artikel',
                                                     'search_wetgeving')}},
- 'sha256': 'aea3f88d2c25f2724cf64016ce113aae52d5c6c1da691adfdcb6e174dd2002cc'}
+ 'sha256': '17dd89a7317f9705dc78786f24cee0b5e33868062ddb7809740261bc743ecd83'}

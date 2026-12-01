@@ -16,6 +16,7 @@ from .tools import dispatch, tekstfoutcode
 from .tools.annotatie_tools import ANNOTATIE_TOOL_NAMEN
 from .tools.begrip_tools import AFGELEIDE_TOOL_NAMEN, BEGRIP_TOOL_NAMEN
 from .tools.regel_tools import REGEL_TOOL_NAMEN
+from .tools.document_tools import BUDGET as DOCUMENT_BUDGET, DOCUMENT_TOOL_NAMEN, LEZEN as DOCUMENT_LEZEN
 from .narratie import _stap
 from .resultaat import BUDGET, fout, is_contract
 from .spoorbronnen import bron_van, uitkomstregel
@@ -38,6 +39,33 @@ def regel_port(b, state):
     from .regel_read import RegelReadApi
     return getattr(b, "regels", None) or RegelReadApi(
         b.settings, state.get("user_id", "") or b.settings.annotatie_read_user_id, state.get("werkgebied_id", "") or "")
+
+
+def gelezen_documenttekst(trace) -> int:
+    """Hoeveel documenttekst deze beurt al las (`lees_document`): de begroting per beurt (ADR-019 D7)."""
+    totaal = 0
+    for naam, tekst in trace or []:
+        if naam != DOCUMENT_LEZEN or not tekst:
+            continue
+        try:
+            data = json.loads(tekst)
+        except ValueError:
+            continue
+        if isinstance(data, dict):
+            totaal += sum(len(str(r.get("tekst") or "")) for r in data.get("resultaten") or [] if isinstance(r, dict))
+    return totaal
+
+
+def document_port(b, state):
+    """De leespoort voor eigen documenten (ADR-019): de rungebruiker als actor, het gesprek van de beurt voor de bijlagen,
+    en wat de beurt al las voor de begroting per beurt."""
+    from .document_read import DocumentReadApi
+    poort = getattr(b, "documenten", None)
+    if poort is not None:
+        poort.al_gelezen = gelezen_documenttekst(state.get("source_trace"))
+        return poort
+    return DocumentReadApi(b.settings, state.get("user_id", "") or "", state.get("gesprek_id", "") or "",
+                           al_gelezen=gelezen_documenttekst(state.get("source_trace")))
 
 
 #: De argumenten die het spoor als filter toont. Naast die van de annotatie- en begriptools de filters van elke
@@ -65,7 +93,8 @@ def execute_tool(b, state, writer, tool, *, operation=None, van_model=False):
              "call_id": tool.get("id") or uuid4().hex, "tool": name,
              "actie": ("annotaties_lezen" if name in ANNOTATIE_TOOL_NAMEN or name == "get_annotatieweergave" else
                        "begrippen_lezen" if name in BEGRIP_TOOL_NAMEN else
-                       "regels_lezen" if name in REGEL_TOOL_NAMEN else "bron_lezen"),
+                       "regels_lezen" if name in REGEL_TOOL_NAMEN else
+                       "document_lezen" if name in DOCUMENT_TOOL_NAMEN else "bron_lezen"),
              "filters": {k: v for k, v in args.items() if k in FILTERS},
              "doel": {k: v for k, v in args.items() if k in {"bron_iri", "bwb_id", "artikel", "lid", "id"}},
              # De modelronde die om deze aanroep vroeg (1 = de eerste van de beurt); 0 als de code hem zelf deed (een
@@ -88,7 +117,9 @@ def execute_tool(b, state, writer, tool, *, operation=None, van_model=False):
         else:
             raw = dispatch(name, b.graph, args, b.settings, annotaties=read_port(b, state),
                            begrippen=begrip_port(b, state),
-                           regels=regel_port(b, state) if name in REGEL_TOOL_NAMEN else None, bronnen=state.get("bronnen"))
+                           regels=regel_port(b, state) if name in REGEL_TOOL_NAMEN else None,
+                           **({"documenten": document_port(b, state)} if name in DOCUMENT_TOOL_NAMEN else {}),
+                           bronnen=state.get("bronnen"))
         if not isinstance(raw, str):
             raw = json.dumps(raw, ensure_ascii=False)
         try:
@@ -99,16 +130,18 @@ def execute_tool(b, state, writer, tool, *, operation=None, van_model=False):
             data = {}
         status = data.get("status", "error" if raw.startswith("Fout bij tool") else "ok")
         contract = is_contract(raw) is not None and name not in AFGELEIDE_TOOL_NAMEN
-        te_groot = contract and len(raw) > BUDGET
+        # Een documenttool heeft een eigen begroting (ADR-019 D7): een pagina van een document is groter dan één rij.
+        budget = DOCUMENT_BUDGET if name in DOCUMENT_TOOL_NAMEN else BUDGET
+        te_groot = contract and len(raw) > budget
         omvang = len(raw)
         if te_groot:
             # Een graaftool begrenst zijn eigen resultaat (`agent/resultaat.py`); lukt dat niet, dan is
             # dat een fout in die tool. Het model krijgt het NIET – ook niet ingekort: liever zichtbaar
             # geen resultaat dan onzichtbaar halve juridische informatie.
-            logger.error("tool_resultaat_te_groot", extra={"tool": name, "omvang": omvang, "budget": BUDGET})
+            logger.error("tool_resultaat_te_groot", extra={"tool": name, "omvang": omvang, "budget": budget})
             raw = fout("resultaatcontract_overschreden",
                        f"Het resultaat van {name} past niet binnen de begroting; dit is een fout in de tool.",
-                       omvang=omvang, budget=BUDGET)
+                       omvang=omvang, budget=budget)
             status = "error"
         results = data.get("resultaten") or ([] if not data.get("element") else [data["element"]])
         eind = {**event, "phase": "end", "status": status,
@@ -125,7 +158,7 @@ def execute_tool(b, state, writer, tool, *, operation=None, van_model=False):
                 "foutcode": ("tool_resultaat_te_groot" if te_groot else data.get("reden") or tekstfoutcode(raw)
                              or "tool_fout")
                             if status not in ("ok", "partial") else "",
-                **({"omvang": omvang, "budget": BUDGET} if te_groot else {})}
+                **({"omvang": omvang, "budget": budget} if te_groot else {})}
         writer(eind)
         _meld_uitkomst(writer, name, args, eind, data)
         # Toolresultaten worden nooit afgeknipt: elke graaftool begrenst zelf (`agent/resultaat.py`),

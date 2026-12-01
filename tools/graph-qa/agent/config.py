@@ -150,6 +150,10 @@ class Settings(BaseModel):
     # Proefvlag (plan contenttoets, C2): de route `/contenttoets` met het profiel `contenttoets`. Standaard uit, alleen
     # acceptatie tot de meting (C5); uit zegt Lex het in een vaste zin, zonder model.
     contenttoets: bool = False
+    # Proefvlag (ADR-019 D10): eigen documenten. Aan biedt de toollaag `lijst_documenten`, `lees_document` en
+    # `zoek_in_document` aan (alleen in de profielen van de centrale agent) en noemt de beurt de bijlagen van het
+    # gesprek. Standaard uit, alleen acceptatie; uit is het verzoek byte-gelijk aan zonder deze code.
+    documenten: bool = False
 
     # Geheugen (LangGraph-checkpointer). Voorrang: `checkpoint_db_url` (Postgres, gedeeld → horizontaal
     # veilig) → anders `checkpoint_db_path` (durable AsyncSqliteSaver, per-instance) → anders in-memory.
@@ -236,6 +240,7 @@ class Settings(BaseModel):
             "broncontext": e.get("BRONCONTEXT"),
             "relatie_voorstellen": e.get("RELATIE_VOORSTELLEN"),
             "contenttoets": e.get("CONTENTTOETS"),
+            "documenten": e.get("DOCUMENTEN"),
             "grounding_correct": e.get("GROUNDING_CORRECT"),
             "prompt_caching": e.get("PROMPT_CACHING"),
             "prompt_cache_ttl": e.get("PROMPT_CACHE_TTL"),

@@ -31,6 +31,7 @@ from .models import Source
 from .resultaat import is_contract, is_fout, is_foutresultaat, voorproef_iris, waarden
 from .namespace import BASIS, vindplaats_patroon
 from .tools.begrip_tools import AFGELEIDE_TOOL_NAMEN
+from .tools.document_tools import DOCUMENT_TOOL_NAMEN
 
 # Backslash uitgesloten uit de char-class zodat een naijlende escape (bv. "...g=2026-07-01\\")
 # niet mee in de IRI/jci wordt gezogen; een backtick of sterretje ook niet: het model zet een IRI in
@@ -260,6 +261,59 @@ def regel_bronnen(entries: Iterable[tuple[str, str]], answer_text: str, getoond:
     return uit
 
 
+#: Het brontype van een eigen document (`bronmodel.extern`): data van de gebruiker, nooit wettekst.
+DOCUMENT_BRONTYPE = "document"
+
+
+def document_bronnen(tool: str, text: str) -> list[Source]:
+    """De pagina's die een documenttool opleverde, elk als bron: label "<titel>, p. <n>", `uri` de vindplaats
+    `doc:<id>:p<n>`, zonder publieke link (de werkplek opent het document in haar eigen paneel)."""
+    try:
+        data = json.loads(text)
+    except (TypeError, ValueError):
+        return []
+    if not isinstance(data, dict) or data.get("status") != "ok":
+        return []
+    titel = str((data.get("document") or {}).get("label") or "")
+    uit = []
+    for r in data.get("resultaten") or []:
+        if not isinstance(r, dict) or not (ext := externe_vindplaats(str(r.get("vindplaats") or ""))) \
+                or ext.brontype != DOCUMENT_BRONTYPE or not r.get("pagina"):
+            continue
+        naam = str(r.get("titel") or titel or ext.label)
+        uit.append(Source(label=f"{naam}, p. {r['pagina']}", uri=ext.id, origin_tool=tool, brontype=DOCUMENT_BRONTYPE))
+    return uit
+
+
+def _bijzondere_bronnen(tool: str, text: str) -> list[Source] | None:
+    """De bronnen van een resultaat dat niet via `iter_refs` gaat, elk onder zijn `uri`: de dragers van een gelezen regel,
+    de pagina's van een eigen document en het gelezen stuk van wettekst buiten de graaf. Een lege lijst: dit resultaat
+    levert geen bron. None: het gewone pad."""
+    # Een foutresultaat zonder stuk is geen bron: zijn voorbeeld ({"bwb_id": "BWBR0004770", …}) zette de Invorderingswet in de
+    # bronnenlijst bij een ECLI die niet bestaat (meting Rechtspraak R14, 11 nov 2026).
+    if tool == REGEL_LEESTOOL and text and not is_fout(text):
+        uit = []
+        for d in _regeldragers(text):
+            vp = vindplaats(d["bron_iri"])
+            sleutel = vp.bron_iri if vp else d["bron_iri"]
+            uit.append(Source(label=bepaling_label(sleutel, d.get("vindplaats") or "") or sleutel, uri=sleutel,
+                              jci=d.get("jci") or None, origin_tool=tool, bron_iri=vp.bron_iri if vp else None,
+                              bwb_id=vp.bwb_id if vp else None, soort=vp.soort if vp else None))
+        return uit
+    if not text or tool in AFGELEIDE_TOOL_NAMEN or (is_fout(text) and '"stuk"' not in text):
+        return []
+    if tool in DOCUMENT_TOOL_NAMEN:
+        # Een eigen document (ADR-019 D4): per pagina één bron, onder `doc:<id>:p<n>`. Nooit via `iter_refs`: een BWB-id
+        # of jci dat het document noemt, is niet opgehaald en geen bron.
+        return document_bronnen(tool, text)
+    if tool in LIVE_WETTEKST_TOOLS:
+        if (ext := _gelezen_live(text)) is None:
+            return []
+        return [Source(label=_labels(text).get(ext.id) or ext.label, uri=ext.id, origin_tool=tool,
+                       brontype=ext.brontype, link=ext.uri or None)]
+    return None
+
+
 def collect_sources(entries: Iterable[tuple[str, str]]) -> list[Source]:
     """Bouw een ontdubbelde bronnenlijst uit (tool_naam, resultaat_tekst)-paren.
 
@@ -272,33 +326,15 @@ def collect_sources(entries: Iterable[tuple[str, str]]) -> list[Source]:
     per_node: dict[str, Source] = {}
 
     for tool, text in entries:
-        # Een foutresultaat zonder stuk is geen bron: zijn voorbeeld ({"bwb_id": "BWBR0004770", …}) zette de Invorderingswet in de
-        # bronnenlijst bij een ECLI die niet bestaat (meting Rechtspraak R14, 11 nov 2026).
-        if tool == REGEL_LEESTOOL and text and not is_fout(text):
-            for d in _regeldragers(text):
-                vp = vindplaats(d["bron_iri"])
-                sleutel = vp.bron_iri if vp else d["bron_iri"]
-                if sleutel in per_node:
-                    continue
-                jci = d.get("jci") or None
-                bron = Source(label=bepaling_label(sleutel, d.get("vindplaats") or "") or sleutel, uri=sleutel, jci=jci,
-                              origin_tool=tool, bron_iri=vp.bron_iri if vp else None, bwb_id=vp.bwb_id if vp else None,
-                              soort=vp.soort if vp else None)
-                per_node[sleutel] = bron
-                sources.append(bron)
-            continue
-        if not text or tool in AFGELEIDE_TOOL_NAMEN or (is_fout(text) and '"stuk"' not in text):
+        if (bijzonder := _bijzondere_bronnen(tool, text)) is not None:
+            for bron in bijzonder:
+                if bron.uri not in per_node:
+                    per_node[bron.uri] = bron
+                    sources.append(bron)
             continue
         labels = _labels(text)
         # De rijen met alleen het begin van hun tekst: gevonden, niet gelezen (`resultaat.VOORPROEF`).
         voorproef = voorproef_iris(text)
-        if tool in LIVE_WETTEKST_TOOLS:
-            if (ext := _gelezen_live(text)) is not None and ext.id not in per_node:
-                bron = Source(label=labels.get(ext.id) or ext.label, uri=ext.id, origin_tool=tool,
-                              brontype=ext.brontype, link=ext.uri or None)
-                per_node[ext.id] = bron
-                sources.append(bron)
-            continue
         # De waarden van een contractresultaat (`resultaat.waarden`), niet zijn JSON-tekst.
         for uri, iri, jci in iter_refs(waarden(text)):
             if (ext := externe_vindplaats(uri)) is not None:
