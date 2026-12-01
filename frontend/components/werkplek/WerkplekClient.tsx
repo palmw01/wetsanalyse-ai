@@ -1034,8 +1034,13 @@ export function WerkplekClient({
     const ta = taRef.current;
     if (!ta) return;
     const pasAan = () => {
+      // Een leeg veld is één regel hoog: de plaatshouder telt niet mee. Op een smal scherm brak hij anders af over twee
+      // regels, en dan stonden de paperclip en de verstuurknop niet op één lijn met de tekst (melding gebruiker 1 dec 2026).
+      const plaatshouder = ta.placeholder;
+      if (!ta.value) ta.placeholder = "";
       ta.style.height = "0px";
       ta.style.height = `${Math.min(ta.scrollHeight, 200)}px`;
+      ta.placeholder = plaatshouder;
     };
     pasAan();
     let breedte = ta.offsetWidth;
@@ -1308,7 +1313,7 @@ export function WerkplekClient({
               rows={1}
               disabled={invoerUit}
               placeholder={plaatshouder(Boolean(demo), geblokkeerd)}
-              className="max-h-[200px] flex-1 resize-none bg-transparent px-2 py-2 text-sm text-ink placeholder:text-faint focus:outline-none"
+              className="max-h-[200px] min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-sm text-ink placeholder:truncate placeholder:text-faint focus:outline-none"
             />
             {/* Tijdens het antwoorden is dit de stopknop: hetzelfde plekje, andere betekenis – je hoeft
                 niet te zoeken waar je moet klikken om te onderbreken. */}
