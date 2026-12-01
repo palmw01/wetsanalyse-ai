@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 #: De eerste twaalf tekens van de sha256 van de bron.
-CATALOGUS_VERSIE = '2d429e541aaa'
+CATALOGUS_VERSIE = 'df09c61ceb62'
 
 #: De pseudoklasse van een eindpunt dat een hele bepaling is (soort bron, M-1-1).
 BRON = 'Bron'
@@ -21,6 +21,17 @@ RELATIETYPEN = {'beeindigt': {'leesvorm': 'beëindigt',
                'eindpunt_bron': False,
                'methodisch': True,
                'bron': ['H2:53', 'M01', 'M05']},
+ 'betrokken_object': {'leesvorm': 'staat in relatie tot',
+                      'invers': 'heeft als betrokkene',
+                      'van': ['Rechtssubject'],
+                      'naar': ['Rechtsobject'],
+                      'paren': [],
+                      'drager': 'van',
+                      'volgorde': False,
+                      'tekstueel': False,
+                      'eindpunt_bron': False,
+                      'methodisch': True,
+                      'bron': ['M01']},
  'bevoegde': {'leesvorm': 'is bevoegd tot',
               'invers': 'komt toe aan',
               'van': ['Rechtssubject'],

@@ -7,7 +7,7 @@ PAKKET = {'bronbestanden': {'SKILL.md': '162d9707ccf07975764dae6061e35d3443c8dc3
                    'contenttoets/references/agentrollen.md': 'd0f607165d7d8f995cef5f19c65cc68b47259b48b0b952cf007c426c358b26a0',
                    'contenttoets/references/bronnen.md': '04f9fe22cf049b18bc8d09a57ce78b38850d5f6395e03736ed20377fabe013f6',
                    'references/agentrollen.md': '26e1550d15e59ed7fa2c7910b09337cb7e8aa7d476a80d8990a9d8e4cef5564f',
-                   'references/bronnen.md': 'd4a1616910d315fb9b4eb3dd1f8b44531a8f0cc266f8bd2efe72bbbd9762f497',
+                   'references/bronnen.md': '9aeeb7134bc9aed76f53f47272a5408080ce4f41f7c9dd105eae7e3414c805b5',
                    'references/deelvragen-en-bronnen.md': '480d3ff17a613799e4f1cc380488e2c47d60bd1babe9256f85ba75c205c17490',
                    'references/jas-klassen-referentie.md': '4b7880db205758e566b132bdd18f15aee073a5a49b700f057922c86a4991f918',
                    'references/nl-sbb-en-b1.md': 'ceeb1110d57ed267ef04fe4289ae701562290689525b14c9783908dcb3575411',
@@ -291,7 +291,7 @@ PAKKET = {'bronbestanden': {'SKILL.md': '162d9707ccf07975764dae6061e35d3443c8dc3
                                     'doelcontract; verricht geen juridische duiding. Gebruik '
                                     'alleen aangetroffen versiegegevens, geen veronderstelde '
                                     'geldigheid.'}},
- 'sha256': 'c10a8c5982c8af0f7651d8cb58fad2a723ed560004a35f43a9ac9f503eeee572',
+ 'sha256': 'c7bc82068c65b5ad4a48230887b33966afd258a57e475305d681ba9161607ddb',
  'skills': {'contenttoets': {'lex': {'beschrijving': 'Toetst een stuk content, zoals een webtekst, '
                                                      'brief of FAQ, op juistheid en volledigheid '
                                                      'tegen de bron: de geldende wet- en '

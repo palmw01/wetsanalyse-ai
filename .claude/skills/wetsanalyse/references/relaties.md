@@ -18,6 +18,9 @@ centrale klassen: de rechtsbetrekking, het rechtsfeit, de afleidingsregel en de 
   - Een voorwaarde vergelijkt operanden: wat vergeleken wordt (een variabele, een tijdsaanduiding) is invoer van
     de voorwaarde, ook als er geen aparte operator gemarkeerd is (M04 H2:62).
   - Een variabele is een kenmerk van een subject, object, betrekking of feit.
+  - Een rechtssubject staat in relatie tot rechtsobjecten, bijvoorbeeld als eigenaar of houder (M01 h.4 §1): "de
+    gebruiker van het gebouw". In de catalogus `betrokken_object`; de aard van de relatie (eigenaar, houder, gebruiker)
+    staat in de toelichting, niet in het type.
   - Een tijdsaanduiding neemt de relaties over van de klasse die zij verbijzondert (M01 h.4 §12): met het subtype
     *verbijzondert variabele* is zij bijvoorbeeld kenmerk van het aanslagbiljet, met *verbijzondert parameter* krijgt
     zij een parameterwaarde. Een plaatsaanduiding doet hetzelfde (M01 h.4 §13). De catalogus legt dat vast in

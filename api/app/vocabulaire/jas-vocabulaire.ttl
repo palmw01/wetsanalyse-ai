@@ -801,6 +801,18 @@
     jas:naarKlasse <urn:jas-ns:klasse:Rechtsbetrekking> ;
     jas:vanKlasse <urn:jas-ns:klasse:Rechtsfeit> .
 
+<urn:jas-ns:relatie:betrokken_object> a skos:Concept,
+        jas:Relatietype ;
+    dcterms:source "M01" ;
+    skos:inScheme <urn:jas-ns:schema:jas-1.0.10> ;
+    skos:notation "betrokken_object" ;
+    skos:prefLabel "staat in relatie tot"@nl ;
+    jas:drager "van" ;
+    jas:inverseLeesvorm "heeft als betrokkene"@nl ;
+    jas:methodisch true ;
+    jas:naarKlasse <urn:jas-ns:klasse:Rechtsobject> ;
+    jas:vanKlasse <urn:jas-ns:klasse:Rechtssubject> .
+
 <urn:jas-ns:relatie:bevoegde> a skos:Concept,
         jas:Relatietype ;
     dcterms:source "H2:125",
@@ -1175,6 +1187,11 @@
     skos:definition "Een variabele, of een tijds- of plaatsaanduiding die er een verbijzondert, met 'van' en een rechtsobject erachter ('de dagtekening van het aanslagbiljet'): een kenmerk van dat object, dat dan geen eigen invoer is."@nl ;
     skos:prefLabel "Kenmerk van een object"@nl ;
     jas:codeWaarde "REL_KENMERK_VAN" .
+
+<urn:jas-ns:relatieregel:REL_OBJECT_VAN_SUBJECT> a jas:Relatieregel ;
+    skos:definition "Een rechtsobject direct na een rechtssubject en 'van' ('de gebruiker van het gebouw'), en wat ermee is nevengeschikt, staat in relatie tot dat subject (eigenaar, houder)."@nl ;
+    skos:prefLabel "Het object van een subject"@nl ;
+    jas:codeWaarde "REL_OBJECT_VAN_SUBJECT" .
 
 <urn:jas-ns:relatieregel:REL_OPERAND_WOORDVOLGORDE> a jas:Relatieregel ;
     skos:definition "De markering direct links (plek 1) of rechts (plek 2) van de operator, binnen dezelfde voorwaarde of regel, is een operand. De woordvolgorde geeft de plek; een andere operator ertussen breekt de reeks. Een ontkenning ('niet', 'geen') heeft één operand, rechts."@nl ;
@@ -1824,5 +1841,5 @@
     dcterms:source "docs/wetsanalyse/wetsanalyse-rijk/H2-JAS.md" ;
     skos:prefLabel "Juridisch Analyseschema"@nl ;
     jas:jasVersie "1.0.10" ;
-    jas:vocabulaireVersie "9952ce49f935" .
+    jas:vocabulaireVersie "96fea001fef2" .
 

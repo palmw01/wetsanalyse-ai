@@ -1127,6 +1127,10 @@
       "naam": "Kenmerk van een object",
       "uitleg": "Een variabele, of een tijds- of plaatsaanduiding die er een verbijzondert, met 'van' en een rechtsobject erachter ('de dagtekening van het aanslagbiljet'): een kenmerk van dat object, dat dan geen eigen invoer is."
     },
+    "REL_OBJECT_VAN_SUBJECT": {
+      "naam": "Het object van een subject",
+      "uitleg": "Een rechtsobject direct na een rechtssubject en 'van' ('de gebruiker van het gebouw'), en wat ermee is nevengeschikt, staat in relatie tot dat subject (eigenaar, houder)."
+    },
     "REL_OPERAND_WOORDVOLGORDE": {
       "naam": "Operand naast de operator",
       "uitleg": "De markering direct links (plek 1) of rechts (plek 2) van de operator, binnen dezelfde voorwaarde of regel, is een operand. De woordvolgorde geeft de plek; een andere operator ertussen breekt de reeks. Een ontkenning ('niet', 'geen') heeft één operand, rechts."
@@ -1294,5 +1298,5 @@
       "uitleg": "Waarschuwing: hetzelfde fragment kreeg twee klassen."
     }
   },
-  "vocabulaire_versie": "9952ce49f935"
+  "vocabulaire_versie": "96fea001fef2"
 }

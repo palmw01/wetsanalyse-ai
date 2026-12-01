@@ -80,7 +80,8 @@ klassen en niets over een markering die nergens aan hangt. Nu: `relaties.md` §*
 lijst `verwacht` in de catalogus, die de api gebruikt voor wat een diagram als ontbrekend noemt. Buiten de
 methodemarkers; geen meting van Lex nodig. Daarna, dezelfde dag: de maat per bepaling (gaten en losse markeringen;
 M02 p. 36, M03 p. 12) en de afhandeling van een gat, met het open punt *gat in de annotatie* als besluit dat de tekst het
-verband niet draagt.
+verband niet draagt. En een type dat de catalogus miste: een rechtssubject staat in relatie tot rechtsobjecten (eigenaar,
+houder; M01 h.4 §1), `betrokken_object`.
 
 **Skill naast boek en handleiding, tweede ronde (30 nov 2026): P05, P18.** Een ruimere toets (de uitdrukkingswijzen
 van H2 en de geclassificeerde formuleringen van M01 h.4, h.6 en h.7 langs de keten) liet zien wat het boek doet en de
