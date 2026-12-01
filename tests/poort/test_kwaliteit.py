@@ -25,7 +25,7 @@ def _stappen(job: str) -> list[str]:
 
 
 def test_de_poort_wacht_niet_op_het_rapport():
-    assert RAPPORT == {"kwaliteit"}
+    assert "kwaliteit" in RAPPORT
     assert "kwaliteit" not in re.search(r"^    needs: \[(.*)\]\s*$", JOBS["poort"], re.M).group(1)
 
 
@@ -61,7 +61,7 @@ def test_de_testjobs_bewaren_hun_dekking_waar_het_script_zoekt():
         assert f'COVERAGE_FILE="$GITHUB_WORKSPACE/dekking/{naam}/{naam}-${{{{ matrix.shard }}}}.coverage"' in job, naam
         assert "--cov --cov-report=" in job, naam
     assert "npm run test -- --coverage" in JOBS["frontend"]
-    assert 'cp coverage/coverage-final.json "$GITHUB_WORKSPACE/dekking/frontend/"' in JOBS["frontend"]
+    assert re.search(r'cp coverage/coverage-final\.json .*"\$GITHUB_WORKSPACE/dekking/frontend/"', JOBS["frontend"])
     for naam in kwaliteit.DEKKING_ONDERDELEN:
         upload = next(s for s in _stappen(JOBS[naam]) if "name: dekking-" in s)
         assert re.search(r"^          path: dekking$", upload, re.M), f"{naam}: de artefactwortel moet `dekking/` zijn"

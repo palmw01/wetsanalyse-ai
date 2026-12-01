@@ -25,10 +25,11 @@ export default defineConfig({
     exclude: ["node_modules", ".next"],
     server: { deps: { inline: ["next-auth"] } },
     env: metDekking ? { VITEST_DEKKING: "1" } : {},
-    // Alleen met `--coverage` (de poort): de dekking voor het kwaliteitsrapport (scripts/kwaliteit.py), per statement.
+    // Alleen met `--coverage` (de poort): de dekking voor het kwaliteitsrapport (scripts/kwaliteit.py, de JSON) en voor
+    // SonarQube Cloud (scripts/sonar_dekking.py, de LCOV).
     coverage: {
       provider: "v8",
-      reporter: ["json"],
+      reporter: ["json", "lcovonly"],
       reportsDirectory: "coverage",
       include: ["**/*.{ts,tsx}"],
       exclude: ["**/*.test.ts", "**/*.d.ts", "scripts/**", "test/**", "e2e/**", ".next/**", "node_modules/**", "*.config.*"],

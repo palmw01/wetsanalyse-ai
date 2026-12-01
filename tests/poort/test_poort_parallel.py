@@ -53,11 +53,11 @@ def test_de_verplichte_check_heet_poort_en_wacht_op_alles():
     assert '"raakt", "guards"' in job, "raakt en guards moeten echt slagen, niet overgeslagen"
 
 
-def test_alleen_de_detectie_heeft_de_volle_historie():
-    """fetch-depth 0 kost tijd; alleen `raakt` rekent een merge-base."""
+def test_alleen_de_detectie_en_sonar_hebben_de_volle_historie():
+    """fetch-depth 0 kost tijd; alleen `raakt` rekent een merge-base, en Sonar leest de nieuwe code uit de historie."""
     for naam, job in JOBS.items():
         if "fetch-depth: 0" in job:
-            assert naam == "raakt", f"job `{naam}` haalt de volle historie op"
+            assert naam in {"raakt", "sonar"}, f"job `{naam}` haalt de volle historie op"
 
 
 def test_postgres_alleen_waar_een_dsn_is():

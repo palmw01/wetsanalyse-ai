@@ -116,4 +116,10 @@ markers = [
 # shards in een andere job samen te voegen zijn.
 [tool.coverage.run]
 source = ["agent", "api", "eval", "scripts"]
+# `bronmodel` meet mee: zijn tests staan bij de onderdelen die hem gebruiken. Een niet-editable installatie legt
+# `[tool.coverage.paths]` terug op de bron in de repo.
+source_pkgs = ["bronmodel"]
 relative_files = true
+
+[tool.coverage.paths]
+bronmodel = ["../../packages/bronmodel/bronmodel", "*/site-packages/bronmodel"]

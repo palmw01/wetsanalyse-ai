@@ -12,6 +12,8 @@ api/.venv/
 .coverage
 .coverage.*
 coverage/
+# De LCOV van `npm run test:dekking` (node --test schrijft niet in een map die nog niet bestaat).
+lcov.info
 /kwaliteit/
 /dekking/
 

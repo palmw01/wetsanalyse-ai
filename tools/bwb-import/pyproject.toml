@@ -46,3 +46,15 @@ no-binary-package = ["wetsanalyse-bronmodel"]
 
 [tool.uv.sources]
 wetsanalyse-bronmodel = { path = "../../packages/bronmodel" }
+
+# De dekking voor het kwaliteitsrapport en SonarQube Cloud (scripts/sonar_dekking.py); de poort meet met `--cov`.
+# Relatieve paden, zodat de dekking in een andere job te lezen is. `bronmodel` meet mee: zijn tests staan bij de
+# onderdelen die hem gebruiken. uv installeert hem niet-editable, dus `[tool.coverage.paths]` legt de geïnstalleerde
+# kopie terug op de bron in de repo.
+[tool.coverage.run]
+source = ["app", "main"]
+source_pkgs = ["bronmodel"]
+relative_files = true
+
+[tool.coverage.paths]
+bronmodel = ["../../packages/bronmodel/bronmodel", "*/site-packages/bronmodel"]

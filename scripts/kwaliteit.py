@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import posixpath
 import re
 import subprocess
 import sys
@@ -220,7 +221,8 @@ def python_dekking(naam: str, map_: str, bestanden: list[Path]) -> dict | None:
     per_bestand = {}
     for pad, info in data["files"].items():
         regels = set(info["executed_lines"]) | set(info["missing_lines"])
-        per_bestand[f"{map_}/{pad}"] = {"regels": regels, "ongedekt": set(info["missing_lines"])}
+        # `posixpath.normpath`: bronmodel meet mee als `../packages/bronmodel/…` (relatief aan het onderdeel).
+        per_bestand[posixpath.normpath(f"{map_}/{pad}")] = {"regels": regels, "ongedekt": set(info["missing_lines"])}
     t = data["totals"]
     return {"regels": t["num_statements"], "gedekt": t["covered_lines"], "per_bestand": per_bestand}
 
