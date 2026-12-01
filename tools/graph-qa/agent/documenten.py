@@ -66,8 +66,9 @@ def beurtcontext_blok(bijlagen: list[dict[str, Any]] | None) -> str:
             continue
         tokens = int(d.get("tokens_geschat") or 0)
         aanpak = "lees het helemaal" if 0 < tokens <= HEEL_LEZEN_TOKENS else "zoek eerst, lees dan de pagina's rond de treffers"
-        regels.append(f"- {naam} (doc:{d.get('id')}): {d.get('paginas')} pagina's, ±{tokens:,} tokens; {aanpak}"
-                      .replace(",", "."))
+        # Alleen het getal krijgt een punt als scheidingsteken: een komma in de titel blijft een komma.
+        omvang = f"{tokens:,}".replace(",", ".")
+        regels.append(f"- {naam} (doc:{d.get('id')}): {d.get('paginas')} pagina's, ±{omvang} tokens; {aanpak}")
     regels.append("Lees alleen het document dat de vraag raakt, één tegelijk.")
     return "\n".join(regels)
 
