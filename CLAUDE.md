@@ -479,6 +479,11 @@ run=$(gh run list --workflow poort --branch "$(git branch --show-current)" -L1 -
 gh run download "$run" -n kwaliteitsrapport -D /tmp/kwaliteit && cat /tmp/kwaliteit/kwaliteit.md
 ```
 
+**SonarQube Cloud is wél een poort** (fase F7, 1 dec 2026): de job `sonar` scant na alle testjobs met hun dekking en
+testresultaten, ruff, ESLint en een Trivy-repo-scan (`scripts/sonar_dekking.py`, `sonar-project.properties`), wacht op
+de quality gate, en `poort` wacht op `sonar`. Op een push naar master draait de poort daarvoor alle suites. Zie
+`docs/architectuur/plan-sonarqube.md`; `tests/poort/test_sonar.py` bewaakt de koppeling.
+
 Lokaal hetzelfde rapport, vóór je pusht: `uv run scripts/kwaliteit.py` (dekking alleen als je die lokaal mat; zie de
 docstring van het script).
 

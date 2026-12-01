@@ -18,6 +18,7 @@
 #          ├─ graph-qa (2 shards) / api (3 shards), elk met een eigen PostgreSQL
 #          └─ bwb-import
 #   frontend, graph-qa, api ──► kwaliteit   (rapport: ruff, complexiteit, testdekking; `poort` wacht er niet op)
+#   testjobs ──► sonar      (SonarQube Cloud: dekking, testresultaten, ruff, ESLint, Trivy; de quality gate telt mee)
 #   alles ──► poort               (de verplichte check: faalt als een benodigde job faalt)
 #
 # Een shard verdeelt per testbestand en verliest niets: `scripts/pytest_shard.py` en
@@ -27,12 +28,16 @@
 
 name: poort
 
+# Ook op een push naar master (1 dec 2026): dan draaien alle suites, zodat SonarQube Cloud de volledige testdekking van
+# master krijgt. Een PR meet alleen de suites die hij raakt, en dat is precies de nieuwe code waar Sonar op toetst.
 on:
   pull_request:
     branches: [master]
+  push:
+    branches: [master]
 
 concurrency:
-  group: poort-${{ github.event.pull_request.number }}
+  group: poort-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -58,6 +63,12 @@ jobs:
         id: raakt
         run: |
           set -euo pipefail
+          # Een push naar master: alles, voor de volledige dekking in SonarQube Cloud (job `sonar`).
+          if [ "${{ github.event_name }}" = push ]; then
+            echo "Push naar master: alle suites."
+            printf '%s\n' kruis=true mcp=true frontend=true graph_qa=true bwb_import=true api=true | tee -a "$GITHUB_OUTPUT"
+            exit 0
+          fi
           basis=$(git merge-base "origin/${{ github.base_ref }}" HEAD)
           gewijzigd=$(git diff --name-only "$basis" HEAD)
           echo "Gewijzigd ten opzichte van ${{ github.base_ref }}:"
@@ -452,7 +463,19 @@ jobs:
       - name: poppler-utils installeren
         run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends poppler-utils
       - name: Kruistests – de lagen passen op elkaar
+        # Met de dekking van `scripts/` en de testresultaten voor SonarQube (scripts/sonar_dekking.py).
+        env:
+          KRUIS_DEKKING: ${{ github.workspace }}/dekking
         run: scripts/kruistests.sh
+      - name: Kruistests – dekking bewaren
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dekking-kruistests
+          path: dekking
+          retention-days: 14
+          if-no-files-found: ignore
 
   # De acceptatie-MCP is een meetinstrument, en `dist/` is gecommit omdat de lokale registratie die start.
   mcp-tools:
@@ -477,7 +500,14 @@ jobs:
               npm ci --ignore-scripts
               node_modules/.bin/tsc --noEmit
               # Niet `npm pkg get`: die gaf in CI uitvoer voor een script dat ontbreekt, en dan faalt `npm test`.
-              if node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then npm test; fi
+              # `test:dekking` is dezelfde suite met een LCOV voor SonarQube (scripts/sonar_dekking.py).
+              heeft() { node -e "process.exit(require('./package.json').scripts?.[process.argv[1]] ? 0 : 1)" "$1"; }
+              if heeft test:dekking; then
+                npm run test:dekking
+                naam="${map#tools/wetsanalyse-}"
+                mkdir -p "$GITHUB_WORKSPACE/dekking/$naam"
+                mv lcov.info "$GITHUB_WORKSPACE/dekking/$naam/"
+              elif heeft test; then npm test; fi
               npm run build
               # `git status` en niet `git diff`: een nieuw bestand dat niet gecommit is, ziet `diff` niet.
               if [ -n "$(git status --porcelain -- dist)" ]; then
@@ -487,6 +517,15 @@ jobs:
               fi
             )
           done
+      - name: MCP-tools – dekking bewaren
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dekking-mcp-tools
+          path: dekking
+          retention-days: 14
+          if-no-files-found: ignore
 
   frontend:
     name: frontend
@@ -498,11 +537,20 @@ jobs:
       - uses: ./.github/actions/frontend-deps
       - name: frontend – tests
         working-directory: frontend
-        # Met dekking voor het kwaliteitsrapport, in dezelfde indeling als de Python-shards (`dekking/<onderdeel>/`).
+        # Met dekking voor het kwaliteitsrapport en SonarQube, in dezelfde indeling als de Python-shards
+        # (`dekking/<onderdeel>/`).
         run: |
           npm run test -- --coverage
           mkdir -p "$GITHUB_WORKSPACE/dekking/frontend"
-          cp coverage/coverage-final.json "$GITHUB_WORKSPACE/dekking/frontend/"
+          cp coverage/coverage-final.json coverage/lcov.info "$GITHUB_WORKSPACE/dekking/frontend/"
+      # De ESLint-bevindingen voor SonarQube, als JSON. De stap `frontend – lint` hieronder is de poort.
+      - name: frontend – ESLint voor SonarQube
+        if: always()
+        continue-on-error: true
+        working-directory: frontend
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/dekking/frontend"
+          npx --no-install eslint . -f json -o "$GITHUB_WORKSPACE/dekking/frontend/eslint.json" || true
       - name: frontend – dekking bewaren
         if: always()
         continue-on-error: true
@@ -611,8 +659,10 @@ jobs:
           uv pip install --no-deps --no-build --require-hashes -r taalmodel.txt
           if [ "${{ matrix.shard }}" = 1 ]; then uv run --locked --no-build python scripts/genereer_jas_klassen.py --check; fi
           # Met dekking voor het kwaliteitsrapport (de bron staat in [tool.coverage.run] van pyproject.toml).
+          # Met testresultaten voor SonarQube (`junit_family=xunit1`: het `file`-attribuut wijst de test aan).
           COVERAGE_FILE="$GITHUB_WORKSPACE/dekking/graph-qa/graph-qa-${{ matrix.shard }}.coverage" \
-            uv run --locked --no-build --with pytest-cov==7.1.0 pytest -q -p pytest_shard --cov --cov-report=
+            uv run --locked --no-build --with pytest-cov==7.1.0 pytest -q -p pytest_shard --cov --cov-report= \
+            --junitxml="$GITHUB_WORKSPACE/dekking/graph-qa/junit-graph-qa-${{ matrix.shard }}.xml" -o junit_family=xunit1
       - name: graph-qa – dekking bewaren
         if: always()
         continue-on-error: true
@@ -661,8 +711,10 @@ jobs:
         run: |
           uv sync --locked --no-build --extra dev
           # Met dekking voor het kwaliteitsrapport (de bron staat in [tool.coverage.run] van pyproject.toml).
+          # Met testresultaten voor SonarQube (`junit_family=xunit1`: het `file`-attribuut wijst de test aan).
           COVERAGE_FILE="$GITHUB_WORKSPACE/dekking/api/api-${{ matrix.shard }}.coverage" \
-            uv run --locked --no-build --with pytest-cov==7.1.0 pytest -q -p pytest_shard --cov --cov-report=
+            uv run --locked --no-build --with pytest-cov==7.1.0 pytest -q -p pytest_shard --cov --cov-report= \
+            --junitxml="$GITHUB_WORKSPACE/dekking/api/junit-api-${{ matrix.shard }}.xml" -o junit_family=xunit1
       - name: api – dekking bewaren
         if: always()
         continue-on-error: true
@@ -690,7 +742,19 @@ jobs:
         working-directory: tools/bwb-import
         run: |
           uv sync --locked --no-build --extra dev
-          uv run --locked --no-build python -m pytest -q
+          # Met dekking en testresultaten voor SonarQube (scripts/sonar_dekking.py; de bron staat in pyproject.toml).
+          COVERAGE_FILE="$GITHUB_WORKSPACE/dekking/bwb-import/bwb-import-1.coverage" \
+            uv run --locked --no-build --with pytest-cov==7.1.0 python -m pytest -q --cov --cov-report= \
+            --junitxml="$GITHUB_WORKSPACE/dekking/bwb-import/junit-bwb-import-1.xml" -o junit_family=xunit1
+      - name: bwb-import – dekking bewaren
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dekking-bwb-import
+          path: dekking
+          retention-days: 14
+          if-no-files-found: ignore
 
   # Het kwaliteitsrapport (scripts/kwaliteit.py): ruff met `ruff.toml`, complexiteit en testdekking, vergeleken met de
   # doelbranch. Een RAPPORT, geen poort: `poort` wacht er niet op en elke stap mag falen. Het rapport staat
@@ -735,6 +799,78 @@ jobs:
           retention-days: 30
           if-no-files-found: ignore
 
+  # SonarQube Cloud (docs/architectuur/plan-sonarqube.md): na de testjobs, met hun dekking en testresultaten, de
+  # bevindingen van ruff en ESLint, en een Trivy-scan van de repo (kwetsbare dependencies in de lockfiles, secrets) als
+  # SARIF. Wat broncode, test en rapport is, staat in `sonar-project.properties`.
+  #
+  # De quality gate is een poort (fase F7, 1 dec 2026): de scan wacht op de gate (`sonar.qualitygate.wait`) en `poort`
+  # wacht op deze job. Alleen de voorbereiding mag falen; dan scant Sonar met minder rapporten. Zonder `SONAR_TOKEN`
+  # (een PR uit een fork, of van Dependabot: die krijgen de repo-secrets niet) slaat de scan zich over.
+  #
+  # De volle historie: Sonar bepaalt de nieuwe code en de auteur per regel uit de historie. De projectversie is de
+  # laatste tag `v*`, zodat "nieuwe code" op master telt sinds de vorige release.
+  sonar:
+    name: sonarqube
+    needs: [raakt, kruistests, mcp-tools, frontend, graph-qa, api, bwb-import]
+    if: always() && !cancelled() && needs.raakt.result == 'success'
+    runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: uv installeren
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        continue-on-error: true
+        with:
+          enable-cache: true
+      - name: Meting van de testjobs
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dekking-*
+          path: dekking
+          merge-multiple: true
+      # Een rapport, geen poort: geen exit-code (de Trivy-poorten staan op de images, in de publish-workflows).
+      - name: Trivy – repo-scan voor Sonar (SARIF)
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_SECRET_CONFIG: .github/trivy-secret.yaml
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret
+          severity: HIGH,CRITICAL
+          # Zonder deze vlag schrijft trivy-action alle ernstniveaus in de SARIF, ook onder `severity`.
+          limit-severities-for-sarif: true
+          ignore-unfixed: true
+          # Dezelfde reikwijdte als Sonar (`sonar.exclusions`): een bevinding op een bestand dat Sonar niet analyseert,
+          # komt op het project als geheel terecht.
+          skip-dirs: docs,.claude,tools/nl-sbb-begrip,tools/lex-bench,dekking
+          format: sarif
+          output: dekking/trivy.sarif
+      - name: Rapporten voor Sonar
+        continue-on-error: true
+        run: uv run --locked --no-build scripts/sonar_dekking.py --dekking dekking --uit sonar-dekking
+      # De rapporten absoluut (`scanner.args` van het script: Sonar leest een relatief pad per module) en de versie.
+      - name: Scannerargumenten
+        id: args
+        continue-on-error: true
+        run: |
+          echo "rapporten=$(cat sonar-dekking/scanner.args 2>/dev/null)" >> "$GITHUB_OUTPUT"
+          echo "versie=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || echo 0.0.0)" >> "$GITHUB_OUTPUT"
+      - name: SonarQube Cloud
+        if: env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        with:
+          args: >
+            ${{ steps.args.outputs.rapporten }}
+            -Dsonar.projectVersion=${{ steps.args.outputs.versie || '0.0.0' }}
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=600
+
   # De verplichte check. Branch protection staat op deze naam; hernoem hem niet.
   #
   # `if: always()` is nodig: zonder draait hij niet als een benodigde job faalt, en een overgeslagen
@@ -744,7 +880,7 @@ jobs:
   poort:
     name: poort
     if: always()
-    needs: [raakt, guards, kruistests, mcp-tools, frontend, frontend-browser, graph-qa, api, bwb-import]
+    needs: [raakt, guards, kruistests, mcp-tools, frontend, frontend-browser, graph-qa, api, bwb-import, sonar]
     runs-on: ubuntu-latest
     steps:
       - name: Uitkomst van de jobs

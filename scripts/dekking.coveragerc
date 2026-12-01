@@ -1,0 +1,5 @@
+# De dekking van de scripts in de projectroot, gemeten in de kruistests (scripts/kruistests.sh met KRUIS_DEKKING) en naar
+# SonarQube gebracht door scripts/sonar_dekking.py. Relatieve paden, zodat de dekking in een andere job te lezen is.
+[run]
+source = scripts
+relative_files = true

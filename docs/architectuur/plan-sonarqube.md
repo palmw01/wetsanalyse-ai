@@ -2,10 +2,32 @@
 
 Soort: *plan* · 26 november 2026 · prioriteit 1 (besluit gebruiker 26 nov 2026)
 
-SonarQube Cloud analyseert de repo automatisch: organisatie `palmw01`, project `palmw01_wetsanalyse-ai`, plan OSS.
-Dat gebeurt bij elke push naar master en bij elke PR. Wat broncode is, wat test is en wat erbuiten valt, staat in
-`.sonarcloud.properties`. Het doel is dat **alle** bevindingen opgelost zijn, zonder dat Lex anders gaat werken. Daarna
-wordt de quality gate een verplichte check in de poort.
+SonarQube Cloud analyseert de repo: organisatie `palmw01`, project `palmw01_wetsanalyse-ai`, plan OSS. Dat gebeurt bij
+elke push naar master en bij elke PR. Wat broncode is, wat test is en wat erbuiten valt, staat in
+`sonar-project.properties`.
+
+**Analyse vanuit CI (1 dec 2026).** De automatische analyse van SonarQube Cloud kan geen dekking of externe rapporten
+inlezen. Daarom draait de scanner in CI: de job `sonar` in `poort.yml`, na alle testjobs. `scripts/sonar_dekking.py`
+zet hun meting om (paden vanaf de projectroot) en levert:
+
+- **testdekking** van api, graph-qa en bwb-import (Cobertura; `bronmodel` meet mee bij de onderdelen die hem
+  gebruiken), de frontend (vitest) en de acceptatie-MCP (`node --test`, LCOV);
+- **testresultaten** van pytest (junit, alleen zichtbaar op master);
+- **externe bevindingen**: ruff met `ruff.toml`, ESLint van de frontend, en een Trivy-scan van de repo (kwetsbare
+  dependencies in de lockfiles en secrets, HIGH en CRITICAL) als SARIF;
+- de **projectversie** uit de laatste tag `v*`, zodat "nieuwe code" op master telt sinds de vorige release.
+- de **scripts in de projectroot** (`scripts/`) krijgen dekking uit de kruistests (`KRUIS_DEKKING`), die `tests/poort`
+  draaien.
+
+De scanner analyseert de hele repo (*new analysis scope*): `sonar.sources` en `sonar.tests` hebben geen effect meer, en
+hij deelt de repo op in modules, één per `pyproject.toml`. De reikwijdte staat daarom in `sonar.exclusions`, en de
+rapporten gaan absoluut mee als scannerargumenten (`sonar-dekking/scanner.args`): een relatief pad leest Sonar per
+module.
+
+Op een PR meet de poort alleen de suites die de PR raakt, en dat is precies de nieuwe code waarop de gate toetst. Op
+een push naar master draait de poort alle suites. Twee dingen staan buiten de repo: in SonarQube Cloud staat
+*Automatic Analysis* uit (Administration → Analysis Method), en de repo heeft het secret `SONAR_TOKEN`. Zonder token
+slaat de scan zich over (een fork, of Dependabot). De admin-MCP heeft nog geen tests en dus geen dekking.
 
 ## Nulmeting (26 nov 2026, vóór de configuratie)
 
@@ -37,7 +59,7 @@ hoofdsessie bundelt en volgt de uitrol naar acceptatie.
 | **F4** | regexen (ReDoS) in onder meer de detectoren, de verwijzingsherkenning en de citaatcontrole | **hoog** | eerst karakteriseringstests op echte wettekst, dan herschrijven; daarna de annotatie-eval en een lichte meting op acceptatie (ADR-010) |
 | **F5** | UI-toegankelijkheid en kleine reliability-issues | middel (UI) | browsertests en screenshots |
 | **F6** | Azure-bicep: managed identity en clientcertificaten | – | **geparkeerd** (besluit gebruiker 26 nov 2026): de Azure-inrichting blijft ongewijzigd, want de gebruiker kan er zelf niet bij. De bevindingen blijven open en tellen niet mee voor F7 |
-| **F7** | de quality gate als verplichte check in `poort` | – | pas als de teller op nul staat, op F6 na |
+| **F7** | de quality gate als verplichte check in `poort` | – | **gedaan** (1 dec 2026, besluit gebruiker): de job `sonar` wacht op de gate (`sonar.qualitygate.wait`) en `poort` wacht op `sonar`. De gate toetst nieuwe code, dus het ene open issue van daarvoor houdt niets tegen. De gate blijft *Sonar way*, met ≥ 80% dekking op nieuwe code (besluit gebruiker 1 dec 2026); de browserregressie telt niet mee voor dekking, dus een wijziging aan de UI krijgt een vitest-test |
 
 ## Regels
 
