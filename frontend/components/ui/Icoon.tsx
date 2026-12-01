@@ -191,3 +191,13 @@ export function NaarPagina({ className = "" }: IcoonProps) {
 export function Downloaden({ className = "" }: IcoonProps) {
   return svg(<path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10" />, className);
 }
+
+/** Een bijlage toevoegen: een paperclip (ADR-019). */
+export function Paperclip({ className = "" }: IcoonProps) {
+  return svg(<path d="M13 7.5 8 12.5a3 3 0 0 1-4.24-4.24l5.3-5.3a2 2 0 0 1 2.83 2.83L6.6 11.08a1 1 0 0 1-1.41-1.41L10 4.86" />, className);
+}
+
+/** Een eigen document (ADR-019): een blad met een omgevouwen hoek – nooit het icoon van wettekst. */
+export function Document({ className = "" }: IcoonProps) {
+  return svg(<path d="M9.5 1.5H4.5a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-8l-3-4ZM9.5 1.5v4h3M5.5 9h5M5.5 11.5h3.5" />, className);
+}

@@ -6,8 +6,8 @@ opslag, de [wetsanalyse-API](../api). De app **is de werkplek**: `/workbench` (d
 leidt daarheen door.
 
 > **Scope: chat-werkruimte.** De app bestaat uit de werkplek, het annotatie-overzicht, de
-> werkgebieden, het begrippenoverzicht, het overzicht van de afleidingsregels, Instellingen › Aanpassingen (methodes en agents uit de catalogus, ADR-014), de login-flow en het instellingenvenster (account, verbruik, berichten, en voor beheerders
-> modelprofielen, gebruikers, aanvragen, API-tokens, berichtenbeheer en feedback).
+> werkgebieden, het begrippenoverzicht, het overzicht van de afleidingsregels, Instellingen › Aanpassingen (methodes en agents uit de catalogus, ADR-014), de login-flow en het instellingenvenster (account, verbruik, berichten, *Mijn documenten*, en voor beheerders
+> modelprofielen, gebruikers, aanvragen, API-tokens, berichtenbeheer, documenten en feedback).
 
 Lees ook de projectroot-`CLAUDE.md` en `../api/CLAUDE.md` – de API is de bron van waarheid voor de
 datacontracten en de state machine; deze app is een **dunne, server-getokende schil** eroverheen.
@@ -819,6 +819,54 @@ per connector aan of uit (`MenuKeuze`), en in een werkgebied *Maak dit de standa
   een plugin aan in de eigen tab *Aanpassingen › Plugins* (`PluginsPanel`, `listPlugins`, `zetPlugin`, met audit). Een storing
   geeft een lege lijst: dan staat er geen plugin.
 - Browserregressie: `scripts/test-connectors-menu.mjs`.
+
+### Eigen documenten (ADR-019, fase 3)
+
+Een jurist voegt een eigen PDF aan het gesprek toe; Lex leest hem naast de wet, maar een document is **nooit wettekst**
+(D4). Achter de proefvlag `documenten` van de api: `GET /api/documenten/stand` zegt `{aan, beleid}`, en zonder de vlag
+staat er geen paperclip, geen tab en geeft elke andere route 404. De werkplek vraagt de stand één keer per venster
+(`documentStand` in `lib/useBijlagen.ts`); de browsertests zetten hem in de schil van de nep-api (`SCHIL`), een leeg
+antwoord is "uit". Rekenkern in `lib/documenten.ts` (parsers, de toets vooraf, de vindplaats, de markering).
+
+- **De BFF** (`app/api/documenten/**`, `app/api/admin/documenten/**`, alles via `proxy()` met `metTrace`): de upload is
+  de kale body met `Content-Type: application/pdf` (`POST /api/documenten?bestandsnaam=`), die **stromend** doorgaat
+  (`body: req.body`; `proxy()` zet daarvoor `duplex: "half"`), met 180 s tot de headers. Omdat `proxy.ts` (de Next-proxy)
+  elke BFF-route langsgaat en daarvoor de body buffert, staat `experimental.proxyClientMaxBodySize` in `next.config.mjs`
+  op 51 MB (de bovengrens die een beheerder kan zetten is 50 MB); zonder kapt Next een groter bestand stil af op 10 MB.
+  Het origineel (`…/{id}/bestand`) gaat met `nosniff` en `private, no-store` terug. De beheerroutes zijn `admin: true`
+  en dragen `X-User-Id` mee: verwijderen en instellen vraagt een beheerder mét 2FA.
+- **Het invoerveld** (`components/werkplek/DocumentBijlagen.tsx`, hook `useDocumentInvoer` in `WerkplekClient`): een
+  paperclip (`PaperclipKnop`, meer bestanden tegelijk) en slepen op het hele gesprek met een dropzone (`useSleepBestanden`,
+  `Dropzone`; alleen bij echte bestanden). Bij het eerste gebruik eerst de vaste melding met een vinkje (D8,
+  `UploadAkkoord`, per browser bewaard). Per bestand een chip (`BijlageChips`) met de status (*Uploaden*, *Controleren*,
+  *Verwerken*, *Klaar*, of *Geweigerd*/*Niet toegevoegd* met de reden van de api); een klare opent het document naast
+  het gesprek, ✕ maakt hem los van het gesprek (het document blijft in *Mijn documenten*). De client toetst vooraf type,
+  grootte en het aantal per gesprek (`toetsBestand`); de api beslist. `useBijlagen` uploadt, koppelt aan het gesprek (een
+  nieuw gesprek koppelt zodra het een id heeft), peilt `GET …/{id}` elke 1,5 s tot de status vaststaat, en toont een
+  dubbel als één chip. Een bijlage geldt vanaf de volgende beurt.
+- **De bron** `doc:<id>:p<n>` (brontype `document`, met `start`/`eind` in codepoints op `Bron`): `normaliseerBronnen` zet
+  hem in een eigen groep **Eigen documenten** (`EIGEN_DOCUMENTEN`), altijd de laatste en met "(geen wettekst)";
+  `parseDocVindplaats` herkent alleen de vaste vorm met een uuid, dus een verzonnen id krijgt geen link.
+  `components/antwoord/DocumentVindplaats` tekent hem (een blad, "titel, p. 3", geen lintblauwe wettekststijl) en opent
+  via `useOpenBron` de context `document` – fase 2 tekent een `doc:`-bron in een antwoord met dezelfde component.
+- **Het venster** (`components/werkplek/DocumentVenster.tsx`, soort `document` van `ContextPaneel`, één tab per document):
+  de pagina met ‹ › , het origineel door **pdf.js** (`pdfjs-dist`, lui geladen, met een eigen worker `lib/pdf.worker.ts`
+  zoals de layout van de graaf; `worker-src 'self'` in de CSP), en eronder de tekst van de pagina zoals de api hem
+  extraheerde met de passage op de offsets (`markeerDelen`, exact). Op het beeld staat de passage als best-effort
+  (`passageInStukken` op de tekstlaag van pdf.js, zonder witruimte): vindt hij hem niet letterlijk, dan alleen in de
+  tekst. Een verwijderd document toont de grafsteen, een geweigerd de reden. Geen Vraag Lex, geen graaf, geen pagina.
+  De naam `DocumentPaneel` is bezet door een oude vormtest (`app/wettekst.test.ts`).
+- **Mijn documenten** is een tab in het instellingenvenster (`?instellingen=documenten`, `DocumentenPanel`, D9): status,
+  grootte, pagina's, de gesprekken als link, laatst gebruikt, de vervaldatum, het origineel downloaden en verwijderen met
+  `VerwijderKnop soort="document"` (tweede klik *Definitief verwijderen?*). De beheertab **Documenten**
+  (`?instellingen=documentenbeheer`, `DocumentenBeheerPanel`): de som per eigenaar, alle documenten met metadata en nooit
+  de inhoud (K9), verwijderen van één document of alles van een gebruiker met een verplichte reden, de limieten en de
+  bewaartermijn (`beleidWijziging`, binnen het maximum van de api) en de audit, filterbaar op gebruiker en handeling.
+  Beide tabs staan in `DOCUMENTEN_TABS` en zijn weg zolang de vlag uit staat. Een lijstcommando `/documenten` hoort in
+  `bronmodel.lijsten` en volgt later.
+- Tests: `lib/documenten.test.ts`, `lib/useBijlagen.dom.test.ts`, `components/werkplek/DocumentBijlagen.dom.test.ts` en
+  `scripts/test-documenten.mjs` (de vlag uit, upload met akkoord, weigering met reden, slepen, losmaken, de bron op pagina
+  3 met de markering, *Mijn documenten* en de beheertab; met `DOCUMENTEN_SCREENSHOT=<map>` beelden).
 
 ### Brongetrouwheid onder en in het antwoord
 

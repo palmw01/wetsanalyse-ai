@@ -36,6 +36,7 @@ import { stukHerkomst, type StukPassage } from "@/lib/bronStuk";
 import { useStuk } from "@/lib/useStuk";
 import { StukVenster } from "@/components/wettekst/StukVenster";
 import { contextSleutelVan } from "@/lib/paneelTabs";
+import { DocumentVenster, type DocumentDoel } from "@/components/werkplek/DocumentVenster";
 import type { Lifecycle, Overzicht, Werkgebied } from "@/lib/types";
 import type { TekstBij } from "@/lib/antwoord";
 import type { ContenttoetsBlok, ToetsBericht } from "@/lib/contenttoets";
@@ -77,7 +78,10 @@ export type ContextDoel =
   | { soort: "stuk"; brontype: string; id: string; titel: string;
       gelezen?: { bron_hash: string; passages: number[] }; voorbeeld?: StukPassage[];
       /** Bij welke tekst van de bepaling het stuk hoort, uit de lijst waar het geopend werd; hoort niet bij de sleutel. */
-      tekst?: TekstBij };
+      tekst?: TekstBij }
+  /** Een eigen document (ADR-019 D4): het origineel op de pagina van een `doc:<id>:p<n>`-bron, met de passage op de
+   *  offsets. Nooit wettekst. Pagina en offsets horen niet bij de sleutel: één tab per document. */
+  | ({ soort: "document" } & DocumentDoel);
 
 /** Opent een context naast het gesprek. Alleen binnen de werkplek (`WerkplekClient`); daarbuiten is er
  *  geen gesprek om naast te staan en tonen de aanroepers deze handeling niet. */
@@ -112,6 +116,7 @@ const KOP: Record<ContextDoel["soort"], string> = {
   lijst: "Lijst",
   contenttoets: "Contenttoets",
   stuk: "Stuk", bepalingen: "Bepalingen in dit antwoord", contextopbouw: "Context van deze beurt",
+  document: "Eigen document",
 };
 
 /** De sleutel van een context: één plek (`lib/paneelTabs.ts`), ook voor de tabs. */
@@ -142,7 +147,7 @@ export function lijstContext(lijst: Lijst): ContextDoel {
 export function paginaVanContext(d: ContextDoel): string | undefined {
   return d.soort === "bron" ? bronPad(d.bron_iri, d.werkgebied_id)
     : d.soort === "element" ? elementPad(d.element_id)
-    : d.soort === "overzicht" || d.soort === "lijst" || d.soort === "contenttoets" || d.soort === "stuk" || d.soort === "bepalingen" || d.soort === "contextopbouw" ? undefined
+    : d.soort === "overzicht" || d.soort === "lijst" || d.soort === "contenttoets" || d.soort === "stuk" || d.soort === "bepalingen" || d.soort === "contextopbouw" || d.soort === "document" ? undefined
     : projectPad(d.werkgebied_id, "bronnen");
 }
 
@@ -300,6 +305,7 @@ function ContextInhoud({ doel, bron, stuk, gekozen, beoordelenInKop, onWissel, o
       onOpenStuk={(v) => onWissel({ soort: "stuk", brontype: doel.brontype, id: v.id, titel: v.label })} />;
     case "bepalingen": return <BepalingenInhoud bepalingen={doel.bepalingen} onWissel={onWissel} />;
     case "contextopbouw": return <ContextopbouwInhoud />;
+    case "document": return <DocumentVenster doel={doel} />;
     default: return <BibliotheekInhoud werkgebiedId={doel.werkgebied_id} onWissel={onWissel} />;
   }
 }

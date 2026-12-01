@@ -1,0 +1,193 @@
+"use client";
+
+// Eigen documenten in het invoerveld (ADR-019, fase 3): de paperclip, slepen op het invoerveld of het gesprek met een
+// duidelijke dropzone, en per bestand een chip met de status (uploaden, controleren, verwerken, klaar, of geweigerd met de
+// reden van de api). Een chip gaat uit het gesprek met ✕; het document blijft in *Mijn documenten*. De stand en de
+// handelingen komen uit `useBijlagen`.
+
+import { useCallback, useRef, useState } from "react";
+
+import { icoonKnopKlasse } from "@/components/ui/Button";
+import { Document, Kruis, Paperclip } from "@/components/ui/Icoon";
+import { StatusLabel } from "@/components/ui/Lijst";
+import { Melding } from "@/components/ui/Melding";
+import { Button } from "@/components/ui/Button";
+import { aantal } from "@/lib/aantal";
+import { FASE_LABEL, UPLOAD_MELDING, faseToon, grootteTekst, loopt } from "@/lib/documenten";
+import { useBijlagen, type Bijlage } from "@/lib/useBijlagen";
+
+/** Het vinkje bij het eerste gebruik (D8) blijft per browser bewaard. */
+const AKKOORD_SLEUTEL = "wa_documenten_akkoord";
+
+function heeftAkkoord(): boolean {
+  try {
+    return localStorage.getItem(AKKOORD_SLEUTEL) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** Bestanden uit een sleepbeweging: alleen als er echt bestanden meekomen (geen tekst of een link). */
+function sleeptBestanden(e: React.DragEvent): boolean {
+  return Array.from(e.dataTransfer?.types ?? []).includes("Files");
+}
+
+/** Het slepen op een gebied (het hele gesprek): `slepen` zolang er bestanden boven hangen. De teller vangt de
+ *  `dragenter`/`dragleave` van de kinderen af. */
+export function useSleepBestanden(onBestanden: (f: File[]) => void, aan: boolean) {
+  const [slepen, setSlepen] = useState(false);
+  const diepte = useRef(0);
+  const handlers = {
+    onDragEnter: (e: React.DragEvent) => {
+      if (!aan || !sleeptBestanden(e)) return;
+      e.preventDefault();
+      diepte.current++;
+      setSlepen(true);
+    },
+    onDragOver: (e: React.DragEvent) => {
+      if (!aan || !sleeptBestanden(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+    },
+    onDragLeave: (e: React.DragEvent) => {
+      if (!aan || !sleeptBestanden(e)) return;
+      diepte.current = Math.max(0, diepte.current - 1);
+      if (diepte.current === 0) setSlepen(false);
+    },
+    onDrop: (e: React.DragEvent) => {
+      if (!aan || !sleeptBestanden(e)) return;
+      e.preventDefault();
+      diepte.current = 0;
+      setSlepen(false);
+      const bestanden = Array.from(e.dataTransfer.files ?? []);
+      if (bestanden.length) onBestanden(bestanden);
+    },
+  };
+  return { slepen, handlers };
+}
+
+/** De dropzone over het gesprek terwijl er bestanden boven hangen. */
+export function Dropzone({ maxMb }: { maxMb?: number }) {
+  return (
+    <div data-dropzone aria-hidden
+      className="pointer-events-none absolute inset-2 z-30 flex flex-col items-center justify-center gap-2 rounded-kaart border-2 border-dashed border-lint bg-paper/90 text-center">
+      <Document className="h-8 w-8 text-lint" />
+      <p className="text-sm font-medium text-ink">Laat los om aan het gesprek toe te voegen</p>
+      <p className="text-xs text-muted">PDF met een tekstlaag{maxMb ? `, tot ${maxMb} MB` : ""}. {UPLOAD_MELDING}</p>
+    </div>
+  );
+}
+
+/** De paperclip in het invoerveld, met het verborgen bestandsveld (meer bestanden tegelijk). */
+export function PaperclipKnop({ onBestanden, uit }: { onBestanden: (f: File[]) => void; uit?: boolean }) {
+  const veld = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <button type="button" data-paperclip disabled={uit} onClick={() => veld.current?.click()}
+        aria-label="Document toevoegen" title="Document toevoegen (PDF)"
+        className={`${icoonKnopKlasse("sm")} mb-0.5 border-transparent`}>
+        <Paperclip className="h-4 w-4" />
+      </button>
+      <input ref={veld} type="file" accept="application/pdf,.pdf" multiple hidden data-bestandsveld
+        onChange={(e) => {
+          const bestanden = Array.from(e.target.files ?? []);
+          e.target.value = "";
+          if (bestanden.length) onBestanden(bestanden);
+        }} />
+    </>
+  );
+}
+
+/** De bijlagen boven het invoerveld, elk als chip met zijn status. Een klare opent het document naast het gesprek. */
+export function BijlageChips({ bijlagen, onVerwijder, onOpen }: {
+  bijlagen: readonly Bijlage[];
+  onVerwijder: (sleutel: string) => void;
+  onOpen?: (b: Bijlage) => void;
+}) {
+  if (!bijlagen.length) return null;
+  return (
+    <div data-bijlagen className="mb-2">
+      <ul className="flex gap-2 overflow-x-auto pb-1" aria-label="Documenten bij dit gesprek">
+        {bijlagen.map((b) => <BijlageChip key={b.sleutel} b={b} onVerwijder={onVerwijder} onOpen={onOpen} />)}
+      </ul>
+      <p className="mt-1 text-2xs text-faint">{UPLOAD_MELDING} Een document geldt vanaf je volgende vraag.</p>
+    </div>
+  );
+}
+
+function BijlageChip({ b, onVerwijder, onOpen }: { b: Bijlage; onVerwijder: (s: string) => void; onOpen?: (b: Bijlage) => void }) {
+  const kanOpen = b.fase === "klaar" && b.document && onOpen;
+  const fout = b.fase === "fout" || b.fase === "geweigerd";
+  const naam = (
+    <span className="min-w-0">
+      <span className="block truncate text-xs font-medium text-ink">{b.naam}</span>
+      <span className="block text-2xs text-muted">
+        {grootteTekst(b.grootte)}{b.document?.paginas ? ` · ${b.document.paginas} p.` : ""}
+      </span>
+    </span>
+  );
+  return (
+    <li data-bijlage={b.sleutel} data-fase={b.fase}
+      className={`flex w-60 shrink-0 flex-col gap-1 rounded-knop border bg-paper px-2 py-1.5 ${fout ? "border-fout/40" : "border-line"}`}>
+      <div className="flex items-center gap-2">
+        <Document className="h-4 w-4 shrink-0 text-muted" />
+        {kanOpen ? (
+          <button type="button" onClick={() => onOpen(b)} className="focus-ring min-w-0 flex-1 rounded text-left hover:underline"
+            title="Open het document naast het gesprek">{naam}</button>
+        ) : <span className="min-w-0 flex-1">{naam}</span>}
+        <StatusLabel klein toon={faseToon(b.fase)} aria-busy={loopt(b.fase) || undefined}>{FASE_LABEL[b.fase]}</StatusLabel>
+        <button type="button" onClick={() => onVerwijder(b.sleutel)} aria-label={`${b.naam} uit het gesprek verwijderen`}
+          title="Uit het gesprek verwijderen; het blijft in Mijn documenten" className={`${icoonKnopKlasse("xs")} border-transparent`}>
+          <Kruis className="h-3 w-3" />
+        </button>
+      </div>
+      {b.reden && <p className="text-2xs text-fout" data-bijlage-reden>{b.reden}</p>}
+    </li>
+  );
+}
+
+/** De bijlagen van het invoerveld met het akkoord bij het eerste gebruik: zolang dat er niet is, wachten de bestanden. */
+export function useMetAkkoord(voegToe: (f: File[]) => void) {
+  const [wacht, setWacht] = useState<File[] | null>(null);
+  const kies = useCallback((bestanden: File[]) => {
+    if (heeftAkkoord()) voegToe(bestanden);
+    else setWacht(bestanden);
+  }, [voegToe]);
+  const akkoord = useCallback(() => {
+    try { localStorage.setItem(AKKOORD_SLEUTEL, "1"); } catch { /* dan volgende keer opnieuw */ }
+    if (wacht) voegToe(wacht);
+    setWacht(null);
+  }, [wacht, voegToe]);
+  return { kies, wacht, akkoord, annuleer: () => setWacht(null) };
+}
+
+/** De melding bij het eerste gebruik (D8), met een vinkje. */
+export function UploadAkkoord({ aantal: n, onAkkoord, onAnnuleer }: { aantal: number; onAkkoord: () => void; onAnnuleer: () => void }) {
+  const [gezien, setGezien] = useState(false);
+  return (
+    <div data-upload-akkoord className="mb-2">
+      <Melding type="waarschuwing" compact titel="Eigen documenten">
+        <p>{UPLOAD_MELDING} Lex leest het document alleen in dit gesprek; het is nooit wettekst. Je verwijdert het zelf in Mijn documenten.</p>
+        <label className="mt-2 flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={gezien} onChange={(e) => setGezien(e.target.checked)} data-akkoord-vinkje />
+          Begrepen
+        </label>
+        <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+          <Button size="sm" disabled={!gezien} onClick={onAkkoord} className="w-full sm:w-auto">
+            {aantal(n, "document", "documenten")} toevoegen</Button>
+          <Button size="sm" variant="secondary" onClick={onAnnuleer} className="w-full sm:w-auto">Annuleren</Button>
+        </div>
+      </Melding>
+    </div>
+  );
+}
+
+/** Alles wat het invoerveld van de werkplek met eigen documenten doet, in één haak: de bijlagen van het gesprek, het
+ *  akkoord bij het eerste gebruik en het slepen. `aan` is uit in een demo en zolang er niets getypt kan worden. */
+export function useDocumentInvoer(gesprekId: string | undefined, aan: boolean) {
+  const bijlagen = useBijlagen(gesprekId);
+  const akkoord = useMetAkkoord(bijlagen.voegToe);
+  const actief = bijlagen.aan && aan;
+  const sleep = useSleepBestanden(akkoord.kies, actief);
+  return { ...bijlagen, ...akkoord, actief, sleep };
+}

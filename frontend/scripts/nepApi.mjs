@@ -47,6 +47,8 @@ export const SCHIL = [
   /^GET \/api\/account\/me$/, /^GET \/api\/account\/verbruik$/, /^GET \/api\/berichten\/ongelezen-aantal$/,
   /^GET \/api\/connectors$/, /^GET \/api\/gesprekken$/, /^GET \/api\/annotatie\/run$/, /^POST \/api\/ui-spoor$/,
   /^GET \/api\/werkgebieden\/[^/]+\/regels$/, /^GET \/api\/plugins$/, /^GET \/api\/annotatie\/v2\/sluitendheid$/,
+  // Eigen documenten (ADR-019): de werkplek en het instellingenvenster vragen of ze aanstaan; een leeg antwoord is "uit".
+  /^GET \/api\/documenten\/stand$/,
 ];
 
 /** Beantwoord een pad dat de nep-api niet kent met 501 en onthoud het, tenzij het onder `stil` valt (een lijst van
