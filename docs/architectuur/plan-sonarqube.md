@@ -141,11 +141,21 @@ op een PR alleen de gewijzigde bestanden per map. Sonar telt iets meer regels (o
 **Voor G3**: het laagst per map van `components/`: `bronnen` en `regels` (0%), `auth` (22%), `aanpassingen` (65%),
 `admin` (71%), `account` (74%); in absolute regels het meest in `werkplek` (472 ongedekt) en `werkgebieden` (389).
 
+**G5, de stand** (palmw01/wetsanalyse-ai#1999 voor `eval/`, palmw01/wetsanalyse-ai#2000 voor de scripts). `C901` is 0
+in `eval/`, `tools/graph-qa/scripts/` en `api/scripts/` (was 12): extract-function, met eerst een test die het oude
+gedrag vastlegt (het rapport van de invorderingsproef en de uitvoer van `bronselectie_model_meting.main` byte-gelijk).
+Besluit gebruiker (1 dec 2026): negen eenmalige meetscripts in `eval/` staan in `sonar.coverage.exclusions` (ze draaien
+model, graaf of overheid.nl, of starten zichzelf als worker; hun uitkomst staat in `docs/architectuur/metingen/`);
+`tests/poort/test_sonar_dekkingsuitsluitingen.py` eist dat elke uitsluiting een bestaand los meetscript in `eval/` is.
+
+| map | dekking voor (master `f2be50b9`) | na |
+|---|---:|---:|
+| `tools/graph-qa/eval` | 65,6% (2.520 ongedekt) | 73,9% zonder uitsluitingen (PR-analyse, 1.882 ongedekt); met de negen uitsluitingen ≈ 83% (berekend), en daarna nog `lex_bench_review` 67% → 92% |
+| `tools/graph-qa/scripts` | 75,8% (295 ongedekt) | 93,3% (82 ongedekt) |
+| `scripts` | 65,9% (198 ongedekt) | lokaal: `kwaliteit.py` 58% → 97%, `pytest_shard.py` 48% → 100% |
+
 **Besluiten die nog open staan** (de hoofdsessie legt ze voor):
 
-- G5: eenmalige meetscripts in `eval/` (bv. `*_meting.py`) testen of uitsluiten van de dekking
-  (`sonar.coverage.exclusions`, met reden). Voorstel: testen wat herbruikbaar is, uitsluiten wat bewijs van één meting
-  is.
 - G2: als de sourcemaps van `next dev` (Turbopack) de componenten niet betrouwbaar terugleggen, een geïnstrumenteerde
   build (istanbul) in de browserregressie. Dat kost CI-tijd.
 

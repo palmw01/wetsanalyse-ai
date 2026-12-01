@@ -33,6 +33,12 @@ def test_de_set_dekt_de_lastige_gevallen(ref):
     (lambda b, c: c["paren"][0].__setitem__("motivatie", " "), "gok"),
     (lambda b, c: c["paren"].append({**c["paren"][0], "id": "R99", "relatie": "verschillend"}),
      "tegelijk"),
+    (lambda b, c: b["bronnen"].append(dict(b["bronnen"][0])), "dubbele bron"),
+    (lambda b, c: c["formuleringen"][0].__setitem__("bron_iri", "urn:onbekend"), "onbekende bron"),
+    (lambda b, c: c["formuleringen"].append(dict(c["formuleringen"][0])), "dubbel"),
+    (lambda b, c: c["paren"][0].__setitem__("naar", c["paren"][0]["van"]), "ongeldig"),
+    (lambda b, c: c["paren"][0].__setitem__("van", "F-onbekend"), "ongeldig"),
+    (lambda b, c: c["paren"].append({**c["paren"][0], "id": "R99"}), "dubbel paar"),
 ])
 def test_elke_stille_afwijking_wordt_geweigerd(ref, sabotage, fout):
     bronnen, cases, manifest = copy.deepcopy(ref)
@@ -45,6 +51,17 @@ def test_een_gewijzigde_set_vraagt_een_nieuwe_hash(ref):
     bronnen, cases, manifest = copy.deepcopy(ref)
     cases["paren"][0]["motivatie"] += " (aangescherpt)"
     with pytest.raises(be.ReferentieFout, match="hash"):
+        be.valideer(bronnen, cases, manifest)
+
+
+@pytest.mark.parametrize("sabotage, fout", [
+    (lambda m: m.__setitem__("extra", 1), "manifest-velden"),
+    (lambda m: m.__setitem__("referentie_status", "raden"), "onbekende status"),
+])
+def test_een_afwijkend_manifest_wordt_geweigerd(ref, sabotage, fout):
+    bronnen, cases, manifest = copy.deepcopy(ref)
+    sabotage(manifest)
+    with pytest.raises(be.ReferentieFout, match=fout):
         be.valideer(bronnen, cases, manifest)
 
 

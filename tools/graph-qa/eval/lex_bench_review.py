@@ -151,6 +151,45 @@ def opdracht_tegenlezen(dossier: dict[str, Any], formulier: dict[str, Any], casu
                         "# Het formulier (JSON Schema)\n\n```json\n" + REVIEW.read_text(encoding="utf-8").strip() + "\n```"]) + "\n"
 
 
+def _verschillen_fouten(review: dict[str, Any], kaart: dict[str, Any] | None) -> list[str]:
+    """Modus verschillen: elk oordeel hoort bij een verschil uit de opdracht, en elk verschil krijgt er één."""
+    fouten: list[str] = []
+    bekend = {v["verschil"]: v for v in (kaart or {"verschillen": []})["verschillen"]}
+    gezien = [o.get("verschil") for o in review["oordelen"]]
+    for o in review["oordelen"]:
+        v = bekend.get(o.get("verschil"))
+        if v is None:
+            fouten.append(f"{o.get('verschil')}: geen verschil uit de opdracht")
+        elif (v["deelvraag"], v["bron_iri"]) != (o["deelvraag"], o["bron_iri"]):
+            fouten.append(f"{v['verschil']}: hoort bij {v['bron_iri']} in deelvraag {v['deelvraag']}")
+        elif o["categorie"] not in PAST[v["voorstel"]]:
+            fouten.append(f"{v['verschil']}: {o['categorie']} kan niet bij een bepaling die Lex "
+                          f"{'niet ' if v['voorstel'] == 'lex_mist' else ''}koos")
+    fouten += [f"{n}: geen oordeel" for n in bekend if n not in gezien]
+    fouten += [f"{n}: twee oordelen" for n in set(gezien) if n and gezien.count(n) > 1]
+    return fouten
+
+
+def _tegenlezen_fouten(review: dict[str, Any], formulier: dict[str, Any] | None) -> list[str]:
+    """Modus tegenlezen: een oordeel per opgenomen bepaling of twijfelgeval; ontbreekt alleen bij iets nieuws."""
+    fouten: list[str] = []
+    te_lezen = {(d["deelvraag"], b["bron_iri"]) for d in (formulier or {"deelvragen": []})["deelvragen"]
+                for b in d["bepalingen"] + d["twijfel"]}
+    gezien = [(o["deelvraag"], o["bron_iri"]) for o in review["oordelen"]]
+    for o in review["oordelen"]:
+        sleutel = (o["deelvraag"], o["bron_iri"])
+        if o["categorie"] == "ontbreekt":
+            if sleutel in te_lezen:
+                fouten.append(f"{o['bron_iri']}: staat al in het formulier; ontbreekt kan alleen bij iets nieuws")
+            if "bewijs" not in o:
+                fouten.append(f"{o['bron_iri']}: een bepaling die ontbreekt, draagt bewijs")
+        elif sleutel not in te_lezen:
+            fouten.append(f"{o['bron_iri']}: staat niet bij de opgenomen of twijfelgevallen van deelvraag {o['deelvraag']}")
+    fouten += [f"{iri} (deelvraag {i}): geen oordeel" for i, iri in sorted(te_lezen) if (i, iri) not in gezien]
+    fouten += [f"{iri}: twee oordelen" for i, iri in set(gezien) if gezien.count((i, iri)) > 1]
+    return fouten
+
+
 def controleer(review: Any, modus: str, casus_id: str, *, kaart: dict[str, Any] | None = None,
                formulier: dict[str, Any] | None = None) -> list[str]:
     """Alle fouten in een review; leeg als hij klopt."""
@@ -162,35 +201,8 @@ def controleer(review: Any, modus: str, casus_id: str, *, kaart: dict[str, Any] 
     for o in review["oordelen"]:
         if o["categorie"] not in CATEGORIEEN[modus]:
             fouten.append(f"{o['bron_iri']}: {o['categorie']} hoort niet bij de modus {modus}")
-    if modus == "verschillen":
-        bekend = {v["verschil"]: v for v in (kaart or {"verschillen": []})["verschillen"]}
-        gezien = [o.get("verschil") for o in review["oordelen"]]
-        for o in review["oordelen"]:
-            v = bekend.get(o.get("verschil"))
-            if v is None:
-                fouten.append(f"{o.get('verschil')}: geen verschil uit de opdracht")
-            elif (v["deelvraag"], v["bron_iri"]) != (o["deelvraag"], o["bron_iri"]):
-                fouten.append(f"{v['verschil']}: hoort bij {v['bron_iri']} in deelvraag {v['deelvraag']}")
-            elif o["categorie"] not in PAST[v["voorstel"]]:
-                fouten.append(f"{v['verschil']}: {o['categorie']} kan niet bij een bepaling die Lex "
-                              f"{'niet ' if v['voorstel'] == 'lex_mist' else ''}koos")
-        fouten += [f"{n}: geen oordeel" for n in bekend if n not in gezien]
-        fouten += [f"{n}: twee oordelen" for n in set(gezien) if n and gezien.count(n) > 1]
-    else:
-        te_lezen = {(d["deelvraag"], b["bron_iri"]) for d in (formulier or {"deelvragen": []})["deelvragen"]
-                    for b in d["bepalingen"] + d["twijfel"]}
-        gezien = [(o["deelvraag"], o["bron_iri"]) for o in review["oordelen"]]
-        for o in review["oordelen"]:
-            sleutel = (o["deelvraag"], o["bron_iri"])
-            if o["categorie"] == "ontbreekt":
-                if sleutel in te_lezen:
-                    fouten.append(f"{o['bron_iri']}: staat al in het formulier; ontbreekt kan alleen bij iets nieuws")
-                if "bewijs" not in o:
-                    fouten.append(f"{o['bron_iri']}: een bepaling die ontbreekt, draagt bewijs")
-            elif sleutel not in te_lezen:
-                fouten.append(f"{o['bron_iri']}: staat niet bij de opgenomen of twijfelgevallen van deelvraag {o['deelvraag']}")
-        fouten += [f"{iri} (deelvraag {i}): geen oordeel" for i, iri in sorted(te_lezen) if (i, iri) not in gezien]
-        fouten += [f"{iri}: twee oordelen" for i, iri in set(gezien) if gezien.count((i, iri)) > 1]
+    fouten += (_verschillen_fouten(review, kaart) if modus == "verschillen"
+               else _tegenlezen_fouten(review, formulier))
     for o in review["oordelen"]:
         if modus == "tegenlezen" and "plek" in o:
             fouten.append(f"{o['bron_iri']}: een plek hoort bij de modus verschillen")

@@ -23,6 +23,7 @@ import os
 import re
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 from eval.bronselectie_eval import ROUTES, buiten_van, kandidaten_route, meet_intake, model_kiest_route
@@ -423,7 +424,7 @@ def meet_kandidaten(a: argparse.Namespace) -> int:
     return 0
 
 
-def main(argv: list[str] | None = None) -> int:
+def _argumenten(argv: list[str] | None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--lokaal", action="store_true", help="de sets uit de checkout in plaats van van GitHub")
     p.add_argument("--json", type=Path, help="het rapport ook als JSON wegschrijven")
@@ -441,7 +442,133 @@ def main(argv: list[str] | None = None) -> int:
                         "configuratie van de afhankelijkheden, bv. standaard-lid_verwijzing-beleidsregel,standaard")
     p.add_argument("--rangen", action="store_true",
                    help="bij --kandidaten: de plaats van elke nodige bepaling die niet bij de 80 kwam, per lijst")
-    a = p.parse_args(argv)
+    return p.parse_args(argv)
+
+
+def _telop(totaal: dict[str, int], telling: dict[str, int]) -> None:
+    for f, n in telling.items():
+        totaal[f] += n
+
+
+def _modelroutes(a: argparse.Namespace, m: SimpleNamespace) -> dict[str, Any]:
+    """De routes van de meting: de standaard, het model per ronde, per werkgebied en per variant (één cache)."""
+    routes: dict[str, Any] = {STANDAARD: ROUTES[STANDAARD]}
+    for r in range(1, a.rondes + 1):
+        routes[f"{MODEL} {r}"] = model_kiest_route(m.llm, m.model, m.meting, spoor=m.spoor if r == 1 else None,
+                                                   cache=m.gedeeld)
+    if a.werkgebied:
+        for r in range(1, a.rondes + 1):
+            routes[f"{WERKGEBIED} {r}"] = model_kiest_route(m.llm, m.model, m.meting, werkgebied=True,
+                                                            cache=m.gedeeld,
+                                                            spoor=m.spoor_wg if r == 1 else None)
+    for v in [x for x in a.varianten.split(",") if x]:
+        m.sporen[v] = []
+        vlaggen, limit = variant(v)
+        routes[f"variant {v}"] = model_kiest_route(m.llm, m.model, m.meting, vlaggen=vlaggen,
+                                                   spoor=m.sporen[v], limit=limit, cache=m.gedeeld)
+    return routes
+
+
+def _keten_missers(naam: str, k: dict[str, Any], s: dict[str, Any], m: SimpleNamespace) -> None:
+    plekken = {(g["deelvraag"], g["bron_iri"]): g for g in rangen(m.graaf, s, m.llm, m.model,
+                                                                   m.meting, m.gedeeld)["gemist"]}
+    for x in k["missers"]:
+        g = plekken.get((x["deelvraag"], x["bron_iri"]))
+        waar = ("op de lijst, niet gekozen" if x["op_de_lijst"] else
+                f"niet op de lijst (woorden {g['woorden']}, pool {g['pool']}, buur {g['buur'] or '-'})"
+                if g else "niet op de lijst")
+        print(f"{'':40} KETEN MIST {naam} DV{x['deelvraag']} {x['bron_iri'].split(':', 1)[-1]}: {waar}",
+              flush=True)
+
+
+def _meet_keten(naam: str, s: dict[str, Any], m: SimpleNamespace) -> dict[str, Any]:
+    """De keten op de keuze van de eerste modelronde en van elke variant, opgeteld in `m.keten_totaal`."""
+    rapport_keten: dict[str, Any] = {}
+    for b, sp in m.keten_sporen.items():
+        k = keten(m.graaf, s, sp, m.ketens)
+        rapport_keten[b] = k
+        m.keten_totaal[b]["nodig"] += k["nodig"]
+        m.keten_totaal[b]["gekozen"] += k["gekozen"]
+        for c in m.ketens:
+            for maat in ("gevonden", "kandidaten"):
+                m.keten_totaal[b][c][maat] += k[c][maat]
+        if b == MODEL:
+            _keten_missers(naam, k, s, m)
+        print(f"{naam:40} keten{'' if b == MODEL else ' ' + b}: gekozen {k['gekozen']}/{k['nodig']} | "
+              + " | ".join(f"{c} {k[c]['gevonden']}/{k['nodig']} ({k[c]['kandidaten']} kand.)" for c in m.ketens),
+              flush=True)
+    return rapport_keten
+
+
+def _print_set(naam: str, r: dict[str, Any], val: dict[str, Any], val_wg: dict[str, Any] | None,
+               a: argparse.Namespace, m: SimpleNamespace) -> None:
+    modellen = [r[k]["recall_nodig"] or 0.0 for k in r if k.startswith(MODEL)]
+    prec = [r[k]["precisie"] or 0.0 for k in r if k.startswith(MODEL)]
+    varianten = " | ".join(f"{k.removeprefix('variant ')} {_maat(v, 'recall_nodig')}"
+                           for k, v in r.items() if k.startswith("variant "))
+    print(f"{naam:40} nodig {_maat(r[STANDAARD], 'recall_nodig')} → model gem. {sum(modellen) / len(modellen):.2f}"
+          f" ({min(modellen):.2f}–{max(modellen):.2f})"
+          f" | precisie {_maat(r[STANDAARD], 'precisie')} → {sum(prec) / len(prec):.2f}"
+          + (f" | {varianten}" if varianten else "")
+          + f" | verbruik tot nu {m.llm.meter.totaal}", flush=True)
+    if a.werkgebied:
+        wg = [r[k]["recall_nodig"] or 0.0 for k in r if k.startswith(WERKGEBIED)]
+        wg_prec = [r[k]["precisie"] or 0.0 for k in r if k.startswith(WERKGEBIED)]
+        print(f"{'':40} per werkgebied: nodig gem. {sum(wg) / len(wg):.2f} ({min(wg):.2f}–{max(wg):.2f})"
+              f" | precisie {sum(wg_prec) / len(wg_prec):.2f}", flush=True)
+    print(f"{'':40} verkeerde deelvraag: " + " | ".join(f"{k} {v['verkeerde_deelvraag']}" for k, v in r.items()),
+          flush=True)
+    print(f"{'':40} afval: " + ", ".join(f"{f} {n}" for f, n in val["telling"].items())
+          + " | niet gevonden bv. " + "; ".join(val["voorbeelden"][FASEN[0]]), flush=True)
+    if val_wg:
+        print(f"{'':40} afval per werkgebied: " + ", ".join(f"{f} {n}" for f, n in val_wg["telling"].items()),
+              flush=True)
+
+
+def _meet_set(naam: str, s: dict[str, Any], routes: dict[str, Any], a: argparse.Namespace,
+              m: SimpleNamespace) -> dict[str, Any]:
+    """Eén set: de routes meten, het afval per fase en de keten; telt op in de totalen van `m`."""
+    r = meet_intake(m.graaf, s, routes)
+    val = afval(m.graaf, s, m.spoor)
+    _telop(m.totaal_afval, val["telling"])
+    rapport_keten = _meet_keten(naam, s, m)
+    val_wg = afval(m.graaf, s, m.spoor_wg) if a.werkgebied else None
+    _telop(m.totaal_afval_wg, (val_wg or {}).get("telling", {}))
+    for k, v in r.items():
+        m.totaal_verkeerd[k] = m.totaal_verkeerd.get(k, 0) + v["verkeerde_deelvraag"]
+    uit = {"routes": {k: {maat: v[maat] for maat in ("recall_nodig", "recall", "precisie", "aantal",
+                                                      "verkeerde_deelvraag", "verkeerd")}
+                      | {"per_deelvraag": [{"opties": d["opties"]} for d in v["per_deelvraag"]]}
+                      for k, v in r.items()},
+           "afval": val, **({"afval_werkgebied": val_wg} if val_wg else {}),
+           **({"keten": rapport_keten} if m.ketens else {})}
+    for v, sp in m.sporen.items():
+        val_v = afval(m.graaf, s, sp)
+        uit[f"afval {v}"] = val_v
+        _telop(m.afval_variant[v], val_v["telling"])
+        print(f"{'':40} afval {v}: " + ", ".join(f"{f} {n}" for f, n in val_v["telling"].items()), flush=True)
+    _print_set(naam, r, val, val_wg, a, m)
+    return uit
+
+
+def _print_totalen(a: argparse.Namespace, m: SimpleNamespace) -> None:
+    for b, t in m.keten_totaal.items():
+        print(f"KETEN TOTAAL{'' if b == MODEL else ' ' + b} (nodig gevonden / nodig, kandidaten): "
+              f"gekozen {t['gekozen']}/{t['nodig']}"
+              " | " + " | ".join(f"{c} {t[c]['gevonden']}/{t['nodig']} ({t[c]['kandidaten']})" for c in m.ketens),
+              flush=True)
+    print("AFVAL TOTAAL: " + ", ".join(f"{f} {n}" for f, n in m.totaal_afval.items()), flush=True)
+    for v, tel in m.afval_variant.items():
+        print(f"AFVAL TOTAAL {v}: " + ", ".join(f"{f} {n}" for f, n in tel.items()), flush=True)
+    if a.werkgebied:
+        print("AFVAL TOTAAL PER WERKGEBIED: " + ", ".join(f"{f} {n}" for f, n in m.totaal_afval_wg.items()),
+              flush=True)
+    print("VERKEERDE DEELVRAAG TOTAAL: " + " | ".join(f"{k} {n}" for k, n in m.totaal_verkeerd.items()), flush=True)
+    print(f"MODEL: {m.meting.get('llm_calls', 0)} aanroepen, verbruik {json.dumps(m.llm.meter.als_dict())}", flush=True)
+
+
+def main(argv: list[str] | None = None) -> int:
+    a = _argumenten(argv)
     if a.afhankelijkheden:
         return meet_afhankelijkheden(a)
     if a.kandidaten:
@@ -452,130 +579,39 @@ def main(argv: list[str] | None = None) -> int:
     from agent.config import Settings
 
     settings = Settings.from_env()
-    llm = AnthropicLLM(settings)
-    graaf = make_graph(settings)
-    modelmeting: dict[str, Any] = {}
-    spoor: list[dict[str, Any]] = []
-    spoor_wg: list[dict[str, Any]] = []
-    routes: dict[str, Any] = {STANDAARD: ROUTES[STANDAARD]}
+    # De toestand van de meting: model en graaf, de sporen van de modelkeuzes en de totalen over de sets.
     # Eén cache voor alle modelroutes: dezelfde wetstermen per deelvraag, dus een gepaarde vergelijking.
-    gedeeld: dict[tuple, Any] = {}
-    for r in range(1, a.rondes + 1):
-        routes[f"{MODEL} {r}"] = model_kiest_route(llm, settings.llm_model, modelmeting, spoor=spoor if r == 1 else None,
-                                                   cache=gedeeld)
-    if a.werkgebied:
-        for r in range(1, a.rondes + 1):
-            routes[f"{WERKGEBIED} {r}"] = model_kiest_route(llm, settings.llm_model, modelmeting, werkgebied=True,
-                                                            cache=gedeeld,
-                                                            spoor=spoor_wg if r == 1 else None)
-    sporen: dict[str, list[dict[str, Any]]] = {}
-    for v in [x for x in a.varianten.split(",") if x]:
-        sporen[v] = []
-        vlaggen, limit = variant(v)
-        routes[f"variant {v}"] = model_kiest_route(llm, settings.llm_model, modelmeting, vlaggen=vlaggen,
-                                                   spoor=sporen[v], limit=limit, cache=gedeeld)
+    m = SimpleNamespace(llm=AnthropicLLM(settings), model=settings.llm_model, graaf=make_graph(settings),
+                        meting={}, spoor=[], spoor_wg=[], sporen={}, gedeeld={})
+    routes = _modelroutes(a, m)
     print(f"Bronselectie: {', '.join(routes)}; model {settings.llm_model}, "
           f"commit {os.environ.get('LEX_REVISIE', '') or 'lokaal'}", flush=True)
     rapport: dict[str, Any] = {}
-    totaal_afval = {f: 0 for f in FASEN}
-    afval_variant = {v: {f: 0 for f in FASEN} for v in sporen}
-    totaal_afval_wg = {f: 0 for f in FASEN}
-    totaal_verkeerd: dict[str, int] = {}
-    ketens = {c: afhankelijkheden_configuratie(c) for c in a.keten.split(",") if c}
+    m.totaal_afval = {f: 0 for f in FASEN}
+    m.afval_variant = {v: {f: 0 for f in FASEN} for v in m.sporen}
+    m.totaal_afval_wg = {f: 0 for f in FASEN}
+    m.totaal_verkeerd = {}
+    m.ketens = {c: afhankelijkheden_configuratie(c) for c in a.keten.split(",") if c}
     # De keten draait op de keuze van de eerste modelronde en op die van elke variant (gepaard: dezelfde wetstermen), zodat
     # bv. `--varianten kandidaten_120 --keten standaard` de grens over de hele keten meet.
-    keten_sporen = {MODEL: spoor, **{f"variant {v}": sp for v, sp in sporen.items()}} if ketens else {}
-    keten_totaal: dict[str, dict[str, Any]] = {
-        b: {"nodig": 0, "gekozen": 0, **{c: {"gevonden": 0, "kandidaten": 0} for c in ketens}} for b in keten_sporen}
+    m.keten_sporen = {MODEL: m.spoor, **{f"variant {v}": sp for v, sp in m.sporen.items()}} if m.ketens else {}
+    m.keten_totaal = {b: {"nodig": 0, "gekozen": 0, **{c: {"gevonden": 0, "kandidaten": 0} for c in m.ketens}}
+                      for b in m.keten_sporen}
     try:
         for naam, s in sets(lezer(a.lokaal)):
-            if llm.meter.totaal > MAX_TOKENS:
-                print(f"STOP: het verbruik ({llm.meter.totaal}) is boven {MAX_TOKENS}; {naam} en verder niet gemeten.",
+            if m.llm.meter.totaal > MAX_TOKENS:
+                print(f"STOP: het verbruik ({m.llm.meter.totaal}) is boven {MAX_TOKENS}; {naam} en verder niet gemeten.",
                       flush=True)
                 break
-            r = meet_intake(graaf, s, routes)
-            modellen = [r[k]["recall_nodig"] or 0.0 for k in r if k.startswith(MODEL)]
-            prec = [r[k]["precisie"] or 0.0 for k in r if k.startswith(MODEL)]
-            val = afval(graaf, s, spoor)
-            for f, n in val["telling"].items():
-                totaal_afval[f] += n
-            rapport_keten: dict[str, Any] = {}
-            for b, sp in keten_sporen.items():
-                k = keten(graaf, s, sp, ketens)
-                rapport_keten[b] = k
-                keten_totaal[b]["nodig"] += k["nodig"]
-                keten_totaal[b]["gekozen"] += k["gekozen"]
-                for c in ketens:
-                    for m in ("gevonden", "kandidaten"):
-                        keten_totaal[b][c][m] += k[c][m]
-                if b == MODEL:
-                    plekken = {(g["deelvraag"], g["bron_iri"]): g for g in rangen(graaf, s, llm, settings.llm_model,
-                                                                                   modelmeting, gedeeld)["gemist"]}
-                    for x in k["missers"]:
-                        g = plekken.get((x["deelvraag"], x["bron_iri"]))
-                        waar = ("op de lijst, niet gekozen" if x["op_de_lijst"] else
-                                f"niet op de lijst (woorden {g['woorden']}, pool {g['pool']}, buur {g['buur'] or '-'})"
-                                if g else "niet op de lijst")
-                        print(f"{'':40} KETEN MIST {naam} DV{x['deelvraag']} {x['bron_iri'].split(':', 1)[-1]}: {waar}",
-                              flush=True)
-                print(f"{naam:40} keten{'' if b == MODEL else ' ' + b}: gekozen {k['gekozen']}/{k['nodig']} | "
-                      + " | ".join(f"{c} {k[c]['gevonden']}/{k['nodig']} ({k[c]['kandidaten']} kand.)" for c in ketens),
-                      flush=True)
-            val_wg = afval(graaf, s, spoor_wg) if a.werkgebied else None
-            for f, n in (val_wg or {}).get("telling", {}).items():
-                totaal_afval_wg[f] += n
-            for k, v in r.items():
-                totaal_verkeerd[k] = totaal_verkeerd.get(k, 0) + v["verkeerde_deelvraag"]
-            rapport[naam] = {"routes": {k: {m: v[m] for m in ("recall_nodig", "recall", "precisie", "aantal",
-                                                               "verkeerde_deelvraag", "verkeerd")}
-                                        | {"per_deelvraag": [{"opties": d["opties"]} for d in v["per_deelvraag"]]}
-                                        for k, v in r.items()},
-                             "afval": val, **({"afval_werkgebied": val_wg} if val_wg else {}),
-                             **({"keten": rapport_keten} if ketens else {})}
-            for v, sp in sporen.items():
-                val_v = afval(graaf, s, sp)
-                rapport[naam][f"afval {v}"] = val_v
-                for f, n in val_v["telling"].items():
-                    afval_variant[v][f] += n
-                print(f"{'':40} afval {v}: " + ", ".join(f"{f} {n}" for f, n in val_v["telling"].items()), flush=True)
-            varianten = " | ".join(f"{k.removeprefix('variant ')} {_maat(v, 'recall_nodig')}"
-                                   for k, v in r.items() if k.startswith("variant "))
-            print(f"{naam:40} nodig {_maat(r[STANDAARD], 'recall_nodig')} → model gem. {sum(modellen) / len(modellen):.2f}"
-                  f" ({min(modellen):.2f}–{max(modellen):.2f})"
-                  f" | precisie {_maat(r[STANDAARD], 'precisie')} → {sum(prec) / len(prec):.2f}"
-                  + (f" | {varianten}" if varianten else "")
-                  + f" | verbruik tot nu {llm.meter.totaal}", flush=True)
-            if a.werkgebied:
-                wg = [r[k]["recall_nodig"] or 0.0 for k in r if k.startswith(WERKGEBIED)]
-                wg_prec = [r[k]["precisie"] or 0.0 for k in r if k.startswith(WERKGEBIED)]
-                print(f"{'':40} per werkgebied: nodig gem. {sum(wg) / len(wg):.2f} ({min(wg):.2f}–{max(wg):.2f})"
-                      f" | precisie {sum(wg_prec) / len(wg_prec):.2f}", flush=True)
-            print(f"{'':40} verkeerde deelvraag: " + " | ".join(f"{k} {v['verkeerde_deelvraag']}" for k, v in r.items()),
-                  flush=True)
-            print(f"{'':40} afval: " + ", ".join(f"{f} {n}" for f, n in val["telling"].items())
-                  + " | niet gevonden bv. " + "; ".join(val["voorbeelden"][FASEN[0]]), flush=True)
-            if val_wg:
-                print(f"{'':40} afval per werkgebied: " + ", ".join(f"{f} {n}" for f, n in val_wg["telling"].items()),
-                      flush=True)
+            rapport[naam] = _meet_set(naam, s, routes, a, m)
     finally:
-        graaf.close()
-    for b, t in keten_totaal.items():
-        print(f"KETEN TOTAAL{'' if b == MODEL else ' ' + b} (nodig gevonden / nodig, kandidaten): "
-              f"gekozen {t['gekozen']}/{t['nodig']}"
-              " | " + " | ".join(f"{c} {t[c]['gevonden']}/{t['nodig']} ({t[c]['kandidaten']})" for c in ketens),
-              flush=True)
-    print("AFVAL TOTAAL: " + ", ".join(f"{f} {n}" for f, n in totaal_afval.items()), flush=True)
-    for v, tel in afval_variant.items():
-        print(f"AFVAL TOTAAL {v}: " + ", ".join(f"{f} {n}" for f, n in tel.items()), flush=True)
-    if a.werkgebied:
-        print("AFVAL TOTAAL PER WERKGEBIED: " + ", ".join(f"{f} {n}" for f, n in totaal_afval_wg.items()), flush=True)
-    print("VERKEERDE DEELVRAAG TOTAAL: " + " | ".join(f"{k} {n}" for k, n in totaal_verkeerd.items()), flush=True)
-    print(f"MODEL: {modelmeting.get('llm_calls', 0)} aanroepen, verbruik {json.dumps(llm.meter.als_dict())}", flush=True)
+        m.graaf.close()
+    _print_totalen(a, m)
     if a.json:
-        a.json.write_text(json.dumps({"verbruik": llm.meter.als_dict(), "afval": totaal_afval,
-                                      "afval_werkgebied": totaal_afval_wg, "verkeerde_deelvraag": totaal_verkeerd,
-                                      "afval_varianten": afval_variant,
-                                      **({"keten": keten_totaal} if ketens else {}),
+        a.json.write_text(json.dumps({"verbruik": m.llm.meter.als_dict(), "afval": m.totaal_afval,
+                                      "afval_werkgebied": m.totaal_afval_wg, "verkeerde_deelvraag": m.totaal_verkeerd,
+                                      "afval_varianten": m.afval_variant,
+                                      **({"keten": m.keten_totaal} if m.ketens else {}),
                                       "sets": rapport},
                                      ensure_ascii=False, indent=1))
     return 0
