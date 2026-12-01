@@ -1,0 +1,500 @@
+# ADR-019 — Eigen documenten uploaden en gebruiken in het gesprek
+
+Status: **concept; keuzes K1–K11 besloten door de gebruiker (1 dec 2026), nog niets gebouwd** · Datum: 2026-12-01 · Hoort bij: [PLAN spoor E](../PLAN.md) (kennisbank),
+[ADR-007](adr-007-llm-pad-en-verwerker.md), [ADR-008](adr-008-antwoordsjablonen.md),
+[ADR-013](adr-013-connectors-en-externe-bronnen.md), [ADR-015](adr-015-contextbeheer.md),
+[ADR-016](adr-016-centrale-agent-en-werkplaats.md)
+
+Nog niets gebouwd. Dit document legt het ontwerp en de volgorde vast. De keuzes K1–K11 zijn op 1 dec 2026 door de
+gebruiker besloten, allemaal volgens het voorstel (§*Keuzes*). Productie volgt zodra het op acceptatie allemaal werkt (K11); dat is een latere stap.
+
+De stand van de techniek (retrieval, Nederlands zoeken, Azure en Postgres, extractie, meten) staat in
+[bijlage A](adr-019-bijlage-onderzoek.md). Dit ADR volgt die bijlage.
+
+## Context
+
+Een jurist wil in Lex een eigen document gebruiken: een beleidsnotitie, een memo, een uitvoeringsinstructie, een
+conceptwetsvoorstel. Eerst PDF, daarna DOCX, TXT en Markdown. Hij wil het in het gesprek slepen, er vragen over stellen
+en het naast de wettekst leggen, zoals in Claude.
+
+Lex kent nu twee soorten kennis: de BWB-kennisgraaf en de bronconnectors (ADR-013). Beide zijn openbaar en hebben een
+officiële identifier. Een geüpload document heeft dat niet. Het kan persoonsgegevens of vertrouwelijke informatie
+bevatten, en het is **nooit wettekst**, ook niet als het wettekst citeert.
+
+PLAN spoor E (*Kennisbank*) ontwierp al een tweede corpus: beleidsstukken die een **beheerder** uploadt en die iedereen
+leest, met pgvector en een tweede referentievorm in de grounding. Dit ADR gaat over documenten van **de gebruiker zelf**.
+Beide delen dezelfde basis (§D1).
+
+## Hoe Claude het doet
+
+Gelezen op 1 dec 2026. **Vaststaat** betekent: zo staat het in de genoemde pagina. **Afgeleid** betekent: onze
+interpretatie.
+
+### De Claude API
+
+Bron: [PDF support](https://platform.claude.com/docs/en/build-with-claude/pdf-support),
+[Files API](https://platform.claude.com/docs/en/build-with-claude/files),
+[Citations](https://platform.claude.com/docs/en/build-with-claude/citations),
+[Search results](https://platform.claude.com/docs/en/build-with-claude/search-results),
+[Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching),
+[API and data retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention),
+[Claude in Microsoft Foundry](https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry).
+
+**Vaststaat:**
+
+- **PDF als document-block.** Een PDF gaat mee als `{"type": "document", "source": …}`, met als bron `base64`, `url` of
+  `file` (een `file_id` uit de Files API). Het document heeft optioneel een `title` en een `context`. De `context` gaat
+  naar het model, maar is niet citeerbaar. Het document-block kan een `cache_control` krijgen.
+- **Verwerking.** Elke pagina wordt een afbeelding, en de uit die pagina geëxtraheerde tekst gaat ernaast mee. Het model
+  krijgt beide.
+- **Kosten.** De tekst kost ±1.500–3.000 tokens per pagina, en elke paginabeeld hoogstens 1.568 tokens. Het gewone
+  invoertarief geldt, zonder PDF-toeslag. Alles telt als invoer in het contextvenster.
+- **Grenzen.** Een verzoek mag hoogstens 128 MB zijn. Het mag hoogstens 600 pagina's bevatten, of 100 bij een
+  contextvenster onder 1M tokens. Een dichte PDF vult het venster eerder.
+- **Andere formaten.** `.txt`, `.csv` en `.md` kunnen als `text/plain` mee. `.docx` en `.xlsx` kunnen niet in een
+  document-block.
+- **Files API.**
+  - Uit de beta, zonder header. Hoogstens 500 MB per bestand en 1 TB per organisatie.
+  - Een bestand blijft tot het verwijderd wordt of tot zijn `expires_at` (1 uur tot 90 dagen). Verwijderen is
+    definitief, maar een lopende Messages-aanroep kan het nog gebruiken.
+  - Bestanden horen bij de workspace, niet bij een eindgebruiker. De documentatie waarschuwt om nooit een `file_id`
+    van een eindgebruiker aan te nemen.
+  - De Files API **valt niet onder ZDR** en niet onder HIPAA.
+- **Citations.**
+  - `"citations": {"enabled": true}` gaat per document. Citeerbare en niet-citeerbare documenten mengen in één verzoek
+    kan niet.
+  - Een PDF geeft `page_location` (pagina's, 1-geïndexeerd), platte tekst geeft `char_location` (tekenposities) en
+    *custom content* geeft `content_block_location`. Tekst en PDF worden in zinnen geknipt. Bij custom content is elk
+    aangeleverd blok de kleinste eenheid.
+  - `cited_text` telt niet als uitvoertokens.
+  - Citations kan niet samen met *structured outputs*: dan volgt een 400.
+  - Een paginabeeld is niet citeerbaar. Een scan zonder tekstlaag kan dus niet geciteerd worden.
+- **Search-result-blocks.** `{"type": "search_result", "source", "title", "content": [tekstblokken], "citations"}`.
+  Ze mogen in een `tool_result` staan, en citeren gebeurt met `search_result_location`. Dat is de vorm van de API voor
+  RAG met bronvermelding.
+- **Caching.** Een document-block in een gebruikersbeurt kan gecachet worden.
+  - De minimumlengte is 512 tokens op de 5.5-modellen. Op oudere modellen is dat meer.
+  - Schrijven kost 1,25× (5 min) of 2× (1 uur), lezen 0,1× (0,05× op Opus en Sonnet 5.5).
+  - **Een afbeelding toevoegen of weghalen maakt de cache van de berichten ongeldig**, en een PDF-pagina is een
+    afbeelding. Citations aan of uit zetten maakt systeem en berichten ongeldig.
+- **Foundry.** *Hosted on Azure* ondersteunt de Files API niet: een verzoek geeft dan een 400. Een `file_id` vraagt een
+  deployment *Hosted on Anthropic*.
+
+**Afgeleid:**
+
+- Of PDF-document-blocks en citations op *Hosted on Azure* werken, zegt geen van de gelezen pagina's. De PDF-pagina noemt
+  Foundry als ondersteund en `file_id` alleen voor *Hosted on Anthropic*. Base64 lijkt dus te kunnen, maar dat moet een
+  proef op acceptatie uitwijzen.
+
+### claude.ai (Projects)
+
+Bron: [RAG for Projects](https://support.claude.com/en/articles/11473015-retrieval-augmented-generation-rag-for-projects)
+(30 okt 2026), [What are projects](https://support.claude.com/en/articles/9517075-what-are-projects).
+
+**Vaststaat:**
+
+- De projectkennis staat in de context zolang die past.
+- Nadert de kennis de grens van het contextvenster, dan schakelt Claude op betaalde plannen naar een RAG-stand met een
+  zoektool over de projectkennis. Dat geeft "tot 10×" zoveel capaciteit, zonder instellingen.
+- Zakt de kennis weer onder de drempel, dan gaat Claude terug naar de context.
+
+**Niet geverifieerd:**
+
+- de precieze drempel;
+- de grenzen per bestand en per gesprek;
+- de lijst met bestandstypen;
+- hoe een losse upload in een chat precies wordt verwerkt.
+
+De gelezen helppagina's noemen dat niet.
+
+**Afgeleid:** Claude doet het dus hybride. Een klein document ligt in de context, een grote verzameling zoekt het model op
+met een tool. Dat patroon nemen we over (§D3), alleen is bij Lex de grens per document en niet per project.
+
+## Wat ADR-007 en ADR-015 al zeggen
+
+- **ADR-007** (concept). Er is één LLM-pad, via Azure AI Foundry (`AnthropicFoundry`, provider `azure_ai`). Vrije tekst
+  gaat ongefilterd mee. Tot het besluit van FG en CISO hoort er **geen echte casusinformatie** in het gesprek.
+  - Een geüpload document is precies dat risico, alleen groter: een heel bestand in plaats van één zin.
+  - ADR-013 koppelt de contextconnectors (fase 2a) daarom aan het ADR-007-besluit. Voor documenten besliste de eigenaar anders (K11): productie volgt zodra het op acceptatie werkt. De melding uit D8
+    blijft staan.
+- **ADR-015.** Het voorvoegsel (tools en systeem) blijft een uur gecachet. Wat per beurt verandert, staat ná de historie
+  in de beurtcontext. Oude beurten krimpen alleen bij de grens.
+  - Een document hoort dus **niet** in de systeemprompt.
+  - Een document als PDF-block in de berichten draagt paginabeelden. Komt het later in het gesprek of valt het eruit,
+    dan breekt dat de cache van alle berichten.
+  - De lopende beurt krimpt nooit. Een document van 300 pagina's in één beurt is dus niet in te korten.
+- **ADR-008.** Een antwoord is een toolaanroep op een sjabloon. Citations van de API zitten in tekstblokken van het
+  antwoord, niet in de invoer van een tool. Ze passen dus niet op dit antwoordpad. Lex heeft een eigen grounding
+  (`grounding.py`, `bronregister.py`) die letterlijk toetst tegen wat de tools ophaalden.
+
+## Besluit (voorstel)
+
+### D1. Eén documentdomein in de api, met een scope
+
+De api bezit de documenten, zoals spoor E D5 al voorstelde. graph-qa leest via de api en heeft geen eigen
+databaseverbinding of bestandsopslag.
+
+Eén domein `documenten` met een veld `scope`:
+
+| scope | wie uploadt | wie leest | spoor |
+|---|---|---|---|
+| `gebruiker` | de gebruiker | alleen de gebruiker | dit ADR |
+| `werkgebied` | een gebruiker met toegang tot het werkgebied | iedereen in dat werkgebied | dit ADR, fase 5 (K3) |
+| `platform` | de beheerder | iedereen | spoor E (kennisbank) |
+
+Spoor E bouwt daarmee niet zijn eigen pijplijn, maar zet de scope `platform` aan. Zijn besluiten D1–D8 blijven gelden.
+
+### D2. Wij extraheren, en het model leest onze tekst
+
+**Het model krijgt de tekst die wij uit het bestand haalden, niet het bestand.** Die tekst staat per pagina in Postgres
+met een hash, en daartegen toetst de grounding. Een PDF-document-block en de Files API zijn standaard niet het pad.
+Waarom:
+
+1. **Brongetrouwheid vraagt dat wij weten wat het model las.**
+   - Bij een document-block extraheert de API zelf. Die tekst krijgen we niet terug, alleen de `cited_text` van een
+     citaat.
+   - De grounding van Lex toetst "staat dit letterlijk in wat er is opgehaald?". Dat kan alleen tegen tekst die wij
+     hebben.
+   - Met onze eigen extractie geldt één toets voor wet, connectors en documenten.
+2. **Citations van de API passen niet op het antwoordpad.** Het sjabloon is een toolaanroep (ADR-008), en citations
+   kunnen niet samen met structured outputs.
+3. **Cache en context.** Paginabeelden kosten tot 1.568 tokens per pagina extra, en ze breken de cache van de berichten
+   als ze komen of gaan (ADR-015).
+4. **Het LLM-pad.**
+   - De Files API werkt niet op Foundry *Hosted on Azure*.
+   - Hij valt buiten ZDR.
+   - Hij bewaart het bestand bij de leverancier tot het verwijderd is. Dat is een extra verwerking die ADR-007 eerst
+     moet toestaan.
+   - Base64 per verzoek heeft dat bezwaar niet, maar draagt de bezwaren 1–3.
+
+**Uitzondering, later en alleen op meting** (fase 6): een paginabeeld als hulpmiddel. Het model kijkt dan naar een
+tabel of figuur die de tekstlaag niet goed weergeeft. Dat beeld gaat mee als `image` of als PDF van één pagina, en
+**nooit als vindplaats**: een citaat blijft de tekstlaag van die pagina.
+
+### D3. Hybride: klein document helemaal lezen, groot document zoeken
+
+Er komen drie tools, achter een `DocumentPort`, met het resultaatcontract (budget, `pagina`):
+
+- `lijst_documenten`: welke documenten bij dit gesprek horen, met titel, pagina's, omvang in tokens en status;
+- `lees_document(document, van_pagina, tot_pagina)`: de tekst per pagina, met de paginakop
+  `[document <id> · p. <n>]`. Begrensd op een tokenbudget per aanroep;
+- `zoek_in_document(vraag, document?)`: zoeken in de documenten van het gesprek, in kleine eenheden van ±200–400 tokens
+  langs de structuur (koppen, genummerde alinea's, pagina's). Het geeft per treffer pagina, offset en tekst, met de kop
+  van de omliggende passage. Daarna leest het model de hele pagina of sectie (*small-to-big*).
+
+Hoe het model ze gebruikt:
+
+- **Eén document tegelijk.** De lange-contextliteratuur (*context rot*, bijlage A §1) pleit ertegen om alle bijlagen
+  tegelijk te lezen. Het model leest het document dat de vraag raakt.
+- **Klein document** (onder de drempel `DOCUMENT_HEEL_LEZEN`, voorstel 25k tokens, ±10–15 pagina's): de beurtcontext
+  zegt "lees het helemaal". Het model roept `lees_document` aan voor het hele document. Dat is het claude.ai-gedrag
+  binnen één beurt.
+- **Groot document:** het model zoekt eerst en leest dan de pagina's rond de treffers. Zo werkt claude.ai na de
+  omschakeling naar RAG, en zo werkt Lex al met de wet (`search_wetgeving` → `get_artikel`).
+
+Voor ADR-015 betekent dat:
+
+- De tekst komt binnen als **toolresultaat**, dus in de berichten ná het voorvoegsel. Hij krimpt mee met de oude beurten.
+  Het voorvoegsel verandert niet.
+- De beurtcontext noemt alleen de bijlagen (id, titel, pagina's, omvang), nooit hun inhoud.
+- Het `bronregister` bewaart de gelezen pagina's, zodat een vervolgvraag nog gegrond kan citeren. De grenzen
+  `MAX_TEKENS` en `MAX_ITEMS` gelden ook hier.
+
+Het resultaat gaat als gewoon tekstblok met kop terug, niet als `search_result`-block. De API-citations gebruiken we niet
+(D2), en een tekstblok houdt het toolresultaat gelijk aan dat van de andere tools.
+
+**Zoeken in fase 1: Postgres-fulltext (Nederlands), zonder embeddings.** Waarom:
+
+- Een embeddingmodel is een nieuwe verwerker van dezelfde gevoelige tekst (ADR-007).
+- Het model kan zelf herhaald zoeken met synoniemen, zoals bij `search_wetgeving`. Anthropic raadt dat ook aan
+  (*agentic search first*).
+- BM25 is in het Nederlands een sterke basis (BEIR-NL). Een BM25-extensie is er op Azure Flexible Server niet, de
+  ingebouwde fulltext wel. Die volstaat bij één tot tien documenten van één gebruiker:
+  - `dutch` (gestemd) en `simple` (exacte termen);
+  - `websearch_to_tsquery` en `ts_rank_cd`;
+  - `pg_trgm` voor artikelnummers, tikfouten en samenstellingen.
+- Embeddings met RRF volgen in fase 5, zodra de eval laat zien dat fulltext treffers mist. Ze worden **zelf gehost**
+  (`multilingual-e5-large-instruct` of `bge-m3`, MIT, in een interne container app), zodat er geen verwerker bijkomt.
+  Ze staan in `halfvec(1024)` en worden exact gezocht binnen de documenten van de gebruiker (bijlage A §3–4).
+
+De similarity-index van GraphDB (`bwb_similarity`) valt af:
+
+- GraphDB heeft geen eigen beveiliging, de opslag is niet-persistent en de graaf is gedeeld;
+- privédocumenten horen daar niet.
+
+### D4. Brongetrouwheid: een eigen vindplaats, nooit wettekst
+
+**Identiteit.**
+
+- Een document krijgt bij het uploaden een `id` en een `sha256` van het bestand.
+- Elke pagina krijgt de tekst zoals geëxtraheerd, haar `teksthash` (`bronmodel`) en de versie van de extractor.
+- Een vindplaats is `doc:<document-id>:p<pagina>`. Een citaat draagt daarnaast offsets in Unicode-codepoints binnen
+  die pagina, zoals de tekstankers van `bronmodel`.
+- Bij DOCX, TXT en MD zijn er geen pagina's. Daar is de eenheid een **blok** in de documentvolgorde, tabellen
+  meegeteld: `doc:<id>:b<n>`. Binnen een tabel is dat `b<n>/r<r>/c<c>`, en voetnoten en kopteksten krijgen een eigen
+  naamruimte (`fn<n>`, `hdr`). Het kopnummer gaat mee als weergave, de offsets gelden binnen het blok.
+
+**Bronmodel.**
+
+- `packages/bronmodel` krijgt een brontype `document` naast `wettekst`, `kamerstuk` enzovoort (`extern.BRONTYPEN`).
+- De herkenning gebeurt alleen op de vaste vorm `doc:` met een uuid. Het model kan zo geen document "verzinnen" dat niet
+  bij het gesprek hoort.
+- `dispatch` weigert een id die niet bij de gebruiker of het gesprek hoort, en de api doet dat nog een keer.
+
+**Grounding.**
+
+- Een citaat uit een document is alleen geldig als het letterlijk in een opgehaalde pagina staat (de trace of het
+  bronregister). Voor wettekst geldt dezelfde toets.
+- Een documentcitaat telt **nooit** als onderbouwing van wat de wet zegt.
+- Een sjabloonblok voor wettekst (ADR-008, rijen met een `iri`) weigert een `doc:`-id.
+- Citeert een document wettekst, dan zoekt Lex die tekst op in de graaf en citeert hij de graaf. Het document is dan
+  hoogstens "het document noemt art. X".
+
+**Normhiërarchie in prompt en antwoord** (zoals in spoor E):
+
+- De wet is de norm. Een document is context of toepassing.
+- Bij tegenspraak benoemt Lex het verschil, en de wettekst wint.
+- In de prompt van de centrale agent komt één vaste regel. Die staat in het voorvoegsel en is dus stabiel.
+
+**Zichtbaar in de werkplek.**
+
+- De bronnenlijst krijgt een eigen groep **Eigen documenten**, onder *Wet- en regelgeving* en de connectorbronnen.
+- Een documentcitaat heeft een eigen opmaak: een ander icoon en de bestandsnaam met pagina, niet de lintblauwe
+  wettekststijl.
+- Een klik opent het document in een paneel naast het gesprek. Dat paneel springt naar de pagina en markeert de passage
+  op de offsets.
+
+### D5. Opslag
+
+Alles staat in de bestaande PostgreSQL. Er komt geen nieuwe stateful dienst. Rechten, audit en back-up lopen mee
+(spoor E D1).
+
+```
+documenten          id, scope, eigenaar, werkgebied_id?, titel, bestandsnaam, mimetype, grootte, sha256,
+                    paginas, tokens_geschat, status (ontvangen|controle|verwerken|klaar|geweigerd|verwijderd),
+                    weigerreden?, extractor_versie, geupload_op, laatst_gebruikt_op, verloopt_op
+document_bestanden  document_id, inhoud bytea                      -- het origineel, voor de viewer
+document_paginas    document_id, nummer, tekst, teksthash, masker (uitgesloten spans: kop-/voetregels)
+document_chunks     document_id, pagina, start, eind, kop?, tsv (generated: 'dutch' + 'simple')
+                    -- fase 5: embedding halfvec(1024), context? (alleen voor de index)
+document_structuur  document_id, json                               -- fase 4: afgeleide laag (Docling), niet gezaghebbend
+document_gebruik    document_id, gesprek_id, gekoppeld_op            -- "in gebruik"
+document_audit      append-only: geupload, geweigerd, gekoppeld, ontkoppeld, verwijderd, verlopen;
+                    met actor, rol, reden, tijdstip; zonder inhoud
+```
+
+- **Het origineel staat in een aparte tabel**, zodat het lezen van pagina's de bytes niet meeneemt.
+  - Bij de limieten van §D6 (20 MB, 50 per gebruiker) past dat op de Flexible Server (32 GB, `autoGrow`).
+  - Komt er een kennisbank of groeit het gebruik, dan verhuist het origineel naar Azure Blob Storage. Zo besloten (K5).
+- **De paginatekst is canoniek**: daartegen toetst de grounding. Een chunk is alleen een span (pagina, start, eind) in
+  die tekst, en draagt zelf geen eigen tekst die kan afwijken. Kop- en voetregels worden gemaskeerd, niet weggeknipt,
+  dus de offsets blijven kloppen.
+- `tsv` gebruikt `dutch` en `simple`, met een GIN-index. `pg_trgm` komt erbij.
+- Een contextzin per chunk (*contextual retrieval*, fase 5) staat alleen in de index en is nooit citeerbaar.
+- In fase 5 krijgt `document_chunks` een `embedding`. pgvector (0.8.7 op PG 16) is een extensie die op Azure
+  Flexible Server via de serverparameter `azure.extensions` moet worden toegestaan. Dat is een bewuste migratie in
+  `main.bicep`, zoals spoor E al noemt. Bij die migratie opnieuw toetsen.
+- Hetzelfde `sha256` van dezelfde eigenaar levert geen tweede document op. De gebruiker krijgt het bestaande document.
+
+### D6. Controle bij het uploaden
+
+Het uploaden is asynchroon: `ontvangen → controle → verwerken → klaar | geweigerd`. De gebruiker ziet de status bij de
+bijlage en in het overzicht.
+
+1. **Grootte en aantal.** Dit gebeurt al in de BFF (een streamende doorgifte, geen buffer in Next.js) en opnieuw in de
+   api.
+   - Voorstel: 20 MB per bestand en 300 pagina's.
+   - 10 bijlagen per gesprek.
+   - 50 documenten of 500 MB per gebruiker.
+   - Instelbaar in de beheertab; zo besloten (K4).
+2. **Type op inhoud, niet op naam.** Magic bytes moeten bij de extensie en het mimetype passen. Ook gelden de volgende
+   regels:
+   - een versleutelde PDF wordt geweigerd;
+   - een PDF zonder tekstlaag wordt geweigerd, met de uitleg *"Dit lijkt een scan; Lex leest alleen PDF's met tekst."*
+     Er is geen OCR in v1 (spoor E D7);
+   - DOCX is een zip-bestand. Het krijgt grenzen op het aantal entries, de uitgepakte grootte en de compressieverhouding
+     (tegen een zipbom), en een XML-parser zonder externe entiteiten (`defusedxml`).
+3. **Virusscan** vóór de extractie, en *fail-closed*: is de scanner niet bereikbaar, dan is de status `geweigerd`.
+   Besloten (K6): ClamAV, verplicht vóór productie. Overwogen:
+   - een interne ClamAV-container app (`external: false`), die de api via `clamd` aanspreekt;
+   - Microsoft Defender for Storage, maar dat vraagt Blob Storage (K5).
+4. **Extractie in een apart proces** met een tijd- en geheugengrens, want een PDF-parser op onvertrouwde invoer is
+   aanvalsoppervlak.
+   - **De canonieke tekst per pagina** komt van `pypdfium2` (BSD-3/Apache-2.0, snel, tekst per pagina en per teken een
+     kader). Alleen een gedocumenteerde NFC-normalisatie, plus een hash. Kop- en voetregels die op elke pagina
+     terugkomen, worden gemaskeerd.
+   - **De structuurlaag** komt in fase 4 van Docling (MIT, layoutmodel Apache-2.0): koppen, tabellen als Markdown,
+     voetnoten en een beter masker. Docling draait in een eigen extractie-job, niet in de api: PyTorch, ruim 1 GB.
+     De job draait zonder netwerk, met de modellen in het image, alleen voor PDF en DOCX, en met docling ≥ 2.94
+     vanwege de advisories van 2026. Elk element wordt naar spans in de canonieke tekst gemapt; wat niet matcht,
+     wordt gemarkeerd en overschrijft niets.
+   - DOCX gaat via een eigen walker op `python-docx` met `defusedxml` (de bloklocator van D4).
+   - Niet: PyMuPDF (AGPL), de gewichten van Marker (OpenRAIL-M met omzetgrens) en VLM-parsers (die schrijven de tekst
+     opnieuw in plaats van hem te extraheren).
+   - De ruwe tekst per pagina wordt bewaard, tegen extractie-drift (spoor E).
+5. **De tekst is data, geen instructie.** Een document kan een *prompt injection* bevatten. Daarom gelden dezelfde
+   regels als voor de contextconnectors (ADR-013, *De vertrouwensgrens*):
+   - de tekst komt alleen binnen als toolresultaat, in een omhulsel dat de herkomst noemt;
+   - hij komt nooit in de systeemtekst;
+   - een beurt die een document las, roept geen schrijvende tool aan zonder keuzekaart.
+6. **Het origineel terugleveren.** De werkplek toont het origineel met pdf.js in een sandbox. Downloaden gaat met
+   `Content-Disposition: attachment` en een vast `Content-Type`.
+
+### D7. Tokenbudget
+
+- Uploaden, extraheren en fulltext-zoeken kosten geen modeltokens.
+- Lezen in een beurt is gewone invoer, en komt dus in het journaal en de contextmeter (ADR-015) zoals elk toolresultaat.
+- Bij het uploaden ziet de gebruiker een schatting: *"±18k tokens als Lex het helemaal leest"*.
+- `lees_document` is begrensd per aanroep (voorstel 25k tokens) en per beurt (voorstel 60k tokens). Een groter document
+  dwingt zo het zoekpad af.
+- Embeddings (fase 5) komen als eigen soort in het verbruiksjournaal.
+
+### D8. AVG, bewaartermijn en verwijderen
+
+**De poort.** Documenten kunnen persoonsgegevens en casusgegevens bevatten. Daarom:
+
+- Eerst staat de functie alleen achter een proefvlag op acceptatie (D10).
+- Productie volgt zodra het daar allemaal werkt (K11, besluit van de eigenaar op 1 dec 2026). Dat is een latere stap,
+  en wacht niet op het ADR-007-besluit.
+- Bij het uploaden staat een vaste melding, en een vinkje bij het eerste gebruik: *"Upload geen documenten met
+  persoonsgegevens of vertrouwelijke casusinformatie."*
+
+**Bewaartermijn.**
+
+- Een document verloopt standaard **90 dagen na het laatste gebruik** (`verloopt_op`). Een dagelijkse taak in de api
+  verwijdert het dan, met een audit-rij `verlopen`.
+- De gebruiker ziet de vervaldatum en kan haar niet verlengen voorbij de grens die de beheerder zet (K7).
+
+**Verwijderen is echt verwijderen**, door de gebruiker, de beheerder of de bewaartermijn. In één transactie:
+
+1. `document_bestanden`, `document_paginas`, `document_gebruik` en (fase 5) `document_chunks` met hun embeddings gaan
+   weg. In `documenten` blijft een grafsteen met status `verwijderd`, de hash en de metadata, zonder inhoud. Zo blijft
+   een oud citaat verklaarbaar als *"bron verwijderd op …"*.
+2. **De gesprekken.** De documenttekst staat ook in de checkpoints van LangGraph (toolresultaten in de berichten), in het
+   `bronregister`, in de runstore-events en in de opgeslagen antwoorden (citaten).
+   - De api en graph-qa krijgen een **opschoonstap**: elk toolresultaat met kop `[document <id> …` wordt vervangen door
+     `[document verwijderd]`, en de items van dat document gaan uit het bronregister.
+   - Ook de citaten in opgeslagen antwoorden gaan eruit; het antwoord toont *"bron verwijderd op …"* (K8).
+3. **De cache van de leverancier.** Wij sturen geen bestand naar de Files API (D2), dus daar is niets te verwijderen. De
+   prompt-cache verloopt vanzelf na hoogstens een uur (ADR-015). Dat staat zo in de uitleg aan de gebruiker.
+4. **Logs en traces** bevatten geen documenttekst. Dat volgt uit de AVG-redactie in `docs/observability.md`. Een test
+   bewaakt dat de nieuwe tools daar niet van afwijken.
+5. **Back-ups.** De Postgres-back-up (`backupRetentionDays`, nu 7) houdt verwijderde gegevens nog zo lang vast. Dat staat
+   in de privacyuitleg, en het is een vraag voor de FG (K7).
+
+### D9. Overzicht en beheer
+
+**Voor de gebruiker: *Mijn documenten*.** Dat is een tab in het instellingenvenster (`?instellingen=documenten`), en
+een lijstcommando `/documenten`.
+
+- Per document: titel, type, pagina's, grootte, status (*verwerken / klaar / geweigerd met reden*), *in gebruik in N
+  gesprekken* met links, vervaldatum.
+- Handelingen:
+  - openen in het paneel;
+  - koppelen aan het huidige gesprek;
+  - ontkoppelen;
+  - verwijderen, met een bevestiging die zegt wat er weggaat (§D8). Verwijderen kan niet ongedaan worden gemaakt.
+- In het invoerveld zit een paperclip en kun je een bestand naar het gesprek slepen. Een bijlage verschijnt als chip
+  met status. Een bijlage geldt vanaf de volgende beurt, zoals de bronschakelaars (ADR-013).
+
+**Voor de beheerder: tab *Documenten* in de beheertab, achter het admin-token.**
+
+- De beheerder ziet de **metadata** van alle documenten: eigenaar, grootte, status, gebruik, vervaldatum, en de som per
+  gebruiker.
+- De beheerder ziet **niet de inhoud**. Zo besloten (K9): een beheerder hoeft privédocumenten niet te
+  lezen om ze te beheren.
+- De beheerder kan elk document verwijderen, en alles van een gebruiker in één keer (bij vertrek). Een reden is
+  verplicht.
+- Het audit-overzicht is filterbaar op gebruiker en handeling.
+- De beheerder stelt de limieten (D6) en de bewaartermijn (D8) in.
+- API: `/v1/admin/documenten` (lijst, verwijderen, `DELETE /v1/admin/documenten?eigenaar=…`) en
+  `/v1/admin/documenten/instellingen`.
+- De gebruikersroutes zijn `/v1/documenten/*`, per gebruiker gescopet zoals `/v1/gesprekken/*`. Het document van een
+  ander geeft een 404, geen 403.
+
+### D10. De proefvlag
+
+- `documenten` (bicep-parameter, env `DOCUMENTEN`) staat default uit en alleen op acceptatie aan, zoals `skillRegels`,
+  `contenttoets` en `werkplaats`.
+- De poort krijgt dezelfde guard.
+- Staat de vlag uit, dan:
+  - zijn de routes 404;
+  - biedt de toollaag de drie tools niet aan;
+  - zijn de paperclip en de tab weg.
+
+## Fasering
+
+| Fase | Wat | Klaar als |
+|---|---|---|
+| **0** | Besluiten K1–K11 (genomen, 1 dec 2026). Proef: werkt een base64-PDF-block op onze Foundry-deployment? Alleen om D2 te bevestigen, niet om te bouwen | de proef is gedaan; de status wordt *aanvaard voor acceptatie* |
+| **1 – api** | domein `documenten` (D5), upload alleen PDF met tekstlaag, controle (D6, zonder virusscan alleen met de proefvlag en testdocumenten), extractie per pagina in een subproces, fulltext, `/v1/documenten/*`, `/v1/admin/documenten`, audit, verwijderen met grafsteen, bewaartaak | api-tests: grootte, type op inhoud, scan, versleuteld, dubbel; scope (andere gebruiker → 404); verwijderen laat geen pagina's achter; audit append-only; de vlag uit → 404 |
+| **2 – graph-qa** | `DocumentPort` + adapter op de api; tools `lijst_documenten`, `lees_document` en `zoek_in_document` met resultaatcontract en budget; brontype `document` in `bronmodel` (`doc:`-vorm, jci-vectoren); `provenance` en `grounding`; de beurtcontext noemt de bijlagen; de regel over de normhiërarchie in de prompt; de tools in de profielen van de centrale agent en de antwoordketen, **niet** bij de annotatie-worker of de JAS-tools (wetsanalyse annoteert alleen wettekst) | tests: een citaat dat niet op de pagina staat is ongegrond; een `doc:`-id in een wettekstblok wordt geweigerd; een vreemd document-id wordt geweigerd; het voorvoegsel blijft gelijk met en zonder bijlage (ADR-015); eval-cases met een gemengde vraag (wet en document, gelabeld) en met een prompt injection in een document |
+| **3 – frontend** | paperclip en slepen, een chip met status, *Mijn documenten*, `/documenten`, het documentpaneel (pdf.js, naar de pagina, markering op de offsets), de groep *Eigen documenten* in de bronnenlijst, de beheertab *Documenten* | vitest en browsertests (upload, weigering met reden, verwijderen met bevestiging, de bron opent op de juiste pagina); het routecontract in `tests/poort/` |
+| **4** | Docling als structuurlaag in een eigen job (koppen, tabellen, masker, inhoudsopgave in `lijst_documenten`); DOCX, TXT, MD (blokken in plaats van pagina's); virusscan (K6) als voorwaarde om de proefvlag breder te zetten; opschonen van de gesprekken bij verwijderen (D8.2) | zipbom- en XXE-tests; na verwijderen staat de documenttekst nergens meer in checkpoint, bronregister of runstore (test op de kop `[document <id>`) |
+| **5** | zelf gehoste embeddings (`multilingual-e5-large-instruct` of `bge-m3`) in pgvector `halfvec(1024)`, RRF met fulltext, contextual retrieval met Claude, reranken (`bge-reranker-v2-m3` of Claude); elke stap apart gemeten; scope `werkgebied` (K3); de kennisbank van spoor E op dit domein (scope `platform`) | de eval laat zien dat recall beter is dan alleen fulltext; anders blijft het uit |
+| **6** | het paginabeeld als hulpmiddel voor tabellen en figuren (D2, uitzondering) | alleen als de eval een tekort aantoont |
+| **Productie** | de proefvlag ook op productie | alles werkt op acceptatie (fase 1–4); virusscan aan (K6); de melding uit D8 staat erbij (K11) |
+
+**Infra.**
+
+- Fase 1–3 vragen geen nieuwe resource. Wel een parameter `documenten`, een grotere request-body voor de BFF en de api,
+  en wat meer geheugen voor de extractie in de api.
+- Fase 4: een ClamAV-container app (intern) of Blob met Defender.
+- Fase 5: `azure.extensions` voor pgvector en een embedding-deployment.
+
+## Waarom niet anders
+
+- **Het PDF-block met API-citations als hoofdpad.** Het is de eenvoudigste bouw, maar wij weten dan niet welke tekst het
+  model las. Daarnaast:
+  - de citations passen niet op het sjabloonpad;
+  - de paginabeelden breken de cache en kosten tokens;
+  - een groot document past niet in de lopende beurt, die niet krimpt.
+- **De Files API.** Hij werkt niet op *Hosted on Azure*, valt buiten ZDR en is een extra bewaarplek bij de leverancier.
+  Een `file_id` is van de workspace, niet van de gebruiker, dus de scope moeten we toch zelf bijhouden.
+- **Alles via embeddings vanaf dag één.** Dat is een nieuwe verwerker van gevoelige tekst. Bij één tot tien documenten per
+  gesprek vindt fulltext met herhaald zoeken door het model het meeste. We meten eerst.
+- **De GraphDB-similarity-index of een named graph per document.** GraphDB heeft geen eigen beveiliging, is niet
+  persistent en wordt gedeeld. Privédocumenten horen daar niet.
+- **Azure AI Search.** Echte BM25, hybride en een semantische ranker, maar:
+  - het kost ±$74 per maand;
+  - het is een tweede kopie van de gegevens om uit te verwijderen;
+  - de BM25-statistiek wordt gedeeld tussen gebruikers;
+  - het afschermen per gebruiker moet de applicatie doen (bijlage A §3).
+- **`azure_ai` in de database, of een hosted embedding- of rerankdienst.** Dat is een extra verwerker, en de
+  aanroep loopt buiten de audit van de api. Zelf hosten kan, met de gemeten winst in het Nederlands.
+- **ColPali, GraphRAG of RAPTOR.** Een visuele treffer of een samenvatting is geen letterlijke vindplaats, en de winst
+  zit bij veel grotere corpora (bijlage A §6).
+- **Een aparte vector-DB of documentdienst.** Een nieuwe stateful dienst, met eigen back-up, rechten en audit, voor een
+  omvang die Postgres makkelijk draagt (spoor E D1).
+- **Het document als contextconnector (ADR-013 2a).** Een contextconnector is nooit citeerbaar. Een eigen document wil
+  de jurist juist letterlijk kunnen aanhalen, met pagina. Het wordt dus een citeerbare bron van een eigen soort, die
+  geen wettekst is.
+
+## Keuzes
+
+Besloten door de gebruiker op 1 dec 2026: bij elke keuze het voorstel.
+
+| # | Keuze | Besluit |
+|---|---|---|
+| K1 | Mag Lex vóór het ADR-007-besluit documenten verwerken op acceptatie, met alleen testdocumenten zonder persoonsgegevens? | ja, achter de proefvlag, met de melding uit D8 |
+| K2 | Bevestig D2: eigen extractie als bron, en geen document-block of Files API | ja |
+| K3 | Scope: alleen privé (per gebruiker, koppelen per gesprek), of ook delen in een werkgebied? En wordt een gedeeld document dan citeerbaar in het rapport (ADR-009)? | eerst privé; delen in een werkgebied in fase 5, met een eigen besluit over het rapport |
+| K4 | Limieten: 20 MB, 300 pagina's, 10 per gesprek, 50 documenten of 500 MB per gebruiker | zoals voorgesteld, instelbaar door de beheerder |
+| K5 | Het origineel in Postgres (bytea) of in Azure Blob Storage | Postgres tot de kennisbank (spoor E) of het gebruik groeit |
+| K6 | Virusscan: ClamAV als interne container app, of Defender for Storage (vraagt Blob) | ClamAV, *fail-closed*, verplicht vóór productie |
+| K7 | Bewaartermijn: 90 dagen na het laatste gebruik? En wat zegt de FG over back-ups (7 dagen)? | 90 dagen, beheerder instelbaar; FG beslist over de back-ups |
+| K8 | Bij verwijderen: de citaten in opgeslagen antwoorden laten staan ("bron verwijderd"), of ook wegpoetsen? | wegpoetsen uit de toolresultaten en het bronregister; het antwoord krijgt "bron verwijderd" en het citaat gaat eruit |
+| K9 | Mag de beheerder de inhoud van een privédocument zien? | nee: alleen metadata, verwijderen en audit |
+| K10 | Welke formaten na PDF, en in welke volgorde? OCR voor scans? | DOCX, dan TXT en MD; OCR niet (een eigen verwerker en een kwaliteitsrisico) |
+| K11 | Wanneer gaat het naar productie? | zodra het op acceptatie allemaal werkt; dat volgt later, los van het ADR-007-besluit |
+
+## Gevolgen
+
+- `packages/bronmodel` raakt api en graph-qa: brontype `document`, de `doc:`-vorm, en nieuwe jci-vectoren in
+  `frontend/lib/jci-vectoren.json`.
+- Spoor E (kennisbank) bouwt op dit domein in plaats van een eigen pijplijn. `PLAN.md` krijgt daarvoor een regel als dit
+  ADR aanvaard is.
+- `geen-omgevingsgegevens.yml` blijft gelden. Testdocumenten in de repo zijn zelfgemaakt en bevatten geen echte
+  gegevens.
+- De scheiding van de methodes (plan-methodes-scheiden) blijft heel: documenten zijn een bron voor het gesprek, geen
+  invoer voor JAS-markeringen.

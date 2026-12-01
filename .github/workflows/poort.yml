@@ -820,9 +820,11 @@ jobs:
   # bevindingen van ruff en ESLint, en een Trivy-scan van de repo (kwetsbare dependencies in de lockfiles, secrets) als
   # SARIF. Wat broncode, test en rapport is, staat in `sonar-project.properties`.
   #
-  # De quality gate is een poort (fase F7, 1 dec 2026): de scan wacht op de gate (`sonar.qualitygate.wait`) en `poort`
-  # wacht op deze job. Alleen de voorbereiding mag falen; dan scant Sonar met minder rapporten. Zonder `SONAR_TOKEN`
-  # (een PR uit een fork, of van Dependabot: die krijgen de repo-secrets niet) slaat de scan zich over.
+  # De quality gate is een poort op een PR (fase F7, 1 dec 2026): de scan wacht op de gate (`sonar.qualitygate.wait`) en
+  # `poort` wacht op deze job. Op een push naar master is de gate een meting: de code is er al, en "nieuwe code" telt daar
+  # sinds de vorige release (alles wat sindsdien landde), dus een rode gate zou elke run op master rood maken zonder iets
+  # tegen te houden. Alleen de voorbereiding mag falen; dan scant Sonar met minder rapporten. Zonder `SONAR_TOKEN` (een
+  # PR uit een fork, of van Dependabot: die krijgen de repo-secrets niet) slaat de scan zich over.
   #
   # De volle historie: Sonar bepaalt de nieuwe code en de auteur per regel uit de historie. De projectversie is de
   # laatste tag `v*`, zodat "nieuwe code" op master telt sinds de vorige release.
@@ -885,7 +887,7 @@ jobs:
           args: >
             ${{ steps.args.outputs.rapporten }}
             -Dsonar.projectVersion=${{ steps.args.outputs.versie || '0.0.0' }}
-            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.wait=${{ github.event_name == 'pull_request' }}
             -Dsonar.qualitygate.timeout=600
 
   # De verplichte check. Branch protection staat op deze naam; hernoem hem niet.
