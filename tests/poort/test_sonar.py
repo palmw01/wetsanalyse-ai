@@ -53,6 +53,11 @@ def test_de_trivy_scan_is_een_rapport_en_komt_voor_de_omzetting():
     assert trivy < omzetting, "het script neemt het SARIF-rapport mee in de scannerargumenten"
     assert "exit-code" not in stappen[trivy]
     assert "output: dekking/trivy.sarif" in stappen[trivy] and "format: sarif" in stappen[trivy]
+    assert "limit-severities-for-sarif: true" in stappen[trivy], "anders staan ook MEDIUM en LOW in de SARIF"
+    overgeslagen = re.search(r"skip-dirs: (.*)", stappen[trivy]).group(1).split(",")
+    for map_ in overgeslagen:
+        assert f"  {map_}/**," in PROPERTIES, f"Trivy slaat {map_} over, maar Sonar analyseert hem wel"
+    assert "docs" in overgeslagen
 
 
 def test_sonar_draait_na_alle_testjobs_ook_op_master():
@@ -175,7 +180,9 @@ def meting(tmp_path, monkeypatch):
     dekking, uit = tmp_path / "dekking", tmp_path / "uit"
     (dekking / "api").mkdir(parents=True)
     (dekking / "api" / "api-1.coverage").write_text("data", encoding="utf-8")
-    (dekking / "api" / "junit-api-1.xml").write_text('<testcase file="tests/test_a.py"/>', encoding="utf-8")
+    (dekking / "api" / "junit-api-1.xml").write_text(
+        '<?xml version="1.0"?><testsuites><testsuite name="pytest"><testcase file="tests/test_a.py"/></testsuite>'
+        "</testsuites>", encoding="utf-8")
     (dekking / "frontend").mkdir()
     (dekking / "frontend" / "lcov.info").write_text("SF:lib/a.ts\nend_of_record\n", encoding="utf-8")
     (dekking / "frontend" / "eslint.json").write_text("[]", encoding="utf-8")
@@ -199,7 +206,7 @@ def test_de_omzetting_levert_elk_rapport_en_de_scannerargumenten(meting, capsys)
     dekking, uit, aanroepen = meting
     assert sonar_dekking.main(["--dekking", str(dekking), "--uit", str(uit)]) == 0
     assert {p.name for p in uit.iterdir()} == {
-        "api.xml", "junit", "frontend.lcov", "eslint.json", "trivy.sarif", "ruff.json", "scanner.args"}
+        "api.xml", "junit", "junit.xml", "frontend.lcov", "eslint.json", "trivy.sarif", "ruff.json", "scanner.args"}
     assert 'filename="api/app/main.py"' in (uit / "api.xml").read_text(encoding="utf-8")
     assert 'file="/repo/api/tests/test_a.py"' in (uit / "junit" / "junit-api-1.xml").read_text(encoding="utf-8")
     combine = next(a for a in aanroepen if a[0][:2] == ("coverage", "combine"))
@@ -208,7 +215,9 @@ def test_de_omzetting_levert_elk_rapport_en_de_scannerargumenten(meting, capsys)
     eigenschappen = {a.split("=", 1)[0].removeprefix("-D") for a in args}
     assert eigenschappen == set(sonar_dekking.EIGENSCHAPPEN)
     assert all(Path(a.split("=", 1)[1].split(",")[0]).is_absolute() for a in args)
-    assert f"-Dsonar.python.xunit.reportPath={(uit / 'junit/*.xml').as_posix()}" in args
+    assert f"-Dsonar.python.xunit.reportPath={(uit / 'junit.xml').as_posix()}" in args
+    samen = (uit / "junit.xml").read_text(encoding="utf-8")
+    assert samen.count("<testsuite ") == 1 and samen.rstrip().endswith("</testsuites>")
     assert "graph-qa: niet gemeten" in capsys.readouterr().out
 
 
@@ -237,4 +246,5 @@ def test_zonder_meting_geen_rapport_en_geen_argument(tmp_path):
     assert sonar_dekking.lcov_rapport("frontend", "frontend", tmp_path, tmp_path) is None
     assert sonar_dekking.kopie(tmp_path / "eslint.json", tmp_path) is None
     assert sonar_dekking.junit_rapporten("api", "api", tmp_path, tmp_path) == []
+    assert sonar_dekking.junit_samenvoegen(tmp_path) is None
     assert sonar_dekking.scannerargumenten(tmp_path) == []

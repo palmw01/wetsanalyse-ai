@@ -843,8 +843,12 @@ jobs:
           scan-ref: .
           scanners: vuln,secret
           severity: HIGH,CRITICAL
+          # Zonder deze vlag schrijft trivy-action alle ernstniveaus in de SARIF, ook onder `severity`.
+          limit-severities-for-sarif: true
           ignore-unfixed: true
-          skip-dirs: docs/architectuur/metingen
+          # Dezelfde reikwijdte als Sonar (`sonar.exclusions`): een bevinding op een bestand dat Sonar niet analyseert,
+          # komt op het project als geheel terecht.
+          skip-dirs: docs,.claude,tools/nl-sbb-begrip,tools/lex-bench,dekking
           format: sarif
           output: dekking/trivy.sarif
       - name: Rapporten voor Sonar

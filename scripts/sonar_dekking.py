@@ -12,7 +12,7 @@ in modules en leest een relatief pad vanaf de map van elke module):
 
 - `<onderdeel>.xml` – Cobertura-XML per Python-onderdeel (`sonar.python.coverage.reportPaths`); `bronmodel` meet mee
   onder `packages/bronmodel/`;
-- `junit/<onderdeel>-<n>.xml` – testresultaten (`sonar.python.xunit.reportPath`);
+- `junit.xml` – de testresultaten van alle junit-rapporten samen (`sonar.python.xunit.reportPath`);
 - `<onderdeel>.lcov` – LCOV (`sonar.javascript.lcov.reportPaths`);
 - `eslint.json` – de ESLint-uitvoer van de frontend (`sonar.eslint.reportPaths`), ongewijzigd;
 - `trivy.sarif` – de Trivy-scan van de repo (`sonar.sarifReportPaths`), ongewijzigd;
@@ -151,22 +151,29 @@ def ruff_rapport(uit: Path) -> Path:
 EIGENSCHAPPEN = {
     "sonar.python.coverage.reportPaths": "*.xml",
     "sonar.javascript.lcov.reportPaths": "*.lcov",
-    "sonar.python.xunit.reportPath": "junit/*.xml",
+    "sonar.python.xunit.reportPath": "junit.xml",
     "sonar.python.ruff.reportPaths": "ruff.json",
     "sonar.eslint.reportPaths": "eslint.json",
     "sonar.sarifReportPaths": "trivy.sarif",
 }
 
 
+def junit_samenvoegen(uit: Path) -> Path | None:
+    """Alle junit-rapporten in één `junit.xml`: xunit leest één pad, en een absoluut patroon vindt Sonar niet."""
+    suites = [s for bron in sorted((uit / "junit").glob("*.xml"))
+              for s in re.findall(r"<testsuite\b.*?</testsuite>", bron.read_text(encoding="utf-8"), flags=re.S)]
+    if not suites:
+        return None
+    doel = uit / "junit.xml"
+    doel.write_text('<?xml version="1.0" encoding="utf-8"?>\n<testsuites>' + "".join(suites) + "</testsuites>\n",
+                    encoding="utf-8")
+    return doel
+
+
 def scannerargumenten(uit: Path) -> list[str]:
-    """`-D`-argumenten voor de scanner met de rapporten die er zijn. Een eigenschap zonder rapport valt weg; xunit
-    leest één pad, met een patroon."""
+    """`-D`-argumenten voor de scanner met de rapporten die er zijn. Een eigenschap zonder rapport valt weg."""
     args = []
     for eigenschap, patroon in EIGENSCHAPPEN.items():
-        if eigenschap == "sonar.python.xunit.reportPath":
-            if any(uit.glob(patroon)):
-                args.append(f"-D{eigenschap}={(uit / patroon).as_posix()}")
-            continue
         paden = sorted(p.as_posix() for p in uit.glob(patroon))
         if paden:
             args.append(f"-D{eigenschap}={','.join(paden)}")
@@ -190,7 +197,8 @@ def main(argv: list[str] | None = None) -> int:
               for naam, map_ in LCOV.items()]
     taken += [("eslint", lambda: kopie(args.dekking / "frontend" / "eslint.json", args.uit)),
               ("trivy", lambda: kopie(args.dekking / "trivy.sarif", args.uit)),
-              ("ruff", lambda: ruff_rapport(args.uit))]
+              ("ruff", lambda: ruff_rapport(args.uit)),
+              ("tests samen", lambda: junit_samenvoegen(args.uit))]
     fout = False
     for wat, taak in taken:
         try:
