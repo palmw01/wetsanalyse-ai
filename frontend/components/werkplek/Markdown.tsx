@@ -3,8 +3,10 @@
 import { memo } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { DocumentVindplaats } from "@/components/antwoord/DocumentVindplaats";
 import { CitatieChip } from "@/components/werkplek/CitatieChip";
 import { markeerCitaties } from "@/lib/citaties";
+import { markeerDocumentVindplaatsen, parseDocVindplaats, plekInTekst } from "@/lib/documenten";
 import { MARKEER_UITLEG, markeerPassages, type MarkeerSoort } from "@/lib/markering";
 import type { Bron } from "@/lib/types";
 import { bronHref } from "@/lib/url";
@@ -66,6 +68,8 @@ export const Markdown = memo(function Markdown({
   const teMarkeren = nietLetterlijk?.length ? nietLetterlijk : null;
   const plugins = [...(teMarkeren ? [markeerPassages(teMarkeren)] : []),
     ...(interpretatie?.length ? [markeerPassages(interpretatie, "interpretatie")] : []),
+    // Vóór de citatie-chips: een `doc:`-vindplaats is geen wettekst en wordt "titel, p. 3" (ADR-019, bevinding B3).
+    ...(links === "bron" && weergave.includes("doc:") ? [markeerDocumentVindplaatsen()] : []),
     ...(bronnen?.length ? [markeerCitaties(bronnen)] : [])];
   return (
     <div className={`space-y-3 ${TEKST_CLASS}`}>
@@ -116,6 +120,8 @@ export const Markdown = memo(function Markdown({
           // Alleen gezet door `markeerCitaties`: een vindplaats die bij een bron van de beurt hoort.
           cite: ({ children, ...props }) => {
             const data = props as Record<string, unknown>;
+            const doc = typeof data["data-document"] === "string" ? parseDocVindplaats(data["data-document"]) : null;
+            if (doc) return <DocumentVindplaats plek={plekInTekst(doc, bronnen ?? [])} />;
             const bron = bronnen?.[Number(data["data-bron"])];
             const doelIri = typeof data["data-doel"] === "string" ? data["data-doel"] : undefined;
             return bron ? <CitatieChip bron={bron} doelIri={doelIri}>{children}</CitatieChip> : <>{children}</>;

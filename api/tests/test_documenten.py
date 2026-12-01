@@ -23,11 +23,14 @@ A, B, C = ({"X-User-Id": f"gebruiker-{x}"} for x in "abc")
 PDF = {"Content-Type": "application/pdf"}
 
 
-def maak_pdf(paginas: list[str], *, encrypt=None, kop: str | None = None, voet: str | None = None) -> bytes:
+def maak_pdf(paginas: list[str], *, encrypt=None, kop: str | None = None, voet: str | None = None,
+             titel: str | None = None) -> bytes:
     from reportlab.pdfgen import canvas
 
     buf = io.BytesIO()
     c = canvas.Canvas(buf, encrypt=encrypt)
+    if titel is not None:
+        c.setTitle(titel)
     for nr, tekst in enumerate(paginas, 1):
         y = 800
         regels = ([kop] if kop else []) + tekst.split("\n") + ([voet.format(nr=nr)] if voet else [])
@@ -160,6 +163,25 @@ async def test_een_eigen_titel_en_de_lijst(client):
     lijst = (await client.get("/v1/documenten", headers=B)).json()
     assert [d["id"] for d in lijst] == [doc["id"]]
     assert (await client.get("/v1/documenten", headers=C)).json() == []
+
+
+async def test_de_titel_komt_uit_de_metadata_als_die_iets_zegt(client):
+    # B6 (proef op acceptatie 1 dec 2026): de titel was altijd de bestandsnaam.
+    doc = await klaar(client, maak_pdf(["Een pagina met genoeg tekst."], titel="Werkinstructie uitstel WI-2026-17"))
+    assert doc["titel"] == "Werkinstructie uitstel WI-2026-17"
+    eigen = await klaar(client, maak_pdf(["Andere tekst op de pagina."], titel="Metadata"), titel="Mijn eigen titel")
+    assert eigen["titel"] == "Mijn eigen titel"  # wat de gebruiker gaf, wint
+    leeg = await klaar(client, maak_pdf(["Nog een andere pagina."], titel="Microsoft Word - concept.docx"))
+    assert leeg["titel"] == "memo"
+
+
+def test_metadata_titel():
+    from app.documenten_store import metadata_titel
+
+    assert metadata_titel("  Beleid   2026 ") == "Beleid 2026"
+    for leeg in (None, "", "ab", "untitled", "Naamloos", "Document1", "Microsoft Word - x.docx", "notitie.pdf", 3):
+        assert metadata_titel(leeg) is None, leeg
+    assert len(metadata_titel("x" * 400)) == 300
 
 
 async def test_kop_en_voetregels_worden_gemaskeerd_niet_weggeknipt(client):
@@ -593,6 +615,13 @@ def test_masker_en_chunks():
     m = masker(paginas)
     assert all([p[s:e] for s, e in spans] == ["Kop", f"Pagina {n}"] for n, (p, spans) in enumerate(zip(paginas, m, strict=True), 1))
     assert chunks(paginas[0], m[0]) == [(3, 13)]
+    # B5 (proef op acceptatie 1 dec 2026): PDFium zet de voetregel soms direct onder de kop. Een korte tweede regel
+    # met een paginateller is dan ook een voetregel; een tweede regel zonder teller niet.
+    onder_kop = [f"Kop\nVersie 2026-11 · pagina {n}\nOver artikel {n * 3 + 7}\nNog een regel" for n in range(1, 5)]
+    assert all([p[s:e] for s, e in spans] == ["Kop", f"Versie 2026-11 · pagina {n}", "Nog een regel"]
+               for n, (p, spans) in enumerate(zip(onder_kop, masker(onder_kop), strict=True), 1))
+    zonder_teller = [f"Kop\nVaste tweede regel\nArtikel {n * 3 + 7} hier\nSlot {'abcd'[n - 1]}" for n in range(1, 5)]
+    assert all([p[s:e] for s, e in spans] == ["Kop"] for p, spans in zip(zonder_teller, masker(zonder_teller), strict=True))
     lang = ("Een zin met woorden. " * 200).strip()
     stukken = chunks(lang, [])
     assert all(e - s <= CHUNK_TEKENS for s, e in stukken)

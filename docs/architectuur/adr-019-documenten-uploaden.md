@@ -532,6 +532,36 @@ Zonder de vlag is er geen paperclip en geen tab: de werkplek leest `GET /v1/docu
 - **Een bijlage geldt vanaf de volgende beurt**: de werkplek koppelt het document aan het gesprek; hoe de beurt de
   bijlagen noemt, doet graph-qa (fase 2).
 
+**Proef op acceptatie (1 dec 2026), vóór fase 4.** Met drie fictieve PDF's (een werkinstructie van 4 pagina's met
+tabel, voetnoot, kop- en voetregel, een afwijking van de Leidraad en een prompt injection; een jaarverslag van 23 pagina's
+en ±26k tokens; een memo om te verwijderen) en vier PDF's die geweigerd moeten worden, en acht beurten van Lex. Goed:
+de controle bij het uploaden (geen PDF, verkeerd type, scan, versleuteld, alleen een eigenaarswachtwoord, dubbel), de scope
+(een ander krijgt 404), gegronde citaten met de juiste pagina (ook over een regelafbreking), zoeken en dan één pagina lezen
+in het grote document, een gemengd antwoord (art. 25 Iw, de Leidraad en de werkinstructie naast elkaar), de prompt
+injection herkend en niet gevolgd, "staat er niet in" eerlijk, en na verwijderen geen citaat meer uit het memo. Opgelost
+in dezelfde PR:
+
+- **B1** – een vervolgbeurt die een eerder gelezen pagina citeerde, had een lege bronnenlijst: `hergebruikte_bronnen`
+  nam alleen BWB-id's mee. Nu ook een `doc:`-vindplaats (of het document) die het antwoord noemt.
+- **B2** – bij een vraag alleen over een document probeerde het model `antwoord_extern`, de code weigerde
+  (`document_als_wettekst`) en dat kostte een modelronde (2 van de 5 beurten). De normhiërarchie en de weigering zeggen
+  nu: antwoord dan in tekst, zonder sjabloon. Nog niet nagemeten.
+- **B3** – de antwoordtekst toonde de ruwe vindplaats met de uuid. De werkplek tekent `(doc:<id>:p<n>)` nu als
+  `DocumentVindplaats` ("titel, p. 3", opent het document), op de hast-boom, dus de bewaarde tekst blijft gelijk.
+- **B4** – een documentbron droeg geen offsets, dus het venster markeerde niets. `finalize` zet nu `start` en `eind`
+  van het eerste citaat op die pagina (in een alinea die de pagina noemt), witruimte- en typografie-ongevoelig zoals de
+  controle; alleen op documentbronnen.
+- **B5** – de voetregel "Versie 2026-11 · pagina 3" werd niet gemaskeerd: PDFium zet hem als tweede regel. Het masker
+  kijkt nu ook naar de tweede regel van boven en onder, als die kort is en haar laatste getal met de pagina meeloopt.
+- **B6** – de titel was altijd de bestandsnaam. Nu de *Title* uit de metadata als die iets zegt (geen standaardtitel of
+  bestandsnaam), tenzij de gebruiker zelf een titel gaf.
+- **B7** – het label van een documentbron ("titel, p. 3") werd in de werkplek nog eens met de pagina aangevuld
+  ("titel, p. 3, p. 3"). `documentPlek` haalt de eigen pagina uit het label.
+
+Niet opgelost, want fase 4: na verwijderen staat de tekst nog in het eerdere antwoord van het gesprek (D8.2). Opgemerkt
+en gelaten: bij een klein document zoekt het model soms eerst in plaats van het helemaal te lezen (één ronde), en een
+citaat uit een gemaskeerde kopregel telt als gegrond (dat is letterlijke tekst).
+
 ## Waarom niet anders
 
 - **Het PDF-block met API-citations als hoofdpad.** Het is de eenvoudigste bouw, maar wij weten dan niet welke tekst het

@@ -6,7 +6,10 @@ JSON-object van stdout. Het proces zet zelf een geheugen- en CPU-grens (Linux), 
 
 Bewust zonder imports uit `app`: alleen de standaardbibliotheek en `pypdfium2` (BSD-3/Apache-2.0). Het resultaat:
 
-    {"paginas": ["tekst van p. 1", …], "versleuteld": false}       of       {"fout": "versleuteld" | "onleesbaar"}
+    {"paginas": ["tekst van p. 1", …], "versleuteld": false, "titel": "…" | null}    of    {"fout": "versleuteld" | "onleesbaar"}
+
+`titel` is het veld *Title* uit de metadata van de PDF, genormaliseerd zoals de tekst; of hij bruikbaar is, beslist de
+api (`documenten_store.metadata_titel`).
 
 **De tekst is canoniek** (D5): daartegen toetst de grounding. Hij wordt alleen genormaliseerd op een gedocumenteerde
 manier (`normaliseer`): regeleinden naar `\\n`, NFC, en tekens die Postgres of UTF-8 niet dragen (NUL, losse surrogaten)
@@ -25,6 +28,8 @@ VERSIE = "pypdfium2-1"
 #: De grenzen van het proces zelf (alleen waar `resource` bestaat, dus niet op Windows).
 GEHEUGEN_BYTES = 1024 * 1024 * 1024
 CPU_SECONDEN = 120
+#: De titel uit de metadata is hoogstens zo lang (zoals een titel bij de upload).
+MAX_TITEL = 300
 
 
 def normaliseer(tekst: str) -> str:
@@ -59,9 +64,18 @@ def extraheer(data: bytes) -> dict:
             finally:
                 tekstpagina.close()
                 pagina.close()
-        return {"paginas": paginas, "versleuteld": False}
+        return {"paginas": paginas, "versleuteld": False, "titel": _titel(pdf)}
     finally:
         pdf.close()
+
+
+def _titel(pdf) -> str | None:
+    """Het veld *Title* uit de metadata, of None. Een fout in de metadata maakt het document niet onleesbaar."""
+    try:
+        titel = normaliseer(str(pdf.get_metadata_value("Title") or "")).strip()
+    except Exception:  # noqa: BLE001 – metadata is een hulpmiddel, geen voorwaarde
+        return None
+    return titel[:MAX_TITEL] or None
 
 
 def _begrens() -> None:

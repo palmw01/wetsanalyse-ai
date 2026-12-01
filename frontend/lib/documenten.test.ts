@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  BELEID_SLEUTELS, DOCUMENTEN_UIT, beleidWijziging, docVindplaats, documentBestandUrl, documentPlek, faseToon, grootteTekst,
+  BELEID_SLEUTELS, DOCUMENTEN_UIT, beleidWijziging, docVindplaats, docVindplaatsenIn, documentTitel, markeerDocumentVindplaatsen, plekInTekst, documentBestandUrl, documentPlek, faseToon, grootteTekst,
   isDocumentBron, isPdf, loopt, markeerDelen, parseDocVindplaats, parseDocument, parseDocumentAudit, parseDocumentBeheer,
   parseDocumentInstellingen, parseDocumentStand, parseDocumenten, passageInStukken, plekLabel, toetsBestand, uploadFoutTekst,
   type DocumentBeleid,
 } from "./documenten";
+import type { HastKnoop } from "./markering";
 import { contextSleutelVan, tabLabel } from "./paneelTabs";
 import { normaliseerBronnen, zonderKaarten, EIGEN_DOCUMENTEN } from "./bronnen";
 
@@ -180,5 +181,44 @@ describe("in de werkplek: tab en bronnenlijst", () => {
     expect(lijst.groepen[0].naam).toBe("Invorderingswet 1990");
     // Een kaart onder het antwoord haalt een document nooit uit de lijst.
     expect(zonderKaarten(bronnen, [{ iri: "urn:bwb:BWBR0004770:artikel:9", label: "", jci: "", regeling: "" }])).toHaveLength(4);
+  });
+});
+
+describe("de vindplaats in de lopende tekst (bevindingen B3 en B7, proef op acceptatie 1 dec 2026)", () => {
+  const ID = "23ef75c6-a497-45e4-b464-7e776e3b1f9c";
+
+  it("vindt de vindplaats met haar haakjes, en laat een los haakje bij de zin", () => {
+    const tekst = `"Uitstel" (doc:${ID}:p3) en verder doc:${ID}:p4. Zie (ook doc:${ID}:p1`;
+    const v = docVindplaatsenIn(tekst);
+    expect(v.map((x) => [x.pagina, tekst.slice(x.start, x.eind)])).toEqual([
+      [3, `(doc:${ID}:p3)`], [4, `doc:${ID}:p4`], [1, `doc:${ID}:p1`]]);
+    expect(docVindplaatsenIn("doc:geen-uuid:p3 en doc:" + ID + ":p0")).toEqual([]);
+  });
+
+  it("neemt de titel uit de bron zonder de pagina dubbel te noemen", () => {
+    expect(documentTitel("werkinstructie-uitstel, p. 3", 3)).toBe("werkinstructie-uitstel");
+    expect(documentTitel("Notitie over p. 3", 3)).toBe("Notitie over p. 3");
+    expect(documentTitel("notitie, p. 2", 3)).toBe("notitie, p. 2");
+    expect(documentTitel("", 1)).toBe("Eigen document");
+    const plek = documentPlek({ uri: `doc:${ID}:p3`, label: "werkinstructie-uitstel, p. 3" });
+    expect(plek && plekLabel(plek)).toBe("werkinstructie-uitstel, p. 3");
+  });
+
+  it("de plek in de tekst komt uit de bron van de beurt, met de passage; anders de titel van een andere pagina", () => {
+    const bronnen = [{ uri: `doc:${ID}:p3`, label: "werkinstructie, p. 3", start: 10, eind: 40 }];
+    expect(plekInTekst({ id: ID, pagina: 3 }, bronnen)).toEqual({ id: ID, pagina: 3, titel: "werkinstructie", start: 10, eind: 40 });
+    expect(plekInTekst({ id: ID, pagina: 4 }, bronnen)).toEqual({ id: ID, pagina: 4, titel: "werkinstructie" });
+    expect(plekInTekst({ id: ID, pagina: 4 }, [])).toEqual({ id: ID, pagina: 4, titel: "Eigen document" });
+  });
+
+  it("de rehype-plugin wikkelt de vindplaats in een cite, niet in code of een link", () => {
+    const boom: HastKnoop = { type: "root", children: [
+      { type: "element", tagName: "p", children: [{ type: "text", value: `Zie "x" (doc:${ID}:p3).` }] },
+      { type: "element", tagName: "code", children: [{ type: "text", value: `doc:${ID}:p3` }] }] };
+    markeerDocumentVindplaatsen()()(boom);
+    const p = boom.children![0].children!;
+    expect(p.map((k) => k.type === "text" ? k.value : `<${k.tagName} ${String(k.properties?.dataDocument)}>`))
+      .toEqual(['Zie "x" ', `<cite doc:${ID}:p3>`, "."]);
+    expect(boom.children![1].children![0]).toEqual({ type: "text", value: `doc:${ID}:p3` });
   });
 });

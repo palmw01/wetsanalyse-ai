@@ -338,6 +338,45 @@ def test_een_document_staat_per_pagina_in_de_bronnen_en_alleen_als_het_antwoord_
     assert collect_sources([(dt.LEZEN, json.dumps({"status": "error", "reden": "x"}))]) == []
 
 
+def test_een_vervolgantwoord_noemt_de_eerder_gelezen_pagina_als_bron() -> None:
+    """B1 (proef op acceptatie 1 dec 2026): een vervolgbeurt citeert een pagina uit het register zonder haar opnieuw te
+    lezen. De controle vond het citaat, maar de bronnenlijst bleef leeg."""
+    from agent.nodes.antwoord import hergebruikte_bronnen
+
+    register = _trace()
+    antwoord = f'Eerder las ik: "{CITAAT}" (doc:{DOC}:p2).'
+    assert [(s.uri, s.brontype) for s in hergebruikte_bronnen(register, antwoord, [])] == [(doc_id(DOC, 2), "document")]
+    # Het document als geheel noemen: elke gelezen pagina; niets genoemd of al in de lijst: niets erbij.
+    assert len(hergebruikte_bronnen(register, f"De notitie (doc:{DOC}) zegt het.", [])) == 2
+    assert hergebruikte_bronnen(register, "Zonder vindplaats.", []) == []
+    al = hergebruikte_bronnen(register, antwoord, [])
+    assert hergebruikte_bronnen(register, antwoord, al) == []
+    # Een ander document dan het gelezen geeft geen bron.
+    assert hergebruikte_bronnen(register, f"Zie doc:{VREEMD}:p1.", []) == []
+
+
+def test_de_plek_van_het_citaat_op_de_pagina() -> None:
+    """B4: offsets in codepoints in de canonieke paginatekst, ook bij een regelafbreking, een typografisch teken of een
+    zoektreffer (die begint op `start`); alleen in een alinea die de pagina noemt."""
+    from agent.documenten import passages
+
+    lang = "Inleiding met een emoji 🙂 vooraf.\nHet team verleent uitstel voor ten hoogste\ntwaalf maanden als het kan."
+    port = FakeDocumenten(paginas={DOC: {1: P1, 2: lang}})
+    trace = [(dt.LEZEN, dt.dispatch_document(dt.LEZEN, {"document": DOC}, port))]
+    antwoord = f'De notitie: "{CITAAT}" (doc:{DOC}:p2).'
+    start, eind = passages(antwoord, [CITAAT], trace)[doc_id(DOC, 2)]
+    assert " ".join(lang[start:eind].split()) == CITAAT
+    # Een alinea zonder vindplaats geeft geen plek; een citaat dat er niet staat ook niet.
+    assert passages(f'"{CITAAT}"', [CITAAT], trace) == {}
+    assert passages(f'"Iets anders dan de tekst" (doc:{DOC}:p2).', ["Iets anders dan de tekst"], trace) == {}
+    # Een zoektreffer: de plek telt vanaf het begin van de passage op de pagina.
+    zoek = FakeDocumenten(treffers=[{"document_id": DOC, "titel": "x", "pagina": 2, "start": 100, "eind": 140,
+                                     "tekst": "Het team verleent uitstel", "vindplaats": doc_id(DOC, 2)}])
+    trace2 = [(dt.ZOEKEN, dt.dispatch_document(dt.ZOEKEN, {"vraag": "team"}, zoek))]
+    assert passages(f'"Het team verleent uitstel" (doc:{DOC}:p2).', ["Het team verleent uitstel"], trace2) == \
+        {doc_id(DOC, 2): (100, 125)}
+
+
 # --- 5. de beurt ---------------------------------------------------------------------------------------------------
 
 def _run(gen):
@@ -366,6 +405,8 @@ def test_de_beurt_leest_het_document_en_noemt_de_pagina_als_bron() -> None:
     assert "lees het helemaal" in llm.prompts[0]
     bronnen = next(e for e in events if e["type"] == "sources")["sources"]
     assert [(b["uri"], b.get("brontype")) for b in bronnen] == [(doc_id(DOC, 2), "document")]
+    # B4: de bron draagt de plek van het citaat op de pagina, zodat het venster de passage markeert.
+    assert P2[bronnen[0]["start"]:bronnen[0]["eind"]] == CITAAT
     grounding = next(e for e in events if e["type"] == "grounding")
     assert grounding["grounded"] is True
     uitvoer = [e for e in events if e["type"] == "tool_execution" and e.get("phase") == "end"]

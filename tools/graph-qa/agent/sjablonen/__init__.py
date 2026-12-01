@@ -114,7 +114,8 @@ def vul(naam: str, invoer: dict[str, Any], trace: Trace, *, max_stukken: int | N
         # vindplaatsen ('onderbouwing', 'extern', 'stukken'). Hard geweigerd, ook als er andere passages zijn.
         raise Onvulbaar(f"{doc} is een eigen document van de gebruiker, geen wettekst en geen bron naast de wet: zet het "
                         "niet in 'onderbouwing', 'extern' of 'stukken'. Citeer het document in je eigen tekst, letterlijk "
-                        "tussen aanhalingstekens met de vindplaats erachter, en rond daarna opnieuw af.",
+                        "tussen aanhalingstekens met de vindplaats erachter. Gaat de vraag alleen over het document, "
+                        "antwoord dan in tekst zonder sjabloon; anders rond je opnieuw af.",
                         code="document_als_wettekst")
     if naam == _rapport.NAAM and _extern.VELD not in invoer and invoer.get("bevindingen") \
             and _extern.aanvulling(str(invoer.get("bevindingen")), [], trace)[0]:

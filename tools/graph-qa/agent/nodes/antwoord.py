@@ -1434,16 +1434,44 @@ _HERSCHRIJF = (
     "excuus, geen verwijzing naar het vorige antwoord."
 )
 
+def met_documentpassages(bronnen: list[dict[str, Any]], antwoord: str, trace) -> list[dict[str, Any]]:
+    """Een documentbron krijgt de plek van het citaat op haar pagina (`start`, `eind`), als het antwoord er een citeert.
+    Alleen bij documentbronnen, zodat de vorm van elke andere bron gelijk blijft."""
+    if not any(b.get("brontype") == "document" for b in bronnen):
+        return bronnen
+    from ..documenten import passages
+    from ..grounding import _citaten
+
+    plekken = passages(antwoord, _citaten(antwoord), trace)
+    return [{**b, "start": plekken[b["uri"]][0], "eind": plekken[b["uri"]][1]}
+            if b.get("brontype") == "document" and b.get("uri") in plekken else b for b in bronnen]
+
+
 def hergebruikte_bronnen(register, antwoord: str, al) -> list:
-    """Bronnen uit het register waarvan het antwoord de regeling (BWB-id) noemt en die er nog niet staan."""
-    from ..grounding import _BWB_RE
+    """Bronnen uit het register die het antwoord noemt en die er nog niet staan: wettekst als het antwoord haar regeling
+    (BWB-id) noemt, een pagina van een eigen document als het haar vindplaats (`doc:<id>:p<n>`) of het document noemt.
+
+    Zonder de documentpagina's bleef de bronnenlijst leeg bij een vervolgvraag die een eerder gelezen pagina citeerde
+    (bevinding B1, proef op acceptatie 1 dec 2026): de controle vond het citaat in het register, de lijst niet."""
+    from ..grounding import _BWB_RE, _genoemd, genoemd_extern
 
     bwbs = set(_BWB_RE.findall(antwoord or ""))
-    if not bwbs:
+    docs = {i for i in genoemd_extern(antwoord or "") if i.startswith("doc:")}
+    if not bwbs and not docs:
         return []
     bekend = {s.uri for s in al}
-    return [s for s in collect_sources([(n, t) for n, t in register])
-            if s.uri not in bekend and (m := _BWB_RE.search(s.uri)) and m.group(0) in bwbs]
+    uit = []
+    for s in collect_sources([(n, t) for n, t in register]):
+        if s.uri in bekend:
+            continue
+        if s.brontype == "document":
+            if _genoemd(s, docs):
+                uit.append(s)
+                bekend.add(s.uri)
+        elif (m := _BWB_RE.search(s.uri)) and m.group(0) in bwbs:
+            uit.append(s)
+            bekend.add(s.uri)
+    return uit
 
 
 #: Woorden die alleen in de werking van Lex bestaan, nooit in een antwoord aan de jurist: het sjabloon en zijn tools.
@@ -1685,7 +1713,7 @@ def finalize_node(b: Bouw, state: State) -> dict[str, Any]:
         gezien = {s.uri for s in sources}
         sources += [s for s in regel_bronnen(state.get("source_trace", []), state.get("answer", ""), getoond)
                     if s.uri not in gezien]
-    src_dicts = [s.model_dump() for s in sources]
+    src_dicts = met_documentpassages([s.model_dump() for s in sources], state.get("answer", ""), controletrace(state))
     _stap(writer, "Klaar", f"{len(src_dicts)} bron" + ("nen" if len(src_dicts) != 1 else ""))
     writer({"type": "sources", "sources": src_dicts})
     writer({
