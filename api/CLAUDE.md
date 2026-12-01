@@ -549,6 +549,8 @@ spoor D (*Werkgebied als node*).
     `sluitendheid`, `GET …/sluitendheid` alleen haar (de annotatiekaart). Een gat sluit de jurist ook met een open punt
     *gat in de annotatie* aan de markering met `rol` (`Aanhaking.rol`, alleen bij een markering): besloten (status niet
     `open`) telt het niet meer, over alle werkgebieden (`open_punt_store.gatbesluiten`); per gat staat het punt erbij.
+    Een gat *uitvoer* sluit ook een begrip met de rol `afgeleid` op de regel (een tussenresultaat zonder eigen formulering,
+    M01 §2.2.2; `begrip_store.afgeleide_begrippen`, als `afgeleid_begrip` bij het besloten gat).
   - **Relaties en regelskelet** (ADR-009, aanvulling relaties; ADR-011): `Bepaling.relaties` (elke relatie één keer, bij de bepaling
     van de drager) en per Afleidingsregel `Markering.regelskelet` (uitvoer, invoer op volgorde, operatoren met operanden, voorwaarden,
     parameters met waarde, tijd, uitzonderingen, toepassing), uit `annotatie_v2_relaties.bij_elementen`. Een afgewezen relatie staat er

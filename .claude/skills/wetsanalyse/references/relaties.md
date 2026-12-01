@@ -142,13 +142,19 @@ Of de samenhang van een bepaling af is, telt het platform op één manier (proje
 
 ### Een gat afhandelen
 
-Een gat sluit je op een van drie manieren:
+Een gat sluit je op een van vier manieren:
 
 1. **Leg de relatie**, ook naar een markering in een andere bepaling (een partij in een ander lid, een term in een
    definitieartikel).
 2. **Leg een impliciete partij vast** als de tekst een partij van een rechtsbetrekking niet noemt en de regeling haar
    wel aanwijst (*De partij die de tekst niet noemt*). Alleen de jurist doet dat.
-3. **Besluit dat de tekst het niet draagt**: een open punt van de soort *gat in de annotatie* aan die markering, met de
+3. **Geef een uitvoer zonder eigen formulering een begrip**: heeft de uitkomst van een afleidingsregel geen formulering
+   in de tekst (de vervaldag in "De eerste termijn vervalt één maand na de dagtekening"), dan is zij een tussenresultaat.
+   Zij krijgt een begrip dat op de markering van de regel rust, met de rol *afgeleid* (M01 §2.2.2; zie
+   [afleidingsregels](afleidingsregels.md) en [begrippen](begrippen.md)). Dan telt het gat *uitvoer* niet meer: de
+   uitvoer is vastgelegd, als begrip in plaats van als markering. Markeer het werkwoord niet als variabele: een variabele
+   neem je zonder werkwoord (M02 p. 33).
+4. **Besluit dat de tekst het niet draagt**: een open punt van de soort *gat in de annotatie* aan die markering, met de
    rol die ontbreekt en de reden (de rechtsbetrekking die dit rechtsfeit creëert, staat in een andere regeling; de wet
    noemt geen voorwerp). Zolang het punt open staat, telt het gat; heeft de jurist het besloten, dan telt het niet meer.
    Zo blijft zichtbaar wat er bewust niet is vastgelegd, en waarom.
