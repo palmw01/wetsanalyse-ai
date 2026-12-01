@@ -93,7 +93,7 @@ def python_rapport(naam: str, map_: str, dekking: Path, uit: Path) -> Path | Non
                      ("xml", f"--rcfile={rc}", "--quiet", "--ignore-errors", f"--data-file={samen}", "-o", str(ruw))):
             stap = _python("coverage", *args, cwd=cwd)
             if stap.returncode:
-                raise RuntimeError(f"coverage {args[0]}: {stap.stderr.strip()}")
+                raise RuntimeError(f"coverage {args[0]}: {(stap.stderr or stap.stdout).strip()}")
         doel = uit / f"{naam}.xml"
         doel.write_text(herschrijf_cobertura(ruw.read_text(encoding="utf-8"), map_, WORTEL), encoding="utf-8")
     return doel
@@ -131,7 +131,7 @@ def ruff_rapport(uit: Path) -> Path:
     stap = _python("ruff", "check", "--config", str(WORTEL / "ruff.toml"), "--output-format=json", "--exit-zero",
                    "--no-cache", "-o", str(doel), ".", cwd=WORTEL)
     if stap.returncode:
-        raise RuntimeError(f"ruff: {stap.stderr.strip()}")
+        raise RuntimeError(f"ruff: {(stap.stderr or stap.stdout).strip()}")
     return doel
 
 
@@ -140,6 +140,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dekking", type=Path, required=True, help="de artefacten `dekking-*`, samengevoegd")
     parser.add_argument("--uit", type=Path, required=True, help="waar de rapporten voor Sonar komen")
     args = parser.parse_args(argv)
+    # Absoluut: coverage draait vanuit de map van het onderdeel, niet vanuit de projectroot (in de poort zijn beide
+    # paden relatief, en dan vond `coverage combine` niets).
+    args.dekking, args.uit = args.dekking.resolve(), args.uit.resolve()
     args.uit.mkdir(parents=True, exist_ok=True)
     taken = [(f"dekking {naam}", lambda n=naam, m=map_: python_rapport(n, m, args.dekking, args.uit))
              for naam, map_ in PYTHON.items()]

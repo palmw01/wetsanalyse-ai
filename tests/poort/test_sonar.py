@@ -140,3 +140,18 @@ def test_lcov_paden_vanaf_de_projectroot():
     uit = sonar_dekking.herschrijf_lcov(lcov, "frontend", WORTEL_CI)
     assert re.findall(r"^SF:(.*)$", uit, re.M) == ["frontend/lib/a.ts", "frontend/lib/b.ts", "frontend/src/c.ts"]
     assert "DA:1,1" in uit
+
+
+def test_relatieve_paden_werken_vanuit_de_projectroot(tmp_path, monkeypatch):
+    """De poort geeft `--dekking dekking --uit sonar-dekking` relatief aan de projectroot, en coverage draait vanuit de
+    map van het onderdeel. Het script maakt de paden absoluut, anders vindt `coverage combine` niets."""
+    gezien = {}
+
+    def python_rapport(naam, map_, dekking, uit):
+        gezien[naam] = (dekking, uit)
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sonar_dekking, "python_rapport", python_rapport)
+    monkeypatch.setattr(sonar_dekking, "ruff_rapport", lambda uit: None)
+    assert sonar_dekking.main(["--dekking", "dekking", "--uit", "sonar-dekking"]) == 0
+    assert gezien and all(d.is_absolute() and u.is_absolute() for d, u in gezien.values())
