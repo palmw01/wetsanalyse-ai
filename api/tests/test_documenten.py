@@ -628,3 +628,53 @@ def test_het_proces_begrenst_zichzelf(monkeypatch):
     monkeypatch.setitem(sys.modules, "resource", None)  # zoals op Windows: geen `resource`
     ex._begrens()
     assert len(gezet) == 2
+
+
+# --- review 1 dec 2026 ----------------------------------------------------------------------------------------------
+
+async def test_koppelen_neemt_eerst_het_slot_van_de_eigenaar(client, monkeypatch):
+    """Het maximum per gesprek telt onder het slot van de eigenaar: met alleen het slot op de documentrij kwamen twee
+    gelijktijdige koppelingen van verschillende documenten er allebei door."""
+    from app import documenten_store as store
+
+    await _gesprek("g1", "gebruiker-b")
+    memo = await klaar(client)
+    volgorde: list[str] = []
+    echt_slot, echt_eigen = store._slot_eigenaar, store._eigen
+
+    async def slot(conn, eigenaar):
+        volgorde.append(f"slot:{eigenaar}")
+        await echt_slot(conn, eigenaar)
+
+    async def eigen(conn, document_id, eigenaar, *, slot=False):
+        volgorde.append("document")
+        return await echt_eigen(conn, document_id, eigenaar, slot=slot)
+
+    monkeypatch.setattr(store, "_slot_eigenaar", slot)
+    monkeypatch.setattr(store, "_eigen", eigen)
+    r = await client.put(f"/v1/documenten/{memo['id']}/gesprekken/g1", headers=B)
+    assert r.status_code == 200
+    assert volgorde[0] == "slot:gebruiker-b" and "document" in volgorde[1:]
+
+
+async def test_een_gelijktijdige_upload_zonder_actief_document_is_een_melding(client, monkeypatch):
+    """Botst een upload op de unieke index terwijl er geen actief document meer is, dan 409 met een melding, geen 500."""
+    from sqlalchemy.exc import IntegrityError
+
+    from app import documenten_store as store
+
+    async def botsing(conn):
+        raise IntegrityError("INSERT", {}, Exception("unieke index"))
+
+    monkeypatch.setattr(store, "_beleid_in", botsing)
+    r = await upload(client)
+    assert r.status_code == 409
+    assert r.json()["detail"]["code"] == "gelijktijdig" and r.json()["detail"]["melding"]
+
+
+def test_de_grens_voor_vastgelopen_ligt_ruim_boven_de_extractietijd():
+    from app import documenten_store as store
+
+    assert store.vastgelopen_grens(120) == 900
+    assert store.vastgelopen_grens(900) == 2760
+    assert all(store.vastgelopen_grens(t) > t for t in (1, 120, 300, 900, 3600))

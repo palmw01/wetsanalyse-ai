@@ -397,6 +397,9 @@ def test_het_blok_en_de_regel_in_code() -> None:
     assert beurtcontext_blok([]) == "" and beurtcontext_blok(None) == ""
     groot = beurtcontext_blok([{**BIJLAGE, "tokens_geschat": 90_000, "paginas": 300}, {**BIJLAGE, "status": "verwerken"}])
     assert "zoek eerst" in groot and "±90.000 tokens" in groot and "nog niet te lezen" in groot
+    # Alleen het getal krijgt een punt: een komma in de titel blijft staan (review 1 dec 2026).
+    met_komma = beurtcontext_blok([{**BIJLAGE, "titel": "Memo, versie 2, concept", "tokens_geschat": 1_234}])
+    assert "Memo, versie 2, concept" in met_komma and "±1.234 tokens" in met_komma
     assert prompt_regel(make_settings(documenten=True), "centraal") == NORMHIERARCHIE
     assert prompt_regel(make_settings(documenten=True), "retrieval") == ""
     assert prompt_regel(make_settings(), "centraal") == ""
