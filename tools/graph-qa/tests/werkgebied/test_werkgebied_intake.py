@@ -1084,3 +1084,37 @@ def test_aanmaken_geeft_het_gesprek_mee():
     assert wg["gesprek_id"] == "g-1"
     zonder = asyncio.run(_maak_werkgebied(api, {"werkgebied": {"naam": "S", "intake_id": "i-10", "deelvragen": []}}))
     assert "gesprek_id" not in zonder
+
+
+def test_een_kaartje_na_afronden_of_afbreken_zegt_dat(tmp_path, graaf):
+    """Een klik op een kaartje van een intake die al klaar is: de zin hangt af van aanvullen of samenstellen, en van
+    afgerond of afgebroken (karakterisering vóór de opsplitsing van `werkgebied_intake_node`, Sonar G4)."""
+    settings = make_settings(checkpoint_db_path=str(tmp_path / "cp.db"))
+    k = _kaart(_beurt(settings, FakeLLM([]), "Kunnen we een werkgebied samenstellen?"))
+    e = _beurt(settings, FakeLLM([]), "Stop", {"intake_id": k["intake_id"], "stap": "naam", "actie": "afbreken"})
+    assert _tekst(e) == "Ik stop met samenstellen; er is geen werkgebied aangemaakt."
+    e = _beurt(settings, FakeLLM([]), "Box 3", {"intake_id": k["intake_id"], "stap": "naam", "tekst": "Box 3"})
+    assert _tekst(e) == "Deze samenstelling is afgebroken. Vraag me opnieuw een werkgebied samen te stellen."
+    assert not [x for x in e if x["type"] == "vraagkaart"]
+
+    aanvul = _aanvulsettings(tmp_path)
+    nep = AanvulApi()
+    llm = FakeLLM([response([tool_block("ov", "werkgebied", {"taak": "aanvullen"})], "tool_use")])
+    k = _kaart(_aanvulbeurt(aanvul, llm, nep, "Voeg een praktijkvoorbeeld toe", cid="gk"))
+    k = _kaart(_aanvulbeurt(aanvul, FakeLLM([]), nep, "x",
+                            {"intake_id": k["intake_id"], "stap": "praktijkvoorbeeld", "tekst": "Een spaarder."},
+                            cid="gk"))
+    opslaan = {"intake_id": k["intake_id"], "stap": "samenvatting", "actie": "opslaan"}
+    _aanvulbeurt(aanvul, FakeLLM([]), nep, "Sla het op.", opslaan, cid="gk")
+    e = _aanvulbeurt(aanvul, FakeLLM([]), nep, "x",
+                     {"intake_id": k["intake_id"], "stap": "praktijkvoorbeeld", "tekst": "Nog eens."}, cid="gk")
+    assert _tekst(e) == "Dit aanvullen is al afgerond."
+
+    llm = FakeLLM([response([tool_block("ov", "werkgebied", {"taak": "aanvullen"})], "tool_use")])
+    k = _kaart(_aanvulbeurt(aanvul, llm, nep, "Voeg een praktijkvoorbeeld toe", cid="gl"))
+    e = _aanvulbeurt(aanvul, FakeLLM([]), nep, "Stop",
+                     {"intake_id": k["intake_id"], "stap": "praktijkvoorbeeld", "actie": "afbreken"}, cid="gl")
+    assert _tekst(e) == "Ik stop met aanvullen; er is niets gewijzigd."
+    e = _aanvulbeurt(aanvul, FakeLLM([]), nep, "x",
+                     {"intake_id": k["intake_id"], "stap": "praktijkvoorbeeld", "tekst": "Nog eens."}, cid="gl")
+    assert _tekst(e) == "Dit aanvullen is afgebroken. Vraag me opnieuw het dossier aan te vullen."
