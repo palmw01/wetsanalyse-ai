@@ -1272,7 +1272,8 @@ uit, alleen acceptatie; dezelfde parameter `documenten` in `main.bicep` als de a
   antwoord dat geen documenttool opleverde (verzonnen, van een ander, een pagina die niet gelezen is) is `unsupported`. Een
   citaat dat alleen in een document staat, moet in een alinea staan die een `doc:`-vindplaats noemt waarop het letterlijk
   staat; anders `niet_letterlijk` (een citaat dat niet op de genoemde pagina staat, of een documentcitaat dat zich als
-  wettekst voordoet). Feiten (datums, bedragen) mogen wel op het document rusten.
+  wettekst voordoet). Een feit (datum, termijn, bedrag) mag op het document rusten, maar alleen in een alinea die het
+  document als vindplaats noemt (`_feiten_met_documenten`, besluit gebruiker 1 dec 2026); elders is het een bewering.
 - **Sjablonen** (`sjablonen.document_in_bron`): een `doc:`-id in 'onderbouwing', 'extern' of 'stukken' weigert de code
   hard (`Onvulbaar`, code `document_als_wettekst`). Een document citeert Lex in zijn eigen tekst, met de vindplaats.
 - **Prompt injection** (D6.5): na een gelezen document weigert `overdracht_node` een schrijvende overdracht

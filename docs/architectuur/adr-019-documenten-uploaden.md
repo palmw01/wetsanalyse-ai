@@ -571,9 +571,9 @@ in dezelfde PR:
 - de werkplek tekende elke `doc:`-vindplaats in de tekst als bron: nu met dezelfde grenzen als `bronmodel.extern` en
   alleen als ze een bron van de beurt is; anders blijft het platte tekst.
 
-Open, een keuze: een feit (termijn, bedrag, datum) dat alleen in een document staat, telt in `feiten_buiten` ook als
-onderbouwing van een bewering over de wet. Dat volgt uit "feiten mogen op het document rusten" (fase 2), maar het kan
-een bewering over de wet dekken die de wettekst niet draagt.
+- een feit (termijn, bedrag, datum) dat alleen in een document staat, onderbouwde ook een bewering over de wet. Besluit
+  gebruiker 1 dec 2026: zo'n feit draagt alleen een alinea die het document als vindplaats noemt
+  (`grounding._feiten_met_documenten`); elders toetst de controle tegen de trace zonder documenten.
 
 Niet opgelost, want fase 4: na verwijderen staat de tekst nog in het eerdere antwoord van het gesprek (D8.2). Opgemerkt
 en gelaten: bij een klein document zoekt het model soms eerst in plaats van het helemaal te lezen (één ronde), en een

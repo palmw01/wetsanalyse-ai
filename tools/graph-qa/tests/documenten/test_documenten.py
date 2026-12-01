@@ -295,6 +295,20 @@ def test_een_vreemd_document_id_in_het_antwoord_is_ongegrond() -> None:
     assert check_grounding(f"Zie doc:{DOC}:p9.", _trace()).unsupported == [doc_id(DOC, 9)]
 
 
+def test_een_feit_uit_een_document_draagt_alleen_een_alinea_met_de_vindplaats() -> None:
+    """Besluit gebruiker 1 dec 2026 (review ADR-019, bevinding 4): een termijn die alleen in een document staat, onderbouwt
+    geen bewering over de wet. In een alinea die het document als vindplaats noemt, mag hij wel."""
+    port = FakeDocumenten(paginas={DOC: {1: "De betalingstermijn is 45 dagen na de dagtekening.", 2: P2}})
+    trace = [(dt.LEZEN, dt.dispatch_document(dt.LEZEN, {"document": DOC}, port)),
+             ("get_artikel", json.dumps({"iri": "urn:bwb:BWBR0004770:artikel:9", "tekst": "De ontvanger stelt de termijn."}))]
+    over_de_wet = check_grounding("Artikel 9 van BWBR0004770 geeft een termijn van 45 dagen.", trace)
+    assert any(b.startswith("45 dag") for b in over_de_wet.beweringen)
+    over_het_document = check_grounding(f"De notitie (doc:{DOC}:p1) noemt een termijn van 45 dagen.", trace)
+    assert not over_het_document.beweringen
+    # Zonder document verandert er niets: dezelfde toets als altijd.
+    assert check_grounding("Artikel 9 van BWBR0004770 geeft een termijn van 45 dagen.", trace[1:]).beweringen
+
+
 def test_een_document_onderbouwt_geen_vindplaats_van_de_wet() -> None:
     """Het document noemt BWBR0004770: dat is niet opgehaald, en wat de wet zegt rust er niet op (D4)."""
     r = check_grounding("Dit volgt uit BWBR0004770.", _trace())
