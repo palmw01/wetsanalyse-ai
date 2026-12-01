@@ -1,12 +1,12 @@
 # ADR-019 — Eigen documenten uploaden en gebruiken in het gesprek
 
-Status: **concept; keuzes K1–K10 besloten door de gebruiker (1 dec 2026), nog niets gebouwd** · Datum: 2026-12-01 · Hoort bij: [PLAN spoor E](../PLAN.md) (kennisbank),
+Status: **concept; keuzes K1–K11 besloten door de gebruiker (1 dec 2026), nog niets gebouwd** · Datum: 2026-12-01 · Hoort bij: [PLAN spoor E](../PLAN.md) (kennisbank),
 [ADR-007](adr-007-llm-pad-en-verwerker.md), [ADR-008](adr-008-antwoordsjablonen.md),
 [ADR-013](adr-013-connectors-en-externe-bronnen.md), [ADR-015](adr-015-contextbeheer.md),
 [ADR-016](adr-016-centrale-agent-en-werkplaats.md)
 
-Nog niets gebouwd. Dit document legt het ontwerp en de volgorde vast. De keuzes K1–K10 zijn op 1 dec 2026 door de
-gebruiker besloten, allemaal volgens het voorstel (§*Keuzes*). Voor productie blijft het ADR-007-besluit de poort.
+Nog niets gebouwd. Dit document legt het ontwerp en de volgorde vast. De keuzes K1–K11 zijn op 1 dec 2026 door de
+gebruiker besloten, allemaal volgens het voorstel (§*Keuzes*). Productie volgt zodra het op acceptatie allemaal werkt (K11); dat is een latere stap.
 
 ## Context
 
@@ -112,7 +112,8 @@ met een tool. Dat patroon nemen we over (§D3), alleen is bij Lex de grens per d
 - **ADR-007** (concept). Er is één LLM-pad, via Azure AI Foundry (`AnthropicFoundry`, provider `azure_ai`). Vrije tekst
   gaat ongefilterd mee. Tot het besluit van FG en CISO hoort er **geen echte casusinformatie** in het gesprek.
   - Een geüpload document is precies dat risico, alleen groter: een heel bestand in plaats van één zin.
-  - ADR-013 koppelt de contextconnectors (fase 2a) daarom aan het ADR-007-besluit. Documenten volgen dezelfde poort.
+  - ADR-013 koppelt de contextconnectors (fase 2a) daarom aan het ADR-007-besluit. Voor documenten besliste de eigenaar anders (K11): productie volgt zodra het op acceptatie werkt. De melding uit D8
+    blijft staan.
 - **ADR-015.** Het voorvoegsel (tools en systeem) blijft een uur gecachet. Wat per beurt verandert, staat ná de historie
   in de beurtcontext. Oude beurten krimpen alleen bij de grens.
   - Een document hoort dus **niet** in de systeemprompt.
@@ -322,8 +323,9 @@ bijlage en in het overzicht.
 
 **De poort.** Documenten kunnen persoonsgegevens en casusgegevens bevatten. Daarom:
 
-- Productie wacht op het ADR-007-besluit, net als de contextconnectors (ADR-013, fase 2a).
-- Tot dat besluit staat de functie alleen achter een proefvlag op acceptatie (D10).
+- Eerst staat de functie alleen achter een proefvlag op acceptatie (D10).
+- Productie volgt zodra het daar allemaal werkt (K11, besluit van de eigenaar op 1 dec 2026). Dat is een latere stap,
+  en wacht niet op het ADR-007-besluit.
 - Bij het uploaden staat een vaste melding, en een vinkje bij het eerste gebruik: *"Upload geen documenten met
   persoonsgegevens of vertrouwelijke casusinformatie."*
 
@@ -394,14 +396,14 @@ een lijstcommando `/documenten`.
 
 | Fase | Wat | Klaar als |
 |---|---|---|
-| **0** | Besluiten K1–K10 (genomen, 1 dec 2026). Proef: werkt een base64-PDF-block op onze Foundry-deployment? Alleen om D2 te bevestigen, niet om te bouwen | de proef is gedaan; de status wordt *aanvaard voor acceptatie* |
+| **0** | Besluiten K1–K11 (genomen, 1 dec 2026). Proef: werkt een base64-PDF-block op onze Foundry-deployment? Alleen om D2 te bevestigen, niet om te bouwen | de proef is gedaan; de status wordt *aanvaard voor acceptatie* |
 | **1 – api** | domein `documenten` (D5), upload alleen PDF met tekstlaag, controle (D6, zonder virusscan alleen met de proefvlag en testdocumenten), extractie per pagina in een subproces, fulltext, `/v1/documenten/*`, `/v1/admin/documenten`, audit, verwijderen met grafsteen, bewaartaak | api-tests: grootte, type op inhoud, scan, versleuteld, dubbel; scope (andere gebruiker → 404); verwijderen laat geen pagina's achter; audit append-only; de vlag uit → 404 |
 | **2 – graph-qa** | `DocumentPort` + adapter op de api; tools `lijst_documenten`, `lees_document` en `zoek_in_document` met resultaatcontract en budget; brontype `document` in `bronmodel` (`doc:`-vorm, jci-vectoren); `provenance` en `grounding`; de beurtcontext noemt de bijlagen; de regel over de normhiërarchie in de prompt; de tools in de profielen van de centrale agent en de antwoordketen, **niet** bij de annotatie-worker of de JAS-tools (wetsanalyse annoteert alleen wettekst) | tests: een citaat dat niet op de pagina staat is ongegrond; een `doc:`-id in een wettekstblok wordt geweigerd; een vreemd document-id wordt geweigerd; het voorvoegsel blijft gelijk met en zonder bijlage (ADR-015); eval-cases met een gemengde vraag (wet en document, gelabeld) en met een prompt injection in een document |
 | **3 – frontend** | paperclip en slepen, een chip met status, *Mijn documenten*, `/documenten`, het documentpaneel (pdf.js, naar de pagina, markering op de offsets), de groep *Eigen documenten* in de bronnenlijst, de beheertab *Documenten* | vitest en browsertests (upload, weigering met reden, verwijderen met bevestiging, de bron opent op de juiste pagina); het routecontract in `tests/poort/` |
 | **4** | DOCX, TXT, MD (secties in plaats van pagina's); virusscan (K6) als voorwaarde om de proefvlag breder te zetten; opschonen van de gesprekken bij verwijderen (D8.2) | zipbom- en XXE-tests; na verwijderen staat de documenttekst nergens meer in checkpoint, bronregister of runstore (test op de kop `[document <id>`) |
 | **5** | pgvector en embeddings (na het besluit over de verwerker), hybride RRF; scope `werkgebied` (K3); de kennisbank van spoor E op dit domein (scope `platform`) | de eval laat zien dat recall beter is dan alleen fulltext; anders blijft het uit |
 | **6** | het paginabeeld als hulpmiddel voor tabellen en figuren (D2, uitzondering) | alleen als de eval een tekort aantoont |
-| **Productie** | de proefvlag ook op productie | het ADR-007-besluit staat documenten toe; virusscan aan; de privacyuitleg is goedgekeurd |
+| **Productie** | de proefvlag ook op productie | alles werkt op acceptatie (fase 1–4); virusscan aan (K6); de melding uit D8 staat erbij (K11) |
 
 **Infra.**
 
@@ -445,6 +447,7 @@ Besloten door de gebruiker op 1 dec 2026: bij elke keuze het voorstel.
 | K8 | Bij verwijderen: de citaten in opgeslagen antwoorden laten staan ("bron verwijderd"), of ook wegpoetsen? | wegpoetsen uit de toolresultaten en het bronregister; het antwoord krijgt "bron verwijderd" en het citaat gaat eruit |
 | K9 | Mag de beheerder de inhoud van een privédocument zien? | nee: alleen metadata, verwijderen en audit |
 | K10 | Welke formaten na PDF, en in welke volgorde? OCR voor scans? | DOCX, dan TXT en MD; OCR niet (een eigen verwerker en een kwaliteitsrisico) |
+| K11 | Wanneer gaat het naar productie? | zodra het op acceptatie allemaal werkt; dat volgt later, los van het ADR-007-besluit |
 
 ## Gevolgen
 
