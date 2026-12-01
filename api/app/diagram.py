@@ -220,15 +220,15 @@ def bouw(centraal: dict, relaties: Iterable[dict], info: Info | None = None, die
     for s, d in afstand.items():
         k = kanten[s]
         extra = info(k) if k.get("soort", "element") == "element" else {}
-        elders = extra.get("elders", "")
+        vindplaats_elders = extra.get("elders", "")
         if extra.get("waar") and hier and extra["waar"] != hier:
-            elders = extra.get("waar_label") or extra["waar"]
-        nr = 0 if elders else extra.get("nr", k.get("nr", 0)) or 0
+            vindplaats_elders = extra.get("waar_label") or extra["waar"]
+        nr = 0 if vindplaats_elders else extra.get("nr", k.get("nr", 0)) or 0
         knopen.append(Knoop(id=k["id"], soort=k.get("soort", "element"), nr=nr,
                             klasse=k.get("klasse") or "", subtype=k.get("subtype") or "", tekst=k.get("tekst") or "",
-                            elders=elders, lifecycle=k.get("lifecycle") or "", begrip=extra.get("begrip", ""),
+                            elders=vindplaats_elders, lifecycle=k.get("lifecycle") or "", begrip=extra.get("begrip", ""),
                             zone=zone.get(s, "onder"), diepte=d,
-                            eindpunt=s != start and (bool(elders) or eigen_diagram(s))))
+                            eindpunt=s != start and (bool(vindplaats_elders) or eigen_diagram(s))))
     knopen.sort(key=lambda k: (k.diepte, k.nr or 10 ** 6, k.id))
     uit = Diagram(centraal=centraal["id"], klasse=centraal.get("klasse", ""), nr=centraal.get("nr", 0) or 0, knopen=knopen,
                   lijnen=[Lijn(van=_sleutel(r["van"]).split(":", 1)[1], naar=_sleutel(r["naar"]).split(":", 1)[1], code=r["type"],
