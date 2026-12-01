@@ -121,7 +121,9 @@ export const Markdown = memo(function Markdown({
           cite: ({ children, ...props }) => {
             const data = props as Record<string, unknown>;
             const doc = typeof data["data-document"] === "string" ? parseDocVindplaats(data["data-document"]) : null;
-            if (doc) return <DocumentVindplaats plek={plekInTekst(doc, bronnen ?? [])} />;
+            const plek = doc && plekInTekst(doc, bronnen ?? []);
+            if (plek) return <DocumentVindplaats plek={plek} />;
+            if (doc) return <>{children}</>;
             const bron = bronnen?.[Number(data["data-bron"])];
             const doelIri = typeof data["data-doel"] === "string" ? data["data-doel"] : undefined;
             return bron ? <CitatieChip bron={bron} doelIri={doelIri}>{children}</CitatieChip> : <>{children}</>;

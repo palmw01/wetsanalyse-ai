@@ -6,7 +6,10 @@ JSON-object van stdout. Het proces zet zelf een geheugen- en CPU-grens (Linux), 
 
 Bewust zonder imports uit `app`: alleen de standaardbibliotheek en `pypdfium2` (BSD-3/Apache-2.0). Het resultaat:
 
-    {"paginas": ["tekst van p. 1", …], "versleuteld": false, "titel": "…" | null}    of    {"fout": "versleuteld" | "onleesbaar"}
+    {"paginas": ["tekst van p. 1", …], "versleuteld": false, "titel": "…" | null}
+    of {"fout": "versleuteld" | "onleesbaar" | "te_veel_tekst"} of {"fout": "te_veel_paginas", "paginas": <aantal>}
+
+Het eerste argument is het maximum aantal pagina's: een document met meer wordt geweigerd vóór er tekst wordt gelezen.
 
 `titel` is het veld *Title* uit de metadata van de PDF, genormaliseerd zoals de tekst; of hij bruikbaar is, beslist de
 api (`documenten_store.metadata_titel`).
@@ -26,8 +29,12 @@ import unicodedata
 VERSIE = "pypdfium2-1"
 
 #: De grenzen van het proces zelf (alleen waar `resource` bestaat, dus niet op Windows).
-GEHEUGEN_BYTES = 1024 * 1024 * 1024
+#: Ruim onder het geheugen van de api-container (1 GiB): een kind dat zijn grens haalt, mag de api niet meenemen.
+GEHEUGEN_BYTES = 512 * 1024 * 1024
 CPU_SECONDEN = 120
+#: Zoveel tekst levert één document hoogstens op (±1M tokens). Een kleine PDF met gecomprimeerde, herhaalde tekst kan
+#: anders honderden MB tekst opleveren, die de api daarna helemaal inleest (review 1 dec 2026).
+MAX_TEKENS_TOTAAL = 4_000_000
 #: De titel uit de metadata is hoogstens zo lang (zoals een titel bij de upload).
 MAX_TITEL = 300
 
@@ -41,8 +48,9 @@ def normaliseer(tekst: str) -> str:
     return unicodedata.normalize("NFC", tekst)
 
 
-def extraheer(data: bytes) -> dict:
-    """De tekst per pagina, of de reden waarom niet. Leest alleen; schrijft niets."""
+def extraheer(data: bytes, max_paginas: int | None = None) -> dict:
+    """De tekst per pagina, of de reden waarom niet. Leest alleen; schrijft niets. Begrensd op `max_paginas` (vooraf)
+    en op `MAX_TEKENS_TOTAAL` (tijdens het lezen)."""
     import pypdfium2 as pdfium
 
     try:
@@ -55,15 +63,21 @@ def extraheer(data: bytes) -> dict:
         # elke versleutelde PDF: -1 betekent geen beveiliging.
         if pdfium.raw.FPDF_GetSecurityHandlerRevision(pdf.raw) != -1:
             return {"fout": "versleuteld"}
-        paginas = []
+        if max_paginas is not None and len(pdf) > max_paginas:
+            return {"fout": "te_veel_paginas", "paginas": len(pdf)}
+        paginas, tekens = [], 0
         for i in range(len(pdf)):
             pagina = pdf[i]
             tekstpagina = pagina.get_textpage()
             try:
-                paginas.append(normaliseer(tekstpagina.get_text_range()))
+                tekst = normaliseer(tekstpagina.get_text_range())
             finally:
                 tekstpagina.close()
                 pagina.close()
+            tekens += len(tekst)
+            if tekens > MAX_TEKENS_TOTAAL:
+                return {"fout": "te_veel_tekst"}
+            paginas.append(tekst)
         return {"paginas": paginas, "versleuteld": False, "titel": _titel(pdf)}
     finally:
         pdf.close()
@@ -91,7 +105,11 @@ def main() -> int:
     _begrens()
     data = sys.stdin.buffer.read()
     try:
-        uit = extraheer(data)
+        max_paginas = int(sys.argv[1]) if len(sys.argv) > 1 else None
+    except ValueError:
+        max_paginas = None
+    try:
+        uit = extraheer(data, max_paginas)
     except Exception:  # noqa: BLE001 – elke fout in de parser is "onleesbaar"; de api toont geen stacktrace
         uit = {"fout": "onleesbaar"}
     sys.stdout.write(json.dumps(uit, ensure_ascii=True))

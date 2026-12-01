@@ -193,6 +193,8 @@ describe("de vindplaats in de lopende tekst (bevindingen B3 en B7, proef op acce
     expect(v.map((x) => [x.pagina, tekst.slice(x.start, x.eind)])).toEqual([
       [3, `(doc:${ID}:p3)`], [4, `doc:${ID}:p4`], [1, `doc:${ID}:p1`]]);
     expect(docVindplaatsenIn("doc:geen-uuid:p3 en doc:" + ID + ":p0")).toEqual([]);
+    // Dezelfde grenzen als graph-qa: geen hoofdletters, niet midden in een woord, geen staart erachter.
+    expect(docVindplaatsenIn(`doc:${ID.toUpperCase()}:p3 xdoc:${ID}:p3 doc:${ID}:p3a doc:${ID}:p3:x`)).toEqual([]);
   });
 
   it("neemt de titel uit de bron zonder de pagina dubbel te noemen", () => {
@@ -204,11 +206,12 @@ describe("de vindplaats in de lopende tekst (bevindingen B3 en B7, proef op acce
     expect(plek && plekLabel(plek)).toBe("werkinstructie-uitstel, p. 3");
   });
 
-  it("de plek in de tekst komt uit de bron van de beurt, met de passage; anders de titel van een andere pagina", () => {
+  it("de plek in de tekst komt alleen uit een bron van de beurt, met de passage", () => {
     const bronnen = [{ uri: `doc:${ID}:p3`, label: "werkinstructie, p. 3", start: 10, eind: 40 }];
     expect(plekInTekst({ id: ID, pagina: 3 }, bronnen)).toEqual({ id: ID, pagina: 3, titel: "werkinstructie", start: 10, eind: 40 });
-    expect(plekInTekst({ id: ID, pagina: 4 }, bronnen)).toEqual({ id: ID, pagina: 4, titel: "werkinstructie" });
-    expect(plekInTekst({ id: ID, pagina: 4 }, [])).toEqual({ id: ID, pagina: 4, titel: "Eigen document" });
+    // Een pagina die geen bron is (verzonnen of afgekeurd), blijft platte tekst.
+    expect(plekInTekst({ id: ID, pagina: 4 }, bronnen)).toBeNull();
+    expect(plekInTekst({ id: ID, pagina: 3 }, [])).toBeNull();
   });
 
   it("de rehype-plugin wikkelt de vindplaats in een cite, niet in code of een link", () => {

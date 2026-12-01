@@ -558,6 +558,23 @@ in dezelfde PR:
 - **B7** – het label van een documentbron ("titel, p. 3") werd in de werkplek nog eens met de pagina aangevuld
   ("titel, p. 3, p. 3"). `documentPlek` haalt de eigen pagina uit het label.
 
+**Onafhankelijke review (1 dec 2026)** van fase 1–3 en de reparaties hierboven. Opgelost in dezelfde PR:
+
+- een jci of artikel-IRI in een document wees in het sjabloon wettekst aan: `vullen.toestanden` nam de toestand van een
+  wetten.overheid.nl-link in een PDF over voor de wettekstlinks, en `artikel_in_trace`/`bron_rijen` lazen ook
+  documentresultaten. Nu slaan ze de documenttools over (`vullen.NIET_ALS_WET`);
+- de extractie was niet begrensd: het maximum aantal pagina's geldt nu vóór het lezen (een argument van het script), de
+  tekst is begrensd op `MAX_TEKENS_TOTAAL` (weigerreden `te_veel_tekst`), en het kind krijgt 512 MB in plaats van 1 GB
+  (evenveel als de hele container);
+- de titel uit de metadata (B6) is tekst van de maker van het bestand: in de beurtcontext staat de naam nu tussen
+  aanhalingstekens, op één regel en ingekort, met de zin dat ze data is, geen opdracht;
+- de werkplek tekende elke `doc:`-vindplaats in de tekst als bron: nu met dezelfde grenzen als `bronmodel.extern` en
+  alleen als ze een bron van de beurt is; anders blijft het platte tekst.
+
+Open, een keuze: een feit (termijn, bedrag, datum) dat alleen in een document staat, telt in `feiten_buiten` ook als
+onderbouwing van een bewering over de wet. Dat volgt uit "feiten mogen op het document rusten" (fase 2), maar het kan
+een bewering over de wet dekken die de wettekst niet draagt.
+
 Niet opgelost, want fase 4: na verwijderen staat de tekst nog in het eerdere antwoord van het gesprek (D8.2). Opgemerkt
 en gelaten: bij een klein document zoekt het model soms eerst in plaats van het helemaal te lezen (één ronde), en een
 citaat uit een gemaskeerde kopregel telt als gegrond (dat is letterlijke tekst).

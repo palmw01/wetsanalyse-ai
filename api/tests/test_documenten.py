@@ -547,8 +547,8 @@ async def test_een_verwijderd_document_wordt_niet_meer_verwerkt(client, monkeypa
     async def verwijder_tussendoor(doc_id):
         await store.verwijder(doc_id, "gebruiker-b", eigenaar="gebruiker-b")
 
-    def extraheer(inhoud, timeout):
-        return echt(inhoud, timeout)
+    def extraheer(inhoud, timeout, max_paginas=None):
+        return echt(inhoud, timeout, max_paginas)
 
     monkeypatch.setattr(store, "_extraheer_in_proces", extraheer)
     r = await upload(client)
@@ -630,6 +630,23 @@ def test_masker_en_chunks():
     assert chunks(zonder_grens, []) == [(0, CHUNK_TEKENS), (CHUNK_TEKENS, 2 * CHUNK_TEKENS),
                                         (2 * CHUNK_TEKENS, 2 * CHUNK_TEKENS + 5)]
     assert chunks("   \n  ", []) == []
+
+
+def test_de_extractie_is_begrensd_op_paginas_en_tekst(monkeypatch):
+    """Review 1 dec 2026: de uitvoer van de extractie was niet begrensd; een kleine PDF met veel gecomprimeerde tekst
+    kon de api laten omvallen. Het maximum aantal pagina's geldt nu vóór het lezen, de tekst tijdens het lezen."""
+    from app import documenten_extractie as ex
+    from app import documenten_store as store
+
+    drie = maak_pdf(["Een pagina met genoeg tekst."] * 3)
+    assert ex.extraheer(drie, 2) == {"fout": "te_veel_paginas", "paginas": 3}
+    assert len(ex.extraheer(drie, 3)["paginas"]) == 3
+    assert store._extraheer_in_proces(drie, 60, 2) == {"fout": "te_veel_paginas", "paginas": 3}
+    assert store.beoordeel({"fout": "te_veel_paginas", "paginas": 3}, 2) == "Dit document heeft 3 pagina's; het maximum is 2."
+    monkeypatch.setattr(ex, "MAX_TEKENS_TOTAAL", 40)
+    assert ex.extraheer(drie) == {"fout": "te_veel_tekst"}
+    assert store.beoordeel({"fout": "te_veel_tekst"}, 300) == "te_veel_tekst"
+    assert ex.GEHEUGEN_BYTES <= 512 * 1024 * 1024
 
 
 def test_de_extractie_herkent_versleuteling_in_het_proces_zelf():

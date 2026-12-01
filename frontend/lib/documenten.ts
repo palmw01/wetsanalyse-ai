@@ -271,9 +271,10 @@ export function documentTitel(label: string | null | undefined, pagina: number):
 
 // --- de vindplaats in de lopende tekst ------------------------------------------------------------------------------
 
-/** `doc:<uuid>:p<n>` in een antwoord, eventueel tussen haakjes (zoals Lex citeert: `"…" (doc:<id>:p3)`). */
+/** `doc:<uuid>:p<n>` in een antwoord, eventueel tussen haakjes (zoals Lex citeert: `"…" (doc:<id>:p3)`). Dezelfde grenzen
+ *  als `bronmodel.extern._DOC_RE`: alleen kleine letters, niet midden in een woord of een andere vindplaats. */
 const VINDPLAATS_IN_TEKST =
-  /(?:\(\s*)?doc:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):p([1-9]\d{0,5})(?![\d])(?:\s*\))?/gi;
+  /(?:\(\s*)?(?<![0-9A-Za-z:])doc:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):p([1-9]\d{0,5})(?![0-9A-Za-z_-]|:[0-9A-Za-z])(?:\s*\))?/g;
 
 export interface TekstVindplaats extends DocVindplaats { start: number; eind: number }
 
@@ -294,21 +295,12 @@ export function docVindplaatsenIn(tekst: string): TekstVindplaats[] {
   return uit;
 }
 
-/** De plek van een vindplaats in de tekst: uit de bron van de beurt als die er is (titel en de passage), anders alleen
- *  de vindplaats. Nooit een link naar een document dat de vaste vorm niet heeft. */
-export function plekInTekst(v: DocVindplaats, bronnen: readonly Pick<Bron, "uri" | "label" | "start" | "eind">[]): DocumentPlek {
+/** De plek van een vindplaats in de tekst, alleen als ze een bron van de beurt is (met titel en passage). Een vindplaats
+ *  die graph-qa niet als bron leverde (verzonnen, afgekeurd, van een ander) blijft platte tekst (review 1 dec 2026). */
+export function plekInTekst(v: DocVindplaats, bronnen: readonly Pick<Bron, "uri" | "label" | "start" | "eind">[]): DocumentPlek | null {
   const uri = docVindplaats(v);
-  const bron = bronnen.find((b) => parseDocVindplaats(b.uri) && docVindplaats(parseDocVindplaats(b.uri)!) === uri);
-  return (bron && documentPlek(bron)) ?? { ...v, titel: documentTitelUit(bronnen, v.id) };
-}
-
-/** De titel van een document uit een andere pagina ervan in de bronnen, of "Eigen document". */
-function documentTitelUit(bronnen: readonly Pick<Bron, "uri" | "label">[], id: string): string {
-  for (const b of bronnen) {
-    const v = parseDocVindplaats(b.uri);
-    if (v?.id === id) return documentTitel(b.label, v.pagina);
-  }
-  return "Eigen document";
+  const bron = bronnen.find((b) => b.uri === uri);
+  return bron ? documentPlek(bron) : null;
 }
 
 /** Rehype-plugin: elke `doc:`-vindplaats in de tekst wordt een `cite` met `data-document`, die `Markdown` als

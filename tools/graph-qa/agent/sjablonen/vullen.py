@@ -10,6 +10,12 @@ from bronmodel.antwoord import Vindplaats
 from bronmodel.vindplaats import bepaling_label, vindplaats
 
 from ..tools.begrip_tools import AFGELEIDE_TOOL_NAMEN
+from ..tools.document_tools import DOCUMENT_TOOL_NAMEN
+
+#: Resultaten die nooit wettekst aanwijzen: afgeleide duiding (annotaties, begrippen) en eigen documenten (ADR-019 D4).
+#: Een jci of artikel-IRI in een document is tekst van de gebruiker, geen gelezen bepaling (review 1 dec 2026: een
+#: wetten.overheid.nl-link in een PDF bepaalde de toestand van de wettekstlinks in het sjabloon).
+NIET_ALS_WET = AFGELEIDE_TOOL_NAMEN | DOCUMENT_TOOL_NAMEN
 
 #: Deze controle in de catalogus (ADR-014 §7, concept hook): deterministisch, op een vast moment, niet door het model
 #: uit te zetten.
@@ -76,7 +82,7 @@ def bron_rijen(trace: Trace) -> dict[str, dict[str, Any]]:
     opgehaald, staat de hele tekst er ook. Annotaties en begrippen tellen niet: die zijn duiding, geen bron."""
     uit: dict[str, dict[str, Any]] = {}
     for naam, tekst in trace:
-        for rij in _rijen_diep(None if naam in AFGELEIDE_TOOL_NAMEN else _data(tekst)):
+        for rij in _rijen_diep(None if naam in NIET_ALS_WET else _data(tekst)):
             t = rij.get("tekst")
             if not isinstance(t, str) or rij.get("tekst_volledig") is False:
                 continue
@@ -106,7 +112,7 @@ def iri_van_jci(trace: Trace) -> dict[str, str]:
     jci uit het toolresultaat als bepaling; de rijen staan op hun iri (eval 7 nov 2026)."""
     uit: dict[str, str] = {}
     for naam, tekst in trace:
-        for rij in _rijen_diep(None if naam in AFGELEIDE_TOOL_NAMEN else _data(tekst)):
+        for rij in _rijen_diep(None if naam in NIET_ALS_WET else _data(tekst)):
             jci, iri = rij.get("jci"), next((rij[v] for v in _IRI_VELDEN if isinstance(rij.get(v), str) and rij[v]), "")
             if isinstance(jci, str) and jci and iri:
                 uit.setdefault(jci, iri)
@@ -126,7 +132,8 @@ def artikel_in_trace(nummer: str, trace: Trace, *, ook_afgeleid: bool = False) -
     (lichte meting #1792, run 62dd3895: "artikel 9" uit de dragers van een regel werd twee keer geweigerd met
     `genoemd_onbekend`, en het antwoord viel terug op tekst)."""
     patroon = re.compile(rf"urn:bwb:(BWB[RV]\d+):artikel:{re.escape(nummer)}(?![0-9A-Za-z.])")
-    regelingen = {m.group(1) for naam, tekst in trace if ook_afgeleid or naam not in AFGELEIDE_TOOL_NAMEN
+    regelingen = {m.group(1) for naam, tekst in trace
+                  if naam not in DOCUMENT_TOOL_NAMEN and (ook_afgeleid or naam not in AFGELEIDE_TOOL_NAMEN)
                   for m in patroon.finditer(tekst or "")}
     return f"urn:bwb:{regelingen.pop()}:artikel:{nummer}" if len(regelingen) == 1 else ""
 
@@ -144,7 +151,7 @@ def verwezen_buiten_graaf(trace: Trace) -> set[str]:
     weigering zocht het model die wetten op, drie modelrondes extra in beide vormen)."""
     uit: set[str] = set()
     for naam, tekst in trace:
-        for rij in _rijen_diep(None if naam in AFGELEIDE_TOOL_NAMEN else _data(tekst)):
+        for rij in _rijen_diep(None if naam in NIET_ALS_WET else _data(tekst)):
             naar, label = rij.get("naar"), rij.get("doelLabel")
             if (isinstance(naar, str) and isinstance(label, str) and not rij.get("doelRegeling")
                     and _STOMP_LABEL.fullmatch(label.strip()) and (m := _ARTIKEL_IRI.match(naar))):
@@ -165,7 +172,7 @@ def toestanden(trace: Trace) -> dict[str, str]:
     wetten.overheid.nl moet wél de gelezen toestand openen, niet de actuele (acceptatie 7 nov 2026)."""
     uit: dict[str, str] = {}
     for naam, tekst in trace:
-        if naam in AFGELEIDE_TOOL_NAMEN:
+        if naam in NIET_ALS_WET:
             continue
         for m in _TOESTAND.finditer(tekst or ""):
             uit.setdefault(m.group(1), m.group(2))

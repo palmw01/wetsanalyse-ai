@@ -82,6 +82,7 @@ WEIGERREDENEN = {
     "scan": "Dit lijkt een scan; Lex leest alleen PDF's met tekst.",
     "onderbroken": "De verwerking is onderbroken. Upload het document opnieuw.",
     "mislukt": "De verwerking is mislukt. Upload het document opnieuw.",
+    "te_veel_tekst": "Dit document bevat meer tekst dan Lex in één document leest.",
 }
 
 _SCRIPT = Path(extractie.__file__).resolve()
@@ -279,12 +280,14 @@ async def ontvang(eigenaar: str, bestandsnaam: str, mimetype: str, inhoud: bytes
 
 # --- de verwerking ------------------------------------------------------------------------------------------------
 
-def _extraheer_in_proces(inhoud: bytes, timeout_s: float) -> dict[str, Any]:
+def _extraheer_in_proces(inhoud: bytes, timeout_s: float, max_paginas: int | None = None) -> dict[str, Any]:
     """Start `documenten_extractie` als eigen proces (`-I`: geen omgeving, geen scriptmap op het pad) en lees één
-    JSON-object. Een time-out of een kapot proces is een weigering, nooit een exceptie naar boven."""
+    JSON-object. Een time-out of een kapot proces is een weigering, nooit een exceptie naar boven. Met `max_paginas`
+    weigert het proces een te groot document vóór het tekst leest."""
+    opdracht = [sys.executable, "-I", str(_SCRIPT), *([str(int(max_paginas))] if max_paginas is not None else [])]
     try:
         uit = subprocess.run(  # noqa: S603 – vaste opdracht: deze interpreter met ons eigen script
-            [sys.executable, "-I", str(_SCRIPT)], input=inhoud, capture_output=True, timeout=timeout_s, check=False)
+            opdracht, input=inhoud, capture_output=True, timeout=timeout_s, check=False)
     except subprocess.TimeoutExpired:
         return {"fout": "tijd"}
     if uit.returncode != 0:
@@ -298,6 +301,8 @@ def _extraheer_in_proces(inhoud: bytes, timeout_s: float) -> dict[str, Any]:
 
 def beoordeel(resultaat: dict[str, Any], max_paginas: int) -> str | None:
     """De reden om een geëxtraheerd document te weigeren (een code uit `WEIGERREDENEN` of een zin), of None."""
+    if resultaat.get("fout") == "te_veel_paginas" and isinstance(resultaat.get("paginas"), int):
+        return f"Dit document heeft {resultaat['paginas']} pagina's; het maximum is {max_paginas}."
     if resultaat.get("fout"):
         return resultaat["fout"] if resultaat["fout"] in WEIGERREDENEN else "onleesbaar"
     paginas = resultaat.get("paginas")
@@ -478,7 +483,7 @@ async def verwerk(document_id: str, timeout_s: float = 120.0) -> None:
             regels = await _beleid_in(conn)
         if inhoud is None:
             return
-        resultaat = await asyncio.to_thread(_extraheer_in_proces, bytes(inhoud), timeout_s)
+        resultaat = await asyncio.to_thread(_extraheer_in_proces, bytes(inhoud), timeout_s, regels["max_paginas"])
         reden = beoordeel(resultaat, regels["max_paginas"])
         if reden:
             await weiger(document_id, reden)
