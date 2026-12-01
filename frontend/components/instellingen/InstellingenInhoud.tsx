@@ -6,6 +6,8 @@ import { GesprekkenPanel } from "@/components/account/GesprekkenPanel";
 import { PasswordPanel } from "@/components/account/PasswordPanel";
 import { RondleidingPanel } from "@/components/account/RondleidingPanel";
 import { VerbruikPanel } from "@/components/account/VerbruikPanel";
+import { DocumentenPanel } from "@/components/account/DocumentenPanel";
+import { DocumentenBeheerPanel } from "@/components/admin/DocumentenBeheerPanel";
 import { ApiTokensPanel } from "@/components/admin/ApiTokensPanel";
 import { BerichtenBeheerPanel } from "@/components/admin/BerichtenBeheerPanel";
 import { ConnectorsPanel } from "@/components/instellingen/ConnectorsPanel";
@@ -21,7 +23,8 @@ import { Button } from "@/components/ui/Button";
 import { Melding } from "@/components/ui/Melding";
 import { Tabs, type TabDef } from "@/components/ui/Tabs";
 import { getAccount, getOngelezenFeedbackAantal, listRegistraties } from "@/lib/api";
-import { INSTELLINGEN_GROEPEN, INSTELLINGEN_TABS, tabsBijZoekterm, type TabKey } from "@/lib/instellingen";
+import { DOCUMENTEN_TABS, INSTELLINGEN_GROEPEN, INSTELLINGEN_TABS, tabsBijZoekterm, type TabKey } from "@/lib/instellingen";
+import { documentStand } from "@/lib/useBijlagen";
 import { kiesInstellingenTab } from "@/lib/instellingenVenster";
 
 const PANEEL: Record<TabKey, React.ReactNode> = {
@@ -41,6 +44,8 @@ const PANEEL: Record<TabKey, React.ReactNode> = {
   berichten: <BerichtenArchiefClient />,
   berichtenbeheer: <BerichtenBeheerPanel />,
   feedback: <FeedbackLijstClient />,
+  documenten: <DocumentenPanel />,
+  documentenbeheer: <DocumentenBeheerPanel />,
 };
 
 /** Staat op de beheertabs van een beheerder zonder 2FA, in plaats van een paneel vol 403's. */
@@ -67,9 +72,17 @@ export function InstellingenInhoud({ actief, isBeheerder }: Props) {
   const [openAanvragen, setOpenAanvragen] = useState(0);
   const [tfaNodig, setTfaNodig] = useState(false);
   const [zoekterm, setZoekterm] = useState("");
+  // Eigen documenten (ADR-019): de tabs bestaan alleen met de proefvlag; de api zegt of hij aanstaat.
+  const [documentenAan, setDocumentenAan] = useState(false);
+  useEffect(() => {
+    let weg = false;
+    void documentStand().then((s) => { if (!weg) setDocumentenAan(s.aan); });
+    return () => { weg = true; };
+  }, []);
   // De volgorde van de groepen, en daarbinnen die van `INSTELLINGEN_TABS`.
   const zichtbaar = useMemo(() => INSTELLINGEN_GROEPEN.flatMap((g) =>
-    INSTELLINGEN_TABS.filter((t) => t.groep === g.key && (!t.alleenBeheerder || isBeheerder))), [isBeheerder]);
+    INSTELLINGEN_TABS.filter((t) => t.groep === g.key && (!t.alleenBeheerder || isBeheerder)
+      && (documentenAan || !DOCUMENTEN_TABS.includes(t.key)))), [isBeheerder, documentenAan]);
   const gevonden = useMemo(() => new Set<string>(tabsBijZoekterm(zichtbaar, zoekterm).map((t) => t.key)), [zichtbaar, zoekterm]);
 
   // Opnieuw bij elke tabwissel: wie net gekoppeld heeft, loopt zo meteen door naar het beheer. Stil

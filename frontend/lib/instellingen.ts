@@ -41,6 +41,9 @@ export const INSTELLINGEN_TABS = [
     trefwoorden: ["tokens", "budget", "tegoed"] },
   { key: "gesprekken", pad: "gesprekken", label: "Gesprekken", groep: "persoonlijk", alleenBeheerder: false,
     trefwoorden: ["archief", "opruimen", "verwijderen"] },
+  // Eigen documenten (ADR-019 D9), alleen als de proefvlag `documenten` aanstaat (`alleenMetDocumenten`).
+  { key: "documenten", pad: "documenten", label: "Mijn documenten", groep: "persoonlijk", alleenBeheerder: false,
+    trefwoorden: ["pdf", "bijlagen", "uploaden", "eigen documenten", "bestanden"] },
   { key: "berichten", pad: "berichten", label: "Berichten", groep: "persoonlijk", alleenBeheerder: false,
     trefwoorden: ["nieuws", "updates", "meldingen"] },
   { key: "rondleiding", pad: "rondleiding", label: "Rondleiding", groep: "persoonlijk", alleenBeheerder: false,
@@ -65,6 +68,8 @@ export const INSTELLINGEN_TABS = [
     trefwoorden: ["tokens", "mcp", "toegang"] },
   { key: "berichtenbeheer", pad: "beheer/berichten", label: "Berichten beheren", groep: "beheer", alleenBeheerder: true,
     trefwoorden: ["publiceren", "nieuws", "updates"] },
+  { key: "documentenbeheer", pad: "beheer/documenten", label: "Documenten", groep: "beheer", alleenBeheerder: true,
+    trefwoorden: ["eigen documenten", "pdf", "limieten", "bewaartermijn", "audit", "uploads"] },
   { key: "feedback", pad: "beheer/feedback", label: "Feedback", groep: "beheer", alleenBeheerder: true,
     trefwoorden: ["meldingen", "verbeteringen", "fouten"] },
 ] as const satisfies readonly TabDefinitie[];
@@ -95,6 +100,9 @@ export function tabUitParam(waarde: string | null | undefined): TabKey | null {
 export function instellingenOpWerkplek(key: TabKey): string {
   return `/workbench?${INSTELLINGEN_PARAM}=${key}`;
 }
+
+/** De tabs van de eigen documenten (ADR-019): weg zolang de proefvlag uit staat. */
+export const DOCUMENTEN_TABS: readonly TabKey[] = ["documenten", "documentenbeheer"];
 
 /** Is deze tab alleen voor beheerders? Het venster toont hem dan alleen aan een beheerder; de BFF houdt het beheer
  *  hoe dan ook dicht. */

@@ -27,8 +27,9 @@ const STANDAARD_TIMEOUT_MS = 30_000;
 
 interface ProxyInit {
   method?: string;
-  /** Rauwe request-body (al als string/Buffer); voor POST met JSON. */
-  body?: BodyInit;
+  /** Rauwe request-body: een string of buffer (JSON), of een stroom (de upload van een document, ADR-019), die zonder
+   *  buffer doorgaat. */
+  body?: BodyInit | null;
   /** Extra headers naar de upstream (bv. Content-Type). */
   headers?: Record<string, string>;
   /** Injecteer het admin-token i.p.v. het gewone client-token (voor /v1/admin/*). */
@@ -99,6 +100,8 @@ export async function proxy(path: string, init: ProxyInit = {}): Promise<Respons
       method,
       headers: metTrace({ ...authHeaders, ...(init.headers ?? {}) }),
       body: init.body,
+      // Een stroom als body vraagt in Node `duplex: "half"`; zonder weigert `fetch` hem.
+      ...(init.body instanceof ReadableStream ? { duplex: "half" } : {}),
       cache: "no-store",
       signal: opzet.signal,
     });

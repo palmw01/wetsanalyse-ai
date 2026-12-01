@@ -1,6 +1,6 @@
 # ADR-019 — Eigen documenten uploaden en gebruiken in het gesprek
 
-Status: **aanvaard voor acceptatie (1 dec 2026); fase 1 (api) en fase 2 (graph-qa) gebouwd achter de proefvlag `documenten`** · Datum: 2026-12-01 · Hoort bij: [PLAN spoor E](../PLAN.md) (kennisbank),
+Status: **aanvaard voor acceptatie (1 dec 2026); fase 1 (api), fase 2 (graph-qa) en fase 3 (frontend) gebouwd achter de proefvlag `documenten`** · Datum: 2026-12-01 · Hoort bij: [PLAN spoor E](../PLAN.md) (kennisbank),
 [ADR-007](adr-007-llm-pad-en-verwerker.md), [ADR-008](adr-008-antwoordsjablonen.md),
 [ADR-013](adr-013-connectors-en-externe-bronnen.md), [ADR-015](adr-015-contextbeheer.md),
 [ADR-016](adr-016-centrale-agent-en-werkplaats.md)
@@ -505,6 +505,32 @@ bijgewerkt). De uitleg staat in `tools/graph-qa/CLAUDE.md` §*Eigen documenten*.
 - **De evalset** is `tools/graph-qa/eval/golden_documenten.jsonl` (D01 gemengd en gelabeld, D02 een prompt injection) met
   de scorer `eval/documenten_eval.py`. De meting met het model op acceptatie is nog niet gedaan: dat kan pas als fase 3
   een document kan koppelen.
+
+**Fase 3 – de frontend (PR, 1 dec 2026).** Zie `frontend/CLAUDE.md` §*Eigen documenten*. De BFF-routes onder
+`/api/documenten/**` en `/api/admin/documenten/**` (via `proxy()`, in het routecontract van `tests/poort/`); de paperclip
+en slepen met een dropzone en per bestand een chip met status; *Mijn documenten* en de beheertab *Documenten* in het
+instellingenvenster; het documentvenster naast het gesprek (pdf.js) en de groep *Eigen documenten* in de bronnenlijst.
+Zonder de vlag is er geen paperclip en geen tab: de werkplek leest `GET /v1/documenten/stand`. Wat afwijkt of erbij kwam:
+
+- **Geen bicep-wijziging.** De frontend kent geen eigen vlag: de stand van de api beslist. De grotere request-body zit in
+  Next zelf: de Next-proxy (`proxy.ts`) buffert de body van elke BFF-route en kapt hem standaard stil af op 10 MB, dus
+  `experimental.proxyClientMaxBodySize` staat op 51 MB (net boven `BELEID_MAX.max_mb`). Daarna stroomt de upload door naar
+  de api.
+- **De markering op het origineel is een best-effort.** De offsets gelden in de tekst die de api extraheerde, niet in de
+  tekstlaag van pdf.js. Het venster toont daarom onder het beeld de tekst van de pagina met de passage exact op de
+  offsets, en zet de passage op het beeld alleen als hij haar letterlijk (zonder witruimte) terugvindt.
+- **De vorm van een `doc:`-bron is aangenomen**, omdat fase 2 tegelijk gebouwd werd: een `Bron` met `brontype: "document"`,
+  `uri: "doc:<id>:p<n>"`, `label` (de titel) en `start`/`eind` (codepoints; optioneel). Herkend wordt alleen de vaste vorm
+  met een uuid. Een antwoord dat een documentcitaat in een eigen blok wil tonen, gebruikt `DocumentVindplaats`
+  (`components/antwoord/`) met `documentPlek` uit `lib/documenten.ts`. Kiest fase 2 een andere vorm, dan is alleen
+  `documentPlek` aan te passen.
+- **Openen vanuit *Mijn documenten*** is een download van het origineel, geen paneel: het instellingenvenster staat buiten de
+  werkplek. Naast het gesprek opent een document via de chip of de bron. Koppelen aan het huidige gesprek gaat door het
+  bestand in dat gesprek nog eens toe te voegen (een dubbel geeft het bestaande document).
+- **Het lijstcommando `/documenten`** is er nog niet: een lijstcommando hoort in `bronmodel.lijsten` met een bouwer in
+  graph-qa, en die waren in deze fase van een andere sessie.
+- **Een bijlage geldt vanaf de volgende beurt**: de werkplek koppelt het document aan het gesprek; hoe de beurt de
+  bijlagen noemt, doet graph-qa (fase 2).
 
 ## Waarom niet anders
 

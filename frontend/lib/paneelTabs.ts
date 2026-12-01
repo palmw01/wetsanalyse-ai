@@ -49,6 +49,8 @@ export function contextSleutelVan(c: ContextDoel): string {
     : c.soort === "bepalingen" ? `bepalingen:${c.bepalingen.map((v) => v.iri).join("|")}`
     // De contextweergave: één tab, voor de meter en voor `/context`.
     : c.soort === "contextopbouw" ? "contextopbouw"
+    // Een eigen document: één tab per document; een andere bron eruit opent dezelfde tab op een andere pagina.
+    : c.soort === "document" ? `document:${c.id}`
     : `bibliotheek:${c.werkgebied_id}`;
 }
 
@@ -94,6 +96,7 @@ const CONTEXT_LABEL: { [S in ContextDoel["soort"]]?: (c: Extract<ContextDoel, { 
   bibliotheek: () => ({ kort: "Bronnen", vol: "Bronnen van dit werkgebied" }),
   stuk: (c) => ({ kort: c.titel || c.id, vol: c.titel || c.id }),
   contextopbouw: () => ({ kort: "Context", vol: "Context van deze beurt" }),
+  document: (c) => ({ kort: c.titel || "Document", vol: c.titel || "Eigen document" }),
   contenttoets: (c) => ({ kort: "Contenttoets", vol: `Contenttoets: ${tellingTekst(c.toets)}` }),
   bepalingen: (c) => ({ kort: c.titel || "Bepalingen", vol: `Bepalingen in dit antwoord: ${c.titel}` }),
   lijst: (c) => ({ kort: c.titel || "Lijst", vol: `${c.titel}: ${lijstAantal(c.lijst)}` }),

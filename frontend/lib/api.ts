@@ -12,6 +12,11 @@ import {
   UIT as WERKPLAATS_UIT, parseImageOnderdeel, parseOnderdeel as parseWerkplaatsOnderdeel, parseOnderdelen, parseStand, parseToets,
   parseVersie, type ImageOnderdeel, type Toets, type WerkplaatsOnderdeel, type WerkplaatsSoort, type WerkplaatsStand, type WerkplaatsVersie,
 } from "./werkplaats";
+import {
+  DOCUMENTEN_UIT, parseDocument, parseDocumentAudit, parseDocumentBeheer, parseDocumentInstellingen, parseDocumenten,
+  parseDocumentStand, type DocumentAuditRegel, type DocumentBeheer, type DocumentBeleid, type DocumentInstellingen,
+  type DocumentStand, type EigenDocument,
+} from "./documenten";
 import { parseBronselectie, type BronselectieOverzicht } from "./bronselectie";
 import {
   geldig,
@@ -2147,4 +2152,106 @@ export async function omhangOpenPunt(id: string, puntId: string, verwachteRevisi
   return json<OpenPunt>(await fetch(wg(id, "open-punten", puntId, "omhangen"),
     jsonInit("POST", { verwachte_revisie: verwachteRevisie, hangt_aan: hangtAan.map(({ soort, id: i, geval }) =>
       (soort === "geval" ? { soort, id: i, geval } : { soort, id: i })) })));
+}
+
+// --- Eigen documenten (ADR-019, fase 3) ------------------------------------------------------------
+// Privé per gebruiker (K1). Zonder de proefvlag `documenten` antwoordt de api 404 (en `stand` met `{aan: false}`): dan is
+// er geen paperclip en geen tab.
+
+/** Staan eigen documenten aan, en met welke limieten. Nooit een fout: wat niet te lezen is, is "uit". */
+export async function haalDocumentStand(): Promise<DocumentStand> {
+  try {
+    const res = await fetch("/api/documenten/stand", { cache: "no-store" });
+    return res.ok ? parseDocumentStand(await res.json()) : DOCUMENTEN_UIT;
+  } catch {
+    return DOCUMENTEN_UIT;
+  }
+}
+
+/** *Mijn documenten*, of met `gesprekId` de bijlagen van één gesprek. */
+export async function lijstDocumenten(gesprekId?: string): Promise<EigenDocument[]> {
+  const qs = gesprekId ? `?${new URLSearchParams({ gesprek_id: gesprekId })}` : "";
+  return parseDocumenten(await json<unknown>(await fetch(`/api/documenten${qs}`, { cache: "no-store" })));
+}
+
+function eenDocument(x: unknown): EigenDocument {
+  const d = parseDocument(x);
+  if (!d) throw new Error("Onverwacht antwoord over het document.");
+  return d;
+}
+
+/** Het bestand als kale body (geen multipart): de BFF geeft het stromend door, de api beslist (413, 415, 409). Een dubbel
+ *  geeft het bestaande document met `bestond`. */
+export async function uploadDocument(bestand: File): Promise<EigenDocument> {
+  const qs = new URLSearchParams({ bestandsnaam: bestand.name || "document.pdf" });
+  return eenDocument(await json<unknown>(await fetch(`/api/documenten?${qs}`, {
+    method: "POST", headers: { "Content-Type": "application/pdf" }, body: bestand,
+  })));
+}
+
+export async function haalDocument(id: string): Promise<EigenDocument> {
+  return eenDocument(await json<unknown>(await fetch(`/api/documenten/${pathSegment(id)}`, { cache: "no-store" })));
+}
+
+/** De canonieke tekst van pagina `van` tot en met `tot` (hoogstens 50); 409 zolang het document niet klaar is. */
+export async function haalDocumentPaginas(id: string, van: number, tot = van): Promise<{ nummer: number; tekst: string }[]> {
+  const qs = new URLSearchParams({ van: String(van), tot: String(tot) });
+  const uit = await json<{ paginas?: unknown }>(await fetch(`/api/documenten/${pathSegment(id)}/paginas?${qs}`, { cache: "no-store" }));
+  if (!Array.isArray(uit.paginas)) throw new Error("Onverwacht antwoord over de pagina's.");
+  return uit.paginas.flatMap((p) => (p && typeof p.nummer === "number" && typeof p.tekst === "string"
+    ? [{ nummer: p.nummer, tekst: p.tekst }] : []));
+}
+
+export async function koppelDocument(id: string, gesprekId: string): Promise<EigenDocument> {
+  return eenDocument(await json<unknown>(await fetch(`/api/documenten/${pathSegment(id)}/gesprekken/${pathSegment(gesprekId)}`,
+    { method: "PUT" })));
+}
+
+export async function ontkoppelDocument(id: string, gesprekId: string): Promise<EigenDocument> {
+  return eenDocument(await json<unknown>(await fetch(`/api/documenten/${pathSegment(id)}/gesprekken/${pathSegment(gesprekId)}`,
+    { method: "DELETE" })));
+}
+
+/** Echt verwijderen (D8): de inhoud gaat weg, een grafsteen blijft. Niet ongedaan te maken. */
+export async function verwijderDocument(id: string): Promise<EigenDocument> {
+  return eenDocument(await json<unknown>(await fetch(`/api/documenten/${pathSegment(id)}`, { method: "DELETE" })));
+}
+
+// Beheer (K9: alleen metadata). Verwijderen en instellen vraagt een beheerder met 2FA (de BFF en de api toetsen het).
+
+export async function lijstBeheerDocumenten(eigenaar?: string): Promise<DocumentBeheer> {
+  const qs = eigenaar ? `?${new URLSearchParams({ eigenaar })}` : "";
+  return parseDocumentBeheer(await json<unknown>(await fetch(`/api/admin/documenten${qs}`, { cache: "no-store" })));
+}
+
+export async function haalDocumentAudit(filter: { eigenaar?: string; actie?: string } = {}): Promise<DocumentAuditRegel[]> {
+  const p = new URLSearchParams();
+  if (filter.eigenaar) p.set("eigenaar", filter.eigenaar);
+  if (filter.actie) p.set("actie", filter.actie);
+  const qs = p.size ? `?${p}` : "";
+  return parseDocumentAudit(await json<unknown>(await fetch(`/api/admin/documenten/audit${qs}`, { cache: "no-store" })));
+}
+
+export async function beheerVerwijderDocument(id: string, reden: string): Promise<void> {
+  await json<unknown>(await fetch(`/api/admin/documenten/${pathSegment(id)}?${new URLSearchParams({ reden })}`, { method: "DELETE" }));
+}
+
+/** Alles van één gebruiker (bij vertrek); geeft de ids die weggingen. */
+export async function beheerVerwijderDocumentenVan(eigenaar: string, reden: string): Promise<string[]> {
+  const uit = await json<{ verwijderd?: unknown }>(await fetch(`/api/admin/documenten?${new URLSearchParams({ eigenaar, reden })}`,
+    { method: "DELETE" }));
+  return Array.isArray(uit.verwijderd) ? uit.verwijderd.filter((x): x is string => typeof x === "string") : [];
+}
+
+export async function haalDocumentInstellingen(): Promise<DocumentInstellingen> {
+  const uit = parseDocumentInstellingen(await json<unknown>(await fetch("/api/admin/documenten/instellingen", { cache: "no-store" })));
+  if (!uit) throw new Error("Onverwacht antwoord over de instellingen.");
+  return uit;
+}
+
+export async function zetDocumentInstellingen(wijziging: Partial<DocumentBeleid>): Promise<DocumentBeleid> {
+  const uit = await json<{ beleid?: unknown }>(await fetch("/api/admin/documenten/instellingen", jsonInit("PUT", wijziging)));
+  const beleid = parseDocumentInstellingen({ beleid: uit.beleid })?.beleid;
+  if (!beleid) throw new Error("Onverwacht antwoord over de instellingen.");
+  return beleid;
 }
