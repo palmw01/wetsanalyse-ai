@@ -63,8 +63,9 @@ def dispatch_mcp(name: str, arguments: dict, graph: GraphPort, settings: Setting
 
 
 #: De tools met het resultaatcontract (`agent/resultaat.py`): de graaftools en de bronconnectors. De leestools van
-#: annotaties en begrippen hebben hun eigen vorm, dus geen `outputSchema` (wel `structuredContent`).
-CONTRACT_TOOLS = frozenset(t["name"] for t in tools.TOOLS) - AFGELEIDE_TOOL_NAMEN
+#: annotaties en begrippen hebben hun eigen vorm, dus geen `outputSchema` (wel `structuredContent`). De eigen documenten
+#: (ADR-019) biedt de server niet aan: hij heeft geen gebruiker en geen gesprek (`toegestane_tools(None, …)`).
+CONTRACT_TOOLS = frozenset(t["name"] for t in tools.TOOLS) - AFGELEIDE_TOOL_NAMEN - tools.DOCUMENT_TOOL_NAMEN
 
 
 def gedrag(naam: str) -> dict[str, bool]:
