@@ -126,36 +126,59 @@ def junit_rapporten(naam: str, map_: str, dekking: Path, uit: Path) -> list[Path
     return doelen
 
 
-def voeg_lcov_samen(teksten: list[str]) -> str:
-    """LCOV-rapporten samen tot één record per bestand: de som van de treffers per regel, per tak en per functie.
-    De shards van de browserregressie meten dezelfde componenten; Sonar telt dubbele records niet betrouwbaar op."""
-    bestanden: dict[str, dict[str, dict]] = {}
+def _lcov_records(teksten: list[str]) -> dict[str, list[list[str]]]:
+    """Per bestand de records (hun regels) uit alle rapporten; een regel buiten een record valt weg."""
+    records: dict[str, list[list[str]]] = {}
     huidig = None
     for tekst in teksten:
         for regel in tekst.splitlines():
             sleutel, _, waarde = regel.partition(":")
             if sleutel == "SF":
-                huidig = bestanden.setdefault(waarde, {"FN": {}, "FNDA": {}, "DA": {}, "BRDA": {}})
-            elif huidig is None:
-                continue
-            elif sleutel == "FN":
-                lijn, _, functie = waarde.partition(",")
-                huidig["FN"][functie] = lijn
-            elif sleutel == "FNDA":
-                n, _, functie = waarde.partition(",")
-                huidig["FNDA"][functie] = huidig["FNDA"].get(functie, 0) + int(n)
-            elif sleutel == "DA":
-                lijn, n = waarde.split(",")[:2]
-                huidig["DA"][int(lijn)] = huidig["DA"].get(int(lijn), 0) + int(n)
-            elif sleutel == "BRDA":
-                lijn, blok, tak, n = waarde.split(",")
-                plek = (int(lijn), blok, tak)
-                oud = huidig["BRDA"].get(plek, "-")
-                huidig["BRDA"][plek] = n if oud == "-" else (oud if n == "-" else str(int(oud) + int(n)))
+                huidig = []
+                records.setdefault(waarde, []).append(huidig)
             elif sleutel == "end_of_record":
                 huidig = None
+            elif huidig is not None:
+                huidig.append(regel)
+    return records
+
+
+def _geraakt(record: list[str]) -> bool:
+    return any(r.startswith("DA:") and int(r.split(",")[1]) > 0 for r in record)
+
+
+def _tel_op(records: list[list[str]]) -> dict[str, dict]:
+    d: dict[str, dict] = {"FN": {}, "FNDA": {}, "DA": {}, "BRDA": {}}
+    for regel in (r for record in records for r in record):
+        sleutel, _, waarde = regel.partition(":")
+        if sleutel == "FN":
+            lijn, _, functie = waarde.partition(",")
+            d["FN"][functie] = lijn
+        elif sleutel == "FNDA":
+            n, _, functie = waarde.partition(",")
+            d["FNDA"][functie] = d["FNDA"].get(functie, 0) + int(n)
+        elif sleutel == "DA":
+            lijn, n = waarde.split(",")[:2]
+            d["DA"][int(lijn)] = d["DA"].get(int(lijn), 0) + int(n)
+        elif sleutel == "BRDA":
+            lijn, blok, tak, n = waarde.split(",")
+            oud = d["BRDA"].get((int(lijn), blok, tak), "-")
+            d["BRDA"][(int(lijn), blok, tak)] = n if oud == "-" else (oud if n == "-" else str(int(oud) + int(n)))
+    return d
+
+
+def voeg_lcov_samen(teksten: list[str]) -> str:
+    """LCOV-rapporten samen tot één record per bestand: de som van de treffers per regel, per tak en per functie.
+    De shards van de browserregressie meten dezelfde componenten; Sonar telt dubbele records niet betrouwbaar op.
+
+    Een record zonder één geraakte regel valt weg als een ander rapport hetzelfde bestand wél raakte: vitest meldt elk
+    component dat het nooit laadde met al zijn regels op 0, en telt regels anders dan de browsermeting. Die spookregels
+    zouden een gemeten component weer omlaag trekken."""
     uit = []
-    for pad, d in bestanden.items():
+    for pad, records in _lcov_records(teksten).items():
+        if any(map(_geraakt, records)):
+            records = [r for r in records if _geraakt(r)]
+        d = _tel_op(records)
         uit += ["TN:", f"SF:{pad}"]
         uit += [f"FN:{lijn},{f}" for f, lijn in d["FN"].items()]
         uit += [f"FNDA:{n},{f}" for f, n in d["FNDA"].items()]

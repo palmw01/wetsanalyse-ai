@@ -207,6 +207,16 @@ def test_lcov_samenvoegen_telt_per_bestand_en_regel_op():
     assert "BRDA:1,0,0,2" in sonar_dekking.voeg_lcov_samen(["SF:x\nBRDA:1,0,0,1\n", "SF:x\nBRDA:1,0,0,1\n"])
 
 
+def test_een_nooit_geladen_bestand_trekt_een_gemeten_bestand_niet_omlaag():
+    """vitest meldt een component dat het nooit laadde met al zijn regels op 0 (ook regels die de browser geen code
+    vindt); de browserregressie raakte het wel. Dan telt alleen de meting die het bestand raakte."""
+    vitest = "SF:/r/K.tsx\nDA:1,0\nDA:2,0\nDA:3,0\nend_of_record\nSF:/r/L.tsx\nDA:1,0\nend_of_record\n"
+    browser = "SF:/r/K.tsx\nDA:2,1\nDA:3,0\nend_of_record\n"
+    k, l_ = sonar_dekking.voeg_lcov_samen([vitest, browser]).split("end_of_record\n")[:2]
+    assert re.findall(r"^DA:.*$", k, re.M) == ["DA:2,1", "DA:3,0"]
+    assert re.findall(r"^DA:.*$", l_, re.M) == ["DA:1,0"], "nergens geraakt: dan blijft het record staan"
+
+
 def test_de_frontend_neemt_de_shards_van_de_browserregressie_mee(tmp_path, monkeypatch):
     monkeypatch.setattr(sonar_dekking, "WORTEL", WORTEL_CI)
     (tmp_path / "frontend").mkdir()
