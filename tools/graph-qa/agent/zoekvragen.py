@@ -116,47 +116,49 @@ def _sleutel(gebeurtenis: str) -> str:
     return _stamdeel(woorden[0]) if woorden else gebeurtenis.casefold()
 
 
-def gebeurtenis_opties(graph: GraphPort, *, regelingen: list[str], dossier: dict[str, Any],
-                       limit: int = MAX_OPTIES) -> list[dict[str, Any]]:
-    """De gebeurtenissen waar het werkgebied over kan gaan, in volgorde: eerst wat het dossier letterlijk noemt,
-    dan op het gewicht van de dossiertermen onder hun koppen. Elke optie draagt haar koppen als bewijs. Leeg als
-    er geen regeling of geen dossiertekst is, of als de graaf hapert (dan typt de analist haar zelf)."""
-    tekst = _dossiertekst(dossier)
-    # Elk woord met het gewicht van het zwaarste veld waarin het staat; de zwaarste woorden eerst, tot `MAX_TERMEN`.
+def _weging(dossier: dict[str, Any]) -> dict[str, float]:
+    """Elk woord met het gewicht van het zwaarste veld waarin het staat."""
     weging: dict[str, float] = {}
     for veld, g in VELDGEWICHT.items():
         for w in zoektermen(str(dossier.get(veld) or "")):
             if w not in METHODEWOORDEN and w not in LEGE_WOORDEN:
                 weging[w] = max(weging.get(w, 0.0), g)
-    termen = sorted(weging, key=lambda w: -weging[w])[:MAX_TERMEN]
-    bereik = [r for r in dict.fromkeys(regelingen) if r]
-    if not termen or not bereik:
-        return []
-    try:
-        treffers: dict[str, set[str]] = {}          # artikel of divisie → de dossiertermen die het raakt
-        for bwb in bereik:
-            for term in termen:
-                for r in _rijen(graph, queries.fts("tekst:" + queries._lucene_term(term), limit=MAX_TREFFERS,
-                                                   bwb_id=bwb)):
-                    if r.get("bwbId") and r["bwbId"] != bwb:
-                        continue
-                    if (b := _bepaling_van(r["node"], r.get("soort", ""))) and queries.is_bron_iri(b):
-                        treffers.setdefault(b, set()).add(term)
-        koppen: dict[str, tuple[str, set[str]]] = {}  # deel → (label, de termen eronder)
-        eronder: dict[str, set[str]] = {}             # deel → de bepalingen met een treffer eronder
-        bepalingen = sorted(treffers)
-        for i in range(0, len(bepalingen), PER_QUERY):
-            for r in _rijen(graph, queries.plaats_in_opbouw(bepalingen[i:i + PER_QUERY])):
-                if not r.get("label") or not _kop_telt(r["deel"], r.get("soort", "")):
+    return weging
+
+
+def _treffers(graph: GraphPort, bereik: list[str], termen: list[str]) -> dict[str, set[str]]:
+    """Artikel of divisie → de dossiertermen die het raakt, per regeling uit de index."""
+    treffers: dict[str, set[str]] = {}
+    for bwb in bereik:
+        for term in termen:
+            for r in _rijen(graph, queries.fts("tekst:" + queries._lucene_term(term), limit=MAX_TREFFERS,
+                                               bwb_id=bwb)):
+                if r.get("bwbId") and r["bwbId"] != bwb:
                     continue
-                label, onder = koppen.setdefault(r["deel"], (r["label"], set()))
-                onder |= treffers.get(r["bepaling"], set())
-                eronder.setdefault(r["deel"], set()).add(r["bepaling"])
-    except Exception:  # noqa: BLE001 – zonder voorstel typt de analist de gebeurtenis zelf
-        logger.warning("gebeurtenissen voorstellen faalde", extra={"categorie": "technisch"}, exc_info=True)
-        return []
-    if not koppen:
-        return []
+                if (b := _bepaling_van(r["node"], r.get("soort", ""))) and queries.is_bron_iri(b):
+                    treffers.setdefault(b, set()).add(term)
+    return treffers
+
+
+def _koppen_met_termen(graph: GraphPort, treffers: dict[str, set[str]]
+                       ) -> tuple[dict[str, tuple[str, set[str]]], dict[str, set[str]]]:
+    """Deel → (label, de termen eronder), en deel → de bepalingen met een treffer eronder."""
+    koppen: dict[str, tuple[str, set[str]]] = {}
+    eronder: dict[str, set[str]] = {}
+    bepalingen = sorted(treffers)
+    for i in range(0, len(bepalingen), PER_QUERY):
+        for r in _rijen(graph, queries.plaats_in_opbouw(bepalingen[i:i + PER_QUERY])):
+            if not r.get("label") or not _kop_telt(r["deel"], r.get("soort", "")):
+                continue
+            label, onder = koppen.setdefault(r["deel"], (r["label"], set()))
+            onder |= treffers.get(r["bepaling"], set())
+            eronder.setdefault(r["deel"], set()).add(r["bepaling"])
+    return koppen, eronder
+
+
+def _opties_uit_koppen(graph: GraphPort, koppen: dict[str, tuple[str, set[str]]], termen: list[str],
+                       weging: dict[str, float]) -> dict[str, dict[str, Any]]:
+    """Per gebeurtenis uit de koppen: haar score (het gewicht van de dossiertermen eronder), termen en koppen."""
     df = {t: sum(t in onder for _, onder in koppen.values()) for t in termen}
     n = len(koppen)
     namen = _regelingnamen(graph, [bwb_van(d) for d in koppen])
@@ -170,12 +172,14 @@ def gebeurtenis_opties(graph: GraphPort, *, regelingen: list[str], dossier: dict
             o["score"] += gewicht
             o["termen"] |= onder
             o["koppen"].append((gewicht, f"{label} ({namen.get(bwb_van(deel), bwb_van(deel))})"))
-    for o in opties.values():
-        o["genoemd"] = genoemd_in(o["gebeurtenis"], tekst)
-    # Een voorwerp als gebeurtenis ("bankrekening"): staat het woord in geen kop, dan gaan de handelingen voor waaronder
-    # de bepalingen met dat woord vallen, op hoeveel van die bepalingen eronder staan ("Uitbetaling aan
-    # belastingschuldige"). De wet ordent zich naar handelingen, niet naar voorwerpen.
-    gekozen = " ".join(str(dossier.get("gebeurtenis") or "").split())
+    return opties
+
+
+def _rond_voorwerp(gekozen: str, opties: dict[str, dict[str, Any]], koppen: dict[str, tuple[str, set[str]]],
+                   eronder: dict[str, set[str]], treffers: dict[str, set[str]]) -> dict[str, int]:
+    """Een voorwerp als gebeurtenis ("bankrekening"): staat het woord in geen kop, dan gaan de handelingen voor
+    waaronder de bepalingen met dat woord vallen, op hoeveel van die bepalingen eronder staan ("Uitbetaling aan
+    belastingschuldige"). De wet ordent zich naar handelingen, niet naar voorwerpen."""
     rond: dict[str, int] = {}
     if gekozen and _sleutel(gekozen) not in opties and (gw := zoektermen(gekozen)):
         for deel, (label, onder) in koppen.items():
@@ -183,6 +187,34 @@ def gebeurtenis_opties(graph: GraphPort, *, regelingen: list[str], dossier: dict
                 n_voorwerp = sum(1 for b in eronder.get(deel, ()) if gw[0] in treffers.get(b, ()))
                 for g in kop_gebeurtenissen(label):
                     rond[_sleutel(g)] = rond.get(_sleutel(g), 0) + n_voorwerp
+    return rond
+
+
+def gebeurtenis_opties(graph: GraphPort, *, regelingen: list[str], dossier: dict[str, Any],
+                       limit: int = MAX_OPTIES) -> list[dict[str, Any]]:
+    """De gebeurtenissen waar het werkgebied over kan gaan, in volgorde: eerst wat het dossier letterlijk noemt,
+    dan op het gewicht van de dossiertermen onder hun koppen. Elke optie draagt haar koppen als bewijs. Leeg als
+    er geen regeling of geen dossiertekst is, of als de graaf hapert (dan typt de analist haar zelf)."""
+    tekst = _dossiertekst(dossier)
+    # Elk woord met het gewicht van het zwaarste veld waarin het staat; de zwaarste woorden eerst, tot `MAX_TERMEN`.
+    weging = _weging(dossier)
+    termen = sorted(weging, key=lambda w: -weging[w])[:MAX_TERMEN]
+    bereik = [r for r in dict.fromkeys(regelingen) if r]
+    if not termen or not bereik:
+        return []
+    try:
+        treffers = _treffers(graph, bereik, termen)
+        koppen, eronder = _koppen_met_termen(graph, treffers)
+    except Exception:  # noqa: BLE001 – zonder voorstel typt de analist de gebeurtenis zelf
+        logger.warning("gebeurtenissen voorstellen faalde", extra={"categorie": "technisch"}, exc_info=True)
+        return []
+    if not koppen:
+        return []
+    opties = _opties_uit_koppen(graph, koppen, termen, weging)
+    for o in opties.values():
+        o["genoemd"] = genoemd_in(o["gebeurtenis"], tekst)
+    gekozen = " ".join(str(dossier.get("gebeurtenis") or "").split())
+    rond = _rond_voorwerp(gekozen, opties, koppen, eronder, treffers)
     for sleutel, o in opties.items():
         o["rond_voorwerp"] = rond.get(sleutel, 0)
     volgorde = sorted(opties.values(), key=lambda o: (not o["genoemd"], -o["rond_voorwerp"], -o["score"], o["gebeurtenis"]))

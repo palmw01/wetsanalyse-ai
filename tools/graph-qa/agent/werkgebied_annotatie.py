@@ -271,6 +271,50 @@ def binnen_aandeel(aandeel: int, verbruikt: list[int], per_bepaling: int | None,
     return toegestaan
 
 
+def _doelen(wv: dict[str, Any], iris: list[str]) -> list[dict[str, Any]]:
+    """De bepalingen van de reeks met hun label. Het label via `bepaling_label`: in een werkgebied staat een bepaling
+    niet onder haar artikel, dus "Onderdeel –" zegt daar niets ("Artikel 25.3a.1, 1e streepje")."""
+    per_iri = {e["bron_iri"]: e for e in wv.get("eenheden") or []}
+    return [{"bron_iri": i, "label": ", ".join(x for x in (per_iri.get(i, {}).get("regeling"),
+                                                            bepaling_label(i, per_iri.get(i, {}).get("label") or "")) if x) or i}
+            for i in iris]
+
+
+def _ouder(wv: dict[str, Any], werkgebied_id: str, deelvraag_id: str, naam: str) -> dict[str, str]:
+    """De ouder van de reeks: het werkgebied, één deelvraag of de deelvragen samen."""
+    if not _deelvragen(wv):
+        return {"bron_iri": f"urn:wa:werkgebied:{werkgebied_id}", "label": f"werkgebied {naam}"}
+    if deelvraag_id:
+        dv = (wv.get("deelvragen") or [{}])[0]
+        return {"bron_iri": f"urn:wa:werkgebied:{werkgebied_id}:deelvraag:{deelvraag_id}",
+                "label": f"deelvraag {str(dv.get('vraag') or '')[:80]}".strip()}
+    return {"bron_iri": f"urn:wa:werkgebied:{werkgebied_id}:deelvragen", "label": f"deelvragen van {naam}"}
+
+
+def _budget(request: Any, wv: dict[str, Any], verbruikt: list[int],
+            budget_toegestaan: Callable[[], Awaitable[bool]] | None, *, settings,
+            user_id: str) -> Callable[[], Awaitable[bool]] | None:
+    """De budgetpoort tussen twee bepalingen: die van de api, en met een budgetaandeel (ADR-012) ook dat aandeel."""
+    if budget_toegestaan is None and settings.legt_zelf_vast and user_id:
+        budget_toegestaan = budget_poort(settings, user_id)
+    aandeel = getattr(request, "budget_aandeel", None)
+    if aandeel:
+        budget_toegestaan = binnen_aandeel(aandeel, verbruikt, (wv.get("schatting") or {}).get("per_bepaling"),
+                                           budget_toegestaan)
+    return budget_toegestaan
+
+
+def _houd_bij(ev: dict[str, Any], verbruikt: list[int], uitkomsten: dict[str, str]) -> dict[str, Any] | None:
+    """Eén event van de reeks bijhouden: het verbruik, de uitkomst per bepaling; het eind-event van de reeks terug."""
+    if ev["type"] == "meting":
+        verbruikt[0] += sum(int(ev.get(k) or 0) for k in ("invoer", "uitvoer", "cache_lees", "cache_schrijf"))
+    if ev["type"] == "onderdeel" and ev.get("fase") == "eind":
+        uitkomsten[ev["bron_iri"]] = ev.get("uitkomst", "")
+    elif ev["type"] == "reeks" and ev.get("fase") == "eind":
+        return ev
+    return None
+
+
 async def werkgebied_annotatie_beurt(
     request: Any,
     run: Any,
@@ -343,27 +387,10 @@ async def werkgebied_annotatie_beurt(
 
         yield stap("Lex", f"annoteert {len(doelen_aantal := te[:PLAFOND])} {_bepalingen(len(doelen_aantal))}, elk in een "
                           "eigen bericht")
-        per_iri = {e["bron_iri"]: e for e in wv.get("eenheden") or []}
-        # Het label via `bepaling_label`: in een werkgebied staat een bepaling niet onder haar artikel, dus "Onderdeel –"
-        # zegt daar niets ("Artikel 25.3a.1, 1e streepje").
-        doelen = [{"bron_iri": i, "label": ", ".join(x for x in (per_iri.get(i, {}).get("regeling"),
-                                                                  bepaling_label(i, per_iri.get(i, {}).get("label") or "")) if x) or i}
-                  for i in te[:PLAFOND]]
-        if not _deelvragen(wv):
-            ouder = {"bron_iri": f"urn:wa:werkgebied:{werkgebied_id}", "label": f"werkgebied {naam}"}
-        elif deelvraag_id:
-            dv = (wv.get("deelvragen") or [{}])[0]
-            ouder = {"bron_iri": f"urn:wa:werkgebied:{werkgebied_id}:deelvraag:{deelvraag_id}",
-                     "label": f"deelvraag {str(dv.get('vraag') or '')[:80]}".strip()}
-        else:
-            ouder = {"bron_iri": f"urn:wa:werkgebied:{werkgebied_id}:deelvragen", "label": f"deelvragen van {naam}"}
-        if budget_toegestaan is None and settings.legt_zelf_vast and user_id:
-            budget_toegestaan = budget_poort(settings, user_id)
+        doelen = _doelen(wv, te[:PLAFOND])
+        ouder = _ouder(wv, werkgebied_id, deelvraag_id, naam)
         verbruikt = [0]
-        aandeel = getattr(request, "budget_aandeel", None)
-        if aandeel:
-            budget_toegestaan = binnen_aandeel(aandeel, verbruikt, (wv.get("schatting") or {}).get("per_bepaling"),
-                                               budget_toegestaan)
+        budget_toegestaan = _budget(request, wv, verbruikt, budget_toegestaan, settings=settings, user_id=user_id)
         beurt = beurt_fabriek(run, gesprek_id=request.conversation_id, hergebruik="auto", totaal=len(doelen),
                               ouder=ouder["label"], settings=settings, user_id=user_id,
                               graph=graph, llm=llm, annotaties=annotaties)
@@ -374,12 +401,7 @@ async def werkgebied_annotatie_beurt(
                                      stop_gevraagd=stop, budget_toegestaan=budget_toegestaan):
             if ev["type"] == "done":
                 continue
-            if ev["type"] == "meting":
-                verbruikt[0] += sum(int(ev.get(k) or 0) for k in ("invoer", "uitvoer", "cache_lees", "cache_schrijf"))
-            if ev["type"] == "onderdeel" and ev.get("fase") == "eind":
-                uitkomsten[ev["bron_iri"]] = ev.get("uitkomst", "")
-            elif ev["type"] == "reeks" and ev.get("fase") == "eind":
-                eind = ev
+            eind = _houd_bij(ev, verbruikt, uitkomsten) or eind
             yield ev
         yield stap("Klaar", slotregel(uitkomsten, eind))
         async for ev in leg_vast(samenvatting(naam, uitkomsten, eind, max(0, len(te) - PLAFOND), wv)):

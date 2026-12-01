@@ -58,6 +58,16 @@ def _anthropic(settings: Settings) -> Any:
     return AnthropicLLM(settings)
 
 
+async def _budget_op(settings: Settings, user_id: str,
+                     budget_toegestaan: Callable[[], Awaitable[bool]] | None) -> bool:
+    """Is het tokenbudget op? Zonder eigen poort die van de api, als graph-qa zelf vastlegt."""
+    from .verbruik import budget_poort
+
+    if budget_toegestaan is None and settings.legt_zelf_vast and user_id:
+        budget_toegestaan = budget_poort(settings, user_id)
+    return budget_toegestaan is not None and not await budget_toegestaan()
+
+
 async def bronnen_stroom(werkgebied_id: str, api_run_id: str, run: Any, *, settings: Settings, user_id: str,
                          graph: GraphPort | None = None, methoden: tuple[str, ...] | None = None,
                          maak_llm: Callable[[Any], Any] | None = None,
@@ -66,7 +76,7 @@ async def bronnen_stroom(werkgebied_id: str, api_run_id: str, run: Any, *, setti
     """`graph`, `maak_llm` en `budget_toegestaan` zijn er voor tests. Zonder `maak_llm` maakt de dienst zelf een model,
     alleen als het profiel `model_kiest` heeft en graph-qa zelf vastlegt (dan is er een api om te boeken)."""
     from .deelvraag_zoeken import STANDAARD_PROFIEL
-    from .verbruik import boek, budget_poort
+    from .verbruik import boek
 
     api = WetsanalyseApi(settings, user_id)
     eigen_graaf = graph is None
@@ -88,9 +98,7 @@ async def bronnen_stroom(werkgebied_id: str, api_run_id: str, run: Any, *, setti
             return
 
         if STANDAARD_PROFIEL.model_kiest and invoer.get("deelvragen") and (maak_llm is not None or (settings.legt_zelf_vast and user_id)):
-            if budget_toegestaan is None and settings.legt_zelf_vast and user_id:
-                budget_toegestaan = budget_poort(settings, user_id)
-            if budget_toegestaan is not None and not await budget_toegestaan():
+            if await _budget_op(settings, user_id, budget_toegestaan):
                 await _mislukt(api, werkgebied_id, api_run_id, "Het tokenbudget is op.")
                 yield {"type": "error", "message": "Je tokenbudget voor deze periode is op.", "soort": "budget"}
                 return

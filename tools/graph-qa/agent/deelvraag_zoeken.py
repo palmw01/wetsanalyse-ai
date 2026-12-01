@@ -662,6 +662,31 @@ def om_de_beurt_sterk(kandidaten: list[dict[str, Any]], score: dict[str, float],
             + [k for k in kandidaten if k["bwb_id"] not in sterk])
 
 
+def _geraakte_termen(kandidaten: list[dict[str, Any]], termen: list[str], dossiertermen: list[str],
+                     profiel: Zoekprofiel) -> None:
+    """Per kandidaat de deelvraagtermen (`dv`) en dossiertermen (`dos`) die ze raakt, in tekst of index; de kop
+    volgt later."""
+    for k in kandidaten:
+        alles = " ".join(k["teksten"])
+        tekst_termen = _raakt(termen, alles, profiel.samenstelling, profiel.stam_heel)
+        k["dv"] = [w for w in termen if w in tekst_termen or w in k["index_termen"]]
+        k["dos"] = _raakt(dossiertermen, alles, profiel.samenstelling, profiel.stam_heel)
+        k["dos"] += [w for w in k["dossier_index"] if w not in k["dos"]]
+        k["kop"] = ""
+
+
+def _scheid_buiten(kandidaten: list[dict[str, Any]], buiten: list[str]
+                   ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Binnen en buiten, in de gegeven volgorde: buiten is wat meer raakt aan wat de analist buiten het werkgebied
+    liet dan aan de deelvraag."""
+    binnen_, buiten_ = [], []
+    for k in kandidaten:
+        waar = f"{k['kop']} {' '.join(k['teksten'])}".casefold()
+        weg = uitsluiting_gewicht(buiten, waar) > len(k["dv"])
+        (buiten_ if weg else binnen_).append({**k, "buiten": weg})
+    return binnen_, buiten_
+
+
 def bepaling_opties(graph: GraphPort, *, regelingen: list[str], deelvraag: str | None, dossier: dict[str, Any],
                     buiten: list[str], limit: int = MAX_PER_DEELVRAAG,
                     profiel: Zoekprofiel = STANDAARD_PROFIEL, met_tekst: bool = False,
@@ -698,13 +723,7 @@ def bepaling_opties(graph: GraphPort, *, regelingen: list[str], deelvraag: str |
 
     # Een artikel waarvan een lid geraakt is, is als artikel dubbelop: de analist kiest het lid.
     kandidaten = [k for iri, k in gevonden.items() if iri not in geraakte_artikelen]
-    for k in kandidaten:
-        alles = " ".join(k["teksten"])
-        tekst_termen = _raakt(termen, alles, profiel.samenstelling, profiel.stam_heel)
-        k["dv"] = [w for w in termen if w in tekst_termen or w in k["index_termen"]]
-        k["dos"] = _raakt(dossiertermen, alles, profiel.samenstelling, profiel.stam_heel)
-        k["dos"] += [w for w in k["dossier_index"] if w not in k["dos"]]
-        k["kop"] = ""
+    _geraakte_termen(kandidaten, termen, dossiertermen, profiel)
 
     # De kop van het omvattende deel: voor elke kandidaat, of (F3f) alleen voor de voorlopige top.
     voor_kop = kandidaten if profiel.kop_overal else \
@@ -743,11 +762,7 @@ def bepaling_opties(graph: GraphPort, *, regelingen: list[str], deelvraag: str |
         def volgorde(k: dict[str, Any]) -> tuple:
             return (-len(k["dv"]), -len(k["dos"]), -bool(k["kop_termen"]), regeling(k), padsleutel(k["iri"]))
 
-    binnen_, buiten_ = [], []
-    for k in sorted(kandidaten, key=volgorde):
-        waar = f"{k['kop']} {' '.join(k['teksten'])}".casefold()
-        weg = uitsluiting_gewicht(buiten, waar) > len(k["dv"])
-        (buiten_ if weg else binnen_).append({**k, "buiten": weg})
+    binnen_, buiten_ = _scheid_buiten(sorted(kandidaten, key=volgorde), buiten)
     # Bij een deelvraag moet een bepaling de deelvraag zelf raken; dossiertermen rangschikken alleen. Anders
     # vulde het dossier elk kaartje tot het maximum, en kreeg elke deelvraag dezelfde bepalingen (spoor K).
     # Een treffer van de similarity-index is op de deelvraag zelf gevonden, ook zonder haar woorden: dat is
