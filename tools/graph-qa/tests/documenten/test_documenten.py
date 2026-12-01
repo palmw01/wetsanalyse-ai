@@ -289,6 +289,23 @@ def test_een_citaat_uit_een_document_zonder_vindplaats_lijkt_wettekst_en_is_onge
     assert check_grounding(f'De notitie (doc:{DOC}) zegt: "{CITAAT}".', _trace()).niveau == "gegrond"
 
 
+def test_een_citaat_in_de_alinea_na_de_vindplaats_hoort_bij_die_pagina() -> None:
+    """Nameting acceptatie 2 dec 2026: "Paragraaf 6 zegt (doc:…:p3):" en het citaat in de alinea eronder werd afgekeurd,
+    en de bron kreeg geen plek. Een alinea zonder eigen vindplaats hoort bij de alinea ervoor; een alinea die een artikel
+    noemt, gaat over de wet."""
+    from agent.documenten import alineas_met_document, passages
+
+    antwoord = f'De notitie zegt (doc:{DOC}:p2):\n\n"{CITAAT}"\n\nDaarmee is het beleid helder.'
+    r = check_grounding(antwoord, _trace())
+    assert r.niveau == "gegrond" and not r.niet_letterlijk
+    start, eind = passages(antwoord, [CITAAT], _trace())[doc_id(DOC, 2)]
+    assert P2[start:eind] == CITAAT
+    als_wet = f'De notitie (doc:{DOC}:p2) gaat over uitstel.\n\nArtikel 25 bepaalt: "{CITAAT}".'
+    assert check_grounding(als_wet, _trace()).niet_letterlijk == [CITAAT]
+    assert [bool(d) for _, d in alineas_met_document(f"Zie doc:{DOC}:p2.\n\n- lijst\n\nArtikel 9 zegt iets.\n\nNog iets.")] \
+        == [True, True, False, False]
+
+
 def test_een_vreemd_document_id_in_het_antwoord_is_ongegrond() -> None:
     r = check_grounding(f'Zie doc:{VREEMD}:p1 en "{CITAAT}" (doc:{DOC}:p2).', _trace())
     assert r.niveau == "ongegrond" and r.unsupported == [doc_id(VREEMD, 1)]
@@ -446,6 +463,26 @@ def test_de_beurt_leest_het_document_en_noemt_de_pagina_als_bron() -> None:
     assert grounding["grounded"] is True
     uitvoer = [e for e in events if e["type"] == "tool_execution" and e.get("phase") == "end"]
     assert uitvoer[0]["actie"] == "document_lezen" and uitvoer[0]["status"] == "ok"
+
+
+def test_met_een_bron_naast_de_wet_aan_gaat_een_eigen_document_niet_naar_het_sjabloon() -> None:
+    """Nameting acceptatie 2 dec 2026: met een connector aan zei AFRONDEN_EXTERN "rond af met een sjabloon", en dat ging
+    voor de regel over eigen documenten. Met bijlagen staat er nu een regel achter; zonder bijlage is het verzoek gelijk."""
+    from agent.documenten import AFRONDEN_DOCUMENT
+    from agent.nodes.antwoord import AFRONDEN_EXTERN
+
+    kop = AFRONDEN_EXTERN.split(":")[0].strip()
+    met = _antwoord_llm()
+    _run(answer_stream("Wat zegt mijn notitie?", "g-ext", llm=met, graph=FakeGraph(result=""),
+                       settings=make_settings(documenten=True, connector_kamerstukken=True), user_id="u1",
+                       documenten=FakeDocumenten()))
+    assert kop in met.prompts[0] and AFRONDEN_DOCUMENT.strip() in met.prompts[0]
+    assert met.prompts[0].index(kop) < met.prompts[0].index(AFRONDEN_DOCUMENT.strip())
+    zonder = _antwoord_llm()
+    _run(answer_stream("Wat zegt artikel 9?", "g-ext2", llm=zonder, graph=FakeGraph(result=""),
+                       settings=make_settings(documenten=True, connector_kamerstukken=True), user_id="u1",
+                       documenten=FakeDocumenten(bijlagen=())))
+    assert AFRONDEN_DOCUMENT.strip() not in zonder.prompts[0]
 
 
 def test_het_voorvoegsel_is_byte_gelijk_met_en_zonder_bijlage() -> None:

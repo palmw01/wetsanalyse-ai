@@ -575,6 +575,21 @@ in dezelfde PR:
   gebruiker 1 dec 2026: zo'n feit draagt alleen een alinea die het document als vindplaats noemt
   (`grounding._feiten_met_documenten`); elders toetst de controle tegen de trace zonder documenten.
 
+**Nameting op acceptatie (2 dec 2026)**, na de uitrol van #2016, onder het eigen account en in de browser. Werkt: de
+titel uit de metadata (B6), de voetregel gemaskeerd (B5), een PDF van 401 pagina's meteen geweigerd, de vindplaats in de
+tekst als "titel, p. 3" (B3) en het label zonder dubbele pagina (B7), de passage gemarkeerd in de paginatekst en op het
+origineel (B4, na herladen), en de tabelvraag zonder geweigerde sjabloonronde (B2: 30 s in plaats van 68 s). Gevonden en
+opgelost:
+
+- een citaat in de alinea ná de vindplaats ("Paragraaf 6 zegt (doc:…:p3):" en dan het citaat) werd afgekeurd en de
+  bron kreeg geen plek; een termijn in een opsomming na zo'n alinea werd een bewering. Eén regel voor citaten, plek en
+  feiten (`documenten.alineas_met_document`): een alinea zonder eigen vindplaats hoort bij de alinea ervoor, een alinea
+  die een artikel, regeling of BWB-id noemt, gaat over de wet;
+- "EUR 50.000" telde niet als bedrag (`hoeveelheden`, voor elke bron);
+- de bron uit de stroom verloor `start`/`eind` (`parseBronnen`), dus live markeerde het venster niets;
+- bij de zoekvraag in het jaarverslag probeerde het model toch `antwoord_extern`: met een connector aan zegt
+  AFRONDEN_EXTERN dat het sjabloon voorgaat. Met bijlagen staat er nu `AFRONDEN_DOCUMENT` achter.
+
 Niet opgelost, want fase 4: na verwijderen staat de tekst nog in het eerdere antwoord van het gesprek (D8.2). Opgemerkt
 en gelaten: bij een klein document zoekt het model soms eerst in plaats van het helemaal te lezen (één ronde), en een
 citaat uit een gemaskeerde kopregel telt als gegrond (dat is letterlijke tekst).
