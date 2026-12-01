@@ -1,0 +1,748 @@
+"""Eigen documenten (ADR-019, fase 1): uploaden, controleren, extraheren, zoeken, verwijderen en bewaren.
+
+Alle SQL van het domein staat hier (stijl C: de store gooit de HTTP-fouten in de transactie). Wat vastligt:
+
+- **Privé per gebruiker** (K3). Elke lees- en schrijfactie van een gebruiker gaat via `_eigen`: een document van een
+  ander is een 404, geen 403 (D9). De beheerder ziet alleen metadata (K9) en kan verwijderen.
+- **De paginatekst is canoniek** (D4, D5): de tekst uit `documenten_extractie` per pagina met haar `teksthash`
+  (`bronmodel.tekst_hash`). Een chunk is alleen een span daarin; kop- en voetregels zijn gemaskeerd, niet weggeknipt.
+- **De controle** (D6): grootte en type op inhoud vóór er een document is (een weigering staat in de audit, zonder
+  document-id); dubbel (hetzelfde `sha256` van dezelfde eigenaar) geeft het bestaande document; versleuteld, zonder
+  tekstlaag of te veel pagina's weigert de verwerking. Een virusscan is er nog niet (`virusscan: overgeslagen`): die is
+  verplicht vóór productie (K6, fase 4), tot dan staat alles achter de proefvlag `DOCUMENTEN`.
+- **De extractie draait in een eigen proces** (`_extraheer_in_proces`), met een tijdgrens.
+- **Verwijderen is echt verwijderen** (D8): bytes, pagina's, chunks en gebruik gaan weg in één transactie; in
+  `documenten` blijft een grafsteen met status `verwijderd`, hash en metadata. Een geweigerd document houdt ook geen
+  inhoud.
+- **De audit groeit alleen aan** en draagt geen inhoud: geen UPDATE of DELETE op `document_audit` in deze module.
+- **De bewaartermijn** (K7): elk gebruik zet `verloopt_op` op nu plus `bewaardagen`; `ruim_op` verwijdert wat verlopen
+  is (actie `verlopen`) en weigert een verwerking die bleef hangen.
+"""
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+import logging
+import re
+import subprocess
+import sys
+import uuid
+from datetime import timedelta
+from pathlib import Path
+from typing import Any
+
+from bronmodel import tekst_hash
+from fastapi import HTTPException
+from sqlalchemy import bindparam, delete, func, insert, select, text, update
+from sqlalchemy.exc import IntegrityError
+
+from . import db
+from . import documenten_extractie as extractie
+
+logger = logging.getLogger("wetsanalyse.documenten")
+
+#: De limieten en de bewaartermijn zonder rij in `documenten_beleid` (K4, K7). De beheerder zet ze.
+BELEID: dict[str, int] = {
+    "max_mb": 20,
+    "max_paginas": 300,
+    "max_per_gesprek": 10,
+    "max_per_gebruiker": 50,
+    "max_mb_per_gebruiker": 500,
+    "bewaardagen": 90,
+}
+#: Bovengrenzen voor wat een beheerder kan zetten: de api en de Flexible Server dragen niet meer.
+BELEID_MAX: dict[str, int] = {
+    "max_mb": 50, "max_paginas": 1000, "max_per_gesprek": 50, "max_per_gebruiker": 500,
+    "max_mb_per_gebruiker": 5000, "bewaardagen": 365,
+}
+
+#: Een document dat meetelt (in de limieten, voor dubbel, in gebruik).
+ACTIEF = ("ontvangen", "controle", "verwerken", "klaar")
+MIMETYPE = "application/pdf"
+#: Een ruwe schatting voor *"±18k tokens als Lex het helemaal leest"* (D7): Nederlandse tekst, ±4 tekens per token.
+TEKENS_PER_TOKEN = 4
+#: Een chunk is hoogstens zoveel tekens (±400 tokens, D3), op een alinea- of regelgrens als dat kan.
+CHUNK_TEKENS = 1600
+#: Een pagina met minder niet-witruimtetekens heeft geen tekstlaag.
+MIN_TEKENS_PAGINA = 10
+#: Een kop- of voetregel komt op minstens dit deel van de pagina's terug (en op minstens drie).
+KOPREGEL_DEEL = 0.6
+#: Hoeveel pagina's één leesverzoek hoogstens geeft; het tokenbudget per beurt is van graph-qa (D7).
+MAX_PAGINAS_PER_VERZOEK = 50
+MAX_ZOEKTREFFERS = 50
+
+WEIGERREDENEN = {
+    "versleuteld": "Deze PDF is versleuteld. Lex leest alleen PDF's zonder wachtwoord of beveiliging.",
+    "onleesbaar": "Dit bestand kon niet als PDF gelezen worden.",
+    "tijd": "Het lezen van dit bestand duurde te lang.",
+    "scan": "Dit lijkt een scan; Lex leest alleen PDF's met tekst.",
+    "onderbroken": "De verwerking is onderbroken. Upload het document opnieuw.",
+    "mislukt": "De verwerking is mislukt. Upload het document opnieuw.",
+}
+
+_SCRIPT = Path(extractie.__file__).resolve()
+
+
+def _fout(http: int, melding: str, /, **extra: Any) -> HTTPException:
+    return HTTPException(http, {"melding": melding, **extra})
+
+
+def _tijd(waarde) -> str | None:
+    return db.aware(waarde).isoformat() if waarde else None
+
+
+def _document(r, *, gesprekken: list[str] | None = None) -> dict[str, Any]:
+    """De metadata van een document, nooit de inhoud. Dit is ook wat de beheerder ziet (K9)."""
+    uit = {
+        "id": r["id"], "scope": r["scope"], "eigenaar": r["eigenaar"], "titel": r["titel"],
+        "bestandsnaam": r["bestandsnaam"], "mimetype": r["mimetype"], "grootte": r["grootte"], "sha256": r["sha256"],
+        "paginas": r["paginas"], "tokens_geschat": r["tokens_geschat"], "status": r["status"],
+        "weigerreden": r["weigerreden"] or None, "extractor_versie": r["extractor_versie"] or None,
+        "virusscan": r["virusscan"] or None,
+        "geupload_op": _tijd(r["geupload_op"]), "bijgewerkt_op": _tijd(r["bijgewerkt_op"]),
+        "laatst_gebruikt_op": _tijd(r["laatst_gebruikt_op"]), "verloopt_op": _tijd(r["verloopt_op"]),
+        "verwijderd_op": _tijd(r["verwijderd_op"]), "verwijderd_door": r["verwijderd_door"] or None,
+    }
+    if gesprekken is not None:
+        uit["gesprekken"] = gesprekken
+        uit["in_gebruik"] = len(gesprekken)
+    return uit
+
+
+async def _audit(conn, actie: str, actor: str, rol: str, *, document_id: str = "", eigenaar: str = "",
+                 reden: str = "", **details: Any) -> None:
+    await conn.execute(insert(db.document_audit).values(
+        document_id=document_id, eigenaar=eigenaar, actie=actie, actor=actor, rol=rol, reden=reden,
+        details=details, tijdstip=db.utcnow()))
+
+
+async def _slot_eigenaar(conn, eigenaar: str) -> None:
+    """Uploads van één eigenaar na elkaar, zodat de limieten ook tussen replica's kloppen."""
+    if conn.dialect.name == "postgresql":
+        await conn.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": f"documenten:{eigenaar}"})
+
+
+# --- beleid -------------------------------------------------------------------------------------------------------
+
+async def _beleid_in(conn) -> dict[str, int]:
+    rij = (await conn.execute(select(db.documenten_beleid.c.waarden).where(db.documenten_beleid.c.id == 1))).scalar()
+    return {**BELEID, **(rij or {})}
+
+
+async def beleid() -> dict[str, int]:
+    async with db.get_engine().connect() as conn:
+        return await _beleid_in(conn)
+
+
+async def zet_beleid(waarden: dict[str, int], door: str) -> dict[str, int]:
+    onbekend = set(waarden) - set(BELEID)
+    if onbekend:
+        raise _fout(422, f"Onbekende instelling: {', '.join(sorted(onbekend))}.")
+    for sleutel, waarde in waarden.items():
+        if not 1 <= waarde <= BELEID_MAX[sleutel]:
+            raise _fout(422, f"{sleutel} moet tussen 1 en {BELEID_MAX[sleutel]} liggen.", veld=sleutel)
+    async with db.get_engine().begin() as conn:
+        oud = await _beleid_in(conn)
+        nieuw = {**oud, **waarden}
+        bestaat = (await conn.execute(select(db.documenten_beleid.c.id).where(db.documenten_beleid.c.id == 1))).scalar()
+        if bestaat:
+            await conn.execute(update(db.documenten_beleid).where(db.documenten_beleid.c.id == 1).values(
+                waarden=nieuw, door=door, bijgewerkt=db.utcnow()))
+        else:
+            await conn.execute(insert(db.documenten_beleid).values(id=1, waarden=nieuw, door=door,
+                                                                   bijgewerkt=db.utcnow()))
+        await _audit(conn, "beleid", door, "beheerder", oud=oud, nieuw=nieuw)
+    return nieuw
+
+
+# --- de controle vóór het document er is -------------------------------------------------------------------------
+
+def soort_fout(bestandsnaam: str, mimetype: str, inhoud: bytes) -> str | None:
+    """Type op inhoud, niet op naam (D6.2): de magic bytes, de extensie en het mimetype moeten alle drie een PDF
+    zeggen. Fase 1 kent alleen PDF."""
+    if not inhoud:
+        return "Het bestand is leeg."
+    if not bestandsnaam.lower().endswith(".pdf"):
+        return "Lex leest nu alleen PDF-bestanden (.pdf)."
+    if mimetype != MIMETYPE:
+        return f"Het type {mimetype or '(geen)'} past niet bij een PDF."
+    if not inhoud.startswith(b"%PDF-"):
+        return "De inhoud van dit bestand is geen PDF."
+    return None
+
+
+async def weiger_vooraf(eigenaar: str, bestandsnaam: str, status: int, code: str, melding: str,
+                        **details: Any) -> HTTPException:
+    """Een upload die al bij de deur stopt: er komt geen document, wel een auditregel (eigen transactie, want de
+    weigering zelf is een HTTP-fout)."""
+    async with db.get_engine().begin() as conn:
+        await _audit(conn, "geweigerd", eigenaar, "gebruiker", eigenaar=eigenaar, reden=code,
+                     bestandsnaam=bestandsnaam, **details)
+    logger.info("document_geweigerd", extra={"categorie": "documenten", "reden": code})
+    return _fout(status, melding, code=code)
+
+
+def _titel(bestandsnaam: str, titel: str | None) -> str:
+    if titel and titel.strip():
+        return titel.strip()[:300]
+    naam = bestandsnaam.rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
+    return (naam[:-4] if naam.lower().endswith(".pdf") else naam)[:300] or "Document"
+
+
+async def _gebruikt(conn, ids: list[str], dagen: int) -> None:
+    """Gebruik schuift de vervaldatum op (K7)."""
+    if not ids:
+        return
+    nu = db.utcnow()
+    await conn.execute(update(db.documenten).where(db.documenten.c.id.in_(ids), db.documenten.c.status.in_(ACTIEF))
+                       .values(laatst_gebruikt_op=nu, verloopt_op=nu + timedelta(days=dagen)))
+
+
+async def ontvang(eigenaar: str, bestandsnaam: str, mimetype: str, inhoud: bytes,
+                  titel: str | None = None) -> tuple[dict[str, Any], bool]:
+    """Bewaar een upload met status `ontvangen`. Geeft `(document, nieuw)`: bij een dubbel het bestaande document
+    met `nieuw` False, en dan verwerkt niemand het opnieuw."""
+    reden = soort_fout(bestandsnaam, mimetype, inhoud)
+    if reden:
+        raise await weiger_vooraf(eigenaar, bestandsnaam, 415, "type", reden, mimetype=mimetype, grootte=len(inhoud))
+    sha = hashlib.sha256(inhoud).hexdigest()
+    weigering: tuple[int, str, str] | None = None
+    try:
+        async with db.get_engine().begin() as conn:
+            await _slot_eigenaar(conn, eigenaar)
+            regels = await _beleid_in(conn)
+            d = db.documenten.c
+            bestaand = (await conn.execute(select(db.documenten).where(
+                d.eigenaar == eigenaar, d.sha256 == sha, d.status.in_(ACTIEF)))).mappings().first()
+            if bestaand:
+                await _gebruikt(conn, [bestaand["id"]], regels["bewaardagen"])
+                rij = (await conn.execute(select(db.documenten).where(d.id == bestaand["id"]))).mappings().one()
+                return {**_document(rij), "bestond": True}, False
+            aantal, bytes_ = (await conn.execute(select(func.count(), func.coalesce(func.sum(d.grootte), 0)).where(
+                d.eigenaar == eigenaar, d.status.in_(ACTIEF)))).one()
+            if aantal >= regels["max_per_gebruiker"]:
+                weigering = (409, "limiet_aantal",
+                             f"Je hebt al {aantal} documenten; het maximum is {regels['max_per_gebruiker']}. "
+                             "Verwijder er eerst een.")
+            elif bytes_ + len(inhoud) > regels["max_mb_per_gebruiker"] * 1024 * 1024:
+                weigering = (409, "limiet_omvang",
+                             f"Je documenten zijn samen groter dan {regels['max_mb_per_gebruiker']} MB. "
+                             "Verwijder er eerst een.")
+            if weigering is None:
+                nu = db.utcnow()
+                doc_id = str(uuid.uuid4())
+                await conn.execute(insert(db.documenten).values(
+                    id=doc_id, scope="gebruiker", eigenaar=eigenaar, werkgebied_id="",
+                    titel=_titel(bestandsnaam, titel), bestandsnaam=bestandsnaam[:255], mimetype=mimetype,
+                    grootte=len(inhoud), sha256=sha, paginas=0, tokens_geschat=0, status="ontvangen",
+                    weigerreden="", extractor_versie="", virusscan="", geupload_op=nu, bijgewerkt_op=nu,
+                    laatst_gebruikt_op=nu, verloopt_op=nu + timedelta(days=regels["bewaardagen"])))
+                await conn.execute(insert(db.document_bestanden).values(document_id=doc_id, inhoud=inhoud))
+                await _audit(conn, "geupload", eigenaar, "gebruiker", document_id=doc_id, eigenaar=eigenaar,
+                             grootte=len(inhoud), sha256=sha, mimetype=mimetype)
+                rij = (await conn.execute(select(db.documenten).where(d.id == doc_id))).mappings().one()
+                return _document(rij), True
+    except IntegrityError:
+        # Twee gelijke uploads tegelijk: de unieke index liet er één door; geef die.
+        async with db.get_engine().connect() as conn:
+            rij = (await conn.execute(select(db.documenten).where(
+                db.documenten.c.eigenaar == eigenaar, db.documenten.c.sha256 == sha,
+                db.documenten.c.status.in_(ACTIEF)))).mappings().one()
+            return {**_document(rij), "bestond": True}, False
+    status, code, melding = weigering
+    raise await weiger_vooraf(eigenaar, bestandsnaam, status, code, melding, grootte=len(inhoud))
+
+
+# --- de verwerking ------------------------------------------------------------------------------------------------
+
+def _extraheer_in_proces(inhoud: bytes, timeout_s: float) -> dict[str, Any]:
+    """Start `documenten_extractie` als eigen proces (`-I`: geen omgeving, geen scriptmap op het pad) en lees één
+    JSON-object. Een time-out of een kapot proces is een weigering, nooit een exceptie naar boven."""
+    try:
+        uit = subprocess.run(  # noqa: S603 – vaste opdracht: deze interpreter met ons eigen script
+            [sys.executable, "-I", str(_SCRIPT)], input=inhoud, capture_output=True, timeout=timeout_s, check=False)
+    except subprocess.TimeoutExpired:
+        return {"fout": "tijd"}
+    if uit.returncode != 0:
+        return {"fout": "onleesbaar"}
+    try:
+        resultaat = json.loads(uit.stdout)
+    except ValueError:
+        return {"fout": "onleesbaar"}
+    return resultaat if isinstance(resultaat, dict) else {"fout": "onleesbaar"}
+
+
+def beoordeel(resultaat: dict[str, Any], max_paginas: int) -> str | None:
+    """De reden om een geëxtraheerd document te weigeren (een code uit `WEIGERREDENEN` of een zin), of None."""
+    if resultaat.get("fout"):
+        return resultaat["fout"] if resultaat["fout"] in WEIGERREDENEN else "onleesbaar"
+    paginas = resultaat.get("paginas")
+    if not isinstance(paginas, list) or not paginas or not all(isinstance(p, str) for p in paginas):
+        return "onleesbaar"
+    if len(paginas) > max_paginas:
+        return f"Dit document heeft {len(paginas)} pagina's; het maximum is {max_paginas}."
+    met_tekst = sum(1 for p in paginas if len(re.sub(r"\s", "", p)) >= MIN_TEKENS_PAGINA)
+    # Een PDF zonder tekstlaag (D6.2): geen OCR in v1. Een paar lege pagina's (een schutblad) mag.
+    if met_tekst == 0 or met_tekst * 2 < len(paginas):
+        return "scan"
+    return None
+
+
+def _regels(tekst: str) -> list[tuple[int, int, str]]:
+    """De niet-lege regels van een pagina als (start, eind, tekst) in codepoints."""
+    uit, pos = [], 0
+    for regel in tekst.split("\n"):
+        if regel.strip():
+            uit.append((pos, pos + len(regel), regel.strip()))
+        pos += len(regel) + 1
+    return uit
+
+
+def masker(paginas: list[str]) -> list[list[list[int]]]:
+    """Per pagina de spans van kop- en voetregels: de eerste of laatste regel die (met cijfers gelijkgesteld, voor een
+    paginanummer) op minstens `KOPREGEL_DEEL` van de pagina's, en minstens drie, terugkomt."""
+    uit: list[list[list[int]]] = [[] for _ in paginas]
+    if len(paginas) < 3:
+        return uit
+    regels = [_regels(p) for p in paginas]
+    drempel = max(3, int(len(paginas) * KOPREGEL_DEEL + 0.999))
+    for plek in (0, -1):
+        vormen: dict[str, int] = {}
+        for r in regels:
+            if r:
+                vorm = re.sub(r"\d+", "#", r[plek][2])
+                vormen[vorm] = vormen.get(vorm, 0) + 1
+        vaak = {v for v, n in vormen.items() if n >= drempel}
+        for i, r in enumerate(regels):
+            if r and len(r) > 1 and re.sub(r"\d+", "#", r[plek][2]) in vaak:
+                span = [r[plek][0], r[plek][1]]
+                if span not in uit[i]:
+                    uit[i].append(span)
+    for spans in uit:
+        spans.sort()
+    return uit
+
+
+def _knip(tekst: str, start: int, eind: int) -> list[tuple[int, int]]:
+    """Een stuk tekst in spans van hoogstens `CHUNK_TEKENS`, liefst op een lege regel, dan een regeleinde, dan een
+    zinseinde, dan een spatie."""
+    uit = []
+    while eind - start > CHUNK_TEKENS:
+        venster = tekst[start:start + CHUNK_TEKENS]
+        knip = -1
+        for scheiding in ("\n\n", "\n", ". ", " "):
+            plek = venster.rfind(scheiding)
+            if plek > CHUNK_TEKENS // 3:
+                knip = plek + len(scheiding)
+                break
+        knip = start + (knip if knip > 0 else CHUNK_TEKENS)
+        uit.append((start, knip))
+        start = knip
+    if tekst[start:eind].strip():
+        uit.append((start, eind))
+    return uit
+
+
+def chunks(tekst: str, spans: list[list[int]]) -> list[tuple[int, int]]:
+    """De zoekeenheden van één pagina: spans in de tekst buiten het masker, met inhoud."""
+    uit, pos = [], 0
+    for s, e in [*spans, [len(tekst), len(tekst)]]:
+        if s > pos:
+            uit.extend(c for c in _knip(tekst, pos, s) if tekst[c[0]:c[1]].strip())
+        pos = max(pos, e)
+    return uit
+
+
+async def _naar(document_id: str, van: str, naar: str, **waarden: Any) -> bool:
+    """Zet de status alleen als hij nog `van` is: een document dat intussen verwijderd werd, verwerkt niemand meer."""
+    async with db.get_engine().begin() as conn:
+        r = await conn.execute(update(db.documenten).where(
+            db.documenten.c.id == document_id, db.documenten.c.status == van).values(
+            status=naar, bijgewerkt_op=db.utcnow(), **waarden))
+        return r.rowcount == 1
+
+
+async def _wis_inhoud(conn, document_id: str) -> None:
+    for tabel in (db.document_bestanden, db.document_paginas, db.document_chunks, db.document_gebruik):
+        await conn.execute(delete(tabel).where(tabel.c.document_id == document_id))
+
+
+async def weiger(document_id: str, reden: str) -> None:
+    """Een document dat de verwerking niet haalt: status `geweigerd` met de reden in woorden, en zonder inhoud."""
+    melding = WEIGERREDENEN.get(reden, reden)
+    async with db.get_engine().begin() as conn:
+        rij = (await conn.execute(select(db.documenten.c.eigenaar, db.documenten.c.status).where(
+            db.documenten.c.id == document_id).with_for_update())).first()
+        if rij is None or rij.status not in ACTIEF:
+            return
+        await _wis_inhoud(conn, document_id)
+        await conn.execute(update(db.documenten).where(db.documenten.c.id == document_id).values(
+            status="geweigerd", weigerreden=melding, bijgewerkt_op=db.utcnow()))
+        await _audit(conn, "geweigerd", "systeem", "systeem", document_id=document_id, eigenaar=rij.eigenaar,
+                     reden=reden if reden in WEIGERREDENEN else "inhoud")
+    logger.info("document_geweigerd", extra={"categorie": "documenten", "document_id": document_id,
+                                             "reden": reden if reden in WEIGERREDENEN else "inhoud"})
+
+
+async def _vul_fulltext(conn, document_id: str) -> None:
+    """De fulltext per chunk, uit de canonieke paginatekst: `dutch` (gestemd) en `simple` (exacte termen)."""
+    if conn.dialect.name != "postgresql":
+        return
+    await conn.execute(text(
+        "UPDATE document_chunks AS c SET tsv = "
+        "to_tsvector('dutch', substr(p.tekst, c.start + 1, c.eind - c.start)) || "
+        "to_tsvector('simple', substr(p.tekst, c.start + 1, c.eind - c.start)) "
+        "FROM document_paginas AS p "
+        "WHERE c.document_id = :id AND p.document_id = c.document_id AND p.nummer = c.pagina"), {"id": document_id})
+
+
+async def _leg_vast(document_id: str, paginas: list[str]) -> bool:
+    maskers = masker(paginas)
+    async with db.get_engine().begin() as conn:
+        status = (await conn.execute(select(db.documenten.c.status).where(
+            db.documenten.c.id == document_id).with_for_update())).scalar()
+        if status != "verwerken":
+            return False
+        await conn.execute(insert(db.document_paginas), [
+            {"document_id": document_id, "nummer": i, "tekst": tekst, "teksthash": tekst_hash(tekst),
+             "masker": maskers[i - 1]} for i, tekst in enumerate(paginas, 1)])
+        rijen = [{"document_id": document_id, "pagina": i, "start": s, "eind": e, "kop": None}
+                 for i, tekst in enumerate(paginas, 1) for s, e in chunks(tekst, maskers[i - 1])]
+        if rijen:
+            await conn.execute(insert(db.document_chunks), rijen)
+        await _vul_fulltext(conn, document_id)
+        tekens = sum(len(p) for p in paginas)
+        eigenaar = (await conn.execute(update(db.documenten).where(db.documenten.c.id == document_id).values(
+            status="klaar", paginas=len(paginas), tokens_geschat=-(-tekens // TEKENS_PER_TOKEN),
+            extractor_versie=extractie.VERSIE, bijgewerkt_op=db.utcnow()).returning(db.documenten.c.eigenaar))).scalar()
+        await _audit(conn, "verwerkt", "systeem", "systeem", document_id=document_id, eigenaar=eigenaar,
+                     paginas=len(paginas), chunks=len(rijen), extractor_versie=extractie.VERSIE)
+    return True
+
+
+async def verwerk(document_id: str, timeout_s: float = 120.0) -> None:
+    """`ontvangen → controle → verwerken → klaar | geweigerd`. Draait na het antwoord op de upload (een
+    achtergrondtaak); valt hij uit, dan weigert `ruim_op` het document later als vastgelopen."""
+    try:
+        # De virusscan (D6.3) komt in fase 4 (K6); tot dan staat in het document dat hij is overgeslagen.
+        if not await _naar(document_id, "ontvangen", "controle", virusscan="overgeslagen"):
+            return
+        if not await _naar(document_id, "controle", "verwerken"):
+            return
+        async with db.get_engine().connect() as conn:
+            inhoud = (await conn.execute(select(db.document_bestanden.c.inhoud).where(
+                db.document_bestanden.c.document_id == document_id))).scalar()
+            regels = await _beleid_in(conn)
+        if inhoud is None:
+            return
+        resultaat = await asyncio.to_thread(_extraheer_in_proces, bytes(inhoud), timeout_s)
+        reden = beoordeel(resultaat, regels["max_paginas"])
+        if reden:
+            await weiger(document_id, reden)
+            return
+        if await _leg_vast(document_id, resultaat["paginas"]):
+            logger.info("document_verwerkt", extra={"categorie": "documenten", "document_id": document_id,
+                                                    "paginas": len(resultaat["paginas"])})
+    except Exception:  # noqa: BLE001 – een fout in de verwerking is een weigering, geen hangend document
+        logger.exception("document_verwerking_mislukt", extra={"categorie": "documenten", "document_id": document_id})
+        await weiger(document_id, "mislukt")
+
+
+# --- lezen door de eigenaar ---------------------------------------------------------------------------------------
+
+async def _eigen(conn, document_id: str, eigenaar: str, *, slot: bool = False):
+    """Het document van deze eigenaar, of 404 – ook als het van een ander is (D9)."""
+    q = select(db.documenten).where(db.documenten.c.id == document_id, db.documenten.c.eigenaar == eigenaar)
+    rij = (await conn.execute(q.with_for_update() if slot else q)).mappings().first()
+    if rij is None:
+        raise _fout(404, "Onbekend document.")
+    return rij
+
+
+async def _gesprekken_van(conn, ids: list[str]) -> dict[str, list[str]]:
+    uit: dict[str, list[str]] = {i: [] for i in ids}
+    if ids:
+        g = db.document_gebruik.c
+        for doc_id, gesprek_id in (await conn.execute(select(g.document_id, g.gesprek_id).where(
+                g.document_id.in_(ids)).order_by(g.gekoppeld_op))).all():
+            uit[doc_id].append(gesprek_id)
+    return uit
+
+
+async def lijst(eigenaar: str, *, gesprek_id: str | None = None, met_verwijderd: bool = False) -> list[dict[str, Any]]:
+    d = db.documenten.c
+    q = select(db.documenten).where(d.eigenaar == eigenaar)
+    if not met_verwijderd:
+        q = q.where(d.status != "verwijderd")
+    if gesprek_id is not None:
+        q = q.where(d.id.in_(select(db.document_gebruik.c.document_id).where(
+            db.document_gebruik.c.gesprek_id == gesprek_id)))
+    async with db.get_engine().connect() as conn:
+        rijen = (await conn.execute(q.order_by(d.geupload_op.desc(), d.id))).mappings().all()
+        gesprekken = await _gesprekken_van(conn, [r["id"] for r in rijen])
+    return [_document(r, gesprekken=gesprekken[r["id"]]) for r in rijen]
+
+
+async def lees(document_id: str, eigenaar: str) -> dict[str, Any]:
+    """De stand van één eigen document, ook een grafsteen: een oud citaat blijft zo verklaarbaar."""
+    async with db.get_engine().connect() as conn:
+        rij = await _eigen(conn, document_id, eigenaar)
+        return _document(rij, gesprekken=(await _gesprekken_van(conn, [document_id]))[document_id])
+
+
+def _klaar(rij) -> None:
+    if rij["status"] != "klaar":
+        raise _fout(409, "Dit document is niet te lezen." if rij["status"] in ("geweigerd", "verwijderd")
+                    else "Dit document wordt nog verwerkt.", status=rij["status"])
+
+
+async def paginas(document_id: str, eigenaar: str, van: int, tot: int | None) -> dict[str, Any]:
+    """De canonieke tekst van pagina `van` t/m `tot` (1-geïndexeerd), met hash en masker. Telt als gebruik."""
+    async with db.get_engine().begin() as conn:
+        rij = await _eigen(conn, document_id, eigenaar)
+        _klaar(rij)
+        tot = min(tot or rij["paginas"], rij["paginas"], van + MAX_PAGINAS_PER_VERZOEK - 1)
+        p = db.document_paginas.c
+        rijen = (await conn.execute(select(p.nummer, p.tekst, p.teksthash, p.masker).where(
+            p.document_id == document_id, p.nummer >= van, p.nummer <= tot).order_by(p.nummer))).all()
+        await _gebruikt(conn, [document_id], (await _beleid_in(conn))["bewaardagen"])
+    return {"document": {"id": rij["id"], "titel": rij["titel"], "paginas": rij["paginas"],
+                         "extractor_versie": rij["extractor_versie"]},
+            "paginas": [{"nummer": r.nummer, "tekst": r.tekst, "teksthash": r.teksthash, "masker": r.masker or []}
+                        for r in rijen]}
+
+
+async def bestand(document_id: str, eigenaar: str) -> tuple[bytes, str]:
+    async with db.get_engine().connect() as conn:
+        rij = await _eigen(conn, document_id, eigenaar)
+        if rij["status"] in ("geweigerd", "verwijderd"):
+            raise _fout(409, "Van dit document is geen bestand meer.", status=rij["status"])
+        inhoud = (await conn.execute(select(db.document_bestanden.c.inhoud).where(
+            db.document_bestanden.c.document_id == document_id))).scalar()
+    if inhoud is None:
+        raise _fout(409, "Van dit document is geen bestand meer.", status=rij["status"])
+    return bytes(inhoud), rij["bestandsnaam"]
+
+
+def _termen(vraag: str) -> list[str]:
+    return [t for t in re.findall(r"\w+", vraag.lower()) if len(t) >= 2]
+
+
+async def zoek(eigenaar: str, vraag: str, document_ids: list[str] | None = None,
+               limiet: int = 10) -> dict[str, Any]:
+    """Fulltext in de eigen documenten (D3, fase 1: zonder embeddings). Per treffer de vindplaats (document, pagina,
+    start, eind in codepoints) en de tekst van de chunk, letterlijk uit de paginatekst."""
+    limiet = max(1, min(limiet, MAX_ZOEKTREFFERS))
+    async with db.get_engine().begin() as conn:
+        if conn.dialect.name == "postgresql":
+            treffers = await _zoek_postgres(conn, eigenaar, vraag, document_ids, limiet)
+        else:
+            treffers = await _zoek_python(conn, eigenaar, vraag, document_ids, limiet)
+        await _gebruikt(conn, sorted({t["document_id"] for t in treffers}), (await _beleid_in(conn))["bewaardagen"])
+    return {"vraag": vraag, "treffers": treffers}
+
+
+_ZOEK_SQL = (
+    "SELECT c.document_id, d.titel, c.pagina, c.start, c.eind, c.kop, "
+    "ts_rank_cd(c.tsv, z.q) AS score, substr(p.tekst, c.start + 1, c.eind - c.start) AS tekst "
+    "FROM document_chunks c "
+    "JOIN documenten d ON d.id = c.document_id "
+    "JOIN document_paginas p ON p.document_id = c.document_id AND p.nummer = c.pagina "
+    "CROSS JOIN (SELECT websearch_to_tsquery('dutch', :vraag) || websearch_to_tsquery('simple', :vraag) AS q) z "
+    "WHERE d.eigenaar = :eigenaar AND d.status = 'klaar' AND c.tsv @@ z.q "
+)
+_ZOEK_VOLGORDE = "ORDER BY score DESC, c.document_id, c.pagina, c.start LIMIT :limiet"
+
+
+async def _zoek_postgres(conn, eigenaar, vraag, document_ids, limiet) -> list[dict[str, Any]]:
+    params: dict[str, Any] = {"vraag": vraag, "eigenaar": eigenaar, "limiet": limiet}
+    if document_ids:
+        q = text(_ZOEK_SQL + "AND d.id IN :ids " + _ZOEK_VOLGORDE).bindparams(bindparam("ids", expanding=True))
+        params["ids"] = document_ids
+    else:
+        q = text(_ZOEK_SQL + _ZOEK_VOLGORDE)
+    rijen = (await conn.execute(q, params)).mappings().all()
+    return [_treffer(r, float(r["score"])) for r in rijen]
+
+
+async def _zoek_python(conn, eigenaar, vraag, document_ids, limiet) -> list[dict[str, Any]]:
+    """Dezelfde vorm zonder Postgres (de tests op SQLite): tellen hoe vaak de termen voorkomen."""
+    termen = _termen(vraag)
+    if not termen:
+        return []
+    c, d, p = db.document_chunks.c, db.documenten.c, db.document_paginas.c
+    q = (select(c.document_id, d.titel, c.pagina, c.start, c.eind, c.kop, p.tekst.label("paginatekst"))
+         .join(db.documenten, d.id == c.document_id)
+         .join(db.document_paginas, (p.document_id == c.document_id) & (p.nummer == c.pagina))
+         .where(d.eigenaar == eigenaar, d.status == "klaar"))
+    if document_ids:
+        q = q.where(d.id.in_(document_ids))
+    uit = []
+    for r in (await conn.execute(q)).mappings().all():
+        stuk = r["paginatekst"][r["start"]:r["eind"]]
+        score = sum(stuk.lower().count(t) for t in termen)
+        if score:
+            uit.append(_treffer({**r, "tekst": stuk}, float(score)))
+    uit.sort(key=lambda t: (-t["score"], t["document_id"], t["pagina"], t["start"]))
+    return uit[:limiet]
+
+
+def _treffer(r, score: float) -> dict[str, Any]:
+    return {"document_id": r["document_id"], "titel": r["titel"], "pagina": r["pagina"], "start": r["start"],
+            "eind": r["eind"], "kop": r["kop"], "tekst": r["tekst"], "score": score,
+            "vindplaats": f"doc:{r['document_id']}:p{r['pagina']}"}
+
+
+# --- in gebruik ---------------------------------------------------------------------------------------------------
+
+async def koppel(document_id: str, gesprek_id: str, eigenaar: str) -> dict[str, Any]:
+    """Een eigen document bij een eigen gesprek (D9). Idempotent; hoogstens `max_per_gesprek` per gesprek."""
+    async with db.get_engine().begin() as conn:
+        rij = await _eigen(conn, document_id, eigenaar, slot=True)
+        if rij["status"] not in ACTIEF:
+            raise _fout(409, "Dit document is niet te gebruiken.", status=rij["status"])
+        gesprek = (await conn.execute(select(db.gesprekken.c.id).where(
+            db.gesprekken.c.id == gesprek_id, db.gesprekken.c.user_id == eigenaar))).scalar()
+        if gesprek is None:
+            raise _fout(404, "Onbekend gesprek.")
+        g = db.document_gebruik.c
+        al = (await conn.execute(select(g.document_id).where(g.document_id == document_id,
+                                                             g.gesprek_id == gesprek_id))).scalar()
+        regels = await _beleid_in(conn)
+        if al is None:
+            aantal = (await conn.execute(select(func.count()).select_from(db.document_gebruik).where(
+                g.gesprek_id == gesprek_id))).scalar()
+            if aantal >= regels["max_per_gesprek"]:
+                raise _fout(409, f"Bij dit gesprek horen al {aantal} documenten; het maximum is "
+                                 f"{regels['max_per_gesprek']}.", code="limiet_gesprek")
+            await conn.execute(insert(db.document_gebruik).values(document_id=document_id, gesprek_id=gesprek_id,
+                                                                  gekoppeld_op=db.utcnow()))
+            await _audit(conn, "gekoppeld", eigenaar, "gebruiker", document_id=document_id, eigenaar=eigenaar,
+                         gesprek_id=gesprek_id)
+        await _gebruikt(conn, [document_id], regels["bewaardagen"])
+        rij = await _eigen(conn, document_id, eigenaar)
+        return _document(rij, gesprekken=(await _gesprekken_van(conn, [document_id]))[document_id])
+
+
+async def ontkoppel(document_id: str, gesprek_id: str, eigenaar: str) -> dict[str, Any]:
+    async with db.get_engine().begin() as conn:
+        await _eigen(conn, document_id, eigenaar, slot=True)
+        g = db.document_gebruik.c
+        r = await conn.execute(delete(db.document_gebruik).where(g.document_id == document_id,
+                                                                 g.gesprek_id == gesprek_id))
+        if r.rowcount:
+            await _audit(conn, "ontkoppeld", eigenaar, "gebruiker", document_id=document_id, eigenaar=eigenaar,
+                         gesprek_id=gesprek_id)
+        rij = await _eigen(conn, document_id, eigenaar)
+        return _document(rij, gesprekken=(await _gesprekken_van(conn, [document_id]))[document_id])
+
+
+# --- verwijderen en bewaren ---------------------------------------------------------------------------------------
+
+async def _verwijder_in(conn, rij, actie: str, actor: str, rol: str, reden: str) -> None:
+    """De inhoud weg, de grafsteen blijft (D8.1). De opschoning van gesprekken (D8.2) volgt in fase 4."""
+    await _wis_inhoud(conn, rij["id"])
+    nu = db.utcnow()
+    await conn.execute(update(db.documenten).where(db.documenten.c.id == rij["id"]).values(
+        status="verwijderd", verwijderd_op=nu, verwijderd_door=actor, bijgewerkt_op=nu))
+    await _audit(conn, actie, actor, rol, document_id=rij["id"], eigenaar=rij["eigenaar"], reden=reden,
+                 sha256=rij["sha256"], grootte=rij["grootte"], status_was=rij["status"])
+
+
+async def verwijder(document_id: str, door: str, *, eigenaar: str | None = None, rol: str = "gebruiker",
+                    reden: str = "") -> dict[str, Any]:
+    """Met `eigenaar` alleen een eigen document (anders 404); zonder (de beheerder) elk document. Al verwijderd geeft
+    de grafsteen terug."""
+    async with db.get_engine().begin() as conn:
+        if eigenaar is not None:
+            rij = await _eigen(conn, document_id, eigenaar, slot=True)
+        else:
+            rij = (await conn.execute(select(db.documenten).where(
+                db.documenten.c.id == document_id).with_for_update())).mappings().first()
+            if rij is None:
+                raise _fout(404, "Onbekend document.")
+        if rij["status"] != "verwijderd":
+            await _verwijder_in(conn, rij, "verwijderd", door, rol, reden)
+        rij = (await conn.execute(select(db.documenten).where(db.documenten.c.id == document_id))).mappings().one()
+    logger.info("document_verwijderd", extra={"categorie": "documenten", "document_id": document_id, "rol": rol})
+    return _document(rij)
+
+
+async def verwijder_alles_van(eigenaar: str, door: str, reden: str) -> dict[str, Any]:
+    """Alles van één gebruiker in één transactie (bij vertrek, D9)."""
+    async with db.get_engine().begin() as conn:
+        await _slot_eigenaar(conn, eigenaar)
+        rijen = (await conn.execute(select(db.documenten).where(
+            db.documenten.c.eigenaar == eigenaar, db.documenten.c.status != "verwijderd")
+            .with_for_update())).mappings().all()
+        for rij in rijen:
+            await _verwijder_in(conn, rij, "verwijderd", door, "beheerder", reden)
+    return {"eigenaar": eigenaar, "verwijderd": [r["id"] for r in rijen]}
+
+
+async def ruim_op(*, vastgelopen_na_s: float = 900) -> dict[str, list[str]]:
+    """De bewaartaak: verwijder wat verlopen is (actie `verlopen`), en weiger een verwerking die bleef hangen (een
+    replica die stopte terwijl de achtergrondtaak liep). Idempotent, dus veilig op elke replica."""
+    nu = db.utcnow()
+    d = db.documenten.c
+    async with db.get_engine().begin() as conn:
+        verlopen = (await conn.execute(select(db.documenten).where(
+            d.status != "verwijderd", d.verloopt_op < nu).with_for_update(skip_locked=True))).mappings().all()
+        for rij in verlopen:
+            await _verwijder_in(conn, rij, "verlopen", "systeem", "systeem", "bewaartermijn")
+    async with db.get_engine().connect() as conn:
+        hangend = list((await conn.execute(select(d.id).where(
+            d.status.in_(("ontvangen", "controle", "verwerken")),
+            d.bijgewerkt_op < nu - timedelta(seconds=vastgelopen_na_s)))).scalars())
+    for doc_id in hangend:
+        await weiger(doc_id, "onderbroken")
+    if verlopen or hangend:
+        logger.info("documenten_opgeruimd", extra={"categorie": "documenten", "verlopen": len(verlopen),
+                                                   "vastgelopen": len(hangend)})
+    return {"verlopen": [r["id"] for r in verlopen], "vastgelopen": hangend}
+
+
+async def lus(interval_s: float) -> None:
+    """De bewaartaak elke `interval_s` seconden, zolang de api draait (alleen met de proefvlag)."""
+    while True:
+        try:
+            await ruim_op()
+        except Exception:  # noqa: BLE001 – de volgende ronde probeert het opnieuw
+            logger.exception("documenten_opruimen_mislukt", extra={"categorie": "documenten"})
+        await asyncio.sleep(interval_s)
+
+
+# --- de beheerder: alleen metadata --------------------------------------------------------------------------------
+
+async def beheer_lijst(eigenaar: str | None = None, status: str | None = None) -> dict[str, Any]:
+    d = db.documenten.c
+    q = select(db.documenten)
+    if eigenaar:
+        q = q.where(d.eigenaar == eigenaar)
+    if status:
+        q = q.where(d.status == status)
+    async with db.get_engine().connect() as conn:
+        rijen = (await conn.execute(q.order_by(d.geupload_op.desc(), d.id))).mappings().all()
+        gesprekken = await _gesprekken_van(conn, [r["id"] for r in rijen])
+        sommen = (await conn.execute(select(d.eigenaar, func.count(), func.coalesce(func.sum(d.grootte), 0))
+                                     .where(d.status.in_(ACTIEF)).group_by(d.eigenaar).order_by(d.eigenaar))).all()
+    return {"documenten": [_document(r, gesprekken=gesprekken[r["id"]]) for r in rijen],
+            "per_eigenaar": [{"eigenaar": e, "aantal": n, "grootte": int(g)} for e, n, g in sommen]}
+
+
+async def beheer_audit(eigenaar: str | None = None, actie: str | None = None,
+                       document_id: str | None = None, limit: int = 200) -> list[dict[str, Any]]:
+    a = db.document_audit.c
+    q = select(db.document_audit)
+    if eigenaar:
+        q = q.where(a.eigenaar == eigenaar)
+    if actie:
+        q = q.where(a.actie == actie)
+    if document_id:
+        q = q.where(a.document_id == document_id)
+    async with db.get_engine().connect() as conn:
+        rijen = (await conn.execute(q.order_by(a.id.desc()).limit(limit))).mappings().all()
+    return [{"id": r["id"], "document_id": r["document_id"] or None, "eigenaar": r["eigenaar"] or None,
+             "actie": r["actie"], "actor": r["actor"], "rol": r["rol"], "reden": r["reden"] or None,
+             "details": r["details"] or {}, "tijdstip": _tijd(r["tijdstip"])} for r in rijen]

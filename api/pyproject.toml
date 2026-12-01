@@ -25,6 +25,9 @@ dependencies = [
     # Sinds de graafcontrole runtime: de shapes blijven niet-blokkerend – ze draaien nooit in het
     # schrijfpad, alleen in de controle, de tests en CI.
     "pyshacl>=0.30",
+    # De tekstlaag van een geüploade PDF, per pagina (ADR-019 D6.4): BSD-3/Apache-2.0, wheels met PDFium erin, geen
+    # systeemlibs. Draait alleen in een subproces (`app/documenten_extractie.py`), want het leest onvertrouwde invoer.
+    "pypdfium2>=4.30",
 ]
 
 [project.optional-dependencies]

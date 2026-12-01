@@ -1,12 +1,13 @@
 # ADR-019 — Eigen documenten uploaden en gebruiken in het gesprek
 
-Status: **concept; keuzes K1–K11 besloten door de gebruiker (1 dec 2026), nog niets gebouwd** · Datum: 2026-12-01 · Hoort bij: [PLAN spoor E](../PLAN.md) (kennisbank),
+Status: **aanvaard voor acceptatie (1 dec 2026); fase 1 (api) gebouwd achter de proefvlag `documenten`** · Datum: 2026-12-01 · Hoort bij: [PLAN spoor E](../PLAN.md) (kennisbank),
 [ADR-007](adr-007-llm-pad-en-verwerker.md), [ADR-008](adr-008-antwoordsjablonen.md),
 [ADR-013](adr-013-connectors-en-externe-bronnen.md), [ADR-015](adr-015-contextbeheer.md),
 [ADR-016](adr-016-centrale-agent-en-werkplaats.md)
 
-Nog niets gebouwd. Dit document legt het ontwerp en de volgorde vast. De keuzes K1–K11 zijn op 1 dec 2026 door de
-gebruiker besloten, allemaal volgens het voorstel (§*Keuzes*). Productie volgt zodra het op acceptatie allemaal werkt (K11); dat is een latere stap.
+Dit document legt het ontwerp en de volgorde vast. De keuzes K1–K11 zijn op 1 dec 2026 door de
+gebruiker besloten, allemaal volgens het voorstel (§*Keuzes*). Fase 1 (de api) is gebouwd; wat er staat en waar het
+afwijkt, staat in §*Stand van de bouw*. Productie volgt zodra het op acceptatie allemaal werkt (K11); dat is een latere stap.
 
 De stand van de techniek (retrieval, Nederlands zoeken, Azure en Postgres, extractie, meten) staat in
 [bijlage A](adr-019-bijlage-onderzoek.md). Dit ADR volgt die bijlage.
@@ -441,6 +442,44 @@ een lijstcommando `/documenten`.
   en wat meer geheugen voor de extractie in de api.
 - Fase 4: een ClamAV-container app (intern) of Blob met Defender.
 - Fase 5: `azure.extensions` voor pgvector en een embedding-deployment.
+
+## Stand van de bouw
+
+**Fase 0 – de proef (1 dec 2026): niet gedaan, en dat blokkeert niets.** De bouwsessie had geen toegang tot de
+Foundry-deployment (geen endpoint en geen sleutel op de machine; die staan alleen in de GitHub-environment en in Azure).
+D2 staat ook zonder de proef: het besluit (K2) rust op brongetrouwheid, het antwoordpad en de cache, niet op de vraag of
+het block werkt. Wie de proef alsnog doet, heeft nodig:
+
+- het endpoint en de sleutel van de deployment op acceptatie (`LLM_API_BASE`, `LLM_API_KEY`, het model uit `LLM_MODEL`);
+- één verzoek met `anthropic.AnthropicFoundry` (de client van graph-qa): een gebruikersbeurt met
+  `{"type": "document", "source": {"type": "base64", "media_type": "application/pdf", "data": …}}` van een zelfgemaakte
+  PDF van twee pagina's, eenmaal zonder en eenmaal met `"citations": {"enabled": true}`;
+- de uitkomst: 200 of 400, de `usage.input_tokens` (beeld plus tekst per pagina) en of er `page_location`-citaten
+  terugkomen. Schrijf die hier op.
+
+**Fase 1 – de api (PR, 1 dec 2026).** `api/app/documenten.py` (routes), `documenten_store.py` (stijl C) en
+`documenten_extractie.py` (het script dat in een eigen proces draait); tabellen in `db.py`; proefvlag `DOCUMENTEN`
+(bicep `documenten`, poort-guard, `tests/poort/test_documenten_vlag.py`). Wat afwijkt of erbij kwam:
+
+- **Uploaden is de kale body** (`POST /v1/documenten?bestandsnaam=…`, `Content-Type: application/pdf`), geen
+  multipart: de BFF kan zo streamend doorgeven, en de api hoeft geen extra parser te dragen. De api leest hoogstens de
+  grens plus één byte.
+- **Er kwamen routes bij voor fase 2 en 3**: `GET …/{id}/paginas` (de canonieke tekst, hoogstens 50 pagina's per
+  verzoek), `GET …/zoek` (fulltext), `GET …/{id}/bestand` (het origineel als bijlage), koppelen en ontkoppelen aan een
+  gesprek (`PUT`/`DELETE …/{id}/gesprekken/{gesprek}`) en `GET /v1/documenten/stand`. Een upload geeft 202 met status
+  `ontvangen`; de verwerking loopt na het antwoord.
+- **`pg_trgm` nog niet**: de extensie moet op Azure Flexible Server via `azure.extensions` worden toegestaan (een
+  bicep-migratie, zoals pgvector in fase 5). Fulltext met `dutch` en `simple` staat er wel.
+- **De virusscan** is er nog niet (K6): elk document draagt `virusscan: overgeslagen`. Daarom blijft de vlag tot fase 4
+  alleen op acceptatie, met testdocumenten.
+- **De bewaartaak** loopt elk uur (`DOCUMENTEN_OPRUIM_INTERVAL`), niet dagelijks: idempotent, en een verlopen document
+  is zo hoogstens een uur te laat weg. Ze weigert ook een verwerking die bleef hangen (een replica die stopte).
+- **De vervaldatum** schuift op bij elk gebruik (lezen, zoeken, koppelen, opnieuw uploaden) met de bewaartermijn die
+  dan geldt; een andere termijn van de beheerder geldt vanaf het volgende gebruik.
+- **De kop van een chunk** blijft leeg tot Docling (fase 4); het masker van kop- en voetregels is een eenvoudige regel
+  (dezelfde eerste of laatste regel op minstens 60 % van de pagina's).
+- **Opschonen van de gesprekken bij verwijderen** (D8.2) is fase 4, zoals de fasering zegt; in fase 1 staat er nog
+  geen documenttekst in een gesprek.
 
 ## Waarom niet anders
 

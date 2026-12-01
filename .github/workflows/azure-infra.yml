@@ -430,6 +430,8 @@ jobs:
           [ "${{ inputs.omgeving }}" = "acceptatie" ] && args+=(--skill-regels)
           # De werkplaats (ADR-016 deel B): zelf skills en agentprofielen maken. Alleen acceptatie.
           [ "${{ inputs.omgeving }}" = "acceptatie" ] && args+=(--werkplaats)
+          # Eigen documenten (ADR-019): een proefvlag, nog zonder virusscan (K6). Alleen acceptatie.
+          [ "${{ inputs.omgeving }}" = "acceptatie" ] && args+=(--documenten)
           # De GraphDB-MCP-proxy: standaard NIET, en net als de api-ingress alleen op acceptatie.
           # GraphDB zelf blijft altijd intern – deze vlag zet er een nginx met tokencontrole naast.
           [ "${{ inputs.omgeving }}" = "acceptatie" ] && [ "${{ inputs.graphdb_proxy }}" = "true" ] && args+=(--graphdb-proxy-extern)
@@ -477,6 +479,8 @@ jobs:
           [ "${{ inputs.omgeving }}" = "acceptatie" ] && args+=(--skill-regels)
           # De werkplaats (ADR-016 deel B): zelf skills en agentprofielen maken. Alleen acceptatie.
           [ "${{ inputs.omgeving }}" = "acceptatie" ] && args+=(--werkplaats)
+          # Eigen documenten (ADR-019): een proefvlag, nog zonder virusscan (K6). Alleen acceptatie.
+          [ "${{ inputs.omgeving }}" = "acceptatie" ] && args+=(--documenten)
           # De GraphDB-MCP-proxy: standaard NIET, en net als de api-ingress alleen op acceptatie.
           # GraphDB zelf blijft altijd intern – deze vlag zet er een nginx met tokencontrole naast.
           [ "${{ inputs.omgeving }}" = "acceptatie" ] && [ "${{ inputs.graphdb_proxy }}" = "true" ] && args+=(--graphdb-proxy-extern)

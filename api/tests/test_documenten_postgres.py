@@ -1,0 +1,66 @@
+"""Eigen documenten op PostgreSQL (ADR-019, fase 1): de fulltext (`tsvector` met `dutch` en `simple`, een GIN-index)
+en de sloten (twee gelijke uploads tegelijk zijn één document; de limiet per gebruiker houdt ook bij gelijktijdige
+uploads). De client van `test_documenten.py` draait hier ongewijzigd op een eigen schema (`conftest.op_postgres`)."""
+from __future__ import annotations
+
+import asyncio
+
+import pytest
+from sqlalchemy import text
+
+from conftest import op_postgres, vereis_postgres
+from test_documenten import B, MEMO, klaar, maak_pdf, tel, upload, zet_beleid
+from test_documenten import client as documenten_client  # noqa: F401
+
+pytestmark = [vereis_postgres()]
+
+
+@pytest.fixture(autouse=True)
+async def database(monkeypatch):
+    async for _ in op_postgres("documenten", monkeypatch):
+        yield
+
+
+async def test_fulltext_gestemd_en_exact(documenten_client):
+    memo = await klaar(documenten_client)
+    assert memo["status"] == "klaar"
+    from app import db
+
+    async with db.get_engine().connect() as conn:
+        leeg = (await conn.execute(text("SELECT count(*) FROM document_chunks WHERE tsv IS NULL"))).scalar()
+        index = (await conn.execute(text(
+            "SELECT indexdef FROM pg_indexes WHERE indexname = 'ix_document_chunks_tsv'"))).scalar()
+    assert leeg == 0 and "gin" in index.lower()
+    # Gestemd (`dutch`): "betalingen" vindt "betaling".
+    r = (await documenten_client.get("/v1/documenten/zoek", params={"q": "betalingen"}, headers=B)).json()
+    assert [t["pagina"] for t in r["treffers"]] == [1]
+    t = r["treffers"][0]
+    assert t["vindplaats"] == f"doc:{memo['id']}:p1" and t["score"] > 0
+    pagina = (await documenten_client.get(f"/v1/documenten/{memo['id']}/paginas", headers=B)).json()["paginas"][0]
+    assert pagina["tekst"][t["start"]:t["eind"]] == t["tekst"]
+    # Websearch-syntax: een frase en een uitsluiting.
+    r = (await documenten_client.get("/v1/documenten/zoek", params={"q": '"verzoek van de belastingschuldige"'},
+                                     headers=B)).json()
+    assert [t["pagina"] for t in r["treffers"]] == [2]
+    r = (await documenten_client.get("/v1/documenten/zoek", params={"q": "kwijtschelding -verzoek"},
+                                     headers=B)).json()
+    assert r["treffers"] == []
+    ander = await klaar(documenten_client, maak_pdf(["Ook hier gaat het over kwijtschelding."]))
+    r = (await documenten_client.get("/v1/documenten/zoek", params={"q": "kwijtschelding", "document": [ander["id"]]},
+                                     headers=B)).json()
+    assert {t["document_id"] for t in r["treffers"]} == {ander["id"]}
+
+
+async def test_twee_gelijke_uploads_tegelijk_zijn_een_document(documenten_client):
+    a, b = await asyncio.gather(upload(documenten_client), upload(documenten_client))
+    assert sorted([a.status_code, b.status_code]) == [200, 202], (a.text, b.text)
+    assert a.json()["id"] == b.json()["id"]
+    assert await tel("documenten") == 1
+
+
+async def test_de_limiet_houdt_bij_gelijktijdige_uploads(documenten_client):
+    await zet_beleid(documenten_client, max_per_gebruiker=1)
+    a, b = await asyncio.gather(upload(documenten_client, MEMO),
+                                upload(documenten_client, maak_pdf(["Een ander document."])))
+    assert sorted([a.status_code, b.status_code]) == [202, 409], (a.text, b.text)
+    assert await tel("documenten") == 1

@@ -156,6 +156,16 @@ zijn gedeeld tussen gebruikers; wie wat deed staat in de audit. Specificatie:
 | `PUT` | `/v1/werkplaats/image` | Graph-qa meldt wat er aan skills en agentprofielen in zijn image zit; alleen het agent-token, idempotent op de hash van het pakket |
 | `PUT` | `/v1/admin/werkplaats/onderdelen/{id}/delen` · `/v1/admin/werkplaats/beleid` | Delen voor de proef van anderen / mogen analisten concepten maken (beheerder met 2FA) |
 | `POST` | `/v1/admin/werkplaats/onderdelen/{id}/intrekken` | Een concept van een ander intrekken (beheerder met 2FA) |
+| `GET` | `/v1/documenten/stand` | Staan eigen documenten aan, met de limieten (ADR-019); antwoordt ook zonder de vlag (`{aan: false}`) |
+| `GET` `POST` | `/v1/documenten` | De eigen documenten (`?gesprek_id=` die bij één gesprek, `?met_verwijderd=true` met grafstenen) / uploaden: de PDF als body met `Content-Type: application/pdf` en `?bestandsnaam=` (202 `ontvangen`, 200 bij een dubbel, 413/415/409 bij een weigering; alleen met `DOCUMENTEN`) |
+| `GET` `DELETE` | `/v1/documenten/{id}` | De status (ook een grafsteen) / echt verwijderen: de inhoud gaat weg, de grafsteen blijft |
+| `GET` | `/v1/documenten/{id}/paginas?van=&tot=` · `…/bestand` | De canonieke tekst per pagina met hash en masker (hoogstens 50) / het origineel als bijlage |
+| `GET` | `/v1/documenten/zoek?q=&document=&limiet=` | Fulltext in de eigen documenten; per treffer `doc:<id>:p<n>`, offsets en tekst |
+| `PUT` `DELETE` | `/v1/documenten/{id}/gesprekken/{gesprek_id}` | Een eigen document aan een eigen gesprek koppelen (hoogstens 10) / ontkoppelen |
+| `GET` `DELETE` | `/v1/admin/documenten` | Metadata van alle documenten met de som per eigenaar / alles van `?eigenaar=` verwijderen (`reden` verplicht, beheerder met 2FA) |
+| `DELETE` | `/v1/admin/documenten/{id}?reden=` | Eén document verwijderen (beheerder met 2FA) |
+| `GET` | `/v1/admin/documenten/audit` | De audit, filterbaar op `eigenaar`, `actie`, `document_id` |
+| `GET` `PUT` | `/v1/admin/documenten/instellingen` | De limieten en de bewaartermijn (zetten: beheerder met 2FA) |
 | `DELETE` | `/v1/admin/api-tokens/{id}` | Token intrekken |
 | `GET` | `/v1/admin/registraties` | Zelfregistratie-aanvragen (optioneel `?status=aangevraagd`) |
 | `POST` | `/v1/admin/registraties/{id}/goedkeuren` | Account aanmaken (userid corrigeerbaar, rol kiesbaar) |
@@ -270,6 +280,9 @@ wint. Op Azure staan alle secrets als bestand onder `/run/secrets/`.
 | `GRAPHDB_REPOSITORY` | `inning` | |
 | `JAS_PROJECTIE_INTERVAL` | `60` (s) | Interval van de reconcile-lus van de projectie |
 | `ANNOTATIE_PRULLENBAK_DAGEN` | `30` | Hoe lang een verwijderde annotatie minstens in de prullenbak blijft; daarna mag een beheerder hem legen |
+| `DOCUMENTEN` | uit | Eigen documenten (ADR-019, `1` of `true`); een proefvlag, alleen op acceptatie aan. Uit geven de routes 404 |
+| `DOCUMENTEN_EXTRACTIE_TIMEOUT` | `120` (s) | Hoe lang de extractie van één PDF in zijn eigen proces mag duren |
+| `DOCUMENTEN_OPRUIM_INTERVAL` | `3600` (s) | Hoe vaak de bewaartaak verlopen documenten verwijdert |
 | `API_TOKEN_LOGIN` | uit | Inloggen met een accounttoken (`1` of `true`); alleen op acceptatie aan, en ook nodig op de frontend |
 | `CORS_ORIGINS` | leeg | Toegestane browser-origins; leeg = geen cross-origin toegang |
 | `LOG_LEVEL` / `LOG_FORMAT` | `info` / `json` | `text` is prettiger lokaal |

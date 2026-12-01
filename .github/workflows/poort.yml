@@ -371,6 +371,14 @@ jobs:
               if "value: werkplaats ?" not in regel:
                   fout.append(f"main.bicep: WERKPLAATS zonder de parameter: {regel.strip()}")
 
+          # Eigen documenten (ADR-019): een proefvlag, standaard uit, alleen op acceptatie aan; er is nog geen virusscan.
+          m = re.search(r"^param documenten bool = (\w+)$", bicep, re.M)
+          if not m or m.group(1) != "false":
+              fout.append("main.bicep: `param documenten bool = false` niet gevonden")
+          regels = re.findall(r".*name: 'DOCUMENTEN'.*", bicep)
+          if len(regels) != 1 or "value: documenten ?" not in regels[0]:
+              fout.append("main.bicep: DOCUMENTEN hoort met de parameter in de env van de api, één keer")
+
           if fout:
               print("\n".join(f"  {f}" for f in fout))
               sys.exit(1)

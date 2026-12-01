@@ -109,6 +109,9 @@ param skillRegels bool = false
 @description('De werkplaats van de api (ADR-016 deel B, WERKPLAATS): zelf skills en agentprofielen maken, als concept met versies. Alleen acceptatie; default false. Uit bestaan de routes niet.')
 param werkplaats bool = false
 
+@description('Eigen documenten in de api (ADR-019, DOCUMENTEN): een gebruiker uploadt een PDF en Lex leest hem. Een proefvlag, alleen acceptatie; default false. Er is nog geen virusscan (K6, vóór productie verplicht). Uit bestaan de routes niet.')
+param documenten bool = false
+
 @description('Rolt de externe MCP-proxy vóór GraphDB uit, zodat een MCP-client van buiten de graaf kan bevragen. Alleen acceptatie; default false. GraphDB zelf blijft altijd intern – deze parameter raakt die ingress niet.')
 param graphdbProxyExtern bool = false
 
@@ -898,6 +901,7 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'WETSANALYSE_ADMIN_TOKENS_FILE', value: '/run/secrets/admin_tokens' }
             { name: 'DATABASE_URL_FILE', value: '/run/secrets/database_url' }
             { name: 'WERKPLAATS', value: werkplaats ? 'true' : 'false' }
+            { name: 'DOCUMENTEN', value: documenten ? 'true' : 'false' }
             // De api projecteert de gedeelde annotatielagen naar de kennisgraaf (named graphs
             // urn:jas:graph:*) en bouwt ze na een GraphDB-herstart opnieuw op uit Postgres. Hij is de
             // enige schrijver onder urn:jas:; graph-qa leest alleen.
