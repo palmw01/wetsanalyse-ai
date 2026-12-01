@@ -94,3 +94,26 @@ class LLMStream(Protocol):
     def text_deltas(self) -> Iterator[str]: ...
 
     def final_message(self) -> Any: ...
+
+
+@runtime_checkable
+class DocumentPort(Protocol):
+    """De eigen documenten van de gebruiker (ADR-019 fase 2), via de api of een fake.
+
+    De poort draagt de gebruiker en het gesprek van de beurt: een tool kiest nooit zelf wiens documenten hij leest. Elke
+    methode geeft een dict met `status` (`ok`, `invalid_request`, `unavailable`) en bij een fout een `reden`; nooit een
+    lege lijst als de api niet antwoordde."""
+
+    al_gelezen: int
+
+    def bijlagen(self) -> dict[str, Any]:
+        """`{"status": "ok", "documenten": [...]}`: de documenten die aan het gesprek van de beurt hangen."""
+        ...
+
+    def paginas(self, document_id: str, van: int, tot: int) -> dict[str, Any]:
+        """`{"status": "ok", "document": {...}, "paginas": [{nummer, tekst, teksthash, masker}]}`."""
+        ...
+
+    def zoek(self, vraag: str, documenten: list[str], limiet: int) -> dict[str, Any]:
+        """`{"status": "ok", "vraag": ..., "treffers": [{document_id, pagina, start, eind, tekst, vindplaats, …}]}`."""
+        ...

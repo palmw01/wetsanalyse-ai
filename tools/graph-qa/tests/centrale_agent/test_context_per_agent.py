@@ -23,7 +23,8 @@ from agent.tools import anthropic_schemas, toegestane_tools
 
 class _AllesAan:
     def __getattr__(self, naam: str):
-        if naam.startswith("connector_"):
+        # Elke connector, en de proefvlag van de eigen documenten (ADR-019): alles wat een profiel kan krijgen.
+        if naam.startswith("connector_") or naam == "documenten":
             return True
         raise AttributeError(naam)
 

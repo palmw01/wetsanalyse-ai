@@ -502,10 +502,11 @@ def _sjablonen_van(p: Agentprofiel) -> frozenset[str]:
 
 def _tools_van(p: Agentprofiel) -> frozenset[str]:
     """Wat het profiel mag krijgen: `None` is elke tool die het model aangeboden kan krijgen (de JAS-kennistools zijn
-    opt-in, `anthropic_schemas`). Of een connector in een beurt aanstaat, beslist `toegestane_tools`."""
-    from .tools import TOOLS
+    opt-in, `anthropic_schemas`, en de eigen documenten ook: alleen een profiel dat ze noemt, `toegestane_tools`). Of een
+    connector in een beurt aanstaat, beslist `toegestane_tools`."""
+    from .tools import DOCUMENT_TOOL_NAMEN, TOOLS
     eigen = profielen.tools_van(p)
-    return frozenset(t["name"] for t in TOOLS) if eigen is None else eigen
+    return frozenset(t["name"] for t in TOOLS) - DOCUMENT_TOOL_NAMEN if eigen is None else eigen
 
 
 def _bronbestand(obj: Any) -> str:

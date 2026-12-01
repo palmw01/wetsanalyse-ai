@@ -376,8 +376,8 @@ jobs:
           if not m or m.group(1) != "false":
               fout.append("main.bicep: `param documenten bool = false` niet gevonden")
           regels = re.findall(r".*name: 'DOCUMENTEN'.*", bicep)
-          if len(regels) != 1 or "value: documenten ?" not in regels[0]:
-              fout.append("main.bicep: DOCUMENTEN hoort met de parameter in de env van de api, één keer")
+          if len(regels) != 2 or any("value: documenten ?" not in r for r in regels):
+              fout.append("main.bicep: DOCUMENTEN hoort met de parameter in de env van de api en van graph-qa, elk één keer")
 
           if fout:
               print("\n".join(f"  {f}" for f in fout))

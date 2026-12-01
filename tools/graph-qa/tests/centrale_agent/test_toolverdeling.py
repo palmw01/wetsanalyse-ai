@@ -107,6 +107,8 @@ def test_elke_graaftool_zit_in_de_retrieval_smoke():
               "get_annotatiedekking", "search_begrippen", "get_begrip",
               # De regeltools lezen alleen de api, niet de graaf (getoetst in test_regel_tools).
               "search_regels", "get_regel",
+              # De eigen documenten (ADR-019) lezen alleen de api, niet de graaf (getoetst in tests/documenten).
+              *tools.DOCUMENT_TOOL_NAMEN,
               # De bronconnectors (ADR-013) raken de graaf niet; hun live-proef staat in test_kamerstuk_tools.
               *tools.CONNECTOR_TOOLS}
     ongedekt = {t["name"] for t in tools.TOOLS} - gedekt - buiten

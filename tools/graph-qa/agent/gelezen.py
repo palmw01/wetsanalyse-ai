@@ -180,9 +180,11 @@ _KOPREGEL = re.compile(r"^\s*(?:#+\s*)?\*\*[^*]+\*\*\s*$")
 
 
 def _ids(tekst: str) -> list[str]:
+    """De stukken naast de wet die een tekst noemt. Een eigen document (ADR-019) niet: dat heeft een eigen toets, op het
+    citaat per pagina (`documenten.citaat_buiten_pagina`), en zijn leestool is geen connector."""
     from bronmodel.extern import externe_verwijzingen
 
-    return list(dict.fromkeys(vp.id for vp in externe_verwijzingen(tekst)))
+    return list(dict.fromkeys(vp.id for vp in externe_verwijzingen(tekst) if vp.brontype != "document"))
 
 
 def _uit_kop(kop: str, labels: dict[str, str]) -> list[str]:
@@ -339,21 +341,19 @@ def verwijzing_als_duiding(tekst: str, trace: Iterable[Any]) -> list[str]:
     ander stuk is geen duiding van dit stuk. Per zin of lijstregel: noemt ze stuk A en na "zie" een ander stuk B, en zegt ze
     over A verder niets (hoogstens `MAX_EIGEN_WOORDEN` eigen woorden), dan is het een bewering. Ook als A de kop erboven
     is en de regel met "zie" begint."""
-    from bronmodel.extern import externe_verwijzingen
-
-    items = [(str(x[0]), str(x[1])) for x in trace]
+    items =[(str(x[0]), str(x[1])) for x in trace]
     uit: dict[str, str] = {}
     vorige: list[str] = []
     for segment in _SEGMENT.split(tekst or ""):
         if not segment.strip():
             continue
-        ids = list(dict.fromkeys(vp.id for vp in externe_verwijzingen(segment)))
+        ids = _ids(segment)
         zie = _ZIE.search(segment)
         if zie is None:
             vorige = ids
             continue
-        voor = list(dict.fromkeys(vp.id for vp in externe_verwijzingen(segment[:zie.start()])))
-        na = [i for i in dict.fromkeys(vp.id for vp in externe_verwijzingen(segment[zie.end():]))]
+        voor = _ids(segment[:zie.start()])
+        na = _ids(segment[zie.end():])
         onderwerp = voor[0] if voor else (vorige[0] if len(vorige) == 1 and not segment[:zie.start()].strip(" -*•\t") else "")
         anders = [b for b in na if b != onderwerp]
         vorige = ids

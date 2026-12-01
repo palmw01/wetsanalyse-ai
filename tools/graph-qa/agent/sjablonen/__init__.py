@@ -80,6 +80,28 @@ def vooraf(naam: str, invoer: dict[str, Any], trace: Trace) -> list[dict[str, An
     return list(s.vooraf(invoer, trace)) if s is not None and s.vooraf is not None else []
 
 
+def document_in_bron(invoer: dict[str, Any]) -> str:
+    """Het eerste `doc:`-id in een veld met vindplaatsen ('onderbouwing', 'extern', 'stukken'), of leeg. Alleen de waarden
+    die een vindplaats aanwijzen (een bepaling, een iri, een id): een uitleg in 'waarom' mag een document noemen."""
+    def ids(x: Any) -> Any:
+        if isinstance(x, dict):
+            for k, v in x.items():
+                if k in ("bepaling", "iri", "id", "bron") and isinstance(v, str):
+                    yield v
+                else:
+                    yield from ids(v)
+        elif isinstance(x, list):
+            for v in x:
+                yield v if isinstance(v, str) else None
+                yield from ids(v)
+
+    for veld in ("onderbouwing", _extern.VELD, _extern.STUKKEN):
+        for waarde in ids(invoer.get(veld)):
+            if isinstance(waarde, str) and waarde.strip().lower().startswith("doc:"):
+                return waarde.strip()
+    return ""
+
+
 def vul(naam: str, invoer: dict[str, Any], trace: Trace, *, max_stukken: int | None = None) -> Antwoord:
     """Vul het sjabloon uit de trace. Draagt de aanroep het veld `extern` (het subsjabloon), dan komen de blokken met
     de bronnen naast de wet ná de wettekst en de uitleg, vóór de twijfel.
@@ -87,6 +109,13 @@ def vul(naam: str, invoer: dict[str, Any], trace: Trace, *, max_stukken: int | N
     `max_stukken` is de grens van een antwoord op stukken naast de wet, als die anders is dan `extern.MAX_STUKKEN`: na een
     rapport het aantal stukken uit de rapporten (`subagent.stukkengrens`; meting F02 na #1629). Een rapport zelf houdt
     `MAX_STUKKEN_RAPPORT`."""
+    if doc := document_in_bron(invoer):
+        # Een eigen document is nooit wettekst en geen stuk naast de wet (ADR-019 D4): het hoort niet in een blok met
+        # vindplaatsen ('onderbouwing', 'extern', 'stukken'). Hard geweigerd, ook als er andere passages zijn.
+        raise Onvulbaar(f"{doc} is een eigen document van de gebruiker, geen wettekst en geen bron naast de wet: zet het "
+                        "niet in 'onderbouwing', 'extern' of 'stukken'. Citeer het document in je eigen tekst, letterlijk "
+                        "tussen aanhalingstekens met de vindplaats erachter, en rond daarna opnieuw af.",
+                        code="document_als_wettekst")
     if naam == _rapport.NAAM and _extern.VELD not in invoer and invoer.get("bevindingen") \
             and _extern.aanvulling(str(invoer.get("bevindingen")), [], trace)[0]:
         # Een rapport dat gelezen stukken samenvat zonder 'extern': de code wijst hun passages aan (hieronder).

@@ -1,0 +1,15 @@
+{
+  "uitleg": "De vindplaats van een eigen document (ADR-019 D4): `doc:<uuid>:p<n>`. Dezelfde vectoren toetsen `bronmodel.extern` (graph-qa: tests/grounding/test_document_vindplaats.py) en, vanaf fase 3, de werkplek. `id` null = geen vindplaats; anders het canonieke id, het brontype en de pagina (null = het document als geheel).",
+  "vectoren": [
+    {"ref": "doc:3f2a9c1e-7b4d-4e8a-9c0f-1a2b3c4d5e6f:p3", "id": "doc:3f2a9c1e-7b4d-4e8a-9c0f-1a2b3c4d5e6f:p3", "brontype": "document", "document": "3f2a9c1e-7b4d-4e8a-9c0f-1a2b3c4d5e6f", "pagina": 3},
+    {"ref": "doc:3f2a9c1e-7b4d-4e8a-9c0f-1a2b3c4d5e6f:p120", "id": "doc:3f2a9c1e-7b4d-4e8a-9c0f-1a2b3c4d5e6f:p120", "brontype": "document", "document": "3f2a9c1e-7b4d-4e8a-9c0f-1a2b3c4d5e6f", "pagina": 120},
+    {"ref": "doc:3f2a9c1e-7b4d-4e8a-9c0f-1a2b3c4d5e6f", "id": "doc:3f2a9c1e-7b4d-4e8a-9c0f-1a2b3c4d5e6f", "brontype": "document", "document": "3f2a9c1e-7b4d-4e8a-9c0f-1a2b3c4d5e6f", "pagina": null},
+    {"ref": "doc:3f2a9c1e-7b4d-4e8a-9c0f-1a2b3c4d5e6f:p3.", "id": "doc:3f2a9c1e-7b4d-4e8a-9c0f-1a2b3c4d5e6f:p3", "brontype": "document", "document": "3f2a9c1e-7b4d-4e8a-9c0f-1a2b3c4d5e6f", "pagina": 3},
+    {"ref": "doc:3f2a9c1e-7b4d-4e8a-9c0f-1a2b3c4d5e6f:p0", "id": null},
+    {"ref": "doc:3F2A9C1E-7B4D-4E8A-9C0F-1A2B3C4D5E6F:p3", "id": null},
+    {"ref": "doc:12345:p3", "id": null},
+    {"ref": "doc:beleidsnotitie:p3", "id": null},
+    {"ref": "doc:3f2a9c1e-7b4d-4e8a-9c0f-1a2b3c4d5e6f:b4", "id": null},
+    {"ref": "xdoc:3f2a9c1e-7b4d-4e8a-9c0f-1a2b3c4d5e6f:p3", "id": null}
+  ]
+}

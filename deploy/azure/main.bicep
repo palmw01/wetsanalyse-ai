@@ -109,7 +109,7 @@ param skillRegels bool = false
 @description('De werkplaats van de api (ADR-016 deel B, WERKPLAATS): zelf skills en agentprofielen maken, als concept met versies. Alleen acceptatie; default false. Uit bestaan de routes niet.')
 param werkplaats bool = false
 
-@description('Eigen documenten in de api (ADR-019, DOCUMENTEN): een gebruiker uploadt een PDF en Lex leest hem. Een proefvlag, alleen acceptatie; default false. Er is nog geen virusscan (K6, vóór productie verplicht). Uit bestaan de routes niet.')
+@description('Eigen documenten in de api en graph-qa (ADR-019, DOCUMENTEN): een gebruiker uploadt een PDF en Lex leest hem. Een proefvlag, alleen acceptatie; default false. Er is nog geen virusscan (K6, vóór productie verplicht). Uit bestaan de routes niet.')
 param documenten bool = false
 
 @description('Rolt de externe MCP-proxy vóór GraphDB uit, zodat een MCP-client van buiten de graaf kan bevragen. Alleen acceptatie; default false. GraphDB zelf blijft altijd intern – deze parameter raakt die ingress niet.')
@@ -1028,6 +1028,8 @@ resource graphQaApp 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'RELATIE_VOORSTELLEN', value: relatieVoorstellen ? 'true' : 'false' }
             { name: 'CONTENTTOETS', value: contenttoets ? 'true' : 'false' }
             { name: 'SKILL_REGELS', value: skillRegels ? 'true' : 'false' }
+            // Eigen documenten (ADR-019 fase 2): dezelfde vlag als de api; aan biedt Lex de documenttools aan.
+            { name: 'DOCUMENTEN', value: documenten ? 'true' : 'false' }
             // Gespreksgeheugen in Postgres, NIET op schijf: het filesystem van een container-app is
             // ephemeer en de app kan schalen, dus een SQLite-bestand verliest het geheugen bij
             // elke herstart en is per-replica verschillend.

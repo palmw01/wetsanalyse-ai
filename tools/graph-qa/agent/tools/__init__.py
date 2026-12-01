@@ -32,6 +32,7 @@ from .jas_tools import JAS_TOOL_NAMEN, JAS_TOOLS  # noqa: F401 – re-exporteerd
 from .annotatie_tools import ANNOTATIE_TOOLS, ANNOTATIE_TOOL_NAMEN, dispatch_annotatie
 from .begrip_tools import BEGRIP_TOOLS, BEGRIP_TOOL_NAMEN, dispatch_begrip
 from .regel_tools import REGEL_TOOLS, REGEL_TOOL_NAMEN, dispatch_regel
+from .document_tools import DOCUMENT_TOOLS, DOCUMENT_TOOL_NAMEN, dispatch_document
 from .connectortools import MODULES as CONNECTORMODULES, module_van
 from ..resultaat import BUDGET, TeGroot, compact, fout, resultaat, geheel, pagina, per_eenheid, voorproef
 from ..graph.structuur import natuurlijke_sleutel
@@ -1053,6 +1054,7 @@ TOOLS: list[dict[str, Any]] = [
 TOOLS += ANNOTATIE_TOOLS
 TOOLS += BEGRIP_TOOLS
 TOOLS += REGEL_TOOLS
+TOOLS += DOCUMENT_TOOLS
 for _module in CONNECTORMODULES.values():  # de tools van elke connector, uit het register
     TOOLS += _module.tools
 _BY_NAME: dict[str, dict[str, Any]] = {t["name"]: t for t in TOOLS + JAS_TOOLS}
@@ -1080,8 +1082,13 @@ def toegestane_tools(tools: frozenset[str] | set[str] | None, settings: Any,
     """De tools van een specialist zonder die van een connector die uit staat. Eén filter: de schema's voor het
     model, de MCP-server en `dispatch` gebruiken dezelfde regel."""
     uit = CONNECTOR_TOOLS - frozenset().union(*(CONNECTORS[c] for c in actieve_connectors(settings, bronnen)))
+    if not getattr(settings, "documenten", False):
+        # Eigen documenten (ADR-019 D10): zonder de proefvlag biedt de toollaag de drie tools niet aan.
+        uit |= DOCUMENT_TOOL_NAMEN
     if tools is None:
-        return frozenset(t["name"] for t in TOOLS) - uit
+        # "Elke tool" (een profiel zonder lijst, zoals `algemeen`) omvat de eigen documenten niet: die krijgt alleen een
+        # profiel dat ze bij naam noemt (ADR-019: de centrale agent), zodat een subagent of de MCP-server ze niet heeft.
+        return frozenset(t["name"] for t in TOOLS) - uit - DOCUMENT_TOOL_NAMEN
     return frozenset(tools) - uit
 
 
@@ -1122,6 +1129,8 @@ def dispatch(name: str, graph: GraphPort, args: dict[str, Any] | None, settings:
     if name in CONNECTOR_TOOLS and name not in toegestane_tools(None, settings, bronnen):
         # Ook een workflow die een tool in code aanroept, komt hier langs: dezelfde regel als de schema's.
         return fout("connector_uit", "Deze bron staat uit in dit gesprek. Zeg dat, en antwoord niet uit eigen kennis.")
+    if name in DOCUMENT_TOOL_NAMEN and not getattr(settings, "documenten", False):
+        return fout("documenten_uit", "Eigen documenten staan op deze omgeving niet aan.")
     try:
         return _voer_uit(name, tool, graph, args, settings, annotaties, begrippen, connectorbronnen)
     except TeGroot as exc:
@@ -1164,6 +1173,13 @@ def _voer_uit(name: str, tool: dict[str, Any], graph: GraphPort, args: dict[str,
             return _ongeldig_verzoek(exc)
     if name in REGEL_TOOL_NAMEN:
         return _voer_regeltool_uit(name, args, settings, begrippen, connectorbronnen)
+    if name in DOCUMENT_TOOL_NAMEN:
+        # De poort draagt de gebruiker en het gesprek van de beurt (`tool_execution.document_port`); zonder poort leest
+        # de tool niets (de MCP-server heeft geen gesprek).
+        try:
+            return dispatch_document(name, args or {}, connectorbronnen.get("documenten"))
+        except (ValueError, TypeError, KeyError) as exc:
+            return _ongeldig_verzoek(exc)
     if tool.get("needs_settings"):
         return tool["handler"](graph, args or {}, settings)
     return tool["handler"](graph, args or {})

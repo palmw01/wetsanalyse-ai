@@ -41,4 +41,6 @@ def test_planning_uit_is_algemeen_alle_tools():
     _run(answer_stream("vraag", settings=make_settings(enable_planning=False),
                        llm=llm, graph=FakeGraph(result="")))
     # geen router → llm.calls[0] is de agent-stream-call
-    assert {t["name"] for t in llm.calls[0]["tools"]} == ({t["name"] for t in tools.TOOLS} - tools.CONNECTOR_TOOLS) | {"antwoord_bepaling"}
+    # De eigen documenten (ADR-019) horen niet bij "alle tools": alleen een profiel dat ze noemt, krijgt ze.
+    assert {t["name"] for t in llm.calls[0]["tools"]} == ({t["name"] for t in tools.TOOLS} - tools.CONNECTOR_TOOLS
+                                                         - tools.DOCUMENT_TOOL_NAMEN) | {"antwoord_bepaling"}

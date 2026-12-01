@@ -123,6 +123,15 @@ REGELS = Spoorbron(
     zoektools=frozenset({"search_regels"}), leestools=frozenset({"get_regel"}),
 )
 
+#: De eigen documenten van de gebruiker (ADR-019 fase 2): geen wettekst, alleen met de proefvlag `documenten`.
+DOCUMENTEN = Spoorbron(
+    naam="documenten", label="Eigen documenten",
+    werkwoorden={"lijst_documenten": ("bekijkt de eigen documenten van dit gesprek",),
+                 "lees_document": ("leest een eigen document",),
+                 "zoek_in_document": ("zoekt in de eigen documenten",)},
+    zoektools=frozenset({"lijst_documenten", "zoek_in_document"}), leestools=frozenset({"lees_document"}),
+)
+
 METHODE = Spoorbron(
     naam="methode", label="Methode",
     werkwoorden={"jas_klasse_opvragen": ("leest de omschrijving van de JAS-klasse {klasse}",
@@ -138,7 +147,7 @@ LIJSTEN = Spoorbron(
     zoektools=frozenset(f"lijst_{s.naam}" for s in _lijsten.LIJSTEN), leestools=frozenset(),
 )
 
-INTERN: tuple[Spoorbron, ...] = (WETGEVING, ANNOTATIES, BEGRIPPEN, REGELS, METHODE, LIJSTEN)
+INTERN: tuple[Spoorbron, ...] = (WETGEVING, ANNOTATIES, BEGRIPPEN, REGELS, DOCUMENTEN, METHODE, LIJSTEN)
 
 
 def uit_connector(c: _connectors.ConnectorBeschrijving) -> Spoorbron:

@@ -1,12 +1,12 @@
 # ADR-019 — Eigen documenten uploaden en gebruiken in het gesprek
 
-Status: **aanvaard voor acceptatie (1 dec 2026); fase 1 (api) gebouwd achter de proefvlag `documenten`** · Datum: 2026-12-01 · Hoort bij: [PLAN spoor E](../PLAN.md) (kennisbank),
+Status: **aanvaard voor acceptatie (1 dec 2026); fase 1 (api) en fase 2 (graph-qa) gebouwd achter de proefvlag `documenten`** · Datum: 2026-12-01 · Hoort bij: [PLAN spoor E](../PLAN.md) (kennisbank),
 [ADR-007](adr-007-llm-pad-en-verwerker.md), [ADR-008](adr-008-antwoordsjablonen.md),
 [ADR-013](adr-013-connectors-en-externe-bronnen.md), [ADR-015](adr-015-contextbeheer.md),
 [ADR-016](adr-016-centrale-agent-en-werkplaats.md)
 
 Dit document legt het ontwerp en de volgorde vast. De keuzes K1–K11 zijn op 1 dec 2026 door de
-gebruiker besloten, allemaal volgens het voorstel (§*Keuzes*). Fase 1 (de api) is gebouwd; wat er staat en waar het
+gebruiker besloten, allemaal volgens het voorstel (§*Keuzes*). Fase 1 (de api) en fase 2 (graph-qa) zijn gebouwd; wat er staat en waar het
 afwijkt, staat in §*Stand van de bouw*. Productie volgt zodra het op acceptatie allemaal werkt (K11); dat is een latere stap.
 
 De stand van de techniek (retrieval, Nederlands zoeken, Azure en Postgres, extractie, meten) staat in
@@ -480,6 +480,31 @@ het block werkt. Wie de proef alsnog doet, heeft nodig:
   (dezelfde eerste of laatste regel op minstens 60 % van de pagina's).
 - **Opschonen van de gesprekken bij verwijderen** (D8.2) is fase 4, zoals de fasering zegt; in fase 1 staat er nog
   geen documenttekst in een gesprek.
+
+**Fase 2 – graph-qa (PR, 1 dec 2026).** `agent/document_read.py` (de adapter achter `DocumentPort` in `ports.py`),
+`agent/tools/document_tools.py` (de drie tools), `agent/documenten.py` (beurtcontext, normhiërarchie, controle), het
+brontype `document` in `bronmodel.extern` met vectoren in `packages/bronmodel/vectoren/document-vectoren.json`, de tak in
+`provenance` en `grounding`, en de proefvlag `DOCUMENTEN` ook voor graph-qa (dezelfde bicep-parameter; guard en test
+bijgewerkt). De uitleg staat in `tools/graph-qa/CLAUDE.md` §*Eigen documenten*. Wat afwijkt of erbij kwam:
+
+- **De bijlagen haalt graph-qa zelf** bij de api (`GET /v1/documenten?gesprek_id=`), per beurt, en niet uit het verzoek
+  van de werkplek: de api is de waarheid over wat aan het gesprek hangt, en fase 3 hoeft niets mee te sturen. Een
+  document-id dat daar niet bij staat, gaat nooit naar de api (`document_niet_in_gesprek`).
+- **Een eigen begroting naast het resultaatcontract.** De graaftools houden 8.000 tekens per resultaat; een documenttool
+  geeft per aanroep tot 25k tokens en per beurt tot 60k (D7), op hele pagina's. Het resultaat heeft verder de vorm van het
+  contract (`status`, `volledig`, `vervolg`).
+- **Zoeken in fase 2 is de fulltext van fase 1**; `pg_trgm` ontbreekt nog (zie fase 1).
+- **Het label in een citaat**: Lex citeert een document in zijn eigen tekst, tussen aanhalingstekens met de vindplaats
+  `(doc:<id>:p<n>)` erachter. Een citaat dat alleen in een document staat zonder die vindplaats, of op een andere pagina,
+  keurt de controle af; een document in een sjabloonblok voor wettekst of stukken weigert de code (`document_als_wettekst`).
+  Zo is elk gemengd antwoord gelabeld zonder een nieuw sjabloon.
+- **De bronnenlijst** krijgt per genoemde pagina een bron met `brontype: "document"`, `uri` = `doc:<id>:p<n>`, label
+  "<titel>, p. <n>" en geen `link`. De groep *Eigen documenten* en het paneel zijn fase 3.
+- **Na een gelezen document** weigert de code alleen `annoteer` (de enige overdracht die zonder kaart vastlegt); werkgebied,
+  taakagent en regie_plan vragen de jurist toch al.
+- **De evalset** is `tools/graph-qa/eval/golden_documenten.jsonl` (D01 gemengd en gelabeld, D02 een prompt injection) met
+  de scorer `eval/documenten_eval.py`. De meting met het model op acceptatie is nog niet gedaan: dat kan pas als fase 3
+  een document kan koppelen.
 
 ## Waarom niet anders
 
