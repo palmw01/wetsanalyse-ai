@@ -117,7 +117,21 @@ export function WorkbenchShell({
   const basisTitel = useRef<string | null>(null);
   useEffect(() => {
     basisTitel.current ??= kaleTitel(document.title);
-    document.title = tabTitel(basisTitel.current, runStanden);
+    const zet = () => {
+      const gewenst = tabTitel(basisTitel.current ?? kaleTitel(document.title), runStanden);
+      if (document.title !== gewenst) document.title = gewenst;
+    };
+    zet();
+    // Next zet de titel uit de metadata soms ná dit effect (gestreamde metadata, een navigatie): dan stond "Bezig · …"
+    // er even en was hij daarna weg. Verandert de titel buiten ons om, dan is dat de nieuwe basis en zetten we hem opnieuw.
+    const waarnemer = new MutationObserver(() => {
+      const nu = document.title;
+      if (nu === tabTitel(basisTitel.current ?? "", runStanden)) return;
+      basisTitel.current = kaleTitel(nu);
+      zet();
+    });
+    waarnemer.observe(document.head, { subtree: true, childList: true, characterData: true });
+    return () => waarnemer.disconnect();
   }, [runStanden.bezig, runStanden.klaarVerborgen]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => {
     if (basisTitel.current !== null) document.title = basisTitel.current;
