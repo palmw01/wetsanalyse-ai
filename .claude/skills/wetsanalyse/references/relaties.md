@@ -1,6 +1,6 @@
 # Relaties tussen markeringen
 
-Grondslag: [bronnen en beslisregister](bronnen.md): P18, met M01, M02, M04, M05 en M06.
+Grondslag: [bronnen en beslisregister](bronnen.md): P18 en P24, met M01, M02, M04, M05, M06, M07 en M16.
 Het besluit staat in ADR-011 (`docs/architectuur/adr-011-relaties-tussen-markeringen.md`).
 De catalogus zelf staat in `relaties.json`, naast `SKILL.md`. Dit bestand legt uit hoe je hem gebruikt.
 
@@ -185,6 +185,20 @@ Vier dingen die bij het leggen van relaties vaak misgaan (M01 h.4, rechtsbetrekk
   andere bepaling.
 - **Niet elke handeling is een rechtshandeling.** Controleer of het rechtsgevolg beoogd is en of de wet het eraan
   verbindt.
+
+Drie patronen die helpen de soort te vinden (M16 §3.3.2 en §3.3.3; M07 Ar 5.17):
+
+- **Een immuniteit staat vaak waar iets van rechtswege gebeurt.** "De bevoegdheid tot het vaststellen van de aanslag
+  vervalt door verloop van drie jaren" (art. 11 lid 3 Awr) is een tijdsverloop dat de bevoegdheid van de inspecteur
+  beëindigt. Daarna is de belastingplichtige immuun voor een aanslag over die schuld.
+- **Een uitgeoefende bevoegdheid schept vaak een plicht.** De inspecteur "kan uitnodigen tot het doen van aangifte"
+  (art. 6 Awr); wie is uitgenodigd, moet aangifte doen (art. 8 Awr). De gehoudenheid tegenover een bevoegdheid staat
+  vaak niet in de tekst, ook niet als het werkwoord zacht klinkt. Maak haar expliciet zoals een partij die de tekst
+  niet noemt.
+- **Vergunning, ontheffing, vrijstelling en erkenning.** Een vergunning staat een handeling toe en is meestal een
+  uitzondering op een verbod elders in de wet. Een ontheffing maakt een uitzondering voor één geval, een vrijstelling
+  voor een categorie. Een erkenning stelt vast dat iemand aan eisen voldoet. Zoek bij een vergunning, ontheffing of
+  vrijstelling het verbod of gebod waarop zij een uitzondering is: daar hangt zij aan.
 
 Markeer een formulering ook niet als afleidingsregel omdat zij een gevolg beschrijft: de klasse volgt uit haar eigen
 omschrijving, en het verband leg je vast als relatie.

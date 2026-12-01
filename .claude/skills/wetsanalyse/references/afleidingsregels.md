@@ -1,6 +1,6 @@
 # Afleidingsregels maken (deelactiviteit 3b)
 
-Grondslag: [bronnen en beslisregister](bronnen.md), P22, met M01, M02, M03 en M04. Het boek en de BRM-readers (M01–M03)
+Grondslag: [bronnen en beslisregister](bronnen.md), P22 en P24, met M01, M02, M03, M04, M07 en M16. Het boek en de BRM-readers (M01–M03)
 staan hier in eigen woorden. De lessen uit de eerste volledige proef (Termijnen, 19 nov 2026) staan in
 `docs/architectuur/plan-lessen-e2e-termijnen.md` §0.
 
@@ -16,6 +16,12 @@ buiten deze skill.
   - een **beslisregel** bepaalt of iets zo is, met ja of nee als uitkomst. Dat kan ook gaan over de vraag of een
     recht, plicht of bevoegdheid in een geval bestaat;
   - een **specialisatie** bepaalt of een rechtssubject of rechtsobject tot een bepaalde groep hoort.
+
+  Lokin noemt dezelfde drie de kwalificatie-, reken- en classificatieregel (M16 §3.2.3.2). Ze zijn te herkennen aan het
+  werkwoord dat een geval met een eigenschap verbindt: "is", "heeft", "is van toepassing" (kwalificeren), "verminderd
+  met", "vermeerderd met", "het gezamenlijke bedrag van" (rekenen), "wordt aangemerkt als", "wordt geacht", "wordt
+  gerekend tot" (classificeren; zie [fragmentgrenzen](markeren-fragmentgrenzen.md), *Gelijkstellingen en ficties*).
+  Een "voor zover" in een rekenregel betekent "in de mate dat" (M07 Ar 3.11).
 - Een regel heeft precies één **uitvoer**: het begrip dat hij afleidt. De begrippen waaruit hij afleidt, zijn de
   **invoer**. De bewerking verbindt de invoer met operatoren, en voorwaarden zeggen wanneer de regel geldt (M01 h.3
   stap 3b).

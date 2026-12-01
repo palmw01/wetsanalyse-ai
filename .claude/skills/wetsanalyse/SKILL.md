@@ -174,7 +174,8 @@ hij woont"), met hetzelfde subtype (H2:116; M01 h.4 §13).
 ## Veelgemaakte fouten
 
 - Een los gezegde markeren ("is verplicht") in plaats van de hele normformulering met partij of object.
-- Een opsommingsonderdeel lezen zonder de aanhef, of "en"/"of" als juridische klasse behandelen.
+- Een opsommingsonderdeel lezen zonder de aanhef, of "en"/"of" als juridische klasse behandelen. "Of" sluit niet uit
+  dat meer onderdelen tegelijk gelden, en "voor zover" is niet "indien" (Aanwijzingen 3.11, 3.12).
 - Een uitzondering of ontkenning missen die verderop in het artikel of in een ander lid staat.
 - Een zoekresultaat of snippet behandelen als gelezen bron.
 - "De Staat" of "de inspecteur" invullen als partij die de tekst niet noemt, zonder de bepaling waaruit dat volgt. Of
