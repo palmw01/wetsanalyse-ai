@@ -1123,78 +1123,13 @@ def dispatch(name: str, graph: GraphPort, args: dict[str, Any] | None, settings:
         # Ook een workflow die een tool in code aanroept, komt hier langs: dezelfde regel als de schema's.
         return fout("connector_uit", "Deze bron staat uit in dit gesprek. Zeg dat, en antwoord niet uit eigen kennis.")
     try:
-        if (module := module_van(name)) is not None:
-            bron = connectorbronnen.get(module.naam)
-            if bron is None and module.naam in connectors_aan(settings):
-                bron = module.bron(settings)
-            try:
-                return module.dispatch(name, args or {}, bron, graph)
-            except TeGroot:
-                raise
-            except module.fout as exc:
-                return module.fout_van(exc)
-            except (ValueError, TypeError) as exc:
-                return fout("ongeldige_argumenten", str(exc))
-        if name in ANNOTATIE_TOOL_NAMEN:
-            if annotaties is None and settings is not None:
-                from ..annotatie_read import AnnotatieReadApi
-                annotaties = AnnotatieReadApi(settings, getattr(settings, "annotatie_read_user_id", ""))
-            try:
-                return dispatch_annotatie(name, args or {}, annotaties)
-            except (ValueError, TypeError, KeyError) as exc:
-                return json.dumps({"status": "invalid_request", "volledig": False,
-                                   "reden": "ongeldige_argumenten", "melding": str(exc)}, ensure_ascii=False)
-        if name in BEGRIP_TOOL_NAMEN:
-            if begrippen is None and settings is not None:
-                from ..begrip_read import BegripReadApi
-                begrippen = BegripReadApi(settings, getattr(settings, "annotatie_read_user_id", ""))
-            try:
-                return dispatch_begrip(name, args or {}, graph, begrippen)
-            except (ValueError, TypeError, KeyError) as exc:
-                return json.dumps({"status": "invalid_request", "volledig": False,
-                                   "reden": "ongeldige_argumenten", "melding": str(exc)}, ensure_ascii=False)
-        if name in REGEL_TOOL_NAMEN:
-            # De regels leest Lex bij de api, met dezelfde actor en hetzelfde werkgebied als de begrippen.
-            from ..regel_read import RegelReadApi
-            regels = connectorbronnen.get("regels")
-            if regels is None and settings is not None:
-                regels = RegelReadApi(settings, getattr(begrippen, "user_id", "") or getattr(settings, "annotatie_read_user_id", ""),
-                                      getattr(begrippen, "werkgebied_id", "") or "")
-            try:
-                return dispatch_regel(name, args or {}, regels)
-            except (ValueError, TypeError, KeyError) as exc:
-                return json.dumps({"status": "invalid_request", "volledig": False,
-                                   "reden": "ongeldige_argumenten", "melding": str(exc)}, ensure_ascii=False)
-        if tool.get("needs_settings"):
-            return tool["handler"](graph, args or {}, settings)
-        return tool["handler"](graph, args or {})
+        return _voer_uit(name, tool, graph, args, settings, annotaties, begrippen, connectorbronnen)
     except TeGroot as exc:
         # Eén ondeelbare eenheid past niet: zichtbaar geen resultaat, nooit een ingekort.
         logger.error("ondeelbare_eenheid_te_groot", extra={"tool": name, "omvang": exc.omvang, "budget": BUDGET})
         return fout("ondeelbare_eenheid_te_groot", str(exc), omvang=exc.omvang, budget=BUDGET)
     except (ValueError, MCPError, KeyError) as exc:
-        if _graaf_is_weg(exc):
-            # De repository bestaat niet. Niet "tijdelijk onbereikbaar" en geen tikfout in de query:
-            # GraphDB is leeg opgekomen na een herstart (de opslag is niet-persistent) en de graaf
-            # wordt opnieuw geïmporteerd. Zonder deze tak krijgt de jurist de kale GraphDB-tekst
-            # `Repository inning doesn't exist` te zien — een correcte weigering om uit eigen
-            # geheugen te citeren, maar zonder enige aanwijzing wat er aan de hand is of hoe lang
-            # het duurt. De graafwacht-job herstelt dit binnen een kwartier.
-            logger.error(
-                "de kennisgraaf is leeg: repository ontbreekt",
-                extra={"graaf_weg": True, "tool": name, "fout": str(exc)[:200]},
-            )
-            return (
-                f"{_tekstfout(name, 'graaf_weg')}: de kennisgraaf is op dit moment niet beschikbaar — de "
-                "repository ontbreekt. Dat gebeurt na een herstart van de graafdatabase; hij wordt "
-                "automatisch opnieuw gevuld en is doorgaans binnen een kwartier terug. Beantwoord "
-                "de vraag NIET uit eigen kennis; meld dit en stel voor het straks opnieuw te "
-                "proberen."
-            )
-        # Verwachte fouten (ongeldig argument, MCP-fout, ontbrekende sleutel): als tekst teruggeven, met een code.
-        code = "graaf_fout" if isinstance(exc, MCPError) else "ontbrekend_argument" if isinstance(exc, KeyError) \
-            else "ongeldige_invoer"
-        return f"{_tekstfout(name, code)}: {exc}"
+        return _verwachte_fout(name, exc)
     except httpx.HTTPError as exc:
         # Transport-/statusfout naar de graaf (timeout, connection-reset): NIET de hele beurt breken —
         # geef 'm als tool-resultaat terug zodat de agent kan herstellen/rapporteren.
@@ -1203,3 +1138,96 @@ def dispatch(name: str, graph: GraphPort, args: dict[str, Any] | None, settings:
     except Exception as exc:  # noqa: BLE001 – vangnet: nooit de agent-beurt laten crashen op een tool
         logger.error("tool '%s' onverwachte fout", name, exc_info=True)
         return f"{_tekstfout(name, 'tool_mislukt')}: {exc}"
+
+
+def _voer_uit(name: str, tool: dict[str, Any], graph: GraphPort, args: dict[str, Any] | None, settings: Any,
+              annotaties: Any, begrippen: Any, connectorbronnen: dict[str, Any]) -> str:
+    """De tool zelf: een connector, een leestool bij de api (annotaties, begrippen, regels) of een graaftool. De
+    fouten die hier niet worden opgevangen, vertaalt `dispatch`."""
+    if (module := module_van(name)) is not None:
+        return _voer_connector_uit(module, name, graph, args, settings, connectorbronnen)
+    if name in ANNOTATIE_TOOL_NAMEN:
+        if annotaties is None and settings is not None:
+            from ..annotatie_read import AnnotatieReadApi
+            annotaties = AnnotatieReadApi(settings, getattr(settings, "annotatie_read_user_id", ""))
+        try:
+            return dispatch_annotatie(name, args or {}, annotaties)
+        except (ValueError, TypeError, KeyError) as exc:
+            return _ongeldig_verzoek(exc)
+    if name in BEGRIP_TOOL_NAMEN:
+        if begrippen is None and settings is not None:
+            from ..begrip_read import BegripReadApi
+            begrippen = BegripReadApi(settings, getattr(settings, "annotatie_read_user_id", ""))
+        try:
+            return dispatch_begrip(name, args or {}, graph, begrippen)
+        except (ValueError, TypeError, KeyError) as exc:
+            return _ongeldig_verzoek(exc)
+    if name in REGEL_TOOL_NAMEN:
+        return _voer_regeltool_uit(name, args, settings, begrippen, connectorbronnen)
+    if tool.get("needs_settings"):
+        return tool["handler"](graph, args or {}, settings)
+    return tool["handler"](graph, args or {})
+
+
+def _voer_connector_uit(module: Any, name: str, graph: GraphPort, args: dict[str, Any] | None, settings: Any,
+                        connectorbronnen: dict[str, Any]) -> str:
+    """Een tool van een bronconnector: de bron uit de argumenten, anders uit het register als de straat hem aanbiedt.
+    Een fout van de connector zelf geeft hij terug in zijn eigen vorm; `TeGroot` gaat door naar `dispatch`."""
+    bron = connectorbronnen.get(module.naam)
+    if bron is None and module.naam in connectors_aan(settings):
+        bron = module.bron(settings)
+    try:
+        return module.dispatch(name, args or {}, bron, graph)
+    except TeGroot:
+        raise
+    except module.fout as exc:
+        return module.fout_van(exc)
+    except (ValueError, TypeError) as exc:
+        return fout("ongeldige_argumenten", str(exc))
+
+
+def _voer_regeltool_uit(name: str, args: dict[str, Any] | None, settings: Any, begrippen: Any,
+                        connectorbronnen: dict[str, Any]) -> str:
+    """Een regeltool. De regels leest Lex bij de api, met dezelfde actor en hetzelfde werkgebied als de begrippen."""
+    from ..regel_read import RegelReadApi
+    regels = connectorbronnen.get("regels")
+    if regels is None and settings is not None:
+        regels = RegelReadApi(settings, getattr(begrippen, "user_id", "") or getattr(settings, "annotatie_read_user_id", ""),
+                              getattr(begrippen, "werkgebied_id", "") or "")
+    try:
+        return dispatch_regel(name, args or {}, regels)
+    except (ValueError, TypeError, KeyError) as exc:
+        return _ongeldig_verzoek(exc)
+
+
+def _ongeldig_verzoek(exc: Exception) -> str:
+    """Het resultaat van een leestool bij de api (annotaties, begrippen, regels) met ongeldige argumenten."""
+    return json.dumps({"status": "invalid_request", "volledig": False,
+                       "reden": "ongeldige_argumenten", "melding": str(exc)}, ensure_ascii=False)
+
+
+def _verwachte_fout(name: str, exc: Exception) -> str:
+    """Een verwachte fout (ongeldig argument, MCP-fout, ontbrekende sleutel) als tekst met een code; een ontbrekende
+    repository krijgt een eigen melding."""
+    if _graaf_is_weg(exc):
+        # De repository bestaat niet. Niet "tijdelijk onbereikbaar" en geen tikfout in de query:
+        # GraphDB is leeg opgekomen na een herstart (de opslag is niet-persistent) en de graaf
+        # wordt opnieuw geïmporteerd. Zonder deze tak krijgt de jurist de kale GraphDB-tekst
+        # `Repository inning doesn't exist` te zien — een correcte weigering om uit eigen
+        # geheugen te citeren, maar zonder enige aanwijzing wat er aan de hand is of hoe lang
+        # het duurt. De graafwacht-job herstelt dit binnen een kwartier.
+        logger.error(
+            "de kennisgraaf is leeg: repository ontbreekt",
+            extra={"graaf_weg": True, "tool": name, "fout": str(exc)[:200]},
+        )
+        return (
+            f"{_tekstfout(name, 'graaf_weg')}: de kennisgraaf is op dit moment niet beschikbaar — de "
+            "repository ontbreekt. Dat gebeurt na een herstart van de graafdatabase; hij wordt "
+            "automatisch opnieuw gevuld en is doorgaans binnen een kwartier terug. Beantwoord "
+            "de vraag NIET uit eigen kennis; meld dit en stel voor het straks opnieuw te "
+            "proberen."
+        )
+    # Verwachte fouten (ongeldig argument, MCP-fout, ontbrekende sleutel): als tekst teruggeven, met een code.
+    code = "graaf_fout" if isinstance(exc, MCPError) else "ontbrekend_argument" if isinstance(exc, KeyError) \
+        else "ongeldige_invoer"
+    return f"{_tekstfout(name, code)}: {exc}"
