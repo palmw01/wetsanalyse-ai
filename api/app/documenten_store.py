@@ -233,7 +233,7 @@ async def ontvang(eigenaar: str, bestandsnaam: str, mimetype: str, inhoud: bytes
                 nu = db.utcnow()
                 doc_id = str(uuid.uuid4())
                 await conn.execute(insert(db.documenten).values(
-                    id=doc_id, scope="gebruiker", eigenaar=eigenaar, werkgebied_id="",
+                    id=doc_id, scope="gebruiker", eigenaar=eigenaar,
                     titel=_titel(bestandsnaam, titel), bestandsnaam=bestandsnaam[:255], mimetype=mimetype,
                     grootte=len(inhoud), sha256=sha, paginas=0, tokens_geschat=0, status="ontvangen",
                     weigerreden="", extractor_versie="", virusscan="", geupload_op=nu, bijgewerkt_op=nu,

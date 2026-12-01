@@ -27,7 +27,7 @@ BEWAKERS = ("require_client", "require_admin", "actieve_userid", "huidige_beheer
 PUBLIEK = {"GET /health", "GET /ready"}
 
 #: Domeinen met gegevens van gebruikers: elke route vraagt een actieve gebruiker (`actieve_userid`), of is van het beheer.
-GESCOPET = ("annotatie", "artefact-versies", "begrippen", "berichten", "delegaties", "feedback", "gesprekken", "regels",
+GESCOPET = ("annotatie", "artefact-versies", "begrippen", "berichten", "delegaties", "documenten", "feedback", "gesprekken", "regels",
             "werkgebieden")
 
 #: Routes buiten die domeinen zonder actieve gebruiker, met de reden. Een nieuwe staat hier bewust bij.
@@ -321,6 +321,23 @@ TABEL: dict[str, tuple[str, ...]] = {
     "PUT /v1/werkgebieden/{werkgebied_id}/begrippen/{begrip_id}/kaart-runs/{run_id}/uitkomst": ('require_client', 'actieve_userid'),
     "PUT /v1/werkgebieden/{werkgebied_id}/bronnen-runs/{run_id}/uitkomst": ('require_client', 'actieve_userid'),
     "PUT /v1/werkplaats/image": ('require_client',),
+    # Eigen documenten (ADR-019 fase 1): verwijderen en de instellingen zetten vragen een beheerder met 2FA.
+    "DELETE /v1/admin/documenten": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
+    "DELETE /v1/admin/documenten/{document_id}": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
+    "DELETE /v1/documenten/{document_id}": ('require_client', 'actieve_userid'),
+    "DELETE /v1/documenten/{document_id}/gesprekken/{gesprek_id}": ('require_client', 'actieve_userid'),
+    "GET /v1/admin/documenten": ('require_admin',),
+    "GET /v1/admin/documenten/audit": ('require_admin',),
+    "GET /v1/admin/documenten/instellingen": ('require_admin',),
+    "GET /v1/documenten": ('require_client', 'actieve_userid'),
+    "GET /v1/documenten/stand": ('require_client', 'actieve_userid'),
+    "GET /v1/documenten/zoek": ('require_client', 'actieve_userid'),
+    "GET /v1/documenten/{document_id}": ('require_client', 'actieve_userid'),
+    "GET /v1/documenten/{document_id}/bestand": ('require_client', 'actieve_userid'),
+    "GET /v1/documenten/{document_id}/paginas": ('require_client', 'actieve_userid'),
+    "POST /v1/documenten": ('require_client', 'actieve_userid'),
+    "PUT /v1/admin/documenten/instellingen": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
+    "PUT /v1/documenten/{document_id}/gesprekken/{gesprek_id}": ('require_client', 'actieve_userid'),
 }
 
 

@@ -1109,7 +1109,6 @@ documenten = Table(
     Column("id", String(64), primary_key=True),
     Column("scope", String(16), nullable=False, default="gebruiker"),
     Column("eigenaar", String(64), nullable=False),
-    Column("werkgebied_id", String(64), nullable=False, default=""),
     Column("titel", String(300), nullable=False),
     Column("bestandsnaam", String(255), nullable=False),
     Column("mimetype", String(100), nullable=False),

@@ -401,7 +401,7 @@ async def test_de_bewaartaak_verwijdert_wat_verlopen_is_en_weigert_wat_hangt(cli
         await conn.execute(update(db.documenten).where(db.documenten.c.id == verlopen["id"])
                            .values(verloopt_op=nu - timedelta(days=1)))
         await conn.execute(db.documenten.insert().values(
-            id="hangt", scope="gebruiker", eigenaar="gebruiker-b", werkgebied_id="", titel="h", bestandsnaam="h.pdf",
+            id="hangt", scope="gebruiker", eigenaar="gebruiker-b", titel="h", bestandsnaam="h.pdf",
             mimetype="application/pdf", grootte=1, sha256="0" * 64, paginas=0, tokens_geschat=0, status="verwerken",
             weigerreden="", extractor_versie="", virusscan="", geupload_op=nu - timedelta(hours=1),
             bijgewerkt_op=nu - timedelta(hours=1), laatst_gebruikt_op=nu, verloopt_op=nu + timedelta(days=90)))
