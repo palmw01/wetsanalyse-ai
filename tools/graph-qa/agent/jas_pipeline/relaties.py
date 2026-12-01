@@ -608,89 +608,133 @@ def _rollen(els: list[_El], analyses: Mapping[str, LinguisticAnalysis | None]) -
         a = analyses.get(drager.bron_iri)
         if a is None or a.gedegradeerd:
             continue
-        binnen = [x for x in els if drager.bevat(x) and x.bron_iri == drager.bron_iri]
-        voorwaarden = [x for x in binnen if x.klasse == VW]
-        # Het antecedent van een beperkende bijzin hoort bij de drager, niet bij de voorwaarde: de voorwaarde begint
-        # pas erna ("is een voorlopige aanslag waarvan … invorderbaar": de aanslag is het voorwerp).
-        antecedenten = {v.id: x for v in voorwaarden if (x := _antecedent(v, binnen, a.tekst)) is not None}
-        voorwaarden = [_El(v.id, v.klasse, v.subtype, v.bron_iri, antecedenten[v.id].eind, v.eind, v.ankers, v.kandidaat)
-                       if v.id in antecedenten else v for v in voorwaarden]
-        binnen = [x for x in binnen if not any(v.bevat(x) or v.id == x.id for v in voorwaarden)]
+        voorwaarden, binnen = _zonder_voorwaarden(drager, els, a.tekst)
         subjecten = [x for x in binnen if x.klasse == RS]
         objecten = [x for x in binnen if x.klasse == RO]
         tokens = [t for t in a.tokens if drager.start <= t.start and t.eind <= drager.eind
                   and not any(v.start <= t.start and t.eind <= v.eind for v in voorwaarden)]
         modaliteit = _modaliteit(drager, a, voorwaarden) if drager.klasse == RB else None
-        tekst = a.tekst
-        # 5. Het onderwerp: `nsubj`, of `nsubj:pass` bij een naamwoordelijk modaal gezegde ("is gehouden", "is verplicht":
-        # geen lijdende vorm, het onderwerp is de partij).
-        modaal = RECHT | PLICHT
-        onderwerp = _enige(list({d.id: d for t in tokens if (t.deprel == "nsubj" or (
-            t.deprel == "nsubj:pass" and 0 <= t.head < len(a.tokens) and a.tokens[t.head].tekst.lower() in modaal))
-            and (d := _drager_van(t, subjecten)) is not None}.values()))
-        zinsbegin = False
-        if onderwerp is None and modaliteit and not any(t.deprel == "aux:pass" for t in tokens):
-            # De ontleding vond geen onderwerp (AWR 50 lid 4: "De gebruiker van het gebouw … is verplicht …" maakte
-            # 'gebruiker' tot kern van de zin): het ene rechtssubject waarmee de normzin begint.
-            begin = tekst[drager.start:].lstrip()
-            eerste = drager.start + (len(tekst[drager.start:]) - len(begin))
-            onderwerp = _enige([s for s in subjecten if s.start == eerste])
-            zinsbegin = onderwerp is not None
+        onderwerp, zinsbegin = _onderwerp(drager, a, tokens, subjecten, modaliteit)
         rol_onderwerp = ("verricht" if drager.klasse == RF else
                          "rechthebbende" if modaliteit == "recht" else "plichthebbende" if modaliteit == "plicht" else None)
-        if onderwerp is None and any(t.deprel == "aux:pass" for t in tokens):
-            # Een lijdende zin: de partij na "door" handelt ("wordt door de inspecteur toegewezen"), niet het onderwerp.
-            onderwerp = _enige([s for s in subjecten if _voor(tekst, s, drager, ("door",))])
         if onderwerp is not None and rol_onderwerp and _past(rol_onderwerp, onderwerp, drager):
             uit.append(_voorstel(rol_onderwerp, onderwerp, drager, REL_ROL_ONDERWERP, modaliteit=modaliteit or "feit",
                                  **({"zinsbegin": True} if zinsbegin else {})))
         # 6. De tegenpartij en de plichtige van een heffing.
         if drager.klasse == RB:
-            heffing = any(w in _woorden(tekst[drager.start:drager.eind]).split() for w in HEFFEN)
-            for s in subjecten:
-                if onderwerp is not None and s.id == onderwerp.id:
-                    continue
-                rol = None
-                if _voor(tekst, s, drager, ("op verzoek van",)) and modaliteit == "plicht":
-                    rol = "rechthebbende"
-                elif _voor(tekst, s, drager, TEGENPARTIJ) and modaliteit:
-                    rol = "plichthebbende" if modaliteit == "recht" else "rechthebbende"
-                elif heffing and _voor(tekst, s, drager, ("van",)):
-                    rol = "plichthebbende"
-                if rol and _past(rol, s, drager):
-                    uit.append(_voorstel(rol, s, drager, REL_ROL_VOORZETSEL,
-                                         voorzetsel=_voor(tekst, s, drager, ("op verzoek van", *TEGENPARTIJ, "van")) or ""))
-                elif modaliteit and _meewerkend(s, tokens, a):
-                    # Het meewerkend voorwerp zonder "aan" ("de ontvanger mededeling te doen"): de tegenpartij.
-                    rol = "plichthebbende" if modaliteit == "recht" else "rechthebbende"
-                    if _past(rol, s, drager):
-                        uit.append(_voorstel(rol, s, drager, REL_ROL_MEEWERKEND))
+            uit += _tegenpartijen(drager, a, tokens, subjecten, onderwerp, modaliteit)
         # 7. Het voorwerp: het lijdend voorwerp, of het onderwerp van een lijdende of naamwoordelijke zin.
-        lijdend = {t.i for t in tokens if t.deprel == "obj"}
-        lijdend |= {t.i for t in tokens if t.deprel == "nsubj:pass"}
-        if not subjecten:
-            # Een naamwoordelijke zin (een rechtsbetrekking, of een rechtsfeit: 'Een belastingaanslag is invorderbaar …'): het onderwerp van het koppelwerkwoord, of – als de ontleding het zelfstandig
-            # naamwoord tot kern maakt ("is een aanslag … invorderbaar") – die kern zelf.
-            lijdend |= {t.i for t in tokens if t.deprel == "nsubj" and t.head >= 0
-                        and any(a.tokens[k].deprel == "cop" for k in a.kinderen(t.head))}
-            lijdend |= {t.i for t in tokens if t.deprel == "root" and t.upos in ("NOUN", "PROPN")
-                        and any(a.tokens[k].deprel == "cop" for k in a.kinderen(t.i))}
-        lijdend |= {t.i for t in tokens if t.deprel == "conj" and t.head in lijdend}
-        if not subjecten and not any(_drager_van(a.tokens[i], objecten) for i in lijdend):
-            # Een lange naamwoordelijke zin die de ontleding verkeerd ophangt (Iw 1990 art. 9 lid 5, 30 nov 2026: "is een
-            # voorlopige aanslag …, invorderbaar in …" maakte 'aanslag' onderwerp van een bijzin, met het koppelwerkwoord
-            # eronder): het ene zelfstandig naamwoord dat het koppelwerkwoord draagt, met wat daarmee is nevengeschikt.
-            # Bij twee of meer: twijfel, dus niets.
-            kern = _enige([t for t in tokens if t.upos in ("NOUN", "PROPN")
-                           and any(a.tokens[k].deprel == "cop" for k in a.kinderen(t.i))])
-            if kern is not None:
-                lijdend = {kern.i} | {t.i for t in tokens if t.deprel == "conj" and t.head == kern.i}
-        gezien: set[str] = set()
-        for i in sorted(lijdend):
-            o = _drager_van(a.tokens[i], objecten)
-            if o is not None and o.id not in gezien and _past("voorwerp", drager, o):
-                gezien.add(o.id)
-                uit.append(_voorstel("voorwerp", drager, o, REL_VOORWERP_ZINSDEEL, zinsdeel=a.tokens[i].deprel))
+        uit += _voorwerpen(drager, a, _lijdend(a, tokens, subjecten, objecten), objecten)
+    return uit
+
+
+def _zonder_voorwaarden(drager: _El, els: list[_El], tekst: str) -> tuple[list[_El], list[_El]]:
+    """De voorwaarden binnen de drager, en wat er binnen de drager buiten die voorwaarden valt."""
+    binnen = [x for x in els if drager.bevat(x) and x.bron_iri == drager.bron_iri]
+    voorwaarden = [x for x in binnen if x.klasse == VW]
+    # Het antecedent van een beperkende bijzin hoort bij de drager, niet bij de voorwaarde: de voorwaarde begint
+    # pas erna ("is een voorlopige aanslag waarvan … invorderbaar": de aanslag is het voorwerp).
+    antecedenten = {v.id: x for v in voorwaarden if (x := _antecedent(v, binnen, tekst)) is not None}
+    voorwaarden = [_El(v.id, v.klasse, v.subtype, v.bron_iri, antecedenten[v.id].eind, v.eind, v.ankers, v.kandidaat)
+                   if v.id in antecedenten else v for v in voorwaarden]
+    binnen = [x for x in binnen if not any(v.bevat(x) or v.id == x.id for v in voorwaarden)]
+    return voorwaarden, binnen
+
+
+def _onderwerp(drager: _El, a: LinguisticAnalysis, tokens: list, subjecten: list[_El],
+               modaliteit: str | None) -> tuple[_El | None, bool]:
+    """5. Het onderwerp: `nsubj`, of `nsubj:pass` bij een naamwoordelijk modaal gezegde ("is gehouden", "is verplicht":
+    geen lijdende vorm, het onderwerp is de partij). Met of het van het zinsbegin komt."""
+    tekst = a.tekst
+    modaal = RECHT | PLICHT
+    onderwerp = _enige(list({d.id: d for t in tokens if (t.deprel == "nsubj" or (
+        t.deprel == "nsubj:pass" and 0 <= t.head < len(a.tokens) and a.tokens[t.head].tekst.lower() in modaal))
+        and (d := _drager_van(t, subjecten)) is not None}.values()))
+    zinsbegin = False
+    lijdende_zin = any(t.deprel == "aux:pass" for t in tokens)
+    if onderwerp is None and modaliteit and not lijdende_zin:
+        # De ontleding vond geen onderwerp (AWR 50 lid 4: "De gebruiker van het gebouw … is verplicht …" maakte
+        # 'gebruiker' tot kern van de zin): het ene rechtssubject waarmee de normzin begint.
+        begin = tekst[drager.start:].lstrip()
+        eerste = drager.start + (len(tekst[drager.start:]) - len(begin))
+        onderwerp = _enige([s for s in subjecten if s.start == eerste])
+        zinsbegin = onderwerp is not None
+    if onderwerp is None and lijdende_zin:
+        # Een lijdende zin: de partij na "door" handelt ("wordt door de inspecteur toegewezen"), niet het onderwerp.
+        onderwerp = _enige([s for s in subjecten if _voor(tekst, s, drager, ("door",))])
+    return onderwerp, zinsbegin
+
+
+def _tegenpartij_rol(tekst: str, s: _El, drager: _El, modaliteit: str | None, heffing: bool) -> str | None:
+    """De rol die het voorzetsel vóór het rechtssubject geeft, of None."""
+    if _voor(tekst, s, drager, ("op verzoek van",)) and modaliteit == "plicht":
+        return "rechthebbende"
+    if _voor(tekst, s, drager, TEGENPARTIJ) and modaliteit:
+        return "plichthebbende" if modaliteit == "recht" else "rechthebbende"
+    if heffing and _voor(tekst, s, drager, ("van",)):
+        return "plichthebbende"
+    return None
+
+
+def _tegenpartijen(drager: _El, a: LinguisticAnalysis, tokens: list, subjecten: list[_El], onderwerp: _El | None,
+                   modaliteit: str | None) -> list[dict[str, Any]]:
+    """6. De tegenpartij en de plichtige van een heffing, bij een rechtsbetrekking."""
+    uit = []
+    tekst = a.tekst
+    heffing = any(w in _woorden(tekst[drager.start:drager.eind]).split() for w in HEFFEN)
+    for s in subjecten:
+        if onderwerp is not None and s.id == onderwerp.id:
+            continue
+        rol = _tegenpartij_rol(tekst, s, drager, modaliteit, heffing)
+        if rol and _past(rol, s, drager):
+            uit.append(_voorstel(rol, s, drager, REL_ROL_VOORZETSEL,
+                                 voorzetsel=_voor(tekst, s, drager, ("op verzoek van", *TEGENPARTIJ, "van")) or ""))
+        elif modaliteit and _meewerkend(s, tokens, a):
+            # Het meewerkend voorwerp zonder "aan" ("de ontvanger mededeling te doen"): de tegenpartij.
+            rol = "plichthebbende" if modaliteit == "recht" else "rechthebbende"
+            if _past(rol, s, drager):
+                uit.append(_voorstel(rol, s, drager, REL_ROL_MEEWERKEND))
+    return uit
+
+
+def _met_koppelwerkwoord(a: LinguisticAnalysis, i: int) -> bool:
+    """Draagt token `i` een koppelwerkwoord?"""
+    return any(a.tokens[k].deprel == "cop" for k in a.kinderen(i))
+
+
+def _lijdend(a: LinguisticAnalysis, tokens: list, subjecten: list[_El], objecten: list[_El]) -> set[int]:
+    """7. De tokens die het voorwerp kunnen dragen: het lijdend voorwerp, of het onderwerp van een lijdende of
+    naamwoordelijke zin."""
+    lijdend = {t.i for t in tokens if t.deprel == "obj"}
+    lijdend |= {t.i for t in tokens if t.deprel == "nsubj:pass"}
+    if not subjecten:
+        # Een naamwoordelijke zin (een rechtsbetrekking, of een rechtsfeit: 'Een belastingaanslag is invorderbaar …'):
+        # het onderwerp van het koppelwerkwoord, of – als de ontleding het zelfstandig naamwoord tot kern maakt ("is een
+        # aanslag … invorderbaar") – die kern zelf.
+        lijdend |= {t.i for t in tokens if t.deprel == "nsubj" and t.head >= 0 and _met_koppelwerkwoord(a, t.head)}
+        lijdend |= {t.i for t in tokens if t.deprel == "root" and t.upos in ("NOUN", "PROPN")
+                    and _met_koppelwerkwoord(a, t.i)}
+    lijdend |= {t.i for t in tokens if t.deprel == "conj" and t.head in lijdend}
+    if not subjecten and not any(_drager_van(a.tokens[i], objecten) for i in lijdend):
+        # Een lange naamwoordelijke zin die de ontleding verkeerd ophangt (Iw 1990 art. 9 lid 5, 30 nov 2026: "is een
+        # voorlopige aanslag …, invorderbaar in …" maakte 'aanslag' onderwerp van een bijzin, met het koppelwerkwoord
+        # eronder): het ene zelfstandig naamwoord dat het koppelwerkwoord draagt, met wat daarmee is nevengeschikt.
+        # Bij twee of meer: twijfel, dus niets.
+        kern = _enige([t for t in tokens if t.upos in ("NOUN", "PROPN") and _met_koppelwerkwoord(a, t.i)])
+        if kern is not None:
+            lijdend = {kern.i} | {t.i for t in tokens if t.deprel == "conj" and t.head == kern.i}
+    return lijdend
+
+
+def _voorwerpen(drager: _El, a: LinguisticAnalysis, lijdend: set[int], objecten: list[_El]) -> list[dict[str, Any]]:
+    """Per lijdend token het rechtsobject dat het draagt, elk object één keer."""
+    uit = []
+    gezien: set[str] = set()
+    for i in sorted(lijdend):
+        o = _drager_van(a.tokens[i], objecten)
+        if o is not None and o.id not in gezien and _past("voorwerp", drager, o):
+            gezien.add(o.id)
+            uit.append(_voorstel("voorwerp", drager, o, REL_VOORWERP_ZINSDEEL, zinsdeel=a.tokens[i].deprel))
     return uit
 
 
@@ -927,7 +971,8 @@ def _enige_kandidaat(els: list[_El], al: list[dict[str, Any]], teksten: Mapping[
 # --- 14. het object van een subject ---------------------------------------------------------------------------------
 
 _VAN = re.compile(r"\s+van\s+$", re.IGNORECASE)
-_NEVEN = re.compile(r"\s*,?\s+(?:of|en)\s+$", re.IGNORECASE)
+# Lineair: de witruimte vóór de komma hoort alleen bij de komma, dus twee witruimtereeksen lopen nooit in elkaar over.
+_NEVEN = re.compile(r"(?:\s*,)?\s+(?:of|en)\s+$", re.IGNORECASE)
 
 
 def _object_van_subject(els: list[_El], teksten: Mapping[str, str]) -> list[dict[str, Any]]:
