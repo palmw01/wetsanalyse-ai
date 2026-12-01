@@ -252,10 +252,18 @@ def _feiten_met_documenten(answer_text: str, source_trace: list[tuple[str, str]]
     documenten: "artikel 9 geeft zes weken" rust niet op een notitie die dat zegt."""
     if source_trace == (zonder := zonder_documenten(source_trace)):
         return _feiten(answer_text, source_trace, bekend=bekend, regelingen=regelingen)
-    met_doc, zonder_doc = [], []
+    from .beweringen import regelingen_genoemd
+    from .overzicht import vermeldingen
+
+    met_doc, zonder_doc, in_document = [], [], False
     for alinea in _ALINEA_RE.split(answer_text or ""):
-        noemt = any(e.brontype == "document" for e in externe_verwijzingen(alinea))
-        (met_doc if noemt else zonder_doc).append(alinea)
+        if any(e.brontype == "document" for e in externe_verwijzingen(alinea)):
+            in_document = True
+        elif _BWB_RE.search(alinea) or vermeldingen(alinea) or regelingen_genoemd(alinea):
+            in_document = False
+        # Een alinea zonder eigen vindplaats hoort bij de alinea ervoor: een opsomming na "… (doc:<id>:p3):" gaat nog
+        # over het document (nameting acceptatie 2 dec 2026: "twaalf maanden" in zo'n opsomming werd een bewering).
+        (met_doc if in_document else zonder_doc).append(alinea)
     uit = _feiten("\n\n".join(met_doc), source_trace, bekend=bekend, regelingen=regelingen)
     return uit + [f for f in _feiten("\n\n".join(zonder_doc), zonder, bekend=bekend, regelingen=regelingen)
                   if f not in uit]

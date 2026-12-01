@@ -305,6 +305,12 @@ def test_een_feit_uit_een_document_draagt_alleen_een_alinea_met_de_vindplaats() 
     assert any(b.startswith("45 dag") for b in over_de_wet.beweringen)
     over_het_document = check_grounding(f"De notitie (doc:{DOC}:p1) noemt een termijn van 45 dagen.", trace)
     assert not over_het_document.beweringen
+    # Een opsomming of uitleg zonder eigen vindplaats hoort bij de alinea ervoor (nameting acceptatie 2 dec 2026); een
+    # alinea die een artikel noemt, gaat weer over de wet.
+    lijst = f"Volgens de notitie (doc:{DOC}:p1) geldt:\n\n- een termijn van 45 dagen\n\nDat is de termijn uit de notitie."
+    assert not check_grounding(lijst, trace).beweringen
+    daarna_de_wet = f"De notitie (doc:{DOC}:p1) zegt het.\n\nArtikel 9 geeft een termijn van 45 dagen."
+    assert any(b.startswith("45 dag") for b in check_grounding(daarna_de_wet, trace).beweringen)
     # Zonder document verandert er niets: dezelfde toets als altijd.
     assert check_grounding("Artikel 9 van BWBR0004770 geeft een termijn van 45 dagen.", trace[1:]).beweringen
 
