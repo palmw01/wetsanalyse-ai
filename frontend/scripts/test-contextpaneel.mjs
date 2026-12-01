@@ -36,6 +36,8 @@ async function paginaHref(paneel) {
 /** Paden die de werkplek hier aanroept en deze test bewust niet nabootst (`nepApi.mjs`); al het andere is een fout. */
 const NIET_NAGEBOOTST = [
   /^GET \/api\/werkgebieden\/wg1\/toestanden$/,
+  // De bronnenpagina aan het eind laadt haar stand; of die verzoeken vóór de controle vallen, hangt af van de timing.
+  /^GET \/api\/werkgebieden\/wg1\/(bronselectie|begrippen|kandidaten|annotatie-werkvoorraad)$/,
 ];
 
 const base = process.env.TEST_URL || "http://localhost:3109";
