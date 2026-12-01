@@ -1,12 +1,12 @@
 # ADR-019 — Eigen documenten uploaden en gebruiken in het gesprek
 
-Status: **concept, besluit open** · Datum: 2026-12-01 · Hoort bij: [PLAN spoor E](../PLAN.md) (kennisbank),
+Status: **concept; keuzes K1–K10 besloten door de gebruiker (1 dec 2026), nog niets gebouwd** · Datum: 2026-12-01 · Hoort bij: [PLAN spoor E](../PLAN.md) (kennisbank),
 [ADR-007](adr-007-llm-pad-en-verwerker.md), [ADR-008](adr-008-antwoordsjablonen.md),
 [ADR-013](adr-013-connectors-en-externe-bronnen.md), [ADR-015](adr-015-contextbeheer.md),
 [ADR-016](adr-016-centrale-agent-en-werkplaats.md)
 
-Nog niets gebouwd. Dit document legt het ontwerp en de volgorde vast, en noemt de keuzes die de eigenaar nog moet maken
-(§*Open keuzes*).
+Nog niets gebouwd. Dit document legt het ontwerp en de volgorde vast. De keuzes K1–K10 zijn op 1 dec 2026 door de
+gebruiker besloten, allemaal volgens het voorstel (§*Keuzes*). Voor productie blijft het ADR-007-besluit de poort.
 
 ## Context
 
@@ -135,7 +135,7 @@ Eén domein `documenten` met een veld `scope`:
 | scope | wie uploadt | wie leest | spoor |
 |---|---|---|---|
 | `gebruiker` | de gebruiker | alleen de gebruiker | dit ADR |
-| `werkgebied` | een gebruiker met toegang tot het werkgebied | iedereen in dat werkgebied | dit ADR, fase 5 (open keuze K3) |
+| `werkgebied` | een gebruiker met toegang tot het werkgebied | iedereen in dat werkgebied | dit ADR, fase 5 (K3) |
 | `platform` | de beheerder | iedereen | spoor E (kennisbank) |
 
 Spoor E bouwt daarmee niet zijn eigen pijplijn, maar zet de scope `platform` aan. Zijn besluiten D1–D8 blijven gelden.
@@ -266,8 +266,7 @@ document_audit      append-only: geupload, geweigerd, gekoppeld, ontkoppeld, ver
 
 - **Het origineel staat in een aparte tabel**, zodat het lezen van pagina's de bytes niet meeneemt.
   - Bij de limieten van §D6 (20 MB, 50 per gebruiker) past dat op de Flexible Server (32 GB, `autoGrow`).
-  - Komt er een kennisbank of groeit het gebruik, dan verhuist het origineel naar Azure Blob Storage. Dat is open
-    keuze K5.
+  - Komt er een kennisbank of groeit het gebruik, dan verhuist het origineel naar Azure Blob Storage. Zo besloten (K5).
 - `tsv` gebruikt de Nederlandse fulltext-configuratie.
 - In fase 5 komt er een tabel `document_chunks` bij, met `embedding vector(…)`. pgvector is een extensie die op Azure
   Flexible Server via de serverparameter `azure.extensions` moet worden toegestaan. Dat is een bewuste migratie in
@@ -284,7 +283,7 @@ bijlage en in het overzicht.
    - Voorstel: 20 MB per bestand en 300 pagina's.
    - 10 bijlagen per gesprek.
    - 50 documenten of 500 MB per gebruiker.
-   - Instelbaar in de beheertab; zie open keuze K4.
+   - Instelbaar in de beheertab; zo besloten (K4).
 2. **Type op inhoud, niet op naam.** Magic bytes moeten bij de extensie en het mimetype passen. Ook gelden de volgende
    regels:
    - een versleutelde PDF wordt geweigerd;
@@ -293,7 +292,7 @@ bijlage en in het overzicht.
    - DOCX is een zip-bestand. Het krijgt grenzen op het aantal entries, de uitgepakte grootte en de compressieverhouding
      (tegen een zipbom), en een XML-parser zonder externe entiteiten (`defusedxml`).
 3. **Virusscan** vóór de extractie, en *fail-closed*: is de scanner niet bereikbaar, dan is de status `geweigerd`.
-   Er zijn twee opties (open keuze K6):
+   Besloten (K6): ClamAV, verplicht vóór productie. Overwogen:
    - een interne ClamAV-container app (`external: false`), die de api via `clamd` aanspreekt;
    - Microsoft Defender for Storage, maar dat vraagt Blob Storage (K5).
 4. **Extractie in een apart proces** met een tijd- en geheugengrens, want een PDF-parser op onvertrouwde invoer is
@@ -332,7 +331,7 @@ bijlage en in het overzicht.
 
 - Een document verloopt standaard **90 dagen na het laatste gebruik** (`verloopt_op`). Een dagelijkse taak in de api
   verwijdert het dan, met een audit-rij `verlopen`.
-- De gebruiker ziet de vervaldatum en kan haar niet verlengen voorbij de grens die de beheerder zet (open keuze K7).
+- De gebruiker ziet de vervaldatum en kan haar niet verlengen voorbij de grens die de beheerder zet (K7).
 
 **Verwijderen is echt verwijderen**, door de gebruiker, de beheerder of de bewaartermijn. In één transactie:
 
@@ -343,13 +342,13 @@ bijlage en in het overzicht.
    `bronregister`, in de runstore-events en in de opgeslagen antwoorden (citaten).
    - De api en graph-qa krijgen een **opschoonstap**: elk toolresultaat met kop `[document <id> …` wordt vervangen door
      `[document verwijderd]`, en de items van dat document gaan uit het bronregister.
-   - Voor de citaten in opgeslagen antwoorden is er open keuze K8: laten staan als *"bron verwijderd"*, of ook wegpoetsen.
+   - Ook de citaten in opgeslagen antwoorden gaan eruit; het antwoord toont *"bron verwijderd op …"* (K8).
 3. **De cache van de leverancier.** Wij sturen geen bestand naar de Files API (D2), dus daar is niets te verwijderen. De
    prompt-cache verloopt vanzelf na hoogstens een uur (ADR-015). Dat staat zo in de uitleg aan de gebruiker.
 4. **Logs en traces** bevatten geen documenttekst. Dat volgt uit de AVG-redactie in `docs/observability.md`. Een test
    bewaakt dat de nieuwe tools daar niet van afwijken.
 5. **Back-ups.** De Postgres-back-up (`backupRetentionDays`, nu 7) houdt verwijderde gegevens nog zo lang vast. Dat staat
-   in de privacyuitleg, en het is open keuze K7 voor de FG.
+   in de privacyuitleg, en het is een vraag voor de FG (K7).
 
 ### D9. Overzicht en beheer
 
@@ -370,7 +369,7 @@ een lijstcommando `/documenten`.
 
 - De beheerder ziet de **metadata** van alle documenten: eigenaar, grootte, status, gebruik, vervaldatum, en de som per
   gebruiker.
-- De beheerder ziet **niet de inhoud**. Dat is het voorstel, open keuze K9: een beheerder hoeft privédocumenten niet te
+- De beheerder ziet **niet de inhoud**. Zo besloten (K9): een beheerder hoeft privédocumenten niet te
   lezen om ze te beheren.
 - De beheerder kan elk document verwijderen, en alles van een gebruiker in één keer (bij vertrek). Een reden is
   verplicht.
@@ -395,7 +394,7 @@ een lijstcommando `/documenten`.
 
 | Fase | Wat | Klaar als |
 |---|---|---|
-| **0** | Besluiten K1–K9. Proef: werkt een base64-PDF-block op onze Foundry-deployment? Alleen om D2 te bevestigen, niet om te bouwen | de keuzes staan in dit ADR; de status wordt *aanvaard voor acceptatie* |
+| **0** | Besluiten K1–K10 (genomen, 1 dec 2026). Proef: werkt een base64-PDF-block op onze Foundry-deployment? Alleen om D2 te bevestigen, niet om te bouwen | de proef is gedaan; de status wordt *aanvaard voor acceptatie* |
 | **1 – api** | domein `documenten` (D5), upload alleen PDF met tekstlaag, controle (D6, zonder virusscan alleen met de proefvlag en testdocumenten), extractie per pagina in een subproces, fulltext, `/v1/documenten/*`, `/v1/admin/documenten`, audit, verwijderen met grafsteen, bewaartaak | api-tests: grootte, type op inhoud, scan, versleuteld, dubbel; scope (andere gebruiker → 404); verwijderen laat geen pagina's achter; audit append-only; de vlag uit → 404 |
 | **2 – graph-qa** | `DocumentPort` + adapter op de api; tools `lijst_documenten`, `lees_document` en `zoek_in_document` met resultaatcontract en budget; brontype `document` in `bronmodel` (`doc:`-vorm, jci-vectoren); `provenance` en `grounding`; de beurtcontext noemt de bijlagen; de regel over de normhiërarchie in de prompt; de tools in de profielen van de centrale agent en de antwoordketen, **niet** bij de annotatie-worker of de JAS-tools (wetsanalyse annoteert alleen wettekst) | tests: een citaat dat niet op de pagina staat is ongegrond; een `doc:`-id in een wettekstblok wordt geweigerd; een vreemd document-id wordt geweigerd; het voorvoegsel blijft gelijk met en zonder bijlage (ADR-015); eval-cases met een gemengde vraag (wet en document, gelabeld) en met een prompt injection in een document |
 | **3 – frontend** | paperclip en slepen, een chip met status, *Mijn documenten*, `/documenten`, het documentpaneel (pdf.js, naar de pagina, markering op de offsets), de groep *Eigen documenten* in de bronnenlijst, de beheertab *Documenten* | vitest en browsertests (upload, weigering met reden, verwijderen met bevestiging, de bron opent op de juiste pagina); het routecontract in `tests/poort/` |
@@ -430,9 +429,11 @@ een lijstcommando `/documenten`.
   de jurist juist letterlijk kunnen aanhalen, met pagina. Het wordt dus een citeerbare bron van een eigen soort, die
   geen wettekst is.
 
-## Open keuzes
+## Keuzes
 
-| # | Keuze | Voorstel |
+Besloten door de gebruiker op 1 dec 2026: bij elke keuze het voorstel.
+
+| # | Keuze | Besluit |
 |---|---|---|
 | K1 | Mag Lex vóór het ADR-007-besluit documenten verwerken op acceptatie, met alleen testdocumenten zonder persoonsgegevens? | ja, achter de proefvlag, met de melding uit D8 |
 | K2 | Bevestig D2: eigen extractie als bron, en geen document-block of Files API | ja |

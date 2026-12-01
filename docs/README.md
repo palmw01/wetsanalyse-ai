@@ -141,9 +141,9 @@ Toelichting bij enkele documenten:
   supervisor, en een over het vervallen van de supervisor (ADR-016 §A7). **ADR-006** legt de generieke begrippen vast, gebouwd en op acceptatie. **ADR-007** is een
   concept over het LLM-pad en de verwerker, met open punten voor de eigenaar. **ADR-008** maakt van een
   antwoord een toolaanroep op een sjabloon; dat geldt nu voor het sjabloon `begrip`.
-  **ADR-019** is een concept voor eigen documenten in het gesprek (eerst PDF): eigen extractie als bron, klein
+  **ADR-019** is een concept (keuzes besloten, nog niets gebouwd) voor eigen documenten in het gesprek (eerst PDF): eigen extractie als bron, klein
   document helemaal lezen en groot document doorzoeken, een eigen vindplaats `doc:` die nooit wettekst is, en beheer,
-  bewaartermijn en verwijderen; met open keuzes voor de eigenaar en een fasering achter een proefvlag.
+  bewaartermijn en verwijderen; met een fasering achter een proefvlag.
 - **`architectuur/onderzoek-empirische-validatie.md`** bevat de fouttaxonomie v2, de metrics, het
   adjudicatieprotocol en de stopcriteria (§18). V1–V6 zijn uitgevoerd, V7 is open.
 - **`architectuur/metingen/`** is bewijs: meetbestanden worden niet achteraf gewijzigd. Het
