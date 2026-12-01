@@ -121,6 +121,124 @@ def _tijdstip_zonder_van(a, bron, met_van: set[str]) -> list[tuple[tuple[int, in
     return uit
 
 
+class _Scan:
+    """Eén doorloop van `FunctieDetector.detecteer` over één bron: de kandidaten tot nu toe en de hulpjes op de parse."""
+
+    def __init__(self, detector, bron, a):
+        self.detector, self.bron, self.a = detector, bron, a
+        self.ks, self.gezien = [], set()
+        self.segmenten = analyseer_grenzen(bron.tekst).segmenten(bron.tekst)
+
+    def voeg(self, s, e, klasse, code, regel, segment=None, **bewijs):
+        if code not in self.detector.CODES:
+            raise ValueError(f"onbekende functiecode {code}")
+        if (s, e, code) in self.gezien:          # twee predicaten in één segment: één hypothese
+            return
+        self.gezien.add((s, e, code))
+        bron = self.bron
+        opties = [SpanOption(soort="segment", span=BronSpan.van(bron.span(*segment)))] \
+            if segment and segment != (s, e) else []
+        klassen = list(klasse) if isinstance(klasse, tuple) else [klasse]
+        self.ks.append(Candidate.maak(bron.span(s, e), klassen, [Evidence(
+            detector=self.detector.naam, code=code, regel=regel,
+            detail=json.dumps(bewijs, ensure_ascii=False, sort_keys=True))], opties))
+
+    def lemma(self, i):
+        return (self.a.tokens[i].lemma or self.a.tokens[i].tekst).lower()
+
+    def kind(self, i, *rels):
+        return [k for k in self.a.kinderen(i) if self.a.tokens[k].deprel in rels]
+
+    def segment_van(self, i):
+        t = self.a.tokens[i]
+        return next(((g.start, g.eind) for g in self.segmenten if g.start <= t.start < g.eind), None)
+
+    def toewijzing(self, t):
+        """Passieve toewijzing: '<grootheid> wordt (op X) (vast)gesteld (op X)'."""
+        lemma, kind, a = self.lemma, self.kind, self.a
+        if lemma(t.i) in {"stellen", "vaststellen"} and any(lemma(x) == "worden" for x in kind(t.i, "aux:pass")):
+            onderwerp = [o for o in kind(t.i, "nsubj:pass") if _lijst("GROOTHEID").match(lemma(o))]
+            op = [o for o in kind(t.i, "obl") if any(lemma(c) == "op" for c in kind(o, "case"))]
+            seg = self.segment_van(t.i)
+            if onderwerp and op and seg:
+                self.voeg(*seg, AR, "CALCULATION_ASSIGNMENT", self.detector.REGELS[0],
+                          predicaat="stellen op", uitkomst=a.tokens[onderwerp[0]].tekst)
+
+    def toepassing(self, t):
+        """Toepassingskeuze: '(Indien …,) vindt <regel> toepassing', niet ontkend of overeenkomstig."""
+        a, bron = self.a, self.bron
+        keuze = toepassingskeuze(a, t.i)
+        if not (keuze and keuze["voorwaardelijk"] and not (keuze["ontkend"] or keuze["overeenkomstig"])):
+            return
+        seg = self.segment_van(t.i)
+        if seg:
+            ids = set(a.subboom(keuze["regel"])) - set(a.subboom(keuze["toepassing"]))
+            g = bereik(a, ids)
+            clause = clausebereik(a, t.i)
+            # Geen aaneengesloten clause: zichtbaar het segment, nooit een gegokte grens.
+            extra = {} if clause else {"clause_onderbroken": True}
+            self.voeg(*(clause or seg), AR, "CALCULATION_APPLICABILITY", self.detector.REGELS[5], segment=seg,
+                      toepasselijke_regel={"start": g[0], "eind": g[1], "tekst": bron.tekst[g[0]:g[1]]}
+                      if g else None, **extra)
+
+    def per_segment(self, segment):
+        """De afleidingen binnen één beschermd segment: 'zoveel … als …' en een gelijke kalenderpositie."""
+        bron = self.bron
+        s, e = segment.start, segment.eind
+        tekst = bron.tekst[s:e]
+        if gevonden := _aantal(self.a, bron.tekst, s, e):
+            begin, uitkomst, invoer = gevonden
+            self.voeg(begin, invoer[1], AR, "CALCULATION_QUANTITY", self.detector.REGELS[1], segment=(s, e),
+                      **{naam: {"start": g[0], "eind": g[1], "tekst": bron.tekst[g[0]:g[1]]}
+                         for naam, g in (("uitkomst", uitkomst), ("invoer", invoer))})
+        # Een ordinaliteitsvergelijking bij het bepalen van een vervaldatum, geen losse 'als'.
+        if (re.search(r"\bvervalt\b", tekst, re.I)
+                and re.search(r"\bdag\s+die\s+hetzelfde\s+nummer\s+heeft\s+als\b", tekst, re.I)):
+            self.voeg(s, e, AR, "CALCULATION_CALENDAR_POSITION", self.detector.REGELS[2],
+                      bewerking="gelijke kalenderpositie", uitkomst="vervaldag")
+
+    def tijdstip_als_waarde(self, t):
+        """Een tijdstip als waarde: '<lidwoord> dagtekening van <iets>', zonder eigen werkwoord en zonder bijzin
+        (die is TEMPORAL_DESCRIPTION). Een gegeven dat een regel leest of afleidt, geen handeling (L-2-5)."""
+        a, bron, kind, lemma = self.a, self.bron, self.kind, self.lemma
+        van = [n for n in kind(t.i, "nmod") if any(lemma(c) == "van" for c in kind(n, "case"))]
+        if not (_lijst("TIJDSTIP").match(lemma(t.i)) and t.feat("Number") != "Plur" and not kind(t.i, "acl:relcl")
+                and van):
+            return
+        # Het tijdstip met lidwoord en bijvoeglijk naamwoord en zijn van-bepaling; niet de duur ervoor
+        # ('zes weken na …') en niet het voorzetsel van de zin.
+        ids = {t.i, *kind(t.i, "det"), *(k for k in kind(t.i, "amod") if a.tokens[k].upos == "ADJ"),
+               *(i for n in van for i in a.subboom(n))}
+        # Een nevenschikking hoort er niet bij ('… van het aanslagbiljet en een naheffingsaanslag').
+        ids -= {j for i in list(ids) if a.tokens[i].deprel in {"conj", "cc"} and a.tokens[i].head in ids
+                for j in a.subboom(i)}
+        g = bereik(a, ids)
+        if (g and not in_verwijzing(bron, *g)
+                and not any(a.tokens[i].upos in {"VERB", "AUX"} for i in ids)):
+            self.voeg(*g, (VAR, T), "TEMPORAL_VALUE", self.detector.REGELS[6], hoofd=t.tekst)
+
+    def datumomschrijving(self, t):
+        """'de dag/datum/… waarop …': het tijdstip met zijn bijzin, zonder nevenschikking."""
+        a = self.a
+        if self.lemma(t.i) in {"dag", "datum", "tijdstip", "vervaldag"} and self.kind(t.i, "acl:relcl"):
+            ids = set(a.subboom(t.i))
+            ids -= {i for k in self.kind(t.i, "conj", "parataxis", "cc") for i in a.subboom(k)}
+            g = bereik(a, zonder_randfunctie(a, ids, t.i))
+            if g and not in_verwijzing(self.bron, *g):
+                self.voeg(*g, T, "TEMPORAL_DESCRIPTION", self.detector.REGELS[3], hoofd=t.tekst)
+
+    def elliptische_voorwaarde(self, t):
+        """Alleen een nominale adjunct aan een hoofdzin, geen volledige boom/subzin."""
+        if t.deprel not in {"obl", "nmod"}:
+            return
+        a = self.a
+        ids = a.subboom(t.i)
+        g = bereik(a, ids)
+        if (g and _elliptisch().match(self.bron.tekst[g[0]:g[1]])
+                and not any(a.tokens[i].feat("VerbForm") == "Fin" for i in ids)):
+            self.voeg(*g, VW, "CONDITIONAL_ELLIPSIS", self.detector.REGELS[4], hoofd=t.tekst, governor=t.head)
+
+
 class FunctieDetector:
     naam = "functie"
     # 3: afleiding en toepassingskeuze op hun eigen span, het segment als optie
@@ -136,103 +254,18 @@ class FunctieDetector:
         a, reden = parse_of_reden(bron)
         if a is None:
             return resultaat(self, bron, overgeslagen=True, reden=reden)
-        ks, gezien = [], set()
-
-        def voeg(s, e, klasse, code, regel, segment=None, **bewijs):
-            if code not in self.CODES:
-                raise ValueError(f"onbekende functiecode {code}")
-            if (s, e, code) in gezien:          # twee predicaten in één segment: één hypothese
-                return
-            gezien.add((s, e, code))
-            opties = [SpanOption(soort="segment", span=BronSpan.van(bron.span(*segment)))] \
-                if segment and segment != (s, e) else []
-            klassen = list(klasse) if isinstance(klasse, tuple) else [klasse]
-            ks.append(Candidate.maak(bron.span(s, e), klassen, [Evidence(
-                detector=self.naam, code=code, regel=regel,
-                detail=json.dumps(bewijs, ensure_ascii=False, sort_keys=True))], opties))
-
-        def lemma(i):
-            return (a.tokens[i].lemma or a.tokens[i].tekst).lower()
-
-        def kind(i, *rels):
-            return [k for k in a.kinderen(i) if a.tokens[k].deprel in rels]
-
-        def segment_van(i):
-            t = a.tokens[i]
-            return next(((g.start, g.eind) for g in segmenten if g.start <= t.start < g.eind), None)
-
-        segmenten = analyseer_grenzen(bron.tekst).segmenten(bron.tekst)
+        scan = _Scan(self, bron, a)
         for t in a.tokens:
-            # Passieve toewijzing: '<grootheid> wordt (op X) (vast)gesteld (op X)'.
-            if lemma(t.i) in {"stellen", "vaststellen"} and any(lemma(x) == "worden" for x in kind(t.i, "aux:pass")):
-                onderwerp = [o for o in kind(t.i, "nsubj:pass") if _lijst("GROOTHEID").match(lemma(o))]
-                op = [o for o in kind(t.i, "obl") if any(lemma(c) == "op" for c in kind(o, "case"))]
-                seg = segment_van(t.i)
-                if onderwerp and op and seg:
-                    voeg(*seg, AR, "CALCULATION_ASSIGNMENT", self.REGELS[0],
-                         predicaat="stellen op", uitkomst=a.tokens[onderwerp[0]].tekst)
-            # Toepassingskeuze: '(Indien …,) vindt <regel> toepassing', niet ontkend of overeenkomstig.
-            keuze = toepassingskeuze(a, t.i)
-            if keuze and keuze["voorwaardelijk"] and not (keuze["ontkend"] or keuze["overeenkomstig"]):
-                seg = segment_van(t.i)
-                if seg:
-                    ids = set(a.subboom(keuze["regel"])) - set(a.subboom(keuze["toepassing"]))
-                    g = bereik(a, ids)
-                    clause = clausebereik(a, t.i)
-                    # Geen aaneengesloten clause: zichtbaar het segment, nooit een gegokte grens.
-                    extra = {} if clause else {"clause_onderbroken": True}
-                    voeg(*(clause or seg), AR, "CALCULATION_APPLICABILITY", self.REGELS[5], segment=seg,
-                         toepasselijke_regel={"start": g[0], "eind": g[1], "tekst": bron.tekst[g[0]:g[1]]}
-                         if g else None, **extra)
-
-        for segment in segmenten:
-            s, e = segment.start, segment.eind
-            tekst = bron.tekst[s:e]
-            if gevonden := _aantal(a, bron.tekst, s, e):
-                begin, uitkomst, invoer = gevonden
-                voeg(begin, invoer[1], AR, "CALCULATION_QUANTITY", self.REGELS[1], segment=(s, e),
-                     **{naam: {"start": g[0], "eind": g[1], "tekst": bron.tekst[g[0]:g[1]]}
-                        for naam, g in (("uitkomst", uitkomst), ("invoer", invoer))})
-            # Een ordinaliteitsvergelijking bij het bepalen van een vervaldatum, geen losse 'als'.
-            if (re.search(r"\bvervalt\b", tekst, re.I)
-                    and re.search(r"\bdag\s+die\s+hetzelfde\s+nummer\s+heeft\s+als\b", tekst, re.I)):
-                voeg(s, e, AR, "CALCULATION_CALENDAR_POSITION", self.REGELS[2],
-                     bewerking="gelijke kalenderpositie", uitkomst="vervaldag")
-
+            scan.toewijzing(t)
+            scan.toepassing(t)
+        for segment in scan.segmenten:
+            scan.per_segment(segment)
         for t in a.tokens:
-            # Een tijdstip als waarde: '<lidwoord> dagtekening van <iets>', zonder eigen werkwoord en zonder bijzin
-            # (die is TEMPORAL_DESCRIPTION). Een gegeven dat een regel leest of afleidt, geen handeling (L-2-5).
-            van = [n for n in kind(t.i, "nmod") if any(lemma(c) == "van" for c in kind(n, "case"))]
-            if (_lijst("TIJDSTIP").match(lemma(t.i)) and t.feat("Number") != "Plur" and not kind(t.i, "acl:relcl")
-                    and van):
-                # Het tijdstip met lidwoord en bijvoeglijk naamwoord en zijn van-bepaling; niet de duur ervoor
-                # ('zes weken na …') en niet het voorzetsel van de zin.
-                ids = {t.i, *kind(t.i, "det"), *(k for k in kind(t.i, "amod") if a.tokens[k].upos == "ADJ"),
-                       *(i for n in van for i in a.subboom(n))}
-                # Een nevenschikking hoort er niet bij ('… van het aanslagbiljet en een naheffingsaanslag').
-                ids -= {j for i in list(ids) if a.tokens[i].deprel in {"conj", "cc"} and a.tokens[i].head in ids
-                        for j in a.subboom(i)}
-                g = bereik(a, ids)
-                if (g and not in_verwijzing(bron, *g)
-                        and not any(a.tokens[i].upos in {"VERB", "AUX"} for i in ids)):
-                    voeg(*g, (VAR, T), "TEMPORAL_VALUE", self.REGELS[6], hoofd=t.tekst)
-            if lemma(t.i) in {"dag", "datum", "tijdstip", "vervaldag"}:
-                if kind(t.i, "acl:relcl"):
-                    ids = set(a.subboom(t.i))
-                    ids -= {i for k in kind(t.i, "conj", "parataxis", "cc") for i in a.subboom(k)}
-                    g = bereik(a, zonder_randfunctie(a, ids, t.i))
-                    if g and not in_verwijzing(bron, *g):
-                        voeg(*g, T, "TEMPORAL_DESCRIPTION", self.REGELS[3], hoofd=t.tekst)
-            if t.deprel not in {"obl", "nmod"}:
-                continue
-            ids = a.subboom(t.i)
-            g = bereik(a, ids)
-            # Alleen een nominale adjunct aan een hoofdzin, geen volledige boom/subzin.
-            if (g and _elliptisch().match(bron.tekst[g[0]:g[1]])
-                    and not any(a.tokens[i].feat("VerbForm") == "Fin" for i in ids)):
-                voeg(*g, VW, "CONDITIONAL_ELLIPSIS", self.REGELS[4], hoofd=t.tekst, governor=t.head)
+            scan.tijdstip_als_waarde(t)
+            scan.datumomschrijving(t)
+            scan.elliptische_voorwaarde(t)
         met_van = {json.loads(k.evidence[0].detail).get("hoofd", "").lower()
-                   for k in ks if k.evidence[0].code == "TEMPORAL_VALUE"}
+                   for k in scan.ks if k.evidence[0].code == "TEMPORAL_VALUE"}
         for g, hoofd in _tijdstip_zonder_van(a, bron, met_van):
-            voeg(*g, (VAR, T), "TEMPORAL_VALUE", self.REGELS[6], hoofd=hoofd, terug_naar="van-bepaling")
-        return resultaat(self, bron, ks)
+            scan.voeg(*g, (VAR, T), "TEMPORAL_VALUE", self.REGELS[6], hoofd=hoofd, terug_naar="van-bepaling")
+        return resultaat(self, bron, scan.ks)
