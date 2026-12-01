@@ -100,12 +100,16 @@
 # Een handeling achter 'bij' aan het begin van de zin als eis (Lokin 2018 §4.3: 'Bij ontvangst van de aangifte wordt
 # desverlangd een ontvangstbevestiging afgegeven', Awr art. 8 lid 3). Niet de vorm van een besluit ('Bij algemene
 # maatregel van bestuur', 'Bij regeling van Onze Minister', 'Bij beschikking'): dat is delegatie of vorm.
+# Geen signaal van zoekvraag b: 'Bij overschrijding van de betalingstermijn is rente verschuldigd' (Awir art. 29) is
+# een eis, maar geen reden om de bepaling bij een werkgebied te halen; als signaal haalde de regel in Lex Bench LB-08
+# een bron binnen die het team niet nodig vond (meting lex-bench-2026-11-17-pilot).
 - id: jas.voorwaarde.bij_handeling
   klassen: [Voorwaarde]
   code: CONDITIONAL_EVENT
   bewijs: zwak
   bron: "H2:64"
   versie: 1
+  zoekvraag: false
   patroon: '(?:^|(?<=[.;:]\s))bij\s+(?:het\s+|de\s+)?(?!(?:algemene|ministeri[eë]le|regeling|beschikking|besluit|wet|verordening|of\b|krachtens)\b)(?:[\w-]+ing|ontvangst|overlijden|aanvang|vertrek|aankomst|binnenkomst|toezending|uitreiking|bekendmaking|aanvraag|verkrijging|vervreemding|aanmaning)\s+(?:van|door)\b[^,.;:]{1,150}?(?=\s+(?:wordt|worden|is|zijn|kan|kunnen|moet|moeten|heeft|hebben|vervalt|ontstaat|geldt|gelden|eindigt)\b|\s*,)'
   tests:
     positief: [{tekst: "Bij ontvangst van de aangifte wordt desverlangd een ontvangstbevestiging afgegeven.", span: "Bij ontvangst van de aangifte"}]

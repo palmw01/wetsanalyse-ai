@@ -129,7 +129,9 @@ def test_de_gebeurtenis_en_de_grondslag_op_de_ontwikkelset():
     # Skill naast boek (30 nov 2026): de nieuwe tijd- en voorwaarderegels uit het boek zijn ook signalen van zoekvraag b
     # en brengen één bepaling meer in de pool; recall en juistheid blijven gelijk (pool 226 → 227).
     ("kwijtschelding-concept", 227, 1.0, 0.87, {"a": (2, 2), "b": (3, 3), "c": (5, 5), "d": (13, 13)}),
-    ("bestuurdersaansprakelijkheid-concept", 218, 0.889, 0.95, {"a": (1, 1), "b": (3, 4), "c": (3, 3), "d": (13, 14)}),
+    # Lokin naast de skill (1 dec 2026): de voorwaarde zonder voegwoord (`jas.voorwaarde.inversie`) is ook een signaal
+    # van zoekvraag b en brengt één bepaling meer in de pool; recall en juistheid blijven gelijk (pool 218 → 219).
+    ("bestuurdersaansprakelijkheid-concept", 219, 0.889, 0.95, {"a": (1, 1), "b": (3, 4), "c": (3, 3), "d": (13, 14)}),
     # Ronde 2 annotatie-iteraties (29 nov 2026): de tijdregel `jas.tijd.termijn_als_referent` is ook een signaal van
     # zoekvraag b en vindt Awb 6:8 lid 1 ("De termijn vangt aan …"), in de set kern met zoekvraag b; geen uitgesloten
     # bepaling erbij (pool 104 → 107, recall 0,615 → 0,692, juist 0,111 → 0,2).

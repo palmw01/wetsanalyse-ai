@@ -161,7 +161,8 @@ Achttien actieve generators (`standaard_detectoren()`). Klassen: RS Rechtssubjec
 RB Rechtsbetrekking, RF Rechtsfeit, VW Voorwaarde, AR Afleidingsregel, V Variabele(waarde), P
 Parameter(waarde), O Operator, T Tijdsaanduiding, L Plaatsaanduiding, D Delegatie, B
 Brondefinitie. Actuele versies staan in de runmeting. De regels en hun vier testsoorten staan in
-`jas_pipeline/detectoren/regels/*.yaml`.
+`jas_pipeline/detectoren/regels/*.yaml`. De voorwaarde- en tijdregels zijn ook signalen van zoekvraag b in de bronselectie
+(`agent/zoekvragen.py`), behalve een regel met `zoekvraag: false` (nu `jas.voorwaarde.bij_handeling`).
 
 | Detector | Signaal | Mogelijke klassen | Parse | Bekend risico |
 |---|---|---|---|---|
