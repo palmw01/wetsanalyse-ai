@@ -463,7 +463,19 @@ jobs:
       - name: poppler-utils installeren
         run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends poppler-utils
       - name: Kruistests – de lagen passen op elkaar
+        # Met de dekking van `scripts/` en de testresultaten voor SonarQube (scripts/sonar_dekking.py).
+        env:
+          KRUIS_DEKKING: ${{ github.workspace }}/dekking
         run: scripts/kruistests.sh
+      - name: Kruistests – dekking bewaren
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dekking-kruistests
+          path: dekking
+          retention-days: 14
+          if-no-files-found: ignore
 
   # De acceptatie-MCP is een meetinstrument, en `dist/` is gecommit omdat de lokale registratie die start.
   mcp-tools:
@@ -799,7 +811,7 @@ jobs:
   # laatste tag `v*`, zodat "nieuwe code" op master telt sinds de vorige release.
   sonar:
     name: sonarqube
-    needs: [raakt, mcp-tools, frontend, graph-qa, api, bwb-import]
+    needs: [raakt, kruistests, mcp-tools, frontend, graph-qa, api, bwb-import]
     if: always() && !cancelled() && needs.raakt.result == 'success'
     runs-on: ubuntu-latest
     env:
@@ -820,9 +832,6 @@ jobs:
           pattern: dekking-*
           path: dekking
           merge-multiple: true
-      - name: Rapporten voor Sonar
-        continue-on-error: true
-        run: uv run --locked --no-build scripts/sonar_dekking.py --dekking dekking --uit sonar-dekking
       # Een rapport, geen poort: geen exit-code (de Trivy-poorten staan op de images, in de publish-workflows).
       - name: Trivy – repo-scan voor Sonar (SARIF)
         continue-on-error: true
@@ -837,17 +846,24 @@ jobs:
           ignore-unfixed: true
           skip-dirs: docs/architectuur/metingen
           format: sarif
-          output: sonar-dekking/trivy.sarif
-      - name: Projectversie
-        id: versie
+          output: dekking/trivy.sarif
+      - name: Rapporten voor Sonar
         continue-on-error: true
-        run: echo "versie=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || echo 0.0.0)" >> "$GITHUB_OUTPUT"
+        run: uv run --locked --no-build scripts/sonar_dekking.py --dekking dekking --uit sonar-dekking
+      # De rapporten absoluut (`scanner.args` van het script: Sonar leest een relatief pad per module) en de versie.
+      - name: Scannerargumenten
+        id: args
+        continue-on-error: true
+        run: |
+          echo "rapporten=$(cat sonar-dekking/scanner.args 2>/dev/null)" >> "$GITHUB_OUTPUT"
+          echo "versie=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || echo 0.0.0)" >> "$GITHUB_OUTPUT"
       - name: SonarQube Cloud
         if: env.SONAR_TOKEN != ''
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         with:
           args: >
-            -Dsonar.projectVersion=${{ steps.versie.outputs.versie || '0.0.0' }}
+            ${{ steps.args.outputs.rapporten }}
+            -Dsonar.projectVersion=${{ steps.args.outputs.versie || '0.0.0' }}
             -Dsonar.qualitygate.wait=true
             -Dsonar.qualitygate.timeout=600
 

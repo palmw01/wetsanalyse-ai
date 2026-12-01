@@ -16,6 +16,13 @@ zet hun meting om (paden vanaf de projectroot) en levert:
 - **externe bevindingen**: ruff met `ruff.toml`, ESLint van de frontend, en een Trivy-scan van de repo (kwetsbare
   dependencies in de lockfiles en secrets, HIGH en CRITICAL) als SARIF;
 - de **projectversie** uit de laatste tag `v*`, zodat "nieuwe code" op master telt sinds de vorige release.
+- de **scripts in de projectroot** (`scripts/`) krijgen dekking uit de kruistests (`KRUIS_DEKKING`), die `tests/poort`
+  draaien.
+
+De scanner analyseert de hele repo (*new analysis scope*): `sonar.sources` en `sonar.tests` hebben geen effect meer, en
+hij deelt de repo op in modules, één per `pyproject.toml`. De reikwijdte staat daarom in `sonar.exclusions`, en de
+rapporten gaan absoluut mee als scannerargumenten (`sonar-dekking/scanner.args`): een relatief pad leest Sonar per
+module.
 
 Op een PR meet de poort alleen de suites die de PR raakt, en dat is precies de nieuwe code waarop de gate toetst. Op
 een push naar master draait de poort alle suites. Twee dingen staan buiten de repo: in SonarQube Cloud staat

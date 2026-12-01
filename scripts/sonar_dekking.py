@@ -6,14 +6,16 @@
 
 De testjobs van `poort.yml` bewaren hun meting als artefact `dekking-*` (`dekking/<onderdeel>/`): per Python-shard een
 datafile van coverage.py en een junit-XML, voor de frontend en de acceptatie-MCP een LCOV, en voor de frontend de
-ESLint-uitvoer. Dit script maakt daar rapporten van met paden vanaf de projectroot, zoals `sonar-project.properties` ze
-verwacht (`<uit>/…`):
+ESLint-uitvoer, en de Trivy-scan staat in `dekking/trivy.sarif`. Dit script maakt daar rapporten van (`<uit>/…`) en
+schrijft `<uit>/scanner.args`: de `-D`-argumenten waarmee de scanner ze leest, met absolute paden (Sonar deelt de repo op
+in modules en leest een relatief pad vanaf de map van elke module):
 
 - `<onderdeel>.xml` – Cobertura-XML per Python-onderdeel (`sonar.python.coverage.reportPaths`); `bronmodel` meet mee
   onder `packages/bronmodel/`;
 - `junit/<onderdeel>-<n>.xml` – testresultaten (`sonar.python.xunit.reportPath`);
 - `<onderdeel>.lcov` – LCOV (`sonar.javascript.lcov.reportPaths`);
 - `eslint.json` – de ESLint-uitvoer van de frontend (`sonar.eslint.reportPaths`), ongewijzigd;
+- `trivy.sarif` – de Trivy-scan van de repo (`sonar.sarifReportPaths`), ongewijzigd;
 - `ruff.json` – ruff met `ruff.toml` over de hele repo (`sonar.python.ruff.reportPaths`), de versie uit de kop hiervan.
 
 Een onderdeel zonder meting (de PR raakte het niet) krijgt geen rapport; Sonar meldt dat en gaat door.
@@ -35,8 +37,11 @@ from xml.sax.saxutils import escape
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kwaliteit import PYTHON_DEKKING, WORTEL  # noqa: E402
 
-#: De Python-onderdelen met een dekkingsmeting: die van het kwaliteitsrapport, plus de importer.
-PYTHON = {**PYTHON_DEKKING, "bwb-import": "tools/bwb-import"}
+#: De Python-onderdelen met een dekkingsmeting: die van het kwaliteitsrapport, de importer, en de scripts in de
+#: projectroot (gemeten in de kruistests, die `tests/poort` draaien vanuit de projectroot).
+PYTHON = {**PYTHON_DEKKING, "bwb-import": "tools/bwb-import", "scripts": "."}
+#: Waar pytest het `file`-attribuut van een junit-rapport relatief aan schrijft, als dat niet de map van het onderdeel is.
+JUNIT_WORTEL = {"scripts": "tests/poort"}
 #: De LCOV-onderdelen; hun paden zijn relatief aan deze map of absoluut eronder.
 LCOV = {"frontend": "frontend", "acceptatie-mcp": "tools/wetsanalyse-acceptatie-mcp"}
 
@@ -56,6 +61,13 @@ def _vanaf_wortel(pad: str, map_: str, wortel: Path) -> str:
     return posixpath.normpath(f"{map_}/{pad}")
 
 
+def _absoluut(pad: str, map_: str, wortel: Path) -> str:
+    """Een absoluut pad onder de checkout. Sonar deelt de repo op in modules (één per `pyproject.toml`) en leest een
+    relatief pad in een LCOV- of junit-rapport vanaf de map van de module; een absoluut pad werkt in elke module."""
+    rel = _vanaf_wortel(pad, map_, wortel)
+    return rel if PurePosixPath(rel).is_absolute() else f"{wortel.as_posix().rstrip('/')}/{rel}"
+
+
 def herschrijf_cobertura(xml: str, map_: str, wortel: Path) -> str:
     """Bestandsnamen vanaf de projectroot (`app/x.py` → `api/app/x.py`, `../packages/…` → `packages/…`) en de
     projectroot als enige bron. Een tekstvervanging en geen XML-parser: het rapport komt van coverage.py zelf."""
@@ -66,13 +78,13 @@ def herschrijf_cobertura(xml: str, map_: str, wortel: Path) -> str:
 
 
 def herschrijf_junit(xml: str, map_: str, wortel: Path) -> str:
-    """Het `file`-attribuut van pytest (`junit_family=xunit1`) vanaf de projectroot, zodat Sonar de test vindt."""
-    return re.sub(r'\bfile="([^"]*)"', lambda m: f'file="{_vanaf_wortel(m.group(1), map_, wortel)}"', xml)
+    """Het `file`-attribuut van pytest (`junit_family=xunit1`) absoluut, zodat Sonar de test in elke module vindt."""
+    return re.sub(r'\bfile="([^"]*)"', lambda m: f'file="{escape(_absoluut(m.group(1), map_, wortel))}"', xml)
 
 
 def herschrijf_lcov(lcov: str, map_: str, wortel: Path) -> str:
-    """`SF:`-regels vanaf de projectroot."""
-    regels = [f"SF:{_vanaf_wortel(r[3:], map_, wortel)}" if r.startswith("SF:") else r for r in lcov.splitlines()]
+    """`SF:`-regels absoluut, om dezelfde reden als bij junit."""
+    regels = [f"SF:{_absoluut(r[3:], map_, wortel)}" if r.startswith("SF:") else r for r in lcov.splitlines()]
     return "\n".join(regels) + "\n"
 
 
@@ -104,7 +116,8 @@ def junit_rapporten(naam: str, map_: str, dekking: Path, uit: Path) -> list[Path
     for bron in sorted((dekking / naam).glob("junit-*.xml")):
         doel = uit / "junit" / bron.name
         doel.parent.mkdir(parents=True, exist_ok=True)
-        doel.write_text(herschrijf_junit(bron.read_text(encoding="utf-8"), map_, WORTEL), encoding="utf-8")
+        tekst = herschrijf_junit(bron.read_text(encoding="utf-8"), JUNIT_WORTEL.get(naam, map_), WORTEL)
+        doel.write_text(tekst, encoding="utf-8")
         doelen.append(doel)
     return doelen
 
@@ -118,11 +131,9 @@ def lcov_rapport(naam: str, map_: str, dekking: Path, uit: Path) -> Path | None:
     return doel
 
 
-def eslint_rapport(dekking: Path, uit: Path) -> Path | None:
-    bron = dekking / "frontend" / "eslint.json"
-    if not bron.is_file():
-        return None
-    return Path(shutil.copy(bron, uit / "eslint.json"))
+def kopie(bron: Path, uit: Path) -> Path | None:
+    """Een rapport dat Sonar leest zoals het is (ESLint-JSON, Trivy-SARIF): met absolute paden, of vanaf de root."""
+    return Path(shutil.copy(bron, uit / bron.name)) if bron.is_file() else None
 
 
 def ruff_rapport(uit: Path) -> Path:
@@ -133,6 +144,33 @@ def ruff_rapport(uit: Path) -> Path:
     if stap.returncode:
         raise RuntimeError(f"ruff: {(stap.stderr or stap.stdout).strip()}")
     return doel
+
+
+#: Welke scannereigenschap welk rapport leest (een patroon in `<uit>`). Absoluut meegegeven: Sonar deelt de repo op in
+#: modules en leest een relatief pad in `sonar-project.properties` vanaf de map van elke module.
+EIGENSCHAPPEN = {
+    "sonar.python.coverage.reportPaths": "*.xml",
+    "sonar.javascript.lcov.reportPaths": "*.lcov",
+    "sonar.python.xunit.reportPath": "junit/*.xml",
+    "sonar.python.ruff.reportPaths": "ruff.json",
+    "sonar.eslint.reportPaths": "eslint.json",
+    "sonar.sarifReportPaths": "trivy.sarif",
+}
+
+
+def scannerargumenten(uit: Path) -> list[str]:
+    """`-D`-argumenten voor de scanner met de rapporten die er zijn. Een eigenschap zonder rapport valt weg; xunit
+    leest één pad, met een patroon."""
+    args = []
+    for eigenschap, patroon in EIGENSCHAPPEN.items():
+        if eigenschap == "sonar.python.xunit.reportPath":
+            if any(uit.glob(patroon)):
+                args.append(f"-D{eigenschap}={(uit / patroon).as_posix()}")
+            continue
+        paden = sorted(p.as_posix() for p in uit.glob(patroon))
+        if paden:
+            args.append(f"-D{eigenschap}={','.join(paden)}")
+    return args
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -150,7 +188,9 @@ def main(argv: list[str] | None = None) -> int:
               for naam, map_ in PYTHON.items()]
     taken += [(f"dekking {naam}", lambda n=naam, m=map_: lcov_rapport(n, m, args.dekking, args.uit))
               for naam, map_ in LCOV.items()]
-    taken += [("eslint", lambda: eslint_rapport(args.dekking, args.uit)), ("ruff", lambda: ruff_rapport(args.uit))]
+    taken += [("eslint", lambda: kopie(args.dekking / "frontend" / "eslint.json", args.uit)),
+              ("trivy", lambda: kopie(args.dekking / "trivy.sarif", args.uit)),
+              ("ruff", lambda: ruff_rapport(args.uit))]
     fout = False
     for wat, taak in taken:
         try:
@@ -158,6 +198,9 @@ def main(argv: list[str] | None = None) -> int:
         except RuntimeError as e:
             print(f"{wat}: {e}", file=sys.stderr)
             fout = True
+    args_ = scannerargumenten(args.uit)
+    (args.uit / "scanner.args").write_text(" ".join(args_) + "\n", encoding="utf-8")
+    print("scanner:", *args_, sep="\n  ")
     return 1 if fout else 0
 
 

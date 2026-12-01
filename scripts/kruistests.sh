@@ -27,7 +27,20 @@ gevonden() {  # $1 = testmap: de pytest-bestanden die buiten hun onderdeel lezen
   ( cd "$1" && find tests -name "test_*.py" -not -path "*/node_modules/*" -print0 | sort -z | xargs -0 grep -lE "$LEEST" )
 }
 
-draai "contract" . uv run --no-project --with pytest pytest -q tests/poort --rootdir tests/poort -p no:cacheprovider
+# Met `KRUIS_DEKKING=<map>` (de poort): de dekking van `scripts/` en de testresultaten voor SonarQube, in dezelfde indeling
+# als de testjobs (`<map>/scripts/`, zie scripts/sonar_dekking.py). De bron en de relatieve paden staan in
+# scripts/dekking.coveragerc.
+dekking=()
+if [[ -n "${KRUIS_DEKKING:-}" ]]; then
+  mkdir -p "$KRUIS_DEKKING/scripts"
+  export COVERAGE_FILE="$KRUIS_DEKKING/scripts/scripts-1.coverage"
+  dekking=(--with pytest-cov==7.1.0 pytest -q --cov --cov-config=scripts/dekking.coveragerc --cov-report=
+           --junitxml="$KRUIS_DEKKING/scripts/junit-scripts-1.xml" -o junit_family=xunit1)
+else
+  dekking=(pytest -q)
+fi
+draai "contract" . uv run --no-project --with pytest "${dekking[@]}" tests/poort --rootdir tests/poort -p no:cacheprovider
+unset COVERAGE_FILE
 
 # shellcheck disable=SC2046
 draai "graph-qa" tools/graph-qa uv run --frozen --extra dev --extra mcp pytest -q $(gevonden tools/graph-qa)
