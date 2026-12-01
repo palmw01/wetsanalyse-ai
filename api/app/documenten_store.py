@@ -39,6 +39,7 @@ from sqlalchemy.exc import IntegrityError
 
 from . import db
 from . import documenten_extractie as extractie
+from .config import get_settings
 
 logger = logging.getLogger("wetsanalyse.documenten")
 
@@ -244,12 +245,16 @@ async def ontvang(eigenaar: str, bestandsnaam: str, mimetype: str, inhoud: bytes
                 rij = (await conn.execute(select(db.documenten).where(d.id == doc_id))).mappings().one()
                 return _document(rij), True
     except IntegrityError:
-        # Twee gelijke uploads tegelijk: de unieke index liet er één door; geef die.
+        # Twee gelijke uploads tegelijk: de unieke index liet er één door; geef die. Is die intussen geweigerd of
+        # verwijderd (of kwam de fout van iets anders), dan een melding in plaats van een kale 500.
         async with db.get_engine().connect() as conn:
             rij = (await conn.execute(select(db.documenten).where(
                 db.documenten.c.eigenaar == eigenaar, db.documenten.c.sha256 == sha,
-                db.documenten.c.status.in_(ACTIEF)))).mappings().one()
-            return {**_document(rij), "bestond": True}, False
+                db.documenten.c.status.in_(ACTIEF)))).mappings().first()
+        if rij is None:
+            raise _fout(409, "Dit document werd tegelijk al geüpload en is intussen niet meer beschikbaar. "
+                             "Probeer het opnieuw.", code="gelijktijdig") from None
+        return {**_document(rij), "bestond": True}, False
     status, code, melding = weigering
     raise await weiger_vooraf(eigenaar, bestandsnaam, status, code, melding, grootte=len(inhoud))
 
@@ -599,6 +604,9 @@ def _treffer(r, score: float) -> dict[str, Any]:
 async def koppel(document_id: str, gesprek_id: str, eigenaar: str) -> dict[str, Any]:
     """Een eigen document bij een eigen gesprek (D9). Idempotent; hoogstens `max_per_gesprek` per gesprek."""
     async with db.get_engine().begin() as conn:
+        # Het slot van de eigenaar vóór de telling: het slot op de documentrij alleen liet twee koppelingen van
+        # verschillende documenten aan hetzelfde gesprek tegelijk door, en dan ging het maximum per gesprek eroverheen.
+        await _slot_eigenaar(conn, eigenaar)
         rij = await _eigen(conn, document_id, eigenaar, slot=True)
         if rij["status"] not in ACTIEF:
             raise _fout(409, "Dit document is niet te gebruiken.", status=rij["status"])
@@ -681,9 +689,18 @@ async def verwijder_alles_van(eigenaar: str, door: str, reden: str) -> dict[str,
     return {"eigenaar": eigenaar, "verwijderd": [r["id"] for r in rijen]}
 
 
-async def ruim_op(*, vastgelopen_na_s: float = 900) -> dict[str, list[str]]:
+def vastgelopen_grens(extractie_timeout_s: float) -> float:
+    """Na hoeveel seconden zonder voortgang een verwerking als vastgelopen telt: minstens een kwartier, en altijd ruim
+    boven de tijdgrens van de extractie (drie keer plus een minuut), zodat de bewaartaak nooit een document weigert waarvan
+    het subproces nog mag lopen."""
+    return max(900.0, 3 * extractie_timeout_s + 60)
+
+
+async def ruim_op(*, vastgelopen_na_s: float | None = None) -> dict[str, list[str]]:
     """De bewaartaak: verwijder wat verlopen is (actie `verlopen`), en weiger een verwerking die bleef hangen (een
     replica die stopte terwijl de achtergrondtaak liep). Idempotent, dus veilig op elke replica."""
+    if vastgelopen_na_s is None:
+        vastgelopen_na_s = vastgelopen_grens(get_settings().documenten_extractie_timeout_s)
     nu = db.utcnow()
     d = db.documenten.c
     async with db.get_engine().begin() as conn:
