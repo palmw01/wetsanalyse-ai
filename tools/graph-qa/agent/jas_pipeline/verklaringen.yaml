@@ -23,7 +23,9 @@ detectie:
   CALCULATION_DIVISION: {naam: "Verdeling in gelijke delen", uitleg: "'In zoveel gelijke termijnen', 'voor gelijke delen': een geheel wordt door een aantal gedeeld."}
   CALCULATION_COPULA: {naam: "Berekening met 'bedraagt'", uitleg: "Een zin waarin iets een bedrag of waarde 'bedraagt' – de vorm van een afleidingsregel."}
   CALCULATION_PASSIVE: {naam: "Berekening in de lijdende vorm", uitleg: "'Wordt gesteld op', 'wordt berekend', 'wordt in aanmerking genomen': een waarde wordt vastgesteld."}
-  LEGAL_FICTION: {naam: "Wettelijk vermoeden of fictie", uitleg: "'Wordt vermoed dat', 'wordt geacht': de wet leidt een feit af."}
+  LEGAL_FICTION: {naam: "Wettelijk vermoeden of fictie", uitleg: "'Wordt vermoed dat', 'wordt geacht': de wet leidt een feit af. 'Wordt geacht' laat geen tegenbewijs toe, 'wordt vermoed' wel (Aanwijzing 3.10); in oudere wetgeving is dat een vraag voor de jurist."}
+  CONDITIONAL_INVERSION: {naam: "Voorwaarde zonder voegwoord", uitleg: "Een zin die met het werkwoord begint ('Heeft de aangifte betrekking op een tijdvak, dan …') stelt een eis, net als 'indien'."}
+  CONDITIONAL_EVENT: {naam: "Gebeurtenis als voorwaarde", uitleg: "'Bij ontvangst van …', 'bij het overlijden van …' aan het begin van de zin: de handeling of gebeurtenis waaronder de rest geldt."}
   DELEGATION_FORMULA: {naam: "Delegatieformule", uitleg: "'Bij of krachtens … worden regels gesteld': de vaste vorm waarmee de wet een bevoegdheid delegeert."}
   MONEY_AMOUNT: {naam: "Geldbedrag", uitleg: "Een bedrag in euro's."}
   PERCENTAGE: {naam: "Percentage", uitleg: "Een percentage, in cijfers of woorden."}
@@ -48,7 +50,7 @@ detectie:
   DELEGATED_VALUE: {naam: "Bij regeling vastgestelde waarde", uitleg: "'Het door Onze Minister … vastgestelde bedrag': een delegatiebevoegdheid en tegelijk een parameter (M01 h.4 §14, h.6)."}
   DELEGATION_FILLING: {naam: "Aanwijzing op grond van een wet", uitleg: "Deze bepaling wijst aan wat de hogere regeling aan haar overliet."}
   APPLICABILITY_RULE: {naam: "Toepasselijkheidsregel", uitleg: "'Is (niet / overeenkomstig) van toepassing', 'geldt voor': de bepaling zegt welke regel geldt, een beslisregel; de verwezen bepaling is het doel van de relatie toepassing."}
-  LEGAL_EQUATION: {naam: "Gelijkstelling", uitleg: "De bepaling stelt het een met het ander gelijk: geldt als, wordt aangemerkt als."}
+  LEGAL_EQUATION: {naam: "Gelijkstelling", uitleg: "De bepaling stelt het een met het ander gelijk of rekent het ertoe: geldt als, wordt aangemerkt als, wordt (niet) gerekend tot."}
   CALCULATION_RATIO: {naam: "Verhouding of som", uitleg: "De uitkomst volgt uit een verhouding of optelling van andere waarden."}
   SPECIALISATION_RULE: {naam: "Specialisatie", uitleg: "'X zijn de Y die …': de regel bepaalt wie of wat tot een groep hoort (H2:71; M01 h.4 §6)."}
   PARTY_NP: {naam: "Mogelijke partij", uitleg: "Een naamwoordgroep die een partij kan aanduiden: een woord voor een organisatie of persoon, een eigennaam of het handelend voorwerp."}

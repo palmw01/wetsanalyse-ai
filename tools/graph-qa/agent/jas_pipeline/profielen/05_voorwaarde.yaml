@@ -26,6 +26,8 @@ candidate_rules:
   - {id: jas.voorwaarde.betekenis_term, status: geïmplementeerd}
   - {id: jas.voorwaarde.grens, status: geïmplementeerd}
   - {id: jas.voorwaarde.eis_in_opsomming, status: geïmplementeerd}
+  - {id: jas.voorwaarde.inversie, status: geïmplementeerd}
+  - {id: jas.voorwaarde.bij_handeling, status: geïmplementeerd}
 confusable_classes:
   - {klasse: Rechtsfeit, reden: "een handeling als eis"}
   - {klasse: Operator, reden: "de vergelijking binnen een voorwaarde is zelf een operator (H2:62)"}

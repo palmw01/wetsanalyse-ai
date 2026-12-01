@@ -79,3 +79,36 @@
     negatief: [{tekst: "de weg naar huis", span: "weg"}]
     rand: [{tekst: "Wegens de overtreding.", span: "Wegens de overtreding"}]
     overlap: [{tekst: "wegens een overtreding en wegens de schuld", spans: ["wegens een overtreding", "wegens de schuld"]}]
+# Een voorwaarde zonder voegwoord (Lokin 2018 §4.3; skill markeren-fragmentgrenzen, Voorwaarden die je makkelijk mist):
+# een zin die met de persoonsvorm begint en vóór een komma een eis stelt ('Heeft de aangifte betrekking op een tijdvak,
+# dan wordt zij gedaan …', Awr art. 10 lid 2). Een mededelende zin begint in het Nederlands niet met de persoonsvorm, dus
+# een vaste lijst werkwoorden aan het begin van de zin is genoeg; 'Zijn' en 'Staat' alleen met een lidwoord of
+# voornaamwoord erna (anders bezittelijk voornaamwoord of 'Staat der Nederlanden'). Hoofdlettergevoelig.
+- id: jas.voorwaarde.inversie
+  klassen: [Voorwaarde]
+  code: CONDITIONAL_INVERSION
+  bewijs: zwak
+  bron: "H2:64"
+  versie: 1
+  hoofdletterongevoelig: false
+  patroon: '(?:^|(?<=[.;:]\s))(?:Heeft|Hebben|Is|Wordt|Worden|Bedraagt|Bedragen|Blijkt|Blijken|Komt|Komen|Ontvangt|Doet|Doen|Valt|Vallen|Ontstaat|Overlijdt|Verhuist|Verkrijgt|Verkrijgen|Geldt|Gelden|Kan|Kunnen|Moet|Moeten|Treedt|Eindigt|Vervalt|Voldoet|Voldoen|Betaalt|Betalen|Zijn(?=\s+(?:de|het|er|deze|die|alle|beide)\b)|Staat(?=\s+(?:de|het|er|hij|zij|deze|die)\b))\s+[^,.;:]{3,200}?(?=\s*,\s*(?:dan\s+)?\w)'
+  tests:
+    positief: [{tekst: "Heeft de aangifte betrekking op een tijdvak, dan wordt zij gedaan binnen een maand.", span: "Heeft de aangifte betrekking op een tijdvak"}]
+    negatief: [{tekst: "Zijn verzoek wordt, indien nodig, behandeld.", span: "Zijn verzoek wordt"}]
+    rand: [{tekst: "Is de termijn verstreken, vervalt de bevoegdheid.", span: "Is de termijn verstreken"}]
+    overlap: [{tekst: "Wordt de aanslag binnen zes weken betaald, dan vervalt de boete.", spans: ["Wordt de aanslag binnen zes weken betaald", "binnen zes weken"]}]
+# Een handeling achter 'bij' aan het begin van de zin als eis (Lokin 2018 §4.3: 'Bij ontvangst van de aangifte wordt
+# desverlangd een ontvangstbevestiging afgegeven', Awr art. 8 lid 3). Niet de vorm van een besluit ('Bij algemene
+# maatregel van bestuur', 'Bij regeling van Onze Minister', 'Bij beschikking'): dat is delegatie of vorm.
+- id: jas.voorwaarde.bij_handeling
+  klassen: [Voorwaarde]
+  code: CONDITIONAL_EVENT
+  bewijs: zwak
+  bron: "H2:64"
+  versie: 1
+  patroon: '(?:^|(?<=[.;:]\s))bij\s+(?:het\s+|de\s+)?(?!(?:algemene|ministeri[eë]le|regeling|beschikking|besluit|wet|verordening|of\b|krachtens)\b)(?:[\w-]+ing|ontvangst|overlijden|aanvang|vertrek|aankomst|binnenkomst|toezending|uitreiking|bekendmaking|aanvraag|verkrijging|vervreemding|aanmaning)\s+(?:van|door)\b[^,.;:]{1,150}?(?=\s+(?:wordt|worden|is|zijn|kan|kunnen|moet|moeten|heeft|hebben|vervalt|ontstaat|geldt|gelden|eindigt)\b|\s*,)'
+  tests:
+    positief: [{tekst: "Bij ontvangst van de aangifte wordt desverlangd een ontvangstbevestiging afgegeven.", span: "Bij ontvangst van de aangifte"}]
+    negatief: [{tekst: "Bij algemene maatregel van bestuur worden regels gesteld over de aanvraag.", span: "Bij algemene maatregel van bestuur"}]
+    rand: [{tekst: "Bij het overlijden van de belastingplichtige vervalt de aanslag.", span: "Bij het overlijden van de belastingplichtige"}]
+    overlap: [{tekst: "Bij de beëindiging van de verzekering binnen het jaar wordt de bijdrage herberekend.", spans: ["Bij de beëindiging van de verzekering binnen het jaar", "het jaar"]}]
