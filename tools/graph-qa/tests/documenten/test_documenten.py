@@ -455,3 +455,22 @@ def test_de_bijlagen_van_de_beurt_zijn_context_geen_voorwaarde() -> None:
     assert asyncio.run(_bijlagen_van_beurt(aan, "u1", "", FakeDocumenten())) == []
     assert asyncio.run(_bijlagen_van_beurt(aan, "u1", "g1", None)) == []  # zonder api: niets
     assert asyncio.run(_bijlagen_van_beurt(aan, "u1", "g1", FakeDocumenten()))[0]["id"] == DOC
+
+
+def test_elk_documentresultaat_voldoet_aan_het_resultaatcontract() -> None:
+    """Dezelfde vorm als de graaftools en connectors (`resultaat.CONTRACT_SCHEMA`), ook een fout en een vervolg."""
+    jsonschema = pytest.importorskip("jsonschema")
+    from agent.resultaat import CONTRACT_SCHEMA
+
+    v = jsonschema.Draft202012Validator(CONTRACT_SCHEMA)
+    lang = FakeDocumenten(bijlagen=[{**BIJLAGE, "paginas": 3}], paginas={DOC: {n: "x" * 60_000 for n in (1, 2, 3)}})
+    resultaten = [dt.dispatch_document(dt.LIJST, {}, FakeDocumenten()),
+                  dt.dispatch_document(dt.LEZEN, {"document": DOC}, FakeDocumenten()),
+                  dt.dispatch_document(dt.LEZEN, {"document": DOC}, lang),
+                  dt.dispatch_document(dt.ZOEKEN, {"vraag": "team"}, FakeDocumenten()),
+                  dt.dispatch_document(dt.LEZEN, {"document": VREEMD}, FakeDocumenten()),
+                  dt.dispatch_document(dt.LIJST, {}, None)]
+    assert json.loads(resultaten[2])["volledig"] is False
+    for tekst in resultaten:
+        fouten = [e.message for e in v.iter_errors(json.loads(tekst))]
+        assert not fouten, (tekst[:120], fouten[:3])

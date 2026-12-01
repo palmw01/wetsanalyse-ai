@@ -50,8 +50,10 @@ def test_biedt_exact_de_tools_van_de_agent_aan(server_met_fake):
     server, _ = server_met_fake
     resultaat = asyncio.run(_handler(server, "tools/list")(None, None))
 
-    # Zonder CONNECTOR_*: de graaftools, zonder de bronconnectors (ADR-013).
-    verwacht = [t for t in tools.anthropic_schemas() if t["name"] not in tools.CONNECTOR_TOOLS]
+    # Zonder CONNECTOR_*: de graaftools, zonder de bronconnectors (ADR-013). Nooit de eigen documenten (ADR-019): de
+    # server heeft geen gebruiker en geen gesprek, dus er is niets van iemand te lezen.
+    verwacht = [t for t in tools.anthropic_schemas()
+                if t["name"] not in tools.CONNECTOR_TOOLS | tools.DOCUMENT_TOOL_NAMEN]
     assert [t.name for t in resultaat.tools] == [t["name"] for t in verwacht]
     assert [t.input_schema for t in resultaat.tools] == [t["input_schema"] for t in verwacht]
     assert [t.description for t in resultaat.tools] == [t["description"] for t in verwacht]
