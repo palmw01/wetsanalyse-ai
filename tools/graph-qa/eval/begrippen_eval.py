@@ -74,8 +74,8 @@ def versiemap(versie: str = ACTUELE_VERSIE) -> Path:
 
 def _lees(versie: str) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
     m = versiemap(versie)
-    return (json.loads((m / "bronnen.json").read_text()), json.loads((m / "cases.json").read_text()),
-            json.loads((m / "manifest.json").read_text()))
+    lees = lambda naam: json.loads((m / naam).read_text(encoding="utf-8"))  # noqa: E731
+    return lees("bronnen.json"), lees("cases.json"), lees("manifest.json")
 
 
 def sethash(bronnen: dict[str, Any], cases: dict[str, Any]) -> str:
@@ -84,14 +84,16 @@ def sethash(bronnen: dict[str, Any], cases: dict[str, Any]) -> str:
     return hashlib.sha256(inhoud.encode()).hexdigest()
 
 
-def valideer(bronnen: dict[str, Any], cases: dict[str, Any], manifest: dict[str, Any]) -> None:
-    """Weigert elke vorm van stille afwijking: tekst, anker, id, relatie, status en hash."""
+def _valideer_manifest(manifest: dict[str, Any]) -> None:
     if set(manifest) != set(MANIFEST_VELDEN):
         raise ReferentieFout(f"manifest-velden {sorted(manifest)} ≠ {sorted(MANIFEST_VELDEN)}")
     if manifest["referentie_status"] not in STATUSSEN:
         raise ReferentieFout(f"onbekende status {manifest['referentie_status']!r}")
     if manifest["referentie_status"] in GEVALIDEERD and not manifest["bevroren_op"]:
         raise ReferentieFout("een gevalideerde status kan alleen in een bevroren versie staan")
+
+
+def _bronnen_per_iri(bronnen: dict[str, Any]) -> dict[str, dict[str, Any]]:
     per_iri: dict[str, dict[str, Any]] = {}
     for b in bronnen["bronnen"]:
         if hashlib.sha256(b["tekst"].encode()).hexdigest() != b["bron_hash"]:
@@ -99,6 +101,10 @@ def valideer(bronnen: dict[str, Any], cases: dict[str, Any], manifest: dict[str,
         if b["bron_iri"] in per_iri:
             raise ReferentieFout(f"{b['bron_iri']}: dubbele bron")
         per_iri[b["bron_iri"]] = b
+    return per_iri
+
+
+def _formulering_ids(cases: dict[str, Any], per_iri: dict[str, dict[str, Any]]) -> set[str]:
     ids: set[str] = set()
     for f in cases["formuleringen"]:
         b = per_iri.get(f["bron_iri"])
@@ -109,6 +115,10 @@ def valideer(bronnen: dict[str, Any], cases: dict[str, Any], manifest: dict[str,
         if f["element_id"] in ids:
             raise ReferentieFout(f"{f['element_id']}: dubbel")
         ids.add(f["element_id"])
+    return ids
+
+
+def _valideer_paren(cases: dict[str, Any], ids: set[str]) -> None:
     gezien: set[tuple[str, str, str]] = set()
     for p in cases["paren"]:
         if p["relatie"] not in RELATIES:
@@ -125,6 +135,12 @@ def valideer(bronnen: dict[str, Any], cases: dict[str, Any], manifest: dict[str,
     for s in gezien:
         if s[0] == "verschillend" and _sleutel("zelfde_betekenis", *s[1:]) in zelfde:
             raise ReferentieFout(f"{s[1:]}: tegelijk zelfde betekenis en verschillend")
+
+
+def valideer(bronnen: dict[str, Any], cases: dict[str, Any], manifest: dict[str, Any]) -> None:
+    """Weigert elke vorm van stille afwijking: tekst, anker, id, relatie, status en hash."""
+    _valideer_manifest(manifest)
+    _valideer_paren(cases, _formulering_ids(cases, _bronnen_per_iri(bronnen)))
     if sethash(bronnen, cases) != manifest["sha256"]:
         raise ReferentieFout("manifest-hash wijkt af: draai --bijwerken (alleen een niet-bevroren versie)")
 

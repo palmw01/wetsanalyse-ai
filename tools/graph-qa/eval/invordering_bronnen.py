@@ -24,6 +24,19 @@ CONTROLES = {
 }
 
 
+def _ouders(node, bwb, lees_node):
+    """De oudercontext van een bronnode tot de regeling, van binnen naar buiten."""
+    ouders = []
+    iri = node["parent_iri"]
+    while iri and iri != f"urn:bwb:{bwb}":
+        if iri in {n["bron_iri"] for n in ouders}:
+            raise ValueError("cyclische oudercontext")
+        n = lees_node(iri)
+        ouders.append(n)
+        iri = n["parent_iri"]
+    return ouders
+
+
 def haal(graph, vervang=False):
     query = cache(graph.sparql)
     refs = {c["id"]: c for c in json.loads((ROOT / "docs/wetsanalyse/referentieset/v1/cases.json").read_text())}
@@ -63,14 +76,7 @@ SELECT DISTINCT ?node WHERE {{ GRAPH <urn:bwb:graph:{bwb}> {{
             if len(matches) != 1:
                 raise ValueError(f"{cid}: onderdeel niet eenduidig uit graaf")
             node = lees_node(matches[0]["node"])
-        ouders = []
-        iri = node["parent_iri"]
-        while iri and iri != f"urn:bwb:{bwb}":
-            if iri in {n["bron_iri"] for n in ouders}:
-                raise ValueError("cyclische oudercontext")
-            n = lees_node(iri)
-            ouders.append(n)
-            iri = n["parent_iri"]
+        ouders = _ouders(node, bwb, lees_node)
         # Gerichte onderzoekssnapshot: geen aanspraak op de volledige bronboom-ID.
         ns = [*reversed(ouders), node]
         for i, n in enumerate(ns):

@@ -108,6 +108,21 @@ def _gem(xs: list[float | None]) -> float | None:
     return round(sum(xs) / len(xs), 3) if xs else None
 
 
+def _voorstellen(deze: list[dict[str, Any]], casussen: dict[str, dict[str, Any]],
+                 betwist: set[tuple[str, int, int]]) -> list[Ref]:
+    """De voorstellen na de keten op hun kern (eerste anker), zonder die op een betwiste plek."""
+    vs = []
+    for r in deze:
+        c = casussen[r["casus"]]
+        for e in r["na_keten"]:
+            a = (e.get("ankers") or [None])[0]
+            if a is not None:
+                p = Ref(c["id"], *kern(c["tekst"], a["start"], a["eind"]), e.get("klasse", ""))
+                if (p.bron, p.start, p.eind) not in betwist:
+                    vs.append(p)
+    return vs
+
+
 def _groep(runs: list[dict[str, Any]], casussen: dict[str, dict[str, Any]], status: str,
            correcties: dict[str, Any]) -> dict[str, Any]:
     ids = sorted({r["casus"] for r in runs})
@@ -120,15 +135,7 @@ def _groep(runs: list[dict[str, Any]], casussen: dict[str, dict[str, Any]], stat
                    if g["annotation_status"] == "debatable"}
         ref = [Ref(r["casus"], g["start"], g["eind"], g["klasse"]) for r in deze
                for g in _gold(casussen[r["casus"]]) if g["annotation_status"] != "debatable"]
-        vs = []
-        for r in deze:
-            c = casussen[r["casus"]]
-            for e in r["na_keten"]:
-                a = (e.get("ankers") or [None])[0]
-                if a is not None:
-                    p = Ref(c["id"], *kern(c["tekst"], a["start"], a["eind"]), e.get("klasse", ""))
-                    if (p.bron, p.start, p.eind) not in betwist:
-                        vs.append(p)
+        vs = _voorstellen(deze, casussen, betwist)
         klas_m.append(classificatie_metrieken(vs, ref, status))
         ious += _iou(vs, ref)
         kand = [k for r in deze for k in _kandidaten(r, casussen[r["casus"]])]

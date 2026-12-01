@@ -159,7 +159,7 @@ def test_de_route_per_werkgebied_kiest_één_keer_per_set(monkeypatch):
 
 def test_de_meting_kent_de_vlag_werkgebied():
     import inspect
-    assert "--werkgebied" in inspect.getsource(m.main) and m.WERKGEBIED != m.MODEL
+    assert "--werkgebied" in inspect.getsource(m._argumenten) and m.WERKGEBIED != m.MODEL
     assert not m.WERKGEBIED.startswith(m.MODEL)
 
 
@@ -171,7 +171,7 @@ def test_de_kandidatenlijst_vraagt_een_model_als_het_profiel_wetstermen_wil():
 def test_de_rangdiagnose_telt_per_vak():
     assert m._vak(None) == "niet in de lijst" and m._vak(10) == "≤80"
     assert m._vak(81) == "81–120" and m._vak(150) == "121–200" and m._vak(400) == "201–400"
-    assert "--rangen" in __import__("inspect").getsource(m.main)
+    assert "--rangen" in __import__("inspect").getsource(m._argumenten)
 
 
 def test_een_variant_kan_een_andere_grens_zetten():
