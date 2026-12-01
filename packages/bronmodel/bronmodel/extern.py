@@ -19,7 +19,12 @@ Herkend worden alleen identifiers met een vaste, officiële vorm, en nooit een l
 - het kenmerk van een kennisgroepstandpunt van de Belastingdienst (`KG:013:2026:4`, id `kg:013:2026:4`): brontype
   `standpunt`. Een standpunt is beleid van de Belastingdienst, geen wet en geen rechtspraak
   (`docs/architectuur/plan-connector-kennisgroepen.md`). Alleen de vaste vorm met drie cijfers voor de kennisgroep en vier
-  voor het jaar; een afwijkende titel bij de bron normaliseert de connector zelf.
+  voor het jaar; een afwijkende titel bij de bron normaliseert de connector zelf;
+- een pagina van een eigen document van de gebruiker (ADR-019 D4): `doc:<uuid>:p<n>`, brontype `document`. Alleen de
+  vaste vorm met een uuid (kleine letters) en een paginanummer vanaf 1, zodat een model geen document kan "verzinnen" dat
+  er niet zo uitziet. Zonder pagina (`doc:<uuid>`) is het het document als geheel. Een eigen document is **nooit
+  wettekst**: het onderbouwt niet wat de wet zegt, en het heeft geen publieke vindplaats (`uri` is leeg; de werkplek
+  opent het in haar eigen paneel). Een blok (`b<n>`, DOCX/TXT/MD) komt in fase 4.
 """
 from __future__ import annotations
 
@@ -28,7 +33,7 @@ from dataclasses import dataclass
 from urllib.parse import unquote
 
 #: De brontypen, in de volgorde waarin de werkplek ze toont. `wettekst` is de BWB (`vindplaats`).
-BRONTYPEN = ("wettekst", "wettekst_live", "kamerstuk", "bekendmaking", "uitspraak", "standpunt", "eu")
+BRONTYPEN = ("wettekst", "wettekst_live", "kamerstuk", "bekendmaking", "uitspraak", "standpunt", "eu", "document")
 
 _STOP = r"(?![0-9A-Za-z])"
 _KOOP_RE = re.compile(
@@ -49,6 +54,9 @@ _BWBT_RE = re.compile(r"(?<![0-9A-Za-z])bwbt:(BWB[RV]\d+)(?::(\d{4}-\d{2}-\d{2}_
                       r"((?::" + _BWBT_SLEUTELS + r":[0-9A-Za-z%_~-](?:[0-9A-Za-z%._~-]*[0-9A-Za-z%_~-])?)*)"
                       r"(?![0-9A-Za-z%_~:-]|\.[0-9A-Za-z])")
 _BWBT_NAAM = {"o": "onderdeel"}
+#: Een pagina van een eigen document (ADR-019 D4). Niet midden in een woord, en niet gevolgd door nog een teken van een id.
+_DOC_RE = re.compile(r"(?<![0-9A-Za-z:])doc:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?::p([1-9]\d{0,5}))?"
+                     r"(?![0-9A-Za-z_-]|:[0-9A-Za-z])")
 
 _PARLEMENTAIR = {"kst", "blg", "h-tk", "h-ek", "ah-tk", "ah-ek"}
 _KAMER = {"tk": "II", "ek": "I"}
@@ -150,6 +158,24 @@ def _kg(m: re.Match[str]) -> ExterneVindplaats:
     return ExterneVindplaats("standpunt", ident, KG_ZOEK_URL + kenmerk.replace(":", "%3A"), f"Kennisgroepstandpunt {kenmerk}")
 
 
+def doc_id(document_id: str, pagina: int | None = None) -> str:
+    """De vindplaats van een eigen document of van één pagina ervan: `doc:<uuid>:p<n>`."""
+    return f"doc:{document_id}" + (f":p{int(pagina)}" if pagina else "")
+
+
+def doc_delen(ident: str) -> tuple[str, int | None] | None:
+    """(document-id, pagina) uit een `doc:`-id, of None als het er geen is. Zonder pagina is de pagina None."""
+    m = _DOC_RE.fullmatch((ident or "").strip())
+    return (m.group(1), int(m.group(2)) if m.group(2) else None) if m else None
+
+
+def _doc(m: re.Match[str]) -> ExterneVindplaats:
+    """Het label uit het id kent de titel niet (die geeft de leestool); het noemt het begin van het id en de pagina."""
+    document, pagina = m.group(1), m.group(2)
+    label = f"Eigen document {document[:8]}" + (f", p. {pagina}" if pagina else "")
+    return ExterneVindplaats("document", doc_id(document, int(pagina) if pagina else None), "", label)
+
+
 def _celex(nummer: str) -> ExterneVindplaats:
     nummer = nummer.upper()
     label = f"CELEX {nummer}"
@@ -197,6 +223,8 @@ def externe_vindplaats(ref: str) -> ExterneVindplaats | None:
         return _celex(m.group(1))
     if m := _KG_RE.fullmatch(ref.rstrip(".")):
         return _kg(m)
+    if m := _DOC_RE.fullmatch(ref.rstrip(".")):
+        return _doc(m)
     return None
 
 
@@ -210,6 +238,7 @@ def externe_verwijzingen_met_plek(tekst: str) -> list[tuple[int, ExterneVindplaa
     gevonden += [(m.start(), _celex(m.group(1))) for m in _CELEX_RE.finditer(tekst or "")]
     gevonden += [(m.start(), _bwbt(m)) for m in _BWBT_RE.finditer(tekst or "")]
     gevonden += [(m.start(), _kg(m)) for m in _KG_RE.finditer(tekst or "")]
+    gevonden += [(m.start(), _doc(m)) for m in _DOC_RE.finditer(tekst or "")]
     uit: dict[str, tuple[int, ExterneVindplaats]] = {}
     for plek, vp in sorted(gevonden, key=lambda p: p[0]):
         uit.setdefault(vp.id, (plek, vp))

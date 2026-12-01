@@ -1575,7 +1575,9 @@ de vlag geven alle routes 404 en draait de bewaartaak niet, behalve `GET /v1/doc
 
 - **Privé per gebruiker** (K3). Elke gebruikersroute loopt via `_eigen`: het document van een ander is een **404**, nooit
   een 403 (D9), ook bij koppelen aan een gesprek (alleen een eigen gesprek, anders 404). Zoeken ziet alleen de eigen
-  documenten met status `klaar`. Het agent-token mag hier nog niets (`agent_toegang.TOEGESTAAN`): dat komt met fase 2.
+  documenten met status `klaar`. Het agent-token mag alleen lezen (`agent_toegang.TOEGESTAAN`, fase 2): de bijlagen van een
+  gesprek (`GET /v1/documenten?gesprek_id=`), de pagina's en zoeken, met de `X-User-Id` van de beurt; dus ook voor graph-qa
+  is het document van een ander een 404. De api toetst niet of een document bij het gesprek hoort: dat doet graph-qa.
 - **Tabellen**: `documenten` (metadata en status), `document_bestanden` (het origineel als `bytea`, apart zodat het lezen
   van pagina's de bytes niet meeneemt; K5), `document_paginas` (de canonieke tekst per pagina met `teksthash` uit
   `bronmodel.tekst_hash` en een `masker`), `document_chunks` (alleen spans in de paginatekst, met `tsv` op Postgres),

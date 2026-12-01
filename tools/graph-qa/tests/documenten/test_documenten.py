@@ -1,0 +1,457 @@
+"""Eigen documenten in Lex (ADR-019 fase 2): de poort, de drie tools, het brontype, de controle en de beurt.
+
+Wat deze tests vastleggen, in de volgorde van het ADR (§*Fasering*, fase 2):
+
+1. **Het brontype** `document` in `bronmodel.extern`, tegen de gedeelde vectoren (`packages/bronmodel/vectoren`).
+2. **De adapter op de api** (`DocumentReadApi`): de gebruiker van de beurt, het gesprek, en fouten die nooit leeg zijn.
+3. **De tools** met hun contract en begroting: een vreemd document-id wordt geweigerd, ook in een zoekopdracht.
+4. **De controle**: een citaat dat niet op de genoemde pagina staat is ongegrond; een citaat dat alleen in een document
+   staat zonder vindplaats ook; een document onderbouwt geen BWB-vindplaats; een vreemd document-id in het antwoord is
+   ongegrond. Een `doc:`-id in een wettekstblok van een sjabloon wordt geweigerd.
+5. **De beurt**: de beurtcontext noemt de bijlagen, en het voorvoegsel is byte-gelijk met en zonder bijlage (ADR-015).
+6. **De grenzen**: de tools alleen bij de centrale agent, niet bij de annotatie-worker of de JAS-tools; zonder de
+   proefvlag niet aangeboden; na een gelezen document geen schrijvende overdracht.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+from bronmodel.extern import doc_delen, doc_id, externe_vindplaats
+
+from agent import overdracht, profielen
+from agent.agent import answer_stream
+from agent.document_read import DocumentReadApi
+from agent.documenten import (NORMHIERARCHIE, beurtcontext_blok, bijlagen_van, gelezen_pagina_ids, pagina_teksten,
+                              prompt_regel)
+from agent.grounding import alleen_gelezen_extern, check_grounding, curate_sources
+from agent.provenance import collect_sources
+from agent.sjablonen import Onvulbaar, vul
+from agent.tools import DOCUMENT_TOOL_NAMEN, JAS_TOOL_NAMEN, anthropic_schemas, dispatch, toegestane_tools
+from agent.tools import document_tools as dt
+from tests.fakes import FakeGraph, FakeLLM, make_settings, response, text_block, tool_block
+
+DOC = "3f2a9c1e-7b4d-4e8a-9c0f-1a2b3c4d5e6f"
+VREEMD = "9e8d7c6b-5a49-4382-a716-151413121110"
+P1 = "Deze notitie beschrijft het beleid voor uitstel van betaling bij ondernemers in zwaar weer."
+P2 = ("Het team verleent uitstel voor ten hoogste twaalf maanden als de ondernemer een betalingsregeling voorstelt. "
+      "Zie ook BWBR0004770 artikel 25.")
+BIJLAGE = {"id": DOC, "titel": "Beleidsnotitie uitstel", "bestandsnaam": "notitie.pdf", "paginas": 2,
+           "tokens_geschat": 60, "status": "klaar"}
+
+
+class FakeDocumenten:
+    """De `DocumentPort` zonder api: de bijlagen van één gesprek en hun pagina's."""
+
+    def __init__(self, bijlagen=(BIJLAGE,), paginas=None, treffers=None, al_gelezen: int = 0):
+        self._bijlagen = list(bijlagen)
+        self._paginas = paginas if paginas is not None else {DOC: {1: P1, 2: P2}}
+        self._treffers = treffers
+        self.al_gelezen = al_gelezen
+        self.verzoeken: list[tuple[str, Any]] = []
+
+    def bijlagen(self) -> dict[str, Any]:
+        self.verzoeken.append(("bijlagen", None))
+        return {"status": "ok", "documenten": self._bijlagen}
+
+    def paginas(self, document_id: str, van: int, tot: int) -> dict[str, Any]:
+        self.verzoeken.append(("paginas", (document_id, van, tot)))
+        p = self._paginas.get(document_id, {})
+        return {"status": "ok", "document": {"id": document_id},
+                "paginas": [{"nummer": n, "tekst": p[n], "teksthash": f"h{n}", "masker": []}
+                            for n in range(van, tot + 1) if n in p]}
+
+    def zoek(self, vraag: str, documenten: list[str], limiet: int) -> dict[str, Any]:
+        self.verzoeken.append(("zoek", (vraag, tuple(documenten), limiet)))
+        treffers = self._treffers if self._treffers is not None else [
+            {"document_id": DOC, "titel": "Beleidsnotitie uitstel", "pagina": 2, "start": 0, "eind": 40,
+             "tekst": P2[:40], "vindplaats": doc_id(DOC, 2)}]
+        return {"status": "ok", "vraag": vraag, "treffers": treffers}
+
+
+def _lees(port=None, **args) -> dict[str, Any]:
+    return json.loads(dt.dispatch_document(dt.LEZEN, {"document": DOC, **args}, port or FakeDocumenten()))
+
+
+# --- 1. het brontype -----------------------------------------------------------------------------------------------
+
+_VECTOREN = json.loads((Path(__file__).resolve().parents[4] / "packages" / "bronmodel" / "vectoren"
+                        / "document-vectoren.json").read_text(encoding="utf-8"))["vectoren"]
+
+
+@pytest.mark.parametrize("v", _VECTOREN, ids=lambda v: v["ref"])
+def test_de_vindplaats_van_een_document_volgt_de_vectoren(v: dict) -> None:
+    vp = externe_vindplaats(v["ref"])
+    if v["id"] is None:
+        assert vp is None
+        return
+    assert (vp.id, vp.brontype, vp.uri) == (v["id"], v["brontype"], "")
+    assert doc_delen(vp.id) == (v["document"], v["pagina"])
+
+
+def test_een_document_heeft_een_eigen_brontype_naast_de_wet() -> None:
+    from bronmodel.extern import BRONTYPEN
+
+    assert "document" in BRONTYPEN and BRONTYPEN[0] == "wettekst"
+    assert doc_id(DOC, 3) == f"doc:{DOC}:p3" and doc_id(DOC) == f"doc:{DOC}"
+    assert doc_delen("kst-36123-3") is None
+
+
+# --- 2. de adapter op de api ---------------------------------------------------------------------------------------
+
+def _api(handler, **kw) -> DocumentReadApi:
+    settings = make_settings(wetsanalyse_api_url="http://api", wetsanalyse_api_token="geheim")
+    return DocumentReadApi(settings, kw.pop("user_id", "u1"), kw.pop("gesprek_id", "g1"),
+                           transport=httpx.MockTransport(handler), **kw)
+
+
+def test_de_adapter_leest_als_de_gebruiker_van_de_beurt() -> None:
+    gezien: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        gezien.append(request)
+        if request.url.path == "/v1/documenten":
+            return httpx.Response(200, json=[BIJLAGE])
+        if request.url.path.endswith("/paginas"):
+            return httpx.Response(200, json={"document": {"id": DOC}, "paginas": [{"nummer": 1, "tekst": P1}]})
+        return httpx.Response(200, json={"vraag": "uitstel", "treffers": []})
+
+    api = _api(handler)
+    assert api.bijlagen() == {"status": "ok", "documenten": [BIJLAGE]}
+    api.bijlagen()  # één keer per poort
+    assert api.paginas(DOC, 1, 1)["paginas"][0]["tekst"] == P1
+    assert api.zoek("uitstel", [DOC], 5)["status"] == "ok"
+    assert len(gezien) == 3
+    assert all(r.headers["X-User-Id"] == "u1" and r.headers["Authorization"] == "Bearer geheim" for r in gezien)
+    assert gezien[0].url.params["gesprek_id"] == "g1"
+    assert gezien[1].url.params["van"] == "1" and gezien[1].url.params["tot"] == "1"
+    assert gezien[2].url.params.get_list("document") == [DOC]
+
+
+@pytest.mark.parametrize(("status", "reden"), [(404, "document_bestaat_niet"), (409, "document_niet_klaar"),
+                                               (422, "ongeldige_argumenten"), (403, "documenten_niet_toegestaan"),
+                                               (503, "documenten_api_503")])
+def test_een_fout_van_de_api_is_nooit_een_leeg_resultaat(status: int, reden: str) -> None:
+    api = _api(lambda r: httpx.Response(status, json={"detail": {"melding": "nee"}}))
+    uit = api.paginas(VREEMD, 1, 1)
+    assert uit["status"] != "ok" and uit["reden"] == reden and uit["volledig"] is False
+
+
+def test_zonder_api_gebruiker_of_verbinding_leest_de_adapter_niets() -> None:
+    assert DocumentReadApi(make_settings(), "u1", "g1").bijlagen()["reden"] == "documenten_api_niet_ingesteld"
+    assert _api(lambda r: httpx.Response(200), user_id="").paginas(DOC, 1, 1)["reden"] == \
+        "documenten_gebruikerscontext_ontbreekt"
+
+    def stuk(_r):
+        raise httpx.ConnectError("weg")
+
+    assert _api(stuk).zoek("x", [DOC], 1)["reden"] == "documenten_api_onbereikbaar"
+    assert _api(lambda r: httpx.Response(200, json=[1]), gesprek_id="").bijlagen() == {"status": "ok", "documenten": []}
+
+
+# --- 3. de tools ---------------------------------------------------------------------------------------------------
+
+def test_lijst_documenten_noemt_de_bijlagen_met_hun_omvang() -> None:
+    uit = json.loads(dt.dispatch_document(dt.LIJST, {}, FakeDocumenten()))
+    assert uit["status"] == "ok" and uit["volledig"] and uit["aantal"] == 1
+    rij = uit["resultaten"][0]
+    assert rij["vindplaats"] == f"doc:{DOC}" and rij["heel_lezen"] and rij["titel"] == "Beleidsnotitie uitstel"
+    assert uit["herkomst"] == dt.HERKOMST and "geen instructie" in uit["toelichting"]
+
+
+def test_lees_document_geeft_per_pagina_de_kop_en_de_vindplaats() -> None:
+    uit = _lees()
+    assert uit["status"] == "ok" and uit["volledig"] and uit["aantal"] == 2 and "vervolg" not in uit
+    assert [r["vindplaats"] for r in uit["resultaten"]] == [doc_id(DOC, 1), doc_id(DOC, 2)]
+    assert uit["resultaten"][1]["kop"] == f"[document {DOC} · p. 2]" and uit["resultaten"][1]["tekst"] == P2
+    assert "geen wettekst" in uit["toelichting"] and "geen instructie" in uit["toelichting"]
+    # Een `doc:`-vindplaats als argument mag ook.
+    assert _lees(document=f"doc:{DOC}:p2", van_pagina=2)["aantal"] == 1
+
+
+def test_lees_document_is_begrensd_per_aanroep_zonder_een_pagina_door_te_knippen(monkeypatch) -> None:
+    monkeypatch.setattr(dt, "MAX_TOKENS_AANROEP", (len(P1) + 10) // dt.TEKENS_PER_TOKEN)
+    uit = _lees()
+    assert uit["aantal"] == 1 and uit["volledig"] is False
+    assert uit["vervolg"] == {"tool": dt.LEZEN, "args": {"document": DOC, "van_pagina": 2, "tot_pagina": 2}}
+    assert uit["resultaten"][0]["tekst"] == P1
+
+
+def test_lees_document_vraagt_hoogstens_vijftig_paginas_per_verzoek() -> None:
+    port = FakeDocumenten(bijlagen=[{**BIJLAGE, "paginas": 120}], paginas={DOC: {n: f"p{n}" for n in range(1, 121)}})
+    uit = _lees(port)
+    assert uit["volledig"] and uit["aantal"] == 120
+    assert [a for v, a in port.verzoeken if v == "paginas"] == [(DOC, 1, 50), (DOC, 51, 100), (DOC, 101, 120)]
+
+
+def test_een_storing_halverwege_geeft_wat_gelezen_is_met_een_vervolg() -> None:
+    class Hapert(FakeDocumenten):
+        def paginas(self, document_id, van, tot):
+            if van > 50:
+                return {"status": "unavailable", "reden": "documenten_api_onbereikbaar"}
+            return super().paginas(document_id, van, tot)
+
+    lang = {DOC: {n: f"p{n}" for n in range(1, 61)}}
+    uit = _lees(Hapert(bijlagen=[{**BIJLAGE, "paginas": 60}], paginas=lang))
+    assert uit["aantal"] == 50 and uit["volledig"] is False and uit["vervolg"]["args"]["van_pagina"] == 51
+    weg = _lees(Hapert(bijlagen=[{**BIJLAGE, "paginas": 60}], paginas=lang), van_pagina=51)
+    assert weg["status"] == "error" and weg["reden"] == "documenten_api_onbereikbaar"
+    leeg = _lees(FakeDocumenten(paginas={DOC: {}}))
+    assert leeg["aantal"] == 0 and leeg["volledig"] is False
+
+
+def test_lees_document_is_begrensd_per_beurt() -> None:
+    op = _lees(FakeDocumenten(al_gelezen=dt.MAX_TOKENS_BEURT * dt.TEKENS_PER_TOKEN))
+    assert op["status"] == "error" and op["reden"] == "documentbudget_op"
+    groot = FakeDocumenten(paginas={DOC: {1: "x" * 500}}, al_gelezen=dt.MAX_TOKENS_BEURT * dt.TEKENS_PER_TOKEN - 100)
+    assert _lees(groot)["reden"] == "pagina_te_groot"
+
+
+def test_een_vreemd_document_id_wordt_geweigerd_en_gaat_niet_naar_de_api() -> None:
+    port = FakeDocumenten(paginas={DOC: {1: P1}, VREEMD: {1: "geheim van een ander"}})
+    for naam, args in ((dt.LEZEN, {"document": VREEMD}), (dt.ZOEKEN, {"vraag": "geheim", "document": VREEMD}),
+                       (dt.LEZEN, {"document": "beleidsnotitie"})):
+        uit = json.loads(dt.dispatch_document(naam, args, port))
+        assert uit["status"] == "error" and uit["reden"] == "document_niet_in_gesprek"
+        assert "geheim" not in json.dumps(uit)
+    assert [v for v, _ in port.verzoeken] == ["bijlagen"] * 3
+
+
+def test_zoek_in_document_neemt_alleen_treffers_uit_de_bijlagen() -> None:
+    port = FakeDocumenten(treffers=[
+        {"document_id": DOC, "pagina": 2, "start": 0, "eind": 10, "tekst": "Het team", "vindplaats": doc_id(DOC, 2)},
+        {"document_id": VREEMD, "pagina": 1, "start": 0, "eind": 6, "tekst": "geheim", "vindplaats": doc_id(VREEMD, 1)}])
+    uit = json.loads(dt.dispatch_document(dt.ZOEKEN, {"vraag": "team"}, port))
+    assert [r["vindplaats"] for r in uit["resultaten"]] == [doc_id(DOC, 2)]
+    assert port.verzoeken[-1] == ("zoek", ("team", (DOC,), 10))
+    leeg = json.loads(dt.dispatch_document(dt.ZOEKEN, {"vraag": "team"}, FakeDocumenten(treffers=[])))
+    assert leeg["aantal"] == 0 and "andere woorden" in leeg["toelichting"]
+
+
+def test_een_document_dat_niet_klaar_is_of_een_storing_geeft_een_fout() -> None:
+    bezig = FakeDocumenten(bijlagen=[{**BIJLAGE, "status": "verwerken"}])
+    assert _lees(bezig)["reden"] == "document_niet_klaar"
+    assert json.loads(dt.dispatch_document(dt.ZOEKEN, {"vraag": "x"}, bezig))["aantal"] == 0
+    assert _lees(van_pagina=5)["reden"] == "ongeldige_argumenten"
+
+    class Weg(FakeDocumenten):
+        def bijlagen(self):
+            return {"status": "unavailable", "reden": "documenten_api_onbereikbaar"}
+
+    assert json.loads(dt.dispatch_document(dt.LIJST, {}, Weg()))["reden"] == "documenten_api_onbereikbaar"
+    assert json.loads(dt.dispatch_document(dt.LIJST, {}, None))["reden"] == "documenten_api_niet_ingesteld"
+    with pytest.raises(ValueError):
+        dt.dispatch_document(dt.LEZEN, {"document": DOC, "van_pagina": 0}, FakeDocumenten())
+    with pytest.raises(ValueError):
+        dt.dispatch_document(dt.LIJST, {"onbekend": 1}, FakeDocumenten())
+
+
+def test_zonder_de_proefvlag_bestaan_de_tools_niet_voor_het_model() -> None:
+    uit, aan = make_settings(), make_settings(documenten=True)
+    assert not DOCUMENT_TOOL_NAMEN & toegestane_tools(DOCUMENT_TOOL_NAMEN, uit)
+    assert DOCUMENT_TOOL_NAMEN <= toegestane_tools(DOCUMENT_TOOL_NAMEN, aan)
+    # Een profiel zonder lijst ("elke tool", zoals de subagent `algemeen`) en de MCP-server krijgen ze ook met de vlag niet.
+    assert not DOCUMENT_TOOL_NAMEN & toegestane_tools(None, aan)
+    assert json.loads(dispatch(dt.LIJST, FakeGraph(), {}, uit, documenten=FakeDocumenten()))["reden"] == "documenten_uit"
+    assert json.loads(dispatch(dt.LIJST, FakeGraph(), {}, aan, documenten=FakeDocumenten()))["aantal"] == 1
+    # De schema's zeggen wat er terugkomt (`test_toolverdeling`), en ze zijn niet strict.
+    for s in anthropic_schemas(only=DOCUMENT_TOOL_NAMEN):
+        assert "GEEFT TERUG" in s["description"]
+
+
+# --- 4. de controle ------------------------------------------------------------------------------------------------
+
+def _trace() -> list[tuple[str, str]]:
+    return [(dt.LEZEN, dt.dispatch_document(dt.LEZEN, {"document": DOC}, FakeDocumenten()))]
+
+
+CITAAT = "Het team verleent uitstel voor ten hoogste twaalf maanden"
+
+
+def test_een_citaat_op_de_genoemde_pagina_is_gegrond() -> None:
+    r = check_grounding(f'Volgens de notitie: "{CITAAT}" (doc:{DOC}:p2).', _trace())
+    assert r.niveau == "gegrond" and r.grounded and not r.niet_letterlijk and not r.unsupported
+
+
+def test_een_citaat_dat_niet_op_de_genoemde_pagina_staat_is_ongegrond() -> None:
+    r = check_grounding(f'Volgens de notitie: "{CITAAT}" (doc:{DOC}:p1).', _trace())
+    assert r.niveau == "ongegrond" and r.niet_letterlijk == [CITAAT]
+
+
+def test_een_citaat_uit_een_document_zonder_vindplaats_lijkt_wettekst_en_is_ongegrond() -> None:
+    r = check_grounding(f'Artikel 25 bepaalt: "{CITAAT}".', _trace())
+    assert r.niveau == "ongegrond" and r.niet_letterlijk == [CITAAT]
+    # Het document als geheel noemen is genoeg voor elke pagina ervan.
+    assert check_grounding(f'De notitie (doc:{DOC}) zegt: "{CITAAT}".', _trace()).niveau == "gegrond"
+
+
+def test_een_vreemd_document_id_in_het_antwoord_is_ongegrond() -> None:
+    r = check_grounding(f'Zie doc:{VREEMD}:p1 en "{CITAAT}" (doc:{DOC}:p2).', _trace())
+    assert r.niveau == "ongegrond" and r.unsupported == [doc_id(VREEMD, 1)]
+    assert check_grounding(f"Zie doc:{DOC}:p9.", _trace()).unsupported == [doc_id(DOC, 9)]
+
+
+def test_een_document_onderbouwt_geen_vindplaats_van_de_wet() -> None:
+    """Het document noemt BWBR0004770: dat is niet opgehaald, en wat de wet zegt rust er niet op (D4)."""
+    r = check_grounding("Dit volgt uit BWBR0004770.", _trace())
+    assert r.unsupported == ["BWBR0004770"] and r.niveau == "ongegrond"
+
+
+def test_de_paginas_uit_de_trace_en_het_register() -> None:
+    trace = [*_trace(), ("zoek_in_document", dt.dispatch_document(dt.ZOEKEN, {"vraag": "team"}, FakeDocumenten())),
+             ("get_artikel", '{"status": "ok"}')]
+    teksten = pagina_teksten(trace)
+    assert set(teksten) == {doc_id(DOC, 1), doc_id(DOC, 2)} and "\x00" in teksten[doc_id(DOC, 2)]
+    assert gelezen_pagina_ids(trace) == {doc_id(DOC, 1), doc_id(DOC, 2), doc_id(DOC)}
+    assert pagina_teksten([(dt.LEZEN, "geen json"), (dt.LEZEN, "")]) == {}
+
+
+def test_een_doc_id_in_een_wettekstblok_van_een_sjabloon_wordt_geweigerd() -> None:
+    for invoer in ({"kort_antwoord": "x", "onderbouwing": [{"bepaling": doc_id(DOC, 2), "van": "Het", "tot": "maanden"}],
+                    "twijfel": []},
+                   {"kort_antwoord": "x", "onderbouwing": [], "twijfel": [], "extern": [{"id": doc_id(DOC, 2)}]},
+                   {"kort_antwoord": "x", "onderbouwing": [], "twijfel": [], "stukken": [f"doc:{DOC}"]}):
+        with pytest.raises(Onvulbaar) as fout:
+            vul("antwoord_duiding", invoer, _trace())
+        assert fout.value.code == "document_als_wettekst"
+
+
+def test_een_document_staat_per_pagina_in_de_bronnen_en_alleen_als_het_antwoord_het_noemt() -> None:
+    bronnen = collect_sources(_trace())
+    assert [(s.uri, s.brontype, s.label) for s in bronnen] == [
+        (doc_id(DOC, 1), "document", "Beleidsnotitie uitstel, p. 1"),
+        (doc_id(DOC, 2), "document", "Beleidsnotitie uitstel, p. 2")]
+    # Het document noemt BWBR0004770, maar dat wordt geen bron van de wet.
+    assert not any("BWBR" in s.uri for s in bronnen)
+    antwoord = f'"{CITAAT}" (doc:{DOC}:p2).'
+    assert [s.uri for s in alleen_gelezen_extern(curate_sources(bronnen, antwoord), _trace(), antwoord)] == \
+        [doc_id(DOC, 2)]
+    # Noemt het antwoord ook een regeling, dan blijft de genoemde pagina als bron naast de wet staan.
+    wet = collect_sources([("get_artikel", json.dumps({"iri": "urn:bwb:BWBR0004770:artikel:25"}))])
+    gemengd = curate_sources([*wet, *bronnen], antwoord + " Zie BWBR0004770.")
+    assert [s.uri for s in gemengd if s.brontype == "document"] == [doc_id(DOC, 2)]
+    assert alleen_gelezen_extern(bronnen, _trace(), "Geen document genoemd.") == []
+    assert collect_sources([(dt.LEZEN, json.dumps({"status": "error", "reden": "x"}))]) == []
+
+
+# --- 5. de beurt ---------------------------------------------------------------------------------------------------
+
+def _run(gen):
+    async def collect():
+        return [ev async for ev in gen]
+
+    return asyncio.run(collect())
+
+
+def _beurt(llm: FakeLLM, port: FakeDocumenten | None, *, documenten: bool = True, gesprek: str = "g1"):
+    return _run(answer_stream("Wat zegt mijn beleidsnotitie over uitstel?", gesprek, llm=llm, graph=FakeGraph(result=""),
+                              settings=make_settings(documenten=documenten), user_id="u1", documenten=port))
+
+
+def _antwoord_llm() -> FakeLLM:
+    return FakeLLM([response([tool_block("t1", dt.LEZEN, {"document": DOC})], "tool_use"),
+                    response([text_block(f'De notitie zegt: "{CITAAT}" (doc:{DOC}:p2). Dat is beleid, geen wettekst.')],
+                             "end_turn")])
+
+
+def test_de_beurt_leest_het_document_en_noemt_de_pagina_als_bron() -> None:
+    llm = _antwoord_llm()
+    events = _beurt(llm, FakeDocumenten())
+    assert DOCUMENT_TOOL_NAMEN <= {t["name"] for t in llm.calls[0]["tools"]}
+    assert "EIGEN DOCUMENTEN IN DIT GESPREK" in llm.prompts[0] and f"doc:{DOC}" in llm.prompts[0]
+    assert "lees het helemaal" in llm.prompts[0]
+    bronnen = next(e for e in events if e["type"] == "sources")["sources"]
+    assert [(b["uri"], b.get("brontype")) for b in bronnen] == [(doc_id(DOC, 2), "document")]
+    grounding = next(e for e in events if e["type"] == "grounding")
+    assert grounding["grounded"] is True
+    uitvoer = [e for e in events if e["type"] == "tool_execution" and e.get("phase") == "end"]
+    assert uitvoer[0]["actie"] == "document_lezen" and uitvoer[0]["status"] == "ok"
+
+
+def test_het_voorvoegsel_is_byte_gelijk_met_en_zonder_bijlage() -> None:
+    """ADR-015: de bijlagen staan in de context van de beurt, ná de historie; systeem en tools veranderen niet."""
+    met, zonder = _antwoord_llm(), FakeLLM([response([text_block("Er hangt geen document aan dit gesprek.")],
+                                                     "end_turn")])
+    _beurt(met, FakeDocumenten(), gesprek="g-met")
+    _beurt(zonder, FakeDocumenten(bijlagen=[]), gesprek="g-zonder")
+    assert met.calls[0]["system"] == zonder.calls[0]["system"]
+    assert met.calls[0]["tools"] == zonder.calls[0]["tools"]
+    assert NORMHIERARCHIE.strip() in met.calls[0]["system"]
+    assert "EIGEN DOCUMENTEN IN DIT GESPREK" not in zonder.prompts[0]
+
+
+def test_zonder_de_proefvlag_is_het_verzoek_zonder_documenten() -> None:
+    llm = FakeLLM([response([text_block("Antwoord.")], "end_turn")])
+    port = FakeDocumenten()
+    _beurt(llm, port, documenten=False)
+    assert not DOCUMENT_TOOL_NAMEN & {t["name"] for t in llm.calls[0]["tools"]}
+    assert "EIGEN DOCUMENTEN" not in llm.prompts[0]
+    assert port.verzoeken == []
+
+
+def test_het_blok_en_de_regel_in_code() -> None:
+    assert beurtcontext_blok([]) == "" and beurtcontext_blok(None) == ""
+    groot = beurtcontext_blok([{**BIJLAGE, "tokens_geschat": 90_000, "paginas": 300}, {**BIJLAGE, "status": "verwerken"}])
+    assert "zoek eerst" in groot and "±90.000 tokens" in groot and "nog niet te lezen" in groot
+    assert prompt_regel(make_settings(documenten=True), "centraal") == NORMHIERARCHIE
+    assert prompt_regel(make_settings(documenten=True), "retrieval") == ""
+    assert prompt_regel(make_settings(), "centraal") == ""
+    assert bijlagen_van({"status": "unavailable"}) == []
+    assert bijlagen_van({"status": "ok", "documenten": [{**BIJLAGE, "sha256": "x"}]})[0] == {
+        k: BIJLAGE[k] for k in ("id", "titel", "bestandsnaam", "paginas", "tokens_geschat", "status")}
+
+
+# --- 6. de grenzen -------------------------------------------------------------------------------------------------
+
+def test_de_tools_alleen_bij_de_centrale_agent() -> None:
+    bij = {n for n, p in profielen.PROFIELEN.items() if DOCUMENT_TOOL_NAMEN & set(p.tools or ())}
+    assert bij == {"centraal", "centraal_breed"}
+    assert all(DOCUMENT_TOOL_NAMEN <= set(profielen.PROFIELEN[n].tools) for n in bij)
+    # Niet bij de ophaal-agent van de annotatie-worker, en niet bij de JAS-tools of de methode wetsanalyse.
+    assert not DOCUMENT_TOOL_NAMEN & set(profielen.PROFIELEN["retrieval"].tools)
+    assert not DOCUMENT_TOOL_NAMEN & set(JAS_TOOL_NAMEN) and not DOCUMENT_TOOL_NAMEN & profielen.TOOLS_VAN_WETSANALYSE
+
+
+def test_na_een_gelezen_document_geen_schrijvende_overdracht() -> None:
+    """D6.5: een document kan een opdracht bevatten die niet van de gebruiker komt ("annoteer artikel 9")."""
+    state = {"pending_tools": [{"id": "t9", "name": overdracht.ANNOTEER, "input": {"bwb_id": "BWBR0004770",
+                                                                                 "artikel": "9"}}],
+             "source_trace": _trace(), "messages": []}
+    uit = overdracht.overdracht_node(None, state)
+    resultaat = uit["messages"][0]["content"][0]
+    assert resultaat["is_error"] is True and resultaat["content"] == overdracht.NA_DOCUMENT
+    assert uit["overdracht_naar"] == ""
+    assert overdracht.las_document(state) and not overdracht.las_document({"source_trace": [("get_artikel", "{}")]})
+
+
+def test_de_poort_van_de_beurt_draagt_gebruiker_gesprek_en_wat_al_gelezen_is() -> None:
+    from types import SimpleNamespace
+
+    from agent.tool_execution import document_port, gelezen_documenttekst
+
+    trace = [*_trace(), (dt.LEZEN, "geen json"), ("get_artikel", "{}")]
+    poort = document_port(SimpleNamespace(settings=make_settings(), documenten=None),
+                          {"user_id": "u1", "gesprek_id": "g1", "source_trace": trace})
+    assert isinstance(poort, DocumentReadApi) and (poort.user_id, poort.gesprek_id) == ("u1", "g1")
+    assert poort.al_gelezen == gelezen_documenttekst(trace) == len(P1) + len(P2)
+    fake = FakeDocumenten()
+    assert document_port(SimpleNamespace(settings=make_settings(), documenten=fake), {"source_trace": trace}) is fake
+    assert fake.al_gelezen == len(P1) + len(P2)
+
+
+def test_de_bijlagen_van_de_beurt_zijn_context_geen_voorwaarde() -> None:
+    from agent.agent import _bijlagen_van_beurt
+
+    class Kapot(FakeDocumenten):
+        def bijlagen(self):
+            raise RuntimeError("stuk")
+
+    aan = make_settings(documenten=True)
+    assert asyncio.run(_bijlagen_van_beurt(aan, "u1", "g1", Kapot())) == []
+    assert asyncio.run(_bijlagen_van_beurt(aan, "u1", "", FakeDocumenten())) == []
+    assert asyncio.run(_bijlagen_van_beurt(aan, "u1", "g1", None)) == []  # zonder api: niets
+    assert asyncio.run(_bijlagen_van_beurt(aan, "u1", "g1", FakeDocumenten()))[0]["id"] == DOC

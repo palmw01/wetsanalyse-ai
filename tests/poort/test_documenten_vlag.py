@@ -17,15 +17,20 @@ POORT = (WORTEL / ".github/workflows/poort.yml").read_text("utf-8")
 GEN = (WORTEL / "deploy/azure/gen-deploy.py").read_text("utf-8")
 VLAGGEN = (WORTEL / "scripts/acceptatievlaggen.py").read_text("utf-8")
 CONFIG = (WORTEL / "api/app/config.py").read_text("utf-8")
+GRAPH_QA_CONFIG = (WORTEL / "tools/graph-qa/agent/config.py").read_text("utf-8")
 
 
 def test_de_bicep_zet_hem_standaard_uit_en_alleen_bij_de_api():
     assert re.search(r"^param documenten bool = false$", BICEP, re.M)
     regels = re.findall(r".*name: 'DOCUMENTEN'.*", BICEP)
-    assert len(regels) == 1 and "value: documenten ? 'true' : 'false'" in regels[0]
-    # De regel staat in de env van de api, naast de werkplaats.
+    assert len(regels) == 2 and all("value: documenten ? 'true' : 'false'" in r for r in regels)
+    # De ene regel staat in de env van de api, naast de werkplaats; de andere in die van graph-qa (fase 2), naast
+    # SKILL_REGELS. De eval-job krijgt hem niet: die heeft geen gebruiker en dus geen documenten.
+    plekken = [m.start() for m in re.finditer(r"\{ name: 'DOCUMENTEN'", BICEP)]
     api = BICEP.index("{ name: 'WERKPLAATS'")
-    assert abs(BICEP.index("{ name: 'DOCUMENTEN'") - api) < 200
+    assert abs(plekken[0] - api) < 200
+    graph_qa = BICEP.index("{ name: 'SKILL_REGELS'")
+    assert 0 < plekken[1] - graph_qa < 300
 
 
 def test_alleen_acceptatie_zet_hem_aan_in_beide_takken():
@@ -41,3 +46,8 @@ def test_de_poort_bewaakt_de_bicep():
 
 def test_de_api_leest_de_vlag_en_staat_zonder_uit():
     assert 'os.environ.get("DOCUMENTEN", "").lower() in {"1", "true"}' in CONFIG
+
+
+def test_graph_qa_leest_de_vlag_en_staat_zonder_uit():
+    assert '"documenten": e.get("DOCUMENTEN")' in GRAPH_QA_CONFIG
+    assert re.search(r"^    documenten: bool = False$", GRAPH_QA_CONFIG, re.M)
