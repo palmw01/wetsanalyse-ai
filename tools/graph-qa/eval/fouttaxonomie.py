@@ -281,6 +281,90 @@ def _richting(voor: tuple[int, int], gold: tuple[int, int]) -> str:
     return ""
 
 
+def _bij_juiste_klasse(v: Voorstel, kv: Kandidaat | None, basis: dict[str, Any]) -> Fout | None:
+    """Juiste span en klasse: alleen een technische fout op de weg ernaartoe telt."""
+    techniek = _contract(kv)
+    if techniek:
+        return _fout(techniek[0], techniek[1:], label=v.label, **basis,
+                     toelichting="juiste klasse, maar via een contractfout als twijfel voorgelegd")
+    if _REVIEW_ONGELDIG in v.resolutie:
+        return _fout("REVIEW_CONTRACT_ERROR", label=v.label, **basis,
+                     toelichting="juiste klasse, maar de reviewer gaf ongeldige uitvoer")
+    return None
+
+
+def _bij_verkeerde_klasse(v: Voorstel, kv: Kandidaat | None, klasse: str, basis: dict[str, Any]) -> Fout:
+    """Juiste span, verkeerde klasse."""
+    techniek = _contract(kv)
+    if kv is not None and klasse not in kv.klassen:
+        prim = "HYPOTHESIS_ERROR" if klasse in kv.vervallen else "POSSIBLE_CLASS_ERROR"
+        return _fout(prim, techniek, label=v.label, **basis,
+                     toelichting=f"{klasse} niet aangeboden; voorgesteld: {v.klasse}")
+    if techniek:
+        return _fout(techniek[0], techniek[1:], label=v.label, **basis,
+                     toelichting=f"contractfout; voorgesteld: {v.klasse}")
+    if kv is not None and kv.door in MODELROUTE and kv.klasse == klasse and v.klasse != klasse:
+        return _fout("REVIEW_ERROR", label=v.label, **basis,
+                     toelichting=f"classifier koos {klasse}, na review {v.klasse}")
+    sec = ["UNCERTAINTY_ERROR"] if not v.human_review and _sterk_voor(kv, klasse) else []
+    if kv is not None and kv.door in MODELROUTE and kv.klasse != klasse and any(
+            r.startswith("R-") and r != _REVIEW_ONGELDIG for r in v.resolutie):
+        sec.append("REVIEW_ERROR")
+    prim = "CLASSIFIER_ERROR" if kv is None or kv.door in MODELROUTE else "EVIDENCE_CLASS_MAPPING_ERROR"
+    return _fout(prim, sec, label=v.label, **basis, toelichting=f"{klasse} aangeboden, {v.klasse} gekozen")
+
+
+def _bij_kandidaat_zonder_voorstel(k: Kandidaat, klasse: str, basis: dict[str, Any]) -> Fout:
+    """Een kandidaat op de juiste plek, maar geen voorstel."""
+    techniek = _contract(k)
+    if klasse not in k.klassen:
+        prim = "HYPOTHESIS_ERROR" if klasse in k.vervallen else "POSSIBLE_CLASS_ERROR"
+        return _fout(prim, techniek, label=k.label, **basis,
+                     toelichting=f"{klasse} niet aangeboden ({', '.join(k.klassen)})")
+    if techniek:
+        return _fout(techniek[0], techniek[1:], label=k.label, **basis)
+    if k.door == "specificiteit":
+        return _fout("HYPOTHESIS_ERROR", label=k.label, **basis, toelichting="door voorrang afgewezen")
+    if k.reden.startswith("VALIDATION_ERROR"):
+        return _fout("VALIDATION_ERROR", label=k.label, **basis, toelichting=k.reden)
+    sec = ["UNCERTAINTY_ERROR"] if _sterk_voor(k, klasse) else []
+    return _fout("CLASSIFIER_ERROR", sec, label=k.label, **basis,
+                 toelichting=f"{klasse} aangeboden, model: geen annotatie")
+
+
+def _zonder_kandidaat_op_plek(plek: tuple[int, int], klasse: str, voorstellen: list[Voorstel],
+                              kandidaten: list[Kandidaat], basis: dict[str, Any], gebruikt: set[int]) -> Fout:
+    """Geen kandidaat op de gold-plek: een niet gekozen spanoptie, een span ernaast, of gemist."""
+    optie = next((kk for kk in kandidaten if plek in kk.opties), None)
+    overlap_v = [(i, v) for i, v in enumerate(voorstellen)
+                 if v.start < plek[1] and plek[0] < v.eind and v.klasse == klasse]
+    overlap_k = [kk for kk in kandidaten if kk.start < plek[1] and plek[0] < kk.eind and klasse in kk.klassen]
+    if optie is not None:                      # de grens bestond als optie, maar werd niet gekozen
+        richting = _richting((optie.start, optie.eind), plek)
+        gebruikt.update(i for i, v in overlap_v if v.label == optie.label)
+        return _fout("CLASSIFIER_ERROR", [richting] if richting else [], label=optie.label, **basis,
+                     toelichting="gold-grens stond als spanoptie klaar")
+    if overlap_v or overlap_k:
+        dichtst = overlap_v[0][1] if overlap_v else overlap_k[0]
+        gebruikt.update(i for i, _ in overlap_v[:1])
+        richting = _richting((dichtst.start, dichtst.eind), plek)
+        return _fout("DETECTOR_SPAN_ERROR", [richting] if richting else [], label=dichtst.label, **basis,
+                     toelichting=f"dichtstbijzijnde span {dichtst.start}–{dichtst.eind}")
+    return _fout("CANDIDATE_MISSED", **basis)
+
+
+def _overbodig(v: Voorstel, k: Kandidaat | None, bron: str) -> Fout:
+    """Een voorstel zonder gold op zijn plek."""
+    techniek = _contract(k)
+    basis = dict(label=v.label, bron=bron, start=v.start, eind=v.eind)
+    if techniek:
+        return _fout(techniek[0], techniek[1:], **basis, toelichting=f"overbodig: {v.klasse}")
+    if k is not None and k.door == "regel":
+        return _fout("DETECTOR_ERROR", **basis, toelichting=f"regel vuurde ten onrechte: {v.klasse}")
+    sec = ["REVIEW_CONTRACT_ERROR"] if _REVIEW_ONGELDIG in v.resolutie else []
+    return _fout("CLASSIFIER_ERROR", sec, **basis, toelichting=f"overbodig: {v.klasse}")
+
+
 def classificeer(gold: list[dict[str, Any]], voorstellen: list[Voorstel], kandidaten: list[Kandidaat],
                  bron: str = "", correcties: dict[str, dict[str, Any]] | None = None) -> Uitslag:
     """Per gold-element (en per overbodig voorstel) de fout, of niets als het klopt.
@@ -303,103 +387,34 @@ def classificeer(gold: list[dict[str, Any]], voorstellen: list[Voorstel], kandid
             uit.debatable += 1
             debatable_plekken.add(plek)
             continue
-        klasse, gid = g["klasse"], g.get("gid", "")
-        basis = dict(gid=gid, bron=bron, start=plek[0], eind=plek[1])
+        klasse = g["klasse"]
+        basis = dict(gid=g.get("gid", ""), bron=bron, start=plek[0], eind=plek[1])
         exact = [i for i, v in enumerate(voorstellen) if (v.start, v.eind) == plek]
         raak = [i for i in exact if voorstellen[i].klasse == klasse]
         if raak:
-            i = raak[0]
-            gebruikt.add(i)
-            v = voorstellen[i]
-            techniek = _contract(kand.get(v.label))
-            if techniek:
-                uit.fouten.append(_fout(techniek[0], techniek[1:], label=v.label, **basis,
-                                        toelichting="juiste klasse, maar via een contractfout als twijfel voorgelegd"))
-            elif _REVIEW_ONGELDIG in v.resolutie:
-                uit.fouten.append(_fout("REVIEW_CONTRACT_ERROR", label=v.label, **basis,
-                                        toelichting="juiste klasse, maar de reviewer gaf ongeldige uitvoer"))
-            else:
+            gebruikt.add(raak[0])
+            v = voorstellen[raak[0]]
+            fout = _bij_juiste_klasse(v, kand.get(v.label), basis)
+            if fout is None:
                 uit.correct += 1
+            else:
+                uit.fouten.append(fout)
             continue
 
         ter_plekke = op_plek.get(plek, [])
         k = ter_plekke[0] if ter_plekke else None
         if exact:                                  # juiste span, verkeerde klasse
-            i = exact[0]
-            gebruikt.add(i)
-            v = voorstellen[i]
-            kv = kand.get(v.label) or k
-            techniek = _contract(kv)
-            if kv is not None and klasse not in kv.klassen:
-                prim = "HYPOTHESIS_ERROR" if klasse in kv.vervallen else "POSSIBLE_CLASS_ERROR"
-                uit.fouten.append(_fout(prim, techniek, label=v.label, **basis,
-                                        toelichting=f"{klasse} niet aangeboden; voorgesteld: {v.klasse}"))
-            elif techniek:
-                uit.fouten.append(_fout(techniek[0], techniek[1:], label=v.label, **basis,
-                                        toelichting=f"contractfout; voorgesteld: {v.klasse}"))
-            elif kv is not None and kv.door in MODELROUTE and kv.klasse == klasse and v.klasse != klasse:
-                uit.fouten.append(_fout("REVIEW_ERROR", label=v.label, **basis,
-                                        toelichting=f"classifier koos {klasse}, na review {v.klasse}"))
-            else:
-                sec = ["UNCERTAINTY_ERROR"] if not v.human_review and _sterk_voor(kv, klasse) else []
-                if kv is not None and kv.door in MODELROUTE and kv.klasse != klasse and any(
-                        r.startswith("R-") and r != _REVIEW_ONGELDIG for r in v.resolutie):
-                    sec.append("REVIEW_ERROR")
-                prim = "CLASSIFIER_ERROR" if kv is None or kv.door in MODELROUTE else "EVIDENCE_CLASS_MAPPING_ERROR"
-                uit.fouten.append(_fout(prim, sec, label=v.label, **basis,
-                                        toelichting=f"{klasse} aangeboden, {v.klasse} gekozen"))
-            continue
-
-        if k is not None:                          # kandidaat op de juiste plek, maar geen voorstel
-            techniek = _contract(k)
-            if klasse not in k.klassen:
-                prim = "HYPOTHESIS_ERROR" if klasse in k.vervallen else "POSSIBLE_CLASS_ERROR"
-                uit.fouten.append(_fout(prim, techniek, label=k.label, **basis,
-                                        toelichting=f"{klasse} niet aangeboden ({', '.join(k.klassen)})"))
-            elif techniek:
-                uit.fouten.append(_fout(techniek[0], techniek[1:], label=k.label, **basis))
-            elif k.door == "specificiteit":
-                uit.fouten.append(_fout("HYPOTHESIS_ERROR", label=k.label, **basis,
-                                        toelichting="door voorrang afgewezen"))
-            elif k.reden.startswith("VALIDATION_ERROR"):
-                uit.fouten.append(_fout("VALIDATION_ERROR", label=k.label, **basis, toelichting=k.reden))
-            else:
-                sec = ["UNCERTAINTY_ERROR"] if _sterk_voor(k, klasse) else []
-                uit.fouten.append(_fout("CLASSIFIER_ERROR", sec, label=k.label, **basis,
-                                        toelichting=f"{klasse} aangeboden, model: geen annotatie"))
-            continue
-
-        optie = next((kk for kk in kandidaten if plek in kk.opties), None)
-        overlap_v = [(i, v) for i, v in enumerate(voorstellen)
-                     if v.start < plek[1] and plek[0] < v.eind and v.klasse == klasse]
-        overlap_k = [kk for kk in kandidaten if kk.start < plek[1] and plek[0] < kk.eind and klasse in kk.klassen]
-        if optie is not None:                      # de grens bestond als optie, maar werd niet gekozen
-            richting = _richting((optie.start, optie.eind), plek)
-            gebruikt.update(i for i, v in overlap_v if v.label == optie.label)
-            uit.fouten.append(_fout("CLASSIFIER_ERROR", [richting] if richting else [], label=optie.label, **basis,
-                                    toelichting="gold-grens stond als spanoptie klaar"))
-        elif overlap_v or overlap_k:
-            dichtst = overlap_v[0][1] if overlap_v else overlap_k[0]
-            gebruikt.update(i for i, _ in overlap_v[:1])
-            richting = _richting((dichtst.start, dichtst.eind), plek)
-            uit.fouten.append(_fout("DETECTOR_SPAN_ERROR", [richting] if richting else [], label=dichtst.label, **basis,
-                                    toelichting=f"dichtstbijzijnde span {dichtst.start}–{dichtst.eind}"))
+            gebruikt.add(exact[0])
+            v = voorstellen[exact[0]]
+            uit.fouten.append(_bij_verkeerde_klasse(v, kand.get(v.label) or k, klasse, basis))
+        elif k is not None:                        # kandidaat op de juiste plek, maar geen voorstel
+            uit.fouten.append(_bij_kandidaat_zonder_voorstel(k, klasse, basis))
         else:
-            uit.fouten.append(_fout("CANDIDATE_MISSED", **basis))
+            uit.fouten.append(_zonder_kandidaat_op_plek(plek, klasse, voorstellen, kandidaten, basis, gebruikt))
 
     for i, v in enumerate(voorstellen):             # overbodig: geen gold op deze plek
-        if i in gebruikt or (v.start, v.eind) in debatable_plekken:
-            continue
-        k = kand.get(v.label)
-        techniek = _contract(k)
-        basis = dict(label=v.label, bron=bron, start=v.start, eind=v.eind)
-        if techniek:
-            uit.fouten.append(_fout(techniek[0], techniek[1:], **basis, toelichting=f"overbodig: {v.klasse}"))
-        elif k is not None and k.door == "regel":
-            uit.fouten.append(_fout("DETECTOR_ERROR", **basis, toelichting=f"regel vuurde ten onrechte: {v.klasse}"))
-        else:
-            sec = ["REVIEW_CONTRACT_ERROR"] if _REVIEW_ONGELDIG in v.resolutie else []
-            uit.fouten.append(_fout("CLASSIFIER_ERROR", sec, **basis, toelichting=f"overbodig: {v.klasse}"))
+        if i not in gebruikt and (v.start, v.eind) not in debatable_plekken:
+            uit.fouten.append(_overbodig(v, kand.get(v.label), bron))
 
     if correcties:
         uit.fouten = [pas_toe(f, correcties.get(f.gid) or correcties.get(f.label)) for f in uit.fouten]

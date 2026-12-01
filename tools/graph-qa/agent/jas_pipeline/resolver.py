@@ -85,19 +85,8 @@ def los_op(voorstellen: list[dict[str, Any]], beslissingen: list[Beslissing], tw
            ) -> tuple[list[dict[str, Any]], list[Beslissing], list[Transitie]]:
     per_oordeel = {o.label: o for o in oordelen}
     per_label_b = {b.label: b for b in beslissingen}
-    voorstel_van: dict[str, list[dict[str, Any]]] = {}  # label → voorstellen (ZELFDE_SPAN: meerdere)
     uit = [dict(v) for v in voorstellen]
-    for v in uit:
-        voorstel_van.setdefault(v["_label"], []).append(v)
-    # Bij ZELFDE_SPAN hangt de twijfel aan één label, maar gaat hij over alle voorstellen op die
-    # grens – ook die van een andere kandidaat.
-    per_grens: dict[tuple, list[dict[str, Any]]] = {}
-    for v in uit:
-        per_grens.setdefault(tuple((a["bron_iri"], a["start"], a["eind"]) for a in v["ankers"]), []).append(v)
-    for t in twijfels:
-        if t.reden == "ZELFDE_SPAN" and voorstel_van.get(t.label):
-            grens = tuple((a["bron_iri"], a["start"], a["eind"]) for a in voorstel_van[t.label][0]["ankers"])
-            voorstel_van[t.label] = per_grens[grens]
+    voorstel_van = _voorstellen_per_label(uit, twijfels)
     transities: list[Transitie] = []
 
     for t in twijfels:
@@ -117,49 +106,11 @@ def los_op(voorstellen: list[dict[str, Any]], beslissingen: list[Beslissing], tw
             for v in vs:
                 v.update(aandacht="groen", review_uitleg="Gerichte review: beide functies blijven.")
         elif uitkomst == "CHANGE":
-            if vs:
-                v = vs[0]
-                oud = v["klasse"]
-                v.update(klasse=naar, aandacht="groen", review_uitleg=f"Gerichte review: {oud} → {naar}.")
-                _alt(v, [oud], "eerdere keuze van de classifier")
-            else:                                        # abstain: de reviewer kiest de eerste klasse
-                nb = b.model_copy(update={"status": CandidateStatus.ACCEPTED, "klasse": naar, "door": "model",
-                                          "reden": regel})
-                nv = {**maak_voorstel(k, nb), "_label": t.label, "aandacht": "groen",
-                      "review_uitleg": ("Gekozen in de gerichte review na eerdere afwijzing." if t.reden == "CENTRALE_NORM_AFGEWEZEN"
-                                 else "Gekozen in de gerichte review; de classifier gaf geen beslissing.")}
-                uit.append(nv)
-                per_label_b[t.label] = nb
-            per_label_b[t.label] = per_label_b[t.label].model_copy(update={"klasse": naar, "reden": regel})
+            _verander(t, b, k, vs, naar, regel, uit, per_label_b, maak_voorstel)
         elif uitkomst == "MERGE":
-            houden = next((v for v in vs if v["klasse"] == naar), None)
-            if houden is not None:
-                for v in vs:
-                    if v is not houden:
-                        uit.remove(v)
-                        _alt(houden, [v["klasse"]], "zelfde fragment, andere lezing")
-                        weg = per_label_b[v["_label"]]
-                        per_label_b[v["_label"]] = weg.model_copy(
-                            update={"status": CandidateStatus.REJECTED, "reden": regel})
-                houden.update(aandacht="groen", review_uitleg=f"Gerichte review: één functie ({naar}).")
+            _voeg_samen(vs, naar, regel, uit, per_label_b)
         else:                                            # HUMAN
-            if vs:
-                for v in vs:
-                    v.update(aandacht="geel", review_uitleg=_uitleg(t, regel))
-                    _alt(v, t.alternatieven, "ook mogelijk; kies in de review")
-            else:                                        # geen klasse gekozen: leg het voor, met alle opties
-                # Zonder klasse: een voorlopige klasse las in graaf, export en zoeken als een echte
-                # keuze. De mogelijke klassen staan allemaal als alternatief; de jurist kiest.
-                nb = b.model_copy(update={"status": CandidateStatus.HUMAN_REVIEW, "klasse": "", "reden": regel,
-                                          "door": "terugval"})
-                nv = {**maak_voorstel(k, nb), "_label": t.label, "aandacht": "geel",
-                      "review_uitleg": _uitleg(t, regel, o.motivering if o else "")}
-                _alt(nv, k.possible_classes, "ook mogelijk; kies in de review")
-                uit.append(nv)
-                per_label_b[t.label] = nb
-            if per_label_b[t.label].status is CandidateStatus.ACCEPTED:
-                per_label_b[t.label] = per_label_b[t.label].model_copy(
-                    update={"status": CandidateStatus.HUMAN_REVIEW, "reden": regel})
+            _leg_voor(t, o, b, k, vs, regel, uit, per_label_b, maak_voorstel)
         transities.append(Transitie(label=t.label, reden=t.reden, actie=actie, regel=regel,
                                     van=b.status.value, naar=per_label_b[t.label].status.value,
                                     ongeldig_omdat=o.ongeldig_omdat if o and regel == ONGELDIG[0] else "",
@@ -167,6 +118,81 @@ def los_op(voorstellen: list[dict[str, Any]], beslissingen: list[Beslissing], tw
         if o:
             transities[-1] = transities[-1].model_copy(update={"motivering": o.motivering})
     return uit, [per_label_b[b.label] for b in beslissingen], transities
+
+
+def _voorstellen_per_label(uit: list[dict[str, Any]], twijfels: list[Twijfel]) -> dict[str, list[dict[str, Any]]]:
+    """Label → voorstellen (ZELFDE_SPAN: meerdere). Bij ZELFDE_SPAN hangt de twijfel aan één label, maar gaat hij over
+    alle voorstellen op die grens – ook die van een andere kandidaat."""
+    voorstel_van: dict[str, list[dict[str, Any]]] = {}
+    for v in uit:
+        voorstel_van.setdefault(v["_label"], []).append(v)
+    per_grens: dict[tuple, list[dict[str, Any]]] = {}
+    for v in uit:
+        per_grens.setdefault(tuple((a["bron_iri"], a["start"], a["eind"]) for a in v["ankers"]), []).append(v)
+    for t in twijfels:
+        if t.reden == "ZELFDE_SPAN" and voorstel_van.get(t.label):
+            grens = tuple((a["bron_iri"], a["start"], a["eind"]) for a in voorstel_van[t.label][0]["ankers"])
+            voorstel_van[t.label] = per_grens[grens]
+    return voorstel_van
+
+
+def _verander(t: Twijfel, b: Beslissing, k: Candidate, vs: list[dict[str, Any]], naar: str, regel: str,
+              uit: list[dict[str, Any]], per_label_b: dict[str, Beslissing],
+              maak_voorstel: Callable[[Candidate, Beslissing], dict[str, Any]]) -> None:
+    """CHANGE: de klasse wordt die van de reviewer, de oude lezing een alternatief."""
+    if vs:
+        v = vs[0]
+        oud = v["klasse"]
+        v.update(klasse=naar, aandacht="groen", review_uitleg=f"Gerichte review: {oud} → {naar}.")
+        _alt(v, [oud], "eerdere keuze van de classifier")
+    else:                                        # abstain: de reviewer kiest de eerste klasse
+        nb = b.model_copy(update={"status": CandidateStatus.ACCEPTED, "klasse": naar, "door": "model",
+                                  "reden": regel})
+        nv = {**maak_voorstel(k, nb), "_label": t.label, "aandacht": "groen",
+              "review_uitleg": ("Gekozen in de gerichte review na eerdere afwijzing." if t.reden == "CENTRALE_NORM_AFGEWEZEN"
+                         else "Gekozen in de gerichte review; de classifier gaf geen beslissing.")}
+        uit.append(nv)
+        per_label_b[t.label] = nb
+    per_label_b[t.label] = per_label_b[t.label].model_copy(update={"klasse": naar, "reden": regel})
+
+
+def _voeg_samen(vs: list[dict[str, Any]], naar: str, regel: str, uit: list[dict[str, Any]],
+                per_label_b: dict[str, Beslissing]) -> None:
+    """MERGE (ZELFDE_SPAN): het voorstel met de klasse van de reviewer blijft, de andere worden alternatief."""
+    houden = next((v for v in vs if v["klasse"] == naar), None)
+    if houden is None:
+        return
+    for v in vs:
+        if v is not houden:
+            uit.remove(v)
+            _alt(houden, [v["klasse"]], "zelfde fragment, andere lezing")
+            weg = per_label_b[v["_label"]]
+            per_label_b[v["_label"]] = weg.model_copy(
+                update={"status": CandidateStatus.REJECTED, "reden": regel})
+    houden.update(aandacht="groen", review_uitleg=f"Gerichte review: één functie ({naar}).")
+
+
+def _leg_voor(t: Twijfel, o: Oordeel | None, b: Beslissing, k: Candidate, vs: list[dict[str, Any]], regel: str,
+              uit: list[dict[str, Any]], per_label_b: dict[str, Beslissing],
+              maak_voorstel: Callable[[Candidate, Beslissing], dict[str, Any]]) -> None:
+    """HUMAN: geel, met de alternatieven erbij; de jurist kiest."""
+    if vs:
+        for v in vs:
+            v.update(aandacht="geel", review_uitleg=_uitleg(t, regel))
+            _alt(v, t.alternatieven, "ook mogelijk; kies in de review")
+    else:                                        # geen klasse gekozen: leg het voor, met alle opties
+        # Zonder klasse: een voorlopige klasse las in graaf, export en zoeken als een echte
+        # keuze. De mogelijke klassen staan allemaal als alternatief; de jurist kiest.
+        nb = b.model_copy(update={"status": CandidateStatus.HUMAN_REVIEW, "klasse": "", "reden": regel,
+                                  "door": "terugval"})
+        nv = {**maak_voorstel(k, nb), "_label": t.label, "aandacht": "geel",
+              "review_uitleg": _uitleg(t, regel, o.motivering if o else "")}
+        _alt(nv, k.possible_classes, "ook mogelijk; kies in de review")
+        uit.append(nv)
+        per_label_b[t.label] = nb
+    if per_label_b[t.label].status is CandidateStatus.ACCEPTED:
+        per_label_b[t.label] = per_label_b[t.label].model_copy(
+            update={"status": CandidateStatus.HUMAN_REVIEW, "reden": regel})
 
 
 def _uitleg(t: Twijfel, regel: str = "", motivering: str = "") -> str:

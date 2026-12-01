@@ -789,52 +789,64 @@ def lees(xml: bytes) -> tuple[dict[str, str], list[dict[str, Any]]]:
     # Een regelafbreking in de bron (`<?linebreak?>`) is een processing instruction die de parser weggooit, en dan plakken
     # de zinnen aan elkaar ("bankrekeningen.In bezwaar", meting 10 nov 2026). Een spatie houdt de tekst leesbaar.
     root = lees_xml(re.sub(rb"<\?linebreak\s*\?>", b" ", xml))
-    meta: dict[str, str] = {}
-    beschrijving = next((d for d in root.iter("{http://www.w3.org/1999/02/22-rdf-syntax-ns#}Description")), None)
-    if beschrijving is not None:
-        for c in beschrijving:
-            naam = c.tag.rsplit("}", 1)[-1]
-            waarde = " ".join((c.text or "").split())
-            if naam not in _META or not waarde:
-                continue
-            if naam in {"procedure", "subject"} and naam in meta:
-                if waarde not in meta[naam].split("; "):
-                    meta[naam] = f"{meta[naam]}; {waarde}"
-            elif naam not in meta:
-                meta[naam] = waarde
+    meta = _lees_meta(root)
     rijen: list[dict[str, Any]] = []
-
-    def voeg(tekst: str, kop: str, ro: str) -> None:
-        delen = _knip(tekst)
-        for i, deel in enumerate(delen, 1):
-            rijen.append(compact({"nr": len(rijen) + 1, "kop": kop, "plek": f"r.o. {ro}" if ro else "",
-                                  "tekst": deel,
-                                  "deel": f"{i}/{len(delen)}" if len(delen) > 1 else ""}))
-
-    def loop(e: ET.Element, top: str, kop: str, ro: str) -> str:
-        for c in e:
-            naam = c.tag.replace(_R, "")
-            if naam == "title":
-                titel = _titel(c)
-                kop = f"{top} › {titel}" if titel else kop
-            elif naam == "para":
-                if t := _tekst(c):
-                    voeg(t, kop, ro)
-            elif naam == "paragroup":
-                nr = next((_tekst(x) for x in c if x.tag.replace(_R, "") == "nr"), "")
-                kop = loop(c, top, kop, nr or ro)
-            elif naam != "nr":
-                kop = loop(c, top, kop, ro)
-        return kop
-
     for deel in root:
         naam = deel.tag.replace(_R, "")
         if naam == "inhoudsindicatie":
-            loop(deel, "Inhoudsindicatie", "Inhoudsindicatie", "")
+            _lees_sectie(rijen, deel, "Inhoudsindicatie", "Inhoudsindicatie", "")
         elif naam in {"uitspraak", "conclusie"}:
             top = "Conclusie" if naam == "conclusie" else "Uitspraak"
-            loop(deel, top, top, "")
+            _lees_sectie(rijen, deel, top, top, "")
     return meta, rijen
+
+
+def _lees_meta(root: ET.Element) -> dict[str, str]:
+    """De metadata uit de eerste `rdf:Description`: per veld uit `_META` de eerste waarde, behalve procedure en
+    rechtsgebied, die alle (verschillende) waarden krijgen als "a; b". Een leeg veld telt niet."""
+    meta: dict[str, str] = {}
+    beschrijving = next((d for d in root.iter("{http://www.w3.org/1999/02/22-rdf-syntax-ns#}Description")), None)
+    if beschrijving is None:
+        return meta
+    for c in beschrijving:
+        naam = c.tag.rsplit("}", 1)[-1]
+        waarde = " ".join((c.text or "").split())
+        if naam not in _META or not waarde:
+            continue
+        if naam in {"procedure", "subject"} and naam in meta:
+            if waarde not in meta[naam].split("; "):
+                meta[naam] = f"{meta[naam]}; {waarde}"
+        elif naam not in meta:
+            meta[naam] = waarde
+    return meta
+
+
+def _voeg_rij(rijen: list[dict[str, Any]], tekst: str, kop: str, ro: str) -> None:
+    """Een alinea als rij(en) achteraan `rijen`, in delen als ze te lang is; `ro` is het nummer van de rechtsoverweging."""
+    delen = _knip(tekst)
+    for i, deel in enumerate(delen, 1):
+        rijen.append(compact({"nr": len(rijen) + 1, "kop": kop, "plek": f"r.o. {ro}" if ro else "",
+                              "tekst": deel,
+                              "deel": f"{i}/{len(delen)}" if len(delen) > 1 else ""}))
+
+
+def _lees_sectie(rijen: list[dict[str, Any]], e: ET.Element, top: str, kop: str, ro: str) -> str:
+    """Loop een deel van het document door in documentvolgorde: een titel zet de kop, een alinea wordt een rij, een
+    `paragroup` met `nr` geeft zijn alinea's dat nummer. Geeft de kop terug zoals hij na dit deel staat."""
+    for c in e:
+        naam = c.tag.replace(_R, "")
+        if naam == "title":
+            titel = _titel(c)
+            kop = f"{top} › {titel}" if titel else kop
+        elif naam == "para":
+            if t := _tekst(c):
+                _voeg_rij(rijen, t, kop, ro)
+        elif naam == "paragroup":
+            nr = next((_tekst(x) for x in c if x.tag.replace(_R, "") == "nr"), "")
+            kop = _lees_sectie(rijen, c, top, kop, nr or ro)
+        elif naam != "nr":
+            kop = _lees_sectie(rijen, c, top, kop, ro)
+    return kop
 
 
 _MAANDEN = ("januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober",

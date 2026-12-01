@@ -733,3 +733,39 @@ def test_na_de_kernfase_telt_een_open_kernvoorstel_bij_wat_eraan_hangt():
                         {"rol": "afhankelijkheid", "stand": "voorgesteld"}], "bronnen": []}
     assert bs._telling(d, "bs_bepalingen") == (2, 0)
     assert bs._telling(d, "bs_afhankelijkheden") == (2, 0)
+
+
+def test_de_graafhulpen_van_de_node_zonder_graaf_leeg_en_met_graaf_doorgegeven(monkeypatch):
+    """De hulpen die `bronselectie_node` aan `bs.verwerk`/`bs.start` geeft (`_graafhulpen`, Sonar G4): zonder graaf
+    leeg, met een graaf doorgegeven aan de functie in code, met de woordenkloof samengesteld zoals voorheen."""
+    from types import SimpleNamespace
+
+    from agent import overzicht, regelingnamen, schakelbepalingen, zoekvragen
+    from agent.nodes.bronselectie import _graafhulpen
+
+    stappen: list = []
+    stuur = stappen.append
+    vind, namen, stel_voor, toets, schakel = _graafhulpen(SimpleNamespace(graph=None), stuur)
+    assert (vind("x"), namen({"B"}), stel_voor({}, ["B"]), toets({}, ["B"], ["w"], True), schakel(["B"])) \
+        == ([], {}, [], {}, [])
+    assert stappen == []
+
+    g = object()
+    monkeypatch.setattr(overzicht, "regelingen_in_vraag", lambda graph, t: [graph is g, t])
+    monkeypatch.setattr(regelingnamen, "regelingnamen", lambda graph, ids: {i: "naam" for i in ids})
+    monkeypatch.setattr(zoekvragen, "gebeurtenis_opties", lambda graph, regelingen, dossier: [{"r": regelingen}])
+    monkeypatch.setattr(zoekvragen, "regelingen_van_gebeurtenis", lambda graph, gekozen: ["R1"])
+    monkeypatch.setattr(zoekvragen, "ontbrekende_woorden", lambda graph, woorden, bereik: [w for w in woorden if w != "a"])
+    monkeypatch.setattr(zoekvragen, "regelingen_met_woord", lambda graph, w, bereik: ["R2"] if w == "b" else [])
+    monkeypatch.setattr(zoekvragen, "is_voorwerp", lambda graph, gekozen, regelingen: True)
+    monkeypatch.setattr(zoekvragen, "brugtermen", lambda wg, w, alleen_omschrijving: [f"{w}{i}" for i in range(7)])
+    monkeypatch.setattr(schakelbepalingen, "schakelregelingen", lambda graph, regelingen: [{"bwb_id": "S"}])
+    vind, namen, stel_voor, toets, schakel = _graafhulpen(SimpleNamespace(graph=g), stuur)
+    assert vind("de IW") == [True, "de IW"] and namen({"B"}) == {"B": "naam"}
+    assert stel_voor({}, ["B"]) == [{"r": ["B"]}] and len(stappen) == 1
+    assert schakel(["B"]) == [{"bwb_id": "S"}]
+    uit = toets({"gebeurtenis": " heffing "}, [], ["a", "b", "c"], True)
+    assert uit == {"voorwerp": True, "ontbrekend": ["b", "c"],
+                   "brug": {"b": [f"b{i}" for i in range(5)], "c": [f"c{i}" for i in range(5)]},
+                   "elders": {"b": ["R2"]}}
+    assert toets({}, [], [], False) == {"voorwerp": False, "ontbrekend": [], "brug": {}, "elders": {}}

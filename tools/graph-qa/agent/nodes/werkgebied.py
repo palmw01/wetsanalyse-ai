@@ -289,6 +289,41 @@ def _toon(writer, intake: dict[str, Any], tekst: str) -> dict[str, Any]:
             "messages": [{"role": "assistant", "content": f"{tekst}\n\n[Vraag: {kaart['vraag']}]".strip()}]}
 
 
+def _opslaan(b, state: State, writer, intake: dict[str, Any]) -> dict[str, Any]:
+    """*Opslaan* bij het aanvullen: het wijzigverzoek voor de beurt-driver, of de reden waarom er nog niets is opgeslagen.
+
+    Eerst de stand van nu: veranderde het werkgebied terwijl de analist aanvulde, dan legt Lex zijn antwoorden naast de
+    nieuwe stand in plaats van een wijziging op een oude stand te sturen. Zo is ook een tweede klik na een geslaagde
+    opslag geen dubbele wijziging."""
+    werkgebied, melding = _haal_werkgebied(b, {**state, "werkgebied_id": intake.get("werkgebied_id", "")}, writer)
+    if werkgebied is None and melding == WERKGEBIED_WEG:
+        return zeg(writer, melding, intake=intake)
+    if werkgebied is None:
+        # Een storing: het kaartje blijft, opnieuw klikken mag.
+        return _toon(writer, {**intake, "stap": "samenvatting"}, f"{melding} Er is nog niets opgeslagen.")
+    if int(werkgebied.get("revisie") or 0) != int(intake.get("revisie") or 0):
+        intake = wi.op_nieuwe_stand(intake, werkgebied)
+        return _toon(writer, intake, "Het werkgebied is intussen gewijzigd; er is nog niets opgeslagen. "
+                     + ("Hieronder je antwoorden naast de stand van nu." if wi.wijzigingen(intake)
+                        else "Het staat al zoals je het wilde."))
+    _stap(writer, "Lex", "past het dossier van het werkgebied aan")
+    writer({"type": "werkgebied_wijzigen", **wi.wijzigverzoek(intake)})
+    # De tekst schrijft de beurt-driver, die weet wat de api ervan maakte.
+    return {"intake": intake, "answer": "",
+            "messages": [{"role": "assistant", "content": "Het dossier van het werkgebied aangepast."}]}
+
+
+def _al_klaar(writer, intake: dict[str, Any], aanvullen: bool) -> dict[str, Any]:
+    """Een kaartje van een aanvulling of samenstelling die al klaar is (afgerond of afgebroken)."""
+    if aanvullen:
+        return zeg(writer, "Dit aanvullen is al afgerond." if not intake.get("afgebroken") else
+                   "Dit aanvullen is afgebroken. Vraag me opnieuw het dossier aan te vullen.", intake=intake)
+    tekst = ("Deze samenstelling is al afgerond." if not intake.get("afgebroken") else
+             "Deze samenstelling is afgebroken. Vraag me opnieuw een werkgebied samen te stellen.")
+    writer({"type": "token", "content": tekst})
+    return {"intake": intake, "answer": tekst, "messages": [{"role": "assistant", "content": tekst}]}
+
+
 def werkgebied_intake_node(b, state: State) -> dict[str, Any]:
     writer = get_stream_writer()
     vraag = state.get("question", "")
@@ -326,25 +361,7 @@ def werkgebied_intake_node(b, state: State) -> dict[str, Any]:
         return zeg(writer, "Ik stop met aanvullen; er is niets gewijzigd." if aanvullen
                     else "Ik stop met samenstellen; er is geen werkgebied aangemaakt.", intake=intake)
     if uitkomst == "opslaan":
-        # Eerst de stand van nu: veranderde het werkgebied terwijl de analist aanvulde, dan legt Lex zijn
-        # antwoorden naast de nieuwe stand in plaats van een wijziging op een oude stand te sturen. Zo is
-        # ook een tweede klik na een geslaagde opslag geen dubbele wijziging.
-        werkgebied, melding = _haal_werkgebied(b, {**state, "werkgebied_id": intake.get("werkgebied_id", "")}, writer)
-        if werkgebied is None and melding == WERKGEBIED_WEG:
-            return zeg(writer, melding, intake=intake)
-        if werkgebied is None:
-            # Een storing: het kaartje blijft, opnieuw klikken mag.
-            return _toon(writer, {**intake, "stap": "samenvatting"}, f"{melding} Er is nog niets opgeslagen.")
-        if int(werkgebied.get("revisie") or 0) != int(intake.get("revisie") or 0):
-            intake = wi.op_nieuwe_stand(intake, werkgebied)
-            return _toon(writer, intake, "Het werkgebied is intussen gewijzigd; er is nog niets opgeslagen. "
-                         + ("Hieronder je antwoorden naast de stand van nu." if wi.wijzigingen(intake)
-                            else "Het staat al zoals je het wilde."))
-        _stap(writer, "Lex", "past het dossier van het werkgebied aan")
-        writer({"type": "werkgebied_wijzigen", **wi.wijzigverzoek(intake)})
-        # De tekst schrijft de beurt-driver, die weet wat de api ervan maakte.
-        return {"intake": intake, "answer": "",
-                "messages": [{"role": "assistant", "content": "Het dossier van het werkgebied aangepast."}]}
+        return _opslaan(b, state, writer, intake)
     if uitkomst == "aanmaken":
         _stap(writer, "Lex", "maakt het werkgebied aan")
         writer({"type": "werkgebied_aanmaken", **wi.aanmaakverzoek(intake)})
@@ -352,15 +369,14 @@ def werkgebied_intake_node(b, state: State) -> dict[str, Any]:
         return {"intake": intake, "answer": "",
                 "messages": [{"role": "assistant",
                               "content": f"Werkgebied ‘{intake['antwoorden'].get('naam', '')}’ aangemaakt."}]}
+    if uitkomst == "verouderd" and intake.get("stap") == "klaar":
+        return _al_klaar(writer, intake, aanvullen)
+    return _volgende_kaart(b, state, writer, intake, uitkomst, zinnen)
+
+
+def _volgende_kaart(b, state: State, writer, intake: dict[str, Any], uitkomst: str, zinnen: list[str]) -> dict[str, Any]:
+    """Het kaartje van de volgende stap van de intake, met de zinnen van Lex erboven."""
     if uitkomst == "verouderd":
-        if intake.get("stap") == "klaar" and aanvullen:
-            return zeg(writer, "Dit aanvullen is al afgerond." if not intake.get("afgebroken") else
-                        "Dit aanvullen is afgebroken. Vraag me opnieuw het dossier aan te vullen.", intake=intake)
-        if intake.get("stap") == "klaar":
-            tekst = ("Deze samenstelling is al afgerond." if not intake.get("afgebroken") else
-                     "Deze samenstelling is afgebroken. Vraag me opnieuw een werkgebied samen te stellen.")
-            writer({"type": "token", "content": tekst})
-            return {"intake": intake, "answer": tekst, "messages": [{"role": "assistant", "content": tekst}]}
         zinnen.append("Dat kaartje is al beantwoord. Hier waren we gebleven:")
     elif uitkomst == "naam_nodig":
         zinnen.append("Een werkgebied heeft een naam nodig; die kan ik niet overslaan.")

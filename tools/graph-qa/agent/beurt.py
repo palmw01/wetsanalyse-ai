@@ -115,6 +115,25 @@ async def _wijzig_werkgebied(api: WetsanalyseApi, verzoek: dict[str, Any]) -> di
                                                                   **verzoek["wijziging"]})
 
 
+# Events die precies één veld van de schrijver vervangen: type → (veld, sleutel in het event, leeg).
+_VERVANG: dict[Any, tuple[str, str, type]] = {
+    "sources": ("bronnen", "sources", list),
+    "doel": ("doel", "doel", dict),
+    "run": ("run", "run", dict),
+    "kandidaten": ("kandidaten", "kandidaten", list),
+    "hergebruik": ("hergebruik", "hergebruik", dict),
+    "dekking": ("dekking", "dekking", dict),
+    "overzicht": ("overzicht", "overzicht", dict),
+    "lijst": ("lijst", "lijst", dict),
+    "antwoord": ("antwoord", "antwoord", dict),
+    "vraagkaart": ("vraagkaart", "vraagkaart", dict),
+    "artefact": ("artefact", "artefact", dict),
+    "bevestiging": ("bevestiging", "bevestiging", dict),
+}
+# Events die als geheel (zonder `type`) het verzoek aan de api zijn: type → veld.
+_ZONDER_TYPE: dict[Any, str] = {"werkgebied_aanmaken": "aanmaken", "werkgebied_wijzigen": "wijzigen"}
+
+
 class BeurtSchrijver:
     """Verzamelt wat er in één beurt binnenkomt en legt het aan het eind vast."""
 
@@ -159,45 +178,27 @@ class BeurtSchrijver:
     def verwerk(self, event: dict[str, Any]) -> None:
         """Eén event bijhouden. Dezelfde toewijzing als de handlers in de werkplek."""
         soort = event.get("type")
+        if vervang := _VERVANG.get(soort):
+            veld, sleutel, leeg = vervang
+            setattr(self, veld, event.get(sleutel) or leeg())
+        elif veld := _ZONDER_TYPE.get(soort):
+            setattr(self, veld, {k: v for k, v in event.items() if k != "type"})
+        else:
+            self._verwerk_overig(soort, event)
+
+    def _verwerk_overig(self, soort: Any, event: dict[str, Any]) -> None:
+        """De events die meer doen dan één veld vervangen: aanvullen, ontdubbelen of afleiden."""
         if soort == "token":
             self.tekst += event.get("content", "")
         elif soort in ("status", "reason"):
             self.denk = denk_bij(self.denk, event)
-        elif soort == "sources":
-            self.bronnen = event.get("sources") or []
-        elif soort == "doel":
-            self.doel = event.get("doel") or {}
         elif soort == "element":
             self._voeg_element_toe(event.get("element") or {})
         elif soort == "relaties":
             self.relaties = list(event.get("relaties") or [])
-        elif soort == "run":
-            self.run = event.get("run") or {}
-        elif soort == "kandidaten":
-            self.kandidaten = event.get("kandidaten") or []
-        elif soort == "hergebruik":
-            self.hergebruik = event.get("hergebruik") or {}
-        elif soort == "dekking":
-            self.dekking = event.get("dekking") or {}
-        elif soort == "overzicht":
-            self.overzicht = event.get("overzicht") or {}
-        elif soort == "lijst":
-            self.lijst = event.get("lijst") or {}
-        elif soort == "antwoord":
-            self.antwoord = event.get("antwoord") or {}
         elif soort == "regie" and event.get("fase") == "start" and event.get("regie_id"):
             if (rid := str(event["regie_id"])) not in self.delegaties:
                 self.delegaties.append(rid)
-        elif soort == "vraagkaart":
-            self.vraagkaart = event.get("vraagkaart") or {}
-        elif soort == "werkgebied_aanmaken":
-            self.aanmaken = {k: v for k, v in event.items() if k != "type"}
-        elif soort == "werkgebied_wijzigen":
-            self.wijzigen = {k: v for k, v in event.items() if k != "type"}
-        elif soort == "artefact":
-            self.artefact = event.get("artefact") or {}
-        elif soort == "bevestiging":
-            self.bevestiging = event.get("bevestiging") or {}
         elif soort == "tool_execution":
             self._voeg_tool_toe({k: v for k, v in event.items() if k != "type"})
         elif soort == "grounding":
@@ -413,6 +414,222 @@ async def _leg_fout_vast(
         logger.warning("foutbericht niet vastgelegd", exc_info=True, extra={"categorie": "technisch"})
 
 
+class _Vastleggen:
+    """De stand van één `_leg_vast`: wat al bewaard is bepaalt de foutmelding als het daarna misgaat."""
+
+    def __init__(self) -> None:
+        self.vervolg: dict[str, Any] | None = None
+        self.annotatie_bewaard = False
+        self.opgeslagen_doel: dict[str, Any] | None = None
+        self.bericht_poging = False
+        # Een tak legde zelf een fout vast en de beurt stopt daar (geen bericht, geen `opgeslagen`).
+        self.afgebroken = False
+
+
+def _basisbericht(schrijver: BeurtSchrijver, run, reeks: dict[str, Any] | None,
+                  contextopbouw: dict[str, Any] | None) -> dict[str, Any]:
+    """Wat elk assistant-bericht draagt, welke uitkomst de beurt ook had."""
+    return {"rol": "assistant", "run_id": run.run_id,
+            "tool_executions": schrijver.tool_executions,
+            **({"reeks": reeks} if reeks else {}),
+            **({"contextopbouw": contextopbouw} if contextopbouw else {}),
+            **({"delegaties": schrijver.delegaties} if schrijver.delegaties else {})}
+
+
+def _annotatie_batch(schrijver: BeurtSchrijver, run, gestopt: bool) -> dict[str, Any]:
+    """De batch voor de laag van de bronnode (`POST /v1/annotatie/lagen/batch`)."""
+    doel = schrijver.doel or {}
+    return {
+        "batch_id": run.run_id,
+        "doel": {"bron_iri": doel["bron_iri"]}, "snapshot_id": doel["snapshot_id"],
+        "verwachte_revisies": doel.get("verwachte_revisies") or {},
+        "elementen": schrijver.elementen,
+        "dekking": {"voltooid": not gestopt and not schrijver.fout, "bereik": doel.get("bereik") or [],
+                    "parent_context": not gestopt,
+                    # Wat de keten wel en niet kon bekijken (dimensies, ongedekte
+                    # zinsdelen met offsets, procesdekking) – de api toont het in de
+                    # weergave en projecteert het naar de graaf.
+                    "structureel": schrijver.dekking.get("per_bron", {}),
+                    "proces": schrijver.dekking.get("proces", {})},
+        "run": schrijver.run or {},
+        # Per kandidaat de uitkomst, ook de afgewezen (validatieplan V4). De api bewaart het
+        # bij de batch; het staat niet op de elementen, want dan draagt elk element de hele
+        # lijst.
+        "beslissingen": schrijver.dekking.get("beslissingen") or [],
+        # Alleen als de keten ze voorstelde: zonder proefvlag blijft de batch bitgelijk.
+        **({"relaties": schrijver.relaties} if schrijver.relaties else {}),
+    }
+
+
+async def _leg_annotatie_vast(schrijver: BeurtSchrijver, api: WetsanalyseApi, bericht: dict[str, Any],
+                              stand: _Vastleggen, *, run, gestopt: bool) -> AsyncIterator[dict[str, Any]]:
+    """Eén batch naar de laag van de bronnode, en het bericht met het annotatie-artefact.
+
+    Vanaf hier kan een deel geslaagd zijn – de laag staat er, het chatbericht nog niet – en dat hoort in de
+    foutmelding. Anders draait de jurist de beurt van 60-90 seconden opnieuw voor iets wat al bewaard is."""
+    doel = schrijver.doel or {}
+    laag = await api.zet_bronnode_batch(_annotatie_batch(schrijver, run, gestopt))
+    stand.annotatie_bewaard = True
+    # Een ronde `opnieuw` ruimt de oude voorstellen op die ze niet meer maakte; dat hoort de jurist te lezen,
+    # anders lijkt het alsof ze zijn verdwenen. Het getal komt uit de api, niet uit de keten.
+    if zin := vervangen_zin(len((laag or {}).get("vervangen") or [])):
+        zin = (" " if schrijver.tekst.strip() else "") + zin
+        schrijver.tekst = schrijver.tekst.rstrip() + zin
+        yield {"type": "token", "content": zin}
+    opgeslagen_doel = {"bron_iri": doel["bron_iri"], "label": doel.get("label", ""),
+                       "snapshot_id": doel["snapshot_id"]}
+    stand.opgeslagen_doel = opgeslagen_doel
+    bericht |= {
+        # Wat Lex over de annotatie zei (hoogstens vier zinnen, `annotatie_samenvatting`).
+        # Zonder dit veld zag je hem alleen live: na herladen of op een ander apparaat
+        # stond er alleen de kaart.
+        "tekst": schrijver.tekst.strip(),
+        "denk": schrijver.denk,
+        **({"hergebruik": schrijver.hergebruik} if schrijver.hergebruik else {}),
+        # Zonder het beslisregister: dat hoort bij de batch, niet in de gespreksgeschiedenis.
+        **({"dekking": {k: v for k, v in schrijver.dekking.items() if k != "beslissingen"}}
+           if schrijver.dekking else {}),
+        # Het doel blijft naast het artefact staan: de reeks en "opnieuw annoteren" lezen het.
+        "annotatie_doel": opgeslagen_doel,
+        "artefact": annotatie_artefact(opgeslagen_doel, _titel(doel)),
+    }
+
+
+async def _leg_aanmaken_vast(schrijver: BeurtSchrijver, api: WetsanalyseApi, bericht: dict[str, Any],
+                             stand: _Vastleggen, *, run, gesprek_id: str) -> AsyncIterator[dict[str, Any]]:
+    """Activiteit 1: het werkgebied dat Lex met de analist samenstelde. Mislukt het aanmaken, dan
+    blijft het samenvattingskaartje werken: opnieuw klikken maakt niets dubbel."""
+    try:
+        werkgebied = await _maak_werkgebied(api, schrijver.aanmaken, gesprek_id)
+    except WetsanalyseApiFout:
+        logger.exception("intake: werkgebied niet aangemaakt",
+                         extra={"categorie": "technisch", "run_id": run.run_id})
+        melding = ("Het werkgebied kon niet worden aangemaakt. Klik opnieuw op Aanmaken; "
+                   "er ontstaat dan geen dubbel werkgebied.")
+        yield {"type": "error", "foutcode": "werkgebied_niet_aangemaakt", "message": melding}
+        await _leg_fout_vast(api, gesprek_id, bericht, schrijver, melding, kaart=schrijver.aanmaken.get("kaart"))
+        stand.afgebroken = True
+        return
+    tekst = werkgebied_tekst(werkgebied)
+    yield {"type": "token", "content": tekst}
+    bericht |= {"tekst": tekst, "denk": schrijver.denk, "artefact": werkgebied_artefact(werkgebied)}
+    stand.vervolg = vervolg_na_aanmaken(werkgebied)
+
+
+async def _leg_wijzigen_vast(schrijver: BeurtSchrijver, api: WetsanalyseApi, bericht: dict[str, Any],
+                             stand: _Vastleggen, *, run, gesprek_id: str) -> AsyncIterator[dict[str, Any]]:
+    """Het dossier aanvullen: pas na *Opslaan*, tegen de revisie waarop de analist begon. Een 412 of
+    404 is een antwoord (niets opgeslagen, en waarom); een andere fout een zichtbare `error`."""
+    verzoek = schrijver.wijzigen
+    try:
+        werkgebied = await _wijzig_werkgebied(api, verzoek)
+    except WetsanalyseApiFout as fout:
+        if fout.status not in (404, 412):
+            logger.exception("aanvullen: werkgebied niet gewijzigd",
+                             extra={"categorie": "technisch", "run_id": run.run_id, "http_status": fout.status})
+            melding = "Het dossier kon niet worden aangepast; er is niets opgeslagen. Klik opnieuw op Opslaan."
+            yield {"type": "error", "foutcode": "werkgebied_niet_gewijzigd", "message": melding}
+            await _leg_fout_vast(api, gesprek_id, bericht, schrijver, melding, kaart=verzoek.get("kaart"))
+            stand.afgebroken = True
+            return
+        tekst = ("Dat werkgebied bestaat niet meer; er is niets opgeslagen." if fout.status == 404 else
+                 "Iemand anders wijzigde het werkgebied net; er is niets opgeslagen. Klik nog eens op Opslaan: "
+                 "dan leg ik je antwoorden naast de nieuwe stand.")
+        yield {"type": "token", "content": tekst}
+        bericht |= {"tekst": tekst, "denk": schrijver.denk}
+        if fout.status == 412 and verzoek.get("kaart"):
+            # Het samenvattingskaartje terug, live en na herladen, zodat opnieuw opslaan kan.
+            yield {"type": "vraagkaart", "vraagkaart": verzoek["kaart"]}
+            bericht["vraagkaart"] = verzoek["kaart"]
+    else:
+        tekst = wijzig_tekst(werkgebied, verzoek.get("wijzigingen") or [])
+        yield {"type": "token", "content": tekst}
+        bericht |= {"tekst": tekst, "denk": schrijver.denk, "artefact": werkgebied_artefact(werkgebied)}
+
+
+async def _leg_antwoord_vast(schrijver: BeurtSchrijver, bericht: dict[str, Any], *,
+                             gestopt: bool) -> AsyncIterator[dict[str, Any]]:
+    """Een gewoon antwoord: de tekst met wat de beurt verder opleverde."""
+    tekst = schrijver.tekst.strip()
+    if gestopt and not schrijver.fout:
+        # Weggooien wat de agent al schreef is niet wat "stoppen" betekent. Maar beloof ook
+        # geen half resultaat dat er niet is: `emit_node` is terminaal, dus stoppen vóór dat
+        # punt levert écht nul voorstellen op – dan is dat wat er staat. Ook live, anders zegt
+        # stoppen pas iets na herladen.
+        slot = "\n\n_(gestopt)_" if tekst else "_Gestopt – er waren nog geen voorstellen._"
+        tekst += slot
+        yield {"type": "token", "content": slot}
+    bericht |= {
+        # Bij een fout zegt `uitkomst` wat er is, en bij een kaart, artefact of bevestiging is dat het antwoord: een
+        # "(geen antwoord)" erboven is dan geen informatie (E2E 16 nov 2026, D-14).
+        "tekst": tekst or ("" if schrijver.fout or schrijver.heeft_inhoud() else "(geen antwoord)"),
+        "denk": schrijver.denk,
+        "bronnen": schrijver.bronnen,
+        **({"grounding": schrijver.grounding} if schrijver.grounding else {}),
+        # Het overzicht uit de graaf (`agent/overzicht.py`): zonder dit veld toonde de werkplek
+        # na herladen alleen de duiding, en het blok en de 3D-doelen waren weg.
+        **({"overzicht": schrijver.overzicht} if schrijver.overzicht else {}),
+        **({"lijst": schrijver.lijst} if schrijver.lijst else {}),
+        **({"antwoord": schrijver.antwoord} if schrijver.antwoord else {}),
+        # Het kaartje van het samenstellen (activiteit 1): ook na herladen te beantwoorden.
+        **({"vraagkaart": schrijver.vraagkaart} if schrijver.vraagkaart else {}),
+        # Wat een agent opleverde (F3c): het paneel en, bij duur werk, de knop – ook na herladen.
+        **({"artefact": schrijver.artefact} if schrijver.artefact else {}),
+        **({"bevestiging": schrijver.bevestiging} if schrijver.bevestiging else {}),
+    }
+
+
+def _inhoud_vastleggen(schrijver: BeurtSchrijver, api: WetsanalyseApi, bericht: dict[str, Any],
+                       stand: _Vastleggen, *, run, gesprek_id: str, gestopt: bool) -> AsyncIterator[dict[str, Any]]:
+    """De tak die bij de uitkomst van de beurt hoort: annotatie, aanmaken, aanvullen of een antwoord."""
+    if schrijver.is_annotatie:
+        return _leg_annotatie_vast(schrijver, api, bericht, stand, run=run, gestopt=gestopt)
+    if schrijver.aanmaken:
+        return _leg_aanmaken_vast(schrijver, api, bericht, stand, run=run, gesprek_id=gesprek_id)
+    if schrijver.wijzigen:
+        return _leg_wijzigen_vast(schrijver, api, bericht, stand, run=run, gesprek_id=gesprek_id)
+    return _leg_antwoord_vast(schrijver, bericht, gestopt=gestopt)
+
+
+def _opgeslagen_event(run, bericht: dict[str, Any], vervolg: dict[str, Any] | None) -> dict[str, Any]:
+    """Het `opgeslagen`-event. De client hoeft de inhoud niet mee te krijgen: hij haalt hem bij de api op. Zo blijft
+    er één bron van waarheid en groeit het SSE-contract niet mee met het datamodel. `vervolg` reist alleen live mee,
+    niet in het bericht: na herladen start er niets vanzelf."""
+    return {"type": "opgeslagen", "run_id": run.run_id,
+            **({"vervolg": vervolg} if vervolg else {}),
+            **({"annotatie_doel": bericht["annotatie_doel"]} if bericht.get("annotatie_doel") else {}),
+            **({"artefact": bericht["artefact"]} if bericht.get("artefact") else {}),
+            **({"bevestiging": bericht["bevestiging"]} if bericht.get("bevestiging") else {})}
+
+
+def _fout_bij_vastleggen(exc: BaseException, stand: _Vastleggen) -> dict[str, Any]:
+    """De `error` als het vastleggen strandde: eerlijk over wat er al staat. "Probeer opnieuw" is een slecht advies
+    als de annotatie er al is.
+
+    Het geval "document bestaat, markeringen niet" is er niet meer: de laag en haar
+    markeringen gaan in één PUT. Mislukt die, dan valt dit in de laatste tak."""
+    if stand.annotatie_bewaard:
+        opgeslagen_doel = stand.opgeslagen_doel
+        return {
+            "type": "error",
+            "message": ("De annotatie is bewaard, alleen het bericht in dit gesprek niet. "
+                        "Je vindt hem terug bij Annotaties."),
+            **({"annotatie_doel": opgeslagen_doel,
+                "artefact": annotatie_artefact(opgeslagen_doel, _titel(opgeslagen_doel))} if opgeslagen_doel else {}),
+        }
+    if isinstance(exc, WetsanalyseApiFout) and exc.status == 409 and exc.reden == "heropen_nodig":
+        # De laag werd afgerond terwijl de beurt liep (vooraf controleert de annotatie-route
+        # dat al). Opnieuw proberen helpt dan niet; heropenen wel.
+        return {"type": "error", "foutcode": "annotatie_afgerond",
+                "message": "Deze annotatie is afgerond. De nieuwe voorstellen zijn niet opgeslagen; "
+                           "heropen de annotatie in het paneel als je Lex hem opnieuw wilt laten annoteren."}
+    if isinstance(exc, WetsanalyseApiFout) and exc.status in (409, 412):
+        return {"type": "error", "foutcode": "annotatie_conflict",
+                "message": "De bron of annotatielaag is intussen gewijzigd. De nieuwe voorstellen "
+                           "zijn niet opgeslagen; laad de annotatie opnieuw."}
+    return {"type": "error", "message": "Het antwoord is gemaakt, maar niet opgeslagen. Probeer de vraag opnieuw."}
+
+
 async def _leg_vast(
     schrijver: BeurtSchrijver,
     *,
@@ -426,143 +643,19 @@ async def _leg_vast(
 ) -> AsyncIterator[dict[str, Any]]:
     """Schrijf de markeringen naar de gedeelde laag en het chatbericht weg; meld de uitkomst."""
     api = WetsanalyseApi(settings, user_id)
+    stand = _Vastleggen()
     try:
-        vervolg: dict[str, Any] | None = None
-        bericht: dict[str, Any] = {"rol": "assistant", "run_id": run.run_id,
-                                 "tool_executions": schrijver.tool_executions,
-                                 **({"reeks": reeks} if reeks else {}),
-                                 **({"contextopbouw": contextopbouw} if contextopbouw else {}),
-                                 **({"delegaties": schrijver.delegaties} if schrijver.delegaties else {})}
-        annotatie_bewaard = False
-        opgeslagen_doel = None
-        bericht_poging = False
-
-        if schrijver.is_annotatie:
-            # Eén batch naar de laag van de bronnode. Vanaf hier kan een deel geslaagd zijn – de laag
-            # staat er, het chatbericht nog niet – en dat hoort in de foutmelding. Anders draait de
-            # jurist de beurt van 60-90 seconden opnieuw voor iets wat al bewaard is.
-            doel = schrijver.doel or {}
-            laag = await api.zet_bronnode_batch({
-                "batch_id": run.run_id,
-                "doel": {"bron_iri": doel["bron_iri"]}, "snapshot_id": doel["snapshot_id"],
-                "verwachte_revisies": doel.get("verwachte_revisies") or {},
-                "elementen": schrijver.elementen,
-                "dekking": {"voltooid": not gestopt and not schrijver.fout, "bereik": doel.get("bereik") or [],
-                            "parent_context": not gestopt,
-                            # Wat de keten wel en niet kon bekijken (dimensies, ongedekte
-                            # zinsdelen met offsets, procesdekking) – de api toont het in de
-                            # weergave en projecteert het naar de graaf.
-                            "structureel": schrijver.dekking.get("per_bron", {}),
-                            "proces": schrijver.dekking.get("proces", {})},
-                "run": schrijver.run or {},
-                # Per kandidaat de uitkomst, ook de afgewezen (validatieplan V4). De api bewaart het
-                # bij de batch; het staat niet op de elementen, want dan draagt elk element de hele
-                # lijst.
-                "beslissingen": schrijver.dekking.get("beslissingen") or [],
-                # Alleen als de keten ze voorstelde: zonder proefvlag blijft de batch bitgelijk.
-                **({"relaties": schrijver.relaties} if schrijver.relaties else {}),
-            })
-            annotatie_bewaard = True
-            # Een ronde `opnieuw` ruimt de oude voorstellen op die ze niet meer maakte; dat hoort de jurist te lezen,
-            # anders lijkt het alsof ze zijn verdwenen. Het getal komt uit de api, niet uit de keten.
-            if zin := vervangen_zin(len((laag or {}).get("vervangen") or [])):
-                zin = (" " if schrijver.tekst.strip() else "") + zin
-                schrijver.tekst = schrijver.tekst.rstrip() + zin
-                yield {"type": "token", "content": zin}
-            opgeslagen_doel = {"bron_iri": doel["bron_iri"], "label": doel.get("label", ""),
-                               "snapshot_id": doel["snapshot_id"]}
-            bericht |= {
-                # Wat Lex over de annotatie zei (hoogstens vier zinnen, `annotatie_samenvatting`).
-                # Zonder dit veld zag je hem alleen live: na herladen of op een ander apparaat
-                # stond er alleen de kaart.
-                "tekst": schrijver.tekst.strip(),
-                "denk": schrijver.denk,
-                **({"hergebruik": schrijver.hergebruik} if schrijver.hergebruik else {}),
-                # Zonder het beslisregister: dat hoort bij de batch, niet in de gespreksgeschiedenis.
-                **({"dekking": {k: v for k, v in schrijver.dekking.items() if k != "beslissingen"}}
-                   if schrijver.dekking else {}),
-                # Het doel blijft naast het artefact staan: de reeks en "opnieuw annoteren" lezen het.
-                "annotatie_doel": opgeslagen_doel,
-                "artefact": annotatie_artefact(opgeslagen_doel, _titel(doel)),
-            }
-        elif schrijver.aanmaken:
-            # Activiteit 1: het werkgebied dat Lex met de analist samenstelde. Mislukt het aanmaken, dan
-            # blijft het samenvattingskaartje werken: opnieuw klikken maakt niets dubbel.
-            try:
-                werkgebied = await _maak_werkgebied(api, schrijver.aanmaken, gesprek_id)
-            except WetsanalyseApiFout:
-                logger.exception("intake: werkgebied niet aangemaakt",
-                                 extra={"categorie": "technisch", "run_id": run.run_id})
-                melding = ("Het werkgebied kon niet worden aangemaakt. Klik opnieuw op Aanmaken; "
-                           "er ontstaat dan geen dubbel werkgebied.")
-                yield {"type": "error", "foutcode": "werkgebied_niet_aangemaakt", "message": melding}
-                await _leg_fout_vast(api, gesprek_id, bericht, schrijver, melding, kaart=schrijver.aanmaken.get("kaart"))
-                return
-            tekst = werkgebied_tekst(werkgebied)
-            yield {"type": "token", "content": tekst}
-            bericht |= {"tekst": tekst, "denk": schrijver.denk, "artefact": werkgebied_artefact(werkgebied)}
-            vervolg = vervolg_na_aanmaken(werkgebied)
-        elif schrijver.wijzigen:
-            # Het dossier aanvullen: pas na *Opslaan*, tegen de revisie waarop de analist begon. Een 412 of
-            # 404 is een antwoord (niets opgeslagen, en waarom); een andere fout een zichtbare `error`.
-            verzoek = schrijver.wijzigen
-            try:
-                werkgebied = await _wijzig_werkgebied(api, verzoek)
-            except WetsanalyseApiFout as fout:
-                if fout.status not in (404, 412):
-                    logger.exception("aanvullen: werkgebied niet gewijzigd",
-                                     extra={"categorie": "technisch", "run_id": run.run_id, "http_status": fout.status})
-                    melding = "Het dossier kon niet worden aangepast; er is niets opgeslagen. Klik opnieuw op Opslaan."
-                    yield {"type": "error", "foutcode": "werkgebied_niet_gewijzigd", "message": melding}
-                    await _leg_fout_vast(api, gesprek_id, bericht, schrijver, melding, kaart=verzoek.get("kaart"))
-                    return
-                tekst = ("Dat werkgebied bestaat niet meer; er is niets opgeslagen." if fout.status == 404 else
-                         "Iemand anders wijzigde het werkgebied net; er is niets opgeslagen. Klik nog eens op Opslaan: "
-                         "dan leg ik je antwoorden naast de nieuwe stand.")
-                yield {"type": "token", "content": tekst}
-                bericht |= {"tekst": tekst, "denk": schrijver.denk}
-                if fout.status == 412 and verzoek.get("kaart"):
-                    # Het samenvattingskaartje terug, live en na herladen, zodat opnieuw opslaan kan.
-                    yield {"type": "vraagkaart", "vraagkaart": verzoek["kaart"]}
-                    bericht["vraagkaart"] = verzoek["kaart"]
-            else:
-                tekst = wijzig_tekst(werkgebied, verzoek.get("wijzigingen") or [])
-                yield {"type": "token", "content": tekst}
-                bericht |= {"tekst": tekst, "denk": schrijver.denk, "artefact": werkgebied_artefact(werkgebied)}
-        else:
-            tekst = schrijver.tekst.strip()
-            if gestopt and not schrijver.fout:
-                # Weggooien wat de agent al schreef is niet wat "stoppen" betekent. Maar beloof ook
-                # geen half resultaat dat er niet is: `emit_node` is terminaal, dus stoppen vóór dat
-                # punt levert écht nul voorstellen op – dan is dat wat er staat. Ook live, anders zegt
-                # stoppen pas iets na herladen.
-                slot = "\n\n_(gestopt)_" if tekst else "_Gestopt – er waren nog geen voorstellen._"
-                tekst += slot
-                yield {"type": "token", "content": slot}
-            bericht |= {
-                # Bij een fout zegt `uitkomst` wat er is, en bij een kaart, artefact of bevestiging is dat het antwoord: een
-                # "(geen antwoord)" erboven is dan geen informatie (E2E 16 nov 2026, D-14).
-                "tekst": tekst or ("" if schrijver.fout or schrijver.heeft_inhoud() else "(geen antwoord)"),
-                "denk": schrijver.denk,
-                "bronnen": schrijver.bronnen,
-                **({"grounding": schrijver.grounding} if schrijver.grounding else {}),
-                # Het overzicht uit de graaf (`agent/overzicht.py`): zonder dit veld toonde de werkplek
-                # na herladen alleen de duiding, en het blok en de 3D-doelen waren weg.
-                **({"overzicht": schrijver.overzicht} if schrijver.overzicht else {}),
-                **({"lijst": schrijver.lijst} if schrijver.lijst else {}),
-                **({"antwoord": schrijver.antwoord} if schrijver.antwoord else {}),
-                # Het kaartje van het samenstellen (activiteit 1): ook na herladen te beantwoorden.
-                **({"vraagkaart": schrijver.vraagkaart} if schrijver.vraagkaart else {}),
-                # Wat een agent opleverde (F3c): het paneel en, bij duur werk, de knop – ook na herladen.
-                **({"artefact": schrijver.artefact} if schrijver.artefact else {}),
-                **({"bevestiging": schrijver.bevestiging} if schrijver.bevestiging else {}),
-            }
-
+        bericht = _basisbericht(schrijver, run, reeks, contextopbouw)
+        async for ev in _inhoud_vastleggen(schrijver, api, bericht, stand, run=run, gesprek_id=gesprek_id,
+                                           gestopt=gestopt):
+            yield ev
+        if stand.afgebroken:
+            return
         if schrijver.fout:
             bericht["uitkomst"] = {"status": "mislukt", "melding": schrijver.fout[:2000]}
         elif gestopt:
             bericht["uitkomst"] = {"status": "gestopt"}
-        bericht_poging = True
+        stand.bericht_poging = True
         bewaard = await api.voeg_bericht_toe(gesprek_id, bericht)
         # De api legt bij een artefact de stand van dat moment vast en zet het id in `artefact.ref.versie`
         # (`artefact_versies`). Stuur dat artefact live mee, anders kent de chip zijn versie pas na herladen.
@@ -573,14 +666,7 @@ async def _leg_vast(
             extra={"categorie": "functioneel", "run_id": run.run_id,
                    "chat_session_id": gesprek_id},
         )
-        # De client hoeft de inhoud niet mee te krijgen: hij haalt hem bij de api op. Zo blijft er
-        # één bron van waarheid en groeit het SSE-contract niet mee met het datamodel.
-        # `vervolg` reist alleen live mee, niet in het bericht: na herladen start er niets vanzelf.
-        yield {"type": "opgeslagen", "run_id": run.run_id,
-               **({"vervolg": vervolg} if vervolg else {}),
-               **({"annotatie_doel": bericht["annotatie_doel"]} if bericht.get("annotatie_doel") else {}),
-               **({"artefact": bericht["artefact"]} if bericht.get("artefact") else {}),
-               **({"bevestiging": bericht["bevestiging"]} if bericht.get("bevestiging") else {})}
+        yield _opgeslagen_event(run, bericht, stand.vervolg)
     except GesprekVerdwenen:
         # De jurist verwijderde het gesprek terwijl de beurt liep. Dat is geen fout om over te
         # klagen – alarm slaan over iemands eigen handeling leert mensen meldingen negeren.
@@ -602,35 +688,11 @@ async def _leg_vast(
             extra={"categorie": "technisch", "run_id": run.run_id, "chat_session_id": gesprek_id},
         )
         # Zichtbaar falen: de jurist moet weten dat dit werk niet bewaard is, niet later ontdekken
-        # dat het gesprek een gat heeft. Wél eerlijk zijn over wat er al staat: "probeer opnieuw" is
-        # een slecht advies als de annotatie er al is.
-        #
-        # Het geval "document bestaat, markeringen niet" is er niet meer: de laag en haar
-        # markeringen gaan in één PUT. Mislukt die, dan valt dit in de laatste tak.
-        fout: dict[str, Any]
-        if annotatie_bewaard:
-            fout = {
-                "type": "error",
-                "message": ("De annotatie is bewaard, alleen het bericht in dit gesprek niet. "
-                            "Je vindt hem terug bij Annotaties."),
-                **({"annotatie_doel": opgeslagen_doel,
-                    "artefact": annotatie_artefact(opgeslagen_doel, _titel(opgeslagen_doel))} if opgeslagen_doel else {}),
-            }
-        elif isinstance(exc, WetsanalyseApiFout) and exc.status == 409 and exc.reden == "heropen_nodig":
-            # De laag werd afgerond terwijl de beurt liep (vooraf controleert de annotatie-route
-            # dat al). Opnieuw proberen helpt dan niet; heropenen wel.
-            fout = {"type": "error", "foutcode": "annotatie_afgerond",
-                    "message": "Deze annotatie is afgerond. De nieuwe voorstellen zijn niet opgeslagen; "
-                               "heropen de annotatie in het paneel als je Lex hem opnieuw wilt laten annoteren."}
-        elif isinstance(exc, WetsanalyseApiFout) and exc.status in (409, 412):
-            fout = {"type": "error", "foutcode": "annotatie_conflict",
-                    "message": "De bron of annotatielaag is intussen gewijzigd. De nieuwe voorstellen "
-                               "zijn niet opgeslagen; laad de annotatie opnieuw."}
-        else:
-            fout = {"type": "error", "message": "Het antwoord is gemaakt, maar niet opgeslagen. Probeer de vraag opnieuw."}
+        # dat het gesprek een gat heeft.
+        fout = _fout_bij_vastleggen(exc, stand)
         yield fout
         # Strandde het bericht zelf, dan heeft een tweede poging geen zin. Anders staat de fout zo ook na herladen.
-        if not bericht_poging:
+        if not stand.bericht_poging:
             await _leg_fout_vast(api, gesprek_id, bericht, schrijver, fout["message"])
     finally:
         await api.aclose()

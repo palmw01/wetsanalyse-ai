@@ -114,11 +114,48 @@ een eigen sessie.
 (`eval/`, scripts) raken elkaar niet. G3 volgt op G2, omdat pas dan zichtbaar is welke componenten echt ongedekt zijn.
 G1 is klein en gaat eerst.
 
+**G2 – uitkomst (1 dec 2026, PR #2001).** De preload `scripts/browserdekking.mjs` (`NODE_OPTIONS=--import`, alleen met
+`BROWSERDEKKING`) meet per pagina de V8-dekking; `monocart-coverage-reports` (3.3.1, gepind) zet die met de sourcemaps
+van `next dev` om naar LCOV van `frontend/**`, één `lcov-<n>.info` per shard (artefact `dekking-frontend-browser-<n>`).
+`scripts/sonar_dekking.py` telt die bij de LCOV van vitest op (`LCOV_ERBIJ`, `voeg_lcov_samen`).
+
+- **De sourcemaps van Turbopack zijn betrouwbaar**: in de proef (één test, 15.077 regelrecords in 313 bestanden) viel
+  geen regel voorbij het einde van zijn bronbestand, en de treffers lagen op de juiste regels. Een geïnstrumenteerde
+  build (istanbul) is niet nodig.
+- **Samenvoegen**: vitest meldt elk component dat het nooit laadde met al zijn regels op 0, en telt regels anders dan
+  de browsermeting. Een record zonder één geraakte regel valt daarom weg als een ander rapport hetzelfde bestand wél
+  raakte; zonder die regel zakte `components` van 81% naar 70%.
+- **Alleen de client-kant**: Server Components en route handlers draaien in `next dev` zelf en tellen niet mee.
+
+| | vóór (master, 1 dec) | na (PR #2001) |
+|---|---|---|
+| project (Sonar) | 71,1% | **86,3%** |
+| `frontend` (Sonar) | 38,2% | **79,5%** |
+| `frontend/components` | 0,9% (10.361 van 10.516 ongedekt) | **80,7%** (1.895 van 9.799 ongedekt)¹ |
+| `frontend/lib` | 87,5% | 94,0%¹ |
+
+¹ Uit de LCOV van de run zelf (vitest en de vier shards samen, zoals `sonar_dekking.py` ze samenvoegt); Sonar toont
+op een PR alleen de gewijzigde bestanden per map. Sonar telt iets meer regels (ook bestanden zonder enige meting), dus
+`frontend` ligt daar lager dan de som hier (86,5%).
+
+**Voor G3**: het laagst per map van `components/`: `bronnen` en `regels` (0%), `auth` (22%), `aanpassingen` (65%),
+`admin` (71%), `account` (74%); in absolute regels het meest in `werkplek` (472 ongedekt) en `werkgebieden` (389).
+
+**G5, de stand** (palmw01/wetsanalyse-ai#1999 voor `eval/`, palmw01/wetsanalyse-ai#2000 voor de scripts). `C901` is 0
+in `eval/`, `tools/graph-qa/scripts/` en `api/scripts/` (was 12): extract-function, met eerst een test die het oude
+gedrag vastlegt (het rapport van de invorderingsproef en de uitvoer van `bronselectie_model_meting.main` byte-gelijk).
+Besluit gebruiker (1 dec 2026): negen eenmalige meetscripts in `eval/` staan in `sonar.coverage.exclusions` (ze draaien
+model, graaf of overheid.nl, of starten zichzelf als worker; hun uitkomst staat in `docs/architectuur/metingen/`);
+`tests/poort/test_sonar_dekkingsuitsluitingen.py` eist dat elke uitsluiting een bestaand los meetscript in `eval/` is.
+
+| map | dekking voor (master `f2be50b9`) | na |
+|---|---:|---:|
+| `tools/graph-qa/eval` | 65,6% (2.520 ongedekt) | 73,9% zonder uitsluitingen (PR-analyse, 1.882 ongedekt); met de negen uitsluitingen ≈ 83% (berekend), en daarna nog `lex_bench_review` 67% → 92% |
+| `tools/graph-qa/scripts` | 75,8% (295 ongedekt) | 93,3% (82 ongedekt) |
+| `scripts` | 65,9% (198 ongedekt) | lokaal: `kwaliteit.py` 58% → 97%, `pytest_shard.py` 48% → 100% |
+
 **Besluiten die nog open staan** (de hoofdsessie legt ze voor):
 
-- G5: eenmalige meetscripts in `eval/` (bv. `*_meting.py`) testen of uitsluiten van de dekking
-  (`sonar.coverage.exclusions`, met reden). Voorstel: testen wat herbruikbaar is, uitsluiten wat bewijs van één meting
-  is.
 - G2: als de sourcemaps van `next dev` (Turbopack) de componenten niet betrouwbaar terugleggen, een geïnstrumenteerde
   build (istanbul) in de browserregressie. Dat kost CI-tijd.
 

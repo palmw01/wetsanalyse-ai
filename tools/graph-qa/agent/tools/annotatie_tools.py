@@ -386,34 +386,48 @@ def zoek_bepaling(args: dict[str, Any], port) -> dict[str, Any]:
     return samen
 
 
+def _controleer_paginatie(key: str, value: Any) -> None:
+    """`limit` (1–100) en `offset` (vanaf 0): een echte int, geen bool of tekst."""
+    if type(value) is not int or value < (1 if key == "limit" else 0):
+        raise ValueError("Ongeldige paginatie")
+    if key == "limit" and value > 100:
+        raise ValueError("Maximaal 100 resultaten per pagina")
+
+
+def _controleer_lijst(value: Any, prop: dict[str, Any]) -> None:
+    """Een filterlijst: hoogstens 30 teksten van hoogstens 200 tekens, binnen de keuzes van het schema."""
+    if not isinstance(value, list) or len(value) > 30 or any(not isinstance(v, str) or len(v) > 200 for v in value):
+        raise ValueError("Ongeldige filterlijst")
+    toegestaan = prop["items"].get("enum")
+    if toegestaan and set(value) - set(toegestaan):
+        raise ValueError("Onbekende filterkeuze")
+
+
+def _controleer_argument(key: str, value: Any, prop: dict[str, Any]) -> None:
+    """Eén argument tegen zijn schema; een ongeldige waarde is een `ValueError` met een vaste melding."""
+    if key in ("limit", "offset"):
+        _controleer_paginatie(key, value)
+    elif prop["type"] == "array":
+        _controleer_lijst(value, prop)
+    elif prop["type"] == "integer":
+        if type(value) is not int or not prop.get("minimum", 0) <= value <= prop.get("maximum", 10**6):
+            raise ValueError(f"Ongeldige waarde voor {key}")
+    elif prop["type"] == "boolean":
+        if type(value) is not bool:
+            raise ValueError("Ongeldige boolean")
+    elif not isinstance(value, str) or len(value) > (2048 if key == "cursor" else 2000):
+        raise ValueError("Ongeldige filterwaarde")
+    if "enum" in prop and value not in prop["enum"]:
+        raise ValueError("Onbekende filterkeuze")
+
+
 def dispatch_annotatie(name: str, args: dict[str, Any], port) -> str:
     args = _normaliseer_klassen(args)
     definition = next(t for t in ANNOTATIE_TOOLS if t["name"] == name)["input_schema"]
     if set(args) - set(definition["properties"]) or any(k not in args for k in definition["required"]):
         raise ValueError("Ongeldige argumenten voor annotatiezoektool")
     for key, value in args.items():
-        if key in ("limit", "offset"):
-            if type(value) is not int or value < (1 if key == "limit" else 0):
-                raise ValueError("Ongeldige paginatie")
-            if key == "limit" and value > 100:
-                raise ValueError("Maximaal 100 resultaten per pagina")
-        elif definition["properties"][key]["type"] == "array":
-            if not isinstance(value, list) or len(value) > 30 or any(not isinstance(v, str) or len(v) > 200 for v in value):
-                raise ValueError("Ongeldige filterlijst")
-            toegestaan = definition["properties"][key]["items"].get("enum")
-            if toegestaan and set(value) - set(toegestaan):
-                raise ValueError("Onbekende filterkeuze")
-        elif definition["properties"][key]["type"] == "integer":
-            prop = definition["properties"][key]
-            if type(value) is not int or not prop.get("minimum", 0) <= value <= prop.get("maximum", 10**6):
-                raise ValueError(f"Ongeldige waarde voor {key}")
-        elif definition["properties"][key]["type"] == "boolean":
-            if type(value) is not bool:
-                raise ValueError("Ongeldige boolean")
-        elif not isinstance(value, str) or len(value) > (2048 if key == "cursor" else 2000):
-            raise ValueError("Ongeldige filterwaarde")
-        if "enum" in definition["properties"][key] and value not in definition["properties"][key]["enum"]:
-            raise ValueError("Onbekende filterkeuze")
+        _controleer_argument(key, value, definition["properties"][key])
     if port is None:
         result = {"status": "unavailable", "volledig": False, "reden": "annotatie_api_niet_ingesteld"}
     elif name == "search_annotaties":

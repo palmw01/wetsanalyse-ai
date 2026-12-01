@@ -943,46 +943,45 @@ def na_herschrijven(b: Bouw, writer, state: State, vraag: str, *, alleen: str = 
     return None
 
 
+# De specialisten met een eigen ingang (`_entry_node`); de annotatie heeft een voorwaarde en staat daarom apart.
+_SPECIALIST_INGANG: dict[Any, str] = {
+    "werkgebied": "werkgebied_intake",
+    "bronselectie": "bronselectie",
+    "agent_taak": "agent_taak",
+    "subagent_vervolg": "subagent_vervolg",
+    "subagent_route": "subagent_route",
+    "subagent_plan": "subagent_plan",
+}
+
+# De routevlaggen in de state met hun ingang (`_entry_node`), in volgorde: de eerste die staat, wint.
+_VLAG_INGANG: tuple[tuple[str, str], ...] = (
+    ("lijst_route", "lijst_bouwen"),
+    ("bepalingsvraag", "bepaling_lezen"),
+    # Een lijstvraag over een bron naast de wet: de zoektool in code (`nodes/bron_lijst.py`), dan de controle.
+    ("bron_lijst", "bron_lijst"),
+    # Een stuk dat de vraag bij id noemt: eerst lezen (`nodes/bron_lezen.py`), dan formuleren.
+    ("bron_lezen", "bron_lezen"),
+    # Eerst het overzicht bouwen, dan duiden.
+    ("overzicht_route", "overzicht_bouwen"),
+    ("begrippen_lezen", "begrippen_zoeken"),
+    ("regels_lezen", "regels_zoeken"),
+    ("contenttoets", "contenttoets_voorbereiden"),
+    # Eerst zoeken, dan formuleren.
+    ("annotaties_lezen", "annotaties_zoeken"),
+)
+
+
 def _entry_node(b: Bouw, state: State) -> str:
     """Ingang voor de huidige worker: een eigen route als die er is, anders de agent⇄tools-lus.
 
     Wees de vraag afgewezen, dan gaat er geen enkele worker draaien – dat is de hele winst."""
     if state.get("afwijzen"):
         return "afwijzen"
-    if state.get("specialist") == "werkgebied":
-        return "werkgebied_intake"
-    if state.get("specialist") == "bronselectie":
-        return "bronselectie"
-    if state.get("specialist") == "agent_taak":
-        return "agent_taak"
-    if state.get("specialist") == "subagent_vervolg":
-        return "subagent_vervolg"
-    if state.get("specialist") == "subagent_route":
-        return "subagent_route"
-    if state.get("specialist") == "subagent_plan":
-        return "subagent_plan"
-    if state.get("lijst_route"):
-        return "lijst_bouwen"
-    if state.get("bepalingsvraag"):
-        return "bepaling_lezen"
-    if state.get("bron_lijst"):
-        # Een lijstvraag over een bron naast de wet: de zoektool in code (`nodes/bron_lijst.py`), dan de controle.
-        return "bron_lijst"
-    if state.get("bron_lezen"):
-        # Een stuk dat de vraag bij id noemt: eerst lezen (`nodes/bron_lezen.py`), dan formuleren.
-        return "bron_lezen"
-    if state.get("overzicht_route"):
-        # Eerst het overzicht bouwen, dan duiden.
-        return "overzicht_bouwen"
-    if state.get("begrippen_lezen"):
-        return "begrippen_zoeken"
-    if state.get("regels_lezen"):
-        return "regels_zoeken"
-    if state.get("contenttoets"):
-        return "contenttoets_voorbereiden"
-    if state.get("annotaties_lezen"):
-        # Eerst zoeken, dan formuleren.
-        return "annotaties_zoeken"
+    if (route := _SPECIALIST_INGANG.get(state.get("specialist"))) is not None:
+        return route
+    for vlag, route in _VLAG_INGANG:
+        if state.get(vlag):
+            return route
     if state.get("specialist") == "annotatie":
         # Doel al bekend → recht naar de annoteerder; de agent⇄tools-lus zou alleen opzoeken
         # wat de aanroeper al meestuurde. `annoteer_node` haalt het corpus zelf gericht op.

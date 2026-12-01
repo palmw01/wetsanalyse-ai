@@ -13,7 +13,8 @@ in modules en leest een relatief pad vanaf de map van elke module):
 - `<onderdeel>.xml` – Cobertura-XML per Python-onderdeel (`sonar.python.coverage.reportPaths`); `bronmodel` meet mee
   onder `packages/bronmodel/`;
 - `junit.xml` – de testresultaten van alle junit-rapporten samen (`sonar.python.xunit.reportPath`);
-- `<onderdeel>.lcov` – LCOV (`sonar.javascript.lcov.reportPaths`);
+- `<onderdeel>.lcov` – LCOV (`sonar.javascript.lcov.reportPaths`); de frontend telt vitest en de shards van de
+  browserregressie (`frontend-browser/lcov-<n>.info`) samen: per bestand en regel de som;
 - `eslint.json` – de ESLint-uitvoer van de frontend (`sonar.eslint.reportPaths`), ongewijzigd;
 - `trivy.sarif` – de Trivy-scan van de repo (`sonar.sarifReportPaths`), ongewijzigd;
 - `ruff.json` – ruff met `ruff.toml` over de hele repo (`sonar.python.ruff.reportPaths`), de versie uit de kop hiervan.
@@ -44,6 +45,9 @@ PYTHON = {**PYTHON_DEKKING, "bwb-import": "tools/bwb-import", "scripts": "."}
 JUNIT_WORTEL = {"scripts": "tests/poort"}
 #: De LCOV-onderdelen; hun paden zijn relatief aan deze map of absoluut eronder.
 LCOV = {"frontend": "frontend", "acceptatie-mcp": "tools/wetsanalyse-acceptatie-mcp"}
+#: Metingen die bij een LCOV-onderdeel horen maar uit een andere job komen: de browserregressie
+#: (`scripts/browserdekking.mjs`, één `lcov-<n>.info` per shard) meet dezelfde frontend als vitest.
+LCOV_ERBIJ = {"frontend": ("frontend-browser",)}
 
 
 def _python(*args: str, cwd: Path) -> subprocess.CompletedProcess[str]:
@@ -122,12 +126,80 @@ def junit_rapporten(naam: str, map_: str, dekking: Path, uit: Path) -> list[Path
     return doelen
 
 
+def _lcov_records(teksten: list[str]) -> dict[str, list[list[str]]]:
+    """Per bestand de records (hun regels) uit alle rapporten; een regel buiten een record valt weg."""
+    records: dict[str, list[list[str]]] = {}
+    huidig = None
+    for tekst in teksten:
+        for regel in tekst.splitlines():
+            sleutel, _, waarde = regel.partition(":")
+            if sleutel == "SF":
+                huidig = []
+                records.setdefault(waarde, []).append(huidig)
+            elif sleutel == "end_of_record":
+                huidig = None
+            elif huidig is not None:
+                huidig.append(regel)
+    return records
+
+
+def _geraakt(record: list[str]) -> bool:
+    return any(r.startswith("DA:") and int(r.split(",")[1]) > 0 for r in record)
+
+
+def _tel_op(records: list[list[str]]) -> dict[str, dict]:
+    d: dict[str, dict] = {"FN": {}, "FNDA": {}, "DA": {}, "BRDA": {}}
+    for regel in (r for record in records for r in record):
+        sleutel, _, waarde = regel.partition(":")
+        if sleutel == "FN":
+            lijn, _, functie = waarde.partition(",")
+            d["FN"][functie] = lijn
+        elif sleutel == "FNDA":
+            n, _, functie = waarde.partition(",")
+            d["FNDA"][functie] = d["FNDA"].get(functie, 0) + int(n)
+        elif sleutel == "DA":
+            lijn, n = waarde.split(",")[:2]
+            d["DA"][int(lijn)] = d["DA"].get(int(lijn), 0) + int(n)
+        elif sleutel == "BRDA":
+            lijn, blok, tak, n = waarde.split(",")
+            oud = d["BRDA"].get((int(lijn), blok, tak), "-")
+            d["BRDA"][(int(lijn), blok, tak)] = n if oud == "-" else (oud if n == "-" else str(int(oud) + int(n)))
+    return d
+
+
+def voeg_lcov_samen(teksten: list[str]) -> str:
+    """LCOV-rapporten samen tot één record per bestand: de som van de treffers per regel, per tak en per functie.
+    De shards van de browserregressie meten dezelfde componenten; Sonar telt dubbele records niet betrouwbaar op.
+
+    Een record zonder één geraakte regel valt weg als een ander rapport hetzelfde bestand wél raakte: vitest meldt elk
+    component dat het nooit laadde met al zijn regels op 0, en telt regels anders dan de browsermeting. Die spookregels
+    zouden een gemeten component weer omlaag trekken."""
+    uit = []
+    for pad, records in _lcov_records(teksten).items():
+        if any(map(_geraakt, records)):
+            records = [r for r in records if _geraakt(r)]
+        d = _tel_op(records)
+        uit += ["TN:", f"SF:{pad}"]
+        uit += [f"FN:{lijn},{f}" for f, lijn in d["FN"].items()]
+        uit += [f"FNDA:{n},{f}" for f, n in d["FNDA"].items()]
+        if d["FN"]:
+            uit += [f"FNF:{len(d['FN'])}", f"FNH:{sum(1 for f in d['FN'] if d['FNDA'].get(f, 0) > 0)}"]
+        uit += [f"BRDA:{lijn},{blok},{tak},{n}" for (lijn, blok, tak), n in sorted(d["BRDA"].items())]
+        if d["BRDA"]:
+            uit += [f"BRF:{len(d['BRDA'])}", f"BRH:{sum(1 for n in d['BRDA'].values() if n not in ('-', '0'))}"]
+        uit += [f"DA:{lijn},{n}" for lijn, n in sorted(d["DA"].items())]
+        uit += [f"LF:{len(d['DA'])}", f"LH:{sum(1 for n in d['DA'].values() if n > 0)}", "end_of_record"]
+    return "\n".join(uit) + "\n"
+
+
 def lcov_rapport(naam: str, map_: str, dekking: Path, uit: Path) -> Path | None:
-    bron = dekking / naam / "lcov.info"
-    if not bron.is_file():
+    bronnen = [b for map_naam in (naam, *LCOV_ERBIJ.get(naam, ())) for b in sorted((dekking / map_naam).glob("lcov*.info"))]
+    if not bronnen:
         return None
+    # Eerst absoluut, dan samen: vitest schrijft absolute paden, de browserregressie paden vanaf `frontend/`.
+    teksten = [herschrijf_lcov(b.read_text(encoding="utf-8"), map_, WORTEL) for b in bronnen]
     doel = uit / f"{naam}.lcov"
-    doel.write_text(herschrijf_lcov(bron.read_text(encoding="utf-8"), map_, WORTEL), encoding="utf-8")
+    doel.write_text(teksten[0] if len(teksten) == 1 else voeg_lcov_samen(teksten), encoding="utf-8")
     return doel
 
 

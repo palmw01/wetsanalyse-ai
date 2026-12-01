@@ -138,6 +138,77 @@ def _gebruik(manifest: Manifest, taal: dict[str, Taalanalyse], term: str) -> lis
     return sorted(f.element_id for f in manifest.formuleringen if taal[f.element_id].term == term)
 
 
+def _gebruik_signalen(manifest: Manifest, taal: dict[str, Taalanalyse], w: WettelijkeTerm) -> list[Signaal]:
+    """Elk gebruik van de term: binnen het bereik van de definitie hetzelfde begrip, erbuiten niet, en zonder bekend
+    bereik onbeslist."""
+    uit: list[Signaal] = []
+    ankers = [w.anker] if w.anker else []
+    for eid in _gebruik(manifest, taal, w.term):
+        if eid == w.anker or taal[eid].beperkt:     # een beperkte formulering is een soort
+            continue
+        f = manifest.formulering(eid)
+        binnen = w.bereik.omvat(f.bron_iri)
+        fragment = f"{w.term} ({w.bereik.formule or 'bereik onbekend'})"
+        for anker in ankers:
+            if binnen is None:
+                uit.append(_zelfde(anker, eid, _b("BEREIK_ONBEKEND", Polariteit.ONBESLIST,
+                                                  Sterkte.ZWAK, "begrip.definitie.bereik",
+                                                  fragment, w.bron_iri)))
+            elif binnen:
+                uit.append(_zelfde(anker, eid, _b("WETTELIJKE_TERM", Polariteit.STEUN,
+                                                  Sterkte.STERK, "begrip.definitie.gebruik",
+                                                  fragment, w.bron_iri)))
+            else:
+                uit.append(_zelfde(anker, eid, _b("BUITEN_BEREIK", Polariteit.TEGEN,
+                                                  Sterkte.MIDDEL, "begrip.definitie.bereik",
+                                                  fragment, w.bron_iri)))
+    return uit
+
+
+def _beperkte_signalen(manifest: Manifest, taal: dict[str, Taalanalyse], w: WettelijkeTerm) -> list[Signaal]:
+    """Een beperkte formulering met de kern van de term is een soort van die term."""
+    uit: list[Signaal] = []
+    if w.anker:
+        for f in manifest.formuleringen:
+            t = taal[f.element_id]
+            if t.beperkt and t.kern == w.term and f.element_id != w.anker \
+                    and w.bereik.omvat(f.bron_iri):
+                uit.append(Signaal(Hypothese.HIERARCHIE, w.anker, f.element_id,
+                                   _b("BEPERKTE_TERM", Polariteit.STEUN, Sterkte.MIDDEL,
+                                      "begrip.definitie.beperking", f.tekst, f.bron_iri)))
+    return uit
+
+
+def _mede_signalen(manifest: Manifest, w: WettelijkeTerm, gewone: list[WettelijkeTerm]) -> list[Signaal]:
+    """"Onder X wordt mede verstaan": X omvat het genus, en het is een uitbreiding van de gewone definitie van X in
+    dezelfde regeling."""
+    uit: list[Signaal] = []
+    genus = genus_van_mede(manifest, w)
+    if genus:
+        uit.append(Signaal(Hypothese.INCLUSIE, w.anker, genus,
+                           _b("MEDE_VERSTAAN", Polariteit.STEUN, Sterkte.STERK,
+                              "begrip.definitie.mede", manifest.formulering(genus).tekst,
+                              w.bron_iri)))
+    for g in gewone:
+        if g.term == w.term and g.anker and regeling_van(g.bron_iri) == regeling_van(w.bron_iri):
+            uit.append(_zelfde(g.anker, w.anker, _b(
+                "UITBREIDING_MEDE", Polariteit.STEUN, Sterkte.STERK,
+                "begrip.definitie.mede", w.term, w.bron_iri)))
+    return uit
+
+
+def _homoniemen(gewone: list[WettelijkeTerm]) -> list[Signaal]:
+    """Dezelfde term, elders anders gedefinieerd: geen hetzelfde begrip."""
+    uit: list[Signaal] = []
+    for i, a in enumerate(gewone):
+        for b in gewone[i + 1:]:
+            if a.term == b.term and a.bron_iri != b.bron_iri and a.anker and b.anker:
+                uit.append(_zelfde(a.anker, b.anker, _b(
+                    "ANDERE_DEFINITIE", Polariteit.TEGEN, Sterkte.STERK, "begrip.definitie.homoniem",
+                    a.term, b.bron_iri)))
+    return uit
+
+
 def uit_definities(manifest: Manifest, taal: dict[str, Taalanalyse],
                    wts: list[WettelijkeTerm] | None = None) -> list[Signaal]:
     wts = wettelijke_termen(manifest, taal) if wts is None else wts
@@ -147,58 +218,16 @@ def uit_definities(manifest: Manifest, taal: dict[str, Taalanalyse],
     for w in wts:
         if w.soort == "niet":
             continue
-        ankers = [w.anker] if w.anker else []
-        for eid in _gebruik(manifest, taal, w.term):
-            if eid == w.anker or taal[eid].beperkt:     # een beperkte formulering is een soort
-                continue
-            f = manifest.formulering(eid)
-            binnen = w.bereik.omvat(f.bron_iri)
-            fragment = f"{w.term} ({w.bereik.formule or 'bereik onbekend'})"
-            for anker in ankers:
-                if binnen is None:
-                    uit.append(_zelfde(anker, eid, _b("BEREIK_ONBEKEND", Polariteit.ONBESLIST,
-                                                      Sterkte.ZWAK, "begrip.definitie.bereik",
-                                                      fragment, w.bron_iri)))
-                elif binnen:
-                    uit.append(_zelfde(anker, eid, _b("WETTELIJKE_TERM", Polariteit.STEUN,
-                                                      Sterkte.STERK, "begrip.definitie.gebruik",
-                                                      fragment, w.bron_iri)))
-                else:
-                    uit.append(_zelfde(anker, eid, _b("BUITEN_BEREIK", Polariteit.TEGEN,
-                                                      Sterkte.MIDDEL, "begrip.definitie.bereik",
-                                                      fragment, w.bron_iri)))
-        # Een beperkte formulering met de kern van de term is een soort van die term.
-        if w.anker:
-            for f in manifest.formuleringen:
-                t = taal[f.element_id]
-                if t.beperkt and t.kern == w.term and f.element_id != w.anker \
-                        and w.bereik.omvat(f.bron_iri):
-                    uit.append(Signaal(Hypothese.HIERARCHIE, w.anker, f.element_id,
-                                       _b("BEPERKTE_TERM", Polariteit.STEUN, Sterkte.MIDDEL,
-                                          "begrip.definitie.beperking", f.tekst, f.bron_iri)))
+        uit += _gebruik_signalen(manifest, taal, w)
+        uit += _beperkte_signalen(manifest, taal, w)
         if w.soort == "opsomming" and w.definitie_anker:
             uit.append(Signaal(Hypothese.HIERARCHIE, w.definitie_anker, w.anker,
                                _b("OPSOMMING_IN_DEFINITIE", Polariteit.STEUN, Sterkte.STERK,
                                   "begrip.definitie.opsomming", w.term, w.bron_iri)))
         if w.soort == "mede" and w.anker:
-            genus = genus_van_mede(manifest, w)
-            if genus:
-                uit.append(Signaal(Hypothese.INCLUSIE, w.anker, genus,
-                                   _b("MEDE_VERSTAAN", Polariteit.STEUN, Sterkte.STERK,
-                                      "begrip.definitie.mede", manifest.formulering(genus).tekst,
-                                      w.bron_iri)))
-            for g in gewone:
-                if g.term == w.term and g.anker and regeling_van(g.bron_iri) == regeling_van(w.bron_iri):
-                    uit.append(_zelfde(g.anker, w.anker, _b(
-                        "UITBREIDING_MEDE", Polariteit.STEUN, Sterkte.STERK,
-                        "begrip.definitie.mede", w.term, w.bron_iri)))
+            uit += _mede_signalen(manifest, w, gewone)
 
-    for i, a in enumerate(gewone):
-        for b in gewone[i + 1:]:
-            if a.term == b.term and a.bron_iri != b.bron_iri and a.anker and b.anker:
-                uit.append(_zelfde(a.anker, b.anker, _b(
-                    "ANDERE_DEFINITIE", Polariteit.TEGEN, Sterkte.STERK, "begrip.definitie.homoniem",
-                    a.term, b.bron_iri)))
+    uit += _homoniemen(gewone)
     return uit
 
 
