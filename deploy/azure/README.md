@@ -528,3 +528,6 @@ Vier vlaggen staan alleen op acceptatie aan, alle vier met default `false` en be
   (ADR-014 §7, `SKILL_REGELS`, een proefvlag). Op graph-qa en de eval-job; uit is de uitkomst gelijk aan zonder deze code.
 - `werkplaats` (`--werkplaats`): de werkplaats van de api (ADR-016 deel B, `WERKPLAATS`): een gebruiker maakt zelf een
   skill of agentprofiel als concept met versies. Uit bestaan de routes niet.
+- `documenten` (`--documenten`): eigen documenten in de api (ADR-019, `DOCUMENTEN`, een proefvlag): een gebruiker
+  uploadt een PDF en Lex leest hem. Er is nog geen virusscan (K6), dus alleen acceptatie met testdocumenten. Uit bestaan
+  de routes niet.

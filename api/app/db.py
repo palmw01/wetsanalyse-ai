@@ -25,6 +25,7 @@ from sqlalchemy import (
     Index,
     PrimaryKeyConstraint,
     Integer,
+    LargeBinary,
     MetaData,
     String,
     Table,
@@ -34,7 +35,7 @@ from sqlalchemy import (
 from sqlalchemy import event
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy import inspect as sa_inspect
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlalchemy.pool import StaticPool
 
@@ -1094,6 +1095,121 @@ gesprek_berichten = Table(
         sqlite_where=text("run_id <> ''"),
         postgresql_where=text("run_id <> ''"),
     ),
+)
+
+
+# --- Eigen documenten (ADR-019) ---------------------------------------------------
+# Een document van een gebruiker: PDF met tekstlaag (fase 1). `scope` is nu altijd `gebruiker` (K3); `werkgebied` en
+# `platform` (spoor E) komen later op dezelfde tabellen. De status loopt `ontvangen → controle → verwerken → klaar |
+# geweigerd`; `verwijderd` is de grafsteen: de metadata en de hash blijven, de inhoud is weg (D8). `verloopt_op` schuift
+# bij elk gebruik op met de bewaartermijn van het beleid (K7).
+documenten = Table(
+    "documenten",
+    metadata,
+    Column("id", String(64), primary_key=True),
+    Column("scope", String(16), nullable=False, default="gebruiker"),
+    Column("eigenaar", String(64), nullable=False),
+    Column("titel", String(300), nullable=False),
+    Column("bestandsnaam", String(255), nullable=False),
+    Column("mimetype", String(100), nullable=False),
+    Column("grootte", BigInteger, nullable=False),
+    Column("sha256", String(64), nullable=False),
+    Column("paginas", Integer, nullable=False, default=0),
+    Column("tokens_geschat", Integer, nullable=False, default=0),
+    Column("status", String(16), nullable=False),
+    Column("weigerreden", Text, nullable=False, default=""),
+    Column("extractor_versie", String(32), nullable=False, default=""),
+    # Of er een virusscan was (`overgeslagen` tot fase 4, K6: ClamAV vóór productie).
+    Column("virusscan", String(16), nullable=False, default=""),
+    Column("geupload_op", _DT, nullable=False),
+    Column("bijgewerkt_op", _DT, nullable=False),
+    Column("laatst_gebruikt_op", _DT, nullable=False),
+    Column("verloopt_op", _DT, nullable=False),
+    Column("verwijderd_op", _DT, nullable=True),
+    Column("verwijderd_door", String(64), nullable=False, default=""),
+    Index("ix_documenten_eigenaar", "eigenaar", "status"),
+    Index("ix_documenten_verloopt", "verloopt_op"),
+    # Hetzelfde bestand van dezelfde eigenaar is één document (D5), zolang het niet geweigerd of verwijderd is.
+    Index("ux_documenten_eigenaar_sha", "eigenaar", "sha256", unique=True,
+          postgresql_where=text("status NOT IN ('geweigerd', 'verwijderd')"),
+          sqlite_where=text("status NOT IN ('geweigerd', 'verwijderd')")),
+)
+
+# Het origineel, apart, zodat het lezen van pagina's de bytes niet meeneemt (D5, K5: bytea tot Blob Storage nodig is).
+document_bestanden = Table(
+    "document_bestanden",
+    metadata,
+    Column("document_id", String(64), primary_key=True),
+    Column("inhoud", LargeBinary, nullable=False),
+)
+
+# De canonieke tekst per pagina (D4): daartegen toetst de grounding. `masker` zijn de spans [start, eind) die kop- of
+# voetregel zijn: gemaskeerd, niet weggeknipt, zodat offsets (Unicode-codepoints) blijven kloppen.
+document_paginas = Table(
+    "document_paginas",
+    metadata,
+    Column("document_id", String(64), nullable=False),
+    Column("nummer", Integer, nullable=False),
+    Column("tekst", Text, nullable=False),
+    Column("teksthash", String(64), nullable=False),
+    Column("masker", _JSON, nullable=False, default=list),
+    PrimaryKeyConstraint("document_id", "nummer"),
+)
+
+# Een chunk is alleen een span in de paginatekst, zonder eigen tekst die kan afwijken (D5). `tsv` is de fulltext
+# (`dutch` en `simple`) op Postgres, gevuld bij het verwerken; op SQLite (de tests) blijft hij leeg en zoekt de store
+# in Python.
+document_chunks = Table(
+    "document_chunks",
+    metadata,
+    Column("document_id", String(64), nullable=False),
+    Column("pagina", Integer, nullable=False),
+    Column("start", Integer, nullable=False),
+    Column("eind", Integer, nullable=False),
+    Column("kop", Text, nullable=True),
+    Column("tsv", Text().with_variant(TSVECTOR(), "postgresql"), nullable=True),
+    PrimaryKeyConstraint("document_id", "pagina", "start"),
+    Index("ix_document_chunks_tsv", "tsv", postgresql_using="gin").ddl_if(dialect="postgresql"),
+)
+
+# In gebruik: welk document bij welk gesprek hoort (D9). Hoogstens `max_per_gesprek` per gesprek.
+document_gebruik = Table(
+    "document_gebruik",
+    metadata,
+    Column("document_id", String(64), nullable=False),
+    Column("gesprek_id", String(64), nullable=False),
+    Column("gekoppeld_op", _DT, nullable=False),
+    PrimaryKeyConstraint("document_id", "gesprek_id"),
+    Index("ix_document_gebruik_gesprek", "gesprek_id"),
+)
+
+# Append-only: geupload, geweigerd, verwerkt, gekoppeld, ontkoppeld, verwijderd, verlopen, beleid. Zonder inhoud (D5):
+# geen tekst, alleen wie, wat, waarom en de metadata. `document_id` is leeg bij een weigering vóór er een document was.
+document_audit = Table(
+    "document_audit",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("document_id", String(64), nullable=False, default=""),
+    Column("eigenaar", String(64), nullable=False, default=""),
+    Column("actie", String(16), nullable=False),
+    Column("actor", String(64), nullable=False),
+    Column("rol", String(16), nullable=False),
+    Column("reden", Text, nullable=False, default=""),
+    Column("details", _JSON, nullable=False, default=dict),
+    Column("tijdstip", _DT, nullable=False),
+    Index("ix_document_audit_eigenaar", "eigenaar", "id"),
+    Index("ix_document_audit_document", "document_id", "id"),
+)
+
+# De limieten en de bewaartermijn (K4, K7): één rij (id 1), door de beheerder gezet. Zonder rij gelden de standaarden
+# (`documenten_store.BELEID`).
+documenten_beleid = Table(
+    "documenten_beleid",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("waarden", _JSON, nullable=False),
+    Column("door", String(64), nullable=False, default=""),
+    Column("bijgewerkt", _DT, nullable=False),
 )
 
 

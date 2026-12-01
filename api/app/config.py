@@ -49,6 +49,12 @@ class Settings:
         # De werkplaats (ADR-016 deel B): zelf skills en agentprofielen maken. Standaard uit, alleen op acceptatie aan
         # (`main.bicep:werkplaats`, met een poort-guard). Uit bestaan de routes niet (404).
         self.werkplaats = os.environ.get("WERKPLAATS", "").lower() in {"1", "true"}
+        # Eigen documenten (ADR-019): een proefvlag, standaard uit, alleen op acceptatie aan (`main.bicep:documenten`, met
+        # een poort-guard). Uit bestaan de routes niet (404) en draait de bewaartaak niet. Er is nog geen virusscan (K6).
+        self.documenten = os.environ.get("DOCUMENTEN", "").lower() in {"1", "true"}
+        # Hoe lang de extractie van één PDF mag duren (het eigen proces), en hoe vaak de bewaartaak loopt.
+        self.documenten_extractie_timeout_s = float(os.environ.get("DOCUMENTEN_EXTRACTIE_TIMEOUT", "120"))
+        self.documenten_opruim_interval_s = float(os.environ.get("DOCUMENTEN_OPRUIM_INTERVAL", "3600"))
 
         # --- Admin-auth: aparte tokens voor /v1/admin/* (LLM-beheer) ---
         raw_admin = _read_secret("WETSANALYSE_ADMIN_TOKENS") or ""

@@ -64,6 +64,9 @@ ombouwen zonder reden.
    (een skill, een agentprofiel) als concept met versies – zie §*De werkplaats*.
 22. **Afleidingsregels** (`/v1/werkgebieden/{id}/regels/*`, `…/parameterwaarden`, ADR-018, activiteit 3b): regels per
    werkgebied met dragers, de afgeleide regeltekst, de poort, de hiërarchie en parameterwaarden – zie §*Afleidingsregels*.
+23. **Eigen documenten** (`/v1/documenten/*`, `/v1/admin/documenten/*`, ADR-019 fase 1): een gebruiker uploadt een PDF
+   met tekstlaag; de api controleert, extraheert per pagina in een eigen proces, zoekt fulltext en verwijdert met een
+   grafsteen. Privé per gebruiker, achter de proefvlag `DOCUMENTEN` – zie §*Eigen documenten*.
 
 > **De wettekst komt uit de graaf.** De API leest uit GraphDB de **bronboom** (`bron_resolver.py`):
 > daarmee toetst hij ankers, legt hij snapshots vast en levert hij de segmenten van de weergave.
@@ -107,6 +110,7 @@ ombouwen zonder reden.
 | `regels.py` (router), `regel_store.py`, `regel_contracts.py`, `regeltekst.py` | Afleidingsregels (ADR-018): regels met gevallen, dragers met bewijsstand, de poort, de afgeleide regeltekst, de hiërarchie en parameterwaarden. |
 | `delegaties.py` (router), `delegatie_store.py`, `delegatie_contracts.py` | Delegaties (ADR-016 §A5): één lopende per gebruiker en één regie per werkgebied, hartslag en afronden. |
 | `werkplaats.py` (router), `werkplaats_store.py` + `bronmodel.werkplaats` | De werkplaats: onderdelen met een eigenaar, versies die alleen aangroeien, poort 1 bij elke opslag, audit en beleid. |
+| `documenten.py` (router), `documenten_store.py`, `documenten_extractie.py` | Eigen documenten (ADR-019): upload, controle, extractie per pagina in een eigen proces, fulltext, gebruik per gesprek, verwijderen met grafsteen, bewaartaak, audit. |
 | `artefact_versies.py` | Versies van artefacten: de momentopname bij een beurt van Lex, en de routes om ze te lezen. |
 | `annotatie_statistiek.py`, `scripts/statistiek.py` | Reviewstatistiek over de elementen: uitkomst per klasse en per model, klasse-verschuivingen, aandacht tegenover correctie. |
 | `jas_klassen.py`, `validation.py` | De dertien JAS-klassen, volgorde en kleuren (canoniek); `GELDIGE_JAS_KLASSEN`, `JAS_KLASSE_KLEUREN`, `jas_sorteersleutel`. |
@@ -1562,6 +1566,55 @@ Achter `WERKPLAATS` (default uit, alleen acceptatie, met een poort-guard): zonde
 - Nog niet: de proef (B3), promotie (B4). Een account
   verwijderen laat zijn concepten staan; een beheerder kan ze intrekken.
 - Tests: `tests/test_werkplaats.py`, `tests/test_werkplaats_image.py` (ook met het echte bronpakket van graph-qa).
+
+## Eigen documenten
+
+`documenten.py`, `documenten_store.py`, `documenten_extractie.py`; het ontwerp is ADR-019 (fase 1, de api). Stijl C.
+Achter `DOCUMENTEN` (default uit, alleen acceptatie, met een poort-guard en `tests/poort/test_documenten_vlag.py`): zonder
+de vlag geven alle routes 404 en draait de bewaartaak niet, behalve `GET /v1/documenten/stand` (`{aan: false}`).
+
+- **Privé per gebruiker** (K3). Elke gebruikersroute loopt via `_eigen`: het document van een ander is een **404**, nooit
+  een 403 (D9), ook bij koppelen aan een gesprek (alleen een eigen gesprek, anders 404). Zoeken ziet alleen de eigen
+  documenten met status `klaar`. Het agent-token mag hier nog niets (`agent_toegang.TOEGESTAAN`): dat komt met fase 2.
+- **Tabellen**: `documenten` (metadata en status), `document_bestanden` (het origineel als `bytea`, apart zodat het lezen
+  van pagina's de bytes niet meeneemt; K5), `document_paginas` (de canonieke tekst per pagina met `teksthash` uit
+  `bronmodel.tekst_hash` en een `masker`), `document_chunks` (alleen spans in de paginatekst, met `tsv` op Postgres),
+  `document_gebruik` (document ↔ gesprek), `document_audit` (append-only) en de ene rij `documenten_beleid`.
+- **Uploaden is de kale body** (`POST /v1/documenten?bestandsnaam=&titel=`, `Content-Type: application/pdf`). Vóór er
+  een document is: grootte (Content-Length en tijdens het lezen; 413), type op inhoud (`soort_fout`: extensie, mimetype
+  én `%PDF-`; 415) en de limieten per gebruiker (409 `limiet_aantal`/`limiet_omvang`, onder een advisory lock per
+  eigenaar). Zo'n weigering staat in de audit zonder document-id, in een eigen transactie (`weiger_vooraf`). Een dubbel
+  (`sha256` van dezelfde eigenaar, status actief; unieke partiële index) geeft het bestaande document met
+  `bestond: true` (200). Een nieuw document: 202, status `ontvangen`.
+- **De verwerking** (`verwerk`, een `BackgroundTask` na het antwoord): `ontvangen → controle → verwerken → klaar |
+  geweigerd`, elke stap een conditionele UPDATE (een intussen verwijderd document verwerkt niemand meer). De extractie
+  draait als **eigen proces** (`_extraheer_in_proces`: `python -I documenten_extractie.py`, bytes op stdin, JSON op
+  stdout, tijdgrens `DOCUMENTEN_EXTRACTIE_TIMEOUT`; het script zet zelf een geheugen- en CPU-grens). Het script importeert
+  niets uit `app`. Geweigerd wordt een versleutelde PDF (ook met alleen een eigenaarswachtwoord), een kapotte, een te
+  trage, een met meer dan `max_paginas` pagina's, en een scan (minder dan de helft van de pagina's heeft tekst; geen OCR).
+  Een geweigerd document houdt geen inhoud. Een virusscan is er nog niet (`virusscan: overgeslagen`, K6: fase 4).
+- **De paginatekst is canoniek.** Alleen `documenten_extractie.normaliseer` bewerkt haar (regeleinden, NUL, losse
+  surrogaten, NFC); verander je dat, verhoog dan `VERSIE`, want die staat bij elk document. Kop- en voetregels worden
+  gemaskeerd (`masker`), niet weggeknipt: offsets in codepoints blijven kloppen. Chunks (`chunks`, ±1600 tekens, op een
+  alinea- of regelgrens) liggen buiten het masker en dragen geen eigen tekst.
+- **Fulltext** (`zoek`): op Postgres `websearch_to_tsquery` in `dutch` en `simple` tegen `tsv` (GIN, alleen op Postgres
+  via `ddl_if`), gerangschikt met `ts_rank_cd`; de tekst van een treffer is `substr` van de paginatekst. Op SQLite (de
+  tests) telt `_zoek_python` de termen. Een treffer draagt `vindplaats` `doc:<id>:p<n>` met `start`/`eind`. `pg_trgm`
+  vraagt eerst `azure.extensions` in de bicep.
+- **Gebruik schuift de vervaldatum op** (`_gebruikt`: lezen, zoeken, koppelen, opnieuw uploaden): `verloopt_op` = nu plus
+  `bewaardagen` (K7). De bewaartaak (`ruim_op`, elk `DOCUMENTEN_OPRUIM_INTERVAL`, idempotent en dus veilig op elke
+  replica) verwijdert wat verlopen is (actie `verlopen`) en weigert een verwerking die langer dan een kwartier hangt.
+- **Verwijderen is echt verwijderen** (D8, `_verwijder_in`): bytes, pagina's, chunks en gebruik weg in één transactie; in
+  `documenten` blijft een grafsteen met status `verwijderd`, hash en metadata, zodat een oud citaat verklaarbaar blijft.
+  Nog eens verwijderen geeft de grafsteen zonder nieuwe auditregel. Het opschonen van gesprekken (D8.2) is fase 4. Een
+  nieuwe tabel met een `document_id` hoort in `_wis_inhoud`.
+- **De audit groeit alleen aan en draagt geen inhoud**: geen UPDATE of DELETE op `document_audit` (een test leest de
+  bron), en geen tekst uit een document in een auditregel of logregel.
+- **De beheerder ziet alleen metadata** (K9): `GET /v1/admin/documenten` (met de som per eigenaar), `…/audit` (filter op
+  eigenaar, actie, document), `…/instellingen` (de limieten, met `BELEID_MAX` als bovengrens). Verwijderen (één, of alles
+  van een eigenaar) en de instellingen zetten vragen `beheerder_met_2fa` en bij verwijderen een `reden`.
+- Tests: `tests/test_documenten.py` (SQLite, met zelfgemaakte PDF's uit reportlab) en `tests/test_documenten_postgres.py`
+  (fulltext, gelijktijdige uploads).
 
 ## Versies van artefacten
 

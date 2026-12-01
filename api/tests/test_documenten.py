@@ -1,0 +1,630 @@
+"""Eigen documenten (ADR-019, fase 1): uploaden, controleren, extraheren, zoeken, verwijderen en bewaren.
+
+De tests die het ADR noemt: grootte, type op inhoud, versleuteld, dubbel; scope (andere gebruiker → 404); verwijderen
+laat geen pagina's achter; de audit groeit alleen aan; de vlag uit → 404. De PDF's maakt de test zelf (reportlab): geen
+echte gegevens in de repo.
+"""
+from __future__ import annotations
+
+import io
+import re
+from datetime import timedelta
+from pathlib import Path
+
+import pytest
+from sqlalchemy import func, select, update
+
+from bronmodel import tekst_hash
+from conftest import api_client
+
+_ADMIN = {"Authorization": "Bearer admin-token"}
+# gebruiker-a is de beheerder met 2FA; b en c zijn analisten.
+A, B, C = ({"X-User-Id": f"gebruiker-{x}"} for x in "abc")
+PDF = {"Content-Type": "application/pdf"}
+
+
+def maak_pdf(paginas: list[str], *, encrypt=None, kop: str | None = None, voet: str | None = None) -> bytes:
+    from reportlab.pdfgen import canvas
+
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf, encrypt=encrypt)
+    for nr, tekst in enumerate(paginas, 1):
+        y = 800
+        regels = ([kop] if kop else []) + tekst.split("\n") + ([voet.format(nr=nr)] if voet else [])
+        for regel in regels:
+            c.drawString(72, y, regel)
+            y -= 14
+        c.showPage()
+    c.save()
+    return buf.getvalue()
+
+
+def lege_pdf(aantal: int = 2) -> bytes:
+    """Een 'scan': pagina's zonder tekstlaag, alleen een vlak."""
+    from reportlab.pdfgen import canvas
+
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf)
+    for _ in range(aantal):
+        c.rect(72, 72, 300, 300, fill=1)
+        c.showPage()
+    c.save()
+    return buf.getvalue()
+
+
+MEMO = maak_pdf(["Beleidsnotitie over de invordering\nDe ontvanger kan uitstel van betaling verlenen.",
+                 "Tweede pagina\nEen kwijtschelding vraagt een verzoek van de belastingschuldige."])
+
+
+@pytest.fixture
+async def client(monkeypatch):
+    async with api_client(monkeypatch, env={"WETSANALYSE_AUTH_REQUIRED": "0",
+                                            "WETSANALYSE_ADMIN_TOKENS": "adm:admin-token", "DOCUMENTEN": "true"},
+                          gebruikers=("gebruiker-a", "gebruiker-b", "gebruiker-c"), met_2fa=("gebruiker-a",)) as ac:
+        yield ac
+
+
+async def upload(client, inhoud: bytes = MEMO, wie=B, naam="memo.pdf", headers=PDF, **params):
+    return await client.post("/v1/documenten", params={"bestandsnaam": naam, **params}, content=inhoud,
+                             headers={**headers, **wie})
+
+
+async def klaar(client, inhoud: bytes = MEMO, wie=B, **kw) -> dict:
+    r = await upload(client, inhoud, wie, **kw)
+    assert r.status_code == 202, r.text
+    assert r.json()["status"] == "ontvangen"
+    # De verwerking draait als achtergrondtaak ná het antwoord; de ASGI-testclient wacht die af.
+    return (await client.get(f"/v1/documenten/{r.json()['id']}", headers=wie)).json()
+
+
+async def tel(tabel, **waar) -> int:
+    from app import db
+
+    t = getattr(db, tabel)
+    q = select(func.count()).select_from(t)
+    for k, v in waar.items():
+        q = q.where(t.c[k] == v)
+    async with db.get_engine().connect() as conn:
+        return (await conn.execute(q)).scalar()
+
+
+async def audit_rijen() -> list[dict]:
+    from app import db
+
+    async with db.get_engine().connect() as conn:
+        return [dict(r) for r in (await conn.execute(select(db.document_audit).order_by(db.document_audit.c.id)))
+                .mappings().all()]
+
+
+async def zet_beleid(client, **waarden):
+    r = await client.put("/v1/admin/documenten/instellingen", json=waarden, headers={**_ADMIN, **A})
+    assert r.status_code == 200, r.text
+    return r.json()["beleid"]
+
+
+# --- de proefvlag -------------------------------------------------------------------------------------------------
+
+async def test_de_vlag_uit_geeft_404_op_elke_route(monkeypatch):
+    async with api_client(monkeypatch, env={"WETSANALYSE_AUTH_REQUIRED": "0",
+                                            "WETSANALYSE_ADMIN_TOKENS": "adm:admin-token"},
+                          gebruikers=("gebruiker-a", "gebruiker-b"), met_2fa=("gebruiker-a",)) as ac:
+        assert (await ac.get("/v1/documenten/stand", headers=B)).json() == {"aan": False}
+        verzoeken = [
+            ("GET", "/v1/documenten"), ("POST", "/v1/documenten?bestandsnaam=memo.pdf"), ("GET", "/v1/documenten/zoek?q=x"),
+            ("GET", "/v1/documenten/x"), ("GET", "/v1/documenten/x/paginas"), ("GET", "/v1/documenten/x/bestand"),
+            ("PUT", "/v1/documenten/x/gesprekken/g"), ("DELETE", "/v1/documenten/x/gesprekken/g"),
+            ("DELETE", "/v1/documenten/x"), ("GET", "/v1/admin/documenten"), ("GET", "/v1/admin/documenten/audit"),
+            ("GET", "/v1/admin/documenten/instellingen"), ("PUT", "/v1/admin/documenten/instellingen"),
+            ("DELETE", "/v1/admin/documenten/x?reden=weg"), ("DELETE", "/v1/admin/documenten?eigenaar=b&reden=weg"),
+        ]
+        for methode, pad in verzoeken:
+            r = await ac.request(methode, pad, headers={**_ADMIN, **A, **PDF}, content=MEMO if methode == "POST" else None)
+            assert r.status_code == 404, (methode, pad, r.status_code)
+        assert await tel("documenten") == 0
+
+
+async def test_stand_noemt_de_limieten(client):
+    stand = (await client.get("/v1/documenten/stand", headers=B)).json()
+    assert stand["aan"] is True and stand["formaten"] == ["application/pdf"]
+    assert stand["beleid"] == {"max_mb": 20, "max_paginas": 300, "max_per_gesprek": 10, "max_per_gebruiker": 50,
+                               "max_mb_per_gebruiker": 500, "bewaardagen": 90}
+
+
+# --- uploaden en verwerken ----------------------------------------------------------------------------------------
+
+async def test_een_pdf_met_tekst_wordt_verwerkt_tot_paginas_met_hash(client):
+    doc = await klaar(client)
+    assert doc["status"] == "klaar", doc
+    assert (doc["paginas"], doc["titel"], doc["bestandsnaam"], doc["eigenaar"]) == (2, "memo", "memo.pdf", "gebruiker-b")
+    assert doc["virusscan"] == "overgeslagen" and doc["extractor_versie"] == "pypdfium2-1"
+    assert doc["tokens_geschat"] > 10 and doc["in_gebruik"] == 0
+    from datetime import datetime
+    dagen = (datetime.fromisoformat(doc["verloopt_op"]) - datetime.fromisoformat(doc["laatst_gebruikt_op"])).days
+    assert dagen == 90
+    r = await client.get(f"/v1/documenten/{doc['id']}/paginas", headers=B)
+    assert r.status_code == 200
+    paginas = r.json()["paginas"]
+    assert [p["nummer"] for p in paginas] == [1, 2]
+    assert "uitstel van betaling" in paginas[0]["tekst"]
+    assert all(p["teksthash"] == tekst_hash(p["tekst"]) for p in paginas)
+    alleen_twee = (await client.get(f"/v1/documenten/{doc['id']}/paginas?van=2&tot=2", headers=B)).json()["paginas"]
+    assert [p["nummer"] for p in alleen_twee] == [2]
+    assert (await client.get(f"/v1/documenten/{doc['id']}/paginas?van=2&tot=1", headers=B)).status_code == 422
+    assert await tel("document_chunks", document_id=doc["id"]) >= 2
+    assert [a["actie"] for a in await audit_rijen()] == ["geupload", "verwerkt"]
+
+
+async def test_een_eigen_titel_en_de_lijst(client):
+    doc = await klaar(client, titel="  Mijn memo  ")
+    assert doc["titel"] == "Mijn memo"
+    lijst = (await client.get("/v1/documenten", headers=B)).json()
+    assert [d["id"] for d in lijst] == [doc["id"]]
+    assert (await client.get("/v1/documenten", headers=C)).json() == []
+
+
+async def test_kop_en_voetregels_worden_gemaskeerd_niet_weggeknipt(client):
+    inhoud = maak_pdf([f"Inhoud van pagina {n} met eigen woorden nummer {n}." for n in range(1, 5)],
+                      kop="Ministerie van Voorbeelden - intern", voet="Pagina {nr} van 4")
+    doc = await klaar(client, inhoud)
+    paginas = (await client.get(f"/v1/documenten/{doc['id']}/paginas", headers=B)).json()["paginas"]
+    for p in paginas:
+        gemaskeerd = [p["tekst"][s:e] for s, e in p["masker"]]
+        assert gemaskeerd[0].startswith("Ministerie van Voorbeelden")
+        assert gemaskeerd[-1].startswith("Pagina ")
+        assert p["tekst"].startswith("Ministerie")  # niet weggeknipt: de offsets blijven kloppen
+    treffers = (await client.get("/v1/documenten/zoek", params={"q": "Ministerie"}, headers=B)).json()["treffers"]
+    assert treffers == []  # het masker telt niet mee in de zoekeenheden
+
+
+# --- de controle (D6) ---------------------------------------------------------------------------------------------
+
+async def test_te_groot_met_content_length_is_413_met_audit(client):
+    await zet_beleid(client, max_mb=1)
+    r = await upload(client, b"%PDF-" + b"0" * (1024 * 1024))
+    assert r.status_code == 413 and r.json()["detail"]["code"] == "grootte"
+    assert await tel("documenten") == 0
+    rij = (await audit_rijen())[-1]
+    assert (rij["actie"], rij["reden"], rij["document_id"], rij["eigenaar"]) == ("geweigerd", "grootte", "", "gebruiker-b")
+
+
+async def test_te_groot_zonder_content_length_stopt_tijdens_het_lezen(client):
+    await zet_beleid(client, max_mb=1)
+
+    async def stroom():
+        yield b"%PDF-"
+        for _ in range(5):
+            yield b"0" * (300 * 1024)
+
+    r = await client.post("/v1/documenten", params={"bestandsnaam": "memo.pdf"}, content=stroom(), headers={**PDF, **B})
+    assert r.status_code == 413
+    assert await tel("documenten") == 0
+
+
+@pytest.mark.parametrize("naam, headers, inhoud, melding", [
+    ("memo.docx", PDF, MEMO, "alleen PDF"),
+    ("memo.pdf", {"Content-Type": "text/plain"}, MEMO, "past niet bij een PDF"),
+    ("memo.pdf", PDF, b"\x89PNG\r\n\x1a\n" + b"0" * 100, "geen PDF"),
+    ("memo.pdf", PDF, b"", "leeg"),
+])
+async def test_het_type_gaat_op_inhoud_naam_en_mimetype(client, naam, headers, inhoud, melding):
+    r = await upload(client, inhoud, naam=naam, headers=headers)
+    assert r.status_code == 415, r.text
+    assert melding in r.json()["detail"]["melding"] and r.json()["detail"]["code"] == "type"
+    assert await tel("documenten") == 0
+    assert (await audit_rijen())[-1]["reden"] == "type"
+
+
+async def test_mimetype_met_parameter_mag(client):
+    r = await upload(client, headers={"Content-Type": "Application/PDF; name=memo.pdf"})
+    assert r.status_code == 202
+
+
+async def test_een_versleutelde_pdf_wordt_geweigerd_zonder_inhoud(client):
+    from reportlab.lib import pdfencrypt
+
+    for encrypt in ("wachtwoord", pdfencrypt.StandardEncryption("", ownerPassword="eigenaar")):
+        doc = await klaar(client, maak_pdf(["Geheim stuk met tekst."], encrypt=encrypt))
+        assert doc["status"] == "geweigerd" and "versleuteld" in doc["weigerreden"]
+        assert await tel("document_bestanden", document_id=doc["id"]) == 0
+        assert await tel("document_paginas", document_id=doc["id"]) == 0
+        assert (await client.get(f"/v1/documenten/{doc['id']}/paginas", headers=B)).status_code == 409
+        assert (await client.get(f"/v1/documenten/{doc['id']}/bestand", headers=B)).status_code == 409
+
+
+async def test_een_scan_zonder_tekstlaag_wordt_geweigerd(client):
+    doc = await klaar(client, lege_pdf())
+    assert doc["status"] == "geweigerd"
+    assert doc["weigerreden"] == "Dit lijkt een scan; Lex leest alleen PDF's met tekst."
+
+
+async def test_een_kapotte_pdf_is_onleesbaar(client):
+    doc = await klaar(client, b"%PDF-1.7\nrommel zonder structuur")
+    assert doc["status"] == "geweigerd" and doc["weigerreden"] == "Dit bestand kon niet als PDF gelezen worden."
+
+
+async def test_te_veel_paginas_wordt_geweigerd(client):
+    await zet_beleid(client, max_paginas=2)
+    doc = await klaar(client, maak_pdf(["Een tekst op elke pagina."] * 3))
+    assert doc["status"] == "geweigerd" and "3 pagina's; het maximum is 2" in doc["weigerreden"]
+    assert (await audit_rijen())[-1]["reden"] == "inhoud"
+
+
+async def test_dubbel_geeft_het_bestaande_document(client):
+    eerste = await klaar(client)
+    r = await upload(client)
+    assert r.status_code == 200 and r.json()["id"] == eerste["id"] and r.json()["bestond"] is True
+    assert await tel("documenten") == 1
+    # Een ander mag hetzelfde bestand gewoon hebben: privé per gebruiker.
+    assert (await upload(client, wie=C)).status_code == 202
+    # Na verwijderen is hetzelfde bestand weer nieuw.
+    await client.delete(f"/v1/documenten/{eerste['id']}", headers=B)
+    r = await upload(client)
+    assert r.status_code == 202 and r.json()["id"] != eerste["id"]
+
+
+async def test_een_geweigerd_document_telt_niet_als_dubbel(client):
+    scan = lege_pdf()
+    eerste = await klaar(client, scan)
+    assert eerste["status"] == "geweigerd"
+    assert (await upload(client, scan)).status_code == 202
+
+
+async def test_de_limieten_per_gebruiker(client):
+    await zet_beleid(client, max_per_gebruiker=1)
+    await klaar(client)
+    r = await upload(client, maak_pdf(["Een ander document met tekst."]))
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "limiet_aantal"
+    await zet_beleid(client, max_per_gebruiker=10, max_mb_per_gebruiker=1)
+    r = await upload(client, maak_pdf(["Groot."]) + b"%" * (1024 * 1024))
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "limiet_omvang"
+    assert [a["reden"] for a in await audit_rijen() if a["actie"] == "geweigerd"] == ["limiet_aantal", "limiet_omvang"]
+
+
+# --- scope: van een ander is 404 ----------------------------------------------------------------------------------
+
+async def test_het_document_van_een_ander_is_404(client):
+    doc = await klaar(client)
+    pad = f"/v1/documenten/{doc['id']}"
+    for methode, sub in (("GET", ""), ("GET", "/paginas"), ("GET", "/bestand"), ("DELETE", ""),
+                         ("PUT", "/gesprekken/g1"), ("DELETE", "/gesprekken/g1")):
+        r = await client.request(methode, pad + sub, headers=C)
+        assert r.status_code == 404, (methode, sub, r.status_code)
+    assert (await client.get("/v1/documenten/zoek", params={"q": "uitstel"}, headers=C)).json()["treffers"] == []
+    assert (await client.get(pad, headers=B)).json()["status"] == "klaar"
+
+
+# --- zoeken -------------------------------------------------------------------------------------------------------
+
+async def test_zoeken_geeft_vindplaats_en_tekst_uit_de_pagina(client):
+    memo = await klaar(client)
+    ander = await klaar(client, maak_pdf(["Een uitvoeringsinstructie over kwijtschelding en uitstel."]))
+    r = (await client.get("/v1/documenten/zoek", params={"q": "kwijtschelding"}, headers=B)).json()
+    assert {t["document_id"] for t in r["treffers"]} == {memo["id"], ander["id"]}
+    t = next(t for t in r["treffers"] if t["document_id"] == memo["id"])
+    assert t["pagina"] == 2 and t["vindplaats"] == f"doc:{memo['id']}:p2" and t["titel"] == "memo"
+    pagina = (await client.get(f"/v1/documenten/{memo['id']}/paginas?van=2", headers=B)).json()["paginas"][0]
+    assert pagina["tekst"][t["start"]:t["eind"]] == t["tekst"]
+    alleen = (await client.get("/v1/documenten/zoek", params={"q": "kwijtschelding", "document": ander["id"]},
+                               headers=B)).json()["treffers"]
+    assert {t["document_id"] for t in alleen} == {ander["id"]}
+    assert (await client.get("/v1/documenten/zoek", params={"q": "x"}, headers=B)).json()["treffers"] == []
+
+
+# --- in gebruik ---------------------------------------------------------------------------------------------------
+
+async def _gesprek(gesprek_id: str, user_id: str) -> None:
+    from app import db
+
+    nu = db.utcnow()
+    async with db.get_engine().begin() as conn:
+        await conn.execute(db.gesprekken.insert().values(id=gesprek_id, user_id=user_id, titel="", created=nu,
+                                                         updated=nu))
+
+
+async def test_koppelen_aan_een_eigen_gesprek_met_een_grens(client):
+    await _gesprek("g1", "gebruiker-b")
+    await _gesprek("g-c", "gebruiker-c")
+    memo = await klaar(client)
+    ander = await klaar(client, maak_pdf(["Nog een notitie met tekst."]))
+    r = await client.put(f"/v1/documenten/{memo['id']}/gesprekken/g1", headers=B)
+    assert r.status_code == 200 and r.json()["gesprekken"] == ["g1"] and r.json()["in_gebruik"] == 1
+    assert (await client.put(f"/v1/documenten/{memo['id']}/gesprekken/g1", headers=B)).status_code == 200
+    assert (await client.put(f"/v1/documenten/{memo['id']}/gesprekken/g-c", headers=B)).status_code == 404
+    await zet_beleid(client, max_per_gesprek=1)
+    r = await client.put(f"/v1/documenten/{ander['id']}/gesprekken/g1", headers=B)
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "limiet_gesprek"
+    bij = (await client.get("/v1/documenten", params={"gesprek_id": "g1"}, headers=B)).json()
+    assert [d["id"] for d in bij] == [memo["id"]]
+    r = await client.delete(f"/v1/documenten/{memo['id']}/gesprekken/g1", headers=B)
+    assert r.status_code == 200 and r.json()["gesprekken"] == []
+    assert [a["actie"] for a in await audit_rijen()].count("gekoppeld") == 1
+    assert [a["actie"] for a in await audit_rijen()].count("ontkoppeld") == 1
+
+
+async def test_een_geweigerd_document_koppel_je_niet(client):
+    await _gesprek("g1", "gebruiker-b")
+    scan = await klaar(client, lege_pdf())
+    assert (await client.put(f"/v1/documenten/{scan['id']}/gesprekken/g1", headers=B)).status_code == 409
+
+
+# --- verwijderen (D8) ---------------------------------------------------------------------------------------------
+
+async def test_verwijderen_laat_een_grafsteen_en_geen_inhoud(client):
+    await _gesprek("g1", "gebruiker-b")
+    doc = await klaar(client)
+    await client.put(f"/v1/documenten/{doc['id']}/gesprekken/g1", headers=B)
+    r = await client.delete(f"/v1/documenten/{doc['id']}", headers=B)
+    assert r.status_code == 200 and r.json()["status"] == "verwijderd" and r.json()["verwijderd_door"] == "gebruiker-b"
+    for tabel in ("document_bestanden", "document_paginas", "document_chunks", "document_gebruik"):
+        assert await tel(tabel, document_id=doc["id"]) == 0, tabel
+    grafsteen = (await client.get(f"/v1/documenten/{doc['id']}", headers=B)).json()
+    assert (grafsteen["status"], grafsteen["sha256"], grafsteen["paginas"]) == ("verwijderd", doc["sha256"], 2)
+    assert (await client.get("/v1/documenten", headers=B)).json() == []
+    assert [d["id"] for d in (await client.get("/v1/documenten?met_verwijderd=true", headers=B)).json()] == [doc["id"]]
+    assert (await client.get(f"/v1/documenten/{doc['id']}/paginas", headers=B)).status_code == 409
+    assert (await client.get("/v1/documenten/zoek", params={"q": "uitstel"}, headers=B)).json()["treffers"] == []
+    # Nog eens verwijderen geeft de grafsteen, zonder tweede auditregel.
+    assert (await client.delete(f"/v1/documenten/{doc['id']}", headers=B)).status_code == 200
+    assert [a["actie"] for a in await audit_rijen()].count("verwijderd") == 1
+
+
+async def test_de_audit_groeit_alleen_aan_en_draagt_geen_tekst(client):
+    doc = await klaar(client)
+    voor = await audit_rijen()
+    await client.delete(f"/v1/documenten/{doc['id']}", headers=B)
+    na = await audit_rijen()
+    assert na[:len(voor)] == voor and len(na) == len(voor) + 1
+    assert "uitstel" not in repr(na)
+    # Geen schrijfpad wijzigt of wist een auditregel.
+    bron = Path(__file__).resolve().parents[1].joinpath("app", "documenten_store.py").read_text("utf-8")
+    assert not re.search(r"(update|delete)\(db\.document_audit", bron)
+
+
+async def test_het_origineel_komt_als_bijlage(client):
+    doc = await klaar(client, naam="Notitie ëén.pdf")
+    r = await client.get(f"/v1/documenten/{doc['id']}/bestand", headers=B)
+    assert r.status_code == 200 and r.content == MEMO
+    assert r.headers["content-type"] == "application/pdf"
+    assert r.headers["content-disposition"] == 'attachment; filename="Notitie __n.pdf"'
+    assert r.headers["x-content-type-options"] == "nosniff"
+
+
+# --- bewaren (K7) -------------------------------------------------------------------------------------------------
+
+async def test_de_bewaartaak_verwijdert_wat_verlopen_is_en_weigert_wat_hangt(client):
+    from app import db, documenten_store as store
+
+    verlopen = await klaar(client)
+    blijft = await klaar(client, maak_pdf(["Een recent document met tekst."]))
+    nu = db.utcnow()
+    async with db.get_engine().begin() as conn:
+        await conn.execute(update(db.documenten).where(db.documenten.c.id == verlopen["id"])
+                           .values(verloopt_op=nu - timedelta(days=1)))
+        await conn.execute(db.documenten.insert().values(
+            id="hangt", scope="gebruiker", eigenaar="gebruiker-b", titel="h", bestandsnaam="h.pdf",
+            mimetype="application/pdf", grootte=1, sha256="0" * 64, paginas=0, tokens_geschat=0, status="verwerken",
+            weigerreden="", extractor_versie="", virusscan="", geupload_op=nu - timedelta(hours=1),
+            bijgewerkt_op=nu - timedelta(hours=1), laatst_gebruikt_op=nu, verloopt_op=nu + timedelta(days=90)))
+    uit = await store.ruim_op()
+    assert uit == {"verlopen": [verlopen["id"]], "vastgelopen": ["hangt"]}
+    assert (await client.get(f"/v1/documenten/{verlopen['id']}", headers=B)).json()["status"] == "verwijderd"
+    assert (await client.get(f"/v1/documenten/{blijft['id']}", headers=B)).json()["status"] == "klaar"
+    hangt = (await client.get("/v1/documenten/hangt", headers=B)).json()
+    assert hangt["status"] == "geweigerd" and "onderbroken" in hangt["weigerreden"]
+    rij = next(a for a in await audit_rijen() if a["actie"] == "verlopen")
+    assert (rij["actor"], rij["rol"], rij["reden"]) == ("systeem", "systeem", "bewaartermijn")
+    assert await store.ruim_op() == {"verlopen": [], "vastgelopen": []}
+
+
+async def test_lezen_schuift_de_vervaldatum_op(client):
+    from app import db
+
+    doc = await klaar(client)
+    async with db.get_engine().begin() as conn:
+        await conn.execute(update(db.documenten).where(db.documenten.c.id == doc["id"])
+                           .values(verloopt_op=db.utcnow() + timedelta(days=1)))
+    await client.get(f"/v1/documenten/{doc['id']}/paginas", headers=B)
+    from datetime import datetime, timezone
+    na = datetime.fromisoformat((await client.get(f"/v1/documenten/{doc['id']}", headers=B)).json()["verloopt_op"])
+    assert na - datetime.now(timezone.utc) > timedelta(days=89)
+
+
+async def test_de_lus_overleeft_een_fout(monkeypatch):
+    import asyncio
+
+    from app import documenten_store as store
+
+    rondes = []
+
+    async def ruim_op():
+        rondes.append(1)
+        if len(rondes) == 1:
+            raise RuntimeError("database weg")
+        raise asyncio.CancelledError
+
+    monkeypatch.setattr(store, "ruim_op", ruim_op)
+    with pytest.raises(asyncio.CancelledError):
+        await store.lus(0)
+    assert len(rondes) == 2
+
+
+# --- de beheerder: alleen metadata (K9) ---------------------------------------------------------------------------
+
+async def test_de_beheerder_ziet_metadata_en_verwijdert_met_reden(client):
+    doc = await klaar(client)
+    await klaar(client, maak_pdf(["Nog een document."]))
+    await klaar(client, wie=C)
+    lijst = (await client.get("/v1/admin/documenten", headers=_ADMIN)).json()
+    assert len(lijst["documenten"]) == 3
+    assert {e["eigenaar"]: e["aantal"] for e in lijst["per_eigenaar"]} == {"gebruiker-b": 2, "gebruiker-c": 1}
+    assert "tekst" not in repr(lijst) and "uitstel" not in repr(lijst)
+    alleen_c = (await client.get("/v1/admin/documenten?eigenaar=gebruiker-c", headers=_ADMIN)).json()
+    assert [d["eigenaar"] for d in alleen_c["documenten"]] == ["gebruiker-c"]
+    # Verwijderen vraagt een beheerder met 2FA en een reden.
+    assert (await client.delete(f"/v1/admin/documenten/{doc['id']}?reden=test", headers={**_ADMIN, **B})).status_code == 403
+    assert (await client.delete(f"/v1/admin/documenten/{doc['id']}", headers={**_ADMIN, **A})).status_code == 422
+    r = await client.delete(f"/v1/admin/documenten/{doc['id']}?reden=op verzoek", headers={**_ADMIN, **A})
+    assert r.status_code == 200 and r.json()["status"] == "verwijderd"
+    assert (await client.delete("/v1/admin/documenten/onbekend?reden=weg", headers={**_ADMIN, **A})).status_code == 404
+    r = await client.delete("/v1/admin/documenten?eigenaar=gebruiker-b&reden=vertrek", headers={**_ADMIN, **A})
+    assert r.status_code == 200 and len(r.json()["verwijderd"]) == 1
+    assert await tel("document_paginas") == await tel("document_paginas", document_id=alleen_c["documenten"][0]["id"])
+    audit = (await client.get("/v1/admin/documenten/audit?actie=verwijderd", headers=_ADMIN)).json()
+    assert [(a["actor"], a["rol"], a["reden"]) for a in audit] == [("gebruiker-a", "beheerder", "vertrek"),
+                                                                   ("gebruiker-a", "beheerder", "op verzoek")]
+    per_doc = (await client.get(f"/v1/admin/documenten/audit?document_id={doc['id']}&eigenaar=gebruiker-b",
+                                headers=_ADMIN)).json()
+    assert [a["actie"] for a in per_doc] == ["verwijderd", "verwerkt", "geupload"]
+    status = (await client.get("/v1/admin/documenten?status=verwijderd", headers=_ADMIN)).json()["documenten"]
+    assert len(status) == 2
+
+
+async def test_de_instellingen(client):
+    r = (await client.get("/v1/admin/documenten/instellingen", headers=_ADMIN)).json()
+    assert r["beleid"] == r["standaard"] and r["maximum"]["max_mb"] == 50
+    assert (await client.put("/v1/admin/documenten/instellingen", json={"max_mb": 0},
+                             headers={**_ADMIN, **A})).status_code == 422
+    assert (await client.put("/v1/admin/documenten/instellingen", json={"onbekend": 1},
+                             headers={**_ADMIN, **A})).status_code == 422
+    assert (await client.put("/v1/admin/documenten/instellingen", json={"bewaardagen": 30},
+                             headers={**_ADMIN, **B})).status_code == 403
+    assert (await zet_beleid(client, bewaardagen=30))["bewaardagen"] == 30
+    assert (await zet_beleid(client, max_mb=5)) == {**r["standaard"], "bewaardagen": 30, "max_mb": 5}
+    rij = (await audit_rijen())[-1]
+    assert rij["actie"] == "beleid" and rij["details"]["oud"]["max_mb"] == 20 and rij["details"]["nieuw"]["max_mb"] == 5
+
+
+async def test_zet_beleid_buiten_de_grenzen():
+    from fastapi import HTTPException
+
+    from app import documenten_store as store
+
+    with pytest.raises(HTTPException) as fout:
+        await store.zet_beleid({"onbekend": 3}, "x")
+    assert fout.value.status_code == 422
+
+
+# --- de verwerking zelf -------------------------------------------------------------------------------------------
+
+async def test_een_fout_in_de_verwerking_wordt_een_weigering(client, monkeypatch):
+    from app import documenten_store as store
+
+    def kapot(*_a, **_k):
+        raise RuntimeError("stuk")
+
+    monkeypatch.setattr(store, "_extraheer_in_proces", kapot)
+    doc = await klaar(client)
+    assert doc["status"] == "geweigerd" and "mislukt" in doc["weigerreden"]
+
+
+async def test_een_verwijderd_document_wordt_niet_meer_verwerkt(client, monkeypatch):
+    from app import documenten_store as store
+
+    echt = store._extraheer_in_proces
+
+    async def verwijder_tussendoor(doc_id):
+        await store.verwijder(doc_id, "gebruiker-b", eigenaar="gebruiker-b")
+
+    def extraheer(inhoud, timeout):
+        return echt(inhoud, timeout)
+
+    monkeypatch.setattr(store, "_extraheer_in_proces", extraheer)
+    r = await upload(client)
+    doc_id = r.json()["id"]
+    await verwijder_tussendoor(doc_id)
+    await store.verwerk(doc_id)  # status is verwijderd: er gebeurt niets
+    assert (await client.get(f"/v1/documenten/{doc_id}", headers=B)).json()["status"] == "verwijderd"
+    assert await tel("document_paginas", document_id=doc_id) == 0
+
+
+def test_de_extractie_in_een_eigen_proces_met_een_tijdgrens(monkeypatch):
+    from app import documenten_store as store
+
+    uit = store._extraheer_in_proces(MEMO, 60)
+    assert len(uit["paginas"]) == 2 and uit["versleuteld"] is False
+    assert store._extraheer_in_proces(b"%PDF-rommel", 60) == {"fout": "onleesbaar"}
+    assert store._extraheer_in_proces(MEMO, 0.0001) == {"fout": "tijd"}
+
+    class Uit:
+        def __init__(self, returncode, stdout):
+            self.returncode, self.stdout = returncode, stdout
+
+    for antwoord, verwacht in ((Uit(1, b""), "onleesbaar"), (Uit(0, b"geen json"), "onleesbaar"),
+                               (Uit(0, b"[1]"), "onleesbaar")):
+        monkeypatch.setattr(store.subprocess, "run", lambda *a, _u=antwoord, **k: _u)
+        assert store._extraheer_in_proces(MEMO, 60) == {"fout": verwacht}
+
+
+def test_het_script_zelf(monkeypatch, capsys):
+    import sys
+
+    from app import documenten_extractie as ex
+
+    assert ex.normaliseer("a\r\nb\rc\x00d\ud800e") == "a\nb\ncd�e"
+    assert ex.normaliseer("é") == "é"
+    monkeypatch.setattr(sys, "stdin", type("S", (), {"buffer": io.BytesIO(MEMO)})())
+    monkeypatch.setattr(ex, "_begrens", lambda: None)
+    assert ex.main() == 0
+    assert '"paginas"' in capsys.readouterr().out
+    monkeypatch.setattr(ex, "extraheer", lambda _d: 1 / 0)
+    monkeypatch.setattr(sys, "stdin", type("S", (), {"buffer": io.BytesIO(b"x")})())
+    ex.main()
+    assert capsys.readouterr().out == '{"fout": "onleesbaar"}'
+
+
+def test_beoordelen():
+    from app.documenten_store import beoordeel
+
+    assert beoordeel({"fout": "versleuteld"}, 300) == "versleuteld"
+    assert beoordeel({"fout": "iets anders"}, 300) == "onleesbaar"
+    assert beoordeel({"paginas": []}, 300) == "onleesbaar"
+    assert beoordeel({"paginas": [1]}, 300) == "onleesbaar"
+    assert beoordeel({"paginas": ["Een pagina met genoeg tekst."]}, 300) is None
+    # Een schutblad mag; de helft leeg is een scan.
+    assert beoordeel({"paginas": ["", "Een pagina met tekst.", "Nog een met tekst."]}, 300) is None
+    assert beoordeel({"paginas": ["", "", "Een pagina met tekst."]}, 300) == "scan"
+
+
+def test_masker_en_chunks():
+    from app.documenten_store import CHUNK_TEKENS, chunks, masker
+
+    assert masker(["a\nb", "a\nc"]) == [[], []]  # minder dan drie pagina's: geen masker
+    paginas = [f"Kop\nInhoud {n}\nPagina {n}" for n in range(1, 5)]
+    m = masker(paginas)
+    assert all([p[s:e] for s, e in spans] == ["Kop", f"Pagina {n}"] for n, (p, spans) in enumerate(zip(paginas, m, strict=True), 1))
+    assert chunks(paginas[0], m[0]) == [(3, 13)]
+    lang = ("Een zin met woorden. " * 200).strip()
+    stukken = chunks(lang, [])
+    assert all(e - s <= CHUNK_TEKENS for s, e in stukken)
+    assert "".join(lang[s:e] for s, e in stukken) == lang
+    zonder_grens = "x" * (CHUNK_TEKENS * 2 + 5)
+    assert chunks(zonder_grens, []) == [(0, CHUNK_TEKENS), (CHUNK_TEKENS, 2 * CHUNK_TEKENS),
+                                        (2 * CHUNK_TEKENS, 2 * CHUNK_TEKENS + 5)]
+    assert chunks("   \n  ", []) == []
+
+
+def test_de_extractie_herkent_versleuteling_in_het_proces_zelf():
+    from reportlab.lib import pdfencrypt
+
+    from app.documenten_extractie import extraheer
+
+    assert extraheer(maak_pdf(["Geheim."], encrypt="wachtwoord")) == {"fout": "versleuteld"}
+    eigenaar = pdfencrypt.StandardEncryption("", ownerPassword="eigenaar")
+    assert extraheer(maak_pdf(["Geheim."], encrypt=eigenaar)) == {"fout": "versleuteld"}
+    assert extraheer(b"%PDF-rommel") == {"fout": "onleesbaar"}
+
+
+def test_het_proces_begrenst_zichzelf(monkeypatch):
+    import sys
+    import types
+
+    from app import documenten_extractie as ex
+
+    gezet = []
+    nep = types.SimpleNamespace(RLIMIT_AS=1, RLIMIT_CPU=2, setrlimit=lambda soort, grens: gezet.append((soort, grens)))
+    monkeypatch.setitem(sys.modules, "resource", nep)
+    ex._begrens()
+    assert gezet == [(1, (ex.GEHEUGEN_BYTES, ex.GEHEUGEN_BYTES)), (2, (ex.CPU_SECONDEN, ex.CPU_SECONDEN))]
+    monkeypatch.setitem(sys.modules, "resource", None)  # zoals op Windows: geen `resource`
+    ex._begrens()
+    assert len(gezet) == 2

@@ -114,6 +114,9 @@ def main() -> None:
                         "main.bicep:skillRegels).")
     p.add_argument("--werkplaats", action="store_true", default=None,
                    help="De werkplaats van de api aanzetten (ADR-016 deel B; alleen acceptatie; zie main.bicep:werkplaats).")
+    p.add_argument("--documenten", action="store_true", default=None,
+                   help="Eigen documenten in de api aanzetten (ADR-019; proefvlag, alleen acceptatie; zie "
+                        "main.bicep:documenten).")
     p.add_argument("--graphdb-proxy-extern", action="store_true", default=None,
                    help="De externe GraphDB-MCP-proxy uitrollen (alleen acceptatie; zie "
                         "main.bicep:graphdbProxyExtern). Vereist WA_GRAPHDB_PROXY_TOKEN.")
@@ -209,6 +212,7 @@ def main() -> None:
         (args.contenttoets, "contenttoets"),
         (args.skill_regels, "skillRegels"),
         (args.werkplaats, "werkplaats"),
+        (args.documenten, "documenten"),
         (args.graphdb_proxy_extern, "graphdbProxyExtern"),
         (args.api_image, "apiImage"),
         (args.frontend_image, "frontendImage"),

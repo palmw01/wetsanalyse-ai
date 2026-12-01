@@ -113,9 +113,18 @@ async def lifespan(app: FastAPI):
         activeer(True)
         begrip_projectie.activeer(True)
         projectie_taak = asyncio.create_task(lus(settings.jas_projectie_interval_s))
+    # De bewaartaak van de eigen documenten (ADR-019 D8): alleen met de proefvlag.
+    documenten_taak = None
+    if settings.documenten:
+        from . import documenten_store
+
+        documenten_taak = asyncio.create_task(documenten_store.lus(settings.documenten_opruim_interval_s))
     try:
         yield
     finally:
+        if documenten_taak is not None:
+            documenten_taak.cancel()
+            await asyncio.gather(documenten_taak, return_exceptions=True)
         # Ook bij een fout tijdens het draaien: de projectie stoppen en de engine sluiten.
         if projectie_taak is not None:
             from . import begrip_projectie
@@ -186,6 +195,9 @@ from .routers import modelkeuzes as modelkeuzes_router  # noqa: E402 – de mode
 app.include_router(modelkeuzes_router.router, prefix="/v1")
 from . import werkplaats  # noqa: E402 – ADR-016 deel B: het register van de werkplaats, achter de vlag WERKPLAATS
 app.include_router(werkplaats.router, prefix="/v1")
+from . import documenten  # noqa: E402 – ADR-019: eigen documenten, achter de vlag DOCUMENTEN
+app.include_router(documenten.router, prefix="/v1")
+app.include_router(documenten.admin_router, prefix="/v1")
 
 
 @app.get("/health", tags=["meta"])
