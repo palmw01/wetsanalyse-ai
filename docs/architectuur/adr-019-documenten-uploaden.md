@@ -8,6 +8,9 @@ Status: **concept; keuzes K1–K11 besloten door de gebruiker (1 dec 2026), nog 
 Nog niets gebouwd. Dit document legt het ontwerp en de volgorde vast. De keuzes K1–K11 zijn op 1 dec 2026 door de
 gebruiker besloten, allemaal volgens het voorstel (§*Keuzes*). Productie volgt zodra het op acceptatie allemaal werkt (K11); dat is een latere stap.
 
+De stand van de techniek (retrieval, Nederlands zoeken, Azure en Postgres, extractie, meten) staat in
+[bijlage A](adr-019-bijlage-onderzoek.md). Dit ADR volgt die bijlage.
+
 ## Context
 
 Een jurist wil in Lex een eigen document gebruiken: een beleidsnotitie, een memo, een uitvoeringsinstructie, een
@@ -175,11 +178,14 @@ Er komen drie tools, achter een `DocumentPort`, met het resultaatcontract (budge
 - `lijst_documenten`: welke documenten bij dit gesprek horen, met titel, pagina's, omvang in tokens en status;
 - `lees_document(document, van_pagina, tot_pagina)`: de tekst per pagina, met de paginakop
   `[document <id> · p. <n>]`. Begrensd op een tokenbudget per aanroep;
-- `zoek_in_document(vraag, document?)`: zoeken in de documenten van het gesprek. Het geeft per treffer pagina, offset
-  en tekst, met de kop van de omliggende passage.
+- `zoek_in_document(vraag, document?)`: zoeken in de documenten van het gesprek, in kleine eenheden van ±200–400 tokens
+  langs de structuur (koppen, genummerde alinea's, pagina's). Het geeft per treffer pagina, offset en tekst, met de kop
+  van de omliggende passage. Daarna leest het model de hele pagina of sectie (*small-to-big*).
 
 Hoe het model ze gebruikt:
 
+- **Eén document tegelijk.** De lange-contextliteratuur (*context rot*, bijlage A §1) pleit ertegen om alle bijlagen
+  tegelijk te lezen. Het model leest het document dat de vraag raakt.
 - **Klein document** (onder de drempel `DOCUMENT_HEEL_LEZEN`, voorstel 25k tokens, ±10–15 pagina's): de beurtcontext
   zegt "lees het helemaal". Het model roept `lees_document` aan voor het hele document. Dat is het claude.ai-gedrag
   binnen één beurt.
@@ -200,8 +206,16 @@ Het resultaat gaat als gewoon tekstblok met kop terug, niet als `search_result`-
 **Zoeken in fase 1: Postgres-fulltext (Nederlands), zonder embeddings.** Waarom:
 
 - Een embeddingmodel is een nieuwe verwerker van dezelfde gevoelige tekst (ADR-007).
-- Het model kan zelf herhaald zoeken met synoniemen, zoals bij `search_wetgeving`.
-- pgvector met hybride RRF (spoor E D1–D4) volgt in fase 5, zodra de eval laat zien dat fulltext treffers mist.
+- Het model kan zelf herhaald zoeken met synoniemen, zoals bij `search_wetgeving`. Anthropic raadt dat ook aan
+  (*agentic search first*).
+- BM25 is in het Nederlands een sterke basis (BEIR-NL). Een BM25-extensie is er op Azure Flexible Server niet, de
+  ingebouwde fulltext wel. Die volstaat bij één tot tien documenten van één gebruiker:
+  - `dutch` (gestemd) en `simple` (exacte termen);
+  - `websearch_to_tsquery` en `ts_rank_cd`;
+  - `pg_trgm` voor artikelnummers, tikfouten en samenstellingen.
+- Embeddings met RRF volgen in fase 5, zodra de eval laat zien dat fulltext treffers mist. Ze worden **zelf gehost**
+  (`multilingual-e5-large-instruct` of `bge-m3`, MIT, in een interne container app), zodat er geen verwerker bijkomt.
+  Ze staan in `halfvec(1024)` en worden exact gezocht binnen de documenten van de gebruiker (bijlage A §3–4).
 
 De similarity-index van GraphDB (`bwb_similarity`) valt af:
 
@@ -216,8 +230,9 @@ De similarity-index van GraphDB (`bwb_similarity`) valt af:
 - Elke pagina krijgt de tekst zoals geëxtraheerd, haar `teksthash` (`bronmodel`) en de versie van de extractor.
 - Een vindplaats is `doc:<document-id>:p<pagina>`. Een citaat draagt daarnaast offsets in Unicode-codepoints binnen
   die pagina, zoals de tekstankers van `bronmodel`.
-- Bij DOCX, TXT en MD zijn er geen pagina's. Daar is de eenheid een **sectie** (een kop, anders een blok van
-  N alinea's): `doc:<id>:s<n>`.
+- Bij DOCX, TXT en MD zijn er geen pagina's. Daar is de eenheid een **blok** in de documentvolgorde, tabellen
+  meegeteld: `doc:<id>:b<n>`. Binnen een tabel is dat `b<n>/r<r>/c<c>`, en voetnoten en kopteksten krijgen een eigen
+  naamruimte (`fn<n>`, `hdr`). Het kopnummer gaat mee als weergave, de offsets gelden binnen het blok.
 
 **Bronmodel.**
 
@@ -259,7 +274,10 @@ documenten          id, scope, eigenaar, werkgebied_id?, titel, bestandsnaam, mi
                     paginas, tokens_geschat, status (ontvangen|controle|verwerken|klaar|geweigerd|verwijderd),
                     weigerreden?, extractor_versie, geupload_op, laatst_gebruikt_op, verloopt_op
 document_bestanden  document_id, inhoud bytea                      -- het origineel, voor de viewer
-document_paginas    document_id, nummer, tekst, teksthash, tsv (generated, 'dutch')
+document_paginas    document_id, nummer, tekst, teksthash, masker (uitgesloten spans: kop-/voetregels)
+document_chunks     document_id, pagina, start, eind, kop?, tsv (generated: 'dutch' + 'simple')
+                    -- fase 5: embedding halfvec(1024), context? (alleen voor de index)
+document_structuur  document_id, json                               -- fase 4: afgeleide laag (Docling), niet gezaghebbend
 document_gebruik    document_id, gesprek_id, gekoppeld_op            -- "in gebruik"
 document_audit      append-only: geupload, geweigerd, gekoppeld, ontkoppeld, verwijderd, verlopen;
                     met actor, rol, reden, tijdstip; zonder inhoud
@@ -268,8 +286,12 @@ document_audit      append-only: geupload, geweigerd, gekoppeld, ontkoppeld, ver
 - **Het origineel staat in een aparte tabel**, zodat het lezen van pagina's de bytes niet meeneemt.
   - Bij de limieten van §D6 (20 MB, 50 per gebruiker) past dat op de Flexible Server (32 GB, `autoGrow`).
   - Komt er een kennisbank of groeit het gebruik, dan verhuist het origineel naar Azure Blob Storage. Zo besloten (K5).
-- `tsv` gebruikt de Nederlandse fulltext-configuratie.
-- In fase 5 komt er een tabel `document_chunks` bij, met `embedding vector(…)`. pgvector is een extensie die op Azure
+- **De paginatekst is canoniek**: daartegen toetst de grounding. Een chunk is alleen een span (pagina, start, eind) in
+  die tekst, en draagt zelf geen eigen tekst die kan afwijken. Kop- en voetregels worden gemaskeerd, niet weggeknipt,
+  dus de offsets blijven kloppen.
+- `tsv` gebruikt `dutch` en `simple`, met een GIN-index. `pg_trgm` komt erbij.
+- Een contextzin per chunk (*contextual retrieval*, fase 5) staat alleen in de index en is nooit citeerbaar.
+- In fase 5 krijgt `document_chunks` een `embedding`. pgvector (0.8.7 op PG 16) is een extensie die op Azure
   Flexible Server via de serverparameter `azure.extensions` moet worden toegestaan. Dat is een bewuste migratie in
   `main.bicep`, zoals spoor E al noemt. Bij die migratie opnieuw toetsen.
 - Hetzelfde `sha256` van dezelfde eigenaar levert geen tweede document op. De gebruiker krijgt het bestaande document.
@@ -298,9 +320,17 @@ bijlage en in het overzicht.
    - Microsoft Defender for Storage, maar dat vraagt Blob Storage (K5).
 4. **Extractie in een apart proces** met een tijd- en geheugengrens, want een PDF-parser op onvertrouwde invoer is
    aanvalsoppervlak.
-   - De bibliotheek heeft een licentie die bij de EUPL past, bijvoorbeeld `pypdfium2` (Apache-2.0/BSD) of
-     `pdfminer.six` (MIT). Niet PyMuPDF (AGPL).
-   - DOCX gaat via `python-docx`.
+   - **De canonieke tekst per pagina** komt van `pypdfium2` (BSD-3/Apache-2.0, snel, tekst per pagina en per teken een
+     kader). Alleen een gedocumenteerde NFC-normalisatie, plus een hash. Kop- en voetregels die op elke pagina
+     terugkomen, worden gemaskeerd.
+   - **De structuurlaag** komt in fase 4 van Docling (MIT, layoutmodel Apache-2.0): koppen, tabellen als Markdown,
+     voetnoten en een beter masker. Docling draait in een eigen extractie-job, niet in de api: PyTorch, ruim 1 GB.
+     De job draait zonder netwerk, met de modellen in het image, alleen voor PDF en DOCX, en met docling ≥ 2.94
+     vanwege de advisories van 2026. Elk element wordt naar spans in de canonieke tekst gemapt; wat niet matcht,
+     wordt gemarkeerd en overschrijft niets.
+   - DOCX gaat via een eigen walker op `python-docx` met `defusedxml` (de bloklocator van D4).
+   - Niet: PyMuPDF (AGPL), de gewichten van Marker (OpenRAIL-M met omzetgrens) en VLM-parsers (die schrijven de tekst
+     opnieuw in plaats van hem te extraheren).
    - De ruwe tekst per pagina wordt bewaard, tegen extractie-drift (spoor E).
 5. **De tekst is data, geen instructie.** Een document kan een *prompt injection* bevatten. Daarom gelden dezelfde
    regels als voor de contextconnectors (ADR-013, *De vertrouwensgrens*):
@@ -400,8 +430,8 @@ een lijstcommando `/documenten`.
 | **1 – api** | domein `documenten` (D5), upload alleen PDF met tekstlaag, controle (D6, zonder virusscan alleen met de proefvlag en testdocumenten), extractie per pagina in een subproces, fulltext, `/v1/documenten/*`, `/v1/admin/documenten`, audit, verwijderen met grafsteen, bewaartaak | api-tests: grootte, type op inhoud, scan, versleuteld, dubbel; scope (andere gebruiker → 404); verwijderen laat geen pagina's achter; audit append-only; de vlag uit → 404 |
 | **2 – graph-qa** | `DocumentPort` + adapter op de api; tools `lijst_documenten`, `lees_document` en `zoek_in_document` met resultaatcontract en budget; brontype `document` in `bronmodel` (`doc:`-vorm, jci-vectoren); `provenance` en `grounding`; de beurtcontext noemt de bijlagen; de regel over de normhiërarchie in de prompt; de tools in de profielen van de centrale agent en de antwoordketen, **niet** bij de annotatie-worker of de JAS-tools (wetsanalyse annoteert alleen wettekst) | tests: een citaat dat niet op de pagina staat is ongegrond; een `doc:`-id in een wettekstblok wordt geweigerd; een vreemd document-id wordt geweigerd; het voorvoegsel blijft gelijk met en zonder bijlage (ADR-015); eval-cases met een gemengde vraag (wet en document, gelabeld) en met een prompt injection in een document |
 | **3 – frontend** | paperclip en slepen, een chip met status, *Mijn documenten*, `/documenten`, het documentpaneel (pdf.js, naar de pagina, markering op de offsets), de groep *Eigen documenten* in de bronnenlijst, de beheertab *Documenten* | vitest en browsertests (upload, weigering met reden, verwijderen met bevestiging, de bron opent op de juiste pagina); het routecontract in `tests/poort/` |
-| **4** | DOCX, TXT, MD (secties in plaats van pagina's); virusscan (K6) als voorwaarde om de proefvlag breder te zetten; opschonen van de gesprekken bij verwijderen (D8.2) | zipbom- en XXE-tests; na verwijderen staat de documenttekst nergens meer in checkpoint, bronregister of runstore (test op de kop `[document <id>`) |
-| **5** | pgvector en embeddings (na het besluit over de verwerker), hybride RRF; scope `werkgebied` (K3); de kennisbank van spoor E op dit domein (scope `platform`) | de eval laat zien dat recall beter is dan alleen fulltext; anders blijft het uit |
+| **4** | Docling als structuurlaag in een eigen job (koppen, tabellen, masker, inhoudsopgave in `lijst_documenten`); DOCX, TXT, MD (blokken in plaats van pagina's); virusscan (K6) als voorwaarde om de proefvlag breder te zetten; opschonen van de gesprekken bij verwijderen (D8.2) | zipbom- en XXE-tests; na verwijderen staat de documenttekst nergens meer in checkpoint, bronregister of runstore (test op de kop `[document <id>`) |
+| **5** | zelf gehoste embeddings (`multilingual-e5-large-instruct` of `bge-m3`) in pgvector `halfvec(1024)`, RRF met fulltext, contextual retrieval met Claude, reranken (`bge-reranker-v2-m3` of Claude); elke stap apart gemeten; scope `werkgebied` (K3); de kennisbank van spoor E op dit domein (scope `platform`) | de eval laat zien dat recall beter is dan alleen fulltext; anders blijft het uit |
 | **6** | het paginabeeld als hulpmiddel voor tabellen en figuren (D2, uitzondering) | alleen als de eval een tekort aantoont |
 | **Productie** | de proefvlag ook op productie | alles werkt op acceptatie (fase 1–4); virusscan aan (K6); de melding uit D8 staat erbij (K11) |
 
@@ -425,6 +455,15 @@ een lijstcommando `/documenten`.
   gesprek vindt fulltext met herhaald zoeken door het model het meeste. We meten eerst.
 - **De GraphDB-similarity-index of een named graph per document.** GraphDB heeft geen eigen beveiliging, is niet
   persistent en wordt gedeeld. Privédocumenten horen daar niet.
+- **Azure AI Search.** Echte BM25, hybride en een semantische ranker, maar:
+  - het kost ±$74 per maand;
+  - het is een tweede kopie van de gegevens om uit te verwijderen;
+  - de BM25-statistiek wordt gedeeld tussen gebruikers;
+  - het afschermen per gebruiker moet de applicatie doen (bijlage A §3).
+- **`azure_ai` in de database, of een hosted embedding- of rerankdienst.** Dat is een extra verwerker, en de
+  aanroep loopt buiten de audit van de api. Zelf hosten kan, met de gemeten winst in het Nederlands.
+- **ColPali, GraphRAG of RAPTOR.** Een visuele treffer of een samenvatting is geen letterlijke vindplaats, en de winst
+  zit bij veel grotere corpora (bijlage A §6).
 - **Een aparte vector-DB of documentdienst.** Een nieuwe stateful dienst, met eigen back-up, rechten en audit, voor een
   omvang die Postgres makkelijk draagt (spoor E D1).
 - **Het document als contextconnector (ADR-013 2a).** Een contextconnector is nooit citeerbaar. Een eigen document wil
