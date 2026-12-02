@@ -32,6 +32,12 @@ const PAGINAS = ["Inleiding van de notitie.", "Achtergrond en aanleiding.", "De 
   "Uitvoering.", "Slot."];
 const PASSAGE = "invorderingstermijn is zes weken";
 const START = PAGINAS[2].indexOf(PASSAGE);
+// Een Markdown-memo in blokken (fase 4, 4c): een kop, twee alinea's, een lijstitem en een tabel.
+const MEMO = "2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a";
+const BLOKKEN = [["kop", "Memo uitstel"], ["alinea", "Het project heeft de codenaam IJsvogel-5823."],
+  ["alinea", "De termijn is zes weken."], ["lijst", "eerste voorwaarde"], ["tabel", "termijn | weken\nuitstel | 6"]];
+const BLOKPASSAGE = "codenaam IJsvogel-5823";
+const BLOKSTART = BLOKKEN[1][1].indexOf(BLOKPASSAGE);
 
 /** Een kleine, geldige PDF met één regel tekst per pagina (Helvetica), met een kloppende xref: pdf.js tekent hem. */
 function maakPdf(paginas) {
@@ -84,7 +90,8 @@ async function open({ aan = true, role = "analist", viewport = { width: 1440, he
     if (a) localStorage.setItem("wa_documenten_akkoord", "1");
   }, akkoord);
   const log = [];
-  const st = { docs: [docVan()], peil: 0, beleid: { ...BELEID }, audit: [
+  const st = { docs: [docVan(), docVan({ id: MEMO, titel: "Memo uitstel", bestandsnaam: "memo.md", mimetype: "text/markdown",
+    paginas: BLOKKEN.length, eenheid: "blok", grootte: 300, gesprekken: ["g2"] })], peil: 0, beleid: { ...BELEID }, audit: [
     { id: 2, document_id: ID, eigenaar: "browser-test", actie: "geupload", actor: "browser-test", rol: "gebruiker", reden: null, details: {}, tijdstip: "2026-12-01T10:00:00Z" },
   ] };
   await page.route("**/api/**", async (route) => {
@@ -154,6 +161,17 @@ async function open({ aan = true, role = "analist", viewport = { width: 1440, he
       return route.fulfill({ json: { beleid: st.beleid } });
     }
     if (p === "/api/gesprekken/g1") return route.fulfill({ json: { id: "g1", titel: "Termijnen", berichten: BERICHTEN } });
+    if (p === "/api/gesprekken/g2") return route.fulfill({ json: { id: "g2", titel: "Memo", berichten: [
+      { rol: "user", tekst: "Wat is de codenaam?", ...leeg },
+      { rol: "assistant", tekst: `De codenaam staat in blok 2 (doc:${MEMO}:b2).`, ...leeg,
+        bronnen: [{ label: "Memo uitstel, blok 2", uri: `doc:${MEMO}:b2`, brontype: "document", start: BLOKSTART, eind: BLOKSTART + BLOKPASSAGE.length }] },
+    ] } });
+    if (p === `/api/documenten/${MEMO}/paginas`) {
+      const van = Number(url.searchParams.get("van")), tot = Number(url.searchParams.get("tot"));
+      return route.fulfill({ json: { document: { id: MEMO, titel: "Memo uitstel", paginas: BLOKKEN.length, eenheid: "blok" },
+        paginas: BLOKKEN.map(([soort, tekst], i) => ({ nummer: i + 1, tekst, soort, teksthash: "h", masker: [] }))
+          .filter((b) => b.nummer >= van && b.nummer <= tot) } });
+    }
     if (p === "/api/gesprekken") return route.fulfill({ json: [{ id: "g1", titel: "Termijnen", aantal_berichten: 2 }] });
     if (p === "/api/account/me") return route.fulfill({ json: { userid: "browser-test", email: "t@example.test", role, totp_enabled: true, tfa_nodig: false, herstelcodes_over: 5 } });
     if (p === "/api/annotatie/run") return route.fulfill({ json: m === "GET" ? null : {} });
@@ -253,6 +271,27 @@ try {
     // Een klare chip opent hetzelfde paneel.
     await page.getByTitle("Open het document naast het gesprek").first().click();
     await paneel.waitFor();
+    await context.close();
+  }
+
+  // --- Een Markdown-memo in blokken (4c): de bron opent het blokkenvenster op het blok, met de passage gemarkeerd ---
+  {
+    const { context, page, log } = await open({ akkoord: true });
+    await page.goto(`${base}/workbench?gesprek=g2`);
+    await page.getByRole("button", { name: /^Bronnen \(1\)/ }).click();
+    await page.locator("[data-bronnen-documenten]").getByRole("button", { name: "Memo uitstel, blok 2" }).click();
+    const paneel = page.locator("[data-context-paneel=document]");
+    await paneel.locator("[data-document-venster][data-eenheid=blok]").waitFor();
+    assert.equal(await paneel.locator("mark[data-passage]").textContent(), BLOKPASSAGE, "de passage op de offsets in het blok");
+    assert.equal(await paneel.locator("[data-blok='1']").getAttribute("data-blok-soort"), "kop");
+    assert.equal(await paneel.locator("[data-blok]").count(), BLOKKEN.length);
+    assert.equal(await paneel.locator("canvas").count(), 0, "geen pdf.js bij een blokdocument");
+    assert.equal((await paneel.locator("[data-blok-kiezer] span").textContent()).trim(), `Blok 1–${BLOKKEN.length} van ${BLOKKEN.length}`);
+    assert.ok(await paneel.getByRole("button", { name: "Volgende blokken" }).isDisabled());
+    assert.ok(!log.some((r) => r.includes(`/api/documenten/${MEMO}/bestand`)), "het origineel hoeft niet geladen");
+    // In de tekst van het antwoord staat de vindplaats als "Memo uitstel, blok 2", niet als ruwe uuid.
+    await page.locator(`[data-document-vindplaats="doc:${MEMO}:b2"]`).first().waitFor();
+    if (shots) await page.screenshot({ path: `${shots}/documenten-blokken.png` });
     await context.close();
   }
 
