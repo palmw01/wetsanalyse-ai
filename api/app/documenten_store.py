@@ -71,10 +71,12 @@ MIMETYPE = "application/pdf"
 SOORTEN: dict[str, tuple[str, str]] = {
     ".pdf": ("pdf", MIMETYPE), ".txt": ("txt", "text/plain"), ".md": ("md", "text/markdown"),
     ".markdown": ("md", "text/markdown"),
+    ".docx": ("docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
 }
 FORMATEN = sorted({m for _, m in SOORTEN.values()})
 #: Wat een browser voor een tekstbestand meestuurt: een `.md` komt vaak als `application/octet-stream` of zonder type.
 _TEKST_MIMETYPES = {"text/plain", "text/markdown", "text/x-markdown", "application/octet-stream", ""}
+_DOCX_MIMETYPES = {SOORTEN[".docx"][1], "application/octet-stream", "application/zip", ""}
 PAGINA, BLOK = "pagina", "blok"
 #: Een ruwe schatting voor *"±18k tokens als Lex het helemaal leest"* (D7): Nederlandse tekst, ±4 tekens per token.
 TEKENS_PER_TOKEN = 4
@@ -109,6 +111,8 @@ WEIGERREDENEN = {
     "te_veel_tekst": "Dit document bevat meer tekst dan Lex in één document leest.",
     "geen_utf8": "Dit tekstbestand is geen UTF-8. Sla het op als UTF-8 en upload het opnieuw.",
     "leeg": "Dit bestand bevat geen tekst.",
+    "zipbom": "Dit Word-bestand pakt uit tot meer dan Lex veilig leest.",
+    "geen_docx": "Dit bestand is geen Word-document (.docx).",
     "malware": "In dit bestand is malware gevonden. Het is niet opgeslagen.",
     "scan_te_groot": "Dit bestand is te groot voor de virusscan. Upload een kleiner bestand.",
     "scan_onbereikbaar": "De virusscan was niet bereikbaar, dus het document is niet verwerkt. Probeer het later opnieuw.",
@@ -214,7 +218,13 @@ def soort_fout(bestandsnaam: str, mimetype: str, inhoud: bytes) -> str | None:
         return "Het bestand is leeg."
     soort = soort_van(bestandsnaam)
     if soort is None:
-        return "Lex leest PDF-, tekst- en Markdown-bestanden (.pdf, .txt, .md)."
+        return "Lex leest PDF-, Word-, tekst- en Markdown-bestanden (.pdf, .docx, .txt, .md)."
+    if soort[0] == "docx":
+        if mimetype not in _DOCX_MIMETYPES:
+            return f"Het type {mimetype} past niet bij een Word-document."
+        if not inhoud.startswith(b"PK\x03\x04"):
+            return "De inhoud van dit bestand is geen Word-document (.docx)."
+        return None
     if soort[0] == "pdf":
         if mimetype != MIMETYPE:
             return f"Het type {mimetype or '(geen)'} past niet bij een PDF."

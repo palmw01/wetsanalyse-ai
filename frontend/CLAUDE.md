@@ -859,7 +859,7 @@ antwoord is "uit". Rekenkern in `lib/documenten.ts` (parsers, de toets vooraf, d
   (`passageInStukken` op de tekstlaag van pdf.js, zonder witruimte): vindt hij hem niet letterlijk, dan alleen in de
   tekst. Een verwijderd document toont de grafsteen, een geweigerd de reden. Geen Vraag Lex, geen graaf, geen pagina.
   De naam `DocumentPaneel` is bezet door een oude vormtest (`app/wettekst.test.ts`).
-- **Blokken** (fase 4, 4c): een TXT- of Markdownbestand heeft geen pagina's (`EigenDocument.eenheid === "blok"`). De
+- **Blokken** (fase 4, 4c): een TXT-, Markdown- of Word-bestand heeft geen pagina's (`EigenDocument.eenheid === "blok"`). De
   vindplaats is `doc:<id>:b<n>` (`DocVindplaats.eenheid`, "memo, blok 4"), getoetst tegen de vectoren van `bronmodel`
   (`lib/documenten.test.ts`). Het venster toont dan geen pdf.js maar de blokken als platte tekst (`BlokkenVenster`: een
   kop vet, per 50 met ‹ ›), springt naar het blok van de bron en markeert de passage op de offsets binnen dat blok.

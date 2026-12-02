@@ -117,6 +117,8 @@ keten van de proefvlaggen (`gen-deploy.py`, `acceptatievlaggen.py`, beide takken
   (`van_blok`/`tot_blok`, kop en vindplaats per blok, de beurtcontext, de bronnen) en de werkplek (de vindplaats, de toets
   vooraf, het type bij de upload, het blokkenvenster). Daarna een lichte meting: het toolschema en de normhiërarchie in het
   voorvoegsel zijn veranderd.
+- **4c-2 gebouwd (2 dec 2026):** DOCX met python-docx in het eigen proces, na `zip_fout` (zipbom, hoofddeel, geen
+  `DOCTYPE`/`ENTITY`); tests met een zipbom van 30 MB uitgepakt en een XXE-poging op een lokaal bestand.
 - **Volgorde.** 4c-1: TXT en MD over de hele keten (bronmodel, api, graph-qa, werkplek). 4c-2: DOCX met de zipbom- en
   XXE-tests. Elk een eigen PR, samen in een bundel; daarna een nameting op acceptatie.
 

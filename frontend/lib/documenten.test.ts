@@ -99,7 +99,7 @@ describe("de toets vooraf en de chips", () => {
   it("alleen een PDF tot de grens; de api beslist, dit spaart een vergeefse upload", () => {
     expect(toetsBestand({ name: "a.pdf", type: "application/pdf", size: 1000 }, BELEID)).toBeNull();
     expect(toetsBestand({ name: "a.PDF", type: "", size: 1000 }, BELEID)).toBeNull();
-    expect(toetsBestand({ name: "a.docx", type: "application/vnd.openxmlformats", size: 10 }, BELEID)).toBe("Alleen PDF-, tekst- en Markdown-bestanden kunnen erbij.");
+    expect(toetsBestand({ name: "a.docx", type: "application/vnd.openxmlformats", size: 10 }, BELEID)).toBe("Alleen PDF-, Word-, tekst- en Markdown-bestanden kunnen erbij.");
     expect(toetsBestand({ name: "a.pdf", type: "application/pdf", size: 0 }, BELEID)).toBe("Het bestand is leeg.");
     expect(toetsBestand({ name: "a.pdf", type: "application/pdf", size: 21 * 1024 * 1024 }, BELEID)).toBe("Het bestand is groter dan 20 MB.");
     expect(toetsBestand({ name: "a.pdf", type: "application/pdf", size: 21 * 1024 * 1024 }, null)).toBeNull();
@@ -110,7 +110,7 @@ describe("de toets vooraf en de chips", () => {
     expect(uploadFoutTekst({ status: 415, detail: "Dit is geen PDF (het bestand begint niet met %PDF)." })).toBe(
       "Dit is geen PDF (het bestand begint niet met %PDF).");
     expect(uploadFoutTekst({ status: 413, detail: "HTTP 413" })).toBe("Het bestand is te groot.");
-    expect(uploadFoutTekst({ status: 415 })).toBe("Alleen PDF-, tekst- en Markdown-bestanden kunnen erbij.");
+    expect(uploadFoutTekst({ status: 415 })).toBe("Alleen PDF-, Word-, tekst- en Markdown-bestanden kunnen erbij.");
     expect(uploadFoutTekst({ status: 409, detail: "{\"code\":1}" })).toBe("Je zit aan de grens van het aantal documenten.");
     expect(uploadFoutTekst({ status: 404 })).toBe("Eigen documenten staan hier niet aan.");
     expect(uploadFoutTekst(null)).toBe("Het document kon niet worden toegevoegd.");
@@ -293,7 +293,9 @@ describe("tekst en Markdown (4c)", () => {
     expect(toetsBestand({ name: "memo.md", type: "", size: 10 }, null)).toBeNull();
     expect(toetsBestand({ name: "memo.md", type: "application/octet-stream", size: 10 }, null)).toBeNull();
     expect(toetsBestand({ name: "notitie.txt", type: "text/plain", size: 10 }, null)).toBeNull();
-    expect(toetsBestand({ name: "memo.docx", type: "", size: 10 }, null)).toMatch(/Alleen PDF-, tekst- en Markdown/);
+    expect(toetsBestand({ name: "memo.docx", type: "", size: 10 }, null)).toBeNull();
+    expect(toetsBestand({ name: "memo.docx", type: "application/msword", size: 10 }, null)).toMatch(/Alleen PDF-, Word-, tekst- en Markdown/);
+    expect(toetsBestand({ name: "memo.odt", type: "", size: 10 }, null)).toMatch(/Alleen PDF-, Word-, tekst- en Markdown/);
     expect(uploadType({ name: "memo.md", type: "" })).toBe("application/octet-stream");
     expect(uploadType({ name: "memo.pdf", type: "" })).toBe("application/pdf");
     expect(uploadType({ name: "memo.md", type: "text/markdown" })).toBe("text/markdown");

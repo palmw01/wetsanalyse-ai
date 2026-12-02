@@ -28,6 +28,9 @@ dependencies = [
     # De tekstlaag van een geüploade PDF, per pagina (ADR-019 D6.4): BSD-3/Apache-2.0, wheels met PDFium erin, geen
     # systeemlibs. Draait alleen in een subproces (`app/documenten_extractie.py`), want het leest onvertrouwde invoer.
     "pypdfium2>=4.30",
+    # DOCX in blokken (ADR-019 fase 4, 4c-2; besluit gebruiker 2 dec 2026): MIT, op lxml. Alleen in het subproces van de
+    # extractie, na een toets van de zip (zipbom); lxml parseert daar zonder externe entiteiten (XXE).
+    "python-docx>=1.1",
 ]
 
 [project.optional-dependencies]

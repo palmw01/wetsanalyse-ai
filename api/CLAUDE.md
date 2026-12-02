@@ -1600,7 +1600,11 @@ de vlag geven alle routes 404 en draait de bewaartaak niet, behalve `GET /v1/doc
   de blokken staan in `document_paginas` met hun `soort`, zonder masker en zonder afbeeldingen. De bloklezer draait in het
   eigen proces (`documenten_extractie`, stand `tekst <soort>`, `TEKSTVERSIE`); Markdown wordt platte tekst (nadruk en
   backticks weg, een link als "tekst (url)"). Zoeken geeft `doc:<id>:b<n>`; een blokdocument heeft geen paginabeeld (404),
-  en het bestand houdt zijn eigen mimetype. `tests/test_documenten_tekst.py`.
+  en het bestand houdt zijn eigen mimetype. **DOCX** (4c-2, python-docx) ook in blokken: een alinea, een kop (stijl
+  kop/titel), een lijstitem (nummering of lijststijl), een tabel als één blok (`a | b` per rij). Vóór het lezen toetst
+  `documenten_extractie.zip_fout` de zip (aantal delen, uitgepakte grootte, verhouding per deel: zipbom), het hoofddeel en
+  elke `DOCTYPE`/`ENTITY` in een XML-deel (XXE); python-docx parseert bovendien met `resolve_entities=False`.
+  `tests/test_documenten_tekst.py`.
 - **De virusscan** (K6, plan fase 4, 4b; `app/virusscan.py`): vóór de extractie gaan de bytes met het INSTREAM-protocol
   naar clamd op `CLAMAV_ADRES` (`host:poort`, de interne app `<appName>-clamav`; tijdgrens `CLAMAV_TIMEOUT`). Fail-closed:
   alleen `schoon` gaat door, de rest weigert (`SCANREDEN`: `malware`, `scan_te_groot`, `scan_onbereikbaar`,

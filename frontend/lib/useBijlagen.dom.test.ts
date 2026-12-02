@@ -63,7 +63,7 @@ describe("useBijlagen", () => {
       new File(["x"], "brief.docx", { type: "application/msword" }), pdf("groot.pdf", 2 * 1024 * 1024), pdf("a.pdf"), pdf("b.pdf"), pdf("c.pdf"),
     ]));
     const [docx, groot, , , derde] = result.current.bijlagen;
-    expect(docx).toMatchObject({ fase: "fout", reden: "Alleen PDF-, tekst- en Markdown-bestanden kunnen erbij." });
+    expect(docx).toMatchObject({ fase: "fout", reden: "Alleen PDF-, Word-, tekst- en Markdown-bestanden kunnen erbij." });
     expect(groot).toMatchObject({ fase: "fout", reden: "Het bestand is groter dan 1 MB." });
     expect(derde).toMatchObject({ fase: "fout", reden: "Hoogstens 2 documenten per gesprek." });
     await waitFor(() => expect(api.uploadDocument).toHaveBeenCalledTimes(2));

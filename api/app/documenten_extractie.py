@@ -32,7 +32,13 @@ of `{"fout": "geen_utf8" | "leeg" | "te_veel_tekst"}`. Een blok is wat de vindpl
   vallen de nadruk (`**`, `__`) en de backticks weg, en een link wordt "tekst (url)": wat in het venster staat, is wat Lex
   leest en citeert (besluit gebruiker 2 dec 2026: Markdown als platte tekst).
 
-De tekst is UTF-8 (een BOM valt weg) en wordt genormaliseerd zoals een pagina.
+- DOCX (4c-2, python-docx): een alinea (een kop als de stijl een kop of titel is, een lijstitem bij een nummering of
+  lijststijl), en een tabel als één blok met per rij de cellen met ` | ` (een samengevoegde cel één keer). Vóór het lezen
+  toetst `zip_fout` de zip: het aantal delen, de uitgepakte grootte en de verhouding per deel (zipbom), het hoofddeel, en
+  geen `DOCTYPE` of `ENTITY` in een XML-deel (XXE; python-docx parseert bovendien met `resolve_entities=False`). Een
+  fout is `{"fout": "zipbom" | "geen_docx" | "onleesbaar"}`.
+
+De tekst van TXT en Markdown is UTF-8 (een BOM valt weg); alle tekst wordt genormaliseerd zoals een pagina.
 
 `titel` is het veld *Title* uit de metadata van de PDF, genormaliseerd zoals de tekst; of hij bruikbaar is, beslist de
 api (`documenten_store.metadata_titel`).
@@ -52,7 +58,7 @@ import unicodedata
 #: Verandert de tekst die dit script oplevert, dan verandert deze versie; ze staat bij elk document.
 VERSIE = "pypdfium2-2"
 #: De versie van de bloklezer voor documenten zonder pagina's (4c); ze staat bij elk document.
-TEKSTVERSIE = "blokken-1"
+TEKSTVERSIE = "blokken-2"
 
 #: De grenzen van het proces zelf (alleen waar `resource` bestaat, dus niet op Windows).
 #: Ruim onder het geheugen van de api-container (1 GiB): een kind dat zijn grens haalt, mag de api niet meenemen.
@@ -72,7 +78,15 @@ MAX_BEELDEN = 50
 #: Zoveel blokken heeft een document zonder pagina's hoogstens.
 MAX_BLOKKEN = 20_000
 #: De soorten documenten zonder pagina's die dit script leest.
-TEKSTSOORTEN = ("txt", "md")
+TEKSTSOORTEN = ("txt", "md", "docx")
+#: De grenzen van een DOCX vóór het lezen (een zipbom: weinig bytes, veel uitgepakt): zoveel delen, zoveel uitgepakt
+#: samen, en een deel boven `ZIP_GROOT` mag niet meer dan `ZIP_VERHOUDING` keer zo groot uitpakken als het ingepakt is.
+ZIP_MAX_DELEN = 2_000
+ZIP_MAX_UITGEPAKT = 200 * 1024 * 1024
+ZIP_GROOT = 1024 * 1024
+ZIP_VERHOUDING = 100
+#: Het contenttype van het hoofddeel van een Word-document in `[Content_Types].xml`.
+DOCX_HOOFDDEEL = b"wordprocessingml.document.main+xml"
 
 
 def normaliseer(tekst: str) -> str:
@@ -285,10 +299,97 @@ def blokken_md(tekst: str) -> list[dict]:
     return lezer.uit
 
 
+def zip_fout(data: bytes) -> str | None:
+    """De reden om een DOCX niet te openen, of None: een zipbom, geen Word-document, of XML met een DTD."""
+    import io
+    import zipfile
+
+    try:
+        archief = zipfile.ZipFile(io.BytesIO(data))
+        delen = archief.infolist()
+    except (zipfile.BadZipFile, ValueError, OSError):
+        return "geen_docx"
+    if len(delen) > ZIP_MAX_DELEN or sum(d.file_size for d in delen) > ZIP_MAX_UITGEPAKT:
+        return "zipbom"
+    if any(d.file_size > ZIP_GROOT and d.file_size > ZIP_VERHOUDING * max(d.compress_size, 1) for d in delen):
+        return "zipbom"
+    namen = {d.filename for d in delen}
+    if "word/document.xml" not in namen or "[Content_Types].xml" not in namen:
+        return "geen_docx"
+    try:
+        if DOCX_HOOFDDEEL not in archief.read("[Content_Types].xml"):
+            return "geen_docx"
+        for d in delen:
+            if d.filename.endswith((".xml", ".rels")) and re.search(rb"<!(DOCTYPE|ENTITY)", archief.read(d), re.I):
+                return "onleesbaar"
+    except (zipfile.BadZipFile, ValueError, OSError, RuntimeError):
+        return "onleesbaar"
+    return None
+
+
+_KOPSTIJL = re.compile(r"^(heading|kop|title|titel)\b", re.I)
+_LIJSTSTIJL = re.compile(r"^(list|lijst)", re.I)
+
+
+def _docx_alinea(alinea) -> dict | None:
+    tekst = normaliseer(alinea.text)
+    if not tekst.strip():
+        return None
+    stijl = (alinea.style.name if alinea.style is not None else "") or ""
+    eigen = alinea._p.pPr  # noqa: SLF001 – python-docx biedt de nummering niet als eigenschap
+    genummerd = eigen is not None and eigen.numPr is not None
+    soort = "kop" if _KOPSTIJL.match(stijl) else "lijst" if genummerd or _LIJSTSTIJL.match(stijl) else "alinea"
+    return {"tekst": tekst.strip("\n"), "soort": soort}
+
+
+def _docx_tabel(tabel) -> dict | None:
+    rijen = []
+    for rij in tabel.rows:
+        cellen: list[str] = []
+        vorige = None
+        for cel in rij.cells:
+            if cel._tc is vorige:  # noqa: SLF001 – een samengevoegde cel staat één keer in de rij
+                continue
+            vorige = cel._tc  # noqa: SLF001
+            cellen.append(" ".join(normaliseer(cel.text).split()))
+        if any(cellen):
+            rijen.append(" | ".join(cellen))
+    return {"tekst": "\n".join(rijen), "soort": "tabel"} if rijen else None
+
+
+def blokken_docx(data: bytes) -> tuple[list[dict], str | None]:
+    """De blokken van een DOCX in documentvolgorde (alinea's en tabellen), en de titel uit de eigenschappen."""
+    import io
+
+    import docx
+    from docx.table import Table
+    from docx.text.paragraph import Paragraph
+
+    document = docx.Document(io.BytesIO(data))
+    uit: list[dict] = []
+    for kind in document.element.body.iterchildren():
+        naam = kind.tag.rsplit("}", 1)[-1]
+        blok = (_docx_alinea(Paragraph(kind, document)) if naam == "p" else
+                _docx_tabel(Table(kind, document)) if naam == "tbl" else None)
+        if blok:
+            uit.append(blok)
+    titel = normaliseer(document.core_properties.title or "").strip() or None
+    return uit, titel
+
+
 def extraheer_tekst(data: bytes, soort: str) -> dict:
-    """De blokken van een tekstbestand, of de reden waarom niet."""
+    """De blokken van een tekstbestand of DOCX, of de reden waarom niet."""
     if soort not in TEKSTSOORTEN:
         return {"fout": "onleesbaar"}
+    if soort == "docx":
+        if fout := zip_fout(data):
+            return {"fout": fout}
+        blokken, titel = blokken_docx(data)
+        if not blokken:
+            return {"fout": "leeg"}
+        if len(blokken) > MAX_BLOKKEN or sum(len(b["tekst"]) for b in blokken) > MAX_TEKENS_TOTAAL:
+            return {"fout": "te_veel_tekst"}
+        return {"blokken": blokken, "titel": titel[:MAX_TITEL] if titel else None}
     try:
         tekst = data.decode("utf-8-sig")
     except UnicodeDecodeError:

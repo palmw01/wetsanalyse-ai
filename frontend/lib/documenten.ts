@@ -261,12 +261,15 @@ export function isPdf(bestand: { name: string; type: string }): boolean {
   return bestand.type === PDF || (!bestand.type && /\.pdf$/i.test(bestand.name));
 }
 
-/** Wat Lex leest (api `documenten_store.SOORTEN`): PDF, en tekst en Markdown (4c). */
-export const BESTANDSTYPEN = "application/pdf,.pdf,text/plain,.txt,text/markdown,.md,.markdown";
-const SOORTEN_TEKST = "PDF-, tekst- en Markdown-bestanden";
+const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
-/** Een tekst- of Markdownbestand op de extensie: een browser stuurt bij `.md` vaak geen of een algemeen type. */
+/** Wat Lex leest (api `documenten_store.SOORTEN`): PDF, en Word, tekst en Markdown in blokken (4c). */
+export const BESTANDSTYPEN = `application/pdf,.pdf,${DOCX},.docx,text/plain,.txt,text/markdown,.md,.markdown`;
+const SOORTEN_TEKST = "PDF-, Word-, tekst- en Markdown-bestanden";
+
+/** Een Word-, tekst- of Markdownbestand op de extensie: een browser stuurt bij `.md` vaak geen of een algemeen type. */
 export function isTekstbestand(bestand: { name: string; type: string }): boolean {
+  if (/\.docx$/i.test(bestand.name)) return ["", DOCX, "application/octet-stream", "application/zip"].includes(bestand.type);
   return /\.(txt|md|markdown)$/i.test(bestand.name)
     && ["", "text/plain", "text/markdown", "text/x-markdown", "application/octet-stream"].includes(bestand.type);
 }
