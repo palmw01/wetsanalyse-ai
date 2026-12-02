@@ -467,9 +467,11 @@ meet, vergeleken met de doelbranch:
 - **ruff** met de regels uit `ruff.toml`: fouten (pyflakes), bugrisico's (bugbear), beveiligingsrisico's (bandit) en
   complexiteit (mccabe), voor alle Python in de repo; geen stijlregels;
 - **testdekking** van api en graph-qa (`pytest-cov` in de shards, `[tool.coverage.run]` in hun `pyproject.toml`) en van
-  de frontend (vitest met `--coverage`), alleen voor de suites die de PR draaide; de browserregressie telt niet mee.
+  de frontend (vitest met `--coverage`), alleen voor de suites die de PR draaide; de browserregressie telt niet mee;
+- **typefouten** van api en graph-qa: de job `typecheck` draait **mypy** op de PR en op de basis, met de instellingen uit
+  `[tool.mypy]` in hun `pyproject.toml` (de gewone modus, zonder tests en gegenereerde bestanden).
 
-**Wat nieuw is in je eigen wijziging, ruim je op**: de ruff-bevindingen onder *Nieuw in deze wijziging*, en de regels
+**Wat nieuw is in je eigen wijziging, ruim je op**: de ruff-bevindingen en typefouten onder *Nieuw in deze wijziging*, en de regels
 onder *Gewijzigde regels zonder test* krijgen een test (of een reden waarom niet). De bestaande schuld staat er ter
 informatie bij; die pak je alleen op als dat de taak is. Het rapport staat in de samenvatting van de run en als artefact
 `kwaliteitsrapport` (`kwaliteit.md` en `kwaliteit.json`):
@@ -485,7 +487,8 @@ de quality gate, en `poort` wacht op `sonar`. Op een push naar master draait de 
 `docs/architectuur/plan-sonarqube.md`; `tests/poort/test_sonar.py` bewaakt de koppeling.
 
 Lokaal hetzelfde rapport, vóór je pusht: `uv run scripts/kwaliteit.py` (dekking alleen als je die lokaal mat; zie de
-docstring van het script).
+docstring van het script). Typefouten lokaal: `cd api && uv run --with mypy==2.4.1 mypy` (idem in `tools/graph-qa`). Ze zijn
+alleen een rapport: Sonar leest ze niet, dus ze tellen niet in de quality gate (besluit 2 dec 2026).
 
 ### Infra
 

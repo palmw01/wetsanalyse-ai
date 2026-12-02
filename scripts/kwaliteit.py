@@ -4,14 +4,16 @@
 # ///
 """Het kwaliteitsrapport: statische analyse en testdekking van een wijziging, als rapport en niet als poort.
 
-Meet drie dingen en zet ze naast de basis (in de poort: de doelbranch van de PR):
+Meet vier dingen en zet ze naast de basis (in de poort: de doelbranch van de PR):
 
 - **ruff** met de regels uit `ruff.toml`: echte fouten, bugrisico's, beveiligingsrisico's en complexiteit (Python);
 - **complexiteit**: de functies boven de grens van mccabe (`C901` uit dezelfde ruff-run, de grens uit `ruff.toml`);
-- **testdekking**: per onderdeel het totaal, en per gewijzigd bestand welke gewijzigde regels geen test raakt.
+- **testdekking**: per onderdeel het totaal, en per gewijzigd bestand welke gewijzigde regels geen test raakt;
+- **typefouten** (mypy) van api en graph-qa: de job `typecheck` draait mypy op de PR en op de basis, met de omgeving van
+  het onderdeel (`dekking/<onderdeel>/mypy.txt` en `mypy-basis.txt`); dit script vergelijkt ze. Alleen met `--dekking`.
 
 Het rapport houdt niets tegen. Het is bedoeld om op te pakken: wat in deze wijziging **nieuw** is (een ruff-bevinding die
-er in de basis niet was, een gewijzigde regel zonder test) ruimt de auteur van de PR op, mens of agent. De bestaande
+er in de basis niet was, een nieuwe typefout, een gewijzigde regel zonder test) ruimt de auteur van de PR op, mens of agent. De bestaande
 schuld staat er ter informatie bij.
 
 Gebruik, vanuit de projectroot (uv leest de versies van ruff en coverage uit de kop van dit script):
@@ -25,7 +27,8 @@ Gebruik, vanuit de projectroot (uv leest de versies van ruff en coverage uit de 
     --uit MAP       schrijft `kwaliteit.md` en `kwaliteit.json` (standaard: alleen de Markdown naar stdout)
 
 Lokaal dekking meten: `cd api && uv run --with pytest-cov pytest --cov --cov-report=` (idem in `tools/graph-qa`), en
-`cd frontend && npx vitest run --coverage`.
+`cd frontend && npx vitest run --coverage`. Lokaal typecheck: `cd api && uv run --with mypy==2.4.1 mypy` (idem in
+`tools/graph-qa`; de instellingen staan in `[tool.mypy]` van hun `pyproject.toml`).
 """
 from __future__ import annotations
 
@@ -182,6 +185,37 @@ def nieuwe_bevindingen(nu: list[dict], basis: list[dict], gewijzigd: dict[str, s
     return sorted(uit, key=lambda b: (b["bestand"], b["regel"], b["code"]))
 
 
+#: Een fout van mypy zonder `--pretty`: `pad:regel:kolom: error: melding  [code]` (de kolom met `show_column_numbers`).
+MYPY_REGEL = re.compile(r"^(?P<bestand>[^:\n]+):(?P<regel>\d+):(?:(?P<kolom>\d+):)? error: (?P<melding>.*?)"
+                        r"(?:  \[(?P<code>[\w-]+)\])?$")
+
+
+def lees_mypy(tekst: str, map_: str) -> list[dict]:
+    """De fouten uit de uitvoer van mypy (geen notities), met paden vanaf de projectroot. mypy draait vanuit de map van
+    het onderdeel, dus zijn paden zijn relatief aan `map_`."""
+    uit = []
+    for regel in tekst.splitlines():
+        if m := MYPY_REGEL.match(regel.rstrip()):
+            uit.append({"bestand": f"{map_}/{m['bestand']}", "regel": int(m["regel"]), "kolom": int(m["kolom"] or 1),
+                        "code": m["code"] or "mypy", "melding": m["melding"]})
+    return sorted(uit, key=lambda b: (b["bestand"], b["regel"], b["code"]))
+
+
+def typecheck(dekking: Path, gewijzigd: dict[str, set[int]]) -> dict:
+    """Per onderdeel de typefouten van de PR naast die van de basis (de uitvoer van de job `typecheck`)."""
+    uit = {}
+    for naam, map_ in PYTHON_DEKKING.items():
+        nu_pad, basis_pad = dekking / naam / "mypy.txt", dekking / naam / "mypy-basis.txt"
+        if not nu_pad.is_file():
+            continue
+        nu = lees_mypy(nu_pad.read_text(encoding="utf-8"), map_)
+        oud = lees_mypy(basis_pad.read_text(encoding="utf-8"), map_) if basis_pad.is_file() else None
+        uit[naam] = {"totaal": len(nu), "totaal_basis": None if oud is None else len(oud),
+                     "nieuw": [] if oud is None else nieuwe_bevindingen(nu, oud, gewijzigd),
+                     "in_gewijzigde_bestanden": [b for b in nu if b["bestand"] in gewijzigd]}
+    return uit
+
+
 def complexiteit(bevindingen: list[dict]) -> list[dict]:
     """De `C901`-bevindingen als (bestand, regel, functie, complexiteit), de complexste eerst."""
     uit = []
@@ -299,6 +333,7 @@ def meet(basis: str, dekking: Path | None) -> dict:
         "in_gewijzigde_bestanden": [c for c in complex_nu if c["bestand"] in gewijzigd],
     }
 
+    rapport["typecheck"] = typecheck(dekking, gewijzigd) if dekking is not None else {}
     rapport["dekking"] = {}
     for naam, map_ in PYTHON_DEKKING.items():
         try:
@@ -348,6 +383,9 @@ def markdown(rapport: dict) -> str:
           _rij("ruff-bevindingen", ruff["totaal"], ruff["totaal_basis"]),
           f"| nieuw in deze wijziging | {len(ruff['nieuw'])} | | |",
           _rij(f"functies met complexiteit > {cx['grens']}", cx["aantal"], cx["aantal_basis"])]
+    for naam, tc in rapport.get("typecheck", {}).items():
+        r.append(_rij(f"typefouten {naam} (mypy)", tc["totaal"], tc["totaal_basis"]))
+        r.append(f"| nieuwe typefouten {naam} | {len(tc['nieuw'])} | | |")
     for naam, d in rapport["dekking"].items():
         r.append(f"| testdekking {naam} | {d['procent']}% ({d['gedekt']}/{d['regels']} {d.get('eenheid', 'regels')}) | | |")
     niet_gemeten = [n for n in DEKKING_ONDERDELEN if n not in rapport["dekking"]]
@@ -358,6 +396,11 @@ def markdown(rapport: dict) -> str:
     if ruff["nieuw"]:
         r += ["### Nieuw in deze wijziging (ruff)", ""]
         r += _afkappen([f"- `{b['bestand']}:{b['regel']}` **{b['code']}** {b['melding']}" for b in ruff["nieuw"]]) + [""]
+
+    nieuw_type = [b for tc in rapport.get("typecheck", {}).values() for b in tc["nieuw"]]
+    if nieuw_type:
+        r += ["### Nieuw in deze wijziging (mypy)", ""]
+        r += _afkappen([f"- `{b['bestand']}:{b['regel']}` **{b['code']}** {b['melding']}" for b in nieuw_type]) + [""]
 
     zonder_test = [w for d in rapport["dekking"].values() for w in d["gewijzigd_zonder_test"] if w["ongedekt"]]
     if zonder_test:

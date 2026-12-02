@@ -254,6 +254,9 @@ def meting(tmp_path, monkeypatch):
     (dekking / "frontend" / "lcov.info").write_text("SF:lib/a.ts\nend_of_record\n", encoding="utf-8")
     (dekking / "frontend" / "eslint.json").write_text("[]", encoding="utf-8")
     (dekking / "trivy.sarif").write_text("{}", encoding="utf-8")
+    (dekking / "api" / "mypy.txt").write_text(  # de typecheck staat in hetzelfde artefact, maar gaat niet naar Sonar
+        'app/a.py:3:5: error: Incompatible return value type (got "str", expected "int")  [return-value]\n',
+        encoding="utf-8")
     aanroepen = []
 
     def python(*args, cwd):
@@ -315,3 +318,11 @@ def test_zonder_meting_geen_rapport_en_geen_argument(tmp_path):
     assert sonar_dekking.junit_rapporten("api", "api", tmp_path, tmp_path) == []
     assert sonar_dekking.junit_samenvoegen(tmp_path) is None
     assert sonar_dekking.scannerargumenten(tmp_path) == []
+
+
+def test_mypy_is_alleen_een_rapport_en_telt_niet_in_de_gate():
+    """Besluit gebruiker 2 dec 2026 (review van PR #2026): de typefouten staan in het kwaliteitsrapport, niet in Sonar.
+    Anders maakt een bestaande typefout op een gewijzigde regel de verplichte quality gate rood."""
+    assert not any("mypy" in e for e in sonar_dekking.EIGENSCHAPPEN)
+    assert "mypy" not in JOB and "typecheck" not in JOB
+    assert "mypy" not in PROPERTIES
