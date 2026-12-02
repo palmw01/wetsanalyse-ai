@@ -47,8 +47,9 @@ BIJLAGE = {"id": DOC, "titel": "Beleidsnotitie uitstel", "bestandsnaam": "notiti
 class FakeDocumenten:
     """De `DocumentPort` zonder api: de bijlagen van één gesprek en hun pagina's."""
 
-    def __init__(self, bijlagen=(BIJLAGE,), paginas=None, treffers=None, al_gelezen: int = 0):
+    def __init__(self, bijlagen=(BIJLAGE,), paginas=None, treffers=None, al_gelezen: int = 0, beelden=None):
         self._bijlagen = list(bijlagen)
+        self._beelden = beelden or {}
         self._paginas = paginas if paginas is not None else {DOC: {1: P1, 2: P2}}
         self._treffers = treffers
         self.al_gelezen = al_gelezen
@@ -62,7 +63,8 @@ class FakeDocumenten:
         self.verzoeken.append(("paginas", (document_id, van, tot)))
         p = self._paginas.get(document_id, {})
         return {"status": "ok", "document": {"id": document_id},
-                "paginas": [{"nummer": n, "tekst": p[n], "teksthash": f"h{n}", "masker": []}
+                "paginas": [{"nummer": n, "tekst": p[n], "teksthash": f"h{n}", "masker": [],
+                             **self._beelden.get(n, {})}
                             for n in range(van, tot + 1) if n in p]}
 
     def zoek(self, vraag: str, documenten: list[str], limiet: int) -> dict[str, Any]:
@@ -261,6 +263,35 @@ def test_zonder_de_proefvlag_bestaan_de_tools_niet_voor_het_model() -> None:
     # De schema's zeggen wat er terugkomt (`test_toolverdeling`), en ze zijn niet strict.
     for s in anthropic_schemas(only=DOCUMENT_TOOL_NAMEN):
         assert "GEEFT TERUG" in s["description"]
+
+
+def test_afbeeldingen_in_een_document_noemt_lex_en_vult_hij_niet_aan() -> None:
+    """Verzoek gebruiker 2 dec 2026: op acceptatie zei Lex over een gescande bijlage op p. 2 dat ze "niet is opgenomen".
+    De lijst, het lezen, het zoeken en de context van de beurt noemen nu de pagina's met een afbeelding."""
+    from agent.documenten import beurtcontext_blok, bijlagen_van
+
+    beelden = {"met_beeld": [1, 2], "alleen_beeld": [2]}
+    bijlage = {**BIJLAGE, "beelden": beelden}
+    port = FakeDocumenten(bijlagen=(bijlage,), beelden={
+        1: {"beelden": [{"vak": [0.1, 0.3, 0.9, 0.45], "px": [1400, 420]}], "alleen_beeld": False},
+        2: {"beelden": [{"vak": [0.1, 0.1, 0.9, 0.9], "px": [1240, 1754]}], "alleen_beeld": True}})
+    lijst = json.loads(dt.dispatch_document(dt.LIJST, {}, port))
+    assert lijst["resultaten"][0]["afbeeldingen"] == "afbeeldingen op p. 1 en 2, p. 2 is alleen beeld"
+    assert dt.BEELD in lijst["toelichting"]
+    gelezen = _lees(port)
+    assert [(r.get("afbeeldingen"), r.get("alleen_beeld")) for r in gelezen["resultaten"]] == [(1, None), (1, True)]
+    assert gelezen["toelichting"].startswith("Op p. 1 en 2 staan afbeeldingen; p. 2 is alleen beeld") \
+        and dt.BEELD in gelezen["toelichting"]
+    zoek = json.loads(dt.dispatch_document(dt.ZOEKEN, {"vraag": "mandaat"}, FakeDocumenten(bijlagen=(bijlage,), treffers=[])))
+    assert "In een afbeelding zoekt deze tool niet" in zoek["toelichting"]
+    blok = beurtcontext_blok(bijlagen_van(port.bijlagen()))
+    assert "afbeeldingen op p. 1 en 2, p. 2 is alleen beeld" in blok and blok.rstrip().endswith(dt.BEELD)
+    # Zonder afbeelding, of onbekend (een document van vóór de extractie die ze telt), verandert er niets.
+    for zonder in ({**BIJLAGE, "beelden": {"met_beeld": [], "alleen_beeld": []}}, {**BIJLAGE, "beelden": None}, BIJLAGE):
+        assert beurtcontext_blok([zonder]) == beurtcontext_blok([BIJLAGE])
+        assert "afbeeldingen" not in json.loads(dt.dispatch_document(dt.LIJST, {}, FakeDocumenten(bijlagen=(zonder,))))["resultaten"][0]
+    assert "afbeelding" not in _lees()["toelichting"]
+    assert dt.paginas_tekst(list(range(1, 15))).endswith("12 en nog 2")
 
 
 # --- 4. de controle ------------------------------------------------------------------------------------------------

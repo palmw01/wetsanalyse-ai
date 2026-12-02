@@ -115,12 +115,16 @@ function PaginaKiezer({ nu, totaal, onKies }: { nu: number; totaal: number; onKi
 
 /** De canonieke tekst van de pagina, met de passage op de offsets. */
 function PaginaTekst({ id, pagina, start, eind }: { id: string; pagina: number; start?: number; eind?: number }) {
-  const [tekst, setTekst] = useState<{ sleutel: string; tekst: string } | null>(null);
+  const [tekst, setTekst] = useState<{ sleutel: string; tekst: string; afbeeldingen: number | null; alleenBeeld: boolean } | null>(null);
   const [fout, setFout] = useState<string | null>(null);
   const sleutel = `${id}:${pagina}`;
   useEffect(() => {
     let levend = true;
-    haalDocumentPaginas(id, pagina).then((p) => { if (levend) { setTekst({ sleutel, tekst: p[0]?.tekst ?? "" }); setFout(null); } })
+    haalDocumentPaginas(id, pagina).then((p) => {
+      if (!levend) return;
+      setTekst({ sleutel, tekst: p[0]?.tekst ?? "", afbeeldingen: p[0]?.afbeeldingen ?? null, alleenBeeld: p[0]?.alleen_beeld ?? false });
+      setFout(null);
+    })
       .catch((e) => { if (levend) setFout(foutTekst(e, "De tekst van deze pagina kon niet worden geladen.")); });
     return () => { levend = false; };
   }, [id, pagina, sleutel]);
@@ -139,6 +143,12 @@ function PaginaTekst({ id, pagina, start, eind }: { id: string; pagina: number; 
                 : tekst.tekst || "Deze pagina heeft geen tekst."}
             </p>
           )}
+      {tekst?.sleutel === sleutel && (tekst.alleenBeeld || (tekst.afbeeldingen ?? 0) > 0) && (
+        <p className="mt-1 text-xs text-muted" data-pagina-beelden>
+          {tekst.alleenBeeld ? "Deze pagina is een afbeelding" : `Op deze pagina ${tekst.afbeeldingen === 1 ? "staat een afbeelding" : `staan ${tekst.afbeeldingen} afbeeldingen`}`}
+          . Lex leest alleen de tekst hierboven: wat in een afbeelding staat, ziet hij niet.
+        </p>
+      )}
       {start !== undefined && tekst?.sleutel === sleutel && !delen && (
         <p className="mt-1 text-xs text-muted">De aangehaalde passage valt buiten de tekst van deze pagina.</p>
       )}

@@ -6,10 +6,16 @@ JSON-object van stdout. Het proces zet zelf een geheugen- en CPU-grens (Linux), 
 
 Bewust zonder imports uit `app`: alleen de standaardbibliotheek en `pypdfium2` (BSD-3/Apache-2.0). Het resultaat:
 
-    {"paginas": ["tekst van p. 1", …], "versleuteld": false, "titel": "…" | null}
+    {"paginas": ["tekst van p. 1", …], "beelden": [[{"vak": [x0, y0, x1, y1], "px": [b, h]}, …], …],
+     "versleuteld": false, "titel": "…" | null}
     of {"fout": "versleuteld" | "onleesbaar" | "te_veel_tekst"} of {"fout": "te_veel_paginas", "paginas": <aantal>}
 
 Het eerste argument is het maximum aantal pagina's: een document met meer wordt geweigerd vóór er tekst wordt gelezen.
+
+`beelden` zegt per pagina welke afbeeldingen erop staan (het vak als deel van de pagina, van linksboven, en de maat in
+pixels), zodat Lex weet dat er iets op de pagina staat wat de tekstlaag niet draagt. Een kleine afbeelding (een logo, een
+opsommingsteken) telt niet (`MIN_DEEL`, `MIN_PX`), en per pagina hoogstens `MAX_BEELDEN`. Een fout bij het lezen van de
+afbeeldingen maakt de pagina niet onleesbaar: dan staat er `null` (onbekend).
 
 `titel` is het veld *Title* uit de metadata van de PDF, genormaliseerd zoals de tekst; of hij bruikbaar is, beslist de
 api (`documenten_store.metadata_titel`).
@@ -26,7 +32,7 @@ import sys
 import unicodedata
 
 #: Verandert de tekst die dit script oplevert, dan verandert deze versie; ze staat bij elk document.
-VERSIE = "pypdfium2-1"
+VERSIE = "pypdfium2-2"
 
 #: De grenzen van het proces zelf (alleen waar `resource` bestaat, dus niet op Windows).
 #: Ruim onder het geheugen van de api-container (1 GiB): een kind dat zijn grens haalt, mag de api niet meenemen.
@@ -37,6 +43,12 @@ CPU_SECONDEN = 120
 MAX_TEKENS_TOTAAL = 4_000_000
 #: De titel uit de metadata is hoogstens zo lang (zoals een titel bij de upload).
 MAX_TITEL = 300
+#: Een afbeelding telt pas als ze zoveel van de pagina beslaat (een logo of opsommingsteken telt niet) …
+MIN_DEEL = 0.01
+#: … en minstens zo groot is in pixels (langste zijde).
+MIN_PX = 32
+#: Zoveel afbeeldingen per pagina hoogstens.
+MAX_BEELDEN = 50
 
 
 def normaliseer(tekst: str) -> str:
@@ -65,12 +77,13 @@ def extraheer(data: bytes, max_paginas: int | None = None) -> dict:
             return {"fout": "versleuteld"}
         if max_paginas is not None and len(pdf) > max_paginas:
             return {"fout": "te_veel_paginas", "paginas": len(pdf)}
-        paginas, tekens = [], 0
+        paginas, beelden, tekens = [], [], 0
         for i in range(len(pdf)):
             pagina = pdf[i]
             tekstpagina = pagina.get_textpage()
             try:
                 tekst = normaliseer(tekstpagina.get_text_range())
+                beelden.append(_beelden(pagina))
             finally:
                 tekstpagina.close()
                 pagina.close()
@@ -78,9 +91,34 @@ def extraheer(data: bytes, max_paginas: int | None = None) -> dict:
             if tekens > MAX_TEKENS_TOTAAL:
                 return {"fout": "te_veel_tekst"}
             paginas.append(tekst)
-        return {"paginas": paginas, "versleuteld": False, "titel": _titel(pdf)}
+        return {"paginas": paginas, "beelden": beelden, "versleuteld": False, "titel": _titel(pdf)}
     finally:
         pdf.close()
+
+
+def _beelden(pagina) -> list[dict] | None:
+    """De afbeeldingen op een pagina die iets dragen: het vak als deel van de pagina (x0, y0, x1, y1, van linksboven,
+    afgerond op drie decimalen) en de maat in pixels. Ook binnen een formulier-XObject. None als het lezen faalt."""
+    try:
+        import pypdfium2.raw as pdfium_c
+
+        breedte, hoogte = pagina.get_size()
+        if breedte <= 0 or hoogte <= 0:
+            return []
+        uit = []
+        for obj in pagina.get_objects(filter=(pdfium_c.FPDF_PAGEOBJ_IMAGE,), max_depth=5):
+            links, onder, rechts, boven = obj.get_bounds()
+            vak = [max(0.0, min(1.0, links / breedte)), max(0.0, min(1.0, 1 - boven / hoogte)),
+                   max(0.0, min(1.0, rechts / breedte)), max(0.0, min(1.0, 1 - onder / hoogte))]
+            px = [int(v) for v in obj.get_px_size()]
+            if (vak[2] - vak[0]) * (vak[3] - vak[1]) < MIN_DEEL or max(px) < MIN_PX:
+                continue
+            uit.append({"vak": [round(v, 3) for v in vak], "px": px})
+            if len(uit) >= MAX_BEELDEN:
+                break
+        return uit
+    except Exception:  # noqa: BLE001 – de afbeeldingen zijn een signaal, geen voorwaarde
+        return None
 
 
 def _titel(pdf) -> str | None:

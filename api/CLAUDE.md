@@ -1599,6 +1599,12 @@ de vlag geven alle routes 404 en draait de bewaartaak niet, behalve `GET /v1/doc
   surrogaten, NFC); verander je dat, verhoog dan `VERSIE`, want die staat bij elk document. Kop- en voetregels worden
   gemaskeerd (`masker`), niet weggeknipt: offsets in codepoints blijven kloppen. Chunks (`chunks`, ±1600 tekens, op een
   alinea- of regelgrens) liggen buiten het masker en dragen geen eigen tekst.
+- **Afbeeldingen worden gesignaleerd, niet gelezen** (2 dec 2026): de extractie geeft per pagina de afbeeldingen met vak en
+  pixelmaat (`_beelden`; een logo telt niet), de store bewaart ze per pagina (`document_paginas.beelden`) en per document
+  de pagina's met een afbeelding en die alleen beeld zijn (`documenten.beelden`, `beeldstand`, `alleen_beeld`: minstens
+  `ALLEEN_BEELD_DEKKING` beeld en buiten het masker minder dan `MAX_TEKENS_BIJ_BEELD` tekens). `null` = onbekend (een
+  document van vóór `pypdfium2-2`). De pagina's-route geeft per pagina `beelden` en `alleen_beeld`. De scantoets
+  verandert er niet door.
 - **Fulltext** (`zoek`): op Postgres `websearch_to_tsquery` in `dutch` en `simple` tegen `tsv` (GIN, alleen op Postgres
   via `ddl_if`), gerangschikt met `ts_rank_cd`; de tekst van een treffer is `substr` van de paginatekst. Op SQLite (de
   tests) telt `_zoek_python` de termen. Een treffer draagt `vindplaats` `doc:<id>:p<n>` met `start`/`eind`. `pg_trgm`

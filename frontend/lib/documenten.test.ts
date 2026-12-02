@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  beeldMelding, parseBeelden, paginasTekst,
   BELEID_SLEUTELS, DOCUMENTEN_UIT, beleidWijziging, docVindplaats, docVindplaatsenIn, documentTitel, markeerDocumentVindplaatsen, plekInTekst, documentBestandUrl, documentPlek, faseToon, grootteTekst,
   isDocumentBron, isPdf, loopt, markeerDelen, parseDocVindplaats, parseDocument, parseDocumentAudit, parseDocumentBeheer,
   parseDocumentInstellingen, parseDocumentStand, parseDocumenten, passageInStukken, plekLabel, toetsBestand, uploadFoutTekst,
@@ -60,6 +61,22 @@ describe("de stand en de documenten uit de api", () => {
     expect(parseDocumentInstellingen({ beleid: BELEID, standaard: BELEID, maximum: { ...BELEID, max_mb: 50 } })?.maximum?.max_mb).toBe(50);
     expect(parseDocumentInstellingen({ beleid: {} })).toBeNull();
     expect(parseDocumentInstellingen(7)).toBeNull();
+  });
+});
+
+describe("afbeeldingen in een document", () => {
+  it("leest de beeldstand en zegt wat Lex niet ziet", () => {
+    expect(parseDocument({ id: "d", status: "klaar", beelden: { met_beeld: [1, 2, "x"], alleen_beeld: [2] } })?.beelden)
+      .toEqual({ met_beeld: [1, 2], alleen_beeld: [2] });
+    expect(parseDocument({ id: "d", status: "klaar" })?.beelden).toBeNull();
+    expect(parseBeelden("nee")).toBeNull();
+    expect(paginasTekst([2])).toBe("p. 2");
+    expect(paginasTekst([1, 2, 5])).toBe("p. 1, 2 en 5");
+    expect(beeldMelding({ met_beeld: [1, 2], alleen_beeld: [2] }))
+      .toBe("P. 2 is alleen beeld; op p. 1 staat een afbeelding. Lex leest alleen de tekst: wat in een afbeelding staat, ziet hij niet.");
+    expect(beeldMelding({ met_beeld: [3, 4], alleen_beeld: [] })).toMatch(/^Op p. 3 en 4 staan afbeeldingen\./);
+    expect(beeldMelding({ met_beeld: [], alleen_beeld: [] })).toBeNull();
+    expect(beeldMelding(null)).toBeNull();
   });
 });
 

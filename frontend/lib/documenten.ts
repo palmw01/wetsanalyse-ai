@@ -30,10 +30,45 @@ export interface EigenDocument {
   verloopt_op: string | null;
   verwijderd_op: string | null;
   verwijderd_door: string | null;
+  /** De pagina's met een afbeelding en die alleen beeld zijn; null = onbekend (een document van vóór die telling). */
+  beelden: DocumentBeelden | null;
   /** De gesprekken waaraan het hangt (ids). */
   gesprekken: string[];
   /** Een upload die een bestaand document trof (200 in plaats van 202). */
   bestond?: boolean;
+}
+
+/** Welke pagina's een afbeelding dragen (api `documenten_store.beeldstand`). De tekstlaag draagt hun inhoud niet. */
+export interface DocumentBeelden {
+  met_beeld: number[];
+  alleen_beeld: number[];
+}
+
+function paginaLijst(x: unknown): number[] {
+  return Array.isArray(x) ? x.filter((n): n is number => Number.isInteger(n) && n > 0) : [];
+}
+
+export function parseBeelden(x: unknown): DocumentBeelden | null {
+  if (!isRecord(x)) return null;
+  return { met_beeld: paginaLijst(x.met_beeld), alleen_beeld: paginaLijst(x.alleen_beeld) };
+}
+
+/** "p. 2" of "p. 1, 2 en 5". */
+export function paginasTekst(nummers: readonly number[]): string {
+  return "p. " + (nummers.length === 1 ? String(nummers[0]) : `${nummers.slice(0, -1).join(", ")} en ${nummers[nummers.length - 1]}`);
+}
+
+/** Wat de jurist over de afbeeldingen in een document moet weten, of null: Lex leest alleen de tekst. */
+export function beeldMelding(b: DocumentBeelden | null): string | null {
+  if (!b?.met_beeld.length) return null;
+  const alleen = b.alleen_beeld;
+  const rest = b.met_beeld.filter((n) => !alleen.includes(n));
+  const delen = [
+    alleen.length ? `${paginasTekst(alleen)} ${alleen.length === 1 ? "is" : "zijn"} alleen beeld` : "",
+    rest.length ? `op ${paginasTekst(rest)} ${rest.length === 1 ? "staat een afbeelding" : "staan afbeeldingen"}` : "",
+  ].filter(Boolean);
+  const zin = delen.join("; ");
+  return `${zin[0].toUpperCase()}${zin.slice(1)}. Lex leest alleen de tekst: wat in een afbeelding staat, ziet hij niet.`;
 }
 
 /** De limieten en de bewaartermijn (D6, D8), zoals de beheerder ze zette. */
@@ -96,6 +131,7 @@ export function parseDocument(x: unknown): EigenDocument | null {
     grootte: getal(x.grootte) ?? 0, paginas: getal(x.paginas), tokens_geschat: getal(x.tokens_geschat), status,
     weigerreden: ofNull(x.weigerreden), geupload_op: ofNull(x.geupload_op), laatst_gebruikt_op: ofNull(x.laatst_gebruikt_op),
     verloopt_op: ofNull(x.verloopt_op), verwijderd_op: ofNull(x.verwijderd_op), verwijderd_door: ofNull(x.verwijderd_door),
+    beelden: parseBeelden(x.beelden),
     gesprekken: Array.isArray(x.gesprekken) ? x.gesprekken.filter((g): g is string => typeof g === "string") : [],
     ...(x.bestond === true ? { bestond: true } : {}),
   };

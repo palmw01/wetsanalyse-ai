@@ -42,6 +42,28 @@ def maak_pdf(paginas: list[str], *, encrypt=None, kop: str | None = None, voet: 
     return buf.getvalue()
 
 
+def pdf_met_beelden() -> bytes:
+    """Pagina 1: tekst met een tabel als afbeelding en een logo (te klein om te tellen). Pagina 2: alleen een gescande
+    bijlage, met een kopregel die het masker bij twee pagina's niet vindt. Pagina 3: alleen tekst."""
+    from PIL import Image
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen import canvas
+
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf)  # A4: 595 x 842
+    c.drawString(72, 800, "Tabel 1 geeft de verzuimboetes per soort verzuim, bij een eerste en een herhaald verzuim.")
+    c.drawImage(ImageReader(Image.new("RGB", (1400, 420), "white")), 72, 500, width=450, height=135)
+    c.drawImage(ImageReader(Image.new("RGB", (16, 16), "black")), 500, 800, width=12, height=12)
+    c.showPage()
+    c.drawString(72, 815, "Handreiking verzuimboetes - TESTDOCUMENT, fictief")
+    c.drawImage(ImageReader(Image.new("RGB", (1240, 1754), "white")), 57, 82, width=482, height=682)
+    c.showPage()
+    c.drawString(72, 800, "Bijlage B bevat geen afbeelding, alleen deze tekst over het mandaat van de teamleider.")
+    c.showPage()
+    c.save()
+    return buf.getvalue()
+
+
 def lege_pdf(aantal: int = 2) -> bytes:
     """Een 'scan': pagina's zonder tekstlaag, alleen een vlak."""
     from reportlab.pdfgen import canvas
@@ -139,7 +161,8 @@ async def test_een_pdf_met_tekst_wordt_verwerkt_tot_paginas_met_hash(client):
     doc = await klaar(client)
     assert doc["status"] == "klaar", doc
     assert (doc["paginas"], doc["titel"], doc["bestandsnaam"], doc["eigenaar"]) == (2, "memo", "memo.pdf", "gebruiker-b")
-    assert doc["virusscan"] == "overgeslagen" and doc["extractor_versie"] == "pypdfium2-1"
+    assert doc["virusscan"] == "overgeslagen" and doc["extractor_versie"] == "pypdfium2-2"
+    assert doc["beelden"] == {"met_beeld": [], "alleen_beeld": []}
     assert doc["tokens_geschat"] > 10 and doc["in_gebruik"] == 0
     from datetime import datetime
     dagen = (datetime.fromisoformat(doc["verloopt_op"]) - datetime.fromisoformat(doc["laatst_gebruikt_op"])).days
@@ -155,6 +178,65 @@ async def test_een_pdf_met_tekst_wordt_verwerkt_tot_paginas_met_hash(client):
     assert (await client.get(f"/v1/documenten/{doc['id']}/paginas?van=2&tot=1", headers=B)).status_code == 422
     assert await tel("document_chunks", document_id=doc["id"]) >= 2
     assert [a["actie"] for a in await audit_rijen()] == ["geupload", "verwerkt"]
+
+
+async def test_afbeeldingen_per_pagina_en_een_pagina_die_alleen_beeld_is(client):
+    """Afbeeldingen in een PDF (verzoek gebruiker 2 dec 2026): de tekstlaag draagt hun inhoud niet, dus Lex en de werkplek
+    moeten weten dat ze er zijn. Een logo telt niet; een gescande bijlage is een pagina met alleen beeld."""
+    doc = await klaar(client, pdf_met_beelden(), naam="handreiking.pdf")
+    assert doc["status"] == "klaar", doc
+    assert doc["beelden"] == {"met_beeld": [1, 2], "alleen_beeld": [2]}
+    paginas = (await client.get(f"/v1/documenten/{doc['id']}/paginas", headers=B)).json()["paginas"]
+    assert [len(p["beelden"]) for p in paginas] == [1, 1, 0]
+    assert [p["alleen_beeld"] for p in paginas] == [False, True, False]
+    x0, y0, x1, y1 = paginas[0]["beelden"][0]["vak"]
+    assert (round(x0, 2), round(x1, 2), paginas[0]["beelden"][0]["px"]) == (0.12, 0.88, [1400, 420]) and y0 < y1
+
+
+def test_het_masker_overleeft_een_pagina_met_een_regel():
+    """Een titelblad of bijna lege pagina in een document van drie of meer pagina's liet `masker` vallen op de tweede regel
+    (IndexError), en de verwerking weigerde het hele document als mislukt (gevonden 2 dec 2026)."""
+    from app.documenten_store import masker
+
+    paginas = ["Titelblad"] + [f"Kop\ninhoud\nmeer\nnog meer\nVersie 2026 · pagina {i}" for i in (2, 3, 4)]
+    uit = masker(paginas)
+    assert uit[0] == [] and all(len(spans) == 2 for spans in uit[1:])
+
+
+def test_de_extractie_telt_de_afbeeldingen_in_het_proces_zelf():
+    """Dezelfde telling als in het subproces, hier in het proces zodat de dekking haar ziet; een fout bij het lezen van
+    de afbeeldingen maakt de pagina niet onleesbaar maar onbekend (None)."""
+    from app import documenten_extractie as e
+
+    uit = e.extraheer(pdf_met_beelden())
+    assert [len(b) for b in uit["beelden"]] == [1, 1, 0]
+    assert uit["beelden"][1][0]["px"] == [1240, 1754]
+
+    class Kapot:
+        def get_size(self):
+            raise RuntimeError("stuk")
+
+    class Leeg:
+        def get_size(self):
+            return 0, 0
+
+    assert e._beelden(Kapot()) is None and e._beelden(Leeg()) == []
+
+
+def test_alleen_beeld_en_de_beeldstand():
+    from app.documenten_store import alleen_beeld, beeld_dekking, beeldstand
+
+    groot, klein = {"vak": [0.1, 0.1, 0.9, 0.9], "px": [1000, 1000]}, {"vak": [0.1, 0.1, 0.3, 0.2], "px": [200, 100]}
+    assert round(beeld_dekking([groot, groot]), 2) == 0.64  # overlap telt één keer
+    assert alleen_beeld("Kop", [], [groot]) and not alleen_beeld("Kop", [], [klein])
+    assert not alleen_beeld("woord " * 60, [], [groot])
+    # Gemaskeerde kop- en voetregels tellen niet als tekst.
+    tekst = "x" * 300
+    assert alleen_beeld(tekst, [[0, 300]], [groot]) and not alleen_beeld(tekst, [], [groot])
+    assert alleen_beeld("Kop", [], None) is None and alleen_beeld("Kop", [], []) is False
+    assert beeldstand(["a", "b"], [[], []], [[groot], []]) == {"met_beeld": [1], "alleen_beeld": [1]}
+    # Onbekend: een oude extractie, of een pagina waarvan het lezen van de afbeeldingen faalde.
+    assert beeldstand(["a"], [[]], None) is None and beeldstand(["a", "b"], [[], []], [[], None]) is None
 
 
 async def test_een_eigen_titel_en_de_lijst(client):

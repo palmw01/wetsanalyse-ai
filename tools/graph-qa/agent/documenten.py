@@ -20,7 +20,7 @@ from typing import Any
 
 from bronmodel.extern import doc_delen, externe_verwijzingen
 
-from .tools.document_tools import DOCUMENT_TOOL_NAMEN, HEEL_LEZEN_TOKENS, MAX_BIJLAGEN
+from .tools.document_tools import BEELD, DOCUMENT_TOOL_NAMEN, HEEL_LEZEN_TOKENS, MAX_BIJLAGEN, beeld_regel
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +50,8 @@ def bijlagen_van(antwoord: dict[str, Any]) -> list[dict[str, Any]]:
     """De bijlagen voor de state, uit het antwoord van `DocumentPort.bijlagen`: alleen wat de beurtcontext noemt."""
     if antwoord.get("status") != "ok":
         return []
-    return [{k: d.get(k) for k in ("id", "titel", "bestandsnaam", "paginas", "tokens_geschat", "status")}
+    return [{**{k: d.get(k) for k in ("id", "titel", "bestandsnaam", "paginas", "tokens_geschat", "status")},
+             **({"beelden": d["beelden"]} if beeld_regel(d.get("beelden")) else {})}
             for d in (antwoord.get("documenten") or [])[:MAX_BIJLAGEN] if isinstance(d, dict) and d.get("id")]
 
 
@@ -89,8 +90,12 @@ def beurtcontext_blok(bijlagen: list[dict[str, Any]] | None) -> str:
         aanpak = "lees het helemaal" if 0 < tokens <= HEEL_LEZEN_TOKENS else "zoek eerst, lees dan de pagina's rond de treffers"
         # Alleen het getal krijgt een punt als scheidingsteken: een komma in de titel blijft een komma.
         omvang = f"{tokens:,}".replace(",", ".")
-        regels.append(f"- {naam} (doc:{d.get('id')}): {d.get('paginas')} pagina's, ±{omvang} tokens; {aanpak}")
+        beeld = beeld_regel(d.get("beelden"))
+        regels.append(f"- {naam} (doc:{d.get('id')}): {d.get('paginas')} pagina's, ±{omvang} tokens"
+                      f"{'; ' + beeld if beeld else ''}; {aanpak}")
     regels.append("Lees alleen het document dat de vraag raakt, één tegelijk.")
+    if any(beeld_regel(d.get("beelden")) for d in bijlagen if d.get("status") == "klaar"):
+        regels.append(BEELD)
     return "\n".join(regels)
 
 

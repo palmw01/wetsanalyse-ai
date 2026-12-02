@@ -433,7 +433,7 @@ een lijstcommando `/documenten`.
 | **3 – frontend** | paperclip en slepen, een chip met status, *Mijn documenten*, `/documenten`, het documentpaneel (pdf.js, naar de pagina, markering op de offsets), de groep *Eigen documenten* in de bronnenlijst, de beheertab *Documenten* | vitest en browsertests (upload, weigering met reden, verwijderen met bevestiging, de bron opent op de juiste pagina); het routecontract in `tests/poort/` |
 | **4** | Docling als structuurlaag in een eigen job (koppen, tabellen, masker, inhoudsopgave in `lijst_documenten`); DOCX, TXT, MD (blokken in plaats van pagina's); virusscan (K6) als voorwaarde om de proefvlag breder te zetten; opschonen van de gesprekken bij verwijderen (D8.2) | zipbom- en XXE-tests; na verwijderen staat de documenttekst nergens meer in checkpoint, bronregister of runstore (test op de kop `[document <id>`) |
 | **5** | zelf gehoste embeddings (`multilingual-e5-large-instruct` of `bge-m3`) in pgvector `halfvec(1024)`, RRF met fulltext, contextual retrieval met Claude, reranken (`bge-reranker-v2-m3` of Claude); elke stap apart gemeten; scope `werkgebied` (K3); de kennisbank van spoor E op dit domein (scope `platform`) | de eval laat zien dat recall beter is dan alleen fulltext; anders blijft het uit |
-| **6** | het paginabeeld als hulpmiddel voor tabellen en figuren (D2, uitzondering) | alleen als de eval een tekort aantoont |
+| **6** | het paginabeeld als hulpmiddel voor tabellen en figuren (D2, uitzondering); naar voren gehaald op 2 dec 2026 (besluit gebruiker: "tabel moet wel kunnen"), na het signaleren van afbeeldingen | Lex leest een tabel of schema in een afbeelding; een waarde eruit heet afgelezen van het beeld, nooit een letterlijk citaat |
 | **Productie** | de proefvlag ook op productie | alles werkt op acceptatie (fase 1–4); virusscan aan (K6); de melding uit D8 staat erbij (K11) |
 
 **Infra.**
@@ -599,6 +599,26 @@ krijgt een plek, de passage staat zonder herladen gemarkeerd in de tekst en op h
 jaarverslag gaat zonder sjabloonpoging, en "EUR 12.345" telt als bedrag. Gevonden en opgelost: een **blokcitaat**
 (`> …`) onder de vindplaats was gegrond, maar de bron kreeg geen plek, want alleen citaten tussen aanhalingstekens
 telden (`met_documentpassages` neemt nu ook `_blockquotes` mee, `passages` vergelijkt zonder `>` en witruimte).
+
+**Afbeeldingen in een PDF (2 dec 2026, verzoek gebruiker).** Proef op acceptatie met een fictieve handreiking: een tabel
+als afbeelding, een stroomschema en een gescande bijlage die pagina 2 vult. Het document werd aangenomen, want de
+scantoets telt pagina's met tekst en de kopregel van p. 2 is tekst. Lex zag niets van de afbeeldingen. Bij de tabel zei
+hij eerlijk dat de bedragen niet leesbaar zijn, maar alleen omdat het bijschrift "Tabel 1" in de tekst staat. Over de
+bijlage zei hij dat ze "niet is opgenomen", terwijl ze als afbeelding op p. 2 staat. Besluit van de gebruiker: **eerst
+signaleren** (dit), daarna **het paginabeeld naar het model** voor tabellen en schema's (fase 6 naar voren, zie onder);
+geen OCR.
+
+- **Signaleren** (extractor `pypdfium2-2`): de extractie geeft per pagina de afbeeldingen met hun vak (deel van de
+  pagina, van linksboven) en pixelmaat; een logo of opsommingsteken telt niet (`MIN_DEEL`, `MIN_PX`). De api bewaart ze
+  per pagina (`document_paginas.beelden`) en per document welke pagina's een afbeelding dragen en welke **alleen beeld**
+  zijn (`documenten.beelden`, `beeldstand`): minstens 40% beeld en buiten kop- en voetregel minder dan 200 tekens tekst.
+  `null` is onbekend (een document van vóór deze extractie). Lex krijgt het in de beurtcontext, in `lijst_documenten`,
+  per pagina in `lees_document` en bij `zoek_in_document`, met één vaste regel (`BEELD`): de inhoud van een afbeelding
+  staat niet in de tekst; zeg dat het in een afbeelding staat, niet dat het ontbreekt, en vul het niet aan. De werkplek
+  zegt het op de chip, in het documentvenster per pagina en in *Mijn documenten*.
+- **Gevonden bij het bouwen**: `masker` viel op een document van drie of meer pagina's waarvan een pagina één regel
+  heeft (een titelblad): de tweede regel werd gelezen vóór de controle op het aantal regels, en de verwerking weigerde
+  het hele document als `mislukt`. Opgelost; de test staat bij de andere maskertests.
 
 ## Waarom niet anders
 

@@ -2194,12 +2194,21 @@ export async function haalDocument(id: string): Promise<EigenDocument> {
 }
 
 /** De canonieke tekst van pagina `van` tot en met `tot` (hoogstens 50); 409 zolang het document niet klaar is. */
-export async function haalDocumentPaginas(id: string, van: number, tot = van): Promise<{ nummer: number; tekst: string }[]> {
+export async function haalDocumentPaginas(id: string, van: number, tot = van): Promise<DocumentPagina[]> {
   const qs = new URLSearchParams({ van: String(van), tot: String(tot) });
   const uit = await json<{ paginas?: unknown }>(await fetch(`/api/documenten/${pathSegment(id)}/paginas?${qs}`, { cache: "no-store" }));
   if (!Array.isArray(uit.paginas)) throw new Error("Onverwacht antwoord over de pagina's.");
   return uit.paginas.flatMap((p) => (p && typeof p.nummer === "number" && typeof p.tekst === "string"
-    ? [{ nummer: p.nummer, tekst: p.tekst }] : []));
+    ? [{ nummer: p.nummer, tekst: p.tekst, afbeeldingen: Array.isArray(p.beelden) ? p.beelden.length : null,
+      alleen_beeld: p.alleen_beeld === true }] : []));
+}
+
+/** Eén pagina met haar tekst; `afbeeldingen` is null als het aantal onbekend is. */
+export interface DocumentPagina {
+  nummer: number;
+  tekst: string;
+  afbeeldingen: number | null;
+  alleen_beeld: boolean;
 }
 
 export async function koppelDocument(id: string, gesprekId: string): Promise<EigenDocument> {

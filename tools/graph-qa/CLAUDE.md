@@ -1282,6 +1282,11 @@ uit, alleen acceptatie; dezelfde parameter `documenten` in `main.bicep` als de a
 - **Eval**: `eval/golden_documenten.jsonl` (D01 een gemengde vraag, gelabeld; D02 een prompt injection) met de scorer
   `eval/documenten_eval.py` voor een meting op acceptatie; `tests/documenten/test_documenten_evals.py` speelt beide na met
   een gescript model en toetst wat de code tegenhoudt.
+- **Afbeeldingen** (2 dec 2026): de api zegt per pagina welke afbeeldingen erop staan en per document welke pagina's
+  alleen beeld zijn. `lijst_documenten`, `lees_document` (per pagina `afbeeldingen`, `alleen_beeld`), `zoek_in_document`
+  en het beurtcontextblok noemen ze (`beeld_regel`), met één vaste regel `BEELD`: de inhoud staat niet in de tekst; zeg
+  dat het in een afbeelding staat, niet dat het ontbreekt. Zonder afbeelding, of onbekend, is alles byte-gelijk aan
+  daarvoor. Het paginabeeld zelf naar het model is de volgende stap (ADR-019 fase 6).
 - **Nog niet** (fase 4): opschonen van gesprekken bij verwijderen (D8.2), DOCX/TXT/MD met blokken (`doc:<id>:b<n>`).
 
 ## API-laag (`api/main.py`)

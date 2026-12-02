@@ -1127,6 +1127,9 @@ documenten = Table(
     Column("verloopt_op", _DT, nullable=False),
     Column("verwijderd_op", _DT, nullable=True),
     Column("verwijderd_door", String(64), nullable=False, default=""),
+    # Welke pagina's een afbeelding dragen en welke alleen uit beeld bestaan (`documenten_store.beeldstand`);
+    # NULL bij een document van vóór extractor `pypdfium2-2` (onbekend).
+    Column("beelden", _JSON, nullable=True),
     Index("ix_documenten_eigenaar", "eigenaar", "status"),
     Index("ix_documenten_verloopt", "verloopt_op"),
     # Hetzelfde bestand van dezelfde eigenaar is één document (D5), zolang het niet geweigerd of verwijderd is.
@@ -1153,6 +1156,8 @@ document_paginas = Table(
     Column("tekst", Text, nullable=False),
     Column("teksthash", String(64), nullable=False),
     Column("masker", _JSON, nullable=False, default=list),
+    # De afbeeldingen op de pagina (`documenten_extractie._beelden`): vak en pixelmaat. NULL = onbekend.
+    Column("beelden", _JSON, nullable=True),
     PrimaryKeyConstraint("document_id", "nummer"),
 )
 
