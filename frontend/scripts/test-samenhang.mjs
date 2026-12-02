@@ -1003,5 +1003,32 @@ async function wachtGereed(page) {
   await page.close();
 }
 
+// 5. Na een uitrol (acceptatie, 2 dec 2026): het tabblad stond open, de nieuwe container heeft de chunks van de vorige
+// build niet meer. De layoutworker van de graaf faalde met "Failed to execute 'importScripts' …"; nu staat er één melding
+// "Lex is bijgewerkt" met *Herladen* (`lib/nieuweBuild.ts`), en geen tekst van de browser.
+{
+  bijgewerkt = false;
+  const { page } = await nieuwePagina();
+  await page.goto(`${base}/workbench?gesprek=g1`);
+  await page.locator("[data-bepaling-chip]").first().waitFor();
+  // Vanaf hier is het de nieuwe container: elke chunk van deze build geeft 404, en de server levert een andere build.
+  await page.route("**/api/build", (r) => r.fulfill({ json: { build: "na-de-uitrol" } }));
+  await page.route("**/_next/static/**", (r) => r.fulfill({ status: 404, body: "" }));
+  await openGraaf(page);
+  const herladen = page.locator("[data-herladen]");
+  await herladen.waitFor({ timeout: 30000 });
+  const tekst = await page.locator("body").innerText();
+  assert.match(tekst, /Lex is bijgewerkt/);
+  assert.match(tekst, /Herlaad de pagina om verder te gaan\./);
+  assert.doesNotMatch(tekst, /importScripts|ChunkLoadError|_next\/static|kon niet worden berekend/, "geen ruwe browsertekst");
+  await page.screenshot({ path: `${shots}/5-nieuwe-build.png` });
+  // Herladen haalt de nieuwe build op (hier: de chunks zijn er weer), en de graaf werkt.
+  await page.unroute("**/_next/static/**");
+  await Promise.all([page.waitForEvent("load"), herladen.first().click()]);
+  await page.locator("[data-bepaling-chip]").first().waitFor();
+  assert.equal(await page.locator("[data-herladen]").count(), 0, "na herladen geen melding meer");
+  await page.close();
+}
+
 await browser.close();
 console.log(`samenhang: alle controles geslaagd; screenshots in ${shots}`);

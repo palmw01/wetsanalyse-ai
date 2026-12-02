@@ -5,6 +5,8 @@ import { LaadStand } from "@/components/ui/LaadStand";
 import dynamic from "next/dynamic";
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MeldingActie } from "@/components/ui/Melding";
+import { NieuweBuildMelding } from "@/components/ui/NieuweBuildMelding";
+import { isNieuweBuild, NIEUWE_BUILD_TEKST } from "@/lib/nieuweBuild";
 import { Meter } from "@/components/ui/Meter";
 import type { NodeDoel, NodeWeergave } from "@/lib/annotatieNode";
 import type { Onderwerp } from "@/lib/vraagLex";
@@ -33,10 +35,20 @@ function CanvasMelding({ children, rol = "status" }: { children: ReactNode; rol?
     <p role={rol} className="max-w-xs rounded-kaart border border-line bg-paper/95 p-4 text-sm text-muted shadow-kaart">{children}</p>
   </div>;
 }
-class TekenGrens extends Component<{ children: ReactNode }, { fout: boolean }> {
-  state = { fout: false };
-  static getDerivedStateFromError() { return { fout: true }; }
-  render() { return this.state.fout ? <CanvasMelding>{GEEN_WEBGL}</CanvasMelding> : this.props.children; }
+/** Lex is bijgewerkt terwijl de graaf openstond: dezelfde plek, de generieke melding. */
+function CanvasNieuweBuild() {
+  return <div className="absolute inset-0 flex items-center justify-center p-6">
+    <div className="max-w-xs rounded-kaart bg-paper shadow-kaart"><NieuweBuildMelding /></div>
+  </div>;
+}
+/** Kan de tekenaar niet tekenen: meestal geen WebGL, maar na een uitrol kan ook zijn chunk weg zijn (`next/dynamic`). */
+class TekenGrens extends Component<{ children: ReactNode }, { fout: false | "webgl" | "nieuwe-build" }> {
+  state: { fout: false | "webgl" | "nieuwe-build" } = { fout: false };
+  static getDerivedStateFromError(e: unknown) { return { fout: isNieuweBuild(e) ? "nieuwe-build" as const : "webgl" as const }; }
+  render() {
+    if (this.state.fout === "nieuwe-build") return <CanvasNieuweBuild />;
+    return this.state.fout ? <CanvasMelding>{GEEN_WEBGL}</CanvasMelding> : this.props.children;
+  }
 }
 
 const LEEG = bouwModel([]);
@@ -330,6 +342,7 @@ function extraBijKnoop(bijKnoop: ((k: KnoopData & { id: string }) => ReactNode) 
 function CanvasStand({ opBereik, fout, laadfase, kennisgraaf, getekend }: {
   opBereik: boolean; fout: GraafStand["fout"]; laadfase: GraafStand["laadfase"]; kennisgraaf: boolean; getekend: boolean;
 }) {
+  if (fout?.tekst === NIEUWE_BUILD_TEKST) return <CanvasNieuweBuild />;
   if (fout) {
     return <CanvasMelding rol="alert"><span data-testid="graaf-fout">{fout.tekst}</span>{" "}
       <MeldingActie onClick={fout.herstel}>Opnieuw proberen</MeldingActie></CanvasMelding>;

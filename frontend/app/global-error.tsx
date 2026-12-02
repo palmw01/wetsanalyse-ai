@@ -5,6 +5,7 @@
 
 import { useEffect } from "react";
 
+import { isNieuweBuild, NIEUWE_BUILD_KOP, NIEUWE_BUILD_TEKST } from "@/lib/nieuweBuild";
 import { meldBrowserfout } from "@/lib/uiSpoor";
 
 import { sans, mono } from "./fonts";
@@ -17,21 +18,23 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
     console.error(error);
     meldBrowserfout("globaal", error);
   }, [error]);
+  // Lex is bijgewerkt terwijl dit tabblad openstond (`lib/nieuweBuild.ts`): herladen, niet opnieuw proberen.
+  const nieuweBuild = isNieuweBuild(error);
 
   return (
     <html lang="nl">
       <body style={{ fontFamily: `${sans.style.fontFamily}, system-ui, sans-serif`, margin: 0, padding: "4rem 1rem", color: "#1A1A1A", background: "#FFFFFF" }}>
         <main style={{ maxWidth: "40rem", margin: "0 auto" }}>
-          <h1 style={{ fontSize: "1.25rem" }}>Er ging iets mis</h1>
+          <h1 style={{ fontSize: "1.25rem" }}>{nieuweBuild ? NIEUWE_BUILD_KOP : "Er ging iets mis"}</h1>
           <p style={{ color: "#4A5A6E" }}>
-            De applicatie kon niet worden geladen. Probeer het opnieuw of ververs de pagina.
+            {nieuweBuild ? NIEUWE_BUILD_TEKST : "De applicatie kon niet worden geladen. Probeer het opnieuw of ververs de pagina."}
           </p>
           {error.digest && <p style={{ fontFamily: `${mono.style.fontFamily}, ui-monospace, monospace`, fontSize: "0.75rem", color: "#5F6A78" }}>Referentie: {error.digest}</p>}
           <button
-            onClick={() => reset()}
+            onClick={() => (nieuweBuild ? window.location.reload() : reset())}
             style={{ marginTop: "1rem", padding: "0.5rem 1rem", borderRadius: "5px", border: "none", background: "#154273", color: "#FFFFFF", cursor: "pointer" }}
           >
-            Opnieuw proberen
+            {nieuweBuild ? "Herladen" : "Opnieuw proberen"}
           </button>
         </main>
       </body>

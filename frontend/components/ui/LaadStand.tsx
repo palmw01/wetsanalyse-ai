@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 
+import { NIEUWE_BUILD_TEKST } from "@/lib/nieuweBuild";
+
 import { Melding, MeldingActie } from "./Melding";
+import { NieuweBuildMelding } from "./NieuweBuildMelding";
 import { Skeleton, SkeletonCard } from "./Skeleton";
 
 /** Hoe een object eruitziet zolang het laadt: een kaart (een paneel, een tab), drie regels (een paneel met wettekst) of
@@ -42,6 +45,8 @@ export function LaadStand({ wat, fout, onOpnieuw, verwijderd, skelet = "kaart", 
   compact?: boolean;
 }) {
   if (verwijderd) return <Melding type="uitleg" compact={compact}><span data-verwijderd>{verwijderd}</span></Melding>;
+  // Lex is bijgewerkt (de code van dit tabblad is weg): opnieuw proberen helpt niet, herladen wel.
+  if (fout === NIEUWE_BUILD_TEKST) return <NieuweBuildMelding compact={compact} />;
   if (fout) {
     const titel = `${wat} kon niet worden geladen.`;
     // De foutzin van de aanroeper is vaak dezelfde zin als terugval (`foutTekst(e, titel)`); niet twee keer zeggen.
