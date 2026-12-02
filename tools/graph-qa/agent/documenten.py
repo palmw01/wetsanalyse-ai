@@ -54,6 +54,12 @@ def bijlagen_van(antwoord: dict[str, Any]) -> list[dict[str, Any]]:
             for d in (antwoord.get("documenten") or [])[:MAX_BIJLAGEN] if isinstance(d, dict) and d.get("id")]
 
 
+#: Achter AFRONDEN_EXTERN, alleen met bijlagen: die regel zegt "dit gaat voor 'antwoord in tekst' hierboven", en het model
+#: las een eigen document als bron naast de wet (nameting acceptatie 2 dec 2026: `antwoord_extern` geweigerd met
+#: `document_als_wettekst`, een ronde extra).
+AFRONDEN_DOCUMENT = ("\n\nEEN EIGEN DOCUMENT IS GEEN BRON NAAST DE WET: de regel hierboven geldt niet voor de documenten van de "
+                     "gebruiker. Gaat de vraag alleen over een eigen document, antwoord dan in tekst, zonder sjabloon.")
+
 #: Hoe lang de naam van een document in de context hoogstens is.
 MAX_NAAM = 120
 
@@ -152,8 +158,8 @@ def passages(answer_text: str, citaten: list[str], trace: Any) -> dict[str, tupl
     if not stukken or not citaten:
         return {}
     uit: dict[str, tuple[int, int]] = {}
-    for alinea in _alineas(answer_text):
-        genoemd = [e.id for e in externe_verwijzingen(alinea) if e.brontype == "document"]
+    for alinea, docs in alineas_met_document(answer_text):
+        genoemd = sorted(docs)
         if not genoemd:
             continue
         paginas = [k for k in stukken if k in genoemd or any(_heel_document(g, [k]) for g in genoemd)]
@@ -180,6 +186,30 @@ def _alineas(tekst: str) -> list[str]:
     return [a for a in _ALINEA.split(tekst or "") if a.strip()]
 
 
+def alineas_met_document(tekst: str) -> list[tuple[str, set[str]]]:
+    """Per alinea van een antwoord de documentvindplaatsen (`doc:<id>:p<n>` of `doc:<id>`) waar ze over gaat.
+
+    Een alinea die zelf een documentvindplaats noemt, gaat over die vindplaatsen. Een alinea die een vindplaats van de wet
+    noemt (een BWB-id, een artikel, een regeling), gaat over de wet. Een alinea zonder eigen vindplaats hoort bij de
+    alinea ervoor: een citaat of opsomming na "Paragraaf 6 zegt (doc:<id>:p3):" gaat nog over die pagina (nameting
+    acceptatie 2 dec 2026: zo'n citaat werd afgekeurd, de bron kreeg geen plek, en een termijn in de opsomming werd een
+    bewering)."""
+    from .beweringen import regelingen_genoemd
+    from .overzicht import vermeldingen
+    from .provenance import _BWB_RE
+
+    uit: list[tuple[str, set[str]]] = []
+    huidig: set[str] = set()
+    for alinea in _alineas(tekst):
+        eigen = {e.id for e in externe_verwijzingen(alinea) if e.brontype == "document"}
+        if eigen:
+            huidig = eigen
+        elif _BWB_RE.search(alinea) or vermeldingen(alinea) or regelingen_genoemd(alinea):
+            huidig = set()
+        uit.append((alinea, huidig))
+    return uit
+
+
 def citaat_buiten_pagina(answer_text: str, citaten: list[str], trace: Any, wetcorpus: str,
                          komt_voor: Any) -> list[str]:
     """De citaten die niet kloppen met de eigen documenten (D4): een citaat dat alleen in een document staat, moet in
@@ -189,14 +219,14 @@ def citaat_buiten_pagina(answer_text: str, citaten: list[str], trace: Any, wetco
     if not paginas:
         return []
     fout: list[str] = []
-    alineas = _alineas(answer_text)
+    alineas = alineas_met_document(answer_text)
     for c in citaten:
         if komt_voor(wetcorpus, c):
             continue
         op = [k for k, t in paginas.items() if komt_voor(t, c)]
         if not op:
             continue  # nergens letterlijk: dat vindt de gewone toets al
-        genoemd = {e.id for a in alineas if c in a for e in externe_verwijzingen(a) if e.brontype == "document"}
+        genoemd = {g for a, docs in alineas if c in a for g in docs}
         if not genoemd & set(op) and not any(_heel_document(g, op) for g in genoemd):
             fout.append(c)
     if fout:

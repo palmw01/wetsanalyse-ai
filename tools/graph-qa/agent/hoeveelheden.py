@@ -21,14 +21,15 @@ _TELWOORDEN = {
 _EENHEDEN = {
     "dag": "dag", "dagen": "dag", "werkdag": "werkdag", "werkdagen": "werkdag", "week": "week", "weken": "week",
     "maand": "maand", "maanden": "maand", "jaar": "jaar", "jaren": "jaar", "uur": "uur", "uren": "uur",
-    "procent": "procent", "%": "procent", "euro": "euro",
+    "procent": "procent", "%": "procent", "euro": "euro", "eur": "euro",
 }
 _MAANDEN = ("januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober",
             "november", "december")
 
 _GETAL = r"\d+(?:[.,]\d+)?|" + "|".join(sorted(_TELWOORDEN, key=len, reverse=True))
 _EENHEID = "|".join(sorted((re.escape(e) for e in _EENHEDEN), key=len, reverse=True))
-_HOEVEELHEID = re.compile(rf"(?<![\w€])(?:€\s*(?P<bedrag>\d+(?:[.,]\d+)*)|(?P<getal>{_GETAL})\s*(?P<eenheid>{_EENHEID}))(?![\w])",
+#: Een bedrag met € of EUR ervoor ("EUR 50.000" in een tabel van een beleidsstuk; nameting documenten 2 dec 2026).
+_HOEVEELHEID = re.compile(rf"(?<![\w€])(?:(?:€|(?-i:EUR))\s*(?P<bedrag>\d+(?:[.,]\d+)*)|(?P<getal>{_GETAL})\s*(?P<eenheid>{_EENHEID}))(?![\w])",
                           re.IGNORECASE)
 _DATUM = re.compile(rf"(?<!\d)(\d{{1,2}})\s+({'|'.join(_MAANDEN)})\s+(\d{{4}})(?!\d)", re.IGNORECASE)
 #: Een datum zoals een bron hem levert ("2024-10-31", de metadata van een Kamerstuk): dezelfde datum als "31 oktober 2024".

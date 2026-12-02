@@ -115,6 +115,11 @@ def _variabele_context(b: Bouw, state: State, extern_aan: bool) -> str:
         # de code daarna alsnog om het sjabloon: elk antwoord na een vondst werd twee keer geschreven (iteratie
         # wetgeving_live ronde 4: ~20–25k tokens per vraag, bij alle connectors).
         variabel += AFRONDEN_EXTERN.format(extern=EXTERN)
+        if state.get("bijlagen") and state.get("specialist") in ("centraal", "centraal_breed"):
+            # Anders gaat de regel hierboven voor die over eigen documenten (ADR-019, nameting 2 dec 2026).
+            from ..documenten import AFRONDEN_DOCUMENT
+
+            variabel += AFRONDEN_DOCUMENT
     return variabel
 
 

@@ -225,3 +225,15 @@ describe("de vindplaats in de lopende tekst (bevindingen B3 en B7, proef op acce
     expect(boom.children![1].children![0]).toEqual({ type: "text", value: `doc:${ID}:p3` });
   });
 });
+
+describe("de bronnen uit de stroom (nameting acceptatie 2 dec 2026)", () => {
+  it("parseBronnen houdt de plek van het citaat, zodat het venster ook live markeert", async () => {
+    const { parseBronnen } = await import("./agentEvents");
+    const uri = "doc:23ef75c6-a497-45e4-b464-7e776e3b1f9c:p3";
+    const [bron] = parseBronnen([{ label: "werkinstructie, p. 3", uri, brontype: "document", start: 2507, eind: 2766 }]) ?? [];
+    expect(bron).toMatchObject({ uri, start: 2507, eind: 2766 });
+    expect(documentPlek(bron)).toMatchObject({ start: 2507, eind: 2766, titel: "werkinstructie" });
+    const [zonder] = parseBronnen([{ label: "x", uri, start: "2507", eind: null }]) ?? [];
+    expect(zonder).not.toHaveProperty("start");
+  });
+});

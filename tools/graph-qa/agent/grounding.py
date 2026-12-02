@@ -252,16 +252,15 @@ def _feiten_met_documenten(answer_text: str, source_trace: list[tuple[str, str]]
     documenten: "artikel 9 geeft zes weken" rust niet op een notitie die dat zegt."""
     if source_trace == (zonder := zonder_documenten(source_trace)):
         return _feiten(answer_text, source_trace, bekend=bekend, regelingen=regelingen)
+    from .documenten import alineas_met_document
+
     met_doc, zonder_doc = [], []
-    for alinea in _ALINEA_RE.split(answer_text or ""):
-        noemt = any(e.brontype == "document" for e in externe_verwijzingen(alinea))
-        (met_doc if noemt else zonder_doc).append(alinea)
+    for alinea, docs in alineas_met_document(answer_text or ""):
+        (met_doc if docs else zonder_doc).append(alinea)
     uit = _feiten("\n\n".join(met_doc), source_trace, bekend=bekend, regelingen=regelingen)
     return uit + [f for f in _feiten("\n\n".join(zonder_doc), zonder, bekend=bekend, regelingen=regelingen)
                   if f not in uit]
 
-
-_ALINEA_RE = re.compile(r"\n\s*\n")
 
 
 #: De tools waarvan een naam (`naam`, `uitvoer`) een feit uit de api is: een regel of een vastgelegd begrip.
