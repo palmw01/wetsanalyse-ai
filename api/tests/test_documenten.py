@@ -203,6 +203,26 @@ def test_het_masker_overleeft_een_pagina_met_een_regel():
     assert uit[0] == [] and all(len(spans) == 2 for spans in uit[1:])
 
 
+def test_de_extractie_telt_de_afbeeldingen_in_het_proces_zelf():
+    """Dezelfde telling als in het subproces, hier in het proces zodat de dekking haar ziet; een fout bij het lezen van
+    de afbeeldingen maakt de pagina niet onleesbaar maar onbekend (None)."""
+    from app import documenten_extractie as e
+
+    uit = e.extraheer(pdf_met_beelden())
+    assert [len(b) for b in uit["beelden"]] == [1, 1, 0]
+    assert uit["beelden"][1][0]["px"] == [1240, 1754]
+
+    class Kapot:
+        def get_size(self):
+            raise RuntimeError("stuk")
+
+    class Leeg:
+        def get_size(self):
+            return 0, 0
+
+    assert e._beelden(Kapot()) is None and e._beelden(Leeg()) == []
+
+
 def test_alleen_beeld_en_de_beeldstand():
     from app.documenten_store import alleen_beeld, beeld_dekking, beeldstand
 
