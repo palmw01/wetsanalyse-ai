@@ -4,16 +4,31 @@
 // een nette pagina ziet (met opnieuw-proberen) i.p.v. een lege crash. Zelfde kader als de
 // inlog-/disclaimerschermen – een foutpagina is geen reden om in een derde opmaak te belanden.
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { AuthFrame } from "@/components/auth/AuthFrame";
 import { Button } from "@/components/ui/Button";
+import { herkenNieuweBuild, isNieuweBuild, NIEUWE_BUILD_KOP, NIEUWE_BUILD_ZIN, NieuweBuildFout } from "@/lib/nieuweBuild";
 import { meldBrowserfout } from "@/lib/uiSpoor";
 
 export default function FoutPagina({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  // Lex is bijgewerkt terwijl dit tabblad openstond (`lib/nieuweBuild.ts`): de tekst van de fout zegt het vaak al, de
+  // build van de server beslist. Opnieuw proberen laadt dan dezelfde verdwenen chunk; herladen helpt.
+  const [nieuweBuild, setNieuweBuild] = useState(() => isNieuweBuild(error));
   useEffect(() => {
     console.error(error);
     meldBrowserfout("route", error);
+    let weg = false;
+    void herkenNieuweBuild(error).then((f) => { if (!weg) setNieuweBuild(f instanceof NieuweBuildFout); });
+    return () => { weg = true; };
   }, [error]);
+
+  if (nieuweBuild) {
+    return (
+      <AuthFrame titel={NIEUWE_BUILD_KOP} onderschrift={NIEUWE_BUILD_ZIN}>
+        <Button onClick={() => window.location.reload()} className="w-full sm:w-auto" data-herladen>Herladen</Button>
+      </AuthFrame>
+    );
+  }
 
   return (
     <AuthFrame

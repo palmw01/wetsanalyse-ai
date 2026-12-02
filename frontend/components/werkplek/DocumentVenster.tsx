@@ -13,6 +13,8 @@ import { useEffect, useRef, useState } from "react";
 import { LaadStand, LaadRegel } from "@/components/ui/LaadStand";
 import { StatusLabel } from "@/components/ui/Lijst";
 import { Melding } from "@/components/ui/Melding";
+import { NieuweBuildMelding } from "@/components/ui/NieuweBuildMelding";
+import { herkenNieuweBuild, NieuweBuildFout } from "@/lib/nieuweBuild";
 import { icoonKnopKlasse } from "@/components/ui/Button";
 import { ChevronOmlaag, Downloaden } from "@/components/ui/Icoon";
 import { foutTekst, haalDocument, haalDocumentPaginas } from "@/lib/api";
@@ -29,12 +31,24 @@ export interface DocumentDoel {
 
 type Pdfjs = typeof import("pdfjs-dist");
 let pdfjsBelofte: Promise<Pdfjs> | null = null;
+/** Faalt zodra de worker van pdf.js niet start. pdf.js zelf merkt dat niet en blijft dan wachten op het document. */
+let workerKapot: Promise<never> = new Promise(() => {});
 
 /** pdf.js pas laden als er een document open gaat, met zijn eigen worker. */
 function laadPdfjs(): Promise<Pdfjs> {
   pdfjsBelofte ??= import("pdfjs-dist").then((m) => {
     if (!m.GlobalWorkerOptions.workerPort) {
-      m.GlobalWorkerOptions.workerPort = new Worker(new URL("../../lib/pdf.worker.ts", import.meta.url), { type: "module" });
+      const w = new Worker(new URL("../../lib/pdf.worker.ts", import.meta.url), { type: "module" });
+      workerKapot = new Promise((_, faal) => {
+        w.addEventListener("error", (e) => {
+          // Een volgend document begint met een nieuwe worker, in plaats van op deze kapotte te wachten.
+          if (m.GlobalWorkerOptions.workerPort === w) m.GlobalWorkerOptions.workerPort = null;
+          pdfjsBelofte = null;
+          faal(e);
+        }, { once: true });
+      });
+      workerKapot.catch(() => {});
+      m.GlobalWorkerOptions.workerPort = w;
     }
     return m;
   }).catch((e) => {
@@ -160,7 +174,7 @@ function PaginaTekst({ id, pagina, start, eind }: { id: string; pagina: number; 
 function PdfPagina({ id, pagina }: { id: string; pagina: number }) {
   const vak = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [stand, setStand] = useState<"laden" | "klaar" | "fout">("laden");
+  const [stand, setStand] = useState<"laden" | "klaar" | "fout" | "nieuwe-build">("laden");
   const [docBelofte, setDocBelofte] = useState<{ id: string; doc: Promise<import("pdfjs-dist").PDFDocumentProxy> } | null>(null);
 
   useEffect(() => {
@@ -169,9 +183,12 @@ function PdfPagina({ id, pagina }: { id: string; pagina: number }) {
     const doc = laadPdfjs().then((pdfjs) => {
       const t = pdfjs.getDocument({ url: documentBestandUrl(id), enableXfa: false });
       taak = t;
-      return t.promise;
+      return Promise.race([t.promise, workerKapot]);
     });
-    doc.catch(() => { if (!weg) setStand("fout"); });
+    // pdf.js of zijn worker niet te laden: na een uitrol zijn de chunks van deze build weg (`lib/nieuweBuild.ts`).
+    doc.catch((e: unknown) => herkenNieuweBuild(e).then((f) => {
+      if (!weg) setStand(f instanceof NieuweBuildFout ? "nieuwe-build" : "fout");
+    }));
     // eslint-disable-next-line react-hooks/set-state-in-effect -- de belofte hoort bij dit document, één keer per id
     setDocBelofte({ id, doc });
     return () => { weg = true; void (taak as { destroy: () => Promise<void> } | null)?.destroy(); };
@@ -214,7 +231,9 @@ function PdfPagina({ id, pagina }: { id: string; pagina: number }) {
         });
         if (!weg) setVlakken(v, vlakken);
       } catch (e) {
-        if (!weg && (e as { name?: string })?.name !== "RenderingCancelledException") setStand("fout");
+        if (weg || (e as { name?: string })?.name === "RenderingCancelledException") return;
+        const f = await herkenNieuweBuild(e);
+        if (!weg) setStand((s) => (s === "nieuwe-build" || f instanceof NieuweBuildFout ? "nieuwe-build" : "fout"));
       }
     })();
     return () => { weg = true; render?.cancel(); };
@@ -224,10 +243,11 @@ function PdfPagina({ id, pagina }: { id: string; pagina: number }) {
     <section aria-label="Origineel">
       <div ref={vak} data-pdf-pagina={pagina} data-pdf-stand={stand}
         className="relative w-full overflow-hidden rounded-md border border-line bg-paper">
-        <canvas ref={canvas} className={stand === "fout" ? "hidden" : "block"} aria-label={`Pagina ${pagina} van het origineel`} role="img" />
+        <canvas ref={canvas} className={stand === "fout" || stand === "nieuwe-build" ? "hidden" : "block"} aria-label={`Pagina ${pagina} van het origineel`} role="img" />
         <div data-pdf-markeringen className="pointer-events-none absolute inset-0" />
         {stand === "laden" && <div className="absolute inset-0 flex items-center justify-center"><LaadRegel>Origineel laden…</LaadRegel></div>}
       </div>
+      {stand === "nieuwe-build" && <NieuweBuildMelding compact />}
       {stand === "fout" && (
         <Melding type="waarschuwing" compact>Het origineel kon hier niet worden getoond. De tekst van de pagina staat hieronder; je kunt het origineel downloaden.</Melding>
       )}

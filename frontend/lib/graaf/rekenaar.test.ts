@@ -6,6 +6,7 @@ import { uitReeksen } from "./cache";
 import { berekenDeel, berekenLayout, structuurVan, type Posities } from "./layout";
 import { bouwModel, type GraafBron } from "./model";
 import type { LayoutBericht, LayoutVerzoek } from "./rekenaar";
+import { NIEUWE_BUILD_TEKST } from "../nieuweBuild";
 
 // De rekenaar is de enige ingang van de UI naar de layout (`layoutVoor`): cache of worker, met voortgang en afbreken.
 // `graaf.test.ts` toetst de layout zelf; hier het protocol met de worker en de cache, die in node niet bestaan:
@@ -30,7 +31,7 @@ const BRON: GraafBron = {
 };
 
 /** Een worker zoals de browser hem maakt, maar in dit proces: `gedrag` bepaalt wat hij terugstuurt. */
-type Gedrag = "echt" | "fout" | "stil" | "kapot";
+type Gedrag = "echt" | "fout" | "stil" | "kapot" | "chunk404";
 let gedrag: Gedrag = "echt";
 const workers: NepWorker[] = [];
 class NepWorker {
@@ -45,6 +46,8 @@ class NepWorker {
     queueMicrotask(() => {
       if (gedrag === "stil") return;
       if (gedrag === "kapot") return this.onerror?.({ message: "" });
+      // Na een uitrol: de chunk die de worker laadt, is er niet meer (acceptatie, 2 dec 2026).
+      if (gedrag === "chunk404") return this.onerror?.({ message: "Uncaught NetworkError: Failed to execute 'importScripts' on 'WorkerGlobalScope': The script at 'https://lex.example/_next/static/chunks/turbopack-abc.js' failed to load." });
       if (gedrag === "fout") return this.onmessage?.({ data: { soort: "fout", reden: "te groot" } } as MessageEvent<LayoutBericht>);
       this.onmessage?.({ data: { soort: "voortgang", fractie: 0.5 } } as MessageEvent<LayoutBericht>);
       const pos = berekenDeel(verzoek.structuur, { vast: verzoek.vast && uitReeksen(verzoek.vast.ids, verzoek.vast.xy) });
@@ -117,6 +120,34 @@ describe("layoutVoor", () => {
   it("een worker die niet start, zegt dat", async () => {
     gedrag = "kapot";
     await expect(layoutVoor(bouwModel([BRON]))).rejects.toThrow(/de rekenaar startte niet/);
+  });
+
+  it("een chunk die na een uitrol weg is, wordt 'Lex is bijgewerkt' in plaats van de tekst van de browser", async () => {
+    gedrag = "chunk404";
+    await expect(layoutVoor(bouwModel([BRON]))).rejects.toThrow(NIEUWE_BUILD_TEKST);
+    expect(workers[0].beëindigd).toBe(true);
+  });
+
+  it("een worker zonder foutmelding bij een andere build op de server is ook 'Lex is bijgewerkt'", async () => {
+    gedrag = "kapot";
+    vi.stubEnv("NEXT_PUBLIC_BUILD_ID", "oud");
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ build: "nieuw" })));
+    try {
+      await expect(layoutVoor(bouwModel([BRON]))).rejects.toThrow(NIEUWE_BUILD_TEKST);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("dezelfde build op de server: de gewone fout blijft", async () => {
+    gedrag = "kapot";
+    vi.stubEnv("NEXT_PUBLIC_BUILD_ID", "zelfde");
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ build: "zelfde" })));
+    try {
+      await expect(layoutVoor(bouwModel([BRON]))).rejects.toThrow(/de rekenaar startte niet/);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("afbreken tijdens het rekenen beëindigt de worker en geeft een AbortError", async () => {

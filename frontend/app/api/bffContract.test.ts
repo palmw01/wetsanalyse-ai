@@ -42,6 +42,7 @@ const API = join(__dirname);
 /** Routes die bewust zonder sessie werken, met de reden. Een nieuwe publieke route hoort hier met een zin. */
 const PUBLIEK: Record<string, string> = {
   "[...onbekend]": "een 404 voor alles wat geen route is, zonder upstream",
+  build: "welke build de container levert, voor een tabblad van vóór een uitrol (lib/nieuweBuild.ts), zonder upstream",
   health: "de gezondheidscontrole van de container en de rooktest na een uitrol",
   "auth/[...nextauth]": "Auth.js zelf",
   "login-verify": "stap A van de login, vóór er een sessie is (eigen test: loginRoutes.test.ts)",
