@@ -11,12 +11,14 @@ import { herkenNieuweBuild, isNieuweBuild, NIEUWE_BUILD_KOP, NIEUWE_BUILD_ZIN, N
 import { meldBrowserfout } from "@/lib/uiSpoor";
 
 export default function FoutPagina({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  // Lex is bijgewerkt terwijl dit tabblad openstond (`lib/nieuweBuild.ts`): de tekst van de fout zegt het vaak al, de
-  // build van de server beslist. Opnieuw proberen laadt dan dezelfde verdwenen chunk; herladen helpt.
+  // Lex is bijgewerkt terwijl dit tabblad openstond (`lib/nieuweBuild.ts`): een chunk die in een render niet laadt, zegt
+  // dat in zijn tekst, en de build van de server bevestigt het. Een gewone fout gaat niet langs de server. Opnieuw proberen
+  // laadt dan dezelfde verdwenen chunk; herladen helpt.
   const [nieuweBuild, setNieuweBuild] = useState(() => isNieuweBuild(error));
   useEffect(() => {
     console.error(error);
     meldBrowserfout("route", error);
+    if (!isNieuweBuild(error)) return;
     let weg = false;
     void herkenNieuweBuild(error).then((f) => { if (!weg) setNieuweBuild(f instanceof NieuweBuildFout); });
     return () => { weg = true; };

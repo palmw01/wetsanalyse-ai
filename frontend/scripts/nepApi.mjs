@@ -49,6 +49,8 @@ export const SCHIL = [
   /^GET \/api\/werkgebieden\/[^/]+\/regels$/, /^GET \/api\/plugins$/, /^GET \/api\/annotatie\/v2\/sluitendheid$/,
   // Eigen documenten (ADR-019): de werkplek en het instellingenvenster vragen of ze aanstaan; een leeg antwoord is "uit".
   /^GET \/api\/documenten\/stand$/,
+  // Welke build de server levert (`lib/nieuweBuild.ts`): alleen gevraagd als er code niet laadde of een worker faalde.
+  /^GET \/api\/build$/,
 ];
 
 /** Beantwoord een pad dat de nep-api niet kent met 501 en onthoud het, tenzij het onder `stil` valt (een lijst van
