@@ -12,7 +12,7 @@ import { VerwijderKnop } from "@/components/ui/VerwijderKnop";
 import { aantal } from "@/lib/aantal";
 import { foutTekst, lijstDocumenten, lijstGesprekken, verwijderDocument } from "@/lib/api";
 import { datumKort } from "@/lib/datum";
-import { FASE_LABEL, UPLOAD_MELDING, documentBestandUrl, faseToon, grootteTekst, type EigenDocument } from "@/lib/documenten";
+import { FASE_LABEL, UPLOAD_MELDING, beeldMelding, documentBestandUrl, faseToon, grootteTekst, type EigenDocument } from "@/lib/documenten";
 import { gesprekHref } from "@/lib/terugNaarGesprek";
 
 /** *Mijn documenten* (ADR-019 D9): de eigen documenten met hun status, grootte, pagina's, in welke gesprekken ze hangen,
@@ -86,6 +86,7 @@ function DocumentRij({ d, titels, onVerwijder }: { d: EigenDocument; titels: Map
       meta={<>
         {meta}
         {d.status === "geweigerd" && d.weigerreden && <span className="block text-fout">{d.weigerreden}</span>}
+        {d.status === "klaar" && beeldMelding(d.beelden) && <span className="block" data-document-beelden>{beeldMelding(d.beelden)}</span>}
         <span className="block">
           {d.gesprekken.length ? <>In {aantal(d.gesprekken.length, "gesprek", "gesprekken")}: {d.gesprekken.map((g, i) => (
             <span key={g}>{i > 0 && ", "}<Link href={gesprekHref(g)} className="text-lint underline underline-offset-2">{titels.get(g) || "gesprek"}</Link></span>

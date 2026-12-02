@@ -19,7 +19,7 @@ const BELEID = { max_mb: 1, max_paginas: 300, max_per_gesprek: 2, max_per_gebrui
 const doc = (over: Partial<EigenDocument> = {}): EigenDocument => ({
   id: "d1", eigenaar: "wpalm", titel: "notitie.pdf", bestandsnaam: "notitie.pdf", grootte: 100, paginas: null, tokens_geschat: null,
   status: "ontvangen", weigerreden: null, geupload_op: null, laatst_gebruikt_op: null, verloopt_op: null, verwijderd_op: null,
-  verwijderd_door: null, gesprekken: [], ...over,
+  verwijderd_door: null, beelden: null, gesprekken: [], ...over,
 });
 const pdf = (naam = "notitie.pdf", grootte = 100) => new File([new Uint8Array(grootte)], naam, { type: "application/pdf" });
 
