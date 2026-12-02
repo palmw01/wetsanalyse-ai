@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { foutTekst } from "./api";
-import { herkenNieuweBuild, isNieuweBuild, NIEUWE_BUILD_TEKST, NieuweBuildFout, serverHeeftNieuweBuild } from "./nieuweBuild";
+import { herkenNieuweBuild, isNieuweBuild, isNieuweBuildNa, NIEUWE_BUILD_TEKST, NieuweBuildFout, serverHeeftNieuweBuild } from "./nieuweBuild";
 
 /** De meldingen zoals de browsers en bundlers ze geven als een chunk van de vorige build weg is. */
 const LAADFOUTEN = [
@@ -88,5 +88,12 @@ describe("herkenNieuweBuild", () => {
     const f = new NieuweBuildFout();
     expect(await herkenNieuweBuild(f, { eigen: "oud", haal })).toBe(f);
     expect(haal).not.toHaveBeenCalled();
+  });
+});
+
+describe("isNieuweBuildNa", () => {
+  it("zegt alleen of het een nieuwe build is", async () => {
+    expect(await isNieuweBuildNa({ type: "error" }, { eigen: "oud", haal: antwoord("nieuw") })).toBe(true);
+    expect(await isNieuweBuildNa(new Error(LAADFOUTEN[0]), { eigen: "oud", haal: antwoord("oud") })).toBe(false);
   });
 });

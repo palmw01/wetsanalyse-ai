@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import { AuthFrame } from "@/components/auth/AuthFrame";
 import { Button } from "@/components/ui/Button";
-import { herkenNieuweBuild, isNieuweBuild, NIEUWE_BUILD_KOP, NIEUWE_BUILD_ZIN, NieuweBuildFout } from "@/lib/nieuweBuild";
+import { isNieuweBuild, isNieuweBuildNa, NIEUWE_BUILD_KOP, NIEUWE_BUILD_ZIN } from "@/lib/nieuweBuild";
 import { meldBrowserfout } from "@/lib/uiSpoor";
 
 export default function FoutPagina({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -20,7 +20,7 @@ export default function FoutPagina({ error, reset }: { error: Error & { digest?:
     meldBrowserfout("route", error);
     if (!isNieuweBuild(error)) return;
     let weg = false;
-    void herkenNieuweBuild(error).then((f) => { if (!weg) setNieuweBuild(f instanceof NieuweBuildFout); });
+    void isNieuweBuildNa(error).then((nieuw) => { if (!weg) setNieuweBuild(nieuw); });
     return () => { weg = true; };
   }, [error]);
 
