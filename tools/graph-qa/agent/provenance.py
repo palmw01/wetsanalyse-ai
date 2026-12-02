@@ -136,7 +136,7 @@ def _labels(text: str) -> dict[str, str]:
         if not isinstance(rij, dict):
             continue
         label = rij.get("label") if isinstance(rij.get("label"), str) and rij["label"] else ""
-        nummer = rij.get("nummer").strip() if isinstance(rij.get("nummer"), str) else ""
+        nummer = n.strip() if isinstance(n := rij.get("nummer"), str) else ""
         if nummer and (not label or label.strip() == nummer):  # een divisie heet in de graaf vaak alleen "14.4.1"
             label = f"artikel {nummer}"
         if label:

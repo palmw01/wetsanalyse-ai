@@ -20,7 +20,7 @@ from __future__ import annotations
 import asyncio
 import functools
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Hashable
 from typing import Any
 
 from langgraph.graph import END, START, StateGraph
@@ -290,7 +290,7 @@ def build_graph(
     add("agent_taak", functools.partial(agent_taak_node, b))
     g.add_edge("agent_taak", END)
 
-    ingangen = {naam: naam for naam in (
+    ingangen: dict[Hashable, str] = {naam: naam for naam in (
         "agent", "annoteer", "annotaties_zoeken", "bron_lezen", "bron_lijst", "begrippen_zoeken", "overzicht_bouwen",
         "bepaling_lezen", "regels_zoeken", "contenttoets_voorbereiden", "lijst_bouwen",
         "werkgebied_intake", "bronselectie", "agent_taak", "afwijzen")}

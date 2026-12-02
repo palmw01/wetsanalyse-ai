@@ -20,6 +20,7 @@ from __future__ import annotations
 import copy
 import json
 import re
+from collections.abc import Set as AbstractSet
 from typing import Any
 
 from bronmodel.antwoord import (Antwoord, Extern, ExternePassage, ExterneVerwijzing, Leemte, Stuk, Stukken, Toelichting,
@@ -160,7 +161,7 @@ def items(namen: Any = None, *, kern: bool = False) -> dict[str, Any]:
     """Het veld `extern`, met de voorbeelden van de connectors die aanstaan (`ConnectorBeschrijving.voorbeeld_id`). Met
     `kern` (alleen `antwoord_extern`) heeft elke aanwijzing ook het veld `kern`."""
     cs = _connectors(namen)
-    uit = {
+    uit: dict[str, Any] = {
         "type": "array",
         "description": (
             f"Passages uit een bron naast de wet ({_of_opsomming([f'een {c.brontype}' for c in cs])}) die je in dit gesprek "
@@ -408,7 +409,7 @@ def _kandidaten(rijen: dict[int, dict[str, Any]]) -> dict[int, tuple[set[str], f
             and not is_formule(r.get("tekst", ""), str(r.get("kop") or ""))}
 
 
-def dragende(punten_: list[list[str]], rijen: dict[int, dict[str, Any]], al: set[int] = frozenset(),
+def dragende(punten_: list[list[str]], rijen: dict[int, dict[str, Any]], al: AbstractSet[int] = frozenset(),
              maximum: int = MAX_GEKOZEN) -> list[int]:
     """De alinea's die de punten dragen: per punt dat de alinea's in `al` (en de al gekozen) niet dragen, telkens de alinea
     die de meeste nog ongedekte woorden van dat punt draagt (een rechtsoverweging zwaarder), zolang ze er ten minste
@@ -674,9 +675,9 @@ def _afgekapt(blokken: list[Extern], voorkeur: dict[str, set[str]] | None = None
                 ruimte -= 1
     weg = []
     for i, b in enumerate(blokken):
-        if houd[i] < len(b.passages) and (voorkeur or {}).get(b.id):
+        if houd[i] < len(b.passages) and voorkeur and (woorden := voorkeur.get(b.id)):
             # De best dragende alinea's eerst (bij gelijke rang de eerste), daarna weer op nummer.
-            beste = sorted(b.passages, key=lambda p: -_rang(p, voorkeur[b.id]))[:houd[i]]
+            beste = sorted(b.passages, key=lambda p: -_rang(p, woorden))[:houd[i]]
             gehouden = {p.nr for p in beste}
             rest = [p for p in b.passages if p.nr not in gehouden]
             b.passages = [p for p in b.passages if p.nr in gehouden]
@@ -919,7 +920,8 @@ def lijsten(items: Any, trace: Trace) -> list[Stukken]:
         # (metingen Rechtspraak R04/R30 en Kamerstukken K10, 11 nov 2026: zoekvraag leeg en totaal null).
         vragen = {_zoeksleutel(d) for _, _, d in rijen}
         data = rijen[0][2] if len(vragen) == 1 and None not in vragen else None
-        zoekvraag = data.get("zoekvraag") if data and isinstance(data.get("zoekvraag"), dict) else {}
+        zv = data.get("zoekvraag") if data else None
+        zoekvraag: dict[str, Any] = zv if isinstance(zv, dict) else {}
         totaal = data.get("totaal") if data and isinstance(data.get("totaal"), int) else None
         kanttekening = " ".join(dict.fromkeys(
             str(d["kanttekening"]).strip() for _, _, d in rijen

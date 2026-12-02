@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Sequence
 from typing import Any
 
 from bronmodel.antwoord import Antwoord, Citaat, Citaten, Leemte, Toelichting, Twijfel
@@ -397,11 +398,12 @@ def _gelezen_bepaling(stuk: dict[str, Any], rijen: dict[str, dict[str, Any]], tr
 
 
 def _niet_onderbouwd(uitleg: str, citaten: list[Citaat], extern: frozenset[str] = frozenset(),
-                     trace: Trace = (), *, gelezen: list[str] = ()) -> list[str]:
+                     trace: Trace | None = None, *, gelezen: Sequence[str] = ()) -> list[str]:
     """De artikelen die de uitleg noemt en die geen enkele passage draagt of vermeldt. Een artikel van overheid.nl
     (`wettekst_live`) dat het blok `extern` aanwijst, is onderbouwd (iteratie ronde 1, I28: "artikel 2:9 BW" werd zes keer
     geweigerd, terwijl het gelezen en aangewezen was), en zo ook een artikel dat de opbouw van zo'n regeling noemt
     (`live_opbouw`)."""
+    trace = trace if trace is not None else []
     live = {n for n, ids in live_artikelen(trace).items() if any(i in extern for i in ids)} | live_opbouw(trace)
     bekend = _bekende_artikelen([("", f"{c.vindplaats.iri} {c.vindplaats.label} {c.tekst}") for c in citaten]
                                 + [("", g) for g in gelezen]) | live
@@ -477,7 +479,8 @@ def _genoemd_is_gelezen(los: list[str], rijen: dict[str, dict[str, Any]], trace:
     - het staat nergens in wat er is opgehaald: dan komt het uit het geheugen van het model. Ophalen of weglaten.
 
     Een markering "niet opgehaald" bestaat niet: een artikel staat in beeld met een passage, of niet."""
-    gelezen, ophalen, onbekend, live, in_tekst = [], [], [], [], []
+    gelezen, onbekend, live, in_tekst = [], [], [], []
+    ophalen: list[dict[str, str]] = []
     live_ids = live_artikelen(trace)
     for vermelding in los:
         nummer = vermelding.removeprefix("artikel ")
@@ -551,7 +554,8 @@ def vul(invoer: dict[str, Any], trace: Trace) -> Antwoord:
     rijen, fouten = bron_rijen(trace), []
     citaten, weg = [], []
     for stuk in stukken:
-        if c := _citaat(stuk, rijen, trace, (eigen := [])):
+        eigen: list[str] = []
+        if c := _citaat(stuk, rijen, trace, eigen):
             citaten.extend(c if isinstance(c, list) else [c])
         elif eigen:
             fouten += eigen

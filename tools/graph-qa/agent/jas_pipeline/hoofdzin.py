@@ -15,7 +15,7 @@ de hoofdzin zelf valt onder de regel.
 """
 from __future__ import annotations
 
-from .kandidaten import CandidateStatus, Evidence
+from .kandidaten import Candidate, CandidateStatus, Evidence
 
 VERSIE = "1"
 CODE = "HOOFDZIN_VAN_REGEL"
@@ -27,7 +27,7 @@ _AR = "Afleidingsregel"
 
 def pas_toe(kandidaten: tuple) -> tuple:
     """Haal de normklassen weg van elke kandidaat die de hoofdzin is van een ALS→DAN-regel."""
-    regels: dict[tuple, object] = {}
+    regels: dict[tuple, Candidate] = {}
     for r in kandidaten:
         if _AR not in r.possible_classes or r.status is CandidateStatus.REJECTED:
             continue

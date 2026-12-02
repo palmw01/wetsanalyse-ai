@@ -18,7 +18,7 @@ from __future__ import annotations
 import asyncio
 import queue
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable, Coroutine
 from typing import Any, TypeVar
 
 T = TypeVar("T")
@@ -41,7 +41,7 @@ def op_de_loop(loop: asyncio.AbstractEventLoop | None) -> bool:
         return False
 
 
-def draai(maak: Callable[[Callable[[dict[str, Any]], None]], Awaitable[T]], *,
+def draai(maak: Callable[[Callable[[dict[str, Any]], None]], Coroutine[Any, Any, T]], *,
           loop: asyncio.AbstractEventLoop | None, schrijf: Callable[[dict[str, Any]], None],
           max_wacht_s: float = MAX_WACHT_S) -> T:
     """Voer `maak(stuur)` uit en geef zijn uitkomst. `stuur(event)` mag vanaf elke thread; elk event komt,

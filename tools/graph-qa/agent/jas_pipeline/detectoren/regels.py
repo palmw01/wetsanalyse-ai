@@ -111,8 +111,11 @@ class Regel:
 
         def comp(p: str | None, suffix: str = "") -> re.Pattern | None:
             return re.compile(_vul_in(p) + suffix, vlag) if p else None
+        patroon = comp(d["patroon"])
+        if patroon is None:
+            raise ValueError(f"{d.get('id')}: patroon ontbreekt")
         return cls(d["id"], detector, tuple(d["klassen"]), d["code"], d["bron"], int(d["versie"]),
-                   comp(d["patroon"]), comp(d.get("links"), "$"), comp(d.get("rechts")),
+                   patroon, comp(d.get("links"), "$"), comp(d.get("rechts")),
                    tuple(d.get("niet_binnen", ["verwijzing"])), d.get("tests", {}),
                    d.get("bereik", "bron"), d.get("controle", ""), d["bewijs"], tuple(d.get("niet_woordsoort", ())),
                    comp(d.get("alleen_na"), "$"), comp(d.get("alleen_bij")), bool(d.get("zoekvraag", True)))

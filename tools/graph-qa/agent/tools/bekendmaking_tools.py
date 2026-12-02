@@ -328,7 +328,8 @@ class _MetRegelingen:
     """De bron, met per opgehaalde pagina de koppeling naar de regelingen uit de graaf (één query per pagina)."""
 
     def __init__(self, bron: BekendmakingBron, graph: Any) -> None:
-        self._bron, self._graph, self.bij = bron, graph, {}
+        self._bron, self._graph = bron, graph
+        self.bij: dict[str, str] = {}
 
     def zoek(self, cql: str, *, start: int = 1, maximum: int = 50) -> tuple[int, list[Any]]:
         totaal, records = self._bron.zoek(cql, start=start, maximum=maximum)

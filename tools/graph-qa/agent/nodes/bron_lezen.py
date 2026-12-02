@@ -88,7 +88,8 @@ class _Voorlezer:
     pagina een fout gaf, komen de vastgehouden regels zoals ze waren."""
 
     def __init__(self, writer: Any) -> None:
-        self.writer, self.regels, self.paginas, self.fout = writer, [], 1, False
+        self.writer, self.paginas, self.fout = writer, 1, False
+        self.regels: list[Any] = []
 
     def __call__(self, event: dict[str, Any]) -> None:
         if event.get("type") == "status" and event.get("bron"):

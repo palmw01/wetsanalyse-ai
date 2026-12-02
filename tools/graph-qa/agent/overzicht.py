@@ -27,6 +27,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from collections.abc import Sequence
 from typing import Any
 from urllib.parse import unquote
 
@@ -126,8 +127,8 @@ def _regelingen(graph: GraphPort) -> list[dict[str, Any]]:
                 _REGELINGEN_CACHE.append({"bwb_id": bwb, "soort": r.get("soort", ""),
                                           "citeertitel": r.get("citeertitel", ""), "namen": namen})
         _voeg_uitvoeringsnamen_toe(_REGELINGEN_CACHE)
-        for r in _REGELINGEN_CACHE:
-            r["namen"] = sorted(r["namen"], key=len, reverse=True)
+        for reg in _REGELINGEN_CACHE:
+            reg["namen"] = sorted(reg["namen"], key=len, reverse=True)
     return _REGELINGEN_CACHE
 
 
@@ -385,8 +386,8 @@ def bouw_overzicht(graph: GraphPort, vraag_of_onderwerp: str, *, onderwerp: str 
             "naam": bepaling_naam(t.get("nummer", ""), iri, t.get("bronlabel", "")),
             **({"in_deel": in_deel} if in_deel else {}),
         })
-    for r in regelingen.values():
-        r["ook_genoemd"].sort(key=lambda b: (natuurlijke_sleutel(b["nummer"]), b["iri"]))
+    for reg in regelingen.values():
+        reg["ook_genoemd"].sort(key=lambda b: (natuurlijke_sleutel(b["nummer"]), b["iri"]))
 
     definities = [
         {"iri": r["node"], "begrip": r.get("begrip", ""), "label": r.get("label", ""), "tekst": r.get("tekst", ""),
@@ -673,7 +674,7 @@ def voor_model(ov: dict[str, Any], *, offset: int = 0, args: dict[str, Any] | No
         # volgende pagina, dus een eigen veld – `volledig` gaat hier alleen over de paginering.
         extra["begrensd"] = True
 
-    def maak(deel: list[dict[str, Any]]) -> str:
+    def maak(deel: Sequence[dict[str, Any]]) -> str:
         vervolg = None if len(deel) == len(rijen) else {"tool": "overzicht_onderwerp",
                                                         "args": {**vervolg_args, "offset": offset + len(deel)}}
         return resultaat(deel, volledig=vervolg is None, vervolg=vervolg, extra=extra, toelichting=toelichting)

@@ -638,7 +638,7 @@ class Verbruiksmeter:
         # Het profiel van de agent die aanriep (ADR-016 §A3), als de agentvorm het in het kader zette. Per aanroep, omdat
         # één beurt meer agents kan draaien (de ophaal-agent en daarna een ander profiel).
         for veld in PROFIELVELDEN:
-            if (kader or {}).get(veld):
+            if kader and kader.get(veld):
                 aanroep[veld] = str(kader[veld])
         with self._lock:
             self.calls += 1

@@ -171,9 +171,9 @@ def valideer(kandidaten: list[Candidate], items: list[dict[str, Any]] | None,
     if items is None:
         return [onzeker(k, "CLASSIFIER_GEEN_UITVOER") for k in kandidaten]
     per_label: dict[str, dict[str, Any]] = {}
-    for item in items:
-        if isinstance(item, dict) and item.get("kandidaat") not in per_label:
-            per_label[str(item.get("kandidaat"))] = item      # de eerste beslissing per label telt
+    for ruw in items:
+        if isinstance(ruw, dict) and ruw.get("kandidaat") not in per_label:
+            per_label[str(ruw.get("kandidaat"))] = ruw        # de eerste beslissing per label telt
     uit = []
     for k in kandidaten:
         item = per_label.get(k.label)

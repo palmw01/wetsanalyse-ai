@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
 from bronmodel.begrip import eigen_toelichting
 from pydantic import BaseModel, Field
@@ -113,7 +113,7 @@ async def _begrippen(ctx: Context, invoer: Invoer) -> Keuze:
         if begrip is None:
             return Keuze(zin="Dat begrip bestaat niet (meer) in dit werkgebied.")
     if invoer.ander_id and (invoer.werkgebied_id or begrip):
-        ander = await als_rij(ctx, invoer.werkgebied_id or begrip["werkgebied_id"], invoer.ander_id)
+        ander = await als_rij(ctx, invoer.werkgebied_id or (begrip or {})["werkgebied_id"], invoer.ander_id)
     # Wat nog ontbreekt, komt uit de termen van de vraag, in volgorde: eerst het begrip, dan bij
     # betekenisverschil het andere. De naam van een aangewezen begrip telt niet als het andere.
     termen = [t for t in invoer.termen if begrip is None or not _is_naam_van(t, begrip)]
@@ -206,7 +206,7 @@ async def uitwerken(ctx: Context, b: dict[str, Any]) -> Uitkomst:
     zinnen = [s.gesprekstekst for s in stappen if s.gesprekstekst]
     zinnen.append(_nog_open(heeft_definitie, basis))
     laatste = next((s.artefact for s in reversed(stappen) if s.artefact), None)
-    status = "fout" if all(s.status == "fout" for s in stappen) else "ok"
+    status: Literal["ok", "fout"] = "fout" if all(s.status == "fout" for s in stappen) else "ok"
     return Uitkomst(taak=taak, status=status, tekst="\n\n".join(zinnen),
                     voorstellen=[v for s in stappen for v in s.voorstellen],
                     artefact=laatste or begrip_artefact(b["werkgebied_id"], b["id"], b["naam"]),

@@ -139,7 +139,7 @@ def _h_zoek_opbouw(g: GraphPort, a: dict[str, Any]) -> str:
     uit = []
     for r in rijen:
         nummers = sorted({n for n in (r.pop("nummers", "") or "").split("|") if n}, key=natuurlijke_sleutel)
-        rij = dict(r)
+        rij: dict[str, Any] = dict(r)
         try:
             rij["score"] = f"{float(r['score']):.3g}" if r.get("score") else ""
         except ValueError:
@@ -289,7 +289,7 @@ def _h_get_bepaling(g: GraphPort, a: dict[str, Any]) -> str:
     if not rijen:
         raise ValueError(f"Bepaling {a['nummer']!r} niet gevonden in {a['bwb_id']}.")
     kop = rijen[0]
-    bepaling = {"iri": kop.get("node", ""), **{k: kop.get(k, "") for k in ("nummer", "soort", "label", "tekst", "jci")}, **_werking(kop)}
+    bepaling: dict[str, Any] = {"iri": kop.get("node", ""), **{k: kop.get(k, "") for k in ("nummer", "soort", "label", "tekst", "jci")}, **_werking(kop)}
     subs = {r["sub"]: compact({"sub": r["sub"], "nummer": r.get("subnummer"), "label": r.get("sublabel"),
                                "begin": r.get("subbegin")}) for r in rijen if r.get("sub")}
     # De onderdelen van de bepaling zelf (de opsomming na de aanhef) horen bij haar tekst: hele rijen, in documentvolgorde,
@@ -466,7 +466,7 @@ _BWB_BRONVELDEN = ("bron", "wijzigingsbron", "inwerkingtredingsbron")
 def _h_geldigheid(g: GraphPort, a: dict[str, Any]) -> str:
     aanduiding = a.get("artikel") or a.get("nummer") or None
     limit, offset = _geheel(a.get("limit"), 50, 1, 200), _offset(a)
-    rijen = parse_select(g.sparql(queries.geldigheid(a["bwb_id"], aanduiding, a.get("lid") or None, limit=limit,
+    rijen: list[dict[str, Any]] = parse_select(g.sparql(queries.geldigheid(a["bwb_id"], aanduiding, a.get("lid") or None, limit=limit,
                                                      offset=offset, meer=True)))
     # Naast "Stb.2009-610" het id van de bekendmaking (stb-2009-610): daarmee leest Lex haar met de connector
     # Staatsblad en Staatscourant, als die aanstaat (ADR-013).
@@ -1078,7 +1078,7 @@ def actieve_connectors(settings: Any, bronnen: Any = None) -> frozenset[str]:
 
 
 def toegestane_tools(tools: frozenset[str] | set[str] | None, settings: Any,
-                     bronnen: Any = None) -> frozenset[str] | None:
+                     bronnen: Any = None) -> frozenset[str]:
     """De tools van een specialist zonder die van een connector die uit staat. Eén filter: de schema's voor het
     model, de MCP-server en `dispatch` gebruiken dezelfde regel."""
     uit = CONNECTOR_TOOLS - frozenset().union(*(CONNECTORS[c] for c in actieve_connectors(settings, bronnen)))
@@ -1119,7 +1119,7 @@ def _graaf_is_weg(exc: Exception) -> bool:
     return bool(_GRAAF_WEG_RE.search(str(exc)))
 
 
-def dispatch(name: str, graph: GraphPort, args: dict[str, Any] | None, settings: Any = None,
+def dispatch(name: str, graph: GraphPort | None, args: dict[str, Any] | None, settings: Any = None,
              *, annotaties=None, begrippen=None, bronnen=None, **connectorbronnen: Any) -> str:
     """Voer een tool uit. Een bron van een connector mag als argument met de naam van de connector meekomen
     (`kamerstukken=`, `rechtspraak=`: tests, de harnas); anders de ene bron per proces uit het register."""
@@ -1149,7 +1149,7 @@ def dispatch(name: str, graph: GraphPort, args: dict[str, Any] | None, settings:
         return f"{_tekstfout(name, 'tool_mislukt')}: {exc}"
 
 
-def _voer_uit(name: str, tool: dict[str, Any], graph: GraphPort, args: dict[str, Any] | None, settings: Any,
+def _voer_uit(name: str, tool: dict[str, Any], graph: GraphPort | None, args: dict[str, Any] | None, settings: Any,
               annotaties: Any, begrippen: Any, connectorbronnen: dict[str, Any]) -> str:
     """De tool zelf: een connector, een leestool bij de api (annotaties, begrippen, regels) of een graaftool. De
     fouten die hier niet worden opgevangen, vertaalt `dispatch`."""
@@ -1185,7 +1185,7 @@ def _voer_uit(name: str, tool: dict[str, Any], graph: GraphPort, args: dict[str,
     return tool["handler"](graph, args or {})
 
 
-def _voer_connector_uit(module: Any, name: str, graph: GraphPort, args: dict[str, Any] | None, settings: Any,
+def _voer_connector_uit(module: Any, name: str, graph: GraphPort | None, args: dict[str, Any] | None, settings: Any,
                         connectorbronnen: dict[str, Any]) -> str:
     """Een tool van een bronconnector: de bron uit de argumenten, anders uit het register als de straat hem aanbiedt.
     Een fout van de connector zelf geeft hij terug in zijn eigen vorm; `TeGroot` gaat door naar `dispatch`."""

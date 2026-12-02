@@ -131,7 +131,8 @@ def vul(invoer: dict[str, Any], trace: Trace) -> Antwoord:
     iris = list(dict.fromkeys(str(i).strip() for i in invoer.get("bepalingen") or [] if str(i).strip()))
     if not iris:
         raise Onvulbaar("Wijs de bepalingen aan met hun iri.")
-    stukken, ontbreekt, staarten = _stukken(trace), [], toestanden(trace)
+    stukken, staarten = _stukken(trace), toestanden(trace)
+    ontbreekt: list[str] = []
     items = [b for iri in iris for b in _bepalingen(iri, stukken, ontbreekt, staarten)]
     if ontbreekt:
         raise Onvulbaar("Nog niet compleet, dus er wordt niets getoond. " + "; ".join(ontbreekt) + ". Rond daarna opnieuw af.")

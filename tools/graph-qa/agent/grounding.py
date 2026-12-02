@@ -254,7 +254,8 @@ def _feiten_met_documenten(answer_text: str, source_trace: list[tuple[str, str]]
         return _feiten(answer_text, source_trace, bekend=bekend, regelingen=regelingen)
     from .documenten import alineas_met_document
 
-    met_doc, zonder_doc = [], []
+    met_doc: list[str] = []
+    zonder_doc: list[str] = []
     for alinea, docs in alineas_met_document(answer_text or ""):
         (met_doc if docs else zonder_doc).append(alinea)
     uit = _feiten("\n\n".join(met_doc), source_trace, bekend=bekend, regelingen=regelingen)

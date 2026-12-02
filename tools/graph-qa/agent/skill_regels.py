@@ -14,7 +14,7 @@ Met de vlag uit is de uitkomst bitgelijk aan zonder deze code. De catalogus toon
 from __future__ import annotations
 
 import os
-from typing import Any
+from typing import Any, cast
 
 from . import methodepakket
 
@@ -28,7 +28,8 @@ def aan() -> bool:
 
 def regelsets(keten: str) -> dict[str, list[dict[str, Any]]]:
     """Alle regelsets uit skills voor deze keten (`jas` of `begrippen`), op `<skill>.<familie>`, ook met de vlag uit."""
-    return dict(methodepakket.PAKKET.get("regels", {}).get(keten, {}))
+    pakket = cast(dict[str, Any], methodepakket.PAKKET)
+    return dict(pakket.get("regels", {}).get(keten, {}))
 
 
 def actief(keten: str) -> dict[str, list[dict[str, Any]]]:

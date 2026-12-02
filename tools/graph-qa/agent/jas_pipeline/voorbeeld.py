@@ -154,12 +154,12 @@ def _plek(v: Voorbeeld, detail: str = "") -> str:
 def pas_toe(kandidaten: Iterable[Candidate], voorbeelden: Iterable[Voorbeeld]) -> tuple[Candidate, ...]:
     """Pas de regel van het rekenvoorbeeld toe op elke kandidaat die helemaal binnen een voorbeeld ligt."""
     per_bron: dict[str, list[Voorbeeld]] = {}
-    for v in voorbeelden:
-        per_bron.setdefault(v.bron_iri, []).append(v)
+    for voorbeeld in voorbeelden:
+        per_bron.setdefault(voorbeeld.bron_iri, []).append(voorbeeld)
     uit = []
     for k in kandidaten:
-        v = next((v for v in per_bron.get(k.span.bron_iri, ())
-                  if v.start <= k.span.start and k.span.eind <= v.eind), None)
+        v = next((vb for vb in per_bron.get(k.span.bron_iri, ())
+                  if vb.start <= k.span.start and k.span.eind <= vb.eind), None)
         if v is None or k.status is CandidateStatus.REJECTED:
             uit.append(k)
             continue

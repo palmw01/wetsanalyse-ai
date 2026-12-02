@@ -67,7 +67,7 @@ def bepaal(settings: Any, bronnen: list[str] | None, herkomst: str | None = None
 
     `bronnen` is wat de beurt vraagt (None = alles wat de straat aanbiedt), `register` wat de beheerder aanzette
     (None = niet gelezen: dan beperkt het niet), `herkomst` waar de vraag van de beurt vandaan komt."""
-    uit_door = "werkgebied" if herkomst == "werkgebied" else "gesprek"
+    uit_door: Reden = "werkgebied" if herkomst == "werkgebied" else "gesprek"
     stand: dict[str, dict[str, Any]] = {}
     for naam, c in CONNECTORS.items():
         if not getattr(settings, f"connector_{naam}", False):

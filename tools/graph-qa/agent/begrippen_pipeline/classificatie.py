@@ -120,9 +120,9 @@ def valideer(vragen: list[Vraag], items: list[dict[str, Any]] | None) -> list[Mo
         return [ModelOordeel(kandidaat_id=v.kandidaat_id, oordeel=Oordeel.ONBESLIST, reden="MODEL_GEEN_UITVOER")
                 for v in vragen]
     per: dict[str, dict[str, Any]] = {}
-    for item in items:
-        if isinstance(item, dict) and str(item.get("paar")) not in per:
-            per[str(item.get("paar"))] = item                  # de eerste uitspraak per paar telt
+    for ruw in items:
+        if isinstance(ruw, dict) and str(ruw.get("paar")) not in per:
+            per[str(ruw.get("paar"))] = ruw                    # de eerste uitspraak per paar telt
     uit = []
     for v in vragen:
         item = per.get(v.kandidaat_id)

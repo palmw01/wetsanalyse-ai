@@ -47,7 +47,7 @@ def compact(kandidaten: list[Candidate] | tuple[Candidate, ...], beslissingen: l
     bijdragen_per_id: dict[str, list[dict[str, Any]]] = {}
     for bijdrage in bijdragen:
         bijdragen_per_id.setdefault(bijdrage.kandidaat_id, []).append(bijdrage.model_dump(mode="json"))
-    twijfel = {}
+    twijfel: dict[str, Any] = {}
     for v in voorstellen:
         spoor = v.get("trace") or {}
         label = (spoor.get("kandidaat") or {}).get("label", "")

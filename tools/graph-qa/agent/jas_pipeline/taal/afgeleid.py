@@ -63,7 +63,7 @@ def naamwoordgroepen(a: LinguisticAnalysis) -> list[Constituent]:
     for t in a.tokens:
         if t.upos not in _NOMINAAL:
             continue
-        weg = set()
+        weg: set[int] = set()
         for k in a.kinderen(t.i):
             if a.tokens[k].deprel in _BIJZIN:
                 weg.update(a.subboom(k))
@@ -151,7 +151,7 @@ def clausebereik(a: LinguisticAnalysis, kop: int) -> tuple[int, int] | None:
     """
     if a.gedegradeerd:
         return None
-    weg = set()
+    weg: set[int] = set()
     for k in a.kinderen(kop):
         rel = a.tokens[k].deprel
         if rel in _EIGEN_FUNCTIE or (rel == "conj" and _eigen_predicaat(a, k)):

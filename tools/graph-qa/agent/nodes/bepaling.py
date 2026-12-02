@@ -32,7 +32,7 @@ def bepaling_node(b: Bouw, state: State) -> dict[str, Any]:
 
     trace = wf.haal(b.graph, v, voer_uit)
     kaal = wf.antwoord(v, trace) if trace else None
-    if kaal is None:
+    if trace is None or kaal is None:
         _stap(writer, "Lex", "kon de tekst niet in één keer ophalen; zoekt verder")
         return {"bepalingsvraag": {}}
     if v.live:

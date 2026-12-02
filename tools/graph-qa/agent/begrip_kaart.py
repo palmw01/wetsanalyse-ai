@@ -217,7 +217,7 @@ def reken_met_model(llm: Any, model: str, invoer: dict[str, Any], meting: dict[s
     manifest = manifest_uit(invoer["manifest"])
     onderzoek = onderzoek_uit(invoer.get("onderzoek"), manifest)
     # B-6: rust de actie op een voorgestelde definitie, dan draagt de invoer die definitie en `op_voorstel`.
-    kant = ka.kant_uit({**invoer["begrip"], "leden": invoer.get("leden") or [],
+    kant = ka.kant_van({**invoer["begrip"], "leden": invoer.get("leden") or [],
                         "op_voorstel": invoer.get("op_voorstel")}, manifest)
     actie = invoer["actie"]
     if actie == "scherper":

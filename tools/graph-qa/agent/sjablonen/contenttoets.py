@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from collections.abc import Sequence
 from typing import Any
 
 from bronmodel.antwoord import (Antwoord, Contenttoets, Leemte, Toelichting, ToetsBron, Toetsbevinding,
@@ -508,7 +509,7 @@ def wijzigingen(getoond: list[tuple[int, Toetsbevinding]], aanwijzingen: list[di
     return [regels[n] for n in sorted(regels)] + [_VERWIJZING.sub("", w).strip() for w in bij_ontbreekt]
 
 
-def meld_weggevallen(fouten: list[str], omgezet: list[str] = ()) -> None:
+def meld_weggevallen(fouten: list[str], omgezet: Sequence[str] = ()) -> None:
     """Zet per weggevallen bevinding de reden in het denkproces (welk citaat, welke bronpassage), zodat de jurist en de
     meting zien waarom het rapport er een minder toont. De logregel telt alleen: de reden draagt tekst uit de content.
     Een bevinding die als *niet in de bron* bleef staan (`omgezet`), telt apart."""
@@ -542,7 +543,8 @@ def vul(invoer: dict[str, Any], trace: Trace) -> Antwoord:
     if not aanwijzingen:
         raise Onvulbaar("Er staat geen bevinding in het rapport. Toets elke toetsbare bewering uit de content.",
                         code="geen_bevinding")
-    rijen, fouten = bron_rijen(trace), []
+    rijen = bron_rijen(trace)
+    fouten: list[str] = []
     # Per bevinding het nummer zoals het model haar aanwees (1 = de eerste in zijn lijst), voor `voor_redacteur`.
     omgezet: list[str] = []
     getoond = [(i + 1, b) for i, x in enumerate(aanwijzingen[:MAX_BEVINDINGEN])

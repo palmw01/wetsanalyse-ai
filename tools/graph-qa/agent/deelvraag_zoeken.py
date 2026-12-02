@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from collections.abc import Sequence
 from typing import Any
 
 from .bepaling_namen import _benoem, bwb_van as _bwb, rijen as _rijen
@@ -348,7 +349,7 @@ def kandidatenpool(graph: GraphPort, *, regelingen: list[str], deelvraag: str | 
     dossiertermen = list(dict.fromkeys([*gedeeld, *(w for w in zoektermen(" ".join(str(dossier.get(k) or "")
                                                                                   for k in velden))
                                                       if w not in termen)]))[:MAX_DOSSIERTERMEN]
-    bereik = list(dict.fromkeys(r for r in regelingen if r)) or [None]
+    bereik: list[str | None] = list(dict.fromkeys(r for r in regelingen if r)) or [None]
     lemma = lemmas(vraagtekst, termen) if profiel.lemma else {}
     soorten = SOORTEN if profiel.divisies else SOORTEN[:3]
 
@@ -501,7 +502,7 @@ def verwezen(graph: GraphPort, opties: list[dict[str, Any]], bereik: list[str | 
     return uit
 
 
-def _gelijkenis(graph: GraphPort, tekst: str, bereik: list[str | None], soorten: tuple[str, ...]) -> list[tuple]:
+def _gelijkenis(graph: GraphPort, tekst: str, bereik: Sequence[str | None], soorten: tuple[str, ...]) -> list[tuple]:
     """De treffers van de similarity-index als één lijst, in de vorm van de treffers van de index, binnen de
     regelingen van het werkgebied. Een haperende of niet ingestelde index kost alleen deze lijst."""
     from .tools import _semantische_treffers
@@ -630,7 +631,7 @@ def _soortrang(graph: GraphPort, bwb_ids: list[str]) -> dict[str, int]:
     return {b: RANG.get(soort.get(b, ""), 9) for b in ids}
 
 
-def om_de_beurt(kandidaten: list[dict[str, Any]], rang: dict[str, int], bereik: list[str | None]) -> list[dict[str, Any]]:
+def om_de_beurt(kandidaten: list[dict[str, Any]], rang: dict[str, int], bereik: Sequence[str | None]) -> list[dict[str, Any]]:
     """De kandidaten om de beurt per regeling, de hoogste soort eerst (bij gelijke soort de volgorde van het
     werkgebied), en binnen een regeling in hun eigen volgorde. Een regeling die op is, slaat haar beurt over."""
     rijen: dict[str, list[dict[str, Any]]] = {}
@@ -679,7 +680,8 @@ def _scheid_buiten(kandidaten: list[dict[str, Any]], buiten: list[str]
                    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Binnen en buiten, in de gegeven volgorde: buiten is wat meer raakt aan wat de analist buiten het werkgebied
     liet dan aan de deelvraag."""
-    binnen_, buiten_ = [], []
+    binnen_: list[dict[str, Any]] = []
+    buiten_: list[dict[str, Any]] = []
     for k in kandidaten:
         waar = f"{k['kop']} {' '.join(k['teksten'])}".casefold()
         weg = uitsluiting_gewicht(buiten, waar) > len(k["dv"])
