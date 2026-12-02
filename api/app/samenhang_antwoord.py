@@ -64,7 +64,8 @@ class Definitie(BaseModel):
 
 class AntwoordKnoop(Knoop):
     """Een knoop van de ketting. Een subklasse, zodat `/graaf` met duizenden knopen niet groeit."""
-    soort: Literal["regeling", "deel", "artikel", "lid", "onderdeel", "markering", "extern", "begrip"]
+    # De ketting heeft eigen soorten (ook `begrip`); pydantic definieert het veld opnieuw, mypy ziet een override.
+    soort: Literal["regeling", "deel", "artikel", "lid", "onderdeel", "markering", "extern", "begrip"]  # type: ignore[assignment]
     status: str = ""
     begrip_bron: Literal["", "wet", "werkgebied", "generiek"] = ""
     werkgebied_id: str = ""
@@ -72,8 +73,9 @@ class AntwoordKnoop(Knoop):
 
 
 class AntwoordRelatie(Relatie):
-    soort: Literal["bevat", "verwijst_naar", "markeert", "definieert", "komt_voor_in", "duidt"]
-    groep: Literal["structuur", "verwijzingen", "annotaties", "begrippen"]
+    # Eigen soorten en groepen voor de ketting (`duidt`, `begrippen`): een bewuste herdefinitie van het pydantic-veld.
+    soort: Literal["bevat", "verwijst_naar", "markeert", "definieert", "komt_voor_in", "duidt"]  # type: ignore[assignment]
+    groep: Literal["structuur", "verwijzingen", "annotaties", "begrippen"]  # type: ignore[assignment]
 
 
 class Ingekort(BaseModel):

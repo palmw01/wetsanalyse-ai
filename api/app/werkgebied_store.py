@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import uuid
 from contextlib import asynccontextmanager
+from collections.abc import Mapping
 from typing import Any, Awaitable, Callable
 
 from fastapi import HTTPException
@@ -207,7 +208,7 @@ def onder_pad(iri: str, ouder: str) -> bool:
     return iri == ouder or iri.startswith(ouder + ":") or iri.startswith(ouder + "%2F")
 
 
-def omvat(selectie: dict, bron_iri: str) -> bool:
+def omvat(selectie: Mapping[Any, Any], bron_iri: str) -> bool:
     """Valt `bron_iri` onder deze selectie? De bepaling zelf, of – bij `onderliggend` – een bronnode eronder
     volgens het pad van de IRI (artikel → lid → onderdeel). Een selectie op een structuurdeel (hoofdstuk)
     draagt de artikelen niet in haar pad: die mist deze toets. Liever een gemiste dan een verkeerde."""

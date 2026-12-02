@@ -13,7 +13,7 @@ from datetime import datetime
 import hashlib
 import json
 from pathlib import Path
-from typing import Literal
+from typing import Final, Literal, get_args
 from zoneinfo import ZoneInfo
 
 from bronmodel.antwoord import Vindplaats
@@ -26,7 +26,7 @@ from .diagram import Diagram
 from .pdf_opmaak import BEGRIP, BLOK_BEGIN, BLOK_EIND, DIAGRAM, DIAGRAM_BEGRIPPEN, INHOUD, MARKERING, PAGINA, PLAATS, SPANS, TITELBLAD, TOELICHTING
 
 VERSIE = 2
-SCHEMA = "werkgebied-rapport-v2"
+SCHEMA: Final = "werkgebied-rapport-v2"
 
 Regel = tuple[str, str]
 Door = Literal["bron", "lex", "analist"]
@@ -101,8 +101,12 @@ class Voorblad(_Deel):
     signalen: list[Signaal] = []
 
 
+DossierveldNaam = Literal["aanleiding", "context", "doel", "analysevraag", "praktijkvoorbeeld", "afbakening",
+                          "gebeurtenis"]
+
+
 class DossierVeld(_Deel):
-    veld: Literal["aanleiding", "context", "doel", "analysevraag", "praktijkvoorbeeld", "afbakening", "gebeurtenis"]
+    veld: DossierveldNaam
     tekst: str = ""
     door: Door = "analist"
 
@@ -520,7 +524,7 @@ def schrijf_schema() -> None:
 
 _DOSSIER = {"aanleiding": "Aanleiding", "context": "Context", "doel": "Doel", "analysevraag": "Analysevraag",
             "praktijkvoorbeeld": "Praktijkvoorbeeld", "afbakening": "Afbakening", "gebeurtenis": "Gebeurtenis"}
-DOSSIERVELDEN = tuple(_DOSSIER)
+DOSSIERVELDEN: tuple[DossierveldNaam, ...] = get_args(DossierveldNaam)
 _WERKGEBIED_STATUS = {"in_voorbereiding": "In voorbereiding", "actief": "Actief", "afgerond": "Afgerond"}
 _VOORTGANG = {"niet_gestart": "Nog niet gestart", "in_behandeling": "In behandeling",
               "voorlopig_afgerond": "Voorlopig afgerond", "beoordeeld": "Beoordeeld"}
@@ -788,11 +792,11 @@ def niet_meegenomen_regels(d: Deelvragen, w: Wettekst, b: Begrippen) -> list[Reg
     uit.append(("Heading2", "Uitgesloten bronnen"))
     if not d.uitgesloten:
         uit.append(("Meta", "Er zijn geen bronnen uitgesloten."))
-    for k in d.uitgesloten:
-        waar = "alle deelvragen" if k.overal else "deelvraag " + ", ".join(map(str, k.nrs))
-        uit.append(("BodyText", f"{k.vindplaats.label} · uitgesloten voor {waar}" + (f" door {k.besloten_door}" if k.besloten_door else "")
-                    + f". Reden: {k.reden or 'niet vastgelegd'}"))
-        uit.append(("Meta", _verwijzing(k.vindplaats)))
+    for u in d.uitgesloten:
+        waar = "alle deelvragen" if u.overal else "deelvraag " + ", ".join(map(str, u.nrs))
+        uit.append(("BodyText", f"{u.vindplaats.label} · uitgesloten voor {waar}" + (f" door {u.besloten_door}" if u.besloten_door else "")
+                    + f". Reden: {u.reden or 'niet vastgelegd'}"))
+        uit.append(("Meta", _verwijzing(u.vindplaats)))
 
     uit.append(("Heading2", "Open voorstellen van Lex voor deelvragen en bronnen"))
     if not d.open_vragen and not d.open_bronnen:

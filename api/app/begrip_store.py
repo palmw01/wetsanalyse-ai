@@ -32,7 +32,7 @@ import re
 import uuid
 from collections.abc import Iterable
 from contextlib import asynccontextmanager
-from typing import Awaitable, Callable
+from typing import Any, Awaitable, Callable
 
 from bronmodel.begrip import eigen_toelichting  # de vindplaatsregel telt niet als toelichting (S6), ook voor graph-qa
 from fastapi import HTTPException

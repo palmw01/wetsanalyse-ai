@@ -11,7 +11,7 @@ import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import HTTPException
-from sqlalchemy import delete, insert, literal_column, select, update
+from sqlalchemy import ColumnElement, delete, insert, literal_column, select, update
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.exc import IntegrityError
 from bronmodel import BronFout, anker_actueel, element_actueel, valideer_ankers
@@ -550,7 +550,7 @@ async def _rond_af(r: _Ronde, saved: list[dict], opnieuw: bool, fingerprint: str
         if req.run.get("modus") == "opnieuw" and req.dekking.voltooid and not mens else []
     # Relatievoorstellen van de keten (ADR-011): ná de elementen, onder hetzelfde slot, met de ankers omgezet naar de
     # elementen die hier net zijn opgeslagen. Een eigen markering (`mens`) draagt er geen.
-    relaties = {"relaties": [], "overgeslagen": [], "vervangen": []}
+    relaties: dict[str, list] = {"relaties": [], "overgeslagen": [], "vervangen": []}
     if not mens and (req.relaties or (opnieuw and req.dekking.voltooid)):
         from .annotatie_v2_relaties import leg_voorstellen
         relaties = await leg_voorstellen(conn, req, saved, r.layers, touched, r.scope, actor,
@@ -664,7 +664,7 @@ def _met_veroudering(value: dict, nodes: dict) -> dict:
 async def compacte_elementen(conn) -> list[dict]:
     """Alle elementen zonder `ZWAAR`. Dat is het grootste deel van een element, dus op Postgres valt het al in de
     query weg: elke leesroute over de hele tabel betaalt anders het parsen op de event loop."""
-    inhoud = db.annotatie_v2_elementen.c.inhoud
+    inhoud: ColumnElement = db.annotatie_v2_elementen.c.inhoud
     if conn.dialect.name == "postgresql":
         for veld in sorted(ZWAAR):
             inhoud = inhoud.op("-", return_type=JSONB)(literal_column(f"'{veld}'"))

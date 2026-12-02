@@ -6,7 +6,7 @@ import asyncio
 import logging
 import re
 import time
-from typing import Literal
+from typing import Any, Literal
 
 import httpx
 from bronmodel import BronFout, BronKeuze
@@ -294,7 +294,8 @@ async def get_annotatie_werkvoorraad(werkgebied_id: str,
         raise HTTPException(422, "deelvraag_id hoort bij bereik=deelvragen")
     wg = await store.haal(werkgebied_id)
     alle = met_deelvraagrol(wg["bronnen"], wg["deelvragen"])
-    selecties, extra = alle, {"bereik": bereik}
+    selecties = alle
+    extra: dict[str, Any] = {"bereik": bereik}
     if bereik == "deelvragen":
         if deelvraag_id:
             d = await deelvragen.haal(werkgebied_id, deelvraag_id)

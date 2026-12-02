@@ -335,7 +335,7 @@ def _waar_label(iri: str) -> str:
     return iri
 
 
-def _diagram_json(d, rel: list[dict], weergave: str = "formuleringen") -> dict:
+def _diagram_json(d, rel: list[dict], weergave: Literal["formuleringen", "begrippen"] = "formuleringen") -> dict:
     """Een diagram voor de werkplek: het model, de plaatsen van de knopen en per lijn haar stuk en label, zoals de
     tekenaar ze uitrekent (`diagram_teken.lijnstukken`). De werkplek tekent dus hetzelfde plaatje als de PDF en hoeft
     zelf niets te meten. `relatie_id` maakt een lijn aanklikbaar."""
