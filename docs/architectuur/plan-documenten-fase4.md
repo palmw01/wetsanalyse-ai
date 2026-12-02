@@ -88,6 +88,33 @@ keten van de proefvlaggen (`gen-deploy.py`, `acceptatievlaggen.py`, beide takken
 - Klaar als: een citaat uit een blok is gegrond en krijgt een plek, en de zipbom- en XXE-tests voor DOCX (fase 4 in de
   ADR) slagen.
 
+**Uitwerking (2 dec 2026, vóór de bouw).** Wat er per laag verandert:
+
+- **Eén tabel, een eenheid per document.** `documenten.eenheid` is `pagina` (PDF) of `blok` (TXT, MD, DOCX). De blokken
+  staan in `document_paginas` met hun nummer, hun canonieke tekst en hash, zonder masker; de chunks, de fulltext, de
+  opschoning (4a) en de bewaartermijn werken zo ongewijzigd. Een blok draagt `soort` (`kop`, `alinea`, `lijst`,
+  `tabel`, `code`).
+- **Wat een blok is.** TXT: een alinea tussen lege regels. MD: een kop, een alinea, een lijstitem, een codeblok of een
+  tabel; de tekst blijft de bron (geen weergave van de opmaak, zodat een citaat letterlijk blijft). DOCX: een alinea
+  (een kop als de stijl een kop is), een tabel als één blok met cellen `a | b` per rij. Lege blokken tellen niet.
+- **Vindplaats.** `doc:<uuid>:b<n>` naast `:p<n>`, in `bronmodel.extern`, de vectoren en de werkplek tegelijk. Een
+  `:b` bij een PDF of een `:p` bij een blokdocument is geen vindplaats van dat document.
+- **De controle bij het uploaden** (type op inhoud): TXT en MD zijn geldige UTF-8 zonder NUL; DOCX is een zip met
+  `word/document.xml` en het juiste contenttype in `[Content_Types].xml`. Extensie en inhoud moeten kloppen; het
+  mimetype van de browser telt alleen als het niet tegenspreekt (een `.md` komt vaak als `application/octet-stream`).
+- **DOCX veilig lezen**, in het eigen proces met de bestaande grenzen: vóór het openen de zip toetsen (aantal
+  bestanden, de som van de uitgepakte grootte en de verhouding per bestand: zipbom), en XML zonder externe entiteiten
+  (python-docx parseert met `resolve_entities=False`; een test met een XXE-document bewaakt dat).
+- **graph-qa.** `lees_document` krijgt `van_blok`/`tot_blok` naast `van_pagina`/`tot_pagina`; het resultaat noemt de
+  eenheid, en elke eenheid draagt haar vindplaats. De begroting blijft in tokens. De controle per vindplaats werkt
+  ongewijzigd, maar dan per blok. Een toolschema dat verandert, vraagt een lichte meting (ADR-010).
+- **De werkplek.** Het documentvenster toont bij een blokdocument de blokken als tekst (een kop als kop), springt naar
+  het blok van een vindplaats en markeert de passage; pdf.js alleen bij een PDF.
+- **Besluiten van de gebruiker (2 dec 2026):** aparte blokparameters (`van_blok`/`tot_blok`), en Markdown als platte
+  tekst in het venster.
+- **Volgorde.** 4c-1: TXT en MD over de hele keten (bronmodel, api, graph-qa, werkplek). 4c-2: DOCX met de zipbom- en
+  XXE-tests. Elk een eigen PR, samen in een bundel; daarna een nameting op acceptatie.
+
 ## 4d. Structuurlaag
 
 Docling in een eigen job, voor koppen, tabellen en een inhoudsopgave in `lijst_documenten`. Het image is zwaar (modellen
