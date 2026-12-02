@@ -80,6 +80,11 @@ jobs:
             type=ref,event=tag
             type=sha,format=short
 
+      - name: Dag van de OS-patches
+        id: patchdag
+        # Breekt de buildcache van de upgrade-laag één keer per dag (OS_PATCHDAG in de Dockerfile).
+        run: echo "dag=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
       - name: Build en push
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
@@ -89,6 +94,8 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            OS_PATCHDAG=${{ steps.patchdag.outputs.dag }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
           sbom: true

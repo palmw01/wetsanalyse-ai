@@ -72,6 +72,9 @@ export function splitsAfgelezen(signalen: readonly string[]): { afgelezen: strin
   return { afgelezen, onbevestigd };
 }
 
+/** Wat Lex met een afbeelding doet (ADR-019 fase 6): hij bekijkt de pagina als beeld als de vraag erover gaat. */
+export const BEELD_UITLEG = "Lex bekijkt een afbeelding als beeld als je vraag erover gaat; controleer wat hij ervan afleest.";
+
 /** Wat de jurist over de afbeeldingen in een document moet weten, of null: Lex leest alleen de tekst. */
 export function beeldMelding(b: DocumentBeelden | null): string | null {
   if (!b?.met_beeld.length) return null;
@@ -82,7 +85,7 @@ export function beeldMelding(b: DocumentBeelden | null): string | null {
     rest.length ? `op ${paginasTekst(rest)} ${rest.length === 1 ? "staat een afbeelding" : "staan afbeeldingen"}` : "",
   ].filter(Boolean);
   const zin = delen.join("; ");
-  return `${zin[0].toUpperCase()}${zin.slice(1)}. Lex leest alleen de tekst: wat in een afbeelding staat, ziet hij niet.`;
+  return `${zin[0].toUpperCase()}${zin.slice(1)}. ${BEELD_UITLEG}`;
 }
 
 /** De limieten en de bewaartermijn (D6, D8), zoals de beheerder ze zette. */

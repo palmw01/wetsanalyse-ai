@@ -235,8 +235,10 @@ def _opbouw(system: Any, tools: list[dict[str, Any]], messages: list[dict[str, A
         "system_stabiel_tekens": len(stabiel),
         "system_hash": _hash(stabiel) if stabiel else "",
         "system_variabel_tekens": len(variabel),
-        "historie_tekens": sum(_msg_lengte(m) for m in messages[:begin]),
-        "beurt_tekens": sum(_msg_lengte(m) for m in messages[begin:]),
+        # Een paginabeeld telt naar zijn tokens, niet naar zijn base64 (nameting acceptatie 2 dec 2026: 119.939 tekens
+        # voor een beurt met één beeld van ±2k tokens).
+        "historie_tekens": sum(_msg_lengte(_zonder_beelddata(m)) for m in messages[:begin]),
+        "beurt_tekens": sum(_msg_lengte(_zonder_beelddata(m)) for m in messages[begin:]),
         "berichten": len(messages),
     }
 
