@@ -273,20 +273,34 @@ def alineas_met_document(tekst: str) -> list[tuple[str, set[str]]]:
     noemt (een BWB-id, een artikel, een regeling), gaat over de wet. Een alinea zonder eigen vindplaats hoort bij de
     alinea ervoor: een citaat of opsomming na "Paragraaf 6 zegt (doc:<id>:p3):" gaat nog over die pagina (nameting
     acceptatie 2 dec 2026: zo'n citaat werd afgekeurd, de bron kreeg geen plek, en een termijn in de opsomming werd een
-    bewering)."""
+    bewering). En een alinea zonder vindplaats die vóór de eerste alinea over het document staat, hoort bij die alinea."""
     from .beweringen import regelingen_genoemd
     from .overzicht import vermeldingen
     from .provenance import _BWB_RE
 
     uit: list[tuple[str, set[str]]] = []
+    eigen_per: list[set[str] | None] = []  # de eigen documentvindplaatsen, of None bij een vindplaats van de wet
     huidig: set[str] = set()
     for alinea in _alineas(tekst):
         eigen = {e.id for e in externe_verwijzingen(alinea) if e.brontype == "document"}
         if eigen:
             huidig = eigen
+            eigen_per.append(eigen)
         elif _BWB_RE.search(alinea) or vermeldingen(alinea) or regelingen_genoemd(alinea):
             huidig = set()
+            eigen_per.append(None)
+        else:
+            eigen_per.append(set())
         uit.append((alinea, huidig))
+    # Terug: een alinea zonder eigen vindplaats direct vóór een alinea over het document gaat er ook over ("Het memo
+    # noemt een termijn van negen werkdagen." en daarna "De zin luidt (doc:…:p1): …"; nameting 2 dec 2026). Dezelfde regel
+    # als het opschonen na verwijderen (`bronmodel.document_opschonen`).
+    for i in range(len(uit) - 1, 0, -1):
+        if eigen_per[i]:
+            j = i - 1
+            while j >= 0 and eigen_per[j] == set() and not uit[j][1]:
+                uit[j] = (uit[j][0], eigen_per[i])
+                j -= 1
     return uit
 
 
