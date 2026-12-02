@@ -38,8 +38,8 @@ losgemaakt is, kan de tekst dragen. De audit kent elk `gekoppeld` met het gespre
     `eind` of passage);
   - de citaten in de antwoordtekst gaan eruit (K8, zie *Besluit 1*);
   - een opschoonopdracht per gesprek in een outbox-tabel.
-- **graph-qa haalt de opdrachten op** (`GET /v1/documenten/opschoning`, `POST …/opschoning/{id}/klaar`, met het
-  agent-token). De api kent graph-qa niet: alleen de frontend heeft `GRAPH_QA_URL`, en verwijderen door de bewaartermijn
+- **graph-qa haalt de opdrachten op** (`GET /v1/opschoning/documenten`, `POST …/{id}/klaar`, met het agent-token, in
+  een eigen domein zonder gebruiker). De api kent graph-qa niet: alleen de frontend heeft `GRAPH_QA_URL`, en verwijderen door de bewaartermijn
   gebeurt zonder browser. graph-qa praat al met de api en heeft al een achtergrondtaak in de lifespan (de melding van het
   image). Zo komt er geen nieuw geheim en geen infra bij. Een opdracht blijft open tot graph-qa hem afmeldt.
 - **graph-qa, per gesprek (thread)**:
