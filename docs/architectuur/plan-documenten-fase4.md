@@ -38,14 +38,19 @@ losgemaakt is, kan de tekst dragen. De audit kent elk `gekoppeld` met het gespre
     `eind` of passage);
   - de citaten in de antwoordtekst gaan eruit (K8, zie *Besluit 1*);
   - een opschoonopdracht per gesprek in een outbox-tabel.
-- **api, na de commit**: de outbox gaat naar graph-qa (`POST /v1/documenten/{id}/opschonen` met de gesprek-id's), met
-  herhaling tot het lukt. Dezelfde vorm als de projectie naar de graaf: direct na de commit, plus een lus als vangnet.
+- **graph-qa haalt de opdrachten op** (`GET /v1/documenten/opschoning`, `POST …/opschoning/{id}/klaar`, met het
+  agent-token). De api kent graph-qa niet: alleen de frontend heeft `GRAPH_QA_URL`, en verwijderen door de bewaartermijn
+  gebeurt zonder browser. graph-qa praat al met de api en heeft al een achtergrondtaak in de lifespan (de melding van het
+  image). Zo komt er geen nieuw geheim en geen infra bij. Een opdracht blijft open tot graph-qa hem afmeldt.
 - **graph-qa, per gesprek (thread)**:
   - de laatste checkpoint laden en in `messages` elk toolresultaat met de kop `[document <id>` vervangen door
     `[document verwijderd]`; de verwijzing naar een paginabeeld ook;
   - de items van dat document uit het bronregister halen;
-  - een nieuwe checkpoint schrijven en **alle oudere checkpoints van die thread wissen**: LangGraph bewaart elke versie,
-    en `adelete_thread` wist alles, ook het gesprek zelf.
+  - en dat in **elke versie** van de thread, niet alleen de laatste: LangGraph bewaart elke checkpoint, en `adelete_thread`
+    zou ook het gesprek wissen. De opschoonstap leest elke blob van de thread (`checkpoint_blobs` en `checkpoint_writes` in
+    Postgres, `checkpoints` en `writes` in SQLite) met de serializer van de saver, vervangt wat het document draagt en
+    schrijft hem terug. De vorm en het aantal berichten blijven gelijk, dus een gesprek loopt gewoon door;
+  - in een antwoord van Lex in de checkpoint gaat dezelfde alinea weg als in het bewaarde bericht (*Besluit 1*).
   - in `agent_run_events` de payloads van de runs van die gesprekken die het document noemen, vervangen.
 - **audit**: `opgeschoond` met het aantal gesprekken, berichten en events, zonder inhoud.
 
@@ -81,13 +86,12 @@ Docling in een eigen job, voor koppen, tabellen en een inhoudsopgave in `lijst_d
 van honderden MB), en het paginabeeld dekt de tabellen in een afbeelding al. Voorstel: pas bouwen als een meting op echte
 documenten laat zien dat de tekstlaag tabellen of koppen verkeerd weergeeft.
 
-## Besluiten die nodig zijn
+## Besluiten (genomen 2 dec 2026)
 
 1. **Citaten in bewaarde antwoorden** (K8). Twee mogelijkheden:
    - alleen de citaten en de vindplaatsen uit het document vervangen door *"[passage uit een verwijderd document]"*;
    - de hele alinea die over het document gaat vervangen (dezelfde regel als de controle, `alineas_met_document`).
 
-   Mijn voorstel: de hele alinea. Een parafrase rond een citaat draagt de inhoud ook.
-2. **Volgorde**: 4a, dan 4b, dan 4c; 4d pas na een meting.
-3. **DOCX**: met `python-docx` (licht, geen modellen), of meteen via Docling? Mijn voorstel: `python-docx` in het eigen
-   proces, met de zipbom- en XXE-grenzen. Docling pas met 4d.
+   **Gekozen: de hele alinea.** Een parafrase rond een citaat draagt de inhoud ook.
+2. **Volgorde** (gekozen): 4a, dan 4b, dan 4c; 4d pas na een meting.
+3. **DOCX** (gekozen): met `python-docx` in het eigen proces, met de zipbom- en XXE-grenzen. Docling pas met 4d.
