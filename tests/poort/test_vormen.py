@@ -118,3 +118,23 @@ def test_geen_eigen_image_draait_als_root():
         start = max(i for i, r in enumerate(regels) if r.startswith(("CMD", "ENTRYPOINT")))
         gebruikers = [r.split(None, 1)[1] for r in regels[:start] if r.startswith("USER ")]
         assert gebruikers and gebruikers[-1] not in ("root", "0"), pad.relative_to(WORTEL)
+
+
+def test_de_os_patches_komen_niet_uit_de_buildcache():
+    """Een upgrade-laag (`apt-get upgrade`) staat achter `ARG OS_PATCHDAG` en gebruikt hem, en elke publish-workflow geeft
+    de dag van de build mee. Anders komt die laag uit de GHA-buildcache zolang de base-image niet wijzigt, en mist hij een
+    Debian-patch die later kwam (graph-qa, 2 dec 2026: libzstd1 CVE-2026-124851; de Trivy-gate hield de uitrol tegen)."""
+    bekend = subprocess.run(["git", "ls-files", "*Dockerfile"], cwd=WORTEL, capture_output=True, text=True, check=True)
+    met_upgrade = []
+    for pad in (WORTEL / p for p in bekend.stdout.split()):
+        tekst = pad.read_text(encoding="utf-8")
+        for m in re.finditer(r"(?m)^RUN .*(?:\\\n.*)*apt-get upgrade", tekst):
+            met_upgrade.append(pad)
+            voor = tekst[:m.start()]
+            assert "ARG OS_PATCHDAG" in voor.rsplit("FROM ", 1)[-1], f"{pad.relative_to(WORTEL)}: geen ARG OS_PATCHDAG vóór de upgrade"
+            assert "$OS_PATCHDAG" in m.group(0), f"{pad.relative_to(WORTEL)}: de upgrade-laag gebruikt OS_PATCHDAG niet"
+    assert len(met_upgrade) >= 4, met_upgrade
+    for naam in PUBLISH:
+        workflow = (WORKFLOWS / f"{naam}-docker-publish.yml").read_text(encoding="utf-8")
+        assert "OS_PATCHDAG=${{ steps.patchdag.outputs.dag }}" in workflow, naam
+        assert 'echo "dag=$(date -u +%F)"' in workflow, naam

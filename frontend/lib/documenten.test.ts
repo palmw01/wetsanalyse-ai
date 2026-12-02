@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  beeldMelding, parseBeelden, paginasTekst, splitsAfgelezen, AFGELEZEN_VOORVOEGSEL,
+  BEELD_UITLEG, beeldMelding, parseBeelden, paginasTekst, splitsAfgelezen, AFGELEZEN_VOORVOEGSEL,
   BELEID_SLEUTELS, DOCUMENTEN_UIT, beleidWijziging, docVindplaats, docVindplaatsenIn, documentTitel, markeerDocumentVindplaatsen, plekInTekst, documentBestandUrl, documentPlek, faseToon, grootteTekst,
   isDocumentBron, isPdf, loopt, markeerDelen, parseDocVindplaats, parseDocument, parseDocumentAudit, parseDocumentBeheer,
   parseDocumentInstellingen, parseDocumentStand, parseDocumenten, passageInStukken, plekLabel, toetsBestand, uploadFoutTekst,
@@ -73,7 +73,7 @@ describe("afbeeldingen in een document", () => {
     expect(paginasTekst([2])).toBe("p. 2");
     expect(paginasTekst([1, 2, 5])).toBe("p. 1, 2 en 5");
     expect(beeldMelding({ met_beeld: [1, 2], alleen_beeld: [2] }))
-      .toBe("P. 2 is alleen beeld; op p. 1 staat een afbeelding. Lex leest alleen de tekst: wat in een afbeelding staat, ziet hij niet.");
+      .toBe(`P. 2 is alleen beeld; op p. 1 staat een afbeelding. ${BEELD_UITLEG}`);
     expect(beeldMelding({ met_beeld: [3, 4], alleen_beeld: [] })).toMatch(/^Op p. 3 en 4 staan afbeeldingen\./);
     expect(beeldMelding({ met_beeld: [], alleen_beeld: [] })).toBeNull();
     expect(beeldMelding(null)).toBeNull();

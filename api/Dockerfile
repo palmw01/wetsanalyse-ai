@@ -33,7 +33,12 @@ FROM python:3.14-slim@sha256:cea0e6040540fb2b965b6e7fb5ffa00871e632eef63719f0ea5
 
 # OS-pakketten patchen (BIO2 / ISO 27002:2022 §8.8), spiegelt de MCP-/frontend-image.
 # De base-image loopt soms achter op Debian-security-updates (o.a. liblzma5, CVE-2026-34743).
-RUN apt-get update \
+# De dag van de build (`OS_PATCHDAG`, uit de publish-workflow): zonder dit argument komt de upgrade-laag uit de
+# GHA-buildcache zolang de base-image niet wijzigt, en mist hij een Debian-patch van na de eerste build (graph-qa,
+# 2 dec 2026: libzstd1 CVE-2026-124851, de patch stond al in Debian, de Trivy-gate blokkeerde).
+ARG OS_PATCHDAG=onbekend
+RUN echo "OS-patches van $OS_PATCHDAG" \
+    && apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 

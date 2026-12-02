@@ -208,7 +208,16 @@ def _grounding_melding(report: Any) -> str:
     """
     onbevestigd = getattr(report, "onbevestigd", None)
     if report.niveau == "onbepaald" and onbevestigd:
-        return f"brongetrouwheid: {len(onbevestigd)} vermelding(en) niet teruggevonden in wat is opgehaald"
+        # Wat van een paginabeeld is afgelezen, is opgehaald, maar niet als tekst te toetsen (ADR-019 fase 6).
+        from .grounding import AFGELEZEN
+
+        voorvoegsel = AFGELEZEN.split("{")[0]
+        afgelezen = sum(1 for o in onbevestigd if str(o).startswith(voorvoegsel))
+        delen = ([f"{len(onbevestigd) - afgelezen} vermelding(en) niet teruggevonden in wat is opgehaald"]
+                 if len(onbevestigd) > afgelezen else []) + \
+            ([f"{afgelezen} {'waarde' if afgelezen == 1 else 'waarden'} afgelezen van een beeld, niet als tekst te toetsen"]
+             if afgelezen else [])
+        return "brongetrouwheid: " + "; ".join(delen)
     vermeld = getattr(report, "vermeld", None) or []
     if report.niveau == "onbepaald" and vermeld and not report.cited and not getattr(report, "citaten", 0):
         # Een artikel in gewone taal is nagelopen, dus "niets te controleren" klopt niet; hard getoetst is het ook niet.
