@@ -482,13 +482,13 @@ gh run download "$run" -n kwaliteitsrapport -D /tmp/kwaliteit && cat /tmp/kwalit
 ```
 
 **SonarQube Cloud is wél een poort** (fase F7, 1 dec 2026): de job `sonar` scant na alle testjobs met hun dekking en
-testresultaten, ruff, mypy, ESLint en een Trivy-repo-scan (`scripts/sonar_dekking.py`, `sonar-project.properties`), wacht op
+testresultaten, ruff, ESLint en een Trivy-repo-scan (`scripts/sonar_dekking.py`, `sonar-project.properties`), wacht op
 de quality gate, en `poort` wacht op `sonar`. Op een push naar master draait de poort daarvoor alle suites. Zie
 `docs/architectuur/plan-sonarqube.md`; `tests/poort/test_sonar.py` bewaakt de koppeling.
 
 Lokaal hetzelfde rapport, vóór je pusht: `uv run scripts/kwaliteit.py` (dekking alleen als je die lokaal mat; zie de
-docstring van het script). Typefouten lokaal: `cd api && uv run --with mypy==2.4.1 mypy` (idem in `tools/graph-qa`). Een
-nieuwe typefout telt in SonarQube Cloud mee in de quality gate, net als een nieuwe ruff-bevinding.
+docstring van het script). Typefouten lokaal: `cd api && uv run --with mypy==2.4.1 mypy` (idem in `tools/graph-qa`). Ze zijn
+alleen een rapport: Sonar leest ze niet, dus ze tellen niet in de quality gate (besluit 2 dec 2026).
 
 ### Infra
 

@@ -1,4 +1,4 @@
-"""De typecheck (job `typecheck` in de poort): mypy op de PR en op de basis, voor het kwaliteitsrapport en SonarQube.
+"""De typecheck (job `typecheck` in de poort): mypy op de PR en op de basis, alleen voor het kwaliteitsrapport (niet voor Sonar).
 
 Wat stil mis kan gaan: een stap die de poort rood maakt (de job is een rapport), een onderdeel dat niet meer gemeten wordt
 of onder een andere naam bewaard dan de scripts lezen, een basis met andere instellingen dan de PR (dan is elk verschil

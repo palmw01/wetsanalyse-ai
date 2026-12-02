@@ -19,7 +19,7 @@
 #          ├─ bwb-import
 #          └─ typecheck (api, graph-qa)   (mypy op de PR en de basis; rapport, `poort` wacht er niet op)
 #   frontend, graph-qa, api, typecheck ──► kwaliteit   (rapport: ruff, complexiteit, typefouten, testdekking)
-#   testjobs, typecheck ──► sonar      (SonarQube Cloud: dekking, testresultaten, ruff, mypy, ESLint, Trivy; de gate telt mee)
+#   testjobs ──► sonar      (SonarQube Cloud: dekking, testresultaten, ruff, ESLint, Trivy; de gate telt mee)
 #   alles ──► poort               (de verplichte check: faalt als een benodigde job faalt)
 #
 # Een shard verdeelt per testbestand en verliest niets: `scripts/pytest_shard.py` en
@@ -782,11 +782,11 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-  # mypy voor het kwaliteitsrapport en SonarQube Cloud: per onderdeel op de PR en op de basis (de eerste ouder van de
-  # merge-commit, daarom `fetch-depth: 2`), met de omgeving en de instellingen (`[tool.mypy]` in pyproject.toml) van de PR:
-  # alleen de code verschilt. Een rapport-job: `poort` wacht er niet op en elke stap mag falen. `kwaliteit` meldt de
-  # nieuwe typefouten; `sonar` leest `mypy.txt` als externe bevindingen, en daar telt een nieuwe typefout wél mee in de
-  # quality gate (besluit 2 dec 2026). De versie van mypy staat alleen hier (`MYPY`).
+  # mypy voor het kwaliteitsrapport: per onderdeel op de PR en op de basis (de eerste ouder van de merge-commit, daarom
+  # `fetch-depth: 2`), met de omgeving en de instellingen (`[tool.mypy]` in pyproject.toml) van de PR: alleen de code
+  # verschilt. Een rapport-job: `poort` wacht er niet op en elke stap mag falen. `kwaliteit` meldt de nieuwe typefouten.
+  # Alleen een rapport: Sonar leest de typefouten niet, dus ze tellen niet in de quality gate (besluit gebruiker 2 dec
+  # 2026, review van PR #2026; `tests/poort/test_sonar.py`). De versie van mypy staat alleen hier (`MYPY`).
   typecheck:
     name: typecheck (${{ matrix.onderdeel }})
     needs: raakt
@@ -896,7 +896,7 @@ jobs:
   # laatste tag `v*`, zodat "nieuwe code" op master telt sinds de vorige release.
   sonar:
     name: sonarqube
-    needs: [raakt, kruistests, mcp-tools, frontend, frontend-browser, graph-qa, api, bwb-import, typecheck]
+    needs: [raakt, kruistests, mcp-tools, frontend, frontend-browser, graph-qa, api, bwb-import]
     if: always() && !cancelled() && needs.raakt.result == 'success'
     runs-on: ubuntu-latest
     env:
