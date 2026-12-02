@@ -112,6 +112,11 @@ keten van de proefvlaggen (`gen-deploy.py`, `acceptatievlaggen.py`, beide takken
   het blok van een vindplaats en markeert de passage; pdf.js alleen bij een PDF.
 - **Besluiten van de gebruiker (2 dec 2026):** aparte blokparameters (`van_blok`/`tot_blok`), en Markdown als platte
   tekst in het venster.
+- **4c-1 gebouwd (2 dec 2026):** `bronmodel.extern` (`DocPlek`, `doc_id(…, eenheid)`, de vectoren), de api (soorten,
+  typecontrole, de bloklezer in het eigen proces, `documenten.eenheid`, `document_paginas.soort`), graph-qa
+  (`van_blok`/`tot_blok`, kop en vindplaats per blok, de beurtcontext, de bronnen) en de werkplek (de vindplaats, de toets
+  vooraf, het type bij de upload, het blokkenvenster). Daarna een lichte meting: het toolschema en de normhiërarchie in het
+  voorvoegsel zijn veranderd.
 - **Volgorde.** 4c-1: TXT en MD over de hele keten (bronmodel, api, graph-qa, werkplek). 4c-2: DOCX met de zipbom- en
   XXE-tests. Elk een eigen PR, samen in een bundel; daarna een nameting op acceptatie.
 

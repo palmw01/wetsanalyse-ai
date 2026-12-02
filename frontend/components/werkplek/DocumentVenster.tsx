@@ -6,6 +6,9 @@
 //    exact op de offsets (codepoints, `markeerDelen`);
 //  - het **origineel**, getekend door pdf.js, met de passage als best-effort erover (`passageInStukken`): de tekstlaag van
 //    pdf.js is niet onze tekst, dus vindt hij de passage niet letterlijk, dan staat er op het beeld geen markering.
+// Een document zonder pagina's (TXT, MD, DOCX; fase 4, 4c) heeft geen origineel om te tekenen: het venster toont zijn
+// blokken als platte tekst (een kop als kop, besluit gebruiker 2 dec 2026), springt naar het blok van de bron en markeert
+// de passage op de offsets binnen dat blok.
 // Een eigen document is nooit wettekst: geen lintblauwe wettekststijl, geen Vraag Lex over een bepaling, geen graaf.
 
 import { useEffect, useRef, useState } from "react";
@@ -17,13 +20,14 @@ import { NieuweBuildMelding } from "@/components/ui/NieuweBuildMelding";
 import { koppelPdfWorker, standNaFout } from "@/lib/pdfWorker";
 import { icoonKnopKlasse } from "@/components/ui/Button";
 import { ChevronOmlaag, Downloaden } from "@/components/ui/Icoon";
-import { foutTekst, haalDocument, haalDocumentPaginas } from "@/lib/api";
+import { foutTekst, haalDocument, haalDocumentPaginas, type DocumentPagina } from "@/lib/api";
 import { datumKort } from "@/lib/datum";
 import { BEELD_UITLEG, documentBestandUrl, grootteTekst, markeerDelen, passageInStukken, type EigenDocument } from "@/lib/documenten";
 
 export interface DocumentDoel {
   id: string;
   titel: string;
+  /** De pagina, of bij een blokdocument het blok. */
   pagina?: number;
   start?: number;
   eind?: number;
@@ -83,23 +87,100 @@ export function DocumentVenster({ doel }: { doel: DocumentDoel }) {
     );
   }
 
+  if (doc.eenheid === "blok") return <BlokkenVenster doc={doc} doel={doel} />;
+
   const totaal = doc.paginas ?? 1;
   const nu = Math.min(Math.max(1, pagina), totaal);
   // De markering hoort bij de pagina van de bron; blader je verder, dan niet meer.
   const markeer = nu === (doel.pagina ?? 1) ? { start: doel.start, eind: doel.eind } : {};
   return (
     <div data-document-venster={doc.id} className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-        <StatusLabel toon="neutraal" uitleg="Een eigen document onderbouwt een uitleg, niet wat de wet zegt.">Eigen document · geen wettekst</StatusLabel>
-        <span>{grootteTekst(doc.grootte)}</span>
-        <a href={documentBestandUrl(doc.id)} download={doc.bestandsnaam || undefined}
-          className="focus-ring ml-auto inline-flex items-center gap-1 rounded text-lint underline underline-offset-2">
-          <Downloaden /> Origineel downloaden
-        </a>
-      </div>
+      <VensterKop doc={doc} />
       <PaginaKiezer nu={nu} totaal={totaal} onKies={setPagina} />
       <PdfPagina id={doc.id} pagina={nu} />
       <PaginaTekst id={doc.id} pagina={nu} start={markeer.start} eind={markeer.eind} />
+    </div>
+  );
+}
+
+/** Zoveel blokken toont het venster tegelijk (de api geeft er hoogstens 50 per verzoek). */
+const BLOKKEN_PER_STUK = 50;
+
+/** De kop van het venster: dat het een eigen document is, de grootte en de download. */
+function VensterKop({ doc }: { doc: EigenDocument }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+      <StatusLabel toon="neutraal" uitleg="Een eigen document onderbouwt een uitleg, niet wat de wet zegt.">Eigen document · geen wettekst</StatusLabel>
+      <span>{grootteTekst(doc.grootte)}</span>
+      <a href={documentBestandUrl(doc.id)} download={doc.bestandsnaam || undefined}
+        className="focus-ring ml-auto inline-flex items-center gap-1 rounded text-lint underline underline-offset-2">
+        <Downloaden /> Origineel downloaden
+      </a>
+    </div>
+  );
+}
+
+/** Een document zonder pagina's: de blokken rond het blok van de bron, als platte tekst, met de passage gemarkeerd. */
+function BlokkenVenster({ doc, doel }: { doc: EigenDocument; doel: DocumentDoel }) {
+  const totaal = Math.max(1, doc.paginas ?? 1);
+  const doelBlok = Math.min(Math.max(1, doel.pagina ?? 1), totaal);
+  const eerste = (n: number) => Math.max(1, n - Math.floor(BLOKKEN_PER_STUK / 4));
+  const [van, setVan] = useState(eerste(doelBlok));
+  const [vorigDoel, setVorigDoel] = useState(doel);
+  if (vorigDoel !== doel) {
+    setVorigDoel(doel);
+    setVan(eerste(doelBlok));
+  }
+  const tot = Math.min(totaal, van + BLOKKEN_PER_STUK - 1);
+  const sleutel = `${doc.id}:${van}:${tot}`;
+  const [blokken, setBlokken] = useState<{ sleutel: string; lijst: DocumentPagina[] } | null>(null);
+  const [fout, setFout] = useState<string | null>(null);
+  useEffect(() => {
+    let levend = true;
+    haalDocumentPaginas(doc.id, van, tot).then((lijst) => { if (levend) { setBlokken({ sleutel, lijst }); setFout(null); } })
+      .catch((e) => { if (levend) setFout(foutTekst(e, "De tekst van dit document kon niet worden geladen.")); });
+    return () => { levend = false; };
+  }, [doc.id, van, tot, sleutel]);
+  const markRef = useRef<HTMLElement>(null);
+  const geladen = blokken?.sleutel === sleutel ? blokken.lijst : null;
+  useEffect(() => { markRef.current?.scrollIntoView?.({ block: "center" }); }, [geladen]);
+
+  return (
+    <div data-document-venster={doc.id} data-eenheid="blok" className="space-y-4">
+      <VensterKop doc={doc} />
+      <div className="flex items-center gap-2 text-sm text-ink" data-blok-kiezer>
+        <button type="button" className={icoonKnopKlasse("xs")} disabled={van <= 1}
+          onClick={() => setVan(Math.max(1, van - BLOKKEN_PER_STUK))} aria-label="Vorige blokken">
+          <ChevronOmlaag className="rotate-90" />
+        </button>
+        <span aria-live="polite">Blok {van}–{tot} van {totaal}</span>
+        <button type="button" className={icoonKnopKlasse("xs")} disabled={tot >= totaal}
+          onClick={() => setVan(tot + 1)} aria-label="Volgende blokken">
+          <ChevronOmlaag className="-rotate-90" />
+        </button>
+      </div>
+      <section aria-label="Tekst van het document">
+        {fout ? <Melding type="fout" compact>{fout}</Melding>
+          : !geladen ? <LaadRegel />
+            : (
+              <div className="space-y-2 rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink">
+                {geladen.map((b) => {
+                  const doelHier = b.nummer === doelBlok;
+                  const delen = doelHier ? markeerDelen(b.tekst, doel.start, doel.eind) : null;
+                  const inhoud = delen
+                    ? <>{delen.voor}<mark ref={markRef} data-passage className="rounded-sm bg-aandacht-geel-bg px-0.5 text-ink ring-1 ring-aandacht-geel-rand">{delen.passage}</mark>{delen.na}</>
+                    : b.tekst;
+                  const klasse = `whitespace-pre-wrap ${b.soort === "kop" ? "font-semibold" : ""} ${b.soort === "code" ? "font-mono text-xs" : ""} ${doelHier && !delen ? "rounded-sm ring-1 ring-aandacht-geel-rand" : ""}`;
+                  return (
+                    <p key={b.nummer} data-blok={b.nummer} data-blok-soort={b.soort} className={klasse}
+                      ref={doelHier && !delen ? (el) => { markRef.current = el; } : undefined}>
+                      {b.soort === "lijst" ? <span aria-hidden className="mr-1 text-muted">•</span> : null}{inhoud}
+                    </p>
+                  );
+                })}
+              </div>
+            )}
+      </section>
     </div>
   );
 }

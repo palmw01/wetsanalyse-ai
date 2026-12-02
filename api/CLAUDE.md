@@ -1595,6 +1595,12 @@ de vlag geven alle routes 404 en draait de bewaartaak niet, behalve `GET /v1/doc
   niets uit `app`. Geweigerd wordt een versleutelde PDF (ook met alleen een eigenaarswachtwoord), een kapotte, een te
   trage, een met meer dan `max_paginas` pagina's, en een scan (minder dan de helft van de pagina's heeft tekst; geen OCR).
   Een geweigerd document houdt geen inhoud.
+- **Tekst en Markdown in blokken** (plan fase 4, 4c): `.txt`, `.md` en `.markdown` naast `.pdf` (`SOORTEN`; type op
+  inhoud: geldige UTF-8 zonder NUL, geen PDF of zip, een mimetype dat niet tegenspreekt). `documenten.eenheid` is `blok`;
+  de blokken staan in `document_paginas` met hun `soort`, zonder masker en zonder afbeeldingen. De bloklezer draait in het
+  eigen proces (`documenten_extractie`, stand `tekst <soort>`, `TEKSTVERSIE`); Markdown wordt platte tekst (nadruk en
+  backticks weg, een link als "tekst (url)"). Zoeken geeft `doc:<id>:b<n>`; een blokdocument heeft geen paginabeeld (404),
+  en het bestand houdt zijn eigen mimetype. `tests/test_documenten_tekst.py`.
 - **De virusscan** (K6, plan fase 4, 4b; `app/virusscan.py`): vóór de extractie gaan de bytes met het INSTREAM-protocol
   naar clamd op `CLAMAV_ADRES` (`host:poort`, de interne app `<appName>-clamav`; tijdgrens `CLAMAV_TIMEOUT`). Fail-closed:
   alleen `schoon` gaat door, de rest weigert (`SCANREDEN`: `malware`, `scan_te_groot`, `scan_onbereikbaar`,

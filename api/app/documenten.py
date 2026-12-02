@@ -58,7 +58,7 @@ async def stand(_userid: str = Depends(actieve_userid)) -> dict[str, Any]:
     """Of eigen documenten aanstaan, en de limieten die de werkplek vooraf toont."""
     if not get_settings().documenten:
         return {"aan": False}
-    return {"aan": True, "formaten": [store.MIMETYPE], "beleid": await store.beleid()}
+    return {"aan": True, "formaten": store.FORMATEN, "beleid": await store.beleid()}
 
 
 @router.get("", dependencies=AAN)
@@ -160,9 +160,9 @@ async def paginabeeld(document_id: str, nummer: int = Path(ge=1, le=100_000),
 @router.get("/{document_id}/bestand", dependencies=AAN)
 async def bestand(document_id: str, userid: str = Depends(actieve_userid)) -> Response:
     """Het origineel, altijd als bijlage met een vast type (D6.6): de browser voert het nooit zelf uit."""
-    inhoud, naam = await store.bestand(document_id, userid)
-    veilig = "".join(c if c.isascii() and (c.isalnum() or c in "._- ") else "_" for c in naam) or "document.pdf"
-    return Response(inhoud, media_type=store.MIMETYPE, headers={
+    inhoud, naam, mimetype = await store.bestand(document_id, userid)
+    veilig = "".join(c if c.isascii() and (c.isalnum() or c in "._- ") else "_" for c in naam) or "document"
+    return Response(inhoud, media_type=mimetype, headers={
         "Content-Disposition": f'attachment; filename="{veilig}"', "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, no-store"})
 

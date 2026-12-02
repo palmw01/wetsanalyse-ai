@@ -1301,8 +1301,14 @@ uit, alleen acceptatie; dezelfde parameter `documenten` in `main.bicep` als de a
   door `bronmodel.document_opschonen.schoon`, en de events van de runs (`RunStore.schoon_document`). Vorm en aantal
   berichten blijven gelijk, dus het gesprek loopt door. Een opdracht die faalt, blijft open bij de api.
   `tests/documenten/test_document_opschoning.py` (de Postgres-test met `RUNSTORE_TEST_DSN`).
-- **Nog niet** (fase 4): DOCX/TXT/MD met blokken (`doc:<id>:b<n>`). De virusscan (4b) is van de api; graph-qa ziet alleen
-  documenten die hem doorkwamen.
+- **Blokken** (fase 4, 4c): een TXT- of Markdownbestand heeft geen pagina's maar blokken (een alinea, kop, lijstitem,
+  codeblok of tabel), met de vindplaats `doc:<id>:b<n>` en de kop `[document <id> · blok <n>]`. De api zegt het met
+  `eenheid: "blok"`; `lees_document` leest ze met `van_blok`/`tot_blok` (besluit gebruiker 2 dec 2026: aparte
+  parameters), en de verkeerde eenheid is een fout met de juiste parameters erin. Een rij draagt `blok` in plaats van
+  `pagina`, en `soort`. De controle, de bronnen ("memo, blok 4") en het opschonen werken per blok zoals per pagina;
+  `bekijk_pagina` weigert een blokdocument (`geen_afbeelding`). `tests/documenten/test_document_blokken.py`.
+- **Nog niet** (fase 4): DOCX (4c-2). De virusscan (4b) is van de api; graph-qa ziet alleen documenten die hem
+  doorkwamen.
 
 ## API-laag (`api/main.py`)
 

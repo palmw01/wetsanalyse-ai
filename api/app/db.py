@@ -1130,6 +1130,9 @@ documenten = Table(
     # Welke pagina's een afbeelding dragen en welke alleen uit beeld bestaan (`documenten_store.beeldstand`);
     # NULL bij een document van vóór extractor `pypdfium2-2` (onbekend).
     Column("beelden", _JSON, nullable=True),
+    # `pagina` (PDF) of `blok` (TXT, MD, DOCX; ADR-019 fase 4, 4c): wat een rij in `document_paginas` is, en de letter in
+    # de vindplaats (`doc:<id>:p<n>` of `:b<n>`). NULL = pagina (een document van vóór 4c).
+    Column("eenheid", String(8), nullable=True),
     Index("ix_documenten_eigenaar", "eigenaar", "status"),
     Index("ix_documenten_verloopt", "verloopt_op"),
     # Hetzelfde bestand van dezelfde eigenaar is één document (D5), zolang het niet geweigerd of verwijderd is.
@@ -1158,6 +1161,8 @@ document_paginas = Table(
     Column("masker", _JSON, nullable=False, default=list),
     # De afbeeldingen op de pagina (`documenten_extractie._beelden`): vak en pixelmaat. NULL = onbekend.
     Column("beelden", _JSON, nullable=True),
+    # Bij een blok (4c): `kop`, `alinea`, `lijst`, `tabel` of `code`, voor de weergave. NULL bij een pagina.
+    Column("soort", String(8), nullable=True),
     PrimaryKeyConstraint("document_id", "nummer"),
 )
 

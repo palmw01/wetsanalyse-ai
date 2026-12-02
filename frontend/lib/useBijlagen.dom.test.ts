@@ -17,7 +17,7 @@ import { PEIL_MS, bijlageVan, documentStand, useBijlagen, vergeetDocumentStand }
 
 const BELEID = { max_mb: 1, max_paginas: 300, max_per_gesprek: 2, max_per_gebruiker: 50, max_mb_per_gebruiker: 500, bewaardagen: 90 };
 const doc = (over: Partial<EigenDocument> = {}): EigenDocument => ({
-  id: "d1", eigenaar: "wpalm", titel: "notitie.pdf", bestandsnaam: "notitie.pdf", grootte: 100, paginas: null, tokens_geschat: null,
+  id: "d1", eigenaar: "wpalm", titel: "notitie.pdf", bestandsnaam: "notitie.pdf", grootte: 100, paginas: null, eenheid: "pagina", tokens_geschat: null,
   status: "ontvangen", weigerreden: null, geupload_op: null, laatst_gebruikt_op: null, verloopt_op: null, verwijderd_op: null,
   verwijderd_door: null, beelden: null, gesprekken: [], ...over,
 });
@@ -63,7 +63,7 @@ describe("useBijlagen", () => {
       new File(["x"], "brief.docx", { type: "application/msword" }), pdf("groot.pdf", 2 * 1024 * 1024), pdf("a.pdf"), pdf("b.pdf"), pdf("c.pdf"),
     ]));
     const [docx, groot, , , derde] = result.current.bijlagen;
-    expect(docx).toMatchObject({ fase: "fout", reden: "Alleen PDF-bestanden kunnen erbij." });
+    expect(docx).toMatchObject({ fase: "fout", reden: "Alleen PDF-, tekst- en Markdown-bestanden kunnen erbij." });
     expect(groot).toMatchObject({ fase: "fout", reden: "Het bestand is groter dan 1 MB." });
     expect(derde).toMatchObject({ fase: "fout", reden: "Hoogstens 2 documenten per gesprek." });
     await waitFor(() => expect(api.uploadDocument).toHaveBeenCalledTimes(2));
