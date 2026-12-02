@@ -179,7 +179,8 @@ def meet(concept: str = "concept"):
                         "toegevoegde_klassen_voor_specificiteit": sorted(gc - oc),
                         "toegevoegde_klassen_na_specificiteit": sorted(set(r["possible_classes"]) -
                             set(s2["possible_classes"] if s2 else [])),
-                        "blokkeert_deterministisch": r["route"] == "model" and bool(s2) and s2["route"] == "regel"})
+                        "blokkeert_deterministisch": r["route"] == "model" and s2 is not None and bool(s2)
+                                                     and s2["route"] == "regel"})
     uniek = {}
     for opts in (False, True):
         gp = set().union(*(plekken(r, teksten, opts) for r in generic))

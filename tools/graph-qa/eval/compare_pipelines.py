@@ -33,6 +33,7 @@ import statistics
 import time
 from collections import Counter
 from pathlib import Path
+from collections.abc import Callable
 from typing import Any
 
 from eval import casusbron, manifest
@@ -171,7 +172,7 @@ def analyseer(rapport: dict[str, Any]) -> dict[str, Any]:
         contract = _som([contract_metrieken(r["beslissingen"], r.get("granulariteit") or "universeel",
                                             r["meting"].get("resolutie")) for r in runs if r.get("beslissingen")])
         reviewload = _som([r["meting"]["reviewload"] for r in runs if r["meting"].get("reviewload")])
-        beslissingen = Counter()
+        beslissingen: Counter[str] = Counter()
         for r in runs:
             beslissingen.update((r["meting"].get("per_status") or {}))
         uit["routes"][route] = {
@@ -375,6 +376,7 @@ def main() -> int:
         from eval.run_eval import _laad_env
         _laad_env()
         settings = ketensettings(Settings.from_env())
+        maak: Callable[..., Any]
         if args.offline:
             maak = _NepLLM
         else:

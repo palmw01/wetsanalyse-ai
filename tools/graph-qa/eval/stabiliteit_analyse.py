@@ -137,7 +137,8 @@ def analyseer_casus(tekst: str, runs: list[list[dict[str, Any]]]) -> dict[str, A
         fragment = tekst[eerste[0]:eerste[1]]
         for a, b in combinations(klassen, 2):
             if a != b:
-                paar = tuple(sorted((a, b)))
+                laag, hoog = sorted((a, b))
+                paar = (laag, hoog)
                 paren[paar] += 1
                 voorbeelden.setdefault(' ↔ '.join(paar), fragment)
         detail.append({

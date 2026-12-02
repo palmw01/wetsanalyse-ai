@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 from collections import Counter, defaultdict
+from collections.abc import Sequence
 from typing import Any
 
 from agent.jas_pipeline.besluit import STERK_BEWIJS
@@ -103,9 +104,9 @@ def _uitslag(run: dict[str, Any], c: dict[str, Any], correcties: dict[str, Any])
 
 # --- per groep ----------------------------------------------------------------------------------
 
-def _gem(xs: list[float | None]) -> float | None:
-    xs = [x for x in xs if x is not None]
-    return round(sum(xs) / len(xs), 3) if xs else None
+def _gem(xs: Sequence[float | None]) -> float | None:
+    waarden = [x for x in xs if x is not None]
+    return round(sum(waarden) / len(waarden), 3) if waarden else None
 
 
 def _voorstellen(deze: list[dict[str, Any]], casussen: dict[str, dict[str, Any]],
@@ -126,7 +127,8 @@ def _voorstellen(deze: list[dict[str, Any]], casussen: dict[str, dict[str, Any]]
 def _groep(runs: list[dict[str, Any]], casussen: dict[str, dict[str, Any]], status: str,
            correcties: dict[str, Any]) -> dict[str, Any]:
     ids = sorted({r["casus"] for r in runs})
-    kand_m, klas_m, ious, uitslagen, contract, reviewload = [], [], [], [], [], Counter()
+    kand_m, klas_m, ious, uitslagen, contract = [], [], [], [], []
+    reviewload: Counter[str] = Counter()
     generiek = geblokkeerd = kandidaten_n = model_n = det_n = 0
     fp_per_code: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     for ronde in sorted({r["ronde"] for r in runs}):

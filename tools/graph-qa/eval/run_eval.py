@@ -336,12 +336,12 @@ def print_annotatie_report(results: list[AnnotatieResult]) -> bool:
         )
     ok = sum(r.passed for r in results)
     ongemeten = [r for r in results if r.niet_gemeten]
-    gemeten = len(results) - len(ongemeten)
+    aantal_gemeten = len(results) - len(ongemeten)
     print("-" * 100)
     # Drie bakken, geen twee. Een case die op een overbelaste provider sneuvelt is NIET gezakt: er
     # is niets gemeten. Anders leest zo'n storing als "9/10 geslaagd" — een kwaliteitsoordeel
     # dat nergens op slaat. De noemer is daarom het aantal gemeten cases.
-    print(f"{ok}/{gemeten} geslaagd van de gemeten cases "
+    print(f"{ok}/{aantal_gemeten} geslaagd van de gemeten cases "
           f"(precisie/recall zijn een trendmeting, geen slaagcriterium)")
     if ongemeten:
         print(f"{len(ongemeten)} niet gemeten – geen oordeel over de analyse:")
@@ -579,24 +579,24 @@ def main() -> None:
             _laad_env()
             resultaten = asyncio.run(run_gesprek_suite(load_golden(GOLDEN_GESPREK), settings=Settings.from_env(),
                                                        regels=regels))
-        if args.bewaar:
+        if args.bewaar and regels is not None:
             bewaar(args.bewaar, regels)
         sys.exit(0 if print_gesprek_report(resultaten) else 1)
 
     if args.annotatie:
         if args.offline:
             cases, llm, graph = _offline_annotatie_scenario()
-            resultaten = asyncio.run(run_annotatie_suite(
+            annotatieresultaten = asyncio.run(run_annotatie_suite(
                 cases, settings=Settings(checkpoint_db_path=None), llm=llm, graph=graph,
             ))
         else:
             _laad_env()
-            resultaten = asyncio.run(run_annotatie_suite(
+            annotatieresultaten = asyncio.run(run_annotatie_suite(
                 load_golden(annotatieset(args)), settings=Settings.from_env(),
             ))
-        ok = print_annotatie_report(resultaten)
+        ok = print_annotatie_report(annotatieresultaten)
         if args.concept:
-            print_klassen(resultaten)
+            print_klassen(annotatieresultaten)
         sys.exit(0 if ok else 1)
 
     if args.offline:
@@ -612,7 +612,7 @@ def main() -> None:
             cases = [c for c in cases if c.get("requires") != "semantic"]
         results = asyncio.run(run_suite(cases, settings=settings, regels=regels))
 
-    if args.bewaar:
+    if args.bewaar and regels is not None:
         bewaar(args.bewaar, regels)
     ok = print_report(results)
     sys.exit(0 if ok else 1)

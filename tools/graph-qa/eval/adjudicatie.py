@@ -176,6 +176,8 @@ def adjudiceer(casus: dict[str, Any], a: dict[str, Any], b: dict[str, Any], besl
         ea = a["elementen"][v.a] if v.a is not None else None
         eb = b["elementen"][v.b] if v.b is not None else None
         if v.soort == "gelijk":
+            if ea is None:
+                raise ReferentieFout(f"{v.id}: gelijk, maar A heeft hier geen element")
             gold.append(_gold(ea, "correct", "gelijk", "gelijk"))
             continue
         besluit = (besluiten.get("verschillen", {}).get(v.id) or {}).get("besluit")

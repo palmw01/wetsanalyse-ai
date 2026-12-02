@@ -168,7 +168,8 @@ def uit_elementen(elementen: list[dict[str, Any]], tekst: str | None = None, bro
     staat, stond zeker in de batch-enum – leakage vaststellen op die ondergrens is dus veilig. Bij een
     andere of onbekende indeling blijft de unie onbekend.
     """
-    voorstellen, kandidaten = [], {}
+    voorstellen: list[Any] = []
+    kandidaten: dict[str, Any] = {}
     for el in elementen:
         spoor = el.get("trace") or {}
         k = spoor.get("kandidaat") or {}
@@ -201,7 +202,7 @@ def uit_uitkomst(uitkomst: Any, tekst: str | None = None, bron: str = "",
     for batch in batches(naar_model, granulariteit):
         u = frozenset(x for k in batch for x in k.toegestane_beslissingen())
         unie.update({k.label: u for k in batch})
-    twijfels = {}
+    twijfels: dict[str, Any] = {}
     for v in uitkomst.voorstellen:
         spoor = v.get("trace") or {}
         twijfels.setdefault(spoor.get("kandidaat", {}).get("label", ""), spoor.get("twijfel") or ())
@@ -232,7 +233,7 @@ def uit_register(register: list[dict[str, Any]], elementen: list[dict[str, Any]]
     kandidaten = []
     for b in register:
         s, e = kern(tekst, b["start"], b["eind"]) if tekst is not None else (b["start"], b["eind"])
-        opties = tuple(tuple(kern(tekst, o[0], o[1])) if tekst is not None else (o[0], o[1])
+        opties = tuple(kern(tekst, o[0], o[1]) if tekst is not None else (o[0], o[1])
                        for o in b.get("opties", ()))
         kandidaten.append(Kandidaat(
             label=b.get("label", ""), bron=bron, start=s, eind=e, klassen=tuple(b.get("mogelijke_klassen", ())),
@@ -356,7 +357,7 @@ def _zonder_kandidaat_op_plek(plek: tuple[int, int], klasse: str, voorstellen: l
 def _overbodig(v: Voorstel, k: Kandidaat | None, bron: str) -> Fout:
     """Een voorstel zonder gold op zijn plek."""
     techniek = _contract(k)
-    basis = dict(label=v.label, bron=bron, start=v.start, eind=v.eind)
+    basis: dict[str, Any] = dict(label=v.label, bron=bron, start=v.start, eind=v.eind)
     if techniek:
         return _fout(techniek[0], techniek[1:], **basis, toelichting=f"overbodig: {v.klasse}")
     if k is not None and k.door == "regel":
@@ -402,13 +403,13 @@ def classificeer(gold: list[dict[str, Any]], voorstellen: list[Voorstel], kandid
             continue
 
         ter_plekke = op_plek.get(plek, [])
-        k = ter_plekke[0] if ter_plekke else None
+        op_kand = ter_plekke[0] if ter_plekke else None
         if exact:                                  # juiste span, verkeerde klasse
             gebruikt.add(exact[0])
             v = voorstellen[exact[0]]
-            uit.fouten.append(_bij_verkeerde_klasse(v, kand.get(v.label) or k, klasse, basis))
-        elif k is not None:                        # kandidaat op de juiste plek, maar geen voorstel
-            uit.fouten.append(_bij_kandidaat_zonder_voorstel(k, klasse, basis))
+            uit.fouten.append(_bij_verkeerde_klasse(v, kand.get(v.label) or op_kand, klasse, basis))
+        elif op_kand is not None:                  # kandidaat op de juiste plek, maar geen voorstel
+            uit.fouten.append(_bij_kandidaat_zonder_voorstel(op_kand, klasse, basis))
         else:
             uit.fouten.append(_zonder_kandidaat_op_plek(plek, klasse, voorstellen, kandidaten, basis, gebruikt))
 
@@ -438,7 +439,9 @@ def pas_toe(f: Fout, correctie: dict[str, Any] | None) -> Fout:
 
 def tel(uitslagen: Iterable[Uitslag]) -> dict[str, Any]:
     """Tellingen voor het rapport. `debatable` staat apart en zit in geen enkele noemer."""
-    prim, sec, soort = Counter(), Counter(), Counter()
+    prim: Counter[str] = Counter()
+    sec: Counter[str] = Counter()
+    soort: Counter[str] = Counter()
     correct = debatable = handmatig = 0
     for u in uitslagen:
         correct += u.correct

@@ -476,7 +476,7 @@ _STRENG = 0.5
 #: plaats van als tweede markering (ADR-001 PR 8, aanvulling 7 nov 2026). Uit de relatiecatalogus
 #: (`jas_relaties.VERBIJZONDERINGEN`): een tijdsaanduiding die een parameter of een variabele verbijzondert.
 VERBIJZONDERING: dict[tuple[str, str], str] = {
-    (klasse, subtype): v["klasse"] for klasse, per in _VERBIJZONDERINGEN.items() for subtype, v in per.items()}
+    (klasse, subtype): str(v["klasse"]) for klasse, per in _VERBIJZONDERINGEN.items() for subtype, v in per.items()}
 
 
 def _klassen(e: dict[str, Any]) -> set[str]:
