@@ -594,6 +594,12 @@ Niet opgelost, want fase 4: na verwijderen staat de tekst nog in het eerdere ant
 en gelaten: bij een klein document zoekt het model soms eerst in plaats van het helemaal te lezen (één ronde), en een
 citaat uit een gemaskeerde kopregel telt als gegrond (dat is letterlijke tekst).
 
+**Tweede nameting (2 dec 2026)**, na de uitrol van #2017. Werkt: een citaat onder een inleidende alinea is gegrond en
+krijgt een plek, de passage staat zonder herladen gemarkeerd in de tekst en op het origineel, de zoekvraag in het
+jaarverslag gaat zonder sjabloonpoging, en "EUR 12.345" telt als bedrag. Gevonden en opgelost: een **blokcitaat**
+(`> …`) onder de vindplaats was gegrond, maar de bron kreeg geen plek, want alleen citaten tussen aanhalingstekens
+telden (`met_documentpassages` neemt nu ook `_blockquotes` mee, `passages` vergelijkt zonder `>` en witruimte).
+
 ## Waarom niet anders
 
 - **Het PDF-block met API-citations als hoofdpad.** Het is de eenvoudigste bouw, maar wij weten dan niet welke tekst het

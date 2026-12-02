@@ -163,11 +163,17 @@ def passages(answer_text: str, citaten: list[str], trace: Any) -> dict[str, tupl
         if not genoemd:
             continue
         paginas = [k for k in stukken if k in genoemd or any(_heel_document(g, [k]) for g in genoemd)]
-        for citaat in (c for c in citaten if c in alinea):
+        vlak = _vlak(alinea)
+        for citaat in (c for c in citaten if _vlak(c) in vlak):
             for pagina in paginas:
                 if pagina not in uit and (plek := _zoek_passage(stukken[pagina], citaat)):
                     uit[pagina] = plek
     return uit
+
+
+def _vlak(tekst: str) -> str:
+    """Tekst zonder blokcitaattekens en met enkele spaties: een blokcitaat over meer regels staat zo in zijn alinea."""
+    return " ".join(re.sub(r"(?m)^[ \t]*>[ \t]?", "", tekst).split())
 
 
 def is_documenttool(naam: str) -> bool:
