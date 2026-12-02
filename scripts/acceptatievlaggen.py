@@ -26,7 +26,7 @@ WORKFLOW = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "azur
 #: Wat alleen op acceptatie mag: de publieke api-ingress, inloggen met een accounttoken, de proefvlaggen en de
 #: externe GraphDB-proxy. Een nieuwe vlag van die soort hoort hier.
 VLAGGEN = ("--api-extern", "--api-token-login", "--relatie-voorstellen", "--contenttoets", "--skill-regels",
-           "--werkplaats", "--documenten", "--graphdb-proxy-extern")
+           "--werkplaats", "--documenten", "--virusscan", "--graphdb-proxy-extern")
 
 _ACC = r'\[ "\$\{\{ inputs\.omgeving \}\}" = "acceptatie" \] && '
 _PROXY = r'\[ "\$\{\{ inputs\.graphdb_proxy \}\}" = "true" \] && '

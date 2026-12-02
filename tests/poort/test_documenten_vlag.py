@@ -1,6 +1,6 @@
 """De proefvlag `documenten` (ADR-019 D10): standaard uit, alleen op acceptatie aan.
 
-Eigen documenten kunnen persoonsgegevens bevatten, en er is nog geen virusscan (K6: verplicht vóór productie). Een
+Eigen documenten kunnen persoonsgegevens bevatten, en de virusscan (K6: verplicht vóór productie) staat apart. Een
 productie-deploy mag de vlag dus niet aanzetten. Dezelfde keten als de andere proefvlaggen: de bicep-default, de env van
 de api uit de parameter, `gen-deploy.py`, de vaste acceptatie-conditie in `azure-infra.yml` (`scripts/acceptatievlaggen.py`)
 en de guard in `poort.yml`. Alleen de standaardbibliotheek.

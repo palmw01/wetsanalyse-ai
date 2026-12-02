@@ -50,11 +50,16 @@ class Settings:
         # (`main.bicep:werkplaats`, met een poort-guard). Uit bestaan de routes niet (404).
         self.werkplaats = os.environ.get("WERKPLAATS", "").lower() in {"1", "true"}
         # Eigen documenten (ADR-019): een proefvlag, standaard uit, alleen op acceptatie aan (`main.bicep:documenten`, met
-        # een poort-guard). Uit bestaan de routes niet (404) en draait de bewaartaak niet. Er is nog geen virusscan (K6).
+        # een poort-guard). Uit bestaan de routes niet (404) en draait de bewaartaak niet. De virusscan staat hieronder.
         self.documenten = os.environ.get("DOCUMENTEN", "").lower() in {"1", "true"}
         # Hoe lang de extractie van één PDF mag duren (het eigen proces), en hoe vaak de bewaartaak loopt.
         self.documenten_extractie_timeout_s = float(os.environ.get("DOCUMENTEN_EXTRACTIE_TIMEOUT", "120"))
         self.documenten_opruim_interval_s = float(os.environ.get("DOCUMENTEN_OPRUIM_INTERVAL", "3600"))
+        # De virusscan (ADR-019 D6.3, plan fase 4, 4b): clamd als `host:poort` (`main.bicep:virusscan` zet hem op de
+        # interne app `<appName>-clamav`). Leeg = geen scanner in deze straat (`virusscan: overgeslagen`); gezet en
+        # niet bereikbaar = het document wordt geweigerd (fail-closed).
+        self.clamav_adres = os.environ.get("CLAMAV_ADRES", "").strip()
+        self.clamav_timeout_s = float(os.environ.get("CLAMAV_TIMEOUT", "60"))
 
         # --- Admin-auth: aparte tokens voor /v1/admin/* (LLM-beheer) ---
         raw_admin = _read_secret("WETSANALYSE_ADMIN_TOKENS") or ""

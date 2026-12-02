@@ -117,6 +117,9 @@ def main() -> None:
     p.add_argument("--documenten", action="store_true", default=None,
                    help="Eigen documenten in de api aanzetten (ADR-019; proefvlag, alleen acceptatie; zie "
                         "main.bicep:documenten).")
+    p.add_argument("--virusscan", action="store_true", default=None,
+                   help="De virusscan van eigen documenten uitrollen: clamd als interne app (ADR-019 fase 4, 4b; alleen "
+                        "acceptatie; zie main.bicep:virusscan).")
     p.add_argument("--graphdb-proxy-extern", action="store_true", default=None,
                    help="De externe GraphDB-MCP-proxy uitrollen (alleen acceptatie; zie "
                         "main.bicep:graphdbProxyExtern). Vereist WA_GRAPHDB_PROXY_TOKEN.")
@@ -213,6 +216,7 @@ def main() -> None:
         (args.skill_regels, "skillRegels"),
         (args.werkplaats, "werkplaats"),
         (args.documenten, "documenten"),
+        (args.virusscan, "virusscan"),
         (args.graphdb_proxy_extern, "graphdbProxyExtern"),
         (args.api_image, "apiImage"),
         (args.frontend_image, "frontendImage"),

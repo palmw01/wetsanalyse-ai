@@ -1594,7 +1594,12 @@ de vlag geven alle routes 404 en draait de bewaartaak niet, behalve `GET /v1/doc
   stdout, tijdgrens `DOCUMENTEN_EXTRACTIE_TIMEOUT`; het script zet zelf een geheugen- en CPU-grens). Het script importeert
   niets uit `app`. Geweigerd wordt een versleutelde PDF (ook met alleen een eigenaarswachtwoord), een kapotte, een te
   trage, een met meer dan `max_paginas` pagina's, en een scan (minder dan de helft van de pagina's heeft tekst; geen OCR).
-  Een geweigerd document houdt geen inhoud. Een virusscan is er nog niet (`virusscan: overgeslagen`, K6: fase 4).
+  Een geweigerd document houdt geen inhoud.
+- **De virusscan** (K6, plan fase 4, 4b; `app/virusscan.py`): vóór de extractie gaan de bytes met het INSTREAM-protocol
+  naar clamd op `CLAMAV_ADRES` (`host:poort`, de interne app `<appName>-clamav`; tijdgrens `CLAMAV_TIMEOUT`). Fail-closed:
+  alleen `schoon` gaat door, de rest weigert (`SCANREDEN`: `malware`, `scan_te_groot`, `scan_onbereikbaar`,
+  `scan_mislukt`), en de uitslag staat in `documenten.virusscan`. Zonder adres: `overgeslagen`. De signatuur staat in de
+  logregel `document_malware`, nooit inhoud. Tests met een nep-clamd: `tests/test_virusscan.py`.
 - **De paginatekst is canoniek.** Alleen `documenten_extractie.normaliseer` bewerkt haar (regeleinden, NUL, losse
   surrogaten, NFC); verander je dat, verhoog dan `VERSIE`, want die staat bij elk document. Kop- en voetregels worden
   gemaskeerd (`masker`), niet weggeknipt: offsets in codepoints blijven kloppen. Chunks (`chunks`, ±1600 tekens, op een

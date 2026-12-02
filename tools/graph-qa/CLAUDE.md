@@ -1301,7 +1301,8 @@ uit, alleen acceptatie; dezelfde parameter `documenten` in `main.bicep` als de a
   door `bronmodel.document_opschonen.schoon`, en de events van de runs (`RunStore.schoon_document`). Vorm en aantal
   berichten blijven gelijk, dus het gesprek loopt door. Een opdracht die faalt, blijft open bij de api.
   `tests/documenten/test_document_opschoning.py` (de Postgres-test met `RUNSTORE_TEST_DSN`).
-- **Nog niet** (fase 4): DOCX/TXT/MD met blokken (`doc:<id>:b<n>`), de virusscan (K6).
+- **Nog niet** (fase 4): DOCX/TXT/MD met blokken (`doc:<id>:b<n>`). De virusscan (4b) is van de api; graph-qa ziet alleen
+  documenten die hem doorkwamen.
 
 ## API-laag (`api/main.py`)
 

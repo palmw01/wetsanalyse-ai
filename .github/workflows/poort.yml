@@ -372,13 +372,24 @@ jobs:
               if "value: werkplaats ?" not in regel:
                   fout.append(f"main.bicep: WERKPLAATS zonder de parameter: {regel.strip()}")
 
-          # Eigen documenten (ADR-019): een proefvlag, standaard uit, alleen op acceptatie aan; er is nog geen virusscan.
+          # Eigen documenten (ADR-019): een proefvlag, standaard uit, alleen op acceptatie aan; de virusscan staat eronder.
           m = re.search(r"^param documenten bool = (\w+)$", bicep, re.M)
           if not m or m.group(1) != "false":
               fout.append("main.bicep: `param documenten bool = false` niet gevonden")
           regels = re.findall(r".*name: 'DOCUMENTEN'.*", bicep)
           if len(regels) != 2 or any("value: documenten ?" not in r for r in regels):
               fout.append("main.bicep: DOCUMENTEN hoort met de parameter in de env van de api en van graph-qa, elk één keer")
+
+          # De virusscan (ADR-019 fase 4, 4b): standaard uit, alleen op acceptatie aan; clamd blijft intern.
+          m = re.search(r"^param virusscan bool = (\w+)$", bicep, re.M)
+          if not m or m.group(1) != "false":
+              fout.append("main.bicep: `param virusscan bool = false` niet gevonden")
+          regels = re.findall(r".*name: 'CLAMAV_ADRES'.*", bicep)
+          if len(regels) != 1 or "value: virusscan ?" not in regels[0]:
+              fout.append("main.bicep: CLAMAV_ADRES hoort één keer, met de parameter, in de env van de api")
+          clamav = bicep.partition("resource clamavApp ")[2].partition("\nresource ")[0]
+          if "= if (virusscan)" not in clamav or "external: false" not in clamav or "external: true" in clamav:
+              fout.append("main.bicep: clamavApp hoort alleen met `virusscan` en alleen intern")
 
           if fout:
               print("\n".join(f"  {f}" for f in fout))
