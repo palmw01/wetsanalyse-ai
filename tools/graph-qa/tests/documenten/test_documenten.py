@@ -306,6 +306,23 @@ def test_een_citaat_in_de_alinea_na_de_vindplaats_hoort_bij_die_pagina() -> None
         == [True, True, False, False]
 
 
+def test_een_blokcitaat_onder_de_vindplaats_krijgt_een_plek() -> None:
+    """Nameting acceptatie 2 dec 2026 (na #2017): "Paragraaf 6 (doc:…:p3):" met de regel als blokcitaat eronder was gegrond,
+    maar de bron kreeg geen plek: alleen citaten tussen aanhalingstekens telden. Ook over twee regels."""
+    from agent.nodes.antwoord import met_documentpassages
+
+    bron = {"brontype": "document", "uri": doc_id(DOC, 2), "label": "Notitie, p. 2"}
+    woorden = CITAAT.split()
+    for blok in (f"> {CITAAT}", "> " + " ".join(woorden[:4]) + "\n> " + " ".join(woorden[4:])):
+        antwoord = f"De notitie (doc:{DOC}:p2):\n\n{blok}"
+        assert check_grounding(antwoord, _trace()).niveau == "gegrond"
+        [uit] = met_documentpassages([bron], antwoord, _trace())
+        assert P2[uit["start"]:uit["eind"]] == CITAAT
+    # Een andere bron houdt haar vorm.
+    wet = {"brontype": "wettekst", "uri": "urn:bwb:BWBR0004770:artikel:9"}
+    assert met_documentpassages([wet, bron], f"De notitie (doc:{DOC}:p2):\n\n> {CITAAT}", _trace())[0] == wet
+
+
 def test_een_vreemd_document_id_in_het_antwoord_is_ongegrond() -> None:
     r = check_grounding(f'Zie doc:{VREEMD}:p1 en "{CITAAT}" (doc:{DOC}:p2).', _trace())
     assert r.niveau == "ongegrond" and r.unsupported == [doc_id(VREEMD, 1)]

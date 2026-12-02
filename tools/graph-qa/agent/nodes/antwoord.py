@@ -1440,14 +1440,14 @@ _HERSCHRIJF = (
 )
 
 def met_documentpassages(bronnen: list[dict[str, Any]], antwoord: str, trace) -> list[dict[str, Any]]:
-    """Een documentbron krijgt de plek van het citaat op haar pagina (`start`, `eind`), als het antwoord er een citeert.
-    Alleen bij documentbronnen, zodat de vorm van elke andere bron gelijk blijft."""
+    """Een documentbron krijgt de plek van het citaat op haar pagina (`start`, `eind`), als het antwoord er een citeert,
+    tussen aanhalingstekens of als blokcitaat (nameting acceptatie 2 dec 2026: een blokcitaat kreeg geen plek). Alleen bij documentbronnen, zodat de vorm van elke andere bron gelijk blijft."""
     if not any(b.get("brontype") == "document" for b in bronnen):
         return bronnen
     from ..documenten import passages
-    from ..grounding import _citaten
+    from ..grounding import _blockquotes, _citaten
 
-    plekken = passages(antwoord, _citaten(antwoord), trace)
+    plekken = passages(antwoord, _citaten(antwoord) + _blockquotes(antwoord), trace)
     return [{**b, "start": plekken[b["uri"]][0], "eind": plekken[b["uri"]][1]}
             if b.get("brontype") == "document" and b.get("uri") in plekken else b for b in bronnen]
 
