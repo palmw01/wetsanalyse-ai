@@ -38,6 +38,7 @@ tools:
   - lees_document
   - lijst_documenten
   - zoek_in_document
+  - bekijk_pagina
 connectors:
   - bekendmakingen
   - kamerstukken

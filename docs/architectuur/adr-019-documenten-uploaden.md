@@ -433,7 +433,7 @@ een lijstcommando `/documenten`.
 | **3 – frontend** | paperclip en slepen, een chip met status, *Mijn documenten*, `/documenten`, het documentpaneel (pdf.js, naar de pagina, markering op de offsets), de groep *Eigen documenten* in de bronnenlijst, de beheertab *Documenten* | vitest en browsertests (upload, weigering met reden, verwijderen met bevestiging, de bron opent op de juiste pagina); het routecontract in `tests/poort/` |
 | **4** | Docling als structuurlaag in een eigen job (koppen, tabellen, masker, inhoudsopgave in `lijst_documenten`); DOCX, TXT, MD (blokken in plaats van pagina's); virusscan (K6) als voorwaarde om de proefvlag breder te zetten; opschonen van de gesprekken bij verwijderen (D8.2) | zipbom- en XXE-tests; na verwijderen staat de documenttekst nergens meer in checkpoint, bronregister of runstore (test op de kop `[document <id>`) |
 | **5** | zelf gehoste embeddings (`multilingual-e5-large-instruct` of `bge-m3`) in pgvector `halfvec(1024)`, RRF met fulltext, contextual retrieval met Claude, reranken (`bge-reranker-v2-m3` of Claude); elke stap apart gemeten; scope `werkgebied` (K3); de kennisbank van spoor E op dit domein (scope `platform`) | de eval laat zien dat recall beter is dan alleen fulltext; anders blijft het uit |
-| **6** | het paginabeeld als hulpmiddel voor tabellen en figuren (D2, uitzondering) | alleen als de eval een tekort aantoont |
+| **6** | het paginabeeld als hulpmiddel voor tabellen en figuren (D2, uitzondering); naar voren gehaald op 2 dec 2026 (besluit gebruiker: "tabel moet wel kunnen"), na het signaleren van afbeeldingen | Lex leest een tabel of schema in een afbeelding; een waarde eruit heet afgelezen van het beeld, nooit een letterlijk citaat |
 | **Productie** | de proefvlag ook op productie | alles werkt op acceptatie (fase 1–4); virusscan aan (K6); de melding uit D8 staat erbij (K11) |
 
 **Infra.**
@@ -531,6 +531,124 @@ Zonder de vlag is er geen paperclip en geen tab: de werkplek leest `GET /v1/docu
   graph-qa, en die waren in deze fase van een andere sessie.
 - **Een bijlage geldt vanaf de volgende beurt**: de werkplek koppelt het document aan het gesprek; hoe de beurt de
   bijlagen noemt, doet graph-qa (fase 2).
+
+**Proef op acceptatie (1 dec 2026), vóór fase 4.** Met drie fictieve PDF's (een werkinstructie van 4 pagina's met
+tabel, voetnoot, kop- en voetregel, een afwijking van de Leidraad en een prompt injection; een jaarverslag van 23 pagina's
+en ±26k tokens; een memo om te verwijderen) en vier PDF's die geweigerd moeten worden, en acht beurten van Lex. Goed:
+de controle bij het uploaden (geen PDF, verkeerd type, scan, versleuteld, alleen een eigenaarswachtwoord, dubbel), de scope
+(een ander krijgt 404), gegronde citaten met de juiste pagina (ook over een regelafbreking), zoeken en dan één pagina lezen
+in het grote document, een gemengd antwoord (art. 25 Iw, de Leidraad en de werkinstructie naast elkaar), de prompt
+injection herkend en niet gevolgd, "staat er niet in" eerlijk, en na verwijderen geen citaat meer uit het memo. Opgelost
+in dezelfde PR:
+
+- **B1** – een vervolgbeurt die een eerder gelezen pagina citeerde, had een lege bronnenlijst: `hergebruikte_bronnen`
+  nam alleen BWB-id's mee. Nu ook een `doc:`-vindplaats (of het document) die het antwoord noemt.
+- **B2** – bij een vraag alleen over een document probeerde het model `antwoord_extern`, de code weigerde
+  (`document_als_wettekst`) en dat kostte een modelronde (2 van de 5 beurten). De normhiërarchie en de weigering zeggen
+  nu: antwoord dan in tekst, zonder sjabloon. Nog niet nagemeten.
+- **B3** – de antwoordtekst toonde de ruwe vindplaats met de uuid. De werkplek tekent `(doc:<id>:p<n>)` nu als
+  `DocumentVindplaats` ("titel, p. 3", opent het document), op de hast-boom, dus de bewaarde tekst blijft gelijk.
+- **B4** – een documentbron droeg geen offsets, dus het venster markeerde niets. `finalize` zet nu `start` en `eind`
+  van het eerste citaat op die pagina (in een alinea die de pagina noemt), witruimte- en typografie-ongevoelig zoals de
+  controle; alleen op documentbronnen.
+- **B5** – de voetregel "Versie 2026-11 · pagina 3" werd niet gemaskeerd: PDFium zet hem als tweede regel. Het masker
+  kijkt nu ook naar de tweede regel van boven en onder, als die kort is en haar laatste getal met de pagina meeloopt.
+- **B6** – de titel was altijd de bestandsnaam. Nu de *Title* uit de metadata als die iets zegt (geen standaardtitel of
+  bestandsnaam), tenzij de gebruiker zelf een titel gaf.
+- **B7** – het label van een documentbron ("titel, p. 3") werd in de werkplek nog eens met de pagina aangevuld
+  ("titel, p. 3, p. 3"). `documentPlek` haalt de eigen pagina uit het label.
+
+**Onafhankelijke review (1 dec 2026)** van fase 1–3 en de reparaties hierboven. Opgelost in dezelfde PR:
+
+- een jci of artikel-IRI in een document wees in het sjabloon wettekst aan: `vullen.toestanden` nam de toestand van een
+  wetten.overheid.nl-link in een PDF over voor de wettekstlinks, en `artikel_in_trace`/`bron_rijen` lazen ook
+  documentresultaten. Nu slaan ze de documenttools over (`vullen.NIET_ALS_WET`);
+- de extractie was niet begrensd: het maximum aantal pagina's geldt nu vóór het lezen (een argument van het script), de
+  tekst is begrensd op `MAX_TEKENS_TOTAAL` (weigerreden `te_veel_tekst`), en het kind krijgt 512 MB in plaats van 1 GB
+  (evenveel als de hele container);
+- de titel uit de metadata (B6) is tekst van de maker van het bestand: in de beurtcontext staat de naam nu tussen
+  aanhalingstekens, op één regel en ingekort, met de zin dat ze data is, geen opdracht;
+- de werkplek tekende elke `doc:`-vindplaats in de tekst als bron: nu met dezelfde grenzen als `bronmodel.extern` en
+  alleen als ze een bron van de beurt is; anders blijft het platte tekst.
+
+- een feit (termijn, bedrag, datum) dat alleen in een document staat, onderbouwde ook een bewering over de wet. Besluit
+  gebruiker 1 dec 2026: zo'n feit draagt alleen een alinea die het document als vindplaats noemt
+  (`grounding._feiten_met_documenten`); elders toetst de controle tegen de trace zonder documenten.
+
+**Nameting op acceptatie (2 dec 2026)**, na de uitrol van #2016, onder het eigen account en in de browser. Werkt: de
+titel uit de metadata (B6), de voetregel gemaskeerd (B5), een PDF van 401 pagina's meteen geweigerd, de vindplaats in de
+tekst als "titel, p. 3" (B3) en het label zonder dubbele pagina (B7), de passage gemarkeerd in de paginatekst en op het
+origineel (B4, na herladen), en de tabelvraag zonder geweigerde sjabloonronde (B2: 30 s in plaats van 68 s). Gevonden en
+opgelost:
+
+- een citaat in de alinea ná de vindplaats ("Paragraaf 6 zegt (doc:…:p3):" en dan het citaat) werd afgekeurd en de
+  bron kreeg geen plek; een termijn in een opsomming na zo'n alinea werd een bewering. Eén regel voor citaten, plek en
+  feiten (`documenten.alineas_met_document`): een alinea zonder eigen vindplaats hoort bij de alinea ervoor, een alinea
+  die een artikel, regeling of BWB-id noemt, gaat over de wet;
+- "EUR 50.000" telde niet als bedrag (`hoeveelheden`, voor elke bron);
+- de bron uit de stroom verloor `start`/`eind` (`parseBronnen`), dus live markeerde het venster niets;
+- bij de zoekvraag in het jaarverslag probeerde het model toch `antwoord_extern`: met een connector aan zegt
+  AFRONDEN_EXTERN dat het sjabloon voorgaat. Met bijlagen staat er nu `AFRONDEN_DOCUMENT` achter.
+
+Niet opgelost, want fase 4: na verwijderen staat de tekst nog in het eerdere antwoord van het gesprek (D8.2). Opgemerkt
+en gelaten: bij een klein document zoekt het model soms eerst in plaats van het helemaal te lezen (één ronde), en een
+citaat uit een gemaskeerde kopregel telt als gegrond (dat is letterlijke tekst).
+
+**Tweede nameting (2 dec 2026)**, na de uitrol van #2017. Werkt: een citaat onder een inleidende alinea is gegrond en
+krijgt een plek, de passage staat zonder herladen gemarkeerd in de tekst en op het origineel, de zoekvraag in het
+jaarverslag gaat zonder sjabloonpoging, en "EUR 12.345" telt als bedrag. Gevonden en opgelost: een **blokcitaat**
+(`> …`) onder de vindplaats was gegrond, maar de bron kreeg geen plek, want alleen citaten tussen aanhalingstekens
+telden (`met_documentpassages` neemt nu ook `_blockquotes` mee, `passages` vergelijkt zonder `>` en witruimte).
+
+**Afbeeldingen in een PDF (2 dec 2026, verzoek gebruiker).** Proef op acceptatie met een fictieve handreiking: een tabel
+als afbeelding, een stroomschema en een gescande bijlage die pagina 2 vult. Het document werd aangenomen, want de
+scantoets telt pagina's met tekst en de kopregel van p. 2 is tekst. Lex zag niets van de afbeeldingen. Bij de tabel zei
+hij eerlijk dat de bedragen niet leesbaar zijn, maar alleen omdat het bijschrift "Tabel 1" in de tekst staat. Over de
+bijlage zei hij dat ze "niet is opgenomen", terwijl ze als afbeelding op p. 2 staat. Besluit van de gebruiker: **eerst
+signaleren** (dit), daarna **het paginabeeld naar het model** voor tabellen en schema's (fase 6 naar voren, zie onder);
+geen OCR.
+
+- **Signaleren** (extractor `pypdfium2-2`): de extractie geeft per pagina de afbeeldingen met hun vak (deel van de
+  pagina, van linksboven) en pixelmaat; een logo of opsommingsteken telt niet (`MIN_DEEL`, `MIN_PX`). De api bewaart ze
+  per pagina (`document_paginas.beelden`) en per document welke pagina's een afbeelding dragen en welke **alleen beeld**
+  zijn (`documenten.beelden`, `beeldstand`): minstens 40% beeld en buiten kop- en voetregel minder dan 200 tekens tekst.
+  `null` is onbekend (een document van vóór deze extractie). Lex krijgt het in de beurtcontext, in `lijst_documenten`,
+  per pagina in `lees_document` en bij `zoek_in_document`, met één vaste regel (`BEELD`): de inhoud van een afbeelding
+  staat niet in de tekst; zeg dat het in een afbeelding staat, niet dat het ontbreekt, en vul het niet aan. De werkplek
+  zegt het op de chip, in het documentvenster per pagina en in *Mijn documenten*.
+- **Gevonden bij het bouwen**: `masker` viel op een document van drie of meer pagina's waarvan een pagina één regel
+  heeft (een titelblad): de tweede regel werd gelezen vóór de controle op het aantal regels, en de verwerking weigerde
+  het hele document als `mislukt`. Opgelost; de test staat bij de andere maskertests.
+
+**Het paginabeeld (fase 6, 2 dec 2026).** Lex bekijkt een pagina met een afbeelding als beeld, met de tool
+`bekijk_pagina(document, pagina)`:
+
+- **api**: `GET /v1/documenten/{id}/paginas/{n}/beeld` rendert de pagina als PNG (langste zijde `MAX_BEELD_PX` = 1568)
+  in een eigen proces, met dezelfde grenzen als de extractie (`documenten_extractie` in de stand `beeld`). In de
+  agenttoegang alleen lezen; per proces een kleine cache.
+- **graph-qa**: alleen bij een pagina met een afbeelding (anders `geen_afbeelding`, lees de tekst), hoogstens
+  `MAX_BEELDEN_BEURT` (4) per beurt. Het toolresultaat is tekst met een verwijzing naar het beeld; **het beeld zelf komt
+  nooit in de checkpoint**. Vlak voor elke modelronde zet `met_paginabeelden` het als base64 in het verzoek van de beurt
+  die het bekeek, en een eerdere beurt krijgt een tekstregel ("in een eerdere beurt bekeken"). Het verzoek zonder
+  bekeken beeld is byte-gelijk.
+- **Brongetrouwheid**: een beeld is nooit een citaat. De vindplaats van een bekeken pagina is onderbouwd, maar een
+  feit in een alinea over die pagina (een bedrag, een termijn) is niet tegen tekst te toetsen: het wordt het signaal
+  "afgelezen van het beeld van p. 2: …" (`grounding.afgelezen_van_beeld`), geen bewering en geen correctieronde. De
+  werkplek toont het apart: *Afgelezen van een afbeelding in je document, controleer dit zelf op de pagina.* Een citaat
+  tussen aanhalingstekens uit een beeld blijft `niet_letterlijk`.
+- **Meting**: een beeld telt in de contextweergave voor ±1.600 tokens (`verzoekopbouw.BEELD_TEKENS`), niet naar zijn
+  base64-lengte.
+- **Nameting op acceptatie (2 dec 2026, na #2020, onder het eigen account en in de browser).** Foundry neemt het beeld
+  in een `tool_result` aan. De gescande bijlage las Lex goed af (EUR 250.000, daarboven de directeur Inning, getekend
+  op 3 maart 2026), net als de tabel als afbeelding (herhaald te laat betalen EUR 500, de eerste keer EUR 250). Elke
+  keer zei hij dat hij het van het beeld afleest, en de controle gaf "afgelezen van het beeld" in plaats van een
+  bewering. Kosten: het beeld voegde ±2,1k tokens toe aan het verzoek. Met een warme cache duurde de beurt 12,5 s; de
+  eerste beurt na de uitrol 47 s, omdat het voorvoegsel met de nieuwe toolschema's opnieuw werd geschreven (39k tokens,
+  één keer per uitrol). Gevonden en opgelost: `beurt_tekens` telde de base64 (119.939 tekens voor één beeld);
+  het denkproces zei "Eigen documenten · gelezen" en "2 vermelding(en) niet teruggevonden in wat is opgehaald" (nu
+  "p. 2 als beeld bekeken" en "2 waarden afgelezen van een beeld"); en de werkplek zei nog "Lex leest alleen de tekst"
+  (nu `BEELD_UITLEG`: hij bekijkt een afbeelding als beeld als de vraag erover gaat). Een afgelezen bedrag staat in het
+  signaal in de genormaliseerde vorm van de controle ("250000 euro"); gelaten.
 
 ## Waarom niet anders
 

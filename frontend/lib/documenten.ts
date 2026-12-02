@@ -4,6 +4,7 @@
 // Een document is **nooit wettekst** (D4): het heeft een eigen vindplaats `doc:<id>:p<n>` met offsets in Unicode-
 // codepoints binnen die pagina, een eigen groep in de bronnenlijst en een eigen paneel.
 
+import type { HastKnoop } from "./markering";
 import type { Bron } from "./types";
 import { pathSegment } from "./url";
 
@@ -29,10 +30,62 @@ export interface EigenDocument {
   verloopt_op: string | null;
   verwijderd_op: string | null;
   verwijderd_door: string | null;
+  /** De pagina's met een afbeelding en die alleen beeld zijn; null = onbekend (een document van vóór die telling). */
+  beelden: DocumentBeelden | null;
   /** De gesprekken waaraan het hangt (ids). */
   gesprekken: string[];
   /** Een upload die een bestaand document trof (200 in plaats van 202). */
   bestond?: boolean;
+}
+
+/** Welke pagina's een afbeelding dragen (api `documenten_store.beeldstand`). De tekstlaag draagt hun inhoud niet. */
+export interface DocumentBeelden {
+  met_beeld: number[];
+  alleen_beeld: number[];
+}
+
+function paginaLijst(x: unknown): number[] {
+  return Array.isArray(x) ? x.filter((n): n is number => Number.isInteger(n) && n > 0) : [];
+}
+
+export function parseBeelden(x: unknown): DocumentBeelden | null {
+  if (!isRecord(x)) return null;
+  return { met_beeld: paginaLijst(x.met_beeld), alleen_beeld: paginaLijst(x.alleen_beeld) };
+}
+
+/** "p. 2" of "p. 1, 2 en 5". */
+export function paginasTekst(nummers: readonly number[]): string {
+  return "p. " + (nummers.length === 1 ? String(nummers[0]) : `${nummers.slice(0, -1).join(", ")} en ${nummers[nummers.length - 1]}`);
+}
+
+/** Het signaal van graph-qa voor een waarde die Lex van een paginabeeld afleest (`grounding.AFGELEZEN`). */
+export const AFGELEZEN_VOORVOEGSEL = "afgelezen van het beeld van ";
+
+/** De signalen van de controle in tweeën: wat van een paginabeeld is afgelezen ("p. 2: 250000 euro") en de rest. */
+export function splitsAfgelezen(signalen: readonly string[]): { afgelezen: string[]; onbevestigd: string[] } {
+  const afgelezen: string[] = [];
+  const onbevestigd: string[] = [];
+  for (const s of signalen) {
+    if (s.startsWith(AFGELEZEN_VOORVOEGSEL)) afgelezen.push(s.slice(AFGELEZEN_VOORVOEGSEL.length));
+    else onbevestigd.push(s);
+  }
+  return { afgelezen, onbevestigd };
+}
+
+/** Wat Lex met een afbeelding doet (ADR-019 fase 6): hij bekijkt de pagina als beeld als de vraag erover gaat. */
+export const BEELD_UITLEG = "Lex bekijkt een afbeelding als beeld als je vraag erover gaat; controleer wat hij ervan afleest.";
+
+/** Wat de jurist over de afbeeldingen in een document moet weten, of null: Lex leest alleen de tekst. */
+export function beeldMelding(b: DocumentBeelden | null): string | null {
+  if (!b?.met_beeld.length) return null;
+  const alleen = b.alleen_beeld;
+  const rest = b.met_beeld.filter((n) => !alleen.includes(n));
+  const delen = [
+    alleen.length ? `${paginasTekst(alleen)} ${alleen.length === 1 ? "is" : "zijn"} alleen beeld` : "",
+    rest.length ? `op ${paginasTekst(rest)} ${rest.length === 1 ? "staat een afbeelding" : "staan afbeeldingen"}` : "",
+  ].filter(Boolean);
+  const zin = delen.join("; ");
+  return `${zin[0].toUpperCase()}${zin.slice(1)}. ${BEELD_UITLEG}`;
 }
 
 /** De limieten en de bewaartermijn (D6, D8), zoals de beheerder ze zette. */
@@ -95,6 +148,7 @@ export function parseDocument(x: unknown): EigenDocument | null {
     grootte: getal(x.grootte) ?? 0, paginas: getal(x.paginas), tokens_geschat: getal(x.tokens_geschat), status,
     weigerreden: ofNull(x.weigerreden), geupload_op: ofNull(x.geupload_op), laatst_gebruikt_op: ofNull(x.laatst_gebruikt_op),
     verloopt_op: ofNull(x.verloopt_op), verwijderd_op: ofNull(x.verwijderd_op), verwijderd_door: ofNull(x.verwijderd_door),
+    beelden: parseBeelden(x.beelden),
     gesprekken: Array.isArray(x.gesprekken) ? x.gesprekken.filter((g): g is string => typeof g === "string") : [],
     ...(x.bestond === true ? { bestond: true } : {}),
   };
@@ -258,7 +312,76 @@ export function documentPlek(b: Pick<Bron, "uri" | "label"> & { start?: unknown;
   if (!v) return null;
   const start = getal(b.start), eind = getal(b.eind);
   const bereik = start !== null && eind !== null && Number.isInteger(start) && Number.isInteger(eind) && start >= 0 && eind > start;
-  return { ...v, titel: b.label || "Eigen document", ...(bereik ? { start, eind } : {}) };
+  return { ...v, titel: documentTitel(b.label, v.pagina), ...(bereik ? { start, eind } : {}) };
+}
+
+/** De titel uit het label van een bron. graph-qa noemt de pagina al in het label ("notitie, p. 3"); zonder dit werd het
+ *  "notitie, p. 3, p. 3" (bevinding B7, proef op acceptatie 1 dec 2026). Alleen de eigen pagina valt weg. */
+export function documentTitel(label: string | null | undefined, pagina: number): string {
+  const titel = (label ?? "").trim().replace(new RegExp(String.raw`,\s*p\.\s*${pagina}$`), "").trim();
+  return titel || "Eigen document";
+}
+
+// --- de vindplaats in de lopende tekst ------------------------------------------------------------------------------
+
+/** `doc:<uuid>:p<n>` in een antwoord, eventueel tussen haakjes (zoals Lex citeert: `"…" (doc:<id>:p3)`). Dezelfde grenzen
+ *  als `bronmodel.extern._DOC_RE`: alleen kleine letters, niet midden in een woord of een andere vindplaats. */
+const VINDPLAATS_IN_TEKST =
+  /(?:\(\s*)?(?<![0-9A-Za-z:])doc:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):p([1-9]\d{0,5})(?![0-9A-Za-z_-]|:[0-9A-Za-z])(?:\s*\))?/g;
+
+export interface TekstVindplaats extends DocVindplaats { start: number; eind: number }
+
+/** De vindplaatsen van eigen documenten in een tekst, met haakjes erom als die er allebei staan. Zo kan de werkplek de
+ *  ruwe vindplaats met de uuid vervangen door "titel, p. 3" (bevinding B3, proef op acceptatie 1 dec 2026). */
+export function docVindplaatsenIn(tekst: string): TekstVindplaats[] {
+  const uit: TekstVindplaats[] = [];
+  for (const m of tekst.matchAll(VINDPLAATS_IN_TEKST)) {
+    let start = m.index ?? 0, eind = start + m[0].length;
+    const open = m[0].startsWith("("), dicht = m[0].endsWith(")");
+    if (open !== dicht) {
+      // Eén haakje hoort bij de zin, niet bij de vindplaats: laat het staan.
+      if (open) start += m[0].indexOf("doc:");
+      else eind = start + m[0].lastIndexOf(m[2]) + m[2].length;
+    }
+    uit.push({ id: m[1].toLowerCase(), pagina: Number(m[2]), start, eind });
+  }
+  return uit;
+}
+
+/** De plek van een vindplaats in de tekst, alleen als ze een bron van de beurt is (met titel en passage). Een vindplaats
+ *  die graph-qa niet als bron leverde (verzonnen, afgekeurd, van een ander) blijft platte tekst (review 1 dec 2026). */
+export function plekInTekst(v: DocVindplaats, bronnen: readonly Pick<Bron, "uri" | "label" | "start" | "eind">[]): DocumentPlek | null {
+  const uri = docVindplaats(v);
+  const bron = bronnen.find((b) => b.uri === uri);
+  return bron ? documentPlek(bron) : null;
+}
+
+/** Rehype-plugin: elke `doc:`-vindplaats in de tekst wordt een `cite` met `data-document`, die `Markdown` als
+ *  `DocumentVindplaats` tekent. Op de hast-boom, net als `markeerCitaties`: de bewaarde tekst verandert niet. */
+export function markeerDocumentVindplaatsen() {
+  return () => (boom: HastKnoop) => {
+    const loop = (knoop: HastKnoop): void => {
+      if (!knoop.children?.length || ["code", "pre", "a", "cite"].includes(knoop.tagName ?? "")) return;
+      const nieuw: HastKnoop[] = [];
+      for (const kind of knoop.children) {
+        if (kind.type !== "text" || !kind.value) {
+          loop(kind);
+          nieuw.push(kind);
+          continue;
+        }
+        let pos = 0;
+        for (const v of docVindplaatsenIn(kind.value)) {
+          if (v.start > pos) nieuw.push({ type: "text", value: kind.value.slice(pos, v.start) });
+          nieuw.push({ type: "element", tagName: "cite", properties: { dataDocument: docVindplaats(v) },
+            children: [{ type: "text", value: kind.value.slice(v.start, v.eind) }] });
+          pos = v.eind;
+        }
+        nieuw.push(pos === 0 ? kind : { type: "text", value: kind.value.slice(pos) });
+      }
+      knoop.children = nieuw.filter((k) => k.type !== "text" || k.value);
+    };
+    loop(boom);
+  };
 }
 
 /** "notitie.pdf, p. 3". */

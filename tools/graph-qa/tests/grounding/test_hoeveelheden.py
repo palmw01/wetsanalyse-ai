@@ -73,3 +73,13 @@ def test_een_kaal_getal_in_een_tabel_draagt_de_eenheid_van_de_titel_of_de_kolom(
     assert buiten("Het is € 12.", bron) == ["12 euro"], "de kolom met procenten is geen bedrag"
     assert uit_tabellen([("get_kamerstuk", json.dumps({"status": "ok", "resultaten": [
         {"nr": 1, "soort": "tabelrij", "cellen": ["7"]}]}))]) == "", "zonder tabel geen eenheid"
+
+
+def test_een_bedrag_met_eur_ervoor_of_erachter() -> None:
+    """Een beleidsstuk schrijft "EUR 50.000" (nameting documenten 2 dec 2026): dat is hetzelfde bedrag als "€ 50.000"."""
+    from agent.hoeveelheden import hoeveelheden
+
+    assert hoeveelheden("Grote schuld (> EUR 50.000) en 12.345 EUR") == {"50000 euro", "12345 euro"}
+    assert hoeveelheden("€ 50.000") == {"50000 euro"}
+    # Alleen de afkorting in hoofdletters ervoor; een woord als "Europa" telt niet.
+    assert hoeveelheden("Europa 2025 en eur 5 en 5 eur") == {"5 euro"}

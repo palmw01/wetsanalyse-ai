@@ -128,8 +128,10 @@ DOCUMENTEN = Spoorbron(
     naam="documenten", label="Eigen documenten",
     werkwoorden={"lijst_documenten": ("bekijkt de eigen documenten van dit gesprek",),
                  "lees_document": ("leest een eigen document",),
-                 "zoek_in_document": ("zoekt in de eigen documenten",)},
-    zoektools=frozenset({"lijst_documenten", "zoek_in_document"}), leestools=frozenset({"lees_document"}),
+                 "zoek_in_document": ("zoekt in de eigen documenten",),
+                 "bekijk_pagina": ("bekijkt een pagina van een eigen document als beeld",)},
+    zoektools=frozenset({"lijst_documenten", "zoek_in_document"}),
+    leestools=frozenset({"lees_document", "bekijk_pagina"}),
 )
 
 METHODE = Spoorbron(
@@ -320,8 +322,17 @@ def _bronnode(stuk: str, data: dict[str, Any]) -> str:
     return f"tekst van {stuk} vastgelegd om te annoteren" if stuk else "tekst vastgelegd om te annoteren"
 
 
+def _paginabeeld(stuk: str, data: dict[str, Any]) -> str:
+    """"p. 2 als beeld bekeken" (ADR-019 fase 6)."""
+    beeld = data.get("beeld")
+    if not isinstance(beeld, dict) or type(beeld.get("pagina")) is not int:
+        return ""
+    return f"p. {beeld['pagina']} als beeld bekeken"
+
+
 #: Leestools waarvan "gelezen" niet zegt wat ze opleverden: hun uitkomst uit hun resultaat. Leeg = de gewone regel.
-EIGEN_UITKOMST = {"get_annotatiedekking": _dekking, "get_annotatieweergave": _weergave, "get_bronnode": _bronnode}
+EIGEN_UITKOMST = {"get_annotatiedekking": _dekking, "get_annotatieweergave": _weergave, "get_bronnode": _bronnode,
+                  "bekijk_pagina": _paginabeeld}
 
 
 def zoekt_binnen(tool: str, invoer: dict[str, Any]) -> bool:

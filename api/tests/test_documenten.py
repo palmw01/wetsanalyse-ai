@@ -23,11 +23,14 @@ A, B, C = ({"X-User-Id": f"gebruiker-{x}"} for x in "abc")
 PDF = {"Content-Type": "application/pdf"}
 
 
-def maak_pdf(paginas: list[str], *, encrypt=None, kop: str | None = None, voet: str | None = None) -> bytes:
+def maak_pdf(paginas: list[str], *, encrypt=None, kop: str | None = None, voet: str | None = None,
+             titel: str | None = None) -> bytes:
     from reportlab.pdfgen import canvas
 
     buf = io.BytesIO()
     c = canvas.Canvas(buf, encrypt=encrypt)
+    if titel is not None:
+        c.setTitle(titel)
     for nr, tekst in enumerate(paginas, 1):
         y = 800
         regels = ([kop] if kop else []) + tekst.split("\n") + ([voet.format(nr=nr)] if voet else [])
@@ -35,6 +38,28 @@ def maak_pdf(paginas: list[str], *, encrypt=None, kop: str | None = None, voet: 
             c.drawString(72, y, regel)
             y -= 14
         c.showPage()
+    c.save()
+    return buf.getvalue()
+
+
+def pdf_met_beelden() -> bytes:
+    """Pagina 1: tekst met een tabel als afbeelding en een logo (te klein om te tellen). Pagina 2: alleen een gescande
+    bijlage, met een kopregel die het masker bij twee pagina's niet vindt. Pagina 3: alleen tekst."""
+    from PIL import Image
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen import canvas
+
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf)  # A4: 595 x 842
+    c.drawString(72, 800, "Tabel 1 geeft de verzuimboetes per soort verzuim, bij een eerste en een herhaald verzuim.")
+    c.drawImage(ImageReader(Image.new("RGB", (1400, 420), "white")), 72, 500, width=450, height=135)
+    c.drawImage(ImageReader(Image.new("RGB", (16, 16), "black")), 500, 800, width=12, height=12)
+    c.showPage()
+    c.drawString(72, 815, "Handreiking verzuimboetes - TESTDOCUMENT, fictief")
+    c.drawImage(ImageReader(Image.new("RGB", (1240, 1754), "white")), 57, 82, width=482, height=682)
+    c.showPage()
+    c.drawString(72, 800, "Bijlage B bevat geen afbeelding, alleen deze tekst over het mandaat van de teamleider.")
+    c.showPage()
     c.save()
     return buf.getvalue()
 
@@ -136,7 +161,8 @@ async def test_een_pdf_met_tekst_wordt_verwerkt_tot_paginas_met_hash(client):
     doc = await klaar(client)
     assert doc["status"] == "klaar", doc
     assert (doc["paginas"], doc["titel"], doc["bestandsnaam"], doc["eigenaar"]) == (2, "memo", "memo.pdf", "gebruiker-b")
-    assert doc["virusscan"] == "overgeslagen" and doc["extractor_versie"] == "pypdfium2-1"
+    assert doc["virusscan"] == "overgeslagen" and doc["extractor_versie"] == "pypdfium2-2"
+    assert doc["beelden"] == {"met_beeld": [], "alleen_beeld": []}
     assert doc["tokens_geschat"] > 10 and doc["in_gebruik"] == 0
     from datetime import datetime
     dagen = (datetime.fromisoformat(doc["verloopt_op"]) - datetime.fromisoformat(doc["laatst_gebruikt_op"])).days
@@ -154,12 +180,147 @@ async def test_een_pdf_met_tekst_wordt_verwerkt_tot_paginas_met_hash(client):
     assert [a["actie"] for a in await audit_rijen()] == ["geupload", "verwerkt"]
 
 
+async def test_afbeeldingen_per_pagina_en_een_pagina_die_alleen_beeld_is(client):
+    """Afbeeldingen in een PDF (verzoek gebruiker 2 dec 2026): de tekstlaag draagt hun inhoud niet, dus Lex en de werkplek
+    moeten weten dat ze er zijn. Een logo telt niet; een gescande bijlage is een pagina met alleen beeld."""
+    doc = await klaar(client, pdf_met_beelden(), naam="handreiking.pdf")
+    assert doc["status"] == "klaar", doc
+    assert doc["beelden"] == {"met_beeld": [1, 2], "alleen_beeld": [2]}
+    paginas = (await client.get(f"/v1/documenten/{doc['id']}/paginas", headers=B)).json()["paginas"]
+    assert [len(p["beelden"]) for p in paginas] == [1, 1, 0]
+    assert [p["alleen_beeld"] for p in paginas] == [False, True, False]
+    x0, y0, x1, y1 = paginas[0]["beelden"][0]["vak"]
+    assert (round(x0, 2), round(x1, 2), paginas[0]["beelden"][0]["px"]) == (0.12, 0.88, [1400, 420]) and y0 < y1
+
+
+def test_het_masker_overleeft_een_pagina_met_een_regel():
+    """Een titelblad of bijna lege pagina in een document van drie of meer pagina's liet `masker` vallen op de tweede regel
+    (IndexError), en de verwerking weigerde het hele document als mislukt (gevonden 2 dec 2026)."""
+    from app.documenten_store import masker
+
+    paginas = ["Titelblad"] + [f"Kop\ninhoud\nmeer\nnog meer\nVersie 2026 · pagina {i}" for i in (2, 3, 4)]
+    uit = masker(paginas)
+    assert uit[0] == [] and all(len(spans) == 2 for spans in uit[1:])
+
+
+def test_de_extractie_telt_de_afbeeldingen_in_het_proces_zelf():
+    """Dezelfde telling als in het subproces, hier in het proces zodat de dekking haar ziet; een fout bij het lezen van
+    de afbeeldingen maakt de pagina niet onleesbaar maar onbekend (None)."""
+    from app import documenten_extractie as e
+
+    uit = e.extraheer(pdf_met_beelden())
+    assert [len(b) for b in uit["beelden"]] == [1, 1, 0]
+    assert uit["beelden"][1][0]["px"] == [1240, 1754]
+
+    class Kapot:
+        def get_size(self):
+            raise RuntimeError("stuk")
+
+    class Leeg:
+        def get_size(self):
+            return 0, 0
+
+    assert e._beelden(Kapot()) is None and e._beelden(Leeg()) == []
+
+
+async def test_het_beeld_van_een_pagina_als_png(client):
+    """ADR-019 fase 6: Lex bekijkt een pagina met een afbeelding als beeld. Gerenderd in een eigen proces, de langste zijde
+    hoogstens `MAX_BEELD_PX`, alleen voor de eigenaar, en een pagina die er niet is, is 404."""
+    from PIL import Image
+
+    from app import documenten_extractie, documenten_store
+
+    doc = await klaar(client, pdf_met_beelden(), naam="handreiking.pdf")
+    r = await client.get(f"/v1/documenten/{doc['id']}/paginas/2/beeld", headers=B)
+    assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+    assert r.headers["cache-control"] == "private, no-store"
+    assert max(Image.open(io.BytesIO(r.content)).size) == documenten_extractie.MAX_BEELD_PX
+    assert (await client.get(f"/v1/documenten/{doc['id']}/paginas/4/beeld", headers=B)).status_code == 404
+    assert (await client.get(f"/v1/documenten/{doc['id']}/paginas/2/beeld", headers=C)).status_code == 404
+    # Een tweede keer komt uit de cache: geen proces.
+    documenten_store._beeldcache.clear()
+    await client.get(f"/v1/documenten/{doc['id']}/paginas/2/beeld", headers=B)
+    aantal = len(documenten_store._beeldcache)
+    assert aantal == 1
+    # Een kapot bestand geeft geen beeld, en het script zegt dat met een exitcode.
+    assert documenten_store._render_in_proces(b"%PDF-kapot", 1, 30) is None
+
+
+def test_het_renderen_in_het_proces_zelf():
+    """`beeld` draait in de api in een subproces; hier in het proces, voor de dekking en de grenzen."""
+    from PIL import Image
+
+    from app import documenten_extractie as e
+
+    png = e.beeld(pdf_met_beelden(), 2, 400)
+    assert png.startswith(b"\x89PNG") and max(Image.open(io.BytesIO(png)).size) == 400
+    with pytest.raises(ValueError):
+        e.beeld(pdf_met_beelden(), 9)
+
+
+def test_het_script_rendert_een_beeld_op_stdout(monkeypatch, capsys):
+    from app import documenten_extractie as e
+
+    monkeypatch.setattr(e, "_begrens", lambda: None)
+    monkeypatch.setattr("sys.argv", ["documenten_extractie.py", "beeld", "1", "200"])
+
+    class Stdin:
+        buffer = io.BytesIO(pdf_met_beelden())
+
+    monkeypatch.setattr("sys.stdin", Stdin)
+    uit = io.BytesIO()
+
+    class Stdout:
+        buffer = uit
+
+    monkeypatch.setattr("sys.stdout", Stdout)
+    assert e.main() == 0 and uit.getvalue().startswith(b"\x89PNG")
+    monkeypatch.setattr("sys.argv", ["documenten_extractie.py", "beeld", "9"])
+    Stdin.buffer = io.BytesIO(pdf_met_beelden())
+    assert e.main() == 2
+
+
+def test_alleen_beeld_en_de_beeldstand():
+    from app.documenten_store import alleen_beeld, beeld_dekking, beeldstand
+
+    groot, klein = {"vak": [0.1, 0.1, 0.9, 0.9], "px": [1000, 1000]}, {"vak": [0.1, 0.1, 0.3, 0.2], "px": [200, 100]}
+    assert round(beeld_dekking([groot, groot]), 2) == 0.64  # overlap telt één keer
+    assert alleen_beeld("Kop", [], [groot]) and not alleen_beeld("Kop", [], [klein])
+    assert not alleen_beeld("woord " * 60, [], [groot])
+    # Gemaskeerde kop- en voetregels tellen niet als tekst.
+    tekst = "x" * 300
+    assert alleen_beeld(tekst, [[0, 300]], [groot]) and not alleen_beeld(tekst, [], [groot])
+    assert alleen_beeld("Kop", [], None) is None and alleen_beeld("Kop", [], []) is False
+    assert beeldstand(["a", "b"], [[], []], [[groot], []]) == {"met_beeld": [1], "alleen_beeld": [1]}
+    # Onbekend: een oude extractie, of een pagina waarvan het lezen van de afbeeldingen faalde.
+    assert beeldstand(["a"], [[]], None) is None and beeldstand(["a", "b"], [[], []], [[], None]) is None
+
+
 async def test_een_eigen_titel_en_de_lijst(client):
     doc = await klaar(client, titel="  Mijn memo  ")
     assert doc["titel"] == "Mijn memo"
     lijst = (await client.get("/v1/documenten", headers=B)).json()
     assert [d["id"] for d in lijst] == [doc["id"]]
     assert (await client.get("/v1/documenten", headers=C)).json() == []
+
+
+async def test_de_titel_komt_uit_de_metadata_als_die_iets_zegt(client):
+    # B6 (proef op acceptatie 1 dec 2026): de titel was altijd de bestandsnaam.
+    doc = await klaar(client, maak_pdf(["Een pagina met genoeg tekst."], titel="Werkinstructie uitstel WI-2026-17"))
+    assert doc["titel"] == "Werkinstructie uitstel WI-2026-17"
+    eigen = await klaar(client, maak_pdf(["Andere tekst op de pagina."], titel="Metadata"), titel="Mijn eigen titel")
+    assert eigen["titel"] == "Mijn eigen titel"  # wat de gebruiker gaf, wint
+    leeg = await klaar(client, maak_pdf(["Nog een andere pagina."], titel="Microsoft Word - concept.docx"))
+    assert leeg["titel"] == "memo"
+
+
+def test_metadata_titel():
+    from app.documenten_store import metadata_titel
+
+    assert metadata_titel("  Beleid   2026 ") == "Beleid 2026"
+    for leeg in (None, "", "ab", "untitled", "Naamloos", "Document1", "Microsoft Word - x.docx", "notitie.pdf", 3):
+        assert metadata_titel(leeg) is None, leeg
+    assert len(metadata_titel("x" * 400)) == 300
 
 
 async def test_kop_en_voetregels_worden_gemaskeerd_niet_weggeknipt(client):
@@ -525,8 +686,8 @@ async def test_een_verwijderd_document_wordt_niet_meer_verwerkt(client, monkeypa
     async def verwijder_tussendoor(doc_id):
         await store.verwijder(doc_id, "gebruiker-b", eigenaar="gebruiker-b")
 
-    def extraheer(inhoud, timeout):
-        return echt(inhoud, timeout)
+    def extraheer(inhoud, timeout, max_paginas=None):
+        return echt(inhoud, timeout, max_paginas)
 
     monkeypatch.setattr(store, "_extraheer_in_proces", extraheer)
     r = await upload(client)
@@ -593,6 +754,13 @@ def test_masker_en_chunks():
     m = masker(paginas)
     assert all([p[s:e] for s, e in spans] == ["Kop", f"Pagina {n}"] for n, (p, spans) in enumerate(zip(paginas, m, strict=True), 1))
     assert chunks(paginas[0], m[0]) == [(3, 13)]
+    # B5 (proef op acceptatie 1 dec 2026): PDFium zet de voetregel soms direct onder de kop. Een korte tweede regel
+    # met een paginateller is dan ook een voetregel; een tweede regel zonder teller niet.
+    onder_kop = [f"Kop\nVersie 2026-11 · pagina {n}\nOver artikel {n * 3 + 7}\nNog een regel" for n in range(1, 5)]
+    assert all([p[s:e] for s, e in spans] == ["Kop", f"Versie 2026-11 · pagina {n}", "Nog een regel"]
+               for n, (p, spans) in enumerate(zip(onder_kop, masker(onder_kop), strict=True), 1))
+    zonder_teller = [f"Kop\nVaste tweede regel\nArtikel {n * 3 + 7} hier\nSlot {'abcd'[n - 1]}" for n in range(1, 5)]
+    assert all([p[s:e] for s, e in spans] == ["Kop"] for p, spans in zip(zonder_teller, masker(zonder_teller), strict=True))
     lang = ("Een zin met woorden. " * 200).strip()
     stukken = chunks(lang, [])
     assert all(e - s <= CHUNK_TEKENS for s, e in stukken)
@@ -601,6 +769,23 @@ def test_masker_en_chunks():
     assert chunks(zonder_grens, []) == [(0, CHUNK_TEKENS), (CHUNK_TEKENS, 2 * CHUNK_TEKENS),
                                         (2 * CHUNK_TEKENS, 2 * CHUNK_TEKENS + 5)]
     assert chunks("   \n  ", []) == []
+
+
+def test_de_extractie_is_begrensd_op_paginas_en_tekst(monkeypatch):
+    """Review 1 dec 2026: de uitvoer van de extractie was niet begrensd; een kleine PDF met veel gecomprimeerde tekst
+    kon de api laten omvallen. Het maximum aantal pagina's geldt nu vóór het lezen, de tekst tijdens het lezen."""
+    from app import documenten_extractie as ex
+    from app import documenten_store as store
+
+    drie = maak_pdf(["Een pagina met genoeg tekst."] * 3)
+    assert ex.extraheer(drie, 2) == {"fout": "te_veel_paginas", "paginas": 3}
+    assert len(ex.extraheer(drie, 3)["paginas"]) == 3
+    assert store._extraheer_in_proces(drie, 60, 2) == {"fout": "te_veel_paginas", "paginas": 3}
+    assert store.beoordeel({"fout": "te_veel_paginas", "paginas": 3}, 2) == "Dit document heeft 3 pagina's; het maximum is 2."
+    monkeypatch.setattr(ex, "MAX_TEKENS_TOTAAL", 40)
+    assert ex.extraheer(drie) == {"fout": "te_veel_tekst"}
+    assert store.beoordeel({"fout": "te_veel_tekst"}, 300) == "te_veel_tekst"
+    assert ex.GEHEUGEN_BYTES <= 512 * 1024 * 1024
 
 
 def test_de_extractie_herkent_versleuteling_in_het_proces_zelf():

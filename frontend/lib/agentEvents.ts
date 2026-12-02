@@ -191,6 +191,9 @@ export const parseBronnen = lijst<Bron>((v) =>
         uri: tekst(v.uri),
         ...Object.fromEntries(BRON_VELDEN.filter((k) => typeof v[k] === "string").map((k) => [k, v[k]])),
         ...(Array.isArray(v.afkortingen) ? { afkortingen: v.afkortingen.filter((a) => typeof a === "string") } : {}),
+        // De plek van het citaat in een eigen document (ADR-019 D4): zonder deze velden markeerde het venster live niets,
+        // en pas na herladen wel (nameting acceptatie 2 dec 2026). `documentPlek` toetst het bereik.
+        ...(Number.isInteger(v.start) && Number.isInteger(v.eind) ? { start: v.start as number, eind: v.eind as number } : {}),
       }
     : undefined,
 );

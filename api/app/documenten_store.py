@@ -28,6 +28,7 @@ import re
 import subprocess
 import sys
 import uuid
+from collections import OrderedDict
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -69,8 +70,17 @@ CHUNK_TEKENS = 1600
 MIN_TEKENS_PAGINA = 10
 #: Een kop- of voetregel komt op minstens dit deel van de pagina's terug (en op minstens drie).
 KOPREGEL_DEEL = 0.6
+#: Een tweede kop- of voetregel is kort (`masker`).
+MAX_TWEEDE_KOPREGEL = 120
 #: Hoeveel pagina's één leesverzoek hoogstens geeft; het tokenbudget per beurt is van graph-qa (D7).
 MAX_PAGINAS_PER_VERZOEK = 50
+#: Een pagina is "alleen beeld" als afbeeldingen er minstens zoveel van beslaan …
+ALLEEN_BEELD_DEKKING = 0.4
+#: … en er buiten kop- en voetregel minder tekens tekst op staan (een bijschrift, een kop- of voetregel die het masker
+#: niet vond, mag).
+MAX_TEKENS_BIJ_BEELD = 200
+#: Het raster waarop de dekking van overlappende afbeeldingen wordt geteld.
+_RASTER = 40
 MAX_ZOEKTREFFERS = 50
 
 WEIGERREDENEN = {
@@ -80,6 +90,7 @@ WEIGERREDENEN = {
     "scan": "Dit lijkt een scan; Lex leest alleen PDF's met tekst.",
     "onderbroken": "De verwerking is onderbroken. Upload het document opnieuw.",
     "mislukt": "De verwerking is mislukt. Upload het document opnieuw.",
+    "te_veel_tekst": "Dit document bevat meer tekst dan Lex in één document leest.",
 }
 
 _SCRIPT = Path(extractie.__file__).resolve()
@@ -104,6 +115,7 @@ def _document(r, *, gesprekken: list[str] | None = None) -> dict[str, Any]:
         "geupload_op": _tijd(r["geupload_op"]), "bijgewerkt_op": _tijd(r["bijgewerkt_op"]),
         "laatst_gebruikt_op": _tijd(r["laatst_gebruikt_op"]), "verloopt_op": _tijd(r["verloopt_op"]),
         "verwijderd_op": _tijd(r["verwijderd_op"]), "verwijderd_door": r["verwijderd_door"] or None,
+        "beelden": r["beelden"],
     }
     if gesprekken is not None:
         uit["gesprekken"] = gesprekken
@@ -191,6 +203,22 @@ def _titel(bestandsnaam: str, titel: str | None) -> str:
     return (naam[:-4] if naam.lower().endswith(".pdf") else naam)[:300] or "Document"
 
 
+#: Titels die een programma invult als er geen is, of die alleen de bron noemen.
+_LEGE_TITEL = re.compile(r"^(untitled|naamloos|document\d*|titel|title|microsoft word - .*|.*\.(docx?|odt|pdf|rtf))$",
+                         re.IGNORECASE)
+
+
+def metadata_titel(titel: object) -> str | None:
+    """De titel uit de metadata van de PDF als die iets zegt (bevinding B6, proef op acceptatie 1 dec 2026), anders
+    None: een lege titel, een standaardtitel van een programma of een bestandsnaam."""
+    if not isinstance(titel, str):
+        return None
+    titel = " ".join(titel.split())
+    if len(titel) < 3 or _LEGE_TITEL.match(titel):
+        return None
+    return titel[:300]
+
+
 async def _gebruikt(conn, ids: list[str], dagen: int) -> None:
     """Gebruik schuift de vervaldatum op (K7)."""
     if not ids:
@@ -261,12 +289,14 @@ async def ontvang(eigenaar: str, bestandsnaam: str, mimetype: str, inhoud: bytes
 
 # --- de verwerking ------------------------------------------------------------------------------------------------
 
-def _extraheer_in_proces(inhoud: bytes, timeout_s: float) -> dict[str, Any]:
+def _extraheer_in_proces(inhoud: bytes, timeout_s: float, max_paginas: int | None = None) -> dict[str, Any]:
     """Start `documenten_extractie` als eigen proces (`-I`: geen omgeving, geen scriptmap op het pad) en lees één
-    JSON-object. Een time-out of een kapot proces is een weigering, nooit een exceptie naar boven."""
+    JSON-object. Een time-out of een kapot proces is een weigering, nooit een exceptie naar boven. Met `max_paginas`
+    weigert het proces een te groot document vóór het tekst leest."""
+    opdracht = [sys.executable, "-I", str(_SCRIPT), *([str(int(max_paginas))] if max_paginas is not None else [])]
     try:
         uit = subprocess.run(  # noqa: S603 – vaste opdracht: deze interpreter met ons eigen script
-            [sys.executable, "-I", str(_SCRIPT)], input=inhoud, capture_output=True, timeout=timeout_s, check=False)
+            opdracht, input=inhoud, capture_output=True, timeout=timeout_s, check=False)
     except subprocess.TimeoutExpired:
         return {"fout": "tijd"}
     if uit.returncode != 0:
@@ -278,8 +308,53 @@ def _extraheer_in_proces(inhoud: bytes, timeout_s: float) -> dict[str, Any]:
     return resultaat if isinstance(resultaat, dict) else {"fout": "onleesbaar"}
 
 
+#: Zoveel paginabeelden houdt het proces vast (per document, pagina en hash van het bestand): Lex vraagt in een beurt
+#: dezelfde pagina vaak opnieuw (elke modelronde), en renderen kost een proces.
+MAX_BEELDCACHE = 32
+_beeldcache: OrderedDict[tuple[str, int, str], bytes] = OrderedDict()
+
+
+def _render_in_proces(inhoud: bytes, pagina: int, timeout_s: float) -> bytes | None:
+    """Het beeld van één pagina uit `documenten_extractie` in een eigen proces (stand `beeld`), of None."""
+    opdracht = [sys.executable, "-I", str(_SCRIPT), "beeld", str(int(pagina)), str(extractie.MAX_BEELD_PX)]
+    try:
+        uit = subprocess.run(  # noqa: S603 – vaste opdracht: deze interpreter met ons eigen script
+            opdracht, input=inhoud, capture_output=True, timeout=timeout_s, check=False)
+    except subprocess.TimeoutExpired:
+        return None
+    return uit.stdout if uit.returncode == 0 and uit.stdout.startswith(b"\x89PNG") else None
+
+
+async def paginabeeld(document_id: str, eigenaar: str, nummer: int, timeout_s: float = 30.0) -> bytes:
+    """Het beeld van pagina `nummer` als PNG (ADR-019 fase 6), voor Lex om een tabel of schema in een afbeelding te lezen.
+    Nooit een vindplaats of citaat: dat blijft de tekstlaag. Telt als gebruik."""
+    async with db.get_engine().begin() as conn:
+        rij = await _eigen(conn, document_id, eigenaar)
+        _klaar(rij)
+        if not 1 <= nummer <= rij["paginas"]:
+            raise _fout(404, "Deze pagina heeft het document niet.")
+        await _gebruikt(conn, [document_id], (await _beleid_in(conn))["bewaardagen"])
+        sleutel = (document_id, nummer, rij["sha256"])
+        if sleutel in _beeldcache:
+            _beeldcache.move_to_end(sleutel)
+            return _beeldcache[sleutel]
+        inhoud = (await conn.execute(select(db.document_bestanden.c.inhoud).where(
+            db.document_bestanden.c.document_id == document_id))).scalar()
+    if inhoud is None:
+        raise _fout(409, "Dit document is niet te lezen.")
+    png = await asyncio.to_thread(_render_in_proces, bytes(inhoud), nummer, timeout_s)
+    if png is None:
+        raise _fout(422, "Deze pagina kon niet als beeld worden gemaakt.")
+    _beeldcache[sleutel] = png
+    while len(_beeldcache) > MAX_BEELDCACHE:
+        _beeldcache.popitem(last=False)
+    return png
+
+
 def beoordeel(resultaat: dict[str, Any], max_paginas: int) -> str | None:
     """De reden om een geëxtraheerd document te weigeren (een code uit `WEIGERREDENEN` of een zin), of None."""
+    if resultaat.get("fout") == "te_veel_paginas" and isinstance(resultaat.get("paginas"), int):
+        return f"Dit document heeft {resultaat['paginas']} pagina's; het maximum is {max_paginas}."
     if resultaat.get("fout"):
         return resultaat["fout"] if resultaat["fout"] in WEIGERREDENEN else "onleesbaar"
     paginas = resultaat.get("paginas")
@@ -306,22 +381,40 @@ def _regels(tekst: str) -> list[tuple[int, int, str]]:
 
 def masker(paginas: list[str]) -> list[list[list[int]]]:
     """Per pagina de spans van kop- en voetregels: de eerste of laatste regel die (met cijfers gelijkgesteld, voor een
-    paginanummer) op minstens `KOPREGEL_DEEL` van de pagina's, en minstens drie, terugkomt."""
+    paginanummer) op minstens `KOPREGEL_DEEL` van de pagina's, en minstens drie, terugkomt.
+
+    Ook de tweede regel van boven of onder, als die kort is, er minstens twee andere regels overblijven en haar laatste
+    getal meeloopt met het paginanummer (een paginateller): PDFium zet een voetregel vaak in tekenvolgorde, dus direct
+    onder de kop ("Versie 2026-11 · pagina 3", proef op acceptatie 1 dec 2026). Een inhoudsregel met een getal dat niet
+    met de pagina meeloopt, blijft zo buiten het masker."""
     uit: list[list[list[int]]] = [[] for _ in paginas]
     if len(paginas) < 3:
         return uit
     regels = [_regels(p) for p in paginas]
     drempel = max(3, int(len(paginas) * KOPREGEL_DEEL + 0.999))
-    for plek in (0, -1):
+
+    def kandidaat(r: list[tuple[int, int, str]], plek: int, pagina: int) -> str | None:
+        if plek in (0, -1):
+            return re.sub(r"\d+", "#", r[plek][2]) if len(r) > 1 else None
+        if len(r) <= 3:  # eerst: een pagina met één regel heeft geen tweede regel (titelblad, nameting 2 dec 2026)
+            return None
+        tekst = r[plek][2]
+        getallen = re.findall(r"\d+", tekst)
+        if len(tekst) <= MAX_TWEEDE_KOPREGEL and getallen and len(getallen[-1]) <= 6:
+            # De vorm draagt het verschil met de pagina: alleen een teller valt op elke pagina samen.
+            return re.sub(r"\d+", "#", tekst) + f"\x00{int(getallen[-1]) - pagina}"
+        return None
+
+    for plek in (0, -1, 1, -2):
         vormen: dict[str, int] = {}
-        for r in regels:
-            if r:
-                vorm = re.sub(r"\d+", "#", r[plek][2])
+        per_pagina = [kandidaat(r, plek, i) if r else None for i, r in enumerate(regels, 1)]
+        for vorm in per_pagina:
+            if vorm:
                 vormen[vorm] = vormen.get(vorm, 0) + 1
         vaak = {v for v, n in vormen.items() if n >= drempel}
-        for i, r in enumerate(regels):
-            if r and len(r) > 1 and re.sub(r"\d+", "#", r[plek][2]) in vaak:
-                span = [r[plek][0], r[plek][1]]
+        for i, vorm in enumerate(per_pagina):
+            if vorm in vaak:
+                span = [regels[i][plek][0], regels[i][plek][1]]
                 if span not in uit[i]:
                     uit[i].append(span)
     for spans in uit:
@@ -402,16 +495,57 @@ async def _vul_fulltext(conn, document_id: str) -> None:
         "WHERE c.document_id = :id AND p.document_id = c.document_id AND p.nummer = c.pagina"), {"id": document_id})
 
 
-async def _leg_vast(document_id: str, paginas: list[str]) -> bool:
+def beeld_dekking(beelden: list[dict[str, Any]]) -> float:
+    """Welk deel van de pagina de afbeeldingen samen beslaan (overlap één keer geteld, op een raster)."""
+    vakjes = set()
+    for b in beelden:
+        x0, y0, x1, y1 = b["vak"]
+        vakjes |= {(x, y) for x in range(int(x0 * _RASTER), max(int(x0 * _RASTER) + 1, round(x1 * _RASTER)))
+                   for y in range(int(y0 * _RASTER), max(int(y0 * _RASTER) + 1, round(y1 * _RASTER)))}
+    return min(1.0, len(vakjes) / _RASTER ** 2)
+
+
+def alleen_beeld(tekst: str, spans: list[list[int]], beelden: list[dict[str, Any]] | None) -> bool | None:
+    """Of de pagina alleen uit beeld bestaat: afbeeldingen beslaan `ALLEEN_BEELD_DEKKING` van de pagina en buiten kop-
+    en voetregel staat minder dan `MAX_TEKENS_BIJ_BEELD` tekens tekst. Een gescande bijlage in een document met tekst
+    komt zo boven, ook al telt de controle bij het uploaden haar kopregel als tekst. None als de afbeeldingen onbekend zijn."""
+    if beelden is None:
+        return None
+    if not beelden or beeld_dekking(beelden) < ALLEEN_BEELD_DEKKING:
+        return False
+    weg = sorted((max(0, a), min(len(tekst), e)) for a, e in spans or [])
+    inhoud, plek = [], 0
+    for a, e in weg:
+        inhoud.append(tekst[plek:max(plek, a)])
+        plek = max(plek, e)
+    inhoud.append(tekst[plek:])
+    return len(re.sub(r"\s", "", "".join(inhoud))) < MAX_TEKENS_BIJ_BEELD
+
+
+def beeldstand(paginas: list[str], maskers: list[list[list[int]]], beelden: list[Any] | None) -> dict[str, list[int]] | None:
+    """Per document de pagina's met een afbeelding en de pagina's die alleen beeld zijn (1-geïndexeerd)."""
+    if not isinstance(beelden, list) or len(beelden) != len(paginas) or any(b is None for b in beelden):
+        return None
+    return {"met_beeld": [i for i, b in enumerate(beelden, 1) if b],
+            "alleen_beeld": [i for i, (t, m, b) in enumerate(zip(paginas, maskers, beelden, strict=True), 1) if alleen_beeld(t, m, b)]}
+
+
+async def _leg_vast(document_id: str, paginas: list[str], titel: str | None = None,
+                    beelden: list[Any] | None = None) -> bool:
+    """De pagina's, de zoekeenheden en de stand `klaar`. Een titel uit de metadata vervangt alleen een titel die uit
+    de bestandsnaam kwam; een titel die de gebruiker bij de upload gaf, blijft. `beelden` is per pagina de lijst
+    afbeeldingen uit de extractie (of None: onbekend)."""
     maskers = masker(paginas)
+    per_pagina = beelden if isinstance(beelden, list) and len(beelden) == len(paginas) else [None] * len(paginas)
     async with db.get_engine().begin() as conn:
-        status = (await conn.execute(select(db.documenten.c.status).where(
-            db.documenten.c.id == document_id).with_for_update())).scalar()
-        if status != "verwerken":
+        rij = (await conn.execute(select(db.documenten.c.status, db.documenten.c.titel, db.documenten.c.bestandsnaam)
+                                  .where(db.documenten.c.id == document_id).with_for_update())).first()
+        if rij is None or rij.status != "verwerken":
             return False
+        nieuwe_titel = {"titel": titel} if titel and rij.titel == _titel(rij.bestandsnaam, None) else {}
         await conn.execute(insert(db.document_paginas), [
             {"document_id": document_id, "nummer": i, "tekst": tekst, "teksthash": tekst_hash(tekst),
-             "masker": maskers[i - 1]} for i, tekst in enumerate(paginas, 1)])
+             "masker": maskers[i - 1], "beelden": per_pagina[i - 1]} for i, tekst in enumerate(paginas, 1)])
         rijen = [{"document_id": document_id, "pagina": i, "start": s, "eind": e, "kop": None}
                  for i, tekst in enumerate(paginas, 1) for s, e in chunks(tekst, maskers[i - 1])]
         if rijen:
@@ -420,7 +554,8 @@ async def _leg_vast(document_id: str, paginas: list[str]) -> bool:
         tekens = sum(len(p) for p in paginas)
         eigenaar = (await conn.execute(update(db.documenten).where(db.documenten.c.id == document_id).values(
             status="klaar", paginas=len(paginas), tokens_geschat=-(-tekens // TEKENS_PER_TOKEN),
-            extractor_versie=extractie.VERSIE, bijgewerkt_op=db.utcnow()).returning(db.documenten.c.eigenaar))).scalar()
+            extractor_versie=extractie.VERSIE, bijgewerkt_op=db.utcnow(), beelden=beeldstand(paginas, maskers, beelden),
+            **nieuwe_titel).returning(db.documenten.c.eigenaar))).scalar()
         await _audit(conn, "verwerkt", "systeem", "systeem", document_id=document_id, eigenaar=eigenaar,
                      paginas=len(paginas), chunks=len(rijen), extractor_versie=extractie.VERSIE)
     return True
@@ -441,12 +576,13 @@ async def verwerk(document_id: str, timeout_s: float = 120.0) -> None:
             regels = await _beleid_in(conn)
         if inhoud is None:
             return
-        resultaat = await asyncio.to_thread(_extraheer_in_proces, bytes(inhoud), timeout_s)
+        resultaat = await asyncio.to_thread(_extraheer_in_proces, bytes(inhoud), timeout_s, regels["max_paginas"])
         reden = beoordeel(resultaat, regels["max_paginas"])
         if reden:
             await weiger(document_id, reden)
             return
-        if await _leg_vast(document_id, resultaat["paginas"]):
+        if await _leg_vast(document_id, resultaat["paginas"], metadata_titel(resultaat.get("titel")),
+                           resultaat.get("beelden")):
             logger.info("document_verwerkt", extra={"categorie": "documenten", "document_id": document_id,
                                                     "paginas": len(resultaat["paginas"])})
     except Exception:  # noqa: BLE001 – een fout in de verwerking is een weigering, geen hangend document
@@ -503,18 +639,20 @@ def _klaar(rij) -> None:
 
 
 async def paginas(document_id: str, eigenaar: str, van: int, tot: int | None) -> dict[str, Any]:
-    """De canonieke tekst van pagina `van` t/m `tot` (1-geïndexeerd), met hash en masker. Telt als gebruik."""
+    """De canonieke tekst van pagina `van` t/m `tot` (1-geïndexeerd), met hash, masker en de afbeeldingen (`beelden`,
+    `alleen_beeld`; None = onbekend). Telt als gebruik."""
     async with db.get_engine().begin() as conn:
         rij = await _eigen(conn, document_id, eigenaar)
         _klaar(rij)
         tot = min(tot or rij["paginas"], rij["paginas"], van + MAX_PAGINAS_PER_VERZOEK - 1)
         p = db.document_paginas.c
-        rijen = (await conn.execute(select(p.nummer, p.tekst, p.teksthash, p.masker).where(
+        rijen = (await conn.execute(select(p.nummer, p.tekst, p.teksthash, p.masker, p.beelden).where(
             p.document_id == document_id, p.nummer >= van, p.nummer <= tot).order_by(p.nummer))).all()
         await _gebruikt(conn, [document_id], (await _beleid_in(conn))["bewaardagen"])
     return {"document": {"id": rij["id"], "titel": rij["titel"], "paginas": rij["paginas"],
                          "extractor_versie": rij["extractor_versie"]},
-            "paginas": [{"nummer": r.nummer, "tekst": r.tekst, "teksthash": r.teksthash, "masker": r.masker or []}
+            "paginas": [{"nummer": r.nummer, "tekst": r.tekst, "teksthash": r.teksthash, "masker": r.masker or [],
+                         "beelden": r.beelden, "alleen_beeld": alleen_beeld(r.tekst, r.masker or [], r.beelden)}
                         for r in rijen]}
 
 

@@ -1272,7 +1272,8 @@ uit, alleen acceptatie; dezelfde parameter `documenten` in `main.bicep` als de a
   antwoord dat geen documenttool opleverde (verzonnen, van een ander, een pagina die niet gelezen is) is `unsupported`. Een
   citaat dat alleen in een document staat, moet in een alinea staan die een `doc:`-vindplaats noemt waarop het letterlijk
   staat; anders `niet_letterlijk` (een citaat dat niet op de genoemde pagina staat, of een documentcitaat dat zich als
-  wettekst voordoet). Feiten (datums, bedragen) mogen wel op het document rusten.
+  wettekst voordoet). Een feit (datum, termijn, bedrag) mag op het document rusten, maar alleen in een alinea die het
+  document als vindplaats noemt (`_feiten_met_documenten`, besluit gebruiker 1 dec 2026); elders is het een bewering.
 - **Sjablonen** (`sjablonen.document_in_bron`): een `doc:`-id in 'onderbouwing', 'extern' of 'stukken' weigert de code
   hard (`Onvulbaar`, code `document_als_wettekst`). Een document citeert Lex in zijn eigen tekst, met de vindplaats.
 - **Prompt injection** (D6.5): na een gelezen document weigert `overdracht_node` een schrijvende overdracht
@@ -1281,6 +1282,18 @@ uit, alleen acceptatie; dezelfde parameter `documenten` in `main.bicep` als de a
 - **Eval**: `eval/golden_documenten.jsonl` (D01 een gemengde vraag, gelabeld; D02 een prompt injection) met de scorer
   `eval/documenten_eval.py` voor een meting op acceptatie; `tests/documenten/test_documenten_evals.py` speelt beide na met
   een gescript model en toetst wat de code tegenhoudt.
+- **Afbeeldingen** (2 dec 2026): de api zegt per pagina welke afbeeldingen erop staan en per document welke pagina's
+  alleen beeld zijn. `lijst_documenten`, `lees_document` (per pagina `afbeeldingen`, `alleen_beeld`), `zoek_in_document`
+  en het beurtcontextblok noemen ze (`beeld_regel`), met één vaste regel `BEELD`: de inhoud staat niet in de tekst; zeg
+  dat het in een afbeelding staat, niet dat het ontbreekt. Zonder afbeelding, of onbekend, is alles byte-gelijk aan
+  daarvoor.
+- **Het paginabeeld** (ADR-019 fase 6): `bekijk_pagina(document, pagina)`, alleen bij een pagina met een afbeelding en
+  hoogstens `MAX_BEELDEN_BEURT` per beurt. Het `tool_result` draagt een verwijzing (`documenten.met_beeldverwijzing`,
+  soort `documentpagina`), nooit het PNG: `_modelverzoek` zet vlak voor de ronde het beeld als base64 in de berichten
+  van deze beurt en een tekstregel in eerdere (`met_paginabeelden`; `beeld_van` met een kleine cache). Een bekeken
+  pagina is een onderbouwde vindplaats (`gelezen_pagina_ids`); een feit in een alinea erover wordt het signaal
+  `AFGELEZEN` in `onbevestigd` (`grounding.afgelezen_van_beeld`), geen bewering. `verzoekopbouw` telt een beeld als
+  `BEELD_TEKENS`.
 - **Nog niet** (fase 4): opschonen van gesprekken bij verwijderen (D8.2), DOCX/TXT/MD met blokken (`doc:<id>:b<n>`).
 
 ## API-laag (`api/main.py`)

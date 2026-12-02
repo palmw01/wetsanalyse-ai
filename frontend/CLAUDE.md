@@ -844,6 +844,9 @@ antwoord is "uit". Rekenkern in `lib/documenten.ts` (parsers, de toets vooraf, d
   grootte en het aantal per gesprek (`toetsBestand`); de api beslist. `useBijlagen` uploadt, koppelt aan het gesprek (een
   nieuw gesprek koppelt zodra het een id heeft), peilt `GET …/{id}` elke 1,5 s tot de status vaststaat, en toont een
   dubbel als één chip. Een bijlage geldt vanaf de volgende beurt.
+- **Afbeeldingen** (`EigenDocument.beelden`, `beeldMelding`): de chip, *Mijn documenten* en het documentvenster per
+  pagina (`data-pagina-beelden`) zeggen dat er een afbeelding staat en dat Lex de tekst leest. Wat Lex van een
+  paginabeeld afleest (`bekijk_pagina`), toont `Brongetrouwheid` apart (`splitsAfgelezen`, `data-afgelezen`).
 - **De bron** `doc:<id>:p<n>` (brontype `document`, met `start`/`eind` in codepoints op `Bron`): `normaliseerBronnen` zet
   hem in een eigen groep **Eigen documenten** (`EIGEN_DOCUMENTEN`), altijd de laatste en met "(geen wettekst)";
   `parseDocVindplaats` herkent alleen de vaste vorm met een uuid, dus een verzonnen id krijgt geen link.

@@ -338,7 +338,8 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                       'zoek_opbouw',
                                       'lees_document',
                                       'lijst_documenten',
-                                      'zoek_in_document')},
+                                      'zoek_in_document',
+                                      'bekijk_pagina')},
                'centraal_breed': {'beschrijving': 'De centrale agent met alle graaftools: voor een '
                                                   'vraag over geldigheid, grondslag, verwijzingen '
                                                   'naar een bepaling, vastgelegde begrippen of een '
@@ -571,7 +572,8 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                             'zoek_opbouw',
                                             'lees_document',
                                             'lijst_documenten',
-                                            'zoek_in_document')},
+                                            'zoek_in_document',
+                                            'bekijk_pagina')},
                'contenttoets': {'beschrijving': 'Toetst content, zoals een webtekst, op juistheid '
                                                 'en volledigheid tegen de wet- en regelgeving in '
                                                 'de graaf.',
@@ -972,4 +974,4 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                           'tools': ('geldigheid',
                                                     'get_artikel',
                                                     'search_wetgeving')}},
- 'sha256': '17dd89a7317f9705dc78786f24cee0b5e33868062ddb7809740261bc743ecd83'}
+ 'sha256': '78166ff97815ed76bb3a20576ea4ed7db923c7ce8bcfe8d7e3a305dd4a83e092'}

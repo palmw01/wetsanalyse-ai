@@ -45,7 +45,7 @@ from ..overdracht import OVERDRACHT
 from ..state import State
 from ..subagent import RAPPORT_ONTBREEKT, open_aanbod, open_vraag, stukkengrens, vraagkaart, zonder_rapport
 from ..bronstand import prompt_blok as bronstand_blok
-from ..documenten import beurtcontext_blok, prompt_regel
+from ..documenten import beurtcontext_blok, met_beeldverwijzing, met_paginabeelden, prompt_regel
 from ..bronstand import eigen as bronstand_eigen, waar as bronstand_waar
 from ..tool_execution import execute_tool
 from ..tools.annotatie_tools import ANNOTATIE_TOOL_NAMEN, begrens_antwoord
@@ -115,6 +115,11 @@ def _variabele_context(b: Bouw, state: State, extern_aan: bool) -> str:
         # de code daarna alsnog om het sjabloon: elk antwoord na een vondst werd twee keer geschreven (iteratie
         # wetgeving_live ronde 4: ~20–25k tokens per vraag, bij alle connectors).
         variabel += AFRONDEN_EXTERN.format(extern=EXTERN)
+        if state.get("bijlagen") and state.get("specialist") in ("centraal", "centraal_breed"):
+            # Anders gaat de regel hierboven voor die over eigen documenten (ADR-019, nameting 2 dec 2026).
+            from ..documenten import AFRONDEN_DOCUMENT
+
+            variabel += AFRONDEN_DOCUMENT
     return variabel
 
 
@@ -164,6 +169,14 @@ def _modelverzoek(b: Bouw, state: State, historie: list[dict[str, Any]], stabiel
         # vroeg het model nog een tool, die het vangnet hieronder liet vallen, en werd zijn tussenzin het antwoord
         # (acceptatie 24 nov 2026, 20 rondes: "Laat me de overige halen.").
         venster = met_laatste_ronde(venster, "rondegrens", tekst=AFRONDEN_OP_DE_GRENS)
+    if state.get("bijlagen"):
+        # Een paginabeeld dat deze beurt bekeek, gaat als beeld mee; een uit een eerdere beurt als tekstregel (ADR-019
+        # fase 6). Zonder verwijzing blijft het verzoek byte-gelijk.
+        from ..tool_execution import document_port
+        from ..tools.document_tools import beeld_van
+
+        poort = document_port(b, state)
+        venster = met_paginabeelden(venster, meetkader["beurt_start"], lambda doc, p: beeld_van(poort, doc, p))
     return systeem, venster, berichtpunten, meetkader, laatste
 
 
@@ -831,7 +844,10 @@ def _al_gedaan(state: State) -> dict[str, str]:
                 sleutel = aanroepen[blok["tool_use_id"]]
                 mislukt[sleutel] += 1 if blok.get("is_error") else 0
                 if not blok.get("is_error") or mislukt[sleutel] >= MAX_POGINGEN:
-                    uit[sleutel] = str(blok.get("content", ""))
+                    inhoud_blok = blok.get("content", "")
+                    # Een resultaat met een paginabeeld is een lijst: de tekst ervan telt (ADR-019 fase 6).
+                    uit[sleutel] = "".join(b.get("text", "") for b in inhoud_blok if isinstance(b, dict)
+                                           and b.get("type") == "text") if isinstance(inhoud_blok, list) else str(inhoud_blok)
     return uit
 
 
@@ -1056,7 +1072,8 @@ def tools_node(b: Bouw, state: State) -> dict[str, Any]:
         result_text = execute_tool(b, state, writer, tu, van_model=True)
         gedaan[sleutel] = result_text
         trace.append((tu["name"], result_text))
-        results.append(_tool_result(tu, result_text))
+        # Een bekeken paginabeeld (ADR-019 fase 6): de verwijzing gaat mee, het beeld zelf zet `_modelverzoek` erbij.
+        results.append(met_beeldverwijzing(_tool_result(tu, result_text), tu["name"]))
     upd: dict[str, Any] = {"source_trace": trace, "pending_tools": [],
                            **({"nagelezen": int(state.get("nagelezen") or 0) + nagelezen} if nagelezen else {})}
     na: list[dict[str, Any]] = []
@@ -1434,16 +1451,44 @@ _HERSCHRIJF = (
     "excuus, geen verwijzing naar het vorige antwoord."
 )
 
+def met_documentpassages(bronnen: list[dict[str, Any]], antwoord: str, trace) -> list[dict[str, Any]]:
+    """Een documentbron krijgt de plek van het citaat op haar pagina (`start`, `eind`), als het antwoord er een citeert,
+    tussen aanhalingstekens of als blokcitaat (nameting acceptatie 2 dec 2026: een blokcitaat kreeg geen plek). Alleen bij documentbronnen, zodat de vorm van elke andere bron gelijk blijft."""
+    if not any(b.get("brontype") == "document" for b in bronnen):
+        return bronnen
+    from ..documenten import passages
+    from ..grounding import _blockquotes, _citaten
+
+    plekken = passages(antwoord, _citaten(antwoord) + _blockquotes(antwoord), trace)
+    return [{**b, "start": plekken[b["uri"]][0], "eind": plekken[b["uri"]][1]}
+            if b.get("brontype") == "document" and b.get("uri") in plekken else b for b in bronnen]
+
+
 def hergebruikte_bronnen(register, antwoord: str, al) -> list:
-    """Bronnen uit het register waarvan het antwoord de regeling (BWB-id) noemt en die er nog niet staan."""
-    from ..grounding import _BWB_RE
+    """Bronnen uit het register die het antwoord noemt en die er nog niet staan: wettekst als het antwoord haar regeling
+    (BWB-id) noemt, een pagina van een eigen document als het haar vindplaats (`doc:<id>:p<n>`) of het document noemt.
+
+    Zonder de documentpagina's bleef de bronnenlijst leeg bij een vervolgvraag die een eerder gelezen pagina citeerde
+    (bevinding B1, proef op acceptatie 1 dec 2026): de controle vond het citaat in het register, de lijst niet."""
+    from ..grounding import _BWB_RE, _genoemd, genoemd_extern
 
     bwbs = set(_BWB_RE.findall(antwoord or ""))
-    if not bwbs:
+    docs = {i for i in genoemd_extern(antwoord or "") if i.startswith("doc:")}
+    if not bwbs and not docs:
         return []
     bekend = {s.uri for s in al}
-    return [s for s in collect_sources([(n, t) for n, t in register])
-            if s.uri not in bekend and (m := _BWB_RE.search(s.uri)) and m.group(0) in bwbs]
+    uit = []
+    for s in collect_sources([(n, t) for n, t in register]):
+        if s.uri in bekend:
+            continue
+        if s.brontype == "document":
+            if _genoemd(s, docs):
+                uit.append(s)
+                bekend.add(s.uri)
+        elif (m := _BWB_RE.search(s.uri)) and m.group(0) in bwbs:
+            uit.append(s)
+            bekend.add(s.uri)
+    return uit
 
 
 #: Woorden die alleen in de werking van Lex bestaan, nooit in een antwoord aan de jurist: het sjabloon en zijn tools.
@@ -1685,7 +1730,7 @@ def finalize_node(b: Bouw, state: State) -> dict[str, Any]:
         gezien = {s.uri for s in sources}
         sources += [s for s in regel_bronnen(state.get("source_trace", []), state.get("answer", ""), getoond)
                     if s.uri not in gezien]
-    src_dicts = [s.model_dump() for s in sources]
+    src_dicts = met_documentpassages([s.model_dump() for s in sources], state.get("answer", ""), controletrace(state))
     _stap(writer, "Klaar", f"{len(src_dicts)} bron" + ("nen" if len(src_dicts) != 1 else ""))
     writer({"type": "sources", "sources": src_dicts})
     writer({

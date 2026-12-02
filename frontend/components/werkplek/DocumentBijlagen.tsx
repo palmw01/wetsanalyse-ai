@@ -13,7 +13,7 @@ import { StatusLabel } from "@/components/ui/Lijst";
 import { Melding } from "@/components/ui/Melding";
 import { Button } from "@/components/ui/Button";
 import { aantal } from "@/lib/aantal";
-import { FASE_LABEL, UPLOAD_MELDING, faseToon, grootteTekst, loopt } from "@/lib/documenten";
+import { FASE_LABEL, UPLOAD_MELDING, beeldMelding, faseToon, grootteTekst, loopt } from "@/lib/documenten";
 import { useBijlagen, type Bijlage } from "@/lib/useBijlagen";
 
 /** Het vinkje bij het eerste gebruik (D8) blijft per browser bewaard. */
@@ -142,6 +142,9 @@ function BijlageChip({ b, onVerwijder, onOpen }: { b: Bijlage; onVerwijder: (s: 
         </button>
       </div>
       {b.reden && <p className="text-2xs text-fout" data-bijlage-reden>{b.reden}</p>}
+      {b.fase === "klaar" && beeldMelding(b.document?.beelden ?? null) && (
+        <p className="text-2xs text-muted" data-bijlage-beelden>{beeldMelding(b.document?.beelden ?? null)}</p>
+      )}
     </li>
   );
 }
