@@ -31,10 +31,10 @@ export default defineConfig({
       provider: "v8",
       reporter: ["json", "lcovonly"],
       reportsDirectory: "coverage",
-      // De preload van de browserdekking (`../scripts/browserdekking.mjs`) staat buiten de frontend, maar draait in diens
+      // De preloads van de browserregressie (`../scripts/browserdekking.mjs`, `browsertoegankelijkheid.mjs`) staan buiten de frontend, maar draait in diens
       // node_modules en heeft zijn test hier (`lib/browserdekking.test.ts`).
       allowExternal: true,
-      include: ["**/*.{ts,tsx}", "../scripts/browserdekking.mjs"],
+      include: ["**/*.{ts,tsx}", "../scripts/browserdekking.mjs", "../scripts/browsertoegankelijkheid.mjs"],
       exclude: ["**/*.test.ts", "**/*.d.ts", "scripts/**", "test/**", "e2e/**", ".next/**", "node_modules/**", "*.config.*"],
     },
   },

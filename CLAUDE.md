@@ -474,6 +474,12 @@ meet, vergeleken met de doelbranch:
   de frontend (vitest met `--coverage`), alleen voor de suites die de PR draaide; de browserregressie telt niet mee;
 - **typefouten** van api en graph-qa: de job `typecheck` draait **mypy** op de PR en op de basis, met de instellingen uit
   `[tool.mypy]` in hun `pyproject.toml` (de gewone modus, zonder tests en gegenereerde bestanden).
+- **shellcheck** (de shellscripts en `.githooks/`) en **hadolint** (de Dockerfiles), op de PR en op de basis;
+- **ongebruikte code in de frontend** met **knip** (`frontend/knip.json`: bestanden, exports, types, pakketten), in de
+  job `frontend`;
+- **toegankelijkheid** van elk scherm waarmee een browserscenario eindigt: de preload `scripts/browsertoegankelijkheid.mjs`
+  draait axe-core (WCAG 2.2 AA, de regels van `frontend/scripts/axe.mjs`) in elke browsershard en laat nooit een test
+  falen. De harde toets blijft `toetsToegankelijkheid` in de scripts die hem aanroepen.
 
 **Wat nieuw is in je eigen wijziging, ruim je op**: de ruff-bevindingen en typefouten onder *Nieuw in deze wijziging*, en de regels
 onder *Gewijzigde regels zonder test* krijgen een test (of een reden waarom niet). De bestaande schuld staat er ter
