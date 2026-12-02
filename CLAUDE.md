@@ -219,7 +219,10 @@ Per onderdeel gelden eigen commando's – zie de respectievelijke `CLAUDE.md`/`R
 (`api/`, `frontend/`, `tools/graph-qa/`, `tools/bwb-import/`, `tools/wetsanalyse-admin-mcp/`).
 
 - Testpoort lokaal activeren (eenmalig per kloon): `git config core.hooksPath .githooks` – de
-  pre-push-hook draait de suites van wat je raakt; `SKIP_HOOK=1` slaat hem over.
+  pre-push-hook draait eerst de **snelle poort** (`scripts/snelle_poort.sh`, ±1 minuut: de registertests van wat je raakt,
+  zoals de rechtentabel, het laagcontract van `lib/api.ts`, de toolregisters en de modelverzoeken), en daarna de volle
+  suites. `SKIP_HOOK=1` slaat alleen de volle suites over, de snelle poort niet; `SKIP_HOOK=alles` slaat alles over. Een
+  nieuwe registertest hoort in de lijst van zijn onderdeel in het script (`tests/poort/test_snelle_poort.py`).
 - Na een wijziging aan de skill: `cd tools/graph-qa && uv run python scripts/genereer_jas_klassen.py`
   (en `scripts/genereer_methodepakket.py` bij een wijziging aan de agentrollen); `--check` is wat CI
   draait.
