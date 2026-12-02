@@ -638,7 +638,17 @@ geen OCR.
   tussen aanhalingstekens uit een beeld blijft `niet_letterlijk`.
 - **Meting**: een beeld telt in de contextweergave voor ±1.600 tokens (`verzoekopbouw.BEELD_TEKENS`), niet naar zijn
   base64-lengte.
-- **Nog te meten op acceptatie**: of Foundry het beeld in een `tool_result` aanneemt, en wat het kost per vraag.
+- **Nameting op acceptatie (2 dec 2026, na #2020, onder het eigen account en in de browser).** Foundry neemt het beeld
+  in een `tool_result` aan. De gescande bijlage las Lex goed af (EUR 250.000, daarboven de directeur Inning, getekend
+  op 3 maart 2026), net als de tabel als afbeelding (herhaald te laat betalen EUR 500, de eerste keer EUR 250). Elke
+  keer zei hij dat hij het van het beeld afleest, en de controle gaf "afgelezen van het beeld" in plaats van een
+  bewering. Kosten: het beeld voegde ±2,1k tokens toe aan het verzoek. Met een warme cache duurde de beurt 12,5 s; de
+  eerste beurt na de uitrol 47 s, omdat het voorvoegsel met de nieuwe toolschema's opnieuw werd geschreven (39k tokens,
+  één keer per uitrol). Gevonden en opgelost: `beurt_tekens` telde de base64 (119.939 tekens voor één beeld);
+  het denkproces zei "Eigen documenten · gelezen" en "2 vermelding(en) niet teruggevonden in wat is opgehaald" (nu
+  "p. 2 als beeld bekeken" en "2 waarden afgelezen van een beeld"); en de werkplek zei nog "Lex leest alleen de tekst"
+  (nu `BEELD_UITLEG`: hij bekijkt een afbeelding als beeld als de vraag erover gaat). Een afgelezen bedrag staat in het
+  signaal in de genormaliseerde vorm van de controle ("250000 euro"); gelaten.
 
 ## Waarom niet anders
 

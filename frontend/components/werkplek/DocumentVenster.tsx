@@ -17,7 +17,7 @@ import { icoonKnopKlasse } from "@/components/ui/Button";
 import { ChevronOmlaag, Downloaden } from "@/components/ui/Icoon";
 import { foutTekst, haalDocument, haalDocumentPaginas } from "@/lib/api";
 import { datumKort } from "@/lib/datum";
-import { documentBestandUrl, grootteTekst, markeerDelen, passageInStukken, type EigenDocument } from "@/lib/documenten";
+import { BEELD_UITLEG, documentBestandUrl, grootteTekst, markeerDelen, passageInStukken, type EigenDocument } from "@/lib/documenten";
 
 export interface DocumentDoel {
   id: string;
@@ -146,7 +146,7 @@ function PaginaTekst({ id, pagina, start, eind }: { id: string; pagina: number; 
       {tekst?.sleutel === sleutel && (tekst.alleenBeeld || (tekst.afbeeldingen ?? 0) > 0) && (
         <p className="mt-1 text-xs text-muted" data-pagina-beelden>
           {tekst.alleenBeeld ? "Deze pagina is een afbeelding" : `Op deze pagina ${tekst.afbeeldingen === 1 ? "staat een afbeelding" : `staan ${tekst.afbeeldingen} afbeeldingen`}`}
-          . Lex leest alleen de tekst hierboven: wat in een afbeelding staat, ziet hij niet.
+          . {BEELD_UITLEG}
         </p>
       )}
       {start !== undefined && tekst?.sleutel === sleutel && !delen && (

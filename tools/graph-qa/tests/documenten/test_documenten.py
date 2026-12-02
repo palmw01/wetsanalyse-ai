@@ -605,11 +605,33 @@ def test_het_beeld_staat_in_het_verzoek_van_de_beurt_niet_in_de_checkpoint(tmp_p
     assert EERDER_BEKEKEN.format(vindplaats=doc_id(DOC, 2)) in json.dumps(llm.calls[2]["messages"], ensure_ascii=False)
 
 
+def test_het_denkproces_noemt_een_bekeken_beeld_en_afgelezen_waarden() -> None:
+    """Nameting acceptatie 2 dec 2026: "Eigen documenten · gelezen" en "2 vermelding(en) niet teruggevonden in wat is
+    opgehaald" bij een bekeken paginabeeld. Het beeld is opgehaald; de waarden zijn afgelezen, niet tegen tekst getoetst."""
+    from types import SimpleNamespace
+
+    from agent.narratie import _grounding_melding
+    from agent.spoorbronnen import uitkomstregel
+
+    data = {"status": "ok", "beeld": {"document": DOC, "pagina": 2}, "aantal": 1}
+    assert uitkomstregel(dt.BEKIJKEN, {"document": DOC, "pagina": 2}, {"status": "ok", "aantal": 1}, data) \
+        .endswith("p. 2 als beeld bekeken")
+    rapport = SimpleNamespace(niveau="onbepaald", onbevestigd=["afgelezen van het beeld van p. 2: 500 euro",
+                                                                "artikel 9"], vermeld=[], cited=[], citaten=0)
+    assert _grounding_melding(rapport) == ("brongetrouwheid: 1 vermelding(en) niet teruggevonden in wat is opgehaald; "
+                                         "1 waarde afgelezen van een beeld, niet als tekst te toetsen")
+
+
 def test_een_beeld_telt_naar_zijn_tokens_in_de_contextweergave() -> None:
     from agent.verzoekopbouw import BEELD_TEKENS, _json
 
     groot = {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": "A" * 300_000}}
     assert _json(groot) < BEELD_TEKENS + 200
+    from agent.verzoekopbouw import opbouw
+
+    berichten = [{"role": "user", "content": "Wat staat er?"},
+                 {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t1", "content": [groot]}]}]
+    assert opbouw(system=[], tools=[], messages=berichten, beurt_start=0)["beurt_tekens"] < BEELD_TEKENS + 400
 
 
 def test_met_een_bron_naast_de_wet_aan_gaat_een_eigen_document_niet_naar_het_sjabloon() -> None:
