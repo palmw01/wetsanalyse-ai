@@ -64,6 +64,15 @@ AFRONDEN_DOCUMENT = ("\n\nEEN EIGEN DOCUMENT IS GEEN BRON NAAST DE WET: de regel
 
 #: Hoe lang de naam van een document in de context hoogstens is.
 MAX_NAAM = 120
+#: Het soort bestand op de extensie, zodat Lex weet welk document "het Word-document" is (meting 4c op acceptatie, 3 dec
+#: 2026: zonder dit hield Lex een tekstbestand met een kale bestandsnaam als titel voor het Word-document).
+SOORT_BESTAND = {".pdf": "PDF", ".docx": "Word", ".md": "Markdown", ".markdown": "Markdown", ".txt": "tekst"}
+
+
+def soort_bestand(bestandsnaam: Any) -> str:
+    """"PDF", "Word", "Markdown" of "tekst" bij de extensie, anders leeg."""
+    naam = str(bestandsnaam or "").lower()
+    return next((s for ext, s in SOORT_BESTAND.items() if naam.endswith(ext)), "")
 
 
 def _naam(waarde: Any) -> str:
@@ -94,7 +103,9 @@ def beurtcontext_blok(bijlagen: list[dict[str, Any]] | None) -> str:
         # Alleen het getal krijgt een punt als scheidingsteken: een komma in de titel blijft een komma.
         omvang = f"{tokens:,}".replace(",", ".")
         beeld = beeld_regel(d.get("beelden"))
-        regels.append(f"- {naam} (doc:{d.get('id')}): {d.get('paginas')} {eenheden}, ±{omvang} tokens"
+        soort = soort_bestand(d.get("bestandsnaam"))
+        regels.append(f"- {naam} (doc:{d.get('id')}): {soort + ', ' if soort else ''}{d.get('paginas')} {eenheden}, "
+                      f"±{omvang} tokens"
                       f"{'; ' + beeld if beeld else ''}; {aanpak}")
     regels.append("Lees alleen het document dat de vraag raakt, één tegelijk.")
     if any(beeld_regel(d.get("beelden")) for d in bijlagen if d.get("status") == "klaar"):
