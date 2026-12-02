@@ -1190,6 +1190,15 @@ begrip, werkgebied), met per soort een module in `MODULES` (`chip`, `suggesties`
 - **Niets faalt stil.** Het artefact openen toont een laadstand en bij een fout een `Melding` met
   *Opnieuw proberen* (`NodeAnnotatiePaneel`, met `LaadStand` uit `components/ui`). Een mislukte beslissing landt in de
   `Melding` van het artefact (`ArtefactInhoud.beslis`/`wis` vangen), niet als chatbericht.
+- **Na een uitrol: "Lex is bijgewerkt"** (`lib/nieuweBuild.ts`, 2 dec 2026). De nieuwe container heeft de
+  `_next/static`-chunks van de vorige build niet meer, dus een tabblad dat openstond krijgt een 404 op een worker, een
+  `next/dynamic` of een `import()`. `herkenNieuweBuild` vergelijkt dan de build van de bundel (`NEXT_PUBLIC_BUILD_ID`, gezet
+  in `next.config.mjs`) met `/api/build` (publiek, zonder upstream) en maakt er een `NieuweBuildFout` van; alleen als de
+  server niets zegt, telt de tekst van de fout (`isNieuweBuild`). Getoond als één `NieuweBuildMelding` met *Herladen*: op
+  het graafcanvas (de layoutworker in `lib/graaf/rekenaar.ts`, de tekenaar in `TekenGrens`), in het documentvenster (pdf.js
+  en zijn worker), in `LaadStand` (een fout met de tekst `NIEUWE_BUILD_TEKST`), als strook boven de pagina
+  (`BrowserFouten`, een onafgevangen `import()`) en in `app/error.tsx`/`app/global-error.tsx`. Een nieuwe plek die code lui
+  laadt, haalt zijn fout door `herkenNieuweBuild`. Browserregressie: scenario 5 van `scripts/test-samenhang.mjs`.
 - **Een verwijderde annotatie is een toestand, geen fout.** Een bericht verwijst naar zijn annotatie
   zonder foreign key. Een bronnode-annotatie die intussen is verwijderd, meldt het paneel zelf
   (`verwijderd: {op}`), met een neutrale melding zonder *Opnieuw proberen*. De kaart benoemt zichzelf via **`artefact.titel`** in het berichtcontract

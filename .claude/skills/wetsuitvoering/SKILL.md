@@ -2,7 +2,7 @@
 name: wetsuitvoering
 metadata:
   methode_versie: "JRM 2 (2025-03)"
-  skill_versie: "1.1"
+  skill_versie: "1.2"
   lex_soort: "methode"
   lex_label: "Wetsuitvoering: juridische scenario's (JRM 2)"
   lex_herkomst: "Juridisch Referentiemodel (JRM 2), specificatie van BZK (minbzk/wetsuitvoering, commit 4a9b584); zie BRON.md"
@@ -15,7 +15,8 @@ description: >-
   naar een gegevensmodel, en de JRM-classificaties verbinden met het Juridisch Analyseschema. Gebruik deze skill
   zodra iemand een scenario, tijdlijn of testgeval uit wetgeving wil afleiden, vraagt wat er juridisch verandert
   door een gebeurtenis, de happy flow en afwijkende gevallen wil uitwerken, rechtsgevolgen of juridisch relevante
-  feiten wil vastleggen, of de stap van wettekst naar gegevens of uitvoering wil zetten, ook als JRM niet genoemd wordt.
+  feiten wil vastleggen, een feitmodel, feittypen of een conceptueel informatiemodel uit wetgeving wil afleiden, of
+  de stap van wettekst naar gegevens of uitvoering wil zetten, ook als JRM niet genoemd wordt.
 ---
 
 # Wetsuitvoering (JRM 2)
@@ -78,14 +79,16 @@ gebruikelijk was. Rechtsgevolgen zijn de receptuur van wat applicaties en regist
 Een juridisch relevant feit verbindt een waarde met de elementen waar zij bij hoort: *de natuurlijk persoon met BSN
 <BSN> heeft een jaarinkomen van <jaarinkomen> in kalenderjaar <kalenderjaar>*. Het komt voor in een voorwaarde, is
 een onderdeel van een rechtsobject, of is invoer of uitvoer van een afleidingsregel. Een losse variabele zonder zo'n
-verbinding is onvoldoende. Zie [relevant feit](references/relevant-feit.md).
+verbinding is onvoldoende. Noem bij een identificerend onderdeel de rol, en zeg welke combinaties de wet niet toelaat
+(het feitmodel uit het boek). Zie [relevant feit](references/relevant-feit.md).
 
 ## D. Classificeren
 
 Het JRM kent zes hoofdclassificaties (rechtssubject, rechtsbetrekking, rechtsfeit, rechtsgevolg, afleidingsregel,
 juridisch relevant feit) en vier ondersteunende (voorwaarde, rechtsobject, variabele, parameter); parameter- en
 variabelewaarde zijn samen *waarde*. In Lex blijven de dertien JAS-klassen het annotatiecontract; de JRM-laag hoort in
-het dossier en de samenhang. Zie [classificaties](references/classificaties.md).
+het dossier en de samenhang. Het JRM kent vijf soorten rechtsfeit, het JAS vier: de overtreding met rechtsgevolg
+komt erbij. Zie [classificaties](references/classificaties.md).
 
 ## Grenzen
 

@@ -3,8 +3,10 @@
 import { aantal } from "@/lib/aantal";
 import { LaadStand } from "@/components/ui/LaadStand";
 import dynamic from "next/dynamic";
-import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MeldingActie } from "@/components/ui/Melding";
+import { NIEUWE_BUILD_TEKST } from "@/lib/nieuweBuild";
+import { CanvasMelding, CanvasNieuweBuild, GEEN_WEBGL, TekenGrens } from "./CanvasMelding";
 import { Meter } from "@/components/ui/Meter";
 import type { NodeDoel, NodeWeergave } from "@/lib/annotatieNode";
 import type { Onderwerp } from "@/lib/vraagLex";
@@ -26,18 +28,6 @@ import { useKnoopDetail, useKnoopInfo, useMarkeringElement } from "./useKnoopDet
 // sigma en WebGL laden pas als de graaf echt in beeld komt.
 const Tekenaar = dynamic(() => import("./GraafTekenaar").then((m) => m.GraafTekenaar), { ssr: false });
 
-const GEEN_WEBGL = "Deze browser kan de graaf niet tekenen. Zoeken, lagen en de details blijven beschikbaar.";
-/** Midden in het canvas, in dezelfde kaartvorm als de laadbalk: de bediening erboven blijft vrij. */
-function CanvasMelding({ children, rol = "status" }: { children: ReactNode; rol?: "status" | "alert" }) {
-  return <div className="absolute inset-0 flex items-center justify-center p-6">
-    <p role={rol} className="max-w-xs rounded-kaart border border-line bg-paper/95 p-4 text-sm text-muted shadow-kaart">{children}</p>
-  </div>;
-}
-class TekenGrens extends Component<{ children: ReactNode }, { fout: boolean }> {
-  state = { fout: false };
-  static getDerivedStateFromError() { return { fout: true }; }
-  render() { return this.state.fout ? <CanvasMelding>{GEEN_WEBGL}</CanvasMelding> : this.props.children; }
-}
 
 const LEEG = bouwModel([]);
 const ZIJBALK = "wa_graaf_zijbalk";
@@ -330,6 +320,7 @@ function extraBijKnoop(bijKnoop: ((k: KnoopData & { id: string }) => ReactNode) 
 function CanvasStand({ opBereik, fout, laadfase, kennisgraaf, getekend }: {
   opBereik: boolean; fout: GraafStand["fout"]; laadfase: GraafStand["laadfase"]; kennisgraaf: boolean; getekend: boolean;
 }) {
+  if (fout?.tekst === NIEUWE_BUILD_TEKST) return <CanvasNieuweBuild />;
   if (fout) {
     return <CanvasMelding rol="alert"><span data-testid="graaf-fout">{fout.tekst}</span>{" "}
       <MeldingActie onClick={fout.herstel}>Opnieuw proberen</MeldingActie></CanvasMelding>;

@@ -1,12 +1,13 @@
 # Juridisch relevante feiten en waarden
 
-Grondslag: [bronnen](bronnen.md) — J01 H4 en H5, JP02.
+Grondslag: [bronnen](bronnen.md) — J01 H4 en H5, J03 (stap 6b), JP02, JP10.
 
 ## Inhoud
 
 - Wat een juridisch relevant feit is
 - Type en instantie
 - Bepalend en bepaald
+- Rol en beperking (uit het boek)
 - Waarde
 - Van feit naar gegevensmodel
 - Controlelijst
@@ -39,6 +40,22 @@ juristen en modelleurs over hetzelfde.
 Zeg welke onderdelen het feit identificeren (**bepalend**) en welke de uitkomst zijn (**bepaald**). In het
 voorbeeld bepalen BSN en kalenderjaar samen het jaarinkomen. Dat is de opmaat naar een sleutel in het gegevensmodel.
 
+## Rol en beperking (uit het boek)
+
+Het boek Wetsanalyse kende het feittype al, in het feitmodel van stap 6 (J03, stap 6b). Twee dingen daaruit helpen
+bij een juridisch relevant feit:
+
+- **De rol.** Een identificerend onderdeel zoals een BSN zegt niet welk soort rechtssubject het aanduidt. Noem dat
+  erbij: *binnenlandse belastingplichtige* met BSN, niet alleen *natuurlijke persoon*. Een rol kan ook een soort
+  rechtsobject aanduiden. Gebruik in een instantie een unieke identificatie, geen naam: een naam is niet eenduidig.
+- **De beperking.** Zeg welke combinaties de wet niet toelaat. Mag een belastingplichtige per kalenderjaar maar één
+  bedrag aan voordelen hebben, dan is dat een beperking op het feittype, met de bepaling waaruit zij volgt. Zo'n
+  beperking bakent ook af welke gegevens de uitvoering mag vastleggen. De bepalende onderdelen van hierboven drukken
+  dezelfde beperking uit; noem de bepaling erbij.
+
+Het boek noemt de zin met punthaken het communicatiepatroon van een feittype; het JRM spreekt van het juridisch
+relevante feittype. Het is dezelfde vorm.
+
 ## Waarde
 
 Het JRM voegt parameterwaarde en variabelewaarde samen tot **waarde**: een in de wet opgenomen waarde, gekoppeld aan
@@ -58,6 +75,7 @@ Feittype – controle
 - [ ] Waar dient het feit: welke voorwaarde, welk object, welke afleidingsregel (met bepaling)?
 - [ ] Type als zin met <onderdelen>; instantie als ingevulde zin
 - [ ] Bepalende en bepaalde onderdelen benoemd
+- [ ] De rol bij een identificerend onderdeel, en de beperkingen met hun bepaling
 - [ ] Elk onderdeel is een JAS-element in de markeringen (rechtssubject, variabele, tijdsaanduiding, …)
 - [ ] Een feit dat in een voorwaarde staat en door een afleidingsregel wordt berekend: die keten benoemd
 ```

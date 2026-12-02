@@ -135,6 +135,18 @@
     "toelichting": "intern BRM-materiaal; niet herpubliceren, alleen in eigen woorden in de skill"
   },
   {
+    "id": "M16",
+    "titel": "Wendbaar wetgeven: de wetgever als systeembeheerder",
+    "auteur": "M.H.A.F. Lokin",
+    "versie": "2018, proefschrift VU (Boom juridisch, NILG Governance en Recht 17)",
+    "pad": "docs/wetsanalyse/bronnen/lokin-2018-wendbaar-wetgeven.pdf",
+    "url": "https://hdl.handle.net/1871/56032",
+    "registratiedatum": "2026-12-01",
+    "status": "lokaal_bewaard",
+    "sha256": "e76bd33b2e245743c5da291053b485e0955519c733224053232e604279acde55",
+    "toelichting": "auteursrecht bij auteur en uitgever; VU-portal: alleen eigen studie of onderzoek; niet herpubliceren, alleen in eigen woorden in de skill"
+  },
+  {
     "id": "L01",
     "titel": "Omgevingswet oorspronkelijke publicatie",
     "auteur": "Staatsblad",

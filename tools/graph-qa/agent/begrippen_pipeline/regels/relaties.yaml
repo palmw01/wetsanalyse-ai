@@ -92,6 +92,34 @@
     rand: [{tekst: "onder een lichaam worden niet verstaan de stichtingen", van: "lichaam", naar: "stichtingen"}]
     overlap: [{tekst: "wordt in dat geval onder werknemer niet verstaan de bestuurder", van: "werknemer", naar: "bestuurder"}]
 
+- id: begrip.inclusie.gerekend_tot
+  hypothese: inclusie
+  code: GEREKEND_TOT
+  polariteit: steun
+  sterkte: sterk
+  bron: "Lokin 2018 §3.2.3.2 (classificatieregel); Aanwijzingen voor de regelgeving (gelijkstelling)"
+  versie: 1
+  patroon: '(?:^|[.;:]\s+)(?:{LW}\s+)?(?P<naar>[\w-]+)(?:\s+[^.;:,]{1,60}?)?\s+(?:wordt|worden)\s+(?:(?:mede|ook|tevens|eveneens)\s+)?gerekend\s+tot(?!\s+(?:en\s+met|aan|op)\b)\s+(?:{LW}\s+)?(?:[\w-]+\s+){0,3}?(?P<van>[\w-]+)(?=\s*(?:[.,;:]|$)|\s+(?:en|of|indien|tenzij|voor|van)\b)'
+  tests:
+    positief: [{tekst: "Kosten van onderhoud worden gerekend tot de aftrekbare kosten.", van: "kosten", naar: "Kosten"}]
+    negatief: [{tekst: "Kosten van onderhoud worden niet gerekend tot de aftrekbare kosten."}]
+    rand: [{tekst: "De rente wordt mede gerekend tot het inkomen.", van: "inkomen", naar: "rente"}]
+    overlap: [{tekst: "Premies worden gerekend tot de uitgaven en de lasten.", van: "uitgaven", naar: "Premies"}]
+
+- id: begrip.uitsluiting.niet_gerekend_tot
+  hypothese: uitsluiting
+  code: NIET_GEREKEND_TOT
+  polariteit: steun
+  sterkte: sterk
+  bron: "Lokin 2018 §3.2.3.2 (classificatieregel); Wet IB 2001 art. 3.120 lid 2"
+  versie: 1
+  patroon: '\btot\s+(?:{LW}\s+)?(?:[\w-]+\s+){0,3}?(?P<van>[\w-]+)(?:\s+van\s+[^.;:,]{1,60}?)?\s+(?:wordt|worden)\s+niet\s+gerekend\s+(?:{LW}\s+)?(?:[\w-]+\s+){0,2}?(?P<naar>[\w-]+)(?=\s*(?:[.,;:]|$)|\s+(?:en|of|indien|tenzij|voor|van|die|met)\b)'
+  tests:
+    positief: [{tekst: "Tot de aftrekbare kosten van een eigen woning worden niet gerekend kosten voor zover schulden ontstaan.", van: "kosten", naar: "kosten"}]
+    negatief: [{tekst: "Tot de aftrekbare kosten worden gerekend de kosten van onderhoud."}]
+    rand: [{tekst: "tot het inkomen wordt niet gerekend de kinderbijslag.", van: "inkomen", naar: "kinderbijslag"}]
+    overlap: [{tekst: "Tot de noodzakelijke kosten worden niet gerekend boetes en schade.", van: "kosten", naar: "boetes"}]
+
 - id: begrip.hierarchie.zoals
   hypothese: hierarchie
   code: HEARST

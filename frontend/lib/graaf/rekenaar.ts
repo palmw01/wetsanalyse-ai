@@ -4,6 +4,7 @@
 import { bewaarLayouts, layoutSleutel, leesLayouts, naarReeksen, uitReeksen } from "./cache";
 import { kosten, layoutSterrenstel, planLayout, plaatsAnnotaties, structuurVan, zetSamen, type Posities, type Structuur } from "./layout";
 import type { GraafModel } from "./model";
+import { herkenNieuweBuild, NieuweBuildFout } from "../nieuweBuild";
 
 export interface LayoutVerzoek {
   structuur: Structuur;
@@ -52,6 +53,13 @@ function rekenInWorkers(verzoeken: readonly LayoutVerzoek[], opVoortgang?: (f: n
       opruimen();
       faal(fout);
     };
+    // Een worker die niet start of faalt: na een uitrol zijn de chunks van deze build weg (een 404 op `importScripts`).
+    // Dan is het "Lex is bijgewerkt", en niet de ruwe tekst van de browser.
+    const rekenfout = (reden: string, oorzaak: unknown) => {
+      if (afgelopen) return;
+      void herkenNieuweBuild(oorzaak).then((f) => mislukt(f instanceof NieuweBuildFout ? f
+        : new Error(`De layout van de graaf kon niet worden berekend: ${reden}`)));
+    };
     const afbreken = () => mislukt(new DOMException("Afgebroken", "AbortError"));
     signal?.addEventListener("abort", afbreken, { once: true });
     const meld = () => {
@@ -77,9 +85,9 @@ function rekenInWorkers(verzoeken: readonly LayoutVerzoek[], opVoortgang?: (f: n
             opruimen();
             klaar(uit);
           } else geef(w);
-        } else mislukt(new Error(`De layout van de graaf kon niet worden berekend: ${b.reden}`));
+        } else rekenfout(b.reden, b.reden);
       };
-      w.onerror = (e) => mislukt(new Error(`De layout van de graaf kon niet worden berekend: ${e.message || "de rekenaar startte niet"}`));
+      w.onerror = (e) => rekenfout(e.message || "de rekenaar startte niet", e);
       const v = verzoeken[i];
       w.postMessage(v, v.vast ? [v.vast.xy.buffer] : []);
     };

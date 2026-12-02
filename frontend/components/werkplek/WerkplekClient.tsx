@@ -454,6 +454,22 @@ export function WerkplekClient({
     if (el && stickRef.current) el.scrollTo({ top: el.scrollHeight });
   }, [items, bezig]);
 
+  // Wie onderaan stond, blijft onderaan als de maat verandert zonder nieuw bericht: het gesprek wordt lager omdat het
+  // invoerblok groeit (de chips van een bijlage, de suggestierij, een veld dat meegroeit), of de inhoud groeit omdat er
+  // later iets binnenkomt (bronnen, de controle, een kaartje). Gemeten op acceptatie (melding gebruiker 2 dec 2026): na
+  // het openen van een gesprek met een document stond het laatste antwoord 381 px onder het invoerveld (132 px door de
+  // chips, 249 px door later geladen inhoud).
+  useEffect(() => {
+    const el = lijstRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const waarnemer = new ResizeObserver(() => {
+      if (stickRef.current) el.scrollTo({ top: el.scrollHeight });
+    });
+    waarnemer.observe(el);
+    if (el.firstElementChild) waarnemer.observe(el.firstElementChild);
+    return () => waarnemer.disconnect();
+  }, []);
+
   function onThreadScroll() {
     const el = lijstRef.current;
     if (!el) return;

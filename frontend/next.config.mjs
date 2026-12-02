@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 /** @type {import('next').NextConfig} */
 
 // Conservatieve security-headers op alle routes. HSTS staat hier omdat TLS op de Azure-ingress eindigt
@@ -16,8 +18,14 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
+// De build van deze bundel, ingebakken in de client én de server (`lib/nieuweBuild.ts`). Een tabblad dat openstond
+// tijdens een uitrol vergelijkt hem met `/api/build`: verschilt hij, dan zijn de chunks van zijn build weg en zegt de
+// werkplek "Lex is bijgewerkt" in plaats van een 404 op een chunk. Elke build een nieuwe, zoals Next zelf doet.
+const buildId = process.env.NEXT_PUBLIC_BUILD_ID || randomUUID();
+
 const nextConfig = {
   output: "standalone",
+  env: { NEXT_PUBLIC_BUILD_ID: buildId },
   poweredByHeader: false,
   // De proxy (`proxy.ts`) loopt over elke BFF-route en buffert daarvoor de body; standaard tot 10 MB, en daarboven kapt
   // Next hem stil af. Een eigen document mag tot 50 MB zijn (de bovengrens die een beheerder kan zetten, ADR-019 D6):

@@ -19,6 +19,8 @@ signalen:
   AANWIJZEND: {naam: "Aanwijzend", uitleg: "'Die …' of 'deze …' wijst terug naar een eerdere formulering, direct of via 'als bedoeld in'."}
   KWALIFICATIE: {naam: "Kwalificatie", uitleg: "'Geldt als', 'wordt aangemerkt als' of 'gelijkgesteld met': het een wordt als het ander behandeld, zonder dat het hetzelfde begrip wordt."}
   NIET_VERSTAAN: {naam: "Niet verstaan", uitleg: "'Onder X wordt niet verstaan Y': Y valt buiten het begrip X. Tegenbewijs tegen samenvoegen."}
+  GEREKEND_TOT: {naam: "Gerekend tot", uitleg: "'Y wordt gerekend tot X': Y valt onder de bredere term X (een classificatieregel)."}
+  NIET_GEREKEND_TOT: {naam: "Niet gerekend tot", uitleg: "'Tot X wordt niet gerekend Y': Y valt uitdrukkelijk buiten de term X."}
   HEARST: {naam: "Soortaanduiding", uitleg: "'X, zoals Y' of 'X, waaronder Y': Y wordt genoemd als soort van X."}
   KOP_VAN_SAMENSTELLING: {naam: "Kop van samenstelling", uitleg: "De samenstelling eindigt op een term die elders zelf voorkomt; mogelijk een soort daarvan. Een voorstel: de wet kan het anders regelen."}
   BEREKENING_IN_BEPALING: {naam: "Berekening in de bepaling", uitleg: "De bepaling bewerkt de term zelf (op nihil gesteld, verminderd met …). Dan is 'één betekenis per bepaling' niet vanzelf waar: het resultaat kan een eigen begrip zijn. Een vraag aan de jurist."}

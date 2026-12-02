@@ -124,9 +124,17 @@
       "naam": "Verkorte voorwaarde",
       "uitleg": "Een nominale bepaling zoals bij afwijkende omstandigheden begrenst de bijbehorende uitspraak."
     },
+    "CONDITIONAL_EVENT": {
+      "naam": "Gebeurtenis als voorwaarde",
+      "uitleg": "'Bij ontvangst van …', 'bij het overlijden van …' aan het begin van de zin: de handeling of gebeurtenis waaronder de rest geldt."
+    },
     "CONDITIONAL_FORMULA": {
       "naam": "Vaste voorwaardeformule",
       "uitleg": "'Met dien verstande dat', 'met uitzondering van': een vaste inleiding van een voorwaarde."
+    },
+    "CONDITIONAL_INVERSION": {
+      "naam": "Voorwaarde zonder voegwoord",
+      "uitleg": "Een zin die met het werkwoord begint ('Heeft de aangifte betrekking op een tijdvak, dan …') stelt een eis, net als 'indien'."
     },
     "CONDITION_BOUND": {
       "naam": "Minimum of maximum als eis",
@@ -218,11 +226,11 @@
     },
     "LEGAL_EQUATION": {
       "naam": "Gelijkstelling",
-      "uitleg": "De bepaling stelt het een met het ander gelijk: geldt als, wordt aangemerkt als."
+      "uitleg": "De bepaling stelt het een met het ander gelijk of rekent het ertoe: geldt als, wordt aangemerkt als, wordt (niet) gerekend tot."
     },
     "LEGAL_FICTION": {
       "naam": "Wettelijk vermoeden of fictie",
-      "uitleg": "'Wordt vermoed dat', 'wordt geacht': de wet leidt een feit af."
+      "uitleg": "'Wordt vermoed dat', 'wordt geacht': de wet leidt een feit af. 'Wordt geacht' laat geen tegenbewijs toe, 'wordt vermoed' wel (Aanwijzing 3.10); in oudere wetgeving is dat een vraag voor de jurist."
     },
     "LOCATION_DESCRIPTION": {
       "naam": "Gebiedsomschrijving",
@@ -703,7 +711,7 @@
       "code": "LEGAL_FICTION",
       "naam": "Wettelijk vermoeden of fictie",
       "soort": "detector",
-      "uitleg": "'Wordt vermoed dat', 'wordt geacht': de wet leidt een feit af."
+      "uitleg": "'Wordt vermoed dat', 'wordt geacht': de wet leidt een feit af. 'Wordt geacht' laat geen tegenbewijs toe, 'wordt vermoed' wel (Aanwijzing 3.10); in oudere wetgeving is dat een vraag voor de jurist."
     },
     "jas.afleiding.geldt_voor": {
       "bron": "H2:71",
@@ -717,7 +725,7 @@
       "code": "LEGAL_EQUATION",
       "naam": "Gelijkstelling",
       "soort": "detector",
-      "uitleg": "De bepaling stelt het een met het ander gelijk: geldt als, wordt aangemerkt als."
+      "uitleg": "De bepaling stelt het een met het ander gelijk of rekent het ertoe: geldt als, wordt aangemerkt als, wordt (niet) gerekend tot."
     },
     "jas.afleiding.specialisatie": {
       "bron": "H2:71",
@@ -1013,6 +1021,13 @@
       "soort": "detector",
       "uitleg": "'Uiterlijk bij de bekendmaking van …': het laatste moment, bepaald door een gebeurtenis; een Tijdsaanduiding."
     },
+    "jas.voorwaarde.bij_handeling": {
+      "bron": "H2:64",
+      "code": "CONDITIONAL_EVENT",
+      "naam": "Gebeurtenis als voorwaarde",
+      "soort": "detector",
+      "uitleg": "'Bij ontvangst van …', 'bij het overlijden van …' aan het begin van de zin: de handeling of gebeurtenis waaronder de rest geldt."
+    },
     "jas.voorwaarde.bijwoord": {
       "bron": "H2:64",
       "code": "CONDITIONAL_ADVERB",
@@ -1033,6 +1048,13 @@
       "naam": "Minimum of maximum als eis",
       "soort": "detector",
       "uitleg": "'Ten minste op nihil gesteld': de begrenzing geldt alleen als het bedrag daaronder of daarboven ligt (M01 h.6, Zvw 43 lid 3)."
+    },
+    "jas.voorwaarde.inversie": {
+      "bron": "H2:64",
+      "code": "CONDITIONAL_INVERSION",
+      "naam": "Voorwaarde zonder voegwoord",
+      "soort": "detector",
+      "uitleg": "Een zin die met het werkwoord begint ('Heeft de aangifte betrekking op een tijdvak, dan …') stelt een eis, net als 'indien'."
     },
     "jas.voorwaarde.vaste_inleiding": {
       "bron": "H2:64",
@@ -1298,5 +1320,5 @@
       "uitleg": "Waarschuwing: hetzelfde fragment kreeg twee klassen."
     }
   },
-  "vocabulaire_versie": "96fea001fef2"
+  "vocabulaire_versie": "106598269ac5"
 }

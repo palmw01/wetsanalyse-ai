@@ -32,6 +32,9 @@ function isPublic(path: string): boolean {
     path === "/api/login-verify" ||
     path === "/api/login-2fa" ||
     path === "/api/health" ||
+    // Welke build de container levert (`lib/nieuweBuild.ts`): ook een tabblad met een verlopen sessie moet na een
+    // uitrol "Lex is bijgewerkt" kunnen zeggen.
+    path === "/api/build" ||
     // De PoC-disclaimer blijft zonder sessie leesbaar: de tekst gaat over wat deze omgeving is en
     // wat er met je werk kan gebeuren, en dat moet je kunnen nalezen (bv. via een bookmark) zonder
     // eerst in te loggen. Zonder deze vrijstelling zou `!user` (verderop) zo'n bezoek naar /login
