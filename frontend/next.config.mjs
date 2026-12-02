@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 /** @type {import('next').NextConfig} */
 
 // Conservatieve security-headers op alle routes. HSTS staat hier omdat TLS op de Azure-ingress eindigt
@@ -19,7 +21,7 @@ const securityHeaders = [
 // De build van deze bundel, ingebakken in de client én de server (`lib/nieuweBuild.ts`). Een tabblad dat openstond
 // tijdens een uitrol vergelijkt hem met `/api/build`: verschilt hij, dan zijn de chunks van zijn build weg en zegt de
 // werkplek "Lex is bijgewerkt" in plaats van een 404 op een chunk. Elke build een nieuwe, zoals Next zelf doet.
-const buildId = process.env.NEXT_PUBLIC_BUILD_ID || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+const buildId = process.env.NEXT_PUBLIC_BUILD_ID || randomUUID();
 
 const nextConfig = {
   output: "standalone",

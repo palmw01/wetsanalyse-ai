@@ -9,7 +9,7 @@
 import { useEffect, useState } from "react";
 
 import { NieuweBuildMelding } from "@/components/ui/NieuweBuildMelding";
-import { herkenNieuweBuild, isNieuweBuild, NieuweBuildFout } from "@/lib/nieuweBuild";
+import { isNieuweBuild, isNieuweBuildNa } from "@/lib/nieuweBuild";
 import { meldBrowserfout } from "@/lib/uiSpoor";
 
 export function BrowserFouten() {
@@ -17,7 +17,7 @@ export function BrowserFouten() {
   useEffect(() => {
     const misschienNieuw = (fout: unknown) => {
       if (!isNieuweBuild(fout)) return;
-      void herkenNieuweBuild(fout).then((f) => { if (f instanceof NieuweBuildFout) setNieuweBuild(true); });
+      void isNieuweBuildNa(fout).then((nieuw) => { if (nieuw) setNieuweBuild(true); });
     };
     const opFout = (e: ErrorEvent) => { meldBrowserfout("script", e.error); misschienNieuw(e.error ?? e.message); };
     const opBelofte = (e: PromiseRejectionEvent) => { meldBrowserfout("belofte", e.reason); misschienNieuw(e.reason); };

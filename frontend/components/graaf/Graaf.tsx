@@ -3,10 +3,10 @@
 import { aantal } from "@/lib/aantal";
 import { LaadStand } from "@/components/ui/LaadStand";
 import dynamic from "next/dynamic";
-import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MeldingActie } from "@/components/ui/Melding";
-import { NieuweBuildMelding } from "@/components/ui/NieuweBuildMelding";
-import { isNieuweBuild, NIEUWE_BUILD_TEKST } from "@/lib/nieuweBuild";
+import { NIEUWE_BUILD_TEKST } from "@/lib/nieuweBuild";
+import { CanvasMelding, CanvasNieuweBuild, GEEN_WEBGL, TekenGrens } from "./CanvasMelding";
 import { Meter } from "@/components/ui/Meter";
 import type { NodeDoel, NodeWeergave } from "@/lib/annotatieNode";
 import type { Onderwerp } from "@/lib/vraagLex";
@@ -28,28 +28,6 @@ import { useKnoopDetail, useKnoopInfo, useMarkeringElement } from "./useKnoopDet
 // sigma en WebGL laden pas als de graaf echt in beeld komt.
 const Tekenaar = dynamic(() => import("./GraafTekenaar").then((m) => m.GraafTekenaar), { ssr: false });
 
-const GEEN_WEBGL = "Deze browser kan de graaf niet tekenen. Zoeken, lagen en de details blijven beschikbaar.";
-/** Midden in het canvas, in dezelfde kaartvorm als de laadbalk: de bediening erboven blijft vrij. */
-function CanvasMelding({ children, rol = "status" }: { children: ReactNode; rol?: "status" | "alert" }) {
-  return <div className="absolute inset-0 flex items-center justify-center p-6">
-    <p role={rol} className="max-w-xs rounded-kaart border border-line bg-paper/95 p-4 text-sm text-muted shadow-kaart">{children}</p>
-  </div>;
-}
-/** Lex is bijgewerkt terwijl de graaf openstond: dezelfde plek, de generieke melding. */
-function CanvasNieuweBuild() {
-  return <div className="absolute inset-0 flex items-center justify-center p-6">
-    <div className="max-w-xs rounded-kaart bg-paper shadow-kaart"><NieuweBuildMelding /></div>
-  </div>;
-}
-/** Kan de tekenaar niet tekenen: meestal geen WebGL, maar na een uitrol kan ook zijn chunk weg zijn (`next/dynamic`). */
-class TekenGrens extends Component<{ children: ReactNode }, { fout: false | "webgl" | "nieuwe-build" }> {
-  state: { fout: false | "webgl" | "nieuwe-build" } = { fout: false };
-  static getDerivedStateFromError(e: unknown) { return { fout: isNieuweBuild(e) ? "nieuwe-build" as const : "webgl" as const }; }
-  render() {
-    if (this.state.fout === "nieuwe-build") return <CanvasNieuweBuild />;
-    return this.state.fout ? <CanvasMelding>{GEEN_WEBGL}</CanvasMelding> : this.props.children;
-  }
-}
 
 const LEEG = bouwModel([]);
 const ZIJBALK = "wa_graaf_zijbalk";

@@ -14,7 +14,8 @@ import { LaadStand, LaadRegel } from "@/components/ui/LaadStand";
 import { StatusLabel } from "@/components/ui/Lijst";
 import { Melding } from "@/components/ui/Melding";
 import { NieuweBuildMelding } from "@/components/ui/NieuweBuildMelding";
-import { herkenNieuweBuild, NieuweBuildFout } from "@/lib/nieuweBuild";
+import { isNieuweBuildNa } from "@/lib/nieuweBuild";
+import { bewaakWorker } from "@/lib/pdfWorker";
 import { icoonKnopKlasse } from "@/components/ui/Button";
 import { ChevronOmlaag, Downloaden } from "@/components/ui/Icoon";
 import { foutTekst, haalDocument, haalDocumentPaginas } from "@/lib/api";
@@ -39,15 +40,10 @@ function laadPdfjs(): Promise<Pdfjs> {
   pdfjsBelofte ??= import("pdfjs-dist").then((m) => {
     if (!m.GlobalWorkerOptions.workerPort) {
       const w = new Worker(new URL("../../lib/pdf.worker.ts", import.meta.url), { type: "module" });
-      workerKapot = new Promise((_, faal) => {
-        w.addEventListener("error", (e) => {
-          // Een volgend document begint met een nieuwe worker, in plaats van op deze kapotte te wachten.
-          if (m.GlobalWorkerOptions.workerPort === w) m.GlobalWorkerOptions.workerPort = null;
-          pdfjsBelofte = null;
-          faal(e);
-        }, { once: true });
+      workerKapot = bewaakWorker(w, () => {
+        if (m.GlobalWorkerOptions.workerPort === w) m.GlobalWorkerOptions.workerPort = null;
+        pdfjsBelofte = null;
       });
-      workerKapot.catch(() => {});
       m.GlobalWorkerOptions.workerPort = w;
     }
     return m;
@@ -186,9 +182,10 @@ function PdfPagina({ id, pagina }: { id: string; pagina: number }) {
       return Promise.race([t.promise, workerKapot]);
     });
     // pdf.js of zijn worker niet te laden: na een uitrol zijn de chunks van deze build weg (`lib/nieuweBuild.ts`).
-    doc.catch((e: unknown) => herkenNieuweBuild(e).then((f) => {
-      if (!weg) setStand(f instanceof NieuweBuildFout ? "nieuwe-build" : "fout");
-    }));
+    doc.catch(async (e: unknown) => {
+      const nieuw = await isNieuweBuildNa(e);
+      if (!weg) setStand(nieuw ? "nieuwe-build" : "fout");
+    });
     // eslint-disable-next-line react-hooks/set-state-in-effect -- de belofte hoort bij dit document, één keer per id
     setDocBelofte({ id, doc });
     return () => { weg = true; void (taak as { destroy: () => Promise<void> } | null)?.destroy(); };
@@ -232,8 +229,8 @@ function PdfPagina({ id, pagina }: { id: string; pagina: number }) {
         if (!weg) setVlakken(v, vlakken);
       } catch (e) {
         if (weg || (e as { name?: string })?.name === "RenderingCancelledException") return;
-        const f = await herkenNieuweBuild(e);
-        if (!weg) setStand((s) => (s === "nieuwe-build" || f instanceof NieuweBuildFout ? "nieuwe-build" : "fout"));
+        const nieuw = await isNieuweBuildNa(e);
+        if (!weg) setStand((s) => (s === "nieuwe-build" || nieuw ? "nieuwe-build" : "fout"));
       }
     })();
     return () => { weg = true; render?.cancel(); };

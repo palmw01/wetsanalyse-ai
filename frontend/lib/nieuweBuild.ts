@@ -76,6 +76,11 @@ export async function serverHeeftNieuweBuild(eigen = dezeBuild(), haal: typeof f
   }
 }
 
+/** Komt deze fout door een nieuwe build (`herkenNieuweBuild`)? Voor een plek die alleen de stand wil kiezen. */
+export async function isNieuweBuildNa(fout: unknown, opties: { eigen?: string; haal?: typeof fetch } = {}): Promise<boolean> {
+  return (await herkenNieuweBuild(fout, opties)) instanceof NieuweBuildFout;
+}
+
 /** Maak van een fout een `NieuweBuildFout` als hij door een nieuwe build komt, anders blijft hij wat hij was.
  *
  *  De vergelijking met de server beslist; alleen als die niets zegt, telt de tekst van de fout. Zo wordt een lading die
