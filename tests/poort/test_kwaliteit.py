@@ -38,7 +38,7 @@ def test_elke_stap_van_het_rapport_mag_falen():
 
 
 def test_het_rapport_draait_na_de_testjobs_en_alleen_bij_code():
-    assert re.search(r"^    needs: \[raakt, frontend, graph-qa, api\]\s*$", JOB, re.M)
+    assert re.search(r"^    needs: \[raakt, frontend, graph-qa, api, typecheck\]\s*$", JOB, re.M)
     assert "if: always() && needs.raakt.outputs.kruis == 'true'" in JOB
     assert "fetch-depth: 2" in JOB and "--basis HEAD^1" in JOB, "de eerste ouder van de merge-commit is de basis"
     assert "uv run --locked --no-build scripts/kwaliteit.py" in JOB, "de versies van ruff en coverage staan in de kop van het script"

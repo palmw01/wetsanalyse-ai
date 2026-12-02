@@ -19,7 +19,7 @@ from routeboek import WORTEL
 
 POORT = WORTEL / ".github" / "workflows" / "poort.yml"
 #: Jobs die rapporteren en niets tegenhouden: `poort` wacht er bewust niet op (zie tests/poort/test_kwaliteit.py).
-RAPPORT = {"kwaliteit"}
+RAPPORT = {"kwaliteit", "typecheck"}
 TEKST = POORT.read_text(encoding="utf-8")
 
 sys.path.insert(0, str(WORTEL / "scripts"))

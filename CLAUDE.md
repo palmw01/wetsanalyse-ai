@@ -382,6 +382,7 @@ Details, inrichting en runbooks: **`deploy/azure/README.md`**.
 | `bouwwacht.yml` | elk kwartier | vergelijkt `:latest` per component met master en dispatcht bij achterstand de publish-workflow; mislukte alleen de `deploy`-job, dan draait hij die opnieuw. |
 | `ghcr-cleanup.yml` | na elke geslaagde publish, of handmatig (default dry-run) | bewaart per image de vijf nieuwste getagde builds; `latest`, `prd` en `prd-vorige` zijn uitgesloten. |
 | `geen-omgevingsgegevens.yml` | PR en push naar `master` | faalt op hostnamen, interne IP's en machinenamen in de repo. |
+| `codeql.yml` | PR en push naar `master` (zonder Markdown en `docs/`), wekelijks | CodeQL op Python, TypeScript en de workflows: invoer die zonder filter in een query, pad of commando belandt. Meldingen in de Security-tab en bij de PR; geen verplichte check. |
 | `dependabot-auto-merge.yml` | Dependabot-PR | zet auto-merge aan voor patch/minor en de groep `patch-and-minor`; majors wachten op een mens. |
 
 **Productie krijgt het geteste artefact, niet een herbouw.** Een herbouw van dezelfde broncode levert
@@ -467,9 +468,11 @@ meet, vergeleken met de doelbranch:
 - **ruff** met de regels uit `ruff.toml`: fouten (pyflakes), bugrisico's (bugbear), beveiligingsrisico's (bandit) en
   complexiteit (mccabe), voor alle Python in de repo; geen stijlregels;
 - **testdekking** van api en graph-qa (`pytest-cov` in de shards, `[tool.coverage.run]` in hun `pyproject.toml`) en van
-  de frontend (vitest met `--coverage`), alleen voor de suites die de PR draaide; de browserregressie telt niet mee.
+  de frontend (vitest met `--coverage`), alleen voor de suites die de PR draaide; de browserregressie telt niet mee;
+- **typefouten** van api en graph-qa: de job `typecheck` draait **mypy** op de PR en op de basis, met de instellingen uit
+  `[tool.mypy]` in hun `pyproject.toml` (de gewone modus, zonder tests en gegenereerde bestanden).
 
-**Wat nieuw is in je eigen wijziging, ruim je op**: de ruff-bevindingen onder *Nieuw in deze wijziging*, en de regels
+**Wat nieuw is in je eigen wijziging, ruim je op**: de ruff-bevindingen en typefouten onder *Nieuw in deze wijziging*, en de regels
 onder *Gewijzigde regels zonder test* krijgen een test (of een reden waarom niet). De bestaande schuld staat er ter
 informatie bij; die pak je alleen op als dat de taak is. Het rapport staat in de samenvatting van de run en als artefact
 `kwaliteitsrapport` (`kwaliteit.md` en `kwaliteit.json`):
@@ -485,7 +488,11 @@ de quality gate, en `poort` wacht op `sonar`. Op een push naar master draait de 
 `docs/architectuur/plan-sonarqube.md`; `tests/poort/test_sonar.py` bewaakt de koppeling.
 
 Lokaal hetzelfde rapport, vóór je pusht: `uv run scripts/kwaliteit.py` (dekking alleen als je die lokaal mat; zie de
-docstring van het script).
+docstring van het script). Typefouten lokaal: `cd api && uv run --with mypy==2.4.1 mypy` (idem in `tools/graph-qa`). Ze zijn
+alleen een rapport: Sonar leest ze niet, dus ze tellen niet in de quality gate (besluit 2 dec 2026).
+
+**CodeQL** (`codeql.yml`) is een tweede, losse beveiligingsanalyse: taint-analyse met de suite `security-extended` op
+Python, TypeScript en de workflows zelf. Een rapport in de Security-tab en bij de PR, geen verplichte check.
 
 ### Infra
 

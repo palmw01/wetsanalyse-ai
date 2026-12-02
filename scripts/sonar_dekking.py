@@ -19,6 +19,9 @@ in modules en leest een relatief pad vanaf de map van elke module):
 - `trivy.sarif` – de Trivy-scan van de repo (`sonar.sarifReportPaths`), ongewijzigd;
 - `ruff.json` – ruff met `ruff.toml` over de hele repo (`sonar.python.ruff.reportPaths`), de versie uit de kop hiervan.
 
+De typefouten van mypy (job `typecheck`) gaan bewust niet naar Sonar: ze staan alleen in het kwaliteitsrapport en tellen
+niet in de quality gate (besluit gebruiker 2 dec 2026, review van PR #2026).
+
 Een onderdeel zonder meting (de PR raakte het niet) krijgt geen rapport; Sonar meldt dat en gaat door.
 
 Gebruik, vanuit de projectroot: `uv run --locked --no-build scripts/sonar_dekking.py --dekking dekking --uit sonar-dekking`.
