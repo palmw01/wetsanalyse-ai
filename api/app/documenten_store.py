@@ -35,7 +35,7 @@ from typing import Any
 
 from bronmodel import document_opschonen as opschonen
 from bronmodel import tekst_hash
-from bronmodel.extern import doc_id
+from bronmodel.extern import doc_id as doc_vindplaats
 from fastapi import HTTPException
 from sqlalchemy import bindparam, delete, func, insert, select, text, update
 from sqlalchemy.exc import IntegrityError
@@ -816,7 +816,7 @@ def _afgelezen(grounding: dict[str, Any]) -> bool:
 def _grafsteen(bron: Any, document_id: str, verwijderd_op: str) -> Any:
     if not isinstance(bron, dict) or not opschonen.raakt(bron, document_id):
         return bron
-    return {"brontype": "document", "uri": doc_id(document_id), "label": "Verwijderd document",
+    return {"brontype": "document", "uri": doc_vindplaats(document_id), "label": "Verwijderd document",
             "verwijderd_op": verwijderd_op}
 
 

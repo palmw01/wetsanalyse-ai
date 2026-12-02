@@ -40,6 +40,23 @@ class GeheugenStore:
         self._max_events = max_events
         self._bewaar_s = bewaar_s
 
+    async def schoon_document(self, conversation_id: str, document_id: str) -> int:
+        """Na het verwijderen van een eigen document (ADR-019 D8.2): de events en het resultaat van de runs van dit gesprek
+        zonder het document. Geeft het aantal herschreven events."""
+        from bronmodel.document_opschonen import raakt, schoon
+
+        aantal = 0
+        for run in self._runs.values():
+            if run.conversation_id != conversation_id:
+                continue
+            for i, event in enumerate(run.events):
+                if raakt(event, document_id):
+                    run.events[i] = schoon(event, document_id)
+                    aantal += 1
+            if raakt(run.resultaat, document_id):
+                run.resultaat = schoon(run.resultaat, document_id)
+        return aantal
+
     # -- opvragen ------------------------------------------------------------------------------
 
     async def get(self, run_id: str, *, user_id: str | None = None) -> Run | None:

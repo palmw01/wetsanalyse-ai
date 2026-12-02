@@ -376,6 +376,8 @@ bijlage en in het overzicht.
    - De api en graph-qa krijgen een **opschoonstap**: elk toolresultaat met kop `[document <id> …` wordt vervangen door
      `[document verwijderd]`, en de items van dat document gaan uit het bronregister.
    - Ook de citaten in opgeslagen antwoorden gaan eruit; het antwoord toont *"bron verwijderd op …"* (K8).
+   - **Gebouwd in fase 4a** (2 dec 2026, plan [`plan-documenten-fase4.md`](plan-documenten-fase4.md)): de hele alinea
+     over het document gaat eruit, en graph-qa haalt de opdrachten zelf op bij de api.
 3. **De cache van de leverancier.** Wij sturen geen bestand naar de Files API (D2), dus daar is niets te verwijderen. De
    prompt-cache verloopt vanzelf na hoogstens een uur (ADR-015). Dat staat zo in de uitleg aan de gebruiker.
 4. **Logs en traces** bevatten geen documenttekst. Dat volgt uit de AVG-redactie in `docs/observability.md`. Een test

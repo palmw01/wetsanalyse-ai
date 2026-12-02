@@ -156,6 +156,16 @@ class WetsanalyseApi:
         mag. Een 404 is een gewoon antwoord: de werkplaats staat op die omgeving niet aan."""
         return await self._verstuur("PUT", "/v1/werkplaats/image", payload, herhaal=True, verwacht=frozenset({404}))
 
+    # -- opschonen na het verwijderen van een eigen document (ADR-019 D8.2) --------------------------
+
+    async def opschoon_opdrachten(self, limiet: int = 50) -> dict[str, Any]:
+        """De open opdrachten: per gesprek waarin een verwijderd document hing, het document en het gesprek."""
+        return await self._haal("/v1/opschoning/documenten", limiet=str(int(limiet)))
+
+    async def opschoning_klaar(self, opdracht_id: int, telling: dict[str, int]) -> dict[str, Any]:
+        """Een opdracht afmelden, met de aantallen (zonder inhoud). Nog eens afmelden is gelijk."""
+        return await self._post(f"/v1/opschoning/documenten/{int(opdracht_id)}/klaar", {"telling": telling}, herhaal=True)
+
     # -- annotatie-domein ------------------------------------------------------------------------
 
     async def zet_bronnode_batch(self, payload: dict[str, Any]) -> dict[str, Any]:

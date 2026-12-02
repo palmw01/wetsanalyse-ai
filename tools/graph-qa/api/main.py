@@ -140,10 +140,17 @@ async def _lifespan(_app: FastAPI):
                                                "soort": type(runs).__name__})
     # Zeg de api wat er in dit image zit (ADR-016 §B1). Op de achtergrond: de dienst wacht er niet op.
     melding = asyncio.create_task(imagemelding.meld_met_herhaling(settings), name="imagemelding")
+    # Na het verwijderen van een eigen document de gesprekken opschonen (ADR-019 D8.2): de api zet de opdrachten klaar,
+    # graph-qa haalt ze op. Doet niets zonder de proefvlag `DOCUMENTEN`.
+    from agent import document_opschoning
+    from agent.agent import _checkpointer_ctx
+
+    opschonen = asyncio.create_task(document_opschoning.lus(settings, runs, _checkpointer_ctx), name="documenten-opschonen")
     try:
         yield
     finally:
         melding.cancel()
+        opschonen.cancel()
         afsluiten = getattr(runs, "sluit", None)
         if afsluiten is not None:
             await afsluiten()

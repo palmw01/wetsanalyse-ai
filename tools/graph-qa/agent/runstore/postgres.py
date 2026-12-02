@@ -311,6 +311,26 @@ class PostgresStore:
         self._taken[run.run_id] = run.taak
         return run
 
+    async def schoon_document(self, conversation_id: str, document_id: str) -> int:
+        """Na het verwijderen van een eigen document (ADR-019 D8.2): de events van de runs van dit gesprek zonder het
+        document, en het resultaat van een run die nog in dit proces staat. Geeft het aantal herschreven events."""
+        from bronmodel.document_opschonen import raakt, schoon
+
+        aantal = 0
+        async with self.pool.connection() as conn:
+            cur = await conn.execute(
+                "SELECT e.run_id, e.seq, e.payload FROM agent_run_events e JOIN agent_runs r ON r.run_id = e.run_id "
+                "WHERE r.conversation_id = %s AND e.payload::text LIKE %s", (conversation_id, f"%{document_id}%"))
+            for rij in await cur.fetchall():
+                if raakt(rij["payload"], document_id):
+                    await conn.execute("UPDATE agent_run_events SET payload = %s WHERE run_id = %s AND seq = %s",
+                                       (Jsonb(schoon(rij["payload"], document_id)), rij["run_id"], rij["seq"]))
+                    aantal += 1
+        for run in self._lopend.values():
+            if run.conversation_id == conversation_id and raakt(run.resultaat, document_id):
+                run.resultaat = schoon(run.resultaat, document_id)
+        return aantal
+
     async def kinderen(self, run_id: str) -> list[Run]:
         if not run_id:
             return []
