@@ -382,6 +382,7 @@ Details, inrichting en runbooks: **`deploy/azure/README.md`**.
 | `bouwwacht.yml` | elk kwartier | vergelijkt `:latest` per component met master en dispatcht bij achterstand de publish-workflow; mislukte alleen de `deploy`-job, dan draait hij die opnieuw. |
 | `ghcr-cleanup.yml` | na elke geslaagde publish, of handmatig (default dry-run) | bewaart per image de vijf nieuwste getagde builds; `latest`, `prd` en `prd-vorige` zijn uitgesloten. |
 | `geen-omgevingsgegevens.yml` | PR en push naar `master` | faalt op hostnamen, interne IP's en machinenamen in de repo. |
+| `codeql.yml` | PR en push naar `master` (zonder Markdown en `docs/`), wekelijks | CodeQL op Python, TypeScript en de workflows: invoer die zonder filter in een query, pad of commando belandt. Meldingen in de Security-tab en bij de PR; geen verplichte check. |
 | `dependabot-auto-merge.yml` | Dependabot-PR | zet auto-merge aan voor patch/minor en de groep `patch-and-minor`; majors wachten op een mens. |
 
 **Productie krijgt het geteste artefact, niet een herbouw.** Een herbouw van dezelfde broncode levert
