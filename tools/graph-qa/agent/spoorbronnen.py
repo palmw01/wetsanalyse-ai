@@ -128,8 +128,10 @@ DOCUMENTEN = Spoorbron(
     naam="documenten", label="Eigen documenten",
     werkwoorden={"lijst_documenten": ("bekijkt de eigen documenten van dit gesprek",),
                  "lees_document": ("leest een eigen document",),
-                 "zoek_in_document": ("zoekt in de eigen documenten",)},
-    zoektools=frozenset({"lijst_documenten", "zoek_in_document"}), leestools=frozenset({"lees_document"}),
+                 "zoek_in_document": ("zoekt in de eigen documenten",),
+                 "bekijk_pagina": ("bekijkt een pagina van een eigen document als beeld",)},
+    zoektools=frozenset({"lijst_documenten", "zoek_in_document"}),
+    leestools=frozenset({"lees_document", "bekijk_pagina"}),
 )
 
 METHODE = Spoorbron(
