@@ -126,7 +126,8 @@ class NormDetector:
             s, e = segment.start, segment.eind
             stuk = tekst[s:e]
             modaal, normatief = _normsignaal(tekst, s, e, a)
-            if not (modaal or normatief):
+            treffer = modaal or normatief
+            if not treffer:
                 continue
             # Delegatieformule ('kunnen … regels worden gesteld') is Delegatiebevoegdheid (H2:127).
             if re.search(r"\bregels\b.*\bgesteld\b", stuk, re.IGNORECASE):
@@ -134,7 +135,6 @@ class NormDetector:
             s2, e2 = _trim(tekst, s, e)
             if s2 >= e2:
                 continue
-            treffer = modaal or normatief
             regel = ("jas.betrekking.modaal_predicaat" if modaal else
                      "jas.betrekking.vaste_uitdrukking" if " " in treffer.group() else
                      "jas.betrekking.normatief_adjectief")
@@ -454,7 +454,7 @@ def _proposities(a: LinguisticAnalysis, t: Token, voegwoord: Token) -> list[tupl
         wijze = {i for k in a.kinderen(h.i) if a.tokens[k].deprel in {"advcl", "obl"}
                  and any(a.tokens[c].deprel in {"mark", "case"} and a.tokens[c].tekst.lower() == "door"
                          for c in a.kinderen(k)) for i in a.subboom(k)}
-        grenzen = []
+        grenzen: list[tuple[tuple[int, int], str]] = []
         for tokens, soort in ((prop, "propositie"), (prop - onderwerp, "zonder_onderwerp"),
                               (prop - onderwerp - wijze, "zonder_wijze"), (prop - onderwerp - hulp, "kenmerk")):
             for deel, s in ((tokens, soort), (_tot_nevenschikking(a, tokens), soort + "_tot_en")):
@@ -1035,7 +1035,7 @@ class LogischeOperatorDetector:
             elif laag in {"niet", "geen"} and t.deprel in {"advmod", "det"} and kop is not None \
                     and any(a.tokens[k].deprel == "mark" for k in a.kinderen(kop.i)):
                 regel, code = self.REGELS[1], self.CODES[1]
-            elif t.deprel == "cc" and laag in {"en", "of"} and woordgroep \
+            elif t.deprel == "cc" and laag in {"en", "of"} and woordgroep and kop is not None \
                     and not _in_verwijzing(bron, a.tokens[kop.head].start, kop.eind):
                 regel, code = self.REGELS[2], self.CODES[2]
             else:

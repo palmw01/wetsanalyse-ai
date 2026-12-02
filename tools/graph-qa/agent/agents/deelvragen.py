@@ -148,7 +148,9 @@ def dekkingstekst(naam: str, dek: dict[str, Any], wg: dict[str, Any], kandidaten
     for k in kandidaten:
         if not is_open(k):
             continue
-        for did in {(b.get("detail") or {}).get("deelvraag_id") for b in k.get("bewijs") or []} - {None, ""}:
+        for did in {(b.get("detail") or {}).get("deelvraag_id") for b in k.get("bewijs") or []}:
+            if did is None or did == "":
+                continue
             open_per[did] = open_per.get(did, 0) + 1
     regels = [dekking_regel(i, d, rollen, open_per.get(d.get("id", ""), 0)) for i, d in enumerate(vragen, 1)
               if not deelvraag_id or d.get("id") == deelvraag_id]

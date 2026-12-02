@@ -16,8 +16,12 @@ agent (`supervisie._kies`).
 from __future__ import annotations
 
 import re
+from typing import Any
 
-from .methodepakket import PAKKET
+from .methodepakket import PAKKET as _PAKKET
+
+# Het gegenereerde pakket is JSON-vormig; mypy leidt er `dict[str, object]` uit af.
+PAKKET: dict[str, Any] = _PAKKET
 
 #: De methode waar de annotatieketen, de annotatie-UI en de JAS-tools van zijn.
 EIGEN = "wetsanalyse"

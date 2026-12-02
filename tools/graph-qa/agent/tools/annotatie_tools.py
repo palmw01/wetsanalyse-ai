@@ -289,7 +289,7 @@ def _compacte_relatie(r: dict[str, Any], element_id: str) -> dict[str, Any]:
 def compacte_uitkomst(name: str, result: dict[str, Any]) -> dict[str, Any]:
     """Status en volledigheid vóórop, dan de compacte treffers. Wie alleen het begin leest – een
     model met een krap venster – ziet zo eerst óf het resultaat te vertrouwen is."""
-    kop = {k: result[k] for k in ("status", "volledig", "reden", "detail") if k in result}
+    kop: dict[str, Any] = {k: result[k] for k in ("status", "volledig", "reden", "detail") if k in result}
     rest = {k: v for k, v in result.items() if k not in kop}
     if name == "search_annotaties" and isinstance(rest.get("resultaten"), list):
         rest["resultaten"] = [_compact(e) for e in rest["resultaten"] if isinstance(e, dict)]

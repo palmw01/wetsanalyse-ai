@@ -59,7 +59,7 @@ import json
 import sys
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from agent import deelvraag_zoeken, zoektermen
 from agent.bronnen_vinden import METHODEN, STANDAARD, in_selectie, vind
@@ -286,7 +286,7 @@ def _vorige_deelvraagmethode(graph: Any, s: dict[str, Any], vraag: str) -> list[
         ov = bouw_overzicht(graph, vraag, onderwerp=onderwerp)
     except ValueError:
         return []
-    uit = []
+    uit: list[dict[str, Any]] = []
     for r in ov.get("regelingen", []):
         for b in [b for deel in r.get("delen", []) for b in deel.get("bepalingen", [])] + r.get("ook_genoemd", []):
             if len(uit) < 15 and b["iri"] not in [u["bron_iri"] for u in uit]:
@@ -314,7 +314,7 @@ def _met_profiel(profiel: deelvraag_zoeken.Zoekprofiel):
     def route(graph: Any, s: dict[str, Any], vraag: str) -> list[dict[str, Any]]:
         return deelvraag_zoeken.bepaling_opties(graph, regelingen=s["regelingen"], deelvraag=vraag, dossier=_dossier(s),
                                               buiten=buiten_van(s, profiel), profiel=profiel)
-    route.profiel = profiel
+    cast(Any, route).profiel = profiel
     return route
 
 
@@ -370,8 +370,13 @@ def _zoekvragen_route(profiel: "deelvraag_zoeken.Zoekprofiel | None" = None):
                                                dossier=_dossier(s), profiel=profiel)
         return {"pool": woorden + [k["bron_iri"] for k in kandidaten], "rang": [o["bron_iri"] for o in rang]}
 
-    route.diagnose = diagnose
+    cast(Any, route).diagnose = diagnose
     return route
+
+
+def _vlaggen(waarde: bool, *namen: str) -> dict[str, Any]:
+    """Vlaggen van een `Zoekprofiel` voor `replace`: elke naam op dezelfde waarde."""
+    return {n: waarde for n in namen}
 
 
 #: De ingrepen waarmee het dossier meezoekt (meetlogboek `bronselectie-2026-11-04-dossier`).
@@ -380,14 +385,14 @@ DOSSIERVLAGGEN = ("dossier_velden", "dossier_lijsten", "dossier_omgeving", "geli
 #: De routes van de meting: de standaard, de rangschikking van F3f (21 okt 2026) als ijkpunt, de standaard met
 #: telkens één ingreep uit of – het lemma, standaard uit – erbij (ablatie), en de deelvraagmethode van vóór F3f.
 ROUTES = {"bepaling_opties": _bepaling_opties, "F3f (21 okt)": _met_profiel(deelvraag_zoeken.F3F),
-          **{f"zonder {v}": _met_profiel(replace(VOOR_STAP8, **{v: False}))
+          **{f"zonder {v}": _met_profiel(replace(VOOR_STAP8, **_vlaggen(False, v)))
              for v in ("per_term", "samenstelling", "divisies", "kop_overal", "fusie", "per_regeling")},
           "met lemma": _met_profiel(replace(VOOR_STAP8, lemma=True)),
           "met lengte": _met_profiel(replace(VOOR_STAP8, lengte=True)),
-          **{f"met {v}": _met_profiel(replace(VOOR_STAP8, **{v: True}))
+          **{f"met {v}": _met_profiel(replace(VOOR_STAP8, **_vlaggen(True, v)))
              for v in DOSSIERVLAGGEN},
           "met dossier (alles)": _met_profiel(replace(VOOR_STAP8,
-                                                      **{v: True for v in DOSSIERVLAGGEN})),
+                                                      **_vlaggen(True, *DOSSIERVLAGGEN))),
 
           "zoekvragen (PR 5)": _zoekvragen_route(),
           "standaard (stap 8)": _met_profiel(STAP8),
@@ -395,25 +400,25 @@ ROUTES = {"bepaling_opties": _bepaling_opties, "F3f (21 okt)": _met_profiel(deel
           "vorige deelvraagmethode": _vorige_deelvraagmethode}
 #: De vlaggen van B-2 (E2E Rekeningafspraken, plan centrale agent na A6, PR E), standaard uit. Ze stellen nieuwe vragen
 #: aan de graaf, dus alleen met `--b2`: de opnames van de bestaande sets hebben die vragen nog niet (`--aanvullen`).
-ROUTES_B2 = {f"met {v}": _met_profiel(replace(VOOR_STAP8, **{v: True}))
+ROUTES_B2 = {f"met {v}": _met_profiel(replace(VOOR_STAP8, **_vlaggen(True, v)))
              for v in ("verwijzingen", "onderscheidend")}
 #: De vlaggen van het plan bronselectie bij Termijnen (`docs/architectuur/onderzoek-bronselectie-termijnen-2026-11.md`),
 #: standaard uit. Elke vlag apart naast de standaard, en alle samen; alleen met `--plan`, want ze stellen nieuwe vragen
 #: aan de graaf (`--aanvullen`).
 PLANVLAGGEN = ("termen_idf", "beurt_sterk", "woorden_voor_pool", "vraagvorm_eigen_woord", "overzicht_streng",
                "stam_heel", "brug_omschrijving", "definitie_brug")
-_PLAN_ALLES = replace(VOOR_STAP8, **{v: True for v in PLANVLAGGEN})
+_PLAN_ALLES = replace(VOOR_STAP8, **_vlaggen(True, *PLANVLAGGEN))
 #: Elke vlag op de woordenroute en op de zoekvragenroute (wat de bronnenrun met een gebeurtenis doet), en alle samen.
-ROUTES_PLAN = {**{f"met {v}": _met_profiel(replace(VOOR_STAP8, **{v: True}))
+ROUTES_PLAN = {**{f"met {v}": _met_profiel(replace(VOOR_STAP8, **_vlaggen(True, v)))
                   for v in PLANVLAGGEN},
                "met het plan (alles)": _met_profiel(_PLAN_ALLES),
-               **{f"zoekvragen met {v}": _zoekvragen_route(replace(VOOR_STAP8, **{v: True}))
+               **{f"zoekvragen met {v}": _zoekvragen_route(replace(VOOR_STAP8, **_vlaggen(True, v)))
                   for v in PLANVLAGGEN},
                "zoekvragen met het plan (alles)": _zoekvragen_route(_PLAN_ALLES),
                # Stap 7: de vlaggen van PR E werken alleen in de woordenroute. Op de zoekvragenroute krijgt die pas een
                # plaats met `woorden_voor_pool`, dus daar meten ze samen.
                **{f"zoekvragen met woorden_voor_pool + {v}": _zoekvragen_route(
-                   replace(VOOR_STAP8, woorden_voor_pool=True, **{v: True}))
+                   replace(VOOR_STAP8, woorden_voor_pool=True, **_vlaggen(True, v)))
                   for v in ("verwijzingen", "onderscheidend")}}
 
 
@@ -767,6 +772,7 @@ def main(argv: list[str] | None = None) -> int:
                   "model kiest (proef)": model_kiest_route(AnthropicLLM(settings), settings.llm_model, modelmeting)}
         meting = lambda graaf, s: meet_intake(graaf, s, routes)  # noqa: E731
     pad = SETS / a.set / "graafantwoorden.json"
+    graaf: AanvullendeGraaf | OpnemendeGraaf | OpnameGraaf
     if a.aanvullen:
         graaf = AanvullendeGraaf(json.loads(pad.read_text()) if pad.exists() else {"sparql": {}, "semantisch": {}},
                                  _echte_graaf())

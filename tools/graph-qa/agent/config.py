@@ -12,7 +12,7 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel
 
@@ -209,7 +209,7 @@ class Settings(BaseModel):
     def from_env(cls, env: Mapping[str, str] | None = None) -> "Settings":
         e = env if env is not None else os.environ
         cors = [o.strip() for o in e.get("CORS_ORIGINS", "*").split(",") if o.strip()]
-        raw: dict[str, object] = {
+        raw: dict[str, Any] = {
             "graphdb_mcp_url": e.get("GRAPHDB_MCP_URL"),
             "graphdb_token": _read_secret(e, "GRAPHDB_TOKEN"),
             "repository_id": e.get("GRAPHDB_REPOSITORY_ID"),

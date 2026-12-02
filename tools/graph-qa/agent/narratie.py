@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Collection
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -146,7 +147,7 @@ def met_regelgrens(denk: str, inhoud: str) -> str:
 
 
 def ronde_in_denk(writer: Any, tool_uses: list[Any], tekst: list[str], ronde: int,
-                  afronden: frozenset[str] | set[str] = frozenset()) -> None:
+                  afronden: Collection[str] = frozenset()) -> None:
     """Zet de tekst van een afgelopen modelronde in het denkproces (`reason`), als het narratie is.
 
     Een ronde zonder tool-aanroepen is een eindantwoord, en dat hoort daar niet: `verify` kan het nog
@@ -227,7 +228,7 @@ def _grounding_melding(report: Any) -> str:
     if report.niveau == "onbepaald":
         return "brongetrouwheid: geen vindplaats of citaat genoemd – niets te controleren"
 
-    delen: list[str] = []
+    delen = []
     if report.unsupported:
         delen.append(f"{len(report.unsupported)} verwijzing(en) niet uit de graaf")
     if report.niet_letterlijk:

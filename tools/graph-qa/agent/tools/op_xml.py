@@ -109,7 +109,7 @@ def _cals(tabel: ET.Element, noten: list[ET.Element]) -> tuple[list[str], list[l
     for groep in tabel.iter("tgroup"):
         specs = [c for c in groep if c.tag == "colspec"]
         n = max(int(groep.get("cols") or 0), len(specs))
-        index = {c.get("colname"): i for i, c in enumerate(specs) if c.get("colname")}
+        index = {str(c.get("colname")): i for i, c in enumerate(specs) if c.get("colname")}
 
         gelezen = {deel: [_cals_rij(r, n, index, noten) for d in groep if d.tag == deel for r in d if r.tag == "row"]
                    for deel in ("thead", "tbody")}
@@ -258,9 +258,10 @@ class _Lezer:
             # Alleen een CALS-tabel (met `tgroup`) is te lezen als tabel; iets anders telt in `overgeslagen`.
             self._overgeslagen(kind, hier, plek)
             return
-        kop, nr, noten = " › ".join(hier), self.volgende(), []
-        titel = (" ".join(_platte_tekst(kind.find("title"), {}).split()) if kind.find("title") is not None
-                 else "") or "Tabel zonder titel"
+        kop, nr = " › ".join(hier), self.volgende()
+        noten: list[ET.Element] = []
+        titel_el = kind.find("title")
+        titel = (" ".join(_platte_tekst(titel_el, {}).split()) if titel_el is not None else "") or "Tabel zonder titel"
         kolommen, cellen, samen = _cals(kind, noten)
         inhoud_t = [compact({"nr": nr, "soort": "tabel", "kop": kop, "tekst": titel, "cellen": kolommen})]
         inhoud_t += [{"nr": self.volgende(), "soort": "tabelrij", "cellen": c, "tekst": " | ".join(c)} for c in cellen]

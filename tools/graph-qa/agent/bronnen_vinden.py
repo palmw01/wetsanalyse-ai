@@ -86,7 +86,7 @@ def standaard_voor(invoer: dict[str, Any]) -> tuple[str, ...]:
     """Met deelvragen (optioneel, ze staan alleen in de invoer als het werkgebied ze heeft) zoekt Lex
     ook per deelvraag: de analist vroeg er zelf om, en de dekkingscheck meet ertegen. Met een gekozen
     gebeurtenis (`dossier.gebeurtenis`) zoekt hij de grondslag erbij, om dezelfde reden: de analist koos haar."""
-    basis = STANDAARD if invoer.get("kern") else ZONDER_KERN
+    basis: tuple[str, ...] = STANDAARD if invoer.get("kern") else ZONDER_KERN
     if _profiel().overzicht_streng and invoer.get("deelvragen"):
         # Met deelvragen zijn die het vertrekpunt: het overzicht op de naam of de analysevraag gaf alleen ruis zonder
         # deelvraag (Termijnen, 16 nov 2026: 40 Awb-artikelen over beslistermijnen als kern).
@@ -751,6 +751,12 @@ def lid_verwijzingen(tekst: str) -> dict[int, str]:
 _KERNLID = re.compile(r"^(?P<artikel>.+:artikel:[^:]+):lid:(?P<lid>\d+)$")
 
 
+def _lidnummer(lid: str) -> int:
+    """Het lidnummer uit een lid-IRI die `_KERNLID` volgt (de aanroeper filtert erop)."""
+    m = _KERNLID.match(lid)
+    return int(m["lid"]) if m else 0
+
+
 def _artikelleden(graph: GraphPort, invoer: dict[str, Any], v: Verzameling) -> tuple[int, bool]:
     """De andere leden van het artikel van een kernlid, als aanverwant: een artikel leest de jurist als geheel. Meting
     18 nov 2026 (plaatsdiagnose): van de 45 nodige bepalingen die niet bij de 80 kandidaten kwamen, stond bij 22 een
@@ -764,7 +770,7 @@ def _artikelleden(graph: GraphPort, invoer: dict[str, Any], v: Verzameling) -> t
     n, volledig = 0, True
     for artikel, kern_iri in kern:
         leden = sorted((lid for lid in per_artikel.get(artikel, []) if lid != kern_iri and _KERNLID.match(lid)),
-                       key=lambda lid: int(_KERNLID.match(lid)["lid"]))
+                       key=_lidnummer)
         if len(leden) > MAX_ARTIKELLEDEN:
             volledig = False
         for lid in leden[:MAX_ARTIKELLEDEN]:

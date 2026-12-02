@@ -171,7 +171,8 @@ def vul(invoer: dict[str, Any], trace: Trace) -> Antwoord:
     # (meting 14 nov 2026, S03 en D01: twee geweigerde rapporten van elk ~4k uitvoertokens, daarna tekst). Een rapport is
     # een gegeven voor de centrale agent, en wat die de gebruiker zegt, toetst `verify` tegen dezelfde trace. Alleen als
     # er niets te tonen is, weigert de code: dan kan de subagent herstellen.
-    rijen, fouten = bron_rijen(trace), []
+    rijen = bron_rijen(trace)
+    fouten: list[str] = []
     citaten = [x for stuk in invoer.get("onderbouwing") or [] if isinstance(stuk, dict)
                and (c := duiding._citaat(stuk, rijen, trace, fouten)) for x in (c if isinstance(c, list) else [c])]
     niet_getoond = [*fouten, *(str(x) for x in invoer.get(NIET_GETOOND) or [])]

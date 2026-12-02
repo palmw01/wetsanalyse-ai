@@ -40,8 +40,7 @@ def _bronnen(paren: list[tuple[str, str]]) -> list[tuple[str, str]]:
         bronnen = collect_sources(paren)
     except Exception:  # noqa: BLE001 – een label is een gemak; zonder labels blijft de rest staan
         return []
-    return [(str(getattr(b, "uri", "") or ""), str(getattr(b, "label", "") or getattr(b, "uri", ""))) for b in bronnen
-            if b and getattr(b, "uri", "")]
+    return [(b.uri, b.label or b.uri) for b in bronnen if b and b.uri]
 
 
 def gelezen_en_gevonden(trace: Iterable[Any]) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:

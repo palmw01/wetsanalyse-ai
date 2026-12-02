@@ -127,7 +127,7 @@ def lemmas(tekst: str, termen: list[str]) -> dict[str, str]:
         analyse = _taal().analyseer(tekst)
     except Exception:  # noqa: BLE001 – geen taalmodel is geen kapotte intake
         return {}
-    uit = {}
+    uit: dict[str, str] = {}
     for t in analyse.tokens:
         w, lemma = t.tekst.casefold(), (t.lemma or "").casefold()
         if w in termen and lemma != w and _WOORD.fullmatch(lemma) and len(lemma) >= 3:

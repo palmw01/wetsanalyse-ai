@@ -30,8 +30,9 @@ from datetime import UTC, datetime
 from collections.abc import AsyncIterator, Callable
 from typing import Any
 
+from psycopg import AsyncConnection
 from psycopg import errors as pg_errors
-from psycopg.rows import dict_row
+from psycopg.rows import DictRow, dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import AsyncConnectionPool
 
@@ -139,7 +140,7 @@ class PostgresStore:
         # De runs die dit proces draait: bij het afsluiten krijgt wat dan nog loopt een bericht.
         self._lopend: dict[str, Run] = {}
         self._max_events = max_events
-        self._pool: AsyncConnectionPool | None = None
+        self._pool: AsyncConnectionPool[AsyncConnection[DictRow]] | None = None
         # Alleen de runs die in dít proces draaien. De store is gedeeld, de taak is dat niet.
         self._taken: dict[str, asyncio.Task[None]] = {}
         self._stop_cache: dict[str, tuple[float, bool]] = {}
@@ -148,7 +149,7 @@ class PostgresStore:
         """Open de pool en maak de tabellen als ze ontbreken. Idempotent, zoals de checkpointer."""
         if self._pool is None:
             self._pool = AsyncConnectionPool(
-                self._conninfo, open=False, min_size=1, max_size=4,
+                self._conninfo, open=False, min_size=1, max_size=4, connection_class=AsyncConnection[DictRow],
                 # Pool-breed, niet per connectie: een row_factory die je op een geleende
                 # connectie zet, blijft erop staan als hij terugkeert in de pool.
                 kwargs={"row_factory": dict_row},
@@ -193,7 +194,7 @@ class PostgresStore:
             self._pool = None
 
     @property
-    def pool(self) -> AsyncConnectionPool:
+    def pool(self) -> AsyncConnectionPool[AsyncConnection[DictRow]]:
         if self._pool is None:
             raise RuntimeError("PostgresStore.setup() is niet aangeroepen")
         return self._pool

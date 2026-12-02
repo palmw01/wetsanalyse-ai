@@ -152,7 +152,7 @@ class _Batches:
         self.budget_toegestaan = ctx.budget_toegestaan
         if self.budget_toegestaan is None and ctx.settings.legt_zelf_vast and ctx.user_id:
             self.budget_toegestaan = budget_poort(ctx.settings, ctx.user_id)
-        self.teller = {"n": len(self.klaar), "fout": 0, "gestopt": "", "nieuw": 0, "tokens": 0}
+        self.teller: dict[str, Any] = {"n": len(self.klaar), "fout": 0, "gestopt": "", "nieuw": 0, "tokens": 0}
 
     async def _mag_rekenen(self) -> bool:
         if not self.met_model or self.teller["gestopt"]:
@@ -235,8 +235,10 @@ async def _oordelen(ctx: Context, batches: _Batches, manifest: Any, uitkomst: An
     for i, b in enumerate(vbatches, 1):
         if batches.met_model:
             ctx.melding(f"Twijfelpunten {i}/{len(vbatches)}")
-        uit = await batches.batch("vraag", [v.kandidaat_id for v in b], classificatie.promptversie(),
-                                  lambda llm, b=b: classificatie.vergelijk(llm, model, manifest, b),
+        def vergelijk(llm: Any, b: Any = b) -> Any:
+            return classificatie.vergelijk(llm, model, manifest, b)
+
+        uit = await batches.batch("vraag", [v.kandidaat_id for v in b], classificatie.promptversie(), vergelijk,
                                   lambda os_: {"oordelen": [o.model_dump(mode="json") for o in os_]},
                                   lambda r: [ModelOordeel(**o) for o in r["oordelen"]])
         if uit is not None:
@@ -262,8 +264,10 @@ async def _kaarten(ctx: Context, batches: _Batches, manifest: Any, uitkomst: Any
     for i, b in enumerate(kbatches, 1):
         if batches.met_model:
             ctx.melding(f"Begripskaarten {i}/{len(kbatches)}")
-        uit = await batches.batch("kaart", [o.kaart.groep_id for o in b], kaart_mod.promptversie(),
-                                  lambda llm, b=b: kaart_mod.vul(llm, model, manifest, b, geel),
+        def vul(llm: Any, b: Any = b) -> Any:
+            return kaart_mod.vul(llm, model, manifest, b, geel)
+
+        uit = await batches.batch("kaart", [o.kaart.groep_id for o in b], kaart_mod.promptversie(), vul,
                                   lambda ks: {"kaarten": [k.model_dump(mode="json") for k in ks]},
                                   lambda r: [Kaart(**k) for k in r["kaarten"]])
         if uit is not None:

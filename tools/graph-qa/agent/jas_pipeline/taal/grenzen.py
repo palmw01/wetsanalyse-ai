@@ -82,10 +82,10 @@ def analyseer_grenzen(tekst: str) -> TekstGrenzen:
         eind = m.end() if doorlopend else m.end() - 1
         if eind > m.start():
             beschermd.append(Bereik(m.start(), eind, "afkorting"))
-    beschermd = tuple(sorted(set(beschermd), key=lambda b: (b.start, b.eind, b.reden)))
+    beschermd_t = tuple(sorted(set(beschermd), key=lambda b: (b.start, b.eind, b.reden)))
     zinnen, segmenten = {}, {}
     for m in re.finditer(r"[.;:!?]", tekst):
-        if any(b.start <= m.start() < b.eind for b in beschermd):
+        if any(b.start <= m.start() < b.eind for b in beschermd_t):
             continue
         segmenten[m.end()] = Grens(m.end(), f"leesteken:{m.group()}")
         if m.group() in ".!?":
@@ -94,5 +94,5 @@ def analyseer_grenzen(tekst: str) -> TekstGrenzen:
         zinnen[m.end()] = segmenten[m.end()] = Grens(m.end(), "alinea")
     zinnen.setdefault(len(tekst), Grens(len(tekst), "broneinde"))
     segmenten.setdefault(len(tekst), Grens(len(tekst), "broneinde"))
-    return TekstGrenzen(beschermd, tuple(zinnen[k] for k in sorted(zinnen)),
+    return TekstGrenzen(beschermd_t, tuple(zinnen[k] for k in sorted(zinnen)),
                        tuple(segmenten[k] for k in sorted(segmenten)))

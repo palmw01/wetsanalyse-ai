@@ -55,7 +55,7 @@ def context_tekst(werkgebied: dict[str, Any], *, deelvragen: bool = True, bronne
     if (peildatum := (werkgebied.get("peildatum") or "").strip()):
         regels.append(f"Peildatum: {peildatum}")
     # Het zoekbereik (4 nov 2026): de regelingen waarin het werkgebied zoekt, vóór de bronnen.
-    if (regelingen := [r.get("label") or r.get("bwb_id") for r in werkgebied.get("regelingen") or []
+    if (regelingen := [str(r.get("label") or r.get("bwb_id")) for r in werkgebied.get("regelingen") or []
                        if isinstance(r, dict) and (r.get("label") or r.get("bwb_id"))]):
         regels.append(f"Regelingen (zoekbereik): {'; '.join(regelingen)}")
     if deelvragen:
@@ -68,8 +68,8 @@ def context_tekst(werkgebied: dict[str, Any], *, deelvragen: bool = True, bronne
         for rol, kop in (("analyseren", "Bronnen om te analyseren"), ("context", "Contextbronnen")):
             labels = [s.get("label") or s.get("bron_iri", "") for s in sel if s.get("rol") == rol]
             if labels:
-                meer = f" (en {len(labels) - MAX_BRONNEN} meer)" if len(labels) > MAX_BRONNEN else ""
-                regels.append(f"{kop}: {'; '.join(labels[:MAX_BRONNEN])}{meer}")
+                meer_bronnen = f" (en {len(labels) - MAX_BRONNEN} meer)" if len(labels) > MAX_BRONNEN else ""
+                regels.append(f"{kop}: {'; '.join(labels[:MAX_BRONNEN])}{meer_bronnen}")
     # De open punten (L-X-1): welke lezing de jurist koos en wat nog open staat, zodat een volgend gesprek daarop
     # voortbouwt in plaats van opnieuw te kiezen. Lex kiest niet: een open punt legt hij voor.
     if open_punten and (punten := (werkgebied.get("open_punten") or {}).get("punten") or []):

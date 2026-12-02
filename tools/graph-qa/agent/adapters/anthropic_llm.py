@@ -8,9 +8,10 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Any
+from typing import Any, cast
 
 import anthropic
+from anthropic.types import MessageParam, ToolUnionParam
 
 from ..config import Settings
 from ..models import Verbruiksmeter
@@ -50,7 +51,7 @@ class AnthropicLLM:
         # met een 400, dus zet `CLASSIFIER_TEMPERATURE` niet.
         self._client = anthropic.AnthropicFoundry(
             api_key=settings.azure_foundry_api_key,
-            base_url=settings.azure_foundry_base_url.rstrip("/"),
+            base_url=(settings.azure_foundry_base_url or "").rstrip("/"),
             default_query={"api-version": "2025-04-15"},
             # Beide expliciet: samen bepalen ze hoe lang één mislukte call kost, en dat product
             # duwt een eval-job over zijn tijdsbudget (120 s x 3 pogingen per call, bij een
@@ -154,14 +155,14 @@ class AnthropicLLM:
         try:
             resp = self._client.messages.create(
                 model=model, max_tokens=max_tokens, system=self._system(system),
-                tools=tools, messages=messages, **extra,
+                tools=cast("list[ToolUnionParam]", tools), messages=cast("list[MessageParam]", messages), **extra,
             )
         except anthropic.BadRequestError as exc:
             if not self._zonder_caching(exc):
                 raise
             resp = self._client.messages.create(
                 model=model, max_tokens=max_tokens, system=self._system(system),
-                tools=tools, messages=messages, **extra,
+                tools=cast("list[ToolUnionParam]", tools), messages=cast("list[MessageParam]", messages), **extra,
             )
         self.meter.tel_response(resp, ms=round((time.perf_counter() - begin) * 1000), **meting)
         return resp

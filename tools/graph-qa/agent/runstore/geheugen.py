@@ -241,9 +241,10 @@ class GeheugenStore:
                     break
                 if cursor >= run.geproduceerd:
                     # `tot` legt de cursor van deze ronde vast: de lus verzet hem pas na het wachten.
-                    await run._wakker.wait_for(
-                        lambda tot=cursor: tot < run.geproduceerd or not run.loopt
-                    )
+                    def nieuw(tot: int = cursor) -> bool:
+                        return tot < run.geproduceerd or not run.loopt
+
+                    await run._wakker.wait_for(nieuw)
         if not gezien:
             # Ook wie aanhaakt ná de `done` (`vanaf`) krijgt hem: alleen `done` sluit een beurt voor de client.
             einde = next((e for e in run.events if e.get("type") == "done"), None)

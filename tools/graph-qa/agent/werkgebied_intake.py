@@ -288,7 +288,7 @@ def _gelijk(a: str, b: str) -> bool:
     return norm(a) == norm(b)
 
 
-def wijzigingen(intake: dict[str, Any]) -> list[dict[str, str]]:
+def wijzigingen(intake: dict[str, Any]) -> list[dict[str, Any]]:
     """Wat het aanvullen verandert: per gevraagde stap die anders is dan het werkgebied, toen en nu."""
     toen, nu = intake.get("werkgebied") or {}, als_werkgebied(intake)
     uit = []

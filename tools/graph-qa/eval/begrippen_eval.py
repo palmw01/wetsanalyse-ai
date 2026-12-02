@@ -243,8 +243,8 @@ def scoor(v: Voorspelling, cases: dict[str, Any]) -> dict[str, Any]:
         voorspeld[h].add(_sleutel(h, a, b))
     # Een zelfde-betekenis-paar dat de gouden groepen impliceren is ook goud (transitiviteit).
     goud_groepen = gouden_groepen(cases)
-    for g in goud_groepen:
-        leden = sorted(g)
+    for gg in goud_groepen:
+        leden = sorted(gg)
         for i, a in enumerate(leden):
             for b in leden[i + 1:]:
                 goud_paren["zelfde_betekenis"].add(_sleutel("zelfde_betekenis", a, b))
@@ -285,8 +285,10 @@ def variant_keten(manifest: Manifest, provider: Any = None) -> Voorspelling:
     groepen = tuple(sorted(g.leden for g in uit.groepen))
     relaties = tuple(sorted((r.hypothese.value, r.van, r.naar) for r in uit.relaties))
     aandacht: dict[str, int] = defaultdict(int)
-    for x in (*uit.groepen, *uit.relaties):
+    for x in uit.groepen:
         aandacht[x.aandacht.value] += 1
+    for y in uit.relaties:
+        aandacht[y.aandacht.value] += 1
     if uit.vragen:
         aandacht["geel"] += len(uit.vragen)                # een vraag is altijd geel
     return Voorspelling(groepen=groepen, relaties=relaties, aandacht=dict(aandacht))
@@ -306,8 +308,10 @@ def variant_keten_model(manifest: Manifest, llm: Any, model: str, uit: Any = Non
     v = verdieping.verdiep(manifest, uit, llm, model)
     her = v.hergroepering
     aandacht: dict[str, int] = defaultdict(int)
-    for x in (*her.groepen, *her.relaties):
+    for x in her.groepen:
         aandacht[x.aandacht.value] += 1
+    for y in her.relaties:
+        aandacht[y.aandacht.value] += 1
     aandacht["geel"] += len(her.vragen)
     herkomst: dict[str, int] = defaultdict(int)
     signalen: dict[str, int] = defaultdict(int)

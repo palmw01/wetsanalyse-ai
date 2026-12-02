@@ -21,7 +21,7 @@ import logging.config
 import os
 import time
 import uuid
-from typing import Any
+from typing import Any, Literal
 
 try:  # OTel is optioneel – import guarded zodat graph-qa zonder de otel-extra draait.
     from opentelemetry import metrics as _ot_metrics
@@ -288,7 +288,7 @@ class _NoopSpan:
     def end(self, *_a: Any, **_k: Any) -> None: ...
     def __enter__(self) -> "_NoopSpan":
         return self
-    def __exit__(self, *_a: Any) -> bool:
+    def __exit__(self, *_a: Any) -> Literal[False]:
         return False
 
 

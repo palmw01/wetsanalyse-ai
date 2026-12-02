@@ -31,7 +31,7 @@ import json
 import logging
 import re
 import time
-from collections.abc import Iterable, Awaitable, Callable
+from collections.abc import Iterable, Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -305,7 +305,7 @@ def _plan_id(profiel: str, opdracht: SubagentOpdracht) -> str:
                                      ensure_ascii=False).encode()).hexdigest()[:16]
 
 
-async def _in_span(state: dict[str, Any], profiel: str, hervat: bool,
+async def _in_span(state: Mapping[str, Any], profiel: str, hervat: bool,
                    werk: Awaitable[tuple[Afloop, dict[str, Any], str]]) -> tuple[Afloop, dict[str, Any], str]:
     """Eén span `graph_qa.subagent` rond een subagent, met de delegatie, het profiel, de run van het kind en de uitkomst
     (analyse centrale agent, gat 8: de regie had `graph_qa.regie.taak`, de subagent niets). Het kind start binnen de span,
@@ -322,7 +322,7 @@ async def _in_span(state: dict[str, Any], profiel: str, hervat: bool,
         return afloop, kind, weigering
 
 
-async def voer_uit(state: dict[str, Any], profiel: str, opdracht: SubagentOpdracht, stuur: Callable[[dict], None], *,
+async def voer_uit(state: Mapping[str, Any], profiel: str, opdracht: SubagentOpdracht, stuur: Callable[[dict], None], *,
                    settings: Any, kinderen: Kinderen, gestopt: Callable[[], bool], api: Any | None = None,
                    hartslag_s: float = HARTSLAG_S) -> tuple[Afloop, dict[str, Any], str]:
     """Draai de subagent: (de afloop, wat het kind opleverde, een weigering voor het model of leeg)."""
@@ -331,7 +331,7 @@ async def voer_uit(state: dict[str, Any], profiel: str, opdracht: SubagentOpdrac
                                                            hartslag_s=hartslag_s))
 
 
-async def _voer_uit(state: dict[str, Any], profiel: str, opdracht: SubagentOpdracht, stuur: Callable[[dict], None], *,
+async def _voer_uit(state: Mapping[str, Any], profiel: str, opdracht: SubagentOpdracht, stuur: Callable[[dict], None], *,
                     settings: Any, kinderen: Kinderen, gestopt: Callable[[], bool], api: Any | None,
                     hartslag_s: float) -> tuple[Afloop, dict[str, Any], str]:
     user_id, gesprek_id = state.get("user_id", "") or "", state.get("gesprek_id", "") or ""
@@ -422,7 +422,7 @@ VAN_LEX = "van Lex, uit het dossier of het gesprek"
 _ALGEMEEN = frozenset("alle alles geen beide anders overig overige weet niet nee ja onbekend".split())
 
 
-def wat_er_ligt(state: dict[str, Any]) -> str:
+def wat_er_ligt(state: Mapping[str, Any]) -> str:
     """Wat de jurist zelf schreef of vastlegde: het dossier van het werkgebied, het aangewezen object en zijn eigen
     berichten in dit gesprek. Geen tekst van Lex of van de code."""
     from .berichten import CODEBERICHTEN
@@ -493,7 +493,7 @@ def antwoord_tekst(vragen: list[dict[str, Any]], antwoorden: list[str], *, van: 
     return "\n".join(regels)
 
 
-async def hervat(state: dict[str, Any], delegatie_id: str, antwoorden: list[str], stuur: Callable[[dict], None], *,
+async def hervat(state: Mapping[str, Any], delegatie_id: str, antwoorden: list[str], stuur: Callable[[dict], None], *,
                  settings: Any, kinderen: Kinderen, gestopt: Callable[[], bool], van: str, api: Any | None = None,
                  hartslag_s: float = HARTSLAG_S) -> tuple[Afloop, dict[str, Any], str]:
     """Hervat de eerste wachtende subagent van de delegatie met de antwoorden op zijn vragen: een nieuwe beurt in
@@ -504,7 +504,7 @@ async def hervat(state: dict[str, Any], delegatie_id: str, antwoorden: list[str]
                                                    hartslag_s=hartslag_s))
 
 
-async def _hervat(state: dict[str, Any], delegatie_id: str, antwoorden: list[str], stuur: Callable[[dict], None], *,
+async def _hervat(state: Mapping[str, Any], delegatie_id: str, antwoorden: list[str], stuur: Callable[[dict], None], *,
                   settings: Any, kinderen: Kinderen, gestopt: Callable[[], bool], van: str, api: Any | None,
                   hartslag_s: float) -> tuple[Afloop, dict[str, Any], str]:
     user_id = state.get("user_id", "") or ""
@@ -681,7 +681,7 @@ def ontbrekende_rapporten(subagenten: Iterable[dict[str, Any]], antwoord: dict[s
     return [a for a in kinderen if not any(_genoemd(list(s), behandeld, ids) for s in a["stukken"])]
 
 
-def stukkengrens(state: dict[str, Any]) -> int | None:
+def stukkengrens(state: Mapping[str, Any]) -> int | None:
     """Hoeveel stukken naast de wet het antwoord van de centrale agent mag tonen na de rapporten van zijn subagents: elk
     stuk waarover een rapport gaat, tussen `extern.MAX_STUKKEN` en `MAX_STUKKEN_RAPPORT`, of None (de gewone grens). Een
     rapport mag tien stukken citeren en het antwoord daarna vier: zo vielen gelezen en samengevatte arresten weg (meting
@@ -829,10 +829,10 @@ async def _draai_kind(afloop: Afloop, titel: str, profiel: str, opdracht: Subage
         #   iets open was: "Zal ik verder lezen?". Een kind dat `klaar` meldde, krijgt dit niet: zijn laatste ronde is
         #   bijna altijd ook die van het rapport, en dan zegt de grens niets.
         if not afloop.hervat and (
-                (afloop.uitkomst == "klaar" and (vraag := ongelezen_vraag(opdracht, kind)))
+                (afloop.uitkomst == "klaar" and (code_vraag := ongelezen_vraag(opdracht, kind)))
                 or (afloop.uitkomst in ("niet_gelukt", "afgesloten")
-                    and (vraag := begrensd_vraag(opdracht, kind, afloop.periode)))):
-            afloop.vragen, afloop.aanbod = [vraag], True
+                    and (code_vraag := begrensd_vraag(opdracht, kind, afloop.periode)))):
+            afloop.vragen, afloop.aanbod = [code_vraag], True
         return kind
     except GesprekVerdwenen:
         afloop.uitkomst, afloop.reden = "mislukt", "het gesprek is verwijderd"
@@ -1022,7 +1022,7 @@ def startkaart(delegatie_id: str, taken: list[dict[str, Any]], plafond: int | No
             "overslaanbaar": False}
 
 
-async def plan_klaar(state: dict[str, Any], opdrachten: list[tuple[str, SubagentOpdracht]], *, settings: Any,
+async def plan_klaar(state: Mapping[str, Any], opdrachten: list[tuple[str, SubagentOpdracht]], *, settings: Any,
                      api: Any | None = None, parallel: int = REGIE_PARALLEL) -> tuple[str, dict[str, Any] | None]:
     """Meer subagents: het plan bij de api, als delegatie die wacht (geen slot), en de kaart voor de jurist. (de tekst
     voor het gesprek, de kaart; zonder kaart is de tekst een weigering)."""
@@ -1068,7 +1068,7 @@ async def _begonnen(run: Any, wacht_s: float) -> None:
         await asyncio.sleep(0.2)
 
 
-async def voer_plan_uit(state: dict[str, Any], delegatie_id: str, stuur: Callable[[dict], None], *, settings: Any,
+async def voer_plan_uit(state: Mapping[str, Any], delegatie_id: str, stuur: Callable[[dict], None], *, settings: Any,
                         kinderen: Kinderen, gestopt: Callable[[], bool], api: Any | None = None,
                         parallel: int = REGIE_PARALLEL, hartslag_s: float = HARTSLAG_S,
                         cache_wacht_s: float = CACHE_WACHT_S) -> tuple[list[tuple[Afloop, dict[str, Any]]], str]:

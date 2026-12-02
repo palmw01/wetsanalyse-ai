@@ -29,7 +29,8 @@ def _doel_uit_json(text: str) -> dict[str, str]:
         try:
             data = json.loads(text[s : e + 1])
             if isinstance(data, dict):
-                d = data.get("doel") if isinstance(data.get("doel"), dict) else data
+                doel = data.get("doel")
+                d = doel if isinstance(doel, dict) else data
                 result = {k: str(d.get(k, "")).strip() for k in ("bwbId", "artikel", "lid", "nummer", "citeertitel")}
                 if d.get("bron_iri"):
                     result["bron_iri"] = str(d["bron_iri"]).strip()

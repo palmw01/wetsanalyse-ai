@@ -213,7 +213,8 @@ class _Fasen:
     """Meet de duur per fase en meldt hem – als statusregel (via `melding`) én in de meting."""
 
     def __init__(self, melding: Callable[[str, str, int], None] | None) -> None:
-        self.melding, self.lijst, self.t = melding, [], time.perf_counter()
+        self.melding, self.t = melding, time.perf_counter()
+        self.lijst: list[Any] = []
 
     def klaar(self, fase: str, samenvatting: str) -> None:
         nu = time.perf_counter()

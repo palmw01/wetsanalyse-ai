@@ -138,17 +138,17 @@ def classificatie_metrieken(voorspeld: list[Ref], referentie: list[Ref], status:
         gelijk = rest_r & rest_v
         for klasse, n in gelijk.items():
             matrix[(klasse, klasse)] += n
-        rest_r, rest_v = list((rest_r - gelijk).elements()), list((rest_v - gelijk).elements())
+        over_r, over_v = list((rest_r - gelijk).elements()), list((rest_v - gelijk).elements())
         # Ongelijk lang is bewust: de rest aan één kant telt hieronder tegen GEEN.
-        for r, v in zip(rest_r, rest_v, strict=False):
-            matrix[(r, v)] += 1
-        for r in rest_r[len(rest_v):]:
-            matrix[(r, GEEN)] += 1
-        for v in rest_v[len(rest_r):]:
-            matrix[(GEEN, v)] += 1
+        for kr, kv in zip(over_r, over_v, strict=False):
+            matrix[(kr, kv)] += 1
+        for kr in over_r[len(over_v):]:
+            matrix[(kr, GEEN)] += 1
+        for kv in over_v[len(over_r):]:
+            matrix[(GEEN, kv)] += 1
 
     klassen = sorted({k for paar in matrix for k in paar if k != GEEN})
-    per_klasse = {}
+    per_klasse: dict[str, dict[str, Any]] = {}
     for k in klassen:
         tp = matrix[(k, k)]
         fp = sum(n for (r, v), n in matrix.items() if v == k and r != k)

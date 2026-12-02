@@ -135,7 +135,7 @@ def _modelverzoek(b: Bouw, state: State, historie: list[dict[str, Any]], stabiel
         venster = eerste_deel_ingekort(venster, state.get("question", "") or "", leestools())
     # Voor de contextweergave: waar deze beurt begint, wat het venster van de historie overliet en waar het begint op te
     # ruimen. Het gaat met de rol naar de meter (`llm_stap`, `kader`), niet naar het model.
-    meetkader = {"beurt_start": beurt_start(venster, state.get("question", "")), "venster_telling": telling,
+    meetkader: dict[str, Any] = {"beurt_start": beurt_start(venster, state.get("question", "")), "venster_telling": telling,
                  "historiegrens_tekens": b.settings.max_history_chars}
     if state.get("opdracht"):
         # Een subagent (ADR-016 §A3): zijn eerste bericht is de opdracht van de centrale agent (categorie `opdracht`).
@@ -151,6 +151,7 @@ def _modelverzoek(b: Bouw, state: State, historie: list[dict[str, Any]], stabiel
         })
     # De context van deze beurt staat ná de historie, als eerste blok van de vraag (`met_beurtcontext`): dan leest de
     # prompt-cache de historie van de vorige beurt in plaats van haar opnieuw te schrijven.
+    berichtpunten: tuple[int, ...]
     if state.get("beurtcontext_plek") == "systeem":
         # De meetvlag van ADR-015: de vorm van vóór, het variabele deel in de systeemprompt en geen cachepunten op de
         # berichten. Alleen om beide vormen op dezelfde code te vergelijken.

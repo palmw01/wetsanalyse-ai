@@ -299,10 +299,10 @@ def alineas_met_document(tekst: str) -> list[tuple[str, set[str]]]:
     # noemt een termijn van negen werkdagen." en daarna "De zin luidt (doc:…:p1): …"; nameting 2 dec 2026). Dezelfde regel
     # als het opschonen na verwijderen (`bronmodel.document_opschonen`).
     for i in range(len(uit) - 1, 0, -1):
-        if eigen_per[i]:
+        if volgende := eigen_per[i]:
             j = i - 1
             while j >= 0 and eigen_per[j] == set() and not uit[j][1]:
-                uit[j] = (uit[j][0], eigen_per[i])
+                uit[j] = (uit[j][0], volgende)
                 j -= 1
     return uit
 

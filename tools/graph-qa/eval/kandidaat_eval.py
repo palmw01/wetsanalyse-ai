@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from typing import Any
 
 from agent.jas_pipeline.detectoren import BronTekst, detecteer_alles
 from agent.jas_pipeline.fusie import fuseer
@@ -45,14 +46,17 @@ def gemengd(bijdragen) -> list[str]:
 
 
 def meet(taal: str = "spacy:nl_core_news_md", casussen: str = casusbron.STANDAARD) -> dict:
-    spec, casussen = casussen, casusbron.laad(casussen)
-    status = laagste_status(controleer_status(c) for c in casussen)
+    spec, lijst = casussen, casusbron.laad(casussen)
+    status = laagste_status(controleer_status(c) for c in lijst)
     provider = None
     if taal != "null":
         from agent.jas_pipeline.taal import maak_provider
         provider = maak_provider(taal)
-    kandidaten, referentie, afgewezen, gemengde_unies = [], [], 0, {}
-    for c in casussen:
+    kandidaten: list[dict[str, Any]] = []
+    referentie: list[Ref] = []
+    afgewezen = 0
+    gemengde_unies: dict[str, int] = {}
+    for c in lijst:
         tekst = c["tekst"]
         analyse = provider.analyseer(tekst) if provider else None
         f = fuseer(detecteer_alles(BronTekst.van_tekst(c["id"], tekst, analyse=analyse, context=c.get("aanhef", ""))))
@@ -71,13 +75,13 @@ def meet(taal: str = "spacy:nl_core_news_md", casussen: str = casusbron.STANDAAR
         for a in c["gold"]:
             referentie.append(Ref(c["id"], *kern(tekst, a["start"], a["eind"]), a["klasse"]))
     # Kandidaatgrenzen op dezelfde kern-normalisatie als de referentie (rand-interpunctie weg).
-    for k in kandidaten:
-        k["start"], k["eind"] = kern_van(casussen, k)
+    for kd in kandidaten:
+        kd["start"], kd["eind"] = kern_van(lijst, kd)
     uit = {**kandidaat_metrieken(kandidaten, referentie, status), "afgewezen_door_specificiteit": afgewezen,
            "gemengde_unies": sum(gemengde_unies.values()), "gemengde_unies_per_casus": gemengde_unies,
            "manifest": manifest.maak(spec)}
     if spec != casusbron.STANDAARD:
-        uit["elementen"] = elementdekking(casussen, kandidaten)
+        uit["elementen"] = elementdekking(lijst, kandidaten)
         uit["kandidatenlijst"] = kandidaten
     return uit
 

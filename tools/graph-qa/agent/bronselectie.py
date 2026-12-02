@@ -165,6 +165,14 @@ def _dq(ov: dict[str, Any], did: str) -> dict[str, Any] | None:
     return next((d for d in ov.get("deelvragen") or [] if d["id"] == did), None)
 
 
+def _dq_moet(ov: dict[str, Any], did: str) -> dict[str, Any]:
+    """De deelvraag die er moet zijn: na een toets met `_dq` of een geslaagde `_open`."""
+    d = _dq(ov, did)
+    if d is None:
+        raise KeyError(f"deelvraag {did} staat niet in het overzicht van de bronselectie")
+    return d
+
+
 def _naam(d: dict[str, Any]) -> str:
     return "de analysevraag" if d["id"] == ANALYSEVRAAG else f"deelvraag {d['nr']}"
 
@@ -224,7 +232,7 @@ def gebeurtenis_opties(opties: list[dict[str, Any]], huidig: str = "") -> tuple[
     werkgebied (stap `gebeurtenis`) en de bronselectie (`bs_gebeurtenis`): de voorstellen uit de koppen van de
     regelingen (`zoekvragen.gebeurtenis_opties`) met de koppen als omschrijving, de huidige keuze erbij."""
     huidig = (huidig or "").strip()
-    lijst = [{"label": _kort(o["gebeurtenis"], 300), "waarde": _kort(o["gebeurtenis"], 200), "bron": {},
+    lijst: list[dict[str, Any]] = [{"label": _kort(o["gebeurtenis"], 300), "waarde": _kort(o["gebeurtenis"], 200), "bron": {},
               "omschrijving": _kort("; ".join(o.get("koppen") or []), 300)} for o in opties[:8]]
     if huidig and huidig.casefold() not in {o["waarde"].casefold() for o in lijst}:
         lijst.insert(0, {"label": huidig, "waarde": huidig, "bron": {}, "omschrijving": "nu gekozen"})
@@ -586,11 +594,11 @@ async def start(api, wid: str, zoek: Zoek | None, vraag: str = "", deelvraag_id:
         zinnen.append(f"Opnieuw zoeken lukte niet: {melding}.")
     if deelvraag_id and _dq(ov, deelvraag_id):
         ov = await _open(api, wid, deelvraag_id)
-        d = _dq(ov, deelvraag_id)
+        d = _dq_moet(ov, deelvraag_id)
         zinnen.append(f"We beginnen bij {_naam(d)}." if ov["modus"] == "deelvragen" else "")
         return await _toon_fase(api, wid, ov, deelvraag_id, zoek, [z for z in zinnen if z])
     if ov.get("actief"):
-        d = _dq(ov, ov["actief"])
+        d = _dq_moet(ov, ov["actief"])
         zinnen.append(f"We waren bij {_naam(d)}: {d['vraag']}")
         ov = await _open(api, wid, d["id"])
         return await _toon_fase(api, wid, ov, d["id"], zoek, zinnen)
@@ -640,7 +648,7 @@ def kaart_toevoegen(werkgebied_id: str, ov: dict[str, Any], did: str = "", meldi
                        "paneel: daar lees je de tekst en neem je op of sluit je uit. Zet ‘als context’ achter een "
                        "regel voor een contextbron.")
     return {**_basis(werkgebied_id, "bs_toevoegen", _dq(ov, did), ov), "nr": 1, "totaal": 1, "deelvraag_id": did,
-            "vraag": f"Welke bepalingen noem je bij {_naam(_dq(ov, did))}?",
+            "vraag": f"Welke bepalingen noem je bij {_naam(_dq_moet(ov, did))}?",
             "toelichting": _kort(" ".join(toelichting), 1000), "vrije_tekst": True, "meer_tekst": True,
             "regel": REGEL_BEPALING, "vooringevuld": [_kort(r, 300) for r in (regels or [])][:20]}
 
@@ -815,7 +823,7 @@ async def _klik_kies(k: _Klik) -> dict[str, Any]:
     if not _dq(k.ov, did):
         return {"kaart": kaart_kies(k.wid, k.ov), "zinnen": ["Kies een van de deelvragen."]}
     k.ov = await _open(k.api, k.wid, did)
-    d = _dq(k.ov, did)
+    d = _dq_moet(k.ov, did)
     return await k.naar(did, [f"Dan {_naam(d)}: {d['vraag']}"])
 
 
@@ -824,11 +832,11 @@ async def _klik_verder(k: _Klik) -> dict[str, Any]:
     if keuze.startswith("verder:") and _dq(k.ov, keuze[7:]):
         did = keuze[7:]
         k.ov = await _open(k.api, k.wid, did)
-        d = _dq(k.ov, did)
+        d = _dq_moet(k.ov, did)
         return await k.naar(did, [f"Dan {_naam(d)}: {d['vraag']}"])
     if keuze.startswith("heropen:") and _dq(k.ov, keuze[8:]):
         did = keuze[8:]
-        d = _dq(k.ov, did)
+        d = _dq_moet(k.ov, did)
         if d["status"] in ("voorlopig_afgerond", "beoordeeld"):
             k.ov = await k.api.zet_bronselectie_status(k.wid, did, {"actie": "heropenen", "verwachte_revisie": d["revisie"]})
         k.ov = await _open(k.api, k.wid, did)
@@ -859,7 +867,7 @@ async def _klik_afronden(k: _Klik) -> dict[str, Any]:
         zinnen.append(f"Genoteerd als onderzoekspunt: ‘{_kort(k.tekst, 200)}’." if genoteerd else
                       "Deze deelvraag is afgerond; heropen haar om een onderzoekspunt toe te voegen.")
     keuze = k.keuze or ("" if k.tekst else "afronden")
-    d = _dq(k.ov, did)
+    d = _dq_moet(k.ov, did)
     if not keuze:
         return {"kaart": kaart_afronden(k.wid, k.ov, d), "zinnen": zinnen, "deelvraag": did}
     if keuze == "overzicht":
@@ -872,7 +880,7 @@ async def _klik_afronden(k: _Klik) -> dict[str, Any]:
         return {"kaart": kaart_afronden(k.wid, k.ov, d), "zinnen": zinnen, "deelvraag": did}
     k.ov = await k.api.zet_bronselectie_status(k.wid, did, {"actie": "beoordelen" if keuze == "beoordelen" else "afronden",
                                                             "verwachte_revisie": d["revisie"]})
-    d = _dq(k.ov, did)
+    d = _dq_moet(k.ov, did)
     zinnen.append(f"{_naam(d).capitalize()} is {'beoordeeld' if keuze == 'beoordelen' else 'voorlopig afgerond'}.")
     if k.ov.get("alle_klaar"):
         zinnen.append("Alle deelvragen zijn nu afgerond. Ik kan de bronselectie als geheel controleren.")

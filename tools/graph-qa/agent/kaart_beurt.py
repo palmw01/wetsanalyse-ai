@@ -318,7 +318,8 @@ async def _volg_kaart_run(ctx: Context, wid: str, begrip_id: str, kaart_run_id: 
                           aangekondigd: str) -> tuple[str | None, tuple[int, str, dict[str, Any]]]:
     """Draai de kaart-run en volg zijn events: de statusregels als melding, en terug de foutreden (of `None`) met
     het aantal voorstellen, de melding en het onderzoek."""
-    aantal, melding, onderzoek = 0, "", {}
+    aantal, melding = 0, ""
+    onderzoek: dict[str, Any] = {}
     async for ev in kaart_stroom(wid, begrip_id, kaart_run_id, ctx.run, settings=ctx.settings, user_id=ctx.user_id,
                                  api=ctx.api):
         if ev.get("type") == "status":
@@ -357,7 +358,8 @@ async def kaart_kern(ctx: Context, actie: str, b: dict[str, Any], ander: dict[st
         return geweigerd(actie, WEIGERING.get(fout.reden) or (fout.reden if fout.status == 404 else
                                                              "De api weigerde deze actie op dit begrip."))
     artefact = begrip_artefact(wid, b["id"], naam, kr["id"], actie)
-    aantal, melding, al_gedaan, open_, onderzoek = 0, "", False, False, {}
+    aantal, melding, al_gedaan, open_ = 0, "", False, False
+    onderzoek: dict[str, Any] = {}
     if kr.get("status") == "klaar":
         # De api geeft een klare run alleen terug als er nog open voorstellen op staan: die tellen. Anders
         # leek een brondefinitie die al klaarstond "niets", en startte *uitwerken* het model voor scherper.
@@ -371,9 +373,9 @@ async def kaart_kern(ctx: Context, actie: str, b: dict[str, Any], ander: dict[st
                             reden="De actie die al liep, is niet afgerond. Vraag het straks nog eens.")
         melding, al_gedaan = stand.get("melding") or "", True
     else:
-        fout, (aantal, melding, onderzoek) = await _volg_kaart_run(ctx, wid, b["id"], kr["id"], aangekondigd)
-        if fout is not None:
-            return Uitkomst(taak=actie, status="fout", artefact=artefact, reden=fout)
+        kaartfout, (aantal, melding, onderzoek) = await _volg_kaart_run(ctx, wid, b["id"], kr["id"], aangekondigd)
+        if kaartfout is not None:
+            return Uitkomst(taak=actie, status="fout", artefact=artefact, reden=kaartfout)
     tekst = samenvatting(actie, naam, wg_naam, aantal, melding, al_gedaan, ander["naam"] if ander else "")
     if onderzoek:                                  # spoor M: wat er naast de passages onderzocht is
         tekst += " " + betekenis.zin(onderzoek)

@@ -6,6 +6,7 @@ uitsluitend aan dat de eigen bronnode binnen een opsomming valt.
 """
 from dataclasses import dataclass
 import re
+from typing import Any
 
 from .grenzen import Bereik, onderdeel_labels
 
@@ -62,14 +63,14 @@ def herken_onderdelen(tekst: str, context: str, patroon: re.Pattern) -> tuple[On
         for m in re.finditer(r"\n[ \t]*(?=\S)", lokaal):
             if lokaal[:m.start()].rstrip().endswith(";"):
                 starts.add(m.end())
-        treffers = []
+        treffers: list[tuple[int, re.Match[str], Any]] = []
         for pos in sorted(starts):
             while pos < len(lokaal) and lokaal[pos].isspace():
                 pos += 1
             label = labels.get(pos)
-            m = _TERM.match(lokaal, label.eind if label else pos)
-            if m and not any(t[0] == pos for t in treffers):
-                treffers.append((pos, m, label))
+            term = _TERM.match(lokaal, label.eind if label else pos)
+            if term and not any(t[0] == pos for t in treffers):
+                treffers.append((pos, term, label))
         for i, (_, m, label) in enumerate(treffers):
             oms_eind = treffers[i + 1][0] if i + 1 < len(treffers) else len(lokaal)
             while oms_eind > m.end() and lokaal[oms_eind - 1].isspace():

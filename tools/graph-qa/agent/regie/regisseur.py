@@ -297,8 +297,8 @@ async def regie_stroom(
         uitvoering = asyncio.create_task(_voer_uit(
             plan, regie_id, wachtrij, request=request, run=run, settings=settings, user_id=user_id, api=api,
             graph=graph, parallel=parallel, hartslag_s=hartslag_s, start_kind=start_kind, stop_kind=stop_kind))
-        while (ev := await wachtrij.get()) is not None:
-            yield ev
+        while (taakevent := await wachtrij.get()) is not None:
+            yield taakevent
         aflopen: list[Afloop] = await uitvoering
 
         stand = await _stand_na(api, plan)

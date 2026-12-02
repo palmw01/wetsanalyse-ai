@@ -76,7 +76,9 @@ def onderzoeksfragmenten(manifest: Manifest, onderzoek: Onderzoek | None, eigen_
         for reden in _REDENVOLGORDE:
             rest += [b.bron_iri for b in onderzoek.bronnen if b.reden is reden and b.bron_iri not in contextdef]
     def bron(iri: str) -> Bron:
-        return onderzoek.bron(iri) if iri not in {b.bron_iri for b in manifest.bronnen} else manifest.bron(iri)
+        if onderzoek is None or iri in {b.bron_iri for b in manifest.bronnen}:
+            return manifest.bron(iri)
+        return onderzoek.bron(iri)
     iris = list(dict.fromkeys([*contextdef, *eigen_iris, *rest]))
     uit = [f for iri in iris for f in knip(bron(iri)) if _norm(f.tekst) not in kaal]
     return uit[:maximum]
