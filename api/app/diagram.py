@@ -38,7 +38,7 @@ from __future__ import annotations
 
 import textwrap
 from collections.abc import Callable, Iterable
-from typing import Literal
+from typing import Literal, cast
 
 from pydantic import BaseModel, ConfigDict
 
@@ -232,7 +232,7 @@ def bouw(centraal: dict, relaties: Iterable[dict], info: Info | None = None, die
     knopen.sort(key=lambda k: (k.diepte, k.nr or 10 ** 6, k.id))
     uit = Diagram(centraal=centraal["id"], klasse=centraal.get("klasse", ""), nr=centraal.get("nr", 0) or 0, knopen=knopen,
                   lijnen=[Lijn(van=_sleutel(r["van"]).split(":", 1)[1], naar=_sleutel(r["naar"]).split(":", 1)[1], code=r["type"],
-                               leesvorm=r.get("leesvorm") or RELATIETYPEN.get(r["type"], {}).get("leesvorm", r["type"]),
+                               leesvorm=r.get("leesvorm") or str(RELATIETYPEN.get(r["type"], {}).get("leesvorm", r["type"])),
                                volgorde=r.get("volgorde"), lifecycle=r.get("lifecycle") or "") for r in lijnen])
     uit.open = open_verbanden(uit, [(_sleutel(r["van"]).split(":", 1)[1], _sleutel(r["naar"]).split(":", 1)[1], r["type"])
                                      for r in relaties])
@@ -244,7 +244,7 @@ def verwacht_bij(klasse: str, subtype: str = "") -> list[dict]:
     """Wat de bron bij een markering van deze klasse (en dit subtype) aan relaties verwacht (catalogus `verwacht`). Een
     rij met `subtypen` geldt alleen bij dat subtype; zonder subtype telt de hoofdvorm van de klasse (`HOOFDVORM`)."""
     eigen = subtype or HOOFDVORM.get(klasse, "")
-    return [v for v in VERWACHT.get(klasse, ()) if not v["subtypen"] or eigen in v["subtypen"]]
+    return [v for v in VERWACHT.get(klasse, ()) if not v["subtypen"] or eigen in cast(list[str], v["subtypen"])]
 
 
 def getoetst(k: Knoop) -> bool:

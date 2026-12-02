@@ -25,7 +25,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Any
+from collections.abc import Callable
+from typing import Any, cast
 
 import httpx
 from rdflib import Graph, Literal
@@ -72,6 +73,10 @@ async def _haal_graph(client: httpx.AsyncClient, iri: str) -> Graph:
 
 def _parse(tekst: str) -> Graph:
     return Graph().parse(data=tekst, format="turtle")
+
+
+def _bouw_en_vergelijk(bouw: Callable[[dict], Graph], inv: dict, echt: Graph) -> dict[str, int] | None:
+    return _vergelijk(bouw(inv), echt)
 
 
 def _vergelijk(verwacht: Graph, echt: Graph) -> dict[str, int] | None:
@@ -197,7 +202,7 @@ async def _controleer_begrippen(client: httpx.AsyncClient, shacl: bool) -> dict[
             uit["afwijkingen"].append({"werkgebied_id": wid, "soort": "graph_ontbreekt"})
             continue
         echt = await _haal_graph(client, str(bp.graph_iri(wid)))
-        verschil = await asyncio.to_thread(lambda inv=inv, echt=echt: _vergelijk(bp.bouw_graaf(inv), echt))
+        verschil = await asyncio.to_thread(_bouw_en_vergelijk, bp.bouw_graaf, inv, echt)
         if verschil is not None:
             uit["afwijkingen"].append({"werkgebied_id": wid, "soort": "inhoud_wijkt_af", "detail": verschil})
         if shacl:
@@ -255,7 +260,7 @@ def relatie_diagnose(invoer: dict[str, tuple[list[dict], dict, dict]]) -> dict[s
                 return r[kant] == {"soort": "element", "id": eid}
             # De kant van de regel volgt uit het type: bij `uitvoer` is de regel `van`, bij `invoer` `naar`.
             telling = {type_: sum(1 for r in relaties if r["type"] == type_
-                                  and raakt(r, "van" if klasse in RELATIETYPEN[type_]["van"] else "naar"))
+                                  and raakt(r, "van" if klasse in cast(list[str], RELATIETYPEN[type_]["van"]) else "naar"))
                        for type_ in regels}
             if not any(raakt(r, "van") or raakt(r, "naar") for r in relaties):
                 continue

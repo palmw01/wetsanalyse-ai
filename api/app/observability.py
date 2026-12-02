@@ -323,8 +323,8 @@ class _NoopSpan:
     def end(self, *_a: Any, **_k: Any) -> None: ...
     def __enter__(self) -> "_NoopSpan":
         return self
-    def __exit__(self, *_a: Any) -> bool:
-        return False
+    def __exit__(self, *_a: Any) -> None:
+        return None
 
 
 class _NoopInstrument:

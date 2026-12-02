@@ -107,7 +107,8 @@ def lijnstukken(d: Diagram, p: Plaatsing):
     de eerste plek op de lijn die geen knoop en geen eerder label raakt; lukt dat nergens, dan in het midden."""
     per_id = {(k.knoop.soort, k.knoop.id): k for k in p.knopen}
     vakken = [(k.x - 1, k.y - 1, k.b + 2, k.h + 2) for k in p.knopen]
-    uit, bezet = [], []
+    uit = []
+    bezet: list[tuple[float, float, float, float]] = []
     for lijn in d.lijnen:
         a = per_id.get(("element", lijn.van)) or per_id.get(("impliciet", lijn.van))
         b = per_id.get(("element", lijn.naar)) or per_id.get(("impliciet", lijn.naar))

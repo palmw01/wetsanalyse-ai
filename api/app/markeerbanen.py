@@ -24,21 +24,23 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from itertools import pairwise
-from typing import Hashable, Sequence
+from typing import Generic, Hashable, Sequence, TypeVar
+
+K = TypeVar("K", bound=Hashable)                    # de sleutel van een markering
 
 
 @dataclass(frozen=True)
-class Stuk:
+class Stuk(Generic[K]):
     start: int
     eind: int
-    vlak: Hashable | None                          # de sleutel van de markering met het vlak, of geen
-    banen: tuple[tuple[Hashable, int], ...]        # (sleutel, baan), op baan oplopend
-    eindigt: tuple[Hashable, ...]                  # sleutels die aan het eind van dit stuk eindigen
+    vlak: K | None                                 # de sleutel van de markering met het vlak, of geen
+    banen: tuple[tuple[K, int], ...]               # (sleutel, baan), op baan oplopend
+    eindigt: tuple[K, ...]                         # sleutels die aan het eind van dit stuk eindigen
 
 
 @dataclass(frozen=True)
-class Banen:
-    stukken: tuple[Stuk, ...]
+class Banen(Generic[K]):
+    stukken: tuple[Stuk[K], ...]
     aantal: int                                    # hoeveel banen er nodig zijn (0 als alles een vlak heeft)
     baan: dict                                     # sleutel → baan, alleen voor markeringen met een baan
 
@@ -47,7 +49,7 @@ def _raakt(a: tuple[int, int], b: tuple[int, int]) -> bool:
     return a[0] < b[1] and b[0] < a[1]
 
 
-def markeerbanen(lengte: int, spans: Sequence[tuple[Hashable, int, int]]) -> Banen:
+def markeerbanen(lengte: int, spans: Sequence[tuple[K, int, int]]) -> Banen[K]:
     """`spans` is een rij (sleutel, start, eind), eind exclusief. Een sleutel mag vaker voorkomen (een markering met meer
     ankers); elk anker telt dan los. Een anker buiten de tekst wordt afgekapt, een leeg anker telt niet."""
     norm = [(i, k, max(0, s), min(lengte, e)) for i, (k, s, e) in enumerate(spans)]
