@@ -80,7 +80,7 @@ const BERICHTEN = [
 ];
 
 /** Een venster met een eigen nep-api. `stand` zegt of de proefvlag aan staat; `log` houdt de aanroepen bij. */
-async function open({ aan = true, role = "analist", viewport = { width: 1440, height: 1000 }, akkoord = false } = {}) {
+async function open({ aan = true, role = "analist", viewport = { width: 1440, height: 1000 }, akkoord = false, memo = false } = {}) {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
   page.on("pageerror", (e) => errors.push(e.message));
@@ -90,8 +90,10 @@ async function open({ aan = true, role = "analist", viewport = { width: 1440, he
     if (a) localStorage.setItem("wa_documenten_akkoord", "1");
   }, akkoord);
   const log = [];
-  const st = { docs: [docVan(), docVan({ id: MEMO, titel: "Memo uitstel", bestandsnaam: "memo.md", mimetype: "text/markdown",
-    paginas: BLOKKEN.length, eenheid: "blok", grootte: 300, gesprekken: ["g2"] })], peil: 0, beleid: { ...BELEID }, audit: [
+  // De memo in blokken alleen in zijn eigen scenario: andere scenario's tellen de documenten van de gebruiker.
+  const memoDoc = docVan({ id: MEMO, titel: "Memo uitstel", bestandsnaam: "memo.md", mimetype: "text/markdown",
+    paginas: BLOKKEN.length, eenheid: "blok", grootte: 300, gesprekken: ["g2"] });
+  const st = { docs: memo ? [docVan(), memoDoc] : [docVan()], peil: 0, beleid: { ...BELEID }, audit: [
     { id: 2, document_id: ID, eigenaar: "browser-test", actie: "geupload", actor: "browser-test", rol: "gebruiker", reden: null, details: {}, tijdstip: "2026-12-01T10:00:00Z" },
   ] };
   await page.route("**/api/**", async (route) => {
@@ -276,7 +278,7 @@ try {
 
   // --- Een Markdown-memo in blokken (4c): de bron opent het blokkenvenster op het blok, met de passage gemarkeerd ---
   {
-    const { context, page, log } = await open({ akkoord: true });
+    const { context, page, log } = await open({ akkoord: true, memo: true });
     await page.goto(`${base}/workbench?gesprek=g2`);
     await page.getByRole("button", { name: /^Bronnen \(1\)/ }).click();
     await page.locator("[data-bronnen-documenten]").getByRole("button", { name: "Memo uitstel, blok 2" }).click();
