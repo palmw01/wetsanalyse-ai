@@ -269,6 +269,32 @@ try {
     await context.close();
   }
 
+  // --- Een lang gesprek blijft onderaan als de chips van de bijlagen later binnenkomen (melding gebruiker 2 dec 2026) ---
+  {
+    const { context, page } = await open({ viewport: { width: 1000, height: 650 } });
+    const lang = Array.from({ length: 24 }, (_, i) => ({
+      ...BERICHTEN[i % 2], tekst: `${BERICHTEN[i % 2].tekst} (${i + 1})`, ...(i % 2 ? {} : { bronnen: undefined }) }));
+    await page.route("**/api/gesprekken/g1", (route) => route.fulfill({ json: { id: "g1", titel: "Termijnen", berichten: lang } }));
+    // De bijlagen komen pas binnen als het gesprek al onderaan staat: dan groeit het invoerblok.
+    await page.route("**/api/documenten?gesprek_id=g1", async (route) => {
+      await new Promise((r) => setTimeout(r, 1200));
+      return route.fulfill({ json: [docVan()] });
+    });
+    await page.goto(`${base}/workbench?gesprek=g1`);
+    await chip(page, "Beleidsnotitie invordering").waitFor();
+    await page.waitForTimeout(400);
+    // En de inhoud groeit daarna nog, zonder nieuw bericht (zoals bronnen of de controle die later binnenkomen).
+    await page.locator('[data-tour="thread"] > div').evaluate((el) => {
+      const extra = document.createElement("div");
+      extra.style.height = "300px";
+      el.appendChild(extra);
+    });
+    await page.waitForTimeout(300);
+    const afstand = await page.locator('[data-tour="thread"]').evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight);
+    assert.ok(afstand < 4, `het gesprek blijft onderaan als het invoerblok groeit (nog ${afstand}px eronder)`);
+    await context.close();
+  }
+
   // --- Mijn documenten: de lijst en verwijderen met een bevestiging ---
   {
     const { context, page, log } = await open();
