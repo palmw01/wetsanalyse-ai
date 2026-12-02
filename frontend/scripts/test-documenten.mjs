@@ -228,7 +228,7 @@ try {
       { name: "brief.odt", mimeType: "application/vnd.oasis.opendocument.text", buffer: Buffer.from("x") },
     ]);
     await chip(page, "scan.pdf").getByText("Dit document heeft geen tekstlaag; scans kunnen nog niet.").waitFor();
-    await chip(page, "brief.odt").getByText("Alleen PDF-, tekst- en Markdown-bestanden kunnen erbij.").waitFor();
+    await chip(page, "brief.odt").getByText("Alleen PDF-, Word-, tekst- en Markdown-bestanden kunnen erbij.").waitFor();
     assert.ok(!log.some((r) => r.includes("bestandsnaam=brief.odt")), "de toets vooraf houdt een ander type tegen");
 
     // Slepen op het gesprek: de dropzone, en loslaten voegt toe.
