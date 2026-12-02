@@ -19,6 +19,17 @@ def test_de_alinea_over_het_document_en_wat_ervan_erft_gaat_weg() -> None:
     assert "acht maanden" not in uit and "8 maanden" not in uit
 
 
+def test_de_alinea_ervoor_zonder_eigen_vindplaats_gaat_ook_weg() -> None:
+    """Nameting acceptatie 2 dec 2026: "Het memo noemt de codenaam Zilverreiger-4711 …" stond vóór de alinea met de
+    vindplaats, en bleef na verwijderen staan. Een alinea met een andere vindplaats ervoor blijft."""
+    tekst = (f"Artikel 9 regelt de termijn.\n\nHet memo noemt de codenaam **Zilverreiger-4711** en negen werkdagen.\n\n"
+             f"De relevante zin luidt letterlijk:\n\n\"Een verzoek met codenaam Zilverreiger-4711 …\" (doc:{DOC}:p1)\n\n"
+             "Artikel 25 regelt het uitstel zelf.")
+    uit = zonder_alineas(tekst, DOC)
+    assert uit == f"Artikel 9 regelt de termijn.\n\n{PASSAGE_WEG}\n\nArtikel 25 regelt het uitstel zelf."
+    assert "Zilverreiger" not in uit
+
+
 def test_een_tekst_zonder_het_document_blijft_byte_gelijk() -> None:
     for tekst in ("Artikel 9 bepaalt de termijn.", f"Zie doc:{ANDER}:p2.", "", f"xdoc:{DOC}:p3"):
         assert zonder_alineas(tekst, DOC) == tekst

@@ -45,20 +45,34 @@ def kop(document_id: str) -> str:
 
 def zonder_alineas(tekst: str, document_id: str) -> str:
     """De tekst met elke alinea over het document vervangen door `PASSAGE_WEG`. Opeenvolgende weggehaalde alinea's worden
-    één `PASSAGE_WEG`. Zonder vindplaats van het document: de tekst zelf, ongewijzigd."""
+    één `PASSAGE_WEG`. Zonder vindplaats van het document: de tekst zelf, ongewijzigd.
+
+    Over het document gaat: een alinea die het document noemt, de alinea's erna tot er een andere vindplaats komt, én de
+    alinea's zonder eigen vindplaats direct ervoor. Een antwoord zet de inhoud vaak eerst en de vindplaats pas bij het
+    citaat ("Het memo noemt de codenaam X …" en daarna "De zin luidt (doc:…:p1): …"; nameting acceptatie 2 dec 2026:
+    die eerste alinea bleef na verwijderen staan)."""
     eigen = _doc(document_id)
     if not eigen.search(tekst):
         return tekst
     delen = _ALINEA.split(tekst)
-    uit: list[list[str]] = []  # [alinea, scheiding erna]
+    alineas = [(delen[i], delen[i + 1] if i + 1 < len(delen) else "") for i in range(0, len(delen), 2)]
+    weg = [False] * len(alineas)
     erft = False
-    for i in range(0, len(delen), 2):
-        alinea, scheiding = delen[i], delen[i + 1] if i + 1 < len(delen) else ""
+    for i, (alinea, _) in enumerate(alineas):  # vooruit: het document en wat ervan erft
         if eigen.search(alinea):
             erft = True
         elif _ANDERE_VINDPLAATS.search(alinea):
             erft = False
-        if erft and alinea.strip():
+        weg[i] = erft and bool(alinea.strip())
+    for i in range(len(alineas) - 1, -1, -1):  # terug: wat zonder eigen vindplaats direct voor een weggehaalde alinea staat
+        if weg[i]:
+            j = i - 1
+            while j >= 0 and not weg[j] and (not alineas[j][0].strip() or not _ANDERE_VINDPLAATS.search(alineas[j][0])):
+                weg[j] = bool(alineas[j][0].strip())
+                j -= 1
+    uit: list[list[str]] = []  # [alinea, scheiding erna]
+    for (alinea, scheiding), wegdoen in zip(alineas, weg, strict=True):
+        if wegdoen:
             if uit and uit[-1][0] == PASSAGE_WEG:
                 uit[-1][1] = scheiding  # één melding voor opeenvolgende alinea's
                 continue

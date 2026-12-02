@@ -378,6 +378,13 @@ bijlage en in het overzicht.
    - Ook de citaten in opgeslagen antwoorden gaan eruit; het antwoord toont *"bron verwijderd op …"* (K8).
    - **Gebouwd in fase 4a** (2 dec 2026, plan [`plan-documenten-fase4.md`](plan-documenten-fase4.md)): de hele alinea
      over het document gaat eruit, en graph-qa haalt de opdrachten zelf op bij de api.
+   - **Nameting op acceptatie (2 dec 2026, na #2028).** Een memo met de codenaam "Zilverreiger-4711" gelezen en daarna
+     verwijderd. De lus van graph-qa schoonde 25 checkpoint-rijen en 2 events op, en Lex herhaalde de codenaam niet meer.
+     Maar de eerste alinea van het antwoord ("Het memo noemt de codenaam Zilverreiger-4711 …") bleef staan, in het bewaarde
+     bericht en in de checkpoint: ze stond vóór de alinea met de vindplaats, en de regel liet alleen alinea's ná de
+     vindplaats erven. Nu gaat ook een alinea zonder eigen vindplaats direct ervoor mee, in het opschonen
+     (`bronmodel.document_opschonen`) en in de controle (`documenten.alineas_met_document`: dezelfde inleiding met
+     "negen werkdagen" telde daar als onbevestigd).
 3. **De cache van de leverancier.** Wij sturen geen bestand naar de Files API (D2), dus daar is niets te verwijderen. De
    prompt-cache verloopt vanzelf na hoogstens een uur (ADR-015). Dat staat zo in de uitleg aan de gebruiker.
 4. **Logs en traces** bevatten geen documenttekst. Dat volgt uit de AVG-redactie in `docs/observability.md`. Een test

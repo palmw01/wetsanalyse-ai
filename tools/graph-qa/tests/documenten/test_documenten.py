@@ -358,6 +358,10 @@ def test_een_citaat_in_de_alinea_na_de_vindplaats_hoort_bij_die_pagina() -> None
     assert check_grounding(als_wet, _trace()).niet_letterlijk == [CITAAT]
     assert [bool(d) for _, d in alineas_met_document(f"Zie doc:{DOC}:p2.\n\n- lijst\n\nArtikel 9 zegt iets.\n\nNog iets.")] \
         == [True, True, False, False]
+    # Een inleiding vóór de vindplaats hoort er ook bij; een alinea over de wet daarvoor niet.
+    assert [bool(d) for _, d in alineas_met_document(
+        f"Artikel 9 zegt iets.\n\nHet memo noemt negen werkdagen.\n\nDe zin luidt (doc:{DOC}:p2): ...")] \
+        == [False, True, True]
 
 
 def test_een_blokcitaat_onder_de_vindplaats_krijgt_een_plek() -> None:
