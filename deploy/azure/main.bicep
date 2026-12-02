@@ -109,8 +109,11 @@ param skillRegels bool = false
 @description('De werkplaats van de api (ADR-016 deel B, WERKPLAATS): zelf skills en agentprofielen maken, als concept met versies. Alleen acceptatie; default false. Uit bestaan de routes niet.')
 param werkplaats bool = false
 
-@description('Eigen documenten in de api en graph-qa (ADR-019, DOCUMENTEN): een gebruiker uploadt een PDF en Lex leest hem. Een proefvlag, alleen acceptatie; default false. Er is nog geen virusscan (K6, vóór productie verplicht). Uit bestaan de routes niet.')
+@description('Eigen documenten in de api en graph-qa (ADR-019, DOCUMENTEN): een gebruiker uploadt een PDF en Lex leest hem. Een proefvlag, alleen acceptatie; default false. De virusscan staat los daarvan (`virusscan`, K6, vóór productie verplicht). Uit bestaan de routes niet.')
 param documenten bool = false
+
+@description('De virusscan van eigen documenten (ADR-019 D6.3, plan fase 4, 4b): rolt clamd uit als interne app `<appName>-clamav` en geeft de api zijn adres (CLAMAV_ADRES). De api scant vóór de extractie en is fail-closed. Alleen acceptatie; default false. Uit: geen scanner, en de api zet `virusscan: overgeslagen`.')
+param virusscan bool = false
 
 @description('Rolt de externe MCP-proxy vóór GraphDB uit, zodat een MCP-client van buiten de graaf kan bevragen. Alleen acceptatie; default false. GraphDB zelf blijft altijd intern – deze parameter raakt die ingress niet.')
 param graphdbProxyExtern bool = false
@@ -679,6 +682,77 @@ resource graphdbProxyApp 'Microsoft.App/containerApps@2024-03-01' = if (graphdbP
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// 3c. ClamAV – de virusscan van eigen documenten (intern, optioneel, acceptatie)
+// ─────────────────────────────────────────────────────────────────────────────
+// ADR-019 D6.3, plan fase 4, stap 4b. clamd scant elk geüpload document vóór de extractie; de api praat er over
+// TCP mee met het INSTREAM-protocol (`api/app/virusscan.py`) en is fail-closed: geen antwoord is geen document.
+//
+// Waarom zo:
+//   • Een eigen app en niet in de api: de definities kosten ruim een GB geheugen, en de api schaalt naar nul.
+//   • TCP-ingress, intern: clamd spreekt geen HTTP. Zonder eigen VNet kan dat alleen binnen de omgeving, en meer
+//     hoeft niet: alleen de api praat ermee. Naar buiten staat niets open.
+//   • Eén replica die blijft staan (geen schaal naar nul): bij elke start haalt freshclam de definities opnieuw op,
+//     en de mirror van ClamAV begrenst wie dat te vaak doet. Het image draagt bij de build al een set definities,
+//     dus clamd komt op zonder te wachten; freshclam werkt ze daarna bij (FRESHCLAM_CHECKS, één keer per dag).
+//   • De configuratie van het image blijft zoals ze is. Boven `StreamMaxLength` (25 MB) weigert de api het document
+//     met een eigen reden; de standaardgrens van een upload is 20 MB.
+//   • Geen opslag: de definities zijn vervangbaar en komen terug uit het image en de mirror.
+resource clamavApp 'Microsoft.App/containerApps@2024-03-01' = if (virusscan) {
+  name: '${appName}-clamav'
+  location: location
+  tags: straatTags
+  properties: {
+    environmentId: cae.id
+    configuration: {
+      ingress: {
+        external: false
+        transport: 'tcp'
+        targetPort: 3310
+        exposedPort: 3310
+      }
+    }
+    template: {
+      containers: [
+        {
+          name: 'clamav'
+          // Met definities in het image (niet de `_base`-variant). Een patchversie komt mee bij een herstart; de
+          // definities zijn toch al dagelijks nieuw.
+          image: 'docker.io/clamav/clamav:1.4'
+          // Twee keer de definities tijdens het herladen (ConcurrentDatabaseReload): 3Gi, en ACA vraagt dan 1.5 CPU.
+          resources: {
+            cpu: json('1.5')
+            memory: '3Gi'
+          }
+          env: [
+            { name: 'FRESHCLAM_CHECKS', value: '1' }
+          ]
+          probes: [
+            {
+              // clamd laadt eerst de definities; dat duurt een à twee minuten.
+              type: 'Startup'
+              tcpSocket: { port: 3310 }
+              initialDelaySeconds: 30
+              periodSeconds: 30
+              failureThreshold: 10
+            }
+            {
+              type: 'Liveness'
+              tcpSocket: { port: 3310 }
+              periodSeconds: 30
+              failureThreshold: 3
+            }
+          ]
+        }
+      ]
+      scale: {
+        minReplicas: 1
+        maxReplicas: 1
+      }
+    }
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // 4. BWB-import – vult de graaf (handmatige job)
 // ─────────────────────────────────────────────────────────────────────────────
 // Een Job en geen container-app: importeren is een eindige taak. De importer maakt de repository
@@ -902,6 +976,8 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'DATABASE_URL_FILE', value: '/run/secrets/database_url' }
             { name: 'WERKPLAATS', value: werkplaats ? 'true' : 'false' }
             { name: 'DOCUMENTEN', value: documenten ? 'true' : 'false' }
+            // De virusscan (4b): het interne adres van clamd, of leeg zonder scanner in deze straat.
+            { name: 'CLAMAV_ADRES', value: virusscan ? '${appName}-clamav:3310' : '' }
             // De api projecteert de gedeelde annotatielagen naar de kennisgraaf (named graphs
             // urn:jas:graph:*) en bouwt ze na een GraphDB-herstart opnieuw op uit Postgres. Hij is de
             // enige schrijver onder urn:jas:; graph-qa leest alleen.

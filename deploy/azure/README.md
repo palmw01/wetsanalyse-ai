@@ -529,5 +529,7 @@ Vier vlaggen staan alleen op acceptatie aan, alle vier met default `false` en be
 - `werkplaats` (`--werkplaats`): de werkplaats van de api (ADR-016 deel B, `WERKPLAATS`): een gebruiker maakt zelf een
   skill of agentprofiel als concept met versies. Uit bestaan de routes niet.
 - `documenten` (`--documenten`): eigen documenten in de api (ADR-019, `DOCUMENTEN`, een proefvlag): een gebruiker
-  uploadt een PDF en Lex leest hem. Er is nog geen virusscan (K6), dus alleen acceptatie met testdocumenten. Uit bestaan
-  de routes niet.
+  uploadt een PDF en Lex leest hem. Alleen acceptatie, met testdocumenten. Uit bestaan de routes niet.
+- `virusscan` (`--virusscan`): de virusscan van eigen documenten (ADR-019 fase 4, 4b). Rolt clamd uit als interne app
+  `<appName>-clamav` (TCP 3310, één replica, 1,5 CPU / 3 GiB) en geeft de api `CLAMAV_ADRES`. De api is fail-closed: is
+  clamd er niet, dan wordt elk document geweigerd. `opruimen` en de uitrolpoort kennen de app.

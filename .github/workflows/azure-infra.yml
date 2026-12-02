@@ -430,8 +430,10 @@ jobs:
           [ "${{ inputs.omgeving }}" = "acceptatie" ] && args+=(--skill-regels)
           # De werkplaats (ADR-016 deel B): zelf skills en agentprofielen maken. Alleen acceptatie.
           [ "${{ inputs.omgeving }}" = "acceptatie" ] && args+=(--werkplaats)
-          # Eigen documenten (ADR-019): een proefvlag, nog zonder virusscan (K6). Alleen acceptatie.
+          # Eigen documenten (ADR-019): een proefvlag. Alleen acceptatie.
           [ "${{ inputs.omgeving }}" = "acceptatie" ] && args+=(--documenten)
+          # De virusscan van eigen documenten (ADR-019 fase 4, 4b): clamd als interne app. Alleen acceptatie.
+          [ "${{ inputs.omgeving }}" = "acceptatie" ] && args+=(--virusscan)
           # De GraphDB-MCP-proxy: standaard NIET, en net als de api-ingress alleen op acceptatie.
           # GraphDB zelf blijft altijd intern – deze vlag zet er een nginx met tokencontrole naast.
           [ "${{ inputs.omgeving }}" = "acceptatie" ] && [ "${{ inputs.graphdb_proxy }}" = "true" ] && args+=(--graphdb-proxy-extern)
@@ -479,8 +481,10 @@ jobs:
           [ "${{ inputs.omgeving }}" = "acceptatie" ] && args+=(--skill-regels)
           # De werkplaats (ADR-016 deel B): zelf skills en agentprofielen maken. Alleen acceptatie.
           [ "${{ inputs.omgeving }}" = "acceptatie" ] && args+=(--werkplaats)
-          # Eigen documenten (ADR-019): een proefvlag, nog zonder virusscan (K6). Alleen acceptatie.
+          # Eigen documenten (ADR-019): een proefvlag. Alleen acceptatie.
           [ "${{ inputs.omgeving }}" = "acceptatie" ] && args+=(--documenten)
+          # De virusscan van eigen documenten (ADR-019 fase 4, 4b): clamd als interne app. Alleen acceptatie.
+          [ "${{ inputs.omgeving }}" = "acceptatie" ] && args+=(--virusscan)
           # De GraphDB-MCP-proxy: standaard NIET, en net als de api-ingress alleen op acceptatie.
           # GraphDB zelf blijft altijd intern – deze vlag zet er een nginx met tokencontrole naast.
           [ "${{ inputs.omgeving }}" = "acceptatie" ] && [ "${{ inputs.graphdb_proxy }}" = "true" ] && args+=(--graphdb-proxy-extern)
@@ -491,7 +495,7 @@ jobs:
       # infra-deploy groen terwijl een app crashte bij het starten. Daarna de rooktest via de frontend.
       #
       # De collector en de import-job vallen erbuiten: een job kent geen revisies, en de collector
-      # heeft geen probe waar dit iets over zegt. De proxy staat er alleen als hij is meegevraagd;
+      # heeft geen probe waar dit iets over zegt. De proxy staat er alleen als hij is meegevraagd, clamd alleen op acceptatie;
       # anders zou de poort struikelen over een app die met opzet niet bestaat.
       - name: Uitrolpoort (revisies gezond, keten werkt)
         if: ${{ inputs.actie == 'deploy' }}
@@ -501,6 +505,7 @@ jobs:
             ${{ env.APP_NAME }}-api ${{ env.APP_NAME }}-graph-qa ${{ env.APP_NAME }}-frontend
             ${{ env.APP_NAME }}-graphdb
             ${{ inputs.graphdb_proxy && format('{0}-graphdb-proxy', env.APP_NAME) || '' }}
+            ${{ inputs.omgeving == 'acceptatie' && format('{0}-clamav', env.APP_NAME) || '' }}
           resource-group: ${{ env.RESOURCE_GROUP }}
           keten: ${{ env.APP_NAME }}-frontend
           zonder-revisie: overslaan
@@ -723,6 +728,8 @@ jobs:
             # De MCP-proxy is optioneel en staat er meestal niet – maar als hij er staat, is dat een
             # bewuste keuze. Zonder deze regel zou `opruimen` hem als wees weggooien.
             hoort_erbij="$hoort_erbij $s-graphdb-proxy"
+            # clamd (de virusscan van eigen documenten, 4b) staat alleen op acceptatie; waar hij staat, is hij gewild.
+            hoort_erbij="$hoort_erbij $s-clamav"
             # Grafana staat in één straat maar kijkt naar beide (deploy/azure/grafana.bicep). Hij
             # hoort hier per straat in de lijst, anders ziet `opruimen` hem als wees en gooit hem weg.
             hoort_erbij="$hoort_erbij $s-grafana"

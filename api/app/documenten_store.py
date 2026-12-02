@@ -8,8 +8,9 @@ Alle SQL van het domein staat hier (stijl C: de store gooit de HTTP-fouten in de
   (`bronmodel.tekst_hash`). Een chunk is alleen een span daarin; kop- en voetregels zijn gemaskeerd, niet weggeknipt.
 - **De controle** (D6): grootte en type op inhoud vóór er een document is (een weigering staat in de audit, zonder
   document-id); dubbel (hetzelfde `sha256` van dezelfde eigenaar) geeft het bestaande document; versleuteld, zonder
-  tekstlaag of te veel pagina's weigert de verwerking. Een virusscan is er nog niet (`virusscan: overgeslagen`): die is
-  verplicht vóór productie (K6, fase 4), tot dan staat alles achter de proefvlag `DOCUMENTEN`.
+  tekstlaag of te veel pagina's weigert de verwerking. De virusscan (`virusscan.py`, clamd, plan fase 4, 4b) draait
+  vóór de extractie en is fail-closed: alleen `schoon` gaat door, en een scanner die niet antwoordt weigert het
+  document. Zonder scanner in de straat (`CLAMAV_ADRES` leeg) staat er `virusscan: overgeslagen`.
 - **De extractie draait in een eigen proces** (`_extraheer_in_proces`), met een tijdgrens.
 - **Verwijderen is echt verwijderen** (D8): bytes, pagina's, chunks en gebruik gaan weg in één transactie; in
   `documenten` blijft een grafsteen met status `verwijderd`, hash en metadata. Een geweigerd document houdt ook geen
@@ -42,6 +43,7 @@ from sqlalchemy.exc import IntegrityError
 
 from . import db
 from . import documenten_extractie as extractie
+from . import virusscan
 from .config import get_settings
 
 logger = logging.getLogger("wetsanalyse.documenten")
@@ -95,6 +97,17 @@ WEIGERREDENEN = {
     "onderbroken": "De verwerking is onderbroken. Upload het document opnieuw.",
     "mislukt": "De verwerking is mislukt. Upload het document opnieuw.",
     "te_veel_tekst": "Dit document bevat meer tekst dan Lex in één document leest.",
+    "malware": "In dit bestand is malware gevonden. Het is niet opgeslagen.",
+    "scan_te_groot": "Dit bestand is te groot voor de virusscan. Upload een kleiner bestand.",
+    "scan_onbereikbaar": "De virusscan was niet bereikbaar, dus het document is niet verwerkt. Probeer het later opnieuw.",
+    "scan_mislukt": "De virusscan gaf geen uitslag, dus het document is niet verwerkt. Probeer het later opnieuw.",
+}
+#: De weigerreden bij elke uitslag van de virusscan behalve `schoon` en `overgeslagen` (fail-closed).
+SCANREDEN = {
+    virusscan.GEVONDEN: "malware",
+    virusscan.TE_GROOT: "scan_te_groot",
+    virusscan.NIET_BEREIKBAAR: "scan_onbereikbaar",
+    virusscan.FOUT: "scan_mislukt",
 }
 
 _SCRIPT = Path(extractie.__file__).resolve()
@@ -569,16 +582,25 @@ async def verwerk(document_id: str, timeout_s: float = 120.0) -> None:
     """`ontvangen → controle → verwerken → klaar | geweigerd`. Draait na het antwoord op de upload (een
     achtergrondtaak); valt hij uit, dan weigert `ruim_op` het document later als vastgelopen."""
     try:
-        # De virusscan (D6.3) komt in fase 4 (K6); tot dan staat in het document dat hij is overgeslagen.
-        if not await _naar(document_id, "ontvangen", "controle", virusscan="overgeslagen"):
-            return
-        if not await _naar(document_id, "controle", "verwerken"):
-            return
         async with db.get_engine().connect() as conn:
             inhoud = (await conn.execute(select(db.document_bestanden.c.inhoud).where(
                 db.document_bestanden.c.document_id == document_id))).scalar()
             regels = await _beleid_in(conn)
         if inhoud is None:
+            return
+        # De virusscan (D6.3, plan fase 4, 4b) vóór de extractie, fail-closed: alleen `schoon` gaat door. Zonder scanner
+        # in de straat (`CLAMAV_ADRES` leeg) staat in het document dat hij is overgeslagen.
+        instellingen = get_settings()
+        uitslag = await virusscan.scan(instellingen.clamav_adres, bytes(inhoud), instellingen.clamav_timeout_s)
+        if not await _naar(document_id, "ontvangen", "controle", virusscan=uitslag.stand):
+            return
+        if uitslag.stand not in (virusscan.SCHOON, virusscan.OVERGESLAGEN):
+            if uitslag.stand == virusscan.GEVONDEN:
+                logger.warning("document_malware", extra={"categorie": "documenten", "document_id": document_id,
+                                                          "signatuur": uitslag.signatuur})
+            await weiger(document_id, SCANREDEN[uitslag.stand])
+            return
+        if not await _naar(document_id, "controle", "verwerken"):
             return
         resultaat = await asyncio.to_thread(_extraheer_in_proces, bytes(inhoud), timeout_s, regels["max_paginas"])
         reden = beoordeel(resultaat, regels["max_paginas"])

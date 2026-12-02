@@ -69,6 +69,14 @@ document meer vindt. Ook de herhaling na een storing van graph-qa is getest. Daa
   `azure-infra` (wat-if, dan deploy); dat doe ik niet zonder akkoord.
 - Klaar als: de EICAR-testtekst wordt geweigerd, en een scanner die er niet is, laat niets door (api-tests met een nep-clamd).
 
+**Gebouwd (2 dec 2026).** `api/app/virusscan.py` (INSTREAM, fail-closed) met `tests/test_virusscan.py`; `clamavApp` in
+`main.bicep` als interne TCP-app (zonder eigen VNet kan TCP-ingress alleen binnen de omgeving, en meer hoeft niet), één
+replica die blijft staan (de mirror van ClamAV begrenst wie te vaak downloadt), het image met definities. De configuratie
+van clamd blijft die van het image: boven 25 MB weigert de api met `scan_te_groot`. De parameter `virusscan` staat in de
+keten van de proefvlaggen (`gen-deploy.py`, `acceptatievlaggen.py`, beide takken van `azure-infra.yml`, de guard in
+`poort.yml`, `tests/poort/test_virusscan_vlag.py`), en `opruimen` en de uitrolpoort kennen de app. Uitrollen: na de merge
+`azure-infra` → acceptatie → `wat-if`, dan `deploy` (met akkoord), en daarna een nameting met de EICAR-testtekst.
+
 ## 4c. TXT, MD en DOCX
 
 - Een document zonder pagina's krijgt **blokken**: een alinea of kop is één blok, met de vindplaats `doc:<id>:b<n>`. De

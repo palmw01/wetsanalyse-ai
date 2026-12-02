@@ -479,8 +479,11 @@ het block werkt. Wie de proef alsnog doet, heeft nodig:
   `ontvangen`; de verwerking loopt na het antwoord.
 - **`pg_trgm` nog niet**: de extensie moet op Azure Flexible Server via `azure.extensions` worden toegestaan (een
   bicep-migratie, zoals pgvector in fase 5). Fulltext met `dutch` en `simple` staat er wel.
-- **De virusscan** is er nog niet (K6): elk document draagt `virusscan: overgeslagen`. Daarom blijft de vlag tot fase 4
-  alleen op acceptatie, met testdocumenten.
+- **De virusscan** (K6, fase 4, stap 4b): clamd als interne container app `<appName>-clamav` (TCP 3310, één replica,
+  definities in het image en dagelijks bijgewerkt), achter de parameter `virusscan` (alleen acceptatie). De api scant
+  vóór de extractie met INSTREAM (`api/app/virusscan.py`) en is fail-closed: `schoon` gaat door; `gevonden`,
+  `te_groot` (boven 25 MB, de grens van clamd), `niet_bereikbaar` (ook een time-out) en `fout` weigeren het document.
+  Zonder scanner in de straat draagt een document `virusscan: overgeslagen`.
 - **De bewaartaak** loopt elk uur (`DOCUMENTEN_OPRUIM_INTERVAL`), niet dagelijks: idempotent, en een verlopen document
   is zo hoogstens een uur te laat weg. Ze weigert ook een verwerking die bleef hangen (een replica die stopte).
 - **De vervaldatum** schuift op bij elk gebruik (lezen, zoeken, koppelen, opnieuw uploaden) met de bewaartermijn die
