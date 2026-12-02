@@ -16,6 +16,7 @@ Markdown zien de graaf nooit zelf.
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 
 import httpx
 from bronmodel.taal import BRON_IRI
@@ -130,7 +131,7 @@ async def structuur_voor(bron_iris: list[str]) -> list[str]:
     return sorted({p["iri"] for r in await graaf_mod.plaatsen(iris) for p in r.get("pad") or [] if p.get("iri")} | set(iris))
 
 
-async def lees(bwb_ids: list[str], structuur_iris: list[str], bron_iris: list[str] = (), *, met_inkomend: bool = False) -> dict:
+async def lees(bwb_ids: list[str], structuur_iris: list[str], bron_iris: Sequence[str] = (), *, met_inkomend: bool = False) -> dict:
     """Per regeling de WTI-gegevens en de toestand; per structuurdeel of artikel de titel, inwerkingtreding en laatste wijziging;
     per bronnode de verwijzingen die eruit vertrekken, met de ankertekst letterlijk.
 

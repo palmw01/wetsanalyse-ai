@@ -194,11 +194,12 @@ class BegripInhoudDeel(BegripInhoud):
     """De velden die een wijziging raakt: wat ontbreekt, blijft zoals het was (Termijnen e2e, 20 nov 2026: een PATCH
     vroeg de hele inhoud, en wat een client wegliet viel weg). De werkplek stuurt alles en merkt geen verschil."""
 
-    naam: str | None = Field(default=None, min_length=1, max_length=200)
+    # Een bewuste verruiming van het veld van `BegripInhoud`: hier mag de naam ontbreken.
+    naam: str | None = Field(default=None, min_length=1, max_length=200)  # type: ignore[assignment]
 
     @field_validator("naam")
     @classmethod
-    def _naam(cls, v: str | None) -> str | None:
+    def _naam(cls, v: str | None) -> str | None:  # type: ignore[override]
         if v is not None and not v.strip():
             raise ValueError("naam is verplicht")
         return None if v is None else v.strip()

@@ -29,6 +29,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import re
+from collections.abc import Sequence
 from typing import Awaitable, Callable
 
 import httpx
@@ -86,7 +87,7 @@ def _hash(*delen: str) -> str:
     return hashlib.sha256("\x1f".join(delen).encode()).hexdigest()
 
 
-def onderzoek_id(manifest_id: str, bronnen: list[dict], begrippen: list[dict], ontbrekend: list[dict] = (),
+def onderzoek_id(manifest_id: str, bronnen: list[dict], begrippen: list[dict], ontbrekend: Sequence[dict] = (),
                  versie: str = VERSIE) -> str:
     """Zelfde rekenwijze als `Onderzoek.id` in de keten: inhoud, geen moment. Wat niet onderzocht is
     telt mee, want het komt in de prompt en de toetsen (`CONTEXT_NIET_ONDERZOCHT`)."""

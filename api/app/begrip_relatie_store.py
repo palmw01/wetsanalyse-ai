@@ -20,10 +20,11 @@ from __future__ import annotations
 import hashlib
 import json
 import uuid
+from typing import Any
 from datetime import date, timedelta
 
 from fastapi import HTTPException
-from sqlalchemy import insert, select, update
+from sqlalchemy import Row, insert, select, update
 
 from . import begrip_store, begrippen_run_store, db
 from .begrip_relatie_contracts import CombinerenGeneriek,  Combineren, NieuweBetekenis, RelatieInvoer
@@ -46,7 +47,7 @@ def _relatie(row, namen: dict[str, str]) -> dict:
             "beoordeling": row.beoordeling, "door": row.door, "op": db.aware(row.op).isoformat()}
 
 
-async def _begrippen(conn, werkgebied_id: str) -> dict[str, object]:
+async def _begrippen(conn, werkgebied_id: str) -> dict[str, Row[Any]]:
     b = db.begrippen
     return {r.id: r for r in (await conn.execute(select(b).where(begrip_store.in_werkgebied(werkgebied_id)))).all()}
 

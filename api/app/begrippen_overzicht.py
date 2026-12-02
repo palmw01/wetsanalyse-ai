@@ -93,7 +93,7 @@ async def _rijen(conn, ids: list[str] | None = None, werkgebied_id: str | None =
         r.c.van_begrip.in_(bids), r.c.type == "opvolging", r.c.verwijderd.is_(None)))).all()
     namen = {x.id: x.inhoud.get("naam", "") for x in (await conn.execute(select(b.c.id, b.c.inhoud).where(
         b.c.id.in_({o.naar_begrip for o in opvolgers})))).all()} if opvolgers else {}
-    door = {o.van_begrip: {"begrip_id": o.naar_begrip, "naam": namen.get(o.naar_begrip, "")} for o in opvolgers}
+    opvolger = {o.van_begrip: {"begrip_id": o.naar_begrip, "naam": namen.get(o.naar_begrip, "")} for o in opvolgers}
     # Een geaccordeerd begrip waarvan een dragende passage veranderde (de aandachtspunten van de kaart,
     # uit Postgres): Lex en het overzicht noemen het. Een nieuwe wettekst zonder herannotatie ziet alleen
     # `GET …/herbeoordelingen` (die vraagt de bronboom); dit is de lichte stand.
@@ -120,7 +120,7 @@ async def _rijen(conn, ids: list[str] | None = None, werkgebied_id: str | None =
              "alternatieve_termen": x.inhoud.get("alternatieve_termen") or [], "status": x.status,
              "revisie": x.revisie, "definitie": x.inhoud.get("definitie", ""),
              "definitie_herkomst": x.inhoud.get("definitie_herkomst"),
-             "vervangen_door": door.get(x.id), "aantal_dragend": dragend.get(x.id, 0),
+             "vervangen_door": opvolger.get(x.id), "aantal_dragend": dragend.get(x.id, 0),
              "herbeoordelen": herbeoordelen.get(x.id, 0) if x.status == "geaccordeerd" else 0,
              "geaccordeerd_op": db.aware(x.geaccordeerd_op).isoformat() if x.geaccordeerd_op else None,
              "gewijzigd": db.aware(x.gewijzigd).isoformat()} for x in rows]
