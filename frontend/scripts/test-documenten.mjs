@@ -205,11 +205,11 @@ try {
     // Een weigering van de api, met haar reden; een ander type gaat niet eens de deur uit.
     await page.locator("[data-bestandsveld]").setInputFiles([
       { name: "scan.pdf", mimeType: "application/pdf", buffer: PDF },
-      { name: "brief.docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", buffer: Buffer.from("x") },
+      { name: "brief.odt", mimeType: "application/vnd.oasis.opendocument.text", buffer: Buffer.from("x") },
     ]);
     await chip(page, "scan.pdf").getByText("Dit document heeft geen tekstlaag; scans kunnen nog niet.").waitFor();
-    await chip(page, "brief.docx").getByText("Alleen PDF-bestanden kunnen erbij.").waitFor();
-    assert.ok(!log.some((r) => r.includes("bestandsnaam=brief.docx")), "de toets vooraf houdt een ander type tegen");
+    await chip(page, "brief.odt").getByText("Alleen PDF-, tekst- en Markdown-bestanden kunnen erbij.").waitFor();
+    assert.ok(!log.some((r) => r.includes("bestandsnaam=brief.odt")), "de toets vooraf houdt een ander type tegen");
 
     // Slepen op het gesprek: de dropzone, en loslaten voegt toe.
     const overdracht = await page.evaluateHandle((bytes) => {

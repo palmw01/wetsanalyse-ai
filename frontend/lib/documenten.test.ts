@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { uploadType } from "./api";
+import { uploadType } from "./documenten";
 
 import {
   BEELD_UITLEG, beeldMelding, parseBeelden, paginasTekst, splitsAfgelezen, AFGELEZEN_VOORVOEGSEL,

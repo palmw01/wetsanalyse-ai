@@ -15,7 +15,7 @@ import {
 import {
   DOCUMENTEN_UIT, parseDocument, parseDocumentAudit, parseDocumentBeheer, parseDocumentInstellingen, parseDocumenten,
   parseDocumentStand, type DocumentAuditRegel, type DocumentBeheer, type DocumentBeleid, type DocumentInstellingen,
-  type DocumentStand, type EigenDocument,
+  type DocumentStand, type EigenDocument, uploadType,
 } from "./documenten";
 import { parseBronselectie, type BronselectieOverzicht } from "./bronselectie";
 import {
@@ -2182,13 +2182,6 @@ function eenDocument(x: unknown): EigenDocument {
 
 /** Het bestand als kale body (geen multipart): de BFF geeft het stromend door, de api beslist (413, 415, 409). Een dubbel
  *  geeft het bestaande document met `bestond`. */
-/** Het type van een upload: wat de browser weet, of bij een leeg type de extensie (een `.pdf` zonder type is een PDF;
- *  een `.md` komt vaak zonder type, en de api toetst de inhoud). */
-export function uploadType(bestand: { name: string; type: string }): string {
-  if (bestand.type) return bestand.type;
-  return /\.pdf$/i.test(bestand.name) ? "application/pdf" : "application/octet-stream";
-}
-
 export async function uploadDocument(bestand: File): Promise<EigenDocument> {
   const qs = new URLSearchParams({ bestandsnaam: bestand.name || "document.pdf" });
   return eenDocument(await json<unknown>(await fetch(`/api/documenten?${qs}`, {

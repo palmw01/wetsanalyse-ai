@@ -271,6 +271,13 @@ export function isTekstbestand(bestand: { name: string; type: string }): boolean
     && ["", "text/plain", "text/markdown", "text/x-markdown", "application/octet-stream"].includes(bestand.type);
 }
 
+/** Het type van een upload: wat de browser weet, of bij een leeg type de extensie (een `.pdf` zonder type is een PDF;
+ *  een `.md` komt vaak zonder type, en de api toetst de inhoud). */
+export function uploadType(bestand: { name: string; type: string }): string {
+  if (bestand.type) return bestand.type;
+  return /\.pdf$/i.test(bestand.name) ? "application/pdf" : "application/octet-stream";
+}
+
 /** De toets vooraf: alleen wat Lex leest en niet groter dan de grens. De api beslist; dit spaart alleen een vergeefse
  *  upload. Geeft de reden, of `null` als het bestand door mag. */
 export function toetsBestand(bestand: { name: string; type: string; size: number }, beleid: DocumentBeleid | null): string | null {
