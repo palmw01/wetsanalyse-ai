@@ -488,6 +488,9 @@ de quality gate, en `poort` wacht op `sonar`. Op een push naar master draait de 
 Lokaal hetzelfde rapport, vóór je pusht: `uv run scripts/kwaliteit.py` (dekking alleen als je die lokaal mat; zie de
 docstring van het script).
 
+**CodeQL** (`codeql.yml`) is een tweede, losse beveiligingsanalyse: taint-analyse met de suite `security-extended` op
+Python, TypeScript en de workflows zelf. Een rapport in de Security-tab en bij de PR, geen verplichte check.
+
 ### Infra
 
 **Infra blijft handmatig.** `azure-infra.yml` (bicep via `deploy/azure/gen-deploy.py`) kiest een

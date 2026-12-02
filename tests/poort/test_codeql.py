@@ -17,6 +17,11 @@ def test_drie_talen_zonder_build():
     talen = re.search(r"^\s*taal: \[(.*)\]\s*$", TEKST, re.M).group(1)
     assert {t.strip() for t in talen.split(",")} == {"python", "javascript-typescript", "actions"}
     assert "build-mode: none" in TEKST
+    assert "queries: security-extended" in TEKST, "de standaardsuite overlapt met SonarQube en vond niets"
+
+
+def test_een_push_breekt_de_wekelijkse_run_niet_af():
+    assert "group: codeql-${{ github.event_name }}-${{ github.ref }}" in TEKST
 
 
 def test_actions_op_een_commit():
