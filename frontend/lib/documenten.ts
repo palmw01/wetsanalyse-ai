@@ -58,6 +58,20 @@ export function paginasTekst(nummers: readonly number[]): string {
   return "p. " + (nummers.length === 1 ? String(nummers[0]) : `${nummers.slice(0, -1).join(", ")} en ${nummers[nummers.length - 1]}`);
 }
 
+/** Het signaal van graph-qa voor een waarde die Lex van een paginabeeld afleest (`grounding.AFGELEZEN`). */
+export const AFGELEZEN_VOORVOEGSEL = "afgelezen van het beeld van ";
+
+/** De signalen van de controle in tweeën: wat van een paginabeeld is afgelezen ("p. 2: 250000 euro") en de rest. */
+export function splitsAfgelezen(signalen: readonly string[]): { afgelezen: string[]; onbevestigd: string[] } {
+  const afgelezen: string[] = [];
+  const onbevestigd: string[] = [];
+  for (const s of signalen) {
+    if (s.startsWith(AFGELEZEN_VOORVOEGSEL)) afgelezen.push(s.slice(AFGELEZEN_VOORVOEGSEL.length));
+    else onbevestigd.push(s);
+  }
+  return { afgelezen, onbevestigd };
+}
+
 /** Wat de jurist over de afbeeldingen in een document moet weten, of null: Lex leest alleen de tekst. */
 export function beeldMelding(b: DocumentBeelden | null): string | null {
   if (!b?.met_beeld.length) return null;

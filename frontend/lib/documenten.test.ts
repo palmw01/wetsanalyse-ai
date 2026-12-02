@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  beeldMelding, parseBeelden, paginasTekst,
+  beeldMelding, parseBeelden, paginasTekst, splitsAfgelezen, AFGELEZEN_VOORVOEGSEL,
   BELEID_SLEUTELS, DOCUMENTEN_UIT, beleidWijziging, docVindplaats, docVindplaatsenIn, documentTitel, markeerDocumentVindplaatsen, plekInTekst, documentBestandUrl, documentPlek, faseToon, grootteTekst,
   isDocumentBron, isPdf, loopt, markeerDelen, parseDocVindplaats, parseDocument, parseDocumentAudit, parseDocumentBeheer,
   parseDocumentInstellingen, parseDocumentStand, parseDocumenten, passageInStukken, plekLabel, toetsBestand, uploadFoutTekst,
@@ -77,6 +77,17 @@ describe("afbeeldingen in een document", () => {
     expect(beeldMelding({ met_beeld: [3, 4], alleen_beeld: [] })).toMatch(/^Op p. 3 en 4 staan afbeeldingen\./);
     expect(beeldMelding({ met_beeld: [], alleen_beeld: [] })).toBeNull();
     expect(beeldMelding(null)).toBeNull();
+  });
+
+  it("het voorvoegsel is dat van graph-qa", async () => {
+    const { readFileSync } = await import("node:fs");
+    const bron = readFileSync(new URL("../../tools/graph-qa/agent/grounding.py", import.meta.url), "utf8");
+    expect(bron).toContain(`AFGELEZEN = "${AFGELEZEN_VOORVOEGSEL}p. {pagina}: {feit}"`);
+  });
+
+  it("houdt een waarde die van een paginabeeld is afgelezen apart", () => {
+    expect(splitsAfgelezen([`${AFGELEZEN_VOORVOEGSEL}p. 2: 250000 euro`, "artikel 9"]))
+      .toEqual({ afgelezen: ["p. 2: 250000 euro"], onbevestigd: ["artikel 9"] });
   });
 });
 

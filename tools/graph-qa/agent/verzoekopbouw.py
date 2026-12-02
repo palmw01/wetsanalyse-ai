@@ -85,9 +85,26 @@ def _delen(system: Any) -> tuple[str, str]:
     return "\n\n".join(delen[:-1]), delen[-1]
 
 
+#: Wat een beeld in het verzoek telt, in tekens: tot ±1.600 tokens (de langste zijde 1.568 px), vier tekens per token.
+#: De base64-tekst zelf zegt niets over de tokens (ADR-019 fase 6: een paginabeeld is ±200k tekens base64).
+BEELD_TEKENS = 1_600 * 4
+
+
+def _zonder_beelddata(deel: Any) -> Any:
+    """Het deel met elk base64-beeld vervangen door een tekst van `BEELD_TEKENS` tekens: zo telt een beeld naar zijn
+    tokens, niet naar zijn bytes."""
+    if isinstance(deel, list):
+        return [_zonder_beelddata(d) for d in deel]
+    if isinstance(deel, dict):
+        if deel.get("type") == "image" and isinstance(deel.get("source"), dict) and "data" in deel["source"]:
+            return {**deel, "source": {**deel["source"], "data": "x" * BEELD_TEKENS}}
+        return {k: _zonder_beelddata(v) for k, v in deel.items()}
+    return deel
+
+
 def _json(deel: Any) -> int:
-    """De ene maat van de samenstelling: de lengte van het deel als JSON."""
-    return len(json.dumps(deel, ensure_ascii=False))
+    """De ene maat van de samenstelling: de lengte van het deel als JSON (een beeld naar zijn tokens)."""
+    return len(json.dumps(_zonder_beelddata(deel), ensure_ascii=False))
 
 
 def _heeft_kop(m: dict[str, Any]) -> bool:
@@ -178,7 +195,7 @@ def samenstelling(system: Any, tools: list[dict[str, Any]], messages: list[dict[
 def _alles_overig(system: Any, tools: Any, messages: Any) -> dict[str, int]:
     """De terugval als het indelen niet lukt: alles is `overig`, en de som klopt nog."""
     try:
-        n = len(json.dumps([system, tools, messages], ensure_ascii=False, default=str))
+        n = len(json.dumps(_zonder_beelddata([system, tools, messages]), ensure_ascii=False, default=str))
     except (TypeError, ValueError):
         n = 0
     return {delen.OVERIG: n} if n else {}

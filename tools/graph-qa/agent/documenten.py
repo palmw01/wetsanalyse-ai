@@ -20,7 +20,7 @@ from typing import Any
 
 from bronmodel.extern import doc_delen, externe_verwijzingen
 
-from .tools.document_tools import BEELD, DOCUMENT_TOOL_NAMEN, HEEL_LEZEN_TOKENS, MAX_BIJLAGEN, beeld_regel
+from .tools.document_tools import BEELD, BEKIJKEN, DOCUMENT_TOOL_NAMEN, HEEL_LEZEN_TOKENS, MAX_BIJLAGEN, beeld_regel
 
 logger = logging.getLogger(__name__)
 
@@ -97,6 +97,75 @@ def beurtcontext_blok(bijlagen: list[dict[str, Any]] | None) -> str:
     if any(beeld_regel(d.get("beelden")) for d in bijlagen if d.get("status") == "klaar"):
         regels.append(BEELD)
     return "\n".join(regels)
+
+
+# --- het paginabeeld in het verzoek (ADR-019 fase 6) ------------------------------------------------------------------
+
+#: De soort van de verwijzing naar een paginabeeld in een bewaard bericht. Geen geldige vorm voor de API: vlak voor de
+#: modelronde wordt hij een beeld (deze beurt) of een tekstregel (een eerdere beurt), `met_paginabeelden`.
+BEELDVERWIJZING = "documentpagina"
+#: Wat er van een beeld uit een eerdere beurt in het verzoek staat: het beeld zelf kost per ronde tot ±1.600 tokens.
+EERDER_BEKEKEN = ("[Het beeld van {vindplaats} is in een eerdere beurt bekeken. Bekijk het opnieuw met bekijk_pagina als "
+                  "je het nodig hebt.]")
+
+
+def beeld_van_resultaat(tekst: str) -> tuple[str, int] | None:
+    """(document, pagina) uit een geslaagd resultaat van `bekijk_pagina`, of None."""
+    try:
+        data = json.loads(tekst)
+    except (ValueError, TypeError):
+        return None
+    beeld = data.get("beeld") if isinstance(data, dict) and data.get("status") == "ok" else None
+    if not isinstance(beeld, dict) or not isinstance(beeld.get("document"), str) or type(beeld.get("pagina")) is not int:
+        return None
+    return beeld["document"], beeld["pagina"]
+
+
+def met_beeldverwijzing(blok: dict[str, Any], naam: str) -> dict[str, Any]:
+    """Een `tool_result` van `bekijk_pagina` met de verwijzing naar het beeld erbij; elk ander blok blijft zoals het is.
+    Het beeld zelf komt nooit in de checkpoint: een PNG als base64 maakte elk gesprek honderden kilobytes zwaarder."""
+    tekst = blok.get("content")
+    if naam != BEKIJKEN or blok.get("is_error") or not isinstance(tekst, str) or not (b := beeld_van_resultaat(tekst)):
+        return blok
+    return {**blok, "content": [{"type": "text", "text": tekst},
+                                {"type": "image", "source": {"type": BEELDVERWIJZING, "document": b[0], "pagina": b[1]}}]}
+
+
+def met_paginabeelden(berichten: list[dict[str, Any]], begin: int, laad: Any) -> list[dict[str, Any]]:
+    """De verwijzingen naar een paginabeeld in het verzoek: vanaf `begin` (deze beurt) het beeld als base64 (`laad`:
+    (document, pagina) → PNG of None), daarvóór een tekstregel. Zonder verwijzing is het verzoek ongewijzigd."""
+    import base64
+
+    def blokken(c: Any, i: int) -> Any:
+        if not isinstance(c, list):
+            return c
+        uit = []
+        for blok in c:
+            if isinstance(blok, dict) and blok.get("type") == "tool_result" and isinstance(blok.get("content"), list):
+                blok = {**blok, "content": blokken(blok["content"], i)}
+            elif isinstance(blok, dict) and blok.get("type") == "image" \
+                    and (blok.get("source") or {}).get("type") == BEELDVERWIJZING:
+                bron = blok["source"]
+                vindplaats = f"doc:{bron.get('document')}:p{bron.get('pagina')}"
+                png = laad(str(bron.get("document")), int(bron.get("pagina") or 0)) if i >= begin else None
+                blok = ({"type": "image", "source": {"type": "base64", "media_type": "image/png",
+                                                     "data": base64.b64encode(png).decode("ascii")}} if png else
+                        {"type": "text", "text": EERDER_BEKEKEN.format(vindplaats=vindplaats) if i < begin else
+                         f"[Het beeld van {vindplaats} kon niet worden geladen. Zeg dat, en vul niet aan wat erin staat.]"})
+            uit.append(blok)
+        return uit
+
+    if not any(BEELDVERWIJZING in json.dumps(m.get("content"), ensure_ascii=False) for m in berichten
+               if isinstance(m, dict) and isinstance(m.get("content"), list)):
+        return berichten
+    return [{**m, "content": blokken(m.get("content"), i)} if isinstance(m, dict) else m for i, m in enumerate(berichten)]
+
+
+def bekeken_paginas(trace: Any) -> set[str]:
+    """De vindplaatsen `doc:<id>:p<n>` die deze beurt als beeld bekeek."""
+    from bronmodel.extern import doc_id as _doc_id
+
+    return {_doc_id(b[0], b[1]) for naam, tekst in trace or [] if naam == BEKIJKEN and (b := beeld_van_resultaat(tekst))}
 
 
 # --- de controle ---------------------------------------------------------------------------------------------------
@@ -252,6 +321,7 @@ def _heel_document(genoemd: str, op: list[str]) -> bool:
 
 
 def gelezen_pagina_ids(trace: Any) -> set[str]:
-    """De vindplaatsen (`doc:<id>:p<n>`) die de documenttools opleverden, en het document als geheel erbij."""
-    ids = set(pagina_teksten(trace))
+    """De vindplaatsen (`doc:<id>:p<n>`) die de documenttools opleverden, en het document als geheel erbij. Een pagina die
+    alleen als beeld bekeken is, telt ook: haar vindplaats is onderbouwd, haar tekst niet (ADR-019 fase 6)."""
+    ids = set(pagina_teksten(trace)) | bekeken_paginas(trace)
     return ids | {"doc:" + d[0] for k in ids if (d := doc_delen(k))}

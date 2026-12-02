@@ -44,6 +44,9 @@ BIJLAGE = {"id": DOC, "titel": "Beleidsnotitie uitstel", "bestandsnaam": "notiti
            "tokens_geschat": 60, "status": "klaar"}
 
 
+PNG = b"\x89PNG\r\n\x1a\nnep"
+
+
 class FakeDocumenten:
     """De `DocumentPort` zonder api: de bijlagen van één gesprek en hun pagina's."""
 
@@ -66,6 +69,10 @@ class FakeDocumenten:
                 "paginas": [{"nummer": n, "tekst": p[n], "teksthash": f"h{n}", "masker": [],
                              **self._beelden.get(n, {})}
                             for n in range(van, tot + 1) if n in p]}
+
+    def beeld(self, document_id: str, pagina: int) -> dict[str, Any]:
+        self.verzoeken.append(("beeld", (document_id, pagina)))
+        return {"status": "ok", "png": PNG + str(pagina).encode()}
 
     def zoek(self, vraag: str, documenten: list[str], limiet: int) -> dict[str, Any]:
         self.verzoeken.append(("zoek", (vraag, tuple(documenten), limiet)))
@@ -132,6 +139,22 @@ def test_de_adapter_leest_als_de_gebruiker_van_de_beurt() -> None:
     assert gezien[0].url.params["gesprek_id"] == "g1"
     assert gezien[1].url.params["van"] == "1" and gezien[1].url.params["tot"] == "1"
     assert gezien[2].url.params.get_list("document") == [DOC]
+
+
+def test_de_adapter_haalt_een_paginabeeld_als_png() -> None:
+    gezien: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        gezien.append(request.url.path)
+        if request.url.path.endswith("/paginas/2/beeld"):
+            return httpx.Response(200, content=PNG, headers={"content-type": "image/png"})
+        return httpx.Response(200, content=b"<html>", headers={"content-type": "text/html"})
+
+    api = _api(handler)
+    assert api.beeld(DOC, 2) == {"status": "ok", "png": PNG}
+    assert gezien == [f"/v1/documenten/{DOC}/paginas/2/beeld"]
+    # Iets anders dan een PNG is geen beeld: een storing, nooit een leeg resultaat.
+    assert api.beeld(DOC, 3)["reden"] == "documenten_api_onbereikbaar"
 
 
 @pytest.mark.parametrize(("status", "reden"), [(404, "document_bestaat_niet"), (409, "document_niet_klaar"),
@@ -511,6 +534,82 @@ def test_de_beurt_leest_het_document_en_noemt_de_pagina_als_bron() -> None:
     assert grounding["grounded"] is True
     uitvoer = [e for e in events if e["type"] == "tool_execution" and e.get("phase") == "end"]
     assert uitvoer[0]["actie"] == "document_lezen" and uitvoer[0]["status"] == "ok"
+
+
+BEELDEN = {"met_beeld": [1, 2], "alleen_beeld": [2]}
+
+
+def test_bekijk_pagina_alleen_bij_een_afbeelding_en_begrensd() -> None:
+    """ADR-019 fase 6 (besluit gebruiker 2 dec 2026: "tabel moet wel kunnen"): Lex bekijkt een pagina met een afbeelding
+    als beeld. Een pagina zonder afbeelding leest hij als tekst; per beurt hoogstens `MAX_BEELDEN_BEURT`."""
+    dt._beelden.clear()
+    port = FakeDocumenten(bijlagen=({**BIJLAGE, "beelden": {"met_beeld": [2], "alleen_beeld": [2]}},))
+    zonder = json.loads(dt.dispatch_document(dt.BEKIJKEN, {"document": DOC, "pagina": 1}, port))
+    assert zonder["reden"] == "geen_afbeelding" and "p. 2" in zonder["melding"]
+    assert json.loads(dt.dispatch_document(dt.BEKIJKEN, {"document": DOC, "pagina": 9}, port))["reden"] == "ongeldige_argumenten"
+    assert json.loads(dt.dispatch_document(dt.BEKIJKEN, {"document": VREEMD, "pagina": 1}, port))["status"] != "ok"
+    ok = json.loads(dt.dispatch_document(dt.BEKIJKEN, {"document": DOC, "pagina": 2}, port))
+    assert ok["status"] == "ok" and ok["beeld"] == {"document": DOC, "pagina": 2}
+    assert ok["resultaten"][0]["vindplaats"] == doc_id(DOC, 2) and dt.AFGELEZEN in ok["toelichting"]
+    assert dt.beeld_van(port, DOC, 2) == PNG + b"2" and port.verzoeken.count(("beeld", (DOC, 2))) == 1  # uit de cache
+    port.al_bekeken = dt.MAX_BEELDEN_BEURT
+    assert json.loads(dt.dispatch_document(dt.BEKIJKEN, {"document": DOC, "pagina": 2}, port))["reden"] == "beeldbudget_op"
+    # Onbekend (een document van vóór de telling): dan mag het.
+    onbekend = FakeDocumenten()
+    assert json.loads(dt.dispatch_document(dt.BEKIJKEN, {"document": DOC, "pagina": 1}, onbekend))["status"] == "ok"
+
+
+def test_het_beeld_staat_in_het_verzoek_van_de_beurt_niet_in_de_checkpoint(tmp_path) -> None:
+    """Het beeld gaat als base64 mee in de modelrondes van de beurt die het bekeek. Bewaard wordt alleen een verwijzing,
+    en een volgende beurt krijgt een tekstregel: een PNG maakte anders elk gesprek honderden kilobytes zwaarder."""
+    import base64
+
+    from agent.documenten import EERDER_BEKEKEN
+
+    dt._beelden.clear()
+    port = FakeDocumenten(bijlagen=({**BIJLAGE, "beelden": BEELDEN},))
+    antwoord = (f"Volgens het beeld van pagina 2 (doc:{DOC}:p2) mag de teamleider uitstel verlenen tot EUR 250.000. "
+                "Daarboven beslist de directeur.")
+    llm = FakeLLM([response([tool_block("t1", dt.BEKIJKEN, {"document": DOC, "pagina": 2})], "tool_use"),
+                   response([text_block(antwoord)], "end_turn")])
+    instellingen = make_settings(documenten=True, checkpoint_db_path=str(tmp_path / "cp.db"))
+    events = _run(answer_stream("Tot welk bedrag mag de teamleider uitstel verlenen?", "g-beeld", llm=llm,
+                                graph=FakeGraph(result=""), settings=instellingen, user_id="u1", documenten=port))
+    assert dt.BEKIJKEN in {t["name"] for t in llm.calls[0]["tools"]}
+    assert "bekijk_pagina" in llm.prompts[0] and "afbeeldingen op p. 1 en 2, p. 2 is alleen beeld" in llm.prompts[0]
+
+    def beelden(kwargs) -> list[dict]:
+        return [b for m in kwargs["messages"] for blok in (m["content"] if isinstance(m["content"], list) else [])
+                if isinstance(blok, dict) for b in ([blok] + (blok["content"] if isinstance(blok.get("content"), list) else []))
+                if isinstance(b, dict) and b.get("type") == "image"]
+
+    [beeld] = beelden(llm.calls[1])
+    assert beeld["source"] == {"type": "base64", "media_type": "image/png",
+                               "data": base64.b64encode(PNG + b"2").decode("ascii")}
+    grounding = next(e for e in events if e["type"] == "grounding")
+    assert grounding["onbevestigd"] == ["afgelezen van het beeld van p. 2: 250000 euro"]
+    assert grounding["niveau"] == "onbepaald" and grounding["grounded"] is True
+    assert len(llm.calls) == 2  # geen correctieronde: de vindplaats van een bekeken pagina is onderbouwd
+    assert not grounding.get("beweringen")
+    bronnen = next(e for e in events if e["type"] == "sources")["sources"]
+    assert [b["uri"] for b in bronnen] == [doc_id(DOC, 2)]
+    # De volgende beurt: geen beeld meer, wel de regel dat het eerder bekeken is.
+    llm._responses.append(response([text_block("Graag gedaan.")], "end_turn"))
+    _run(answer_stream("Dank je.", "g-beeld", llm=llm, graph=FakeGraph(result=""), settings=instellingen,
+                       user_id="u1", documenten=port))
+    assert not beelden(llm.calls[2])
+    # En in de checkpoint staat alleen de verwijzing, geen base64.
+    import sqlite3
+    assert b"iVBOR" not in b"".join(r[0] for r in sqlite3.connect(tmp_path / "cp.db").execute(
+        "SELECT checkpoint FROM checkpoints") if isinstance(r[0], bytes))
+    assert EERDER_BEKEKEN.format(vindplaats=doc_id(DOC, 2)) in json.dumps(llm.calls[2]["messages"], ensure_ascii=False)
+
+
+def test_een_beeld_telt_naar_zijn_tokens_in_de_contextweergave() -> None:
+    from agent.verzoekopbouw import BEELD_TEKENS, _json
+
+    groot = {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": "A" * 300_000}}
+    assert _json(groot) < BEELD_TEKENS + 200
 
 
 def test_met_een_bron_naast_de_wet_aan_gaat_een_eigen_document_niet_naar_het_sjabloon() -> None:

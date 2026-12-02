@@ -117,3 +117,7 @@ class DocumentPort(Protocol):
     def zoek(self, vraag: str, documenten: list[str], limiet: int) -> dict[str, Any]:
         """`{"status": "ok", "vraag": ..., "treffers": [{document_id, pagina, start, eind, tekst, vindplaats, …}]}`."""
         ...
+
+    def beeld(self, document_id: str, pagina: int) -> dict[str, Any]:
+        """`{"status": "ok", "png": bytes}`: het beeld van één pagina (ADR-019 fase 6)."""
+        ...

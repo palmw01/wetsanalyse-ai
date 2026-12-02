@@ -1605,6 +1605,10 @@ de vlag geven alle routes 404 en draait de bewaartaak niet, behalve `GET /v1/doc
   `ALLEEN_BEELD_DEKKING` beeld en buiten het masker minder dan `MAX_TEKENS_BIJ_BEELD` tekens). `null` = onbekend (een
   document van vóór `pypdfium2-2`). De pagina's-route geeft per pagina `beelden` en `alleen_beeld`. De scantoets
   verandert er niet door.
+- **Het paginabeeld** (`GET /v1/documenten/{id}/paginas/{n}/beeld`, ADR-019 fase 6): `paginabeeld` rendert één pagina
+  als PNG in een eigen proces (`documenten_extractie` met `beeld <pagina> <max_px>`, exitcode 2 bij een fout), de
+  langste zijde `MAX_BEELD_PX`. Per proces `MAX_BEELDCACHE` beelden op (document, pagina, sha256). Voor Lex om een
+  tabel of schema te lezen; nooit een vindplaats. In `agent_toegang` als lezen.
 - **Fulltext** (`zoek`): op Postgres `websearch_to_tsquery` in `dutch` en `simple` tegen `tsv` (GIN, alleen op Postgres
   via `ddl_if`), gerangschikt met `ts_rank_cd`; de tekst van een treffer is `substr` van de paginatekst. Op SQLite (de
   tests) telt `_zoek_python` de termen. Een treffer draagt `vindplaats` `doc:<id>:p<n>` met `start`/`eind`. `pg_trgm`

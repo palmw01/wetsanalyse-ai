@@ -6,8 +6,9 @@ ander is daar een 404 (`document_bestaat_niet`). Daarbovenop toetst de tool dat 
 (`bijlagen`, D4): een vreemd id gaat nooit naar de api. Net als `regel_read.RegelReadApi`: fouten zijn nooit lege
 resultaten, en het agent-token mag hier alleen lezen (`api/app/agent_toegang.py`).
 
-De drie routes: `GET /v1/documenten?gesprek_id=` (de bijlagen, met hun stand), `GET /v1/documenten/{id}/paginas` (de canonieke tekst per pagina, hoogstens 50 per verzoek) en `GET /v1/documenten/zoek`
-(fulltext, met de vindplaats `doc:<id>:p<n>` per treffer).
+De routes: `GET /v1/documenten?gesprek_id=` (de bijlagen, met hun stand), `GET /v1/documenten/{id}/paginas` (de canonieke tekst per pagina, hoogstens 50 per verzoek) en `GET /v1/documenten/zoek`
+(fulltext, met de vindplaats `doc:<id>:p<n>` per treffer), en `GET /v1/documenten/{id}/paginas/{n}/beeld` (het beeld
+van een pagina als PNG, voor `bekijk_pagina`).
 """
 from __future__ import annotations
 
@@ -34,11 +35,14 @@ class DocumentReadApi:
         self.user_id = user_id
         self.gesprek_id = gesprek_id
         self.al_gelezen = al_gelezen
+        self.al_bekeken = 0
         self.transport = transport
         self._bijlagen: dict[str, Any] | None = None
 
-    def _request(self, method: str, path: str, data: dict[str, Any], sleutel: str = "") -> dict[str, Any]:
-        """`sleutel`: zet het antwoord onder die sleutel (een lijst of een document met een eigen `status`)."""
+    def _request(self, method: str, path: str, data: dict[str, Any], sleutel: str = "", *,
+                 png: bool = False) -> dict[str, Any]:
+        """`sleutel`: zet het antwoord onder die sleutel (een lijst of een document met een eigen `status`). `png`: het
+        antwoord is een PNG (het paginabeeld), onder `png` als bytes."""
         if not self.settings.wetsanalyse_api_url or not self.settings.wetsanalyse_api_token:
             return {"status": "unavailable", "volledig": False, "reden": "documenten_api_niet_ingesteld"}
         if not self.user_id:
@@ -50,6 +54,11 @@ class DocumentReadApi:
                     headers={"Authorization": f"Bearer {self.settings.wetsanalyse_api_token}",
                              "X-User-Id": self.user_id}, params=data)
                 response.raise_for_status()
+                if png:
+                    if response.headers.get("content-type", "").split(";")[0] != "image/png" \
+                            or not response.content.startswith(b"\x89PNG"):
+                        raise ValueError("geen png")
+                    return {"status": "ok", "png": response.content}
                 result = response.json()
                 if sleutel:
                     return {"status": "ok", sleutel: result}
@@ -80,6 +89,11 @@ class DocumentReadApi:
 
     def paginas(self, document_id: str, van: int, tot: int) -> dict[str, Any]:
         return self._request("GET", "/documenten/" + quote(document_id, safe="") + "/paginas", {"van": van, "tot": tot})
+
+    def beeld(self, document_id: str, pagina: int) -> dict[str, Any]:
+        """Het beeld van één pagina als PNG (ADR-019 fase 6): `{"status": "ok", "png": bytes}`."""
+        return self._request("GET", "/documenten/" + quote(document_id, safe="") + "/paginas/" + str(int(pagina))
+                             + "/beeld", {}, png=True)
 
     def zoek(self, vraag: str, documenten: list[str], limiet: int) -> dict[str, Any]:
         return self._request("GET", "/documenten/zoek", {"q": vraag[:500], "document": documenten, "limiet": limiet})

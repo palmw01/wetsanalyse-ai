@@ -12,6 +12,10 @@ Bewust zonder imports uit `app`: alleen de standaardbibliotheek en `pypdfium2` (
 
 Het eerste argument is het maximum aantal pagina's: een document met meer wordt geweigerd vóór er tekst wordt gelezen.
 
+**Tweede stand: het beeld van één pagina** (`beeld <pagina> <max_px>`, ADR-019 fase 6): het script rendert die pagina met
+PDFium, de langste zijde hoogstens `max_px` pixels, en schrijft een PNG naar stdout (exitcode 0). Een fout is exitcode 2
+zonder uitvoer. Zo blijft ook het renderen van een onvertrouwde PDF buiten het proces van de api, met dezelfde grenzen.
+
 `beelden` zegt per pagina welke afbeeldingen erop staan (het vak als deel van de pagina, van linksboven, en de maat in
 pixels), zodat Lex weet dat er iets op de pagina staat wat de tekstlaag niet draagt. Een kleine afbeelding (een logo, een
 opsommingsteken) telt niet (`MIN_DEEL`, `MIN_PX`), en per pagina hoogstens `MAX_BEELDEN`. Een fout bij het lezen van de
@@ -130,6 +134,37 @@ def _titel(pdf) -> str | None:
     return titel[:MAX_TITEL] or None
 
 
+#: De langste zijde van een paginabeeld hoogstens (pixels): wat het model zonder verkleinen leest.
+MAX_BEELD_PX = 1568
+
+
+def beeld(data: bytes, pagina: int, max_px: int = MAX_BEELD_PX) -> bytes:
+    """Pagina `pagina` (1-geïndexeerd) als PNG, de langste zijde hoogstens `max_px`. ValueError bij een pagina die er niet
+    is of een versleutelde PDF."""
+    import io
+
+    import pypdfium2 as pdfium
+
+    pdf = pdfium.PdfDocument(data)
+    try:
+        if pdfium.raw.FPDF_GetSecurityHandlerRevision(pdf.raw) != -1:
+            raise ValueError("versleuteld")
+        if not 1 <= pagina <= len(pdf):
+            raise ValueError("pagina")
+        p = pdf[pagina - 1]
+        try:
+            breedte, hoogte = p.get_size()
+            schaal = max(0.1, min(4.0, max_px / max(breedte, hoogte, 1)))
+            bitmap = p.render(scale=schaal, draw_annots=False, may_draw_forms=False)
+            buf = io.BytesIO()
+            bitmap.to_pil().convert("RGB").save(buf, format="PNG", optimize=True)
+            return buf.getvalue()
+        finally:
+            p.close()
+    finally:
+        pdf.close()
+
+
 def _begrens() -> None:
     try:
         import resource
@@ -142,6 +177,13 @@ def _begrens() -> None:
 def main() -> int:
     _begrens()
     data = sys.stdin.buffer.read()
+    if len(sys.argv) > 1 and sys.argv[1] == "beeld":
+        try:
+            png = beeld(data, int(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else MAX_BEELD_PX)
+        except Exception:  # noqa: BLE001 – elke fout bij het renderen is "geen beeld"; de api toont geen stacktrace
+            return 2
+        sys.stdout.buffer.write(png)
+        return 0
     try:
         max_paginas = int(sys.argv[1]) if len(sys.argv) > 1 else None
     except ValueError:
