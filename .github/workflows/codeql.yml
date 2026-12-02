@@ -1,0 +1,74 @@
+# CodeQL: de codeanalyse van GitHub. Hij volgt invoer van buiten door de code naar een gevaarlijke plek (een query, een
+# bestandspad, een shell-commando, HTML) en meldt een route zonder filter: path injection, SSRF, XSS en dergelijke. Een
+# tweede mening naast SonarQube Cloud, met andere regels. Trivy kijkt naar wat we gebruiken, CodeQL naar wat we schrijven.
+#
+# Een rapport, geen poort: de meldingen staan in de Security-tab (Code scanning) en als annotaties bij de PR. `poort`
+# wacht hier niet op, en deze workflow is geen verplichte check. Daarom mag hij een paths-filter hebben; wie hem later
+# verplicht maakt, haalt dat filter weg (een verplichte check die niet draait, blijft op "expected" staan).
+#
+# Drie talen, zonder build (`build-mode: none`): Python, JavaScript/TypeScript en de GitHub Actions-workflows zelf. De
+# querysuite is `security-extended`: de standaardsuite overlapt grotendeels met SonarQube en vond bij de eerste run niets;
+# de uitgebreide suite voegt de minder zekere taint-routes toe, en dat is precies de tweede mening die we zoeken. De
+# wekelijkse run draait nieuwe regels van CodeQL ook over code die geen PR raakt.
+#
+# Buiten de analyse, zoals in sonar-project.properties: tests (ruis voor de beveiligingsregels) en de meetbestanden in
+# docs/architectuur/metingen/, die bewijs zijn en achteraf niet gewijzigd worden.
+name: codeql
+
+on:
+  pull_request:
+    branches: [master]
+    paths-ignore: ["**/*.md", "docs/**"]
+  push:
+    branches: [master]
+    paths-ignore: ["**/*.md", "docs/**"]
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+# Per gebeurtenis: een push naar master breekt de wekelijkse run (dezelfde ref) anders af.
+concurrency:
+  group: codeql-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  analyse:
+    name: codeql (${{ matrix.taal }})
+    # Een Dependabot-PR krijgt een token zonder schrijfrecht op de Security-tab, dus de upload zou falen. Na de merge
+    # analyseert de push naar master dezelfde code.
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        taal: [python, javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: CodeQL voorbereiden
+        uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        with:
+          languages: ${{ matrix.taal }}
+          build-mode: none
+          queries: security-extended
+          config: |
+            paths-ignore:
+              - docs/architectuur/metingen
+              - "**/tests/**"
+              - "**/*.test.ts"
+              - "**/*.test.tsx"
+              - frontend/scripts/test-*.mjs
+              - frontend/test
+              - "**/node_modules"
+      - name: CodeQL analyseren
+        uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        with:
+          category: /language:${{ matrix.taal }}

@@ -382,6 +382,7 @@ Details, inrichting en runbooks: **`deploy/azure/README.md`**.
 | `bouwwacht.yml` | elk kwartier | vergelijkt `:latest` per component met master en dispatcht bij achterstand de publish-workflow; mislukte alleen de `deploy`-job, dan draait hij die opnieuw. |
 | `ghcr-cleanup.yml` | na elke geslaagde publish, of handmatig (default dry-run) | bewaart per image de vijf nieuwste getagde builds; `latest`, `prd` en `prd-vorige` zijn uitgesloten. |
 | `geen-omgevingsgegevens.yml` | PR en push naar `master` | faalt op hostnamen, interne IP's en machinenamen in de repo. |
+| `codeql.yml` | PR en push naar `master` (zonder Markdown en `docs/`), wekelijks | CodeQL op Python, TypeScript en de workflows: invoer die zonder filter in een query, pad of commando belandt. Meldingen in de Security-tab en bij de PR; geen verplichte check. |
 | `dependabot-auto-merge.yml` | Dependabot-PR | zet auto-merge aan voor patch/minor en de groep `patch-and-minor`; majors wachten op een mens. |
 
 **Productie krijgt het geteste artefact, niet een herbouw.** Een herbouw van dezelfde broncode levert
@@ -489,6 +490,9 @@ de quality gate, en `poort` wacht op `sonar`. Op een push naar master draait de 
 Lokaal hetzelfde rapport, vóór je pusht: `uv run scripts/kwaliteit.py` (dekking alleen als je die lokaal mat; zie de
 docstring van het script). Typefouten lokaal: `cd api && uv run --with mypy==2.4.1 mypy` (idem in `tools/graph-qa`). Ze zijn
 alleen een rapport: Sonar leest ze niet, dus ze tellen niet in de quality gate (besluit 2 dec 2026).
+
+**CodeQL** (`codeql.yml`) is een tweede, losse beveiligingsanalyse: taint-analyse met de suite `security-extended` op
+Python, TypeScript en de workflows zelf. Een rapport in de Security-tab en bij de PR, geen verplichte check.
 
 ### Infra
 
