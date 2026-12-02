@@ -13,7 +13,7 @@ from bronmodel.connectors import CONNECTORS  # noqa: E402
 
 EXPECTED = {
     # Eigen documenten (ADR-019 fase 2): in de toollaag, aangeboden alleen met de proefvlag en een profiel dat ze noemt.
-    "lijst_documenten", "lees_document", "zoek_in_document",
+    "lijst_documenten", "lees_document", "zoek_in_document", "bekijk_pagina",
     "search_annotaties", "overzicht_annotaties", "get_annotatie", "get_annotatiedekking",
     "search_wetgeving", "semantic_search", "get_artikel", "get_lid", "get_bepaling", "list_regelingen",
     "get_regeling_info", "follow_verwijzingen", "verwijst_naar_deze", "referenced_by",

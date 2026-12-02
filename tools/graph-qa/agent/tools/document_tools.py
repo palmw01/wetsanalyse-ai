@@ -19,6 +19,7 @@ from typing import Any
 
 from bronmodel.extern import doc_delen, doc_id
 
+from .. import procestoestand
 from .annotatie_tools import _d, schema
 
 LIJST, LEZEN, ZOEKEN, BEKIJKEN = "lijst_documenten", "lees_document", "zoek_in_document", "bekijk_pagina"
@@ -290,6 +291,13 @@ def bekijk(args: dict[str, Any], port: Any) -> str:
 #: beurt opnieuw in het verzoek, en haalt ze dan niet steeds bij de api.
 MAX_BEELDCACHE = 16
 _beelden: dict[tuple[str, str, int], bytes] = {}
+
+
+def vergeet_beelden() -> None:
+    _beelden.clear()
+
+
+procestoestand.registreer(__name__, vergeet_beelden)
 
 
 def bewaar_beeld(gebruiker: str, document: str, pagina: int, png: bytes) -> None:
