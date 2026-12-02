@@ -75,7 +75,14 @@ def test_lijst_zoek_en_bekijk_kennen_blokken():
 
 def test_de_beurtcontext_noemt_blokken():
     blok = beurtcontext_blok(bijlagen_van({"status": "ok", "documenten": [BIJLAGE]}))
-    assert f"(doc:{MEMO}): 3 blokken, ±30 tokens; lees het helemaal" in blok
+    assert f"(doc:{MEMO}): Markdown, 3 blokken, ±30 tokens; lees het helemaal" in blok
+
+
+def test_de_beurtcontext_noemt_het_soort_bestand():
+    """Meting 4c op acceptatie (3 dec 2026): zonder het soort hield Lex een tekstbestand voor "het Word-document"."""
+    regels = beurtcontext_blok([{**BIJLAGE, "id": f"{MEMO[:-1]}{n}", "bestandsnaam": naam, "titel": f"doc {n}"}
+                                for n, naam in enumerate(["a.docx", "b.txt", "c.PDF", "d"])]).splitlines()
+    assert [r.split("): ", 1)[1].split(",", 1)[0] for r in regels if r.startswith("- ")] == ["Word", "tekst", "PDF", "3 blokken"]
 
 
 def test_een_citaat_uit_een_blok_is_gegrond_en_het_blok_is_een_bron():
