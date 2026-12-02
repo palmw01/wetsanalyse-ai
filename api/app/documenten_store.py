@@ -967,7 +967,7 @@ async def opschoning_klaar(opdracht_id: int, telling: dict[str, int]) -> dict[st
             await conn.execute(update(db.document_opschoning).where(o.id == opdracht_id).values(
                 klaar_op=db.utcnow(), telling=telling))
             await _audit(conn, "opgeschoond", AGENT, "systeem", document_id=rij["document_id"],
-                         gesprek_id=rij["gesprek_id"], **{k: int(v) for k, v in telling.items()})
+                         gesprek_id=rij["gesprek_id"], telling={k: int(v) for k, v in telling.items()})
         rij = (await conn.execute(select(db.document_opschoning).where(o.id == opdracht_id))).mappings().one()
     return {"id": rij["id"], "document_id": rij["document_id"], "gesprek_id": rij["gesprek_id"],
             "klaar_op": _tijd(rij["klaar_op"]), "telling": rij["telling"]}
