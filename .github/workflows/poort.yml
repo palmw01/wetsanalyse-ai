@@ -18,7 +18,8 @@
 #          ├─ graph-qa (2 shards) / api (3 shards), elk met een eigen PostgreSQL
 #          ├─ bwb-import
 #          └─ typecheck (api, graph-qa)   (mypy op de PR en de basis; rapport, `poort` wacht er niet op)
-#   frontend, graph-qa, api, typecheck ──► kwaliteit   (rapport: ruff, complexiteit, typefouten, testdekking)
+#   frontend, frontend-browser, graph-qa, api, typecheck ──► kwaliteit   (rapport: ruff, complexiteit, typefouten,
+#                                                          shellcheck, hadolint, knip, toegankelijkheid, testdekking)
 #   testjobs ──► sonar      (SonarQube Cloud: dekking, testresultaten, ruff, ESLint, Trivy; de gate telt mee)
 #   alles ──► poort               (de verplichte check: faalt als een benodigde job faalt)
 #
@@ -571,6 +572,15 @@ jobs:
         run: |
           mkdir -p "$GITHUB_WORKSPACE/dekking/frontend"
           npx --no-install eslint . -f json -o "$GITHUB_WORKSPACE/dekking/frontend/eslint.json" || true
+      # Ongebruikte bestanden, exports, types en pakketten (knip, `frontend/knip.json`) voor het kwaliteitsrapport. Een
+      # rapport, geen poort: de stap mag falen, en knip zelf geeft exitcode 1 als hij iets vindt.
+      - name: frontend – knip (rapport)
+        if: always()
+        continue-on-error: true
+        working-directory: frontend
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/dekking/frontend"
+          npx --no-install knip --reporter json > "$GITHUB_WORKSPACE/dekking/frontend/knip.json" || true
       - name: frontend – dekking bewaren
         if: always()
         continue-on-error: true
@@ -630,7 +640,11 @@ jobs:
           done
           # De dekking voor SonarQube (plan SonarQube G2): de preload omhult `chromium.launch` en meet per pagina de
           # V8-dekking, met de sourcemaps van `next dev`. Alleen voor de testscripts zelf, niet voor `next dev`.
-          BROWSERDEKKING=/tmp/browserdekking NODE_OPTIONS="--import $GITHUB_WORKSPACE/scripts/browserdekking.mjs"             node ../scripts/browsertests.mjs ${{ matrix.shard }}/4
+          # Daarnaast de toegankelijkheid van elk scherm als rapport (axe, `scripts/browsertoegankelijkheid.mjs`): bij het
+          # sluiten van elke pagina, naar `dekking/frontend-browser/axe/` voor het kwaliteitsrapport. Laat geen test falen.
+          BROWSERDEKKING=/tmp/browserdekking AXE_RAPPORT="$GITHUB_WORKSPACE/dekking/frontend-browser/axe" \
+            NODE_OPTIONS="--import $GITHUB_WORKSPACE/scripts/browserdekking.mjs --import $GITHUB_WORKSPACE/scripts/browsertoegankelijkheid.mjs" \
+            node ../scripts/browsertests.mjs ${{ matrix.shard }}/4
       - name: Next-log bij een fout
         if: failure()
         run: tail -n 200 /tmp/annotatie-next.log || true
@@ -859,7 +873,7 @@ jobs:
   # `fetch-depth: 2`: de checkout is de merge-commit van de PR, en zijn eerste ouder is de doelbranch.
   kwaliteit:
     name: kwaliteitsrapport
-    needs: [raakt, frontend, graph-qa, api, typecheck]
+    needs: [raakt, frontend, frontend-browser, graph-qa, api, typecheck]
     if: always() && needs.raakt.outputs.kruis == 'true'
     runs-on: ubuntu-latest
     steps:

@@ -145,6 +145,8 @@ def nepmeting(monkeypatch):
         return {"regels": 2, "gedekt": 1, "per_bestand": {"api/app/a.py": {"regels": {1, 2}, "ongedekt": {1}}}}
     monkeypatch.setattr(kwaliteit, "python_dekking", python_dekking)
     monkeypatch.setattr(kwaliteit, "frontend_dekking", lambda dekking: {"regels": 0, "gedekt": 0, "per_bestand": {}})
+    # shellcheck en hadolint draaien echte programma's; die hebben hun eigen tests (`test_kwaliteit_statisch.py`).
+    monkeypatch.setattr(kwaliteit, "statisch", lambda basis, gewijzigd: ({}, []))
 
 
 def test_meet_zonder_basis(nepmeting, monkeypatch):

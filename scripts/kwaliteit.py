@@ -10,7 +10,14 @@ Meet vier dingen en zet ze naast de basis (in de poort: de doelbranch van de PR)
 - **complexiteit**: de functies boven de grens van mccabe (`C901` uit dezelfde ruff-run, de grens uit `ruff.toml`);
 - **testdekking**: per onderdeel het totaal, en per gewijzigd bestand welke gewijzigde regels geen test raakt;
 - **typefouten** (mypy) van api en graph-qa: de job `typecheck` draait mypy op de PR en op de basis, met de omgeving van
-  het onderdeel (`dekking/<onderdeel>/mypy.txt` en `mypy-basis.txt`); dit script vergelijkt ze. Alleen met `--dekking`.
+  het onderdeel (`dekking/<onderdeel>/mypy.txt` en `mypy-basis.txt`); dit script vergelijkt ze. Alleen met `--dekking`;
+- **shellcheck** (shellscripts en de hooks) en **hadolint** (Dockerfiles), op de PR en op de basis; alleen als de tool er
+  is (in de poort wel, lokaal misschien niet: dan zegt het rapport dat);
+- **ongebruikte code in de frontend** (knip: bestanden, exports, types, pakketten), uit `dekking/frontend/knip.json`
+  van de job `frontend`. Alleen met `--dekking`;
+- **toegankelijkheid** (axe-core, WCAG 2.2 AA) van elk scherm waarmee een browserscenario eindigt, uit
+  `dekking/frontend-browser/axe/*.json` van de browserregressie (`scripts/browsertoegankelijkheid.mjs`). Alleen met
+  `--dekking`.
 
 Het rapport houdt niets tegen. Het is bedoeld om op te pakken: wat in deze wijziging **nieuw** is (een ruff-bevinding die
 er in de basis niet was, een nieuwe typefout, een gewijzigde regel zonder test) ruimt de auteur van de PR op, mens of agent. De bestaande
@@ -36,6 +43,7 @@ import argparse
 import json
 import posixpath
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -148,9 +156,9 @@ def ruff_bevindingen(map_: Path, config: Path) -> list[dict]:
     return bevindingen
 
 
-def ruff_in_basis(basis: str) -> list[dict] | None:
-    """Dezelfde ruff-run op de basis, in een tijdelijke worktree, met de regels van nu (anders telt een nieuwe regel als
-    nieuwe bevinding). None als de basis niet uit te checken is."""
+def in_basis(basis: str, meet) -> dict[str, list[dict] | None] | None:
+    """Metingen op de basis, in één tijdelijke worktree: `meet(map)` geeft per naam de bevindingen. None als de basis niet
+    uit te checken is."""
     with tempfile.TemporaryDirectory(prefix="kwaliteit-basis-") as tmp:
         doel = Path(tmp) / "basis"
         try:
@@ -158,11 +166,153 @@ def ruff_in_basis(basis: str) -> list[dict] | None:
         except subprocess.CalledProcessError:
             return None
         try:
-            # Een kopie in de basis zelf: de padpatronen in de config gelden vanaf de map waarin hij staat.
-            (doel / "ruff.toml").write_bytes(CONFIG.read_bytes())
-            return ruff_bevindingen(doel, doel / "ruff.toml")
+            return meet(doel)
         finally:
             subprocess.run(["git", "worktree", "remove", "--force", str(doel)], cwd=WORTEL, capture_output=True)
+
+
+def _ruff_in(doel: Path) -> list[dict]:
+    # Een kopie in de basis zelf: de padpatronen in de config gelden vanaf de map waarin hij staat. De regels van nu,
+    # anders telt een nieuwe regel als nieuwe bevinding.
+    (doel / "ruff.toml").write_bytes(CONFIG.read_bytes())
+    return ruff_bevindingen(doel, doel / "ruff.toml")
+
+
+def ruff_in_basis(basis: str) -> list[dict] | None:
+    """Dezelfde ruff-run op de basis. None als de basis niet uit te checken is."""
+    uit = in_basis(basis, lambda doel: {"ruff": _ruff_in(doel)})
+    return None if uit is None else uit["ruff"]
+
+
+# ── shellcheck en hadolint ──────────────────────────────────────────────────────────────────────────────────────────
+
+#: De versie van hadolint als hij als container draait (de poort); lokaal mag hij ook als programma op het pad staan.
+HADOLINT_IMAGE = "hadolint/hadolint:v2.12.0"
+
+
+def _bestanden(map_: Path, *patronen: str) -> list[str]:
+    return [b for b in _git("ls-files", "--", *patronen, cwd=map_).split() if (map_ / b).is_file()]
+
+
+def shellscripts(map_: Path) -> list[str]:
+    """De shellscripts: `*.sh` en de git-hooks (zonder extensie)."""
+    return _bestanden(map_, "*.sh", ".githooks/*")
+
+
+def lees_shellcheck(tekst: str) -> list[dict]:
+    """De uitvoer van `shellcheck -f json1`: `{"comments": [{file, line, code, level, message}, …]}`."""
+    data = json.loads(tekst or "{}")
+    return sorted(({"bestand": c["file"], "regel": c["line"], "code": f"SC{c['code']}", "niveau": c.get("level", ""),
+                    "melding": c["message"]} for c in data.get("comments", [])),
+                  key=lambda b: (b["bestand"], b["regel"], b["code"]))
+
+
+def shellcheck_bevindingen(map_: Path) -> list[dict] | None:
+    """shellcheck op de shellscripts van `map_`; None als shellcheck er niet is."""
+    if not shutil.which("shellcheck"):
+        return None
+    scripts = shellscripts(map_)
+    if not scripts:
+        return []
+    uit = subprocess.run(["shellcheck", "-f", "json1", "-x", *scripts], cwd=map_, capture_output=True, text=True)
+    return lees_shellcheck(uit.stdout)
+
+
+def lees_hadolint(tekst: str) -> list[dict]:
+    """De uitvoer van `hadolint -f json`: `[{file, line, code, level, message}, …]`."""
+    return sorted(({"bestand": b["file"].removeprefix("/w/"), "regel": b["line"], "code": b["code"],
+                    "niveau": b.get("level", ""), "melding": b["message"]} for b in json.loads(tekst or "[]")),
+                  key=lambda b: (b["bestand"], b["regel"], b["code"]))
+
+
+def hadolint_bevindingen(map_: Path) -> list[dict] | None:
+    """hadolint op de Dockerfiles van `map_`: als programma, of anders als container. None als geen van beide kan."""
+    dockerfiles = _bestanden(map_, "*Dockerfile*")
+    if not dockerfiles:
+        return []
+    if shutil.which("hadolint"):
+        opdracht = ["hadolint", "--no-fail", "-f", "json", *dockerfiles]
+    elif shutil.which("docker"):
+        opdracht = ["docker", "run", "--rm", "-v", f"{map_.resolve()}:/w:ro", "-w", "/w", HADOLINT_IMAGE,
+                    "hadolint", "--no-fail", "-f", "json", *dockerfiles]
+    else:
+        return None
+    uit = subprocess.run(opdracht, cwd=map_, capture_output=True, text=True)
+    if uit.returncode != 0 and not uit.stdout.strip():
+        return None
+    return lees_hadolint(uit.stdout)
+
+
+def statisch(basis: str, gewijzigd: dict[str, set[int]]) -> tuple[dict, list[str]]:
+    """shellcheck en hadolint op de PR en op de basis: per tool het totaal, wat nieuw is en wat in gewijzigde bestanden
+    staat. De tweede waarde zijn meldingen voor het rapport (een tool die er niet is)."""
+    tools = {"shellcheck": shellcheck_bevindingen, "hadolint": hadolint_bevindingen}
+    nu = {naam: meet(WORTEL) for naam, meet in tools.items()}
+    actief = {naam: meet for naam, meet in tools.items() if nu[naam] is not None}
+    oud = in_basis(basis, lambda doel: {naam: meet(doel) for naam, meet in actief.items()}) if actief else {}
+    uit, meldingen = {}, []
+    for naam, bevindingen in nu.items():
+        if bevindingen is None:
+            meldingen.append(f"{naam} niet beschikbaar: niet gemeten")
+            continue
+        vorig = (oud or {}).get(naam)
+        uit[naam] = {"totaal": len(bevindingen), "totaal_basis": None if vorig is None else len(vorig),
+                     "nieuw": [] if vorig is None else nieuwe_bevindingen(bevindingen, vorig, gewijzigd),
+                     "per_code": dict(Counter(b["code"] for b in bevindingen).most_common(10))}
+    return uit, meldingen
+
+
+# ── knip en axe (uit de artefacten van de frontendjobs) ───────────────────────────────────────────────────────────────
+
+#: De soorten van knip die het rapport telt, met hun naam in de tabel.
+KNIP_SOORTEN = {"files": "ongebruikte bestanden", "exports": "ongebruikte exports", "types": "ongebruikte types",
+                "dependencies": "ongebruikte pakketten", "devDependencies": "ongebruikte devpakketten",
+                "unlisted": "pakketten niet in package.json", "unresolved": "onvindbare imports",
+                "duplicates": "dubbele exports"}
+
+
+def lees_knip(tekst: str) -> list[dict]:
+    """De uitvoer van `knip --reporter json` als bevindingen (paden vanaf de projectroot)."""
+    uit = []
+    for issue in json.loads(tekst or "{}").get("issues", []):
+        bestand = f"frontend/{issue['file']}"
+        for soort in KNIP_SOORTEN:
+            for item in issue.get(soort) or []:
+                naam = item.get("name", "") if isinstance(item, dict) else str(item)
+                uit.append({"bestand": bestand, "regel": item.get("line", 1) if isinstance(item, dict) else 1,
+                            "code": soort, "melding": naam})
+    return sorted(uit, key=lambda b: (b["bestand"], b["regel"], b["code"]))
+
+
+def knip(dekking: Path, gewijzigd: dict[str, set[int]]) -> dict | None:
+    pad = dekking / "frontend" / "knip.json"
+    if not pad.is_file():
+        return None
+    bevindingen = lees_knip(pad.read_text(encoding="utf-8"))
+    return {"totaal": len(bevindingen), "per_soort": dict(Counter(b["code"] for b in bevindingen)),
+            "in_gewijzigde_bestanden": [b for b in bevindingen if b["bestand"] in gewijzigd]}
+
+
+def toegankelijkheid(dekking: Path) -> dict | None:
+    """De metingen van axe per browserscript: per regel op hoeveel schermen (pad) hij overtreden wordt, en hoe vaak."""
+    bestanden = sorted((dekking / "frontend-browser" / "axe").glob("*.json"))
+    if not bestanden:
+        return None
+    per_regel: dict[str, dict] = {}
+    schermen: set[str] = set()
+    for b in bestanden:
+        data = json.loads(b.read_text(encoding="utf-8"))
+        for pagina in data.get("paginas", []):
+            schermen.add(pagina["pad"])
+            for o in pagina["overtredingen"]:
+                r = per_regel.setdefault(o["regel"], {"regel": o["regel"], "impact": o.get("impact"),
+                                                     "uitleg": o.get("uitleg", ""), "schermen": set(), "plekken": 0})
+                r["schermen"].add(pagina["pad"])
+                r["plekken"] += o.get("plekken", 0)
+    regels = sorted(({**r, "schermen": sorted(r["schermen"])} for r in per_regel.values()),
+                    key=lambda r: (-len(r["schermen"]), r["regel"]))
+    return {"schermen": len(schermen), "regels": regels,
+            "schermen_met_overtreding": len({s for r in regels for s in r["schermen"]})}
 
 
 def nieuwe_bevindingen(nu: list[dict], basis: list[dict], gewijzigd: dict[str, set[int]]) -> list[dict]:
@@ -334,6 +484,10 @@ def meet(basis: str, dekking: Path | None) -> dict:
     }
 
     rapport["typecheck"] = typecheck(dekking, gewijzigd) if dekking is not None else {}
+    rapport["statisch"], meldingen = statisch(basis, gewijzigd)
+    rapport["meldingen"] += meldingen
+    rapport["knip"] = knip(dekking, gewijzigd) if dekking is not None else None
+    rapport["toegankelijkheid"] = toegankelijkheid(dekking) if dekking is not None else None
     rapport["dekking"] = {}
     for naam, map_ in PYTHON_DEKKING.items():
         try:
@@ -369,6 +523,41 @@ def _afkappen(regels: list[str]) -> list[str]:
     return regels
 
 
+def _rijen_statisch(rapport: dict) -> list[str]:
+    """De tabelrijen van shellcheck, hadolint, knip en axe."""
+    r = []
+    for naam, st in rapport.get("statisch", {}).items():
+        r.append(_rij(f"{naam}-bevindingen", st["totaal"], st["totaal_basis"]))
+        r.append(f"| nieuwe {naam}-bevindingen | {len(st['nieuw'])} | | |")
+    if rapport.get("knip"):
+        for soort, aantal in rapport["knip"]["per_soort"].items():
+            r.append(f"| {KNIP_SOORTEN[soort]} (knip) | {aantal} | | |")
+    if rapport.get("toegankelijkheid"):
+        tg = rapport["toegankelijkheid"]
+        r.append(f"| schermen met een WCAG-overtreding (axe) | {tg['schermen_met_overtreding']} van {tg['schermen']} | | |")
+    return r
+
+
+def _secties_statisch(rapport: dict) -> list[str]:
+    """Wat er nieuw is van shellcheck en hadolint, wat knip in gewijzigde bestanden vindt, en de regels van axe."""
+    r: list[str] = []
+    for naam, st in rapport.get("statisch", {}).items():
+        if st["nieuw"]:
+            r += [f"### Nieuw in deze wijziging ({naam})", ""]
+            r += _afkappen([f"- `{b['bestand']}:{b['regel']}` **{b['code']}** {b['melding']}" for b in st["nieuw"]]) + [""]
+
+    if rapport.get("knip") and rapport["knip"]["in_gewijzigde_bestanden"]:
+        r += ["### Ongebruikt in gewijzigde bestanden (knip)", ""]
+        r += _afkappen([f"- `{b['bestand']}:{b['regel']}` {KNIP_SOORTEN[b['code']]}: `{b['melding']}`"
+                        for b in rapport["knip"]["in_gewijzigde_bestanden"]]) + [""]
+
+    if rapport.get("toegankelijkheid") and rapport["toegankelijkheid"]["regels"]:
+        r += ["### Toegankelijkheid (axe, WCAG 2.2 AA)", "", "| regel | impact | schermen | plekken |", "|---|---|---:|---:|"]
+        r += _afkappen([f"| `{g['regel']}` {g['uitleg']} | {g['impact'] or '–'} | {len(g['schermen'])} | {g['plekken']} |"
+                        for g in rapport["toegankelijkheid"]["regels"]]) + [""]
+    return r
+
+
 def markdown(rapport: dict) -> str:
     r = ["## Kwaliteitsrapport", "",
          "Alleen een rapport: het houdt niets tegen. Ruim op wat in deze wijziging **nieuw** is; de rest is bestaande "
@@ -386,6 +575,7 @@ def markdown(rapport: dict) -> str:
     for naam, tc in rapport.get("typecheck", {}).items():
         r.append(_rij(f"typefouten {naam} (mypy)", tc["totaal"], tc["totaal_basis"]))
         r.append(f"| nieuwe typefouten {naam} | {len(tc['nieuw'])} | | |")
+    r += _rijen_statisch(rapport)
     for naam, d in rapport["dekking"].items():
         r.append(f"| testdekking {naam} | {d['procent']}% ({d['gedekt']}/{d['regels']} {d.get('eenheid', 'regels')}) | | |")
     niet_gemeten = [n for n in DEKKING_ONDERDELEN if n not in rapport["dekking"]]
@@ -401,6 +591,8 @@ def markdown(rapport: dict) -> str:
     if nieuw_type:
         r += ["### Nieuw in deze wijziging (mypy)", ""]
         r += _afkappen([f"- `{b['bestand']}:{b['regel']}` **{b['code']}** {b['melding']}" for b in nieuw_type]) + [""]
+
+    r += _secties_statisch(rapport)
 
     zonder_test = [w for d in rapport["dekking"].values() for w in d["gewijzigd_zonder_test"] if w["ongedekt"]]
     if zonder_test:
