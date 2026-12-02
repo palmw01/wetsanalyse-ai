@@ -7,6 +7,7 @@ afhankelijkheden van een onderdeel. Een aanroep die de parser niet herkent, valt
 from __future__ import annotations
 
 import ast
+import functools
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -120,9 +121,16 @@ def _fastapi(py: Path, *, voorvoegsel: str = "/v1") -> list[Route]:
     return routes
 
 
-def api_routes() -> list[Route]:
+@functools.cache
+def _api_routes() -> tuple[Route, ...]:
     app = WORTEL / "api" / "app"
-    return [r for py in [*app.glob("*.py"), *(app / "routers").glob("*.py")] for r in _fastapi(py)]
+    return tuple(r for py in [*app.glob("*.py"), *(app / "routers").glob("*.py")] for r in _fastapi(py))
+
+
+def api_routes() -> list[Route]:
+    """De routes van de api. Eén keer per proces gelezen: een test vraagt ze per aanroep van graph-qa op, en elke keer alle
+    bestanden parsen kostte `test_agent_toegang` ruim een minuut (de snelle pre-push-poort, 2 dec 2026)."""
+    return list(_api_routes())
 
 
 def agent_routes() -> list[Route]:
