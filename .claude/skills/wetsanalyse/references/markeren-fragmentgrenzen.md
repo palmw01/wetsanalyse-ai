@@ -1,6 +1,6 @@
 # Fragmentgrenzen en juridische functies
 
-Grondslag: [bronnen en beslisregister](bronnen.md) — M02, P04–P05, P10.
+Grondslag: [bronnen en beslisregister](bronnen.md) — M02, M07, M16, P04–P05, P10, P24.
 Projectregels versie 3.0. Gebruik met de [markeringslijst](markeringslijst.md), het
 [analyseprotocol](analyseprotocol.md) en de [klassenreferentie](jas-klassen-referentie.md).
 
@@ -142,6 +142,43 @@ minste a en b' kan een niet-uitputtende opsomming aangeven. 'En' kan ook eenvoud
 binnen één naamwoordgroep verbinden. Leg het logische bereik vast vóór classificatie.
 Nul/nihil is geen ontbrekende waarde. Controleer de functie voordat je het als parameter,
 uitkomst of beperking duidt. Onbekend mag niet stilzwijgend nul of onwaar worden.
+
+"Of" in een opsomming laat toe dat meer onderdelen tegelijk gelden; dat ze elkaar uitsluiten, zegt de wetgever met
+"hetzij" of "dan wel" (M07 Ar 3.12). Staat er geen "en" of "of" vóór het laatste onderdeel, dan is cumulatief of
+alternatief een open punt, tenzij de inhoud het beslist (M07 Ar 3.60 lid 1; M16 §3.2.3.4). "Slechts", "uitsluitend"
+en "alleen" maken een opsomming limitatief, "in ieder geval" en "ten minste" niet-limitatief (M07 Ar 3.60 lid 2). Bij
+een niet-limitatieve opsomming zegt de tekst niet wat er nog meer onder valt: hangt de analyse daarvan af, signaleer
+het dan als ontbrekend uitvoeringsbeleid.
+
+## Voorwaarden die je makkelijk mist
+
+Een voorwaarde staat niet altijd achter "indien" of "tenzij" (M16 §4.3):
+- in een omgekeerde zin zonder voegwoord: "Heeft de aangifte betrekking op een tijdvak, dan wordt zij gedaan …"
+  (art. 10 lid 2 Awr) werkt als "indien";
+- in een betrekkelijke bijzin: "ieder die is uitgenodigd tot het doen van aangifte";
+- in een voorzetselgroep: "bij ontvangst van de aangifte".
+
+**"Voor zover" is niet hetzelfde als "indien".** "Voor zover" betekent "in de mate dat" (M07 Ar 3.11). Bij een
+drempel geeft "indien" recht op het hele bedrag zodra de drempel is gehaald, "voor zover" alleen op het deel erboven.
+Leg die lezing vast in de afleidingsregel. De aanwijzing schrijft dit voor nieuwe regelgeving voor; in oudere tekst is
+het een interpretatiekeuze als de toelichting iets anders doet vermoeden.
+
+**Tijd of voorwaarde.** Een vuistregel (M16 §4.3): staat vast dat het moment komt ("na zonsondergang", "na het einde
+van het tijdvak"), dan is het een Tijdsaanduiding; is onzeker of het gebeurt, dan een Voorwaarde. Een termijn kan
+daarnaast als voorwaarde werken (M01 h.4 §4.2.2). De vuistregel helpt kiezen; hij beslist niet.
+
+## Gelijkstellingen en ficties
+
+"Wordt aangemerkt als", "wordt geacht", "wordt gerekend tot" en "wordt vermoed" laten een geval onder een begrip of
+groep vallen.
+- In een definitieartikel ("wordt verstaan onder", "wordt mede verstaan") is het een Brondefinitie (M01 h.4 §16).
+- In een gewoon artikel, waar de zin bepaalt dat een rechtssubject, rechtsobject of handeling tot een groep of begrip
+  hoort, markeer je haar als Afleidingsregel, soort specialisatie: het begrip is de uitvoer, de omschreven gevallen
+  zijn de invoer en de voorwaarden. Lokin noemt dit een classificatieregel (M16 §3.2.3.2, §4.3). De grens met de
+  brondefinitie is een projectkeuze (P24).
+- Zeg bij een fictie of tegenbewijs mogelijk is: dat bepaalt of de uitvoering een weerlegging moet kunnen verwerken.
+  "Wordt geacht" geeft een onweerlegbaar, "wordt vermoed" een weerlegbaar vermoeden (M07 Ar 3.10). Oudere wetgeving en
+  "wordt aangemerkt" volgen die afspraak niet altijd (M16 §3.2.3.4): dan is het een open punt.
 
 ## Dekking
 

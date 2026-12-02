@@ -98,7 +98,8 @@ Een materiële interpretatiekeuze leg je vast in de tabel Interpretaties, met:
 Er is geen vaste rangorde tussen deze interpretatiemethoden.
 
 Een open norm of beleidsruimte krijgt geen verzonnen exacte drempel. Ficties, rechtsvermoedens en bewijslast
-verdienen eigen aandacht waar ze voorkomen.
+verdienen eigen aandacht waar ze voorkomen: zeg of tegenbewijs mogelijk is (zie
+[fragmentgrenzen](markeren-fragmentgrenzen.md), *Gelijkstellingen en ficties*).
 
 ## 4. Markeren en classificeren
 

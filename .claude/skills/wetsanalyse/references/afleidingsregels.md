@@ -1,6 +1,6 @@
 # Afleidingsregels maken (deelactiviteit 3b)
 
-Grondslag: [bronnen en beslisregister](bronnen.md), P22, met M01, M02, M03 en M04. Het boek en de BRM-readers (M01–M03)
+Grondslag: [bronnen en beslisregister](bronnen.md), P22 en P24, met M01, M02, M03, M04, M07 en M16. Het boek en de BRM-readers (M01–M03)
 staan hier in eigen woorden. De lessen uit de eerste volledige proef (Termijnen, 19 nov 2026) staan in
 `docs/architectuur/plan-lessen-e2e-termijnen.md` §0.
 
@@ -16,6 +16,12 @@ buiten deze skill.
   - een **beslisregel** bepaalt of iets zo is, met ja of nee als uitkomst. Dat kan ook gaan over de vraag of een
     recht, plicht of bevoegdheid in een geval bestaat;
   - een **specialisatie** bepaalt of een rechtssubject of rechtsobject tot een bepaalde groep hoort.
+
+  Lokin noemt dezelfde drie de kwalificatie-, reken- en classificatieregel (M16 §3.2.3.2). Ze zijn te herkennen aan het
+  werkwoord dat een geval met een eigenschap verbindt: "is", "heeft", "is van toepassing" (kwalificeren), "verminderd
+  met", "vermeerderd met", "het gezamenlijke bedrag van" (rekenen), "wordt aangemerkt als", "wordt geacht", "wordt
+  gerekend tot" (classificeren; zie [fragmentgrenzen](markeren-fragmentgrenzen.md), *Gelijkstellingen en ficties*).
+  Een "voor zover" in een rekenregel betekent "in de mate dat" (M07 Ar 3.11).
 - Een regel heeft precies één **uitvoer**: het begrip dat hij afleidt. De begrippen waaruit hij afleidt, zijn de
   **invoer**. De bewerking verbindt de invoer met operatoren, en voorwaarden zeggen wanneer de regel geldt (M01 h.3
   stap 3b).
@@ -141,6 +147,13 @@ Leg elk open punt vast met:
 Interpretaties die nog niet in uitvoeringsbeleid staan, signaleer je (M01 stap 5). Denk aan de afronding van een
 bedrag, een vervaldag die op een dag valt die in de volgende maand niet bestaat, of het tijdvak waarin een drempel
 geldt. Kies niet stil.
+
+Zeg bij ontbrekend uitvoeringsbeleid welke vorm het nodig heeft, voor zover je dat kunt zien (M01 h.5 §5.5.3). Er zijn
+twee soorten: een **beleidsregel** in de zin van de Awb (art. 1:3 lid 4), vastgesteld en bekendgemaakt door het
+bestuursorgaan, en een **intern beleidsdocument** van de uitvoeringsorganisatie zonder die status. Een
+**werkinstructie** gaat vooral over de bedrijfsvoering en is geen uitvoeringsbeleid, al zit er soms een inhoudelijke
+keuze in. Een keuze die alleen in de documentatie of de code van een bestaand systeem staat, is nog geen vastgesteld
+beleid: signaleer haar ook. De vorm kiest het beleid, niet jij.
 
 Ook een interpretatiekeuze kun je signaleren. Je kiest dan een lezing, zodat de analyse verder kan, en zegt aan wie de
 keuze gaat. Het **beleid** legt haar vast in een beleidsregel. De **wetgever** past de wet aan, bijvoorbeeld als twee

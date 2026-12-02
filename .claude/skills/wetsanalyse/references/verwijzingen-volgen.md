@@ -1,6 +1,6 @@
 # Verwijzingen en brononderzoek
 
-Grondslag: [bronnen en beslisregister](bronnen.md) — M01, P03, P06, P11.
+Grondslag: [bronnen en beslisregister](bronnen.md) — M01, M07, M16, P03, P06, P11, P24.
 ## Volledig dossier
 
 Begin met de gekozen wetsversie en peildatum. Volg een verwijzing als zij nodig is voor
@@ -29,6 +29,18 @@ Ontbrekende of onbereikbare bronnen blijven open punten. Een niet gevonden sanct
 bewijst niet dat geen rechtsgevolg bestaat. Delegatie-invulling wordt gecontroleerd via
 grondslag én inhoud; metadata kan onvolledig zijn. Definities kunnen ook lokaal in lagere
 regelgeving staan: controleer hun expliciete bereik en verhouding tot de hogere regeling.
+
+## Impliciete verwijzingen
+
+Niet elke verwijzing staat in de tekst (M16 §3.2.3.4):
+- Een Awb-term (aanvraag, beschikking, belanghebbende, bestuursorgaan en de andere termen van Ar 2.47) heeft in een
+  bestuursrechtelijke regeling de betekenis uit de Awb (M07 Ar 2.47). Gebruikt een regeling "aanvraag", dan gelden
+  de Awb-regels over de aanvraag ook (art. 4:1 en 4:2 Awb). Volg ze als het werkgebied ervan afhangt.
+- "Tenzij bij wettelijk voorschrift anders is bepaald" is regelend recht: zoek of de bijzondere wet afwijkt.
+  "In afwijking van", "onverminderd" (M07 Ar 3.35) en "van (overeenkomstige) toepassing" (Ar 3.32) zeggen hoe twee
+  regels zich verhouden: lees de bepaling waarnaar verwezen wordt en leg vast welke onderdelen gelden.
+- Bijzonder gaat voor algemeen, later voor eerder, hoger voor lager. Een verhouding die alleen uit zo'n beginsel volgt,
+  leg je vast als interpretatie met haar grond, niet als citaat.
 
 ## Bronstatus en interpretatie
 

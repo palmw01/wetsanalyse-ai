@@ -342,3 +342,15 @@ def test_bij_een_voorwerp_gaan_de_handelingen_erboven_voor():
                                                                           "gebeurtenis": "belastingschuldige"})
     assert opties and opties[0]["gebeurtenis"] == "kwijtschelding"
     assert opties[0]["voorwerp"] == "belastingschuldige" and opties[0]["onder_voorwerp"] >= 2
+
+
+def test_een_regel_met_zoekvraag_false_is_geen_signaal_van_zoekvraag_b():
+    """`zoekvraag: false` (Lokin naast de skill, 1 dec 2026): 'Bij overschrijding van …' is een eis bij het annoteren,
+    maar geen reden om een bepaling bij een werkgebied te halen. De voorwaarde zonder voegwoord telt wel."""
+    from agent.zoekvragen import _jas_regels, zoekvraag_van
+
+    ids = {r.id for r in _jas_regels()}
+    assert "jas.voorwaarde.bij_handeling" not in ids and "jas.voorwaarde.inversie" in ids
+    assert zoekvraag_van("Bij overschrijding van de betalingstermijn is rente verschuldigd.")[1] != \
+        "jas.voorwaarde.bij_handeling"
+    assert zoekvraag_van("Heeft de aangifte betrekking op een tijdvak, dan wordt zij binnen een maand gedaan.")[0] == "b"

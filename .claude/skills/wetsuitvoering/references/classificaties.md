@@ -1,6 +1,6 @@
 # JRM-classificaties en het Juridisch Analyseschema
 
-Grondslag: [bronnen](bronnen.md) — J01 H1, H3, H4, H5, J02 §3.2.3, JP03, JP05.
+Grondslag: [bronnen](bronnen.md) — J01 H1, H3, H4, H5 en samenvatting, J02 §3.2.3 en §3.2.4, J03 h.4, JP03, JP05, JP09.
 
 Het JRM 2 ordent de classificaties anders dan het JAS. Deze tabel zegt hoe ze zich verhouden, en waar je ze in Lex
 vastlegt. De dertien JAS-klassen blijven het annotatiecontract (zie de skill wetsanalyse).
@@ -45,6 +45,21 @@ De twee bronnen verdelen de rechtsbetrekking niet hetzelfde. Zeg welke indeling 
 Het verlof van het JRM komt overeen met de vrijheid van het JAS. De immuniteit heeft in de werkversie geen eigen
 soort. Laat een immuniteit die de wetsanalyse onderbouwd heeft vastgesteld, daarom staan, en noteer in het scenario
 dat de werkversie haar niet kent (JP05).
+
+## Soorten rechtsfeiten: het JRM kent er een vijfde
+
+- **Het JAS** (het boek Wetsanalyse, h.4) kent vier soorten rechtsfeit: de rechtshandeling, de feitelijke handeling
+  met rechtsgevolg, de gebeurtenis met rechtsgevolg en het tijdsverloop met rechtsgevolg.
+- **De specificatie van BZK** (J01, samenvatting) meldt dat er een vijfde soort is ontdekt en nu bij het JRM hoort,
+  maar noemt haar niet.
+- **De werkversie van het JRM** (J02 §3.2.4) noemt er vijf. De soort die het JAS niet kent, is de **overtreding met
+  rechtsgevolg**: een handeling van een rechtssubject die een verplichting schendt, waarbij niet uitmaakt wat de
+  handelende beoogde (te hard rijden blijft een overtreding). De werkversie zegt dat deze soort uit redeneren volgt,
+  terwijl de andere vier in de analyse van wetgeving zijn aangetroffen.
+
+Noem in een scenario de soort van elk rechtsfeit, en zeg welke indeling je volgt. Een overtreding met rechtsgevolg
+blijft in de markering een Rechtsfeit (er komt geen label bij). Welke van de vier JAS-soorten de wetsanalyse eraan
+geeft, beslist de jurist daar; de koppeling tussen de twee indelingen is een eigen uitwerking, geen bron (JP09).
 
 ## Wat je níét doet
 

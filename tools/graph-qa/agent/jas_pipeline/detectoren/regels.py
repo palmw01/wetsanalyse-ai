@@ -11,6 +11,9 @@ Schema van een regel (zie `regels/*.yaml`):
     links:      optioneel; regex die direct vóór de kern moet eindigen ('$' wordt toegevoegd)
     rechts:     optioneel; regex die direct na de kern moet beginnen
     niet_binnen: maskers waarbinnen de regel niet vuurt (default: [verwijzing])
+    zoekvraag:  optioneel, default true; false houdt een voorwaarde- of tijdregel buiten de signalen van zoekvraag b
+                in de bronselectie (`agent/zoekvragen.py`): de regel vindt een eis in een bepaling, maar zegt niets
+                over de vraag of die bepaling bij een werkgebied hoort.
     alleen_bij: optioneel; regex die in de aanhef van de ouder (`BronTekst.context`) of in de eigen tekst moet staan,
                 anders vuurt de regel niet ('met uitzondering van' is alleen in een berekening een operator, en het
                 rekenwoord staat vaak in de aanhef). Een testgeval mag daarvoor een `context` meegeven.
@@ -89,6 +92,7 @@ class Regel:
     niet_woordsoort: tuple[str, ...] = ()
     alleen_na: re.Pattern | None = None     # de treffer telt alleen direct na deze tekst, die zelf buiten de span blijft
     alleen_bij: re.Pattern | None = None    # de regel vuurt alleen als dit in de aanhef of de eigen tekst staat
+    zoekvraag: bool = True                  # telt als signaal van zoekvraag b in de bronselectie
 
     @classmethod
     def van(cls, detector: str, d: dict[str, Any]) -> Regel:
@@ -111,7 +115,7 @@ class Regel:
                    comp(d["patroon"]), comp(d.get("links"), "$"), comp(d.get("rechts")),
                    tuple(d.get("niet_binnen", ["verwijzing"])), d.get("tests", {}),
                    d.get("bereik", "bron"), d.get("controle", ""), d["bewijs"], tuple(d.get("niet_woordsoort", ())),
-                   comp(d.get("alleen_na"), "$"), comp(d.get("alleen_bij")))
+                   comp(d.get("alleen_na"), "$"), comp(d.get("alleen_bij")), bool(d.get("zoekvraag", True)))
 
     def vind(self, tekst: str, analyse: Any = None) -> list[list[tuple[int, int]]]:
         """Per treffer de mogelijke grenzen: kern, links+kern, kern+rechts, links+kern+rechts."""

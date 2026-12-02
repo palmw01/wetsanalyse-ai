@@ -398,7 +398,7 @@
     dcterms:source "H2:71" ;
     skos:prefLabel "Gelijkstelling"@nl ;
     jas:code <urn:jas-ns:code:LEGAL_EQUATION> ;
-    jas:regelVersie 2 ;
+    jas:regelVersie 3 ;
     jas:wijstAan <urn:jas-ns:klasse:Afleidingsregel> .
 
 <urn:jas-ns:regel:jas.afleiding.specialisatie> a jas:Detectorregel ;
@@ -698,6 +698,13 @@
     jas:regelVersie 1 ;
     jas:wijstAan <urn:jas-ns:klasse:Tijdsaanduiding> .
 
+<urn:jas-ns:regel:jas.voorwaarde.bij_handeling> a jas:Detectorregel ;
+    dcterms:source "H2:64" ;
+    skos:prefLabel "Gebeurtenis als voorwaarde"@nl ;
+    jas:code <urn:jas-ns:code:CONDITIONAL_EVENT> ;
+    jas:regelVersie 1 ;
+    jas:wijstAan <urn:jas-ns:klasse:Voorwaarde> .
+
 <urn:jas-ns:regel:jas.voorwaarde.bijwoord> a jas:Detectorregel ;
     dcterms:source "H2:64" ;
     skos:prefLabel "Voorwaardelijk bijwoord"@nl ;
@@ -716,6 +723,13 @@
     dcterms:source "H2:62" ;
     skos:prefLabel "Minimum of maximum als eis"@nl ;
     jas:code <urn:jas-ns:code:CONDITION_BOUND> ;
+    jas:regelVersie 1 ;
+    jas:wijstAan <urn:jas-ns:klasse:Voorwaarde> .
+
+<urn:jas-ns:regel:jas.voorwaarde.inversie> a jas:Detectorregel ;
+    dcterms:source "H2:64" ;
+    skos:prefLabel "Voorwaarde zonder voegwoord"@nl ;
+    jas:code <urn:jas-ns:code:CONDITIONAL_INVERSION> ;
     jas:regelVersie 1 ;
     jas:wijstAan <urn:jas-ns:klasse:Voorwaarde> .
 
@@ -1458,10 +1472,20 @@
     skos:prefLabel "Voorwaardelijke bijzin"@nl ;
     jas:codeWaarde "CONDITIONAL_CLAUSE" .
 
+<urn:jas-ns:code:CONDITIONAL_EVENT> a jas:Detectiecode ;
+    skos:definition "'Bij ontvangst van …', 'bij het overlijden van …' aan het begin van de zin: de handeling of gebeurtenis waaronder de rest geldt."@nl ;
+    skos:prefLabel "Gebeurtenis als voorwaarde"@nl ;
+    jas:codeWaarde "CONDITIONAL_EVENT" .
+
 <urn:jas-ns:code:CONDITIONAL_FORMULA> a jas:Detectiecode ;
     skos:definition "'Met dien verstande dat', 'met uitzondering van': een vaste inleiding van een voorwaarde."@nl ;
     skos:prefLabel "Vaste voorwaardeformule"@nl ;
     jas:codeWaarde "CONDITIONAL_FORMULA" .
+
+<urn:jas-ns:code:CONDITIONAL_INVERSION> a jas:Detectiecode ;
+    skos:definition "Een zin die met het werkwoord begint ('Heeft de aangifte betrekking op een tijdvak, dan …') stelt een eis, net als 'indien'."@nl ;
+    skos:prefLabel "Voorwaarde zonder voegwoord"@nl ;
+    jas:codeWaarde "CONDITIONAL_INVERSION" .
 
 <urn:jas-ns:code:CONDITION_BOUND> a jas:Detectiecode ;
     skos:definition "'Ten minste op nihil gesteld': de begrenzing geldt alleen als het bedrag daaronder of daarboven ligt (M01 h.6, Zvw 43 lid 3)."@nl ;
@@ -1504,12 +1528,12 @@
     jas:codeWaarde "ENUMERATED_REQUIREMENT" .
 
 <urn:jas-ns:code:LEGAL_EQUATION> a jas:Detectiecode ;
-    skos:definition "De bepaling stelt het een met het ander gelijk: geldt als, wordt aangemerkt als."@nl ;
+    skos:definition "De bepaling stelt het een met het ander gelijk of rekent het ertoe: geldt als, wordt aangemerkt als, wordt (niet) gerekend tot."@nl ;
     skos:prefLabel "Gelijkstelling"@nl ;
     jas:codeWaarde "LEGAL_EQUATION" .
 
 <urn:jas-ns:code:LEGAL_FICTION> a jas:Detectiecode ;
-    skos:definition "'Wordt vermoed dat', 'wordt geacht': de wet leidt een feit af."@nl ;
+    skos:definition "'Wordt vermoed dat', 'wordt geacht': de wet leidt een feit af. 'Wordt geacht' laat geen tegenbewijs toe, 'wordt vermoed' wel (Aanwijzing 3.10); in oudere wetgeving is dat een vraag voor de jurist."@nl ;
     skos:prefLabel "Wettelijk vermoeden of fictie"@nl ;
     jas:codeWaarde "LEGAL_FICTION" .
 
@@ -1733,19 +1757,6 @@
     jas:uitdrukkingswijze "Te herkennen aan een zelfstandig naamwoord waarmee een persoon of andere entiteit wordt beschreven, of aan een persoonlijk voornaamwoord zoals ‘hij’, ‘zij’ en soms ook ‘het’. Maar ook een onbepaald of betrekkelijk voornaamwoord kan wijzen op een rechtssubject, bijvoorbeeld ‘iemand’, ‘een ieder’ of ‘degene’."@nl ;
     jas:volgorde 0 .
 
-<urn:jas-ns:klasse:Voorwaarde> a skos:Concept,
-        jas:Klasse ;
-    dcterms:source "omschrijving H2:62",
-        "uitdrukkingswijze H2:64",
-        "vraag H2:63" ;
-    skos:definition "Een voorwaarde is een conditie die beschrijft aan welke omstandigheid voldaan moet zijn voor het intreden van een rechtsgevolg. Een voorwaarde kan ook betrekking hebben op een rechtssubject of op een waarde die bij een rechtsobject of bij een afleidingsregel hoort. Een voorwaarde bevat vaste elementen, die in de logica operanden en operatoren worden genoemd. Operanden kunnen rechtssubjecten of rechtsobjecten, eigenschappen van rechtssubjecten of rechtsobjecten, berekeningen of waarden zijn. Een operator is de beschrijving van een vergelijking die in de voorwaarde voorkomt, zoals ‘groter dan’, ‘kleiner dan’ en ‘gelijk aan’."@nl ;
-    skos:inScheme <urn:jas-ns:schema:jas-1.0.10> ;
-    skos:prefLabel "Voorwaarde"@nl ;
-    skos:topConceptOf <urn:jas-ns:schema:jas-1.0.10> ;
-    jas:herkenningsvraag "Welke eisen worden gesteld aan een rechtssubject, een rechtsobject, een rechtsbetrekking of een rechtsfeit? Onder welke omstandigheden geldt een waarde bij een rechtsobject?"@nl ;
-    jas:uitdrukkingswijze "Te herkennen aan een voorwaardelijke bijzin, in de meeste gevallen ingeleid door een voegwoord zoals ‘indien’, ‘als’, ‘tenzij’, ‘mits’ of een combinatie van woorden, zoals ‘met dien verstande dat’ of ‘met uitzondering van’. Ook kan een voorwaarde afgeleid worden uit een bijwoord bij een werkwoord, zoals ‘schriftelijk’ of ‘elektronisch’. Voorwaarden kunnen enkelvoudig of samengesteld zijn: een samengestelde voorwaarde bestaat uit verschillende eisen die alle vervuld moeten zijn (cumulatief) of waarvan er één vervuld moet zijn (alternatief)."@nl ;
-    jas:volgorde 4 .
-
 <urn:jas-ns:klasse:Rechtsfeit> a skos:Concept,
         jas:Klasse ;
     dcterms:source "omschrijving H2:53",
@@ -1758,6 +1769,19 @@
     jas:herkenningsvraag "Wat is de gebeurtenis of handeling die, of het tijdsverloop dat gevolgen heeft voor de rechtsbetrekking?"@nl ;
     jas:uitdrukkingswijze "Te herkennen aan een actieve werkwoordsvorm, al dan niet in combinatie met een zelfstandig naamwoord, zoals ‘indienen van een bezwaarschrift’, ‘toekennen van een subsidie’, ‘horen van belanghebbende’ of ‘kenbaar maken van elektronische bereikbaarheid’."@nl ;
     jas:volgorde 3 .
+
+<urn:jas-ns:klasse:Voorwaarde> a skos:Concept,
+        jas:Klasse ;
+    dcterms:source "omschrijving H2:62",
+        "uitdrukkingswijze H2:64",
+        "vraag H2:63" ;
+    skos:definition "Een voorwaarde is een conditie die beschrijft aan welke omstandigheid voldaan moet zijn voor het intreden van een rechtsgevolg. Een voorwaarde kan ook betrekking hebben op een rechtssubject of op een waarde die bij een rechtsobject of bij een afleidingsregel hoort. Een voorwaarde bevat vaste elementen, die in de logica operanden en operatoren worden genoemd. Operanden kunnen rechtssubjecten of rechtsobjecten, eigenschappen van rechtssubjecten of rechtsobjecten, berekeningen of waarden zijn. Een operator is de beschrijving van een vergelijking die in de voorwaarde voorkomt, zoals ‘groter dan’, ‘kleiner dan’ en ‘gelijk aan’."@nl ;
+    skos:inScheme <urn:jas-ns:schema:jas-1.0.10> ;
+    skos:prefLabel "Voorwaarde"@nl ;
+    skos:topConceptOf <urn:jas-ns:schema:jas-1.0.10> ;
+    jas:herkenningsvraag "Welke eisen worden gesteld aan een rechtssubject, een rechtsobject, een rechtsbetrekking of een rechtsfeit? Onder welke omstandigheden geldt een waarde bij een rechtsobject?"@nl ;
+    jas:uitdrukkingswijze "Te herkennen aan een voorwaardelijke bijzin, in de meeste gevallen ingeleid door een voegwoord zoals ‘indien’, ‘als’, ‘tenzij’, ‘mits’ of een combinatie van woorden, zoals ‘met dien verstande dat’ of ‘met uitzondering van’. Ook kan een voorwaarde afgeleid worden uit een bijwoord bij een werkwoord, zoals ‘schriftelijk’ of ‘elektronisch’. Voorwaarden kunnen enkelvoudig of samengesteld zijn: een samengestelde voorwaarde bestaat uit verschillende eisen die alle vervuld moeten zijn (cumulatief) of waarvan er één vervuld moet zijn (alternatief)."@nl ;
+    jas:volgorde 4 .
 
 <urn:jas-ns:klasse:Operator> a skos:Concept,
         jas:Klasse ;
@@ -1841,5 +1865,5 @@
     dcterms:source "docs/wetsanalyse/wetsanalyse-rijk/H2-JAS.md" ;
     skos:prefLabel "Juridisch Analyseschema"@nl ;
     jas:jasVersie "1.0.10" ;
-    jas:vocabulaireVersie "96fea001fef2" .
+    jas:vocabulaireVersie "106598269ac5" .
 

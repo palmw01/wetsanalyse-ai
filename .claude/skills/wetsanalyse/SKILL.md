@@ -2,7 +2,7 @@
 name: wetsanalyse
 metadata:
   methode_versie: "3.0"
-  skill_versie: "4.0"
+  skill_versie: "4.1"
   lex_soort: "methode"
   lex_label: "Wetsanalyse: JAS"
   lex_herkomst: "Methode Wetsanalyse (Ausems, Bulles & Lokin) en het JAS (BZK); de bronnen staan in references/bronnen.md"
@@ -104,8 +104,9 @@ benoem haar als interpretatie met de bepaling waaruit zij volgt. Kun je haar nie
 Nooit als citaat, en nooit geraden.
 
 Wil je laten zien hoe de bepaling uitpakt voor één burger of bedrijf, met een juridisch scenario, aktes, toestanden
-en juridisch relevante feiten? Dat is een andere methode: gebruik de skill **wetsuitvoering**. Een wetsanalyse legt
-dat niet vast.
+en juridisch relevante feiten? Gebruik dan de skill **wetsuitvoering**. Het boek valideert de analyse ook met
+juridische scenario's (stap 4); in dit platform werk je die uit met de skill wetsuitvoering, en deze skill legt ze
+niet vast.
 
 ## D. Begrippen
 
@@ -173,7 +174,8 @@ hij woont"), met hetzelfde subtype (H2:116; M01 h.4 §13).
 ## Veelgemaakte fouten
 
 - Een los gezegde markeren ("is verplicht") in plaats van de hele normformulering met partij of object.
-- Een opsommingsonderdeel lezen zonder de aanhef, of "en"/"of" als juridische klasse behandelen.
+- Een opsommingsonderdeel lezen zonder de aanhef, of "en"/"of" als juridische klasse behandelen. "Of" sluit niet uit
+  dat meer onderdelen tegelijk gelden, en "voor zover" is niet "indien" (Aanwijzingen 3.11, 3.12).
 - Een uitzondering of ontkenning missen die verderop in het artikel of in een ander lid staat.
 - Een zoekresultaat of snippet behandelen als gelezen bron.
 - "De Staat" of "de inspecteur" invullen als partij die de tekst niet noemt, zonder de bepaling waaruit dat volgt. Of
@@ -188,8 +190,10 @@ hij woont"), met hetzelfde subtype (H2:116; M01 h.4 §13).
 
 ## Grenzen
 
-Deze skill dekt activiteit 1 tot en met 3b (begrippen en afleidingsregels in natuurlijke taal). Regels in RegelSpraak
-opstellen, gegevensmodellen en uitvoeringsbesluiten vallen erbuiten. Juridische scenario's met aktes, rechtsgevolgen als eigen
+Deze skill dekt activiteit 1 tot en met 3b (begrippen en afleidingsregels in natuurlijke taal). Het boek kent zes
+stappen; hoe die op de activiteiten aansluiten, staat in het [bronregister](references/bronnen.md#de-zes-stappen-van-het-boek).
+Stap 6, het kennismodel (feitmodel, regelmodel in RegelSpraak en procesmodel), valt erbuiten, net als
+uitvoeringsbesluiten. Juridische scenario's met aktes, rechtsgevolgen als eigen
 element en juridisch relevante feiten horen bij de skill wetsuitvoering (JRM), niet hier. Een antwoord van deze skill is nooit juridisch advies.
 
 Herkomst van de methode, licenties en projectkeuzes: [bronnen en beslisregister](references/bronnen.md). Het boek en

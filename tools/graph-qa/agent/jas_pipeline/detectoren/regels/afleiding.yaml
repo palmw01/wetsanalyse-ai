@@ -95,15 +95,21 @@
   bron: "H2:71"
   # 2: ook de gesplitste volgorde 'wordt als X (tevens) aangemerkt' en 'wordt X (mede) aangemerkt als' (ronde 3 annotatie-
   # iteraties, Uitvoeringsregeling Awir art. 5 lid 4: 'wordt als een omstandigheid … tevens aangemerkt de beëindiging …')
-  versie: 2
+  # 3: ook 'wordt (niet) gerekend tot' en 'tot … worden (niet) gerekend' (Lokin 2018 §3.2.3.2: een classificatieregel;
+  # Wet IB 2001 art. 3.120 lid 2); niet 'gerekend tot en met' of 'tot de dag' (een termijn, geen gelijkstelling)
+  versie: 3
   bereik: segment
   niet_binnen: []
-  patroon: '[\s\S]*?\b(?:geldt\s+als|gelden\s+als|wordt\s+aangemerkt\s+als|worden\s+aangemerkt\s+als|wordt\s+gelijkgesteld\s+met|worden\s+gelijkgesteld\s+met|wordt\s+beschouwd\s+als|worden\s+beschouwd\s+als|(?:wordt|worden)\s+als\s+[^.;:]{1,150}?\s+(?:(?:mede|tevens|ook|eveneens)\s+)?(?:aangemerkt|beschouwd)|(?:wordt|worden)\s+[^.;:]{1,150}?\s+(?:(?:mede|tevens|ook|eveneens)\s+)?(?:aangemerkt|beschouwd)\s+als)\b[\s\S]*'
+  patroon: '[\s\S]*?\b(?:geldt\s+als|gelden\s+als|wordt\s+aangemerkt\s+als|worden\s+aangemerkt\s+als|wordt\s+gelijkgesteld\s+met|worden\s+gelijkgesteld\s+met|wordt\s+beschouwd\s+als|worden\s+beschouwd\s+als|(?:wordt|worden)\s+als\s+[^.;:]{1,150}?\s+(?:(?:mede|tevens|ook|eveneens)\s+)?(?:aangemerkt|beschouwd)|(?:wordt|worden)\s+[^.;:]{1,150}?\s+(?:(?:mede|tevens|ook|eveneens)\s+)?(?:aangemerkt|beschouwd)\s+als|(?:wordt|worden)\s+(?:(?:niet|mede|tevens|ook|eveneens)\s+)?gerekend\s+tot(?!\s+(?:en\s+met|aan|op|de\s+dag|het\s+tijdstip|het\s+moment)\b)|(?<![\w-])tot(?!\s+(?:en\s+met|aan|op|de\s+dag|het\s+tijdstip|het\s+moment)\b)\s+[^.;:]{1,150}?\s+(?:wordt|worden)\s+(?:(?:niet|mede|tevens|ook|eveneens)\s+)?gerekend|(?:wordt|worden)\s+(?:niet\s+)?tot\s+[^.;:]{1,150}?\s+gerekend)\b[\s\S]*'
   tests:
     positief:
     - {tekst: "Als tijdstip van betaling geldt als dag de datum van ontvangst.", span: "Als tijdstip van betaling geldt als dag de datum van ontvangst."}
     - {tekst: "Indien een voorschot is verleend, wordt als een omstandigheid tevens aangemerkt de beëindiging van de verzekering.", span: "Indien een voorschot is verleend, wordt als een omstandigheid tevens aangemerkt de beëindiging van de verzekering."}
-    negatief: [{tekst: "De regel geldt voor iedereen.", span: "geldt voor iedereen"}]
+    - {tekst: "Tot de aftrekbare kosten van een eigen woning worden niet gerekend kosten van onderhoud.", span: "Tot de aftrekbare kosten van een eigen woning worden niet gerekend kosten van onderhoud."}
+    - {tekst: "Kosten van onderhoud worden gerekend tot de aftrekbare kosten.", span: "Kosten van onderhoud worden gerekend tot de aftrekbare kosten."}
+    negatief:
+    - {tekst: "De regel geldt voor iedereen.", span: "geldt voor iedereen"}
+    - {tekst: "De termijn wordt gerekend tot en met de laatste dag van de maand.", span: "wordt gerekend tot en met de laatste dag van de maand"}
     rand: [{tekst: "Een stiefkind wordt gelijkgesteld met een eigen kind.", span: "Een stiefkind wordt gelijkgesteld met een eigen kind."}]
     overlap: [{tekst: "Een pleegkind wordt aangemerkt als kind; een partner wordt beschouwd als gezinslid.", spans: ["Een pleegkind wordt aangemerkt als kind;", "een partner wordt beschouwd als gezinslid."]}]
 - id: jas.afleiding.verhouding
