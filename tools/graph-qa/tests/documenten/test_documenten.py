@@ -99,7 +99,7 @@ def test_de_vindplaats_van_een_document_volgt_de_vectoren(v: dict) -> None:
         assert vp is None
         return
     assert (vp.id, vp.brontype, vp.uri) == (v["id"], v["brontype"], "")
-    assert doc_delen(vp.id) == (v["document"], v["pagina"])
+    assert doc_delen(vp.id) == (v["document"], v["pagina"], v["eenheid"])
 
 
 def test_een_document_heeft_een_eigen_brontype_naast_de_wet() -> None:
@@ -107,6 +107,7 @@ def test_een_document_heeft_een_eigen_brontype_naast_de_wet() -> None:
 
     assert "document" in BRONTYPEN and BRONTYPEN[0] == "wettekst"
     assert doc_id(DOC, 3) == f"doc:{DOC}:p3" and doc_id(DOC) == f"doc:{DOC}"
+    assert doc_id(DOC, 4, "blok") == f"doc:{DOC}:b4" and doc_delen(f"doc:{DOC}:b4").eenheid == "blok"
     assert doc_delen("kst-36123-3") is None
 
 

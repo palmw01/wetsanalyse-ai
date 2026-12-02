@@ -6,7 +6,7 @@ past hem toe op de berichten en graph-qa op zijn checkpoints en events, zodat be
 
 - Een toolresultaat van de documenttools draagt per pagina de kop `[document <id> · p. <n>]`: de hele tekst wordt
   `VERWIJDERD`.
-- Een tekst die het document als vindplaats noemt (`doc:<id>` of `doc:<id>:p<n>`), zoals een antwoord van Lex: elke
+- Een tekst die het document als vindplaats noemt (`doc:<id>`, `doc:<id>:p<n>` of `doc:<id>:b<n>`), zoals een antwoord van Lex: elke
   alinea die over het document gaat wordt `PASSAGE_WEG` (besluit gebruiker 2 dec 2026: de hele alinea, want een
   parafrase rond een citaat draagt de inhoud ook). Een alinea zonder eigen vindplaats hoort bij de alinea ervoor; een
   alinea met een andere vindplaats (een ander document, een BWB-id, een jci of een artikel) niet meer.
@@ -35,7 +35,7 @@ _ANDERE_VINDPLAATS = re.compile(
 
 
 def _doc(document_id: str) -> re.Pattern[str]:
-    return re.compile(r"(?<![0-9A-Za-z:])doc:" + re.escape(document_id) + r"(?::p\d+)?(?![0-9A-Za-z_-])")
+    return re.compile(r"(?<![0-9A-Za-z:])doc:" + re.escape(document_id) + r"(?::[pb]\d+)?(?![0-9A-Za-z_-])")
 
 
 def kop(document_id: str) -> str:

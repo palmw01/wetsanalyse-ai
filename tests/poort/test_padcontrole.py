@@ -31,8 +31,12 @@ pc = _laad()
 
 
 def test_er_is_een_padcontrole_en_geen_kopie():
-    kopieen = [p for p in WORTEL.rglob("padcontrole.py")
-               if p != PADCONTROLE and not {".venv", "node_modules", ".git"} & set(p.parts)]
+    # Wat git bijhoudt (ook nog niet gecommit, niet genegeerd): een lokale worktree onder `.claude/worktrees` of een venv
+    # is geen kopie in de repo, en die doorzoeken kostte lokaal tientallen seconden.
+    bestanden = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "*padcontrole.py"],
+                               cwd=WORTEL, capture_output=True, text=True, check=True).stdout.split()
+    kopieen = [WORTEL / b for b in bestanden
+               if Path(b).name == "padcontrole.py" and (WORTEL / b).resolve() != PADCONTROLE.resolve()]
     assert not kopieen, f"kopie van de padcontrole: {[str(p.relative_to(WORTEL)) for p in kopieen]}"
     # Alleen de standaardbibliotheek: de losse scripts laden dit bestand zonder geïnstalleerd pakket.
     import ast

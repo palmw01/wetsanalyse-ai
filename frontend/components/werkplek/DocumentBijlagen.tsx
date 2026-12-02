@@ -13,7 +13,7 @@ import { StatusLabel } from "@/components/ui/Lijst";
 import { Melding } from "@/components/ui/Melding";
 import { Button } from "@/components/ui/Button";
 import { aantal } from "@/lib/aantal";
-import { FASE_LABEL, UPLOAD_MELDING, beeldMelding, faseToon, grootteTekst, loopt } from "@/lib/documenten";
+import { BESTANDSTYPEN, FASE_LABEL, UPLOAD_MELDING, beeldMelding, faseToon, grootteTekst, loopt } from "@/lib/documenten";
 import { useBijlagen, type Bijlage } from "@/lib/useBijlagen";
 
 /** Het vinkje bij het eerste gebruik (D8) blijft per browser bewaard. */
@@ -88,7 +88,7 @@ export function PaperclipKnop({ onBestanden, uit }: { onBestanden: (f: File[]) =
         className={`${icoonKnopKlasse("sm")} mb-0.5 border-transparent coarse:-my-1`}>
         <Paperclip className="h-4 w-4" />
       </button>
-      <input ref={veld} type="file" accept="application/pdf,.pdf" multiple hidden data-bestandsveld
+      <input ref={veld} type="file" accept={BESTANDSTYPEN} multiple hidden data-bestandsveld
         onChange={(e) => {
           const bestanden = Array.from(e.target.files ?? []);
           e.target.value = "";

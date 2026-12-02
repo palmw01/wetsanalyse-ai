@@ -1,4 +1,5 @@
-"""De tekstlaag van een geüploade PDF, per pagina (ADR-019 D6.4). Draait als **eigen proces**.
+"""De tekstlaag van een geüpload document: een PDF per pagina (ADR-019 D6.4), een tekstbestand in blokken (fase 4, 4c).
+Draait als **eigen proces**.
 
 Een PDF-parser op onvertrouwde invoer is aanvalsoppervlak. Daarom leest de api een upload nooit in zijn eigen proces:
 `documenten_store.verwerk` start dit bestand als script (`python -I <pad>`), geeft de bytes op stdin en leest één
@@ -21,6 +22,24 @@ pixels), zodat Lex weet dat er iets op de pagina staat wat de tekstlaag niet dra
 opsommingsteken) telt niet (`MIN_DEEL`, `MIN_PX`), en per pagina hoogstens `MAX_BEELDEN`. Een fout bij het lezen van de
 afbeeldingen maakt de pagina niet onleesbaar: dan staat er `null` (onbekend).
 
+**Derde stand: een document zonder pagina's** (`tekst <soort>`, ADR-019 fase 4, 4c): TXT of Markdown, in **blokken**.
+Het resultaat is `{"blokken": [{"tekst": "…", "soort": "kop" | "alinea" | "lijst" | "tabel" | "code"}, …], "titel": …}`
+of `{"fout": "geen_utf8" | "leeg" | "te_veel_tekst"}`. Een blok is wat de vindplaats `doc:<id>:b<n>` aanwijst:
+
+- TXT: een alinea tussen lege regels;
+- Markdown: een kop (zonder de `#`), een alinea, een lijstitem (zonder het opsommingsteken), een citaatblok (zonder
+  `>`), een codeblok (zonder de hekken) of een tabel (de cellen met ` | `, zonder de scheidingsregel). Binnen een blok
+  vallen de nadruk (`**`, `__`) en de backticks weg, en een link wordt "tekst (url)": wat in het venster staat, is wat Lex
+  leest en citeert (besluit gebruiker 2 dec 2026: Markdown als platte tekst).
+
+- DOCX (4c-2, python-docx): een alinea (een kop als de stijl een kop of titel is, een lijstitem bij een nummering of
+  lijststijl), en een tabel als één blok met per rij de cellen met ` | ` (een samengevoegde cel één keer). Vóór het lezen
+  toetst `zip_fout` de zip: het aantal delen, de uitgepakte grootte en de verhouding per deel (zipbom), het hoofddeel, en
+  geen `DOCTYPE` of `ENTITY` in een XML-deel (XXE; python-docx parseert bovendien met `resolve_entities=False`). Een
+  fout is `{"fout": "zipbom" | "geen_docx" | "onleesbaar"}`.
+
+De tekst van TXT en Markdown is UTF-8 (een BOM valt weg); alle tekst wordt genormaliseerd zoals een pagina.
+
 `titel` is het veld *Title* uit de metadata van de PDF, genormaliseerd zoals de tekst; of hij bruikbaar is, beslist de
 api (`documenten_store.metadata_titel`).
 
@@ -32,11 +51,14 @@ in de tekst blijven kloppen.
 from __future__ import annotations
 
 import json
+import re
 import sys
 import unicodedata
 
 #: Verandert de tekst die dit script oplevert, dan verandert deze versie; ze staat bij elk document.
 VERSIE = "pypdfium2-2"
+#: De versie van de bloklezer voor documenten zonder pagina's (4c); ze staat bij elk document.
+TEKSTVERSIE = "blokken-2"
 
 #: De grenzen van het proces zelf (alleen waar `resource` bestaat, dus niet op Windows).
 #: Ruim onder het geheugen van de api-container (1 GiB): een kind dat zijn grens haalt, mag de api niet meenemen.
@@ -53,6 +75,18 @@ MIN_DEEL = 0.01
 MIN_PX = 32
 #: Zoveel afbeeldingen per pagina hoogstens.
 MAX_BEELDEN = 50
+#: Zoveel blokken heeft een document zonder pagina's hoogstens.
+MAX_BLOKKEN = 20_000
+#: De soorten documenten zonder pagina's die dit script leest.
+TEKSTSOORTEN = ("txt", "md", "docx")
+#: De grenzen van een DOCX vóór het lezen (een zipbom: weinig bytes, veel uitgepakt): zoveel delen, zoveel uitgepakt
+#: samen, en een deel boven `ZIP_GROOT` mag niet meer dan `ZIP_VERHOUDING` keer zo groot uitpakken als het ingepakt is.
+ZIP_MAX_DELEN = 2_000
+ZIP_MAX_UITGEPAKT = 200 * 1024 * 1024
+ZIP_GROOT = 1024 * 1024
+ZIP_VERHOUDING = 100
+#: Het contenttype van het hoofddeel van een Word-document in `[Content_Types].xml`.
+DOCX_HOOFDDEEL = b"wordprocessingml.document.main+xml"
 
 
 def normaliseer(tekst: str) -> str:
@@ -165,6 +199,213 @@ def beeld(data: bytes, pagina: int, max_px: int = MAX_BEELD_PX) -> bytes:
         pdf.close()
 
 
+# --- documenten zonder pagina's (fase 4, 4c) ----------------------------------------------------------------------
+
+_KOP = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$")
+_LEGE_KOP = re.compile(r"^ {0,3}#{1,6}[ \t]*$")
+_LIJST = re.compile(r"^ {0,3}(?:[-*+]|\d{1,9}[.)])[ \t]+(.*)$")
+_HEK = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+_LIJN = re.compile(r"^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$")
+_TABELSCHEIDING = re.compile(r"^[ \t]*\|?[ \t]*:?-{3,}:?[ \t]*(?:\|[ \t]*:?-{3,}:?[ \t]*)*\|?[ \t]*$")
+_CITAAT = re.compile(r"^ {0,3}>[ \t]?(.*)$")
+_AFBEELDING = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
+_LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)(?:[ \t]+\"[^\"]*\")?\)")
+
+
+def _inline(regel: str) -> str:
+    """Een regel Markdown als platte tekst: nadruk en backticks weg, een link als "tekst (url)", een afbeelding als haar
+    alt-tekst. Verder ongewijzigd: een los sterretje kan een vermenigvuldiging zijn."""
+    regel = _AFBEELDING.sub(lambda m: m.group(1), regel)
+    regel = _LINK.sub(lambda m: m.group(1) if m.group(1) == m.group(2) else f"{m.group(1)} ({m.group(2)})", regel)
+    return regel.replace("**", "").replace("__", "").replace("`", "")
+
+
+def _blok(soort: str, regels: list[str]) -> dict | None:
+    tekst = "\n".join(r.rstrip() for r in regels).strip("\n")
+    return {"tekst": tekst, "soort": soort} if tekst.strip() else None
+
+
+def blokken_txt(tekst: str) -> list[dict]:
+    """De alinea's van een tekstbestand: tekst tussen lege regels."""
+    uit = [_blok("alinea", deel.split("\n")) for deel in re.split(r"\n[ \t]*\n", tekst)]
+    return [b for b in uit if b]
+
+
+def _cellen(regel: str) -> str:
+    regel = regel.strip()
+    regel = regel[1:] if regel.startswith("|") else regel
+    regel = regel[:-1] if regel.endswith("|") and not regel.endswith("\\|") else regel
+    return " | ".join(_inline(c.strip()) for c in regel.split("|"))
+
+
+class _MdLezer:
+    """Een eenvoudige lezer op regels, geen volledige CommonMark: wat hij niet herkent, is een alinea, en de tekst blijft
+    dan zoals ze in het bestand staat. Elke regel gaat naar de eerste vorm die past (`regel`)."""
+
+    def __init__(self) -> None:
+        self.uit: list[dict] = []
+        self.soort, self.regels, self.hek = "", [], ""
+
+    def sluit(self) -> None:
+        if self.regels and (b := _blok(self.soort, self.regels)):
+            # Een citaatblok is een alinea: de soort is voor de weergave, en een citaat in Markdown is gewoon tekst.
+            self.uit.append({**b, "soort": "alinea" if b["soort"] == "citaat" else b["soort"]})
+        self.soort, self.regels = "", []
+
+    def begin(self, soort: str, regels: list[str] | None = None) -> None:
+        """Een nieuw blok van `soort`, tenzij het lopende blok al die soort heeft en mag doorlopen."""
+        if self.soort != soort or soort in ("lijst", "kop"):
+            self.sluit()
+            self.soort = soort
+        self.regels.extend(regels or [])
+
+    def in_hek(self, regel: str) -> None:
+        if regel.strip().startswith(self.hek):
+            self.hek = ""
+            self.sluit()
+        else:
+            self.regels.append(regel)
+
+    def regel(self, regel: str) -> None:
+        if self.hek:
+            return self.in_hek(regel)
+        if m := _HEK.match(regel):
+            self.sluit()
+            self.hek, self.soort = m.group(1)[0] * 3, "code"
+        elif not regel.strip() or _LIJN.match(regel) or _LEGE_KOP.match(regel):
+            self.sluit()
+        elif m := _KOP.match(regel):
+            self.begin("kop", [_inline(m.group(2))])
+            self.sluit()
+        elif regel.lstrip().startswith("|"):
+            self.begin("tabel", [] if _TABELSCHEIDING.match(regel) else [_cellen(regel)])
+        elif m := _LIJST.match(regel):
+            self.begin("lijst", [_inline(m.group(1))])
+        elif m := _CITAAT.match(regel):
+            self.begin("citaat", [_inline(m.group(1))])
+        elif self.soort == "lijst":  # een vervolgregel van het lijstitem, ingesprongen of niet
+            self.regels.append(_inline(regel.strip()))
+        else:
+            self.begin("alinea", [_inline(regel)])
+        return None
+
+
+def blokken_md(tekst: str) -> list[dict]:
+    """De blokken van een Markdown-bestand (zie de moduletekst)."""
+    lezer = _MdLezer()
+    for regel in tekst.split("\n"):
+        lezer.regel(regel)
+    lezer.sluit()
+    return lezer.uit
+
+
+def zip_fout(data: bytes) -> str | None:
+    """De reden om een DOCX niet te openen, of None: een zipbom, geen Word-document, of XML met een DTD."""
+    import io
+    import zipfile
+
+    try:
+        archief = zipfile.ZipFile(io.BytesIO(data))
+        delen = archief.infolist()
+    except (zipfile.BadZipFile, ValueError, OSError):
+        return "geen_docx"
+    if len(delen) > ZIP_MAX_DELEN or sum(d.file_size for d in delen) > ZIP_MAX_UITGEPAKT:
+        return "zipbom"
+    if any(d.file_size > ZIP_GROOT and d.file_size > ZIP_VERHOUDING * max(d.compress_size, 1) for d in delen):
+        return "zipbom"
+    namen = {d.filename for d in delen}
+    if "word/document.xml" not in namen or "[Content_Types].xml" not in namen:
+        return "geen_docx"
+    try:
+        if DOCX_HOOFDDEEL not in archief.read("[Content_Types].xml"):
+            return "geen_docx"
+        for d in delen:
+            if d.filename.endswith((".xml", ".rels")) and re.search(rb"<!(DOCTYPE|ENTITY)", archief.read(d), re.I):
+                return "onleesbaar"
+    except (zipfile.BadZipFile, ValueError, OSError, RuntimeError):
+        return "onleesbaar"
+    return None
+
+
+_KOPSTIJL = re.compile(r"^(heading|kop|title|titel)\b", re.I)
+_LIJSTSTIJL = re.compile(r"^(list|lijst)", re.I)
+
+
+def _docx_alinea(alinea) -> dict | None:
+    tekst = normaliseer(alinea.text)
+    if not tekst.strip():
+        return None
+    stijl = (alinea.style.name if alinea.style is not None else "") or ""
+    eigen = alinea._p.pPr  # noqa: SLF001 – python-docx biedt de nummering niet als eigenschap
+    genummerd = eigen is not None and eigen.numPr is not None
+    soort = "kop" if _KOPSTIJL.match(stijl) else "lijst" if genummerd or _LIJSTSTIJL.match(stijl) else "alinea"
+    return {"tekst": tekst.strip("\n"), "soort": soort}
+
+
+def _docx_tabel(tabel) -> dict | None:
+    rijen = []
+    for rij in tabel.rows:
+        cellen: list[str] = []
+        vorige = None
+        for cel in rij.cells:
+            if cel._tc is vorige:  # noqa: SLF001 – een samengevoegde cel staat één keer in de rij
+                continue
+            vorige = cel._tc  # noqa: SLF001
+            cellen.append(" ".join(normaliseer(cel.text).split()))
+        if any(cellen):
+            rijen.append(" | ".join(cellen))
+    return {"tekst": "\n".join(rijen), "soort": "tabel"} if rijen else None
+
+
+def blokken_docx(data: bytes) -> tuple[list[dict], str | None]:
+    """De blokken van een DOCX in documentvolgorde (alinea's en tabellen), en de titel uit de eigenschappen."""
+    import io
+
+    import docx
+    from docx.table import Table
+    from docx.text.paragraph import Paragraph
+
+    document = docx.Document(io.BytesIO(data))
+    uit: list[dict] = []
+    for kind in document.element.body.iterchildren():
+        naam = kind.tag.rsplit("}", 1)[-1]
+        blok = (_docx_alinea(Paragraph(kind, document)) if naam == "p" else
+                _docx_tabel(Table(kind, document)) if naam == "tbl" else None)
+        if blok:
+            uit.append(blok)
+    titel = normaliseer(document.core_properties.title or "").strip() or None
+    return uit, titel
+
+
+def extraheer_tekst(data: bytes, soort: str) -> dict:
+    """De blokken van een tekstbestand of DOCX, of de reden waarom niet."""
+    if soort not in TEKSTSOORTEN:
+        return {"fout": "onleesbaar"}
+    if soort == "docx":
+        if fout := zip_fout(data):
+            return {"fout": fout}
+        blokken, titel = blokken_docx(data)
+        if not blokken:
+            return {"fout": "leeg"}
+        if len(blokken) > MAX_BLOKKEN or sum(len(b["tekst"]) for b in blokken) > MAX_TEKENS_TOTAAL:
+            return {"fout": "te_veel_tekst"}
+        return {"blokken": blokken, "titel": titel[:MAX_TITEL] if titel else None}
+    try:
+        tekst = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return {"fout": "geen_utf8"}
+    tekst = normaliseer(tekst)
+    if len(tekst) > MAX_TEKENS_TOTAAL:
+        return {"fout": "te_veel_tekst"}
+    blokken = blokken_md(tekst) if soort == "md" else blokken_txt(tekst)
+    if not blokken:
+        return {"fout": "leeg"}
+    if len(blokken) > MAX_BLOKKEN:
+        return {"fout": "te_veel_tekst"}
+    titel = next((b["tekst"] for b in blokken if b["soort"] == "kop"), None) if soort == "md" else None
+    return {"blokken": blokken, "titel": titel[:MAX_TITEL] if titel else None}
+
+
 def _begrens() -> None:
     try:
         import resource
@@ -183,6 +424,13 @@ def main() -> int:
         except Exception:  # noqa: BLE001 – elke fout bij het renderen is "geen beeld"; de api toont geen stacktrace
             return 2
         sys.stdout.buffer.write(png)
+        return 0
+    if len(sys.argv) > 2 and sys.argv[1] == "tekst":
+        try:
+            uit = extraheer_tekst(data, sys.argv[2])
+        except Exception:  # noqa: BLE001 – elke fout bij het lezen is "onleesbaar"; de api toont geen stacktrace
+            uit = {"fout": "onleesbaar"}
+        sys.stdout.write(json.dumps(uit, ensure_ascii=True))
         return 0
     try:
         max_paginas = int(sys.argv[1]) if len(sys.argv) > 1 else None

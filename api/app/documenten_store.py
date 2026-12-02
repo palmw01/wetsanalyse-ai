@@ -66,6 +66,18 @@ BELEID_MAX: dict[str, int] = {
 #: Een document dat meetelt (in de limieten, voor dubbel, in gebruik).
 ACTIEF = ("ontvangen", "controle", "verwerken", "klaar")
 MIMETYPE = "application/pdf"
+#: De soorten die Lex leest, op extensie: (soort, het mimetype dat het document draagt). Een PDF heeft pagina's; de rest
+#: blokken (ADR-019 fase 4, 4c).
+SOORTEN: dict[str, tuple[str, str]] = {
+    ".pdf": ("pdf", MIMETYPE), ".txt": ("txt", "text/plain"), ".md": ("md", "text/markdown"),
+    ".markdown": ("md", "text/markdown"),
+    ".docx": ("docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+}
+FORMATEN = sorted({m for _, m in SOORTEN.values()})
+#: Wat een browser voor een tekstbestand meestuurt: een `.md` komt vaak als `application/octet-stream` of zonder type.
+_TEKST_MIMETYPES = {"text/plain", "text/markdown", "text/x-markdown", "application/octet-stream", ""}
+_DOCX_MIMETYPES = {SOORTEN[".docx"][1], "application/octet-stream", "application/zip", ""}
+PAGINA, BLOK = "pagina", "blok"
 #: Een ruwe schatting voor *"±18k tokens als Lex het helemaal leest"* (D7): Nederlandse tekst, ±4 tekens per token.
 TEKENS_PER_TOKEN = 4
 #: Een chunk is hoogstens zoveel tekens (±400 tokens, D3), op een alinea- of regelgrens als dat kan.
@@ -97,6 +109,10 @@ WEIGERREDENEN = {
     "onderbroken": "De verwerking is onderbroken. Upload het document opnieuw.",
     "mislukt": "De verwerking is mislukt. Upload het document opnieuw.",
     "te_veel_tekst": "Dit document bevat meer tekst dan Lex in één document leest.",
+    "geen_utf8": "Dit tekstbestand is geen UTF-8. Sla het op als UTF-8 en upload het opnieuw.",
+    "leeg": "Dit bestand bevat geen tekst.",
+    "zipbom": "Dit Word-bestand pakt uit tot meer dan Lex veilig leest.",
+    "geen_docx": "Dit bestand is geen Word-document (.docx).",
     "malware": "In dit bestand is malware gevonden. Het is niet opgeslagen.",
     "scan_te_groot": "Dit bestand is te groot voor de virusscan. Upload een kleiner bestand.",
     "scan_onbereikbaar": "De virusscan was niet bereikbaar, dus het document is niet verwerkt. Probeer het later opnieuw.",
@@ -132,7 +148,7 @@ def _document(r, *, gesprekken: list[str] | None = None) -> dict[str, Any]:
         "geupload_op": _tijd(r["geupload_op"]), "bijgewerkt_op": _tijd(r["bijgewerkt_op"]),
         "laatst_gebruikt_op": _tijd(r["laatst_gebruikt_op"]), "verloopt_op": _tijd(r["verloopt_op"]),
         "verwijderd_op": _tijd(r["verwijderd_op"]), "verwijderd_door": r["verwijderd_door"] or None,
-        "beelden": r["beelden"],
+        "beelden": r["beelden"], "eenheid": r["eenheid"] or PAGINA,
     }
     if gesprekken is not None:
         uit["gesprekken"] = gesprekken
@@ -188,17 +204,41 @@ async def zet_beleid(waarden: dict[str, int], door: str) -> dict[str, int]:
 
 # --- de controle vóór het document er is -------------------------------------------------------------------------
 
+def soort_van(bestandsnaam: str) -> tuple[str, str] | None:
+    """(soort, mimetype) bij de extensie, of None."""
+    naam = bestandsnaam.lower()
+    return next((v for ext, v in SOORTEN.items() if naam.endswith(ext)), None)
+
+
 def soort_fout(bestandsnaam: str, mimetype: str, inhoud: bytes) -> str | None:
-    """Type op inhoud, niet op naam (D6.2): de magic bytes, de extensie en het mimetype moeten alle drie een PDF
-    zeggen. Fase 1 kent alleen PDF."""
+    """Type op inhoud, niet op naam (D6.2): extensie, mimetype en inhoud moeten hetzelfde zeggen. Een PDF: de magic
+    bytes en `application/pdf`. Een tekstbestand (4c): geldige UTF-8 zonder NUL, geen PDF of zip, en een mimetype dat
+    niet tegenspreekt (een browser stuurt bij `.md` vaak `application/octet-stream`)."""
     if not inhoud:
         return "Het bestand is leeg."
-    if not bestandsnaam.lower().endswith(".pdf"):
-        return "Lex leest nu alleen PDF-bestanden (.pdf)."
-    if mimetype != MIMETYPE:
-        return f"Het type {mimetype or '(geen)'} past niet bij een PDF."
-    if not inhoud.startswith(b"%PDF-"):
-        return "De inhoud van dit bestand is geen PDF."
+    soort = soort_van(bestandsnaam)
+    if soort is None:
+        return "Lex leest PDF-, Word-, tekst- en Markdown-bestanden (.pdf, .docx, .txt, .md)."
+    if soort[0] == "docx":
+        if mimetype not in _DOCX_MIMETYPES:
+            return f"Het type {mimetype} past niet bij een Word-document."
+        if not inhoud.startswith(b"PK\x03\x04"):
+            return "De inhoud van dit bestand is geen Word-document (.docx)."
+        return None
+    if soort[0] == "pdf":
+        if mimetype != MIMETYPE:
+            return f"Het type {mimetype or '(geen)'} past niet bij een PDF."
+        if not inhoud.startswith(b"%PDF-"):
+            return "De inhoud van dit bestand is geen PDF."
+        return None
+    if mimetype not in _TEKST_MIMETYPES:
+        return f"Het type {mimetype} past niet bij een tekstbestand."
+    if inhoud.startswith((b"%PDF-", b"PK\x03\x04")) or b"\x00" in inhoud:
+        return "De inhoud van dit bestand is geen tekst."
+    try:
+        inhoud.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return "Dit tekstbestand is geen UTF-8. Sla het op als UTF-8 en upload het opnieuw."
     return None
 
 
@@ -217,7 +257,8 @@ def _titel(bestandsnaam: str, titel: str | None) -> str:
     if titel and titel.strip():
         return titel.strip()[:300]
     naam = bestandsnaam.rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
-    return (naam[:-4] if naam.lower().endswith(".pdf") else naam)[:300] or "Document"
+    ext = next((e for e in SOORTEN if naam.lower().endswith(e)), "")
+    return (naam[:-len(ext)] if ext else naam)[:300] or "Document"
 
 
 #: Titels die een programma invult als er geen is, of die alleen de bron noemen.
@@ -280,8 +321,10 @@ async def ontvang(eigenaar: str, bestandsnaam: str, mimetype: str, inhoud: bytes
                 doc_id = str(uuid.uuid4())
                 await conn.execute(insert(db.documenten).values(
                     id=doc_id, scope="gebruiker", eigenaar=eigenaar,
-                    titel=_titel(bestandsnaam, titel), bestandsnaam=bestandsnaam[:255], mimetype=mimetype,
+                    titel=_titel(bestandsnaam, titel), bestandsnaam=bestandsnaam[:255],
+                    mimetype=(soort_van(bestandsnaam) or ("", mimetype))[1],
                     grootte=len(inhoud), sha256=sha, paginas=0, tokens_geschat=0, status="ontvangen",
+                    eenheid=PAGINA if (soort_van(bestandsnaam) or ("pdf",))[0] == "pdf" else BLOK,
                     weigerreden="", extractor_versie="", virusscan="", geupload_op=nu, bijgewerkt_op=nu,
                     laatst_gebruikt_op=nu, verloopt_op=nu + timedelta(days=regels["bewaardagen"])))
                 await conn.execute(insert(db.document_bestanden).values(document_id=doc_id, inhoud=inhoud))
@@ -306,11 +349,15 @@ async def ontvang(eigenaar: str, bestandsnaam: str, mimetype: str, inhoud: bytes
 
 # --- de verwerking ------------------------------------------------------------------------------------------------
 
-def _extraheer_in_proces(inhoud: bytes, timeout_s: float, max_paginas: int | None = None) -> dict[str, Any]:
+def _extraheer_in_proces(inhoud: bytes, timeout_s: float, max_paginas: int | None = None,
+                         soort: str = "pdf") -> dict[str, Any]:
     """Start `documenten_extractie` als eigen proces (`-I`: geen omgeving, geen scriptmap op het pad) en lees één
     JSON-object. Een time-out of een kapot proces is een weigering, nooit een exceptie naar boven. Met `max_paginas`
-    weigert het proces een te groot document vóór het tekst leest."""
-    opdracht = [sys.executable, "-I", str(_SCRIPT), *([str(int(max_paginas))] if max_paginas is not None else [])]
+    weigert het proces een te grote PDF vóór het tekst leest; een andere `soort` leest het in blokken (stand `tekst`)."""
+    if soort != "pdf":
+        opdracht = [sys.executable, "-I", str(_SCRIPT), "tekst", soort]
+    else:
+        opdracht = [sys.executable, "-I", str(_SCRIPT), *([str(int(max_paginas))] if max_paginas is not None else [])]
     try:
         uit = subprocess.run(  # noqa: S603 – vaste opdracht: deze interpreter met ons eigen script
             opdracht, input=inhoud, capture_output=True, timeout=timeout_s, check=False)
@@ -348,6 +395,8 @@ async def paginabeeld(document_id: str, eigenaar: str, nummer: int, timeout_s: f
     async with db.get_engine().begin() as conn:
         rij = await _eigen(conn, document_id, eigenaar)
         _klaar(rij)
+        if (rij["eenheid"] or PAGINA) != PAGINA:
+            raise _fout(404, "Dit document heeft geen pagina's.")
         if not 1 <= nummer <= rij["paginas"]:
             raise _fout(404, "Deze pagina heeft het document niet.")
         await _gebruikt(conn, [document_id], (await _beleid_in(conn))["bewaardagen"])
@@ -383,6 +432,17 @@ def beoordeel(resultaat: dict[str, Any], max_paginas: int) -> str | None:
     # Een PDF zonder tekstlaag (D6.2): geen OCR in v1. Een paar lege pagina's (een schutblad) mag.
     if met_tekst == 0 or met_tekst * 2 < len(paginas):
         return "scan"
+    return None
+
+
+def beoordeel_blokken(resultaat: dict[str, Any]) -> str | None:
+    """De reden om een tekstbestand te weigeren, of None (4c)."""
+    if resultaat.get("fout"):
+        return resultaat["fout"] if resultaat["fout"] in WEIGERREDENEN else "onleesbaar"
+    blokken = resultaat.get("blokken")
+    if not isinstance(blokken, list) or not blokken or not all(
+            isinstance(b, dict) and isinstance(b.get("tekst"), str) and isinstance(b.get("soort"), str) for b in blokken):
+        return "onleesbaar"
     return None
 
 
@@ -548,12 +608,14 @@ def beeldstand(paginas: list[str], maskers: list[list[list[int]]], beelden: list
 
 
 async def _leg_vast(document_id: str, paginas: list[str], titel: str | None = None,
-                    beelden: list[Any] | None = None) -> bool:
+                    beelden: list[Any] | None = None, soorten: list[str] | None = None) -> bool:
     """De pagina's, de zoekeenheden en de stand `klaar`. Een titel uit de metadata vervangt alleen een titel die uit
     de bestandsnaam kwam; een titel die de gebruiker bij de upload gaf, blijft. `beelden` is per pagina de lijst
-    afbeeldingen uit de extractie (of None: onbekend)."""
-    maskers = masker(paginas)
+    afbeeldingen uit de extractie (of None: onbekend). Met `soorten` zijn het blokken (4c): zonder masker en zonder
+    afbeeldingen, elk met zijn soort."""
+    maskers = masker(paginas) if soorten is None else [[] for _ in paginas]
     per_pagina = beelden if isinstance(beelden, list) and len(beelden) == len(paginas) else [None] * len(paginas)
+    per_soort = soorten if soorten is not None else [None] * len(paginas)
     async with db.get_engine().begin() as conn:
         rij = (await conn.execute(select(db.documenten.c.status, db.documenten.c.titel, db.documenten.c.bestandsnaam)
                                   .where(db.documenten.c.id == document_id).with_for_update())).first()
@@ -562,7 +624,8 @@ async def _leg_vast(document_id: str, paginas: list[str], titel: str | None = No
         nieuwe_titel = {"titel": titel} if titel and rij.titel == _titel(rij.bestandsnaam, None) else {}
         await conn.execute(insert(db.document_paginas), [
             {"document_id": document_id, "nummer": i, "tekst": tekst, "teksthash": tekst_hash(tekst),
-             "masker": maskers[i - 1], "beelden": per_pagina[i - 1]} for i, tekst in enumerate(paginas, 1)])
+             "masker": maskers[i - 1], "beelden": per_pagina[i - 1], "soort": per_soort[i - 1]}
+            for i, tekst in enumerate(paginas, 1)])
         rijen = [{"document_id": document_id, "pagina": i, "start": s, "eind": e, "kop": None}
                  for i, tekst in enumerate(paginas, 1) for s, e in chunks(tekst, maskers[i - 1])]
         if rijen:
@@ -571,7 +634,8 @@ async def _leg_vast(document_id: str, paginas: list[str], titel: str | None = No
         tekens = sum(len(p) for p in paginas)
         eigenaar = (await conn.execute(update(db.documenten).where(db.documenten.c.id == document_id).values(
             status="klaar", paginas=len(paginas), tokens_geschat=-(-tekens // TEKENS_PER_TOKEN),
-            extractor_versie=extractie.VERSIE, bijgewerkt_op=db.utcnow(), beelden=beeldstand(paginas, maskers, beelden),
+            extractor_versie=extractie.VERSIE if soorten is None else extractie.TEKSTVERSIE, bijgewerkt_op=db.utcnow(),
+            beelden=beeldstand(paginas, maskers, beelden) if soorten is None else None,
             **nieuwe_titel).returning(db.documenten.c.eigenaar))).scalar()
         await _audit(conn, "verwerkt", "systeem", "systeem", document_id=document_id, eigenaar=eigenaar,
                      paginas=len(paginas), chunks=len(rijen), extractor_versie=extractie.VERSIE)
@@ -585,6 +649,8 @@ async def verwerk(document_id: str, timeout_s: float = 120.0) -> None:
         async with db.get_engine().connect() as conn:
             inhoud = (await conn.execute(select(db.document_bestanden.c.inhoud).where(
                 db.document_bestanden.c.document_id == document_id))).scalar()
+            bestandsnaam = (await conn.execute(select(db.documenten.c.bestandsnaam).where(
+                db.documenten.c.id == document_id))).scalar()
             regels = await _beleid_in(conn)
         if inhoud is None:
             return
@@ -601,6 +667,19 @@ async def verwerk(document_id: str, timeout_s: float = 120.0) -> None:
             await weiger(document_id, SCANREDEN[uitslag.stand])
             return
         if not await _naar(document_id, "controle", "verwerken"):
+            return
+        soort = (soort_van(bestandsnaam or "") or ("pdf",))[0]
+        if soort != "pdf":
+            resultaat = await asyncio.to_thread(_extraheer_in_proces, bytes(inhoud), timeout_s, None, soort)
+            reden = beoordeel_blokken(resultaat)
+            if reden:
+                await weiger(document_id, reden)
+                return
+            blokken = resultaat["blokken"]
+            if await _leg_vast(document_id, [b["tekst"] for b in blokken], metadata_titel(resultaat.get("titel")),
+                               soorten=[b["soort"] for b in blokken]):
+                logger.info("document_verwerkt", extra={"categorie": "documenten", "document_id": document_id,
+                                                        "blokken": len(blokken)})
             return
         resultaat = await asyncio.to_thread(_extraheer_in_proces, bytes(inhoud), timeout_s, regels["max_paginas"])
         reden = beoordeel(resultaat, regels["max_paginas"])
@@ -672,17 +751,18 @@ async def paginas(document_id: str, eigenaar: str, van: int, tot: int | None) ->
         _klaar(rij)
         tot = min(tot or rij["paginas"], rij["paginas"], van + MAX_PAGINAS_PER_VERZOEK - 1)
         p = db.document_paginas.c
-        rijen = (await conn.execute(select(p.nummer, p.tekst, p.teksthash, p.masker, p.beelden).where(
+        rijen = (await conn.execute(select(p.nummer, p.tekst, p.teksthash, p.masker, p.beelden, p.soort).where(
             p.document_id == document_id, p.nummer >= van, p.nummer <= tot).order_by(p.nummer))).all()
         await _gebruikt(conn, [document_id], (await _beleid_in(conn))["bewaardagen"])
     return {"document": {"id": rij["id"], "titel": rij["titel"], "paginas": rij["paginas"],
-                         "extractor_versie": rij["extractor_versie"]},
+                         "extractor_versie": rij["extractor_versie"], "eenheid": rij["eenheid"] or PAGINA},
             "paginas": [{"nummer": r.nummer, "tekst": r.tekst, "teksthash": r.teksthash, "masker": r.masker or [],
-                         "beelden": r.beelden, "alleen_beeld": alleen_beeld(r.tekst, r.masker or [], r.beelden)}
+                         "beelden": r.beelden, "alleen_beeld": alleen_beeld(r.tekst, r.masker or [], r.beelden),
+                         **({"soort": r.soort} if r.soort else {})}
                         for r in rijen]}
 
 
-async def bestand(document_id: str, eigenaar: str) -> tuple[bytes, str]:
+async def bestand(document_id: str, eigenaar: str) -> tuple[bytes, str, str]:
     async with db.get_engine().connect() as conn:
         rij = await _eigen(conn, document_id, eigenaar)
         if rij["status"] in ("geweigerd", "verwijderd"):
@@ -691,7 +771,7 @@ async def bestand(document_id: str, eigenaar: str) -> tuple[bytes, str]:
             db.document_bestanden.c.document_id == document_id))).scalar()
     if inhoud is None:
         raise _fout(409, "Van dit document is geen bestand meer.", status=rij["status"])
-    return bytes(inhoud), rij["bestandsnaam"]
+    return bytes(inhoud), rij["bestandsnaam"], rij["mimetype"] if rij["mimetype"] in FORMATEN else MIMETYPE
 
 
 def _termen(vraag: str) -> list[str]:
@@ -713,7 +793,7 @@ async def zoek(eigenaar: str, vraag: str, document_ids: list[str] | None = None,
 
 
 _ZOEK_SQL = (
-    "SELECT c.document_id, d.titel, c.pagina, c.start, c.eind, c.kop, "
+    "SELECT c.document_id, d.titel, d.eenheid, c.pagina, c.start, c.eind, c.kop, "
     "ts_rank_cd(c.tsv, z.q) AS score, substr(p.tekst, c.start + 1, c.eind - c.start) AS tekst "
     "FROM document_chunks c "
     "JOIN documenten d ON d.id = c.document_id "
@@ -741,7 +821,7 @@ async def _zoek_python(conn, eigenaar, vraag, document_ids, limiet) -> list[dict
     if not termen:
         return []
     c, d, p = db.document_chunks.c, db.documenten.c, db.document_paginas.c
-    q = (select(c.document_id, d.titel, c.pagina, c.start, c.eind, c.kop, p.tekst.label("paginatekst"))
+    q = (select(c.document_id, d.titel, d.eenheid, c.pagina, c.start, c.eind, c.kop, p.tekst.label("paginatekst"))
          .join(db.documenten, d.id == c.document_id)
          .join(db.document_paginas, (p.document_id == c.document_id) & (p.nummer == c.pagina))
          .where(d.eigenaar == eigenaar, d.status == "klaar"))
@@ -758,9 +838,11 @@ async def _zoek_python(conn, eigenaar, vraag, document_ids, limiet) -> list[dict
 
 
 def _treffer(r, score: float) -> dict[str, Any]:
-    return {"document_id": r["document_id"], "titel": r["titel"], "pagina": r["pagina"], "start": r["start"],
-            "eind": r["eind"], "kop": r["kop"], "tekst": r["tekst"], "score": score,
-            "vindplaats": f"doc:{r['document_id']}:p{r['pagina']}"}
+    """Een treffer met zijn vindplaats; `pagina` is het nummer van de pagina of het blok (zie `eenheid`)."""
+    eenheid = r["eenheid"] or PAGINA
+    return {"document_id": r["document_id"], "titel": r["titel"], "pagina": r["pagina"], "eenheid": eenheid,
+            "start": r["start"], "eind": r["eind"], "kop": r["kop"], "tekst": r["tekst"], "score": score,
+            "vindplaats": doc_vindplaats(r["document_id"], r["pagina"], eenheid)}
 
 
 # --- in gebruik ---------------------------------------------------------------------------------------------------

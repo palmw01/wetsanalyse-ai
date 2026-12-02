@@ -7,16 +7,20 @@
 # Activeren (eenmalig per kloon):
 #     git config core.hooksPath .githooks
 #
+# Twee lagen. Eerst de **snelle poort** (`scripts/snelle_poort.sh`, ±1 minuut): de registertests van wat je raakt. Die
+# draait altijd, ook met SKIP_HOOK=1. Daarna de volle suites van wat je raakt.
+#
 # Overslaan als je echt moet:
-#     SKIP_HOOK=1 git push        (of `git push --no-verify`)
+#     SKIP_HOOK=1 git push        alleen de snelle poort (de volle suites niet)
+#     SKIP_HOOK=alles git push    niets (of `git push --no-verify`)
 #
 # Alleen wat je raakt wordt gedraaid, en dat is geen luxe: de api-suite doet 172 tests in ruim twee
 # minuten. `-x` stopt bij de eerste fout, zodat een kapotte push snel faalt in plaats van de volle
 # duur uit te zitten.
 set -uo pipefail
 
-if [ -n "${SKIP_HOOK:-}" ]; then
-  echo "pre-push: overgeslagen (SKIP_HOOK)."
+if [ "${SKIP_HOOK:-}" = "alles" ]; then
+  echo "pre-push: overgeslagen (SKIP_HOOK=alles)."
   exit 0
 fi
 
@@ -55,6 +59,18 @@ while read -r local_ref local_sha _remote_ref remote_sha; do
 done
 
 [ -n "${paden//[[:space:]]/}" ] || { echo "pre-push: niets te testen."; exit 0; }
+
+# De snelle poort eerst: een vergeten register is in een minuut zichtbaar, en de volle suites hoeven dan niet te lopen.
+if ! echo "$paden" | scripts/snelle_poort.sh; then
+  echo ""
+  echo "pre-push GEBLOKKEERD – de snelle poort is rood (een register of contract niet meegewijzigd?)."
+  echo "Repareer het, of push bewust door met: SKIP_HOOK=alles git push"
+  exit 1
+fi
+if [ -n "${SKIP_HOOK:-}" ]; then
+  echo "pre-push: snelle poort groen; de volle suites overgeslagen (SKIP_HOOK)."
+  exit 0
+fi
 
 raakt() { echo "$paden" | grep -q "^$1"; }
 
@@ -108,7 +124,7 @@ fi
 if [ -n "$mislukt" ]; then
   echo ""
   echo "pre-push GEBLOKKEERD –$mislukt"
-  echo "Repareer het, of push bewust door met: SKIP_HOOK=1 git push"
+  echo "Repareer het, of push bewust door met: SKIP_HOOK=1 git push (alleen de snelle poort)"
   exit 1
 fi
 

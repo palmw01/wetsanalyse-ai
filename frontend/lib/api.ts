@@ -15,7 +15,7 @@ import {
 import {
   DOCUMENTEN_UIT, parseDocument, parseDocumentAudit, parseDocumentBeheer, parseDocumentInstellingen, parseDocumenten,
   parseDocumentStand, type DocumentAuditRegel, type DocumentBeheer, type DocumentBeleid, type DocumentInstellingen,
-  type DocumentStand, type EigenDocument,
+  type DocumentStand, type EigenDocument, uploadType,
 } from "./documenten";
 import { parseBronselectie, type BronselectieOverzicht } from "./bronselectie";
 import {
@@ -2185,7 +2185,7 @@ function eenDocument(x: unknown): EigenDocument {
 export async function uploadDocument(bestand: File): Promise<EigenDocument> {
   const qs = new URLSearchParams({ bestandsnaam: bestand.name || "document.pdf" });
   return eenDocument(await json<unknown>(await fetch(`/api/documenten?${qs}`, {
-    method: "POST", headers: { "Content-Type": "application/pdf" }, body: bestand,
+    method: "POST", headers: { "Content-Type": uploadType(bestand) }, body: bestand,
   })));
 }
 
@@ -2200,7 +2200,7 @@ export async function haalDocumentPaginas(id: string, van: number, tot = van): P
   if (!Array.isArray(uit.paginas)) throw new Error("Onverwacht antwoord over de pagina's.");
   return uit.paginas.flatMap((p) => (p && typeof p.nummer === "number" && typeof p.tekst === "string"
     ? [{ nummer: p.nummer, tekst: p.tekst, afbeeldingen: Array.isArray(p.beelden) ? p.beelden.length : null,
-      alleen_beeld: p.alleen_beeld === true }] : []));
+      alleen_beeld: p.alleen_beeld === true, ...(typeof p.soort === "string" ? { soort: p.soort } : {}) }] : []));
 }
 
 /** Eén pagina met haar tekst; `afbeeldingen` is null als het aantal onbekend is. */
@@ -2209,6 +2209,8 @@ export interface DocumentPagina {
   tekst: string;
   afbeeldingen: number | null;
   alleen_beeld: boolean;
+  /** Bij een blok (4c): `kop`, `alinea`, `lijst`, `tabel` of `code`. */
+  soort?: string;
 }
 
 export async function koppelDocument(id: string, gesprekId: string): Promise<EigenDocument> {

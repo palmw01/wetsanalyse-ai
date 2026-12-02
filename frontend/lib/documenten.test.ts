@@ -1,4 +1,8 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+
+import { uploadType } from "./documenten";
 
 import {
   BEELD_UITLEG, beeldMelding, parseBeelden, paginasTekst, splitsAfgelezen, AFGELEZEN_VOORVOEGSEL,
@@ -95,7 +99,7 @@ describe("de toets vooraf en de chips", () => {
   it("alleen een PDF tot de grens; de api beslist, dit spaart een vergeefse upload", () => {
     expect(toetsBestand({ name: "a.pdf", type: "application/pdf", size: 1000 }, BELEID)).toBeNull();
     expect(toetsBestand({ name: "a.PDF", type: "", size: 1000 }, BELEID)).toBeNull();
-    expect(toetsBestand({ name: "a.docx", type: "application/vnd.openxmlformats", size: 10 }, BELEID)).toBe("Alleen PDF-bestanden kunnen erbij.");
+    expect(toetsBestand({ name: "a.docx", type: "application/vnd.openxmlformats", size: 10 }, BELEID)).toBe("Alleen PDF-, Word-, tekst- en Markdown-bestanden kunnen erbij.");
     expect(toetsBestand({ name: "a.pdf", type: "application/pdf", size: 0 }, BELEID)).toBe("Het bestand is leeg.");
     expect(toetsBestand({ name: "a.pdf", type: "application/pdf", size: 21 * 1024 * 1024 }, BELEID)).toBe("Het bestand is groter dan 20 MB.");
     expect(toetsBestand({ name: "a.pdf", type: "application/pdf", size: 21 * 1024 * 1024 }, null)).toBeNull();
@@ -106,7 +110,7 @@ describe("de toets vooraf en de chips", () => {
     expect(uploadFoutTekst({ status: 415, detail: "Dit is geen PDF (het bestand begint niet met %PDF)." })).toBe(
       "Dit is geen PDF (het bestand begint niet met %PDF).");
     expect(uploadFoutTekst({ status: 413, detail: "HTTP 413" })).toBe("Het bestand is te groot.");
-    expect(uploadFoutTekst({ status: 415 })).toBe("Alleen PDF-bestanden kunnen erbij.");
+    expect(uploadFoutTekst({ status: 415 })).toBe("Alleen PDF-, Word-, tekst- en Markdown-bestanden kunnen erbij.");
     expect(uploadFoutTekst({ status: 409, detail: "{\"code\":1}" })).toBe("Je zit aan de grens van het aantal documenten.");
     expect(uploadFoutTekst({ status: 404 })).toBe("Eigen documenten staan hier niet aan.");
     expect(uploadFoutTekst(null)).toBe("Het document kon niet worden toegevoegd.");
@@ -140,13 +144,15 @@ describe("de toets vooraf en de chips", () => {
 
 describe("de vindplaats doc:<id>:p<n> (D4)", () => {
   it("alleen de vaste vorm met een uuid", () => {
-    expect(parseDocVindplaats(`doc:${ID}:p3`)).toEqual({ id: ID, pagina: 3 });
+    expect(parseDocVindplaats(`doc:${ID}:p3`)).toEqual({ id: ID, pagina: 3, eenheid: "pagina" });
     expect(parseDocVindplaats(`doc:${ID.toUpperCase()}:p3`)?.id).toBe(ID);
     expect(parseDocVindplaats(`doc:${ID}:p0`)).toBeNull();
     expect(parseDocVindplaats("doc:notitie:p3")).toBeNull();
-    expect(parseDocVindplaats(`doc:${ID}:b3`)).toBeNull();
+    expect(parseDocVindplaats(`doc:${ID}:b3`)).toEqual({ id: ID, pagina: 3, eenheid: "blok" });
+    expect(parseDocVindplaats(`doc:${ID}:x3`)).toBeNull();
     expect(parseDocVindplaats(undefined)).toBeNull();
-    expect(docVindplaats({ id: ID, pagina: 7 })).toBe(`doc:${ID}:p7`);
+    expect(docVindplaats({ id: ID, pagina: 7, eenheid: "pagina" })).toBe(`doc:${ID}:p7`);
+    expect(docVindplaats({ id: ID, pagina: 7, eenheid: "blok" })).toBe(`doc:${ID}:b7`);
     expect(documentBestandUrl(ID)).toBe(`/api/documenten/${ID}/bestand`);
   });
 
@@ -155,8 +161,8 @@ describe("de vindplaats doc:<id>:p<n> (D4)", () => {
     expect(isDocumentBron({ uri: "x", brontype: "document" })).toBe(true);
     expect(isDocumentBron({ uri: "urn:bwb:BWBR0004770:artikel:9", brontype: "wettekst" })).toBe(false);
     expect(documentPlek({ uri: `doc:${ID}:p2`, label: "notitie.pdf", start: 4, eind: 9 })).toEqual(
-      { id: ID, pagina: 2, titel: "notitie.pdf", start: 4, eind: 9 });
-    expect(documentPlek({ uri: `doc:${ID}:p2`, label: "", start: 9, eind: 4 })).toEqual({ id: ID, pagina: 2, titel: "Eigen document" });
+      { id: ID, pagina: 2, eenheid: "pagina", titel: "notitie.pdf", start: 4, eind: 9 });
+    expect(documentPlek({ uri: `doc:${ID}:p2`, label: "", start: 9, eind: 4 })).toEqual({ id: ID, pagina: 2, eenheid: "pagina", titel: "Eigen document" });
     expect(documentPlek({ uri: `doc:${ID}:p2`, label: "a", start: 1.5, eind: 4 })).not.toHaveProperty("start");
     expect(documentPlek({ uri: "doc:x:p2", label: "a" })).toBeNull();
     expect(plekLabel({ titel: "notitie.pdf", pagina: 3 })).toBe("notitie.pdf, p. 3");
@@ -204,7 +210,7 @@ describe("in de werkplek: tab en bronnenlijst", () => {
     expect(laatste.bwb_id).toBe(EIGEN_DOCUMENTEN);
     expect(laatste.naam).toBe("Eigen documenten");
     expect(laatste.items.map((i) => i.label)).toEqual(["notitie.pdf, p. 3", "notitie.pdf, p. 5", "verzonnen"]);
-    expect(laatste.items[0].document).toEqual({ id: ID, pagina: 3, titel: "notitie.pdf", start: 4, eind: 12 });
+    expect(laatste.items[0].document).toEqual({ id: ID, pagina: 3, eenheid: "pagina", titel: "notitie.pdf", start: 4, eind: 12 });
     expect(laatste.items[2].document).toBeUndefined();
     expect(lijst.groepen[0].naam).toBe("Invorderingswet 1990");
     // Een kaart onder het antwoord haalt een document nooit uit de lijst.
@@ -232,14 +238,18 @@ describe("de vindplaats in de lopende tekst (bevindingen B3 en B7, proef op acce
     expect(documentTitel("", 1)).toBe("Eigen document");
     const plek = documentPlek({ uri: `doc:${ID}:p3`, label: "werkinstructie-uitstel, p. 3" });
     expect(plek && plekLabel(plek)).toBe("werkinstructie-uitstel, p. 3");
+    const blok = documentPlek({ uri: `doc:${ID}:b4`, label: "memo, blok 4" });
+    expect(blok && plekLabel(blok)).toBe("memo, blok 4");
   });
 
   it("de plek in de tekst komt alleen uit een bron van de beurt, met de passage", () => {
     const bronnen = [{ uri: `doc:${ID}:p3`, label: "werkinstructie, p. 3", start: 10, eind: 40 }];
-    expect(plekInTekst({ id: ID, pagina: 3 }, bronnen)).toEqual({ id: ID, pagina: 3, titel: "werkinstructie", start: 10, eind: 40 });
-    // Een pagina die geen bron is (verzonnen of afgekeurd), blijft platte tekst.
-    expect(plekInTekst({ id: ID, pagina: 4 }, bronnen)).toBeNull();
-    expect(plekInTekst({ id: ID, pagina: 3 }, [])).toBeNull();
+    const p3 = { id: ID, pagina: 3, eenheid: "pagina" as const };
+    expect(plekInTekst(p3, bronnen)).toEqual({ ...p3, titel: "werkinstructie", start: 10, eind: 40 });
+    // Een pagina die geen bron is (verzonnen of afgekeurd), blijft platte tekst; een blok met hetzelfde nummer ook.
+    expect(plekInTekst({ ...p3, pagina: 4 }, bronnen)).toBeNull();
+    expect(plekInTekst({ ...p3, eenheid: "blok" }, bronnen)).toBeNull();
+    expect(plekInTekst(p3, [])).toBeNull();
   });
 
   it("de rehype-plugin wikkelt de vindplaats in een cite, niet in code of een link", () => {
@@ -263,5 +273,31 @@ describe("de bronnen uit de stroom (nameting acceptatie 2 dec 2026)", () => {
     expect(documentPlek(bron)).toMatchObject({ start: 2507, eind: 2766, titel: "werkinstructie" });
     const [zonder] = parseBronnen([{ label: "x", uri, start: "2507", eind: null }]) ?? [];
     expect(zonder).not.toHaveProperty("start");
+  });
+});
+
+describe("de vectoren van bronmodel (packages/bronmodel/vectoren/document-vectoren.json)", () => {
+  // Dezelfde vectoren toetsen `bronmodel.extern` in graph-qa; de werkplek leest de vindplaats net zo streng.
+  const vectoren = (JSON.parse(readFileSync(resolve(__dirname, "../../packages/bronmodel/vectoren/document-vectoren.json"), "utf-8")) as
+    { vectoren: { ref: string; id: string | null; pagina?: number | null; eenheid?: string | null }[] }).vectoren;
+  it.each(vectoren.filter((v) => v.id && v.pagina && !v.ref.endsWith(".")))("$ref", (v) => {
+    expect(parseDocVindplaats(v.ref)).toEqual({ id: v.id!.split(":")[1], pagina: v.pagina, eenheid: v.eenheid });
+  });
+  it.each(vectoren.filter((v) => v.id === null && !/[A-F]/.test(v.ref)))("geen vindplaats: $ref", (v) => {
+    expect(parseDocVindplaats(v.ref)).toBeNull();
+  });
+});
+
+describe("tekst en Markdown (4c)", () => {
+  it("de toets vooraf laat .txt en .md door, ook zonder type, en de upload stuurt een type dat de api leest", () => {
+    expect(toetsBestand({ name: "memo.md", type: "", size: 10 }, null)).toBeNull();
+    expect(toetsBestand({ name: "memo.md", type: "application/octet-stream", size: 10 }, null)).toBeNull();
+    expect(toetsBestand({ name: "notitie.txt", type: "text/plain", size: 10 }, null)).toBeNull();
+    expect(toetsBestand({ name: "memo.docx", type: "", size: 10 }, null)).toBeNull();
+    expect(toetsBestand({ name: "memo.docx", type: "application/msword", size: 10 }, null)).toMatch(/Alleen PDF-, Word-, tekst- en Markdown/);
+    expect(toetsBestand({ name: "memo.odt", type: "", size: 10 }, null)).toMatch(/Alleen PDF-, Word-, tekst- en Markdown/);
+    expect(uploadType({ name: "memo.md", type: "" })).toBe("application/octet-stream");
+    expect(uploadType({ name: "memo.pdf", type: "" })).toBe("application/pdf");
+    expect(uploadType({ name: "memo.md", type: "text/markdown" })).toBe("text/markdown");
   });
 });

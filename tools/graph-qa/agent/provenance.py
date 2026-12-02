@@ -266,8 +266,8 @@ DOCUMENT_BRONTYPE = "document"
 
 
 def document_bronnen(tool: str, text: str) -> list[Source]:
-    """De pagina's die een documenttool opleverde, elk als bron: label "<titel>, p. <n>", `uri` de vindplaats
-    `doc:<id>:p<n>`, zonder publieke link (de werkplek opent het document in haar eigen paneel)."""
+    """De pagina's of blokken die een documenttool opleverde, elk als bron: label "<titel>, p. <n>" of "<titel>, blok
+    <n>", `uri` de vindplaats `doc:<id>:p<n>` of `doc:<id>:b<n>`, zonder publieke link (de werkplek opent het document in haar eigen paneel)."""
     try:
         data = json.loads(text)
     except (TypeError, ValueError):
@@ -278,10 +278,11 @@ def document_bronnen(tool: str, text: str) -> list[Source]:
     uit = []
     for r in data.get("resultaten") or []:
         if not isinstance(r, dict) or not (ext := externe_vindplaats(str(r.get("vindplaats") or ""))) \
-                or ext.brontype != DOCUMENT_BRONTYPE or not r.get("pagina"):
+                or ext.brontype != DOCUMENT_BRONTYPE or not (r.get("pagina") or r.get("blok")):
             continue
         naam = str(r.get("titel") or titel or ext.label)
-        uit.append(Source(label=f"{naam}, p. {r['pagina']}", uri=ext.id, origin_tool=tool, brontype=DOCUMENT_BRONTYPE))
+        plek = f"blok {r['blok']}" if r.get("blok") else f"p. {r['pagina']}"
+        uit.append(Source(label=f"{naam}, {plek}", uri=ext.id, origin_tool=tool, brontype=DOCUMENT_BRONTYPE))
     return uit
 
 

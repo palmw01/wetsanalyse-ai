@@ -2,7 +2,8 @@
 // we hier streng in; de upload, de chips, het paneel en de beheertab rekenen alleen met wat hier staat.
 //
 // Een document is **nooit wettekst** (D4): het heeft een eigen vindplaats `doc:<id>:p<n>` met offsets in Unicode-
-// codepoints binnen die pagina, een eigen groep in de bronnenlijst en een eigen paneel.
+// codepoints binnen die pagina, een eigen groep in de bronnenlijst en een eigen paneel. Een document zonder pagina's
+// (TXT, MD, DOCX; fase 4, 4c) heeft blokken: `doc:<id>:b<n>`, met de offsets binnen dat blok.
 
 import type { HastKnoop } from "./markering";
 import type { Bron } from "./types";
@@ -21,7 +22,10 @@ export interface EigenDocument {
   titel: string;
   bestandsnaam: string;
   grootte: number;
+  /** Het aantal pagina's, of bij een blokdocument het aantal blokken (zie `eenheid`). */
   paginas: number | null;
+  /** `pagina` (PDF) of `blok` (TXT, MD, DOCX; 4c). */
+  eenheid: Eenheid;
   tokens_geschat: number | null;
   status: DocumentStatus;
   weigerreden: string | null;
@@ -145,7 +149,8 @@ export function parseDocument(x: unknown): EigenDocument | null {
   if (!status) return null;
   return {
     id: x.id, eigenaar: tekst(x.eigenaar), titel: tekst(x.titel) || tekst(x.bestandsnaam), bestandsnaam: tekst(x.bestandsnaam),
-    grootte: getal(x.grootte) ?? 0, paginas: getal(x.paginas), tokens_geschat: getal(x.tokens_geschat), status,
+    grootte: getal(x.grootte) ?? 0, paginas: getal(x.paginas), eenheid: x.eenheid === "blok" ? "blok" : "pagina",
+    tokens_geschat: getal(x.tokens_geschat), status,
     weigerreden: ofNull(x.weigerreden), geupload_op: ofNull(x.geupload_op), laatst_gebruikt_op: ofNull(x.laatst_gebruikt_op),
     verloopt_op: ofNull(x.verloopt_op), verwijderd_op: ofNull(x.verwijderd_op), verwijderd_door: ofNull(x.verwijderd_door),
     beelden: parseBeelden(x.beelden),
@@ -256,10 +261,30 @@ export function isPdf(bestand: { name: string; type: string }): boolean {
   return bestand.type === PDF || (!bestand.type && /\.pdf$/i.test(bestand.name));
 }
 
-/** De toets vooraf: alleen PDF en niet groter dan de grens. De api beslist; dit spaart alleen een vergeefse upload.
- *  Geeft de reden, of `null` als het bestand door mag. */
+const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+/** Wat Lex leest (api `documenten_store.SOORTEN`): PDF, en Word, tekst en Markdown in blokken (4c). */
+export const BESTANDSTYPEN = `application/pdf,.pdf,${DOCX},.docx,text/plain,.txt,text/markdown,.md,.markdown`;
+const SOORTEN_TEKST = "PDF-, Word-, tekst- en Markdown-bestanden";
+
+/** Een Word-, tekst- of Markdownbestand op de extensie: een browser stuurt bij `.md` vaak geen of een algemeen type. */
+export function isTekstbestand(bestand: { name: string; type: string }): boolean {
+  if (/\.docx$/i.test(bestand.name)) return ["", DOCX, "application/octet-stream", "application/zip"].includes(bestand.type);
+  return /\.(txt|md|markdown)$/i.test(bestand.name)
+    && ["", "text/plain", "text/markdown", "text/x-markdown", "application/octet-stream"].includes(bestand.type);
+}
+
+/** Het type van een upload: wat de browser weet, of bij een leeg type de extensie (een `.pdf` zonder type is een PDF;
+ *  een `.md` komt vaak zonder type, en de api toetst de inhoud). */
+export function uploadType(bestand: { name: string; type: string }): string {
+  if (bestand.type) return bestand.type;
+  return /\.pdf$/i.test(bestand.name) ? "application/pdf" : "application/octet-stream";
+}
+
+/** De toets vooraf: alleen wat Lex leest en niet groter dan de grens. De api beslist; dit spaart alleen een vergeefse
+ *  upload. Geeft de reden, of `null` als het bestand door mag. */
 export function toetsBestand(bestand: { name: string; type: string; size: number }, beleid: DocumentBeleid | null): string | null {
-  if (!isPdf(bestand)) return "Alleen PDF-bestanden kunnen erbij.";
+  if (!isPdf(bestand) && !isTekstbestand(bestand)) return `Alleen ${SOORTEN_TEKST} kunnen erbij.`;
   if (bestand.size === 0) return "Het bestand is leeg.";
   if (beleid && bestand.size > beleid.max_mb * 1024 * 1024) return `Het bestand is groter dan ${beleid.max_mb} MB.`;
   return null;
@@ -271,7 +296,7 @@ export function uploadFoutTekst(e: { status?: number; detail?: string } | null |
   if (detail && !detail.startsWith("{") && !/^HTTP \d+$/.test(detail)) return detail;
   switch (e?.status) {
     case 413: return "Het bestand is te groot.";
-    case 415: return "Alleen PDF-bestanden kunnen erbij.";
+    case 415: return `Alleen ${SOORTEN_TEKST} kunnen erbij.`;
     case 409: return "Je zit aan de grens van het aantal documenten.";
     case 404: return "Eigen documenten staan hier niet aan.";
     default: return "Het document kon niet worden toegevoegd.";
@@ -280,17 +305,27 @@ export function uploadFoutTekst(e: { status?: number; detail?: string } | null |
 
 // --- de vindplaats en de bron in een antwoord ---------------------------------------------------------------------
 
-/** `doc:<uuid>:p<n>` (D4). Streng: alleen deze vorm met een uuid, zodat het model geen document kan "verzinnen". */
-const VINDPLAATS = /^doc:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):p([1-9]\d{0,5})$/i;
+/** `doc:<uuid>:p<n>` of `doc:<uuid>:b<n>` (D4, 4c). Streng: alleen deze vorm met een uuid, zodat het model geen
+ *  document kan "verzinnen". De letter is klein, zoals in `bronmodel.extern._DOC_RE`. */
+const VINDPLAATS = /^doc:([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}):([pb])([1-9]\d{0,5})$/;
 
-export interface DocVindplaats { id: string; pagina: number }
+export type Eenheid = "pagina" | "blok";
+
+/** `pagina` is het nummer van de pagina of het blok; `eenheid` zegt welke van de twee. */
+export interface DocVindplaats { id: string; pagina: number; eenheid: Eenheid }
+
+const eenheidVan = (letter: string): Eenheid => (letter === "b" ? "blok" : "pagina");
 
 export function parseDocVindplaats(s: string | null | undefined): DocVindplaats | null {
   const m = (s ?? "").trim().match(VINDPLAATS);
-  return m ? { id: m[1].toLowerCase(), pagina: Number(m[2]) } : null;
+  return m ? { id: m[1].toLowerCase(), pagina: Number(m[3]), eenheid: eenheidVan(m[2]) } : null;
 }
 
-export const docVindplaats = (v: DocVindplaats): string => `doc:${v.id}:p${v.pagina}`;
+export const docVindplaats = (v: DocVindplaats): string => `doc:${v.id}:${v.eenheid === "blok" ? "b" : "p"}${v.pagina}`;
+
+/** "p. 3" of "blok 4". */
+export const eenheidLabel = (v: Pick<DocVindplaats, "pagina" | "eenheid">): string =>
+  v.eenheid === "blok" ? `blok ${v.pagina}` : `p. ${v.pagina}`;
 
 /** Een bron uit een eigen document: brontype `document` of een `doc:`-vindplaats. */
 export function isDocumentBron(b: Pick<Bron, "brontype" | "uri">): boolean {
@@ -312,22 +347,23 @@ export function documentPlek(b: Pick<Bron, "uri" | "label"> & { start?: unknown;
   if (!v) return null;
   const start = getal(b.start), eind = getal(b.eind);
   const bereik = start !== null && eind !== null && Number.isInteger(start) && Number.isInteger(eind) && start >= 0 && eind > start;
-  return { ...v, titel: documentTitel(b.label, v.pagina), ...(bereik ? { start, eind } : {}) };
+  return { ...v, titel: documentTitel(b.label, v.pagina, v.eenheid), ...(bereik ? { start, eind } : {}) };
 }
 
 /** De titel uit het label van een bron. graph-qa noemt de pagina al in het label ("notitie, p. 3"); zonder dit werd het
  *  "notitie, p. 3, p. 3" (bevinding B7, proef op acceptatie 1 dec 2026). Alleen de eigen pagina valt weg. */
-export function documentTitel(label: string | null | undefined, pagina: number): string {
-  const titel = (label ?? "").trim().replace(new RegExp(String.raw`,\s*p\.\s*${pagina}$`), "").trim();
+export function documentTitel(label: string | null | undefined, pagina: number, eenheid: Eenheid = "pagina"): string {
+  const plek = eenheid === "blok" ? String.raw`blok\s*${pagina}` : String.raw`p\.\s*${pagina}`;
+  const titel = (label ?? "").trim().replace(new RegExp(String.raw`,\s*${plek}$`), "").trim();
   return titel || "Eigen document";
 }
 
 // --- de vindplaats in de lopende tekst ------------------------------------------------------------------------------
 
-/** `doc:<uuid>:p<n>` in een antwoord, eventueel tussen haakjes (zoals Lex citeert: `"…" (doc:<id>:p3)`). Dezelfde grenzen
+/** `doc:<uuid>:p<n>` of `doc:<uuid>:b<n>` in een antwoord, eventueel tussen haakjes (zoals Lex citeert: `"…" (doc:<id>:p3)`). Dezelfde grenzen
  *  als `bronmodel.extern._DOC_RE`: alleen kleine letters, niet midden in een woord of een andere vindplaats. */
 const VINDPLAATS_IN_TEKST =
-  /(?:\(\s*)?(?<![0-9A-Za-z:])doc:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):p([1-9]\d{0,5})(?![0-9A-Za-z_-]|:[0-9A-Za-z])(?:\s*\))?/g;
+  /(?:\(\s*)?(?<![0-9A-Za-z:])doc:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):([pb])([1-9]\d{0,5})(?![0-9A-Za-z_-]|:[0-9A-Za-z])(?:\s*\))?/g;
 
 export interface TekstVindplaats extends DocVindplaats { start: number; eind: number }
 
@@ -341,9 +377,9 @@ export function docVindplaatsenIn(tekst: string): TekstVindplaats[] {
     if (open !== dicht) {
       // Eén haakje hoort bij de zin, niet bij de vindplaats: laat het staan.
       if (open) start += m[0].indexOf("doc:");
-      else eind = start + m[0].lastIndexOf(m[2]) + m[2].length;
+      else eind = start + m[0].lastIndexOf(m[3]) + m[3].length;
     }
-    uit.push({ id: m[1].toLowerCase(), pagina: Number(m[2]), start, eind });
+    uit.push({ id: m[1].toLowerCase(), pagina: Number(m[3]), eenheid: eenheidVan(m[2]), start, eind });
   }
   return uit;
 }
@@ -384,9 +420,9 @@ export function markeerDocumentVindplaatsen() {
   };
 }
 
-/** "notitie.pdf, p. 3". */
-export function plekLabel(p: Pick<DocumentPlek, "titel" | "pagina">): string {
-  return `${p.titel}, p. ${p.pagina}`;
+/** "notitie.pdf, p. 3" of "memo, blok 4". */
+export function plekLabel(p: Pick<DocumentPlek, "titel" | "pagina"> & { eenheid?: Eenheid }): string {
+  return `${p.titel}, ${eenheidLabel({ pagina: p.pagina, eenheid: p.eenheid ?? "pagina" })}`;
 }
 
 // --- de markering op de offsets -----------------------------------------------------------------------------------

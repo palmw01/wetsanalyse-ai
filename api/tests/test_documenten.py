@@ -150,7 +150,8 @@ async def test_de_vlag_uit_geeft_404_op_elke_route(monkeypatch):
 
 async def test_stand_noemt_de_limieten(client):
     stand = (await client.get("/v1/documenten/stand", headers=B)).json()
-    assert stand["aan"] is True and stand["formaten"] == ["application/pdf"]
+    assert stand["aan"] is True and stand["formaten"] == ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                                  "text/markdown", "text/plain"]
     assert stand["beleid"] == {"max_mb": 20, "max_paginas": 300, "max_per_gesprek": 10, "max_per_gebruiker": 50,
                                "max_mb_per_gebruiker": 500, "bewaardagen": 90}
 
@@ -362,7 +363,12 @@ async def test_te_groot_zonder_content_length_stopt_tijdens_het_lezen(client):
 
 
 @pytest.mark.parametrize("naam, headers, inhoud, melding", [
-    ("memo.docx", PDF, MEMO, "alleen PDF"),
+    ("memo.odt", PDF, MEMO, "PDF-, Word-, tekst- en Markdown-bestanden"),
+    ("memo.docx", PDF, MEMO, "past niet bij een Word-document"),
+    ("memo.txt", PDF, b"tekst", "past niet bij een tekstbestand"),
+    ("memo.txt", {"Content-Type": "text/plain"}, MEMO, "geen tekst"),
+    ("memo.md", {"Content-Type": "text/markdown"}, b"PK\x03\x04rest", "geen tekst"),
+    ("memo.txt", {"Content-Type": "text/plain"}, "één".encode("latin-1"), "geen UTF-8"),
     ("memo.pdf", {"Content-Type": "text/plain"}, MEMO, "past niet bij een PDF"),
     ("memo.pdf", PDF, b"\x89PNG\r\n\x1a\n" + b"0" * 100, "geen PDF"),
     ("memo.pdf", PDF, b"", "leeg"),

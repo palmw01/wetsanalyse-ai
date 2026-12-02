@@ -24,12 +24,14 @@ Herkend worden alleen identifiers met een vaste, officiële vorm, en nooit een l
   vaste vorm met een uuid (kleine letters) en een paginanummer vanaf 1, zodat een model geen document kan "verzinnen" dat
   er niet zo uitziet. Zonder pagina (`doc:<uuid>`) is het het document als geheel. Een eigen document is **nooit
   wettekst**: het onderbouwt niet wat de wet zegt, en het heeft geen publieke vindplaats (`uri` is leeg; de werkplek
-  opent het in haar eigen paneel). Een blok (`b<n>`, DOCX/TXT/MD) komt in fase 4.
+  opent het in haar eigen paneel). Een document zonder pagina's (TXT, MD, DOCX; ADR-019 fase 4, 4c) heeft blokken:
+  `doc:<uuid>:b<n>`, een alinea, kop, lijstitem, codeblok of tabel.
 """
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from typing import NamedTuple
 from urllib.parse import unquote
 
 #: De brontypen, in de volgorde waarin de werkplek ze toont. `wettekst` is de BWB (`vindplaats`).
@@ -54,8 +56,9 @@ _BWBT_RE = re.compile(r"(?<![0-9A-Za-z])bwbt:(BWB[RV]\d+)(?::(\d{4}-\d{2}-\d{2}_
                       r"((?::" + _BWBT_SLEUTELS + r":[0-9A-Za-z%_~-](?:[0-9A-Za-z%._~-]*[0-9A-Za-z%_~-])?)*)"
                       r"(?![0-9A-Za-z%_~:-]|\.[0-9A-Za-z])")
 _BWBT_NAAM = {"o": "onderdeel"}
-#: Een pagina van een eigen document (ADR-019 D4). Niet midden in een woord, en niet gevolgd door nog een teken van een id.
-_DOC_RE = re.compile(r"(?<![0-9A-Za-z:])doc:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?::p([1-9]\d{0,5}))?"
+#: Een pagina (`p`) of blok (`b`) van een eigen document (ADR-019 D4, fase 4). Niet midden in een woord, en niet gevolgd
+#: door nog een teken van een id.
+_DOC_RE = re.compile(r"(?<![0-9A-Za-z:])doc:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?::([pb])([1-9]\d{0,5}))?"
                      r"(?![0-9A-Za-z_-]|:[0-9A-Za-z])")
 
 _PARLEMENTAIR = {"kst", "blg", "h-tk", "h-ek", "ah-tk", "ah-ek"}
@@ -158,22 +161,44 @@ def _kg(m: re.Match[str]) -> ExterneVindplaats:
     return ExterneVindplaats("standpunt", ident, KG_ZOEK_URL + kenmerk.replace(":", "%3A"), f"Kennisgroepstandpunt {kenmerk}")
 
 
-def doc_id(document_id: str, pagina: int | None = None) -> str:
-    """De vindplaats van een eigen document of van één pagina ervan: `doc:<uuid>:p<n>`."""
-    return f"doc:{document_id}" + (f":p{int(pagina)}" if pagina else "")
+#: De eenheid van een eigen document: een pagina (PDF) of een blok (TXT, MD, DOCX).
+PAGINA, BLOK = "pagina", "blok"
+_LETTER = {PAGINA: "p", BLOK: "b"}
+_EENHEID = {"p": PAGINA, "b": BLOK}
 
 
-def doc_delen(ident: str) -> tuple[str, int | None] | None:
-    """(document-id, pagina) uit een `doc:`-id, of None als het er geen is. Zonder pagina is de pagina None."""
+class DocPlek(NamedTuple):
+    """Een `doc:`-vindplaats in delen. `nummer` en `eenheid` zijn None voor het document als geheel."""
+    document: str
+    nummer: int | None
+    eenheid: str | None
+
+
+def doc_id(document_id: str, pagina: int | None = None, eenheid: str = PAGINA) -> str:
+    """De vindplaats van een eigen document of van één pagina of blok ervan: `doc:<uuid>:p<n>` of `doc:<uuid>:b<n>`."""
+    return f"doc:{document_id}" + (f":{_LETTER[eenheid]}{int(pagina)}" if pagina else "")
+
+
+def doc_delen(ident: str) -> DocPlek | None:
+    """(document-id, nummer, eenheid) uit een `doc:`-id, of None als het er geen is. Zonder nummer zijn nummer en eenheid
+    None (het document als geheel)."""
     m = _DOC_RE.fullmatch((ident or "").strip())
-    return (m.group(1), int(m.group(2)) if m.group(2) else None) if m else None
+    if not m:
+        return None
+    return DocPlek(m.group(1), int(m.group(3)) if m.group(3) else None, _EENHEID[m.group(2)] if m.group(2) else None)
+
+
+def eenheid_label(eenheid: str | None, nummer: int) -> str:
+    """"p. 3" of "blok 4"."""
+    return f"blok {nummer}" if eenheid == BLOK else f"p. {nummer}"
 
 
 def _doc(m: re.Match[str]) -> ExterneVindplaats:
-    """Het label uit het id kent de titel niet (die geeft de leestool); het noemt het begin van het id en de pagina."""
-    document, pagina = m.group(1), m.group(2)
-    label = f"Eigen document {document[:8]}" + (f", p. {pagina}" if pagina else "")
-    return ExterneVindplaats("document", doc_id(document, int(pagina) if pagina else None), "", label)
+    """Het label uit het id kent de titel niet (die geeft de leestool); het noemt het begin van het id en de plek."""
+    document, eenheid = m.group(1), _EENHEID.get(m.group(2) or "", PAGINA)
+    nummer = int(m.group(3)) if m.group(3) else None
+    label = f"Eigen document {document[:8]}" + (f", {eenheid_label(eenheid, nummer)}" if nummer else "")
+    return ExterneVindplaats("document", doc_id(document, nummer, eenheid), "", label)
 
 
 def _celex(nummer: str) -> ExterneVindplaats:
