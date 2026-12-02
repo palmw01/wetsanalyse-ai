@@ -13,6 +13,7 @@ annotatie is geen vindplaats (zie `grounding.check_grounding`).
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Mapping
 from typing import Any
 
 from .tools.begrip_tools import AFGELEIDE_TOOL_NAMEN
@@ -43,6 +44,6 @@ def bij(register: list[Any] | None, trace: list[Any] | None) -> list[list[str]]:
     return uit
 
 
-def controletrace(state: dict[str, Any]) -> list[tuple[str, str]]:
+def controletrace(state: Mapping[str, Any]) -> list[tuple[str, str]]:
     """Waartegen een antwoord getoetst wordt: eerst wat eerder is opgehaald, dan deze beurt."""
     return [(n, t) for n, t in state.get("bronregister") or []] + list(state.get("source_trace") or [])

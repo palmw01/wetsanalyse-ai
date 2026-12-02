@@ -13,15 +13,19 @@ from __future__ import annotations
 
 import hashlib
 import json
+from typing import Any
 
 from bronmodel.agentprofiel import Agentprofiel, Grenzen, valideer
 from bronmodel.connectors import CONNECTORS
 
 from .agentprofielen import REGISTER
-from .methodepakket import PAKKET
+from .methodepakket import PAKKET as _PAKKET
 from .sjablonen import SJABLONEN
 from .sjablonen.rapport import NAAM as RAPPORT
 from .tools import ANNOTATIE_TOOL_NAMEN, BEGRIP_TOOL_NAMEN, CONNECTOR_TOOLS, JAS_TOOL_NAMEN, REGEL_TOOL_NAMEN, TOOLS
+
+# Het gegenereerde pakket is JSON-vormig; mypy leidt er `dict[str, object]` uit af.
+PAKKET: dict[str, Any] = _PAKKET
 
 
 #: De tools die alleen van wetsanalyse zijn: de annotatieleestools, de begrippenleestools en de JAS-tools. Een profiel

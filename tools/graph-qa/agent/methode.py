@@ -1,8 +1,12 @@
 """Rolselectie uit het gebundelde pakket, zonder skill/PDF/runtime-I/O."""
 import hashlib
 import logging
+from typing import Any
 
-from .methodepakket import PAKKET
+from .methodepakket import PAKKET as _PAKKET
+
+# Het gegenereerde pakket is JSON-vormig; mypy leidt er `dict[str, object]` uit af.
+PAKKET: dict[str, Any] = _PAKKET
 
 logger = logging.getLogger('graph_qa.methode')
 

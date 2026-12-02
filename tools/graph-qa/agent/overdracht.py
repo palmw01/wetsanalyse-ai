@@ -16,7 +16,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 from langgraph.config import get_stream_writer
 
@@ -97,7 +97,7 @@ def _taakagent(_b: Any, state: State, invoer: dict[str, Any]) -> dict[str, Any] 
     return _agent(get_stream_writer(), state, agent, taak, state.get("question", ""))
 
 
-def _werkgebied(_b: Any, state: State, invoer: dict[str, Any]) -> dict[str, Any]:
+def _werkgebied(_b: Any, state: State, invoer: dict[str, Any]) -> dict[str, Any] | str:
     """Het werkgebied samenstellen, het dossier aanvullen of de bronselectie: dezelfde route als bij de supervisor."""
     from .nodes.supervisie import werkgebied_route
 
@@ -190,7 +190,7 @@ def _toon_stukken(b: Any, state: State, invoer: dict[str, Any]) -> dict[str, Any
     writer = get_stream_writer()
     stand = state.get("bronstand") or {}
     open_stand = bronkeuze.heropend(stand)
-    st = {**state, "bronstand": open_stand}
+    st: State = {**state, "bronstand": open_stand}
     route = na_herschrijven(b, writer, st, vraag, alleen="lijst")
     if route is None:
         if (uit := _bron_uit(writer, st, vraag)) is not None:
@@ -272,7 +272,8 @@ def _subagent(b: Any, state: State, invoer: dict[str, Any]) -> tuple[dict[str, A
     from .agents.uitvoering import draai
     from .models import SubagentOpdracht
 
-    lijst = invoer.get("opdrachten") if isinstance(invoer.get("opdrachten"), list) else []
+    opdrachten = invoer.get("opdrachten")
+    lijst: list[Any] = opdrachten if isinstance(opdrachten, list) else []
     if not all(isinstance(o, dict) for o in lijst):
         return "Geef elke opdracht als een object met profiel, doel, onderwerp, oplevering, bronnen en buiten."
     if not 1 <= len(lijst) <= sub.MAX_SUBAGENTS:
@@ -697,19 +698,18 @@ def overdracht_node(_b: Any, state: State) -> dict[str, Any]:
     tekst = o.resultaat
     if isinstance(uitkomst, tuple):
         uitkomst, tekst = uitkomst
-    geweigerd = isinstance(uitkomst, str)
 
     def resultaat(tekst: str, **extra: Any) -> dict[str, Any]:
         return {"role": "user", "content": [{"type": "tool_result", "tool_use_id": tu["id"], "content": tekst, **extra}]}
 
-    if geweigerd:
+    if isinstance(uitkomst, str):
         return {"messages": [resultaat(uitkomst, is_error=True)], "pending_tools": [], "overdracht_naar": ""}
     if o.naar == "afwijzen":
         _stap(get_stream_writer(), "Lex", "deze vraag valt buiten de wet- en regelgeving in de graaf", route="afgewezen")
     naar = o.naar
     if naar == INGANG:
         from .nodes.supervisie import _entry_node
-        naar = _entry_node(_b, {**state, **uitkomst})
+        naar = _entry_node(_b, cast(State, {**state, **uitkomst}))
         if naar not in o.ingangen:
             raise RuntimeError(f"overdracht {o.naam} kwam uit bij {naar}")
     return {"messages": [resultaat(tekst)], "pending_tools": [],

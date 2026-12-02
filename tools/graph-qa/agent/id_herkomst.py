@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -67,7 +67,7 @@ def id_argumenten(tool: str, args: dict[str, Any]) -> list[tuple[str, Soort, str
     return uit
 
 
-def bekende_tekst(state: dict[str, Any], *, deze_beurt: bool = True) -> str:
+def bekende_tekst(state: Mapping[str, Any], *, deze_beurt: bool = True) -> str:
     """Alles waaruit een id mag komen: de woorden van de jurist, de toolresultaten (deze beurt, het register en de
     berichten), de context die de code meegaf, en eerdere antwoorden (die zijn gecontroleerd). Niet wat het model in
     deze beurt schreef: daar staat het id uit eigen kennis zelf in.
@@ -125,7 +125,7 @@ def _bekend_stuk(waarde: str, tekst: str) -> bool:
     return any(ident == vp.id for c in CONNECTORS.values() for _, ident in c.geciteerd(tekst))
 
 
-def toets(tool: str, args: dict[str, Any], state: dict[str, Any], *, graph: Any = None) -> str | None:
+def toets(tool: str, args: dict[str, Any], state: Mapping[str, Any], *, graph: Any = None) -> str | None:
     """None als elk id in de aanroep uit het gesprek komt; anders de zin voor het model: welk id, waarom, en hoe het
     wel te vinden is.
 
@@ -187,7 +187,7 @@ def _niet_in_graaf(graph: Any, bwb_id: str) -> bool:
     return not parse_select(ruw) and "?r" in str(ruw or "")
 
 
-def _gegokt(bwb_id: str, tekst: str, state: dict[str, Any], graph: Any) -> bool:
+def _gegokt(bwb_id: str, tekst: str, state: Mapping[str, Any], graph: Any) -> bool:
     """Noemt de vraag een artikel, terwijl het gesprek deze regeling nergens noemt?
 
     Dan koos het model de regeling zelf. Bewust smal, zodat een gewone vraag geen zoekronde extra kost:
@@ -223,7 +223,7 @@ def _zoektools(tool: str) -> str:
     return " of ".join(namen)
 
 
-def melding(tool: str, onbekend: Iterable[tuple[str, Soort, str]], state: dict[str, Any]) -> str:
+def melding(tool: str, onbekend: Iterable[tuple[str, Soort, str]], state: Mapping[str, Any]) -> str:
     """"BWBR0002471 (bwb_id) staat niet in de vraag of in een eerder resultaat van dit gesprek. …"."""
     onbekend = list(onbekend)
     buiten = next((k for k in CONNECTORS.values() if k.brontype == "wettekst_live"), None)
