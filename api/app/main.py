@@ -198,6 +198,7 @@ app.include_router(werkplaats.router, prefix="/v1")
 from . import documenten  # noqa: E402 – ADR-019: eigen documenten, achter de vlag DOCUMENTEN
 app.include_router(documenten.router, prefix="/v1")
 app.include_router(documenten.admin_router, prefix="/v1")
+app.include_router(documenten.opschoning_router, prefix="/v1")
 
 
 @app.get("/health", tags=["meta"])

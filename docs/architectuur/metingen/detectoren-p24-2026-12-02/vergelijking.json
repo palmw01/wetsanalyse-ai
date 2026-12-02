@@ -1,0 +1,104 @@
+{
+ "voor": "fcc8484d",
+ "na": "3eabab67",
+ "scenario_gelijk": true,
+ "alleen_voor": [],
+ "alleen_na": [],
+ "verloren_devankers": [],
+ "per_casus": {
+  "IW03": {
+   "kandidaten": [],
+   "plekken": [],
+   "classifier_input_gelijk": false,
+   "parse_gelijk": true
+  },
+  "LI-D3": {
+   "kandidaten": [
+    {
+     "id": "K2db501d9fb67",
+     "voor": null,
+     "na": {
+      "id": "K2db501d9fb67",
+      "bron": "LI-D3",
+      "start": 883,
+      "eind": 945,
+      "tekst": "Is de betalingstermijn zes weken en is de dagtekening 15 maart",
+      "possible_classes": [
+       "Voorwaarde"
+      ],
+      "bewijs": [
+       {
+        "detector": "voorwaarde",
+        "code": "CONDITIONAL_INVERSION",
+        "regel": "jas.voorwaarde.inversie",
+        "relatie": "",
+        "detail": "Is de betalingstermijn zes weken en is de dagtekening 15 maart"
+       }
+      ],
+      "opties": [],
+      "status": "UNHANDLED",
+      "route": "model"
+     }
+    }
+   ],
+   "plekken": [
+    {
+     "start": 883,
+     "eind": 945,
+     "tekst": "Is de betalingstermijn zes weken en is de dagtekening 15 maart",
+     "soort": "nieuw",
+     "klassen_bij": [
+      "Voorwaarde"
+     ],
+     "klassen_af": []
+    }
+   ],
+   "classifier_input_gelijk": false,
+   "parse_gelijk": true
+  },
+  "UBT11": {
+   "kandidaten": [
+    {
+     "id": "K4a64bd16571b",
+     "voor": null,
+     "na": {
+      "id": "K4a64bd16571b",
+      "bron": "UBT11",
+      "start": 0,
+      "eind": 33,
+      "tekst": "Bij toepassing van het tweede lid",
+      "possible_classes": [
+       "Voorwaarde"
+      ],
+      "bewijs": [
+       {
+        "detector": "voorwaarde",
+        "code": "CONDITIONAL_EVENT",
+        "regel": "jas.voorwaarde.bij_handeling",
+        "relatie": "",
+        "detail": "Bij toepassing van het tweede lid"
+       }
+      ],
+      "opties": [],
+      "status": "UNHANDLED",
+      "route": "model"
+     }
+    }
+   ],
+   "plekken": [
+    {
+     "start": 0,
+     "eind": 33,
+     "tekst": "Bij toepassing van het tweede lid",
+     "soort": "nieuw",
+     "klassen_bij": [
+      "Voorwaarde"
+     ],
+     "klassen_af": []
+    }
+   ],
+   "classifier_input_gelijk": false,
+   "parse_gelijk": true
+  }
+ }
+}

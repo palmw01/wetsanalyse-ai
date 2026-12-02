@@ -502,6 +502,82 @@ async def test_koppelen_aan_een_eigen_gesprek_met_een_grens(client):
     assert [a["actie"] for a in await audit_rijen()].count("ontkoppeld") == 1
 
 
+async def _bericht(gesprek_id: str, rol: str, inhoud: dict) -> int:
+    from app import db
+
+    async with db.get_engine().begin() as conn:
+        return (await conn.execute(db.gesprek_berichten.insert().values(
+            gesprek_id=gesprek_id, rol=rol, inhoud=inhoud, created=db.utcnow()))).inserted_primary_key[0]
+
+
+async def _inhoud(bericht_id: int) -> dict:
+    from app import db
+
+    async with db.get_engine().connect() as conn:
+        return (await conn.execute(select(db.gesprek_berichten.c.inhoud).where(
+            db.gesprek_berichten.c.id == bericht_id))).scalar()
+
+
+async def test_verwijderen_schoont_de_gesprekken_op(client):
+    """D8.2 (plan fase 4, 4a): na verwijderen staat de tekst van het document niet meer in de bewaarde berichten, ook niet
+    in een gesprek waarvan het al was losgemaakt; per gesprek staat er een opdracht voor graph-qa."""
+    from app import documenten_store
+
+    await _gesprek("g1", "gebruiker-b")
+    await _gesprek("g2", "gebruiker-b")
+    await _gesprek("g3", "gebruiker-b")
+    memo = await klaar(client)
+    d = memo["id"]
+    for g in ("g1", "g2"):
+        await client.put(f"/v1/documenten/{d}/gesprekken/{g}", headers=B)
+    await client.delete(f"/v1/documenten/{d}/gesprekken/g2", headers=B)  # losgemaakt, maar Lex las het daar al
+    vraag = await _bericht("g1", "user", {"tekst": "Wat zegt mijn memo over uitstel?"})
+    antwoord = await _bericht("g1", "assistant", {
+        "tekst": f"Je memo zegt (doc:{d}:p1):\n\n\"Geheime regel over uitstel.\"\n\nArtikel 25 regelt het uitstel zelf.",
+        "bronnen": [{"brontype": "document", "uri": f"doc:{d}:p1", "label": "memo, p. 1", "start": 0, "eind": 20},
+                    {"brontype": "wettekst", "uri": "urn:bwb:BWBR0004770:artikel:25", "label": "Artikel 25"}],
+        "grounding": {"niveau": "onbepaald", "onbevestigd": ["afgelezen van het beeld van p. 1: 500 euro"],
+                      "niet_letterlijk": []}})
+    elders = await _bericht("g2", "assistant", {"tekst": f"Volgens doc:{d} geldt een termijn van zes weken."})
+    ander = await _bericht("g3", "assistant", {"tekst": "Artikel 9 geeft de termijn.", "bronnen": []})
+    voor_ander = await _inhoud(ander)
+
+    assert (await client.delete(f"/v1/documenten/{d}", headers=B)).status_code == 200
+    a = await _inhoud(antwoord)
+    assert "Geheime regel" not in a["tekst"] and "Artikel 25 regelt het uitstel zelf." in a["tekst"]
+    assert a["bronnen"][0] == {"brontype": "document", "uri": f"doc:{d}", "label": "Verwijderd document",
+                               "verwijderd_op": a["bronnen"][0]["verwijderd_op"]}
+    assert a["bronnen"][1]["uri"] == "urn:bwb:BWBR0004770:artikel:25"
+    assert a["grounding"]["onbevestigd"] == [] and a["grounding"]["niveau"] == "onbepaald"
+    assert "zes weken" not in (await _inhoud(elders))["tekst"]
+    assert await _inhoud(vraag) == {"tekst": "Wat zegt mijn memo over uitstel?"}
+    assert await _inhoud(ander) == voor_ander
+    opdrachten = await documenten_store.open_opschoning()
+    assert sorted(o["gesprek_id"] for o in opdrachten) == ["g1", "g2"]
+    verwijderd = [r for r in await audit_rijen() if r["actie"] == "verwijderd"][-1]
+    assert verwijderd["details"]["opgeschoond"] == {"gesprekken": 2, "berichten": 2}
+    # Afmelden is eenmalig en zonder inhoud in de audit.
+    klaar_ = await documenten_store.opschoning_klaar(opdrachten[0]["id"], {"checkpoints": 3, "events": 2})
+    assert klaar_["telling"] == {"checkpoints": 3, "events": 2}
+    assert (await documenten_store.opschoning_klaar(opdrachten[0]["id"], {"checkpoints": 9}))["telling"]["checkpoints"] == 3
+    assert len(await documenten_store.open_opschoning()) == 1
+    assert [r["actie"] for r in await audit_rijen()].count("opgeschoond") == 1
+
+
+async def test_de_opschoonroutes_zijn_alleen_voor_graph_qa(monkeypatch):
+    agent = {"Authorization": "Bearer agent-token"}
+    webapp = {"Authorization": "Bearer webapp-token", "X-User-Id": "gebruiker-b"}
+    async with api_client(monkeypatch, env={"WETSANALYSE_API_TOKENS": "graph-qa:agent-token,frontend:webapp-token",
+                                            "DOCUMENTEN": "true"}, gebruikers=("gebruiker-b",)) as ac:
+        r = await ac.get("/v1/opschoning/documenten", headers=agent)
+        assert r.status_code == 200 and r.json() == {"opdrachten": []}
+        assert (await ac.get("/v1/opschoning/documenten", headers=webapp)).status_code == 403
+        assert (await ac.post("/v1/opschoning/documenten/1/klaar", headers=webapp, json={})).status_code == 403
+        assert (await ac.post("/v1/opschoning/documenten/1/klaar", headers=agent, json={})).status_code == 404
+        assert (await ac.post("/v1/opschoning/documenten/1/klaar", headers=agent,
+                              json={"tekst": "geheim"})).status_code == 422
+
+
 async def test_een_geweigerd_document_koppel_je_niet(client):
     await _gesprek("g1", "gebruiker-b")
     scan = await klaar(client, lege_pdf())

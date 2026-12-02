@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
 from . import documenten_store as store
+from .agent_toegang import AGENT_CLIENT
 from .auth import require_admin, require_client
 from .config import get_settings
 from .routers.admin import beheerder_met_2fa
@@ -31,6 +32,9 @@ def vereis_aan() -> None:
 
 
 AAN = [Depends(vereis_aan)]
+#: Opschonen na verwijderen (D8.2): systeemwerk van graph-qa, zonder gebruiker en zonder inhoud, dus een eigen domein
+#: buiten `documenten` (dat per gebruiker gescopet is).
+opschoning_router = APIRouter(prefix="/opschoning/documenten", tags=["documenten"], dependencies=[Depends(require_client)])
 admin_router = APIRouter(prefix="/admin/documenten", tags=["admin"],
                          dependencies=[Depends(require_admin), Depends(vereis_aan)])
 
@@ -97,6 +101,34 @@ async def zoek(q: str = Query(min_length=1, max_length=500),
                userid: str = Depends(actieve_userid)) -> dict[str, Any]:
     """Fulltext in de eigen documenten (D3), of in de genoemde (`document`, herhaalbaar)."""
     return await store.zoek(userid, q, document, limiet)
+
+
+class OpschoningKlaar(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    #: Wat graph-qa opschoonde, zonder inhoud: aantallen per plek.
+    telling: dict[str, int] = {}
+
+
+def _alleen_graph_qa(client: str) -> None:
+    if client != AGENT_CLIENT:
+        raise HTTPException(403, {"melding": "Alleen graph-qa schoont zijn eigen gesprekken op."})
+
+
+@opschoning_router.get("", dependencies=AAN)
+async def opschoning(limiet: int = Query(default=50, ge=1, le=200),
+                     client: str = Depends(require_client)) -> dict[str, Any]:
+    """De open opdrachten om een gesprek op te schonen na het verwijderen van een document (D8.2): voor graph-qa, dat ze
+    in zijn checkpoints en events uitvoert. Zonder inhoud."""
+    _alleen_graph_qa(client)
+    return {"opdrachten": await store.open_opschoning(limiet)}
+
+
+@opschoning_router.post("/{opdracht_id}/klaar", dependencies=AAN)
+async def opschoning_klaar(body: OpschoningKlaar, opdracht_id: int = Path(ge=1, le=2_147_483_647),
+                           client: str = Depends(require_client)) -> dict[str, Any]:
+    """graph-qa meldt een opdracht af, met wat het opschoonde. Nog eens afmelden is gelijk."""
+    _alleen_graph_qa(client)
+    return await store.opschoning_klaar(opdracht_id, body.telling)
 
 
 @router.get("/{document_id}", dependencies=AAN)

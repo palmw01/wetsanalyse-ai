@@ -1294,7 +1294,14 @@ uit, alleen acceptatie; dezelfde parameter `documenten` in `main.bicep` als de a
   pagina is een onderbouwde vindplaats (`gelezen_pagina_ids`); een feit in een alinea erover wordt het signaal
   `AFGELEZEN` in `onbevestigd` (`grounding.afgelezen_van_beeld`), geen bewering. `verzoekopbouw` telt een beeld als
   `BEELD_TEKENS`.
-- **Nog niet** (fase 4): opschonen van gesprekken bij verwijderen (D8.2), DOCX/TXT/MD met blokken (`doc:<id>:b<n>`).
+- **Opschonen na verwijderen** (D8.2, plan fase 4, 4a; `agent/document_opschoning.py`): de api zet per gesprek waarin
+  een verwijderd document hing een opdracht klaar, en graph-qa haalt ze op (`lus` in de lifespan, elke `INTERVAL_S`, alleen
+  met de vlag; `WetsanalyseApi.opschoon_opdrachten`, `opschoning_klaar`). Per gesprek: elke checkpoint-blob van de thread
+  (Postgres `checkpoint_blobs`, `checkpoint_writes`, `checkpoints`; SQLite `checkpoints`, `writes`; de rijen komen als dict)
+  door `bronmodel.document_opschonen.schoon`, en de events van de runs (`RunStore.schoon_document`). Vorm en aantal
+  berichten blijven gelijk, dus het gesprek loopt door. Een opdracht die faalt, blijft open bij de api.
+  `tests/documenten/test_document_opschoning.py` (de Postgres-test met `RUNSTORE_TEST_DSN`).
+- **Nog niet** (fase 4): DOCX/TXT/MD met blokken (`doc:<id>:b<n>`), de virusscan (K6).
 
 ## API-laag (`api/main.py`)
 

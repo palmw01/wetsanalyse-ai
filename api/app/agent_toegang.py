@@ -27,6 +27,9 @@ TOEGESTAAN: frozenset[tuple[str, str]] = frozenset({
     ("GET", "/v1/documenten/zoek"),
     ("GET", "/v1/documenten/{}/paginas"),
     ("GET", "/v1/documenten/{}/paginas/{}/beeld"),
+    # Opschonen na verwijderen (D8.2): de opdrachten ophalen en afmelden; de api kent graph-qa niet.
+    ("GET", "/v1/opschoning/documenten"),
+    ("POST", "/v1/opschoning/documenten/{}/klaar"),
     ("GET", "/v1/modelkeuzes"),
     ("GET", "/v1/regels"),
     ("GET", "/v1/werkgebieden/{}/regels/{}"),

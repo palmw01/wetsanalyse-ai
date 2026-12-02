@@ -1188,6 +1188,21 @@ document_gebruik = Table(
     Index("ix_document_gebruik_gesprek", "gesprek_id"),
 )
 
+# Wat graph-qa na het verwijderen van een document nog moet opschonen (ADR-019 D8.2, plan fase 4, 4a): per gesprek
+# waarin het document ooit hing een opdracht. graph-qa haalt ze op en meldt ze af (`documenten_store.opschoning`); de api
+# kent graph-qa niet. Zonder inhoud: alleen het document, het gesprek en de telling.
+document_opschoning = Table(
+    "document_opschoning",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("document_id", String(64), nullable=False),
+    Column("gesprek_id", String(64), nullable=False),
+    Column("aangemaakt_op", _DT, nullable=False),
+    Column("klaar_op", _DT, nullable=True),
+    Column("telling", _JSON, nullable=True),
+    Index("ix_document_opschoning_open", "klaar_op", "id"),
+)
+
 # Append-only: geupload, geweigerd, verwerkt, gekoppeld, ontkoppeld, verwijderd, verlopen, beleid. Zonder inhoud (D5):
 # geen tekst, alleen wie, wat, waarom en de metadata. `document_id` is leeg bij een weigering vóór er een document was.
 document_audit = Table(

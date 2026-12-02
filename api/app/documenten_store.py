@@ -33,7 +33,9 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
+from bronmodel import document_opschonen as opschonen
 from bronmodel import tekst_hash
+from bronmodel.extern import doc_id as doc_vindplaats
 from fastapi import HTTPException
 from sqlalchemy import bindparam, delete, func, insert, select, text, update
 from sqlalchemy.exc import IntegrityError
@@ -74,6 +76,8 @@ KOPREGEL_DEEL = 0.6
 MAX_TWEEDE_KOPREGEL = 120
 #: Hoeveel pagina's één leesverzoek hoogstens geeft; het tokenbudget per beurt is van graph-qa (D7).
 MAX_PAGINAS_PER_VERZOEK = 50
+#: Wie de gesprekken opschoont na verwijderen (D8.2), in de audit.
+AGENT = "graph-qa"
 #: Een pagina is "alleen beeld" als afbeeldingen er minstens zoveel van beslaan …
 ALLEEN_BEELD_DEKKING = 0.4
 #: … en er buiten kop- en voetregel minder tekens tekst op staan (een bijschrift, een kop- of voetregel die het masker
@@ -786,14 +790,95 @@ async def ontkoppel(document_id: str, gesprek_id: str, eigenaar: str) -> dict[st
 
 # --- verwijderen en bewaren ---------------------------------------------------------------------------------------
 
+def schoon_bericht(inhoud: dict[str, Any], document_id: str, verwijderd_op: str) -> dict[str, Any]:
+    """Een bewaard bericht zonder het document (D8.2): een bron van het document wordt een grafsteen (zonder plek of
+    passage), de signalen van de controle die tekst kunnen dragen vervallen, en elke alinea over het document in de rest
+    gaat weg (`bronmodel.document_opschonen`). Raakt het bericht het document niet, dan blijft het gelijk."""
+    if not opschonen.raakt(inhoud, document_id):
+        return inhoud
+    uit = dict(inhoud)
+    if isinstance(uit.get("bronnen"), list):
+        uit["bronnen"] = [_grafsteen(b, document_id, verwijderd_op) for b in uit["bronnen"]]
+    grounding = uit.get("grounding")
+    if isinstance(grounding, dict) and (opschonen.raakt(grounding, document_id) or _afgelezen(grounding)):
+        uit["grounding"] = {k: ([] if k in _GROUNDING_TEKST else v) for k, v in grounding.items()}
+    return {k: (v if k in ("bronnen", "grounding") else opschonen.schoon(v, document_id)) for k, v in uit.items()}
+
+
+#: De velden van de controle die een citaat of waarde uit het document kunnen dragen.
+_GROUNDING_TEKST = ("niet_letterlijk", "onbevestigd", "beweringen", "interpretatie", "vermeld")
+
+
+def _afgelezen(grounding: dict[str, Any]) -> bool:
+    return any(str(o).startswith("afgelezen van het beeld") for o in grounding.get("onbevestigd") or [])
+
+
+def _grafsteen(bron: Any, document_id: str, verwijderd_op: str) -> Any:
+    if not isinstance(bron, dict) or not opschonen.raakt(bron, document_id):
+        return bron
+    return {"brontype": "document", "uri": doc_vindplaats(document_id), "label": "Verwijderd document",
+            "verwijderd_op": verwijderd_op}
+
+
+async def _schoon_gesprekken(conn, document_id: str, nu) -> dict[str, int]:
+    """De berichten in elk gesprek waaraan het document ooit hing, en een opdracht per gesprek voor graph-qa (D8.2).
+    Ook een gesprek waarvan het later losgemaakt is: de audit kent elk `gekoppeld`."""
+    a, g = db.document_audit.c, db.document_gebruik.c
+    gesprekken = {r[0] for r in (await conn.execute(select(g.gesprek_id).where(g.document_id == document_id))).all()}
+    for (details,) in (await conn.execute(select(a.details).where(a.document_id == document_id,
+                                                                     a.actie == "gekoppeld"))).all():
+        if isinstance(details, dict) and details.get("gesprek_id"):
+            gesprekken.add(str(details["gesprek_id"]))
+    b = db.gesprek_berichten.c
+    berichten = 0
+    if gesprekken:
+        for rij in (await conn.execute(select(b.id, b.inhoud).where(b.gesprek_id.in_(sorted(gesprekken))))).all():
+            nieuw = schoon_bericht(rij.inhoud or {}, document_id, _tijd(nu))
+            if nieuw != rij.inhoud:
+                await conn.execute(update(db.gesprek_berichten).where(b.id == rij.id).values(inhoud=nieuw))
+                berichten += 1
+        await conn.execute(insert(db.document_opschoning), [
+            {"document_id": document_id, "gesprek_id": gid, "aangemaakt_op": nu} for gid in sorted(gesprekken)])
+    return {"gesprekken": len(gesprekken), "berichten": berichten}
+
+
+async def open_opschoning(limiet: int = 50) -> list[dict[str, Any]]:
+    """De opdrachten die graph-qa nog moet uitvoeren, oudste eerst."""
+    o = db.document_opschoning.c
+    async with db.get_engine().connect() as conn:
+        rijen = (await conn.execute(select(o.id, o.document_id, o.gesprek_id).where(o.klaar_op.is_(None))
+                                    .order_by(o.id).limit(limiet))).all()
+    return [{"id": r.id, "document_id": r.document_id, "gesprek_id": r.gesprek_id} for r in rijen]
+
+
+async def opschoning_klaar(opdracht_id: int, telling: dict[str, int]) -> dict[str, Any]:
+    """Een opdracht afmelden, met de telling van graph-qa. Al afgemeld: de eerste afmelding blijft."""
+    o = db.document_opschoning.c
+    async with db.get_engine().begin() as conn:
+        rij = (await conn.execute(select(db.document_opschoning).where(o.id == opdracht_id)
+                                  .with_for_update())).mappings().first()
+        if rij is None:
+            raise _fout(404, "Onbekende opdracht.")
+        if rij["klaar_op"] is None:
+            await conn.execute(update(db.document_opschoning).where(o.id == opdracht_id).values(
+                klaar_op=db.utcnow(), telling=telling))
+            await _audit(conn, "opgeschoond", AGENT, "systeem", document_id=rij["document_id"],
+                         gesprek_id=rij["gesprek_id"], **{k: int(v) for k, v in telling.items()})
+        rij = (await conn.execute(select(db.document_opschoning).where(o.id == opdracht_id))).mappings().one()
+    return {"id": rij["id"], "document_id": rij["document_id"], "gesprek_id": rij["gesprek_id"],
+            "klaar_op": _tijd(rij["klaar_op"]), "telling": rij["telling"]}
+
+
 async def _verwijder_in(conn, rij, actie: str, actor: str, rol: str, reden: str) -> None:
-    """De inhoud weg, de grafsteen blijft (D8.1). De opschoning van gesprekken (D8.2) volgt in fase 4."""
+    """De inhoud weg, de grafsteen blijft (D8.1), en de gesprekken worden opgeschoond (D8.2): de berichten hier, de
+    checkpoints en events door graph-qa (`document_opschoning`)."""
+    telling = await _schoon_gesprekken(conn, rij["id"], db.utcnow())
     await _wis_inhoud(conn, rij["id"])
     nu = db.utcnow()
     await conn.execute(update(db.documenten).where(db.documenten.c.id == rij["id"]).values(
         status="verwijderd", verwijderd_op=nu, verwijderd_door=actor, bijgewerkt_op=nu))
     await _audit(conn, actie, actor, rol, document_id=rij["id"], eigenaar=rij["eigenaar"], reden=reden,
-                 sha256=rij["sha256"], grootte=rij["grootte"], status_was=rij["status"])
+                 sha256=rij["sha256"], grootte=rij["grootte"], status_was=rij["status"], opgeschoond=telling)
 
 
 async def verwijder(document_id: str, door: str, *, eigenaar: str | None = None, rol: str = "gebruiker",

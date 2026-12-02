@@ -35,6 +35,7 @@ ZONDER_GEBRUIKER = {
     "auth": "inloggen, registreren en 2FA gebeuren vóór er een sessie is; de identiteit staat in de body of het token",
     "connectors": "graph-qa leest het register van de beheerder",
     "modelkeuzes": "graph-qa leest de modelkeuzes van de beheerder",
+    "opschoning": "graph-qa schoont na het verwijderen van een document zijn gesprekken op (D8.2); zonder inhoud",
     "plugins": "graph-qa en de werkplek lezen welke plugins de beheerder aanbiedt; geen gegevens van een gebruiker",
     "verbruik": "graph-qa boekt en controleert het verbruik namens de gebruiker in de body",
     "werkplaats": "graph-qa meldt wat er in zijn image zit (PUT /v1/werkplaats/image)",
@@ -321,6 +322,8 @@ TABEL: dict[str, tuple[str, ...]] = {
     "PUT /v1/werkgebieden/{werkgebied_id}/begrippen/{begrip_id}/kaart-runs/{run_id}/uitkomst": ('require_client', 'actieve_userid'),
     "PUT /v1/werkgebieden/{werkgebied_id}/bronnen-runs/{run_id}/uitkomst": ('require_client', 'actieve_userid'),
     "PUT /v1/werkplaats/image": ('require_client',),
+    "GET /v1/opschoning/documenten": ('require_client',),
+    "POST /v1/opschoning/documenten/{opdracht_id}/klaar": ('require_client',),
     # Eigen documenten (ADR-019 fase 1): verwijderen en de instellingen zetten vragen een beheerder met 2FA.
     "DELETE /v1/admin/documenten": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
     "DELETE /v1/admin/documenten/{document_id}": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),

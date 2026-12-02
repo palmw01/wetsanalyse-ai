@@ -1605,6 +1605,13 @@ de vlag geven alle routes 404 en draait de bewaartaak niet, behalve `GET /v1/doc
   `ALLEEN_BEELD_DEKKING` beeld en buiten het masker minder dan `MAX_TEKENS_BIJ_BEELD` tekens). `null` = onbekend (een
   document van vóór `pypdfium2-2`). De pagina's-route geeft per pagina `beelden` en `alleen_beeld`. De scantoets
   verandert er niet door.
+- **Verwijderen schoont de gesprekken op** (D8.2, plan fase 4, 4a): `_verwijder_in` schoont in dezelfde transactie de
+  bewaarde berichten (`gesprek_berichten`) van elk gesprek waarin het document ooit hing (`document_gebruik` plus elk
+  `gekoppeld` in de audit): een bron van het document wordt een grafsteen, de signalen van de controle vervallen, en elke
+  alinea over het document wordt `[passage uit een verwijderd document]` (`schoon_bericht`, met de gedeelde regel
+  `bronmodel.document_opschonen`). Per gesprek komt er een opdracht in `document_opschoning`; graph-qa haalt die op en
+  meldt ze af via `/v1/opschoning/documenten` (een eigen domein zonder gebruiker, alleen de client graph-qa), want de api
+  kent graph-qa niet. De audit `verwijderd` telt `opgeschoond`, en `opgeschoond` per opdracht, zonder inhoud.
 - **Het paginabeeld** (`GET /v1/documenten/{id}/paginas/{n}/beeld`, ADR-019 fase 6): `paginabeeld` rendert één pagina
   als PNG in een eigen proces (`documenten_extractie` met `beeld <pagina> <max_px>`, exitcode 2 bij een fout), de
   langste zijde `MAX_BEELD_PX`. Per proces `MAX_BEELDCACHE` beelden op (document, pagina, sha256). Voor Lex om een
