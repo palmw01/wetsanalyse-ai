@@ -200,3 +200,50 @@ def test_xxe_een_externe_entiteit_wordt_nooit_gelezen(tmp_path):
     except Exception:  # noqa: BLE001 – weigeren is ook goed; zolang de inhoud er niet in komt
         blokken = []
     assert "GEHEIM-XXE-INHOUD" not in str(blokken)
+
+
+# --- de lezer zelf, buiten het subproces (de dekking komt anders alleen uit het proces) -----------------------------
+
+@pytest.mark.parametrize("soort, data, verwacht", [
+    ("txt", b"een\n\ntwee", {"blokken": [{"tekst": "een", "soort": "alinea"}, {"tekst": "twee", "soort": "alinea"}],
+                             "titel": None}),
+    ("md", b"# Titel\n\ntekst", {"blokken": [{"tekst": "Titel", "soort": "kop"}, {"tekst": "tekst", "soort": "alinea"}],
+                                 "titel": "Titel"}),
+    ("txt", "één".encode("latin-1"), {"fout": "geen_utf8"}),
+    ("md", b"\n \n", {"fout": "leeg"}),
+    ("pdf", b"x", {"fout": "onleesbaar"}),
+])
+def test_extraheer_tekst(soort, data, verwacht):
+    assert _extractie().extraheer_tekst(data, soort) == verwacht
+
+
+def test_extraheer_docx_rechtstreeks():
+    e = _extractie()
+    uit = e.extraheer_tekst(maak_docx(), "docx")
+    assert uit["titel"] == "Beleidsnotitie" and [b["soort"] for b in uit["blokken"]] == ["kop", "alinea", "lijst", "tabel"]
+    assert e.extraheer_tekst(_zip({"x.txt": b"y"}), "docx") == {"fout": "geen_docx"}
+    assert e.extraheer_tekst(b"geen zip", "docx") == {"fout": "geen_docx"}
+    leeg = _zip({"[Content_Types].xml": b"iets anders", "word/document.xml": b"<x/>"})
+    assert e.extraheer_tekst(leeg, "docx") == {"fout": "geen_docx"}
+
+
+def test_te_veel_tekst_en_te_veel_blokken(monkeypatch):
+    e = _extractie()
+    monkeypatch.setattr(e, "MAX_TEKENS_TOTAAL", 5)
+    assert e.extraheer_tekst(b"zes tekens of meer", "txt") == {"fout": "te_veel_tekst"}
+    monkeypatch.setattr(e, "MAX_TEKENS_TOTAAL", 10_000)
+    monkeypatch.setattr(e, "MAX_BLOKKEN", 1)
+    assert e.extraheer_tekst(b"een\n\ntwee", "txt") == {"fout": "te_veel_tekst"}
+    assert e.extraheer_tekst(maak_docx(), "docx") == {"fout": "te_veel_tekst"}
+
+
+def test_het_proces_leest_in_de_stand_tekst(monkeypatch, capsys):
+    import io
+    import sys
+
+    e = _extractie()
+    monkeypatch.setattr(e, "_begrens", lambda: None)
+    monkeypatch.setattr(sys, "argv", ["documenten_extractie.py", "tekst", "md"])
+    monkeypatch.setattr(sys, "stdin", type("S", (), {"buffer": io.BytesIO(b"# Kop\n\ntekst")})())
+    assert e.main() == 0
+    assert '"soort": "kop"' in capsys.readouterr().out
