@@ -57,6 +57,7 @@ import type {
  *  of meedenken over de begripsvoorstellen (fase C). `bevestigd` = het aantal dat de analist zag. */
 export type { WerkgebiedAnnoteren } from "@/lib/beurtVerzoek";
 import type { BeurtVerzoek } from "@/lib/beurtVerzoek";
+import { splitsAfgelezen } from "@/lib/documenten";
 
 /** Wat een rij kan laten gebeuren. Eén stabiel object per venster, zodat `memo` iets oplevert. */
 export interface ThreadActies {
@@ -640,8 +641,9 @@ function DenkProces({
  *    letterlijk in de opgehaalde tekst staat. Dat is precies waar een jurist op afgaat. */
 function Brongetrouwheid({ grounding }: { grounding: AgentGrounding }) {
   if (grounding.niveau === "gegrond" && !grounding.afgekapt) return null;
-  const onbevestigd = grounding.onbevestigd ?? [];
-  const onbepaald = grounding.niveau === "onbepaald" && !grounding.afgekapt && !onbevestigd.length;
+  const alleSignalen = grounding.onbevestigd ?? [];
+  const { afgelezen, onbevestigd } = splitsAfgelezen(alleSignalen);
+  const onbepaald = grounding.niveau === "onbepaald" && !grounding.afgekapt && !alleSignalen.length;
   return (
     <div
       data-tour="grounding"
@@ -667,6 +669,12 @@ function Brongetrouwheid({ grounding }: { grounding: AgentGrounding }) {
             {onbevestigd.length > 0 && (
               <span className="block break-words" data-onbevestigd>
                 Niet teruggevonden in wat Lex ophaalde: {onbevestigd.join(" · ")}. Controleer dit zelf.
+              </span>
+            )}
+            {afgelezen.length > 0 && (
+              <span className="block break-words" data-afgelezen>
+                Afgelezen van een afbeelding in je document, dus niet als tekst te controleren: {afgelezen.join(" · ")}.
+                Controleer dit zelf op de pagina.
               </span>
             )}
             {grounding.unsupported.length > 0 && (

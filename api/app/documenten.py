@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Query, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
@@ -113,6 +113,16 @@ async def paginas(document_id: str, van: int = Query(default=1, ge=1, le=100_000
     if tot is not None and tot < van:
         raise HTTPException(422, {"melding": "`tot` ligt voor `van`."})
     return await store.paginas(document_id, userid, van, tot)
+
+
+@router.get("/{document_id}/paginas/{nummer}/beeld", dependencies=AAN)
+async def paginabeeld(document_id: str, nummer: int = Path(ge=1, le=100_000),
+                      userid: str = Depends(actieve_userid)) -> Response:
+    """Het beeld van één pagina als PNG (ADR-019 fase 6): voor Lex, om een tabel of schema in een afbeelding te lezen.
+    Gerenderd in een eigen proces; nooit een vindplaats."""
+    png = await store.paginabeeld(document_id, userid, nummer)
+    return Response(png, media_type="image/png", headers={"X-Content-Type-Options": "nosniff",
+                                                          "Cache-Control": "private, no-store"})
 
 
 @router.get("/{document_id}/bestand", dependencies=AAN)

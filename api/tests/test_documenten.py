@@ -223,6 +223,63 @@ def test_de_extractie_telt_de_afbeeldingen_in_het_proces_zelf():
     assert e._beelden(Kapot()) is None and e._beelden(Leeg()) == []
 
 
+async def test_het_beeld_van_een_pagina_als_png(client):
+    """ADR-019 fase 6: Lex bekijkt een pagina met een afbeelding als beeld. Gerenderd in een eigen proces, de langste zijde
+    hoogstens `MAX_BEELD_PX`, alleen voor de eigenaar, en een pagina die er niet is, is 404."""
+    from PIL import Image
+
+    from app import documenten_extractie, documenten_store
+
+    doc = await klaar(client, pdf_met_beelden(), naam="handreiking.pdf")
+    r = await client.get(f"/v1/documenten/{doc['id']}/paginas/2/beeld", headers=B)
+    assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+    assert r.headers["cache-control"] == "private, no-store"
+    assert max(Image.open(io.BytesIO(r.content)).size) == documenten_extractie.MAX_BEELD_PX
+    assert (await client.get(f"/v1/documenten/{doc['id']}/paginas/4/beeld", headers=B)).status_code == 404
+    assert (await client.get(f"/v1/documenten/{doc['id']}/paginas/2/beeld", headers=C)).status_code == 404
+    # Een tweede keer komt uit de cache: geen proces.
+    documenten_store._beeldcache.clear()
+    await client.get(f"/v1/documenten/{doc['id']}/paginas/2/beeld", headers=B)
+    aantal = len(documenten_store._beeldcache)
+    assert aantal == 1
+    # Een kapot bestand geeft geen beeld, en het script zegt dat met een exitcode.
+    assert documenten_store._render_in_proces(b"%PDF-kapot", 1, 30) is None
+
+
+def test_het_renderen_in_het_proces_zelf():
+    """`beeld` draait in de api in een subproces; hier in het proces, voor de dekking en de grenzen."""
+    from PIL import Image
+
+    from app import documenten_extractie as e
+
+    png = e.beeld(pdf_met_beelden(), 2, 400)
+    assert png.startswith(b"\x89PNG") and max(Image.open(io.BytesIO(png)).size) == 400
+    with pytest.raises(ValueError):
+        e.beeld(pdf_met_beelden(), 9)
+
+
+def test_het_script_rendert_een_beeld_op_stdout(monkeypatch, capsys):
+    from app import documenten_extractie as e
+
+    monkeypatch.setattr(e, "_begrens", lambda: None)
+    monkeypatch.setattr("sys.argv", ["documenten_extractie.py", "beeld", "1", "200"])
+
+    class Stdin:
+        buffer = io.BytesIO(pdf_met_beelden())
+
+    monkeypatch.setattr("sys.stdin", Stdin)
+    uit = io.BytesIO()
+
+    class Stdout:
+        buffer = uit
+
+    monkeypatch.setattr("sys.stdout", Stdout)
+    assert e.main() == 0 and uit.getvalue().startswith(b"\x89PNG")
+    monkeypatch.setattr("sys.argv", ["documenten_extractie.py", "beeld", "9"])
+    Stdin.buffer = io.BytesIO(pdf_met_beelden())
+    assert e.main() == 2
+
+
 def test_alleen_beeld_en_de_beeldstand():
     from app.documenten_store import alleen_beeld, beeld_dekking, beeldstand
 

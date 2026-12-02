@@ -28,6 +28,7 @@ import re
 import subprocess
 import sys
 import uuid
+from collections import OrderedDict
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -305,6 +306,49 @@ def _extraheer_in_proces(inhoud: bytes, timeout_s: float, max_paginas: int | Non
     except ValueError:
         return {"fout": "onleesbaar"}
     return resultaat if isinstance(resultaat, dict) else {"fout": "onleesbaar"}
+
+
+#: Zoveel paginabeelden houdt het proces vast (per document, pagina en hash van het bestand): Lex vraagt in een beurt
+#: dezelfde pagina vaak opnieuw (elke modelronde), en renderen kost een proces.
+MAX_BEELDCACHE = 32
+_beeldcache: OrderedDict[tuple[str, int, str], bytes] = OrderedDict()
+
+
+def _render_in_proces(inhoud: bytes, pagina: int, timeout_s: float) -> bytes | None:
+    """Het beeld van één pagina uit `documenten_extractie` in een eigen proces (stand `beeld`), of None."""
+    opdracht = [sys.executable, "-I", str(_SCRIPT), "beeld", str(int(pagina)), str(extractie.MAX_BEELD_PX)]
+    try:
+        uit = subprocess.run(  # noqa: S603 – vaste opdracht: deze interpreter met ons eigen script
+            opdracht, input=inhoud, capture_output=True, timeout=timeout_s, check=False)
+    except subprocess.TimeoutExpired:
+        return None
+    return uit.stdout if uit.returncode == 0 and uit.stdout.startswith(b"\x89PNG") else None
+
+
+async def paginabeeld(document_id: str, eigenaar: str, nummer: int, timeout_s: float = 30.0) -> bytes:
+    """Het beeld van pagina `nummer` als PNG (ADR-019 fase 6), voor Lex om een tabel of schema in een afbeelding te lezen.
+    Nooit een vindplaats of citaat: dat blijft de tekstlaag. Telt als gebruik."""
+    async with db.get_engine().begin() as conn:
+        rij = await _eigen(conn, document_id, eigenaar)
+        _klaar(rij)
+        if not 1 <= nummer <= rij["paginas"]:
+            raise _fout(404, "Deze pagina heeft het document niet.")
+        await _gebruikt(conn, [document_id], (await _beleid_in(conn))["bewaardagen"])
+        sleutel = (document_id, nummer, rij["sha256"])
+        if sleutel in _beeldcache:
+            _beeldcache.move_to_end(sleutel)
+            return _beeldcache[sleutel]
+        inhoud = (await conn.execute(select(db.document_bestanden.c.inhoud).where(
+            db.document_bestanden.c.document_id == document_id))).scalar()
+    if inhoud is None:
+        raise _fout(409, "Dit document is niet te lezen.")
+    png = await asyncio.to_thread(_render_in_proces, bytes(inhoud), nummer, timeout_s)
+    if png is None:
+        raise _fout(422, "Deze pagina kon niet als beeld worden gemaakt.")
+    _beeldcache[sleutel] = png
+    while len(_beeldcache) > MAX_BEELDCACHE:
+        _beeldcache.popitem(last=False)
+    return png
 
 
 def beoordeel(resultaat: dict[str, Any], max_paginas: int) -> str | None:

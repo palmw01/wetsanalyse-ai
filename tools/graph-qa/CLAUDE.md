@@ -1286,7 +1286,14 @@ uit, alleen acceptatie; dezelfde parameter `documenten` in `main.bicep` als de a
   alleen beeld zijn. `lijst_documenten`, `lees_document` (per pagina `afbeeldingen`, `alleen_beeld`), `zoek_in_document`
   en het beurtcontextblok noemen ze (`beeld_regel`), met één vaste regel `BEELD`: de inhoud staat niet in de tekst; zeg
   dat het in een afbeelding staat, niet dat het ontbreekt. Zonder afbeelding, of onbekend, is alles byte-gelijk aan
-  daarvoor. Het paginabeeld zelf naar het model is de volgende stap (ADR-019 fase 6).
+  daarvoor.
+- **Het paginabeeld** (ADR-019 fase 6): `bekijk_pagina(document, pagina)`, alleen bij een pagina met een afbeelding en
+  hoogstens `MAX_BEELDEN_BEURT` per beurt. Het `tool_result` draagt een verwijzing (`documenten.met_beeldverwijzing`,
+  soort `documentpagina`), nooit het PNG: `_modelverzoek` zet vlak voor de ronde het beeld als base64 in de berichten
+  van deze beurt en een tekstregel in eerdere (`met_paginabeelden`; `beeld_van` met een kleine cache). Een bekeken
+  pagina is een onderbouwde vindplaats (`gelezen_pagina_ids`); een feit in een alinea erover wordt het signaal
+  `AFGELEZEN` in `onbevestigd` (`grounding.afgelezen_van_beeld`), geen bewering. `verzoekopbouw` telt een beeld als
+  `BEELD_TEKENS`.
 - **Nog niet** (fase 4): opschonen van gesprekken bij verwijderen (D8.2), DOCX/TXT/MD met blokken (`doc:<id>:b<n>`).
 
 ## API-laag (`api/main.py`)

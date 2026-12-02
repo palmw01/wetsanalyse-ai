@@ -620,6 +620,26 @@ geen OCR.
   heeft (een titelblad): de tweede regel werd gelezen vóór de controle op het aantal regels, en de verwerking weigerde
   het hele document als `mislukt`. Opgelost; de test staat bij de andere maskertests.
 
+**Het paginabeeld (fase 6, 2 dec 2026).** Lex bekijkt een pagina met een afbeelding als beeld, met de tool
+`bekijk_pagina(document, pagina)`:
+
+- **api**: `GET /v1/documenten/{id}/paginas/{n}/beeld` rendert de pagina als PNG (langste zijde `MAX_BEELD_PX` = 1568)
+  in een eigen proces, met dezelfde grenzen als de extractie (`documenten_extractie` in de stand `beeld`). In de
+  agenttoegang alleen lezen; per proces een kleine cache.
+- **graph-qa**: alleen bij een pagina met een afbeelding (anders `geen_afbeelding`, lees de tekst), hoogstens
+  `MAX_BEELDEN_BEURT` (4) per beurt. Het toolresultaat is tekst met een verwijzing naar het beeld; **het beeld zelf komt
+  nooit in de checkpoint**. Vlak voor elke modelronde zet `met_paginabeelden` het als base64 in het verzoek van de beurt
+  die het bekeek, en een eerdere beurt krijgt een tekstregel ("in een eerdere beurt bekeken"). Het verzoek zonder
+  bekeken beeld is byte-gelijk.
+- **Brongetrouwheid**: een beeld is nooit een citaat. De vindplaats van een bekeken pagina is onderbouwd, maar een
+  feit in een alinea over die pagina (een bedrag, een termijn) is niet tegen tekst te toetsen: het wordt het signaal
+  "afgelezen van het beeld van p. 2: …" (`grounding.afgelezen_van_beeld`), geen bewering en geen correctieronde. De
+  werkplek toont het apart: *Afgelezen van een afbeelding in je document, controleer dit zelf op de pagina.* Een citaat
+  tussen aanhalingstekens uit een beeld blijft `niet_letterlijk`.
+- **Meting**: een beeld telt in de contextweergave voor ±1.600 tokens (`verzoekopbouw.BEELD_TEKENS`), niet naar zijn
+  base64-lengte.
+- **Nog te meten op acceptatie**: of Foundry het beeld in een `tool_result` aanneemt, en wat het kost per vraag.
+
 ## Waarom niet anders
 
 - **Het PDF-block met API-citations als hoofdpad.** Het is de eenvoudigste bouw, maar wij weten dan niet welke tekst het

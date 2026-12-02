@@ -57,6 +57,10 @@ REDEN_ZIN: dict[str, str] = {
     "document_bestaat_niet": "het document is niet gevonden", "document_niet_klaar": "het document is nog niet te lezen",
     "documentbudget_op": "niet gelezen: deze beurt las al zoveel documenttekst als mag",
     "pagina_te_groot": _TE_GROOT,
+    # Het paginabeeld (ADR-019 fase 6).
+    "geen_afbeelding": "niet bekeken: op die pagina staat geen afbeelding",
+    "beeldbudget_op": "niet bekeken: deze beurt bekeek al vier paginabeelden",
+    "beeld_niet_te_maken": "het beeld van de pagina is nu niet te maken",
     "connector_uit": "staat uit in dit gesprek",
     "tool_buiten_profiel": "hoort niet bij de tools van deze agent",
     "na_subagent": "is al gedaan door de subagent",

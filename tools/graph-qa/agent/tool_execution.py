@@ -56,16 +56,30 @@ def gelezen_documenttekst(trace) -> int:
     return totaal
 
 
+def bekeken_beelden(trace) -> int:
+    """Hoeveel paginabeelden deze beurt al bekeek (`bekijk_pagina`, ADR-019 fase 6)."""
+    from .tools.document_tools import BEKIJKEN
+
+    aantal = 0
+    for naam, tekst in trace or []:
+        if naam == BEKIJKEN and tekst:
+            try:
+                aantal += 1 if (json.loads(tekst) or {}).get("status") == "ok" else 0
+            except (ValueError, AttributeError):
+                continue
+    return aantal
+
+
 def document_port(b, state):
     """De leespoort voor eigen documenten (ADR-019): de rungebruiker als actor, het gesprek van de beurt voor de bijlagen,
-    en wat de beurt al las voor de begroting per beurt."""
+    en wat de beurt al las en bekeek voor de begroting per beurt."""
     from .document_read import DocumentReadApi
     poort = getattr(b, "documenten", None)
-    if poort is not None:
-        poort.al_gelezen = gelezen_documenttekst(state.get("source_trace"))
-        return poort
-    return DocumentReadApi(b.settings, state.get("user_id", "") or "", state.get("gesprek_id", "") or "",
-                           al_gelezen=gelezen_documenttekst(state.get("source_trace")))
+    if poort is None:
+        poort = DocumentReadApi(b.settings, state.get("user_id", "") or "", state.get("gesprek_id", "") or "")
+    poort.al_gelezen = gelezen_documenttekst(state.get("source_trace"))
+    poort.al_bekeken = bekeken_beelden(state.get("source_trace"))
+    return poort
 
 
 #: De argumenten die het spoor als filter toont. Naast die van de annotatie- en begriptools de filters van elke

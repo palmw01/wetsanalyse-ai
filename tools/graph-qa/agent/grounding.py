@@ -262,6 +262,32 @@ def _feiten_met_documenten(answer_text: str, source_trace: list[tuple[str, str]]
                   if f not in uit]
 
 
+#: Hoe een feit heet dat Lex van een paginabeeld afleest (ADR-019 fase 6): niet te toetsen tegen tekst, dus geen
+#: bewering zonder bron maar een signaal.
+AFGELEZEN = "afgelezen van het beeld van p. {pagina}: {feit}"
+
+
+def afgelezen_van_beeld(answer_text: str, source_trace: list[tuple[str, str]], *, bekend: str,
+                        regelingen: set[str] | None) -> tuple[str, list[str]]:
+    """(de tekst zonder de alinea's over een bekeken beeldpagina, de feiten daarin als signaal). Een alinea gaat over een
+    bekeken pagina als ze haar vindplaats (of het hele document) noemt of erft (`alineas_met_document`). Zonder bekeken
+    beeld blijft de tekst gelijk en is er geen signaal."""
+    from .documenten import alineas_met_document, bekeken_paginas
+
+    bekeken = bekeken_paginas(source_trace)
+    if not bekeken:
+        return answer_text, []
+    rest, signalen = [], []
+    for alinea, docs in alineas_met_document(answer_text or ""):
+        geraakt = sorted(p for p in bekeken if p in docs or p.rsplit(":p", 1)[0] in docs)
+        if not geraakt:
+            rest.append(alinea)
+            continue
+        signalen += [AFGELEZEN.format(pagina=geraakt[0].rsplit(":p", 1)[1], feit=f)
+                     for f in _feiten(alinea, source_trace, bekend=bekend, regelingen=regelingen)]
+    return "\n\n".join(rest), list(dict.fromkeys(signalen))
+
+
 
 #: De tools waarvan een naam (`naam`, `uitvoer`) een feit uit de api is: een regel of een vastgelegd begrip.
 _NAAMTOOLS = frozenset({"search_regels", "get_regel", "search_begrippen", "get_begrip"})
@@ -374,7 +400,10 @@ def check_grounding(answer_text: str, source_trace: list[tuple[str, str]],
     # `bekend`: wat de jurist zelf schreef (de vraag, het dossier). Een feit dat hij noemt, is geen bewering van Lex.
     # De aantallen uit wat een bron teruggaf. Rust de beurt alleen op afgeleide tools (de annotaties), dan is er geen bron
     # om een aantal tegen te toetsen, en geldt de toets zonder aantallen (een overzicht van annotaties telt per groep).
-    feiten = [] if overzicht else [f for f in _feiten_met_documenten(answer_text, source_trace, bekend=bekend,
+    # Een feit dat Lex van een paginabeeld afleest (ADR-019 fase 6), staat niet in tekst om tegen te toetsen: een signaal.
+    getoetst, afgelezen = afgelezen_van_beeld(answer_text, source_trace, bekend=bekend, regelingen=regelingen)
+    onbevestigd += [a for a in afgelezen if a not in onbevestigd]
+    feiten = [] if overzicht else [f for f in _feiten_met_documenten(getoetst, source_trace, bekend=bekend,
                                                                        regelingen=regelingen)
                                    if f not in unsupported]
     # Wat het antwoord over een stuk naast de wet zegt, rust op zijn gelezen tekst: een inhoudelijke samenvatting van een

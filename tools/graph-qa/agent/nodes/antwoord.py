@@ -45,7 +45,7 @@ from ..overdracht import OVERDRACHT
 from ..state import State
 from ..subagent import RAPPORT_ONTBREEKT, open_aanbod, open_vraag, stukkengrens, vraagkaart, zonder_rapport
 from ..bronstand import prompt_blok as bronstand_blok
-from ..documenten import beurtcontext_blok, prompt_regel
+from ..documenten import beurtcontext_blok, met_beeldverwijzing, met_paginabeelden, prompt_regel
 from ..bronstand import eigen as bronstand_eigen, waar as bronstand_waar
 from ..tool_execution import execute_tool
 from ..tools.annotatie_tools import ANNOTATIE_TOOL_NAMEN, begrens_antwoord
@@ -169,6 +169,14 @@ def _modelverzoek(b: Bouw, state: State, historie: list[dict[str, Any]], stabiel
         # vroeg het model nog een tool, die het vangnet hieronder liet vallen, en werd zijn tussenzin het antwoord
         # (acceptatie 24 nov 2026, 20 rondes: "Laat me de overige halen.").
         venster = met_laatste_ronde(venster, "rondegrens", tekst=AFRONDEN_OP_DE_GRENS)
+    if state.get("bijlagen"):
+        # Een paginabeeld dat deze beurt bekeek, gaat als beeld mee; een uit een eerdere beurt als tekstregel (ADR-019
+        # fase 6). Zonder verwijzing blijft het verzoek byte-gelijk.
+        from ..tool_execution import document_port
+        from ..tools.document_tools import beeld_van
+
+        poort = document_port(b, state)
+        venster = met_paginabeelden(venster, meetkader["beurt_start"], lambda doc, p: beeld_van(poort, doc, p))
     return systeem, venster, berichtpunten, meetkader, laatste
 
 
@@ -836,7 +844,10 @@ def _al_gedaan(state: State) -> dict[str, str]:
                 sleutel = aanroepen[blok["tool_use_id"]]
                 mislukt[sleutel] += 1 if blok.get("is_error") else 0
                 if not blok.get("is_error") or mislukt[sleutel] >= MAX_POGINGEN:
-                    uit[sleutel] = str(blok.get("content", ""))
+                    inhoud_blok = blok.get("content", "")
+                    # Een resultaat met een paginabeeld is een lijst: de tekst ervan telt (ADR-019 fase 6).
+                    uit[sleutel] = "".join(b.get("text", "") for b in inhoud_blok if isinstance(b, dict)
+                                           and b.get("type") == "text") if isinstance(inhoud_blok, list) else str(inhoud_blok)
     return uit
 
 
@@ -1061,7 +1072,8 @@ def tools_node(b: Bouw, state: State) -> dict[str, Any]:
         result_text = execute_tool(b, state, writer, tu, van_model=True)
         gedaan[sleutel] = result_text
         trace.append((tu["name"], result_text))
-        results.append(_tool_result(tu, result_text))
+        # Een bekeken paginabeeld (ADR-019 fase 6): de verwijzing gaat mee, het beeld zelf zet `_modelverzoek` erbij.
+        results.append(met_beeldverwijzing(_tool_result(tu, result_text), tu["name"]))
     upd: dict[str, Any] = {"source_trace": trace, "pending_tools": [],
                            **({"nagelezen": int(state.get("nagelezen") or 0) + nagelezen} if nagelezen else {})}
     na: list[dict[str, Any]] = []
