@@ -63,7 +63,8 @@ def test_de_trivy_scan_is_een_rapport_en_komt_voor_de_omzetting():
 
 def test_sonar_draait_na_alle_testjobs_ook_op_master():
     nodig = {n.strip() for n in re.search(r"^    needs: \[(.*)\]\s*$", JOB, re.M).group(1).split(",")}
-    assert nodig == {"raakt", "kruistests", "mcp-tools", "frontend", "frontend-browser", "graph-qa", "api", "bwb-import"}
+    assert nodig == {"raakt", "kruistests", "mcp-tools", "frontend", "frontend-browser", "graph-qa", "api", "bwb-import",
+                     "typecheck"}
     kop = TEKST.partition("\njobs:\n")[0]
     assert re.search(r"^  push:\n    branches: \[master\]", kop, re.M), "master krijgt anders geen volledige meting"
     assert 'github.event_name }}" = push' in JOBS["raakt"], "op een push draaien alle suites"
@@ -254,6 +255,9 @@ def meting(tmp_path, monkeypatch):
     (dekking / "frontend" / "lcov.info").write_text("SF:lib/a.ts\nend_of_record\n", encoding="utf-8")
     (dekking / "frontend" / "eslint.json").write_text("[]", encoding="utf-8")
     (dekking / "trivy.sarif").write_text("{}", encoding="utf-8")
+    (dekking / "api" / "mypy.txt").write_text(
+        'app/a.py:3:5: error: Incompatible return value type (got "str", expected "int")  [return-value]\n'
+        "app/a.py:3:5: note: Zie de documentatie\n", encoding="utf-8")
     aanroepen = []
 
     def python(*args, cwd):
@@ -273,7 +277,11 @@ def test_de_omzetting_levert_elk_rapport_en_de_scannerargumenten(meting, capsys)
     dekking, uit, aanroepen = meting
     assert sonar_dekking.main(["--dekking", str(dekking), "--uit", str(uit)]) == 0
     assert {p.name for p in uit.iterdir()} == {
-        "api.xml", "junit", "junit.xml", "frontend.lcov", "eslint.json", "trivy.sarif", "ruff.json", "scanner.args"}
+        "api.xml", "junit", "junit.xml", "frontend.lcov", "eslint.json", "trivy.sarif", "ruff.json", "mypy.txt",
+        "scanner.args"}
+    assert (uit / "mypy.txt").read_text(encoding="utf-8") == (
+        '/repo/api/app/a.py:3:5: error: Incompatible return value type (got "str", expected "int")  [return-value]\n'
+    ), "absolute paden, en de notitie valt weg"
     assert 'filename="api/app/main.py"' in (uit / "api.xml").read_text(encoding="utf-8")
     assert 'file="/repo/api/tests/test_a.py"' in (uit / "junit" / "junit-api-1.xml").read_text(encoding="utf-8")
     combine = next(a for a in aanroepen if a[0][:2] == ("coverage", "combine"))
@@ -312,6 +320,7 @@ def test_zonder_meting_geen_rapport_en_geen_argument(tmp_path):
     assert sonar_dekking.python_rapport("api", "api", tmp_path, tmp_path) is None
     assert sonar_dekking.lcov_rapport("frontend", "frontend", tmp_path, tmp_path) is None
     assert sonar_dekking.kopie(tmp_path / "eslint.json", tmp_path) is None
+    assert sonar_dekking.mypy_rapport(tmp_path, tmp_path) is None
     assert sonar_dekking.junit_rapporten("api", "api", tmp_path, tmp_path) == []
     assert sonar_dekking.junit_samenvoegen(tmp_path) is None
     assert sonar_dekking.scannerargumenten(tmp_path) == []

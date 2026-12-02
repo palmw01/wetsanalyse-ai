@@ -17,7 +17,9 @@ in modules en leest een relatief pad vanaf de map van elke module):
   browserregressie (`frontend-browser/lcov-<n>.info`) samen: per bestand en regel de som;
 - `eslint.json` – de ESLint-uitvoer van de frontend (`sonar.eslint.reportPaths`), ongewijzigd;
 - `trivy.sarif` – de Trivy-scan van de repo (`sonar.sarifReportPaths`), ongewijzigd;
-- `ruff.json` – ruff met `ruff.toml` over de hele repo (`sonar.python.ruff.reportPaths`), de versie uit de kop hiervan.
+- `ruff.json` – ruff met `ruff.toml` over de hele repo (`sonar.python.ruff.reportPaths`), de versie uit de kop hiervan;
+- `mypy.txt` – de typefouten van de job `typecheck` (`<onderdeel>/mypy.txt`) samen, met absolute paden en zonder
+  notities (`sonar.python.mypy.reportPaths`).
 
 Een onderdeel zonder meting (de PR raakte het niet) krijgt geen rapport; Sonar meldt dat en gaat door.
 
@@ -36,7 +38,7 @@ from pathlib import Path, PurePosixPath
 from xml.sax.saxutils import escape
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kwaliteit import PYTHON_DEKKING, WORTEL  # noqa: E402
+from kwaliteit import PYTHON_DEKKING, WORTEL, lees_mypy  # noqa: E402
 
 #: De Python-onderdelen met een dekkingsmeting: die van het kwaliteitsrapport, de importer, en de scripts in de
 #: projectroot (gemeten in de kruistests, die `tests/poort` draaien vanuit de projectroot).
@@ -218,6 +220,19 @@ def ruff_rapport(uit: Path) -> Path:
     return doel
 
 
+def mypy_rapport(dekking: Path, uit: Path) -> Path | None:
+    """De typefouten van api en graph-qa in één rapport, met absolute paden: mypy schrijft ze relatief aan het onderdeel,
+    en Sonar leest een relatief pad vanaf de map van elke module. Notities laten we weg (geen bevinding)."""
+    regels = [f"{(WORTEL / b['bestand']).as_posix()}:{b['regel']}:{b['kolom']}: error: {b['melding']}  [{b['code']}]"
+              for naam, map_ in PYTHON_DEKKING.items() if (dekking / naam / "mypy.txt").is_file()
+              for b in lees_mypy((dekking / naam / "mypy.txt").read_text(encoding="utf-8"), map_)]
+    if not regels:
+        return None
+    doel = uit / "mypy.txt"
+    doel.write_text("\n".join(regels) + "\n", encoding="utf-8")
+    return doel
+
+
 #: Welke scannereigenschap welk rapport leest (een patroon in `<uit>`). Absoluut meegegeven: Sonar deelt de repo op in
 #: modules en leest een relatief pad in `sonar-project.properties` vanaf de map van elke module.
 EIGENSCHAPPEN = {
@@ -225,6 +240,7 @@ EIGENSCHAPPEN = {
     "sonar.javascript.lcov.reportPaths": "*.lcov",
     "sonar.python.xunit.reportPath": "junit.xml",
     "sonar.python.ruff.reportPaths": "ruff.json",
+    "sonar.python.mypy.reportPaths": "mypy.txt",
     "sonar.eslint.reportPaths": "eslint.json",
     "sonar.sarifReportPaths": "trivy.sarif",
 }
@@ -270,6 +286,7 @@ def main(argv: list[str] | None = None) -> int:
     taken += [("eslint", lambda: kopie(args.dekking / "frontend" / "eslint.json", args.uit)),
               ("trivy", lambda: kopie(args.dekking / "trivy.sarif", args.uit)),
               ("ruff", lambda: ruff_rapport(args.uit)),
+              ("mypy", lambda: mypy_rapport(args.dekking, args.uit)),
               ("tests samen", lambda: junit_samenvoegen(args.uit))]
     fout = False
     for wat, taak in taken:

@@ -112,6 +112,25 @@ markers = [
     "no_cover: meet geen dekking voor deze test (pytest-cov; zie scripts/kwaliteit.py)",
 ]
 
+# mypy voor het kwaliteitsrapport en SonarQube Cloud (job `typecheck` in de poort; draai vanuit deze map: `uv run
+# --with mypy==2.4.1 mypy`). De gewone modus: alleen functies met annotaties worden getoetst. Bibliotheken zonder types
+# slaan we over. Buiten de toets, zoals bij Sonar: de tests en de gegenereerde bestanden (die wijzig je via de generator).
+[tool.mypy]
+files = ["agent", "api", "eval"]
+ignore_missing_imports = true
+show_column_numbers = true
+pretty = false
+
+# Gegenereerd: een fout los je op in de generator. `exclude` alleen helpt niet, want mypy volgt de imports.
+[[tool.mypy.overrides]]
+module = ["agent.jas_relaties", "agent.jas_toelichting", "agent.methodepakket", "agent.agentprofielen"]
+ignore_errors = true
+
+# De tests staan buiten de toets, ook als mypy ze via een import tegenkomt (zoals `tests/fakes.py` vanuit `eval/`).
+[[tool.mypy.overrides]]
+module = ["tests", "tests.*", "fakes"]
+ignore_errors = true
+
 # De dekking voor het kwaliteitsrapport (scripts/kwaliteit.py); de poort meet met `--cov`. Relatieve paden, zodat de
 # shards in een andere job samen te voegen zijn.
 [tool.coverage.run]
