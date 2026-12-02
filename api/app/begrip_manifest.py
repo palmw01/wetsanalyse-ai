@@ -67,8 +67,9 @@ async def bouw_met_bronbomen(werkgebied: dict, resolve: Resolver) -> tuple[dict,
                                  "reden": "Dit element heeft meer dan één anker; de keten werkt per passage."})
             continue
         a = ankers[0]
-        node = nodes.get(a["bron_iri"])
-        tekst = (node or {}).get("tekst") or ""
+        # Zonder node is het anker niet actueel en slaat de toets hieronder het element over.
+        node = nodes.get(a["bron_iri"]) or {}
+        tekst = node.get("tekst") or ""
         if not element_actueel(el, nodes):
             overgeslagen.append({"element_id": el["id"], "tekst": el.get("tekst", ""),
                                  "reden": "De brontekst veranderde sinds deze markering; beoordeel haar eerst opnieuw."})

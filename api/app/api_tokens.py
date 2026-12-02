@@ -180,7 +180,9 @@ async def verify_gebruiker(presented: str | None) -> dict | None:
         row = (await conn.execute(
             select(db.api_tokens).where(db.api_tokens.c.token_hash == _hash(presented))
         )).mappings().first()
-    user = await _geldig_account(row) if row is not None else None
+    if row is None:
+        return None
+    user = await _geldig_account(row)
     if user is None:
         return None
     await _touch_last_used(row["id"])

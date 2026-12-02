@@ -212,7 +212,7 @@ async def nieuwe_versie(onderdeel_id: str, bestanden: dict[str, str], toelichtin
                 raise _fout(409, "Dit onderdeel is ingetrokken.")
             _weiger(o["soort"], o["naam"], bestanden)
             laatste = (await conn.execute(select(*_KOP).where(v.c.onderdeel_id == onderdeel_id)
-                                          .order_by(v.c.nummer.desc()).limit(1))).mappings().first()
+                                          .order_by(v.c.nummer.desc()).limit(1))).mappings().one()
             if laatste["nummer"] != na_versie:
                 raise _fout(409, f"Er is intussen versie {laatste['nummer']}; bouw daarop voort.")
             basis = laatste["basis_hash"] or ""

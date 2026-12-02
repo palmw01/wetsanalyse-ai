@@ -60,8 +60,10 @@ def _regelingen(v: list[RegelingKeuze] | None) -> list[RegelingKeuze] | None:
     """Elke regeling één keer, in de volgorde van de keuze."""
     if v is None:
         return None
-    gezien: set[str] = set()
-    return [r for r in v if not (r.bwb_id in gezien or gezien.add(r.bwb_id))]
+    uniek: dict[str, RegelingKeuze] = {}
+    for r in v:
+        uniek.setdefault(r.bwb_id, r)
+    return list(uniek.values())
 
 
 class WerkgebiedInvoer(BaseModel):
@@ -96,12 +98,12 @@ class WerkgebiedInvoer(BaseModel):
     @field_validator("gebeurtenis")
     @classmethod
     def _g(cls, v: str) -> str:
-        return _gebeurtenis(v)
+        return _gebeurtenis(v) or ""
 
     @field_validator("regelingen")
     @classmethod
     def _r(cls, v: list[RegelingKeuze]) -> list[RegelingKeuze]:
-        return _regelingen(v)
+        return _regelingen(v) or []
 
     @field_validator("naam")
     @classmethod

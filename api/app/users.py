@@ -31,7 +31,7 @@ import re
 import secrets
 import time
 from concurrent.futures import ThreadPoolExecutor
-from typing import Callable, TypeVar
+from typing import Callable, TypeVar, cast
 
 import bcrypt
 import pyotp
@@ -276,7 +276,8 @@ async def _vervang_herstelcodes(conn, userid: str) -> list[str]:
     nu = _utcnow()
     await conn.execute(delete(db.herstelcodes).where(db.herstelcodes.c.userid == userid))
     await conn.execute(insert(db.herstelcodes), [
-        {"userid": userid, "code_hash": _herstelcode_hash(userid, _norm_herstelcode(c)), "created": nu}
+        # Een nieuwe code heeft altijd de vorm van een herstelcode, dus de kale code is er.
+        {"userid": userid, "code_hash": _herstelcode_hash(userid, cast(str, _norm_herstelcode(c))), "created": nu}
         for c in codes
     ])
     return codes

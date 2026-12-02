@@ -866,7 +866,7 @@ async def wijzig(werkgebied_id: str | None, begrip_id: str, w: BegripWijziging, 
         if w.akkoord and voor == "geaccordeerd":
             # Het begrip was geaccordeerd en de jurist is akkoord met de nieuwe inhoud: opnieuw accorderen als de poort
             # het toelaat. Mag het niet, dan blijft het een concept en noemt de poort wat er openstaat.
-            nu = (await conn.execute(select(b.c.revisie, b.c.status).where(b.c.id == begrip_id))).first()
+            nu = (await conn.execute(select(b.c.revisie, b.c.status).where(b.c.id == begrip_id))).one()
             if nu.status == "concept":
                 await accordeer_in(conn, werkgebied_id, begrip_id, nu.revisie,
                                    w.reden or "Opnieuw geaccordeerd na een wijziging van de inhoud.", actor)
@@ -975,7 +975,7 @@ async def koppel(werkgebied: dict, begrip_id: str, invoer: KoppelInvoer, actor: 
         if invoer.akkoord and voor == "geaccordeerd":
             # Het begrip was geaccordeerd en de jurist keurde de nieuwe passages goed: opnieuw accorderen als de poort
             # het toelaat. Mag het niet, dan blijft het een concept en noemt de poort wat er openstaat.
-            nu = (await conn.execute(select(b.c.revisie, b.c.werkgebied_id).where(b.c.id == begrip_id))).first()
+            nu = (await conn.execute(select(b.c.revisie, b.c.werkgebied_id).where(b.c.id == begrip_id))).one()
             if nu.werkgebied_id is not None:
                 await accordeer_in(conn, werkgebied["id"], begrip_id, nu.revisie,
                                    invoer.reden or "Opnieuw geaccordeerd: passages gekoppeld en beoordeeld.", actor)
@@ -984,7 +984,7 @@ async def koppel(werkgebied: dict, begrip_id: str, invoer: KoppelInvoer, actor: 
 
 async def koppel_in(conn, werkgebied_id: str, begrip_id: str, verwacht: int, bewijs: dict[str, dict], rol: str,
                     motivatie: str, actor: str, beoordeling: str = "open") -> list[str]:
-    detail = {"rol": rol, **({"beoordeling": beoordeling} if beoordeling != "open" else {})}
+    detail: dict[str, Any] = {"rol": rol, **({"beoordeling": beoordeling} if beoordeling != "open" else {})}
     async with _gewijzigd_in(conn, werkgebied_id, begrip_id, verwacht, actor, "begrip-gekoppeld",
                              detail, passage=True) as (_, __, stand):
         nieuw = await _koppel(conn, werkgebied_id, begrip_id, bewijs, rol, motivatie, actor, beoordeling)
