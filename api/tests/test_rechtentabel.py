@@ -344,6 +344,12 @@ TABEL: dict[str, tuple[str, ...]] = {
     "PUT /v1/admin/documenten/instellingen": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
     "PUT /v1/documenten/{document_id}/gesprekken/{gesprek_id}": ('require_client', 'actieve_userid'),
     "PUT /v1/documenten/{document_id}/werkgebied": ('require_client', 'actieve_userid'),
+    # De kennisbank (plan fase 5, 5f): lezen doet iedereen, uploaden, wijzigen en intrekken een beheerder met 2FA.
+    "GET /v1/kennisbank": ('require_client', 'actieve_userid'),
+    "GET /v1/admin/kennisbank": ('require_admin',),
+    "POST /v1/admin/kennisbank": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
+    "PATCH /v1/admin/kennisbank/{document_id}": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
+    "POST /v1/admin/kennisbank/{document_id}/intrekken": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
 }
 
 
