@@ -223,13 +223,14 @@ def _paginastukken(trace: Any) -> dict[str, list[tuple[int, str]]]:
 
 
 def _zoek_passage(stukken: list[tuple[int, str]], citaat: str) -> tuple[int, int] | None:
-    """Waar het citaat op de pagina staat, witruimte- en typografie-ongevoelig zoals de controle; `None` als nergens."""
-    from .annotatie import TYPOGRAFISCH
+    """Waar het citaat op de pagina staat, witruimte-, typografie- en afbreekteken-ongevoelig zoals de controle
+    (`annotatie.komt_letterlijk_voor`); `None` als nergens."""
+    from .annotatie import _ZACHT, TYPOGRAFISCH, afbreekpatroon
 
-    woorden = citaat.translate(TYPOGRAFISCH).split()
-    if not woorden:
+    vorm = citaat.translate(_ZACHT).translate(TYPOGRAFISCH)
+    if not vorm.split():
         return None
-    patroon = re.compile(r"\s+".join(re.escape(w) for w in woorden))
+    patroon = re.compile(afbreekpatroon(vorm))
     for basis, tekst in stukken:
         # TYPOGRAFISCH vervangt één teken door één teken, dus de plekken in de tekst blijven gelijk.
         if m := patroon.search(tekst.translate(TYPOGRAFISCH)):

@@ -1301,6 +1301,11 @@ uit, alleen acceptatie; dezelfde parameter `documenten` in `main.bicep` als de a
   door `bronmodel.document_opschonen.schoon`, en de events van de runs (`RunStore.schoon_document`). Vorm en aantal
   berichten blijven gelijk, dus het gesprek loopt door. Een opdracht die faalt, blijft open bij de api.
   `tests/documenten/test_document_opschoning.py` (de Postgres-test met `RUNSTORE_TEST_DSN`).
+- **Een afgebroken woord uit een PDF** (meting 4d, 3 dec 2026): PDFium zet een afbreekstreepje aan het regeleinde om in
+  U+FFFE en plakt het woord aan elkaar. De tekst houdt het teken; `annotatie.komt_letterlijk_voor` en
+  `documenten._zoek_passage` lezen het als niets óf een streepje (`AFBREEKTEKEN`, `afbreekpatroon`), en een zacht
+  afbreekstreepje in een citaat telt niet. Zonder het teken in de bron is de toets wat hij was.
+  `tests/documenten/test_afbreekteken.py`.
 - **Blokken** (fase 4, 4c): een TXT-, Markdown- of DOCX-bestand heeft geen pagina's maar blokken (een alinea, kop, lijstitem,
   codeblok of tabel), met de vindplaats `doc:<id>:b<n>` en de kop `[document <id> · blok <n>]`. De api zegt het met
   `eenheid: "blok"`; `lees_document` leest ze met `van_blok`/`tot_blok` (besluit gebruiker 2 dec 2026: aparte
