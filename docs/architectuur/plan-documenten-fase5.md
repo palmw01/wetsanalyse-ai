@@ -218,9 +218,13 @@ Vier gestapelde PR's, in deze volgorde, alles achter de proefvlag `documenten`:
 
 ### Wat open blijft
 
-- **Het gedrag van Lex**: de tooltekst en de normhiërarchie veranderen. Daarom een lichte meting op acceptatie na de
-  uitrol (ADR-010): een vraag over beleid naast de wet, een vraag waarop een niet meer geldig stuk antwoordt, en een
-  vraag zonder kennisbankstuk. Is het verzoek dan byte-gelijk, en zoekt Lex in de kennisbank als dat moet?
+- **Het gedrag van Lex: gemeten op 3 dec 2026** ([meting](metingen/kennisbank-2026-12-03/README.md)).
+  - Bij een beleidsvraag zoekt Lex met `scope: kennisbank` (3/3), bij een wetsvraag niet.
+  - Hij citeert alleen de geldende versie.
+  - De wet wint, en een verlopen stuk wordt geen waarheid.
+  - Kosten: 75k–151k per beurt.
+  - Drie bevindingen: het documentvenster zegt "Eigen document"; Markdown heet "pagina's"; in een gemengd antwoord staat
+    het stuk niet in de bronnen.
 - **Het rapport (ADR-009)**: een citaat uit de kennisbank staat nog niet in de bijlage *Eigen documenten*. F3 ging over
   gedeelde documenten.
 - **Embeddings (5c)**: komt alleen terug als een meting met een volle kennisbank laat zien dat de fulltext de jurist
