@@ -55,4 +55,42 @@ overal gelijk aan recall@5. Bij de vier vragen zonder antwoord kwam er in beide 
 
 ## Op acceptatie
 
-*Volgt in deze PR (§5a): dezelfde vragen via `GET /v1/documenten/zoek`, en de lichte Lex-controle.*
+**Wat er op acceptatie staat.** De vier kleine documenten (de drie fictieve en ON 957), geüpload via de werkplek in de
+in-app browser: de bytes als base64 in het script, met een sha256-controle in de browser vóór de upload. Uploaden ging
+niet via een lokale server of overheid.nl, want de CSP van de webapp staat alleen `connect-src 'self'` toe. Elk document
+is een PDF met alleen de geëxtraheerde paginatekst (reportlab, Helvetica). Lokaal is getoetst dat de extractie daarvan
+per pagina dezelfde tekst geeft. Het afbreekteken valt daarbij weg ("betalingsachterstand" staat aaneen). De Toelichting
+aangifte C 2023 staat er niet op: ook als tekst-PDF is ze 128 kB, ±180.000 tekens base64. Dat is te veel voor deze weg.
+Haar effect (de verdringing) is alleen lokaal gemeten.
+
+**`GET /v1/documenten/zoek` is niet van buiten te bereiken.** De BFF heeft er geen route voor: `/api/documenten/zoek`
+valt in de route `[id]` en verliest de query (422 `q` ontbreekt). Alleen graph-qa roept het zoeken aan, met het
+agenttoken. Een controle van de zoekfunctie zelf op acceptatie kan dus alleen via Lex.
+
+**De lichte Lex-controle** (ruw in [`lex-controle.json`](lex-controle.json)): één beurt per vraag die lokaal met
+zoekwoorden miste, voor zover haar document op acceptatie staat. Dat zijn tien vragen: Z05, Z07–Z11, Z20, P02, P03 en
+P05. Elke beurt liep in een eigen gesprek met de vier documenten eraan, met de vraag zoals de jurist hem stelt. Het model
+was `claude-sonnet-4-6`.
+
+| | aantal |
+|---|---|
+| beurten | 10 |
+| `zoek_in_document` aangeroepen | **0** |
+| een document gelezen (`lees_document`, het hele document) | 7 |
+| de verwachte passage gelezen én in het antwoord | 3 (Z08, Z09, Z10) |
+| het verkeerde document gelezen | 3 (Z05, Z07, P03) |
+| geen document geraadpleegd, antwoord uit de wet of het Staatsblad | 3 (Z11, Z20, P05) |
+| de passage gelezen en als "fictief document" terzijde gelegd | 1 (P02) |
+| tokens (teller, met cache-lezen) | 2.674.522, van 74k tot 697k per beurt |
+
+Wat het zegt:
+
+- **Bij kleine documenten zoekt Lex niet, hij leest.** De tooltekst zegt "een klein document lees je helemaal", en dat
+  doet hij, maar dan alleen het document dat op titel het meest belooft. Bij Z05 en Z07 stond het antwoord in de
+  nieuwsbrief, en die las hij niet. Bij P03 stond het in ON 957, maar hij las het memo. Een zoekvraag over alle bijlagen
+  had het goede document aangewezen: met zoekwoorden vond de zoekfunctie lokaal 6 van 7 letterlijke vragen.
+- **Zonder verwijzing naar een document gaat Lex naar de wet.** Z11, Z20 en P05 noemen geen document, en Lex las er geen.
+  Dat past bij de normhiërarchie, maar het kost veel: Z20 deed 14 rondes in het Staatsblad (697k).
+- **De OF-terugval (5b) had in deze tien beurten niets veranderd**, want er werd niet gezocht. Lokaal is hij wel nodig:
+  de vraag als zin vindt 16%, en bij een groot document (de toelichting) zoekt Lex wél, met de EN die één ontbrekend woord
+  fataal maakt.

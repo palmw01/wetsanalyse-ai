@@ -44,10 +44,18 @@ staat in de ADR (§*Stand van de bouw*).
 
 ## 5a. Retrieval-eval en nulmeting
 
-**Stand (3 dec 2026).** Set, script, test en de nulmeting op Postgres staan er; zie
+**Stand (3 dec 2026): af.** Set, script, test en de nulmeting op Postgres staan er; zie
 [`metingen/documenten-zoeken-2026-12-03/`](metingen/documenten-zoeken-2026-12-03/README.md). Zoekwoorden recall@5 67%
-(parafrase 1/5), de vraag als zin 10%. Nog open in 5a: de lichte Lex-controle, de controle op acceptatie en de twee
-openbare PDF's.
+(parafrase 1/5), de vraag als zin 10%. Daarna kwamen de twee openbare PDF's erbij, en de Lex-controle op acceptatie; zie
+[`metingen/documenten-zoeken-2026-12-03-openbaar/`](metingen/documenten-zoeken-2026-12-03-openbaar/README.md).
+Zoekwoorden recall@5 59%, de vraag als zin 16%. Een groot document verdringt een treffer uit een ander document buiten de
+top 10. In tien beurten riep Lex `zoek_in_document` nul keer aan. Hij las het hele document dat op titel het meest
+beloofde, en dat was drie keer het verkeerde. Twee afwijkingen van het plan hieronder:
+
+- `GET /v1/documenten/zoek` is van buiten niet te bereiken: de BFF heeft er geen route voor. De controle op acceptatie
+  liep dus via Lex.
+- Op acceptatie staan alleen de vier kleine documenten. Elk staat er als PDF met hun geëxtraheerde tekst; de
+  toelichting staat er niet op. De CSP laat alleen een upload toe waarvan de bytes in het script staan.
 
 **De set.** `api/scripts/documenten_zoeken.json` (bij het meetscript, want het meet de api; de Lex-eval
 `golden_documenten.jsonl` staat los), met de documenten als tekst per pagina. Per vraag: het document, de zoekvraag, de verwachte
@@ -73,8 +81,8 @@ haalt ze op en toetst de hash. Zo gaat er geen werk van derden in de publieke re
 **De meting** draait zonder Lex: `documenten_store.zoek` rechtstreeks, lokaal tegen een Postgres-container (de tekst uit
 de set direct in de store, de PDF's door de echte extractie), zodat het herhaalbaar is en niets op acceptatie raakt.
 Maten per soort en per vorm van de vraag: recall@5 en recall@10 (staat een verwachte vindplaats in de eerste k treffers)
-en MRR. Daarna één controle op acceptatie met dezelfde documenten via `GET /v1/documenten/zoek` (de acceptatie-MCP), dat
-de getallen kloppen.
+en MRR. Daarna één controle op acceptatie met dezelfde documenten. Gepland was via `GET /v1/documenten/zoek` (de
+acceptatie-MCP). Die route heeft geen BFF, dus de controle ging via Lex (zie *Stand*).
 
 **En met Lex, licht** (ADR-010, licht regime): alleen voor de soorten waarin de api-meting missers toont, één run per
 vraag via de acceptatie-MCP. Vindt het model de passage toch door opnieuw te zoeken (*agentic search*, D3), dan is de
@@ -86,6 +94,16 @@ het meetscript staat in `api/scripts/meet_documenten_zoeken.py`, en de nulmeting
 het meetlogboek.
 
 ## 5b–5d. Beter zoeken (alleen na 5a)
+
+**Wat 5a voor 5b zegt (3 dec 2026).** De OF-terugval is nodig, maar alleen hij lost de missers van de Lex-controle niet
+op. Lokaal mist de EN één op de drie zoekvragen met zoekwoorden en vrijwel elke vraag als zin, en bij een groot document
+zoekt Lex. Maar met meer kleine bijlagen kiest Lex een document op titel en leest het helemaal; drie van de tien beurten
+lazen het verkeerde. Daarom twee stappen in 5b, elk gemeten:
+
+1. de OF-terugval (code in de api, geen model, geen infra);
+2. bij meer dan één bijlage eerst `zoek_in_document` over alle bijlagen, en dan lezen wat het vond. Dat is een wijziging
+   in de tooltekst of het profiel, dus een meting (ADR-010). Zonder stap 1 zou zo'n zoekvraag als zin weer bijna niets
+   vinden.
 
 - **5b. Fulltext beter, zonder model.**
   - *OF-terugval*: geeft de EN-vraag minder dan k treffers, dan vult een OF-vraag (dezelfde termen met `|`) aan, gerangschikt
@@ -140,7 +158,7 @@ daarom mee.
 
 ## Keuzes
 
-Bij elke keuze het voorstel en het alternatief met zijn gevolg; besluit door de gebruiker.
+Bij elke keuze het voorstel en het alternatief met zijn gevolg; besluit door de gebruiker. Alle vijf zijn besloten op 3 december 2026, telkens het voorstel.
 
 ### F1. Welke stap eerst?
 
@@ -154,6 +172,8 @@ Bij elke keuze het voorstel en het alternatief met zijn gevolg; besluit door de 
   weten we niet hoeveel, en de ADR vraagt een meting vóór elke zoekstap.
 
 ### F2. Het embeddingmodel (pas nodig bij 5c)
+
+**Besloten (3 dec 2026): zelf gehost, `bge-m3`, maar alleen als 5c nodig blijkt.**
 
 ADR-019 D3 (dec 2026) kiest **zelf gehost** (`multilingual-e5-large-instruct` of `bge-m3`, MIT, een interne container app),
 zodat er geen verwerker bijkomt. Spoor E D2 (aug 2026) koos Azure **`text-embedding-3-small`**, voor beleidsstukken zonder
@@ -176,6 +196,8 @@ persoonsgegevens. Die twee spreken elkaar tegen zodra beide corpora in één tab
 
 ### F3. Is een gedeeld document citeerbaar in het werkgebiedrapport (ADR-009)?
 
+**Besloten (3 dec 2026): ja, als eigen bijlage *Eigen documenten* in het werkgebiedrapport.**
+
 - **Voorstel: ja, als eigen bijlage *Eigen documenten*** met per citaat de vindplaats (`doc:<id>:p<n>`), de bestandsnaam,
   de `sha256` en de datum van upload; nooit tussen de wettekst (D4). Gevolg: het rapport is volledig over waarop de
   analyse rust; wie het rapport leest, ziet tekst uit het document, ook buiten Lex. Na verwijderen toont het rapport de
@@ -186,6 +208,8 @@ persoonsgegevens. Die twee spreken elkaar tegen zodra beide corpora in één tab
   mede droeg.
 
 ### F4. De kennisbank (5f): wat blijft er van spoor E over?
+
+**Besloten (3 dec 2026): spoor E herschrijven op ADR-019, met één pijplijn en scope `platform`.**
 
 ADR-019 D1 zegt al dat spoor E de scope `platform` wordt en dat zijn besluiten D1–D8 blijven. Een paar daarvan botsen
 met het documentdomein.
@@ -200,6 +224,8 @@ met het documentdomein.
   ADR-019 moet terug.
 
 ### F5. Wie ziet een document dat in een werkgebied is gedeeld?
+
+**Besloten (3 dec 2026): iedere gebruiker mag lezen, met een melding bij het delen.**
 
 Nieuw t.o.v. de eerste versie van dit plan: een werkgebied heeft geen ledenlijst (5e).
 
