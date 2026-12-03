@@ -48,6 +48,11 @@ async def test_markdown_wordt_blokken_met_hun_soort(client):  # noqa: F811
     assert b[3]["tekst"] == "tweede punt, zie de wet (https://wetten.overheid.nl)"
     assert b[4]["tekst"] == "termijn | weken\nuitstel | 6"
     assert all(x["teksthash"] == tekst_hash(x["tekst"]) and x["masker"] == [] for x in b)
+    # De audit noemt de versie van de bloklezer, niet die van de PDF-lezer (review 3 dec 2026).
+    from test_documenten import audit_rijen
+
+    verwerkt = [a for a in await audit_rijen() if a["actie"] == "verwerkt" and a["document_id"] == doc["id"]]
+    assert [a["details"].get("extractor_versie") for a in verwerkt] == ["blokken-2"], verwerkt
 
 
 async def test_een_tekstbestand_heeft_alineas_en_de_bestandsnaam_als_titel(client):  # noqa: F811
@@ -112,6 +117,8 @@ def test_een_kwaadaardige_regel_kost_geen_kwadratische_tijd(regel):
 
 @pytest.mark.parametrize("md, verwacht", [
     ("```\ncode **blijft**\n```", [("code", "code **blijft**")]),
+    # Een hek van vier sluit niet op drie (review 3 dec 2026).
+    ("````md\n```\nbinnen\n```\n````\nna", [("code", "```\nbinnen\n```"), ("alinea", "na")]),
     ("## Kop ##\n***\n> een citaat\n> over twee regels", [("kop", "Kop"), ("alinea", "een citaat\nover twee regels")]),
     ("1. een\n2) twee", [("lijst", "een"), ("lijst", "twee")]),
     ("![logo](x.png) tekst met [https://a.nl](https://a.nl)", [("alinea", "logo tekst met https://a.nl")]),
@@ -275,3 +282,15 @@ def test_het_proces_leest_in_de_stand_tekst(monkeypatch, capsys):
     monkeypatch.setattr(sys, "stdin", type("S", (), {"buffer": io.BytesIO(b"# Kop\n\ntekst")})())
     assert e.main() == 0
     assert '"soort": "kop"' in capsys.readouterr().out
+
+
+def test_een_tekstbestand_houdt_zich_aan_de_paginagrens_van_het_beleid():
+    """Review 3 dec 2026: een TXT, MD of DOCX ontliep `max_paginas`; nu telt de tekst, `TEKENS_PER_PAGINA` per pagina."""
+    from app.documenten_store import TEKENS_PER_PAGINA, beoordeel_blokken
+
+    blok = {"tekst": "x" * TEKENS_PER_PAGINA, "soort": "alinea"}
+    assert beoordeel_blokken({"blokken": [blok] * 3}, 3) is None
+    assert beoordeel_blokken({"blokken": [blok] * 3 + [{"tekst": "y", "soort": "alinea"}]}, 3) == (
+        "Dit document is ongeveer 4 pagina's tekst; het maximum is 3.")
+    assert beoordeel_blokken({"fout": "leeg"}, 3) == "leeg"
+    assert beoordeel_blokken({"blokken": []}, 3) == "onleesbaar"

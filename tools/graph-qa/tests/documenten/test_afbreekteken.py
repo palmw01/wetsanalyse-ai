@@ -48,3 +48,28 @@ def test_het_citaat_is_gegrond_en_krijgt_zijn_plek() -> None:
     assert r.niveau == "gegrond" and not r.niet_letterlijk
     start, eind = passages(antwoord, [citaat], _trace())[doc_id(DOC, 1)]
     assert [*TEKST][start:eind] == [*"tenzij u met de pachter een pachtover￾eenkomst hebt voor ten minste 12 jaar"]
+
+
+def test_een_zacht_afbreekstreepje_in_de_bron_krijgt_ook_zijn_plek() -> None:
+    """Review 3 dec 2026: de controle haalde U+00AD uit de bron, de plek van de passage niet."""
+    tekst = "Een pacht\u00adovereenkomst geldt voor ten minste 12 jaar."
+    rij = {"vindplaats": doc_id(DOC, 1), "pagina": 1, "tekst": tekst}
+    trace = [(dt.LEZEN, json.dumps({"status": "ok", "resultaten": [rij]}, ensure_ascii=False))]
+    citaat = "Een pachtovereenkomst geldt"
+    assert komt_letterlijk_voor(tekst, citaat)
+    start, eind = passages(f'De notitie zegt (doc:{DOC}:p1): "{citaat}".', [citaat], trace)[doc_id(DOC, 1)]
+    assert tekst[start:eind] == "Een pacht\u00adovereenkomst geldt"
+
+
+def test_een_te_grote_pagina_zegt_deze_pagina() -> None:
+    class Port:
+        al_gelezen = 0
+
+        def bijlagen(self):
+            return {"status": "ok", "documenten": [{"id": DOC, "titel": "n", "status": "klaar", "paginas": 1}]}
+
+        def paginas(self, document, van, tot):
+            return {"status": "ok", "paginas": [{"nummer": 1, "tekst": "x" * (dt.MAX_TOKENS_BEURT * 4 + 10)}]}
+
+    uit = json.loads(dt.lees({"document": DOC}, Port()))
+    assert uit["reden"] == "pagina_te_groot" and uit["melding"].startswith("Deze pagina past niet"), uit

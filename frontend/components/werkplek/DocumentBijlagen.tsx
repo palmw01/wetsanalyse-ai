@@ -13,7 +13,7 @@ import { StatusLabel } from "@/components/ui/Lijst";
 import { Melding } from "@/components/ui/Melding";
 import { Button } from "@/components/ui/Button";
 import { aantal } from "@/lib/aantal";
-import { BESTANDSTYPEN, FASE_LABEL, UPLOAD_MELDING, beeldMelding, faseToon, grootteTekst, loopt } from "@/lib/documenten";
+import { BESTANDSSOORTEN, BESTANDSTYPEN, FASE_LABEL, UPLOAD_MELDING, beeldMelding, faseToon, grootteTekst, loopt } from "@/lib/documenten";
 import { useBijlagen, type Bijlage } from "@/lib/useBijlagen";
 
 /** Het vinkje bij het eerste gebruik (D8) blijft per browser bewaard. */
@@ -73,7 +73,7 @@ export function Dropzone({ maxMb }: { maxMb?: number }) {
       className="pointer-events-none absolute inset-2 z-30 flex flex-col items-center justify-center gap-2 rounded-kaart border-2 border-dashed border-lint bg-paper/90 text-center">
       <Document className="h-8 w-8 text-lint" />
       <p className="text-sm font-medium text-ink">Laat los om aan het gesprek toe te voegen</p>
-      <p className="text-xs text-muted">PDF met een tekstlaag{maxMb ? `, tot ${maxMb} MB` : ""}. {UPLOAD_MELDING}</p>
+      <p className="text-xs text-muted">{BESTANDSSOORTEN} (een PDF met een tekstlaag){maxMb ? `, tot ${maxMb} MB` : ""}. {UPLOAD_MELDING}</p>
     </div>
   );
 }
@@ -84,7 +84,7 @@ export function PaperclipKnop({ onBestanden, uit }: { onBestanden: (f: File[]) =
   return (
     <>
       <button type="button" data-paperclip disabled={uit} onClick={() => veld.current?.click()}
-        aria-label="Document toevoegen" title="Document toevoegen (PDF)"
+        aria-label="Document toevoegen" title={`Document toevoegen (${BESTANDSSOORTEN})`}
         className={`${icoonKnopKlasse("sm")} mb-0.5 border-transparent coarse:-my-1`}>
         <Paperclip className="h-4 w-4" />
       </button>

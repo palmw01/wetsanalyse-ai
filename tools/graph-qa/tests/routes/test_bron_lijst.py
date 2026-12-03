@@ -828,6 +828,10 @@ def test_een_verzonnen_zoekwoord_in_de_overdracht_wordt_geweigerd():
     eerder = {"question": "en de nieuwste?", "messages": [{"role": "user", "content": "Wat zegt de wet over invordering van belastingen?"},
                                                          {"role": "user", "content": "en de nieuwste?"}]}
     assert verzonnen_zoekwoorden(lijst, eerder) == []
+    # Een andere vorm van een woord dat de jurist noemde, is niet verzonnen (review 3 dec 2026: "invordering" bij
+    # "invorderen" werd geweigerd).
+    assert verzonnen_zoekwoorden(lijst, {"question": "recente kamerstukken over het invorderen van een belasting",
+                                         "messages": []}) == []
     # Een filter zonder vrije woorden (volgorde, aantal) toetst niets.
     assert verzonnen_zoekwoorden({"connector": "kamerstukken", "args": {"volgorde": "nieuwste", "aantal": 10}},
                                  {"question": "x", "messages": []}) == []
