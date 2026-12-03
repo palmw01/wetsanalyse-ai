@@ -424,6 +424,15 @@ async def test_een_pdf_met_een_ingesloten_bestand_wordt_geweigerd(client):
         assert await tel("document_paginas", document_id=doc["id"]) == 0
 
 
+def test_de_extractie_herkent_een_ingesloten_bestand_in_het_eigen_proces():
+    """Dezelfde toets rechtstreeks: de extractie draait in de api als apart proces, en dan telt de dekking haar niet."""
+    from app import documenten_extractie
+
+    assert documenten_extractie.extraheer(pdf_met_bijlage()) == {"fout": "bijlagen"}
+    assert documenten_extractie.extraheer(pdf_met_bijlage(als_annotatie=True)) == {"fout": "bijlagen"}
+    assert "paginas" in documenten_extractie.extraheer(maak_pdf(["Een notitie zonder bijlage."]))
+
+
 async def test_een_versleutelde_pdf_wordt_geweigerd_zonder_inhoud(client):
     from reportlab.lib import pdfencrypt
 
