@@ -113,6 +113,10 @@ Toelichting bij enkele documenten:
   Ook los: [`architectuur/plan-contenttoets.md`](architectuur/plan-contenttoets.md), de contenttoets: een eigen
   plugin-skill die content zoals een webtekst toetst op juistheid en volledigheid tegen de wet- en regelgeving, eerst
   als rapport in het gesprek en daarna in een zijpaneel (25 nov 2026; concept, nog niets gebouwd).
+  Het vervolg is [`architectuur/plan-contenttoets-bronnen.md`](architectuur/plan-contenttoets-bronnen.md): een
+  terugkoppeling van de contenttoets naar de kennisbank. Bij *niet in de bron* wijst de redacteur het beleid aan, dat
+  wordt een voorstel, een beheerder beoordeelt het, en daarna vindt Lex de bron wel. Met procesafspraken en de opties voor
+  beleid in de graaf (3 dec 2026; concept, keuzes P1–P8 open, nog niets gebouwd).
   Ook los: [`architectuur/plan-sonarqube.md`](architectuur/plan-sonarqube.md), de bevindingen van SonarQube Cloud
   oplossen in fasen F0–F7, zonder Lex te breken (26 nov 2026; prioriteit 1, in uitvoering).
 - **`architectuur/verbeterplan-jas-pipeline-2026-10-08.md`** is *onderzoek*: het ontwerp voor de
