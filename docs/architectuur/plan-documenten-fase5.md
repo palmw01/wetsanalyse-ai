@@ -38,6 +38,7 @@ beter is dan alleen fulltext; anders blijft het uit.* Daarom begint fase 5 met m
 | **5d** | Contextual retrieval en reranken | Alleen als 5c meetbaar beter is maar nog niet goed genoeg. Elke stap apart gemeten. |
 | **5e** | Delen in een werkgebied (scope `werkgebied`, K3) | Los van het zoeken; vraagt F3 en F5. |
 | **5f** | De kennisbank (spoor E, scope `platform`) | Na 5e: dezelfde scope-mechaniek, met de beheerder als eigenaar; F4 besloten. Gebouwd (#2073–#2076, 3 dec 2026), zonder embeddings. |
+| **5g** | Context in de index (titel en kop, zonder model) en een meetset voor de kennisbank | Na 5f, vóór 5c en 5d: goedkoop, geen infra en geen tokens. De meetset beslist of 5c en 5d terugkomen. |
 
 Elke bouwstap is een eigen PR met dezelfde eval ervoor en erna. Wordt recall niet beter, dan blijft de stap uit, en dat
 staat in de ADR (§*Stand van de bouw*).
@@ -229,6 +230,73 @@ Vier gestapelde PR's, in deze volgorde, alles achter de proefvlag `documenten`:
   gedeelde documenten.
 - **Embeddings (5c)**: komt alleen terug als een meting met een volle kennisbank laat zien dat de fulltext de jurist
   hindert.
+
+## 5g. Context in de index en een meetset voor de kennisbank
+
+Gepland op 4 dec 2026, na een vergelijking met de gangbare RAG-pijplijn (chunking, embeddings, BM25, reranken,
+contextual retrieval). De meeste stappen hebben we al of zijn bewust uitgesteld:
+
+- *klein document helemaal lezen* is D3;
+- *exacte woorden* is de fulltext met de OF-terugval;
+- *toegangsrechten* zijn de scopes;
+- *actualiteit* zijn versie, `geldig_tot` en intrekken;
+- *reranken* doet Lex zelf: hij leest de treffers en kiest daarna wat hij leest.
+
+Twee dingen ontbreken nog, en die zijn goedkoop.
+
+### 1. Context in de index, zonder model
+
+**Waarom.** Een chunk weet nu niet waar hij staat. `document_chunks.kop` is altijd leeg (er is geen structuurlaag; 4d is
+niet gebouwd). Een passage als "De termijn is zes weken" mist zo het onderwerp dat in de kop of de titel staat. De
+metingen wijzen dezelfde kant op:
+
+- de missers zijn parafrase (Z07, Z09, Z10) en verdringing door een groot document (Z13, "WOZ-waarde");
+- in 5a koos Lex op titel en las hij drie keer het verkeerde document.
+
+Nummers en codes vindt de fulltext al (zoekwoorden 6/6). Een tweede ranglijst op zeldzame woorden of `pg_trgm` is daarom
+niet de eerste stap.
+
+**Wat.** Dit is *contextual retrieval* zonder modelaanroep:
+
+- **de kop per chunk** (`document_chunks.kop`): bij een document met blokken (DOCX, MD, TXT; 4c) de dichtstbijzijnde kop
+  ervoor, uit `document_paginas.soort`. Bij een PDF blijft hij leeg tot er een structuurlaag is;
+- **titel en kop in de index**: de `tsv` van een chunk krijgt de titel van het document en de kop erbij, met een lager
+  gewicht (`setweight`, B of C, tegen A voor de tekst zelf). Ze staan alleen in de index en zijn nooit citeerbaar (D5).
+  De paginatekst blijft canoniek, en de offsets veranderen niet;
+- **de kop op de treffer**: `zoek_in_document` geeft `kop` terug, zoals D3 al beloofde. Lex ziet dan in welk deel een
+  treffer staat zonder de pagina te lezen;
+- **opnieuw indexeren**: een eenmalige herberekening van `tsv` en `kop` voor bestaande documenten. Dat is een
+  achtergrondtaak in de api, idempotent, zonder nieuwe extractie.
+
+**Wat het kost.** Geen model, geen tokens, geen infra. In het verzoek aan Lex komt per treffer een korte kop bij.
+
+### 2. Een meetset voor de kennisbank
+
+**Waarom.** De set van 5a heeft een paar kleine bijlagen. De kennisbank wordt ±100 beleidsstukken naast elkaar, met veel
+gedeelde woorden ("ontvanger", "uitstel", "belastingschuldige"). Daar telt de rangschikking zwaarder. `ts_rank_cd` weegt
+een zeldzaam woord niet zwaarder dan een gewoon woord, BM25 wel. Of dat de jurist hindert, weten we pas met een set die
+op de kennisbank lijkt.
+
+**Wat.**
+- `api/scripts/documenten_zoeken.json` krijgt een kennisbankdeel. Dat zijn een stuk of twintig fictieve of openbare
+  beleidsstukken van dezelfde soort, met overlappende woorden, onder K1 (geen persoonsgegevens; openbare stukken via
+  bron-URL en `sha256`, niet in de repo).
+- Vragen per soort zoals in 5a, plus een nieuwe soort **verdringing**: de passage staat in een klein stuk, en een groot
+  stuk noemt dezelfde woorden vaker.
+- De meting draait `zoek(…, kennisbank=True)` lokaal op Postgres, met recall@5, recall@10 en MRR per soort, vóór en na
+  stap 1.
+
+### Volgorde en beslisregel
+
+1. De meetset en de nulmeting.
+2. Context in de index (één PR met een migratie van `tsv` en `kop`), en dezelfde meting erna.
+3. Een lichte meting met Lex op acceptatie (ADR-010), alleen als de tooltekst verandert. De kop op de treffer is een
+   veld, geen tekst; de toolbeschrijving noemt hem wel.
+
+**Beslisregel.** Missen er na stap 2 nog parafrases of verdringingen die de jurist hinderen (Lex vindt ze ook niet door
+opnieuw te zoeken), dan komt 5c terug, eerst voor de kennisbank. Daarna pas 5d: contextzinnen met een model, alleen voor de
+kennisbank. De beheerder uploadt daar weinig en de stukken veranderen zelden, dus het blijft een eenmalige kost. Is recall
+goed genoeg, dan blijven 5c en 5d uit, en dat staat dan in de ADR.
 
 ## Keuzes
 
