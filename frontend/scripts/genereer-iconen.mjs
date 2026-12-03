@@ -14,29 +14,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { zonderCommentaar } from "./svgCommentaar.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-/** Eén doorgang: het commentaar (met de witruimte erna) uit de SVG. */
-function commentaarEruit(svg) {
-  let uit = "";
-  let i = 0;
-  for (let open = svg.indexOf("<!--"); open !== -1; open = svg.indexOf("<!--", i)) {
-    uit += svg.slice(i, open);
-    const dicht = svg.indexOf("-->", open + 4);
-    if (dicht === -1) return uit; // een commentaar dat niet sluit: de rest is commentaar
-    i = dicht + 3;
-    while (i < svg.length && /\s/.test(svg[i])) i++;
-  }
-  return uit + svg.slice(i);
-}
-
-/** Herhaalt tot er niets meer verandert: weghalen kan uit de resten een nieuw `<!--` vormen
- *  (CodeQL js/incomplete-multi-character-sanitization). */
-function zonderCommentaar(svg) {
-  for (let vorige = null; vorige !== svg; ) [vorige, svg] = [svg, commentaarEruit(svg)];
-  return svg;
-}
-
 const bron = zonderCommentaar(readFileSync(join(root, "merk/lex-merk.svg"), "utf8"));
 
 /** Het vlak tot de rand, zonder afgeronde hoeken: voor apple-icon en maskable. */

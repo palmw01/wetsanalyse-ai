@@ -44,11 +44,11 @@ from typing import Any
 from agent import tools
 from agent.adapters.graphdb_graph import make_graph
 from agent.config import Settings
-from agent.observability import TekstFormatter
 from agent.ports import GraphPort
 from agent.resultaat import CONTRACT_SCHEMA, is_fout
 from agent.tools.begrip_tools import AFGELEIDE_TOOL_NAMEN
 from bronmodel.connectors import CONNECTORS as CONNECTORBESCHRIJVINGEN
+from bronmodel.logvorm import TekstFormatter
 
 from agent.annotatie_read import AnnotatieReadApi
 from agent.begrip_read import BegripReadApi

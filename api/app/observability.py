@@ -114,26 +114,13 @@ class JsonFormatter(logging.Formatter):
 
 
 
-class TekstFormatter(logging.Formatter):
-    """De leesbare vorm voor lokaal (`LOG_FORMAT=text`): één regel per gebeurtenis, net als de JSON-vorm.
-
-    Een regeleinde in het bericht wordt `\\n`, zodat invoer van buiten geen nagemaakte logregel kan opleveren (log-
-    injectie). De JSON-vorm krijgt dat van `json.dumps`; de traceback blijft hier gewoon meerregelig."""
-
-    def __init__(self, fmt: str = "%(asctime)s %(levelname)-7s %(name)s | %(message)s") -> None:
-        super().__init__(fmt)
-
-    def formatMessage(self, record: logging.LogRecord) -> str:  # noqa: N802 - naam van logging.Formatter
-        return super().formatMessage(record).replace("\r", "\\r").replace("\n", "\\n")
-
-
 def _dict_config(settings: Any) -> dict[str, Any]:
     is_json = getattr(settings, "log_format", "json").lower() != "text"
     level = getattr(settings, "log_level", "info").upper()
     formatter = (
         {"()": f"{__name__}.JsonFormatter"}
         if is_json
-        else {"()": f"{__name__}.TekstFormatter"}
+        else {"()": "bronmodel.logvorm.TekstFormatter"}
     )
     return {
         "version": 1,

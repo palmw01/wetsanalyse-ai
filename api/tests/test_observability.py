@@ -87,7 +87,9 @@ def test_een_regeleinde_in_de_invoer_maakt_geen_eigen_logregel():
     uit = o.JsonFormatter().format(rec)
     assert "\n" not in uit and "\r" not in uit
     assert json.loads(uit)["userid"] == "jan\n{\"niveau\": \"fout\"}"
-    tekst = o.TekstFormatter().format(rec)
+    from bronmodel.logvorm import TekstFormatter
+
+    tekst = TekstFormatter().format(rec)
     assert "\n" not in tekst and "\r" not in tekst and "inlog\\r\\nnep" in tekst
 
 
@@ -95,4 +97,4 @@ def test_de_tekstvorm_is_de_formatter_die_regeleinden_ontsnapt():
     class _Tekst(_Settings):
         log_format = "text"
 
-    assert o._dict_config(_Tekst())["formatters"]["wa"] == {"()": "app.observability.TekstFormatter"}
+    assert o._dict_config(_Tekst())["formatters"]["wa"] == {"()": "bronmodel.logvorm.TekstFormatter"}

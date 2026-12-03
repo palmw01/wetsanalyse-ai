@@ -41,14 +41,22 @@ def test_een_regeleinde_in_de_invoer_maakt_geen_eigen_logregel():
     rec = logging.makeLogRecord({"msg": "run\r\ngestopt", "name": "test", "chat_session_id": "a\nb"})
     uit = observability.JsonFormatter().format(rec)
     assert "\n" not in uit and json.loads(uit)["chat_session_id"] == "a\nb"
-    tekst = observability.TekstFormatter().format(rec)
+    from bronmodel.logvorm import TekstFormatter
+
+    tekst = TekstFormatter().format(rec)
     assert "\n" not in tekst and "run\\r\\ngestopt" in tekst
 
 
-def test_de_tekstvorm_en_de_mcp_server_gebruiken_de_tekstformatter():
-    from pathlib import Path
+def test_de_tekstvorm_en_de_mcp_server_gebruiken_de_tekstformatter(monkeypatch):
+    from bronmodel.logvorm import TekstFormatter
+
+    from agent import mcp_server
 
     cfg = observability._dict_config(Settings(log_format="text"))
-    assert cfg["formatters"]["qa"] == {"()": "agent.observability.TekstFormatter"}
-    bron = (Path(observability.__file__).parent / "mcp_server.py").read_text(encoding="utf-8")
-    assert "TekstFormatter(" in bron and "format=" not in bron.split("def main")[1]
+    assert cfg["formatters"]["qa"] == {"()": "bronmodel.logvorm.TekstFormatter"}
+    gezet: dict = {}
+    monkeypatch.setattr(mcp_server.logging, "basicConfig", lambda **kw: gezet.update(kw))
+    monkeypatch.setattr(mcp_server.asyncio, "run", lambda coro: coro.close())
+    assert mcp_server.main() == 0
+    (handler,) = gezet["handlers"]
+    assert isinstance(handler.formatter, TekstFormatter)
