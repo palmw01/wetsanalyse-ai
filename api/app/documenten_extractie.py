@@ -9,7 +9,7 @@ Bewust zonder imports uit `app`: alleen de standaardbibliotheek en `pypdfium2` (
 
     {"paginas": ["tekst van p. 1", …], "beelden": [[{"vak": [x0, y0, x1, y1], "px": [b, h]}, …], …],
      "versleuteld": false, "titel": "…" | null}
-    of {"fout": "versleuteld" | "onleesbaar" | "te_veel_tekst"} of {"fout": "te_veel_paginas", "paginas": <aantal>}
+    of {"fout": "versleuteld" | "onleesbaar" | "te_veel_tekst" | "bijlagen"} of {"fout": "te_veel_paginas", "paginas": <aantal>}
 
 Het eerste argument is het maximum aantal pagina's: een document met meer wordt geweigerd vóór er tekst wordt gelezen.
 
@@ -115,9 +115,16 @@ def extraheer(data: bytes, max_paginas: int | None = None) -> dict:
             return {"fout": "versleuteld"}
         if max_paginas is not None and len(pdf) > max_paginas:
             return {"fout": "te_veel_paginas", "paginas": len(pdf)}
+        # Een ingesloten bestand weigeren we: Lex leest alleen de tekst, en clamd pakt niet elke bijlage uit (ClamAV 1.4
+        # vindt `/FlateDecode` na een geneste `/Params` niet; eindtest fase 4, 3 dec 2026, besluit gebruiker).
+        if pdf.count_attachments():
+            return {"fout": "bijlagen"}
         paginas, beelden, tekens = [], [], 0
         for i in range(len(pdf)):
             pagina = pdf[i]
+            if _met_bijlage(pagina):
+                pagina.close()
+                return {"fout": "bijlagen"}
             tekstpagina = pagina.get_textpage()
             try:
                 tekst = normaliseer(tekstpagina.get_text_range())
@@ -132,6 +139,20 @@ def extraheer(data: bytes, max_paginas: int | None = None) -> dict:
         return {"paginas": paginas, "beelden": beelden, "versleuteld": False, "titel": _titel(pdf)}
     finally:
         pdf.close()
+
+
+def _met_bijlage(pagina) -> bool:
+    """Of de pagina een bestand als annotatie draagt (`FileAttachment`): ook dat is een ingesloten bestand."""
+    import pypdfium2.raw as raw
+
+    for i in range(raw.FPDFPage_GetAnnotCount(pagina.raw)):
+        annot = raw.FPDFPage_GetAnnot(pagina.raw, i)
+        try:
+            if raw.FPDFAnnot_GetSubtype(annot) == raw.FPDF_ANNOT_FILEATTACHMENT:
+                return True
+        finally:
+            raw.FPDFPage_CloseAnnot(annot)
+    return False
 
 
 def _beelden(pagina) -> list[dict] | None:

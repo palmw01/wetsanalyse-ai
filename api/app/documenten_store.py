@@ -112,6 +112,8 @@ WEIGERREDENEN = {
     "geen_utf8": "Dit tekstbestand is geen UTF-8. Sla het op als UTF-8 en upload het opnieuw.",
     "leeg": "Dit bestand bevat geen tekst.",
     "zipbom": "Dit Word-bestand pakt uit tot meer dan Lex veilig leest.",
+    "bijlagen": "Deze PDF bevat ingesloten bestanden. Lex leest alleen de tekst; sla de PDF op zonder bijlagen en upload "
+                "hem opnieuw.",
     "geen_docx": "Dit bestand is geen Word-document (.docx).",
     "malware": "In dit bestand is malware gevonden. Het is niet opgeslagen.",
     "scan_te_groot": "Dit bestand is te groot voor de virusscan. Upload een kleiner bestand.",

@@ -133,8 +133,9 @@ Na de uitrol van #2048 (afgebroken woorden), onder het eigen account, met fictie
   dit bestand is malware gevonden"). **Open punt**: dezelfde bijlage met `/Filter /FlateDecode` na een geneste `/Params`
   (zoals qpdf hem schrijft) komt als `schoon` door. Lokaal met `clamav/clamav:1.4` nagemeten: de PDF-parser van ClamAV
   vindt het filter niet ("detected 0 applied filters") en pakt de bijlage niet uit. Geen fout in onze configuratie, wel een
-  gat. Keuze voor de gebruiker: een PDF met ingesloten bestanden weigeren (we lezen alleen de tekst), of de bijlagen zelf
-  uitpakken (pypdfium2) en elk apart door clamd halen.
+  gat. **Besluit gebruiker (3 dec 2026): een PDF met ingesloten bestanden weigeren**, want Lex leest alleen de tekst. De
+  extractie (`documenten_extractie.extraheer`) weigert een bijlage in `EmbeddedFiles` en een `FileAttachment`-annotatie
+  met de reden `bijlagen` ("Deze PDF bevat ingesloten bestanden …").
 - **4c blokken**: drie vragen over het Word-memo en de Markdown-notitie juist en gegrond, met `doc:<id>:b<n>`.
 - **Afgebroken woorden (#2048)**: zoeken op "pachtovereenkomst" vindt de nieuwe upload; het citaat is gegrond en krijgt
   een plek.

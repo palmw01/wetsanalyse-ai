@@ -386,6 +386,44 @@ async def test_mimetype_met_parameter_mag(client):
     assert r.status_code == 202
 
 
+def pdf_met_bijlage(*, als_annotatie: bool = False) -> bytes:
+    """Een PDF van één pagina met tekst en een ingesloten bestand: in de `EmbeddedFiles` van de catalogus, of als
+    `FileAttachment`-annotatie op de pagina. Met de hand opgebouwd, met een juiste xref."""
+    bestand = b"Een ingesloten bestand."
+    inhoud = b"BT /F1 12 Tf 72 720 Td (Een notitie met een bijlage.) Tj ET"
+    spec = b"<< /Type /Filespec /F (bijlage.txt) /EF << /F 6 0 R >> >>"
+    annot = b" /Annots [ << /Type /Annot /Subtype /FileAttachment /Rect [0 0 20 20] /FS 7 0 R >> ]" if als_annotatie else b""
+    namen = b"" if als_annotatie else b" /Names << /EmbeddedFiles << /Names [ (bijlage.txt) 7 0 R ] >> >>"
+    objecten = [
+        b"<< /Type /Catalog /Pages 2 0 R" + namen + b" >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >>"
+        + annot + b" >>",
+        b"<< /Length %d >>\nstream\n" % len(inhoud) + inhoud + b"\nendstream",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        b"<< /Type /EmbeddedFile /Length %d >>\nstream\n" % len(bestand) + bestand + b"\nendstream",
+        spec,
+    ]
+    uit, plekken = bytearray(b"%PDF-1.7\n"), []
+    for i, obj in enumerate(objecten, 1):
+        plekken.append(len(uit))
+        uit += b"%d 0 obj\n" % i + obj + b"\nendobj\n"
+    xref = len(uit)
+    uit += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objecten) + 1)
+    uit += b"".join(b"%010d 00000 n \n" % p for p in plekken)
+    uit += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objecten) + 1, xref)
+    return bytes(uit)
+
+
+async def test_een_pdf_met_een_ingesloten_bestand_wordt_geweigerd(client):
+    """Eindtest fase 4 (3 dec 2026): ClamAV pakt niet elke bijlage uit, en Lex leest alleen de tekst. Een PDF met een
+    ingesloten bestand, in de catalogus of als annotatie, wordt geweigerd zonder inhoud (besluit gebruiker)."""
+    for als_annotatie in (False, True):
+        doc = await klaar(client, pdf_met_bijlage(als_annotatie=als_annotatie))
+        assert doc["status"] == "geweigerd" and "ingesloten bestanden" in doc["weigerreden"], (als_annotatie, doc)
+        assert await tel("document_paginas", document_id=doc["id"]) == 0
+
+
 async def test_een_versleutelde_pdf_wordt_geweigerd_zonder_inhoud(client):
     from reportlab.lib import pdfencrypt
 
