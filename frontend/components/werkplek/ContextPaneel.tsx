@@ -120,6 +120,8 @@ const KOP: Record<ContextDoel["soort"], string> = {
   document: "Eigen document",
 };
 
+const KENNISBANK_KOP = "Kennisbank";
+
 /** De sleutel van een context: één plek (`lib/paneelTabs.ts`), ook voor de tabs. */
 export function contextSleutel(d: ContextDoel): string {
   return contextSleutelVan(d);
@@ -276,7 +278,11 @@ export function ContextPaneel({ doel, variant, onSluit, onVerberg, onWissel, onM
 
 /** De kop van het venster: van een bepaling of stuk de herkomst (de bepaling als titel), anders de soort. */
 function kopVan(doel: ContextDoel, herkomst: Herkomst | undefined, stuk: ReturnType<typeof useStuk>) {
-  if (!herkomst) return { soort: KOP[doel.soort], titel: doel.titel || KOP[doel.soort] };
+  if (!herkomst) {
+    // Een stuk uit de kennisbank (5f) is geen eigen document; het venster zegt het zelf ook (`DocumentVenster`).
+    const soort = doel.soort === "document" && doel.kennisbank ? KENNISBANK_KOP : KOP[doel.soort];
+    return { soort, titel: doel.titel || soort };
+  }
   return { soort: doel.soort === "stuk" ? stuk.stand?.antwoord.beschrijving.label ?? KOP.stuk : herkomstKop(herkomst).soort,
     titel: herkomst.bepaling };
 }

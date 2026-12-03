@@ -63,3 +63,22 @@ describe("in de bronnenlijst", () => {
     expect(lijst.groepen[2].items.map((i) => i.label)).toEqual(["notitie, p. 1"]);
   });
 });
+
+describe("na de meting (3 dec 2026)", () => {
+  it("de omvang volgt de eenheid: blokken of pagina's", async () => {
+    const { omvangTekst } = await import("./documenten");
+    expect(omvangTekst({ paginas: 8, eenheid: "blok" })).toBe("8 blokken");
+    expect(omvangTekst({ paginas: 1, eenheid: "blok" })).toBe("1 blok");
+    expect(omvangTekst({ paginas: 3, eenheid: "pagina" })).toBe("3 pagina's");
+    expect(omvangTekst({ paginas: null, eenheid: "pagina" })).toBeNull();
+  });
+
+  it("de plek van een bron uit de kennisbank draagt dat kenmerk, die van een eigen document niet", () => {
+    const lijst = normaliseerBronnen(parseBronnen([
+      { label: "Werkinstructie (versie 2026-1), blok 4", uri: `doc:${STUK}:b4`, brontype: "document", kennisbank: true },
+      { label: "notitie, p. 1", uri: `doc:${ID}:p1`, brontype: "document" },
+    ]) ?? []);
+    expect(lijst.groepen[0].items[0].document).toMatchObject({ id: STUK, pagina: 4, eenheid: "blok", kennisbank: true });
+    expect(lijst.groepen[1].items[0].document?.kennisbank).toBeUndefined();
+  });
+});

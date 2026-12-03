@@ -15,6 +15,7 @@ export function DocumentVindplaats({ plek }: { plek: DocumentPlek }) {
   return (
     <button type="button" data-document-vindplaats={docVindplaats(plek)}
       onClick={() => open({ soort: "document", id: plek.id, titel: plek.titel, pagina: plek.pagina,
+        ...(plek.kennisbank ? { kennisbank: true } : {}),
         ...(plek.start !== undefined && plek.eind !== undefined ? { start: plek.start, eind: plek.eind } : {}) })}
       title="Open het document naast het gesprek"
       className="focus-ring rounded text-left text-ink underline decoration-line decoration-dotted underline-offset-2 hover:decoration-ink [overflow-wrap:anywhere]">

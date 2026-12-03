@@ -5,6 +5,7 @@
 // codepoints binnen die pagina, een eigen groep in de bronnenlijst en een eigen paneel. Een document zonder pagina's
 // (TXT, MD, DOCX; fase 4, 4c) heeft blokken: `doc:<id>:b<n>`, met de offsets binnen dat blok.
 
+import { aantal } from "./aantal";
 import { datumTekst, vandaagIso } from "./datum";
 import type { HastKnoop } from "./markering";
 import type { Bron } from "./types";
@@ -164,6 +165,13 @@ export function isGedeeld(d: Pick<EigenDocument, "scope"> | undefined): boolean 
 
 export function isKennisbank(d: Pick<EigenDocument, "scope"> | undefined): boolean {
   return d?.scope === "platform";
+}
+
+/** "3 pagina's" of, bij een document zonder pagina's (TXT, MD, DOCX; 4c), "8 blokken"; null zonder aantal. Elke lijst met
+ *  documenten toont de omvang hiermee, zodat een blokdocument nergens pagina's heet. */
+export function omvangTekst(d: Pick<EigenDocument, "paginas" | "eenheid">): string | null {
+  if (!d.paginas) return null;
+  return d.eenheid === "blok" ? aantal(d.paginas, "blok", "blokken") : aantal(d.paginas, "pagina", "pagina's");
 }
 
 /** Of een datum (ISO) voorbij is, gezien vanaf `vandaag` (ISO, standaard vandaag in de lokale kalender). */
@@ -420,6 +428,8 @@ export function isDocumentBron(b: Pick<Bron, "brontype" | "uri">): boolean {
 /** Wat het paneel nodig heeft om een documentbron te openen: welk document, welke pagina en de passage. */
 export interface DocumentPlek extends DocVindplaats {
   titel: string;
+  /** Een stuk uit de kennisbank (5f): het venster noemt het zo, niet "Eigen document". */
+  kennisbank?: boolean;
   /** De offsets in codepoints binnen de paginatekst; samen of geen van beide. */
   start?: number;
   eind?: number;

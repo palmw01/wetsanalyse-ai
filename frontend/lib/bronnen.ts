@@ -175,7 +175,8 @@ function voegExternToe(st: Verzameling, b: Bron, brontype: string): void {
 }
 
 function voegDocumentToe(st: Verzameling, b: Bron): void {
-  const plek = documentPlek({ uri: b.uri, label: b.label, start: b.start, eind: b.eind });
+  const gevonden = documentPlek({ uri: b.uri, label: b.label, start: b.start, eind: b.eind });
+  const plek = gevonden && b.kennisbank ? { ...gevonden, kennisbank: true } : gevonden;
   // Dezelfde pagina met een andere passage is een andere bron: elke passage opent op haar eigen markering.
   const sleutel = plek ? `${b.uri}#${plek.start ?? ""}-${plek.eind ?? ""}` : b.uri;
   if (!eersteKeer(st, sleutel)) return;
