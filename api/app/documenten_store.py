@@ -562,13 +562,21 @@ async def weiger(document_id: str, reden: str) -> None:
 
 
 async def _vul_fulltext(conn, document_id: str) -> None:
-    """De fulltext per chunk, uit de canonieke paginatekst: `dutch` (gestemd) en `simple` (exacte termen)."""
+    """De fulltext per chunk, uit de canonieke paginatekst: `dutch` (gestemd) en `simple` (exacte termen).
+
+    Een woord dat in een PDF aan het eind van een regel is afgebroken, staat in de tekstlaag met U+FFFE op de plek van
+    het streepje (`AFBREEKTEKEN`; meting 4d, 3 dec 2026: zoeken op "pachtovereenkomst" vond niets). De index neemt het
+    woord daarom aaneen op, en bij een chunk met zo'n teken ook met een streepje ("WOZ-waarde"); de tekst zelf blijft
+    canoniek. Een chunk zonder het teken krijgt dezelfde index als voorheen."""
     if conn.dialect.name != "postgresql":
         return
     await conn.execute(text(
         "UPDATE document_chunks AS c SET tsv = "
-        "to_tsvector('dutch', substr(p.tekst, c.start + 1, c.eind - c.start)) || "
-        "to_tsvector('simple', substr(p.tekst, c.start + 1, c.eind - c.start)) "
+        "to_tsvector('dutch', replace(substr(p.tekst, c.start + 1, c.eind - c.start), chr(65534), '')) || "
+        "to_tsvector('simple', replace(substr(p.tekst, c.start + 1, c.eind - c.start), chr(65534), '')) || "
+        "CASE WHEN strpos(substr(p.tekst, c.start + 1, c.eind - c.start), chr(65534)) > 0 "
+        "THEN to_tsvector('simple', replace(substr(p.tekst, c.start + 1, c.eind - c.start), chr(65534), '-')) "
+        "ELSE ''::tsvector END "
         "FROM document_paginas AS p "
         "WHERE c.document_id = :id AND p.document_id = c.document_id AND p.nummer = c.pagina"), {"id": document_id})
 
@@ -831,7 +839,8 @@ async def _zoek_python(conn, eigenaar, vraag, document_ids, limiet) -> list[dict
     uit = []
     for r in (await conn.execute(q)).mappings().all():
         stuk = r["paginatekst"][r["start"]:r["eind"]]
-        score = sum(stuk.lower().count(t) for t in termen)
+        # Een afgebroken woord uit een PDF telt aaneen, zoals in de index van Postgres (`_vul_fulltext`).
+        score = sum(stuk.replace("￾", "").lower().count(t) for t in termen)
         if score:
             uit.append(_treffer({**r, "tekst": stuk}, float(score)))
     uit.sort(key=lambda t: (-t["score"], t["document_id"], t["pagina"], t["start"]))

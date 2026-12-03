@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import text
 
 from conftest import op_postgres, vereis_postgres
-from test_documenten import B, MEMO, klaar, maak_pdf, tel, upload, zet_beleid
+from test_documenten import AFGEBROKEN, B, MEMO, klaar, maak_pdf, tel, upload, zet_beleid
 from test_documenten import client as documenten_client  # noqa: F401
 
 pytestmark = [vereis_postgres()]
@@ -49,6 +49,16 @@ async def test_fulltext_gestemd_en_exact(documenten_client):
     r = (await documenten_client.get("/v1/documenten/zoek", params={"q": "kwijtschelding", "document": [ander["id"]]},
                                      headers=B)).json()
     assert {t["document_id"] for t in r["treffers"]} == {ander["id"]}
+
+
+async def test_fulltext_vindt_een_afgebroken_woord_aaneen_en_met_streepje(documenten_client):
+    """Een afbreekstreepje aan het regeleinde is in de tekstlaag U+FFFE (meting 4d, 3 dec 2026): de index neemt het woord
+    aaneen op ("pachtovereenkomst") en met een streepje ("WOZ-waarde")."""
+    doc = await klaar(documenten_client, maak_pdf([AFGEBROKEN]))
+    for vraag in ("pachtovereenkomst", "WOZ-waarde", '"geeft u de WOZ-waarde aan"'):
+        r = (await documenten_client.get("/v1/documenten/zoek", params={"q": vraag, "document": [doc["id"]]},
+                                         headers=B)).json()
+        assert [t["pagina"] for t in r["treffers"]] == [1], vraag
 
 
 async def test_twee_gelijke_uploads_tegelijk_zijn_een_document(documenten_client):
