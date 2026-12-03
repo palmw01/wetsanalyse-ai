@@ -140,8 +140,11 @@ async def get_samenhang_meer(bron_iri: list[str] = Query(default=[]), actor: str
             except KeyError:
                 # `bouw_snapshot` kent de bronnode niet in deze bronboom (verouderd of verzonnen doel).
                 fouten.append({"bron_iri": iri, "reden": "Bronnode bestaat niet in deze bronstand."})
-            except (BronFout, HTTPException) as exc:
-                fouten.append({"bron_iri": iri, "reden": str(getattr(exc, "detail", exc))})
+            except BronFout as exc:
+                fouten.append({"bron_iri": iri, "reden": str(exc)})
+            except HTTPException as exc:
+                # Alleen de melding voor de client, nooit de exceptie zelf (CodeQL py/stack-trace-exposure).
+                fouten.append({"bron_iri": iri, "reden": str(exc.detail)})
     # In de volgorde van het verzoek: het eerste doel is dat van het paneel.
     return {"resultaten": [resultaten[i] for i in doelen if i in resultaten], "fouten": fouten}
 

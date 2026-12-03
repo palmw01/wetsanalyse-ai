@@ -34,3 +34,21 @@ def test_get_tracer_geeft_bruikbare_span_zonder_otel_extra():
     tracer = observability.get_tracer("test")
     with tracer.start_as_current_span("s") as span:
         span.set_attribute("k", "v")  # mag niet omvallen zonder otel-extra
+
+
+def test_een_regeleinde_in_de_invoer_maakt_geen_eigen_logregel():
+    """Log-injectie (CodeQL py/log-injection): JSON en de tekstvorm houden invoer met een regeleinde op één regel."""
+    rec = logging.makeLogRecord({"msg": "run\r\ngestopt", "name": "test", "chat_session_id": "a\nb"})
+    uit = observability.JsonFormatter().format(rec)
+    assert "\n" not in uit and json.loads(uit)["chat_session_id"] == "a\nb"
+    tekst = observability.TekstFormatter().format(rec)
+    assert "\n" not in tekst and "run\\r\\ngestopt" in tekst
+
+
+def test_de_tekstvorm_en_de_mcp_server_gebruiken_de_tekstformatter():
+    from pathlib import Path
+
+    cfg = observability._dict_config(Settings(log_format="text"))
+    assert cfg["formatters"]["qa"] == {"()": "agent.observability.TekstFormatter"}
+    bron = (Path(observability.__file__).parent / "mcp_server.py").read_text(encoding="utf-8")
+    assert "TekstFormatter(" in bron and "format=" not in bron.split("def main")[1]

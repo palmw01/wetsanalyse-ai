@@ -78,3 +78,21 @@ def test_setup_zonder_endpoint_is_noop_otel():
     # setup() is idempotent en mag zonder endpoint niet crashen.
     o.setup(_Settings())
     o.setup(_Settings())
+
+
+def test_een_regeleinde_in_de_invoer_maakt_geen_eigen_logregel():
+    """Log-injectie (CodeQL py/log-injection): invoer van buiten in een veld of in het bericht blijft één regel."""
+    rec = _record(userid="jan\n{\"niveau\": \"fout\"}")
+    rec.msg = "inlog\r\nnep"
+    uit = o.JsonFormatter().format(rec)
+    assert "\n" not in uit and "\r" not in uit
+    assert json.loads(uit)["userid"] == "jan\n{\"niveau\": \"fout\"}"
+    tekst = o.TekstFormatter().format(rec)
+    assert "\n" not in tekst and "\r" not in tekst and "inlog\\r\\nnep" in tekst
+
+
+def test_de_tekstvorm_is_de_formatter_die_regeleinden_ontsnapt():
+    class _Tekst(_Settings):
+        log_format = "text"
+
+    assert o._dict_config(_Tekst())["formatters"]["wa"] == {"()": "app.observability.TekstFormatter"}

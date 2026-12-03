@@ -31,6 +31,11 @@ env:
   IMAGE: ghcr.io/${{ github.repository_owner }}/wetsanalyse-api
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
+# Het token mag standaard alleen lezen; een job die meer nodig heeft, zegt dat zelf (CodeQL
+# actions/missing-workflow-permissions, tests/poort/test_workflow_rechten.py).
+permissions:
+  contents: read
+
 jobs:
   # ── Kwaliteits- en kwetsbaarhedenpoort (BIO2 / ISO 27002:2022 §8.8) ──────────
   test:

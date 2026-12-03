@@ -43,6 +43,11 @@ concurrency:
   group: bouwwacht
   cancel-in-progress: false
 
+# Het token mag standaard alleen lezen; een job die meer nodig heeft, zegt dat zelf (CodeQL
+# actions/missing-workflow-permissions, tests/poort/test_workflow_rechten.py).
+permissions:
+  contents: read
+
 jobs:
   wacht:
     runs-on: ubuntu-latest

@@ -44,6 +44,7 @@ from typing import Any
 from agent import tools
 from agent.adapters.graphdb_graph import make_graph
 from agent.config import Settings
+from agent.observability import TekstFormatter
 from agent.ports import GraphPort
 from agent.resultaat import CONTRACT_SCHEMA, is_fout
 from agent.tools.begrip_tools import AFGELEIDE_TOOL_NAMEN
@@ -164,10 +165,10 @@ async def _draai() -> None:
 
 
 def main() -> int:
-    logging.basicConfig(
-        level=logging.INFO, stream=sys.stderr,
-        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-    )
+    # Naar stderr: stdout is het MCP-kanaal. Dezelfde tekstvorm als de dienst, met regeleinden in het bericht ontsnapt.
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(TekstFormatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    logging.basicConfig(level=logging.INFO, handlers=[handler])
     try:
         asyncio.run(_draai())
     except ImportError as exc:
