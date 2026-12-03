@@ -2,8 +2,8 @@
  *
  *   NODE_OPTIONS="--import ../scripts/browsertoegankelijkheid.mjs" AXE_RAPPORT=<map> node scripts/test-x.mjs
  *
- * Als preload omhult hij `chromium.launch` van Playwright (zoals `scripts/browserdekking.mjs`) en draait axe-core met de
- * WCAG-regels van `frontend/scripts/axe.mjs` op elke pagina vlak voordat ze sluit: met de pagina, haar context of de
+ * Als preload omhult hij `chromium.launch` van Playwright (zoals `scripts/browserdekking.mjs`) en draait axe-core (rechtstreeks
+ * in de pagina, geen `AxeBuilder`) met de WCAG-regels van `frontend/scripts/axe.mjs` op elke pagina vlak voordat ze sluit: met de pagina, haar context of de
  * browser. Zo meet hij het scherm waarmee elk scenario eindigt. Wat hij vindt, gaat als JSON naar
  * `<map>/<script>-<pid>.json`: per pagina het pad en per overtreden regel het aantal plekken. Het kwaliteitsrapport
  * (`scripts/kwaliteit.py`) telt ze.
@@ -12,14 +12,30 @@
  * `toetsToegankelijkheid` in de scripts die hem aanroepen. Zonder `AXE_RAPPORT` doet de preload niets.
  */
 import { createRequire } from "node:module";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const FRONTEND = fileURLToPath(new URL("../frontend/", import.meta.url));
 const nodig = createRequire(FRONTEND);
 /** Zo lang mag één meting duren; daarna sluit de pagina toch. */
-const MAX_MS = 15_000;
+const MAX_MS = 8_000;
+
+/** axe-core zelf, rechtstreeks in de pagina: `AxeBuilder` opent voor zijn eindmeting een extra pagina in dezelfde
+ * context, en dat liep in de browserregressie vast (time-outs, "Please use browser.newContext()"; poortrun 3 dec 2026). */
+let axeBron = null;
+const bron = () => (axeBron ??= readFileSync(nodig.resolve("axe-core/axe.min.js"), "utf-8"));
+
+async function analyseer(page) {
+  const { tags, uit } = await regels();
+  await page.evaluate(bron());
+  return page.evaluate(async ({ tags, uit }) => {
+    const opties = { runOnly: { type: "tag", values: tags }, rules: Object.fromEntries(uit.map((r) => [r, { enabled: false }])),
+      resultTypes: ["violations"], iframes: false };
+    const r = await globalThis.axe.run({ exclude: [["nextjs-portal"]] }, opties);
+    return r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.map(() => ({})) }));
+  }, { tags, uit });
+}
 
 /** De regels van de harde toets (`frontend/scripts/axe.mjs`), zodat rapport en toets hetzelfde meten. */
 async function regels() {
@@ -48,11 +64,7 @@ export function meetBrowser(browser, map, { script = path.basename(process.argv[
     if (gemeten.has(page) || page.isClosed()) return;
     gemeten.add(page);
     try {
-      const doe = analyse ?? (async (p) => {
-        const { AxeBuilder } = await import(pathToFileURL(nodig.resolve("@axe-core/playwright")).href);
-        const { tags, uit } = await regels();
-        return (await new AxeBuilder({ page: p }).withTags(tags).disableRules(uit).exclude("nextjs-portal").analyze()).violations;
-      });
+      const doe = analyse ?? analyseer;
       const violations = await Promise.race([doe(page), new Promise((_, nee) => setTimeout(() => nee(new Error("time-out")), MAX_MS))]);
       const r = rij(page.url(), violations);
       if (r) rijen.push(r);
