@@ -43,7 +43,7 @@ interface Props {
 }
 
 /** Zoveel gesprekken per keer; *Meer laden* vraagt de volgende pagina erbij. */
-export const GESPREK_PAGINA = 100;
+const GESPREK_PAGINA = 100;
 
 /** Wacht even na de laatste toets voor er gezocht wordt: niet bij elke letter een verzoek. */
 const ZOEK_WACHT_MS = 250;

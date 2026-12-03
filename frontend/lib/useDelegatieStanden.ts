@@ -11,10 +11,10 @@ import { standenPerDeelgesprek, standVanDeelgesprek, type TaakStand } from "@/li
 import type { GesprekSamenvatting } from "@/lib/types";
 
 /** Hoeveel oudergesprekken de sidebar hooguit naloopt: de nieuwste; een ouder deelgesprek mist dan alleen zijn stand. */
-export const MAX_OUDERS = 10;
+const MAX_OUDERS = 10;
 
 /** De oudergesprekken waarvan de sidebar deelgesprekken toont, nieuwste eerst, ontdubbeld. */
-export function oudersVan(gesprekken: readonly GesprekSamenvatting[]): string[] {
+function oudersVan(gesprekken: readonly GesprekSamenvatting[]): string[] {
   const uit: string[] = [];
   for (const g of gesprekken) {
     if (g.ouder_id && g.delegatie_id && !uit.includes(g.ouder_id)) uit.push(g.ouder_id);

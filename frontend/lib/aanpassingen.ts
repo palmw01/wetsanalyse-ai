@@ -29,7 +29,7 @@ export function tabVoorSoort(soort: Soort): TabKey {
 }
 
 /** Het onderdeel dat een tab als tweede niveau opent, of niets: een soort zonder eigen plek opent alleen de tab. */
-export function toontOnderdeel(soort: Soort): boolean {
+function toontOnderdeel(soort: Soort): boolean {
   return soort === "methode" || soort === "rol" || soort === "agentprofiel" || soort === "connector";
 }
 
@@ -54,6 +54,3 @@ export function werkwijzeDoorverwijzing(soort: string | undefined, naam: string 
   const s = soort as Soort;
   return aanpassingPad(tabVoorSoort(s), toontOnderdeel(s) && naam ? `${s}/${naam}` : null);
 }
-
-/** De pagina van een concept uit de werkplaats (de editor is een eigen pagina, besluit 13 nov 2026). */
-export const CONCEPT_ROUTE = "/aanpassingen/concepten";

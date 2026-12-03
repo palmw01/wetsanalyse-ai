@@ -140,13 +140,13 @@ stand komt uit `lib/herkomst.ts`.
   las, een stand ná de peildatum. De graaf draagt één toestand per regeling; de melding suggereert nooit een oudere versie.
 - Geen eigen `` `${v.label}, ${v.regeling}` ``, geen tweede `vindplaatsLabel` (die van `lib/samenhang.ts` is de spiegel
   van `bronmodel.vindplaats`), geen eigen zin over de stand.
-- Wat het venster opent, is een `BronDoel` (`lib/bronDoel.ts`): een bepaling of een stuk uit een bronconnector.
+- Wat het venster opent, is een `ContextDoel` (`components/werkplek/ContextPaneel.tsx`): onder meer een bepaling (`bron`) of een stuk uit een bronconnector (`stuk`).
 
 **De wettekst** (het bronvenster, PR 2; `app/wettekst.test.ts`) wordt op één manier getekend en opgehaald.
 - `components/wettekst/WettekstBlok` tekent de segmenten met de markeringen op hun ankers (`kiesbaar`/`onKies`,
   `gekozen`, `groot`), of een losse tekst met één fragment aangewezen (`tekst` + `markeer`, de herbeoordeling).
   `BepalingTekst` haalt de tekst van één bepaling zelf op, met laadregel, foutzin en eventueel *Open de bepaling*.
-- `lib/useBron.ts` (`useBepaling`, `haalBepalingWeergave`, `vergeetBepalingWeergave`) is de enige plek naast de
+- `lib/useBron.ts` (`useBepaling`, `haalBepalingWeergave`) is de enige plek naast de
   annotatieopslag die `haalNodeWeergave` aanroept: wat bewaard is staat er meteen, de lezing ernaast houdt de
   markeringen bij (`maakWeergaveCache` in `lib/bronWeergave.ts`). `actueleElementen` is de ene filter op de markeringen
   in de lopende tekst.
@@ -2565,6 +2565,14 @@ leest als "hij laadt", niet als "log eerst in".
   `box-decoration-clone`, anders krijgt alleen het eerste regelfragment een linkerrand.
 - **Klikdoelen ≥ 24×24 CSS-px** (2.5.8) via `min-h-[24px]`, met de `coarse:`-variant naar 44px op
   aanraakschermen (AAA 2.5.5, dat NLDS aanhoudt).
+- **Dimmen met een vlak, niet met `opacity`** (1.4.3): `opacity` trekt elke tekst en elk label in de rij onder de 4,5:1.
+  Een afgehandelde rij (een beslist kaartje, een afgewezen passage) krijgt `RIJ_GEDIMD` uit `components/ui/Pagina`.
+  `opacity` blijft voor wat echt uitgeschakeld is (`disabled`, `aria-disabled`).
+- **Een vlak dat zelf scrolt is met het toetsenbord bereikbaar** (2.1.1): `{...scrollVlak("naam")}` uit
+  `lib/scrollVlak.ts` plus `focus-ring` (het gesprek, de inhoud van het contextpaneel). Een listbox bevat alleen
+  opties: een eigen-antwoordveld staat eronder, niet als `<li role="presentation">` erin (`VraagDock`).
+- **Het kwaliteitsrapport meet axe op het eindscherm van elk browserscenario** (`scripts/browsertoegankelijkheid.mjs`,
+  zie de root-`CLAUDE.md`), met dezelfde regels en dezelfde wachttijd voor animaties als de harde toets.
 - **Een uitklapper blijft binnen het scherm.** `components/ui/Popover` meet na het openen en corrigeert
   horizontaal (`lib/popover.ts:klemHorizontaal`); verticaal kiest de aanroeper (`top-full`/
   `bottom-full`). Een paneel dat de kolombreedte moet volgen gebruikt `positie="inset-x-3 …"` met
@@ -2736,6 +2744,14 @@ npm run test:browser # Playwright op de echte Next-UI met gemockte BFF (scripts/
   pad meteen;
 - `app/nepApi.test.ts` bewaakt het; de scripts die nog stil terugvallen staan in `NOG_TOEGEEFLIJK`, en die lijst mag alleen
   krimpen.
+
+**Wacht op een toestand, niet op tijd** (`scripts/wacht.mjs`, 3 dec 2026). In de poort draait de browserregressie met
+`next dev`, twee preloads en vier shards naast elkaar; wat lokaal in 50 ms klaar is, duurt daar soms een seconde. Gebruik
+`totDat(voorwaarde)` in plaats van een eigen `for … waitForTimeout`-lus, `enkel(locator)` waar een element tijdens een
+overgang kort dubbel staat (een strikte `waitFor()` faalt dan meteen), en `voerCommandoUit(veld, "/naam")` om een
+commando uit te voeren: die wacht tot het menu de regel gekozen heeft voordat hij Enter geeft. Faalt een script in de
+poort, dan draait `scripts/browsertests.mjs` het één keer opnieuw; elke herkansing staat als waarschuwing bij de PR en in
+de samenvatting van de job. Een herkansing die slaagt is een hapering: los de oorzaak op in het script.
 
 Praat met **`localhost`**, niet met `127.0.0.1`: Next 16 weigert dev-assets aan een andere origin,
 waarna de pagina niet hydrateert en elke stap zonder duidelijke fout time-out.

@@ -7,7 +7,7 @@ import { aantal } from "./aantal";
 import { stapLabel } from "./bepalingLabel";
 import { vindplaatsVan } from "./samenhang";
 
-export interface PlaatsStap { iri: string; type: string; nummer: string; label: string }
+interface PlaatsStap { iri: string; type: string; nummer: string; label: string }
 export interface Plaats {
   bron_iri: string;
   regeling: { bwb_id: string; citeertitel: string };

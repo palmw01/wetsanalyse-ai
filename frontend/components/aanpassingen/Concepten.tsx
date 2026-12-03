@@ -130,7 +130,7 @@ function VanuitLex({ soort, keuzes, onAnnuleer }: { soort: WerkplaatsSoort; keuz
 }
 
 /** Een nieuw, leeg concept: alleen de naam. De api begint met de verplichte bestanden en velden. */
-export function NieuwConcept({ soort, onAnnuleer }: { soort: WerkplaatsSoort; onAnnuleer: () => void }) {
+function NieuwConcept({ soort, onAnnuleer }: { soort: WerkplaatsSoort; onAnnuleer: () => void }) {
   const router = useRouter();
   const [naam, setNaam] = useState("");
   const [bezig, setBezig] = useState(false);

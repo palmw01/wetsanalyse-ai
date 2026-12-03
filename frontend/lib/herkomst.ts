@@ -5,7 +5,6 @@
  *  Puur: de data komt van de aanroeper (een vindplaats uit het antwoord, `BepalingDetail` uit de api, de toestanden van een
  *  werkgebied). Wat er niet is, blijft weg; er wordt niets geraden. */
 import type { AntwoordVindplaats, TekstBij } from "@/lib/antwoord";
-import type { BronDoel } from "@/lib/bronDoel";
 import { bepalingLabel } from "@/lib/bepalingLabel";
 import { bepalingEnRegeling } from "@/lib/bronnenPerDeelvraag";
 import { datumTekst } from "@/lib/graaf/knoopinfo";
@@ -196,7 +195,7 @@ export const TEKSTSTAND_LABEL: Partial<Record<StandSoort, string>> = {
 };
 
 /** Het brontype van een kennisgroepstandpunt: beleid van de Belastingdienst, geen wet (plan-connector-kennisgroepen.md). */
-export const STANDPUNT = "standpunt";
+const STANDPUNT = "standpunt";
 
 /** Het brontype van een wettekst die Lex live bij overheid.nl las, buiten de kennisgraaf (ADR-013, fase 1e). */
 export const WETTEKST_LIVE = "wettekst_live";
@@ -242,9 +241,4 @@ export function tekstBijMeldingen(t: TekstBij, brontype?: string): StandMeldingD
     uit.push({ soort: "buiten-peildatum", tekst: "Dit stuk noemt een andere tekst dan die op de peildatum gold." });
   }
   return uit;
-}
-
-/** De sleutel van een bron in het venster: dezelfde bron twee keer openen is één tab. */
-export function bronSleutel(d: BronDoel): string {
-  return d.soort === "bepaling" ? `bepaling:${d.bron_iri}:${d.werkgebied_id ?? ""}` : `stuk:${d.connector}:${d.id}`;
 }

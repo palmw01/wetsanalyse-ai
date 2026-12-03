@@ -18,7 +18,7 @@ import type {
 
 // Presentatie-helpers voor de annotatie-workbench (statuslabels/kleuren).
 
-export const DOCUMENT_STATUS_LABEL: Record<DocumentStatus, string> = {
+const DOCUMENT_STATUS_LABEL: Record<DocumentStatus, string> = {
   in_review: "In behandeling",
   geaccordeerd: "Afgerond",
   gepromoveerd: "In de graaf",
@@ -26,7 +26,7 @@ export const DOCUMENT_STATUS_LABEL: Record<DocumentStatus, string> = {
 
 // De toon van het label per status (`StatusLabel`): in behandeling = geel, afgerond = groen, in de graaf =
 // lintblauw.
-export const DOCUMENT_STATUS_TOON: Record<DocumentStatus, "geel" | "groen" | "lint"> = {
+const DOCUMENT_STATUS_TOON: Record<DocumentStatus, "geel" | "groen" | "lint"> = {
   in_review: "geel",
   geaccordeerd: "groen",
   gepromoveerd: "lint",
@@ -139,6 +139,7 @@ export const BEOORDEELD_LIFECYCLES = ["human_approved", "edited", "published"];
 export const BESLIST_LIFECYCLES = ["human_approved", "edited", "published", "rejected"];
 /** Niet meer actueel, wel bewaard: een nieuwe ronde van Lex maakte dit voorstel niet meer. Dezelfde definitie als
  *  `NIET_ACTUEEL` in de api; de weergave laat ze weg, de inventaris zet ze apart. */
+/** @public Gelezen door een drift-test buiten de frontend. */
 export const NIET_ACTUELE_LIFECYCLES = ["vervangen"];
 
 export type ReviewFilter = "alles" | "te_beoordelen" | "aandacht";

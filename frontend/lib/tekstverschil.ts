@@ -3,7 +3,7 @@ import { aantal } from "./aantal";
 // Het verschil tussen twee teksten per regel, voor het vergelijken van twee versies (ADR-016 §B7). Zuiver en zonder
 // afhankelijkheid: de langste gemeenschappelijke reeks regels, met het gelijke begin en eind er eerst af.
 
-export type RegelSoort = "gelijk" | "erbij" | "weg";
+type RegelSoort = "gelijk" | "erbij" | "weg";
 
 export interface VerschilRegel {
   soort: RegelSoort;
@@ -22,7 +22,7 @@ export interface Tekstverschil {
 }
 
 /** Boven dit aantal cellen (regels oud × regels nieuw, na het gelijke begin en eind) wordt het midden niet uitgerekend. */
-export const MAX_CELLEN = 4_000_000;
+const MAX_CELLEN = 4_000_000;
 
 function splits(tekst: string): string[] {
   if (tekst === "") return [];

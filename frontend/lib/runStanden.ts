@@ -22,7 +22,7 @@ import { leesLopendeRuns, type LopendeRuns } from "@/lib/lopendeRun";
 export const PEIL_INTERVAL_MS = 5_000;
 const GEZIEN_SLEUTEL = "wa_runs_gezien";
 
-export type RunStatus = "loopt" | "klaar" | "gestopt" | "mislukt";
+type RunStatus = "loopt" | "klaar" | "gestopt" | "mislukt";
 
 export interface ActieveRun {
   run_id: string;

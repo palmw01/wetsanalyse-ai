@@ -156,7 +156,7 @@ function AgentDetail({ id, alle, modellen, onTerug }: { id: string; alle: Onderd
 /** Wat een profiel als subagent mag (ADR-016 §A2), uit de catalogus: of de centrale agent het kiest, de rondegrens en
  *  het tokenbudget (alleen bij een kiesbaar profiel) en de skills die het vooraf krijgt. Ontbreekt een veld, dan geen
  *  regel. */
-export function grenzen(inhoud: Record<string, unknown>): {
+function grenzen(inhoud: Record<string, unknown>): {
   kiesbaar?: boolean; rondes?: number; budget?: number; skills?: string[];
 } {
   const getal = (x: unknown) => (typeof x === "number" && x > 0 ? x : undefined);

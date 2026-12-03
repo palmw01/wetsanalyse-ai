@@ -18,13 +18,13 @@ const tsx = () => [...alle("components"), ...alle("app")];
 describe("filterchips staan in één KeuzeRij", () => {
   it("de rij wrapt nooit en scrolt horizontaal als hij niet past", () => {
     const chip = bron("components/ui/FilterChip.tsx");
-    const rij = chip.slice(chip.indexOf("export const KEUZERIJ"), chip.indexOf("export function KeuzeRij"));
+    const rij = chip.slice(chip.indexOf("const KEUZERIJ"), chip.indexOf("export function KeuzeRij"));
     expect(rij).toMatch(/overflow-x-auto/);
     expect(rij).toMatch(/overflow-y-hidden/);
     expect(rij).toMatch(/min-w-0/);
     expect(rij).not.toMatch(/flex-wrap/);
     // Een chip breekt zijn eigen tekst niet af en krimpt niet in de rij.
-    const knop = chip.slice(chip.indexOf("export function FilterChip"), chip.indexOf("export const KEUZERIJ"));
+    const knop = chip.slice(chip.indexOf("export function FilterChip"), chip.indexOf("const KEUZERIJ"));
     expect(knop).toMatch(/whitespace-nowrap/);
     expect(knop).toMatch(/shrink-0/);
   });
@@ -50,7 +50,7 @@ describe("een overzichtskaart eindigt in KaartActies", () => {
 
   it("twee gelijke helften, even hoog", () => {
     const pagina = bron("components/ui/Pagina.tsx");
-    const acties = pagina.slice(pagina.indexOf("export function KaartActies"), pagina.indexOf("export function Tellers"));
+    const acties = pagina.slice(pagina.indexOf("function KaartActies"), pagina.indexOf("export function Tellers"));
     expect(acties).toMatch(/grid grid-cols-2/);
     expect(acties).toMatch(/\[&>\*\]:w-full/);
     // De overzichtskaart (`OverzichtKaart`) draagt de actierij; elke kaart geeft hem alleen zijn VerwijderKnop.

@@ -8,7 +8,7 @@ import { ExportKnop } from "@/components/werkplek/ExportKnop";
 import type { ExportFormaat } from "@/lib/api";
 
 /** De vormen waarin een tekening te bewaren is; een tekening kiest er een of meer. */
-export const TEKENING_FORMATEN: Record<"svg" | "png", { formaat: ExportFormaat; label: string; uitleg: string }> = {
+const TEKENING_FORMATEN: Record<"svg" | "png", { formaat: ExportFormaat; label: string; uitleg: string }> = {
   svg: { formaat: "svg", label: "SVG", uitleg: "vectortekening, scherp op elk formaat; ook om te bewerken" },
   png: { formaat: "png", label: "PNG", uitleg: "afbeelding om in een document of presentatie te plakken" },
 };

@@ -145,7 +145,7 @@ export function BegripInhoud({ stand, weergave, onOnbewaard, onNaarBegrip, onGew
 /** De regels van het menu ⋯ van een begrip: de zware, zeldzame handelingen, met het venster dat ze openen. Een vervangen
  *  begrip heeft ze niet: verwijder dan de opvolger. Nieuwe betekenis en combineren openen een venster, want ze vragen een
  *  reden. Op de pagina staan ze in `BegripMenu`, naast het gesprek in het menu ⋯ van de paneelkop (`BegripCompact`). */
-export function useBegripMenu({ stand, onNaarBegrip, onGestopt }: {
+function useBegripMenu({ stand, onNaarBegrip, onGestopt }: {
   stand: BegripStand;
   onNaarBegrip?: (begripId: string) => void;
   /** Dit werkgebied gebruikt het generieke begrip niet meer. */
@@ -363,7 +363,7 @@ function BetekenisBlok({ stand, begrip, weergave, onbewaard, onOnbewaard }: Blok
 
 /** Brondefinitie of analysebegrip, zichtbaar bij de definitie: een geformuleerd analysebegrip is niet automatisch een
  *  wettelijke definitie (`definitieAard`). In de bewerkstand volgt hij wat er in het veld staat. */
-export function DefinitieAard({ inhoud }: { inhoud: Parameters<typeof definitieAard>[0] }) {
+function DefinitieAard({ inhoud }: { inhoud: Parameters<typeof definitieAard>[0] }) {
   const aard = definitieAard(inhoud);
   const stijl = aard.soort === "brondefinitie" ? "border-aandacht-groen-rand bg-aandacht-groen-bg/50"
     : aard.soort === "analysebegrip" ? "border-lint/40 bg-lint/5" : "border-line bg-surface";

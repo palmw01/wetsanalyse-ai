@@ -96,7 +96,7 @@ const UITKOMST_ALS: Record<string, TaakStand> = { niet_gestart: "overgeslagen" }
 /** De uitkomst van een kind als stand. Een onbekende uitkomst is `mislukt`: dat zei graph-qa ook (`eindstand`), en een
  *  label dat een fout verzwijgt is erger dan een te streng label. Een kind van de regie draagt de uitkomst van zijn run
  *  (`klaar`, `gestopt`, `mislukt`). */
-export function standVan(uitkomst: unknown): TaakStand {
+function standVan(uitkomst: unknown): TaakStand {
   const u = tekst(uitkomst);
   if (!u) return "loopt";
   if (UITKOMST_ALS[u]) return UITKOMST_ALS[u];

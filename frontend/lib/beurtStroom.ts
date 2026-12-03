@@ -15,7 +15,7 @@ import { denkBij } from "./denkproces";
 import type { Vervolg } from "./vraagLex";
 
 /** Het `opgeslagen`-event: de agent legde de beurt vast. De werkplek schrijft een beurt nooit zelf weg. */
-export interface Opgeslagen {
+interface Opgeslagen {
   run_id: string;
   artefact?: Artefact;
   annotatie_doel?: NodeDoel;

@@ -106,7 +106,7 @@ const VOLGORDE: RelatieGroepNaam[] = ["Onderdeel van", "Bevat", "Begrippen", "We
 
 /** De tekst bij een lijn in de inspector: het anker, en bij een relatie tussen markeringen de leesvorm met haar
  *  stand ("is plichthebbende van · voorstel van Lex"). Een relatie leest van bron naar doel. */
-export function relatieTekst(a: Pick<RelatieData, "soort" | "anker_tekst" | "lifecycle" | "veranderd">): string {
+function relatieTekst(a: Pick<RelatieData, "soort" | "anker_tekst" | "lifecycle" | "veranderd">): string {
   if (a.soort !== "jas_relatie") return a.anker_tekst;
   return [a.anker_tekst, a.lifecycle === "voorgesteld" ? "voorstel van Lex" : "", a.veranderd ? "veranderd, vraagt een oordeel" : ""]
     .filter(Boolean).join(" · ");

@@ -25,7 +25,7 @@ export interface SpanElement {
 
 /** Een markering telt mee in de tekst als ze actueel is: niet verworpen en niet verouderd – dezelfde
  *  regel als de graaf (`api/app/samenhang.py:markeringen`). */
-export const isActueel = (e: Pick<SpanElement, "lifecycle" | "verouderd">) => e.lifecycle !== "rejected" && !e.verouderd;
+const isActueel = (e: Pick<SpanElement, "lifecycle" | "verouderd">) => e.lifecycle !== "rejected" && !e.verouderd;
 
 /** Knipt de tekst van één segment in stukken met en zonder markering (optie B, `lib/markeerbanen.ts`): een markering
  *  die niets omvat is het `element` van een stuk (het vlak), een die andere omvat ligt als baan eronder. Zo valt geen

@@ -10,7 +10,7 @@ import { bepalingLabel, stapLabel } from "@/lib/bepalingLabel";
 import { vindplaatsLabel, type SamenhangKnoop, type SamenhangRelatie } from "@/lib/samenhang";
 import { opCodepunt } from "../rand";
 
-export type { KnoopSoort, RelatieGroep, SamenhangKnoop, SamenhangRelatie } from "@/lib/samenhang";
+export type { KnoopSoort, SamenhangKnoop } from "@/lib/samenhang";
 
 /** Een knoop zoals het model hem draagt: de data van de api plus de naam waaronder hij in beeld komt. */
 export interface KnoopData extends SamenhangKnoop {
@@ -47,7 +47,7 @@ export interface KennisgraafAntwoord extends GraafBron {
 
 /** Bron, soort en doel; bij een relatie tussen markeringen ook het type en de plek, want tussen dezelfde twee
  *  markeringen kunnen meer relaties liggen (en een operand op plek 1 en 2). */
-export const relatieSleutel = (r: Pick<SamenhangRelatie, "bron" | "soort" | "doel" | "type" | "volgorde">) =>
+const relatieSleutel = (r: Pick<SamenhangRelatie, "bron" | "soort" | "doel" | "type" | "volgorde">) =>
   r.soort === "jas_relatie" ? `${r.bron}|${r.soort}:${r.type ?? ""}:${r.volgorde ?? ""}|${r.doel}` : `${r.bron}|${r.soort}|${r.doel}`;
 
 const KORT_MAX = 27;
@@ -57,7 +57,7 @@ const inkorten = (tekst: string) => (tekst.length > KORT_MAX ? tekst.slice(0, KO
  *  haar citeertitel. Een lid of onderdeel zegt los niets ("Lid 2", "Onderdeel d."): de naam is dan de
  *  vindplaats uit de boom ("Artikel 9.2, onderdeel d"), en bij een oudere import het artikel erbij. Het
  *  kaartlabel binnen het eigen artikel blijft kort. */
-export function namen(k: SamenhangKnoop): Pick<KnoopData, "naam" | "kort"> {
+function namen(k: SamenhangKnoop): Pick<KnoopData, "naam" | "kort"> {
   const isLid = k.soort === "lid" && k.lid && k.artikel;
   const binnen = (k.soort === "lid" || k.soort === "onderdeel") && !k.rand;
   const vindplaats = k.soort === "lid" || k.soort === "onderdeel" ? k.vindplaats : "";

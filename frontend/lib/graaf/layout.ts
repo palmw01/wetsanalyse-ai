@@ -21,7 +21,7 @@ import { ankerVan, isBron, voegToe, type GraafModel, type KnoopSoort, type Relat
 /** Verhoog bij elke wijziging die de uitkomst verandert: de cache onder de oude sleutel vervalt dan. */
 export const LAYOUT_VERSIE = 3;
 
-export type Punt = [number, number];
+type Punt = [number, number];
 export type Posities = Map<string, Punt>;
 
 /** Wat de layout nodig heeft: de bronknopen en de relaties ertussen. Platte data, zodat het zonder
@@ -56,7 +56,7 @@ const TUSSENRUIMTE = 3 * RING;
 const natuurlijk = (a: string, b: string) => a.localeCompare(b, "nl", { numeric: true });
 
 /** Een deterministisch getal in [0, 1) uit een id (FNV-1a); `zaad` geeft per gebruik een eigen reeks. */
-export function hash01(id: string, zaad = 0): number {
+function hash01(id: string, zaad = 0): number {
   let h = 2166136261 ^ zaad;
   for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
   return (h >>> 0) / 4294967296;
@@ -178,7 +178,7 @@ const RUIMTE: Record<KnoopSoort, number> = {
 /** Hoeveel iteraties, naar grootte van één deel (`verdeel`): genoeg om uit te kristalliseren vanuit de radiale boom.
  *  Vergeleken op de grootste regelingen (29 nov 2026): 60 + 10 geeft hetzelfde beeld als 120 + 20 in de helft van de
  *  tijd, 30 + 10 is zichtbaar nog niet uitgekristalliseerd. Vast per grootte, dus deterministisch. */
-export function iteraties(order: number): { krachten: number; overlap: number } {
+function iteraties(order: number): { krachten: number; overlap: number } {
   return { krachten: order <= 1000 ? 100 : 60, overlap: 10 };
 }
 

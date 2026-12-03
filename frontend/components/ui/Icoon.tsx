@@ -119,16 +119,6 @@ export function Potlood({ className = "" }: IcoonProps) {
   return svg(<path d="M11.1 2.4a1.4 1.4 0 0 1 2 2L5.6 11.9l-2.8.8.8-2.8z" />, className);
 }
 
-/** Uitzoomen. */
-export function Min({ className = "" }: IcoonProps) {
-  return svg(<path d="M3 8h10" />, className);
-}
-
-/** Verkleinen: vier hoeken naar binnen (terug uit het vergrote venster). */
-export function Verkleinen({ className = "" }: IcoonProps) {
-  return svg(<path d="M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5" />, className);
-}
-
 /** Centreren en alles in beeld: vizier. */
 export function Richten({ className = "" }: IcoonProps) {
   return svg(<><circle cx="8" cy="8" r="4.5" /><circle cx="8" cy="8" r="1" /><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2" /></>, className);
@@ -175,11 +165,6 @@ export function Archief({ className = "" }: IcoonProps) {
     </>,
     className,
   );
-}
-
-/** Twee schakels: iets aan iets anders koppelen (bronnen aan een deelvraag). */
-export function Koppelen({ className = "" }: IcoonProps) {
-  return svg(<path d="M6.8 9.2a2.6 2.6 0 0 0 3.7 0l2.2-2.2a2.6 2.6 0 0 0-3.7-3.7l-.9.9M9.2 6.8a2.6 2.6 0 0 0-3.7 0L3.3 9a2.6 2.6 0 0 0 3.7 3.7l.9-.9" />, className);
 }
 
 /** Naar de volledige pagina: een vak met een pijl naar buiten, bij *Openen als pagina* in het menu ⋯ van een paneel. */

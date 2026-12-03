@@ -420,7 +420,7 @@ export function ArtefactInhoud({
 
 /** Hoort een toets bij het artefact? Ja als de focus erin staat, of nergens in het bijzonder
  *  (`body`, of het document zelf). Gedeeld met de reeksnavigatie in `NodeAnnotatiePaneel`. */
-export function focusBijArtefact(doel: EventTarget | null): boolean {
+function focusBijArtefact(doel: EventTarget | null): boolean {
   if (!(doel instanceof HTMLElement)) return true;
   if (doel === document.body || doel === document.documentElement) return true;
   // `data-artefact-schil`: wat een schil rond de inhoud zet (reeksbalk, tabbladen, de graaf) hoort er

@@ -221,7 +221,7 @@ const STANDEN: readonly string[] = ["nieuw", "te_beoordelen", "beoordeeld", "afg
 
 /** De stand van een onderdeel. Een onbekende status is geen stand: liever geen badge dan een
  *  verkeerde. */
-export const parseStand: Parser<KandidaatStand> = (v) =>
+const parseStand: Parser<KandidaatStand> = (v) =>
   isObject(v) && typeof v.status === "string" && STANDEN.includes(v.status)
     ? { status: v.status as KandidaatStand["status"], voorstellen: getal(v.voorstellen),
         te_beoordelen: getal(v.te_beoordelen) }

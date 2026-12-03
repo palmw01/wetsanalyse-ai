@@ -5,7 +5,7 @@ import { downloadBlob } from "@/lib/api";
 import { zonderRand } from "./rand";
 
 /** Hoeveel scherper dan het scherm een PNG wordt: goed genoeg om in een document of dia te plakken. */
-export const PNG_SCHAAL = 2;
+const PNG_SCHAAL = 2;
 
 /** Een bestandsnaam zonder vreemde tekens: "diagram-rechtsbetrekking-473c19a14797.svg". */
 export function tekeningNaam(delen: string[], formaat: "svg" | "png"): string {

@@ -6,7 +6,7 @@
  *  gesprek opent dan met zijn tabs: die bewaart de werkplek per gesprek (`lex.paneel.tabs.<gesprek>`), met de tab
  *  die actief was. Omdat het in de url staat, overleeft het herladen, en de terugknop van de browser werkt gewoon. */
 
-export const VANUIT_PARAM = "vanuit";
+const VANUIT_PARAM = "vanuit";
 
 /** Een gesprek-id zoals de api ze maakt (hex), zonder iets wat in een url of pad iets anders zou betekenen. */
 export const GESPREK_ID =/^[A-Za-z0-9_-]{1,64}$/;

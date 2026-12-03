@@ -26,8 +26,6 @@ export interface AangebodenPlugin { naam: string; label: string; beschrijving: s
  *  `null` = alles wat aangeboden is staat aan). */
 export interface PluginStand { aangeboden: readonly AangebodenPlugin[]; gesprek: readonly string[] | null }
 
-export const LEGE_PLUGINS: PluginStand = { aangeboden: [], gesprek: null };
-
 /** De namen die in dit gesprek aanstaan: alleen wat de beheerder aanbiedt. */
 export function actievePlugins({ aangeboden, gesprek }: PluginStand): string[] {
   const gekozen = gesprek ?? aangeboden.map((p) => p.naam);
@@ -44,11 +42,6 @@ export function wisselPlugin(stand: PluginStand, naam: string): string[] {
 /** Wat een beurt meestuurt: niets zonder aangeboden plugin (graph-qa beslist dan met zijn proefvlag), anders de stand. */
 export function beurtPlugins(stand: PluginStand): { plugins?: string[] } {
   return stand.aangeboden.length ? { plugins: actievePlugins(stand) } : {};
-}
-
-/** De commando's van de plugins die in dit gesprek aanstaan. */
-export function pluginCommandos(actief: readonly string[]): Plugin[] {
-  return PLUGINS.filter((p) => actief.includes(p.naam));
 }
 
 /** Streng: wat de BFF teruggaf, of een lege lijst. Een storing kost de plugins, niet de werkplek. */

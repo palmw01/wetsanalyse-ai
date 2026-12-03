@@ -3,7 +3,7 @@
 
 import type { GesprekSamenvatting } from "./types";
 
-export interface WerkgebiedGroep {
+interface WerkgebiedGroep {
   id: string;
   naam: string;
   gesprekken: GesprekSamenvatting[];
@@ -46,7 +46,7 @@ export function deelIn(gesprekken: GesprekSamenvatting[]): GesprekIndeling {
 
 /** Deelgesprekken (ADR-012) direct onder hun regiegesprek, in hun eigen volgorde; het regiegesprek houdt zijn plek. Een
  *  deelgesprek waarvan de ouder niet in de lijst staat (een andere pagina, of gearchiveerd), blijft gewoon staan. */
-export function metDeelgesprekken(lijst: GesprekSamenvatting[]): GesprekSamenvatting[] {
+function metDeelgesprekken(lijst: GesprekSamenvatting[]): GesprekSamenvatting[] {
   const ids = new Set(lijst.map((g) => g.id));
   const kinderen = new Map<string, GesprekSamenvatting[]>();
   for (const g of lijst) {

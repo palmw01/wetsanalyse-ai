@@ -107,7 +107,7 @@ export function oudeTabNaar(id: string, p: { tab?: string; begrip?: string }): s
 }
 
 /** Wat de annotatie-werkvoorraad per selectie en per eenheid meldt (`GET …/annotatie-werkvoorraad`). */
-export type EenheidStatus = "afgerond" | "te_beoordelen" | "beoordeeld" | "zonder_markeringen" | "nieuw";
+type EenheidStatus = "afgerond" | "te_beoordelen" | "beoordeeld" | "zonder_markeringen" | "nieuw";
 export interface Werkvoorraad {
   selecties: { id: string; bron_iri: string; label: string; eenheden: number;
     per_stand: Partial<Record<EenheidStatus, number>>; onbereikbaar: string | null }[];

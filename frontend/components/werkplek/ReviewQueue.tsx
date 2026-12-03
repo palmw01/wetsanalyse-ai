@@ -19,7 +19,7 @@ import { useVerklaringen, WaaromUitklap } from "@/components/annotaties/WaaromUi
 import type { AnnotatieElement, BeslissingInvoer, ReviewReason, Wijziging } from "@/lib/types";
 import { elementPad } from "@/lib/werkgebiedPaden";
 import { KlasseLabel, PassageCitaat, StatusLabel } from "@/components/ui/Lijst";
-import { RIJ_KADER } from "@/components/ui/Pagina";
+import { RIJ_GEDIMD, RIJ_KADER } from "@/components/ui/Pagina";
 import { FilterChip, KeuzeRij } from "@/components/ui/FilterChip";
 import { knopKlasse } from "@/components/ui/Button";
 import { focusBijOpenen } from "@/lib/focusBijOpenen";
@@ -295,7 +295,7 @@ function DecisionCard({
       onClick={onKies}
       // Hetzelfde kader als een rij bij een begrip of regel (`RIJ_KADER`); de linkerrand draagt de aandacht (🟢🟡🔴).
       className={`${RIJ_KADER} border-l-4 transition ${
-        beslist ? "opacity-75" : aandacht ? `${aandacht.rand} ${aandacht.tint}` : "border-l-line"
+        beslist ? `${RIJ_GEDIMD} border-l-line` : aandacht ? `${aandacht.rand} ${aandacht.tint}` : "border-l-line"
       } ${actief ? "border-lint ring-1 ring-lint" : ""}`}
     >
       <KaartKop el={el} k={k} openRij={openRij} verstuur={verstuur} onAkkoord={onAkkoord} />

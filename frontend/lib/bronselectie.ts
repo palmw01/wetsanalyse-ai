@@ -16,7 +16,7 @@ export type Voortgang = "niet_gestart" | "in_behandeling" | "voorlopig_afgerond"
 export type KandidaatStand = "voorgesteld" | "niet_gekozen" | "uitgesloten" | "opgenomen" | "onbekend";
 /** De vier zoekvragen van de bronselectie (skill `zoekvragen-bronselectie.md`). */
 export type Zoekvraag = "a" | "b" | "c" | "d";
-export const ZOEKVRAAG_LABEL: Record<Zoekvraag, string> = {
+const ZOEKVRAAG_LABEL: Record<Zoekvraag, string> = {
   a: "bestaansrecht", b: "rechtsgeldigheid", c: "rechtsgevolgen", d: "nadere invulling",
 };
 /** "zoekvraag a · bestaansrecht" – één label per zoekvraag, in de volgorde a–d. */
@@ -24,7 +24,7 @@ export const zoekvraagZin = (z: Zoekvraag) => `zoekvraag ${z} · ${ZOEKVRAAG_LAB
 
 export type BewijsSoort = "grondslag" | "genoemd" | "verwijzing" | "definitie" | "structuur" | "tekst" | "gelijkenis";
 
-export interface BronHier {
+interface BronHier {
   selectie_id: string;
   bron_iri: string;
   label: string;

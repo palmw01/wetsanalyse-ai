@@ -18,7 +18,7 @@ import { ONDERDEEL_PARAM, SEGMENT_PARAM, ZOEK_PARAM, type Segment } from "@/lib/
 import { zetLijstStand } from "@/lib/instellingenVenster";
 
 /** Eén rij: opent als tweede niveau in het venster (`onOpen`) of als pagina (`href`, een concept). */
-export interface AanpassingRij {
+interface AanpassingRij {
   id: string;
   /** De naam als tekst, voor de voorleesnaam van de rij. */
   naam: string;
@@ -67,7 +67,7 @@ export function useLijstStand(werkplaatsAan: boolean) {
 }
 
 /** Past de rij bij de zoekterm? Elk woord ergens in de zoektekst, hoofdletterongevoelig. */
-export function pastBij(rij: Pick<AanpassingRij, "zoektekst">, zoek: string): boolean {
+function pastBij(rij: Pick<AanpassingRij, "zoektekst">, zoek: string): boolean {
   const woorden = zoek.toLowerCase().split(/\s+/).filter(Boolean);
   const tekst = rij.zoektekst.toLowerCase();
   return woorden.every((w) => tekst.includes(w));

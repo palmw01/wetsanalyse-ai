@@ -15,7 +15,7 @@ export interface AntwoordDefinitie {
 }
 
 /** Een afleidingsregel uit de api (`bronmodel.antwoord.VastgelegdeRegel`): een analyse-uitkomst, geen wettekst. */
-export interface AntwoordRegel {
+interface AntwoordRegel {
   id: string; werkgebied_id: string; werkgebied: string; naam: string; uitvoer: string; status: string; soort: string;
   gevallen: { label: string; tekst: string }[];
   dragers: { element_id?: string; rol: string; geval: string; beoordeling: string; passage: string; vindplaats: string; bron_iri: string; jci: string }[];
@@ -73,7 +73,7 @@ export interface TekstBij {
 }
 
 /** Eén gevonden stuk in een lijst, met de metadata uit de zoektool (de sleutels van `METADATA_SLEUTELS`). */
-export interface StukRij extends TekstBij {
+interface StukRij extends TekstBij {
   id: string; label: string; link?: string; soort?: string; titel?: string; datum?: string; gepubliceerd?: string;
   jaar?: string; orgaan?: string; indieners?: string[]; reeks?: string[]; gezamenlijk?: string[]; status?: string; versie?: string; leesbaar?: boolean;
   /** Waarom er geen tekst is (`leesbaar: false`), in de woorden van de connector: "onopgemaakt, alleen PDF", "geen tekst in de open data". */

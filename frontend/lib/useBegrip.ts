@@ -16,7 +16,7 @@ import { metSpoor } from "@/lib/uiSpoor";
 import { verwijderdUit, type Verwijderd } from "@/lib/verwijderen";
 import { isRevisieConflict } from "@/lib/werkgebied";
 
-export interface BegripMutatieOpties {
+interface BegripMutatieOpties {
   gelukt?: string;
   /** Een fout die bij een formulier hoort: `true` als die hem al toont. */
   opFout?: (e: unknown) => boolean;

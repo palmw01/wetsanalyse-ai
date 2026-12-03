@@ -70,7 +70,7 @@ function knoopIdVan(iri: string): string {
 }
 
 /** Waar een bepaling staat, alleen uit haar IRI of jci: de vindplaats, of bij een `id:`-node zijn knoop-id. */
-export function plekLabel(iri: string): string {
+function plekLabel(iri: string): string {
   const vp = vindplaatsVan(iri ?? "");
   if (!vp) return "";
   return vp.soort === "node" ? knoopLabel(knoopIdVan(iri)) : vp.label;

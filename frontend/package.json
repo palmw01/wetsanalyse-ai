@@ -49,6 +49,7 @@
     "monocart-coverage-reports": "3.3.1",
     "playwright": "^1.65.1",
     "postcss": "^8.5.33",
+    "sharp": "^0.35.6",
     "tailwindcss": "^3.4.17",
     "typescript": "^6.0.3",
     "vitest": "^5.1.0"
@@ -57,6 +58,6 @@
     "next": {
       "postcss": "^8.5.10"
     },
-    "sharp": "^0.35.5"
+    "sharp": "$sharp"
   }
 }

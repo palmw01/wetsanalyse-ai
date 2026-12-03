@@ -12,6 +12,7 @@ import { pathSegment } from "./url";
 /** Het origineel van een eigen document: pdf.js leest het in het paneel, en een link downloadt het. */
 export const documentBestandUrl = (id: string): string => `/api/documenten/${pathSegment(id)}/bestand`;
 
+/** @public Gelezen door een drift-test buiten de frontend. */
 export type DocumentStatus = "ontvangen" | "controle" | "verwerken" | "klaar" | "geweigerd" | "verwijderd";
 const STATUSSEN: readonly DocumentStatus[] = ["ontvangen", "controle", "verwerken", "klaar", "geweigerd", "verwijderd"];
 
@@ -165,7 +166,7 @@ export function parseDocumenten(x: unknown): EigenDocument[] {
 
 // --- de beheertab (K9: alleen metadata) ---------------------------------------------------------------------------
 
-export interface DocumentSom { eigenaar: string; aantal: number; grootte: number }
+interface DocumentSom { eigenaar: string; aantal: number; grootte: number }
 export interface DocumentBeheer { documenten: EigenDocument[]; per_eigenaar: DocumentSom[] }
 export interface DocumentAuditRegel {
   id: number;
@@ -268,7 +269,7 @@ export const BESTANDSTYPEN = `application/pdf,.pdf,${DOCX},.docx,text/plain,.txt
 const SOORTEN_TEKST = "PDF-, Word-, tekst- en Markdown-bestanden";
 
 /** Een Word-, tekst- of Markdownbestand op de extensie: een browser stuurt bij `.md` vaak geen of een algemeen type. */
-export function isTekstbestand(bestand: { name: string; type: string }): boolean {
+function isTekstbestand(bestand: { name: string; type: string }): boolean {
   if (/\.docx$/i.test(bestand.name)) return ["", DOCX, "application/octet-stream", "application/zip"].includes(bestand.type);
   return /\.(txt|md|markdown)$/i.test(bestand.name)
     && ["", "text/plain", "text/markdown", "text/x-markdown", "application/octet-stream"].includes(bestand.type);
@@ -324,7 +325,7 @@ export function parseDocVindplaats(s: string | null | undefined): DocVindplaats 
 export const docVindplaats = (v: DocVindplaats): string => `doc:${v.id}:${v.eenheid === "blok" ? "b" : "p"}${v.pagina}`;
 
 /** "p. 3" of "blok 4". */
-export const eenheidLabel = (v: Pick<DocVindplaats, "pagina" | "eenheid">): string =>
+const eenheidLabel = (v: Pick<DocVindplaats, "pagina" | "eenheid">): string =>
   v.eenheid === "blok" ? `blok ${v.pagina}` : `p. ${v.pagina}`;
 
 /** Een bron uit een eigen document: brontype `document` of een `doc:`-vindplaats. */

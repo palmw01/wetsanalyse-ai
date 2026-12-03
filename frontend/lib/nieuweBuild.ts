@@ -58,7 +58,7 @@ export function isNieuweBuild(fout: unknown): boolean {
 }
 
 /** De build van deze bundel; leeg in een test of als de config hem niet zette. */
-export function dezeBuild(): string {
+function dezeBuild(): string {
   return process.env.NEXT_PUBLIC_BUILD_ID ?? "";
 }
 

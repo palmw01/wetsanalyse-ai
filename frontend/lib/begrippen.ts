@@ -41,12 +41,6 @@ export function volledigeInhoud(inhoud: Partial<BegripInhoud>): BegripInhoud {
     ...(v.toelichting ? { toelichting: v.toelichting } : {}) })) };
 }
 
-export const HERKOMST_LABEL: Record<DefinitieHerkomst, string> = {
-  letterlijk: "Letterlijk uit de bron",
-  samengesteld: "Samengesteld uit bronpassages",
-  geformuleerd: "Geformuleerd",
-};
-
 /** Wat voor definitie dit is, in de woorden van de begripskaart (spoor G5). Een analysebegrip is niet
  *  automatisch een wettelijke definitie: alleen een letterlijk overgenomen brondefinitie is dat; een
  *  samengestelde of geformuleerde definitie is een analyse-uitkomst. Zonder definitie: nog niets. */

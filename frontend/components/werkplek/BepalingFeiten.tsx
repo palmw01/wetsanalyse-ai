@@ -15,7 +15,7 @@ import { plaatsZin, vindplaatsTekst } from "@/lib/herkomst";
  *  genoemd wordt en welke begrippen ze definieert. Alleen lezen; de gegevens komen uit de graaf via de api, nooit uit wat
  *  Lex schreef. Een bepaling in de graaf opent in hetzelfde paneel. De ouder geeft een `key` per bepaling: een andere bepaling
  *  begint met een lege stand. */
-export function BepalingFeiten({ bronIri, onOpen }: {
+function BepalingFeiten({ bronIri, onOpen }: {
   bronIri: string;
   onOpen: (v: AntwoordVindplaats) => void;
 }) {

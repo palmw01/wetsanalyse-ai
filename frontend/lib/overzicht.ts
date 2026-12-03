@@ -12,7 +12,7 @@ import type { Overzicht, OverzichtBepaling, OverzichtDeel } from "./types";
 /** Hoeveel delen de graaf in "Dit antwoord" hoogstens laadt (één verzoek, één bronboom per regeling;
  *  gelijk aan de grens van `/samenhang/meer` in de api). De hele kennisgraaf kent geen grens: daar
  *  benadrukt hij alles uit het overzicht (`overzichtFocus`). */
-export const MAX_OVERZICHT_DOELEN = 30;
+const MAX_OVERZICHT_DOELEN = 30;
 
 /** De doelen voor de graaf: de delen van het overzicht in zijn eigen volgorde (rang, dan
  *  documentvolgorde), het eerste opent in het paneel. Zonder delen: de bepalingen die het onderwerp

@@ -39,7 +39,7 @@ class NepBrowser {
   async close() {}
 }
 
-const overtreding = { id: "color-contrast", impact: "serious", nodes: [{}, {}], help: "Contrast" };
+const overtreding = { id: "color-contrast", impact: "serious", nodes: [{ target: "#a", samenvatting: "te licht" }, {}], help: "Contrast" };
 
 describe("browsertoegankelijkheid", () => {
   it("meet elke open pagina één keer bij het sluiten en schrijft de rijen weg", async () => {
@@ -57,7 +57,8 @@ describe("browsertoegankelijkheid", () => {
     expect(bestand).toMatch(/^test-x-\d+\.json$/);
     const data = JSON.parse(readFileSync(path.join(map, bestand), "utf-8"));
     expect(data).toEqual({ script: "test-x.mjs", paginas: [
-      { pad: "/workbench", overtredingen: [{ regel: "color-contrast", impact: "serious", plekken: 2, uitleg: "Contrast" }] }] });
+      { pad: "/workbench", overtredingen: [{ regel: "color-contrast", impact: "serious", plekken: 2, uitleg: "Contrast",
+        voorbeelden: [{ target: "#a", samenvatting: "te licht" }, { target: "", samenvatting: "" }] }] }] });
   });
 
   it("een fout of een time-out in de meting laat de test niet falen", async () => {
@@ -87,5 +88,48 @@ describe("browsertoegankelijkheid", () => {
   it("een rij zonder bruikbaar adres telt niet", () => {
     expect(bt.rij("niet-een-url", [])).toBeNull();
     expect(bt.rij("http://h/a", [])).toEqual({ pad: "/a", overtredingen: [] });
+  });
+});
+
+describe("laatAnimatiesUitlopen", () => {
+  it("wacht op eindige animaties en niet op een spinner", async () => {
+    let klaar = () => {};
+    const rise = { effect: { getTiming: () => ({ iterations: 1 }) }, finished: new Promise<void>((r) => { klaar = r; }) };
+    const spinner = { effect: { getTiming: () => ({ iterations: Infinity }) }, finished: new Promise(() => {}) };
+    vi.stubGlobal("document", { getAnimations: () => [rise, spinner] });
+    try {
+      const pagina = { evaluate: (f: () => Promise<unknown>) => f() };
+      let af = false;
+      const wacht = bt.laatAnimatiesUitlopen(pagina).then(() => { af = true; });
+      await Promise.resolve();
+      expect(af).toBe(false);
+      klaar();
+      await wacht;
+      expect(af).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe("analyseer", () => {
+  it("draait axe met de regels van de harde toets en geeft per plek selector en samenvatting", async () => {
+    const run = vi.fn(async () => ({ violations: [{ id: "color-contrast", impact: "serious", help: "Contrast",
+      nodes: [{ target: ["main", "#a"], failureSummary: "Fix any of the following:\n  te licht" }, { target: ["#b"] }] }] }));
+    vi.stubGlobal("document", { getAnimations: () => [] });
+    vi.stubGlobal("axe", { run });
+    try {
+      const geladen: string[] = [];
+      const pagina = { evaluate: (f: unknown, arg?: unknown) => (typeof f === "string" ? (geladen.push(f), undefined)
+        : (f as (a: unknown) => unknown)(arg)) };
+      const uit = await bt.analyseer(pagina);
+      expect(geladen).toHaveLength(1);
+      expect(run).toHaveBeenCalledWith({ exclude: [["nextjs-portal"]] }, expect.objectContaining({
+        runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] }, resultTypes: ["violations"] }));
+      expect(uit).toEqual([{ id: "color-contrast", impact: "serious", help: "Contrast",
+        nodes: [{ target: "main #a", samenvatting: "te licht" }, { target: "#b", samenvatting: "" }] }]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

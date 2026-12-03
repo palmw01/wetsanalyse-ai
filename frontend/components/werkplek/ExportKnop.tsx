@@ -117,11 +117,6 @@ export function ExportRegels({ onFout, onDownload, formaten = FORMATEN, markdown
   );
 }
 
-/** Of er iets te exporteren valt: zonder Markdown en zonder download heeft het menu geen exportregels. */
-export function heeftExport({ markdown, onDownload }: Pick<Props, "markdown" | "onDownload">): boolean {
-  return Boolean(markdown || onDownload);
-}
-
 /** *Exporteren* als losse knop, in de kop van een pagina (`KleineActies`). Download de annotatie – ook halverwege de
  *  review. Bewust geen statusdrempel: een concept exporteren is een normale handeling, en het bestand zegt zelf hoeveel
  *  er nog te beoordelen is. In een paneel naast het gesprek staan dezelfde regels in het menu ⋯. */

@@ -40,7 +40,7 @@ export function aandachtTekst(code: string): string {
   return AANDACHTSPUNT_LEX[code] ?? AANDACHTSPUNT[code] ?? code;
 }
 
-export const PLAATS_LABEL: Record<Exclude<VindplaatsSoort, "">, string> = {
+const PLAATS_LABEL: Record<Exclude<VindplaatsSoort, "">, string> = {
   werkgebied: "in het werkgebied",
   regeling: "in een regeling van het werkgebied",
   definitieverwijzing: "in een regeling waarnaar het werkgebied verwijst",
@@ -52,13 +52,6 @@ export const VERGELIJKING_LABEL: Record<NonNullable<TekstWaarde["vergelijking"]>
   verwant: "Verwant, maar een ander begrip",
   verschil: "Betekenisverschil",
   onbeslist: "Onbeslist",
-};
-
-export const VELD_LABEL: Record<KaartVeld, string> = {
-  definitie: "Definitie",
-  uitleg: "Uitleg",
-  context: "Toelichting",
-  voorbeelden: "Voorbeeld",
 };
 
 export function isDefinitie(v: KaartVoorstel): v is KaartVoorstel & { waarde: DefinitieWaarde } {

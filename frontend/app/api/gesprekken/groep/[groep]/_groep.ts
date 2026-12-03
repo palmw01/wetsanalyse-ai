@@ -1,7 +1,7 @@
 import { proxy } from "@/app/api/_lib/proxy";
 
 /** De groepen die je in één keer opruimt; de api kent dezelfde (`GesprekGroep`). */
-export const GROEPEN = ["recent", "archief"] as const;
+const GROEPEN = ["recent", "archief"] as const;
 export type Groep = (typeof GROEPEN)[number];
 
 export function isGroep(waarde: string): waarde is Groep {

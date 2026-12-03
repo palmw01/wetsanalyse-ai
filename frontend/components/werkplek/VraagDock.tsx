@@ -212,7 +212,10 @@ function OptieLijst({ kaart, lijst, veld, lijstId, cursor, setCursor, gekozen, k
   teksten: string[]; setTeksten: (t: string[]) => void; uitgeschakeld: boolean; actie?: IntakeActie;
   stuur: (a: IntakeActie | undefined) => void;
 }) {
+  // Een listbox bevat alleen opties (WCAG 1.3.1; axe `aria-required-children`): het eigen antwoord staat er daarom
+  // onder, buiten de lijst, en niet als `<li role="presentation">` erin.
   return (
+        <div className="mt-2">
           <ul
             ref={lijst}
             id={lijstId}
@@ -232,7 +235,7 @@ function OptieLijst({ kaart, lijst, veld, lijstId, cursor, setCursor, gekozen, k
                 stuur(actie ?? antwoordActie(kaart, [kaart.opties[cursor].waarde], ""));
               }
             }}
-            className="group mt-2 outline-none"
+            className="group outline-none"
           >
             {kaart.opties.map((o, i) => {
               const aan = gekozen.includes(o.waarde);
@@ -250,14 +253,15 @@ function OptieLijst({ kaart, lijst, veld, lijstId, cursor, setCursor, gekozen, k
                 </li>
               );
             })}
+          </ul>
             {kaart.vrije_tekst && kaart.meer_tekst && (
-              <li className="py-2" role="presentation">
+              <div className="py-2">
                 <MeerRegels teksten={teksten} onTeksten={setTeksten} regel={kaart.regel} uitgeschakeld={uitgeschakeld}
                   onInsturen={() => stuur(actie)} />
-              </li>
+              </div>
             )}
             {kaart.vrije_tekst && !kaart.meer_tekst && (
-              <li className="flex items-center gap-3 py-3" role="presentation">
+              <div className="flex items-center gap-3 py-3">
                 <label className="min-w-0 flex-1">
                   <span className="sr-only">Typ je antwoord</span>
                   <textarea
@@ -275,13 +279,13 @@ function OptieLijst({ kaart, lijst, veld, lijstId, cursor, setCursor, gekozen, k
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); stuur(actie); }
                     }}
-                    className="block w-full resize-none border-0 bg-transparent p-0 text-lees text-ink placeholder:text-faint focus:outline-none focus:ring-0 disabled:opacity-50"
+                    className="block min-h-[24px] w-full resize-none border-0 bg-transparent p-0 text-lees text-ink placeholder:text-faint focus:outline-none focus:ring-0 disabled:opacity-50"
                   />
                 </label>
                 {eigen.trim() && <Vinkje className="text-lg text-lint" />}
-              </li>
+              </div>
             )}
-          </ul>
+        </div>
   );
 }
 

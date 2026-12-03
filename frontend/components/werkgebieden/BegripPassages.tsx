@@ -14,6 +14,7 @@ import { IcoonBevestig } from "@/components/ui/IcoonBevestig";
 import { KlasseLabel, Lijst, LijstRij, PassageCitaat, StatusLabel } from "@/components/ui/Lijst";
 import { MeerMenu, MenuKeuze, MenuKnop, MenuLink, MenuVerwijder } from "@/components/ui/MeerMenu";
 import { Melding } from "@/components/ui/Melding";
+import { RIJ_GEDIMD } from "@/components/ui/Pagina";
 import { BegripBlok, type BegripWeergaveVorm } from "@/components/werkgebieden/BegripBlok";
 import { Herbeoordeling } from "@/components/werkgebieden/Herbeoordeling";
 import { beoordeelKoppelingen, bevestigKoppelingen, foutTekst, haalInventaris, koppelElementen, ontkoppel, wijzigKoppeling } from "@/lib/api";
@@ -102,7 +103,7 @@ function Passage({ id, begrip, koppeling: k, muteer, geraakt }: {
   const vervangen = begrip.status === "vervangen";
   const open = k.beoordeling === "open";
   return (
-    <LijstRij data-passage={k.element_id} className={k.beoordeling === "afgewezen" ? "opacity-70" : ""}
+    <LijstRij data-passage={k.element_id} className={k.beoordeling === "afgewezen" ? `${RIJ_GEDIMD} px-2` : ""}
       titel={<PassageCitaat tekst={k.bewijs.tekst} />}
       meta={
         <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">

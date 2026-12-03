@@ -29,7 +29,7 @@ import type { CommandoContext, OnderwerpSoort, Suggestie } from "./vraagLex";
  *  `/` doet alleen iets als eerste teken in het invoerveld: het is tekst, geen sneltoets. Een `/`-tekst zonder bekend
  *  commando gaat ongewijzigd als vraag naar Lex. */
 
-export type ClientHandeling = "nieuw" | "bron" | "context" | "help";
+type ClientHandeling = "nieuw" | "bron" | "context" | "help";
 
 export type Commando =
   | { soort: "suggestie"; naam: string; hulp: string; suggestie: Suggestie }
@@ -38,11 +38,11 @@ export type Commando =
   | { soort: "plugin"; naam: string; hulp: string; argument: "tekst" };
 
 /** De lijstcommando's: overal, na die van de context en vóór de plugins. */
-export const LIJST_COMMANDO_REGELS: Extract<Commando, { soort: "lijst" }>[] =
+const LIJST_COMMANDO_REGELS: Extract<Commando, { soort: "lijst" }>[] =
   LIJST_COMMANDOS.map((c) => ({ soort: "lijst", naam: c.naam, hulp: c.hulp, titel: c.titel }));
 
 /** De commando's van de plugins: na die van de context, vóór de clientcommando's. */
-export const PLUGIN_COMMANDOS: Extract<Commando, { soort: "plugin" }>[] =
+const PLUGIN_COMMANDOS: Extract<Commando, { soort: "plugin" }>[] =
   PLUGINS.map((p) => ({ soort: "plugin", naam: p.commando, hulp: p.hulp, argument: "tekst" }));
 
 /** De commando's die geen suggestie zijn. De volgorde is die van het menu, na de commando's van de context. */

@@ -11,6 +11,7 @@ export type Verklaringen = Partial<Record<VerklaringSectie, Record<string, Verkl
 
 /** De secties die de werkplek leest; `api/tests/test_verklaringen_frontend_drift.py` toetst ze tegen
  *  de gegenereerde JSON. */
+/** @public Gelezen door een drift-test buiten de frontend. */
 export const GEBRUIKTE_SECTIES: readonly VerklaringSectie[] = ["besluit", "detectie", "regels", "resolutie", "twijfel", "validatie"];
 
 /** Naam en uitleg van één code. Zonder vocabulaire, of bij een onbekende code, is de naam de code

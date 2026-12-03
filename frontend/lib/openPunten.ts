@@ -6,7 +6,7 @@
 export type OpenPuntSoort = "interpretatiekeuze" | "ontbrekend_uitvoeringsbeleid" | "onderzoekspunt" | "gat_in_de_annotatie";
 export type OpenPuntStatus = "open" | "gesignaleerd" | "gekozen" | "getoetst";
 /** Wat een besluit is: een keuze, of (alleen bij ontbrekend uitvoeringsbeleid) de vaststelling dat het beleid ontbreekt. */
-export type Uitkomst = "gekozen" | "gesignaleerd";
+type Uitkomst = "gekozen" | "gesignaleerd";
 export type Methode = "grammaticaal" | "systematisch" | "wetshistorisch" | "teleologisch";
 export type Bronsoort = "wettekst" | "wetsgeschiedenis" | "jurisprudentie" | "beleid" | "kennisgroepstandpunt"
   | "uitvoeringspraktijk" | "literatuur";
@@ -17,9 +17,9 @@ export interface Aanhaking {
   rol?: string;
 }
 export interface Grondslag { soort: "markering" | "bron" | "begrip" | "stuk"; id: string; label: string }
-export interface Lezing { label: string; omschrijving: string; grondslag: Grondslag[] }
-export interface TeToetsen { bronsoort: Bronsoort; omschrijving: string; getoetst: boolean; uitkomst: string }
-export interface Keuze {
+interface Lezing { label: string; omschrijving: string; grondslag: Grondslag[] }
+interface TeToetsen { bronsoort: Bronsoort; omschrijving: string; getoetst: boolean; uitkomst: string }
+interface Keuze {
   gekozen: string; motivering: string; methode: Methode | null; door: string; op: string | null; uitkomst?: Uitkomst;
   /** Bij een gesignaleerd punt: aan wie (B9). */
   geadresseerde?: Geadresseerde;
@@ -27,7 +27,7 @@ export interface Keuze {
 
 /** Aan wie een gesignaleerd punt gaat (B9): de beleidsverantwoordelijken of de wetgever. */
 export type Geadresseerde = "beleid" | "wetgever";
-export const GEADRESSEERDE_LABEL: Record<Geadresseerde, string> = { beleid: "het beleid", wetgever: "de wetgever" };
+const GEADRESSEERDE_LABEL: Record<Geadresseerde, string> = { beleid: "het beleid", wetgever: "de wetgever" };
 
 export interface OpenPunt {
   id: string;
