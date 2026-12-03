@@ -320,3 +320,58 @@ def test_de_documentenlijst_heeft_een_eigen_toolnaam():
     """`lijst_documenten` is al de documenttool van Lex: het spoor van de lijst heet anders."""
     from agent.nodes.lijst import tool_van
     assert tool_van("documenten") == "lijst_bijlagen" and tool_van("regelingen") == "lijst_regelingen"
+
+
+# --- de controle zwijgt bij een lijst uit code -----------------------------------------------------------------------
+
+def test_een_lijst_uit_code_draagt_door_code_op_het_grounding_event():
+    """Een lijst beweert niets: het grounding-event zegt dat de tekst uit de code komt, zodat de werkplek er geen melding
+    "noemt geen vindplaats" onder zet (acceptatie 3 dec 2026: onder `/regelingen`, `/graaf` en `/documenten`)."""
+    events, _ = _beurt("regelingen")
+    grounding, = [e for e in events if e["type"] == "grounding"]
+    assert grounding["door"] == "code"
+    assert grounding["niveau"] == "onbepaald", "zonder controle is er niets getoetst; geen goedkeuring"
+
+
+def test_ook_de_vaste_zin_bij_een_storing_komt_uit_code():
+    class Kapot(FakeGraph):
+        def sparql(self, query: str) -> str:
+            raise RuntimeError("graaf weg")
+
+    events, _ = _beurt("regelingen", graph=Kapot())
+    grounding, = [e for e in events if e["type"] == "grounding"]
+    assert grounding["door"] == "code"
+
+
+def test_een_lijst_erft_het_oordeel_van_de_vorige_beurt_niet(tmp_path):
+    """De lijstroute slaat `verify` over: het oordeel van een eerdere vraag in hetzelfde gesprek bleef anders staan."""
+    from agent.agent import answer_stream
+    from fakes import response, text_block
+
+    settings = make_settings(checkpoint_db_path=str(tmp_path / "cp.db"))
+    vreemd = "Zie urn:bwb:BWBR0009999:artikel:1."
+    llm = FakeLLM([response([text_block(vreemd)], "end_turn")] * 2)
+
+    async def run(vraag: str, model, **kw):
+        return [e async for e in answer_stream(vraag, "gesprek-lijst", settings=settings, llm=model, graph=Graaf(),
+                                               user_id="u1", **kw)]
+
+    eerst = asyncio.run(run("Wat zegt artikel 1?", llm))
+    vorig, = [e for e in eerst if e["type"] == "grounding"]
+    assert vorig["unsupported"], "de eerste beurt noemt een vindplaats die niet is opgehaald"
+    lijst = asyncio.run(run("/regelingen", FakeLLM([]), actie="regelingen"))
+    grounding, = [e for e in lijst if e["type"] == "grounding"]
+    assert grounding["unsupported"] == [] and grounding["grounded"] is True
+    assert grounding["niveau"] == "onbepaald" and grounding["door"] == "code"
+
+
+def test_antwoord_uit_code_is_een_regel_op_de_vorm():
+    from agent.nodes.antwoord import antwoord_uit_code
+
+    assert antwoord_uit_code({"lijst_route": "graaf"})
+    assert antwoord_uit_code({"antwoord": {"blokken": [{"soort": "stukken"}]}})
+    assert antwoord_uit_code({"antwoord": {"blokken": [{"soort": "leemte"}]}})
+    assert not antwoord_uit_code({"antwoord": {"blokken": [{"soort": "stukken"}, {"soort": "toelichting"}]}}), \
+        "een zin van het model telt"
+    assert not antwoord_uit_code({"answer": "Vrije tekst van het model."})
+    assert not antwoord_uit_code({"antwoord": {"blokken": []}})

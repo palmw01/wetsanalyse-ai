@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { BLOK_SOORTEN, externGroepen, NIET_GETOETST, alleenNietGetoetst, bepalingenVan, groepeerWettekst, parseAntwoord, gezamenlijkTekst, tellingTekst } from "./antwoord";
+import { BLOK_SOORTEN, externGroepen, NIET_GETOETST, alleenNietGetoetst, bepalingenVan, controleSpreekt, groepeerWettekst, parseAntwoord, gezamenlijkTekst, tellingTekst } from "./antwoord";
 
 const v = { iri: "urn:bwb:BWBR1:artikel:2", label: "Artikel 2", jci: "", regeling: "Wet" };
 
@@ -126,5 +126,35 @@ describe("gezamenlijkTekst", () => {
     expect(gezamenlijkTekst(["33752", "33753"])).toBe("gezamenlijk behandeld: 33752 en 33753");
     expect(gezamenlijkTekst(["33755"])).toBe("");
     expect(gezamenlijkTekst(undefined)).toBe("");
+  });
+});
+
+describe("controleSpreekt", () => {
+  const onbepaald = { niveau: "onbepaald" as const, grounded: true, cited: 0, unsupported: [], niet_letterlijk: [] };
+  const vrij = { sjabloon: "begrip", versie: 1, doelen: [], blokken: [
+    { soort: "toelichting" as const, door: "lex" as const, kop: "Toelichting van Lex", tekst: "Uitleg." }] };
+
+  it("zwijgt bij een antwoord uit code, ook zonder sjabloon (een lijstcommando; acceptatie 3 dec 2026)", () => {
+    expect(controleSpreekt({ ...onbepaald, door: "code" }, undefined)).toBe(false);
+  });
+
+  it("spreekt bij onbepaald van het model: onbepaald is geen goedkeuring", () => {
+    expect(controleSpreekt(onbepaald, undefined)).toBe(true);
+    expect(controleSpreekt(onbepaald, vrij as never)).toBe(true);
+  });
+
+  it("valt bij een ouder bericht zonder `door` terug op de blokken", () => {
+    const leemte = { sjabloon: "extern", versie: 1, doelen: [], blokken: [{ soort: "leemte", door: "bron", tekst: "Niets." }] };
+    expect(controleSpreekt(onbepaald, leemte as never)).toBe(false);
+  });
+
+  it("ongegrond en afgekapt spreken altijd, ook uit code", () => {
+    expect(controleSpreekt({ ...onbepaald, niveau: "ongegrond", grounded: false, door: "code" }, undefined)).toBe(true);
+    expect(controleSpreekt({ ...onbepaald, afgekapt: true, door: "code" }, undefined)).toBe(true);
+  });
+
+  it("zonder oordeel en bij gegrond is er niets te zeggen", () => {
+    expect(controleSpreekt(undefined, undefined)).toBe(false);
+    expect(controleSpreekt({ ...onbepaald, niveau: "gegrond" }, undefined)).toBe(false);
   });
 });

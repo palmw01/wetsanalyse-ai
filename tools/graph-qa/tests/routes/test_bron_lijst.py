@@ -123,6 +123,8 @@ def test_de_route_roept_de_zoektool_een_keer_aan_zonder_model(monkeypatch):
     assert "1 van de 30 stukken." in tekst
     grounding, = [e for e in events if e["type"] == "grounding"]
     assert not grounding.get("onbevestigd") and not grounding.get("unsupported")
+    # De lijst en de zin erbij komen uit de code: geen melding "noemt geen vindplaats" (acceptatie 3 dec 2026).
+    assert grounding["door"] == "code"
 
 
 def test_niets_gevonden_is_een_leemte(monkeypatch):

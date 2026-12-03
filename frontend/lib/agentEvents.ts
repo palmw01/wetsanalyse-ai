@@ -156,7 +156,8 @@ export const parseGrounding = (v: unknown): AgentGrounding | undefined => {
     unsupported: lijst(v.unsupported), niet_letterlijk: lijst(v.niet_letterlijk), ...(v.afgekapt === true ? { afgekapt: true } : {}),
     ...(lijst(v.onbevestigd).length ? { onbevestigd: lijst(v.onbevestigd) } : {}),
     ...(lijst(v.interpretatie).length ? { interpretatie: lijst(v.interpretatie) } : {}),
-    ...(lijst(v.vermeld).length ? { vermeld: lijst(v.vermeld) } : {}) };
+    ...(lijst(v.vermeld).length ? { vermeld: lijst(v.vermeld) } : {}),
+    ...(v.door === "code" ? { door: "code" as const } : {}) };
 };
 
 /** De uitkomst op een bewaard bericht. Niets of een onbekende vorm is een gewone beurt: oudere berichten hebben hem niet. */

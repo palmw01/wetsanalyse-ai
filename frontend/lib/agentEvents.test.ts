@@ -26,6 +26,9 @@ describe("parseGrounding", () => {
     // Een artikel in gewone taal dat in het opgehaalde staat (acceptatie 19 nov 2026, art. 475 Rv bij "derdenbeslag").
     expect(parseGrounding({ niveau: "onbepaald", vermeld: ["artikel 475", 1] })?.vermeld).toEqual(["artikel 475"]);
     expect(parseGrounding({ niveau: "onbepaald", vermeld: [] })).not.toHaveProperty("vermeld");
+    // De tekst komt uit de code (een lijstcommando): bewaard op het bericht, zodat herladen hetzelfde toont.
+    expect(parseGrounding({ niveau: "onbepaald", door: "code" })?.door).toBe("code");
+    expect(parseGrounding({ niveau: "onbepaald", door: "model" })).not.toHaveProperty("door");
     expect(parseGrounding({ grounded: false })).toEqual({
       niveau: "ongegrond", grounded: false, cited: 0, unsupported: [], niet_letterlijk: [] });
   });

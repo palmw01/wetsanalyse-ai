@@ -1610,6 +1610,20 @@ def met_rapportcitaten(state: State, tekst: str) -> Antwoord | None:
     return Antwoord(sjabloon="duiding", blokken=[Toelichting(tekst=tekst.strip()), Citaten(items=items)])
 
 
+def antwoord_uit_code(state: State) -> bool:
+    """Komt de hele tekst van het antwoord uit de code, zonder een zin van het model?
+
+    Dan beweert het antwoord niets dat de controle kan toetsen, en is "geen vindplaats of citaat" geen melding waard (het
+    `grounding`-event krijgt `door: "code"`). Dat geldt voor de lijstroute (een lijstcommando: een vaste zin bij een lijst
+    uit code) en voor een sjabloon met alleen blokken die de controle niet leest (`NIET_GETOETST`: gevonden stukken, een
+    leemte, afgeleide duiding), zoals de lijstroute van een bron (`nodes/bron_lijst.py`). Eén regel, niet per commando.
+    """
+    if state.get("lijst_route"):
+        return True
+    blokken = (state.get("antwoord") or {}).get("blokken") or []
+    return bool(blokken) and all(blok.get("soort") in NIET_GETOETST for blok in blokken)
+
+
 def finalize_node(b: Bouw, state: State) -> dict[str, Any]:
     writer = get_stream_writer()
 
@@ -1734,13 +1748,16 @@ def finalize_node(b: Bouw, state: State) -> dict[str, Any]:
     src_dicts = met_documentpassages([s.model_dump() for s in sources], state.get("answer", ""), controletrace(state))
     _stap(writer, "Klaar", f"{len(src_dicts)} bron" + ("nen" if len(src_dicts) != 1 else ""))
     writer({"type": "sources", "sources": src_dicts})
+    uit_code = antwoord_uit_code(state)
     writer({
         "type": "grounding",
         "grounded": state.get("grounded", True),
         "cited": state.get("cited", 0),
         "unsupported": state.get("unsupported", []),
         "niet_letterlijk": state.get("niet_letterlijk", []),
-        "niveau": state.get("grounding_niveau", "gegrond"),
+        # Zonder controle (de lijstroute) is er niets getoetst: onbepaald, en `door` zegt waarom dat geen melding vraagt.
+        "niveau": state.get("grounding_niveau") or ("onbepaald" if uit_code else "gegrond"),
+        **({"door": "code"} if uit_code else {}),
         **({"afgekapt": True} if state.get("afgekapt") else {}),
         **({"onbevestigd": state["onbevestigd"]} if state.get("onbevestigd") else {}),
         # De zinnen van de toelichting die op niets rusten dat het antwoord toont: de werkplek markeert ze als interpretatie.

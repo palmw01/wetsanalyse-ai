@@ -887,6 +887,9 @@ antwoord is "uit". Rekenkern in `lib/documenten.ts` (parsers, de toets vooraf, d
   te controleren). Onbepaald is geen goedkeuring; toon het niet groen. Het oordeel staat op het bericht
   (`Bericht.grounding`, `parseGrounding`), dus blok en aanwijzing in de tekst blijven na herladen staan. Het blok
   spreekt ook bij `afgekapt`, zelfs als het niveau `gegrond` is: wat er staat klopt dan, maar het is niet af.
+  Bij een antwoord uit code (`door: "code"`: een lijstcommando, een lijst uit de lijstroute van een bron) zwijgt onbepaald:
+  er staat niets van het model. Een ouder bericht zonder dat veld valt terug op de blokken (`alleenNietGetoetst`); de regel
+  staat in `controleSpreekt` (`lib/antwoord.ts`).
   Noemt een onbepaald antwoord artikelen in gewone taal die wél in het opgehaalde staan (`vermeld`, acceptatie 19 nov
   2026: art. 475 Rv bij "derdenbeslag"), dan zegt het blok dat, in plaats van "noemt geen vindplaats".
   `onbevestigd` noemt wat Lex noemde maar niet is teruggevonden (een artikel in gewone taal, een blokcitaat): een
