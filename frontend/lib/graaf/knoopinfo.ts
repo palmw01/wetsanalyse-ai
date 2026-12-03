@@ -10,8 +10,8 @@ export interface KnoopWaarde {
   /** Een webadres (wetten.overheid.nl); alleen via `bronHref` in een `href`. */
   link?: string;
 }
-export interface KnoopFeit { eigenschap: string; waarden: KnoopWaarde[] }
-export interface KnoopGroep { naam: string; feiten: KnoopFeit[] }
+interface KnoopFeit { eigenschap: string; waarden: KnoopWaarde[] }
+interface KnoopGroep { naam: string; feiten: KnoopFeit[] }
 export interface KnoopVerwijzing {
   richting: "uit" | "in";
   van: string; naar: string; anker: string;

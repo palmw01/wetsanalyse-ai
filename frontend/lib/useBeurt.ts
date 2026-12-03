@@ -23,7 +23,7 @@ import {
   aankondiging, leesLopendeRuns, onthoudRun, schrijfLopendeRuns, standVanVorigeRun, vergeetRun, wachtMetWekker,
 } from "./lopendeRun";
 
-export type Frameplanner = ReturnType<typeof frameplanner>;
+type Frameplanner = ReturnType<typeof frameplanner>;
 
 export interface BeurtScherm {
   /** De bubbel van deze beurt met de tekst en het denkproces van nu (hooguit één keer per frame). */

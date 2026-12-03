@@ -2,7 +2,7 @@
  *  werkplek (5 nov 2026, het stijlblad): een afgeronde rechthoek met een lijn, een zachte schaduw en een kleine lift bij
  *  hover. `klein` is dezelfde vorm, compact, voor de suggesties boven het invoerveld. Het is een knop, dus nooit een pil
  *  (een pil is een label). */
-export function suggestieKlasse(klein = false): string {
+function suggestieKlasse(klein = false): string {
   const vorm = klein
     ? "min-h-[24px] rounded-knop px-2.5 py-1 text-xs text-muted hover:-translate-y-px hover:text-ink coarse:min-h-[44px]"
     : "rounded-bubbel px-4 py-2.5 text-sm text-lint hover:-translate-y-0.5";

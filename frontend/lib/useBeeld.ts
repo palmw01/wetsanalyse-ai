@@ -14,7 +14,7 @@ export interface Beeld { x: number; y: number; b: number; h: number }
 
 /** Hoe ver je in- en uitzoomt tegenover de hele tekening: hoogstens 6× in, iets verder uit dan alles. */
 export const ZOOM_IN = 6;
-export const ZOOM_UIT = 1.2;
+const ZOOM_UIT = 1.2;
 /** Zo veel pixels beweegt een wijzer voordat het slepen is in plaats van klikken. */
 const DREMPEL = 4;
 

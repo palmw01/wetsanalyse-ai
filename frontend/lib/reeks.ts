@@ -18,7 +18,7 @@ import { annotatieDoelVan, artefactVanBericht } from "./artefact";
 import type { NodeDoel } from "./annotatieNode";
 import type { AgentDoelInvoer, AgentHergebruik, AgentKandidaat, Bericht } from "./types";
 
-export type OnderdeelStatus = "wacht" | "bezig" | "klaar" | "hergebruik" | "fout" | "gestopt" | "overgeslagen";
+type OnderdeelStatus = "wacht" | "bezig" | "klaar" | "hergebruik" | "fout" | "gestopt" | "overgeslagen";
 
 export interface ReeksOnderdeel {
   bron_iri: string;

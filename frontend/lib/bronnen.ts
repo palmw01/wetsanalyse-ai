@@ -13,7 +13,7 @@ import { bronDoel, vindplaatsVan } from "./samenhang";
 import type { Bron } from "./types";
 import { documentPlek, isDocumentBron, plekLabel, type DocumentPlek } from "./documenten";
 
-export interface BronItem {
+interface BronItem {
   sleutel: string;
   label: string;
   soort: string;
@@ -25,7 +25,7 @@ export interface BronItem {
 /** De sleutel van de groep *Eigen documenten*: altijd de laatste, gescheiden van wettekst en connectorbronnen (D4). */
 export const EIGEN_DOCUMENTEN = "eigen:documenten";
 
-export interface BronGroep {
+interface BronGroep {
   bwb_id: string;
   naam: string;
   /** De link van de regeling zelf, als die als bron voorkwam. */
@@ -91,7 +91,7 @@ const BIJLAGE_DELEN = ["bijlage", ...STRUCTUUR, "artikel", "lid", "o"];
 
 /** De plek van een jci in een bijlage ("Bijlage 2, hoofdstuk 2, artikel 5"), of null. De volgorde is die van de jci;
  *  `z` en `g` (de stand) horen er niet bij. */
-export function bijlagePlek(ref: string): { bwb_id: string; label: string } | null {
+function bijlagePlek(ref: string): { bwb_id: string; label: string } | null {
   const m = ref.trim().match(/^jci[\d.]+:c:(BWB[RV]\d+)&(.*)$/i);
   if (!m) return null;
   const delen = m[2].split("&").map((d) => d.split("=")).filter(([k, v]) => k && v && BIJLAGE_DELEN.includes(k.toLowerCase()));
@@ -222,12 +222,12 @@ function sluitAf(st: Verzameling): Bronnenlijst {
 
 /** Hoeveel artikelen de graaf hoogstens tegelijk opent vanuit één antwoord. Meer wordt een
  *  kaart van eilandjes, en elk artikel is een eigen request. */
-export const MAX_SAMENHANG_DOELEN = 8;
+const MAX_SAMENHANG_DOELEN = 8;
 
 /** Waar een doel vandaan komt, zodat de graaf eerlijk kan zeggen wat hij toont: het bericht wijst de
  *  bepaling zelf aan, of de tekst noemde niets te koppelen en het is de eerste bepaling uit de bronnen.
  *  `bronnen` is alles wat de tools teruggaven, niet waar het antwoord op rust. */
-export type DoelHerkomst = "vermelding" | "eerste_bron";
+type DoelHerkomst = "vermelding" | "eerste_bron";
 export type AntwoordDoel = NodeDoel & { herkomst: DoelHerkomst };
 
 /** Waar `antwoordDoelen` uit leest: een antwoord (`ThreadItem`), een annotatie of een citatie-chip. */

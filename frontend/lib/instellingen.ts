@@ -16,7 +16,7 @@ export const INSTELLINGEN_GROEPEN = [
   { key: "beheer", label: "Beheer" },
 ] as const;
 
-export type GroepKey = (typeof INSTELLINGEN_GROEPEN)[number]["key"];
+type GroepKey = (typeof INSTELLINGEN_GROEPEN)[number]["key"];
 
 interface TabDefinitie {
   key: string;

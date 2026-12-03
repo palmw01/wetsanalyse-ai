@@ -14,7 +14,7 @@ export const LEX_MERK_RADIUS = 7;
  *
  *  Decoratief (`aria-hidden`): de naam "Lex" staat ernaast of in het `aria-label` van de link eromheen.
  *  `tegel={false}` laat het vlak weg, voor een donkere of eigen achtergrond. */
-export function LexMerk({ className = "", tegel = true }: { className?: string; tegel?: boolean }) {
+function LexMerk({ className = "", tegel = true }: { className?: string; tegel?: boolean }) {
   return (
     <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false" className={className} data-lex-merk="">
       {tegel && (

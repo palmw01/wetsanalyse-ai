@@ -5,8 +5,8 @@
 import type { AntwoordVindplaats } from "@/lib/antwoord";
 import { nodeRequest } from "@/lib/annotatieNode";
 
-export interface Structuurdeel { soort: string; nummer: string; titel: string; iri: string }
-export interface Verwijzing { van: AntwoordVindplaats; naar: AntwoordVindplaats; anker: string; in_graaf: boolean; door: "bron" }
+interface Structuurdeel { soort: string; nummer: string; titel: string; iri: string }
+interface Verwijzing { van: AntwoordVindplaats; naar: AntwoordVindplaats; anker: string; in_graaf: boolean; door: "bron" }
 /** `volledig: false` = het aantal kon niet geteld worden en is "minstens" (de rijen stonden op hun grens). */
 export interface Telling { aantal: number; volledig: boolean; items: AntwoordVindplaats[] }
 

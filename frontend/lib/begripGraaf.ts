@@ -26,7 +26,7 @@ export function isBegripSamenhang(x: unknown): x is BegripSamenhang {
     && Array.isArray(s.relaties) && Array.isArray(s.voorstellen);
 }
 
-export const begripKnoopId = (id: string) => `begrip:${id}`;
+const begripKnoopId = (id: string) => `begrip:${id}`;
 /** Het begrip-id achter een knoop, of `undefined` als het geen begripsknoop is. */
 export const begripIdVan = (knoopId: string) => (knoopId.startsWith("begrip:") ? knoopId.slice(7) : undefined);
 
@@ -63,7 +63,7 @@ export function begripBron(s: BegripSamenhang): GraafBron {
 
 // --- NL-SBB-conformiteit ------------------------------------------------------------------------
 
-export interface ConformiteitMelding { laag: "nl_sbb" | "eigen"; ernst: "fout" | "waarschuwing"; pad: string; melding: string }
+interface ConformiteitMelding { laag: "nl_sbb" | "eigen"; ernst: "fout" | "waarschuwing"; pad: string; melding: string }
 /** `GET …/begrippen/conformiteit`: per begrip-id; `conform: null` = niet te toetsen (geen validator). */
 export interface Conformiteit {
   beschikbaar: boolean;

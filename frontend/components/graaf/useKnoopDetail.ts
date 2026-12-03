@@ -8,7 +8,7 @@ import type { KnoopInfo } from "@/lib/graaf/knoopinfo";
 import { segmentenVan } from "@/lib/graaf/spans";
 
 /** De wettekst van een bronknoop met de markeringen die erop liggen. */
-export interface KnoopDetail { segmenten: NodeSegment[]; elementen: NodeElement[] }
+interface KnoopDetail { segmenten: NodeSegment[]; elementen: NodeElement[] }
 export type DetailStand = KnoopDetail | "laden" | "fout" | null;
 
 /** Per paneel: de weergave per bronknoop, één keer opgehaald (`useGraafStand`, leeg na `ververs`). */

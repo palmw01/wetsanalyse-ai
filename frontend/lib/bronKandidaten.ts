@@ -34,7 +34,7 @@ export const METHODE_LABEL: Record<BronMethode, string> = {
   genoemd: "zelf genoemd",
 };
 
-export const FUNCTIE_LABEL: Record<string, string> = {
+const FUNCTIE_LABEL: Record<string, string> = {
   definitie: "definitie",
   uitzondering: "uitzondering",
   delegatie: "delegatie",

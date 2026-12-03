@@ -5,19 +5,19 @@
 export const SOORTEN = ["methode", "rol", "regelset", "tool", "connector", "sjabloon", "workflow", "agentprofiel", "agent",
   "route", "controle"] as const;
 export type Soort = (typeof SOORTEN)[number];
-export type Model = "geen" | "strict" | "agent";
+type Model = "geen" | "strict" | "agent";
 /** Het concept uit Claude Code (ADR-014 §7): skill, tool, workflow, agent, ingang of hook. */
 export const CONCEPTEN = ["skill", "tool", "workflow", "agent", "ingang", "hook"] as const;
-export type Concept = (typeof CONCEPTEN)[number];
+type Concept = (typeof CONCEPTEN)[number];
 
-export interface Herkomst {
+interface Herkomst {
   bron: string;
   licentie: string;
   letterlijk: boolean;
   verwijzing: string[];
 }
 
-export interface Stap {
+interface Stap {
   naam: string;
   model: Model;
   onderdeel: string | null;

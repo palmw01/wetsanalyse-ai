@@ -11,7 +11,7 @@ export type MeterToon = "voortgang" | "verbruik";
 
 /** Vanaf hier kleurt een verbruiksmeter oranje. Gelijk aan `WAARSCHUWINGSDREMPEL` in de api —
  *  de balk moet niet op een ander moment verkleuren dan waarop de melding verschijnt. */
-export const METER_WAARSCHUWING = 90;
+const METER_WAARSCHUWING = 90;
 
 function vulkleur(percentage: number, toon: MeterToon, afgerond: boolean): string {
   if (toon === "voortgang") return afgerond ? "bg-succes" : "bg-lint";

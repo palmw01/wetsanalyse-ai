@@ -110,7 +110,7 @@ export function OverzichtTab() {
   );
 }
 
-export function gesprekSub(g: GesprekSamenvatting): string {
+function gesprekSub(g: GesprekSamenvatting): string {
   const wanneer = tijdOfDag(g.updated);
   return [wanneer, `${g.aantal_berichten} berichten`].filter(Boolean).join(" · ");
 }

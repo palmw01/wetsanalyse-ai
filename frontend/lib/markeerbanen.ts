@@ -10,7 +10,7 @@
 
 export interface MarkeerSpan { sleutel: string; start: number; eind: number }
 
-export interface BaanStuk {
+interface BaanStuk {
   start: number;
   eind: number;
   /** De sleutel van de markering met het vlak, of geen. */
@@ -74,9 +74,9 @@ export function markeerbanen(lengte: number, spans: readonly MarkeerSpan[]): Ban
 }
 
 /** De maat van een baan in de werkplek: een streep van 3 px, elke volgende 4 px lager, de eerste 3 px onder de letters (onder de rand van een vlak). */
-export const BAAN_DIKTE = 3;
-export const BAAN_STAP = 4;
-export const BAAN_BEGIN = 3;
+const BAAN_DIKTE = 3;
+const BAAN_STAP = 4;
+const BAAN_BEGIN = 3;
 
 /** De stijl van een stuk tekst met banen: de strepen als achtergrond in de opvulling eronder. `aantal` is het aantal banen
  *  van de hele alinea, zodat een baan op elke regel op dezelfde hoogte ligt. Een gedimde baan (niet de gekozen markering)

@@ -140,13 +140,13 @@ stand komt uit `lib/herkomst.ts`.
   las, een stand ná de peildatum. De graaf draagt één toestand per regeling; de melding suggereert nooit een oudere versie.
 - Geen eigen `` `${v.label}, ${v.regeling}` ``, geen tweede `vindplaatsLabel` (die van `lib/samenhang.ts` is de spiegel
   van `bronmodel.vindplaats`), geen eigen zin over de stand.
-- Wat het venster opent, is een `BronDoel` (`lib/bronDoel.ts`): een bepaling of een stuk uit een bronconnector.
+- Wat het venster opent, is een `ContextDoel` (`components/werkplek/ContextPaneel.tsx`): onder meer een bepaling (`bron`) of een stuk uit een bronconnector (`stuk`).
 
 **De wettekst** (het bronvenster, PR 2; `app/wettekst.test.ts`) wordt op één manier getekend en opgehaald.
 - `components/wettekst/WettekstBlok` tekent de segmenten met de markeringen op hun ankers (`kiesbaar`/`onKies`,
   `gekozen`, `groot`), of een losse tekst met één fragment aangewezen (`tekst` + `markeer`, de herbeoordeling).
   `BepalingTekst` haalt de tekst van één bepaling zelf op, met laadregel, foutzin en eventueel *Open de bepaling*.
-- `lib/useBron.ts` (`useBepaling`, `haalBepalingWeergave`, `vergeetBepalingWeergave`) is de enige plek naast de
+- `lib/useBron.ts` (`useBepaling`, `haalBepalingWeergave`) is de enige plek naast de
   annotatieopslag die `haalNodeWeergave` aanroept: wat bewaard is staat er meteen, de lezing ernaast houdt de
   markeringen bij (`maakWeergaveCache` in `lib/bronWeergave.ts`). `actueleElementen` is de ene filter op de markeringen
   in de lopende tekst.

@@ -40,7 +40,7 @@ import type { Aandacht, AgentRun, Beslissing, BeslissingType, ElementTrace, Gesp
 export const DEMO_SLUG = "demo-rondleiding-iw1990-art9";
 
 /** Het label dat overal meereist. Niemand mag de voorbeeldannotatie voor eigen werk aanzien. */
-export const DEMO_LABEL = "VOORBEELD";
+const DEMO_LABEL = "VOORBEELD";
 
 const BWB_ID = "BWBR0004770";
 /** Een eigen schema (`demo:`), zodat de iri nooit met de graaf (`urn:bwb:`) botst. De vorm `…:lid:<n>`
@@ -197,7 +197,7 @@ const DEMO_SPECS: DemoSpec[] = [
 ];
 
 /** Het id van een element, partij of relatie in de demo: het id van acceptatie met `demo-` ervoor. */
-export const demoId = (acc: string) => `demo-${acc}`;
+const demoId = (acc: string) => `demo-${acc}`;
 
 /** De twee partijen die de tekst niet noemt, zoals de jurist ze op acceptatie vastlegde (ADR-011). */
 const DEMO_IMPLICIET: Omit<NodeImpliciet, "laag_id">[] = [
@@ -444,7 +444,7 @@ function demoBepaling(view: NodeWeergave, iri: string): NodeWeergave {
 }
 
 /** De graafbron van de demo: alles uit de weergave van nu en de vaste uitsnede, niets van de api. */
-export function demoGraafBron(huidig: () => NodeWeergave): GraafDataBron {
+function demoGraafBron(huidig: () => NodeWeergave): GraafDataBron {
   const binnen = (doel: { bron_iri: string }) => doel.bron_iri.startsWith(ARTIKEL_IRI);
   const samenhang = async (doel: { bron_iri: string }) => {
     if (!binnen(doel)) throw new Error(BUITEN_UITSNEDE);

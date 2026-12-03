@@ -17,11 +17,6 @@ export function haalBepalingWeergave(iri: string): Promise<NodeWeergave> {
   return WEERGAVEN.haal(iri);
 }
 
-/** Na een wijziging aan de annotatie: de bewaarde lezing telt niet meer. */
-export function vergeetBepalingWeergave(iri?: string): void {
-  WEERGAVEN.vergeet(iri);
-}
-
 export interface BepalingStand {
   view: NodeWeergave | undefined;
   /** De markeringen die in de lopende tekst staan (`actueleElementen`). */

@@ -234,7 +234,7 @@ export const BUBBEL_MARGE = 12;
  *  rondleiding zijn doel opnieuw moet kiezen. */
 export const SMAL = "(max-width: 1023px)";
 /** Dezelfde grens in pixels, voor het rekenwerk zonder mediaquery (`plaatsBubbel`). */
-export const SMAL_BREEDTE = 1024;
+const SMAL_BREEDTE = 1024;
 
 /** Een gemeten rechthoek in viewport-coördinaten. */
 export interface Vak {

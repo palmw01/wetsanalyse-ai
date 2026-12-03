@@ -9,7 +9,7 @@ export type KnoopSoort = "regeling" | "deel" | "artikel" | "lid" | "onderdeel" |
   | "begrip"
   /** Een partij die de tekst niet noemt (ADR-011): een rechtssubject van de jurist, geen markering. */
   | "impliciet";
-export type RelatieGroep = "structuur" | "verwijzingen" | "annotaties" | "begrippen" | "relaties";
+type RelatieGroep = "structuur" | "verwijzingen" | "annotaties" | "begrippen" | "relaties";
 export interface SamenhangKnoop {
   id: string; soort: KnoopSoort; label: string; tekst: string; klasse: string; lifecycle: string;
   element_id: string; bwb_id: string; artikel: string; lid: string; rand: boolean;
@@ -27,7 +27,7 @@ export interface SamenhangKnoop {
   toelichting?: string;
 }
 /** Eén wettelijke definitie van een begrip, zoals de bron haar geeft. */
-export interface BegripDefinitie {
+interface BegripDefinitie {
   bron_iri: string; vindplaats: string; aanhef: string; tekst: string;
   bereik: "regeling" | "artikel" | "artikel_n" | "lid" | "structuur"; formule: string;
 }
@@ -76,7 +76,7 @@ export interface Samenhang {
   fouten?: { bron_iri: string; reden: string }[];
 }
 /** Wat de ketting niet toont, geteld: een willekeurig deel tonen is erger dan het zeggen. */
-export interface Ingekort {
+interface Ingekort {
   kinderen: Record<string, number>; markeringen: Record<string, number>; begrippen: number; onzekere_verwijzingen: number;
 }
 

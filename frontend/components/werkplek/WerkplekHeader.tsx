@@ -10,7 +10,7 @@ export const LEX_KORT = "Ik help je wet- en regelgeving analyseren: van werkgebi
 import { Skyline } from "./Skyline";
 
 /** De regel rechts in de header. Eén plek, zodat de tekst te vervangen is zonder de opmaak te raken. */
-export const TAGLINE = "Samen voor een rechtvaardige en werkende samenleving";
+const TAGLINE = "Samen voor een rechtvaardige en werkende samenleving";
 
 /**
  * Header boven het gesprek.

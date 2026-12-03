@@ -19,23 +19,24 @@
 //
 // Pure functies, zodat ze zonder DOM te testen zijn (lib/vraagkaart.test.ts).
 
+/** @public Gelezen door een drift-test buiten de frontend. */
 export const STAPPEN = ["naam", "aanleiding", "context", "doel", "analysevraag", "praktijkvoorbeeld", "deelvragen",
   "buiten", "regelingen", "gebeurtenis"] as const;
 /** De kaartjes van de bronselectie (graph-qa `bronselectie.KAARTSTAPPEN`). */
-export const BRONSELECTIE_STAPPEN = ["bs_gebeurtenis", "bs_kies", "bs_bepalingen", "bs_afhankelijkheden", "bs_afronden", "bs_verder",
+const BRONSELECTIE_STAPPEN = ["bs_gebeurtenis", "bs_kies", "bs_bepalingen", "bs_afhankelijkheden", "bs_afronden", "bs_verder",
   "bs_toevoegen"] as const;
 /** De keuzekaart van de begrippen-agent (`modus: "begrip"`, graph-qa `kaart_beurt.keuzekaart`). */
-export const BEGRIP_STAPPEN = ["begrip_kiezen"] as const;
+const BEGRIP_STAPPEN = ["begrip_kiezen"] as const;
 /** Een subagent van de centrale agent (`modus: "subagent"`, graph-qa `agent/subagent.py`): zijn vraag aan de jurist,
  *  en de bevestiging vóór meer dan één subagent. */
-export const SUBAGENT_STAPPEN = ["sa_vraag", "sa_start"] as const;
+const SUBAGENT_STAPPEN = ["sa_vraag", "sa_start"] as const;
 /** `thema` (spoor I7) is een kaartje van het aanvullen alleen: het samenstellen kent het niet (`STAPPEN`). */
 /** `bepalingen`: een kaartje van vóór 4 nov 2026, alleen nog om te lezen. */
 export type IntakeStap = (typeof STAPPEN)[number] | "thema" | "samenvatting" | "bepalingen" | (typeof BRONSELECTIE_STAPPEN)[number]
   | (typeof BEGRIP_STAPPEN)[number] | (typeof SUBAGENT_STAPPEN)[number];
 
 /** Bij de bepalingen: het kaartje van welke deelvraag (zonder deelvragen: de analysevraag). */
-export interface IntakeDeel {
+interface IntakeDeel {
   index: number;
   totaal: number;
   deelvraag: string | null;
@@ -44,7 +45,7 @@ export interface IntakeDeel {
 /** De waarde van "Weet ik (nog) niet" (graph-qa `ONBEKEND`). */
 export const ONBEKEND = "onbekend";
 
-export interface VraagOptie {
+interface VraagOptie {
   label: string;
   waarde: string;
   bron: Record<string, unknown>;
@@ -103,7 +104,7 @@ export interface Vraagkaart {
   telling: { kandidaten: number; opgenomen: number } | null;
 }
 
-export interface Samenvatting {
+interface Samenvatting {
   naam: string;
   aanleiding: string;
   context: string;
@@ -121,7 +122,7 @@ export interface Samenvatting {
 }
 
 /** Eén veld van het dossier dat het aanvullen verandert: wat er stond, en wat het wordt. */
-export interface Wijziging {
+interface Wijziging {
   veld: string;
   label: string;
   toen: string;
@@ -305,7 +306,7 @@ export function antwoordActie(k: Vraagkaart, gekozen: string[], eigen: string, t
 }
 
 /** Hoe de samenvatting een stap noemt, voor *Aanpassen*. */
-export const STAP_NAAM: Record<IntakeStap, string> = {
+const STAP_NAAM: Record<IntakeStap, string> = {
   naam: "de naam",
   aanleiding: "de aanleiding",
   context: "de context",
@@ -371,7 +372,7 @@ export function isLaatsteVraag(k: Vraagkaart): boolean {
 }
 
 /** Eén vraag met het antwoord erop, voor de Vragen-kaart in de thread. */
-export interface VraagPaar {
+interface VraagPaar {
   stap: IntakeStap;
   /** Bij de bepalingen: het deel (een paar per deelvraag). */
   deel?: number;

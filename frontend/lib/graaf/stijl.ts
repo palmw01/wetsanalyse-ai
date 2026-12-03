@@ -11,7 +11,7 @@ export const BRONKLEUR: Record<Exclude<KnoopSoort, "markering" | "klasse" | "beg
 /** Omtrek van een bepaling buiten wat geladen is; binnenin licht. Niet wit: op het canvas (`#f7f9fc`) was zo'n knoop
  *  dan alleen een dunne rand, en leek een lijn in het niets te eindigen (melding gebruiker 24 nov 2026). */
 export const RANDKLEUR = "#5f7f9f";
-export const RAND_VULLING = "#bccbdb";
+const RAND_VULLING = "#bccbdb";
 export { DEKKINGSKLEUR };
 /** Wat niet bij de selectie of de focus hoort: zichtbaar als kaart, maar op de achtergrond. Donker
  *  genoeg om op het canvas (`#f7f9fc`) te blijven staan – gedimd is niet weg. */

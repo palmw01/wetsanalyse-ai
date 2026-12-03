@@ -107,7 +107,7 @@ export function useOpenBron(): ((doel: ContextDoel) => void) | null {
 }
 
 /** De samenhang van een bericht, gezien vanuit één bepaling: die is het doel, de rest gaat mee. */
-export function metSamenhang(b: BerichtSamenhang, bronIri: string): Samenhang {
+function metSamenhang(b: BerichtSamenhang, bronIri: string): Samenhang {
   return { extra: b.doelen.filter((d) => d.bron_iri !== bronIri), graaf: b.graaf, van: "antwoord" };
 }
 
@@ -144,7 +144,7 @@ export function lijstContext(lijst: Lijst): ContextDoel {
 
 /** De volledige pagina van wat het paneel toont: daar werk je verder (beoordelen, opnemen). Een overzicht
  *  bestaat alleen in zijn bericht en heeft er geen. */
-export function paginaVanContext(d: ContextDoel): string | undefined {
+function paginaVanContext(d: ContextDoel): string | undefined {
   return d.soort === "bron" ? bronPad(d.bron_iri, d.werkgebied_id)
     : d.soort === "element" ? elementPad(d.element_id)
     : d.soort === "overzicht" || d.soort === "lijst" || d.soort === "contenttoets" || d.soort === "stuk" || d.soort === "bepalingen" || d.soort === "contextopbouw" || d.soort === "document" ? undefined

@@ -31,7 +31,7 @@ export type UiActie = (typeof UI_ACTIES)[number];
 /** `gestart` gaat weg bij de klik, de rest als het antwoord er is. Het ontbreken van een tweede
  *  regel na een `gestart` is zelf het signaal: dan is de handeling blijven hangen. */
 export const UI_UITKOMSTEN = ["gestart", "gelukt", "mislukt", "afgebroken"] as const;
-export type UiUitkomst = (typeof UI_UITKOMSTEN)[number];
+type UiUitkomst = (typeof UI_UITKOMSTEN)[number];
 
 export interface UiSpoor {
   actie: UiActie;
@@ -83,7 +83,7 @@ export function meldSpoor(spoor: UiSpoor): void {
 }
 
 /** Waar een browserfout vandaan kwam. Een gesloten lijst, net als de actienamen. */
-export const FOUT_PLEKKEN = ["route", "globaal", "script", "belofte"] as const;
+const FOUT_PLEKKEN = ["route", "globaal", "script", "belofte"] as const;
 export type FoutPlek = (typeof FOUT_PLEKKEN)[number];
 
 /** Een crash in de browser, voor de logs. Bewust geen melding en geen stack: daar kan tekst van de

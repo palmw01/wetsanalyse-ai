@@ -624,7 +624,7 @@ export interface RunStart {
 
 // --- Gesprekken (chatgeschiedenis) – afgeleid van api/app/gesprek_contracts.py ---
 
-export type Rol = "user" | "assistant";
+type Rol = "user" | "assistant";
 
 /** Eén beurt in een gesprek. Assistent-berichten dragen optioneel denkproces/bronnen, of het
  *  **artefact** dat de beurt opleverde (`artefact`: annotatie, begripsvoorstellen, later regels –
@@ -765,7 +765,7 @@ export interface Overzicht {
 }
 
 /** Spiegelt `ReeksPlek` in api/app/gesprek_contracts.py. */
-export interface ReeksPlek {
+interface ReeksPlek {
   run_id: string;
   index: number;
   totaal: number;
@@ -1130,7 +1130,7 @@ export interface BegripKlasse {
 }
 
 /** De bewaarde bewijsstand van een passage: zo zag het element eruit toen het gekoppeld werd. */
-export interface Bewijs {
+interface Bewijs {
   tekst: string;
   klasse: string;
   jas_subtype?: string;
@@ -1185,7 +1185,7 @@ export interface KoppelStand {
     | "actualiteit" | "lifecycle_nu" | "annotatie_beoordeeld"> & { bevestigingen: number })[];
 }
 
-export interface KoppelBevestiging {
+interface KoppelBevestiging {
   element_hash: string;
   tekst: string;
   klasse: string;
@@ -1219,7 +1219,7 @@ export interface Opvolger {
   signalen: { richting: Richting; uitleg: string }[];
 }
 
-export type HerbeoordelingsActie = "herkoppelen" | "bevestigen" | "loskoppelen";
+type HerbeoordelingsActie = "herkoppelen" | "bevestigen" | "loskoppelen";
 
 export interface GeraakteKoppeling {
   koppeling_id: string;
@@ -1237,7 +1237,7 @@ export interface GeraakteKoppeling {
 }
 
 /** Een generiek begrip dat veranderde sinds dit werkgebied het zag (ADR-006). */
-export interface GeneriekVeranderd {
+interface GeneriekVeranderd {
   begrip_id: string;
   naam: string;
   revisie: number;
@@ -1262,7 +1262,7 @@ export interface Herbeoordelingen {
   open_punten: { bron_iri: string; label: string; melding: string }[];
 }
 
-export interface GeraakteRelatie {
+interface GeraakteRelatie {
   relatie_id: string;
   type: RelatieType;
   ander: { begrip_id: string; naam: string };
@@ -1319,7 +1319,7 @@ export interface DekkingElement {
   nieuw_sinds_run: boolean;
 }
 
-export interface DekkingKlasse {
+interface DekkingKlasse {
   klasse: string;
   verwacht: Verwachting;
   totalen: Record<DekkingStand, number>;
@@ -1339,7 +1339,7 @@ export interface Dekking {
   volledig: boolean;
 }
 
-export interface Poort {
+interface Poort {
   mag: boolean;
   redenen: string[];
 }
@@ -1370,13 +1370,13 @@ interface BegripBasis {
   vervangt?: BegripVerwijzing[];
 }
 
-export interface BegripVerwijzing {
+interface BegripVerwijzing {
   begrip_id: string;
   naam: string;
   reden: string;
 }
 
-export interface BegripGebruik {
+interface BegripGebruik {
   werkgebied_id: string;
   naam: string;
   gezien_revisie: number;
@@ -1437,7 +1437,7 @@ export interface BegripRevisie {
 // --- Voorstellen van Lex (spoor D, levering 3a) – afgeleid van api/app/begrippen_run_contracts.py
 // en de vormen in begrippen_run_store.py ---
 
-export type BegrippenRunStatus = "wacht" | "loopt" | "klaar" | "mislukt";
+type BegrippenRunStatus = "wacht" | "loopt" | "klaar" | "mislukt";
 export type GroepBesluit = "open" | "overgenomen" | "gekoppeld" | "afgewezen" | "geparkeerd";
 
 export interface Passage {
@@ -1455,7 +1455,7 @@ export interface Passage {
 
 
 
-export interface Relatie {
+interface Relatie {
   kandidaat_id: string;
   hypothese: "zelfde_betekenis" | "kwalificatie" | "inclusie" | "uitsluiting" | "hierarchie" | string;
   van: string;
@@ -1494,7 +1494,7 @@ export interface BegrippenRun {
 export type ModelOordeelSoort = "zelfde_betekenis" | "verwant_ander_begrip" | "betekenisverschil" | "onbeslist";
 
 /** Het advies van Lex bij een twijfelvraag; de jurist beslist. */
-export interface ModelOordeel {
+interface ModelOordeel {
   kandidaat_id: string;
   oordeel: ModelOordeelSoort;
   motivatie: string;
@@ -1585,7 +1585,7 @@ export type BronMethode = "overzicht" | "deelvraag" | "verwijzing_uit" | "verwij
   /** Zelf genoemd door de analist bij één deelvraag (4 nov 2026). */
   | "genoemd";
 export type KandidaatRol = "kern" | "afhankelijkheid" | "aanverwant";
-export type KandidaatStatus = "voorgesteld" | "opgenomen" | "uitgesloten";
+type KandidaatStatus = "voorgesteld" | "opgenomen" | "uitgesloten";
 
 /** Waarom één methode deze bepaling vond. `detail` per methode: verwijzingen `{anker, functie}`,
  *  definitie `{begrip}`, overzicht `{onderwerp}`, opbouw `{deel}`, gelijkenis `{score}`, grondslag
@@ -1646,7 +1646,7 @@ export interface GroepenAntwoord {
 
 // --- Lex naast de kaart (spoor D, fase E) ------------------------------------------------------
 
-export type KaartActie = "brondefinitie" | "scherper" | "uitleg" | "toelichting" | "betekenisverschil" | "voorbeelden";
+type KaartActie = "brondefinitie" | "scherper" | "uitleg" | "toelichting" | "betekenisverschil" | "voorbeelden";
 /** `context` is het veld toelichting (NL-SBB `skos:scopeNote`). */
 export type KaartVeld = "definitie" | "uitleg" | "context" | "voorbeelden";
 export type VindplaatsSoort = "" | "werkgebied" | "regeling" | "definitieverwijzing" | "elders";
@@ -1714,7 +1714,7 @@ export interface KaartVoorstel {
   nu?: { definitie: string; definitie_herkomst: DefinitieHerkomst | null };
 }
 
-export interface KaartRun {
+interface KaartRun {
   id: string;
   begrip_id: string;
   actie: KaartActie;

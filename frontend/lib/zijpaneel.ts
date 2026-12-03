@@ -4,7 +4,7 @@
 /** Smaller wordt een wettekst onleesbaar. */
 export const MIN_BREEDTE = 320;
 /** Het paneel neemt hoogstens dit deel van de werkplek. */
-export const MAX_FRACTIE = 0.6;
+const MAX_FRACTIE = 0.6;
 /** Het gesprek ernaast houdt minstens zoveel ruimte (`test-contextpaneel` toetst 300 px). */
 export const CHAT_MIN = 300;
 /** Eén pijltjesstap op de scheiding. */

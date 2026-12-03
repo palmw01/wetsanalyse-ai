@@ -48,7 +48,7 @@ interface Laadfouten {
 }
 
 /** Een fout die de graaf in dit bereik blokkeert, met *Opnieuw proberen*. */
-export interface GraafFout { tekst: string; herstel: () => void }
+interface GraafFout { tekst: string; herstel: () => void }
 
 /** De toestand van de graaf. Leeft in het paneel (búiten de `Dialog`): vergroten wisselt de
  *  dialoogvorm en remount daarmee de inhoud; zonder dit waren bijgeladen artikelen, selectie, lagen en

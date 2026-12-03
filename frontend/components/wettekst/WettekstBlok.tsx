@@ -18,12 +18,12 @@ import { useBepaling } from "@/lib/useBron";
 import { bronPad } from "@/lib/werkgebiedPaden";
 
 /** Een plek in de samengestelde bron van een annotatie (UTF-16, `lib/annotatieNodeAdapter.ts`). */
-export interface Bereik { start: number; eind: number }
+interface Bereik { start: number; eind: number }
 
 /** De markeerlaag op de wettekst (ontdubbelen PR 4): wat het annoteren aan dezelfde tekst toevoegt – de ene gekozen
  *  markering, de zinsdelen zonder detectortreffer en het zelf selecteren. De posities blijven die van de samengestelde
  *  bron (`plekken`); de reviewlijst, de selectiepopover en het omzetten naar ankers per bronnode rekenen erin. */
-export interface MarkeerLaag {
+interface MarkeerLaag {
   bron: string;
   plekken: readonly SegmentPlek[];
   /** Alle markeringen in banen (`laagVan`, optie B): een markering die niets omvat als vlak, een die andere omvat als baan. */

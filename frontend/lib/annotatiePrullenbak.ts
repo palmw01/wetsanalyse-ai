@@ -10,7 +10,7 @@
 import { aantal } from "./aantal";
 import { datumKort } from "./datum";
 
-export interface VerwijzerRef { id: string; naam: string; werkgebied_id: string | null }
+interface VerwijzerRef { id: string; naam: string; werkgebied_id: string | null }
 
 /** Wat verwijderen kost (`verwijder_impact` in de api). */
 export interface VerwijderImpact {

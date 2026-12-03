@@ -14,7 +14,7 @@ export function normTerm(s: string): string {
   return s.trim().toLowerCase().replace(LIDWOORD, "");
 }
 
-export function groepNaam(g: Pick<Betekenisgroep, "kaart" | "voorstel">): string {
+function groepNaam(g: Pick<Betekenisgroep, "kaart" | "voorstel">): string {
   return g.kaart?.naam || g.voorstel.naam;
 }
 

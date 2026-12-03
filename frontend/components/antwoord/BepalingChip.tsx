@@ -6,7 +6,7 @@ import type { AntwoordVindplaats } from "@/lib/antwoord";
 import { vindplaatsTekst } from "@/lib/herkomst";
 
 /** Hoeveel bepalingen een eigen kaart krijgen; daarboven één kaart met de telling, die de lijst in het paneel opent. */
-export const MAX_BEPALINGCHIPS = 3;
+const MAX_BEPALINGCHIPS = 3;
 
 const TEKSTICOON = (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

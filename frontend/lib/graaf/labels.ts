@@ -80,7 +80,7 @@ export function effectieveZoom(ratio: number, aantalKnopen: number): number {
 }
 
 /** Vanaf welke effectieve zoom een soort een label krijgt (`Infinity` = altijd). */
-export const LABEL_VANAF: Record<KnoopSoort, number> = {
+const LABEL_VANAF: Record<KnoopSoort, number> = {
   regeling: Infinity, deel: Infinity, klasse: Infinity,
   artikel: 1, lid: 0.5, extern: 0.25, onderdeel: 0.25, markering: 0.25, begrip: Infinity, impliciet: 0.5,
 };

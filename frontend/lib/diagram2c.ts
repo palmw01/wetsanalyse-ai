@@ -24,7 +24,7 @@ export interface DiagramKnoop {
   eindpunt?: boolean;
 }
 
-export interface Diagram {
+interface Diagram {
   centraal: string;
   klasse: string;
   nr: number;
@@ -66,7 +66,7 @@ export interface OntbrekendeRol {
 }
 
 /** Een markering die in geen diagram staat en geen relatie heeft: zij hangt aan geen centrale formulering. */
-export interface LosseMarkering {
+interface LosseMarkering {
   id: string;
   klasse: string;
   tekst: string;
@@ -88,7 +88,7 @@ export interface DiagramSet {
 }
 
 /** Het open punt *gat in de annotatie* bij een gat (api `open_punt_store.gatbesluiten`): niet `open` = besloten. */
-export interface GatOpenPunt { id: string; werkgebied_id: string; status: string; vraag: string }
+interface GatOpenPunt { id: string; werkgebied_id: string; status: string; vraag: string }
 
 /** Een gat: een verband dat de bron altijd verwacht en dat niet is vastgelegd (skill relaties.md §De maat per bepaling). */
 export interface Gat extends OntbrekendeRol {
@@ -173,7 +173,6 @@ export function leesbaarBegin(alles: { x: number; y: number; b: number; h: numbe
 
 /** De maten van de tekening (`api/app/diagram.py` en `diagram_teken.py`): in dezelfde eenheden als de plaatsen. */
 export const MAAT = { kop: 11, regel: 9, marge: 5, tekst: 7.5, kopTekst: 6.5, label: 6, labelRegel: 7.5 } as const;
-export const LIJNKLEUR = "#535353";
 export const RAND_CENTRAAL = "#154273";
 
 export const knoopSleutel = (k: Pick<DiagramKnoop, "soort" | "id">) => `${k.soort}:${k.id}`;

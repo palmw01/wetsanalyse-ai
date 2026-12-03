@@ -15,7 +15,7 @@ import { OORDEEL_LABEL, OORDEEL_TOON, OORDELEN, aantallen, criteriumTekst, telli
   type ContenttoetsBlok as Blok, type Toetsbevinding, type ToetsBron } from "@/lib/contenttoets";
 import { datumTekst } from "@/lib/datum";
 
-export function Bronnen({ bronnen }: { bronnen: readonly ToetsBron[] }) {
+function Bronnen({ bronnen }: { bronnen: readonly ToetsBron[] }) {
   return (
     <div className="space-y-2">
       {bronnen.map((b, i) => (

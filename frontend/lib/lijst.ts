@@ -33,8 +33,10 @@ export const LIJST_COMMANDOS: readonly LijstCommando[] = [
 export const LIJST_ACTIES = LIJST_COMMANDOS.map((c) => c.naam);
 
 export interface Kenmerk { sleutel: string; label: string }
-export type LabelToon = "groen" | "geel" | "rood" | "neutraal" | "lint";
+type LabelToon = "groen" | "geel" | "rood" | "neutraal" | "lint";
+/** @public Gelezen door een drift-test buiten de frontend. */
 export interface RijLabel { klasse?: string; toon: LabelToon; tekst: string }
+/** @public Gelezen door een drift-test buiten de frontend. */
 export interface RijDoel { soort: "bron" | "werkgebied"; id: string; jci?: string }
 export interface LijstRij {
   id: string; titel: string; sub: string;

@@ -10,8 +10,8 @@
 import { CONTEXTDELEN, contextdeel, type Contextdeel } from "./contextdelen";
 import type { Bericht } from "./types";
 
-export interface Cache { lees: number; schrijf: number; nieuw: number }
-export interface Deel { categorie: string; omvang: number }
+interface Cache { lees: number; schrijf: number; nieuw: number }
+interface Deel { categorie: string; omvang: number }
 export interface ContextAgent {
   rol: string;
   model: string;
@@ -25,8 +25,8 @@ export interface ContextAgent {
   venster_beurten: { in_venster: number; gekrompen: number; weggevallen: number } | null;
 }
 export interface Verbruik { invoer: number; cache_lees: number; cache_schrijf: number; uitvoer: number }
-export interface RolVerbruik extends Verbruik { rol: string; model: string; aanroepen: number; duur: number }
-export interface Aanroep {
+interface RolVerbruik extends Verbruik { rol: string; model: string; aanroepen: number; duur: number }
+interface Aanroep {
   rol: string; totaal: number; cache_lees: number; cache_schrijf: number; invoer: number; uitvoer: number; ms: number;
   tools_hash: string; system_hash: string;
 }
@@ -46,7 +46,7 @@ export interface Contextopbouw {
 export interface Beurt { run_id: string; contextopbouw: Contextopbouw }
 
 /** De boom bij het lezen (`GET /api/gesprekken/{id}/contextopbouw`): de deelgesprekken met hun beurten. */
-export interface KindContext { gesprek_id: string; titel: string; updated?: string | null; berichten: { run_id: string; contextopbouw: unknown }[] }
+interface KindContext { gesprek_id: string; titel: string; updated?: string | null; berichten: { run_id: string; contextopbouw: unknown }[] }
 export interface ContextBoom { gesprek_id: string; kinderen: KindContext[] }
 
 // ── Lezen ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -230,7 +230,7 @@ export function beginKoud(a: ContextAgent): boolean {
   return a.begin.totaal > 0 && a.begin.cache.lees < a.begin.totaal * KOUD_ONDER;
 }
 
-export type AdviesId = "historie_ingekort" | "beurten_weggevallen" | "koud_toolset" | "koud_pauze" | "veel_connectortools" | "venster_vol";
+type AdviesId = "historie_ingekort" | "beurten_weggevallen" | "koud_toolset" | "koud_pauze" | "veel_connectortools" | "venster_vol";
 export interface Advies {
   id: AdviesId;
   tekst: string;

@@ -18,7 +18,7 @@ import { useWerkgebiedStand, type WerkgebiedStand } from "@/lib/useWerkgebiedSta
 import { useBijTerugkomst } from "@/lib/useBijTerugkomst";
 import { isRevisieConflict } from "@/lib/werkgebied";
 
-export interface MutatieOpties {
+interface MutatieOpties {
   /** De bevestiging na afloop; een functie als die van de uitkomst afhangt. */
   gelukt?: string | (() => string);
   /** Een fout die over de invoer zelf gaat en bij het formulier hoort: geef `true` als hij daar is

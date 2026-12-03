@@ -53,9 +53,6 @@ import type {
   BeurtUitkomst,
 } from "@/lib/types";
 
-/** Een werkgebiedopdracht die Lex pas na akkoord start: het werkgebied annoteren (fase B, de default)
- *  of meedenken over de begripsvoorstellen (fase C). `bevestigd` = het aantal dat de analist zag. */
-export type { WerkgebiedAnnoteren } from "@/lib/beurtVerzoek";
 import type { BeurtVerzoek } from "@/lib/beurtVerzoek";
 import { splitsAfgelezen } from "@/lib/documenten";
 

@@ -11,7 +11,7 @@ export const GAT_IN_DENK = "· (een deel van het spoor is niet bewaard)";
 /** Een `reason` direct na een statusregel begint op een eigen regel: de eerste ronde van het model draagt geen
  *  alinea-scheiding, en dan plakte "· Lex · zoekt in de kennisgraaf" aan "Ik zoek …". Gelijk aan
  *  `narratie.met_regelgrens` in graph-qa. */
-export function metRegelgrens(denk: string, tekst: string): string {
+function metRegelgrens(denk: string, tekst: string): string {
   const laatste = denk.slice(denk.lastIndexOf("\n") + 1);
   return tekst && laatste.startsWith("· ") && !tekst.startsWith("\n") ? "\n" + tekst : tekst;
 }

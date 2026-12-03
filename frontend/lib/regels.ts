@@ -13,12 +13,12 @@ export type DragerRol = "grondslag" | "voorwaarde" | "invoer" | "uitvoer" | "tij
 export type DragerBeoordeling = "open" | "akkoord" | "afgewezen";
 export type VoorbeeldOordeel = "open" | "juist" | "onjuist" | "kan_niet";
 
-export interface Term { soort: "begrip" | "operator" | "tekst"; begrip_id?: string; tekst?: string }
+interface Term { soort: "begrip" | "operator" | "tekst"; begrip_id?: string; tekst?: string }
 /** Een voorwaarde over een geval van een andere regel ("bepaald volgens geval lid 5 van de regel aantal termijnen"). */
-export interface GevalVerwijzing { regel_id: string; geval: string }
-export interface Voorwaarde { tekst: string; element_ids?: string[]; niet?: boolean; geval_van?: GevalVerwijzing }
-export interface Voorwaarden { verband: "alle" | "een_van"; delen: (Voorwaarden | Voorwaarde)[] }
-export interface Geval { label: string; voorwaarden: Voorwaarden | null; uitkomst: Term[]; voorrang: number }
+interface GevalVerwijzing { regel_id: string; geval: string }
+interface Voorwaarde { tekst: string; element_ids?: string[]; niet?: boolean; geval_van?: GevalVerwijzing }
+interface Voorwaarden { verband: "alle" | "een_van"; delen: (Voorwaarden | Voorwaarde)[] }
+interface Geval { label: string; voorwaarden: Voorwaarden | null; uitkomst: Term[]; voorrang: number }
 /** Een voorbeeld. Het oordeel, de maker en de beoordelaar zet de api: een nieuw voorbeeld is open, en een oordeel gaat via
  *  `beoordeelVoorbeeld` (maken en beoordelen zijn twee handelingen, e2e-run 20 nov 2026). */
 export interface RegelVoorbeeld {
@@ -50,7 +50,7 @@ export function voorbeeldTabel(regel: Regel, voorbeelden: RegelVoorbeeld[]):
   };
 }
 
-export interface RegelInhoud {
+interface RegelInhoud {
   soort: RegelSoort;
   regelbegrip_id: string;
   uitvoer_begrip_id: string;
@@ -135,7 +135,7 @@ export interface Regel {
 }
 
 /** De signalen van de keten (api `regel_store.keten`). De werkplek toont `melding`; een soort die ze niet kent, telt gewoon mee. */
-export interface KetenSignaal {
+interface KetenSignaal {
   soort: "zelfde_uitvoer" | "regelbegrip_meer_uitvoeren" | "voorwaarde_herhaald" | "kring";
   code?: string; regel_ids: string[]; begrip_id?: string; element_ids?: string[]; melding: string;
 }

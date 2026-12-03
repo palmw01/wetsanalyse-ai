@@ -169,7 +169,7 @@ export interface WeergaveContext {
 
 /** Tot hoeveel buren de keuze ze allemaal benoemt; daarboven (een regeling met honderden artikelen)
  *  beslist de ruimte, anders wordt het een muur van tekst. */
-export const MAX_VASTE_LABELS = 30;
+const MAX_VASTE_LABELS = 30;
 
 export function weergaveContext(g: GraafModel, stand: WeergaveStand): WeergaveContext {
   let verborgen = verborgenKnopen(g, stand.lagen, stand.markering);

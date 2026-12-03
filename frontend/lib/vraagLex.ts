@@ -36,7 +36,7 @@ export type ObjectSoort = Exclude<OnderwerpSoort, "markering" | "bepaling" | "st
 
 /** Een bepaling en een stuk uit een bronconnector (ontdubbelen PR 5): *Vraag Lex* in het bronvenster, op de bronpagina en
  *  de annotatiepagina, ook buiten een werkgebied. graph-qa haalt de tekst zelf met zijn tools (`agent/onderwerp.py`). */
-export type BronOnderwerp =
+type BronOnderwerp =
   | { soort: "bepaling"; bron_iri: string; label: string; werkgebied_id?: string;
       /** Er ligt een annotatie op (de laag is aan): andere suggesties. */
       annotatie?: boolean }
@@ -51,7 +51,7 @@ export type Onderwerp =
       veld?: DossierVeld | BegripVeld };
 
 /** De velden van een begrip waarvoor *Vraag Lex* bij een leeg veld een eigen suggestie heeft. */
-export type BegripVeld = "uitleg";
+type BegripVeld = "uitleg";
 
 /** De acties die graph-qa kent (`agent/models.py`, `Actie`: een taak van een agent uit `ACTIE_TAAK`, of het
  *  dossier aanvullen); `vraagLex.test.ts` leest die bron. */

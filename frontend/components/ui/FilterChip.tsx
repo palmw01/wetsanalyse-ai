@@ -22,7 +22,7 @@ export function FilterChip({ gekozen, onKies, rol, children, ...rest }: {
  *  regel). Eén regel, nooit wrappen: past hij niet, dan scrolt hij horizontaal, net als de tabs (`TABRIJ`); een chip die
  *  half uit beeld valt zegt dat er meer is. `p-1 -m-1` geeft de focusrand (4 px buiten de chip) ruimte, want `overflow`
  *  knipt alles wat uitsteekt. `min-w-0` laat de rij in een flexrij krimpen in plaats van de pagina te verbreden. */
-export const KEUZERIJ =
+const KEUZERIJ =
   "-m-1 flex min-w-0 max-w-[calc(100%+0.5rem)] gap-1.5 overflow-x-auto overflow-y-hidden overscroll-x-contain p-1";
 
 export function KeuzeRij({ label, rol, className = "", children }: {
