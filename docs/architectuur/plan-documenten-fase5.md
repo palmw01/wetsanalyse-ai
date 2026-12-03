@@ -3,75 +3,203 @@
 Soort: *plan* (zie [`../README.md`](../README.md)) · 3 december 2026 · hoort bij [ADR-019](adr-019-documenten-uploaden.md)
 
 Fase 1–4 en 6 staan op acceptatie; 4d (Docling) is na een meting niet gebouwd (zie
-[`plan-documenten-fase4.md`](plan-documenten-fase4.md)). Fase 5 heeft in de ADR twee kanten die niets met elkaar te maken
-hebben: **beter zoeken** (embeddings, RRF, contextual retrieval, reranken) en **delen** (scope `werkgebied`, K3, en de
-kennisbank van spoor E met scope `platform`). Voor het zoeken zegt de ADR: *klaar als de eval laat zien dat recall beter is
-dan alleen fulltext; anders blijft het uit.* Daarom begint fase 5 met meten, niet met bouwen.
+[`plan-documenten-fase4.md`](plan-documenten-fase4.md) §*4d*). Fase 5 heeft in de ADR twee kanten die niets met elkaar
+te maken hebben: **beter zoeken** (embeddings, RRF, contextual retrieval, reranken) en **delen** (scope `werkgebied`, K3,
+en de kennisbank van spoor E met scope `platform`). Voor het zoeken zegt de ADR: *klaar als de eval laat zien dat recall
+beter is dan alleen fulltext; anders blijft het uit.* Daarom begint fase 5 met meten, niet met bouwen.
+
+## Wat er nu staat
+
+- **Zoeken** (`api/app/documenten_store.py`, `zoek`, route `GET /v1/documenten/zoek`): Postgres-fulltext per chunk,
+  `to_tsvector('dutch') || to_tsvector('simple')`, de vraag als `websearch_to_tsquery('dutch') ||
+  websearch_to_tsquery('simple')`, gerangschikt met `ts_rank_cd`, hoogstens 50 treffers (graph-qa vraagt er standaard 10).
+  Een chunk is een span van hoogstens 1.600 tekens (±400 tokens, `CHUNK_TEKENS`) in de canonieke paginatekst; de kop
+  van een chunk blijft leeg (er is geen structuurlaag). Een in een PDF afgebroken woord staat sinds #2048 aaneen én met
+  streepje in de index.
+- **Wat ontbreekt t.o.v. de ADR.** `pg_trgm` (D3, D5) is niet gebouwd en staat niet in `azure.extensions`; er is geen
+  extensie toegestaan in `main.bicep`.
+- **Een eigenschap die de meting moet laten zien.** `websearch_to_tsquery` maakt van de woorden een **EN**: een chunk komt
+  alleen terug als elk woord (na stopwoorden en stemming) erin staat. De tool zegt het model "de woorden waarop je zoekt",
+  dus met drie of vier zoekwoorden valt een passage af zodra één woord er anders staat ("termijn" tegen "binnen zes
+  weken"). Het model kan opnieuw zoeken met minder of andere woorden, en doet dat ook. De testvorm zonder Postgres
+  (`_zoek_python`, SQLite) telt juist hoe vaak de termen voorkomen, dus een **OF**: de tests zien deze eigenschap niet.
+- **De evalset** `tools/graph-qa/eval/golden_documenten.jsonl` heeft twee rijen (D01 gemengd, D02 prompt injection) en
+  toetst Lex als geheel: tools, brontypen, labels, injectie. Er is geen eval op het zoeken zelf.
+- **De meetdocumenten van 4d** staan niet in de repo: fictieve bestanden (werkinstructie als DOCX en PDF, nieuwsbrief in
+  twee kolommen, Markdown-notitie) en twee openbare PDF's van de Belastingdienst (ON 957, Toelichting C-biljet 2023).
 
 ## Volgorde
 
-| Stap | Wat | Waarom eerst of later |
+| Stap | Wat | Wanneer |
 |---|---|---|
-| **5a** | Een retrieval-eval op documenten, en de nulmeting met de fulltext van nu | Zonder meting weten we niet of embeddings iets toevoegen. Geen infra, geen model. |
-| **5b** | `pg_trgm` naast de fulltext (D3 noemt het al) | Goedkoop: een extensie die op Azure Flexible Server standaard toegestaan is. Alleen als 5a missers toont op artikelnummers, tikfouten of samenstellingen. |
-| **5c** | Embeddings, zelf gehost, met RRF | Alleen als 5a (na 5b) laat zien dat fulltext treffers mist die een embedding wél vindt. Infra: pgvector en een embedding-container. |
+| **5a** | Een retrieval-eval op documenten, en de nulmeting met de fulltext van nu | Eerst. Geen infra, geen model, geen tokens. |
+| **5b** | De fulltext verbeteren zonder nieuw model: een OF-terugval en `pg_trgm` | Alleen voor de soorten vragen waarin 5a missers toont. |
+| **5c** | Embeddings met RRF | Alleen als 5a, na 5b, laat zien dat fulltext treffers mist die een embedding wél vindt. Infra: pgvector, en een model (F2). |
 | **5d** | Contextual retrieval en reranken | Alleen als 5c meetbaar beter is maar nog niet goed genoeg. Elke stap apart gemeten. |
-| **5e** | Delen in een werkgebied (scope `werkgebied`, K3) | Los van het zoeken; vraagt een besluit over het rapport. |
-| **5f** | De kennisbank (spoor E, scope `platform`) | Na 5e: dezelfde scope-mechaniek, met een beheerder als eigenaar. |
+| **5e** | Delen in een werkgebied (scope `werkgebied`, K3) | Los van het zoeken; vraagt F3 en F5. |
+| **5f** | De kennisbank (spoor E, scope `platform`) | Na 5e: dezelfde scope-mechaniek, met de beheerder als eigenaar; vraagt F4. |
+
+Elke bouwstap is een eigen PR met dezelfde eval ervoor en erna. Wordt recall niet beter, dan blijft de stap uit, en dat
+staat in de ADR (§*Stand van de bouw*).
 
 ## 5a. Retrieval-eval en nulmeting
 
-**De set.** `tools/graph-qa/eval/golden_documenten_zoeken.jsonl`: per vraag het document, de verwachte pagina's of blokken
-(de *gouden* vindplaatsen) en het soort vraag. Soorten, elk met een paar vragen:
+**De set.** `tools/graph-qa/eval/golden_documenten_zoeken.jsonl`, naast de Lex-eval en in dezelfde vorm voor het
+document (`document.paginas`: de tekst per pagina, of per blok). Per rij: het document, de zoekvraag, de verwachte
+vindplaatsen (pagina of blok, met een stukje letterlijke tekst dat in de treffer moet staan, zodat een andere chunkgrens
+de rij niet breekt) en de soort. Per soort een paar rijen, en bij elke rij twee vormen van de vraag: **de vraag van de
+jurist** in gewone taal, en **de zoekwoorden die het model stuurt** (twee tot vier woorden). Zo meet de set de EN-eigenschap
+hierboven apart. Soorten:
 
-- letterlijk (de woorden van de vraag staan in de tekst);
-- parafrase (andere woorden, dezelfde betekenis: "hoe lang heb ik om bezwaar te maken" tegen "de termijn voor bezwaar");
+- letterlijk: de woorden van de vraag staan in de tekst;
+- parafrase: andere woorden, dezelfde betekenis ("hoe lang heb ik om bezwaar te maken" tegen "binnen zes weken na de
+  dagtekening");
 - samenstelling en afbreking ("invorderingsrente" tegen "rente bij invordering", een afgebroken woord);
-- nummer of code ("vraag 25a", "artikel 9.2");
-- een tabelwaarde ("het percentage bij 3,29%");
-- geen antwoord (het staat er niet in: de treffers mogen niets beweren).
+- nummer of code ("vraag 25a", "artikel 9.2", "ON 957");
+- een tabelwaarde ("het percentage van 3,29%");
+- geen antwoord: het staat er niet in. Telt niet in recall; de meting legt vast wat er toch terugkomt.
 
-**De documenten.** Alleen fictieve documenten en openbare stukken zonder persoonsgegevens (K1), lokaal en op acceptatie
-dezelfde: de meetdocumenten van 4d en de twee openbare PDF's van de Belastingdienst (ON 957, Toelichting C-biljet 2023).
+**De documenten.** Alleen fictieve documenten en openbare stukken zonder persoonsgegevens (K1). De fictieve documenten
+van 4d komen als tekst in de set (zelfgemaakt, `geen-omgevingsgegevens.yml` blijft gelden). De twee openbare PDF's komen
+**niet** in de repo: de set noemt hun bron-URL en `sha256`, zoals `docs/wetsanalyse/bronnen/manifest.json`, en de meting
+haalt ze op en toetst de hash. Zo gaat er geen werk van derden in de publieke repo, en meten we wel op echte opmaak.
 
-**De meting** draait zonder Lex: `zoek` van de api rechtstreeks, met recall@5 en recall@10 (staat een gouden vindplaats in
-de eerste k treffers) en MRR, per soort. Lokaal tegen een Postgres-container met dezelfde extractie, zodat het herhaalbaar
-is en niets op acceptatie raakt; één controle op acceptatie dat de getallen kloppen. Uitkomst in
-`docs/architectuur/metingen/documenten-zoeken-<datum>/`.
+**De meting** draait zonder Lex: `documenten_store.zoek` rechtstreeks, lokaal tegen een Postgres-container (de tekst uit
+de set direct in de store, de PDF's door de echte extractie), zodat het herhaalbaar is en niets op acceptatie raakt.
+Maten per soort en per vorm van de vraag: recall@5 en recall@10 (staat een verwachte vindplaats in de eerste k treffers)
+en MRR. Daarna één controle op acceptatie met dezelfde documenten via `GET /v1/documenten/zoek` (de acceptatie-MCP), dat
+de getallen kloppen.
 
-**Klaar als:** de set staat in de repo met een test die haar vorm toetst, en de nulmeting staat in het meetlogboek.
+**En met Lex, licht** (ADR-010, licht regime): alleen voor de soorten waarin de api-meting missers toont, één run per
+vraag via de acceptatie-MCP. Vindt het model de passage toch door opnieuw te zoeken (*agentic search*, D3), dan is de
+misser op api-niveau geen misser voor de jurist, en dat weegt mee bij 5b–5c. Tokens: een paar beurten, in het
+meetlogboek.
+
+**Klaar als:** de set staat in de repo met een test die haar vorm toetst (`tests/documenten/`), het meetscript staat in
+`tools/graph-qa/eval/`, en de nulmeting staat in `docs/architectuur/metingen/documenten-zoeken-<datum>/` met een regel in
+het meetlogboek.
 
 ## 5b–5d. Beter zoeken (alleen na 5a)
 
-- **5b `pg_trgm`.** Een GIN-index met `gin_trgm_ops` op de chunktekst en `similarity()` als tweede ranglijst, samengevoegd
-  met RRF. Alleen voor de soorten waarin 5a missers toont.
-- **5c embeddings.** Het model, de plek en de vorm zijn een open keuze (zie onder). `document_chunks.embedding
-  halfvec(1024)`, exact gezocht binnen de documenten van de gebruiker (geen ANN-index; bij hoogstens 50 documenten per
-  gebruiker is een volledige scan snel genoeg). Embeddings tellen als eigen soort in het verbruiksjournaal (D7).
-- **5d.** Een contextzin per chunk (alleen in de index, nooit citeerbaar) en een reranker over de top 20.
-
-Elke stap is een eigen PR met dezelfde eval ervoor en erna. Wordt recall niet beter, dan blijft de stap uit, en dat staat
-in de ADR.
+- **5b. Fulltext beter, zonder model.**
+  - *OF-terugval*: geeft de EN-vraag minder dan k treffers, dan vult een OF-vraag (dezelfde termen met `|`) aan, gerangschikt
+    met `ts_rank_cd`. Geen extensie, geen nieuwe verwerker. De SQLite-vorm wordt dan gelijk aan Postgres.
+  - *`pg_trgm`*: een GIN-index met `gin_trgm_ops` op de chunktekst en `word_similarity()` als tweede ranglijst, samengevoegd
+    met RRF; voor nummers, tikfouten en samenstellingen. Vraagt `azure.extensions` in `main.bicep` (een infra-deploy) en
+    een guard in de poort dat alleen de bedoelde extensies aan staan.
+  - Elk alleen voor de soorten waarin 5a missers toont; de OF-terugval eerst, want die raakt geen infra.
+- **5c. Embeddings.** Welk model en waar is keuze F2. Vast staat: `document_chunks.embedding halfvec(1024)` (beide
+  kandidaten in F2 kunnen 1024 dimensies leveren), exact gezocht binnen de documenten van de gebruiker (geen ANN-index; bij
+  hoogstens 50 documenten per gebruiker is een volledige scan snel genoeg), RRF met de fulltext. pgvector via
+  `azure.extensions`, een bewuste migratie (D5). Embeddings worden berekend bij het verwerken, in de achtergrondtaak; een
+  ander model betekent alles opnieuw berekenen. Verwijderen (D8) neemt de embeddings mee, want ze staan in
+  `document_chunks`. Het verbruik (D7): bij een gehost model een eigen soort in het journaal; bij een eigen container
+  kost het geen tokens, wel rekentijd, en die meten we.
+- **5d. Contextual retrieval en reranken.** Een contextzin per chunk (alleen in de index, nooit citeerbaar, D5) en een
+  reranker over de top 20. De contextzin kost modeltokens bij het uploaden (het document in de cache, per chunk een korte
+  vraag), op naam van wie uploadt. Elk apart gemeten.
 
 ## 5e. Delen in een werkgebied (K3)
 
-Een document krijgt naast `gebruiker` de scope `werkgebied` (D1): een gebruiker met toegang tot het werkgebied koppelt
-het, iedereen in dat werkgebied ziet het en Lex leest het in een gesprek binnen dat werkgebied. Wat er verandert:
+Een document krijgt naast `gebruiker` de scope `werkgebied` (D1): een gebruiker koppelt het aan een werkgebied, en Lex
+leest het in een gesprek binnen dat werkgebied.
 
-- de api: `documenten.scope` en `werkgebied_id`, de rechten per scope, en de audit per werkgebied;
-- graph-qa: de bijlagen van een beurt komen ook uit het werkgebied van het gesprek;
+**Let op: een werkgebied heeft geen ledenlijst.** Werkgebieden zijn gedeeld; elke gebruiker van Lex ziet en opent elk
+werkgebied (`werkgebied_store.lijst`, wie wat deed staat in de audit). "Iedereen in dat werkgebied" (D1) is nu dus
+**iedere gebruiker**. Dat maakt een gedeeld document in de praktijk een document voor het hele platform, met de
+privacyvraag van K1 en D8 erbij. Zie F5.
+
+Wat er verandert:
+
+- de api: `documenten.scope` en `werkgebied_id` (de kolommen staan in D5 al), de rechten per scope (lezen; koppelen en
+  ontkoppelen; verwijderen door wie uploadde en door de beheerder), en de audit met het werkgebied;
+- graph-qa: de bijlagen van een beurt komen ook uit het werkgebied van het gesprek (`werkgebied_context`), met dezelfde
+  drie tools; `dispatch` en de api weigeren een document buiten gebruiker of werkgebied;
 - de werkplek: een tab *Documenten* bij het werkgebied, en bij het uploaden de keuze privé of het werkgebied;
-- verwijderen en opschonen (D8.2) gelden voor iedereen die het document las.
+- de bewaartermijn (D8): 90 dagen na het laatste gebruik door wie dan ook in het werkgebied;
+- verwijderen en opschonen (D8.2) gelden voor de gesprekken van iedereen die het document las; de opschoonlus van 4a werkt
+  al per document, niet per gebruiker;
+- de beheerder ziet ook hier alleen metadata (K9).
 
-**Het rapport (ADR-009).** K3 liet open of een gedeeld document citeerbaar is in het werkgebiedrapport. Zie de keuzes.
+**Het rapport (ADR-009).** K3 liet open of een gedeeld document citeerbaar is in het werkgebiedrapport. Zie F3.
+
+## 5f. De kennisbank (spoor E)
+
+Spoor E wordt de scope `platform` van ADR-019 (D1: "Spoor E bouwt daarmee niet zijn eigen pijplijn"). Wat van spoor E
+overblijft en wat vervalt, is F4. Wat er in elk geval bij komt ten opzichte van 5e: de beheerder uploadt, iedereen leest;
+een versie en datum per document, intrekken in plaats van wissen (spoor E D8); geen bewaartermijn van 90 dagen; het
+origineel naar Azure Blob Storage (K5: Postgres "tot de kennisbank"). Een kennisbank van ±100 documenten maakt
+embeddings waarschijnlijker nodig dan bij één tot tien eigen documenten; 5a met een kennisbankachtig document weegt
+daarom mee.
 
 ## Keuzes
 
-Voorstel bij elke keuze; besluit door de gebruiker.
+Bij elke keuze het voorstel en het alternatief met zijn gevolg; besluit door de gebruiker.
 
-| # | Keuze | Voorstel |
-|---|---|---|
-| F1 | Beginnen met 5a (meten) of meteen met 5e (delen)? | 5a eerst: het is klein en bepaalt of 5b–5d nodig zijn. 5e kan daarna, of parallel in een eigen sessie. |
-| F2 | Embeddingmodel: zelf gehost (`multilingual-e5-large-instruct` of `bge-m3`, ADR-019 D3) of Azure `text-embedding-3-small` (spoor E D2, aug 2026)? | Pas kiezen na 5a. De ADR is later en strenger (geen nieuwe verwerker voor privédocumenten); spoor E ging uit van beleidsstukken zonder persoonsgegevens. Eén model voor beide corpora. |
-| F3 | Is een gedeeld document citeerbaar in het werkgebiedrapport? | Ja, als eigen bijlage *Eigen documenten* met de vindplaats en de versie, nooit tussen de wettekst. |
-| F4 | Kennisbank (5f) bouwen op het documentdomein, en spoor E daarmee vervangen? | Ja: spoor E wordt de scope `platform` van ADR-019; het datamodel van spoor E (eigen tabellen) vervalt. |
+### F1. Welke stap eerst?
+
+- **Voorstel: 5a (meten).** Klein (een set, een script, een nulmeting; geen infra, geen tokens behalve de lichte
+  Lex-controle) en het bepaalt of 5b–5d nodig zijn. 5e kan erna, of tegelijk in een eigen sessie: het raakt andere code.
+- **Alternatief: 5e (delen) eerst.** Gevolg: zichtbaar voor de gebruiker, maar het vraagt eerst een besluit over F3 en
+  F5, en het zoeken blijft ongemeten. Wordt delen de hoofdzaak, dan is dit de logische volgorde.
+- **Alternatief: 5b (OF-terugval) meteen.** Gevolg: een kleine wijziging die waarschijnlijk helpt, maar zonder nulmeting
+  weten we niet hoeveel, en de ADR vraagt een meting vóór elke zoekstap.
+
+### F2. Het embeddingmodel (pas nodig bij 5c)
+
+ADR-019 D3 (dec 2026) kiest **zelf gehost** (`multilingual-e5-large-instruct` of `bge-m3`, MIT, een interne container app),
+zodat er geen verwerker bijkomt. Spoor E D2 (aug 2026) koos Azure **`text-embedding-3-small`**, voor beleidsstukken zonder
+persoonsgegevens. Die twee spreken elkaar tegen zodra beide corpora in één tabel staan.
+
+- **Voorstel: zelf gehost, `bge-m3`**, één model voor alle scopes. Gevolg: geen nieuwe verwerker voor privédocumenten
+  (D3, ADR-007), de tekst verlaat de omgeving niet, één index. Kosten: een container app van ±2 GB model, op CPU
+  (indexeren van een document van 78 pagina's duurt naar schatting minuten in de achtergrond; een zoekvraag rond 0,1–0,5 s,
+  te meten), een koude start als hij op nul schaalt, en een image om te onderhouden (Trivy-poort). `bge-m3` boven `e5`:
+  langere invoer (8k tokens) en het best op de juridische set LegalQA-NL (MTEB-NL, bijlage A §4), met de licentie nog
+  te verifiëren; de meting van 5c beslist definitief.
+- **Alternatief: Azure `text-embedding-3-small`** (met `dimensions: 1024`, zodat de kolom gelijk blijft). Gevolg: geen
+  container, weinig kosten, snel; de kwaliteit in het Nederlands is niet gemeten (niet in MTEB-NL, bijlage A §4), dus
+  5c moet haar zelf meten; en de documenttekst gaat naar een tweede Azure-dienst. Of dat onder het
+  ADR-007-besluit valt (dezelfde verwerker als het LLM-pad of een nieuwe verwerking), is een vraag voor de eigenaar en de
+  FG, en zolang dat open is alleen voor scope `platform` (spoor E: geen persoonsgegevens). Dat betekent twee modellen en
+  twee indexen zodra privédocumenten ook embeddings krijgen.
+- **Alternatief: geen embeddings.** Als 5a en 5b laten zien dat fulltext met herhaald zoeken door het model genoeg vindt,
+  vervalt 5c–5d; ADR-019 fase 5 houdt dan alleen het delen.
+
+### F3. Is een gedeeld document citeerbaar in het werkgebiedrapport (ADR-009)?
+
+- **Voorstel: ja, als eigen bijlage *Eigen documenten*** met per citaat de vindplaats (`doc:<id>:p<n>`), de bestandsnaam,
+  de `sha256` en de datum van upload; nooit tussen de wettekst (D4). Gevolg: het rapport is volledig over waarop de
+  analyse rust; wie het rapport leest, ziet tekst uit het document, ook buiten Lex. Na verwijderen toont het rapport de
+  grafsteen ("bron verwijderd op …"), zoals het antwoord (K8).
+- **Alternatief: alleen een verwijzing** (titel, vindplaats, hash), zonder de geciteerde tekst. Gevolg: het rapport
+  draagt geen documentinhoud naar buiten, maar een lezer kan het citaat niet controleren zonder Lex.
+- **Alternatief: niet in het rapport.** Gevolg: het eenvoudigst, maar het rapport zwijgt over een bron die de analyse
+  mede droeg.
+
+### F4. De kennisbank (5f): wat blijft er van spoor E over?
+
+ADR-019 D1 zegt al dat spoor E de scope `platform` wordt en dat zijn besluiten D1–D8 blijven. Een paar daarvan botsen
+met het documentdomein.
+
+- **Voorstel: spoor E herschrijven op ADR-019.** Blijft: de beheerder uploadt, iedereen leest (E-D6); de normhiërarchie
+  en een eigen groep in de bronnenlijst; versie, datum, `geldig_tot` en intrekken in plaats van wissen (E-D8), als
+  kolommen op `documenten`. Vervalt: de eigen tabellen `kennis_*`, de `KennisPort` en de drie eigen tools (de tools van
+  D3 krijgen de scope), `vector(1536)` (het model volgt F2), en de koppeling aan de specialisten `duiding`/`algemeen`
+  (die bestaan sinds ADR-016 niet meer). Gevolg: één pijplijn, één grounding, één opschoonpad; PLAN.md spoor E wordt een
+  korte verwijzing naar dit plan.
+- **Alternatief: spoor E laten staan als eigen ontwerp.** Gevolg: twee pijplijnen voor bijna hetzelfde werk, en D1 van
+  ADR-019 moet terug.
+
+### F5. Wie ziet een document dat in een werkgebied is gedeeld?
+
+Nieuw t.o.v. de eerste versie van dit plan: een werkgebied heeft geen ledenlijst (5e).
+
+- **Voorstel: iedere gebruiker, zoals bij de rest van het werkgebied**, met bij het delen een eigen melding ("iedere
+  gebruiker van Lex kan dit document lezen") naast die van D8. Gevolg: klein te bouwen en eerlijk over wat delen is;
+  maar een gedeeld document is dan in de praktijk een platformdocument, geüpload door een analist in plaats van de
+  beheerder.
+- **Alternatief: eerst leden per werkgebied.** Gevolg: delen betekent echt "met dit team"; maar het is een nieuw
+  rechtenmodel voor álle werkgebieden (annotaties, begrippen, bronselecties), dus een eigen spoor vóór 5e.
+- **Alternatief: geen scope `werkgebied`**, alleen privé en (5f) platform. Gevolg: K3 vervalt; een jurist die een stuk wil
+  delen, vraagt de beheerder het in de kennisbank te zetten.
