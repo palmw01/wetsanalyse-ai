@@ -143,7 +143,15 @@ Eén domein `documenten` met een veld `scope`:
 | `werkgebied` | wie het uploadde deelt het in een werkgebied | iedere gebruiker: een werkgebied heeft geen ledenlijst (F5, 3 dec 2026) | dit ADR, fase 5, 5e (K3) |
 | `platform` | de beheerder | iedereen | spoor E (kennisbank) |
 
-Spoor E bouwt daarmee niet zijn eigen pijplijn, maar zet de scope `platform` aan. Zijn besluiten D1–D8 blijven gelden.
+Spoor E bouwt daarmee niet zijn eigen pijplijn, maar zet de scope `platform` aan. Besluit F4 (3 dec 2026, plan fase 5
+§5f) herschreef spoor E hierop. Van spoor E blijven:
+
+- E-D6: de beheerder uploadt, iedereen leest;
+- de normhiërarchie, en een eigen groep in de bronnenlijst;
+- E-D8: versie, datum, `geldig_tot` en intrekken in plaats van wissen, als kolommen op `documenten`.
+
+De eigen tabellen `kennis_*`, de `KennisPort` met drie eigen tools, `vector(1536)` en de koppeling aan `duiding` en
+`algemeen` vervallen.
 
 ### D2. Wij extraheren, en het model leest onze tekst
 
@@ -705,6 +713,20 @@ de 5a-controle ([meting](metingen/documenten-zoeken-2026-12-03-lex-zoekt-eerst/R
 22% minder tokens. **5c (embeddings) is daarmee nu niet nodig**: de parafrases die de fulltext mist, vond Lex door met
 eigen woorden te zoeken. Het blijft een optie voor de kennisbank (5f).
 
+**Fase 5, 5f – de kennisbank (3 dec 2026).** Uitgewerkt in [`plan-documenten-fase5.md`](plan-documenten-fase5.md) §5f,
+volgens besluit F4: één pijplijn met de scope `platform`, zonder embeddings.
+
+- **api** (#2073): de beheerder uploadt met versie, datum en soort (`/v1/admin/kennisbank`), iedereen leest
+  (`GET /v1/kennisbank` en de gewone routes). Een nieuwe versie trekt de vorige in zodra ze klaar is. Intrekken bewaart de
+  inhoud. Er is geen bewaartermijn, wel een eigen limiet. Zoeken met `kennisbank=true` vindt alleen wat geldt.
+- **graph-qa** (#2074): `lijst_documenten` en `zoek_in_document` krijgen de scope `kennisbank`, en lezen kan zonder
+  koppeling. Elk resultaat noemt versie en geldigheid, met een eigen omhulsel. De context noemt alleen de omvang.
+- **frontend** (#2075): *Beheer › Kennisbank*, *Kennisbank* voor iedereen, en de groep *Beleid en handleidingen* in de
+  bronnenlijst.
+- **K5**: het origineel blijft voorlopig in Postgres. De keuze voor Blob Storage ligt bij de gebruiker (plan §5f, *De opslag
+  van het origineel*).
+- **Open**: de lichte meting van Lex op acceptatie na de uitrol, en citaten uit de kennisbank in het rapport.
+
 ## Waarom niet anders
 
 - **Het PDF-block met API-citations als hoofdpad.** Het is de eenvoudigste bouw, maar wij weten dan niet welke tekst het
@@ -755,8 +777,8 @@ Besloten door de gebruiker op 1 dec 2026: bij elke keuze het voorstel.
 
 - `packages/bronmodel` raakt api en graph-qa: brontype `document`, de `doc:`-vorm, en nieuwe jci-vectoren in
   `frontend/lib/jci-vectoren.json`.
-- Spoor E (kennisbank) bouwt op dit domein in plaats van een eigen pijplijn. `PLAN.md` krijgt daarvoor een regel als dit
-  ADR aanvaard is.
+- Spoor E (kennisbank) bouwt op dit domein in plaats van een eigen pijplijn (F4, 3 dec 2026). `PLAN.md` spoor E verwijst
+  naar plan fase 5 §5f.
 - `geen-omgevingsgegevens.yml` blijft gelden. Testdocumenten in de repo zijn zelfgemaakt en bevatten geen echte
   gegevens.
 - De scheiding van de methodes (plan-methodes-scheiden) blijft heel: documenten zijn een bron voor het gesprek, geen
