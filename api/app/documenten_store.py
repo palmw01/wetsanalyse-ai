@@ -893,11 +893,13 @@ _ZOEK_SQL = (
 _ZOEK_VOLGORDE = "ORDER BY score DESC, c.document_id, c.pagina, c.start LIMIT :limiet"
 #: De OF-terugval: dezelfde termen met `|` (gestemd, zonder stopwoorden: anders vindt "de" elke chunk), en per chunk
 #: hoeveel van de termen erin staan (`dekking`). Een frase blijft een frase; een uitsluiting blijft buiten.
-_OF_SQL = (
+_OF_KOLOMMEN = (
     "SELECT c.document_id, d.titel, d.eenheid, c.pagina, c.start, c.eind, c.kop, "
     "ts_rank_cd(c.tsv, z.q) AS score, substr(p.tekst, c.start + 1, c.eind - c.start) AS tekst, "
     "(SELECT count(*) FROM unnest(z.termen) t WHERE t = ANY(tsvector_to_array(c.tsv))) AS dekking "
-    + _ZOEK_BRON
+)
+_OF_SQL = (
+    _OF_KOLOMMEN + _ZOEK_BRON
     + "CROSS JOIN (SELECT replace(websearch_to_tsquery('dutch', :positief)::text, ' & ', ' | ')::tsquery AS q, "
     "tsvector_to_array(to_tsvector('dutch', :kaal)) AS termen) z "
     "WHERE d.status = 'klaar' AND c.tsv @@ z.q "
