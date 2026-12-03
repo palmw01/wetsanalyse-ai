@@ -5,8 +5,9 @@
 
 Meet `documenten_store.zoek` zonder Lex en zonder model: elke vraag uit `documenten_zoeken.json` in twee vormen (de
 vraag van de jurist en de zoekwoorden van het model), met recall@5, recall@10 en MRR per soort. De documenten komen
-als tekst per pagina rechtstreeks in de store (`_leg_vast`, zoals na de extractie van een PDF); een extern document
-met `pad` gaat door de echte upload en extractie.
+als tekst per pagina rechtstreeks in de store (`_leg_vast`, zoals na de extractie van een PDF); een openbaar document
+met `bron` en `sha256` haalt het script op (of uit `--cache`), toetst de hash en stuurt het door de echte upload en
+extractie. `--zonder-extern` laat die documenten en hun vragen weg (de tests: geen netwerk).
 
 Zonder `--dsn` draait het op SQLite: dan telt `_zoek_python` de termen, en dat is niet wat acceptatie doet. Een meting
 voor het meetlogboek draait dus altijd op Postgres, in een eigen schema dat na afloop weer weg is.
@@ -15,10 +16,12 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import os
 import re
 import sys
+import urllib.request
 import uuid
 from pathlib import Path
 from typing import Any
@@ -34,6 +37,8 @@ LIMIET = 10
 EIGENAAR = "meting-documenten-zoeken"
 #: Een afbreekstreepje aan het regeleinde, zoals PDFium het in de tekstlaag zet (meting 4d).
 AFBREEKTEKEN = "\ufffe"
+CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "wetsanalyse-meting"
+_SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
 
 def laad_set(pad: Path = SET) -> dict[str, Any]:
@@ -52,8 +57,11 @@ def vormfouten(s: dict[str, Any]) -> list[str]:
     ids = [v.get("id") for v in s.get("vragen") or []]
     fouten += [f"dubbel id {i}" for i in sorted({i for i in ids if ids.count(i) > 1})]
     for sleutel, doc in docs.items():
-        if not doc.get("titel") or not (doc.get("paginas") or doc.get("pad")):
-            fouten.append(f"{sleutel}: titel en paginas (of pad) zijn verplicht")
+        if not doc.get("titel") or not (doc.get("paginas") or doc.get("bron")):
+            fouten.append(f"{sleutel}: titel en paginas (of bron) zijn verplicht")
+        elif doc.get("bron") and (not str(doc["bron"]).startswith("https://")
+                                  or not _SHA256.match(str(doc.get("sha256") or ""))):
+            fouten.append(f"{sleutel}: een bron is een https-adres met een sha256")
     for v in s.get("vragen") or []:
         vid = v.get("id")
         if v.get("soort") not in soorten:
@@ -72,14 +80,54 @@ def vormfouten(s: dict[str, Any]) -> list[str]:
             fouten.append(f"{vid}: geen verwachting")
         paginas = doc.get("paginas")
         for w in v.get("verwacht") or []:
-            if paginas is None:
-                continue  # een extern document: de tekst kennen we pas na de extractie
             nr = w.get("pagina")
+            if paginas is None:  # een extern document: de tekst kennen we pas na de extractie (`tekstfouten`)
+                if not isinstance(nr, int) or nr < 1 or not w.get("tekst"):
+                    fouten.append(f"{vid}: pagina en tekst zijn verplicht")
+                continue
             if not isinstance(nr, int) or not 1 <= nr <= len(paginas):
                 fouten.append(f"{vid}: pagina {nr!r} bestaat niet")
             elif _norm(w.get("tekst") or "") not in _norm(paginas[nr - 1]) or not w.get("tekst"):
                 fouten.append(f"{vid}: de verwachte tekst staat niet op p. {nr}")
     return fouten
+
+
+def tekstfouten(s: dict[str, Any], sleutel: str, paginas: list[str]) -> list[str]:
+    """Na de extractie van een extern document: staat elke verwachte tekst letterlijk op zijn pagina?"""
+    fouten = []
+    for v in s["vragen"]:
+        if v.get("document") != sleutel:
+            continue
+        for w in v["verwacht"]:
+            nr = w["pagina"]
+            if nr > len(paginas) or _norm(w["tekst"]) not in _norm(paginas[nr - 1]):
+                fouten.append(f"{v['id']}: de verwachte tekst staat niet op p. {nr} van het opgehaalde document")
+    return fouten
+
+
+def zonder_extern(s: dict[str, Any]) -> dict[str, Any]:
+    """De set zonder de documenten die opgehaald moeten worden, en zonder hun vragen."""
+    extern = {k for k, d in s["documenten"].items() if d.get("bron")}
+    return {**s, "documenten": {k: d for k, d in s["documenten"].items() if k not in extern},
+            "vragen": [v for v in s["vragen"] if v.get("document") not in extern]}
+
+
+def haal(doc: dict[str, Any], cache: Path = CACHE) -> bytes:
+    """Het openbare document uit de cache of van zijn bron, alleen als de sha256 klopt."""
+    pad = cache / f"{doc['sha256']}.pdf"
+    if pad.exists():
+        inhoud = pad.read_bytes()
+    else:
+        if not str(doc["bron"]).startswith("https://"):
+            raise RuntimeError(f"{doc['bron']}: alleen https")
+        verzoek = urllib.request.Request(doc["bron"], headers={"User-Agent": "wetsanalyse-meting"})
+        with urllib.request.urlopen(verzoek, timeout=120) as antwoord:  # noqa: S310 – https, hierboven getoetst
+            inhoud = antwoord.read()
+    if hashlib.sha256(inhoud).hexdigest() != doc["sha256"]:
+        raise RuntimeError(f"{doc['bron']}: de sha256 klopt niet (is het document gewijzigd?)")
+    cache.mkdir(parents=True, exist_ok=True)
+    pad.write_bytes(inhoud)
+    return inhoud
 
 
 def raakt(treffer: dict[str, Any], document_id: str, verwacht: list[dict[str, Any]]) -> bool:
@@ -140,11 +188,21 @@ def rapport(s: dict[str, Any], uitslagen: list[dict[str, Any]], motor: str) -> s
     return "\n".join(regels)
 
 
-async def _laad_document(sleutel: str, doc: dict[str, Any], basis: Path) -> str:
+async def _paginateksten(document_id: str) -> list[str]:
+    uit: list[str] = []
+    while True:
+        deel = await store.paginas(document_id, EIGENAAR, len(uit) + 1, None)
+        uit += [p["tekst"] for p in deel["paginas"]]
+        if not deel["paginas"] or len(uit) >= deel["document"]["paginas"]:
+            return uit
+
+
+async def _laad_document(s: dict[str, Any], sleutel: str, cache: Path) -> str:
     """Zet een document klaar bij de meeteigenaar en geef zijn id."""
-    if doc.get("pad"):
-        inhoud = (basis / doc["pad"]).read_bytes()
-        rij, _ = await store.ontvang(EIGENAAR, Path(doc["pad"]).name, "application/pdf", inhoud, doc["titel"])
+    doc = s["documenten"][sleutel]
+    if doc.get("bron"):
+        inhoud = await asyncio.to_thread(haal, doc, cache)
+        rij, _ = await store.ontvang(EIGENAAR, f"{sleutel}.pdf", "application/pdf", inhoud, doc["titel"])
         await store.verwerk(rij["id"])
     else:
         paginas = doc["paginas"]
@@ -156,12 +214,16 @@ async def _laad_document(sleutel: str, doc: dict[str, Any], basis: Path) -> str:
     status = (await store.lees(rij["id"], EIGENAAR))["status"]
     if status != "klaar":
         raise RuntimeError(f"{sleutel}: status {status}")
+    if doc.get("bron"):
+        fouten = tekstfouten(s, sleutel, await _paginateksten(rij["id"]))
+        if fouten:
+            raise RuntimeError("\n".join(fouten))
     return rij["id"]
 
 
-async def meet(s: dict[str, Any], basis: Path = SET.parent) -> list[dict[str, Any]]:
+async def meet(s: dict[str, Any], cache: Path = CACHE) -> list[dict[str, Any]]:
     """Laad de documenten en zoek elke vraag in beide vormen over alle documenten van de meeteigenaar."""
-    ids = {k: await _laad_document(k, d, basis) for k, d in s["documenten"].items()}
+    ids = {k: await _laad_document(s, k, cache) for k in s["documenten"]}
     uitslagen = []
     for v in s["vragen"]:
         for vorm in VORMEN:
@@ -175,7 +237,7 @@ async def meet(s: dict[str, Any], basis: Path = SET.parent) -> list[dict[str, An
     return uitslagen
 
 
-async def _op_postgres(dsn: str, s: dict[str, Any], basis: Path) -> list[dict[str, Any]]:
+async def _op_postgres(dsn: str, s: dict[str, Any], cache: Path) -> list[dict[str, Any]]:
     from sqlalchemy import text
     from sqlalchemy.ext.asyncio import create_async_engine
 
@@ -187,7 +249,7 @@ async def _op_postgres(dsn: str, s: dict[str, Any], basis: Path) -> list[dict[st
     try:
         await db.create_all()
         await db.reconcile_schema()
-        return await meet(s, basis)
+        return await meet(s, cache)
     finally:
         await db.dispose_engine()
         async with beheer.begin() as conn:
@@ -195,11 +257,11 @@ async def _op_postgres(dsn: str, s: dict[str, Any], basis: Path) -> list[dict[st
         await beheer.dispose()
 
 
-async def _op_sqlite(s: dict[str, Any], basis: Path) -> list[dict[str, Any]]:
+async def _op_sqlite(s: dict[str, Any], cache: Path) -> list[dict[str, Any]]:
     db.init_engine("sqlite+aiosqlite://")
     try:
         await db.create_all()
-        return await meet(s, basis)
+        return await meet(s, cache)
     finally:
         await db.dispose_engine()
 
@@ -209,14 +271,21 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--dsn", default=os.environ.get("ANNOTATIE_TEST_DSN", ""), help="Postgres; leeg = SQLite")
     p.add_argument("--set", type=Path, default=SET)
     p.add_argument("--uit", type=Path, help="map voor uitslagen.json en rapport.md")
+    p.add_argument("--cache", type=Path, default=CACHE, help="map voor de opgehaalde openbare documenten")
+    p.add_argument("--zonder-extern", action="store_true", help="zonder de openbare documenten (geen netwerk)")
     a = p.parse_args(argv)
     s = laad_set(a.set)
     fouten = vormfouten(s)
     if fouten:
         print("\n".join(fouten), file=sys.stderr)
         return 2
-    basis = a.set.parent
-    uitslagen = asyncio.run(_op_postgres(a.dsn, s, basis) if a.dsn else _op_sqlite(s, basis))
+    if a.zonder_extern:
+        s = zonder_extern(s)
+    try:
+        uitslagen = asyncio.run(_op_postgres(a.dsn, s, a.cache) if a.dsn else _op_sqlite(s, a.cache))
+    except RuntimeError as fout:
+        print(str(fout), file=sys.stderr)
+        return 2
     md = rapport(s, uitslagen, "postgres" if a.dsn else "sqlite")
     if a.uit:
         a.uit.mkdir(parents=True, exist_ok=True)

@@ -1,5 +1,5 @@
 {
-  "toelichting": "De retrieval-eval van ADR-019 fase 5a (docs/architectuur/plan-documenten-fase5.md). Alle documenten zijn zelfgemaakt en fictief: de namen, bedragen, percentages en data bestaan niet. Per vraag twee vormen: `vraag` zoals de jurist hem stelt en `zoekwoorden` zoals het model zoek_in_document aanroept. Een vraag raakt als een treffer op een verwachte pagina staat en de verwachte tekst bevat. Soort `geen_antwoord` heeft geen verwachting en telt niet in recall. Meten: api/scripts/meet_documenten_zoeken.py.",
+  "toelichting": "De retrieval-eval van ADR-019 fase 5a (docs/architectuur/plan-documenten-fase5.md). De eerste drie documenten zijn zelfgemaakt en fictief: de namen, bedragen, percentages en data bestaan niet. De laatste twee zijn openbare brochures van de Belastingdienst (ON 957 en de Toelichting aangifte C 2023): de set noemt alleen hun bron en sha256, en de meting haalt ze op (niet met --zonder-extern). Per vraag twee vormen: `vraag` zoals de jurist hem stelt en `zoekwoorden` zoals het model zoek_in_document aanroept. Een vraag raakt als een treffer op een verwachte pagina staat en de verwachte tekst bevat. Soort `geen_antwoord` heeft geen verwachting en telt niet in recall. Meten: api/scripts/meet_documenten_zoeken.py.",
   "soorten": ["letterlijk", "parafrase", "samenstelling", "nummer", "tabelwaarde", "geen_antwoord"],
   "documenten": {
     "werkinstructie": {
@@ -26,6 +26,16 @@
         "9.3 Welke belastingen\nKwijtschelding is mogelijk voor de inkomstenbelasting, de omzetbelasting en de loonheffingen. Voor de motorrijtuigenbelasting geldt een aparte regeling die deze memo niet behandelt.\n\n9.4 Beslistermijn\nDe ontvanger beslist binnen zes maanden na ontvangst van een volledig verzoek. Tegen de beslissing staat beroep open bij de directeur, binnen zes weken na de dagtekening.",
         "9.5 Verwijzingen\nDe memo steunt op artikel 26 van de Invorderingswet 1990 en op de Leidraad Invordering 2008. Waar de memo afwijkt van de Leidraad, gaat de Leidraad voor.\n\n9.6 Contact\nVragen over deze memo gaan naar de afdeling Beleid. De memo wordt elk jaar in januari herzien."
       ]
+    },
+    "on957": {
+      "titel": "Als uw onderneming de belasting niet kan betalen (ON 957, Belastingdienst, 2014)",
+      "bron": "https://download.belastingdienst.nl/belastingdienst/docs/als_uw_onderneming_de_belasting_niet_kan_betalen_on9571z12fd.pdf",
+      "sha256": "65d54d9f88c782434b4bf7af52189ac7754ec294d90feaffb8187ad4829747a5"
+    },
+    "toelc2023": {
+      "titel": "Toelichting aangifte C 2023 (Belastingdienst)",
+      "bron": "https://download.belastingdienst.nl/belastingdienst/docs/toelichting_c_biljet_2023_ib3161t31fd.pdf",
+      "sha256": "82c00bd880fdd9b388b6fcb6b6266e39f0e97d201e956238c2c238ea37d7613f"
     }
   },
   "vragen": [
@@ -124,6 +134,54 @@
     {"id": "Z24", "soort": "geen_antwoord", "document": null,
      "vraag": "Hoe vraag ik een teruggaaf van btw aan in het buitenland?",
      "zoekwoorden": "teruggaaf btw buitenland",
+     "verwacht": []},
+    {"id": "P01", "soort": "letterlijk", "document": "on957",
+     "vraag": "Wanneer krijgt een onderneming geen kwijtschelding omdat het aan haarzelf ligt?",
+     "zoekwoorden": "opzet grove schuld kwijtschelding",
+     "verwacht": [{"pagina": 2, "tekst": "door opzet of grove schuld niet kunt betalen"}]},
+    {"id": "P02", "soort": "parafrase", "document": "on957",
+     "vraag": "Hoe lang duurt het voordat de Belastingdienst op een verzoek om kwijtschelding beslist?",
+     "zoekwoorden": "beslistermijn verzoek kwijtschelding",
+     "verwacht": [{"pagina": 3, "tekst": "binnen zes maanden na ontvangst van uw verzoek"}]},
+    {"id": "P03", "soort": "samenstelling", "document": "on957",
+     "vraag": "Waarom geeft de Belastingdienst ondernemers maar zelden kwijtschelding?",
+     "zoekwoorden": "concurrentie bevoordelen ondernemers kwijtschelding",
+     "verwacht": [{"pagina": 2, "tekst": "wat leidt tot concurrentievervalsing"}]},
+    {"id": "P04", "soort": "nummer", "document": "on957",
+     "vraag": "Wat is het nummer van de BelastingTelefoon?",
+     "zoekwoorden": "BelastingTelefoon 0800",
+     "verwacht": [{"pagina": 3, "tekst": "0800 - 0543"}]},
+    {"id": "P05", "soort": "parafrase", "document": "on957",
+     "vraag": "Hoeveel moet de Belastingdienst bij een saneringsakkoord minstens krijgen vergeleken met de andere schuldeisers?",
+     "zoekwoorden": "saneringsakkoord aandeel Belastingdienst andere schuldeisers",
+     "verwacht": [{"pagina": 3, "tekst": "ten minste het dubbele percentage ontvangen"}]},
+    {"id": "P06", "soort": "tabelwaarde", "document": "toelc2023",
+     "vraag": "Hoe hoog is het heffingsvrij vermogen in 2023?",
+     "zoekwoorden": "heffingsvrij vermogen bedrag",
+     "verwacht": [{"pagina": 28, "tekst": "Het heffingsvrij vermogen is € 57.000"}, {"pagina": 29, "tekst": "heffingsvrij vermogen van € 57.000"}]},
+    {"id": "P07", "soort": "nummer", "document": "toelc2023",
+     "vraag": "Wat vul ik in bij vraag 1a?",
+     "zoekwoorden": "vraag 1a",
+     "verwacht": [{"pagina": 8, "tekst": "Vul de landcode in van het land waar u woonde"}]},
+    {"id": "P08", "soort": "tabelwaarde", "document": "toelc2023",
+     "vraag": "Wat is de maximale reisaftrek voor het openbaar vervoer in 2023?",
+     "zoekwoorden": "maximum reisaftrek openbaar vervoer",
+     "verwacht": [{"pagina": 14, "tekst": "Tel op (maximaal € 2.354)"}, {"pagina": 15, "tekst": "met een maximum van € 2.354"}]},
+    {"id": "P09", "soort": "parafrase", "document": "toelc2023",
+     "vraag": "Mag ik de kosten van een verhuizing voor mijn werk aftrekken?",
+     "zoekwoorden": "verhuizing zakelijk aftrekken",
+     "verwacht": [{"pagina": 18, "tekst": "U mag verhuiskosten aftrekken als u verhuisde om zakelijke"}]},
+    {"id": "P10", "soort": "letterlijk", "document": "toelc2023",
+     "vraag": "Welke landcode vul ik in als mijn land niet in de lijst staat?",
+     "zoekwoorden": "landcode niet in de lijst",
+     "verwacht": [{"pagina": 8, "tekst": "Vermeld dan als landcode XXX"}, {"pagina": 11, "tekst": "Vermeld dan als landcode XXX"}, {"pagina": 37, "tekst": "vermeld dan als landcode XXX"}, {"pagina": 43, "tekst": "Vermeld dan als landcode XXX"}]},
+    {"id": "P11", "soort": "samenstelling", "document": "toelc2023",
+     "vraag": "Tot welk inkomen mag ik de specifieke zorgkosten verhogen?",
+     "zoekwoorden": "verhoging zorgkosten inkomen",
+     "verwacht": [{"pagina": 50, "tekst": "mag uw drempelinkomen niet hoger zijn dan € 38.703"}, {"pagina": 48, "tekst": "niet hoger dan €38.703"}]},
+    {"id": "P12", "soort": "geen_antwoord", "document": null,
+     "vraag": "Hoeveel hondenbelasting betaal ik voor twee honden?",
+     "zoekwoorden": "hondenbelasting honden",
      "verwacht": []}
   ]
 }

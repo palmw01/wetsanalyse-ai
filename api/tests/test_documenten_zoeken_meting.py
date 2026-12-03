@@ -4,6 +4,7 @@ tot eind op SQLite en, met `ANNOTATIE_TEST_DSN`, op Postgres."""
 from __future__ import annotations
 
 import copy
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -72,11 +73,98 @@ def test_rapport_noemt_de_missers_en_wat_er_bij_geen_antwoord_terugkwam():
     assert "recall@5 100%" in md and "recall@5 0%" in md
 
 
+def test_een_openbaar_document_noemt_bron_en_sha256():
+    s = copy.deepcopy(meting.laad_set())
+    extern = [k for k, d in s["documenten"].items() if d.get("bron")]
+    assert extern, "de set heeft openbare documenten"
+    s["documenten"][extern[0]]["sha256"] = "kort"
+    v = next(x for x in s["vragen"] if x["document"] == extern[1])
+    v["verwacht"][0]["tekst"] = ""
+    fouten = "\n".join(meting.vormfouten(s))
+    assert f"{extern[0]}: een bron is een https-adres met een sha256" in fouten
+    assert f"{v['id']}: pagina en tekst zijn verplicht" in fouten
+    zonder = meting.zonder_extern(s)
+    assert not set(extern) & set(zonder["documenten"])
+    assert all(x["document"] not in extern for x in zonder["vragen"])
+
+
+def test_tekstfouten_na_de_extractie():
+    s = {"vragen": [{"id": "E1", "document": "d", "verwacht": [{"pagina": 1, "tekst": "staat er"},
+                                                                 {"pagina": 3, "tekst": "x"}]},
+                    {"id": "E2", "document": "ander", "verwacht": [{"pagina": 1, "tekst": "y"}]}]}
+    assert meting.tekstfouten(s, "d", ["dit staat\ner", "twee"]) == [
+        "E1: de verwachte tekst staat niet op p. 3 van het opgehaalde document"]
+
+
+def _pdf(tekst_per_pagina: list[str]) -> bytes:
+    import io
+
+    from reportlab.pdfgen import canvas
+
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf)
+    for tekst in tekst_per_pagina:
+        c.drawString(72, 720, tekst)
+        c.showPage()
+    c.save()
+    return buf.getvalue()
+
+
+def test_haal_toetst_de_sha256_en_bewaart_in_de_cache(tmp_path):
+    inhoud = _pdf(["een"])
+    doc = {"bron": "https://voorbeeld.invalid/a.pdf", "sha256": hashlib.sha256(inhoud).hexdigest()}
+    (tmp_path / f"{doc['sha256']}.pdf").write_bytes(inhoud)
+    assert meting.haal(doc, tmp_path) == inhoud
+    (tmp_path / f"{doc['sha256']}.pdf").write_bytes(b"anders")
+    try:
+        meting.haal(doc, tmp_path)
+    except RuntimeError as fout:
+        assert "sha256 klopt niet" in str(fout)
+    else:
+        raise AssertionError("een andere inhoud is een fout")
+    try:
+        meting.haal({"bron": "http://voorbeeld.invalid/b.pdf", "sha256": "0" * 64}, tmp_path / "leeg")
+    except RuntimeError as fout:
+        assert "alleen https" in str(fout)
+    else:
+        raise AssertionError("alleen https")
+
+
+def _externe_set(tmp_path, tekst_p2: str) -> Path:
+    inhoud = _pdf(["Brochure over uitstel", "De termijn is zes maanden na ontvangst"])
+    sha = hashlib.sha256(inhoud).hexdigest()
+    (tmp_path / "cache").mkdir()
+    (tmp_path / "cache" / f"{sha}.pdf").write_bytes(inhoud)
+    s = {"soorten": ["letterlijk", "geen_antwoord"],
+         "documenten": {"brochure": {"titel": "Brochure", "bron": "https://voorbeeld.invalid/b.pdf", "sha256": sha}},
+         "vragen": [{"id": "B1", "soort": "letterlijk", "document": "brochure", "vraag": "termijn",
+                     "zoekwoorden": "zes maanden", "verwacht": [{"pagina": 2, "tekst": tekst_p2}]}]}
+    pad = tmp_path / "set.json"
+    pad.write_text(json.dumps(s), encoding="utf-8")
+    return pad
+
+
+def test_een_openbaar_document_gaat_door_de_echte_extractie(tmp_path, monkeypatch):
+    monkeypatch.delenv("ANNOTATIE_TEST_DSN", raising=False)
+    pad = _externe_set(tmp_path, "zes maanden na ontvangst")
+    assert meting.main(["--set", str(pad), "--dsn", "", "--cache", str(tmp_path / "cache"),
+                        "--uit", str(tmp_path / "uit")]) == 0
+    uit = json.loads((tmp_path / "uit" / "uitslagen.json").read_text(encoding="utf-8"))
+    assert [u["rang"] for u in uit["uitslagen"]] == [1, 1]
+
+
+def test_een_verwachte_tekst_die_niet_in_het_document_staat_meet_niet(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("ANNOTATIE_TEST_DSN", raising=False)
+    pad = _externe_set(tmp_path, "staat er niet")
+    assert meting.main(["--set", str(pad), "--dsn", "", "--cache", str(tmp_path / "cache")]) == 2
+    assert "B1: de verwachte tekst staat niet op p. 2" in capsys.readouterr().err
+
+
 def _draai(tmp_path, *extra) -> dict:
-    assert meting.main(["--uit", str(tmp_path), *extra]) == 0
+    assert meting.main(["--uit", str(tmp_path), "--zonder-extern", *extra]) == 0
     uit = json.loads((tmp_path / "uitslagen.json").read_text(encoding="utf-8"))
     assert (tmp_path / "rapport.md").read_text(encoding="utf-8").startswith("# Retrieval-eval")
-    vragen = len(meting.laad_set()["vragen"])
+    vragen = len(meting.zonder_extern(meting.laad_set())["vragen"])
     assert len(uit["uitslagen"]) == 2 * vragen
     return uit
 

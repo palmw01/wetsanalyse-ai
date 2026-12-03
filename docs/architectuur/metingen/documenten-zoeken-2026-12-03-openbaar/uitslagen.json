@@ -1,0 +1,976 @@
+{
+ "samenvatting": {
+  "vraag": {
+   "totaal": {
+    "n": 32,
+    "recall@5": 0.156,
+    "recall@10": 0.156,
+    "mrr": 0.156
+   },
+   "per_soort": {
+    "letterlijk": {
+     "n": 7,
+     "recall@5": 0.0,
+     "recall@10": 0.0,
+     "mrr": 0.0
+    },
+    "parafrase": {
+     "n": 8,
+     "recall@5": 0.0,
+     "recall@10": 0.0,
+     "mrr": 0.0
+    },
+    "samenstelling": {
+     "n": 6,
+     "recall@5": 0.333,
+     "recall@10": 0.333,
+     "mrr": 0.333
+    },
+    "nummer": {
+     "n": 6,
+     "recall@5": 0.167,
+     "recall@10": 0.167,
+     "mrr": 0.167
+    },
+    "tabelwaarde": {
+     "n": 5,
+     "recall@5": 0.4,
+     "recall@10": 0.4,
+     "mrr": 0.4
+    }
+   },
+   "geen_antwoord": [
+    {
+     "id": "Z22",
+     "treffers": 0
+    },
+    {
+     "id": "Z23",
+     "treffers": 0
+    },
+    {
+     "id": "Z24",
+     "treffers": 0
+    },
+    {
+     "id": "P12",
+     "treffers": 0
+    }
+   ]
+  },
+  "zoekwoorden": {
+   "totaal": {
+    "n": 32,
+    "recall@5": 0.594,
+    "recall@10": 0.594,
+    "mrr": 0.562
+   },
+   "per_soort": {
+    "letterlijk": {
+     "n": 7,
+     "recall@5": 0.857,
+     "recall@10": 0.857,
+     "mrr": 0.857
+    },
+    "parafrase": {
+     "n": 8,
+     "recall@5": 0.125,
+     "recall@10": 0.125,
+     "mrr": 0.125
+    },
+    "samenstelling": {
+     "n": 6,
+     "recall@5": 0.333,
+     "recall@10": 0.333,
+     "mrr": 0.25
+    },
+    "nummer": {
+     "n": 6,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr": 1.0
+    },
+    "tabelwaarde": {
+     "n": 5,
+     "recall@5": 0.8,
+     "recall@10": 0.8,
+     "mrr": 0.7
+    }
+   },
+   "geen_antwoord": [
+    {
+     "id": "Z22",
+     "treffers": 0
+    },
+    {
+     "id": "Z23",
+     "treffers": 0
+    },
+    {
+     "id": "Z24",
+     "treffers": 0
+    },
+    {
+     "id": "P12",
+     "treffers": 0
+    }
+   ]
+  }
+ },
+ "uitslagen": [
+  {
+   "id": "Z01",
+   "soort": "letterlijk",
+   "vorm": "vraag",
+   "tekst": "Wanneer moet het verzoek om uitstel worden ingediend?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z01",
+   "soort": "letterlijk",
+   "vorm": "zoekwoorden",
+   "tekst": "verzoek uitstel vervaldag",
+   "aantal": 1,
+   "rang": 1,
+   "top": [
+    {
+     "document": "werkinstructie",
+     "pagina": 2,
+     "score": 0.0442
+    }
+   ]
+  },
+  {
+   "id": "Z02",
+   "soort": "letterlijk",
+   "vorm": "vraag",
+   "tekst": "Wanneer vraagt de medewerker zekerheid?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z02",
+   "soort": "letterlijk",
+   "vorm": "zoekwoorden",
+   "tekst": "zekerheid bankgarantie",
+   "aantal": 1,
+   "rang": 1,
+   "top": [
+    {
+     "document": "werkinstructie",
+     "pagina": 2,
+     "score": 0.0677
+    }
+   ]
+  },
+  {
+   "id": "Z03",
+   "soort": "letterlijk",
+   "vorm": "vraag",
+   "tekst": "Wat gebeurt er als de belastingschuldige zich niet aan de voorwaarden houdt?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z03",
+   "soort": "letterlijk",
+   "vorm": "zoekwoorden",
+   "tekst": "uitstel intrekken voorwaarden",
+   "aantal": 1,
+   "rang": 1,
+   "top": [
+    {
+     "document": "werkinstructie",
+     "pagina": 3,
+     "score": 0.0241
+    }
+   ]
+  },
+  {
+   "id": "Z04",
+   "soort": "letterlijk",
+   "vorm": "vraag",
+   "tekst": "Binnen welke termijn beslist de ontvanger over kwijtschelding?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z04",
+   "soort": "letterlijk",
+   "vorm": "zoekwoorden",
+   "tekst": "ontvanger beslist kwijtschelding",
+   "aantal": 1,
+   "rang": 1,
+   "top": [
+    {
+     "document": "memo",
+     "pagina": 2,
+     "score": 0.0132
+    }
+   ]
+  },
+  {
+   "id": "Z05",
+   "soort": "letterlijk",
+   "vorm": "vraag",
+   "tekst": "Hoe lang duurt een betalingsregeling?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z05",
+   "soort": "letterlijk",
+   "vorm": "zoekwoorden",
+   "tekst": "betalingsregeling duur",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z06",
+   "soort": "parafrase",
+   "vorm": "vraag",
+   "tekst": "Hoe lang heb ik om bezwaar te maken tegen de beslissing op mijn uitstelverzoek?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z06",
+   "soort": "parafrase",
+   "vorm": "zoekwoorden",
+   "tekst": "termijn bezwaar beslissing uitstel",
+   "aantal": 1,
+   "rang": 1,
+   "top": [
+    {
+     "document": "werkinstructie",
+     "pagina": 2,
+     "score": 0.0071
+    }
+   ]
+  },
+  {
+   "id": "Z07",
+   "soort": "parafrase",
+   "vorm": "vraag",
+   "tekst": "Kan ik mijn belastingschuld in termijnen afbetalen?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z07",
+   "soort": "parafrase",
+   "vorm": "zoekwoorden",
+   "tekst": "afbetalen termijnen",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z08",
+   "soort": "parafrase",
+   "vorm": "vraag",
+   "tekst": "Moeten alle crediteuren instemmen voordat een bedrijf kwijtschelding krijgt?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z08",
+   "soort": "parafrase",
+   "vorm": "zoekwoorden",
+   "tekst": "crediteuren instemmen bedrijf",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z09",
+   "soort": "parafrase",
+   "vorm": "vraag",
+   "tekst": "Hoe snel hoort de aanvrager iets na het indienen van een uitstelverzoek?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z09",
+   "soort": "parafrase",
+   "vorm": "zoekwoorden",
+   "tekst": "behandeltermijn uitstelverzoek",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z10",
+   "soort": "parafrase",
+   "vorm": "vraag",
+   "tekst": "Moet de onderneming na de schuldsanering kunnen voortbestaan?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z10",
+   "soort": "parafrase",
+   "vorm": "zoekwoorden",
+   "tekst": "onderneming voortbestaan",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z11",
+   "soort": "samenstelling",
+   "vorm": "vraag",
+   "tekst": "Is er invorderingsrente verschuldigd over de periode van uitstel?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z11",
+   "soort": "samenstelling",
+   "vorm": "zoekwoorden",
+   "tekst": "invorderingsrente uitstel",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z12",
+   "soort": "samenstelling",
+   "vorm": "vraag",
+   "tekst": "Wat staat er over de betalingsachterstand van de aanvrager?",
+   "aantal": 1,
+   "rang": 1,
+   "top": [
+    {
+     "document": "nieuwsbrief",
+     "pagina": 3,
+     "score": 0.0067
+    }
+   ]
+  },
+  {
+   "id": "Z12",
+   "soort": "samenstelling",
+   "vorm": "zoekwoorden",
+   "tekst": "betalingsachterstand",
+   "aantal": 2,
+   "rang": 2,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 37,
+     "score": 0.4
+    },
+    {
+     "document": "nieuwsbrief",
+     "pagina": 3,
+     "score": 0.2
+    }
+   ]
+  },
+  {
+   "id": "Z13",
+   "soort": "samenstelling",
+   "vorm": "vraag",
+   "tekst": "Welke WOZ-waarde gebruikt de medewerker bij de controle?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z13",
+   "soort": "samenstelling",
+   "vorm": "zoekwoorden",
+   "tekst": "WOZ-waarde",
+   "aantal": 10,
+   "rang": null,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 27,
+     "score": 2.7
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 27,
+     "score": 2.4
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 27,
+     "score": 1.4
+    }
+   ]
+  },
+  {
+   "id": "Z14",
+   "soort": "samenstelling",
+   "vorm": "vraag",
+   "tekst": "Blijven de kosten van de aanmaning verschuldigd?",
+   "aantal": 1,
+   "rang": 1,
+   "top": [
+    {
+     "document": "werkinstructie",
+     "pagina": 3,
+     "score": 0.0038
+    }
+   ]
+  },
+  {
+   "id": "Z14",
+   "soort": "samenstelling",
+   "vorm": "zoekwoorden",
+   "tekst": "kosten aanmaning",
+   "aantal": 1,
+   "rang": 1,
+   "top": [
+    {
+     "document": "werkinstructie",
+     "pagina": 3,
+     "score": 0.0031
+    }
+   ]
+  },
+  {
+   "id": "Z15",
+   "soort": "nummer",
+   "vorm": "vraag",
+   "tekst": "Wat moet de aanvrager invullen bij vraag 25a?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z15",
+   "soort": "nummer",
+   "vorm": "zoekwoorden",
+   "tekst": "vraag 25a",
+   "aantal": 4,
+   "rang": 1,
+   "top": [
+    {
+     "document": "nieuwsbrief",
+     "pagina": 2,
+     "score": 0.6249
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 26,
+     "score": 0.4158
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 27,
+     "score": 0.3007
+    }
+   ]
+  },
+  {
+   "id": "Z16",
+   "soort": "nummer",
+   "vorm": "vraag",
+   "tekst": "Wat staat er in paragraaf 9.2 van de memo?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z16",
+   "soort": "nummer",
+   "vorm": "zoekwoorden",
+   "tekst": "9.2 voorwaarden",
+   "aantal": 1,
+   "rang": 1,
+   "top": [
+    {
+     "document": "memo",
+     "pagina": 1,
+     "score": 0.2182
+    }
+   ]
+  },
+  {
+   "id": "Z17",
+   "soort": "nummer",
+   "vorm": "vraag",
+   "tekst": "Op welk artikel van de Invorderingswet 1990 steunt de memo?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z17",
+   "soort": "nummer",
+   "vorm": "zoekwoorden",
+   "tekst": "artikel 26 Invorderingswet 1990",
+   "aantal": 1,
+   "rang": 1,
+   "top": [
+    {
+     "document": "memo",
+     "pagina": 3,
+     "score": 0.0734
+    }
+   ]
+  },
+  {
+   "id": "Z18",
+   "soort": "nummer",
+   "vorm": "vraag",
+   "tekst": "Vanaf welk bedrag is zekerheid nodig, EUR 20.000?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z18",
+   "soort": "nummer",
+   "vorm": "zoekwoorden",
+   "tekst": "EUR 20.000",
+   "aantal": 1,
+   "rang": 1,
+   "top": [
+    {
+     "document": "werkinstructie",
+     "pagina": 2,
+     "score": 0.2009
+    }
+   ]
+  },
+  {
+   "id": "Z19",
+   "soort": "tabelwaarde",
+   "vorm": "vraag",
+   "tekst": "Voor welk tijdvak gold een rentepercentage van 3,29%?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z19",
+   "soort": "tabelwaarde",
+   "vorm": "zoekwoorden",
+   "tekst": "3,29%",
+   "aantal": 2,
+   "rang": 2,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 27,
+     "score": 0.6
+    },
+    {
+     "document": "werkinstructie",
+     "pagina": 4,
+     "score": 0.2
+    }
+   ]
+  },
+  {
+   "id": "Z20",
+   "soort": "tabelwaarde",
+   "vorm": "vraag",
+   "tekst": "Welk rentepercentage geldt vanaf 1 januari 2026?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z20",
+   "soort": "tabelwaarde",
+   "vorm": "zoekwoorden",
+   "tekst": "rentepercentage 2026",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z21",
+   "soort": "tabelwaarde",
+   "vorm": "vraag",
+   "tekst": "Tot welk bedrag vraagt een betalingsregeling geen zekerheid?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z21",
+   "soort": "tabelwaarde",
+   "vorm": "zoekwoorden",
+   "tekst": "zekerheid EUR 5.000",
+   "aantal": 1,
+   "rang": 1,
+   "top": [
+    {
+     "document": "nieuwsbrief",
+     "pagina": 1,
+     "score": 0.0366
+    }
+   ]
+  },
+  {
+   "id": "Z22",
+   "soort": "geen_antwoord",
+   "vorm": "vraag",
+   "tekst": "Hoe hoog is de boete bij te laat betalen van motorrijtuigenbelasting?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z22",
+   "soort": "geen_antwoord",
+   "vorm": "zoekwoorden",
+   "tekst": "boete motorrijtuigenbelasting",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z23",
+   "soort": "geen_antwoord",
+   "vorm": "vraag",
+   "tekst": "Welke korting geeft de gemeente op de afvalstoffenheffing?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z23",
+   "soort": "geen_antwoord",
+   "vorm": "zoekwoorden",
+   "tekst": "afvalstoffenheffing korting",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z24",
+   "soort": "geen_antwoord",
+   "vorm": "vraag",
+   "tekst": "Hoe vraag ik een teruggaaf van btw aan in het buitenland?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z24",
+   "soort": "geen_antwoord",
+   "vorm": "zoekwoorden",
+   "tekst": "teruggaaf btw buitenland",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "P01",
+   "soort": "letterlijk",
+   "vorm": "vraag",
+   "tekst": "Wanneer krijgt een onderneming geen kwijtschelding omdat het aan haarzelf ligt?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "P01",
+   "soort": "letterlijk",
+   "vorm": "zoekwoorden",
+   "tekst": "opzet grove schuld kwijtschelding",
+   "aantal": 1,
+   "rang": 1,
+   "top": [
+    {
+     "document": "on957",
+     "pagina": 2,
+     "score": 0.0465
+    }
+   ]
+  },
+  {
+   "id": "P02",
+   "soort": "parafrase",
+   "vorm": "vraag",
+   "tekst": "Hoe lang duurt het voordat de Belastingdienst op een verzoek om kwijtschelding beslist?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "P02",
+   "soort": "parafrase",
+   "vorm": "zoekwoorden",
+   "tekst": "beslistermijn verzoek kwijtschelding",
+   "aantal": 1,
+   "rang": null,
+   "top": [
+    {
+     "document": "memo",
+     "pagina": 2,
+     "score": 0.0114
+    }
+   ]
+  },
+  {
+   "id": "P03",
+   "soort": "samenstelling",
+   "vorm": "vraag",
+   "tekst": "Waarom geeft de Belastingdienst ondernemers maar zelden kwijtschelding?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "P03",
+   "soort": "samenstelling",
+   "vorm": "zoekwoorden",
+   "tekst": "concurrentie bevoordelen ondernemers kwijtschelding",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "P04",
+   "soort": "nummer",
+   "vorm": "vraag",
+   "tekst": "Wat is het nummer van de BelastingTelefoon?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "P04",
+   "soort": "nummer",
+   "vorm": "zoekwoorden",
+   "tekst": "BelastingTelefoon 0800",
+   "aantal": 1,
+   "rang": 1,
+   "top": [
+    {
+     "document": "on957",
+     "pagina": 3,
+     "score": 0.2026
+    }
+   ]
+  },
+  {
+   "id": "P05",
+   "soort": "parafrase",
+   "vorm": "vraag",
+   "tekst": "Hoeveel moet de Belastingdienst bij een saneringsakkoord minstens krijgen vergeleken met de andere schuldeisers?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "P05",
+   "soort": "parafrase",
+   "vorm": "zoekwoorden",
+   "tekst": "saneringsakkoord aandeel Belastingdienst andere schuldeisers",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "P06",
+   "soort": "tabelwaarde",
+   "vorm": "vraag",
+   "tekst": "Hoe hoog is het heffingsvrij vermogen in 2023?",
+   "aantal": 1,
+   "rang": 1,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 28,
+     "score": 0.0037
+    }
+   ]
+  },
+  {
+   "id": "P06",
+   "soort": "tabelwaarde",
+   "vorm": "zoekwoorden",
+   "tekst": "heffingsvrij vermogen bedrag",
+   "aantal": 3,
+   "rang": 1,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 28,
+     "score": 0.0932
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 18,
+     "score": 0.0173
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 29,
+     "score": 0.004
+    }
+   ]
+  },
+  {
+   "id": "P07",
+   "soort": "nummer",
+   "vorm": "vraag",
+   "tekst": "Wat vul ik in bij vraag 1a?",
+   "aantal": 1,
+   "rang": 1,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 8,
+     "score": 0.1025
+    }
+   ]
+  },
+  {
+   "id": "P07",
+   "soort": "nummer",
+   "vorm": "zoekwoorden",
+   "tekst": "vraag 1a",
+   "aantal": 1,
+   "rang": 1,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 8,
+     "score": 0.3036
+    }
+   ]
+  },
+  {
+   "id": "P08",
+   "soort": "tabelwaarde",
+   "vorm": "vraag",
+   "tekst": "Wat is de maximale reisaftrek voor het openbaar vervoer in 2023?",
+   "aantal": 1,
+   "rang": 1,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 14,
+     "score": 0.0511
+    }
+   ]
+  },
+  {
+   "id": "P08",
+   "soort": "tabelwaarde",
+   "vorm": "zoekwoorden",
+   "tekst": "maximum reisaftrek openbaar vervoer",
+   "aantal": 1,
+   "rang": 1,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 15,
+     "score": 0.026
+    }
+   ]
+  },
+  {
+   "id": "P09",
+   "soort": "parafrase",
+   "vorm": "vraag",
+   "tekst": "Mag ik de kosten van een verhuizing voor mijn werk aftrekken?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "P09",
+   "soort": "parafrase",
+   "vorm": "zoekwoorden",
+   "tekst": "verhuizing zakelijk aftrekken",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "P10",
+   "soort": "letterlijk",
+   "vorm": "vraag",
+   "tekst": "Welke landcode vul ik in als mijn land niet in de lijst staat?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "P10",
+   "soort": "letterlijk",
+   "vorm": "zoekwoorden",
+   "tekst": "landcode niet in de lijst",
+   "aantal": 3,
+   "rang": 1,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 8,
+     "score": 0.1658
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 43,
+     "score": 0.0964
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 11,
+     "score": 0.0646
+    }
+   ]
+  },
+  {
+   "id": "P11",
+   "soort": "samenstelling",
+   "vorm": "vraag",
+   "tekst": "Tot welk inkomen mag ik de specifieke zorgkosten verhogen?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "P11",
+   "soort": "samenstelling",
+   "vorm": "zoekwoorden",
+   "tekst": "verhoging zorgkosten inkomen",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "P12",
+   "soort": "geen_antwoord",
+   "vorm": "vraag",
+   "tekst": "Hoeveel hondenbelasting betaal ik voor twee honden?",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "P12",
+   "soort": "geen_antwoord",
+   "vorm": "zoekwoorden",
+   "tekst": "hondenbelasting honden",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  }
+ ]
+}
