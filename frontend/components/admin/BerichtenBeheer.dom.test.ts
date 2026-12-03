@@ -85,12 +85,13 @@ describe("berichtenbeheer", () => {
     fireEvent.change(screen.getByPlaceholderText(/Wat is er veranderd/), { target: { value: " Titel " } });
     fireEvent.change(screen.getByPlaceholderText(/bijv\. v1\.3\.0/), { target: { value: "  " } });
     fireEvent.change(screen.getByLabelText("Type"), { target: { value: "kritiek" } });
-    // Met de pijltjestoets: een klik op een tab stuurt het formulier in (Tabs heeft geen type="button", vervolgpunt).
     fireEvent.keyDown(screen.getByRole("tab", { name: "Bewerken" }), { key: "ArrowRight" });
     expect(screen.getByText("Schrijf inhoud om een preview te zien.")).toBeTruthy();
     fireEvent.keyDown(screen.getByRole("tab", { name: "Preview" }), { key: "ArrowLeft" });
     fireEvent.change(screen.getByPlaceholderText(/Max 2 zinnen/), { target: { value: " Let **op** " } });
-    fireEvent.keyDown(screen.getByRole("tab", { name: "Bewerken" }), { key: "ArrowRight" });
+    // Een klik op een tab wisselt alleen de weergave en stuurt het (geldige) formulier niet in (Tabs: type="button").
+    fireEvent.click(screen.getByRole("tab", { name: "Preview" }));
+    expect(api.maakBericht).not.toHaveBeenCalled();
     expect(screen.getByText("op").tagName).toBe("STRONG");
     fireEvent.click(screen.getByText("Concept aanmaken"));
     await waitFor(() => expect(api.maakBericht).toHaveBeenCalledWith({ titel: "Titel", inhoud: "Let **op**", type: "kritiek", versie: null }));

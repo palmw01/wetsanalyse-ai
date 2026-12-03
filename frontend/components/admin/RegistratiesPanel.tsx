@@ -125,9 +125,13 @@ export function RegistratiesPanel() {
           (gelukt.length ? `: ${gelukt.map((x) => x.userid).join(", ")}` : "") +
           ".",
       );
-      if (mislukt.length) setFout(mislukt.map((x) => `#${x.id}: ${x.fout}`).join(" · "));
       setGeselecteerd(new Set());
+      // Eerst opnieuw laden: `laad()` wist de foutmelding, dus de reden per mislukte aanvraag komt erna.
       await laad();
+      if (mislukt.length) {
+        const reden = mislukt.map((x) => `#${x.id}: ${x.fout}`).join(" · ");
+        setFout((laadfout) => (laadfout ? `${reden} · ${laadfout}` : reden));
+      }
     } catch (e) {
       melden(e);
     } finally {
