@@ -50,18 +50,22 @@ def _norm(tekst: str) -> str:
     return re.sub(r"\s+", " ", tekst.replace(AFBREEKTEKEN, "")).strip()
 
 
+def _documentfouten(sleutel: str, doc: dict[str, Any]) -> list[str]:
+    if not doc.get("titel") or not (doc.get("paginas") or doc.get("bron")):
+        return [f"{sleutel}: titel en paginas (of bron) zijn verplicht"]
+    if doc.get("bron") and (not str(doc["bron"]).startswith("https://")
+                            or not _SHA256.match(str(doc.get("sha256") or ""))):
+        return [f"{sleutel}: een bron is een https-adres met een sha256"]
+    return []
+
+
 def vormfouten(s: dict[str, Any]) -> list[str]:
     """Wat er niet klopt aan de set; leeg als ze bruikbaar is. Elke verwachte tekst staat letterlijk op zijn pagina."""
     fouten: list[str] = []
     soorten, docs = set(s.get("soorten") or []), s.get("documenten") or {}
     ids = [v.get("id") for v in s.get("vragen") or []]
     fouten += [f"dubbel id {i}" for i in sorted({i for i in ids if ids.count(i) > 1})]
-    for sleutel, doc in docs.items():
-        if not doc.get("titel") or not (doc.get("paginas") or doc.get("bron")):
-            fouten.append(f"{sleutel}: titel en paginas (of bron) zijn verplicht")
-        elif doc.get("bron") and (not str(doc["bron"]).startswith("https://")
-                                  or not _SHA256.match(str(doc.get("sha256") or ""))):
-            fouten.append(f"{sleutel}: een bron is een https-adres met een sha256")
+    fouten += [f for sleutel, doc in docs.items() for f in _documentfouten(sleutel, doc)]
     for v in s.get("vragen") or []:
         vid = v.get("id")
         if v.get("soort") not in soorten:
@@ -120,7 +124,7 @@ def haal(doc: dict[str, Any], cache: Path = CACHE) -> bytes:
     else:
         if not str(doc["bron"]).startswith("https://"):
             raise RuntimeError(f"{doc['bron']}: alleen https")
-        verzoek = urllib.request.Request(doc["bron"], headers={"User-Agent": "wetsanalyse-meting"})
+        verzoek = urllib.request.Request(doc["bron"], headers={"User-Agent": "wetsanalyse-meting"})  # noqa: S310
         with urllib.request.urlopen(verzoek, timeout=120) as antwoord:  # noqa: S310 – https, hierboven getoetst
             inhoud = antwoord.read()
     if hashlib.sha256(inhoud).hexdigest() != doc["sha256"]:
