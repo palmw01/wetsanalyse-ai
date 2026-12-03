@@ -467,6 +467,15 @@ async def answer_stream(
         "rapport_citaten": [],
         "sjabloon_telling": {},
         "afgekapt": False,
+        # Het oordeel van de controle hoort bij deze beurt: een route zonder `verify` (de lijstroute) erfde anders het
+        # oordeel van de vorige vraag (acceptatie 3 dec 2026: "noemt geen vindplaats" onder `/regelingen`).
+        "grounded": True,
+        "cited": 0,
+        "unsupported": [],
+        "niet_letterlijk": [],
+        "grounding_niveau": "",
+        "interpretatie": [],
+        "vermeld": [],
         "onbevestigd": [],
         "beweringen": [],
         "answer": "",

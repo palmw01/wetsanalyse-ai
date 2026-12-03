@@ -556,6 +556,12 @@ met een vergaderjaar in één zin moet samen in één toolresultaat staan (`bron
   het oordeel in het `grounding`-event: de controle keurt ook terechte citaten af. Daarna `collect_sources`
   → `curate_sources` → `met_regelingnamen` → emit `sources` + `grounding`; werkt `entities_seen` bij.
   Het afgekeurde antwoord blijft wel als modelbericht in de checkpoint staan.
+  **Een antwoord uit code** (`antwoord_uit_code`: de lijstroute, of een sjabloon met alleen blokken uit `NIET_GETOETST`, zoals
+  de lijstroute van een bron) krijgt `door: "code"` op het `grounding`-event: er staat geen zin van het model, dus de
+  werkplek zet er geen "noemt geen vindplaats" onder (acceptatie 3 dec 2026, onder `/regelingen`, `/graaf`, `/documenten`).
+  Eén regel op de vorm, niet per commando. Zonder `verify` (de lijstroute) is het niveau `onbepaald`, nooit `gegrond`. Het
+  oordeel (`grounded`, `unsupported`, `grounding_niveau`, …) zit in de per-beurt-reset van `answer_stream`: een route
+  zonder controle erfde anders dat van de vorige vraag (`tests/routes/test_lijsten.py`).
 
 ### Gespreksgeheugen (checkpointer)
 

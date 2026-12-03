@@ -3,6 +3,7 @@
 // werkplek het niet, dan geen sjabloon: `tekst` op het bericht is altijd het hele antwoord.
 
 import { isContenttoets, type ContenttoetsBlok } from "./contenttoets";
+import type { AgentGrounding } from "./types";
 
 export interface AntwoordVindplaats { iri: string; label: string; jci: string; regeling: string }
 
@@ -136,6 +137,15 @@ export const NIET_GETOETST: readonly BlokSoort[] = ["annotaties", "begrippen", "
 
 export function alleenNietGetoetst(a: Antwoord | undefined): boolean {
   return !!a && a.blokken.every((b) => NIET_GETOETST.includes(b.soort));
+}
+
+/** Of `Brongetrouwheid` iets te zeggen heeft. Gegrond zwijgt; onbepaald zwijgt als er niets van het model staat: graph-qa zegt dat
+ *  met `door: "code"` (een lijstcommando heeft geen sjabloon; acceptatie 3 dec 2026, de melding onder `/regelingen`), en
+ *  een bewaard bericht van vóór dat veld valt terug op de blokken van het sjabloon. Ongegrond en afgekapt spreken altijd. */
+export function controleSpreekt(grounding: AgentGrounding | undefined, a: Antwoord | undefined): boolean {
+  if (!grounding) return false;
+  if (grounding.afgekapt || grounding.niveau === "ongegrond") return true;
+  return grounding.niveau === "onbepaald" && !(grounding.door === "code" || alleenNietGetoetst(a));
 }
 
 /** De bepalingen die je vanuit het antwoord naast het gesprek opent (ADR-008, *Detail bij een antwoord*): de doelen, en bij

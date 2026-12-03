@@ -95,7 +95,10 @@ async function opzet(page) {
       // Een lijstcommando: de lijst uit de code, dan de vaste zin (graph-qa `nodes/lijst.py`).
       const lijst = { regelingen: REGELINGEN, graaf: GRAAF }[runs.at(-1)?.actie];
       return route.fulfill({ contentType: "text/event-stream", body: sse(lijst
-        ? [{ type: "lijst", lijst }, { type: "token", content: `${lijst.titel}: ${lijst.rijen.length} ${lijst.eenheid[1]}.` }, { type: "done" }]
+        ? [{ type: "lijst", lijst }, { type: "token", content: `${lijst.titel}: ${lijst.rijen.length} ${lijst.eenheid[1]}.` },
+          // Zoals graph-qa: niets getoetst, de tekst komt uit de code (`antwoord_uit_code`).
+          { type: "grounding", grounded: true, cited: 0, unsupported: [], niet_letterlijk: [], niveau: "onbepaald", door: "code" },
+          { type: "done" }]
         : [{ type: "token", content: "Goed." }, { type: "done" }]) });
     }
     if (p === "/api/werkgebieden/wg1") return route.fulfill({ json: wg });
@@ -268,6 +271,8 @@ try {
   assert.equal(runs[4].modus, undefined);
   await lp.getByTestId("lijst-kaartje").waitFor();
   assert.match(await lp.getByTestId("lijst-kaartje").innerText(), /Bekijk de 2 regelingen/);
+  // Een lijst uit code beweert niets: geen melding van de brongetrouwheid (acceptatie 3 dec 2026).
+  assert.equal(await lp.locator('[data-tour="grounding"]').count(), 0, "geen controlemelding onder een lijst uit code");
   const paneel = lp.locator('[data-context-paneel="lijst"]');
   await paneel.waitFor();
   assert.equal(await paneel.locator("[data-lijst-rij]").count(), 2);
@@ -335,7 +340,7 @@ try {
 
   assert.deepEqual(errors, []);
   controleerOnbekend();
-  console.log("Browser OK: het commandomenu bij /, /dee + Enter als de suggestie, ↓/Tab/Escape, onbekend als vraag, /help als overzicht zonder beurt (klik zet in het veld), /nieuw zonder beurt, de commando's van een deelvraag, mobiel (375 px, 44 px, tikken), /regelingen als lijst naast het gesprek, en /graaf met de hele kennisgraaf als tweede weergave.");
+  console.log("Browser OK: het commandomenu bij /, /dee + Enter als de suggestie, ↓/Tab/Escape, onbekend als vraag, /help als overzicht zonder beurt (klik zet in het veld), /nieuw zonder beurt, de commando's van een deelvraag, mobiel (375 px, 44 px, tikken), /regelingen als lijst naast het gesprek (zonder controlemelding), en /graaf met de hele kennisgraaf als tweede weergave.");
 } finally {
   await browser.close();
 }
