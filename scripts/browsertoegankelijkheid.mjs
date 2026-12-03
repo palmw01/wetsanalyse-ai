@@ -28,7 +28,7 @@ const VOORBEELDEN = 3;
 let axeBron = null;
 const bron = () => (axeBron ??= readFileSync(nodig.resolve("axe-core/axe.min.js"), "utf-8"));
 
-async function analyseer(page) {
+export async function analyseer(page) {
   const { tags, uit } = await regels();
   await laatAnimatiesUitlopen(page);
   await page.evaluate(bron());

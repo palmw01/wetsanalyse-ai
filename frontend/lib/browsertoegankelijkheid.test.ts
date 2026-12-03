@@ -111,3 +111,25 @@ describe("laatAnimatiesUitlopen", () => {
     }
   });
 });
+
+describe("analyseer", () => {
+  it("draait axe met de regels van de harde toets en geeft per plek selector en samenvatting", async () => {
+    const run = vi.fn(async () => ({ violations: [{ id: "color-contrast", impact: "serious", help: "Contrast",
+      nodes: [{ target: ["main", "#a"], failureSummary: "Fix any of the following:\n  te licht" }, { target: ["#b"] }] }] }));
+    vi.stubGlobal("document", { getAnimations: () => [] });
+    vi.stubGlobal("axe", { run });
+    try {
+      const geladen: string[] = [];
+      const pagina = { evaluate: (f: unknown, arg?: unknown) => (typeof f === "string" ? (geladen.push(f), undefined)
+        : (f as (a: unknown) => unknown)(arg)) };
+      const uit = await bt.analyseer(pagina);
+      expect(geladen).toHaveLength(1);
+      expect(run).toHaveBeenCalledWith({ exclude: [["nextjs-portal"]] }, expect.objectContaining({
+        runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] }, resultTypes: ["violations"] }));
+      expect(uit).toEqual([{ id: "color-contrast", impact: "serious", help: "Contrast",
+        nodes: [{ target: "main #a", samenvatting: "te licht" }, { target: "#b", samenvatting: "" }] }]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
