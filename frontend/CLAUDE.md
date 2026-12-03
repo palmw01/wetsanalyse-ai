@@ -877,10 +877,15 @@ antwoord is "uit". Rekenkern in `lib/documenten.ts` (parsers, de toets vooraf, d
     origineel downloaden, en delen met de paperclip (`UploadAkkoord werkgebied="altijd"`: niets te kiezen, de melding vast).
     *Maak privé* (`maakDocumentPrive`, een `BevestigKnop`) en verwijderen staan alleen bij een eigen document
     (`eigenaar` tegen de sessie); de api weigert het een ander toch (403). Grafstenen staan in één regel *Verwijderd*.
+  - **Achteraf delen** (verzoek gebruiker 3 dec 2026): een klaar privé-document dat er al is, deel je met `DelenKeuze`
+    (`components/werkplek/DelenKeuze.tsx`, één keuze met `DELEN_MELDING`, daarna `deelDocument` → `PUT …/werkgebied`). In
+    *Mijn documenten* staat bij zo'n document *Delen in werkgebied* (kies het werkgebied, `lijstWerkgebieden`); een gedeeld
+    document zegt daar in welk werkgebied en heeft *Maak privé*. Op de tab *Documenten* staat naast de paperclip *Eigen
+    document delen* (kies het document uit je eigen privé-documenten). Alleen de eigenaar deelt: de api geeft een ander 403.
   - `EigenDocument` draagt `scope` en `werkgebied_id` (`isGedeeld`); de BFF-route `app/api/documenten/[id]/werkgebied`
     (PUT delen, DELETE privé). Lex leest de gedeelde documenten in elk gesprek in het werkgebied (graph-qa); de chips
     boven het invoerveld tonen alleen wat aan dit gesprek hangt.
-  - Tests: `components/werkgebieden/DocumentenTab.dom.test.ts`, `DocumentBijlagen.dom.test.ts`, `useBijlagen.dom.test.ts`,
+  - Tests: `components/werkgebieden/DocumentenTab.dom.test.ts`, `components/account/DocumentenPanel.dom.test.ts`, `DocumentBijlagen.dom.test.ts`, `useBijlagen.dom.test.ts`,
     `lib/documenten.test.ts` en het scenario *Delen in een werkgebied* in `scripts/test-documenten.mjs`.
 - **Mijn documenten** is een tab in het instellingenvenster (`?instellingen=documenten`, `DocumentenPanel`, D9): status,
   grootte, pagina's, de gesprekken als link, laatst gebruikt, de vervaldatum, het origineel downloaden en verwijderen met

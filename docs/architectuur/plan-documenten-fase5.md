@@ -106,12 +106,21 @@ lazen het verkeerde. Daarom twee stappen in 5b, elk gemeten:
    vinden.
 
 - **5b. Fulltext beter, zonder model.**
+  **Stand (3 dec 2026): de OF-terugval is gebouwd en gemeten**
+  ([`metingen/documenten-zoeken-2026-12-03-of-terugval/`](metingen/documenten-zoeken-2026-12-03-of-terugval/README.md)):
+  recall@5 de vraag als zin 16% → 81%, zoekwoorden 59% → 88%. Binnen de aanvulling gaat het aantal termen vóór
+  `ts_rank_cd` (alleen `ts_rank_cd`: 69% als zin). Een vraag zonder antwoord geeft nu treffers; die dragen
+  `alle_termen: false`. Stap 2 (Lex zoekt eerst) volgt.
   - *OF-terugval*: geeft de EN-vraag minder dan k treffers, dan vult een OF-vraag (dezelfde termen met `|`) aan, gerangschikt
     met `ts_rank_cd`. Geen extensie, geen nieuwe verwerker. De SQLite-vorm wordt dan gelijk aan Postgres.
   - *`pg_trgm`*: een GIN-index met `gin_trgm_ops` op de chunktekst en `word_similarity()` als tweede ranglijst, samengevoegd
     met RRF; voor nummers, tikfouten en samenstellingen. Vraagt `azure.extensions` in `main.bicep` (een infra-deploy) en
     een guard in de poort dat alleen de bedoelde extensies aan staan.
   - Elk alleen voor de soorten waarin 5a missers toont; de OF-terugval eerst, want die raakt geen infra.
+  **Stap 2 gebouwd (3 dec 2026), nog niet gemeten:** bij meer dan één leesbare bijlage zeggen de beurtcontext, de
+  lijst en de toolteksten van `zoek_in_document` en `lees_document`: eerst zoeken over alle bijlagen, ook als de vraag
+  geen document noemt, dan gericht lezen, niet op titel kiezen. Eén klein document: de context blijft byte-gelijk. Het
+  profiel bleef ongewijzigd. De meting (dezelfde tien Z-/P-vragen, licht regime) volgt op acceptatie na de uitrol.
 - **5c. Embeddings.** Welk model en waar is keuze F2. Vast staat: `document_chunks.embedding halfvec(1024)` (beide
   kandidaten in F2 kunnen 1024 dimensies leveren), exact gezocht binnen de documenten van de gebruiker (geen ANN-index; bij
   hoogstens 50 documenten per gebruiker is een volledige scan snel genoeg), RRF met de fulltext. pgvector via

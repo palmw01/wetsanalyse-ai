@@ -1582,6 +1582,12 @@ de vlag geven alle routes 404 en draait de bewaartaak niet, behalve `GET /v1/doc
   gesprek (`GET /v1/documenten?gesprek_id=&met_werkgebied=true`), de pagina's en zoeken, met de `X-User-Id` van de beurt;
   dus ook voor graph-qa is het privédocument van een ander een 404. De api toetst niet of een document bij het gesprek
   hoort: dat doet graph-qa.
+- **Zoeken: eerst EN, dan de OF-terugval** (`zoek`, plan fase 5, 5b). De EN is `websearch_to_tsquery` (`dutch` ||
+  `simple`). Zijn dat minder dan `limiet` treffers, dan vult een OF-vraag aan: de `dutch`-termen met `|` (zonder
+  stopwoorden, anders vindt "de" elke chunk), gerangschikt op het aantal termen in de chunk en dan `ts_rank_cd`. Een
+  frase blijft een frase, een uitsluiting (`-woord`) geldt ook in de aanvulling. Elke treffer draagt `alle_termen`; een
+  vraag zonder antwoord geeft dus wel treffers, met `alle_termen: false`. `_zoek_python` (SQLite) volgt dezelfde regel
+  met een korte stopwoordenlijst. Meten: `scripts/meet_documenten_zoeken.py` op Postgres.
 - **Delen in een werkgebied** (plan fase 5, 5e; besluiten F3 en F5 van 3 dec 2026). Een werkgebied heeft geen ledenlijst,
   dus een gedeeld document leest **iedere gebruiker** (F5). De werkplek zegt dat bij het delen ("iedere gebruiker van Lex
   kan dit document lezen"); de api vraagt geen bevestiging.

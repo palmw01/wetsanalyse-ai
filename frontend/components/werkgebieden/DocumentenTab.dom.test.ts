@@ -10,7 +10,7 @@ import type { EigenDocument } from "@/lib/documenten";
 
 const api = vi.hoisted(() => ({
   lijstWerkgebiedDocumenten: vi.fn(), uploadDocument: vi.fn(), maakDocumentPrive: vi.fn(), verwijderDocument: vi.fn(),
-  haalDocumentStand: vi.fn(), lijstDocumenten: vi.fn(), haalDocument: vi.fn(), koppelDocument: vi.fn(), ontkoppelDocument: vi.fn(),
+  haalDocumentStand: vi.fn(), lijstDocumenten: vi.fn(), haalDocument: vi.fn(), koppelDocument: vi.fn(), ontkoppelDocument: vi.fn(), deelDocument: vi.fn(),
   foutTekst: (_e: unknown, standaard: string) => standaard,
 }));
 vi.mock("@/lib/api", () => api);
@@ -127,5 +127,50 @@ describe("de tab Documenten van een werkgebied", () => {
     render(h(DocumentenTab, { werkgebiedId: "wg1" }));
     expect((await screen.findAllByText(/konden niet worden geladen|kon niet worden geladen/)).length).toBeGreaterThan(0);
     expect(screen.getByText("Opnieuw proberen")).toBeTruthy();
+  });
+
+  it("een eigen privé-document dat er al is, delen: kiezen, de melding, en dan PUT met het werkgebied", async () => {
+    api.lijstWerkgebiedDocumenten.mockResolvedValueOnce([]).mockResolvedValue([doc({ id: "p1", titel: "Eigen notitie" })]);
+    api.lijstDocumenten.mockResolvedValue([
+      doc({ id: "p1", titel: "Eigen notitie", scope: "gebruiker", werkgebied_id: null }),
+      doc({ id: "p2", titel: "Al gedeeld" }),
+      doc({ id: "p3", titel: "Nog bezig", scope: "gebruiker", werkgebied_id: null, status: "verwerken" }),
+    ]);
+    api.deelDocument.mockResolvedValue(doc({ id: "p1", titel: "Eigen notitie" }));
+    const { container } = render(h(DocumentenTab, { werkgebiedId: "wg1" }));
+    fireEvent.click(await screen.findByText("Eigen document delen"));
+    const keuze = await waitFor(() => {
+      const k = container.querySelector("[data-delen-keuze] select");
+      expect(k).toBeTruthy();
+      return k as HTMLSelectElement;
+    });
+    expect([...keuze.options].map((o) => o.textContent)).toEqual(["Eigen notitie"]);
+    expect(container.querySelector("[data-delen-keuze] [data-delen-melding]")!.textContent).toContain("Iedere gebruiker van Lex");
+    fireEvent.click(screen.getByText("Delen"));
+    await waitFor(() => expect(api.deelDocument).toHaveBeenCalledWith("p1", "wg1"));
+    expect(await screen.findByText(/Eigen notitie is gedeeld in dit werkgebied/)).toBeTruthy();
+    expect(container.querySelector("[data-delen-keuze]")).toBeNull();
+  });
+
+  it("zonder privé-document zegt de keuze dat; een geweigerd delen staat in de keuze", async () => {
+    api.lijstWerkgebiedDocumenten.mockResolvedValue([]);
+    api.lijstDocumenten.mockResolvedValueOnce([]);
+    render(h(DocumentenTab, { werkgebiedId: "wg1" }));
+    fireEvent.click(await screen.findByText("Eigen document delen"));
+    expect(await screen.findByText(/geen privé-document om te delen/)).toBeTruthy();
+    fireEvent.click(screen.getByText("Annuleren"));
+    api.lijstDocumenten.mockResolvedValueOnce([doc({ id: "p1", scope: "gebruiker", werkgebied_id: null })]);
+    api.deelDocument.mockRejectedValue(new Error("403"));
+    fireEvent.click(await screen.findByText("Eigen document delen"));
+    fireEvent.click(await screen.findByText("Delen"));
+    expect(await screen.findByText("Het document is niet gedeeld.")).toBeTruthy();
+  });
+
+  it("als je documenten niet laden, sluit de keuze met een melding", async () => {
+    api.lijstWerkgebiedDocumenten.mockResolvedValue([]);
+    api.lijstDocumenten.mockRejectedValue(new Error("weg"));
+    render(h(DocumentenTab, { werkgebiedId: "wg1" }));
+    fireEvent.click(await screen.findByText("Eigen document delen"));
+    expect(await screen.findByText("Je documenten konden niet worden geladen.")).toBeTruthy();
   });
 });

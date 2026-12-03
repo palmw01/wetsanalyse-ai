@@ -844,11 +844,28 @@ def _termen(vraag: str) -> list[str]:
     return [t for t in re.findall(r"\w+", vraag.lower()) if len(t) >= 2]
 
 
+#: Een uitsluiting in websearch-syntax: `-woord` of `-"een frase"`, aan het begin of na witruimte.
+_UITSLUITING = re.compile(r'(?:^|(?<=\s))-("[^"]*"|\S+)')
+
+
+def _vraagdelen(vraag: str) -> tuple[str, str]:
+    """De vraag zonder uitsluitingen, en de uitgesloten woorden (zonder streepje). De OF-terugval zoekt op het eerste
+    en houdt het tweede buiten, net als de EN-vraag."""
+    uit = " ".join(m.strip('"') for m in _UITSLUITING.findall(vraag))
+    return " ".join(_UITSLUITING.sub(" ", vraag).split()), uit
+
+
 async def zoek(eigenaar: str, vraag: str, document_ids: list[str] | None = None,
                limiet: int = 10) -> dict[str, Any]:
     """Fulltext in de eigen documenten (D3, fase 1: zonder embeddings), of in de genoemde: eigen of gedeeld in een
     werkgebied (5e; zonder `document_ids` alleen de eigen). Per treffer de vindplaats (document, pagina, start, eind in
-    codepoints) en de tekst van de chunk, letterlijk uit de paginatekst."""
+    codepoints) en de tekst van de chunk, letterlijk uit de paginatekst.
+
+    Eerst de chunks met alle termen (de EN van `websearch_to_tsquery`). Zijn dat er minder dan `limiet`, dan vult de
+    OF-terugval aan (plan fase 5, 5b): chunks met een deel van de termen, de meeste termen eerst, daarbinnen op
+    `ts_rank_cd`. Eén ontbrekend woord laat een passage zo niet meer vallen (nulmeting 5a: de vraag als zin vond 16%).
+    Een uitsluiting (`-woord`) en een frase blijven gelden. `alle_termen` zegt per treffer uit welke van de twee hij
+    komt."""
     limiet = max(1, min(limiet, MAX_ZOEKTREFFERS))
     async with db.get_engine().begin() as conn:
         if conn.dialect.name == "postgresql":
@@ -859,33 +876,84 @@ async def zoek(eigenaar: str, vraag: str, document_ids: list[str] | None = None,
     return {"vraag": vraag, "treffers": treffers}
 
 
-_ZOEK_SQL = (
+_ZOEK_KOLOMMEN = (
     "SELECT c.document_id, d.titel, d.eenheid, c.pagina, c.start, c.eind, c.kop, "
     "ts_rank_cd(c.tsv, z.q) AS score, substr(p.tekst, c.start + 1, c.eind - c.start) AS tekst "
+)
+_ZOEK_BRON = (
     "FROM document_chunks c "
     "JOIN documenten d ON d.id = c.document_id "
     "JOIN document_paginas p ON p.document_id = c.document_id AND p.nummer = c.pagina "
-    "CROSS JOIN (SELECT websearch_to_tsquery('dutch', :vraag) || websearch_to_tsquery('simple', :vraag) AS q) z "
+)
+_ZOEK_SQL = (
+    _ZOEK_KOLOMMEN + _ZOEK_BRON
+    + "CROSS JOIN (SELECT websearch_to_tsquery('dutch', :vraag) || websearch_to_tsquery('simple', :vraag) AS q) z "
     "WHERE d.status = 'klaar' AND c.tsv @@ z.q "
 )
 _ZOEK_VOLGORDE = "ORDER BY score DESC, c.document_id, c.pagina, c.start LIMIT :limiet"
+#: De OF-terugval: dezelfde termen met `|` (gestemd, zonder stopwoorden: anders vindt "de" elke chunk), en per chunk
+#: hoeveel van de termen erin staan (`dekking`). Een frase blijft een frase; een uitsluiting blijft buiten.
+_OF_KOLOMMEN = (
+    "SELECT c.document_id, d.titel, d.eenheid, c.pagina, c.start, c.eind, c.kop, "
+    "ts_rank_cd(c.tsv, z.q) AS score, substr(p.tekst, c.start + 1, c.eind - c.start) AS tekst, "
+    "(SELECT count(*) FROM unnest(z.termen) t WHERE t = ANY(tsvector_to_array(c.tsv))) AS dekking "
+)
+_OF_SQL = (
+    _OF_KOLOMMEN + _ZOEK_BRON
+    + "CROSS JOIN (SELECT replace(websearch_to_tsquery('dutch', :positief)::text, ' & ', ' | ')::tsquery AS q, "
+    "tsvector_to_array(to_tsvector('dutch', :kaal)) AS termen) z "
+    "WHERE d.status = 'klaar' AND c.tsv @@ z.q "
+)
+_OF_UITGESLOTEN = (
+    "AND NOT c.tsv @@ (replace(websearch_to_tsquery('dutch', :negatief)::text, ' & ', ' | ')::tsquery "
+    "|| replace(websearch_to_tsquery('simple', :negatief)::text, ' & ', ' | ')::tsquery) "
+)
+_OF_VOLGORDE = "ORDER BY dekking DESC, score DESC, c.document_id, c.pagina, c.start LIMIT :limiet"
+
+
+async def _rijen(conn, sql: str, volgorde: str, eigenaar: str, document_ids: list[str] | None,
+                 params: dict[str, Any]):
+    """Alleen de eigen documenten, of de genoemde die eigen of gedeeld zijn (5e)."""
+    if not document_ids:
+        return (await conn.execute(text(sql + "AND d.eigenaar = :eigenaar " + volgorde),
+                                   {**params, "eigenaar": eigenaar})).mappings().all()
+    q = text(sql + "AND d.id IN :ids AND (d.eigenaar = :eigenaar OR d.scope = 'werkgebied') " + volgorde)
+    return (await conn.execute(q.bindparams(bindparam("ids", expanding=True)),
+                               {**params, "eigenaar": eigenaar, "ids": document_ids})).mappings().all()
 
 
 async def _zoek_postgres(conn, eigenaar, vraag, document_ids, limiet) -> list[dict[str, Any]]:
-    params: dict[str, Any] = {"vraag": vraag, "eigenaar": eigenaar, "limiet": limiet}
-    if document_ids:
-        q = text(_ZOEK_SQL + "AND d.id IN :ids AND (d.eigenaar = :eigenaar OR d.scope = 'werkgebied') "
-                 + _ZOEK_VOLGORDE).bindparams(bindparam("ids", expanding=True))
-        params["ids"] = document_ids
-    else:
-        q = text(_ZOEK_SQL + "AND d.eigenaar = :eigenaar " + _ZOEK_VOLGORDE)
-    rijen = (await conn.execute(q, params)).mappings().all()
-    return [_treffer(r, float(r["score"])) for r in rijen]
+    rijen = await _rijen(conn, _ZOEK_SQL, _ZOEK_VOLGORDE, eigenaar, document_ids, {"vraag": vraag, "limiet": limiet})
+    treffers = [_treffer(r, float(r["score"]), alle_termen=True) for r in rijen]
+    positief, negatief = _vraagdelen(vraag)
+    if len(treffers) >= limiet or not _termen(positief):
+        return treffers
+    params = {"positief": positief, "kaal": positief.replace('"', " "), "limiet": limiet}
+    sql = _OF_SQL
+    if negatief:
+        sql += _OF_UITGESLOTEN
+        params["negatief"] = negatief
+    al = {(t["document_id"], t["pagina"], t["start"]) for t in treffers}
+    aanvulling = [_treffer(r, float(r["score"]), alle_termen=False)
+                  for r in await _rijen(conn, sql, _OF_VOLGORDE, eigenaar, document_ids, params)
+                  if (r["document_id"], r["pagina"], r["start"]) not in al]
+    return treffers + aanvulling[:limiet - len(treffers)]
+
+
+#: Voor `_zoek_python`: de meest voorkomende stopwoorden van de `dutch`-configuratie van Postgres, zodat "de" of "een"
+#: in een vraag als zin op SQLite niet elke chunk vindt. Postgres gebruikt zijn eigen lijst.
+_STOPWOORDEN = frozenset(
+    "aan al als bij dan dat de deze die dit door een en er geen het hoe hun ik in is je kan maar met mijn moet na naar "
+    "niet nog of om omdat ons ook op over te tot u uit uw van voor was wat wie wij wil wordt worden zal ze zij zijn"
+    .split())
 
 
 async def _zoek_python(conn, eigenaar, vraag, document_ids, limiet) -> list[dict[str, Any]]:
-    """Dezelfde vorm zonder Postgres (de tests op SQLite): tellen hoe vaak de termen voorkomen."""
-    termen = _termen(vraag)
+    """Dezelfde vorm zonder Postgres (de tests op SQLite): eerst de chunks met alle termen, dan de OF-terugval met de
+    meeste termen eerst; daarbinnen telt hoe vaak de termen voorkomen. Een uitgesloten woord houdt een chunk buiten."""
+    positief, negatief = _vraagdelen(vraag)
+    termen = sorted(set(_termen(positief)) - _STOPWOORDEN)
+    weg = set(_termen(negatief))
     if not termen:
         return []
     c, d, p = db.document_chunks.c, db.documenten.c, db.document_paginas.c
@@ -901,19 +969,24 @@ async def _zoek_python(conn, eigenaar, vraag, document_ids, limiet) -> list[dict
     for r in (await conn.execute(q)).mappings().all():
         stuk = r["paginatekst"][r["start"]:r["eind"]]
         # Een afgebroken woord uit een PDF telt aaneen, zoals in de index van Postgres (`_vul_fulltext`).
-        score = sum(stuk.replace("￾", "").lower().count(t) for t in termen)
-        if score:
-            uit.append(_treffer({**r, "tekst": stuk}, float(score)))
-    uit.sort(key=lambda t: (-t["score"], t["document_id"], t["pagina"], t["start"]))
-    return uit[:limiet]
+        gewoon = stuk.replace("\ufffe", "").lower()
+        if any(t in gewoon for t in weg):
+            continue
+        dekking = sum(1 for t in termen if t in gewoon)
+        if dekking:
+            score = float(sum(gewoon.count(t) for t in termen))
+            uit.append((dekking, _treffer({**r, "tekst": stuk}, score, alle_termen=dekking == len(termen))))
+    uit.sort(key=lambda x: (-x[0], -x[1]["score"], x[1]["document_id"], x[1]["pagina"], x[1]["start"]))
+    return [t for _, t in uit[:limiet]]
 
 
-def _treffer(r, score: float) -> dict[str, Any]:
-    """Een treffer met zijn vindplaats; `pagina` is het nummer van de pagina of het blok (zie `eenheid`)."""
+def _treffer(r, score: float, *, alle_termen: bool) -> dict[str, Any]:
+    """Een treffer met zijn vindplaats; `pagina` is het nummer van de pagina of het blok (zie `eenheid`).
+    `alle_termen` is False voor een treffer uit de OF-terugval: er staat een deel van de zoektermen in."""
     eenheid = r["eenheid"] or PAGINA
     return {"document_id": r["document_id"], "titel": r["titel"], "pagina": r["pagina"], "eenheid": eenheid,
             "start": r["start"], "eind": r["eind"], "kop": r["kop"], "tekst": r["tekst"], "score": score,
-            "vindplaats": doc_vindplaats(r["document_id"], r["pagina"], eenheid)}
+            "alle_termen": alle_termen, "vindplaats": doc_vindplaats(r["document_id"], r["pagina"], eenheid)}
 
 
 # --- in gebruik ---------------------------------------------------------------------------------------------------

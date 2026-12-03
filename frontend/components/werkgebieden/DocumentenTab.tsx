@@ -3,7 +3,7 @@
 // De tab *Documenten* van een werkgebied (ADR-019, plan fase 5, 5e): de eigen documenten die in dit werkgebied gedeeld
 // zijn. Iedere gebruiker van Lex leest ze (besluit F5: een werkgebied heeft geen ledenlijst), en Lex leest ze in elk
 // gesprek in dit werkgebied. Delen kan hier (uploaden met de melding) of in een gesprek in het werkgebied; privé maken en
-// verwijderen alleen wie het uploadde. Zonder de proefvlag `documenten` staat de tab er niet.
+// verwijderen alleen wie het uploadde. Een eigen privé-document dat er al is, deel je hier ook (*Eigen document delen*). Zonder de proefvlag `documenten` staat de tab er niet.
 
 import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useState } from "react";
@@ -14,16 +14,20 @@ import { LaadStand } from "@/components/ui/LaadStand";
 import { Leeg } from "@/components/ui/Leeg";
 import { Lijst, LijstRij, StatusLabel } from "@/components/ui/Lijst";
 import { Melding } from "@/components/ui/Melding";
+import { Button } from "@/components/ui/Button";
 import { Kaart } from "@/components/ui/Pagina";
 import { VerwijderKnop } from "@/components/ui/VerwijderKnop";
+import { DelenKeuze, type DelenOptie } from "@/components/werkplek/DelenKeuze";
 import { PaperclipKnop, UploadAkkoord, bewaarAkkoord, heeftAkkoord } from "@/components/werkplek/DocumentBijlagen";
 import { ProjectKop } from "@/components/werkgebieden/ProjectKop";
 import { useWerkgebied } from "@/components/werkgebieden/WerkgebiedProject";
 import { aantal } from "@/lib/aantal";
-import { foutTekst, lijstWerkgebiedDocumenten, maakDocumentPrive, uploadDocument, verwijderDocument } from "@/lib/api";
+import {
+  deelDocument, foutTekst, lijstDocumenten, lijstWerkgebiedDocumenten, maakDocumentPrive, uploadDocument, verwijderDocument,
+} from "@/lib/api";
 import { datumKort } from "@/lib/datum";
 import {
-  DELEN_MELDING, FASE_LABEL, UPLOAD_MELDING, documentBestandUrl, faseToon, grootteTekst, loopt, toetsBestand,
+  DELEN_MELDING, FASE_LABEL, UPLOAD_MELDING, documentBestandUrl, faseToon, grootteTekst, isGedeeld, loopt, toetsBestand,
   uploadFoutTekst, type DocumentBeleid, type EigenDocument,
 } from "@/lib/documenten";
 import { PEIL_MS, documentStand } from "@/lib/useBijlagen";
@@ -47,6 +51,8 @@ export function DocumentenTab({ werkgebiedId }: { werkgebiedId: string }) {
   const [melding, setMelding] = useState<string | null>(null);
   const [wacht, setWacht] = useState<File[] | null>(null);
   const [beleid, setBeleid] = useState<DocumentBeleid | null>(null);
+  // Een eigen privé-document dat er al is, delen: null = dicht, [] of meer = open (de keuze laadt dan).
+  const [eigen, setEigen] = useState<DelenOptie[] | null | "dicht">("dicht");
 
   const laad = useCallback(async () => {
     try {
@@ -91,6 +97,26 @@ export function DocumentenTab({ werkgebiedId }: { werkgebiedId: string }) {
     if (fouten.length < bestanden.length) setMelding(`Gedeeld in dit werkgebied. ${DELEN_MELDING}`);
   }
 
+  /** Open de keuze met de eigen documenten die klaar en nog privé zijn. */
+  async function kiesEigen() {
+    setMelding(null);
+    setEigen(null);
+    try {
+      const mijn = await lijstDocumenten();
+      setEigen(mijn.filter((d) => d.status === "klaar" && !isGedeeld(d)).map((d) => ({ id: d.id, naam: d.titel })));
+    } catch (e) {
+      setEigen("dicht");
+      setFout(foutTekst(e, "Je documenten konden niet worden geladen."));
+    }
+  }
+
+  async function deelEigen(id: string) {
+    const d = await deelDocument(id, werkgebiedId);
+    setEigen("dicht");
+    await laad();
+    setMelding(`${d.titel} is gedeeld in dit werkgebied. ${DELEN_MELDING}`);
+  }
+
   async function prive(d: EigenDocument) {
     setMelding(null);
     try {
@@ -118,9 +144,16 @@ export function DocumentenTab({ werkgebiedId }: { werkgebiedId: string }) {
   return (
     <Kaart titel="Gedeelde documenten" telling={docs ? actief.length : undefined}
       toelichting={`Eigen documenten die in dit werkgebied gedeeld zijn. Lex leest ze in elk gesprek in dit werkgebied, naast de wet; ze zijn nooit wettekst. ${DELEN_MELDING}`}
-      acties={<span className="inline-flex items-center gap-1 text-sm text-muted">
-        <PaperclipKnop onBestanden={setWacht} /> Document delen
+      acties={<span className="inline-flex flex-wrap items-center gap-2 text-sm text-muted">
+        <span className="inline-flex items-center gap-1"><PaperclipKnop onBestanden={setWacht} /> Document delen</span>
+        {eigen === "dicht" && (
+          <Button variant="secondary" size="sm" onClick={() => void kiesEigen()} data-eigen-delen>Eigen document delen</Button>
+        )}
       </span>}>
+      {eigen !== "dicht" && (
+        <DelenKeuze label="Eigen document" opties={eigen} onDeel={deelEigen} onAnnuleer={() => setEigen("dicht")}
+          leeg="Je hebt geen privé-document om te delen. Voeg er een toe met de paperclip, of in een gesprek." />
+      )}
       {wacht && (
         <UploadAkkoord aantal={wacht.length} vraagAkkoord={!heeftAkkoord()} werkgebied="altijd"
           onAkkoord={() => { bewaarAkkoord(); void deel(wacht); }} onAnnuleer={() => setWacht(null)} />

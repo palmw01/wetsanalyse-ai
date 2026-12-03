@@ -45,6 +45,19 @@ async def test_fulltext_gestemd_en_exact(documenten_client):
     r = (await documenten_client.get("/v1/documenten/zoek", params={"q": "kwijtschelding -verzoek"},
                                      headers=B)).json()
     assert r["treffers"] == []
+    # De OF-terugval (plan fase 5, 5b): een vraag als zin vindt de chunk met de meeste termen, ook als er één ontbreekt;
+    # een stopwoord telt niet, en een uitsluiting blijft gelden.
+    r = (await documenten_client.get("/v1/documenten/zoek", params={
+        "q": "Wanneer verleent de ontvanger uitstel aan een ondernemer?"}, headers=B)).json()
+    assert [(t["pagina"], t["alle_termen"]) for t in r["treffers"]] == [(1, False)]
+    r = (await documenten_client.get("/v1/documenten/zoek", params={"q": "betalingen ontvanger"}, headers=B)).json()
+    assert [(t["pagina"], t["alle_termen"]) for t in r["treffers"]] == [(1, True)]
+    r = (await documenten_client.get("/v1/documenten/zoek", params={"q": "kwijtschelding uitstel -ontvanger"},
+                                     headers=B)).json()
+    assert [(t["pagina"], t["alle_termen"]) for t in r["treffers"]] == [(2, False)]
+    r = (await documenten_client.get("/v1/documenten/zoek", params={"q": '"uitstel van betaling" kwijtschelding'},
+                                     headers=B)).json()
+    assert [(t["pagina"], t["alle_termen"]) for t in r["treffers"]] == [(1, False), (2, False)]
     ander = await klaar(documenten_client, maak_pdf(["Ook hier gaat het over kwijtschelding."]))
     r = (await documenten_client.get("/v1/documenten/zoek", params={"q": "kwijtschelding", "document": [ander["id"]]},
                                      headers=B)).json()
