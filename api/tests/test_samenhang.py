@@ -218,7 +218,7 @@ async def test_meer_doelen_in_een_regeling_halen_de_bronboom_een_keer_op(monkeyp
 
 
 async def test_meer_doelen_geeft_bij_een_httpexception_alleen_de_melding(monkeypatch):
-    """Een fout per doel draagt de melding voor de client, nooit de exceptie zelf (CodeQL py/stack-trace-exposure)."""
+    """Een fout per doel draagt een vaste zin, nooit de tekst van de exceptie (CodeQL py/stack-trace-exposure)."""
     from fastapi import HTTPException
     from httpx import ASGITransport, AsyncClient
     from app import annotatie_v2
@@ -242,7 +242,7 @@ async def test_meer_doelen_geeft_bij_een_httpexception_alleen_de_melding(monkeyp
         r = await client.get("/v1/annotatie/samenhang/meer", params=[("bron_iri", ART)],
                              headers={"X-User-Id": "v2-samenhang-fout"})
     assert r.status_code == 200
-    assert r.json()["fouten"] == [{"bron_iri": ART, "reden": "Dit doel kan niet."}]
+    assert r.json()["fouten"] == [{"bron_iri": ART, "reden": annotatie_v2.NIET_OP_TE_BOUWEN}]
     get_settings.cache_clear()
 
 def test_een_leidraadonderdeel_heet_naar_zijn_vindplaats_en_hoort_bij_zijn_divisie():
