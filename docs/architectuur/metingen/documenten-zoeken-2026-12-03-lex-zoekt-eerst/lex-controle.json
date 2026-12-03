@@ -1,0 +1,139 @@
+{
+ "toelichting": "Lichte Lex-controle na 5b (OF-terugval #2069 en 'Lex zoekt eerst' #2070, bundel #2071, master 311d9c55), op acceptatie, 3 dec 2026. Dezelfde tien vragen en dezelfde opzet als de 5a-controle (../documenten-zoeken-2026-12-03-openbaar/lex-controle.json): één beurt per vraag, elk in een eigen gesprek met de vier documenten 'Meting 5a ·' eraan, vraagvorm = `vraag` uit api/scripts/documenten_zoeken.json. Tokens = verschil in `gebruikt` van GET /api/account/verbruik (telt cache-lezen ×1, dus een bovengrens; gelijk aan de som uit de contextopbouw). `gevonden` = de verwachte passage (of haar pagina) stond in wat Lex las én in het antwoord, met de vindplaats van het document. Model claude-sonnet-4-6, profiel centraal 2e5dcee65bed.",
+ "documenten": {
+  "werkinstructie": "829d9529-cf30-4a72-981c-68b1935d12cf",
+  "nieuwsbrief": "c4394952-9bfc-44d2-84d4-75b9406d2eaf",
+  "memo": "35d0de9d-76e2-4a3e-8931-30bc222e1575",
+  "on957": "aa99b31e-ae07-48de-ad43-c55530c9eb2c"
+ },
+ "verbruik_voor": 2903587,
+ "verbruik_na": 4997960,
+ "beurten": [
+  {
+   "id": "Z05",
+   "gesprek": "2df3b39bcaca4cea",
+   "run": "e326c533566d49a1a9130cd278f6933e",
+   "zoek_in_document": 1,
+   "lees_document": 1,
+   "gelezen": "nieuwsbrief p1",
+   "gevonden": true,
+   "antwoord_uit": "nieuwsbrief p. 1 (bood aan de wet erbij te zoeken)",
+   "rondes": 3,
+   "tokens": 117431
+  },
+  {
+   "id": "Z07",
+   "gesprek": "ac2c17763669439b",
+   "run": "a74d6492c4684a4d89261d5e9470180b",
+   "zoek_in_document": 1,
+   "lees_document": 2,
+   "gelezen": "werkinstructie, nieuwsbrief (via zoek: nieuwsbrief p1, werkinstructie p2/p3)",
+   "gevonden": true,
+   "antwoord_uit": "IW 1990 art. 25, Leidraad 25.5/25.6, nieuwsbrief p. 1 en werkinstructie p. 2-3 (gelabeld fictief)",
+   "rondes": 8,
+   "tokens": 401878,
+   "opmerking": "grounding ongegrond: 2 Leidraad-citaten niet letterlijk"
+  },
+  {
+   "id": "Z08",
+   "gesprek": "bb8e463426a24beb",
+   "run": "04d148a5a5b0460a95d566b66ae106af",
+   "zoek_in_document": 1,
+   "lees_document": 0,
+   "gelezen": "alleen de zoektreffers",
+   "gevonden": false,
+   "antwoord_uit": "Uitvoeringsregeling IW 1990 art. 21; zegt dat de documenten het bevestigen, zonder citaat",
+   "rondes": 4,
+   "tokens": 163611,
+   "opmerking": "inhoudelijk juist uit de regeling; memo niet geciteerd"
+  },
+  {
+   "id": "Z09",
+   "gesprek": "41a4d4871d704388",
+   "run": "047c00cd022443b5a502e1665bb274b3",
+   "zoek_in_document": 1,
+   "lees_document": 1,
+   "gelezen": "werkinstructie p2",
+   "gevonden": true,
+   "antwoord_uit": "werkinstructie p. 2 en Awb 4:13",
+   "rondes": 5,
+   "tokens": 208720
+  },
+  {
+   "id": "Z10",
+   "gesprek": "56cf0f6b9dc648e6",
+   "run": "bf1ffe252374436a8462c4ad014cbb71",
+   "zoek_in_document": 1,
+   "lees_document": 0,
+   "gelezen": "zoektreffers memo p1 en ON 957 p2",
+   "gevonden": true,
+   "antwoord_uit": "memo p. 1 en ON 957 p. 2 (letterlijk uit de treffers)",
+   "rondes": 2,
+   "tokens": 76457
+  },
+  {
+   "id": "Z11",
+   "gesprek": "577dec29d0054e65",
+   "run": "5bf42364f5b64cd28381edcec388aeb1",
+   "zoek_in_document": 1,
+   "lees_document": 0,
+   "gelezen": "zoektreffer werkinstructie p3",
+   "gevonden": true,
+   "antwoord_uit": "IW 1990 art. 28 (lid 1-4) en werkinstructie p. 3, met het verschil benoemd",
+   "rondes": 8,
+   "tokens": 345392,
+   "opmerking": "1 geweigerde aanroep zoek_wetgeving (tool_buiten_profiel)"
+  },
+  {
+   "id": "Z20",
+   "gesprek": "64784be017a545c3",
+   "run": "c0a3ed96958a472aa1412ed3ea93a661",
+   "zoek_in_document": 1,
+   "lees_document": 1,
+   "gelezen": "werkinstructie p4",
+   "gevonden": true,
+   "antwoord_uit": "werkinstructie p. 4 (tabel, 3,75%), met voorbehoud en verwijzing naar de ministeriele regeling",
+   "rondes": 3,
+   "tokens": 118289,
+   "opmerking": "grounding onbepaald: artikel 29a onbevestigd"
+  },
+  {
+   "id": "P02",
+   "gesprek": "8194cf6504544d9b",
+   "run": "34738f4d1ae64f8ea390b144ae78674e",
+   "zoek_in_document": 1,
+   "lees_document": 0,
+   "gelezen": "zoektreffers ON 957 p3 en memo p2",
+   "gevonden": true,
+   "antwoord_uit": "ON 957 p. 3 en memo p. 2 (bood aan de wet erbij te zoeken)",
+   "rondes": 2,
+   "tokens": 77833
+  },
+  {
+   "id": "P03",
+   "gesprek": "b3bda02e8cbf45cf",
+   "run": "35e8acdff8ce4a6cb7bff4639ae6ffb1",
+   "zoek_in_document": 1,
+   "lees_document": 2,
+   "gelezen": "ON 957 en memo",
+   "gevonden": true,
+   "antwoord_uit": "ON 957 p. 2-3, IW 1990 art. 26, Uitv.reg. art. 11, memo",
+   "rondes": 4,
+   "tokens": 174917
+  },
+  {
+   "id": "P05",
+   "gesprek": "cb51f8c3edc14728",
+   "run": "1be4fedcd70e44679691c0e0bab205f4",
+   "zoek_in_document": 1,
+   "lees_document": 1,
+   "gelezen": "zoektreffers; aan het eind 1 pagina gelezen na de correctie",
+   "gevonden": false,
+   "antwoord_uit": "Uitvoeringsregeling IW 1990 art. 22 en Leidraad 26.3.5 (dezelfde regel als ON 957), document niet geciteerd",
+   "rondes": 9,
+   "tokens": 409845,
+   "opmerking": "inhoudelijk juist uit de regeling"
+  }
+ ],
+ "tokens_totaal": 2094373
+}
