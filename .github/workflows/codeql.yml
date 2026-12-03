@@ -54,7 +54,7 @@ jobs:
         with:
           persist-credentials: false
       - name: CodeQL voorbereiden
-        uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: ${{ matrix.taal }}
           build-mode: none
@@ -69,6 +69,6 @@ jobs:
               - frontend/test
               - "**/node_modules"
       - name: CodeQL analyseren
-        uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:${{ matrix.taal }}
