@@ -98,3 +98,13 @@ bij de zorgtoeslag) en Leidraad, analyseresultaat 10.
 - **De lijst blijft leidend.** Het diagram is aanvullend (skill `relaties.md`); de lijst *Relaties* staat erboven.
 - **Hergebruik.** `GET /v1/annotatie/diagram?element_id=&vorm=json|svg` levert hetzelfde diagram voor de werkplek, een
   artefact of Lex. Markdown krijgt een Mermaid-blok, geen SVG-bestand: het rapport blijft één `.md`.
+
+## Aanvulling: eigen documenten (3 dec 2026)
+
+Besluit F3 van [`plan-documenten-fase5.md`](plan-documenten-fase5.md) (ADR-019, stap 5e): een eigen document dat in het
+werkgebied gedeeld is, is citeerbaar in het rapport, als eigen bijlage *Eigen documenten* achter de vaste bijlagen
+(alleen met de proefvlag `documenten`; zonder staat de bijlage er niet en houden de andere hun letter). Per document de
+bestandsnaam, de `sha256`, de uploaddatum en wie het deelde; per citaat de vindplaats `doc:<id>:p<n>` en de tekst. Een
+citaat komt uit een antwoord van Lex in een gesprek in het werkgebied en staat er alleen als het letterlijk op die pagina
+staat. Een document staat nooit tussen de wettekst. Na verwijderen toont de bijlage de grafsteen ("Bron verwijderd op …").
+Contract: `GedeeldDocument`, `DocumentCitaat` en `Rapport.eigen_documenten` (het schema in `app/schemas/`).

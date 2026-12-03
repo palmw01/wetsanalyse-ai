@@ -684,6 +684,10 @@ kan dit document lezen"; **F3** – een gedeeld document is citeerbaar in het we
   verwijderen alleen bij een eigen document), en in een gesprek in een werkgebied bij elke upload de keuze privé of het
   werkgebied, met de melding "iedere gebruiker van Lex kan dit document lezen". Een gedeelde bijlage draagt het label
   *gedeeld*.
+- **het rapport** (ADR-009, F3): de bijlage *Eigen documenten*, achter de vaste bijlagen en alleen met de proefvlag. Per
+  gedeeld document de bestandsnaam, de `sha256`, de uploaddatum en wie het deelde; per citaat de vindplaats
+  `doc:<id>:p<n>` en de tekst. Een citaat komt uit een antwoord van Lex in een gesprek in het werkgebied en staat er
+  alleen als het letterlijk op die pagina staat. Nooit tussen de wettekst; na verwijderen de grafsteen.
 
 ## Waarom niet anders
 

@@ -520,7 +520,9 @@ spoor D (*Werkgebied als node*).
   begrippen, korte verantwoording. De indeling (v2): titelblad, colofon, inhoud, 1 Samenvatting, 2 Leeswijzer (met de JAS-legenda),
   3 Werkgebied, 4 Deelvragen en bronnen, 5 Analyse per bepaling, 6 Begrippen (lijst), dan de bijlagen (`BIJLAGEN`, letters op volgorde):
   Begripskaarten, Begrippendiagrammen, Bronnenregister, Contextbepalingen (rol context zonder markering, `Regeling.context`), Samenhang, Niet meegenomen,
-  Verantwoording.
+  Verantwoording, en met de proefvlag `DOCUMENTEN` als laatste *Eigen documenten* (`EIGEN_DOCUMENTEN`, `Rapport.eigen_documenten`;
+  None zonder de vlag, dan staat de bijlage er niet en houden de andere hun letter). Zie §*Eigen documenten*, *Delen in een
+  werkgebied*.
   - **Diagrammen (2c)** (ADR-009, aanvulling diagrammen; Handleiding §3.4c): `Bepaling.diagrammen` is per centrale markering
     het diagram (`app/diagram.py`: model, keuze van de wortels, vaste layout; `app/diagram_teken.py`: reportlab-tekening,
     SVG, Mermaid). Eén diagram per wortel over het hele rapport (`_met_diagrammen`): een voorwaarde hoort bij haar drager.
@@ -1604,7 +1606,15 @@ de vlag geven alle routes 404 en draait de bewaartaak niet, behalve `GET /v1/doc
   - **Bewaren en opschonen**: de bewaartermijn schuift op bij gebruik door wie dan ook (`_gebruikt` is per document).
     Verwijderen schoont naast de gekoppelde gesprekken ook **elk gesprek in een werkgebied waarin het gedeeld was** (uit de
     audit `gedeeld`), van iedereen: Lex las het daar zonder koppeling. Een grafsteen houdt zijn `werkgebied_id`.
-  - Tests: `tests/test_documenten_delen.py` en de fulltext in `tests/test_documenten_postgres.py`.
+  - **Het rapport** (besluit F3): de bijlage *Eigen documenten* van het werkgebiedrapport (ADR-009) noemt elk document
+    dat in het werkgebied gedeeld is (ook een grafsteen) met bestandsnaam, `sha256`, uploaddatum en wie het deelde, en per
+    citaat de vindplaats `doc:<id>:p<n>` (`rapport_documenten`). De citaten komen uit de antwoorden van Lex in de
+    gesprekken van het werkgebied (`citaten_in`): een citaat tussen aanhalingstekens van minstens `MIN_CITAATWOORDEN`
+    woorden, in een alinea met de vindplaats, dat letterlijk (op witruimte na) op die pagina staat. Wat niet op de pagina
+    staat, komt er nooit in; nooit tussen de wettekst. Na verwijderen de grafsteen ("Bron verwijderd op …"), zonder
+    citaten.
+  - Tests: `tests/test_documenten_delen.py`, `tests/test_documenten_rapport.py` en de fulltext in
+    `tests/test_documenten_postgres.py`.
 - **Tabellen**: `documenten` (metadata en status), `document_bestanden` (het origineel als `bytea`, apart zodat het lezen
   van pagina's de bytes niet meeneemt; K5), `document_paginas` (de canonieke tekst per pagina met `teksthash` uit
   `bronmodel.tekst_hash` en een `masker`), `document_chunks` (alleen spans in de paginatekst, met `tsv` op Postgres),

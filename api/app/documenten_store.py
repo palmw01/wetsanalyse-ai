@@ -39,6 +39,7 @@ from typing import Any
 
 from bronmodel import document_opschonen as opschonen
 from bronmodel import tekst_hash
+from bronmodel.extern import doc_delen, eenheid_label, externe_verwijzingen
 from bronmodel.extern import doc_id as doc_vindplaats
 from fastapi import HTTPException
 from sqlalchemy import bindparam, delete, func, insert, select, text, update
@@ -1218,6 +1219,79 @@ async def lus(interval_s: float) -> None:
         except Exception:  # noqa: BLE001 – de volgende ronde probeert het opnieuw
             logger.exception("documenten_opruimen_mislukt", extra={"categorie": "documenten"})
         await asyncio.sleep(interval_s)
+
+
+# --- het werkgebiedrapport (ADR-009, plan fase 5, besluit F3) ----------------------------------------------------
+
+#: Een citaat telt vanaf zoveel woorden (zoals de controle van graph-qa: korter is een begrip, geen citaat).
+MIN_CITAATWOORDEN = 5
+#: Zoveel citaten per document hoogstens in het rapport.
+MAX_CITATEN_PER_DOCUMENT = 50
+_ALINEA_GRENS = re.compile(r"\n[ \t]*\n")
+#: Citaattekens, zoals Lex ze schrijft: recht, typografisch en „…” (`grounding._PAREN` in graph-qa).
+_CITAAT = re.compile(r'"([^"\n]+)"|“([^”\n]+)”|„([^”“"\n]+)[”“"]')
+
+
+def _gewoon(tekst: str) -> str:
+    return " ".join(tekst.split())
+
+
+def citaten_in(tekst: str, paginas: dict[tuple[str, int], str], eenheden: dict[str, str]) -> list[tuple[str, int, str]]:
+    """De citaten uit een antwoord van Lex die letterlijk op een pagina of blok van een gedeeld document staan:
+    (document, nummer, citaat). Een citaat hoort bij een vindplaats `doc:<id>:p<n>` in dezelfde alinea (zoals Lex citeert,
+    D4), en telt alleen als het op die pagina staat, op witruimte na. Een afgebroken woord uit de PDF (U+FFFE) mag aaneen
+    of met een streepje geciteerd zijn. Zo komt er in het rapport nooit tekst die het document niet draagt."""
+    uit: list[tuple[str, int, str]] = []
+    for alinea in _ALINEA_GRENS.split(tekst or ""):
+        plekken = [p for vp in externe_verwijzingen(alinea) if vp.brontype == "document"
+                   and (p := doc_delen(vp.id)) and p.nummer and p.document in eenheden]
+        if not plekken:
+            continue
+        for m in _CITAAT.finditer(alinea):
+            citaat = _gewoon(next(g for g in m.groups() if g))
+            if len(citaat.split()) < MIN_CITAATWOORDEN:
+                continue
+            for p in plekken:
+                bron = paginas.get((p.document, p.nummer))
+                if bron is not None and any(citaat in _gewoon(bron.replace("\ufffe", v)) for v in ("", "-")):
+                    uit.append((p.document, p.nummer, citaat))
+                    break
+    return uit
+
+
+async def rapport_documenten(werkgebied_id: str) -> list[dict[str, Any]]:
+    """De bijlage *Eigen documenten* van het werkgebiedrapport (besluit F3, 3 dec 2026): elk document dat in dit
+    werkgebied gedeeld is (ook een grafsteen), met bestandsnaam, `sha256`, uploaddatum en wie het deelde, en de citaten
+    die Lex eruit gaf in een gesprek in dit werkgebied, met hun vindplaats. Een verwijderd document heeft geen citaten:
+    zijn tekst is weg (D8), en het rapport toont de grafsteen."""
+    d, b = db.documenten.c, db.gesprek_berichten.c
+    async with db.get_engine().connect() as conn:
+        docs = (await conn.execute(select(db.documenten).where(
+            d.werkgebied_id == werkgebied_id, d.status.in_(("klaar", "verwijderd")))
+            .order_by(d.geupload_op, d.id))).mappings().all()
+        klaar = {r["id"]: (r["eenheid"] or PAGINA) for r in docs if r["status"] == "klaar"}
+        paginas: dict[tuple[str, int], str] = {}
+        teksten: list[str] = []
+        if klaar:
+            p = db.document_paginas.c
+            paginas = {(r.document_id, r.nummer): r.tekst for r in (await conn.execute(select(
+                p.document_id, p.nummer, p.tekst).where(p.document_id.in_(sorted(klaar))))).all()}
+            in_werkgebied = select(db.gesprekken.c.id).where(db.gesprekken.c.werkgebied_id == werkgebied_id)
+            teksten = [str((r.inhoud or {}).get("tekst") or "") for r in (await conn.execute(select(b.inhoud).where(
+                b.gesprek_id.in_(in_werkgebied), b.rol == "assistant").order_by(b.id))).all()]
+    citaten: dict[str, list[dict[str, Any]]] = {i: [] for i in klaar}
+    gezien: set[tuple[str, int, str]] = set()
+    for tekst in teksten:
+        for document, nummer, citaat in citaten_in(tekst, paginas, klaar):
+            if (document, nummer, citaat) in gezien or len(citaten[document]) >= MAX_CITATEN_PER_DOCUMENT:
+                continue
+            gezien.add((document, nummer, citaat))
+            citaten[document].append({"vindplaats": doc_vindplaats(document, nummer, klaar[document]),
+                                      "plek": eenheid_label(klaar[document], nummer), "nummer": nummer, "tekst": citaat})
+    return [{"id": r["id"], "titel": r["titel"], "bestandsnaam": r["bestandsnaam"], "sha256": r["sha256"],
+             "geupload_op": _tijd(r["geupload_op"]), "gedeeld_door": r["eigenaar"],
+             "verwijderd_op": _tijd(r["verwijderd_op"]) if r["status"] == "verwijderd" else None,
+             "citaten": sorted(citaten.get(r["id"], []), key=lambda c: c["nummer"])} for r in docs]
 
 
 # --- de beheerder: alleen metadata --------------------------------------------------------------------------------
