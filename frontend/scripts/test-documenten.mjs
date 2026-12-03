@@ -31,7 +31,7 @@ const errors = [];
 
 const ID = "0b9e2c1a-3f4d-4e5f-8a9b-0c1d2e3f4a5b";
 const NIEUW = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
-const BELEID = { max_mb: 20, max_paginas: 300, max_per_gesprek: 10, max_per_gebruiker: 50, max_mb_per_gebruiker: 500, bewaardagen: 90 };
+const BELEID = { max_mb: 20, max_paginas: 300, max_per_gesprek: 10, max_per_gebruiker: 50, max_mb_per_gebruiker: 500, bewaardagen: 90, max_kennisbank: 200, max_mb_kennisbank: 2000 };
 const PAGINAS = ["Inleiding van de notitie.", "Achtergrond en aanleiding.", "De invorderingstermijn is zes weken na dagtekening.",
   "Uitvoering.", "Slot."];
 const PASSAGE = "invorderingstermijn is zes weken";
@@ -173,7 +173,7 @@ async function open({ aan = true, role = "analist", viewport = { width: 1440, he
       return route.fulfill({ json: st.audit.filter((r) => !actie || r.actie === actie) });
     }
     if (p === "/api/admin/documenten/instellingen" && m === "GET")
-      return route.fulfill({ json: { beleid: st.beleid, standaard: BELEID, maximum: { ...BELEID, max_mb: 50, bewaardagen: 365 } } });
+      return route.fulfill({ json: { beleid: st.beleid, standaard: BELEID, maximum: { ...BELEID, max_mb: 50, bewaardagen: 365, max_kennisbank: 200, max_mb_kennisbank: 2000 } } });
     if (p === "/api/admin/documenten/instellingen" && m === "PUT") {
       st.beleid = { ...st.beleid, ...req.postDataJSON() };
       return route.fulfill({ json: { beleid: st.beleid } });

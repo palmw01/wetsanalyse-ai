@@ -61,3 +61,9 @@ export function datumTekst(iso: string | null | undefined): string {
   if (!m || +m[2] < 1 || +m[2] > 12) return iso ?? "";
   return `${+m[3]} ${MAANDEN[+m[2] - 1]} ${m[1]}`;
 }
+
+/** De dag van vandaag in Nederland als "2026-12-03", om te vergelijken met een datum uit een bron (de geldigheid van een
+ *  stuk in de kennisbank). */
+export function vandaagIso(nu: Date = new Date()): string {
+  return nu.toLocaleDateString("sv-SE", { timeZone: TIJDZONE });
+}

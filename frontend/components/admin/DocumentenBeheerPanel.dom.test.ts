@@ -25,7 +25,7 @@ const doc = (over: Partial<EigenDocument> = {}): EigenDocument => ({
   eenheid: "pagina", tokens_geschat: 900, status: "klaar", weigerreden: null, geupload_op: null, laatst_gebruikt_op: null,
   verloopt_op: "2026-12-31T10:00:00Z", verwijderd_op: null, verwijderd_door: null, beelden: null, gesprekken: ["g1"], ...over,
 });
-const beleid: DocumentBeleid = { max_mb: 20, max_paginas: 200, max_per_gesprek: 5, max_per_gebruiker: 50, max_mb_per_gebruiker: 200, bewaardagen: 30 };
+const beleid: DocumentBeleid = { max_mb: 20, max_paginas: 200, max_per_gesprek: 5, max_per_gebruiker: 50, max_mb_per_gebruiker: 200, bewaardagen: 30, max_kennisbank: 200, max_mb_kennisbank: 2000 };
 const maximum: DocumentBeleid = { ...beleid, max_mb: 50, bewaardagen: 365 };
 
 beforeEach(() => {

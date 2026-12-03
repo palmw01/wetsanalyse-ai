@@ -887,6 +887,20 @@ antwoord is "uit". Rekenkern in `lib/documenten.ts` (parsers, de toets vooraf, d
     boven het invoerveld tonen alleen wat aan dit gesprek hangt.
   - Tests: `components/werkgebieden/DocumentenTab.dom.test.ts`, `components/account/DocumentenPanel.dom.test.ts`, `DocumentBijlagen.dom.test.ts`, `useBijlagen.dom.test.ts`,
     `lib/documenten.test.ts` en het scenario *Delen in een werkgebied* in `scripts/test-documenten.mjs`.
+- **De kennisbank** (plan fase 5, 5f; spoor E op ADR-019, besluit F4): een stuk is een document met scope `platform`
+  (`isKennisbank`, `EigenDocument.kennisbank`: versie, datum, `geldig_tot`, soort, intrekken; `kennisMeta`, `nietMeerGeldig`
+  met `vandaagIso`). De beheerder uploadt, iedereen leest (E-D6):
+  - **Kennisbank** voor iedereen (`?instellingen=kennisbank`, `KennisbankPanel`): de geldende stukken met soort, versie,
+    datum en geldigheid, en het origineel (`lijstKennisbank`, BFF `app/api/kennisbank`);
+  - **Beheer › Kennisbank** (`?instellingen=kennisbankbeheer`, `KennisbankBeheerPanel`): een stuk toevoegen met versie, datum
+    en soort (`kennisFout` toetst vooraf), *Nieuwe versie…* (met `vervangt`: de vorige wordt ingetrokken zodra de nieuwe
+    verwerkt is; de tab volgt de verwerking), *Wijzigen…* en *Intrekken…* met een reden. Een ingetrokken versie staat er met
+    wanneer, door wie, waarom en haar opvolger. BFF `app/api/admin/kennisbank/**`, `admin: true` met `X-User-Id` (2FA);
+  - **De bron**: een pagina uit de kennisbank (`Bron.kennisbank`, door `parseBronnen` vastgehouden) staat in de groep
+    *Beleid en handleidingen* (`KENNISBANK`), onder de bronnen naast de wet en boven *Eigen documenten*, ook met "(geen
+    wettekst)", en opent in hetzelfde documentvenster;
+  - beide tabs staan in `DOCUMENTEN_TABS`; tests `lib/kennisbank.test.ts`, `KennisbankPanel.dom.test.ts`,
+    `KennisbankBeheerPanel.dom.test.ts`.
 - **Mijn documenten** is een tab in het instellingenvenster (`?instellingen=documenten`, `DocumentenPanel`, D9): status,
   grootte, pagina's, de gesprekken als link, laatst gebruikt, de vervaldatum, het origineel downloaden en verwijderen met
   `VerwijderKnop soort="document"` (tweede klik *Definitief verwijderen?*). De beheertab **Documenten**

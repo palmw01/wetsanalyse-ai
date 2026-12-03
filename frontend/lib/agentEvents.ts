@@ -195,6 +195,7 @@ export const parseBronnen = lijst<Bron>((v) =>
         // De plek van het citaat in een eigen document (ADR-019 D4): zonder deze velden markeerde het venster live niets,
         // en pas na herladen wel (nameting acceptatie 2 dec 2026). `documentPlek` toetst het bereik.
         ...(Number.isInteger(v.start) && Number.isInteger(v.eind) ? { start: v.start as number, eind: v.eind as number } : {}),
+        ...(v.kennisbank === true ? { kennisbank: true } : {}),
       }
     : undefined,
 );

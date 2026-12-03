@@ -15,7 +15,7 @@ vi.mock("./api", () => api);
 
 import { PEIL_MS, bijlageVan, documentStand, useBijlagen, vergeetDocumentStand } from "./useBijlagen";
 
-const BELEID = { max_mb: 1, max_paginas: 300, max_per_gesprek: 2, max_per_gebruiker: 50, max_mb_per_gebruiker: 500, bewaardagen: 90 };
+const BELEID = { max_mb: 1, max_paginas: 300, max_per_gesprek: 2, max_per_gebruiker: 50, max_mb_per_gebruiker: 500, bewaardagen: 90, max_kennisbank: 200, max_mb_kennisbank: 2000 };
 const doc = (over: Partial<EigenDocument> = {}): EigenDocument => ({
   id: "d1", eigenaar: "wpalm", scope: "gebruiker", werkgebied_id: null, titel: "notitie.pdf", bestandsnaam: "notitie.pdf", grootte: 100, paginas: null, eenheid: "pagina", tokens_geschat: null,
   status: "ontvangen", weigerreden: null, geupload_op: null, laatst_gebruikt_op: null, verloopt_op: null, verwijderd_op: null,
