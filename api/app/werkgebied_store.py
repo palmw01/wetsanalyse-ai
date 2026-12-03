@@ -310,6 +310,9 @@ async def wis(conn, werkgebied_id: str) -> None:
         await conn.execute(delete(k).where(k.c.deelvraag_id.in_(deelvragen)))
     for naam in WERKGEBIED_TABELLEN:
         await conn.execute(delete(t[naam]).where(t[naam].c.werkgebied_id == werkgebied_id))
+    # Een gedeeld document blijft van wie het uploadde en wordt weer privé (ADR-019, plan fase 5, 5e).
+    from . import documenten_store
+    await documenten_store.los_van_werkgebied(conn, werkgebied_id)
     # De gesprekken blijven: het zijn verslagen van de gebruiker, en ze worden weer los.
     await conn.execute(update(db.gesprekken).where(db.gesprekken.c.werkgebied_id == werkgebied_id)
                        .values(werkgebied_id="", ouder_id="", delegatie_id=""))

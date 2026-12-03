@@ -1265,6 +1265,13 @@ uit, alleen acceptatie; dezelfde parameter `documenten` in `main.bicep` als de a
   wat de beurt al las), met `BUDGET` in plaats van `resultaat.BUDGET` in `execute_tool`; een pagina wordt nooit
   doorgeknipt (`pagina_te_groot`, `documentbudget_op`). Een document onder `HEEL_LEZEN_TOKENS` lees je helemaal, een
   groter zoek je eerst. Het event `tool_execution` draagt `actie: document_lezen`.
+- **Gedeeld in een werkgebied** (plan fase 5, 5e): de bijlagen van een beurt zijn de gekoppelde documenten én die
+  gedeeld zijn in het werkgebied van het gesprek (`DocumentReadApi.bijlagen` vraagt `met_werkgebied=true`; het werkgebied
+  leidt de api af uit het gesprek, niet uit een argument). Dezelfde drie tools, dezelfde weigering: een id buiten die
+  bijlagen gaat nooit naar de api (`document_niet_in_gesprek`), en de api weigert een privédocument van een ander. Een
+  gedeeld document heet in de context "gedeeld in het werkgebied" (`documenten.GEDEELD_TEKST`, `bijlagen_van` zet
+  `gedeeld`), in `lijst_documenten` `gedeeld_in_werkgebied` en in `/documenten` het kenmerk *Gedeeld*. Zonder gedeeld
+  document is het verzoek byte-gelijk.
 - **Alleen bij de centrale agent**: de drie tools staan in `centraal` en `centraal_breed` (`.claude/lex-agents/`), niet bij
   de ophaal-agent van de annotatie-worker, een subagent of de JAS-tools (wetsanalyse annoteert alleen wettekst);
   `toegestane_tools` laat ze zonder vlag weg, `dispatch` geeft dan `documenten_uit`. Een subagent krijgt geen bijlagen.

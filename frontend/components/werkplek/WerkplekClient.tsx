@@ -1075,7 +1075,7 @@ export function WerkplekClient({
   // De invoer staat stil in de rondleiding en zonder budget.
   const invoerUit = Boolean(demo) || geblokkeerd;
   // Eigen documenten (ADR-019, fase 3): paperclip, slepen en de chips; zonder de proefvlag staat er niets van.
-  const eigenDocs = useDocumentInvoer(gesprekId ?? undefined, !invoerUit);
+  const eigenDocs = useDocumentInvoer(gesprekId ?? undefined, !invoerUit, werkgebiedId ?? undefined);
   const { contextSuggesties, suggesties, toonSuggesties, commandoRegels, actieveRegel } = invoerStand({
     onderwerp, werkgebiedId, demo: !!demo, invoer, menuDicht, menuCursor, connectorStand, pluginStand, bezig, geblokkeerd,
     documenten: eigenDocs.aan });
@@ -1311,7 +1311,8 @@ export function WerkplekClient({
               onOpenContext={() => openContext(CONTEXTOPBOUW_DOEL, "de contextmeter")} />
           )}
           {eigenDocs.wacht && (
-            <UploadAkkoord aantal={eigenDocs.wacht.length} onAkkoord={eigenDocs.akkoord} onAnnuleer={eigenDocs.annuleer} />
+            <UploadAkkoord aantal={eigenDocs.wacht.length} onAkkoord={eigenDocs.akkoord} onAnnuleer={eigenDocs.annuleer}
+              vraagAkkoord={eigenDocs.vraagAkkoord} werkgebied={Boolean(werkgebiedId)} />
           )}
           <BijlageChips bijlagen={eigenDocs.bijlagen} onVerwijder={(s) => void eigenDocs.verwijder(s)}
             onOpen={(b) => b.document && openContext({ soort: "document", id: b.document.id, titel: b.naam }, "de bijlagen")} />

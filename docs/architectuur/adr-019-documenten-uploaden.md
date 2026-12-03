@@ -140,7 +140,7 @@ Eén domein `documenten` met een veld `scope`:
 | scope | wie uploadt | wie leest | spoor |
 |---|---|---|---|
 | `gebruiker` | de gebruiker | alleen de gebruiker | dit ADR |
-| `werkgebied` | een gebruiker met toegang tot het werkgebied | iedereen in dat werkgebied | dit ADR, fase 5 (K3) |
+| `werkgebied` | wie het uploadde deelt het in een werkgebied | iedere gebruiker: een werkgebied heeft geen ledenlijst (F5, 3 dec 2026) | dit ADR, fase 5, 5e (K3) |
 | `platform` | de beheerder | iedereen | spoor E (kennisbank) |
 
 Spoor E bouwt daarmee niet zijn eigen pijplijn, maar zet de scope `platform` aan. Zijn besluiten D1–D8 blijven gelden.
@@ -441,7 +441,7 @@ een lijstcommando `/documenten`.
 | **2 – graph-qa** | `DocumentPort` + adapter op de api; tools `lijst_documenten`, `lees_document` en `zoek_in_document` met resultaatcontract en budget; brontype `document` in `bronmodel` (`doc:`-vorm, jci-vectoren); `provenance` en `grounding`; de beurtcontext noemt de bijlagen; de regel over de normhiërarchie in de prompt; de tools in de profielen van de centrale agent en de antwoordketen, **niet** bij de annotatie-worker of de JAS-tools (wetsanalyse annoteert alleen wettekst) | tests: een citaat dat niet op de pagina staat is ongegrond; een `doc:`-id in een wettekstblok wordt geweigerd; een vreemd document-id wordt geweigerd; het voorvoegsel blijft gelijk met en zonder bijlage (ADR-015); eval-cases met een gemengde vraag (wet en document, gelabeld) en met een prompt injection in een document |
 | **3 – frontend** | paperclip en slepen, een chip met status, *Mijn documenten*, `/documenten`, het documentpaneel (pdf.js, naar de pagina, markering op de offsets), de groep *Eigen documenten* in de bronnenlijst, de beheertab *Documenten* | vitest en browsertests (upload, weigering met reden, verwijderen met bevestiging, de bron opent op de juiste pagina); het routecontract in `tests/poort/` |
 | **4** | Docling als structuurlaag in een eigen job (koppen, tabellen, masker, inhoudsopgave in `lijst_documenten`); DOCX, TXT, MD (blokken in plaats van pagina's); virusscan (K6) als voorwaarde om de proefvlag breder te zetten; opschonen van de gesprekken bij verwijderen (D8.2) | zipbom- en XXE-tests; na verwijderen staat de documenttekst nergens meer in checkpoint, bronregister of runstore (test op de kop `[document <id>`) |
-| **5** | zelf gehoste embeddings (`multilingual-e5-large-instruct` of `bge-m3`) in pgvector `halfvec(1024)`, RRF met fulltext, contextual retrieval met Claude, reranken (`bge-reranker-v2-m3` of Claude); elke stap apart gemeten; scope `werkgebied` (K3); de kennisbank van spoor E op dit domein (scope `platform`) | de eval laat zien dat recall beter is dan alleen fulltext; anders blijft het uit |
+| **5** | zelf gehoste embeddings (`multilingual-e5-large-instruct` of `bge-m3`) in pgvector `halfvec(1024)`, RRF met fulltext, contextual retrieval met Claude, reranken (`bge-reranker-v2-m3` of Claude); elke stap apart gemeten; scope `werkgebied` (K3); de kennisbank van spoor E op dit domein (scope `platform`). Uitgewerkt in [`plan-documenten-fase5.md`](plan-documenten-fase5.md): eerst een retrieval-eval met nulmeting (5a), dan alleen op meting een betere fulltext (5b), embeddings (5c) en contextual retrieval of reranken (5d); delen in een werkgebied (5e) en de kennisbank (5f) los daarvan; de keuzes F1–F5 (o.a. het embeddingmodel: zelf gehost zoals hier, of Azure zoals spoor E D2) | de eval laat zien dat recall beter is dan alleen fulltext; anders blijft het uit |
 | **6** | het paginabeeld als hulpmiddel voor tabellen en figuren (D2, uitzondering); naar voren gehaald op 2 dec 2026 (besluit gebruiker: "tabel moet wel kunnen"), na het signaleren van afbeeldingen | Lex leest een tabel of schema in een afbeelding; een waarde eruit heet afgelezen van het beeld, nooit een letterlijk citaat |
 | **Productie** | de proefvlag ook op productie | alles werkt op acceptatie (fase 1–4); virusscan aan (K6); de melding uit D8 staat erbij (K11) |
 
@@ -450,7 +450,8 @@ een lijstcommando `/documenten`.
 - Fase 1–3 vragen geen nieuwe resource. Wel een parameter `documenten`, een grotere request-body voor de BFF en de api,
   en wat meer geheugen voor de extractie in de api.
 - Fase 4: een ClamAV-container app (intern) of Blob met Defender.
-- Fase 5: `azure.extensions` voor pgvector en een embedding-deployment.
+- Fase 5: `azure.extensions` voor `pg_trgm` en pgvector, en een embeddingmodel (een eigen container app of een
+  deployment, keuze F2 in het plan); alleen als de meting erom vraagt.
 
 ## Stand van de bouw
 
@@ -663,6 +664,32 @@ geen OCR.
   (nu `BEELD_UITLEG`: hij bekijkt een afbeelding als beeld als de vraag erover gaat). Een afgelezen bedrag staat in het
   signaal in de genormaliseerde vorm van de controle ("250000 euro"); gelaten.
 
+**Fase 5, 5e – delen in een werkgebied (3 dec 2026).** Het plan staat in
+[`plan-documenten-fase5.md`](plan-documenten-fase5.md) §5e. Besluiten van de gebruiker: **F5** – een gedeeld document is
+leesbaar voor iedere gebruiker, zoals de rest van het werkgebied, met bij het delen de melding "iedere gebruiker van Lex
+kan dit document lezen"; **F3** – een gedeeld document is citeerbaar in het werkgebiedrapport, als eigen bijlage
+*Eigen documenten*, nooit tussen de wettekst.
+
+- **api** (`documenten_store`): de kolom `documenten.werkgebied_id` naast `scope`; `PUT`/`DELETE
+  /v1/documenten/{id}/werkgebied` en `?werkgebied_id=` bij het uploaden. Lezen (metadata, pagina's, beeld, origineel,
+  zoeken op id) mag iedere gebruiker; delen, privé maken en verwijderen alleen wie uploadde (403 voor een ander) of de
+  beheerder. Koppelen en ontkoppelen aan een eigen gesprek mag iedereen die het leest. Een document hoort bij één
+  werkgebied. Privé maken haalt het uit de gesprekken van anderen; een gewist werkgebied maakt het weer privé. De audit
+  noemt het werkgebied. De bewaartermijn schuift op bij gebruik door wie dan ook, en verwijderen schoont ook elk gesprek
+  in het werkgebied op (D8.2), van iedereen. De beheerder ziet het werkgebied als metadata.
+- **graph-qa**: de bijlagen van een beurt zijn ook de documenten die in het werkgebied van het gesprek gedeeld zijn
+  (`met_werkgebied=true`; de api leidt het werkgebied af uit het gesprek), met dezelfde drie tools. `dispatch` weigert een
+  id buiten de bijlagen, de api een privédocument van een ander. De context noemt een gedeeld document "gedeeld in het
+  werkgebied"; zonder gedeeld document is het verzoek byte-gelijk.
+- **frontend**: de tab *Documenten* bij het werkgebied (de gedeelde documenten, delen met de paperclip, *Maak privé* en
+  verwijderen alleen bij een eigen document), en in een gesprek in een werkgebied bij elke upload de keuze privé of het
+  werkgebied, met de melding "iedere gebruiker van Lex kan dit document lezen". Een gedeelde bijlage draagt het label
+  *gedeeld*.
+- **het rapport** (ADR-009, F3): de bijlage *Eigen documenten*, achter de vaste bijlagen en alleen met de proefvlag. Per
+  gedeeld document de bestandsnaam, de `sha256`, de uploaddatum en wie het deelde; per citaat de vindplaats
+  `doc:<id>:p<n>` en de tekst. Een citaat komt uit een antwoord van Lex in een gesprek in het werkgebied en staat er
+  alleen als het letterlijk op die pagina staat. Nooit tussen de wettekst; na verwijderen de grafsteen.
+
 ## Waarom niet anders
 
 - **Het PDF-block met API-citations als hoofdpad.** Het is de eenvoudigste bouw, maar wij weten dan niet welke tekst het
@@ -699,7 +726,7 @@ Besloten door de gebruiker op 1 dec 2026: bij elke keuze het voorstel.
 |---|---|---|
 | K1 | Mag Lex vóór het ADR-007-besluit documenten verwerken op acceptatie, met alleen testdocumenten zonder persoonsgegevens? | ja, achter de proefvlag, met de melding uit D8 |
 | K2 | Bevestig D2: eigen extractie als bron, en geen document-block of Files API | ja |
-| K3 | Scope: alleen privé (per gebruiker, koppelen per gesprek), of ook delen in een werkgebied? En wordt een gedeeld document dan citeerbaar in het rapport (ADR-009)? | eerst privé; delen in een werkgebied in fase 5, met een eigen besluit over het rapport |
+| K3 | Scope: alleen privé (per gebruiker, koppelen per gesprek), of ook delen in een werkgebied? En wordt een gedeeld document dan citeerbaar in het rapport (ADR-009)? | eerst privé; delen in een werkgebied in fase 5, met een eigen besluit over het rapport  Besloten 3 dec 2026 (plan fase 5, F3 en F5): iedere gebruiker leest een gedeeld document; citeerbaar als bijlage *Eigen documenten* in het rapport |
 | K4 | Limieten: 20 MB, 300 pagina's, 10 per gesprek, 50 documenten of 500 MB per gebruiker | zoals voorgesteld, instelbaar door de beheerder |
 | K5 | Het origineel in Postgres (bytea) of in Azure Blob Storage | Postgres tot de kennisbank (spoor E) of het gebruik groeit |
 | K6 | Virusscan: ClamAV als interne container app, of Defender for Storage (vraagt Blob) | ClamAV, *fail-closed*, verplicht vóór productie |

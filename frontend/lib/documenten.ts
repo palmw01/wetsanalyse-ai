@@ -16,10 +16,17 @@ export const documentBestandUrl = (id: string): string => `/api/documenten/${pat
 export type DocumentStatus = "ontvangen" | "controle" | "verwerken" | "klaar" | "geweigerd" | "verwijderd";
 const STATUSSEN: readonly DocumentStatus[] = ["ontvangen", "controle", "verwerken", "klaar", "geweigerd", "verwijderd"];
 
+/** Privé, of gedeeld in een werkgebied (ADR-019, plan fase 5, 5e). */
+export type DocumentScope = "gebruiker" | "werkgebied";
+
 /** Eén document zoals de api het toont: metadata, nooit de inhoud (K9). */
 export interface EigenDocument {
   id: string;
+  /** Wie het uploadde. Alleen die deelt, maakt privé en verwijdert (of de beheerder). */
   eigenaar: string;
+  scope: DocumentScope;
+  /** Het werkgebied waarin het gedeeld is; null = privé. */
+  werkgebied_id: string | null;
   titel: string;
   bestandsnaam: string;
   grootte: number;
@@ -118,6 +125,13 @@ export const DOCUMENTEN_UIT: DocumentStand = { aan: false, formaten: [], beleid:
 /** De vaste melding bij het uploaden (D8). */
 export const UPLOAD_MELDING = "Upload geen documenten met persoonsgegevens of vertrouwelijke casusinformatie.";
 
+/** De melding bij het delen in een werkgebied (besluit F5, 3 dec 2026): een werkgebied heeft geen ledenlijst. */
+export const DELEN_MELDING = "Iedere gebruiker van Lex kan dit document lezen.";
+
+export function isGedeeld(d: Pick<EigenDocument, "scope"> | undefined): boolean {
+  return d?.scope === "werkgebied";
+}
+
 const PDF = "application/pdf";
 
 function isRecord(x: unknown): x is Record<string, unknown> {
@@ -149,7 +163,8 @@ export function parseDocument(x: unknown): EigenDocument | null {
   const status = STATUSSEN.find((s) => s === x.status);
   if (!status) return null;
   return {
-    id: x.id, eigenaar: tekst(x.eigenaar), titel: tekst(x.titel) || tekst(x.bestandsnaam), bestandsnaam: tekst(x.bestandsnaam),
+    id: x.id, eigenaar: tekst(x.eigenaar), scope: x.scope === "werkgebied" ? "werkgebied" : "gebruiker",
+    werkgebied_id: ofNull(x.werkgebied_id), titel: tekst(x.titel) || tekst(x.bestandsnaam), bestandsnaam: tekst(x.bestandsnaam),
     grootte: getal(x.grootte) ?? 0, paginas: getal(x.paginas), eenheid: x.eenheid === "blok" ? "blok" : "pagina",
     tokens_geschat: getal(x.tokens_geschat), status,
     weigerreden: ofNull(x.weigerreden), geupload_op: ofNull(x.geupload_op), laatst_gebruikt_op: ofNull(x.laatst_gebruikt_op),

@@ -3,8 +3,9 @@
 Achter de proefvlag `DOCUMENTEN` (D10; standaard uit, alleen op acceptatie aan, met een poort-guard): zonder de vlag
 geven alle routes 404, behalve `GET /v1/documenten/stand` (`{aan: false}`), zodat de werkplek weet of de paperclip er is.
 
-De gebruikersroutes zijn per gebruiker gescopet zoals `/v1/gesprekken/*`: het document van een ander is een 404. De
-beheerroutes geven alleen metadata (K9); verwijderen vraagt een beheerder met 2FA en een reden. De store
+De gebruikersroutes zijn per gebruiker gescopet zoals `/v1/gesprekken/*`: het privédocument van een ander is een 404. Een
+document dat in een werkgebied gedeeld is (`PUT /{id}/werkgebied`, plan fase 5, 5e), leest iedere gebruiker; delen, privé
+maken en verwijderen doet alleen wie het uploadde (403 voor een ander). De beheerroutes geven alleen metadata (K9); verwijderen vraagt een beheerder met 2FA en een reden. De store
 (`documenten_store.py`) toetst en bewaart; deze router leest alleen het verzoek.
 """
 from __future__ import annotations
@@ -13,7 +14,7 @@ from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Query, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from . import documenten_store as store
 from .agent_toegang import AGENT_CLIENT
@@ -63,19 +64,30 @@ async def stand(_userid: str = Depends(actieve_userid)) -> dict[str, Any]:
 
 @router.get("", dependencies=AAN)
 async def lijst(gesprek_id: str | None = Query(default=None, max_length=64),
-               met_verwijderd: bool = False, userid: str = Depends(actieve_userid)) -> list[dict[str, Any]]:
-    """De eigen documenten (*Mijn documenten*), of met `gesprek_id` die bij één gesprek (D9)."""
-    return await store.lijst(userid, gesprek_id=gesprek_id, met_verwijderd=met_verwijderd)
+               werkgebied_id: str | None = Query(default=None, min_length=1, max_length=64),
+               met_werkgebied: bool = False, met_verwijderd: bool = False,
+               userid: str = Depends(actieve_userid)) -> list[dict[str, Any]]:
+    """De eigen documenten (*Mijn documenten*); met `gesprek_id` die bij één gesprek (D9), en met `met_werkgebied` ook
+    die gedeeld zijn in het werkgebied van het gesprek (de bijlagen van een beurt); met `werkgebied_id` die gedeeld zijn
+    in dat werkgebied (5e)."""
+    if gesprek_id is not None and werkgebied_id is not None:
+        raise HTTPException(422, {"melding": "Kies `gesprek_id` of `werkgebied_id`, niet allebei."})
+    return await store.lijst(userid, gesprek_id=gesprek_id, werkgebied_id=werkgebied_id,
+                             met_werkgebied=met_werkgebied, met_verwijderd=met_verwijderd)
 
 
 @router.post("", status_code=202, dependencies=AAN)
 async def upload(request: Request, background: BackgroundTasks,
                  bestandsnaam: str = Query(min_length=1, max_length=255),
                  titel: str | None = Query(default=None, max_length=300),
+                 werkgebied_id: str | None = Query(default=None, min_length=1, max_length=64),
                  userid: str = Depends(actieve_userid)):
     """Het bestand is de body (geen multipart), met het type in `Content-Type`. De api leest hoogstens de grens uit het
     beleid plus één byte; daarboven 413. Een nieuw document komt terug met status `ontvangen` (202) en wordt na het
-    antwoord verwerkt; een dubbel geeft het bestaande document (200, `bestond: true`)."""
+    antwoord verwerkt; een dubbel geeft het bestaande document (200, `bestond: true`). Met `werkgebied_id` wordt het
+    meteen in dat werkgebied gedeeld (5e); een onbekend werkgebied is een 404 vóór er iets bewaard is."""
+    if werkgebied_id is not None:
+        await store.bestaat_werkgebied(werkgebied_id)
     regels = await store.beleid()
     grens = regels["max_mb"] * 1024 * 1024
     te_groot = f"Het bestand is groter dan {regels['max_mb']} MB."
@@ -88,6 +100,9 @@ async def upload(request: Request, background: BackgroundTasks,
         if len(inhoud) > grens:
             raise await store.weiger_vooraf(userid, bestandsnaam, 413, "grootte", te_groot)
     document, nieuw = await store.ontvang(userid, bestandsnaam, _mimetype(request), bytes(inhoud), titel)
+    if werkgebied_id is not None:
+        document = {**await store.deel(document["id"], userid, werkgebied_id),
+                    **({"bestond": True} if not nieuw else {})}
     if not nieuw:
         return JSONResponse(document, status_code=200)
     background.add_task(store.verwerk, document["id"], get_settings().documenten_extractie_timeout_s)
@@ -175,6 +190,23 @@ async def koppel(document_id: str, gesprek_id: str, userid: str = Depends(actiev
 @router.delete("/{document_id}/gesprekken/{gesprek_id}", dependencies=AAN)
 async def ontkoppel(document_id: str, gesprek_id: str, userid: str = Depends(actieve_userid)) -> dict[str, Any]:
     return await store.ontkoppel(document_id, gesprek_id, userid)
+
+
+class Delen(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    werkgebied_id: str = Field(min_length=1, max_length=64)
+
+
+@router.put("/{document_id}/werkgebied", dependencies=AAN)
+async def deel(document_id: str, body: Delen, userid: str = Depends(actieve_userid)) -> dict[str, Any]:
+    """Deel een eigen document in een werkgebied: iedere gebruiker van Lex kan het daarna lezen (5e, F5)."""
+    return await store.deel(document_id, userid, body.werkgebied_id)
+
+
+@router.delete("/{document_id}/werkgebied", dependencies=AAN)
+async def maak_prive(document_id: str, userid: str = Depends(actieve_userid)) -> dict[str, Any]:
+    """Een gedeeld document weer privé; de gesprekken van anderen verliezen het."""
+    return await store.maak_prive(document_id, userid)
 
 
 @router.delete("/{document_id}", dependencies=AAN)

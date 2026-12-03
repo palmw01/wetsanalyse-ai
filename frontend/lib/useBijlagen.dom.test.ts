@@ -17,7 +17,7 @@ import { PEIL_MS, bijlageVan, documentStand, useBijlagen, vergeetDocumentStand }
 
 const BELEID = { max_mb: 1, max_paginas: 300, max_per_gesprek: 2, max_per_gebruiker: 50, max_mb_per_gebruiker: 500, bewaardagen: 90 };
 const doc = (over: Partial<EigenDocument> = {}): EigenDocument => ({
-  id: "d1", eigenaar: "wpalm", titel: "notitie.pdf", bestandsnaam: "notitie.pdf", grootte: 100, paginas: null, eenheid: "pagina", tokens_geschat: null,
+  id: "d1", eigenaar: "wpalm", scope: "gebruiker", werkgebied_id: null, titel: "notitie.pdf", bestandsnaam: "notitie.pdf", grootte: 100, paginas: null, eenheid: "pagina", tokens_geschat: null,
   status: "ontvangen", weigerreden: null, geupload_op: null, laatst_gebruikt_op: null, verloopt_op: null, verwijderd_op: null,
   verwijderd_door: null, beelden: null, gesprekken: [], ...over,
 });
@@ -67,6 +67,16 @@ describe("useBijlagen", () => {
     expect(groot).toMatchObject({ fase: "fout", reden: "Het bestand is groter dan 1 MB." });
     expect(derde).toMatchObject({ fase: "fout", reden: "Hoogstens 2 documenten per gesprek." });
     await waitFor(() => expect(api.uploadDocument).toHaveBeenCalledTimes(2));
+  });
+
+  it("met een werkgebied deelt de upload het document meteen (ADR-019, 5e)", async () => {
+    api.uploadDocument.mockResolvedValue(doc({ scope: "werkgebied", werkgebied_id: "wg1" }));
+    api.koppelDocument.mockResolvedValue(doc({ scope: "werkgebied", werkgebied_id: "wg1", gesprekken: ["g1"] }));
+    const { result } = renderHook(() => useBijlagen("g1"));
+    await waitFor(() => expect(result.current.aan).toBe(true));
+    act(() => result.current.voegToe([pdf()], "wg1"));
+    await waitFor(() => expect(api.uploadDocument).toHaveBeenCalledWith(expect.any(File), "wg1"));
+    await waitFor(() => expect(result.current.bijlagen[0].document?.scope).toBe("werkgebied"));
   });
 
   it("uploadt, koppelt aan het gesprek en peilt tot klaar", async () => {

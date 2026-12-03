@@ -12,6 +12,9 @@
  *  - de bron `doc:<id>:p3` staat in de groep *Eigen documenten* van de bronnenlijst, en opent naast het gesprek op
  *    pagina 3 van het origineel (pdf.js), met de passage gemarkeerd op de offsets;
  *  - *Mijn documenten*: status, grootte, pagina's, de gesprekken, en verwijderen met een bevestiging;
+ *  - delen in een werkgebied (fase 5, 5e): de tab *Documenten* van het werkgebied met de melding "iedere gebruiker van
+ *    Lex kan dit document lezen", uploaden met `werkgebied_id`, *Maak privé* alleen bij een eigen document; en in een
+ *    gesprek in een werkgebied de keuze privé of het werkgebied;
  *  - de beheertab *Documenten*: de som per eigenaar, verwijderen met een verplichte reden, alles van een gebruiker, de
  *    limieten en de audit (met `DOCUMENTEN_SCREENSHOT=<map>` beelden van het paneel en de beheertab).
  */
@@ -103,7 +106,8 @@ async function open({ aan = true, role = "analist", viewport = { width: 1440, he
     if (p === "/api/documenten/stand") return route.fulfill({ json: aan ? { aan: true, formaten: ["application/pdf"], beleid: st.beleid } : { aan: false } });
     if (!aan && p.startsWith("/api/documenten")) return route.fulfill({ status: 404, json: { detail: "Eigen documenten staan op deze omgeving niet aan." } });
     if (p === "/api/documenten" && m === "GET") {
-      const g = url.searchParams.get("gesprek_id");
+      const g = url.searchParams.get("gesprek_id"), w = url.searchParams.get("werkgebied_id");
+      if (w) return route.fulfill({ json: st.docs.filter((d) => d.werkgebied_id === w) });
       return route.fulfill({ json: g ? st.docs.filter((d) => d.gesprekken.includes(g)) : st.docs });
     }
     if (p === "/api/documenten" && m === "POST") {
@@ -111,7 +115,9 @@ async function open({ aan = true, role = "analist", viewport = { width: 1440, he
       assert.equal(req.headers()["content-type"], "application/pdf", "de upload is de kale body met het type");
       if (naam === "scan.pdf") return route.fulfill({ status: 415, json: { detail: { melding: "Dit document heeft geen tekstlaag; scans kunnen nog niet.", code: "type" } } });
       // Elk nieuw bestand een eigen id; hetzelfde id zou de werkplek terecht als een dubbel tonen (één chip).
-      const nieuw = docVan({ id: naam === "memo.pdf" ? NIEUW : `${NIEUW.slice(0, -2)}${String(st.docs.length).padStart(2, "0")}`, titel: naam, bestandsnaam: naam, status: "ontvangen", paginas: null, gesprekken: [] });
+      const wg = url.searchParams.get("werkgebied_id");
+      const nieuw = docVan({ id: naam === "memo.pdf" ? NIEUW : `${NIEUW.slice(0, -2)}${String(st.docs.length).padStart(2, "0")}`, titel: naam, bestandsnaam: naam, status: "ontvangen", paginas: null, gesprekken: [],
+        ...(wg ? { scope: "werkgebied", werkgebied_id: wg } : {}) });
       st.docs.push(nieuw);
       return route.fulfill({ status: 202, json: nieuw });
     }
@@ -127,6 +133,14 @@ async function open({ aan = true, role = "analist", viewport = { width: 1440, he
       if (d.status !== "klaar") { d.status = st.peil++ === 0 ? "controle" : "klaar"; if (d.status === "klaar") d.paginas = 2; }
       return route.fulfill({ json: d });
     }
+    const deel = p.match(/^\/api\/documenten\/([^/]+)\/werkgebied$/);
+    if (deel) {
+      const d = st.docs.find((x) => x.id === deel[1]);
+      Object.assign(d, m === "PUT" ? { scope: "werkgebied", werkgebied_id: req.postDataJSON().werkgebied_id } : { scope: "gebruiker", werkgebied_id: null });
+      return route.fulfill({ json: d });
+    }
+    if (p === "/api/werkgebieden/wg1") return route.fulfill({ json: WG });
+    if (p === "/api/gesprekken/g3") return route.fulfill({ json: { id: "g3", titel: "In het werkgebied", werkgebied_id: "wg1", berichten: [] } });
     const koppel = p.match(/^\/api\/documenten\/([^/]+)\/gesprekken\/([^/]+)$/);
     if (koppel) {
       const d = st.docs.find((x) => x.id === koppel[1]);
@@ -174,18 +188,26 @@ async function open({ aan = true, role = "analist", viewport = { width: 1440, he
         paginas: BLOKKEN.map(([soort, tekst], i) => ({ nummer: i + 1, tekst, soort, teksthash: "h", masker: [] }))
           .filter((b) => b.nummer >= van && b.nummer <= tot) } });
     }
-    if (p === "/api/gesprekken") return route.fulfill({ json: [{ id: "g1", titel: "Termijnen", aantal_berichten: 2 }] });
+    if (p === "/api/gesprekken") return route.fulfill({ json: [{ id: "g1", titel: "Termijnen", aantal_berichten: 2 },
+      { id: "g3", titel: "In het werkgebied", werkgebied_id: "wg1", aantal_berichten: 0 }] });
     if (p === "/api/account/me") return route.fulfill({ json: { userid: "browser-test", email: "t@example.test", role, totp_enabled: true, tfa_nodig: false, herstelcodes_over: 5 } });
     if (p === "/api/annotatie/run") return route.fulfill({ json: m === "GET" ? null : {} });
     if (p.includes("/verbruik")) return route.fulfill({ json: { actief: false, geblokkeerd: false } });
     if (p.endsWith("/ongelezen-aantal")) return route.fulfill({ json: { aantal: 0 } });
     if (p === "/api/admin/registraties" || p === "/api/admin/feedback/ongelezen-aantal") return route.fulfill({ json: [] });
-    return onbekend(route, { stil: [...SCHIL, /^GET \/api\/admin\//, /^GET \/api\/annotatie\/v2\/capabilities$/], leeg: [] });
+    return onbekend(route, { stil: [...SCHIL, /^GET \/api\/admin\//, /^GET \/api\/annotatie\/v2\/capabilities$/, ...WERKGEBIED_STIL], leeg: [] });
   });
   return { context, page, log, st };
 }
 
 const chip = (page, naam) => page.locator("[data-bijlage]").filter({ hasText: naam });
+
+/** Een werkgebied voor het delen (5e); wat de projectpagina en de werkplek er verder van vragen, mag leeg zijn. */
+const WG = { id: "wg1", naam: "Invorderbaarheid", status: "in_voorbereiding", revisie: 1, peildatum: null, aangemaakt_door: "t",
+  aangemaakt: "2026-12-01T10:00:00Z", gewijzigd: "2026-12-01T10:00:00Z", analysevraag: "Wanneer is een aanslag invorderbaar?",
+  afbakening: "", aanleiding: "", context: "", doel: "", praktijkvoorbeeld: "", deelvragen: [], bronnen: [] };
+const WERKGEBIED_STIL = [/^GET \/api\/werkgebieden\/wg1\/[a-z-/]+$/, /^GET \/api\/werkgebieden$/, /^GET \/api\/begrippen$/,
+  /^GET \/api\/delegaties$/];
 
 try {
   // --- Zonder de proefvlag: geen paperclip, geen tab ---
@@ -398,6 +420,52 @@ try {
     await beheer.getByLabel("Audit filteren op handeling").selectOption("geupload");
     await beheer.locator("[data-audit-regel=verwijderd]").waitFor({ state: "detached" });
     await beheer.locator("[data-audit-regel=geupload]").waitFor();
+    await context.close();
+  }
+
+  // --- Delen in een werkgebied (ADR-019, fase 5, 5e) ---
+  {
+    const { context, page, log, st } = await open();
+    st.docs.push(docVan({ id: "d-ander", eigenaar: "jurist-b", titel: "Memo van een collega", scope: "werkgebied", werkgebied_id: "wg1", gesprekken: [] }));
+    await page.goto(`${base}/werkgebieden/wg1/documenten`);
+    const tab = page.locator("[data-documenten-pagina]");
+    await tab.waitFor();
+    await page.getByRole("link", { name: "Documenten" }).first().waitFor();
+    // Een gedeeld document van een ander: lezen en downloaden, niet privé maken of verwijderen.
+    const ander = tab.locator("[data-gedeeld-document=d-ander]");
+    await ander.getByText("gedeeld door jurist-b", { exact: false }).waitFor();
+    assert.equal(await ander.getByRole("button", { name: "Maak privé" }).count(), 0);
+    // Delen met de paperclip: eerst het akkoord met de melding, dan de upload in het werkgebied.
+    await tab.locator("[data-bestandsveld]").setInputFiles({ name: "werkinstructie.pdf", mimeType: "application/pdf", buffer: PDF });
+    const akkoord = tab.locator("[data-upload-akkoord]");
+    await akkoord.getByText("Iedere gebruiker van Lex kan dit document lezen.").waitFor();
+    assert.equal(await akkoord.locator("[data-upload-keuze]").count(), 0, "op de tab valt er niets te kiezen");
+    await akkoord.getByRole("checkbox").check();
+    await akkoord.getByRole("button", { name: "1 document delen" }).click();
+    await tab.getByText(/Gedeeld in dit werkgebied/).waitFor();
+    assert.ok(log.some((r) => r.startsWith("POST /api/documenten?bestandsnaam=werkinstructie.pdf&werkgebied_id=wg1")), `delen: ${log}`);
+    const eigen = tab.locator("[data-gedeeld-document]").filter({ hasText: "werkinstructie.pdf" });
+    await eigen.getByText("gedeeld door jou", { exact: false }).waitFor();
+    if (shots) await page.screenshot({ path: `${shots}/documenten-werkgebied.png`, fullPage: true });
+    // Weer privé, met een tweede klik.
+    await eigen.getByRole("button", { name: "Maak privé" }).click();
+    await eigen.getByRole("button", { name: "Weer privé?" }).click();
+    await tab.getByText(/is weer privé/).waitFor();
+    assert.ok(log.some((r) => /^DELETE \/api\/documenten\/[^/]+\/werkgebied$/.test(r)), "privé gemaakt");
+
+    // In een gesprek in het werkgebied: de keuze privé of het werkgebied, ook na het eerste akkoord.
+    await page.goto(`${base}/workbench?gesprek=g3`);
+    await page.locator("[data-paperclip]").waitFor();
+    await page.locator("[data-bestandsveld]").setInputFiles({ name: "notitie-wg.pdf", mimeType: "application/pdf", buffer: PDF });
+    const keuze = page.locator("[data-upload-akkoord]");
+    await keuze.locator("[data-upload-keuze]").waitFor();
+    assert.equal(await keuze.getByRole("checkbox").count(), 0, "het akkoord is al gegeven");
+    await keuze.locator("[data-keuze-werkgebied]").check();
+    await keuze.getByText("Iedere gebruiker van Lex kan dit document lezen.").waitFor();
+    if (shots) await page.screenshot({ path: `${shots}/documenten-keuze.png` });
+    await keuze.getByRole("button", { name: "1 document delen" }).click();
+    await chip(page, "notitie-wg.pdf").locator("[data-bijlage-gedeeld]").waitFor({ timeout: 15000 });
+    assert.ok(log.some((r) => r.startsWith("POST /api/documenten?bestandsnaam=notitie-wg.pdf&werkgebied_id=wg1")), `delen vanuit het gesprek: ${log}`);
     await context.close();
   }
 

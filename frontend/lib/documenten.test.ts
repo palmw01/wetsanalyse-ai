@@ -7,7 +7,7 @@ import { uploadType } from "./documenten";
 import {
   BEELD_UITLEG, beeldMelding, parseBeelden, paginasTekst, splitsAfgelezen, AFGELEZEN_VOORVOEGSEL,
   BELEID_SLEUTELS, DOCUMENTEN_UIT, beleidWijziging, docVindplaats, docVindplaatsenIn, documentTitel, markeerDocumentVindplaatsen, plekInTekst, documentBestandUrl, documentPlek, faseToon, grootteTekst,
-  isDocumentBron, isPdf, leesbaar, loopt, markeerDelen, parseDocVindplaats, parseDocument, parseDocumentAudit, parseDocumentBeheer,
+  isDocumentBron, isGedeeld, isPdf, leesbaar, loopt, markeerDelen, parseDocVindplaats, parseDocument, parseDocumentAudit, parseDocumentBeheer,
   parseDocumentInstellingen, parseDocumentStand, parseDocumenten, passageInStukken, plekLabel, toetsBestand, uploadFoutTekst,
   type DocumentBeleid,
 } from "./documenten";
@@ -308,5 +308,16 @@ describe("tekst en Markdown (4c)", () => {
     expect(uploadType({ name: "memo.md", type: "" })).toBe("application/octet-stream");
     expect(uploadType({ name: "memo.pdf", type: "" })).toBe("application/pdf");
     expect(uploadType({ name: "memo.md", type: "text/markdown" })).toBe("text/markdown");
+  });
+});
+
+describe("delen in een werkgebied (ADR-019, plan fase 5, 5e)", () => {
+  it("leest de scope en het werkgebied; een onbekende scope is privé", () => {
+    const basis = { id: "d1", status: "klaar", titel: "memo", bestandsnaam: "memo.pdf" };
+    const gedeeld = parseDocument({ ...basis, scope: "werkgebied", werkgebied_id: "wg1" })!;
+    expect([gedeeld.scope, gedeeld.werkgebied_id, isGedeeld(gedeeld)]).toEqual(["werkgebied", "wg1", true]);
+    const prive = parseDocument({ ...basis, scope: "platform", werkgebied_id: null })!;
+    expect([prive.scope, prive.werkgebied_id, isGedeeld(prive)]).toEqual(["gebruiker", null, false]);
+    expect(isGedeeld(undefined)).toBe(false);
   });
 });

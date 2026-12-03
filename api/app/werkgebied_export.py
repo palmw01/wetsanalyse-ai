@@ -24,17 +24,18 @@ from bronmodel.vindplaats import vindplaats as bron_vindplaats
 from fastapi import HTTPException
 
 from . import (annotatie_v2_relaties, regelskelet, diagram, annotatie_v2_store, begrip_relatie_store, jas_relaties, begrip_store, begrippen_run_store, bronselectie, db, markdown_opmaak,
-               open_punt_store, pdf_opmaak, werkgebied_store)
+               documenten_store, open_punt_store, pdf_opmaak, werkgebied_store)
 from .annotatie_export import herkomst_regels
 from .annotatie_v2_contracts import BEOORDEELD
 from .bestandsnaam import met_tijd
+from .config import get_settings
 from .jas_klassen import jas_sorteersleutel
 from .werkgebied_inventaris import Resolver, bwb_van, inventaris_met_bronbomen
 from .werkgebied_rapport import (DOSSIERVELDEN, Afwijking, Artikel, Begrip, Begrippen, Bepaling, Bronvoorstel, Deelvraag,
                                  DeelvraagBron, Deelvragen, Document, Dossier, DossierVeld, Fragment, Besluit, Handeling, Herkomst, Kerncijfers, KlasseTelling, Markering,
                                  Markeringsrelatie, Regelskelet, RelatieEind, SkeletOperator, SkeletParameter, Skeletdeel,
                                  Onbereikbaar, OpenGroep, OpenPunt, OpenPuntLezing, OpenPuntToets, OpenRelatie, Passage, Rapport, Regel, Regeling, RegelingInfo, Span, Structuurdeel, Verwijzing, Relatie, Selectie, Signaal,
-                                 Stand, Telling, UitgeslotenBron, Verantwoording, Voorbeeld, Voorblad, Wettekst, Zoekdekking, Zoekregeling,
+                                 DocumentCitaat, GedeeldDocument, Stand, Telling, UitgeslotenBron, Verantwoording, Voorbeeld, Voorblad, Wettekst, Zoekdekking, Zoekregeling,
                                  BESLUITEN, datum, inhoud_hash, kort, rapport_regels)
 
 
@@ -95,6 +96,8 @@ async def verzamel(werkgebied_id: str, actor: str, resolve: Resolver,
             "groepen": await begrippen_run_store.groepen(werkgebied_id),
             "audit": await werkgebied_store.audit(werkgebied_id, None),
             "open_punten": await open_punt_store.lijst(werkgebied_id),
+            # De bijlage Eigen documenten (ADR-019, 5e): alleen als de proefvlag aanstaat.
+            "eigen_documenten": await documenten_store.rapport_documenten(werkgebied_id) if get_settings().documenten else None,
             "export": {"actor": actor, "op": db.utcnow().isoformat(), "inhoud": inhoud}}
 
 
@@ -661,6 +664,17 @@ def _open_punten(data: dict, nodes: dict[str, dict]) -> list[OpenPunt]:
     return uit
 
 
+def _eigen_documenten(data: dict) -> list[GedeeldDocument] | None:
+    docs = data.get("eigen_documenten")
+    if docs is None:
+        return None
+    return [GedeeldDocument(id=d["id"], titel=d.get("titel") or "", bestandsnaam=d.get("bestandsnaam") or "",
+                            sha256=d.get("sha256") or "", geupload_op=d.get("geupload_op") or "",
+                            gedeeld_door=d.get("gedeeld_door") or "", verwijderd_op=d.get("verwijderd_op") or "",
+                            citaten=[DocumentCitaat(vindplaats=c["vindplaats"], plek=c["plek"], tekst=c["tekst"])
+                                     for c in d.get("citaten") or []]) for d in docs]
+
+
 def bouw_rapport(data: dict, verklaringen: dict) -> Rapport:
     """Het gestructureerde rapport: alles wat een uitvoervorm mag tonen, en niets anders."""
     nodes = _nodes(data)
@@ -668,7 +682,7 @@ def bouw_rapport(data: dict, verklaringen: dict) -> Rapport:
                 voorblad=_voorblad(data, nodes), samenvatting=_kerncijfers(data),
                 dossier=_dossier(data), deelvragen=_deelvragen(data, nodes), wettekst=_wettekst(data, nodes, verklaringen),
                 begrippen=_begrippen(data, nodes), open_punten=_open_punten(data, nodes),
-                verantwoording=_verantwoording(data, nodes))
+                verantwoording=_verantwoording(data, nodes), eigen_documenten=_eigen_documenten(data))
     return r.model_copy(update={"document": r.document.model_copy(update={"inhoud_hash": inhoud_hash(r)})})
 
 

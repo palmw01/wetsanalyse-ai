@@ -13,18 +13,25 @@ import { StatusLabel } from "@/components/ui/Lijst";
 import { Melding } from "@/components/ui/Melding";
 import { Button } from "@/components/ui/Button";
 import { aantal } from "@/lib/aantal";
-import { BESTANDSSOORTEN, BESTANDSTYPEN, FASE_LABEL, UPLOAD_MELDING, beeldMelding, faseToon, grootteTekst, loopt } from "@/lib/documenten";
+import {
+  BESTANDSSOORTEN, BESTANDSTYPEN, DELEN_MELDING, FASE_LABEL, UPLOAD_MELDING, beeldMelding, faseToon, grootteTekst, isGedeeld, loopt,
+} from "@/lib/documenten";
 import { useBijlagen, type Bijlage } from "@/lib/useBijlagen";
 
 /** Het vinkje bij het eerste gebruik (D8) blijft per browser bewaard. */
 const AKKOORD_SLEUTEL = "wa_documenten_akkoord";
 
-function heeftAkkoord(): boolean {
+export function heeftAkkoord(): boolean {
   try {
     return localStorage.getItem(AKKOORD_SLEUTEL) === "1";
   } catch {
     return false;
   }
+}
+
+/** Het akkoord bij het eerste gebruik is gegeven: in het gesprek of op de tab *Documenten* van een werkgebied. */
+export function bewaarAkkoord(): void {
+  try { localStorage.setItem(AKKOORD_SLEUTEL, "1"); } catch { /* dan volgende keer opnieuw */ }
 }
 
 /** Bestanden uit een sleepbeweging: alleen als er echt bestanden meekomen (geen tekst of een link). */
@@ -135,6 +142,7 @@ function BijlageChip({ b, onVerwijder, onOpen }: { b: Bijlage; onVerwijder: (s: 
           <button type="button" onClick={() => onOpen(b)} className="focus-ring min-w-0 flex-1 rounded text-left hover:underline"
             title="Open het document naast het gesprek">{naam}</button>
         ) : <span className="min-w-0 flex-1">{naam}</span>}
+        {isGedeeld(b.document) && <StatusLabel klein data-bijlage-gedeeld uitleg={DELEN_MELDING}>gedeeld</StatusLabel>}
         <StatusLabel klein toon={faseToon(b.fase)} aria-busy={loopt(b.fase) || undefined}>{FASE_LABEL[b.fase]}</StatusLabel>
         <button type="button" onClick={() => onVerwijder(b.sleutel)} aria-label={`${b.naam} uit het gesprek verwijderen`}
           title="Uit het gesprek verwijderen; het blijft in Mijn documenten" className={`${icoonKnopKlasse("xs")} border-transparent`}>
@@ -149,35 +157,67 @@ function BijlageChip({ b, onVerwijder, onOpen }: { b: Bijlage; onVerwijder: (s: 
   );
 }
 
-/** De bijlagen van het invoerveld met het akkoord bij het eerste gebruik: zolang dat er niet is, wachten de bestanden. */
-export function useMetAkkoord(voegToe: (f: File[]) => void) {
+/** De bijlagen van het invoerveld met het akkoord bij het eerste gebruik: zolang dat er niet is, wachten de bestanden.
+ *  In een gesprek in een werkgebied wachten ze altijd: dan kies je eerst privé of het werkgebied (ADR-019, 5e). */
+export function useMetAkkoord(voegToe: (f: File[], werkgebiedId?: string) => void, werkgebiedId?: string) {
   const [wacht, setWacht] = useState<File[] | null>(null);
   const kies = useCallback((bestanden: File[]) => {
-    if (heeftAkkoord()) voegToe(bestanden);
+    if (heeftAkkoord() && !werkgebiedId) voegToe(bestanden);
     else setWacht(bestanden);
-  }, [voegToe]);
-  const akkoord = useCallback(() => {
-    try { localStorage.setItem(AKKOORD_SLEUTEL, "1"); } catch { /* dan volgende keer opnieuw */ }
-    if (wacht) voegToe(wacht);
+  }, [voegToe, werkgebiedId]);
+  const akkoord = useCallback((delen = false) => {
+    bewaarAkkoord();
+    if (wacht) voegToe(wacht, delen ? werkgebiedId : undefined);
     setWacht(null);
-  }, [wacht, voegToe]);
-  return { kies, wacht, akkoord, annuleer: () => setWacht(null) };
+  }, [wacht, voegToe, werkgebiedId]);
+  return { kies, wacht, akkoord, annuleer: () => setWacht(null), vraagAkkoord: !heeftAkkoord() };
 }
 
-/** De melding bij het eerste gebruik (D8), met een vinkje. */
-export function UploadAkkoord({ aantal: n, onAkkoord, onAnnuleer }: { aantal: number; onAkkoord: () => void; onAnnuleer: () => void }) {
-  const [gezien, setGezien] = useState(false);
+/** De melding bij het eerste gebruik (D8), met een vinkje. In een werkgebied ook de keuze: alleen in dit gesprek (privé)
+ *  of gedeeld in het werkgebied, met de melding dat iedere gebruiker het dan leest (F5). */
+export function UploadAkkoord({ aantal: n, onAkkoord, onAnnuleer, vraagAkkoord = true, werkgebied = false }: {
+  aantal: number;
+  onAkkoord: (delen: boolean) => void;
+  onAnnuleer: () => void;
+  /** Het vinkje bij het eerste gebruik; daarna alleen de keuze. */
+  vraagAkkoord?: boolean;
+  /** Het gesprek hoort bij een werkgebied: dan staat de keuze privé of het werkgebied erbij. `"altijd"`: er valt niets
+   *  te kiezen, het wordt gedeeld (de tab *Documenten* van een werkgebied); de melding staat er dan vast. */
+  werkgebied?: boolean | "altijd";
+}) {
+  const [gezien, setGezien] = useState(!vraagAkkoord);
+  const [keuze, setDelen] = useState(false);
+  const delen = werkgebied === "altijd" || keuze;
   return (
     <div data-upload-akkoord className="mb-2">
       <Melding type="waarschuwing" compact titel="Eigen documenten">
-        <p>{UPLOAD_MELDING} Lex leest het document alleen in dit gesprek; het is nooit wettekst. Je verwijdert het zelf in Mijn documenten.</p>
-        <label className="mt-2 flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={gezien} onChange={(e) => setGezien(e.target.checked)} data-akkoord-vinkje />
-          Begrepen
-        </label>
+        <p>{UPLOAD_MELDING} Het is nooit wettekst. {delen
+          ? "Je verwijdert het zelf, ook als het gedeeld is."
+          : "Lex leest het document alleen in dit gesprek; je verwijdert het zelf in Mijn documenten."}</p>
+        {werkgebied === "altijd" && <p className="mt-2 font-medium text-ink" data-delen-melding>{DELEN_MELDING}</p>}
+        {werkgebied === true && (
+          <fieldset className="mt-2 space-y-1 text-sm" data-upload-keuze>
+            <legend className="sr-only">Wie het document leest</legend>
+            <label className="flex items-center gap-2">
+              <input type="radio" name="upload-keuze" checked={!delen} onChange={() => setDelen(false)} data-keuze-prive />
+              Alleen in dit gesprek (privé)
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="radio" name="upload-keuze" checked={delen} onChange={() => setDelen(true)} data-keuze-werkgebied />
+              Delen in het werkgebied, zodat Lex het in elk gesprek daar leest
+            </label>
+            {delen && <p className="font-medium text-ink" data-delen-melding>{DELEN_MELDING}</p>}
+          </fieldset>
+        )}
+        {vraagAkkoord && (
+          <label className="mt-2 flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={gezien} onChange={(e) => setGezien(e.target.checked)} data-akkoord-vinkje />
+            Begrepen
+          </label>
+        )}
         <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-          <Button size="sm" disabled={!gezien} onClick={onAkkoord} className="w-full sm:w-auto">
-            {aantal(n, "document", "documenten")} toevoegen</Button>
+          <Button size="sm" disabled={!gezien} onClick={() => onAkkoord(delen)} className="w-full sm:w-auto">
+            {aantal(n, "document", "documenten")} {delen ? "delen" : "toevoegen"}</Button>
           <Button size="sm" variant="secondary" onClick={onAnnuleer} className="w-full sm:w-auto">Annuleren</Button>
         </div>
       </Melding>
@@ -187,9 +227,9 @@ export function UploadAkkoord({ aantal: n, onAkkoord, onAnnuleer }: { aantal: nu
 
 /** Alles wat het invoerveld van de werkplek met eigen documenten doet, in één haak: de bijlagen van het gesprek, het
  *  akkoord bij het eerste gebruik en het slepen. `aan` is uit in een demo en zolang er niets getypt kan worden. */
-export function useDocumentInvoer(gesprekId: string | undefined, aan: boolean) {
+export function useDocumentInvoer(gesprekId: string | undefined, aan: boolean, werkgebiedId?: string) {
   const bijlagen = useBijlagen(gesprekId);
-  const akkoord = useMetAkkoord(bijlagen.voegToe);
+  const akkoord = useMetAkkoord(bijlagen.voegToe, werkgebiedId);
   const actief = bijlagen.aan && aan;
   const sleep = useSleepBestanden(akkoord.kies, actief);
   return { ...bijlagen, ...akkoord, actief, sleep };

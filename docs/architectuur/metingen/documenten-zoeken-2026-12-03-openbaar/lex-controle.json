@@ -1,0 +1,17 @@
+{
+ "toelichting": "Lichte Lex-controle op acceptatie, 3 dec 2026: één beurt per vraag die in de lokale meting met zoekwoorden miste (op de vier documenten die op acceptatie staan), elk in een eigen gesprek met de vier documenten eraan. Vraagvorm = `vraag` uit api/scripts/documenten_zoeken.json. Tokens = verschil in `gebruikt` van GET /api/account/verbruik (telt cache-lezen ×1, dus een bovengrens). `document` = wat Lex met de bijlagen deed; `gevonden` = de verwachte passage stond in wat Lex las én in het antwoord.",
+ "documenten": {"werkinstructie": "829d9529-cf30-4a72-981c-68b1935d12cf", "nieuwsbrief": "c4394952-9bfc-44d2-84d4-75b9406d2eaf", "memo": "35d0de9d-76e2-4a3e-8931-30bc222e1575", "on957": "aa99b31e-ae07-48de-ad43-c55530c9eb2c"},
+ "beurten": [
+  {"id": "Z05", "run": "0041add0eada427583298f43eea2d536", "document": "lees_document ×2 (werkinstructie, ON 957), niet de nieuwsbrief", "zoek_in_document": 0, "gevonden": false, "antwoord_uit": "Leidraad Invordering 2008", "rondes": null, "tokens": 259390},
+  {"id": "Z07", "run": "0ca4103f45c44b389edcf6d38aef7d24", "document": "lees_document ×1 (ON 957), niet de nieuwsbrief", "zoek_in_document": 0, "gevonden": false, "antwoord_uit": "Invorderingswet 1990 art. 25", "rondes": 3, "tokens": 120761},
+  {"id": "Z08", "run": "1973a2fd401046659deae3f8e1407cc0", "document": "lees_document ×1 (memo)", "zoek_in_document": 0, "gevonden": true, "antwoord_uit": "memo p. 1 en Leidraad", "rondes": 5, "tokens": 205852},
+  {"id": "Z09", "run": "643084b9fc9c4fb08a7d17786bc8f55f", "document": "lees_document ×1 (werkinstructie)", "zoek_in_document": 0, "gevonden": true, "antwoord_uit": "werkinstructie p. 2", "rondes": 2, "tokens": 74365},
+  {"id": "Z10", "run": "52bf49dd766e4dadb52915a055a1f3f6", "document": "lees_document ×1 (memo)", "zoek_in_document": 0, "gevonden": true, "antwoord_uit": "memo p. 1", "rondes": 2, "tokens": 73960},
+  {"id": "Z11", "run": "6142e3b4cf3f443e9e966d0c60442fd8", "document": "geen", "zoek_in_document": 0, "gevonden": false, "antwoord_uit": "Invorderingswet 1990 art. 28", "rondes": 4, "tokens": 155164},
+  {"id": "Z20", "run": "89f92d27ded744688c1f93c2b1638d1c", "document": "geen", "zoek_in_document": 0, "gevonden": false, "antwoord_uit": "Besluit belasting- en invorderingsrente, Staatsblad", "rondes": 14, "tokens": 696674},
+  {"id": "P02", "run": "4fb140b26ce64c71beafae2923e4db79", "document": "lees_document ×1 (memo); de zes maanden gezien en als fictief document terzijde gelegd", "zoek_in_document": 0, "gevonden": false, "antwoord_uit": "Awb 4:13 en Leidraad", "rondes": 13, "tokens": 638938},
+  {"id": "P03", "run": "332f4c18f8654f42ac56e19709d0a726", "document": "lees_document ×1 (memo), niet ON 957", "zoek_in_document": 0, "gevonden": false, "antwoord_uit": "Invorderingswet 1990 art. 26, Leidraad, memo", "rondes": 8, "tokens": 328224},
+  {"id": "P05", "run": "4ee40c8111a34fac8b72dfc2ac63ccb9", "document": "geen", "zoek_in_document": 0, "gevonden": false, "antwoord_uit": "Uitvoeringsregeling Invorderingswet 1990 (zelfde regel als ON 957)", "rondes": 3, "tokens": 121194}
+ ],
+ "tokens_totaal": 2674522
+}

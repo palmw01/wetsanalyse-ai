@@ -6,7 +6,8 @@ ander is daar een 404 (`document_bestaat_niet`). Daarbovenop toetst de tool dat 
 (`bijlagen`, D4): een vreemd id gaat nooit naar de api. Net als `regel_read.RegelReadApi`: fouten zijn nooit lege
 resultaten, en het agent-token mag hier alleen lezen (`api/app/agent_toegang.py`).
 
-De routes: `GET /v1/documenten?gesprek_id=` (de bijlagen, met hun stand), `GET /v1/documenten/{id}/paginas` (de canonieke tekst per pagina, hoogstens 50 per verzoek) en `GET /v1/documenten/zoek`
+De routes: `GET /v1/documenten?gesprek_id=&met_werkgebied=true` (de bijlagen, met hun stand: de gekoppelde documenten
+en die gedeeld zijn in het werkgebied van het gesprek, plan fase 5, 5e), `GET /v1/documenten/{id}/paginas` (de canonieke tekst per pagina, hoogstens 50 per verzoek) en `GET /v1/documenten/zoek`
 (fulltext, met de vindplaats `doc:<id>:p<n>` per treffer), en `GET /v1/documenten/{id}/paginas/{n}/beeld` (het beeld
 van een pagina als PNG, voor `bekijk_pagina`).
 """
@@ -79,12 +80,15 @@ class DocumentReadApi:
             return {"status": "unavailable", "volledig": False, "reden": "documenten_api_onbereikbaar"}
 
     def bijlagen(self) -> dict[str, Any]:
-        """De documenten van het gesprek, één keer per poort gelezen (een beurt maakt per aanroep een poort)."""
+        """De documenten van het gesprek, één keer per poort gelezen (een beurt maakt per aanroep een poort): de gekoppelde
+        en die gedeeld zijn in het werkgebied van het gesprek (5e). Het werkgebied leidt de api af uit het gesprek, niet
+        uit een argument: een beurt kan geen ander werkgebied noemen."""
         if self._bijlagen is None:
             if not self.gesprek_id:
                 self._bijlagen = {"status": "ok", "documenten": []}
             else:
-                self._bijlagen = self._request("GET", "/documenten", {"gesprek_id": self.gesprek_id[:64]}, "documenten")
+                self._bijlagen = self._request("GET", "/documenten", {"gesprek_id": self.gesprek_id[:64],
+                                                                 "met_werkgebied": "true"}, "documenten")
         return self._bijlagen
 
     def paginas(self, document_id: str, van: int, tot: int) -> dict[str, Any]:

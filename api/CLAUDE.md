@@ -520,7 +520,9 @@ spoor D (*Werkgebied als node*).
   begrippen, korte verantwoording. De indeling (v2): titelblad, colofon, inhoud, 1 Samenvatting, 2 Leeswijzer (met de JAS-legenda),
   3 Werkgebied, 4 Deelvragen en bronnen, 5 Analyse per bepaling, 6 Begrippen (lijst), dan de bijlagen (`BIJLAGEN`, letters op volgorde):
   Begripskaarten, Begrippendiagrammen, Bronnenregister, Contextbepalingen (rol context zonder markering, `Regeling.context`), Samenhang, Niet meegenomen,
-  Verantwoording.
+  Verantwoording, en met de proefvlag `DOCUMENTEN` als laatste *Eigen documenten* (`EIGEN_DOCUMENTEN`, `Rapport.eigen_documenten`;
+  None zonder de vlag, dan staat de bijlage er niet en houden de andere hun letter). Zie §*Eigen documenten*, *Delen in een
+  werkgebied*.
   - **Diagrammen (2c)** (ADR-009, aanvulling diagrammen; Handleiding §3.4c): `Bepaling.diagrammen` is per centrale markering
     het diagram (`app/diagram.py`: model, keuze van de wortels, vaste layout; `app/diagram_teken.py`: reportlab-tekening,
     SVG, Mermaid). Eén diagram per wortel over het hele rapport (`_met_diagrammen`): een voorwaarde hoort bij haar drager.
@@ -1573,11 +1575,46 @@ Achter `WERKPLAATS` (default uit, alleen acceptatie, met een poort-guard): zonde
 Achter `DOCUMENTEN` (default uit, alleen acceptatie, met een poort-guard en `tests/poort/test_documenten_vlag.py`): zonder
 de vlag geven alle routes 404 en draait de bewaartaak niet, behalve `GET /v1/documenten/stand` (`{aan: false}`).
 
-- **Privé per gebruiker** (K3). Elke gebruikersroute loopt via `_eigen`: het document van een ander is een **404**, nooit
-  een 403 (D9), ook bij koppelen aan een gesprek (alleen een eigen gesprek, anders 404). Zoeken ziet alleen de eigen
-  documenten met status `klaar`. Het agent-token mag alleen lezen (`agent_toegang.TOEGESTAAN`, fase 2): de bijlagen van een
-  gesprek (`GET /v1/documenten?gesprek_id=`), de pagina's en zoeken, met de `X-User-Id` van de beurt; dus ook voor graph-qa
-  is het document van een ander een 404. De api toetst niet of een document bij het gesprek hoort: dat doet graph-qa.
+- **Privé, of gedeeld in een werkgebied** (K3, plan fase 5, 5e). Lezen loopt via `_leesbaar`: een eigen document, of een
+  document met scope `werkgebied` (`documenten.werkgebied_id`). Het privédocument van een ander is een **404**, nooit een
+  403 (D9). Zoeken zonder `document` ziet alleen de eigen documenten met status `klaar`, met `document` ook de gedeelde
+  die genoemd zijn. Het agent-token mag alleen lezen (`agent_toegang.TOEGESTAAN`, fase 2): de bijlagen van een
+  gesprek (`GET /v1/documenten?gesprek_id=&met_werkgebied=true`), de pagina's en zoeken, met de `X-User-Id` van de beurt;
+  dus ook voor graph-qa is het privédocument van een ander een 404. De api toetst niet of een document bij het gesprek
+  hoort: dat doet graph-qa.
+- **Delen in een werkgebied** (plan fase 5, 5e; besluiten F3 en F5 van 3 dec 2026). Een werkgebied heeft geen ledenlijst,
+  dus een gedeeld document leest **iedere gebruiker** (F5). De werkplek zegt dat bij het delen ("iedere gebruiker van Lex
+  kan dit document lezen"); de api vraagt geen bevestiging.
+  - `PUT /v1/documenten/{id}/werkgebied {werkgebied_id}` (`deel`) en `DELETE …/werkgebied` (`maak_prive`), of meteen bij
+    het uploaden met `?werkgebied_id=` (een onbekend werkgebied is een 404 vóór er iets bewaard is). Een document hoort bij
+    één werkgebied: een ander is 409 `al_gedeeld`; hetzelfde nog eens is gelijk.
+  - **Wie mag wat**: delen, privé maken en verwijderen alleen wie uploadde (`_eigen`; een lezer krijgt 403
+    `niet_eigenaar`), of de beheerder (verwijderen, met een reden). Koppelen en ontkoppelen doet iedereen die het document
+    leest, alleen aan een **eigen** gesprek (`_eigen_gesprek`, anders 404). Het maximum per gesprek telt onder het slot van
+    wie koppelt: het gesprek is van hem.
+  - **Gesprekken van een ander zie je niet**: `gesprekken` op een document noemt alleen die van de vrager
+    (`_gesprekken_van(…, gebruiker)`); de beheerder ziet ze allemaal als metadata.
+  - **De lijsten**: `GET /v1/documenten?werkgebied_id=` geeft de gedeelde documenten van dat werkgebied (iedereen; met
+    `met_verwijderd` ook de grafstenen); `?gesprek_id=&met_werkgebied=true` de gekoppelde én de gedeelde van het
+    werkgebied van dat (eigen) gesprek, gekoppeld eerst. Beide tegelijk: 422.
+  - **Privé maken** (`_naar_prive`) haalt het document uit de gesprekken van anderen (wat Lex er toen uit las, blijft
+    staan: dat las hij terecht). Een **gewist werkgebied** maakt elk gedeeld document weer privé
+    (`los_van_werkgebied`, vanuit `werkgebied_store.wis`): het document is van wie het uploadde.
+    `documenten` staat daarom niet in `WERKGEBIED_TABELLEN`.
+  - **De audit** noemt het werkgebied in `details.werkgebied_id` bij `gedeeld`, `prive`, `gekoppeld`, `ontkoppeld` en
+    `verwijderd`, met als actor wie het deed en als eigenaar wie uploadde.
+  - **Bewaren en opschonen**: de bewaartermijn schuift op bij gebruik door wie dan ook (`_gebruikt` is per document).
+    Verwijderen schoont naast de gekoppelde gesprekken ook **elk gesprek in een werkgebied waarin het gedeeld was** (uit de
+    audit `gedeeld`), van iedereen: Lex las het daar zonder koppeling. Een grafsteen houdt zijn `werkgebied_id`.
+  - **Het rapport** (besluit F3): de bijlage *Eigen documenten* van het werkgebiedrapport (ADR-009) noemt elk document
+    dat in het werkgebied gedeeld is (ook een grafsteen) met bestandsnaam, `sha256`, uploaddatum en wie het deelde, en per
+    citaat de vindplaats `doc:<id>:p<n>` (`rapport_documenten`). De citaten komen uit de antwoorden van Lex in de
+    gesprekken van het werkgebied (`citaten_in`): een citaat tussen aanhalingstekens van minstens `MIN_CITAATWOORDEN`
+    woorden, in een alinea met de vindplaats, dat letterlijk (op witruimte na) op die pagina staat. Wat niet op de pagina
+    staat, komt er nooit in; nooit tussen de wettekst. Na verwijderen de grafsteen ("Bron verwijderd op …"), zonder
+    citaten.
+  - Tests: `tests/test_documenten_delen.py`, `tests/test_documenten_rapport.py` en de fulltext in
+    `tests/test_documenten_postgres.py`.
 - **Tabellen**: `documenten` (metadata en status), `document_bestanden` (het origineel als `bytea`, apart zodat het lezen
   van pagina's de bytes niet meeneemt; K5), `document_paginas` (de canonieke tekst per pagina met `teksthash` uit
   `bronmodel.tekst_hash` en een `masker`), `document_chunks` (alleen spans in de paginatekst, met `tsv` op Postgres),
