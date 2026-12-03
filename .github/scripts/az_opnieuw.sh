@@ -33,6 +33,8 @@ az_opnieuw() {
 # uitrol zich stil over of genereerde een infra-deploy nieuwe secrets (review 28 nov 2026).
 AZ_NIET_GEVONDEN='NotFound|[Nn]ot found|could not be found|does not exist'
 
+# AZ_UIT is de uitvoer voor wie az_lees aanroept; shellcheck ziet die lezer niet (SC2034).
+# shellcheck disable=SC2034
 az_lees() {
   local poging fout
   fout=$(mktemp)
