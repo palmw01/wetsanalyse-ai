@@ -68,9 +68,7 @@ describe("goedkeuren", () => {
     expect(api.listRegistraties).toHaveBeenCalledTimes(2);
   });
 
-  // NB: de reden per mislukte aanvraag (`#2: …`) staat even in beeld, maar `laad()` daarna wist hem met `setFout(null)`;
-  // daarom toetst deze test hem niet (vervolgpunt in de PR).
-  it("in bulk: als analist, met de telling van wat lukte", async () => {
+  it("in bulk: als analist, met de telling van wat lukte en de reden per mislukte aanvraag", async () => {
     api.listRegistraties.mockResolvedValue([aanvraag(), aanvraag({ id: 2, voornaam: "Bo", userid_voorstel: "bo" })]);
     api.approveRegistraties.mockResolvedValue([
       { id: 1, ok: true, userid: "ajansen" },
@@ -82,6 +80,8 @@ describe("goedkeuren", () => {
     fireEvent.click(screen.getByText("2 goedkeuren als analist"));
     expect(await screen.findByText("1 van 2 goedgekeurd als analist: ajansen.")).toBeTruthy();
     expect(api.approveRegistraties).toHaveBeenCalledWith([1, 2], "analist");
+    // De reden blijft staan na het opnieuw laden van de lijst.
+    expect(await screen.findByText("#2: userid bestaat al")).toBeTruthy();
     // De selectie is daarna leeg: de bulkknop is weg.
     expect(screen.queryByText(/goedkeuren als analist/)).toBeNull();
   });

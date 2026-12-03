@@ -92,6 +92,7 @@ export function Tabs({
               ref={(el) => {
                 tabRefs.current[t.key] = el;
               }}
+              type="button"
               role="tab"
               id={`${base}-tab-${t.key}`}
               aria-selected={selected}
