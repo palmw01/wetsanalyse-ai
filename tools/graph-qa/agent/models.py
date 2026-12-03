@@ -453,6 +453,9 @@ class Source(BaseModel):
     # Alleen het begin van de tekst kwam mee (een subdivisie in het overzicht van `get_bepaling`): gevonden, niet
     # gelezen (`resultaat.VOORPROEF`). Additief; leeg als de bron gelezen is.
     voorproef: bool | None = None
+    # Een pagina van een stuk uit de kennisbank (ADR-019 plan fase 5, 5f): beleid of een handleiding, door de beheerder
+    # geplaatst. De werkplek zet het in een eigen groep. Additief; leeg bij een eigen document en elke andere bron.
+    kennisbank: bool | None = None
 
 
 # --- Annotatie (JAS) ---------------------------------------------------------

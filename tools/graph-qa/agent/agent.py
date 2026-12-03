@@ -236,6 +236,25 @@ async def _bijlagen_van_beurt(settings: Settings, user_id: str, gesprek_id: str,
         return []
 
 
+async def _kennisbank_van_beurt(settings: Settings, user_id: str, poort: Any = None) -> dict[str, Any]:
+    """Hoeveel geldende stukken de kennisbank heeft (plan fase 5, 5f), voor de context van de beurt. Zonder de vlag of bij
+    een storing leeg, net als de bijlagen: de kennisbank is context, geen voorwaarde om te antwoorden."""
+    if not settings.documenten or not (settings.legt_zelf_vast or poort is not None):
+        return {}
+    from .document_read import DocumentReadApi
+    from .documenten import kennisbank_van
+
+    poort = poort or DocumentReadApi(settings, user_id)
+    lees = getattr(poort, "kennisbank", None)
+    if lees is None:
+        return {}
+    try:
+        return kennisbank_van(await run_sync(lees))
+    except Exception:  # noqa: BLE001
+        logger.warning("kennisbank niet opgehaald", extra={"categorie": "technisch"}, exc_info=True)
+        return {}
+
+
 async def _onderwerp_blok(settings: Settings, user_id: str, onderwerp: dict[str, Any]) -> str:
     """Het contextblok van het aangewezen object (`onderwerp.haal`). Zonder api zegt het blok dat de
     gegevens ontbreken, met het label uit de werkplek."""
@@ -418,6 +437,8 @@ async def answer_stream(
         # De eigen documenten van het gesprek (ADR-019): per beurt vers, zodat een net gekoppelde bijlage meteen telt.
         "bijlagen": await _bijlagen_van_beurt(settings, user_id, conversation_id or "", documenten)
         if not opdracht_dict else [],
+        # De kennisbank (plan fase 5, 5f): alleen de omvang per soort, per beurt vers; leeg = geen regel.
+        "kennisbank": await _kennisbank_van_beurt(settings, user_id, documenten) if not opdracht_dict else {},
         # Waar de analist *Vraag Lex* op koos: alleen deze beurt; het object blijft in de focus.
         "onderwerp": onderwerp_dict,
         "onderwerp_context": await _onderwerp_blok(settings, user_id, onderwerp_dict) if onderwerp_dict else "",

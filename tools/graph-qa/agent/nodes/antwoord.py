@@ -45,7 +45,7 @@ from ..overdracht import OVERDRACHT
 from ..state import State
 from ..subagent import RAPPORT_ONTBREEKT, open_aanbod, open_vraag, stukkengrens, vraagkaart, zonder_rapport
 from ..bronstand import prompt_blok as bronstand_blok
-from ..documenten import beurtcontext_blok, met_beeldverwijzing, met_paginabeelden, prompt_regel
+from ..documenten import beurtcontext_blok, kennisbank_blok, met_beeldverwijzing, met_paginabeelden, prompt_regel
 from ..bronstand import eigen as bronstand_eigen, waar as bronstand_waar
 from ..tool_execution import execute_tool
 from ..tools.annotatie_tools import ANNOTATIE_TOOL_NAMEN, begrens_antwoord
@@ -108,6 +108,8 @@ def _variabele_context(b: Bouw, state: State, extern_aan: bool) -> str:
         variabel += open_kaartje(state)
         # De bijlagen van het gesprek (ADR-019): id, titel, omvang, nooit de inhoud; zonder bijlage leeg.
         variabel += beurtcontext_blok(state.get("bijlagen"))
+        # De kennisbank (5f): één regel met de omvang; zonder stukken leeg.
+        variabel += kennisbank_blok(state.get("kennisbank"))
     # Welke bronnen naast de wet aanstaan, en waarom niet (ADR-013): na het cachepunt, want het verschilt per beurt.
     variabel += bronstand_blok(state.get("bronstand") or {}, state.get("zelfstandige_vraag") or state.get("question", ""))
     if extern_aan:

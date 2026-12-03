@@ -27,6 +27,8 @@ TOEGESTAAN: frozenset[tuple[str, str]] = frozenset({
     ("GET", "/v1/documenten/zoek"),
     ("GET", "/v1/documenten/{}/paginas"),
     ("GET", "/v1/documenten/{}/paginas/{}/beeld"),
+    # De kennisbank (plan fase 5, 5f): de geldende stukken; lezen en zoeken langs de routes hierboven.
+    ("GET", "/v1/kennisbank"),
     # Opschonen na verwijderen (D8.2): de opdrachten ophalen en afmelden; de api kent graph-qa niet.
     ("GET", "/v1/opschoning/documenten"),
     ("POST", "/v1/opschoning/documenten/{}/klaar"),
