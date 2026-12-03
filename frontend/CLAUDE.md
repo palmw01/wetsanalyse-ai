@@ -2565,6 +2565,14 @@ leest als "hij laadt", niet als "log eerst in".
   `box-decoration-clone`, anders krijgt alleen het eerste regelfragment een linkerrand.
 - **Klikdoelen ≥ 24×24 CSS-px** (2.5.8) via `min-h-[24px]`, met de `coarse:`-variant naar 44px op
   aanraakschermen (AAA 2.5.5, dat NLDS aanhoudt).
+- **Dimmen met een vlak, niet met `opacity`** (1.4.3): `opacity` trekt elke tekst en elk label in de rij onder de 4,5:1.
+  Een afgehandelde rij (een beslist kaartje, een afgewezen passage) krijgt `RIJ_GEDIMD` uit `components/ui/Pagina`.
+  `opacity` blijft voor wat echt uitgeschakeld is (`disabled`, `aria-disabled`).
+- **Een vlak dat zelf scrolt is met het toetsenbord bereikbaar** (2.1.1): `{...scrollVlak("naam")}` uit
+  `lib/scrollVlak.ts` plus `focus-ring` (het gesprek, de inhoud van het contextpaneel). Een listbox bevat alleen
+  opties: een eigen-antwoordveld staat eronder, niet als `<li role="presentation">` erin (`VraagDock`).
+- **Het kwaliteitsrapport meet axe op het eindscherm van elk browserscenario** (`scripts/browsertoegankelijkheid.mjs`,
+  zie de root-`CLAUDE.md`), met dezelfde regels en dezelfde wachttijd voor animaties als de harde toets.
 - **Een uitklapper blijft binnen het scherm.** `components/ui/Popover` meet na het openen en corrigeert
   horizontaal (`lib/popover.ts:klemHorizontaal`); verticaal kiest de aanroeper (`top-full`/
   `bottom-full`). Een paneel dat de kolombreedte moet volgen gebruikt `positie="inset-x-3 …"` met

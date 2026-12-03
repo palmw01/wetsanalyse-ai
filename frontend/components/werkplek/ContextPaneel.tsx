@@ -44,6 +44,7 @@ import { ContenttoetsPaneel } from "@/components/antwoord/ContenttoetsPaneel";
 import { useBronHerkomst } from "@/lib/useBronHerkomst";
 import { ROL_LABEL } from "@/lib/werkgebied";
 import { bronPad, elementPad, projectPad } from "@/lib/werkgebiedPaden";
+import { scrollVlak } from "@/lib/scrollVlak";
 
 /** Wat het contextpaneel naast het gesprek kan tonen naast de artefacten van een beurt (spoor G4): een
  *  bepaling, één JAS-element, de bronnen van het werkgebied van het gesprek, of het overzicht van een
@@ -264,7 +265,7 @@ export function ContextPaneel({ doel, variant, onSluit, onVerberg, onWissel, onM
               samenhang: { extra: [graafDoel, ...samenhang.extra].filter((x) => x.bron_iri && x.bron_iri !== d.bron_iri),
                 graaf: { ...samenhang.graaf, ...g }, van: samenhang.van ?? "bepaling" } })} />
         )}
-        <div className={opGraaf ? "hidden" : "min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4"}>
+        <div {...scrollVlak(kop.titel)} className={opGraaf ? "hidden" : "focus-ring min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4"}>
           <ContextInhoud doel={doel} bron={bron} stuk={stuk} gekozen={gekozen} beoordelenInKop={!!onBeoordelen} onWissel={onWissel}
             onMaakWerkgebied={onMaakWerkgebied} />
         </div>

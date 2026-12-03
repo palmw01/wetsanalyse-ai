@@ -21,7 +21,7 @@ const SUMMARY: Record<UitklapVorm, string> = {
   kader: "text-xs font-medium text-muted",
   regel: "text-xs text-muted hover:text-ink",
   sectie: "text-sm font-semibold text-lint",
-  actie: "min-h-[24px] text-xs text-lint coarse:min-h-[44px]",
+  actie: "text-xs text-lint coarse:min-h-[44px]",
 };
 
 /** Een ingeklapt blok (generieke componenten, 15 nov 2026, `docs/architectuur/plan-generieke-componenten.md` §6): een
@@ -37,7 +37,8 @@ export function Uitklap({ samenvatting, vorm = "regel", className = "", children
 } & Omit<DetailsHTMLAttributes<HTMLElement>, "className" | "children"> & Record<`data-${string}`, string | number | undefined>) {
   return (
     <details {...rest} className={`${DETAILS[vorm]} ${className}`.trim()}>
-      <summary className={`focus-ring ${vorm === "actie" ? "inline-flex" : "flex"} cursor-pointer list-none items-center gap-1.5 rounded [&::-webkit-details-marker]:hidden ${SUMMARY[vorm]}`}>
+      {/* Een samenvatting is een klikdoel: minstens 24 px hoog (WCAG 2.5.8), in elke vorm. */}
+      <summary className={`focus-ring ${vorm === "actie" ? "inline-flex" : "flex"} min-h-[24px] cursor-pointer list-none items-center gap-1.5 rounded [&::-webkit-details-marker]:hidden ${SUMMARY[vorm]}`}>
         <ChevronOmlaag className="shrink-0 -rotate-90 transition-transform [[open]>summary>&]:rotate-0" />
         <span className="min-w-0">{samenvatting}</span>
       </summary>

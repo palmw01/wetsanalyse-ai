@@ -173,6 +173,11 @@ export function ObjectRijen({ label, children, leeg }: { label: string; children
  *  (`ObjectRij`) en een markering in de review (`ReviewQueue`). Eén vorm, zodat begrip, regel en annotatie gelijk ogen. */
 export const RIJ_KADER = "rounded-lg border border-line bg-paper px-3.5 py-3";
 
+/** Een rij die afgehandeld is (een beslist kaartje, een afgewezen passage): rustiger door een grijs vlak, niet door
+ *  `opacity`. Doorzichtigheid trekt elke tekst en elk label in de rij naar de achtergrond en haalt hun contrast onder de
+ *  4,5:1 (WCAG 1.4.3; axe in de poort, 3 dec 2026); de tokens halen hun contrast op `surface` wél. */
+export const RIJ_GEDIMD = "bg-surface";
+
 /** Een rij naar een object: een link naar zijn pagina, of naast het gesprek (`onKies`) een knop die het in hetzelfde
  *  paneel opent. Eén vorm voor beide (generieke componenten). */
 export function ObjectRij({ href, onKies, titel, sub, status, voor, ...rest }: {
