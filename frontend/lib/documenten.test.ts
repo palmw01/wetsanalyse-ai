@@ -7,7 +7,7 @@ import { uploadType } from "./documenten";
 import {
   BEELD_UITLEG, beeldMelding, parseBeelden, paginasTekst, splitsAfgelezen, AFGELEZEN_VOORVOEGSEL,
   BELEID_SLEUTELS, DOCUMENTEN_UIT, beleidWijziging, docVindplaats, docVindplaatsenIn, documentTitel, markeerDocumentVindplaatsen, plekInTekst, documentBestandUrl, documentPlek, faseToon, grootteTekst,
-  isDocumentBron, isPdf, loopt, markeerDelen, parseDocVindplaats, parseDocument, parseDocumentAudit, parseDocumentBeheer,
+  isDocumentBron, isPdf, leesbaar, loopt, markeerDelen, parseDocVindplaats, parseDocument, parseDocumentAudit, parseDocumentBeheer,
   parseDocumentInstellingen, parseDocumentStand, parseDocumenten, passageInStukken, plekLabel, toetsBestand, uploadFoutTekst,
   type DocumentBeleid,
 } from "./documenten";
@@ -186,6 +186,15 @@ describe("de markering op de offsets", () => {
     expect(passageInStukken(stukken, "niet aanwezig")).toEqual([]);
     expect(passageInStukken(stukken, "   ")).toEqual([]);
     expect(passageInStukken(["😀 ab", "cd"], "abcd")).toEqual([0, 1]);
+  });
+
+  it("toont een afbreekteken uit een PDF als streepje, met dezelfde offsets (meting 4d)", () => {
+    const tekst = leesbaar("een pachtover￾eenkomst hebt");
+    expect(tekst).toBe("een pachtover-eenkomst hebt");
+    expect(markeerDelen(tekst, 4, 22)?.passage).toBe("pachtover-eenkomst");
+    // pdf.js zet het streepje aan het regeleinde in het origineel.
+    expect(passageInStukken(["een pachtover-", "eenkomst hebt"], "pachtover-eenkomst")).toEqual([0, 1]);
+    expect(leesbaar("geen afbreekteken")).toBe("geen afbreekteken");
   });
 });
 
