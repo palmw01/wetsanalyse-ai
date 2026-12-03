@@ -34,9 +34,16 @@ name: bouwwacht
 
 on:
   schedule:
-    # Elk kwartier. GitHub voert een cron niet op de seconde uit; dat is prima. Voor een merge uit
-    # GITHUB_TOKEN (Dependabot) is deze wacht wél het enige deploypad.
-    - cron: "*/15 * * * *"
+    # Elk kwartier, op ongewone minuten: op :00/:15/:30/:45 is GitHub het drukst en vallen geplande
+    # runs het eerst weg. Reken er toch niet op. Met `*/15` kwamen er in nov 2026 3 à 5 runs per dag
+    # door in plaats van 96, en in dec 1; de bronnenwacht (`17 6 * * *`) start uren te laat.
+    - cron: "7,22,37,52 * * * *"
+  # Daarom ook na elke poort-run: die draaien op elke PR en elke push naar master, dus vaker en
+  # betrouwbaarder dan het schema. Een Dependabot-merge (geen event) wordt zo bij de volgende
+  # poort-run van welke PR ook opgemerkt. De wacht leest alleen master; van de PR neemt hij niets.
+  workflow_run:
+    workflows: [poort]
+    types: [completed]
   workflow_dispatch:
 
 concurrency:
@@ -65,6 +72,7 @@ jobs:
       - name: Loopt er een image achter op master?
         env:
           OWNER: ${{ github.repository_owner }}
+          EVENT: ${{ github.event_name }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python3 - <<'PYEOF'
@@ -72,6 +80,10 @@ jobs:
 
           OWNER = os.environ["OWNER"]
           MAX_POGINGEN = 3  # de run zelf en hoogstens twee herstarts van de deploy-job
+          # Na een poort-run van Dependabot is het token alleen-lezen: dispatchen en herstarten worden
+          # geweigerd. Dat is dan geen fout van de wacht; de volgende run (schema of poort) pakt het op.
+          NA_POORT = os.environ.get("EVENT") == "workflow_run"
+          FOUT = "warning" if NA_POORT else "error"
           HEAD = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True,
                                 check=True).stdout.strip()
 
@@ -125,8 +137,8 @@ jobs:
                   return False
               d = draai(["gh", "run", "rerun", str(run["databaseId"]), "--failed"])
               if d.returncode != 0:
-                  print(f"::error::{workflow}: deploy-job niet herstart: {d.stderr.strip()}")
-                  return False
+                  print(f"::{FOUT}::{workflow}: deploy-job niet herstart: {d.stderr.strip()}")
+                  return NA_POORT
               print(f"::notice::{workflow}: de uitrol van {rev[:8]} was mislukt → deploy-job opnieuw gestart "
                     f"(poging {run['attempt'] + 1})")
               return True
@@ -181,7 +193,9 @@ jobs:
 
               d = draai(["gh", "workflow", "run", pad.name, "--ref", "master"])
               if d.returncode != 0:
-                  print(f"::error::{pad.name} kon niet worden gestart: {d.stderr.strip()}")
+                  print(f"::{FOUT}::{pad.name} kon niet worden gestart: {d.stderr.strip()}")
+                  if NA_POORT:
+                      continue
                   sys.exit(1)
               gestart.append(pad.name)
               print(f"::notice::{pad.name} liep achter op master → build gestart")
