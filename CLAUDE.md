@@ -382,7 +382,7 @@ Details, inrichting en runbooks: **`deploy/azure/README.md`**.
 | `rollback.yml` | handmatig | toont de revisies van `api`, `frontend` of `graph-qa` in een straat; met `revisie` ingevuld zet hij het image van die revisie terug (een image-swap, geen `revision activate`) en wacht tot hij draait. Achter dezelfde environment-poort als een uitrol. |
 | `azure-infra.yml` | handmatig | de enige die resources aanmaakt, wijzigt of verwijdert (bicep) – zie hieronder. |
 | `poort.yml` | pull request naar `master` | de verplichte check `poort`, en het kwaliteitsrapport – zie hieronder. |
-| `bouwwacht.yml` | elk kwartier | vergelijkt `:latest` per component met master en dispatcht bij achterstand de publish-workflow; mislukte alleen de `deploy`-job, dan draait hij die opnieuw. |
+| `bouwwacht.yml` | elk kwartier (`7,22,37,52`) en na elke `poort`-run | vergelijkt `:latest` per component met master en dispatcht bij achterstand de publish-workflow; mislukte alleen de `deploy`-job, dan draait hij die opnieuw. |
 | `ghcr-cleanup.yml` | na elke geslaagde publish, of handmatig (default dry-run) | bewaart per image de vijf nieuwste getagde builds; `latest`, `prd` en `prd-vorige` zijn uitgesloten. |
 | `geen-omgevingsgegevens.yml` | PR en push naar `master` | faalt op hostnamen, interne IP's en machinenamen in de repo. |
 | `codeql.yml` | PR en push naar `master` (zonder Markdown en `docs/`), wekelijks | CodeQL op Python, TypeScript en de workflows: invoer die zonder filter in een query, pad of commando belandt. Meldingen in de Security-tab en bij de PR; geen verplichte check. |
@@ -421,6 +421,10 @@ is ook het vangnet voor elke andere gemiste trigger (een te nauw `paths:`-filter
 startte). Een geslaagde build is nog geen uitrol: valt alleen de `deploy`-job uit (`ServerTimeout` van
 Azure), dan klopt `:latest` en draait acceptatie toch de vorige versie. Daarom herstart de wacht die job
 hoogstens twee keer, op hetzelfde image, en faalt hij daarna zelf.
+Het schema alleen is niet genoeg: GitHub liet in nov 2026 van de 96 geplande runs per dag er 3 à 5 door (in dec 1),
+en ook een cron op ongewone minuten komt uren te laat. Daarom start de wacht ook na elke `poort`-run (`workflow_run`,
+behalve die van Dependabot, met een alleen-lezen token); een Dependabot-merge wordt zo bij de volgende PR opgemerkt. De
+wacht checkt alleen master uit en neemt niets van de PR over; `tests/poort/test_bouwwacht.py` bewaakt die vorm.
 
 **Eén build per image tegelijk.** De publish-workflows hebben `concurrency` met
 `cancel-in-progress: false`: twee builds van hetzelfde image pushen allebei `latest`, de tweede ontagt

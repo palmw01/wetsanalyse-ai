@@ -34,9 +34,16 @@ name: bouwwacht
 
 on:
   schedule:
-    # Elk kwartier. GitHub voert een cron niet op de seconde uit; dat is prima. Voor een merge uit
-    # GITHUB_TOKEN (Dependabot) is deze wacht wél het enige deploypad.
-    - cron: "*/15 * * * *"
+    # Elk kwartier, op ongewone minuten: op :00/:15/:30/:45 is GitHub het drukst en vallen geplande
+    # runs het eerst weg. Reken er toch niet op. Met `*/15` kwamen er in nov 2026 3 à 5 runs per dag
+    # door in plaats van 96, en in dec 1; de bronnenwacht (`17 6 * * *`) start uren te laat.
+    - cron: "7,22,37,52 * * * *"
+  # Daarom ook na elke poort-run: die draaien op elke PR en elke push naar master, dus vaker en
+  # betrouwbaarder dan het schema. Een Dependabot-merge (geen event) wordt zo bij de volgende
+  # poort-run van welke PR ook opgemerkt. De wacht leest alleen master; van de PR neemt hij niets.
+  workflow_run:
+    workflows: [poort]
+    types: [completed]
   workflow_dispatch:
 
 concurrency:
@@ -45,6 +52,9 @@ concurrency:
 
 jobs:
   wacht:
+    # Een poort-run van Dependabot geeft een alleen-lezen token: dispatchen zou dan falen. De
+    # volgende run (schema of een andere poort) pakt het op.
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.actor.login != 'dependabot[bot]' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
