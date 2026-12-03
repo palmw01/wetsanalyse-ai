@@ -53,6 +53,44 @@ def test_een_treffer_raakt_op_pagina_en_tekst_ook_over_een_afbreekteken():
     assert meting.rang([], "d", verwacht) is None
 
 
+def test_het_kennisbankdeel_staat_in_de_kennisbank_en_noemt_zijn_bestand():
+    s = meting.laad_set()
+    kb = [v for v in s["vragen"] if meting.corpus(v) == "kennisbank"]
+    assert len(kb) >= 30
+    assert {"context", "verdringing", "zeldzaam", "nummer"} <= {v["soort"] for v in kb}
+    bestanden = [d for d in s["documenten"].values() if d.get("bestand")]
+    assert len(bestanden) >= 20 and all(d["kennisbank"] and d["tekst"] for d in bestanden)
+
+
+def test_vormfouten_van_het_kennisbankdeel():
+    s = copy.deepcopy(meting.laad_set())
+    kb = [v for v in s["vragen"] if meting.corpus(v) == "kennisbank" and v["verwacht"]]
+    kb[0]["verwacht"][0]["tekst"] = "dit staat er niet"
+    kb[1]["corpus"] = "eigen"
+    kb[2]["corpus"] = "elders"
+    fouten = "\n".join(meting.vormfouten(s))
+    for stuk in (f"{kb[0]['id']}: de verwachte tekst staat niet in {kb[0]['document']}",
+                 f"{kb[1]['id']}: het corpus past niet bij het document", f"{kb[2]['id']}: onbekend corpus 'elders'"):
+        assert stuk in fouten, stuk
+
+
+def test_een_bestand_dat_ontbreekt_heeft_geen_tekst(tmp_path):
+    (tmp_path / "set.json").write_text(json.dumps({"documenten": {"d": {"titel": "D", "bestand": "weg.md"}}}),
+                                       encoding="utf-8")
+    s = meting.laad_set(tmp_path / "set.json")
+    assert s["documenten"]["d"]["tekst"] == ""
+    assert "d: titel en paginas (of bron of bestand) zijn verplicht" in meting.vormfouten(s)
+
+
+def test_zonder_pagina_raakt_elk_blok_van_het_document():
+    verwacht = [{"tekst": "vier weken"}]
+    assert meting.raakt({"document_id": "d", "pagina": 7, "tekst": "binnen vier weken"}, "d", verwacht)
+    assert not meting.raakt({"document_id": "d", "pagina": 7, "tekst": "drie maanden"}, "d", verwacht)
+    s = {"vragen": [{"id": "K1", "document": "d", "verwacht": verwacht}]}
+    assert meting.tekstfouten(s, "d", ["kop", "binnen vier\nweken"]) == []
+    assert meting.tekstfouten(s, "d", ["kop"]) == ["K1: de verwachte tekst staat in geen enkel blok van het document"]
+
+
 def test_maten():
     assert meting.maten([1, 2, None, 6]) == {"n": 4, "recall@5": 0.5, "recall@10": 0.75,
                                              "mrr": round((1 + 0.5 + 1 / 6) / 4, 3)}
@@ -68,6 +106,7 @@ def test_rapport_noemt_de_missers_en_wat_er_bij_geen_antwoord_terugkwam():
         {"id": "G", "soort": "geen_antwoord", "vorm": "zoekwoorden", "tekst": "x", "aantal": 0, "rang": None},
     ]
     md = meting.rapport(s, uitslagen, "test")
+    assert "## Corpus: eigen" in md and "## Corpus: kennisbank" not in md
     assert "niet gevonden: A (letterlijk: 'wat?')" in md
     assert "geen antwoord (treffers die toch terugkwamen): G 3" in md
     assert "recall@5 100%" in md and "recall@5 0%" in md
@@ -85,7 +124,7 @@ def test_een_openbaar_document_noemt_bron_en_sha256():
     assert f"{v['id']}: pagina en tekst zijn verplicht" in fouten
     zonder = meting.zonder_extern(s)
     assert not set(extern) & set(zonder["documenten"])
-    assert all(x["document"] not in extern for x in zonder["vragen"])
+    assert all(x.get("document") not in extern for x in zonder["vragen"])
 
 
 def test_tekstfouten_na_de_extractie():
@@ -173,8 +212,11 @@ def test_de_meting_draait_op_sqlite(tmp_path, monkeypatch):
     monkeypatch.delenv("ANNOTATIE_TEST_DSN", raising=False)
     uit = _draai(tmp_path, "--dsn", "")
     # Op SQLite telt `_zoek_python` de termen (een OF): een letterlijke vraag in zoekwoorden vindt zijn passage.
-    letterlijk = uit["samenvatting"]["zoekwoorden"]["per_soort"]["letterlijk"]
+    letterlijk = uit["samenvatting"]["eigen"]["zoekwoorden"]["per_soort"]["letterlijk"]
     assert letterlijk["recall@10"] == 1.0
+    # De kennisbank (5g): de Markdown-stukken gaan door de echte extractie en de zoekvraag zoekt in de kennisbank.
+    zeldzaam = uit["samenvatting"]["kennisbank"]["zoekwoorden"]["per_soort"]["zeldzaam"]
+    assert zeldzaam["n"] and zeldzaam["recall@10"] > 0.5
 
 
 def test_een_set_met_fouten_meet_niet(tmp_path, capsys):
@@ -190,4 +232,5 @@ def test_een_set_met_fouten_meet_niet(tmp_path, capsys):
 def test_de_meting_draait_op_postgres(tmp_path):
     uit = _draai(tmp_path, "--dsn", POSTGRES_DSN)
     # Een nummer in zoekwoorden ("vraag 25a", "artikel 26 Invorderingswet 1990") vindt de fulltext altijd.
-    assert uit["samenvatting"]["zoekwoorden"]["per_soort"]["nummer"]["recall@5"] == 1.0
+    assert uit["samenvatting"]["eigen"]["zoekwoorden"]["per_soort"]["nummer"]["recall@5"] == 1.0
+    assert uit["samenvatting"]["kennisbank"]["zoekwoorden"]["totaal"]["n"] > 20

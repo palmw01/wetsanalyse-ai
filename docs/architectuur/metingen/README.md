@@ -1,6 +1,6 @@
 # Meetlogboek
 
-Soort: *meting* (zie [`../../README.md`](../../README.md)) · Bijgewerkt: 3 december 2026
+Soort: *meting* (zie [`../../README.md`](../../README.md)) · Bijgewerkt: 4 december 2026
 
 Hier staat per datum wat er gemeten is, op welke code, wat eruit kwam en waar de gegevens staan.
 Nieuwste bovenaan. De meetbestanden zelf zijn bewijs: **wijzig ze niet achteraf**. Een correctie
@@ -17,6 +17,7 @@ of herhaling krijgt een eigen map of rij. Hoe de keten nu werkt, staat in
 
 | Datum | Meting | Code | Uitkomst in één regel | Gegevens |
 |---|---|---|---|---|
+| 4 dec | **Kennisbank – meetset en nulmeting zoeken** (ADR-019 fase 5, 5g stap 1): 21 fictieve beleidsstukken in Markdown plus ON 957 en de toelichting C 2023 in de kennisbank, 34 vragen met de nieuwe soorten context, verdringing, zeldzaam en codes, `zoek(…, kennisbank=True)` lokaal op PG 16 | `c49eb2dd` | Recall@5 de vraag als zin 66%, zoekwoorden 59% (recall@10 72% en 69%). Context 1/5 en verdringing 1/5 (zoekwoorden): het onderwerp staat in titel of kop, het handboek komt boven. Codes in de passage top 3; een code alleen in de titel mist. Zeldzame woorden 6/6. Herhaald 3×: verschil één vraag (gelijke scores, uuid). 0 tokens | [`documenten-zoeken-2026-12-04-kennisbank/`](documenten-zoeken-2026-12-04-kennisbank/README.md) |
 | 3 dec | **De kennisbank met Lex** (ADR-019 fase 5, 5f): vier fictieve stukken (een nieuwe versie, een verlopen, een ingetrokken), vier vragen, één beurt per vraag op acceptatie, na bundel #2077 | `2802c295` | Lex zoekt met `scope: kennisbank` bij beleidsvragen (3/3) en niet bij een wetsvraag; citeert alleen de geldende versie; de wet wint (K2); een verlopen stuk wordt geen waarheid (K3); de groep *Beleid en handleidingen* klopt. Tokens 445.882 met cache (75k–151k per beurt). Bevindingen: het venster zegt "Eigen document", Markdown heet "pagina's", een gemengd antwoord zet het stuk niet in de bronnen | [`kennisbank-2026-12-03/`](kennisbank-2026-12-03/README.md) |
 | 3 dec | **Eigen documenten – Lex zoekt eerst** (ADR-019 fase 5, 5b stap 2): de tien vragen van de 5a-controle opnieuw, één beurt per vraag op acceptatie, na bundel #2071 | `311d9c55` | `zoek_in_document` 10/10 (was 0/10), verkeerd document 0 (was 3), passage gevonden 8/10 (was 3/10); Z08 en P05 antwoorden juist uit de Uitvoeringsregeling zonder het document te citeren. Tokens 2.094.373 met cache (was 2.674.522); Z20 697k → 118k, P02 639k → 78k | [`documenten-zoeken-2026-12-03-lex-zoekt-eerst/`](documenten-zoeken-2026-12-03-lex-zoekt-eerst/README.md) |
 | 3 dec | **Eigen documenten – OF-terugval** (ADR-019 fase 5, 5b stap 1): dezelfde 32 vragen, met een OF-aanvulling als de EN minder dan k treffers geeft (dekking eerst, dan `ts_rank_cd`), lokaal op PG 16 | branch `claude/documenten-of-terugval` | Recall@5 de vraag als zin 16% → 81%, zoekwoorden 59% → 88% (alleen `ts_rank_cd`: 69% en 88%). Geen antwoord geeft nu treffers zonder `alle_termen`. Blijft: parafrase zonder gedeeld woord (Z07, Z09, Z10) en verdringing (Z13). 0 tokens | [`documenten-zoeken-2026-12-03-of-terugval/`](documenten-zoeken-2026-12-03-of-terugval/README.md) |

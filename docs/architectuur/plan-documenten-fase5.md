@@ -233,6 +233,11 @@ Vier gestapelde PR's, in deze volgorde, alles achter de proefvlag `documenten`:
 
 ## 5g. Context in de index en een meetset voor de kennisbank
 
+**Stand (4 dec 2026): stap 1 af.** De meetset en de nulmeting staan er; zie
+[`metingen/documenten-zoeken-2026-12-04-kennisbank/`](metingen/documenten-zoeken-2026-12-04-kennisbank/README.md). In de
+kennisbank recall@5 66% met de vraag als zin en 59% met zoekwoorden. Context vindt 1/5, verdringing met zoekwoorden 1/5;
+codes in de passage staan in de top 3, een code die alleen in de titel staat mist. Zeldzame woorden 6/6.
+
 Gepland op 4 dec 2026, na een vergelijking met de gangbare RAG-pijplijn (chunking, embeddings, BM25, reranken,
 contextual retrieval). De meeste stappen hebben we al of zijn bewust uitgesteld:
 
