@@ -496,6 +496,14 @@ testresultaten, ruff, ESLint en een Trivy-repo-scan (`scripts/sonar_dekking.py`,
 de quality gate, en `poort` wacht op `sonar`. Op een push naar master draait de poort daarvoor alle suites. Zie
 `docs/architectuur/plan-sonarqube.md`; `tests/poort/test_sonar.py` bewaakt de koppeling.
 
+**Dekking op nieuwe code vóór de push.** De quality gate eist ≥ 80% dekking op nieuwe code, en dat was op 1–2 dec 2026
+de enige conditie waarop de job `sonar` faalde (acht rode runs, 53–79%). `scripts/sonar_lokaal.py` meet het lokaal: de
+gewijzigde regels die Sonar telt (de uitsluitingen uit `sonar-project.properties`), met alleen de tests die bij de
+wijziging horen (`vitest related`; in Python de tests op modulenaam), in seconden tot twee minuten. De pre-push-hook draait
+het na de snelle poort, ook met `SKIP_HOOK=1`, als melding die niets tegenhoudt (`SKIP_SONAR=1` slaat het over); los:
+`uv run scripts/sonar_lokaal.py` (exit 1 onder de grens). Het is een benadering aan de strenge kant: geen database en
+geen browserregressie. `tests/poort/test_sonar_lokaal.py` bewaakt dat de uitsluitingen en de grens die van de gate zijn.
+
 Lokaal hetzelfde rapport, vóór je pusht: `uv run scripts/kwaliteit.py` (dekking alleen als je die lokaal mat; zie de
 docstring van het script). Typefouten lokaal: `cd api && uv run --with mypy==2.4.1 mypy` (idem in `tools/graph-qa`). Ze zijn
 alleen een rapport: Sonar leest ze niet, dus ze tellen niet in de quality gate (besluit 2 dec 2026).
