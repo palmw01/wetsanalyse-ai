@@ -676,6 +676,10 @@ kan dit document lezen"; **F3** – een gedeeld document is citeerbaar in het we
   werkgebied. Privé maken haalt het uit de gesprekken van anderen; een gewist werkgebied maakt het weer privé. De audit
   noemt het werkgebied. De bewaartermijn schuift op bij gebruik door wie dan ook, en verwijderen schoont ook elk gesprek
   in het werkgebied op (D8.2), van iedereen. De beheerder ziet het werkgebied als metadata.
+- **graph-qa**: de bijlagen van een beurt zijn ook de documenten die in het werkgebied van het gesprek gedeeld zijn
+  (`met_werkgebied=true`; de api leidt het werkgebied af uit het gesprek), met dezelfde drie tools. `dispatch` weigert een
+  id buiten de bijlagen, de api een privédocument van een ander. De context noemt een gedeeld document "gedeeld in het
+  werkgebied"; zonder gedeeld document is het verzoek byte-gelijk.
 
 ## Waarom niet anders
 

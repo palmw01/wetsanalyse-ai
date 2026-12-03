@@ -176,6 +176,7 @@ def _rij(d: dict[str, Any]) -> dict[str, Any]:
             "bestandsnaam": d.get("bestandsnaam"), **omvang, "tokens_geschat": d.get("tokens_geschat"),
             "status": d.get("status"), "heel_lezen": heel_lezen(d),
             **({"weigerreden": d["weigerreden"]} if d.get("weigerreden") else {}),
+            **({"gedeeld_in_werkgebied": True} if d.get("gedeeld") or d.get("scope") == "werkgebied" else {}),
             **({"afbeeldingen": beeld_regel(d.get("beelden"))} if beeld_regel(d.get("beelden")) else {})}
 
 

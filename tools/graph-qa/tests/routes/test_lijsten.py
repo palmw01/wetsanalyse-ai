@@ -310,6 +310,9 @@ def test_de_documenten_zijn_de_bijlagen_van_het_gesprek():
     assert (een.titel, een.waarden) == ("Werkinstructie", {"soort": "PDF", "omvang": "3 pagina's",
                                                            "afbeeldingen": "afbeeldingen op p. 2, p. 2 is alleen beeld"})
     assert twee.waarden == {"soort": "Word", "omvang": "1 blok"}
+    # Een document dat in het werkgebied van het gesprek gedeeld is (ADR-019 fase 5, 5e), zegt dat.
+    gedeeld = lijsten.bouw(Bouw(), {"bijlagen": [{**bijlagen[1], "gedeeld": True}]}, "documenten", vandaag=VANDAAG)
+    assert gedeeld.rijen[0].waarden["gedeeld"] == "gedeeld in het werkgebied"
     assert een.doel and (een.doel.soort, een.doel.id) == ("document", "d1") and een.label.tekst == "klaar"
     assert "geen wettekst" in lijst.toelichting
     leeg = lijsten.bouw(Bouw(), {}, "documenten", vandaag=VANDAAG)
