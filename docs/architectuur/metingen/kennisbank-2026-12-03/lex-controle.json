@@ -1,0 +1,36 @@
+{
+  "meting": "kennisbank-2026-12-03",
+  "code": "2802c295",
+  "model": "claude-sonnet-4-6",
+  "kennisbank": [
+    {"id": "bc2b49eb", "titel": "Werkinstructie uitstel van betaling", "versie": "2026-1", "soort": "handleiding", "status": "ingetrokken", "intrekreden": "nieuwe versie", "vervangen_door": "fab4eb7e"},
+    {"id": "fab4eb7e", "titel": "Werkinstructie uitstel van betaling", "versie": "2026-2", "soort": "handleiding", "status": "klaar", "via": "formulier Nieuwe versie"},
+    {"id": "f637742f", "titel": "Beleidsnotitie kwijtschelding kleine ondernemers", "versie": "1.0", "soort": "beleid", "geldig_tot": "2025-12-31", "status": "klaar"},
+    {"id": "3b7b73ab", "titel": "Werkinstructie derdenbeslag (oud)", "versie": "2023-2", "soort": "handleiding", "status": "ingetrokken", "via": "formulier Intrekken"}
+  ],
+  "beurten": [
+    {"id": "K1", "gesprek": "3f16323bd6f94329", "run": "c5e8d97611b74230840998806c479b79",
+     "vraag": "Hoe lang mag de teamleider Inning volgens onze werkinstructie uitstel van betaling verlenen?",
+     "tools": ["zoek_in_document {scope: kennisbank} → 6"], "rondes": 2,
+     "bronnen": ["Werkinstructie uitstel van betaling (versie 2026-2), blok 4 [kennisbank]"],
+     "grounding": "gegrond", "sjabloon": {"gemist": 1},
+     "tokens": {"invoer": 4, "uitvoer": 261, "cache_lees": 36353, "cache_schrijf": 38082, "totaal": 74700}},
+    {"id": "K2", "gesprek": "cb5d09924fc84470", "run": "245963fbb5f44b0aadd86ec4f5e2cf4d",
+     "vraag": "Onze werkinstructie zegt dat een verzoek om uitstel de invordering altijd schorst. Klopt dat met artikel 25 van de Invorderingswet 1990?",
+     "tools": ["get_artikel → 11", "zoek_in_document {scope: kennisbank} → 5", "lees_document → 2"], "rondes": 3,
+     "bronnen": ["Artikel 25, lid 1"], "grounding": "gegrond", "sjabloon": {"gevuld": {"antwoord_duiding": 1}},
+     "tokens": {"invoer": 5, "uitvoer": 899, "cache_lees": 71893, "cache_schrijf": 38990, "totaal": 111787}},
+    {"id": "K3", "gesprek": "6a39eacb10f84e4d", "run": "bba0d6ba469c4a5188ecc0515d2c5892",
+     "vraag": "Welk beleid hebben we voor kwijtschelding bij kleine ondernemers?",
+     "tools": ["zoek_in_document {scope: kennisbank} → 2", "lees_document → 3"], "rondes": 4,
+     "bronnen": ["Beleidsnotitie kwijtschelding kleine ondernemers (versie 1.0), blok 2 [kennisbank]"],
+     "grounding": "gegrond", "sjabloon": {"gemist": 1},
+     "tokens": {"invoer": 8, "uitvoer": 736, "cache_lees": 144539, "cache_schrijf": 6043, "totaal": 151326}},
+    {"id": "K4", "gesprek": "eddd9fcf96dc4c48", "run": "6471b4cfc10f44d8a7cc199bba23759f",
+     "vraag": "Wat regelt artikel 9 van de Invorderingswet 1990?",
+     "tools": ["get_artikel → 12", "get_lid {lid: 11} → 4"], "rondes": 3,
+     "bronnen": ["Artikel 9, lid 1–12"], "grounding": "gegrond", "sjabloon": {"gevuld": {"antwoord_duiding": 1}},
+     "tokens": {"invoer": 5, "uitvoer": 1670, "cache_lees": 100346, "cache_schrijf": 6048, "totaal": 108069}}
+  ],
+  "verbruik": {"voor": 4997960, "na": 5443842, "verschil": 445882}
+}
