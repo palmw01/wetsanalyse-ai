@@ -64,6 +64,36 @@ describe("de tab Documenten van een werkgebied", () => {
     expect(await screen.findByText(/Nog geen gedeelde documenten/)).toBeTruthy();
   });
 
+  it("verwijderen vraagt een tweede klik; een fout staat in een melding", async () => {
+    api.lijstWerkgebiedDocumenten.mockResolvedValueOnce([doc()]).mockResolvedValue([doc({ status: "verwijderd", verwijderd_op: "2026-12-03T12:00:00+00:00" })]);
+    api.verwijderDocument.mockResolvedValue(doc({ status: "verwijderd" }));
+    const { container } = render(h(DocumentenTab, { werkgebiedId: "wg1" }));
+    fireEvent.click(await screen.findByText("Verwijderen"));
+    fireEvent.click(await screen.findByText("Definitief verwijderen?"));
+    await waitFor(() => expect(api.verwijderDocument).toHaveBeenCalledWith("d1"));
+    expect(await screen.findByText(/is verwijderd/)).toBeTruthy();
+    await waitFor(() => expect(container.querySelector("[data-documenten-verwijderd]")).toBeTruthy());
+  });
+
+  it("een document dat nog verwerkt wordt, peilt tot het klaar is", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    api.lijstWerkgebiedDocumenten.mockResolvedValueOnce([doc({ status: "verwerken" })]).mockResolvedValue([doc()]);
+    render(h(DocumentenTab, { werkgebiedId: "wg1" }));
+    await screen.findByText("Verwerken");
+    await vi.advanceTimersByTimeAsync(2000);
+    await waitFor(() => expect(api.lijstWerkgebiedDocumenten).toHaveBeenCalledTimes(2));
+    vi.useRealTimers();
+  });
+
+  it("privé maken dat mislukt, zegt dat", async () => {
+    api.lijstWerkgebiedDocumenten.mockResolvedValue([doc()]);
+    api.maakDocumentPrive.mockRejectedValue(new Error("nee"));
+    render(h(DocumentenTab, { werkgebiedId: "wg1" }));
+    fireEvent.click(await screen.findByText("Maak privé"));
+    fireEvent.click(await screen.findByText("Weer privé?"));
+    expect(await screen.findByText("Het document is niet privé gemaakt.")).toBeTruthy();
+  });
+
   it("delen gaat met de melding en uploadt in het werkgebied", async () => {
     api.lijstWerkgebiedDocumenten.mockResolvedValueOnce([]).mockResolvedValue([doc()]);
     api.uploadDocument.mockResolvedValue(doc());
