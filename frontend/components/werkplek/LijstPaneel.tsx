@@ -26,22 +26,26 @@ function RijStatus({ rij }: { rij: LijstRij }) {
   return <StatusLabel toon={l.toon}>{l.tekst || l.klasse}</StatusLabel>;
 }
 
-function Rij({ lijst, rij }: { lijst: Lijst; rij: LijstRij }) {
+function Rij({ lijst, rij, onOpenDocument }: { lijst: Lijst; rij: LijstRij; onOpenDocument?: (id: string, titel: string) => void }) {
   const meta = metaRegel(lijst, rij);
   const sub = [rij.sub, meta].filter(Boolean).join(" · ");
   // Een werkgebied opent zijn pagina; een regeling is een link naar wetten.overheid.nl (een hele regeling opent niet als
   // tab, een bepaling wel: het overzicht doet hetzelfde).
   const extern = rij.doel?.soort === "bron" ? bronHref(rij.doel.jci || rij.doel.id) : undefined;
+  // Een eigen document (`/documenten`) opent als tab naast het gesprek.
+  const document = rij.doel?.soort === "document" ? rij.doel.id : undefined;
   const titel = extern
     ? <a href={extern} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{rij.titel}</a>
     : rij.titel;
   return (
     <GroepRij data-lijst-rij={rij.id} titel={titel} sub={sub || undefined} status={<RijStatus rij={rij} />}
-      href={rij.doel?.soort === "werkgebied" ? projectPad(rij.doel.id) : undefined} />
+      href={rij.doel?.soort === "werkgebied" ? projectPad(rij.doel.id) : undefined}
+      onOpen={document && onOpenDocument ? { doe: () => onOpenDocument(document, rij.titel), label: `Open ${rij.titel}` } : undefined} />
   );
 }
 
-export function LijstPaneel({ lijst }: { lijst: Lijst }) {
+/** `onOpenDocument`: een rij van `/documenten` opent het document als tab naast het gesprek. */
+export function LijstPaneel({ lijst, onOpenDocument }: { lijst: Lijst; onOpenDocument?: (id: string, titel: string) => void }) {
   const [zoek, setZoek] = useState("");
   const [sortering, setSortering] = useState("");
   const kenmerken = useMemo(() => sorteerbaar(lijst), [lijst]);
@@ -69,7 +73,7 @@ export function LijstPaneel({ lijst }: { lijst: Lijst }) {
       <Groep label={lijst.titel} kop={lijst.titel}
         telling={zoek.trim() ? `${rijen.length} van ${lijstAantal(lijst)}` : lijstAantal(lijst)}
         leeg={zoek.trim() ? `Geen ${lijst.eenheid[1]} met “${zoek.trim()}”.` : undefined}>
-        {rijen.map((r) => <Rij key={r.id} lijst={lijst} rij={r} />)}
+        {rijen.map((r) => <Rij key={r.id} lijst={lijst} rij={r} onOpenDocument={onOpenDocument} />)}
       </Groep>
       {!lijst.rijen.length && <Leeg>Er is niets te tonen.</Leeg>}
       <p className="text-xs text-muted" data-lijst-bron>

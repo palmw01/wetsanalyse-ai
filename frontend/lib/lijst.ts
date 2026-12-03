@@ -13,6 +13,8 @@ export interface LijstCommando {
   titel: string;
   hulp: string;
   eenheid: readonly [string, string];
+  /** De proefvlag waarachter het commando staat (`bronmodel.lijsten.LijstSoort.vlag`); zonder: altijd. */
+  vlag?: string;
 }
 
 export const LIJST_COMMANDOS: readonly LijstCommando[] = [
@@ -28,6 +30,9 @@ export const LIJST_COMMANDOS: readonly LijstCommando[] = [
   { naam: "graaf", titel: "Stand van de kennisgraaf",
     hulp: "Hoeveel regelingen, artikelen, annotatielagen en begrippenkaders de kennisgraaf heeft",
     eenheid: ["telling", "tellingen"] },
+  { naam: "documenten", titel: "Documenten bij dit gesprek",
+    hulp: "De eigen documenten bij dit gesprek: soort, omvang, status en afbeeldingen",
+    eenheid: ["document", "documenten"], vlag: "documenten" },
 ];
 
 export const LIJST_ACTIES = LIJST_COMMANDOS.map((c) => c.naam);
@@ -37,7 +42,7 @@ type LabelToon = "groen" | "geel" | "rood" | "neutraal" | "lint";
 /** @public Gelezen door een drift-test buiten de frontend. */
 export interface RijLabel { klasse?: string; toon: LabelToon; tekst: string }
 /** @public Gelezen door een drift-test buiten de frontend. */
-export interface RijDoel { soort: "bron" | "werkgebied"; id: string; jci?: string }
+export interface RijDoel { soort: "bron" | "werkgebied" | "document"; id: string; jci?: string }
 export interface LijstRij {
   id: string; titel: string; sub: string;
   waarden: Record<string, string | number>;
@@ -70,7 +75,8 @@ function parseRijLabel(l: unknown): RijLabel | undefined {
 }
 
 function parseRijDoel(d: unknown): RijDoel | undefined {
-  if (!isObject(d) || (d.soort !== "bron" && d.soort !== "werkgebied") || !isTekst(d.id) || !d.id) return undefined;
+  if (!isObject(d) || (d.soort !== "bron" && d.soort !== "werkgebied" && d.soort !== "document") || !isTekst(d.id) || !d.id)
+    return undefined;
   return { soort: d.soort, id: d.id, ...(isTekst(d.jci) && d.jci ? { jci: d.jci } : {}) } as RijDoel;
 }
 

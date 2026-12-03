@@ -34,12 +34,12 @@ type ClientHandeling = "nieuw" | "bron" | "context" | "help";
 export type Commando =
   | { soort: "suggestie"; naam: string; hulp: string; suggestie: Suggestie }
   | { soort: "client"; naam: string; hulp: string; handeling: ClientHandeling; argument?: "connector" }
-  | { soort: "lijst"; naam: string; hulp: string; titel: string }
+  | { soort: "lijst"; naam: string; hulp: string; titel: string; vlag?: string }
   | { soort: "plugin"; naam: string; hulp: string; argument: "tekst" };
 
 /** De lijstcommando's: overal, na die van de context en vóór de plugins. */
 const LIJST_COMMANDO_REGELS: Extract<Commando, { soort: "lijst" }>[] =
-  LIJST_COMMANDOS.map((c) => ({ soort: "lijst", naam: c.naam, hulp: c.hulp, titel: c.titel }));
+  LIJST_COMMANDOS.map((c) => ({ soort: "lijst", naam: c.naam, hulp: c.hulp, titel: c.titel, ...(c.vlag ? { vlag: c.vlag } : {}) }));
 
 /** De commando's van de plugins: na die van de context, vóór de clientcommando's. */
 const PLUGIN_COMMANDOS: Extract<Commando, { soort: "plugin" }>[] =
@@ -66,6 +66,8 @@ export interface Stand {
   geblokkeerd: boolean;
   /** De plugins die in dit gesprek aanstaan (`lib/plugins.ts`); zonder dit veld alle plugins (een test, de demo). */
   plugins?: readonly string[];
+  /** De proefvlaggen die aanstaan (`documenten`): een lijstcommando met een vlag staat alleen dan in het menu. */
+  vlaggen?: readonly string[];
 }
 
 /** De commando's van deze context: eerst die van de suggesties (in hun volgorde, elke naam één keer), dan de rest. `/bron`
@@ -79,7 +81,7 @@ export function beschikbaar(stand: Stand): Commando[] {
     uit.push({ soort: "suggestie", naam: s.commando.naam, hulp: s.commando.hulp, suggestie: s });
   }
   for (const c of LIJST_COMMANDO_REGELS) {
-    if (gezien.has(c.naam)) continue;
+    if (gezien.has(c.naam) || (c.vlag && !stand.vlaggen?.includes(c.vlag))) continue;
     gezien.add(c.naam);
     uit.push(c);
   }

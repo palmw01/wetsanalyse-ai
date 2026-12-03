@@ -106,7 +106,7 @@ overzien.
    `docs/wetsanalyse/wa-table.png`), met een eigen beeldmerk voor Lex in plaats van een overheidslogo
    (`frontend/merk/`, zie `frontend/CLAUDE.md` §*Vormgeving*).
    Een `/` vooraan in het invoerveld opent de **commando's**: dezelfde vaste handelingen als de suggesties (dus zonder
-   modelstap voor de route), de **lijstcommando's** (`/regelingen`, `/klassen`, `/werkgebieden`, `/connectors`, `/graaf`: een
+   modelstap voor de route), de **lijstcommando's** (`/regelingen`, `/klassen`, `/werkgebieden`, `/connectors`, `/graaf`, en met de proefvlag `/documenten`: een
    lijst uit de code, zonder model, met één weergave naast het gesprek; register `packages/bronmodel/bronmodel/lijsten.py`)
    plus een paar zonder beurt (`/nieuw`, `/bron`, `/help`); zie `frontend/CLAUDE.md` §*Commando's*.
 3. **`tools/graph-qa/`** – de eigen **QA/annotatie-agent**, **Lex** (de naam die de gebruiker ziet; de

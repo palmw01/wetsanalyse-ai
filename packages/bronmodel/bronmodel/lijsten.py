@@ -31,6 +31,15 @@ class LijstSoort:
     #: Een tweede weergave in het paneel, naast de rijen (`Lijst.graaf`): "kennisgraaf" is de hele kennisgraaf in de
     #: bestaande graafweergave van de werkplek. Leeg: alleen de rijen.
     graaf: str = ""
+    #: De proefvlag waarachter het commando staat (`documenten`, ADR-019); leeg: altijd. Zonder de vlag biedt de werkplek
+    #: het niet aan.
+    vlag: str = ""
+    #: De naam van de aanroep in het spoor, als `lijst_<naam>` al een tool is (`lijst_documenten` is de documenttool).
+    tool: str = ""
+
+    @property
+    def toolnaam(self) -> str:
+        return self.tool or f"lijst_{self.naam}"
 
 
 LIJSTEN: tuple[LijstSoort, ...] = (
@@ -49,6 +58,10 @@ LIJSTEN: tuple[LijstSoort, ...] = (
     LijstSoort("graaf", "Stand van de kennisgraaf",
                "Hoeveel regelingen, artikelen, annotatielagen en begrippenkaders de kennisgraaf heeft",
                ("telling", "tellingen"), "de kennisgraaf", graaf="kennisgraaf"),
+    LijstSoort("documenten", "Documenten bij dit gesprek",
+               "De eigen documenten bij dit gesprek: soort, omvang, status en afbeeldingen",
+               ("document", "documenten"), "je eigen documenten bij dit gesprek (geen wettekst)",
+               vlag="documenten", tool="lijst_bijlagen"),
 )
 NAMEN: tuple[str, ...] = tuple(s.naam for s in LIJSTEN)
 
@@ -75,9 +88,9 @@ class RijLabel(BaseModel):
 
 
 class RijDoel(BaseModel):
-    """Wat een klik op de rij opent: een bepaling of regeling als bron, of een werkgebied."""
+    """Wat een klik op de rij opent: een bepaling of regeling als bron, een werkgebied, of een eigen document."""
 
-    soort: Literal["bron", "werkgebied"]
+    soort: Literal["bron", "werkgebied", "document"]
     id: str
     jci: str = ""
 
