@@ -246,7 +246,7 @@ def lees(args: dict[str, Any], port: Any) -> str:
             tekst = str(p.get("tekst") or "")
             if tekens + len(tekst) > grens:
                 if not resultaten:
-                    return _fout("pagina_te_groot", f"Dit {'blok' if eenheid == BLOK else 'pagina'} past niet binnen wat "
+                    return _fout("pagina_te_groot", f"{'Dit blok' if eenheid == BLOK else 'Deze pagina'} past niet binnen wat "
                                  "je nog mag lezen in deze beurt.", **{naam: p.get("nummer")})
                 break
             nummer = int(p.get("nummer"))

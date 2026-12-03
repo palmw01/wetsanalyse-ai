@@ -74,9 +74,10 @@ _ZACHT = str.maketrans("", "", "­" + AFBREEKTEKEN)
 
 def afbreekpatroon(tekst: str) -> str:
     """Een regex voor `tekst` (zonder afbreektekens) die in een bron met afbreektekens ook een afgebroken woord vindt:
-    tussen twee tekens mag U+FFFE staan, en een streepje mag U+FFFE zijn. Witruimte in `tekst` wordt `\\s+`."""
+    tussen twee tekens mag U+FFFE of een zacht afbreekstreepje (U+00AD) staan, en een streepje mag U+FFFE zijn.
+    Witruimte in `tekst` wordt `\\s+`."""
     def woord(w: str) -> str:
-        return (AFBREEKTEKEN + "?").join(f"[-{AFBREEKTEKEN}]" if c == "-" else re.escape(c) for c in w)
+        return f"[\u00ad{AFBREEKTEKEN}]?".join(f"[-{AFBREEKTEKEN}]" if c == "-" else re.escape(c) for c in w)
     return r"\s+".join(woord(w) for w in tekst.split())
 
 

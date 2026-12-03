@@ -78,6 +78,8 @@ FORMATEN = sorted({m for _, m in SOORTEN.values()})
 _TEKST_MIMETYPES = {"text/plain", "text/markdown", "text/x-markdown", "application/octet-stream", ""}
 _DOCX_MIMETYPES = {SOORTEN[".docx"][1], "application/octet-stream", "application/zip", ""}
 PAGINA, BLOK = "pagina", "blok"
+#: Hoeveel tekens van een tekstbestand als één pagina tellen voor `max_paginas` (4c): een volle A4 met lopende tekst.
+TEKENS_PER_PAGINA = 3_500
 #: Een ruwe schatting voor *"±18k tokens als Lex het helemaal leest"* (D7): Nederlandse tekst, ±4 tekens per token.
 TEKENS_PER_TOKEN = 4
 #: Een chunk is hoogstens zoveel tekens (±400 tokens, D3), op een alinea- of regelgrens als dat kan.
@@ -437,14 +439,18 @@ def beoordeel(resultaat: dict[str, Any], max_paginas: int) -> str | None:
     return None
 
 
-def beoordeel_blokken(resultaat: dict[str, Any]) -> str | None:
-    """De reden om een tekstbestand te weigeren, of None (4c)."""
+def beoordeel_blokken(resultaat: dict[str, Any], max_paginas: int) -> str | None:
+    """De reden om een tekstbestand te weigeren, of None (4c). Een document zonder pagina's houdt zich aan dezelfde grens
+    `max_paginas` als een PDF, gemeten in tekst: een pagina is `TEKENS_PER_PAGINA` tekens."""
     if resultaat.get("fout"):
         return resultaat["fout"] if resultaat["fout"] in WEIGERREDENEN else "onleesbaar"
     blokken = resultaat.get("blokken")
     if not isinstance(blokken, list) or not blokken or not all(
             isinstance(b, dict) and isinstance(b.get("tekst"), str) and isinstance(b.get("soort"), str) for b in blokken):
         return "onleesbaar"
+    paginas = -(-sum(len(b["tekst"]) for b in blokken) // TEKENS_PER_PAGINA)
+    if paginas > max_paginas:
+        return f"Dit document is ongeveer {paginas} pagina's tekst; het maximum is {max_paginas}."
     return None
 
 
@@ -643,13 +649,14 @@ async def _leg_vast(document_id: str, paginas: list[str], titel: str | None = No
             await conn.execute(insert(db.document_chunks), rijen)
         await _vul_fulltext(conn, document_id)
         tekens = sum(len(p) for p in paginas)
+        versie = extractie.VERSIE if soorten is None else extractie.TEKSTVERSIE
         eigenaar = (await conn.execute(update(db.documenten).where(db.documenten.c.id == document_id).values(
             status="klaar", paginas=len(paginas), tokens_geschat=-(-tekens // TEKENS_PER_TOKEN),
-            extractor_versie=extractie.VERSIE if soorten is None else extractie.TEKSTVERSIE, bijgewerkt_op=db.utcnow(),
+            extractor_versie=versie, bijgewerkt_op=db.utcnow(),
             beelden=beeldstand(paginas, maskers, beelden) if soorten is None else None,
             **nieuwe_titel).returning(db.documenten.c.eigenaar))).scalar_one()
         await _audit(conn, "verwerkt", "systeem", "systeem", document_id=document_id, eigenaar=eigenaar,
-                     paginas=len(paginas), chunks=len(rijen), extractor_versie=extractie.VERSIE)
+                     paginas=len(paginas), chunks=len(rijen), extractor_versie=versie)
     return True
 
 
@@ -682,7 +689,7 @@ async def verwerk(document_id: str, timeout_s: float = 120.0) -> None:
         soort = (soort_van(bestandsnaam or "") or ("pdf",))[0]
         if soort != "pdf":
             resultaat = await asyncio.to_thread(_extraheer_in_proces, bytes(inhoud), timeout_s, None, soort)
-            reden = beoordeel_blokken(resultaat)
+            reden = beoordeel_blokken(resultaat, regels["max_paginas"])
             if reden:
                 await weiger(document_id, reden)
                 return

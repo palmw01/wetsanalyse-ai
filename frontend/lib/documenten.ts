@@ -267,6 +267,8 @@ const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 /** Wat Lex leest (api `documenten_store.SOORTEN`): PDF, en Word, tekst en Markdown in blokken (4c). */
 export const BESTANDSTYPEN = `application/pdf,.pdf,${DOCX},.docx,text/plain,.txt,text/markdown,.md,.markdown`;
 const SOORTEN_TEKST = "PDF-, Word-, tekst- en Markdown-bestanden";
+/** De soorten kort, voor de paperclip en de dropzone. */
+export const BESTANDSSOORTEN = "PDF, Word, tekst of Markdown";
 
 /** Een Word-, tekst- of Markdownbestand op de extensie: een browser stuurt bij `.md` vaak geen of een algemeen type. */
 function isTekstbestand(bestand: { name: string; type: string }): boolean {

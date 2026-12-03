@@ -282,7 +282,9 @@ class _MdLezer:
         self.regels.extend(regels or [])
 
     def in_hek(self, regel: str) -> None:
-        if regel.strip().startswith(self.hek):
+        # Een sluitend hek: hetzelfde teken, minstens zo lang als het openende, en niets erachter (CommonMark).
+        dicht = regel.strip()
+        if len(dicht) >= len(self.hek) and set(dicht) == {self.hek[0]}:
             self.hek = ""
             self.sluit()
         else:
@@ -293,7 +295,7 @@ class _MdLezer:
             return self.in_hek(regel)
         if m := _HEK.match(regel):
             self.sluit()
-            self.hek, self.soort = m.group(1)[0] * 3, "code"
+            self.hek, self.soort = m.group(1), "code"
         elif not regel.strip() or _LIJN.match(regel) or _LEGE_KOP.match(regel):
             self.sluit()
         elif m := _KOP.match(regel):
