@@ -1,0 +1,1876 @@
+{
+ "samenvatting": {
+  "vraag": {
+   "totaal": {
+    "n": 32,
+    "recall@5": 0.812,
+    "recall@10": 0.875,
+    "mrr": 0.678
+   },
+   "per_soort": {
+    "letterlijk": {
+     "n": 7,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr": 0.738
+    },
+    "parafrase": {
+     "n": 8,
+     "recall@5": 0.5,
+     "recall@10": 0.625,
+     "mrr": 0.393
+    },
+    "samenstelling": {
+     "n": 6,
+     "recall@5": 0.833,
+     "recall@10": 0.833,
+     "mrr": 0.75
+    },
+    "nummer": {
+     "n": 6,
+     "recall@5": 0.833,
+     "recall@10": 1.0,
+     "mrr": 0.854
+    },
+    "tabelwaarde": {
+     "n": 5,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr": 0.75
+    }
+   },
+   "geen_antwoord": [
+    {
+     "id": "Z22",
+     "treffers": 10
+    },
+    {
+     "id": "Z23",
+     "treffers": 10
+    },
+    {
+     "id": "Z24",
+     "treffers": 10
+    },
+    {
+     "id": "P12",
+     "treffers": 10
+    }
+   ]
+  },
+  "zoekwoorden": {
+   "totaal": {
+    "n": 32,
+    "recall@5": 0.875,
+    "recall@10": 0.875,
+    "mrr": 0.773
+   },
+   "per_soort": {
+    "letterlijk": {
+     "n": 7,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr": 0.893
+    },
+    "parafrase": {
+     "n": 8,
+     "recall@5": 0.625,
+     "recall@10": 0.625,
+     "mrr": 0.438
+    },
+    "samenstelling": {
+     "n": 6,
+     "recall@5": 0.833,
+     "recall@10": 0.833,
+     "mrr": 0.75
+    },
+    "nummer": {
+     "n": 6,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr": 1.0
+    },
+    "tabelwaarde": {
+     "n": 5,
+     "recall@5": 1.0,
+     "recall@10": 1.0,
+     "mrr": 0.9
+    }
+   },
+   "geen_antwoord": [
+    {
+     "id": "Z22",
+     "treffers": 3
+    },
+    {
+     "id": "Z23",
+     "treffers": 7
+    },
+    {
+     "id": "Z24",
+     "treffers": 10
+    },
+    {
+     "id": "P12",
+     "treffers": 1
+    }
+   ]
+  }
+ },
+ "uitslagen": [
+  {
+   "id": "Z01",
+   "soort": "letterlijk",
+   "vorm": "vraag",
+   "tekst": "Wanneer moet het verzoek om uitstel worden ingediend?",
+   "aantal": 10,
+   "rang": 3,
+   "top": [
+    {
+     "document": "on957",
+     "pagina": 3,
+     "score": 1.2
+    },
+    {
+     "document": "werkinstructie",
+     "pagina": 1,
+     "score": 1.1
+    },
+    {
+     "document": "werkinstructie",
+     "pagina": 2,
+     "score": 1.0
+    }
+   ]
+  },
+  {
+   "id": "Z01",
+   "soort": "letterlijk",
+   "vorm": "zoekwoorden",
+   "tekst": "verzoek uitstel vervaldag",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "werkinstructie",
+     "pagina": 2,
+     "score": 0.0442
+    },
+    {
+     "document": "on957",
+     "pagina": 3,
+     "score": 1.2
+    },
+    {
+     "document": "werkinstructie",
+     "pagina": 1,
+     "score": 1.1
+    }
+   ]
+  },
+  {
+   "id": "Z02",
+   "soort": "letterlijk",
+   "vorm": "vraag",
+   "tekst": "Wanneer vraagt de medewerker zekerheid?",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "werkinstructie",
+     "pagina": 2,
+     "score": 1.0
+    },
+    {
+     "document": "on957",
+     "pagina": 2,
+     "score": 0.4
+    },
+    {
+     "document": "nieuwsbrief",
+     "pagina": 1,
+     "score": 0.3
+    }
+   ]
+  },
+  {
+   "id": "Z02",
+   "soort": "letterlijk",
+   "vorm": "zoekwoorden",
+   "tekst": "zekerheid bankgarantie",
+   "aantal": 5,
+   "rang": 1,
+   "top": [
+    {
+     "document": "werkinstructie",
+     "pagina": 2,
+     "score": 0.0677
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 8,
+     "score": 0.1
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 56,
+     "score": 0.1
+    }
+   ]
+  },
+  {
+   "id": "Z03",
+   "soort": "letterlijk",
+   "vorm": "vraag",
+   "tekst": "Wat gebeurt er als de belastingschuldige zich niet aan de voorwaarden houdt?",
+   "aantal": 10,
+   "rang": 2,
+   "top": [
+    {
+     "document": "on957",
+     "pagina": 3,
+     "score": 0.9
+    },
+    {
+     "document": "werkinstructie",
+     "pagina": 3,
+     "score": 0.5
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 19,
+     "score": 0.7
+    }
+   ]
+  },
+  {
+   "id": "Z03",
+   "soort": "letterlijk",
+   "vorm": "zoekwoorden",
+   "tekst": "uitstel intrekken voorwaarden",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "werkinstructie",
+     "pagina": 3,
+     "score": 0.0241
+    },
+    {
+     "document": "on957",
+     "pagina": 2,
+     "score": 0.7
+    },
+    {
+     "document": "on957",
+     "pagina": 3,
+     "score": 0.3
+    }
+   ]
+  },
+  {
+   "id": "Z04",
+   "soort": "letterlijk",
+   "vorm": "vraag",
+   "tekst": "Binnen welke termijn beslist de ontvanger over kwijtschelding?",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "memo",
+     "pagina": 2,
+     "score": 0.8
+    },
+    {
+     "document": "werkinstructie",
+     "pagina": 2,
+     "score": 0.9
+    },
+    {
+     "document": "on957",
+     "pagina": 2,
+     "score": 1.0
+    }
+   ]
+  },
+  {
+   "id": "Z04",
+   "soort": "letterlijk",
+   "vorm": "zoekwoorden",
+   "tekst": "ontvanger beslist kwijtschelding",
+   "aantal": 8,
+   "rang": 1,
+   "top": [
+    {
+     "document": "memo",
+     "pagina": 2,
+     "score": 0.0132
+    },
+    {
+     "document": "on957",
+     "pagina": 3,
+     "score": 0.9
+    },
+    {
+     "document": "memo",
+     "pagina": 1,
+     "score": 0.5
+    }
+   ]
+  },
+  {
+   "id": "Z05",
+   "soort": "letterlijk",
+   "vorm": "vraag",
+   "tekst": "Hoe lang duurt een betalingsregeling?",
+   "aantal": 6,
+   "rang": 1,
+   "top": [
+    {
+     "document": "nieuwsbrief",
+     "pagina": 1,
+     "score": 0.3
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 52,
+     "score": 0.3
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 11,
+     "score": 0.1
+    }
+   ]
+  },
+  {
+   "id": "Z05",
+   "soort": "letterlijk",
+   "vorm": "zoekwoorden",
+   "tekst": "betalingsregeling duur",
+   "aantal": 5,
+   "rang": 4,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 12,
+     "score": 0.1
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 49,
+     "score": 0.1
+    },
+    {
+     "document": "on957",
+     "pagina": 3,
+     "score": 0.1
+    }
+   ]
+  },
+  {
+   "id": "Z06",
+   "soort": "parafrase",
+   "vorm": "vraag",
+   "tekst": "Hoe lang heb ik om bezwaar te maken tegen de beslissing op mijn uitstelverzoek?",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "werkinstructie",
+     "pagina": 2,
+     "score": 0.4
+    },
+    {
+     "document": "on957",
+     "pagina": 2,
+     "score": 0.2
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 52,
+     "score": 0.3
+    }
+   ]
+  },
+  {
+   "id": "Z06",
+   "soort": "parafrase",
+   "vorm": "zoekwoorden",
+   "tekst": "termijn bezwaar beslissing uitstel",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "werkinstructie",
+     "pagina": 2,
+     "score": 0.0071
+    },
+    {
+     "document": "werkinstructie",
+     "pagina": 1,
+     "score": 0.7
+    },
+    {
+     "document": "werkinstructie",
+     "pagina": 3,
+     "score": 1.0
+    }
+   ]
+  },
+  {
+   "id": "Z07",
+   "soort": "parafrase",
+   "vorm": "vraag",
+   "tekst": "Kan ik mijn belastingschuld in termijnen afbetalen?",
+   "aantal": 10,
+   "rang": null,
+   "top": [
+    {
+     "document": "werkinstructie",
+     "pagina": 2,
+     "score": 0.5
+    },
+    {
+     "document": "werkinstructie",
+     "pagina": 3,
+     "score": 0.4
+    },
+    {
+     "document": "on957",
+     "pagina": 2,
+     "score": 0.3
+    }
+   ]
+  },
+  {
+   "id": "Z07",
+   "soort": "parafrase",
+   "vorm": "zoekwoorden",
+   "tekst": "afbetalen termijnen",
+   "aantal": 10,
+   "rang": null,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 22,
+     "score": 0.3
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 39,
+     "score": 0.3
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 52,
+     "score": 0.3
+    }
+   ]
+  },
+  {
+   "id": "Z08",
+   "soort": "parafrase",
+   "vorm": "vraag",
+   "tekst": "Moeten alle crediteuren instemmen voordat een bedrijf kwijtschelding krijgt?",
+   "aantal": 10,
+   "rang": 2,
+   "top": [
+    {
+     "document": "on957",
+     "pagina": 2,
+     "score": 1.4
+    },
+    {
+     "document": "memo",
+     "pagina": 1,
+     "score": 0.7
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 20,
+     "score": 2.0
+    }
+   ]
+  },
+  {
+   "id": "Z08",
+   "soort": "parafrase",
+   "vorm": "zoekwoorden",
+   "tekst": "crediteuren instemmen bedrijf",
+   "aantal": 2,
+   "rang": 2,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 36,
+     "score": 0.4
+    },
+    {
+     "document": "memo",
+     "pagina": 1,
+     "score": 0.1
+    }
+   ]
+  },
+  {
+   "id": "Z09",
+   "soort": "parafrase",
+   "vorm": "vraag",
+   "tekst": "Hoe snel hoort de aanvrager iets na het indienen van een uitstelverzoek?",
+   "aantal": 10,
+   "rang": null,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 27,
+     "score": 0.6
+    },
+    {
+     "document": "nieuwsbrief",
+     "pagina": 2,
+     "score": 0.6
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 27,
+     "score": 0.4
+    }
+   ]
+  },
+  {
+   "id": "Z09",
+   "soort": "parafrase",
+   "vorm": "zoekwoorden",
+   "tekst": "behandeltermijn uitstelverzoek",
+   "aantal": 0,
+   "rang": null,
+   "top": []
+  },
+  {
+   "id": "Z10",
+   "soort": "parafrase",
+   "vorm": "vraag",
+   "tekst": "Moet de onderneming na de schuldsanering kunnen voortbestaan?",
+   "aantal": 10,
+   "rang": null,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 19,
+     "score": 1.2
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 6,
+     "score": 0.8
+    },
+    {
+     "document": "on957",
+     "pagina": 2,
+     "score": 0.7
+    }
+   ]
+  },
+  {
+   "id": "Z10",
+   "soort": "parafrase",
+   "vorm": "zoekwoorden",
+   "tekst": "onderneming voortbestaan",
+   "aantal": 10,
+   "rang": null,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 19,
+     "score": 1.2
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 6,
+     "score": 0.8
+    },
+    {
+     "document": "on957",
+     "pagina": 2,
+     "score": 0.7
+    }
+   ]
+  },
+  {
+   "id": "Z11",
+   "soort": "samenstelling",
+   "vorm": "vraag",
+   "tekst": "Is er invorderingsrente verschuldigd over de periode van uitstel?",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "werkinstructie",
+     "pagina": 3,
+     "score": 1.3
+    },
+    {
+     "document": "on957",
+     "pagina": 2,
+     "score": 0.9
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 56,
+     "score": 0.5
+    }
+   ]
+  },
+  {
+   "id": "Z11",
+   "soort": "samenstelling",
+   "vorm": "zoekwoorden",
+   "tekst": "invorderingsrente uitstel",
+   "aantal": 7,
+   "rang": 1,
+   "top": [
+    {
+     "document": "werkinstructie",
+     "pagina": 3,
+     "score": 0.8
+    },
+    {
+     "document": "on957",
+     "pagina": 2,
+     "score": 0.6
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 11,
+     "score": 0.4
+    }
+   ]
+  },
+  {
+   "id": "Z12",
+   "soort": "samenstelling",
+   "vorm": "vraag",
+   "tekst": "Wat staat er over de betalingsachterstand van de aanvrager?",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "nieuwsbrief",
+     "pagina": 3,
+     "score": 0.0067
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 59,
+     "score": 0.6
+    },
+    {
+     "document": "nieuwsbrief",
+     "pagina": 2,
+     "score": 0.6
+    }
+   ]
+  },
+  {
+   "id": "Z12",
+   "soort": "samenstelling",
+   "vorm": "zoekwoorden",
+   "tekst": "betalingsachterstand",
+   "aantal": 2,
+   "rang": 2,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 37,
+     "score": 0.4
+    },
+    {
+     "document": "nieuwsbrief",
+     "pagina": 3,
+     "score": 0.2
+    }
+   ]
+  },
+  {
+   "id": "Z13",
+   "soort": "samenstelling",
+   "vorm": "vraag",
+   "tekst": "Welke WOZ-waarde gebruikt de medewerker bij de controle?",
+   "aantal": 10,
+   "rang": null,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 27,
+     "score": 1.4
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 27,
+     "score": 0.9
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 37,
+     "score": 0.5
+    }
+   ]
+  },
+  {
+   "id": "Z13",
+   "soort": "samenstelling",
+   "vorm": "zoekwoorden",
+   "tekst": "WOZ-waarde",
+   "aantal": 10,
+   "rang": null,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 27,
+     "score": 2.7
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 27,
+     "score": 2.4
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 27,
+     "score": 1.4
+    }
+   ]
+  },
+  {
+   "id": "Z14",
+   "soort": "samenstelling",
+   "vorm": "vraag",
+   "tekst": "Blijven de kosten van de aanmaning verschuldigd?",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "werkinstructie",
+     "pagina": 3,
+     "score": 0.0038
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 61,
+     "score": 0.4
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 57,
+     "score": 0.3
+    }
+   ]
+  },
+  {
+   "id": "Z14",
+   "soort": "samenstelling",
+   "vorm": "zoekwoorden",
+   "tekst": "kosten aanmaning",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "werkinstructie",
+     "pagina": 3,
+     "score": 0.0031
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 17,
+     "score": 1.2
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 15,
+     "score": 0.9
+    }
+   ]
+  },
+  {
+   "id": "Z15",
+   "soort": "nummer",
+   "vorm": "vraag",
+   "tekst": "Wat moet de aanvrager invullen bij vraag 25a?",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "nieuwsbrief",
+     "pagina": 2,
+     "score": 1.7
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 3,
+     "score": 2.1
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 44,
+     "score": 2.1
+    }
+   ]
+  },
+  {
+   "id": "Z15",
+   "soort": "nummer",
+   "vorm": "zoekwoorden",
+   "tekst": "vraag 25a",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "nieuwsbrief",
+     "pagina": 2,
+     "score": 0.6249
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 26,
+     "score": 0.4158
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 27,
+     "score": 0.3007
+    }
+   ]
+  },
+  {
+   "id": "Z16",
+   "soort": "nummer",
+   "vorm": "vraag",
+   "tekst": "Wat staat er in paragraaf 9.2 van de memo?",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "memo",
+     "pagina": 1,
+     "score": 0.6
+    },
+    {
+     "document": "memo",
+     "pagina": 2,
+     "score": 0.3
+    },
+    {
+     "document": "memo",
+     "pagina": 3,
+     "score": 0.8
+    }
+   ]
+  },
+  {
+   "id": "Z16",
+   "soort": "nummer",
+   "vorm": "zoekwoorden",
+   "tekst": "9.2 voorwaarden",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "memo",
+     "pagina": 1,
+     "score": 0.2182
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 20,
+     "score": 0.5
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 22,
+     "score": 0.5
+    }
+   ]
+  },
+  {
+   "id": "Z17",
+   "soort": "nummer",
+   "vorm": "vraag",
+   "tekst": "Op welk artikel van de Invorderingswet 1990 steunt de memo?",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "memo",
+     "pagina": 3,
+     "score": 1.6
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 13,
+     "score": 0.5
+    },
+    {
+     "document": "memo",
+     "pagina": 2,
+     "score": 0.3
+    }
+   ]
+  },
+  {
+   "id": "Z17",
+   "soort": "nummer",
+   "vorm": "zoekwoorden",
+   "tekst": "artikel 26 Invorderingswet 1990",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "memo",
+     "pagina": 3,
+     "score": 0.0734
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 15,
+     "score": 0.3
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 6,
+     "score": 0.6
+    }
+   ]
+  },
+  {
+   "id": "Z18",
+   "soort": "nummer",
+   "vorm": "vraag",
+   "tekst": "Vanaf welk bedrag is zekerheid nodig, EUR 20.000?",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "werkinstructie",
+     "pagina": 2,
+     "score": 0.8
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 61,
+     "score": 1.8
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 33,
+     "score": 1.3
+    }
+   ]
+  },
+  {
+   "id": "Z18",
+   "soort": "nummer",
+   "vorm": "zoekwoorden",
+   "tekst": "EUR 20.000",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "werkinstructie",
+     "pagina": 2,
+     "score": 0.2009
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 33,
+     "score": 0.6
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 29,
+     "score": 0.4
+    }
+   ]
+  },
+  {
+   "id": "Z19",
+   "soort": "tabelwaarde",
+   "vorm": "vraag",
+   "tekst": "Voor welk tijdvak gold een rentepercentage van 3,29%?",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "werkinstructie",
+     "pagina": 4,
+     "score": 1.0
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 27,
+     "score": 1.2
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 43,
+     "score": 0.4
+    }
+   ]
+  },
+  {
+   "id": "Z19",
+   "soort": "tabelwaarde",
+   "vorm": "zoekwoorden",
+   "tekst": "3,29%",
+   "aantal": 2,
+   "rang": 2,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 27,
+     "score": 0.6
+    },
+    {
+     "document": "werkinstructie",
+     "pagina": 4,
+     "score": 0.2
+    }
+   ]
+  },
+  {
+   "id": "Z20",
+   "soort": "tabelwaarde",
+   "vorm": "vraag",
+   "tekst": "Welk rentepercentage geldt vanaf 1 januari 2026?",
+   "aantal": 10,
+   "rang": 4,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 27,
+     "score": 4.2
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 27,
+     "score": 1.4
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 56,
+     "score": 2.4
+    }
+   ]
+  },
+  {
+   "id": "Z20",
+   "soort": "tabelwaarde",
+   "vorm": "zoekwoorden",
+   "tekst": "rentepercentage 2026",
+   "aantal": 2,
+   "rang": 1,
+   "top": [
+    {
+     "document": "werkinstructie",
+     "pagina": 4,
+     "score": 0.4
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 43,
+     "score": 0.3
+    }
+   ]
+  },
+  {
+   "id": "Z21",
+   "soort": "tabelwaarde",
+   "vorm": "vraag",
+   "tekst": "Tot welk bedrag vraagt een betalingsregeling geen zekerheid?",
+   "aantal": 10,
+   "rang": 2,
+   "top": [
+    {
+     "document": "werkinstructie",
+     "pagina": 2,
+     "score": 0.7
+    },
+    {
+     "document": "nieuwsbrief",
+     "pagina": 1,
+     "score": 0.6
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 62,
+     "score": 1.0
+    }
+   ]
+  },
+  {
+   "id": "Z21",
+   "soort": "tabelwaarde",
+   "vorm": "zoekwoorden",
+   "tekst": "zekerheid EUR 5.000",
+   "aantal": 7,
+   "rang": 1,
+   "top": [
+    {
+     "document": "nieuwsbrief",
+     "pagina": 1,
+     "score": 0.0366
+    },
+    {
+     "document": "werkinstructie",
+     "pagina": 2,
+     "score": 0.4
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 17,
+     "score": 0.4
+    }
+   ]
+  },
+  {
+   "id": "Z22",
+   "soort": "geen_antwoord",
+   "vorm": "vraag",
+   "tekst": "Hoe hoog is de boete bij te laat betalen van motorrijtuigenbelasting?",
+   "aantal": 10,
+   "rang": null,
+   "top": [
+    {
+     "document": "on957",
+     "pagina": 2,
+     "score": 0.8
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 5,
+     "score": 0.4
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 54,
+     "score": 0.3
+    }
+   ]
+  },
+  {
+   "id": "Z22",
+   "soort": "geen_antwoord",
+   "vorm": "zoekwoorden",
+   "tekst": "boete motorrijtuigenbelasting",
+   "aantal": 3,
+   "rang": null,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 41,
+     "score": 0.1
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 48,
+     "score": 0.1
+    },
+    {
+     "document": "memo",
+     "pagina": 2,
+     "score": 0.1
+    }
+   ]
+  },
+  {
+   "id": "Z23",
+   "soort": "geen_antwoord",
+   "vorm": "vraag",
+   "tekst": "Welke korting geeft de gemeente op de afvalstoffenheffing?",
+   "aantal": 10,
+   "rang": null,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 59,
+     "score": 1.1
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 54,
+     "score": 0.9
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 12,
+     "score": 0.7
+    }
+   ]
+  },
+  {
+   "id": "Z23",
+   "soort": "geen_antwoord",
+   "vorm": "zoekwoorden",
+   "tekst": "afvalstoffenheffing korting",
+   "aantal": 7,
+   "rang": null,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 59,
+     "score": 0.8
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 60,
+     "score": 0.6
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 60,
+     "score": 0.4
+    }
+   ]
+  },
+  {
+   "id": "Z24",
+   "soort": "geen_antwoord",
+   "vorm": "vraag",
+   "tekst": "Hoe vraag ik een teruggaaf van btw aan in het buitenland?",
+   "aantal": 10,
+   "rang": null,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 44,
+     "score": 2.1
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 53,
+     "score": 1.9
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 33,
+     "score": 1.7
+    }
+   ]
+  },
+  {
+   "id": "Z24",
+   "soort": "geen_antwoord",
+   "vorm": "zoekwoorden",
+   "tekst": "teruggaaf btw buitenland",
+   "aantal": 10,
+   "rang": null,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 4,
+     "score": 0.2
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 55,
+     "score": 1.1
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 9,
+     "score": 0.7
+    }
+   ]
+  },
+  {
+   "id": "P01",
+   "soort": "letterlijk",
+   "vorm": "vraag",
+   "tekst": "Wanneer krijgt een onderneming geen kwijtschelding omdat het aan haarzelf ligt?",
+   "aantal": 10,
+   "rang": 3,
+   "top": [
+    {
+     "document": "on957",
+     "pagina": 2,
+     "score": 1.6
+    },
+    {
+     "document": "on957",
+     "pagina": 3,
+     "score": 1.3
+    },
+    {
+     "document": "on957",
+     "pagina": 2,
+     "score": 1.2
+    }
+   ]
+  },
+  {
+   "id": "P01",
+   "soort": "letterlijk",
+   "vorm": "zoekwoorden",
+   "tekst": "opzet grove schuld kwijtschelding",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "on957",
+     "pagina": 2,
+     "score": 0.0465
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 17,
+     "score": 0.9
+    },
+    {
+     "document": "on957",
+     "pagina": 3,
+     "score": 0.9
+    }
+   ]
+  },
+  {
+   "id": "P02",
+   "soort": "parafrase",
+   "vorm": "vraag",
+   "tekst": "Hoe lang duurt het voordat de Belastingdienst op een verzoek om kwijtschelding beslist?",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "on957",
+     "pagina": 3,
+     "score": 2.1
+    },
+    {
+     "document": "memo",
+     "pagina": 2,
+     "score": 0.5
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 10,
+     "score": 1.0
+    }
+   ]
+  },
+  {
+   "id": "P02",
+   "soort": "parafrase",
+   "vorm": "zoekwoorden",
+   "tekst": "beslistermijn verzoek kwijtschelding",
+   "aantal": 10,
+   "rang": 2,
+   "top": [
+    {
+     "document": "memo",
+     "pagina": 2,
+     "score": 0.0114
+    },
+    {
+     "document": "on957",
+     "pagina": 3,
+     "score": 1.7
+    },
+    {
+     "document": "memo",
+     "pagina": 1,
+     "score": 0.5
+    }
+   ]
+  },
+  {
+   "id": "P03",
+   "soort": "samenstelling",
+   "vorm": "vraag",
+   "tekst": "Waarom geeft de Belastingdienst ondernemers maar zelden kwijtschelding?",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "on957",
+     "pagina": 2,
+     "score": 1.6
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 12,
+     "score": 1.0
+    },
+    {
+     "document": "on957",
+     "pagina": 3,
+     "score": 0.9
+    }
+   ]
+  },
+  {
+   "id": "P03",
+   "soort": "samenstelling",
+   "vorm": "zoekwoorden",
+   "tekst": "concurrentie bevoordelen ondernemers kwijtschelding",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "on957",
+     "pagina": 2,
+     "score": 1.1
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 17,
+     "score": 0.5
+    },
+    {
+     "document": "on957",
+     "pagina": 1,
+     "score": 0.4
+    }
+   ]
+  },
+  {
+   "id": "P04",
+   "soort": "nummer",
+   "vorm": "vraag",
+   "tekst": "Wat is het nummer van de BelastingTelefoon?",
+   "aantal": 8,
+   "rang": 8,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 11,
+     "score": 0.6
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 43,
+     "score": 0.6
+    },
+    {
+     "document": "nieuwsbrief",
+     "pagina": 1,
+     "score": 0.4
+    }
+   ]
+  },
+  {
+   "id": "P04",
+   "soort": "nummer",
+   "vorm": "zoekwoorden",
+   "tekst": "BelastingTelefoon 0800",
+   "aantal": 5,
+   "rang": 1,
+   "top": [
+    {
+     "document": "on957",
+     "pagina": 3,
+     "score": 0.2026
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 4,
+     "score": 0.1
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 5,
+     "score": 0.1
+    }
+   ]
+  },
+  {
+   "id": "P05",
+   "soort": "parafrase",
+   "vorm": "vraag",
+   "tekst": "Hoeveel moet de Belastingdienst bij een saneringsakkoord minstens krijgen vergeleken met de andere schuldeisers?",
+   "aantal": 10,
+   "rang": 2,
+   "top": [
+    {
+     "document": "on957",
+     "pagina": 2,
+     "score": 0.9
+    },
+    {
+     "document": "on957",
+     "pagina": 3,
+     "score": 0.7
+    },
+    {
+     "document": "on957",
+     "pagina": 2,
+     "score": 0.4
+    }
+   ]
+  },
+  {
+   "id": "P05",
+   "soort": "parafrase",
+   "vorm": "zoekwoorden",
+   "tekst": "saneringsakkoord aandeel Belastingdienst andere schuldeisers",
+   "aantal": 10,
+   "rang": 2,
+   "top": [
+    {
+     "document": "on957",
+     "pagina": 2,
+     "score": 0.9
+    },
+    {
+     "document": "on957",
+     "pagina": 3,
+     "score": 0.7
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 9,
+     "score": 0.7
+    }
+   ]
+  },
+  {
+   "id": "P06",
+   "soort": "tabelwaarde",
+   "vorm": "vraag",
+   "tekst": "Hoe hoog is het heffingsvrij vermogen in 2023?",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 28,
+     "score": 0.0037
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 28,
+     "score": 2.0
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 30,
+     "score": 1.3
+    }
+   ]
+  },
+  {
+   "id": "P06",
+   "soort": "tabelwaarde",
+   "vorm": "zoekwoorden",
+   "tekst": "heffingsvrij vermogen bedrag",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 28,
+     "score": 0.0932
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 18,
+     "score": 0.0173
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 29,
+     "score": 0.004
+    }
+   ]
+  },
+  {
+   "id": "P07",
+   "soort": "nummer",
+   "vorm": "vraag",
+   "tekst": "Wat vul ik in bij vraag 1a?",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 8,
+     "score": 0.1025
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 34,
+     "score": 2.6
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 42,
+     "score": 2.5
+    }
+   ]
+  },
+  {
+   "id": "P07",
+   "soort": "nummer",
+   "vorm": "zoekwoorden",
+   "tekst": "vraag 1a",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 8,
+     "score": 0.3036
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 3,
+     "score": 2.0
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 44,
+     "score": 1.9
+    }
+   ]
+  },
+  {
+   "id": "P08",
+   "soort": "tabelwaarde",
+   "vorm": "vraag",
+   "tekst": "Wat is de maximale reisaftrek voor het openbaar vervoer in 2023?",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 14,
+     "score": 0.0511
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 14,
+     "score": 4.0
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 15,
+     "score": 3.2
+    }
+   ]
+  },
+  {
+   "id": "P08",
+   "soort": "tabelwaarde",
+   "vorm": "zoekwoorden",
+   "tekst": "maximum reisaftrek openbaar vervoer",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 15,
+     "score": 0.026
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 14,
+     "score": 3.6
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 14,
+     "score": 2.7
+    }
+   ]
+  },
+  {
+   "id": "P09",
+   "soort": "parafrase",
+   "vorm": "vraag",
+   "tekst": "Mag ik de kosten van een verhuizing voor mijn werk aftrekken?",
+   "aantal": 10,
+   "rang": 7,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 15,
+     "score": 3.1
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 17,
+     "score": 2.4
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 17,
+     "score": 2.1
+    }
+   ]
+  },
+  {
+   "id": "P09",
+   "soort": "parafrase",
+   "vorm": "zoekwoorden",
+   "tekst": "verhuizing zakelijk aftrekken",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 18,
+     "score": 2.1
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 15,
+     "score": 1.9
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 17,
+     "score": 1.1
+    }
+   ]
+  },
+  {
+   "id": "P10",
+   "soort": "letterlijk",
+   "vorm": "vraag",
+   "tekst": "Welke landcode vul ik in als mijn land niet in de lijst staat?",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 8,
+     "score": 4.1
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 43,
+     "score": 2.4
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 11,
+     "score": 1.4
+    }
+   ]
+  },
+  {
+   "id": "P10",
+   "soort": "letterlijk",
+   "vorm": "zoekwoorden",
+   "tekst": "landcode niet in de lijst",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 8,
+     "score": 0.1658
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 43,
+     "score": 0.0964
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 11,
+     "score": 0.0646
+    }
+   ]
+  },
+  {
+   "id": "P11",
+   "soort": "samenstelling",
+   "vorm": "vraag",
+   "tekst": "Tot welk inkomen mag ik de specifieke zorgkosten verhogen?",
+   "aantal": 10,
+   "rang": 2,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 47,
+     "score": 1.7
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 50,
+     "score": 1.4
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 49,
+     "score": 1.2
+    }
+   ]
+  },
+  {
+   "id": "P11",
+   "soort": "samenstelling",
+   "vorm": "zoekwoorden",
+   "tekst": "verhoging zorgkosten inkomen",
+   "aantal": 10,
+   "rang": 1,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 48,
+     "score": 1.1
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 58,
+     "score": 0.6
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 49,
+     "score": 0.4
+    }
+   ]
+  },
+  {
+   "id": "P12",
+   "soort": "geen_antwoord",
+   "vorm": "vraag",
+   "tekst": "Hoeveel hondenbelasting betaal ik voor twee honden?",
+   "aantal": 10,
+   "rang": null,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 47,
+     "score": 0.4
+    },
+    {
+     "document": "toelc2023",
+     "pagina": 64,
+     "score": 0.2
+    },
+    {
+     "document": "on957",
+     "pagina": 2,
+     "score": 0.7
+    }
+   ]
+  },
+  {
+   "id": "P12",
+   "soort": "geen_antwoord",
+   "vorm": "zoekwoorden",
+   "tekst": "hondenbelasting honden",
+   "aantal": 1,
+   "rang": null,
+   "top": [
+    {
+     "document": "toelc2023",
+     "pagina": 47,
+     "score": 0.2
+    }
+   ]
+  }
+ ]
+}

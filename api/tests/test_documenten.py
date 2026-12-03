@@ -524,6 +524,31 @@ async def test_zoeken_geeft_vindplaats_en_tekst_uit_de_pagina(client):
     assert (await client.get("/v1/documenten/zoek", params={"q": "x"}, headers=B)).json()["treffers"] == []
 
 
+
+async def test_zoeken_vult_aan_met_een_deel_van_de_termen(client):
+    """De OF-terugval (plan fase 5, 5b): eerst de chunks met alle termen, dan die met de meeste termen. Een uitgesloten
+    woord blijft buiten, ook in de aanvulling."""
+    memo = await klaar(client)
+    vraag = {"q": "Wanneer verleent de ontvanger uitstel aan een ondernemer?"}
+    r = (await client.get("/v1/documenten/zoek", params=vraag, headers=B)).json()
+    assert [(t["document_id"], t["pagina"], t["alle_termen"]) for t in r["treffers"]] == [(memo["id"], 1, False)]
+    r = (await client.get("/v1/documenten/zoek", params={"q": "uitstel ontvanger"}, headers=B)).json()
+    assert [(t["pagina"], t["alle_termen"]) for t in r["treffers"]] == [(1, True)]
+    r = (await client.get("/v1/documenten/zoek", params={"q": "kwijtschelding uitstel -ontvanger"}, headers=B)).json()
+    assert [(t["pagina"], t["alle_termen"]) for t in r["treffers"]] == [(2, False)]
+    r = (await client.get("/v1/documenten/zoek", params={"q": "-ontvanger"}, headers=B)).json()
+    assert r["treffers"] == []
+
+
+async def test_de_meeste_termen_gaan_voor(client):
+    """Binnen de aanvulling telt eerst hoeveel van de termen een chunk draagt, en pas dan hoe vaak."""
+    vaak = await klaar(client, maak_pdf(["Uitstel, uitstel, uitstel en nog eens uitstel."]))
+    beide = await klaar(client, maak_pdf(["Uitstel van betaling bij een ondernemer."]))
+    r = (await client.get("/v1/documenten/zoek", params={"q": "uitstel ondernemer kwijtschelding"},
+                          headers=B)).json()
+    assert [t["document_id"] for t in r["treffers"]] == [beide["id"], vaak["id"]]
+    assert not any(t["alle_termen"] for t in r["treffers"])
+
 AFGEBROKEN = "Dan geeft u de WOZ-\nwaarde aan, tenzij u een pachtover-\neenkomst hebt voor ten minste 12 jaar."
 
 
