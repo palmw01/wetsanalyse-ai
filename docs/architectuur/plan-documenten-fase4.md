@@ -147,6 +147,10 @@ Na de uitrol van #2048 (afgebroken woorden), onder het eigen account, met fictie
   grafsteen; een vervolgvraag zonder opnieuw zoeken weet de inhoud niet meer (checkpoint opgeschoond). Gevonden en
   opgelost: twee bronnen uit hetzelfde document gaven twee grafstenen (`documenten_store.schoon_bericht`, één per
   document).
+- **`/documenten`** (#2049): zonder model de vier bijlagen van het gesprek met soort en omvang, zonder het verwijderde
+  memo; een rij opent het document als tab naast het gesprek. Opgemerkt, voor alle lijstcommando's en niet nieuw: onder
+  de lijst staat "noemt geen vindplaats of letterlijk citaat" (de controle geeft `onbepaald`), wat bij een lijst uit code
+  ruis is.
 
 ## 4d. Structuurlaag
 
