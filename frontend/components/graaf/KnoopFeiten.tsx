@@ -5,7 +5,7 @@ import { Fragment, useState } from "react";
 import { datumTekst, type KnoopInfo, type KnoopWaarde } from "@/lib/graaf/knoopinfo";
 import { bronHref } from "@/lib/url";
 
-const TEKSTKNOP = "focus-ring max-w-full rounded px-1 py-0.5 text-left text-xs text-lint underline-offset-2 [overflow-wrap:anywhere] hover:underline coarse:min-h-11";
+const TEKSTKNOP = "focus-ring min-h-[24px] max-w-full rounded px-1 py-0.5 text-left text-xs text-lint underline-offset-2 [overflow-wrap:anywhere] hover:underline coarse:min-h-11";
 const ZICHTBAAR = 5;
 /** Langer dan dit (aanhef, considerans) staat ingeklapt. */
 const LANG = 220;

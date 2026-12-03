@@ -79,6 +79,7 @@ import { laatsteWerk } from "@/lib/laatsteWerk";
 import { useBijWissel } from "@/lib/useBijWissel";
 import { bevestigt, startOpties, userVelden, type BeurtVerzoek } from "@/lib/beurtVerzoek";
 import { DEMO_DOEL, DEMO_SLUG, type DemoScene } from "@/lib/rondleidingDemo";
+import { scrollVlak } from "@/lib/scrollVlak";
 import {
   SOORT_LABEL, VERVOLG_TEKST, chipTekst, commandoContexten, overVan, suggestiesVan, werkgebiedSuggesties, type Onderwerp, type Suggestie as SuggestieRegel,
   type Vervolg, type VraagLexActie,
@@ -1227,7 +1228,7 @@ export function WerkplekClient({
         budgetGeweigerd={budgetGeweigerd} runVerdwenen={runVerdwenen} onSluitRunVerdwenen={beurt.sluitRunVerdwenen}
         bewaarFout={bewaarFout} />
       {/* Thread – enige scrollende gebied; berichten in een gecentreerde leeskolom */}
-      <div data-tour="thread" ref={lijstRef} onScroll={onThreadScroll} className="min-h-0 flex-1 overflow-y-auto">
+      <div data-tour="thread" {...scrollVlak("Gesprek")} ref={lijstRef} onScroll={onThreadScroll} className="focus-ring min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
           {/* De begroeting en wat Lex doet staan in de header (`WerkplekHeader`); die zin is de
               KORTE variant van het IDENTITEIT-blok in tools/graph-qa/agent/prompts.py – dezelfde

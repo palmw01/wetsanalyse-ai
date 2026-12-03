@@ -28,6 +28,7 @@ const bron = () => (axeBron ??= readFileSync(nodig.resolve("axe-core/axe.min.js"
 
 async function analyseer(page) {
   const { tags, uit } = await regels();
+  await laatAnimatiesUitlopen(page);
   await page.evaluate(bron());
   return page.evaluate(async ({ tags, uit }) => {
     const opties = { runOnly: { type: "tag", values: tags }, rules: Object.fromEntries(uit.map((r) => [r, { enabled: false }])),
@@ -35,6 +36,19 @@ async function analyseer(page) {
     const r = await globalThis.axe.run({ exclude: [["nextjs-portal"]] }, opties);
     return r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.map(() => ({})) }));
   }, { tags, uit });
+}
+
+/** Eerst de inkomende animaties laten uitlopen, net als de harde toets (`toetsToegankelijkheid`): midden in een
+ * overgang (`animate-rise`: opacity 0 → 1) meet axe een mengkleur en meldt een contrastfout die de gebruiker nooit ziet.
+ * In de poort sluit een scenario vaak vlak na zijn laatste klik, dus daar telde het rapport zulke schijnfouten (3 dec
+ * 2026). Oneindige animaties (spinners) niet; hoogstens drie seconden. */
+export function laatAnimatiesUitlopen(page) {
+  return page.evaluate(() => Promise.race([
+    Promise.all(document.getAnimations()
+      .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+      .map((a) => a.finished.catch(() => null))),
+    new Promise((klaar) => setTimeout(klaar, 3000)),
+  ]));
 }
 
 /** De regels van de harde toets (`frontend/scripts/axe.mjs`), zodat rapport en toets hetzelfde meten. */

@@ -111,7 +111,7 @@ function GeenKeuze({ model, doelen, doelenKop, telling, onKies }: {
       <p className="text-3xs font-semibold uppercase tracking-wide text-faint">{doelenKop}</p>
       <ul className="mb-3 mt-1 space-y-0.5">
         {genoemd.map((d) => { const a = model.getNodeAttributes(d); const n = markeringenOp(model, d); return <li key={d}>
-          <button type="button" onClick={() => onKies(d)} className="focus-ring flex w-full items-baseline gap-2 rounded px-1 py-0.5 text-left text-xs hover:bg-surface coarse:min-h-11">
+          <button type="button" onClick={() => onKies(d)} className="focus-ring flex min-h-[24px] w-full items-baseline gap-2 rounded px-1 py-0.5 text-left text-xs hover:bg-surface coarse:min-h-11">
             <span className="mt-1 h-2 w-2 shrink-0 self-start rounded-full border border-black/10" style={{ background: eigenKleur(a) }} />
             <span className="truncate text-lint">{a.naam}</span>
             {n > 0 && <span className="shrink-0 text-faint">{aantal(n, "markering", "markeringen")}</span>}
@@ -239,7 +239,7 @@ function RelatieGroep({ model, naam, regels, info, alles, onAlles, onKies }: {
   return <Uitklap open={regels.length <= ZICHTBAAR_PER_GROEP} samenvatting={<>{naam} <span className="font-normal text-faint">({regels.length})</span></>}>
     <ul className="mt-1 space-y-0.5 pl-4">
       {toon.map(({ id: ander, anker_tekst }) => { const a = model.getNodeAttributes(ander); return <li key={ander}>
-        <button type="button" onClick={() => onKies(ander)} className="focus-ring flex w-full items-baseline gap-2 rounded px-1 py-0.5 text-left text-xs hover:bg-surface coarse:min-h-11">
+        <button type="button" onClick={() => onKies(ander)} className="focus-ring flex min-h-[24px] w-full items-baseline gap-2 rounded px-1 py-0.5 text-left text-xs hover:bg-surface coarse:min-h-11">
           <span className="mt-1 h-2 w-2 shrink-0 self-start rounded-full border border-black/10" style={{ background: eigenKleur(a) }} />
           <span className="min-w-0">
             <span className="flex items-baseline gap-2">

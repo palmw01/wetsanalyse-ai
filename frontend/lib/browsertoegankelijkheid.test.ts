@@ -89,3 +89,24 @@ describe("browsertoegankelijkheid", () => {
     expect(bt.rij("http://h/a", [])).toEqual({ pad: "/a", overtredingen: [] });
   });
 });
+
+describe("laatAnimatiesUitlopen", () => {
+  it("wacht op eindige animaties en niet op een spinner", async () => {
+    let klaar = () => {};
+    const rise = { effect: { getTiming: () => ({ iterations: 1 }) }, finished: new Promise<void>((r) => { klaar = r; }) };
+    const spinner = { effect: { getTiming: () => ({ iterations: Infinity }) }, finished: new Promise(() => {}) };
+    vi.stubGlobal("document", { getAnimations: () => [rise, spinner] });
+    try {
+      const pagina = { evaluate: (f: () => Promise<unknown>) => f() };
+      let af = false;
+      const wacht = bt.laatAnimatiesUitlopen(pagina).then(() => { af = true; });
+      await Promise.resolve();
+      expect(af).toBe(false);
+      klaar();
+      await wacht;
+      expect(af).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
