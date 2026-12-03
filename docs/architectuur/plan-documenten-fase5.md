@@ -44,8 +44,13 @@ staat in de ADR (§*Stand van de bouw*).
 
 ## 5a. Retrieval-eval en nulmeting
 
-**De set.** `tools/graph-qa/eval/golden_documenten_zoeken.jsonl`, naast de Lex-eval en in dezelfde vorm voor het
-document (`document.paginas`: de tekst per pagina, of per blok). Per rij: het document, de zoekvraag, de verwachte
+**Stand (3 dec 2026).** Set, script, test en de nulmeting op Postgres staan er; zie
+[`metingen/documenten-zoeken-2026-12-03/`](metingen/documenten-zoeken-2026-12-03/README.md). Zoekwoorden recall@5 67%
+(parafrase 1/5), de vraag als zin 10%. Nog open in 5a: de lichte Lex-controle, de controle op acceptatie en de twee
+openbare PDF's.
+
+**De set.** `api/scripts/documenten_zoeken.json` (bij het meetscript, want het meet de api; de Lex-eval
+`golden_documenten.jsonl` staat los), met de documenten als tekst per pagina. Per vraag: het document, de zoekvraag, de verwachte
 vindplaatsen (pagina of blok, met een stukje letterlijke tekst dat in de treffer moet staan, zodat een andere chunkgrens
 de rij niet breekt) en de soort. Per soort een paar rijen, en bij elke rij twee vormen van de vraag: **de vraag van de
 jurist** in gewone taal, en **de zoekwoorden die het model stuurt** (twee tot vier woorden). Zo meet de set de EN-eigenschap
@@ -60,7 +65,8 @@ hierboven apart. Soorten:
 - geen antwoord: het staat er niet in. Telt niet in recall; de meting legt vast wat er toch terugkomt.
 
 **De documenten.** Alleen fictieve documenten en openbare stukken zonder persoonsgegevens (K1). De fictieve documenten
-van 4d komen als tekst in de set (zelfgemaakt, `geen-omgevingsgegevens.yml` blijft gelden). De twee openbare PDF's komen
+van 4d staan niet in de repo; de set heeft daarom drie eigen fictieve documenten als tekst (een werkinstructie, een
+nieuwsbrief, een memo; zelfgemaakt, `geen-omgevingsgegevens.yml` blijft gelden). De twee openbare PDF's komen
 **niet** in de repo: de set noemt hun bron-URL en `sha256`, zoals `docs/wetsanalyse/bronnen/manifest.json`, en de meting
 haalt ze op en toetst de hash. Zo gaat er geen werk van derden in de publieke repo, en meten we wel op echte opmaak.
 
@@ -75,8 +81,8 @@ vraag via de acceptatie-MCP. Vindt het model de passage toch door opnieuw te zoe
 misser op api-niveau geen misser voor de jurist, en dat weegt mee bij 5b–5c. Tokens: een paar beurten, in het
 meetlogboek.
 
-**Klaar als:** de set staat in de repo met een test die haar vorm toetst (`tests/documenten/`), het meetscript staat in
-`tools/graph-qa/eval/`, en de nulmeting staat in `docs/architectuur/metingen/documenten-zoeken-<datum>/` met een regel in
+**Klaar als:** de set staat in de repo met een test die haar vorm toetst (`api/tests/test_documenten_zoeken_meting.py`),
+het meetscript staat in `api/scripts/meet_documenten_zoeken.py`, en de nulmeting staat in `docs/architectuur/metingen/documenten-zoeken-<datum>/` met een regel in
 het meetlogboek.
 
 ## 5b–5d. Beter zoeken (alleen na 5a)
@@ -137,6 +143,8 @@ daarom mee.
 Bij elke keuze het voorstel en het alternatief met zijn gevolg; besluit door de gebruiker.
 
 ### F1. Welke stap eerst?
+
+**Besloten (3 dec 2026): 5a, eerst meten.**
 
 - **Voorstel: 5a (meten).** Klein (een set, een script, een nulmeting; geen infra, geen tokens behalve de lichte
   Lex-controle) en het bepaalt of 5b–5d nodig zijn. 5e kan erna, of tegelijk in een eigen sessie: het raakt andere code.
