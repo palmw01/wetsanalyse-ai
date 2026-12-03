@@ -20,6 +20,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { sessieCookies } from "./sessie.mjs";
+import { voerCommandoUit } from "./wacht.mjs";
 import { SCHIL, controleerOnbekend, onbekend, sse } from "./nepApi.mjs";
 
 /** Paden die de werkplek hier aanroept en deze test bewust niet nabootst (`nepApi.mjs`); al het andere is een fout. */
@@ -203,9 +204,7 @@ try {
   // Sluiten met ✕ in de kop: bij één open item staat er geen tabrij (besluit gebruiker 23 nov 2026).
   await paneel.locator("[data-kop-gereedschap]").getByRole("button", { name: "Sluiten", exact: true }).click();
   await paneel.waitFor({ state: "detached" });
-  await veld.fill("/con");
-  await page.locator("[data-commandomenu]").getByRole("option").filter({ hasText: "/context" }).waitFor();
-  await veld.press("Enter");
+  await voerCommandoUit(veld, "/context", { typ: "/con" });
   await paneel.waitFor();
   assert.equal(await veld.inputValue(), "");
   assert.equal(runs.length, 0, "/context is geen beurt");

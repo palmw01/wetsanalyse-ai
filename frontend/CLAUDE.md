@@ -2737,6 +2737,14 @@ npm run test:browser # Playwright op de echte Next-UI met gemockte BFF (scripts/
 - `app/nepApi.test.ts` bewaakt het; de scripts die nog stil terugvallen staan in `NOG_TOEGEEFLIJK`, en die lijst mag alleen
   krimpen.
 
+**Wacht op een toestand, niet op tijd** (`scripts/wacht.mjs`, 3 dec 2026). In de poort draait de browserregressie met
+`next dev`, twee preloads en vier shards naast elkaar; wat lokaal in 50 ms klaar is, duurt daar soms een seconde. Gebruik
+`totDat(voorwaarde)` in plaats van een eigen `for … waitForTimeout`-lus, `enkel(locator)` waar een element tijdens een
+overgang kort dubbel staat (een strikte `waitFor()` faalt dan meteen), en `voerCommandoUit(veld, "/naam")` om een
+commando uit te voeren: die wacht tot het menu de regel gekozen heeft voordat hij Enter geeft. Faalt een script in de
+poort, dan draait `scripts/browsertests.mjs` het één keer opnieuw; elke herkansing staat als waarschuwing bij de PR en in
+de samenvatting van de job. Een herkansing die slaagt is een hapering: los de oorzaak op in het script.
+
 Praat met **`localhost`**, niet met `127.0.0.1`: Next 16 weigert dev-assets aan een andere origin,
 waarna de pagina niet hydrateert en elke stap zonder duidelijke fout time-out.
 `scripts/test-toetsen.mjs` bewaakt wat alleen in een browser te zien is: een letter beslist niets (geen

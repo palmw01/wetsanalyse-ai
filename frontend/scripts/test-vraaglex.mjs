@@ -14,6 +14,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { sessieCookies } from "./sessie.mjs";
+import { enkel, totDat } from "./wacht.mjs";
 import { SCHIL, controleerOnbekend, onbekend, sse } from "./nepApi.mjs";
 
 /** Paden die de werkplek hier aanroept en deze test bewust niet nabootst (`nepApi.mjs`); al het andere is een fout. */
@@ -143,9 +144,9 @@ try {
   // onderwerp; *Annoteer dit onderdeel* stuurt het doel (de annotatieweg), een gewone vraag het onderwerp.
   const K = "urn:bwb:BWBR0004770:artikel:2:lid:1:o:k";
   await page.goto(`${base}/workbench?vraag=bepaling&vraag_bron=${encodeURIComponent(K)}&vraag_label=${encodeURIComponent("Artikel 2, lid 1, onderdeel k")}`);
-  await page.locator('[data-onderwerp="bepaling"]').waitFor();
-  for (let i = 0; i < 30 && new URL(page.url()).searchParams.has("vraag"); i++) await page.waitForTimeout(100);
-  assert.ok(!new URL(page.url()).searchParams.has("vraag_bron"), "de parameters gaan uit de URL");
+  // Tijdens de overgang staat het onderwerp kort dubbel (allebei verborgen); wacht tot er één in beeld is.
+  await enkel(page.locator('[data-onderwerp="bepaling"]'));
+  await totDat(() => !new URL(page.url()).searchParams.has("vraag_bron"), { timeout: 3000, bericht: "de parameters gaan uit de URL" });
   const bepSuggesties = page.getByTestId("vraag-suggesties").getByRole("button");
   assert.deepEqual(await bepSuggesties.allTextContents(), ["Annoteer dit onderdeel", "Wat betekent dit onderdeel?",
     "Naar welke bepalingen verwijst dit onderdeel?"]);

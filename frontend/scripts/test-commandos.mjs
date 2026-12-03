@@ -25,6 +25,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { sessieCookies } from "./sessie.mjs";
+import { enkel, totDat, voerCommandoUit } from "./wacht.mjs";
 import { SCHIL, controleerOnbekend, onbekend, sse } from "./nepApi.mjs";
 
 /** Paden die de werkplek hier aanroept en deze test bewust niet nabootst (`nepApi.mjs`); al het andere is een fout. */
@@ -113,10 +114,7 @@ async function opzet(page) {
   });
 }
 
-const wachtOp = async (page, n) => {
-  for (let i = 0; i < 100 && runs.length < n; i++) await page.waitForTimeout(50);
-  assert.ok(runs.length >= n, `verwacht ${n} runs, kreeg ${runs.length}`);
-};
+const wachtOp = (_page, n) => totDat(() => runs.length >= n, { timeout: 5000, bericht: `${n} runs (nu ${runs.length})` });
 
 try {
   const page = await context.newPage();
@@ -127,7 +125,8 @@ try {
 
   // --- In een werkgebied: `/` opent het menu, de suggestierij wijkt ---
   await page.goto(`${base}/workbench?werkgebied=wg1`);
-  await page.getByTestId("vraag-suggesties").waitFor();
+  // Na het laden staat de suggestierij kort dubbel (allebei verborgen); wacht tot er één in beeld is.
+  await enkel(page.getByTestId("vraag-suggesties"));
   assert.equal(await veld.getAttribute("role"), null, "zonder / een gewoon tekstveld");
   await veld.fill("/");
   await menu.waitFor();
@@ -167,8 +166,7 @@ try {
   await page.getByText("Goed.").nth(1).waitFor();
 
   // --- /help zet het overzicht in het gesprek, zonder beurt; /nieuw begint een leeg gesprek zonder beurt ---
-  await veld.fill("/help");
-  await veld.press("Enter");
+  await voerCommandoUit(veld, "/help");
   const overzicht = page.locator("[data-commando-overzicht]");
   await overzicht.waitFor();
   assert.equal(await veld.inputValue(), "", "het veld is leeg: /help opent het menu niet opnieuw");
@@ -190,8 +188,7 @@ try {
   assert.equal(await veld.inputValue(), "/deelvragen");
   await menu.waitFor();
   assert.equal(runs.length, 2, "een klik verstuurt niets");
-  await veld.fill("/nieuw");
-  await veld.press("Enter");
+  await voerCommandoUit(veld, "/nieuw");
   // Het vorige gesprek is weg: geen antwoord van Lex meer in de thread. (De tekst "Stel deelvragen voor" blijft wel: in een
   // leeg gesprek in het werkgebied staat die weer als suggestie.)
   await page.getByText("Goed.").first().waitFor({ state: "detached" });
@@ -281,8 +278,7 @@ try {
   assert.deepEqual(await paneel.locator("[data-lijst-rij]").evaluateAll((rs) => rs.map((r) => r.getAttribute("data-lijst-rij"))),
     ["BWBR0004770", "BWBR0005537"], "de meeste artikelen eerst");
   assert.equal(runs.length, 5);
-  await lVeld.fill("/help");
-  await lVeld.press("Enter");
+  await voerCommandoUit(lVeld, "/help");
   const lOverzicht = lp.locator("[data-commando-overzicht]");
   await lOverzicht.waitFor();
   assert.match(await lOverzicht.locator('section [data-commando="/regelingen"]').innerText(), /zonder model/);
@@ -293,8 +289,7 @@ try {
   }
 
   // --- /graaf: de tellingen eerst, de hele kennisgraaf als tweede weergave, zonder antwoord eromheen ---
-  await lVeld.fill("/graaf");
-  await lVeld.press("Enter");
+  await voerCommandoUit(lVeld, "/graaf");
   for (let i = 0; i < 100 && runs.length < 6; i++) await lp.waitForTimeout(50);
   assert.equal(runs[5].actie, "graaf");
   const gPaneel = lp.locator('[data-context-paneel="lijst"]');
@@ -328,8 +323,7 @@ try {
       await opzet(p);
       await p.goto(`${base}/workbench?werkgebied=wg1`);
       const v = p.locator('[data-tour="invoer"] textarea');
-      await v.fill("/help");
-      await v.press("Enter");
+      await voerCommandoUit(v, "/help");
       const ov = p.locator("[data-commando-overzicht]");
       await ov.waitFor();
       await ov.locator('[data-commando-groep="deelvraag"] summary').click();

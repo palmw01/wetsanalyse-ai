@@ -23,6 +23,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { sessieCookies } from "./sessie.mjs";
+import { enkel } from "./wacht.mjs";
 import { sse } from "./nepApi.mjs";
 /** De link naar de volle pagina zonder het gesprek waar hij vandaan kwam (`?vanuit=`, `lib/terugNaarGesprek.ts`). */
 const zonderVanuit = (href) => href?.replace(/[?&]vanuit=[^&#]*$/, "");
@@ -393,7 +394,7 @@ try {
   // Eerst tot het voorstel weg is: vlak na het overnemen staat de definitie kort twee keer in beeld (in het begrip en in
   // het voorstel dat nog sluit), en een strikte locator faalt dan op twee elementen (poort 3 dec 2026, onder belasting).
   await begripPaneel.locator('[data-voorstel="v1"]').waitFor({ state: "detached" });
-  await begripPaneel.locator("[data-begrip-lees]").getByText("Het tijdvak waarbinnen betaald moet zijn.").waitFor();
+  await enkel(begripPaneel.locator("[data-begrip-lees]").getByText("Het tijdvak waarbinnen betaald moet zijn."));
   assert.equal(await begripPaneel.locator('[data-voorstel="v1"]').count(), 0, "een overgenomen voorstel is niet meer open");
   // Spoor M: na het overnemen blijft zichtbaar waarop de definitie rust – de fragmenten, met een link naar de bepaling.
   const onderbouwing = begripPaneel.locator("[data-begrip-lees] [data-definitie-onderbouwing]");

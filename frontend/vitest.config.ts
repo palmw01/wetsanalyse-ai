@@ -34,8 +34,11 @@ export default defineConfig({
       // De preloads van de browserregressie (`../scripts/browserdekking.mjs`, `browsertoegankelijkheid.mjs`) staan buiten de frontend, maar draait in diens
       // node_modules en heeft zijn test hier (`lib/browserdekking.test.ts`).
       allowExternal: true,
-      include: ["**/*.{ts,tsx}", "../scripts/browserdekking.mjs", "../scripts/browsertoegankelijkheid.mjs"],
-      exclude: ["**/*.test.ts", "**/*.d.ts", "scripts/**", "test/**", "e2e/**", ".next/**", "node_modules/**", "*.config.*"],
+      // Zo ook de shardrunner (`../scripts/browsertests.mjs`) en de wachthelpers van de browserscripts (`scripts/wacht.mjs`,
+      // test in `lib/browsertests.test.ts`); de rest van `scripts/` (de browserscripts zelf) telt niet.
+      include: ["**/*.{ts,tsx}", "../scripts/browserdekking.mjs", "../scripts/browsertoegankelijkheid.mjs", "../scripts/browsertests.mjs",
+        "scripts/wacht.mjs"],
+      exclude: ["**/*.test.ts", "**/*.d.ts", "scripts/test-*.mjs", "test/**", "e2e/**", ".next/**", "node_modules/**", "*.config.*"],
     },
   },
 });
