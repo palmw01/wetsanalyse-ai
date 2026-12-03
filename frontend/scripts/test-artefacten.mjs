@@ -390,6 +390,9 @@ try {
   await page.locator('[data-zijpaneel="open"]').waitFor();
   await begripPaneel.locator('[data-voorstel="v1"]').getByRole("button", { name: /^Overnemen/ }).click();
   await begripPaneel.getByText("Overgenomen van Lex", { exact: false }).waitFor();
+  // Eerst tot het voorstel weg is: vlak na het overnemen staat de definitie kort twee keer in beeld (in het begrip en in
+  // het voorstel dat nog sluit), en een strikte locator faalt dan op twee elementen (poort 3 dec 2026, onder belasting).
+  await begripPaneel.locator('[data-voorstel="v1"]').waitFor({ state: "detached" });
   await begripPaneel.locator("[data-begrip-lees]").getByText("Het tijdvak waarbinnen betaald moet zijn.").waitFor();
   assert.equal(await begripPaneel.locator('[data-voorstel="v1"]').count(), 0, "een overgenomen voorstel is niet meer open");
   // Spoor M: na het overnemen blijft zichtbaar waarop de definitie rust – de fragmenten, met een link naar de bepaling.
