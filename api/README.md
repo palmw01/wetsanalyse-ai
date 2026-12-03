@@ -161,12 +161,16 @@ zijn gedeeld tussen gebruikers; wie wat deed staat in de audit. Specificatie:
 | `PUT` `DELETE` | `/v1/documenten/{id}/werkgebied` | Een eigen document in een werkgebied delen (`{werkgebied_id}`; daarna leest iedere gebruiker het) / weer privé maken |
 | `GET` `DELETE` | `/v1/documenten/{id}` | De status (ook een grafsteen) / echt verwijderen: de inhoud gaat weg, de grafsteen blijft |
 | `GET` | `/v1/documenten/{id}/paginas?van=&tot=` · `…/bestand` | De canonieke tekst per pagina met hash en masker (hoogstens 50) / het origineel als bijlage |
-| `GET` | `/v1/documenten/zoek?q=&document=&limiet=` | Fulltext in de eigen documenten; per treffer `doc:<id>:p<n>`, offsets en tekst |
+| `GET` | `/v1/documenten/zoek?q=&document=&limiet=&kennisbank=` | Fulltext in de eigen documenten (of met `kennisbank=true` in de geldende stukken van de kennisbank); per treffer `doc:<id>:p<n>`, offsets en tekst |
 | `PUT` `DELETE` | `/v1/documenten/{id}/gesprekken/{gesprek_id}` | Een eigen of gedeeld document aan een eigen gesprek koppelen (hoogstens 10) / ontkoppelen |
 | `GET` `DELETE` | `/v1/admin/documenten` | Metadata van alle documenten met de som per eigenaar / alles van `?eigenaar=` verwijderen (`reden` verplicht, beheerder met 2FA) |
 | `DELETE` | `/v1/admin/documenten/{id}?reden=` | Eén document verwijderen (beheerder met 2FA) |
 | `GET` | `/v1/admin/documenten/audit` | De audit, filterbaar op `eigenaar`, `actie`, `document_id` |
 | `GET` `PUT` | `/v1/admin/documenten/instellingen` | De limieten en de bewaartermijn (zetten: beheerder met 2FA) |
+| `GET` | `/v1/kennisbank` | De geldende stukken van de kennisbank (plan fase 5, 5f), voor iedereen; lezen langs `/v1/documenten/{id}/…` |
+| `GET` `POST` | `/v1/admin/kennisbank` | Alle stukken, ook ingetrokken / een stuk uploaden met `?bestandsnaam=&versie=&datum=&soort=` (`geldig_tot`, `titel`, `vervangt` optioneel; beheerder met 2FA) |
+| `PATCH` | `/v1/admin/kennisbank/{id}` | Titel, versie, datum, `geldig_tot` of soort (beheerder met 2FA) |
+| `POST` | `/v1/admin/kennisbank/{id}/intrekken` | Een geldend stuk intrekken met een `reden`; de inhoud blijft (beheerder met 2FA) |
 | `DELETE` | `/v1/admin/api-tokens/{id}` | Token intrekken |
 | `GET` | `/v1/admin/registraties` | Zelfregistratie-aanvragen (optioneel `?status=aangevraagd`) |
 | `POST` | `/v1/admin/registraties/{id}/goedkeuren` | Account aanmaken (userid corrigeerbaar, rol kiesbaar) |

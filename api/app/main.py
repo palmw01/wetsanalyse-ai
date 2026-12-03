@@ -199,6 +199,9 @@ from . import documenten  # noqa: E402 – ADR-019: eigen documenten, achter de 
 app.include_router(documenten.router, prefix="/v1")
 app.include_router(documenten.admin_router, prefix="/v1")
 app.include_router(documenten.opschoning_router, prefix="/v1")
+from . import kennisbank  # noqa: E402 – ADR-019 plan fase 5, 5f: de kennisbank, scope `platform`
+app.include_router(kennisbank.router, prefix="/v1")
+app.include_router(kennisbank.admin_router, prefix="/v1")
 
 
 @app.get("/health", tags=["meta"])

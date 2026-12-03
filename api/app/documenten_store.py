@@ -33,6 +33,7 @@ import subprocess
 import sys
 import uuid
 from collections import OrderedDict
+from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -42,7 +43,7 @@ from bronmodel import tekst_hash
 from bronmodel.extern import doc_delen, eenheid_label, externe_verwijzingen
 from bronmodel.extern import doc_id as doc_vindplaats
 from fastapi import HTTPException
-from sqlalchemy import bindparam, delete, func, insert, select, text, update
+from sqlalchemy import Text, bindparam, cast, delete, func, insert, select, text, update
 from sqlalchemy.exc import IntegrityError
 
 from . import db
@@ -60,17 +61,27 @@ BELEID: dict[str, int] = {
     "max_per_gebruiker": 50,
     "max_mb_per_gebruiker": 500,
     "bewaardagen": 90,
+    # De kennisbank (plan fase 5, 5f): hoeveel stukken en hoeveel MB samen, ingetrokken versies meegeteld. Het origineel
+    # staat in Postgres (K5); bij deze grens verhuist het naar Blob Storage.
+    "max_kennisbank": 200,
+    "max_mb_kennisbank": 2000,
 }
 #: Bovengrenzen voor wat een beheerder kan zetten: de api en de Flexible Server dragen niet meer.
 BELEID_MAX: dict[str, int] = {
     "max_mb": 50, "max_paginas": 1000, "max_per_gesprek": 50, "max_per_gebruiker": 500,
-    "max_mb_per_gebruiker": 5000, "bewaardagen": 365,
+    "max_mb_per_gebruiker": 5000, "bewaardagen": 365, "max_kennisbank": 1000, "max_mb_kennisbank": 10000,
 }
 
 #: Een document dat meetelt (in de limieten, voor dubbel, in gebruik).
 ACTIEF = ("ontvangen", "controle", "verwerken", "klaar")
-#: Privé, of gedeeld in een werkgebied (plan fase 5, 5e). `platform` (spoor E) komt later.
-PRIVE, GEDEELD = "gebruiker", "werkgebied"
+#: Privé, gedeeld in een werkgebied (plan fase 5, 5e), of in de kennisbank (`platform`, 5f: de beheerder uploadt,
+#: iedereen leest).
+PRIVE, GEDEELD, PLATFORM = "gebruiker", "werkgebied", "platform"
+#: De scopes die iedere gebruiker leest.
+VOOR_IEDEREEN = (GEDEELD, PLATFORM)
+#: Een versie uit de kennisbank die niet meer geldt (spoor E D8): de inhoud blijft, zodat een oud citaat verklaarbaar
+#: blijft, maar Lex zoekt er niet meer in en koppelen kan niet.
+INGETROKKEN = "ingetrokken"
 MIMETYPE = "application/pdf"
 #: De soorten die Lex leest, op extensie: (soort, het mimetype dat het document draagt). Een PDF heeft pagina's; de rest
 #: blokken (ADR-019 fase 4, 4c).
@@ -160,10 +171,21 @@ def _document(r, *, gesprekken: list[str] | None = None) -> dict[str, Any]:
         "verwijderd_op": _tijd(r["verwijderd_op"]), "verwijderd_door": r["verwijderd_door"] or None,
         "beelden": r["beelden"], "eenheid": r["eenheid"] or PAGINA, "werkgebied_id": r["werkgebied_id"] or None,
     }
+    if r["scope"] == PLATFORM:
+        uit["verloopt_op"] = None
+        uit["kennisbank"] = kennisbank_velden(r)
     if gesprekken is not None:
         uit["gesprekken"] = gesprekken
         uit["in_gebruik"] = len(gesprekken)
     return uit
+
+
+def kennisbank_velden(r) -> dict[str, Any]:
+    """Versie, datum, geldigheid, soort en intrekken van een stuk in de kennisbank (spoor E D8)."""
+    return {"versie": r["versie"] or None, "datum": r["datum"] or None, "geldig_tot": r["geldig_tot"] or None,
+            "soort": r["soort"] or None, "vervangt": r["vervangt"] or None, "geupload_door": r["geupload_door"] or None,
+            "ingetrokken_op": _tijd(r["ingetrokken_op"]), "ingetrokken_door": r["ingetrokken_door"] or None,
+            "intrekreden": r["intrekreden"] or None}
 
 
 async def _audit(conn, actie: str, actor: str, rol: str, *, document_id: str = "", eigenaar: str = "",
@@ -292,54 +314,97 @@ async def _gebruikt(conn, ids: list[str], dagen: int) -> None:
     if not ids:
         return
     nu = db.utcnow()
-    await conn.execute(update(db.documenten).where(db.documenten.c.id.in_(ids), db.documenten.c.status.in_(ACTIEF))
+    d = db.documenten.c
+    await conn.execute(update(db.documenten).where(d.id.in_(ids), d.status.in_(ACTIEF), d.scope != PLATFORM)
                        .values(laatst_gebruikt_op=nu, verloopt_op=nu + timedelta(days=dagen)))
 
 
+@dataclass(frozen=True)
+class Kennisstuk:
+    """Wat een upload naar de kennisbank meedraagt (5f, spoor E D8): wie het doet en de gegevens van het stuk."""
+    door: str
+    versie: str = ""
+    datum: str = ""
+    geldig_tot: str = ""
+    soort: str = ""
+    vervangt: str = ""
+
+
+#: De eigenaar van elk stuk in de kennisbank. Geen geldige userid (`users._USERID_RE`), dus geen gebruiker leest of
+#: wijzigt het als eigen document; wie het uploadde staat in `geupload_door` en de audit.
+KENNISBANK = "@kennisbank"
+
+
+def _limietfout(regels: dict[str, int], aantal: int, bytes_: int, grootte: int,
+                kennis: Kennisstuk | None) -> tuple[int, str, str] | None:
+    """De weigering als een upload de limiet van de gebruiker (of van de kennisbank) overschrijdt, anders None."""
+    if kennis is not None:
+        if aantal >= regels["max_kennisbank"]:
+            return (409, "limiet_aantal", f"De kennisbank heeft al {aantal} stukken; het maximum is "
+                                          f"{regels['max_kennisbank']}.")
+        if bytes_ + grootte > regels["max_mb_kennisbank"] * 1024 * 1024:
+            return (409, "limiet_omvang", f"De kennisbank is samen groter dan {regels['max_mb_kennisbank']} MB.")
+        return None
+    if aantal >= regels["max_per_gebruiker"]:
+        return (409, "limiet_aantal", f"Je hebt al {aantal} documenten; het maximum is {regels['max_per_gebruiker']}. "
+                                      "Verwijder er eerst een.")
+    if bytes_ + grootte > regels["max_mb_per_gebruiker"] * 1024 * 1024:
+        return (409, "limiet_omvang", f"Je documenten zijn samen groter dan {regels['max_mb_per_gebruiker']} MB. "
+                                      "Verwijder er eerst een.")
+    return None
+
+
 async def ontvang(eigenaar: str, bestandsnaam: str, mimetype: str, inhoud: bytes,
-                  titel: str | None = None) -> tuple[dict[str, Any], bool]:
+                  titel: str | None = None, *, kennis: Kennisstuk | None = None) -> tuple[dict[str, Any], bool]:
     """Bewaar een upload met status `ontvangen`. Geeft `(document, nieuw)`: bij een dubbel het bestaande document
-    met `nieuw` False, en dan verwerkt niemand het opnieuw."""
+    met `nieuw` False, en dan verwerkt niemand het opnieuw.
+
+    Met `kennis` is het een stuk voor de kennisbank (5f): eigenaar `KENNISBANK`, scope `platform`, de limiet van de
+    kennisbank (ingetrokken versies tellen mee: hun inhoud blijft), en de beheerder in de audit."""
+    actor, rol = (kennis.door, "beheerder") if kennis is not None else (eigenaar, "gebruiker")
+    if kennis is not None:
+        eigenaar = KENNISBANK
     reden = soort_fout(bestandsnaam, mimetype, inhoud)
     if reden:
         raise await weiger_vooraf(eigenaar, bestandsnaam, 415, "type", reden, mimetype=mimetype, grootte=len(inhoud))
     sha = hashlib.sha256(inhoud).hexdigest()
     weigering: tuple[int, str, str] | None = None
+    telt = ACTIEF + ((INGETROKKEN,) if kennis is not None else ())
     try:
         async with db.get_engine().begin() as conn:
             await _slot_eigenaar(conn, eigenaar)
             regels = await _beleid_in(conn)
             d = db.documenten.c
             bestaand = (await conn.execute(select(db.documenten).where(
-                d.eigenaar == eigenaar, d.sha256 == sha, d.status.in_(ACTIEF)))).mappings().first()
+                d.eigenaar == eigenaar, d.sha256 == sha, d.status.in_(telt)))).mappings().first()
+            if bestaand and bestaand["status"] == INGETROKKEN:
+                raise _fout(409, "Dit bestand staat al in de kennisbank als ingetrokken versie.", code="ingetrokken",
+                            document_id=bestaand["id"])
             if bestaand:
                 await _gebruikt(conn, [bestaand["id"]], regels["bewaardagen"])
                 rij = (await conn.execute(select(db.documenten).where(d.id == bestaand["id"]))).mappings().one()
                 return {**_document(rij), "bestond": True}, False
             aantal, bytes_ = (await conn.execute(select(func.count(), func.coalesce(func.sum(d.grootte), 0)).where(
-                d.eigenaar == eigenaar, d.status.in_(ACTIEF)))).one()
-            if aantal >= regels["max_per_gebruiker"]:
-                weigering = (409, "limiet_aantal",
-                             f"Je hebt al {aantal} documenten; het maximum is {regels['max_per_gebruiker']}. "
-                             "Verwijder er eerst een.")
-            elif bytes_ + len(inhoud) > regels["max_mb_per_gebruiker"] * 1024 * 1024:
-                weigering = (409, "limiet_omvang",
-                             f"Je documenten zijn samen groter dan {regels['max_mb_per_gebruiker']} MB. "
-                             "Verwijder er eerst een.")
+                d.eigenaar == eigenaar, d.status.in_(telt)))).one()
+            weigering = _limietfout(regels, aantal, bytes_, len(inhoud), kennis)
             if weigering is None:
                 nu = db.utcnow()
                 doc_id = str(uuid.uuid4())
+                extra = ({"scope": PLATFORM, "versie": kennis.versie, "datum": kennis.datum,
+                          "geldig_tot": kennis.geldig_tot, "soort": kennis.soort, "vervangt": kennis.vervangt,
+                          "geupload_door": kennis.door} if kennis is not None else {"scope": PRIVE})
                 await conn.execute(insert(db.documenten).values(
-                    id=doc_id, scope="gebruiker", eigenaar=eigenaar,
+                    id=doc_id, eigenaar=eigenaar,
                     titel=_titel(bestandsnaam, titel), bestandsnaam=bestandsnaam[:255],
                     mimetype=(soort_van(bestandsnaam) or ("", mimetype))[1],
                     grootte=len(inhoud), sha256=sha, paginas=0, tokens_geschat=0, status="ontvangen",
                     eenheid=PAGINA if (soort_van(bestandsnaam) or ("pdf",))[0] == "pdf" else BLOK,
                     weigerreden="", extractor_versie="", virusscan="", geupload_op=nu, bijgewerkt_op=nu,
-                    laatst_gebruikt_op=nu, verloopt_op=nu + timedelta(days=regels["bewaardagen"])))
+                    laatst_gebruikt_op=nu, verloopt_op=nu + timedelta(days=regels["bewaardagen"]), **extra))
                 await conn.execute(insert(db.document_bestanden).values(document_id=doc_id, inhoud=inhoud))
-                await _audit(conn, "geupload", eigenaar, "gebruiker", document_id=doc_id, eigenaar=eigenaar,
-                             grootte=len(inhoud), sha256=sha, mimetype=mimetype)
+                await _audit(conn, "geupload", actor, rol, document_id=doc_id, eigenaar=eigenaar,
+                             grootte=len(inhoud), sha256=sha, mimetype=mimetype,
+                             **({"vervangt": kennis.vervangt} if kennis is not None and kennis.vervangt else {}))
                 rij = (await conn.execute(select(db.documenten).where(d.id == doc_id))).mappings().one()
                 return _document(rij), True
     except IntegrityError:
@@ -640,7 +705,8 @@ async def _leg_vast(document_id: str, paginas: list[str], titel: str | None = No
     per_pagina = beelden if isinstance(beelden, list) and len(beelden) == len(paginas) else [None] * len(paginas)
     per_soort = soorten if soorten is not None else [None] * len(paginas)
     async with db.get_engine().begin() as conn:
-        rij = (await conn.execute(select(db.documenten.c.status, db.documenten.c.titel, db.documenten.c.bestandsnaam)
+        rij = (await conn.execute(select(db.documenten.c.status, db.documenten.c.titel, db.documenten.c.bestandsnaam,
+                                         db.documenten.c.scope, db.documenten.c.vervangt, db.documenten.c.geupload_door)
                                   .where(db.documenten.c.id == document_id).with_for_update())).first()
         if rij is None or rij.status != "verwerken":
             return False
@@ -663,6 +729,8 @@ async def _leg_vast(document_id: str, paginas: list[str], titel: str | None = No
             **nieuwe_titel).returning(db.documenten.c.eigenaar))).scalar_one()
         await _audit(conn, "verwerkt", "systeem", "systeem", document_id=document_id, eigenaar=eigenaar,
                      paginas=len(paginas), chunks=len(rijen), extractor_versie=versie)
+        if rij.scope == PLATFORM and rij.vervangt:
+            await _vervang_versie(conn, rij.vervangt, document_id, rij.geupload_door)
     return True
 
 
@@ -725,20 +793,29 @@ async def _eigen(conn, document_id: str, eigenaar: str, *, slot: bool = False):
     """Het document van deze eigenaar, of 404 – ook als het van een ander is (D9). Wie een gedeeld document van een ander
     leest maar het niet mag wijzigen (delen, privé maken, verwijderen), krijgt een 403 met de reden."""
     rij = await _leesbaar(conn, document_id, eigenaar, slot=slot)
+    if rij["scope"] == PLATFORM:
+        raise _fout(403, "Een document in de kennisbank beheert de beheerder.", code="kennisbank")
     if rij["eigenaar"] != eigenaar:
         raise _fout(403, "Alleen wie dit document uploadde, of de beheerder, kan dit doen.", code="niet_eigenaar")
     return rij
 
 
 async def _leesbaar(conn, document_id: str, gebruiker: str, *, slot: bool = False):
-    """Een document dat deze gebruiker mag lezen: een eigen document, of een document dat in een werkgebied gedeeld is
-    (iedere gebruiker, F5). Anders 404: een privédocument van een ander bestaat voor hem niet (D9)."""
+    """Een document dat deze gebruiker mag lezen: een eigen document, een document dat in een werkgebied gedeeld is
+    (iedere gebruiker, F5) of een stuk uit de kennisbank (5f). Anders 404: een privédocument van een ander bestaat voor
+    hem niet (D9)."""
     d = db.documenten.c
-    q = select(db.documenten).where(d.id == document_id, (d.eigenaar == gebruiker) | (d.scope == GEDEELD))
+    q = select(db.documenten).where(d.id == document_id, _leesbaar_voor(gebruiker))
     rij = (await conn.execute(q.with_for_update() if slot else q)).mappings().first()
     if rij is None:
         raise _fout(404, "Onbekend document.")
     return rij
+
+
+def _leesbaar_voor(gebruiker: str):
+    """De voorwaarde op `documenten` voor wat deze gebruiker leest."""
+    d = db.documenten.c
+    return (d.eigenaar == gebruiker) | d.scope.in_(VOOR_IEDEREEN)
 
 
 async def _eigen_gesprek(conn, gesprek_id: str, gebruiker: str):
@@ -771,7 +848,7 @@ async def lijst(gebruiker: str, *, gesprek_id: str | None = None, werkgebied_id:
     `met_werkgebied` ook de documenten die gedeeld zijn in het werkgebied van het gesprek (alleen een eigen gesprek):
     dat zijn de bijlagen van een beurt van Lex (plan fase 5, 5e). Gekoppeld komt eerst, dan het werkgebied."""
     d = db.documenten.c
-    leesbaar = (d.eigenaar == gebruiker) | (d.scope == GEDEELD)
+    leesbaar = _leesbaar_voor(gebruiker)
     async with db.get_engine().connect() as conn:
         if werkgebied_id is not None:
             q = select(db.documenten).where(d.werkgebied_id == werkgebied_id, d.scope == GEDEELD)
@@ -804,7 +881,9 @@ async def lees(document_id: str, gebruiker: str) -> dict[str, Any]:
 
 
 def _klaar(rij) -> None:
-    if rij["status"] != "klaar":
+    """Een document met tekst: klaar, of een ingetrokken versie uit de kennisbank (die blijft te lezen, voor een oud
+    citaat)."""
+    if rij["status"] not in ("klaar", INGETROKKEN):
         raise _fout(409, "Dit document is niet te lezen." if rij["status"] in ("geweigerd", "verwijderd")
                     else "Dit document wordt nog verwerkt.", status=rij["status"])
 
@@ -856,7 +935,7 @@ def _vraagdelen(vraag: str) -> tuple[str, str]:
 
 
 async def zoek(eigenaar: str, vraag: str, document_ids: list[str] | None = None,
-               limiet: int = 10) -> dict[str, Any]:
+               limiet: int = 10, *, kennisbank: bool = False) -> dict[str, Any]:
     """Fulltext in de eigen documenten (D3, fase 1: zonder embeddings), of in de genoemde: eigen of gedeeld in een
     werkgebied (5e; zonder `document_ids` alleen de eigen). Per treffer de vindplaats (document, pagina, start, eind in
     codepoints) en de tekst van de chunk, letterlijk uit de paginatekst.
@@ -865,19 +944,31 @@ async def zoek(eigenaar: str, vraag: str, document_ids: list[str] | None = None,
     OF-terugval aan (plan fase 5, 5b): chunks met een deel van de termen, de meeste termen eerst, daarbinnen op
     `ts_rank_cd`. Eén ontbrekend woord laat een passage zo niet meer vallen (nulmeting 5a: de vraag als zin vond 16%).
     Een uitsluiting (`-woord`) en een frase blijven gelden. `alle_termen` zegt per treffer uit welke van de twee hij
-    komt."""
+    komt.
+
+    Met `kennisbank` zoekt hij in de geldende stukken van de kennisbank (5f) in plaats van in de eigen documenten; een
+    ingetrokken versie vindt hij niet. Een treffer uit de kennisbank draagt versie, datum en geldigheid."""
     limiet = max(1, min(limiet, MAX_ZOEKTREFFERS))
+    bereik = Zoekbereik(eigenaar, document_ids or None, kennisbank)
     async with db.get_engine().begin() as conn:
         if conn.dialect.name == "postgresql":
-            treffers = await _zoek_postgres(conn, eigenaar, vraag, document_ids, limiet)
+            treffers = await _zoek_postgres(conn, bereik, vraag, limiet)
         else:
-            treffers = await _zoek_python(conn, eigenaar, vraag, document_ids, limiet)
+            treffers = await _zoek_python(conn, bereik, vraag, limiet)
         await _gebruikt(conn, sorted({t["document_id"] for t in treffers}), (await _beleid_in(conn))["bewaardagen"])
     return {"vraag": vraag, "treffers": treffers}
 
 
+@dataclass(frozen=True)
+class Zoekbereik:
+    """Waarin gezocht wordt: de eigen documenten, de genoemde (eigen, gedeeld of uit de kennisbank), of de kennisbank."""
+    eigenaar: str
+    document_ids: list[str] | None = None
+    kennisbank: bool = False
+
+
 _ZOEK_KOLOMMEN = (
-    "SELECT c.document_id, d.titel, d.eenheid, c.pagina, c.start, c.eind, c.kop, "
+    "SELECT c.document_id, d.titel, d.eenheid, d.scope, d.versie, d.datum, d.geldig_tot, c.pagina, c.start, c.eind, c.kop, "
     "ts_rank_cd(c.tsv, z.q) AS score, substr(p.tekst, c.start + 1, c.eind - c.start) AS tekst "
 )
 _ZOEK_BRON = (
@@ -894,7 +985,7 @@ _ZOEK_VOLGORDE = "ORDER BY score DESC, c.document_id, c.pagina, c.start LIMIT :l
 #: De OF-terugval: dezelfde termen met `|` (gestemd, zonder stopwoorden: anders vindt "de" elke chunk), en per chunk
 #: hoeveel van de termen erin staan (`dekking`). Een frase blijft een frase; een uitsluiting blijft buiten.
 _OF_KOLOMMEN = (
-    "SELECT c.document_id, d.titel, d.eenheid, c.pagina, c.start, c.eind, c.kop, "
+    "SELECT c.document_id, d.titel, d.eenheid, d.scope, d.versie, d.datum, d.geldig_tot, c.pagina, c.start, c.eind, c.kop, "
     "ts_rank_cd(c.tsv, z.q) AS score, substr(p.tekst, c.start + 1, c.eind - c.start) AS tekst, "
     "(SELECT count(*) FROM unnest(z.termen) t WHERE t = ANY(tsvector_to_array(c.tsv))) AS dekking "
 )
@@ -911,19 +1002,21 @@ _OF_UITGESLOTEN = (
 _OF_VOLGORDE = "ORDER BY dekking DESC, score DESC, c.document_id, c.pagina, c.start LIMIT :limiet"
 
 
-async def _rijen(conn, sql: str, volgorde: str, eigenaar: str, document_ids: list[str] | None,
-                 params: dict[str, Any]):
-    """Alleen de eigen documenten, of de genoemde die eigen of gedeeld zijn (5e)."""
-    if not document_ids:
-        return (await conn.execute(text(sql + "AND d.eigenaar = :eigenaar " + volgorde),
-                                   {**params, "eigenaar": eigenaar})).mappings().all()
-    q = text(sql + "AND d.id IN :ids AND (d.eigenaar = :eigenaar OR d.scope = 'werkgebied') " + volgorde)
-    return (await conn.execute(q.bindparams(bindparam("ids", expanding=True)),
-                               {**params, "eigenaar": eigenaar, "ids": document_ids})).mappings().all()
+async def _rijen(conn, sql: str, volgorde: str, bereik: Zoekbereik, params: dict[str, Any]):
+    """De eigen documenten, de kennisbank, of de genoemde die eigen, gedeeld (5e) of uit de kennisbank (5f) zijn."""
+    if bereik.document_ids:
+        q = text(sql + "AND d.id IN :ids AND (d.eigenaar = :eigenaar OR d.scope IN ('werkgebied', 'platform')) "
+                 + volgorde).bindparams(bindparam("ids", expanding=True))
+        params = {**params, "ids": bereik.document_ids}
+    elif bereik.kennisbank:
+        q = text(sql + "AND d.scope = 'platform' " + volgorde)
+    else:
+        q = text(sql + "AND d.eigenaar = :eigenaar " + volgorde)
+    return (await conn.execute(q, {**params, "eigenaar": bereik.eigenaar})).mappings().all()
 
 
-async def _zoek_postgres(conn, eigenaar, vraag, document_ids, limiet) -> list[dict[str, Any]]:
-    rijen = await _rijen(conn, _ZOEK_SQL, _ZOEK_VOLGORDE, eigenaar, document_ids, {"vraag": vraag, "limiet": limiet})
+async def _zoek_postgres(conn, bereik: Zoekbereik, vraag, limiet) -> list[dict[str, Any]]:
+    rijen = await _rijen(conn, _ZOEK_SQL, _ZOEK_VOLGORDE, bereik, {"vraag": vraag, "limiet": limiet})
     treffers = [_treffer(r, float(r["score"]), alle_termen=True) for r in rijen]
     positief, negatief = _vraagdelen(vraag)
     if len(treffers) >= limiet or not _termen(positief):
@@ -935,7 +1028,7 @@ async def _zoek_postgres(conn, eigenaar, vraag, document_ids, limiet) -> list[di
         params["negatief"] = negatief
     al = {(t["document_id"], t["pagina"], t["start"]) for t in treffers}
     aanvulling = [_treffer(r, float(r["score"]), alle_termen=False)
-                  for r in await _rijen(conn, sql, _OF_VOLGORDE, eigenaar, document_ids, params)
+                  for r in await _rijen(conn, sql, _OF_VOLGORDE, bereik, params)
                   if (r["document_id"], r["pagina"], r["start"]) not in al]
     return treffers + aanvulling[:limiet - len(treffers)]
 
@@ -948,7 +1041,7 @@ _STOPWOORDEN = frozenset(
     .split())
 
 
-async def _zoek_python(conn, eigenaar, vraag, document_ids, limiet) -> list[dict[str, Any]]:
+async def _zoek_python(conn, bereik: Zoekbereik, vraag, limiet) -> list[dict[str, Any]]:
     """Dezelfde vorm zonder Postgres (de tests op SQLite): eerst de chunks met alle termen, dan de OF-terugval met de
     meeste termen eerst; daarbinnen telt hoe vaak de termen voorkomen. Een uitgesloten woord houdt een chunk buiten."""
     positief, negatief = _vraagdelen(vraag)
@@ -957,14 +1050,17 @@ async def _zoek_python(conn, eigenaar, vraag, document_ids, limiet) -> list[dict
     if not termen:
         return []
     c, d, p = db.document_chunks.c, db.documenten.c, db.document_paginas.c
-    q = (select(c.document_id, d.titel, d.eenheid, c.pagina, c.start, c.eind, c.kop, p.tekst.label("paginatekst"))
+    q = (select(c.document_id, d.titel, d.eenheid, d.scope, d.versie, d.datum, d.geldig_tot, c.pagina, c.start, c.eind,
+                c.kop, p.tekst.label("paginatekst"))
          .join(db.documenten, d.id == c.document_id)
          .join(db.document_paginas, (p.document_id == c.document_id) & (p.nummer == c.pagina))
          .where(d.status == "klaar"))
-    if document_ids:
-        q = q.where(d.id.in_(document_ids), (d.eigenaar == eigenaar) | (d.scope == GEDEELD))
+    if bereik.document_ids:
+        q = q.where(d.id.in_(bereik.document_ids), _leesbaar_voor(bereik.eigenaar))
+    elif bereik.kennisbank:
+        q = q.where(d.scope == PLATFORM)
     else:
-        q = q.where(d.eigenaar == eigenaar)
+        q = q.where(d.eigenaar == bereik.eigenaar)
     uit = []
     for r in (await conn.execute(q)).mappings().all():
         stuk = r["paginatekst"][r["start"]:r["eind"]]
@@ -984,9 +1080,13 @@ def _treffer(r, score: float, *, alle_termen: bool) -> dict[str, Any]:
     """Een treffer met zijn vindplaats; `pagina` is het nummer van de pagina of het blok (zie `eenheid`).
     `alle_termen` is False voor een treffer uit de OF-terugval: er staat een deel van de zoektermen in."""
     eenheid = r["eenheid"] or PAGINA
-    return {"document_id": r["document_id"], "titel": r["titel"], "pagina": r["pagina"], "eenheid": eenheid,
-            "start": r["start"], "eind": r["eind"], "kop": r["kop"], "tekst": r["tekst"], "score": score,
-            "alle_termen": alle_termen, "vindplaats": doc_vindplaats(r["document_id"], r["pagina"], eenheid)}
+    uit = {"document_id": r["document_id"], "titel": r["titel"], "pagina": r["pagina"], "eenheid": eenheid,
+           "start": r["start"], "eind": r["eind"], "kop": r["kop"], "tekst": r["tekst"], "score": score,
+           "alle_termen": alle_termen, "vindplaats": doc_vindplaats(r["document_id"], r["pagina"], eenheid)}
+    if r["scope"] == PLATFORM:
+        uit["kennisbank"] = {"versie": r["versie"] or None, "datum": r["datum"] or None,
+                             "geldig_tot": r["geldig_tot"] or None}
+    return uit
 
 
 # --- in gebruik ---------------------------------------------------------------------------------------------------
@@ -1110,6 +1210,28 @@ async def los_van_werkgebied(conn, werkgebied_id: str) -> None:
             await _naar_prive(conn, rij, "systeem", "systeem", reden="werkgebied_verwijderd")
 
 
+# --- intrekken (de kennisbank, 5f; spoor E D8) ------------------------------------------------------------------
+
+async def trek_in_in(conn, rij, door: str, reden: str, **details: Any) -> None:
+    """Een stuk uit de kennisbank intrekken: het geldt niet meer, maar de inhoud blijft (een oud citaat blijft
+    verklaarbaar). Lex zoekt er niet meer in en het is niet meer aan een gesprek te koppelen."""
+    nu = db.utcnow()
+    await conn.execute(update(db.documenten).where(db.documenten.c.id == rij["id"]).values(
+        status=INGETROKKEN, ingetrokken_op=nu, ingetrokken_door=door, intrekreden=reden, bijgewerkt_op=nu))
+    await _audit(conn, "ingetrokken", door, "beheerder", document_id=rij["id"], eigenaar=rij["eigenaar"],
+                 reden=reden, **details)
+
+
+async def _vervang_versie(conn, vorige_id: str, nieuw_id: str, door: str) -> None:
+    """Een nieuwe versie is klaar: de vorige wordt ingetrokken (spoor E D8), in dezelfde transactie, zodat er geen
+    moment is zonder geldende versie of met twee."""
+    vorige = (await conn.execute(select(db.documenten).where(
+        db.documenten.c.id == vorige_id, db.documenten.c.scope == PLATFORM,
+        db.documenten.c.status == "klaar").with_for_update())).mappings().first()
+    if vorige is not None:
+        await trek_in_in(conn, vorige, door or "systeem", "nieuwe versie", vervangen_door=nieuw_id)
+
+
 # --- verwijderen en bewaren ---------------------------------------------------------------------------------------
 
 def schoon_bericht(inhoud: dict[str, Any], document_id: str, verwijderd_op: str) -> dict[str, Any]:
@@ -1171,6 +1293,13 @@ async def _schoon_gesprekken(conn, document_id: str, nu) -> dict[str, int]:
         gesprekken |= set((await conn.execute(select(db.gesprekken.c.id).where(
             db.gesprekken.c.werkgebied_id.in_(sorted(werkgebieden))))).scalars())
     b = db.gesprek_berichten.c
+    scope = (await conn.execute(select(db.documenten.c.scope).where(db.documenten.c.id == document_id))).scalar()
+    if scope == PLATFORM:
+        # Een stuk uit de kennisbank leest Lex in elk gesprek zonder koppeling (5f): de gesprekken waarvan een antwoord
+        # het noemt. Een gesprek waarin Lex het las zonder het te noemen, ziet dit niet; de kennisbank draagt geen
+        # persoonsgegevens (spoor E), en intrekken is de gewone weg (E-D8).
+        gesprekken |= set((await conn.execute(select(b.gesprek_id).distinct().where(
+            cast(b.inhoud, Text).like(f"%doc:{document_id}%")))).scalars())
     berichten = 0
     if gesprekken:
         for rij in (await conn.execute(select(b.id, b.inhoud).where(b.gesprek_id.in_(sorted(gesprekken))))).all():
@@ -1269,7 +1398,8 @@ async def ruim_op(*, vastgelopen_na_s: float | None = None) -> dict[str, list[st
     d = db.documenten.c
     async with db.get_engine().begin() as conn:
         verlopen = (await conn.execute(select(db.documenten).where(
-            d.status != "verwijderd", d.verloopt_op < nu).with_for_update(skip_locked=True))).mappings().all()
+            d.status != "verwijderd", d.scope != PLATFORM, d.verloopt_op < nu)
+            .with_for_update(skip_locked=True))).mappings().all()
         for rij in verlopen:
             await _verwijder_in(conn, rij, "verlopen", "systeem", "systeem", "bewaartermijn")
     async with db.get_engine().connect() as conn:
