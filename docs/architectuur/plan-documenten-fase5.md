@@ -106,6 +106,11 @@ lazen het verkeerde. Daarom twee stappen in 5b, elk gemeten:
    vinden.
 
 - **5b. Fulltext beter, zonder model.**
+  **Stand (3 dec 2026): de OF-terugval is gebouwd en gemeten**
+  ([`metingen/documenten-zoeken-2026-12-03-of-terugval/`](metingen/documenten-zoeken-2026-12-03-of-terugval/README.md)):
+  recall@5 de vraag als zin 16% → 81%, zoekwoorden 59% → 88%. Binnen de aanvulling gaat het aantal termen vóór
+  `ts_rank_cd` (alleen `ts_rank_cd`: 69% als zin). Een vraag zonder antwoord geeft nu treffers; die dragen
+  `alle_termen: false`. Stap 2 (Lex zoekt eerst) volgt.
   - *OF-terugval*: geeft de EN-vraag minder dan k treffers, dan vult een OF-vraag (dezelfde termen met `|`) aan, gerangschikt
     met `ts_rank_cd`. Geen extensie, geen nieuwe verwerker. De SQLite-vorm wordt dan gelijk aan Postgres.
   - *`pg_trgm`*: een GIN-index met `gin_trgm_ops` op de chunktekst en `word_similarity()` als tweede ranglijst, samengevoegd

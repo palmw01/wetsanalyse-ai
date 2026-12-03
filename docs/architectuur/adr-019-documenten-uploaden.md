@@ -690,6 +690,13 @@ kan dit document lezen"; **F3** – een gedeeld document is citeerbaar in het we
   `doc:<id>:p<n>` en de tekst. Een citaat komt uit een antwoord van Lex in een gesprek in het werkgebied en staat er
   alleen als het letterlijk op die pagina staat. Nooit tussen de wettekst; na verwijderen de grafsteen.
 
+**Fase 5, 5b stap 1 – de OF-terugval (3 dec 2026).** Geeft de EN-vraag minder dan k treffers, dan vult een OF-vraag
+aan met dezelfde termen (`dutch`, zonder stopwoorden), met de meeste termen eerst en daarbinnen `ts_rank_cd`; een frase en
+een uitsluiting blijven gelden. Elke treffer draagt `alle_termen`. `_zoek_python` (SQLite) volgt dezelfde regel. Gemeten
+op de set van 5a: recall@5 de vraag als zin 16% → 81%, zoekwoorden 59% → 88%
+([meting](metingen/documenten-zoeken-2026-12-03-of-terugval/README.md)). Wat het kost: een vraag zonder antwoord geeft
+nu treffers zonder `alle_termen`, waar ze eerst niets gaf.
+
 ## Waarom niet anders
 
 - **Het PDF-block met API-citations als hoofdpad.** Het is de eenvoudigste bouw, maar wij weten dan niet welke tekst het
