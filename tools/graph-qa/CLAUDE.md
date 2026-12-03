@@ -554,7 +554,10 @@ met een vergaderjaar in één zin moet samen in één toolresultaat staan (`bron
   houdt niets tegen, dus de jurist ziet een antwoord pas ná `verify` en afgekeurde tekst nooit, ook niet in
   het denkproces (besluit 6 nov 2026). Blijft de tekst na de correctieronde afgekeurd, dan gaat hij mee met
   het oordeel in het `grounding`-event: de controle keurt ook terechte citaten af. Daarna `collect_sources`
-  → `curate_sources` → `met_regelingnamen` → emit `sources` + `grounding`; werkt `entities_seen` bij.
+  → `curate_sources` → `met_regelingnamen` → emit `sources` + `grounding`; werkt `entities_seen` bij. `curate_sources`
+  telt een lid dat het antwoord in gewone taal noemt ("artikel 25, lid 1", "het vierde lid") als geciteerde vindplaats
+  als de regeling geen jci of IRI in de tekst heeft, ook zonder BWB-id (`_leden_in_tekst`; eval D01: 21 leden in de lijst
+  voor een antwoord over twee).
   Het afgekeurde antwoord blijft wel als modelbericht in de checkpoint staan.
   **Een antwoord uit code** (`antwoord_uit_code`: de lijstroute, of een sjabloon met alleen blokken uit `NIET_GETOETST`, zoals
   de lijstroute van een bron) krijgt `door: "code"` op het `grounding`-event: er staat geen zin van het model, dus de
@@ -762,9 +765,13 @@ bruikbaar is.
     route in code (`van_route`: `bron_lezen`, `bron_lijst`; B18).
   - **Wat erbij komt maar nooit zelf beperkt**: een filterwaarde in de vraag (`filters_in`: een dossier, een vergaderjaar,
     een waarde uit `MetadataVeld.waarden`; elke connector met dat filter, B18) en een regeling buiten de graaf
-    (`buiten_graaf.noemt_regeling_buiten_graaf`). Een artikel of datum telt niet: daar gaat elke vraag over.
+    (`buiten_graaf.regelingen_in_graaf` is False). Een artikel of datum telt niet: daar gaat elke vraag over.
   - Noemt de vraag niets, dan houdt een vervolgvraag de keuze van het gesprek (`State.bronkeuze`, niet in de
-    per-beurt-reset), en anders blijft alles aan.
+    per-beurt-reset), en anders blijft alles aan. **Behalve `wetgeving_live`** (`kies(…, zonder=)`,
+    `buiten_graaf_niet_nodig`): noemt de vraag regelingen die allemaal in de graaf staan, en vraagt ze niet naar een andere
+    tekst dan de huidige (een datum, een eerdere versie: `_ANDERE_TEKST`), dan doet die bron niet mee, tenzij de vraag of
+    het gesprek haar noemt (eval D01, 3 dec 2026: `zoek_regelingen` voor de Invorderingswet 1990; uit de vragenset valt
+    alleen W08).
   - Wat wegvalt heet `niet_nodig` ("niet nodig voor deze vraag"), niet "uit": het bronstand-event opnieuw, een eigen regel in
     BRONNEN IN DEZE BEURT ("zeg niet dat de bron uit staat") en een statusregel in het denkproces (`bronstand.keuze_regel`).
     De werkplek telt `niet_nodig` niet als beschikbaarheid.

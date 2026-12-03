@@ -556,17 +556,20 @@ def _bronkeuze(b: Bouw, state: State, upd: dict[str, Any]) -> dict[str, Any]:
     beurt, en de keuze voor de vervolgvraag. Na de keuze van de route, zodat de herschreven vraag meetelt; de route zelf
     verandert er niet door. Een gewijzigde stand gaat opnieuw als `bronstand`-event de stroom in."""
     from .. import bronkeuze
-    from ..buiten_graaf import noemt_regeling_buiten_graaf
+    from ..buiten_graaf import regelingen_in_graaf
 
     stand = state.get("bronstand") or {}
     if len(bronkeuze.actief(stand)) < 2:
         return {}
-    teksten = [state.get("question", ""), upd.get("zelfstandige_vraag") or ""]
-    buiten = bool((stand.get(bronkeuze.BUITEN_GRAAF) or {}).get("aan")) and any(
-        noemt_regeling_buiten_graaf(t, b.graph) for t in teksten if t)
+    teksten = [t for t in (state.get("question", ""), upd.get("zelfstandige_vraag") or "") if t]
+    # Alleen als de bron buiten de graaf aanstaat: anders is er niets te beslissen, en geen namenlijst nodig.
+    in_graaf = ([regelingen_in_graaf(t, b.graph) for t in teksten]
+                if (stand.get(bronkeuze.BUITEN_GRAAF) or {}).get("aan") else [])
+    buiten = False in in_graaf
     genoemd = bronkeuze.genoemd(teksten) | bronkeuze.van_route(upd)
     erbij = bronkeuze.filters_in(teksten) | ({bronkeuze.BUITEN_GRAAF} if buiten else set())
-    nieuw, keuze = bronkeuze.kies(stand, genoemd, state.get("bronkeuze"), erbij)
+    zonder = {bronkeuze.BUITEN_GRAAF} if bronkeuze.buiten_graaf_niet_nodig(teksten, in_graaf) else set()
+    nieuw, keuze = bronkeuze.kies(stand, genoemd, state.get("bronkeuze"), erbij, zonder)
     uit: dict[str, Any] = {"bronkeuze": keuze}
     if nieuw is not stand:
         uit.update(bronstand=nieuw, bronnen=bronkeuze.actief(nieuw))
