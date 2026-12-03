@@ -48,6 +48,11 @@ async def test_markdown_wordt_blokken_met_hun_soort(client):  # noqa: F811
     assert b[3]["tekst"] == "tweede punt, zie de wet (https://wetten.overheid.nl)"
     assert b[4]["tekst"] == "termijn | weken\nuitstel | 6"
     assert all(x["teksthash"] == tekst_hash(x["tekst"]) and x["masker"] == [] for x in b)
+    # De audit noemt de versie van de bloklezer, niet die van de PDF-lezer (review 3 dec 2026).
+    from test_documenten import audit_rijen
+
+    verwerkt = [a for a in await audit_rijen() if a["actie"] == "verwerkt" and a["document_id"] == doc["id"]]
+    assert [a["details"].get("extractor_versie") for a in verwerkt] == ["blokken-2"], verwerkt
 
 
 async def test_een_tekstbestand_heeft_alineas_en_de_bestandsnaam_als_titel(client):  # noqa: F811
@@ -83,19 +88,49 @@ async def test_een_blokdocument_van_een_ander_is_niet_te_lezen(client):  # noqa:
     assert (await client.get(f"/v1/documenten/{doc['id']}/paginas", headers=C)).status_code == 404
 
 
-@pytest.mark.parametrize("md, verwacht", [
-    ("```\ncode **blijft**\n```", [("code", "code **blijft**")]),
-    ("## Kop ##\n***\n> een citaat\n> over twee regels", [("kop", "Kop"), ("alinea", "een citaat\nover twee regels")]),
-    ("1. een\n2) twee", [("lijst", "een"), ("lijst", "twee")]),
-    ("![logo](x.png) tekst met [https://a.nl](https://a.nl)", [("alinea", "logo tekst met https://a.nl")]),
-])
-def test_de_bloklezer_van_markdown(md, verwacht):
+def _bloklezer():
     import sys
     from pathlib import Path
 
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
     import documenten_extractie as e
 
+    return e
+
+
+@pytest.mark.parametrize("regel", [
+    "# a" + " " * 50_000 + "x",  # de kop: witruimte die de tekst en de afsluitende hekjes allebei kunnen nemen
+    "|---" + " " * 50_000 + "x",  # de scheidingsregel van een tabel: witruimte tussen cel en pipe
+    "|" + ":---: \t" * 20_000 + "x",
+    "- " + " \t" * 50_000 + "\x00",  # een lijstitem: de witruimte na het teken
+])
+def test_een_kwaadaardige_regel_kost_geen_kwadratische_tijd(regel):
+    """Sonar python:S8786: de regexen van de Markdown-lezer backtrackten super-lineair. Een geüpload bestand met één lange
+    regel hield het extractieproces zo minuten bezig (de kop met 50.000 spaties: ruim een minuut). Nu is het lineair."""
+    import time
+
+    e = _bloklezer()
+    begin = time.perf_counter()
+    e.blokken_md(regel)
+    assert time.perf_counter() - begin < 1.0
+
+
+@pytest.mark.parametrize("md, verwacht", [
+    ("```\ncode **blijft**\n```", [("code", "code **blijft**")]),
+    # Een hek van vier sluit niet op drie (review 3 dec 2026).
+    ("````md\n```\nbinnen\n```\n````\nna", [("code", "```\nbinnen\n```"), ("alinea", "na")]),
+    ("## Kop ##\n***\n> een citaat\n> over twee regels", [("kop", "Kop"), ("alinea", "een citaat\nover twee regels")]),
+    ("1. een\n2) twee", [("lijst", "een"), ("lijst", "twee")]),
+    ("![logo](x.png) tekst met [https://a.nl](https://a.nl)", [("alinea", "logo tekst met https://a.nl")]),
+    # De randen van een kop: afsluitende hekjes alleen na witruimte, een kop van alleen hekjes blijft staan.
+    ("#   Kop met C#  \n# Titel ##   ##\n#  ##\n#\t Kop\t#\t", [("kop", "Kop met C#"), ("kop", "Titel ##"), ("kop", "##"),
+                                                        ("kop", "Kop")]),
+    ("-  \t ruim ingesprongen", [("lijst", "ruim ingesprongen")]),
+    ("| a | b |\n| :--- |---:|\n|x|y", [("tabel", "a | b\nx | y")]),
+    ("| a |\n|---||\n|--|", [("tabel", "a\n--- |\n--")]),
+])
+def test_de_bloklezer_van_markdown(md, verwacht):
+    e = _bloklezer()
     assert [(b["soort"], b["tekst"]) for b in e.blokken_md(md)] == verwacht
 
 
@@ -247,3 +282,15 @@ def test_het_proces_leest_in_de_stand_tekst(monkeypatch, capsys):
     monkeypatch.setattr(sys, "stdin", type("S", (), {"buffer": io.BytesIO(b"# Kop\n\ntekst")})())
     assert e.main() == 0
     assert '"soort": "kop"' in capsys.readouterr().out
+
+
+def test_een_tekstbestand_houdt_zich_aan_de_paginagrens_van_het_beleid():
+    """Review 3 dec 2026: een TXT, MD of DOCX ontliep `max_paginas`; nu telt de tekst, `TEKENS_PER_PAGINA` per pagina."""
+    from app.documenten_store import TEKENS_PER_PAGINA, beoordeel_blokken
+
+    blok = {"tekst": "x" * TEKENS_PER_PAGINA, "soort": "alinea"}
+    assert beoordeel_blokken({"blokken": [blok] * 3}, 3) is None
+    assert beoordeel_blokken({"blokken": [blok] * 3 + [{"tekst": "y", "soort": "alinea"}]}, 3) == (
+        "Dit document is ongeveer 4 pagina's tekst; het maximum is 3.")
+    assert beoordeel_blokken({"fout": "leeg"}, 3) == "leeg"
+    assert beoordeel_blokken({"blokken": []}, 3) == "onleesbaar"

@@ -34,3 +34,29 @@ def test_get_tracer_geeft_bruikbare_span_zonder_otel_extra():
     tracer = observability.get_tracer("test")
     with tracer.start_as_current_span("s") as span:
         span.set_attribute("k", "v")  # mag niet omvallen zonder otel-extra
+
+
+def test_een_regeleinde_in_de_invoer_maakt_geen_eigen_logregel():
+    """Log-injectie (CodeQL py/log-injection): JSON en de tekstvorm houden invoer met een regeleinde op één regel."""
+    rec = logging.makeLogRecord({"msg": "run\r\ngestopt", "name": "test", "chat_session_id": "a\nb"})
+    uit = observability.JsonFormatter().format(rec)
+    assert "\n" not in uit and json.loads(uit)["chat_session_id"] == "a\nb"
+    from bronmodel.logvorm import TekstFormatter
+
+    tekst = TekstFormatter().format(rec)
+    assert "\n" not in tekst and "run\\r\\ngestopt" in tekst
+
+
+def test_de_tekstvorm_en_de_mcp_server_gebruiken_de_tekstformatter(monkeypatch):
+    from bronmodel.logvorm import TekstFormatter
+
+    from agent import mcp_server
+
+    cfg = observability._dict_config(Settings(log_format="text"))
+    assert cfg["formatters"]["qa"] == {"()": "bronmodel.logvorm.TekstFormatter"}
+    gezet: dict = {}
+    monkeypatch.setattr(mcp_server.logging, "basicConfig", lambda **kw: gezet.update(kw))
+    monkeypatch.setattr(mcp_server.asyncio, "run", lambda coro: coro.close())
+    assert mcp_server.main() == 0
+    (handler,) = gezet["handlers"]
+    assert isinstance(handler.formatter, TekstFormatter)

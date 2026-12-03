@@ -16,7 +16,7 @@ import { Antwoord } from "@/components/antwoord/Antwoord";
 import { BepalingChips } from "@/components/antwoord/BepalingChip";
 import { BerichtRunContext, BerichtSamenhangContext, type BerichtSamenhang } from "@/components/werkplek/ContextPaneel";
 import { Vindplaats } from "@/components/antwoord/Vindplaats";
-import { alleenNietGetoetst } from "@/lib/antwoord";
+import { controleSpreekt } from "@/lib/antwoord";
 import { Button } from "@/components/ui/Button";
 import { ButtonRow } from "@/components/ui/ButtonRow";
 import { ChevronOmlaag, Cirkel, Waarschuwing } from "@/components/ui/Icoon";
@@ -237,9 +237,9 @@ function AntwoordInhoud({ item, streamt, runBericht }: {
   return item.denk || item.overzicht || !streamt ? null : <Denkt />;
 }
 
-/** Een antwoord met alleen afgeleide duiding of tekst van de code (een leemte) heeft niets van het model te controleren. */
+/** Een antwoord uit code (`door: "code"`) of met alleen afgeleide duiding of een leemte heeft niets van het model te controleren. */
 function toonBrongetrouwheid(item: ItemVan<"antwoord">): boolean {
-  return !!item.grounding && !(item.grounding.niveau === "onbepaald" && alleenNietGetoetst(item.antwoord));
+  return controleSpreekt(item.grounding, item.antwoord);
 }
 
 /** Wat de kopieerknop meeneemt: de tekst, met het overzicht of de lijst erbij. */

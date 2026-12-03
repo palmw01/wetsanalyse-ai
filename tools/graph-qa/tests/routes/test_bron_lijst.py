@@ -123,6 +123,8 @@ def test_de_route_roept_de_zoektool_een_keer_aan_zonder_model(monkeypatch):
     assert "1 van de 30 stukken." in tekst
     grounding, = [e for e in events if e["type"] == "grounding"]
     assert not grounding.get("onbevestigd") and not grounding.get("unsupported")
+    # De lijst en de zin erbij komen uit de code: geen melding "noemt geen vindplaats" (acceptatie 3 dec 2026).
+    assert grounding["door"] == "code"
 
 
 def test_niets_gevonden_is_een_leemte(monkeypatch):
@@ -826,6 +828,10 @@ def test_een_verzonnen_zoekwoord_in_de_overdracht_wordt_geweigerd():
     eerder = {"question": "en de nieuwste?", "messages": [{"role": "user", "content": "Wat zegt de wet over invordering van belastingen?"},
                                                          {"role": "user", "content": "en de nieuwste?"}]}
     assert verzonnen_zoekwoorden(lijst, eerder) == []
+    # Een andere vorm van een woord dat de jurist noemde, is niet verzonnen (review 3 dec 2026: "invordering" bij
+    # "invorderen" werd geweigerd).
+    assert verzonnen_zoekwoorden(lijst, {"question": "recente kamerstukken over het invorderen van een belasting",
+                                         "messages": []}) == []
     # Een filter zonder vrije woorden (volgorde, aantal) toetst niets.
     assert verzonnen_zoekwoorden({"connector": "kamerstukken", "args": {"volgorde": "nieuwste", "aantal": 10}},
                                  {"question": "x", "messages": []}) == []

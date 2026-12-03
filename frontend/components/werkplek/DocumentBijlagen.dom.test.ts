@@ -52,6 +52,11 @@ describe("de paperclip en slepen", () => {
     const veld = container.querySelector<HTMLInputElement>("[data-bestandsveld]")!;
     expect(veld.multiple).toBe(true);
     expect(veld.accept).toContain("application/pdf");
+    expect(veld.accept).toContain(".docx");
+    expect(veld.accept).toContain(".md");
+    // Niet meer alleen PDF (review 3 dec 2026): de paperclip noemt elke soort die Lex leest.
+    expect(container.querySelector("[data-paperclip]")!.getAttribute("title")).toBe(
+      "Document toevoegen (PDF, Word, tekst of Markdown)");
     Object.defineProperty(veld, "files", { value: [pdf("a.pdf"), pdf("b.pdf")], configurable: true });
     fireEvent.change(veld);
     expect(onBestanden).toHaveBeenCalledWith([expect.objectContaining({ name: "a.pdf" }), expect.objectContaining({ name: "b.pdf" })]);
@@ -93,6 +98,7 @@ describe("de paperclip en slepen", () => {
     render(h(Dropzone, { maxMb: 20 }));
     expect(screen.getByText("Laat los om aan het gesprek toe te voegen")).toBeTruthy();
     expect(screen.getByText(/tot 20 MB/)).toBeTruthy();
+    expect(screen.getByText(/PDF, Word, tekst of Markdown/)).toBeTruthy();
   });
 });
 

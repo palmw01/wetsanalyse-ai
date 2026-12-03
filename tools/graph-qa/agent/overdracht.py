@@ -219,7 +219,8 @@ def verzonnen_zoekwoorden(lijst: dict[str, Any], state: State) -> list[str]:
     vraag van de jurist, het gesprek of de toolresultaten staan (`id_herkomst.bekende_tekst`). Voor elke connector gelijk:
     het model formuleert de vraag voor `toon_stukken` zelf, en mag daarin geen onderwerp verzinnen dat de lijst filtert
     (acceptatie 3 dec 2026: "de 10 recente kamerstukken" werd "… over invordering belastingen", 6 stukken uit 2010-2019).
-    Een woord telt als bekend als zijn begin (zonder buigingsuitgang) in die tekst staat."""
+    Een woord telt als bekend als zijn begin (zonder de laatste vier tekens, een buigings- of afleidingsuitgang) in die
+    tekst staat."""
     from bronmodel.connectors import CONNECTORS
 
     from . import id_herkomst
@@ -234,7 +235,9 @@ def verzonnen_zoekwoorden(lijst: dict[str, Any], state: State) -> list[str]:
     uit: list[str] = []
     for sleutel in sorted(sleutels & set(args)):
         for woord in re.findall(r"[0-9A-Za-zÀ-ÿ]{3,}", str(args[sleutel])):
-            stam = woord.casefold()[:max(3, len(woord) - 2)]
+            # De stam zonder de laatste vier tekens (hoogstens; minstens vier blijven): "invordering" is bekend uit
+            # "invorderen", "belastingen" uit "belasting".
+            stam = woord.casefold()[:max(4, len(woord) - 4)]
             if stam not in bekend and woord not in uit:
                 uit.append(woord)
     return uit

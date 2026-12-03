@@ -125,15 +125,16 @@ def _graafnamen(graph: Any) -> set[str]:
         return set()
 
 
-def noemt_regeling_buiten_graaf(vraag: str, graph: Any) -> bool:
-    """Noemt de vraag een regeling die niet bij naam in de kennisgraaf staat? Zonder zoekdienst, dus zonder verzoek naar
-    overheid.nl: alleen de vaste vormen (`_kandidaten`) tegen de namen in de graaf. Voor de keuze van de connectors van een
-    beurt (`agent/bronkeuze.py`); of de regeling echt bestaat, zoekt `genoemd` daarna uit."""
+def regelingen_in_graaf(vraag: str, graph: Any) -> bool | None:
+    """Staan de regelingen die de vraag noemt in de kennisgraaf? True als de vraag regelingen noemt en de graaf ze allemaal
+    bij naam kent, False als er één bij is die hij niet kent, None als de vraag geen regeling in een vaste vorm noemt.
+    Zonder zoekdienst, dus zonder verzoek naar overheid.nl: alleen de vaste vormen (`_kandidaten`) tegen de namen in de
+    graaf. Zonder namenlijst (een storing) kent de graaf niets, dus nooit True."""
     kandidaten = _kandidaten(vraag or "")
     if not kandidaten:
-        return False
+        return None
     graafnamen = _graafnamen(graph)
-    return any(k[0].casefold() not in graafnamen and k[1].casefold() not in graafnamen for k in kandidaten)
+    return all(k[0].casefold() in graafnamen or k[1].casefold() in graafnamen for k in kandidaten)
 
 
 def _zoek(bron: Any, titel: str, peil: str) -> tuple[list[Any], list[Any]]:

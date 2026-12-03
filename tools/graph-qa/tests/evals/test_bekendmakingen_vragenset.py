@@ -151,6 +151,11 @@ def test_de_tool_levert_wat_de_set_verwacht(v: dict):
         assert all(r["datum"] <= e["datum_tot"] for r in rijen)
     if "totaal_min" in e:
         assert d["totaal"] >= e["totaal_min"], d["totaal"]
+    _toets_gelezen_stuk(d, rijen, e)
+
+
+def _toets_gelezen_stuk(d: dict, rijen: list[dict], e: dict) -> None:
+    """Wat de set verwacht van een gelezen publicatie: het stuk, zijn tekst en zijn onderdelen."""
     for sleutel, waarde in e.get("stuk", {}).items():
         assert d["stuk"].get(sleutel) == waarde or (isinstance(waarde, str) and waarde.lower() in str(
             d["stuk"].get(sleutel, "")).lower()), (sleutel, d["stuk"].get(sleutel))

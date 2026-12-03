@@ -112,13 +112,14 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(regel, ensure_ascii=False, default=str)
 
 
+
 def _dict_config(settings: Any) -> dict[str, Any]:
     is_json = getattr(settings, "log_format", "json").lower() != "text"
     level = getattr(settings, "log_level", "info").upper()
     formatter = (
         {"()": f"{__name__}.JsonFormatter"}
         if is_json
-        else {"format": "%(asctime)s %(levelname)-7s %(name)s | %(message)s"}
+        else {"()": "bronmodel.logvorm.TekstFormatter"}
     )
     return {
         "version": 1,

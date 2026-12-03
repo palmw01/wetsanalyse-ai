@@ -30,12 +30,11 @@ COPY tools/graph-qa/api/ api/
 
 # Nu het project zelf, als gewone (niet-editable) installatie in de venv: `eval/run_eval.py` importeert `agent` uit de
 # venv, net als voorheen met `pip install .`.
-RUN uv sync --frozen --no-build --extra otel --extra nlp --no-editable
-
 # Het Nederlandse md-model van spaCy staat niet op PyPI en niet in uv.lock: taalmodel.txt noemt URL en hash.
 # `tests/runs/test_deploy_drift.py` bewaakt dat de image en de poort dit bestand gebruiken.
-# Ná de laatste sync: `uv sync` haalt weg wat niet in de lock staat.
-RUN uv pip install --python /app/.venv/bin/python --no-deps --no-build --require-hashes -r taalmodel.txt
+# Ná de laatste sync, in dezelfde laag: `uv sync` haalt weg wat niet in de lock staat.
+RUN uv sync --frozen --no-build --extra otel --extra nlp --no-editable \
+ && uv pip install --python /app/.venv/bin/python --no-deps --no-build --require-hashes -r taalmodel.txt
 
 # ── Runtime ───────────────────────────────────────────────────────────────────
 FROM python:3.14-slim AS runtime

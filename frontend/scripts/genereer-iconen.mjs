@@ -14,9 +14,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { zonderCommentaar } from "./svgCommentaar.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const bron = readFileSync(join(root, "merk/lex-merk.svg"), "utf8").replace(/<!--[\s\S]*?-->\s*/g, "");
+const bron = zonderCommentaar(readFileSync(join(root, "merk/lex-merk.svg"), "utf8"));
 
 /** Het vlak tot de rand, zonder afgeronde hoeken: voor apple-icon en maskable. */
 const totDeRand = (svg) => svg.replace(/ rx="[^"]*"/, "");

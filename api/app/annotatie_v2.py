@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import uuid
 from typing import Literal
 
@@ -30,6 +31,8 @@ from .bron_resolver import bwb_van, haal_bronrijen, snapshot_uit
 from .bron_resolver import resolve_bron as _resolve_bron
 from .routers.auth import actieve_userid
 from .graaf_projectie_v2 import verklaringen
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/annotatie", tags=["annotatie-bronnodes"],
                    dependencies=[Depends(require_client)])
@@ -110,6 +113,19 @@ async def get_samenhang_antwoord(bron_iri: list[str] = Query(default=[]), werkge
         raise HTTPException(503, "De brongraaf is tijdelijk niet beschikbaar.") from exc
 
 
+# De redenen in `fouten` van `/samenhang/meer` zijn vaste zinnen: de tekst van een exceptie gaat niet naar de client
+# (CodeQL py/stack-trace-exposure), maar naar de log. De werkplek leest per fout alleen de bron-IRI.
+NIET_IN_BRONSTAND = "Bronnode bestaat niet in deze bronstand."
+ONGELDIGE_BRON = "Geen bronnode te bepalen: de bron-IRI is ongeldig of dubbelzinnig."
+NIET_OP_TE_BOUWEN = "De samenhang van dit doel is niet op te bouwen."
+
+
+def _fout_meer(iri: str, reden: str, exc: Exception) -> dict:
+    # Alleen de soort: de tekst van de fout kan de invoer dragen, en de werkplek vraagt het doel los opnieuw op.
+    log.info("samenhang/meer: doel overgeslagen", extra={"reden": reden, "fout_soort": type(exc).__name__})
+    return {"bron_iri": iri, "reden": reden}
+
+
 @router.get("/samenhang/meer")
 async def get_samenhang_meer(bron_iri: list[str] = Query(default=[]), actor: str = Depends(actieve_userid)):
     """De samenhang van meerdere doelen in één verzoek – de delen van een overzicht. Per regeling wordt
@@ -127,7 +143,7 @@ async def get_samenhang_meer(bron_iri: list[str] = Query(default=[]), actor: str
         try:
             per_bwb.setdefault(bwb_van({"bron_iri": iri}), []).append(iri)
         except BronFout as exc:
-            fouten.append({"bron_iri": iri, "reden": str(exc)})
+            fouten.append(_fout_meer(iri, ONGELDIGE_BRON, exc))
     resultaten: dict[str, dict] = {}
     for bwb, iris in per_bwb.items():
         try:
@@ -139,9 +155,11 @@ async def get_samenhang_meer(bron_iri: list[str] = Query(default=[]), actor: str
                 resultaten[iri] = await samenhang_mod.samenhang(snapshot_uit(rijen, bwb, {"bron_iri": iri}))
             except KeyError:
                 # `bouw_snapshot` kent de bronnode niet in deze bronboom (verouderd of verzonnen doel).
-                fouten.append({"bron_iri": iri, "reden": "Bronnode bestaat niet in deze bronstand."})
-            except (BronFout, HTTPException) as exc:
-                fouten.append({"bron_iri": iri, "reden": str(getattr(exc, "detail", exc))})
+                fouten.append({"bron_iri": iri, "reden": NIET_IN_BRONSTAND})
+            except BronFout as exc:
+                fouten.append(_fout_meer(iri, ONGELDIGE_BRON, exc))
+            except HTTPException as exc:
+                fouten.append(_fout_meer(iri, NIET_OP_TE_BOUWEN, exc))
     # In de volgorde van het verzoek: het eerste doel is dat van het paneel.
     return {"resultaten": [resultaten[i] for i in doelen if i in resultaten], "fouten": fouten}
 

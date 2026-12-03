@@ -47,12 +47,11 @@ RUN echo "OS-patches van $OS_PATCHDAG" \
 # De standalone-runtime draait `node server.js` en gebruikt npm nergens. Verwijder npm
 # (incl. npx-shims) volledig uit de image: de door npm gebundelde deps (tar, undici, …)
 # blijven anders CVE-alerts opleveren in de Trivy-scan zonder ooit te draaien.
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
-
 # Non-root + read-only-fs-proof: lid van groep 0 i.p.v. een eigen gid. De bestanden zijn
 # groep-root-eigendom met groep=gebruiker-rechten, zodat de container ook onder een willekeurige UID
 # (lid van groep 0) de code kan lezen/uitvoeren. USER 10002.
-RUN useradd --no-create-home --uid 10002 --gid 0 nodeapp
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
+ && useradd --no-create-home --uid 10002 --gid 0 nodeapp
 
 # Standalone-server + statische assets. .next/static en public worden niet door de
 # standalone-tracer meegekopieerd, dus expliciet plaatsen. Groep-root-eigendom + g=u.

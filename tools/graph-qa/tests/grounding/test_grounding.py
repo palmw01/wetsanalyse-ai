@@ -442,3 +442,66 @@ def test_herstel_maakt_geen_citaat_over_twee_toolresultaten():
     _, hersteld = herstel_citaten('Artikel 9: "Gehouden de belasting te betalen binnen de termijn."', _twee_leden())
     assert hersteld == [("Gehouden de belasting te betalen binnen de termijn.",
                          "gehouden de belasting te betalen binnen de termijn")]
+
+
+# ── leden in gewone taal (eval D01, acceptatie 3 dec 2026) ───────────────────────────────────────
+
+ART25 = "urn:bwb:BWBR0004770:artikel:25"
+
+
+def _artikel25(leden: int = 21) -> list[Source]:
+    return [Source(label="Artikel 25", uri=ART25, bwb_id="BWBR0004770"),
+            *(Source(label=f"Artikel 25, lid {n}", uri=f"{ART25}:lid:{n}", bwb_id="BWBR0004770")
+              for n in range(1, leden + 1))]
+
+
+D01_ANTWOORD = ('**Wat de wet zegt** (artikel 25 Invorderingswet 1990):\n\nLid 1 vormt de algemene grondslag: "De ontvanger '
+                'kan onder door hem te stellen voorwaarden aan een belastingschuldige voor een bepaalde tijd bij beschikking '
+                'uitstel van betaling verlenen." Een termijn komt in artikel 25 wél voor: lid 4 noemt "uitstel van betaling '
+                'voor de duur van 12 maanden" bij herinvesteringsreserves (artikel 3.64 Wet IB 2001).')
+
+
+def test_curate_houdt_de_leden_die_het_antwoord_in_gewone_taal_noemt():
+    """D01: het antwoord noemde lid 1 en lid 4, zonder jci en zonder BWB-id, en de lijst hield alle 21 leden."""
+    doc = Source(label="Testnotitie, p. 2", uri="doc:abc:p2", brontype="document")
+    kept = [s.uri for s in curate_sources([*_artikel25(), doc], D01_ANTWOORD + " (doc:abc:p2)")]
+    assert kept == [ART25, f"{ART25}:lid:1", f"{ART25}:lid:4", "doc:abc:p2"]
+    # Met een BWB-id in de tekst hetzelfde.
+    assert [s.uri for s in curate_sources(_artikel25(), D01_ANTWOORD + " (BWBR0004770)")] == [
+        ART25, f"{ART25}:lid:1", f"{ART25}:lid:4"]
+
+
+@pytest.mark.parametrize("antwoord,leden", [
+    ("Artikel 25, eerste lid, geeft de bevoegdheid.", ["1"]),
+    ("Het vierde lid van artikel 25 noemt twaalf maanden.", ["4"]),
+    ("Volgens artikel 25 lid 2 kan het uitstel worden beëindigd.", ["2"]),
+    ("Het tweede lid en lid 3 zeggen meer.", ["2", "3"]),
+])
+def test_curate_leest_elke_vorm_van_een_lid(antwoord, leden):
+    assert [s.uri for s in curate_sources(_artikel25(), antwoord)] == [ART25, *(f"{ART25}:lid:{n}" for n in leden)]
+
+
+@pytest.mark.parametrize("antwoord", [
+    "Artikel 25 regelt het uitstel van betaling.",                             # geen lid genoemd
+    'Artikel 25 regelt het uitstel. Het zegt "op grond van artikel 3.64, derde lid, van de Wet" verder niets.',  # in citaat
+    "De leden 3 tot en met 21 bevatten bijzondere regelingen.",                # een reeks is geen vindplaats
+    "Zie artikel 3.64, derde lid, van de Wet inkomstenbelasting 2001.",        # een lid van een ander artikel
+])
+def test_curate_snoeit_niet_zonder_eigen_lid(antwoord):
+    assert curate_sources(_artikel25(), antwoord) == _artikel25()
+
+
+def test_curate_een_los_lid_alleen_bij_een_enkel_artikel():
+    """Twee gelezen artikelen: "lid 1" kan van beide zijn, dus dat snoeit niets; "artikel 26, lid 2" wel, alleen in 26."""
+    art26 = [Source(label=f"Artikel 26, lid {n}", uri=f"urn:bwb:BWBR0004770:artikel:26:lid:{n}") for n in (1, 2)]
+    bronnen = [*_artikel25(3), *art26]
+    assert curate_sources(bronnen, "Lid 1 geeft de bevoegdheid.") == bronnen
+    kept = [s.uri for s in curate_sources(bronnen, "Artikel 26, lid 2 regelt de rente.")]
+    assert kept == [s.uri for s in _artikel25(3)] + ["urn:bwb:BWBR0004770:artikel:26:lid:2"]
+
+
+def test_curate_een_lid_van_een_artikel_dat_twee_regelingen_hebben_snoeit_niet():
+    """Artikel 25 van twee gelezen regelingen: niet te zeggen welk "artikel 25, lid 1" bedoeld is."""
+    awr = [Source(label=f"AWR 25 lid {n}", uri=f"urn:bwb:BWBR0002320:artikel:25:lid:{n}") for n in (1, 2)]
+    bronnen = [*_artikel25(3), *awr]
+    assert curate_sources(bronnen, "Artikel 25, lid 1 geeft de bevoegdheid.") == bronnen

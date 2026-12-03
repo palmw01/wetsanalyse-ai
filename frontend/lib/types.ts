@@ -576,6 +576,9 @@ export interface AgentGrounding {
   /** Artikelen die het antwoord in gewone taal noemt en die in het opgehaalde terug te vinden zijn: nagelopen, maar
    *  geen vindplaats om hard te toetsen (graph-qa `GroundingReport.vermeld`). */
   vermeld?: string[];
+  /** De hele tekst van het antwoord komt uit de code (een lijstcommando, een lijst uit de lijstroute van een bron): er
+   *  staat niets van het model, dus "niets te controleren" is geen melding waard (graph-qa `antwoord_uit_code`). */
+  door?: "code";
 }
 
 /** Artikeltekst uit de graaf (weergave == annotatie-corpus). */
