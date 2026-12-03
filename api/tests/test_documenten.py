@@ -976,18 +976,18 @@ async def test_koppelen_neemt_eerst_het_slot_van_de_eigenaar(client, monkeypatch
     await _gesprek("g1", "gebruiker-b")
     memo = await klaar(client)
     volgorde: list[str] = []
-    echt_slot, echt_eigen = store._slot_eigenaar, store._eigen
+    echt_slot, echt_leesbaar = store._slot_eigenaar, store._leesbaar
 
     async def slot(conn, eigenaar):
         volgorde.append(f"slot:{eigenaar}")
         await echt_slot(conn, eigenaar)
 
-    async def eigen(conn, document_id, eigenaar, *, slot=False):
+    async def leesbaar(conn, document_id, gebruiker, *, slot=False):
         volgorde.append("document")
-        return await echt_eigen(conn, document_id, eigenaar, slot=slot)
+        return await echt_leesbaar(conn, document_id, gebruiker, slot=slot)
 
     monkeypatch.setattr(store, "_slot_eigenaar", slot)
-    monkeypatch.setattr(store, "_eigen", eigen)
+    monkeypatch.setattr(store, "_leesbaar", leesbaar)
     r = await client.put(f"/v1/documenten/{memo['id']}/gesprekken/g1", headers=B)
     assert r.status_code == 200
     assert volgorde[0] == "slot:gebruiker-b" and "document" in volgorde[1:]

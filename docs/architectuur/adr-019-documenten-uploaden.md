@@ -140,7 +140,7 @@ Eén domein `documenten` met een veld `scope`:
 | scope | wie uploadt | wie leest | spoor |
 |---|---|---|---|
 | `gebruiker` | de gebruiker | alleen de gebruiker | dit ADR |
-| `werkgebied` | een gebruiker met toegang tot het werkgebied | iedereen in dat werkgebied | dit ADR, fase 5 (K3) |
+| `werkgebied` | wie het uploadde deelt het in een werkgebied | iedere gebruiker: een werkgebied heeft geen ledenlijst (F5, 3 dec 2026) | dit ADR, fase 5, 5e (K3) |
 | `platform` | de beheerder | iedereen | spoor E (kennisbank) |
 
 Spoor E bouwt daarmee niet zijn eigen pijplijn, maar zet de scope `platform` aan. Zijn besluiten D1–D8 blijven gelden.
@@ -664,6 +664,32 @@ geen OCR.
   (nu `BEELD_UITLEG`: hij bekijkt een afbeelding als beeld als de vraag erover gaat). Een afgelezen bedrag staat in het
   signaal in de genormaliseerde vorm van de controle ("250000 euro"); gelaten.
 
+**Fase 5, 5e – delen in een werkgebied (3 dec 2026).** Het plan staat in
+[`plan-documenten-fase5.md`](plan-documenten-fase5.md) §5e. Besluiten van de gebruiker: **F5** – een gedeeld document is
+leesbaar voor iedere gebruiker, zoals de rest van het werkgebied, met bij het delen de melding "iedere gebruiker van Lex
+kan dit document lezen"; **F3** – een gedeeld document is citeerbaar in het werkgebiedrapport, als eigen bijlage
+*Eigen documenten*, nooit tussen de wettekst.
+
+- **api** (`documenten_store`): de kolom `documenten.werkgebied_id` naast `scope`; `PUT`/`DELETE
+  /v1/documenten/{id}/werkgebied` en `?werkgebied_id=` bij het uploaden. Lezen (metadata, pagina's, beeld, origineel,
+  zoeken op id) mag iedere gebruiker; delen, privé maken en verwijderen alleen wie uploadde (403 voor een ander) of de
+  beheerder. Koppelen en ontkoppelen aan een eigen gesprek mag iedereen die het leest. Een document hoort bij één
+  werkgebied. Privé maken haalt het uit de gesprekken van anderen; een gewist werkgebied maakt het weer privé. De audit
+  noemt het werkgebied. De bewaartermijn schuift op bij gebruik door wie dan ook, en verwijderen schoont ook elk gesprek
+  in het werkgebied op (D8.2), van iedereen. De beheerder ziet het werkgebied als metadata.
+- **graph-qa**: de bijlagen van een beurt zijn ook de documenten die in het werkgebied van het gesprek gedeeld zijn
+  (`met_werkgebied=true`; de api leidt het werkgebied af uit het gesprek), met dezelfde drie tools. `dispatch` weigert een
+  id buiten de bijlagen, de api een privédocument van een ander. De context noemt een gedeeld document "gedeeld in het
+  werkgebied"; zonder gedeeld document is het verzoek byte-gelijk.
+- **frontend**: de tab *Documenten* bij het werkgebied (de gedeelde documenten, delen met de paperclip, *Maak privé* en
+  verwijderen alleen bij een eigen document), en in een gesprek in een werkgebied bij elke upload de keuze privé of het
+  werkgebied, met de melding "iedere gebruiker van Lex kan dit document lezen". Een gedeelde bijlage draagt het label
+  *gedeeld*.
+- **het rapport** (ADR-009, F3): de bijlage *Eigen documenten*, achter de vaste bijlagen en alleen met de proefvlag. Per
+  gedeeld document de bestandsnaam, de `sha256`, de uploaddatum en wie het deelde; per citaat de vindplaats
+  `doc:<id>:p<n>` en de tekst. Een citaat komt uit een antwoord van Lex in een gesprek in het werkgebied en staat er
+  alleen als het letterlijk op die pagina staat. Nooit tussen de wettekst; na verwijderen de grafsteen.
+
 ## Waarom niet anders
 
 - **Het PDF-block met API-citations als hoofdpad.** Het is de eenvoudigste bouw, maar wij weten dan niet welke tekst het
@@ -700,7 +726,7 @@ Besloten door de gebruiker op 1 dec 2026: bij elke keuze het voorstel.
 |---|---|---|
 | K1 | Mag Lex vóór het ADR-007-besluit documenten verwerken op acceptatie, met alleen testdocumenten zonder persoonsgegevens? | ja, achter de proefvlag, met de melding uit D8 |
 | K2 | Bevestig D2: eigen extractie als bron, en geen document-block of Files API | ja |
-| K3 | Scope: alleen privé (per gebruiker, koppelen per gesprek), of ook delen in een werkgebied? En wordt een gedeeld document dan citeerbaar in het rapport (ADR-009)? | eerst privé; delen in een werkgebied in fase 5, met een eigen besluit over het rapport |
+| K3 | Scope: alleen privé (per gebruiker, koppelen per gesprek), of ook delen in een werkgebied? En wordt een gedeeld document dan citeerbaar in het rapport (ADR-009)? | eerst privé; delen in een werkgebied in fase 5, met een eigen besluit over het rapport  Besloten 3 dec 2026 (plan fase 5, F3 en F5): iedere gebruiker leest een gedeeld document; citeerbaar als bijlage *Eigen documenten* in het rapport |
 | K4 | Limieten: 20 MB, 300 pagina's, 10 per gesprek, 50 documenten of 500 MB per gebruiker | zoals voorgesteld, instelbaar door de beheerder |
 | K5 | Het origineel in Postgres (bytea) of in Azure Blob Storage | Postgres tot de kennisbank (spoor E) of het gebruik groeit |
 | K6 | Virusscan: ClamAV als interne container app, of Defender for Storage (vraagt Blob) | ClamAV, *fail-closed*, verplicht vóór productie |

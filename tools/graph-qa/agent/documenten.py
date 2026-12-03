@@ -52,6 +52,7 @@ def bijlagen_van(antwoord: dict[str, Any]) -> list[dict[str, Any]]:
         return []
     return [{**{k: d.get(k) for k in ("id", "titel", "bestandsnaam", "paginas", "tokens_geschat", "status")},
              **({"eenheid": d["eenheid"]} if d.get("eenheid") == "blok" else {}),
+             **({"gedeeld": True} if d.get("scope") == GEDEELD else {}),
              **({"beelden": d["beelden"]} if beeld_regel(d.get("beelden")) else {})}
             for d in (antwoord.get("documenten") or [])[:MAX_BIJLAGEN] if isinstance(d, dict) and d.get("id")]
 
@@ -61,6 +62,11 @@ def bijlagen_van(antwoord: dict[str, Any]) -> list[dict[str, Any]]:
 #: `document_als_wettekst`, een ronde extra).
 AFRONDEN_DOCUMENT = ("\n\nEEN EIGEN DOCUMENT IS GEEN BRON NAAST DE WET: de regel hierboven geldt niet voor de documenten van de "
                      "gebruiker. Gaat de vraag alleen over een eigen document, antwoord dan in tekst, zonder sjabloon.")
+
+#: De scope van een document dat in een werkgebied gedeeld is (api `documenten_store.GEDEELD`, plan fase 5, 5e).
+GEDEELD = "werkgebied"
+#: Hoe een gedeeld document in de context en in `lijst_documenten` heet: een collega deelde het in het werkgebied.
+GEDEELD_TEKST = "gedeeld in het werkgebied"
 
 #: Hoe lang de naam van een document in de context hoogstens is.
 MAX_NAAM = 120
@@ -104,7 +110,8 @@ def beurtcontext_blok(bijlagen: list[dict[str, Any]] | None) -> str:
         omvang = f"{tokens:,}".replace(",", ".")
         beeld = beeld_regel(d.get("beelden"))
         soort = soort_bestand(d.get("bestandsnaam"))
-        regels.append(f"- {naam} (doc:{d.get('id')}): {soort + ', ' if soort else ''}{d.get('paginas')} {eenheden}, "
+        gedeeld = f"{GEDEELD_TEKST}, " if d.get("gedeeld") else ""
+        regels.append(f"- {naam} (doc:{d.get('id')}): {gedeeld}{soort + ', ' if soort else ''}{d.get('paginas')} {eenheden}, "
                       f"±{omvang} tokens"
                       f"{'; ' + beeld if beeld else ''}; {aanpak}")
     regels.append("Lees alleen het document dat de vraag raakt, één tegelijk.")

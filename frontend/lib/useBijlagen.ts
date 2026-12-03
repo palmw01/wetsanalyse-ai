@@ -119,9 +119,9 @@ export function useBijlagen(gesprekId: string | undefined) {
     return () => { levend = false; window.clearTimeout(id); };
   }, [lopend, tik]);
 
-  const upload = useCallback(async (b: Bijlage, bestand: File) => {
+  const upload = useCallback(async (b: Bijlage, bestand: File, werkgebiedId?: string) => {
     try {
-      const doc = await uploadDocument(bestand);
+      const doc = await uploadDocument(bestand, werkgebiedId);
       const gid = gesprekRef.current;
       const al = doc.gesprekken.includes(gid ?? "");
       setBijlagen((nu) => {
@@ -137,8 +137,9 @@ export function useBijlagen(gesprekId: string | undefined) {
     }
   }, [koppel, werkBij]);
 
-  /** Voeg bestanden toe: de toets vooraf (type, grootte, het aantal per gesprek), dan uploaden. */
-  const voegToe = useCallback((bestanden: readonly File[]) => {
+  /** Voeg bestanden toe: de toets vooraf (type, grootte, het aantal per gesprek), dan uploaden. Met `werkgebiedId`
+   *  worden ze meteen in dat werkgebied gedeeld (ADR-019, plan fase 5, 5e). */
+  const voegToe = useCallback((bestanden: readonly File[], werkgebiedId?: string) => {
     if (!stand.aan) return;
     const max = stand.beleid?.max_per_gesprek;
     let telt = bijlagen.filter((b) => b.fase !== "fout" && b.fase !== "geweigerd").length;
@@ -154,7 +155,7 @@ export function useBijlagen(gesprekId: string | undefined) {
       nieuw.push({ b, f });
     }
     setBijlagen((nu) => [...nu, ...nieuw.map((n) => n.b)]);
-    for (const { b, f } of nieuw) if (b.fase === "uploaden") void upload(b, f);
+    for (const { b, f } of nieuw) if (b.fase === "uploaden") void upload(b, f, werkgebiedId);
   }, [stand, bijlagen, upload]);
 
   /** Uit het gesprek: de chip weg en, als hij gekoppeld was, losmaken. Het document blijft in *Mijn documenten*. */

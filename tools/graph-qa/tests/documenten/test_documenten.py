@@ -138,6 +138,8 @@ def test_de_adapter_leest_als_de_gebruiker_van_de_beurt() -> None:
     assert len(gezien) == 3
     assert all(r.headers["X-User-Id"] == "u1" and r.headers["Authorization"] == "Bearer geheim" for r in gezien)
     assert gezien[0].url.params["gesprek_id"] == "g1"
+    # Ook de documenten die in het werkgebied van het gesprek gedeeld zijn (5e); het werkgebied leidt de api af.
+    assert gezien[0].url.params["met_werkgebied"] == "true" and "werkgebied_id" not in gezien[0].url.params
     assert gezien[1].url.params["van"] == "1" and gezien[1].url.params["tot"] == "1"
     assert gezien[2].url.params.get_list("document") == [DOC]
 
@@ -245,6 +247,27 @@ def test_een_vreemd_document_id_wordt_geweigerd_en_gaat_niet_naar_de_api() -> No
         assert uit["status"] == "error" and uit["reden"] == "document_niet_in_gesprek"
         assert "geheim" not in json.dumps(uit)
     assert [v for v, _ in port.verzoeken] == ["bijlagen"] * 3
+
+
+def test_een_gedeeld_document_uit_het_werkgebied_leest_lex_als_een_bijlage() -> None:
+    """ADR-019 fase 5, 5e: de bijlagen van een beurt zijn ook de documenten die in het werkgebied van het gesprek gedeeld
+    zijn. Lex leest ze met dezelfde tools; de context en `lijst_documenten` zeggen dat het gedeeld is. Een document dat
+    niet bij het gesprek of het werkgebied hoort, blijft geweigerd."""
+    from agent.documenten import GEDEELD_TEKST, beurtcontext_blok, bijlagen_van
+
+    gedeeld = {**BIJLAGE, "scope": "werkgebied", "werkgebied_id": "wg1"}
+    port = FakeDocumenten(bijlagen=(gedeeld,))
+    blok = beurtcontext_blok(bijlagen_van(port.bijlagen()))
+    assert f'(doc:{DOC}): {GEDEELD_TEKST}, PDF, 2 pagina' in blok
+    # Een privédocument: de regel is byte-gelijk aan die van vóór 5e.
+    assert beurtcontext_blok(bijlagen_van({"status": "ok", "documenten": [{**BIJLAGE, "scope": "gebruiker"}]})) == \
+        beurtcontext_blok([BIJLAGE])
+    lijst = json.loads(dt.dispatch_document(dt.LIJST, {}, port))
+    assert lijst["resultaten"][0]["gedeeld_in_werkgebied"] is True
+    assert "gedeeld_in_werkgebied" not in json.loads(dt.dispatch_document(dt.LIJST, {}, FakeDocumenten()))["resultaten"][0]
+    assert _lees(port)["status"] == "ok"
+    uit = json.loads(dt.dispatch_document(dt.LEZEN, {"document": VREEMD}, port))
+    assert uit["reden"] == "document_niet_in_gesprek"
 
 
 def test_zoek_in_document_neemt_alleen_treffers_uit_de_bijlagen() -> None:

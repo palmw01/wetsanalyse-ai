@@ -18,6 +18,7 @@ import { exporteerWerkgebied, haalBronselectie, haalThemaVoorstel } from "@/lib/
 import { dossierAlsMarkdown } from "@/lib/artefactMarkdown";
 import { bewerkToets, isGewijzigd } from "@/lib/bewerken";
 import { themaGroepen } from "@/lib/tooiThemas";
+import { documentStand } from "@/lib/useBijlagen";
 import type { ThemaVoorstel, Werkgebied, WerkgebiedStatus } from "@/lib/types";
 import { VERWIJDER_UITLEG, verwijderLabel } from "@/lib/verwijderen";
 import { DOSSIER_VELDEN, STATUS_LABEL, WERKGEBIED_EXPORT_FORMATEN, datumNl, type DossierVeld } from "@/lib/werkgebied";
@@ -29,6 +30,14 @@ import { ARTEFACT_SOORTEN, PROJECT_TABS, artefactPad, projectPad, type ProjectTa
 export function ProjectKop({ tab }: { tab: ProjectTab }) {
   const { wg, verwijder, stand } = useWerkgebied();
   const [fout, setFout] = useState<string | null>(null);
+  // De tab Documenten alleen met de proefvlag (ADR-019, 5e); de stand is één keer per venster.
+  const [documenten, setDocumenten] = useState(tab === "documenten");
+  useEffect(() => {
+    let levend = true;
+    void documentStand().then((s) => { if (levend) setDocumenten(s.aan); });
+    return () => { levend = false; };
+  }, []);
+  const tabs = PROJECT_TABS.filter((t) => t.key !== "documenten" || documenten);
   const tellers: Partial<Record<ProjectTab, number>> = {
     gesprekken: stand.gesprekken?.length, bronnen: wg.bronnen.length, artefacten: ARTEFACT_SOORTEN.length,
   };
@@ -71,7 +80,7 @@ export function ProjectKop({ tab }: { tab: ProjectTab }) {
       />
       {fout && <Melding type="fout" className="mb-4">{fout}</Melding>}
       <TabLinks label="Werkgebied" actief={tab}
-        tabs={PROJECT_TABS.map((t) => ({ key: t.key, label: t.label, href: projectPad(wg.id, t.key), telling: tellers[t.key] }))} />
+        tabs={tabs.map((t) => ({ key: t.key, label: t.label, href: projectPad(wg.id, t.key), telling: tellers[t.key] }))} />
     </>
   );
 }

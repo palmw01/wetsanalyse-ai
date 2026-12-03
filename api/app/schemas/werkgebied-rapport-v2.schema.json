@@ -670,6 +670,31 @@
       "title": "Document",
       "type": "object"
     },
+    "DocumentCitaat": {
+      "additionalProperties": false,
+      "description": "Een citaat uit een gedeeld eigen document, letterlijk van de pagina of het blok (`documenten_store.citaten_in`).",
+      "properties": {
+        "vindplaats": {
+          "title": "Vindplaats",
+          "type": "string"
+        },
+        "plek": {
+          "title": "Plek",
+          "type": "string"
+        },
+        "tekst": {
+          "title": "Tekst",
+          "type": "string"
+        }
+      },
+      "required": [
+        "vindplaats",
+        "plek",
+        "tekst"
+      ],
+      "title": "DocumentCitaat",
+      "type": "object"
+    },
     "Dossier": {
       "additionalProperties": false,
       "properties": {
@@ -759,6 +784,59 @@
         "vindplaats"
       ],
       "title": "Fragment",
+      "type": "object"
+    },
+    "GedeeldDocument": {
+      "additionalProperties": false,
+      "description": "Een eigen document dat in het werkgebied gedeeld is (ADR-019, plan fase 5, besluit F3): nooit wettekst, daarom\neen eigen bijlage. Na verwijderen de grafsteen: `verwijderd_op` en geen citaten.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "titel": {
+          "title": "Titel",
+          "type": "string"
+        },
+        "bestandsnaam": {
+          "title": "Bestandsnaam",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "geupload_op": {
+          "title": "Geupload Op",
+          "type": "string"
+        },
+        "gedeeld_door": {
+          "title": "Gedeeld Door",
+          "type": "string"
+        },
+        "verwijderd_op": {
+          "default": "",
+          "title": "Verwijderd Op",
+          "type": "string"
+        },
+        "citaten": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/DocumentCitaat"
+          },
+          "title": "Citaten",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "titel",
+        "bestandsnaam",
+        "sha256",
+        "geupload_op",
+        "gedeeld_door"
+      ],
+      "title": "GedeeldDocument",
       "type": "object"
     },
     "Handeling": {
@@ -2529,6 +2607,21 @@
     },
     "verantwoording": {
       "$ref": "#/$defs/Verantwoording"
+    },
+    "eigen_documenten": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/GedeeldDocument"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Eigen Documenten"
     }
   },
   "required": [

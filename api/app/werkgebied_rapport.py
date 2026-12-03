@@ -479,6 +479,26 @@ class OpenPunt(_Deel):
     geadresseerde: str = ""            # bij een gesignaleerd punt: beleid of wetgever (B9)
 
 
+class DocumentCitaat(_Deel):
+    """Een citaat uit een gedeeld eigen document, letterlijk van de pagina of het blok (`documenten_store.citaten_in`)."""
+    vindplaats: str                                  # doc:<id>:p<n> of doc:<id>:b<n>
+    plek: str                                        # "p. 3" of "blok 4"
+    tekst: str
+
+
+class GedeeldDocument(_Deel):
+    """Een eigen document dat in het werkgebied gedeeld is (ADR-019, plan fase 5, besluit F3): nooit wettekst, daarom
+    een eigen bijlage. Na verwijderen de grafsteen: `verwijderd_op` en geen citaten."""
+    id: str
+    titel: str
+    bestandsnaam: str
+    sha256: str
+    geupload_op: str
+    gedeeld_door: str
+    verwijderd_op: str = ""
+    citaten: list[DocumentCitaat] = []
+
+
 class Rapport(_Deel):
     schema_naam: Literal["werkgebied-rapport-v2"] = SCHEMA
     versie: int = VERSIE
@@ -492,6 +512,9 @@ class Rapport(_Deel):
     begrippen: Begrippen
     open_punten: list[OpenPunt] = []
     verantwoording: Verantwoording
+    #: De bijlage *Eigen documenten* (ADR-019, 5e); None als eigen documenten op deze omgeving niet aanstaan: dan staat
+    #: de bijlage er niet.
+    eigen_documenten: list[GedeeldDocument] | None = None
 
 
 def inhoud_hash(r: "Rapport") -> str:
@@ -1356,7 +1379,32 @@ def begrippendiagram_regels(w: Wettekst) -> list[Regel]:
     return uit
 
 
+def eigen_documenten_regels(docs: list[GedeeldDocument]) -> list[Regel]:
+    """Bijlage: de eigen documenten die in het werkgebied gedeeld zijn, met per citaat de vindplaats (besluit F3). Een
+    document is nooit wettekst, dus het staat hier en nergens tussen de wettekst; na verwijderen de grafsteen."""
+    uit: list[Regel] = [("Meta", "Documenten van gebruikers die in dit werkgebied gedeeld zijn, met de passages die Lex er in "
+                                 "een gesprek in dit werkgebied letterlijk uit citeerde. Een eigen document is geen wettekst en "
+                                 "gaat niet boven de wet. De sha256 identificeert het bestand dat is geüpload.")]
+    if not docs:
+        uit.append(("Meta", "Er zijn geen eigen documenten in dit werkgebied gedeeld."))
+    for d in docs:
+        uit.append(("Heading2", d.titel or d.bestandsnaam))
+        uit.append(("Meta", " · ".join(filter(None, [f"Bestand: {d.bestandsnaam}", f"sha256: {d.sha256}",
+                                                     f"geüpload op {datum(d.geupload_op)}" if d.geupload_op else "",
+                                                     f"gedeeld door {d.gedeeld_door}"]))))
+        if d.verwijderd_op:
+            uit.append(("BodyText", f"Bron verwijderd op {datum(d.verwijderd_op)}. De tekst en de citaten zijn niet meer beschikbaar."))
+        elif not d.citaten:
+            uit.append(("Meta", "Lex citeerde in dit werkgebied (nog) niet uit dit document."))
+        for c in d.citaten:
+            uit += [("Citaat", f"“{c.tekst}”"), ("Meta", f"{d.bestandsnaam}, {c.plek} · {c.vindplaats}")]
+    return uit
+
+
 BIJLAGEN = ("Begripskaarten", "Begrippendiagrammen", "Bronnenregister", "Contextbepalingen", "Samenhang", "Niet meegenomen", "Verantwoording")
+#: Achter de vaste bijlagen, alleen als eigen documenten aanstaan (`Rapport.eigen_documenten` niet None): de letters
+#: van de andere bijlagen blijven zo gelijk.
+EIGEN_DOCUMENTEN = "Eigen documenten"
 
 
 def rapport_regels(r: Rapport) -> list[Regel]:
@@ -1372,7 +1420,11 @@ def rapport_regels(r: Rapport) -> list[Regel]:
            (PAGINA, ""), ("Heading4", "Inhoud"), (INHOUD, ""), *samenvatting_regels(r.samenvatting, r.voorblad, r.deelvragen),
            *leeswijzer_regels(), *dossier_regels(r.dossier), *deelvragen_regels(r.deelvragen), *wettekst_regels(r.wettekst),
            *begrippenlijst_regels(r.begrippen), *open_punten_regels(r.open_punten)]
-    for i, naam in enumerate(BIJLAGEN):
+    namen = list(BIJLAGEN)
+    if r.eigen_documenten is not None:
+        bijlagen[EIGEN_DOCUMENTEN] = eigen_documenten_regels(r.eigen_documenten)
+        namen.append(EIGEN_DOCUMENTEN)
+    for i, naam in enumerate(namen):
         letter = chr(ord("A") + i)
         uit += [(PAGINA, ""), ("Heading1", f"Bijlage {letter}. {naam}"), *bijlagen[naam]]
     return uit

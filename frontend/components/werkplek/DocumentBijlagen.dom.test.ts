@@ -135,3 +135,48 @@ describe("het akkoord bij het eerste gebruik (D8)", () => {
     expect(onAkkoord).toHaveBeenCalled();
   });
 });
+
+describe("delen in een werkgebied (ADR-019, plan fase 5, 5e)", () => {
+  it("in een gesprek in een werkgebied wacht elke upload op de keuze privé of het werkgebied", () => {
+    localStorage.setItem("wa_documenten_akkoord", "1");
+    const voegToe = vi.fn();
+    const { result } = renderHook(() => useMetAkkoord(voegToe, "wg1"));
+    expect(result.current.vraagAkkoord).toBe(false);
+    act(() => result.current.kies([pdf()]));
+    expect(voegToe).not.toHaveBeenCalled();
+    act(() => result.current.akkoord(true));
+    expect(voegToe).toHaveBeenCalledWith([expect.any(File)], "wg1");
+    act(() => result.current.kies([pdf()]));
+    act(() => result.current.akkoord(false));
+    expect(voegToe).toHaveBeenLastCalledWith([expect.any(File)], undefined);
+  });
+
+  it("de keuze zegt bij delen dat iedere gebruiker het leest, en geeft de keuze door", () => {
+    const onAkkoord = vi.fn();
+    const { container } = render(h(UploadAkkoord, { aantal: 1, onAkkoord, onAnnuleer: () => {}, vraagAkkoord: false, werkgebied: true }));
+    expect(container.querySelector("[data-delen-melding]")).toBeNull();
+    fireEvent.click(container.querySelector("[data-keuze-werkgebied]")!);
+    expect(container.querySelector("[data-delen-melding]")!.textContent).toBe("Iedere gebruiker van Lex kan dit document lezen.");
+    fireEvent.click(screen.getByText("1 document delen"));
+    expect(onAkkoord).toHaveBeenCalledWith(true);
+    fireEvent.click(container.querySelector("[data-keuze-prive]")!);
+    fireEvent.click(screen.getByText("1 document toevoegen"));
+    expect(onAkkoord).toHaveBeenLastCalledWith(false);
+  });
+
+  it("op de tab van het werkgebied valt er niets te kiezen: het wordt gedeeld, met de melding", () => {
+    const onAkkoord = vi.fn();
+    const { container } = render(h(UploadAkkoord, { aantal: 1, onAkkoord, onAnnuleer: () => {}, werkgebied: "altijd" }));
+    expect(container.querySelector("[data-upload-keuze]")).toBeNull();
+    expect(container.querySelector("[data-delen-melding]")).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByText("1 document delen"));
+    expect(onAkkoord).toHaveBeenCalledWith(true);
+  });
+
+  it("een gedeelde bijlage draagt het label gedeeld", () => {
+    const gedeeld = bijlage({ fase: "klaar", document: { id: "d1", scope: "werkgebied" } as Bijlage["document"] });
+    const { container } = render(h(BijlageChips, { bijlagen: [gedeeld], onVerwijder: () => {} }));
+    expect(container.querySelector("[data-bijlage-gedeeld]")!.textContent).toBe("gedeeld");
+  });
+});

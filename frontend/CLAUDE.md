@@ -865,6 +865,23 @@ antwoord is "uit". Rekenkern in `lib/documenten.ts` (parsers, de toets vooraf, d
   kop vet, per 50 met ‹ ›), springt naar het blok van de bron en markeert de passage op de offsets binnen dat blok.
   De upload stuurt het type van het bestand mee (`uploadType`: een `.md` zonder type wordt `application/octet-stream`),
   en de bestandskiezer neemt `BESTANDSTYPEN`.
+- **Delen in een werkgebied** (plan fase 5, 5e; besluiten F3 en F5 van 3 dec 2026). Een werkgebied heeft geen
+  ledenlijst, dus een gedeeld document leest **iedere gebruiker**; dat zegt `DELEN_MELDING` ("Iedere gebruiker van Lex kan
+  dit document lezen.") overal waar je deelt.
+  - **In een gesprek in een werkgebied** wacht elke upload op een keuze (`useMetAkkoord` met `werkgebiedId`,
+    `UploadAkkoord werkgebied`): *Alleen in dit gesprek (privé)* of *Delen in het werkgebied*, met de melding zodra je
+    delen kiest. Delen stuurt `werkgebied_id` mee met de upload (`uploadDocument(bestand, werkgebiedId)`); de chip draagt
+    dan het label *gedeeld*. Het akkoord bij het eerste gebruik geldt voor beide (`bewaarAkkoord`, `heeftAkkoord`).
+  - **De tab *Documenten*** van het werkgebied (`/werkgebieden/[id]/documenten`, `DocumentenTab`; in `PROJECT_TABS`, maar
+    `ProjectKop` laat hem weg zonder de proefvlag): de gedeelde documenten (`lijstWerkgebiedDocumenten`), wie ze deelde,
+    origineel downloaden, en delen met de paperclip (`UploadAkkoord werkgebied="altijd"`: niets te kiezen, de melding vast).
+    *Maak privé* (`maakDocumentPrive`, een `BevestigKnop`) en verwijderen staan alleen bij een eigen document
+    (`eigenaar` tegen de sessie); de api weigert het een ander toch (403). Grafstenen staan in één regel *Verwijderd*.
+  - `EigenDocument` draagt `scope` en `werkgebied_id` (`isGedeeld`); de BFF-route `app/api/documenten/[id]/werkgebied`
+    (PUT delen, DELETE privé). Lex leest de gedeelde documenten in elk gesprek in het werkgebied (graph-qa); de chips
+    boven het invoerveld tonen alleen wat aan dit gesprek hangt.
+  - Tests: `components/werkgebieden/DocumentenTab.dom.test.ts`, `DocumentBijlagen.dom.test.ts`, `useBijlagen.dom.test.ts`,
+    `lib/documenten.test.ts` en het scenario *Delen in een werkgebied* in `scripts/test-documenten.mjs`.
 - **Mijn documenten** is een tab in het instellingenvenster (`?instellingen=documenten`, `DocumentenPanel`, D9): status,
   grootte, pagina's, de gesprekken als link, laatst gebruikt, de vervaldatum, het origineel downloaden en verwijderen met
   `VerwijderKnop soort="document"` (tweede klik *Definitief verwijderen?*). De beheertab **Documenten**

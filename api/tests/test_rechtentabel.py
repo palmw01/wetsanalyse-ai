@@ -329,6 +329,7 @@ TABEL: dict[str, tuple[str, ...]] = {
     "DELETE /v1/admin/documenten/{document_id}": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
     "DELETE /v1/documenten/{document_id}": ('require_client', 'actieve_userid'),
     "DELETE /v1/documenten/{document_id}/gesprekken/{gesprek_id}": ('require_client', 'actieve_userid'),
+    "DELETE /v1/documenten/{document_id}/werkgebied": ('require_client', 'actieve_userid'),
     "GET /v1/admin/documenten": ('require_admin',),
     "GET /v1/admin/documenten/audit": ('require_admin',),
     "GET /v1/admin/documenten/instellingen": ('require_admin',),
@@ -342,6 +343,7 @@ TABEL: dict[str, tuple[str, ...]] = {
     "POST /v1/documenten": ('require_client', 'actieve_userid'),
     "PUT /v1/admin/documenten/instellingen": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
     "PUT /v1/documenten/{document_id}/gesprekken/{gesprek_id}": ('require_client', 'actieve_userid'),
+    "PUT /v1/documenten/{document_id}/werkgebied": ('require_client', 'actieve_userid'),
 }
 
 

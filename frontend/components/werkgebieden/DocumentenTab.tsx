@@ -1,0 +1,190 @@
+"use client";
+
+// De tab *Documenten* van een werkgebied (ADR-019, plan fase 5, 5e): de eigen documenten die in dit werkgebied gedeeld
+// zijn. Iedere gebruiker van Lex leest ze (besluit F5: een werkgebied heeft geen ledenlijst), en Lex leest ze in elk
+// gesprek in dit werkgebied. Delen kan hier (uploaden met de melding) of in een gesprek in het werkgebied; privé maken en
+// verwijderen alleen wie het uploadde. Zonder de proefvlag `documenten` staat de tab er niet.
+
+import { useSession } from "next-auth/react";
+import { useCallback, useEffect, useState } from "react";
+
+import { BevestigKnop } from "@/components/ui/BevestigKnop";
+import { knopKlasse } from "@/components/ui/Button";
+import { LaadStand } from "@/components/ui/LaadStand";
+import { Leeg } from "@/components/ui/Leeg";
+import { Lijst, LijstRij, StatusLabel } from "@/components/ui/Lijst";
+import { Melding } from "@/components/ui/Melding";
+import { Kaart } from "@/components/ui/Pagina";
+import { VerwijderKnop } from "@/components/ui/VerwijderKnop";
+import { PaperclipKnop, UploadAkkoord, bewaarAkkoord, heeftAkkoord } from "@/components/werkplek/DocumentBijlagen";
+import { ProjectKop } from "@/components/werkgebieden/ProjectKop";
+import { useWerkgebied } from "@/components/werkgebieden/WerkgebiedProject";
+import { aantal } from "@/lib/aantal";
+import { foutTekst, lijstWerkgebiedDocumenten, maakDocumentPrive, uploadDocument, verwijderDocument } from "@/lib/api";
+import { datumKort } from "@/lib/datum";
+import {
+  DELEN_MELDING, FASE_LABEL, UPLOAD_MELDING, documentBestandUrl, faseToon, grootteTekst, loopt, toetsBestand,
+  uploadFoutTekst, type DocumentBeleid, type EigenDocument,
+} from "@/lib/documenten";
+import { PEIL_MS, documentStand } from "@/lib/useBijlagen";
+
+export function DocumentenPagina() {
+  const { wg } = useWerkgebied();
+  return (
+    <div data-documenten-pagina>
+      <ProjectKop tab="documenten" />
+      <DocumentenTab werkgebiedId={wg.id} />
+    </div>
+  );
+}
+
+/** De lijst met de upload. `werkgebiedId` los, zodat de tab ook zonder het project te testen is. */
+export function DocumentenTab({ werkgebiedId }: { werkgebiedId: string }) {
+  const { data: sessie } = useSession();
+  const ik = sessie?.user?.userid ?? undefined;
+  const [docs, setDocs] = useState<EigenDocument[] | null>(null);
+  const [fout, setFout] = useState<string | null>(null);
+  const [melding, setMelding] = useState<string | null>(null);
+  const [wacht, setWacht] = useState<File[] | null>(null);
+  const [beleid, setBeleid] = useState<DocumentBeleid | null>(null);
+
+  const laad = useCallback(async () => {
+    try {
+      setDocs(await lijstWerkgebiedDocumenten(werkgebiedId, true));
+      setFout(null);
+    } catch (e) {
+      setFout(foutTekst(e, "De documenten van dit werkgebied konden niet worden geladen."));
+    }
+  }, [werkgebiedId]);
+
+  useEffect(() => {
+    // Data-load bij mount: setState gebeurt async ná de fetch.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void laad();
+    void documentStand().then((s) => setBeleid(s.beleid));
+  }, [laad]);
+
+  // Peil zolang een document nog verwerkt wordt.
+  const lopend = docs?.some((d) => loopt(d.status)) ?? false;
+  useEffect(() => {
+    if (!lopend) return;
+    const id = window.setTimeout(() => void laad(), PEIL_MS);
+    return () => window.clearTimeout(id);
+  }, [lopend, docs, laad]);
+
+  async function deel(bestanden: File[]) {
+    setWacht(null);
+    setMelding(null);
+    const fouten: string[] = [];
+    for (const f of bestanden) {
+      const reden = toetsBestand(f, beleid);
+      if (reden) { fouten.push(`${f.name}: ${reden}`); continue; }
+      try {
+        await uploadDocument(f, werkgebiedId);
+      } catch (e) {
+        fouten.push(`${f.name}: ${uploadFoutTekst(e as { status?: number; detail?: string })}`);
+      }
+    }
+    await laad();
+    // Na het laden: dat wist een oude fout, en een weigering van nu moet blijven staan.
+    setFout(fouten.length ? fouten.join(" ") : null);
+    if (fouten.length < bestanden.length) setMelding(`Gedeeld in dit werkgebied. ${DELEN_MELDING}`);
+  }
+
+  async function prive(d: EigenDocument) {
+    setMelding(null);
+    try {
+      await maakDocumentPrive(d.id);
+      setMelding(`${d.titel} is weer privé. Het staat nog in Mijn documenten.`);
+      await laad();
+    } catch (e) {
+      setFout(foutTekst(e, "Het document is niet privé gemaakt."));
+    }
+  }
+
+  async function verwijder(d: EigenDocument) {
+    setMelding(null);
+    try {
+      await verwijderDocument(d.id);
+      setMelding(`${d.titel} is verwijderd.`);
+      await laad();
+    } catch (e) {
+      setFout(foutTekst(e, "Het document is niet verwijderd."));
+    }
+  }
+
+  const actief = docs?.filter((d) => d.status !== "verwijderd") ?? [];
+  const weg = docs?.filter((d) => d.status === "verwijderd") ?? [];
+  return (
+    <Kaart titel="Gedeelde documenten" telling={docs ? actief.length : undefined}
+      toelichting={`Eigen documenten die in dit werkgebied gedeeld zijn. Lex leest ze in elk gesprek in dit werkgebied, naast de wet; ze zijn nooit wettekst. ${DELEN_MELDING}`}
+      acties={<span className="inline-flex items-center gap-1 text-sm text-muted">
+        <PaperclipKnop onBestanden={setWacht} /> Document delen
+      </span>}>
+      {wacht && (
+        <UploadAkkoord aantal={wacht.length} vraagAkkoord={!heeftAkkoord()} werkgebied="altijd"
+          onAkkoord={() => { bewaarAkkoord(); void deel(wacht); }} onAnnuleer={() => setWacht(null)} />
+      )}
+      {melding && <Melding type="bevestiging" compact className="mb-3">{melding}</Melding>}
+      {docs === null ? (
+        <LaadStand wat="De documenten" fout={fout} onOpnieuw={() => void laad()} skelet="rijen" />
+      ) : (
+        <>
+          {fout && <Melding type="fout" compact className="mb-3">{fout}</Melding>}
+          {!actief.length ? (
+            <Leeg>Nog geen gedeelde documenten. Deel er een met de paperclip, of in een gesprek in dit werkgebied. {UPLOAD_MELDING}</Leeg>
+          ) : (
+            <Lijst label="Gedeelde documenten">
+              {actief.map((d) => (
+                <DocumentRij key={d.id} d={d} eigen={d.eigenaar === ik}
+                  onPrive={() => prive(d)} onVerwijder={() => verwijder(d)} />
+              ))}
+            </Lijst>
+          )}
+          {weg.length > 0 && (
+            <p className="mt-3 text-xs text-muted" data-documenten-verwijderd>
+              Verwijderd: {weg.map((d) => `${d.titel}${d.verwijderd_op ? ` (${datumKort(d.verwijderd_op)})` : ""}`).join(", ")}.
+            </p>
+          )}
+        </>
+      )}
+    </Kaart>
+  );
+}
+
+function DocumentRij({ d, eigen, onPrive, onVerwijder }: {
+  d: EigenDocument; eigen: boolean; onPrive: () => Promise<void>; onVerwijder: () => Promise<void>;
+}) {
+  const meta = [
+    d.bestandsnaam,
+    grootteTekst(d.grootte),
+    d.paginas ? aantal(d.paginas, d.eenheid === "blok" ? "blok" : "pagina", d.eenheid === "blok" ? "blokken" : "pagina's") : null,
+    `gedeeld door ${eigen ? "jou" : d.eigenaar}`,
+    d.geupload_op ? `geüpload ${datumKort(d.geupload_op)}` : null,
+    d.verloopt_op ? `verloopt ${datumKort(d.verloopt_op)} als niemand het gebruikt` : null,
+  ].filter(Boolean).join(" · ");
+  return (
+    <LijstRij data-gedeeld-document={d.id}
+      titel={<span className="font-medium">{d.titel}</span>}
+      status={<StatusLabel toon={faseToon(d.status)}>{FASE_LABEL[d.status]}</StatusLabel>}
+      meta={<>
+        {meta}
+        {d.status === "geweigerd" && d.weigerreden && <span className="block text-fout">{d.weigerreden}</span>}
+      </>}
+      acties={<>
+        {d.status === "klaar" && (
+          <a href={documentBestandUrl(d.id)} download={d.bestandsnaam || undefined}
+            className="focus-ring text-sm text-lint underline underline-offset-2">Origineel downloaden</a>
+        )}
+        {eigen && (
+          <>
+            <BevestigKnop bevestigTekst="Weer privé?" onBevestig={onPrive} className={knopClass}
+              titel="Alleen jij leest het dan; de gesprekken van anderen verliezen het">Maak privé</BevestigKnop>
+            <VerwijderKnop soort="document" maat="sm" bevestigTekst="Definitief verwijderen?" onBevestig={onVerwijder} />
+          </>
+        )}
+      </>} />
+  );
+}
+
+const knopClass = knopKlasse("secondary", "sm");

@@ -161,8 +161,8 @@ DOCUMENTSTATUS: dict[str, tuple[str, str]] = {
 
 def _documenten(b, state) -> tuple[list[Kenmerk], list[LijstRij], str]:
     """De bijlagen van dit gesprek (ADR-019): dezelfde die de beurtcontext noemt (`State.bijlagen`, uit de api per
-    beurt). Alleen wat Lex in dit gesprek kan lezen; *Mijn documenten* toont alles van de gebruiker."""
-    from .documenten import soort_bestand
+    beurt), dus ook de documenten die in het werkgebied van het gesprek gedeeld zijn (5e). Alleen wat Lex in dit gesprek kan lezen; *Mijn documenten* toont alles van de gebruiker."""
+    from .documenten import GEDEELD_TEKST, soort_bestand
     from .tools.document_tools import beeld_regel
 
     rijen = []
@@ -172,14 +172,15 @@ def _documenten(b, state) -> tuple[list[Kenmerk], list[LijstRij], str]:
         tekst, toon = DOCUMENTSTATUS.get(str(d.get("status") or ""), (str(d.get("status") or "onbekend"), "neutraal"))
         waarden = {"soort": soort_bestand(d.get("bestandsnaam")),
                    "omvang": f"{omvang} {enkel if omvang == 1 else meer}" if omvang else "",
-                   "afbeeldingen": beeld_regel(d.get("beelden"))}
+                   "afbeeldingen": beeld_regel(d.get("beelden")),
+                   "gedeeld": GEDEELD_TEKST if d.get("gedeeld") else ""}
         rijen.append(LijstRij(id=str(d["id"]), titel=str(d.get("titel") or d.get("bestandsnaam") or d["id"]),
                               sub=str(d.get("bestandsnaam") or ""),
                               waarden={k: v for k, v in waarden.items() if v},
                               label=RijLabel(toon=toon, tekst=tekst),
                               doel=RijDoel(soort="document", id=str(d["id"]))))
     kenmerken = [Kenmerk(sleutel="soort", label="Soort"), Kenmerk(sleutel="omvang", label="Omvang"),
-                 Kenmerk(sleutel="afbeeldingen", label="Afbeeldingen")]
+                 Kenmerk(sleutel="afbeeldingen", label="Afbeeldingen"), Kenmerk(sleutel="gedeeld", label="Gedeeld")]
     toelichting = ("Een eigen document is geen wettekst: Lex leest het naast de wet, en de wet gaat voor. "
                    if rijen else "Er hangt geen document aan dit gesprek. Voeg er een toe met de paperclip. ")
     return kenmerken, rijen, toelichting + "Al je documenten staan in *Mijn documenten*."
