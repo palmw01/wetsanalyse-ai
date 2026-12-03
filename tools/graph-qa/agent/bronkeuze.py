@@ -9,11 +9,17 @@ model, en generiek: alles komt uit de `ConnectorBeschrijving`.
   in code koos (`van_route`: een genoemd stuk lezen, een lijstvraag). Dan krijgen alleen die bronnen hun tools.
 - **Wat erbij komt maar niet beperkt**: een filterwaarde die de vraag draagt (`filters_in`: een dossier, een
   vergaderjaar, een waarde uit `MetadataVeld.waarden`), en een regeling die niet bij naam in de graaf staat
-  (`buiten_graaf.noemt_regeling_buiten_graaf`). Zo'n waarde zegt wat er gezocht wordt, niet in welke bron: "Welke
+  (`buiten_graaf.regelingen_in_graaf` is False). Zo'n waarde zegt wat er gezocht wordt, niet in welke bron: "Welke
   publicaties horen bij Kamerdossier 36602?" noemt het Staatsblad, maar het dossier is ook een filter van Kamerstukken
   (B18). Een artikel of een datum telt niet: daar gaat elke vraag aan Lex over.
 - Noemt de vraag geen bron, dan houdt een vervolgvraag de keuze van het gesprek (`State.bronkeuze`); zonder keuze blijft
   alles aan wat aanstaat, zoals voorheen.
+- **Eén uitzondering, voor de bron buiten de graaf** (`zonder`, `buiten_graaf_niet_nodig`): noemt de vraag regelingen en
+  staan die allemaal in de kennisgraaf, en vraagt ze niet naar een andere tekst dan de huidige (een datum, een eerdere
+  versie), dan doet `wetgeving_live` niet mee. Wat die bron dekt, staat dan niet in de vraag: de huidige tekst van een
+  regeling in de graaf komt altijd uit de graaf (eval D01, acceptatie 3 dec 2026: "artikel 25 van de Invorderingswet 1990"
+  liet het model eerst `zoek_regelingen` aanroepen; vragenset W08). Noemt de jurist de bron zelf, of hoort ze bij de keuze
+  van het gesprek, dan blijft ze.
 - Wat zo buiten de beurt valt, krijgt in de bronstand de reden `niet_nodig` ("niet nodig voor deze vraag"), niet "uit":
   de bron staat aan, de jurist neemt hem erbij door hem te noemen. Het event, het promptblok en een statusregel in het
   denkproces zeggen het.
@@ -88,19 +94,47 @@ def van_route(upd: dict[str, Any]) -> set[str]:
 
 
 def kies(stand: dict[str, dict[str, Any]], genoemde: set[str], vorige: list[str] | None,
-         erbij: AbstractSet[str] = frozenset()) -> tuple[dict[str, dict[str, Any]], list[str] | None]:
+         erbij: AbstractSet[str] = frozenset(), zonder: AbstractSet[str] = frozenset(),
+         ) -> tuple[dict[str, dict[str, Any]], list[str] | None]:
     """(de bronstand van deze beurt, de keuze van het gesprek). `genoemde` beperkt, `erbij` komt alleen bij een keuze
     (een filter, een regeling buiten de graaf). De keuze is None als er niets te kiezen valt: dan blijft alles aan wat
-    aanstaat. Een bron die uit stond, gaat hier nooit aan."""
+    aanstaat. `zonder` doet deze beurt niet mee, ook zonder keuze, tenzij de vraag of het gesprek die bron noemt (de bron
+    buiten de graaf bij een vraag over regelingen in de graaf). Een bron die uit stond, gaat hier nooit aan."""
     aan = [n for n, s in stand.items() if s.get("aan")]
+    weg = {n for n in zonder if n in aan and n not in genoemde and n not in (vorige or [])}
     keuze = [n for n in aan if n in genoemde] or [n for n in aan if n in (vorige or [])]
     if not keuze:
-        return stand, (vorige if not genoemde else None)
-    keuze = [n for n in aan if n in keuze or n in erbij]
-    if len(keuze) == len(aan):
-        return stand, keuze
-    return {n: ({**s, "aan": False, "reden": NIET_NODIG} if n in aan and n not in keuze else s)
-            for n, s in stand.items()}, keuze
+        gekozen = vorige if not genoemde else None
+        actief_ = [n for n in aan if n not in weg]
+    else:
+        gekozen = actief_ = [n for n in aan if (n in keuze or n in erbij) and n not in weg]
+    if len(actief_) == len(aan):
+        return stand, gekozen
+    return {n: ({**s, "aan": False, "reden": NIET_NODIG} if n in aan and n not in actief_ else s)
+            for n, s in stand.items()}, gekozen
+
+
+#: Woorden waarmee een vraag naar een andere tekst dan de huidige vraagt: een datum, een jaar als moment, een eerdere of
+#: latere versie. Dan kan de bron buiten de graaf (andere peildatums) nodig zijn, ook voor een regeling in de graaf (W07).
+_ANDERE_TEKST = re.compile(
+    r"\b\d{1,2}\s+(?:januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december)\b"
+    r"|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}-\d{1,2}-\d{4}\b"
+    r"|\b(?:in|op|per|tot|sinds|vanaf|vóór|voor|na|rond|uit)\s+(?:19|20)\d{2}\b"
+    r"|\b(?:destijds|vroeger|toen|oorspronkelijk|oorspronkelijke|gold|golden|stond|stonden|zei|luidde|"
+    r"gewijzigd|wijziging|wijzigingen|versie|versies|toestand|toestanden|peildatum|historie|historisch|historische|"
+    r"eerder|eerdere|vorige|oude|toekomstig|toekomstige|straks|binnenkort|inwerkingtreding)\b",
+    re.IGNORECASE)
+
+
+def buiten_graaf_niet_nodig(teksten: Iterable[str], in_graaf: Iterable[bool | None]) -> bool:
+    """Is de bron buiten de graaf (`BUITEN_GRAAF`) deze beurt overbodig? Ja als de teksten regelingen noemen die allemaal
+    in de kennisgraaf staan (`buiten_graaf.regelingen_in_graaf` per tekst: geen enkele False, minstens één True), en
+    geen ervan naar een andere tekst dan de huidige vraagt (`_ANDERE_TEKST`). Een vraag zonder regeling bij naam ("welke
+    wet gaat over de langdurige zorg?") houdt de bron: die kan juist buiten de graaf liggen."""
+    oordelen = list(in_graaf)
+    if False in oordelen or True not in oordelen:
+        return False
+    return not any(_ANDERE_TEKST.search(t or "") for t in teksten)
 
 
 def heropend(stand: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:

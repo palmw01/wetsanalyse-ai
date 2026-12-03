@@ -20,6 +20,7 @@ from agent.agent import answer_stream
 from agent.bronstand import bepaal, prompt_blok
 from fakes import FakeGraph, FakeLLM, make_settings, response, text_block
 
+ALLE_NAMEN = ("kamerstukken", "rechtspraak", "bekendmakingen", "wetgeving_live", "kennisgroepen")
 ALLE = dict(connector_kamerstukken=True, connector_rechtspraak=True, connector_bekendmakingen=True,
             connector_wetgeving_live=True, connector_kennisgroepen=True)
 MVT = "Wat zegt de memorie van toelichting over de bestuurdersaansprakelijkheid?"
@@ -221,3 +222,82 @@ def test_standpunten_noemen_de_kennisgroepen():
         "kennisgroepen", "rechtspraak"}
     assert "kennisgroepen" in bronkeuze.genoemd(["Heeft de Belastingdienst een standpunt over de reisbureauregeling?"])
     assert "kennisgroepen" not in bronkeuze.genoemd(["Wat is het beleid bij uitstel van betaling?"])
+
+
+D01 = ("Klopt het uitstelbeleid in mijn notitie met artikel 25 van de Invorderingswet 1990? Zeg wat uit de wet komt en "
+       "wat uit de notitie.")
+
+
+def _graaf_kent(monkeypatch, *namen: str) -> None:
+    from agent import buiten_graaf
+
+    monkeypatch.setattr(buiten_graaf, "_graafnamen", lambda _g: {n.casefold() for n in namen})
+
+
+def _bronkeuze_van(monkeypatch, vraag: str, vorige=None) -> dict:
+    from agent.nodes import supervisie
+
+    monkeypatch.setattr(supervisie, "get_stream_writer", lambda: (lambda _e: None))
+
+    class _B:
+        graph = FakeGraph(result="")
+
+    return supervisie._bronkeuze(_B(), {"question": vraag, "bronstand": _stand(), "bronkeuze": vorige}, {})
+
+
+def test_een_regeling_in_de_graaf_heeft_de_bron_buiten_de_graaf_niet_nodig(monkeypatch):
+    """Eval D01 (acceptatie 3 dec 2026): de vraag noemt geen bron, dus alles bleef aan, en het model zocht de
+    Invorderingswet 1990 eerst met `zoek_regelingen` op overheid.nl. Die staat in de graaf; de huidige tekst komt daar
+    altijd vandaan (W08). De andere bronnen blijven: de vraag noemt er geen."""
+    _graaf_kent(monkeypatch, "Invorderingswet 1990")
+    uit = _bronkeuze_van(monkeypatch, D01)
+    assert "wetgeving_live" not in uit["bronnen"]
+    assert set(uit["bronnen"]) == set(ALLE_NAMEN) - {"wetgeving_live"}
+    assert uit["bronstand"]["wetgeving_live"]["reden"] == bronkeuze.NIET_NODIG
+    assert uit["bronkeuze"] is None, "geen keuze voor de vervolgvraag: die mag de bron weer gebruiken"
+
+
+@pytest.mark.parametrize("vraag", [
+    "Wat zei artikel 9 van de Invorderingswet 1990 op 1 januari 2020?",       # W07: een andere peildatum
+    "Wat is de eerdere tekst van artikel 25 van de Invorderingswet 1990?",    # een eerdere versie
+    "Wat stond er in 2019 in artikel 25 van de Invorderingswet 1990?",
+    "Lees artikel 25 van de Invorderingswet 1990 in het basiswettenbestand",  # de jurist noemt de bron zelf
+    "Verschilt artikel 33 van de Invorderingswet 1990 van artikel 31 van de Participatiewet?",  # één regeling erbuiten
+    "Welke wet gaat over de langdurige zorg?",                                # geen regeling bij naam
+])
+def test_de_bron_buiten_de_graaf_blijft_als_de_vraag_haar_nodig_kan_hebben(monkeypatch, vraag):
+    _graaf_kent(monkeypatch, "Invorderingswet 1990")
+    uit = _bronkeuze_van(monkeypatch, vraag)
+    assert "wetgeving_live" in uit.get("bronnen", bronkeuze.actief(_stand())), vraag
+
+
+def test_de_keuze_van_het_gesprek_houdt_de_bron_buiten_de_graaf(monkeypatch):
+    """Een vervolgvraag in een gesprek dat over de eerdere tekst ging, houdt de bron."""
+    _graaf_kent(monkeypatch, "Invorderingswet 1990")
+    uit = _bronkeuze_van(monkeypatch, "En artikel 26 van de Invorderingswet 1990?", vorige=["wetgeving_live"])
+    assert uit["bronnen"] == ["wetgeving_live"]
+
+
+def test_zonder_namenlijst_blijft_de_bron_buiten_de_graaf(monkeypatch):
+    """Een storing bij de namen van de graaf: dan kent de graaf niets, en blijft de bron aan (geen gok)."""
+    _graaf_kent(monkeypatch)
+    assert "wetgeving_live" in _bronkeuze_van(monkeypatch, D01).get("bronnen", bronkeuze.actief(_stand()))
+
+
+def test_zonder_valt_alleen_wat_niet_genoemd_is():
+    stand, keuze = bronkeuze.kies(_stand(), set(), None, zonder={"wetgeving_live"})
+    assert "wetgeving_live" not in bronkeuze.actief(stand) and keuze is None
+    stand, keuze = bronkeuze.kies(_stand(), {"wetgeving_live"}, None, zonder={"wetgeving_live"})
+    assert bronkeuze.actief(stand) == ["wetgeving_live"] == keuze
+    stand, keuze = bronkeuze.kies(_stand(), {"kamerstukken"}, None, zonder={"wetgeving_live"})
+    assert bronkeuze.actief(stand) == ["kamerstukken"] == keuze
+
+
+def test_geen_vraag_uit_de_vragenset_wetgeving_live_verliest_de_bron_als_de_graaf_de_invorderingswet_kent(monkeypatch):
+    """De vragenset van de connector: alleen W08 (de huidige tekst van een regeling in de graaf) laat de bron vallen; daar
+    zegt de set zelf "de connector wordt niet gebruikt"."""
+    _graaf_kent(monkeypatch, "Invorderingswet 1990", "Invorderingswet")
+    vragen = json.loads((Path(__file__).parents[1] / "data" / "wetgeving_live_vragenset.json").read_text(encoding="utf-8"))
+    vallen = {q["id"] for q in vragen["vragen"]
+              if "wetgeving_live" not in _bronkeuze_van(monkeypatch, q["vraag"]).get("bronnen", ["wetgeving_live"])}
+    assert vallen == {"W08"}
