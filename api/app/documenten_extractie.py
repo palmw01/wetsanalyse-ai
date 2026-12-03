@@ -222,12 +222,14 @@ def beeld(data: bytes, pagina: int, max_px: int = MAX_BEELD_PX) -> bytes:
 
 # --- documenten zonder pagina's (fase 4, 4c) ----------------------------------------------------------------------
 
-_KOP = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$")
+# Elke regex hieronder is lineair: geen twee kwantoren naast elkaar die dezelfde tekens kunnen nemen (Sonar python:S8786,
+# ReDoS op een geüpload bestand). Wat een regex zo niet kan, zoals de witruimte rond een kop, doet de code eromheen.
+_KOP = re.compile(r"^ {0,3}(#{1,6})[ \t](.*)$")
 _LEGE_KOP = re.compile(r"^ {0,3}#{1,6}[ \t]*$")
-_LIJST = re.compile(r"^ {0,3}(?:[-*+]|\d{1,9}[.)])[ \t]+(.*)$")
+_LIJST = re.compile(r"^ {0,3}(?:[-*+]|\d{1,9}[.)])[ \t](.*)$")
 _HEK = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 _LIJN = re.compile(r"^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$")
-_TABELSCHEIDING = re.compile(r"^[ \t]*\|?[ \t]*:?-{3,}:?[ \t]*(?:\|[ \t]*:?-{3,}:?[ \t]*)*\|?[ \t]*$")
+_TABELCEL = re.compile(r"[ \t]*:?-{3,}:?[ \t]*")
 _CITAAT = re.compile(r"^ {0,3}>[ \t]?(.*)$")
 _AFBEELDING = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
 _LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)(?:[ \t]+\"[^\"]*\")?\)")
@@ -239,6 +241,25 @@ def _inline(regel: str) -> str:
     regel = _AFBEELDING.sub(lambda m: m.group(1), regel)
     regel = _LINK.sub(lambda m: m.group(1) if m.group(1) == m.group(2) else f"{m.group(1)} ({m.group(2)})", regel)
     return regel.replace("**", "").replace("__", "").replace("`", "")
+
+
+def _koptekst(rest: str) -> str:
+    """De tekst van een kop zonder de witruimte eromheen en zonder de afsluitende hekjes (die alleen na witruimte
+    afsluiten: "C#" blijft staan, net als een kop die alleen uit hekjes bestaat)."""
+    tekst = rest.strip(" \t")
+    zonder = tekst.rstrip("#")
+    if zonder != tekst and zonder[-1:] in (" ", "\t"):
+        tekst = zonder.rstrip(" \t")
+    return tekst
+
+
+def _is_tabelscheiding(regel: str) -> bool:
+    """De scheidingsregel onder de kop van een tabel: cellen van ten minste drie streepjes, eventueel met een dubbele punt
+    voor de uitlijning, tussen pipes (die aan begin en eind mogen ontbreken)."""
+    regel = regel.strip(" \t")
+    regel = regel[1:] if regel.startswith("|") else regel
+    regel = regel[:-1] if regel.endswith("|") else regel
+    return all(_TABELCEL.fullmatch(cel) for cel in regel.split("|"))
 
 
 def _blok(soort: str, regels: list[str]) -> dict | None:
@@ -297,12 +318,12 @@ class _MdLezer:
         elif not regel.strip() or _LIJN.match(regel) or _LEGE_KOP.match(regel):
             self.sluit()
         elif m := _KOP.match(regel):
-            self.begin("kop", [_inline(m.group(2))])
+            self.begin("kop", [_inline(_koptekst(m.group(2)))])
             self.sluit()
         elif regel.lstrip().startswith("|"):
-            self.begin("tabel", [] if _TABELSCHEIDING.match(regel) else [_cellen(regel)])
+            self.begin("tabel", [] if _is_tabelscheiding(regel) else [_cellen(regel)])
         elif m := _LIJST.match(regel):
-            self.begin("lijst", [_inline(m.group(1))])
+            self.begin("lijst", [_inline(m.group(1).lstrip(" \t"))])
         elif m := _CITAAT.match(regel):
             self.begin("citaat", [_inline(m.group(1))])
         elif self.soort == "lijst":  # een vervolgregel van het lijstitem, ingesprongen of niet

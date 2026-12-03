@@ -17,7 +17,7 @@ interval="${WACHT_INTERVAL:-10}"
 # `az_lees` (naast de publish-workflows): alleen "bestaat niet" telt als een app zonder revisie. Eerst gold elke fout van
 # `az` zo, en met `zonder-revisie: overslaan` (azure-infra na een deploy) werd een app dan stil niet getoetst: een
 # netwerkfout of ontbrekende rechten, en de poort was groen zonder naar die app te kijken (review ronde 2).
-# shellcheck source=../../scripts/az_opnieuw.sh
+# shellcheck source-path=SCRIPTDIR source=../../scripts/az_opnieuw.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../scripts/az_opnieuw.sh"
 
 fout=0

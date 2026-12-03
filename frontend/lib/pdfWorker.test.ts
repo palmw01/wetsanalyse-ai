@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { bewaakWorker, koppelPdfWorker, standNaFout } from "./pdfWorker";
+import { isNieuweBuild } from "./nieuweBuild";
+import { bewaakWorker, koppelPdfWorker, standNaFout, workerFout } from "./pdfWorker";
 
 describe("bewaakWorker", () => {
   it("faalt met de fout van de worker en ruimt hem één keer op", async () => {
@@ -10,8 +11,17 @@ describe("bewaakWorker", () => {
     const fout = new Event("error");
     w.dispatchEvent(fout);
     w.dispatchEvent(new Event("error"));
-    await expect(kapot).rejects.toBe(fout);
+    const reden = await kapot.catch((r: unknown) => r);
+    expect(reden).toBeInstanceOf(Error);
+    expect((reden as Error).cause).toBe(fout);
     expect(opKapot).toHaveBeenCalledTimes(1);
+  });
+
+  it("de fout houdt de tekst van de browser, zodat een nieuwe build herkend blijft", () => {
+    const e = Object.assign(new Event("error"), { message: "Failed to fetch dynamically imported module: /_next/x.js" });
+    expect(workerFout(e).message).toBe(e.message);
+    expect(isNieuweBuild(workerFout(e))).toBe(true);
+    expect(isNieuweBuild(workerFout(new Event("error")))).toBe(false);
   });
 
   it("zolang de worker leeft, blijft hij open", async () => {
@@ -32,7 +42,7 @@ describe("koppelPdfWorker", () => {
     const kapot = koppelPdfWorker(opties, () => w, opWeg);
     expect(opties.workerPort).toBe(w);
     (w as unknown as EventTarget).dispatchEvent(new Event("error"));
-    await expect(kapot).rejects.toBeInstanceOf(Event);
+    await expect(kapot).rejects.toBeInstanceOf(Error);
     expect(opties.workerPort).toBeNull();
     expect(opWeg).toHaveBeenCalledTimes(1);
   });
@@ -44,7 +54,7 @@ describe("koppelPdfWorker", () => {
     const nieuw = nepWorker();
     opties.workerPort = nieuw;
     (oud as unknown as EventTarget).dispatchEvent(new Event("error"));
-    await expect(kapot).rejects.toBeInstanceOf(Event);
+    await expect(kapot).rejects.toBeInstanceOf(Error);
     expect(opties.workerPort).toBe(nieuw);
   });
 });

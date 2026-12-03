@@ -33,6 +33,10 @@ from test_relatievoorstellen import AR, OP, TIJD, VAR, Zin, kort
 IRI = "urn:test:lid:1"
 
 
+#: Het bewijs van een kandidaat die de test zelf neemt (één gedeelde, onveranderlijke waarde: ruff B008).
+TEST_EVIDENCE = (Evidence(detector="test", code="TEST"),)
+
+
 # --- ontdubbel_tijd ------------------------------------------------------------------------------------------------
 
 class Termijn:
@@ -48,7 +52,7 @@ class Termijn:
         s = self.tekst.index(fragment)
         return Span(IRI, s, s + len(fragment), fragment, self.h)
 
-    def neem(self, fragment: str, klasse: str, evidence=(Evidence(detector="test", code="TEST"),),
+    def neem(self, fragment: str, klasse: str, evidence=TEST_EVIDENCE,
              status=CandidateStatus.ACCEPTED, subtype: str = "") -> Candidate:
         k = Candidate.maak(self._span(fragment), [klasse], list(evidence))
         self.kandidaten[k.id] = k
