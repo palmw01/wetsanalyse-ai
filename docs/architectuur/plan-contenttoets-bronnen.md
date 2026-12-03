@@ -1,7 +1,7 @@
 # Plan: van de contenttoets naar de kennis van Lex
 
-Soort: *plan* (zie [`../README.md`](../README.md)) · 3 december 2026 · concept, P1 besloten, niets gebouwd · hoort bij
-[`plan-contenttoets.md`](plan-contenttoets.md) en [ADR-019](adr-019-documenten-uploaden.md) (fase 5f, de kennisbank)
+Soort: *plan* (zie [`../README.md`](../README.md)) · 3 december 2026 · besloten (P1–P8 op 3 dec 2026, telkens het voorstel),
+niets gebouwd · hoort bij [`plan-contenttoets.md`](plan-contenttoets.md) en [ADR-019](adr-019-documenten-uploaden.md) (fase 5f, de kennisbank)
 
 ## Kort
 
@@ -14,15 +14,15 @@ Zo voedt de praktijk de kennis van Lex, maar nooit ongezien: niets komt in de ke
 juiste rol het heeft beoordeeld, en elke opname is herleidbaar naar de toets, de bewering en de persoon die het
 voorstelde.
 
-Het plan raakt twee eerdere besluiten. Beide vragen een keuze van de gebruiker (zie *Keuzes*); P1 is besloten op
-3 december 2026, P2–P8 staan open:
+Het plan raakt twee eerdere besluiten van de contenttoets. Beide zijn op 3 december 2026 bijgewerkt in
+[`plan-contenttoets.md`](plan-contenttoets.md) §*Besluiten*:
 
 - **Besluit 3 van de contenttoets (26 nov 2026):** de toets steunt alleen op de graaf. Het sjabloon weigert elke passage
   van buiten de graaf (`sjablonen/contenttoets.in_de_graaf`). Zonder een aanpassing vindt Lex de bron uit de kennisbank
-  wel, maar mag hij haar niet gebruiken. Zie P1 (besloten: de kennisbank wordt een tweede bron, met een eigen label).
+  wel, maar mag hij haar niet gebruiken. Besloten (P1): de kennisbank wordt een tweede bron, alleen de geldende stukken, met het label *volgens beleid*.
 - **Besluit 5 van de contenttoets (25 nov 2026):** het rapport en de besluiten bewaren we alleen in het gesprek, zonder
   gedeelde opslag en zonder audit. Een voorstel voor de kennisbank is per definitie gedeeld werk en vraagt een audit.
-  Het voorstel krijgt daarom een eigen plek. De toets zelf blijft in het gesprek. Zie P3.
+  Besloten (P3): het voorstel krijgt een eigen plek met audit. De toets zelf blijft in het gesprek.
 
 ## De huidige stand
 
@@ -108,7 +108,7 @@ Het plan raakt twee eerdere besluiten. Beide vragen een keuze van de gebruiker (
      *opgenomen in de graaf* met de PR erbij.
 5. **De terugmelding.** De indiener ziet de status van zijn voorstellen (een lijst *Mijn voorstellen*), en het paneel van
    de toets toont bij de bevinding de status van het voorstel. Een afwijzing draagt de reden.
-6. **De volgende toets.** Na opname vindt Lex het stuk via de documenttools met `scope: kennisbank`, als P1 dat toestaat.
+6. **De volgende toets.** Na opname vindt Lex het stuk via de documenttools met `scope: kennisbank`, zoals P1 besloot.
    Een bewering die op dat stuk steunt, krijgt een oordeel *met beleid als bron* (P1), nooit een oordeel over wat de wet
    zegt. Vindt Lex het geldende stuk niet, terwijl het er staat, dan is dat een meetbevinding voor het zoeken (fase 5,
    5c), geen nieuw voorstel.
@@ -247,14 +247,15 @@ wet of beleid komt. Opties C en D maken die stap kleiner; optie A niet.
 
 ## Keuzes
 
-Bij elke keuze het voorstel en het alternatief met zijn gevolg. De gebruiker besluit.
+Bij elke keuze het voorstel en het alternatief met zijn gevolg. Alle acht zijn besloten door de gebruiker op
+3 december 2026, telkens het voorstel.
 
 ### P1. Mag de contenttoets de kennisbank als bron gebruiken?
 
 Dit raakt besluit 3 van de contenttoets (alleen de graaf).
 
 **Besloten (3 dec 2026): het voorstel.** Besluit 3 van de contenttoets wordt daarmee: de graaf, en daarnaast alleen de
-geldende stukken uit de kennisbank, met het label *volgens beleid*. Het plan contenttoets krijgt die aanvulling bij T4.
+geldende stukken uit de kennisbank, met het label *volgens beleid*. Zo staat het in het plan contenttoets, §*Besluiten*, punt 3; bouwen doet T4.
 
 - **Voorstel: ja, alleen geldende stukken uit de kennisbank, als tweede bron met een eigen label.** Het profiel krijgt
   `lijst_documenten` en `zoek_in_document` met `scope: kennisbank` (geen eigen of gedeelde documenten), en het sjabloon
@@ -271,6 +272,8 @@ geldende stukken uit de kennisbank, met het label *volgens beleid*. Het plan con
 
 ### P2. Welk besluit neemt de redacteur bij *niet in de bron*?
 
+**Besloten (3 dec 2026): het voorstel**, een eigen besluit *Behouden op beleid*.
+
 - **Voorstel: een eigen besluit *Behouden op beleid*,** naast *Eens* en *Oneens*, alleen bij *niet in de bron*. Het
   vraagt een bron (stap 2) en maakt het voorstel. Gevolg: het besluit zegt wat het is; het contract van de
   toetsbesluiten krijgt een waarde en velden erbij.
@@ -283,6 +286,9 @@ geldende stukken uit de kennisbank, met het label *volgens beleid*. Het plan con
 
 Dit raakt besluit 5 van de contenttoets (alleen in het gesprek, geen audit).
 
+**Besloten (3 dec 2026): het voorstel**, een eigen object *kennisvoorstel* met audit. Besluit 5 van de contenttoets
+blijft voor de toets zelf gelden; zo staat het in het plan contenttoets, §*Besluiten*, punt 5.
+
 - **Voorstel: een eigen object *kennisvoorstel* bij de api, met audit, naast de kennisbank.** De toets en de besluiten
   blijven in het gesprek; het voorstel verwijst ernaar. Gevolg: besluit 5 blijft voor de toets gelden; het voorstel is
   gedeeld werk met een eigen leven (beoordelen, terugmelden).
@@ -291,6 +297,9 @@ Dit raakt besluit 5 van de contenttoets (alleen in het gesprek, geen audit).
   antwoord.
 
 ### P4. Wie mag voorstellen, en wie beslist?
+
+**Besloten (3 dec 2026): het voorstel**: iedere gebruiker stelt voor, de beheerder beslist, niet over zijn eigen
+voorstel. Geen nieuwe rol.
 
 - **Voorstel: iedere gebruiker stelt voor; de beheerder beslist, niet over zijn eigen voorstel.** Geen nieuwe rol nu.
   Gevolg: klein te bouwen en past in de rollen van nu; bij één beheerder kan die geen eigen voorstel beoordelen, en dat
@@ -304,6 +313,8 @@ Dit raakt besluit 5 van de contenttoets (alleen in het gesprek, geen audit).
 
 ### P5. Wordt de toets na opname opnieuw gedraaid?
 
+**Besloten (3 dec 2026): het voorstel**: niet automatisch; de redacteur kiest *Opnieuw toetsen*.
+
 - **Voorstel: nee, de redacteur kiest *Opnieuw toetsen*.** Het oude rapport blijft staan. Gevolg: geen tokens zonder
   vraag, en de redacteur toetst meestal toch een nieuwe versie van de tekst.
 - **Alternatief: automatisch, alleen de beweringen met dat voorstel.** Gevolg: de redacteur ziet het resultaat zonder
@@ -311,6 +322,8 @@ Dit raakt besluit 5 van de contenttoets (alleen in het gesprek, geen audit).
   route.
 
 ### P6. Welke stukken mogen in de kennisbank?
+
+**Besloten (3 dec 2026): het voorstel**: alleen vastgesteld beleid, met vaststeller, versie en datum.
 
 - **Voorstel: alleen vastgesteld beleid, met vaststeller, versie en datum; een werkinstructie alleen als ze formeel is
   vastgesteld.** Gevolg: de kennisbank blijft betrouwbaar; veel praktijkkennis (een handleiding van een team) valt
@@ -321,6 +334,8 @@ Dit raakt besluit 5 van de contenttoets (alleen in het gesprek, geen audit).
 
 ### P7. Wie houdt de kennisbank actueel?
 
+**Besloten (3 dec 2026): het voorstel**: een eigenaar per stuk en een herbeoordelingsdatum.
+
 - **Voorstel: een eigenaar per stuk in de organisatie, plus een herbeoordelingsdatum** (standaard een jaar na opname)
   op elk stuk zonder `geldig_tot`. De beheerder ziet in *Beheer › Kennisbank* wat verlopen is. Gevolg: een kleine
   wijziging (een kolom en een filter); de afspraak met de eigenaren is mensenwerk.
@@ -328,6 +343,9 @@ Dit raakt besluit 5 van de contenttoets (alleen in het gesprek, geen audit).
   stil.
 
 ### P8. Beleid in de kennisgraaf (de uitbreiding)
+
+**Besloten (3 dec 2026): het voorstel**: nu de kennisbank (A) en de BWB-import (B); de koppeling in de graaf (D)
+na een meting; geen eigen regelingen in de graaf (C).
 
 - **Voorstel: nu A en B; D als volgende stap na een meting; C niet.** Gepubliceerd beleid gaat via de importer, intern
   beleid blijft in de kennisbank, en een koppeling in de graaf (D) komt pas als de meting laat zien dat de contenttoets
@@ -363,7 +381,7 @@ voorstel), opnemen als nieuwe versie, afwijzen, vragen om aanvulling; vier ogen;
 *Meten:* een browserscenario van voorstel tot opname; een test dat een indiener zijn eigen voorstel niet kan opnemen;
 een test dat intrekken of verwijderen van het origineel de kopie niet raakt.
 
-**T4. De contenttoets leest de kennisbank (P1, besloten).** Het profiel, de skill, het sjabloon en het contract (een brontype en
+**T4. De contenttoets leest de kennisbank (P1).** Het profiel, de skill, het sjabloon en het contract (een brontype en
 het label *volgens beleid*), met de spiegel in de werkplek.
 *Meten:* een lichte meting op acceptatie (ADR-010): de gouden set ongewijzigd (geen nieuwe valse *mogelijk onjuist*,
 het verzoek zonder kennisbankstukken byte-gelijk), en twee nieuwe evals met een **fictief** beleidsstuk in de kennisbank
