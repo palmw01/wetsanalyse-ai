@@ -22,13 +22,17 @@ import { icoonKnopKlasse } from "@/components/ui/Button";
 import { ChevronOmlaag, Downloaden } from "@/components/ui/Icoon";
 import { foutTekst, haalDocument, haalDocumentPaginas, type DocumentPagina } from "@/lib/api";
 import { datumKort } from "@/lib/datum";
-import { BEELD_UITLEG, documentBestandUrl, grootteTekst, markeerDelen, passageInStukken, type EigenDocument } from "@/lib/documenten";
+import {
+  BEELD_UITLEG, documentBestandUrl, grootteTekst, isKennisbank, kennisMeta, markeerDelen, passageInStukken, type EigenDocument,
+} from "@/lib/documenten";
 
 export interface DocumentDoel {
   id: string;
   titel: string;
   /** De pagina, of bij een blokdocument het blok. */
   pagina?: number;
+  /** Een stuk uit de kennisbank (5f): de kop van het venster heet dan zo. */
+  kennisbank?: boolean;
   start?: number;
   eind?: number;
 }
@@ -78,7 +82,8 @@ export function DocumentVenster({ doel }: { doel: DocumentDoel }) {
   if (doc.status === "verwijderd") {
     return <LaadStand wat="Het document" verwijderd={`Dit document is verwijderd${doc.verwijderd_op ? ` op ${datumKort(doc.verwijderd_op)}` : ""}.`} />;
   }
-  if (doc.status !== "klaar") {
+  // Een ingetrokken stuk uit de kennisbank blijft te lezen: een oud citaat moet te openen zijn (spoor E D8).
+  if (doc.status !== "klaar" && doc.status !== "ingetrokken") {
     return (
       <Melding type={doc.status === "geweigerd" ? "fout" : "uitleg"} compact>
         {doc.status === "geweigerd" ? `Dit document is geweigerd: ${doc.weigerreden ?? "de controle keurde het af."}`
@@ -106,11 +111,22 @@ export function DocumentVenster({ doel }: { doel: DocumentDoel }) {
 /** Zoveel blokken toont het venster tegelijk (de api geeft er hoogstens 50 per verzoek). */
 const BLOKKEN_PER_STUK = 50;
 
-/** De kop van het venster: dat het een eigen document is, de grootte en de download. */
+/** De kop van het venster: of het een eigen document is of een stuk uit de kennisbank (met versie en datum), de grootte
+ *  en de download. Geen van beide is wettekst. */
 function VensterKop({ doc }: { doc: EigenDocument }) {
+  const kennis = isKennisbank(doc);
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-      <StatusLabel toon="neutraal" uitleg="Een eigen document onderbouwt een uitleg, niet wat de wet zegt.">Eigen document · geen wettekst</StatusLabel>
+      {kennis ? (
+        <StatusLabel toon="neutraal" uitleg="Beleid of een handleiding uit de kennisbank: toepassing van de wet, niet de wet zelf.">
+          Kennisbank · geen wettekst</StatusLabel>
+      ) : (
+        <StatusLabel toon="neutraal" uitleg="Een eigen document onderbouwt een uitleg, niet wat de wet zegt.">Eigen document · geen wettekst</StatusLabel>
+      )}
+      {kennis && kennisMeta(doc.kennisbank) && <span data-venster-kennis>{kennisMeta(doc.kennisbank)}</span>}
+      {doc.status === "ingetrokken" && (
+        <StatusLabel toon="geel" uitleg="Deze versie geldt niet meer; Lex zoekt er niet meer in.">Ingetrokken</StatusLabel>
+      )}
       <span>{grootteTekst(doc.grootte)}</span>
       <a href={documentBestandUrl(doc.id)} download={doc.bestandsnaam || undefined}
         className="focus-ring ml-auto inline-flex items-center gap-1 rounded text-lint underline underline-offset-2">

@@ -30,7 +30,9 @@ content). Fase 2 voegt alleen het kaartje en het paneel toe.
 
 **De bron.** Op termijn hoort RegelSpraak de basis te zijn: de geformaliseerde regels waartegen je een bewering exact
 kunt toetsen. Die is er nog niet. Fase 1 toetst daarom tegen de **wet- en regelgeving in de graaf**, en alleen daartegen:
-geen connectors, ook niet als ze in het gesprek aanstaan (besluit 26 nov 2026, zie *Besluiten*, punt 3).
+geen connectors, ook niet als ze in het gesprek aanstaan (besluit 26 nov 2026, zie *Besluiten*, punt 3). Op 3 dec 2026
+kwam daar de kennisbank bij, met het label *volgens beleid* (punt 3, en
+[`plan-contenttoets-bronnen.md`](plan-contenttoets-bronnen.md)).
 
 ## Wat er al is, en wat we hergebruiken
 
@@ -343,8 +345,17 @@ geen tabel. De waarden staan in `bronmodel.contenttoets` (`TOETSOORDELEN`, `VOOR
    geen connectors meer, en het sjabloon weigert een passage van buiten de graaf (`sjablonen/contenttoets.in_de_graaf`):
    een kennisgroepstandpunt, een stuk naast de wet of wettekst die live van overheid.nl komt. Op termijn is RegelSpraak
    de basis.
+   **Bijgewerkt op 3 dec 2026** (plan [`plan-contenttoets-bronnen.md`](plan-contenttoets-bronnen.md), P1): naast de graaf
+   mag de toets de **geldende stukken uit de kennisbank** gebruiken (scope `platform`, ADR-019 fase 5f), niet de eigen of
+   gedeelde documenten en nog steeds geen connectors. Een bevinding die op zo'n stuk steunt, krijgt het label *volgens
+   beleid*; de wet blijft de norm, en een bewering over wat de wet zegt, maakt een beleidsstuk nooit juist. Tot stap T4
+   van dat plan gebouwd is, weigert het sjabloon zo'n passage nog.
 4. **Herschrijven**: ja. Per bevinding een betere zin als voorstel.
 5. **Bewaren**: alleen in het gesprek. Geen werkgebied, geen gedeelde opslag, geen audit.
+   **Bijgewerkt op 3 dec 2026** (plan [`plan-contenttoets-bronnen.md`](plan-contenttoets-bronnen.md), P3): dit blijft
+   gelden voor de toets en de besluiten. Kiest de redacteur bij *niet in de bron* voor *Behouden op beleid*, dan ontstaat
+   een **kennisvoorstel**: een eigen object bij de api, gedeeld en met audit, dat naar de toets verwijst en van de content
+   alleen het citaat van de bewering bewaart.
 6. **Peildatum**: standaard vandaag. Geef je een publicatiedatum mee, dan toetst Lex tegen de toestand op die datum.
 7. **Plugins**: ja, generiek. *Bronnen en tools* krijgt plugins, en de contenttoets is de eerste.
 8. **Los van de wetsanalyse**: een eigen skill en plugin, zichtbaar in Lex en aan of uit te zetten. Hij deelt alleen de

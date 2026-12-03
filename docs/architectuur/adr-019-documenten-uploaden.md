@@ -726,7 +726,10 @@ volgens besluit F4: één pijplijn met de scope `platform`, zonder embeddings.
   bronnenlijst.
 - **K5** (besloten 3 dec 2026): het origineel blijft voorlopig in Postgres. Het gaat naar Blob Storage bij de grens van de
   kennisbank: standaard 200 documenten of 2 GB. Blob Storage en een infra-deploy komen er nu niet.
-- **Open**: de lichte meting van Lex op acceptatie na de uitrol, en citaten uit de kennisbank in het rapport.
+- **Meting** ([3 dec 2026](metingen/kennisbank-2026-12-03/README.md)): Lex zoekt bij een beleidsvraag in de kennisbank en
+  niet bij een wetsvraag. Hij citeert alleen de geldende versie, de wet wint, en een verlopen stuk wordt geen waarheid.
+  Er zijn drie kleine bevindingen.
+- **Open**: de bevindingen van de meting, en citaten uit de kennisbank in het rapport.
 
 ## Waarom niet anders
 

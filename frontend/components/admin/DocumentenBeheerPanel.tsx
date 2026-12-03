@@ -16,7 +16,7 @@ import {
 } from "@/lib/api";
 import { datumKort, datumTijd } from "@/lib/datum";
 import {
-  BELEID_LABEL, BELEID_SLEUTELS, FASE_LABEL, beleidWijziging, faseToon, grootteTekst,
+  BELEID_LABEL, BELEID_SLEUTELS, FASE_LABEL, beleidWijziging, faseToon, grootteTekst, omvangTekst,
   type DocumentAuditRegel, type DocumentBeheer, type DocumentBeleid, type DocumentInstellingen,
 } from "@/lib/documenten";
 
@@ -86,7 +86,7 @@ export function DocumentenBeheerPanel() {
               <LijstRij key={d.id} data-beheer-document={d.id}
                 titel={<span className="font-medium">{d.titel}</span>}
                 status={<StatusLabel toon={faseToon(d.status)}>{FASE_LABEL[d.status]}</StatusLabel>}
-                meta={[d.eigenaar, grootteTekst(d.grootte), d.paginas ? aantal(d.paginas, "pagina", "pagina's") : null,
+                meta={[d.eigenaar, grootteTekst(d.grootte), omvangTekst(d),
                   `in ${aantal(d.gesprekken.length, "gesprek", "gesprekken")}`,
                   d.verloopt_op ? `verloopt ${datumKort(d.verloopt_op)}` : null].filter(Boolean).join(" · ")}
                 acties={<RedenVerwijderen label={`${d.titel} verwijderen`} knop="Verwijderen"

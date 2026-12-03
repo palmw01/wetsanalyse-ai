@@ -6,9 +6,8 @@ import { LaadStand } from "@/components/ui/LaadStand";
 import { Leeg } from "@/components/ui/Leeg";
 import { Lijst, LijstRij, StatusLabel } from "@/components/ui/Lijst";
 import { SettingGroup } from "@/components/ui/SettingRow";
-import { aantal } from "@/lib/aantal";
 import { foutTekst, lijstKennisbank } from "@/lib/api";
-import { documentBestandUrl, grootteTekst, kennisMeta, nietMeerGeldig, type EigenDocument } from "@/lib/documenten";
+import { documentBestandUrl, grootteTekst, omvangTekst, kennisMeta, nietMeerGeldig, type EigenDocument } from "@/lib/documenten";
 
 /** De uitleg boven de lijst: wat de kennisbank is en hoe Lex hem gebruikt (spoor E, normhiërarchie). */
 export const KENNISBANK_UITLEG = "Beleid en handleidingen van de organisatie, door de beheerder geplaatst. Lex zoekt erin als je "
@@ -43,7 +42,7 @@ export function KennisbankPanel() {
               <LijstRij key={d.id} data-kennisbank-rij={d.id}
                 titel={<span className="font-medium">{d.titel}</span>}
                 status={nietMeerGeldig(d.kennisbank) ? <StatusLabel toon="geel">Niet meer geldig</StatusLabel> : undefined}
-                meta={[kennisMeta(d.kennisbank), d.paginas ? aantal(d.paginas, "pagina", "pagina's") : null,
+                meta={[kennisMeta(d.kennisbank), omvangTekst(d),
                   grootteTekst(d.grootte)].filter(Boolean).join(" · ")}
                 acties={d.status === "klaar" ? (
                   <a href={documentBestandUrl(d.id)} download={d.bestandsnaam || undefined}
