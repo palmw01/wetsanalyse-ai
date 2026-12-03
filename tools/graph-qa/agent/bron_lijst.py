@@ -25,7 +25,9 @@ from .aanwijzing import _ARTIKEL, lees_aanwijzing
 _TELWOORDEN = {"een": 1, "één": 1, "twee": 2, "drie": 3, "vier": 4, "vijf": 5, "zes": 6, "zeven": 7, "acht": 8,
                "negen": 9, "tien": 10, "twaalf": 12, "vijftien": 15, "twintig": 20, "vijfentwintig": 25}
 _GETAL = r"\d{1,4}|" + "|".join(sorted(_TELWOORDEN, key=len, reverse=True))
-_NIEUWSTE = r"meest\s+recente?|recentste|nieuwste|laatste|jongste"
+#: "recente" hoort erbij (acceptatie 3 dec 2026: "geef mij de 10 recente kamerstukken" las de code niet, en het model
+#: verzon in zijn eigen formulering een onderwerp, "invordering belastingen", dat de lijst filterde).
+_NIEUWSTE = r"(?:meest\s+)?recente?|recentste|nieuwste|laatste|jongste"
 _OUDSTE = r"oudste|eerste"
 _VOLGORDE_RE = re.compile(rf"\b(?:(?P<nieuw>{_NIEUWSTE})|(?P<oud>{_OUDSTE}))\b", re.IGNORECASE)
 _AANTAL_RE = re.compile(rf"\b(?:(?P<voor>{_GETAL})\s+(?:{_NIEUWSTE}|{_OUDSTE})|(?:{_NIEUWSTE}|{_OUDSTE})\s+(?P<na>{_GETAL}))\b",

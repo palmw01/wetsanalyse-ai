@@ -196,6 +196,8 @@ def _toon_stukken(b: Any, state: State, invoer: dict[str, Any]) -> dict[str, Any
         if (uit := _bron_uit(writer, st, vraag)) is not None:
             return {**uit, "zelfstandige_vraag": vraag}
         return _GEEN_LIJST
+    if verzonnen := verzonnen_zoekwoorden(route.get("bron_lijst") or {}, state):
+        return VERZONNEN.format(woorden=", ".join(verzonnen))
     route = {**route, "zelfstandige_vraag": vraag, "specialist": state.get("specialist") or CENTRAAL}
     keuze = _bronkeuze(b, st, route)
     if "bronstand" not in keuze and open_stand != stand:
@@ -205,6 +207,37 @@ def _toon_stukken(b: Any, state: State, invoer: dict[str, Any]) -> dict[str, Any
 
 
 TOON_STUKKEN = "toon_stukken"
+
+#: De zoekargumenten van een connector die vrije woorden dragen (`bronmodel.connectors`, de rollen van `bron_lijst._arg`).
+_VRIJE_ROLLEN = ("titel", "reekstitel")
+VERZONNEN = ("De zoekvraag filtert op woorden die de gebruiker niet noemde en die niet in het gesprek staan: {woorden}. "
+             "Verzin geen onderwerp: geef de vraag met alleen wat de gebruiker vroeg.")
+
+
+def verzonnen_zoekwoorden(lijst: dict[str, Any], state: State) -> list[str]:
+    """De woorden in een vrij zoekfilter van een lijstvraag (de tekst, de titel, de titel van een dossier) die niet in de
+    vraag van de jurist, het gesprek of de toolresultaten staan (`id_herkomst.bekende_tekst`). Voor elke connector gelijk:
+    het model formuleert de vraag voor `toon_stukken` zelf, en mag daarin geen onderwerp verzinnen dat de lijst filtert
+    (acceptatie 3 dec 2026: "de 10 recente kamerstukken" werd "… over invordering belastingen", 6 stukken uit 2010-2019).
+    Een woord telt als bekend als zijn begin (zonder buigingsuitgang) in die tekst staat."""
+    from bronmodel.connectors import CONNECTORS
+
+    from . import id_herkomst
+    from .bron_lijst import _arg
+
+    c = CONNECTORS.get(str(lijst.get("connector") or ""))
+    args = lijst.get("args") or {}
+    if c is None or not args:
+        return []
+    sleutels = {"tekst"} | {a for r in _VRIJE_ROLLEN if (a := _arg(c, r))}
+    bekend = id_herkomst.bekende_tekst(state).casefold()
+    uit: list[str] = []
+    for sleutel in sorted(sleutels & set(args)):
+        for woord in re.findall(r"[0-9A-Za-zÀ-ÿ]{3,}", str(args[sleutel])):
+            stam = woord.casefold()[:max(3, len(woord) - 2)]
+            if stam not in bekend and woord not in uit:
+                uit.append(woord)
+    return uit
 
 ANNOTEER = "annoteer"
 

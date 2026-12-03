@@ -23,6 +23,9 @@ KST = frozenset({"kamerstukken"})
 
 @pytest.mark.parametrize("vraag,args", [
     ("Geef mij de 10 meest recente kamerstukken", {"volgorde": "nieuwste", "aantal": 10}),
+    # Acceptatie 3 dec 2026: zonder "meest" las de code het niet, en het model verzon een onderwerp.
+    ("geef mij de 10 recente kamerstukken", {"volgorde": "nieuwste", "aantal": 10}),
+    ("de recente kamerstukken over invorderingsrente", {"volgorde": "nieuwste", "aantal": 10, "tekst": "invorderingsrente"}),
     ("Wat is het laatste stuk van dossier 32140?", {"volgorde": "nieuwste", "aantal": 1, "dossier": "32140"}),
     ("wat is het laatste kamerstuk in dossier 36200 IX", {"volgorde": "nieuwste", "aantal": 1, "dossier": "36200-IX"}),
     ("de laatste vijf moties van de Eerste Kamer",
@@ -744,8 +747,14 @@ def test_de_laatste_maanden_is_een_periode_en_geen_aantal():
     assert bron_lijst.lees("de laatste 3 kamerstukken", KST, vandaag=VANDAAG).args == {"volgorde": "nieuwste", "aantal": 3}
 
 
+def test_recent_is_een_volgorde_geen_periode():
+    """"De recente kamerstukken" vraagt de nieuwste eerst (3 dec 2026), zonder datumfilter, en "recente" wordt nooit
+    zoektekst."""
+    assert bron_lijst.lees("de recente kamerstukken over invordering", KST, vandaag=VANDAAG).args == {
+        "volgorde": "nieuwste", "aantal": 10, "tekst": "invordering"}
+
+
 @pytest.mark.parametrize("vraag", [
-    "de recente kamerstukken over invordering",
     "kamerstukken over invordering van een paar weken geleden",
     "kamerstukken over invordering van onlangs",
 ])
@@ -793,3 +802,30 @@ def test_de_soort_van_een_stuk_is_leesbaar():
     assert soort_netjes("Verslag (schriftelijk overleg)") == "Verslag (schriftelijk overleg)"
     assert soort_netjes("EU") == "EU"
     assert Stuk(id="kst-1-2", label="x", soort="JAARVERSLAG").soort == "Jaarverslag"
+
+
+def test_recent_is_een_volgorde_voor_elke_connector():
+    """"Recente" is één patroon in de herkenning (`_NIEUWSTE`), dus elke connector met een volgorde leest het."""
+    for connector in ("kamerstukken", "rechtspraak", "bekendmakingen"):
+        c = bm.CONNECTORS[connector]
+        lijst = bron_lijst.lees(f"geef mij de 5 recente {c.verzamelnamen[0]}", frozenset({connector}))
+        assert lijst is not None and lijst.args.get("volgorde") == "nieuwste" and lijst.args.get("aantal") == 5, connector
+
+
+def test_een_verzonnen_zoekwoord_in_de_overdracht_wordt_geweigerd():
+    """`toon_stukken` (acceptatie 3 dec 2026): het model formuleerde "… over invordering belastingen" bij een vraag die
+    geen onderwerp noemde. Een woord in een vrij filter moet in de vraag of het gesprek staan; wat de jurist zelf noemt,
+    mag."""
+    from agent.overdracht import verzonnen_zoekwoorden
+
+    lijst = {"connector": "kamerstukken", "args": {"tekst": '"invordering belastingen"', "volgorde": "nieuwste"}}
+    assert verzonnen_zoekwoorden(lijst, {"question": "geef mij de 10 recente kamerstukken", "messages": []}) == [
+        "invordering", "belastingen"]
+    assert verzonnen_zoekwoorden(lijst, {"question": "kamerstukken over invordering van belastingen", "messages": []}) == []
+    # Uit het gesprek mag ook: een eerdere vraag noemde het onderwerp.
+    eerder = {"question": "en de nieuwste?", "messages": [{"role": "user", "content": "Wat zegt de wet over invordering van belastingen?"},
+                                                         {"role": "user", "content": "en de nieuwste?"}]}
+    assert verzonnen_zoekwoorden(lijst, eerder) == []
+    # Een filter zonder vrije woorden (volgorde, aantal) toetst niets.
+    assert verzonnen_zoekwoorden({"connector": "kamerstukken", "args": {"volgorde": "nieuwste", "aantal": 10}},
+                                 {"question": "x", "messages": []}) == []
