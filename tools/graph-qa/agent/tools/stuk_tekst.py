@@ -176,7 +176,7 @@ def _met_inhoud(rijen: list[dict[str, Any]], tool: str, args: dict[str, Any], *,
             **(openen if ingekort or zonder_begin or dieper else {})}
 
 
-def _diepte(kop: str) -> int:
+def _diepte(kop: str | None) -> int:
     return len(str(kop or "").split(" › "))
 
 

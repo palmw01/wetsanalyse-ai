@@ -32,6 +32,7 @@ import json
 import logging
 import re
 import time
+from typing import Any, cast
 
 import httpx
 from bronmodel import BronFout
@@ -231,7 +232,9 @@ async def graaf(bwbs: list[str] | None = None) -> dict:
     # Relaties tussen markeringen (ADR-011), in één lezing. Een impliciete partij staat erin als haar laag bij een
     # regeling in beeld hoort; een relatie met een eindpunt buiten de graaf valt weg en telt.
     alle, partijen = await annotatie_v2_relaties.alle_relaties()
-    r_relaties, weggelaten = jas_relaties(alle, [p for p in partijen if p["bron_iri"] in wettekst["nodes"]], knopen)
+    # None is hier een plaatshouder voor een wettekstknoop: `jas_relaties` kijkt alleen of de sleutel er is.
+    r_relaties, weggelaten = jas_relaties(alle, [p for p in partijen if p["bron_iri"] in wettekst["nodes"]],
+                                          cast(dict[str, Knoop], knopen))
     # De wettekst komt al als dicts uit de cache; alleen de annotaties worden per verzoek omgezet.
     annotaties = [k.model_dump() for i, k in knopen.items() if i not in ids and k is not None]
     versie = store.digest(sorted((r["bwbId"], stand_van(r)) for r, _ in delen))
@@ -306,7 +309,7 @@ async def plaatsen(iris: list[str]) -> list[dict]:
     uit: dict[str, dict] = {}
     for bwb, lijst in per_bwb.items():
         r = toestanden.get(bwb)
-        deel = await _structuur(bwb, stand_van(r)) if r else {"nodes": {}, "citeertitel": ""}
+        deel: dict[str, Any] = await _structuur(bwb, stand_van(r)) if r else {"nodes": {}, "citeertitel": ""}
         nodes = deel["nodes"]
         regeling = {"bwb_id": bwb, "citeertitel": (r or {}).get("citeertitel") or deel["citeertitel"]}
         for iri in lijst:

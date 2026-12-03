@@ -45,6 +45,7 @@
     "eslint-config-next": "^16.4.6",
     "graphology-types": "^0.24.8",
     "happy-dom": "^21.0.4",
+    "knip": "6.48.0",
     "monocart-coverage-reports": "3.3.1",
     "playwright": "^1.65.1",
     "postcss": "^8.5.33",

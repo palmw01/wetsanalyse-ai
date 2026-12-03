@@ -550,7 +550,7 @@ async def koppelen(werkgebied: dict, groep_id: str, k: GroepKoppeling, actor: st
         await begrip_store.koppel_in(conn, wid, k.begrip_id, voor.revisie, bewijs, "duiding", "", actor,
                                      "akkoord" if k.akkoord else "open")
         if k.akkoord and voor.status == "geaccordeerd" and not generiek:
-            await begrip_store.accordeer_in(conn, wid, k.begrip_id, (await conn.execute(q)).first().revisie,
+            await begrip_store.accordeer_in(conn, wid, k.begrip_id, (await conn.execute(q)).one().revisie,
                                             "Opnieuw geaccordeerd: passages uit een voorstel gekoppeld.", actor)
         await _verwerk(conn, wid, [row], leden, actor, k.begrip_id, "gekoppeld", "groep-gekoppeld",
                        {"akkoord": True} if k.akkoord else {})

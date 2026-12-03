@@ -11,7 +11,7 @@ Beide schrijven alleen tekst uit code; het model schrijft er niets overheen.
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from langgraph.config import get_stream_writer
 
@@ -22,6 +22,9 @@ from ..narratie import _stap
 from ..state import State
 from ..wetsanalyse_api import WetsanalyseApiFout
 from .context import Bouw, met_api
+
+if TYPE_CHECKING:
+    from ..regie.plan import Opdracht
 
 logger = logging.getLogger("graph_qa.subagent")
 
@@ -56,7 +59,8 @@ def regie_voorstel_node(b: Bouw, state: State) -> dict[str, Any]:
     writer = get_stream_writer()
     # "Werk dit werkgebied uit" (agentset M04): een plan in fasen, waarvan de eerste de bronnen zijn.
     fasen = state.get("regie_plan") == "uitwerken"
-    opdracht = "bronnen" if fasen else state.get("regie_plan") or "bronnen"
+    # `plan_van` kent twee opdrachten: alles wat niet "bronnen" is, is annoteren.
+    opdracht: Opdracht = "bronnen" if fasen or (state.get("regie_plan") or "bronnen") == "bronnen" else "annoteren"
     _stap(writer, "Lex", "maakt het plan voor de regie uit de stand van het werkgebied", route="regie")
 
     async def maak(_stuur) -> tuple[str, dict[str, Any] | None]:

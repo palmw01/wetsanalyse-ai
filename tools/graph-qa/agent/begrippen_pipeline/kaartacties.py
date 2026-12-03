@@ -154,8 +154,10 @@ class Kant:
 
 
 def kant_uit(data: dict[str, Any] | None, manifest: Manifest) -> Kant | None:
-    if not data:
-        return None
+    return kant_van(data, manifest) if data else None
+
+
+def kant_van(data: dict[str, Any], manifest: Manifest) -> Kant:
     bekend = {f.element_id for f in manifest.formuleringen}
     return Kant(id=str(data["id"]), inhoud=data.get("inhoud") or {},
                 leden=tuple(e for e in data.get("leden") or [] if e in bekend),

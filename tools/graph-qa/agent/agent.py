@@ -21,6 +21,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
+from langchain_core.runnables import RunnableConfig
 from langgraph.errors import GraphRecursionError
 
 from .agent_common import BeurtGestopt, run_sync
@@ -370,7 +371,7 @@ async def answer_stream(
                           agent_api=agent_api, kinderen=kinderen, documenten=documenten)
     thread_id = conversation_id or uuid.uuid4().hex
     onderwerp_dict = onderwerp.model_dump() if hasattr(onderwerp, "model_dump") else dict(onderwerp or {})
-    config = {
+    config: RunnableConfig = {
         "configurable": {"thread_id": thread_id},
         "recursion_limit": _recursielimiet(settings),
     }
@@ -497,6 +498,7 @@ async def answer_stream(
         async with _checkpointer_ctx(settings) as saver:
             app = builder.compile(checkpointer=saver)
             with tracer.start_as_current_span("graph_qa.answer") as span:
+                chunk: Any  # een event (custom) of de state (values)
                 async for mode, chunk in app.astream(init, config=config, stream_mode=["custom", "values"]):
                     if mode == "custom":
                         yield chunk
@@ -540,8 +542,8 @@ async def answer_stream(
                                      source_trace=[tuple(x) for x in laatste.get("source_trace") or []],
                                      # Waarop het kind echt draaide (ADR-016 §A2): niet het gekozen model, want het
                                      # lichte kan teruggevallen zijn.
-                                     modellen=(llm.meter.gedraaid() if hasattr(getattr(llm, "meter", None), "gedraaid")
-                                               else []))
+                                     modellen=(meter.gedraaid() if (meter := getattr(llm, "meter", None)) is not None
+                                               and hasattr(meter, "gedraaid") else []))
                 logger.info(
                     "antwoord klaar",
                     extra={"grounded": grounded, "chat_session_id": conversation_id or ""},

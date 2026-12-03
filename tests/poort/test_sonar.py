@@ -99,7 +99,8 @@ def test_de_browserregressie_meet_zijn_dekking_per_shard():
     job = JOBS["frontend-browser"]
     stappen = _stappen(job)
     test = next(s for s in stappen if "browsertests.mjs" in s)
-    assert 'BROWSERDEKKING=/tmp/browserdekking NODE_OPTIONS="--import $GITHUB_WORKSPACE/scripts/browserdekking.mjs"' in test
+    assert "BROWSERDEKKING=/tmp/browserdekking" in test
+    assert 'NODE_OPTIONS="--import $GITHUB_WORKSPACE/scripts/browserdekking.mjs' in test
     assert "npm run dev" in test.split("BROWSERDEKKING=")[0], "next dev zelf draait zonder de preload"
     lcov = next(s for s in stappen if "browserdekking.mjs lcov" in s)
     assert '/tmp/browserdekking "$GITHUB_WORKSPACE/dekking/frontend-browser/lcov-${{ matrix.shard }}.info"' in lcov

@@ -33,12 +33,13 @@ class AnnotatieReadApi:
         if not self.user_id:
             return {"status": "unavailable", "volledig": False, "reden": "annotatie_gebruikerscontext_ontbreekt"}
         try:
+            opties: dict[str, Any] = {"json": data} if method == "POST" else {"params": data}
             with httpx.Client(timeout=TIMEOUT, transport=self.transport) as client:
                 response = client.request(
                     method, self.settings.wetsanalyse_api_url.rstrip("/") + "/v1/annotatie" + path,
                     headers={"Authorization": f"Bearer {self.settings.wetsanalyse_api_token}",
                              "X-User-Id": self.user_id},
-                    **({"json": data} if method == "POST" else {"params": data}),
+                    **opties,
                 )
                 response.raise_for_status()
                 result = response.json()

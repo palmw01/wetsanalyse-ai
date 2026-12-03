@@ -51,6 +51,8 @@ def _reken(t: str) -> int:
     if t in _ALLE:
         return _ALLE[t]
     m = _SAMEN.match(t)
+    if m is None:
+        raise ValueError(f"geen hoofdtelwoord: {t!r}")
     return _EENHEDEN[m.group(1)] + _TIENTALLEN[m.group(2)]
 
 

@@ -157,7 +157,7 @@ def tekststanden(graph: Any, noemt: list[str], datum: str) -> list[dict[str, str
     """Per artikel dat het standpunt noemt en dat in de graaf staat: sinds wanneer de tekst geldt en of die tekst van na
     het standpunt is. Uit de code, zodat het model geen datums vergelijkt (meting 14 nov 2026, vraag 13: "1 oktober 2026
     ligt in de toekomst" op 14 november 2026)."""
-    paren = list(dict.fromkeys(m.groups() for j in noemt if (m := _JCI_RE.match(j or ""))))[:MAX_NOEMT]
+    paren = list(dict.fromkeys((m.group(1), m.group(2)) for j in noemt if (m := _JCI_RE.match(j or ""))))[:MAX_NOEMT]
     if graph is None or not paren or not datum:
         return []
     try:

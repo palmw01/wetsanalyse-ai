@@ -144,7 +144,7 @@ BAAN_STAP = 3.6
 BAAN_DIKTE = 2.4
 
 
-def citaatbanen(tekst: str, spans: list[tuple[int, int, int, str]]) -> Banen:
+def citaatbanen(tekst: str, spans: list[tuple[int, int, int, str]]) -> Banen[int]:
     """De banen van een citaat; de volgorde van de spans doet er niet toe."""
     return markeerbanen(len(tekst), [(n, s, e) for s, e, n, _k in sorted(spans, key=lambda x: (x[0], x[1], x[2]))])
 

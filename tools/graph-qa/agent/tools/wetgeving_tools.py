@@ -29,7 +29,7 @@ import time
 import weakref
 from collections.abc import Iterable
 from datetime import date
-from typing import Any, Protocol
+from typing import Any, Protocol, TypeAlias
 from urllib.parse import quote
 
 from bronmodel.bwb.boom import Plek, artikelen, divisies_met_plek, onderdelen
@@ -530,7 +530,7 @@ def _id(t: Toestand, staart: str) -> str:
     return f"bwbt:{t.bwb_id}:{t.versie}{staart}"
 
 
-Bepaling = Artikel | Divisie | Bijlage
+Bepaling: TypeAlias = Artikel | Divisie | Bijlage
 
 
 def _bepalingen(g: Gelezen) -> list[tuple[str, Plek | None, Bepaling]]:
@@ -740,7 +740,8 @@ def _deel_label(b: Bepaling, lid: str, o_nr: str) -> str:
 
 def _get(bron: WetgevingBron, graph: Any, a: dict[str, Any]) -> str:
     ident = str(a.get("id") or "").strip()
-    versie, paren = "", ()
+    versie = ""
+    paren: tuple[tuple[str, str], ...] = ()
     if ident:
         delen = bwbt_delen(ident)
         if delen is None:

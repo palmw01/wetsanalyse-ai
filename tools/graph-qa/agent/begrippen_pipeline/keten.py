@@ -86,7 +86,8 @@ def analyseer(manifest: Manifest, provider: TaalProvider | None = None,
     beslissingen = besluit_mod.beslis_alle(kandidaten)
     groepen, relaties, vragen = groeperen.groepeer(
         [f.element_id for f in manifest.formuleringen], kandidaten, beslissingen)
-    geel = sum(x.aandacht is Aandacht.GEEL for x in (*groepen, *relaties)) + len(vragen)
+    geel = (sum(x.aandacht is Aandacht.GEEL for x in groepen) + sum(x.aandacht is Aandacht.GEEL for x in relaties)
+            + len(vragen))
     fase("Groeperen", t, f"{len(groepen)} groepen, {len(relaties)} relaties, {len(vragen)} vragen, {geel} geel")
 
     per_besluit = {b.value: sum(x.besluit is b for x in beslissingen.values()) for b in Besluit}

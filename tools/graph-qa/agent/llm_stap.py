@@ -132,7 +132,8 @@ def _uitvoer(resp: Any) -> dict[str, Any]:
     de lange uitvoer schrijft, en wat een weigering kostte."""
     import json
 
-    tekst, tools = 0, {}
+    tekst = 0
+    tools: dict[str, int] = {}
     for blok in getattr(resp, "content", None) or []:
         soort = getattr(blok, "type", "")
         if soort == "text":

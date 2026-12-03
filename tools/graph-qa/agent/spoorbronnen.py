@@ -404,7 +404,7 @@ def uitkomstregel(tool: str, invoer: dict[str, Any], eind: dict[str, Any], data:
         return f"{voor}heeft geen tekst om te lezen"
     if meer:
         return f"{voor}deels gelezen, er is meer dan dit"
-    if bron.connector is not None and aantal == 0 and not meer:
+    if bron is not None and bron.connector is not None and aantal == 0 and not meer:
         # Nul rijen na een filter (een artikel, een regeling): het stuk is er, maar bij deze afbakening staat er niets.
         return f"{stuk + ': ' if stuk else ''}niets bij deze afbakening"
     return f"{voor}gelezen"

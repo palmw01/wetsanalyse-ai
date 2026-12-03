@@ -828,7 +828,7 @@ def ontbrekende_woorden(graph: GraphPort, woorden: list[str], regelingen: list[s
         if len(w) >= MIN_KLOOFWOORD and w not in METHODEWOORDEN and w not in LEGE_WOORDEN:
             per_stam.setdefault(_stamdeel(w), w)
     kandidaten = list(per_stam.values())[:MAX_KLOOFWOORDEN]
-    bereik = [r for r in dict.fromkeys(regelingen) if r] or [None]
+    bereik: list[str | None] = [r for r in dict.fromkeys(regelingen) if r] or [None]
     uit = []
     try:
         for w in kandidaten:

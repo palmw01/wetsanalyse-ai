@@ -8,7 +8,7 @@ op volgorde). De regeltekst wordt afgeleid (`regeltekst.py`), nooit getypt; de t
 from __future__ import annotations
 
 from enum import Enum
-from typing import Literal, Union
+from typing import Any, Literal, Union
 
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -274,18 +274,19 @@ class VoorbeeldBeoordeling(Revisie):
 
 #: De grond van een besluit over de hele regel (accorderen, afwijzen) heet `reden`, zoals bij een begrip. Wie
 #: `motivering` stuurt (de naam bij een drager en een open punt), krijgt geen 422 meer: het is hetzelfde veld.
-_REDEN = dict(default="", max_length=2000, validation_alias=AliasChoices("reden", "motivering"))
+def _reden() -> Any:
+    return Field(default="", max_length=2000, validation_alias=AliasChoices("reden", "motivering"))
 
 
 class Afwijzing(Revisie):
-    reden: str = Field(**_REDEN)
+    reden: str = _reden()
     # De regel die deze vervangt (bijvoorbeeld drie regels samengevoegd tot één beslistabel): de status wordt dan
     # `vervangen`, met `vervangen_door`, en de opvolger draagt `opvolger_van` (A2).
     opvolger_id: str = Field(default="", max_length=64)
 
 
 class Accordering(Revisie):
-    reden: str = Field(**_REDEN)
+    reden: str = _reden()
 
 
 class ParameterWaardeInvoer(BaseModel):

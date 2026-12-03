@@ -105,10 +105,10 @@ def _waarom_ongeldig(t: Twijfel, item: dict[str, Any] | None, items_ontbreken: b
 
 
 def valideer(twijfels: list[Twijfel], items: list[dict[str, Any]] | None) -> list[Oordeel]:
-    per = {}
-    for item in items or []:
-        if isinstance(item, dict) and item.get("geval") not in per:
-            per[str(item.get("geval"))] = item
+    per: dict[str, dict[str, Any]] = {}
+    for ruw in items or []:
+        if isinstance(ruw, dict) and ruw.get("geval") not in per:
+            per[str(ruw.get("geval"))] = ruw
     uit = []
     for t in twijfels:
         item = per.get(t.label)
@@ -129,7 +129,7 @@ def beoordeel(llm: Any, model: str, twijfels: list[Twijfel], kandidaten_per_labe
     if not twijfels:
         return []
     if gegroepeerd:
-        groepen = {}
+        groepen: dict[tuple[Any, tuple[str, ...]], list[Twijfel]] = {}
         for t in twijfels:
             groepen.setdefault((t.reden, tuple(sorted(t.alternatieven))), []).append(t)
         return [o for key in sorted(groepen) for o in beoordeel(

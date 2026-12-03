@@ -22,6 +22,7 @@ import hashlib
 import json
 import logging
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -92,7 +93,7 @@ class Opdracht:
 
 
 def _met_toetsen(manifest: Manifest, kaart: Kaart, klassen: list[str], groep_geel: bool,
-                 extra: list[str] = (), dossier: betekenis.Dossier | None = None,
+                 extra: Sequence[str] = (), dossier: betekenis.Dossier | None = None,
                  onderzoek: Onderzoek | None = None) -> Kaart:
     fouten = toetsen.garanties(manifest, kaart, onderzoek)
     if fouten:

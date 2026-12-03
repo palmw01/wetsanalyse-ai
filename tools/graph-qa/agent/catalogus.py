@@ -32,9 +32,11 @@ from .jas_pipeline import keten as annotatieketen
 from .llm_stap import Rol
 from .models import ACTIE_TAAK, BRONSELECTIE_ACTIES, INTAKE_ACTIES, LIJST_ACTIES, REGIE_ACTIES
 from .methode import vingerafdruk
-from .methodepakket import PAKKET
+from .methodepakket import PAKKET as _PAKKET
 from .sjablonen import SJABLONEN, Sjabloon
 
+# Het gegenereerde pakket is JSON-vormig; mypy leidt er `dict[str, object]` uit af.
+PAKKET: dict[str, Any] = _PAKKET
 
 
 def _eerste_zin(tekst: str) -> str:

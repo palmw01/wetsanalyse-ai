@@ -11,6 +11,7 @@ geneste definities (Koninkrijk, Rijk, Nederland, BES eilanden) die in de graaf v
 `heeftOnderdeel+` wél in het corpus komen: 3528 tekens vastgelegd tegen 4730 in productie.
 """
 import json, pathlib, sys
+from typing import Any
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "bwb-import"))
 from app.config import Settings
 from app.downloader import BwbDownloader
@@ -18,7 +19,7 @@ from bronmodel.bwb.parser import ToestandParser
 
 s = Settings.from_env(); dl = BwbDownloader(s)
 parser = ToestandParser(schema_path=(s.schemas_dir / "toestand.xsd") if s.validate_xsd else None)
-cache = {}
+cache: dict[str, Any] = {}
 def wet(bwb):
     if bwb not in cache:
         cache[bwb] = parser.parse(dl.download_toestand(bwb, dl.latest_toestand(bwb)))

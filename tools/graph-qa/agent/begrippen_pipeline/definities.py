@@ -187,7 +187,7 @@ def verwijst_door(definiens_: str, termen) -> bool:
     """Noemt deze definiens alleen de term zelf en waar die geregeld is? Dan is ze circulair: de betekenis staat op
     de plek waarnaar ze verwijst."""
     m = _DOORVERWIJZING.match((definiens_ or "").strip())
-    return bool(m) and " ".join(m.group("term").lower().split()) in {" ".join(t.lower().split()) for t in termen}
+    return m is not None and " ".join(m.group("term").lower().split()) in {" ".join(t.lower().split()) for t in termen}
 
 
 def wettelijke_termen(manifest: Manifest, taal: dict[str, Taalanalyse]) -> list[WettelijkeTerm]:

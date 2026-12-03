@@ -70,8 +70,8 @@ async def _dragers_van(conn, werkgebied_id: str, regel_ids: list[str]) -> dict[s
     bron = await annotaties.bronreferenties(conn, paren)
     uit: dict[str, list[dict]] = {}
     for r in rows:
-        d = {**_drager(r), "bron": bron[_bronpaar(r.bewijs)]}
-        uit.setdefault(r.regel_id, []).append(begrip_store.actualiteit(d, huidig.get(r.element_id)))
+        drager = {**_drager(r), "bron": bron[_bronpaar(r.bewijs)]}
+        uit.setdefault(r.regel_id, []).append(begrip_store.actualiteit(drager, huidig.get(r.element_id)))
     # Een drager waarvan de annotatie werd verwijderd, zegt dat (`bron_verwijderd`), in plaats van stil leeg te zijn.
     from .annotatie_prullenbak import met_bron_verwijderd
     await met_bron_verwijderd(conn, [d for ds in uit.values() for d in ds])
@@ -795,8 +795,8 @@ async def overzicht(q: str = "", status: list[str] | None = None, werkgebied_id:
     gevonden = [x for x in rijen if not vraag or all(
         woord in normaal(" ".join([x["naam"], x["uitvoer"], x["regeltekst"]])) for woord in vraag.split())]
     per_status: dict[str, int] = {}
-    for x in gevonden:
-        per_status[x["status"]] = per_status.get(x["status"], 0) + 1
+    for rij in gevonden:
+        per_status[rij["status"]] = per_status.get(rij["status"], 0) + 1
     if status:
         gevonden = [x for x in gevonden if x["status"] in status]
     gevonden.sort(key=lambda x: (STATUS_VOLGORDE.get(x["status"], 9), normaal(x["naam"]), x["id"]))
@@ -841,7 +841,8 @@ def keten(regels: list[dict]) -> dict:
 
 def _invoerpijlen(actief: list[dict], door: dict[str, list[str]]) -> tuple[list[dict], dict[str, str]]:
     """Een pijl per invoer die een andere regel afleidt; een invoer zonder regel is een basisgegeven."""
-    pijlen, basis = [], {}
+    pijlen: list[dict] = []
+    basis: dict[str, str] = {}
     for x in actief:
         for i in x["inhoud"].get("invoer", []):
             bronnen = door.get(i["begrip_id"], [])
@@ -1083,7 +1084,7 @@ def voorbeelden_na(oud: list[dict], nieuw: list[dict], actor: str) -> list[dict]
         over.setdefault(sleutel(v), []).append(v)
     uit = []
     for v in nieuw:
-        bestaand = (over.get(sleutel(v)) or [None]).pop(0) if over.get(sleutel(v)) else None
+        bestaand = over[sleutel(v)].pop(0) if over.get(sleutel(v)) else None
         if bestaand:
             uit.append({**v, **{k: bestaand.get(k, d) for k, d in
                                 (("oordeel", "open"), ("door", ""), ("beoordeeld_door", ""), ("beoordeeld_op", ""),

@@ -189,8 +189,8 @@ def main() -> int:
     ap.add_argument("--json", type=Path)
     args = ap.parse_args()
     lees = lambda p: json.loads(p.read_text()) if p else None  # noqa: E731
-    u = evalueer(yaml.safe_load(args.criteria.read_text(encoding="utf-8")), lees(args.audit_voor),
-                 lees(args.audit_na), lees(args.model_voor), lees(args.model_na))
+    u = evalueer(yaml.safe_load(args.criteria.read_text(encoding="utf-8")), json.loads(args.audit_voor.read_text()),
+                 json.loads(args.audit_na.read_text()), lees(args.model_voor), lees(args.model_na))
     for r in u["regels"]:
         print(f"{r['uitslag']:>12}  {r['id']}{'' if r['poort'] else ' (waarneming)'}  {r['detail']}")
     print(f"\n{u['naam']}: {'GESLAAGD' if u['geslaagd'] else 'NIET GESLAAGD'}")

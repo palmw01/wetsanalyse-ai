@@ -181,8 +181,8 @@ class BeurtSchrijver:
         if vervang := _VERVANG.get(soort):
             veld, sleutel, leeg = vervang
             setattr(self, veld, event.get(sleutel) or leeg())
-        elif veld := _ZONDER_TYPE.get(soort):
-            setattr(self, veld, {k: v for k, v in event.items() if k != "type"})
+        elif doelveld := _ZONDER_TYPE.get(soort):
+            setattr(self, doelveld, {k: v for k, v in event.items() if k != "type"})
         else:
             self._verwerk_overig(soort, event)
 

@@ -234,14 +234,15 @@ class SruBwb:
 
     def _get(self, url: str, *, params: dict[str, str] | None = None, maximum: int | None = None) -> bytes:
         u = urlparse(url)
-        if u.scheme != "https" or u.hostname not in _HOSTS:
-            raise BwbFout(f"host buiten de allowlist: {u.hostname}", code="geweigerd")
+        host = u.hostname
+        if u.scheme != "https" or host is None or host not in _HOSTS:
+            raise BwbFout(f"host buiten de allowlist: {host}", code="geweigerd")
         try:
-            r = met_herhaling(lambda: self._client.get(url, params=params), beleid=STANDAARD, host=u.hostname,
+            r = met_herhaling(lambda: self._client.get(url, params=params), beleid=STANDAARD, host=host,
                               slaap=self._slaap, logger=logger, gebeurtenis="bwb_verzoek_mislukt",
-                              voor_poging=lambda: self._wacht(u.hostname), wacht_s=HERHAAL_S)
+                              voor_poging=lambda: self._wacht(host), wacht_s=HERHAAL_S)
         except httpx.HTTPError as exc:
-            raise BwbFout(f"{u.hostname} is niet bereikbaar: {type(exc).__name__}") from exc
+            raise BwbFout(f"{host} is niet bereikbaar: {type(exc).__name__}") from exc
         if r.status_code == 404:
             raise BwbFout(f"{u.hostname} kent het niet (404)", code="niet_gevonden")
         # 406 met een geldige body is gewoon (de zoekdienst); de inhoud beslist.

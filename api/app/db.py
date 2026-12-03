@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
+from typing import overload
 from datetime import datetime, timezone
 
 from sqlalchemy import (
@@ -1467,6 +1468,10 @@ async def _na_kolom(conn, tabel, col) -> None:
         f"UPDATE gesprek_berichten SET run_id = {haal} WHERE run_id IS NULL OR run_id = ''"))  # noqa: S608 – `haal` is een vaste expressie per dialect, geen invoer
 
 
+@overload
+def aware(dt: datetime) -> datetime: ...
+@overload
+def aware(dt: None) -> None: ...
 def aware(dt: datetime | None) -> datetime | None:
     """Normaliseer een uit de DB gelezen datetime naar UTC-aware. SQLite geeft naïeve datetimes
     terug (geen tz-opslag); Postgres geeft al aware terug. Zo serialiseert .isoformat() altijd met

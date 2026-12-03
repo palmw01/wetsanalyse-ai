@@ -34,7 +34,8 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-from typing import Any
+from collections.abc import Sequence
+from typing import Any, cast
 
 from fastapi import HTTPException
 from sqlalchemy import delete, insert, select, update
@@ -312,7 +313,7 @@ def _vraag(werkgebied: dict, lees: dict, nr: int, vraag: dict, gekoppeld: dict, 
     bronnen = [_bron_hier(selecties[sid], rol, koppelrij.get((did, sid))) for sid, rol in hier.items()]
     bronnen.sort(key=lambda x: (x["rol"] != "analyseren", x["label"], x["bron_iri"]))
     r = lees["rijen"].get(did)
-    voortgang = _rij(r) if r is not None else {
+    voortgang: dict[str, Any] = _rij(r) if r is not None else {
         "status": Voortgang.niet_gestart.value, "fase": Fase.kern.value, "revisie": 0,
         "scope_stand": "", "gewijzigd_door": None, "gewijzigd": None, "geopend": None}
     voortgang["open_punten"] = lees["punten"].get(did, [])
@@ -388,10 +389,10 @@ class _Kandidaten:
         vo = self.lees.get("voorouders")
         delen_hier = sorted(i for i in self.iris_hier if onder(i, kd.bron_iri, vo))
         elders = any(onder(i, kd.bron_iri, vo) for i in self.sel_per_iri) and not delen_hier
-        stand = self._stand(kd, rij, delen_hier)
-        if stand is None:
+        uitkomst = self._stand(kd, rij, delen_hier)
+        if uitkomst is None:
             return None
-        stand, overal = stand
+        stand, overal = uitkomst
         reden, besloten_door = self._reden_en_door(kd, rij, stand, overal, delen_hier)
         direct = (kd.id, did) in besluit or any(
             str((x.get("detail") or {}).get("deelvraag_id", "")) in self.eigen for x in kd.bewijs or [])
@@ -551,12 +552,12 @@ async def zet_status(werkgebied_id: str, deelvraag_id: str, req: StatusActie, ac
                 "heropenen": Voortgang.in_behandeling.value, "fase": status}[req.actie]
         stand = huidig["_scope_nu"]
         # Al waar de actie heen wil: niets te doen, ook geen revisietoets (een dubbele klik is geen conflict).
-        if row is not None and status == doel and (req.actie != "fase" or row.fase == req.fase.value) \
+        if row is not None and status == doel and (req.actie != "fase" or row.fase == cast(Fase, req.fase).value) \
                 and (req.actie not in ("afronden", "beoordelen") or row.scope_stand == stand):
             return
         if row is None:
             raise HTTPException(409, {"fout": "niet_gestart", "melding": "Begin eerst aan deze deelvraag."})
-        werkgebied_store.toets_revisie(row.revisie, req.verwachte_revisie,
+        werkgebied_store.toets_revisie(row.revisie, cast(int, req.verwachte_revisie),
                                        melding="Iemand anders werkte intussen aan deze deelvraag; laad haar opnieuw.")
         toegestaan = {"afronden": (Voortgang.in_behandeling.value, Voortgang.voorlopig_afgerond.value),
                       "beoordelen": (Voortgang.in_behandeling.value, Voortgang.voorlopig_afgerond.value,
@@ -576,7 +577,7 @@ async def zet_status(werkgebied_id: str, deelvraag_id: str, req: StatusActie, ac
         waarden: dict = {"status": doel, "revisie": row.revisie + 1, "gewijzigd_door": actor,
                          "gewijzigd": db.utcnow()}
         if req.actie == "fase":
-            waarden["fase"] = req.fase.value
+            waarden["fase"] = cast(Fase, req.fase).value
         if req.actie in ("afronden", "beoordelen"):
             waarden["scope_stand"] = stand
             waarden["fase"] = Fase.afronden.value
@@ -643,10 +644,11 @@ class _Besluit:
                                                                              (gekozen, x["bron_iri"]))]
         ) if kandidaat_iri else {}
         async with db.get_engine().connect() as conn:
-            self.kd = kd = (await conn.execute(select(k).where(k.c.werkgebied_id == werkgebied_id,
-                                                               k.c.id == kandidaat_id))).first()
+            kd = (await conn.execute(select(k).where(k.c.werkgebied_id == werkgebied_id,
+                                                     k.c.id == kandidaat_id))).first()
             if kd is None:
                 raise HTTPException(404, "Kandidaat bestaat niet.")
+            self.kd = kd
             # Per lid opnemen (WA TRM H1, 8 nov 2026): `bron_iri` kiest de kandidaat zelf of een lid of onderdeel eronder.
             self.doel = doel = req.bron_iri or kd.bron_iri
             if not onder(doel, kd.bron_iri, voorouders):
@@ -665,7 +667,7 @@ class _Besluit:
                                                            b.c.deelvraag_id == deelvraag_id))).first()
         self.detail = {"deelvraag": deelvraag_id, "kandidaat": kandidaat_id, "bron_iri": doel}
 
-    def _kies(self, sels: list) -> None:
+    def _kies(self, sels: Sequence) -> None:
         """De selectie(s) waar het besluit over gaat: bij opnemen die van het doel, anders wat van deze kandidaat hier
         staat (het geheel, of de leden ervan)."""
         if self.req.besluit == "opnemen":
@@ -697,11 +699,11 @@ class _Besluit:
             # Nog niet in het werkgebied: opnemen zoals altijd, gekoppeld aan alleen deze deelvraag.
             await bronnen_run_store.opnemen(
                 self.werkgebied_id, self.kandidaat_id,
-                Opnemen(verwachte_revisie=req.verwachte_revisie, rol=req.rol, reden=req.reden), self.bron, self.actor,
+                Opnemen(verwachte_revisie=cast(int, req.verwachte_revisie), rol=req.rol, reden=req.reden), self.bron, self.actor,
                 deelvraag_ids=[] if self.alleen else [self.deelvraag_id], koppel_rol=req.rol or "",
                 binnen=self.wis_besluit, bron_iri=doel)
         elif not self.alleen:
-            await _koppel(self.werkgebied_id, self.deelvraag_id, self.sid, req.rol or "", req.verwachte_revisie,
+            await _koppel(self.werkgebied_id, self.deelvraag_id, self.sid, req.rol or "", cast(int, req.verwachte_revisie),
                           self.actor, self.detail, self.koppeling, binnen=self.wis_besluit, reden=req.reden.strip())
 
     async def loskoppelen(self) -> None:
@@ -711,7 +713,7 @@ class _Besluit:
         if not self.kiezen:
             return
         kp = db.werkgebied_deelvraag_koppelingen
-        async with _gewijzigd(self.werkgebied_id, self.req.verwachte_revisie, self.actor, "bronselectie-losgekoppeld",
+        async with _gewijzigd(self.werkgebied_id, cast(int, self.req.verwachte_revisie), self.actor, "bronselectie-losgekoppeld",
                               self.detail) as (conn, _):
             await conn.execute(delete(kp).where(kp.c.deelvraag_id == self.deelvraag_id, kp.c.soort == "bron",
                                                 kp.c.doel_id.in_(self.kiezen)))

@@ -336,13 +336,13 @@ async def ontvang(eigenaar: str, bestandsnaam: str, mimetype: str, inhoud: bytes
         # Twee gelijke uploads tegelijk: de unieke index liet er één door; geef die. Is die intussen geweigerd of
         # verwijderd (of kwam de fout van iets anders), dan een melding in plaats van een kale 500.
         async with db.get_engine().connect() as conn:
-            rij = (await conn.execute(select(db.documenten).where(
+            bestaand = (await conn.execute(select(db.documenten).where(
                 db.documenten.c.eigenaar == eigenaar, db.documenten.c.sha256 == sha,
                 db.documenten.c.status.in_(ACTIEF)))).mappings().first()
-        if rij is None:
+        if bestaand is None:
             raise _fout(409, "Dit document werd tegelijk al geüpload en is intussen niet meer beschikbaar. "
                              "Probeer het opnieuw.", code="gelijktijdig") from None
-        return {**_document(rij), "bestond": True}, False
+        return {**_document(bestaand), "bestond": True}, False
     status, code, melding = weigering
     raise await weiger_vooraf(eigenaar, bestandsnaam, status, code, melding, grootte=len(inhoud))
 
@@ -521,7 +521,8 @@ def _knip(tekst: str, start: int, eind: int) -> list[tuple[int, int]]:
 
 def chunks(tekst: str, spans: list[list[int]]) -> list[tuple[int, int]]:
     """De zoekeenheden van één pagina: spans in de tekst buiten het masker, met inhoud."""
-    uit, pos = [], 0
+    uit: list[tuple[int, int]] = []
+    pos = 0
     for s, e in [*spans, [len(tekst), len(tekst)]]:
         if s > pos:
             uit.extend(c for c in _knip(tekst, pos, s) if tekst[c[0]:c[1]].strip())
@@ -636,7 +637,7 @@ async def _leg_vast(document_id: str, paginas: list[str], titel: str | None = No
             status="klaar", paginas=len(paginas), tokens_geschat=-(-tekens // TEKENS_PER_TOKEN),
             extractor_versie=extractie.VERSIE if soorten is None else extractie.TEKSTVERSIE, bijgewerkt_op=db.utcnow(),
             beelden=beeldstand(paginas, maskers, beelden) if soorten is None else None,
-            **nieuwe_titel).returning(db.documenten.c.eigenaar))).scalar()
+            **nieuwe_titel).returning(db.documenten.c.eigenaar))).scalar_one()
         await _audit(conn, "verwerkt", "systeem", "systeem", document_id=document_id, eigenaar=eigenaar,
                      paginas=len(paginas), chunks=len(rijen), extractor_versie=extractie.VERSIE)
     return True
@@ -866,7 +867,7 @@ async def koppel(document_id: str, gesprek_id: str, eigenaar: str) -> dict[str, 
         regels = await _beleid_in(conn)
         if al is None:
             aantal = (await conn.execute(select(func.count()).select_from(db.document_gebruik).where(
-                g.gesprek_id == gesprek_id))).scalar()
+                g.gesprek_id == gesprek_id))).scalar_one()
             if aantal >= regels["max_per_gesprek"]:
                 raise _fout(409, f"Bij dit gesprek horen al {aantal} documenten; het maximum is "
                                  f"{regels['max_per_gesprek']}.", code="limiet_gesprek")
@@ -937,7 +938,7 @@ async def _schoon_gesprekken(conn, document_id: str, nu) -> dict[str, int]:
     berichten = 0
     if gesprekken:
         for rij in (await conn.execute(select(b.id, b.inhoud).where(b.gesprek_id.in_(sorted(gesprekken))))).all():
-            nieuw = schoon_bericht(rij.inhoud or {}, document_id, _tijd(nu))
+            nieuw = schoon_bericht(rij.inhoud or {}, document_id, db.aware(nu).isoformat())
             if nieuw != rij.inhoud:
                 await conn.execute(update(db.gesprek_berichten).where(b.id == rij.id).values(inhoud=nieuw))
                 berichten += 1
@@ -967,7 +968,7 @@ async def opschoning_klaar(opdracht_id: int, telling: dict[str, int]) -> dict[st
             await conn.execute(update(db.document_opschoning).where(o.id == opdracht_id).values(
                 klaar_op=db.utcnow(), telling=telling))
             await _audit(conn, "opgeschoond", AGENT, "systeem", document_id=rij["document_id"],
-                         gesprek_id=rij["gesprek_id"], **{k: int(v) for k, v in telling.items()})
+                         gesprek_id=rij["gesprek_id"], telling={k: int(v) for k, v in telling.items()})
         rij = (await conn.execute(select(db.document_opschoning).where(o.id == opdracht_id))).mappings().one()
     return {"id": rij["id"], "document_id": rij["document_id"], "gesprek_id": rij["gesprek_id"],
             "klaar_op": _tijd(rij["klaar_op"]), "telling": rij["telling"]}

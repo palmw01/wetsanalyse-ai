@@ -110,15 +110,21 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Mapping
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, TypeGuard, TypeVar
 
-from ..jas_relaties import BRON, VERWACHT, als_klassen, toegestaan
+from ..jas_relaties import BRON, als_klassen, toegestaan
+from ..jas_relaties import VERWACHT as _VERWACHT
 from .besluit import eindigt_op_van, is_van
 from .detectoren.syntactisch import _VOORWAARDELIJK
 from .fusie import Fusie
 from .kandidaten import Candidate
 from .taal import LinguisticAnalysis
+
+_T = TypeVar("_T")
+# De gegenereerde catalogus is JSON-vormig; mypy leidt er `object`-waarden uit af.
+VERWACHT: dict[str, list[dict[str, Any]]] = _VERWACHT
 
 # 9: "ten behoeve van" wijst de tegenpartij aan; `toepassing` vanuit een toepasselijkheidsregel ("is van overeenkomstige toepassing"; ronde 2 annotatie-iteraties)
 # 8: een norm in de tegenwoordige tijd zonder modaal woord is een plicht (H2:46), en in een lijdende zin is de partij na
@@ -243,7 +249,7 @@ def _voorstel_bron(type_: str, van: _El, bron_iri: str, code: str, **detail) -> 
                       "naar_element": bron_iri, **({"detail": detail} if detail else {})}}
 
 
-def _enige(kandidaten: list[_El]) -> _El | None:
+def _enige(kandidaten: list[_T]) -> _T | None:
     return kandidaten[0] if len(kandidaten) == 1 else None
 
 
@@ -267,7 +273,7 @@ def _past(type_: str, van: _El, naar: _El) -> bool:
 
 # --- 1. uitvoer en invoer uit de functiedetector -------------------------------------------------------------------
 
-def _span(x) -> bool:
+def _span(x: object) -> TypeGuard[dict[str, Any]]:
     return isinstance(x, dict) and isinstance(x.get("start"), int) and isinstance(x.get("eind"), int)
 
 
@@ -292,7 +298,9 @@ def _functie(els: list[_El], eigendom: frozenset[str] = frozenset()) -> list[dic
     """`eigendom`: de rechtsobjecten die een kenmerk dragen ("de dagtekening van het aanslagbiljet", `_kenmerk_van`);
     die zijn geen eigen invoer."""
     uit = []
-    for regel in (e for e in els if e.klasse == AR and e.kandidaat is not None):
+    for regel in els:
+        if regel.klasse != AR or regel.kandidaat is None:
+            continue
         for u, i in _functiespans(regel.kandidaat):
             binnen = [x for x in els if regel.bevat(x)]
             if u is None or u.get("precies"):
@@ -302,7 +310,7 @@ def _functie(els: list[_El], eigendom: frozenset[str] = frozenset()) -> list[dic
                 uitkomst = [x for x in els if u and (x.start, x.eind) == (u["start"], u["eind"]) and x.klasse == VAR
                             and x.bron_iri == regel.bron_iri and _past("uitvoer", regel, x)]
                 if (x := _enige(uitkomst)) is not None:
-                    uit.append(_voorstel("uitvoer", regel, x, REL_UITVOER_FUNCTIE, span=u.get("tekst", "")))
+                    uit.append(_voorstel("uitvoer", regel, x, REL_UITVOER_FUNCTIE, span=(u or {}).get("tekst", "")))
             else:
                 uitkomst = _minimaal([x for x in binnen if x.overlapt(u["start"], u["eind"])
                                       and not x.overlapt(i["start"], i["eind"]) and _past("uitvoer", regel, x)])
@@ -387,7 +395,7 @@ def _een_operand(op: _El) -> bool:
     return op.klasse == OP and str(op.ankers[0].get("tekst", "")).strip().lower() in EEN_OPERAND
 
 
-def _operand(op: _El, ouder: _El, els: list[_El], links: bool, unair: set[str] = frozenset(),
+def _operand(op: _El, ouder: _El, els: list[_El], links: bool, unair: AbstractSet[str] = frozenset(),
              uitvoer: frozenset[tuple[str, str]] = frozenset()) -> _El | None:
     # Een ontkenning breekt de reeks niet: 'de toepassing … niet leidt tot meer dan één termijn' heeft links van
     # 'meer dan' de toepassing, niet de ontkenning.
@@ -832,7 +840,9 @@ def _uitzondering(els: list[_El], verwijzingen: Mapping[str, list[dict[str, str]
 def _toepassing(els: list[_El], verwijzingen: Mapping[str, list[dict[str, str]]]) -> list[dict[str, Any]]:
     """De toepassingskeuze ("vindt het eerste lid toepassing") noemt de span van de regel die toepassing vindt."""
     uit = []
-    for regel in (e for e in els if e.klasse == AR and e.kandidaat is not None):
+    for regel in els:
+        if regel.klasse != AR or regel.kandidaat is None:
+            continue
         for ev in regel.kandidaat.evidence:
             if ev.code != "CALCULATION_APPLICABILITY":
                 continue

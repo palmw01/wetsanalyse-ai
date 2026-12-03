@@ -71,7 +71,7 @@ def schema() -> dict[str, Any]:
 
 def _plat(tekst: str) -> str:
     """Tekst om letterlijk te vergelijken: kleine letters, één soort aanhalingstekens en streepjes, enkele spaties."""
-    tekst = tekst.casefold().translate(str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"', "–": "-", "—": "-"}))
+    tekst = tekst.casefold().translate(str.maketrans("‘’“”–—", "''\"\"--"))
     return " ".join(tekst.split()).strip(" .,;:'\"")
 
 

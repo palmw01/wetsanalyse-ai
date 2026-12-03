@@ -39,7 +39,7 @@ def laatste_wijziging(graph: Any, bwb_id: str, artikel: str) -> str:
     except Exception:  # noqa: BLE001 – zonder kandidaat is de vraag nog steeds de goede vraag
         logger.warning("geldigheid voor de wijzigingsvraag mislukt", exc_info=True, extra={"categorie": "technisch"})
         return ""
-    rij = next(iter(data.get("resultaten") or []), {}) if isinstance(data, dict) else {}
+    rij: dict[str, Any] = next(iter(data.get("resultaten") or []), {}) if isinstance(data, dict) else {}
     bron = str(rij.get("bron") or rij.get("wijzigingsbron") or "").strip()
     if not bron:
         return ""

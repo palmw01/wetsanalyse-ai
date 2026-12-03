@@ -241,7 +241,7 @@ def conformiteit(g: Graph) -> dict[str, Any]:
         from pyshacl import validate
     except ImportError:
         return {"beschikbaar": False, "regels": {r: {"conform": None, "meldingen": []} for r in regels}}
-    uit = {r: {"conform": True, "meldingen": []} for r in regels}
+    uit: dict[str, dict[str, Any]] = {r: {"conform": True, "meldingen": []} for r in regels}
     _c, rapport, _ = validate(g, shacl_graph=_shapes(), advanced=True, inference="none")
     for res in rapport.subjects(RDF.type, SH.ValidationResult):
         focus = str(rapport.value(res, SH.focusNode))

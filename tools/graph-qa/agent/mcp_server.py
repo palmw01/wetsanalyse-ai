@@ -111,7 +111,7 @@ def _bouw_server() -> tuple[Any, Settings, GraphPort]:
             tools=[
                 Tool(name=t["name"], description=t["description"], input_schema=t["input_schema"],
                      output_schema=CONTRACT_SCHEMA if t["name"] in CONTRACT_TOOLS else None,
-                     annotations=ToolAnnotations(**gedrag(t["name"])))
+                     annotations=ToolAnnotations.model_validate(gedrag(t["name"])))
                 # Dezelfde regel als de agent: een bronconnector die uit staat, wordt niet aangeboden (ADR-013).
                 for t in tools.anthropic_schemas(only=tools.toegestane_tools(None, settings))
             ]

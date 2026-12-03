@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Literal
+from typing import Literal, TypedDict
 
 import httpx
 from bronmodel.taal import BRON_IRI
@@ -43,7 +43,7 @@ _IRI = BRON_IRI
 _KAAL_BWB = re.compile(r"BWB[RV]\d+")
 # Wat in het overzicht van een structuurdeel staat; leden en onderdelen horen bij het artikel.
 _OVERZICHT = {"Hoofdstuk", "Titeldeel", "Afdeling", "Paragraaf", "Artikel", "Divisie"}
-_SOORT = {"Regeling": "regeling", "Artikel": "artikel", "Divisie": "artikel", "Lid": "lid", "Onderdeel": "onderdeel"}
+_SOORT: dict[str, Soort] = {"Regeling": "regeling", "Artikel": "artikel", "Divisie": "artikel", "Lid": "lid", "Onderdeel": "onderdeel"}
 _PREFIXES = "PREFIX bwb: <urn:bwb-ns:>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n"
 
 Soort = Literal["regeling", "deel", "artikel", "lid", "onderdeel", "markering", "klasse", "extern", "impliciet"]
@@ -127,7 +127,13 @@ def _label(node: dict) -> str:
     return label
 
 
-def plaats(iri: str) -> dict[str, str]:
+class Plaats(TypedDict):
+    bwb_id: str
+    artikel: str
+    lid: str
+
+
+def plaats(iri: str) -> Plaats:
     """BWB-id, artikel en lid uit een bron-IRI; leeg als de IRI dat niet draagt."""
     m = _IRI.fullmatch(iri)
     if not m:
@@ -137,7 +143,7 @@ def plaats(iri: str) -> dict[str, str]:
     return {"bwb_id": m.group(1), "artikel": waarde.get("artikel", ""), "lid": waarde.get("lid", "")}
 
 
-def plaats_in(nodes: dict[str, dict], iri: str) -> dict[str, str]:
+def plaats_in(nodes: dict[str, dict], iri: str) -> Plaats:
     """BWB-id, artikel en lid uit de bronboom: het nummer van het dichtstbijzijnde artikel (of divisie) en
     lid erboven. De IRI liegt bij de Leidraad (`artikel:9:o:d` hangt onder divisie 9.2); de boom niet.
     Zonder de knoop in de boom: `plaats(iri)`."""
@@ -305,7 +311,7 @@ async def samenhang(snapshot: dict) -> dict:
     deel = nodes[artikel_iri].get("type") not in {"Artikel", "Divisie"}
     if deel:
         scope = {i for i in scope if nodes[i].get("type") in _OVERZICHT}
-        weergave = {"elementen": []}
+        weergave: dict = {"elementen": []}
     else:
         weergave = await store.weergave({**snapshot, "doel": nodes[artikel_iri]})
 

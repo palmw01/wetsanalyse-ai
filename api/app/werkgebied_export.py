@@ -225,7 +225,7 @@ def _reden_afwijzing(e: dict) -> str:
     """De reden bij de laatste afwijzing; alleen als de markering nu ook afgewezen is."""
     if e["lifecycle"] != "rejected":
         return ""
-    laatste = next((b for b in reversed(e.get("beslissingen") or []) if b.get("type") == "reject"), {})
+    laatste: dict = next((b for b in reversed(e.get("beslissingen") or []) if b.get("type") == "reject"), {})
     return laatste.get("review_reason") or laatste.get("comment") or ""
 
 
@@ -288,7 +288,7 @@ def _geldend(data: dict) -> list[dict]:
 
 
 def _reden_relatie(r: dict) -> str:
-    laatste = next((b for b in reversed(r.get("beslissingen") or []) if b.get("type") == "reject"), {})
+    laatste: dict = next((b for b in reversed(r.get("beslissingen") or []) if b.get("type") == "reject"), {})
     return laatste.get("comment") or laatste.get("review_reason") or ""
 
 

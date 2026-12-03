@@ -21,6 +21,7 @@ import json
 import sys
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 from agent import begrip_kaart as bk
 from agent.begrippen_pipeline import begrip_b1, fragmenten as fragmenten_mod, kaartacties as ka
@@ -103,7 +104,7 @@ def main(argv: list[str] | None = None) -> int:
         runs = [[een_uitleg(llm, settings.llm_model, graph, c) for c in cases] for _ in range(a.runs)]
     finally:
         graph.close()
-    rapport = {"runs": [vat_samen(r) for r in runs], "totaal": vat_samen([x for r in runs for x in r]),
+    rapport: dict[str, Any] = {"runs": [vat_samen(r) for r in runs], "totaal": vat_samen([x for r in runs for x in r]),
                "pogingen": runs}
     for i, r in enumerate(rapport["runs"], 1):
         print(f"run {i}: voorstel {r['voorstel']:.2f} · schoon {r['schoon']:.2f} · zinnen {r['zinnen']:.1f} · "

@@ -103,7 +103,9 @@ async def inventaris_met_bronbomen(selecties: list[dict], resolve: Resolver, *,
     elementen = await store.actuele_elementen(alle_nodes, compact=True, inclusief_vervangen=True) if alle_nodes else []
     alle_scope = set(alle_nodes)
     per_id = {r["id"]: r for r in samenvatting}
-    uit, afgewezen, vervangen = [], [], []
+    uit: list[dict] = []
+    afgewezen: list[dict] = []
+    vervangen: list[dict] = []
     for el in elementen:
         dekkend = [sid for sid, scope in scopes.items() if el["eigenaar_iri"] in scope]
         if not dekkend:

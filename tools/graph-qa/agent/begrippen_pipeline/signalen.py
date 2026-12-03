@@ -32,6 +32,7 @@ ook zonder anker in het manifest), en een paar waarvan één passage buiten dat 
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from .definities import (
@@ -311,11 +312,11 @@ def uit_verwijzingen(manifest: Manifest, taal: dict[str, Taalanalyse]) -> list[S
                         bron.tekst[positie:positie + 60].strip(" ,"), f.bron_iri, doel)))
             break
         # "die X" wijst terug; is het antecedent zelf een formulering, of verwijst het verder?
-        if t.aanwijzend and t.antecedent_start is not None:
-            for g in manifest.formuleringen:
-                if g.bron_iri == f.bron_iri and g.element_id != f.element_id and \
-                        g.start <= t.antecedent_start and g.eind >= t.antecedent_eind:
-                    uit.append(_zelfde(f.element_id, g.element_id, _b(
+        if t.aanwijzend and t.antecedent_start is not None and t.antecedent_eind is not None:
+            for form in manifest.formuleringen:
+                if form.bron_iri == f.bron_iri and form.element_id != f.element_id and \
+                        form.start <= t.antecedent_start and form.eind >= t.antecedent_eind:
+                    uit.append(_zelfde(f.element_id, form.element_id, _b(
                         "AANWIJZEND", Polariteit.STEUN, Sterkte.STERK, "begrip.verwijzing.aanwijzend",
                         f.tekst, f.bron_iri)))
             doel = verwijzing_na(manifest, f.bron_iri, bron.tekst[t.antecedent_eind:])
@@ -345,7 +346,7 @@ def _termen_met_passages(manifest: Manifest, taal: dict[str, Taalanalyse]) -> di
 
 
 def specialisatie_in_term(manifest: Manifest, taal: dict[str, Taalanalyse],
-                          wts: list[WettelijkeTerm] = ()) -> list[Signaal]:
+                          wts: Sequence[WettelijkeTerm] = ()) -> list[Signaal]:
     """"andere bankrekening" naast "bankrekening": een term met een bepalend woord erbij is een soort van zijn kern, als
     die kern ook zelf een term is. Middel: een voorstel, geen wet (geel). Per term een paar passages: de relatie gaat
     over groepen, en `groeperen` houdt er per paar groepen één over. Twee termen uit dezelfde opsomming zijn

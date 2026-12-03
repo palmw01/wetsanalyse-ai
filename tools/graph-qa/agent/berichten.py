@@ -446,7 +446,8 @@ def eerste_deel_ingekort(messages: list[dict[str, Any]], vraag: str, leestools: 
     aanroepen: dict[str, str] = {}
     genoemd: set[str] = set()
     for m in messages[start:h]:
-        for blok in m.get("content") if isinstance(m.get("content"), list) else []:
+        inhoud = m.get("content")
+        for blok in inhoud if isinstance(inhoud, list) else []:
             if isinstance(blok, dict) and blok.get("type") == "tool_use":
                 aanroepen[str(blok.get("id", ""))] = str(blok.get("name", ""))
                 if blok.get("name") == "rapport":

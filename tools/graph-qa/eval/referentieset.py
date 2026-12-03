@@ -246,7 +246,7 @@ def valideer(cases: list[dict[str, Any]], manifest: dict[str, Any]) -> None:
                              + (" – en deze versie is bevroren: maak een nieuwe versie" if manifest["bevroren_op"] else ""))
     gevalideerd = [i for i, s in statussen.items() if s in GEVALIDEERD]
     if gevalideerd and not (manifest["bevroren_op"] and manifest["protocolversie"]):
-        raise ReferentieFout(f"adjudicated casussen in een niet-bevroren versie: {', '.join(gevalideerd)}")
+        raise ReferentieFout(f"adjudicated casussen in een niet-bevroren versie: {', '.join(str(i) for i in gevalideerd)}")
     for i, regel in enumerate(manifest["changelog"]):
         _velden(f"manifest.changelog[{i}]", regel, CHANGELOG_VELDEN)
     if manifest["changelog"] and not manifest["voorganger"]:

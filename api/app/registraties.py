@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from typing import Any, cast
 
 from sqlalchemy import delete, func, insert, select, update
 
@@ -210,7 +211,8 @@ async def maak_aanvraag(voornaam: str, achternaam: str, email: str, wachtwoord: 
             ))
     except Exception as e:  # IntegrityError op een dubbel e-mailadres (race)
         raise UserError("Er ligt al een aanvraag voor dit e-mailadres.") from e
-    aanvraag.id = int(res.inserted_primary_key[0])
+    # Eén rij ingevoegd, dus een primaire sleutel (alleen een executemany geeft None).
+    aanvraag.id = int(cast(Any, res.inserted_primary_key)[0])
     return aanvraag
 
 

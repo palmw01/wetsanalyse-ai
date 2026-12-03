@@ -32,6 +32,7 @@ import re
 from enum import Enum
 from functools import cache
 from pathlib import Path
+from collections.abc import Sequence
 from typing import Any
 
 import yaml
@@ -234,7 +235,7 @@ def _definities(term: str, bronnen: list[Bron], leden_iris: list[str]) -> tuple[
 
 
 def dossier(manifest: Manifest, onderzoek: Onderzoek | None, leden: tuple[str, ...],
-            termen: list[str] | tuple[str, ...]) -> Dossier:
+            termen: Sequence[str]) -> Dossier:
     """Het dossier over één groep of begrip. `termen` zijn de namen (naam, alternatieve termen, de
     termen van de taalstap); de teksten van de leden komen er vanzelf bij."""
     leden = tuple(e for e in leden if e in {f.element_id for f in manifest.formuleringen})

@@ -20,6 +20,7 @@ from __future__ import annotations
 import hashlib
 import json
 import uuid
+from collections.abc import Set as AbstractSet
 
 from fastapi import HTTPException
 from bronmodel.vindplaats import vindplaats
@@ -63,6 +64,16 @@ def _bron_label(iri: str) -> str:
     """"Artikel 4:93, lid 3" uit de bron-IRI (`bronmodel.vindplaats`), of de IRI zelf als de vorm er geen label geeft."""
     v = vindplaats(iri)
     return (v.label if v and v.label else "") or iri
+
+
+def _bestaand_eindpunt(kant: str, info: dict | None) -> dict:
+    """Het eindpunt aan één kant, als het bestaat en actueel is; anders de fout voor de client."""
+    if info is None:
+        raise HTTPException(404, {"fout": "eindpunt_onbekend", "melding": f"Het eindpunt aan de kant {kant} bestaat niet."})
+    if not info["actueel"]:
+        raise HTTPException(422, {"fout": "eindpunt_niet_actueel",
+                                  "melding": f"Het eindpunt aan de kant {kant} is verworpen, verouderd of vervangen."})
+    return info
 
 
 def _info(ep: dict, elementen: dict, impliciet: dict) -> dict | None:
@@ -115,13 +126,8 @@ async def leg(req: RelatieInvoer, actor: str) -> dict:
     async with schrijftransactie() as conn:
         elementen = await _alle(conn, db.annotatie_v2_elementen)
         impliciet = await _alle(conn, db.annotatie_v2_impliciet)
-        info_van, info_naar = _info(van, elementen, impliciet), _info(naar, elementen, impliciet)
-        for kant, info in (("van", info_van), ("naar", info_naar)):
-            if info is None:
-                raise HTTPException(404, {"fout": "eindpunt_onbekend", "melding": f"Het eindpunt aan de kant {kant} bestaat niet."})
-            if not info["actueel"]:
-                raise HTTPException(422, {"fout": "eindpunt_niet_actueel",
-                                          "melding": f"Het eindpunt aan de kant {kant} is verworpen, verouderd of vervangen."})
+        info_van = _bestaand_eindpunt("van", _info(van, elementen, impliciet))
+        info_naar = _bestaand_eindpunt("naar", _info(naar, elementen, impliciet))
         if not jas_relaties.toegestaan(req.type, info_van["klasse"], info_naar["klasse"],
                                        info_van["subtype"], info_naar["subtype"]):
             raise HTTPException(422, {"fout": "klassen_passen_niet", "melding":
@@ -491,8 +497,8 @@ async def wis_impliciet(impliciet_id: str, verwachte_revisies: dict, actor: str)
         return {"gewist": impliciet_id, "relaties": gewist["relaties"], "laag": publiek_laag(layer)}
 
 
-async def wis_bij(conn, actor: str, layers: dict, *, element_ids: set[str] = frozenset(),
-                  impliciet_ids: set[str] = frozenset(), laag_ids: set[str] = frozenset()) -> dict:
+async def wis_bij(conn, actor: str, layers: dict, *, element_ids: AbstractSet[str] = frozenset(),
+                  impliciet_ids: AbstractSet[str] = frozenset(), laag_ids: AbstractSet[str] = frozenset()) -> dict:
     """In een lopende schrijftransactie: wis de relaties met een eindpunt dat weggaat, of in een laag die weggaat, en
     de impliciete partijen van die lagen. Een dragerlaag die blijft, krijgt een revisie. Geeft de gewiste relaties en
     de geraakte lagen."""

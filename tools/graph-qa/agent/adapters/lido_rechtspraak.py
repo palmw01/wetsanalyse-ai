@@ -41,6 +41,7 @@ import time
 import xml.etree.ElementTree as ET
 from collections import OrderedDict
 from collections.abc import Callable
+from typing import Any, TypeVar, cast
 from dataclasses import dataclass, field, replace
 from urllib.parse import urlparse
 
@@ -51,6 +52,7 @@ from .http_beleid import HERHAAL_S, POGINGEN, STANDAARD, TIJDELIJKE_CODES, Statu
 from ..xml_lezen import lees_xml
 
 logger = logging.getLogger("graph_qa.rechtspraak")
+_W = TypeVar("_W")
 
 LIDO_URL = "https://linkeddata.overheid.nl/service"
 #: De RDF van één uitspraak bij LiDO, met haar metadata maar zonder tekst.
@@ -379,20 +381,21 @@ class LidoRechtspraak:
         if start > nu:
             self._slaap(start - nu)
 
-    def _get(self, url: str, _lijst: list[tuple[str, str]] | None = None, **params) -> str:
+    def _get(self, url: str, _lijst: list[tuple[str, Any]] | None = None, /, **params: Any) -> str:
         """GET op een vaste host. `_lijst` voor een parameter die vaker voorkomt (de feed: twee keer `date` voor een
         periode, meer `creator`s voor "of"); anders de gewone `params`."""
         u = urlparse(url)
-        if u.scheme != "https" or u.hostname not in _HOSTS:
-            raise RechtspraakFout(f"host buiten de allowlist: {u.hostname}", code="geweigerd")
+        host = u.hostname
+        if u.scheme != "https" or host is None or host not in _HOSTS:
+            raise RechtspraakFout(f"host buiten de allowlist: {host}", code="geweigerd")
         # Welke status bij welke host tijdelijk is, staat in `BELEID`: bij LiDO ook een 400, een hik die een tel later lukt
         # (live, 10 nov 2026; ronde 4, R08: drie keer 400 heette "weigerde het verzoek").
-        beleid = BELEID.get(u.hostname, STANDAARD)
+        beleid = BELEID.get(host, STANDAARD)
         try:
             r = met_herhaling(
                 lambda: self._client.get(url, params=_lijst if _lijst is not None else (params or None)),
-                beleid=beleid, host=u.hostname, slaap=self._slaap, logger=logger,
-                gebeurtenis="rechtspraak_verzoek_mislukt", voor_poging=lambda: self._wacht(u.hostname),
+                beleid=beleid, host=host, slaap=self._slaap, logger=logger,
+                gebeurtenis="rechtspraak_verzoek_mislukt", voor_poging=lambda: self._wacht(host),
                 pogingen=POGINGEN, wacht_s=HERHAAL_S)
         except httpx.HTTPError as exc:
             raise RechtspraakFout(f"{u.hostname} is niet bereikbaar: {type(exc).__name__}") from exc
@@ -551,12 +554,13 @@ class LidoRechtspraak:
 
     # --- de zoekfeed en de waardelijsten -------------------------------------------------------------------------
 
-    def _bewaard(self, sleutel: str, vers_s: float, haal: Callable[[], object]) -> object:
+    def _bewaard(self, sleutel: str, vers_s: float, haal: Callable[[], _W]) -> _W:
         with self._lock:
             plek = self._cache.get(sleutel)
             if plek is not None and self._klok() - plek.gezien < vers_s:
                 self._cache.move_to_end(sleutel)
-                return plek.waarde
+                # Onder deze sleutel bewaart alleen deze `haal` iets: het voorvoegsel van de sleutel kiest de soort.
+                return cast(_W, plek.waarde)
         waarde = haal()
         self._in_cache(sleutel, waarde)
         return waarde
@@ -580,15 +584,15 @@ class LidoRechtspraak:
             except ET.ParseError as exc:
                 raise RechtspraakFout("de zoekfeed van de Rechtspraak gaf geen leesbare XML", code="geweigerd") from exc
         uit = self._bewaard(sleutel, VERS_FEED_S, haal)
-        logger.info("rechtspraak_feed", extra={"filters": sleutel[2:], "totaal": uit.totaal})  # type: ignore[union-attr]
-        return uit  # type: ignore[return-value]
+        logger.info("rechtspraak_feed", extra={"filters": sleutel[2:], "totaal": uit.totaal})
+        return uit
 
     def instanties(self) -> tuple[Instantie, ...]:
-        return self._bewaard("w|instanties", VERS_WAARDELIJST_S,  # type: ignore[return-value]
+        return self._bewaard("w|instanties", VERS_WAARDELIJST_S,
                              lambda: instanties_van(self._get(f"{WAARDELIJST_URL}/Instanties")))
 
     def rechtsgebieden(self) -> tuple[Rechtsgebied, ...]:
-        return self._bewaard("w|rechtsgebieden", VERS_WAARDELIJST_S,  # type: ignore[return-value]
+        return self._bewaard("w|rechtsgebieden", VERS_WAARDELIJST_S,
                              lambda: rechtsgebieden_van(self._get(f"{WAARDELIJST_URL}/Rechtsgebieden")))
 
     # --- de uitspraak zelf -----------------------------------------------------------------------------------------
@@ -597,7 +601,7 @@ class LidoRechtspraak:
         """Alleen de metadata van een uitspraak (`return=META`): titel, gerecht, datum, zaaknummer. Voor een koppeling
         die LiDO alleen in RDF gaf, zonder titel (meting 11 nov 2026: bij een oudere versie stond er alleen het jaar).
         Gecachet als de waardelijsten: de metadata van een uitspraak verandert zelden, en de lijst vraagt er veel."""
-        return self._bewaard(f"m|{ecli}", VERS_WAARDELIJST_S,  # type: ignore[return-value]
+        return self._bewaard(f"m|{ecli}", VERS_WAARDELIJST_S,
                              lambda: self._get(self._rs, id=ecli, **{"return": "META"}).encode("utf-8"))
 
     def metadata_lido(self, ecli: str) -> dict[str, str]:
@@ -611,7 +615,7 @@ class LidoRechtspraak:
                 raise RechtspraakFout(f"LiDO beschrijft {ecli} niet", code="niet_gevonden")
             return gevonden
         try:
-            return dict(self._bewaard(f"l|{ecli}", VERS_WAARDELIJST_S, haal))  # type: ignore[arg-type]
+            return dict(self._bewaard(f"l|{ecli}", VERS_WAARDELIJST_S, haal))
         except (RechtspraakFout, ET.ParseError):
             return {}
 

@@ -80,7 +80,7 @@ async def _bereik(req) -> tuple[dict | None, dict | None, set | None]:
         target = req.bron_iri or root["bron_iri"]
         if target not in historical_nodes:
             raise HTTPException(404, "Bronnode ontbreekt in deze opgeslagen bronversie.")
-        scope = {target} if req.scope == "node" else bereik_van(history, target)
+        scope: set[str] | None = {target} if req.scope == "node" else bereik_van(history, target)
         return history, await resolve_bron({"bron_iri": root["bron_iri"]}), scope
     snapshot = await resolve_bron({"bron_iri": req.bron_iri, "bwb_id": req.bwb_id}) if req.bron_iri or req.bwb_id else None
     scope = ({req.bron_iri} if req.scope == "node" and req.bron_iri else bereik_van(snapshot)) if snapshot else None
@@ -148,10 +148,12 @@ def _resultaat(element_id: str, e: dict, layer: dict, scope: set | None, stale: 
 async def _verifieer(ids: list, by_id: dict, req, scope: set | None, snapshot: dict | None,
                      before: dict) -> tuple[list[dict], bool]:
     """De kandidaten die in Postgres standhouden, en of er niets onzeker bleef (een laag of bron die ontbrak)."""
-    verified, zeker, source_cache = [], True, {}
+    verified: list[dict] = []
+    zeker = True
+    source_cache: dict = {}
     for element_id in ids:
         e = by_id.get(element_id)
-        if not _past(e, req, scope):
+        if e is None or not _past(e, req, scope):
             continue
         layer = before.get(e["laag_id"])
         if layer is None:

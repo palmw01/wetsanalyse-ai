@@ -86,7 +86,7 @@ def _maat(r: dict[str, Any], sleutel: str) -> str:
 #: De varianten die de pool verbreden (analyse bronselectie, 17 nov 2026): elk één ronde naast het model.
 #: `wetstermen` (proef tegen de woordenkloof): één kleine modelstap per deelvraag vertaalt naar de taal van de wet; kost
 #: ook in `--kandidaten` een model (~1k tokens per deelvraag).
-VARIANTEN = {"definitie_brug": {"definitie_brug": True}, "verwijzingen": {"verwijzingen": True},
+VARIANTEN: dict[str, dict[str, Any]] = {"definitie_brug": {"definitie_brug": True}, "verwijzingen": {"verwijzingen": True},
              "wetstermen": {"wetstermen": True}, "zonder_wetstermen": {"wetstermen": False},
              "rrf": {"menging": "rrf"}, "woorden_2": {"menging": "woorden_2"}, "woorden_3": {"menging": "woorden_3"},
              "belang": {"belang": True},
@@ -295,7 +295,7 @@ def keten(graaf: Any, s: dict[str, Any], spoor: list[dict[str, Any]],
     from eval.bronselectie_eval import _raakt
 
     per_vraag = {e["vraag"]: e for e in spoor if e["set"] == s["naam"]}
-    uit = {"nodig": 0, "gekozen": 0, **{c: {"gevonden": 0, "kandidaten": 0} for c in configuraties}}
+    uit: dict[str, Any] = {"nodig": 0, "gekozen": 0, **{c: {"gevonden": 0, "kandidaten": 0} for c in configuraties}}
     # Wat na de laatste configuratie nergens staat: per bepaling of ze op de lijst van het model stond.
     laatste = list(configuraties)[-1] if configuraties else ""
     missers: list[dict[str, Any]] = []

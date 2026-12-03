@@ -30,14 +30,14 @@ import hashlib
 import json
 import uuid
 from statistics import median
-from typing import Awaitable, Callable
+from typing import Any, Awaitable, Callable, cast
 
 from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy import insert, select, true, update
 
 from . import begrip_onderzoek, begrip_store, db, runs, verbruik
-from .begrip_contracts import BegripInhoud
+from .begrip_contracts import BegripInhoud, Oordeel
 from .begrip_voorstel_contracts import (
     MODEL_ACTIES, OP_DEFINITIE, VELDEN, KaartRunStart, KaartUitkomst, VoorstelInvoer, VoorstelOvername,
 )
@@ -259,7 +259,7 @@ def _waarde(v: VoorstelInvoer) -> dict:
         return uit
     uit = {"tekst": v.tekst.strip(), "fragmenten": [f.model_dump() for f in v.fragmenten]}
     if v.veld == "voorbeelden":
-        uit["oordeel"] = v.oordeel.value
+        uit["oordeel"] = cast(Oordeel, v.oordeel).value       # de contractcheck eist het bij een voorbeeld
         uit.update({k: x for k, x in (("soort_voorbeeld", v.soort_voorbeeld), ("toetst", v.toetst),
                                       ("kenmerk", v.kenmerk)) if x})
     if v.vergelijking:
@@ -283,11 +283,11 @@ async def zet_uitkomst(werkgebied_id: str, begrip_id: str, run_id: str, u: Kaart
     if fout:
         raise HTTPException(422, {"fout": "garantie", "voorstellen": fout,
                                   "melding": "Een voorstel noemt tekst die niet zo in de bron staat."})
-    basis = {"revisie": row.invoer["begrip"]["revisie"], **_definitie_stand(row.invoer["begrip"]["inhoud"])}
+    basis: dict[str, Any] = {"revisie": row.invoer["begrip"]["revisie"], **_definitie_stand(row.invoer["begrip"]["inhoud"])}
     if row.invoer.get("op_voorstel"):
         # B-6: de definitie in de invoer is een voorstel; het voorstel-id maakt het veroudering zichtbaar.
         basis["voorstel_id"] = row.invoer["op_voorstel"]["id"]
-    door = {"bron": "model" if row.actie in MODEL_ACTIES else "graaf", "model": u.model, "promptversie": u.promptversie}
+    door: dict[str, Any] = {"bron": "model" if row.actie in MODEL_ACTIES else "graaf", "model": u.model, "promptversie": u.promptversie}
     if isinstance(u.meting.get("onderzoek"), dict):
         # Spoor M: wat Lex naast de passages onderzocht (aantal, wat ontbrak, open vragen) – bij elk voorstel.
         door["onderzoek"] = {k: u.meting["onderzoek"][k] for k in ("onderzocht", "ontbrekend", "vragen")

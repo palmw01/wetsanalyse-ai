@@ -568,6 +568,13 @@ async def test_verwijderen_schoont_de_gesprekken_op(client):
     assert (await documenten_store.opschoning_klaar(opdrachten[0]["id"], {"checkpoints": 9}))["telling"]["checkpoints"] == 3
     assert len(await documenten_store.open_opschoning()) == 1
     assert [r["actie"] for r in await audit_rijen()].count("opgeschoond") == 1
+    # Een telling noemt plekken, geen auditvelden: ook een sleutel als `gesprek_id` of `reden` is een aantal, en
+    # botst niet met de velden van de auditregel (was een TypeError, dus een 500).
+    tweede = (await documenten_store.open_opschoning())[0]
+    await documenten_store.opschoning_klaar(tweede["id"], {"gesprek_id": 1, "reden": 2})
+    rij = [r for r in await audit_rijen() if r["actie"] == "opgeschoond"][-1]
+    assert rij["details"]["gesprek_id"] == tweede["gesprek_id"] and rij["reden"] == ""
+    assert rij["details"]["telling"] == {"gesprek_id": 1, "reden": 2}
 
 
 async def test_de_opschoonroutes_zijn_alleen_voor_graph_qa(monkeypatch):

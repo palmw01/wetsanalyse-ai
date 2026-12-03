@@ -11,7 +11,7 @@ ontbreekt. Een knoop die niet in de graaf staat (een niet-geïmporteerde bepalin
 """
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 import httpx
 
@@ -196,7 +196,7 @@ def knoop_info_uit(iri: str, uit: list[dict], inn: list[dict], reg: list[dict], 
 
     groepen = []
     for groep in GROEPEN:
-        feiten = [{"eigenschap": naam, "waarden": sorted(per_feit[(g, naam)], key=lambda w: w["tekst"].casefold())}
+        feiten: list[dict[str, Any]] = [{"eigenschap": naam, "waarden": sorted(per_feit[(g, naam)], key=lambda w: w["tekst"].casefold())}
                   for g, naam, _ in volgorde if g == groep and (g, naam) in per_feit]
         # Dezelfde naam kan uit twee predicaten komen (bronUrl en sameAs): één feit, ontdubbeld.
         samen: dict[str, list[dict]] = {}

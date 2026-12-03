@@ -244,7 +244,8 @@ class _MdLezer:
 
     def __init__(self) -> None:
         self.uit: list[dict] = []
-        self.soort, self.regels, self.hek = "", [], ""
+        self.soort, self.hek = "", ""
+        self.regels: list[str] = []
 
     def sluit(self) -> None:
         if self.regels and (b := _blok(self.soort, self.regels)):

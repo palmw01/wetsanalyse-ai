@@ -1306,7 +1306,8 @@ uit, alleen acceptatie; dezelfde parameter `documenten` in `main.bicep` als de a
   `eenheid: "blok"`; `lees_document` leest ze met `van_blok`/`tot_blok` (besluit gebruiker 2 dec 2026: aparte
   parameters), en de verkeerde eenheid is een fout met de juiste parameters erin. Een rij draagt `blok` in plaats van
   `pagina`, en `soort`. De controle, de bronnen ("memo, blok 4") en het opschonen werken per blok zoals per pagina;
-  `bekijk_pagina` weigert een blokdocument (`geen_afbeelding`). `tests/documenten/test_document_blokken.py`.
+  `bekijk_pagina` weigert een blokdocument (`geen_afbeelding`). De beurtcontext noemt per bijlage het soort bestand (PDF,
+  Word, Markdown, tekst; `soort_bestand`), zodat "het Word-document" aanwijsbaar is. `tests/documenten/test_document_blokken.py`.
 - De virusscan (4b) en de lezer van TXT, MD en DOCX (4c) zijn van de api; graph-qa ziet alleen blokken die die
   doorkwamen.
 

@@ -446,19 +446,19 @@ def vergelijk_begrippen(referentie: dict[str, Any], werkgebied: Any, begrippen: 
     uitkomsten: list[dict[str, Any]] = []
     for b in referentie.get("begrippen", []):
         s = _sleutel(b["naam"])
-        r = per_ref.get(s)
+        ref = per_ref.get(s)
         op_naam = sorted(namen_lex.get(s, set()))
-        if r and r["formuleringen"]:
-            if not r["elementen"]:
+        if ref and ref["formuleringen"]:
+            if not ref["elementen"]:
                 uitkomst = "niet_gemarkeerd"
-            elif not r["lex"]:
+            elif not ref["lex"]:
                 uitkomst = "zonder_begrip"
-            elif len(r["lex"]) == 1 and gedeeld[next(iter(r["lex"]))] == 1:
+            elif len(ref["lex"]) == 1 and gedeeld[next(iter(ref["lex"]))] == 1:
                 uitkomst = "gedekt"
             else:
                 uitkomst = "anders_gesneden"
-            lex = sorted(r["lex"])
-            beste = [b for b, _ in r["stemmen"].most_common(1)]
+            lex = sorted(ref["lex"])
+            beste = [b for b, _ in ref["stemmen"].most_common(1)]
         else:
             uitkomst = "alleen_op_naam" if op_naam else "ontbreekt"
             lex = op_naam
@@ -569,7 +569,7 @@ def vergelijk(referentie: dict[str, Any], werkgebied: Any, begrippen: Any, regel
 def manifest(naam: str, mappen: list[Path]) -> dict[str, Any]:
     """Een manifest zonder inhoud: per map het aantal HTML-pagina's en de gesorteerde hashes, en één hash over alles.
     Geen bestandsnamen: die dragen de namen van begrippen en regels."""
-    delen = []
+    delen: list[dict[str, Any]] = []
     for m in mappen:
         hashes = sorted(hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(m.glob("*.html")))
         delen.append({"paginas": len(hashes), "sha256": hashlib.sha256("\n".join(hashes).encode()).hexdigest()})

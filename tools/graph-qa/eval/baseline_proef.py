@@ -202,8 +202,10 @@ def run(baseline: Path, parallel: int):
             for x in manifest["pogingen"]:
                 if x["ronde"] == ronde:
                     per_casus.setdefault(x["casus"], []).append(x["variant"])
-            futures = [pool.submit(lambda r=ronde, c=c, vs=vs: [poging(r, c, v) for v in vs])
-                       for c, vs in per_casus.items()]
+            def pogingen(r: int, c: str, vs: list) -> list:
+                return [poging(r, c, v) for v in vs]
+
+            futures = [pool.submit(pogingen, ronde, c, vs) for c, vs in per_casus.items()]
             for f in futures:
                 f.result()
 

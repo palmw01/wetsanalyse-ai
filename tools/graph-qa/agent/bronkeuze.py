@@ -21,6 +21,7 @@ model, en generiek: alles komt uit de `ConnectorBeschrijving`.
 from __future__ import annotations
 
 import re
+from collections.abc import Set as AbstractSet
 from typing import Any, Iterable
 
 from bronmodel.connectors import CONNECTORS, genoemde as _genoemde
@@ -87,7 +88,7 @@ def van_route(upd: dict[str, Any]) -> set[str]:
 
 
 def kies(stand: dict[str, dict[str, Any]], genoemde: set[str], vorige: list[str] | None,
-         erbij: set[str] = frozenset()) -> tuple[dict[str, dict[str, Any]], list[str] | None]:
+         erbij: AbstractSet[str] = frozenset()) -> tuple[dict[str, dict[str, Any]], list[str] | None]:
     """(de bronstand van deze beurt, de keuze van het gesprek). `genoemde` beperkt, `erbij` komt alleen bij een keuze
     (een filter, een regeling buiten de graaf). De keuze is None als er niets te kiezen valt: dan blijft alles aan wat
     aanstaat. Een bron die uit stond, gaat hier nooit aan."""

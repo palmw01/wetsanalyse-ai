@@ -59,7 +59,7 @@ SJABLOON_PER = ("gevuld", "geweigerd", "geweigerd_reden")
 def tel_sjabloon(state: Mapping[str, Any], soort: str, sleutel: str = "", aantal: int = 1) -> dict[str, Any]:
     """De telling van deze beurt met één erbij, als update voor de state (`sjabloon_telling`). Alleen namen uit de
     code, geen inhoud."""
-    telling = {k: (dict(v) if isinstance(v, dict) else v) for k, v in (state.get("sjabloon_telling") or {}).items()}
+    telling: dict[str, Any] = {k: (dict(v) if isinstance(v, dict) else v) for k, v in (state.get("sjabloon_telling") or {}).items()}
     if soort in SJABLOON_PER:
         per = telling.setdefault(soort, {})
         per[sleutel or "?"] = per.get(sleutel or "?", 0) + aantal

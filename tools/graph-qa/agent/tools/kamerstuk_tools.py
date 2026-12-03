@@ -400,7 +400,8 @@ def _cql(f: dict[str, str], dossiertitel: str) -> str:
 
 def _soortfilter(bron: KamerstukBron, cql: str, soort: str) -> tuple[str, str, str]:
     """(het filter op het soort, de kanttekening voor de jurist, de toelichting voor het model)."""
-    ruim, onbeslist, filter_ = False, [], ""
+    ruim, filter_ = False, ""
+    onbeslist: list[str] = []
     if soort:
         filter_, ruim, onbeslist = _soort_cql(bron, cql, soort)
     # Voor de jurist, bij de lijst: welke stukken het soortfilter niet zeker kon toetsen (ze staan erbij).

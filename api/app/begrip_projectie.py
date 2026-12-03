@@ -42,6 +42,7 @@ from typing import Any
 
 import httpx
 from rdflib import Graph, Literal, Namespace, RDF, RDFS, URIRef
+from rdflib.term import Node
 from sqlalchemy import select
 
 from . import db
@@ -208,6 +209,11 @@ def alleen_geaccordeerd(inv: dict) -> dict:
     return {**uit, **({"regels": regels} if regels else {})}
 
 
+def _turtle(inv: dict) -> bytes:
+    """De graph van een werkgebied als Turtle, voor de PUT (in een thread: rdflib is puur Python)."""
+    return bouw_graaf(inv).serialize(format="turtle").encode()
+
+
 def bouw_graaf(inv: dict, paginas: dict[str, str] | None = None, uitgevers: dict[str, str] | None = None) -> Graph:
     """De named graph van één werkgebied. `paginas` (bron-IRI → URL op wetten.overheid.nl) en `uitgevers`
     (bron-IRI → TOOI-organisatie, spoor I6) alleen bij de export: de projectie leunt niet op de brongraaf,
@@ -353,7 +359,7 @@ def _shapes() -> tuple[Graph, Graph]:
             Graph().parse(SHAPES / "begrippen-wa.ttl", format="turtle"))
 
 
-def _onder(g: Graph, focus) -> URIRef | None:
+def _onder(g: Graph, focus) -> Node | None:
     """Het begrip waar een bevinding bij hoort: het begrip zelf, of het begrip boven een koppeling of bron."""
     if (focus, RDF.type, SKOS.Concept) in g:
         return focus
@@ -393,7 +399,7 @@ def conformiteit(g: Graph) -> dict[str, Any]:
     except ImportError:
         return {"beschikbaar": False, "nl_sbb_versie": NL_SBB_VERSIE,
                 "begrippen": {c: {"conform": None, "meldingen": []} for c in begrippen}, "kader": []}
-    uit = {c: {"conform": True, "meldingen": []} for c in begrippen}
+    uit: dict[str, dict[str, Any]] = {c: {"conform": True, "meldingen": []} for c in begrippen}
     kader: list[dict] = []
     for laag, shapes in zip(("nl_sbb", "eigen"), _shapes(), strict=True):
         _conform, rapport, _ = validate(g, shacl_graph=shapes, advanced=True, inference="none")
@@ -561,7 +567,7 @@ async def projecteer(werkgebied_id: str, zeker: bool = False) -> str:
                                           data={"update": _register_statement(werkgebied_id, None)})
                     r.raise_for_status()
                 else:
-                    data = await asyncio.to_thread(lambda inv=inv: bouw_graaf(inv).serialize(format="turtle").encode())
+                    data = await asyncio.to_thread(_turtle, inv)
                     r = await client.put(repo() + "/rdf-graphs/service", params={"graph": str(graph_iri(werkgebied_id))},
                                          content=data, headers={"Content-Type": "text/turtle"})
                     r.raise_for_status()
