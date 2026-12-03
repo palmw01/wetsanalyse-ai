@@ -4,19 +4,23 @@
 // zijn eigen test; hier gaat het om de lijm: slepen verschuift, een klik zonder slepen blijft een klik, na slepen niet,
 // het wiel zoomt rond de cursor, twee vingers knijpen, en een nieuwe tekening staat weer helemaal in beeld.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { createElement as h, useRef } from "react";
+import { createElement as h, useEffect, useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useBeeld, type Beeld } from "./useBeeld";
 
 const ALLES: Beeld = { x: 0, y: 0, b: 400, h: 200 };
 
-let laatste: ReturnType<typeof useBeeld>;
+/** De hook van de laatste render, voor de knoppen (`zoom`, `pasIn`); na elke render bijgewerkt. */
+const greep: { hook?: ReturnType<typeof useBeeld> } = {};
 function Tekening({ tekening = ALLES, start, onKlik }: { tekening?: Beeld; start?: Beeld; onKlik: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
-  laatste = useBeeld(tekening, ref, start);
-  const { x, y, b, h: hg } = laatste.beeld;
-  return h("div", { ref, "data-testid": "vlak", "data-viewbox": `${x} ${y} ${b} ${hg}`, "data-sleept": String(laatste.sleept), ...laatste.handlers },
+  const hook = useBeeld(tekening, ref, start);
+  useEffect(() => { greep.hook = hook; });
+  const { x, y, b, h: hg } = hook.beeld;
+  // createElement met `ref` in de props is wat JSX ook doet; de regel ziet hier een functieaanroep met een ref.
+  // eslint-disable-next-line react-hooks/refs
+  return h("div", { ref, "data-testid": "vlak", "data-viewbox": `${x} ${y} ${b} ${hg}`, "data-sleept": String(hook.sleept), ...hook.handlers },
     h("button", { type: "button", onClick: onKlik }, "knoop"));
 }
 
@@ -81,17 +85,17 @@ describe("zoomen", () => {
     // Het punt onder de cursor (100, 50) blijft op zijn plek.
     expect(x + (100 / 400) * b).toBeCloseTo(100);
     expect(y + (50 / 200) * hg).toBeCloseTo(50);
-    act(() => laatste.pasIn());
+    act(() => greep.hook!.pasIn());
     expect(viewbox()).toEqual([0, 0, 400, 200]);
   });
 
   it("de knoppen zoomen rond het midden, begrensd", () => {
     teken();
-    act(() => laatste.zoom(0.5));
+    act(() => greep.hook!.zoom(0.5));
     expect(viewbox()).toEqual([100, 50, 200, 100]);
-    act(() => { for (let i = 0; i < 10; i++) laatste.zoom(0.5); });
+    act(() => { for (let i = 0; i < 10; i++) greep.hook!.zoom(0.5); });
     expect(viewbox()[2]).toBeCloseTo(400 / 6);
-    act(() => { for (let i = 0; i < 10; i++) laatste.zoom(2); });
+    act(() => { for (let i = 0; i < 10; i++) greep.hook!.zoom(2); });
     expect(viewbox()[2]).toBeCloseTo(480);
   });
 
@@ -118,8 +122,8 @@ describe("de tekening", () => {
     const start: Beeld = { x: 0, y: 0, b: 100, h: 50 };
     const { rerender, onKlik } = teken({ start });
     expect(viewbox()).toEqual([0, 0, 100, 50]);
-    act(() => laatste.zoom(2));
-    act(() => laatste.pasIn());
+    act(() => greep.hook!.zoom(2));
+    act(() => greep.hook!.pasIn());
     expect(viewbox()).toEqual([0, 0, 100, 50]);
     rerender(h(Tekening, { onKlik, tekening: { x: 0, y: 0, b: 800, h: 400 } }));
     expect(viewbox()).toEqual([0, 0, 800, 400]);

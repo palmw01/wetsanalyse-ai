@@ -18,7 +18,7 @@ describe("BevestigKnop", () => {
   it("de eerste klik wapent, de tweede voert uit en toont zolang Bezig…", async () => {
     let klaar!: () => void;
     const onBevestig = vi.fn(() => new Promise<void>((r) => { klaar = r; }));
-    render(h(BevestigKnop, { bevestigTekst: "Verwijderen?", onBevestig, ariaLabel: "Rij verwijderen" }, "Verwijderen"));
+    render(h(BevestigKnop, { bevestigTekst: "Verwijderen?", onBevestig, ariaLabel: "Rij verwijderen", children: "Verwijderen" }));
     const knop = screen.getByRole("button", { name: "Rij verwijderen" });
     fireEvent.click(knop);
     expect(knop.textContent).toBe("Verwijderen?");
@@ -33,7 +33,7 @@ describe("BevestigKnop", () => {
 
   it("ontwapent na de wachttijd, maar niet zolang de muis erop staat", () => {
     vi.useFakeTimers();
-    render(h(BevestigKnop, { bevestigTekst: "Zeker?", onBevestig: vi.fn(), wachtMs: 1000 }, "Doe"));
+    render(h(BevestigKnop, { bevestigTekst: "Zeker?", onBevestig: vi.fn(), wachtMs: 1000, children: "Doe" }));
     const knop = screen.getByRole("button");
     fireEvent.pointerEnter(knop, { pointerType: "mouse" });
     fireEvent.click(knop);
@@ -48,7 +48,7 @@ describe("BevestigKnop", () => {
 
   it("een tik (geen muis) telt niet als erop staan", () => {
     vi.useFakeTimers();
-    render(h(BevestigKnop, { bevestigTekst: "Zeker?", onBevestig: vi.fn(), wachtMs: 500 }, "Doe"));
+    render(h(BevestigKnop, { bevestigTekst: "Zeker?", onBevestig: vi.fn(), wachtMs: 500, children: "Doe" }));
     const knop = screen.getByRole("button");
     fireEvent.pointerEnter(knop, { pointerType: "touch" });
     fireEvent.click(knop);
@@ -59,7 +59,7 @@ describe("BevestigKnop", () => {
   it("Escape ontwapent en komt niet bij een venster eronder; blur ook", () => {
     const onderliggend = vi.fn();
     window.addEventListener("keydown", onderliggend);
-    render(h(BevestigKnop, { bevestigTekst: "Zeker?", onBevestig: vi.fn() }, "Doe"));
+    render(h(BevestigKnop, { bevestigTekst: "Zeker?", onBevestig: vi.fn(), children: "Doe" }));
     const knop = screen.getByRole("button");
     fireEvent.click(knop);
     fireEvent.keyDown(window, { key: "a" });
@@ -75,7 +75,7 @@ describe("BevestigKnop", () => {
 
   it("een klik gaat niet door naar de rij eromheen", () => {
     const rij = vi.fn();
-    render(h("div", { onClick: rij }, h(BevestigKnop, { bevestigTekst: "Zeker?", onBevestig: vi.fn() }, "Doe")));
+    render(h("div", { onClick: rij }, h(BevestigKnop, { bevestigTekst: "Zeker?", onBevestig: vi.fn(), children: "Doe" })));
     fireEvent.click(screen.getByRole("button"));
     expect(rij).not.toHaveBeenCalled();
   });

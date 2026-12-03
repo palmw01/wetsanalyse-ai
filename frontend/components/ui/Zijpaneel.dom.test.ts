@@ -3,7 +3,7 @@
 // Het zijpaneel naast het gesprek: één stand (normaal, vergroot, ingeklapt) die de inhoud via `PaneelContext` bedient,
 // per browser bewaard; Escape verkleint eerst; iets nieuws openen klapt uit; de scheiding zet de breedte.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { createElement as h } from "react";
+import { createElement as h, useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PaneelKnop, actieVan, usePaneel } from "./Paneel";
@@ -20,7 +20,7 @@ function Kop() {
 
 const stand = () => document.querySelector("[data-zijpaneel]")!.getAttribute("data-zijpaneel");
 const paneel = (props: Partial<Parameters<typeof Zijpaneel>[0]> = {}) =>
-  h(Zijpaneel, { sleutel: "a", omgeving: { sluiten: props.omgeving?.sluiten, gesprekId: "g1" }, ...props }, h(Kop));
+  h(Zijpaneel, { sleutel: "a", omgeving: { sluiten: props.omgeving?.sluiten, gesprekId: "g1" }, ...props, children: h(Kop) });
 
 beforeEach(() => localStorage.clear());
 afterEach(() => cleanup());
@@ -52,14 +52,18 @@ describe("de stand", () => {
   });
 
   it("Escape verkleint een vergroot paneel eerst, behalve als de inhoud hem claimt", () => {
-    let claim: ((ja: boolean) => void) | undefined;
-    function Claimer() { claim = usePaneel().claimEscape; return null; }
-    render(h(Zijpaneel, { sleutel: "a", omgeving: { gesprekId: "g1" } }, h(Kop), h(Claimer)));
+    const greep: { claim?: (ja: boolean) => void } = {};
+    function Claimer() {
+      const { claimEscape } = usePaneel();
+      useEffect(() => { greep.claim = claimEscape; });
+      return null;
+    }
+    render(h(Zijpaneel, { sleutel: "a", omgeving: { gesprekId: "g1" }, children: [h(Kop, { key: "kop" }), h(Claimer, { key: "claimer" })] }));
     fireEvent.click(screen.getByLabelText("Vergroten"));
-    act(() => claim!(true));
+    act(() => greep.claim!(true));
     fireEvent.keyDown(document, { key: "Escape" });
     expect(stand()).toBe("vergroot");
-    act(() => claim!(false));
+    act(() => greep.claim!(false));
     fireEvent.keyDown(document, { key: "Enter" });
     expect(stand()).toBe("vergroot");
     fireEvent.keyDown(document, { key: "Escape" });

@@ -136,7 +136,7 @@ describe("met een stand van de sidebar", () => {
   });
 
   it("de stand van een lopende beurt en van een deelgesprek", () => {
-    lijst({ stand: stand({ runStanden: { b: "bezig" } as GesprekLijstStand["runStanden"], delegatieStanden: { c: "vraag" } as GesprekLijstStand["delegatieStanden"] }) });
+    lijst({ stand: stand({ runStanden: { b: "loopt" }, delegatieStanden: { c: "vraag" } as GesprekLijstStand["delegatieStanden"] }) });
     expect(document.querySelector('[data-deelgesprek-stand="vraag"]')).toBeTruthy();
   });
 });
