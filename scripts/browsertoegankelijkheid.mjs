@@ -65,7 +65,11 @@ export function meetBrowser(browser, map, { script = path.basename(process.argv[
     gemeten.add(page);
     try {
       const doe = analyse ?? analyseer;
-      const violations = await Promise.race([doe(page), new Promise((_, nee) => setTimeout(() => nee(new Error("time-out")), MAX_MS))]);
+      // De klok gaat weg zodra de meting klaar is: een open timer van 8 s per pagina hield het testproces na het laatste
+      // scenario nog seconden in leven (en telde zo mee in de duur van elke shard).
+      let klok;
+      const grens = new Promise((_, nee) => { klok = setTimeout(() => nee(new Error(`time-out na ${MAX_MS} ms`)), MAX_MS); });
+      const violations = await Promise.race([doe(page), grens]).finally(() => clearTimeout(klok));
       const r = rij(page.url(), violations);
       if (r) rijen.push(r);
     } catch (e) {

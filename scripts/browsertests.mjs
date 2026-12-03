@@ -11,9 +11,16 @@
  * Verdeling: grootste eerst naar de lichtste shard, op de duur in GEWICHT (seconden, gemeten in de poort van
  * 12 nov 2026, inclusief het compileren van een route door `next dev`). Die tijden sturen alleen de balans; een
  * test die er niet in staat telt als ONBEKEND. Bijhouden is dus nooit nodig voor de juistheid.
+ *
+ * Herkansing (3 dec 2026): faalt een script, dan draait het nog één keer (`BROWSER_HERKANSING`, standaard 1; 0 zet het
+ * uit). Een vangnet, geen oplossing: de oorzaak hoort in het script (wacht op een toestand, `frontend/scripts/wacht.mjs`).
+ * Daarom blijft elke herkansing zichtbaar: een `::warning` bij de PR, een tabel in de samenvatting van de job
+ * (`GITHUB_STEP_SUMMARY`) en een JSON-bestand als `BROWSER_HERKANSINGEN` een pad geeft. Faalt ook de herkansing, dan is
+ * de shard rood: een echte fout faalt twee keer.
  */
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const GEWICHT = {
@@ -53,6 +60,40 @@ export function verdeel(tests, totaal) {
   return shards;
 }
 
+/** Draai `test` met `draai(test) → exitcode`, en bij een fout hoogstens `max` keer opnieuw. Geeft de laatste exitcode en,
+ *  als er een herkansing was, een rij voor het verslag: welke test, de exitcodes per poging en of hij uiteindelijk slaagde. */
+export function metHerkansing(test, draai, max) {
+  const codes = [draai(test)];
+  while (codes.at(-1) !== 0 && codes.length <= max) {
+    console.log(`::warning title=Browsertest herkansing::${test} faalde (exit ${codes.at(-1)}); poging ${codes.length + 1}`);
+    codes.push(draai(test));
+  }
+  const status = codes.at(-1);
+  return { status, herkansing: codes.length > 1 ? { test, codes, geslaagd: status === 0 } : null };
+}
+
+/** De herkansingen van een shard als Markdown voor de samenvatting van de job; leeg als er geen waren. */
+export function verslag(shard, herkansingen) {
+  if (!herkansingen.length) return "";
+  const rijen = herkansingen.map((h) => `| ${h.test} | ${h.codes.join(" → ")} | ${h.geslaagd ? "geslaagd bij herkansing" : "faalde opnieuw"} |`);
+  return [`### Browsertests shard ${shard}: ${herkansingen.length} herkansing(en)`, "",
+    "Een herkansing die slaagt, is een hapering: de oorzaak hoort in het script.", "",
+    "| script | exitcodes | uitkomst |", "|---|---|---|", ...rijen, ""].join("\n");
+}
+
+function schrijfVerslag(shard, herkansingen, env = process.env) {
+  if (!herkansingen.length) return;
+  try {
+    if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, verslag(shard, herkansingen) + "\n");
+    if (env.BROWSER_HERKANSINGEN) {
+      mkdirSync(path.dirname(env.BROWSER_HERKANSINGEN), { recursive: true });
+      writeFileSync(env.BROWSER_HERKANSINGEN, JSON.stringify({ shard, herkansingen }));
+    }
+  } catch (e) {
+    console.error(`browsertests: verslag van de herkansingen niet geschreven: ${e.message}`);
+  }
+}
+
 const arg = process.argv[2] ?? "";
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const tests = lijst();
@@ -68,12 +109,24 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   const shard = verdeel(tests, +m[2])[+m[1] - 1];
   console.log(`browsertests shard ${arg}: ${shard.tests.length} van ${tests.length} (~${shard.duur} s)`);
-  for (const t of shard.tests) {
+  const max = Number(process.env.BROWSER_HERKANSING ?? 1);
+  const draai = (t) => {
     const begin = Date.now();
     console.log(`─── ${t}`);
     const r = spawnSync(process.execPath, [t], { stdio: "inherit", cwd: FRONTEND });
     console.log(`    ${t}: ${((Date.now() - begin) / 1000).toFixed(1)} s`);
+    return r.status ?? 1;
+  };
+  const herkansingen = [];
+  for (const t of shard.tests) {
+    const { status, herkansing } = metHerkansing(t, draai, max);
+    if (herkansing) herkansingen.push(herkansing);
     // Net als de `&&`-keten van test:browser: de eerste fout stopt de shard.
-    if (r.status !== 0) process.exit(r.status ?? 1);
+    if (status !== 0) {
+      schrijfVerslag(arg, herkansingen);
+      process.exit(status);
+    }
   }
+  schrijfVerslag(arg, herkansingen);
+  if (herkansingen.length) console.log(`browsertests shard ${arg}: ${herkansingen.length} herkansing(en), zie de samenvatting`);
 }

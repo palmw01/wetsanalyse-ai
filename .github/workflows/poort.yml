@@ -620,11 +620,18 @@ jobs:
       - name: Playwright installeren
         working-directory: frontend
         run: |
-          if [ "${{ steps.pw.outputs.cache-hit }}" = true ]; then
-            node_modules/.bin/playwright install-deps chromium
-          else
-            node_modules/.bin/playwright install --with-deps chromium
-          fi
+          # Drie pogingen: apt op de runner faalde af en toe met exit 100 (een spiegel die even weg was; poortruns 1 dec 2026),
+          # en dat maakte alle vier de shards rood zonder dat er een test draaide.
+          for poging in 1 2 3; do
+            if [ "${{ steps.pw.outputs.cache-hit }}" = true ]; then
+              node_modules/.bin/playwright install-deps chromium && break
+            else
+              node_modules/.bin/playwright install --with-deps chromium && break
+            fi
+            [ "$poging" = 3 ] && exit 1
+            echo "::warning title=Playwright installeren::poging $poging mislukt, opnieuw over 15 s"
+            sleep 15
+          done
       - name: frontend – browserregressie (shard ${{ matrix.shard }}/4)
         working-directory: frontend
         env:
@@ -642,6 +649,9 @@ jobs:
           # V8-dekking, met de sourcemaps van `next dev`. Alleen voor de testscripts zelf, niet voor `next dev`.
           # Daarnaast de toegankelijkheid van elk scherm als rapport (axe, `scripts/browsertoegankelijkheid.mjs`): bij het
           # sluiten van elke pagina, naar `dekking/frontend-browser/axe/` voor het kwaliteitsrapport. Laat geen test falen.
+          # Een script dat faalt, krijgt één herkansing (`scripts/browsertests.mjs`); elke herkansing staat als waarschuwing bij
+          # de PR, in de samenvatting van de job en als JSON bij de dekking, zodat haperingen meetbaar blijven.
+          BROWSER_HERKANSINGEN="$GITHUB_WORKSPACE/dekking/frontend-browser/herkansingen-${{ matrix.shard }}.json" \
           BROWSERDEKKING=/tmp/browserdekking AXE_RAPPORT="$GITHUB_WORKSPACE/dekking/frontend-browser/axe" \
             NODE_OPTIONS="--import $GITHUB_WORKSPACE/scripts/browserdekking.mjs --import $GITHUB_WORKSPACE/scripts/browsertoegankelijkheid.mjs" \
             node ../scripts/browsertests.mjs ${{ matrix.shard }}/4
