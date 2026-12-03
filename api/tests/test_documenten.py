@@ -477,6 +477,19 @@ async def test_zoeken_geeft_vindplaats_en_tekst_uit_de_pagina(client):
     assert (await client.get("/v1/documenten/zoek", params={"q": "x"}, headers=B)).json()["treffers"] == []
 
 
+AFGEBROKEN = "Dan geeft u de WOZ-\nwaarde aan, tenzij u een pachtover-\neenkomst hebt voor ten minste 12 jaar."
+
+
+async def test_een_afgebroken_woord_uit_een_pdf_wordt_gevonden(client):
+    """PDFium zet een afbreekstreepje aan het regeleinde om in U+FFFE en plakt het woord aan elkaar (meting 4d,
+    3 dec 2026). De tekst blijft canoniek; zoeken vindt het woord aaneen."""
+    doc = await klaar(client, maak_pdf([AFGEBROKEN]))
+    pagina = (await client.get(f"/v1/documenten/{doc['id']}/paginas", headers=B)).json()["paginas"][0]
+    assert "pachtover￾eenkomst" in pagina["tekst"]
+    r = (await client.get("/v1/documenten/zoek", params={"q": "pachtovereenkomst"}, headers=B)).json()
+    assert [t["document_id"] for t in r["treffers"]] == [doc["id"]]
+
+
 # --- in gebruik ---------------------------------------------------------------------------------------------------
 
 async def _gesprek(gesprek_id: str, user_id: str) -> None:

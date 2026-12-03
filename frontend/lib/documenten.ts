@@ -430,6 +430,15 @@ export function plekLabel(p: Pick<DocumentPlek, "titel" | "pagina"> & { eenheid?
 
 /** De paginatekst in drie delen rond de passage, op codepoints (zoals de tekstankers van `bronmodel`): een emoji of een
  *  teken buiten het BMP telt als één. Valt het bereik buiten de tekst, dan geen markering. */
+/** Een woord dat in een PDF aan het eind van een regel is afgebroken, staat in de canonieke tekst met U+FFFE op de plek
+ *  van het streepje ("pachtover￾eenkomst"; meting 4d, 3 dec 2026). De werkplek toont daar een streepje: één teken
+ *  voor één teken, dus de offsets van een passage blijven kloppen, en pdf.js heeft op het origineel ook een streepje. */
+const AFBREEKTEKEN = "￾";
+
+export function leesbaar(tekst: string): string {
+  return tekst.replaceAll(AFBREEKTEKEN, "-");
+}
+
 export function markeerDelen(paginatekst: string, start?: number, eind?: number): { voor: string; passage: string; na: string } | null {
   if (start === undefined || eind === undefined) return null;
   const tekens = [...paginatekst];

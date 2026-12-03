@@ -128,6 +128,25 @@ Docling in een eigen job, voor koppen, tabellen en een inhoudsopgave in `lijst_d
 van honderden MB), en het paginabeeld dekt de tabellen in een afbeelding al. Voorstel: pas bouwen als een meting op echte
 documenten laat zien dat de tekstlaag tabellen of koppen verkeerd weergeeft.
 
+**Meting (3 dec 2026): niet bouwen.** Fictieve documenten (een werkinstructie als DOCX en als PDF, een nieuwsbrief in twee
+kolommen met een tabel waarvan de cellen over meer regels lopen, een Markdown-notitie) en twee openbare PDF's uit een
+opmaakprogramma (Belastingdienst, brochure ON 957 en de Toelichting C-biljet 2023, 78 pagina's), door de extractie van de
+api:
+
+- DOCX en Markdown: koppen als kop, een tabel als één blok met de cellen gescheiden door `|`.
+- PDF: de leesvolgorde klopt, ook in twee kolommen; een tabelrij staat op één regel met de waarden in volgorde. De
+  celgrens ontbreekt, een cel over meer regels valt uiteen, en een kop over meer regels in een tabel raakt verbrokkeld.
+- Op acceptatie beantwoordde Lex drie vragen over zulke tabellen en koppen juist en gegrond: een bedragenbereik in een
+  cel, cellen over meer regels, de koppen van een tekst in twee kolommen.
+
+Wel gevonden, en los van 4d opgelost: PDFium zet een afbreekstreepje aan het regeleinde om in U+FFFE en plakt het woord
+aan elkaar ("pachtover￾eenkomst", 111 keer in de C-biljet-toelichting). Zoeken vond het woord niet en de controle
+keurde de citaten af. Besluit gebruiker 3 dec 2026: de canonieke tekst houdt het teken; zoeken
+(`documenten_store._vul_fulltext`: aaneen, en met een streepje als het teken er staat), de citaatcontrole en de plek van
+een passage (`annotatie.komt_letterlijk_voor`, `documenten._zoek_passage`) lezen het als niets óf een streepje, en de
+werkplek toont een streepje (`leesbaar`). Een document van vóór deze wijziging houdt zijn oude zoekindex tot het opnieuw
+wordt geüpload.
+
 ## Besluiten (genomen 2 dec 2026)
 
 1. **Citaten in bewaarde antwoorden** (K8). Twee mogelijkheden:

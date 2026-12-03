@@ -13,7 +13,7 @@ import {
   parseVersie, type ImageOnderdeel, type Toets, type WerkplaatsOnderdeel, type WerkplaatsSoort, type WerkplaatsStand, type WerkplaatsVersie,
 } from "./werkplaats";
 import {
-  DOCUMENTEN_UIT, parseDocument, parseDocumentAudit, parseDocumentBeheer, parseDocumentInstellingen, parseDocumenten,
+  DOCUMENTEN_UIT, leesbaar, parseDocument, parseDocumentAudit, parseDocumentBeheer, parseDocumentInstellingen, parseDocumenten,
   parseDocumentStand, type DocumentAuditRegel, type DocumentBeheer, type DocumentBeleid, type DocumentInstellingen,
   type DocumentStand, type EigenDocument, uploadType,
 } from "./documenten";
@@ -2193,13 +2193,14 @@ export async function haalDocument(id: string): Promise<EigenDocument> {
   return eenDocument(await json<unknown>(await fetch(`/api/documenten/${pathSegment(id)}`, { cache: "no-store" })));
 }
 
-/** De canonieke tekst van pagina `van` tot en met `tot` (hoogstens 50); 409 zolang het document niet klaar is. */
+/** De canonieke tekst van pagina `van` tot en met `tot` (hoogstens 50); 409 zolang het document niet klaar is. Een
+ *  afbreekteken uit een PDF wordt een streepje (`leesbaar`), met dezelfde offsets. */
 export async function haalDocumentPaginas(id: string, van: number, tot = van): Promise<DocumentPagina[]> {
   const qs = new URLSearchParams({ van: String(van), tot: String(tot) });
   const uit = await json<{ paginas?: unknown }>(await fetch(`/api/documenten/${pathSegment(id)}/paginas?${qs}`, { cache: "no-store" }));
   if (!Array.isArray(uit.paginas)) throw new Error("Onverwacht antwoord over de pagina's.");
   return uit.paginas.flatMap((p) => (p && typeof p.nummer === "number" && typeof p.tekst === "string"
-    ? [{ nummer: p.nummer, tekst: p.tekst, afbeeldingen: Array.isArray(p.beelden) ? p.beelden.length : null,
+    ? [{ nummer: p.nummer, tekst: leesbaar(p.tekst), afbeeldingen: Array.isArray(p.beelden) ? p.beelden.length : null,
       alleen_beeld: p.alleen_beeld === true, ...(typeof p.soort === "string" ? { soort: p.soort } : {}) }] : []));
 }
 
