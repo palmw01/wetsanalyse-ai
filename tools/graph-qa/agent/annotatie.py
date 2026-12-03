@@ -61,15 +61,39 @@ def _normaliseer(s: str) -> str:
     return _WS.sub(" ", s or "").strip()
 
 
+#: Een woord dat in een PDF aan het eind van een regel is afgebroken, staat in de tekstlaag van PDFium als één woord met
+#: U+FFFE op de plek van het streepje ("pachtover￾eenkomst"; meting 4d, 3 dec 2026: 111 keer in de Toelichting
+#: C-biljet 2023). Of daar een zacht afbreekstreepje stond (het woord is "pachtovereenkomst") of een echt koppelteken
+#: ("WOZ-waarde"), zegt de tekstlaag niet. De canonieke tekst houdt het teken (de offsets blijven gelijk); de
+#: vergelijking leest het als niets óf een streepje (besluit gebruiker 3 dec 2026).
+AFBREEKTEKEN = "￾"
+#: Een zacht afbreekstreepje of het afbreekteken in een citaat: het model schrijft het soms over, en het hoort nooit
+#: bij het woord.
+_ZACHT = str.maketrans("", "", "­" + AFBREEKTEKEN)
+
+
+def afbreekpatroon(tekst: str) -> str:
+    """Een regex voor `tekst` (zonder afbreektekens) die in een bron met afbreektekens ook een afgebroken woord vindt:
+    tussen twee tekens mag U+FFFE staan, en een streepje mag U+FFFE zijn. Witruimte in `tekst` wordt `\\s+`."""
+    def woord(w: str) -> str:
+        return (AFBREEKTEKEN + "?").join(f"[-{AFBREEKTEKEN}]" if c == "-" else re.escape(c) for c in w)
+    return r"\s+".join(woord(w) for w in tekst.split())
+
+
 def komt_letterlijk_voor(corpus: str, fragment: str) -> bool:
     """Staat dit fragment letterlijk in de opgehaalde tekst?
 
     Witruimte-ongevoelig, met dezelfde normalisatie als `sleutel_van`, en ongevoelig voor de typografische vorm van
-    apostroffen, aanhalingstekens en streepjes (`TYPOGRAFISCH`). De eval gebruikt deze eis om te toetsen dat elke
-    markering in de opgehaalde bepaling staat.
+    apostroffen, aanhalingstekens en streepjes (`TYPOGRAFISCH`) en voor een afgebroken woord uit een PDF
+    (`AFBREEKTEKEN`). De eval gebruikt deze eis om te toetsen dat elke markering in de opgehaalde bepaling staat.
     """
-    norm = _normaliseer(fragment).translate(TYPOGRAFISCH)
-    return bool(norm) and _normaliseer(corpus).translate(TYPOGRAFISCH).find(norm) >= 0
+    norm = _normaliseer(fragment.translate(_ZACHT)).translate(TYPOGRAFISCH)
+    if not norm:
+        return False
+    tekst = _normaliseer(corpus.replace("­", "")).translate(TYPOGRAFISCH)
+    if AFBREEKTEKEN not in tekst:
+        return tekst.find(norm) >= 0
+    return re.search(afbreekpatroon(norm), tekst) is not None
 
 
 def sleutel_van(tekst: str, lid: str) -> tuple[str, str]:
