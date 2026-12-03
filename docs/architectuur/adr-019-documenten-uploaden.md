@@ -697,6 +697,14 @@ op de set van 5a: recall@5 de vraag als zin 16% → 81%, zoekwoorden 59% → 88%
 ([meting](metingen/documenten-zoeken-2026-12-03-of-terugval/README.md)). Wat het kost: een vraag zonder antwoord geeft
 nu treffers zonder `alle_termen`, waar ze eerst niets gaf.
 
+**Fase 5, 5b stap 2 – Lex zoekt eerst (3 dec 2026).** Bij meer dan één leesbare bijlage zeggen de beurtcontext, de lijst
+en de toolteksten: eerst `zoek_in_document` over alle bijlagen, ook als de vraag geen document noemt, dan gericht lezen.
+`zoek_in_document` geeft `alle_termen` door. Het profiel bleef ongewijzigd. Gemeten op acceptatie met de tien vragen van
+de 5a-controle ([meting](metingen/documenten-zoeken-2026-12-03-lex-zoekt-eerst/README.md)): Lex zocht in elke beurt
+(was nooit), las nooit meer het verkeerde document (was 3 keer) en vond de passage in 8 van de 10 beurten (was 3), met
+22% minder tokens. **5c (embeddings) is daarmee nu niet nodig**: de parafrases die de fulltext mist, vond Lex door met
+eigen woorden te zoeken. Het blijft een optie voor de kennisbank (5f).
+
 ## Waarom niet anders
 
 - **Het PDF-block met API-citations als hoofdpad.** Het is de eenvoudigste bouw, maar wij weten dan niet welke tekst het

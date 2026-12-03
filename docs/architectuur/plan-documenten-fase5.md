@@ -117,10 +117,14 @@ lazen het verkeerde. Daarom twee stappen in 5b, elk gemeten:
     met RRF; voor nummers, tikfouten en samenstellingen. Vraagt `azure.extensions` in `main.bicep` (een infra-deploy) en
     een guard in de poort dat alleen de bedoelde extensies aan staan.
   - Elk alleen voor de soorten waarin 5a missers toont; de OF-terugval eerst, want die raakt geen infra.
-  **Stap 2 gebouwd (3 dec 2026), nog niet gemeten:** bij meer dan één leesbare bijlage zeggen de beurtcontext, de
-  lijst en de toolteksten van `zoek_in_document` en `lees_document`: eerst zoeken over alle bijlagen, ook als de vraag
-  geen document noemt, dan gericht lezen, niet op titel kiezen. Eén klein document: de context blijft byte-gelijk. Het
-  profiel bleef ongewijzigd. De meting (dezelfde tien Z-/P-vragen, licht regime) volgt op acceptatie na de uitrol.
+  **Stap 2 gebouwd en gemeten (3 dec 2026):** bij meer dan één leesbare bijlage zeggen de beurtcontext, de lijst en de
+  toolteksten van `zoek_in_document` en `lees_document`: eerst zoeken over alle bijlagen, ook als de vraag geen document
+  noemt, dan gericht lezen, niet op titel kiezen. Op acceptatie, met dezelfde tien vragen
+  ([`metingen/documenten-zoeken-2026-12-03-lex-zoekt-eerst/`](metingen/documenten-zoeken-2026-12-03-lex-zoekt-eerst/README.md)):
+  `zoek_in_document` 10/10 (was 0), het verkeerde document 0 keer (was 3), de passage gevonden 8/10 (was 3), tokens −22%.
+  De twee missers antwoorden juist uit de regeling zonder het document te citeren. **Daarmee is 5c nu niet nodig**: de
+  parafrases die de api mist (Z07, Z09, Z10) vond Lex door met eigen woorden te zoeken. 5c komt pas terug bij de
+  kennisbank (5f) of als een meting met een groot document laat zien dat de rangschikking de jurist hindert (Z13).
 - **5c. Embeddings.** Welk model en waar is keuze F2. Vast staat: `document_chunks.embedding halfvec(1024)` (beide
   kandidaten in F2 kunnen 1024 dimensies leveren), exact gezocht binnen de documenten van de gebruiker (geen ANN-index; bij
   hoogstens 50 documenten per gebruiker is een volledige scan snel genoeg), RRF met de fulltext. pgvector via
