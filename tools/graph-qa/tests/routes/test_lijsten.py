@@ -92,7 +92,7 @@ def test_een_register_drie_spiegels():
     from agent.spoorbronnen import LIJSTEN as SPOOR
     assert LIJST_ACTIES == bm.NAMEN
     assert set(lijsten.LIJSTEN) == set(bm.NAMEN)
-    assert SPOOR.tools == {f"lijst_{n}" for n in bm.NAMEN}
+    assert SPOOR.tools == {bm.soort(n).toolnaam for n in bm.NAMEN}
 
 
 def test_een_lijst_vraagt_geen_werkgebied():
@@ -242,7 +242,7 @@ def test_de_route_bouwt_de_lijst_zonder_model(naam):
     assert lijst.soort == naam
     tekst = "".join(e["content"] for e in events if e["type"] == "token")
     assert tekst == lijsten.samenvatting(lijst)
-    uitvoering = [e for e in events if e["type"] == "tool_execution" and e["tool"] == f"lijst_{naam}"]
+    uitvoering = [e for e in events if e["type"] == "tool_execution" and e["tool"] == bm.soort(naam).toolnaam]
     assert {e["phase"] for e in uitvoering} == {"start", "end"}
     assert not [e for e in events if e["type"] == "error"]
 
@@ -296,3 +296,27 @@ def test_een_andere_fout_is_onbekend_en_geen_stille_nul():
     lijst = lijsten.bouw(Bouw(graph=_GraafZonderKaders(kapot="lagen")), {}, "graaf", vandaag=VANDAAG)
     per = {r.id: r.waarden["aantal"] for r in lijst.rijen}
     assert per["lagen"] == lijsten.ONBEKEND and per["regelingen"] == 22 and per["kaders"] == 0
+
+
+def test_de_documenten_zijn_de_bijlagen_van_het_gesprek():
+    """`/documenten` (ADR-019): wat Lex in dit gesprek kan lezen, uit de bijlagen van de beurt; een rij opent het
+    document naast het gesprek. Zonder bijlage zegt de toelichting hoe je er een toevoegt."""
+    bijlagen = [{"id": "d1", "titel": "Werkinstructie", "bestandsnaam": "werkinstructie.pdf", "paginas": 3,
+                 "status": "klaar", "beelden": {"met_beeld": [2], "alleen_beeld": [2]}},
+                {"id": "d2", "titel": "memo", "bestandsnaam": "memo.docx", "paginas": 1, "status": "klaar",
+                 "eenheid": "blok"}]
+    lijst = lijsten.bouw(Bouw(), {"bijlagen": bijlagen}, "documenten", vandaag=VANDAAG)
+    een, twee = lijst.rijen
+    assert (een.titel, een.waarden) == ("Werkinstructie", {"soort": "PDF", "omvang": "3 pagina's",
+                                                           "afbeeldingen": "afbeeldingen op p. 2, p. 2 is alleen beeld"})
+    assert twee.waarden == {"soort": "Word", "omvang": "1 blok"}
+    assert een.doel and (een.doel.soort, een.doel.id) == ("document", "d1") and een.label.tekst == "klaar"
+    assert "geen wettekst" in lijst.toelichting
+    leeg = lijsten.bouw(Bouw(), {}, "documenten", vandaag=VANDAAG)
+    assert not leeg.rijen and "paperclip" in leeg.toelichting
+
+
+def test_de_documentenlijst_heeft_een_eigen_toolnaam():
+    """`lijst_documenten` is al de documenttool van Lex: het spoor van de lijst heet anders."""
+    from agent.nodes.lijst import tool_van
+    assert tool_van("documenten") == "lijst_bijlagen" and tool_van("regelingen") == "lijst_regelingen"

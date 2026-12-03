@@ -1,4 +1,4 @@
-"""De lijstcommando's (`/regelingen`, `/klassen`, `/werkgebieden`, `/connectors`, `/graaf`): een lijst in code.
+"""De lijstcommando's (`/regelingen`, `/klassen`, `/werkgebieden`, `/connectors`, `/graaf`, `/documenten`): een lijst in code.
 
 Welke commando's er zijn, staat in `bronmodel.lijsten` (de enige bron); hier staat per commando hoe de lijst gebouwd
 wordt. Elke bouwer levert hetzelfde contract (`bronmodel.lijsten.Lijst`): kenmerken en rijen, en de werkplek toont elke
@@ -152,12 +152,46 @@ def _graaf(b, state) -> tuple[list[Kenmerk], list[LijstRij], str]:
             "geïmporteerd, staat niet in de graaf: de importer draait elke week en na een lege graaf.")
 
 
+#: De status van een document in een paar woorden (`documenten_store` in de api).
+DOCUMENTSTATUS: dict[str, tuple[str, str]] = {
+    "klaar": ("klaar", "groen"), "ontvangen": ("wordt verwerkt", "neutraal"), "controle": ("wordt verwerkt", "neutraal"),
+    "verwerken": ("wordt verwerkt", "neutraal"), "geweigerd": ("geweigerd", "rood"), "verwijderd": ("verwijderd", "neutraal"),
+}
+
+
+def _documenten(b, state) -> tuple[list[Kenmerk], list[LijstRij], str]:
+    """De bijlagen van dit gesprek (ADR-019): dezelfde die de beurtcontext noemt (`State.bijlagen`, uit de api per
+    beurt). Alleen wat Lex in dit gesprek kan lezen; *Mijn documenten* toont alles van de gebruiker."""
+    from .documenten import soort_bestand
+    from .tools.document_tools import beeld_regel
+
+    rijen = []
+    for d in state.get("bijlagen") or []:
+        omvang = int(d.get("paginas") or 0)
+        enkel, meer = ("blok", "blokken") if d.get("eenheid") == "blok" else ("pagina", "pagina's")
+        tekst, toon = DOCUMENTSTATUS.get(str(d.get("status") or ""), (str(d.get("status") or "onbekend"), "neutraal"))
+        waarden = {"soort": soort_bestand(d.get("bestandsnaam")),
+                   "omvang": f"{omvang} {enkel if omvang == 1 else meer}" if omvang else "",
+                   "afbeeldingen": beeld_regel(d.get("beelden"))}
+        rijen.append(LijstRij(id=str(d["id"]), titel=str(d.get("titel") or d.get("bestandsnaam") or d["id"]),
+                              sub=str(d.get("bestandsnaam") or ""),
+                              waarden={k: v for k, v in waarden.items() if v},
+                              label=RijLabel(toon=toon, tekst=tekst),
+                              doel=RijDoel(soort="document", id=str(d["id"]))))
+    kenmerken = [Kenmerk(sleutel="soort", label="Soort"), Kenmerk(sleutel="omvang", label="Omvang"),
+                 Kenmerk(sleutel="afbeeldingen", label="Afbeeldingen")]
+    toelichting = ("Een eigen document is geen wettekst: Lex leest het naast de wet, en de wet gaat voor. "
+                   if rijen else "Er hangt geen document aan dit gesprek. Voeg er een toe met de paperclip. ")
+    return kenmerken, rijen, toelichting + "Al je documenten staan in *Mijn documenten*."
+
+
 LIJSTEN: dict[str, Bouwer] = {
     "regelingen": _regelingen,
     "klassen": _klassen,
     "werkgebieden": _werkgebieden,
     "connectors": _connectors,
     "graaf": _graaf,
+    "documenten": _documenten,
 }
 
 

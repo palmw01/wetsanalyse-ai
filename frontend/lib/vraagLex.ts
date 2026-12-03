@@ -61,7 +61,7 @@ export const ACTIES = [
   "uitleg", "voorbeelden", "betekenisverschil", "begrip_uitwerken", "relaties", "dossier_aanvullen", "bronselectie",
   "bepaling_toevoegen", "regie_bronnen", "regie_annoteren", "contenttoets",
   // De lijstcommando's (`lib/lijst.ts`, graph-qa `LIJST_ACTIES`): een lijst in code, zonder werkgebied.
-  "regelingen", "klassen", "werkgebieden", "connectors", "graaf",
+  "regelingen", "klassen", "werkgebieden", "connectors", "graaf", "documenten",
 ] as const;
 
 /** Hoe de suggestie bij een leeg dossierveld het veld noemt; graph-qa herkent het woord (`dossiervelden_in`). De

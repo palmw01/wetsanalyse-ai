@@ -74,11 +74,17 @@ describe("het register", () => {
 
 describe("een lijstcommando", () => {
   it("staat overal in het menu, ook zonder werkgebied of onderwerp, met dezelfde namen als de acties van graph-qa", () => {
-    const zonder = beschikbaar(stand([])).filter((c) => c.soort === "lijst").map((c) => c.naam);
+    const metVlag = { vlaggen: ["documenten"] };
+    const zonder = beschikbaar(stand([], metVlag)).filter((c) => c.soort === "lijst").map((c) => c.naam);
     expect(zonder).toEqual(LIJST_ACTIES);
     for (const n of zonder) expect((ACTIES as readonly string[]).includes(n)).toBe(true);
-    const bijDeelvraag = beschikbaar(stand(suggestiesVan(deelvraag))).filter((c) => c.soort === "lijst").map((c) => c.naam);
+    const bijDeelvraag = beschikbaar(stand(suggestiesVan(deelvraag), metVlag)).filter((c) => c.soort === "lijst").map((c) => c.naam);
     expect(bijDeelvraag).toEqual(LIJST_ACTIES);
+  });
+
+  it("/documenten staat alleen in het menu als de proefvlag voor eigen documenten aanstaat (ADR-019)", () => {
+    expect(beschikbaar(stand([])).map((c) => c.naam)).not.toContain("documenten");
+    expect(beschikbaar(stand([], { vlaggen: ["documenten"] })).map((c) => c.naam)).toContain("documenten");
   });
 
   it("geen suggestie of clientcommando heeft de naam van een lijst", () => {
@@ -95,7 +101,7 @@ describe("een lijstcommando", () => {
   });
 
   it("/help noemt elke lijst bij wat hier kan, als lijst zonder model", () => {
-    const hier = hulpOverzicht(stand([]), commandoContexten())[0];
+    const hier = hulpOverzicht(stand([], { vlaggen: ["documenten"] }), commandoContexten())[0];
     for (const n of LIJST_ACTIES) expect(hier.regels.find((r) => r.naam === n)).toMatchObject({ beurt: "lijst" });
   });
 });

@@ -128,7 +128,7 @@ describe("contract met graph-qa", () => {
     const plugin = [...(models.match(/^PLUGIN_ACTIES = \((.*?)\)/m)?.[1] ?? "").matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
     expect(plugin).toEqual(["contenttoets"]);
     const lijst = [...(models.match(/^LIJST_ACTIES = \((.*?)\)/m)?.[1] ?? "").matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
-    expect(lijst).toEqual(["regelingen", "klassen", "werkgebieden", "connectors", "graaf"]);
+    expect(lijst).toEqual(["regelingen", "klassen", "werkgebieden", "connectors", "graaf", "documenten"]);
     expect([...taken, ...intake, ...bronselectie, ...regie, ...plugin, ...lijst].sort()).toEqual([...ACTIES].sort());
     const actie = models.match(/^Actie = Literal\[(.*?)\]/ms)?.[1] ?? "";
     expect([...actie.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]).sort()).toEqual([...ACTIES].sort());

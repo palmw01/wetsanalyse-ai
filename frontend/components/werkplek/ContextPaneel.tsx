@@ -301,7 +301,8 @@ function ContextInhoud({ doel, bron, stuk, gekozen, beoordelenInKop, onWissel, o
     case "element": return <ElementInhoud id={doel.element_id} />;
     case "contenttoets": return <ContenttoetsPaneel toets={doel.toets} bericht={doel.bericht} />;
     case "overzicht": return <OverzichtPaneel overzicht={doel.overzicht} onMaakWerkgebied={onMaakWerkgebied} />;
-    case "lijst": return <LijstPaneel lijst={doel.lijst} />;
+    case "lijst": return <LijstPaneel lijst={doel.lijst}
+      onOpenDocument={(id, titel) => onWissel({ soort: "document", id, titel })} />;
     case "stuk": return <StukVenster stuk={stuk} gelezen={doel.gelezen} voorbeeld={doel.voorbeeld} tekst={doel.tekst}
       onOpenStuk={(v) => onWissel({ soort: "stuk", brontype: doel.brontype, id: v.id, titel: v.label })} />;
     case "bepalingen": return <BepalingenInhoud bepalingen={doel.bepalingen} onWissel={onWissel} />;
