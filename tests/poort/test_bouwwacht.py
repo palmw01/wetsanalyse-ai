@@ -51,7 +51,9 @@ def test_de_wacht_leest_alleen_master_en_nooit_de_code_van_de_pr():
     assert "workflow_run.head" not in _tekst()
 
 
-def test_een_poort_run_van_dependabot_start_de_wacht_niet():
-    # Die krijgt een alleen-lezen token; dispatchen zou falen en de wacht rood maken.
-    regel = next(r for r in _job().splitlines() if r.strip().startswith("if:"))
-    assert "dependabot[bot]" in regel
+def test_een_geweigerde_dispatch_na_een_poort_run_is_geen_fout():
+    # Na een poort-run van Dependabot is het token alleen-lezen. Geen `if` op de actor (een vervalsbare waarde,
+    # Sonar githubactions:S8232): de wacht draait, en een geweigerde dispatch is dan een waarschuwing.
+    assert "if:" not in _job().partition("steps:")[0]
+    assert 'NA_POORT = os.environ.get("EVENT") == "workflow_run"' in _tekst()
+    assert "EVENT: ${{ github.event_name }}" in _tekst()

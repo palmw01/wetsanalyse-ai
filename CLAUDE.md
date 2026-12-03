@@ -422,8 +422,8 @@ startte). Een geslaagde build is nog geen uitrol: valt alleen de `deploy`-job ui
 Azure), dan klopt `:latest` en draait acceptatie toch de vorige versie. Daarom herstart de wacht die job
 hoogstens twee keer, op hetzelfde image, en faalt hij daarna zelf.
 Het schema alleen is niet genoeg: GitHub liet in nov 2026 van de 96 geplande runs per dag er 3 à 5 door (in dec 1),
-en ook een cron op ongewone minuten komt uren te laat. Daarom start de wacht ook na elke `poort`-run (`workflow_run`,
-behalve die van Dependabot, met een alleen-lezen token); een Dependabot-merge wordt zo bij de volgende PR opgemerkt. De
+en ook een cron op ongewone minuten komt uren te laat. Daarom start de wacht ook na elke `poort`-run (`workflow_run`;
+na een poort-run van Dependabot is het token alleen-lezen en is een geweigerde dispatch een waarschuwing); een Dependabot-merge wordt zo bij de volgende PR opgemerkt. De
 wacht checkt alleen master uit en neemt niets van de PR over; `tests/poort/test_bouwwacht.py` bewaakt die vorm.
 
 **Eén build per image tegelijk.** De publish-workflows hebben `concurrency` met
