@@ -281,6 +281,43 @@ def test_zoek_in_document_neemt_alleen_treffers_uit_de_bijlagen() -> None:
     assert leeg["aantal"] == 0 and "andere woorden" in leeg["toelichting"]
 
 
+
+def test_bij_meer_documenten_zoekt_lex_eerst_over_alle_bijlagen() -> None:
+    """Plan fase 5, 5b stap 2: in de Lex-controle van 5a koos Lex een document op zijn titel en las hij het helemaal, drie
+    van de tien keer het verkeerde. Bij meer dan één document zeggen de context, de lijst en de toolteksten: eerst zoeken
+    over alle documenten, dan gericht lezen. Met één klein document blijft de context zoals hij was."""
+    tweede = {**BIJLAGE, "id": VREEMD, "titel": "Nieuwsbrief"}
+    blok = beurtcontext_blok([BIJLAGE, tweede])
+    assert "zoek eerst met zoek_in_document over alle documenten" in blok and "niet op zijn titel" in blok
+    assert "geen document noemt" in blok and "Lees alleen het document" not in blok
+    assert blok.count("klein: lees het helemaal als het zoeken dit document aanwijst") == 2
+    een = beurtcontext_blok([BIJLAGE])
+    assert "; lees het helemaal\n" in een and "Lees alleen het document dat de vraag raakt, één tegelijk." in een
+    assert "over alle documenten" not in een
+    # Een document dat nog verwerkt wordt, telt niet als tweede.
+    assert "over alle documenten" not in beurtcontext_blok([BIJLAGE, {**tweede, "status": "verwerken"}])
+    lijst = json.loads(dt.dispatch_document(dt.LIJST, {}, FakeDocumenten(bijlagen=(BIJLAGE, tweede))))
+    assert lijst["toelichting"].startswith(dt.ZOEK_EERST)
+    assert not json.loads(dt.dispatch_document(dt.LIJST, {}, FakeDocumenten()))["toelichting"].startswith(dt.ZOEK_EERST)
+    teksten = {t["name"]: t["description"] for t in dt.DOCUMENT_TOOLS}
+    assert "over alle documenten (laat document leeg)" in teksten[dt.ZOEKEN] and "alle_termen" in teksten[dt.ZOEKEN]
+    assert "zoek dan eerst met zoek_in_document" in teksten[dt.LEZEN]
+
+
+def test_een_treffer_met_een_deel_van_de_zoekwoorden_is_een_aanwijzing() -> None:
+    """De OF-terugval van de api (5b stap 1) zet `alle_termen` op elke treffer; de tool geeft het door en zegt het erbij
+    als geen treffer alle woorden bevat. Een api zonder het veld geeft rijen zonder."""
+    def zoek(*alle):
+        port = FakeDocumenten(treffers=[{"document_id": DOC, "pagina": n, "start": 0, "eind": 7, "tekst": "Het team",
+                                         **({"alle_termen": a} if a is not None else {})} for n, a in enumerate(alle, 1)])
+        return json.loads(dt.dispatch_document(dt.ZOEKEN, {"vraag": "team uitstel"}, port))
+    deels = zoek(False, False)
+    assert [r["alle_termen"] for r in deels["resultaten"]] == [False, False] and dt.DEELS in deels["toelichting"]
+    gemengd = zoek(True, False)
+    assert [r["alle_termen"] for r in gemengd["resultaten"]] == [True, False] and dt.DEELS not in gemengd["toelichting"]
+    oud = zoek(None)
+    assert "alle_termen" not in oud["resultaten"][0] and dt.DEELS not in oud["toelichting"]
+
 def test_een_document_dat_niet_klaar_is_of_een_storing_geeft_een_fout() -> None:
     bezig = FakeDocumenten(bijlagen=[{**BIJLAGE, "status": "verwerken"}])
     assert _lees(bezig)["reden"] == "document_niet_klaar"
