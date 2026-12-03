@@ -52,10 +52,11 @@ export function Teststrook() {
 
   return (
     <div data-teststrook className="flex shrink-0 items-center bg-waarschuwing/10 text-ink">
-      {/* De klik opent de voorwaarden als dialog (intercepting route), zodat je je gesprek niet verlaat. */}
+      {/* De klik opent de voorwaarden als dialog (intercepting route), zodat je je gesprek niet verlaat. De link draagt
+          zelf `text-ink`: anders geldt de globale linkkleur, en die haalt op de oranje tint geen 4,5:1 (axe, 3 dec 2026). */}
       <Link
         href="/disclaimer"
-        className="focus-ring block min-w-0 flex-1 py-1 pl-8 text-center text-2xs transition-colors hover:bg-waarschuwing/20"
+        className="focus-ring block min-w-0 flex-1 py-1 pl-8 text-center text-2xs text-ink transition-colors hover:bg-waarschuwing/20"
       >
         <span className="font-semibold">Testomgeving – proof of concept.</span>{" "}
         Analyses kunnen verloren gaan. <span className="underline">Lees de voorwaarden</span>
