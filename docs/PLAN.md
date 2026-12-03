@@ -100,7 +100,7 @@ Kort en alleen als wegwijzer; de inhoud staat in de genoemde documenten.
 | B | Herkomst zichtbaar in werkplek en exports | Af: alle PR's gebouwd en op productie (`v1.11.0`) |
 | C | Leerlus en knowledge-check | Te herijken |
 | D | Activiteit 3: werkgebieden en begrippen | Gebouwd en op acceptatie: de leveringen in *Leveringen en fasen*, laatste PR #703; open: G2 (meten en valideren) |
-| E | Kennisbank (tweede corpus) | Ontwerp klaar, niets gebouwd; bouwt op het documentdomein van ADR-019 (scope `platform`), waarvan fase 1 (api) staat |
+| E | Kennisbank (tweede corpus) | Herschreven op ADR-019 (F4, 3 dec 2026): scope `platform` van het documentdomein, gebouwd in plan fase 5 §5f (#2073–#2076); originelen voorlopig in Postgres, naar Blob Storage bij 200 documenten of 2 GB (K5); open: de meting na de uitrol |
 | F | Activiteit 1 in het gesprek: werkgebied bepalen | F0–F3f gebouwd (vraagkaarten, startactiviteit a, de agents onder de supervisor), laatste PR #731; open: het *Vervolg* in de sectie |
 | G | Lex als projectgerichte werkplek (mock-up v4) | G1–G5 gebouwd (gesprek bij een werkgebied, de projectpagina, eigen pagina's per object, het contextpaneel, de begripskaart in NL-SBB-volgorde) |
 | H | Structuur: begrippen per term, bepalingen als boom | H1–H4 gebouwd (plek van een bepaling, bronvoorstellen met vinkjes en actiebalk, geen sneltoetsen, deelvragen met structuur, begrippenkader per term) |
@@ -638,80 +638,23 @@ automatische samenvoeging tussen werkgebieden.
 
 ### E. Kennisbank — een tweede corpus naast de wetsgraaf
 
-**Doel.** Beheerders uploaden beleidsstukken en handleidingen, en Lex bevraagt die samen met de
-wettekst. Vastgesteld op 17 aug 2026: geen persoonsgegevens, wet en interne kennis mogen in één
-antwoord, en de eerste omvang is ~100 documenten.
+**Herschreven op ADR-019** (besluit F4, 3 dec 2026). De kennisbank is de scope `platform` van het documentdomein: één
+pijplijn, één grounding en één opschoonpad. Het ontwerp en de stand staan in
+[`plan-documenten-fase5.md`](architectuur/plan-documenten-fase5.md) §5f; de besluiten in
+[ADR-019](architectuur/adr-019-documenten-uploaden.md) D1.
 
-**De kern is grounding, niet de vector-opslag.** Een handleiding heeft geen `bwbId`. Er komt een
-**tweede referentievorm** (`document + versie + pagina/sectie + chunk`), die precies dezelfde
-behandeling krijgt: uit de tool-trace, letterlijk geciteerd, verifieerbaar. Documenten toelaten
-zonder `grounding` uit te breiden maakt de garantie voor het hele platform ongemerkt zachter. Dat
-mag niet.
-
-**Normhiërarchie in prompt en UI.** De wet is de norm en beleid is toepassing. Bij tegenspraak wint
-de wet en wordt het verschil benoemd. Een handleidingpassage wordt nooit als wettekst gepresenteerd.
-De bronnenlijst is gesplitst in *Wet- en regelgeving* en *Beleid en handleidingen*. Versie en datum
-staan altijd in beeld.
-
-| # | Besluit | Waarom |
-|---|---|---|
-| D1 | Bestaande PostgreSQL met **pgvector** | Geen nieuwe stateful dienst; rechten, audit en back-up lopen mee. Een aparte vector-DB is overkill, GraphDB is zwak in documentbeheer |
-| D2 | Azure `text-embedding-3-small` (1536 dim) | Geen AVG-beletsel voor wettekst (voor vrije tekst van de jurist: zie ADR-007), verwaarloosbare kosten. Geen LocalAI: te traag op 2 vCPU en schijnvertrouwelijkheid zolang generatie via Azure loopt |
-| D3 | Geen ANN-index in v1, exacte cosine-scan | Bij 2–3k chunks sneller en exacter. HNSW is later één DDL-statement |
-| D4 | Hybride retrieval: Dutch FTS + vector met RRF | Spiegelt `search_wetgeving` / `semantic_search` |
-| D5 | De api bezit de kennisbank; graph-qa zoekt via `GET /v1/kennis/zoek` | Geen tweede DB-verbinding; embedding-config op één plek |
-| D6 | Beheerder uploadt, elke analist leest (platform-breed) | Gedeeld corpus, past op `/v1/admin/*` |
-| D7 | v1: PDF met tekstlaag, Markdown, TXT; geen OCR, DOCX later | Extractie is waar dit misgaat; een scan zonder tekstlaag wordt geweigerd met uitleg |
-| D8 | Nieuwe upload = nieuwe versie; de oude wordt ingetrokken, niet gewist | Eerdere citaten blijven verklaarbaar |
-
-**Datamodel.**
-
-```
-kennis_documenten   id, titel, bestandsnaam, mimetype, versie, datum, geldig_tot?,
-                    soort (beleid|handleiding|overig), status (actief|ingetrokken),
-                    sha256, paginas, geupload_door, geupload_op, ingetrokken_op?
-kennis_chunks       id, document_id, ordinal, tekst, pagina?, kop?, tokens,
-                    embedding vector(1536), tsv (generated, Dutch FTS)
-kennis_audit        append-only: geupload / opnieuw-geindexeerd / ingetrokken / verwijderd
-```
-
-`sha256` herkent een dubbele upload vóór er kosten gemaakt worden. Een ander embedding-model
-betekent herindexeren, en dat is een expliciete beheeractie. `vector` is een extensie en geen
-additieve kolom, dus dit vraagt een bewuste migratie (Azure Flexible Server, `main.bicep`).
-
-**Waar het landt.**
-- **api**: `app/kennis/` (contracts, store, extractie/chunking), `routers/kennis.py`, admin-routes
-  `POST/DELETE /v1/admin/kennis/documenten`, en `embed()` naast `complete()` achter dezelfde poort
-  en throttle.
-- **graph-qa**: drie tools achter een `KennisPort`:
-  - `zoek_kennis`;
-  - `haal_kennis_passage`, verplicht, want één chunk is te smal om te citeren;
-  - `lijst_kennisdocumenten`.
-
-  Deze tools komen bij de specialisten `duiding` en `algemeen`, niet bij `definitie`. `provenance`
-  en `grounding` leren de tweede referentievorm, en de prompt krijgt de normhiërarchie.
-- **frontend**: een beheertab *Kennisbank* (`components/admin/KennisPanel.tsx`) en een gesplitste
-  bronnenlijst.
-
-**Geen nieuwe agent.** Er draait één QA-specialist per beurt (`parse_supervisor`). Een aparte
-`beleid`-specialist zou wet en beleid dus juist splitsen. Die komt er pas als de eval aantoont dat
-één prompt de bronsoorten niet uit elkaar houdt, en dat vraagt dan een specialist per worker in de
-supervisor. Voor "vergelijk wet met handleiding" lag er een decompositieketen klaar
-(`ENABLE_DECOMPOSITION`); die is in november 2026 weggehaald en staat in de git-historie
-(`tools/graph-qa/agent/nodes/decompositie.py`), voor als dit spoor hem nodig heeft. Er komt geen aparte Critic: `verify_node` is de plek. De annotatie-worker
-blijft bij de wettekst.
-
-| Fase | Inhoud | Verificatie |
-|---|---|---|
-| 1 | Upload → extractie met pagina's → chunking (~500 tokens, overlap, kop-bewust) → embedding → `GET /v1/kennis/zoek` (vector-only) → drie tools → grounding → prompt → beheertab en gesplitste bronnen | Een citaat dat niet letterlijk in de chunk staat wordt geweigerd; een gemengde vraag geeft beide bronsoorten gelabeld; kennis-cases in `eval/golden.jsonl` |
-| 2 | Hybride retrieval (RRF), DOCX, herindexeren na modelwissel, versiebeheer in de UI, eventueel herrank | — |
-| 3 | Document of chunk koppelen aan een bepaling ("welk beleid hoort bij art. 36 IW") via het geaudite schrijfpad van de api | — |
-
-**Risico's.**
-- *Extractie-drift*: alleen PDF's met tekstlaag, en de ruwe tekst wordt bewaard.
-- *Verouderd beleid als waarheid*: versie en datum verplicht, `geldig_tot`, intrekken.
-- *Scope-creep naar documentanalyse*: het gaat om retrieval, niet om JAS-annotatie van documenten.
-- *Modelwissel*: vraagt volledig herindexeren.
+- **Blijft** (vastgesteld op 17 aug 2026):
+  - geen persoonsgegevens;
+  - de beheerder uploadt, iedereen leest (E-D6);
+  - wet en interne kennis mogen in één antwoord, met de normhiërarchie: de wet is de norm, beleid is toepassing, de wet
+    wint;
+  - een eigen groep in de bronnenlijst;
+  - versie, datum, `geldig_tot` en intrekken in plaats van wissen (E-D8).
+- **Vervalt**:
+  - de tabellen `kennis_*`;
+  - de `KennisPort` met drie eigen tools: de documenttools krijgen een scope;
+  - `vector(1536)` en Azure `text-embedding-3-small`: embeddings volgen F2 en blijven uit zolang een meting ze niet vraagt;
+  - de koppeling aan de specialisten `duiding` en `algemeen`, die sinds ADR-016 niet meer bestaan.
 
 ---
 

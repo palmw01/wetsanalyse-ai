@@ -101,3 +101,22 @@ async def test_de_limiet_houdt_bij_gelijktijdige_uploads(documenten_client):
                                 upload(documenten_client, maak_pdf(["Een ander document."])))
     assert sorted([a.status_code, b.status_code]) == [202, 409], (a.text, b.text)
     assert await tel("documenten") == 1
+
+
+async def test_fulltext_in_de_kennisbank_en_opschonen_op_postgres(documenten_client):
+    """De kennisbank (5f) op Postgres: zoeken met `kennisbank` vindt alleen geldende stukken, met versie en datum, en
+    verwijderen vindt de gesprekken die het stuk noemen in de JSON van hun berichten."""
+    from test_documenten import _bericht, _gesprek, _inhoud
+    from test_kennisbank import BEHEER, NIEUW, stuk
+
+    oud = await stuk(documenten_client)
+    nieuw = await stuk(documenten_client, NIEUW, versie="2", datum="2026-06-01", vervangt=oud["id"])
+    r = (await documenten_client.get("/v1/documenten/zoek", params={"q": "uitstel maanden", "kennisbank": "true"},
+                                     headers=C)).json()
+    assert {t["document_id"] for t in r["treffers"]} == {nieuw["id"]}
+    assert r["treffers"][0]["kennisbank"]["versie"] == "2"
+    assert (await documenten_client.get("/v1/documenten/zoek", params={"q": "uitstel"}, headers=C)).json()["treffers"] == []
+    await _gesprek("g1", "gebruiker-c")
+    noemt = await _bericht("g1", "assistant", {"tekst": f"Zie (doc:{nieuw['id']}:p1): \"Geheime zin.\""})
+    await documenten_client.delete(f"/v1/admin/documenten/{nieuw['id']}", params={"reden": "vergissing"}, headers=BEHEER)
+    assert "Geheime zin" not in (await _inhoud(noemt))["tekst"]

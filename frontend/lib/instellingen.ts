@@ -44,6 +44,9 @@ export const INSTELLINGEN_TABS = [
   // Eigen documenten (ADR-019 D9), alleen als de proefvlag `documenten` aanstaat (`alleenMetDocumenten`).
   { key: "documenten", pad: "documenten", label: "Mijn documenten", groep: "persoonlijk", alleenBeheerder: false,
     trefwoorden: ["pdf", "bijlagen", "uploaden", "eigen documenten", "bestanden"] },
+  // De kennisbank (ADR-019 plan fase 5, 5f): lezen voor iedereen, ook alleen met de proefvlag.
+  { key: "kennisbank", pad: "kennisbank", label: "Kennisbank", groep: "persoonlijk", alleenBeheerder: false,
+    trefwoorden: ["beleid", "handleidingen", "werkinstructies", "versie"] },
   { key: "berichten", pad: "berichten", label: "Berichten", groep: "persoonlijk", alleenBeheerder: false,
     trefwoorden: ["nieuws", "updates", "meldingen"] },
   { key: "rondleiding", pad: "rondleiding", label: "Rondleiding", groep: "persoonlijk", alleenBeheerder: false,
@@ -70,6 +73,8 @@ export const INSTELLINGEN_TABS = [
     trefwoorden: ["publiceren", "nieuws", "updates"] },
   { key: "documentenbeheer", pad: "beheer/documenten", label: "Documenten", groep: "beheer", alleenBeheerder: true,
     trefwoorden: ["eigen documenten", "pdf", "limieten", "bewaartermijn", "audit", "uploads"] },
+  { key: "kennisbankbeheer", pad: "beheer/kennisbank", label: "Kennisbank", groep: "beheer", alleenBeheerder: true,
+    trefwoorden: ["beleid", "handleidingen", "versie", "intrekken", "uploaden"] },
   { key: "feedback", pad: "beheer/feedback", label: "Feedback", groep: "beheer", alleenBeheerder: true,
     trefwoorden: ["meldingen", "verbeteringen", "fouten"] },
 ] as const satisfies readonly TabDefinitie[];
@@ -102,7 +107,7 @@ export function instellingenOpWerkplek(key: TabKey): string {
 }
 
 /** De tabs van de eigen documenten (ADR-019): weg zolang de proefvlag uit staat. */
-export const DOCUMENTEN_TABS: readonly TabKey[] = ["documenten", "documentenbeheer"];
+export const DOCUMENTEN_TABS: readonly TabKey[] = ["documenten", "documentenbeheer", "kennisbank", "kennisbankbeheer"];
 
 /** Is deze tab alleen voor beheerders? Het venster toont hem dan alleen aan een beheerder; de BFF houdt het beheer
  *  hoe dan ook dicht. */

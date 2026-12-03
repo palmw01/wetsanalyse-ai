@@ -15,7 +15,7 @@ import {
 import {
   DOCUMENTEN_UIT, leesbaar, parseDocument, parseDocumentAudit, parseDocumentBeheer, parseDocumentInstellingen, parseDocumenten,
   parseDocumentStand, type DocumentAuditRegel, type DocumentBeheer, type DocumentBeleid, type DocumentInstellingen,
-  type DocumentStand, type EigenDocument, uploadType,
+  type DocumentStand, type EigenDocument, type KennisSoort, uploadType,
 } from "./documenten";
 import { parseBronselectie, type BronselectieOverzicht } from "./bronselectie";
 import {
@@ -2286,4 +2286,58 @@ export async function zetDocumentInstellingen(wijziging: Partial<DocumentBeleid>
   const beleid = parseDocumentInstellingen({ beleid: uit.beleid })?.beleid;
   if (!beleid) throw new Error("Onverwacht antwoord over de instellingen.");
   return beleid;
+}
+
+// --- De kennisbank (ADR-019 plan fase 5, 5f) -----------------------------------------------------------------------
+// De beheerder uploadt, iedereen leest (spoor E D6). Een stuk is een document met scope `platform`: lezen, het origineel
+// en de pagina's gaan langs dezelfde routes als een eigen document.
+
+/** De geldende stukken van de kennisbank, voor iedereen. */
+export async function lijstKennisbank(): Promise<EigenDocument[]> {
+  return parseDocumenten(await json<unknown>(await fetch("/api/kennisbank", { cache: "no-store" })));
+}
+
+/** Alle stukken van de kennisbank, ook ingetrokken versies (beheer). */
+export async function lijstBeheerKennisbank(): Promise<EigenDocument[]> {
+  return parseDocumenten(await json<unknown>(await fetch("/api/admin/kennisbank", { cache: "no-store" })));
+}
+
+/** Wat een upload naar de kennisbank meedraagt (spoor E D8): versie, datum en soort zijn verplicht. */
+export interface KennisUpload {
+  versie: string;
+  datum: string;
+  soort: KennisSoort;
+  titel?: string;
+  geldigTot?: string;
+  /** De versie die dit stuk vervangt: die wordt ingetrokken zodra deze klaar is. */
+  vervangt?: string;
+}
+
+export async function uploadKennisstuk(bestand: File, gegevens: KennisUpload): Promise<EigenDocument> {
+  const qs = new URLSearchParams({ bestandsnaam: bestand.name || "document.pdf", versie: gegevens.versie, datum: gegevens.datum,
+    soort: gegevens.soort, ...(gegevens.titel ? { titel: gegevens.titel } : {}),
+    ...(gegevens.geldigTot ? { geldig_tot: gegevens.geldigTot } : {}), ...(gegevens.vervangt ? { vervangt: gegevens.vervangt } : {}) });
+  return eenDocument(await json<unknown>(await fetch(`/api/admin/kennisbank?${qs}`, {
+    method: "POST", headers: { "Content-Type": uploadType(bestand) }, body: bestand,
+  })));
+}
+
+/** Titel, versie, datum, geldigheid of soort wijzigen; `wis_geldig_tot` maakt de geldigheid leeg. */
+export interface KennisWijziging {
+  titel?: string;
+  versie?: string;
+  datum?: string;
+  geldig_tot?: string;
+  wis_geldig_tot?: boolean;
+  soort?: KennisSoort;
+}
+
+export async function wijzigKennisstuk(id: string, wijziging: KennisWijziging): Promise<EigenDocument> {
+  return eenDocument(await json<unknown>(await fetch(`/api/admin/kennisbank/${pathSegment(id)}`, jsonInit("PATCH", wijziging))));
+}
+
+/** Een geldend stuk intrekken (E-D8): de inhoud blijft, Lex zoekt er niet meer in. */
+export async function trekKennisstukIn(id: string, reden: string): Promise<EigenDocument> {
+  return eenDocument(await json<unknown>(await fetch(`/api/admin/kennisbank/${pathSegment(id)}/intrekken`,
+    jsonInit("POST", { reden }))));
 }

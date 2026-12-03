@@ -38,7 +38,7 @@ import { aantal } from "@/lib/aantal";
 import { denkKop } from "@/lib/denkproces";
 import { ARTEFACT_SOORT_LABEL, artefactKop, isTeOpenen, type Artefact } from "@/lib/artefact";
 import { doelenVanKandidaten, reeksPrompt } from "@/lib/reeks";
-import { EIGEN_DOCUMENTEN, kaartenVan, normaliseerBronnen, zonderKaarten } from "@/lib/bronnen";
+import { EIGEN_DOCUMENTEN, KENNISBANK, kaartenVan, normaliseerBronnen, zonderKaarten } from "@/lib/bronnen";
 import { DocumentVindplaats } from "@/components/antwoord/DocumentVindplaats";
 import { lijstAantal, lijstAlsMarkdown, type Lijst } from "@/lib/lijst";
 import { overzichtAlsMarkdown, telling } from "@/lib/overzicht";
@@ -725,9 +725,11 @@ function Bronnen({ bronnen }: { bronnen: Bron[] }) {
       </button>
       {open && (
         <ul className="mt-1.5 space-y-1 break-words rounded-kaart border border-line bg-surface px-3 py-2 text-xs text-muted [overflow-wrap:anywhere]">
-          {lijst.groepen.map((g) => g.bwb_id === EIGEN_DOCUMENTEN ? (
-            // Eigen documenten (ADR-019 D4): een eigen groep, met een scheidingslijn en zonder wettekststijl.
-            <li key={g.bwb_id} data-bronnen-documenten className="mt-1.5 border-t border-line pt-1.5 first:mt-0 first:border-t-0 first:pt-0">
+          {lijst.groepen.map((g) => g.bwb_id === EIGEN_DOCUMENTEN || g.bwb_id === KENNISBANK ? (
+            // Eigen documenten (ADR-019 D4) en de kennisbank (5f): een eigen groep, met een scheidingslijn en zonder
+            // wettekststijl.
+            <li key={g.bwb_id} {...(g.bwb_id === KENNISBANK ? { "data-bronnen-kennisbank": "" } : { "data-bronnen-documenten": "" })}
+              className="mt-1.5 border-t border-line pt-1.5 first:mt-0 first:border-t-0 first:pt-0">
               <span className="font-medium text-ink">{g.naam}</span>
               <span className="text-faint"> (geen wettekst)</span>{" – "}
               {g.items.map((item, i) => (

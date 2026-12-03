@@ -7,7 +7,9 @@ import { PasswordPanel } from "@/components/account/PasswordPanel";
 import { RondleidingPanel } from "@/components/account/RondleidingPanel";
 import { VerbruikPanel } from "@/components/account/VerbruikPanel";
 import { DocumentenPanel } from "@/components/account/DocumentenPanel";
+import { KennisbankPanel } from "@/components/account/KennisbankPanel";
 import { DocumentenBeheerPanel } from "@/components/admin/DocumentenBeheerPanel";
+import { KennisbankBeheerPanel } from "@/components/admin/KennisbankBeheerPanel";
 import { ApiTokensPanel } from "@/components/admin/ApiTokensPanel";
 import { BerichtenBeheerPanel } from "@/components/admin/BerichtenBeheerPanel";
 import { ConnectorsPanel } from "@/components/instellingen/ConnectorsPanel";
@@ -46,6 +48,8 @@ const PANEEL: Record<TabKey, React.ReactNode> = {
   feedback: <FeedbackLijstClient />,
   documenten: <DocumentenPanel />,
   documentenbeheer: <DocumentenBeheerPanel />,
+  kennisbank: <KennisbankPanel />,
+  kennisbankbeheer: <KennisbankBeheerPanel />,
 };
 
 /** Staat op de beheertabs van een beheerder zonder 2FA, in plaats van een paneel vol 403's. */

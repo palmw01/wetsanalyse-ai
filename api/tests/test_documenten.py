@@ -153,7 +153,8 @@ async def test_stand_noemt_de_limieten(client):
     assert stand["aan"] is True and stand["formaten"] == ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                                   "text/markdown", "text/plain"]
     assert stand["beleid"] == {"max_mb": 20, "max_paginas": 300, "max_per_gesprek": 10, "max_per_gebruiker": 50,
-                               "max_mb_per_gebruiker": 500, "bewaardagen": 90}
+                               "max_mb_per_gebruiker": 500, "bewaardagen": 90, "max_kennisbank": 200,
+                               "max_mb_kennisbank": 2000}
 
 
 # --- uploaden en verwerken ----------------------------------------------------------------------------------------

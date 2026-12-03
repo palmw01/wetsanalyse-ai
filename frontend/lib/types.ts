@@ -551,6 +551,9 @@ export interface Bron {
    *  pagina zonder markering. */
   start?: number | null;
   eind?: number | null;
+  /** Een pagina van een stuk uit de kennisbank (ADR-019 plan fase 5, 5f): beleid of een handleiding, door de beheerder
+   *  geplaatst. Een eigen groep in de bronnenlijst, onder de bronnen naast de wet. */
+  kennisbank?: boolean;
 }
 
 /** De uitkomst van de brongetrouwheidstoets op één antwoord (graph-qa `grounding`-event).

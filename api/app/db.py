@@ -1138,6 +1138,19 @@ documenten = Table(
     # het rapport van het werkgebied hem toont. Geen foreign key: een gewist werkgebied maakt het document weer privé
     # (`documenten_store.los_van_werkgebied`), het document blijft van wie het uploadde.
     Column("werkgebied_id", String(64), nullable=False, default="", server_default=""),
+    # De kennisbank (scope `platform`, plan fase 5, 5f; spoor E D8): versie en datum van het stuk, tot wanneer het geldt
+    # (ISO-datum, leeg = onbepaald), de soort (`beleid`, `handleiding`, `overig`), het document dat het vervangt, wie
+    # het uploadde (de eigenaar is daar `kennisbank_store.EIGENAAR`), en het intrekken: een ingetrokken stuk houdt zijn
+    # inhoud, zodat een oud citaat verklaarbaar blijft. Leeg bij een eigen document.
+    Column("versie", String(40), nullable=False, default="", server_default=""),
+    Column("datum", String(10), nullable=False, default="", server_default=""),
+    Column("geldig_tot", String(10), nullable=False, default="", server_default=""),
+    Column("soort", String(16), nullable=False, default="", server_default=""),
+    Column("vervangt", String(64), nullable=False, default="", server_default=""),
+    Column("geupload_door", String(64), nullable=False, default="", server_default=""),
+    Column("ingetrokken_op", _DT, nullable=True),
+    Column("ingetrokken_door", String(64), nullable=False, default="", server_default=""),
+    Column("intrekreden", Text, nullable=False, default="", server_default=""),
     Index("ix_documenten_eigenaar", "eigenaar", "status"),
     Index("ix_documenten_werkgebied", "werkgebied_id", "status"),
     Index("ix_documenten_verloopt", "verloopt_op"),

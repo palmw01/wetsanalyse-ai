@@ -16,7 +16,7 @@ import { contextSleutelVan, tabLabel } from "./paneelTabs";
 import { normaliseerBronnen, zonderKaarten, EIGEN_DOCUMENTEN } from "./bronnen";
 
 const ID = "0b9e2c1a-3f4d-4e5f-8a9b-0c1d2e3f4a5b";
-const BELEID: DocumentBeleid = { max_mb: 20, max_paginas: 300, max_per_gesprek: 10, max_per_gebruiker: 50, max_mb_per_gebruiker: 500, bewaardagen: 90 };
+const BELEID: DocumentBeleid = { max_mb: 20, max_paginas: 300, max_per_gesprek: 10, max_per_gebruiker: 50, max_mb_per_gebruiker: 500, bewaardagen: 90, max_kennisbank: 200, max_mb_kennisbank: 2000 };
 
 const doc = (over: Record<string, unknown> = {}) => ({
   id: ID, scope: "gebruiker", eigenaar: "wpalm", titel: "Beleidsnotitie", bestandsnaam: "notitie.pdf", mimetype: "application/pdf",
@@ -316,7 +316,7 @@ describe("delen in een werkgebied (ADR-019, plan fase 5, 5e)", () => {
     const basis = { id: "d1", status: "klaar", titel: "memo", bestandsnaam: "memo.pdf" };
     const gedeeld = parseDocument({ ...basis, scope: "werkgebied", werkgebied_id: "wg1" })!;
     expect([gedeeld.scope, gedeeld.werkgebied_id, isGedeeld(gedeeld)]).toEqual(["werkgebied", "wg1", true]);
-    const prive = parseDocument({ ...basis, scope: "platform", werkgebied_id: null })!;
+    const prive = parseDocument({ ...basis, scope: "openbaar", werkgebied_id: null })!;
     expect([prive.scope, prive.werkgebied_id, isGedeeld(prive)]).toEqual(["gebruiker", null, false]);
     expect(isGedeeld(undefined)).toBe(false);
   });

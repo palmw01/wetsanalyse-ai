@@ -24,6 +24,9 @@ interface BronItem {
 
 /** De sleutel van de groep *Eigen documenten*: altijd de laatste, gescheiden van wettekst en connectorbronnen (D4). */
 export const EIGEN_DOCUMENTEN = "eigen:documenten";
+/** De sleutel van de groep *Beleid en handleidingen*: de stukken uit de kennisbank (ADR-019 plan fase 5, 5f; spoor E),
+ *  onder de bronnen naast de wet en boven de eigen documenten. Ook geen wettekst. */
+export const KENNISBANK = "kennisbank:documenten";
 
 interface BronGroep {
   bwb_id: string;
@@ -113,7 +116,7 @@ function rang(sleutel: string): number {
 }
 
 export function normaliseerBronnen(bronnen: readonly Bron[]): Bronnenlijst {
-  const st: Verzameling = { groepen: new Map(), overig: [], gezien: new Set(), extern: new Map(), documenten: [] };
+  const st: Verzameling = { groepen: new Map(), overig: [], gezien: new Set(), extern: new Map(), documenten: [], kennisbank: [] };
   for (const b of bronnen) voegBronToe(st, b);
   return sluitAf(st);
 }
@@ -125,6 +128,7 @@ interface Verzameling {
   gezien: Set<string>;
   extern: Map<string, BronGroep>;
   documenten: BronItem[];
+  kennisbank: BronItem[];
 }
 
 /** Voor het eerst gezien? Zo ja, dan telt hij vanaf nu als gezien. */
@@ -175,7 +179,8 @@ function voegDocumentToe(st: Verzameling, b: Bron): void {
   // Dezelfde pagina met een andere passage is een andere bron: elke passage opent op haar eigen markering.
   const sleutel = plek ? `${b.uri}#${plek.start ?? ""}-${plek.eind ?? ""}` : b.uri;
   if (!eersteKeer(st, sleutel)) return;
-  st.documenten.push({ sleutel, label: plek ? plekLabel(plek) : b.label || "Eigen document", soort: "document",
+  (b.kennisbank ? st.kennisbank : st.documenten).push({ sleutel,
+    label: plek ? plekLabel(plek) : b.label || (b.kennisbank ? "Stuk uit de kennisbank" : "Eigen document"), soort: "document",
     ...(plek ? { document: plek } : {}) });
 }
 
@@ -216,6 +221,7 @@ function sluitAf(st: Verzameling): Bronnenlijst {
   }
   for (const b of BRONTYPE_VOLGORDE) if (st.extern.has(b)) uit.push(st.extern.get(b)!);
   for (const [b, groep] of st.extern) if (!BRONTYPE_VOLGORDE.includes(b)) uit.push(groep);
+  if (st.kennisbank.length) uit.push({ bwb_id: KENNISBANK, naam: "Beleid en handleidingen", items: st.kennisbank });
   if (st.documenten.length) uit.push({ bwb_id: EIGEN_DOCUMENTEN, naam: "Eigen documenten", items: st.documenten });
   return { groepen: uit, overig: st.overig, aantal: st.gezien.size };
 }

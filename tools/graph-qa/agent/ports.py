@@ -114,8 +114,13 @@ class DocumentPort(Protocol):
         """`{"status": "ok", "document": {...}, "paginas": [{nummer, tekst, teksthash, masker}]}`."""
         ...
 
-    def zoek(self, vraag: str, documenten: list[str], limiet: int) -> dict[str, Any]:
-        """`{"status": "ok", "vraag": ..., "treffers": [{document_id, pagina, start, eind, tekst, vindplaats, …}]}`."""
+    def kennisbank(self) -> dict[str, Any]:
+        """`{"status": "ok", "documenten": [...]}`: de geldende stukken van de kennisbank (plan fase 5, 5f)."""
+        ...
+
+    def zoek(self, vraag: str, documenten: list[str], limiet: int, *, kennisbank: bool = False) -> dict[str, Any]:
+        """`{"status": "ok", "vraag": ..., "treffers": [{document_id, pagina, start, eind, tekst, vindplaats, …}]}`; met
+        `kennisbank` in de geldende stukken van de kennisbank (`documenten` telt dan niet)."""
         ...
 
     def beeld(self, document_id: str, pagina: int) -> dict[str, Any]:

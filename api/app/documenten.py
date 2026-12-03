@@ -48,10 +48,28 @@ class BeleidIn(BaseModel):
     max_per_gebruiker: int | None = None
     max_mb_per_gebruiker: int | None = None
     bewaardagen: int | None = None
+    max_kennisbank: int | None = None
+    max_mb_kennisbank: int | None = None
 
 
 def _mimetype(request: Request) -> str:
     return request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+
+
+async def lees_body(request: Request, eigenaar: str, bestandsnaam: str) -> bytes:
+    """Het bestand uit de body, hoogstens de grens uit het beleid plus één byte; daarboven 413 (met een auditregel)."""
+    regels = await store.beleid()
+    grens = regels["max_mb"] * 1024 * 1024
+    te_groot = f"Het bestand is groter dan {regels['max_mb']} MB."
+    lengte = request.headers.get("content-length", "")
+    if lengte.isdigit() and int(lengte) > grens:
+        raise await store.weiger_vooraf(eigenaar, bestandsnaam, 413, "grootte", te_groot, grootte=int(lengte))
+    inhoud = bytearray()
+    async for stuk in request.stream():
+        inhoud += stuk
+        if len(inhoud) > grens:
+            raise await store.weiger_vooraf(eigenaar, bestandsnaam, 413, "grootte", te_groot)
+    return bytes(inhoud)
 
 
 @router.get("/stand")
@@ -88,18 +106,8 @@ async def upload(request: Request, background: BackgroundTasks,
     meteen in dat werkgebied gedeeld (5e); een onbekend werkgebied is een 404 vóór er iets bewaard is."""
     if werkgebied_id is not None:
         await store.bestaat_werkgebied(werkgebied_id)
-    regels = await store.beleid()
-    grens = regels["max_mb"] * 1024 * 1024
-    te_groot = f"Het bestand is groter dan {regels['max_mb']} MB."
-    lengte = request.headers.get("content-length", "")
-    if lengte.isdigit() and int(lengte) > grens:
-        raise await store.weiger_vooraf(userid, bestandsnaam, 413, "grootte", te_groot, grootte=int(lengte))
-    inhoud = bytearray()
-    async for stuk in request.stream():
-        inhoud += stuk
-        if len(inhoud) > grens:
-            raise await store.weiger_vooraf(userid, bestandsnaam, 413, "grootte", te_groot)
-    document, nieuw = await store.ontvang(userid, bestandsnaam, _mimetype(request), bytes(inhoud), titel)
+    inhoud = await lees_body(request, userid, bestandsnaam)
+    document, nieuw = await store.ontvang(userid, bestandsnaam, _mimetype(request), inhoud, titel)
     if werkgebied_id is not None:
         document = {**await store.deel(document["id"], userid, werkgebied_id),
                     **({"bestond": True} if not nieuw else {})}
@@ -113,9 +121,11 @@ async def upload(request: Request, background: BackgroundTasks,
 async def zoek(q: str = Query(min_length=1, max_length=500),
                document: list[str] | None = Query(default=None, max_length=store.MAX_ZOEKTREFFERS),
                limiet: int = Query(default=10, ge=1, le=store.MAX_ZOEKTREFFERS),
+               kennisbank: bool = False,
                userid: str = Depends(actieve_userid)) -> dict[str, Any]:
-    """Fulltext in de eigen documenten (D3), of in de genoemde (`document`, herhaalbaar)."""
-    return await store.zoek(userid, q, document, limiet)
+    """Fulltext in de eigen documenten (D3), in de genoemde (`document`, herhaalbaar), of met `kennisbank` in de geldende
+    stukken van de kennisbank (5f)."""
+    return await store.zoek(userid, q, document, limiet, kennisbank=kennisbank)
 
 
 class OpschoningKlaar(BaseModel):

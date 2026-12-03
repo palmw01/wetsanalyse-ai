@@ -9,7 +9,8 @@ resultaten, en het agent-token mag hier alleen lezen (`api/app/agent_toegang.py`
 De routes: `GET /v1/documenten?gesprek_id=&met_werkgebied=true` (de bijlagen, met hun stand: de gekoppelde documenten
 en die gedeeld zijn in het werkgebied van het gesprek, plan fase 5, 5e), `GET /v1/documenten/{id}/paginas` (de canonieke tekst per pagina, hoogstens 50 per verzoek) en `GET /v1/documenten/zoek`
 (fulltext, met de vindplaats `doc:<id>:p<n>` per treffer), en `GET /v1/documenten/{id}/paginas/{n}/beeld` (het beeld
-van een pagina als PNG, voor `bekijk_pagina`).
+van een pagina als PNG, voor `bekijk_pagina`). De kennisbank (plan fase 5, 5f): `GET /v1/kennisbank` (de geldende stukken,
+voor iedereen) en zoeken met `kennisbank=true`; een stuk lezen gaat langs dezelfde routes als een eigen document.
 """
 from __future__ import annotations
 
@@ -39,6 +40,7 @@ class DocumentReadApi:
         self.al_bekeken = 0
         self.transport = transport
         self._bijlagen: dict[str, Any] | None = None
+        self._kennisbank: dict[str, Any] | None = None
 
     def _request(self, method: str, path: str, data: dict[str, Any], sleutel: str = "", *,
                  png: bool = False) -> dict[str, Any]:
@@ -91,6 +93,13 @@ class DocumentReadApi:
                                                                  "met_werkgebied": "true"}, "documenten")
         return self._bijlagen
 
+    def kennisbank(self) -> dict[str, Any]:
+        """De geldende stukken van de kennisbank (5f), één keer per poort gelezen: voor iedereen dezelfde, los van het
+        gesprek."""
+        if self._kennisbank is None:
+            self._kennisbank = self._request("GET", "/kennisbank", {}, "documenten")
+        return self._kennisbank
+
     def paginas(self, document_id: str, van: int, tot: int) -> dict[str, Any]:
         return self._request("GET", "/documenten/" + quote(document_id, safe="") + "/paginas", {"van": van, "tot": tot})
 
@@ -99,5 +108,11 @@ class DocumentReadApi:
         return self._request("GET", "/documenten/" + quote(document_id, safe="") + "/paginas/" + str(int(pagina))
                              + "/beeld", {}, png=True)
 
-    def zoek(self, vraag: str, documenten: list[str], limiet: int) -> dict[str, Any]:
-        return self._request("GET", "/documenten/zoek", {"q": vraag[:500], "document": documenten, "limiet": limiet})
+    def zoek(self, vraag: str, documenten: list[str], limiet: int, *, kennisbank: bool = False) -> dict[str, Any]:
+        """Zoeken in de genoemde documenten, of met `kennisbank` in de geldende stukken van de kennisbank."""
+        data: dict[str, Any] = {"q": vraag[:500], "limiet": limiet}
+        if kennisbank:
+            data["kennisbank"] = "true"
+        else:
+            data["document"] = documenten
+        return self._request("GET", "/documenten/zoek", data)

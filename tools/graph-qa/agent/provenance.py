@@ -274,7 +274,8 @@ def document_bronnen(tool: str, text: str) -> list[Source]:
         return []
     if not isinstance(data, dict) or data.get("status") != "ok":
         return []
-    titel = str((data.get("document") or {}).get("label") or "")
+    document = data.get("document") or {}
+    titel = str(document.get("label") or "")
     uit = []
     for r in data.get("resultaten") or []:
         if not isinstance(r, dict) or not (ext := externe_vindplaats(str(r.get("vindplaats") or ""))) \
@@ -282,7 +283,11 @@ def document_bronnen(tool: str, text: str) -> list[Source]:
             continue
         naam = str(r.get("titel") or titel or ext.label)
         plek = f"blok {r['blok']}" if r.get("blok") else f"p. {r['pagina']}"
-        uit.append(Source(label=f"{naam}, {plek}", uri=ext.id, origin_tool=tool, brontype=DOCUMENT_BRONTYPE))
+        # Een stuk uit de kennisbank (5f): versie in het label ("versie en datum staan altijd in beeld", spoor E).
+        kennis = r if r.get("kennisbank") else document.get("kennisbank")
+        versie = kennis.get("versie") if isinstance(kennis, dict) else None
+        uit.append(Source(label=f"{naam}{f' (versie {versie})' if versie else ''}, {plek}", uri=ext.id, origin_tool=tool,
+                          brontype=DOCUMENT_BRONTYPE, kennisbank=True if kennis else None))
     return uit
 
 

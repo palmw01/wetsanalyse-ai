@@ -37,7 +37,7 @@ beter is dan alleen fulltext; anders blijft het uit.* Daarom begint fase 5 met m
 | **5c** | Embeddings met RRF | Alleen als 5a, na 5b, laat zien dat fulltext treffers mist die een embedding wél vindt. Infra: pgvector, en een model (F2). |
 | **5d** | Contextual retrieval en reranken | Alleen als 5c meetbaar beter is maar nog niet goed genoeg. Elke stap apart gemeten. |
 | **5e** | Delen in een werkgebied (scope `werkgebied`, K3) | Los van het zoeken; vraagt F3 en F5. |
-| **5f** | De kennisbank (spoor E, scope `platform`) | Na 5e: dezelfde scope-mechaniek, met de beheerder als eigenaar; vraagt F4. |
+| **5f** | De kennisbank (spoor E, scope `platform`) | Na 5e: dezelfde scope-mechaniek, met de beheerder als eigenaar; F4 besloten. Gebouwd (#2073–#2076, 3 dec 2026), zonder embeddings. |
 
 Elke bouwstap is een eigen PR met dezelfde eval ervoor en erna. Wordt recall niet beter, dan blijft de stap uit, en dat
 staat in de ADR (§*Stand van de bouw*).
@@ -162,12 +162,69 @@ Wat er verandert:
 
 ## 5f. De kennisbank (spoor E)
 
-Spoor E wordt de scope `platform` van ADR-019 (D1: "Spoor E bouwt daarmee niet zijn eigen pijplijn"). Wat van spoor E
-overblijft en wat vervalt, is F4. Wat er in elk geval bij komt ten opzichte van 5e: de beheerder uploadt, iedereen leest;
-een versie en datum per document, intrekken in plaats van wissen (spoor E D8); geen bewaartermijn van 90 dagen; het
-origineel naar Azure Blob Storage (K5: Postgres "tot de kennisbank"). Een kennisbank van ±100 documenten maakt
-embeddings waarschijnlijker nodig dan bij één tot tien eigen documenten; 5a met een kennisbankachtig document weegt
-daarom mee.
+Spoor E wordt de scope `platform` van ADR-019 (D1: "Spoor E bouwt daarmee niet zijn eigen pijplijn"). Besluit F4 (3 dec
+2026) zegt wat er van spoor E overblijft. Ten opzichte van 5e komt erbij:
+
+- de beheerder uploadt en iedereen leest;
+- een versie en datum per document;
+- intrekken in plaats van wissen (spoor E D8);
+- geen bewaartermijn van 90 dagen.
+
+**Embeddings blijven uit.** De meting van 5b liet zien dat 5c nu niet nodig is. Een meting met de kennisbank op acceptatie
+beslist of dat verandert (zie *Wat open blijft*).
+
+### Bouwplan (3 dec 2026)
+
+Vier gestapelde PR's, in deze volgorde, alles achter de proefvlag `documenten`:
+
+1. **api** (#2073), stijl D in `app/kennisbank.py`, het gedeelde werk in `documenten_store`:
+   - scope `platform`. De eigenaar is `@kennisbank`, geen gebruiker, dus langs de eigen routes wijzigt of verwijdert niemand
+     een stuk (403 `kennisbank`). `_leesbaar` laat `werkgebied` en `platform` door;
+   - de kolommen `versie`, `datum`, `geldig_tot`, `soort`, `vervangt`, `geupload_door`, `ingetrokken_op`,
+     `ingetrokken_door` en `intrekreden` op `documenten`, via `reconcile_schema`;
+   - de routes `POST/GET /v1/admin/kennisbank`, `PATCH …/{id}` en `POST …/{id}/intrekken` (admin-token plus een beheerder
+     met 2FA), en `GET /v1/kennisbank` voor iedereen;
+   - een nieuwe versie (`vervangt`) trekt de vorige in zodra ze `klaar` is, in de transactie van `_leg_vast`;
+   - de status `ingetrokken`: de inhoud blijft te lezen, maar zoeken en koppelen laten het stuk weg;
+   - geen bewaartermijn, en een eigen limiet (`max_kennisbank` 200, `max_mb_kennisbank` 2000);
+   - zoeken met `kennisbank=true` vindt alleen geldende stukken, met versie, datum en geldigheid op de treffer;
+   - echt verwijderen blijft de beheerroute. Het opschonen neemt dan ook de gesprekken mee die `doc:<id>` noemen.
+2. **graph-qa** (#2074). Geen `KennisPort` en geen eigen tools:
+   - `lijst_documenten` en `zoek_in_document` krijgen `scope: gesprek | kennisbank`;
+   - `lees_document` en `bekijk_pagina` lezen een geldend stuk ook zonder koppeling;
+   - een stuk heeft een eigen herkomst en een eigen omhulsel (beleid is toepassing, de wet wint), met `niet_meer_geldig`;
+   - de beurtcontext noemt alleen de omvang per soort, nooit titels. Zonder stukken is het verzoek byte-gelijk;
+   - de normhiërarchie noemt de kennisbank;
+   - een bron draagt `kennisbank: true` en de versie in het label;
+   - `agent_toegang`: `GET /v1/kennisbank`.
+3. **frontend** (#2075):
+   - *Beheer › Kennisbank*: toevoegen, nieuwe versie, wijzigen, intrekken met een reden;
+   - *Kennisbank* voor iedereen: de geldende stukken met versie en geldigheid, en het origineel;
+   - in de bronnenlijst de groep *Beleid en handleidingen*, boven *Eigen documenten*;
+   - de BFF-routes `app/api/kennisbank` en `app/api/admin/kennisbank/**`.
+4. **docs** (deze): dit plan, ADR-019 (D1, *Stand van de bouw*) en spoor E in `PLAN.md` als korte verwijzing.
+
+### De opslag van het origineel (K5)
+
+**Besloten (3 dec 2026): de originelen blijven voorlopig in Postgres; naar Blob Storage bij de grens van de kennisbank.**
+
+- De grens is de limiet in het beleid: standaard **200 documenten of 2 GB** (`max_kennisbank`, `max_mb_kennisbank` = 2000).
+  De beheerder kan haar verhogen, tot 1000 stukken of 10.000 MB.
+- Bij ±100 stukken van ~1 MB is dat ±100 MB, op een server van 32 GB met `autoGrow`.
+- Blob Storage en een infra-deploy komen er nu niet. Raakt de kennisbank de grens, dan volgt een eigen bicep-PR. Die vraagt:
+  - een storage account;
+  - een sleutel als secret, want een managed identity vraagt een role assignment die de SP niet mag maken;
+  - een verwijderpad (D8) dat ook de blob meeneemt.
+
+### Wat open blijft
+
+- **Het gedrag van Lex**: de tooltekst en de normhiërarchie veranderen. Daarom een lichte meting op acceptatie na de
+  uitrol (ADR-010): een vraag over beleid naast de wet, een vraag waarop een niet meer geldig stuk antwoordt, en een
+  vraag zonder kennisbankstuk. Is het verzoek dan byte-gelijk, en zoekt Lex in de kennisbank als dat moet?
+- **Het rapport (ADR-009)**: een citaat uit de kennisbank staat nog niet in de bijlage *Eigen documenten*. F3 ging over
+  gedeelde documenten.
+- **Embeddings (5c)**: komt alleen terug als een meting met een volle kennisbank laat zien dat de fulltext de jurist
+  hindert.
 
 ## Keuzes
 

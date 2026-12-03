@@ -5,6 +5,7 @@
 // codepoints binnen die pagina, een eigen groep in de bronnenlijst en een eigen paneel. Een document zonder pagina's
 // (TXT, MD, DOCX; fase 4, 4c) heeft blokken: `doc:<id>:b<n>`, met de offsets binnen dat blok.
 
+import { datumTekst, vandaagIso } from "./datum";
 import type { HastKnoop } from "./markering";
 import type { Bron } from "./types";
 import { pathSegment } from "./url";
@@ -13,11 +14,34 @@ import { pathSegment } from "./url";
 export const documentBestandUrl = (id: string): string => `/api/documenten/${pathSegment(id)}/bestand`;
 
 /** @public Gelezen door een drift-test buiten de frontend. */
-export type DocumentStatus = "ontvangen" | "controle" | "verwerken" | "klaar" | "geweigerd" | "verwijderd";
-const STATUSSEN: readonly DocumentStatus[] = ["ontvangen", "controle", "verwerken", "klaar", "geweigerd", "verwijderd"];
+export type DocumentStatus = "ontvangen" | "controle" | "verwerken" | "klaar" | "geweigerd" | "verwijderd" | "ingetrokken";
+const STATUSSEN: readonly DocumentStatus[] = ["ontvangen", "controle", "verwerken", "klaar", "geweigerd", "verwijderd", "ingetrokken"];
 
-/** Privé, of gedeeld in een werkgebied (ADR-019, plan fase 5, 5e). */
-export type DocumentScope = "gebruiker" | "werkgebied";
+/** Privé, gedeeld in een werkgebied (ADR-019, plan fase 5, 5e), of een stuk in de kennisbank (`platform`, 5f). */
+export type DocumentScope = "gebruiker" | "werkgebied" | "platform";
+const SCOPES: readonly DocumentScope[] = ["gebruiker", "werkgebied", "platform"];
+
+/** De soort van een stuk in de kennisbank (spoor E). */
+export type KennisSoort = "beleid" | "handleiding" | "overig";
+export const KENNIS_SOORTEN: readonly KennisSoort[] = ["beleid", "handleiding", "overig"];
+export const KENNIS_SOORT_LABEL: Record<KennisSoort, string> = { beleid: "Beleid", handleiding: "Handleiding", overig: "Overig" };
+
+/** Versie, datum, geldigheid en intrekken van een stuk in de kennisbank (spoor E D8; api `kennisbank_velden`). */
+export interface Kennisstuk {
+  versie: string | null;
+  /** De datum van het stuk (ISO). */
+  datum: string | null;
+  geldig_tot: string | null;
+  soort: KennisSoort | null;
+  /** Het stuk dat dit vervangt (een vorige versie). */
+  vervangt: string | null;
+  /** De versie die dit verving (alleen in de lijst van de kennisbank). */
+  vervangen_door: string | null;
+  geupload_door: string | null;
+  ingetrokken_op: string | null;
+  ingetrokken_door: string | null;
+  intrekreden: string | null;
+}
 
 /** Eén document zoals de api het toont: metadata, nooit de inhoud (K9). */
 export interface EigenDocument {
@@ -48,6 +72,8 @@ export interface EigenDocument {
   gesprekken: string[];
   /** Een upload die een bestaand document trof (200 in plaats van 202). */
   bestond?: boolean;
+  /** Alleen bij een stuk uit de kennisbank (scope `platform`). */
+  kennisbank?: Kennisstuk;
 }
 
 /** Welke pagina's een afbeelding dragen (api `documenten_store.beeldstand`). De tekstlaag draagt hun inhoud niet. */
@@ -108,9 +134,13 @@ export interface DocumentBeleid {
   max_per_gebruiker: number;
   max_mb_per_gebruiker: number;
   bewaardagen: number;
+  /** De kennisbank (5f): hoeveel stukken en hoeveel MB samen, ingetrokken versies meegeteld. */
+  max_kennisbank: number;
+  max_mb_kennisbank: number;
 }
 export const BELEID_SLEUTELS: readonly (keyof DocumentBeleid)[] = [
   "max_mb", "max_paginas", "max_per_gesprek", "max_per_gebruiker", "max_mb_per_gebruiker", "bewaardagen",
+  "max_kennisbank", "max_mb_kennisbank",
 ];
 
 export interface DocumentStand {
@@ -130,6 +160,40 @@ export const DELEN_MELDING = "Iedere gebruiker van Lex kan dit document lezen.";
 
 export function isGedeeld(d: Pick<EigenDocument, "scope"> | undefined): boolean {
   return d?.scope === "werkgebied";
+}
+
+export function isKennisbank(d: Pick<EigenDocument, "scope"> | undefined): boolean {
+  return d?.scope === "platform";
+}
+
+/** Of een datum (ISO) voorbij is, gezien vanaf `vandaag` (ISO, standaard vandaag in de lokale kalender). */
+export function nietMeerGeldig(k: Pick<Kennisstuk, "geldig_tot"> | undefined, vandaag?: string): boolean {
+  if (!k?.geldig_tot) return false;
+  const nu = vandaag ?? vandaagIso();
+  return k.geldig_tot < nu;
+}
+
+/** "Handleiding · versie 2026-1 · 15 januari 2026 · geldig tot 31 december 2026": versie en datum staan altijd in beeld
+ *  (spoor E). Een stuk waarvan de geldigheid voorbij is, zegt dat. */
+export function kennisMeta(k: Kennisstuk | undefined, vandaag?: string): string {
+  if (!k) return "";
+  return [
+    k.soort ? KENNIS_SOORT_LABEL[k.soort] : null,
+    k.versie ? `versie ${k.versie}` : null,
+    k.datum ? datumTekst(k.datum) : null,
+    k.geldig_tot ? (nietMeerGeldig(k, vandaag) ? `niet meer geldig sinds ${datumTekst(k.geldig_tot)}`
+      : `geldig tot ${datumTekst(k.geldig_tot)}`) : null,
+  ].filter(Boolean).join(" · ");
+}
+
+function parseKennisstuk(x: unknown): Kennisstuk | undefined {
+  if (!isRecord(x)) return undefined;
+  const soort = KENNIS_SOORTEN.find((s) => s === x.soort) ?? null;
+  return {
+    versie: ofNull(x.versie), datum: ofNull(x.datum), geldig_tot: ofNull(x.geldig_tot), soort, vervangt: ofNull(x.vervangt),
+    vervangen_door: ofNull(x.vervangen_door), geupload_door: ofNull(x.geupload_door), ingetrokken_op: ofNull(x.ingetrokken_op),
+    ingetrokken_door: ofNull(x.ingetrokken_door), intrekreden: ofNull(x.intrekreden),
+  };
 }
 
 const PDF = "application/pdf";
@@ -163,7 +227,7 @@ export function parseDocument(x: unknown): EigenDocument | null {
   const status = STATUSSEN.find((s) => s === x.status);
   if (!status) return null;
   return {
-    id: x.id, eigenaar: tekst(x.eigenaar), scope: x.scope === "werkgebied" ? "werkgebied" : "gebruiker",
+    id: x.id, eigenaar: tekst(x.eigenaar), scope: SCOPES.find((s) => s === x.scope) ?? "gebruiker",
     werkgebied_id: ofNull(x.werkgebied_id), titel: tekst(x.titel) || tekst(x.bestandsnaam), bestandsnaam: tekst(x.bestandsnaam),
     grootte: getal(x.grootte) ?? 0, paginas: getal(x.paginas), eenheid: x.eenheid === "blok" ? "blok" : "pagina",
     tokens_geschat: getal(x.tokens_geschat), status,
@@ -172,6 +236,7 @@ export function parseDocument(x: unknown): EigenDocument | null {
     beelden: parseBeelden(x.beelden),
     gesprekken: Array.isArray(x.gesprekken) ? x.gesprekken.filter((g): g is string => typeof g === "string") : [],
     ...(x.bestond === true ? { bestond: true } : {}),
+    ...(x.scope === "platform" && parseKennisstuk(x.kennisbank) ? { kennisbank: parseKennisstuk(x.kennisbank) } : {}),
   };
 }
 
@@ -224,6 +289,8 @@ export const BELEID_LABEL: Record<keyof DocumentBeleid, { label: string; eenheid
   max_per_gebruiker: { label: "Documenten per gebruiker", eenheid: "documenten" },
   max_mb_per_gebruiker: { label: "Omvang per gebruiker", eenheid: "MB" },
   bewaardagen: { label: "Bewaartermijn na het laatste gebruik", eenheid: "dagen" },
+  max_kennisbank: { label: "Stukken in de kennisbank", eenheid: "stukken" },
+  max_mb_kennisbank: { label: "Omvang van de kennisbank", eenheid: "MB" },
 };
 
 /** De wijzigingen ten opzichte van wat er stond, of een fout als een waarde geen geheel getal binnen 1 en het maximum is. */
@@ -250,13 +317,13 @@ export type BijlageFase = "uploaden" | DocumentStatus | "fout";
 
 export const FASE_LABEL: Record<BijlageFase, string> = {
   uploaden: "Uploaden", ontvangen: "Ontvangen", controle: "Controleren", verwerken: "Verwerken", klaar: "Klaar",
-  geweigerd: "Geweigerd", verwijderd: "Verwijderd", fout: "Niet toegevoegd",
+  geweigerd: "Geweigerd", verwijderd: "Verwijderd", ingetrokken: "Ingetrokken", fout: "Niet toegevoegd",
 };
 
 export function faseToon(fase: BijlageFase): "groen" | "geel" | "rood" | "neutraal" {
   if (fase === "klaar") return "groen";
   if (fase === "geweigerd" || fase === "fout") return "rood";
-  if (fase === "verwijderd") return "neutraal";
+  if (fase === "verwijderd" || fase === "ingetrokken") return "neutraal";
   return "geel";
 }
 

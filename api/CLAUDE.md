@@ -111,6 +111,7 @@ ombouwen zonder reden.
 | `delegaties.py` (router), `delegatie_store.py`, `delegatie_contracts.py` | Delegaties (ADR-016 §A5): één lopende per gebruiker en één regie per werkgebied, hartslag en afronden. |
 | `werkplaats.py` (router), `werkplaats_store.py` + `bronmodel.werkplaats` | De werkplaats: onderdelen met een eigenaar, versies die alleen aangroeien, poort 1 bij elke opslag, audit en beleid. |
 | `documenten.py` (router), `documenten_store.py`, `documenten_extractie.py` | Eigen documenten (ADR-019): upload, controle, extractie per pagina in een eigen proces, fulltext, gebruik per gesprek, verwijderen met grafsteen, bewaartaak, audit. |
+| `kennisbank.py` (router en store) | De kennisbank (ADR-019 plan fase 5, 5f): stukken met scope `platform` in het documentdomein; uploaden, versies, intrekken. |
 | `artefact_versies.py` | Versies van artefacten: de momentopname bij een beurt van Lex, en de routes om ze te lezen. |
 | `annotatie_statistiek.py`, `scripts/statistiek.py` | Reviewstatistiek over de elementen: uitkomst per klasse en per model, klasse-verschuivingen, aandacht tegenover correctie. |
 | `jas_klassen.py`, `validation.py` | De dertien JAS-klassen, volgorde en kleuren (canoniek); `GELDIGE_JAS_KLASSEN`, `JAS_KLASSE_KLEUREN`, `jas_sorteersleutel`. |
@@ -1621,6 +1622,31 @@ de vlag geven alle routes 404 en draait de bewaartaak niet, behalve `GET /v1/doc
     citaten.
   - Tests: `tests/test_documenten_delen.py`, `tests/test_documenten_rapport.py` en de fulltext in
     `tests/test_documenten_postgres.py`.
+- **De kennisbank** (plan fase 5, 5f; spoor E herschreven op ADR-019, besluit F4 van 3 dec 2026). `kennisbank.py`. Een
+  stuk is een document met scope `platform` (`documenten_store.PLATFORM`): dezelfde controle, extractie, fulltext en
+  routes om te lezen. Geen eigen tabellen, geen eigen tools.
+  - **De beheerder uploadt, iedereen leest** (E-D6). `POST /v1/admin/kennisbank?bestandsnaam=&versie=&datum=&soort=`
+    (`geldig_tot`, `titel` en `vervangt` optioneel), `PATCH /v1/admin/kennisbank/{id}` (titel, versie, datum,
+    `geldig_tot`, `wis_geldig_tot`, soort) en `POST …/{id}/intrekken {reden}`, met het admin-token en een beheerder met
+    2FA, die in de audit staat (`rol: beheerder`). Lezen: `GET /v1/kennisbank` (de geldende stukken) en de gewone routes
+    `/v1/documenten/{id}/…`; `_leesbaar` laat elke scope in `VOOR_IEDEREEN` door. De eigenaar is `KENNISBANK`
+    (`@kennisbank`, geen geldige userid): langs de eigen routes wijzigt of verwijdert niemand een stuk (403 `kennisbank`,
+    in `_eigen`), en het staat in niemands *Mijn documenten*. Koppelen aan een eigen gesprek mag wel.
+  - **Versie, datum, geldigheid en soort** (E-D8) zijn kolommen op `documenten` (`versie`, `datum`, `geldig_tot`,
+    `soort`, `vervangt`, `geupload_door`, `ingetrokken_*`, `intrekreden`), samen als `kennisbank` in de metadata
+    (`kennisbank_velden`) en, behalve het intrekken, op een zoektreffer. Een datum is een ISO-string.
+  - **Een nieuwe versie** (`vervangt`, alleen van een geldend stuk: anders 409 `niet_geldend`) trekt de vorige in zodra ze
+    `klaar` is, in de transactie van `_leg_vast` (`_vervang_versie`, reden "nieuwe versie", `vervangen_door` in de audit).
+  - **Intrekken is niet wissen**: status `ingetrokken` (`INGETROKKEN`). De pagina's, het origineel en het beeld blijven te
+    lezen (`_klaar`), voor een oud citaat; zoeken met `kennisbank` en `GET /v1/kennisbank` laten het weg, koppelen kan niet
+    (409). Hetzelfde bestand opnieuw is 409 `ingetrokken`. Echt verwijderen blijft de beheerroute met een reden; het
+    opschonen neemt dan ook elk gesprek mee waarvan een bericht `doc:<id>` noemt (`_schoon_gesprekken`).
+  - **Geen bewaartermijn**: `ruim_op` en `_gebruikt` slaan de scope over, en de metadata zegt `verloopt_op: null`.
+  - **Een eigen limiet** (`max_kennisbank`, `max_mb_kennisbank` in `BELEID`, ingetrokken versies tellen mee:
+    `_limietfout`). Het origineel staat in Postgres (K5); bij die grens verhuist het naar Blob Storage.
+  - **Zoeken** (`zoek(…, kennisbank=True)`, route `?kennisbank=true`): alleen geldende stukken (`status = 'klaar'`). Op id
+    (`document`) ook een stuk uit de kennisbank. Het bereik is één object (`Zoekbereik`) voor Postgres en SQLite.
+  - Tests: `tests/test_kennisbank.py` en de fulltext in `tests/test_documenten_postgres.py`.
 - **Tabellen**: `documenten` (metadata en status), `document_bestanden` (het origineel als `bytea`, apart zodat het lezen
   van pagina's de bytes niet meeneemt; K5), `document_paginas` (de canonieke tekst per pagina met `teksthash` uit
   `bronmodel.tekst_hash` en een `masker`), `document_chunks` (alleen spans in de paginatekst, met `tsv` op Postgres),

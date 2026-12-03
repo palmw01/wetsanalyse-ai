@@ -52,6 +52,9 @@ class State(TypedDict, total=False):
     # De eigen documenten die aan het gesprek hangen (ADR-019, `documenten.bijlagen_van`): id, titel, pagina's, omvang en
     # status, nooit de inhoud. Per beurt vers uit de api, alleen met de vlag `documenten`; leeg = geen blok.
     bijlagen: list[dict[str, Any]]
+    # De kennisbank (plan fase 5, 5f, `documenten.kennisbank_van`): hoeveel geldende stukken, per soort; nooit titels of
+    # inhoud. Per beurt vers, alleen met de vlag; leeg = geen regel in de context.
+    kennisbank: dict[str, Any]
     # Waar de analist *Vraag Lex* op koos (F3b, `models.Onderwerp` als dict) en het blok dat
     # `agent/onderwerp.py` daarvan maakt; beide per beurt gereset. Het object zelf blijft in de focus
     # (`focus.bij_onderwerp`) voor vervolgvragen.

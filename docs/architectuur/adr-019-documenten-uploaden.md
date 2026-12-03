@@ -143,7 +143,15 @@ Eén domein `documenten` met een veld `scope`:
 | `werkgebied` | wie het uploadde deelt het in een werkgebied | iedere gebruiker: een werkgebied heeft geen ledenlijst (F5, 3 dec 2026) | dit ADR, fase 5, 5e (K3) |
 | `platform` | de beheerder | iedereen | spoor E (kennisbank) |
 
-Spoor E bouwt daarmee niet zijn eigen pijplijn, maar zet de scope `platform` aan. Zijn besluiten D1–D8 blijven gelden.
+Spoor E bouwt daarmee niet zijn eigen pijplijn, maar zet de scope `platform` aan. Besluit F4 (3 dec 2026, plan fase 5
+§5f) herschreef spoor E hierop. Van spoor E blijven:
+
+- E-D6: de beheerder uploadt, iedereen leest;
+- de normhiërarchie, en een eigen groep in de bronnenlijst;
+- E-D8: versie, datum, `geldig_tot` en intrekken in plaats van wissen, als kolommen op `documenten`.
+
+De eigen tabellen `kennis_*`, de `KennisPort` met drie eigen tools, `vector(1536)` en de koppeling aan `duiding` en
+`algemeen` vervallen.
 
 ### D2. Wij extraheren, en het model leest onze tekst
 
@@ -286,7 +294,8 @@ document_audit      append-only: geupload, geweigerd, gekoppeld, ontkoppeld, ver
 
 - **Het origineel staat in een aparte tabel**, zodat het lezen van pagina's de bytes niet meeneemt.
   - Bij de limieten van §D6 (20 MB, 50 per gebruiker) past dat op de Flexible Server (32 GB, `autoGrow`).
-  - Komt er een kennisbank of groeit het gebruik, dan verhuist het origineel naar Azure Blob Storage. Zo besloten (K5).
+  - Groeit het gebruik, dan verhuist het origineel naar Azure Blob Storage (K5). Voor de kennisbank is de grens 200
+    documenten of 2 GB (besluit 3 dec 2026, plan fase 5 §5f).
 - **De paginatekst is canoniek**: daartegen toetst de grounding. Een chunk is alleen een span (pagina, start, eind) in
   die tekst, en draagt zelf geen eigen tekst die kan afwijken. Kop- en voetregels worden gemaskeerd, niet weggeknipt,
   dus de offsets blijven kloppen.
@@ -705,6 +714,20 @@ de 5a-controle ([meting](metingen/documenten-zoeken-2026-12-03-lex-zoekt-eerst/R
 22% minder tokens. **5c (embeddings) is daarmee nu niet nodig**: de parafrases die de fulltext mist, vond Lex door met
 eigen woorden te zoeken. Het blijft een optie voor de kennisbank (5f).
 
+**Fase 5, 5f – de kennisbank (3 dec 2026).** Uitgewerkt in [`plan-documenten-fase5.md`](plan-documenten-fase5.md) §5f,
+volgens besluit F4: één pijplijn met de scope `platform`, zonder embeddings.
+
+- **api** (#2073): de beheerder uploadt met versie, datum en soort (`/v1/admin/kennisbank`), iedereen leest
+  (`GET /v1/kennisbank` en de gewone routes). Een nieuwe versie trekt de vorige in zodra ze klaar is. Intrekken bewaart de
+  inhoud. Er is geen bewaartermijn, wel een eigen limiet. Zoeken met `kennisbank=true` vindt alleen wat geldt.
+- **graph-qa** (#2074): `lijst_documenten` en `zoek_in_document` krijgen de scope `kennisbank`, en lezen kan zonder
+  koppeling. Elk resultaat noemt versie en geldigheid, met een eigen omhulsel. De context noemt alleen de omvang.
+- **frontend** (#2075): *Beheer › Kennisbank*, *Kennisbank* voor iedereen, en de groep *Beleid en handleidingen* in de
+  bronnenlijst.
+- **K5** (besloten 3 dec 2026): het origineel blijft voorlopig in Postgres. Het gaat naar Blob Storage bij de grens van de
+  kennisbank: standaard 200 documenten of 2 GB. Blob Storage en een infra-deploy komen er nu niet.
+- **Open**: de lichte meting van Lex op acceptatie na de uitrol, en citaten uit de kennisbank in het rapport.
+
 ## Waarom niet anders
 
 - **Het PDF-block met API-citations als hoofdpad.** Het is de eenvoudigste bouw, maar wij weten dan niet welke tekst het
@@ -743,7 +766,7 @@ Besloten door de gebruiker op 1 dec 2026: bij elke keuze het voorstel.
 | K2 | Bevestig D2: eigen extractie als bron, en geen document-block of Files API | ja |
 | K3 | Scope: alleen privé (per gebruiker, koppelen per gesprek), of ook delen in een werkgebied? En wordt een gedeeld document dan citeerbaar in het rapport (ADR-009)? | eerst privé; delen in een werkgebied in fase 5, met een eigen besluit over het rapport  Besloten 3 dec 2026 (plan fase 5, F3 en F5): iedere gebruiker leest een gedeeld document; citeerbaar als bijlage *Eigen documenten* in het rapport |
 | K4 | Limieten: 20 MB, 300 pagina's, 10 per gesprek, 50 documenten of 500 MB per gebruiker | zoals voorgesteld, instelbaar door de beheerder |
-| K5 | Het origineel in Postgres (bytea) of in Azure Blob Storage | Postgres tot de kennisbank (spoor E) of het gebruik groeit |
+| K5 | Het origineel in Postgres (bytea) of in Azure Blob Storage | Postgres tot de kennisbank (spoor E) of het gebruik groeit. Aangescherpt 3 dec 2026 (plan fase 5, §5f): ook met de kennisbank voorlopig Postgres; naar Blob Storage bij de grens van de kennisbank, standaard 200 documenten of 2 GB (`max_kennisbank`, `max_mb_kennisbank`) |
 | K6 | Virusscan: ClamAV als interne container app, of Defender for Storage (vraagt Blob) | ClamAV, *fail-closed*, verplicht vóór productie |
 | K7 | Bewaartermijn: 90 dagen na het laatste gebruik? En wat zegt de FG over back-ups (7 dagen)? | 90 dagen, beheerder instelbaar; FG beslist over de back-ups |
 | K8 | Bij verwijderen: de citaten in opgeslagen antwoorden laten staan ("bron verwijderd"), of ook wegpoetsen? | wegpoetsen uit de toolresultaten en het bronregister; het antwoord krijgt "bron verwijderd" en het citaat gaat eruit |
@@ -755,8 +778,8 @@ Besloten door de gebruiker op 1 dec 2026: bij elke keuze het voorstel.
 
 - `packages/bronmodel` raakt api en graph-qa: brontype `document`, de `doc:`-vorm, en nieuwe jci-vectoren in
   `frontend/lib/jci-vectoren.json`.
-- Spoor E (kennisbank) bouwt op dit domein in plaats van een eigen pijplijn. `PLAN.md` krijgt daarvoor een regel als dit
-  ADR aanvaard is.
+- Spoor E (kennisbank) bouwt op dit domein in plaats van een eigen pijplijn (F4, 3 dec 2026). `PLAN.md` spoor E verwijst
+  naar plan fase 5 §5f.
 - `geen-omgevingsgegevens.yml` blijft gelden. Testdocumenten in de repo zijn zelfgemaakt en bevatten geen echte
   gegevens.
 - De scheiding van de methodes (plan-methodes-scheiden) blijft heel: documenten zijn een bron voor het gesprek, geen

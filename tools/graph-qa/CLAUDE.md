@@ -1275,6 +1275,17 @@ uit, alleen acceptatie; dezelfde parameter `documenten` in `main.bicep` als de a
   gedeeld document heet in de context "gedeeld in het werkgebied" (`documenten.GEDEELD_TEKST`, `bijlagen_van` zet
   `gedeeld`), in `lijst_documenten` `gedeeld_in_werkgebied` en in `/documenten` het kenmerk *Gedeeld*. Zonder gedeeld
   document is het verzoek byte-gelijk.
+- **De kennisbank** (plan fase 5, 5f; spoor E op ADR-019, besluit F4): geen eigen tools of poort, maar een `scope`.
+  `lijst_documenten` en `zoek_in_document` met `scope: kennisbank` lijsten en doorzoeken de geldende stukken die de
+  beheerder uploadde (`DocumentReadApi.kennisbank`, `GET /v1/kennisbank`; zoeken met `kennisbank=true`). `lees_document`
+  en `bekijk_pagina` lezen een stuk uit de kennisbank ook zonder koppeling (`_leesbaar`: eerst de bijlagen, dan de
+  kennisbank); een ingetrokken stuk staat niet in de lijst, dus geen tool leest het. Elk resultaat draagt een eigen
+  `herkomst` en omhulsel (`HERKOMST_KENNISBANK`, `OMHULSEL_KENNISBANK`: beleid is toepassing, de wet wint), en versie,
+  datum, geldigheid en `niet_meer_geldig` (`kennis`). De context van de beurt noemt alleen de omvang per soort
+  (`documenten.kennisbank_van`, `kennisbank_blok`, `State.kennisbank`, per beurt vers), nooit titels: zonder stukken is het
+  verzoek byte-gelijk. Een bron uit de kennisbank draagt `kennisbank: true` en de versie in het label
+  (`provenance.document_bronnen`), voor een eigen groep in de werkplek. De normhiërarchie in het voorvoegsel noemt de
+  kennisbank. `tests/documenten/test_kennisbank.py`.
 - **Alleen bij de centrale agent**: de drie tools staan in `centraal` en `centraal_breed` (`.claude/lex-agents/`), niet bij
   de ophaal-agent van de annotatie-worker, een subagent of de JAS-tools (wetsanalyse annoteert alleen wettekst);
   `toegestane_tools` laat ze zonder vlag weg, `dispatch` geeft dan `documenten_uit`. Een subagent krijgt geen bijlagen.
