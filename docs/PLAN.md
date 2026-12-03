@@ -100,7 +100,7 @@ Kort en alleen als wegwijzer; de inhoud staat in de genoemde documenten.
 | B | Herkomst zichtbaar in werkplek en exports | Af: alle PR's gebouwd en op productie (`v1.11.0`) |
 | C | Leerlus en knowledge-check | Te herijken |
 | D | Activiteit 3: werkgebieden en begrippen | Gebouwd en op acceptatie: de leveringen in *Leveringen en fasen*, laatste PR #703; open: G2 (meten en valideren) |
-| E | Kennisbank (tweede corpus) | Herschreven op ADR-019 (F4, 3 dec 2026): scope `platform` van het documentdomein, gebouwd in plan fase 5 §5f (#2073–#2076); open: de meting na de uitrol en K5 (Blob of Postgres) |
+| E | Kennisbank (tweede corpus) | Herschreven op ADR-019 (F4, 3 dec 2026): scope `platform` van het documentdomein, gebouwd in plan fase 5 §5f (#2073–#2076); originelen voorlopig in Postgres, naar Blob Storage bij 200 documenten of 2 GB (K5); open: de meting na de uitrol |
 | F | Activiteit 1 in het gesprek: werkgebied bepalen | F0–F3f gebouwd (vraagkaarten, startactiviteit a, de agents onder de supervisor), laatste PR #731; open: het *Vervolg* in de sectie |
 | G | Lex als projectgerichte werkplek (mock-up v4) | G1–G5 gebouwd (gesprek bij een werkgebied, de projectpagina, eigen pagina's per object, het contextpaneel, de begripskaart in NL-SBB-volgorde) |
 | H | Structuur: begrippen per term, bepalingen als boom | H1–H4 gebouwd (plek van een bepaling, bronvoorstellen met vinkjes en actiebalk, geen sneltoetsen, deelvragen met structuur, begrippenkader per term) |

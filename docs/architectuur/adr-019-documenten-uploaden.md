@@ -294,7 +294,8 @@ document_audit      append-only: geupload, geweigerd, gekoppeld, ontkoppeld, ver
 
 - **Het origineel staat in een aparte tabel**, zodat het lezen van pagina's de bytes niet meeneemt.
   - Bij de limieten van §D6 (20 MB, 50 per gebruiker) past dat op de Flexible Server (32 GB, `autoGrow`).
-  - Komt er een kennisbank of groeit het gebruik, dan verhuist het origineel naar Azure Blob Storage. Zo besloten (K5).
+  - Groeit het gebruik, dan verhuist het origineel naar Azure Blob Storage (K5). Voor de kennisbank is de grens 200
+    documenten of 2 GB (besluit 3 dec 2026, plan fase 5 §5f).
 - **De paginatekst is canoniek**: daartegen toetst de grounding. Een chunk is alleen een span (pagina, start, eind) in
   die tekst, en draagt zelf geen eigen tekst die kan afwijken. Kop- en voetregels worden gemaskeerd, niet weggeknipt,
   dus de offsets blijven kloppen.
@@ -723,8 +724,8 @@ volgens besluit F4: één pijplijn met de scope `platform`, zonder embeddings.
   koppeling. Elk resultaat noemt versie en geldigheid, met een eigen omhulsel. De context noemt alleen de omvang.
 - **frontend** (#2075): *Beheer › Kennisbank*, *Kennisbank* voor iedereen, en de groep *Beleid en handleidingen* in de
   bronnenlijst.
-- **K5**: het origineel blijft voorlopig in Postgres. De keuze voor Blob Storage ligt bij de gebruiker (plan §5f, *De opslag
-  van het origineel*).
+- **K5** (besloten 3 dec 2026): het origineel blijft voorlopig in Postgres. Het gaat naar Blob Storage bij de grens van de
+  kennisbank: standaard 200 documenten of 2 GB. Blob Storage en een infra-deploy komen er nu niet.
 - **Open**: de lichte meting van Lex op acceptatie na de uitrol, en citaten uit de kennisbank in het rapport.
 
 ## Waarom niet anders
@@ -765,7 +766,7 @@ Besloten door de gebruiker op 1 dec 2026: bij elke keuze het voorstel.
 | K2 | Bevestig D2: eigen extractie als bron, en geen document-block of Files API | ja |
 | K3 | Scope: alleen privé (per gebruiker, koppelen per gesprek), of ook delen in een werkgebied? En wordt een gedeeld document dan citeerbaar in het rapport (ADR-009)? | eerst privé; delen in een werkgebied in fase 5, met een eigen besluit over het rapport  Besloten 3 dec 2026 (plan fase 5, F3 en F5): iedere gebruiker leest een gedeeld document; citeerbaar als bijlage *Eigen documenten* in het rapport |
 | K4 | Limieten: 20 MB, 300 pagina's, 10 per gesprek, 50 documenten of 500 MB per gebruiker | zoals voorgesteld, instelbaar door de beheerder |
-| K5 | Het origineel in Postgres (bytea) of in Azure Blob Storage | Postgres tot de kennisbank (spoor E) of het gebruik groeit |
+| K5 | Het origineel in Postgres (bytea) of in Azure Blob Storage | Postgres tot de kennisbank (spoor E) of het gebruik groeit. Aangescherpt 3 dec 2026 (plan fase 5, §5f): ook met de kennisbank voorlopig Postgres; naar Blob Storage bij de grens van de kennisbank, standaard 200 documenten of 2 GB (`max_kennisbank`, `max_mb_kennisbank`) |
 | K6 | Virusscan: ClamAV als interne container app, of Defender for Storage (vraagt Blob) | ClamAV, *fail-closed*, verplicht vóór productie |
 | K7 | Bewaartermijn: 90 dagen na het laatste gebruik? En wat zegt de FG over back-ups (7 dagen)? | 90 dagen, beheerder instelbaar; FG beslist over de back-ups |
 | K8 | Bij verwijderen: de citaten in opgeslagen antwoorden laten staan ("bron verwijderd"), of ook wegpoetsen? | wegpoetsen uit de toolresultaten en het bronregister; het antwoord krijgt "bron verwijderd" en het citaat gaat eruit |

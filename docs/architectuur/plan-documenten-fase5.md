@@ -206,16 +206,15 @@ Vier gestapelde PR's, in deze volgorde, alles achter de proefvlag `documenten`:
 
 ### De opslag van het origineel (K5)
 
-K5 zei: "Postgres tot de kennisbank". Blob Storage vraagt drie dingen:
+**Besloten (3 dec 2026): de originelen blijven voorlopig in Postgres; naar Blob Storage bij de grens van de kennisbank.**
 
-- een storage account in `main.bicep` en een infra-deploy;
-- een sleutel als secret. Een managed identity kan niet: daarvoor is een role assignment nodig, en die mag de SP niet
-  maken;
-- dat verwijderen (D8) en de back-up ook daar kloppen.
-
-**Voorstel:** de originelen voorlopig in Postgres, met de eigen limiet hierboven als signaal. Bij ±100 stukken van ~1 MB is
-dat ±100 MB op een server van 32 GB met `autoGrow`. Blob Storage komt pas als een aparte bicep-PR wanneer de limiet in
-zicht komt. Het besluit hierover ligt bij de gebruiker; de PR's hierboven raken geen infra.
+- De grens is de limiet in het beleid: standaard **200 documenten of 2 GB** (`max_kennisbank`, `max_mb_kennisbank` = 2000).
+  De beheerder kan haar verhogen, tot 1000 stukken of 10.000 MB.
+- Bij ±100 stukken van ~1 MB is dat ±100 MB, op een server van 32 GB met `autoGrow`.
+- Blob Storage en een infra-deploy komen er nu niet. Raakt de kennisbank de grens, dan volgt een eigen bicep-PR. Die vraagt:
+  - een storage account;
+  - een sleutel als secret, want een managed identity vraagt een role assignment die de SP niet mag maken;
+  - een verwijderpad (D8) dat ook de blob meeneemt.
 
 ### Wat open blijft
 
