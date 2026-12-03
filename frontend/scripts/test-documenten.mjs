@@ -14,7 +14,8 @@
  *  - *Mijn documenten*: status, grootte, pagina's, de gesprekken, en verwijderen met een bevestiging;
  *  - delen in een werkgebied (fase 5, 5e): de tab *Documenten* van het werkgebied met de melding "iedere gebruiker van
  *    Lex kan dit document lezen", uploaden met `werkgebied_id`, *Maak privé* alleen bij een eigen document; en in een
- *    gesprek in een werkgebied de keuze privé of het werkgebied;
+ *    gesprek in een werkgebied de keuze privé of het werkgebied; een privé-document achteraf delen, vanuit *Mijn
+ *    documenten* (kies het werkgebied) en vanuit de tab (kies het document);
  *  - de beheertab *Documenten*: de som per eigenaar, verwijderen met een verplichte reden, alles van een gebruiker, de
  *    limieten en de audit (met `DOCUMENTEN_SCREENSHOT=<map>` beelden van het paneel en de beheertab).
  */
@@ -140,6 +141,7 @@ async function open({ aan = true, role = "analist", viewport = { width: 1440, he
       return route.fulfill({ json: d });
     }
     if (p === "/api/werkgebieden/wg1") return route.fulfill({ json: WG });
+    if (p === "/api/werkgebieden" && m === "GET" && st.metWerkgebieden) return route.fulfill({ json: { werkgebieden: [WG] } });
     if (p === "/api/gesprekken/g3") return route.fulfill({ json: { id: "g3", titel: "In het werkgebied", werkgebied_id: "wg1", berichten: [] } });
     const koppel = p.match(/^\/api\/documenten\/([^/]+)\/gesprekken\/([^/]+)$/);
     if (koppel) {
@@ -376,6 +378,28 @@ try {
     await context.close();
   }
 
+  // --- Mijn documenten: een privé-document achteraf delen in een werkgebied, en weer privé ---
+  {
+    const { context, page, log, st } = await open();
+    st.metWerkgebieden = true;
+    await page.goto(`${base}/workbench?instellingen=documenten`);
+    const rij = page.locator(`[data-document-rij="${ID}"]`);
+    await rij.getByRole("button", { name: "Delen in werkgebied" }).click();
+    const kies = rij.locator("[data-delen-keuze]");
+    await kies.getByText("Iedere gebruiker van Lex kan dit document lezen.").waitFor();
+    await kies.locator("select").selectOption({ label: "Invorderbaarheid" });
+    if (shots) await page.screenshot({ path: `${shots}/documenten-achteraf-delen.png` });
+    await kies.getByRole("button", { name: "Delen" }).click();
+    await rij.locator("[data-document-gedeeld]").getByText("Gedeeld in Invorderbaarheid", { exact: false }).waitFor();
+    assert.ok(log.includes(`PUT /api/documenten/${ID}/werkgebied`), `delen vanuit Mijn documenten: ${log}`);
+    assert.equal(st.docs[0].werkgebied_id, "wg1");
+    await rij.getByRole("button", { name: "Maak privé" }).click();
+    await rij.getByRole("button", { name: "Weer privé?" }).click();
+    await page.getByText("Beleidsnotitie invordering is weer privé.").waitFor();
+    assert.ok(log.includes(`DELETE /api/documenten/${ID}/werkgebied`));
+    await context.close();
+  }
+
   // --- De beheertab Documenten ---
   {
     const { context, page, log, st } = await open({ role: "beheerder" });
@@ -452,6 +476,16 @@ try {
     await eigen.getByRole("button", { name: "Weer privé?" }).click();
     await tab.getByText(/is weer privé/).waitFor();
     assert.ok(log.some((r) => /^DELETE \/api\/documenten\/[^/]+\/werkgebied$/.test(r)), "privé gemaakt");
+
+    // Een eigen privé-document dat er al is, achteraf delen vanuit de tab: kies het document.
+    await tab.getByRole("button", { name: "Eigen document delen" }).click();
+    const kies = tab.locator("[data-delen-keuze]");
+    await kies.getByText("Iedere gebruiker van Lex kan dit document lezen.").waitFor();
+    await kies.locator("select").selectOption({ label: "Beleidsnotitie invordering" });
+    await kies.getByRole("button", { name: "Delen" }).click();
+    await tab.getByText(/Beleidsnotitie invordering is gedeeld in dit werkgebied/).waitFor();
+    assert.ok(log.includes(`PUT /api/documenten/${ID}/werkgebied`), `achteraf delen vanuit de tab: ${log}`);
+    await tab.locator(`[data-gedeeld-document="${ID}"]`).getByText("gedeeld door jou", { exact: false }).waitFor();
 
     // In een gesprek in het werkgebied: de keuze privé of het werkgebied, ook na het eerste akkoord.
     await page.goto(`${base}/workbench?gesprek=g3`);
