@@ -30,7 +30,8 @@ logger = logging.getLogger(__name__)
 
 
 def tool_van(naam: str) -> str:
-    return f"lijst_{naam}"
+    s = soort(naam)
+    return s.toolnaam if s else f"lijst_{naam}"
 
 
 def bouw_lijst_node(b, state: State) -> dict[str, Any]:

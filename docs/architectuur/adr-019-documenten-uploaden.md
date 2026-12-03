@@ -539,8 +539,9 @@ Zonder de vlag is er geen paperclip en geen tab: de werkplek leest `GET /v1/docu
 - **Openen vanuit *Mijn documenten*** is een download van het origineel, geen paneel: het instellingenvenster staat buiten de
   werkplek. Naast het gesprek opent een document via de chip of de bron. Koppelen aan het huidige gesprek gaat door het
   bestand in dat gesprek nog eens toe te voegen (een dubbel geeft het bestaande document).
-- **Het lijstcommando `/documenten`** is er nog niet: een lijstcommando hoort in `bronmodel.lijsten` met een bouwer in
-  graph-qa, en die waren in deze fase van een andere sessie.
+- **Het lijstcommando `/documenten`** (3 dec 2026, fase 4 afgerond): de bijlagen van het gesprek als lijst
+  (`bronmodel.lijsten`, vlag `documenten`, spoornaam `lijst_bijlagen` omdat `lijst_documenten` de documenttool is), met
+  soort, omvang, status en afbeeldingen; een rij opent het document naast het gesprek. Alleen in het menu met de vlag.
 - **Een bijlage geldt vanaf de volgende beurt**: de werkplek koppelt het document aan het gesprek; hoe de beurt de
   bijlagen noemt, doet graph-qa (fase 2).
 

@@ -145,8 +145,8 @@ METHODE = Spoorbron(
 #: code, met het aantal rijen als uitkomst ("Lijst · 22 gevonden"). De werkwoorden komen uit het register.
 LIJSTEN = Spoorbron(
     naam="lijsten", label="Lijst",
-    werkwoorden={f"lijst_{s.naam}": (f"zet op een rij: {s.titel[:1].lower()}{s.titel[1:]}",) for s in _lijsten.LIJSTEN},
-    zoektools=frozenset(f"lijst_{s.naam}" for s in _lijsten.LIJSTEN), leestools=frozenset(),
+    werkwoorden={s.toolnaam: (f"zet op een rij: {s.titel[:1].lower()}{s.titel[1:]}",) for s in _lijsten.LIJSTEN},
+    zoektools=frozenset(s.toolnaam for s in _lijsten.LIJSTEN), leestools=frozenset(),
 )
 
 INTERN: tuple[Spoorbron, ...] = (WETGEVING, ANNOTATIES, BEGRIPPEN, REGELS, DOCUMENTEN, METHODE, LIJSTEN)

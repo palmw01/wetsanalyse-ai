@@ -871,8 +871,9 @@ antwoord is "uit". Rekenkern in `lib/documenten.ts` (parsers, de toets vooraf, d
   (`?instellingen=documentenbeheer`, `DocumentenBeheerPanel`): de som per eigenaar, alle documenten met metadata en nooit
   de inhoud (K9), verwijderen van één document of alles van een gebruiker met een verplichte reden, de limieten en de
   bewaartermijn (`beleidWijziging`, binnen het maximum van de api) en de audit, filterbaar op gebruiker en handeling.
-  Beide tabs staan in `DOCUMENTEN_TABS` en zijn weg zolang de vlag uit staat. Een lijstcommando `/documenten` hoort in
-  `bronmodel.lijsten` en volgt later.
+  Beide tabs staan in `DOCUMENTEN_TABS` en zijn weg zolang de vlag uit staat. Het lijstcommando `/documenten` (de
+  bijlagen van het gesprek) staat alleen in het menu met de vlag (`Stand.vlaggen`, `LijstCommando.vlag`); een rij opent
+  het document als tab (`LijstPaneel onOpenDocument`).
 - Tests: `lib/documenten.test.ts`, `lib/useBijlagen.dom.test.ts`, `components/werkplek/DocumentBijlagen.dom.test.ts` en
   `scripts/test-documenten.mjs` (de vlag uit, upload met akkoord, weigering met reden, slepen, losmaken, de bron op pagina
   3 met de markering, *Mijn documenten* en de beheertab; met `DOCUMENTEN_SCREENSHOT=<map>` beelden).

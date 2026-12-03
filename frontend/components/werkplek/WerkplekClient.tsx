@@ -1072,8 +1072,13 @@ export function WerkplekClient({
 
   // Wat Lex in deze context kan: de suggesties van het onderwerp, of anders van het werkgebied. De rij boven het invoerveld
   // toont die van het werkgebied alleen zolang je niet typt; het commandomenu kent ze altijd (`lib/commandos.ts`).
+  // De invoer staat stil in de rondleiding en zonder budget.
+  const invoerUit = Boolean(demo) || geblokkeerd;
+  // Eigen documenten (ADR-019, fase 3): paperclip, slepen en de chips; zonder de proefvlag staat er niets van.
+  const eigenDocs = useDocumentInvoer(gesprekId ?? undefined, !invoerUit);
   const { contextSuggesties, suggesties, toonSuggesties, commandoRegels, actieveRegel } = invoerStand({
-    onderwerp, werkgebiedId, demo: !!demo, invoer, menuDicht, menuCursor, connectorStand, pluginStand, bezig, geblokkeerd });
+    onderwerp, werkgebiedId, demo: !!demo, invoer, menuDicht, menuCursor, connectorStand, pluginStand, bezig, geblokkeerd,
+    documenten: eigenDocs.aan });
 
   // Hoort de open annotatie bij een reeks in dit gesprek, dan bladert het paneel door de leden.
   const nodeReeksNav = (() => {
@@ -1153,10 +1158,6 @@ export function WerkplekClient({
     <PaneelTabRij stand={tabStand} onKies={(t) => laad(t.inhoud)} />
   );
   const paneel = paneelInhoud();
-  // De invoer staat stil in de rondleiding en zonder budget.
-  const invoerUit = Boolean(demo) || geblokkeerd;
-  // Eigen documenten (ADR-019, fase 3): paperclip, slepen en de chips; zonder de proefvlag staat er niets van.
-  const eigenDocs = useDocumentInvoer(gesprekId ?? undefined, !invoerUit);
   // De tabrij, pas bij twee of meer open items (`PaneelTabRij`).
   const paneelTabs = tabStand.tabs.length > 1 ? tabRij : undefined;
 
@@ -1726,13 +1727,13 @@ function dockStand(open: ReturnType<typeof openVraag>, { bezig, demo, weggeklikt
  *  toont die van het werkgebied alleen zolang je niet typt; het commandomenu kent ze altijd (`lib/commandos.ts`). */
 function invoerStand(v: {
   onderwerp?: Onderwerp; werkgebiedId: string | null; demo: boolean; invoer: string; menuDicht: boolean; menuCursor: number;
-  connectorStand: ConnectorStand; pluginStand: PluginStand; bezig: boolean; geblokkeerd: boolean;
+  connectorStand: ConnectorStand; pluginStand: PluginStand; bezig: boolean; geblokkeerd: boolean; documenten: boolean;
 }) {
   const contextSuggesties = v.onderwerp ? suggestiesVan(v.onderwerp) : v.werkgebiedId && !v.demo ? werkgebiedSuggesties() : [];
   const suggesties = v.onderwerp || !v.invoer.trim() ? contextSuggesties : [];
   const commandoRegels = v.demo || v.menuDicht ? null
     : menuRegels(v.invoer, { suggesties: contextSuggesties, connectors: v.connectorStand, bezig: v.bezig, geblokkeerd: v.geblokkeerd,
-      plugins: actievePlugins(v.pluginStand) });
+      plugins: actievePlugins(v.pluginStand), vlaggen: v.documenten ? ["documenten"] : [] });
   const actieveRegel = commandoRegels?.length ? Math.min(v.menuCursor, commandoRegels.length - 1) : -1;
   // De suggesties wijken voor het commandomenu en zolang er een beurt loopt.
   return { contextSuggesties, suggesties, toonSuggesties: !commandoRegels && !v.bezig && suggesties.length > 0, commandoRegels,
