@@ -94,28 +94,29 @@ function schrijfVerslag(shard, herkansingen, env = process.env) {
   }
 }
 
-const arg = process.argv[2] ?? "";
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const tests = lijst();
+/** De hele run als functie, zodat hij te testen is: `args` zijn de argumenten na het script, `draaiScript(test)` geeft de
+ *  exitcode van één browserscript. Geeft de exitcode van de shard. */
+export function hoofd(args, { env = process.env, tests = lijst(), draaiScript = draaiInFrontend, log = console.log } = {}) {
+  const arg = args[0] ?? "";
   if (arg === "--lijst") {
-    const n = Number(process.argv[3] ?? 4);
-    verdeel(tests, n).forEach((s, i) => console.log(`shard ${i + 1}/${n} (~${s.duur} s): ${s.tests.join(" ")}`));
-    process.exit(0);
+    const n = Number(args[1] ?? 4);
+    verdeel(tests, n).forEach((s, i) => log(`shard ${i + 1}/${n} (~${s.duur} s): ${s.tests.join(" ")}`));
+    return 0;
   }
   const m = /^(\d+)\/(\d+)$/.exec(arg);
   if (!m || +m[1] < 1 || +m[1] > +m[2]) {
     console.error("gebruik: node scripts/browsertests.mjs i/n   (1 <= i <= n)");
-    process.exit(2);
+    return 2;
   }
   const shard = verdeel(tests, +m[2])[+m[1] - 1];
-  console.log(`browsertests shard ${arg}: ${shard.tests.length} van ${tests.length} (~${shard.duur} s)`);
-  const max = Number(process.env.BROWSER_HERKANSING ?? 1);
+  log(`browsertests shard ${arg}: ${shard.tests.length} van ${tests.length} (~${shard.duur} s)`);
+  const max = Number(env.BROWSER_HERKANSING ?? 1);
   const draai = (t) => {
     const begin = Date.now();
-    console.log(`─── ${t}`);
-    const r = spawnSync(process.execPath, [t], { stdio: "inherit", cwd: FRONTEND });
-    console.log(`    ${t}: ${((Date.now() - begin) / 1000).toFixed(1)} s`);
-    return r.status ?? 1;
+    log(`─── ${t}`);
+    const status = draaiScript(t);
+    log(`    ${t}: ${((Date.now() - begin) / 1000).toFixed(1)} s`);
+    return status;
   };
   const herkansingen = [];
   for (const t of shard.tests) {
@@ -123,10 +124,17 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (herkansing) herkansingen.push(herkansing);
     // Net als de `&&`-keten van test:browser: de eerste fout stopt de shard.
     if (status !== 0) {
-      schrijfVerslag(arg, herkansingen);
-      process.exit(status);
+      schrijfVerslag(arg, herkansingen, env);
+      return status;
     }
   }
-  schrijfVerslag(arg, herkansingen);
-  if (herkansingen.length) console.log(`browsertests shard ${arg}: ${herkansingen.length} herkansing(en), zie de samenvatting`);
+  schrijfVerslag(arg, herkansingen, env);
+  if (herkansingen.length) log(`browsertests shard ${arg}: ${herkansingen.length} herkansing(en), zie de samenvatting`);
+  return 0;
 }
+
+function draaiInFrontend(test) {
+  return spawnSync(process.execPath, [test], { stdio: "inherit", cwd: FRONTEND }).status ?? 1;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exit(hoofd(process.argv.slice(2)));
