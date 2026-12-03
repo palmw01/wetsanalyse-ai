@@ -554,7 +554,8 @@ async def test_verwijderen_schoont_de_gesprekken_op(client):
     antwoord = await _bericht("g1", "assistant", {
         "tekst": f"Je memo zegt (doc:{d}:p1):\n\n\"Geheime regel over uitstel.\"\n\nArtikel 25 regelt het uitstel zelf.",
         "bronnen": [{"brontype": "document", "uri": f"doc:{d}:p1", "label": "memo, p. 1", "start": 0, "eind": 20},
-                    {"brontype": "wettekst", "uri": "urn:bwb:BWBR0004770:artikel:25", "label": "Artikel 25"}],
+                    {"brontype": "wettekst", "uri": "urn:bwb:BWBR0004770:artikel:25", "label": "Artikel 25"},
+                    {"brontype": "document", "uri": f"doc:{d}:p2", "label": "memo, p. 2"}],
         "grounding": {"niveau": "onbepaald", "onbevestigd": ["afgelezen van het beeld van p. 1: 500 euro"],
                       "niet_letterlijk": []}})
     elders = await _bericht("g2", "assistant", {"tekst": f"Volgens doc:{d} geldt een termijn van zes weken."})
@@ -566,7 +567,8 @@ async def test_verwijderen_schoont_de_gesprekken_op(client):
     assert "Geheime regel" not in a["tekst"] and "Artikel 25 regelt het uitstel zelf." in a["tekst"]
     assert a["bronnen"][0] == {"brontype": "document", "uri": f"doc:{d}", "label": "Verwijderd document",
                                "verwijderd_op": a["bronnen"][0]["verwijderd_op"]}
-    assert a["bronnen"][1]["uri"] == "urn:bwb:BWBR0004770:artikel:25"
+    # Eén grafsteen per document, ook als het antwoord twee pagina's ervan noemde.
+    assert [b["uri"] for b in a["bronnen"]] == [f"doc:{d}", "urn:bwb:BWBR0004770:artikel:25"]
     assert a["grounding"]["onbevestigd"] == [] and a["grounding"]["niveau"] == "onbepaald"
     assert "zes weken" not in (await _inhoud(elders))["tekst"]
     assert await _inhoud(vraag) == {"tekst": "Wat zegt mijn memo over uitstel?"}

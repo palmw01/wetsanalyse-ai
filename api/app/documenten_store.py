@@ -912,7 +912,17 @@ def schoon_bericht(inhoud: dict[str, Any], document_id: str, verwijderd_op: str)
         return inhoud
     uit = dict(inhoud)
     if isinstance(uit.get("bronnen"), list):
-        uit["bronnen"] = [_grafsteen(b, document_id, verwijderd_op) for b in uit["bronnen"]]
+        # Eén grafsteen per document: twee pagina's of blokken van hetzelfde document stonden er anders twee keer als
+        # "Verwijderd document" (eindtest fase 4, 3 dec 2026).
+        bronnen, gezien = [], False
+        for b in uit["bronnen"]:
+            steen = _grafsteen(b, document_id, verwijderd_op)
+            if steen is not b:
+                if gezien:
+                    continue
+                gezien = True
+            bronnen.append(steen)
+        uit["bronnen"] = bronnen
     grounding = uit.get("grounding")
     if isinstance(grounding, dict) and (opschonen.raakt(grounding, document_id) or _afgelezen(grounding)):
         uit["grounding"] = {k: ([] if k in _GROUNDING_TEKST else v) for k, v in grounding.items()}
