@@ -16,7 +16,7 @@ import { aantal } from "@/lib/aantal";
 import { deelDocument, foutTekst, lijstDocumenten, lijstGesprekken, lijstWerkgebieden, maakDocumentPrive, verwijderDocument } from "@/lib/api";
 import { datumKort } from "@/lib/datum";
 import {
-  DELEN_MELDING, FASE_LABEL, UPLOAD_MELDING, beeldMelding, documentBestandUrl, faseToon, grootteTekst, isGedeeld, type EigenDocument,
+  DELEN_MELDING, FASE_LABEL, UPLOAD_MELDING, beeldMelding, documentBestandUrl, faseToon, grootteTekst, omvangTekst, isGedeeld, type EigenDocument,
 } from "@/lib/documenten";
 import { gesprekHref } from "@/lib/terugNaarGesprek";
 
@@ -114,7 +114,7 @@ function DocumentRij({ d, titels, werkgebieden, onVerwijder, onDeel, onPrive }: 
   const gedeeld = isGedeeld(d);
   const meta = [
     grootteTekst(d.grootte),
-    d.paginas ? aantal(d.paginas, "pagina", "pagina's") : null,
+    omvangTekst(d),
     d.laatst_gebruikt_op ? `laatst gebruikt ${datumKort(d.laatst_gebruikt_op)}` : null,
     d.verloopt_op ? `verloopt ${datumKort(d.verloopt_op)}` : null,
   ].filter(Boolean).join(" · ");

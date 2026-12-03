@@ -9,14 +9,13 @@ import { Leeg } from "@/components/ui/Leeg";
 import { Lijst, LijstRij, StatusLabel } from "@/components/ui/Lijst";
 import { Melding } from "@/components/ui/Melding";
 import { FormKnoppen, FormRaster, SettingGroup } from "@/components/ui/SettingRow";
-import { aantal } from "@/lib/aantal";
 import {
   foutTekst, haalDocument, lijstBeheerKennisbank, trekKennisstukIn, uploadKennisstuk, wijzigKennisstuk,
   type KennisUpload, type KennisWijziging,
 } from "@/lib/api";
 import { datumKort } from "@/lib/datum";
 import {
-  BESTANDSTYPEN, FASE_LABEL, KENNIS_SOORTEN, KENNIS_SOORT_LABEL, UPLOAD_MELDING, faseToon, grootteTekst, kennisMeta, loopt,
+  BESTANDSTYPEN, FASE_LABEL, KENNIS_SOORTEN, KENNIS_SOORT_LABEL, UPLOAD_MELDING, faseToon, grootteTekst, omvangTekst, kennisMeta, loopt,
   nietMeerGeldig, type EigenDocument, type KennisSoort,
 } from "@/lib/documenten";
 
@@ -115,7 +114,7 @@ function KennisRij({ d, stukken, onUpload, onWijzig, onTrekIn }: {
       status={<StatusLabel toon={!ingetrokken && nietMeerGeldig(k) ? "geel" : faseToon(d.status)}>
         {!ingetrokken && nietMeerGeldig(k) ? "Niet meer geldig" : FASE_LABEL[d.status]}</StatusLabel>}
       meta={<>
-        {[kennisMeta(k), d.paginas ? aantal(d.paginas, "pagina", "pagina's") : null, grootteTekst(d.grootte),
+        {[kennisMeta(k), omvangTekst(d), grootteTekst(d.grootte),
           k?.geupload_door ? `geüpload door ${k.geupload_door}` : null].filter(Boolean).join(" · ")}
         {d.status === "geweigerd" && d.weigerreden && <span className="block text-fout">{d.weigerreden}</span>}
         {ingetrokken && (

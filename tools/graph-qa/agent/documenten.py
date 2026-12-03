@@ -20,8 +20,8 @@ from typing import Any
 
 from bronmodel.extern import doc_delen, externe_verwijzingen
 
-from .tools.document_tools import (BEELD, BEKIJKEN, DOCUMENT_TOOL_NAMEN, HEEL_LEZEN_TOKENS, MAX_BIJLAGEN, ZOEK_EERST,
-                                   beeld_regel, is_kennisbank, kennis)
+from .tools.document_tools import (BEELD, BEKIJKEN, DOCUMENT_TOOL_NAMEN, HEEL_LEZEN_TOKENS, LEZEN, MAX_BIJLAGEN,
+                                   ZOEK_EERST, beeld_regel, is_kennisbank, kennis)
 
 logger = logging.getLogger(__name__)
 
@@ -409,6 +409,23 @@ def _heel_document(genoemd: str, op: list[str]) -> bool:
     """Noemt de alinea het document als geheel (`doc:<id>`), dan telt elke pagina van dat document."""
     delen = doc_delen(genoemd)
     return bool(delen and delen[1] is None and any((doc_delen(k) or ("",))[0] == delen[0] for k in op))
+
+
+def gelezen_documentpaginas(trace: Any) -> set[str]:
+    """De vindplaatsen (`doc:<id>:p<n>` of `:b<n>`) die gelezen of als beeld bekeken zijn (`lees_document`,
+    `bekijk_pagina`), niet alleen gevonden met `zoek_in_document`. Een antwoord dat een document alleen bij zijn titel
+    noemt, houdt in de bronnenlijst alleen deze pagina's (`grounding.alleen_gelezen_extern`)."""
+    uit: set[str] = set()
+    for naam, tekst in trace or []:
+        if naam not in (LEZEN, BEKIJKEN) or not tekst:
+            continue
+        try:
+            data = json.loads(tekst)
+        except (TypeError, ValueError):
+            continue
+        if isinstance(data, dict) and data.get("status") == "ok":
+            uit |= {str(r["vindplaats"]) for r in data.get("resultaten") or [] if isinstance(r, dict) and r.get("vindplaats")}
+    return uit
 
 
 def gelezen_pagina_ids(trace: Any) -> set[str]:

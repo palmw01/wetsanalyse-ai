@@ -232,3 +232,52 @@ def test_een_bron_uit_de_kennisbank_noemt_versie_en_groep() -> None:
     assert stuk.label == "Werkinstructie uitstel (versie 2026-1), p. 1" and stuk.kennisbank is True
     assert stuk.brontype == "document"
     assert bronnen[doc_id(DOC, 1)].kennisbank is None and bronnen[doc_id(DOC, 1)].label == "Beleidsnotitie uitstel, p. 1"
+
+
+# --- in de bronnenlijst bij titel genoemd (meting kennisbank 3 dec 2026, K2) ------------------------------------------
+
+def test_een_gelezen_document_dat_het_antwoord_bij_titel_noemt_blijft_een_bron() -> None:
+    """Een gemengd antwoord met het duidingssjabloon noemt het document bij titel en versie, zonder `doc:`-vindplaats. De
+    gelezen pagina blijft dan in de bronnenlijst; een pagina die alleen gevonden is niet. Voor de kennisbank en voor een
+    eigen document hetzelfde."""
+    from agent.grounding import alleen_gelezen_extern, curate_sources
+
+    port = FakeKennisbank(bijlagen=[BIJLAGE])
+    lezen = dt.dispatch_document(dt.LEZEN, {"document": STUK, "van_pagina": 1, "tot_pagina": 1}, port)
+    eigen = dt.dispatch_document(dt.LEZEN, {"document": DOC, "van_pagina": 2, "tot_pagina": 2}, port)
+    zoeken = dt.dispatch_document(dt.ZOEKEN, {"vraag": "uitstel", "scope": "kennisbank"}, FakeKennisbank(kennis_treffers=[
+        {"document_id": STUK, "titel": "Werkinstructie uitstel", "pagina": 2, "start": 0, "eind": 5, "tekst": "x",
+         "kennisbank": {"versie": "2026-1"}}]))
+    wet = ("get_artikel", json.dumps({"iri": "urn:bwb:BWBR0004770:artikel:25"}))
+    trace = [wet, (dt.ZOEKEN, zoeken), (dt.LEZEN, lezen), (dt.LEZEN, eigen)]
+    bronnen = collect_sources(trace)
+    antwoord = ("De werkinstructie uitstel (versie 2026-1) gaat verder dan BWBR0004770, artikel 25. Ook de "
+                "beleidsnotitie uitstel zegt dat.")
+    uit = alleen_gelezen_extern(curate_sources(bronnen, antwoord), trace, antwoord)
+    documenten = sorted(s.uri for s in uit if s.brontype == "document")
+    assert documenten == sorted([doc_id(STUK, 1), doc_id(DOC, 2)])  # p. 2 van het stuk is alleen gevonden
+    assert any(s.uri.startswith("urn:bwb:BWBR0004770") for s in uit)
+    # Zonder de titel in het antwoord geen documentbron.
+    zonder = "Artikel 25 van BWBR0004770 regelt het uitstel."
+    assert not [s for s in alleen_gelezen_extern(curate_sources(bronnen, zonder), trace, zonder) if s.brontype == "document"]
+
+
+def test_de_titel_van_een_documentbron() -> None:
+    from agent.grounding import documenttitel, titel_genoemd
+    from agent.models import Source
+
+    assert documenttitel(Source(label="Werkinstructie uitstel (versie 2026-2), blok 4", uri="x")) == "Werkinstructie uitstel"
+    assert documenttitel(Source(label="Beleidsnotitie uitstel, p. 3", uri="x")) == "Beleidsnotitie uitstel"
+    assert titel_genoemd("Werkinstructie  uitstel", "Volgens de WERKINSTRUCTIE uitstel geldt…")
+    assert not titel_genoemd("Memo", "Het memo zegt…")  # te kort en één woord
+    assert not titel_genoemd("Werkinstructie uitstel", "Een andere instructie.")
+
+
+def test_een_blok_telt_als_genoemd_bij_het_document_als_geheel() -> None:
+    """`doc:<id>` in het antwoord noemt ook een blok (`:b<n>`) van dat document, niet alleen een pagina."""
+    from agent.grounding import _genoemd
+    from agent.models import Source
+
+    blok = Source(label="memo, blok 4", uri=f"doc:{STUK}:b4", brontype="document")
+    assert _genoemd(blok, {f"doc:{STUK}"}) and not _genoemd(blok, {f"doc:{OUD}"})
+    assert not _genoemd(Source(label="x", uri="kst-1-2", brontype="kamerstuk"), set(), "x")

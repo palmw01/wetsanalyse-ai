@@ -21,13 +21,12 @@ import { DelenKeuze, type DelenOptie } from "@/components/werkplek/DelenKeuze";
 import { PaperclipKnop, UploadAkkoord, bewaarAkkoord, heeftAkkoord } from "@/components/werkplek/DocumentBijlagen";
 import { ProjectKop } from "@/components/werkgebieden/ProjectKop";
 import { useWerkgebied } from "@/components/werkgebieden/WerkgebiedProject";
-import { aantal } from "@/lib/aantal";
 import {
   deelDocument, foutTekst, lijstDocumenten, lijstWerkgebiedDocumenten, maakDocumentPrive, uploadDocument, verwijderDocument,
 } from "@/lib/api";
 import { datumKort } from "@/lib/datum";
 import {
-  DELEN_MELDING, FASE_LABEL, UPLOAD_MELDING, documentBestandUrl, faseToon, grootteTekst, isGedeeld, loopt, toetsBestand,
+  DELEN_MELDING, FASE_LABEL, UPLOAD_MELDING, documentBestandUrl, faseToon, grootteTekst, omvangTekst, isGedeeld, loopt, toetsBestand,
   uploadFoutTekst, type DocumentBeleid, type EigenDocument,
 } from "@/lib/documenten";
 import { PEIL_MS, documentStand } from "@/lib/useBijlagen";
@@ -191,7 +190,7 @@ function DocumentRij({ d, eigen, onPrive, onVerwijder }: {
   const meta = [
     d.bestandsnaam,
     grootteTekst(d.grootte),
-    d.paginas ? aantal(d.paginas, d.eenheid === "blok" ? "blok" : "pagina", d.eenheid === "blok" ? "blokken" : "pagina's") : null,
+    omvangTekst(d),
     `gedeeld door ${eigen ? "jou" : d.eigenaar}`,
     d.geupload_op ? `geüpload ${datumKort(d.geupload_op)}` : null,
     d.verloopt_op ? `verloopt ${datumKort(d.verloopt_op)} als niemand het gebruikt` : null,

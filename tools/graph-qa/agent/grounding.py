@@ -32,9 +32,9 @@ from .gelezen import (buiten_periode, gelezen_en_gevonden, gelezen_tekst, ongele
 from .hoeveelheden import uit_tabellen
 from .models import Source
 from bronmodel.connectors import CONNECTORS, leestools, van_id
-from bronmodel.extern import externe_verwijzingen, externe_vindplaats
+from bronmodel.extern import doc_delen, externe_verwijzingen, externe_vindplaats
 
-from .documenten import citaat_buiten_pagina, gelezen_pagina_ids, zonder_documenten
+from .documenten import citaat_buiten_pagina, gelezen_documentpaginas, gelezen_pagina_ids, zonder_documenten
 
 from .provenance import _BWB_RE, citations_in, first_bwb, noemt_regeling
 from .resultaat import is_contract, waarden, waarden_lijst
@@ -522,10 +522,36 @@ def genoemd_extern(tekst: str) -> set[str]:
     return {e.id for e in externe_verwijzingen(tekst or "")} | {i for _, i in genoemde_stukken(tekst or "")}
 
 
-def _genoemd(s: Source, genoemd: set[str]) -> bool:
-    """Noemt het antwoord deze bron? Een pagina van een eigen document ook als het het document als geheel noemt
-    (`doc:<id>`, ADR-019)."""
-    return s.uri in genoemd or (s.brontype == "document" and s.uri.split(":p", 1)[0] in genoemd)
+#: Zoveel tekens heeft de titel van een document hoogstens nodig om als genoemd te tellen, en minstens twee woorden: een
+#: titel als "Memo" staat in te veel antwoorden.
+MIN_TITEL_TEKENS = 8
+
+
+def documenttitel(s: Source) -> str:
+    """De titel van een documentbron uit haar label (`provenance.document_bronnen`): "Werkinstructie uitstel (versie
+    2026-2), blok 4" wordt "Werkinstructie uitstel"."""
+    label = re.sub(r",\s*(?:p\.|blok)\s*\d+\s*$", "", s.label or "")
+    return re.sub(r"\s*\(versie [^)]*\)\s*$", "", label).strip()
+
+
+def titel_genoemd(titel: str, answer_text: str) -> bool:
+    """Noemt het antwoord deze titel letterlijk (zonder hoofdletters en witruimte te tellen)? Alleen een titel van minstens
+    `MIN_TITEL_TEKENS` tekens en twee woorden."""
+    t = " ".join(titel.split()).casefold()
+    return len(t) >= MIN_TITEL_TEKENS and len(t.split()) >= 2 and t in " ".join(answer_text.split()).casefold()
+
+
+def _genoemd(s: Source, genoemd: set[str], answer_text: str = "") -> bool:
+    """Noemt het antwoord deze bron? Een pagina of blok van een document (eigen document of kennisbank, ADR-019) ook als
+    het het document als geheel noemt (`doc:<id>`), en met `answer_text` ook als het alleen zijn titel noemt: een gemengd
+    antwoord met het duidingssjabloon noemt "de Werkinstructie uitstel van betaling (versie 2026-2)" zonder vindplaats
+    (meting kennisbank 3 dec 2026, K2). Of die pagina ook gelezen is, toetst `alleen_gelezen_extern`."""
+    if s.uri in genoemd:
+        return True
+    if s.brontype != "document":
+        return False
+    delen = doc_delen(s.uri)
+    return bool(delen and f"doc:{delen[0]}" in genoemd) or bool(answer_text and titel_genoemd(documenttitel(s), answer_text))
 
 
 #: De leden in de woorden van een antwoord: "lid 4" of "het vierde lid".
@@ -611,7 +637,7 @@ def curate_sources(sources: list[Source], answer_text: str) -> list[Source]:
     # Een externe bron (ADR-013) blijft staan als het antwoord haar id noemt; zonder id volgt ze de regel
     # van de regelingen: onbesproken, dus weg zodra het antwoord wél regelingen noemt.
     genoemd = genoemd_extern(answer_text)
-    extern = [s for s in sources if s.brontype not in (None, "wettekst") and _genoemd(s, genoemd)]
+    extern = [s for s in sources if s.brontype not in (None, "wettekst") and _genoemd(s, genoemd, answer_text)]
     # Exacte BWB-id-match (woordgrens) i.p.v. substring, zodat een genoemde prefix-id geen bron van
     # een langere regeling meesleept.
     kept = [s for s in sources if (m := _BWB_RE.search(s.uri)) and m.group(0) in bwbs]
@@ -675,6 +701,7 @@ def alleen_gelezen_extern(sources: list[Source], trace: list[tuple[str, str]], a
     # gelezen: zelfde regel als B12 hieronder, nu voor wettekst (meting kennisgroepen 14 nov 2026: "8 bronnen" voor één
     # gelezen standpunt, waarvan zeven artikelen die het alleen noemt). Wettekst van overheid.nl heeft een eigen brontype.
     van_connector = {t for c in CONNECTORS.values() if c.brontype != "wettekst_live" for t in c.tools}
+    gelezen_docs = gelezen_documentpaginas(trace)
     return [s for s in sources
             if (s.brontype in (None, "wettekst") and s.origin_tool not in van_connector)
             # Een stuk van een connector telt alleen als het gelezen is; dat een gelezen stuk het noemt (een voetnoot,
@@ -685,9 +712,11 @@ def alleen_gelezen_extern(sources: list[Source], trace: list[tuple[str, str]], a
             # Wettekst van overheid.nl (`wettekst_live`) is wettekst, geen stuk naast de wet: gelezen is genoeg. Haar id
             # (`bwbt:…`) staat nooit in lopende tekst, dus de jurist zag "Klaar · 0 bronnen" (meting 11 nov 2026, W07/W12/W15).
             or (s.brontype == "wettekst_live" and s.uri in stukken)
-            # Een pagina van een eigen document (ADR-019): alleen als het antwoord haar (of het document) noemt. Ze komt
-            # alleen uit een documenttool (`provenance.document_bronnen`), dus genoemd is genoeg.
-            or (s.brontype == "document" and _genoemd(s, genoemd))]
+            # Een pagina van een document (ADR-019, ook de kennisbank): als het antwoord haar of het document noemt. Ze komt
+            # alleen uit een documenttool (`provenance.document_bronnen`), dus genoemd bij vindplaats is genoeg; genoemd
+            # alleen bij titel telt voor een pagina die gelezen is, niet voor een zoektreffer (meting kennisbank, K2).
+            or (s.brontype == "document" and (_genoemd(s, genoemd)
+                                              or (s.uri in gelezen_docs and _genoemd(s, set(), answer_text))))]
 
 
 #: Een zoektool waarvan het resultaat de tekst zelf is, met vindplaats: een wettelijke definitie.
