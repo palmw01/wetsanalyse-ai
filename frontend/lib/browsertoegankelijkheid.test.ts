@@ -39,7 +39,7 @@ class NepBrowser {
   async close() {}
 }
 
-const overtreding = { id: "color-contrast", impact: "serious", nodes: [{}, {}], help: "Contrast" };
+const overtreding = { id: "color-contrast", impact: "serious", nodes: [{ target: "#a", samenvatting: "te licht" }, {}], help: "Contrast" };
 
 describe("browsertoegankelijkheid", () => {
   it("meet elke open pagina één keer bij het sluiten en schrijft de rijen weg", async () => {
@@ -57,7 +57,8 @@ describe("browsertoegankelijkheid", () => {
     expect(bestand).toMatch(/^test-x-\d+\.json$/);
     const data = JSON.parse(readFileSync(path.join(map, bestand), "utf-8"));
     expect(data).toEqual({ script: "test-x.mjs", paginas: [
-      { pad: "/workbench", overtredingen: [{ regel: "color-contrast", impact: "serious", plekken: 2, uitleg: "Contrast" }] }] });
+      { pad: "/workbench", overtredingen: [{ regel: "color-contrast", impact: "serious", plekken: 2, uitleg: "Contrast",
+        voorbeelden: [{ target: "#a", samenvatting: "te licht" }, { target: "", samenvatting: "" }] }] }] });
   });
 
   it("een fout of een time-out in de meting laat de test niet falen", async () => {

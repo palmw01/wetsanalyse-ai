@@ -5,7 +5,7 @@
  * Als preload omhult hij `chromium.launch` van Playwright (zoals `scripts/browserdekking.mjs`) en draait axe-core (rechtstreeks
  * in de pagina, geen `AxeBuilder`) met de WCAG-regels van `frontend/scripts/axe.mjs` op elke pagina vlak voordat ze sluit: met de pagina, haar context of de
  * browser. Zo meet hij het scherm waarmee elk scenario eindigt. Wat hij vindt, gaat als JSON naar
- * `<map>/<script>-<pid>.json`: per pagina het pad en per overtreden regel het aantal plekken. Het kwaliteitsrapport
+ * `<map>/<script>-<pid>.json`: per pagina het pad en per overtreden regel het aantal plekken en de eerste paar (selector en wat axe mist). Het kwaliteitsrapport
  * (`scripts/kwaliteit.py`) telt ze.
  *
  * Een rapport, geen poort: een fout in de meting of een overtreding laat de test nooit falen. De harde toets blijft
@@ -20,6 +20,8 @@ const FRONTEND = fileURLToPath(new URL("../frontend/", import.meta.url));
 const nodig = createRequire(FRONTEND);
 /** Zo lang mag één meting duren; daarna sluit de pagina toch. */
 const MAX_MS = 8_000;
+/** Zoveel plekken per regel gaan als voorbeeld mee in de JSON. */
+const VOORBEELDEN = 3;
 
 /** axe-core zelf, rechtstreeks in de pagina: `AxeBuilder` opent voor zijn eindmeting een extra pagina in dezelfde
  * context, en dat liep in de browserregressie vast (time-outs, "Please use browser.newContext()"; poortrun 3 dec 2026). */
@@ -34,7 +36,8 @@ async function analyseer(page) {
     const opties = { runOnly: { type: "tag", values: tags }, rules: Object.fromEntries(uit.map((r) => [r, { enabled: false }])),
       resultTypes: ["violations"], iframes: false };
     const r = await globalThis.axe.run({ exclude: [["nextjs-portal"]] }, opties);
-    return r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.map(() => ({})) }));
+    return r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.map((n) => ({
+      target: n.target.join(" "), samenvatting: (n.failureSummary ?? "").split("\n").slice(1).join(" ").trim() })) }));
   }, { tags, uit });
 }
 
@@ -66,7 +69,9 @@ export function rij(url, violations) {
   const pad = adres.pathname;
   return {
     pad,
-    overtredingen: violations.map((v) => ({ regel: v.id, impact: v.impact ?? null, plekken: v.nodes.length, uitleg: v.help })),
+    overtredingen: violations.map((v) => ({ regel: v.id, impact: v.impact ?? null, plekken: v.nodes.length, uitleg: v.help,
+      // De eerste plekken, zodat een melding uit de poort te herleiden is zonder hem lokaal na te spelen.
+      voorbeelden: v.nodes.slice(0, VOORBEELDEN).map((n) => ({ target: n.target ?? "", samenvatting: n.samenvatting ?? "" })) })),
   };
 }
 
