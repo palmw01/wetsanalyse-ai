@@ -37,7 +37,7 @@ export default defineConfig({
       // Zo ook de shardrunner (`../scripts/browsertests.mjs`) en de wachthelpers van de browserscripts (`scripts/wacht.mjs`,
       // test in `lib/browsertests.test.ts`); de rest van `scripts/` (de browserscripts zelf) telt niet.
       include: ["**/*.{ts,tsx}", "../scripts/browserdekking.mjs", "../scripts/browsertoegankelijkheid.mjs", "../scripts/browsertests.mjs",
-        "scripts/wacht.mjs"],
+        "scripts/wacht.mjs", "scripts/svgCommentaar.mjs"],
       exclude: ["**/*.test.ts", "**/*.d.ts", "scripts/test-*.mjs", "test/**", "e2e/**", ".next/**", "node_modules/**", "*.config.*"],
     },
   },

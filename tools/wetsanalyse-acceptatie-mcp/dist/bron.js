@@ -41,7 +41,9 @@ export function kiesToestand(toestanden, peildatum) {
     return gekozen;
 }
 /** Het einde van het element dat op `begin` opent. Diepte telt mee: `lid` en `lidnr` zijn verschillend. */
-const regex = (naam) => naam.replace(/[.]/g, "\\.");
+/** Een elementnaam letterlijk in een reguliere expressie: elk metateken ontsnapt, ook de backslash (CodeQL
+ *  js/incomplete-sanitization; alleen de punt was het, en een naam met een ander teken matchte dan iets anders). */
+export const regex = (naam) => naam.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function eindeVan(xml, begin, naam) {
     const tag = new RegExp(`<(/?)${regex(naam)}(?=[\\s/>])[^>]*?(/?)>`, "g");
     tag.lastIndex = begin;

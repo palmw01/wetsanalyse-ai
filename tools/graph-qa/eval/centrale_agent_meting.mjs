@@ -54,6 +54,14 @@ const fixture = rijen.find(r => r.id === "_werkgebied");      // alleen in de se
 const set = rijen.filter(r => r.id !== "_werkgebied");
 const perId = Object.fromEntries(set.map(r => [r.id, r]));
 
+/** De ids die al in een uitvoerbestand staan; een bestand dat er (nog) niet is, is leeg. Lezen en dan pas kijken of het
+ *  bestaat, niet andersom: tussen die twee kan het verdwijnen of verschijnen (CodeQL js/file-system-race). */
+function gedaanIn(bestand) {
+  let tekst;
+  try { tekst = fs.readFileSync(bestand, "utf8"); } catch (fout) { if (fout.code === "ENOENT") return new Set(); throw fout; }
+  return new Set(tekst.split("\n").filter(Boolean).map(r => JSON.parse(r).id));
+}
+
 class BudgetOp extends Error {}
 class Afgebroken extends Error {}
 
@@ -222,7 +230,7 @@ if (commando === "werkgebied") {
     if (!vorm) { console.error("--extra vraagt --vorm: zo zijn de bestanden van twee vormen uit elkaar te houden"); process.exit(2); }
   }
   const uit = path.join(map, `ruw-${SETDEEL}${vorm ? vorm + "-" : ""}run${nr}.jsonl`);
-  const gedaan = new Set(fs.existsSync(uit) ? fs.readFileSync(uit, "utf8").split("\n").filter(Boolean).map(r => JSON.parse(r).id) : []);
+  const gedaan = gedaanIn(uit);
   console.log("account vóór", await verbruik());
   for (const o of set) {
     if ((ids.length && !ids.includes(o.id)) || gedaan.has(o.id)) continue;
@@ -257,8 +265,7 @@ if (commando === "werkgebied") {
   const onbekend = ids.filter(i => !cases.some(c => c.id === i));
   if (onbekend.length) { console.error("onbekend:", onbekend.join(", ")); process.exit(2); }
   const bestand = vorm => path.join(map, `ruw-${setnaam}-${vorm}-run${nr}.jsonl`);
-  const gedaan = Object.fromEntries(vormen.map(([vorm]) => [vorm, new Set(fs.existsSync(bestand(vorm))
-    ? fs.readFileSync(bestand(vorm), "utf8").split("\n").filter(Boolean).map(r => JSON.parse(r).id) : [])]));
+  const gedaan = Object.fromEntries(vormen.map(([vorm]) => [vorm, gedaanIn(bestand(vorm))]));
   console.log("account vóór", await verbruik());
   for (const [i, c] of cases.entries()) {
     // Om en om: de ene case begint met de eerste vorm, de volgende met de laatste.

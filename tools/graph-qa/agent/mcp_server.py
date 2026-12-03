@@ -48,6 +48,7 @@ from agent.ports import GraphPort
 from agent.resultaat import CONTRACT_SCHEMA, is_fout
 from agent.tools.begrip_tools import AFGELEIDE_TOOL_NAMEN
 from bronmodel.connectors import CONNECTORS as CONNECTORBESCHRIJVINGEN
+from bronmodel.logvorm import TekstFormatter
 
 from agent.annotatie_read import AnnotatieReadApi
 from agent.begrip_read import BegripReadApi
@@ -164,10 +165,10 @@ async def _draai() -> None:
 
 
 def main() -> int:
-    logging.basicConfig(
-        level=logging.INFO, stream=sys.stderr,
-        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-    )
+    # Naar stderr: stdout is het MCP-kanaal. Dezelfde tekstvorm als de dienst, met regeleinden in het bericht ontsnapt.
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(TekstFormatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    logging.basicConfig(level=logging.INFO, handlers=[handler])
     try:
         asyncio.run(_draai())
     except ImportError as exc:

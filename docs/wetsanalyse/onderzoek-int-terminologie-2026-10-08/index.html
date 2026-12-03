@@ -1533,8 +1533,8 @@ searchBox.addEventListener('input',()=>{
   searchResults.hidden=false;
 });
 document.getElementById('wis-zoeken').addEventListener('click',()=>{searchBox.value='';searchResults.hidden=true;searchBox.focus();});
-document.querySelectorAll('[data-expand]').forEach(button=>button.addEventListener('click',()=>document.querySelectorAll('#'+button.dataset.expand+' details:not([hidden])').forEach(el=>el.open=true)));
-document.querySelectorAll('[data-collapse]').forEach(button=>button.addEventListener('click',()=>document.querySelectorAll('#'+button.dataset.collapse+' details').forEach(el=>el.open=false)));
+document.querySelectorAll('[data-expand]').forEach(button=>button.addEventListener('click',()=>document.getElementById(button.dataset.expand)?.querySelectorAll('details:not([hidden])').forEach(el=>el.open=true)));
+document.querySelectorAll('[data-collapse]').forEach(button=>button.addEventListener('click',()=>document.getElementById(button.dataset.collapse)?.querySelectorAll('details').forEach(el=>el.open=false)));
 const exports=JSON.parse(document.getElementById('exportdata').textContent);
 document.querySelectorAll('[data-download]').forEach(button=>button.addEventListener('click',()=>{const name=button.dataset.download,content=exports[name];const blob=new Blob([(name.endsWith('.csv')?'\ufeff':'')+content],{type:name.endsWith('.csv')?'text/csv;charset=utf-8':'application/json;charset=utf-8'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}));
 let beforePrint=null;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BronClient, kiesToestand, tekstVan, toestandenUitSru, zoekArtikel } from "./bron.js";
+import { BronClient, kiesToestand, regex, tekstVan, toestandenUitSru, zoekArtikel } from "./bron.js";
 
 const record = (vanaf: string, tot: string) =>
   `<recordData><gzd xmlns="x"><dcterms:title>Wet</dcterms:title>
@@ -120,4 +120,13 @@ test("een beleidsregel zonder artikelen: de divisie met dat nummer, ook genest",
   // Een artikel met dat nummer gaat voor, en een lid bestaat in een divisie niet.
   assert.match(zoekArtikel(TOESTAND, "2")[0].xml, /Artikel2/);
   assert.throws(() => zoekArtikel(BELEIDSREGEL, "9.5", "1"), /niet in deze toestand/);
+});
+
+test("een elementnaam gaat letterlijk een reguliere expressie in, met elk metateken ontsnapt", () => {
+  for (const naam of ["lid", "al.nr", "a*b", "x\\d", "(a|b)", "[c]", "a+b?", "$^{}"]) {
+    const re = new RegExp(`^${regex(naam)}$`);
+    assert.ok(re.test(naam), naam);
+  }
+  assert.ok(!new RegExp(`^${regex("al.nr")}$`).test("alXnr"));
+  assert.ok(!new RegExp(`^${regex("x\\d")}$`).test("x1"));
 });
