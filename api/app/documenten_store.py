@@ -2,8 +2,11 @@
 
 Alle SQL van het domein staat hier (stijl C: de store gooit de HTTP-fouten in de transactie). Wat vastligt:
 
-- **Privé per gebruiker** (K3). Elke lees- en schrijfactie van een gebruiker gaat via `_eigen`: een document van een
-  ander is een 404, geen 403 (D9). De beheerder ziet alleen metadata (K9) en kan verwijderen.
+- **Privé, of gedeeld in een werkgebied** (K3, plan fase 5, 5e). Een document is privé (scope `gebruiker`): lezen gaat
+  via `_leesbaar`, en een privédocument van een ander is een 404, geen 403 (D9). Gedeeld (scope `werkgebied`, `deel`) is
+  het leesbaar voor iedere gebruiker, zoals de rest van het werkgebied (F5: een werkgebied heeft geen ledenlijst).
+  Delen, privé maken en verwijderen doet alleen wie het uploadde (`_eigen`), of de beheerder. Koppelen en ontkoppelen
+  doet iedereen die het document leest, aan een eigen gesprek. De beheerder ziet alleen metadata (K9).
 - **De paginatekst is canoniek** (D4, D5): de tekst uit `documenten_extractie` per pagina met haar `teksthash`
   (`bronmodel.tekst_hash`). Een chunk is alleen een span daarin; kop- en voetregels zijn gemaskeerd, niet weggeknipt.
 - **De controle** (D6): grootte en type op inhoud vóór er een document is (een weigering staat in de audit, zonder
@@ -16,8 +19,8 @@ Alle SQL van het domein staat hier (stijl C: de store gooit de HTTP-fouten in de
   `documenten` blijft een grafsteen met status `verwijderd`, hash en metadata. Een geweigerd document houdt ook geen
   inhoud.
 - **De audit groeit alleen aan** en draagt geen inhoud: geen UPDATE of DELETE op `document_audit` in deze module.
-- **De bewaartermijn** (K7): elk gebruik zet `verloopt_op` op nu plus `bewaardagen`; `ruim_op` verwijdert wat verlopen
-  is (actie `verlopen`) en weigert een verwerking die bleef hangen.
+- **De bewaartermijn** (K7): elk gebruik, door wie dan ook, zet `verloopt_op` op nu plus `bewaardagen`; `ruim_op`
+  verwijdert wat verlopen is (actie `verlopen`) en weigert een verwerking die bleef hangen.
 """
 from __future__ import annotations
 
@@ -65,6 +68,8 @@ BELEID_MAX: dict[str, int] = {
 
 #: Een document dat meetelt (in de limieten, voor dubbel, in gebruik).
 ACTIEF = ("ontvangen", "controle", "verwerken", "klaar")
+#: Privé, of gedeeld in een werkgebied (plan fase 5, 5e). `platform` (spoor E) komt later.
+PRIVE, GEDEELD = "gebruiker", "werkgebied"
 MIMETYPE = "application/pdf"
 #: De soorten die Lex leest, op extensie: (soort, het mimetype dat het document draagt). Een PDF heeft pagina's; de rest
 #: blokken (ADR-019 fase 4, 4c).
@@ -152,7 +157,7 @@ def _document(r, *, gesprekken: list[str] | None = None) -> dict[str, Any]:
         "geupload_op": _tijd(r["geupload_op"]), "bijgewerkt_op": _tijd(r["bijgewerkt_op"]),
         "laatst_gebruikt_op": _tijd(r["laatst_gebruikt_op"]), "verloopt_op": _tijd(r["verloopt_op"]),
         "verwijderd_op": _tijd(r["verwijderd_op"]), "verwijderd_door": r["verwijderd_door"] or None,
-        "beelden": r["beelden"], "eenheid": r["eenheid"] or PAGINA,
+        "beelden": r["beelden"], "eenheid": r["eenheid"] or PAGINA, "werkgebied_id": r["werkgebied_id"] or None,
     }
     if gesprekken is not None:
         uit["gesprekken"] = gesprekken
@@ -397,7 +402,7 @@ async def paginabeeld(document_id: str, eigenaar: str, nummer: int, timeout_s: f
     """Het beeld van pagina `nummer` als PNG (ADR-019 fase 6), voor Lex om een tabel of schema in een afbeelding te lezen.
     Nooit een vindplaats of citaat: dat blijft de tekstlaag. Telt als gebruik."""
     async with db.get_engine().begin() as conn:
-        rij = await _eigen(conn, document_id, eigenaar)
+        rij = await _leesbaar(conn, document_id, eigenaar)
         _klaar(rij)
         if (rij["eenheid"] or PAGINA) != PAGINA:
             raise _fout(404, "Dit document heeft geen pagina's.")
@@ -716,43 +721,85 @@ async def verwerk(document_id: str, timeout_s: float = 120.0) -> None:
 # --- lezen door de eigenaar ---------------------------------------------------------------------------------------
 
 async def _eigen(conn, document_id: str, eigenaar: str, *, slot: bool = False):
-    """Het document van deze eigenaar, of 404 – ook als het van een ander is (D9)."""
-    q = select(db.documenten).where(db.documenten.c.id == document_id, db.documenten.c.eigenaar == eigenaar)
+    """Het document van deze eigenaar, of 404 – ook als het van een ander is (D9). Wie een gedeeld document van een ander
+    leest maar het niet mag wijzigen (delen, privé maken, verwijderen), krijgt een 403 met de reden."""
+    rij = await _leesbaar(conn, document_id, eigenaar, slot=slot)
+    if rij["eigenaar"] != eigenaar:
+        raise _fout(403, "Alleen wie dit document uploadde, of de beheerder, kan dit doen.", code="niet_eigenaar")
+    return rij
+
+
+async def _leesbaar(conn, document_id: str, gebruiker: str, *, slot: bool = False):
+    """Een document dat deze gebruiker mag lezen: een eigen document, of een document dat in een werkgebied gedeeld is
+    (iedere gebruiker, F5). Anders 404: een privédocument van een ander bestaat voor hem niet (D9)."""
+    d = db.documenten.c
+    q = select(db.documenten).where(d.id == document_id, (d.eigenaar == gebruiker) | (d.scope == GEDEELD))
     rij = (await conn.execute(q.with_for_update() if slot else q)).mappings().first()
     if rij is None:
         raise _fout(404, "Onbekend document.")
     return rij
 
 
-async def _gesprekken_van(conn, ids: list[str]) -> dict[str, list[str]]:
+async def _eigen_gesprek(conn, gesprek_id: str, gebruiker: str):
+    """Het gesprek van deze gebruiker (met zijn werkgebied), of 404."""
+    g = db.gesprekken.c
+    rij = (await conn.execute(select(g.id, g.werkgebied_id).where(g.id == gesprek_id, g.user_id == gebruiker))).first()
+    if rij is None:
+        raise _fout(404, "Onbekend gesprek.")
+    return rij
+
+
+async def _gesprekken_van(conn, ids: list[str], gebruiker: str | None = None) -> dict[str, list[str]]:
+    """De gesprekken waaraan elk document hangt. Met `gebruiker` alleen diens eigen gesprekken: een gedeeld document hangt
+    ook aan gesprekken van anderen, en die ids horen niet bij hem. Zonder (de beheerder) alles, als metadata."""
     uit: dict[str, list[str]] = {i: [] for i in ids}
     if ids:
         g = db.document_gebruik.c
-        for doc_id, gesprek_id in (await conn.execute(select(g.document_id, g.gesprek_id).where(
-                g.document_id.in_(ids)).order_by(g.gekoppeld_op))).all():
+        q = select(g.document_id, g.gesprek_id).where(g.document_id.in_(ids))
+        if gebruiker is not None:
+            q = q.where(g.gesprek_id.in_(select(db.gesprekken.c.id).where(db.gesprekken.c.user_id == gebruiker)))
+        for doc_id, gesprek_id in (await conn.execute(q.order_by(g.gekoppeld_op))).all():
             uit[doc_id].append(gesprek_id)
     return uit
 
 
-async def lijst(eigenaar: str, *, gesprek_id: str | None = None, met_verwijderd: bool = False) -> list[dict[str, Any]]:
+async def lijst(gebruiker: str, *, gesprek_id: str | None = None, werkgebied_id: str | None = None,
+               met_werkgebied: bool = False, met_verwijderd: bool = False) -> list[dict[str, Any]]:
+    """Drie vormen. Zonder filter de eigen documenten (*Mijn documenten*). Met `werkgebied_id` de documenten die in dat
+    werkgebied gedeeld zijn (iedere gebruiker, F5). Met `gesprek_id` de documenten die aan dat gesprek hangen, en met
+    `met_werkgebied` ook de documenten die gedeeld zijn in het werkgebied van het gesprek (alleen een eigen gesprek):
+    dat zijn de bijlagen van een beurt van Lex (plan fase 5, 5e). Gekoppeld komt eerst, dan het werkgebied."""
     d = db.documenten.c
-    q = select(db.documenten).where(d.eigenaar == eigenaar)
-    if not met_verwijderd:
-        q = q.where(d.status != "verwijderd")
-    if gesprek_id is not None:
-        q = q.where(d.id.in_(select(db.document_gebruik.c.document_id).where(
-            db.document_gebruik.c.gesprek_id == gesprek_id)))
+    leesbaar = (d.eigenaar == gebruiker) | (d.scope == GEDEELD)
     async with db.get_engine().connect() as conn:
+        if werkgebied_id is not None:
+            q = select(db.documenten).where(d.werkgebied_id == werkgebied_id, d.scope == GEDEELD)
+        elif gesprek_id is not None:
+            gekoppeld = d.id.in_(select(db.document_gebruik.c.document_id).where(
+                db.document_gebruik.c.gesprek_id == gesprek_id))
+            q = select(db.documenten, gekoppeld.label("gekoppeld")).where(leesbaar, gekoppeld)
+            if met_werkgebied:
+                gesprek = (await conn.execute(select(db.gesprekken.c.werkgebied_id).where(
+                    db.gesprekken.c.id == gesprek_id, db.gesprekken.c.user_id == gebruiker))).first()
+                if gesprek is not None and gesprek.werkgebied_id:
+                    q = select(db.documenten, gekoppeld.label("gekoppeld")).where(leesbaar, gekoppeld | (
+                        (d.scope == GEDEELD) & (d.werkgebied_id == gesprek.werkgebied_id)))
+        else:
+            q = select(db.documenten).where(d.eigenaar == gebruiker)
+        if not met_verwijderd:
+            q = q.where(d.status != "verwijderd")
         rijen = (await conn.execute(q.order_by(d.geupload_op.desc(), d.id))).mappings().all()
-        gesprekken = await _gesprekken_van(conn, [r["id"] for r in rijen])
+        if gesprek_id is not None and werkgebied_id is None:
+            rijen = sorted(rijen, key=lambda r: not r["gekoppeld"])
+        gesprekken = await _gesprekken_van(conn, [r["id"] for r in rijen], gebruiker)
     return [_document(r, gesprekken=gesprekken[r["id"]]) for r in rijen]
 
 
-async def lees(document_id: str, eigenaar: str) -> dict[str, Any]:
-    """De stand van één eigen document, ook een grafsteen: een oud citaat blijft zo verklaarbaar."""
+async def lees(document_id: str, gebruiker: str) -> dict[str, Any]:
+    """De stand van één document dat deze gebruiker leest, ook een grafsteen: een oud citaat blijft zo verklaarbaar."""
     async with db.get_engine().connect() as conn:
-        rij = await _eigen(conn, document_id, eigenaar)
-        return _document(rij, gesprekken=(await _gesprekken_van(conn, [document_id]))[document_id])
+        rij = await _leesbaar(conn, document_id, gebruiker)
+        return _document(rij, gesprekken=(await _gesprekken_van(conn, [document_id], gebruiker))[document_id])
 
 
 def _klaar(rij) -> None:
@@ -765,7 +812,7 @@ async def paginas(document_id: str, eigenaar: str, van: int, tot: int | None) ->
     """De canonieke tekst van pagina `van` t/m `tot` (1-geïndexeerd), met hash, masker en de afbeeldingen (`beelden`,
     `alleen_beeld`; None = onbekend). Telt als gebruik."""
     async with db.get_engine().begin() as conn:
-        rij = await _eigen(conn, document_id, eigenaar)
+        rij = await _leesbaar(conn, document_id, eigenaar)
         _klaar(rij)
         tot = min(tot or rij["paginas"], rij["paginas"], van + MAX_PAGINAS_PER_VERZOEK - 1)
         p = db.document_paginas.c
@@ -782,7 +829,7 @@ async def paginas(document_id: str, eigenaar: str, van: int, tot: int | None) ->
 
 async def bestand(document_id: str, eigenaar: str) -> tuple[bytes, str, str]:
     async with db.get_engine().connect() as conn:
-        rij = await _eigen(conn, document_id, eigenaar)
+        rij = await _leesbaar(conn, document_id, eigenaar)
         if rij["status"] in ("geweigerd", "verwijderd"):
             raise _fout(409, "Van dit document is geen bestand meer.", status=rij["status"])
         inhoud = (await conn.execute(select(db.document_bestanden.c.inhoud).where(
@@ -798,8 +845,9 @@ def _termen(vraag: str) -> list[str]:
 
 async def zoek(eigenaar: str, vraag: str, document_ids: list[str] | None = None,
                limiet: int = 10) -> dict[str, Any]:
-    """Fulltext in de eigen documenten (D3, fase 1: zonder embeddings). Per treffer de vindplaats (document, pagina,
-    start, eind in codepoints) en de tekst van de chunk, letterlijk uit de paginatekst."""
+    """Fulltext in de eigen documenten (D3, fase 1: zonder embeddings), of in de genoemde: eigen of gedeeld in een
+    werkgebied (5e; zonder `document_ids` alleen de eigen). Per treffer de vindplaats (document, pagina, start, eind in
+    codepoints) en de tekst van de chunk, letterlijk uit de paginatekst."""
     limiet = max(1, min(limiet, MAX_ZOEKTREFFERS))
     async with db.get_engine().begin() as conn:
         if conn.dialect.name == "postgresql":
@@ -817,7 +865,7 @@ _ZOEK_SQL = (
     "JOIN documenten d ON d.id = c.document_id "
     "JOIN document_paginas p ON p.document_id = c.document_id AND p.nummer = c.pagina "
     "CROSS JOIN (SELECT websearch_to_tsquery('dutch', :vraag) || websearch_to_tsquery('simple', :vraag) AS q) z "
-    "WHERE d.eigenaar = :eigenaar AND d.status = 'klaar' AND c.tsv @@ z.q "
+    "WHERE d.status = 'klaar' AND c.tsv @@ z.q "
 )
 _ZOEK_VOLGORDE = "ORDER BY score DESC, c.document_id, c.pagina, c.start LIMIT :limiet"
 
@@ -825,10 +873,11 @@ _ZOEK_VOLGORDE = "ORDER BY score DESC, c.document_id, c.pagina, c.start LIMIT :l
 async def _zoek_postgres(conn, eigenaar, vraag, document_ids, limiet) -> list[dict[str, Any]]:
     params: dict[str, Any] = {"vraag": vraag, "eigenaar": eigenaar, "limiet": limiet}
     if document_ids:
-        q = text(_ZOEK_SQL + "AND d.id IN :ids " + _ZOEK_VOLGORDE).bindparams(bindparam("ids", expanding=True))
+        q = text(_ZOEK_SQL + "AND d.id IN :ids AND (d.eigenaar = :eigenaar OR d.scope = 'werkgebied') "
+                 + _ZOEK_VOLGORDE).bindparams(bindparam("ids", expanding=True))
         params["ids"] = document_ids
     else:
-        q = text(_ZOEK_SQL + _ZOEK_VOLGORDE)
+        q = text(_ZOEK_SQL + "AND d.eigenaar = :eigenaar " + _ZOEK_VOLGORDE)
     rijen = (await conn.execute(q, params)).mappings().all()
     return [_treffer(r, float(r["score"])) for r in rijen]
 
@@ -842,9 +891,11 @@ async def _zoek_python(conn, eigenaar, vraag, document_ids, limiet) -> list[dict
     q = (select(c.document_id, d.titel, d.eenheid, c.pagina, c.start, c.eind, c.kop, p.tekst.label("paginatekst"))
          .join(db.documenten, d.id == c.document_id)
          .join(db.document_paginas, (p.document_id == c.document_id) & (p.nummer == c.pagina))
-         .where(d.eigenaar == eigenaar, d.status == "klaar"))
+         .where(d.status == "klaar"))
     if document_ids:
-        q = q.where(d.id.in_(document_ids))
+        q = q.where(d.id.in_(document_ids), (d.eigenaar == eigenaar) | (d.scope == GEDEELD))
+    else:
+        q = q.where(d.eigenaar == eigenaar)
     uit = []
     for r in (await conn.execute(q)).mappings().all():
         stuk = r["paginatekst"][r["start"]:r["eind"]]
@@ -866,19 +917,23 @@ def _treffer(r, score: float) -> dict[str, Any]:
 
 # --- in gebruik ---------------------------------------------------------------------------------------------------
 
-async def koppel(document_id: str, gesprek_id: str, eigenaar: str) -> dict[str, Any]:
-    """Een eigen document bij een eigen gesprek (D9). Idempotent; hoogstens `max_per_gesprek` per gesprek."""
+def _wg(rij) -> dict[str, str]:
+    """Het werkgebied van een gedeeld document, voor de audit (5e): wie in welk werkgebied iets met het document deed."""
+    return {"werkgebied_id": rij["werkgebied_id"]} if rij["werkgebied_id"] else {}
+
+
+async def koppel(document_id: str, gesprek_id: str, gebruiker: str) -> dict[str, Any]:
+    """Een document dat de gebruiker leest (eigen, of gedeeld in een werkgebied) bij een eigen gesprek (D9, 5e).
+    Idempotent; hoogstens `max_per_gesprek` per gesprek."""
     async with db.get_engine().begin() as conn:
-        # Het slot van de eigenaar vóór de telling: het slot op de documentrij alleen liet twee koppelingen van
+        # Het slot van de gebruiker vóór de telling: het slot op de documentrij alleen liet twee koppelingen van
         # verschillende documenten aan hetzelfde gesprek tegelijk door, en dan ging het maximum per gesprek eroverheen.
-        await _slot_eigenaar(conn, eigenaar)
-        rij = await _eigen(conn, document_id, eigenaar, slot=True)
+        # Het gesprek is van de gebruiker, dus zijn slot dekt de telling, ook bij een gedeeld document van een ander.
+        await _slot_eigenaar(conn, gebruiker)
+        rij = await _leesbaar(conn, document_id, gebruiker, slot=True)
         if rij["status"] not in ACTIEF:
             raise _fout(409, "Dit document is niet te gebruiken.", status=rij["status"])
-        gesprek = (await conn.execute(select(db.gesprekken.c.id).where(
-            db.gesprekken.c.id == gesprek_id, db.gesprekken.c.user_id == eigenaar))).scalar()
-        if gesprek is None:
-            raise _fout(404, "Onbekend gesprek.")
+        await _eigen_gesprek(conn, gesprek_id, gebruiker)
         g = db.document_gebruik.c
         al = (await conn.execute(select(g.document_id).where(g.document_id == document_id,
                                                              g.gesprek_id == gesprek_id))).scalar()
@@ -891,24 +946,94 @@ async def koppel(document_id: str, gesprek_id: str, eigenaar: str) -> dict[str, 
                                  f"{regels['max_per_gesprek']}.", code="limiet_gesprek")
             await conn.execute(insert(db.document_gebruik).values(document_id=document_id, gesprek_id=gesprek_id,
                                                                   gekoppeld_op=db.utcnow()))
-            await _audit(conn, "gekoppeld", eigenaar, "gebruiker", document_id=document_id, eigenaar=eigenaar,
-                         gesprek_id=gesprek_id)
+            await _audit(conn, "gekoppeld", gebruiker, "gebruiker", document_id=document_id, eigenaar=rij["eigenaar"],
+                         gesprek_id=gesprek_id, **_wg(rij))
         await _gebruikt(conn, [document_id], regels["bewaardagen"])
-        rij = await _eigen(conn, document_id, eigenaar)
-        return _document(rij, gesprekken=(await _gesprekken_van(conn, [document_id]))[document_id])
+        rij = await _leesbaar(conn, document_id, gebruiker)
+        return _document(rij, gesprekken=(await _gesprekken_van(conn, [document_id], gebruiker))[document_id])
 
 
-async def ontkoppel(document_id: str, gesprek_id: str, eigenaar: str) -> dict[str, Any]:
+async def ontkoppel(document_id: str, gesprek_id: str, gebruiker: str) -> dict[str, Any]:
+    """Het document los van een eigen gesprek; het document zelf blijft."""
     async with db.get_engine().begin() as conn:
-        await _eigen(conn, document_id, eigenaar, slot=True)
+        rij = await _leesbaar(conn, document_id, gebruiker, slot=True)
+        await _eigen_gesprek(conn, gesprek_id, gebruiker)
         g = db.document_gebruik.c
         r = await conn.execute(delete(db.document_gebruik).where(g.document_id == document_id,
                                                                  g.gesprek_id == gesprek_id))
         if r.rowcount:
-            await _audit(conn, "ontkoppeld", eigenaar, "gebruiker", document_id=document_id, eigenaar=eigenaar,
-                         gesprek_id=gesprek_id)
+            await _audit(conn, "ontkoppeld", gebruiker, "gebruiker", document_id=document_id, eigenaar=rij["eigenaar"],
+                         gesprek_id=gesprek_id, **_wg(rij))
+        rij = await _leesbaar(conn, document_id, gebruiker)
+        return _document(rij, gesprekken=(await _gesprekken_van(conn, [document_id], gebruiker))[document_id])
+
+
+# --- delen in een werkgebied (plan fase 5, 5e) --------------------------------------------------------------------
+
+async def deel(document_id: str, eigenaar: str, werkgebied_id: str) -> dict[str, Any]:
+    """Deel een eigen document in een werkgebied: daarna leest iedere gebruiker het (F5), en Lex leest het in elk gesprek
+    in dat werkgebied. Idempotent; gedeeld in een ander werkgebied is 409 (een document hoort bij één werkgebied)."""
+    from . import werkgebied_store
+
+    async with db.get_engine().begin() as conn:
+        rij = await _eigen(conn, document_id, eigenaar, slot=True)
+        if rij["status"] not in ACTIEF:
+            raise _fout(409, "Dit document is niet te delen.", status=rij["status"])
+        await werkgebied_store.werkgebied_rij(conn, werkgebied_id)
+        if rij["scope"] == GEDEELD and rij["werkgebied_id"] != werkgebied_id:
+            raise _fout(409, "Dit document is al in een ander werkgebied gedeeld. Maak het eerst weer privé.",
+                        code="al_gedeeld", werkgebied_id=rij["werkgebied_id"])
+        if rij["scope"] != GEDEELD:
+            await conn.execute(update(db.documenten).where(db.documenten.c.id == document_id).values(
+                scope=GEDEELD, werkgebied_id=werkgebied_id, bijgewerkt_op=db.utcnow()))
+            await _audit(conn, "gedeeld", eigenaar, "gebruiker", document_id=document_id, eigenaar=eigenaar,
+                         werkgebied_id=werkgebied_id)
+        rij = await _leesbaar(conn, document_id, eigenaar)
+        return _document(rij, gesprekken=(await _gesprekken_van(conn, [document_id], eigenaar))[document_id])
+
+
+async def _naar_prive(conn, rij, actor: str, rol: str, reden: str = "") -> int:
+    """Terug naar privé: het werkgebied valt weg, en de gesprekken van anderen verliezen het document (wat Lex er al uit
+    las, blijft in hun gesprek staan: dat las hij toen terecht). Geeft het aantal losgemaakte gesprekken."""
+    g = db.document_gebruik.c
+    anderen = select(db.gesprekken.c.id).where(db.gesprekken.c.user_id != rij["eigenaar"])
+    r = await conn.execute(delete(db.document_gebruik).where(g.document_id == rij["id"], g.gesprek_id.in_(anderen)))
+    await conn.execute(update(db.documenten).where(db.documenten.c.id == rij["id"]).values(
+        scope=PRIVE, werkgebied_id="", bijgewerkt_op=db.utcnow()))
+    await _audit(conn, "prive", actor, rol, document_id=rij["id"], eigenaar=rij["eigenaar"], reden=reden,
+                 werkgebied_id=rij["werkgebied_id"], losgemaakt=r.rowcount or 0)
+    return r.rowcount or 0
+
+
+async def bestaat_werkgebied(werkgebied_id: str) -> None:
+    """404 (met wanneer en door wie, als het verwijderd is) als het werkgebied er niet is."""
+    from . import werkgebied_store
+
+    async with db.get_engine().connect() as conn:
+        await werkgebied_store.werkgebied_rij(conn, werkgebied_id)
+
+
+async def maak_prive(document_id: str, eigenaar: str) -> dict[str, Any]:
+    """Een gedeeld document weer privé. Idempotent."""
+    async with db.get_engine().begin() as conn:
+        rij = await _eigen(conn, document_id, eigenaar, slot=True)
+        if rij["scope"] == GEDEELD:
+            await _naar_prive(conn, rij, eigenaar, "gebruiker")
         rij = await _eigen(conn, document_id, eigenaar)
-        return _document(rij, gesprekken=(await _gesprekken_van(conn, [document_id]))[document_id])
+        return _document(rij, gesprekken=(await _gesprekken_van(conn, [document_id], eigenaar))[document_id])
+
+
+async def los_van_werkgebied(conn, werkgebied_id: str) -> None:
+    """Het werkgebied wordt gewist (`werkgebied_store.wis`): elk document dat er gedeeld was, wordt weer privé. Het
+    document is van wie het uploadde, dus het gaat niet mee. Een grafsteen verliest alleen het werkgebied."""
+    d = db.documenten.c
+    rijen = (await conn.execute(select(db.documenten).where(d.werkgebied_id == werkgebied_id)
+                                .with_for_update())).mappings().all()
+    for rij in rijen:
+        if rij["status"] == "verwijderd":
+            await conn.execute(update(db.documenten).where(d.id == rij["id"]).values(scope=PRIVE, werkgebied_id=""))
+        else:
+            await _naar_prive(conn, rij, "systeem", "systeem", reden="werkgebied_verwijderd")
 
 
 # --- verwijderen en bewaren ---------------------------------------------------------------------------------------
@@ -955,13 +1080,22 @@ def _grafsteen(bron: Any, document_id: str, verwijderd_op: str) -> Any:
 
 async def _schoon_gesprekken(conn, document_id: str, nu) -> dict[str, int]:
     """De berichten in elk gesprek waaraan het document ooit hing, en een opdracht per gesprek voor graph-qa (D8.2).
-    Ook een gesprek waarvan het later losgemaakt is: de audit kent elk `gekoppeld`."""
+    Ook een gesprek waarvan het later losgemaakt is: de audit kent elk `gekoppeld`. En bij een document dat in een
+    werkgebied gedeeld was (5e) elk gesprek in dat werkgebied, van iedereen: Lex las het daar zonder koppeling."""
     a, g = db.document_audit.c, db.document_gebruik.c
     gesprekken = {r[0] for r in (await conn.execute(select(g.gesprek_id).where(g.document_id == document_id))).all()}
-    for (details,) in (await conn.execute(select(a.details).where(a.document_id == document_id,
-                                                                     a.actie == "gekoppeld"))).all():
-        if isinstance(details, dict) and details.get("gesprek_id"):
+    werkgebieden: set[str] = set()
+    for actie, details in (await conn.execute(select(a.actie, a.details).where(
+            a.document_id == document_id, a.actie.in_(("gekoppeld", "gedeeld"))))).all():
+        if not isinstance(details, dict):
+            continue
+        if actie == "gekoppeld" and details.get("gesprek_id"):
             gesprekken.add(str(details["gesprek_id"]))
+        if actie == "gedeeld" and details.get("werkgebied_id"):
+            werkgebieden.add(str(details["werkgebied_id"]))
+    if werkgebieden:
+        gesprekken |= set((await conn.execute(select(db.gesprekken.c.id).where(
+            db.gesprekken.c.werkgebied_id.in_(sorted(werkgebieden))))).scalars())
     b = db.gesprek_berichten.c
     berichten = 0
     if gesprekken:
@@ -1011,13 +1145,13 @@ async def _verwijder_in(conn, rij, actie: str, actor: str, rol: str, reden: str)
     await conn.execute(update(db.documenten).where(db.documenten.c.id == rij["id"]).values(
         status="verwijderd", verwijderd_op=nu, verwijderd_door=actor, bijgewerkt_op=nu))
     await _audit(conn, actie, actor, rol, document_id=rij["id"], eigenaar=rij["eigenaar"], reden=reden,
-                 sha256=rij["sha256"], grootte=rij["grootte"], status_was=rij["status"], opgeschoond=telling)
+                 sha256=rij["sha256"], grootte=rij["grootte"], status_was=rij["status"], opgeschoond=telling, **_wg(rij))
 
 
 async def verwijder(document_id: str, door: str, *, eigenaar: str | None = None, rol: str = "gebruiker",
                     reden: str = "") -> dict[str, Any]:
-    """Met `eigenaar` alleen een eigen document (anders 404); zonder (de beheerder) elk document. Al verwijderd geeft
-    de grafsteen terug."""
+    """Met `eigenaar` alleen een eigen document (een privédocument van een ander 404, een gedeeld 403); zonder (de
+    beheerder) elk document. Al verwijderd geeft de grafsteen terug."""
     async with db.get_engine().begin() as conn:
         if eigenaar is not None:
             rij = await _eigen(conn, document_id, eigenaar, slot=True)

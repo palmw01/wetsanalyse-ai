@@ -151,8 +151,10 @@ async def test_de_start_wist_wat_nog_zacht_verwijderd_was_en_haalt_de_kolommen_w
 
 def test_elke_tabel_met_een_werkgebied_of_begrip_staat_in_de_wislijst():
     """Een nieuwe tabel met `werkgebied_id` of `begrip_id` laat anders stil een wees achter."""
-    # De audit blijft staan, en gesprekken worden los in plaats van gewist (`wis`, spoor G1).
-    werkgebied = {t.name for t in db.metadata.sorted_tables if "werkgebied_id" in t.c} - {"werkgebied_audit", "gesprekken"}
+    # De audit blijft staan, gesprekken worden los in plaats van gewist (`wis`, spoor G1), en een gedeeld document wordt
+    # weer privé (`documenten_store.los_van_werkgebied`, ADR-019 5e).
+    werkgebied = {t.name for t in db.metadata.sorted_tables if "werkgebied_id" in t.c} - {
+        "werkgebied_audit", "gesprekken", "documenten"}
     assert werkgebied == set(werkgebied_store.WERKGEBIED_TABELLEN)
     begrip = {t.name for t in db.metadata.sorted_tables if "begrip_id" in t.c}
     assert begrip == set(begrip_store.BEGRIP_TABELLEN)

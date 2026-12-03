@@ -1100,8 +1100,8 @@ gesprek_berichten = Table(
 
 
 # --- Eigen documenten (ADR-019) ---------------------------------------------------
-# Een document van een gebruiker: PDF met tekstlaag (fase 1). `scope` is nu altijd `gebruiker` (K3); `werkgebied` en
-# `platform` (spoor E) komen later op dezelfde tabellen. De status loopt `ontvangen → controle → verwerken → klaar |
+# Een document van een gebruiker (fase 1). `scope` is `gebruiker` (privé, K3) of `werkgebied` (gedeeld in het werkgebied
+# `werkgebied_id`, plan fase 5, 5e); `platform` (spoor E) komt later op dezelfde tabellen. De status loopt `ontvangen → controle → verwerken → klaar |
 # geweigerd`; `verwijderd` is de grafsteen: de metadata en de hash blijven, de inhoud is weg (D8). `verloopt_op` schuift
 # bij elk gebruik op met de bewaartermijn van het beleid (K7).
 documenten = Table(
@@ -1134,7 +1134,12 @@ documenten = Table(
     # `pagina` (PDF) of `blok` (TXT, MD, DOCX; ADR-019 fase 4, 4c): wat een rij in `document_paginas` is, en de letter in
     # de vindplaats (`doc:<id>:p<n>` of `:b<n>`). NULL = pagina (een document van vóór 4c).
     Column("eenheid", String(8), nullable=True),
+    # Het werkgebied waarin het document gedeeld is (scope `werkgebied`; leeg = privé). Een grafsteen houdt het, zodat
+    # het rapport van het werkgebied hem toont. Geen foreign key: een gewist werkgebied maakt het document weer privé
+    # (`documenten_store.los_van_werkgebied`), het document blijft van wie het uploadde.
+    Column("werkgebied_id", String(64), nullable=False, default="", server_default=""),
     Index("ix_documenten_eigenaar", "eigenaar", "status"),
+    Index("ix_documenten_werkgebied", "werkgebied_id", "status"),
     Index("ix_documenten_verloopt", "verloopt_op"),
     # Hetzelfde bestand van dezelfde eigenaar is één document (D5), zolang het niet geweigerd of verwijderd is.
     Index("ux_documenten_eigenaar_sha", "eigenaar", "sha256", unique=True,

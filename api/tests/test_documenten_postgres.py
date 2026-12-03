@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import text
 
 from conftest import op_postgres, vereis_postgres
-from test_documenten import AFGEBROKEN, B, MEMO, klaar, maak_pdf, tel, upload, zet_beleid
+from test_documenten import AFGEBROKEN, B, C, MEMO, klaar, maak_pdf, tel, upload, zet_beleid
 from test_documenten import client as documenten_client  # noqa: F401
 
 pytestmark = [vereis_postgres()]
@@ -49,6 +49,20 @@ async def test_fulltext_gestemd_en_exact(documenten_client):
     r = (await documenten_client.get("/v1/documenten/zoek", params={"q": "kwijtschelding", "document": [ander["id"]]},
                                      headers=B)).json()
     assert {t["document_id"] for t in r["treffers"]} == {ander["id"]}
+
+
+async def test_fulltext_in_een_gedeeld_document_maar_niet_in_een_prive_van_een_ander(documenten_client):
+    """Plan fase 5, 5e: een gedeeld document is op id te doorzoeken door iedereen; een privédocument van een ander niet,
+    ook niet op id. Zonder id zoekt iedereen alleen in zijn eigen documenten."""
+    wg = (await documenten_client.post("/v1/werkgebieden", json={"naam": "W", "analysevraag": "?"}, headers=B)).json()["id"]
+    gedeeld = await klaar(documenten_client)
+    prive = await klaar(documenten_client, maak_pdf(["Ook hier gaat het over kwijtschelding."]))
+    await documenten_client.put(f"/v1/documenten/{gedeeld['id']}/werkgebied", json={"werkgebied_id": wg}, headers=B)
+    r = (await documenten_client.get("/v1/documenten/zoek", params={
+        "q": "kwijtschelding", "document": [gedeeld["id"], prive["id"]]}, headers=C)).json()
+    assert {t["document_id"] for t in r["treffers"]} == {gedeeld["id"]}
+    r = (await documenten_client.get("/v1/documenten/zoek", params={"q": "kwijtschelding"}, headers=C)).json()
+    assert r["treffers"] == []
 
 
 async def test_fulltext_vindt_een_afgebroken_woord_aaneen_en_met_streepje(documenten_client):

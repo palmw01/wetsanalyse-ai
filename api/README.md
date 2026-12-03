@@ -157,11 +157,12 @@ zijn gedeeld tussen gebruikers; wie wat deed staat in de audit. Specificatie:
 | `PUT` | `/v1/admin/werkplaats/onderdelen/{id}/delen` · `/v1/admin/werkplaats/beleid` | Delen voor de proef van anderen / mogen analisten concepten maken (beheerder met 2FA) |
 | `POST` | `/v1/admin/werkplaats/onderdelen/{id}/intrekken` | Een concept van een ander intrekken (beheerder met 2FA) |
 | `GET` | `/v1/documenten/stand` | Staan eigen documenten aan, met de limieten (ADR-019); antwoordt ook zonder de vlag (`{aan: false}`) |
-| `GET` `POST` | `/v1/documenten` | De eigen documenten (`?gesprek_id=` die bij één gesprek, `?met_verwijderd=true` met grafstenen) / uploaden: de PDF als body met `Content-Type: application/pdf` en `?bestandsnaam=` (202 `ontvangen`, 200 bij een dubbel, 413/415/409 bij een weigering; alleen met `DOCUMENTEN`) |
+| `GET` `POST` | `/v1/documenten` | De eigen documenten (`?gesprek_id=` die bij één gesprek, met `&met_werkgebied=true` ook de gedeelde van zijn werkgebied; `?werkgebied_id=` de gedeelde van een werkgebied; `?met_verwijderd=true` met grafstenen) / uploaden: de PDF als body met `Content-Type: application/pdf` en `?bestandsnaam=` (`&werkgebied_id=` deelt meteen; 202 `ontvangen`, 200 bij een dubbel, 413/415/409 bij een weigering; alleen met `DOCUMENTEN`) |
+| `PUT` `DELETE` | `/v1/documenten/{id}/werkgebied` | Een eigen document in een werkgebied delen (`{werkgebied_id}`; daarna leest iedere gebruiker het) / weer privé maken |
 | `GET` `DELETE` | `/v1/documenten/{id}` | De status (ook een grafsteen) / echt verwijderen: de inhoud gaat weg, de grafsteen blijft |
 | `GET` | `/v1/documenten/{id}/paginas?van=&tot=` · `…/bestand` | De canonieke tekst per pagina met hash en masker (hoogstens 50) / het origineel als bijlage |
 | `GET` | `/v1/documenten/zoek?q=&document=&limiet=` | Fulltext in de eigen documenten; per treffer `doc:<id>:p<n>`, offsets en tekst |
-| `PUT` `DELETE` | `/v1/documenten/{id}/gesprekken/{gesprek_id}` | Een eigen document aan een eigen gesprek koppelen (hoogstens 10) / ontkoppelen |
+| `PUT` `DELETE` | `/v1/documenten/{id}/gesprekken/{gesprek_id}` | Een eigen of gedeeld document aan een eigen gesprek koppelen (hoogstens 10) / ontkoppelen |
 | `GET` `DELETE` | `/v1/admin/documenten` | Metadata van alle documenten met de som per eigenaar / alles van `?eigenaar=` verwijderen (`reden` verplicht, beheerder met 2FA) |
 | `DELETE` | `/v1/admin/documenten/{id}?reden=` | Eén document verwijderen (beheerder met 2FA) |
 | `GET` | `/v1/admin/documenten/audit` | De audit, filterbaar op `eigenaar`, `actie`, `document_id` |
