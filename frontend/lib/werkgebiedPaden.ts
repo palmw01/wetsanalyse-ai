@@ -1,4 +1,4 @@
-// De werkgebiedpagina als project (spoor G2): vijf tabs als echte paden, de detailpagina's eronder, en
+// De werkgebiedpagina als project (spoor G2): de tabs als echte paden, de detailpagina's eronder, en
 // de artefactkaarten. Zuiver, zodat vitest het zonder DOM toetst; de componenten lezen alleen.
 
 import { aantal } from "./aantal";
@@ -14,6 +14,9 @@ export const PROJECT_TABS = [
   { key: "gesprekken", label: "Gesprekken" },
   { key: "bronnen", label: "Bronnen" },
   { key: "artefacten", label: "Artefacten" },
+  // De eigen documenten die in het werkgebied gedeeld zijn (ADR-019, plan fase 5, 5e); alleen met de proefvlag
+  // `documenten` (`ProjectKop` laat de tab anders weg).
+  { key: "documenten", label: "Documenten" },
   // De tijdlijn van het werkgebied: wie wat deed, nieuwste eerst (vijfde tab, besluit gebruiker 3 nov 2026).
   { key: "historie", label: "Historie" },
 ] as const;

@@ -2168,6 +2168,25 @@ export async function haalDocumentStand(): Promise<DocumentStand> {
   }
 }
 
+/** De documenten die in een werkgebied gedeeld zijn (5e): iedere gebruiker leest ze. Met `metVerwijderd` ook de
+ *  grafstenen. */
+export async function lijstWerkgebiedDocumenten(werkgebiedId: string, metVerwijderd = false): Promise<EigenDocument[]> {
+  const qs = new URLSearchParams({ werkgebied_id: werkgebiedId, ...(metVerwijderd ? { met_verwijderd: "true" } : {}) });
+  return parseDocumenten(await json<unknown>(await fetch(`/api/documenten?${qs}`, { cache: "no-store" })));
+}
+
+/** Een eigen document in een werkgebied delen: daarna leest iedere gebruiker van Lex het (5e, F5). */
+export async function deelDocument(id: string, werkgebiedId: string): Promise<EigenDocument> {
+  return eenDocument(await json<unknown>(await fetch(`/api/documenten/${pathSegment(id)}/werkgebied`, {
+    method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ werkgebied_id: werkgebiedId }),
+  })));
+}
+
+/** Een gedeeld document weer privé; de gesprekken van anderen verliezen het. */
+export async function maakDocumentPrive(id: string): Promise<EigenDocument> {
+  return eenDocument(await json<unknown>(await fetch(`/api/documenten/${pathSegment(id)}/werkgebied`, { method: "DELETE" })));
+}
+
 /** *Mijn documenten*, of met `gesprekId` de bijlagen van één gesprek. */
 export async function lijstDocumenten(gesprekId?: string): Promise<EigenDocument[]> {
   const qs = gesprekId ? `?${new URLSearchParams({ gesprek_id: gesprekId })}` : "";
@@ -2181,9 +2200,10 @@ function eenDocument(x: unknown): EigenDocument {
 }
 
 /** Het bestand als kale body (geen multipart): de BFF geeft het stromend door, de api beslist (413, 415, 409). Een dubbel
- *  geeft het bestaande document met `bestond`. */
-export async function uploadDocument(bestand: File): Promise<EigenDocument> {
-  const qs = new URLSearchParams({ bestandsnaam: bestand.name || "document.pdf" });
+ *  geeft het bestaande document met `bestond`. Met `werkgebiedId` deelt de api het meteen in dat werkgebied (5e). */
+export async function uploadDocument(bestand: File, werkgebiedId?: string): Promise<EigenDocument> {
+  const qs = new URLSearchParams({ bestandsnaam: bestand.name || "document.pdf",
+    ...(werkgebiedId ? { werkgebied_id: werkgebiedId } : {}) });
   return eenDocument(await json<unknown>(await fetch(`/api/documenten?${qs}`, {
     method: "POST", headers: { "Content-Type": uploadType(bestand) }, body: bestand,
   })));

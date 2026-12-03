@@ -1,0 +1,101 @@
+// @vitest-environment happy-dom
+//
+// De tab *Documenten* van een werkgebied (ADR-019, plan fase 5, 5e): de gedeelde documenten, delen met de melding,
+// en privé maken en verwijderen alleen voor wie uploadde.
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { createElement as h } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { EigenDocument } from "@/lib/documenten";
+
+const api = vi.hoisted(() => ({
+  lijstWerkgebiedDocumenten: vi.fn(), uploadDocument: vi.fn(), maakDocumentPrive: vi.fn(), verwijderDocument: vi.fn(),
+  haalDocumentStand: vi.fn(), lijstDocumenten: vi.fn(), haalDocument: vi.fn(), koppelDocument: vi.fn(), ontkoppelDocument: vi.fn(),
+  foutTekst: (_e: unknown, standaard: string) => standaard,
+}));
+vi.mock("@/lib/api", () => api);
+vi.mock("next-auth/react", () => ({ useSession: () => ({ data: { user: { userid: "ada" } } }) }));
+
+import { DocumentenTab } from "./DocumentenTab";
+import { vergeetDocumentStand } from "@/lib/useBijlagen";
+
+const doc = (over: Partial<EigenDocument> = {}): EigenDocument => ({
+  id: "d1", eigenaar: "ada", scope: "werkgebied", werkgebied_id: "wg1", titel: "Werkinstructie", bestandsnaam: "wi.pdf",
+  grootte: 2048, paginas: 3, eenheid: "pagina", tokens_geschat: 900, status: "klaar", weigerreden: null,
+  geupload_op: "2026-12-03T10:00:00+00:00", laatst_gebruikt_op: null, verloopt_op: null, verwijderd_op: null,
+  verwijderd_door: null, beelden: null, gesprekken: [], ...over,
+});
+
+beforeEach(() => {
+  vergeetDocumentStand();
+  localStorage.clear();
+  api.haalDocumentStand.mockResolvedValue({ aan: true, formaten: ["application/pdf"], beleid: {
+    max_mb: 20, max_paginas: 300, max_per_gesprek: 10, max_per_gebruiker: 50, max_mb_per_gebruiker: 500, bewaardagen: 90 } });
+});
+afterEach(() => { cleanup(); vi.clearAllMocks(); });
+
+describe("de tab Documenten van een werkgebied", () => {
+  it("toont de gedeelde documenten; alleen bij een eigen document staan privé maken en verwijderen", async () => {
+    api.lijstWerkgebiedDocumenten.mockResolvedValue([
+      doc(), doc({ id: "d2", eigenaar: "bob", titel: "Memo van Bob" }),
+      doc({ id: "d3", titel: "Oud", status: "verwijderd", verwijderd_op: "2026-12-02T10:00:00+00:00" }),
+    ]);
+    const { container } = render(h(DocumentenTab, { werkgebiedId: "wg1" }));
+    await waitFor(() => expect(container.querySelector("[data-gedeeld-document='d1']")).toBeTruthy());
+    expect(api.lijstWerkgebiedDocumenten).toHaveBeenCalledWith("wg1", true);
+    const eigen = container.querySelector("[data-gedeeld-document='d1']")!;
+    const ander = container.querySelector("[data-gedeeld-document='d2']")!;
+    expect(eigen.textContent).toContain("gedeeld door jou");
+    expect(ander.textContent).toContain("gedeeld door bob");
+    expect(eigen.textContent).toContain("Maak privé");
+    expect(ander.textContent).not.toContain("Maak privé");
+    expect(container.querySelector("[data-documenten-verwijderd]")!.textContent).toContain("Oud");
+    expect(screen.getAllByText(/Iedere gebruiker van Lex kan dit document lezen/).length).toBeGreaterThan(0);
+  });
+
+  it("privé maken vraagt een tweede klik en laadt opnieuw", async () => {
+    api.lijstWerkgebiedDocumenten.mockResolvedValueOnce([doc()]).mockResolvedValue([]);
+    api.maakDocumentPrive.mockResolvedValue(doc({ scope: "gebruiker", werkgebied_id: null }));
+    render(h(DocumentenTab, { werkgebiedId: "wg1" }));
+    fireEvent.click(await screen.findByText("Maak privé"));
+    fireEvent.click(await screen.findByText("Weer privé?"));
+    await waitFor(() => expect(api.maakDocumentPrive).toHaveBeenCalledWith("d1"));
+    expect(await screen.findByText(/is weer privé/)).toBeTruthy();
+    expect(await screen.findByText(/Nog geen gedeelde documenten/)).toBeTruthy();
+  });
+
+  it("delen gaat met de melding en uploadt in het werkgebied", async () => {
+    api.lijstWerkgebiedDocumenten.mockResolvedValueOnce([]).mockResolvedValue([doc()]);
+    api.uploadDocument.mockResolvedValue(doc());
+    const { container } = render(h(DocumentenTab, { werkgebiedId: "wg1" }));
+    await screen.findByText(/Nog geen gedeelde documenten/);
+    const veld = container.querySelector<HTMLInputElement>("[data-bestandsveld]")!;
+    Object.defineProperty(veld, "files", { value: [new File(["%PDF"], "wi.pdf", { type: "application/pdf" })], configurable: true });
+    fireEvent.change(veld);
+    expect(container.querySelector("[data-upload-akkoord] [data-delen-melding]")).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByText("1 document delen"));
+    await waitFor(() => expect(api.uploadDocument).toHaveBeenCalledWith(expect.any(File), "wg1"));
+    expect(await screen.findByText(/Gedeeld in dit werkgebied/)).toBeTruthy();
+  });
+
+  it("een weigering bij het delen staat in een melding, met het bestand", async () => {
+    api.lijstWerkgebiedDocumenten.mockResolvedValue([]);
+    api.uploadDocument.mockRejectedValue({ status: 415, detail: "De inhoud van dit bestand is geen PDF." });
+    const { container } = render(h(DocumentenTab, { werkgebiedId: "wg1" }));
+    await screen.findByText(/Nog geen gedeelde documenten/);
+    const veld = container.querySelector<HTMLInputElement>("[data-bestandsveld]")!;
+    Object.defineProperty(veld, "files", { value: [new File(["x"], "nep.pdf", { type: "application/pdf" })], configurable: true });
+    fireEvent.change(veld);
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByText("1 document delen"));
+    expect(await screen.findByText(/nep\.pdf:/)).toBeTruthy();
+  });
+
+  it("een fout bij het laden zegt dat, met opnieuw proberen", async () => {
+    api.lijstWerkgebiedDocumenten.mockRejectedValue(new Error("weg"));
+    render(h(DocumentenTab, { werkgebiedId: "wg1" }));
+    expect((await screen.findAllByText(/konden niet worden geladen|kon niet worden geladen/)).length).toBeGreaterThan(0);
+    expect(screen.getByText("Opnieuw proberen")).toBeTruthy();
+  });
+});

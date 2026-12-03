@@ -21,7 +21,7 @@ vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api"
 import { DocumentenBeheerPanel } from "./DocumentenBeheerPanel";
 
 const doc = (over: Partial<EigenDocument> = {}): EigenDocument => ({
-  id: "d1", eigenaar: "ada", titel: "notitie", bestandsnaam: "notitie.pdf", grootte: 2 * 1024 * 1024, paginas: 3,
+  id: "d1", eigenaar: "ada", scope: "gebruiker", werkgebied_id: null, titel: "notitie", bestandsnaam: "notitie.pdf", grootte: 2 * 1024 * 1024, paginas: 3,
   eenheid: "pagina", tokens_geschat: 900, status: "klaar", weigerreden: null, geupload_op: null, laatst_gebruikt_op: null,
   verloopt_op: "2026-12-31T10:00:00Z", verwijderd_op: null, verwijderd_door: null, beelden: null, gesprekken: ["g1"], ...over,
 });

@@ -680,6 +680,10 @@ kan dit document lezen"; **F3** – een gedeeld document is citeerbaar in het we
   (`met_werkgebied=true`; de api leidt het werkgebied af uit het gesprek), met dezelfde drie tools. `dispatch` weigert een
   id buiten de bijlagen, de api een privédocument van een ander. De context noemt een gedeeld document "gedeeld in het
   werkgebied"; zonder gedeeld document is het verzoek byte-gelijk.
+- **frontend**: de tab *Documenten* bij het werkgebied (de gedeelde documenten, delen met de paperclip, *Maak privé* en
+  verwijderen alleen bij een eigen document), en in een gesprek in een werkgebied bij elke upload de keuze privé of het
+  werkgebied, met de melding "iedere gebruiker van Lex kan dit document lezen". Een gedeelde bijlage draagt het label
+  *gedeeld*.
 
 ## Waarom niet anders
 
