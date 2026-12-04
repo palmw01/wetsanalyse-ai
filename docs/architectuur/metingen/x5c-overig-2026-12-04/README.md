@@ -8,7 +8,7 @@ niet door ([`../x5d-tools-laden-2026-12-04/`](../x5d-tools-laden-2026-12-04/READ
 
 Deze meting is zonder model: de omvang van de schema's (`Agent.toolschemas`, `json.dumps`) en van echte
 toolresultaten tegen de graaf op acceptatie (via de MCP-proxy, dezelfde toollaag als Lex, `dispatch`). De meting van
-rondes en fouten met Lex op acceptatie volgt na de uitrol (zie *Open*). Tokens geschat met 2,95 tekens per token (X5a).
+rondes en fouten met Lex op acceptatie staat onder *Met Lex op acceptatie, na de uitrol*. Tokens geschat met 2,95 tekens per token (X5a).
 
 ## De PR's
 
@@ -133,20 +133,73 @@ In `centraal_breed`: met werkgebied kaal 45.826 → 46.530 (+704), met alle conn
 Bij een beurt met werkgebied komen V4/V10 en V9 er netto iets bij; het effect daar zit in minder rondes (V7, V9 en de
 foutmeldingen), niet in het voorvoegsel.
 
-## Open: de meting met Lex op acceptatie
+## Met Lex op acceptatie, na de uitrol
 
-Na de uitrol van de stapel, op verzoek: dezelfde gerichte set als V2 (E03, E09, B01–B04, voorvoegsel
-`acc-test-x5c-overig · `), één run, beurten na elkaar, plafond 1M tokens voor de hele meting, het verbruik vooraf en
-tussendoor lezen, stoppen bij een 429. Per beurt rondes, tokens (ruw en gewogen), fouten (`foutcode` op
-`tool_execution`), en of `semantic_search` en `list_regelingen` minder vervolgaanroepen geven. Ter vergelijking: de
-V2-meting (E09 233k, B01 94k, B04 81k aan de teller).
+Na bundel #2137 (`2160dab9`, uitrol van alle vier de images groen, rooktest `GET /api/health?keten=1` ok): dezelfde
+gerichte set als V2 (E03, E09, B01–B04), voorvoegsel `acc-test-x5c-overig · `, één run, beurten na elkaar, zonder
+werkgebied en zonder bron naast de wet (de bronstand van elke beurt: alle connectors uit voor het gesprek). Plafond van
+de opdracht 700k tokens. Ruw: [`ruw-run1.jsonl`](ruw-run1.jsonl) (E03, E09) en [`ruw-breed-run1.jsonl`](ruw-breed-run1.jsonl)
+(B01–B04), met de hele tekst en alle events.
+
+**De tokens** komen uit het `meting`-event van elke beurt (invoer + uitvoer + cache lezen + cache schrijven). De teller
+van het account loopt mee, maar het account is gedeeld: tijdens B02 telde hij 336k voor een beurt van 95k, en tijdens E09
+33k meer dan de beurt. De meting zelf: **682.419 tokens** (account vooraf 2.626.019, na B04 3.582.517). Geen 429.
+
+| | E03 | E09 | B01 | B02 | B03 | B04 |
+|---|---|---|---|---|---|---|
+| Vraag | waar verwijst Iw 24 naar | Iw 11 tegen Awb 4:112 | geldigheid Iw 28 | wat berust op de Iw | wat verwijst naar Iw 22bis | opbouw hoofdstuk IV |
+| Modelrondes | 6 | 7 | 4 | 4 | 4 | 4 |
+| Toolaanroepen (fout) | 5 (0) | 8 (0) | 2 (0) | 2 (0) | 2 (0) | 3 (0) |
+| Profielen | centraal | centraal | centraal → breed | centraal → breed | centraal → breed | centraal |
+| Eerste ronde (exact) | 19.399 | 19.417 | 19.403 | 19.402 | 19.394 | 19.407 |
+| Cache lezen | 123.129 | 150.370 | 67.673 | 90.412 | 85.590 | 77.834 |
+| Cache schrijven | 32.585 | 8.470 | 26.220 | 3.425 | 3.226 | 2.209 |
+| Uitvoer | 5.352 | 3.592 | 610 | 767 | 405 | 509 |
+| Tokens (meting) | 161.074 | 162.441 | 94.509 | 94.610 | 89.227 | 80.558 |
+| Oordeel van de controle | onbepaald | gegrond | onbepaald | onbepaald | onbepaald | onbepaald |
+
+**Tegen V2** (`641b129e`, [`../x5c-v2-contractregel-2026-12-04/`](../x5c-v2-contractregel-2026-12-04/README.md), dezelfde
+vragen na V2):
+
+| | V2 | Nu |
+|---|---|---|
+| Voorvoegsel `centraal` (cachepunt, exact) | 18.653 | 18.490 (−163) |
+| Voorvoegsel `centraal_breed` (B01, exact) | 24.212 | 23.196 (−1.016) |
+| E09: rondes, aanroepen, tokens | 9, 14, 233.193 | 7, 8, 162.441 |
+| B01: rondes, aanroepen, tokens | 4, 2, 93.900 | 4, 2, 94.509 |
+| B04: rondes, aanroepen, tokens | 4, 3, 81.274 | 4, 3, 80.558 |
+
+Het voorvoegsel van `centraal` daalt minder dan de statische schatting voor een beurt zonder werkgebied (−1.244 tekens,
+≈ −0,42k tokens): dezelfde bundel bracht ook de tool *omgeving* (X2b, met V5) en ADR-020 F4–F6 mee. Het verschil is
+het saldo van alles op `2160dab9`, niet van X5c alleen. Bij `centraal_breed` is het saldo −1,0k.
+
+**Per voorstel:**
+- **V6** zit in het voorvoegsel hierboven: geen beurt had een werkgebied, dus `taakagent` stond nergens in.
+- **V9**: `list_regelingen` met `naam` in vijf van de zes beurten (E03, B01–B04), elke keer 4 rijen en daarna meteen de
+  bepaling of de verbinding; geen tweede opzoeking. In V2 zocht B01 met `search_wetgeving` (`limit` 3). Het model zoekt
+  het BWB-id dus nog steeds op terwijl de vraag de regeling noemt, maar het kost nu één kleine aanroep.
+- **V7**: `semantic_search` kwam in geen beurt voor; niet te beoordelen.
+- **V4**: 0 fouten in 22 aanroepen, dus geen foutmelding met volgende stap gezien; zoals in V2 zijn ze zeldzaam.
+- **V8**: geen connector aan, dus het blok `ANTWOORDREGELS_EXTERN` stond in geen beurt. Niet gemeten met Lex; de statische
+  meting hierboven blijft de uitkomst.
+- **E09** werd korter (7 tegen 9 rondes, 8 tegen 14 aanroepen), maar één run zegt bij E09 weinig: de nulmeting zag daar
+  een factor 2–5 tussen runs.
+- **E03** kostte 6 modelrondes voor 3 rondes met tools: het duidingssjabloon werd twee keer geweigerd
+  (`antwoord_duiding:duiding.vul:genoemd_in_tekst`, een bepaling in de uitleg zonder passage) en daarna antwoordde Lex in
+  tekst (`sjabloon.gemist`). Dat ligt buiten X5c; zie *Vervolg*.
+
+**Uitkomst.** X5c doet wat de statische meting zei, zonder bijwerking: geen fout, geen extra ronde, B01 en B04 gelijk aan
+V2, het brede voorvoegsel 1k kleiner. Geen voorstel gaat terug.
+
+**Vervolg (niet in X5c).** De twee weigeringen van het duidingssjabloon bij E03 (2 van de 6 rondes) zijn het grootste
+verlies in deze set; dat hoort bij het sjabloon, niet bij de tools.
 
 ```bash
-node eval/centrale_agent_meting.mjs run 1 --commit <sha> --uit ../../docs/architectuur/metingen/x5c-overig-2026-12-04 --voorvoegsel "acc-test-x5c-overig · " E03 E09
+node eval/centrale_agent_meting.mjs run 1 --commit 2160dab9 --uit ../../docs/architectuur/metingen/x5c-overig-2026-12-04 --voorvoegsel "acc-test-x5c-overig · " E03 E09
 ```
 
 ```bash
-node eval/centrale_agent_meting.mjs run 1 --set golden_centrale_agent_breed.jsonl --commit <sha> --uit ../../docs/architectuur/metingen/x5c-overig-2026-12-04 --voorvoegsel "acc-test-x5c-overig · " B01 B02 B03 B04
+node eval/centrale_agent_meting.mjs run 1 --set golden_centrale_agent_breed.jsonl --commit 2160dab9 --uit ../../docs/architectuur/metingen/x5c-overig-2026-12-04 --voorvoegsel "acc-test-x5c-overig · " B01 B02 B03 B04
 ```
 
 ## Herhalen

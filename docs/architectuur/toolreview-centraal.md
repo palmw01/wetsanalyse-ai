@@ -383,8 +383,9 @@ V1 (X5d) eerst, want de uitkomst bepaalt hoeveel V2, V6 en V8 nog opleveren. V4 
 wacht op de meting van de resultaten (X5b), V5 op X2b.
 
 **Stand (4 dec 2026):** V1 ging niet door, V2 is gebouwd, V3 ging niet door na de meting, V4 en V6–V10 zijn gebouwd
-(stapel #2115 → #2122 → #2124 → #2128). Open: de meting met Lex op acceptatie na de uitrol, V5 (met X2b) en V11
-(alleen als X5b het vraagt).
+(stapel #2115 → #2122 → #2124 → #2128) en na de uitrol met Lex gemeten (E03, E09, B01–B04: 0 fouten, B01 en B04 gelijk
+aan V2, het brede voorvoegsel −1,0k; `metingen/x5c-overig-2026-12-04/`). V5 ging mee met X2b. Open: V11 (alleen als X5b
+het vraagt).
 
 ## 6. Wat niet
 
