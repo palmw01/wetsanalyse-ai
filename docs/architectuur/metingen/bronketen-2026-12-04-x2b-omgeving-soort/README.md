@@ -39,8 +39,8 @@ omgezette set.
    `verwijst_naar_deze` op pagina 6 (BK-05, BK-10, BK-13) en bij art. 9 op pagina 2: de inkomende verwijzingen staan op
    IRI-volgorde, en een model bladert zelden zo ver. `omgeving` splitst ze in de graaf op de soort van de regeling
    (`queries.verwezen_door_per_rang`): de beleidsregels staan apart, met hun rang, en in het overzicht van één aanroep
-   alle acht op de eerste plaats. Dat was het tekort uit de nulmeting met Lex (*inkomende verwijzing 0 van 2*, *het
-   anker kost rondes*).
+   alle acht op de eerste plaats. Dat raakt de tekorten uit de nulmeting met Lex: het anker kostte rondes, en een
+   inkomende verwijzing volgde Lex nooit (0 van 2); die staat nu als soort (`verwezen_door`) in hetzelfde overzicht.
 2. **Minder aanroepen per pad** (3,0 → 2,4, en 2,0 met alleen het overzicht): één aanroep levert de soorten die er
    anders vier of vijf kosten.
 3. **Een specifieke uitspraak vraagt de connector met filters.** De set zoekt "een vroege uitspraak van de Hoge Raad":

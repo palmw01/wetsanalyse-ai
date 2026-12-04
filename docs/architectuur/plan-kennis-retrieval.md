@@ -548,7 +548,7 @@ een zijpad naar de grondslag van het BBBB). Samen 1,63M met cache. Conclusie: é
 regeling bij naam noemt en Lex anders eerst zoekt; de dure beurten zitten in de rondes ná het anker (X2b). Voorstel: de
 stap blijft, de proefvlag gaat op acceptatie aan.
 
-*Stand X2b (4 dec 2026):* gebouwd in `tools/graph-qa/agent/tools/omgeving.py`, PR [X2B_PR]. Eén tool `omgeving`
+*Stand X2b (4 dec 2026):* gebouwd in `tools/graph-qa/agent/tools/omgeving.py`, PR #2131. Eén tool `omgeving`
 (`bwb_id`, `artikel` of `nummer`, `lid`, `soorten`, `peildatum`, `per_soort`; met één soort `limit`/`offset`) met
 elf soorten verbinding: `plaats`, `verwijst_naar`, `verwezen_door`, `beleidsregels`, `grondslag`, `wijzigingen`,
 `kamerstukken` uit de graaf, `uitspraken` en `standpunten` via de zoektool van hun connector, en `kennisbank` en
