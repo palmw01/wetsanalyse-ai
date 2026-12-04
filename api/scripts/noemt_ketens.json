@@ -1,0 +1,43 @@
+{
+  "toelichting": "De fictieve stukken van de ketenset (docs/lex-bench/bronketen/set.json, BK-13 t/m BK-16), gemaakt naar de beschrijving in het veld 'fictief' van die set, voor de meting van X1b/X1c (scripts/meet_noemt_ketens.py). Zelfgemaakt; de wetten en artikelen bestaan, de inhoud is verzonnen. De graaf is die van de X1a-set (wetsverwijzingen_set.json) met de status van de genoemde artikelen erbij, zoals acceptatie ze op 4 dec 2026 droeg (art. 27a en 42b Iw vervallen).",
+  "documenten": {
+    "fictief:KB-UITSTEL": {
+      "scope": "kennisbank",
+      "titel": "Werkinstructie uitstel van betaling (fictief)",
+      "paginas": [
+        "Werkinstructie uitstel van betaling\n\nDeze werkinstructie beschrijft hoe het team een verzoek om uitstel van betaling behandelt. Het verzoek komt binnen via het formulier en wordt binnen twee weken in behandeling genomen.",
+        "Grondslag\n\nUitstel van betaling verleent de ontvanger op grond van artikel 25, eerste lid, van de Invorderingswet 1990. De uitwerking staat in de Leidraad Invordering 2008, artikel 25. Het team volgt die uitwerking en legt de afweging vast in het dossier.",
+        "Werkwijze\n\nDe behandelaar beoordeelt de betalingscapaciteit, vraagt zo nodig stukken op en legt het besluit binnen zes weken vast. Bij twijfel overlegt de behandelaar met de vakspecialist."
+      ]
+    },
+    "fictief:KB-BOETE": {
+      "scope": "kennisbank",
+      "titel": "Handleiding boeten (fictief)",
+      "tekst": "# Handleiding boeten\n\nDeze handleiding helpt het team bij het opleggen van een verzuimboete.\n\nDe boete wordt opgelegd op grond van art. 67f AWR, met de hoogte uit het BBBB.\n\nDe behandelaar stelt eerst vast of er sprake is van verzuim en legt dat vast.\n\nBij een bezwaar beoordeelt een andere behandelaar het besluit opnieuw.\n"
+    },
+    "fictief:DOC-NOTITIE-27A": {
+      "scope": "eigen",
+      "titel": "Notitie hoofdelijke aansprakelijkheid (fictief)",
+      "paginas": [
+        "Notitie\n\nDe aansprakelijkstelling in dit dossier steunt op artikel 27a van de Invorderingswet 1990. Het team neemt die bepaling als grondslag voor het besluit en vraagt de belastingschuldige om een reactie binnen vier weken."
+      ]
+    },
+    "fictief:DOC-HANDLEIDING-42B": {
+      "scope": "eigen",
+      "titel": "Oude handleiding aansprakelijkheid (fictief)",
+      "paginas": [
+        "Handleiding aansprakelijkheid\n\nDeze handleiding geeft een overzicht van de bepalingen over aansprakelijkheid waarmee het team werkt.",
+        "Overzicht\n\nBepaling | Onderwerp\nart. 42b Iw 1990 | aansprakelijkheid bij fusie en splitsing\nart. 36 Iw 1990 | aansprakelijkheid van bestuurders\n\nGebruik het overzicht alleen samen met de actuele wettekst."
+      ]
+    }
+  },
+  "knopen": {
+    "urn:bwb:BWBR0004770:artikel:25": "goed",
+    "urn:bwb:BWBR0004770:artikel:25:lid:1": "",
+    "urn:bwb:BWBR0004770:artikel:27a": "vervallen",
+    "urn:bwb:BWBR0004770:artikel:42b": "vervallen",
+    "urn:bwb:BWBR0004770:artikel:36": "goed",
+    "urn:bwb:BWBR0002320:artikel:67f": "goed",
+    "urn:bwb:BWBR0024096:artikel:25": "goed"
+  }
+}

@@ -92,6 +92,8 @@ REDEN_ZIN: dict[str, str] = {
     "niet_in_graaf": "staat niet in de kennisgraaf",
     "toestand_onvolledig": "de tekst is niet volledig te lezen",
     "id_niet_uit_gesprek": "niet gezocht: het id kwam niet uit het gesprek",
+    # Een signaal, geen fout (plan kennis-retrieval X1c): het resultaat staat, en het denkproces zegt erbij wat opvalt.
+    "noemt_vervallen": "een passage noemt een bepaling die vervallen of vernummerd is",
 }
 
 

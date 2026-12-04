@@ -22,7 +22,9 @@ def test_de_set_is_bruikbaar():
         doc = s["documenten"][label["doc"]]
         if doc.get("paginas"):
             assert meting.spans(doc["paginas"][label["pagina"] - 1], label), label
-    assert {lab["status"] for lab in s["labels"]} == set(meting.dv.STATUSSEN), "elke status heeft labels"
+    # `niet_in_regeling` (X1c) kwam na de meting van X1a; de tests van X1c en de ketenmeting dragen die status.
+    assert {lab["status"] for lab in s["labels"]} == set(meting.dv.STATUSSEN) - {meting.dv.NIET_IN_REGELING}, \
+        "elke status van X1a heeft labels"
 
 
 def test_vormfouten_noemen_wat_niet_klopt():

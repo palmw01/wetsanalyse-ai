@@ -193,7 +193,9 @@ def test_status_van_elke_soort():
     assert st(soort=ARTIKEL, bwb_id=IW, artikel="25", lid="3") == ("in_graaf", f"urn:bwb:{IW}:artikel:25:lid:3", "goed")
     # Een lid dat de graaf niet kent, wijst naar zijn artikel.
     assert st(soort=ARTIKEL, bwb_id=IW, artikel="25", lid="9") == ("in_graaf", f"urn:bwb:{IW}:artikel:25", "goed")
-    assert st(soort=ARTIKEL, bwb_id=IW, artikel="99") == ("onbekend", "", "")
+    # De regeling staat in de graaf, het artikel niet: vernummerd of geschrapt (X1c). Afgeleid blijft het onbekend.
+    assert st(soort=ARTIKEL, bwb_id=IW, artikel="99") == ("niet_in_regeling", "", "")
+    assert st(soort=ARTIKEL, bwb_id=IW, artikel="99", afgeleid=True) == ("onbekend", "", "")
     assert st(soort=ARTIKEL, bwb_id=AWR, artikel="23") == ("vervallen", f"urn:bwb:{AWR}:artikel:23", "vervallen")
     assert st(soort=ARTIKEL, bwb_id="BWBR0001840", artikel="1") == (
         "buiten_graaf", "urn:bwb:BWBR0001840:artikel:1", "")

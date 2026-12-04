@@ -16,6 +16,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Qu
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from . import document_verwijzingen as verwijzingen
 from . import documenten_store as store
 from .agent_toegang import AGENT_CLIENT
 from .auth import require_admin, require_client
@@ -126,6 +127,20 @@ async def zoek(q: str = Query(min_length=1, max_length=500),
     """Fulltext in de eigen documenten (D3), in de genoemde (`document`, herhaalbaar), of met `kennisbank` in de geldende
     stukken van de kennisbank (5f)."""
     return await store.zoek(userid, q, document, limiet, kennisbank=kennisbank)
+
+
+@router.get("/noemt", dependencies=AAN)
+async def noemt(bepaling: str = Query(min_length=12, max_length=300, pattern=verwijzingen.BEPALING.pattern),
+                document: list[str] | None = Query(default=None, max_length=store.MAX_ZOEKTREFFERS),
+                limiet: int = Query(default=10, ge=1, le=verwijzingen.MAX_PASSAGES),
+                kennisbank: bool = False,
+                userid: str = Depends(actieve_userid)) -> dict[str, Any]:
+    """De passages die een bepaling noemen (plan kennis-retrieval X1b, *noemt* andersom): in de genoemde documenten
+    (`document`, herhaalbaar), in de eigen, of met `kennisbank` in de geldende stukken van de kennisbank. `bepaling` is
+    een bronnode (`urn:bwb:BWBR…:artikel:25`); een deel eronder telt mee."""
+    if not verwijzingen.BEPALING.fullmatch(bepaling):
+        raise HTTPException(422, {"melding": "Geef een bepaling als urn:bwb:BWBR…(:artikel:…)."})
+    return await store.passages_die_noemen(userid, bepaling, document, limiet, kennisbank=kennisbank)
 
 
 class OpschoningKlaar(BaseModel):

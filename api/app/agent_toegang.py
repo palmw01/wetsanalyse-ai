@@ -25,6 +25,8 @@ TOEGESTAAN: frozenset[tuple[str, str]] = frozenset({
     # met de X-User-Id van de beurt; uploaden, koppelen en verwijderen doet alleen de gebruiker.
     ("GET", "/v1/documenten"),
     ("GET", "/v1/documenten/zoek"),
+    # De passages die een bepaling noemen (plan kennis-retrieval X1b), in hetzelfde bereik als zoeken; hoogstens 20.
+    ("GET", "/v1/documenten/noemt"),
     ("GET", "/v1/documenten/{}/paginas"),
     ("GET", "/v1/documenten/{}/paginas/{}/beeld"),
     # De kennisbank (plan fase 5, 5f): de geldende stukken; lezen en zoeken langs de routes hierboven.

@@ -1127,6 +1127,9 @@ documenten = Table(
     # met een lagere versie herkent de bewaartaak opnieuw (`document_verwijzingen.herken_open`); 0 = nog niet herkend, ook
     # als de graaf bij het verwerken niet te bereiken was.
     Column("verwijzingen_versie", Integer, nullable=False, default=0, server_default="0"),
+    # De stand van de graaf waartegen de verwijzingen getoetst zijn (`document_verwijzingen.Graafstand.versie`, X1c): een
+    # hash over de regelingen en hun toestand. Wijkt hij af na een import, dan toetst de bewaartaak het document opnieuw.
+    Column("verwijzingen_graaf", String(32), nullable=False, default="", server_default=""),
     # Of er een virusscan was (`overgeslagen` tot fase 4, K6: ClamAV vóór productie).
     Column("virusscan", String(16), nullable=False, default=""),
     Column("geupload_op", _DT, nullable=False),
@@ -1212,8 +1215,9 @@ document_chunks = Table(
 # Code herkent ze bij het verwerken, zonder model (`document_verwijzingen`). `start`/`eind` zijn offsets in de paginatekst
 # (codepoints, zoals de chunk), `chunk_start` is de chunk waarin de verwijzing begint. `bron_iri` is de bronnode
 # (`bronmodel.vindplaats`: het lid, het artikel of de regeling), leeg als de regeling onbekend is. `status`: `in_graaf`,
-# `buiten_graaf` (BWB-id bekend, niet in de graaf), `vervallen`, `onbekend` of `afgeleid` (de titel of de kop noemt de
-# regeling, de verwijzing niet). `graafstatus` is wat de graaf over het artikel zegt (`goed`, `vervallen`, `nogniet`).
+# `buiten_graaf` (BWB-id bekend, niet in de graaf), `vervallen`, `niet_in_regeling` (de regeling staat in de graaf, het
+# artikel niet: vernummerd of geschrapt, X1c), `onbekend` of `afgeleid` (de titel of de kop noemt de regeling, de
+# verwijzing niet). `graafstatus` is wat de graaf over het artikel zegt (`goed`, `vervallen`, `nogniet`).
 document_verwijzingen = Table(
     "document_verwijzingen",
     metadata,

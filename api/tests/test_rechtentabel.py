@@ -334,6 +334,7 @@ TABEL: dict[str, tuple[str, ...]] = {
     "GET /v1/admin/documenten/audit": ('require_admin',),
     "GET /v1/admin/documenten/instellingen": ('require_admin',),
     "GET /v1/documenten": ('require_client', 'actieve_userid'),
+    "GET /v1/documenten/noemt": ('require_client', 'actieve_userid'),
     "GET /v1/documenten/stand": ('require_client', 'actieve_userid'),
     "GET /v1/documenten/zoek": ('require_client', 'actieve_userid'),
     "GET /v1/documenten/{document_id}": ('require_client', 'actieve_userid'),

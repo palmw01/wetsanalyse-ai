@@ -344,6 +344,15 @@ def zoekt_binnen(tool: str, invoer: dict[str, Any]) -> bool:
 
 
 def uitkomstregel(tool: str, invoer: dict[str, Any], eind: dict[str, Any], data: dict[str, Any] | None = None) -> str:
+    """Wat de bron opleverde (`_uitkomst`), met de signalen van het resultaat erachter in woorden (`signalen`, X1c: "16
+    gevonden; een passage noemt een bepaling die vervallen of vernummerd is")."""
+    regel = _uitkomst(tool, invoer, eind, data)
+    signalen = (data or {}).get("signalen") if eind.get("status") in ("ok", "partial") else None
+    zinnen = [REDEN_ZIN[s] for s in signalen or [] if isinstance(s, str) and s in REDEN_ZIN]
+    return "; ".join([regel, *zinnen])
+
+
+def _uitkomst(tool: str, invoer: dict[str, Any], eind: dict[str, Any], data: dict[str, Any] | None = None) -> str:
     """Wat de bron opleverde, voor de jurist. **Nooit leeg**: elke aanroep die draaide, heeft een uitkomst in het
     denkproces, zodat wie meeleest per stap ziet wat er gelezen en gevonden is (E2E Rekeningafspraken 16 nov 2026, D-2 en
     D-3: van 22 leesacties hadden er 17 een regel, en een gelezen stuk zonder iets bijzonders zweeg).

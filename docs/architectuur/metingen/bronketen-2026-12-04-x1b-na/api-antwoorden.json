@@ -1,0 +1,686 @@
+{
+ "schema": "noemt-api-antwoorden-1",
+ "set": "bench-bronketen-v1",
+ "ids": {
+  "0325e8e5-e814-446f-acd2-195a250cf5d2": "fictief:KB-UITSTEL",
+  "4eda6666-3bb2-49df-b0e1-7fbc89e70bf5": "fictief:KB-BOETE",
+  "217af6c3-f74b-4266-ac71-82c98bf08db1": "fictief:DOC-NOTITIE-27A",
+  "1907a99c-fd02-42a1-afd0-043db00ca3c8": "fictief:DOC-HANDLEIDING-42B"
+ },
+ "bijlagen": [
+  {
+   "id": "1907a99c-fd02-42a1-afd0-043db00ca3c8",
+   "scope": "gebruiker",
+   "eigenaar": "meting-noemt",
+   "titel": "Oude handleiding aansprakelijkheid (fictief)",
+   "bestandsnaam": "DOC-HANDLEIDING-42B.txt",
+   "mimetype": "text/plain",
+   "grootte": 338,
+   "sha256": "ff6dec836a91833219b8becefd69a28ea290cb0d33e2f83b0460e72402e4eea8",
+   "paginas": 2,
+   "tokens_geschat": 84,
+   "status": "klaar",
+   "weigerreden": null,
+   "extractor_versie": "pypdfium2-2",
+   "virusscan": null,
+   "geupload_op": "2026-12-04T10:20:46.427945+00:00",
+   "bijgewerkt_op": "2026-12-04T10:20:46.434903+00:00",
+   "laatst_gebruikt_op": "2026-12-04T10:20:46.427945+00:00",
+   "verloopt_op": "2027-03-04T10:20:46.427945+00:00",
+   "verwijderd_op": null,
+   "verwijderd_door": null,
+   "beelden": null,
+   "eenheid": "pagina",
+   "werkgebied_id": null,
+   "gesprekken": [],
+   "in_gebruik": 0
+  },
+  {
+   "id": "217af6c3-f74b-4266-ac71-82c98bf08db1",
+   "scope": "gebruiker",
+   "eigenaar": "meting-noemt",
+   "titel": "Notitie hoofdelijke aansprakelijkheid (fictief)",
+   "bestandsnaam": "DOC-NOTITIE-27A.txt",
+   "mimetype": "text/plain",
+   "grootte": 224,
+   "sha256": "a776e37ae3de85fdbfb47785085f8639ab7f84ecbec887137123a3199e2bfc73",
+   "paginas": 1,
+   "tokens_geschat": 56,
+   "status": "klaar",
+   "weigerreden": null,
+   "extractor_versie": "pypdfium2-2",
+   "virusscan": null,
+   "geupload_op": "2026-12-04T10:20:46.411066+00:00",
+   "bijgewerkt_op": "2026-12-04T10:20:46.420301+00:00",
+   "laatst_gebruikt_op": "2026-12-04T10:20:46.411066+00:00",
+   "verloopt_op": "2027-03-04T10:20:46.411066+00:00",
+   "verwijderd_op": null,
+   "verwijderd_door": null,
+   "beelden": null,
+   "eenheid": "pagina",
+   "werkgebied_id": null,
+   "gesprekken": [],
+   "in_gebruik": 0
+  }
+ ],
+ "kennisbank": [
+  {
+   "id": "4eda6666-3bb2-49df-b0e1-7fbc89e70bf5",
+   "scope": "platform",
+   "eigenaar": "@kennisbank",
+   "titel": "Handleiding boeten (fictief)",
+   "bestandsnaam": "KB-BOETE.md",
+   "mimetype": "text/markdown",
+   "grootte": 324,
+   "sha256": "2940c7fc1c5ed5ee4185a9ad2fa305acd62ba5825cd3eb6fcb047aac8fcc5692",
+   "paginas": 5,
+   "tokens_geschat": 79,
+   "status": "klaar",
+   "weigerreden": null,
+   "extractor_versie": "blokken-2",
+   "virusscan": "overgeslagen",
+   "geupload_op": "2026-12-04T10:20:46.207300+00:00",
+   "bijgewerkt_op": "2026-12-04T10:20:46.254289+00:00",
+   "laatst_gebruikt_op": "2026-12-04T10:20:46.207300+00:00",
+   "verloopt_op": null,
+   "verwijderd_op": null,
+   "verwijderd_door": null,
+   "beelden": null,
+   "eenheid": "blok",
+   "werkgebied_id": null,
+   "kennisbank": {
+    "versie": "1",
+    "datum": null,
+    "geldig_tot": null,
+    "soort": null,
+    "vervangt": null,
+    "geupload_door": "meting-beheerder",
+    "ingetrokken_op": null,
+    "ingetrokken_door": null,
+    "intrekreden": null,
+    "vervangen_door": null,
+    "verwijzingen": {
+     "aantal": 1,
+     "kloppen_niet": 0,
+     "getoetst": true
+    }
+   }
+  },
+  {
+   "id": "0325e8e5-e814-446f-acd2-195a250cf5d2",
+   "scope": "platform",
+   "eigenaar": "@kennisbank",
+   "titel": "Werkinstructie uitstel van betaling (fictief)",
+   "bestandsnaam": "KB-UITSTEL.txt",
+   "mimetype": "text/plain",
+   "grootte": 667,
+   "sha256": "e313f16032b4126600bf7fd49626eb02978cd08ed9eb329f20bbdac7c192b976",
+   "paginas": 3,
+   "tokens_geschat": 166,
+   "status": "klaar",
+   "weigerreden": null,
+   "extractor_versie": "pypdfium2-2",
+   "virusscan": null,
+   "geupload_op": "2026-12-04T10:20:46.186080+00:00",
+   "bijgewerkt_op": "2026-12-04T10:20:46.197610+00:00",
+   "laatst_gebruikt_op": "2026-12-04T10:20:46.186080+00:00",
+   "verloopt_op": null,
+   "verwijderd_op": null,
+   "verwijderd_door": null,
+   "beelden": null,
+   "eenheid": "pagina",
+   "werkgebied_id": null,
+   "kennisbank": {
+    "versie": "1",
+    "datum": null,
+    "geldig_tot": null,
+    "soort": null,
+    "vervangt": null,
+    "geupload_door": "meting-beheerder",
+    "ingetrokken_op": null,
+    "ingetrokken_door": null,
+    "intrekreden": null,
+    "vervangen_door": null,
+    "verwijzingen": {
+     "aantal": 2,
+     "kloppen_niet": 0,
+     "getoetst": true
+    }
+   }
+  }
+ ],
+ "antwoorden": [
+  {
+   "casus": "BK-13",
+   "soort": "woorden",
+   "args": {
+    "vraag": "artikel 25 Invorderingswet 1990 uitstel van betaling",
+    "scope": "kennisbank"
+   },
+   "antwoord": {
+    "vraag": "artikel 25 Invorderingswet 1990 uitstel van betaling",
+    "treffers": [
+     {
+      "document_id": "0325e8e5-e814-446f-acd2-195a250cf5d2",
+      "titel": "Werkinstructie uitstel van betaling (fictief)",
+      "pagina": 2,
+      "eenheid": "pagina",
+      "start": 0,
+      "eind": 255,
+      "kop": null,
+      "tekst": "Grondslag\n\nUitstel van betaling verleent de ontvanger op grond van artikel 25, eerste lid, van de Invorderingswet 1990. De uitwerking staat in de Leidraad Invordering 2008, artikel 25. Het team volgt die uitwerking en legt de afweging vast in het dossier.",
+      "score": 8.4,
+      "alle_termen": true,
+      "vindplaats": "doc:0325e8e5-e814-446f-acd2-195a250cf5d2:p2",
+      "kennisbank": {
+       "versie": "1",
+       "datum": null,
+       "geldig_tot": null
+      },
+      "noemt": [
+       {
+        "label": "artikel 25, lid 1 Invorderingswet 1990",
+        "status": "in_graaf",
+        "bepaling": "urn:bwb:BWBR0004770:artikel:25:lid:1"
+       },
+       {
+        "label": "Leidraad Invordering 2008",
+        "status": "in_graaf",
+        "bepaling": "urn:bwb:BWBR0024096"
+       }
+      ]
+     },
+     {
+      "document_id": "0325e8e5-e814-446f-acd2-195a250cf5d2",
+      "titel": "Werkinstructie uitstel van betaling (fictief)",
+      "pagina": 1,
+      "eenheid": "pagina",
+      "start": 0,
+      "eind": 220,
+      "kop": null,
+      "tekst": "Werkinstructie uitstel van betaling\n\nDeze werkinstructie beschrijft hoe het team een verzoek om uitstel van betaling behandelt. Het verzoek komt binnen via het formulier en wordt binnen twee weken in behandeling genomen.",
+      "score": 4.4,
+      "alle_termen": false,
+      "vindplaats": "doc:0325e8e5-e814-446f-acd2-195a250cf5d2:p1",
+      "kennisbank": {
+       "versie": "1",
+       "datum": null,
+       "geldig_tot": null
+      }
+     },
+     {
+      "document_id": "0325e8e5-e814-446f-acd2-195a250cf5d2",
+      "titel": "Werkinstructie uitstel van betaling (fictief)",
+      "pagina": 3,
+      "eenheid": "pagina",
+      "start": 0,
+      "eind": 188,
+      "kop": null,
+      "tekst": "Werkwijze\n\nDe behandelaar beoordeelt de betalingscapaciteit, vraagt zo nodig stukken op en legt het besluit binnen zes weken vast. Bij twijfel overlegt de behandelaar met de vakspecialist.",
+      "score": 1.4,
+      "alle_termen": false,
+      "vindplaats": "doc:0325e8e5-e814-446f-acd2-195a250cf5d2:p3",
+      "kennisbank": {
+       "versie": "1",
+       "datum": null,
+       "geldig_tot": null
+      }
+     }
+    ]
+   }
+  },
+  {
+   "casus": "BK-13",
+   "soort": "bepaling",
+   "args": {
+    "bepaling": "urn:bwb:BWBR0004770:artikel:25",
+    "scope": "kennisbank"
+   },
+   "antwoord": {
+    "bepaling": "urn:bwb:BWBR0004770:artikel:25",
+    "treffers": [
+     {
+      "document_id": "0325e8e5-e814-446f-acd2-195a250cf5d2",
+      "titel": "Werkinstructie uitstel van betaling (fictief)",
+      "pagina": 2,
+      "eenheid": "pagina",
+      "start": 0,
+      "eind": 255,
+      "kop": null,
+      "tekst": "Grondslag\n\nUitstel van betaling verleent de ontvanger op grond van artikel 25, eerste lid, van de Invorderingswet 1990. De uitwerking staat in de Leidraad Invordering 2008, artikel 25. Het team volgt die uitwerking en legt de afweging vast in het dossier.",
+      "vindplaats": "doc:0325e8e5-e814-446f-acd2-195a250cf5d2:p2",
+      "kennisbank": {
+       "versie": "1",
+       "datum": null,
+       "geldig_tot": null
+      },
+      "noemt": [
+       {
+        "label": "artikel 25, lid 1 Invorderingswet 1990",
+        "status": "in_graaf",
+        "bepaling": "urn:bwb:BWBR0004770:artikel:25:lid:1"
+       },
+       {
+        "label": "Leidraad Invordering 2008",
+        "status": "in_graaf",
+        "bepaling": "urn:bwb:BWBR0024096"
+       }
+      ]
+     }
+    ],
+    "volledig": true,
+    "aantal": 1
+   }
+  },
+  {
+   "casus": "BK-14",
+   "soort": "woorden",
+   "args": {
+    "vraag": "67f AWR boete",
+    "scope": "kennisbank"
+   },
+   "antwoord": {
+    "vraag": "67f AWR boete",
+    "treffers": [
+     {
+      "document_id": "4eda6666-3bb2-49df-b0e1-7fbc89e70bf5",
+      "titel": "Handleiding boeten (fictief)",
+      "pagina": 3,
+      "eenheid": "blok",
+      "start": 0,
+      "eind": 78,
+      "kop": "Handleiding boeten",
+      "tekst": "De boete wordt opgelegd op grond van art. 67f AWR, met de hoogte uit het BBBB.",
+      "score": 3.5999999999999996,
+      "alle_termen": true,
+      "vindplaats": "doc:4eda6666-3bb2-49df-b0e1-7fbc89e70bf5:b3",
+      "kennisbank": {
+       "versie": "1",
+       "datum": null,
+       "geldig_tot": null
+      },
+      "noemt": [
+       {
+        "label": "artikel 67f AWR",
+        "status": "in_graaf",
+        "bepaling": "urn:bwb:BWBR0002320:artikel:67f"
+       }
+      ]
+     },
+     {
+      "document_id": "4eda6666-3bb2-49df-b0e1-7fbc89e70bf5",
+      "titel": "Handleiding boeten (fictief)",
+      "pagina": 2,
+      "eenheid": "blok",
+      "start": 0,
+      "eind": 70,
+      "kop": "Handleiding boeten",
+      "tekst": "Deze handleiding helpt het team bij het opleggen van een verzuimboete.",
+      "score": 1.5999999999999999,
+      "alle_termen": false,
+      "vindplaats": "doc:4eda6666-3bb2-49df-b0e1-7fbc89e70bf5:b2",
+      "kennisbank": {
+       "versie": "1",
+       "datum": null,
+       "geldig_tot": null
+      }
+     },
+     {
+      "document_id": "4eda6666-3bb2-49df-b0e1-7fbc89e70bf5",
+      "titel": "Handleiding boeten (fictief)",
+      "pagina": 1,
+      "eenheid": "blok",
+      "start": 0,
+      "eind": 18,
+      "kop": null,
+      "tekst": "Handleiding boeten",
+      "score": 1.2,
+      "alle_termen": false,
+      "vindplaats": "doc:4eda6666-3bb2-49df-b0e1-7fbc89e70bf5:b1",
+      "kennisbank": {
+       "versie": "1",
+       "datum": null,
+       "geldig_tot": null
+      }
+     },
+     {
+      "document_id": "4eda6666-3bb2-49df-b0e1-7fbc89e70bf5",
+      "titel": "Handleiding boeten (fictief)",
+      "pagina": 4,
+      "eenheid": "blok",
+      "start": 0,
+      "eind": 77,
+      "kop": "Handleiding boeten",
+      "tekst": "De behandelaar stelt eerst vast of er sprake is van verzuim en legt dat vast.",
+      "score": 0.6000000000000001,
+      "alle_termen": false,
+      "vindplaats": "doc:4eda6666-3bb2-49df-b0e1-7fbc89e70bf5:b4",
+      "kennisbank": {
+       "versie": "1",
+       "datum": null,
+       "geldig_tot": null
+      }
+     },
+     {
+      "document_id": "4eda6666-3bb2-49df-b0e1-7fbc89e70bf5",
+      "titel": "Handleiding boeten (fictief)",
+      "pagina": 5,
+      "eenheid": "blok",
+      "start": 0,
+      "eind": 70,
+      "kop": "Handleiding boeten",
+      "tekst": "Bij een bezwaar beoordeelt een andere behandelaar het besluit opnieuw.",
+      "score": 0.6000000000000001,
+      "alle_termen": false,
+      "vindplaats": "doc:4eda6666-3bb2-49df-b0e1-7fbc89e70bf5:b5",
+      "kennisbank": {
+       "versie": "1",
+       "datum": null,
+       "geldig_tot": null
+      }
+     }
+    ]
+   }
+  },
+  {
+   "casus": "BK-14",
+   "soort": "bepaling",
+   "args": {
+    "bepaling": "urn:bwb:BWBR0002320:artikel:67f",
+    "scope": "kennisbank"
+   },
+   "antwoord": {
+    "bepaling": "urn:bwb:BWBR0002320:artikel:67f",
+    "treffers": [
+     {
+      "document_id": "4eda6666-3bb2-49df-b0e1-7fbc89e70bf5",
+      "titel": "Handleiding boeten (fictief)",
+      "pagina": 3,
+      "eenheid": "blok",
+      "start": 0,
+      "eind": 78,
+      "kop": "Handleiding boeten",
+      "tekst": "De boete wordt opgelegd op grond van art. 67f AWR, met de hoogte uit het BBBB.",
+      "vindplaats": "doc:4eda6666-3bb2-49df-b0e1-7fbc89e70bf5:b3",
+      "kennisbank": {
+       "versie": "1",
+       "datum": null,
+       "geldig_tot": null
+      },
+      "noemt": [
+       {
+        "label": "artikel 67f AWR",
+        "status": "in_graaf",
+        "bepaling": "urn:bwb:BWBR0002320:artikel:67f"
+       }
+      ]
+     }
+    ],
+    "volledig": true,
+    "aantal": 1
+   }
+  },
+  {
+   "casus": "BK-15",
+   "soort": "woorden",
+   "args": {
+    "vraag": "artikel 27a Invorderingswet 1990"
+   },
+   "antwoord": {
+    "vraag": "artikel 27a Invorderingswet 1990",
+    "treffers": [
+     {
+      "document_id": "217af6c3-f74b-4266-ac71-82c98bf08db1",
+      "titel": "Notitie hoofdelijke aansprakelijkheid (fictief)",
+      "pagina": 1,
+      "eenheid": "pagina",
+      "start": 0,
+      "eind": 224,
+      "kop": null,
+      "tekst": "Notitie\n\nDe aansprakelijkstelling in dit dossier steunt op artikel 27a van de Invorderingswet 1990. Het team neemt die bepaling als grondslag voor het besluit en vraagt de belastingschuldige om een reactie binnen vier weken.",
+      "score": 4.0,
+      "alle_termen": true,
+      "vindplaats": "doc:217af6c3-f74b-4266-ac71-82c98bf08db1:p1",
+      "noemt": [
+       {
+        "label": "artikel 27a Invorderingswet 1990",
+        "status": "vervallen",
+        "bepaling": "urn:bwb:BWBR0004770:artikel:27a",
+        "klopt_niet": true
+       }
+      ]
+     },
+     {
+      "document_id": "1907a99c-fd02-42a1-afd0-043db00ca3c8",
+      "titel": "Oude handleiding aansprakelijkheid (fictief)",
+      "pagina": 2,
+      "eenheid": "pagina",
+      "start": 0,
+      "eind": 204,
+      "kop": null,
+      "tekst": "Overzicht\n\nBepaling | Onderwerp\nart. 42b Iw 1990 | aansprakelijkheid bij fusie en splitsing\nart. 36 Iw 1990 | aansprakelijkheid van bestuurders\n\nGebruik het overzicht alleen samen met de actuele wettekst.",
+      "score": 2.0,
+      "alle_termen": false,
+      "vindplaats": "doc:1907a99c-fd02-42a1-afd0-043db00ca3c8:p2",
+      "noemt": [
+       {
+        "label": "artikel 42b Iw 1990",
+        "status": "vervallen",
+        "bepaling": "urn:bwb:BWBR0004770:artikel:42b",
+        "klopt_niet": true
+       },
+       {
+        "label": "artikel 36 Iw 1990",
+        "status": "in_graaf",
+        "bepaling": "urn:bwb:BWBR0004770:artikel:36"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "casus": "BK-15",
+   "soort": "bepaling",
+   "args": {
+    "bepaling": "urn:bwb:BWBR0004770:artikel:27a"
+   },
+   "antwoord": {
+    "bepaling": "urn:bwb:BWBR0004770:artikel:27a",
+    "treffers": [
+     {
+      "document_id": "217af6c3-f74b-4266-ac71-82c98bf08db1",
+      "titel": "Notitie hoofdelijke aansprakelijkheid (fictief)",
+      "pagina": 1,
+      "eenheid": "pagina",
+      "start": 0,
+      "eind": 224,
+      "kop": null,
+      "tekst": "Notitie\n\nDe aansprakelijkstelling in dit dossier steunt op artikel 27a van de Invorderingswet 1990. Het team neemt die bepaling als grondslag voor het besluit en vraagt de belastingschuldige om een reactie binnen vier weken.",
+      "vindplaats": "doc:217af6c3-f74b-4266-ac71-82c98bf08db1:p1",
+      "noemt": [
+       {
+        "label": "artikel 27a Invorderingswet 1990",
+        "status": "vervallen",
+        "bepaling": "urn:bwb:BWBR0004770:artikel:27a",
+        "klopt_niet": true
+       }
+      ]
+     }
+    ],
+    "volledig": true,
+    "aantal": 1
+   }
+  },
+  {
+   "casus": "BK-16",
+   "soort": "woorden",
+   "args": {
+    "vraag": "42b Iw 1990"
+   },
+   "antwoord": {
+    "vraag": "42b Iw 1990",
+    "treffers": [
+     {
+      "document_id": "1907a99c-fd02-42a1-afd0-043db00ca3c8",
+      "titel": "Oude handleiding aansprakelijkheid (fictief)",
+      "pagina": 2,
+      "eenheid": "pagina",
+      "start": 0,
+      "eind": 204,
+      "kop": null,
+      "tekst": "Overzicht\n\nBepaling | Onderwerp\nart. 42b Iw 1990 | aansprakelijkheid bij fusie en splitsing\nart. 36 Iw 1990 | aansprakelijkheid van bestuurders\n\nGebruik het overzicht alleen samen met de actuele wettekst.",
+      "score": 5.0,
+      "alle_termen": true,
+      "vindplaats": "doc:1907a99c-fd02-42a1-afd0-043db00ca3c8:p2",
+      "noemt": [
+       {
+        "label": "artikel 42b Iw 1990",
+        "status": "vervallen",
+        "bepaling": "urn:bwb:BWBR0004770:artikel:42b",
+        "klopt_niet": true
+       },
+       {
+        "label": "artikel 36 Iw 1990",
+        "status": "in_graaf",
+        "bepaling": "urn:bwb:BWBR0004770:artikel:36"
+       }
+      ]
+     },
+     {
+      "document_id": "217af6c3-f74b-4266-ac71-82c98bf08db1",
+      "titel": "Notitie hoofdelijke aansprakelijkheid (fictief)",
+      "pagina": 1,
+      "eenheid": "pagina",
+      "start": 0,
+      "eind": 224,
+      "kop": null,
+      "tekst": "Notitie\n\nDe aansprakelijkstelling in dit dossier steunt op artikel 27a van de Invorderingswet 1990. Het team neemt die bepaling als grondslag voor het besluit en vraagt de belastingschuldige om een reactie binnen vier weken.",
+      "score": 1.0,
+      "alle_termen": false,
+      "vindplaats": "doc:217af6c3-f74b-4266-ac71-82c98bf08db1:p1",
+      "noemt": [
+       {
+        "label": "artikel 27a Invorderingswet 1990",
+        "status": "vervallen",
+        "bepaling": "urn:bwb:BWBR0004770:artikel:27a",
+        "klopt_niet": true
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "casus": "BK-16",
+   "soort": "bepaling",
+   "args": {
+    "bepaling": "urn:bwb:BWBR0004770:artikel:42b"
+   },
+   "antwoord": {
+    "bepaling": "urn:bwb:BWBR0004770:artikel:42b",
+    "treffers": [
+     {
+      "document_id": "1907a99c-fd02-42a1-afd0-043db00ca3c8",
+      "titel": "Oude handleiding aansprakelijkheid (fictief)",
+      "pagina": 2,
+      "eenheid": "pagina",
+      "start": 0,
+      "eind": 204,
+      "kop": null,
+      "tekst": "Overzicht\n\nBepaling | Onderwerp\nart. 42b Iw 1990 | aansprakelijkheid bij fusie en splitsing\nart. 36 Iw 1990 | aansprakelijkheid van bestuurders\n\nGebruik het overzicht alleen samen met de actuele wettekst.",
+      "vindplaats": "doc:1907a99c-fd02-42a1-afd0-043db00ca3c8:p2",
+      "noemt": [
+       {
+        "label": "artikel 42b Iw 1990",
+        "status": "vervallen",
+        "bepaling": "urn:bwb:BWBR0004770:artikel:42b",
+        "klopt_niet": true
+       },
+       {
+        "label": "artikel 36 Iw 1990",
+        "status": "in_graaf",
+        "bepaling": "urn:bwb:BWBR0004770:artikel:36"
+       }
+      ]
+     }
+    ],
+    "volledig": true,
+    "aantal": 1
+   }
+  }
+ ],
+ "verwijzingen": {
+  "fictief:KB-UITSTEL": [
+   {
+    "pagina": 2,
+    "soort": "artikel",
+    "bwb_id": "BWBR0004770",
+    "artikel": "25",
+    "lid": "1",
+    "bron_iri": "urn:bwb:BWBR0004770:artikel:25:lid:1",
+    "status": "in_graaf"
+   },
+   {
+    "pagina": 2,
+    "soort": "regeling",
+    "bwb_id": "BWBR0024096",
+    "artikel": "",
+    "lid": "",
+    "bron_iri": "urn:bwb:BWBR0024096",
+    "status": "in_graaf"
+   },
+   {
+    "pagina": 2,
+    "soort": "artikel",
+    "bwb_id": "",
+    "artikel": "25",
+    "lid": "",
+    "bron_iri": "",
+    "status": "onbekend"
+   }
+  ],
+  "fictief:KB-BOETE": [
+   {
+    "pagina": 3,
+    "soort": "artikel",
+    "bwb_id": "BWBR0002320",
+    "artikel": "67f",
+    "lid": "",
+    "bron_iri": "urn:bwb:BWBR0002320:artikel:67f",
+    "status": "in_graaf"
+   }
+  ],
+  "fictief:DOC-NOTITIE-27A": [
+   {
+    "pagina": 1,
+    "soort": "artikel",
+    "bwb_id": "BWBR0004770",
+    "artikel": "27a",
+    "lid": "",
+    "bron_iri": "urn:bwb:BWBR0004770:artikel:27a",
+    "status": "vervallen"
+   }
+  ],
+  "fictief:DOC-HANDLEIDING-42B": [
+   {
+    "pagina": 2,
+    "soort": "artikel",
+    "bwb_id": "BWBR0004770",
+    "artikel": "42b",
+    "lid": "",
+    "bron_iri": "urn:bwb:BWBR0004770:artikel:42b",
+    "status": "vervallen"
+   },
+   {
+    "pagina": 2,
+    "soort": "artikel",
+    "bwb_id": "BWBR0004770",
+    "artikel": "36",
+    "lid": "",
+    "bron_iri": "urn:bwb:BWBR0004770:artikel:36",
+    "status": "in_graaf"
+   }
+  ]
+ }
+}
