@@ -1,0 +1,326 @@
+[
+ {
+  "tool": "search_wetgeving",
+  "args": {
+   "query": "uitstel van betaling"
+  },
+  "tekens": 6602,
+  "tokens": 2238,
+  "aantal": 10,
+  "volledig": false,
+  "status": "ok",
+  "s": 0.3
+ },
+ {
+  "tool": "search_wetgeving",
+  "args": {
+   "query": "betalingsregeling",
+   "bwb_id": "BWBR0024096"
+  },
+  "tekens": 7633,
+  "tokens": 2587,
+  "aantal": 9,
+  "volledig": false,
+  "status": "ok",
+  "s": 0.1
+ },
+ {
+  "tool": "search_wetgeving",
+  "args": {
+   "query": "aansprakelijk bestuurder"
+  },
+  "tekens": 5646,
+  "tokens": 1914,
+  "aantal": 10,
+  "volledig": false,
+  "status": "ok",
+  "s": 0.2
+ },
+ {
+  "tool": "search_wetgeving",
+  "args": {
+   "query": "invorderingsrente"
+  },
+  "tekens": 4370,
+  "tokens": 1481,
+  "aantal": 10,
+  "volledig": false,
+  "status": "ok",
+  "s": 0.0
+ },
+ {
+  "tool": "get_context",
+  "args": {
+   "bwb_id": "BWBR0004770",
+   "artikel": "9"
+  },
+  "tekens": 7937,
+  "tokens": 2691,
+  "aantal": 49,
+  "volledig": false,
+  "status": "ok",
+  "s": 0.0
+ },
+ {
+  "tool": "get_context",
+  "args": {
+   "bwb_id": "BWBR0004770",
+   "artikel": "36"
+  },
+  "tekens": 7933,
+  "tokens": 2689,
+  "aantal": 55,
+  "volledig": false,
+  "status": "ok",
+  "s": 0.0
+ },
+ {
+  "tool": "get_context",
+  "args": {
+   "bwb_id": "BWBR0005537",
+   "artikel": "4:112"
+  },
+  "tekens": 2614,
+  "tokens": 886,
+  "aantal": 31,
+  "volledig": true,
+  "status": "ok",
+  "s": 0.0
+ },
+ {
+  "tool": "get_context",
+  "args": {
+   "bwb_id": "BWBR0024096",
+   "nummer": "25.1"
+  },
+  "tekens": 658,
+  "tokens": 223,
+  "aantal": 5,
+  "volledig": true,
+  "status": "ok",
+  "s": 0.0
+ },
+ {
+  "tool": "inhoudsopgave",
+  "args": {
+   "bwb_id": "BWBR0004770"
+  },
+  "tekens": 3784,
+  "tokens": 1283,
+  "aantal": 38,
+  "volledig": true,
+  "status": "ok",
+  "s": 0.1
+ },
+ {
+  "tool": "inhoudsopgave",
+  "args": {
+   "bwb_id": "BWBR0005537"
+  },
+  "tekens": 2917,
+  "tokens": 989,
+  "aantal": 11,
+  "volledig": true,
+  "status": "ok",
+  "s": 0.1
+ },
+ {
+  "tool": "inhoudsopgave",
+  "args": {
+   "bwb_id": "BWBR0024096"
+  },
+  "tekens": 7902,
+  "tokens": 2679,
+  "aantal": 39,
+  "volledig": false,
+  "status": "ok",
+  "s": 0.2
+ },
+ {
+  "tool": "zoek_opbouw",
+  "args": {
+   "onderwerp": "invordering"
+  },
+  "tekens": 7600,
+  "tokens": 2576,
+  "aantal": 19,
+  "volledig": false,
+  "status": "ok",
+  "s": 0.1
+ },
+ {
+  "tool": "follow_verwijzingen",
+  "args": {
+   "bwb_id": "BWBR0004770",
+   "artikel": "9"
+  },
+  "tekens": 2039,
+  "tokens": 691,
+  "aantal": 6,
+  "volledig": true,
+  "status": "ok",
+  "s": 0.0
+ },
+ {
+  "tool": "zoek_definitie",
+  "args": {
+   "term": "belastingschuldige"
+  },
+  "tekens": 463,
+  "tokens": 157,
+  "aantal": 1,
+  "volledig": true,
+  "status": "ok",
+  "s": 0.0
+ },
+ {
+  "tool": "get_artikel",
+  "args": {
+   "bwb_id": "BWBR0004770",
+   "artikel": "9"
+  },
+  "tekens": 5905,
+  "tokens": 2002,
+  "aantal": 12,
+  "volledig": true,
+  "status": "ok",
+  "s": 0.0
+ },
+ {
+  "tool": "get_artikel",
+  "args": {
+   "bwb_id": "BWBR0005537",
+   "artikel": "4:112"
+  },
+  "tekens": 1300,
+  "tokens": 441,
+  "aantal": 3,
+  "volledig": true,
+  "status": "ok",
+  "s": 0.0
+ },
+ {
+  "tool": "get_lid",
+  "args": {
+   "bwb_id": "BWBR0002320",
+   "artikel": "2",
+   "lid": "1"
+  },
+  "tekens": 888,
+  "tokens": 301,
+  "aantal": 2,
+  "volledig": true,
+  "status": "ok",
+  "s": 0.0
+ },
+ {
+  "tool": "get_bepaling",
+  "args": {
+   "bwb_id": "BWBR0024096",
+   "nummer": "25"
+  },
+  "tekens": 3397,
+  "tokens": 1152,
+  "aantal": 17,
+  "volledig": true,
+  "status": "ok",
+  "s": 0.1
+ },
+ {
+  "tool": "list_regelingen",
+  "args": {},
+  "tekens": 7997,
+  "tokens": 2711,
+  "aantal": 62,
+  "volledig": false,
+  "status": "ok",
+  "s": 0.0
+ },
+ {
+  "tool": "semantic_search",
+  "args": {
+   "query": "belasting te laat betaald"
+  },
+  "tekens": 1791,
+  "tokens": 607,
+  "aantal": 7,
+  "volledig": true,
+  "status": "ok",
+  "s": 0.2
+ },
+ {
+  "tool": "geldigheid",
+  "args": {
+   "bwb_id": "BWBR0004770",
+   "artikel": "9"
+  },
+  "tekens": 557,
+  "tokens": 189,
+  "aantal": 1,
+  "volledig": true,
+  "status": "ok",
+  "s": 0.0
+ },
+ {
+  "tool": "grondslagen",
+  "args": {
+   "bwb_id": "BWBR0004770"
+  },
+  "tekens": 2296,
+  "tokens": 778,
+  "aantal": 14,
+  "volledig": true,
+  "status": "ok",
+  "s": 0.1
+ },
+ {
+  "tool": "verwijst_naar_deze",
+  "args": {
+   "bwb_id": "BWBR0004770",
+   "artikel": "9"
+  },
+  "tekens": 7903,
+  "tokens": 2679,
+  "aantal": 40,
+  "volledig": false,
+  "status": "ok",
+  "s": 0.0
+ },
+ {
+  "tool": "overzicht_onderwerp",
+  "args": {
+   "onderwerp": "uitstel van betaling"
+  },
+  "tekens": 7407,
+  "tokens": 2511,
+  "aantal": 28,
+  "volledig": true,
+  "status": "ok",
+  "s": 0.5
+ },
+ {
+  "tool": "zoek_uitspraken",
+  "args": {
+   "bwb_id": "BWBR0004770",
+   "artikel": "36"
+  },
+  "tekens": 5225,
+  "tokens": 1771,
+  "aantal": 10,
+  "volledig": false,
+  "status": "ok",
+  "s": 3.6
+ },
+ {
+  "tool": "zoek_standpunten",
+  "args": {
+   "bwb_id": "BWBR0004770"
+  },
+  "tekens": 7129,
+  "tokens": 2417,
+  "aantal": 10,
+  "volledig": false,
+  "status": "ok",
+  "s": 0.2
+ }
+]

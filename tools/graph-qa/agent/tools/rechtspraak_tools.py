@@ -67,10 +67,6 @@ class RechtspraakBron(Protocol):
     def rechtsgebieden(self) -> Any: ...
 
 
-_UITLEG = (
-    " Een uitspraak is rechtspraak, geen wettekst: noem haar met haar ECLI, zeg wat de wet zelf zegt alleen op grond "
-    "van de opgehaalde bepaling, en zeg 'noemt het artikel', niet 'legt het uit', tot je de uitspraak hebt gelezen."
-)
 #: De regel over de versie van het artikel (review ADR-013, 10 nov 2026): LiDO koppelt een uitspraak aan de tekst die
 #: gold op haar datum, en een artikel verandert.
 _VERSIE = (
@@ -98,7 +94,7 @@ RECHTSPRAAK_TOOLS: list[dict[str, Any]] = [
             "'instantie' (een soort gerecht als 'Hoge Raad' of 'rechtbank', of één gerecht als 'Rechtbank Gelderland' of "
             "'CRvB'), 'soort' (uitspraak of conclusie) en een periode ('vanaf', 'tot'). Volgorde 'nieuwste' (standaard) "
             "of 'oudste', op de datum van de uitspraak. Met artikel ook 'tekststand' (huidige tekst, eerdere tekst, op "
-            "peildatum) en 'peildatum'." + _UITLEG + _VERSIE + "\n"
+            "peildatum) en 'peildatum'." + _VERSIE + "\n"
             "GEEFT TERUG per uitspraak: id (de ECLI), label, soort, titel, datum (van de uitspraak), orgaan (het "
             "gerecht), nummer (het zaaknummer), link, met artikel tekst_vanaf en tekst_tot (de tekst van het artikel "
             "waaraan LiDO de uitspraak koppelde), tekststand ('huidige tekst', 'eerdere tekst' of 'onbekend', tegenover "
@@ -152,15 +148,14 @@ RECHTSPRAAK_TOOLS: list[dict[str, Any]] = [
         "name": "get_uitspraak",
         "description": (
             "De tekst van één Nederlandse uitspraak of conclusie uit de open data van de Rechtspraak, per alinea in "
-            "documentvolgorde, met de inhoudsindicatie eerst. Gebruik de ECLI uit zoek_uitspraken." + _UITLEG +
-            " Citeer letterlijk uit 'tekst'.\n"
+            "documentvolgorde, met de inhoudsindicatie eerst. Gebruik de ECLI uit zoek_uitspraken.\n"
             "GEEFT TERUG: het stuk (id, label, soort, titel, datum, orgaan, nummer, procedure, rechtsgebied, "
             "gepubliceerd, link, bron_hash, gewijzigd) en per alinea nr, kop en tekst (de kop alleen waar hij verandert; "
             "hij geldt tot de volgende), met 'plek' als de alinea in een "
             "genummerde rechtsoverweging staat ('r.o. 2.1'; noem haar zo); een lange alinea staat in delen ('deel'). De "
             "eerste pagina van een stuk dat niet op één pagina past draagt 'inhoud': per kop de offset waar dat deel begint; ga met die offset naar het deel dat "
             "de vraag raakt. Voor een samenvatting ('wat staat er in') volstaan de inhoudsindicatie, de inhoud en het deel met de "
-            "beslissing: blader niet alle pagina's door. Noem de datum en de instantie uit 'stuk', niet uit de tekst."
+            "beslissing: blader niet alle pagina's door."
         ),
         "input_schema": {
             "type": "object",

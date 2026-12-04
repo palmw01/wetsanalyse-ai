@@ -579,3 +579,52 @@ def test_een_blok_uit_de_kennisbank_heet_blok():
                        "resultaten": [{"blok": 4, "vindplaats": f"doc:{KB}:b4", "tekst": "x"}, {"vindplaats": 3}]})
     assert kennisbank_paginas([("lees_document", lees), ("lees_document", "geen json"), ("get_lid", "{}")]) == {
         f"doc:{KB}:b4": {"tekst": "x", "titel": "Memo", "versie": "", "plek": "blok 4"}}
+
+
+def test_de_controle_keurt_een_citaat_uit_de_kennisbank_niet_af():
+    # Meting T4 op acceptatie (4 dec 2026): de tekst van het rapport noemde bij een passage uit de kennisbank alleen het
+    # label, en de controle eist bij een documentcitaat de pagina in dezelfde alinea (ADR-019 D4): niet letterlijk,
+    # een correctieronde, oordeel ongegrond. De vindplaats staat nu bij het citaat.
+    from agent.grounding import check_grounding
+
+    spoor = [*trace(CONTENT_BELEID), gelezen()]
+    a = vul(NAAM, invoer(bevinding("als uw schuld niet hoger is dan € 90.000", "juist", "", [NEGENTIG])), spoor)
+    tekst = antwoord_tekst(a)
+    assert f'niet hoger is dan € 90.000" ({KB_P2})' in tekst
+    assert tekst.count("Werkinstructie betalingsregeling") >= 1
+    assert "Werkinstructie betalingsregeling, versie 3, p. 2, Werkinstructie betalingsregeling" not in tekst
+    assert check_grounding(tekst, spoor).niet_letterlijk == []
+
+
+# --- Een gevonden pagina uit de kennisbank leest de code zelf (meting T5 op acceptatie, 4 dec 2026) -------------------
+
+def gevonden(vindplaatsen=(KB_P2,)) -> tuple[str, str]:
+    return "zoek_in_document", json.dumps({"status": "ok", "volledig": True, "aantal": len(vindplaatsen),
+                                           "resultaten": [{"vindplaats": v, "tekst": "…"} for v in vindplaatsen]})
+
+
+def test_een_gevonden_maar_ongelezen_pagina_leest_de_code_voor_het_vullen():
+    from agent.sjablonen import vooraf
+    blokken = (f"doc:{KB}:b6", f"doc:{KB}:b7")
+    aanroep = invoer(bevinding("als uw schuld niet hoger is dan € 90.000", "juist", "",
+                               [{**NEGENTIG, "bepaling": blokken[0]}, {**NEGENTIG, "bepaling": blokken[1]}]),
+                     ontbreekt=[{"wat": "de grens", "bron": [NEGENTIG], "wijziging": ""}])
+    spoor = [*trace(CONTENT_BELEID), gevonden((*blokken, KB_P2))]
+    assert vooraf(NAAM, aanroep, spoor) == [
+        {"name": "lees_document", "input": {"document": KB, "van_blok": 6, "tot_blok": 7}},
+        {"name": "lees_document", "input": {"document": KB, "van_pagina": 2, "tot_pagina": 2}}]
+    # Al gelezen, niet gevonden in deze beurt (een id van het model zelf) of geen kennisbank: niets te lezen.
+    alleen_p2 = invoer(bevinding("als uw schuld niet hoger is dan € 90.000", "juist", "", [NEGENTIG]))
+    assert vooraf(NAAM, alleen_p2, [*spoor, gelezen()]) == []
+    assert vooraf(NAAM, alleen_p2, trace(CONTENT_BELEID)) == []
+    assert vooraf(NAAM, invoer(bevinding("gelijke termijnen van minimaal € 20 per maand", "juist", "", [TWINTIG])),
+                  spoor) == []
+
+
+def test_na_het_lezen_vooraf_is_het_juist_volgens_beleid():
+    # Zoals `sjabloon.vul_aanroep`: de gelezen pagina komt in de trace vóór het vullen.
+    aanroep = invoer(bevinding("als uw schuld niet hoger is dan € 90.000", "juist", "", [NEGENTIG]))
+    zonder = rapport(vul(NAAM, aanroep, [*trace(CONTENT_BELEID), gevonden()])).bevindingen[0]
+    met = rapport(vul(NAAM, aanroep, [*trace(CONTENT_BELEID), gevonden(), gelezen()])).bevindingen[0]
+    assert (zonder.oordeel, zonder.grond) == ("niet_in_de_bron", "wet")
+    assert (met.oordeel, met.grond, met.bronnen[0].vindplaats.iri) == ("juist", "beleid", KB_P2)

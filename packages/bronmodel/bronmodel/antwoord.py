@@ -432,6 +432,11 @@ def toets_telling(b: Contenttoets) -> str:
 
 
 def _toets_bron_tekst(bron: ToetsBron) -> str:
+    """Een passage met haar vindplaats. Een pagina uit de kennisbank (`doc:…`, plan contenttoets-bronnen T4) draagt haar
+    vindplaats in de alinea van het citaat zelf: de controle eist dat een documentcitaat zijn pagina noemt (ADR-019 D4),
+    en het label noemt de titel al (meting T4 op acceptatie, 4 dec 2026: het citaat werd afgekeurd)."""
+    if bron.vindplaats.iri.startswith("doc:"):
+        return f'> "{bron.tekst}" ({bron.vindplaats.iri})\n\n{bron.vindplaats.label}'
     return f'> "{bron.tekst}"\n\n{_vindplaats_regel(bron.vindplaats)}'
 
 

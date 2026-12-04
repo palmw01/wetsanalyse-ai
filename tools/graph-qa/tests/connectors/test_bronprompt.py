@@ -79,3 +79,20 @@ def test_een_nieuwe_connector_staat_zonder_code_in_het_blok(monkeypatch):
     stand["testbron"] = {"naam": "testbron", "label": "Testbron", "aan": True, "reden": "aan"}
     blok = bronstand.prompt_blok(stand)
     assert "Testbron: aan. Dekt uitspraken van een test" in blok and "ECLI:…" in blok
+
+
+def test_de_antwoordregels_staan_een_keer_in_het_blok_en_niet_in_de_tools():
+    """Toolreview X5 V8: hoe het antwoord een bron noemt en citeert, stond per bron in de zoek- én de leestool."""
+    from agent.tools import TOOLS
+    from bronmodel.connectors import CONNECTORS
+
+    connectortools = {t for c in CONNECTORS.values() for t in c.tools}
+    variabel = _system(AAN, ["kamerstukken"])[1]
+    assert variabel.count(bronstand.ANTWOORDREGELS_EXTERN) == 1
+    assert bronstand.ANTWOORDREGELS_EXTERN not in _system(AAN, [])[1], "zonder bron aan geen regel"
+    beschrijvingen = {t["name"]: t["description"] for t in TOOLS if t["name"] in connectortools}
+    assert len(beschrijvingen) >= 10
+    for naam, tekst in beschrijvingen.items():
+        for regel in ("Citeer letterlijk uit 'tekst'", "uit 'stuk', niet uit de tekst",
+                      "alleen op grond van de opgehaalde bepaling"):
+            assert regel not in tekst, (naam, regel)
