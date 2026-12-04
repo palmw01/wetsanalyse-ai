@@ -48,6 +48,7 @@ from sqlalchemy import Text, bindparam, cast, delete, func, insert, select, text
 from sqlalchemy.exc import IntegrityError
 
 from . import db
+from . import document_verwijzingen as verwijzingen
 from . import documenten_extractie as extractie
 from . import virusscan
 from .config import get_settings
@@ -626,7 +627,8 @@ async def _naar(document_id: str, van: str, naar: str, **waarden: Any) -> bool:
 
 
 async def _wis_inhoud(conn, document_id: str) -> None:
-    for tabel in (db.document_bestanden, db.document_paginas, db.document_chunks, db.document_gebruik):
+    for tabel in (db.document_bestanden, db.document_paginas, db.document_chunks, db.document_verwijzingen,
+                  db.document_gebruik):
         await conn.execute(delete(tabel).where(tabel.c.document_id == document_id))
 
 
@@ -829,6 +831,7 @@ async def verwerk(document_id: str, timeout_s: float = 120.0) -> None:
                                soorten=[b["soort"] for b in blokken]):
                 logger.info("document_verwerkt", extra={"categorie": "documenten", "document_id": document_id,
                                                         "blokken": len(blokken)})
+                await _herken_verwijzingen(document_id)
             return
         resultaat = await asyncio.to_thread(_extraheer_in_proces, bytes(inhoud), timeout_s, regels["max_paginas"])
         reden = beoordeel(resultaat, regels["max_paginas"])
@@ -839,9 +842,19 @@ async def verwerk(document_id: str, timeout_s: float = 120.0) -> None:
                            resultaat.get("beelden")):
             logger.info("document_verwerkt", extra={"categorie": "documenten", "document_id": document_id,
                                                     "paginas": len(resultaat["paginas"])})
+            await _herken_verwijzingen(document_id)
     except Exception:  # noqa: BLE001 – een fout in de verwerking is een weigering, geen hangend document
         logger.exception("document_verwerking_mislukt", extra={"categorie": "documenten", "document_id": document_id})
         await weiger(document_id, "mislukt")
+
+
+async def _herken_verwijzingen(document_id: str) -> None:
+    """De wetsverwijzingen na het verwerken (plan kennis-retrieval X1a). Een fout weigert het document niet: het is al
+    klaar, en de bewaartaak herkent het later opnieuw (`document_verwijzingen.herken_open`)."""
+    try:
+        await verwijzingen.leg_vast(document_id)
+    except Exception:  # noqa: BLE001 – de verwijzingen zijn een aanvulling, het document blijft bruikbaar
+        logger.exception("document_verwijzingen_mislukt", extra={"categorie": "documenten", "document_id": document_id})
 
 
 # --- lezen door de eigenaar ---------------------------------------------------------------------------------------
@@ -1514,11 +1527,14 @@ async def ruim_op(*, vastgelopen_na_s: float | None = None) -> dict[str, list[st
 
 async def lus(interval_s: float) -> None:
     """De bewaartaak elke `interval_s` seconden, zolang de api draait (alleen met de proefvlag). Elke ronde indexeert ook
-    de documenten met een oudere index opnieuw (`herindexeer`), tot er geen meer is."""
+    de documenten met een oudere index opnieuw (`herindexeer`), tot er geen meer is, en herkent de wetsverwijzingen van de
+    documenten waarbij dat nog niet lukte (`document_verwijzingen.herken_open`)."""
     while True:
         try:
             await ruim_op()
             while await herindexeer():
+                pass
+            while await verwijzingen.herken_open():
                 pass
         except Exception:  # noqa: BLE001 – de volgende ronde probeert het opnieuw
             logger.exception("documenten_opruimen_mislukt", extra={"categorie": "documenten"})
