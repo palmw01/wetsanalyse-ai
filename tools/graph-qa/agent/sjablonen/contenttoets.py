@@ -9,7 +9,10 @@ Hier vult de code het rapport, zoals bij elk sjabloon:
   de code neemt de tekst letterlijk uit de rijen die de graaf in deze beurt teruggaf (`duiding._citaat`);
 - het oordeel komt uit een gesloten lijst, het criterium moet bij het oordeel passen, en een oordeel over juistheid rust
   op een bronpassage. "Mogelijk onjuist" zonder passage bestaat niet: dan is het "niet in de bron";
-- alleen een passage uit de kennisgraaf telt (`in_de_graaf`): geen connector, geen wettekst live van overheid.nl;
+- een passage uit de kennisgraaf telt (`in_de_graaf`), en daarnaast alleen een passage van een gelezen pagina uit de
+  kennisbank (`kennisbank_paginas`, plan contenttoets-bronnen P1): geen connector, geen wettekst live van overheid.nl,
+  geen eigen of gedeeld document. Rust een oordeel alleen op de kennisbank, dan is de grond *beleid* ("juist volgens
+  beleid"), nooit een oordeel over wat de wet zegt;
 - de regelingen waartegen getoetst is, komen uit de vindplaatsen van de passages.
 
 Het model levert alleen wat een oordeel of formulering vraagt: de samenvatting, de regels voor de redacteur, het oordeel,
@@ -25,10 +28,11 @@ from collections.abc import Sequence
 from typing import Any
 
 from bronmodel.antwoord import (Antwoord, Contenttoets, Leemte, Toelichting, ToetsBron, Toetsbevinding,
-                                ToetsOntbreekt)
+                                ToetsOntbreekt, Vindplaats)
 from bronmodel.contenttoets import CRITERIA, CRITERIA_BIJ, MET_BRON, OORDEEL_LABEL, OORDELEN
 
 from ..annotatie import TYPOGRAFISCH
+from ..tools.document_tools import LEZEN
 from .duiding import _binnen, _citaat, _lex, valuta_patroon
 from .vullen import Onvulbaar, Trace, bron_rijen, ouders, vindplaats_van
 
@@ -161,12 +165,92 @@ def in_de_graaf(iri: str) -> bool:
     return iri.startswith((GRAAF, "jci"))
 
 
+#: Het voorvoegsel van een vindplaats in een document (ADR-019).
+DOCUMENT = "doc:"
+
+
+def kennisbank_paginas(trace: Trace) -> dict[str, dict[str, Any]]:
+    """De pagina's (of blokken) uit de kennisbank die in deze beurt gelezen zijn, op hun vindplaats: de tekst, de titel en
+    de gegevens van het stuk. Alleen `lees_document` met een stuk uit de kennisbank: een zoektreffer is een stukje, en een
+    eigen document is nooit een bron van de contenttoets (plan contenttoets-bronnen, P1)."""
+    uit: dict[str, dict[str, Any]] = {}
+    for naam, tekst in trace:
+        if naam != LEZEN:
+            continue
+        try:
+            data = json.loads(tekst)
+        except ValueError:
+            continue
+        doc = data.get("document") if isinstance(data, dict) else None
+        if not isinstance(doc, dict) or not doc.get("kennisbank"):
+            continue
+        kennis = doc["kennisbank"] if isinstance(doc["kennisbank"], dict) else {}
+        for r in data.get("resultaten") or []:
+            if isinstance(r, dict) and isinstance(r.get("vindplaats"), str) and isinstance(r.get("tekst"), str):
+                blok = "blok" in r
+                uit[r["vindplaats"]] = {"tekst": r["tekst"], "titel": str(doc.get("titel") or doc.get("label") or ""),
+                                        "versie": str(kennis.get("versie") or ""),
+                                        "plek": f"{'blok' if blok else 'p.'} {r.get('blok' if blok else 'pagina')}"}
+    return uit
+
+
+def _woorden(tekst: str) -> str:
+    return r"\s+".join(re.escape(w) for w in tekst.translate(TYPOGRAFISCH).split())
+
+
+def passage_in(tekst: str, van: str, tot: str) -> str:
+    """De passage van `van` tot en met `tot` in de tekst (witruimte- en typografie-ongevoelig), letterlijk zoals ze er
+    staat; leeg als ze er niet staat. Leeg `van`: vanaf het begin; leeg `tot`: tot het eind."""
+    vorm = tekst.translate(TYPOGRAFISCH)
+    begin = 0
+    if van.strip():
+        m = re.search(valuta_patroon(_woorden(van)), vorm)
+        if not m:
+            return ""
+        begin = m.start()
+    eind = len(tekst)
+    if tot.strip():
+        m = re.search(valuta_patroon(_woorden(tot)), vorm[begin:])
+        if not m:
+            return ""
+        eind = begin + m.end()
+    return tekst[begin:eind].strip()
+
+
+def _uit_kennisbank(stuk: dict[str, Any], paginas: dict[str, dict[str, Any]], fouten: list[str]) -> ToetsBron | None:
+    """Een passage van een gelezen pagina uit de kennisbank, letterlijk uit de tekst die de tool gaf."""
+    iri = str(stuk.get("bepaling") or "").strip()
+    pagina = paginas.get(iri)
+    if pagina is None:
+        fouten.append(f"{iri} is geen pagina uit de kennisbank die je in deze beurt las. Lees de pagina met "
+                      "lees_document, of kies niet_in_de_bron")
+        return None
+    tekst = passage_in(pagina["tekst"], str(stuk.get("van") or ""), str(stuk.get("tot") or ""))
+    if not tekst:
+        fouten.append(f"de passage op {iri} staat niet letterlijk op die pagina; neem de eerste en laatste woorden over "
+                      "zoals ze er staan")
+        return None
+    label = ", ".join(x for x in (pagina["titel"], pagina["versie"] and f"versie {pagina['versie']}", pagina["plek"]) if x)
+    return ToetsBron(tekst=tekst, vindplaats=Vindplaats(iri=iri, label=label, regeling=pagina["titel"]))
+
+
+def is_beleid(bron: ToetsBron) -> bool:
+    """Komt de passage uit de kennisbank (een `doc:`-vindplaats)?"""
+    return bron.vindplaats.iri.startswith(DOCUMENT)
+
+
 def _bronnen(aanwijzingen: Any, rijen: dict[str, dict[str, Any]], trace: Trace, fouten: list[str]) -> list[ToetsBron]:
     uit: list[ToetsBron] = []
+    paginas: dict[str, dict[str, Any]] | None = None
     for stuk in (aanwijzingen if isinstance(aanwijzingen, list) else [])[:MAX_BRONNEN]:
         if not isinstance(stuk, dict):
             continue
         iri = str(stuk.get("bepaling") or "").strip()
+        if iri.startswith(DOCUMENT):
+            paginas = kennisbank_paginas(trace) if paginas is None else paginas
+            if bron := _uit_kennisbank(stuk, paginas, fouten):
+                uit.append(bron)
+            continue
         if iri and not in_de_graaf(iri):
             fouten.append(f"{iri} staat niet in de kennisgraaf: de contenttoets toetst alleen tegen de wet- en regelgeving "
                           "in de graaf. Wijs een bepaling uit de graaf aan, of kies niet_in_de_bron")
@@ -266,9 +350,11 @@ def _bevinding(i: int, x: dict[str, Any], content: str, rijen: dict[str, dict[st
     twijfel = _lex(x.get("twijfel"), trace)
     if oordeel == "juist" and (kant := kanttekening_j4(content[plek[0]:plek[1]], content, bronnen)):
         twijfel = f"{twijfel} {kant}".strip()
+    # De grond uit de code: alleen kennisbank is beleid; zodra er een passage uit de graaf bij staat, rust het op de wet.
+    grond = "beleid" if bronnen and all(is_beleid(b) for b in bronnen) else "wet"
     return Toetsbevinding(nr=0, citaat=content[plek[0]:plek[1]], begin=plek[0], eind=plek[1], oordeel=oordeel,
                           criterium=criterium, bronnen=bronnen, toelichting=_lex(x.get("toelichting"), trace),
-                          twijfel=twijfel,
+                          twijfel=twijfel, grond=grond,
                           voorstel="" if oordeel == "juist" else str(x.get("voorstel") or "").strip())
 
 
@@ -372,7 +458,7 @@ def na_te_lopen(bevindingen: list[Toetsbevinding], ontbreekt: list[ToetsOntbreek
     Niet erin (meting C5b): een onderdeel zonder inhoud ("Vervallen."), een zin die het rapport al citeert (ook dezelfde
     zin uit een andere bepaling), een zin die de content noemt, en een zin over het onderwerp van een getoetste bewering:
     die heeft haar eigen oordeel. Elke zin één keer, ook als twee bepalingen hem dragen."""
-    geciteerd = [br for b in [*bevindingen, *ontbreekt] for br in b.bronnen]
+    geciteerd = [br for b in [*bevindingen, *ontbreekt] for br in b.bronnen if not is_beleid(br)]
     citaten = [" ".join(br.tekst.split()) for br in geciteerd]
     beweringen = [b.citaat for b in bevindingen]
     lid_van = ouders(trace)
@@ -599,5 +685,6 @@ def vul(invoer: dict[str, Any], trace: Trace) -> Antwoord:
         blokken.append(Leemte(tekst=f"Niet getoond: {' en '.join(delen)}. Het citaat of de bronpassage was niet letterlijk "
                                     "te vinden."))
     meld_weggevallen(fouten, omgezet)
-    doelen = {br.vindplaats.iri: br.vindplaats for b in [*bevindingen, *ontbreekt] for br in b.bronnen}
+    # Een doel is een bepaling uit de graaf (de werkplek opent ze); een pagina uit de kennisbank staat bij de bevinding.
+    doelen = {br.vindplaats.iri: br.vindplaats for b in [*bevindingen, *ontbreekt] for br in b.bronnen if not is_beleid(br)}
     return Antwoord(sjabloon="contenttoets", blokken=blokken, doelen=list(doelen.values()))

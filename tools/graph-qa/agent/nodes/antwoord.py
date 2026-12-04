@@ -47,6 +47,7 @@ from ..state import State
 from ..subagent import RAPPORT_ONTBREEKT, open_aanbod, open_vraag, stukkengrens, vraagkaart, zonder_rapport
 from ..bronstand import prompt_blok as bronstand_blok
 from ..anker import blok as anker_blok
+from ..contenttoets import contenttoets_zonder, kennisbank_toets
 from ..documenten import beurtcontext_blok, kennisbank_blok, met_beeldverwijzing, met_paginabeelden, prompt_regel
 from ..bronstand import eigen as bronstand_eigen, waar as bronstand_waar
 from ..tool_execution import execute_tool
@@ -114,6 +115,9 @@ def _variabele_context(b: Bouw, state: State, extern_aan: bool) -> str:
         variabel += beurtcontext_blok(state.get("bijlagen"))
         # De kennisbank (5f): één regel met de omvang; zonder stukken leeg.
         variabel += kennisbank_blok(state.get("kennisbank"))
+    elif state.get("specialist") == "contenttoets":
+        # De kennisbank als tweede bron van de toets (plan contenttoets-bronnen, P1); zonder stukken leeg.
+        variabel += kennisbank_toets(state.get("kennisbank"))
     # Welke bronnen naast de wet aanstaan, en waarom niet (ADR-013): na het cachepunt, want het verschilt per beurt.
     variabel += bronstand_blok(state.get("bronstand") or {}, state.get("zelfstandige_vraag") or state.get("question", ""))
     if extern_aan:
@@ -423,7 +427,7 @@ def agent_node(b: Bouw, state: State) -> dict[str, Any]:
     final = agent.ronde(b.llm, b.settings, systeem=systeem, berichten=venster, berichtpunten=berichtpunten,
                         bronnen=state.get("bronnen"), bronstand=state.get("bronstand"), kader=meetkader,
                         werkgebied=bool(state.get("werkgebied_id")),
-                        uitgesteld=state.get("tools_laden") == VERWIJZING)
+                        uitgesteld=state.get("tools_laden") == VERWIJZING, zonder=contenttoets_zonder(state))
 
     tool_uses, text_parts, telling, afgekapt = _aanroepen(state, final, sjablonen, agent)
     tool_uses, text_parts, afgesloten = _binnen_de_grens(b, state, tool_uses, text_parts, laatste)

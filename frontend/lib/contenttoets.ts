@@ -36,6 +36,21 @@ export interface ToetsBron { tekst: string; vindplaats: AntwoordVindplaats; rang
 export interface Toetsbevinding {
   nr: number; citaat: string; begin: number; eind: number; oordeel: Oordeel; criterium: string;
   bronnen: ToetsBron[]; toelichting: string; twijfel: string; voorstel: string;
+  /** Waarop het oordeel rust (plan contenttoets-bronnen, P1); ontbreekt bij een ouder bericht, dan de wet. */
+  grond?: Grond;
+}
+
+// ── De kennisbank als tweede bron (plan contenttoets-bronnen, T4) ───────────────────────────────────────────────────
+// De spiegel van GRONDEN, VOLGENS_BELEID en `oordeel_tekst` in `bronmodel/contenttoets.py` (drift: contenttoets.test.ts).
+
+export type Grond = "wet" | "beleid";
+export const GRONDEN: readonly Grond[] = ["wet", "beleid"];
+export const VOLGENS_BELEID = "volgens beleid";
+const MET_BRON: readonly Oordeel[] = ["juist", "mogelijk_onjuist", "onvolledig"];
+
+/** "Juist", of "Juist volgens beleid" als het oordeel alleen op beleid uit de kennisbank rust. */
+export function oordeelTekst(oordeel: Oordeel, grond: Grond = "wet"): string {
+  return grond === "beleid" && MET_BRON.includes(oordeel) ? `${OORDEEL_LABEL[oordeel]} ${VOLGENS_BELEID}` : OORDEEL_LABEL[oordeel];
 }
 
 export interface ContenttoetsBlok {
@@ -72,6 +87,7 @@ export function isContenttoets(b: Record<string, unknown>): boolean {
   const lengte = [...b.content].length;
   return b.bevindingen.every((x) => isObject(x) && typeof x.citaat === "string" && OORDELEN.includes(x.oordeel as Oordeel) &&
     typeof x.begin === "number" && typeof x.eind === "number" && x.begin >= 0 && x.eind <= lengte && x.begin <= x.eind &&
+    (x.grond == null || GRONDEN.includes(x.grond as Grond)) &&
     Array.isArray(x.bronnen) && x.bronnen.every(isBron)) &&
     (b.ontbreekt == null || (Array.isArray(b.ontbreekt) && b.ontbreekt.every((o) => isObject(o) && typeof o.tekst === "string")));
 }
@@ -172,7 +188,7 @@ type Bevinding = ContenttoetsBlok["bevindingen"][number];
 export interface VoorgesteldeBron { titel: string; stand: string }
 
 function bevindingMarkdown(x: Bevinding, d: Toetsbesluit | undefined, bron?: VoorgesteldeBron): string[] {
-  const r = [`### [${x.nr}] ${OORDEEL_LABEL[x.oordeel]}${x.criterium ? ` – ${criteriumTekst(x.criterium)}` : ""}`, "",
+  const r = [`### [${x.nr}] ${oordeelTekst(x.oordeel, x.grond)}${x.criterium ? ` – ${criteriumTekst(x.criterium)}` : ""}`, "",
     `- De tekst: “${x.citaat}”`];
   for (const bron of x.bronnen) r.push(`- De bron (${bron.vindplaats.label}${bron.vindplaats.regeling ? `, ${bron.vindplaats.regeling}` : ""}): “${bron.tekst}”`);
   if (x.toelichting) r.push(`- Toelichting van Lex: ${x.toelichting}`);

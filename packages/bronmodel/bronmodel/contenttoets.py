@@ -51,6 +51,20 @@ CRITERIA_BIJ: dict[str, tuple[str, ...]] = {
 MET_BRON: frozenset[str] = frozenset({"juist", "mogelijk_onjuist", "onvolledig"})
 
 
+#: Waarop een oordeel rust (plan contenttoets-bronnen, P1): de wet in de graaf, of beleid uit de kennisbank. De code
+#: bepaalt het uit de bronnen van de bevinding; het model kiest het niet.
+GRONDEN: tuple[str, ...] = ("wet", "beleid")
+#: Wat achter het oordeel komt als het op beleid rust: "Juist volgens beleid".
+VOLGENS_BELEID = "volgens beleid"
+
+
+def oordeel_tekst(oordeel: str, grond: str = "wet") -> str:
+    """"Juist", of "Juist volgens beleid" als het oordeel alleen op beleid rust. De werkplek zegt hetzelfde
+    (`oordeelTekst` in `lib/contenttoets.ts`)."""
+    label = OORDEEL_LABEL.get(oordeel, oordeel)
+    return f"{label} {VOLGENS_BELEID}" if grond == "beleid" and oordeel in MET_BRON else label
+
+
 def criterium_tekst(code: str) -> str:
     """"J1 Waarde"; leeg bij geen criterium."""
     return f"{code} {CRITERIA[code]}" if code in CRITERIA else ""

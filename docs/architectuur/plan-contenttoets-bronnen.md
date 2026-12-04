@@ -442,6 +442,20 @@ wel staat. Eigen plan.
 - **T6** wacht op de meting van T4 op acceptatie (na de uitrol). Laat die zien dat de toets beleid mist dat wel in de
   kennisbank staat, dan volgt een eigen plan voor de koppeling in de graaf (optie D); anders vervalt T6 en staat dat hier.
 
+### Stand T4
+
+- **T4** (4 dec 2026, PR `claude/contenttoets-t4-kennisbank-lezen`, op master: het hangt niet af van T1–T3, want een stuk
+  kan ook met de hand in de kennisbank staan). De contenttoets krijgt `zoek_in_document` en `lees_document`, **alleen
+  als de kennisbank geldende stukken heeft** (`agent/contenttoets.py`: `contenttoets_zonder`, met de aanwijzing
+  `KENNISBANK_TOETS` in de context van de beurt). Zonder stukken is het verzoek byte-gelijk: het profiel, de methodetekst
+  en het sjabloon zijn ongewijzigd, alleen de toollijst van het profiel groeide. De tools lezen dan alleen de kennisbank
+  (`document_port.alleen_kennisbank`), geen eigen of gedeeld document. Het sjabloon neemt een passage van een **gelezen
+  pagina** uit de kennisbank letterlijk over (`kennisbank_paginas`, `passage_in`); rust een oordeel alleen daarop, dan
+  zet de code `grond: "beleid"` op de bevinding (`bronmodel.antwoord.Toetsbevinding`), en de werkplek toont *Juist
+  volgens beleid* met "beleid uit de kennisbank · geen wettekst". Wet en beleid samen is een oordeel op de wet. Een
+  pagina uit de kennisbank is geen doel en telt niet in de controlestap per bepaling. *Meten* (ADR-010, licht) volgt na
+  de uitrol, op verzoek: de gouden set ongewijzigd, en twee evals met een fictief beleidsstuk (alleen op acceptatie).
+
 T0 en T1 kunnen nu. T2 en T3 volgen op elkaar. T4 kan na T3, of eerder met een stuk dat de beheerder
 met de hand in de kennisbank zet. Productie volgt pas als beide proefvlaggen daar aan gaan (K11, plan contenttoets).
 

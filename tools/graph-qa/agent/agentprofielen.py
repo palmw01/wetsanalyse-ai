@@ -651,9 +651,11 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                           'get_context',
                                           'get_lid',
                                           'inhoudsopgave',
+                                          'lees_document',
                                           'search_wetgeving',
                                           'semantic_search',
                                           'zoek_definitie',
+                                          'zoek_in_document',
                                           'zoek_opbouw')},
                'duiding': {'beschrijving': 'Legt uit wat een bepaling betekent en hoe bepalingen '
                                            'samenhangen, onderbouwd met letterlijke passages.',
@@ -974,4 +976,4 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                           'tools': ('geldigheid',
                                                     'get_artikel',
                                                     'search_wetgeving')}},
- 'sha256': '78166ff97815ed76bb3a20576ea4ed7db923c7ce8bcfe8d7e3a305dd4a83e092'}
+ 'sha256': 'aa36c2c7735da4c74eeaa7791b12a3bfbd451cb92078a7586985968c3248b2f2'}
