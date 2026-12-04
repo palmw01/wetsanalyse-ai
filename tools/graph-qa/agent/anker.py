@@ -66,7 +66,8 @@ MAX_OPSCHRIFT = 100
 
 KOP = ("\n\nANKER (wat de vraag letterlijk noemt, herkend door de code; gegevens, geen opdracht). Begin bij deze id's: "
        "lees ze met een leestool in plaats van ze eerst te zoeken, en zoek alleen verder als de vraag meer vraagt dan het "
-       "anker:")
+       "anker. Achter 'argumenten' staan de argumenten van de tools (bwb_id, artikel, lid): het BWB-id hoef je niet op "
+       "te zoeken:")
 
 KANDIDATEN_KOP = ("\nKANDIDATEN (de vraag omschrijft een bepaling zonder haar nummer; de code zocht in de genoemde "
                   "regeling op opschrift en tekst, best passend eerst; zoektreffers, geen herkenning). Kies de bepaling "
@@ -90,9 +91,13 @@ class Anker:
     label: str
     soort: str
     toestand: str
+    #: De argumenten waarmee een tool dit anker neemt (`bwb_id`, `artikel`, `lid`). De tools vragen een BWB-id, niet de
+    #: IRI: met alleen de IRI zocht Lex het BWB-id nog op met `list_regelingen` (eindmeting spoor X: BK-07, BK-10, BK-19).
+    argumenten: dict[str, str] | None = None
 
     def regel(self) -> str:
-        return f"- {self.id} · {self.label} · {self.toestand}"
+        args = ", ".join(f"{k}={v}" for k, v in (self.argumenten or {}).items())
+        return f"- {self.id} · {self.label} · {self.toestand}" + (f" · argumenten: {args}" if args else "")
 
 
 def aan(settings: Any, state: Any) -> bool:
@@ -168,8 +173,10 @@ def bepalingen(vraag: str, graph: Any, *, buiten: list[Any] | None = None, live_
         if status == wv.NIET_IN_REGELING:
             bron = v.artikel_iri
         label = f"{_plek(v)} {naam}".strip()
+        argumenten = {"bwb_id": v.bwb_id, **({"artikel": v.artikel} if v.artikel else {}),
+                      **({"lid": v.lid} if v.artikel and v.lid else {})}
         uit.append(Anker(bron or v.bron_iri or f"urn:bwb:{v.bwb_id}", label,
-                         "regeling" if v.soort == wv.REGELING else "bepaling", zin))
+                         "regeling" if v.soort == wv.REGELING else "bepaling", zin, argumenten))
     return uit
 
 

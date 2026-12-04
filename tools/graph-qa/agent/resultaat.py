@@ -90,6 +90,7 @@ REDEN_ZIN: dict[str, str] = {
     "overzicht_niet_opgebouwd": "het overzicht kon niet worden opgebouwd",
     "lijst_niet_opgebouwd": "de lijst kon niet worden opgehaald",
     "deel_niet_gevonden": "dat deel staat niet in de regeling",
+    "deel_dubbelzinnig": "dat nummer past op meer dan één deel van de regeling",
     "geen_opbouw": "de regeling heeft geen opbouw in de kennisgraaf",
     "onvolledig_antwoord": "gaf een onvolledig antwoord",
     "in_graaf": "staat in de kennisgraaf; daar gelezen",
