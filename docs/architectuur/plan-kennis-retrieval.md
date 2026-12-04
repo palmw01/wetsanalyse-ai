@@ -640,6 +640,13 @@ vergelijking met *search result*-blokken uit ADR-019 bijlage A §7 blijft een op
   waarom), zichtbaar in het paneel van de bronselectie, en in de werkgebiedcontext als korte regel. Een artefact met
   audit, geen vrij geheugen van het model. *Tokens:* een paar honderd per beurt in een werkgebied.
 
+*X7a gemeten (4 dec 2026), X7b vervalt.* Acceptatie heeft geen werkgebied en de testaccounts geen gesprek in een
+werkgebied: er is niets om op te meten. Het event bewaart de zoekterm van de graafzoektools niet, dus alleen het lezen is
+te vergelijken. Als ijkpunt de 104 losse gesprekken van het analistaccount: 15% van de vergelijkbare aanroepen komt in een
+ander gesprek terug, en dat is vrijwel alleen een bepaling opnieuw lezen op een herhaalde meetvraag (3 zoekaanroepen).
+Het dossier met de bronselectie per deelvraag gaat al elke beurt mee. Opnieuw meten kan met `eval/zoekherhaling.py` als
+er werk in werkgebieden is; zie `metingen/zoekherhaling-2026-12-04/`.
+
 ### X8. Een onderzoeksprofiel voor brede vragen
 
 **Alleen als X0b laat zien** dat één agent een brede ketenvraag niet rondkrijgt binnen zijn rondes.
@@ -712,7 +719,7 @@ toolbeschrijving is een gedragswijziging die een meting vraagt.
 | X4b, X4c | elk profiel dat bronnen naast de wet leest | rang en geldigheid op elk resultaat; de regel BRONSOORTEN in de identiteit (`prompts.py`) verwijst naar de rang in plaats van hem te beschrijven | de golden sets ongewijzigd; een test per rang |
 | X5 | alle profielen | per tool de bevindingen van de review: beschrijving, beknopt of uitgebreid, foutmelding met volgende stap | rondes en tokens per beurt |
 | X6 | `centraal`, de taakprofielen | PR B na A6 | citation recall en precision (X0c) |
-| X7b | `centraal` in een werkgebied | het zoekspoor als korte regel in de werkgebiedcontext | X7a |
+| X7b | — (vervallen na X7a, 4 dec 2026) | — | X7a |
 | X8 | nieuw `onderzoek`, en `beleid_lezen` (KR11) | taakprofielen met eigen budget; de regel voor de inspanning in de instructie van `centraal` | de brede vragen uit X0b, één agent tegen verdeeld |
 | X10 | de MCP-server | dezelfde tools via `anthropic_schemas`, zonder privédocumenten | `test_toolverdeling.py` en de MCP-test |
 

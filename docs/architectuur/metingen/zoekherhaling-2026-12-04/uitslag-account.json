@@ -1,0 +1,47 @@
+[
+ {
+  "groep": "analist",
+  "gesprekken": 104,
+  "met_aanroepen": 95,
+  "aanroepen": 994,
+  "vergelijkbaar": 706,
+  "niet_te_vergelijken": 288,
+  "herhaald_zelfde_gesprek": 113,
+  "herhaald_over_gesprekken": 105,
+  "per_tool_over": {
+   "get_bepaling": 39,
+   "get_artikel": 18,
+   "get_lid": 11,
+   "get_annotatiedekking": 11,
+   "get_annotatieweergave": 11,
+   "get_bronnode": 7,
+   "zoek_regelingen": 2,
+   "geldigheid": 2,
+   "zoek_kamerstukken": 1,
+   "grondslagen": 1,
+   "verwijst_naar_deze": 1,
+   "inhoudsopgave": 1
+  },
+  "voorbeelden": [
+   "{\"doel\": {\"artikel\": \"9\", \"bwb_id\": \"BWBR0004770\", \"lid\": \"1\"}, \"filters\": {\"lid\": \"1\"}, \"tool\": \"get_lid\"}",
+   "{\"doel\": {\"artikel\": \"9\", \"bwb_id\": \"BWBR0004770\", \"lid\": \"1\"}, \"filters\": {\"lid\": \"1\"}, \"tool\": \"get_bronnode\"}",
+   "{\"doel\": {\"bron_iri\": \"urn:bwb:BWBR0004770:artikel:9:lid:1\"}, \"filters\": {}, \"tool\": \"get_annotatiedekking\"}",
+   "{\"doel\": {\"bron_iri\": \"urn:bwb:BWBR0004770:artikel:9:lid:1\"}, \"filters\": {}, \"tool\": \"get_annotatieweergave\"}",
+   "{\"doel\": {\"artikel\": \"9\", \"bwb_id\": \"BWBR0004770\", \"lid\": \"1\"}, \"filters\": {\"lid\": \"1\"}, \"tool\": \"get_lid\"}"
+  ],
+  "aandeel_over": 0.149
+ },
+ {
+  "groep": "test-analist",
+  "gesprekken": 4,
+  "met_aanroepen": 3,
+  "aanroepen": 21,
+  "vergelijkbaar": 5,
+  "niet_te_vergelijken": 16,
+  "herhaald_zelfde_gesprek": 2,
+  "herhaald_over_gesprekken": 0,
+  "per_tool_over": {},
+  "voorbeelden": [],
+  "aandeel_over": 0.0
+ }
+]
