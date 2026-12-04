@@ -6,6 +6,7 @@
 
 import { weergaveUitBericht } from "./delegatie";
 import { parseGrounding, parseHergebruik, parseOverzicht, parseUitkomst, metingUitDekking } from "./agentEvents";
+import { parsePad } from "./pad";
 import { parseAntwoord } from "./antwoord";
 import { parseLijst } from "./lijst";
 import { annotatieDoelVan, artefactVanBericht } from "./artefact";
@@ -98,5 +99,7 @@ function antwoordItem(b: Bericht, id: string): ThreadItem {
     // De subagents of de regie van deze beurt: hun stand van nu haalt het blok bij de api.
     ...(delegatie ? { delegatie } : {}),
     // Het oordeel en de aanwijzing in de tekst blijven zo na herladen staan.
-    grounding: parseGrounding(b.grounding) };
+    grounding: parseGrounding(b.grounding),
+    // Het afgelegde pad (X3a): na herladen dezelfde gemarkeerde knopen in de graaf.
+    ...(parsePad(b.pad) ? { pad: parsePad(b.pad) } : {}) };
 }

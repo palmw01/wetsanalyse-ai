@@ -1,0 +1,103 @@
+"""Het afgelegde pad uit de tool-trace (plan kennis-retrieval X3a, `agent/pad.py`): uit code, niet uit modeltekst."""
+from __future__ import annotations
+
+import json
+
+from agent import pad
+from agent.pad import Aanroep
+
+IW25 = "urn:bwb:BWBR0004770:artikel:25"
+LEIDRAAD25 = "urn:bwb:BWBR0024096:artikel:25"
+BESLUIT6 = "urn:bwb:BWBR0004772:artikel:6"
+
+
+def _omgeving(soorten: list[dict]) -> str:
+    return json.dumps({"status": "ok", "volledig": True, "aantal": len(soorten),
+                       "bepaling": {"id": IW25, "label": "Artikel 25"}, "resultaten": soorten})
+
+
+def _lees(iri: str) -> Aanroep:
+    bwb, _, art = iri.removeprefix("urn:bwb:").partition(":artikel:")
+    return Aanroep("get_artikel", {"bwb_id": bwb, "artikel": art},
+                   json.dumps({"status": "ok", "volledig": True, "aantal": 1, "resultaten": [{"iri": iri + ":lid:1"}]}), 2)
+
+
+OVERZICHT = Aanroep("omgeving", {"bwb_id": "BWBR0004770", "artikel": "25"}, _omgeving([
+    {"soort": "verwezen_door", "telling": 2, "eerste": [
+        {"id": BESLUIT6, "label": "Artikel 6", "regeling": "Uitvoeringsbesluit Invorderingswet 1990", "rang": "Norm"},
+        {"id": "urn:bwb:BWBR0002226:artikel:35b", "label": "Artikel 35b", "regeling": "Successiewet 1956"}]},
+    {"soort": "beleidsregels", "telling": 1, "eerste": [
+        {"id": LEIDRAAD25, "label": "Artikel 25", "regeling": "Leidraad Invordering 2008", "rang": "Gepubliceerd beleid"}]},
+    {"soort": "standpunten", "rang": "Intern beleid", "telling": 0},
+    {"soort": "uitspraken", "uit": "rechtspraak staat uit"},
+]), 1)
+
+
+def test_een_stap_telt_alleen_als_de_bron_gebruikt_is():
+    p = pad.bouw([OVERZICHT, _lees(LEIDRAAD25)], bronnen=[IW25], labels={IW25: "Invorderingswet 1990, artikel 25"})
+    assert [(s["verbinding"], s["naar"]) for s in p["stappen"]] == [("beleidsregels", LEIDRAAD25)]
+    stap = p["stappen"][0]
+    assert stap["van"] == IW25 and stap["rang"] == "Gepubliceerd beleid" and stap["ronde"] == 1
+    assert p["knopen"] == [IW25, LEIDRAAD25]
+    # Wat de omgeving alleen noemde (de Successiewet) en de bron die uit stond, staan er niet op; de lege soort wel,
+    # als leemte.
+    assert p["leemtes"] == [{"van": IW25, "van_label": "Invorderingswet 1990, artikel 25", "verbinding": "standpunten"}]
+    assert p["route"] == ("Invorderingswet 1990, artikel 25 → Leidraad Invordering 2008, artikel 25 (gepubliceerd "
+                          "beleid); niets gevonden: standpunt")
+
+
+def test_een_bron_in_het_antwoord_telt_als_gebruikt_ook_ongelezen():
+    p = pad.bouw([OVERZICHT], bronnen=[BESLUIT6])
+    assert [s["naar"] for s in p["stappen"]] == [BESLUIT6]
+    assert p["route"].startswith("Artikel 25 → Uitvoeringsbesluit Invorderingswet 1990, artikel 6;")
+
+
+def test_een_lid_van_een_gelezen_artikel_raakt_het_artikel():
+    lees_lid = Aanroep("get_lid", {"bwb_id": "BWBR0004772", "artikel": "6", "lid": "1"}, '{"status":"ok","resultaten":[]}')
+    assert [s["naar"] for s in pad.bouw([OVERZICHT, lees_lid])["stappen"]] == [BESLUIT6]
+
+
+def test_de_losse_verbindingstools_leggen_dezelfde_verbindingen():
+    grondslag = Aanroep("grondslagen", {"bwb_id": "BWBR0004770", "artikel": "25"}, json.dumps(
+        {"status": "ok", "volledig": True, "aantal": 1,
+         "resultaten": [{"relatie": "berust-op-mij", "doel": "urn:bwb:BWBR0004772", "citeertitel": "Uitvoeringsbesluit"}]}))
+    uitspraken = Aanroep("zoek_uitspraken", {"bwb_id": "BWBR0004770", "artikel": "25"}, json.dumps(
+        {"status": "ok", "volledig": True, "aantal": 1, "resultaten": [{"id": "ECLI:NL:HR:2005:AR7930", "label": "HR"}]}))
+    standpunt = Aanroep("zoek_standpunten", {"bwb_id": "BWBR0004770", "artikel": "25"},
+                        json.dumps({"status": "ok", "volledig": True, "aantal": 0, "resultaten": []}))
+    geldigheid = Aanroep("geldigheid", {"bwb_id": "BWBR0004770", "artikel": "27a"}, json.dumps(
+        {"status": "ok", "resultaten": [{"bekendmakingen": ["stb-2023-499"], "dossiersBepaling": "36418"}]}))
+    p = pad.bouw([grondslag, uitspraken, standpunt, geldigheid],
+                 bronnen=["urn:bwb:BWBR0004772", "ECLI:NL:HR:2005:AR7930", "stb-2023-499", "kst-36418"])
+    assert [(s["verbinding"], s["naar"], s.get("rang")) for s in p["stappen"]] == [
+        ("grondslag", "urn:bwb:BWBR0004772", "Norm"), ("uitspraken", "ECLI:NL:HR:2005:AR7930", "Uitleg"),
+        ("wijzigingen", "stb-2023-499", "Uitleg"), ("kamerstukken", "kst-36418", "Uitleg")]
+    assert p["leemtes"][0]["verbinding"] == "standpunten"
+
+
+def test_zonder_verbinding_geen_pad_en_een_fout_telt_niet():
+    zoek = Aanroep("search_wetgeving", {"query": "uitstel"}, '{"status":"ok","resultaten":[{"iri":"urn:bwb:X"}]}')
+    fout = Aanroep("verwijst_naar_deze", {"bwb_id": "BWBR0004770", "artikel": "25"}, '{"status":"error","reden":"x"}')
+    assert pad.bouw([zoek, fout, _lees(IW25)]) == {}
+
+
+def test_aanroepen_uit_de_berichten_met_ronde_en_zonder_fouten():
+    messages = [
+        {"role": "user", "content": "vraag"},
+        {"role": "assistant", "content": [{"type": "tool_use", "id": "a", "name": "omgeving",
+                                           "input": {"bwb_id": "BWBR0004770", "artikel": "25"}}]},
+        {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "a", "content": "{}"}]},
+        {"role": "assistant", "content": [{"type": "tool_use", "id": "b", "name": "get_artikel", "input": {}},
+                                          {"type": "tool_use", "id": "c", "name": "get_lid", "input": {}}]},
+        {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "b", "content": "{}"},
+                                     {"type": "tool_result", "tool_use_id": "c", "content": "x", "is_error": True}]},
+    ]
+    uit = pad.aanroepen_uit(messages)
+    assert [(a.tool, a.ronde) for a in uit] == [("omgeving", 1), ("get_artikel", 2)]
+
+
+def test_de_route_is_begrensd():
+    stappen = [{"van": "a", "van_label": "A", "verbinding": "verwijst_naar", "naar": f"n{i}", "naar_label": f"N{i}"}
+               for i in range(pad.MAX_ROUTE + 3)]
+    tekst = pad.route(stappen, [])
+    assert tekst.count("→") == pad.MAX_ROUTE + 1 and tekst.endswith("(+3)")

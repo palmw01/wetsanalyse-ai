@@ -783,3 +783,20 @@ async def test_bulk_grens_op_aantal_ids(client):
     from app.gesprek_contracts import MAX_BULK
     r = await client.post(f"{BASIS}/verwijderen", json={"groep": "recent", "ids": ["x"] * (MAX_BULK + 1)}, headers=A)
     assert r.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_het_afgelegde_pad_overleeft_het_heropenen(client):
+    """X3a: het pad uit de trace staat op het bericht, ook na herladen; zonder pad geen veld met inhoud."""
+    gid = await _maak(client)
+    pad = {"stappen": [{"van": "urn:bwb:BWBR0004770:artikel:25", "verbinding": "beleidsregels",
+                        "naar": "urn:bwb:BWBR0024096:artikel:25", "rang": "Gepubliceerd beleid"}],
+           "leemtes": [{"van": "urn:bwb:BWBR0004770:artikel:25", "verbinding": "standpunten"}],
+           "knopen": ["urn:bwb:BWBR0004770:artikel:25", "urn:bwb:BWBR0024096:artikel:25"], "route": "a → b"}
+    r = await client.post(f"{BASIS}/{gid}/berichten", json={"rol": "assistant", "tekst": "t", "run_id": "rp", "pad": pad},
+                          headers=A)
+    assert r.status_code == 201 and r.json()["pad"] == pad
+    berichten = (await client.get(f"{BASIS}/{gid}", headers=A)).json()["berichten"]
+    assert berichten[-1]["pad"] == pad
+    r = await client.post(f"{BASIS}/{gid}/berichten", json={"rol": "assistant", "tekst": "t", "run_id": "rq"}, headers=A)
+    assert r.json()["pad"] == {}

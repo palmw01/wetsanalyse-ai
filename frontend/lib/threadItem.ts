@@ -27,6 +27,8 @@ export type ThreadItem = (
       runId?: string;
       // De brongetrouwheidstoets van déze beurt: live uit de stroom, na herladen van het bericht.
       grounding?: AgentGrounding;
+      // Het afgelegde pad (X3a, `lib/pad.ts`): de graaf-tab markeert zijn knopen.
+      pad?: import("./pad").Pad;
       // Het overzicht van een onderwerp, uit de graaf (graph-qa `agent/overzicht.py`): de werkplek
       // toont het als blok onder de duiding, en de graafknop opent er de delen van.
       overzicht?: Overzicht;

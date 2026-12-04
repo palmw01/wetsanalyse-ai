@@ -7,6 +7,7 @@ import {
 import { parseContextopbouw, type ContextBoom } from "./contextweergave";
 import { parseAntwoord } from "./antwoord";
 import { parseLijst } from "./lijst";
+import { parsePad } from "./pad";
 import type { Toetsbesluit, ToetsbesluitInvoer } from "./contenttoets";
 import {
   parseKennisvoorstellen, type Aanvulling as KennisAanvulling, type BeheerBesluit, type Indienen as KennisIndienen,
@@ -917,6 +918,8 @@ export type AgentHandlers = {
     /** De brongetrouwheidstoets op dit antwoord. Kwam altijd al binnen als `grounding`-event, maar
      *  werd nergens uitgelezen – dus een niet-onderbouwde verwijzing bleef onzichtbaar. */
     onGrounding?: (g: AgentGrounding) => void;
+    /** Het afgelegde pad uit de trace (X3a, `lib/pad.ts`), vlak vóór de bronnen. */
+    onPad?: (pad: import("./pad").Pad) => void;
     onDoel?: (doel: AgentDoel) => void;
     onElement?: (el: VoorstelElement) => void;
     /** De herkomst van deze beurt (model/agentversie); komt vóór de elementen. */
@@ -1313,6 +1316,10 @@ const SSE_EVENTS = new Map<string, (ev: SseEvent, h: AgentHandlers) => void>([
   ["grounding", (ev, h) => {
     const grounding = parseGrounding(ev);
     if (grounding) h.onGrounding?.(grounding);
+  }],
+  ["pad", (ev, h) => {
+    const pad = parsePad((ev as Record<string, unknown>).pad);
+    if (pad) h.onPad?.(pad);
   }],
   ["doel", (ev, h) => { if (ev.doel) viaSchema(ev.doel, parseDoel, "doel", h.onDoel); }],
   ["element", (ev, h) => { if (ev.element) viaSchema(ev.element, parseElement, "element", h.onElement); }],

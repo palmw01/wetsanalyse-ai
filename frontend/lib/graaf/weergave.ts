@@ -21,7 +21,7 @@ import { CENTRALE_KLASSEN } from "@/lib/jasRelaties";
 import { pastBijMarkeringFilter, type MarkeringFilter } from "@/lib/samenhang";
 import { ankerVan, type GraafModel, type KnoopData, type RelatieData } from "./model";
 import {
-  DEKKINGSKLEUR, eigenKleur, GEDIMD, GEDIMDE_LIJN, GEKOZEN_FACTOR, GROOTTE, IMPLICIET_VULLING, LIJNDIKTE, LIJNKLEUR, NADRUK_LIJN,
+  DEKKINGSKLEUR, eigenKleur, GEDIMD, PADKLEUR, GEDIMDE_LIJN, GEKOZEN_FACTOR, GROOTTE, IMPLICIET_VULLING, LIJNDIKTE, LIJNKLEUR, NADRUK_LIJN,
   RANDKLEUR, relatieStijl,
 } from "./stijl";
 
@@ -88,6 +88,8 @@ export interface WeergaveStand {
   focus: Focus | null;
   /** Bron-IRI's met zinsdelen zonder detectortreffer (de laag Dekking). */
   ongedekt: ReadonlySet<string>;
+  /** De knopen van het afgelegde pad (X3a): een eigen omtrek en altijd hun label, behalve gedimd. */
+  pad?: ReadonlySet<string>;
 }
 
 /** Soorten waarvan de focus ook de verwijzingen meeneemt: een bepaling. Bij een regeling of een
@@ -225,13 +227,14 @@ export function knoopBeeld(id: string, a: KnoopData, ctx: WeergaveContext): Knoo
   const dekking = stand.lagen.dekking && stand.ongedekt.has(id);
   // Een impliciete partij is hol: wit, met een omtrek in haar klasse (gedimd: een grijze omtrek).
   const hol = a.soort === "impliciet";
+  const opPad = !!stand.pad?.has(id);
   return {
     verborgen,
     kleur: hol ? IMPLICIET_VULLING : gedimd ? GEDIMD : eigen,
-    omtrek: hol ? (gedimd ? GEDIMD : eigen) : gedimd ? null : dekking ? DEKKINGSKLEUR : a.rand ? RANDKLEUR : null,
+    omtrek: hol ? (gedimd ? GEDIMD : eigen) : gedimd ? null : opPad ? PADKLEUR : dekking ? DEKKINGSKLEUR : a.rand ? RANDKLEUR : null,
     grootte: GROOTTE[a.soort] * (gekozen ? GEKOZEN_FACTOR : 1),
     label: gedimd ? null : a.kort,
-    altijdLabel: ctx.vastLabel.has(id),
+    altijdLabel: ctx.vastLabel.has(id) || (opPad && !gedimd),
     gedimd,
     gekozen,
     niveau: gekozen ? 3 : gedimd ? 0 : nadruk ? 2 : 1,
