@@ -31,6 +31,8 @@ class State(TypedDict, total=False):
     bronnen: list[str] | None
     # Meetvlag ADR-015: `vraag` (standaard) of `systeem` (de vorm van vóór ADR-015). Per beurt, uit het verzoek.
     beurtcontext_plek: str
+    # Meetvlag X5d: `profiel` (standaard) of `verwijzing` (de tools achter `meer_tools` uitgesteld). Per beurt.
+    tools_laden: str
     # De node waar een overdrachtstool van de centrale agent de beurt heen stuurt (`agent/overdracht.py`); leeg = terug
     # naar de agent. Per ronde gezet.
     overdracht_naar: str
