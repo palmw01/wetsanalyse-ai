@@ -632,7 +632,11 @@ structuurtakken van `context` zonder tekst). Een bron die uit staat, komt zonder
 - *Stand X4c (4 dec 2026):* gebouwd (`agent/peildatum.py`, ADR-020 *Stand*): de peildatum uit de vraag, anders die van
   het werkgebied, gaat door de code op elke tool die tijd kent; een graaftool labelt tekst die op de peildatum niet gold
   (`op_peildatum: nee`, met de weg naar `get_wettekst`), en het antwoord zegt het in een leemte uit code. Een peildatum
-  buiten de graaftoestand gaat zoals voorheen naar wetgeving live. Meting: de tijdvragen uit X0b, na uitrol, op verzoek.
+  buiten de graaftoestand gaat zoals voorheen naar wetgeving live.
+- *Meting F4/F5/X4c (4 dec 2026, `2160dab9`):* BK-17, BK-08 en E01 op acceptatie, 509k tokens: `rang_draagt_niet` 0 keer,
+  geen extra rondes; X4c gaf in BK-17 het label en de leemte uit code. De vervalregel van ADR-020 is op deze set vervuld
+  (F1–F3 volstaan); het besluit over F4/F5 ligt bij de eigenaar. Zie
+  [`metingen/adr020-2026-12-04/`](metingen/adr020-2026-12-04/README.md).
 - **X4d. Meer toestanden in de graaf.** Niet in dit plan (KR8): wetgeving live dekt eerdere en latere toestanden al.
 
 ### X5. Toolreview volgens *Writing effective tools*
@@ -881,8 +885,8 @@ verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
 - ~~de nulmeting met Lex op de ketenset (X0b met model)~~: gedaan (zie X0): X2 gaat door, X8 wacht op de meting na X2;
 - ~~X1b en X1c~~: gebouwd en gemeten (zie X1, *Stand X1b en X1c*); *noemt* 4 van 4;
 - X4b: het ADR voor rang en geldigheid is aangenomen (ADR-020, R1–R8 besloten op 4 dec 2026); F1–F3 staan op master,
-  F4–F6 en X4c zijn gebouwd (PR #2125, #2126, #2130 en die van X4c, gestapeld); de lichte meting na uitrol (F4/F5 en de
-  tijdvragen van X4c) volgt op verzoek, binnen 1M tokens;
+  F4–F6 en X4c staan op master (bundel #2137) en zijn licht gemeten: de toets ging niet af, de vervalregel is op die set
+  vervuld (zie X4, *Meting F4/F5/X4c*); het besluit over F4/F5 ligt bij de eigenaar;
 - de keuze welke voorstellen van de toolreview doorgaan (X5c); X5d is gemeten en gaat niet door, V2 is gebouwd (zie X5);
 - ~~X0c, de beoordelaar~~: vervalt (4 dec 2026, geen menselijke labels); X6 meet zonder modelbeoordelaar (zie X6).
 - X2a, de ankerstap: gebouwd en op acceptatie gemeten op E03, E09, BK-09 en BK-19 (zie X2, *Stand X2a*): één ronde minder als het model anders de regeling zoekt (E03, BK-09), anders geen effect (E09, BK-19); de uitloop na het anker is voor X2b.
