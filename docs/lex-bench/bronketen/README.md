@@ -34,8 +34,17 @@ welke id's uit de set erin stonden), `uitslagen.json` en `rapport.md`. Herscoren
 `uv run python -m eval.bronketen --herscoor <opname.json>`. De test `tools/graph-qa/tests/evals/test_bronketen.py` toetst
 de vorm van de set, de scorer en dat elke bewaarde opname dezelfde uitslagen geeft.
 
-Met Lex (de nulmeting, later): dezelfde twintig vragen op acceptatie, met de maten die zonder model leeg blijven (het
-juiste anker, de rang, rondes, tokens). Naar plan X0b ±2–3M tokens; alleen met akkoord.
+Met Lex: dezelfde twintig vragen op acceptatie, één beurt per keten in een eigen gesprek, met de maten die zonder model
+leeg blijven (het juiste anker, de rang, rondes, tokens). De beurten gaan langs de acceptatie-MCP (`lex_start`); per
+beurt komt het bewaarde bericht in `opname-lex.json` (de vorm van `eval.bronketen_lex.uit_bericht`). Of het antwoord een
+schakel noemt, ziet de scorer aan de id in de doelen en bronnen of aan de patronen in [`herkenning.json`](herkenning.json):
+
+```bash
+cd tools/graph-qa && uv run python -m eval.bronketen_lex docs/architectuur/metingen/bronketen-<datum>-met-lex
+```
+
+De nulmeting (4 december 2026) kostte 6,53M tokens met cache, 326k per beurt: meer dan het tokenbudget van één account
+per week naast ander werk. Draai een volgende run in porties en kijk tussendoor naar het verbruik.
 
 ## Een nieuwe versie
 

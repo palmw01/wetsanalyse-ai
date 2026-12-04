@@ -411,7 +411,7 @@ bundel.
   *Maten:* recall per schakel, een volledig pad (alle schakels gevonden), het juiste anker, de rang gerespecteerd,
   rondes en tokens. Eerst zonder model (welke schakels de tools in code bereiken), daarna met Lex op acceptatie.
   *Tokens:* zonder model 0; met Lex één run van twintig beurten, naar de kennisbankmeting 75–150k per beurt, dus
-  ±2–3M met cache.
+  ±2–3M met cache. Gemeten (4 dec 2026): 326k per beurt, 6,53M voor de run.
 - **X0c. Een beoordelaar voor "draagt het citaat de bewering?"** Een modelbeoordelaar op een vaste rubriek (ALCE:
   recall en precision van citaten), gekalibreerd op ±50 menselijke labels volgens het adjudicatieprotocol (twee
   beoordelaars, een derde beslist). We rapporteren de overeenstemming. Onder een afgesproken grens (KR9) gebruiken we
@@ -425,7 +425,19 @@ de ketenset (twintig ketens) in `docs/lex-bench/bronketen/`, het script in `tool
 in `metingen/bronketen-2026-12-04-zonder-model/`. Uitkomst: 35 van 39 schakels gevonden, elke gemeten schakel bereikbaar,
 16 van 20 paden volledig, gemiddeld 3 aanroepen, 6 schakels pas na pagina 1. De vier ontbrekende schakels zijn alle *noemt*
 (document → wet): daar was nog geen tool voor. De eerste helft van de vervalregel geldt dus voor de schakels die er zijn;
-de nulmeting met Lex beslist over X2 en X8. X0c staat nog open.
+de nulmeting met Lex beslist over X2 en X8.
+
+*Stand na de nulmeting met Lex (4 dec 2026):* `metingen/bronketen-2026-12-04-met-lex/`, gescoord met
+`tools/graph-qa/eval/bronketen_lex.py` en `docs/lex-bench/bronketen/herkenning.json`. Lex noemt 20 van de 35 gemeten
+schakels en maakt 9 van de 20 ketens rond (de tools zonder model: 35 en 16). Elke beurt begint met een zoektool, ook als
+de vraag de regeling noemt; het anker is bij 7 van 20 het eerste doel en wordt meestal pas in ronde 2–3 geraakt. Lex
+vindt beleidsregels en standpunten (10 van 11), maar volgt geen inkomende verwijzing (0 van 2), leest bij een peildatum
+de huidige tekst en zoekt geen wetsgeschiedenis. Gemiddeld 7,8 rondes en 326k tokens per beurt, één beurt op de
+beurtlimiet (BK-02, 1,05M). Voor de vervalregels: de regel hierboven geldt niet (9 van 20); **X2 vervalt niet** (het
+anker kost rondes, en de gemiste verbindingen zijn wat de omgevingstool legt); **X8 is nu niet nodig** (de vijf ketens
+over drie lagen breken op de keuze van de verbinding, geen ervan op de rondes) en wordt na X2 opnieuw gemeten. Grenzen:
+één run, verwachtingen concept, BK-15 en BK-16 zijn zonder hun document niet te beantwoorden (een volgende versie van de
+set laadt het of noemt het artikel). X0c staat nog open.
 
 ### X1. Documenten aan de graaf: wetsverwijzingen herkennen
 
@@ -467,6 +479,35 @@ de ketens in X0b.
 `references.py` en `buiten_graaf.py` gebruiken haar), de api legt de verwijzingen per chunk vast in Postgres. Meting in
 `metingen/wetsverwijzingen-2026-12-04/`: koppelprecisie 1,00 (47/47), recall 0,96, en blind 74 van 74 goed. De drempel
 van 0,95 is gehaald, dus X1 vervalt niet; X1b en X1c zijn de volgende stappen.
+
+*Stand X1b en X1c (4 dec 2026):* gebouwd, branch `claude/quirky-heyrovsky-b95233`.
+
+- **De kleinste vorm.** *Noemt* is een veld op de bestaande toolresultaten: een treffer van `zoek_in_document` draagt
+  hoogstens drie genoemde bepalingen, een pagina of blok van `lees_document` hoogstens zes, elk met id en label (en de
+  status als die niet *in de graaf* is). De api zet ze erbij uit `document_verwijzingen` (per chunk, per pagina). Andersom
+  is een parameter `bepaling` op `zoek_in_document` (een id uit de graaf in plaats van `vraag`), met één nieuwe api-route
+  `GET /v1/documenten/noemt` in hetzelfde bereik als zoeken (de bijlagen van het gesprek, of de kennisbank; per gebruiker
+  gescopet, hoogstens 20, in `agent_toegang.TOEGESTAAN`). Een deel eronder telt mee (artikel → lid). Geen nieuwe tool,
+  geen veld op `get_context`: dat zou de graaftools aan de documentenvlag koppelen. De omgevingstool van X2 is daarmee
+  niet besloten. Wat het kost: de parameter in het schema van `zoek_in_document` (ongeveer 60 tokens, alleen met de
+  documentenvlag), en per treffer met een verwijzing ±25 tokens per genoemde bepaling. De toolbeschrijving zegt dat
+  noemen geen uitwerken is.
+- **X1c.** Een nieuwe status `niet_in_regeling`: de regeling staat in de graaf, het artikel niet (vernummerd of
+  geschrapt); `vervallen` bleef. Een genoemde bepaling met een van die twee draagt in het resultaat haar status, het
+  resultaat `signalen: ["noemt_vervallen"]` en de toelichting de opdracht het als leemte te noemen (KR4: melden, niet
+  weigeren); het denkproces zegt het via `REDEN_ZIN`. *Beheer › Kennisbank* noemt per stuk hoeveel verwijzingen niet meer
+  kloppen. **Herberekenen gebeurt in de bestaande bewaartaak, niet op verzoek**: elk document onthoudt tegen welke stand
+  van de graaf het getoetst is (een hash over de regelingen en hun toestand-URL), en `herken_open` toetst opnieuw wat
+  afwijkt. Zo klopt de telling zonder dat iemand op een knop drukt, kost het niets zolang de graaf niet verandert (de
+  graafwacht zet dezelfde toestanden terug), en vraagt een zoekvraag geen extra graafvraag.
+- **Brongetrouwheid.** Een id uit *noemt* mag Lex gebruiken om de bepaling te lezen (`id_herkomst`), maar het onderbouwt
+  geen wettekst: de controle laat documentresultaten buiten de trace voor BWB-id's (`zonder_documenten`), zoals al gold.
+- **Meting** ([`metingen/bronketen-2026-12-04-x1b-na/`](metingen/bronketen-2026-12-04-x1b-na/README.md)), zonder model,
+  met de fictieve stukken door de echte verwerking: *noemt* 2 → 4 van 4, volledig pad 18 → 20 van 20; de omgekeerde weg
+  (vanaf het artikel de passage, zonder zoekwoorden) bestond niet en bereikt nu alle vier, met het signaal bij art. 27a en
+  42b Iw. De vervalregel ("X1b verandert niets aan de ketens") geldt niet.
+- **Open**: of Lex `bepaling` kiest en het signaal als leemte noemt, meet de ketenmeting met Lex; X1d (de koppeling in de
+  graaf voor de kennisbank) is niet nodig gebleken voor de ketens; X1e volgt T3/T4 van plan contenttoets-bronnen.
 
 ### X2. De vraagplanner: eerst ankeren, dan uitbreiden
 
@@ -523,6 +564,13 @@ van 0,95 is gehaald, dus X1 vervalt niet; X1b en X1c zijn de volgende stappen.
   de peildatum bereikt de graaftools niet; een kennisbankstuk heeft `geldig_tot` maar geen begin van de gelding; de rang
   is tekst op vijf plekken, met één harde regel in code (`NIET_ALS_WET`). Kanttekening bij §3.4: een beleidsregel is geen
   eigen brontype maar een `wettekst` met `bwb:soort`, `bekendmaking` ontbreekt in de tabel, en `eu` heeft geen connector.
+- *Stand X4b (4 dec 2026):* het ADR staat, aangenomen, in [`adr-020-rang-en-geldigheid.md`](adr-020-rang-en-geldigheid.md):
+  één tabel `bronmodel/rang.py` met de rang per brontype (rang 2 uit `bwb:soort`, de bekendmaking voorlopig rang 3, `eu`
+  gereserveerd), per rang de soort bewering die hij mag dragen, één type `Geldigheid` (geldt, niet van toepassing,
+  onbekend), rang en geldigheid op elk blok uit code, en de weigering `rang_draagt_niet` die `NIET_ALS_WET` en de
+  `doc:`-weigering opneemt. De lacunes uit X4a krijgen elk een plek: de peildatum geeft de code mee (§6, gebouwd in X4c),
+  de kennisbank krijgt `geldig_vanaf` (§7), de rangteksten volgen de tabel (§5). Fasering F1–F6; de keuzes
+  R1–R8 zijn op 4 dec 2026 besloten, telkens het voorstel. Volgende stap: F1.
 - **X4d. Meer toestanden in de graaf.** Niet in dit plan (KR8): wetgeving live dekt eerdere en latere toestanden al.
 
 ### X5. Toolreview volgens *Writing effective tools*
@@ -548,6 +596,13 @@ gewogen ≈ 112k met de verwijzing tegen ≈ 143k met het profiel; zonder de kou
 met `meer_tools` per uur. Geen duidelijke winst: **voorstel 1 (V1) gaat niet door**; de vlag blijft uit. De meting staat in
 `metingen/x5d-tools-laden-2026-12-04/` (#2096). De volgende kandidaat is voorstel 2, de contractregel en de herhaalde
 parameterteksten één keer in het voorvoegsel.
+
+*X5c, V2 gebouwd (4 dec 2026):* de contractregel (drie vormen, 11 keer in `centraal`, 21 in `centraal_breed`) en de
+uitleg van `artikel`/`nummer` staan één keer in `SYSTEM_PROMPT`, die van `vraag` in de systeemtekst van de centrale
+agent; de schema's houden een voorbeeld. Statisch ≈ −0,66k tokens per ronde in `centraal` kaal en −1,15k met alle
+connectors, −1,48k en −1,96k in `centraal_breed`: lager dan de schatting, want `bwb_id`, `offset`, `limit` en `inhoud`
+bleven. De meting op acceptatie (E03, E09 met Awb 4:112, B01–B04) volgt na de uitrol; zie
+`metingen/x5c-v2-contractregel-2026-12-04/`.
 
 **Vervalt als:** de review niets vindt dat rondes of tokens raakt. *Tokens:* de analyse ±0,5M per ronde, buiten Lex.
 
@@ -715,17 +770,17 @@ verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
 **Stand (4 dec 2026).** De eerste bundel is gebouwd, met X5a erbij: PR #2088 (X4a), #2089 (X5a), #2090 (X0a, X0b) en
 #2091 (X1a), samen in bundel #2092. Wat nu volgt:
 
-- de nulmeting met Lex op de ketenset (X0b met model), die over X2 en X8 beslist;
-- X1b en X1c, nu de herkenning de drempel haalt; daarmee wordt de schakel *noemt* meetbaar;
-- X4b (het ADR voor rang en geldigheid), met de lacunes uit de inventaris;
-- de keuze welke voorstellen van de toolreview doorgaan (X5c); X5d is gemeten en gaat niet door (zie X5);
+- ~~de nulmeting met Lex op de ketenset (X0b met model)~~: gedaan (zie X0): X2 gaat door, X8 wacht op de meting na X2;
+- ~~X1b en X1c~~: gebouwd en gemeten (zie X1, *Stand X1b en X1c*); *noemt* 4 van 4;
+- X4b: het ADR voor rang en geldigheid is aangenomen (ADR-020, R1–R8 besloten op 4 dec 2026); de bouw begint bij F1;
+- de keuze welke voorstellen van de toolreview doorgaan (X5c); X5d is gemeten en gaat niet door, V2 is gebouwd (zie X5);
 - X0c, de beoordelaar, met de menselijke labels.
 
 ## 7a. Kosten in tokens, samengevat
 
 | Spoor | Bij het verwerken | Per beurt | Meting |
 |---|---|---|---|
-| X0 | — | — | ±2–3M per run van de ketenset; beoordelaar ±0,1–0,2M |
+| X0 | — | — | ±6,5M per run van de ketenset (gemeten 4 dec: 326k per beurt; de schatting was 2–3M); beoordelaar ±0,1–0,2M |
 | X1 | 0 (geen model) | + een paar honderd per treffer; minder rondes verwacht | binnen X0 |
 | X2 | — | 0 voor de ankerstap; verwacht −1 ronde bij een genoemde bepaling | binnen X0 |
 | X3a | — | 0 | browsertest |

@@ -553,9 +553,15 @@ _GEEN_LIJST = ("De code leest dit niet als een lijstvraag (welke bron, welke vol
 
 
 #: Het argument van een vaste route: de vraag zoals de supervisor haar zou herschrijven.
-_VRAAG = {"vraag": {"type": "string", "description": (
-    "De vraag van de gebruiker, zelfstandig geformuleerd: zonder 'dat', 'die' of 'en …?', met de regeling, het "
-    "artikel, het onderwerp of het werkgebied uit het gesprek erin.")}}
+#: Hoe hij de vraag formuleert, staat één keer in de systeemtekst van de centrale agent (`VRAAG_UITLEG`, toolreview X5 V2).
+_VRAAG = {"vraag": {"type": "string", "description": "De vraag, zelfstandig geformuleerd (zie DE VRAAG BIJ EEN OVERDRACHT)."}}
+
+#: De uitleg bij het argument `vraag` van de overdrachten naar een route (`toon_overzicht`, `lees_annotaties`, …): één keer
+#: in de systeemtekst van de centrale agent in plaats van in elk schema.
+VRAAG_UITLEG = (
+    "DE VRAAG BIJ EEN OVERDRACHT – geef bij een overdracht met het argument 'vraag' de vraag van de gebruiker zelfstandig "
+    "geformuleerd mee: zonder 'dat', 'die' of 'en …?', met de regeling, het artikel, het onderwerp of het werkgebied uit "
+    "het gesprek erin.")
 
 #: De agents die de centrale agent een taak kan geven (ADR-016 A2-3a, A2-4): de annotatie-agent annoteert het werkgebied of de
 #: bronnen onder de deelvragen, met de bevestiging uit de agent zelf; één bepaling is `annoteer`.

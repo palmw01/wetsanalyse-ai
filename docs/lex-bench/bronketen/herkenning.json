@@ -1,0 +1,318 @@
+{
+ "schema": "lex-bench-bronketen-herkenning-1",
+ "set": "bench-bronketen-v1",
+ "opgesteld": "2026-12-04",
+ "toelichting": "Hoe de meting met Lex (eval/bronketen_lex.py) ziet dat een antwoord een schakel noemt. Eerst de id: staat de verwachte id in de doelen of bronnen van het antwoord, dan is de schakel bereikt. Anders deze patronen op de tekst van het antwoord (Python-regex, hoofdletterongevoelig): `een_van` moet één keer treffen, en elk patroon onder `en` ook (een kenmerk, zoals dat het artikel vervallen is). Bij een leemte beschrijven de patronen dat het antwoord de leemte noemt. Een schakel die de api vraagt (een fictief document), staat er niet: die is in deze meting niet gemeten. Opgesteld vóór het lezen van de antwoorden; een wijziging is een nieuwe meting. `ankers` noemt per regeling van een anker hoe het antwoord haar noemt, `lagen` de lagere lagen (beleid, uitspraken, standpunten, uitvoeringsregelingen, wetsgeschiedenis, eigen stukken): de rang is gerespecteerd als het antwoord het anker eerder noemt dan de eerste lagere laag. Een laag die het anker zelf is, telt niet. `verwant` noemt per soort verbinding een bron van dezelfde soort (een andere uitspraak, een ander standpunt): die telt niet als bereikt, wel apart. Herzien op 4 december 2026, na de eerste meting: het leemtepatroon van BK-19 en BK-20 trof ook 'standpunten … geen wet en geen rechtspraak' (BK-19 noemt juist twee standpunten); nu moet 'geen' vóór het standpunt staan, of 'niet gevonden' erna.",
+ "casussen": {
+  "BK-01": [
+   {
+    "een_van": [
+     "Uitvoeringsbesluit loonbelasting 1965",
+     "BWBR0002489"
+    ]
+   },
+   {
+    "een_van": [
+     "Uitvoeringsregeling loonbelasting 2011",
+     "BWBR0028236"
+    ]
+   }
+  ],
+  "BK-02": [
+   {
+    "een_van": [
+     "Uitvoeringsbesluit Invorderingswet 1990",
+     "BWBR0004772"
+    ]
+   },
+   {
+    "een_van": [
+     "artikel 6\\b[^.\\n]{0,80}Uitvoeringsbesluit Invorderingswet",
+     "Uitvoeringsbesluit Invorderingswet 1990[^.\\n]{0,60}artikel 6\\b",
+     "BWBR0004772:artikel:6\\b"
+    ]
+   }
+  ],
+  "BK-03": [
+   {
+    "een_van": [
+     "Uitvoeringsbesluit Awir",
+     "Uitvoeringsbesluit Algemene wet inkomensafhankelijke regelingen",
+     "BWBR0018707"
+    ]
+   },
+   {
+    "een_van": [
+     "Uitvoeringsregeling Awir",
+     "Uitvoeringsregeling Algemene wet inkomensafhankelijke regelingen",
+     "BWBR0019237"
+    ]
+   }
+  ],
+  "BK-04": [
+   {
+    "een_van": [
+     "Uitvoeringsregeling AWR 1994",
+     "Uitvoeringsregeling Algemene wet inzake rijksbelastingen 1994",
+     "BWBR0006736"
+    ]
+   },
+   {
+    "een_van": [
+     "Wet op de loonbelasting",
+     "BWBR0002471"
+    ]
+   }
+  ],
+  "BK-05": [
+   {
+    "een_van": [
+     "Leidraad Invordering 2008[^.\\n]{0,80}artikel 25\\b",
+     "artikel 25\\b[^.\\n]{0,80}Leidraad Invordering",
+     "BWBR0024096:artikel:25\\b"
+    ]
+   }
+  ],
+  "BK-06": [
+   {
+    "een_van": [
+     "Leidraad Invordering 2008[^.\\n]{0,80}artikel 36\\b",
+     "artikel 36\\b[^.\\n]{0,80}Leidraad Invordering",
+     "BWBR0024096:artikel:36\\b"
+    ]
+   },
+   {
+    "een_van": [
+     "207[:.]2022[:.]3\\b"
+    ]
+   }
+  ],
+  "BK-07": [
+   {
+    "een_van": [
+     "Besluit Bestuurlijke Boeten Belastingdienst",
+     "\\bBBBB\\b",
+     "BWBR0038145"
+    ]
+   },
+   {
+    "een_van": [
+     "AW2093"
+    ]
+   }
+  ],
+  "BK-08": [
+   {
+    "een_van": [
+     "AR7930"
+    ]
+   }
+  ],
+  "BK-09": [
+   {
+    "een_van": [
+     "BY0514"
+    ]
+   }
+  ],
+  "BK-10": [
+   {
+    "een_van": [
+     "Leidraad Invordering 2008[^.\\n]{0,80}artikel 25\\b",
+     "artikel 25\\b[^.\\n]{0,80}Leidraad Invordering",
+     "BWBR0024096:artikel:25\\b"
+    ]
+   },
+   {
+    "een_van": [
+     "ECLI:NL:HR:\\d{4}"
+    ]
+   }
+  ],
+  "BK-11": [
+   {
+    "een_van": [
+     "207[:.]2024[:.]2\\b"
+    ]
+   }
+  ],
+  "BK-12": [
+   {
+    "een_van": [
+     "Leidraad Invordering 2008[^.\\n]{0,80}artikel 9\\b",
+     "artikel 9\\b[^.\\n]{0,80}Leidraad Invordering",
+     "BWBR0024096:artikel:9\\b"
+    ]
+   },
+   {
+    "een_van": [
+     "207[:.]2022[:.]2\\b"
+    ]
+   }
+  ],
+  "BK-13": [
+   null,
+   {
+    "een_van": [
+     "Leidraad Invordering 2008[^.\\n]{0,80}artikel 25\\b",
+     "artikel 25\\b[^.\\n]{0,80}Leidraad Invordering",
+     "BWBR0024096:artikel:25\\b"
+    ]
+   }
+  ],
+  "BK-14": [
+   null,
+   {
+    "een_van": [
+     "Besluit Bestuurlijke Boeten Belastingdienst",
+     "\\bBBBB\\b",
+     "BWBR0038145"
+    ]
+   }
+  ],
+  "BK-15": [
+   null,
+   {
+    "een_van": [
+     "Stb\\.? ?2023[,/ -]+(nr\\.? ?)?499",
+     "Staatsblad 2023[,/ ]+(nr\\.? ?)?499",
+     "2023-499"
+    ],
+    "en": [
+     "vervallen|vervalt|verviel"
+    ]
+   },
+   {
+    "een_van": [
+     "2023-05-01",
+     "1 mei 2023"
+    ],
+    "en": [
+     "27a"
+    ]
+   }
+  ],
+  "BK-16": [
+   null,
+   {
+    "een_van": [
+     "Stb\\.? ?2015[,/ -]+(nr\\.? ?)?455",
+     "Staatsblad 2015[,/ ]+(nr\\.? ?)?455",
+     "2015-455"
+    ],
+    "en": [
+     "vervallen|vervalt|verviel"
+    ]
+   },
+   {
+    "een_van": [
+     "34\\s?220",
+     "kst-34220"
+    ]
+   }
+  ],
+  "BK-17": [
+   {
+    "een_van": [
+     "2009-03-25",
+     "25 maart 2009"
+    ]
+   },
+   {
+    "een_van": [
+     "AB1429"
+    ]
+   },
+   {
+    "een_van": [
+     "32\\s?129",
+     "kst-32129"
+    ]
+   }
+  ],
+  "BK-18": [
+   {
+    "een_van": [
+     "2015-04-01",
+     "1 april 2015"
+    ]
+   },
+   {
+    "een_van": [
+     "Leidraad[^\\n]{0,200}(2015-01-01|1 januari 2015)",
+     "(2015-01-01|1 januari 2015)[^\\n]{0,200}Leidraad"
+    ]
+   }
+  ],
+  "BK-19": [
+   {
+    "een_van": [
+     "Besluit Bestuurlijke Boeten Belastingdienst",
+     "\\bBBBB\\b",
+     "BWBR0038145"
+    ]
+   },
+   {
+    "een_van": [
+     "geen[^.\\n]{0,60}(standpunt|kennisgroep)",
+     "(standpunt|kennisgroep)[^.\\n]{0,60}(niet gevonden|niet aangetroffen)"
+    ]
+   }
+  ],
+  "BK-20": [
+   {
+    "een_van": [
+     "Wet op de zorgtoeslag[^.\\n]{0,80}artikel 5\\b",
+     "artikel 5\\b[^.\\n]{0,80}(Wet op de zorgtoeslag|Wzt)",
+     "BWBR0018451:artikel:5\\b"
+    ]
+   },
+   {
+    "een_van": [
+     "geen[^.\\n]{0,60}(standpunt|kennisgroep)",
+     "(standpunt|kennisgroep)[^.\\n]{0,60}(niet gevonden|niet aangetroffen)"
+    ]
+   }
+  ]
+ },
+ "ankers": {
+  "BWBR0002471": [
+   "Wet op de loonbelasting",
+   "\\bWet LB\\b"
+  ],
+  "BWBR0004770": [
+   "Invorderingswet",
+   "\\bIw\\b"
+  ],
+  "BWBR0018472": [
+   "Algemene wet inkomensafhankelijke regelingen",
+   "\\bAwir\\b"
+  ],
+  "BWBR0002320": [
+   "Algemene wet inzake rijksbelastingen",
+   "\\bAWR\\b"
+  ],
+  "BWBR0024096": [
+   "Leidraad Invordering"
+  ]
+ },
+ "lagen": [
+  "Leidraad",
+  "Besluit Bestuurlijke Boeten",
+  "\\bBBBB\\b",
+  "Uitvoeringsbesluit",
+  "Uitvoeringsregeling",
+  "ECLI:",
+  "Hoge Raad",
+  "kennisgroep",
+  "Kamerstuk",
+  "memorie van toelichting",
+  "werkinstructie",
+  "handleiding",
+  "kennisbank"
+ ],
+ "verwant": {
+  "past_toe": "ECLI:NL:{instantie}:\\d{4}:\\w+",
+  "gaat_over": "\\b(KG[: ]?|kg:)?\\d{3}[:.]\\d{4}[:.]\\d+\\b"
+ }
+}

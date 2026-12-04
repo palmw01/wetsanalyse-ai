@@ -195,10 +195,11 @@ class CentraleAgent(Agent):
     @property
     def systeemtekst(self) -> str:
         """Het stabiele deel, met de naam en beschrijving van elke methode-skill (ADR-016 §A2, niveau 1): de kern laadt
-        hij met `laad_skill`, een reference leest hij met `lees_skill`."""
+        hij met `laad_skill`, een reference leest hij met `lees_skill`. De uitleg bij het argument `vraag` van zijn overdrachten
+        staat hier één keer, niet in elk schema (toolreview X5 V2)."""
         from . import skills
 
-        return super().systeemtekst + "\n\n" + skills.beschrijvingen()
+        return super().systeemtekst + "\n\n" + overdracht.VRAAG_UITLEG + "\n\n" + skills.beschrijvingen()
 
     def mag(self, tool: str) -> bool:
         """Een tool buiten zijn profiel voert de code niet uit, ook als het model hem toch aanroept: een tool buiten de

@@ -658,27 +658,15 @@ def _h_semantic_search(g: GraphPort, a: dict[str, Any], settings: Any) -> str:
 # ------------------------------------------------------------------
 
 _BWB = {"type": "string", "description": "BWB-id van de regeling, bijv. 'BWBR0004770'."}
-_ART = {
-    "type": "string",
-    "description": "Artikelnummer, bijv. '9', '22a', of met een dubbele punt zoals '3:40' "
-                   "en '5:2' — die vorm gebruikt de Algemene wet bestuursrecht.",
-}
+# De uitleg van `artikel` en `nummer` (de dubbele punt van de Awb, een punt = `nummer`) staat één keer in het voorvoegsel
+# (`prompts.ARGUMENTEN`, toolreview X5 V2); hier alleen een voorbeeld van elke vorm, zodat het schema op zichzelf leesbaar blijft.
+_ART = {"type": "string", "description": "Artikelnummer, bijv. '9', '22a' of '3:40'."}
 # Beleidsregels en circulaires hebben divisies met decimale nummers ('25.1.1') in plaats van
 # artikelen met leden. De verwijzings- en contexttools accepteren daarom beide vormen; wie alleen
 # `artikel` aanbood liet de ~800 bepalingen van de Leidraad Invordering buiten bereik.
-_NUM = {
-    "type": "string",
-    "description": "Bepaling-nummer van een beleidsregel/circulaire, bijv. '9.1' of '25.1.1'. "
-                   "Gebruik dit i.p.v. 'artikel' als het nummer een punt bevat.",
-}
+_NUM = {"type": "string", "description": "Nummer met een punt (beleidsregel, circulaire), bijv. '25.1.1'."}
 _LID = {"type": "string", "description": "Optioneel lidnummer, bijv. '1'."}
 _OFFSET = {"type": "integer", "description": "Sla de eerste N over: neem dit over uit 'vervolg'."}
-# Elke graaftool levert hetzelfde contract (`agent/resultaat.py`); deze zin staat in elke beschrijving,
-# zodat het model weet dat een onvolledig resultaat zelf zegt hoe je de rest krijgt.
-_CONTRACT = (
-    "\nRESULTAAT: JSON met 'resultaten' en 'volledig'. Is 'volledig' false, dan staat in 'vervolg' de "
-    "exacte aanroep voor het volgende deel – vul niets aan dat je niet hebt opgehaald."
-)
 
 TOOLS: list[dict[str, Any]] = [
     {
@@ -694,7 +682,6 @@ TOOLS: list[dict[str, Any]] = [
             "veld='definieertBegrip' vindt wáár de wet een begrip definieert i.p.v. elke bepaling "
             "die het woord gebruikt; veld='citeertitel' vindt een regeling op naam.\n"
             "Een lange tekst komt als begin mee met tekst_volledig=false: haal de bepaling dan op."
-            + _CONTRACT
         ),
         "input_schema": _obj(
             {
@@ -727,7 +714,6 @@ TOOLS: list[dict[str, Any]] = [
             "begrip definieert en welke regelingen het als trefwoord dragen.\n"
             "GEEFT TERUG per regeling: de delen met het aantal bepalingen, het aantal 'ook genoemd' en de "
             "delen waarin die staan; plus definities en trefwoorden. De nummers van een deel: inhoudsopgave."
-            + _CONTRACT
         ),
         "input_schema": _obj(
             {
@@ -751,7 +737,7 @@ TOOLS: list[dict[str, Any]] = [
             "samenstellingen als 'dwanginvordering' regelt de tool zelf).\n"
             "GEEFT TERUG per deel: soort, label met titel, BWB-id, citeertitel, jci, score en de "
             "'bepalingen' die erin staan (artikel- of divisienummers); bij een groot deel in plaats "
-            "daarvan 'openen' naar de inhoudsopgave van dat deel." + _CONTRACT
+            "daarvan 'openen' naar de inhoudsopgave van dat deel."
         ),
         "input_schema": _obj(
             {
@@ -772,7 +758,7 @@ TOOLS: list[dict[str, Any]] = [
             "een situatie omschrijft of andere woorden gebruikt dan de wettekst; search_wetgeving "
             "is voor exacte termen. Combineer beide bij twijfel (hybride).\n"
             "GEEFT TERUG per treffer: de vindplaats (graaf-IRI) en het knooptype, gerangschikt op "
-            "betekenis – geen tekst; haal die op met get_artikel/get_lid/get_bepaling." + _CONTRACT
+            "betekenis – geen tekst; haal die op met get_artikel/get_lid/get_bepaling."
         ),
         "input_schema": _obj(
             {
@@ -794,7 +780,6 @@ TOOLS: list[dict[str, Any]] = [
             "een artikel zónder leden).\n"
             "LET OP: onderdelen die onder een LID hangen komen hier niet mee – bij een "
             "definitieartikel zijn dat er tientallen. Gebruik daarvoor get_lid, die ze wél levert."
-            + _CONTRACT
         ),
         "input_schema": _obj({"bwb_id": _BWB, "artikel": _ART, "offset": _OFFSET}, ["bwb_id", "artikel"]),
         "handler": _h_get_artikel,
@@ -807,7 +792,7 @@ TOOLS: list[dict[str, Any]] = [
             "elk mét zijn eigen jci.\n"
             "Dit is de juiste tool voor een definitielid: de eigen tekst is dan vaak alleen de "
             "aanhef ('Deze wet verstaat onder:') en de definities zitten in de onderdelen. "
-            "Citeer de vindplaats van het ONDERDEEL, niet die van het hele lid." + _CONTRACT
+            "Citeer de vindplaats van het ONDERDEEL, niet die van het hele lid."
         ),
         "input_schema": _obj(
             {"bwb_id": _BWB, "artikel": _ART, "lid": {"type": "string", "description": "Lidnummer, bijv. '1'."},
@@ -823,7 +808,7 @@ TOOLS: list[dict[str, Any]] = [
             "'25', '22a') én voor beleidsregels/circulaires met decimale nummers zoals '9.1' (bv. de "
             "Leidraad Invordering 2008), waar get_artikel/get_lid niet passen.\n"
             "GEEFT TERUG: de bepaling (nummer, soort, label, tekst, jci) en, bij een container, haar "
-            "subdivisies met het begin van hun tekst." + _CONTRACT
+            "subdivisies met het begin van hun tekst."
         ),
         "input_schema": _obj(
             {"bwb_id": _BWB, "nummer": {"type": "string", "description": "Bepaling-nummer, bijv. '9.1' of '22a'."},
@@ -839,7 +824,7 @@ TOOLS: list[dict[str, Any]] = [
             "GEEFT TERUG: IRI, citeertitel, soort (wet/beleidsregel/ministeriele-regeling/…) en de "
             "officiële afkortingen per regeling.\n"
             "Gebruik dit om te zien wat er beschikbaar is voordat je zoekt, of om een BWB-id bij een "
-            "naam of afkorting te vinden ('Awb', 'Leidr. Inv.') — raad een BWB-id nooit." + _CONTRACT
+            "naam of afkorting te vinden ('Awb', 'Leidr. Inv.') — raad een BWB-id nooit."
         ),
         "input_schema": _obj({"limit": {"type": "integer", "description": "Max. aantal (1-200, default 100)."}, "offset": _OFFSET}, []),
         "handler": _h_list_regelingen,
@@ -848,7 +833,7 @@ TOOLS: list[dict[str, Any]] = [
         "name": "get_regeling_info",
         "description": (
             "Metadata van één regeling: citeertitel, opschrift, soort (wet/regeling/"
-            "beleidsregel), geldigheid, uitgevende organisatie en ondertekenaar." + _CONTRACT
+            "beleidsregel), geldigheid, uitgevende organisatie en ondertekenaar."
         ),
         "input_schema": _obj({"bwb_id": _BWB}, ["bwb_id"]),
         "handler": _h_regeling_info,
@@ -861,7 +846,6 @@ TOOLS: list[dict[str, Any]] = [
             "soort (intref/extref/tekstueel) en het doel mét label, jci, BWB-id en citeertitel – "
             "je hoeft het doel dus niet apart op te zoeken.\n"
             "Werkt op artikelen ('artikel') én op divisies van beleidsregels ('nummer', bijv. '25.1')."
-            + _CONTRACT
         ),
         "input_schema": _obj(
             {"bwb_id": _BWB, "artikel": _ART, "nummer": _NUM, "lid": _LID, "limit": {"type": "integer", "description": "Max. aantal (1-200, default 50)."}, "offset": _OFFSET},
@@ -877,7 +861,7 @@ TOOLS: list[dict[str, Any]] = [
             "verwijst.\n"
             "VERSCHIL met referenced_by: die noemt alleen de REGELINGEN die ergens hierheen "
             "verwijzen (grofmazig, uit de WTI); deze noemt de bepaling zelf. Wil je weten wie een "
-            "artikel toepast of eraan refereert, gebruik dan deze." + _CONTRACT
+            "artikel toepast of eraan refereert, gebruik dan deze."
         ),
         "input_schema": _obj(
             {"bwb_id": _BWB, "artikel": _ART, "nummer": _NUM, "lid": _LID,
@@ -892,7 +876,7 @@ TOOLS: list[dict[str, Any]] = [
         "description": (
             "Welke REGELINGEN naar dit artikel verwijzen (WTI-relatie verwijzingDoor). Grofmazig "
             "overzicht; voor de citerende bepaling zelf is verwijst_naar_deze de juiste tool.\n"
-            "GEEFT TERUG: regeling-IRI en citeertitel." + _CONTRACT
+            "GEEFT TERUG: regeling-IRI en citeertitel."
         ),
         "input_schema": _obj({"bwb_id": _BWB, "artikel": _ART, "nummer": _NUM, "limit": {"type": "integer", "description": "Max. aantal (1-200, default 50)."},
                               "offset": _OFFSET}, ["bwb_id"]),
@@ -907,7 +891,7 @@ TOOLS: list[dict[str, Any]] = [
             "GEEFT TERUG de boom in DOCUMENTVOLGORDE: per deel niveau, soort, nummer en titel; "
             "opeenvolgende artikelen zonder titel als 'nummers' (bijv. '32–48a') met 'bepalingen' "
             "(bijv. 32). Zo diep als past; een deel dat ingeklapt is draagt tellingen en 'openen': "
-            "de aanroep die dat deel levert. Ook de totale 'telling' per soort." + _CONTRACT
+            "de aanroep die dat deel levert. Ook de totale 'telling' per soort."
         ),
         "input_schema": _obj(
             {
@@ -928,7 +912,7 @@ TOOLS: list[dict[str, Any]] = [
             "GEEFT TERUG: het definiërende tekstdeel met zijn tekst, nummer, jci-vindplaats, BWB-id "
             "en citeertitel – dus een citeerbare wettelijke definitie.\n"
             "VERSCHIL met resolve_begrip: die zoekt in de SKOS-thesaurus (redactionele trefwoorden "
-            "bij een regeling) en levert geen wettelijke definitie. Begin bij deze tool." + _CONTRACT
+            "bij een regeling) en levert geen wettelijke definitie. Begin bij deze tool."
         ),
         "input_schema": _obj(
             {
@@ -953,7 +937,7 @@ TOOLS: list[dict[str, Any]] = [
             "Gebruik dit bij vragen over delegatie, uitvoeringsregelingen en bevoegdheid. Laat "
             "'artikel' weg voor de regeling als geheel: dat geeft in één aanroep ook de regelingen in de "
             "kennisgraaf die op haar artikelen berusten, met die artikelen in 'vanuit'. Vraag het dan niet "
-            "nog eens per artikel." + _CONTRACT
+            "nog eens per artikel."
         ),
         "input_schema": _obj({"bwb_id": _BWB, "artikel": _ART, "nummer": _NUM, "limit": {"type": "integer", "description": "Max. aantal (1-200, default 50)."},
                               "offset": _OFFSET}, ["bwb_id"]),
@@ -973,7 +957,7 @@ TOOLS: list[dict[str, Any]] = [
             "met de Kamerstukken-connector als die aanstaat; 'bekendmakingen' noemt de ids van die publicaties "
             "(stb-…, stcrt-…), te lezen met de connector Staatsblad en Staatscourant als die aanstaat.\n"
             "Gebruik dit bij vragen over peildatum, versies of terugwerkende kracht, en om te "
-            "melden op welke toestand een analyse berust." + _CONTRACT
+            "melden op welke toestand een analyse berust."
         ),
         "input_schema": _obj({"bwb_id": _BWB, "artikel": _ART, "nummer": _NUM, "lid": _LID,
                               "limit": {"type": "integer", "description": "Max. aantal (1-200, default 50)."},
@@ -985,7 +969,7 @@ TOOLS: list[dict[str, Any]] = [
         "description": (
             "De bijlagen van een regeling, of de inhoud van één bijlage (tarieftabellen, modellen, "
             "lijsten). Zonder 'nummer' krijg je de lijst; mét 'nummer' de tekst en de onderdelen.\n"
-            "GEEFT TERUG: nummer, titel, jci en – bij één bijlage – haar artikelen/onderdelen." + _CONTRACT
+            "GEEFT TERUG: nummer, titel, jci en – bij één bijlage – haar artikelen/onderdelen."
         ),
         "input_schema": _obj(
             {"bwb_id": _BWB, "nummer": {
@@ -1006,7 +990,7 @@ TOOLS: list[dict[str, Any]] = [
             "volgende bepaling in het document.\n"
             "GEEFT TERUG: rijen met ?relatie als sleutel (1-zelf-label … 9-gevolgd-door).\n"
             "Gebruik dit voor context- en samenhangvragen i.p.v. losse tools te combineren. Werkt "
-            "op artikelen ('artikel') én divisies ('nummer')." + _CONTRACT
+            "op artikelen ('artikel') én divisies ('nummer')."
         ),
         "input_schema": _obj(
             {"bwb_id": _BWB, "artikel": _ART, "nummer": _NUM, "lid": _LID, "limit": {"type": "integer", "description": "Max. aantal (1-200, default 100)."}, "offset": _OFFSET},
@@ -1019,7 +1003,7 @@ TOOLS: list[dict[str, Any]] = [
         "description": (
             "Zoek een juridisch begrip in de SKOS-thesaurus op label en geef het "
             "concept-IRI plus gerelateerde begrippen.\n"
-            "GEEFT TERUG per concept: IRI, label en gerelateerde begrippen." + _CONTRACT
+            "GEEFT TERUG per concept: IRI, label en gerelateerde begrippen."
         ),
         "input_schema": _obj({"term": {"type": "string", "description": "Begrip of deel ervan."},
                               "limit": {"type": "integer", "description": "Max. aantal (1-100, default 25)."}, "offset": _OFFSET}, ["term"]),
@@ -1031,7 +1015,7 @@ TOOLS: list[dict[str, Any]] = [
             "Geef de live omvang van de graaf (aantallen per type) en de lijst regelingen. "
             "Gebruik dit bij twijfel over wat er in de graaf zit.\n"
             "GEEFT TERUG: aantallen per type, IRI-patronen en de regelingen, met de vocabulaire "
-            "(klassen, relaties, eigenschappen) als resultaten – de namen voor raw_sparql." + _CONTRACT
+            "(klassen, relaties, eigenschappen) als resultaten – de namen voor raw_sparql."
         ),
         "input_schema": _obj({"offset": _OFFSET}, []),
         "handler": _h_schema,
@@ -1044,7 +1028,7 @@ TOOLS: list[dict[str, Any]] = [
             "meer rijen ORDER BY + OFFSET. Het hele resultaat moet binnen de begroting passen, anders "
             "volgt een fout met de reden. Updates worden geweigerd, en de query bedenkt geen waarden: geen BIND, "
             "geen expressies behalve COUNT/SUM/MIN/MAX/AVG/SAMPLE over een variabele, geen tekst in VALUES.\n"
-            "GEEFT TERUG: de rijen van de query." + _CONTRACT
+            "GEEFT TERUG: de rijen van de query."
         ),
         "input_schema": _obj({"query": {"type": "string", "description": "SPARQL SELECT met LIMIT."}}, ["query"]),
         "handler": _h_raw_sparql,

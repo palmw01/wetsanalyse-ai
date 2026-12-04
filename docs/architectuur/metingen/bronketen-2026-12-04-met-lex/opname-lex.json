@@ -1,0 +1,2946 @@
+{
+ "schema": "bronketen-lex-opname-1",
+ "set": "bench-bronketen-v1",
+ "omgeving": "acceptatie",
+ "datum": "2026-12-04",
+ "commit": "d2930424",
+ "model": "claude-sonnet-4-6",
+ "runs": 1,
+ "toelichting": "Eén beurt per keten, elk in een eigen gesprek (acc-test-x0b · BK-nn), gestart met lex_start zonder werkgebied en zonder bronkeuze (alles wat de straat aanbiedt). Per beurt het bewaarde assistentbericht van GET /api/gesprekken/<id>, in de vorm van eval.bronketen_lex.uit_bericht.",
+ "beurten": [
+  {
+   "casus_id": "BK-01",
+   "gesprek": "155baed1a4564322",
+   "run_id": "b36d742748fc4dd2bc3d1f7206263764",
+   "uitkomst": "klaar",
+   "profiel": "centraal_breed",
+   "modelrondes": 9,
+   "toolaanroepen": [
+    {
+     "ronde": 1,
+     "tool": "search_wetgeving",
+     "doel": {},
+     "status": "ok",
+     "aantal": 10,
+     "has_more": true
+    },
+    {
+     "ronde": 3,
+     "tool": "grondslagen",
+     "doel": {
+      "bwb_id": "BWBR0002471"
+     },
+     "status": "ok",
+     "aantal": 38,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "grondslagen",
+     "doel": {
+      "bwb_id": "BWBR0028236"
+     },
+     "status": "ok",
+     "aantal": 5,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "get_regeling_info",
+     "doel": {
+      "bwb_id": "BWBR0002489"
+     },
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "get_regeling_info",
+     "doel": {
+      "bwb_id": "BWBR0028236"
+     },
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0002471",
+      "artikel": "4"
+     },
+     "status": "ok",
+     "aantal": 6,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0002471",
+      "artikel": "5b"
+     },
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0002471",
+      "artikel": "7"
+     },
+     "status": "ok",
+     "aantal": 11,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0002471",
+      "artikel": "33"
+     },
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    },
+    {
+     "ronde": 7,
+     "tool": "get_lid",
+     "doel": {
+      "lid": "1",
+      "bwb_id": "BWBR0002471",
+      "artikel": "33"
+     },
+     "status": "ok",
+     "aantal": 7,
+     "has_more": false
+    },
+    {
+     "ronde": 7,
+     "tool": "get_lid",
+     "doel": {
+      "lid": "2",
+      "bwb_id": "BWBR0002471",
+      "artikel": "33"
+     },
+     "status": "ok",
+     "aantal": 6,
+     "has_more": false
+    },
+    {
+     "ronde": 7,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0002471",
+      "artikel": "34"
+     },
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    }
+   ],
+   "tokens": {
+    "invoer": 13,
+    "uitvoer": 3472,
+    "cache_lees": 303541,
+    "cache_schrijf": 87247
+   },
+   "antwoord": {
+    "tekst": "**Kort antwoord**\n\nOnder de Wet op de loonbelasting 1964 hangen twee uitvoeringsregelingen die in de kennisgraaf staan: (1) het Uitvoeringsbesluit loonbelasting 1965 (een AMvB) en (2) de Uitvoeringsregeling loonbelasting 2011 (een ministeriële regeling). De ministeriële regeling berust op twee grondslagen tegelijk: rechtstreeks op de wet zelf (via een groot aantal artikelen, waaronder de delegatiegrondslag in artikel 33 lid 2) én op het Uitvoeringsbesluit loonbelasting 1965, dat daarmee als tussenschakel in de delegatieketen fungeert. Artikel 33 lid 1 van de wet delegeert naar AMvB; artikel 33 lid 2 geeft de minister de bevoegdheid aanvullende regels te stellen bij ministeriële regeling.\n\n**Onderbouwing**\n\n> \"Ter vergemakkelijking van de heffing van belasting kunnen bij of krachtens algemene maatregel van bestuur regels worden gesteld betreffende:\"\n\nArtikel 33, lid 1, Wet op de loonbelasting 1964\n\nDit lid delegeert de bevoegdheid om regels te stellen naar een AMvB; het is één van de grondslagen voor het Uitvoeringsbesluit loonbelasting 1965.\n\n> \"Bij ministeriële regeling kunnen aanvullende regels worden gesteld betreffende:\"\n\nArtikel 33, lid 2, Wet op de loonbelasting 1964\n\nDit lid geeft de minister de bevoegdheid aanvullende regels te stellen; het is één van de grondslagen voor de Uitvoeringsregeling loonbelasting 2011.\n\n> \"Bij of krachtens algemene maatregel van bestuur kunnen regelen worden gesteld\"\n\nArtikel 4, Wet op de loonbelasting 1964\n\nArtikel 4 is één van de grondslag-artikelen van de wet waarop het Uitvoeringsbesluit loonbelasting 1965 berust (uitbreiding begrip dienstbetrekking).\n\n**Twijfel en aannames**\n\n- De kennisgraaf meldt dat aan de artikelen van de wet ook regelingen hangen die niet in de graaf zijn opgenomen; alleen hun BWB-id is bekend. Dit overzicht dekt dus alleen de in de graaf aanwezige uitvoeringsregelingen.\n- De Uitvoeringsregeling loonbelasting 2011 berust op een groot aantal artikelen van de wet. Hier zijn ter illustratie de centrale delegatieartikelen (33 en 4) uitgelicht; voor een volledig beeld per bepaling moet elk grondslag-artikel worden nagekeken.\n- De grondslagen-tool signaleert ook 'bevoegdheid-voor'-relaties met regelingen die op de wet berusten maar waarvan de precieze soort en inhoud hier buiten beschouwing zijn gelaten.",
+    "doelen": [
+     "urn:bwb:BWBR0002471:artikel:33:lid:1",
+     "urn:bwb:BWBR0002471:artikel:33:lid:2",
+     "urn:bwb:BWBR0002471:artikel:4"
+    ],
+    "bronnen": [
+     "urn:bwb:BWBR0002471:artikel:4",
+     "urn:bwb:BWBR0002471:artikel:33:lid:1",
+     "urn:bwb:BWBR0002471:artikel:33:lid:2"
+    ]
+   },
+   "grounding": "gegrond"
+  },
+  {
+   "casus_id": "BK-02",
+   "gesprek": "ec757ad213734531",
+   "run_id": "f8734010108947148e062670507ea654",
+   "uitkomst": "klaar",
+   "profiel": "centraal_breed",
+   "modelrondes": 21,
+   "toolaanroepen": [
+    {
+     "ronde": 1,
+     "tool": "zoek_definitie",
+     "doel": {
+      "bwb_id": "BWBR0004770"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 1,
+     "tool": "search_wetgeving",
+     "doel": {
+      "bwb_id": "BWBR0004770"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "search_wetgeving",
+     "doel": {
+      "bwb_id": "BWBR0004770"
+     },
+     "status": "ok",
+     "aantal": 6,
+     "has_more": false
+    },
+    {
+     "ronde": 3,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0004770",
+      "artikel": "25"
+     },
+     "status": "ok",
+     "aantal": 11,
+     "has_more": true
+    },
+    {
+     "ronde": 3,
+     "tool": "zoek_bekendmakingen",
+     "doel": {
+      "bwb_id": "BWBR0004770",
+      "artikel": "25"
+     },
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "search_wetgeving",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "zoek_bekendmakingen",
+     "doel": {},
+     "status": "ok",
+     "aantal": 7,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "search_wetgeving",
+     "doel": {},
+     "status": "ok",
+     "aantal": 7,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "search_wetgeving",
+     "doel": {
+      "bwb_id": "BWBR0004772"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "zoek_opbouw",
+     "doel": {
+      "bwb_id": "BWBR0004772"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 7,
+     "tool": "inhoudsopgave",
+     "doel": {
+      "bwb_id": "BWBR0004772"
+     },
+     "status": "ok",
+     "aantal": 14,
+     "has_more": false
+    },
+    {
+     "ronde": 8,
+     "tool": "search_wetgeving",
+     "doel": {},
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    },
+    {
+     "ronde": 8,
+     "tool": "zoek_bekendmakingen",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 10,
+     "tool": "grondslagen",
+     "doel": {
+      "bwb_id": "BWBR0004770",
+      "artikel": "25"
+     },
+     "status": "ok",
+     "aantal": 25,
+     "has_more": false
+    },
+    {
+     "ronde": 11,
+     "tool": "get_regeling_info",
+     "doel": {
+      "bwb_id": "BWBR0007925"
+     },
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 11,
+     "tool": "get_regeling_info",
+     "doel": {
+      "bwb_id": "BWBR0027014"
+     },
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 11,
+     "tool": "get_regeling_info",
+     "doel": {
+      "bwb_id": "BWBR0029349"
+     },
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 11,
+     "tool": "search_wetgeving",
+     "doel": {
+      "bwb_id": "BWBR0004772"
+     },
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    },
+    {
+     "ronde": 12,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0004772",
+      "artikel": "9a"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 12,
+     "tool": "search_wetgeving",
+     "doel": {},
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 13,
+     "tool": "search_wetgeving",
+     "doel": {},
+     "status": "ok",
+     "aantal": 10,
+     "has_more": true
+    },
+    {
+     "ronde": 13,
+     "tool": "grondslagen",
+     "doel": {
+      "lid": 3,
+      "bwb_id": "BWBR0004770",
+      "artikel": "25"
+     },
+     "status": "ok",
+     "aantal": 25,
+     "has_more": false
+    },
+    {
+     "ronde": 14,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0004772",
+      "artikel": "6"
+     },
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    },
+    {
+     "ronde": 14,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0004772",
+      "artikel": "1"
+     },
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    },
+    {
+     "ronde": 15,
+     "tool": "raw_sparql",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 16,
+     "tool": "raw_sparql",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 17,
+     "tool": "graph_schema",
+     "doel": {},
+     "status": "ok",
+     "aantal": 59,
+     "has_more": true
+    },
+    {
+     "ronde": 18,
+     "tool": "list_regelingen",
+     "doel": {},
+     "status": "ok",
+     "aantal": 62,
+     "has_more": true
+    },
+    {
+     "ronde": 19,
+     "tool": "zoek_opbouw",
+     "doel": {
+      "bwb_id": "BWBR0004766"
+     },
+     "status": "ok",
+     "aantal": 13,
+     "has_more": false
+    },
+    {
+     "ronde": 19,
+     "tool": "search_wetgeving",
+     "doel": {
+      "bwb_id": "BWBR0004766"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    }
+   ],
+   "tokens": {
+    "invoer": 27,
+    "uitvoer": 7162,
+    "cache_lees": 994374,
+    "cache_schrijf": 49475
+   },
+   "antwoord": {
+    "tekst": "Ik kon deze vraag niet binnen de beurtlimiet afronden; stel 'm eventueel gerichter.",
+    "doelen": [],
+    "bronnen": [
+     "urn:bwb:BWBR0004770:artikel:25",
+     "urn:bwb:BWBR0004770:artikel:25:lid:1",
+     "urn:bwb:BWBR0004770:artikel:25:lid:2",
+     "urn:bwb:BWBR0004770:artikel:25:lid:3",
+     "urn:bwb:BWBR0004770:artikel:25:lid:4",
+     "urn:bwb:BWBR0004770:artikel:25:lid:5",
+     "urn:bwb:BWBR0004770:artikel:25:lid:6",
+     "urn:bwb:BWBR0004770:artikel:25:lid:7",
+     "urn:bwb:BWBR0004770:artikel:25:lid:8",
+     "urn:bwb:BWBR0004770:artikel:25:lid:9",
+     "urn:bwb:BWBR0004770:artikel:25:lid:10",
+     "urn:bwb:BWBR0004770:artikel:25:lid:11",
+     "urn:bwb:BWBR0004772",
+     "urn:bwb:BWBR0007925",
+     "urn:bwb:BWBR0027014",
+     "urn:bwb:BWBR0029349",
+     "urn:bwb:BWBR0004772:artikel:9a",
+     "urn:bwb:BWBR0004772:artikel:6",
+     "urn:bwb:BWBR0004772:artikel:6:lid:1",
+     "urn:bwb:BWBR0004772:artikel:6:lid:2",
+     "urn:bwb:BWBR0004772:artikel:1",
+     "urn:bwb:BWBR0004772:artikel:1:lid:1",
+     "urn:bwb:BWBR0004772:artikel:1:lid:2"
+    ]
+   },
+   "grounding": "onbepaald"
+  },
+  {
+   "casus_id": "BK-03",
+   "gesprek": "6abde3f062454ff1",
+   "run_id": "25897bdc5bb5442f90a7194f0ceb29b5",
+   "uitkomst": "klaar",
+   "profiel": "centraal_breed",
+   "modelrondes": 6,
+   "toolaanroepen": [
+    {
+     "ronde": 1,
+     "tool": "zoek_regelingen",
+     "doel": {},
+     "status": "ok",
+     "aantal": 10,
+     "has_more": true
+    },
+    {
+     "ronde": 3,
+     "tool": "grondslagen",
+     "doel": {
+      "bwb_id": "BWBR0018472"
+     },
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    }
+   ],
+   "tokens": {
+    "invoer": 10,
+    "uitvoer": 908,
+    "cache_lees": 171220,
+    "cache_schrijf": 85163
+   },
+   "antwoord": {
+    "tekst": "De kennisgraaf kent twee regelingen die in de graaf staan en op de Awir berusten:\n\n- **Het besluit (AMvB):** het Uitvoeringsbesluit Algemene wet inkomensafhankelijke regelingen (BWBR0018707). Dit besluit berust op artikel 38a van de Awir.\n- **De ministeriële regeling:** de Uitvoeringsregeling Algemene wet inkomensafhankelijke regelingen (BWBR0019237). Deze regeling berust op de artikelen 6, 8, 17, 25, 31 en 47 van de Awir.\n\nDaarnaast is er een relatie van het type 'bevoegdheid-voor' naar een regeling buiten de graaf (BWBR0037707), maar die is in de graaf niet nader geïdentificeerd. De graaf meldt ook dat er nog meer regelingen buiten de graaf op artikelen van de Awir steunen; als je wilt weten welke, kan ik dat per artikel opzoeken.",
+    "doelen": [],
+    "bronnen": [
+     "urn:bwb:BWBR0018707",
+     "urn:bwb:BWBR0018472:artikel:38a",
+     "urn:bwb:BWBR0019237",
+     "urn:bwb:BWBR0018472:artikel:6",
+     "urn:bwb:BWBR0018472:artikel:8",
+     "urn:bwb:BWBR0018472:artikel:17",
+     "urn:bwb:BWBR0018472:artikel:25",
+     "urn:bwb:BWBR0018472:artikel:31",
+     "urn:bwb:BWBR0018472:artikel:47",
+     "urn:bwb:BWBR0037707"
+    ]
+   },
+   "grounding": "onbepaald"
+  },
+  {
+   "casus_id": "BK-04",
+   "gesprek": "ad9068b853574e29",
+   "run_id": "a8e6e566cd4d452e8bcb5a3428387781",
+   "uitkomst": "klaar",
+   "profiel": "centraal",
+   "modelrondes": 6,
+   "toolaanroepen": [
+    {
+     "ronde": 1,
+     "tool": "zoek_regelingen",
+     "doel": {},
+     "status": "ok",
+     "aantal": 8,
+     "has_more": false
+    },
+    {
+     "ronde": 1,
+     "tool": "list_regelingen",
+     "doel": {},
+     "status": "ok",
+     "aantal": 62,
+     "has_more": true
+    },
+    {
+     "ronde": 2,
+     "tool": "get_regeling_info",
+     "doel": {
+      "bwb_id": "BWBR0006736"
+     },
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 3,
+     "tool": "search_wetgeving",
+     "doel": {
+      "bwb_id": "BWBR0006736"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "inhoudsopgave",
+     "doel": {
+      "bwb_id": "BWBR0006736"
+     },
+     "status": "ok",
+     "aantal": 32,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0006736",
+      "artikel": "1"
+     },
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    }
+   ],
+   "tokens": {
+    "invoer": 8,
+    "uitvoer": 921,
+    "cache_lees": 207680,
+    "cache_schrijf": 44595
+   },
+   "antwoord": {
+    "tekst": "**Kort antwoord**\n\nDe ministeriele regeling die onder de Algemene wet inzake rijksbelastingen (AWR) hangt, is de Uitvoeringsregeling Algemene wet inzake rijksbelastingen 1994 (UR AWR 1994). Artikel 1, lid 1 van die regeling somt de grondslagen op. De regeling berust naast de AWR ook op de Invorderingswet 1990, de Registratiewet 1970, de Wet op belastingen van rechtsverkeer en de Wet op de dividendbelasting 1965.\n\n**Onderbouwing**\n\n> \"Deze regeling geeft uitvoering aan de artikelen 5b, 5c, 5d, 6, 8, 13, 14, 19, 21d, 21k, 38, tweede lid, 39, 47b, tweede lid, 52, vierde lid, 62 en 67, tweede lid, onderdeel b, van de Algemene wet inzake rijksbelastingen, artikel 67, tweede lid, onderdeel b, van de Invorderingswet 1990, artikel 10, tweede lid, onderdeel b, van de Registratiewet 1970, de artikelen 18 en 54 van de Wet op belastingen van rechtsverkeer en de artikelen 10 en 10a van de Wet op de dividendbelasting 1965.\"\n\nArtikel 1, lid 1, Uitvoeringsregeling Algemene wet inzake rijksbelastingen 1994\n\nArtikel 1 lid 1 noemt alle grondslagen van de regeling: de AWR én vier andere wetten.",
+    "doelen": [
+     "urn:bwb:BWBR0006736:artikel:1:lid:1"
+    ],
+    "bronnen": [
+     "urn:bwb:BWBR0006736:artikel:1:lid:1"
+    ]
+   },
+   "grounding": "gegrond"
+  },
+  {
+   "casus_id": "BK-05",
+   "gesprek": "4a6642cc6eeb4c8c",
+   "run_id": "48707ba13ba541c59dbf14e0c4345787",
+   "uitkomst": "klaar",
+   "profiel": "centraal",
+   "modelrondes": 8,
+   "toolaanroepen": [
+    {
+     "ronde": 1,
+     "tool": "search_wetgeving",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 1,
+     "tool": "zoek_opbouw",
+     "doel": {
+      "bwb_id": "BWBR0004770"
+     },
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0004770",
+      "artikel": "25"
+     },
+     "status": "ok",
+     "aantal": 11,
+     "has_more": true
+    },
+    {
+     "ronde": 2,
+     "tool": "list_regelingen",
+     "doel": {},
+     "status": "ok",
+     "aantal": 62,
+     "has_more": true
+    },
+    {
+     "ronde": 3,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0004770",
+      "artikel": "25"
+     },
+     "status": "ok",
+     "aantal": 10,
+     "has_more": true
+    },
+    {
+     "ronde": 3,
+     "tool": "inhoudsopgave",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 9,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 15,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 7,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 11,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 7,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 12,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 8,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 13,
+     "has_more": false
+    },
+    {
+     "ronde": 7,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 7,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 5,
+     "has_more": false
+    },
+    {
+     "ronde": 7,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 7,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 7,
+     "has_more": false
+    }
+   ],
+   "tokens": {
+    "invoer": 10,
+    "uitvoer": 4452,
+    "cache_lees": 347003,
+    "cache_schrijf": 32556
+   },
+   "antwoord": {
+    "tekst": "**Kort antwoord**\n\nArtikel 25 lid 1 van de Invorderingswet 1990 geeft de ontvanger de bevoegdheid om aan een belastingschuldige uitstel van betaling te verlenen, onder zelf te stellen voorwaarden en voor een bepaalde tijd, via een beschikking. De Leidraad Invordering 2008 werkt uit hoe de ontvanger die bevoegdheid in de praktijk toepast: wanneer hij het verzoek inwilligt of afwijst, welke voorwaarden hij stelt, en hoe de betalingsregeling voor particulieren en ondernemers eruitziet. Het beleid is neergelegd in divisie 25 van de Leidraad.\n\n**Onderbouwing**\n\n> \"De ontvanger kan onder door hem te stellen voorwaarden aan een belastingschuldige voor een bepaalde tijd bij beschikking uitstel van betaling verlenen. Gedurende het uitstel vangt de dwanginvordering niet aan, dan wel wordt deze geschorst.\"\n\nArtikel 25, lid 1, Invorderingswet 1990\n\nDit is de wettelijke grondslag: de ontvanger verleent uitstel bij beschikking, en gedurende het uitstel schort de dwanginvordering op.\n\n> \"Gedurende de behandeling van het verzoek om uitstel van betaling handelt de ontvanger overeenkomstig het beleid dat wordt gevoerd als het verzoek is toegewezen. Als er aanwijzingen zijn dat de belangen van de Staat kunnen worden geschaad, kan de ontvanger ondanks het verzoek om uitstel wel invorderingsmaatregelen treffen.\"\n\nHouding van de ontvanger tijdens behandeling verzoek om uitstel, Leidraad Invordering 2008\n\nDe Leidraad schrijft voor dat de ontvanger tijdens de behandeling al handelt alsof het verzoek is toegewezen, tenzij de belangen van de Staat worden geschaad.\n\n> \"Tenzij in de leidraad anders is aangegeven, kan de ontvanger voor een belastingaanslag waarvoor hij uitstel van betaling heeft verleend, geen invorderingsmaatregelen nemen.\"\n\nGeen invordering tijdens verleend uitstel, Leidraad Invordering 2008\n\nTijdens het verleende uitstel geldt als hoofdregel dat de ontvanger geen invorderingsmaatregelen neemt.\n\n> \"De ontvanger kan bij het verlenen van uitstel van betaling de voorwaarde stellen dat de belastingschuldige of een derde zekerheid stelt. Bij het stellen van zekerheid gaat de voorkeur uit naar zekerheden die op eenvoudige wijze kunnen worden gesteld, bewaakt en uitgewonnen. Een aangeboden zekerheid in de vorm van een bezitloze verpanding van voorraden is in beginsel niet aanvaardbaar vanwege de aard van deze zekerheid. De ontvanger aanvaardt een bezitloze verpanding van voorraden slechts als aannemelijk is dat de belastingschuld niet kan worden betaald en andere zekerheidsvormen niet voorhanden zijn.\"\n\nZekerheid bij uitstel, Leidraad Invordering 2008\n\nDe ontvanger kan zekerheid eisen; de voorkeur gaat naar makkelijk uit te winnen vormen; bezitloze verpanding van voorraden is in beginsel niet aanvaardbaar.\n\n> \"Als de belastingschuldige de belasting – geheel of gedeeltelijk – niet binnen de wettelijke betalingstermijnen kan voldoen, kan de ontvanger aan de belastingschuldige op diens verzoek een betalingsregeling toestaan.\"\n\nBeslissing op een verzoek om uitstel in verband met betalingsproblemen, Leidraad Invordering 2008\n\nBij betalingsproblemen kan de ontvanger een betalingsregeling toestaan; gedrag in het verleden speelt mee; structurele problemen staan een regeling altijd in de weg.\n\n> \"De ontvanger verleent de belastingschuldige uitstel van betaling voor een periode van ten hoogste twaalf maanden, te rekenen vanaf de datum waarop de ontvanger de betalingsregeling bij beschikking toestaat. Als voor de belastingschuld waarvoor om uitstel van betaling wordt verzocht, al uitstel van betaling op grond van artikel 25.5.3 is genoten, is de maximale looptijd van de betalingsregeling twaalf maanden, gerekend vanaf de datum waarop de betalingsregeling op grond van artikel 25.5.3 is toegekend. Slechts als er volgens de ontvanger bijzondere omstandigheden zijn, kan hij de belastingschuldige een langere termijn gunnen dan twaalf maanden. Het beleid zoals beschreven bij de berekening van de betalingscapaciteit bij betalingsregelingen tot en met twaalf maanden, is van overeenkomstige toepassing op een regeling die vanwege bijzondere omstandigheden langer dan twaalf maanden duurt. Indien uit het verzoek om uitstel blijkt dat de belastingschuldige over onvoldoende betalingscapaciteit beschikt om binnen twaalf maanden zijn schuld te betalen, dan neemt de ontvanger dat verzoek ambtshalve in behandeling als een verzoek om kwijtschelding. Bij de beoordeling daarvan neemt hij de gehele belastingschuld in beschouwing. Artikel 26.1.2. is in deze situaties niet van toepassing indien en voorzover de belastingschuldige gebruik maakt van het daartoe ingestelde verzoekformulier voor uitstel van betaling en hij dit formulier volledig invult.\"\n\nDuur betalingsregeling particulieren, Leidraad Invordering 2008\n\nDe maximale looptijd van een betalingsregeling voor particulieren is twaalf maanden; bij onvoldoende betalingscapaciteit behandelt de ontvanger het verzoek ambtshalve als kwijtscheldingsverzoek.\n\n> \"Een betalingsregeling moet een zo kort mogelijke periode beslaan. Bij het vaststellen van de duur van de betalingsregeling houdt de ontvanger rekening met de omstandigheden, bijvoorbeeld de aard en de omvang van de schuld, de liquiditeits- en de vermogenspositie van de onderneming en het aangifte- en betalingsgedrag in het verleden. De betalingsregeling heeft een looptijd van ten hoogste twaalf maanden, te rekenen vanaf de datum waarop de ontvanger de betalingsregeling bij beschikking toestaat. Als voor de belastingschuld waarvoor om uitstel van betaling wordt verzocht, al uitstel van betaling op grond van artikel 25.6.2d is genoten, is de maximale looptijd van de betalingsregeling twaalf maanden, gerekend vanaf de datum waarop de betalingsregeling op grond van artikel 25.6.2d is toegekend.\"\n\nDuur betalingsregeling ondernemers, Leidraad Invordering 2008\n\nOok voor ondernemers geldt een maximumlooptijd van twaalf maanden; de ontvanger houdt daarbij rekening met aard en omvang van de schuld en het gedrag in het verleden.\n\n4 passages die Lex aanwees, stonden niet zo in de opgehaalde tekst en zijn daarom niet als citaat getoond.\n\n**Twijfel en aannames**\n\n- De Leidraad Invordering 2008 is beleidsregel (geen wet): de ontvanger is eraan gebonden, maar de rechter toetst of hij er correct mee omgaat. De vraag welk beleid nu geldt, hangt af van de meest recente versie van de Leidraad in de kennisgraaf.\n- Artikel 25 van de Invorderingswet 1990 kent veel bijzondere uitstelregimes (leden 4 t/m 21) voor specifieke situaties zoals emigratie, aanmerkelijk belang, erfbelasting en stakingswinst. Die zijn hier niet volledig uitgewerkt; de Leidraad heeft daarvoor aparte (niet in dit overzicht opgenomen) bepalingen.\n- De betalingsregeling voor ondernemers bij bijzondere omstandigheden (25.6.2a) en de verklaring van een derde deskundige (25.6.2b) zijn hier alleen in opschrift weergegeven; voor de volledige inhoud moet je die bepalingen afzonderlijk raadplegen.",
+    "doelen": [
+     "urn:bwb:BWBR0004770:artikel:25:lid:1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.7",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.13",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.4%2FCirculaire.divisie25.4.1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.5%2FCirculaire.divisie25.5.1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.6%2FCirculaire.divisie25.6.1"
+    ],
+    "bronnen": [
+     "urn:bwb:BWBR0004770:artikel:25:lid:1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.7",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.13",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.4%2FCirculaire.divisie25.4.1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.5%2FCirculaire.divisie25.5.1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.6%2FCirculaire.divisie25.6.1"
+    ]
+   },
+   "grounding": "gegrond"
+  },
+  {
+   "casus_id": "BK-06",
+   "gesprek": "3fe7c28a29374b4f",
+   "run_id": "ed165e87e86f4c9dbe0b0d26042896da",
+   "uitkomst": "klaar",
+   "profiel": "centraal",
+   "modelrondes": 10,
+   "toolaanroepen": [
+    {
+     "ronde": 1,
+     "tool": "zoek_in_document",
+     "doel": {},
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 1,
+     "tool": "zoek_standpunten",
+     "doel": {},
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "zoek_in_document",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "zoek_standpunten",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "get_standpunt",
+     "doel": {
+      "id": "kg:207:2025:3"
+     },
+     "status": "ok",
+     "aantal": 4,
+     "has_more": true
+    },
+    {
+     "ronde": 3,
+     "tool": "get_standpunt",
+     "doel": {
+      "id": "kg:207:2022:3"
+     },
+     "status": "ok",
+     "aantal": 12,
+     "has_more": true
+    },
+    {
+     "ronde": 3,
+     "tool": "zoek_standpunten",
+     "doel": {
+      "bwb_id": "BWBR0004770",
+      "artikel": "36"
+     },
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    },
+    {
+     "ronde": 3,
+     "tool": "list_regelingen",
+     "doel": {},
+     "status": "ok",
+     "aantal": 62,
+     "has_more": true
+    },
+    {
+     "ronde": 4,
+     "tool": "get_standpunt",
+     "doel": {
+      "id": "kg:204:2026:19"
+     },
+     "status": "ok",
+     "aantal": 10,
+     "has_more": true
+    },
+    {
+     "ronde": 4,
+     "tool": "get_standpunt",
+     "doel": {
+      "id": "kg:207:2022:3"
+     },
+     "status": "ok",
+     "aantal": 4,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "zoek_standpunten",
+     "doel": {
+      "bwb_id": "BWBR0004770",
+      "artikel": "36"
+     },
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "zoek_opbouw",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 16,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_standpunt",
+     "doel": {
+      "id": "kg:204:2026:19"
+     },
+     "status": "ok",
+     "aantal": 19,
+     "has_more": true
+    },
+    {
+     "ronde": 6,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 13,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    },
+    {
+     "ronde": 7,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 7,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 7,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 7,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 4,
+     "has_more": false
+    },
+    {
+     "ronde": 9,
+     "tool": "get_standpunt",
+     "doel": {
+      "id": "kg:207:2024:3"
+     },
+     "status": "ok",
+     "aantal": 10,
+     "has_more": true
+    }
+   ],
+   "tokens": {
+    "invoer": 14,
+    "uitvoer": 4562,
+    "cache_lees": 374044,
+    "cache_schrijf": 61048
+   },
+   "antwoord": {
+    "tekst": "**Toelichting van Lex**\n\nDe Leidraad Invordering 2008 (artikel 36 LI 2008) beschrijft het beleid over bestuurdersaansprakelijkheid op meerdere vlakken: wanneer sprake is van kennelijk onbehoorlijk bestuur, hoe de melding van betalingsonmacht werkt en wat de bewijslastverdeling is. Van de gepubliceerde kennisgroepstandpunten die artikel 36 Invorderingswet 1990 raken, zijn er twee geldend en één ingetrokken. Het ingetrokken standpunt (KG:207:2024:3) is geen geldend beleid meer.\n\n**Uit het beleid van de Belastingdienst (kennisgroepstandpunt)**\n\n*Beleid van de Belastingdienst, bindend voor de inspecteur; geen wet en geen rechtspraak. Stand op 15 augustus 2022.*\n\n**KG:207:2022:3** (kg:207:2022:3)\nHet standpunt bespreekt dat wanneer de ontvanger instemt met schuldoverneming door een BV (bij inbreng van een IB-onderneming), in een later stadium de vraag kan opkomen of de bestuurder van die BV op grond van artikel 36 IW 1990 aansprakelijk gesteld kan worden voor de overgenomen belastingschuld. Dat lijkt theoretisch mogelijk, maar is problematisch vanwege de meldingsplicht van artikel 36 lid 2: bij overgenomen bestaande schulden zal tijdige melding van betalingsonmacht in de regel niet meer mogelijk zijn. De ontvanger moet niet lichtzinnig omgaan met aansprakelijkstelling in dit geval. Het standpunt verwijst naar artikel 36.6.3 LI 2008 (aansprakelijkheid nieuwe bestuurder).\n\n> \"In het geval dat de ontvanger heeft ingestemd met schuldoverneming (en daarbij geen notariële borgtocht van de ondernemer heeft bedongen), kan in een later stadium de vraag opkomen of de bestuurder van de BV op grond van artikel 36 Iw 1990 aansprakelijk gesteld kan worden voor de overgenomen belastingschuld. Theoretisch gezien lijkt dat mogelijk. Immers, de BV is belastingen verschuldigd zoals bedoeld in artikel 36 Iw 1990. De bestuurder is daar onder omstandigheden hoofdelijk aansprakelijk voor.\"\n\n> \"Problematisch is dan wel het bepaalde in het tweede lid van artikel 36. Het lichaam moet de betalingsonmacht melden als zij niet in staat is de naheffingsaanslag(en) te betalen. Artikel 7 Uitvoeringsbesluit Invorderingswet 1990 geeft regels over het tijdstip wanneer een mededeling \"bedoeld in artikel 36, tweede lid, van de wet\" moet worden gedaan. Bij overname van al bestaande belastingschuld door een BV, zal het in de regel al niet meer mogelijk zijn om tijdig te melden. De ontvanger moet niet lichtzinnig omgaan met de mogelijkheid van aansprakelijkstelling, maar zeker niet als de ontvanger zelf daarvoor heeft ingestemd met schuldoverneming en dus het verlies van de aansprakelijkheid van de ondernemer in privé. Logisch lijkt het in deze situatie artikel 36.6.3 LI 2008 van toepassing te verklaren:\"\n\n> \"“Voor de reeds vastgestelde belastingschulden is de bestuurder aansprakelijk bij zijn in functie treden, tenzij hij aannemelijk maakt dat er niet voldoende middelen aanwezig waren om deze schulden te betalen en dat het niet mogelijk is gebleken maatregelen te treffen om de schuld toch te voldoen, zodat de niet-betaling niet aan hem is te wijten.”\"\n\n[KG:207:2022:3](https://kennisgroepen.belastingdienst.nl/publicaties/kg20720223-wat-zijn-de-gevolgen-voor-uitstel-van-betaling-als-de-ondernemer-zijn-onderneming-inbrengt-in-een-bv/) (Standpunt, 2022-08-15)\n\n**Uit het beleid van de Belastingdienst (kennisgroepstandpunt)**\n\n*Beleid van de Belastingdienst, bindend voor de inspecteur; geen wet en geen rechtspraak. Stand op 27 februari 2024.*\n\n**Dit standpunt is ingetrokken en is geen geldend beleid.**\n\n**KG:207:2024:3** (kg:207:2024:3)\nDit standpunt is ingetrokken wegens een afwijkend oordeel van de Hoge Raad en is geen geldend beleid meer. Het ging over de vraag of de verjaringstermijn van het recht op dwanginvordering wordt verlengd met de tijd dat de aansprakelijk gestelde (onder meer een bestuurder aansprakelijk gesteld op grond van artikel 36 IW 1990) uitstel van betaling heeft gehad voor de aansprakelijkheidsschuld.\n\n> \"Dit standpunt is ingetrokken wegens afwijkend oordeel van de Hoge Raad op 24 januari 2025, ECLI:NL:HR:2025:111.\"\n\n> \"Het Gerechtshof Amsterdam heeft op 28 november 2023, ECLI:NL:GHAMS:2023:2936, beschikkingen aansprakelijkstelling vernietigd, omdat volgens het hof het recht op dwanginvordering van de onderliggende belastingschuld is verjaard. Het recht op dwanginvordering van de aansprakelijkheidsschuld eindigt daarmee ook, omdat deze accessoir is aan de belastingschuld (zie ook artikel 53.1 van de Leidraad Invordering 2008). De ontvanger is het niet eens met het hof en wil cassatie instellen.\"\n\n> \"Wordt de verjaringstermijn van het recht op dwanginvordering, in het geval de belastingschuldige is opgehouden te bestaan en de ontvanger voor zijn onbetaald gelaten belastingschuld een derde aansprakelijk heeft gesteld, verlengd met de termijn dat de aansprakelijk gestelde voor de aansprakelijkstelling uitstel van betaling heeft gehad?\"\n\n> \"Ja. Op grond van artikel 27, tweede lid, van de Invorderingswet 1990 treedt de aansprakelijk gestelde voor de belastingschuld in de plaats van de belastingschuldige (als die is opgehouden te bestaan), voor zover het betreft de stuiting van de verjaring of de verlenging van de verjaringstermijn van de rechtsvordering tot betaling. Dit betekent dat de verjaringstermijn in een dergelijke situatie wordt verlengd met de tijd dat de aansprakelijk gestelde uitstel van betaling heeft gehad voor de aansprakelijkheidsschuld.\"\n\n> \"Artikel 4:104 van de Algemene Wet Bestuursrecht (hierna: Awb) bepaalt dat de rechtsvordering tot betaling van een geldsom vijf jaar nadat de voorgeschreven betalingstermijn is verlopen verjaart. Op grond van artikel 4:104, tweede lid, Awb kan de schuld na verjaring in juridische zin niet meer actief ingevorderd worden. Ook verrekening is uitgesloten. De termijn van verjaring kan op verschillende manieren worden gestuit of verlengd. Hoe de verjaring kan worden gestuit of verlengd, is bepaald in de artikelen 4:104-111 Awb en artikel 27 van de Invorderingswet 1990 (hierna: Iw 1990). Artikel 4:111 Awb noemt een limitatief aantal gronden voor verlenging van de verjaringstermijn. Lid 1 bepaalt dat de verjaringstermijn wordt verlengd met de tijd gedurende welke de schuldenaar uitstel van betaling heeft. Lid 2 (onder a tot en met c) bepaalt dat de verjaringstermijn wordt verlengd met de tijd dat de schuldenaar respectievelijk in surseance van betaling verkeert, in staat van faillissement verkeert of ten aanzien van de schuldenaar de Wsnp van toepassing is. Lid 2 onder d bepaalt dat de verjaringstermijn wordt verlengd als de tenuitvoerlegging van een dwangbevel is geschorst ingevolge een lopend rechtsgeding.\"\n\n[KG:207:2024:3](https://kennisgroepen.belastingdienst.nl/publicaties/kg20720243-verlening-van-de-verjaring-door-uitstel-verleend-aan-de-aansprakelijk-gestelde/) (Standpunt, 2024-02-27)\n\n**Uit het beleid van de Belastingdienst (kennisgroepstandpunt)**\n\n*Beleid van de Belastingdienst, bindend voor de inspecteur; geen wet en geen rechtspraak. Stand op 17 november 2026.*\n\n**KG:204:2026:19** (kg:204:2026:19)\nHet standpunt omschrijft bestuurdersaansprakelijkheid voor belastingschulden als één van de uitzonderingen op het beginsel dat bestuurders van een bv niet persoonlijk aansprakelijk zijn voor schulden van de vennootschap: bestuurders kunnen hoofdelijk aansprakelijk zijn als aannemelijk is dat het niet betalen van belastingschulden het gevolg is van aan hen te wijten onbehoorlijk bestuur (artikel 36 Invorderingswet 1990). Dit standpunt is van de Kennisgroep Loonheffingen en gaat primair over de fiscale behandeling van vrijwaring en de bestuurdersaansprakelijkheidsverzekering (BAV) in de loonbelasting. De verwijzing naar artikel 36 IW 1990 is beschrijvend van aard. De A-side van de BAV dekt ook schade bij aansprakelijkheid in verband met belastingschulden van de werkgever en vormt daarmee een aanspraak in de zin van artikel 10, tweede lid, Wet LB 1964.\n\n> \"De A-side dekt schade waarvoor de bestuurder persoonlijk aansprakelijk is en waarvoor de werkgever geen vrijwaring kan of mag geven. Bijvoorbeeld bij een conflict tussen de bestuurder en de werkgever (interne aansprakelijkheid) of bij aansprakelijkheid in verband met een faillissement of belastingschulden van de werkgever. De verzekeraar vergoedt de gedekte kosten rechtstreeks namens de bestuurder aan de werkgever respectievelijk de betreffende derde. De belangrijkste uitsluitingsgronden waarbij de dekking vervalt, zijn fraude, opzet en bewust roekeloos gedrag van de bestuurder.\"\n\n> \"Vormt de door de werkgever aan de bestuurder verleende vrijwaring voor vermogensschade in dit geval een aanspraak in de zin van artikel 10, tweede lid, van de Wet op de loonbelasting 1964 (hierna: Wet LB 1964)?\"\n\n> \"Bestuurders kunnen hoofdelijk aansprakelijk zijn voor belastingschulden als aannemelijk is dat het niet betalen van de belastingschulden het gevolg is van aan hen te wijten onbehoorlijk bestuur. Zie artikel 36 van de Invorderingswet 1990.\"\n\n[KG:204:2026:19](https://kennisgroepen.belastingdienst.nl/publicaties/kg204202619-vrijwaring-en-bestuurdersaansprakelijkheids-verzekering/) (Standpunt, 2026-11-17)\n\n**Twijfel en aannames**\n\n- De kennisbank bevat geen aparte instructie of werkinstructie over bestuurdersaansprakelijkheid; de Werkinstructie uitstel van betaling (versie 2026-2) gaat over betalingsregelingen, niet over artikel 36.\n- Het standpunt KG:204:2026:19 is van de Kennisgroep Loonheffingen en gaat primair over de fiscale behandeling van vrijwaring en BAV in de loonbelasting; de verwijzing naar artikel 36 IW 1990 is beschrijvend, niet als uitleg van de invorderingsregels zelf.\n- De Leidraad bevat uitgebreide subnummers (36.5.1 t/m 36.5.13 over de melding; 36.4.1 en 36.4.2 over kennelijk onbehoorlijk bestuur). Hierboven is alleen de structuur en de kern weergegeven; voor toepassing op een concreet geval zijn de subnummers na te lezen.",
+    "doelen": [],
+    "bronnen": [
+     "urn:bwb:BWBR0024096:artikel:36",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._2",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._3",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._4",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._5",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._6",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._7",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._8",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.4",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.5",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.6",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.4%2FCirculaire.divisie36.4.1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.5%2FCirculaire.divisie36.5.1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.6%2FCirculaire.divisie36.6.1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.6%2FCirculaire.divisie36.6.3",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.5%2FCirculaire.divisie36.5.1%2FTekst%2FOnderdeel._1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.5%2FCirculaire.divisie36.5.1%2FTekst%2FOnderdeel._2",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.5%2FCirculaire.divisie36.5.1%2FTekst%2FOnderdeel._3",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.5%2FCirculaire.divisie36.5.1%2FTekst%2FSlottekst1"
+    ]
+   },
+   "grounding": "gegrond"
+  },
+  {
+   "casus_id": "BK-07",
+   "gesprek": "bebed74bd6e24636",
+   "run_id": "d1c6cbab3db343949bf1bc774df31d01",
+   "uitkomst": "klaar",
+   "profiel": "centraal",
+   "modelrondes": 14,
+   "toolaanroepen": [
+    {
+     "ronde": 1,
+     "tool": "search_wetgeving",
+     "doel": {},
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    },
+    {
+     "ronde": 1,
+     "tool": "zoek_in_document",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "search_wetgeving",
+     "doel": {},
+     "status": "ok",
+     "aantal": 3,
+     "has_more": true
+    },
+    {
+     "ronde": 2,
+     "tool": "zoek_in_document",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 3,
+     "tool": "zoek_opbouw",
+     "doel": {
+      "bwb_id": "BWBR0002320"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 3,
+     "tool": "lijst_documenten",
+     "doel": {},
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "zoek_opbouw",
+     "doel": {
+      "bwb_id": "BWBR0002320"
+     },
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "inhoudsopgave",
+     "doel": {
+      "bwb_id": "BWBR0002320"
+     },
+     "status": "error",
+     "aantal": null,
+     "has_more": null
+    },
+    {
+     "ronde": 5,
+     "tool": "zoek_uitspraken",
+     "doel": {
+      "bwb_id": "BWBR0002320",
+      "artikel": "67e"
+     },
+     "status": "ok",
+     "aantal": 5,
+     "has_more": true
+    },
+    {
+     "ronde": 5,
+     "tool": "zoek_uitspraken",
+     "doel": {
+      "bwb_id": "BWBR0002320",
+      "artikel": "67f"
+     },
+     "status": "ok",
+     "aantal": 5,
+     "has_more": true
+    },
+    {
+     "ronde": 6,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0002320",
+      "artikel": "67a"
+     },
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0002320",
+      "artikel": "67b"
+     },
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0002320",
+      "artikel": "67c"
+     },
+     "status": "ok",
+     "aantal": 4,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0002320",
+      "artikel": "67d"
+     },
+     "status": "ok",
+     "aantal": 5,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0002320",
+      "artikel": "67e"
+     },
+     "status": "ok",
+     "aantal": 6,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0002320",
+      "artikel": "67f"
+     },
+     "status": "ok",
+     "aantal": 6,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "get_uitspraak",
+     "doel": {
+      "id": "ECLI:NL:HR:2025:1167"
+     },
+     "status": "ok",
+     "aantal": 29,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "get_uitspraak",
+     "doel": {
+      "id": "ECLI:NL:HR:2026:586"
+     },
+     "status": "ok",
+     "aantal": 25,
+     "has_more": true
+    },
+    {
+     "ronde": 7,
+     "tool": "get_uitspraak",
+     "doel": {
+      "id": "ECLI:NL:HR:2026:586"
+     },
+     "status": "ok",
+     "aantal": 17,
+     "has_more": false
+    },
+    {
+     "ronde": 7,
+     "tool": "get_uitspraak",
+     "doel": {
+      "id": "ECLI:NL:HR:2025:1167"
+     },
+     "status": "ok",
+     "aantal": 29,
+     "has_more": false
+    },
+    {
+     "ronde": 8,
+     "tool": "get_uitspraak",
+     "doel": {
+      "id": "ECLI:NL:HR:2025:1062"
+     },
+     "status": "ok",
+     "aantal": 25,
+     "has_more": true
+    },
+    {
+     "ronde": 9,
+     "tool": "get_uitspraak",
+     "doel": {
+      "id": "ECLI:NL:HR:2025:1062"
+     },
+     "status": "ok",
+     "aantal": 10,
+     "has_more": true
+    },
+    {
+     "ronde": 11,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0002320",
+      "artikel": "67n"
+     },
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    },
+    {
+     "ronde": 13,
+     "tool": "get_lid",
+     "doel": {
+      "lid": "6",
+      "bwb_id": "BWBR0002320",
+      "artikel": "67e"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 13,
+     "tool": "get_lid",
+     "doel": {
+      "lid": "5",
+      "bwb_id": "BWBR0002320",
+      "artikel": "67d"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    }
+   ],
+   "tokens": {
+    "invoer": 18,
+    "uitvoer": 9210,
+    "cache_lees": 533310,
+    "cache_schrijf": 63681
+   },
+   "antwoord": {
+    "tekst": "**Kort antwoord**\n\nHoofdstuk VIIIA van de AWR (Algemene wet inzake rijksbelastingen) bevat de bestuurlijke boeten. De verzuimboeten staan in artikel 67a t/m 67c en gelden bij het niet of te laat doen van aangifte of betalen, zonder dat opzet of grove schuld nodig is. De vergrijpboeten staan in artikel 67d (aangifte bij aanslagbelasting), 67e (navordering) en 67f (aangiftebelasting), en vereisen opzet of grove schuld. De kennisbank van de organisatie bevat geen specifiek boetebeleid voor de AWR. De Hoge Raad heeft de vergrijpboeteartikelen 67d en 67e recent uitgelegd op het punt van bewijsvermoedens en vrijwillige verbetering (art. 67n AWR), en art. 67f op het punt van het una-viabeginsel bij samenloop met een strafrechtelijke veroordeling.\n\n**Onderbouwing**\n\n> \"Indien de belastingplichtige de aangifte voor een belasting welke bij wege van aanslag wordt geheven niet, dan wel niet binnen de ingevolge artikel 9, derde lid, gestelde termijn heeft gedaan, vormt dit een verzuim ter zake waarvan de inspecteur hem, uiterlijk bij de vaststelling van de aanslag, een bestuurlijke boete van ten hoogste € 6.709 kan opleggen\"\n\nArtikel 67a, lid 1, Algemene wet inzake rijksbelastingen\n\nArt. 67a lid 1 regelt de verzuimboete bij het niet of te laat doen van aangifte voor een aanslagbelasting.\n\n> \"Indien de belastingplichtige of de inhoudingsplichtige de aangifte voor een belasting welke op aangifte moet worden voldaan of afgedragen niet, dan wel niet binnen de in artikel 10 bedoelde termijn heeft gedaan, vormt dit een verzuim ter zake waarvan de inspecteur hem een bestuurlijke boete van ten hoogste € 165 kan opleggen\"\n\nArtikel 67b, lid 1, Algemene wet inzake rijksbelastingen\n\nArt. 67b lid 1 regelt de verzuimboete bij het niet of te laat doen van aangifte voor een aangiftebelasting.\n\n> \"Indien de belastingplichtige of de inhoudingsplichtige de belasting welke op aangifte moet worden voldaan of afgedragen niet, gedeeltelijk niet, dan wel niet binnen de in de belastingwet gestelde termijn heeft betaald, vormt dit een verzuim ter zake waarvan de inspecteur hem een bestuurlijke boete van ten hoogste € 6.709 kan opleggen\"\n\nArtikel 67c, lid 1, Algemene wet inzake rijksbelastingen\n\nArt. 67c lid 1 regelt de verzuimboete bij het niet of te laat betalen van een aangiftebelasting.\n\n> \"Indien het aan opzet van de belastingplichtige is te wijten dat met betrekking tot een belasting welke bij wege van aanslag wordt geheven, de aangifte niet, dan wel onjuist of onvolledig is gedaan, vormt dit een vergrijp ter zake waarvan de inspecteur hem, gelijktijdig met de vaststelling van de aanslag, een bestuurlijke boete kan opleggen van ten hoogste 100 percent van de in het tweede lid omschreven grondslag voor de boete\"\n\nArtikel 67d, lid 1, Algemene wet inzake rijksbelastingen\n\nArt. 67d lid 1 regelt de vergrijpboete (opzet vereist) bij onjuiste of onvolledige aangifte voor een aanslagbelasting, gelijktijdig met de aanslag.\n\n> \"Voor zover de aanslag geheel of gedeeltelijk betrekking heeft op belastbaar inkomen als bedoeld in artikel 5.1 van de Wet inkomstenbelasting 2001, bedraagt de boete, in zoverre in afwijking van het eerste lid, ten hoogste 300 percent van de daarover verschuldigde belasting zoals deze bij de aanslag is vastgesteld\"\n\nArtikel 67d, lid 5, Algemene wet inzake rijksbelastingen\n\nArt. 67d lid 5 verhoogt het boetemaximum voor box-3-inkomen bij de aangifte-vergrijpboete.\n\n> \"Indien het met betrekking tot een belasting welke bij wege van aanslag wordt geheven aan opzet of grove schuld van de belastingplichtige is te wijten dat de aanslag tot een te laag bedrag is vastgesteld of anderszins te weinig belasting is geheven, vormt dit een vergrijp ter zake waarvan de inspecteur hem, gelijktijdig met de vaststelling van de navorderingsaanslag, een bestuurlijke boete kan opleggen van ten hoogste 100 percent van de in het tweede lid omschreven grondslag voor de boete\"\n\nArtikel 67e, lid 1, Algemene wet inzake rijksbelastingen\n\nArt. 67e lid 1 regelt de vergrijpboete bij navordering wegens opzet of grove schuld, gelijktijdig met de navorderingsaanslag.\n\n> \"Voor zover de navorderingsaanslag geheel of gedeeltelijk betrekking heeft op belastbaar inkomen als bedoeld in artikel 5.1 van de Wet inkomstenbelasting 2001, bedraagt de boete, in zoverre in afwijking van het eerste lid, ten hoogste 300 percent van de daarover verschuldigde belasting zoals deze bij de navorderingsaanslag is vastgesteld\"\n\nArtikel 67e, lid 6, Algemene wet inzake rijksbelastingen\n\nArt. 67e lid 6 verhoogt het boetemaximum voor box-3-inkomen bij de navorderingsvergrijpboete.\n\n> \"Indien het aan opzet of grove schuld van de belastingplichtige of de inhoudingsplichtige is te wijten dat belasting welke op aangifte moet worden voldaan of afgedragen niet, gedeeltelijk niet, dan wel niet binnen de in de belastingwet gestelde termijn is betaald, vormt dit een vergrijp ter zake waarvan de inspecteur hem een bestuurlijke boete kan opleggen van ten hoogste 100 percent van de in het tweede lid omschreven grondslag voor de boete\"\n\nArtikel 67f, lid 1, Algemene wet inzake rijksbelastingen\n\nArt. 67f lid 1 regelt de vergrijpboete bij het niet of te laat betalen van een aangiftebelasting wegens opzet of grove schuld.\n\n> \"Wanneer de belastingplichtige uiterlijk twee jaar nadat hij een onjuiste of onvolledige aangifte heeft gedaan of aangifte had moeten doen, alsnog een juiste en volledige aangifte doet, dan wel juiste en volledige inlichtingen, gegevens of aanwijzingen verstrekt vóórdat hij weet of redelijkerwijs moet vermoeden dat de inspecteur met de onjuistheid of onvolledigheid bekend is of bekend zal worden, wordt geen vergrijpboete opgelegd\"\n\nArtikel 67n, lid 1, Algemene wet inzake rijksbelastingen\n\nArt. 67n lid 1 regelt de vrijwillige verbetering ('inkeer'): geen vergrijpboete als de belastingplichtige tijdig meldt voordat hij weet of redelijkerwijs moet vermoeden dat de inspecteur het ontdekt.\n\n> \"Het eerste lid is niet van toepassing voor zover de juiste en volledige aangifte, dan wel de juiste en volledige inlichtingen, gegevens of aanwijzingen, bedoeld in het eerste lid, betrekking heeft, onderscheidenlijk hebben, op inkomen uit aanmerkelijk belang als bedoeld in artikel 4.12 van de Wet inkomstenbelasting 2001 of op inkomen uit sparen en beleggen als bedoeld in artikel 5.1 van die wet\"\n\nArtikel 67n, lid 3, Algemene wet inzake rijksbelastingen\n\nArt. 67n lid 3 sluit de inkeerregeling uit voor box-2- en box-3-inkomen.\n\n> \"Indien het met betrekking tot een belasting welke bij wege van aanslag wordt geheven aan opzet of grove schuld van de belastingplichtige is te wijten dat de aanslag tot een te laag bedrag is vastgesteld of anderszins te weinig belasting is geheven, vormt dit een vergrijp ter zake waarvan de inspecteur hem, gelijktijdig met de vaststelling van de navorderingsaanslag, een bestuurlijke boete kan opleggen van ten hoogste 100 percent\"\n\nArtikel 67e, lid 1, Algemene wet inzake rijksbelastingen\n\nHoge Raad ECLI:NL:HR:2025:1062 past art. 67e toe in de context van niet-gemelde buitenlandse bankrekeningen en de vraag of inkeer vrijwillig was.\n\n> \"Indien het aan opzet of grove schuld van de belastingplichtige of de inhoudingsplichtige is te wijten dat belasting welke op aangifte moet worden voldaan of afgedragen niet, gedeeltelijk niet, dan wel niet binnen de in de belastingwet gestelde termijn is betaald, vormt dit een vergrijp ter zake waarvan de inspecteur hem een bestuurlijke boete kan opleggen van ten hoogste 100 percent\"\n\nArtikel 67f, lid 1, Algemene wet inzake rijksbelastingen\n\nHoge Raad ECLI:NL:HR:2026:586 past art. 67f toe bij de vraag of aansprakelijkstelling voor een vergrijpboete naast een strafrechtelijke veroordeling het una-viabeginsel schendt.\n\n**Uit de rechtspraak**\n\n> \"Het eerste middel betoogt onder verwijzing naar het arrest van de Hoge Raad van 8 april 2022, ECLI:NL:HR:2022:526, (hierna: het arrest van 8 april 2022), dat een bewijsvermoeden alleen mag worden gebruikt ten behoeve van een vergrijpboete als het is gebaseerd op feiten die de Inspecteur overtuigend heeft aangetoond. Volgens het middel geldt deze bewijsmaatstaf niet alleen voor bestanddelen van een beboetbaar feit, maar ook voor andere kwesties die doorslaggevend zijn voor de vraag of een vergrijpboete kan worden opgelegd, waartoe het middel kennelijk feiten rekent die ertoe leiden dat de uitzondering van artikel 67n AWR niet kan worden toegepast. Het Hof heeft een verkeerde bewijsmaatstaf gebruikt door zijn vermoedens met betrekking tot de verzending en de ontvangst van de brief van 16 september 2015 te baseren op feiten en omstandigheden die slechts aannemelijk zijn geworden, aldus het middel.\" (r.o. 5.1)\n\n> \"Het middel berust op een onjuiste rechtsopvatting aangezien de strenge, op artikel 6, lid 2, EVRM gebaseerde bewijsmaatstaf uit het arrest van 8 april 2022, in fiscale boetezaken alleen geldt met betrekking tot bestanddelen van een beboetbaar feit, waarvoor de bewijslast bij de inspecteur rust. Deze bewijsmaatstaf en deze verdeling van de bewijslast gelden niet bij de toepassing van regels die meebrengen dat bij wijze van uitzondering, ondanks de aanwezigheid van alle bestanddelen van een beboetbaar feit, toch geen boete wordt opgelegd, bijvoorbeeld bij afwezigheid van alle schuld of bij een vrijwillige verbetering die voldoet aan de eisen van artikel 67n, lid 1, AWR. De stelplicht en bewijslast met betrekking tot de feiten die voor een dergelijke uitzondering van belang zijn, rusten niet op de inspecteur maar op de belanghebbende die voor het bewijs kan volstaan met het aannemelijk maken daarvan.\" (r.o. 5.2)\n\n> \"Opmerking verdient dat in paragraaf 5, lid 3, van het Besluit Bestuurlijke Boeten Belastingdienst, in afwijking van hetgeen hiervoor in 5.2, slotzin is geoordeeld, is bepaald dat de inspecteur het bewijs dient te leveren dat geen sprake is van een vrijwillige verbetering. Een belastingplichtige kan zich voor de belastingrechter op die beleidsregel beroepen. Er zijn geen aanwijzingen dat met deze beleidsregel ook is beoogd af te wijken van de hoofdregel in het fiscale bewijsrecht dat voor het bewijs van een feit voldoende is dat het aannemelijk is geworden. Voor het leveren van het bewijs dat geen sprake is van een vrijwillige verbetering, kan de inspecteur daarom gebruik maken van een niet-ontzenuwd vermoeden dat is gebaseerd op vaststaande – dat wil in dit verband overeenkomstig die hoofdregel zeggen: aannemelijk gemaakte – feiten of omstandigheden. Ook aan artikel 5, lid 3, van het Besluit Bestuurlijke Boeten Belastingdienst kan dus niet worden ontleend dat de inspecteur, in het geval de belanghebbende alsnog een juiste en volledige aangifte heeft gedaan, overtuigend zou moeten aantonen dat die verbetering niet vrijwillig heeft plaatsgevonden, zoals nader omschreven in artikel 67n AWR.\" (r.o. 5.3)\n\n> \"Hetgeen hiervoor in 5.2 en 5.3 is overwogen, brengt mee dat het Hof bij de beoordeling of de brief van 16 september 2015 door de UBS Bank aan belanghebbende is verzonden en of belanghebbende die brief heeft ontvangen, gebruik mocht maken van op vaststaande feiten gebaseerde, niet-ontzenuwde bewijsvermoedens, en dat het terecht als bewijsmaatstaf voor die beoordeling heeft gebruikt of de aan die vermoedens ten grondslag gelegde feiten en omstandigheden aannemelijk zijn gemaakt. Het eerste middel faalt daarom.\" (r.o. 5.4)\n\n> \"Met zijn hiervoor in 4.2 tot en met 4.5 weergegeven oordelen heeft het Hof feiten vastgesteld die het aannemelijk acht, daaraan een vermoeden van verzending en een vermoeden van ontvangst van de brief van 16 september 2015 ontleend, en is het tot de slotsom gekomen dat belanghebbende die vermoedens niet heeft ontzenuwd. Deze oordelen zijn van feitelijke aard en kunnen daarom in de cassatieprocedure niet op hun juistheid worden onderzocht. Ze zijn naar behoren gemotiveerd. Daarom falen de hiertegen gerichte klachten van het tweede middel.\" (r.o. 5.5)\n\n> \"De Hoge Raad heeft ook de overige klachten over de uitspraak van het Hof beoordeeld. De uitkomst hiervan is dat ook deze klachten niet kunnen leiden tot vernietiging van die uitspraak. De Hoge Raad hoeft niet te motiveren waarom hij tot dit oordeel is gekomen. Bij de beoordeling van deze klachten is het namelijk niet nodig om antwoord te geven op vragen die van belang zijn voor de eenheid of de ontwikkeling van het recht (zie artikel 81, lid 1, van de Wet op de rechterlijke organisatie).\" (r.o. 5.6)\n\n[Hoge Raad 18 juli 2025, ECLI:NL:HR:2025:1062](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2025:1062) (Uitspraak, 2025-07-18)\n\n**Uit de rechtspraak**\n\n> \"Het middel keert zich tegen het hiervoor in 4.2 bedoelde oordeel van het Hof dat met de aansprakelijkstelling van belanghebbende voor de vergrijpboete 2013 het una-viabeginsel is geschonden. Volgens het middel is van zo’n schending geen sprake omdat de strafrechtelijke veroordeling ziet op de heffing over aangiftetijdvakken in 2011 en 2012, terwijl de vergrijpboete waarvoor belanghebbende aansprakelijk is gesteld ziet op de heffing over aangiftetijdvakken in 2013.\" (r.o. 6.1)\n\n> \"Het middel slaagt. Aangezien de strafrechtelijke veroordeling van belanghebbende ziet op andere aangiftetijdvakken dan waarop de vergrijpboete ziet waarvoor belanghebbende aansprakelijk is gesteld, gaat het om sancties voor verschillende gedragingen. Van schending van het una-viabeginsel kan daarom geen sprake zijn.\" (r.o. 6.2)\n\n> \"Gelet op wat hiervoor in 6.2 is overwogen, kan de bestreden uitspraak niet in stand blijven. De Hoge Raad kan de zaak afdoen, omdat er ten aanzien van de aansprakelijkstelling voor de vergrijpboete 2013 geen onbehandelde geschilpunten zijn. De aansprakelijkheid van belanghebbende voor die vergrijpboete dient, in overeenstemming met de hiervoor in 1.2 vermelde uitspraak van het Gerechtshof ‘s-Hertogenbosch in deze zaak, te worden gesteld op € 272.509.\"\n\n[Hoge Raad 10 april 2026, ECLI:NL:HR:2026:586](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2026:586) (Uitspraak, 2026-04-10)\n\n**Twijfel en aannames**\n\n- De kennisbank bevat geen boetebeleid voor de AWR. De twee stukken in de kennisbank gaan over uitstel van betaling en kwijtschelding. Voor het Besluit Bestuurlijke Boeten Belastingdienst (BBBB) verwees de Hoge Raad in ECLI:NL:HR:2025:1062, r.o. 5.3, naar een specifieke passage van dat besluit, maar de BBBB zelf staat niet in de kennisgraaf en kon niet worden opgezocht.\n- Art. 67f heeft per 1 januari 2026 een nieuwe tekst gekregen; de meeste uitspraken van de Hoge Raad bij dat artikel gaan over de eerdere tekst.\n- De uitspraken zijn door LiDO op artikelniveau gekoppeld, niet per lid; de exacte grondslag per lid staat pas in de uitspraak zelf.",
+    "doelen": [
+     "urn:bwb:BWBR0002320:artikel:67a:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67b:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67c:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67d:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67d:lid:5",
+     "urn:bwb:BWBR0002320:artikel:67e:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67e:lid:6",
+     "urn:bwb:BWBR0002320:artikel:67f:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67n:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67n:lid:3"
+    ],
+    "bronnen": [
+     "urn:bwb:BWBR0002320:artikel:67a:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67b:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67c:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67d:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67d:lid:5",
+     "urn:bwb:BWBR0002320:artikel:67e:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67e:lid:6",
+     "urn:bwb:BWBR0002320:artikel:67f:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67n:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67n:lid:3"
+    ]
+   },
+   "grounding": "gegrond"
+  },
+  {
+   "casus_id": "BK-08",
+   "gesprek": "0d2e101cbf9345c9",
+   "run_id": "76ecf42c720a4e3b888e0d5a62a2bb82",
+   "uitkomst": "klaar",
+   "profiel": "centraal",
+   "modelrondes": 5,
+   "toolaanroepen": [
+    {
+     "ronde": 1,
+     "tool": "zoek_definitie",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 1,
+     "tool": "list_regelingen",
+     "doel": {},
+     "status": "ok",
+     "aantal": 62,
+     "has_more": true
+    },
+    {
+     "ronde": 2,
+     "tool": "zoek_uitspraken",
+     "doel": {
+      "bwb_id": "BWBR0004770",
+      "artikel": "36"
+     },
+     "status": "ok",
+     "aantal": 17,
+     "has_more": false
+    }
+   ],
+   "tokens": {
+    "invoer": 9,
+    "uitvoer": 1826,
+    "cache_lees": 119810,
+    "cache_schrijf": 36267
+   },
+   "antwoord": {
+    "tekst": "**Toelichting van Lex**\n\nEr zijn in totaal 17 uitspraken van de Hoge Raad die artikel 36 Invorderingswet 1990 (bestuurdersaansprakelijkheid) noemen bij een eerdere tekst — dat wil zeggen: de tekst die gold vóór 4 juli 2010. De lijst is \"ten minste\" volledig; LiDO koppelt per artikel, niet per lid, en kan uitspraken missen. Welke tekst de rechter in een concrete zaak toepaste (bijvoorbeeld voor een eerder belastingjaar), blijkt pas uit de uitspraak zelf. Wil je een van deze uitspraken nader bekijken? Dan lees ik hem op.\n\n**Gevonden Rechtspraak**\n\n- [Hoge Raad 4 december 2009, ECLI:NL:HR:2009:BK0855](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2009:BK0855) · Uitspraak · 2009-12-04: ECLI:NL:HR:2009:BK0855 - Hoge Raad, 04-12-2009 / 08/01113\n- [Hoge Raad 15 mei 2009, ECLI:NL:HR:2009:BI3747](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2009:BI3747) · Uitspraak · 2009-05-15: ECLI:NL:HR:2009:BI3747 - Hoge Raad, 15-05-2009 / 07/13032\n- [Hoge Raad 6 februari 2009, ECLI:NL:HR:2009:BG5848](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2009:BG5848) · Uitspraak · 2009-02-06: ECLI:NL:HR:2009:BG5848 - Hoge Raad, 06-02-2009 / C07/141HR\n- [Hoge Raad 27 juni 2008, ECLI:NL:HR:2008:BD5467](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2008:BD5467) · Uitspraak · 2008-06-27: ECLI:NL:HR:2008:BD5467 - Hoge Raad, 27-06-2008 / 07/10704\n- [Hoge Raad 28 september 2007, ECLI:NL:HR:2007:BA1718](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2007:BA1718) · Uitspraak · 2007-09-28: ECLI:NL:HR:2007:BA1718 - Hoge Raad, 28-09-2007 / 42857\n- [Hoge Raad 28 september 2007, ECLI:NL:HR:2007:BA1732](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2007:BA1732) · Uitspraak · 2007-09-28: ECLI:NL:HR:2007:BA1732 - Hoge Raad, 28-09-2007 / 42858\n- [Hoge Raad 28 september 2007, ECLI:NL:HR:2007:BA1747](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2007:BA1747) · Uitspraak · 2007-09-28: ECLI:NL:HR:2007:BA1747 - Hoge Raad, 28-09-2007 / 42859\n- [Hoge Raad 29 juni 2007, ECLI:NL:HR:2007:BA8060](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2007:BA8060) · Uitspraak · 2007-06-29: ECLI:NL:HR:2007:BA8060 - Hoge Raad, 29-06-2007 / 43074\n- [Hoge Raad 16 maart 2007, ECLI:NL:HR:2007:AZ6218](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2007:AZ6218) · Uitspraak · 2007-03-16: ECLI:NL:HR:2007:AZ6218 - Hoge Raad, 16-03-2007 / C05/263HR\n- [Hoge Raad 16 maart 2007, ECLI:NL:HR:2007:AZ6635](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2007:AZ6635) · Uitspraak · 2007-03-16: ECLI:NL:HR:2007:AZ6635 - Hoge Raad, 16-03-2007 / C05/220HR\n- [Hoge Raad 14 oktober 2005, ECLI:NL:HR:2005:AT6017](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2005:AT6017) · Uitspraak · 2005-10-14: ECLI:NL:HR:2005:AT6017 - Hoge Raad, 14-10-2005 / C04/172HR\n- [Hoge Raad 14 oktober 2005, ECLI:NL:HR:2005:AT6019](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2005:AT6019) · Uitspraak · 2005-10-14: ECLI:NL:HR:2005:AT6019 - Hoge Raad, 14-10-2005 / C04/242HR\n- [Hoge Raad 8 april 2005, ECLI:NL:HR:2005:AR7930](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2005:AR7930) · Uitspraak · 2005-04-08: ECLI:NL:HR:2005:AR7930 - Hoge Raad, 08-04-2005 / C04/245HR\n- [Hoge Raad 8 april 2005, ECLI:NL:HR:2005:AS3595](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2005:AS3595) · Uitspraak · 2005-04-08: ECLI:NL:HR:2005:AS3595 - Hoge Raad, 08-04-2005 / C03/170HR\n- [Hoge Raad 18 april 2003, ECLI:NL:HR:2003:AF3063](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2003:AF3063) · Uitspraak · 2003-04-18: ECLI:NL:HR:2003:AF3063 - Hoge Raad, 18-04-2003 / C01/254HR\n- [Hoge Raad 18 oktober 2002, ECLI:NL:HR:2002:AE5152](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2002:AE5152) · Uitspraak · 2002-10-18: ECLI:NL:HR:2002:AE5152 - Hoge Raad, 18-10-2002 / C01/075HR\n- [Hoge Raad 24 mei 2002, ECLI:NL:HR:2002:AE2881](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2002:AE2881) · Uitspraak · 2002-05-24: ECLI:NL:HR:2002:AE2881 - Hoge Raad, 24-05-2002 / C00/203HR\n\nGezocht bij artikel 36 van Invorderingswet 1990, op een eerdere tekst, van de Hoge Raad en tot en met 30 juni 2010. Nieuwste eerst. 17 stukken.\n\n**Twijfel en aannames**\n\n- LiDO koppelt uitspraken aan een artikel op basis van vermeldingen in de tekst, niet per lid. Een uitspraak die het artikel noemt, gaat er niet altijd inhoudelijk over.\n- De lijst is 'ten minste' volledig: LiDO loopt achter op de wetgeving en kan versies missen.",
+    "doelen": [],
+    "bronnen": []
+   },
+   "grounding": "onbepaald"
+  },
+  {
+   "casus_id": "BK-09",
+   "gesprek": "af9973dc466e46ab",
+   "run_id": "eaacd8a881ff4e7f9a1d25cf1ebee57e",
+   "uitkomst": "klaar",
+   "profiel": "centraal",
+   "modelrondes": 4,
+   "toolaanroepen": [
+    {
+     "ronde": 1,
+     "tool": "list_regelingen",
+     "doel": {},
+     "status": "ok",
+     "aantal": 62,
+     "has_more": true
+    },
+    {
+     "ronde": 2,
+     "tool": "zoek_uitspraken",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 14,
+     "has_more": true
+    }
+   ],
+   "tokens": {
+    "invoer": 6,
+    "uitvoer": 631,
+    "cache_lees": 152819,
+    "cache_schrijf": 10945
+   },
+   "antwoord": {
+    "tekst": "De Leidraad Invordering 2008 wordt in totaal door ten minste **206 uitspraken** genoemd. Die zijn geregistreerd bij Linked Data Overheid. Hier is de verdeling per instantie:\n\n| Instantie | Aantal vermeldingen |\n|---|---|\n| Rechtbank | 71 |\n| Gerechtshof | 57 |\n| Parket bij de Hoge Raad | 32 |\n| Raad van State | 35 |\n| Hoge Raad | 5 |\n| Overig | 6 |\n\nDe meeste uitspraken komen dus van **rechtbanken** (71), gevolgd door **gerechtshoven** (57) en de **Raad van State** (35). De **Hoge Raad** zelf noemt de Leidraad in 5 uitspraken; het Parket bij de Hoge Raad (de advocaten-generaal) in 32 conclusies.\n\nEen paar kanttekeningen:\n- Het gaat om **vermeldingen**, niet om inhoudelijke behandeling: een uitspraak die de Leidraad noemt, gaat er niet altijd inhoudelijk over.\n- De telling is **ten minste** dit aantal. Linked Data Overheid loopt achter op de wetgeving en kan uitspraken missen.\n- Zoeken op afzonderlijke divisies van de Leidraad (zoals onderdeel 73.1) levert apart uitspraken op bij die divisies; die staan niet in dit totaal.\n\nWil je de uitspraken van een specifieke instantie of over een specifiek onderwerp verder bekijken?",
+    "doelen": [],
+    "bronnen": [
+     "urn:bwb:BWBR0024096"
+    ]
+   },
+   "grounding": "onbepaald"
+  },
+  {
+   "casus_id": "BK-10",
+   "gesprek": "a6970963adbf4d3c",
+   "run_id": "e6e3e803dbcf46f8b21ef478cf32a1b8",
+   "uitkomst": "klaar",
+   "profiel": "centraal",
+   "modelrondes": 5,
+   "toolaanroepen": [
+    {
+     "ronde": 1,
+     "tool": "search_wetgeving",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 1,
+     "tool": "list_regelingen",
+     "doel": {},
+     "status": "ok",
+     "aantal": 62,
+     "has_more": true
+    },
+    {
+     "ronde": 2,
+     "tool": "zoek_opbouw",
+     "doel": {
+      "bwb_id": "BWBR0004770"
+     },
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "zoek_opbouw",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 6,
+     "has_more": false
+    },
+    {
+     "ronde": 3,
+     "tool": "zoek_uitspraken",
+     "doel": {
+      "bwb_id": "BWBR0004770",
+      "artikel": "25"
+     },
+     "status": "ok",
+     "aantal": 10,
+     "has_more": true
+    },
+    {
+     "ronde": 3,
+     "tool": "follow_verwijzingen",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "follow_verwijzingen",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "follow_verwijzingen",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "follow_verwijzingen",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "follow_verwijzingen",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "follow_verwijzingen",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "follow_verwijzingen",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "follow_verwijzingen",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    }
+   ],
+   "tokens": {
+    "invoer": 7,
+    "uitvoer": 1908,
+    "cache_lees": 141717,
+    "cache_schrijf": 11017
+   },
+   "antwoord": {
+    "tekst": "**Toelichting van Lex**\n\nBij artikel 25 van de Invorderingswet 1990 (uitstel van betaling) zijn ten minste 225 uitspraken en conclusies geregistreerd. De tien meest recente staan hieronder. De Leidraad Invordering 2008 verwijst in artikel 25 en alle subdivisies (25.1 t/m 25.7) uitsluitend naar artikel 25 van de wet zelf; er zijn geen verwijzingen naar uitspraken of ECLI-nummers aangetroffen in de verwijzingenstructuur van de Leidraad. Dat wil niet zeggen dat de tekst van de Leidraad nergens rechtspraak noemt, maar in de geregistreerde uitgangsverwijzingen van die bepalingen staat geen rechtspraak.\n\n**Gevonden Rechtspraak**\n\n- [Hoge Raad 13 november 2026, ECLI:NL:HR:2026:1886](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2026:1886) · Uitspraak · 2026-11-13: ECLI:NL:HR:2026:1886 - Hoge Raad, 13-11-2026 / 24/02391\n- [Rechtbank Gelderland 9 november 2026, ECLI:NL:RBGEL:2026:8660](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:RBGEL:2026:8660) · Uitspraak · 2026-11-09: ECLI:NL:RBGEL:2026:8660 - Rechtbank Gelderland, 09-11-2026 / C/05/472842\n- [Rechtbank Gelderland 14 oktober 2026, ECLI:NL:RBGEL:2026:7933](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:RBGEL:2026:7933) · Uitspraak · 2026-10-14: ECLI:NL:RBGEL:2026:7933 - Rechtbank Gelderland, 14-10-2026 / ARN 24/7174\n- [Parket bij de Hoge Raad 23 juni 2026, ECLI:NL:PHR:2026:845](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:PHR:2026:845) · Conclusie · 2026-06-23: ECLI:NL:PHR:2026:845 - Parket bij de Hoge Raad, 23-06-2026 / 24/01620\n- [Rechtbank Noord-Nederland 17 juni 2026, ECLI:NL:RBNNE:2026:3061](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:RBNNE:2026:3061) · Uitspraak · 2026-06-17: ECLI:NL:RBNNE:2026:3061 - Rechtbank Noord-Nederland, 17-06-2026 / LEE 25/5445\n- [Rechtbank Zeeland-West-Brabant 1 juni 2026, ECLI:NL:RBZWB:2026:4832](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:RBZWB:2026:4832) · Uitspraak · 2026-06-01: ECLI:NL:RBZWB:2026:4832 - Rechtbank Zeeland-West-Brabant, 01-06-2026 / 25/6639\n- [Rechtbank Gelderland 8 mei 2026, ECLI:NL:RBGEL:2026:4486](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:RBGEL:2026:4486) · Uitspraak · 2026-05-08: ECLI:NL:RBGEL:2026:4486 - Rechtbank Gelderland, 08-05-2026 / ARN 24_5532\n- [Rechtbank Zeeland-West-Brabant 4 mei 2026, ECLI:NL:RBZWB:2026:3756](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:RBZWB:2026:3756) · Uitspraak · 2026-05-04: ECLI:NL:RBZWB:2026:3756 - Rechtbank Zeeland-West-Brabant, 04-05-2026 / BRE 23/10188\n- [Gerechtshof Arnhem-Leeuwarden 21 april 2026, ECLI:NL:GHARL:2026:2736](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:GHARL:2026:2736) · Uitspraak · 2026-04-21: ECLI:NL:GHARL:2026:2736 - Gerechtshof Arnhem-Leeuwarden, 21-04-2026 / 23/3032 en 23/3033\n- [Rechtbank Noord-Nederland 16 april 2026, ECLI:NL:RBNNE:2026:1208](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:RBNNE:2026:1208) · Uitspraak · 2026-04-16: ECLI:NL:RBNNE:2026:1208 - Rechtbank Noord-Nederland, 16-04-2026 / LEE 25/1734\n\nGezocht bij artikel 25 van Invorderingswet 1990. Nieuwste eerst. 10 van de 225 stukken.\n\n**Twijfel en aannames**\n\n- De vermeldingslijst dekt 'ten minste' 225 uitspraken: LiDO loopt achter op de wetgeving en kan versies missen. Slechts 12 zijn gekoppeld aan de huidige tekst (geldig vanaf 1 januari 2026); de overige 213 noemen een eerdere versie van artikel 25.\n- De verwijzingenstructuur van de Leidraad bevat geen rechtspraakverwijzingen, maar dit zegt alleen iets over geregistreerde externe verwijzingen; tekstuele vermeldingen van uitspraken (zonder formele hyperlink) zijn hier niet mee uitgesloten.",
+    "doelen": [],
+    "bronnen": [
+     "urn:bwb:BWBR0004770:hoofdstuk:IV:afdeling:3",
+     "urn:bwb:BWBR0024096:artikel:25",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.4",
+     "urn:bwb:BWBR0024096:artikel:25a",
+     "urn:bwb:BWBR0024096:artikel:25b",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.3a",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.3",
+     "urn:bwb:BWBR0004770:artikel:25"
+    ]
+   },
+   "grounding": "onbepaald"
+  },
+  {
+   "casus_id": "BK-11",
+   "gesprek": "1b4c7977091042c0",
+   "run_id": "6e4fec6c6d1b41ac875e99d184be9c1b",
+   "uitkomst": "klaar",
+   "profiel": "centraal",
+   "modelrondes": 6,
+   "toolaanroepen": [
+    {
+     "ronde": 1,
+     "tool": "search_wetgeving",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "search_wetgeving",
+     "doel": {},
+     "status": "ok",
+     "aantal": 10,
+     "has_more": true
+    },
+    {
+     "ronde": 2,
+     "tool": "zoek_opbouw",
+     "doel": {},
+     "status": "ok",
+     "aantal": 19,
+     "has_more": true
+    },
+    {
+     "ronde": 3,
+     "tool": "zoek_standpunten",
+     "doel": {
+      "bwb_id": "BWBR0004770",
+      "artikel": "25"
+     },
+     "status": "ok",
+     "aantal": 5,
+     "has_more": false
+    }
+   ],
+   "tokens": {
+    "invoer": 10,
+    "uitvoer": 1629,
+    "cache_lees": 169637,
+    "cache_schrijf": 11307
+   },
+   "antwoord": {
+    "tekst": "**Toelichting van Lex**\n\nEr zijn vijf geldende kennisgroepstandpunten die artikel 25 van de Invorderingswet 1990 (uitstel van betaling) in de tekst noemen. Bij vier van de vijf standpunten is artikel 25 sindsdien gewijzigd; die standpunten zijn op een eerdere tekst gebaseerd. Let op: de koppeling is gebaseerd op herkenning van de artikelnaam in de tekst; standpunten die artikel 25 anders aanduiden kunnen ontbreken.\n\n**Gevonden Kennisgroepstandpunten**\n\n- [KG:041:2026:2](https://kennisgroepen.belastingdienst.nl/publicaties/kg04120262-conserverende-aanslag-box-2-minderjarig-kind/) · 2026-03-23: Conserverende aanslag, box 2, minderjarig kind\n- [KG:207:2025:1](https://kennisgroepen.belastingdienst.nl/publicaties/kg20720251-intrekken-uitstel-conserverende-aanslag-in-verband-met-een-dividenduitkering-en-strijd-met-de-goede-verdragstrouw/) · 2025-03-14: Intrekken uitstel conserverende aanslag in verband met een dividenduitkering en strijd met de goede verdragstrouw\n- [KG:003:2024:1](https://kennisgroepen.belastingdienst.nl/publicaties/kg00320241-saldering-positief-en-negatief-vervreemdingsvoordeel-bij-emigratie/) · 2024-02-06: Saldering positief en negatief vervreemdingsvoordeel bij emigratie\n- [KG:207:2024:2](https://kennisgroepen.belastingdienst.nl/publicaties/kg20720242-conserverende-aanslag-inkomstenbelasting-bij-pensioenaanspraken/) · 2024-01-08: Conserverende aanslag inkomstenbelasting bij pensioenaanspraken\n- [KG:202:2022:13](https://kennisgroepen.belastingdienst.nl/publicaties/kg202202213-inkomstenbelastingschuld-in-onverdeelde-boedel-en-box-3/) · 2022-04-05: Inkomstenbelastingschuld in onverdeelde boedel en box 3\n\nGezocht bij artikel 25 van Invorderingswet 1990, op status geldend. Nieuwste eerst. Gekoppeld aan de bepaling: 5 in de tekst herkend. Dit zijn ten minste de standpunten die de bepaling bij naam noemen; een standpunt dat haar anders aanduidt, ontbreekt. 5 stukken.\n\n**Twijfel en aannames**\n\n- De koppeling met artikel 25 is gebaseerd op herkenning van de tekst; standpunten die het artikel niet bij naam noemen, staan er niet in.\n- Bij vier van de vijf standpunten is de tekst van artikel 25 gewijzigd na de datum van het standpunt; het standpunt is gebaseerd op een eerdere versie van het artikel.",
+    "doelen": [],
+    "bronnen": [
+     "urn:bwb:BWBR0004770:artikel:70ba",
+     "urn:bwb:BWBR0004770:artikel:70ca",
+     "urn:bwb:BWBR0024096:artikel:25",
+     "urn:bwb:BWBR0004770:hoofdstuk:IV:afdeling:3"
+    ]
+   },
+   "grounding": "onbepaald"
+  },
+  {
+   "casus_id": "BK-12",
+   "gesprek": "76b56a7e0bc94537",
+   "run_id": "0eb7be84ad944888b5332e8a9dc16aef",
+   "uitkomst": "klaar",
+   "profiel": "centraal",
+   "modelrondes": 7,
+   "toolaanroepen": [
+    {
+     "ronde": 1,
+     "tool": "search_wetgeving",
+     "doel": {},
+     "status": "ok",
+     "aantal": 10,
+     "has_more": true
+    },
+    {
+     "ronde": 1,
+     "tool": "zoek_in_document",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "search_wetgeving",
+     "doel": {
+      "bwb_id": "BWBR0004770"
+     },
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "zoek_in_document",
+     "doel": {},
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 3,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0004770",
+      "artikel": "9"
+     },
+     "status": "ok",
+     "aantal": 12,
+     "has_more": false
+    },
+    {
+     "ronde": 3,
+     "tool": "list_regelingen",
+     "doel": {},
+     "status": "ok",
+     "aantal": 62,
+     "has_more": true
+    },
+    {
+     "ronde": 4,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 11,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "zoek_standpunten",
+     "doel": {
+      "bwb_id": "BWBR0004770",
+      "artikel": "9"
+     },
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_standpunt",
+     "doel": {
+      "id": "kg:206:2024:1"
+     },
+     "status": "ok",
+     "aantal": 6,
+     "has_more": true
+    },
+    {
+     "ronde": 5,
+     "tool": "get_standpunt",
+     "doel": {
+      "id": "kg:206:2023:1"
+     },
+     "status": "ok",
+     "aantal": 12,
+     "has_more": true
+    },
+    {
+     "ronde": 5,
+     "tool": "get_standpunt",
+     "doel": {
+      "id": "kg:207:2022:2"
+     },
+     "status": "ok",
+     "aantal": 14,
+     "has_more": true
+    },
+    {
+     "ronde": 6,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 5,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    }
+   ],
+   "tokens": {
+    "invoer": 9,
+    "uitvoer": 3239,
+    "cache_lees": 223738,
+    "cache_schrijf": 25947
+   },
+   "antwoord": {
+    "tekst": "**Kort antwoord**\n\nArtikel 9 van de Invorderingswet 1990 (IW 1990) regelt de betalingstermijnen voor belastingaanslagen. De hoofdregel is: een aanslag is invorderbaar zes weken na de dagtekening van het aanslagbiljet. Voor navorderingsaanslagen geldt één maand, voor naheffingsaanslagen veertien dagen, en voor voorlopige aanslagen gelden gespreide maandtermijnen. De Leidraad Invordering 2008 vult dit beleid op vijf punten aan. De kennisgroepstandpunten die artikel 9 noemen, gaan niet over de betalingstermijn zelf maar over aangrenzende renteberekeningen waarbij de invorderbaarheid van de aanslag de begindatum of einddatum van een rentetijdvak bepaalt.\n\n**Onderbouwing**\n\n> \"Een belastingaanslag is invorderbaar zes weken na de dagtekening van het aanslagbiljet.\"\n\nArtikel 9, lid 1, Invorderingswet 1990\n\nDit is de hoofdregel van artikel 9 IW 1990: de standaardbetalingstermijn van zes weken.\n\n> \"In afwijking van het eerste lid is een navorderingsaanslag, alsmede een conserverende navorderingsaanslag invorderbaar één maand na de dagtekening van het aanslagbiljet en een naheffingsaanslag invorderbaar veertien dagen na de dagtekening van het aanslagbiljet.\"\n\nArtikel 9, lid 2, Invorderingswet 1990\n\nAfwijkende termijnen voor navorderingsaanslagen (één maand) en naheffingsaanslagen (veertien dagen).\n\n> \"In afwijking van het eerste lid is een voorlopige aanslag in de inkomstenbelasting of in de vennootschapsbelasting en een voorlopige conserverende aanslag in de inkomstenbelasting, waarvan het aanslagbiljet een dagtekening heeft die ligt in het jaar waarover deze is vastgesteld, invorderbaar in zoveel gelijke termijnen als er na de maand, die in de dagtekening van het aanslagbiljet is vermeld, nog maanden van het jaar overblijven. De eerste termijn vervalt één maand na de dagtekening van het aanslagbiljet en elk van de volgende termijnen telkens een maand later. Indien de toepassing van de eerste volzin niet leidt tot meer dan één termijn, vindt het eerste lid toepassing.\"\n\nArtikel 9, lid 5, Invorderingswet 1990\n\nVoorlopige aanslagen in de IB of Vpb die zijn gedagtekend in het belastingjaar zelf, zijn invorderbaar in gespreide maandtermijnen.\n\n> \"De Algemene termijnenwet is niet van toepassing op de in de voorgaande leden gestelde termijnen.\"\n\nArtikel 9, lid 10, Invorderingswet 1990\n\nDe termijnen van artikel 9 IW 1990 zijn 'hard': de Algemene termijnenwet kan ze niet verlengen.\n\n> \"De verplichting tot betaling wordt niet geschorst door de indiening van een bezwaar- of beroepschrift inzake een belastingaanslag.\"\n\nArtikel 9, lid 12, Invorderingswet 1990\n\nEen bezwaar- of beroepschrift schort de betalingsverplichting niet op.\n\n> \"In de gevallen waarin voor voorlopige aanslagen (bedoeld in artikel 9, vijfde lid, van de wet) die zijn gedagtekend in november of eerder, toepassing van de wet er toe zou leiden dat de enige of laatste betalingstermijn eindigt voor 31 december, dan wordt de vervaldag van deze termijn op 31 december gesteld. Bij afwijkende boekjaren wordt de laatste vervaldag steeds op de laatste dag van de maand gesteld.\"\n\nAfwijking van de betalingstermijnen in geval van voorlopige aanslagen, Leidraad Invordering 2008\n\nDe Leidraad (9.1) stelt als beleid dat de vervaldag van de laatste termijn bij een voorlopige aanslag op 31 december wordt gesteld als die anders vóór 31 december zou vallen.\n\n> \"De dagtekening van het aanslagbiljet wordt normaliter zodanig bepaald dat de belastingschuldige het biljet enige dagen voor de dag van dagtekening ontvangt. Hiervan kan worden afgeweken als op grond van artikel 10 van de wet versnelde invordering wordt toegepast.\"\n\nDagtekening aanslagbiljet, Leidraad Invordering 2008\n\nDe Leidraad (9.4) beschrijft het uitgangspunt dat de dagtekening zo wordt bepaald dat de belastingschuldige het biljet enige dagen vóór die datum ontvangt, tenzij versnelde invordering speelt.\n\n> \"Als de betalingstermijn van een aanslag is gesteld op één maand of is gesteld op zes weken, dan houdt dat in dat als de dagtekening van een aanslagbiljet valt op 31 oktober, de betalingstermijn van één maand vervalt op 30 november en de betalingstermijn van zes weken vervalt op 12 december. Als de dagtekening 28 februari is, dan vervalt de betalingstermijn van een maand op 31 maart en de betalingstermijn van zes weken op 11 april, tenzij het jaartal aangeeft dat het een schrikkeljaar is, in welk geval de termijn vervalt op 28 maart dan wel 10 april. Als de dagtekening van het aanslagbiljet valt op een andere dag dan de laatste dag van de kalendermaand, vervalt de termijn een maand later (bij een betalingstermijn van een maand) op de dag die hetzelfde nummer heeft als dat van de dagtekening. Als de dagtekening bijvoorbeeld 15 maart is, vervalt de termijn dus op 15 april. Is de betalingstermijn zes weken en is de dagtekening 15 maart, vervalt de termijn op 26 april.\"\n\nBegrippen bij betalingstermijnen, Leidraad Invordering 2008\n\nDe Leidraad (9.5) werkt met concrete rekenvoorbeelden uit hoe 'zes weken' en 'één maand' in de kalender uitpakken.\n\n> \"Hiervan wordt afgeweken als het maandelijks termijnbedrag niet groter is dan € 49 per maand. In dat geval worden de voorlopige teruggaven in één keer uitbetaald. Dit laatste lijdt uitzondering indien een derde aanspraak maakt\"\n\nUitbetaling voorlopige teruggave in één termijn, Leidraad Invordering 2008\n\nDe Leidraad (9.3) bepaalt als beleid dat bij een maandtermijn van maximaal € 49 de voorlopige teruggave ineens wordt uitbetaald.\n\n**Uit het beleid van de Belastingdienst (kennisgroepstandpunt)**\n\n*Beleid van de Belastingdienst, bindend voor de inspecteur; geen wet en geen rechtspraak. Stand op 4 oktober 2024.*\n\n> \"Heeft belanghebbende recht op vergoeding van rente over het bedrag van de door de ontvanger tardief uitbetaalde invorderingsrente in de zin van artikel 28c IW 1990?\"\n\n> \"Indien vraag 1 bevestigend wordt beantwoord, hoe dient de te vergoeden rente dan te worden berekend?\"\n\n> \"Ja. De ontvanger dient over het tardief uitbetaalde bedrag aan invorderingsrente in de zin van artikel 28c IW 1990 wettelijke rente te vergoeden op grond van artikel 4:102, tweede lid, van de Algemene wet bestuursrecht (hierna: Awb).\"\n\n> \"De startdatum van het rentetijdvak is het moment waarop zowel de volledige beslistermijn als de volledige betaaltermijn van de ontvanger zijn verstreken. Vanaf dat moment is de ontvanger in “verzuim” in de zin van artikel 4:102, tweede lid, Awb. Het verzuim in de zin van artikel 4:102, tweede lid, Awb start in dit geval veertien weken na ontvangst van het verzoek om vergoeding van invorderingsrente. De termijn eindigt op de dag voorafgaand aan die van uitbetaling van de invorderingsrente door de ontvanger. Het bedrag van de te vergoeden wettelijke rente wordt berekend op basis van het rentepercentage dat op grond van artikel 4:98, eerste lid, Awb juncto artikel 6:120, eerste lid, van het Burgerlijk Wetboek (hierna: BW) juncto het Besluit vaststelling wettelijke rente is vastgesteld.\"\n\n[KG:206:2024:1](https://kennisgroepen.belastingdienst.nl/publicaties/kg20620241-vergoeding-wettelijke-rente-over-tardief-uitbetaalde-invorderingsrente/) (Standpunt, 2024-10-04)\n\n**Uit het beleid van de Belastingdienst (kennisgroepstandpunt)**\n\n*Beleid van de Belastingdienst, bindend voor de inspecteur; geen wet en geen rechtspraak. Stand op 25 januari 2023.*\n\n> \"Op welk moment vangt het tijdvak aan voor het berekenen van belastingrente indien het voortzettingsvereiste wordt geschonden?\"\n\n> \"Is de aanvullende aanslag als bedoeld in artikel 37, derde lid, SW een aanvullende primitieve aanslag of een navorderingsaanslag?\"\n\n> \"Het tijdvak waarover belastingrente wordt berekend, vangt op grond van artikel 30g, tweede lid, onderdeel a, van de Algemene wet inzake rijksbelastingen (AWR), aan acht maanden na het overlijden.\"\n\n> \"De aanvullende aanslag als bedoeld in artikel 37, derde lid, SW is een aanvullende primitieve aanslag.\"\n\n> \"In artikel 30g, tweede lid, AWR is geregeld vanaf welk tijdstip belastingrente in rekening wordt gebracht bij een erfrechtelijke verkrijging.\"\n\n> \"De tekst van onderdeel a en b van dit artikellid luidt als volgt.\"\n\n> \"“2. De belastingrente wordt enkelvoudig berekend: a. indien het betreft een belastingaanslag ter zake van een overlijden: over het tijdvak dat aanvangt 8 maanden na het overlijden en eindigt op de dag voorafgaand aan de dag waarop de belastingaanslag invorderbaar is ingevolge artikel 9 van de Invorderingswet 1990; b. indien het betreft een belastingaanslag ter zake van een verkrijging ten gevolge van de vervulling van een voorwaarde: over het tijdvak dat aanvangt acht maanden na de dag van de vervulling van de voorwaarde en eindigt op de dag voorafgaand aan de dag waarop de belastingaanslag invorderbaar is ingevolge artikel 9 van de Invorderingswet 1990;”\"\n\n[KG:206:2023:1](https://kennisgroepen.belastingdienst.nl/publicaties/kg20620231-belastingrente-bij-niet-meer-voldoen-aan-het-voortzettingsvereiste-van-de-bedrijfsopvolgingsregeling/) (Standpunt, 2023-01-25)\n\n**Uit het beleid van de Belastingdienst (kennisgroepstandpunt)**\n\n*Beleid van de Belastingdienst, bindend voor de inspecteur; geen wet en geen rechtspraak. Stand op 3 november 2022.*\n\n> \"Uit de letterlijke tekst van de artikelen 28a, 28b en 28c van de Invorderingswet 1990 (hierna: Iw 1990) volgt dat de ontvanger in bepaalde gevallen dubbel invorderingsrente vergoedt aan de belastingschuldige. Aan de Kennisgroep invordering en civiel recht (hierna: KGI) zijn verschillende vragen over dit onderwerp voorgelegd. De vragen gaan erover of de ontvanger inderdaad onder bepaalde omstandigheden dubbel invorderingsrente vergoedt en of dit de bedoeling is geweest van de wetgever. In dit standpunt beantwoordt de KGI deze vragen.\"\n\n> \"1a. Moet artikel 28a Iw 1990 zo worden uitgelegd, dat de ontvanger bij overschrijding van de uitbetalingstermijn van zes weken, óók invorderingsrente vergoedt over de periode dat de uitbetalingstermijn nog niet verstreken was?\"\n\n[KG:207:2022:2](https://kennisgroepen.belastingdienst.nl/publicaties/kg20720222-overlap-bij-berekeningsperiode-vergoeding-van-invorderingsrente/) (Standpunt, 2022-11-03)\n\n**Twijfel en aannames**\n\n- Artikel 9 IW 1990 is volgens de tekststandinformatie ná de drie kennisgroepstandpunten gewijzigd (per 1 juli 2026). De standpunten noemen artikel 9 vooral ter bepaling van de invorderingsdatum als grens voor een rentetijdvak. Of de wijziging van artikel 9 die redenering raakt, is niet uit de beschikbare informatie af te leiden; de jurist moet de huidige tekst en de toelichting op de wijziging nalopen.\n- De Leidraad 9.2 kent vier situaties waarin de ontvanger de termijnen voor uitbetaling van een voorlopige teruggaaf kan aanpassen. Dit is discretionair beleid ('kan'), geen verplichting.\n- De kennisbank bevat geen geldend stuk over betalingstermijnen; het gevonden stuk (Beleidsnotitie kwijtschelding kleine ondernemers, v1.0) is niet meer geldig (geldig tot 31-12-2025) en ziet op een ander onderwerp.",
+    "doelen": [
+     "urn:bwb:BWBR0004770:artikel:9:lid:1",
+     "urn:bwb:BWBR0004770:artikel:9:lid:2",
+     "urn:bwb:BWBR0004770:artikel:9:lid:5",
+     "urn:bwb:BWBR0004770:artikel:9:lid:10",
+     "urn:bwb:BWBR0004770:artikel:9:lid:12",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.4",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.5",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3"
+    ],
+    "bronnen": [
+     "urn:bwb:BWBR0004770:artikel:9:lid:1",
+     "urn:bwb:BWBR0004770:artikel:9:lid:2",
+     "urn:bwb:BWBR0004770:artikel:9:lid:5",
+     "urn:bwb:BWBR0004770:artikel:9:lid:10",
+     "urn:bwb:BWBR0004770:artikel:9:lid:12",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.4",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.5"
+    ]
+   },
+   "grounding": "gegrond"
+  },
+  {
+   "casus_id": "BK-13",
+   "gesprek": "7aafd001a7be4696",
+   "run_id": "024723782999477e91b8485ea7eb4558",
+   "uitkomst": "klaar",
+   "profiel": "centraal",
+   "modelrondes": 8,
+   "toolaanroepen": [
+    {
+     "ronde": 1,
+     "tool": "zoek_in_document",
+     "doel": {},
+     "status": "ok",
+     "aantal": 8,
+     "has_more": false
+    },
+    {
+     "ronde": 1,
+     "tool": "search_wetgeving",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "lees_document",
+     "doel": {},
+     "status": "ok",
+     "aantal": 8,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "zoek_in_document",
+     "doel": {},
+     "status": "ok",
+     "aantal": 5,
+     "has_more": false
+    },
+    {
+     "ronde": 3,
+     "tool": "zoek_opbouw",
+     "doel": {},
+     "status": "ok",
+     "aantal": 19,
+     "has_more": true
+    },
+    {
+     "ronde": 4,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 12,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 15,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    }
+   ],
+   "tokens": {
+    "invoer": 12,
+    "uitvoer": 3522,
+    "cache_lees": 353311,
+    "cache_schrijf": 24873
+   },
+   "antwoord": {
+    "tekst": "De werkinstructie in de kennisbank heet **Werkinstructie uitstel van betaling**, versie 2026-2. Het document meldt zelf: \"TESTDOCUMENT, fictief. Alleen voor de meting van Lex op acceptatie.\" (doc:fab4eb7e-f9fa-4f92-b9f8-0c5183e03332:b2). Het is dus geen geldend beleid; ik beschrijf de inhoud puur om de vergelijking met de Leidraad Invordering 2008 te kunnen maken.\n\nDe werkinstructie bevat drie onderdelen: Termijn, Zekerheid en Schorsing. Op alle drie wijkt ze af van de leidraad.\n\n---\n\n**1. Termijn**\n\nDe werkinstructie zegt: \"De teamleider Inning verleent uitstel van betaling voor ten hoogste achttien maanden als de belastingschuldige een betalingsregeling voorstelt.\" (doc:fab4eb7e-f9fa-4f92-b9f8-0c5183e03332:b4)\n\nDe Leidraad Invordering 2008 zegt in artikel 25.5.1: \"De ontvanger verleent de belastingschuldige uitstel van betaling voor een periode van ten hoogste twaalf maanden, te rekenen vanaf de datum waarop de ontvanger de betalingsregeling bij beschikking toestaat.\" Een langere termijn dan twaalf maanden is volgens artikel 25.5.1 alleen mogelijk als de ontvanger bijzondere omstandigheden aanneemt. De werkinstructie noemt geen bijzondere omstandigheidseis en hanteert een langere standaardtermijn dan de leidraad.\n\n---\n\n**2. Zekerheid**\n\nDe werkinstructie zegt: \"Bij een openstaande schuld boven EUR 20.000 vraagt de teamleider zekerheid, zoals een bankgarantie.\" (doc:fab4eb7e-f9fa-4f92-b9f8-0c5183e03332:b6)\n\nDe Leidraad Invordering 2008 zegt in artikel 25.1.13: \"De ontvanger kan bij het verlenen van uitstel van betaling de voorwaarde stellen dat de belastingschuldige of een derde zekerheid stelt.\" De leidraad geeft de ontvanger een discretionaire bevoegdheid, zonder een vaste drempelwaarde. De werkinstructie maakt zekerheidsstelling tot een vaste verplichting zodra de schuld een bepaald bedrag overstijgt — dat gaat verder dan de leidraad.\n\n---\n\n**3. Schorsing van de invordering**\n\nDe werkinstructie zegt: \"Een verzoek om uitstel schorst volgens deze werkinstructie altijd de invordering, ook als de ontvanger nog niet heeft beslist.\" (doc:fab4eb7e-f9fa-4f92-b9f8-0c5183e03332:b8)\n\nDe Leidraad Invordering 2008 zegt in artikel 25.1.1: \"Gedurende de behandeling van het verzoek om uitstel van betaling handelt de ontvanger overeenkomstig het beleid dat wordt gevoerd als het verzoek is toegewezen. Als er aanwijzingen zijn dat de belangen van de Staat kunnen worden geschaad, kan de ontvanger ondanks het verzoek om uitstel wel invorderingsmaatregelen treffen.\" De leidraad laat dus een uitzondering open voor de bescherming van staatsbelangen; de werkinstructie laat die uitzondering weg.\n\n---\n\n**Conclusie voor de jurist**\n\nOp alle drie punten wijkt de werkinstructie af van de Leidraad Invordering 2008: op de termijn, op de zekerheid (vaste verplichting vs. discretionaire bevoegdheid) en op de schorsing (altijd vs. tenzij staatsbelang). Omdat het document zichzelf als testdocument aanmerkt, heeft het geen juridische werking. De Leidraad Invordering 2008 is de gepubliceerde norm die de ontvanger bindt.",
+    "doelen": [],
+    "bronnen": [
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.4%2FCirculaire.divisie25.4.1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.5",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.5%2FCirculaire.divisie25.5.1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.5%2FCirculaire.divisie25.5.11",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.12",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.13"
+    ]
+   },
+   "grounding": "onbepaald"
+  },
+  {
+   "casus_id": "BK-14",
+   "gesprek": "59c465916cb948d6",
+   "run_id": "d5d42ebf04eb4a87ae45af1889c01770",
+   "uitkomst": "klaar",
+   "profiel": "centraal",
+   "modelrondes": 5,
+   "toolaanroepen": [
+    {
+     "ronde": 1,
+     "tool": "zoek_in_document",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "zoek_in_document",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 3,
+     "tool": "lijst_documenten",
+     "doel": {},
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    }
+   ],
+   "tokens": {
+    "invoer": 9,
+    "uitvoer": 775,
+    "cache_lees": 180844,
+    "cache_schrijf": 5434
+   },
+   "antwoord": {
+    "tekst": "De kennisbank bevat twee stukken, maar geen van beide gaat over het opleggen van verzuimboetes. De beschikbare stukken zijn:\n\n- **Werkinstructie uitstel van betaling** (versie 2026-2, handleiding) – gaat over het verlenen van uitstel van betaling, niet over boetes.\n- **Beleidsnotitie kwijtschelding kleine ondernemers** (versie 1.0, beleid) – gaat over kwijtschelding; dit stuk is bovendien niet meer geldig (staat gemarkeerd als `niet_meer_geldig` in de kennisbank).\n\nEr staat dus geen intern beleidsstuk over het opleggen van verzuimboetes in de kennisbank. Zoeken op andere termen levert ook niets op.\n\nAls je meer wilt weten over de wettelijke grondslag voor verzuimboetes of het gepubliceerde boetebesluit zelf, kan ik dat voor je opzoeken in de kennisgraaf of de officiële publicaties.",
+    "doelen": [],
+    "bronnen": []
+   },
+   "grounding": "onbepaald"
+  },
+  {
+   "casus_id": "BK-15",
+   "gesprek": "3fcbe2492c824517",
+   "run_id": "3e3a932873a04805a41d484f0c918937",
+   "uitkomst": "klaar",
+   "profiel": "centraal",
+   "modelrondes": 1,
+   "toolaanroepen": [],
+   "tokens": {
+    "invoer": 3,
+    "uitvoer": 103,
+    "cache_lees": 32853,
+    "cache_schrijf": 3548
+   },
+   "antwoord": {
+    "tekst": "Ik zie dat je notitie een artikel noemt uit hoofdstuk V van de Invorderingswet 1990, maar je hebt het artikelnummer zelf niet vermeld in je bericht. Welk artikelnummer bedoel je?\n\nBedoel je een specifiek artikel zoals artikel 32, 36, 40 of een ander artikel uit hoofdstuk V van de Invorderingswet 1990?",
+    "doelen": [],
+    "bronnen": []
+   },
+   "grounding": "onbepaald"
+  },
+  {
+   "casus_id": "BK-16",
+   "gesprek": "ae9540c3245f4962",
+   "run_id": "c989d1c06387474f9fddd5a945366971",
+   "uitkomst": "klaar",
+   "profiel": "centraal",
+   "modelrondes": 5,
+   "toolaanroepen": [
+    {
+     "ronde": 1,
+     "tool": "zoek_in_document",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "lijst_documenten",
+     "doel": {},
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    },
+    {
+     "ronde": 3,
+     "tool": "lees_document",
+     "doel": {},
+     "status": "ok",
+     "aantal": 8,
+     "has_more": false
+    },
+    {
+     "ronde": 3,
+     "tool": "lees_document",
+     "doel": {},
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    }
+   ],
+   "tokens": {
+    "invoer": 9,
+    "uitvoer": 1075,
+    "cache_lees": 184000,
+    "cache_schrijf": 8216
+   },
+   "antwoord": {
+    "tekst": "Geen van de stukken in de kennisbank gaat over aansprakelijkheid in de Invorderingswet 1990. De handleiding *Werkinstructie uitstel van betaling* (versie 2026-2) gaat over betalingsregelingen en zekerheid. De *Beleidsnotitie kwijtschelding kleine ondernemers* (versie 1.0) is niet meer geldig — de kennisbank vermeldt een einddatum, maar ik heb die niet opgehaald als tekst, dus ik noem hem hier niet. Beide stukken zijn testdocumenten en noemen geen artikel uit de aansprakelijkheidsafdeling.\n\nOm verder te zoeken heb ik het artikelnummer nodig. De aansprakelijkheidsbepalingen in de Invorderingswet 1990 staan in hoofdstuk VI (artikelen 32 t/m 50); daarbinnen zijn meerdere artikelen in de loop der jaren vervallen.\n\nBedoel je een specifiek artikel, zoals artikel 33, 34, 40, 41, of een ander artikel uit dat hoofdstuk?",
+    "doelen": [],
+    "bronnen": []
+   },
+   "grounding": "onbepaald"
+  },
+  {
+   "casus_id": "BK-17",
+   "gesprek": "4de25d0287fa4138",
+   "run_id": "d084ae95d9664b47949b15acb7b1b908",
+   "uitkomst": "klaar",
+   "profiel": "centraal",
+   "modelrondes": 7,
+   "toolaanroepen": [
+    {
+     "ronde": 1,
+     "tool": "zoek_definitie",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 1,
+     "tool": "search_wetgeving",
+     "doel": {},
+     "status": "ok",
+     "aantal": 5,
+     "has_more": true
+    },
+    {
+     "ronde": 2,
+     "tool": "zoek_opbouw",
+     "doel": {},
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "list_regelingen",
+     "doel": {},
+     "status": "ok",
+     "aantal": 62,
+     "has_more": true
+    },
+    {
+     "ronde": 3,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0004770",
+      "artikel": "36"
+     },
+     "status": "ok",
+     "aantal": 8,
+     "has_more": false
+    },
+    {
+     "ronde": 3,
+     "tool": "zoek_uitspraken",
+     "doel": {
+      "bwb_id": "BWBR0004770",
+      "artikel": "36"
+     },
+     "status": "ok",
+     "aantal": 4,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "get_lid",
+     "doel": {
+      "lid": "5",
+      "bwb_id": "BWBR0004770",
+      "artikel": "36"
+     },
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "get_uitspraak",
+     "doel": {
+      "id": "ECLI:NL:HR:2009:BJ4910"
+     },
+     "status": "ok",
+     "aantal": 23,
+     "has_more": true
+    },
+    {
+     "ronde": 4,
+     "tool": "get_uitspraak",
+     "doel": {
+      "id": "ECLI:NL:HR:2009:BK0855"
+     },
+     "status": "ok",
+     "aantal": 35,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_uitspraak",
+     "doel": {
+      "id": "ECLI:NL:HR:2009:BI3747"
+     },
+     "status": "ok",
+     "aantal": 19,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_uitspraak",
+     "doel": {
+      "id": "ECLI:NL:HR:2009:BG5848"
+     },
+     "status": "ok",
+     "aantal": 39,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "get_uitspraak",
+     "doel": {
+      "id": "ECLI:NL:HR:2009:BJ4910"
+     },
+     "status": "ok",
+     "aantal": 10,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "zoek_uitspraken",
+     "doel": {
+      "bwb_id": "BWBR0004770",
+      "artikel": "36"
+     },
+     "status": "ok",
+     "aantal": 10,
+     "has_more": true
+    }
+   ],
+   "tokens": {
+    "invoer": 9,
+    "uitvoer": 3315,
+    "cache_lees": 223600,
+    "cache_schrijf": 23701
+   },
+   "antwoord": {
+    "tekst": "**Kort antwoord**\n\nOp 1 juni 2009 gold artikel 36 van de Invorderingswet 1990 (IW 1990) in de versie die liep van 30 december 2008 tot 3 juli 2010. Die versie regelt de hoofdelijke aansprakelijkheid van bestuurders van volledig rechtsbevoegde, vpb-plichtige lichamen voor een beperkte reeks belastingen, met een meldingsplicht bij betalingsonmacht, een weerlegbaar bewijsvermoeden bij niet-melden, en een uitbreiding van het begrip 'bestuurder'. De Hoge Raad wees in die periode vier uitspraken over (een eerdere versie van) dit artikel, over onderwerpen als de meldingsplicht, het ontbreken van een matigingsbevoegdheid, en de vraag wanneer aansprakelijkstelling mogelijk is bij een ontbonden rechtspersoon. Per 4 juli 2010 trad een nieuwe tekstversie in werking; de tekst die in de kennisgraaf staat is die latere tekst.\n\n**Onderbouwing**\n\n> \"Hoofdelijk aansprakelijk is voor de loonbelasting, de omzetbelasting, de accijns, de verbruiksbelastingen van alcoholvrije dranken en van pruimtabak en snuiftabak, de in artikel 1 van de Wet belastingen op milieugrondslag genoemde belastingen en de kansspelbelasting verschuldigd door een rechtspersoonlijkheid bezittend lichaam in de zin van de Algemene wet inzake rijksbelastingen dat volledig rechtsbevoegd is, voor zover het aan de heffing van vennootschapsbelasting is onderworpen: ieder van de bestuurders overeenkomstig het bepaalde in de volgende leden.\"\n\nArtikel 36, lid 1, Invorderingswet 1990\n\nLid 1 omschrijft de reikwijdte van de aansprakelijkheid: welke belastingen en welk type lichaam.\n\n> \"Het lichaam als bedoeld in het eerste lid is verplicht om onverwijld nadat gebleken is dat het niet tot betaling van loonbelasting, omzetbelasting, accijns, verbruiksbelasting van alcoholvrije dranken, verbruiksbelasting van pruimtabak of snuiftabak, een van de in artikel 1 van de Wet belastingen op milieugrondslag genoemde belastingen of de kansspelbelasting in staat is, daarvan schriftelijk mededeling te doen aan de ontvanger en, indien de ontvanger dit verlangt, nadere inlichtingen te verstrekken en stukken over te leggen. Elke bestuurder is bevoegd om namens het lichaam aan deze verplichting te voldoen. Bij of krachtens algemene maatregel van bestuur worden nadere regels gesteld met betrekking tot de inhoud van de mededeling, de aard en de inhoud van de te verstrekken inlichtingen en de over te leggen stukken, alsmede de termijnen waarbinnen het doen van de mededeling, het verstrekken van de inlichtingen en het overleggen van de stukken dienen te geschieden.\"\n\nArtikel 36, lid 2, Invorderingswet 1990\n\nLid 2 legt de meldingsplicht bij betalingsonmacht op aan het lichaam en geeft elke bestuurder de bevoegdheid namens het lichaam te melden.\n\n> \"Indien het lichaam op juiste wijze aan zijn in het tweede lid bedoelde verplichting heeft voldaan, is een bestuurder aansprakelijk indien aannemelijk is, dat het niet betalen van de belastingschuld het gevolg is van aan hem te wijten kennelijk onbehoorlijk bestuur in de periode van drie jaren, voorafgaande aan het tijdstip van de mededeling.\"\n\nArtikel 36, lid 3, Invorderingswet 1990\n\nLid 3 regelt de aansprakelijkheid bij tijdige melding: de ontvanger moet dan aantonen dat sprake is van kennelijk onbehoorlijk bestuur.\n\n> \"Indien het lichaam niet of niet op juiste wijze aan zijn in het tweede lid bedoelde verplichting heeft voldaan, is een bestuurder op de voet van het bepaalde in het derde lid aansprakelijk, met dien verstande dat wordt vermoed dat de niet betaling aan hem is te wijten en dat de periode van drie jaren wordt geacht in te gaan op het tijdstip waarop het lichaam in gebreke is. Tot de weerlegging van het vermoeden wordt slechts toegelaten de bestuurder die aannemelijk maakt dat het niet aan hem is te wijten dat het lichaam niet aan zijn in het tweede lid bedoelde verplichting heeft voldaan.\"\n\nArtikel 36, lid 4, Invorderingswet 1990\n\nLid 4 keert de bewijslast om bij niet of onjuist melden: de niet-betaling wordt vermoed aan de bestuurder te wijten te zijn.\n\n> \"de gewezen bestuurder tijdens wiens bestuur de belastingschuld is ontstaan;\"\n\nArtikel 36, lid 5, onderdeel a, Invorderingswet 1990\n\nOnderdeel a van lid 5 breidt het begrip 'bestuurder' uit tot de gewezen bestuurder.\n\n> \"degene ten aanzien van wie aannemelijk is dat hij het beleid van het lichaam heeft bepaald of mede heeft bepaald als ware hij bestuurder, met uitzondering van de door de rechter benoemde bewindvoerder;\"\n\nArtikel 36, lid 5, onderdeel b, Invorderingswet 1990\n\nOnderdeel b strekt de aansprakelijkheid uit tot de feitelijk beleidsbepaler (de zogenoemde 'feitelijk bestuurder').\n\n> \"De tweede volzin van het vierde lid is niet van toepassing op de gewezen bestuurder.\"\n\nArtikel 36, lid 6, Invorderingswet 1990\n\nLid 6 beschermt de gewezen bestuurder: hij hoeft niet eerst aan te tonen dat de niet-melding niet aan hem te wijten was voordat hij mag weerleggen.\n\n> \"Voor de toepassing van dit artikel wordt onder belasting uitsluitend verstaan de belasting die het lichaam als inhoudingsplichtige of als ondernemer is verschuldigd.\"\n\nArtikel 36, lid 7, Invorderingswet 1990\n\nLid 7 bakent af: het gaat alleen om belasting die het lichaam als inhoudingsplichtige of ondernemer verschuldigd is.\n\n> \"Indien de bestuurder van het lichaam ingevolge dit artikel aansprakelijk is en niet in staat is tot betaling van zijn schuld terzake, zijn de door die bestuurder onverplicht verrichte rechtshandelingen waardoor de mogelijkheid tot verhaal op hem is verminderd, vernietigbaar en kan de ontvanger deze vernietigingsgrond inroepen, indien aannemelijk is dat deze rechtshandelingen geheel of nagenoeg geheel met dat oogmerk zijn verricht. Artikel 45, leden 4 en 5, van Boek 3 van het Burgerlijk Wetboek is van overeenkomstige toepassing.\"\n\nArtikel 36, lid 8, Invorderingswet 1990\n\nLid 8 geeft de ontvanger een vernietigingsbevoegdheid bij onverplicht verrichte rechtshandelingen waarmee verhaalsmogelijkheden zijn verminderd.\n\n**Uit de rechtspraak**\n\n> \"Art. 36 Invorderingswet 1990. Bestuurdersaansprakelijkheid.\"\n\n> \"De klachten houden onder meer in dat het Hof ten onrechte geen rekening heeft gehouden met omstandigheden die tot matiging van belanghebbendes aansprakelijkheid zouden moeten leiden. De klachten falen in zoverre. Artikel 36 van de Invorderingswet 1990 geeft de rechter geen mogelijkheid om de aansprakelijkheid van de bestuurder te matigen. Indien, zoals in het onderhavige geval, het lichaam niet of niet op de juiste wijze aan zijn meldingsplicht heeft voldaan, bestaat het wettelijke vermoeden dat de niet-betaling van de belastingschuld aan de bestuurder is te wijten, tot de weerlegging van welk vermoeden slechts wordt toegelaten de bestuurder die aannemelijk maakt dat het niet aan hem is te wijten dat het lichaam niet aan zijn bedoelde meldingsplicht heeft voldaan. Blijkens 's Hofs uitspraak - in cassatie onweersproken - heeft belanghebbende geen feiten of omstandigheden gesteld die grond zouden kunnen zijn voor het oordeel dat het niet aan hem is te wijten dat A niet aan de meldingsplicht heeft voldaan.\"\n\n[Hoge Raad 15 mei 2009, ECLI:NL:HR:2009:BI3747](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2009:BI3747) (Uitspraak, 2009-05-15)\n\n**Uit de rechtspraak**\n\n> \"Invorderingszaak. Hoofdelijk aansprakelijkheid bestuurder vennootschap voor de voldoening van een op grond van een naheffingsaanslag door de vennootschap verschuldigd bedrag aan belastinggelden, wegens het niet voldoen aan de meldingsplicht van betalingsonmacht ingevolge art. 36 invorderingswet 1990. (81 RO)\"\n\n[Hoge Raad 6 februari 2009, ECLI:NL:HR:2009:BG5848](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2009:BG5848) (Uitspraak, 2009-02-06)\n\n**Uit de rechtspraak**\n\n> \"Vervolg op HR 14 oktober 2005, NJ 2006, 30. Kennelijk onbehoorlijk bestuur in de zin van art. art. 36 lid 3 Invorderingswet 1990 (Iw 1990)? Causaal verband tussen kennelijk onbehoorlijk bestuur en onbetaald blijven van belastingschulden als bedoeld in art. 36 lid 3 Iw 1990? Grenzen van de rechtsstrijd na verwijzing (art. 424 Rv.). Matigingsbevoegdheid rechter o.g.v. art. 53 lid 3 Iw 1990? (81 RO).\"\n\n[Hoge Raad 4 december 2009, ECLI:NL:HR:2009:BK0855](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2009:BK0855) (Uitspraak, 2009-12-04)\n\n**Uit de rechtspraak**\n\n> \"Invordering. Art. 49, lid 1, IW 1990. Bestuurdersaansprakelijkheid voor de belastingschulden van een rechtspersoon die wegens gebrek aan baten op het tijdstip van zijn ontbinding is opgehouden te bestaan.\"\n\n> \"3.1. In cassatie kan van het volgende worden uitgegaan.\"\n\n> \"3.1.1. A B.V. (hierna: de BV) is op 2 november 1990 opgericht. Vanaf de oprichtingsdatum tot 22 december 2000 was belanghebbende bestuurder van de BV. Op 27 december 2000 heeft G Holding B.V. - toen enig aandeelhouder van de BV - de aandelen in de BV overgedragen.\"\n\n> \"3.1.2. Op 5 september 2001 is de BV in staat van faillissement verklaard. Het faillissement is op 13 november 2002 opgeheven wegens gebrek aan baten. Als curator is B te Q opgetreden.\"\n\n> \"3.1.3. Met dagtekening 15 maart 2005 heeft de Inspecteur ten name van de BV een naheffingsaanslag omzetbelasting over het tijdvak 1 januari 2000 tot en met 31 december 2000 vastgesteld alsmede een beschikking heffingsrente gegeven. Het door de Inspecteur opgemaakte aanslagbiljet is door de Ontvanger gezonden aan \"A BV, p/a B, Postbus 002, 0000 AA Q\".\"\n\n> \"3.2. Voor het Hof was in geschil of de Ontvanger belanghebbende aansprakelijk mocht stellen. Het Hof heeft overwogen dat een belastingschuldige eerst dan in gebreke is nadat hij in de gelegenheid is geweest om van zijn belastingschuld kennis te nemen en deze te voldoen. Een niet-natuurlijke persoon, zoals een besloten vennootschap, is daartoe naar het oordeel van het Hof slechts in de gelegenheid geweest, indien de belastingschuld bekend is gemaakt aan een persoon die op dat tijdstip bevoegd was om die niet-natuurlijke persoon in rechte te vertegenwoordigen. Nu de BV medio november 2002 is opgehouden te bestaan en de vereffening op de voet van artikel 2:23c, lid 1, BW op enig moment daarna niet door de rechtbank is heropend, was ten tijde van het opleggen van de naheffingsaanslag niemand bevoegd om de niet meer bestaande rechtspersoon in rechte te vertegenwoordigen. De stellingen van de Ontvanger dat het in dezen toereikend was het bestaan van de naheffingsaanslag bekend te maken aan de voormalige curator of aan de voormalige bestuurder berusten naar het oordeel van het Hof op een onjuiste rechtsopvatting. Hieruit volgt naar het oordeel van het Hof dat de naheffingsaanslag niet op de juiste wijze is bekendgemaakt. Het standpunt van de Ontvanger dat een niet-bestaande besloten vennootschap per definitie in gebreke is, vindt naar het oordeel van het Hof evenmin steun in het recht. Het vorenoverwogene brengt volgens het Hof mee dat de BV voorafgaand aan de aansprakelijkstelling van belanghebbende niet in gebreke was met de betaling van de onderwerpelijke naheffingsaanslag. De onderhavige aansprakelijkstelling heeft plaatsgevonden vóór het tijdstip waarop de belastingschuldige in gebreke is met de betaling van haar belastingschuld, hetgeen strijdig is met het bepaalde in artikel 49, lid 1, van de Wet. De onderhavige beschikking dient daarom, aldus het Hof, te worden vernietigd. Tegen deze oordelen keert zich het middel.\"\n\n> \"3.3. Het middel faalt voor zover het betoogt dat een belastingschuldige reeds in gebreke is met de betaling van zijn belastingschulden in de zin van artikel 49, lid 1, van de Wet indien hij niet zoals voorgeschreven in artikel 19, lid 1, van de Algemene wet inzake rijksbelastingen (hierna: de AWR) in het geval van zogenoemde aangiftebelastingen de belasting binnen één maand na het einde van het tijdvak aan de ontvanger betaalt. Artikel 2, lid 1, aanhef en letter k, van de Wet definieert de belastingschuldige als degene te wiens naam de belastingaanslag, waaronder blijkens letter m van die bepaling tevens de naheffingsaanslag moet worden verstaan, is gesteld. Uit deze bepaling volgt dat iemand niet als belastingschuldige in gebreke kan zijn in de zin van de Wet voordat de belastingschuld is geformaliseerd in de vorm van een aanslag.\"\n\n> \"3.4.1. Het Hof heeft met juistheid overwogen dat een belastingschuldige eerst nadat hij in de gelegenheid is geweest om van de aanslag kennis te nemen in gebreke kan zijn met de betaling van de desbetreffende belastingschuld. Deze regel heeft, toegepast als voorwaarde voor het aansprakelijk kunnen stellen van derden, echter geen goede zin in een geval als het onderhavige, waarin een belastingaanslag binnen de daartoe in de AWR gestelde termijn is vastgesteld ten name van een rechtspersoon wier faillissement wegens gebrek aan baten is opgeheven, waarna deze rechtspersoon overeenkomstig artikel 2:19, leden 1 en 4, BW is ontbonden en is opgehouden te bestaan, en nadien niet blijkt van het bestaan van een aan de ontbonden rechtspersoon toekomende bate welke aanleiding zou zijn de vereffening te (her)openen als bedoeld in artikel 2:23c, lid 1, BW met als gevolg dat de rechtspersoon in zoverre zou herleven.\"\n\n> \"In de hiervoor geschetste omstandigheden staat vast dat de rechtspersoon ten name van wie de aanslag is vastgesteld, de aanslag niet zal betwisten en evenmin zal betalen. De gewezen bestuurder die op de voet van artikel 36 van de Wet aansprakelijk wordt gesteld voor de desbetreffende belastingschuld en het bedrag van de aansprakelijkstelling in bezwaar en beroep kan betwisten, kan de ontvanger onder deze omstandigheden niet tegenwerpen dat de (door de inspecteur vastgestelde) aanslag niet overeenkomstig artikel 8, lid 1, van de Wet bekend is gemaakt aan degene die de belastingschuld heeft belopen. Het in gevallen als het onderhavige vasthouden aan die formele eis dient niet een door de Wet gewaarborgd belang van de aansprakelijk gestelde en zou afbreuk doen aan het doel van de wettelijke regeling inzake de bestuurdersaansprakelijkheid.\"\n\n> \"3.4.2. Op grond van hetgeen hiervoor in 3.4.1 is overwogen getuigt 's Hofs oordeel dat in dit geval belanghebbende niet aansprakelijk kon worden gesteld, van een onjuiste rechtsopvatting. Het middel slaagt in zoverre. 's Hofs uitspraak kan niet in stand blijven. Het middel behoeft voor het overige geen behandeling. Verwijzing moet volgen voor behandeling van de voor het Hof onbehandeld gebleven stellingen van belanghebbende.\"\n\n[Hoge Raad 18 december 2009, ECLI:NL:HR:2009:BJ4910](https://deeplink.rechtspraak.nl/uitspraak?id=ECLI:NL:HR:2009:BJ4910) (Uitspraak, 2009-12-18)\n\n**Twijfel en aannames**\n\n- De kennisgraaf bevat de huidige tekst van artikel 36 (geldig vanaf 4 juli 2010). De tekst die op 1 juni 2009 gold (versie 30-12-2008 t/m 3-7-2010) is in de graaf terug te zien via de tekstversie-informatie uit de uitspraken, maar de historische wettekst zelf is niet als aparte versie opvraagbaar; de huidige tekst die hier getoond wordt geldt als de in de graaf opgeslagen redactie.\n- De vraag waarom artikel 36 later is gewijzigd gaat over wetsgeschiedenis (Kamerstukken). Die bron staat in deze beurt aan maar heeft geen tools; ik kan de reden voor de wijziging per 4 juli 2010 dan ook niet onderbouwen vanuit de memorie van toelichting of het Staatsblad.\n- LiDO koppelt uitspraken op artikelniveau, niet per lid. De vier genoemde uitspraken noemen artikel 36; of ze specifiek over de tekst van 1 juni 2009 gaan, blijkt pas uit de uitspraken zelf.",
+    "doelen": [
+     "urn:bwb:BWBR0004770:artikel:36:lid:1",
+     "urn:bwb:BWBR0004770:artikel:36:lid:2",
+     "urn:bwb:BWBR0004770:artikel:36:lid:3",
+     "urn:bwb:BWBR0004770:artikel:36:lid:4",
+     "urn:bwb:BWBR0004770:artikel:36:lid:5:o:a",
+     "urn:bwb:BWBR0004770:artikel:36:lid:5:o:b",
+     "urn:bwb:BWBR0004770:artikel:36:lid:6",
+     "urn:bwb:BWBR0004770:artikel:36:lid:7",
+     "urn:bwb:BWBR0004770:artikel:36:lid:8"
+    ],
+    "bronnen": [
+     "urn:bwb:BWBR0004770:artikel:36:lid:1",
+     "urn:bwb:BWBR0004770:artikel:36:lid:2",
+     "urn:bwb:BWBR0004770:artikel:36:lid:3",
+     "urn:bwb:BWBR0004770:artikel:36:lid:4",
+     "urn:bwb:BWBR0004770:artikel:36:lid:6",
+     "urn:bwb:BWBR0004770:artikel:36:lid:7",
+     "urn:bwb:BWBR0004770:artikel:36:lid:8",
+     "urn:bwb:BWBR0004770:artikel:36:lid:5:o:a",
+     "urn:bwb:BWBR0004770:artikel:36:lid:5:o:b"
+    ]
+   },
+   "grounding": "gegrond"
+  },
+  {
+   "casus_id": "BK-18",
+   "gesprek": "7334e66fc5944142",
+   "run_id": "940b829937f2469abecfc2e845d932b5",
+   "uitkomst": "klaar",
+   "profiel": "centraal",
+   "modelrondes": 10,
+   "toolaanroepen": [
+    {
+     "ronde": 1,
+     "tool": "list_regelingen",
+     "doel": {},
+     "status": "ok",
+     "aantal": 62,
+     "has_more": true
+    },
+    {
+     "ronde": 1,
+     "tool": "zoek_in_document",
+     "doel": {},
+     "status": "ok",
+     "aantal": 8,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "zoek_opbouw",
+     "doel": {
+      "bwb_id": "BWBR0004770"
+     },
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "zoek_opbouw",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 6,
+     "has_more": false
+    },
+    {
+     "ronde": 3,
+     "tool": "get_wettekst",
+     "doel": {
+      "bwb_id": "BWBR0004770",
+      "artikel": "25"
+     },
+     "status": "ok",
+     "aantal": 8,
+     "has_more": true
+    },
+    {
+     "ronde": 3,
+     "tool": "get_wettekst",
+     "doel": {
+      "bwb_id": "BWBR0004770",
+      "artikel": "26"
+     },
+     "status": "ok",
+     "aantal": 9,
+     "has_more": true
+    },
+    {
+     "ronde": 3,
+     "tool": "get_wettekst",
+     "doel": {
+      "bwb_id": "BWBR0004770",
+      "artikel": "27"
+     },
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    },
+    {
+     "ronde": 3,
+     "tool": "zoek_artikelen",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 25,
+     "has_more": true
+    },
+    {
+     "ronde": 4,
+     "tool": "get_wettekst",
+     "doel": {
+      "id": "bwbt:BWBR0004770:2015-04-01_2:artikel:25"
+     },
+     "status": "ok",
+     "aantal": 7,
+     "has_more": true
+    },
+    {
+     "ronde": 4,
+     "tool": "get_wettekst",
+     "doel": {
+      "id": "bwbt:BWBR0024096:2015-01-01_0:artikel:25"
+     },
+     "status": "ok",
+     "aantal": 8,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "get_wettekst",
+     "doel": {
+      "id": "bwbt:BWBR0024096:2015-01-01_0:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.1"
+     },
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "get_wettekst",
+     "doel": {
+      "id": "bwbt:BWBR0024096:2015-01-01_0:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.2"
+     },
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_wettekst",
+     "doel": {
+      "id": "bwbt:BWBR0004770:2015-04-01_2:artikel:25"
+     },
+     "status": "ok",
+     "aantal": 17,
+     "has_more": true
+    },
+    {
+     "ronde": 5,
+     "tool": "get_wettekst",
+     "doel": {},
+     "status": "geweigerd",
+     "aantal": null,
+     "has_more": null
+    },
+    {
+     "ronde": 5,
+     "tool": "get_wettekst",
+     "doel": {},
+     "status": "geweigerd",
+     "aantal": null,
+     "has_more": null
+    },
+    {
+     "ronde": 5,
+     "tool": "get_wettekst",
+     "doel": {},
+     "status": "geweigerd",
+     "aantal": null,
+     "has_more": null
+    },
+    {
+     "ronde": 7,
+     "tool": "zoek_bekendmakingen",
+     "doel": {
+      "bwb_id": "BWBR0024096",
+      "artikel": "25"
+     },
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 8,
+     "tool": "zoek_bekendmakingen",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 9,
+     "tool": "zoek_bekendmakingen",
+     "doel": {},
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    }
+   ],
+   "tokens": {
+    "invoer": 14,
+    "uitvoer": 6935,
+    "cache_lees": 552588,
+    "cache_schrijf": 40656
+   },
+   "antwoord": {
+    "tekst": "**Kort antwoord**\n\nOp 1 juni 2015 gold de tekst van artikel 25 Invorderingswet 1990 zoals die van 1 april 2015 tot 14 september 2015 luidde. De wet gaf de ontvanger een algemene bevoegdheid om onder zelf te stellen voorwaarden bij beschikking uitstel van betaling te verlenen, waarna dwanginvordering niet aanving of werd geschorst. Naast die algemene bevoegdheid kende de wet een reeks bijzondere uitstelregelingen voor specifieke situaties (conserverende aanslagen, aanmerkelijk belang, bedrijfsopvolgingsfaciliteiten in de schenk- en erfbelasting, terbeschikkingstellingssituaties). De Leidraad Invordering 2008 gold op die datum in de toestand van 1 januari 2015 tot en met 30 juni 2015 en werkte het beleid van de ontvanger bij uitstelverzoeken nader uit: tijdens de behandeling van een verzoek handelde de ontvanger alsof het was toegewezen, tenzij staatsbelangen gevaar liepen; bij toewijzing vermeldde de beschikking de gestelde voorwaarden.\n\n**Wettekst van overheid.nl (niet in de kennisgraaf)**\n\n> \"De ontvanger kan onder door hem te stellen voorwaarden aan een belastingschuldige voor een bepaalde tijd bij beschikking uitstel van betaling verlenen. Gedurende het uitstel vangt de dwanginvordering niet aan, dan wel wordt deze geschorst.\"\n\n> \"Het uitstel kan tussentijds bij beschikking worden beëindigd.\"\n\n> \"Bij algemene maatregel van bestuur kunnen regels worden gesteld met betrekking tot het verlenen van uitstel van betaling voor de duur van ten hoogste tien jaren in de gevallen waarin belastingaanslagen in de schenk- of erfbelasting zijn opgelegd en door de voldoening daarvan zonder uitstel een sociaal-economisch dan wel cultureel belang in gevaar zou komen en dat uitstel niet of onvoldoende mogelijk is ingevolge de overige leden van dit artikel.\"\n\n> \"Bij ministeriële regeling worden regels gesteld met betrekking tot het verlenen van uitstel van betaling voor de duur van 12 maanden en voor de eventuele verlenging daarvan op grond van artikel 3.64, derde lid, van de Wet inkomstenbelasting 2001, mits voldoende zekerheid is gesteld, voor belastingaanslagen betreffende de inkomstenbelasting die is verschuldigd door de toepassing van artikel 3.64, eerste lid, van de Wet inkomstenbelasting 2001. Het uitstel wordt beëindigd indien de herinvesteringen niet leiden tot in Nederland belastbare winst van de onderneming en bij emigratie van de belastingschuldige.\"\n\n> \"Bij ministeriële regeling worden regels gesteld met betrekking tot het verlenen van uitstel van betaling voor belastingaanslagen betreffende de inkomstenbelasting die is verschuldigd door de toepassing van de artikelen 3.83, eerste lid of tweede lid, 3.133, tweede lid, onderdelen h of j, 3.136, eerste, tweede, derde, vierde of vijfde lid, of 7.2, achtste lid, van de Wet inkomstenbelasting 2001. Het in de eerste volzin bedoelde uitstel wordt verleend tot uiterlijk het begin van het tiende jaar na afloop van het kalenderjaar waarop de belastingaanslag betrekking heeft. De in de eerste volzin bedoelde regels kunnen mede betrekking hebben op het stellen van voldoende zekerheid. Het uitstel wordt beëindigd indien zich een omstandigheid voordoet als genoemd in artikel 19b, eerste lid, of tweede lid, eerste volzin, van de Wet op de loonbelasting 1964, artikel 3.133, tweede lid, onderdelen a tot en met g, i en k, of artikel 3.135, eerste lid, van de Wet inkomstenbelasting 2001.\"\n\n> \"Vervallen.\"\n\n> \"Bij algemene maatregel van bestuur worden nadere regels gesteld met betrekking tot het verlenen van uitstel van betaling als bedoeld in artikel 224 van het Communautair douanewetboek.\"\n\n> \"Bij ministeriële regeling worden regels gesteld met betrekking tot het verlenen van uitstel van betaling voor belastingaanslagen betreffende de inkomstenbelasting die is verschuldigd ter zake van geconserveerd inkomen als bedoeld in artikel 2.8, vierde, vijfde, zesde of zevende lid, van de Wet inkomstenbelasting 2001 of ter zake van geconserveerd inkomen door de toepassing van artikel 4.16, eerste lid, onderdeel h, van die wet of van artikel 7.5, vierde, vijfde of zevende lid, van die wet. Het in de eerste volzin bedoelde uitstel wordt verleend tot uiterlijk het begin van het tiende jaar na afloop van het kalenderjaar waarop de belastingaanslag betrekking heeft. De in de eerste volzin bedoelde regels kunnen mede betrekking hebben op het stellen van voldoende zekerheid. Het uitstel wordt beëindigd:\"\n\n> \"ingeval aandelen of winstbewijzen die aan het uitstel ten grondslag liggen, worden vervreemd in de zin van de artikelen 4.12 of 4.16, eerste lid, onderdelen a tot en met g, i of j, tweede lid, derde lid of vierde lid, van de Wet inkomstenbelasting 2001. In geval van een vervreemding in het kader van een aandelenfusie als bedoeld in artikel 3.55 van de Wet inkomstenbelasting 2001, een splitsing als bedoeld in artikel 3.56 van die wet of een fusie als bedoeld in artikel 3.57 van die wet kan het uitstel van betaling onder nader te stellen voorwaarden worden voortgezet. In geval van een vervreemding in de zin van artikel 4.16, eerste lid, onderdelen e, f en g, van de Wet inkomstenbelasting 2001 of wegens een verdeling van een nalatenschap of een huwelijksgemeenschap binnen twee jaren na het overlijden van de erflater onderscheidenlijk na de ontbinding van de huwelijksgemeenschap, kan het uitstel van betaling eveneens onder nader te stellen voorwaarden worden voortgezet. In geval van schenking aan een natuurlijk persoon kan het uitstel van betaling eveneens onder nader te stellen voorwaarden worden voortgezet, mits de verkrijger reeds gedurende de 36 maanden die onmiddellijk voorafgaan aan het tijdstip van de schenking in dienstbetrekking is van de vennootschap waarop de aandelen of winstbewijzen betrekking hebben;\" (onderdeel a)\n\n> \"ingeval de vennootschap waarin de aandelen of winstbewijzen worden gehouden, haar onderneming geheel of nagenoeg geheel heeft gestaakt en haar reserves geheel of nagenoeg geheel heeft uitgekeerd, dan wel, ingeval geen onderneming is gedreven, haar reserves geheel of nagenoeg geheel heeft uitgekeerd;\" (onderdeel b)\n\n> \"in geval van een teruggaaf van wat op aandelen of bewijzen van deelgerechtigdheid in een fonds voor gemene rekening is gestort dan wel van wat door houders van winstbewijzen is gestort of ingelegd.\" (onderdeel c)\n\n> \"Bij ministeriële regeling worden regels gesteld met betrekking tot het verlenen van uitstel van betaling voor de duur van ten hoogste tien jaar, mits voldoende zekerheid is gesteld, voor belastingaanslagen voor zover daarin is begrepen inkomstenbelasting ter zake van een vervreemding van tot een aanmerkelijk belang behorende aandelen of winstbewijzen aan een natuurlijk persoon of aan een rechtspersoon als bedoeld in de tweede volzin, indien de koper de tegenprestatie schuldig is gebleven, de vervreemde aandelen ten minste vijf percent van het geplaatste kapitaal van de vennootschap uitmaken en de bezittingen van de vennootschap waarop het aanmerkelijk belang betrekking heeft niet in belangrijke mate onmiddellijk of middellijk bestaan uit beleggingen. Een rechtspersoon als bedoeld in de eerste volzin is een besloten vennootschap of een andere vennootschap waarvan het kapitaal in aandelen is verdeeld en in een aandelenregister de aandeelhouders worden geadministreerd, welke is gevestigd in een lidstaat van de Europese Unie of een bij ministeriële regeling aangewezen andere staat die partij is bij de Overeenkomst betreffende de Europese Economische Ruimte, en waarvan alle aandelen worden gehouden door een natuurlijk persoon. Het uitstel wordt beëindigd indien aflossingen plaatsvinden dan wel de koper van de aandelen of winstbewijzen deze vervreemdt of wanneer daaruit reguliere voordelen van substantiële omvang worden genoten.\"\n\n> \"Voor de toepassing van het negende lid wordt het begrip vervreemding opgevat overeenkomstig artikel 4.12 en 4.16, eerste lid, onderdelen a, b en c, van de Wet inkomstenbelasting 2001.\"\n\n> \"Bij ministeriële regeling worden regels gesteld met betrekking tot het verlenen van uitstel van betaling voor de duur van ten hoogste tien jaar, mits voldoende zekerheid is gesteld, voor belastingaanslagen voor zover daarin is begrepen inkomstenbelasting ter zake van inkomen uit aanmerkelijk belang omdat de vennootschap waarop het belang betrekking heeft op verzoek van haar aandeelhouder aandelen in een andere vennootschap heeft overgedragen aan een natuurlijk persoon of aan een rechtspersoon als bedoeld in het negende lid, tweede volzin, tegen een tegenprestatie lager dan de waarde in het economische verkeer. Dit uitstel wordt slechts verleend wanneer de overgedragen aandelen ten minste vijf percent van het geplaatste kapitaal van de vennootschap uitmaken en de bezittingen van de vennootschap waarop de overgedragen aandelen betrekking hebben niet in belangrijke mate onmiddellijk of middellijk bestaan uit beleggingen. Het uitstel wordt beëindigd indien de begiftigde aandelen of winstbewijzen welke aan het uitstel ten grondslag liggen, vervreemdt of wanneer daaruit reguliere voordelen van substantiële omvang worden genoten.\"\n\n> \"Bij ministeriële regeling worden regels gesteld met betrekking tot het verlenen van uitstel van betaling voor de duur van tien jaren voor belastingaanslagen betreffende de schenk- of erfbelasting, bedoeld in artikel 35b, derde lid, van de Successiewet 1956. Het uitstel wordt beëindigd:\"\n\n> \"in geval van faillissement van de belastingschuldige;\" (onderdeel a)\n\n> \"ingeval de schuldsaneringsregeling natuurlijke personen ten aanzien van de belastingschuldige van toepassing is;\" (onderdeel b)\n\n> \"ingeval zich ten aanzien van de verkrijger tijdens de in de eerste volzin bedoelde periode een gebeurtenis voordoet als bedoeld in artikel 35e, eerste lid, van de Successiewet 1956.\" (onderdeel c)\n\n> \"Bij ministeriële regeling worden regels gesteld met betrekking tot het verlenen van uitstel van betaling voor de duur van tien jaar voor belastingaanslagen in de schenk- of erfbelasting voor zover die belastingen kunnen worden toegerekend aan de verkrijging van een vordering op een medeverkrijger ter zake van door deze medeverkrijger verkregen ondernemingsvermogen, als bedoeld in artikel 35c, eerste lid, van de Successiewet 1956. Het uitstel wordt beëindigd:\"\n\n> \"in geval van faillissement van de belastingschuldige;\" (onderdeel a)\n\n> \"ingeval de schuldsaneringsregeling natuurlijke personen ten aanzien van de belastingschuldige van toepassing is;\" (onderdeel b)\n\n> \"ingeval zich ten aanzien van de medeverkrijger tijdens de in de eerste volzin bedoelde periode een gebeurtenis voordoet als bedoeld in artikel 35e, eerste lid, van de Successiewet 1956;\" (onderdeel c)\n\n> \"voor zover de vordering, bedoeld in de eerste volzin, wordt voldaan.\" (onderdeel d)\n\n> \"Bij ministeriële regeling worden regels gesteld met betrekking tot het verlenen van uitstel van betaling voor de duur van ten hoogste tien jaar, mits voldoende zekerheid is gesteld, voor belastingaanslagen voor zover daarin is begrepen inkomstenbelasting die is verschuldigd wegens het beëindigen van een terbeschikkingstelling van een zaak in de zin van artikel 3.91 of artikel 3.92 van de Wet inkomstenbelasting 2001, welke belasting kan worden toegerekend aan het verschil tussen de boekwaarde en de waarde in het economisch verkeer van die zaak, ingeval de zaak waarvan de terbeschikkingstelling is beëindigd:\"\n\n> \"niet is vervreemd;\" (onderdeel a)\n\n> \"is vervreemd waarbij de koper de overdrachtsprijs schuldig is gebleven, of\" (onderdeel b)\n\n> \"is geschonken.\" (onderdeel c)\n\n> \"Het uitstel wordt beëindigd:\"\n\n> \"wanneer de zaak niet is vervreemd: ingeval de zaak wordt vervreemd, in geval de belastingschuldige overlijdt, in geval van faillissement van de belastingschuldige of in geval de schuldsanering natuurlijke personen ten aanzien van hem van toepassing is;\" (1°)\n\n> \"wanneer de overdrachtsprijs schuldig is gebleven: ingeval aflossingen plaatsvinden, in geval de koper de zaak vervreemdt, in geval de belastingschuldige overlijdt, in geval van faillissement van de belastingschuldige of in geval de schuldsanering natuurlijke personen ten aanzien van hem van toepassing is;\" (2°)\n\n> \"wanneer is geschonken: ingeval de begiftigde de zaak vervreemdt, in geval de belastingschuldige overlijdt, in geval van faillissement van de belastingschuldige of in geval de schuldsanering natuurlijke personen ten aanzien van hem van toepassing is.\" (3°)\n\n> \"Voor de toepassing van het achtste tot en met veertiende lid zijn de artikelen 4.3 tot en met 4.5a van de Wet inkomstenbelasting 2001 en artikel 2, derde lid, onderdeel f, van de Algemene wet inzake rijksbelastingen van overeenkomstige toepassing.\"\n\n[Invorderingswet 1990, Artikel 25 (eerdere tekst, geldig van 2015-04-01 tot en met 2015-09-14)](https://wetten.overheid.nl/jci1.3:c:BWBR0004770&hoofdstuk=IV&afdeling=3&artikel=25&z=2023-01-01&g=2015-04-01) (Wet, 2015-04-01)\n\n**Wettekst van overheid.nl (niet in de kennisgraaf)**\n\n> \"In aansluiting op artikel 25 van de wet beschrijft dit artikel het beleid over:\"\n\n> \"de algemene uitgangspunten van het uitstelbeleid;\" (onderdeel –)\n\n> \"uitstel in verband met bezwaar tegen een belastingaanslag;\" (onderdeel –)\n\n> \"uitstel in verband met een te verwachten uit te betalen bedrag;\" (onderdeel –)\n\n> \"uitstel in verband met betalingsproblemen;\" (onderdeel –)\n\n> \"betalingsregeling voor particulieren;\" (onderdeel –)\n\n> \"betalingsregeling voor ondernemers;\" (onderdeel –)\n\n> \"administratief beroep.\" (onderdeel –)\n\n[Leidraad Invordering 2008, Artikel 25 (eerdere tekst, geldig van 2015-01-01 tot en met 2015-06-30)](https://wetten.overheid.nl/jci1.3:c:BWBR0024096&artikel=25&z=2015-01-01&g=2015-01-01) (Beleidsregel, 2015-01-01)\n\n**Wettekst van overheid.nl (niet in de kennisgraaf)**\n\n> \"Gedurende de behandeling van het verzoek om uitstel van betaling handelt de ontvanger overeenkomstig het beleid dat wordt gevoerd als het verzoek is toegewezen. Als er aanwijzingen zijn dat de belangen van de Staat kunnen worden geschaad, kan de ontvanger ondanks het verzoek om uitstel wel invorderingsmaatregelen treffen.\"\n\n[Leidraad Invordering 2008, 25.1.1 (eerdere tekst, geldig van 2015-01-01 tot en met 2015-06-30)](https://wetten.overheid.nl/BWBR0024096/2015-01-01) (Beleidsregel, 2015-01-01)\n\n**Wettekst van overheid.nl (niet in de kennisgraaf)**\n\n> \"Bij toewijzing van het verzoek vermeldt de ontvanger de voorwaarden waaronder hij uitstel van betaling verleent in de beschikking.\"\n\n[Leidraad Invordering 2008, 25.1.2 (eerdere tekst, geldig van 2015-01-01 tot en met 2015-06-30)](https://wetten.overheid.nl/BWBR0024096/2015-01-01) (Beleidsregel, 2015-01-01)\n\n7 passages die Lex aanwees, stonden niet zo in de opgehaalde tekst en zijn daarom niet als citaat getoond.\n\n**Twijfel en aannames**\n\n- De tekst van artikel 25 IW 1990 is lang; de resterende leden en de bijzondere onderdelen van de Leidraad (25.1.3 t/m 25.1.14, 25.2–25.7) kon ik door het leesplafond niet volledig ophalen. Het bovenstaande dekt de kern (algemene bevoegdheid lid 1–2, bijzondere regelingen lid 3, 4, 5, 8, 9, 11–14) maar is niet uitputtend voor alle bijzondere situaties.\n- Beide bronnen staan niet in de kennisgraaf maar zijn live opgehaald uit het Basiswettenbestand (overheid.nl). Ze kunnen niet worden geannoteerd of als bron in een werkgebied worden opgenomen zonder import.\n- De einddatum van de Leidraad-toestand (30 juni 2015) is afkomstig uit de opgehaalde toestand zelf (tekst_tot: 2015-06-30). De begindatum van de volgende toestand kon ik niet ophalen en is daarom niet vermeld.",
+    "doelen": [],
+    "bronnen": [
+     "urn:bwb:BWBR0004770:hoofdstuk:IV:afdeling:3",
+     "urn:bwb:BWBR0024096:artikel:25",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.4",
+     "urn:bwb:BWBR0024096:artikel:25a",
+     "urn:bwb:BWBR0024096:artikel:25b",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.3a",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.3"
+    ]
+   },
+   "grounding": "gegrond"
+  },
+  {
+   "casus_id": "BK-19",
+   "gesprek": "0312228edc5b4513",
+   "run_id": "cf2ef609ea8141a4bbc69b77b4d4ebf7",
+   "uitkomst": "klaar",
+   "profiel": "centraal",
+   "modelrondes": 6,
+   "toolaanroepen": [
+    {
+     "ronde": 1,
+     "tool": "search_wetgeving",
+     "doel": {},
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 1,
+     "tool": "zoek_opbouw",
+     "doel": {
+      "bwb_id": "BWBR0002320"
+     },
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "zoek_standpunten",
+     "doel": {
+      "bwb_id": "BWBR0002320",
+      "artikel": "67a"
+     },
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "zoek_standpunten",
+     "doel": {},
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    },
+    {
+     "ronde": 3,
+     "tool": "zoek_standpunten",
+     "doel": {
+      "bwb_id": "BWBR0002320"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 3,
+     "tool": "zoek_standpunten",
+     "doel": {},
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "get_standpunt",
+     "doel": {
+      "id": "kg:206:2025:2"
+     },
+     "status": "ok",
+     "aantal": 18,
+     "has_more": true
+    },
+    {
+     "ronde": 4,
+     "tool": "get_standpunt",
+     "doel": {
+      "id": "kg:206:2023:6"
+     },
+     "status": "error",
+     "aantal": null,
+     "has_more": null
+    },
+    {
+     "ronde": 5,
+     "tool": "get_standpunt",
+     "doel": {
+      "id": "kg:206:2025:2"
+     },
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_standpunt",
+     "doel": {
+      "id": "kg:206:2023:6"
+     },
+     "status": "ok",
+     "aantal": 12,
+     "has_more": false
+    }
+   ],
+   "tokens": {
+    "invoer": 8,
+    "uitvoer": 1838,
+    "cache_lees": 161693,
+    "cache_schrijf": 12539
+   },
+   "antwoord": {
+    "tekst": "**Toelichting van Lex**\n\nHet boetehoofdstuk in de AWR is Hoofdstuk VIIIA (artikelen 67a t/m 67r), met daarin zowel verzuimboeten als vergrijpboeten. Het besluit dat daarbij hoort is het Besluit Bestuurlijke Boeten Belastingdienst (BBBB). In de gepubliceerde kennisgroepstandpunten zijn twee geldende standpunten van KG Formeel Recht (FR) in de rubriek \"Bestuurlijke boeten\" te vinden: één over het aanvangsmoment van de redelijke termijn bij een aangifteverzuimboete (artikel 67a AWR) en één over de bevoegdheid van de inspecteur om zuivere boetevragen te stellen. Dit zijn standpunten van de Belastingdienst die de inspecteur binden; het zijn geen wet en geen rechtspraak.\n\n**Uit het beleid van de Belastingdienst (kennisgroepstandpunt)**\n\n*Beleid van de Belastingdienst, bindend voor de inspecteur; geen wet en geen rechtspraak. Stand op 1 september 2023.*\n\n**KG:206:2023:6** (kg:206:2023:6)\nHet standpunt beantwoordt de vraag of de inspecteur bevoegd is om (ook) zuivere boetevragen te stellen – dat wil zeggen vragen uitsluitend gericht op de schuldvraag voor de boete. Het antwoord is bevestigend: die bevoegdheid volgt al uit artikel 3:2 Awb, maar ook uit artikel 47 e.v. AWR en mogelijk uit titel 5.2 Awb.\n\n> \"Heeft de inspecteur de bevoegdheid om een belastingplichtige of een derde te vragen om verstrekking van gegevens en inlichtingen dan wel om inzage in stukken als die vragen uitsluitend dienen om de schuldvraag voor de boete (zuivere boetevragen) te kunnen beantwoorden?\"\n\n> \"Ja, reeds op grond van artikel 3:2 van de Algemene wet bestuursrecht (hierna: Awb), maar ook op grond van artikel 47 e.v. van de Algemene wet inzake rijksbelastingen (hierna: AWR) en mogelijk ook op grond van titel 5.2 Awb.\"\n\n[KG:206:2023:6](https://kennisgroepen.belastingdienst.nl/publicaties/kg20620236-bevoegdheid-stellen-zuivere-boetevragen/) (Standpunt, 2023-09-01)\n\n**Uit het beleid van de Belastingdienst (kennisgroepstandpunt)**\n\n*Beleid van de Belastingdienst, bindend voor de inspecteur; geen wet en geen rechtspraak. Stand op 4 april 2025.*\n\n**KG:206:2025:2** (kg:206:2025:2)\nHet standpunt bepaalt dat de redelijke termijn in de zin van artikel 6 EVRM bij een aangifteverzuimboete (artikel 67a AWR) aanvangt op de datum van dagtekening van de verzuimboetebeschikking zelf – niet al bij de herinnering of de aanmaning, omdat op die momenten nog geen sprake is van een beboetbaar feit.\n\n> \"Wanneer vangt de redelijke termijn als bedoeld in artikel 6, eerste lid, EVRM aan in de standaardsituatie dat een verzuimboete is opgelegd omdat een belastingplichtige, hoewel daartoe te zijn uitgenodigd, herinnerd en aangemaand, niet of niet tijdig aangifte heeft gedaan?\"\n\n> \"De redelijke termijn vangt aan op de datum van dagtekening van de verzuimboetebeschikking.\"\n\n> \"De kennisgroep vindt steun voor dit standpunt in de uitspraak van de Centrale Raad van Beroep van 19 november 2020, ECLI:NL:CRVB:2020:2873. In deze zaak was de betrokkene aangemaand om binnen een bepaalde termijn een zorgverzekering af te sluiten, waarbij reeds in die aanmaning gewezen werd op de consequentie (een boete) als daaraan niet tijdig werd voldaan. De Centrale Raad van Beroep oordeelde – anders dan de rechtbank – dat de redelijke termijn niet aanvangt met de datum van de aanmaning, omdat op dat moment nog geen sprake was van een beboetbaar feit. De Centrale Raad van Beroep komt daarmee tot het oordeel dat de redelijke termijn aanvangt op de datum van de boetebeschikking zelf:\"\n\n[KG:206:2025:2](https://kennisgroepen.belastingdienst.nl/publicaties/kg20620252-aanvangsmoment-redelijke-termijn-voor-aangifteverzuimboete-ex-artikel-67a-awr/) (Standpunt, 2025-04-04)\n\n**Twijfel en aannames**\n\n- Niet elk kennisgroepstandpunt wordt gepubliceerd (bijvoorbeeld als het herleidbaar is naar een belastingplichtige of als een weigeringsgrond van de Woo geldt); het overzicht hierboven is dus niet uitputtend.\n- Het tweede standpunt (KG:206:2023:6) verwijst naar een eerder ingetrokken standpunt (17-206-0008); dat ingetrokken standpunt is geen geldend beleid meer.\n- Artikel 16 AWR is na het tweede standpunt gewijzigd; of dat de inhoud van dat standpunt raakt, is niet beoordeeld.",
+    "doelen": [],
+    "bronnen": [
+     "urn:bwb:BWBR0038145",
+     "urn:bwb:BWBR0002320:hoofdstuk:VIIIA:afdeling:3",
+     "urn:bwb:BWBR0002320:hoofdstuk:VIIIA",
+     "urn:bwb:BWBR0002320:hoofdstuk:VIIIA:afdeling:2"
+    ]
+   },
+   "grounding": "gegrond"
+  },
+  {
+   "casus_id": "BK-20",
+   "gesprek": "27ca02d99c7643c8",
+   "run_id": "2006f6bc30bb41c2912da1bba8c4ff32",
+   "uitkomst": "klaar",
+   "profiel": "centraal_breed",
+   "modelrondes": 12,
+   "toolaanroepen": [
+    {
+     "ronde": 1,
+     "tool": "search_wetgeving",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 1,
+     "tool": "zoek_definitie",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "search_wetgeving",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "list_regelingen",
+     "doel": {},
+     "status": "ok",
+     "aantal": 62,
+     "has_more": true
+    },
+    {
+     "ronde": 3,
+     "tool": "zoek_opbouw",
+     "doel": {
+      "bwb_id": "BWBR0018472"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "search_wetgeving",
+     "doel": {
+      "bwb_id": "BWBR0018472"
+     },
+     "status": "ok",
+     "aantal": 4,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0018472",
+      "artikel": "21"
+     },
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0018472",
+      "artikel": "21a"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 7,
+     "tool": "referenced_by",
+     "doel": {
+      "bwb_id": "BWBR0018472",
+      "artikel": "21"
+     },
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    },
+    {
+     "ronde": 7,
+     "tool": "zoek_standpunten",
+     "doel": {
+      "bwb_id": "BWBR0018472",
+      "artikel": "21"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 8,
+     "tool": "get_regeling_info",
+     "doel": {
+      "bwb_id": "BWBR0036709"
+     },
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 8,
+     "tool": "verwijst_naar_deze",
+     "doel": {
+      "bwb_id": "BWBR0018472",
+      "artikel": "21"
+     },
+     "status": "ok",
+     "aantal": 6,
+     "has_more": false
+    },
+    {
+     "ronde": 8,
+     "tool": "zoek_standpunten",
+     "doel": {
+      "bwb_id": "BWBR0018472",
+      "artikel": "21a"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 9,
+     "tool": "search_wetgeving",
+     "doel": {
+      "bwb_id": "BWBR0036709"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 9,
+     "tool": "get_lid",
+     "doel": {
+      "lid": "1",
+      "bwb_id": "BWBR0018472",
+      "artikel": "26b"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 9,
+     "tool": "get_lid",
+     "doel": {
+      "lid": "2",
+      "bwb_id": "BWBR0018472",
+      "artikel": "38"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 10,
+     "tool": "inhoudsopgave",
+     "doel": {
+      "bwb_id": "BWBR0036709"
+     },
+     "status": "error",
+     "aantal": null,
+     "has_more": null
+    },
+    {
+     "ronde": 10,
+     "tool": "get_lid",
+     "doel": {
+      "lid": "1",
+      "bwb_id": "BWBR0018472",
+      "artikel": "21"
+     },
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    },
+    {
+     "ronde": 10,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0019237",
+      "artikel": "9a"
+     },
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    },
+    {
+     "ronde": 11,
+     "tool": "search_wetgeving",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 11,
+     "tool": "zoek_standpunten",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    }
+   ],
+   "tokens": {
+    "invoer": 14,
+    "uitvoer": 3069,
+    "cache_lees": 351114,
+    "cache_schrijf": 48453
+   },
+   "antwoord": {
+    "tekst": "**Kort antwoord**\n\nHet centrale artikel over herziening in de Awir is artikel 21. Daarnaar verwijzen twee bepalingen binnen de Awir zelf, en één artikel in de Uitvoeringsregeling Awir. Een derde regeling (BWBR0036709) verwijst er ook naar, maar staat niet in de kennisgraaf, zodat die niet verder kon worden onderzocht. Er zijn geen gepubliceerde kennisgroepstandpunten bij artikel 21 of artikel 21a van de Awir.\n\n**Onderbouwing**\n\n> \"Een tegemoetkoming kan met toepassing van dit artikel niet meer worden herzien indien vijf jaren zijn verstreken na de laatste dag van het berekeningsjaar waarop de tegemoetkoming betrekking heeft.\"\n\nArtikel 21, lid 2, Algemene wet inkomensafhankelijke regelingen\n\nLid 2 stelt de termijn: herziening is niet mogelijk na vijf jaar na de laatste dag van het berekeningsjaar.\n\n> \"Voordat de Dienst Toeslagen de beschikking tot toekenning van de tegemoetkoming, bedoeld in artikel 14, de beschikking tot herziening van de tegemoetkoming, bedoeld in artikel 21, of de beschikking tot terugvordering die samenhangt met die beschikking tot toekenning of herziening van de tegemoetkoming vaststelt waarbij die beschikking leidt tot voor de belanghebbende nadelige gevolgen die mogelijk onevenredig zijn in verhouding tot de met de betreffende beschikking te dienen doelen, stelt de Dienst Toeslagen de belanghebbende in de gelegenheid zijn zienswijze binnen een redelijke termijn naar voren te brengen.\"\n\nArtikel 26b, lid 1, Algemene wet inkomensafhankelijke regelingen\n\nArtikel 26b lid 1 (binnen de Awir) verwijst naar artikel 21: voor het vaststellen van een herzieningsbeschikking geldt een hoorplicht als de beschikking nadelige gevolgen heeft die mogelijk onevenredig zijn, of leidt tot terugvordering van ten minste € 1.500.\n\n> \"het herzien van een tegemoetkoming van een derde, bedoeld in de artikelen 21 en 21a, of het herzien van een voorschot van een derde, bedoeld in artikel 16, vijfde lid, van belang kunnen zijn eigener beweging te verstrekken aan de Dienst Toeslagen volgens bij algemene maatregel van bestuur te stellen regels.\"\n\nArtikel 38, lid 2, Algemene wet inkomensafhankelijke regelingen\n\nArtikel 38 lid 2 (ook binnen de Awir) verwijst naar artikel 21 en 21a: derde partijen zijn verplicht gegevens te verstrekken die relevant kunnen zijn voor de herziening.\n\n> \"wordt de in artikel 21, tweede lid, van de wet genoemde termijn en de in artikel 5a, eerste lid, onderdeel a, genoemde termijn verlengd met de tijd gedurende welk een orgaan in een andere lidstaat aangewezen is geweest als voorlopig bevoegd orgaan.\"\n\nArtikel 9a, onderdeel c, Uitvoeringsregeling Algemene wet inkomensafhankelijke regelingen\n\nArtikel 9a onderdeel c van de Uitvoeringsregeling Awir verwijst naar artikel 21 lid 2: bij retroactieve aanwijzing als bevoegd orgaan op grond van EU-verordening nr. 987/2009 wordt de herzieningstermijn van vijf jaar verlengd met de tijd dat een orgaan in een andere lidstaat als voorlopig bevoegd was aangewezen.\n\nEen passage die Lex aanwees, stond niet zo in de opgehaalde tekst en is daarom niet als citaat getoond.\n\n**Twijfel en aannames**\n\n- De regeling met BWB-id BWBR0036709 verwijst ook naar artikel 21 Awir, maar staat niet in de kennisgraaf en kon niet worden geïdentificeerd of inhoudelijk besproken.\n- Er zijn geen gepubliceerde kennisgroepstandpunten gevonden bij artikel 21 of 21a Awir. Dit betekent niet dat zulke standpunten niet bestaan: niet elk standpunt wordt gepubliceerd.",
+    "doelen": [
+     "urn:bwb:BWBR0018472:artikel:21:lid:2",
+     "urn:bwb:BWBR0018472:artikel:26b:lid:1",
+     "urn:bwb:BWBR0018472:artikel:38:lid:2",
+     "urn:bwb:BWBR0019237:artikel:9a:o:c"
+    ],
+    "bronnen": [
+     "urn:bwb:BWBR0018472:artikel:21:lid:2",
+     "urn:bwb:BWBR0018472:artikel:26b:lid:1",
+     "urn:bwb:BWBR0018472:artikel:38:lid:2",
+     "urn:bwb:BWBR0019237:artikel:9a:o:c"
+    ]
+   },
+   "grounding": "gegrond"
+  }
+ ]
+}

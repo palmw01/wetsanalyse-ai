@@ -64,10 +64,6 @@ class KamerstukBron(Protocol):
     def document(self, ident: str) -> Any: ...
 
 
-_CONTRACT = (
-    "\nResultaatcontract: {status, volledig, aantal, totaal?, vervolg?, resultaten}. Is `volledig` false, roep "
-    "dan `vervolg` aan voor de rest."
-)
 _UITLEG = (
     " Een Kamerstuk is wetsgeschiedenis, geen wettekst: noem het met zijn id (kst-…) en zeg wat de wet zelf zegt "
     "alleen op grond van de opgehaalde bepaling."
@@ -95,7 +91,7 @@ KAMERSTUK_TOOLS: list[dict[str, Any]] = [
             "veld 'stukken' van je antwoordsjabloon, niet in je eigen tekst: de code toont ze dan met de zoekvraag. Bij een "
             "dossier ook de dossiertitel. Op nummer staan letters (stukken van de Eerste Kamer) na de cijfers, dus "
             "'het laatste nummer' is niet 'het nieuwste stuk'. Een dossier boven "
-            f"{MAX_DOSSIER} stukken staat op de oudste eerst." + _CONTRACT
+            f"{MAX_DOSSIER} stukken staat op de oudste eerst."
         ),
         "input_schema": {
             "type": "object",
@@ -146,7 +142,7 @@ KAMERSTUK_TOOLS: list[dict[str, Any]] = [
             "status 'Onopgemaakt', zeg dan dat de opgemaakte versie kan afwijken; staat er gevalideerd: false, "
             "dan kon de nieuwste versie niet worden gecontroleerd. Een tabel staat als één rij (soort 'tabel', met de titel "
             "en de omvang) met 'openen': haal hem op met tabel=<nr> om eruit te citeren; dan komen de kolommen en per rij "
-            "de cellen. Illustraties staan er niet in; de telling staat in 'overgeslagen'." + _CONTRACT
+            "de cellen. Illustraties staan er niet in; de telling staat in 'overgeslagen'."
         ),
         "input_schema": {
             "type": "object",

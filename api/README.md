@@ -161,7 +161,8 @@ zijn gedeeld tussen gebruikers; wie wat deed staat in de audit. Specificatie:
 | `PUT` `DELETE` | `/v1/documenten/{id}/werkgebied` | Een eigen document in een werkgebied delen (`{werkgebied_id}`; daarna leest iedere gebruiker het) / weer privé maken |
 | `GET` `DELETE` | `/v1/documenten/{id}` | De status (ook een grafsteen) / echt verwijderen: de inhoud gaat weg, de grafsteen blijft |
 | `GET` | `/v1/documenten/{id}/paginas?van=&tot=` · `…/bestand` | De canonieke tekst per pagina met hash en masker (hoogstens 50) / het origineel als bijlage |
-| `GET` | `/v1/documenten/zoek?q=&document=&limiet=&kennisbank=` | Fulltext in de eigen documenten (of met `kennisbank=true` in de geldende stukken van de kennisbank); per treffer `doc:<id>:p<n>`, offsets en tekst |
+| `GET` | `/v1/documenten/zoek?q=&document=&limiet=&kennisbank=` | Fulltext in de eigen documenten (of met `kennisbank=true` in de geldende stukken van de kennisbank); per treffer `doc:<id>:p<n>`, offsets, tekst en `noemt` (de bepalingen die de passage noemt, X1b) |
+| `GET` | `/v1/documenten/noemt?bepaling=&document=&limiet=&kennisbank=` | De passages die een bepaling (of een deel eronder) noemen, in hetzelfde bereik als zoeken; ook een vervallen of vernummerd artikel (plan kennis-retrieval X1b/X1c) |
 | `PUT` `DELETE` | `/v1/documenten/{id}/gesprekken/{gesprek_id}` | Een eigen of gedeeld document aan een eigen gesprek koppelen (hoogstens 10) / ontkoppelen |
 | `GET` `DELETE` | `/v1/admin/documenten` | Metadata van alle documenten met de som per eigenaar / alles van `?eigenaar=` verwijderen (`reden` verplicht, beheerder met 2FA) |
 | `DELETE` | `/v1/admin/documenten/{id}?reden=` | Eén document verwijderen (beheerder met 2FA) |

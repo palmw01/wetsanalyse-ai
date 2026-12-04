@@ -16,7 +16,7 @@ import {
 import { datumKort } from "@/lib/datum";
 import {
   BESTANDSTYPEN, FASE_LABEL, KENNIS_SOORTEN, KENNIS_SOORT_LABEL, UPLOAD_MELDING, faseToon, grootteTekst, omvangTekst, kennisMeta, loopt,
-  nietMeerGeldig, type EigenDocument, type KennisSoort,
+  nietMeerGeldig, verwijzingenRegel, type EigenDocument, type KennisSoort,
 } from "@/lib/documenten";
 
 /** Hoe vaak en hoe snel de tab de verwerking van een net geüpload stuk volgt. */
@@ -108,6 +108,7 @@ function KennisRij({ d, stukken, onUpload, onWijzig, onTrekIn }: {
   const k = d.kennisbank;
   const opvolger = k?.vervangen_door ? stukken.find((x) => x.id === k.vervangen_door) : undefined;
   const ingetrokken = d.status === "ingetrokken";
+  const verwijzingen = d.status === "klaar" ? verwijzingenRegel(k?.verwijzingen) : null;
   return (
     <LijstRij data-kennisbank-stuk={d.id}
       titel={<span className="font-medium">{d.titel}</span>}
@@ -117,6 +118,12 @@ function KennisRij({ d, stukken, onUpload, onWijzig, onTrekIn }: {
         {[kennisMeta(k), omvangTekst(d), grootteTekst(d.grootte),
           k?.geupload_door ? `geüpload door ${k.geupload_door}` : null].filter(Boolean).join(" · ")}
         {d.status === "geweigerd" && d.weigerreden && <span className="block text-fout">{d.weigerreden}</span>}
+        {verwijzingen && (
+          <span className="block" data-kennisbank-verwijzingen={verwijzingen.klopt ? "kloppen" : "kloppen-niet"}>
+            {verwijzingen.klopt ? verwijzingen.tekst
+              : <StatusLabel toon="geel" klein>{verwijzingen.tekst}</StatusLabel>}
+          </span>
+        )}
         {ingetrokken && (
           <span className="block" data-kennisbank-ingetrokken>
             Ingetrokken{k?.ingetrokken_op ? ` op ${datumKort(k.ingetrokken_op)}` : ""}{k?.ingetrokken_door ? ` door ${k.ingetrokken_door}` : ""}
