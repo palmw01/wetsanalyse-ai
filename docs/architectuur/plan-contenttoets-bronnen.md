@@ -429,6 +429,16 @@ wel staat. Eigen plan.
   voorstel niet op; verwijderen van het origineel en intrekken van de kopie raken elkaar niet; een dubbel in de
   kennisbank is dat stuk. Het browserscenario loopt door tot de opname.
 
+- **T5** (4 dec 2026, PR `claude/contenttoets-t5-hertoets-herbeoordeling`, rust op T3): *Opnieuw toetsen* bij een
+  bevinding waarvan het voorstel is opgenomen: de knop zet `/contenttoets <dezelfde tekst>` klaar in het invoerveld
+  (`VulInContext`, een paneel start zelf geen beurt; P5: niet automatisch), en het oude rapport blijft staan.
+  Herbeoordeling (P7): per stuk in de kennisbank een **eigenaar in de organisatie** (`documenten.kennis_eigenaar`; bij
+  opname uit een voorstel de vaststeller) en een **herbeoordelingsdatum** (`documenten.herbeoordelen_op`: een jaar na
+  opname bij een stuk zonder einddatum, leeg met een einddatum, en hij volgt een gewijzigde einddatum tenzij de beheerder
+  er zelf een kiest). In Beheer › Kennisbank het filter *Te herbeoordelen*, het label *Herbeoordelen* en *Herbeoordeeld*
+  (`POST /v1/admin/kennisbank/{id}/herbeoordeeld`, in de audit). *Meten*: tokens per hertoets in het meetlogboek, na de
+  uitrol.
+
 T0 en T1 kunnen nu. T2 en T3 volgen op elkaar. T4 kan na T3, of eerder met een stuk dat de beheerder
 met de hand in de kennisbank zet. Productie volgt pas als beide proefvlaggen daar aan gaan (K11, plan contenttoets).
 

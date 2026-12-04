@@ -195,7 +195,11 @@ export function BehoudenFormulier({ nr, onIndienen, onAnnuleer }: {
 }
 
 /** De stand van het voorstel bij de bevinding: wat er gebeurde, en zolang het open is *Terugtrekken*. */
-export function VoorstelStand({ voorstel, onTerugtrekken }: { voorstel: Kennisvoorstel; onTerugtrekken: () => Promise<void> }) {
+export function VoorstelStand({ voorstel, onTerugtrekken, onOpnieuw }: {
+  voorstel: Kennisvoorstel; onTerugtrekken: () => Promise<void>;
+  /** Na opname (P5): een nieuwe toets van dezelfde tekst klaarzetten in het invoerveld; zonder werkplek geen knop. */
+  onOpnieuw?: () => void;
+}) {
   const [fout, setFout] = useState<string | null>(null);
   const [bezig, setBezig] = useState(false);
   const type = voorstel.status === "opgenomen" ? "bevestiging" : voorstel.status === "afgewezen" ? "waarschuwing" : "uitleg";
@@ -209,6 +213,12 @@ export function VoorstelStand({ voorstel, onTerugtrekken }: { voorstel: Kennisvo
         )}
       </Melding>
       {fout && <Melding type="fout" compact>{fout}</Melding>}
+      {voorstel.status === "opgenomen" && onOpnieuw && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="xs" variant="secondary" onClick={onOpnieuw} data-voorstel-opnieuw>Opnieuw toetsen</Button>
+          <span className="text-2xs text-muted">zet een nieuwe toets van dezelfde tekst klaar in het invoerveld; dit rapport blijft staan</span>
+        </div>
+      )}
       {isOpen(voorstel) && (
         <Button size="xs" variant="secondary" disabled={bezig} data-voorstel-terugtrekken
           onClick={async () => {

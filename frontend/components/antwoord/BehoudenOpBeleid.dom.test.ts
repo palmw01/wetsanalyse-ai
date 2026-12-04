@@ -215,3 +215,24 @@ describe("een document als bron (T2)", () => {
     expect(api.dienKennisvoorstelIn).not.toHaveBeenCalled();
   });
 });
+
+describe("opnieuw toetsen (T5)", () => {
+  it("zet na opname een nieuwe toets van dezelfde tekst klaar in het invoerveld", async () => {
+    const { VulInContext } = await import("@/components/werkplek/ContextPaneel");
+    voorstellen = [voorstel({ status: "opgenomen", besluit: { besluit: "opgenomen", waar: "kennisbank", reden: "", door: "bob", op: "2026-12-05T09:00:00Z" } })];
+    besluiten = [{ nr: 1, oordeel: "behouden", voorstel: null, tekst: "", reden: "", door: "ada", op: "", voorstel_id: "v1" }];
+    const vulIn = vi.fn();
+    render(h(VulInContext.Provider, { value: vulIn }, h(ContenttoetsPaneel, { toets, bericht })));
+    const knop = await vind("[data-voorstel-opnieuw]");
+    fireEvent.click(knop);
+    expect(vulIn).toHaveBeenCalledWith(`/contenttoets ${toets.content}`);
+  });
+
+  it("zonder werkplek geen knop", async () => {
+    voorstellen = [voorstel({ status: "opgenomen", besluit: { besluit: "opgenomen", waar: "kennisbank", reden: "", door: "bob", op: "" } })];
+    besluiten = [{ nr: 1, oordeel: "behouden", voorstel: null, tekst: "", reden: "", door: "ada", op: "", voorstel_id: "v1" }];
+    render(h(ContenttoetsPaneel, { toets, bericht }));
+    await vind('[data-voorstel-stand="opgenomen"]');
+    expect(document.querySelector("[data-voorstel-opnieuw]")).toBeNull();
+  });
+});

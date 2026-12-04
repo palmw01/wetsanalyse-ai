@@ -93,3 +93,14 @@ describe("na de meting (3 dec 2026)", () => {
     expect(lijst.groepen[1].items[0].document?.kennisbank).toBeUndefined();
   });
 });
+
+describe("herbeoordelen (plan contenttoets-bronnen, P7)", async () => {
+  const d = await import("./documenten");
+  it("een geldend stuk met een datum van vandaag of eerder", () => {
+    const stuk = (status: string, herbeoordelen_op: string | null) => ({ status, kennisbank: { herbeoordelen_op } }) as never;
+    expect(d.teHerbeoordelen(stuk("klaar", "2026-12-04"), "2026-12-04")).toBe(true);
+    expect(d.teHerbeoordelen(stuk("klaar", "2026-12-05"), "2026-12-04")).toBe(false);
+    expect(d.teHerbeoordelen(stuk("ingetrokken", "2020-01-01"), "2026-12-04")).toBe(false);
+    expect(d.teHerbeoordelen(stuk("klaar", null), "2026-12-04")).toBe(false);
+  });
+});

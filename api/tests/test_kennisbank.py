@@ -38,7 +38,7 @@ async def test_de_beheerder_uploadt_en_iedereen_leest(client):
     assert doc["kennisbank"] == {"versie": "2026-1", "datum": "2026-01-15", "geldig_tot": "2026-12-31",
                                  "soort": "handleiding", "vervangt": None, "geupload_door": "gebruiker-a",
                                  "ingetrokken_op": None, "ingetrokken_door": None, "intrekreden": None,
-                                 "voorstel_id": None}
+                                 "voorstel_id": None, "eigenaar": None, "herbeoordelen_op": None}
     # Iedere gebruiker: de lijst, de metadata, de pagina's en het origineel.
     lijst = (await client.get("/v1/kennisbank", headers=C)).json()
     assert [d["id"] for d in lijst] == [doc["id"]]
@@ -189,7 +189,7 @@ async def test_de_beheerder_wijzigt_versie_datum_en_geldigheid(client):
     assert wis.json()["kennisbank"]["geldig_tot"] is None
     voor = await client.patch(f"/v1/admin/kennisbank/{doc['id']}", headers=BEHEER, json={"geldig_tot": "2025-01-01"})
     assert voor.status_code == 422
-    onbekend = await client.patch(f"/v1/admin/kennisbank/{doc['id']}", headers=BEHEER, json={"eigenaar": "c"})
+    onbekend = await client.patch(f"/v1/admin/kennisbank/{doc['id']}", headers=BEHEER, json={"scope": "c"})
     assert onbekend.status_code == 422
     # Zonder verandering geen auditregel.
     aantal = len(await audit_rijen())
@@ -271,3 +271,35 @@ async def test_de_vlag_uit_geeft_404(monkeypatch):
         assert (await ac.get("/v1/admin/kennisbank", headers=_ADMIN)).status_code == 404
         r = await ac.post("/v1/admin/kennisbank/x/intrekken", json={"reden": "abc"}, headers=BEHEER)
         assert r.status_code == 404
+
+
+# --- Actueel houden (plan contenttoets-bronnen, T5, P7) ------------------------------------------------------------
+
+async def test_een_stuk_zonder_einddatum_wordt_over_een_jaar_herbeoordeeld(client):
+    from datetime import date, timedelta
+    doc = await stuk(client, eigenaar="Kennisgroep Invordering")
+    over_een_jaar = (date.today() + timedelta(days=365)).isoformat()
+    assert doc["kennisbank"]["herbeoordelen_op"] in (over_een_jaar, (date.today() + timedelta(days=364)).isoformat())
+    assert doc["kennisbank"]["eigenaar"] == "Kennisgroep Invordering"
+    # Een einddatum erbij: geen herbeoordeling meer nodig; eraf: weer een jaar.
+    r = await client.patch(f"/v1/admin/kennisbank/{doc['id']}", json={"geldig_tot": "2027-06-30"}, headers=BEHEER)
+    assert r.json()["kennisbank"]["herbeoordelen_op"] is None
+    r = await client.patch(f"/v1/admin/kennisbank/{doc['id']}", json={"wis_geldig_tot": True, "eigenaar": "MT"}, headers=BEHEER)
+    assert r.json()["kennisbank"]["herbeoordelen_op"] and r.json()["kennisbank"]["eigenaar"] == "MT"
+    # De beheerder kiest zelf een datum.
+    r = await client.patch(f"/v1/admin/kennisbank/{doc['id']}", json={"herbeoordelen_op": "2026-01-01"}, headers=BEHEER)
+    assert r.json()["kennisbank"]["herbeoordelen_op"] == "2026-01-01"
+
+
+async def test_herbeoordeeld_zet_de_volgende_datum_en_staat_in_de_audit(client):
+    doc = await stuk(client)
+    await client.patch(f"/v1/admin/kennisbank/{doc['id']}", json={"herbeoordelen_op": "2026-01-01"}, headers=BEHEER)
+    r = await client.post(f"/v1/admin/kennisbank/{doc['id']}/herbeoordeeld", headers=BEHEER)
+    assert r.status_code == 200, r.text
+    assert r.json()["kennisbank"]["herbeoordelen_op"] > "2026-01-01"
+    regel = next(a for a in await audit_rijen() if a["actie"] == "herbeoordeeld")
+    assert regel["actor"] == "gebruiker-a"
+    # Zonder 2FA niet; een ingetrokken stuk niet.
+    assert (await client.post(f"/v1/admin/kennisbank/{doc['id']}/herbeoordeeld", headers={**_ADMIN, **B})).status_code == 403
+    await client.post(f"/v1/admin/kennisbank/{doc['id']}/intrekken", json={"reden": "ingetrokken beleid"}, headers=BEHEER)
+    assert (await client.post(f"/v1/admin/kennisbank/{doc['id']}/herbeoordeeld", headers=BEHEER)).status_code == 409

@@ -496,7 +496,7 @@ async def neem_op(voorstel_id: str, door: str, invoer: Besluit, background: Back
     inhoud, naam, mimetype = await docs.bestand(doc, eigenaar)
     stuk = docs.Kennisstuk(door=door, versie=kennis["versie"], datum=kennis["datum"],
                            geldig_tot=kennis.get("geldig_tot", ""), soort=kennis.get("soort", "beleid"),
-                           vervangt=invoer.vervangt, voorstel=voorstel_id)
+                           vervangt=invoer.vervangt, voorstel=voorstel_id, eigenaar=kennis.get("vaststeller", ""))
     document, nieuw = await docs.ontvang(docs.KENNISBANK, naam, mimetype, inhoud, invoer.titel or rij["titel"], kennis=stuk)
     if nieuw:
         background.add_task(docs.verwerk, document["id"], get_settings().documenten_extractie_timeout_s)

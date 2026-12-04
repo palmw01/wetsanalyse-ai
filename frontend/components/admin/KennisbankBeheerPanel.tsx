@@ -6,19 +6,20 @@ import { KennisEisen } from "@/components/account/KennisEisen";
 import { KennisVoorstellen } from "@/components/admin/KennisVoorstellen";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Field";
+import { FilterChip, KeuzeRij } from "@/components/ui/FilterChip";
 import { LaadStand } from "@/components/ui/LaadStand";
 import { Leeg } from "@/components/ui/Leeg";
 import { Lijst, LijstRij, StatusLabel } from "@/components/ui/Lijst";
 import { Melding } from "@/components/ui/Melding";
 import { FormKnoppen, FormRaster, SettingGroup } from "@/components/ui/SettingRow";
 import {
-  foutTekst, haalDocument, lijstBeheerKennisbank, trekKennisstukIn, uploadKennisstuk, wijzigKennisstuk,
+  foutTekst, haalDocument, herbeoordeelKennisstuk, lijstBeheerKennisbank, trekKennisstukIn, uploadKennisstuk, wijzigKennisstuk,
   type KennisUpload, type KennisWijziging,
 } from "@/lib/api";
 import { datumKort } from "@/lib/datum";
 import {
   BESTANDSTYPEN, FASE_LABEL, KENNIS_SOORTEN, kennisFout, KENNIS_SOORT_LABEL, UPLOAD_MELDING, faseToon, grootteTekst, omvangTekst, kennisMeta, loopt,
-  nietMeerGeldig, verwijzingenRegel, type EigenDocument, type KennisSoort,
+  nietMeerGeldig, teHerbeoordelen, verwijzingenRegel, type EigenDocument, type KennisSoort,
 } from "@/lib/documenten";
 
 /** Hoe vaak en hoe snel de tab de verwerking van een net geüpload stuk volgt. */
@@ -33,6 +34,8 @@ export function KennisbankBeheerPanel() {
   const [fout, setFout] = useState<string | null>(null);
   const [melding, setMelding] = useState<string | null>(null);
   const [nieuw, setNieuw] = useState(false);
+  // Actueel houden (plan contenttoets-bronnen, P7): alleen de stukken waarvan de herbeoordeling vandaag of eerder is.
+  const [alleenHerbeoordelen, setAlleenHerbeoordelen] = useState(false);
 
   const laad = useCallback(async () => {
     setFout(null);
@@ -84,10 +87,18 @@ export function KennisbankBeheerPanel() {
           : !stukken.length ? <Leeg>De kennisbank is nog leeg.</Leeg> : (
             <>
               {fout && <Melding type="fout" compact className="mb-3">{fout}</Melding>}
+              <KeuzeRij label="Toon">
+                <FilterChip gekozen={!alleenHerbeoordelen} onKies={() => setAlleenHerbeoordelen(false)} data-kennisbank-filter="alle">
+                  Alle {stukken.length}</FilterChip>
+                <FilterChip gekozen={alleenHerbeoordelen} onKies={() => setAlleenHerbeoordelen(true)} data-kennisbank-filter="herbeoordelen">
+                  Te herbeoordelen {stukken.filter((d) => teHerbeoordelen(d)).length}</FilterChip>
+              </KeuzeRij>
+              {alleenHerbeoordelen && !stukken.some((d) => teHerbeoordelen(d)) && <Leeg>Geen stuk hoeft nu opnieuw bekeken te worden.</Leeg>}
               <Lijst label="Stukken in de kennisbank">
-                {stukken.map((d) => (
+                {stukken.filter((d) => !alleenHerbeoordelen || teHerbeoordelen(d)).map((d) => (
                   <KennisRij key={d.id} d={d} stukken={stukken}
                     onUpload={upload}
+                    onHerbeoordeeld={async () => { const n = await herbeoordeelKennisstuk(d.id); setMelding(`${n.titel} is opnieuw bekeken.`); await laad(); }}
                     onWijzig={async (w) => { const n = await wijzigKennisstuk(d.id, w); setMelding(`${n.titel} is bijgewerkt.`); await laad(); }}
                     onTrekIn={async (reden) => { await trekKennisstukIn(d.id, reden); setMelding(`${d.titel} is ingetrokken.`); await laad(); }} />
                 ))}
@@ -102,9 +113,10 @@ export function KennisbankBeheerPanel() {
 
 type Open = "versie" | "wijzig" | "intrekken" | null;
 
-function KennisRij({ d, stukken, onUpload, onWijzig, onTrekIn }: {
+function KennisRij({ d, stukken, onUpload, onWijzig, onTrekIn, onHerbeoordeeld }: {
   d: EigenDocument; stukken: readonly EigenDocument[];
   onUpload: (b: File, g: KennisUpload) => Promise<void>;
+  onHerbeoordeeld: () => Promise<void>;
   onWijzig: (w: KennisWijziging) => Promise<void>;
   onTrekIn: (reden: string) => Promise<void>;
 }) {
@@ -113,16 +125,20 @@ function KennisRij({ d, stukken, onUpload, onWijzig, onTrekIn }: {
   const opvolger = k?.vervangen_door ? stukken.find((x) => x.id === k.vervangen_door) : undefined;
   const ingetrokken = d.status === "ingetrokken";
   const verwijzingen = d.status === "klaar" ? verwijzingenRegel(k?.verwijzingen) : null;
+  const herbeoordelen = teHerbeoordelen(d);
+  const [bezig, setBezig] = useState(false);
+  const [fout, setFout] = useState<string | null>(null);
   return (
     <LijstRij data-kennisbank-stuk={d.id}
       titel={<span className="font-medium">{d.titel}</span>}
-      status={<StatusLabel toon={!ingetrokken && nietMeerGeldig(k) ? "geel" : faseToon(d.status)}>
-        {!ingetrokken && nietMeerGeldig(k) ? "Niet meer geldig" : FASE_LABEL[d.status]}</StatusLabel>}
+      status={<StatusLabel toon={!ingetrokken && (nietMeerGeldig(k) || herbeoordelen) ? "geel" : faseToon(d.status)}>
+        {!ingetrokken && nietMeerGeldig(k) ? "Niet meer geldig" : herbeoordelen ? "Herbeoordelen" : FASE_LABEL[d.status]}</StatusLabel>}
       meta={<>
         {[kennisMeta(k), omvangTekst(d), grootteTekst(d.grootte),
           k?.geupload_door ? `geüpload door ${k.geupload_door}` : null,
           k?.voorstel_id ? "uit een voorstel bij de contenttoets" : null].filter(Boolean).join(" · ")}
         {d.status === "geweigerd" && d.weigerreden && <span className="block text-fout">{d.weigerreden}</span>}
+        {fout && <span className="block text-fout">{fout}</span>}
         {verwijzingen && (
           <span className="block" data-kennisbank-verwijzingen={verwijzingen.klopt ? "kloppen" : "kloppen-niet"}>
             {verwijzingen.klopt ? verwijzingen.tekst
@@ -140,6 +156,14 @@ function KennisRij({ d, stukken, onUpload, onWijzig, onTrekIn }: {
         <>
           <Button size="sm" variant="secondary" onClick={() => setOpen("versie")} data-kennisbank-versie>Nieuwe versie…</Button>
           <Button size="sm" variant="secondary" onClick={() => setOpen("wijzig")} data-kennisbank-wijzig>Wijzigen…</Button>
+          {herbeoordelen && (
+            <Button size="sm" variant="secondary" disabled={bezig} data-kennisbank-herbeoordeeld
+              onClick={async () => {
+                setBezig(true);
+                setFout(null);
+                try { await onHerbeoordeeld(); } catch (e) { setFout(foutTekst(e, "Het stuk is niet bijgewerkt.")); } finally { setBezig(false); }
+              }}>{bezig ? "Bezig…" : "Herbeoordeeld"}</Button>
+          )}
           <Button size="sm" variant="danger" onClick={() => setOpen("intrekken")} data-kennisbank-intrekken>Intrekken…</Button>
         </>
       ) : undefined}>
@@ -181,13 +205,15 @@ function KennisFormulier({ knop, vervangt, onVerstuur, onAnnuleer }: {
   const [datum, setDatum] = useState("");
   const [geldigTot, setGeldigTot] = useState("");
   const [soort, setSoort] = useState<KennisSoort>(vervangt?.kennisbank?.soort ?? "beleid");
+  const [eigenaar, setEigenaar] = useState(vervangt?.kennisbank?.eigenaar ?? "");
   const { bezig, fout, setFout, doe } = useActie();
 
   function verstuur() {
     const f = !bestand ? "Kies een bestand." : kennisFout({ versie, datum, geldigTot });
     if (f || !bestand) return setFout(f);
     void doe(() => onVerstuur(bestand, { versie: versie.trim(), datum, soort, titel: titel.trim() || undefined,
-      geldigTot: geldigTot || undefined, vervangt: vervangt?.id }), "Het stuk is niet toegevoegd.");
+      geldigTot: geldigTot || undefined, vervangt: vervangt?.id, eigenaar: eigenaar.trim() || undefined }),
+      "Het stuk is niet toegevoegd.");
   }
 
   return (
@@ -215,6 +241,9 @@ function KennisFormulier({ knop, vervangt, onVerstuur, onAnnuleer }: {
             {KENNIS_SOORTEN.map((s) => <option key={s} value={s}>{KENNIS_SOORT_LABEL[s]}</option>)}
           </Select>
         </Field>
+        <Field label="Eigenaar in de organisatie" hint="wie het bijhoudt">
+          <Input value={eigenaar} onChange={(e) => setEigenaar(e.target.value)} maxLength={300} data-kennisbank-eigenaar />
+        </Field>
       </FormRaster>
       {fout && <Melding type="fout" compact>{fout}</Melding>}
       <FormKnoppen>
@@ -234,13 +263,17 @@ function WijzigFormulier({ d, onBewaar, onAnnuleer }: {
   const [datum, setDatum] = useState(k?.datum ?? "");
   const [geldigTot, setGeldigTot] = useState(k?.geldig_tot ?? "");
   const [soort, setSoort] = useState<KennisSoort>(k?.soort ?? "beleid");
+  const [eigenaar, setEigenaar] = useState(k?.eigenaar ?? "");
+  const [herbeoordelen, setHerbeoordelen] = useState(k?.herbeoordelen_op ?? "");
   const { bezig, fout, setFout, doe } = useActie();
 
   function bewaar() {
     const f = kennisFout({ versie, datum, geldigTot }) ?? (!titel.trim() ? "Vul de titel in." : null);
     if (f) return setFout(f);
-    const w: KennisWijziging = { titel: titel.trim(), versie: versie.trim(), datum, soort,
-      ...(geldigTot ? { geldig_tot: geldigTot } : { wis_geldig_tot: true }) };
+    // De herbeoordeling alleen als je haar zelf veranderde: anders volgt ze de einddatum (de api rekent).
+    const w: KennisWijziging = { titel: titel.trim(), versie: versie.trim(), datum, soort, eigenaar: eigenaar.trim(),
+      ...(geldigTot ? { geldig_tot: geldigTot } : { wis_geldig_tot: true }),
+      ...(herbeoordelen && herbeoordelen !== (k?.herbeoordelen_op ?? "") ? { herbeoordelen_op: herbeoordelen } : {}) };
     void doe(() => onBewaar(w), "Het stuk is niet bijgewerkt.");
   }
 
@@ -257,6 +290,12 @@ function WijzigFormulier({ d, onBewaar, onAnnuleer }: {
           <Select value={soort} onChange={(e) => setSoort(e.target.value as KennisSoort)}>
             {KENNIS_SOORTEN.map((s) => <option key={s} value={s}>{KENNIS_SOORT_LABEL[s]}</option>)}
           </Select>
+        </Field>
+        <Field label="Eigenaar in de organisatie" hint="wie het bijhoudt">
+          <Input value={eigenaar} onChange={(e) => setEigenaar(e.target.value)} maxLength={300} data-wijzig-eigenaar />
+        </Field>
+        <Field label="Herbeoordelen op" hint="leeg = volgt de einddatum">
+          <Input type="date" value={herbeoordelen} onChange={(e) => setHerbeoordelen(e.target.value)} data-wijzig-herbeoordelen />
         </Field>
       </FormRaster>
       {fout && <Melding type="fout" compact>{fout}</Melding>}

@@ -351,6 +351,7 @@ TABEL: dict[str, tuple[str, ...]] = {
     "POST /v1/admin/kennisbank": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
     "PATCH /v1/admin/kennisbank/{document_id}": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
     "POST /v1/admin/kennisbank/{document_id}/intrekken": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
+    "POST /v1/admin/kennisbank/{document_id}/herbeoordeeld": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
     # Kennisvoorstellen (plan contenttoets-bronnen): iedere gebruiker stelt voor; een beheerder met 2FA beslist (P4).
     "GET /v1/kennisvoorstellen": ('require_client', 'actieve_userid'),
     "POST /v1/kennisvoorstellen": ('require_client', 'actieve_userid'),

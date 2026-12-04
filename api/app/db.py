@@ -1165,6 +1165,10 @@ documenten = Table(
     # Het kennisvoorstel waaruit een stuk in de kennisbank kwam (plan contenttoets-bronnen, T3): van een citaat terug naar
     # de toets. Leeg bij een stuk dat de beheerder zelf uploadde of een eigen document.
     Column("kennisvoorstel_id", String(64), nullable=False, default="", server_default=""),
+    # Actueel houden (plan contenttoets-bronnen, P7): wie in de organisatie het stuk bijhoudt, en wanneer de beheerder het
+    # opnieuw bekijkt (ISO-datum; standaard een jaar na opname bij een stuk zonder `geldig_tot`, leeg met een einddatum).
+    Column("kennis_eigenaar", String(300), nullable=False, default="", server_default=""),
+    Column("herbeoordelen_op", String(10), nullable=False, default="", server_default=""),
     Index("ix_documenten_eigenaar", "eigenaar", "status"),
     Index("ix_documenten_werkgebied", "werkgebied_id", "status"),
     Index("ix_documenten_verloopt", "verloopt_op"),

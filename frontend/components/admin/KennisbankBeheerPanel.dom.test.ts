@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
   trekKennisstukIn: vi.fn(),
   haalDocument: vi.fn(),
   lijstBeheerKennisvoorstellen: vi.fn(),
+  herbeoordeelKennisstuk: vi.fn(),
 }));
 vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), ...api }));
 vi.mock("next-auth/react", () => ({ useSession: () => ({ data: { user: { userid: "wpalm" } } }) }));
@@ -173,7 +174,7 @@ describe("een geldend stuk", () => {
     fireEvent.change(versie, { target: { value: "2026-1a" } });
     fireEvent.click(screen.getByText("Opslaan"));
     await waitFor(() => expect(api.wijzigKennisstuk).toHaveBeenCalledWith("k1", {
-      titel: "Nieuwe titel", versie: "2026-1a", datum: "2026-01-15", soort: "handleiding", wis_geldig_tot: true }));
+      titel: "Nieuwe titel", versie: "2026-1a", datum: "2026-01-15", soort: "handleiding", eigenaar: "", wis_geldig_tot: true }));
     expect(await screen.findByText("Nieuwe titel is bijgewerkt.")).toBeTruthy();
   });
 
@@ -223,5 +224,54 @@ describe("de toets vooraf", () => {
     expect(kennisFout({ versie: "1", datum: "" })).toBe("Vul de datum van het stuk in.");
     expect(kennisFout({ versie: "1", datum: "2026-01-01", geldigTot: "2025-12-31" })).toBe("Geldig tot ligt voor de datum van het stuk.");
     expect(kennisFout({ versie: "1", datum: "2026-01-01", geldigTot: "2026-01-01" })).toBeNull();
+  });
+});
+
+describe("actueel houden (plan contenttoets-bronnen, T5, P7)", () => {
+  it("toont wat opnieuw bekeken moet worden, filtert erop, en zet het op herbeoordeeld", async () => {
+    api.lijstBeheerKennisbank.mockResolvedValue([
+      stuk({}, { herbeoordelen_op: "2020-01-01", eigenaar: "Kennisgroep" }),
+      stuk({ id: "k2", titel: "Nog lang goed" }, { herbeoordelen_op: "2099-01-01" }),
+    ]);
+    api.herbeoordeelKennisstuk.mockResolvedValue(stuk({}, { herbeoordelen_op: "2027-12-04" }));
+    render(h(KennisbankBeheerPanel));
+    await screen.findByText("Nog lang goed");
+    expect(rij("k1").textContent).toContain("Herbeoordelen");
+    expect(rij("k1").textContent).toContain("eigenaar: Kennisgroep");
+    expect(rij("k2").querySelector("[data-kennisbank-herbeoordeeld]")).toBeNull();
+    fireEvent.click(document.querySelector('[data-kennisbank-filter="herbeoordelen"]')!);
+    expect(document.querySelectorAll("[data-kennisbank-stuk]")).toHaveLength(1);
+    fireEvent.click(rij("k1").querySelector("[data-kennisbank-herbeoordeeld]")!);
+    await waitFor(() => expect(api.herbeoordeelKennisstuk).toHaveBeenCalledWith("k1"));
+    expect(await screen.findByText("Werkinstructie uitstel is opnieuw bekeken.")).toBeTruthy();
+    fireEvent.click(document.querySelector('[data-kennisbank-filter="alle"]')!);
+  });
+
+  it("zegt het als niets opnieuw bekeken hoeft; een fout staat bij de rij", async () => {
+    api.lijstBeheerKennisbank.mockResolvedValue([stuk({}, { herbeoordelen_op: "2020-01-01" })]);
+    api.herbeoordeelKennisstuk.mockRejectedValue({ status: 409, message: "Alleen een geldend stuk bekijk je opnieuw." });
+    render(h(KennisbankBeheerPanel));
+    await screen.findByText("Werkinstructie uitstel");
+    fireEvent.click(rij("k1").querySelector("[data-kennisbank-herbeoordeeld]")!);
+    expect(await screen.findByText(/geldend stuk|niet bijgewerkt/)).toBeTruthy();
+    cleanup();
+    api.lijstBeheerKennisbank.mockResolvedValue([stuk()]);
+    render(h(KennisbankBeheerPanel));
+    await screen.findByText("Werkinstructie uitstel");
+    fireEvent.click(document.querySelector('[data-kennisbank-filter="herbeoordelen"]')!);
+    expect(screen.getByText(/hoeft nu opnieuw bekeken/)).toBeTruthy();
+  });
+
+  it("een zelf gekozen herbeoordeling en de eigenaar gaan mee met wijzigen", async () => {
+    api.lijstBeheerKennisbank.mockResolvedValue([stuk({}, { herbeoordelen_op: "2027-01-01", eigenaar: "MT" })]);
+    api.wijzigKennisstuk.mockResolvedValue(stuk());
+    render(h(KennisbankBeheerPanel));
+    await screen.findByText("Werkinstructie uitstel");
+    fireEvent.click(rij("k1").querySelector("[data-kennisbank-wijzig]")!);
+    fireEvent.change(document.querySelector("[data-wijzig-herbeoordelen]")!, { target: { value: "2026-06-01" } });
+    fireEvent.change(document.querySelector("[data-wijzig-eigenaar]")!, { target: { value: "DG" } });
+    fireEvent.click(document.querySelector("[data-kennisbank-bewaar]")!);
+    await waitFor(() => expect(api.wijzigKennisstuk).toHaveBeenCalledWith("k1", expect.objectContaining({
+      eigenaar: "DG", herbeoordelen_op: "2026-06-01" })));
   });
 });

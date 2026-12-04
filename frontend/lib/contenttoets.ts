@@ -201,3 +201,9 @@ export function parseToetsbesluiten(v: unknown): Toetsbesluit[] {
     (x.voorstel == null || VOORSTELBESLUITEN.includes(x.voorstel as VoorstelBesluit)))
     .map((x) => ({ ...x, oordeel: x.oordeel ?? null, voorstel: x.voorstel ?? null, tekst: x.tekst ?? "", reden: x.reden ?? "" }));
 }
+
+/** Opnieuw toetsen (plan contenttoets-bronnen, P5): het commando voor een nieuwe toets van dezelfde content, tegen de tekst
+ *  van nu (geen peildatum: dan geldt vandaag). Het oude rapport blijft in het gesprek staan. */
+export function hertoetsCommando(b: Pick<ContenttoetsBlok, "content">): string {
+  return `/contenttoets ${b.content}`;
+}

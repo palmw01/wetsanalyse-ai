@@ -2315,12 +2315,15 @@ export interface KennisUpload {
   geldigTot?: string;
   /** De versie die dit stuk vervangt: die wordt ingetrokken zodra deze klaar is. */
   vervangt?: string;
+  /** Wie in de organisatie het stuk bijhoudt (P7). */
+  eigenaar?: string;
 }
 
 export async function uploadKennisstuk(bestand: File, gegevens: KennisUpload): Promise<EigenDocument> {
   const qs = new URLSearchParams({ bestandsnaam: bestand.name || "document.pdf", versie: gegevens.versie, datum: gegevens.datum,
     soort: gegevens.soort, ...(gegevens.titel ? { titel: gegevens.titel } : {}),
-    ...(gegevens.geldigTot ? { geldig_tot: gegevens.geldigTot } : {}), ...(gegevens.vervangt ? { vervangt: gegevens.vervangt } : {}) });
+    ...(gegevens.geldigTot ? { geldig_tot: gegevens.geldigTot } : {}), ...(gegevens.vervangt ? { vervangt: gegevens.vervangt } : {}),
+    ...(gegevens.eigenaar ? { eigenaar: gegevens.eigenaar } : {}) });
   return eenDocument(await json<unknown>(await fetch(`/api/admin/kennisbank?${qs}`, {
     method: "POST", headers: { "Content-Type": uploadType(bestand) }, body: bestand,
   })));
@@ -2334,10 +2337,17 @@ export interface KennisWijziging {
   geldig_tot?: string;
   wis_geldig_tot?: boolean;
   soort?: KennisSoort;
+  eigenaar?: string;
+  herbeoordelen_op?: string;
 }
 
 export async function wijzigKennisstuk(id: string, wijziging: KennisWijziging): Promise<EigenDocument> {
   return eenDocument(await json<unknown>(await fetch(`/api/admin/kennisbank/${pathSegment(id)}`, jsonInit("PATCH", wijziging))));
+}
+
+/** Opnieuw bekeken (P7): het stuk blijft, de volgende herbeoordeling is over een jaar. */
+export async function herbeoordeelKennisstuk(id: string): Promise<EigenDocument> {
+  return eenDocument(await json<unknown>(await fetch(`/api/admin/kennisbank/${pathSegment(id)}/herbeoordeeld`, { method: "POST" })));
 }
 
 /** Een geldend stuk intrekken (E-D8): de inhoud blijft, Lex zoekt er niet meer in. */

@@ -305,6 +305,8 @@ async def test_opnemen_maakt_een_kopie_in_de_kennisbank_met_een_verwijzing(clien
     assert (stuk["eigenaar"], stuk["status"], stuk["titel"]) == ("@kennisbank", "klaar", "Werkinstructie uitstel")
     assert stuk["kennisbank"]["voorstel_id"] == v["id"]
     assert (stuk["kennisbank"]["versie"], stuk["kennisbank"]["datum"], stuk["kennisbank"]["soort"]) == ("3", "2026-03-12", "beleid")
+    # De vaststeller is de eigenaar in de organisatie, en zonder einddatum komt er een herbeoordeling (P7).
+    assert stuk["kennisbank"]["eigenaar"] == "MT Invordering" and stuk["kennisbank"]["herbeoordelen_op"]
     # Het privédocument blijft van de indiener; verwijderen ervan raakt de kopie niet.
     assert (await client.get(f"/v1/documenten/{doc['id']}", headers=B)).json()["eigenaar"] == "gebruiker-b"
     assert (await client.delete(f"/v1/documenten/{doc['id']}", headers=B)).status_code in (200, 204)

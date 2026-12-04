@@ -9,7 +9,7 @@
 // afgewezen), bewaard op het bericht (api `toetsbesluiten`). De tekst kan met de overgenomen voorstellen erin, en het
 // geheel gaat als Markdown naar het klembord of in een bestand.
 
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 
 import { knopKlasse } from "@/components/ui/Button";
 import { StatusLabel, TOON } from "@/components/ui/Lijst";
@@ -23,12 +23,13 @@ import {
 import { bestandsnaam } from "@/lib/artefactMarkdown";
 import {
   BEHOUDEN, OORDEEL_LABEL, OORDEEL_TOON, OORDELEN, TOETSOORDEEL_LABEL, TOETSOORDELEN, VOORSTELBESLUIT_LABEL, aantallen, beoordeeld,
-  contentDelen, nieuweTekst, parseToetsbesluiten, tellingTekst, toetsMarkdown,
+  contentDelen, hertoetsCommando, nieuweTekst, parseToetsbesluiten, tellingTekst, toetsMarkdown,
   type ContenttoetsBlok, type Oordeel, type ToetsBericht, type Toetsbesluit, type ToetsbesluitInvoer, type Toetsbevinding,
 } from "@/lib/contenttoets";
 import { KOPIEER_MISLUKT_KORT, useKopieer } from "@/lib/kopieer";
 import { VOORSTELSTATUS_LABEL, isOpen, type Kennisvoorstel } from "@/lib/kennisvoorstel";
 import { documentStand } from "@/lib/useBijlagen";
+import { VulInContext } from "@/components/werkplek/ContextPaneel";
 import { FilterChip, KeuzeRij } from "@/components/ui/FilterChip";
 
 /** De markering in de content: de kleur van het oordeel, zoals het label. */
@@ -63,6 +64,7 @@ export function ContenttoetsPaneel({ toets, bericht }: { toets: ContenttoetsBlok
   const [voorstellen, setVoorstellen] = useState<Kennisvoorstel[]>([]);
   const [kanBehouden, setKanBehouden] = useState(false);
   const { stand: kopieerStand, kopieer } = useKopieer();
+  const vulIn = useContext(VulInContext);
   const zichtbaar = (o: Oordeel) => !filter || filter === o;
   const bevindingen = toets.bevindingen.filter((b) => zichtbaar(b.oordeel));
   const per = useMemo(() => new Map(besluiten.map((d) => [d.nr, d])), [besluiten]);
@@ -231,7 +233,7 @@ export function ContenttoetsPaneel({ toets, bericht }: { toets: ContenttoetsBlok
               beoordeling={bericht && <Beoordeling b={b} besluit={per.get(b.nr)} onBesluit={(i) => besluit(b.nr, i)}
                 behouden={kanBehouden && b.oordeel === "niet_in_de_bron" ? {
                   voorstel: voorstelBij.get(b.nr), onIndienen: (i) => behoud(b.nr, i),
-                  onTerugtrekken: (id) => trekTerug(id),
+                  onTerugtrekken: (id) => trekTerug(id), onOpnieuw: vulIn ? () => vulIn(hertoetsCommando(toets)) : undefined,
                 } : undefined} />} />
           ))}
         </ol>
@@ -287,7 +289,8 @@ function Beoordeling({ b, besluit: d, onBesluit, behouden }: {
           onIndienen={async (i) => { await behouden.onIndienen(i); setBewerk(null); }} />
       )}
       {isBehouden && behouden?.voorstel && (
-        <VoorstelStand voorstel={behouden.voorstel} onTerugtrekken={() => behouden.onTerugtrekken(behouden.voorstel!.id)} />
+        <VoorstelStand voorstel={behouden.voorstel} onTerugtrekken={() => behouden.onTerugtrekken(behouden.voorstel!.id)}
+          onOpnieuw={behouden.onOpnieuw} />
       )}
       {b.voorstel && !isBehouden && (
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`Het voorstel bij bevinding ${b.nr}`}>
@@ -354,4 +357,5 @@ interface Behouden {
   voorstel?: Kennisvoorstel;
   onIndienen: (invoer: BehoudenInvoer) => Promise<void>;
   onTerugtrekken: (id: string) => Promise<void>;
+  onOpnieuw?: () => void;
 }

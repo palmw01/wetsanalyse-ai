@@ -44,6 +44,10 @@ export interface Kennisstuk {
   intrekreden: string | null;
   /** Het kennisvoorstel waaruit het stuk komt (plan contenttoets-bronnen, T3); leeg bij een eigen upload. */
   voorstel_id?: string | null;
+  /** Wie in de organisatie het stuk bijhoudt (plan contenttoets-bronnen, P7). */
+  eigenaar?: string | null;
+  /** Wanneer de beheerder het opnieuw bekijkt (ISO); leeg bij een stuk met een einddatum. */
+  herbeoordelen_op?: string | null;
   /** De wetsverwijzingen in het stuk (plan kennis-retrieval X1c; alleen in de lijst van de kennisbank). */
   verwijzingen?: Verwijzingstelling | null;
 }
@@ -213,7 +217,15 @@ export function kennisMeta(k: Kennisstuk | undefined, vandaag?: string): string 
     k.datum ? datumTekst(k.datum) : null,
     k.geldig_tot ? (nietMeerGeldig(k, vandaag) ? `niet meer geldig sinds ${datumTekst(k.geldig_tot)}`
       : `geldig tot ${datumTekst(k.geldig_tot)}`) : null,
+    k.herbeoordelen_op ? `herbeoordelen op ${datumTekst(k.herbeoordelen_op)}` : null,
+    k.eigenaar ? `eigenaar: ${k.eigenaar}` : null,
   ].filter(Boolean).join(" · ");
+}
+
+/** Moet de beheerder dit geldende stuk opnieuw bekijken (P7)? De datum is vandaag of voorbij. */
+export function teHerbeoordelen(d: Pick<EigenDocument, "status" | "kennisbank">, vandaag = vandaagIso()): boolean {
+  const op = d.kennisbank?.herbeoordelen_op;
+  return d.status === "klaar" && !!op && op <= vandaag;
 }
 
 function parseKennisstuk(x: unknown): Kennisstuk | undefined {
@@ -223,6 +235,7 @@ function parseKennisstuk(x: unknown): Kennisstuk | undefined {
     versie: ofNull(x.versie), datum: ofNull(x.datum), geldig_tot: ofNull(x.geldig_tot), soort, vervangt: ofNull(x.vervangt),
     vervangen_door: ofNull(x.vervangen_door), geupload_door: ofNull(x.geupload_door), ingetrokken_op: ofNull(x.ingetrokken_op),
     ingetrokken_door: ofNull(x.ingetrokken_door), intrekreden: ofNull(x.intrekreden), voorstel_id: ofNull(x.voorstel_id),
+    eigenaar: ofNull(x.eigenaar), herbeoordelen_op: ofNull(x.herbeoordelen_op),
     verwijzingen: parseVerwijzingen(x.verwijzingen),
   };
 }

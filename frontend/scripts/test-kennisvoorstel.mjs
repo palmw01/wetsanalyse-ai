@@ -66,7 +66,7 @@ async function open({ role = "analist" } = {}) {
   await context.addInitScript(() => localStorage.setItem("wa_rondleiding", JSON.stringify({ versie: 999, gezien: true })));
   const page = await context.newPage();
   page.on("pageerror", (e) => errors.push(e.message));
-  const st = { voorstellen: [], besluiten: [], ingediend: [], beheer: [], terug: 0, besloten: [], kennisbank: [] };
+  const st = { voorstellen: [], besluiten: [], ingediend: [], beheer: [], terug: 0, besloten: [], kennisbank: [], herbeoordeeld: 0 };
   await page.route("**/api/**", async (route) => {
     const req = route.request(), url = new URL(req.url()), p = url.pathname, m = req.method();
     if (p.startsWith("/api/auth/")) return route.continue();
@@ -103,12 +103,17 @@ async function open({ role = "analist" } = {}) {
       const status = body.besluit === "aanvulling" ? "aanvulling_gevraagd" : body.besluit;
       st.beheer = st.beheer.map((v) => v.id !== id ? v : { ...v, status, besluit: { besluit: body.besluit, reden: body.reden ?? "",
         door: "browser-test", op: "2026-12-05T09:00:00Z", ...(body.besluit === "opgenomen" ? { waar: "kennisbank", kennisbank_id: "kb9" } : {}) } });
-      if (body.besluit === "opgenomen") st.kennisbank = [{ ...DOC, id: "kb9", eigenaar: "@kennisbank", scope: "platform", titel: body.titel,
+      if (body.besluit === "opgenomen") st.kennisbank = [...st.kennisbank, { ...DOC, id: "kb9", eigenaar: "@kennisbank", scope: "platform", titel: body.titel,
         kennisbank: { versie: body.versie, datum: body.datum, geldig_tot: null, soort: body.kennissoort, vervangt: null, vervangen_door: null,
           geupload_door: "browser-test", ingetrokken_op: null, ingetrokken_door: null, intrekreden: null, voorstel_id: id } }];
       return route.fulfill({ json: st.beheer.find((v) => v.id === id) });
     }
     if (p === "/api/admin/kennisbank" || p === "/api/kennisbank") return route.fulfill({ json: st.kennisbank });
+    if (p === "/api/admin/kennisbank/kb1/herbeoordeeld") {
+      st.herbeoordeeld++;
+      st.kennisbank = st.kennisbank.map((d) => d.id !== "kb1" ? d : { ...d, kennisbank: { ...d.kennisbank, herbeoordelen_op: "2027-12-05" } });
+      return route.fulfill({ json: st.kennisbank.find((d) => d.id === "kb1") });
+    }
     // De schil van een beheerder: het aantal aanvragen en de ongelezen feedback (zoals in test-documenten.mjs).
     if (p.endsWith("/ongelezen-aantal")) return route.fulfill({ json: { aantal: 0 } });
     if (p === "/api/admin/registraties") return route.fulfill({ json: [] });
@@ -169,6 +174,19 @@ try {
     assert.equal(st.terug, 1);
     assert.equal(await b2.locator('[data-toets-oordeel="eens"]').isDisabled(), false);
 
+    // Na opname (T5): de stand zegt het, en *Opnieuw toetsen* zet een nieuwe toets klaar in het invoerveld.
+    st.voorstellen = [{ ...voorstelVan(st.ingediend[0]), status: "opgenomen",
+      besluit: { besluit: "opgenomen", waar: "kennisbank", kennisbank_id: "kb9", reden: "", door: "beheer", op: "2026-12-05T09:00:00Z" } }];
+    st.besluiten = [{ nr: 2, oordeel: "behouden", voorstel: null, tekst: "", reden: "", door: "browser-test", op: "", voorstel_id: "v1" }];
+    await page.locator('[data-context-paneel="contenttoets"]').getByRole("button", { name: "Sluiten", exact: true }).click();
+    await paneel.waitFor({ state: "detached" });
+    await chip.click();
+    await b2.locator('[data-voorstel-stand="opgenomen"]').waitFor();
+    assert.match(await b2.locator("[data-voorstel-stand]").innerText(), /opgenomen in de kennisbank/);
+    await b2.locator("[data-voorstel-opnieuw]").click();
+    assert.equal(await veld.inputValue(), `/contenttoets ${CONTENT}`);
+    if (shots) await page.screenshot({ path: `${shots}/kennisvoorstel-opnieuw-1440.png` });
+
     // Mijn voorstellen, in het instellingenvenster.
     st.voorstellen = [voorstelVan(st.ingediend[0])];
     await page.goto(`${base}/workbench?instellingen=kennisbank`);
@@ -188,6 +206,11 @@ try {
     { ...voorstelVan({ herkomst: { gesprek_id: "g2", run_id: "r1", nr: 1 }, toelichting: "",
       bron: { soort: "document", document_id: "d2", pagina: 1, passage: "", titel: "Beleidsregel kwijtschelding", kennissoort: "beleid",
         versie: "2", datum: "2026-01-01", vaststeller: "DG Belastingdienst" } }, "jurist-c"), id: "v8" }];
+    // Een stuk dat opnieuw bekeken moet worden (T5, P7).
+    st.kennisbank = [{ ...DOC, id: "kb1", eigenaar: "@kennisbank", scope: "platform", titel: "Werkinstructie kwijtschelding",
+      kennisbank: { versie: "2", datum: "2025-11-01", geldig_tot: null, soort: "beleid", vervangt: null, vervangen_door: null,
+        geupload_door: "beheer", ingetrokken_op: null, ingetrokken_door: null, intrekreden: null, eigenaar: "Kennisgroep Invordering",
+        herbeoordelen_op: "2026-11-01" } }];
     await page.goto(`${base}/workbench?instellingen=kennisbankbeheer`);
     const beheer = page.locator("[data-kennisvoorstellen-beheer]");
     const rij = beheer.locator('[data-kennisvoorstel="v7"]');
@@ -214,6 +237,16 @@ try {
       versie: "2", datum: "2026-01-01", reden: "" });
     // De kopie staat in de kennisbank, met de herkomst.
     await page.locator('[data-kennisbank-stuk="kb9"]').waitFor();
+
+    // Herbeoordelen (T5): het filter, het label en de knop.
+    const kb1 = page.locator('[data-kennisbank-stuk="kb1"]');
+    assert.match(await kb1.innerText(), /Herbeoordelen[\s\S]*eigenaar: Kennisgroep Invordering/);
+    await page.locator('[data-kennisbank-filter="herbeoordelen"]').click();
+    assert.equal(await page.locator("[data-kennisbank-stuk]").count(), 1);
+    if (shots) { await kb1.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${shots}/kennisbank-herbeoordelen-1440.png` }); }
+    await kb1.locator("[data-kennisbank-herbeoordeeld]").click();
+    for (let i = 0; i < 50 && !st.herbeoordeeld; i++) await page.waitForTimeout(50);
+    assert.equal(st.herbeoordeeld, 1);
     assert.match(await page.locator('[data-kennisbank-stuk="kb9"]').innerText(), /uit een voorstel bij de contenttoets/);
     await context.close();
   }
