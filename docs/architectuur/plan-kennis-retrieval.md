@@ -1,6 +1,6 @@
 # Plan: de kennis van Lex, één samenhangend geheel
 
-Soort: *plan* (zie [`../README.md`](../README.md)) · 4 december 2026 · concept, niets gebouwd, keuzes KR1–KR9 open ·
+Soort: *plan* (zie [`../README.md`](../README.md)) · 4 december 2026 · concept, niets gebouwd, keuzes KR1–KR11 open ·
 spoor X in [`../PLAN.md`](../PLAN.md)
 
 ## Kort
@@ -22,7 +22,7 @@ normhiërarchie als harde regel en één tijdsmodel. Het legt de werkwijze van A
 over wat Lex al doet. En het zet de weg erheen in tien kleine sporen (§6), elk met een meting vooraf en een regel
 wanneer een stap vervalt. Het eerste spoor bouwt niets: het meet.
 
-**Waarom een plan en geen ADR.** Dit document kiest nog niets: het legt een richting en een volgorde voor, met negen
+**Waarom een plan en geen ADR.** Dit document kiest nog niets: het legt een richting en een volgorde voor, met elf
 keuzes voor de gebruiker (§8). Een ADR legt een besluit vast dat blijft staan. Zodra een spoor iets bouwt dat het
 datamodel of de grenzen van Lex verandert (de koppeling van documenten aan de graaf, de normhiërarchie in het
 bronmodel), krijgt dat spoor een eigen ADR. Dat volgt de vorm van fase 5: eerst het plan met de keuzes, dan per stap
@@ -572,6 +572,89 @@ Meestal al aanwezig; hier alleen wat dit plan raakt:
 
 ---
 
+## 6a. De agentische laag: tools, profielen en afstemming
+
+Een nieuwe verbinding of tool helpt pas als de juiste agent haar krijgt, weet wanneer hij haar gebruikt, en als elk
+register dat ervan afhangt meebeweegt. Deze sectie legt per spoor vast wat er in de agentische laag verandert. De
+regels van ADR-010 en ADR-016 gelden: routes in code vóór het model, één agentvorm met profielen
+(`.claude/lex-agents/<naam>.md`, gegenereerd naar `agent/agentprofielen.py`), en een wijziging aan een instructie of een
+toolbeschrijving is een gedragswijziging die een meting vraagt.
+
+### 6a.1 Wat er nu staat, en waar het knelt
+
+| Profiel | Rol | Tools en bronnen nu | Wat knelt voor dit plan |
+|---|---|---|---|
+| `centraal` | de open laag, elke vraag zonder vaste route | elf graaftools (12,8k tokens), de documenttools achter de vlag `documenten`, vijf connectors via de bronkeuze, `meer_tools` naar `centraal_breed` | geen tool die de omgeving van een bepaling in één keer geeft; `semantic_search`, `geldigheid` en `grondslagen` alleen na `meer_tools`; de kennisbank alleen via de documenttools, en niet vanaf een bepaling |
+| `centraal_breed` | dezelfde agent met alle graaftools | 25 graaftools plus de documenttools | breed, en duur per ronde; de weg terug naar de kern bestaat niet |
+| `contenttoets` | de toets van content tegen de bron | graaftools; geen documenttools, geen connectors | de kennisbank is nog geen bron (P1 besloten, bouw in T4 van plan contenttoets-bronnen) |
+| `bepalingen_duiden`, `rechtspraak_lezen`, `wetsgeschiedenis_lezen` | taakprofielen voor subagents, met eigen budget | elk de leesweg van één laag | er is geen taakprofiel voor de beleidslaag (kennisbank en beleidsregel naast elkaar bij een bepaling) |
+| `algemeen` | breed profiel voor een subagent zonder taakprofiel | graaftools en alle connectors, 8 rondes, 300k | kinderen lopen tegen de rondegrens aan (punt 7 na A6) |
+| `retrieval`, de annotatieketen, de JAS-tools | wetsanalyse: de bepaling vinden en annoteren | alleen wettekst | **blijft zo**: wetsanalyse annoteert alleen wettekst, en de methodes zijn gescheiden (`test_methodes_gescheiden.py`). Documenten en de kennisbank komen hier niet in |
+| `annotaties_lezen`, `begrippen_lezen`, `regels_lezen` | de leesroutes op beoordeeld werk | eigen leestools | geen; de omgevingstool kan ze later noemen als soort verbinding |
+| bronselectie (`bronnen_vinden`, `bronnen_run`, de deelvragen-agent) | bronnen per deelvraag, in code | alleen de graaf | de kennisbank en de *noemt*-verbindingen spelen geen rol; of ze dat moeten, is een methodevraag (KR11) |
+
+### 6a.2 Per spoor: welk profiel, welke tool, welke instructie
+
+| Spoor | Profiel | Wat verandert | Meting (licht regime) |
+|---|---|---|---|
+| X1b | `centraal`, `centraal_breed`, `contenttoets` (na T4), het nieuwe beleidsprofiel | `zoek_in_document` en `lees_document` geven per treffer de genoemde bepalingen; de toolbeschrijving zegt dat en dat *noemt* geen *werkt uit* is | de ketens wet → document uit X0b; het verzoek zonder documenten byte-gelijk |
+| X1c | idem | het resultaat draagt het signaal *vervallen*, met een zin in `REDEN_ZIN` voor het denkproces; het sjabloon zet het als leemte | de ketenvraag met een vervallen artikel |
+| X2a | geen profiel: code vóór de modelronde | het anker als regel in de beurtcontext (ná de historie, ADR-015); de instructie van `centraal` krijgt één zin: begin bij het anker als dat er staat | ketenset en golden set centraal: anker, rondes, tokens; het voorvoegsel blijft gelijk |
+| X2b | `centraal` (kern of breed: KR10), `algemeen`, de taakprofielen | de tool *omgeving*; in de instructie de volgorde: eerst de omgeving van het anker, dan pas zoeken | ketenset: recall per schakel, rondes, tokens; en de prijs van het schema in elke ronde |
+| X2c | idem | de documentzoektool kan beperken tot passages die het anker noemen | de verdringingsvragen van 5g |
+| X3a | geen profiel: code uit de trace | het pad in het denkproces en de graaf-tab | browsertest |
+| X3b | `centraal`, alleen bij een ketenvraag | denkstappen aan, als het platform en het model dat bieden | ketenset met en zonder |
+| X4b, X4c | elk profiel dat bronnen naast de wet leest | rang en geldigheid op elk resultaat; de regel BRONSOORTEN in de identiteit (`prompts.py`) verwijst naar de rang in plaats van hem te beschrijven | de golden sets ongewijzigd; een test per rang |
+| X5 | alle profielen | per tool de bevindingen van de review: beschrijving, beknopt of uitgebreid, foutmelding met volgende stap | rondes en tokens per beurt |
+| X6 | `centraal`, de taakprofielen | PR B na A6 | citation recall en precision (X0c) |
+| X7b | `centraal` in een werkgebied | het zoekspoor als korte regel in de werkgebiedcontext | X7a |
+| X8 | nieuw `onderzoek`, en `beleid_lezen` (KR11) | taakprofielen met eigen budget; de regel voor de inspanning in de instructie van `centraal` | de brede vragen uit X0b, één agent tegen verdeeld |
+| X10 | de MCP-server | dezelfde tools via `anthropic_schemas`, zonder privédocumenten | `test_toolverdeling.py` en de MCP-test |
+
+### 6a.3 Wat elke nieuwe tool of verbinding langs moet
+
+Een tool landt pas als hij overal klopt. De registers bestaan al en bewaken zichzelf; dit plan voegt er geen toe. Per
+nieuwe tool of veld:
+
+1. **Profiel**: de tool staat in het profiel dat haar gebruikt (`.claude/lex-agents/`), het generatiescript draait, en het
+   bronpakket verandert mee (`genereer_agentprofielen.py`, `bronpakket.json`).
+2. **Toewijzing en uitleg**: `tests/centrale_agent/test_toolverdeling.py` (toegewezen, de beschrijving zegt wat terugkomt) en
+   een controle in `eval/retrieval_smoke.py` tegen de echte graaf.
+3. **Toegang**: elke nieuwe api-route die graph-qa aanroept staat in `api/app/agent_toegang.TOEGESTAAN` en is begrensd.
+4. **Vlag en bronkeuze**: wat achter een proefvlag staat, gaat via `toegestane_tools`; een connector via de bronkeuze
+   (`agent/bronkeuze.py`), zodat een uitgeschakelde bron nooit wordt aangeboden en een aanroep `connector_uit` geeft.
+5. **Bronmodel en sjablonen**: een nieuw brontype of veld (rang, geldigheid, *noemt*) staat in `packages/bronmodel`, met de
+   spiegel in de werkplek (`frontend/lib/antwoord.ts`) en de drift-test; het sjabloon weigert wat de rang niet draagt.
+6. **Brongetrouwheid**: de nieuwe bronsoort gaat door dezelfde grounding en `id_herkomst`, of ze komt er niet in.
+7. **Methodegrens**: de catalogus zegt of de tool van wetsanalyse is of neutraal (`catalogus.VAN_WETSANALYSE`,
+   `tests/methode/test_methodegrenzen.py`); documenten en de kennisbank zijn neutraal en nooit een invoer van de
+   annotatieketen.
+8. **Context en cache**: elke tool in een profiel staat in het voorvoegsel van elke ronde. De meting noemt de prijs van
+   het schema; een tool die zelden nodig is, hoort achter `meer_tools` of in een taakprofiel (ADR-015, ADR-016 A1).
+9. **De contextweergave**: een nieuw blok in de beurtcontext (het anker, het zoekspoor) krijgt een categorie in
+   `agent/contextdelen.py`, zodat `/context` het laat zien.
+10. **De snelle poort**: een nieuwe registertest staat in de lijst van zijn onderdeel in `scripts/snelle_poort.sh`.
+
+### 6a.4 Afstemming tussen de agents
+
+- **Eén taakverdeling, in code.** De ankerstap (X2a) draait na de routes van ADR-010 en vóór de centrale agent; een
+  vaste route die het anker al gebruikt (de bepalingsworkflow, `bron_lezen`) blijft voorgaan. Er komt geen tweede
+  herkenning naast `buiten_graaf` en `references.py`: X1a en X2a gebruiken dezelfde.
+- **Subagents krijgen het anker mee.** De opdracht van een subagent (ADR-016 A3) noemt het onderwerp al als id; de
+  omgevingstool maakt dat een beginpunt. Het rapport (A4) noemt per schakel de bron en de verbinding, zodat X3a ook het
+  pad van een kind kan tekenen.
+- **De regisseur en de bronselectie blijven code.** Werk per deelvraag gaat met `regie_plan` (ADR-012), niet met
+  subagents; de omgevingstool is daar een bron van kandidaten, geen nieuwe weg.
+- **De contenttoets volgt het plan contenttoets-bronnen.** T4 geeft het profiel de kennisbank; X1 voegt alleen het
+  *noemt*-veld toe aan wat die tools al teruggeven. Dezelfde normhiërarchie, hetzelfde label *volgens beleid*.
+- **Wetsanalyse blijft zuiver.** De annotatieketen, `retrieval` en de JAS-tools krijgen geen documenttools, geen
+  kennisbank en geen omgevingstool met documentpassages.
+- **Instructies zijn één bron.** Wat het model over de kennislagen moet weten (rang, peildatum, *noemt* tegenover *werkt
+  uit*), staat één keer: in de identiteit (`prompts.py`) of in de toolbeschrijving, niet in elk profiel opnieuw. Een
+  profiel noemt alleen zijn eigen leesweg.
+- **De werkplaats** (ADR-016 deel B): een nieuw profiel (`onderzoek`, `beleid_lezen`) kan als concept op acceptatie
+  beproefd worden voor het in het image komt, met dezelfde meting.
+
 ## 7. Volgorde en afhankelijkheden
 
 | Stap | Hangt af van | Kan tegelijk met |
@@ -594,6 +677,7 @@ Meestal al aanwezig; hier alleen wat dit plan raakt:
 | X8 | X2b, X0b laat een tekort zien | X3b |
 | X1d, X1e | X1b; T3/T4 van plan contenttoets-bronnen | — |
 | X10 | X2b | — |
+| Agentische laag (§6a) | elk spoor dat een tool of veld toevoegt | — |
 
 **Eerste bundel (voorstel, KR1):** X0a, X0b zonder model, X1a en X4a. Geen tokens, geen infra, geen gedrag van Lex dat
 verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
@@ -705,6 +789,24 @@ Bij elke keuze het voorstel en het alternatief met zijn gevolg; besluit door de 
 - **Alternatief: alleen menselijke beoordeling.** Gevolg: betrouwbaar, maar traag; X6 en X8 zijn dan nauwelijks te
   meten.
 - **Alternatief: een beoordelaar zonder kalibratie.** Gevolg: snel, maar een getal zonder grond; dat is schijnzekerheid.
+
+### KR10. De omgevingstool: in de kern of achter `meer_tools`?
+
+- **Voorstel: eerst achter `meer_tools` (in `centraal_breed`) en in de taakprofielen; naar de kern als de ketenset laat
+  zien dat ze vaker nodig is dan een extra ronde kost.** Gevolg: het voorvoegsel van elke gewone vraag blijft 12,8k; de
+  regel uit ADR-016 A1 (gekozen op gebruik) blijft gelden.
+- **Alternatief: meteen in de kern.** Gevolg: geen extra ronde bij een ketenvraag, maar het schema kost in elke ronde
+  van elke vraag, en een tool in de kern vervangt dan liefst een of twee die ze overbodig maakt (X5).
+
+### KR11. Een taakprofiel voor de beleidslaag, en de kennisbank in de bronselectie?
+
+- **Voorstel: een taakprofiel `beleid_lezen` (de beleidsregel uit de graaf en de kennisbankstukken bij een bepaling,
+  naast elkaar, met de rang en de geldigheid), alleen als X8 het nodig maakt. De bronselectie per deelvraag blijft bij de
+  graaf; een kennisbankstuk kan er hoogstens als context bij staan, en dat is een methodevraag voor de jurist.**
+  Gevolg: de methode (bronselectie = bepalingen) blijft zuiver; beleid komt in het gesprek, niet in de selectie.
+- **Alternatief: de kennisbank als bron in de bronselectie, met de rol *context*.** Gevolg: een vollediger dossier,
+  maar een bronselectie die geen bepalingen meer is, en de methode-skill moet mee (een meting, ADR-010).
+- **Alternatief: geen eigen profiel.** Gevolg: `algemeen` doet het werk, met zijn bekende rondegrens.
 
 ---
 
