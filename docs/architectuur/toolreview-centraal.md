@@ -275,6 +275,10 @@ mag niet dalen. Elk voorstel loopt langs de lijst van §6a.3.
   meer dan zijn eigen omvang. Hoeveel is onbekend; daarom eerst de meting zonder code (uit de logregels en de transcripten
   van X5b).
 - **Vervalt als** geen tool gemiddeld meer dan een paar duizend tokens per aanroep geeft.
+- **Stand (4 dec 2026).** Gemeten zonder model tegen de graaf op acceptatie (26 aanroepen uit de golden sets): geen
+  resultaat boven ≈ 2,7k tokens, want elke contracttool begrenst zichzelf op `resultaat.BUDGET` (8.000 tekens) en
+  pagineert. **V3 gaat niet door.** De grootste pagina's zijn `get_context` (gaat op in *omgeving*, V5) en
+  `list_regelingen` (V9). Zie [`metingen/x5c-overig-2026-12-04/`](metingen/x5c-overig-2026-12-04/README.md).
 
 ### V4. Een volgende stap bij elke fout
 
@@ -284,6 +288,8 @@ mag niet dalen. Elk voorstel loopt langs de lijst van §6a.3.
 - **Verwacht.** Eén ronde minder als het voorkomt. Geen effect op het voorvoegsel.
 - **Meten.** Eerst tellen hoe vaak deze fouten voorkomen (de `foutcode` op `tool_execution` over een week acceptatie).
   Zijn het er bijna geen, dan alleen de kleine fix zonder meetronde.
+- **Stand (4 dec 2026).** Gebouwd (#2115), als kleine fix: in de V2-meting kwam geen van deze fouten voor. Een
+  Lucene-parsefout heet nu `zoekterm_ongeldig`. Zie [`metingen/x5c-overig-2026-12-04/`](metingen/x5c-overig-2026-12-04/README.md).
 
 ### V5. De verwijzingstools opgaan in *omgeving* (met X2b)
 
@@ -303,12 +309,16 @@ mag niet dalen. Elk voorstel loopt langs de lijst van §6a.3.
 - **Na te gaan.** Of een vraag zonder werkgebied nu ooit via `taakagent` gaat (bijvoorbeeld "stel deelvragen voor" in
   een nieuw gesprek): dan moet de weigering zeggen dat het werkgebied eerst moet, of verwijzen naar `werkgebied`.
 - **Meten.** De golden set zonder werkgebied (tokens) en de werkgebiedvragen van de intake (geen verschil).
+- **Stand (4 dec 2026).** Gebouwd (#2124): −1.725 tekens (≈ −0,58k tokens) per ronde zonder werkgebied. `werkgebied`
+  (samenstellen) blijft in elke beurt. Zie [`metingen/x5c-overig-2026-12-04/`](metingen/x5c-overig-2026-12-04/README.md).
 
 ### V7. `semantic_search` geeft label en het begin van de tekst
 
 - **Wat.** Per treffer het label, de jci en het begin van de tekst (de `VOORPROEF`-vorm, die geen bron is), zoals
   `search_wetgeving`.
 - **Verwacht.** Eén ronde minder per gebruik. Weinig gebruikt (achter `meer_tools`), dus klein in totaal.
+- **Stand (4 dec 2026).** Gebouwd (#2122). De index gaf het begin van de tekst en de jci al; wat ontbrak was de plek
+  ("Lid 1" in plaats van "Artikel 6, lid 1"), het BWB-id en de citeertitel, en de beschrijving zei "geen tekst".
 
 ### V8. Antwoordregels van de connectors op één plek
 
@@ -317,6 +327,9 @@ mag niet dalen. Elk voorstel loopt langs de lijst van §6a.3.
   beschrijving van de connector in BRONNEN IN DEZE BEURT. In de tool blijft alleen wat de tool doet en teruggeeft.
 - **Verwacht.** ≈ 0,3–0,5k tokens per actieve connector. Minder als V1 de connectortools al uitstelt.
 - **Risico.** Deze regels zijn gegroeid uit iteratierondes per connector. De vragensets per connector draaien mee.
+- **Stand (4 dec 2026).** Gebouwd (#2128), naar BRONNEN IN DEZE BEURT (`bronstand.ANTWOORDREGELS_EXTERN`) en de MCP-server.
+  Alle vijf connectors aan: ≈ −0,65k tokens per ronde (−2.262 tekens tools, +344 in het blok), minder dan geschat
+  omdat de regels al grotendeels in `rol_in_antwoord` stonden.
 
 ### V9. `list_regelingen` met een filter op naam
 
@@ -324,6 +337,8 @@ mag niet dalen. Elk voorstel loopt langs de lijst van §6a.3.
   van de Awb" geen lijst van honderd regelingen kost. Of de beschrijving verwijst voor een naam naar `zoek_regelingen`
   als die aanstaat.
 - **Verwacht.** Minder resultaattokens bij die vraag. Eerst meten hoe groot de standaardlijst nu is.
+- **Stand (4 dec 2026).** Gebouwd (#2122): `naam` en standaard 25. De standaardlijst was 7.997 tekens (62 regelingen,
+  onvolledig), nu 3.213; met `naam` één of een paar rijen.
 
 ### V10. Kleine fixes in de schema's
 
@@ -332,6 +347,8 @@ mag niet dalen. Elk voorstel loopt langs de lijst van §6a.3.
 - Beschrijvingen bij de drie velden van `toon_bepaling` en bij `sectie` van `lees_skill`.
 - Eén vorm voor de contractregel (dat valt samen met V2).
 - **Verwacht.** Minder ongeldige aanroepen; geen meetbaar effect op tokens. Eén PR, met de gewone tests.
+- **Stand (4 dec 2026).** Gebouwd (#2115), zonder `offset` bij de begrippen- en regeltools (de api pagineert daar
+  niet). +287 tekens schema in `centraal`, samen met V4.
 
 ### V11. Namen (alleen als X5b het nodig maakt)
 
@@ -344,6 +361,10 @@ mag niet dalen. Elk voorstel loopt langs de lijst van §6a.3.
 
 V1 (X5d) eerst, want de uitkomst bepaalt hoeveel V2, V6 en V8 nog opleveren. V4 en V10 zijn klein en kunnen los. V3
 wacht op de meting van de resultaten (X5b), V5 op X2b.
+
+**Stand (4 dec 2026):** V1 ging niet door, V2 is gebouwd, V3 ging niet door na de meting, V4 en V6–V10 zijn gebouwd
+(stapel #2115 → #2122 → #2124 → #2128). Open: de meting met Lex op acceptatie na de uitrol, V5 (met X2b) en V11
+(alleen als X5b het vraagt).
 
 ## 6. Wat niet
 
