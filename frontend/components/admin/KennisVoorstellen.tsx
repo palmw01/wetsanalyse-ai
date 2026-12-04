@@ -36,7 +36,7 @@ export const IMPORTLIJST_UITLEG = "Zet het BWB-id in tools/bwb-import/app/regeli
   + "Na de volgende import staat de regeling in de kennisgraaf.";
 
 /** `stukken`: de stukken van de kennisbank (om een nieuwe versie van te kiezen); `onOpgenomen` laadt die lijst opnieuw. */
-export function KennisVoorstellen({ stukken = [], onOpgenomen }: { stukken?: readonly EigenDocument[]; onOpgenomen?: () => void } = {}) {
+export function KennisVoorstellen({ stukken = [], onOpgenomen }: { stukken?: readonly EigenDocument[]; onOpgenomen?: () => void }) {
   const { data: sessie } = useSession();
   const ik = sessie?.user?.userid ?? "";
   const [voorstellen, setVoorstellen] = useState<Kennisvoorstel[] | null>(null);
