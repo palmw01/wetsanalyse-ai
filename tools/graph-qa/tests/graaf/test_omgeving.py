@@ -46,9 +46,12 @@ def _graaf(verwezen: int = 2, zonder_anker: bool = False) -> FakeGraph:
             return _tsv(["node", "label", "jci"], [] if zonder_anker else [{"node": ART25, "label": "Artikel 25"}])
         if "?bron (SAMPLE(?bl) AS ?bronLabel)" in q:
             if "FILTER(BOUND(?rs) &&" in q:  # alleen beleidsregels en circulaires
-                return _tsv(["bron", "bronLabel", "bronJci", "ankerTekst", "citeertitel"],
+                return _tsv(["bron", "bronLabel", "bronJci", "ankerTekst", "citeertitel", "bepalingNummer", "bepalingSoort"],
                             [{"bron": "urn:bwb:BWBR0024096:artikel:25", "bronLabel": "Leidraad 25",
-                              "ankerTekst": "artikel 25", "citeertitel": "Leidraad Invordering 2008"}])
+                              "ankerTekst": "artikel 25", "citeertitel": "Leidraad Invordering 2008",
+                              "bepalingNummer": "25", "bepalingSoort": "Divisie"},
+                             {"bron": "urn:bwb:BWBR0024096:artikel:25:o:1", "bronLabel": "Onderdeel 1",
+                              "citeertitel": "Leidraad Invordering 2008", "bepalingNummer": "25", "bepalingSoort": "Divisie"}])
             rijen = [{"bron": "urn:bwb:BWBR0004772:artikel:6", "bronLabel": "Artikel 6"}]
             rijen += [{"bron": f"urn:bwb:BWBR0004772:artikel:{i}", "bronLabel": f"Artikel {i}"}
                       for i in range(100, 100 + max(0, verwezen - 2))]
@@ -105,13 +108,16 @@ def test_overzicht_per_soort_met_rang_en_geldigheid():
     assert data["bepaling"] == {"id": ART25, "label": "Artikel 25", "peildatum": "2025-06-01",
                                 "regeling_op_peildatum": "ja"}
     soorten = _per_soort(tekst)
-    assert list(soorten) == ["plaats", "verwijst_naar", "verwezen_door", "beleidsregels", "grondslag", "wijzigingen",
+    # Het gepubliceerde beleid staat bovenaan (hermeting spoor X, BK-05).
+    assert list(soorten) == ["beleidsregels", "plaats", "verwijst_naar", "verwezen_door", "grondslag", "wijzigingen",
                              "kamerstukken"]
     # De beleidsregel staat apart, met haar eigen rang, en telt niet onder verwezen_door.
     assert soorten["beleidsregels"]["telling"] == 1
     leidraad = soorten["beleidsregels"]["eerste"][0]
     assert leidraad["rang"] == "Gepubliceerd beleid" and leidraad["regeling"] == "Leidraad Invordering 2008"
     assert leidraad["op_peildatum"] == "ja"
+    # De volgende stap is één leesaanroep, en een onderdeel van dezelfde divisie is geen tweede stuk beleid.
+    assert leidraad["lezen"] == {"tool": "get_bepaling", "args": {"bwb_id": "BWBR0024096", "nummer": "25"}}
     assert soorten["verwezen_door"]["telling"] == 1
     assert soorten["verwezen_door"]["eerste"][0]["rang"] == "Norm"
     # Wijzigingen en Kamerdossiers komen uit één lezing van de geldigheid, met de rang van hun brontype.
@@ -282,3 +288,10 @@ def test_een_vervangen_verwijzingstool_wijst_naar_de_omgeving():
     kern = json.loads(buiten_profiel(agent_voor(CENTRAAL), "get_context"))
     assert kern["aanwijzing"].startswith("get_context heb je niet: roep omgeving aan met soorten plaats, verwijst_naar")
     assert buiten_profiel(agent_voor(CENTRAAL), "geldigheid") == BUITEN_PROFIEL
+
+
+def test_lezen_van_kiest_de_leestool_naar_de_soort_bepaling():
+    assert omgeving.lezen_van("BWBR0004772", "6", "Artikel") == {"tool": "get_artikel",
+                                                                 "args": {"bwb_id": "BWBR0004772", "artikel": "6"}}
+    assert omgeving.lezen_van("BWBR0024096", "25.1", "Divisie")["tool"] == "get_bepaling"
+    assert omgeving.lezen_van("", "6", "Artikel") is None and omgeving.lezen_van("BWBR0004772", "", "") is None

@@ -1050,6 +1050,13 @@ transcripten van deze meting) en geen nieuwe tool.
   van die beurt (bronkeuze of straat);
 - de Leidraad citeerbaar (#2150): niet geraakt; in BK-05 las Lex de Leidraad deze keer niet.
 
+*Na de hermeting (4 dec 2026): het beleid bij het anker.* In BK-05 las Lex art. 25 Iw en schreef dat de Leidraad
+"apart kan worden opgezocht", zonder haar te lezen. Generiek opgelost, zonder promptregel: bij een geankerde bepaling
+zet de ankerstap de gepubliceerde beleidsregels die ernaar verwijzen in een eigen groep, met de leestool en haar
+argumenten (`anker.beleid`, `omgeving.lezen_van`); `omgeving` zet de soort `beleidsregels` bovenaan en elke rij draagt
+`lezen`. Schrijft het antwoord toch dat een bron apart op te zoeken is terwijl de beurt haar leesaanroep al had, dan is
+dat een bewering voor de correctieronde (`agent/uitstel.py`). Tests zonder model; de meting met Lex volgt gebundeld.
+
 ## 7a. Kosten in tokens, samengevat
 
 | Spoor | Bij het verwerken | Per beurt | Meting |

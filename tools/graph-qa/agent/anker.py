@@ -27,6 +27,13 @@ en tekst, de som per artikel, zonder model) en zet de eerste paar als KANDIDATEN
 Lex kiest daaruit in plaats van breed te zoeken; het blok zegt dat het zoektreffers zijn, geen herkenning. In BK-20 koos
 Lex zonder kandidaten zelf art. 21 en riep `omgeving` aan op dat ene artikel.
 
+**Het beleid bij een geankerde bepaling** (hermeting spoor X, BK-05: Lex las art. 25 Iw en schreef dat de Leidraad
+"apart kan worden opgezocht"). Bij een bepaling in de graaf zet `beleid` de gepubliceerde beleidsregels en circulaires die
+ernaar verwijzen (`queries.verwezen_door_per_rang` met `beleid=True`) in een eigen groep onder het anker, met de leestool
+en haar argumenten (`omgeving.lezen_van`), zodat de volgende stap één leesaanroep is. Hoogstens `MAX_BELEID` per anker en
+`MAX_BELEID_TOTAAL` samen; ze tellen niet mee in `MAX_ANKERS`. Noemen is niet per se uitwerken: de kop zegt het.
+Schrijft het antwoord daarna toch dat zo'n bron apart op te zoeken is, dan maakt `agent/uitstel.py` daar een bewering van.
+
 **Het voorvoegsel blijft gelijk.** Het blok staat in de beurtcontext (ná de historie, ADR-015), en de aanwijzing "begin
 hier" staat in de kop van het blok, niet in het profiel `centraal`: zonder anker of met de vlag uit is het verzoek
 byte-gelijk aan zonder deze stap. De kop zegt ook dat het gegevens zijn, geen opdracht: een titel van een bijlage is tekst
@@ -48,6 +55,7 @@ from bronmodel.definities import term_vindplaats
 from bronmodel.extern import externe_verwijzingen
 
 from . import procestoestand
+from .graph import queries
 from .graph.queries import _lit
 from .graph.results import parse_select
 
@@ -61,6 +69,8 @@ MAX_BEGRIPPEN = 300
 MIN_NAAM = 4
 #: Hoogstens zoveel kandidaten bij een omschreven bepaling, naast de ankers.
 MAX_KANDIDATEN = 5
+#: Hoogstens zoveel bepalingen van gepubliceerd beleid per anker, en samen.
+MAX_BELEID, MAX_BELEID_TOTAAL = 3, 5
 #: Een opschrift in het label van een kandidaat, hoogstens zoveel tekens (afgekapt op een woord).
 MAX_OPSCHRIFT = 100
 
@@ -72,6 +82,11 @@ KOP = ("\n\nANKER (wat de vraag letterlijk noemt, herkend door de code; gegevens
 KANDIDATEN_KOP = ("\nKANDIDATEN (de vraag omschrijft een bepaling zonder haar nummer; de code zocht in de genoemde "
                   "regeling op opschrift en tekst, best passend eerst; zoektreffers, geen herkenning). Kies de bepaling "
                   "die de vraag bedoelt en lees haar, in plaats van breed te zoeken; past geen ervan, zeg dat:")
+
+BELEID_KOP = ("\nBELEID BIJ HET ANKER (gepubliceerde beleidsregels en circulaires die naar een bepaling uit het anker "
+              "verwijzen, door de code uit de kennisgraaf gehaald; noemen is niet per se uitwerken). Gaat de vraag over "
+              "beleid of de uitvoering, lees ze dan met de leestool en de argumenten erachter, in plaats van ze te zoeken of "
+              "te schrijven dat ze apart op te zoeken zijn:")
 
 #: De toestand in woorden, voor het model.
 TOESTAND_ZIN = {
@@ -178,6 +193,38 @@ def bepalingen(vraag: str, graph: Any, *, buiten: list[Any] | None = None, live_
         uit.append(Anker(bron or v.bron_iri or f"urn:bwb:{v.bwb_id}", label,
                          "regeling" if v.soort == wv.REGELING else "bepaling", zin, argumenten))
     return uit
+
+
+# --- het gepubliceerde beleid bij een bepaling -------------------------------------------------------------------------
+
+def beleid(ankers: list[Anker], graph: Any) -> list[Anker]:
+    """De bepalingen van gepubliceerd beleid (beleidsregels, circulaires) die naar een geankerde bepaling verwijzen, elk
+    met de leesaanroep (`omgeving.lezen_van`): de volgende stap is één aanroep, niet zoeken (hermeting spoor X, BK-05:
+    Lex las art. 25 Iw en schreef dat de Leidraad "apart kan worden opgezocht"). Alleen bij een bepaling in de graaf; per
+    anker hoogstens `MAX_BELEID`, één per bepaling van het beleid."""
+    from .tools.omgeving import lezen_van
+
+    uit: list[Anker] = []
+    for a in ankers:
+        args = a.argumenten or {}
+        if a.soort != "bepaling" or a.toestand != TOESTAND_ZIN[wv.IN_GRAAF] or not args.get("artikel"):
+            continue
+        rijen = parse_select(graph.sparql(queries.verwezen_door_per_rang(
+            args["bwb_id"], args["artikel"], args.get("lid"), beleid=True, limit=50)))
+        gezien: set[str] = set()
+        for r in rijen:
+            bwb = queries._BWB_UIT_IRI.match(r.get("bron", ""))
+            lezen = lezen_van(bwb.group(1) if bwb else "", r.get("bepalingNummer", ""), r.get("bepalingSoort", ""))
+            if lezen is None or (sleutel := f"{lezen['tool']}:{lezen['args']}") in gezien:
+                continue
+            gezien.add(sleutel)
+            soort = "artikel " if lezen["tool"] == "get_artikel" else ""
+            naam = r.get("citeertitel") or lezen["args"]["bwb_id"]
+            uit.append(Anker(r["bron"], f"{naam}, {soort}{r['bepalingNummer']} (verwijst naar {a.label})", "beleidsregel",
+                             f"gepubliceerd beleid; lees met {lezen['tool']}", dict(lezen["args"])))
+            if len(gezien) >= MAX_BELEID:
+                break
+    return uit[:MAX_BELEID_TOTAAL]
 
 
 # --- kandidaten bij een omschreven bepaling ----------------------------------------------------------------------------
@@ -355,23 +402,30 @@ def herken(vraag: str, graph: Any, *, bronstand: dict[str, Any] | None = None, w
             delen += stap()
         except Exception:  # noqa: BLE001 – het anker is een hulp, geen voorwaarde
             logger.warning("anker niet herkend", extra={"categorie": "technisch", "deel": naam}, exc_info=True)
+    try:
+        delen += beleid([a for a in delen if a.soort == "bepaling"], graph)
+    except Exception:  # noqa: BLE001 – het anker is een hulp, geen voorwaarde
+        logger.warning("anker niet herkend", extra={"categorie": "technisch", "deel": "beleid"}, exc_info=True)
     regelingen_met_bepaling = {a.id.split(":artikel:")[0] for a in delen if a.soort == "bepaling"}
     uit: dict[str, Anker] = {}
     for a in delen:
         if a.soort == "regeling" and a.id in regelingen_met_bepaling:
             continue
         uit.setdefault(a.id, a)
-    ankers = [a for a in uit.values() if a.soort != "kandidaat"][:MAX_ANKERS]
-    return ankers + [a for a in uit.values() if a.soort == "kandidaat"][:MAX_KANDIDATEN]
+    ankers = [a for a in uit.values() if a.soort not in ("kandidaat", "beleidsregel")][:MAX_ANKERS]
+    return (ankers + [a for a in uit.values() if a.soort == "kandidaat"][:MAX_KANDIDATEN]
+            + [a for a in uit.values() if a.soort == "beleidsregel"][:MAX_BELEID_TOTAAL])
 
 
 def blok(ankers: list[dict[str, Any]] | None) -> str:
     """Het blok in de beurtcontext; leeg zonder anker (dan is het verzoek byte-gelijk)."""
     if not ankers:
         return ""
-    gewoon = [Anker(**a).regel() for a in ankers if a["soort"] != "kandidaat"]
+    gewoon = [Anker(**a).regel() for a in ankers if a["soort"] not in ("kandidaat", "beleidsregel")]
     kandidaat = [Anker(**a).regel() for a in ankers if a["soort"] == "kandidaat"]
-    return (KOP + "\n" + "\n".join(gewoon)) + ((KANDIDATEN_KOP + "\n" + "\n".join(kandidaat)) if kandidaat else "")
+    beleid_ = [Anker(**a).regel() for a in ankers if a["soort"] == "beleidsregel"]
+    return ((KOP + "\n" + "\n".join(gewoon)) + ((KANDIDATEN_KOP + "\n" + "\n".join(kandidaat)) if kandidaat else "")
+            + ((BELEID_KOP + "\n" + "\n".join(beleid_)) if beleid_ else ""))
 
 
 def als_state(ankers: list[Anker]) -> list[dict[str, Any]]:

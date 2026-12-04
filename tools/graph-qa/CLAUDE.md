@@ -202,7 +202,13 @@ compileren, SSE-events leveren, en per beurt de beurtvelden resetten.
   (`straat`/`aan`/`uit`, voor één beurt); uit of zonder anker is het verzoek byte-gelijk. Logregel `anker` (aantal en
   soorten, geen inhoud). Een anker met een BWB-id draagt de argumenten van de tools (`Anker.argumenten`: `bwb_id`,
   `artikel`, `lid`), want de tools vragen geen IRI: met alleen de IRI zocht Lex het BWB-id nog op met `list_regelingen`
-  (eindmeting spoor X: BK-07, BK-10, BK-19). `tests/centrale_agent/test_ankerstap.py`.
+  (eindmeting spoor X: BK-07, BK-10, BK-19). **Bij een geankerde bepaling staat het beleid erbij** (hermeting spoor X,
+  BK-05: "de Leidraad kan apart worden opgezocht"): `anker.beleid` zet de gepubliceerde beleidsregels die naar de bepaling
+  verwijzen in een eigen groep (BELEID BIJ HET ANKER) met de leestool en haar argumenten (`omgeving.lezen_van`), en
+  `omgeving` zet de soort `beleidsregels` bovenaan, elke rij met `lezen`. Schrijft het antwoord dat een bron apart, later
+  of zelf op te zoeken is terwijl de beurt haar leesaanroep al had en haar niet las, dan is dat een bewering `uitgesteld:`
+  voor de correctieronde (`agent/uitstel.py`, in `verify_node`; niet na een rapport of bij een overzicht); één regel, geen
+  promptregel. `tests/centrale_agent/test_ankerstap.py`, `tests/grounding/test_uitstel.py`.
 - **Eén subagent (ADR-016 §A3, `agent/subagent.py`).** De overdracht `subagent` (een profiel uit `profielen.KIESBAAR` en
   de opdracht in vaste velden, `SubagentOpdracht`, strict) start een kindgesprek en wacht erop, in dezelfde beurt:
   - een delegatie van soort `subagent` bij de api (`/v1/delegaties`, ook in een los gesprek; 409 = er loopt al werk van
