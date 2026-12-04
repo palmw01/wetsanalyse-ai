@@ -894,7 +894,9 @@ antwoord is "uit". Rekenkern in `lib/documenten.ts` (parsers, de toets vooraf, d
     datum en geldigheid, en het origineel (`lijstKennisbank`, BFF `app/api/kennisbank`);
   - **Beheer › Kennisbank** (`?instellingen=kennisbankbeheer`, `KennisbankBeheerPanel`): een stuk toevoegen met versie, datum
     en soort (`kennisFout` toetst vooraf), *Nieuwe versie…* (met `vervangt`: de vorige wordt ingetrokken zodra de nieuwe
-    verwerkt is; de tab volgt de verwerking), *Wijzigen…* en *Intrekken…* met een reden. Een ingetrokken versie staat er met
+    verwerkt is; de tab volgt de verwerking), *Wijzigen…* en *Intrekken…* met een reden. Bovenaan staat ingeklapt *Eisen aan een stuk in de
+    kennisbank, en de afspraken* (`KennisEisen`, tekst in `lib/kennisvoorstel.ts`, gelijk aan de skill contenttoets; plan
+    contenttoets-bronnen, T0). Een ingetrokken versie staat er met
     wanneer, door wie, waarom en haar opvolger. BFF `app/api/admin/kennisbank/**`, `admin: true` met `X-User-Id` (2FA);
   - **De bron**: een pagina uit de kennisbank (`Bron.kennisbank`, door `parseBronnen` vastgehouden) staat in de groep
     *Beleid en handleidingen* (`KENNISBANK`), onder de bronnen naast de wet en boven *Eigen documenten*, ook met "(geen
