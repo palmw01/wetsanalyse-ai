@@ -42,6 +42,12 @@ score is een hulpmiddel, geen poort. Zolang geen jurist een verwachting vaststel
   uitkomsten stonden eerder als pin in `tests/evals/test_bronselectie_eval.py`; daar toetst de suite nu alleen het pad en de vorm
   (plan §4.5, §20.4).
 
+- **Bronketen: twintig ketens van bronnen over de lagen (X0b)** — [`bronketen/`](bronketen/README.md): per schakel de
+  verwachte bron en de soort verbinding, verwachting `concept`. Zonder model: `cd tools/graph-qa && uv run python -m
+  eval.bronketen --naar <naam>`; de eerste meting is [`bronketen-2026-12-04-zonder-model`](../architectuur/metingen/bronketen-2026-12-04-zonder-model/README.md).
+  Een eigen meetas, want `keten` (§8) is de keten van stappen. De inventaris van alle evalsets, met welke lagen en
+  verbindingen ze meten (X0a): [`inventaris-evalsets.md`](inventaris-evalsets.md).
+
 ## Wat er nog niet staat
 
 - de twintig casussen (er staan er nu zes);

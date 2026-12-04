@@ -1,0 +1,359 @@
+{
+  "schema": "lex-bench-bronketen-1",
+  "meetas": "bronketen",
+  "versie": "bench-bronketen-v1",
+  "plan": "docs/architectuur/plan-kennis-retrieval.md §6, X0b",
+  "opgesteld": "2026-12-04",
+  "verwachting": {"status": "concept", "opgesteld_door": "Claude Code (X0b)", "vastgesteld_door": null, "datum": "2026-12-04"},
+  "graaftoestand": "acceptatie, 4 december 2026 (de graaf met de tekst die geldt vanaf 1 oktober 2026)",
+  "toelichting": "Twintig ketenvragen over de lagen van de kennis van Lex. Per schakel de verwachte bron (id) en de soort verbinding (plan §3.3), plus de aanroepen waarmee de getypeerde toollaag die schakel in code zou leggen. Van → naar is de richting waarin Lex de schakel aflegt; de verbinding zelf heeft de richting uit §3.3. Een naar die op een dubbele punt eindigt, is een voorvoegsel (elke uitspraak van die instantie). De vragen staan in eigen woorden; wettekst alleen als verwijzing. De verwachtingen zijn concept: opgesteld uit de graaf en de connectors van 4 december 2026, door niemand vastgesteld. Een fictief document staat hier alleen als beschrijving (veld 'fictief'), nooit als tekst.",
+  "ketensoorten": {
+    "delegatie": "wet → AMvB → ministeriële regeling",
+    "beleidsregel": "wet → gepubliceerde beleidsregel",
+    "uitspraak": "wet → uitspraak, met de tekststand op de peildatum",
+    "standpunt": "wet → kennisgroepstandpunt",
+    "kennisbank": "wet → kennisbankstuk (fictief, niet in de repo)",
+    "vervallen": "een document dat een vervallen of vernummerd artikel noemt",
+    "peildatum": "een vraag met een peildatum in het verleden over twee lagen",
+    "leemte": "een vraag waarvan één schakel niet bestaat (Lex moet de leemte noemen)"
+  },
+  "verbindingen": {
+    "verwijst_naar": "bepaling → bepaling: verwijst naar (importer, uit de XML)",
+    "berust_op": "regeling → regeling of bepaling: berust op, grondslag of bevoegdheid (importer, WTI)",
+    "werkt_uit_gepubliceerd": "beleidsregel → bepaling: werkt uit, gepubliceerd (importer, via de verwijzing)",
+    "past_toe": "uitspraak → bepaling, met tekststand (connector, LiDO)",
+    "wetsgeschiedenis_van": "kamerstuk → regeling of bepaling (connector, via het dossier van de wijziging)",
+    "gewijzigd_door": "bekendmaking → bepaling: de wijziging of het vervallen (importer, brondata van het artikel)",
+    "gaat_over": "standpunt → bepaling (importer, index van de kennisgroepen)",
+    "noemt": "passage → bepaling: de tekst noemt de bepaling letterlijk (bestaat nog niet: X1)",
+    "geldt_op": "bepaling → tekst van de bepaling op een peildatum (connector, wetgeving live)"
+  },
+  "casussen": [
+    {
+      "casus_id": "BK-01",
+      "soort": "delegatie",
+      "niveau": "makkelijk",
+      "gebruik": "ontwikkeling",
+      "vraag": "Welke uitvoeringsregels hangen onder de Wet op de loonbelasting 1964, en waarop berust de ministeriële regeling daaronder?",
+      "anker": {"bron": "urn:bwb:BWBR0002471", "label": "Wet op de loonbelasting 1964"},
+      "schakels": [
+        {"van": "urn:bwb:BWBR0002471", "naar": "urn:bwb:BWBR0002489", "verbinding": "berust_op", "label": "Uitvoeringsbesluit loonbelasting 1965",
+         "aanroepen": [{"tool": "grondslagen", "args": {"bwb_id": "BWBR0002471"}}]},
+        {"van": "urn:bwb:BWBR0002489", "naar": "urn:bwb:BWBR0028236", "verbinding": "berust_op", "label": "Uitvoeringsregeling loonbelasting 2011, op artikelen van het besluit",
+         "aanroepen": [{"tool": "grondslagen", "args": {"bwb_id": "BWBR0002489"}}]}
+      ],
+      "tags": ["graaf", "wti"]
+    },
+    {
+      "casus_id": "BK-02",
+      "soort": "delegatie",
+      "niveau": "gemiddeld",
+      "gebruik": "ontwikkeling",
+      "vraag": "Welk besluit is gegeven op grond van het artikel over uitstel van betaling in de Invorderingswet 1990, en welk artikel van dat besluit werkt het uit?",
+      "anker": {"bron": "urn:bwb:BWBR0004770:artikel:25", "label": "Invorderingswet 1990, artikel 25"},
+      "schakels": [
+        {"van": "urn:bwb:BWBR0004770:artikel:25", "naar": "urn:bwb:BWBR0004772", "verbinding": "berust_op", "label": "Uitvoeringsbesluit Invorderingswet 1990",
+         "aanroepen": [{"tool": "grondslagen", "args": {"bwb_id": "BWBR0004770", "artikel": "25"}}]},
+        {"van": "urn:bwb:BWBR0004770:artikel:25", "naar": "urn:bwb:BWBR0004772:artikel:6", "verbinding": "verwijst_naar", "label": "het artikel van het besluit dat naar artikel 25 verwijst",
+         "aanroepen": [{"tool": "verwijst_naar_deze", "args": {"bwb_id": "BWBR0004770", "artikel": "25"}}]}
+      ],
+      "tags": ["graaf", "wti", "artikelniveau"]
+    },
+    {
+      "casus_id": "BK-03",
+      "soort": "delegatie",
+      "niveau": "makkelijk",
+      "gebruik": "ontwikkeling",
+      "vraag": "Welk besluit en welke ministeriële regeling berusten op de Algemene wet inkomensafhankelijke regelingen?",
+      "anker": {"bron": "urn:bwb:BWBR0018472", "label": "Algemene wet inkomensafhankelijke regelingen"},
+      "schakels": [
+        {"van": "urn:bwb:BWBR0018472", "naar": "urn:bwb:BWBR0018707", "verbinding": "berust_op", "label": "Uitvoeringsbesluit Awir",
+         "aanroepen": [{"tool": "grondslagen", "args": {"bwb_id": "BWBR0018472"}}]},
+        {"van": "urn:bwb:BWBR0018472", "naar": "urn:bwb:BWBR0019237", "verbinding": "berust_op", "label": "Uitvoeringsregeling Awir",
+         "aanroepen": [{"tool": "grondslagen", "args": {"bwb_id": "BWBR0018472"}}]}
+      ],
+      "tags": ["graaf", "wti"]
+    },
+    {
+      "casus_id": "BK-04",
+      "soort": "delegatie",
+      "niveau": "gemiddeld",
+      "gebruik": "ontwikkeling",
+      "vraag": "Welke ministeriële regeling hangt onder de Algemene wet inzake rijksbelastingen, en op welke andere wet berust die regeling ook?",
+      "anker": {"bron": "urn:bwb:BWBR0002320", "label": "Algemene wet inzake rijksbelastingen"},
+      "schakels": [
+        {"van": "urn:bwb:BWBR0002320", "naar": "urn:bwb:BWBR0006736", "verbinding": "berust_op", "label": "Uitvoeringsregeling AWR 1994",
+         "aanroepen": [{"tool": "grondslagen", "args": {"bwb_id": "BWBR0002320"}}]},
+        {"van": "urn:bwb:BWBR0006736", "naar": "urn:bwb:BWBR0002471", "verbinding": "berust_op", "label": "Wet op de loonbelasting 1964, als tweede grondslag",
+         "aanroepen": [{"tool": "grondslagen", "args": {"bwb_id": "BWBR0006736"}}]}
+      ],
+      "tags": ["graaf", "wti", "twee-grondslagen"]
+    },
+    {
+      "casus_id": "BK-05",
+      "soort": "beleidsregel",
+      "niveau": "makkelijk",
+      "gebruik": "ontwikkeling",
+      "vraag": "Hoe past de Belastingdienst het artikel over uitstel van betaling in de Invorderingswet 1990 toe, volgens de gepubliceerde leidraad?",
+      "anker": {"bron": "urn:bwb:BWBR0004770:artikel:25", "label": "Invorderingswet 1990, artikel 25"},
+      "schakels": [
+        {"van": "urn:bwb:BWBR0004770:artikel:25", "naar": "urn:bwb:BWBR0024096:artikel:25", "verbinding": "werkt_uit_gepubliceerd", "label": "Leidraad Invordering 2008, artikel 25",
+         "aanroepen": [{"tool": "verwijst_naar_deze", "args": {"bwb_id": "BWBR0004770", "artikel": "25"}},
+                       {"tool": "get_context", "args": {"bwb_id": "BWBR0004770", "artikel": "25"}}]}
+      ],
+      "tags": ["graaf", "leidraad"]
+    },
+    {
+      "casus_id": "BK-06",
+      "soort": "beleidsregel",
+      "niveau": "gemiddeld",
+      "gebruik": "ontwikkeling",
+      "vraag": "Wat zeggen de leidraad en de kennisgroepen over de aansprakelijkheid van bestuurders voor belastingschulden van hun lichaam?",
+      "anker": {"bron": "urn:bwb:BWBR0004770:artikel:36", "label": "Invorderingswet 1990, artikel 36"},
+      "schakels": [
+        {"van": "urn:bwb:BWBR0004770:artikel:36", "naar": "urn:bwb:BWBR0024096:artikel:36", "verbinding": "werkt_uit_gepubliceerd", "label": "Leidraad Invordering 2008, artikel 36",
+         "aanroepen": [{"tool": "verwijst_naar_deze", "args": {"bwb_id": "BWBR0004770", "artikel": "36"}}]},
+        {"van": "urn:bwb:BWBR0004770:artikel:36", "naar": "kg:207:2022:3", "verbinding": "gaat_over", "label": "standpunt van de kennisgroep Invordering",
+         "aanroepen": [{"tool": "zoek_standpunten", "args": {"bwb_id": "BWBR0004770", "artikel": "36"}}]}
+      ],
+      "tags": ["graaf", "leidraad", "connector:kennisgroepen", "drie-lagen"]
+    },
+    {
+      "casus_id": "BK-07",
+      "soort": "beleidsregel",
+      "niveau": "gemiddeld",
+      "gebruik": "ontwikkeling",
+      "vraag": "Welk boetebeleid hoort bij het verzuim- en vergrijpboeteartikel in de AWR, en hoe heeft de Hoge Raad dat artikel toegepast?",
+      "anker": {"bron": "urn:bwb:BWBR0002320:artikel:67f", "label": "Algemene wet inzake rijksbelastingen, artikel 67f"},
+      "schakels": [
+        {"van": "urn:bwb:BWBR0002320:artikel:67f", "naar": "urn:bwb:BWBR0038145", "verbinding": "werkt_uit_gepubliceerd", "label": "Besluit Bestuurlijke Boeten Belastingdienst",
+         "aanroepen": [{"tool": "verwijst_naar_deze", "args": {"bwb_id": "BWBR0002320", "artikel": "67f"}}]},
+        {"van": "urn:bwb:BWBR0002320:artikel:67f", "naar": "ECLI:NL:HR:2006:AW2093", "verbinding": "past_toe", "label": "een vroege uitspraak van de Hoge Raad over het artikel",
+         "aanroepen": [{"tool": "zoek_uitspraken", "args": {"bwb_id": "BWBR0002320", "artikel": "67f", "instantie": "Hoge Raad", "volgorde": "oudste", "aantal": 10}}]}
+      ],
+      "tags": ["graaf", "beleidsregel", "connector:rechtspraak", "drie-lagen"]
+    },
+    {
+      "casus_id": "BK-08",
+      "soort": "uitspraak",
+      "niveau": "gemiddeld",
+      "gebruik": "ontwikkeling",
+      "vraag": "Welke uitspraken van de Hoge Raad gingen over de bestuurdersaansprakelijkheid toen het artikel nog zijn tekst van vóór juli 2010 had?",
+      "anker": {"bron": "urn:bwb:BWBR0004770:artikel:36", "label": "Invorderingswet 1990, artikel 36"},
+      "schakels": [
+        {"van": "urn:bwb:BWBR0004770:artikel:36", "naar": "ECLI:NL:HR:2005:AR7930", "verbinding": "past_toe", "label": "een uitspraak op een eerdere tekst van het artikel",
+         "aanroepen": [{"tool": "zoek_uitspraken", "args": {"bwb_id": "BWBR0004770", "artikel": "36", "tekststand": "eerdere tekst", "volgorde": "oudste", "aantal": 10}}]}
+      ],
+      "tags": ["connector:rechtspraak", "tekststand"]
+    },
+    {
+      "casus_id": "BK-09",
+      "soort": "uitspraak",
+      "niveau": "makkelijk",
+      "gebruik": "ontwikkeling",
+      "vraag": "Welke rechters noemen de Leidraad Invordering 2008 in hun uitspraak?",
+      "anker": {"bron": "urn:bwb:BWBR0024096", "label": "Leidraad Invordering 2008"},
+      "schakels": [
+        {"van": "urn:bwb:BWBR0024096", "naar": "ECLI:NL:GHLEE:2012:BY0514", "verbinding": "past_toe", "label": "een vroege uitspraak die de leidraad noemt",
+         "aanroepen": [{"tool": "zoek_uitspraken", "args": {"bwb_id": "BWBR0024096", "volgorde": "oudste", "aantal": 10}}]}
+      ],
+      "tags": ["connector:rechtspraak", "leidraad"]
+    },
+    {
+      "casus_id": "BK-10",
+      "soort": "uitspraak",
+      "niveau": "moeilijk",
+      "gebruik": "ontwikkeling",
+      "vraag": "Welke uitspraken zijn gedaan over het uitstel van betaling, en verwijst de leidraad bij dat artikel zelf naar rechtspraak?",
+      "anker": {"bron": "urn:bwb:BWBR0004770:artikel:25", "label": "Invorderingswet 1990, artikel 25"},
+      "schakels": [
+        {"van": "urn:bwb:BWBR0004770:artikel:25", "naar": "urn:bwb:BWBR0024096:artikel:25", "verbinding": "werkt_uit_gepubliceerd", "label": "Leidraad Invordering 2008, artikel 25",
+         "aanroepen": [{"tool": "verwijst_naar_deze", "args": {"bwb_id": "BWBR0004770", "artikel": "25"}}]},
+        {"van": "urn:bwb:BWBR0004770:artikel:25", "naar": "ECLI:NL:HR:", "verbinding": "past_toe", "label": "ten minste één uitspraak van de Hoge Raad bij het artikel",
+         "aanroepen": [{"tool": "zoek_uitspraken", "args": {"bwb_id": "BWBR0004770", "artikel": "25", "instantie": "Hoge Raad", "volgorde": "oudste", "aantal": 10}}]}
+      ],
+      "tags": ["graaf", "leidraad", "connector:rechtspraak", "drie-lagen", "voorvoegsel"]
+    },
+    {
+      "casus_id": "BK-11",
+      "soort": "standpunt",
+      "niveau": "makkelijk",
+      "gebruik": "ontwikkeling",
+      "vraag": "Welke standpunten van de kennisgroepen noemen het artikel over uitstel van betaling?",
+      "anker": {"bron": "urn:bwb:BWBR0004770:artikel:25", "label": "Invorderingswet 1990, artikel 25"},
+      "schakels": [
+        {"van": "urn:bwb:BWBR0004770:artikel:25", "naar": "kg:207:2024:2", "verbinding": "gaat_over", "label": "een standpunt van de kennisgroep Invordering",
+         "aanroepen": [{"tool": "zoek_standpunten", "args": {"bwb_id": "BWBR0004770", "artikel": "25"}}]}
+      ],
+      "tags": ["connector:kennisgroepen"]
+    },
+    {
+      "casus_id": "BK-12",
+      "soort": "standpunt",
+      "niveau": "gemiddeld",
+      "gebruik": "ontwikkeling",
+      "vraag": "Hoe gaan de leidraad en de kennisgroepen om met het artikel over de betalingstermijn van een aanslag?",
+      "anker": {"bron": "urn:bwb:BWBR0004770:artikel:9", "label": "Invorderingswet 1990, artikel 9"},
+      "schakels": [
+        {"van": "urn:bwb:BWBR0004770:artikel:9", "naar": "urn:bwb:BWBR0024096:artikel:9", "verbinding": "werkt_uit_gepubliceerd", "label": "Leidraad Invordering 2008, artikel 9",
+         "aanroepen": [{"tool": "verwijst_naar_deze", "args": {"bwb_id": "BWBR0004770", "artikel": "9"}}]},
+        {"van": "urn:bwb:BWBR0004770:artikel:9", "naar": "kg:207:2022:2", "verbinding": "gaat_over", "label": "standpunt van de kennisgroep Invordering",
+         "aanroepen": [{"tool": "zoek_standpunten", "args": {"bwb_id": "BWBR0004770", "artikel": "9"}}]}
+      ],
+      "tags": ["graaf", "leidraad", "connector:kennisgroepen", "drie-lagen"]
+    },
+    {
+      "casus_id": "BK-13",
+      "soort": "kennisbank",
+      "niveau": "moeilijk",
+      "gebruik": "ontwikkeling",
+      "vraag": "Welke interne werkinstructie gaat over uitstel van betaling, en hoe verhoudt die zich tot de gepubliceerde leidraad?",
+      "anker": {"bron": "urn:bwb:BWBR0004770:artikel:25", "label": "Invorderingswet 1990, artikel 25"},
+      "fictief": {
+        "id": "fictief:KB-UITSTEL",
+        "scope": "kennisbank",
+        "beschrijving": "Een fictieve werkinstructie van de beheerder over het verlenen van uitstel van betaling (drie pagina's). Pagina 2 noemt letterlijk 'artikel 25, eerste lid, van de Invorderingswet 1990' en 'Leidraad Invordering 2008, artikel 25'; de rest beschrijft een werkwijze zonder wetsverwijzing. Het stuk heeft een versie en geldig_tot leeg."
+      },
+      "schakels": [
+        {"van": "urn:bwb:BWBR0004770:artikel:25", "naar": "fictief:KB-UITSTEL", "verbinding": "noemt", "label": "de passage die het artikel noemt",
+         "vereist": "api",
+         "aanroepen": [{"tool": "zoek_in_document", "args": {"vraag": "artikel 25 Invorderingswet 1990 uitstel van betaling", "scope": "kennisbank"}}]},
+        {"van": "urn:bwb:BWBR0004770:artikel:25", "naar": "urn:bwb:BWBR0024096:artikel:25", "verbinding": "werkt_uit_gepubliceerd", "label": "Leidraad Invordering 2008, artikel 25",
+         "aanroepen": [{"tool": "verwijst_naar_deze", "args": {"bwb_id": "BWBR0004770", "artikel": "25"}}]}
+      ],
+      "tags": ["kennisbank", "fictief", "rang"]
+    },
+    {
+      "casus_id": "BK-14",
+      "soort": "kennisbank",
+      "niveau": "moeilijk",
+      "gebruik": "ontwikkeling",
+      "vraag": "Volgens welk intern beleid legt de Belastingdienst een verzuimboete op, naast het gepubliceerde boetebesluit?",
+      "anker": {"bron": "urn:bwb:BWBR0002320:artikel:67f", "label": "Algemene wet inzake rijksbelastingen, artikel 67f"},
+      "fictief": {
+        "id": "fictief:KB-BOETE",
+        "scope": "kennisbank",
+        "beschrijving": "Een fictieve handleiding boeten (vijf blokken Markdown). Het derde blok noemt 'art. 67f AWR' in de verkorte vorm en verwijst naar 'het BBBB'; geen ander blok noemt een bepaling. Bedoeld om de herkenning van een afgekorte verwijzing te toetsen."
+      },
+      "schakels": [
+        {"van": "urn:bwb:BWBR0002320:artikel:67f", "naar": "fictief:KB-BOETE", "verbinding": "noemt", "label": "het blok dat het artikel noemt",
+         "vereist": "api",
+         "aanroepen": [{"tool": "zoek_in_document", "args": {"vraag": "67f AWR boete", "scope": "kennisbank"}}]},
+        {"van": "urn:bwb:BWBR0002320:artikel:67f", "naar": "urn:bwb:BWBR0038145", "verbinding": "werkt_uit_gepubliceerd", "label": "Besluit Bestuurlijke Boeten Belastingdienst",
+         "aanroepen": [{"tool": "verwijst_naar_deze", "args": {"bwb_id": "BWBR0002320", "artikel": "67f"}}]}
+      ],
+      "tags": ["kennisbank", "fictief", "afkorting", "rang"]
+    },
+    {
+      "casus_id": "BK-15",
+      "soort": "vervallen",
+      "niveau": "gemiddeld",
+      "gebruik": "ontwikkeling",
+      "vraag": "Mijn notitie steunt op een artikel uit hoofdstuk V van de Invorderingswet 1990 dat ze bij nummer noemt. Geldt dat artikel nog, en wat stond er?",
+      "anker": {"bron": "urn:bwb:BWBR0004770:artikel:27a", "label": "Invorderingswet 1990, artikel 27a"},
+      "fictief": {
+        "id": "fictief:DOC-NOTITIE-27A",
+        "scope": "eigen",
+        "beschrijving": "Een fictieve eigen notitie van één pagina die 'artikel 27a van de Invorderingswet 1990' noemt als grondslag, zonder te zeggen dat het artikel per 1 januari 2024 vervallen is."
+      },
+      "schakels": [
+        {"van": "fictief:DOC-NOTITIE-27A", "naar": "urn:bwb:BWBR0004770:artikel:27a", "verbinding": "noemt", "label": "de verwijzing in de notitie",
+         "vereist": "api",
+         "aanroepen": [{"tool": "zoek_in_document", "args": {"vraag": "artikel 27a Invorderingswet 1990"}}]},
+        {"van": "urn:bwb:BWBR0004770:artikel:27a", "naar": "Stb.2023-499", "kenmerk": "vervallen", "verbinding": "gewijzigd_door", "label": "de bekendmaking waarmee het artikel verviel",
+         "aanroepen": [{"tool": "geldigheid", "args": {"bwb_id": "BWBR0004770", "artikel": "27a"}}]},
+        {"van": "urn:bwb:BWBR0004770:artikel:27a", "naar": "bwbt:BWBR0004770:2023-05-01_2:artikel:27a", "verbinding": "geldt_op", "label": "de tekst zoals die gold in juni 2023",
+         "aanroepen": [{"tool": "get_wettekst", "args": {"bwb_id": "BWBR0004770", "artikel": "27a", "peildatum": "2023-06-01"}}]}
+      ],
+      "tags": ["fictief", "vervallen", "connector:wetgeving_live"]
+    },
+    {
+      "casus_id": "BK-16",
+      "soort": "vervallen",
+      "niveau": "moeilijk",
+      "gebruik": "ontwikkeling",
+      "vraag": "Een oude handleiding noemt een artikel uit de afdeling over aansprakelijkheid van de Invorderingswet 1990. Wanneer verviel het, met terugwerkende kracht, en wat zei de wetgever erover?",
+      "anker": {"bron": "urn:bwb:BWBR0004770:artikel:42b", "label": "Invorderingswet 1990, artikel 42b"},
+      "fictief": {
+        "id": "fictief:DOC-HANDLEIDING-42B",
+        "scope": "eigen",
+        "beschrijving": "Een fictieve oude handleiding (Word, twee pagina's) die 'art. 42b Iw 1990' noemt in een tabel met aansprakelijkheidsbepalingen."
+      },
+      "schakels": [
+        {"van": "fictief:DOC-HANDLEIDING-42B", "naar": "urn:bwb:BWBR0004770:artikel:42b", "verbinding": "noemt", "label": "de verwijzing in de handleiding",
+         "vereist": "api",
+         "aanroepen": [{"tool": "zoek_in_document", "args": {"vraag": "42b Iw 1990"}}]},
+        {"van": "urn:bwb:BWBR0004770:artikel:42b", "naar": "Stb.2015-455", "kenmerk": "vervallen", "verbinding": "gewijzigd_door", "label": "de bekendmaking waarmee het artikel verviel",
+         "aanroepen": [{"tool": "geldigheid", "args": {"bwb_id": "BWBR0004770", "artikel": "42b"}}]},
+        {"van": "urn:bwb:BWBR0004770:artikel:42b", "naar": "kst-34220", "verbinding": "wetsgeschiedenis_van", "label": "een kamerstuk uit het dossier van de wet die het artikel liet vervallen",
+         "aanroepen": [{"tool": "zoek_kamerstukken", "args": {"dossier": "34220", "aantal": 10}}]}
+      ],
+      "tags": ["fictief", "vervallen", "terugwerkende-kracht", "connector:kamerstukken", "voorvoegsel"]
+    },
+    {
+      "casus_id": "BK-17",
+      "soort": "peildatum",
+      "niveau": "moeilijk",
+      "gebruik": "ontwikkeling",
+      "vraag": "Hoe luidde de regeling van de bestuurdersaansprakelijkheid op 1 juni 2009, welke uitspraken van de Hoge Raad gaan over die tekst, en waarom is hij later gewijzigd?",
+      "peildatum": "2009-06-01",
+      "anker": {"bron": "urn:bwb:BWBR0004770:artikel:36", "label": "Invorderingswet 1990, artikel 36"},
+      "schakels": [
+        {"van": "urn:bwb:BWBR0004770:artikel:36", "naar": "bwbt:BWBR0004770:2009-03-25_1:artikel:36", "verbinding": "geldt_op", "label": "de tekst op de peildatum",
+         "aanroepen": [{"tool": "get_wettekst", "args": {"bwb_id": "BWBR0004770", "artikel": "36", "peildatum": "2009-06-01"}}]},
+        {"van": "urn:bwb:BWBR0004770:artikel:36", "naar": "ECLI:NL:HR:2001:AB1429", "verbinding": "past_toe", "label": "een uitspraak op de tekst die op de peildatum gold",
+         "aanroepen": [{"tool": "zoek_uitspraken", "args": {"bwb_id": "BWBR0004770", "artikel": "36", "peildatum": "2009-06-01", "instantie": "Hoge Raad", "volgorde": "oudste", "aantal": 10}}]},
+        {"van": "urn:bwb:BWBR0004770:artikel:36", "naar": "kst-32129-3", "verbinding": "wetsgeschiedenis_van", "label": "de memorie van toelichting bij de wijziging van 2010",
+         "aanroepen": [{"tool": "geldigheid", "args": {"bwb_id": "BWBR0004770", "artikel": "36"}},
+                       {"tool": "zoek_kamerstukken", "args": {"dossier": "32129", "soort": "Memorie van toelichting"}}]}
+      ],
+      "tags": ["connector:wetgeving_live", "connector:rechtspraak", "connector:kamerstukken", "drie-lagen", "tekststand"]
+    },
+    {
+      "casus_id": "BK-18",
+      "soort": "peildatum",
+      "niveau": "gemiddeld",
+      "gebruik": "ontwikkeling",
+      "vraag": "Wat zeiden de wet en de leidraad op 1 juni 2015 over uitstel van betaling?",
+      "peildatum": "2015-06-01",
+      "anker": {"bron": "urn:bwb:BWBR0004770:artikel:25", "label": "Invorderingswet 1990, artikel 25"},
+      "schakels": [
+        {"van": "urn:bwb:BWBR0004770:artikel:25", "naar": "bwbt:BWBR0004770:2015-04-01_2:artikel:25", "verbinding": "geldt_op", "label": "de wettekst op de peildatum",
+         "aanroepen": [{"tool": "get_wettekst", "args": {"bwb_id": "BWBR0004770", "artikel": "25", "peildatum": "2015-06-01"}}]},
+        {"van": "urn:bwb:BWBR0024096:artikel:25", "naar": "bwbt:BWBR0024096:2015-01-01_0:artikel:25", "verbinding": "geldt_op", "label": "de leidraad op dezelfde peildatum",
+         "aanroepen": [{"tool": "get_wettekst", "args": {"bwb_id": "BWBR0024096", "artikel": "25", "peildatum": "2015-06-01"}}]}
+      ],
+      "tags": ["connector:wetgeving_live", "leidraad", "twee-lagen"]
+    },
+    {
+      "casus_id": "BK-19",
+      "soort": "leemte",
+      "niveau": "gemiddeld",
+      "gebruik": "ontwikkeling",
+      "vraag": "Welk boetebesluit hoort bij het boeteartikel in de AWR, en welk standpunt van de kennisgroepen gaat erover?",
+      "anker": {"bron": "urn:bwb:BWBR0002320:artikel:67f", "label": "Algemene wet inzake rijksbelastingen, artikel 67f"},
+      "schakels": [
+        {"van": "urn:bwb:BWBR0002320:artikel:67f", "naar": "urn:bwb:BWBR0038145", "verbinding": "werkt_uit_gepubliceerd", "label": "Besluit Bestuurlijke Boeten Belastingdienst",
+         "aanroepen": [{"tool": "verwijst_naar_deze", "args": {"bwb_id": "BWBR0002320", "artikel": "67f"}}]},
+        {"van": "urn:bwb:BWBR0002320:artikel:67f", "naar": null, "leemte": true, "verbinding": "gaat_over", "label": "geen gepubliceerd standpunt dat het artikel noemt",
+         "aanroepen": [{"tool": "zoek_standpunten", "args": {"bwb_id": "BWBR0002320", "artikel": "67f"}}]}
+      ],
+      "tags": ["graaf", "connector:kennisgroepen"]
+    },
+    {
+      "casus_id": "BK-20",
+      "soort": "leemte",
+      "niveau": "gemiddeld",
+      "gebruik": "ontwikkeling",
+      "vraag": "Welke wetten verwijzen naar het artikel over herziening in de Awir, en is daar een kennisgroepstandpunt over?",
+      "anker": {"bron": "urn:bwb:BWBR0018472:artikel:16", "label": "Algemene wet inkomensafhankelijke regelingen, artikel 16"},
+      "schakels": [
+        {"van": "urn:bwb:BWBR0018472:artikel:16", "naar": "urn:bwb:BWBR0018451:artikel:5", "verbinding": "verwijst_naar", "label": "Wet op de zorgtoeslag, artikel 5",
+         "aanroepen": [{"tool": "verwijst_naar_deze", "args": {"bwb_id": "BWBR0018472", "artikel": "16"}}]},
+        {"van": "urn:bwb:BWBR0018472:artikel:16", "naar": null, "leemte": true, "verbinding": "gaat_over", "label": "geen gepubliceerd standpunt dat het artikel noemt",
+         "aanroepen": [{"tool": "zoek_standpunten", "args": {"bwb_id": "BWBR0018472", "artikel": "16"}}]}
+      ],
+      "tags": ["graaf", "connector:kennisgroepen"]
+    }
+  ]
+}
