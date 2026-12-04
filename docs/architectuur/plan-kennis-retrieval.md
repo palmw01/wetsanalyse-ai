@@ -541,6 +541,14 @@ connectors aan ≈ 25,7k en ≈ 30,8k; elke connector kost ≈ 3–4k. De top dr
 de contractregel en herhaalde parameterteksten één keer in het voorvoegsel (≈ 1,2–4,5k per ronde), en beknopt of
 uitgebreid bij de grootste resultaten. Een mens kiest welke doorgaan.
 
+*X5d gemeten (4 dec 2026):* de meetvlag `tools_laden` (#2094, herstel #2095) laadt de tools achter `meer_tools` met een
+verwijzing in plaats van met het brede profiel. Op de brede set (B01–B04, één run per vorm op acceptatie) kost een beurt
+gewogen ≈ 112k met de verwijzing tegen ≈ 143k met het profiel; zonder de koude schrijfbeurt van het brede voorvoegsel
+(≈ 49k, één keer per uur) is het profiel ≈ 97k. Laden kost ≈ 7k per beurt, dus het omslagpunt ligt bij zes à zeven beurten
+met `meer_tools` per uur. Geen duidelijke winst: **voorstel 1 (V1) gaat niet door**; de vlag blijft uit. De meting staat in
+`metingen/x5d-tools-laden-2026-12-04/` (#2096). De volgende kandidaat is voorstel 2, de contractregel en de herhaalde
+parameterteksten één keer in het voorvoegsel.
+
 **Vervalt als:** de review niets vindt dat rondes of tokens raakt. *Tokens:* de analyse ±0,5M per ronde, buiten Lex.
 
 ### X6. Citeren: de dragende passage
@@ -710,7 +718,7 @@ verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
 - de nulmeting met Lex op de ketenset (X0b met model), die over X2 en X8 beslist;
 - X1b en X1c, nu de herkenning de drempel haalt; daarmee wordt de schakel *noemt* meetbaar;
 - X4b (het ADR voor rang en geldigheid), met de lacunes uit de inventaris;
-- de keuze welke voorstellen van de toolreview doorgaan (X5c), te beginnen met de meting van `defer_loading` (X5d);
+- de keuze welke voorstellen van de toolreview doorgaan (X5c); X5d is gemeten en gaat niet door (zie X5);
 - X0c, de beoordelaar, met de menselijke labels.
 
 ## 7a. Kosten in tokens, samengevat
