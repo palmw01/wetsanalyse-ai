@@ -318,6 +318,20 @@ def test_een_treffer_met_een_deel_van_de_zoekwoorden_is_een_aanwijzing() -> None
     oud = zoek(None)
     assert "alle_termen" not in oud["resultaten"][0] and dt.DEELS not in oud["toelichting"]
 
+def test_een_treffer_noemt_de_kop_waaronder_hij_staat() -> None:
+    """De api zet de dichtstbijzijnde kop bij elke treffer (plan fase 5, 5g); de tool geeft hem als `onder_kop`, nooit als
+    passage. Zonder kop geen veld, zodat een PDF hetzelfde resultaat geeft als vóór 5g."""
+    port = FakeDocumenten(treffers=[
+        {"document_id": DOC, "pagina": 3, "start": 0, "eind": 7, "tekst": "binnen vier weken",
+         "kop": "  Termijn voor\nhet verzoek "},
+        {"document_id": DOC, "pagina": 4, "start": 0, "eind": 7, "tekst": "Het team", "kop": None},
+        {"document_id": DOC, "pagina": 5, "start": 0, "eind": 7, "tekst": "Het team", "kop": "x" * 500}])
+    rijen = json.loads(dt.dispatch_document(dt.ZOEKEN, {"vraag": "termijn uitstel"}, port))["resultaten"]
+    assert rijen[0]["onder_kop"] == "Termijn voor het verzoek" and rijen[0]["tekst"] == "binnen vier weken"
+    assert "onder_kop" not in rijen[1] and len(rijen[2]["onder_kop"]) == dt.MAX_ONDER_KOP
+    assert "onder_kop" in {t["name"]: t["description"] for t in dt.DOCUMENT_TOOLS}[dt.ZOEKEN]
+
+
 def test_een_document_dat_niet_klaar_is_of_een_storing_geeft_een_fout() -> None:
     bezig = FakeDocumenten(bijlagen=[{**BIJLAGE, "status": "verwerken"}])
     assert _lees(bezig)["reden"] == "document_niet_klaar"

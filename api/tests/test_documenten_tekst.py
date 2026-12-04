@@ -68,6 +68,94 @@ async def test_zoeken_geeft_de_vindplaats_van_het_blok(client):  # noqa: F811
     assert "IJsvogel-5823" in r[0]["tekst"]
 
 
+KOPPEN = """# Beleidsregel uitstel
+
+Inleiding zonder kop erboven.
+
+## Termijn voor het verzoek
+
+Binnen vier weken na de aanmaning.
+
+## Zekerheid
+
+Een bankgarantie volstaat.
+""".encode()
+
+
+def test_de_kop_van_een_blok_is_de_dichtstbijzijnde_kop_ervoor():
+    from app.documenten_store import koppen
+
+    assert koppen(["T", "a", "K 1", "b", "  ", "c"], ["kop", "alinea", "kop", "alinea", "kop", "alinea"]) == [
+        None, "T", "T", "K 1", "K 1", "K 1"]
+    assert koppen(["een", "twee"], None) == [None, None]
+
+
+async def test_een_treffer_noemt_zijn_kop_en_titel_en_kop_zoeken_mee(client):  # noqa: F811
+    """Plan fase 5, 5g: de kop en de titel staan bij het zoeken naast de tekst, maar nooit in de tekst van een treffer."""
+    doc = await klaar_tekst(client, KOPPEN, "uitstel.md", headers={"Content-Type": "text/markdown"})
+    r = (await client.get("/v1/documenten/zoek", params={"q": "aanmaning"}, headers=B)).json()["treffers"]
+    assert [(t["pagina"], t["kop"], t["tekst"]) for t in r] == [(4, "Termijn voor het verzoek",
+                                                                  "Binnen vier weken na de aanmaning.")]
+    # "termijn" en "uitstel" staan in de kop en de titel, niet in de passage: toch zijn het alle termen.
+    r = (await client.get("/v1/documenten/zoek", params={"q": "termijn uitstel aanmaning"}, headers=B)).json()["treffers"]
+    assert r[0]["pagina"] == 4 and r[0]["alle_termen"] is True and "termijn" not in r[0]["tekst"].lower()
+    # Een uitgesloten woord in de kop houdt de chunk buiten, zoals in de index van Postgres.
+    r = (await client.get("/v1/documenten/zoek", params={"q": "bankgarantie -zekerheid"}, headers=B)).json()["treffers"]
+    assert r == []
+    assert doc["id"]
+
+
+async def test_herindexeren_zet_de_kop_terug_en_de_versie_op(client):  # noqa: F811
+    from sqlalchemy import select, update
+
+    from app import db
+    from app import documenten_store as store
+
+    doc = await klaar_tekst(client, KOPPEN, "uitstel.md", headers={"Content-Type": "text/markdown"})
+    pdf = await klaar_tekst(client, "Een tekst zonder koppen.".encode(), "los.txt")
+    async with db.get_engine().begin() as conn:
+        assert (await conn.execute(select(db.documenten.c.index_versie).where(
+            db.documenten.c.id == doc["id"]))).scalar() == store.INDEX_VERSIE
+        await conn.execute(update(db.documenten).values(index_versie=0))
+        await conn.execute(update(db.document_chunks).values(kop=None))
+    assert await store.herindexeer(limiet=1) == 1
+    assert await store.herindexeer() == 1
+    assert await store.herindexeer() == 0
+    async with db.get_engine().connect() as conn:
+        c = db.document_chunks.c
+        rijen = (await conn.execute(select(c.document_id, c.pagina, c.kop).order_by(c.document_id, c.pagina))).all()
+        versies = set((await conn.execute(select(db.documenten.c.index_versie))).scalars())
+    assert [(p, k) for d, p, k in rijen if d == doc["id"]] == [
+        (1, None), (2, "Beleidsregel uitstel"), (3, "Beleidsregel uitstel"), (4, "Termijn voor het verzoek"),
+        (5, "Termijn voor het verzoek"), (6, "Zekerheid")]
+    assert [k for d, _, k in rijen if d == pdf["id"]] == [None] and versies == {store.INDEX_VERSIE}
+
+
+async def test_de_lus_indexeert_opnieuw_tot_er_niets_meer_is(monkeypatch):
+    import asyncio
+
+    from app import documenten_store as store
+
+    rondes = []
+
+    async def herindexeer():
+        rondes.append(1)
+        return 3 - len(rondes) if len(rondes) < 3 else 0
+
+    async def slaap(_):
+        raise asyncio.CancelledError
+
+    async def ruim_op():
+        return {}
+
+    monkeypatch.setattr(store, "ruim_op", ruim_op)
+    monkeypatch.setattr(store, "herindexeer", herindexeer)
+    monkeypatch.setattr(store.asyncio, "sleep", slaap)
+    with pytest.raises(asyncio.CancelledError):
+        await store.lus(0)
+    assert len(rondes) == 3
+
+
 async def test_een_blokdocument_heeft_geen_paginabeeld_en_het_bestand_houdt_zijn_type(client):  # noqa: F811
     doc = await klaar_tekst(client, MD, "memo.md", headers={"Content-Type": "text/markdown"})
     r = await client.get(f"/v1/documenten/{doc['id']}/paginas/1/beeld", headers=B)

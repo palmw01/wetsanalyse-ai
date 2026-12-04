@@ -120,3 +120,29 @@ async def test_fulltext_in_de_kennisbank_en_opschonen_op_postgres(documenten_cli
     noemt = await _bericht("g1", "assistant", {"tekst": f"Zie (doc:{nieuw['id']}:p1): \"Geheime zin.\""})
     await documenten_client.delete(f"/v1/admin/documenten/{nieuw['id']}", params={"reden": "vergissing"}, headers=BEHEER)
     assert "Geheime zin" not in (await _inhoud(noemt))["tekst"]
+
+
+async def test_titel_en_kop_staan_met_een_lager_gewicht_in_de_index(documenten_client):
+    """Plan fase 5, 5g: de kop (B) en de titel (C) gaan mee in de `tsv`, de tekst (A) weegt zwaarder. Een treffer op de
+    tekst gaat voor een treffer op de kop, en herindexeren bouwt dezelfde index opnieuw op zonder extractie."""
+    from sqlalchemy import update
+
+    from app import db
+    from app import documenten_store as store
+    from test_documenten_tekst import KOPPEN, klaar_tekst
+
+    doc = await klaar_tekst(documenten_client, KOPPEN, "uitstel.md", headers={"Content-Type": "text/markdown"})
+    zoek = {"q": "termijn uitstel aanmaning", "document": [doc["id"]]}
+    r = (await documenten_client.get("/v1/documenten/zoek", params=zoek, headers=B)).json()["treffers"]
+    assert (r[0]["pagina"], r[0]["kop"], r[0]["alle_termen"]) == (4, "Termijn voor het verzoek", True)
+    assert r[0]["tekst"] == "Binnen vier weken na de aanmaning."
+    # "zekerheid" is de tekst van blok 5 en de kop van blok 6: de kop vindt blok 6 ook, met een lagere score.
+    kop = (await documenten_client.get("/v1/documenten/zoek", params={"q": "zekerheid"}, headers=B)).json()["treffers"]
+    tekst = (await documenten_client.get("/v1/documenten/zoek", params={"q": "bankgarantie"}, headers=B)).json()["treffers"]
+    assert [t["pagina"] for t in kop] == [5, 6] and kop[-1]["score"] < tekst[0]["score"]
+    async with db.get_engine().begin() as conn:
+        await conn.execute(update(db.document_chunks).values(tsv=None, kop=None))
+        await conn.execute(update(db.documenten).values(index_versie=1))
+    assert (await documenten_client.get("/v1/documenten/zoek", params=zoek, headers=B)).json()["treffers"] == []
+    assert await store.herindexeer() == 1
+    assert (await documenten_client.get("/v1/documenten/zoek", params=zoek, headers=B)).json()["treffers"] == r

@@ -731,6 +731,18 @@ volgens besluit F4: één pijplijn met de scope `platform`, zonder embeddings.
   Er zijn drie kleine bevindingen.
 - **Open**: de bevindingen van de meting, en citaten uit de kennisbank in het rapport.
 
+**Fase 5, 5g – een meetset voor de kennisbank en context in de index (4 dec 2026).** De set van 5a kreeg een
+kennisbankdeel: 21 fictieve beleidsstukken in Markdown met veel gedeelde woorden en één groot handboek, plus ON 957 en de
+toelichting C 2023, en 34 vragen met de soorten context, verdringing, zeldzaam en codes
+([nulmeting](metingen/documenten-zoeken-2026-12-04-kennisbank/README.md): recall@5 66% als zin, 59% met zoekwoorden;
+context 1/5). Daarna *contextual retrieval* zonder model: de kop waaronder een chunk staat (bij een document met blokken)
+en de titel van het document staan met een lager gewicht in de fulltext-index (`setweight` A/B/C), alleen in de index
+(D5); `zoek` geeft de kop terug en `zoek_in_document` toont hem als `onder_kop`. Bestaande documenten indexeert de
+bewaartaak opnieuw (`index_versie`). Gemeten ([meting](metingen/documenten-zoeken-2026-12-04-context-index/README.md)):
+recall@5 88% als zin en 84% met zoekwoorden; context en codes vrijwel volledig, de eigen documenten gelijk. Wat mist, is
+parafrase onder verdringing. **5c en 5d blijven daarom uit**; `pg_trgm` ook (het zou in deze set één samenstelling
+winnen, en het vraagt een infra-deploy). Een PDF heeft nog geen koppen: daar helpt alleen de titel.
+
 ## Waarom niet anders
 
 - **Het PDF-block met API-citations als hoofdpad.** Het is de eenvoudigste bouw, maar wij weten dan niet welke tekst het
