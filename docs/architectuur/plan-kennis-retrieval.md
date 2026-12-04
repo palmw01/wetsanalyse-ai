@@ -711,6 +711,14 @@ van het anker (X2c), en een contextzin is *navigatie* (§3.1).
 De omgevingstool en de *noemt*-verbindingen voor de kennisbank op `graph-qa-mcp`, zodat een externe agent (Lex Bench,
 Claude Code) dezelfde weg heeft als Lex. Privé- en werkgebieddocumenten niet. *Tokens:* 0.
 
+*Stand X10 (4 dec 2026):* gebouwd, PR [X10_PR] (op X2b). `omgeving` staat vanzelf op `graph-qa-mcp` (de server biedt
+`toegestane_tools(None, …)` aan, met het contract als `outputSchema`). `dispatch_mcp` geeft alleen die tool een
+documentpoort zonder gesprek, met de actor uit de serverconfiguratie (`ANNOTATIE_READ_USER_ID`): de soort `kennisbank`
+(de passages in de geldende stukken die een bepaling noemen, scope `platform`) werkt als de straat de documenten
+aanbiedt, de soort `documenten` niet (geen gesprek, dus geen bijlagen), en de documenttools zelf biedt de server
+niet aan. De andere richting (de bepalingen die een passage noemt) reist mee in de resultaten van de documenttools; die
+blijven van Lex. `tests/mcp_server/test_mcp_server.py`.
+
 ### Wat verder bij een toptoepassing hoort
 
 Meestal al aanwezig; hier alleen wat dit plan raakt:

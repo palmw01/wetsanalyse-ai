@@ -717,7 +717,8 @@ bruikbaar is.
 - **`mcp_server.py`** – de andere kant op: een stdio-MCP-server over de eigen toollaag (`graph-qa-mcp`,
   `mcp`-extra). `tools/list` is `anthropic_schemas()`, `tools/call` is `dispatch()` – een doorgeefluik,
   geen kopie. Hij bestaat zodat een externe agent niet zelf SPARQL schrijft en in de valkuilen hieronder
-  loopt. `tests/mcp_server/test_mcp_server.py` bewaakt dat hij exact de tools van de agent aanbiedt. Naar buiten draagt hij het
+  loopt. `tests/mcp_server/test_mcp_server.py` bewaakt dat hij exact de tools van de agent aanbiedt. De omgevingstool (X10) krijgt er een documentpoort zonder gesprek: de *noemt*-verbindingen naar de kennisbank
+  (scope `platform`) wel, privé- en werkgebieddocumenten nooit; de documenttools zelf biedt de server niet aan. Naar buiten draagt hij het
   contract als MCP (review ADR-013): per tool `annotations` (`gedrag`: alleen lezen, herhaalbaar, `openWorldHint` voor een
   bronconnector), een `outputSchema` (`resultaat.CONTRACT_SCHEMA`) voor de graaftools en connectortools, het resultaat ook
   als `structuredContent` (gevalideerd tegen dat schema voor elke contracttool, elke pagina), en bij een gelezen stuk een
@@ -773,7 +774,7 @@ bruikbaar is.
   (`_voer_omgeving_uit`: de bronkeuze, de documentpoort; een soort van een bron die uit staat heet `uit`, nooit "niets").
   De inkomende verwijzingen splitst `queries.verwezen_door_per_rang` in de graaf op de soort van de regeling, zodat de
   beleidsregel niet achter honderd wetsartikelen verdwijnt. In `centraal_breed` (KR10), niet in de wetsanalyseprofielen;
-  `tool_execution` geeft hem de documentpoort.
+  `tool_execution` geeft hem de documentpoort; de MCP-server (X10) een poort zonder gesprek, dus alleen de kennisbank.
   `tests/graaf/test_omgeving.py`; de ketenmeting zonder model `eval/bronketen_omgeving.py`.
 - **Bronconnectors** (ADR-013): **de beschrijving in `bronmodel.connectors` is de enige bron** (naam, label, brontype,
   groep, wat hij dekt, signalen, tools, leestool, id-vorm, rollen, rol in het antwoord, grenzen, voorbeeldvragen).
