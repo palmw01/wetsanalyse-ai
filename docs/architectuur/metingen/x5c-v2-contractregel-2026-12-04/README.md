@@ -63,7 +63,8 @@ regel.
 
 ## Meting op acceptatie
 
-*Volgt na de uitrol.* Opzet, in het lichte regime: één run, gespreksprefix `acc-test-x5c ·`, daarna opruimen.
+Gedraaid op 4 dec 2026 op `641b129e` (master met V2, na de uitrol). Opzet, in het lichte regime: één run, gespreksprefix
+`acc-test-x5c ·`, daarna opgeruimd (drie gesprekken).
 
 - **Set:** uit `golden_centrale_agent.jsonl` E03 (verwijzingen, `get_artikel`/`get_context`) en E09 (Iw 11 tegen
   Awb 4:112: de dubbele punt), en `golden_centrale_agent_breed.jsonl` B01–B04 (het brede profiel). Voor B01–B04 is de run
@@ -72,3 +73,65 @@ regel.
   tools juist gebruikt: geen `ongeldige_invoer`, `vervolg` gevolgd waar het resultaat onvolledig was, `4:112` als
   `artikel` doorgegeven.
 - **Gaat terug als** rondes of fouten stijgen, of de kwaliteit (gegrond, sjabloon gevuld) daalt.
+
+### Wat er gedraaid is
+
+Het tokenbudget van het gedeelde acceptatie-account was die ochtend op (X0b gebruikte 6,5M) en net gereset. Met een
+plafond van ±500k voor de hele meting en na elkaar gedraaid, met de stand van het account na elke vraag:
+
+| Vraag | Teller van het account | Stand na |
+|---|---|---|
+| E09 (Iw 11 tegen Awb 4:112) | 233.193 | 233.193 |
+| B01 (geldigheid, brede profiel) | 93.900 | 327.093 |
+| B04 (opbouw hoofdstuk IV, kernset) | 81.274 | 408.367 |
+
+E03 en B02–B03 zijn niet gedraaid: E09 kostte meer dan verwacht, en B01 en B04 hebben een basis in de run `profiel` van
+X5d (`cfedf46e`, dezelfde ochtend).
+
+### Uitkomst
+
+| | B01 voor | B01 na | B04 voor | B04 na | E09 na |
+|---|---|---|---|---|---|
+| Modelrondes | 5 | 4 | 5 | 4 | 9 |
+| Toolaanroepen (fout) | 3 (0) | 2 (0) | 3 (1) | 3 (0) | 14 (0) |
+| Profielen | centraal → breed | centraal → breed | centraal | centraal | centraal |
+| Eerste ronde, tokens (exact) | 20.116 | 19.566 | 20.120 | 19.570 | 19.580 |
+| Voorvoegsel `centraal` (cachepunt) | 19.203 | 18.653 | 19.203 | 18.653 | 18.653 |
+| Voorvoegsel `centraal_breed` geschreven | 25.634 | 24.212 | – | – | – |
+| Cache lezen | 98.126 | 67.496 | 112.467 | 78.514 | 198.133 |
+| Cache schrijven (waarvan 1 uur) | 26.786 (24.658) | 25.840 (23.236) | 6.820 (0) | 2.223 (0) | 32.446 (18.653) |
+| Uitvoer | 798 | 558 | 710 | 531 | 2.603 |
+| Gewogen (lezen 0,1 · schrijven 1,25 of 2 · uitvoer 5) | ≈ 65,8k | ≈ 59,3k | ≈ 23,3k | ≈ 13,3k | ≈ 87,4k |
+| Teller van het account | 125.717 | 93.900 | 120.006 | 81.274 | 233.193 |
+| Oordeel van de controle | onbepaald | onbepaald | onbepaald | onbepaald | gegrond |
+
+- **Het voorvoegsel is exact −550 tokens in `centraal` en −1.422 in `centraal_breed`** (de `usage` van de provider). De
+  statische schatting was −0,66k en −1,48k. Tussen `cfedf46e` en `641b129e` kwam er ook elders tekst bij (de methodetekst
+  in het verzoek is 254 tekens langer), dus het deel van V2 is iets groter dan −550.
+- **Lex gebruikt de tools nog goed.** Geen `ongeldige_invoer` en geen andere fout in 19 aanroepen. In E09 gingen `4:112`,
+  `4:103`, `4:106` en `4:124` als `artikel` naar `get_artikel` en `get_context`; de dubbele punt gaat dus goed zonder
+  de uitleg in het schema. Een onvolledig resultaat van `search_wetgeving` (`has_more`) volgde Lex niet met `vervolg`;
+  dat hoefde ook niet, want de bepalingen las hij daarna gericht.
+- **Rondes en kwaliteit gelijk of beter.** B01 en B04 elk één ronde minder, met dezelfde soort tools; B04 zonder de fout
+  van eerst. E09 had 9 rondes; daar is geen eerdere meting van, en het antwoord citeert Iw 11, Awb 4:103 en 4:112
+  letterlijk (*gegrond*, sjabloon `antwoord_duiding` gevuld).
+- **Het verschil in de teller (−25 à −32%) komt vooral uit één ronde minder**, niet uit het voorvoegsel alleen: elke ronde
+  leest het hele voorvoegsel opnieuw. Eén run per vraag is ruis voor het aantal rondes, alleen het voorvoegsel is een
+  vaste winst.
+
+**Conclusie:** V2 blijft. Het voorvoegsel is per ronde ≈ 0,55k (kernset) tot ≈ 1,4k tokens (breed) kleiner, en Lex
+gebruikt de contracttools en de artikelnummers zonder fouten.
+
+### Bestanden
+
+- `ruw-run1.jsonl` (E09) en `ruw-breed-run1.jsonl` (B01, B04): de ruwe beurten met alle events.
+
+Opnieuw draaien (vanuit `tools/graph-qa`, met de env van de acceptatie-MCP):
+
+```bash
+node eval/centrale_agent_meting.mjs run 1 --commit <sha> --uit ../../docs/architectuur/metingen/x5c-v2-contractregel-2026-12-04 --voorvoegsel "acc-test-x5c · " E09
+```
+
+```bash
+node eval/centrale_agent_meting.mjs run 1 --set golden_centrale_agent_breed.jsonl --commit <sha> --uit ../../docs/architectuur/metingen/x5c-v2-contractregel-2026-12-04 --voorvoegsel "acc-test-x5c · " B01 B04
+```
