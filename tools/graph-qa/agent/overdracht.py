@@ -737,7 +737,10 @@ OVERDRACHT: dict[str, Overdracht] = {o.naam: o for o in (
             "2?'), en niet voor de wettelijke definitie van een term: die beantwoord je zelf."),
         invoer={"agent": {"type": "string", "enum": list(TAAKAGENTS)},
                 "taak": {"type": "string", "enum": _taken()}},
-        naar="agent_taak", zet=_taakagent),
+        # Alleen in het voorvoegsel van een beurt met een werkgebied (toolreview X5 V6): elke taak gaat over een
+        # werkgebied, en zonder kostte het schema ≈ 0,6k tokens per ronde. Met en zonder werkgebied verschilt het
+        # voorvoegsel al (`regie_plan`), dus er komt geen nieuw voorvoegsel bij.
+        naar="agent_taak", zet=_taakagent, werkgebied=True),
     Overdracht(
         naam="werkgebied",
         beschrijving=(
