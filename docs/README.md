@@ -123,7 +123,10 @@ Toelichting bij enkele documenten:
   werkwijze van Anthropic en Claude ernaast, en tien sporen die met een meting beginnen (4 dec 2026; KR1–KR11 besloten,
   telkens het voorstel; nog niets gebouwd). De inventaris van stap X4a staat in
   [`architectuur/inventaris-tijd-rang.md`](architectuur/inventaris-tijd-rang.md): per brontype welke datum er is, waar de rang
-  nu zit en wat dat voor X4b betekent.
+  nu zit en wat dat voor X4b betekent. Stap X5a is
+  [`architectuur/toolreview-centraal.md`](architectuur/toolreview-centraal.md): de tools van `centraal` en
+  `centraal_breed` langs de lijst van *Writing effective tools*, met de prijs van elk schema en elf voorstellen voor X5c
+  (4 dec 2026; een mens kiest).
   Ook los: [`architectuur/plan-sonarqube.md`](architectuur/plan-sonarqube.md), de bevindingen van SonarQube Cloud
   oplossen in fasen F0–F7, zonder Lex te breken (26 nov 2026; prioriteit 1, in uitvoering).
 - **`architectuur/verbeterplan-jas-pipeline-2026-10-08.md`** is *onderzoek*: het ontwerp voor de
