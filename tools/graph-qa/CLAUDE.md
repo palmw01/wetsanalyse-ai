@@ -191,7 +191,11 @@ compileren, SSE-events leveren, en per beurt de beurtvelden resetten.
   als de api voor een document; een regeling buiten de graaf neemt wat `buiten_graaf.genoemd` al opzocht, via `vorm`),
   een stuk bij zijn id (`bronmodel.extern`, met de stand van zijn connector), een begrip uit de projectie van het
   werkgebied (naam of alternatieve term, op woordgrens) en een bijlage bij titel of bestandsnaam. Een kale "artikel 4"
-  zonder regeling is geen anker. De ankers (`State.ankers`, per beurt) gaan als blok ANKER met id, label en toestand in de
+  zonder regeling is geen anker. **Omschrijft de vraag een bepaling in een genoemde regeling** ("het artikel over herziening in de Awir",
+  "het boeteartikel in de AWR"; een afkorting telt dan op de vaste plek erna), dan zoekt `anker.kandidaten` binnen dat
+  BWB-id op opschrift en tekst (`queries.bepalingen_in_regeling`, de som per artikel, eerst alle woorden, dan één) en zet de
+  eerste `MAX_KANDIDATEN` onder de kop KANDIDATEN (zoektreffers, Lex kiest); zonder kandidaten is het blok byte-gelijk.
+  Meting `docs/architectuur/metingen/anker-kandidaten-2026-12-04/`, `eval/anker_kandidaten.py`. De ankers (`State.ankers`, per beurt) gaan als blok ANKER met id, label en toestand in de
   beurtcontext (`_variabele_context`, ná de historie, ADR-015); de aanwijzing "begin hier" staat in de kop van dat blok,
   niet in het profiel, dus het voorvoegsel blijft byte-gelijk. Geen model; een storing kost alleen dat deel. Achter de
   proefvlag `ANKERSTAP` (alleen acceptatie, guard in `poort.yml`) en de meetvlag `ChatRequest.ankerstap`
