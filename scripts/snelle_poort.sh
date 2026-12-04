@@ -20,6 +20,7 @@ cd "$(git rev-parse --show-toplevel)" || exit 1
 # --- de lijsten per onderdeel --------------------------------------------------------------------------------------
 GRAPH_QA_TESTS=(
   tests/evals/test_procestoestand.py
+  tests/evals/test_bronketen.py
   tests/mcp_server/test_mcp_server.py
   tests/context/test_modelverzoeken.py
   tests/context/test_strict_grenzen.py
