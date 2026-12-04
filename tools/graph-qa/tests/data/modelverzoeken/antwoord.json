@@ -327,10 +327,10 @@
         "description": "Leeg = alle; één soort = de rijen zelf.",
         "items": {
          "enum": [
+          "beleidsregels",
           "plaats",
           "verwijst_naar",
           "verwezen_door",
-          "beleidsregels",
           "grondslag",
           "wijzigingen",
           "kamerstukken",
@@ -1084,10 +1084,10 @@
         "description": "Leeg = alle; één soort = de rijen zelf.",
         "items": {
          "enum": [
+          "beleidsregels",
           "plaats",
           "verwijst_naar",
           "verwezen_door",
-          "beleidsregels",
           "grondslag",
           "wijzigingen",
           "kamerstukken",

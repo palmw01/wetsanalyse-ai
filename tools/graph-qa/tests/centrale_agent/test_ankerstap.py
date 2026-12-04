@@ -272,3 +272,44 @@ def test_de_argumenten_bij_een_regeling_en_een_lid():
     assert regeling.soort == "regeling" and regeling.argumenten == {"bwb_id": IW}
     [artikel] = anker.herken("Wat zegt artikel 25 van de Invorderingswet 1990?", FakeGraph(results=_graaf))
     assert artikel.argumenten == {"bwb_id": IW, "artikel": "25"}
+
+
+# --- het gepubliceerde beleid bij een geankerde bepaling (hermeting spoor X, BK-05) ------------------------------------
+
+LEIDRAAD = "BWBR0024096"
+
+
+def _graaf_met_beleid(query: str) -> str:
+    if "FILTER(BOUND(?rs) &&" in query and f":{IW}:artikel:25" in query:
+        kop = ["bron", "bronLabel", "citeertitel", "bepalingNummer", "bepalingSoort"]
+        rij = lambda bron, nr: [f"<urn:bwb:{LEIDRAAD}:{bron}>", '"Onderdeel"', '"Leidraad Invordering 2008"', f'"{nr}"',  # noqa: E731
+                                '"Divisie"']
+        # Twee onderdelen van divisie 25.1 en één van 25.2: twee bepalingen van beleid.
+        return _tsv(kop, [rij("id:x25.1:o:a", "25.1"), rij("id:x25.1:o:b", "25.1"), rij("id:x25.2:o:a", "25.2")])
+    return _graaf(query)
+
+
+def test_bij_een_geankerde_bepaling_staat_het_beleid_met_de_leesaanroep():
+    ankers = anker.herken("Hoe past de Belastingdienst artikel 25 van de Invorderingswet 1990 toe?",
+                          FakeGraph(results=_graaf_met_beleid))
+    beleid = [a for a in ankers if a.soort == "beleidsregel"]
+    assert [a.argumenten for a in beleid] == [{"bwb_id": LEIDRAAD, "nummer": "25.1"}, {"bwb_id": LEIDRAAD, "nummer": "25.2"}]
+    assert beleid[0].label == "Leidraad Invordering 2008, 25.1 (verwijst naar art. 25 Invorderingswet 1990)"
+    assert beleid[0].toestand == "gepubliceerd beleid; lees met get_bepaling"
+    blok = anker.blok(anker.als_state(ankers))
+    assert anker.BELEID_KOP in blok and "argumenten: bwb_id=BWBR0024096, nummer=25.1" in blok
+    assert blok.index(anker.KOP) < blok.index(anker.BELEID_KOP)
+
+
+def test_geen_beleid_zonder_bepaling_of_buiten_de_graaf_en_een_storing_kost_alleen_het_beleid():
+    assert not [a for a in anker.herken("Wat is de opbouw van de Invorderingswet 1990?", FakeGraph(results=_graaf_met_beleid))
+                if a.soort == "beleidsregel"]
+    assert not [a for a in anker.herken("Wat zegt artikel 12 van de Invorderingswet 1990?",
+                                        FakeGraph(results=_graaf_met_beleid)) if a.soort == "beleidsregel"]
+
+    def kapot(query: str) -> str:
+        if "FILTER(BOUND(?rs) &&" in query:
+            raise RuntimeError("graaf weg")
+        return _graaf(query)
+    [a] = anker.herken("Wat regelt artikel 25 van de Invorderingswet 1990?", FakeGraph(results=kapot))
+    assert a.soort == "bepaling"
