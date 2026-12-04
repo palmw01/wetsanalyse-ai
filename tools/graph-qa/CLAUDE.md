@@ -1320,7 +1320,11 @@ uit, alleen acceptatie; dezelfde parameter `documenten` in `main.bicep` als de a
   (`contenttoets.contenttoets_zonder`, `Agent.toolschemas(zonder=)`); dan staat `KENNISBANK_TOETS` in de context van de beurt.
   Zonder stukken is het verzoek byte-gelijk. De poort heeft dan `alleen_kennisbank` (`tool_execution.document_port`):
   geen bijlagen, alleen de kennisbank. Het sjabloon citeert alleen een gelezen pagina uit de kennisbank
-  (`sjablonen/contenttoets.kennisbank_paginas`), en een oordeel dat alleen daarop rust krijgt `grond: "beleid"`.
+  (`sjablonen/contenttoets.kennisbank_paginas`), en een oordeel dat alleen daarop rust krijgt `grond: "beleid"`. Wijst
+  het rapport een pagina aan die `zoek_in_document` in deze beurt vond maar die niet gelezen is, dan leest de code haar
+  vóór het vullen (`contenttoets.vooraf`, `Sjabloon.vooraf`, hoogstens `MAX_VOORAF_LEZEN` stukken); meting T5 op
+  acceptatie, 4 dec 2026: anders viel het oordeel stil terug op *niet in de bron*. De vindplaats van een citaat uit de
+  kennisbank staat in de regel van het citaat zelf (`bronmodel.antwoord._toets_bron_tekst`), want de controle eist dat.
 - **Alleen bij de centrale agent**: de drie tools staan in `centraal` en `centraal_breed` (`.claude/lex-agents/`), niet bij
   de ophaal-agent van de annotatie-worker, een subagent of de JAS-tools (wetsanalyse annoteert alleen wettekst);
   `toegestane_tools` laat ze zonder vlag weg, `dispatch` geeft dan `documenten_uit`. Een subagent krijgt geen bijlagen.
