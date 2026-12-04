@@ -40,6 +40,7 @@ from bronmodel.connectors import CONNECTORS
 from bronmodel.definities import term_vindplaats
 from bronmodel.extern import externe_verwijzingen
 
+from . import procestoestand
 from .graph.queries import _lit
 from .graph.results import parse_select
 
@@ -90,6 +91,14 @@ def aan(settings: Any, state: Any) -> bool:
 # --- bepalingen en regelingen -----------------------------------------------------------------------------------------
 
 _NAMEN: dict[tuple[str, ...], tuple[wv.Namen, dict[str, str]]] = {}
+
+
+def reset_cache() -> None:
+    """Leeg de namen van dit proces (voor tests; `procestoestand`)."""
+    _NAMEN.clear()
+
+
+procestoestand.registreer(__name__, reset_cache)
 
 
 def _namen(graph: Any) -> tuple[wv.Namen, dict[str, str]]:

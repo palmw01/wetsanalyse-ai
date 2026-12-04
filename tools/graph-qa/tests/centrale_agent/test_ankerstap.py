@@ -46,7 +46,7 @@ def _graaf(query: str) -> str:
 @pytest.fixture(autouse=True)
 def regelingen(monkeypatch):
     monkeypatch.setattr(overzicht, "_REGELINGEN_CACHE", [dict(r) for r in REGELINGEN])
-    anker._NAMEN.clear()
+    anker.reset_cache()
 
 
 def test_een_genoemd_artikel_met_lid_is_het_anker_met_label_en_toestand():
