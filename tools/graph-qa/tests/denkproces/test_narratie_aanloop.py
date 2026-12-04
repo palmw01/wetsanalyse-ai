@@ -21,3 +21,18 @@ def test_procestaal_boven_een_scheidingslijn_gaat_eraf():
 ])
 def test_zonder_procestaal_of_zonder_lijn_blijft_de_tekst(tekst):
     assert zonder_aanloop(tekst) == (tekst, "")
+
+
+def test_procestaal_in_de_eerste_persoon_met_een_aanhaling_gaat_eraf():
+    """Hermeting spoor X, BK-07: de aanloop noemde een arrest tussen aanhalingstekens en bleef boven het antwoord staan."""
+    tekst = ('HR 2022:526 staat alleen in de gelezen tekst; ik haal dat arrest niet zelf op maar verwijs er hieronder naar '
+             'als "het arrest dat de Hoge Raad noemt". Nu stel ik het volledige antwoord op.\n\n---\n\n'
+             "**Structuur van het boetehoofdstuk**\n\nAfdeling 1 bevat twee paragrafen.")
+    antwoord, aanloop = zonder_aanloop(tekst)
+    assert antwoord.startswith("**Structuur") and aanloop.startswith("HR 2022:526")
+
+
+def test_een_citaat_in_de_kop_zonder_eerste_persoon_blijft():
+    """Procestaal ("laat me") met een citaat, maar niet in de eerste persoon: het citaat kan het antwoord dragen."""
+    tekst = 'Artikel 67q bepaalt "indien nieuwe bezwaren bekend zijn geworden". Laat me dat uitleggen.\n\n---\n\nVerder.'
+    assert zonder_aanloop(tekst) == (tekst, "")

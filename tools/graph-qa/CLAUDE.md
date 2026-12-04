@@ -448,7 +448,7 @@ compileren, SSE-events leveren, en per beurt de beurtvelden resetten.
   **Een ronde met een sjabloon is ook het antwoord** (12 nov 2026, acceptatie K17: het hele antwoord stond onderaan het
   denkproces en daarna nog eens in het sjabloon): wat het model naast de sjabloonaanroep schreef, gaat niet naar `reason`
   en niet de historie in, en `sjabloon.tekst_ernaast` telt de tekens (verspilde uitvoertokens). De systeemprompt
-  (AFRONDEN MET EEN SJABLOON) vraagt geen tekst naast de aanroep. Procestaal boven een scheidingslijn in een tekstantwoord ("Nu heb ik … Ik kan het antwoord nu opbouwen. ---") gaat naar het denkproces en niet de historie in (`narratie.zonder_aanloop`; nameting #1274, K07). **Het denkproces bouwt één functie op**:
+  (AFRONDEN MET EEN SJABLOON) vraagt geen tekst naast de aanroep. Procestaal boven een scheidingslijn in een tekstantwoord ("Nu heb ik … Ik kan het antwoord nu opbouwen. ---") gaat naar het denkproces en niet de historie in (`narratie.zonder_aanloop`; nameting #1274, K07); een aanhaling in zo'n kop telt alleen als citaat als de kop buiten de aanhalingen niet in de eerste persoon staat, hermeting spoor X, BK-07). **Het denkproces bouwt één functie op**:
   `narratie.denk_bij` voor het bewaarde bericht, `frontend/lib/denkproces.ts` (`denkBij`) voor wie meekijkt, gelijk
   gehouden door `tests/data/denkproces-vectoren.json`.
 - **`tools_node`** – voert elke aanroep uit via `dispatch(...)` en voegt `(tool_naam, resultaat)` toe
@@ -516,7 +516,12 @@ compileren, SSE-events leveren, en per beurt de beurtvelden resetten.
   tekst het genoemde artikel aan zonder zijn tekst (een verwijzing in `get_context`, in precies één regeling,
   `vullen.artikel_in_trace`), dan haalt `sjabloon_node` het op via `execute_tool` (hoogstens `MAX_OPHALEN`), zet het in het
   bronspoor en geeft de tekst bij de weigering mee; het model wijst daarna een passage aan of laat het weg. Uit het geheugen
-  van het model haalt de code niets op. Een markering "niet opgehaald" bestaat bewust niet. Een artikel waar de opgehaalde bepaling naar verwijst en dat de graaf niet heeft (`vullen.verwezen_buiten_graaf`: het label van de importer, "art. 53 (BWBR0001860)", zonder `doelRegeling`), mag de uitleg zonder passage noemen: de verwijzing is wat er over te weten valt (ADR-016 ronde 4, E03: na de weigering zocht het model de Faillissementswet op).
+  van het model haalt de code niets op. Een markering "niet opgehaald" bestaat bewust niet. **Wat al gelezen is, neemt de code zelf
+  over** (hermeting spoor X, BK-07: twee weigeringen, daarna tekst met een citaat dat niet letterlijk was, *ongegrond*):
+  noemt de uitleg een artikel waarvan de tekst gelezen is, of dat een gelezen bepaling noemt, dan zet de code die passage
+  erbij (`duiding.uit_gelezen_tekst`: de eerste zin van het artikel, of de zin die het noemt; hoogstens `MAX_AANVULLEN`,
+  `waarom` leeg, logregel `passage overgenomen`). Alleen wat niet gelezen is, blijft een weigering (`genoemd_op_te_halen`,
+  `genoemd_onbekend`, `genoemd_live`). Een artikel waar de opgehaalde bepaling naar verwijst en dat de graaf niet heeft (`vullen.verwezen_buiten_graaf`: het label van de importer, "art. 53 (BWBR0001860)", zonder `doelRegeling`), mag de uitleg zonder passage noemen: de verwijzing is wat er over te weten valt (ADR-016 ronde 4, E03: na de weigering zocht het model de Faillissementswet op).
   Citeren kan alleen uit rijen met een iri bij hun tekst, dus niet uit `get_context`.
   `verify_node` toetst de blokken `annotaties`, `begrippen` en `leemte` niet (`NIET_GETOETST`): afgeleide duiding en tekst van de code.
   **Bronnen naast de wet** (`sjablonen/extern.py`, ADR-013): het blok `extern` (brontype, id, label, link, kop uit

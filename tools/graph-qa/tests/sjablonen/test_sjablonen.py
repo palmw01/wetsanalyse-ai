@@ -1014,11 +1014,13 @@ def test_staat_het_artikel_in_twee_regelingen_dan_haalt_de_code_niets():
 
 
 def test_een_opgehaald_maar_niet_aangewezen_artikel_wordt_niet_nog_eens_opgehaald():
+    """Sinds de hermeting van spoor X (BK-07) neemt de code de passage zelf over uit de gelezen tekst, in plaats van te
+    weigeren: geen ronde, en niets wordt opnieuw opgehaald."""
     achtentwintig = ("get_artikel", json.dumps({"status": "ok", "volledig": True, "aantal": 1, "artikel": {"iri": ACHTTIEN},
                                                 "resultaten": [{"lid": f"{ACHTTIEN}:lid:3", "nummer": "3", "tekst": ZIN_28}]}))
-    with pytest.raises(Onvulbaar, match="terwijl de tekst al is opgehaald") as fout:
-        vul("antwoord_duiding", duiding(twijfel=["Ook artikel 28 kan hier gelden."]), [tien(), context_met_28(), achtentwintig])
-    assert fout.value.ophalen == []
+    a = vul("antwoord_duiding", duiding(twijfel=["Ook artikel 28 kan hier gelden."]), [tien(), context_met_28(), achtentwintig])
+    [overgenomen] = [c for b in a.blokken if b.soort == "citaten" for c in b.items if "artikel:28" in c.vindplaats.iri]
+    assert overgenomen.waarom == "" and overgenomen.tekst in ZIN_28
 
 
 # ADR-016 ronde 4, E03: Iw 24 verwijst naar de Faillissementswet, die niet in de graaf staat. De verwijzing is wat de graaf
@@ -1163,27 +1165,25 @@ def test_een_weigering_van_een_passage_zegt_waar_de_woorden_wel_staan():
 ZIN_29 = "Een teruggaaf als bedoeld in artikel 29 van de Wet op de omzetbelasting 1968 kan worden verrekend."
 
 
-def test_een_artikel_dat_de_opgehaalde_tekst_noemt_vraagt_een_passage_en_geen_ophalen():
-    with pytest.raises(Onvulbaar, match="Het staat in de tekst die je al ophaalde") as fout:
-        vul("antwoord_duiding", duiding(twijfel=["Ook artikel 29 Wet OB 1968 speelt mee."]), [tien(tekst=ZIN_29)])
-    assert fout.value.code == "genoemd_in_tekst" and fout.value.ophalen == []
-    assert TIEN_2 in str(fout.value) and "niet opgehaald" not in str(fout.value)
-    # De zin zelf, als begin en einde letterlijk uit de bron: over te nemen als `van` en `tot` (meting #1457, F05).
-    assert "van “Een teruggaaf als bedoeld in artikel”, tot “de omzetbelasting 1968 kan worden verrekend.”" in str(fout.value)
+def test_een_artikel_dat_de_opgehaalde_tekst_noemt_krijgt_die_passage_zonder_ophalen():
+    """Eerst een weigering met de zin als `van` en `tot` (meting #1457, F05); sinds de hermeting van spoor X (BK-07) neemt
+    de code die zin zelf over: dezelfde passage, zonder ronde."""
+    a = vul("antwoord_duiding", duiding(twijfel=["Ook artikel 29 Wet OB 1968 speelt mee."]), [tien(tekst=ZIN_29)])
+    [overgenomen] = [c for b in a.blokken if b.soort == "citaten" for c in b.items if c.vindplaats.iri == TIEN_2]
+    assert overgenomen.tekst.startswith("Een teruggaaf als bedoeld in artikel")
+    assert overgenomen.tekst.endswith("de omzetbelasting 1968 kan worden verrekend.") and overgenomen.waarom == ""
 
 
-def test_de_passage_uit_de_weigering_overnemen_vult_het_sjabloon():
-    melding = ""
-    try:
-        vul("antwoord_duiding", duiding(twijfel=["Ook artikel 29 Wet OB 1968 speelt mee."]), [tien(tekst=ZIN_29)])
-    except Onvulbaar as fout:
-        melding = str(fout)
-    import re
-    bepaling, van, tot = re.search(r"bepaling (\S+), van “(.+?)”, tot “(.+?)”", melding).groups()
-    a = vul("antwoord_duiding", {**duiding(twijfel=["Ook artikel 29 Wet OB 1968 speelt mee."]), "onderbouwing": [
+def test_de_overgenomen_passage_is_die_welke_het_model_zelf_zou_aanwijzen():
+    zelf = vul("antwoord_duiding", {**duiding(twijfel=["Ook artikel 29 Wet OB 1968 speelt mee."]), "onderbouwing": [
         {"bepaling": TIEN_1, "van": "De ontvanger kan uitstel", "tot": "van zes maanden.", "waarom": "De bevoegdheid."},
-        {"bepaling": bepaling, "van": van, "tot": tot, "waarom": "De verrekening."}]}, [tien(tekst=ZIN_29)])
-    assert a.sjabloon == "duiding"
+        {"bepaling": TIEN_2, "van": "Een teruggaaf", "tot": "kan worden verrekend.", "waarom": "De verrekening."}]},
+        [tien(tekst=ZIN_29)])
+    code = vul("antwoord_duiding", duiding(twijfel=["Ook artikel 29 Wet OB 1968 speelt mee."]), [tien(tekst=ZIN_29)])
+
+    def teksten(a):
+        return {c.vindplaats.iri: c.tekst for b in a.blokken if b.soort == "citaten" for c in b.items}
+    assert teksten(code)[TIEN_2] == teksten(zelf)[TIEN_2]
 
 
 def test_met_die_passage_aangewezen_mag_het_artikel_genoemd_worden():
