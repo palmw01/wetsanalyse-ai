@@ -411,7 +411,7 @@ bundel.
   *Maten:* recall per schakel, een volledig pad (alle schakels gevonden), het juiste anker, de rang gerespecteerd,
   rondes en tokens. Eerst zonder model (welke schakels de tools in code bereiken), daarna met Lex op acceptatie.
   *Tokens:* zonder model 0; met Lex één run van twintig beurten, naar de kennisbankmeting 75–150k per beurt, dus
-  ±2–3M met cache.
+  ±2–3M met cache. Gemeten (4 dec 2026): 326k per beurt, 6,53M voor de run.
 - **X0c. Een beoordelaar voor "draagt het citaat de bewering?"** Een modelbeoordelaar op een vaste rubriek (ALCE:
   recall en precision van citaten), gekalibreerd op ±50 menselijke labels volgens het adjudicatieprotocol (twee
   beoordelaars, een derde beslist). We rapporteren de overeenstemming. Onder een afgesproken grens (KR9) gebruiken we
@@ -425,7 +425,19 @@ de ketenset (twintig ketens) in `docs/lex-bench/bronketen/`, het script in `tool
 in `metingen/bronketen-2026-12-04-zonder-model/`. Uitkomst: 35 van 39 schakels gevonden, elke gemeten schakel bereikbaar,
 16 van 20 paden volledig, gemiddeld 3 aanroepen, 6 schakels pas na pagina 1. De vier ontbrekende schakels zijn alle *noemt*
 (document → wet): daar was nog geen tool voor. De eerste helft van de vervalregel geldt dus voor de schakels die er zijn;
-de nulmeting met Lex beslist over X2 en X8. X0c staat nog open.
+de nulmeting met Lex beslist over X2 en X8.
+
+*Stand na de nulmeting met Lex (4 dec 2026):* `metingen/bronketen-2026-12-04-met-lex/`, gescoord met
+`tools/graph-qa/eval/bronketen_lex.py` en `docs/lex-bench/bronketen/herkenning.json`. Lex noemt 20 van de 35 gemeten
+schakels en maakt 9 van de 20 ketens rond (de tools zonder model: 35 en 16). Elke beurt begint met een zoektool, ook als
+de vraag de regeling noemt; het anker is bij 7 van 20 het eerste doel en wordt meestal pas in ronde 2–3 geraakt. Lex
+vindt beleidsregels en standpunten (10 van 11), maar volgt geen inkomende verwijzing (0 van 2), leest bij een peildatum
+de huidige tekst en zoekt geen wetsgeschiedenis. Gemiddeld 7,8 rondes en 326k tokens per beurt, één beurt op de
+beurtlimiet (BK-02, 1,05M). Voor de vervalregels: de regel hierboven geldt niet (9 van 20); **X2 vervalt niet** (het
+anker kost rondes, en de gemiste verbindingen zijn wat de omgevingstool legt); **X8 is nu niet nodig** (de vijf ketens
+over drie lagen breken op de keuze van de verbinding, geen ervan op de rondes) en wordt na X2 opnieuw gemeten. Grenzen:
+één run, verwachtingen concept, BK-15 en BK-16 zijn zonder hun document niet te beantwoorden (een volgende versie van de
+set laadt het of noemt het artikel). X0c staat nog open.
 
 ### X1. Documenten aan de graaf: wetsverwijzingen herkennen
 
@@ -715,7 +727,7 @@ verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
 **Stand (4 dec 2026).** De eerste bundel is gebouwd, met X5a erbij: PR #2088 (X4a), #2089 (X5a), #2090 (X0a, X0b) en
 #2091 (X1a), samen in bundel #2092. Wat nu volgt:
 
-- de nulmeting met Lex op de ketenset (X0b met model), die over X2 en X8 beslist;
+- ~~de nulmeting met Lex op de ketenset (X0b met model)~~: gedaan (zie X0): X2 gaat door, X8 wacht op de meting na X2;
 - X1b en X1c, nu de herkenning de drempel haalt; daarmee wordt de schakel *noemt* meetbaar;
 - X4b (het ADR voor rang en geldigheid), met de lacunes uit de inventaris;
 - de keuze welke voorstellen van de toolreview doorgaan (X5c); X5d is gemeten en gaat niet door (zie X5);
@@ -725,7 +737,7 @@ verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
 
 | Spoor | Bij het verwerken | Per beurt | Meting |
 |---|---|---|---|
-| X0 | — | — | ±2–3M per run van de ketenset; beoordelaar ±0,1–0,2M |
+| X0 | — | — | ±6,5M per run van de ketenset (gemeten 4 dec: 326k per beurt; de schatting was 2–3M); beoordelaar ±0,1–0,2M |
 | X1 | 0 (geen model) | + een paar honderd per treffer; minder rondes verwacht | binnen X0 |
 | X2 | — | 0 voor de ankerstap; verwacht −1 ronde bij een genoemde bepaling | binnen X0 |
 | X3a | — | 0 | browsertest |
