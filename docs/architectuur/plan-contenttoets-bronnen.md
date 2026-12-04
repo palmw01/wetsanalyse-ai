@@ -439,8 +439,18 @@ wel staat. Eigen plan.
   (`POST /v1/admin/kennisbank/{id}/herbeoordeeld`, in de audit). *Meten*: tokens per hertoets in het meetlogboek, na de
   uitrol.
 
-- **T6** wacht op de meting van T4 op acceptatie (na de uitrol). Laat die zien dat de toets beleid mist dat wel in de
-  kennisbank staat, dan volgt een eigen plan voor de koppeling in de graaf (optie D); anders vervalt T6 en staat dat hier.
+- **Metingen T1, T4 en T5** (4 dec 2026, op acceptatie na bundel #2123; [`metingen/contenttoets-bronnen-t1-t4-t5-2026-12-04/`](metingen/contenttoets-bronnen-t1-t4-t5-2026-12-04/README.md)):
+  T1 5/5, en de *niet in de bron* die overblijft (Awb 4:13) is een zoekprobleem, geen importverzoek: de api weigert nu
+  een voorstel voor een regeling die al in de graaf staat (409 `al_in_graaf`). T4: de gouden set 17/20 met 0 vals
+  *mogelijk onjuist*, en bij beleid tegen de wet gaat de wet voor. T5: de keten toets → voorstel → opname → hertoets
+  werkt, de hertoets kost 78k tegen 155k; maar na opname bleef het *niet in de bron*, omdat het sjabloon alleen een
+  **gelezen** pagina uit de kennisbank overneemt en Lex de gevonden pagina niet las. Nu leest de code een aangewezen,
+  gevonden pagina zelf vóór het vullen (`Sjabloon.vooraf`). Ook opgelost: een citaat uit de kennisbank werd afgekeurd
+  (de vindplaats stond niet in de alinea van het citaat). Hermeting van de hertoets na de uitrol.
+
+- **T6 vervalt** (4 dec 2026). Het beleid werd in elke meting gevonden; wat misging, zat tussen vinden en gebruiken (het
+  sjabloon), niet in de vindbaarheid. Een koppeling in de graaf (optie D) helpt daar niet. Blijkt na de hermeting dat
+  een stuk niet gevonden wordt terwijl het er staat, dan komt T6 terug met een eigen plan.
 
 ### Stand T4
 

@@ -415,3 +415,23 @@ async def test_een_regeling_vult_alleen_de_toelichting_aan(client):
     await besluit(client, v["id"], besluit="aanvulling", reden="Welk artikel?")
     r = await client.patch(f"/v1/kennisvoorstellen/{v['id']}", json={"toelichting": "Artikel 25.5."}, headers=B)
     assert r.json()["herkomst"][0]["toelichting"] == "Artikel 25.5." and r.json()["status"] == "ingediend"
+
+
+async def test_een_regeling_die_al_in_de_graaf_staat_is_geen_importverzoek(client, monkeypatch):
+    # Meting T1 op acceptatie (4 dec 2026): de Awb (art. 4:13, acht weken) stond al in de graaf; Lex zocht er niet.
+    from app import kennisvoorstellen
+
+    async def in_graaf(bwb_id):
+        return bwb_id == "BWBR0005537"
+
+    g = await toets(client)
+    monkeypatch.setattr(kennisvoorstellen, "regeling_in_graaf", in_graaf)
+    fout = await dien_in(client, g, bron={"soort": "regeling", "bwb_id": "BWBR0005537", "citeertitel": "Awb"}, status=409)
+    assert fout["detail"]["fout"] == "al_in_graaf" and "zoekprobleem" in fout["detail"]["melding"]
+    # Een regeling die er niet in staat, of zonder BWB-id, gaat gewoon.
+    assert (await dien_in(client, g))["status"] == "ingediend"
+
+
+async def test_zonder_graaf_is_het_onbekend():
+    from app import kennisvoorstellen
+    assert await kennisvoorstellen.regeling_in_graaf("BWBR0005537") is None

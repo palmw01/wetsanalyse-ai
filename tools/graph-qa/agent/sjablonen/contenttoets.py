@@ -30,9 +30,10 @@ from typing import Any
 from bronmodel.antwoord import (Antwoord, Contenttoets, Leemte, Toelichting, ToetsBron, Toetsbevinding,
                                 ToetsOntbreekt, Vindplaats)
 from bronmodel.contenttoets import CRITERIA, CRITERIA_BIJ, MET_BRON, OORDEEL_LABEL, OORDELEN
+from bronmodel.extern import BLOK, PAGINA, doc_delen
 
 from ..annotatie import TYPOGRAFISCH
-from ..tools.document_tools import LEZEN
+from ..tools.document_tools import LEZEN, ZOEKEN
 from .duiding import _binnen, _citaat, _lex, valuta_patroon
 from .vullen import Onvulbaar, Trace, bron_rijen, ouders, vindplaats_van
 
@@ -192,6 +193,52 @@ def kennisbank_paginas(trace: Trace) -> dict[str, dict[str, Any]]:
                                         "versie": str(kennis.get("versie") or ""),
                                         "plek": f"{'blok' if blok else 'p.'} {r.get('blok' if blok else 'pagina')}"}
     return uit
+
+
+#: Zoveel stukken uit de kennisbank leest de code vóór het vullen zelf (`vooraf`); de rest moet het model lezen.
+MAX_VOORAF_LEZEN = 3
+
+
+def _gevonden_vindplaatsen(trace: Trace) -> set[str]:
+    """De vindplaatsen die `zoek_in_document` in deze beurt teruggaf (in de contenttoets alleen de kennisbank)."""
+    uit: set[str] = set()
+    for naam, tekst in trace:
+        if naam != ZOEKEN:
+            continue
+        try:
+            data = json.loads(tekst)
+        except ValueError:
+            continue
+        for r in (data.get("resultaten") or []) if isinstance(data, dict) else []:
+            if isinstance(r, dict) and isinstance(r.get("vindplaats"), str):
+                uit.add(r["vindplaats"])
+    return uit
+
+
+def vooraf(invoer: dict[str, Any], trace: Trace) -> list[dict[str, Any]]:
+    """Wat de code vóór het vullen zelf leest (`Sjabloon.vooraf`): een pagina of blok uit de kennisbank die een bron van
+    het rapport aanwijst, die `zoek_in_document` in deze beurt vond en die nog niet gelezen is. Het sjabloon neemt een
+    passage alleen van een gelezen pagina over (`kennisbank_paginas`); zonder deze stap viel een oordeel op een
+    zoektreffer stil terug op *niet in de bron* (meting T5 op acceptatie, 4 dec 2026: het beleid werd gevonden en in de
+    twijfel genoemd, maar niet gelezen). Alleen wat de zoektool gaf, dus nooit een id dat het model zelf noemt."""
+    aangewezen = [str(b.get("bepaling") or "").strip()
+                  for x in [*(invoer.get("bevindingen") or []), *(invoer.get("ontbreekt") or [])] if isinstance(x, dict)
+                  for b in (x.get("bron") or []) if isinstance(b, dict)]
+    te_lezen = [i for i in aangewezen if i.startswith(DOCUMENT)]
+    if not te_lezen:
+        return []
+    gelezen, gevonden = kennisbank_paginas(trace), _gevonden_vindplaatsen(trace)
+    per_stuk: dict[tuple[str, str], set[int]] = {}
+    for iri in te_lezen:
+        plek = doc_delen(iri)
+        if iri in gelezen or iri not in gevonden or plek is None or plek.nummer is None:
+            continue
+        per_stuk.setdefault((plek.document, plek.eenheid or PAGINA), set()).add(plek.nummer)
+    aanroepen: list[dict[str, Any]] = []
+    for (document, eenheid), nummers in list(per_stuk.items())[:MAX_VOORAF_LEZEN]:
+        van, tot = ("van_blok", "tot_blok") if eenheid == BLOK else ("van_pagina", "tot_pagina")
+        aanroepen.append({"name": LEZEN, "input": {"document": document, van: min(nummers), tot: max(nummers)}})
+    return aanroepen
 
 
 def _woorden(tekst: str) -> str:

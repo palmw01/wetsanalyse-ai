@@ -26,7 +26,7 @@ from bronmodel.rang import brontype_van_id, is_vindplaats, rang
 from .annotaties import SCHEMA as _ANNOTATIES, vul as _vul_annotaties
 from .begrip import SCHEMA as _BEGRIP, vooraf as _vooraf_begrip, vul as _vul_begrip
 from .bepaling import SCHEMA as _BEPALING, vul as _vul_bepaling
-from .contenttoets import SCHEMA as _CONTENTTOETS, vul as _vul_contenttoets
+from .contenttoets import SCHEMA as _CONTENTTOETS, vooraf as _vooraf_contenttoets, vul as _vul_contenttoets
 from .duiding import SCHEMA as _DUIDING, vul as _vul_duiding
 from .rapport import SCHEMA as _RAPPORT, vul as _vul_rapport
 from .regels import SCHEMA as _REGELS, vul as _vul_regels
@@ -42,7 +42,8 @@ __all__ = ["EXTERN", "Onvulbaar", "Sjabloon", "SJABLONEN", "sjabloon_schemas", "
 class Sjabloon:
     schema: dict[str, Any]
     vul: Callable[[dict[str, Any], Trace], Antwoord]
-    #: Wat de code zelf opzoekt vóór het vullen: graaftool-aanroepen (`{"name", "input"}`) uit de aanroep en de trace.
+    #: Wat de code zelf opzoekt vóór het vullen: tool-aanroepen (`{"name", "input"}`; een graaftool, of bij de contenttoets een pagina
+    #: uit de kennisbank) uit de aanroep en de trace.
     #: Zo hangt een vast blok niet af van of het model (of zijn profiel) de tool kent (`nodes/sjabloon.vul_aanroep`).
     vooraf: Callable[[dict[str, Any], Trace], list[dict[str, Any]]] | None = None
 
@@ -54,7 +55,7 @@ SJABLONEN: dict[str, Sjabloon] = {
     _DUIDING["name"]: Sjabloon(_DUIDING, _vul_duiding),
     _REGELS["name"]: Sjabloon(_REGELS, _vul_regels),
     # Het toetsrapport van de contenttoets (plan contenttoets, C1): alleen het profiel `contenttoets` noemt het.
-    _CONTENTTOETS["name"]: Sjabloon(_CONTENTTOETS, _vul_contenttoets),
+    _CONTENTTOETS["name"]: Sjabloon(_CONTENTTOETS, _vul_contenttoets, _vooraf_contenttoets),
     # De uitgang van een subagent (ADR-016 §A4): geen profiel noemt hem, de agentvorm `Subagent` geeft hem.
     _RAPPORT["name"]: Sjabloon(_RAPPORT, _vul_rapport),
     _extern.SCHEMA["name"]: Sjabloon(_extern.SCHEMA, _extern.vul),

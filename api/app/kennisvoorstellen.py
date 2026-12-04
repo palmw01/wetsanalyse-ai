@@ -226,6 +226,19 @@ async def bestand_van(voorstel_id: str, door: str) -> tuple[bytes, str, str]:
     return await docs.bestand(doc, eigenaar)
 
 
+async def regeling_in_graaf(bwb_id: str) -> bool | None:
+    """Staat de regeling al in de kennisgraaf? None als dat niet vast te stellen is (geen graaf, een storing): dan geldt
+    het voorstel gewoon, de beheerder kijkt."""
+    import httpx
+
+    from . import graaf_client
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            return await graaf_client.sparql_ask(client, f"ASK {{ GRAPH ?g {{ <urn:bwb:{bwb_id}> ?p ?o }} }}")
+    except (ConnectionError, httpx.HTTPError):
+        return None
+
+
 # --- lezen --------------------------------------------------------------------------------------------------------
 
 def _herkomst_dict(r) -> dict[str, Any]:
@@ -360,6 +373,12 @@ async def dien_in(userid: str, invoer: Indienen) -> dict[str, Any]:
             gegevens, sleutel, titel, passage = await document_van(conn, invoer.bron, userid)
         else:
             gegevens, sleutel, titel = regeling_van(invoer.bron)
+            # Een regeling die al in de graaf staat, is geen importverzoek: Lex vond de bepaling niet, en dat is een
+            # zoekprobleem (plan §De stroom, stap 2; meting T1 op acceptatie, 4 dec 2026: de Awb).
+            if gegevens["bwb_id"] and await regeling_in_graaf(gegevens["bwb_id"]):
+                raise _fout(409, f"{titel} staat al in de kennisgraaf. Dan vond Lex de bepaling niet: dat is een "
+                                 "zoekprobleem, geen importverzoek. Vraag Lex gericht naar die regeling, of meld het "
+                                 "aan de beheerder.", "al_in_graaf")
         rij, toets, bevinding = await _bericht(conn, invoer.herkomst, userid)
         if bevinding.get("oordeel") != "niet_in_de_bron":
             raise _fout(422, "Behouden op beleid kan alleen bij een bewering die niet in de bron staat.",
