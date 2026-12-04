@@ -723,6 +723,23 @@ de maat toe: citation recall en precision met de beoordelaar van X0c, op de kete
 id bestaat, de bron hoort bij het pad van X3a), en de lezer beoordeelt de rest. De
 vergelijking met *search result*-blokken uit ADR-019 bijlage A §7 blijft een optie, niet in de volgorde.
 
+*Stand X6 (4 dec 2026):* PR B stond al op master (`143352fe`). De maat is gebouwd: `eval/citeermaat.py`, zonder model.
+Ze toetst:
+- letterlijk tegen de brontekst van de vindplaats, en apart of het citaat uit gelezen tekst komt;
+- of elk id bestaat;
+- of een bron gelezen is of op het pad ligt.
+
+Het pad is de eigen variant: gelezen, of bereikt langs een verbinding. Het pad van X3a telt de bronnen van het antwoord
+als gebruikt, en is daarom geen onafhankelijke toets.
+
+Op zes opnames (31 beurten, 156 citaten, 0 tokens):
+- letterlijk 81/81 en id bestaat 231/231;
+- één citaat kwam uit een zoektreffer in plaats van uit gelezen tekst;
+- vier bronnen lagen buiten het pad (BK-11: alleen gevonden, nooit gelezen).
+
+Open: de lezer op de gerichte set met het model (onder 100k, met akkoord), en filters in de bronketenopname (71 van de
+140 citaten daar niet te toetsen). Zie `metingen/x6-citeermaat-2026-12-04/`.
+
 ### X7. Context en geheugen
 
 - **X7a. Meten of Lex in een werkgebied hetzelfde opnieuw zoekt**, over gesprekken heen (uit de `tool_execution`-events).

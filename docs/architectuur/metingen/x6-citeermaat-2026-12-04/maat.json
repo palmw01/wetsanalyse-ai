@@ -1,0 +1,3035 @@
+{
+ "x5c-v2-contractregel-2026-12-04/ruw-run1.jsonl": {
+  "samen": {
+   "beurten": 1,
+   "citaten": 6,
+   "letterlijk": {
+    "getoetst": 6,
+    "ja": 6,
+    "niet_getoetst": 0,
+    "aandeel": 1.0
+   },
+   "uit_gelezen": {
+    "getoetst": 6,
+    "ja": 6,
+    "niet_getoetst": 0,
+    "aandeel": 1.0
+   },
+   "id_bestaat": {
+    "getoetst": 6,
+    "ja": 6,
+    "niet_getoetst": 0,
+    "aandeel": 1.0
+   },
+   "gelezen": {
+    "getoetst": 6,
+    "ja": 6,
+    "niet_getoetst": 0,
+    "aandeel": 1.0
+   },
+   "op_pad": {
+    "getoetst": 6,
+    "ja": 6,
+    "niet_getoetst": 0,
+    "aandeel": 1.0
+   },
+   "niet_herhaald": 0
+  },
+  "beurten": [
+   {
+    "id": "E09",
+    "run": 1,
+    "citaten": [
+     {
+      "tekst": "Deze afdeling is niet van toepassing indien bij de wet een a…",
+      "vindplaats": "urn:bwb:BWBR0005537:artikel:4%3A103",
+      "herkomst": "blok",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Indien de belastingschuldige een belastingaanslag niet binne…",
+      "vindplaats": "urn:bwb:BWBR0004770:artikel:11",
+      "herkomst": "blok",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Het bestuursorgaan maant de schuldenaar die in verzuim is sc…",
+      "vindplaats": "urn:bwb:BWBR0005537:artikel:4%3A112:lid:1",
+      "herkomst": "blok",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Bij wettelijk voorschrift kan een andere termijn worden vast…",
+      "vindplaats": "urn:bwb:BWBR0005537:artikel:4%3A112:lid:2",
+      "herkomst": "blok",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "De aanmaning vermeldt dat bij niet tijdige betaling deze kan…",
+      "vindplaats": "urn:bwb:BWBR0005537:artikel:4%3A112:lid:3",
+      "herkomst": "blok",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "In afwijking van artikel 4:119, eerste lid, van de Algemene …",
+      "vindplaats": "urn:bwb:BWBR0004770:artikel:12:lid:2",
+      "herkomst": "blok",
+      "letterlijk": true,
+      "uit_gelezen": true
+     }
+    ],
+    "ids": {
+     "urn:bwb:BWBR0005537:artikel:4%3A103": true,
+     "urn:bwb:BWBR0004770:artikel:11": true,
+     "urn:bwb:BWBR0005537:artikel:4%3A112:lid:1": true,
+     "urn:bwb:BWBR0005537:artikel:4%3A112:lid:2": true,
+     "urn:bwb:BWBR0005537:artikel:4%3A112:lid:3": true,
+     "urn:bwb:BWBR0004770:artikel:12:lid:2": true
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0005537:artikel:4%3A103": true,
+     "urn:bwb:BWBR0004770:artikel:11": true,
+     "urn:bwb:BWBR0005537:artikel:4%3A112:lid:1": true,
+     "urn:bwb:BWBR0005537:artikel:4%3A112:lid:2": true,
+     "urn:bwb:BWBR0005537:artikel:4%3A112:lid:3": true,
+     "urn:bwb:BWBR0004770:artikel:12:lid:2": true
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0005537:artikel:4%3A103": true,
+     "urn:bwb:BWBR0004770:artikel:11": true,
+     "urn:bwb:BWBR0005537:artikel:4%3A112:lid:1": true,
+     "urn:bwb:BWBR0005537:artikel:4%3A112:lid:2": true,
+     "urn:bwb:BWBR0005537:artikel:4%3A112:lid:3": true,
+     "urn:bwb:BWBR0004770:artikel:12:lid:2": true
+    },
+    "gelezen": [
+     "urn:bwb:BWBR0004770:artikel:11",
+     "urn:bwb:BWBR0005537:artikel:4%3A112:lid:1",
+     "urn:bwb:BWBR0005537:artikel:4%3A112:lid:2",
+     "urn:bwb:BWBR0005537:artikel:4%3A112:lid:3",
+     "urn:bwb:BWBR0004770:artikel:3:lid:1",
+     "urn:bwb:BWBR0004770:artikel:3:lid:2",
+     "urn:bwb:BWBR0005537:artikel:4%3A106",
+     "urn:bwb:BWBR0005537:artikel:4%3A124",
+     "urn:bwb:BWBR0005537:artikel:4%3A103",
+     "urn:bwb:BWBR0004770:artikel:12:lid:1",
+     "urn:bwb:BWBR0004770:artikel:12:lid:2",
+     "urn:bwb:BWBR0005537:artikel:4%3A112",
+     "urn:bwb:BWBR0004770:artikel:3",
+     "urn:bwb:BWBR0004770:artikel:12"
+    ],
+    "bereikt": [
+     "urn:bwb:BWBR0004770:hoofdstuk:III",
+     "urn:bwb:BWBR0004770",
+     "urn:bwb:BWBR0002267",
+     "urn:bwb:BWBR0003270",
+     "urn:bwb:BWBR0004054",
+     "urn:bwb:BWBR0005555",
+     "urn:bwb:BWBR0005662",
+     "urn:bwb:BWBR0014168",
+     "urn:bwb:BWBR0024096",
+     "urn:bwb:BWBR0045801",
+     "urn:bwb:BWBR0004770:artikel:52:lid:1",
+     "urn:bwb:BWBR0014168:artikel:100",
+     "urn:bwb:BWBR0014168:artikel:79",
+     "urn:bwb:BWBR0024096:artikel:11",
+     "urn:bwb:BWBR0005537:hoofdstuk:4:titeldeel:4.4:afdeling:4.4.4:paragraaf:4.4.4.1",
+     "urn:bwb:BWBR0005537:hoofdstuk:4:titeldeel:4.4:afdeling:4.4.4",
+     "urn:bwb:BWBR0005537",
+     "urn:bwb:BWBR0006368",
+     "urn:bwb:BWBR0008691",
+     "urn:bwb:BWBR0017687",
+     "urn:bwb:BWBR0018995",
+     "urn:bwb:BWBR0019233",
+     "urn:bwb:BWBR0019265",
+     "urn:bwb:BWBR0022459",
+     "urn:bwb:BWBR0026200",
+     "urn:bwb:BWBR0029927",
+     "urn:bwb:BWBR0030643",
+     "urn:bwb:BWBR0033043",
+     "urn:bwb:BWBR0033310",
+     "urn:bwb:BWBR0034911",
+     "urn:bwb:BWBR0035417",
+     "urn:bwb:BWBR0036935",
+     "urn:bwb:BWBR0037517",
+     "urn:bwb:BWBR0038391",
+     "urn:bwb:BWBR0046483",
+     "urn:bwb:BWBR0049771",
+     "urn:bwb:BWBR0005537:artikel:4%3A117:lid:1",
+     "urn:bwb:BWBR0005537:artikel:8%3A4:lid:1:o:b",
+     "urn:bwb:BWBR0005537:artikel:4%3A113"
+    ],
+    "niet_herhaald": 0
+   }
+  ]
+ },
+ "x5c-v2-contractregel-2026-12-04/ruw-breed-run1.jsonl": {
+  "samen": {
+   "beurten": 2,
+   "citaten": 0,
+   "letterlijk": {
+    "getoetst": 0,
+    "ja": 0,
+    "niet_getoetst": 0,
+    "aandeel": null
+   },
+   "uit_gelezen": {
+    "getoetst": 0,
+    "ja": 0,
+    "niet_getoetst": 0,
+    "aandeel": null
+   },
+   "id_bestaat": {
+    "getoetst": 6,
+    "ja": 6,
+    "niet_getoetst": 0,
+    "aandeel": 1.0
+   },
+   "gelezen": {
+    "getoetst": 5,
+    "ja": 5,
+    "niet_getoetst": 0,
+    "aandeel": 1.0
+   },
+   "op_pad": {
+    "getoetst": 5,
+    "ja": 5,
+    "niet_getoetst": 0,
+    "aandeel": 1.0
+   },
+   "niet_herhaald": 0
+  },
+  "beurten": [
+   {
+    "id": "B01",
+    "run": 1,
+    "citaten": [],
+    "ids": {
+     "urn:bwb:BWBR0004770": true
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0004770": true
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0004770": true
+    },
+    "gelezen": [
+     "urn:bwb:BWBR0004770:artikel:28"
+    ],
+    "bereikt": [],
+    "niet_herhaald": 0
+   },
+   {
+    "id": "B04",
+    "run": 1,
+    "citaten": [],
+    "ids": {
+     "urn:bwb:BWBR0004770": true,
+     "urn:bwb:BWBR0004770:artikel:4": true,
+     "urn:bwb:BWBR0004770:hoofdstuk:I": true,
+     "urn:bwb:BWBR0004770:hoofdstuk:IV": true,
+     "BWBR0004770": true
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0004770": true,
+     "urn:bwb:BWBR0004770:artikel:4": true,
+     "urn:bwb:BWBR0004770:hoofdstuk:I": true,
+     "urn:bwb:BWBR0004770:hoofdstuk:IV": true
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0004770": true,
+     "urn:bwb:BWBR0004770:artikel:4": true,
+     "urn:bwb:BWBR0004770:hoofdstuk:I": true,
+     "urn:bwb:BWBR0004770:hoofdstuk:IV": true
+    },
+    "gelezen": [
+     "urn:bwb:BWBR0004770:artikel:4",
+     "urn:bwb:BWBR0004770:hoofdstuk:I",
+     "urn:bwb:BWBR0004770:hoofdstuk:IV"
+    ],
+    "bereikt": [],
+    "niet_herhaald": 0
+   }
+  ]
+ },
+ "x5c-overig-2026-12-04/ruw-run1.jsonl": {
+  "samen": {
+   "beurten": 2,
+   "citaten": 6,
+   "letterlijk": {
+    "getoetst": 6,
+    "ja": 6,
+    "niet_getoetst": 0,
+    "aandeel": 1.0
+   },
+   "uit_gelezen": {
+    "getoetst": 6,
+    "ja": 5,
+    "niet_getoetst": 0,
+    "aandeel": 0.833
+   },
+   "id_bestaat": {
+    "getoetst": 9,
+    "ja": 9,
+    "niet_getoetst": 0,
+    "aandeel": 1.0
+   },
+   "gelezen": {
+    "getoetst": 9,
+    "ja": 8,
+    "niet_getoetst": 0,
+    "aandeel": 0.889
+   },
+   "op_pad": {
+    "getoetst": 9,
+    "ja": 9,
+    "niet_getoetst": 0,
+    "aandeel": 1.0
+   },
+   "niet_herhaald": 0
+  },
+  "beurten": [
+   {
+    "id": "E03",
+    "run": 1,
+    "citaten": [],
+    "ids": {
+     "urn:bwb:BWBR0004770": true,
+     "urn:bwb:BWBR0004770:artikel:24": true,
+     "urn:bwb:BWBR0004770:artikel:24:lid:8": true
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0004770": true,
+     "urn:bwb:BWBR0004770:artikel:24": true,
+     "urn:bwb:BWBR0004770:artikel:24:lid:8": true
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0004770": true,
+     "urn:bwb:BWBR0004770:artikel:24": true,
+     "urn:bwb:BWBR0004770:artikel:24:lid:8": true
+    },
+    "gelezen": [
+     "urn:bwb:BWBR0004770:artikel:24:lid:1",
+     "urn:bwb:BWBR0004770:artikel:24:lid:2",
+     "urn:bwb:BWBR0004770:artikel:24:lid:3",
+     "urn:bwb:BWBR0004770:artikel:24:lid:4",
+     "urn:bwb:BWBR0004770:artikel:24:lid:5",
+     "urn:bwb:BWBR0004770:artikel:24:lid:6",
+     "urn:bwb:BWBR0004770:artikel:24:lid:7",
+     "urn:bwb:BWBR0004770:artikel:24:lid:8",
+     "urn:bwb:BWBR0004770:artikel:24:lid:1:o:a",
+     "urn:bwb:BWBR0004770:artikel:24:lid:1:o:b",
+     "urn:bwb:BWBR0004770:id:BWBR0004770%2FHoofdstukIV%2FAfdeling2%2FArtikel24%2FLid1%2FSlottekst1",
+     "urn:bwb:BWBR0004770:artikel:24"
+    ],
+    "bereikt": [
+     "urn:bwb:BWBR0001860:artikel:234",
+     "urn:bwb:BWBR0001860:artikel:235",
+     "urn:bwb:BWBR0001860:artikel:307",
+     "urn:bwb:BWBR0001860:artikel:53",
+     "urn:bwb:BWBR0002672:artikel:15:lid:1",
+     "urn:bwb:BWBR0002672:artikel:15:lid:2",
+     "urn:bwb:BWBR0002672:artikel:15a:lid:1",
+     "urn:bwb:BWBR0004770:artikel:9:lid:6",
+     "urn:bwb:BWBR0004770:artikel:9:lid:7",
+     "urn:bwb:BWBR0005537:artikel:4%3A93:lid:3",
+     "urn:bwb:BWBR0004770:artikel:9",
+     "urn:bwb:BWBR0004770:artikel:9:lid:5",
+     "urn:bwb:BWBR0005291:artikel:239",
+     "urn:bwb:BWBR0004770:artikel:25:lid:11",
+     "urn:bwb:BWBR0004770:artikel:25:lid:12",
+     "urn:bwb:BWBR0004770:artikel:25:lid:13",
+     "urn:bwb:BWBR0004770:artikel:25:lid:14",
+     "urn:bwb:BWBR0004770:artikel:25:lid:16",
+     "urn:bwb:BWBR0004770:artikel:25:lid:17",
+     "urn:bwb:BWBR0004770:artikel:25:lid:18",
+     "urn:bwb:BWBR0004770:artikel:25:lid:19",
+     "urn:bwb:BWBR0004770:artikel:25:lid:3",
+     "urn:bwb:BWBR0004770:artikel:25:lid:4",
+     "urn:bwb:BWBR0004770:artikel:25:lid:5",
+     "urn:bwb:BWBR0004770:artikel:25:lid:8",
+     "urn:bwb:BWBR0004770:artikel:25:lid:9",
+     "urn:bwb:BWBR0002320:artikel:13:lid:2",
+     "urn:bwb:BWBR0005537:artikel:4%3A93:lid:4"
+    ],
+    "niet_herhaald": 0
+   },
+   {
+    "id": "E09",
+    "run": 1,
+    "citaten": [
+     {
+      "tekst": "Op deze wet zijn artikel 3:40, titels 4.1 tot en met 4.3, ar…",
+      "vindplaats": "urn:bwb:BWBR0004770:artikel:1:lid:2",
+      "herkomst": "blok",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Indien de belastingschuldige een belastingaanslag niet binne…",
+      "vindplaats": "urn:bwb:BWBR0004770:artikel:11",
+      "herkomst": "blok",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Het bestuursorgaan maant de schuldenaar die in verzuim is sc…",
+      "vindplaats": "urn:bwb:BWBR0005537:artikel:4%3A112:lid:1",
+      "herkomst": "blok",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Bij wettelijk voorschrift kan een andere termijn worden vast…",
+      "vindplaats": "urn:bwb:BWBR0005537:artikel:4%3A112:lid:2",
+      "herkomst": "blok",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "De aanmaning vermeldt dat bij niet tijdige betaling deze kan…",
+      "vindplaats": "urn:bwb:BWBR0005537:artikel:4%3A112:lid:3",
+      "herkomst": "blok",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "In afwijking van artikel 4:119, eerste lid, van de Algemene wet bestuursrecht kunnen bij het dwangbevel tevens de kosten van de aanmaning, de kosten van het dwangbevel en de rente worden ingevorderd.",
+      "vindplaats": "urn:bwb:BWBR0004770:artikel:12:lid:2",
+      "herkomst": "blok",
+      "letterlijk": true,
+      "uit_gelezen": false
+     }
+    ],
+    "ids": {
+     "urn:bwb:BWBR0004770:artikel:1:lid:2": true,
+     "urn:bwb:BWBR0004770:artikel:11": true,
+     "urn:bwb:BWBR0005537:artikel:4%3A112:lid:1": true,
+     "urn:bwb:BWBR0005537:artikel:4%3A112:lid:2": true,
+     "urn:bwb:BWBR0005537:artikel:4%3A112:lid:3": true,
+     "urn:bwb:BWBR0004770:artikel:12:lid:2": true
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0004770:artikel:1:lid:2": true,
+     "urn:bwb:BWBR0004770:artikel:11": true,
+     "urn:bwb:BWBR0005537:artikel:4%3A112:lid:1": true,
+     "urn:bwb:BWBR0005537:artikel:4%3A112:lid:2": true,
+     "urn:bwb:BWBR0005537:artikel:4%3A112:lid:3": true,
+     "urn:bwb:BWBR0004770:artikel:12:lid:2": false
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0004770:artikel:1:lid:2": true,
+     "urn:bwb:BWBR0004770:artikel:11": true,
+     "urn:bwb:BWBR0005537:artikel:4%3A112:lid:1": true,
+     "urn:bwb:BWBR0005537:artikel:4%3A112:lid:2": true,
+     "urn:bwb:BWBR0005537:artikel:4%3A112:lid:3": true,
+     "urn:bwb:BWBR0004770:artikel:12:lid:2": true
+    },
+    "gelezen": [
+     "urn:bwb:BWBR0004770:artikel:11",
+     "urn:bwb:BWBR0005537:artikel:4%3A112:lid:1",
+     "urn:bwb:BWBR0005537:artikel:4%3A112:lid:2",
+     "urn:bwb:BWBR0005537:artikel:4%3A112:lid:3",
+     "urn:bwb:BWBR0005537:artikel:4%3A116",
+     "urn:bwb:BWBR0004770:artikel:1:lid:1",
+     "urn:bwb:BWBR0004770:artikel:1:lid:2",
+     "urn:bwb:BWBR0005537:artikel:4%3A112",
+     "urn:bwb:BWBR0004770:artikel:1"
+    ],
+    "bereikt": [
+     "urn:bwb:BWBR0004770:hoofdstuk:III",
+     "urn:bwb:BWBR0004770",
+     "urn:bwb:BWBR0002267",
+     "urn:bwb:BWBR0003270",
+     "urn:bwb:BWBR0004054",
+     "urn:bwb:BWBR0005555",
+     "urn:bwb:BWBR0005662",
+     "urn:bwb:BWBR0014168",
+     "urn:bwb:BWBR0024096",
+     "urn:bwb:BWBR0045801",
+     "urn:bwb:BWBR0004770:artikel:52:lid:1",
+     "urn:bwb:BWBR0014168:artikel:100",
+     "urn:bwb:BWBR0014168:artikel:79",
+     "urn:bwb:BWBR0024096:artikel:11",
+     "urn:bwb:BWBR0004770:artikel:12"
+    ],
+    "niet_herhaald": 0
+   }
+  ]
+ },
+ "x5c-overig-2026-12-04/ruw-breed-run1.jsonl": {
+  "samen": {
+   "beurten": 4,
+   "citaten": 0,
+   "letterlijk": {
+    "getoetst": 0,
+    "ja": 0,
+    "niet_getoetst": 0,
+    "aandeel": null
+   },
+   "uit_gelezen": {
+    "getoetst": 0,
+    "ja": 0,
+    "niet_getoetst": 0,
+    "aandeel": null
+   },
+   "id_bestaat": {
+    "getoetst": 27,
+    "ja": 27,
+    "niet_getoetst": 0,
+    "aandeel": 1.0
+   },
+   "gelezen": {
+    "getoetst": 27,
+    "ja": 5,
+    "niet_getoetst": 0,
+    "aandeel": 0.185
+   },
+   "op_pad": {
+    "getoetst": 27,
+    "ja": 27,
+    "niet_getoetst": 0,
+    "aandeel": 1.0
+   },
+   "niet_herhaald": 0
+  },
+  "beurten": [
+   {
+    "id": "B01",
+    "run": 1,
+    "citaten": [],
+    "ids": {
+     "urn:bwb:BWBR0004770": true
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0004770": true
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0004770": true
+    },
+    "gelezen": [
+     "urn:bwb:BWBR0004770:artikel:28"
+    ],
+    "bereikt": [],
+    "niet_herhaald": 0
+   },
+   {
+    "id": "B02",
+    "run": 1,
+    "citaten": [],
+    "ids": {
+     "urn:bwb:BWBR0004770": true,
+     "urn:bwb:BWBR0004772": true,
+     "urn:bwb:BWBR0004766": true,
+     "urn:bwb:BWBR0024096": true,
+     "urn:bwb:BWBR0004770:artikel:25": true,
+     "urn:bwb:BWBR0004770:artikel:28": true,
+     "urn:bwb:BWBR0004770:artikel:36": true,
+     "urn:bwb:BWBR0014506": true,
+     "urn:bwb:BWBR0004770:artikel:2": true,
+     "urn:bwb:BWBR0004770:artikel:5": true,
+     "urn:bwb:BWBR0004770:artikel:63a": true,
+     "urn:bwb:BWBR0004770:artikel:26": true,
+     "urn:bwb:BWBR0004770:artikel:31": true,
+     "urn:bwb:BWBR0004770:artikel:35": true,
+     "urn:bwb:BWBR0004770:artikel:43": true,
+     "urn:bwb:BWBR0004770:artikel:53": true
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0004770": false,
+     "urn:bwb:BWBR0004772": false,
+     "urn:bwb:BWBR0004766": false,
+     "urn:bwb:BWBR0024096": false,
+     "urn:bwb:BWBR0004770:artikel:25": false,
+     "urn:bwb:BWBR0004770:artikel:28": false,
+     "urn:bwb:BWBR0004770:artikel:36": false,
+     "urn:bwb:BWBR0014506": false,
+     "urn:bwb:BWBR0004770:artikel:2": false,
+     "urn:bwb:BWBR0004770:artikel:5": false,
+     "urn:bwb:BWBR0004770:artikel:63a": false,
+     "urn:bwb:BWBR0004770:artikel:26": false,
+     "urn:bwb:BWBR0004770:artikel:31": false,
+     "urn:bwb:BWBR0004770:artikel:35": false,
+     "urn:bwb:BWBR0004770:artikel:43": false,
+     "urn:bwb:BWBR0004770:artikel:53": false
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0004770": true,
+     "urn:bwb:BWBR0004772": true,
+     "urn:bwb:BWBR0004766": true,
+     "urn:bwb:BWBR0024096": true,
+     "urn:bwb:BWBR0004770:artikel:25": true,
+     "urn:bwb:BWBR0004770:artikel:28": true,
+     "urn:bwb:BWBR0004770:artikel:36": true,
+     "urn:bwb:BWBR0014506": true,
+     "urn:bwb:BWBR0004770:artikel:2": true,
+     "urn:bwb:BWBR0004770:artikel:5": true,
+     "urn:bwb:BWBR0004770:artikel:63a": true,
+     "urn:bwb:BWBR0004770:artikel:26": true,
+     "urn:bwb:BWBR0004770:artikel:31": true,
+     "urn:bwb:BWBR0004770:artikel:35": true,
+     "urn:bwb:BWBR0004770:artikel:43": true,
+     "urn:bwb:BWBR0004770:artikel:53": true
+    },
+    "gelezen": [],
+    "bereikt": [
+     "urn:bwb:BWBR0024096",
+     "urn:bwb:BWBR0004770:artikel:36",
+     "urn:bwb:BWBR0004772",
+     "urn:bwb:BWBR0004770:artikel:25",
+     "urn:bwb:BWBR0004770:artikel:28",
+     "urn:bwb:BWBR0004770:artikel:63a",
+     "urn:bwb:BWBR0004770:artikel:2",
+     "urn:bwb:BWBR0004770:artikel:5",
+     "urn:bwb:BWBR0014506",
+     "urn:bwb:BWBR0004770:artikel:53",
+     "urn:bwb:BWBR0004766",
+     "urn:bwb:BWBR0004770:artikel:35",
+     "urn:bwb:BWBR0004770:artikel:43",
+     "urn:bwb:BWBR0004770:artikel:31",
+     "urn:bwb:BWBR0004770:artikel:26",
+     "urn:bwb:BWBR0004726",
+     "urn:bwb:BWBR0006221",
+     "urn:bwb:BWBR0011540",
+     "urn:bwb:BWBR0012200",
+     "urn:bwb:BWBR0012336",
+     "urn:bwb:BWBR0025321",
+     "urn:bwb:BWBR0027977",
+     "urn:bwb:BWBR0031333",
+     "urn:bwb:BWBR0044722",
+     "urn:bwb:BWBR0004770"
+    ],
+    "niet_herhaald": 0
+   },
+   {
+    "id": "B03",
+    "run": 1,
+    "citaten": [],
+    "ids": {
+     "urn:bwb:BWBR0004770": true,
+     "urn:bwb:BWBR0004766": true,
+     "urn:bwb:BWBR0004770:artikel:22bis": true,
+     "urn:bwb:BWBR0004766:artikel:1:lid:1": true,
+     "urn:bwb:BWBR0004766:artikel:1ci": true,
+     "urn:bwb:BWBR0004766:artikel:1cj": true
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0004770": false,
+     "urn:bwb:BWBR0004766": false,
+     "urn:bwb:BWBR0004770:artikel:22bis": false,
+     "urn:bwb:BWBR0004766:artikel:1:lid:1": false,
+     "urn:bwb:BWBR0004766:artikel:1ci": false,
+     "urn:bwb:BWBR0004766:artikel:1cj": false
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0004770": true,
+     "urn:bwb:BWBR0004766": true,
+     "urn:bwb:BWBR0004770:artikel:22bis": true,
+     "urn:bwb:BWBR0004766:artikel:1:lid:1": true,
+     "urn:bwb:BWBR0004766:artikel:1ci": true,
+     "urn:bwb:BWBR0004766:artikel:1cj": true
+    },
+    "gelezen": [],
+    "bereikt": [
+     "urn:bwb:BWBR0004770:artikel:22bis",
+     "urn:bwb:BWBR0004770:hoofdstuk:IV:afdeling:1",
+     "urn:bwb:BWBR0004770:hoofdstuk:IV",
+     "urn:bwb:BWBR0004770:artikel:22bis:lid:1",
+     "urn:bwb:BWBR0004770:artikel:22:lid:3",
+     "urn:bwb:BWBR0002320:hoofdstuk:V",
+     "urn:bwb:BWBR0004770:artikel:21:lid:1",
+     "urn:bwb:BWBR0004766:artikel:1:lid:1",
+     "urn:bwb:BWBR0004766:artikel:1ci",
+     "urn:bwb:BWBR0004766:artikel:1cj",
+     "urn:bwb:BWBR0024096:artikel:22bis",
+     "urn:bwb:BWBR0024096:artikel:22bis.1",
+     "urn:bwb:BWBR0024096:artikel:22bis.1:lid:1",
+     "urn:bwb:BWBR0043423",
+     "urn:bwb:BWBR0043492",
+     "urn:bwb:BWBR0043672"
+    ],
+    "niet_herhaald": 0
+   },
+   {
+    "id": "B04",
+    "run": 1,
+    "citaten": [],
+    "ids": {
+     "urn:bwb:BWBR0004770": true,
+     "urn:bwb:BWBR0004770:artikel:4": true,
+     "urn:bwb:BWBR0004770:hoofdstuk:I": true,
+     "urn:bwb:BWBR0004770:hoofdstuk:IV": true
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0004770": true,
+     "urn:bwb:BWBR0004770:artikel:4": true,
+     "urn:bwb:BWBR0004770:hoofdstuk:I": true,
+     "urn:bwb:BWBR0004770:hoofdstuk:IV": true
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0004770": true,
+     "urn:bwb:BWBR0004770:artikel:4": true,
+     "urn:bwb:BWBR0004770:hoofdstuk:I": true,
+     "urn:bwb:BWBR0004770:hoofdstuk:IV": true
+    },
+    "gelezen": [
+     "urn:bwb:BWBR0004770:artikel:4",
+     "urn:bwb:BWBR0004770:hoofdstuk:I",
+     "urn:bwb:BWBR0004770:hoofdstuk:IV"
+    ],
+    "bereikt": [],
+    "niet_herhaald": 0
+   }
+  ]
+ },
+ "bronketen-2026-12-04-met-lex/opname-lex.json": {
+  "samen": {
+   "beurten": 20,
+   "citaten": 140,
+   "letterlijk": {
+    "getoetst": 69,
+    "ja": 69,
+    "niet_getoetst": 71,
+    "aandeel": 1.0
+   },
+   "uit_gelezen": {
+    "getoetst": 69,
+    "ja": 69,
+    "niet_getoetst": 71,
+    "aandeel": 1.0
+   },
+   "id_bestaat": {
+    "getoetst": 146,
+    "ja": 146,
+    "niet_getoetst": 42,
+    "aandeel": 1.0
+   },
+   "gelezen": {
+    "getoetst": 71,
+    "ja": 56,
+    "niet_getoetst": 57,
+    "aandeel": 0.789
+   },
+   "op_pad": {
+    "getoetst": 73,
+    "ja": 69,
+    "niet_getoetst": 55,
+    "aandeel": 0.945
+   },
+   "niet_herhaald": 78
+  },
+  "beurten": [
+   {
+    "id": "BK-01",
+    "run": null,
+    "citaten": [
+     {
+      "tekst": "Ter vergemakkelijking van de heffing van belasting kunnen bi…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Bij ministeriële regeling kunnen aanvullende regels worden g…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Bij of krachtens algemene maatregel van bestuur kunnen regel…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     }
+    ],
+    "ids": {
+     "urn:bwb:BWBR0002471:artikel:33:lid:1": true,
+     "urn:bwb:BWBR0002471:artikel:33:lid:2": true,
+     "urn:bwb:BWBR0002471:artikel:4": true
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0002471:artikel:33:lid:1": true,
+     "urn:bwb:BWBR0002471:artikel:33:lid:2": true,
+     "urn:bwb:BWBR0002471:artikel:4": true
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0002471:artikel:33:lid:1": true,
+     "urn:bwb:BWBR0002471:artikel:33:lid:2": true,
+     "urn:bwb:BWBR0002471:artikel:4": true
+    },
+    "gelezen": [
+     "urn:bwb:BWBR0002489",
+     "urn:bwb:BWBR0028236",
+     "urn:bwb:BWBR0002471:artikel:4",
+     "urn:bwb:BWBR0002471:artikel:4:o:a",
+     "urn:bwb:BWBR0002471:artikel:4:o:b",
+     "urn:bwb:BWBR0002471:artikel:4:o:c",
+     "urn:bwb:BWBR0002471:artikel:4:o:d",
+     "urn:bwb:BWBR0002471:artikel:4:o:e",
+     "urn:bwb:BWBR0002471:artikel:4:o:f",
+     "urn:bwb:BWBR0002471:artikel:5b:lid:1",
+     "urn:bwb:BWBR0002471:artikel:5b:lid:2",
+     "urn:bwb:BWBR0002471:artikel:5b:lid:3",
+     "urn:bwb:BWBR0002471:artikel:7",
+     "urn:bwb:BWBR0002471:artikel:7:o:a",
+     "urn:bwb:BWBR0002471:artikel:7:o:b",
+     "urn:bwb:BWBR0002471:artikel:7:o:c",
+     "urn:bwb:BWBR0002471:artikel:7:o:d",
+     "urn:bwb:BWBR0002471:artikel:7:o:e",
+     "urn:bwb:BWBR0002471:artikel:7:o:f",
+     "urn:bwb:BWBR0002471:artikel:7:o:g",
+     "urn:bwb:BWBR0002471:artikel:7:o:h",
+     "urn:bwb:BWBR0002471:artikel:7:o:i",
+     "urn:bwb:BWBR0002471:artikel:7:o:j",
+     "urn:bwb:BWBR0002471:artikel:7:o:k",
+     "urn:bwb:BWBR0002471:artikel:33:lid:1",
+     "urn:bwb:BWBR0002471:artikel:33:lid:2",
+     "urn:bwb:BWBR0002471:artikel:33:lid:1:o:a",
+     "urn:bwb:BWBR0002471:artikel:33:lid:1:o:b",
+     "urn:bwb:BWBR0002471:artikel:33:lid:1:o:b:o:1",
+     "urn:bwb:BWBR0002471:artikel:33:lid:1:o:b:o:2",
+     "urn:bwb:BWBR0002471:artikel:33:lid:1:o:c",
+     "urn:bwb:BWBR0002471:artikel:33:lid:1:o:d",
+     "urn:bwb:BWBR0002471:artikel:33:lid:1:o:e",
+     "urn:bwb:BWBR0002471:artikel:33:lid:2:o:a",
+     "urn:bwb:BWBR0002471:artikel:33:lid:2:o:b",
+     "urn:bwb:BWBR0002471:artikel:33:lid:2:o:c",
+     "urn:bwb:BWBR0002471:artikel:33:lid:2:o:c:o:1",
+     "urn:bwb:BWBR0002471:artikel:33:lid:2:o:c:o:2",
+     "urn:bwb:BWBR0002471:id:BWBR0002471%2FHoofdstukVI%2FArtikel33%2FLid2%2FOnderdeelc%2FSlottekst1",
+     "urn:bwb:BWBR0002471:artikel:34:lid:1",
+     "urn:bwb:BWBR0002471:artikel:34:lid:2",
+     "urn:bwb:BWBR0002471:artikel:5b",
+     "urn:bwb:BWBR0002471:artikel:33",
+     "urn:bwb:BWBR0002471:artikel:34"
+    ],
+    "bereikt": [
+     "urn:bwb:BWBR0006736",
+     "urn:bwb:BWBR0002471:artikel:31",
+     "urn:bwb:BWBR0002471:artikel:13",
+     "urn:bwb:BWBR0002471:artikel:26",
+     "urn:bwb:BWBR0002471:artikel:25",
+     "urn:bwb:BWBR0002471:artikel:8a",
+     "urn:bwb:BWBR0002471:artikel:18",
+     "urn:bwb:BWBR0002471:artikel:11",
+     "urn:bwb:BWBR0002471:artikel:8",
+     "urn:bwb:BWBR0002471:artikel:28",
+     "urn:bwb:BWBR0002471:artikel:32ba",
+     "urn:bwb:BWBR0002471:artikel:35l",
+     "urn:bwb:BWBR0002471:artikel:31a",
+     "urn:bwb:BWBR0002471:artikel:19g",
+     "urn:bwb:BWBR0002471:artikel:32ab",
+     "urn:bwb:BWBR0002471:artikel:6",
+     "urn:bwb:BWBR0002471:artikel:19a",
+     "urn:bwb:BWBR0002471:artikel:35k",
+     "urn:bwb:BWBR0002471:artikel:13bis",
+     "urn:bwb:BWBR0002471:artikel:29",
+     "urn:bwb:BWBR0002471:artikel:35e",
+     "urn:bwb:BWBR0002471:artikel:35d",
+     "urn:bwb:BWBR0002471:artikel:28a",
+     "urn:bwb:BWBR0002471:artikel:19f",
+     "urn:bwb:BWBR0002471:artikel:12",
+     "urn:bwb:BWBR0002471:artikel:11a",
+     "urn:bwb:BWBR0002471:artikel:35m",
+     "urn:bwb:BWBR0004228",
+     "urn:bwb:BWBR0005872",
+     "urn:bwb:BWBR0005873",
+     "urn:bwb:BWBR0009910",
+     "urn:bwb:BWBR0010431",
+     "urn:bwb:BWBR0011383",
+     "urn:bwb:BWBR0011520",
+     "urn:bwb:BWBR0012148",
+     "urn:bwb:BWBR0013695",
+     "urn:bwb:BWBR0014306",
+     "urn:bwb:BWBR0014418",
+     "urn:bwb:BWBR0018046",
+     "urn:bwb:BWBR0018047",
+     "urn:bwb:BWBR0019188",
+     "urn:bwb:BWBR0019859",
+     "urn:bwb:BWBR0020321",
+     "urn:bwb:BWBR0021298",
+     "urn:bwb:BWBR0022437",
+     "urn:bwb:BWBR0025408",
+     "urn:bwb:BWBR0028894",
+     "urn:bwb:BWBR0029016",
+     "urn:bwb:BWBR0030252",
+     "urn:bwb:BWBR0030666",
+     "urn:bwb:BWBR0030739",
+     "urn:bwb:BWBR0033939",
+     "urn:bwb:BWBR0035269",
+     "urn:bwb:BWBR0036072",
+     "urn:bwb:BWBR0038367",
+     "urn:bwb:BWBR0039139",
+     "urn:bwb:BWBR0039142",
+     "urn:bwb:BWBR0039398",
+     "urn:bwb:BWBR0039400",
+     "urn:bwb:BWBR0040335",
+     "urn:bwb:BWBR0040339",
+     "urn:bwb:BWBR0046987",
+     "urn:bwb:BWBR0002471"
+    ],
+    "niet_herhaald": 0
+   },
+   {
+    "id": "BK-02",
+    "run": null,
+    "citaten": [],
+    "ids": {
+     "urn:bwb:BWBR0004770:artikel:25": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:1": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:2": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:3": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:4": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:5": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:6": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:7": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:8": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:9": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:10": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:11": true,
+     "urn:bwb:BWBR0004772": true,
+     "urn:bwb:BWBR0007925": true,
+     "urn:bwb:BWBR0027014": true,
+     "urn:bwb:BWBR0029349": true,
+     "urn:bwb:BWBR0004772:artikel:9a": true,
+     "urn:bwb:BWBR0004772:artikel:6": true,
+     "urn:bwb:BWBR0004772:artikel:6:lid:1": true,
+     "urn:bwb:BWBR0004772:artikel:6:lid:2": true,
+     "urn:bwb:BWBR0004772:artikel:1": true,
+     "urn:bwb:BWBR0004772:artikel:1:lid:1": true,
+     "urn:bwb:BWBR0004772:artikel:1:lid:2": true
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0004770:artikel:25": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:1": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:2": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:3": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:4": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:5": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:6": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:7": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:8": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:9": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:10": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:11": true,
+     "urn:bwb:BWBR0004772": true,
+     "urn:bwb:BWBR0007925": true,
+     "urn:bwb:BWBR0027014": true,
+     "urn:bwb:BWBR0029349": true,
+     "urn:bwb:BWBR0004772:artikel:9a": true,
+     "urn:bwb:BWBR0004772:artikel:6": true,
+     "urn:bwb:BWBR0004772:artikel:6:lid:1": true,
+     "urn:bwb:BWBR0004772:artikel:6:lid:2": true,
+     "urn:bwb:BWBR0004772:artikel:1": true,
+     "urn:bwb:BWBR0004772:artikel:1:lid:1": true,
+     "urn:bwb:BWBR0004772:artikel:1:lid:2": true
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0004770:artikel:25": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:1": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:2": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:3": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:4": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:5": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:6": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:7": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:8": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:9": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:10": true,
+     "urn:bwb:BWBR0004770:artikel:25:lid:11": true,
+     "urn:bwb:BWBR0004772": true,
+     "urn:bwb:BWBR0007925": true,
+     "urn:bwb:BWBR0027014": true,
+     "urn:bwb:BWBR0029349": true,
+     "urn:bwb:BWBR0004772:artikel:9a": true,
+     "urn:bwb:BWBR0004772:artikel:6": true,
+     "urn:bwb:BWBR0004772:artikel:6:lid:1": true,
+     "urn:bwb:BWBR0004772:artikel:6:lid:2": true,
+     "urn:bwb:BWBR0004772:artikel:1": true,
+     "urn:bwb:BWBR0004772:artikel:1:lid:1": true,
+     "urn:bwb:BWBR0004772:artikel:1:lid:2": true
+    },
+    "gelezen": [
+     "urn:bwb:BWBR0004770:artikel:25:lid:1",
+     "urn:bwb:BWBR0004770:artikel:25:lid:2",
+     "urn:bwb:BWBR0004770:artikel:25:lid:3",
+     "urn:bwb:BWBR0004770:artikel:25:lid:4",
+     "urn:bwb:BWBR0004770:artikel:25:lid:5",
+     "urn:bwb:BWBR0004770:artikel:25:lid:6",
+     "urn:bwb:BWBR0004770:artikel:25:lid:7",
+     "urn:bwb:BWBR0004770:artikel:25:lid:8",
+     "urn:bwb:BWBR0004770:artikel:25:lid:9",
+     "urn:bwb:BWBR0004770:artikel:25:lid:10",
+     "urn:bwb:BWBR0004770:artikel:25:lid:11",
+     "urn:bwb:BWBR0004772",
+     "urn:bwb:BWBR0007925",
+     "urn:bwb:BWBR0027014",
+     "urn:bwb:BWBR0029349",
+     "urn:bwb:BWBR0004772:artikel:9a",
+     "urn:bwb:BWBR0004772:artikel:6:lid:1",
+     "urn:bwb:BWBR0004772:artikel:6:lid:2",
+     "urn:bwb:BWBR0004772:artikel:1:lid:1",
+     "urn:bwb:BWBR0004772:artikel:1:lid:2",
+     "urn:bwb:BWBR0004770:artikel:25",
+     "urn:bwb:BWBR0004772:artikel:6",
+     "urn:bwb:BWBR0004772:artikel:1"
+    ],
+    "bereikt": [
+     "urn:bwb:BWBR0013149",
+     "urn:bwb:BWBR0013511",
+     "urn:bwb:BWBR0016656",
+     "urn:bwb:BWBR0017934",
+     "urn:bwb:BWBR0018017",
+     "urn:bwb:BWBR0024451",
+     "urn:bwb:BWBR0025889",
+     "urn:bwb:BWBR0029743",
+     "urn:bwb:BWBR0030889",
+     "urn:bwb:BWBR0034630",
+     "urn:bwb:BWBR0047168",
+     "urn:bwb:BWBR0009265",
+     "urn:bwb:BWBR0013260",
+     "urn:bwb:BWBR0013261",
+     "urn:bwb:BWBR0037468",
+     "urn:bwb:BWBR0038973",
+     "urn:bwb:BWBR0040483",
+     "urn:bwb:BWBR0047713",
+     "urn:bwb:BWBR0049183",
+     "urn:bwb:BWBR0050633",
+     "urn:bwb:BWBR0052073"
+    ],
+    "niet_herhaald": 2
+   },
+   {
+    "id": "BK-03",
+    "run": null,
+    "citaten": [],
+    "ids": {
+     "urn:bwb:BWBR0018707": true,
+     "urn:bwb:BWBR0018472:artikel:38a": true,
+     "urn:bwb:BWBR0019237": true,
+     "urn:bwb:BWBR0018472:artikel:6": true,
+     "urn:bwb:BWBR0018472:artikel:8": true,
+     "urn:bwb:BWBR0018472:artikel:17": true,
+     "urn:bwb:BWBR0018472:artikel:25": true,
+     "urn:bwb:BWBR0018472:artikel:31": true,
+     "urn:bwb:BWBR0018472:artikel:47": true,
+     "urn:bwb:BWBR0037707": true,
+     "BWBR0018707": true,
+     "BWBR0019237": true,
+     "BWBR0037707": true
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0018707": false,
+     "urn:bwb:BWBR0018472:artikel:38a": false,
+     "urn:bwb:BWBR0019237": false,
+     "urn:bwb:BWBR0018472:artikel:6": false,
+     "urn:bwb:BWBR0018472:artikel:8": false,
+     "urn:bwb:BWBR0018472:artikel:17": false,
+     "urn:bwb:BWBR0018472:artikel:25": false,
+     "urn:bwb:BWBR0018472:artikel:31": false,
+     "urn:bwb:BWBR0018472:artikel:47": false,
+     "urn:bwb:BWBR0037707": false
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0018707": true,
+     "urn:bwb:BWBR0018472:artikel:38a": true,
+     "urn:bwb:BWBR0019237": true,
+     "urn:bwb:BWBR0018472:artikel:6": true,
+     "urn:bwb:BWBR0018472:artikel:8": true,
+     "urn:bwb:BWBR0018472:artikel:17": true,
+     "urn:bwb:BWBR0018472:artikel:25": true,
+     "urn:bwb:BWBR0018472:artikel:31": true,
+     "urn:bwb:BWBR0018472:artikel:47": true,
+     "urn:bwb:BWBR0037707": true
+    },
+    "gelezen": [],
+    "bereikt": [
+     "urn:bwb:BWBR0018707",
+     "urn:bwb:BWBR0018472:artikel:38a",
+     "urn:bwb:BWBR0018472:artikel:47",
+     "urn:bwb:BWBR0018472:artikel:17",
+     "urn:bwb:BWBR0018472:artikel:25",
+     "urn:bwb:BWBR0019237",
+     "urn:bwb:BWBR0018472:artikel:31",
+     "urn:bwb:BWBR0018472:artikel:8",
+     "urn:bwb:BWBR0018472:artikel:6",
+     "urn:bwb:BWBR0037707",
+     "urn:bwb:BWBR0018472"
+    ],
+    "niet_herhaald": 0
+   },
+   {
+    "id": "BK-04",
+    "run": null,
+    "citaten": [
+     {
+      "tekst": "Deze regeling geeft uitvoering aan de artikelen 5b, 5c, 5d, …",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     }
+    ],
+    "ids": {
+     "urn:bwb:BWBR0006736:artikel:1:lid:1": true
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0006736:artikel:1:lid:1": true
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0006736:artikel:1:lid:1": true
+    },
+    "gelezen": [
+     "urn:bwb:BWBR0006736",
+     "urn:bwb:BWBR0006736:artikel:1:lid:1",
+     "urn:bwb:BWBR0006736:artikel:1:lid:2",
+     "urn:bwb:BWBR0006736:artikel:1"
+    ],
+    "bereikt": [],
+    "niet_herhaald": 0
+   },
+   {
+    "id": "BK-05",
+    "run": null,
+    "citaten": [
+     {
+      "tekst": "De ontvanger kan onder door hem te stellen voorwaarden aan e…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Gedurende de behandeling van het verzoek om uitstel van beta…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Tenzij in de leidraad anders is aangegeven, kan de ontvanger…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "De ontvanger kan bij het verlenen van uitstel van betaling d…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Als de belastingschuldige de belasting – geheel of gedeeltel…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "De ontvanger verleent de belastingschuldige uitstel van beta…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Een betalingsregeling moet een zo kort mogelijke periode bes…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     }
+    ],
+    "ids": {
+     "urn:bwb:BWBR0004770:artikel:25:lid:1": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.1": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.7": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.13": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.4%2FCirculaire.divisie25.4.1": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.5%2FCirculaire.divisie25.5.1": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.6%2FCirculaire.divisie25.6.1": true
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0004770:artikel:25:lid:1": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.7": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.13": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.4%2FCirculaire.divisie25.4.1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.5%2FCirculaire.divisie25.5.1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.6%2FCirculaire.divisie25.6.1": null
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0004770:artikel:25:lid:1": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.7": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.13": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.4%2FCirculaire.divisie25.4.1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.5%2FCirculaire.divisie25.5.1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.6%2FCirculaire.divisie25.6.1": null
+    },
+    "gelezen": [
+     "urn:bwb:BWBR0004770:artikel:25:lid:1",
+     "urn:bwb:BWBR0004770:artikel:25:lid:2",
+     "urn:bwb:BWBR0004770:artikel:25:lid:3",
+     "urn:bwb:BWBR0004770:artikel:25:lid:4",
+     "urn:bwb:BWBR0004770:artikel:25:lid:5",
+     "urn:bwb:BWBR0004770:artikel:25:lid:6",
+     "urn:bwb:BWBR0004770:artikel:25:lid:7",
+     "urn:bwb:BWBR0004770:artikel:25:lid:8",
+     "urn:bwb:BWBR0004770:artikel:25:lid:9",
+     "urn:bwb:BWBR0004770:artikel:25:lid:10",
+     "urn:bwb:BWBR0004770:artikel:25:lid:11",
+     "urn:bwb:BWBR0024096",
+     "urn:bwb:BWBR0024096:artikel:1",
+     "urn:bwb:BWBR0024096:artikel:2",
+     "urn:bwb:BWBR0024096:artikel:3",
+     "urn:bwb:BWBR0024096:artikel:4",
+     "urn:bwb:BWBR0024096:artikel:6",
+     "urn:bwb:BWBR0024096:artikel:7",
+     "urn:bwb:BWBR0024096:artikel:7a",
+     "urn:bwb:BWBR0024096:artikel:8",
+     "urn:bwb:BWBR0024096:artikel:9",
+     "urn:bwb:BWBR0024096:artikel:10",
+     "urn:bwb:BWBR0024096:artikel:11",
+     "urn:bwb:BWBR0024096:artikel:12",
+     "urn:bwb:BWBR0024096:artikel:13",
+     "urn:bwb:BWBR0024096:artikel:14",
+     "urn:bwb:BWBR0024096:artikel:16",
+     "urn:bwb:BWBR0024096:artikel:17",
+     "urn:bwb:BWBR0024096:artikel:19",
+     "urn:bwb:BWBR0024096:artikel:20",
+     "urn:bwb:BWBR0024096:artikel:21",
+     "urn:bwb:BWBR0024096:artikel:22",
+     "urn:bwb:BWBR0024096:artikel:22bis",
+     "urn:bwb:BWBR0024096:artikel:22a",
+     "urn:bwb:BWBR0024096:artikel:23a",
+     "urn:bwb:BWBR0024096:artikel:24",
+     "urn:bwb:BWBR0024096:artikel:25",
+     "urn:bwb:BWBR0024096:artikel:25a",
+     "urn:bwb:BWBR0024096:artikel:25b",
+     "urn:bwb:BWBR0024096:artikel:26",
+     "urn:bwb:BWBR0024096:artikel:27",
+     "urn:bwb:BWBR0024096:artikel:27a",
+     "urn:bwb:BWBR0024096:artikel:28",
+     "urn:bwb:BWBR0004770:artikel:25"
+    ],
+    "bereikt": [],
+    "niet_herhaald": 18
+   },
+   {
+    "id": "BK-06",
+    "run": null,
+    "citaten": [
+     {
+      "tekst": "In het geval dat de ontvanger heeft ingestemd met schuldover…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Problematisch is dan wel het bepaalde in het tweede lid van …",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "moet worden gedaan. Bij overname van al bestaande belastings…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "“Voor de reeds vastgestelde belastingschulden is de bestuurd…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Dit standpunt is ingetrokken wegens afwijkend oordeel van de…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Het Gerechtshof Amsterdam heeft op 28 november 2023, ECLI:NL…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Wordt de verjaringstermijn van het recht op dwanginvordering…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Ja. Op grond van artikel 27, tweede lid, van de Invorderings…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Artikel 4:104 van de Algemene Wet Bestuursrecht (hierna: Awb…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "De A-side dekt schade waarvoor de bestuurder persoonlijk aan…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Vormt de door de werkgever aan de bestuurder verleende vrijw…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Bestuurders kunnen hoofdelijk aansprakelijk zijn voor belast…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     }
+    ],
+    "ids": {
+     "urn:bwb:BWBR0024096:artikel:36": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._1": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._2": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._3": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._4": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._5": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._6": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._7": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._8": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.4": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.5": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.6": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.4%2FCirculaire.divisie36.4.1": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.5%2FCirculaire.divisie36.5.1": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.6%2FCirculaire.divisie36.6.1": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.6%2FCirculaire.divisie36.6.3": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.5%2FCirculaire.divisie36.5.1%2FTekst%2FOnderdeel._1": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.5%2FCirculaire.divisie36.5.1%2FTekst%2FOnderdeel._2": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.5%2FCirculaire.divisie36.5.1%2FTekst%2FOnderdeel._3": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.5%2FCirculaire.divisie36.5.1%2FTekst%2FSlottekst1": true,
+     "kg:207:2024:3": true,
+     "kg:207:2022:3": true,
+     "ECLI:NL:HR:2025:111": null,
+     "ECLI:NL:GHAMS:2023:2936": null,
+     "kg:204:2026:19": true
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0024096:artikel:36": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._2": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._3": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._4": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._5": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._6": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._7": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._8": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.4": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.5": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.6": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.4%2FCirculaire.divisie36.4.1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.5%2FCirculaire.divisie36.5.1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.6%2FCirculaire.divisie36.6.1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.6%2FCirculaire.divisie36.6.3": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.5%2FCirculaire.divisie36.5.1%2FTekst%2FOnderdeel._1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.5%2FCirculaire.divisie36.5.1%2FTekst%2FOnderdeel._2": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.5%2FCirculaire.divisie36.5.1%2FTekst%2FOnderdeel._3": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.5%2FCirculaire.divisie36.5.1%2FTekst%2FSlottekst1": null
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0024096:artikel:36": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._2": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._3": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._4": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._5": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._6": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._7": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FTekst%2FOnderdeel._8": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.4": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.5": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.6": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.4%2FCirculaire.divisie36.4.1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.5%2FCirculaire.divisie36.5.1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.6%2FCirculaire.divisie36.6.1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.6%2FCirculaire.divisie36.6.3": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.5%2FCirculaire.divisie36.5.1%2FTekst%2FOnderdeel._1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.5%2FCirculaire.divisie36.5.1%2FTekst%2FOnderdeel._2": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.5%2FCirculaire.divisie36.5.1%2FTekst%2FOnderdeel._3": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie36%2FCirculaire.divisie36.5%2FCirculaire.divisie36.5.1%2FTekst%2FSlottekst1": null
+    },
+    "gelezen": [
+     "kg:207:2025:3",
+     "kg:207:2022:3",
+     "kg:204:2026:19",
+     "kg:207:2024:3"
+    ],
+    "bereikt": [
+     "urn:bwb:BWBR0004770:artikel:36"
+    ],
+    "niet_herhaald": 14
+   },
+   {
+    "id": "BK-07",
+    "run": null,
+    "citaten": [
+     {
+      "tekst": "Indien de belastingplichtige de aangifte voor een belasting …",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Indien de belastingplichtige of de inhoudingsplichtige de aa…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Indien de belastingplichtige of de inhoudingsplichtige de be…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Indien het aan opzet van de belastingplichtige is te wijten …",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Voor zover de aanslag geheel of gedeeltelijk betrekking heef…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Indien het met betrekking tot een belasting welke bij wege v…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Voor zover de navorderingsaanslag geheel of gedeeltelijk bet…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Indien het aan opzet of grove schuld van de belastingplichti…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Wanneer de belastingplichtige uiterlijk twee jaar nadat hij …",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Het eerste lid is niet van toepassing voor zover de juiste e…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Indien het met betrekking tot een belasting welke bij wege v…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Indien het aan opzet of grove schuld van de belastingplichti…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Het eerste middel betoogt onder verwijzing naar het arrest v…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Het middel berust op een onjuiste rechtsopvatting aangezien …",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Opmerking verdient dat in paragraaf 5, lid 3, van het Beslui…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Hetgeen hiervoor in 5.2 en 5.3 is overwogen, brengt mee dat …",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Met zijn hiervoor in 4.2 tot en met 4.5 weergegeven oordelen…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "De Hoge Raad heeft ook de overige klachten over de uitspraak…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Het middel keert zich tegen het hiervoor in 4.2 bedoelde oor…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Het middel slaagt. Aangezien de strafrechtelijke veroordelin…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Gelet op wat hiervoor in 6.2 is overwogen, kan de bestreden …",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     }
+    ],
+    "ids": {
+     "urn:bwb:BWBR0002320:artikel:67a:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67b:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67c:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67d:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67d:lid:5": true,
+     "urn:bwb:BWBR0002320:artikel:67e:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67e:lid:6": true,
+     "urn:bwb:BWBR0002320:artikel:67f:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67n:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67n:lid:3": true,
+     "ECLI:NL:HR:2025:1062": true,
+     "ECLI:NL:HR:2026:586": true,
+     "ECLI:NL:HR:2022:526": null
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0002320:artikel:67a:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67b:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67c:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67d:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67d:lid:5": true,
+     "urn:bwb:BWBR0002320:artikel:67e:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67e:lid:6": true,
+     "urn:bwb:BWBR0002320:artikel:67f:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67n:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67n:lid:3": true
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0002320:artikel:67a:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67b:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67c:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67d:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67d:lid:5": true,
+     "urn:bwb:BWBR0002320:artikel:67e:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67e:lid:6": true,
+     "urn:bwb:BWBR0002320:artikel:67f:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67n:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67n:lid:3": true
+    },
+    "gelezen": [
+     "urn:bwb:BWBR0002320:artikel:67a:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67a:lid:2",
+     "urn:bwb:BWBR0002320:artikel:67b:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67b:lid:2",
+     "urn:bwb:BWBR0002320:artikel:67b:lid:3",
+     "urn:bwb:BWBR0002320:artikel:67c:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67c:lid:2",
+     "urn:bwb:BWBR0002320:artikel:67c:lid:3",
+     "urn:bwb:BWBR0002320:artikel:67c:lid:4",
+     "urn:bwb:BWBR0002320:artikel:67d:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67d:lid:2",
+     "urn:bwb:BWBR0002320:artikel:67d:lid:3",
+     "urn:bwb:BWBR0002320:artikel:67d:lid:4",
+     "urn:bwb:BWBR0002320:artikel:67d:lid:5",
+     "urn:bwb:BWBR0002320:artikel:67e:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67e:lid:2",
+     "urn:bwb:BWBR0002320:artikel:67e:lid:3",
+     "urn:bwb:BWBR0002320:artikel:67e:lid:4",
+     "urn:bwb:BWBR0002320:artikel:67e:lid:5",
+     "urn:bwb:BWBR0002320:artikel:67e:lid:6",
+     "urn:bwb:BWBR0002320:artikel:67f:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67f:lid:2",
+     "urn:bwb:BWBR0002320:artikel:67f:lid:3",
+     "urn:bwb:BWBR0002320:artikel:67f:lid:4",
+     "urn:bwb:BWBR0002320:artikel:67f:lid:5",
+     "urn:bwb:BWBR0002320:artikel:67f:lid:6",
+     "ECLI:NL:HR:2025:1167",
+     "ECLI:NL:HR:2026:586",
+     "ECLI:NL:HR:2025:1062",
+     "urn:bwb:BWBR0002320:artikel:67n:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67n:lid:2",
+     "urn:bwb:BWBR0002320:artikel:67n:lid:3",
+     "urn:bwb:BWBR0002320:artikel:67a",
+     "urn:bwb:BWBR0002320:artikel:67b",
+     "urn:bwb:BWBR0002320:artikel:67c",
+     "urn:bwb:BWBR0002320:artikel:67d",
+     "urn:bwb:BWBR0002320:artikel:67e",
+     "urn:bwb:BWBR0002320:artikel:67f",
+     "urn:bwb:BWBR0002320:artikel:67n"
+    ],
+    "bereikt": [],
+    "niet_herhaald": 4
+   },
+   {
+    "id": "BK-08",
+    "run": null,
+    "citaten": [],
+    "ids": {
+     "ECLI:NL:HR:2009:BK0855": null,
+     "ECLI:NL:HR:2009:BI3747": null,
+     "ECLI:NL:HR:2009:BG5848": null,
+     "ECLI:NL:HR:2008:BD5467": null,
+     "ECLI:NL:HR:2007:BA1718": null,
+     "ECLI:NL:HR:2007:BA1732": null,
+     "ECLI:NL:HR:2007:BA1747": null,
+     "ECLI:NL:HR:2007:BA8060": null,
+     "ECLI:NL:HR:2007:AZ6218": null,
+     "ECLI:NL:HR:2007:AZ6635": null,
+     "ECLI:NL:HR:2005:AT6017": null,
+     "ECLI:NL:HR:2005:AT6019": null,
+     "ECLI:NL:HR:2005:AR7930": null,
+     "ECLI:NL:HR:2005:AS3595": null,
+     "ECLI:NL:HR:2003:AF3063": null,
+     "ECLI:NL:HR:2002:AE5152": null,
+     "ECLI:NL:HR:2002:AE2881": null
+    },
+    "gelezen_bron": {},
+    "op_pad": {},
+    "gelezen": [],
+    "bereikt": [
+     "urn:bwb:BWBR0004770:artikel:36"
+    ],
+    "niet_herhaald": 0
+   },
+   {
+    "id": "BK-09",
+    "run": null,
+    "citaten": [],
+    "ids": {
+     "urn:bwb:BWBR0024096": true
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0024096": false
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0024096": true
+    },
+    "gelezen": [],
+    "bereikt": [
+     "urn:bwb:BWBR0024096"
+    ],
+    "niet_herhaald": 0
+   },
+   {
+    "id": "BK-10",
+    "run": null,
+    "citaten": [],
+    "ids": {
+     "urn:bwb:BWBR0004770:hoofdstuk:IV:afdeling:3": true,
+     "urn:bwb:BWBR0024096:artikel:25": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.4": true,
+     "urn:bwb:BWBR0024096:artikel:25a": true,
+     "urn:bwb:BWBR0024096:artikel:25b": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.3a": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.3": true,
+     "urn:bwb:BWBR0004770:artikel:25": true,
+     "ECLI:NL:HR:2026:1886": null,
+     "ECLI:NL:RBGEL:2026:8660": null,
+     "ECLI:NL:RBGEL:2026:7933": null,
+     "ECLI:NL:PHR:2026:845": null,
+     "ECLI:NL:RBNNE:2026:3061": null,
+     "ECLI:NL:RBZWB:2026:4832": null,
+     "ECLI:NL:RBGEL:2026:4486": null,
+     "ECLI:NL:RBZWB:2026:3756": null,
+     "ECLI:NL:GHARL:2026:2736": null,
+     "ECLI:NL:RBNNE:2026:1208": null
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0004770:hoofdstuk:IV:afdeling:3": null,
+     "urn:bwb:BWBR0024096:artikel:25": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.4": null,
+     "urn:bwb:BWBR0024096:artikel:25a": null,
+     "urn:bwb:BWBR0024096:artikel:25b": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.3a": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.3": null,
+     "urn:bwb:BWBR0004770:artikel:25": null
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0004770:hoofdstuk:IV:afdeling:3": null,
+     "urn:bwb:BWBR0024096:artikel:25": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.4": null,
+     "urn:bwb:BWBR0024096:artikel:25a": null,
+     "urn:bwb:BWBR0024096:artikel:25b": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.3a": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.3": null,
+     "urn:bwb:BWBR0004770:artikel:25": true
+    },
+    "gelezen": [],
+    "bereikt": [
+     "urn:bwb:BWBR0004770:artikel:25",
+     "urn:bwb:BWBR0024096"
+    ],
+    "niet_herhaald": 8
+   },
+   {
+    "id": "BK-11",
+    "run": null,
+    "citaten": [],
+    "ids": {
+     "urn:bwb:BWBR0004770:artikel:70ba": true,
+     "urn:bwb:BWBR0004770:artikel:70ca": true,
+     "urn:bwb:BWBR0024096:artikel:25": true,
+     "urn:bwb:BWBR0004770:hoofdstuk:IV:afdeling:3": true,
+     "kg:041:2026:2": null,
+     "kg:207:2025:1": null,
+     "kg:003:2024:1": null,
+     "kg:207:2024:2": null,
+     "kg:202:2022:13": null
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0004770:artikel:70ba": false,
+     "urn:bwb:BWBR0004770:artikel:70ca": false,
+     "urn:bwb:BWBR0024096:artikel:25": false,
+     "urn:bwb:BWBR0004770:hoofdstuk:IV:afdeling:3": false
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0004770:artikel:70ba": false,
+     "urn:bwb:BWBR0004770:artikel:70ca": false,
+     "urn:bwb:BWBR0024096:artikel:25": false,
+     "urn:bwb:BWBR0004770:hoofdstuk:IV:afdeling:3": false
+    },
+    "gelezen": [],
+    "bereikt": [
+     "urn:bwb:BWBR0004770:artikel:25"
+    ],
+    "niet_herhaald": 0
+   },
+   {
+    "id": "BK-12",
+    "run": null,
+    "citaten": [
+     {
+      "tekst": "Een belastingaanslag is invorderbaar zes weken na de dagteke…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "In afwijking van het eerste lid is een navorderingsaanslag, …",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "In afwijking van het eerste lid is een voorlopige aanslag in…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "De Algemene termijnenwet is niet van toepassing op de in de …",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "De verplichting tot betaling wordt niet geschorst door de in…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "In de gevallen waarin voor voorlopige aanslagen (bedoeld in …",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "De dagtekening van het aanslagbiljet wordt normaliter zodani…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Als de betalingstermijn van een aanslag is gesteld op één ma…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Hiervan wordt afgeweken als het maandelijks termijnbedrag ni…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Heeft belanghebbende recht op vergoeding van rente over het …",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Indien vraag 1 bevestigend wordt beantwoord, hoe dient de te…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Ja. De ontvanger dient over het tardief uitbetaalde bedrag a…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "De startdatum van het rentetijdvak is het moment waarop zowe…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Op welk moment vangt het tijdvak aan voor het berekenen van …",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Is de aanvullende aanslag als bedoeld in artikel 37, derde l…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Het tijdvak waarover belastingrente wordt berekend, vangt op…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "De aanvullende aanslag als bedoeld in artikel 37, derde lid,…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "In artikel 30g, tweede lid, AWR is geregeld vanaf welk tijds…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "De tekst van onderdeel a en b van dit artikellid luidt als v…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "“2. De belastingrente wordt enkelvoudig berekend: a. indien …",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Uit de letterlijke tekst van de artikelen 28a, 28b en 28c va…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "1a. Moet artikel 28a Iw 1990 zo worden uitgelegd, dat de ont…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     }
+    ],
+    "ids": {
+     "urn:bwb:BWBR0004770:artikel:9:lid:1": true,
+     "urn:bwb:BWBR0004770:artikel:9:lid:2": true,
+     "urn:bwb:BWBR0004770:artikel:9:lid:5": true,
+     "urn:bwb:BWBR0004770:artikel:9:lid:10": true,
+     "urn:bwb:BWBR0004770:artikel:9:lid:12": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.1": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.4": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.5": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3": true,
+     "kg:206:2024:1": true,
+     "kg:206:2023:1": true,
+     "kg:207:2022:2": true
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0004770:artikel:9:lid:1": true,
+     "urn:bwb:BWBR0004770:artikel:9:lid:2": true,
+     "urn:bwb:BWBR0004770:artikel:9:lid:5": true,
+     "urn:bwb:BWBR0004770:artikel:9:lid:10": true,
+     "urn:bwb:BWBR0004770:artikel:9:lid:12": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.4": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.5": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3": null
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0004770:artikel:9:lid:1": true,
+     "urn:bwb:BWBR0004770:artikel:9:lid:2": true,
+     "urn:bwb:BWBR0004770:artikel:9:lid:5": true,
+     "urn:bwb:BWBR0004770:artikel:9:lid:10": true,
+     "urn:bwb:BWBR0004770:artikel:9:lid:12": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.4": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.5": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3": null
+    },
+    "gelezen": [
+     "urn:bwb:BWBR0004770:artikel:9:lid:1",
+     "urn:bwb:BWBR0004770:artikel:9:lid:2",
+     "urn:bwb:BWBR0004770:artikel:9:lid:3",
+     "urn:bwb:BWBR0004770:artikel:9:lid:4",
+     "urn:bwb:BWBR0004770:artikel:9:lid:5",
+     "urn:bwb:BWBR0004770:artikel:9:lid:6",
+     "urn:bwb:BWBR0004770:artikel:9:lid:7",
+     "urn:bwb:BWBR0004770:artikel:9:lid:8",
+     "urn:bwb:BWBR0004770:artikel:9:lid:9",
+     "urn:bwb:BWBR0004770:artikel:9:lid:10",
+     "urn:bwb:BWBR0004770:artikel:9:lid:11",
+     "urn:bwb:BWBR0004770:artikel:9:lid:12",
+     "kg:206:2024:1",
+     "kg:206:2023:1",
+     "kg:207:2022:2",
+     "urn:bwb:BWBR0004770:artikel:9"
+    ],
+    "bereikt": [],
+    "niet_herhaald": 9
+   },
+   {
+    "id": "BK-13",
+    "run": null,
+    "citaten": [
+     {
+      "tekst": "TESTDOCUMENT, fictief. Alleen voor de meting van Lex op acce…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "De teamleider Inning verleent uitstel van betaling voor ten …",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "De ontvanger verleent de belastingschuldige uitstel van beta…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Bij een openstaande schuld boven EUR 20.000 vraagt de teamle…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "De ontvanger kan bij het verlenen van uitstel van betaling d…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Een verzoek om uitstel schorst volgens deze werkinstructie a…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Gedurende de behandeling van het verzoek om uitstel van beta…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     }
+    ],
+    "ids": {
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.4%2FCirculaire.divisie25.4.1": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.5": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.5%2FCirculaire.divisie25.5.1": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.5%2FCirculaire.divisie25.5.11": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.1": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.12": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.13": true,
+     "doc:fab4eb7e-f9fa-4f92-b9f8-0c5183e03332:b2": null,
+     "doc:fab4eb7e-f9fa-4f92-b9f8-0c5183e03332:b4": null,
+     "doc:fab4eb7e-f9fa-4f92-b9f8-0c5183e03332:b6": null,
+     "doc:fab4eb7e-f9fa-4f92-b9f8-0c5183e03332:b8": null
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.4%2FCirculaire.divisie25.4.1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.5": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.5%2FCirculaire.divisie25.5.1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.5%2FCirculaire.divisie25.5.11": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.12": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.13": null
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.4%2FCirculaire.divisie25.4.1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.5": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.5%2FCirculaire.divisie25.5.1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.5%2FCirculaire.divisie25.5.11": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.1": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.12": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.13": null
+    },
+    "gelezen": [],
+    "bereikt": [],
+    "niet_herhaald": 8
+   },
+   {
+    "id": "BK-14",
+    "run": null,
+    "citaten": [],
+    "ids": {},
+    "gelezen_bron": {},
+    "op_pad": {},
+    "gelezen": [],
+    "bereikt": [],
+    "niet_herhaald": 0
+   },
+   {
+    "id": "BK-15",
+    "run": null,
+    "citaten": [],
+    "ids": {},
+    "gelezen_bron": {},
+    "op_pad": {},
+    "gelezen": [],
+    "bereikt": [],
+    "niet_herhaald": 0
+   },
+   {
+    "id": "BK-16",
+    "run": null,
+    "citaten": [],
+    "ids": {},
+    "gelezen_bron": {},
+    "op_pad": {},
+    "gelezen": [],
+    "bereikt": [],
+    "niet_herhaald": 2
+   },
+   {
+    "id": "BK-17",
+    "run": null,
+    "citaten": [
+     {
+      "tekst": "Hoofdelijk aansprakelijk is voor de loonbelasting, de omzetb…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Het lichaam als bedoeld in het eerste lid is verplicht om on…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Indien het lichaam op juiste wijze aan zijn in het tweede li…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Indien het lichaam niet of niet op juiste wijze aan zijn in …",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "de gewezen bestuurder tijdens wiens bestuur de belastingschu…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "degene ten aanzien van wie aannemelijk is dat hij het beleid…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "De tweede volzin van het vierde lid is niet van toepassing o…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Voor de toepassing van dit artikel wordt onder belasting uit…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Indien de bestuurder van het lichaam ingevolge dit artikel a…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Art. 36 Invorderingswet 1990. Bestuurdersaansprakelijkheid.",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "De klachten houden onder meer in dat het Hof ten onrechte ge…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Invorderingszaak. Hoofdelijk aansprakelijkheid bestuurder ve…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Vervolg op HR 14 oktober 2005, NJ 2006, 30. Kennelijk onbeho…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Invordering. Art. 49, lid 1, IW 1990. Bestuurdersaansprakeli…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "3.1. In cassatie kan van het volgende worden uitgegaan.",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "3.1.1. A B.V. (hierna: de BV) is op 2 november 1990 opgerich…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "3.1.2. Op 5 september 2001 is de BV in staat van faillisseme…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "3.1.3. Met dagtekening 15 maart 2005 heeft de Inspecteur ten…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "3.2. Voor het Hof was in geschil of de Ontvanger belanghebbe…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "3.3. Het middel faalt voor zover het betoogt dat een belasti…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "3.4.1. Het Hof heeft met juistheid overwogen dat een belasti…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "In de hiervoor geschetste omstandigheden staat vast dat de r…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "3.4.2. Op grond van hetgeen hiervoor in 3.4.1 is overwogen g…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     }
+    ],
+    "ids": {
+     "urn:bwb:BWBR0004770:artikel:36:lid:1": true,
+     "urn:bwb:BWBR0004770:artikel:36:lid:2": true,
+     "urn:bwb:BWBR0004770:artikel:36:lid:3": true,
+     "urn:bwb:BWBR0004770:artikel:36:lid:4": true,
+     "urn:bwb:BWBR0004770:artikel:36:lid:5:o:a": true,
+     "urn:bwb:BWBR0004770:artikel:36:lid:5:o:b": true,
+     "urn:bwb:BWBR0004770:artikel:36:lid:6": true,
+     "urn:bwb:BWBR0004770:artikel:36:lid:7": true,
+     "urn:bwb:BWBR0004770:artikel:36:lid:8": true,
+     "ECLI:NL:HR:2009:BI3747": true,
+     "ECLI:NL:HR:2009:BG5848": true,
+     "ECLI:NL:HR:2009:BK0855": true,
+     "ECLI:NL:HR:2009:BJ4910": true
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0004770:artikel:36:lid:1": true,
+     "urn:bwb:BWBR0004770:artikel:36:lid:2": true,
+     "urn:bwb:BWBR0004770:artikel:36:lid:3": true,
+     "urn:bwb:BWBR0004770:artikel:36:lid:4": true,
+     "urn:bwb:BWBR0004770:artikel:36:lid:5:o:a": true,
+     "urn:bwb:BWBR0004770:artikel:36:lid:5:o:b": true,
+     "urn:bwb:BWBR0004770:artikel:36:lid:6": true,
+     "urn:bwb:BWBR0004770:artikel:36:lid:7": true,
+     "urn:bwb:BWBR0004770:artikel:36:lid:8": true
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0004770:artikel:36:lid:1": true,
+     "urn:bwb:BWBR0004770:artikel:36:lid:2": true,
+     "urn:bwb:BWBR0004770:artikel:36:lid:3": true,
+     "urn:bwb:BWBR0004770:artikel:36:lid:4": true,
+     "urn:bwb:BWBR0004770:artikel:36:lid:5:o:a": true,
+     "urn:bwb:BWBR0004770:artikel:36:lid:5:o:b": true,
+     "urn:bwb:BWBR0004770:artikel:36:lid:6": true,
+     "urn:bwb:BWBR0004770:artikel:36:lid:7": true,
+     "urn:bwb:BWBR0004770:artikel:36:lid:8": true
+    },
+    "gelezen": [
+     "urn:bwb:BWBR0004770:artikel:36:lid:1",
+     "urn:bwb:BWBR0004770:artikel:36:lid:2",
+     "urn:bwb:BWBR0004770:artikel:36:lid:3",
+     "urn:bwb:BWBR0004770:artikel:36:lid:4",
+     "urn:bwb:BWBR0004770:artikel:36:lid:5",
+     "urn:bwb:BWBR0004770:artikel:36:lid:6",
+     "urn:bwb:BWBR0004770:artikel:36:lid:7",
+     "urn:bwb:BWBR0004770:artikel:36:lid:8",
+     "urn:bwb:BWBR0004770:artikel:36:lid:5:o:a",
+     "urn:bwb:BWBR0004770:artikel:36:lid:5:o:b",
+     "urn:bwb:BWBR0004770:artikel:36:lid:5:o:c",
+     "ECLI:NL:HR:2009:BJ4910",
+     "ECLI:NL:HR:2009:BK0855",
+     "ECLI:NL:HR:2009:BI3747",
+     "ECLI:NL:HR:2009:BG5848",
+     "urn:bwb:BWBR0004770:artikel:36"
+    ],
+    "bereikt": [],
+    "niet_herhaald": 2
+   },
+   {
+    "id": "BK-18",
+    "run": null,
+    "citaten": [
+     {
+      "tekst": "De ontvanger kan onder door hem te stellen voorwaarden aan e…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Het uitstel kan tussentijds bij beschikking worden beëindigd…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Bij algemene maatregel van bestuur kunnen regels worden gest…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Bij ministeriële regeling worden regels gesteld met betrekki…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Bij ministeriële regeling worden regels gesteld met betrekki…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Bij algemene maatregel van bestuur worden nadere regels gest…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Bij ministeriële regeling worden regels gesteld met betrekki…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "ingeval aandelen of winstbewijzen die aan het uitstel ten gr…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "ingeval de vennootschap waarin de aandelen of winstbewijzen …",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "in geval van een teruggaaf van wat op aandelen of bewijzen v…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Bij ministeriële regeling worden regels gesteld met betrekki…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Voor de toepassing van het negende lid wordt het begrip verv…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Bij ministeriële regeling worden regels gesteld met betrekki…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Bij ministeriële regeling worden regels gesteld met betrekki…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "in geval van faillissement van de belastingschuldige;",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "ingeval de schuldsaneringsregeling natuurlijke personen ten …",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "ingeval zich ten aanzien van de verkrijger tijdens de in de …",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Bij ministeriële regeling worden regels gesteld met betrekki…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "in geval van faillissement van de belastingschuldige;",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "ingeval de schuldsaneringsregeling natuurlijke personen ten …",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "ingeval zich ten aanzien van de medeverkrijger tijdens de in…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "voor zover de vordering, bedoeld in de eerste volzin, wordt …",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Bij ministeriële regeling worden regels gesteld met betrekki…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "is vervreemd waarbij de koper de overdrachtsprijs schuldig i…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "wanneer de zaak niet is vervreemd: ingeval de zaak wordt ver…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "wanneer de overdrachtsprijs schuldig is gebleven: ingeval af…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "wanneer is geschonken: ingeval de begiftigde de zaak vervree…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Voor de toepassing van het achtste tot en met veertiende lid…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "In aansluiting op artikel 25 van de wet beschrijft dit artik…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "de algemene uitgangspunten van het uitstelbeleid;",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "uitstel in verband met bezwaar tegen een belastingaanslag;",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "uitstel in verband met een te verwachten uit te betalen bedr…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "uitstel in verband met betalingsproblemen;",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Gedurende de behandeling van het verzoek om uitstel van beta…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Bij toewijzing van het verzoek vermeldt de ontvanger de voor…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     }
+    ],
+    "ids": {
+     "urn:bwb:BWBR0004770:hoofdstuk:IV:afdeling:3": true,
+     "urn:bwb:BWBR0024096:artikel:25": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.4": true,
+     "urn:bwb:BWBR0024096:artikel:25a": true,
+     "urn:bwb:BWBR0024096:artikel:25b": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.3a": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.3": true,
+     "jci1.3:c:BWBR0004770&hoofdstuk=IV&afdeling=3&artikel=25&z=2023-01-01&g=2015-04-01": null,
+     "jci1.3:c:BWBR0024096&artikel=25&z=2015-01-01&g=2015-01-01": null
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0004770:hoofdstuk:IV:afdeling:3": null,
+     "urn:bwb:BWBR0024096:artikel:25": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.4": null,
+     "urn:bwb:BWBR0024096:artikel:25a": null,
+     "urn:bwb:BWBR0024096:artikel:25b": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.3a": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.3": null
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0004770:hoofdstuk:IV:afdeling:3": null,
+     "urn:bwb:BWBR0024096:artikel:25": true,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.4": null,
+     "urn:bwb:BWBR0024096:artikel:25a": null,
+     "urn:bwb:BWBR0024096:artikel:25b": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.3a": null,
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.3": null
+    },
+    "gelezen": [
+     "urn:bwb:BWBR0004770:artikel:25",
+     "urn:bwb:BWBR0004770:artikel:26",
+     "urn:bwb:BWBR0004770:artikel:27",
+     "bwbt:BWBR0004770:2015-04-01_2:artikel:25",
+     "bwbt:BWBR0024096:2015-01-01_0:artikel:25",
+     "bwbt:BWBR0024096:2015-01-01_0:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.1",
+     "bwbt:BWBR0024096:2015-01-01_0:id:BWBR0024096%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.2"
+    ],
+    "bereikt": [
+     "urn:bwb:BWBR0024096:artikel:25"
+    ],
+    "niet_herhaald": 8
+   },
+   {
+    "id": "BK-19",
+    "run": null,
+    "citaten": [
+     {
+      "tekst": "Heeft de inspecteur de bevoegdheid om een belastingplichtige…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Ja, reeds op grond van artikel 3:2 van de Algemene wet bestu…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Wanneer vangt de redelijke termijn als bedoeld in artikel 6,…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "De redelijke termijn vangt aan op de datum van dagtekening v…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "De kennisgroep vindt steun voor dit standpunt in de uitspraa…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     }
+    ],
+    "ids": {
+     "urn:bwb:BWBR0038145": true,
+     "urn:bwb:BWBR0002320:hoofdstuk:VIIIA:afdeling:3": true,
+     "urn:bwb:BWBR0002320:hoofdstuk:VIIIA": true,
+     "urn:bwb:BWBR0002320:hoofdstuk:VIIIA:afdeling:2": true,
+     "kg:206:2023:6": true,
+     "kg:206:2025:2": true,
+     "ECLI:NL:CRVB:2020:2873": null
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0038145": null,
+     "urn:bwb:BWBR0002320:hoofdstuk:VIIIA:afdeling:3": null,
+     "urn:bwb:BWBR0002320:hoofdstuk:VIIIA": null,
+     "urn:bwb:BWBR0002320:hoofdstuk:VIIIA:afdeling:2": null
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0038145": null,
+     "urn:bwb:BWBR0002320:hoofdstuk:VIIIA:afdeling:3": null,
+     "urn:bwb:BWBR0002320:hoofdstuk:VIIIA": null,
+     "urn:bwb:BWBR0002320:hoofdstuk:VIIIA:afdeling:2": null
+    },
+    "gelezen": [
+     "kg:206:2025:2",
+     "kg:206:2023:6"
+    ],
+    "bereikt": [
+     "urn:bwb:BWBR0002320:artikel:67a",
+     "urn:bwb:BWBR0002320"
+    ],
+    "niet_herhaald": 3
+   },
+   {
+    "id": "BK-20",
+    "run": null,
+    "citaten": [
+     {
+      "tekst": "Een tegemoetkoming kan met toepassing van dit artikel niet m…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "Voordat de Dienst Toeslagen de beschikking tot toekenning va…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "het herzien van een tegemoetkoming van een derde, bedoeld in…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     },
+     {
+      "tekst": "wordt de in artikel 21, tweede lid, van de wet genoemde term…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": true,
+      "uit_gelezen": true
+     }
+    ],
+    "ids": {
+     "urn:bwb:BWBR0018472:artikel:21:lid:2": true,
+     "urn:bwb:BWBR0018472:artikel:26b:lid:1": true,
+     "urn:bwb:BWBR0018472:artikel:38:lid:2": true,
+     "urn:bwb:BWBR0019237:artikel:9a:o:c": true,
+     "BWBR0036709": true
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0018472:artikel:21:lid:2": true,
+     "urn:bwb:BWBR0018472:artikel:26b:lid:1": true,
+     "urn:bwb:BWBR0018472:artikel:38:lid:2": true,
+     "urn:bwb:BWBR0019237:artikel:9a:o:c": true
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0018472:artikel:21:lid:2": true,
+     "urn:bwb:BWBR0018472:artikel:26b:lid:1": true,
+     "urn:bwb:BWBR0018472:artikel:38:lid:2": true,
+     "urn:bwb:BWBR0019237:artikel:9a:o:c": true
+    },
+    "gelezen": [
+     "urn:bwb:BWBR0018472:artikel:21:lid:1",
+     "urn:bwb:BWBR0018472:artikel:21:lid:2",
+     "urn:bwb:BWBR0018472:artikel:21:lid:3",
+     "urn:bwb:BWBR0018472:artikel:21a",
+     "urn:bwb:BWBR0036709",
+     "urn:bwb:BWBR0018472:artikel:26b:lid:1",
+     "urn:bwb:BWBR0018472:artikel:38:lid:2",
+     "urn:bwb:BWBR0018472:artikel:21:lid:1:o:a",
+     "urn:bwb:BWBR0018472:artikel:21:lid:1:o:b",
+     "urn:bwb:BWBR0019237:artikel:9a",
+     "urn:bwb:BWBR0019237:artikel:9a:o:a",
+     "urn:bwb:BWBR0019237:artikel:9a:o:b",
+     "urn:bwb:BWBR0019237:artikel:9a:o:c",
+     "urn:bwb:BWBR0018472:artikel:21"
+    ],
+    "bereikt": [
+     "urn:bwb:BWBR0018472",
+     "urn:bwb:BWBR0019237"
+    ],
+    "niet_herhaald": 0
+   }
+  ]
+ },
+ "x2a-ankerstap-2026-12-04/opname-lex.json": {
+  "samen": {
+   "beurten": 2,
+   "citaten": 4,
+   "letterlijk": {
+    "getoetst": 0,
+    "ja": 0,
+    "niet_getoetst": 4,
+    "aandeel": null
+   },
+   "uit_gelezen": {
+    "getoetst": 0,
+    "ja": 0,
+    "niet_getoetst": 4,
+    "aandeel": null
+   },
+   "id_bestaat": {
+    "getoetst": 37,
+    "ja": 37,
+    "niet_getoetst": 14,
+    "aandeel": 1.0
+   },
+   "gelezen": {
+    "getoetst": 13,
+    "ja": 13,
+    "niet_getoetst": 23,
+    "aandeel": 1.0
+   },
+   "op_pad": {
+    "getoetst": 36,
+    "ja": 36,
+    "niet_getoetst": 0,
+    "aandeel": 1.0
+   },
+   "niet_herhaald": 3
+  },
+  "beurten": [
+   {
+    "id": "BK-09",
+    "run": null,
+    "citaten": [],
+    "ids": {
+     "ECLI:NL:RBGEL:2026:8660": null,
+     "ECLI:NL:RBMNE:2026:7704": null,
+     "ECLI:NL:RBZWB:2026:6945": null,
+     "ECLI:NL:RBZWB:2026:6946": null,
+     "ECLI:NL:RBDHA:2026:20763": null,
+     "ECLI:NL:GHSHE:2026:1711": null,
+     "ECLI:NL:GHSHE:2026:1721": null,
+     "ECLI:NL:RBZWB:2026:5835": null,
+     "ECLI:NL:HR:2026:817": null,
+     "ECLI:NL:RBOVE:2026:2686": null,
+     "ECLI:NL:GHDHA:2026:179": null,
+     "ECLI:NL:RBNHO:2025:6196": null,
+     "ECLI:NL:PHR:2025:435": null,
+     "ECLI:NL:RBZWB:2025:570": null
+    },
+    "gelezen_bron": {},
+    "op_pad": {},
+    "gelezen": [],
+    "bereikt": [
+     "urn:bwb:BWBR0024096"
+    ],
+    "niet_herhaald": 0
+   },
+   {
+    "id": "BK-19",
+    "run": null,
+    "citaten": [
+     {
+      "tekst": "De inspecteur legt de bestuurlijke boete op bij voor bezwaar…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "In dit besluit is het beleid neergelegd voor het opleggen va…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Heeft de inspecteur de bevoegdheid om een belastingplichtige…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     },
+     {
+      "tekst": "Ja, reeds op grond van artikel 3:2 van de Algemene wet bestu…",
+      "vindplaats": "",
+      "herkomst": "tekst",
+      "letterlijk": null,
+      "uit_gelezen": null
+     }
+    ],
+    "ids": {
+     "urn:bwb:BWBR0038145": true,
+     "urn:bwb:BWBR0002320:artikel:67q": true,
+     "urn:bwb:BWBR0002320:artikel:67q:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67q:lid:2": true,
+     "urn:bwb:BWBR0002320:artikel:67q:lid:3": true,
+     "urn:bwb:BWBR0002320:artikel:67q:lid:4": true,
+     "urn:bwb:BWBR0002320:artikel:67q:lid:5": true,
+     "urn:bwb:BWBR0038145:hoofdstuk:1": true,
+     "urn:bwb:BWBR0038145:hoofdstuk:2": true,
+     "urn:bwb:BWBR0038145:hoofdstuk:3": true,
+     "urn:bwb:BWBR0038145:hoofdstuk:4": true,
+     "urn:bwb:BWBR0038145:hoofdstuk:5": true,
+     "urn:bwb:BWBR0002320": true,
+     "urn:bwb:BWBR0002320:hoofdstuk:VIIIA:afdeling:1:paragraaf:1": true,
+     "urn:bwb:BWBR0002320:hoofdstuk:VIIIA:afdeling:1": true,
+     "urn:bwb:BWBR0002320:artikel:9:lid:3": true,
+     "urn:bwb:BWBR0005130": true,
+     "urn:bwb:BWBR0009230": true,
+     "urn:bwb:BWBR0011353": true,
+     "urn:bwb:BWBR0024935": true,
+     "urn:bwb:BWBR0026051": true,
+     "urn:bwb:BWBR0027005": true,
+     "urn:bwb:BWBR0027838": true,
+     "urn:bwb:BWBR0029297": true,
+     "urn:bwb:BWBR0030974": true,
+     "urn:bwb:BWBR0034532": true,
+     "urn:bwb:BWBR0036053": true,
+     "urn:bwb:BWBR0036757": true,
+     "urn:bwb:BWBR0037437": true,
+     "urn:bwb:BWBR0002320:artikel:67cb:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67o:lid:2": true,
+     "urn:bwb:BWBR0002320:artikel:67oa:o:b": true,
+     "urn:bwb:BWBR0002320:artikel:67ob:lid:1": true,
+     "urn:bwb:BWBR0011353:artikel:9.1:lid:3": true,
+     "urn:bwb:BWBR0038145:id:BWBR0038145%2FHoofdstuk2%2FParagraaf21%2FStructuurtekst": true,
+     "urn:bwb:BWBR0002320:artikel:67b": true,
+     "kg:206:2023:6": true
+    },
+    "gelezen_bron": {
+     "urn:bwb:BWBR0038145": true,
+     "urn:bwb:BWBR0002320:artikel:67q": true,
+     "urn:bwb:BWBR0002320:artikel:67q:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67q:lid:2": true,
+     "urn:bwb:BWBR0002320:artikel:67q:lid:3": true,
+     "urn:bwb:BWBR0002320:artikel:67q:lid:4": true,
+     "urn:bwb:BWBR0002320:artikel:67q:lid:5": true,
+     "urn:bwb:BWBR0038145:hoofdstuk:1": true,
+     "urn:bwb:BWBR0038145:hoofdstuk:2": true,
+     "urn:bwb:BWBR0038145:hoofdstuk:3": true,
+     "urn:bwb:BWBR0038145:hoofdstuk:4": true,
+     "urn:bwb:BWBR0038145:hoofdstuk:5": true,
+     "urn:bwb:BWBR0002320": true,
+     "urn:bwb:BWBR0002320:hoofdstuk:VIIIA:afdeling:1:paragraaf:1": null,
+     "urn:bwb:BWBR0002320:hoofdstuk:VIIIA:afdeling:1": null,
+     "urn:bwb:BWBR0002320:artikel:9:lid:3": null,
+     "urn:bwb:BWBR0005130": null,
+     "urn:bwb:BWBR0009230": null,
+     "urn:bwb:BWBR0011353": null,
+     "urn:bwb:BWBR0024935": null,
+     "urn:bwb:BWBR0026051": null,
+     "urn:bwb:BWBR0027005": null,
+     "urn:bwb:BWBR0027838": null,
+     "urn:bwb:BWBR0029297": null,
+     "urn:bwb:BWBR0030974": null,
+     "urn:bwb:BWBR0034532": null,
+     "urn:bwb:BWBR0036053": null,
+     "urn:bwb:BWBR0036757": null,
+     "urn:bwb:BWBR0037437": null,
+     "urn:bwb:BWBR0002320:artikel:67cb:lid:1": null,
+     "urn:bwb:BWBR0002320:artikel:67o:lid:2": null,
+     "urn:bwb:BWBR0002320:artikel:67oa:o:b": null,
+     "urn:bwb:BWBR0002320:artikel:67ob:lid:1": null,
+     "urn:bwb:BWBR0011353:artikel:9.1:lid:3": null,
+     "urn:bwb:BWBR0038145:id:BWBR0038145%2FHoofdstuk2%2FParagraaf21%2FStructuurtekst": null,
+     "urn:bwb:BWBR0002320:artikel:67b": null
+    },
+    "op_pad": {
+     "urn:bwb:BWBR0038145": true,
+     "urn:bwb:BWBR0002320:artikel:67q": true,
+     "urn:bwb:BWBR0002320:artikel:67q:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67q:lid:2": true,
+     "urn:bwb:BWBR0002320:artikel:67q:lid:3": true,
+     "urn:bwb:BWBR0002320:artikel:67q:lid:4": true,
+     "urn:bwb:BWBR0002320:artikel:67q:lid:5": true,
+     "urn:bwb:BWBR0038145:hoofdstuk:1": true,
+     "urn:bwb:BWBR0038145:hoofdstuk:2": true,
+     "urn:bwb:BWBR0038145:hoofdstuk:3": true,
+     "urn:bwb:BWBR0038145:hoofdstuk:4": true,
+     "urn:bwb:BWBR0038145:hoofdstuk:5": true,
+     "urn:bwb:BWBR0002320": true,
+     "urn:bwb:BWBR0002320:hoofdstuk:VIIIA:afdeling:1:paragraaf:1": true,
+     "urn:bwb:BWBR0002320:hoofdstuk:VIIIA:afdeling:1": true,
+     "urn:bwb:BWBR0002320:artikel:9:lid:3": true,
+     "urn:bwb:BWBR0005130": true,
+     "urn:bwb:BWBR0009230": true,
+     "urn:bwb:BWBR0011353": true,
+     "urn:bwb:BWBR0024935": true,
+     "urn:bwb:BWBR0026051": true,
+     "urn:bwb:BWBR0027005": true,
+     "urn:bwb:BWBR0027838": true,
+     "urn:bwb:BWBR0029297": true,
+     "urn:bwb:BWBR0030974": true,
+     "urn:bwb:BWBR0034532": true,
+     "urn:bwb:BWBR0036053": true,
+     "urn:bwb:BWBR0036757": true,
+     "urn:bwb:BWBR0037437": true,
+     "urn:bwb:BWBR0002320:artikel:67cb:lid:1": true,
+     "urn:bwb:BWBR0002320:artikel:67o:lid:2": true,
+     "urn:bwb:BWBR0002320:artikel:67oa:o:b": true,
+     "urn:bwb:BWBR0002320:artikel:67ob:lid:1": true,
+     "urn:bwb:BWBR0011353:artikel:9.1:lid:3": true,
+     "urn:bwb:BWBR0038145:id:BWBR0038145%2FHoofdstuk2%2FParagraaf21%2FStructuurtekst": true,
+     "urn:bwb:BWBR0002320:artikel:67b": true
+    },
+    "gelezen": [
+     "urn:bwb:BWBR0038145",
+     "urn:bwb:BWBR0002320:artikel:67q:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67q:lid:2",
+     "urn:bwb:BWBR0002320:artikel:67q:lid:3",
+     "urn:bwb:BWBR0002320:artikel:67q:lid:4",
+     "urn:bwb:BWBR0002320:artikel:67q:lid:5",
+     "urn:bwb:BWBR0038145:hoofdstuk:1",
+     "urn:bwb:BWBR0038145:hoofdstuk:2",
+     "urn:bwb:BWBR0038145:hoofdstuk:3",
+     "urn:bwb:BWBR0038145:hoofdstuk:4",
+     "urn:bwb:BWBR0038145:hoofdstuk:5",
+     "urn:bwb:BWBR0002320:artikel:67l",
+     "urn:bwb:BWBR0002320:artikel:67q",
+     "kg:206:2023:6",
+     "urn:bwb:BWBR0002320:artikel:67a"
+    ],
+    "bereikt": [
+     "urn:bwb:BWBR0002320:hoofdstuk:VIIIA:afdeling:1:paragraaf:1",
+     "urn:bwb:BWBR0002320:hoofdstuk:VIIIA:afdeling:1",
+     "urn:bwb:BWBR0002320:artikel:9:lid:3",
+     "urn:bwb:BWBR0002320",
+     "urn:bwb:BWBR0005130",
+     "urn:bwb:BWBR0009230",
+     "urn:bwb:BWBR0011353",
+     "urn:bwb:BWBR0024935",
+     "urn:bwb:BWBR0026051",
+     "urn:bwb:BWBR0027005",
+     "urn:bwb:BWBR0027838",
+     "urn:bwb:BWBR0029297",
+     "urn:bwb:BWBR0030974",
+     "urn:bwb:BWBR0034532",
+     "urn:bwb:BWBR0036053",
+     "urn:bwb:BWBR0036757",
+     "urn:bwb:BWBR0037437",
+     "urn:bwb:BWBR0002320:artikel:67cb:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67o:lid:2",
+     "urn:bwb:BWBR0002320:artikel:67oa:o:b",
+     "urn:bwb:BWBR0002320:artikel:67ob:lid:1",
+     "urn:bwb:BWBR0011353:artikel:9.1:lid:3",
+     "urn:bwb:BWBR0038145:id:BWBR0038145%2FHoofdstuk2%2FParagraaf21%2FStructuurtekst",
+     "urn:bwb:BWBR0002320:artikel:67b",
+     "urn:bwb:BWBR0002320:artikel:67g"
+    ],
+    "niet_herhaald": 3
+   }
+  ]
+ }
+}
