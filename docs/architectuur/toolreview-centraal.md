@@ -299,7 +299,7 @@ mag niet dalen. Elk voorstel loopt langs de lijst van §6a.3.
 - **Verwacht.** Rondes: X2b verwacht één aanroep in plaats van vier of vijf. Tokens: in de kernset ≈ −0,5k
   (`get_context` en `follow_verwijzingen` eruit, ≈ 1k; *omgeving* erin), in het brede profiel tot −1,8k extra.
 - **Meten.** De ketenset van X0b (recall per schakel, rondes, tokens) en de golden set. Pas na X2b.
-- *Stand (4 dec 2026), PR [V5_PR] op X10 en X2b:* **verborgen, niet verwijderd.** `verwijst_naar_deze` en
+- *Stand (4 dec 2026), PR #2133 op X10 en X2b:* **verborgen, niet verwijderd.** `verwijst_naar_deze` en
   `referenced_by` staan niet meer in `centraal_breed` en de beschrijving van `meer_tools`; `omgeving` legt dezelfde
   verbinding (`verwezen_door`, en `beleidsregels` apart). Ze blijven in de toollaag: `duiding`, `retrieval` en
   `contenttoets` gebruiken ze, en wetsanalyse krijgt de omgeving bewust niet (plan §6a.4); de MCP-server biedt ze ook

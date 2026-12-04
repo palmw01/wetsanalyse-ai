@@ -572,7 +572,7 @@ structuurtakken van `context` zonder tekst). Een bron die uit staat, komt zonder
   en 2,0 met één overzicht per schakel. Een specifieke oude uitspraak ("een vroege uitspraak van de Hoge Raad") vraagt
   de connector met filters: de omgeving geeft de telling en de nieuwste 25, en `vervolg` naar `zoek_uitspraken`. X2b
   vervalt dus niet op deze meting.
-- **V5** (PR [V5_PR], op X10): `verwijst_naar_deze` en `referenced_by` uit `centraal_breed`; ze blijven voor wetsanalyse.
+- **V5** (PR #2133, op X10): `verwijst_naar_deze` en `referenced_by` uit `centraal_breed`; ze blijven voor wetsanalyse.
   Het brede voorvoegsel is daarmee +0,1k tokens tegen master in plaats van +0,75k. Zie `toolreview-centraal.md` V5.
 - **Open:** de meting met Lex op acceptatie (hoogstens 8 ketens, plafond 1M) na de uitrol; die beslist of de tool naar
   de kern gaat (KR10), en dan of `get_context` en `follow_verwijzingen` eruit kunnen.
