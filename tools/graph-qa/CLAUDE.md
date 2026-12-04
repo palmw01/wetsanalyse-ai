@@ -1315,6 +1315,12 @@ uit, alleen acceptatie; dezelfde parameter `documenten` in `main.bicep` als de a
   verzoek byte-gelijk. Een bron uit de kennisbank draagt `kennisbank: true` en de versie in het label
   (`provenance.document_bronnen`), voor een eigen groep in de werkplek. De normhiërarchie in het voorvoegsel noemt de
   kennisbank. `tests/documenten/test_kennisbank.py`.
+- **De contenttoets leest de kennisbank** (plan contenttoets-bronnen, T4, besluit P1): het profiel `contenttoets` heeft
+  `zoek_in_document` en `lees_document`, maar ze gaan alleen mee als de kennisbank geldende stukken heeft
+  (`contenttoets.contenttoets_zonder`, `Agent.toolschemas(zonder=)`); dan staat `KENNISBANK_TOETS` in de context van de beurt.
+  Zonder stukken is het verzoek byte-gelijk. De poort heeft dan `alleen_kennisbank` (`tool_execution.document_port`):
+  geen bijlagen, alleen de kennisbank. Het sjabloon citeert alleen een gelezen pagina uit de kennisbank
+  (`sjablonen/contenttoets.kennisbank_paginas`), en een oordeel dat alleen daarop rust krijgt `grond: "beleid"`.
 - **Alleen bij de centrale agent**: de drie tools staan in `centraal` en `centraal_breed` (`.claude/lex-agents/`), niet bij
   de ophaal-agent van de annotatie-worker, een subagent of de JAS-tools (wetsanalyse annoteert alleen wettekst);
   `toegestane_tools` laat ze zonder vlag weg, `dispatch` geeft dan `documenten_uit`. Een subagent krijgt geen bijlagen.

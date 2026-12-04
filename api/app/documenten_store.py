@@ -35,7 +35,7 @@ import sys
 import uuid
 from collections import OrderedDict
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -193,7 +193,8 @@ def kennisbank_velden(r) -> dict[str, Any]:
     return {"versie": r["versie"] or None, "datum": r["datum"] or None, "geldig_tot": r["geldig_tot"] or None,
             "soort": r["soort"] or None, "vervangt": r["vervangt"] or None, "geupload_door": r["geupload_door"] or None,
             "ingetrokken_op": _tijd(r["ingetrokken_op"]), "ingetrokken_door": r["ingetrokken_door"] or None,
-            "intrekreden": r["intrekreden"] or None}
+            "intrekreden": r["intrekreden"] or None, "voorstel_id": r["kennisvoorstel_id"] or None,
+            "eigenaar": r["kennis_eigenaar"] or None, "herbeoordelen_op": r["herbeoordelen_op"] or None}
 
 
 async def _audit(conn, actie: str, actor: str, rol: str, *, document_id: str = "", eigenaar: str = "",
@@ -336,6 +337,22 @@ class Kennisstuk:
     geldig_tot: str = ""
     soort: str = ""
     vervangt: str = ""
+    #: Het kennisvoorstel waaruit het stuk komt (plan contenttoets-bronnen, T3); leeg bij een eigen upload.
+    voorstel: str = ""
+    #: Wie in de organisatie het stuk bijhoudt (P7); leeg = onbekend.
+    eigenaar: str = ""
+
+
+#: Na hoeveel dagen een stuk zonder einddatum opnieuw bekeken wordt (P7: standaard een jaar na opname).
+HERBEOORDELEN_NA_DAGEN = 365
+
+
+def herbeoordelen_op(geldig_tot: str, vanaf: datetime | None = None) -> str:
+    """De datum waarop de beheerder een stuk opnieuw bekijkt: een jaar na `vanaf` (standaard nu) bij een stuk zonder
+    einddatum, leeg met een einddatum (dan vervalt het vanzelf)."""
+    if geldig_tot:
+        return ""
+    return ((vanaf or db.utcnow()) + timedelta(days=HERBEOORDELEN_NA_DAGEN)).date().isoformat()
 
 
 #: De eigenaar van elk stuk in de kennisbank. Geen geldige userid (`users._USERID_RE`), dus geen gebruiker leest of
@@ -400,7 +417,9 @@ async def ontvang(eigenaar: str, bestandsnaam: str, mimetype: str, inhoud: bytes
                 doc_id = str(uuid.uuid4())
                 extra = ({"scope": PLATFORM, "versie": kennis.versie, "datum": kennis.datum,
                           "geldig_tot": kennis.geldig_tot, "soort": kennis.soort, "vervangt": kennis.vervangt,
-                          "geupload_door": kennis.door} if kennis is not None else {"scope": PRIVE})
+                          "geupload_door": kennis.door, "kennisvoorstel_id": kennis.voorstel,
+                          "kennis_eigenaar": kennis.eigenaar, "herbeoordelen_op": herbeoordelen_op(kennis.geldig_tot, nu)}
+                         if kennis is not None else {"scope": PRIVE})
                 await conn.execute(insert(db.documenten).values(
                     id=doc_id, eigenaar=eigenaar,
                     titel=_titel(bestandsnaam, titel), bestandsnaam=bestandsnaam[:255],
@@ -412,7 +431,8 @@ async def ontvang(eigenaar: str, bestandsnaam: str, mimetype: str, inhoud: bytes
                 await conn.execute(insert(db.document_bestanden).values(document_id=doc_id, inhoud=inhoud))
                 await _audit(conn, "geupload", actor, rol, document_id=doc_id, eigenaar=eigenaar,
                              grootte=len(inhoud), sha256=sha, mimetype=mimetype,
-                             **({"vervangt": kennis.vervangt} if kennis is not None and kennis.vervangt else {}))
+                             **({"vervangt": kennis.vervangt} if kennis is not None and kennis.vervangt else {}),
+                             **({"voorstel": kennis.voorstel} if kennis is not None and kennis.voorstel else {}))
                 rij = (await conn.execute(select(db.documenten).where(d.id == doc_id))).mappings().one()
                 return _document(rij), True
     except IntegrityError:

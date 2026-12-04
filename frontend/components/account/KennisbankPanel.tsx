@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { MijnVoorstellen } from "@/components/account/MijnVoorstellen";
 import { LaadStand } from "@/components/ui/LaadStand";
 import { Leeg } from "@/components/ui/Leeg";
 import { Lijst, LijstRij, StatusLabel } from "@/components/ui/Lijst";
@@ -34,6 +35,7 @@ export function KennisbankPanel() {
   }, [laad]);
 
   return (
+    <div className="space-y-8">
     <SettingGroup titel="Kennisbank" count={stukken?.length} omschrijving={KENNISBANK_UITLEG}>
       {stukken === null ? <LaadStand wat="De kennisbank" fout={fout} onOpnieuw={() => void laad()} skelet="rijen" />
         : !stukken.length ? <Leeg>De kennisbank is nog leeg.</Leeg> : (
@@ -52,5 +54,7 @@ export function KennisbankPanel() {
           </Lijst>
         )}
     </SettingGroup>
+    <MijnVoorstellen />
+    </div>
   );
 }

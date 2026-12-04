@@ -68,3 +68,38 @@ def melding(content: str) -> str:
     if len(content) > MAX_TEKENS:
         return TE_LANG.format(max=f"{MAX_TEKENS:,}".replace(",", "."))
     return ""
+
+
+# --- De kennisbank als tweede bron (plan docs/architectuur/plan-contenttoets-bronnen.md, T4, besluit P1) ------------------
+
+#: De documenttools die de contenttoets alleen krijgt als de kennisbank geldende stukken heeft. Ze lezen dan alleen de
+#: kennisbank (`tool_execution.document_port` zet `alleen_kennisbank`): geen eigen of gedeeld document.
+KENNISBANK_TOOLS = frozenset({"zoek_in_document", "lees_document"})
+
+#: De aanwijzing in de context van de beurt, alleen met stukken in de kennisbank: het profiel en het sjabloon blijven dan
+#: byte-gelijk zonder.
+KENNISBANK_TOETS = (
+    "\n\nKENNISBANK ALS TWEEDE BRON: de kennisbank heeft {aantal} geldende stukken (vastgesteld beleid van de organisatie, "
+    "door een beheerder opgenomen; geen wettekst). Ze tellen als bron van de toets, naast de kennisgraaf; de regel dat "
+    "alleen de kennisgraaf telt, gaat over andere bronnen. Draagt de graaf een bewering over de uitvoering niet (een grens "
+    "van een formulier, een werkwijze), zoek dan met zoek_in_document met scope kennisbank, en lees de pagina met "
+    "lees_document voor je haar aanwijst: dan is de bepaling de vindplaats doc:… van die pagina, met de eerste en laatste "
+    "woorden zoals bij een bepaling. Een oordeel dat alleen op de kennisbank rust, is volgens beleid; dat zet de code "
+    "erbij. Een bewering over een bevoegdheid of een recht toets je aan de wet (J4). Spreekt een stuk uit de kennisbank de "
+    "wet tegen, dan gaat de wet voor: oordeel op de wet en noem het stuk in de twijfel.")
+
+
+def heeft_kennisbank(kennisbank: dict | None) -> bool:
+    return bool(kennisbank and kennisbank.get("aantal"))
+
+
+def kennisbank_toets(kennisbank: dict | None) -> str:
+    """De aanwijzing over de kennisbank voor de contenttoets; leeg zonder stukken."""
+    return KENNISBANK_TOETS.format(aantal=kennisbank["aantal"]) if heeft_kennisbank(kennisbank) else ""
+
+
+def contenttoets_zonder(state: dict) -> frozenset[str]:
+    """De tools die deze beurt niet meedoen: bij de contenttoets zonder stukken in de kennisbank de documenttools."""
+    if state.get("specialist") == "contenttoets" and not heeft_kennisbank(state.get("kennisbank")):
+        return KENNISBANK_TOOLS
+    return frozenset()

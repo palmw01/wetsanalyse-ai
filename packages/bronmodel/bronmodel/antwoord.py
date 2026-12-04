@@ -14,7 +14,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, Field
 
-from .contenttoets import OORDEEL_LABEL, Oordeel, criterium_tekst, telling_tekst as _toets_telling
+from .contenttoets import Oordeel, criterium_tekst, oordeel_tekst, telling_tekst as _toets_telling
 from .definities import geldt_voor
 from .rang import Geldigheid
 
@@ -389,6 +389,10 @@ class Toetsbevinding(BaseModel):
     twijfel: str = ""
     #: Een betere zin, of bij "niet in de bron" een vraag aan de redacteur. Een voorstel, nooit een besluit.
     voorstel: str = ""
+    #: Waarop het oordeel rust, uit de code (plan contenttoets-bronnen, P1): "wet" (de graaf) of "beleid" (alleen geldende
+    #: stukken uit de kennisbank). "Juist volgens beleid" is iets anders dan "juist": een oordeel over het beleid, nooit
+    #: over wat de wet zegt.
+    grond: Literal["wet", "beleid"] = "wet"
 
 
 class ToetsOntbreekt(BaseModel):
@@ -439,7 +443,7 @@ def _toets_tekst(b: Contenttoets) -> str:
     if b.voor_redacteur:
         delen.append("**Voor de redacteur**\n\n" + "\n".join(f"- {r}" for r in b.voor_redacteur))
     for x in b.bevindingen:
-        regels = [f"**[{x.nr}] {OORDEEL_LABEL[x.oordeel]}**" + (f" · {criterium_tekst(x.criterium)}" if x.criterium else ""),
+        regels = [f"**[{x.nr}] {oordeel_tekst(x.oordeel, x.grond)}**" + (f" · {criterium_tekst(x.criterium)}" if x.criterium else ""),
                   f'De tekst: "{x.citaat}"']
         regels += [f"De bron:\n\n{_toets_bron_tekst(br)}" for br in x.bronnen]
         regels += [f"{k}: {v}" for k, v in (("Toelichting", x.toelichting), ("Twijfel of aanname", x.twijfel),

@@ -140,7 +140,7 @@
      "name": "zoek_opbouw"
     },
     {
-     "description": "Semantisch (op betekenis) zoeken met vector-embeddings. Gebruik dit als de gebruiker een situatie omschrijft of andere woorden gebruikt dan de wettekst; search_wetgeving is voor exacte termen. Combineer beide bij twijfel (hybride).\nGEEFT TERUG per treffer: de vindplaats (graaf-IRI) en het knooptype, gerangschikt op betekenis – geen tekst; haal die op met get_artikel/get_lid/get_bepaling.",
+     "description": "Semantisch (op betekenis) zoeken met vector-embeddings. Gebruik dit als de gebruiker een situatie omschrijft of andere woorden gebruikt dan de wettekst; search_wetgeving is voor exacte termen. Combineer beide bij twijfel (hybride).\nGEEFT TERUG per treffer, gerangschikt op betekenis: de vindplaats (graaf-IRI, jci), het knooptype, het label met de plek ('Artikel 9, lid 1'), BWB-id, citeertitel en het begin van de tekst. Lees de bepaling met get_artikel/get_lid/get_bepaling voor je citeert.",
      "input_schema": {
       "additionalProperties": false,
       "properties": {
@@ -248,13 +248,17 @@
      "name": "get_bepaling"
     },
     {
-     "description": "Alle regelingen die in de kennisgraaf zitten.\nGEEFT TERUG: IRI, citeertitel, soort (wet/beleidsregel/ministeriele-regeling/…) en de officiële afkortingen per regeling.\nGebruik dit om te zien wat er beschikbaar is voordat je zoekt, of om een BWB-id bij een naam of afkorting te vinden ('Awb', 'Leidr. Inv.') — raad een BWB-id nooit.",
+     "description": "De regelingen die in de kennisgraaf zitten, op citeertitel; met 'naam' alleen die met dat woord in hun naam of afkorting.\nGEEFT TERUG: IRI, citeertitel, soort (wet/beleidsregel/ministeriele-regeling/…) en de officiële afkortingen per regeling.\nGebruik dit om te zien wat er beschikbaar is voordat je zoekt, of om een BWB-id bij een naam of afkorting te vinden ('Awb', 'Leidr. Inv.') — raad een BWB-id nooit.",
      "input_schema": {
       "additionalProperties": false,
       "properties": {
        "limit": {
-        "description": "Max. aantal (1-200, default 100).",
+        "description": "Max. aantal (1-200, default 25).",
         "type": "integer"
+       },
+       "naam": {
+        "description": "Woord uit de citeertitel of afkorting, bijv. 'Awb' of 'Invorderingswet'.",
+        "type": "string"
        },
        "offset": {
         "description": "Sla de eerste N over: neem dit over uit 'vervolg'.",
@@ -576,7 +580,7 @@
      "name": "zoek_opbouw"
     },
     {
-     "description": "Semantisch (op betekenis) zoeken met vector-embeddings. Gebruik dit als de gebruiker een situatie omschrijft of andere woorden gebruikt dan de wettekst; search_wetgeving is voor exacte termen. Combineer beide bij twijfel (hybride).\nGEEFT TERUG per treffer: de vindplaats (graaf-IRI) en het knooptype, gerangschikt op betekenis – geen tekst; haal die op met get_artikel/get_lid/get_bepaling.",
+     "description": "Semantisch (op betekenis) zoeken met vector-embeddings. Gebruik dit als de gebruiker een situatie omschrijft of andere woorden gebruikt dan de wettekst; search_wetgeving is voor exacte termen. Combineer beide bij twijfel (hybride).\nGEEFT TERUG per treffer, gerangschikt op betekenis: de vindplaats (graaf-IRI, jci), het knooptype, het label met de plek ('Artikel 9, lid 1'), BWB-id, citeertitel en het begin van de tekst. Lees de bepaling met get_artikel/get_lid/get_bepaling voor je citeert.",
      "input_schema": {
       "additionalProperties": false,
       "properties": {
@@ -684,13 +688,17 @@
      "name": "get_bepaling"
     },
     {
-     "description": "Alle regelingen die in de kennisgraaf zitten.\nGEEFT TERUG: IRI, citeertitel, soort (wet/beleidsregel/ministeriele-regeling/…) en de officiële afkortingen per regeling.\nGebruik dit om te zien wat er beschikbaar is voordat je zoekt, of om een BWB-id bij een naam of afkorting te vinden ('Awb', 'Leidr. Inv.') — raad een BWB-id nooit.",
+     "description": "De regelingen die in de kennisgraaf zitten, op citeertitel; met 'naam' alleen die met dat woord in hun naam of afkorting.\nGEEFT TERUG: IRI, citeertitel, soort (wet/beleidsregel/ministeriele-regeling/…) en de officiële afkortingen per regeling.\nGebruik dit om te zien wat er beschikbaar is voordat je zoekt, of om een BWB-id bij een naam of afkorting te vinden ('Awb', 'Leidr. Inv.') — raad een BWB-id nooit.",
      "input_schema": {
       "additionalProperties": false,
       "properties": {
        "limit": {
-        "description": "Max. aantal (1-200, default 100).",
+        "description": "Max. aantal (1-200, default 25).",
         "type": "integer"
+       },
+       "naam": {
+        "description": "Woord uit de citeertitel of afkorting, bijv. 'Awb' of 'Invorderingswet'.",
+        "type": "string"
        },
        "offset": {
         "description": "Sla de eerste N over: neem dit over uit 'vervolg'.",

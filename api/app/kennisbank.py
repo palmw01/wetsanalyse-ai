@@ -45,7 +45,7 @@ admin_router = APIRouter(prefix="/admin/kennisbank", tags=["admin"],
 
 Soort = Literal["beleid", "handleiding", "overig"]
 #: De kolommen die de beheerder na het uploaden nog wijzigt (`PATCH`).
-WIJZIGBAAR = ("titel", "versie", "datum", "geldig_tot", "soort")
+WIJZIGBAAR = ("titel", "versie", "datum", "geldig_tot", "soort", "kennis_eigenaar", "herbeoordelen_op")
 
 
 def _iso(waarde: date | None) -> str:
@@ -102,6 +102,11 @@ async def wijzig(document_id: str, velden: dict[str, str], door: str) -> dict[st
         if rij["status"] == "verwijderd":
             raise store._fout(409, "Dit stuk is verwijderd.", status=rij["status"])
         nieuw = {k: v for k, v in velden.items() if rij[k] != v}
+        # Een einddatum erbij of eraf: de herbeoordeling volgt (P7), tenzij de beheerder er zelf een noemt.
+        if "geldig_tot" in nieuw and "herbeoordelen_op" not in velden:
+            her = store.herbeoordelen_op(nieuw["geldig_tot"])
+            if her != rij["herbeoordelen_op"]:
+                nieuw["herbeoordelen_op"] = her
         tot, vanaf = nieuw.get("geldig_tot", rij["geldig_tot"]), nieuw.get("datum", rij["datum"])
         if tot and vanaf and tot < vanaf:
             raise store._fout(422, "`geldig_tot` ligt voor de datum van het stuk.")
@@ -110,6 +115,21 @@ async def wijzig(document_id: str, velden: dict[str, str], door: str) -> dict[st
                 **nieuw, bijgewerkt_op=db.utcnow()))
             await store._audit(conn, "gewijzigd", door, "beheerder", document_id=document_id, eigenaar=rij["eigenaar"],
                                oud={k: rij[k] for k in nieuw}, nieuw=nieuw)
+        return store._document(await _stuk(conn, document_id))
+
+
+async def herbeoordeeld(document_id: str, door: str) -> dict[str, Any]:
+    """De beheerder bekeek een geldend stuk opnieuw (P7): het blijft, en de volgende herbeoordeling is over een jaar (bij
+    een stuk met een einddatum blijft ze leeg). In de audit."""
+    async with db.get_engine().begin() as conn:
+        rij = await _stuk(conn, document_id, slot=True)
+        if rij["status"] != "klaar":
+            raise store._fout(409, "Alleen een geldend stuk bekijk je opnieuw.", status=rij["status"])
+        her = store.herbeoordelen_op(rij["geldig_tot"])
+        await conn.execute(update(db.documenten).where(db.documenten.c.id == document_id).values(
+            herbeoordelen_op=her, bijgewerkt_op=db.utcnow()))
+        await store._audit(conn, "herbeoordeeld", door, "beheerder", document_id=document_id, eigenaar=rij["eigenaar"],
+                           oud=rij["herbeoordelen_op"], nieuw=her)
         return store._document(await _stuk(conn, document_id))
 
 
@@ -146,6 +166,7 @@ async def upload(request: Request, background: BackgroundTasks,
                  geldig_tot: date | None = Query(default=None),
                  soort: Soort = Query(),
                  vervangt: str | None = Query(default=None, min_length=1, max_length=64),
+                 eigenaar: str | None = Query(default=None, max_length=300),
                  door: str = Depends(beheerder_met_2fa)):
     """Een stuk in de kennisbank, met versie en datum verplicht (E-D8). Met `vervangt` een nieuwe versie van een geldend
     stuk: de vorige wordt ingetrokken zodra deze klaar is. Verder als een eigen upload: 202 `ontvangen`, een dubbel 200."""
@@ -155,7 +176,7 @@ async def upload(request: Request, background: BackgroundTasks,
         await _toets_vorige(vervangt)
     inhoud = await lees_body(request, store.KENNISBANK, bestandsnaam)
     kennis = store.Kennisstuk(door=door, versie=versie.strip(), datum=_iso(datum), geldig_tot=_iso(geldig_tot),
-                              soort=soort, vervangt=vervangt or "")
+                              soort=soort, vervangt=vervangt or "", eigenaar=(eigenaar or "").strip())
     document, nieuw = await store.ontvang(store.KENNISBANK, bestandsnaam, _mimetype(request), inhoud, titel,
                                           kennis=kennis)
     if not nieuw:
@@ -173,12 +194,17 @@ class Wijziging(BaseModel):
     geldig_tot: date | None = None
     wis_geldig_tot: bool = False
     soort: Soort | None = None
+    #: Wie in de organisatie het stuk bijhoudt (P7); "" maakt het leeg.
+    eigenaar: str | None = Field(default=None, max_length=300)
+    herbeoordelen_op: date | None = None
 
 
 @admin_router.patch("/{document_id}")
 async def wijzig_route(document_id: str, body: Wijziging, door: str = Depends(beheerder_met_2fa)) -> dict[str, Any]:
     velden: dict[str, str] = {}
-    for veld in WIJZIGBAAR:
+    if body.eigenaar is not None:
+        velden["kennis_eigenaar"] = body.eigenaar.strip()
+    for veld in ("titel", "versie", "datum", "geldig_tot", "soort", "herbeoordelen_op"):
         waarde = getattr(body, veld)
         if waarde is not None:
             velden[veld] = _iso(waarde) if isinstance(waarde, date) else waarde.strip()
@@ -190,6 +216,12 @@ async def wijzig_route(document_id: str, body: Wijziging, door: str = Depends(be
 class Intrekken(BaseModel):
     model_config = ConfigDict(extra="forbid")
     reden: str = Field(min_length=3, max_length=500)
+
+
+@admin_router.post("/{document_id}/herbeoordeeld")
+async def herbeoordeeld_route(document_id: str, door: str = Depends(beheerder_met_2fa)) -> dict[str, Any]:
+    """Opnieuw bekeken (P7): de volgende herbeoordeling over een jaar."""
+    return await herbeoordeeld(document_id, door)
 
 
 @admin_router.post("/{document_id}/intrekken")

@@ -96,6 +96,14 @@ describe("het oordeel van de mens (C7)", () => {
 
   const besluit = (rest = {}) => ({ nr: 1, oordeel: "eens", voorstel: null, tekst: "", reden: "", door: "a", op: "2026-11-26", ...rest }) as never;
 
+  it("telt behouden op beleid als beoordeeld, en de markdown noemt de voorgestelde bron", () => {
+    const b = besluit({ oordeel: "behouden", voorstel_id: "v1" });
+    expect(beoordeeld(blok as never, [b])).toBe(1);
+    const md = toetsMarkdown(blok as never, [b], new Map([[1, { titel: "Leidraad Invordering 2008", stand: "ingediend" }]]));
+    expect(md).toContain("Besluit: behouden op beleid (bron voorgesteld)");
+    expect(md).toContain("Voorgestelde bron: Leidraad Invordering 2008 (ingediend)");
+  });
+
   it("telt een bevinding met voorstel pas als beoordeeld met een besluit over het voorstel", () => {
     expect(beoordeeld(blok as never, [besluit()])).toBe(0);
     expect(beoordeeld(blok as never, [besluit({ voorstel: "overgenomen" })])).toBe(1);
@@ -130,5 +138,28 @@ describe("het oordeel van de mens (C7)", () => {
 
   it("leest alleen besluiten die kloppen", () => {
     expect(parseToetsbesluiten([besluit(), { nr: 2, oordeel: "misschien" }, null])).toHaveLength(1);
+  });
+});
+
+describe("de kennisbank als tweede bron (T4)", async () => {
+  const c = await import("./contenttoets");
+  it("kent dezelfde gronden en woorden als bronmodel", () => {
+    const m = /^GRONDEN: tuple\[str, \.\.\.\] = \(([^)]*)\)/m.exec(bron)?.[1] ?? "";
+    expect([...m.matchAll(/"(\w+)"/g)].map((x) => x[1])).toEqual([...c.GRONDEN]);
+    expect(bron).toContain(`VOLGENS_BELEID = "${c.VOLGENS_BELEID}"`);
+  });
+
+  it("noemt een oordeel op beleid zo, en alleen bij een oordeel met een bron", () => {
+    expect(c.oordeelTekst("juist", "beleid")).toBe("Juist volgens beleid");
+    expect(c.oordeelTekst("mogelijk_onjuist", "beleid")).toBe("Mogelijk onjuist volgens beleid");
+    expect(c.oordeelTekst("niet_in_de_bron", "beleid")).toBe("Niet in de bron");
+    expect(c.oordeelTekst("juist")).toBe("Juist");
+  });
+
+  it("een onbekende grond maakt het blok ongeldig; de markdown noemt het beleid", () => {
+    const met = (grond: unknown) => ({ ...blok, bevindingen: [{ ...blok.bevindingen[0], grond }] });
+    expect(c.isContenttoets(met("beleid") as never)).toBe(true);
+    expect(c.isContenttoets(met("gevoel") as never)).toBe(false);
+    expect(c.toetsMarkdown(met("beleid") as never)).toMatch(/### \[1\] \w[\w ]* volgens beleid/);
   });
 });

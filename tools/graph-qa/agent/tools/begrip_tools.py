@@ -60,7 +60,8 @@ BEGRIP_TOOLS = [
                        "description": "Alleen deze statussen (meerdere = of)."},
             "werkgebied_id": _d(S, "Alleen begrippen uit dit werkgebied (id of naam), plus de generieke begrippen. "
                                    "Laat leeg voor alle werkgebieden: het werkgebied van het gesprek staat dan vooraan."),
-            "limit": {"type": "integer", "minimum": 1, "maximum": MAX_KANDIDATEN}}),
+            "limit": {"type": "integer", "minimum": 1, "maximum": MAX_KANDIDATEN,
+                      "description": f"Max. aantal begrippen (1-{MAX_KANDIDATEN}, standaard 25)."}}),
     schema("get_begrip", "Lees één begrip: inhoud (definitie met herkomst, context, uitleg, voorbeelden), status, "
            "werkgebied, de passages waarop het rust (rol, beoordeling, of de passage nog actueel is, vindplaats) "
            "en de vastgelegde relaties met andere begrippen. Analyse-uitkomst; haal de wettekst apart op.",

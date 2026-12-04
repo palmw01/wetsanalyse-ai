@@ -779,8 +779,10 @@ def test_het_blok_en_de_regel_in_code() -> None:
 
 def test_de_tools_alleen_bij_de_centrale_agent() -> None:
     bij = {n for n, p in profielen.PROFIELEN.items() if DOCUMENT_TOOL_NAMEN & set(p.tools or ())}
-    assert bij == {"centraal", "centraal_breed"}
-    assert all(DOCUMENT_TOOL_NAMEN <= set(profielen.PROFIELEN[n].tools) for n in bij)
+    assert bij == {"centraal", "centraal_breed", "contenttoets"}
+    assert all(DOCUMENT_TOOL_NAMEN <= set(profielen.PROFIELEN[n].tools) for n in ("centraal", "centraal_breed"))
+    # De contenttoets leest alleen de kennisbank (plan contenttoets-bronnen, T4): zoeken en lezen, geen lijst en geen beeld.
+    assert DOCUMENT_TOOL_NAMEN & set(profielen.PROFIELEN["contenttoets"].tools) == {"zoek_in_document", "lees_document"}
     # Niet bij de ophaal-agent van de annotatie-worker, en niet bij de JAS-tools of de methode wetsanalyse.
     assert not DOCUMENT_TOOL_NAMEN & set(profielen.PROFIELEN["retrieval"].tools)
     assert not DOCUMENT_TOOL_NAMEN & set(JAS_TOOL_NAMEN) and not DOCUMENT_TOOL_NAMEN & profielen.TOOLS_VAN_WETSANALYSE

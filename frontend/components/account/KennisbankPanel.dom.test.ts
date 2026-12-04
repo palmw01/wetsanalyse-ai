@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { EigenDocument } from "@/lib/documenten";
 
-const api = vi.hoisted(() => ({ lijstKennisbank: vi.fn() }));
+const api = vi.hoisted(() => ({ lijstKennisbank: vi.fn(), lijstMijnKennisvoorstellen: vi.fn() }));
 vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), ...api }));
 
 import { KENNISBANK_UITLEG, KennisbankPanel } from "./KennisbankPanel";
@@ -22,7 +22,7 @@ const stuk = (over: Partial<EigenDocument> = {}): EigenDocument => ({
   ...over,
 });
 
-beforeEach(() => api.lijstKennisbank.mockReset());
+beforeEach(() => { api.lijstKennisbank.mockReset(); api.lijstMijnKennisvoorstellen.mockReset().mockResolvedValue([]); });
 afterEach(() => cleanup());
 
 describe("de kennisbank", () => {

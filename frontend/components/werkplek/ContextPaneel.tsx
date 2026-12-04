@@ -96,6 +96,10 @@ export const BerichtSamenhangContext = createContext<BerichtSamenhang | null>(nu
 /** Het bewaarde bericht waar een blok in staat: gesprek en run. Een blok dat iets bij zijn bericht bewaart (de besluiten
  *  over een contenttoets, C7) leest het hier; `null` zolang de beurt loopt of buiten de werkplek. */
 export const BerichtRunContext = createContext<ToetsBericht | null>(null);
+/** Tekst klaarzetten in het invoerveld van de werkplek, met de focus erin; verstuurt niets (een paneel start geen beurt,
+ *  F3e). Buiten de werkplek `null`: dan staat de knop er niet. Gebruikt door *Opnieuw toetsen* (plan contenttoets-bronnen,
+ *  T5). */
+export const VulInContext = createContext<((tekst: string) => void) | null>(null);
 
 /** Dé opener van een bron naast het gesprek (ontdubbelen PR 2): elke ingang gaat hierlangs, en geen andere plek leest
  *  `ContextPaneelContext`. Binnen een bericht neemt een bepaling de samenhang van dat bericht mee. `null` buiten de

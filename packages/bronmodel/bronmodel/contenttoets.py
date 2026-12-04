@@ -51,6 +51,20 @@ CRITERIA_BIJ: dict[str, tuple[str, ...]] = {
 MET_BRON: frozenset[str] = frozenset({"juist", "mogelijk_onjuist", "onvolledig"})
 
 
+#: Waarop een oordeel rust (plan contenttoets-bronnen, P1): de wet in de graaf, of beleid uit de kennisbank. De code
+#: bepaalt het uit de bronnen van de bevinding; het model kiest het niet.
+GRONDEN: tuple[str, ...] = ("wet", "beleid")
+#: Wat achter het oordeel komt als het op beleid rust: "Juist volgens beleid".
+VOLGENS_BELEID = "volgens beleid"
+
+
+def oordeel_tekst(oordeel: str, grond: str = "wet") -> str:
+    """"Juist", of "Juist volgens beleid" als het oordeel alleen op beleid rust. De werkplek zegt hetzelfde
+    (`oordeelTekst` in `lib/contenttoets.ts`)."""
+    label = OORDEEL_LABEL.get(oordeel, oordeel)
+    return f"{label} {VOLGENS_BELEID}" if grond == "beleid" and oordeel in MET_BRON else label
+
+
 def criterium_tekst(code: str) -> str:
     """"J1 Waarde"; leeg bij geen criterium."""
     return f"{code} {CRITERIA[code]}" if code in CRITERIA else ""
@@ -72,8 +86,10 @@ def telling_tekst(aantallen: dict[str, int], ontbreekt: int = 0) -> str:
 # gebeurt er met het voorstel (overgenomen, aangepast, afgewezen). Bewaard op het bericht (api `toetsbesluiten`), want
 # de toets zelf bestaat alleen daar. De werkplek spiegelt deze waarden in `lib/contenttoets.ts`.
 
-#: Klopt het oordeel van Lex?
-TOETSOORDELEN: tuple[str, ...] = ("eens", "oneens")
+#: Klopt het oordeel van Lex? "Behouden" (op beleid) kan alleen bij "niet in de bron": de redacteur houdt de bewering aan
+#: en wijst de bron aan, en dat maakt een kennisvoorstel (plan contenttoets-bronnen, P2). Het oordeel van Lex blijft staan.
+TOETSOORDELEN: tuple[str, ...] = ("eens", "oneens", "behouden")
+BEHOUDEN = "behouden"
 
 #: Wat er met het voorstel gebeurt. "Aangepast" draagt de tekst die de redacteur ervan maakte.
 VOORSTELBESLUITEN: tuple[str, ...] = ("overgenomen", "aangepast", "afgewezen")
@@ -81,10 +97,35 @@ VOORSTELBESLUITEN: tuple[str, ...] = ("overgenomen", "aangepast", "afgewezen")
 TOETSOORDEEL_LABEL: dict[str, str] = {
     "eens": "Eens",
     "oneens": "Oneens",
+    "behouden": "Behouden op beleid",
 }
 
 VOORSTELBESLUIT_LABEL: dict[str, str] = {
     "overgenomen": "Overgenomen",
     "aangepast": "Aangepast",
     "afgewezen": "Afgewezen",
+}
+
+
+# ── Het kennisvoorstel (plan docs/architectuur/plan-contenttoets-bronnen.md, P2–P4) ────────────────────────────────
+# Behoudt de redacteur een bewering op beleid, dan stelt hij de bron voor: een gepubliceerde regeling (een verzoek om
+# haar in de graaf te importeren) of een document (voor de kennisbank). Een beheerder beslist, nooit de indiener. Het
+# voorstel staat bij de api (`app/kennisvoorstellen.py`), met audit; de werkplek spiegelt deze waarden in
+# `lib/kennisvoorstel.ts`.
+
+#: Waar de bron staat.
+BRONSOORTEN: tuple[str, ...] = ("regeling", "document")
+
+#: De stand van een voorstel. Open zijn "ingediend", "in_behandeling" en "aanvulling_gevraagd"; de rest is een besluit.
+VOORSTELSTATUSSEN: tuple[str, ...] = ("ingediend", "in_behandeling", "aanvulling_gevraagd", "opgenomen", "afgewezen",
+                                      "teruggetrokken")
+OPEN_STATUSSEN: tuple[str, ...] = ("ingediend", "in_behandeling", "aanvulling_gevraagd")
+
+VOORSTELSTATUS_LABEL: dict[str, str] = {
+    "ingediend": "Ingediend",
+    "in_behandeling": "In behandeling",
+    "aanvulling_gevraagd": "Aanvulling gevraagd",
+    "opgenomen": "Opgenomen",
+    "afgewezen": "Afgewezen",
+    "teruggetrokken": "Teruggetrokken",
 }

@@ -27,7 +27,7 @@ BEWAKERS = ("require_client", "require_admin", "actieve_userid", "huidige_beheer
 PUBLIEK = {"GET /health", "GET /ready"}
 
 #: Domeinen met gegevens van gebruikers: elke route vraagt een actieve gebruiker (`actieve_userid`), of is van het beheer.
-GESCOPET = ("annotatie", "artefact-versies", "begrippen", "berichten", "delegaties", "documenten", "feedback", "gesprekken", "regels",
+GESCOPET = ("annotatie", "artefact-versies", "begrippen", "berichten", "delegaties", "documenten", "feedback", "gesprekken", "kennisvoorstellen", "regels",
             "werkgebieden")
 
 #: Routes buiten die domeinen zonder actieve gebruiker, met de reden. Een nieuwe staat hier bewust bij.
@@ -351,6 +351,17 @@ TABEL: dict[str, tuple[str, ...]] = {
     "POST /v1/admin/kennisbank": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
     "PATCH /v1/admin/kennisbank/{document_id}": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
     "POST /v1/admin/kennisbank/{document_id}/intrekken": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
+    "POST /v1/admin/kennisbank/{document_id}/herbeoordeeld": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
+    # Kennisvoorstellen (plan contenttoets-bronnen): iedere gebruiker stelt voor; een beheerder met 2FA beslist (P4).
+    "GET /v1/kennisvoorstellen": ('require_client', 'actieve_userid'),
+    "POST /v1/kennisvoorstellen": ('require_client', 'actieve_userid'),
+    "POST /v1/kennisvoorstellen/{voorstel_id}/terugtrekken": ('require_client', 'actieve_userid'),
+    "PATCH /v1/kennisvoorstellen/{voorstel_id}": ('require_client', 'actieve_userid'),
+    "GET /v1/admin/kennisvoorstellen": ('require_admin',),
+    "GET /v1/admin/kennisvoorstellen/{voorstel_id}/audit": ('require_admin',),
+    "GET /v1/admin/kennisvoorstellen/{voorstel_id}/paginas": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
+    "GET /v1/admin/kennisvoorstellen/{voorstel_id}/bestand": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
+    "POST /v1/admin/kennisvoorstellen/{voorstel_id}/besluit": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
 }
 
 

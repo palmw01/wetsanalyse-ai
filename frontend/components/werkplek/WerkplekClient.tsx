@@ -16,7 +16,7 @@ import type { GraafOpties } from "@/components/graaf/useGraafStand";
 
 import { WerkgebiedArtefactPaneel } from "@/components/werkplek/WerkgebiedArtefactPaneel";
 import { BijlageChips, Dropzone, PaperclipKnop, UploadAkkoord, useDocumentInvoer } from "@/components/werkplek/DocumentBijlagen";
-import { CONTEXTOPBOUW_DOEL, ContextPaneel, ContextPaneelContext, contextSleutel, lijstContext, overzichtContext, type ContextDoel } from "@/components/werkplek/ContextPaneel";
+import { CONTEXTOPBOUW_DOEL, ContextPaneel, ContextPaneelContext, VulInContext, contextSleutel, lijstContext, overzichtContext, type ContextDoel } from "@/components/werkplek/ContextPaneel";
 import { ContextMeter, ContextopbouwContext } from "@/components/werkplek/Contextweergave";
 import { beurtenUitBerichten, metBeurt, type Beurt } from "@/lib/contextweergave";
 import { WerkgebiedUitOverzicht } from "@/components/werkplek/WerkgebiedUitOverzicht";
@@ -1176,7 +1176,8 @@ export function WerkplekClient({
 
 
   return (
-    <WerkplekContexten demo={!!demo} kiesOnderwerp={kiesOnderwerp} contextStand={contextStand} openContext={openContext}>
+    <WerkplekContexten demo={!!demo} kiesOnderwerp={kiesOnderwerp} contextStand={contextStand} openContext={openContext}
+      vulIn={acties.vulIn}>
     <div className="relative flex min-h-0 min-w-0 flex-1">
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col" {...eigenDocs.sleep.handlers}>
       {eigenDocs.sleep.slepen && <Dropzone maxMb={eigenDocs.beleid?.max_mb} />}
@@ -1620,15 +1621,17 @@ function nodePaneelSleutel(d: NodeDoel, tab: string, graaf: GraafOpties, extra: 
 
 /** Wat de werkplek aan de rest van de boom geeft: *Vraag Lex*, de contextweergave en een context naast het gesprek. In de
  *  rondleiding niets: daar is het een voorbeeld. */
-function WerkplekContexten({ demo, kiesOnderwerp, contextStand, openContext, children }: {
+function WerkplekContexten({ demo, kiesOnderwerp, contextStand, openContext, vulIn, children }: {
   demo: boolean; kiesOnderwerp: (o: Onderwerp) => void; contextStand: React.ContextType<typeof ContextopbouwContext>;
-  openContext: (d: ContextDoel, vanuit?: string) => void; children: React.ReactNode;
+  openContext: (d: ContextDoel, vanuit?: string) => void; vulIn: (tekst: string) => void; children: React.ReactNode;
 }) {
   return (
     <VraagLexContext.Provider value={demo ? null : kiesOnderwerp}>
     <ContextopbouwContext.Provider value={demo ? null : contextStand}>
     <ContextPaneelContext.Provider value={demo ? null : openContext}>
+    <VulInContext.Provider value={demo ? null : vulIn}>
       {children}
+    </VulInContext.Provider>
     </ContextPaneelContext.Provider>
     </ContextopbouwContext.Provider>
     </VraagLexContext.Provider>

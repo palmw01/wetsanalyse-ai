@@ -9,20 +9,27 @@
 // afgewezen), bewaard op het bericht (api `toetsbesluiten`). De tekst kan met de overgenomen voorstellen erin, en het
 // geheel gaat als Markdown naar het klembord of in een bestand.
 
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 
 import { knopKlasse } from "@/components/ui/Button";
 import { StatusLabel, TOON } from "@/components/ui/Lijst";
 import { Melding } from "@/components/ui/Melding";
 import { Bevinding, GetoetstTegen, Rest, VoorRedacteur } from "./ContenttoetsBlok";
-import { downloadTekst, foutTekst, haalToetsbesluiten, zetToetsbesluit } from "@/lib/api";
+import { BehoudenFormulier, VoorstelStand, type BehoudenInvoer } from "./BehoudenOpBeleid";
+import {
+  dienKennisvoorstelIn, downloadTekst, foutTekst, haalToetsbesluiten, lijstMijnKennisvoorstellen, trekKennisvoorstelTerug,
+  zetToetsbesluit,
+} from "@/lib/api";
 import { bestandsnaam } from "@/lib/artefactMarkdown";
 import {
-  OORDEEL_LABEL, OORDEEL_TOON, OORDELEN, TOETSOORDEEL_LABEL, TOETSOORDELEN, VOORSTELBESLUIT_LABEL, aantallen, beoordeeld,
-  contentDelen, nieuweTekst, parseToetsbesluiten, tellingTekst, toetsMarkdown,
+  BEHOUDEN, OORDEEL_LABEL, OORDEEL_TOON, OORDELEN, TOETSOORDEEL_LABEL, TOETSOORDELEN, VOORSTELBESLUIT_LABEL, aantallen, beoordeeld,
+  contentDelen, hertoetsCommando, nieuweTekst, parseToetsbesluiten, tellingTekst, toetsMarkdown,
   type ContenttoetsBlok, type Oordeel, type ToetsBericht, type Toetsbesluit, type ToetsbesluitInvoer, type Toetsbevinding,
 } from "@/lib/contenttoets";
 import { KOPIEER_MISLUKT_KORT, useKopieer } from "@/lib/kopieer";
+import { VOORSTELSTATUS_LABEL, isOpen, type Kennisvoorstel } from "@/lib/kennisvoorstel";
+import { documentStand } from "@/lib/useBijlagen";
+import { VulInContext } from "@/components/werkplek/ContextPaneel";
 import { FilterChip, KeuzeRij } from "@/components/ui/FilterChip";
 
 /** De markering in de content: de kleur van het oordeel, zoals het label. */
@@ -52,7 +59,12 @@ export function ContenttoetsPaneel({ toets, bericht }: { toets: ContenttoetsBlok
   const [metVoorstellen, setMetVoorstellen] = useState(false);
   const [besluiten, setBesluiten] = useState<Toetsbesluit[]>([]);
   const [fout, setFout] = useState<string>();
+  // Behouden op beleid (plan contenttoets-bronnen): de voorstellen van deze toets, per bevinding; alleen met de proefvlag
+  // `documenten` (de kennisbank waar ze heen gaan).
+  const [voorstellen, setVoorstellen] = useState<Kennisvoorstel[]>([]);
+  const [kanBehouden, setKanBehouden] = useState(false);
   const { stand: kopieerStand, kopieer } = useKopieer();
+  const vulIn = useContext(VulInContext);
   const zichtbaar = (o: Oordeel) => !filter || filter === o;
   const bevindingen = toets.bevindingen.filter((b) => zichtbaar(b.oordeel));
   const per = useMemo(() => new Map(besluiten.map((d) => [d.nr, d])), [besluiten]);
@@ -68,6 +80,42 @@ export function ContenttoetsPaneel({ toets, bericht }: { toets: ContenttoetsBlok
       .catch((e) => levend && setFout(foutTekst(e, "De besluiten bij deze toets konden niet worden geladen.")));
     return () => { levend = false; };
   }, [gesprekId, runId]);
+
+  useEffect(() => {
+    if (!gesprekId || !runId) return;
+    let levend = true;
+    documentStand().then((s) => {
+      if (!levend || !s.aan) return;
+      setKanBehouden(true);
+      return lijstMijnKennisvoorstellen({ gesprekId, runId }).then((x) => levend && setVoorstellen(x));
+    }).catch(() => undefined); // geen stand of geen voorstellen: dan staat de knop er niet, de toets blijft te lezen
+    return () => { levend = false; };
+  }, [gesprekId, runId]);
+
+  const voorstelBij = useMemo(() => {
+    const m = new Map<number, Kennisvoorstel>();
+    for (const v of voorstellen) for (const h of v.herkomst) if (h.run_id === runId && h.gesprek_id === gesprekId) m.set(h.nr, v);
+    return m;
+  }, [voorstellen, gesprekId, runId]);
+
+  async function herlaad() {
+    if (!gesprekId || !runId) return;
+    const [b, v] = await Promise.all([haalToetsbesluiten(gesprekId, runId), lijstMijnKennisvoorstellen({ gesprekId, runId })]);
+    setBesluiten(parseToetsbesluiten(b));
+    setVoorstellen(v);
+  }
+
+  async function behoud(nr: number, invoer: BehoudenInvoer) {
+    if (!gesprekId || !runId) return;
+    await dienKennisvoorstelIn({ herkomst: { gesprek_id: gesprekId, run_id: runId, nr }, bron: invoer.bron,
+      toelichting: invoer.toelichting, vrijgave: true });
+    await herlaad();
+  }
+
+  async function trekTerug(id: string) {
+    await trekKennisvoorstelTerug(id);
+    await herlaad();
+  }
 
   async function besluit(nr: number, invoer: ToetsbesluitInvoer): Promise<boolean> {
     if (!gesprekId || !runId) return false;
@@ -87,7 +135,8 @@ export function ContenttoetsPaneel({ toets, bericht }: { toets: ContenttoetsBlok
     requestAnimationFrame(() => document.querySelector(`[data-contenttoets-paneel] ${doel}`)?.scrollIntoView({ block: "center" }));
   }
 
-  const markdown = () => toetsMarkdown(toets, besluiten);
+  const markdown = () => toetsMarkdown(toets, besluiten, new Map([...voorstelBij].map(([nr, v]) =>
+    [nr, { titel: v.titel, stand: VOORSTELSTATUS_LABEL[v.status].toLowerCase() }])));
   const aantalBeoordeeld = beoordeeld(toets, besluiten);
   const aantalOvergenomen = besluiten.filter((d) => {
     const b = bevindingVan.get(d.nr);
@@ -181,7 +230,11 @@ export function ContenttoetsPaneel({ toets, bericht }: { toets: ContenttoetsBlok
         <ol className="space-y-3">
           {bevindingen.map((b) => (
             <Bevinding key={b.nr} b={b} actief={gekozen === b.nr} onKies={() => kies(b.nr, "tekst")}
-              beoordeling={bericht && <Beoordeling b={b} besluit={per.get(b.nr)} onBesluit={(i) => besluit(b.nr, i)} />} />
+              beoordeling={bericht && <Beoordeling b={b} besluit={per.get(b.nr)} onBesluit={(i) => besluit(b.nr, i)}
+                behouden={kanBehouden && b.oordeel === "niet_in_de_bron" ? {
+                  voorstel: voorstelBij.get(b.nr), onIndienen: (i) => behoud(b.nr, i),
+                  onTerugtrekken: (id) => trekTerug(id), onOpnieuw: vulIn ? () => vulIn(hertoetsCommando(toets)) : undefined,
+                } : undefined} />} />
           ))}
         </ol>
       </section>
@@ -193,10 +246,15 @@ export function ContenttoetsPaneel({ toets, bericht }: { toets: ContenttoetsBlok
 
 /** Het oordeel van de mens over één bevinding: twee losse vragen, elk met een knop die je nog eens indrukt om het terug
  *  te nemen. Aanpassen opent een veld met het voorstel van Lex; een reden kan bij oneens en afwijzen. */
-function Beoordeling({ b, besluit: d, onBesluit }: {
+function Beoordeling({ b, besluit: d, onBesluit, behouden }: {
   b: Toetsbevinding; besluit?: Toetsbesluit; onBesluit: (invoer: ToetsbesluitInvoer) => Promise<boolean>;
+  /** Alleen bij "niet in de bron" met de proefvlag: behouden op beleid met een voorstel van de bron. */
+  behouden?: Behouden;
 }) {
-  const [bewerk, setBewerk] = useState<"tekst" | "reden" | null>(null);
+  const [bewerk, setBewerk] = useState<"tekst" | "reden" | "behouden" | null>(null);
+  const isBehouden = d?.oordeel === BEHOUDEN;
+  // Zolang het voorstel open is, ligt het besluit vast: eerst terugtrekken.
+  const vast = isBehouden && (!behouden?.voorstel || isOpen(behouden.voorstel));
   const [tekst, setTekst] = useState("");
   const [reden, setReden] = useState("");
   const huidig: ToetsbesluitInvoer = { oordeel: d?.oordeel ?? null, voorstel: d?.voorstel ?? null, tekst: d?.tekst ?? "", reden: d?.reden ?? "" };
@@ -211,14 +269,30 @@ function Beoordeling({ b, besluit: d, onBesluit }: {
     <div className="space-y-2 rounded-kaart border border-line bg-paper px-3 py-2.5" data-toets-beoordeling={b.nr}>
       <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`Klopt het oordeel van Lex bij bevinding ${b.nr}?`}>
         <span className="mr-1 text-xs font-medium text-muted">Klopt het oordeel?</span>
-        {TOETSOORDELEN.map((o) => (
+        {TOETSOORDELEN.filter((o) => o !== BEHOUDEN).map((o) => (
           <button key={o} type="button" aria-pressed={d?.oordeel === o} data-toets-oordeel={o} className={keuze(d?.oordeel === o)}
+            disabled={vast} title={vast ? "Je behield deze bewering op beleid. Trek eerst je voorstel terug." : undefined}
             onClick={() => void met({ oordeel: d?.oordeel === o ? null : o })}>
             {TOETSOORDEEL_LABEL[o]}
           </button>
         ))}
+        {(behouden || isBehouden) && (
+          <button type="button" aria-pressed={isBehouden || bewerk === "behouden"} data-toets-oordeel={BEHOUDEN}
+            className={keuze(isBehouden || bewerk === "behouden")} disabled={isBehouden}
+            onClick={() => setBewerk(bewerk === "behouden" ? null : "behouden")}>
+            {TOETSOORDEEL_LABEL[BEHOUDEN]}
+          </button>
+        )}
       </div>
-      {b.voorstel && (
+      {bewerk === "behouden" && behouden && !isBehouden && (
+        <BehoudenFormulier nr={b.nr} onAnnuleer={() => setBewerk(null)}
+          onIndienen={async (i) => { await behouden.onIndienen(i); setBewerk(null); }} />
+      )}
+      {isBehouden && behouden?.voorstel && (
+        <VoorstelStand voorstel={behouden.voorstel} onTerugtrekken={() => behouden.onTerugtrekken(behouden.voorstel!.id)}
+          onOpnieuw={behouden.onOpnieuw} />
+      )}
+      {b.voorstel && !isBehouden && (
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`Het voorstel bij bevinding ${b.nr}`}>
           <span className="mr-1 text-xs font-medium text-muted">Het voorstel</span>
           <button type="button" aria-pressed={d?.voorstel === "overgenomen"} data-toets-voorstel="overgenomen"
@@ -270,10 +344,18 @@ function Beoordeling({ b, besluit: d, onBesluit }: {
       )}
       {d && (
         <p className="text-2xs text-muted" data-toets-besluit-door>
-          {[d.oordeel && `${TOETSOORDEEL_LABEL[d.oordeel]} met Lex`, d.voorstel && `voorstel ${VOORSTELBESLUIT_LABEL[d.voorstel].toLowerCase()}`]
+          {[d.oordeel && (isBehouden ? TOETSOORDEEL_LABEL[BEHOUDEN] : `${TOETSOORDEEL_LABEL[d.oordeel]} met Lex`), d.voorstel && `voorstel ${VOORSTELBESLUIT_LABEL[d.voorstel].toLowerCase()}`]
             .filter(Boolean).join(", ")} · {d.door}
         </p>
       )}
     </div>
   );
+}
+
+/** Wat het paneel aan een bevinding meegeeft om haar op beleid te behouden. */
+interface Behouden {
+  voorstel?: Kennisvoorstel;
+  onIndienen: (invoer: BehoudenInvoer) => Promise<void>;
+  onTerugtrekken: (id: string) => Promise<void>;
+  onOpnieuw?: () => void;
 }

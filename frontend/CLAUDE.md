@@ -688,11 +688,19 @@ Het is een versneller naast de suggesties, geen vervanging, en **geen tweede rou
   de wetsanalyse met tekst erachter, nu `/contenttoets <tekst>` (plan `docs/architectuur/plan-contenttoets.md`). Enter op de
   regel vult het commando aan; met tekst erachter is het menu dicht en gaat de hele tekst als gewone vraag naar Lex, die het
   commando zonder model herkent (graph-qa `agent/contenttoets.py`). Geen actie of doel op de beurt. Het rapport is het blok
-  `contenttoets` in het antwoord (`ContenttoetsBlok`, rekenkern `lib/contenttoets.ts`). In de werkplek toont het gesprek
+  `contenttoets` in het antwoord (`ContenttoetsBlok`, rekenkern `lib/contenttoets.ts`). Een bevinding met `grond: "beleid"`
+  (alleen bronnen uit de kennisbank, plan contenttoets-bronnen T4) heet *Juist volgens beleid* (`oordeelTekst`), met
+  "beleid uit de kennisbank · geen wettekst"; zo'n bron opent met `DocumentVindplaats` als stuk uit de kennisbank. In de werkplek toont het gesprek
   alleen de korte toelichting met de kaart *Bekijk de contenttoets*; het rapport staat naast het gesprek
   (`ContenttoetsPaneel`, soort `contenttoets` van `ContextPaneel`), met de content en de markeringen op de ankers. De
   markering is zelf de knop (`role="button"`): een `<button>` is in Chrome altijd inline-block en breekt de regel. Per
-  bevinding beslist de mens daar (C7: eens/oneens, overnemen/aanpassen/afwijzen); dat staat op het bericht, geadresseerd
+  bevinding beslist de mens daar (C7: eens/oneens, overnemen/aanpassen/afwijzen, en bij *niet in de bron* met de proefvlag
+  `documenten` *Behouden op beleid*: `BehoudenOpBeleid` dient een kennisvoorstel in (`lib/kennisvoorstel.ts`,
+  `POST /api/kennisvoorstellen`), en de stand ervan staat bij de bevinding; de beheerder beslist in Beheer › Kennisbank,
+  `KennisVoorstellen`, met *Document lezen* na de vrijgave, *Opnemen…* als kopie of nieuwe versie en *Aanvulling vragen…*; *Mijn voorstellen* staat bij Kennisbank in het instellingenvenster, met *Aanvullen…*; na opname zet *Opnieuw toetsen* de
+  toets klaar in het invoerveld via `VulInContext` (`ContextPaneel.tsx`), en Beheer › Kennisbank heeft het filter *Te
+  herbeoordelen* met *Herbeoordeeld* (`teHerbeoordelen`, P7);
+  plan contenttoets-bronnen; browserregressie `scripts/test-kennisvoorstel.mjs`); dat staat op het bericht, geadresseerd
   met de run (`BerichtRunContext` uit `ThreadRij`, `runId` op het antwoord-item), en het paneel leest het vers bij elke
   opening. Zonder bewaard bericht (een demo, een beurt die nog loopt) is het paneel alleen om te lezen. Browserregressie:
   `scripts/test-contenttoets.mjs` (met `CONTENTTOETS_SCREENSHOT=<map>` beelden op 1440 en 390 px).

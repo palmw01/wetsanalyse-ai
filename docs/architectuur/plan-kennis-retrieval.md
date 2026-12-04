@@ -640,6 +640,13 @@ vergelijking met *search result*-blokken uit ADR-019 bijlage A §7 blijft een op
   waarom), zichtbaar in het paneel van de bronselectie, en in de werkgebiedcontext als korte regel. Een artefact met
   audit, geen vrij geheugen van het model. *Tokens:* een paar honderd per beurt in een werkgebied.
 
+*X7a gemeten (4 dec 2026), X7b vervalt.* Acceptatie heeft geen werkgebied en de testaccounts geen gesprek in een
+werkgebied: er is niets om op te meten. Het event bewaart de zoekterm van de graafzoektools niet, dus alleen het lezen is
+te vergelijken. Als ijkpunt de 104 losse gesprekken van het analistaccount: 15% van de vergelijkbare aanroepen komt in een
+ander gesprek terug, en dat is vrijwel alleen een bepaling opnieuw lezen op een herhaalde meetvraag (3 zoekaanroepen).
+Het dossier met de bronselectie per deelvraag gaat al elke beurt mee. Opnieuw meten kan met `eval/zoekherhaling.py` als
+er werk in werkgebieden is; zie `metingen/zoekherhaling-2026-12-04/`.
+
 ### X8. Een onderzoeksprofiel voor brede vragen
 
 **Alleen als X0b laat zien** dat één agent een brede ketenvraag niet rondkrijgt binnen zijn rondes.
@@ -668,10 +675,28 @@ Meestal al aanwezig; hier alleen wat dit plan raakt:
 
 - **Regressie zonder model in de poort.** De ketenset zonder model (X0b) en de herkenning (X1a) als kruistest, zodat
   een wijziging aan de importer of het bronmodel die een schakel breekt, rood wordt.
+  *Gebouwd (4 dec 2026):* `tools/graph-qa/tests/evals/test_bronketen_kruis.py`. De importer zet zijn eigen
+  XML-fixtures om in RDF (zonder HTTP), rdflib voert de echte queries uit, en `eval.bronketen` legt acht schakels van
+  vijf ketens (berust op, verwijst naar in en uit, werkt uit, gewijzigd door); daarnaast koppelt X1a 34 verwijzingen uit
+  de fixtures aan dezelfde bronnode als de importer. Zonder netwerk, in `kruistests.sh` (hij leest buiten graph-qa) en in
+  de snelle poort, ook bij een wijziging aan alleen de importer. Een mutatie van de verwijzingspredicaten in de importer
+  of van de vindplaats in X1a maakt hem rood.
 - **Zicht in productie.** Per beurt het aantal schakels, leemtes en de rang van de bronnen als logveld, en een paneel in
   Grafana (`docs/observability.md`).
+  *Gebouwd (4 dec 2026):* het veld `keten` op `beurt_meting` en het `meting`-event (`tools/graph-qa/agent/ketenmeting.py`):
+  schakels en leemtes uit de `tool_execution`-events (per verbinding uit §3.3; een connectortool alleen met een doel; nog
+  zonder *noemt*, want het event draagt het argument `bepaling` niet), leemteblokken van het antwoord, en per rang het
+  aantal bronnen in de antwoordblokken, uit het veld `rang` dat ADR-020 F2 op de blokken zet (geen eigen tabel; vóór F2
+  blijft het leeg). Het paneel *Ketens per beurtsoort* staat in `deploy/azure/grafana/dashboard-keten.json` en komt pas
+  op Grafana met de infra-actie `grafana`. Dit is geen pad (X3a): het telt, het tekent niet.
 - **Actualiteit.** Na elke import van de graaf de verwijzingen in de kennisbank opnieuw tegen de graaf (X1c); de
   graafwacht dekt de graaf zelf al.
+  *Bevestigd (4 dec 2026):* dat doet de api al sinds X1c. Elk document onthoudt de graafstand waartegen het getoetst
+  is (`documenten.verwijzingen_graaf`, een hash over de regelingen en hun `toestandUrl`), en de bewaartaak
+  (`document_verwijzingen.herken_open` in `documenten_store.lus`) toetst opnieuw als die afwijkt; een herimport van
+  dezelfde toestanden door de graafwacht verandert niets. Nieuw is alleen de kruistest op de schakel ertussen
+  (`tools/graph-qa/tests/evals/test_x1c_graafstand_kruis.py`): de query van de api op de RDF die de importer echt
+  schrijft, vindt elke regeling met citeertitel en toestand, en een nieuwe toestand geeft een andere stand.
 - **Prompt injection in documenten.** Blijft getoetst (`golden_documenten.jsonl`, D02); een verwijzing in een document
   wordt nooit een instructie.
 
@@ -712,7 +737,7 @@ toolbeschrijving is een gedragswijziging die een meting vraagt.
 | X4b, X4c | elk profiel dat bronnen naast de wet leest | rang en geldigheid op elk resultaat; de regel BRONSOORTEN in de identiteit (`prompts.py`) verwijst naar de rang in plaats van hem te beschrijven | de golden sets ongewijzigd; een test per rang |
 | X5 | alle profielen | per tool de bevindingen van de review: beschrijving, beknopt of uitgebreid, foutmelding met volgende stap | rondes en tokens per beurt |
 | X6 | `centraal`, de taakprofielen | PR B na A6 | citation recall en precision (X0c) |
-| X7b | `centraal` in een werkgebied | het zoekspoor als korte regel in de werkgebiedcontext | X7a |
+| X7b | — (vervallen na X7a, 4 dec 2026) | — | X7a |
 | X8 | nieuw `onderzoek`, en `beleid_lezen` (KR11) | taakprofielen met eigen budget; de regel voor de inspanning in de instructie van `centraal` | de brede vragen uit X0b, één agent tegen verdeeld |
 | X10 | de MCP-server | dezelfde tools via `anthropic_schemas`, zonder privédocumenten | `test_toolverdeling.py` en de MCP-test |
 

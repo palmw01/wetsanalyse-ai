@@ -123,3 +123,16 @@ describe("het oordeel van de mens", () => {
     expect(await screen.findByText("Het bericht bestaat niet meer.")).toBeTruthy();
   });
 });
+
+describe("een oordeel op beleid uit de kennisbank (T4)", () => {
+  it("heet volgens beleid, en de bron opent als stuk uit de kennisbank", () => {
+    const kb = "doc:4f1c2b9e-0000-4000-8000-00000000abcd:p2";
+    const beleid = { ...toets, bevindingen: [{ ...toets.bevindingen[1], grond: "beleid",
+      bronnen: [{ tekst: "kan online worden ingediend", vindplaats: { iri: kb, label: "Werkinstructie, versie 3, p. 2", jci: "", regeling: "Werkinstructie" } }] }] } as unknown as ContenttoetsBlok;
+    render(h(ContenttoetsPaneel, { toets: beleid }));
+    const b = document.querySelector('[data-toetsbevinding="2"]') as HTMLElement;
+    expect(b.textContent).toContain("Juist volgens beleid");
+    expect(b.querySelector('[data-grond="beleid"]')!.textContent).toContain("geen wettekst");
+    expect(b.querySelector(`[data-document-vindplaats="${kb}"]`)!.textContent).toContain("Werkinstructie, versie 3, p. 2");
+  });
+});

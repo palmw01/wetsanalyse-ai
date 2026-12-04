@@ -497,3 +497,85 @@ def test_getoetst_tegen_krijgt_alle_regelingen_na_het_vullen(monkeypatch):
     sjabloon._met_regelingen(SimpleNamespace(graph=None), a)
     assert rapport(a).getoetst_tegen == ["Leidraad Invordering 2008"]
     assert rapport(a).bevindingen[0].bronnen[0].vindplaats.regeling == "Leidraad Invordering 2008"
+
+
+# --- De kennisbank als tweede bron (plan contenttoets-bronnen, T4, P1) ---------------------------------------------------
+# Een fictief beleidsstuk, alleen voor deze test: geen bestaande werkinstructie.
+
+KB = "4f1c2b9e-0000-4000-8000-00000000abcd"
+KB_P2 = f"doc:{KB}:p2"
+KB_TEKST = ("Werkinstructie online verzoek. Een verzoek om een standaardbetalingsregeling kan online worden ingediend "
+            "als de belastingschuld niet hoger is dan € 90.000; daarboven dient de belastingschuldige het verzoek "
+            "schriftelijk in.")
+
+
+def gelezen(kennisbank=True, vindplaats=KB_P2, tekst=KB_TEKST) -> tuple[str, str]:
+    doc = {"id": f"doc:{KB}", "label": "Werkinstructie betalingsregeling", "titel": "Werkinstructie betalingsregeling",
+           "paginas": 3, "brontype": "document",
+           **({"kennisbank": {"versie": "3", "datum": "2026-03-12", "soort": "beleid"}} if kennisbank else {})}
+    return "lees_document", json.dumps({"status": "ok", "volledig": True, "aantal": 1, "document": doc,
+                                        "resultaten": [{"pagina": 2, "vindplaats": vindplaats, "tekst": tekst}]},
+                                       ensure_ascii=False)
+
+
+CONTENT_BELEID = CONTENT + " Online kunt u dit aanvragen als uw schuld niet hoger is dan € 90.000."
+NEGENTIG = {"bepaling": KB_P2, "van": "kan online worden ingediend", "tot": "niet hoger is dan € 90.000"}
+
+
+def test_een_passage_uit_de_kennisbank_draagt_een_oordeel_volgens_beleid():
+    a = vul(NAAM, invoer(
+        bevinding("als uw schuld niet hoger is dan € 90.000", "juist", "", [NEGENTIG]),
+        bevinding("gelijke termijnen van minimaal € 20 per maand", "juist", "", [TWINTIG])),
+        [*trace(CONTENT_BELEID), gelezen()])
+    beleid, wet = sorted(rapport(a).bevindingen, key=lambda b: b.grond)
+    assert (beleid.grond, wet.grond) == ("beleid", "wet")
+    # De tekst van het antwoord noemt het zo; een oordeel zonder bron krijgt het woord nooit.
+    assert "Juist volgens beleid" in antwoord_tekst(a)
+    from bronmodel.contenttoets import oordeel_tekst
+    assert oordeel_tekst("niet_in_de_bron", "beleid") == "Niet in de bron" and oordeel_tekst("juist") == "Juist"
+    [bron] = beleid.bronnen
+    assert bron.tekst == "kan online worden ingediend als de belastingschuld niet hoger is dan € 90.000"
+    assert (bron.vindplaats.iri, bron.vindplaats.label) == (KB_P2, "Werkinstructie betalingsregeling, versie 3, p. 2")
+    # Een pagina uit de kennisbank is geen doel (de werkplek opent alleen bepalingen), wel getoetst-tegen.
+    assert KB_P2 not in [d.iri for d in a.doelen]
+    assert "Werkinstructie betalingsregeling" in rapport(a).getoetst_tegen
+
+
+def test_wet_en_beleid_samen_is_een_oordeel_op_de_wet():
+    a = vul(NAAM, invoer(bevinding("als uw schuld niet hoger is dan € 90.000", "juist", "", [NEGENTIG, TWINTIG])),
+            [*trace(CONTENT_BELEID), gelezen()])
+    assert rapport(a).bevindingen[0].grond == "wet"
+
+
+def test_alleen_een_gelezen_pagina_uit_de_kennisbank_telt():
+    # Een eigen document (zonder kennisbank) en een pagina die niet gelezen is, dragen niets: dan niet in de bron.
+    for spoor in ([*trace(CONTENT_BELEID), gelezen(kennisbank=False)], trace(CONTENT_BELEID)):
+        a = vul(NAAM, invoer(bevinding("als uw schuld niet hoger is dan € 90.000", "juist", "", [NEGENTIG])), spoor)
+        b = rapport(a).bevindingen[0]
+        assert (b.oordeel, b.grond, b.bronnen) == ("niet_in_de_bron", "wet", [])
+
+
+def test_een_passage_die_niet_op_de_pagina_staat_telt_niet():
+    a = vul(NAAM, invoer(bevinding("als uw schuld niet hoger is dan € 90.000", "juist", "",
+                                   [{**NEGENTIG, "tot": "niet hoger dan € 95.000"}])),
+            [*trace(CONTENT_BELEID), gelezen()])
+    assert rapport(a).bevindingen[0].oordeel == "niet_in_de_bron"
+
+
+def test_de_passage_staat_er_letterlijk():
+    from agent.sjablonen.contenttoets import passage_in
+    tekst = "De grens is € 90.000; daarboven schriftelijk."
+    assert passage_in(tekst, "", "") == tekst
+    assert passage_in(tekst, "De grens", "") == tekst
+    assert passage_in(tekst, "", "€ 90.000") == "De grens is € 90.000"
+    assert passage_in(tekst, "daarboven", "schriftelijk.") == "daarboven schriftelijk."
+    assert passage_in(tekst, "niet daar", "") == ""
+    assert passage_in(tekst, "De grens", "niet daar") == ""
+
+
+def test_een_blok_uit_de_kennisbank_heet_blok():
+    from agent.sjablonen.contenttoets import kennisbank_paginas
+    lees = json.dumps({"document": {"titel": "Memo", "kennisbank": True},
+                       "resultaten": [{"blok": 4, "vindplaats": f"doc:{KB}:b4", "tekst": "x"}, {"vindplaats": 3}]})
+    assert kennisbank_paginas([("lees_document", lees), ("lees_document", "geen json"), ("get_lid", "{}")]) == {
+        f"doc:{KB}:b4": {"tekst": "x", "titel": "Memo", "versie": "", "plek": "blok 4"}}

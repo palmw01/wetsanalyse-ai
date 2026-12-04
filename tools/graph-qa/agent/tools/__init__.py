@@ -37,6 +37,8 @@ from .connectortools import MODULES as CONNECTORMODULES, module_van
 from ..resultaat import BUDGET, TeGroot, compact, fout, resultaat, geheel, pagina, per_eenheid, voorproef
 from ..graph.structuur import natuurlijke_sleutel
 from .. import overzicht
+from ..regelingnamen import regelingnamen
+from bronmodel.vindplaats import bepaling_label, vindplaats
 
 logger = logging.getLogger("graph_qa.tools")
 
@@ -287,7 +289,7 @@ def _h_get_bepaling(g: GraphPort, a: dict[str, Any]) -> str:
     if not rijen and (weg := _niet_in_graaf(g, a["bwb_id"], {"artikel": a["nummer"]})):
         return weg
     if not rijen:
-        raise ValueError(f"Bepaling {a['nummer']!r} niet gevonden in {a['bwb_id']}.")
+        return _bepaling_niet_gevonden(a["bwb_id"], str(a["nummer"]))
     kop = rijen[0]
     bepaling: dict[str, Any] = {"iri": kop.get("node", ""), **{k: kop.get(k, "") for k in ("nummer", "soort", "label", "tekst", "jci")}, **_werking(kop)}
     subs = {r["sub"]: compact({"sub": r["sub"], "nummer": r.get("subnummer"), "label": r.get("sublabel"),
@@ -311,6 +313,20 @@ def _h_get_bepaling(g: GraphPort, a: dict[str, Any]) -> str:
                                                   "get_bepaling(nummer=<subnummer>).")
 
 
+def _bepaling_niet_gevonden(bwb_id: str, nummer: str) -> str:
+    """Een nummer dat de regeling niet kent: een fout met de weg die wel kan (toolreview X5 V4). Een heel getal kan een
+    artikel zijn dat de graaf onder `get_artikel` kent; anders wijst de inhoudsopgave de nummers aan."""
+    if re.fullmatch(r"\d+[a-z]*", nummer.strip()):
+        alternatief = {"tool": "get_artikel", "args": {"bwb_id": bwb_id, "artikel": nummer.strip()}}
+        stap = "Probeer het als artikel met get_artikel, of zoek het nummer met inhoudsopgave of search_wetgeving."
+    else:
+        alternatief = {"tool": "inhoudsopgave", "args": {"bwb_id": bwb_id}}
+        stap = ("Zoek het juiste nummer met inhoudsopgave (met vanaf voor één deel) of met search_wetgeving en "
+                "bwb_id; raad geen nummer.")
+    return fout("niet_gevonden", f"Bepaling {nummer!r} staat niet in de kennisgraaf onder {bwb_id}. {stap}",
+                bwb_id=bwb_id, nummer=nummer, alternatief=alternatief)
+
+
 def _lijst(g: GraphPort, a: dict[str, Any], tool: str, bouw: Callable[..., str], standaard: int, hoogste: int,
            toelichting: str = "") -> str:
     """Een gerangschikte lijst via SPARQL: limit + 1 rijen vanaf offset, en het contract erom."""
@@ -321,7 +337,14 @@ def _lijst(g: GraphPort, a: dict[str, Any], tool: str, bouw: Callable[..., str],
 
 
 def _h_list_regelingen(g: GraphPort, a: dict[str, Any]) -> str:
-    return _lijst(g, a, "list_regelingen", queries.list_regelingen, 100, 200)
+    naam = str(a.get("naam") or "").strip() or None
+    rijen_tekst = _lijst(g, a, "list_regelingen", lambda **p: queries.list_regelingen(naam=naam, **p), 25, 200)
+    if naam and json.loads(rijen_tekst).get("aantal") == 0:
+        return fout("niet_gevonden", (
+            f"Geen regeling in de kennisgraaf met '{naam}' in haar naam of afkorting. Zoek met een ander woord of een "
+            "deel van de naam, of zonder naam voor de hele lijst. Staat de bron Wetgeving buiten de kennisgraaf aan, "
+            "zoek dan met zoek_regelingen."), naam=naam, alternatief={"tool": "list_regelingen", "args": {}})
+    return rijen_tekst
 
 
 def _h_regeling_info(g: GraphPort, a: dict[str, Any]) -> str:
@@ -486,7 +509,11 @@ def _h_bijlagen(g: GraphPort, a: dict[str, Any]) -> str:
     limit, offset = _geheel(a.get("limit"), 50, 1, 200), _offset(a)
     rijen = parse_select(g.sparql(queries.bijlagen(a["bwb_id"], sleutel, limit=limit, offset=offset, meer=True)))
     if not rijen:
-        raise ValueError(f"Geen bijlage {sleutel!r} in {a['bwb_id']}.")
+        # Toolreview X5 V4: de weg naar de bijlagen die er wel zijn, niet een kale zin.
+        return fout("niet_gevonden", (
+            f"Geen bijlage {sleutel!r} in {a['bwb_id']}. Vraag de lijst van bijlagen op (bijlagen zonder nummer) en "
+            "kies daaruit het nummer of een stuk van de titel."), bwb_id=a["bwb_id"], nummer=sleutel,
+            alternatief={"tool": "bijlagen", "args": {"bwb_id": a["bwb_id"]}})
     kop = rijen[0]
     bijlage = compact({k: kop.get(k, "") for k in ("nummer", "titel", "label", "tekst", "jci")})
     delen = [compact({"deel": r.get("deel"), "nummer": r.get("deelnummer"), "tekst": r.get("deeltekst")})
@@ -623,8 +650,20 @@ def _semantische_treffers(turtle: str) -> list[dict[str, str]]:
             continue  # een blok met alleen structuurrelaties is context, geen treffer
         gezien.add(iri)
         rij = {"node": iri, "soort": next((t for t in soorten if t in queries.FTS_TYPES), ""), **velden}
+        # Het label uit de index is de staart van het pad ("Lid 1", "Onderdeel a."): zonder artikel zegt het niet waar
+        # de treffer staat (toolreview X5 V7). De plek komt uit de IRI, zoals overal in Lex.
+        if label := bepaling_label(iri, rij.get("label", "")):
+            rij["label"] = label
+        if (vp := vindplaats(iri)) is not None:
+            rij["bwb_id"] = vp.bwb_id
         uit.append(_met_voorproef(rij, _VOORPROEF))
     return uit
+
+
+def _met_citeertitels(g: GraphPort, treffers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """De citeertitel bij elke treffer (één query per pagina, gecachet); mislukt dat, dan alleen het BWB-id."""
+    namen = regelingnamen(g, (t.get("bwb_id", "") for t in treffers))
+    return [{**t, "citeertitel": namen[t["bwb_id"]]} if t.get("bwb_id") in namen else t for t in treffers]
 
 
 def _h_semantic_search(g: GraphPort, a: dict[str, Any], settings: Any) -> str:
@@ -634,10 +673,10 @@ def _h_semantic_search(g: GraphPort, a: dict[str, Any], settings: Any) -> str:
     try:
         treffers = _semantische_treffers(
             g.semantic_search(a["query"], (offset + limit + 1) * _TRIPLES_PER_TREFFER))
-        return pagina(treffers[offset:], tool="semantic_search", args={**a, "limit": limit},
-                      limit=limit, offset=offset,
-                      toelichting="Gerangschikt op betekenis; alleen de vindplaats. Haal de tekst op met "
-                                  "get_artikel/get_lid/get_bepaling.")
+        return pagina(_met_citeertitels(g, treffers[offset:offset + limit + 1]), tool="semantic_search",
+                      args={**a, "limit": limit}, limit=limit, offset=offset,
+                      toelichting="Gerangschikt op betekenis, met het begin van de tekst om te kiezen. Citeer pas als "
+                                  "je de bepaling met get_artikel/get_lid/get_bepaling hebt gelezen.")
     except MCPError as exc:
         # De index staat geconfigureerd maar bestaat niet in de graaf. Dat is de toestand vlak ná
         # een herstart: de GraphDB-opslag is niet-persistent. De importer bouwt hem zelf opnieuw
@@ -757,8 +796,9 @@ TOOLS: list[dict[str, Any]] = [
             "Semantisch (op betekenis) zoeken met vector-embeddings. Gebruik dit als de gebruiker "
             "een situatie omschrijft of andere woorden gebruikt dan de wettekst; search_wetgeving "
             "is voor exacte termen. Combineer beide bij twijfel (hybride).\n"
-            "GEEFT TERUG per treffer: de vindplaats (graaf-IRI) en het knooptype, gerangschikt op "
-            "betekenis – geen tekst; haal die op met get_artikel/get_lid/get_bepaling."
+            "GEEFT TERUG per treffer, gerangschikt op betekenis: de vindplaats (graaf-IRI, jci), het knooptype, het "
+            "label met de plek ('Artikel 9, lid 1'), BWB-id, citeertitel en het begin van de tekst. Lees de bepaling "
+            "met get_artikel/get_lid/get_bepaling voor je citeert."
         ),
         "input_schema": _obj(
             {
@@ -820,13 +860,17 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "list_regelingen",
         "description": (
-            "Alle regelingen die in de kennisgraaf zitten.\n"
+            "De regelingen die in de kennisgraaf zitten, op citeertitel; met 'naam' alleen die met dat woord in hun "
+            "naam of afkorting.\n"
             "GEEFT TERUG: IRI, citeertitel, soort (wet/beleidsregel/ministeriele-regeling/…) en de "
             "officiële afkortingen per regeling.\n"
             "Gebruik dit om te zien wat er beschikbaar is voordat je zoekt, of om een BWB-id bij een "
             "naam of afkorting te vinden ('Awb', 'Leidr. Inv.') — raad een BWB-id nooit."
         ),
-        "input_schema": _obj({"limit": {"type": "integer", "description": "Max. aantal (1-200, default 100)."}, "offset": _OFFSET}, []),
+        "input_schema": _obj({"naam": {"type": "string", "description": "Woord uit de citeertitel of afkorting, bijv. "
+                                                                         "'Awb' of 'Invorderingswet'."},
+                              "limit": {"type": "integer", "description": "Max. aantal (1-200, default 25)."},
+                              "offset": _OFFSET}, []),
         "handler": _h_list_regelingen,
     },
     {
@@ -1230,4 +1274,16 @@ def _verwachte_fout(name: str, exc: Exception) -> str:
     # Verwachte fouten (ongeldig argument, MCP-fout, ontbrekende sleutel): als tekst teruggeven, met een code.
     code = "graaf_fout" if isinstance(exc, MCPError) else "ontbrekend_argument" if isinstance(exc, KeyError) \
         else "ongeldige_invoer"
+    if code == "graaf_fout" and name in _ZOEKTERM_TOOLS and _ZOEKSYNTAX_RE.search(str(exc)):
+        # Toolreview X5 V4: een zoekterm die de index niet leest, is een fout van de aanroep, niet van de graaf. De ruwe
+        # melding van Lucene zegt het model niet wat het nu moet doen.
+        return (f"{_tekstfout(name, 'zoekterm_ongeldig')}: de zoekindex kon deze zoekterm niet lezen. Zoek opnieuw "
+                "met gewone woorden, zonder Lucene-operatoren of tekens als : / ( ) [ ] { } ^ ~ ? en zonder een "
+                "los aanhalingsteken.")
     return f"{_tekstfout(name, code)}: {exc}"
+
+
+#: De tools waarvan de zoekterm in de Lucene-index gaat (`queries.fts`, `zoek_definitie`, `zoek_opbouw`).
+_ZOEKTERM_TOOLS = frozenset({"search_wetgeving", "zoek_definitie", "zoek_opbouw", "overzicht_onderwerp"})
+#: Hoe een parsefout van de index eruitziet (GraphDB geeft de melding van Lucene door).
+_ZOEKSYNTAX_RE = re.compile(r"ParseException|Cannot parse|Lexical error|TokenMgrError|Encountered\s", re.IGNORECASE)

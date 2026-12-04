@@ -9,6 +9,10 @@ import { parseAntwoord } from "./antwoord";
 import { parseLijst } from "./lijst";
 import type { Toetsbesluit, ToetsbesluitInvoer } from "./contenttoets";
 import {
+  parseKennisvoorstellen, type Aanvulling as KennisAanvulling, type BeheerBesluit, type Indienen as KennisIndienen,
+  type Kennisvoorstel,
+} from "./kennisvoorstel";
+import {
   UIT as WERKPLAATS_UIT, parseImageOnderdeel, parseOnderdeel as parseWerkplaatsOnderdeel, parseOnderdelen, parseStand, parseToets,
   parseVersie, type ImageOnderdeel, type Toets, type WerkplaatsOnderdeel, type WerkplaatsSoort, type WerkplaatsStand, type WerkplaatsVersie,
 } from "./werkplaats";
@@ -2311,12 +2315,15 @@ export interface KennisUpload {
   geldigTot?: string;
   /** De versie die dit stuk vervangt: die wordt ingetrokken zodra deze klaar is. */
   vervangt?: string;
+  /** Wie in de organisatie het stuk bijhoudt (P7). */
+  eigenaar?: string;
 }
 
 export async function uploadKennisstuk(bestand: File, gegevens: KennisUpload): Promise<EigenDocument> {
   const qs = new URLSearchParams({ bestandsnaam: bestand.name || "document.pdf", versie: gegevens.versie, datum: gegevens.datum,
     soort: gegevens.soort, ...(gegevens.titel ? { titel: gegevens.titel } : {}),
-    ...(gegevens.geldigTot ? { geldig_tot: gegevens.geldigTot } : {}), ...(gegevens.vervangt ? { vervangt: gegevens.vervangt } : {}) });
+    ...(gegevens.geldigTot ? { geldig_tot: gegevens.geldigTot } : {}), ...(gegevens.vervangt ? { vervangt: gegevens.vervangt } : {}),
+    ...(gegevens.eigenaar ? { eigenaar: gegevens.eigenaar } : {}) });
   return eenDocument(await json<unknown>(await fetch(`/api/admin/kennisbank?${qs}`, {
     method: "POST", headers: { "Content-Type": uploadType(bestand) }, body: bestand,
   })));
@@ -2330,14 +2337,71 @@ export interface KennisWijziging {
   geldig_tot?: string;
   wis_geldig_tot?: boolean;
   soort?: KennisSoort;
+  eigenaar?: string;
+  herbeoordelen_op?: string;
 }
 
 export async function wijzigKennisstuk(id: string, wijziging: KennisWijziging): Promise<EigenDocument> {
   return eenDocument(await json<unknown>(await fetch(`/api/admin/kennisbank/${pathSegment(id)}`, jsonInit("PATCH", wijziging))));
 }
 
+/** Opnieuw bekeken (P7): het stuk blijft, de volgende herbeoordeling is over een jaar. */
+export async function herbeoordeelKennisstuk(id: string): Promise<EigenDocument> {
+  return eenDocument(await json<unknown>(await fetch(`/api/admin/kennisbank/${pathSegment(id)}/herbeoordeeld`, { method: "POST" })));
+}
+
 /** Een geldend stuk intrekken (E-D8): de inhoud blijft, Lex zoekt er niet meer in. */
 export async function trekKennisstukIn(id: string, reden: string): Promise<EigenDocument> {
   return eenDocument(await json<unknown>(await fetch(`/api/admin/kennisbank/${pathSegment(id)}/intrekken`,
     jsonInit("POST", { reden }))));
+}
+
+// --- Kennisvoorstellen (plan contenttoets-bronnen) -----------------------------------------------------------------
+
+/** Mijn voorstellen; met een gesprek en run die van één toets (het paneel van de contenttoets). */
+export async function lijstMijnKennisvoorstellen(toets?: { gesprekId: string; runId: string }): Promise<Kennisvoorstel[]> {
+  const qs = toets ? `?${new URLSearchParams({ gesprek_id: toets.gesprekId, run_id: toets.runId })}` : "";
+  return parseKennisvoorstellen(await json<unknown>(await fetch(`/api/kennisvoorstellen${qs}`, { cache: "no-store" })));
+}
+
+/** Behouden op beleid: het voorstel van de bron en het toetsbesluit in één keer (de api zet beide). */
+export async function dienKennisvoorstelIn(invoer: KennisIndienen): Promise<Kennisvoorstel> {
+  const [v] = parseKennisvoorstellen([await json<unknown>(await fetch("/api/kennisvoorstellen", jsonInit("POST", invoer)))]);
+  return v;
+}
+
+/** Aanvullen waar de beheerder om vroeg; daarna is het voorstel weer ingediend. */
+export async function vulKennisvoorstelAan(id: string, aanvulling: KennisAanvulling): Promise<Kennisvoorstel> {
+  const [v] = parseKennisvoorstellen([await json<unknown>(await fetch(`/api/kennisvoorstellen/${pathSegment(id)}`,
+    jsonInit("PATCH", aanvulling)))]);
+  return v;
+}
+
+/** Een eigen voorstel terugtrekken; het toetsbesluit "behouden" wordt gewist. */
+export async function trekKennisvoorstelTerug(id: string): Promise<Kennisvoorstel> {
+  const [v] = parseKennisvoorstellen([await json<unknown>(await fetch(`/api/kennisvoorstellen/${pathSegment(id)}/terugtrekken`,
+    { method: "POST" }))]);
+  return v;
+}
+
+/** Alle voorstellen voor de beheerder, de open eerst. */
+export async function lijstBeheerKennisvoorstellen(): Promise<Kennisvoorstel[]> {
+  return parseKennisvoorstellen(await json<unknown>(await fetch("/api/admin/kennisvoorstellen", { cache: "no-store" })));
+}
+
+/** Na de vrijgave: de tekst van het document van een voorstel, per pagina (beheer, met 2FA en in de audit). */
+export async function haalVoorstelPaginas(id: string, van: number, tot = van): Promise<DocumentPagina[]> {
+  const qs = new URLSearchParams({ van: String(van), tot: String(tot) });
+  const uit = await json<{ paginas?: unknown }>(await fetch(`/api/admin/kennisvoorstellen/${pathSegment(id)}/paginas?${qs}`,
+    { cache: "no-store" }));
+  if (!Array.isArray(uit.paginas)) throw new Error("Onverwacht antwoord over de pagina's.");
+  return uit.paginas.flatMap((p) => (p && typeof p.nummer === "number" && typeof p.tekst === "string"
+    ? [{ nummer: p.nummer, tekst: leesbaar(p.tekst), afbeeldingen: null, alleen_beeld: false }] : []));
+}
+
+/** Het besluit van de beheerder (vier ogen: de api weigert wie het indiende). */
+export async function beslisKennisvoorstel(id: string, besluit: BeheerBesluit): Promise<Kennisvoorstel> {
+  const [v] = parseKennisvoorstellen([await json<unknown>(await fetch(`/api/admin/kennisvoorstellen/${pathSegment(id)}/besluit`,
+    jsonInit("POST", besluit)))]);
+  return v;
 }

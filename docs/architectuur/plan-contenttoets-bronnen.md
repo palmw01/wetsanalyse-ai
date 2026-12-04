@@ -401,6 +401,61 @@ wel staat. Eigen plan.
   in de kennisbank, en de afspraken* bij Beheer › Kennisbank (`KennisEisen`, tekst in `frontend/lib/kennisvoorstel.ts`;
   `kennisvoorstel.test.ts` bewaakt dat de skill dezelfde eisen noemt). Bij het voorstel komt dezelfde uitklap in T1/T2.
 
+- **T1** (4 dec 2026, PR `claude/contenttoets-t1-importverzoek`, rust op T0): het kennisvoorstel als eigen object bij de
+  api (`api/app/kennisvoorstellen.py`; tabellen `kennisvoorstellen`, `kennisvoorstel_herkomst`, `kennisvoorstel_audit`)
+  met de bronsoort *regeling*. In het paneel bij *niet in de bron* de knop *Behouden op beleid* (het toetsbesluit
+  `behouden`, P2) met een BWB-id, link of citeertitel, de toelichting, de eisen en de vrijgave; daarna de stand van het
+  voorstel bij de bevinding, met *Voorstel terugtrekken* zolang het open is. Beheer › Kennisbank kreeg *Voorstellen*: in
+  behandeling nemen, *Opgenomen in de graaf…* met de link naar de PR op `regelingen.txt`, of afwijzen met een reden;
+  vier ogen in de api. Hetzelfde object draagt in T2 de documenten. Achter `DOCUMENTEN` (api) en het paneel van de
+  contenttoets (`CONTENTTOETS`). *Meten* volgt na de uitrol, op verzoek.
+
+- **T2** (4 dec 2026, PR `claude/contenttoets-t2-kennisvoorstel`, rust op T1): de bronsoort *document*. In het
+  formulier drie keuzes (regeling, een document dat al in Lex staat, een nieuw bestand dat eerst een privédocument
+  wordt), met de plek (pagina of blok, passage) en wat de kennisbank vraagt (soort, versie, datum, `geldig_tot`,
+  vaststeller). De api toetst dat de indiener het document mag lezen, dat het klaar is en niet al in de kennisbank staat
+  (409 `al_in_kennisbank`), en voegt voorstellen voor hetzelfde bestand samen op de sha256. Na de vrijgave leest de
+  beheerder het document (`GET /v1/admin/kennisvoorstellen/{id}/paginas` en `…/bestand`, met 2FA, de eerste lezing in
+  de audit); zonder voorstel nog steeds niet (K9). *Mijn voorstellen* staat in het instellingenvenster bij Kennisbank.
+  Browserscenario `frontend/scripts/test-kennisvoorstel.mjs` (toets → voorstel, Mijn voorstellen, beheer lezen en
+  afwijzen). Opnemen in de kennisbank volgt in T3.
+
+- **T3** (4 dec 2026, PR `claude/contenttoets-t3-opnemen`, rust op T2): beoordelen en opnemen. *Opnemen…* zet een
+  **kopie** in de kennisbank via de gewone pijplijn (eigenaar `@kennisbank`, kolom `documenten.kennisvoorstel_id` als
+  verwijzing naar het voorstel), met de gegevens uit het voorstel die de beheerder kan aanpassen, eventueel als *nieuwe
+  versie van* een geldend stuk (de vorige wordt ingetrokken zodra de nieuwe klaar is). *Aanvulling vragen…* zet het
+  voorstel op `aanvulling_gevraagd` met een reden; de indiener vult aan in *Mijn voorstellen* (`PATCH
+  /v1/kennisvoorstellen/{id}`) en het is weer ingediend. Vier ogen ook bij opnemen. Getest: de indiener neemt zijn eigen
+  voorstel niet op; verwijderen van het origineel en intrekken van de kopie raken elkaar niet; een dubbel in de
+  kennisbank is dat stuk. Het browserscenario loopt door tot de opname.
+
+- **T5** (4 dec 2026, PR `claude/contenttoets-t5-hertoets-herbeoordeling`, rust op T3): *Opnieuw toetsen* bij een
+  bevinding waarvan het voorstel is opgenomen: de knop zet `/contenttoets <dezelfde tekst>` klaar in het invoerveld
+  (`VulInContext`, een paneel start zelf geen beurt; P5: niet automatisch), en het oude rapport blijft staan.
+  Herbeoordeling (P7): per stuk in de kennisbank een **eigenaar in de organisatie** (`documenten.kennis_eigenaar`; bij
+  opname uit een voorstel de vaststeller) en een **herbeoordelingsdatum** (`documenten.herbeoordelen_op`: een jaar na
+  opname bij een stuk zonder einddatum, leeg met een einddatum, en hij volgt een gewijzigde einddatum tenzij de beheerder
+  er zelf een kiest). In Beheer › Kennisbank het filter *Te herbeoordelen*, het label *Herbeoordelen* en *Herbeoordeeld*
+  (`POST /v1/admin/kennisbank/{id}/herbeoordeeld`, in de audit). *Meten*: tokens per hertoets in het meetlogboek, na de
+  uitrol.
+
+- **T6** wacht op de meting van T4 op acceptatie (na de uitrol). Laat die zien dat de toets beleid mist dat wel in de
+  kennisbank staat, dan volgt een eigen plan voor de koppeling in de graaf (optie D); anders vervalt T6 en staat dat hier.
+
+### Stand T4
+
+- **T4** (4 dec 2026, PR `claude/contenttoets-t4-kennisbank-lezen`, op master: het hangt niet af van T1–T3, want een stuk
+  kan ook met de hand in de kennisbank staan). De contenttoets krijgt `zoek_in_document` en `lees_document`, **alleen
+  als de kennisbank geldende stukken heeft** (`agent/contenttoets.py`: `contenttoets_zonder`, met de aanwijzing
+  `KENNISBANK_TOETS` in de context van de beurt). Zonder stukken is het verzoek byte-gelijk: het profiel, de methodetekst
+  en het sjabloon zijn ongewijzigd, alleen de toollijst van het profiel groeide. De tools lezen dan alleen de kennisbank
+  (`document_port.alleen_kennisbank`), geen eigen of gedeeld document. Het sjabloon neemt een passage van een **gelezen
+  pagina** uit de kennisbank letterlijk over (`kennisbank_paginas`, `passage_in`); rust een oordeel alleen daarop, dan
+  zet de code `grond: "beleid"` op de bevinding (`bronmodel.antwoord.Toetsbevinding`), en de werkplek toont *Juist
+  volgens beleid* met "beleid uit de kennisbank · geen wettekst". Wet en beleid samen is een oordeel op de wet. Een
+  pagina uit de kennisbank is geen doel en telt niet in de controlestap per bepaling. *Meten* (ADR-010, licht) volgt na
+  de uitrol, op verzoek: de gouden set ongewijzigd, en twee evals met een fictief beleidsstuk (alleen op acceptatie).
+
 T0 en T1 kunnen nu. T2 en T3 volgen op elkaar. T4 kan na T3, of eerder met een stuk dat de beheerder
 met de hand in de kennisbank zet. Productie volgt pas als beide proefvlaggen daar aan gaan (K11, plan contenttoets).
 
