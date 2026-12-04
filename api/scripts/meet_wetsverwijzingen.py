@@ -143,7 +143,7 @@ def vergelijk(s: dict[str, Any], rijen: dict[str, list[dict[str, Any]]],
 
 async def _select(client: httpx.AsyncClient, query: str) -> list[dict]:
     """`graaf_client.sparql_select` tegen het nep-endpoint, zonder `GRAPHDB_URL`."""
-    r = await client.post("http://graaf.meting.invalid/", data={"query": query})
+    r = await client.post("https://graaf.meting.invalid/", data={"query": query})
     r.raise_for_status()
     return parse_rows(r.json())
 
