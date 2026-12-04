@@ -172,3 +172,11 @@ def test_een_lijst_vindplaatsen_in_een_rij_telt_als_bereikt():
     events = [_eind("grondslagen", {"bwb_id": "BWBR0000001"}), _bronnen("urn:bwb:BWBR0000001:artikel:8")]
     m = cm.meet_beurt("BK-03", None, "", events, lees=lees)
     assert m.op_pad == {"urn:bwb:BWBR0000001:artikel:8": True} and m.gelezen_bron == {"urn:bwb:BWBR0000001:artikel:8": False}
+
+
+def test_het_anker_van_een_verbinding_ligt_op_het_pad_haar_treffers_niet():
+    events = [_eind("zoek_uitspraken", {"bwb_id": "BWBR0000004"}), _eind("zoek_standpunten", {"bwb_id": "BWBR0000001", "artikel": "7"}),
+              _bronnen("urn:bwb:BWBR0000004", ART, "urn:bwb:BWBR0000001:artikel:70")]
+    m = cm.meet_beurt("BK-09", None, "", events, lees=_lees)
+    assert m.op_pad == {"urn:bwb:BWBR0000004": True, ART: True, "urn:bwb:BWBR0000001:artikel:70": False}
+    assert m.gelezen_bron["urn:bwb:BWBR0000004"] is False

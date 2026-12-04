@@ -78,6 +78,11 @@ VERBINDINGEN = frozenset({"get_context", "grondslagen", "follow_verwijzingen", "
                           "omgeving"})
 
 
+# Zoektools die vanaf een bepaling of regeling een verbinding volgen (de uitspraken bij een artikel, de standpunten): hun
+# anker is het begin van een stap (`van` in X3a), hun treffers zijn alleen gevonden.
+VAN_ANKER = VERBINDINGEN | {"zoek_uitspraken", "zoek_standpunten", "zoek_bekendmakingen"}
+
+
 @dataclass
 class Aanroep:
     tool: str
@@ -242,21 +247,27 @@ def _antwoord_event(events: Iterable[dict[str, Any]]) -> dict[str, Any] | None:
     return next((e.get("antwoord") for e in events if e.get("type") == "antwoord"), None)
 
 
+def _doel_iri(args: dict[str, Any], *, regeling: bool = False) -> str:
+    """De vindplaats die een aanroep aanwijst: een stuk, een bronnode, een artikel of lid, of (met `regeling`) de
+    regeling als geheel."""
+    if args.get("id"):
+        return str(args["id"])
+    if args.get("bron_iri"):
+        return str(args["bron_iri"])
+    if args.get("bwb_id") and args.get("artikel"):
+        iri = f"urn:bwb:{args['bwb_id']}:artikel:{str(args['artikel']).replace(':', '%3A')}"
+        return iri + (f":lid:{args['lid']}" if args.get("lid") else "")
+    return f"urn:bwb:{args['bwb_id']}" if regeling and args.get("bwb_id") else ""
+
+
 def _gelezen_uit_events(events: Iterable[dict[str, Any]]) -> list[str]:
     """Het pad zonder brontekst: per geslaagde leesaanroep de IRI van de bepaling uit `doel` (of het stuk)."""
-    uit: list[str] = []
-    for a in _aanroepen(events):
-        tool, args = a.tool, a.args
-        if not a.ok or not is_leestool(tool):
-            continue
-        if args.get("id"):
-            uit.append(str(args["id"]))
-        elif args.get("bron_iri"):
-            uit.append(str(args["bron_iri"]))
-        elif args.get("bwb_id") and args.get("artikel"):
-            iri = f"urn:bwb:{args['bwb_id']}:artikel:{str(args['artikel']).replace(':', '%3A')}"
-            uit.append(iri + (f":lid:{args['lid']}" if args.get("lid") else ""))
-    return uit
+    return [d for a in _aanroepen(events) if a.ok and is_leestool(a.tool) and (d := _doel_iri(a.args))]
+
+
+def ankers_uit_events(events: Iterable[dict[str, Any]]) -> list[str]:
+    """Het begin van elke verbinding die de beurt volgde (`VAN_ANKER`): de bepaling of regeling waar ze vandaan zocht."""
+    return [d for a in _aanroepen(events) if a.ok and a.tool in VAN_ANKER and (d := _doel_iri(a.args, regeling=True))]
 
 
 def meet_beurt(ident: str, run: int | None, tekst: str, events: list[dict[str, Any]], *,
@@ -264,7 +275,7 @@ def meet_beurt(ident: str, run: int | None, tekst: str, events: list[dict[str, A
     trace, niet = herhaal_trace(events, lees)
     gelezen = list(dict.fromkeys(gelezen_met_tekst(trace) + _gelezen_uit_events(events)))
     corpus = [w for tool, raw in trace if is_leestool(tool) for w in waarden_lijst(raw)]
-    bereikt = [i for i in bereikt_via_verbinding(trace) if i not in gelezen]
+    bereikt = [i for i in dict.fromkeys(bereikt_via_verbinding(trace) + ankers_uit_events(events)) if i not in gelezen]
     maat = Beurtmaat(ident, run, gelezen=gelezen, bereikt=bereikt, niet_herhaald=niet)
 
     def oordeel(ja: bool) -> bool | None:
