@@ -496,7 +496,7 @@ def zoek_opbouw(onderwerp: str, bwb_id: str | None = None, limit: int = 25, offs
 }} GROUP BY ?node ?score ?soort ?bwbId ORDER BY DESC(?score) ?node {_pagina(lim, offset, meer)}"""
 
 
-def list_regelingen(limit: int = 100, offset: int = 0, meer: bool = False) -> str:
+def list_regelingen(limit: int = 100, offset: int = 0, meer: bool = False, naam: str | None = None) -> str:
     """Welke regelingen zitten in de graaf? – met hun officiële afkortingen.
 
     Die afkortingen (`bwb:afkorting`, uit de WTI-verrijking) zijn er zodat een verwijzing als "Awb"
@@ -507,11 +507,21 @@ def list_regelingen(limit: int = 100, offset: int = 0, meer: bool = False) -> st
 
     `GROUP_CONCAT` omdat een regeling er meerdere heeft (de Uitvoeringsregeling IW er drie); zonder
     groeperen zou elke regeling net zo vaak terugkomen als ze afkortingen heeft.
+
+    `naam` (toolreview X5 V9) houdt alleen de regelingen over waarvan de citeertitel, het opschrift of een afkorting
+    het woord bevat, zonder onderscheid in hoofdletters: "het BWB-id van de Awb" kost dan één rij in plaats van een
+    pagina van zestig. De afkortingen in het resultaat blijven alle afkortingen van de regeling.
     """
+    filter_naam = ""
+    if naam and naam.strip():
+        term = _lit(naam.strip().lower())
+        filter_naam = f"""
+  FILTER EXISTS {{ {{ ?regeling bwb:citeertitel ?n }} UNION {{ ?regeling bwb:opschrift ?n }}
+                   UNION {{ ?regeling bwb:afkorting ?n }} FILTER(CONTAINS(LCASE(STR(?n)), {term})) }}"""
     return PREFIXES + f"""SELECT ?regeling ?citeertitel ?soort
        (GROUP_CONCAT(DISTINCT ?afk; separator=" | ") AS ?afkortingen) WHERE {{
   ?regeling a bwb:Regeling .
-  FILTER(STRSTARTS(STR(?regeling), "{NS}"))
+  FILTER(STRSTARTS(STR(?regeling), "{NS}")){filter_naam}
   OPTIONAL {{ ?regeling bwb:citeertitel ?citeertitel }}
   OPTIONAL {{ ?regeling bwb:soort ?soort }}
   OPTIONAL {{ ?regeling bwb:afkorting ?afk }}

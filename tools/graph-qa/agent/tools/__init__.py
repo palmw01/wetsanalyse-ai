@@ -37,6 +37,8 @@ from .connectortools import MODULES as CONNECTORMODULES, module_van
 from ..resultaat import BUDGET, TeGroot, compact, fout, resultaat, geheel, pagina, per_eenheid, voorproef
 from ..graph.structuur import natuurlijke_sleutel
 from .. import overzicht
+from ..regelingnamen import regelingnamen
+from bronmodel.vindplaats import bepaling_label, vindplaats
 
 logger = logging.getLogger("graph_qa.tools")
 
@@ -335,7 +337,14 @@ def _lijst(g: GraphPort, a: dict[str, Any], tool: str, bouw: Callable[..., str],
 
 
 def _h_list_regelingen(g: GraphPort, a: dict[str, Any]) -> str:
-    return _lijst(g, a, "list_regelingen", queries.list_regelingen, 100, 200)
+    naam = str(a.get("naam") or "").strip() or None
+    rijen_tekst = _lijst(g, a, "list_regelingen", lambda **p: queries.list_regelingen(naam=naam, **p), 25, 200)
+    if naam and json.loads(rijen_tekst).get("aantal") == 0:
+        return fout("niet_gevonden", (
+            f"Geen regeling in de kennisgraaf met '{naam}' in haar naam of afkorting. Zoek met een ander woord of een "
+            "deel van de naam, of zonder naam voor de hele lijst. Staat de bron Wetgeving buiten de kennisgraaf aan, "
+            "zoek dan met zoek_regelingen."), naam=naam, alternatief={"tool": "list_regelingen", "args": {}})
+    return rijen_tekst
 
 
 def _h_regeling_info(g: GraphPort, a: dict[str, Any]) -> str:
@@ -641,8 +650,20 @@ def _semantische_treffers(turtle: str) -> list[dict[str, str]]:
             continue  # een blok met alleen structuurrelaties is context, geen treffer
         gezien.add(iri)
         rij = {"node": iri, "soort": next((t for t in soorten if t in queries.FTS_TYPES), ""), **velden}
+        # Het label uit de index is de staart van het pad ("Lid 1", "Onderdeel a."): zonder artikel zegt het niet waar
+        # de treffer staat (toolreview X5 V7). De plek komt uit de IRI, zoals overal in Lex.
+        if label := bepaling_label(iri, rij.get("label", "")):
+            rij["label"] = label
+        if (vp := vindplaats(iri)) is not None:
+            rij["bwb_id"] = vp.bwb_id
         uit.append(_met_voorproef(rij, _VOORPROEF))
     return uit
+
+
+def _met_citeertitels(g: GraphPort, treffers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """De citeertitel bij elke treffer (één query per pagina, gecachet); mislukt dat, dan alleen het BWB-id."""
+    namen = regelingnamen(g, (t.get("bwb_id", "") for t in treffers))
+    return [{**t, "citeertitel": namen[t["bwb_id"]]} if t.get("bwb_id") in namen else t for t in treffers]
 
 
 def _h_semantic_search(g: GraphPort, a: dict[str, Any], settings: Any) -> str:
@@ -652,10 +673,10 @@ def _h_semantic_search(g: GraphPort, a: dict[str, Any], settings: Any) -> str:
     try:
         treffers = _semantische_treffers(
             g.semantic_search(a["query"], (offset + limit + 1) * _TRIPLES_PER_TREFFER))
-        return pagina(treffers[offset:], tool="semantic_search", args={**a, "limit": limit},
-                      limit=limit, offset=offset,
-                      toelichting="Gerangschikt op betekenis; alleen de vindplaats. Haal de tekst op met "
-                                  "get_artikel/get_lid/get_bepaling.")
+        return pagina(_met_citeertitels(g, treffers[offset:offset + limit + 1]), tool="semantic_search",
+                      args={**a, "limit": limit}, limit=limit, offset=offset,
+                      toelichting="Gerangschikt op betekenis, met het begin van de tekst om te kiezen. Citeer pas als "
+                                  "je de bepaling met get_artikel/get_lid/get_bepaling hebt gelezen.")
     except MCPError as exc:
         # De index staat geconfigureerd maar bestaat niet in de graaf. Dat is de toestand vlak ná
         # een herstart: de GraphDB-opslag is niet-persistent. De importer bouwt hem zelf opnieuw
@@ -775,8 +796,9 @@ TOOLS: list[dict[str, Any]] = [
             "Semantisch (op betekenis) zoeken met vector-embeddings. Gebruik dit als de gebruiker "
             "een situatie omschrijft of andere woorden gebruikt dan de wettekst; search_wetgeving "
             "is voor exacte termen. Combineer beide bij twijfel (hybride).\n"
-            "GEEFT TERUG per treffer: de vindplaats (graaf-IRI) en het knooptype, gerangschikt op "
-            "betekenis – geen tekst; haal die op met get_artikel/get_lid/get_bepaling."
+            "GEEFT TERUG per treffer, gerangschikt op betekenis: de vindplaats (graaf-IRI, jci), het knooptype, het "
+            "label met de plek ('Artikel 9, lid 1'), BWB-id, citeertitel en het begin van de tekst. Lees de bepaling "
+            "met get_artikel/get_lid/get_bepaling voor je citeert."
         ),
         "input_schema": _obj(
             {
@@ -838,13 +860,17 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "list_regelingen",
         "description": (
-            "Alle regelingen die in de kennisgraaf zitten.\n"
+            "De regelingen die in de kennisgraaf zitten, op citeertitel; met 'naam' alleen die met dat woord in hun "
+            "naam of afkorting.\n"
             "GEEFT TERUG: IRI, citeertitel, soort (wet/beleidsregel/ministeriele-regeling/…) en de "
             "officiële afkortingen per regeling.\n"
             "Gebruik dit om te zien wat er beschikbaar is voordat je zoekt, of om een BWB-id bij een "
             "naam of afkorting te vinden ('Awb', 'Leidr. Inv.') — raad een BWB-id nooit."
         ),
-        "input_schema": _obj({"limit": {"type": "integer", "description": "Max. aantal (1-200, default 100)."}, "offset": _OFFSET}, []),
+        "input_schema": _obj({"naam": {"type": "string", "description": "Woord uit de citeertitel of afkorting, bijv. "
+                                                                         "'Awb' of 'Invorderingswet'."},
+                              "limit": {"type": "integer", "description": "Max. aantal (1-200, default 25)."},
+                              "offset": _OFFSET}, []),
         "handler": _h_list_regelingen,
     },
     {
