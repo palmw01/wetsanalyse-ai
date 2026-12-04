@@ -22,14 +22,17 @@ from __future__ import annotations
 
 import re
 import uuid
+from datetime import date
 from typing import Annotated, Any, Literal
 
 from bronmodel.contenttoets import BEHOUDEN, OPEN_STATUSSEN
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from sqlalchemy import delete, insert, select, update
 
 from . import db
+from . import documenten_store as docs
 from .auth import require_admin, require_client
 from .documenten import AAN, vereis_aan
 from .gesprek_store import _contenttoets_van
@@ -81,10 +84,37 @@ class RegelingBron(BaseModel):
         return self
 
 
+Kort = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+
+
+class DocumentBron(BaseModel):
+    """Een document dat al in Lex staat (een eigen document, of een document dat in een werkgebied gedeeld is): de plek
+    van de regel erin, en wat de kennisbank vraagt (P6: vastgesteld, met vaststeller, versie en datum)."""
+    model_config = ConfigDict(extra="forbid")
+    soort: Literal["document"] = "document"
+    document_id: str = Field(min_length=1, max_length=64)
+    #: De pagina of het blok waar de regel staat (1 = de eerste).
+    pagina: int = Field(ge=1, le=10_000)
+    #: De passage, letterlijk of kort; leeg mag.
+    passage: Tekst = ""
+    titel: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+    kennissoort: Literal["beleid", "handleiding", "overig"] = "beleid"
+    versie: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
+    datum: date
+    geldig_tot: date | None = None
+    vaststeller: Kort
+
+    @model_validator(mode="after")
+    def _data(self):
+        if self.geldig_tot is not None and self.geldig_tot < self.datum:
+            raise ValueError("Geldig tot ligt voor de datum van vaststelling.")
+        return self
+
+
 class Indienen(BaseModel):
     model_config = ConfigDict(extra="forbid")
     herkomst: Herkomst
-    bron: RegelingBron
+    bron: Annotated[RegelingBron | DocumentBron, Field(discriminator="soort")]
     #: Welke regel staat daar, en waarom geldt hij.
     toelichting: Tekst = ""
     #: De indiener verklaart dat de bron aan de eisen voldoet en geeft haar vrij voor beoordeling.
@@ -123,6 +153,54 @@ def regeling_van(bron: RegelingBron) -> tuple[dict[str, str], str, str]:
     if bron.citeertitel and bwb_id:
         titel = f"{bron.citeertitel} ({bwb_id})"
     return gegevens, sleutel[:320], titel[:300]
+
+
+async def document_van(conn, bron: DocumentBron, userid: str) -> tuple[dict[str, str], str, str, dict[str, Any]]:
+    """De gegevens van een document als bron: het moet leesbaar zijn voor de indiener (eigen of gedeeld), klaar, en nog
+    niet in de kennisbank staan (dan vond Lex het niet: een zoekprobleem, geen voorstel). De sleutel is de sha256."""
+    rij = await docs._leesbaar(conn, bron.document_id, userid)
+    if rij["scope"] == docs.PLATFORM:
+        raise _fout(409, "Dit stuk staat al in de kennisbank. Dat Lex het niet vond, is een bevinding voor het zoeken, "
+                         "geen voorstel.", "al_in_kennisbank")
+    if rij["status"] != "klaar":
+        raise _fout(409, "Dit document is nog niet klaar om te lezen.", "niet_klaar", stand=rij["status"])
+    if bron.pagina > (rij["paginas"] or 0):
+        raise _fout(422, f"Het document heeft {rij['paginas']} pagina's of blokken.", "pagina")
+    kennis = {"soort": bron.kennissoort, "versie": bron.versie, "datum": bron.datum.isoformat(),
+              "geldig_tot": bron.geldig_tot.isoformat() if bron.geldig_tot else "", "vaststeller": bron.vaststeller}
+    gegevens = {"document_id": rij["id"], "sha256": rij["sha256"], "bestandsnaam": rij["bestandsnaam"],
+                "eenheid": rij["eenheid"] or docs.PAGINA, "paginas": rij["paginas"], "kennis": kennis}
+    passage = {"pagina": bron.pagina, "tekst": bron.passage}
+    return gegevens, f"sha:{rij['sha256']}", (bron.titel or rij["titel"])[:300], passage
+
+
+async def _vrijgegeven(voorstel_id: str, door: str) -> tuple[str, str]:
+    """Het document van een voorstel dat de beheerder na de vrijgave mag lezen (K9: daarvoor niet): een documentvoorstel
+    dat niet is teruggetrokken. De eerste lezing per beheerder staat in de audit. Geeft (document-id, eigenaar)."""
+    a = db.kennisvoorstel_audit.c
+    async with db.get_engine().begin() as conn:
+        rij = await _rij(conn, voorstel_id)
+        if rij["bronsoort"] != "document" or rij["status"] == "teruggetrokken":
+            raise _fout(404, "Bij dit voorstel is geen document te lezen.", "geen_document")
+        doc = rij["gegevens"]["document_id"]
+        eigenaar = (await conn.execute(select(db.documenten.c.eigenaar).where(db.documenten.c.id == doc))).scalar()
+        if eigenaar is None:
+            raise _fout(409, "Het document van dit voorstel bestaat niet meer.", "document_weg")
+        gelezen = (await conn.execute(select(a.id).where(a.voorstel_id == voorstel_id, a.actie == "document-gelezen",
+                                                         a.door == door))).first()
+        if gelezen is None:
+            await _audit(conn, voorstel_id, "document-gelezen", door, document_id=doc)
+    return doc, eigenaar
+
+
+async def lees_document(voorstel_id: str, door: str, van: int, tot: int | None) -> dict[str, Any]:
+    doc, eigenaar = await _vrijgegeven(voorstel_id, door)
+    return await docs.paginas(doc, eigenaar, van, tot)
+
+
+async def bestand_van(voorstel_id: str, door: str) -> tuple[bytes, str, str]:
+    doc, eigenaar = await _vrijgegeven(voorstel_id, door)
+    return await docs.bestand(doc, eigenaar)
 
 
 # --- lezen --------------------------------------------------------------------------------------------------------
@@ -251,10 +329,14 @@ async def _zet_besluit(conn, rij, nr: int, besluit: dict | None) -> None:
 
 async def dien_in(userid: str, invoer: Indienen) -> dict[str, Any]:
     """Behouden op beleid: het voorstel (of een herkomst erbij) en het toetsbesluit, in één transactie."""
-    gegevens, sleutel, titel = regeling_van(invoer.bron)
     nu = db.utcnow()
     k, h = db.kennisvoorstellen.c, db.kennisvoorstel_herkomst.c
+    passage: dict[str, Any] | None = None
     async with db.get_engine().begin() as conn:
+        if isinstance(invoer.bron, DocumentBron):
+            gegevens, sleutel, titel, passage = await document_van(conn, invoer.bron, userid)
+        else:
+            gegevens, sleutel, titel = regeling_van(invoer.bron)
         rij, toets, bevinding = await _bericht(conn, invoer.herkomst, userid)
         if bevinding.get("oordeel") != "niet_in_de_bron":
             raise _fout(422, "Behouden op beleid kan alleen bij een bewering die niet in de bron staat.",
@@ -270,7 +352,7 @@ async def dien_in(userid: str, invoer: Indienen) -> dict[str, Any]:
         if open_ is None:
             voorstel_id = uuid.uuid4().hex
             await conn.execute(insert(db.kennisvoorstellen).values(
-                id=voorstel_id, bronsoort="regeling", status="ingediend", sleutel=sleutel, titel=titel,
+                id=voorstel_id, bronsoort=invoer.bron.soort, status="ingediend", sleutel=sleutel, titel=titel,
                 gegevens=gegevens, besluit=None, ingediend_door=userid, ingediend_op=nu, bijgewerkt_op=nu))
             await _audit(conn, voorstel_id, "ingediend", userid, vrijgave=True, bron=gegevens)
         else:
@@ -280,7 +362,7 @@ async def dien_in(userid: str, invoer: Indienen) -> dict[str, Any]:
         await conn.execute(insert(db.kennisvoorstel_herkomst).values(
             voorstel_id=voorstel_id, gesprek_id=invoer.herkomst.gesprek_id, run_id=invoer.herkomst.run_id,
             nr=invoer.herkomst.nr, citaat=bevinding.get("citaat", ""), oordeel=bevinding["oordeel"],
-            peildatum=toets.get("peildatum", "") or "", toelichting=invoer.toelichting, passage=None, door=userid, op=nu))
+            peildatum=toets.get("peildatum", "") or "", toelichting=invoer.toelichting, passage=passage, door=userid, op=nu))
         await _zet_besluit(conn, rij, invoer.herkomst.nr, {
             "nr": invoer.herkomst.nr, "oordeel": BEHOUDEN, "voorstel": None, "tekst": "", "reden": "",
             "door": userid, "op": db.aware(nu).isoformat(), "voorstel_id": voorstel_id})
@@ -375,6 +457,24 @@ async def trek_terug_route(voorstel_id: str, userid: str = Depends(actieve_useri
 @admin_router.get("")
 async def beheer_lijst(status: Annotated[list[str] | None, Query()] = None) -> list[dict[str, Any]]:
     return await lijst(status)
+
+
+@admin_router.get("/{voorstel_id}/paginas")
+async def beheer_paginas(voorstel_id: str, van: int = Query(default=1, ge=1, le=10_000),
+                         tot: int | None = Query(default=None, ge=1, le=10_000),
+                         door: str = Depends(beheerder_met_2fa)) -> dict[str, Any]:
+    """De tekst van het document na de vrijgave, per pagina (zoals `/v1/documenten/{id}/paginas`). Een beheerder met
+    2FA, met zijn naam in de audit."""
+    return await lees_document(voorstel_id, door, van, tot)
+
+
+@admin_router.get("/{voorstel_id}/bestand")
+async def beheer_bestand(voorstel_id: str, door: str = Depends(beheerder_met_2fa)) -> Response:
+    inhoud, naam, mimetype = await bestand_van(voorstel_id, door)
+    veilig = "".join(c if c.isascii() and (c.isalnum() or c in "._- ") else "_" for c in naam) or "document"
+    return Response(inhoud, media_type=mimetype, headers={
+        "Content-Disposition": f'attachment; filename="{veilig}"',
+        "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"})
 
 
 @admin_router.get("/{voorstel_id}/audit")

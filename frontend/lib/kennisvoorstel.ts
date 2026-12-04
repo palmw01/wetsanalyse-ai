@@ -4,6 +4,8 @@
 // *Wat de redacteur kan doen bij niet in de bron*); `kennisvoorstel.test.ts` bewaakt dat ze daar ook staan.
 import type { StatusToon } from "@/components/ui/Lijst";
 import { datumKort } from "./datum";
+import { KENNIS_SOORT_LABEL, type KennisSoort } from "./documenten";
+import { pathSegment } from "./url";
 
 /** De eisen aan een brondocument: een stuk komt alleen in de kennisbank als het aan alle eisen voldoet. */
 export const KENNIS_EISEN: readonly { kop: string; tekst: string }[] = [
@@ -52,13 +54,21 @@ export const VOORSTELSTATUS_TOON: Record<VoorstelStatus, StatusToon> = {
 export interface VoorstelHerkomst {
   gesprek_id: string; run_id: string; nr: number; citaat: string; oordeel: string; peildatum: string;
   toelichting: string; door: string; op: string;
+  /** Bij een document: waar de regel staat. */
+  passage?: { pagina: number; tekst: string } | null;
 }
+
+/** Wat de kennisbank vraagt (P6): soort, versie, datum, eventueel einddatum, en wie het vaststelde. */
+export interface KennisGegevens { soort: KennisSoort; versie: string; datum: string; geldig_tot: string; vaststeller: string }
 
 export interface VoorstelBesluitInfo { besluit: string; reden: string; door: string; op: string; waar?: string; link?: string }
 
 export interface Kennisvoorstel {
   id: string; bronsoort: Bronsoort; status: VoorstelStatus; titel: string;
-  gegevens: { bwb_id?: string; url?: string; citeertitel?: string };
+  gegevens: {
+    bwb_id?: string; url?: string; citeertitel?: string;
+    document_id?: string; sha256?: string; bestandsnaam?: string; eenheid?: string; paginas?: number; kennis?: KennisGegevens;
+  };
   besluit: VoorstelBesluitInfo | null;
   ingediend_door: string; ingediend_op: string; bijgewerkt_op: string;
   indieners: string[]; aantal_toetsen: number; herkomst: VoorstelHerkomst[];
@@ -67,9 +77,15 @@ export interface Kennisvoorstel {
 /** Een gepubliceerde regeling als bron: een BWB-id, een link of een citeertitel (één is genoeg). */
 export interface RegelingBron { soort: "regeling"; bwb_id?: string; url?: string; citeertitel?: string }
 
+/** Een document dat al in Lex staat (eigen of gedeeld), met de plek van de regel en de gegevens voor de kennisbank. */
+export interface DocumentBron {
+  soort: "document"; document_id: string; pagina: number; passage: string; titel: string;
+  kennissoort: KennisSoort; versie: string; datum: string; geldig_tot?: string; vaststeller: string;
+}
+
 export interface Indienen {
   herkomst: { gesprek_id: string; run_id: string; nr: number };
-  bron: RegelingBron;
+  bron: RegelingBron | DocumentBron;
   toelichting: string;
   vrijgave: boolean;
 }
@@ -100,6 +116,24 @@ export function regelingFout(r: { bwb_id: string; url: string; citeertitel: stri
   return null;
 }
 
+/** De gegevens van een document als bron, vooraf getoetst (de api beslist). */
+export function documentFout(d: { pagina: string; versie: string; datum: string; geldigTot: string; vaststeller: string }): string | null {
+  if (!/^\d+$/.test(d.pagina.trim()) || Number(d.pagina) < 1) return "Vul de pagina of het blok in waar de regel staat.";
+  if (!d.vaststeller.trim()) return "Vul in wie het beleid vaststelde.";
+  if (!d.versie.trim()) return "Vul de versie in.";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.datum)) return "Vul de datum van vaststelling in.";
+  if (d.geldigTot && d.geldigTot < d.datum) return "Geldig tot ligt voor de datum van vaststelling.";
+  return null;
+}
+
+/** Een regel over de gegevens voor de kennisbank: "Beleid · versie 3 · 12 mrt 2026 · vastgesteld door MT Invordering". */
+export function kennisRegel(k: KennisGegevens | undefined): string {
+  if (!k) return "";
+  return [KENNIS_SOORT_LABEL[k.soort] ?? k.soort, k.versie && `versie ${k.versie}`, k.datum && datumKort(k.datum),
+    k.geldig_tot && `geldig tot ${datumKort(k.geldig_tot)}`, k.vaststeller && `vastgesteld door ${k.vaststeller}`]
+    .filter(Boolean).join(" · ");
+}
+
 /** De zin bij een bevinding in het paneel: wat er met het voorstel gebeurde. */
 export function statusZin(v: Kennisvoorstel): string {
   const b = v.besluit;
@@ -117,4 +151,9 @@ export function statusZin(v: Kennisvoorstel): string {
     default:
       return `${v.titel} is voorgesteld${v.bronsoort === "regeling" ? " voor de graaf" : " voor de kennisbank"}. Een beheerder beoordeelt het.`;
   }
+}
+
+/** Het origineel van het document van een voorstel, als bijlage (beheer; een gewone link, zoals `documentBestandUrl`). */
+export function voorstelBestandUrl(id: string): string {
+  return `/api/admin/kennisvoorstellen/${pathSegment(id)}/bestand`;
 }

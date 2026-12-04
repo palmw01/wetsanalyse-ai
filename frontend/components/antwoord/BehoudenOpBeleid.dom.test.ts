@@ -12,7 +12,7 @@ import type { Kennisvoorstel } from "@/lib/kennisvoorstel";
 
 const api = vi.hoisted(() => ({
   haalToetsbesluiten: vi.fn(), zetToetsbesluit: vi.fn(), lijstMijnKennisvoorstellen: vi.fn(), dienKennisvoorstelIn: vi.fn(),
-  trekKennisvoorstelTerug: vi.fn(),
+  trekKennisvoorstelTerug: vi.fn(), lijstDocumenten: vi.fn(), uploadDocument: vi.fn(), haalDocument: vi.fn(),
 }));
 const stand = vi.hoisted(() => ({ documentStand: vi.fn() }));
 vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), ...api }));
@@ -142,5 +142,76 @@ describe("behouden op beleid", () => {
     const blok = await vind('[data-voorstel-stand="opgenomen"]');
     expect(blok.textContent).toContain("opgenomen in de graaf");
     expect(blok.textContent).toContain("Het oordeel van Lex blijft staan");
+  });
+});
+
+describe("een document als bron (T2)", () => {
+  const doc = (over: object = {}) => ({ id: "d1", titel: "Werkinstructie uitstel", status: "klaar", scope: "gebruiker", ...over });
+  const vul = (attr: string, waarde: string) => fireEvent.change(document.querySelector(`[${attr}]`)!, { target: { value: waarde } });
+  const gegevens = () => {
+    vul("data-behouden-pagina", "4");
+    vul("data-behouden-vaststeller", "MT Invordering");
+    vul("data-behouden-versie", "3");
+    vul("data-behouden-datum", "2026-03-12");
+  };
+
+  it("kiest een eigen document dat klaar is, en vraagt de gegevens voor de kennisbank", async () => {
+    api.lijstDocumenten.mockResolvedValue([doc(), doc({ id: "d2", titel: "Nog bezig", status: "verwerken" }),
+      doc({ id: "k1", titel: "Uit de kennisbank", scope: "platform" }), doc({ id: "d3", titel: "Gedeeld stuk", scope: "werkgebied" })]);
+    render(h(ContenttoetsPaneel, { toets, bericht }));
+    await waitFor(() => expect(behoudKnop(1)).not.toBeNull());
+    fireEvent.click(behoudKnop(1)!);
+    fireEvent.click(document.querySelector('[data-behouden-keuze="bestaand"]')!);
+    await screen.findByText("Werkinstructie uitstel");
+    const opties = [...document.querySelectorAll("[data-behouden-document] option")].map((o) => o.textContent);
+    expect(opties).toEqual(["Kies een document", "Werkinstructie uitstel", "Gedeeld stuk (gedeeld)"]);
+    fireEvent.click(document.querySelector("[data-behouden-vrijgave]")!);
+    fireEvent.click(document.querySelector("[data-behouden-indienen]")!);
+    expect(await screen.findByText("Kies het document.")).toBeTruthy();
+    vul("data-behouden-document", "d1");
+    fireEvent.click(document.querySelector("[data-behouden-indienen]")!);
+    expect(await screen.findByText(/pagina of het blok/)).toBeTruthy();
+    gegevens();
+    vul("data-behouden-passage", "tot € 90.000 online");
+    fireEvent.click(document.querySelector("[data-behouden-indienen]")!);
+    await waitFor(() => expect(api.dienKennisvoorstelIn).toHaveBeenCalled());
+    expect(api.dienKennisvoorstelIn.mock.calls[0][0].bron).toEqual({ soort: "document", document_id: "d1", pagina: 4,
+      passage: "tot € 90.000 online", titel: "", kennissoort: "beleid", versie: "3", datum: "2026-03-12", vaststeller: "MT Invordering" });
+  });
+
+  it("een nieuw bestand wordt eerst geüpload en verwerkt; een weigering staat in het formulier", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    api.uploadDocument.mockResolvedValue(doc({ id: "n1", status: "ontvangen" }));
+    api.haalDocument.mockResolvedValueOnce(doc({ id: "n1", status: "verwerken" })).mockResolvedValueOnce(doc({ id: "n1" }));
+    render(h(ContenttoetsPaneel, { toets, bericht }));
+    await waitFor(() => expect(behoudKnop(1)).not.toBeNull());
+    fireEvent.click(behoudKnop(1)!);
+    fireEvent.click(document.querySelector('[data-behouden-keuze="nieuw"]')!);
+    fireEvent.click(document.querySelector("[data-behouden-vrijgave]")!);
+    fireEvent.click(document.querySelector("[data-behouden-indienen]")!);
+    expect(await screen.findByText("Kies een bestand.")).toBeTruthy();
+    const bestand = new File(["%PDF-1.4"], "werkinstructie.pdf", { type: "application/pdf" });
+    fireEvent.change(document.querySelector("[data-behouden-bestand]")!, { target: { files: [bestand] } });
+    gegevens();
+    fireEvent.click(document.querySelector("[data-behouden-indienen]")!);
+    await vi.advanceTimersByTimeAsync(4000);
+    await waitFor(() => expect(api.dienKennisvoorstelIn).toHaveBeenCalled());
+    expect(api.uploadDocument).toHaveBeenCalledWith(bestand);
+    expect(api.dienKennisvoorstelIn.mock.calls[0][0].bron.document_id).toBe("n1");
+    vi.useRealTimers();
+  });
+
+  it("een geweigerd bestand dient niets in", async () => {
+    api.uploadDocument.mockResolvedValue(doc({ id: "n2", status: "geweigerd", weigerreden: "Geen tekstlaag." }));
+    render(h(ContenttoetsPaneel, { toets, bericht }));
+    await waitFor(() => expect(behoudKnop(1)).not.toBeNull());
+    fireEvent.click(behoudKnop(1)!);
+    fireEvent.click(document.querySelector('[data-behouden-keuze="nieuw"]')!);
+    fireEvent.change(document.querySelector("[data-behouden-bestand]")!, { target: { files: [new File(["x"], "a.pdf", { type: "application/pdf" })] } });
+    gegevens();
+    fireEvent.click(document.querySelector("[data-behouden-vrijgave]")!);
+    fireEvent.click(document.querySelector("[data-behouden-indienen]")!);
+    expect(await screen.findByText("Geen tekstlaag.")).toBeTruthy();
+    expect(api.dienKennisvoorstelIn).not.toHaveBeenCalled();
   });
 });

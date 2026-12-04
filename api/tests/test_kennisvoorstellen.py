@@ -201,3 +201,94 @@ async def test_onbekend_voorstel_en_filter_op_status(client):
 async def test_zonder_de_vlag_bestaat_het_niet(monkeypatch):
     async with api_client(monkeypatch, env={"WETSANALYSE_AUTH_REQUIRED": "0"}, gebruikers=("gebruiker-b",)) as ac:
         assert (await ac.get("/v1/kennisvoorstellen", headers=B)).status_code == 404
+
+
+# --- T2: een document als bron ------------------------------------------------------------------------------------
+
+def _doc_bron(document_id, **over):
+    return {"soort": "document", "document_id": document_id, "pagina": 1, "passage": "uitstel van betaling",
+            "titel": "Werkinstructie uitstel", "kennissoort": "beleid", "versie": "3", "datum": "2026-03-12",
+            "vaststeller": "MT Invordering", **over}
+
+
+async def _klaar_doc(client, wie=B, inhoud=None):
+    from test_documenten import MEMO, klaar
+    return await klaar(client, inhoud or MEMO, wie=wie)
+
+
+async def test_een_eigen_document_wordt_een_voorstel_voor_de_kennisbank(client):
+    doc = await _klaar_doc(client)
+    g = await toets(client)
+    v = await dien_in(client, g, bron=_doc_bron(doc["id"]))
+    assert (v["bronsoort"], v["titel"], v["status"]) == ("document", "Werkinstructie uitstel", "ingediend")
+    assert v["gegevens"]["kennis"] == {"soort": "beleid", "versie": "3", "datum": "2026-03-12", "geldig_tot": "",
+                                       "vaststeller": "MT Invordering"}
+    assert len(v["gegevens"]["sha256"]) == 64
+    assert v["herkomst"][0]["passage"] == {"pagina": 1, "tekst": "uitstel van betaling"}
+    # Hetzelfde bestand van een ander wordt hetzelfde voorstel.
+    doc_c = await _klaar_doc(client, wie=C)
+    g2 = await toets(client, wie=C, run_id="r2")
+    v2 = await dien_in(client, g2, wie=C, run_id="r2", bron=_doc_bron(doc_c["id"], titel=""))
+    assert v2["id"] == v["id"] and v2["aantal_toetsen"] == 2
+
+
+async def test_het_document_moet_leesbaar_klaar_en_niet_al_in_de_kennisbank_zijn(client):
+    doc = await _klaar_doc(client)
+    g = await toets(client, wie=C)
+    # Een privédocument van een ander bestaat voor C niet.
+    assert (await dien_in(client, g, wie=C, bron=_doc_bron(doc["id"]), status=404))
+    g2 = await toets(client, run_id="r2")
+    assert (await dien_in(client, g2, run_id="r2", bron=_doc_bron(doc["id"], pagina=9), status=422))["detail"]["fout"] == "pagina"
+    assert (await dien_in(client, g2, run_id="r2", bron=_doc_bron(doc["id"], geldig_tot="2020-01-01"), status=422))
+    assert (await dien_in(client, g2, run_id="r2", bron=_doc_bron(doc["id"], vaststeller=""), status=422))
+    from test_kennisbank import stuk
+    kb = await stuk(client)
+    fout = await dien_in(client, g2, run_id="r2", bron=_doc_bron(kb["id"]), status=409)
+    assert fout["detail"]["fout"] == "al_in_kennisbank"
+    from app import db
+    async with db.get_engine().begin() as conn:
+        await conn.execute(db.documenten.update().where(db.documenten.c.id == doc["id"]).values(status="verwerken"))
+    assert (await dien_in(client, g2, run_id="r2", bron=_doc_bron(doc["id"]), status=409))["detail"]["fout"] == "niet_klaar"
+
+
+async def test_de_beheerder_leest_het_document_pas_na_de_vrijgave(client):
+    doc = await _klaar_doc(client)
+    # Zonder voorstel: een privédocument van een ander leest de beheerder niet (K9).
+    assert (await client.get(f"/v1/documenten/{doc['id']}/paginas", headers=A)).status_code == 404
+    g = await toets(client)
+    v = await dien_in(client, g, bron=_doc_bron(doc["id"]))
+    r = await client.get(f"/v1/admin/kennisvoorstellen/{v['id']}/paginas", params={"van": 1, "tot": 2},
+                         headers={**_ADMIN, **A})
+    assert r.status_code == 200, r.text
+    assert "uitstel van betaling" in r.json()["paginas"][0]["tekst"]
+    b = await client.get(f"/v1/admin/kennisvoorstellen/{v['id']}/bestand", headers={**_ADMIN, **A})
+    assert b.status_code == 200 and b.headers["content-disposition"].startswith("attachment")
+    # Zonder 2FA niet; de eerste lezing staat één keer in de audit.
+    assert (await client.get(f"/v1/admin/kennisvoorstellen/{v['id']}/paginas", headers={**_ADMIN, **B})).status_code == 403
+    acties = [a["actie"] for a in (await client.get(f"/v1/admin/kennisvoorstellen/{v['id']}/audit", headers=_ADMIN)).json()]
+    assert acties == ["ingediend", "document-gelezen"]
+    # Een regeling heeft geen document; na terugtrekken is het weer dicht.
+    g2 = await toets(client, run_id="r2")
+    vr = await dien_in(client, g2, run_id="r2")
+    assert (await client.get(f"/v1/admin/kennisvoorstellen/{vr['id']}/paginas", headers={**_ADMIN, **A})).status_code == 404
+    await client.post(f"/v1/kennisvoorstellen/{v['id']}/terugtrekken", headers=B)
+    assert (await client.get(f"/v1/admin/kennisvoorstellen/{v['id']}/paginas", headers={**_ADMIN, **A})).status_code == 404
+
+
+async def test_een_verwijderd_document_is_niet_meer_te_lezen(client):
+    doc = await _klaar_doc(client)
+    g = await toets(client)
+    v = await dien_in(client, g, bron=_doc_bron(doc["id"]))
+    from app import db
+    async with db.get_engine().begin() as conn:
+        await conn.execute(db.documenten.delete().where(db.documenten.c.id == doc["id"]))
+    r = await client.get(f"/v1/admin/kennisvoorstellen/{v['id']}/paginas", headers={**_ADMIN, **A})
+    assert r.status_code == 409 and r.json()["detail"]["fout"] == "document_weg"
+
+
+async def test_een_document_neem_je_nog_niet_op_in_de_graaf(client):
+    doc = await _klaar_doc(client)
+    g = await toets(client)
+    v = await dien_in(client, g, bron=_doc_bron(doc["id"]))
+    fout = await besluit(client, v["id"], besluit="opgenomen", link="https://x/pull/1", status=422)
+    assert fout["detail"]["fout"] == "bronsoort"

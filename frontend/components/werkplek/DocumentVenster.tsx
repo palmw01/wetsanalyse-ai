@@ -201,7 +201,7 @@ function BlokkenVenster({ doc, doel }: { doc: EigenDocument; doel: DocumentDoel 
   );
 }
 
-function PaginaKiezer({ nu, totaal, onKies }: { nu: number; totaal: number; onKies: (n: number) => void }) {
+export function PaginaKiezer({ nu, totaal, onKies }: { nu: number; totaal: number; onKies: (n: number) => void }) {
   return (
     <div className="flex items-center gap-2" data-pagina-kiezer>
       <button type="button" className={icoonKnopKlasse("xs")} disabled={nu <= 1} onClick={() => onKies(nu - 1)} aria-label="Vorige pagina">

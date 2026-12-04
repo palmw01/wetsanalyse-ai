@@ -2369,6 +2369,16 @@ export async function lijstBeheerKennisvoorstellen(): Promise<Kennisvoorstel[]> 
   return parseKennisvoorstellen(await json<unknown>(await fetch("/api/admin/kennisvoorstellen", { cache: "no-store" })));
 }
 
+/** Na de vrijgave: de tekst van het document van een voorstel, per pagina (beheer, met 2FA en in de audit). */
+export async function haalVoorstelPaginas(id: string, van: number, tot = van): Promise<DocumentPagina[]> {
+  const qs = new URLSearchParams({ van: String(van), tot: String(tot) });
+  const uit = await json<{ paginas?: unknown }>(await fetch(`/api/admin/kennisvoorstellen/${pathSegment(id)}/paginas?${qs}`,
+    { cache: "no-store" }));
+  if (!Array.isArray(uit.paginas)) throw new Error("Onverwacht antwoord over de pagina's.");
+  return uit.paginas.flatMap((p) => (p && typeof p.nummer === "number" && typeof p.tekst === "string"
+    ? [{ nummer: p.nummer, tekst: leesbaar(p.tekst), afbeeldingen: null, alleen_beeld: false }] : []));
+}
+
 /** Het besluit van de beheerder (vier ogen: de api weigert wie het indiende). */
 export async function beslisKennisvoorstel(id: string, besluit: BeheerBesluit): Promise<Kennisvoorstel> {
   const [v] = parseKennisvoorstellen([await json<unknown>(await fetch(`/api/admin/kennisvoorstellen/${pathSegment(id)}/besluit`,

@@ -69,3 +69,22 @@ describe("het kennisvoorstel", async () => {
     expect(k.statusZin(v("aanvulling_gevraagd", { reden: "datum" }))).toMatch(/aanvulling: “datum”/);
   });
 });
+
+describe("een document als bron (T2)", async () => {
+  const k = await import("./kennisvoorstel");
+  it("toetst de gegevens vooraf", () => {
+    const goed = { pagina: "4", versie: "3", datum: "2026-03-12", geldigTot: "", vaststeller: "MT" };
+    expect(k.documentFout(goed)).toBeNull();
+    expect(k.documentFout({ ...goed, pagina: "0" })).toMatch(/pagina/);
+    expect(k.documentFout({ ...goed, pagina: "x" })).toMatch(/pagina/);
+    expect(k.documentFout({ ...goed, vaststeller: " " })).toMatch(/vaststelde/);
+    expect(k.documentFout({ ...goed, versie: "" })).toMatch(/versie/);
+    expect(k.documentFout({ ...goed, datum: "" })).toMatch(/datum/);
+    expect(k.documentFout({ ...goed, geldigTot: "2020-01-01" })).toMatch(/Geldig tot/);
+  });
+  it("noemt de gegevens voor de kennisbank in één regel", () => {
+    expect(k.kennisRegel(undefined)).toBe("");
+    expect(k.kennisRegel({ soort: "beleid", versie: "3", datum: "2026-03-12", geldig_tot: "2027-01-01", vaststeller: "MT" }))
+      .toBe("Beleid · versie 3 · 12 mrt 2026 · geldig tot 1 jan 2027 · vastgesteld door MT");
+  });
+});

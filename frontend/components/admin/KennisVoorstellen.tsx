@@ -8,6 +8,7 @@ import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { PaginaKiezer } from "@/components/werkplek/DocumentVenster";
 import { Field, Input } from "@/components/ui/Field";
 import { FilterChip, KeuzeRij } from "@/components/ui/FilterChip";
 import { LaadStand } from "@/components/ui/LaadStand";
@@ -17,10 +18,10 @@ import { Melding } from "@/components/ui/Melding";
 import { FormKnoppen, SettingGroup } from "@/components/ui/SettingRow";
 import { Uitklap } from "@/components/ui/Uitklap";
 import { aantal } from "@/lib/aantal";
-import { beslisKennisvoorstel, foutTekst, lijstBeheerKennisvoorstellen } from "@/lib/api";
+import { beslisKennisvoorstel, foutTekst, haalVoorstelPaginas, lijstBeheerKennisvoorstellen } from "@/lib/api";
 import { datumKort } from "@/lib/datum";
 import {
-  VOORSTELSTATUS_LABEL, VOORSTELSTATUS_TOON, isOpen, type BeheerBesluit, type Kennisvoorstel,
+  VOORSTELSTATUS_LABEL, VOORSTELSTATUS_TOON, isOpen, kennisRegel, voorstelBestandUrl, type BeheerBesluit, type Kennisvoorstel,
 } from "@/lib/kennisvoorstel";
 
 type Filter = "open" | "besloten" | "alle";
@@ -116,6 +117,7 @@ function VoorstelRij({ v, eigen, onBesluit }: {
         {[soort, `voorgesteld door ${v.indieners.join(", ")}`, datumKort(v.ingediend_op), aantal(v.aantal_toetsen, "toets", "toetsen")]
           .join(" · ")}
         {v.gegevens.url && <span className="block truncate">{v.gegevens.url}</span>}
+        {v.gegevens.kennis && <span className="block" data-kennisvoorstel-kennis>{kennisRegel(v.gegevens.kennis)}</span>}
         {v.besluit && (
           <span className="block" data-kennisvoorstel-besluit>
             {v.besluit.besluit === "opgenomen" ? "Opgenomen" : "Afgewezen"} door {v.besluit.door} op {datumKort(v.besluit.op)}
@@ -142,11 +144,17 @@ function VoorstelRij({ v, eigen, onBesluit }: {
             {v.herkomst.map((h) => (
               <li key={`${h.gesprek_id}:${h.run_id}:${h.nr}`} data-kennisvoorstel-herkomst>
                 “{h.citaat}”{h.toelichting && <span className="block text-xs text-muted">{h.toelichting}</span>}
+                {h.passage && (
+                  <span className="block text-xs text-muted">
+                    {v.gegevens.eenheid === "blok" ? "Blok" : "Pagina"} {h.passage.pagina}{h.passage.tekst ? `: “${h.passage.tekst}”` : ""}
+                  </span>
+                )}
                 <span className="block text-2xs text-muted">{h.door} · {datumKort(h.op)}{h.peildatum ? ` · peildatum ${h.peildatum}` : ""}</span>
               </li>
             ))}
           </ul>
         </Uitklap>
+        {v.bronsoort === "document" && v.status !== "teruggetrokken" && <DocumentLezen v={v} />}
         {open === "opnemen" && <OpnemenGraaf bezig={bezig} onAnnuleer={() => setOpen(null)} onBevestig={(link, reden) => void doe({ besluit: "opgenomen", link, reden })} />}
         {open === "afwijzen" && <Afwijzen bezig={bezig} onAnnuleer={() => setOpen(null)} onBevestig={(reden) => void doe({ besluit: "afgewezen", reden })} />}
         {fout && <Melding type="fout" compact>{fout}</Melding>}
@@ -191,5 +199,40 @@ function Afwijzen({ bezig, onBevestig, onAnnuleer }: { bezig: boolean; onBevesti
         <Button size="sm" variant="secondary" onClick={onAnnuleer}>Annuleren</Button>
       </FormKnoppen>
     </div>
+  );
+}
+
+/** Na de vrijgave leest de beheerder het document (K9: daarvoor niet): de pagina van de passage, of een andere, en het
+ *  origineel. De eerste lezing staat in de audit van het voorstel. */
+function DocumentLezen({ v }: { v: Kennisvoorstel }) {
+  const eerste = v.herkomst.find((h) => h.passage)?.passage?.pagina ?? 1;
+  const totaal = v.gegevens.paginas ?? eerste;
+  const [pagina, setPagina] = useState(eerste);
+  const [tekst, setTekst] = useState<string | null>(null);
+  const [fout, setFout] = useState<string | null>(null);
+  async function lees(n: number) {
+    setPagina(n);
+    setFout(null);
+    setTekst(null);
+    try {
+      const [p] = await haalVoorstelPaginas(v.id, n);
+      setTekst(p?.tekst ?? "");
+    } catch (e) {
+      setFout(foutTekst(e, "Het document kon niet worden gelezen."));
+    }
+  }
+  return (
+    <Uitklap samenvatting="Document lezen" data-kennisvoorstel-document
+      onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open && tekst === null && !fout) void lees(pagina); }}>
+      <div className="mt-2 space-y-2">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+          <PaginaKiezer nu={pagina} totaal={totaal} onKies={(n) => void lees(n)} />
+          <a href={voorstelBestandUrl(v.id)} className="focus-ring ml-auto text-lint underline underline-offset-2">Origineel downloaden</a>
+        </div>
+        {fout ? <Melding type="fout" compact>{fout}</Melding>
+          : <p className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-kaart border border-line bg-surface px-3 py-2 text-sm text-ink"
+            data-kennisvoorstel-tekst>{tekst ?? "Laden…"}</p>}
+      </div>
+    </Uitklap>
   );
 }

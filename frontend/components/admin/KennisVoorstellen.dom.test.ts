@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Kennisvoorstel } from "@/lib/kennisvoorstel";
 
-const api = vi.hoisted(() => ({ lijstBeheerKennisvoorstellen: vi.fn(), beslisKennisvoorstel: vi.fn() }));
+const api = vi.hoisted(() => ({ lijstBeheerKennisvoorstellen: vi.fn(), beslisKennisvoorstel: vi.fn(), haalVoorstelPaginas: vi.fn() }));
 vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), ...api }));
 vi.mock("next-auth/react", () => ({ useSession: () => ({ data: { user: { userid: "beheerder-1" } } }) }));
 
@@ -90,5 +90,43 @@ describe("de voorstellen", () => {
     api.lijstBeheerKennisvoorstellen.mockRejectedValueOnce(new Error("weg"));
     render(h(KennisVoorstellen));
     expect(await screen.findByText(/niet worden geladen/)).toBeTruthy();
+  });
+});
+
+describe("een document als bron (T2)", () => {
+  it("toont de gegevens en de passage, en leest het document pas bij openen", async () => {
+    api.lijstBeheerKennisvoorstellen.mockResolvedValue([voorstel({
+      id: "d1", bronsoort: "document", titel: "Werkinstructie uitstel",
+      gegevens: { document_id: "doc1", eenheid: "pagina", paginas: 5,
+        kennis: { soort: "beleid", versie: "3", datum: "2026-03-12", geldig_tot: "", vaststeller: "MT Invordering" } },
+      herkomst: [{ gesprek_id: "g1", run_id: "r1", nr: 1, citaat: "€ 90.000", oordeel: "niet_in_de_bron", peildatum: "",
+        toelichting: "", door: "ada", op: "2026-12-04T10:00:00Z", passage: { pagina: 4, tekst: "tot € 90.000 online" } }],
+    })]);
+    api.haalVoorstelPaginas.mockImplementation(async (_id: string, n: number) => [{ nummer: n, tekst: `Tekst van pagina ${n}` }]);
+    render(h(KennisVoorstellen));
+    await screen.findByText("Werkinstructie uitstel");
+    expect(rij("d1").textContent).toContain("vastgesteld door MT Invordering");
+    expect(rij("d1").textContent).toContain("Pagina 4: “tot € 90.000 online”");
+    expect(rij("d1").querySelector("[data-kennisvoorstel-opnemen]")).toBeNull();
+    expect(api.haalVoorstelPaginas).not.toHaveBeenCalled();
+    const lezen = rij("d1").querySelector("[data-kennisvoorstel-document]") as HTMLDetailsElement;
+    lezen.open = true;
+    fireEvent(lezen, new Event("toggle"));
+    expect(await screen.findByText("Tekst van pagina 4")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Volgende pagina"));
+    expect(await screen.findByText("Tekst van pagina 5")).toBeTruthy();
+    expect(api.haalVoorstelPaginas).toHaveBeenLastCalledWith("d1", 5);
+  });
+
+  it("een leesfout staat in het blok", async () => {
+    api.lijstBeheerKennisvoorstellen.mockResolvedValue([voorstel({ id: "d2", bronsoort: "document", titel: "Weg",
+      gegevens: { document_id: "doc2", paginas: 1 }, herkomst: [] })]);
+    api.haalVoorstelPaginas.mockRejectedValue({ status: 409, message: "Het document van dit voorstel bestaat niet meer." });
+    render(h(KennisVoorstellen));
+    await screen.findByText("Weg");
+    const lezen = rij("d2").querySelector("[data-kennisvoorstel-document]") as HTMLDetailsElement;
+    lezen.open = true;
+    fireEvent(lezen, new Event("toggle"));
+    expect(await screen.findByText(/bestaat niet meer|niet worden gelezen/)).toBeTruthy();
   });
 });

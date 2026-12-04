@@ -410,6 +410,16 @@ wel staat. Eigen plan.
   vier ogen in de api. Hetzelfde object draagt in T2 de documenten. Achter `DOCUMENTEN` (api) en het paneel van de
   contenttoets (`CONTENTTOETS`). *Meten* volgt na de uitrol, op verzoek.
 
+- **T2** (4 dec 2026, PR `claude/contenttoets-t2-kennisvoorstel`, rust op T1): de bronsoort *document*. In het
+  formulier drie keuzes (regeling, een document dat al in Lex staat, een nieuw bestand dat eerst een privédocument
+  wordt), met de plek (pagina of blok, passage) en wat de kennisbank vraagt (soort, versie, datum, `geldig_tot`,
+  vaststeller). De api toetst dat de indiener het document mag lezen, dat het klaar is en niet al in de kennisbank staat
+  (409 `al_in_kennisbank`), en voegt voorstellen voor hetzelfde bestand samen op de sha256. Na de vrijgave leest de
+  beheerder het document (`GET /v1/admin/kennisvoorstellen/{id}/paginas` en `…/bestand`, met 2FA, de eerste lezing in
+  de audit); zonder voorstel nog steeds niet (K9). *Mijn voorstellen* staat in het instellingenvenster bij Kennisbank.
+  Browserscenario `frontend/scripts/test-kennisvoorstel.mjs` (toets → voorstel, Mijn voorstellen, beheer lezen en
+  afwijzen). Opnemen in de kennisbank volgt in T3.
+
 T0 en T1 kunnen nu. T2 en T3 volgen op elkaar. T4 kan na T3, of eerder met een stuk dat de beheerder
 met de hand in de kennisbank zet. Productie volgt pas als beide proefvlaggen daar aan gaan (K11, plan contenttoets).
 
