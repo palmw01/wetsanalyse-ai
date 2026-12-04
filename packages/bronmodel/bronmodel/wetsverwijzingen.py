@@ -23,6 +23,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from typing import Any
 
 from . import regelingnamen
 from .bwb.afkortingen import AFKORTING_BWB, zoek_bwb_id
@@ -33,7 +34,19 @@ ARTIKEL, REGELING = "artikel", "regeling"
 #: "art. 49 Iw 1990": de vorm van de importer, met "art." als afkorting van "artikel" (de vorm van `regelingnamen.AFK_RE`).
 if r"\b[Aa]rtikel(?:en)?\s+" not in _TEXT_REF.pattern:  # pragma: no cover – een wijziging aan de importer
     raise RuntimeError("de vorm van references._TEXT_REF is veranderd: pas _TEXT_REF_ART aan")
-_TEXT_REF_ART = re.compile(_TEXT_REF.pattern.replace(r"\b[Aa]rtikel(?:en)?\s+", r"\b(?:[Aa]rtikel(?:en)?\s+|[Aa]rt\.\s*)"))
+#: Een beleidsregel als de Leidraad Invordering 2008 is ingedeeld in divisies, en de praktijk noemt ze ook zo: "divisie 25",
+#: "onderdeel 25.1.3" (eindmeting spoor X, BK-05). "Onderdeel" alleen met een nummer met een punt: "onderdeel a" en
+#: "onderdeel 2" zijn delen van een artikel, geen vindplaats.
+_VINDPLAATSWOORD = r"(?:[Aa]rtikel(?:en)?\s+|[Aa]rt\.\s*|[Dd]ivisie\s+|[Oo]nderdeel\s+(?=\d+[a-z]*\.\d))"
+_TEXT_REF_ART = re.compile(_TEXT_REF.pattern.replace(r"\b[Aa]rtikel(?:en)?\s+", rf"\b{_VINDPLAATSWOORD}"))
+#: De vindplaats ná de naam van een regeling: "Leidraad Invordering 2008, artikel 25", "Leidraad Invordering 2008
+#: (divisie 25)", "Leidraad Invordering 2008, onderdeel 25.1.3" (X1a miste die vorm; eindmeting spoor X, BK-05).
+_PLEK_NA_NAAM = re.compile(rf"(?:,[^\S\n]*|[^\S\n]*\([^\S\n]*){_VINDPLAATSWOORD}"
+                           r"(?P<nummer>\d+[a-z]*(?:[.:]\d+[a-z]*)*)(?!\w|[.:]\d)")
+#: Wat na zo'n nummer een andere regeling aanwijst ("…, artikel 3 van de Awb", "…, artikel 3 Awb"): dan hoort het nummer
+#: niet bij de naam ervoor.
+_ANDERE_NAAM = re.compile(r"(?:[\s,]+(?:\w+\s+lid,?\s*)?(?:van|uit)\s|\s+[A-Z])")
+_SLUITHAAK = re.compile(r"[^\S\n]*\)")
 #: Een lid achter een kaal artikelnummer: "artikel 25, derde lid", "artikel 9 lid 2".
 _LID_ERNA = re.compile(rf"(?:,\s*|\s+)(?:(?:{_WOORD})\s+lid|lid\s+\d+[a-z]?)\b", re.IGNORECASE)
 #: Wat aan het eind van een stuk opsomming niet bij het artikel hoort: ", of", " en", " tot en met".
@@ -240,6 +253,21 @@ def _regelingen(tekst: str, namen: Namen) -> Iterable[Wetsverwijzing]:
                 yield _vermelding(tekst, namen, m.start("naam"), m.start("naam") + len(naam))
 
 
+def _naam_dan_plek(regelingen: Iterable[Wetsverwijzing], tekst: str) -> Iterable[Wetsverwijzing]:
+    """Een bekende regeling met haar vindplaats erachter (`_PLEK_NA_NAAM`): één verwijzing naar dat artikel of die
+    divisie, van de naam tot en met het nummer (en het lid of de sluithaak erachter)."""
+    for v in regelingen:
+        if not v.bwb_id or not (m := _PLEK_NA_NAAM.match(tekst, v.eind)) or _ANDERE_NAAM.match(tekst, m.end()):
+            continue
+        nummer, eind = m.group("nummer"), m.end()
+        if lid := _LID_ERNA.match(tekst, eind):
+            eind = lid.end()
+        if "(" in m.group() and (haak := _SLUITHAAK.match(tekst, eind)):
+            eind = haak.end()
+        yield Wetsverwijzing(v.start, eind, ARTIKEL, v.naam, v.bwb_id, _bw_artikel(v.bwb_id, nummer),
+                             _lid("artikel " + tekst[m.start("nummer"):eind], nummer))
+
+
 def _vermelding(tekst: str, namen: Namen, start: int, eind: int) -> Wetsverwijzing:
     """Een regeling bij naam. Staat er een woord als "Uitvoeringsbesluit" vlak voor, dan noemt de tekst een andere
     regeling, die naar deze heet: die naam telt, en kent de graaf hem niet, dan heeft hij geen BWB-id."""
@@ -267,8 +295,9 @@ def herken(tekst: str, namen: Namen | None = None) -> list[Wetsverwijzing]:
 
 
 def _herken(tekst: str, namen: Namen) -> list[Wetsverwijzing]:
-    artikelen = sorted([*_artikelen(tekst, namen), *_bw(tekst)], key=lambda v: (v.start, -v.eind))
     regelingen = sorted(_regelingen(tekst, namen), key=lambda v: (v.start, -v.eind, not v.bwb_id))
+    artikelen = sorted([*_artikelen(tekst, namen), *_bw(tekst), *_naam_dan_plek(regelingen, tekst)],
+                       key=lambda v: (v.start, -v.eind))
     uit: list[Wetsverwijzing] = []
     for v in artikelen:
         u = uit[-1] if uit else None
@@ -321,15 +350,47 @@ def te_vragen(verwijzingen: Iterable[Wetsverwijzing]) -> set[str]:
     return uit
 
 
+#: Een artikel met een punt in zijn nummer ("25.1.3"): in een beleidsregel een divisie, die de importer op haar `id:`-iri
+#: schrijft (`…:id:BWBR0024096%2FCirculaire.divisie25%2F…`), niet op `…:artikel:25.1.3`.
+_DECIMAAL = re.compile(r"(?P<regeling>urn:bwb:BWB[RV]\d+:)artikel:(?P<nummer>\d+[a-z]*(?:\.\d+[a-z]*)+)")
+
+
+class Knopen(dict[str, str]):
+    """Per bronnode die de graaf kent zijn `bwb:status` (`knoopstanden_query`), en in `echt` per gevraagde iri van een
+    divisie de knoop die de graaf voor haar nummer heeft (`_DECIMAAL`)."""
+
+    def __init__(self, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.echt: dict[str, str] = {}
+
+    @classmethod
+    def uit(cls, rijen: Iterable[Mapping[str, str]]) -> Knopen:
+        """De knopen uit de rijen van `knoopstanden_query` (`n`, `status`, `echt`)."""
+        uit = cls()
+        for r in rijen:
+            if r.get("n"):
+                uit[r["n"]] = r.get("status") or ""
+                if r.get("echt") and r["echt"] != r["n"]:
+                    uit.echt[r["n"]] = r["echt"]
+        return uit
+
+
 def knoopstanden_query(iris: Iterable[str], per_vraag: int = PER_VRAAG) -> list[str]:
     """De SELECT-queries (per `per_vraag` knopen) die per bronnode die de graaf kent zijn `bwb:status` geven (kolommen
-    `n` en `status`). Een iri buiten de vaste vorm gaat geen query in."""
+    `n`, `status` en `echt`). Een iri buiten de vaste vorm gaat geen query in. Een artikel met een decimaal nummer zoekt de
+    graaf ook op `bwb:nummer` binnen de regeling (`echt`): anders was elke divisie van de Leidraad "niet in de regeling"."""
     geldig = sorted({i for i in iris if _IRI.fullmatch(i)})
     queries = []
     for i in range(0, len(geldig), per_vraag):
-        waarden = " ".join(f"<{iri}>" for iri in geldig[i:i + per_vraag])
-        queries.append(_PREFIX + (f"SELECT ?n (SAMPLE(?s) AS ?status) WHERE {{ VALUES ?n {{ {waarden} }} ?n a ?t . "
-                                  "OPTIONAL { ?n bwb:status ?s } } GROUP BY ?n"))
+        deel = geldig[i:i + per_vraag]
+        waarden = " ".join(f"<{iri}>" for iri in deel)
+        decimaal = " ".join(f'(<{m.group()}> "{m["regeling"]}" "{m["nummer"]}")'
+                            for iri in deel if (m := _DECIMAAL.fullmatch(iri)))
+        op_nummer = ("UNION { VALUES (?n ?r ?nr) { " + decimaal + " } FILTER NOT EXISTS { ?n a ?t2 } ?e bwb:nummer ?nr . FILTER(STRSTARTS(STR(?e), ?r)) "
+                     "OPTIONAL { ?e bwb:status ?s } }") if decimaal else ""
+        queries.append(_PREFIX + (f"SELECT ?n (SAMPLE(?s) AS ?status) (SAMPLE(?e) AS ?echt) WHERE {{ VALUES ?n {{ {waarden} }} "
+                                  "{ ?n a ?t . BIND(?n AS ?e) OPTIONAL { ?n bwb:status ?s } } " + op_nummer
+                                  + " } GROUP BY ?n"))
     return queries
 
 
@@ -358,6 +419,8 @@ def toestand(v: Wetsverwijzing, regelingen: frozenset[str] | set[str],
         return (ONBEKEND if v.afgeleid else NIET_IN_REGELING), "", ""
     graafstatus = knopen[artikel]
     bron = v.bron_iri if v.bron_iri in knopen else artikel
+    # Een divisie met een decimaal nummer staat op haar `id:`-iri (`Knopen.echt`); haar lid kent de graaf niet zo.
+    bron = getattr(knopen, "echt", {}).get(artikel, bron) if bron == artikel else bron
     if v.afgeleid:
         return AFGELEID, bron, graafstatus
     return (VERVALLEN if graafstatus == "vervallen" else IN_GRAAF), bron, graafstatus

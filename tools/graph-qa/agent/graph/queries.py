@@ -740,18 +740,19 @@ def get_bepaling(bwb_id: str, nummer: str) -> str:
     volgens zijn instructie "eindigen met een geslaagde get_bepaling-call die de tekst teruggaf" –
     en dat kan dan niet, voor precies de bepalingen waar een jurist mee werkt.
 
-    **Een container noemt zijn subdivisies.** Alleen de eigen tekst teruggeven zou bij zo'n bepaling
-    een lege regel opleveren met een `200` eromheen — stil onvolledig, het gevaarlijkste geval. De
-    `?sub`-tak levert daarom nummer + label + het begin van de tekst per subdivisie, zodat het model
-    ziet dát er inhoud is en waar hij die kan ophalen. Bewust alleen het BEGIN (200 tekens): dit
-    resultaat gaat door `truncate`; de volledige tekst haalt de annotatieketen via `bronmodel`.
+    **Een container noemt zijn subdivisies, met hun tekst.** Alleen de eigen tekst teruggeven zou bij zo'n
+    bepaling een lege regel opleveren met een `200` eromheen — stil onvolledig, het gevaarlijkste geval.
+    De `?sub`-tak levert daarom per subdivisie nummer, label en tekst; `?subdieper` zegt of ze zelf nog
+    subdivisies of onderdelen heeft. De tool pagineert op hele subdivisies en zet alleen een te lange
+    tekst als begin neer (`tools._h_get_bepaling`). Eerst kwam hier alleen het begin (200 tekens): dan
+    las Lex een hele divisie van de Leidraad en was geen passage te citeren (eindmeting spoor X, BK-05).
 
     De subquery kiest één node, met voorrang voor die mét eigen tekst — een nummer kan binnen een
     regeling meer dan één node raken, en dan wil je de inhoudelijke.
     """
     lit = _lit(_nummer_vrij(nummer))
     scope = f"{NS}{_bwb(bwb_id)}"
-    return PREFIXES + f"""SELECT ?node ?nummer ?tekst ?label ?jci ?status ?soort ?sub ?subnummer ?sublabel ?subbegin WHERE {{
+    return PREFIXES + f"""SELECT ?node ?nummer ?tekst ?label ?jci ?status ?soort ?sub ?subnummer ?sublabel ?subtekst ?subdieper WHERE {{
   {{ SELECT DISTINCT ?node ?tekst WHERE {{
       ?node bwb:nummer {lit} .
       FILTER(STRSTARTS(STR(?node), "{scope}"))
@@ -768,7 +769,8 @@ def get_bepaling(bwb_id: str, nummer: str) -> str:
     FILTER(STRSTARTS(STR(?sub), "{scope}"))
     OPTIONAL {{ ?sub bwb:nummer ?subnummer }}
     OPTIONAL {{ ?sub rdfs:label ?sublabel }}
-    OPTIONAL {{ ?sub bwb:tekst ?subtekst . BIND(SUBSTR(STR(?subtekst), 1, 200) AS ?subbegin) }}
+    OPTIONAL {{ ?sub bwb:tekst ?subtekst }}
+    BIND(EXISTS {{ ?sub (bwb:heeftDivisie|bwb:heeftArtikel|bwb:heeftOnderdeel) ?dieper }} AS ?subdieper)
   }}
 }} ORDER BY ?sub"""
 

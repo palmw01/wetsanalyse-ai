@@ -131,13 +131,9 @@ def _namen(graph: Any) -> tuple[wv.Namen, dict[str, str]]:
     return _NAMEN[sleutel]
 
 
-def _knopen(graph: Any, verwijzingen: list[wv.Wetsverwijzing]) -> dict[str, str]:
-    uit: dict[str, str] = {}
-    for query in wv.knoopstanden_query(wv.te_vragen(verwijzingen)):
-        for r in parse_select(graph.sparql(query)):
-            if r.get("n"):
-                uit[r["n"]] = r.get("status") or ""
-    return uit
+def _knopen(graph: Any, verwijzingen: list[wv.Wetsverwijzing]) -> wv.Knopen:
+    return wv.Knopen.uit(r for query in wv.knoopstanden_query(wv.te_vragen(verwijzingen))
+                         for r in parse_select(graph.sparql(query)))
 
 
 def _plek(v: wv.Wetsverwijzing) -> str:
