@@ -95,6 +95,15 @@ def voor_profiel(stand: dict[str, dict[str, Any]], connectors) -> dict[str, dict
     return stand if nieuw == stand else nieuw
 
 
+#: Hoe het antwoord een bron naast de wet noemt, voor elke connector hetzelfde (toolreview X5 V8). Het stond per bron in
+#: de zoek- én de leestool; de rol per bron (`ConnectorBeschrijving.rol_in_antwoord`) staat hieronder per connector, en
+#: dat een bron naast de wet nooit onderbouwt wat de wet zegt, staat in BRONSOORTEN (`SYSTEM_PROMPT`).
+ANTWOORDREGELS_EXTERN = (
+    "Voor elke bron hieronder: een treffer van een zoektool noemt een stuk; zeg wat het stuk inhoudt of uitlegt pas "
+    "als je het met de leestool las ('noemt het artikel', niet 'legt het uit'). Citeer letterlijk uit 'tekst' van de "
+    "leestool, en neem datum, soort, instantie of status uit 'stuk', niet uit de tekst.")
+
+
 def prompt_blok(stand: dict[str, dict[str, Any]], vraag: str = "") -> str:
     """BRONNEN IN DEZE BEURT, voor het variabele deel van de prompt (ná het cachepunt). Per connector uit de
     beschrijving: aan (wat hij dekt, waarvoor hij staat, zijn grenzen, de vorm van zijn id) of uit (waarom, en wie
@@ -107,6 +116,8 @@ def prompt_blok(stand: dict[str, dict[str, Any]], vraag: str = "") -> str:
     if not any(s["reden"] not in ("straat", "werkwijze") for s in stand.values()) and not genoemd:
         return ""
     regels = ["BRONNEN IN DEZE BEURT – de wet- en regelgeving (de kennisgraaf) staat altijd aan."]
+    if any(s["aan"] for s in stand.values()):
+        regels.append(ANTWOORDREGELS_EXTERN)
     for naam, s in stand.items():
         c = CONNECTORS[naam]
         if s["aan"]:

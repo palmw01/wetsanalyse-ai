@@ -87,12 +87,6 @@ class BekendmakingBron(Protocol):
     def document(self, ident: str) -> Any: ...
 
 
-_UITLEG = (
-    " Een bekendmaking laat zien wanneer en hoe een tekst is vastgesteld, gewijzigd of in werking trad; ze is niet de "
-    "geldende tekst. Noem haar met haar id (stb-…, stcrt-…) en zeg wat de wet nu zegt alleen op grond van de opgehaalde "
-    "bepaling."
-)
-
 BEKENDMAKING_TOOLS: list[dict[str, Any]] = [
     {
         "name": "zoek_bekendmakingen",
@@ -106,7 +100,7 @@ BEKENDMAKING_TOOLS: list[dict[str, Any]] = [
             "hele tekst, 'soort', 'orgaan' (het ministerie), 'dossier' (het Kamerdossier van een wet), een periode "
             "('vanaf', 'tot') of 'jaar' (de jaargang). Kies de 'volgorde': 'nieuwste' of 'oudste' (op de datum), of "
             "'relevantie' bij woorden of tekst. Uit de Staatscourant komen alleen regelgeving, beleid en adviezen van de Raad "
-            "van State, geen aankondigingen over personen." + _UITLEG + "\n"
+            "van State, geen aankondigingen over personen.\n"
             "GEEFT TERUG per publicatie: id, label (zoals 'Stb. 2010, 176'), publicatie, soort (zoals 'Wet', 'AMvB' of "
             "'beleidsregel'), titel, datum, ondertekend, jaar, nummer, orgaan, reeks (het Kamerdossier), samenvatting "
             "en link, en leesbaar: false als er alleen een PDF is. Met bwb_id ook 'wetsverwijzing' (laatste wijziging of "
@@ -159,13 +153,13 @@ BEKENDMAKING_TOOLS: list[dict[str, Any]] = [
             "geldigheid. Met 'artikel' alleen de wijzigingsonderdelen die dat artikel wijzigen (\"In artikel 1.1.5 "
             "worden …\"): zo lees je wat een wijzigingsbesluit aan één bepaling veranderde. Met 'regeling' alleen de "
             "artikelen die die regeling wijzigen: zo lees je wat een verzamelwet aan één wet veranderde, zonder haar door "
-            "te bladeren." + _UITLEG + " Citeer letterlijk uit 'tekst'. Op de eerste pagina van een lange publicatie "
+            "te bladeren. Op de eerste pagina van een lange publicatie "
             "staat 'inhoud': per kop de offset, en bij een artikel zijn korte aanhef ('begint'); daaruit lees je welke "
             "regelingen een verzamelwet wijzigt.\n"
             "GEEFT TERUG: het stuk (id, label, publicatie, soort, titel, datum, ondertekend, jaar, nummer, orgaan, reeks, "
             "link, bron_hash, de stand bij KOOP en 'versies': de andere versies met hetzelfde nummer, zoals een herdruk, een "
             "tweede versie of een verbeterblad, met id, label en datum) en per alinea nr, kop en tekst (de kop alleen waar hij verandert). "
-            "Noem de datum en het soort uit 'stuk', niet uit de tekst. Een voetnoot is een eigen rij na zijn alinea; een "
+            "Een voetnoot is een eigen rij na zijn alinea; een "
             "tabel is één rij met 'openen' (haal hem op met tabel=<nr>). Illustraties en ondertekeningen staan er niet "
             "in; de telling staat in 'overgeslagen'. Staat er gevalideerd: false, dan kon de nieuwste versie niet "
             "worden gecontroleerd."

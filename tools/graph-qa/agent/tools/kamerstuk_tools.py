@@ -64,11 +64,6 @@ class KamerstukBron(Protocol):
     def document(self, ident: str) -> Any: ...
 
 
-_UITLEG = (
-    " Een Kamerstuk is wetsgeschiedenis, geen wettekst: noem het met zijn id (kst-…) en zeg wat de wet zelf zegt "
-    "alleen op grond van de opgehaalde bepaling."
-)
-
 KAMERSTUK_TOOLS: list[dict[str, Any]] = [
     {
         "name": "zoek_kamerstukken",
@@ -82,7 +77,7 @@ KAMERSTUK_TOOLS: list[dict[str, Any]] = [
             "'nummer' (binnen een dossier) of 'relevantie' (bij woorden of tekst); voor een tijdlijn 'oudste' met een "
             "periode. Zonder volgorde: een dossier op nummer (met een aantal de nieuwste), woorden of tekst op relevantie, de rest nieuwste eerst. Voor 'de laatste stukken van een "
             "dossier' of 'de 10 meest recente': volgorde 'nieuwste' met 'aantal', in één aanroep; blader niet door "
-            "het hele dossier." + _UITLEG + "\n"
+            "het hele dossier.\n"
             "GEEFT TERUG per stuk: id (kst-…), label, soort (zoals 'Memorie van toelichting', 'Motie' of 'Brief "
             "regering'), titel, datum (van het stuk zelf), jaar (het vergaderjaar), orgaan (de Kamer), indieners en "
             "link; gepubliceerd alleen als dat later was dan de datum, reeks als het stuk in meer dossiers staat, status "
@@ -130,14 +125,13 @@ KAMERSTUK_TOOLS: list[dict[str, Any]] = [
         "name": "get_kamerstuk",
         "description": (
             "De tekst van één Kamerstuk, per alinea in documentvolgorde, met de kop van het deel erboven. Gebruik "
-            "het id uit zoek_kamerstukken." + _UITLEG + " Citeer letterlijk uit 'tekst'. Op de eerste pagina van een "
+            "het id uit zoek_kamerstukken. Op de eerste pagina van een "
             "stuk dat niet op één pagina past staat 'inhoud': per kop de offset waar dat deel begint. Ga met die offset naar het deel dat de vraag raakt (in de "
             "memorie van toelichting bijvoorbeeld de artikelsgewijze toelichting bij een artikel) in plaats van alles te "
             "lezen.\n"
             "GEEFT TERUG: het stuk (id, label, soort, titel, datum, jaar, orgaan, indieners, link, bron_hash en de stand "
             "bij KOOP: gewijzigd, status, versie) en per alinea nr, kop en tekst (de kop alleen waar hij verandert; hij "
-            "geldt tot de volgende). Noem de datum en het soort uit 'stuk', "
-            "niet uit de tekst. Een voetnoot staat als eigen rij direct na zijn alinea (soort "
+            "geldt tot de volgende). Een voetnoot staat als eigen rij direct na zijn alinea (soort "
             "'voetnoot', met noot en verwijst_naar: een ander stuk dat je met get_kamerstuk kunt lezen). Is de "
             "status 'Onopgemaakt', zeg dan dat de opgemaakte versie kan afwijken; staat er gevalideerd: false, "
             "dan kon de nieuwste versie niet worden gecontroleerd. Een tabel staat als één rij (soort 'tabel', met de titel "
