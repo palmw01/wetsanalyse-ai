@@ -22,7 +22,8 @@ from pathlib import Path
 import pytest
 
 import agent
-from agent import begrip_kaart, bronnen_vinden, deelvraag_zoeken, plekken, regelingnamen, schakelbepalingen, zoekvragen
+from agent import (begrip_kaart, bronnen_vinden, deelvraag_zoeken, plekken, regelingnamen, regelingstand,
+                   schakelbepalingen, zoekvragen)
 from agent.graph import queries as q
 from agent.jas_pipeline import verwijzingen as jas_verwijzingen
 from agent import tools as _tools
@@ -117,6 +118,7 @@ GEVALLEN: list[tuple[str, str]] = [
     ("bronnen_vinden.q_opbouw", bronnen_vinden.q_opbouw([f"urn:bwb:{IW}:artikel:4"])),
     ("plekken.q_plekken", plekken.q_plekken([f"urn:bwb:{IW}:artikel:4"])),
     ("regelingnamen._query", regelingnamen._query([IW])),
+    ("regelingstand._query", regelingstand._query([IW, LEIDRAAD])),
     ("zoekvragen.q_subdivisies", zoekvragen.q_subdivisies([f"urn:bwb:{IW}:artikel:4"], 10)),
     ("tools.begrip_tools.q_begrippen", begrip_tools.q_begrippen("bestuurder", ["onderzocht"], "wg", 10)),
     ("tools.__init__._q_regeling_bestaat", _tools._q_regeling_bestaat(IW)),
