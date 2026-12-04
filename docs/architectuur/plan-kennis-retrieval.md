@@ -601,7 +601,8 @@ parameterteksten één keer in het voorvoegsel.
 uitleg van `artikel`/`nummer` staan één keer in `SYSTEM_PROMPT`, die van `vraag` in de systeemtekst van de centrale
 agent; de schema's houden een voorbeeld. Statisch ≈ −0,66k tokens per ronde in `centraal` kaal en −1,15k met alle
 connectors, −1,48k en −1,96k in `centraal_breed`: lager dan de schatting, want `bwb_id`, `offset`, `limit` en `inhoud`
-bleven. De meting op acceptatie (E03, E09 met Awb 4:112, B01–B04) volgt na de uitrol; zie
+bleven. Op acceptatie (E09 met Awb 4:112, B01, B04; 408k) exact −550 tokens in het voorvoegsel van `centraal` en
+−1.422 in `centraal_breed`, geen fout in 19 aanroepen, B01 en B04 elk een ronde minder: **V2 blijft**. Zie
 `metingen/x5c-v2-contractregel-2026-12-04/`.
 
 **Vervalt als:** de review niets vindt dat rondes of tokens raakt. *Tokens:* de analyse ±0,5M per ronde, buiten Lex.

@@ -261,7 +261,8 @@ mag niet dalen. Elk voorstel loopt langs de lijst van §6a.3.
 - **Meten.** De golden set: rondes en tokens gelijk of lager, geen `ongeldige_invoer` meer dan nu.
 - **Stand (4 dec 2026).** Goedgekeurd en gebouwd: het contract en de uitleg van `artikel`/`nummer` staan in
   `SYSTEM_PROMPT`, die van `vraag` in de systeemtekst van de centrale agent. Statisch ≈ −0,66k tokens per ronde in
-  `centraal` kaal, −1,15k met alle connectors, −1,48k en −1,96k in `centraal_breed`; de meting op acceptatie volgt. Zie
+  `centraal` kaal, −1,15k met alle connectors, −1,48k en −1,96k in `centraal_breed`. Op acceptatie exact −550 en −1.422
+  tokens in het voorvoegsel, zonder fouten (Awb 4:112 als `artikel` goed); V2 blijft. Zie
   [`metingen/x5c-v2-contractregel-2026-12-04/`](metingen/x5c-v2-contractregel-2026-12-04/README.md).
 
 ### V3. Beknopt of uitgebreid, na een meting van de resultaten

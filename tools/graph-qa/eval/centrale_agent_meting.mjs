@@ -6,7 +6,7 @@
 //
 //   node eval/centrale_agent_meting.mjs werkgebied
 //       maakt het meetwerkgebied uit de eerste regel van de set en print zijn id;
-//   node eval/centrale_agent_meting.mjs run <nr> --werkgebied <id> --commit <sha> --uit <map> [id ...]
+//   node eval/centrale_agent_meting.mjs run <nr> --werkgebied <id> --commit <sha> --uit <map> [--voorvoegsel <tekst>] [id ...]
 //       draait de set (of de genoemde opdrachten) en schrijft per opdracht één regel in <map>/ruw-run<nr>.jsonl.
 //       Met `--set golden_centrale_agent_breed.jsonl` draait een aanvulling naast de 30 (uitvoer ruw-breed-…).
 //       Met `--vorm <naam> --extra '<json>'` gaan de velden uit <json> mee op elke beurt van de run, en heet het
@@ -41,6 +41,14 @@ const HIER = path.dirname(fileURLToPath(import.meta.url));
 const setOptie = process.argv.indexOf("--set");
 const SETNAAM = setOptie < 0 ? "golden_centrale_agent.jsonl" : path.basename(process.argv.splice(setOptie, 2)[1]);
 if (!/^golden_centrale_agent[a-z_]*\.jsonl$/.test(SETNAAM)) { console.error("--set: een bestand golden_centrale_agent….jsonl in eval/"); process.exit(2); }
+// `--voorvoegsel <tekst>`: vóór de titel van elk gesprek, zodat de vangrail van de acceptatie-MCP ze na de meting mag
+// opruimen (`opruimen` met hetzelfde voorvoegsel). Het moet beginnen zoals die vangrail eist (`acc-test-`, `Bench `).
+const vvOptie = process.argv.indexOf("--voorvoegsel");
+const VOORVOEGSEL = vvOptie < 0 ? "" : process.argv.splice(vvOptie, 2)[1] ?? "";
+if (VOORVOEGSEL && !/^(acc-test-|Bench |lex-bench-keten · )/.test(VOORVOEGSEL)) {
+  console.error("--voorvoegsel: begin met 'acc-test-', 'Bench ' of 'lex-bench-keten · ', anders ruimt de vangrail het niet op");
+  process.exit(2);
+}
 const SET = path.join(HIER, SETNAAM);
 const SETDEEL = SETNAAM === "golden_centrale_agent.jsonl" ? "" : SETNAAM.replace(/^golden_centrale_agent_|\.jsonl$/g, "") + "-";
 const MAX_HERHALEN = 2;
@@ -122,7 +130,7 @@ async function opdracht(o, runnr, werkgebied, commit, vorm, velden) {
   // De velden van de vorm gaan vóór de bronstand: een vorm kiest de agent, niet de bronnen van de opdracht.
   const extra = { ...velden, bronnen: ctx.bronnen || [], bronnen_herkomst: "gesprek" };
   const rec = { id: o.id, run: runnr, commit, vorm, begin: new Date().toISOString(), beurten: [] };
-  const hoofd = await gesprek(`Agentset ${vorm ? vorm + " " : ""}run ${runnr} – ${o.id}`, wg);
+  const hoofd = await gesprek(`${VOORVOEGSEL}Agentset ${vorm ? vorm + " " : ""}run ${runnr} – ${o.id}`, wg);
   let kind = null;
   for (const [i, stap] of (o.opzet || []).entries()) {
     const label = `opzet${i + 1}`;
@@ -185,7 +193,7 @@ async function vraagcase(c, kop, werkgebied, velden) {
   const inWerkgebied = c.beurten.some(b => b.werkgebied_id);
   if (inWerkgebied && !werkgebied) throw new Error(`${c.id} vraagt --werkgebied`);
   const rec = { ...kop, begin: new Date().toISOString(), beurten: [] };
-  const hoofd = await gesprek(`Agentset ${kop.set} ${kop.vorm} run ${kop.run} – ${c.id}`, inWerkgebied ? werkgebied : undefined);
+  const hoofd = await gesprek(`${VOORVOEGSEL}Agentset ${kop.set} ${kop.vorm} run ${kop.run} – ${c.id}`, inWerkgebied ? werkgebied : undefined);
   for (const [i, b] of c.beurten.entries()) {
     await meet(rec, `beurt${i + 1}`, { vraag: b.vraag, conversation_id: hoofd, werkgebied_id: b.werkgebied_id ? werkgebied : undefined,
                                        extra: { ...velden, bronnen: [], bronnen_herkomst: "gesprek" } });
