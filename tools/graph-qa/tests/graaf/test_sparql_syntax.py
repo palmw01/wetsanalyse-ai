@@ -22,7 +22,7 @@ from pathlib import Path
 import pytest
 
 import agent
-from agent import begrip_kaart, bronnen_vinden, deelvraag_zoeken, plekken, regelingnamen, schakelbepalingen, zoekvragen
+from agent import anker, begrip_kaart, bronnen_vinden, deelvraag_zoeken, plekken, regelingnamen, schakelbepalingen, zoekvragen
 from agent.graph import queries as q
 from agent.jas_pipeline import verwijzingen as jas_verwijzingen
 from agent import tools as _tools
@@ -119,6 +119,7 @@ GEVALLEN: list[tuple[str, str]] = [
     ("regelingnamen._query", regelingnamen._query([IW])),
     ("zoekvragen.q_subdivisies", zoekvragen.q_subdivisies([f"urn:bwb:{IW}:artikel:4"], 10)),
     ("tools.begrip_tools.q_begrippen", begrip_tools.q_begrippen("bestuurder", ["onderzocht"], "wg", 10)),
+    ("anker._q_begrippen", anker._q_begrippen('wg-"1')),
     ("tools.__init__._q_regeling_bestaat", _tools._q_regeling_bestaat(IW)),
     ("tools.wetgeving_tools.q_in_graaf", wetgeving_tools.q_in_graaf([IW, "BWBR0015703"])),
     ("tools.wetgeving_tools.q_leesbaar", wetgeving_tools.q_leesbaar("BWBR0047702", 'I"a')),
