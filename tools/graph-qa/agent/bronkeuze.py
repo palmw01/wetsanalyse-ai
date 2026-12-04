@@ -8,8 +8,9 @@ model, en generiek: alles komt uit de `ConnectorBeschrijving`.
   een *aanwijzing* als "wat bedoelde de wetgever" telt niet, K16), een van zijn `organen`, of een route die de supervisor
   in code koos (`van_route`: een genoemd stuk lezen, een lijstvraag). Dan krijgen alleen die bronnen hun tools.
 - **Wat erbij komt maar niet beperkt**: een filterwaarde die de vraag draagt (`filters_in`: een dossier, een
-  vergaderjaar, een waarde uit `MetadataVeld.waarden`), en een regeling die niet bij naam in de graaf staat
-  (`buiten_graaf.regelingen_in_graaf` is False). Zo'n waarde zegt wat er gezocht wordt, niet in welke bron: "Welke
+  vergaderjaar, een waarde uit `MetadataVeld.waarden`), een regeling die niet bij naam in de graaf staat
+  (`buiten_graaf.regelingen_in_graaf` is False), een vraag naar een andere tekst dan de huidige (`vraagt_andere_tekst`:
+  de bron buiten de graaf, voor de tekst op een peildatum, X4c) en een aanwijzing van een connector (`aangewezen`). Zo'n waarde zegt wat er gezocht wordt, niet in welke bron: "Welke
   publicaties horen bij Kamerdossier 36602?" noemt het Staatsblad, maar het dossier is ook een filter van Kamerstukken
   (B18). Een artikel of een datum telt niet: daar gaat elke vraag aan Lex over.
 - Noemt de vraag geen bron, dan houdt een vervolgvraag de keuze van het gesprek (`State.bronkeuze`); zonder keuze blijft
@@ -124,6 +125,22 @@ _ANDERE_TEKST = re.compile(
     r"gewijzigd|wijziging|wijzigingen|versie|versies|toestand|toestanden|peildatum|historie|historisch|historische|"
     r"eerder|eerdere|vorige|oude|toekomstig|toekomstige|straks|binnenkort|inwerkingtreding)\b",
     re.IGNORECASE)
+
+
+def vraagt_andere_tekst(teksten: Iterable[str]) -> bool:
+    """Vraagt een van de teksten naar een andere tekst dan de huidige (een datum, een eerdere versie: `_ANDERE_TEKST`)?
+    Dan hoort de bron buiten de graaf erbij, ook als de vraag een andere bron noemt (hermeting spoor X, BK-17: "op 1 juni
+    2009" naast "uitspraken van de Hoge Raad" beperkte de beurt tot de rechtspraak, en het label van X4c kon de tekst van
+    toen niet aanbieden)."""
+    return any(_ANDERE_TEKST.search(t or "") for t in teksten)
+
+
+def aangewezen(teksten: Iterable[str]) -> set[str]:
+    """De connectors waar een tekst naar wijst zonder ze te noemen: een aanwijzing (`ConnectorBeschrijving.aanwijzingen`,
+    "wat bedoelde de wetgever", "waarom is het gewijzigd"). Ze komen erbij, maar beperken niet (K16): een aanwijzing zegt
+    waar een deel van het antwoord staat, niet dat de vraag alleen daarover gaat."""
+    lijst = list(teksten)
+    return {n for n, c in CONNECTORS.items() if any(c.herkent(t) and not c.noemt(t) for t in lijst)}
 
 
 def buiten_graaf_niet_nodig(teksten: Iterable[str], in_graaf: Iterable[bool | None]) -> bool:

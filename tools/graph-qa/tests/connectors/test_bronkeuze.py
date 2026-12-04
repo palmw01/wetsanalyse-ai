@@ -301,3 +301,51 @@ def test_geen_vraag_uit_de_vragenset_wetgeving_live_verliest_de_bron_als_de_graa
     vallen = {q["id"] for q in vragen["vragen"]
               if "wetgeving_live" not in _bronkeuze_van(monkeypatch, q["vraag"]).get("bronnen", ["wetgeving_live"])}
     assert vallen == {"W08"}
+
+
+BK17 = ("Hoe luidde de regeling van de bestuurdersaansprakelijkheid op 1 juni 2009, welke uitspraken van de Hoge Raad "
+        "gaan over die tekst, en waarom is hij later gewijzigd?")
+
+
+def test_een_peildatum_en_een_wijziging_komen_erbij_naast_een_genoemde_bron(monkeypatch):
+    """Hermeting spoor X, BK-17: "uitspraken van de Hoge Raad" beperkte de beurt tot de rechtspraak. De peildatum ("op 1
+    juni 2009") en de vraag naar de wijziging tellen nu als *erbij*: de bron buiten de graaf voor de tekst van toen, de
+    Kamerstukken voor de wetsgeschiedenis. Ze beperken niet: de rest blijft buiten de beurt."""
+    uit = _bronkeuze_van(monkeypatch, BK17)
+    assert set(uit["bronnen"]) == {"rechtspraak", "wetgeving_live", "kamerstukken"}
+    assert uit["bronstand"]["bekendmakingen"]["reden"] == bronkeuze.NIET_NODIG
+    # Zonder datum en zonder de vraag naar de wijziging blijft het bij de genoemde bron.
+    _graaf_kent(monkeypatch, "Invorderingswet 1990")
+    alleen = _bronkeuze_van(monkeypatch, "Welke uitspraken van de Hoge Raad gaan over artikel 36 van de Invorderingswet 1990?")
+    assert set(alleen["bronnen"]) == {"rechtspraak"}
+
+
+def test_een_aanwijzing_beperkt_niet():
+    """K16: een aanwijzing ("wat bedoelde de wetgever", "waarom gewijzigd") wijst een bron aan, maar noemt haar niet."""
+    assert bronkeuze.aangewezen(["Wat bedoelde de wetgever met artikel 9?"]) == {"kamerstukken"}
+    assert bronkeuze.aangewezen(["Waarom is artikel 36 Iw in 2010 gewijzigd?"]) == {"kamerstukken"}
+    assert bronkeuze.genoemd(["Waarom is artikel 36 Iw in 2010 gewijzigd?"]) == set()
+    assert bronkeuze.aangewezen(["Wat zegt de memorie van toelichting?"]) == set()  # genoemd, niet aangewezen
+    assert bronkeuze.vraagt_andere_tekst(["Wat gold op 1 juni 2009?"]) and not bronkeuze.vraagt_andere_tekst(["Wat zegt artikel 9?"])
+
+
+def test_met_de_bron_aan_draagt_het_label_de_aanroep_voor_de_tekst_van_toen(monkeypatch):
+    """Zonder model, van de bronkeuze van de beurt tot het label van X4c: in BK-17 staat de bron buiten de graaf aan, dus
+    draagt het peildatumlabel op `get_artikel` de aanroep `get_wettekst` met de peildatum (`lees_toen`)."""
+    import json
+
+    from agent import peildatum as pd
+
+    uit = _bronkeuze_van(monkeypatch, BK17)
+    monkeypatch.setattr(pd, "stand", lambda _g, bwbs: {b: {"soort": "wet", "geldigVanaf": "2026-10-01", "geldigTot": ""}
+                                                         for b in bwbs})
+    state = {"question": BK17, "bronnen": uit["bronnen"]}
+    raw = json.dumps({"status": "ok", "volledig": True, "aantal": 1,
+                      "resultaten": [{"iri": "urn:bwb:BWBR0004770:artikel:36:lid:1", "tekst": "Hoofdelijk aansprakelijk …"}]})
+    label = json.loads(pd.label("get_artikel", raw, state, object(), make_settings(**ALLE)))["peildatum"]
+    assert label["lees_toen"] == [{"tool": "get_wettekst", "args": {"bwb_id": "BWBR0004770", "artikel": "36",
+                                                                    "peildatum": "2009-06-01"}}]
+    # En met de beurt van vóór deze wijziging (alleen rechtspraak) geen aanroep: dat was de hermeting.
+    zonder = json.loads(pd.label("get_artikel", raw, {**state, "bronnen": ["rechtspraak"]}, object(),
+                                 make_settings(**ALLE)))["peildatum"]
+    assert "lees_toen" not in zonder
