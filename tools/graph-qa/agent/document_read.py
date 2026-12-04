@@ -8,7 +8,8 @@ resultaten, en het agent-token mag hier alleen lezen (`api/app/agent_toegang.py`
 
 De routes: `GET /v1/documenten?gesprek_id=&met_werkgebied=true` (de bijlagen, met hun stand: de gekoppelde documenten
 en die gedeeld zijn in het werkgebied van het gesprek, plan fase 5, 5e), `GET /v1/documenten/{id}/paginas` (de canonieke tekst per pagina, hoogstens 50 per verzoek) en `GET /v1/documenten/zoek`
-(fulltext, met de vindplaats `doc:<id>:p<n>` per treffer), en `GET /v1/documenten/{id}/paginas/{n}/beeld` (het beeld
+(fulltext, met de vindplaats `doc:<id>:p<n>` per treffer en de bepalingen die de passage noemt), `GET
+/v1/documenten/noemt` (de passages die een bepaling noemen, plan kennis-retrieval X1b), en `GET /v1/documenten/{id}/paginas/{n}/beeld` (het beeld
 van een pagina als PNG, voor `bekijk_pagina`). De kennisbank (plan fase 5, 5f): `GET /v1/kennisbank` (de geldende stukken,
 voor iedereen) en zoeken met `kennisbank=true`; een stuk lezen gaat langs dezelfde routes als een eigen document.
 """
@@ -116,3 +117,13 @@ class DocumentReadApi:
         else:
             data["document"] = documenten
         return self._request("GET", "/documenten/zoek", data)
+
+    def noemt(self, bepaling: str, documenten: list[str], limiet: int, *, kennisbank: bool = False) -> dict[str, Any]:
+        """De passages die een bepaling noemen (plan kennis-retrieval X1b), in de genoemde documenten of met `kennisbank`
+        in de geldende stukken van de kennisbank."""
+        data: dict[str, Any] = {"bepaling": bepaling[:300], "limiet": limiet}
+        if kennisbank:
+            data["kennisbank"] = "true"
+        else:
+            data["document"] = documenten
+        return self._request("GET", "/documenten/noemt", data)

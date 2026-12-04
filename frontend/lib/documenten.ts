@@ -42,6 +42,26 @@ export interface Kennisstuk {
   ingetrokken_op: string | null;
   ingetrokken_door: string | null;
   intrekreden: string | null;
+  /** De wetsverwijzingen in het stuk (plan kennis-retrieval X1c; alleen in de lijst van de kennisbank). */
+  verwijzingen?: Verwijzingstelling | null;
+}
+
+/** Hoeveel bepalingen een stuk noemt, en hoeveel daarvan niet meer kloppen: vervallen of vernummerd (X1c). `getoetst`
+ * is false zolang de api de graaf niet kon bereiken. */
+export interface Verwijzingstelling {
+  aantal: number;
+  kloppen_niet: number;
+  getoetst: boolean;
+}
+
+/** De regel over de wetsverwijzingen van een stuk in *Beheer › Kennisbank*, of null als er niets te zeggen is. */
+export function verwijzingenRegel(v: Verwijzingstelling | null | undefined): { tekst: string; klopt: boolean } | null {
+  if (!v) return null;
+  if (!v.getoetst) return { tekst: "Wetsverwijzingen nog niet getoetst tegen de kennisgraaf", klopt: true };
+  if (!v.aantal) return null;
+  if (!v.kloppen_niet) return { tekst: `${aantal(v.aantal, "wetsverwijzing", "wetsverwijzingen")}, alle bekend`, klopt: true };
+  return { tekst: `${aantal(v.kloppen_niet, "wetsverwijzing klopt", "wetsverwijzingen kloppen")} niet meer `
+    + `(vervallen of vernummerd), van ${v.aantal}`, klopt: false };
 }
 
 /** Eén document zoals de api het toont: metadata, nooit de inhoud (K9). */
@@ -201,7 +221,15 @@ function parseKennisstuk(x: unknown): Kennisstuk | undefined {
     versie: ofNull(x.versie), datum: ofNull(x.datum), geldig_tot: ofNull(x.geldig_tot), soort, vervangt: ofNull(x.vervangt),
     vervangen_door: ofNull(x.vervangen_door), geupload_door: ofNull(x.geupload_door), ingetrokken_op: ofNull(x.ingetrokken_op),
     ingetrokken_door: ofNull(x.ingetrokken_door), intrekreden: ofNull(x.intrekreden),
+    verwijzingen: parseVerwijzingen(x.verwijzingen),
   };
+}
+
+function parseVerwijzingen(x: unknown): Verwijzingstelling | null {
+  if (!isRecord(x)) return null;
+  const n = getal(x.aantal), weg = getal(x.kloppen_niet);
+  if (n === null || weg === null) return null;
+  return { aantal: n, kloppen_niet: weg, getoetst: x.getoetst !== false };
 }
 
 const PDF = "application/pdf";

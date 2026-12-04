@@ -1,0 +1,832 @@
+{
+ "schema": "bronketen-opname-1",
+ "set": "bench-bronketen-v1",
+ "max_paginas": 20,
+ "aanroepen": [
+  {
+   "sleutel": "grondslagen {\"bwb_id\": \"BWBR0002471\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0002471",
+      "urn:bwb:BWBR0002489",
+      "urn:bwb:BWBR0006736",
+      "urn:bwb:BWBR0028236"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "grondslagen {\"bwb_id\": \"BWBR0002489\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0002471",
+      "urn:bwb:BWBR0002489",
+      "urn:bwb:BWBR0028236"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "grondslagen {\"artikel\": \"25\", \"bwb_id\": \"BWBR0004770\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0004772"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "verwijst_naar_deze {\"artikel\": \"25\", \"bwb_id\": \"BWBR0004770\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0002471"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0004772",
+      "urn:bwb:BWBR0004772:artikel:6"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0024096:artikel:25"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    }
+   ]
+  },
+  {
+   "sleutel": "grondslagen {\"bwb_id\": \"BWBR0018472\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0018707",
+      "urn:bwb:BWBR0019237"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "grondslagen {\"bwb_id\": \"BWBR0002320\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0006736"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "grondslagen {\"bwb_id\": \"BWBR0006736\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0002471"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "get_context {\"artikel\": \"25\", \"bwb_id\": \"BWBR0004770\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0002471"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0002471",
+      "urn:bwb:BWBR0004772"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0004772",
+      "urn:bwb:BWBR0004772:artikel:6"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0024096:artikel:25"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "verwijst_naar_deze {\"artikel\": \"36\", \"bwb_id\": \"BWBR0004770\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0004772",
+      "urn:bwb:BWBR0024096:artikel:36"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    }
+   ]
+  },
+  {
+   "sleutel": "zoek_standpunten {\"artikel\": \"36\", \"bwb_id\": \"BWBR0004770\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "kg:207:2022:3",
+      "vervallen"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "verwijst_naar_deze {\"artikel\": \"67f\", \"bwb_id\": \"BWBR0002320\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0002471",
+      "urn:bwb:BWBR0038145"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    }
+   ]
+  },
+  {
+   "sleutel": "zoek_uitspraken {\"aantal\": 10, \"artikel\": \"67f\", \"bwb_id\": \"BWBR0002320\", \"instantie\": \"Hoge Raad\", \"volgorde\": \"oudste\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:",
+      "ECLI:NL:HR:2006:AW2093"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "zoek_uitspraken {\"aantal\": 10, \"artikel\": \"36\", \"bwb_id\": \"BWBR0004770\", \"tekststand\": \"eerdere tekst\", \"volgorde\": \"oudste\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:",
+      "ECLI:NL:HR:2005:AR7930"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    }
+   ]
+  },
+  {
+   "sleutel": "zoek_uitspraken {\"aantal\": 10, \"bwb_id\": \"BWBR0024096\", \"volgorde\": \"oudste\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:GHLEE:2012:BY0514"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "zoek_uitspraken {\"aantal\": 10, \"artikel\": \"25\", \"bwb_id\": \"BWBR0004770\", \"instantie\": \"Hoge Raad\", \"volgorde\": \"oudste\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "zoek_standpunten {\"artikel\": \"25\", \"bwb_id\": \"BWBR0004770\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "kg:207:2024:2"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "verwijst_naar_deze {\"artikel\": \"9\", \"bwb_id\": \"BWBR0004770\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0004772",
+      "urn:bwb:BWBR0024096:artikel:9"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "zoek_standpunten {\"artikel\": \"9\", \"bwb_id\": \"BWBR0004770\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "kg:207:2022:2"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "zoek_in_document {\"scope\": \"kennisbank\", \"vraag\": \"artikel 25 Invorderingswet 1990 uitstel van betaling\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "fictief:KB-UITSTEL"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "zoek_in_document {\"scope\": \"kennisbank\", \"vraag\": \"67f AWR boete\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "fictief:KB-BOETE"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "zoek_in_document {\"vraag\": \"artikel 27a Invorderingswet 1990\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    }
+   ]
+  },
+  {
+   "sleutel": "geldigheid {\"artikel\": \"27a\", \"bwb_id\": \"BWBR0004770\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "Stb.2023-499",
+      "vervallen"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "get_wettekst {\"artikel\": \"27a\", \"bwb_id\": \"BWBR0004770\", \"peildatum\": \"2023-06-01\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "bwbt:BWBR0004770:2023-05-01_2:artikel:27a"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "zoek_in_document {\"vraag\": \"42b Iw 1990\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    }
+   ]
+  },
+  {
+   "sleutel": "geldigheid {\"artikel\": \"42b\", \"bwb_id\": \"BWBR0004770\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "Stb.2015-455",
+      "vervallen"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "zoek_kamerstukken {\"aantal\": 10, \"dossier\": \"34220\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "kst-34220"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "kst-34220"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "get_wettekst {\"artikel\": \"36\", \"bwb_id\": \"BWBR0004770\", \"peildatum\": \"2009-06-01\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "bwbt:BWBR0004770:2009-03-25_1:artikel:36"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "zoek_uitspraken {\"aantal\": 10, \"artikel\": \"36\", \"bwb_id\": \"BWBR0004770\", \"instantie\": \"Hoge Raad\", \"peildatum\": \"2009-06-01\", \"volgorde\": \"oudste\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:",
+      "ECLI:NL:HR:2001:AB1429",
+      "ECLI:NL:HR:2005:AR7930"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "geldigheid {\"artikel\": \"36\", \"bwb_id\": \"BWBR0004770\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    }
+   ]
+  },
+  {
+   "sleutel": "zoek_kamerstukken {\"dossier\": \"32129\", \"soort\": \"Memorie van toelichting\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "kst-32129-3"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "get_wettekst {\"artikel\": \"25\", \"bwb_id\": \"BWBR0004770\", \"peildatum\": \"2015-06-01\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "bwbt:BWBR0004770:2015-04-01_2:artikel:25"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "bwbt:BWBR0004770:2015-04-01_2:artikel:25"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "bwbt:BWBR0004770:2015-04-01_2:artikel:25"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "bwbt:BWBR0004770:2015-04-01_2:artikel:25"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "bwbt:BWBR0004770:2015-04-01_2:artikel:25",
+      "vervallen"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "get_wettekst {\"artikel\": \"25\", \"bwb_id\": \"BWBR0024096\", \"peildatum\": \"2015-06-01\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "bwbt:BWBR0024096:2015-01-01_0:artikel:25"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "zoek_standpunten {\"artikel\": \"67f\", \"bwb_id\": \"BWBR0002320\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": true,
+     "gevonden": []
+    }
+   ]
+  },
+  {
+   "sleutel": "verwijst_naar_deze {\"artikel\": \"16\", \"bwb_id\": \"BWBR0018472\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0018451:artikel:5"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "zoek_standpunten {\"artikel\": \"16\", \"bwb_id\": \"BWBR0018472\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": true,
+     "gevonden": []
+    }
+   ]
+  }
+ ]
+}

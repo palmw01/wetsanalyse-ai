@@ -185,6 +185,25 @@ describe("een geldend stuk", () => {
   });
 });
 
+describe("de wetsverwijzingen per stuk (plan kennis-retrieval X1c)", () => {
+  it("noemt wat niet meer klopt, geel, en wat klopt, gewoon", async () => {
+    api.lijstBeheerKennisbank.mockResolvedValue([
+      stuk({}, { verwijzingen: { aantal: 5, kloppen_niet: 2, getoetst: true } }),
+      stuk({ id: "k2", titel: "Handleiding boeten" }, { verwijzingen: { aantal: 3, kloppen_niet: 0, getoetst: true } }),
+      stuk({ id: "k3", titel: "Nog niet getoetst" }, { verwijzingen: { aantal: 0, kloppen_niet: 0, getoetst: false } }),
+      stuk({ id: "k4", titel: "Zonder verwijzing" }, { verwijzingen: { aantal: 0, kloppen_niet: 0, getoetst: true } }),
+    ]);
+    render(h(KennisbankBeheerPanel));
+    await screen.findByText("Werkinstructie uitstel");
+    const mis = rij("k1").querySelector("[data-kennisbank-verwijzingen]")!;
+    expect(mis.getAttribute("data-kennisbank-verwijzingen")).toBe("kloppen-niet");
+    expect(mis.textContent).toBe("2 wetsverwijzingen kloppen niet meer (vervallen of vernummerd), van 5");
+    expect(rij("k2").textContent).toContain("3 wetsverwijzingen, alle bekend");
+    expect(rij("k3").textContent).toContain("nog niet getoetst");
+    expect(rij("k4").querySelector("[data-kennisbank-verwijzingen]")).toBeNull();
+  });
+});
+
 describe("de toets vooraf", () => {
   it("versie, datum en geldigheid", () => {
     expect(kennisFout({ versie: " ", datum: "2026-01-01" })).toBe("Vul de versie in.");

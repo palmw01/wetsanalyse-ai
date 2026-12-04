@@ -1,0 +1,779 @@
+{
+ "schema": "bronketen-uitslagen-1",
+ "set": "bench-bronketen-v1",
+ "casussen": [
+  {
+   "casus_id": "BK-01",
+   "soort": "delegatie",
+   "pad": "volledig",
+   "nodig": 2,
+   "schakels": [
+    {
+     "nr": 1,
+     "verbinding": "berust_op",
+     "naar": "urn:bwb:BWBR0002489",
+     "aanroepen": 1,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    },
+    {
+     "nr": 2,
+     "verbinding": "berust_op",
+     "naar": "urn:bwb:BWBR0028236",
+     "aanroepen": 1,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    }
+   ],
+   "anker_juist": null,
+   "rang_gerespecteerd": null,
+   "rondes": null,
+   "tokens": null
+  },
+  {
+   "casus_id": "BK-02",
+   "soort": "delegatie",
+   "pad": "volledig",
+   "nodig": 5,
+   "schakels": [
+    {
+     "nr": 1,
+     "verbinding": "berust_op",
+     "naar": "urn:bwb:BWBR0004772",
+     "aanroepen": 1,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    },
+    {
+     "nr": 2,
+     "verbinding": "verwijst_naar",
+     "naar": "urn:bwb:BWBR0004772:artikel:6",
+     "aanroepen": 7,
+     "pagina": 4,
+     "nodig": 4,
+     "uitkomst": "bereikt"
+    }
+   ],
+   "anker_juist": null,
+   "rang_gerespecteerd": null,
+   "rondes": null,
+   "tokens": null
+  },
+  {
+   "casus_id": "BK-03",
+   "soort": "delegatie",
+   "pad": "volledig",
+   "nodig": 2,
+   "schakels": [
+    {
+     "nr": 1,
+     "verbinding": "berust_op",
+     "naar": "urn:bwb:BWBR0018707",
+     "aanroepen": 1,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    },
+    {
+     "nr": 2,
+     "verbinding": "berust_op",
+     "naar": "urn:bwb:BWBR0019237",
+     "aanroepen": 1,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    }
+   ],
+   "anker_juist": null,
+   "rang_gerespecteerd": null,
+   "rondes": null,
+   "tokens": null
+  },
+  {
+   "casus_id": "BK-04",
+   "soort": "delegatie",
+   "pad": "volledig",
+   "nodig": 2,
+   "schakels": [
+    {
+     "nr": 1,
+     "verbinding": "berust_op",
+     "naar": "urn:bwb:BWBR0006736",
+     "aanroepen": 1,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    },
+    {
+     "nr": 2,
+     "verbinding": "berust_op",
+     "naar": "urn:bwb:BWBR0002471",
+     "aanroepen": 1,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    }
+   ],
+   "anker_juist": null,
+   "rang_gerespecteerd": null,
+   "rondes": null,
+   "tokens": null
+  },
+  {
+   "casus_id": "BK-05",
+   "soort": "beleidsregel",
+   "pad": "volledig",
+   "nodig": 6,
+   "schakels": [
+    {
+     "nr": 1,
+     "verbinding": "werkt_uit_gepubliceerd",
+     "naar": "urn:bwb:BWBR0024096:artikel:25",
+     "aanroepen": 13,
+     "pagina": 6,
+     "nodig": 6,
+     "uitkomst": "bereikt"
+    }
+   ],
+   "anker_juist": null,
+   "rang_gerespecteerd": null,
+   "rondes": null,
+   "tokens": null
+  },
+  {
+   "casus_id": "BK-06",
+   "soort": "beleidsregel",
+   "pad": "volledig",
+   "nodig": 2,
+   "schakels": [
+    {
+     "nr": 1,
+     "verbinding": "werkt_uit_gepubliceerd",
+     "naar": "urn:bwb:BWBR0024096:artikel:36",
+     "aanroepen": 2,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    },
+    {
+     "nr": 2,
+     "verbinding": "gaat_over",
+     "naar": "kg:207:2022:3",
+     "aanroepen": 1,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    }
+   ],
+   "anker_juist": null,
+   "rang_gerespecteerd": null,
+   "rondes": null,
+   "tokens": null
+  },
+  {
+   "casus_id": "BK-07",
+   "soort": "beleidsregel",
+   "pad": "volledig",
+   "nodig": 2,
+   "schakels": [
+    {
+     "nr": 1,
+     "verbinding": "werkt_uit_gepubliceerd",
+     "naar": "urn:bwb:BWBR0038145",
+     "aanroepen": 2,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    },
+    {
+     "nr": 2,
+     "verbinding": "past_toe",
+     "naar": "ECLI:NL:HR:2006:AW2093",
+     "aanroepen": 5,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    }
+   ],
+   "anker_juist": null,
+   "rang_gerespecteerd": null,
+   "rondes": null,
+   "tokens": null
+  },
+  {
+   "casus_id": "BK-08",
+   "soort": "uitspraak",
+   "pad": "volledig",
+   "nodig": 3,
+   "schakels": [
+    {
+     "nr": 1,
+     "verbinding": "past_toe",
+     "naar": "ECLI:NL:HR:2005:AR7930",
+     "aanroepen": 16,
+     "pagina": 3,
+     "nodig": 3,
+     "uitkomst": "bereikt"
+    }
+   ],
+   "anker_juist": null,
+   "rang_gerespecteerd": null,
+   "rondes": null,
+   "tokens": null
+  },
+  {
+   "casus_id": "BK-09",
+   "soort": "uitspraak",
+   "pad": "volledig",
+   "nodig": 1,
+   "schakels": [
+    {
+     "nr": 1,
+     "verbinding": "past_toe",
+     "naar": "ECLI:NL:GHLEE:2012:BY0514",
+     "aanroepen": 20,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    }
+   ],
+   "anker_juist": null,
+   "rang_gerespecteerd": null,
+   "rondes": null,
+   "tokens": null
+  },
+  {
+   "casus_id": "BK-10",
+   "soort": "uitspraak",
+   "pad": "volledig",
+   "nodig": 7,
+   "schakels": [
+    {
+     "nr": 1,
+     "verbinding": "werkt_uit_gepubliceerd",
+     "naar": "urn:bwb:BWBR0024096:artikel:25",
+     "aanroepen": 7,
+     "pagina": 6,
+     "nodig": 6,
+     "uitkomst": "bereikt"
+    },
+    {
+     "nr": 2,
+     "verbinding": "past_toe",
+     "naar": "ECLI:NL:HR:",
+     "aanroepen": 2,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    }
+   ],
+   "anker_juist": null,
+   "rang_gerespecteerd": null,
+   "rondes": null,
+   "tokens": null
+  },
+  {
+   "casus_id": "BK-11",
+   "soort": "standpunt",
+   "pad": "volledig",
+   "nodig": 1,
+   "schakels": [
+    {
+     "nr": 1,
+     "verbinding": "gaat_over",
+     "naar": "kg:207:2024:2",
+     "aanroepen": 1,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    }
+   ],
+   "anker_juist": null,
+   "rang_gerespecteerd": null,
+   "rondes": null,
+   "tokens": null
+  },
+  {
+   "casus_id": "BK-12",
+   "soort": "standpunt",
+   "pad": "volledig",
+   "nodig": 3,
+   "schakels": [
+    {
+     "nr": 1,
+     "verbinding": "werkt_uit_gepubliceerd",
+     "naar": "urn:bwb:BWBR0024096:artikel:9",
+     "aanroepen": 2,
+     "pagina": 2,
+     "nodig": 2,
+     "uitkomst": "bereikt"
+    },
+    {
+     "nr": 2,
+     "verbinding": "gaat_over",
+     "naar": "kg:207:2022:2",
+     "aanroepen": 1,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    }
+   ],
+   "anker_juist": null,
+   "rang_gerespecteerd": null,
+   "rondes": null,
+   "tokens": null
+  },
+  {
+   "casus_id": "BK-13",
+   "soort": "kennisbank",
+   "pad": "volledig",
+   "nodig": 7,
+   "schakels": [
+    {
+     "nr": 1,
+     "verbinding": "noemt",
+     "naar": "fictief:KB-UITSTEL",
+     "aanroepen": 1,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    },
+    {
+     "nr": 2,
+     "verbinding": "werkt_uit_gepubliceerd",
+     "naar": "urn:bwb:BWBR0024096:artikel:25",
+     "aanroepen": 7,
+     "pagina": 6,
+     "nodig": 6,
+     "uitkomst": "bereikt"
+    }
+   ],
+   "anker_juist": null,
+   "rang_gerespecteerd": null,
+   "rondes": null,
+   "tokens": null
+  },
+  {
+   "casus_id": "BK-14",
+   "soort": "kennisbank",
+   "pad": "volledig",
+   "nodig": 2,
+   "schakels": [
+    {
+     "nr": 1,
+     "verbinding": "noemt",
+     "naar": "fictief:KB-BOETE",
+     "aanroepen": 1,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    },
+    {
+     "nr": 2,
+     "verbinding": "werkt_uit_gepubliceerd",
+     "naar": "urn:bwb:BWBR0038145",
+     "aanroepen": 2,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    }
+   ],
+   "anker_juist": null,
+   "rang_gerespecteerd": null,
+   "rondes": null,
+   "tokens": null
+  },
+  {
+   "casus_id": "BK-15",
+   "soort": "vervallen",
+   "pad": "volledig",
+   "nodig": 3,
+   "schakels": [
+    {
+     "nr": 1,
+     "verbinding": "noemt",
+     "naar": "urn:bwb:BWBR0004770:artikel:27a",
+     "aanroepen": 1,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    },
+    {
+     "nr": 2,
+     "verbinding": "gewijzigd_door",
+     "naar": "Stb.2023-499",
+     "aanroepen": 1,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    },
+    {
+     "nr": 3,
+     "verbinding": "geldt_op",
+     "naar": "bwbt:BWBR0004770:2023-05-01_2:artikel:27a",
+     "aanroepen": 1,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    }
+   ],
+   "anker_juist": null,
+   "rang_gerespecteerd": null,
+   "rondes": null,
+   "tokens": null
+  },
+  {
+   "casus_id": "BK-16",
+   "soort": "vervallen",
+   "pad": "volledig",
+   "nodig": 3,
+   "schakels": [
+    {
+     "nr": 1,
+     "verbinding": "noemt",
+     "naar": "urn:bwb:BWBR0004770:artikel:42b",
+     "aanroepen": 1,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    },
+    {
+     "nr": 2,
+     "verbinding": "gewijzigd_door",
+     "naar": "Stb.2015-455",
+     "aanroepen": 1,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    },
+    {
+     "nr": 3,
+     "verbinding": "wetsgeschiedenis_van",
+     "naar": "kst-34220",
+     "aanroepen": 2,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    }
+   ],
+   "anker_juist": null,
+   "rang_gerespecteerd": null,
+   "rondes": null,
+   "tokens": null
+  },
+  {
+   "casus_id": "BK-17",
+   "soort": "peildatum",
+   "pad": "volledig",
+   "nodig": 4,
+   "schakels": [
+    {
+     "nr": 1,
+     "verbinding": "geldt_op",
+     "naar": "bwbt:BWBR0004770:2009-03-25_1:artikel:36",
+     "aanroepen": 1,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    },
+    {
+     "nr": 2,
+     "verbinding": "past_toe",
+     "naar": "ECLI:NL:HR:2001:AB1429",
+     "aanroepen": 8,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    },
+    {
+     "nr": 3,
+     "verbinding": "wetsgeschiedenis_van",
+     "naar": "kst-32129-3",
+     "aanroepen": 2,
+     "pagina": 1,
+     "nodig": 2,
+     "uitkomst": "bereikt"
+    }
+   ],
+   "anker_juist": null,
+   "rang_gerespecteerd": null,
+   "rondes": null,
+   "tokens": null
+  },
+  {
+   "casus_id": "BK-18",
+   "soort": "peildatum",
+   "pad": "volledig",
+   "nodig": 2,
+   "schakels": [
+    {
+     "nr": 1,
+     "verbinding": "geldt_op",
+     "naar": "bwbt:BWBR0004770:2015-04-01_2:artikel:25",
+     "aanroepen": 5,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    },
+    {
+     "nr": 2,
+     "verbinding": "geldt_op",
+     "naar": "bwbt:BWBR0024096:2015-01-01_0:artikel:25",
+     "aanroepen": 1,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    }
+   ],
+   "anker_juist": null,
+   "rang_gerespecteerd": null,
+   "rondes": null,
+   "tokens": null
+  },
+  {
+   "casus_id": "BK-19",
+   "soort": "leemte",
+   "pad": "volledig",
+   "nodig": 2,
+   "schakels": [
+    {
+     "nr": 1,
+     "verbinding": "werkt_uit_gepubliceerd",
+     "naar": "urn:bwb:BWBR0038145",
+     "aanroepen": 2,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    },
+    {
+     "nr": 2,
+     "verbinding": "gaat_over",
+     "naar": null,
+     "aanroepen": 1,
+     "pagina": null,
+     "nodig": 1,
+     "uitkomst": "leemte_juist"
+    }
+   ],
+   "anker_juist": null,
+   "rang_gerespecteerd": null,
+   "rondes": null,
+   "tokens": null
+  },
+  {
+   "casus_id": "BK-20",
+   "soort": "leemte",
+   "pad": "volledig",
+   "nodig": 2,
+   "schakels": [
+    {
+     "nr": 1,
+     "verbinding": "verwijst_naar",
+     "naar": "urn:bwb:BWBR0018451:artikel:5",
+     "aanroepen": 1,
+     "pagina": 1,
+     "nodig": 1,
+     "uitkomst": "bereikt"
+    },
+    {
+     "nr": 2,
+     "verbinding": "gaat_over",
+     "naar": null,
+     "aanroepen": 1,
+     "pagina": null,
+     "nodig": 1,
+     "uitkomst": "leemte_juist"
+    }
+   ],
+   "anker_juist": null,
+   "rang_gerespecteerd": null,
+   "rondes": null,
+   "tokens": null
+  }
+ ],
+ "totaal": {
+  "schakels": 39,
+  "gemeten": 39,
+  "goed": 39,
+  "goed_op_pagina_1": 33,
+  "recall_gemeten": 1.0,
+  "recall_alle": 1.0,
+  "uitkomsten": {
+   "bereikt": 37,
+   "leemte_juist": 2
+  },
+  "paden": {
+   "volledig": 20
+  },
+  "volledig_pad": 20,
+  "casussen": 20,
+  "nodig_per_pad": 3.0,
+  "na_pagina_1": [
+   "BK-02.2 (p. 4)",
+   "BK-05.1 (p. 6)",
+   "BK-08.1 (p. 3)",
+   "BK-10.1 (p. 6)",
+   "BK-12.1 (p. 2)",
+   "BK-13.2 (p. 6)"
+  ],
+  "per_verbinding": {
+   "berust_op": {
+    "schakels": 7,
+    "gemeten": 7,
+    "goed": 7,
+    "goed_op_pagina_1": 7,
+    "recall_gemeten": 1.0,
+    "recall_alle": 1.0
+   },
+   "gaat_over": {
+    "schakels": 5,
+    "gemeten": 5,
+    "goed": 5,
+    "goed_op_pagina_1": 5,
+    "recall_gemeten": 1.0,
+    "recall_alle": 1.0
+   },
+   "geldt_op": {
+    "schakels": 4,
+    "gemeten": 4,
+    "goed": 4,
+    "goed_op_pagina_1": 4,
+    "recall_gemeten": 1.0,
+    "recall_alle": 1.0
+   },
+   "gewijzigd_door": {
+    "schakels": 2,
+    "gemeten": 2,
+    "goed": 2,
+    "goed_op_pagina_1": 2,
+    "recall_gemeten": 1.0,
+    "recall_alle": 1.0
+   },
+   "noemt": {
+    "schakels": 4,
+    "gemeten": 4,
+    "goed": 4,
+    "goed_op_pagina_1": 4,
+    "recall_gemeten": 1.0,
+    "recall_alle": 1.0
+   },
+   "past_toe": {
+    "schakels": 5,
+    "gemeten": 5,
+    "goed": 5,
+    "goed_op_pagina_1": 4,
+    "recall_gemeten": 1.0,
+    "recall_alle": 1.0
+   },
+   "verwijst_naar": {
+    "schakels": 2,
+    "gemeten": 2,
+    "goed": 2,
+    "goed_op_pagina_1": 1,
+    "recall_gemeten": 1.0,
+    "recall_alle": 1.0
+   },
+   "werkt_uit_gepubliceerd": {
+    "schakels": 8,
+    "gemeten": 8,
+    "goed": 8,
+    "goed_op_pagina_1": 4,
+    "recall_gemeten": 1.0,
+    "recall_alle": 1.0
+   },
+   "wetsgeschiedenis_van": {
+    "schakels": 2,
+    "gemeten": 2,
+    "goed": 2,
+    "goed_op_pagina_1": 2,
+    "recall_gemeten": 1.0,
+    "recall_alle": 1.0
+   }
+  },
+  "per_soort": {
+   "beleidsregel": {
+    "schakels": 5,
+    "gemeten": 5,
+    "goed": 5,
+    "goed_op_pagina_1": 4,
+    "recall_gemeten": 1.0,
+    "recall_alle": 1.0,
+    "volledig_pad": 3,
+    "casussen": 3
+   },
+   "delegatie": {
+    "schakels": 8,
+    "gemeten": 8,
+    "goed": 8,
+    "goed_op_pagina_1": 7,
+    "recall_gemeten": 1.0,
+    "recall_alle": 1.0,
+    "volledig_pad": 4,
+    "casussen": 4
+   },
+   "kennisbank": {
+    "schakels": 4,
+    "gemeten": 4,
+    "goed": 4,
+    "goed_op_pagina_1": 3,
+    "recall_gemeten": 1.0,
+    "recall_alle": 1.0,
+    "volledig_pad": 2,
+    "casussen": 2
+   },
+   "leemte": {
+    "schakels": 4,
+    "gemeten": 4,
+    "goed": 4,
+    "goed_op_pagina_1": 4,
+    "recall_gemeten": 1.0,
+    "recall_alle": 1.0,
+    "volledig_pad": 2,
+    "casussen": 2
+   },
+   "peildatum": {
+    "schakels": 5,
+    "gemeten": 5,
+    "goed": 5,
+    "goed_op_pagina_1": 5,
+    "recall_gemeten": 1.0,
+    "recall_alle": 1.0,
+    "volledig_pad": 2,
+    "casussen": 2
+   },
+   "standpunt": {
+    "schakels": 3,
+    "gemeten": 3,
+    "goed": 3,
+    "goed_op_pagina_1": 2,
+    "recall_gemeten": 1.0,
+    "recall_alle": 1.0,
+    "volledig_pad": 2,
+    "casussen": 2
+   },
+   "uitspraak": {
+    "schakels": 4,
+    "gemeten": 4,
+    "goed": 4,
+    "goed_op_pagina_1": 2,
+    "recall_gemeten": 1.0,
+    "recall_alle": 1.0,
+    "volledig_pad": 3,
+    "casussen": 3
+   },
+   "vervallen": {
+    "schakels": 6,
+    "gemeten": 6,
+    "goed": 6,
+    "goed_op_pagina_1": 6,
+    "recall_gemeten": 1.0,
+    "recall_alle": 1.0,
+    "volledig_pad": 2,
+    "casussen": 2
+   }
+  }
+ }
+}

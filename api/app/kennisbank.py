@@ -31,6 +31,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select, update
 
 from . import db
+from . import document_verwijzingen as verwijzingen
 from . import documenten_store as store
 from .auth import require_admin, require_client
 from .config import get_settings
@@ -63,7 +64,9 @@ async def _stuk(conn, document_id: str, *, slot: bool = False):
 
 async def lijst(*, met_ingetrokken: bool = False) -> list[dict[str, Any]]:
     """De stukken van de kennisbank, nieuwste upload eerst; zonder `met_ingetrokken` alleen wat geldt of nog verwerkt
-    wordt. Elk stuk noemt de versie die het verving (`vervangen_door`)."""
+    wordt. Elk stuk noemt de versie die het verving (`vervangen_door`), en hoeveel wetsverwijzingen het noemt en hoeveel
+    daarvan niet meer kloppen (`verwijzingen`: vervallen of vernummerd, X1c; `getoetst` False als de graaf nog niet te
+    bereiken was)."""
     d = db.documenten.c
     q = select(db.documenten).where(d.scope == store.PLATFORM, d.status != "verwijderd")
     if not met_ingetrokken:
@@ -72,10 +75,13 @@ async def lijst(*, met_ingetrokken: bool = False) -> list[dict[str, Any]]:
         rijen = (await conn.execute(q.order_by(d.geupload_op.desc(), d.id))).mappings().all()
         opvolgers = {v: i for i, v in (await conn.execute(select(d.id, d.vervangt).where(
             d.scope == store.PLATFORM, d.vervangt != "", d.status != "verwijderd"))).all()}
+        tellingen = await verwijzingen.tellingen(conn, [r["id"] for r in rijen])
     uit = []
     for r in rijen:
         doc = store._document(r)
         doc["kennisbank"]["vervangen_door"] = opvolgers.get(r["id"])
+        doc["kennisbank"]["verwijzingen"] = {**tellingen.get(r["id"], {"aantal": 0, "kloppen_niet": 0}),
+                                             "getoetst": bool(r["verwijzingen_versie"])}
         uit.append(doc)
     return uit
 

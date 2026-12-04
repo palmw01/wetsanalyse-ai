@@ -1261,7 +1261,7 @@ uit, alleen acceptatie; dezelfde parameter `documenten` in `main.bicep` als de a
   `documenten_api_onbereikbaar`, …). `tool_execution.document_port` maakt hem per aanroep; tests geven een fake mee
   (`answer_stream(documenten=)`, `Bouw.documenten`).
 - **De tools** (`tools/document_tools.py`, `DOCUMENT_TOOL_NAMEN`): `lijst_documenten`, `lees_document(document, van_pagina,
-  tot_pagina)` en `zoek_in_document(vraag, document?)`. Alleen een document dat aan het gesprek hangt: een ander id gaat
+  tot_pagina)` en `zoek_in_document(vraag | bepaling, document?)`. Alleen een document dat aan het gesprek hangt: een ander id gaat
   nooit naar de api (`document_niet_in_gesprek`), en de api scopet daarnaast per gebruiker. Het resultaat volgt het contract
   (`status`, `volledig`, `aantal`, `resultaten`, `vervolg`, `toelichting`) met per pagina `vindplaats` (`doc:<id>:p<n>`),
   de kop `[document <id> · p. <n>]` (voor de opschoonstap van fase 4) en de tekst; `herkomst` en `toelichting` (het
@@ -1273,6 +1273,15 @@ uit, alleen acceptatie; dezelfde parameter `documenten` in `main.bicep` als de a
   `ZOEK_EERST` in de beurtcontext, de lijst en de toolteksten), ook als de vraag geen document noemt, en leest dan gericht:
   in de Lex-controle van 5a koos hij op titel en las hij drie van de tien keer het verkeerde. Een zoektreffer draagt
   `alle_termen` van de api; heeft geen treffer alle woorden, dan zegt de toelichting dat het een aanwijzing is (`DEELS`). Bij een document met koppen draagt een treffer `onder_kop`: de kop waaronder de passage staat (plan fase 5, 5g; `onder_kop`), geen citeerbare tekst en niet te verwarren met `kop`, de paginakop voor de opschoonstap; zonder kop is de rij byte-gelijk. Het event `tool_execution` draagt `actie: document_lezen`.
+- **Noemt** (plan kennis-retrieval X1b/X1c): een treffer van `zoek_in_document` draagt de bepalingen die de passage
+  letterlijk noemt (`noemt`, hoogstens `MAX_NOEMT_TREFFER`; bij `lees_document` per pagina `MAX_NOEMT_PAGINA`), met id en
+  label, door de api bij het verwerken herkend. Andersom zoekt `zoek_in_document` met `bepaling` (een id uit de graaf, in
+  plaats van `vraag`) de passages die haar noemen (`DocumentReadApi.noemt`, `GET /v1/documenten/noemt`), in de bijlagen of
+  de kennisbank. Noemen is geen uitwerken (`NOEMT_UITLEG`). Een vervallen of vernummerde bepaling (`vervallen`,
+  `niet_in_regeling`) zet `signalen: ["noemt_vervallen"]` op het resultaat, met `VERVALLEN` in de toelichting (noem het
+  als leemte) en een zin in het denkproces (`REDEN_ZIN`, `spoorbronnen.uitkomstregel`). Een id uit `noemt` mag een
+  volgende aanroep dragen, maar onderbouwt geen wettekst (`zonder_documenten`). Zonder verwijzing is het resultaat
+  byte-gelijk. `tests/documenten/test_noemt.py`; de ketenmeting `eval/bronketen_documenten.py`.
 - **Gedeeld in een werkgebied** (plan fase 5, 5e): de bijlagen van een beurt zijn de gekoppelde documenten én die
   gedeeld zijn in het werkgebied van het gesprek (`DocumentReadApi.bijlagen` vraagt `met_werkgebied=true`; het werkgebied
   leidt de api af uit het gesprek, niet uit een argument). Dezelfde drie tools, dezelfde weigering: een id buiten die

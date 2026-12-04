@@ -468,6 +468,35 @@ de ketens in X0b.
 `metingen/wetsverwijzingen-2026-12-04/`: koppelprecisie 1,00 (47/47), recall 0,96, en blind 74 van 74 goed. De drempel
 van 0,95 is gehaald, dus X1 vervalt niet; X1b en X1c zijn de volgende stappen.
 
+*Stand X1b en X1c (4 dec 2026):* gebouwd, branch `claude/quirky-heyrovsky-b95233`.
+
+- **De kleinste vorm.** *Noemt* is een veld op de bestaande toolresultaten: een treffer van `zoek_in_document` draagt
+  hoogstens drie genoemde bepalingen, een pagina of blok van `lees_document` hoogstens zes, elk met id en label (en de
+  status als die niet *in de graaf* is). De api zet ze erbij uit `document_verwijzingen` (per chunk, per pagina). Andersom
+  is een parameter `bepaling` op `zoek_in_document` (een id uit de graaf in plaats van `vraag`), met één nieuwe api-route
+  `GET /v1/documenten/noemt` in hetzelfde bereik als zoeken (de bijlagen van het gesprek, of de kennisbank; per gebruiker
+  gescopet, hoogstens 20, in `agent_toegang.TOEGESTAAN`). Een deel eronder telt mee (artikel → lid). Geen nieuwe tool,
+  geen veld op `get_context`: dat zou de graaftools aan de documentenvlag koppelen. De omgevingstool van X2 is daarmee
+  niet besloten. Wat het kost: de parameter in het schema van `zoek_in_document` (ongeveer 60 tokens, alleen met de
+  documentenvlag), en per treffer met een verwijzing ±25 tokens per genoemde bepaling. De toolbeschrijving zegt dat
+  noemen geen uitwerken is.
+- **X1c.** Een nieuwe status `niet_in_regeling`: de regeling staat in de graaf, het artikel niet (vernummerd of
+  geschrapt); `vervallen` bleef. Een genoemde bepaling met een van die twee draagt in het resultaat haar status, het
+  resultaat `signalen: ["noemt_vervallen"]` en de toelichting de opdracht het als leemte te noemen (KR4: melden, niet
+  weigeren); het denkproces zegt het via `REDEN_ZIN`. *Beheer › Kennisbank* noemt per stuk hoeveel verwijzingen niet meer
+  kloppen. **Herberekenen gebeurt in de bestaande bewaartaak, niet op verzoek**: elk document onthoudt tegen welke stand
+  van de graaf het getoetst is (een hash over de regelingen en hun toestand-URL), en `herken_open` toetst opnieuw wat
+  afwijkt. Zo klopt de telling zonder dat iemand op een knop drukt, kost het niets zolang de graaf niet verandert (de
+  graafwacht zet dezelfde toestanden terug), en vraagt een zoekvraag geen extra graafvraag.
+- **Brongetrouwheid.** Een id uit *noemt* mag Lex gebruiken om de bepaling te lezen (`id_herkomst`), maar het onderbouwt
+  geen wettekst: de controle laat documentresultaten buiten de trace voor BWB-id's (`zonder_documenten`), zoals al gold.
+- **Meting** ([`metingen/bronketen-2026-12-04-x1b-na/`](metingen/bronketen-2026-12-04-x1b-na/README.md)), zonder model,
+  met de fictieve stukken door de echte verwerking: *noemt* 2 → 4 van 4, volledig pad 18 → 20 van 20; de omgekeerde weg
+  (vanaf het artikel de passage, zonder zoekwoorden) bestond niet en bereikt nu alle vier, met het signaal bij art. 27a en
+  42b Iw. De vervalregel ("X1b verandert niets aan de ketens") geldt niet.
+- **Open**: of Lex `bepaling` kiest en het signaal als leemte noemt, meet de ketenmeting met Lex; X1d (de koppeling in de
+  graaf voor de kennisbank) is niet nodig gebleken voor de ketens; X1e volgt T3/T4 van plan contenttoets-bronnen.
+
 ### X2. De vraagplanner: eerst ankeren, dan uitbreiden
 
 **Waarom.** G3. Punt 5 uit de aanleiding.
@@ -716,7 +745,7 @@ verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
 #2091 (X1a), samen in bundel #2092. Wat nu volgt:
 
 - de nulmeting met Lex op de ketenset (X0b met model), die over X2 en X8 beslist;
-- X1b en X1c, nu de herkenning de drempel haalt; daarmee wordt de schakel *noemt* meetbaar;
+- ~~X1b en X1c~~: gebouwd en gemeten (zie X1, *Stand X1b en X1c*); *noemt* 4 van 4;
 - X4b (het ADR voor rang en geldigheid), met de lacunes uit de inventaris;
 - de keuze welke voorstellen van de toolreview doorgaan (X5c); X5d is gemeten en gaat niet door (zie X5);
 - X0c, de beoordelaar, met de menselijke labels.

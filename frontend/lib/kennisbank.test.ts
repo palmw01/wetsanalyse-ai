@@ -5,7 +5,9 @@ import { describe, expect, it } from "vitest";
 import { parseBronnen } from "./agentEvents";
 import { EIGEN_DOCUMENTEN, KENNISBANK, normaliseerBronnen } from "./bronnen";
 import { vandaagIso } from "./datum";
-import { FASE_LABEL, faseToon, isKennisbank, kennisMeta, nietMeerGeldig, parseDocument, type Kennisstuk } from "./documenten";
+import {
+  FASE_LABEL, faseToon, isKennisbank, kennisMeta, nietMeerGeldig, parseDocument, verwijzingenRegel, type Kennisstuk,
+} from "./documenten";
 
 const ID = "0b9e2c1a-3f4d-4e5f-8a9b-0c1d2e3f4a5b";
 const STUK = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
@@ -20,6 +22,15 @@ describe("een stuk uit de kennisbank", () => {
       kennisbank: { ...KENNIS, soort: "onzin", intrekreden: "nieuwe versie", extra: 1 } })!;
     expect(isKennisbank(d) && d.status === "ingetrokken").toBe(true);
     expect(d.kennisbank).toMatchObject({ versie: "2026-1", soort: null, intrekreden: "nieuwe versie" });
+    expect(d.kennisbank!.verwijzingen).toBeNull();
+    const met = parseDocument({ id: STUK, scope: "platform", status: "klaar",
+      kennisbank: { ...KENNIS, verwijzingen: { aantal: 4, kloppen_niet: 1 } } })!;
+    expect(met.kennisbank!.verwijzingen).toEqual({ aantal: 4, kloppen_niet: 1, getoetst: true });
+    expect(parseDocument({ id: STUK, scope: "platform", status: "klaar",
+      kennisbank: { ...KENNIS, verwijzingen: { aantal: "4" } } })!.kennisbank!.verwijzingen).toBeNull();
+    expect(verwijzingenRegel({ aantal: 1, kloppen_niet: 1, getoetst: true })).toEqual(
+      { tekst: "1 wetsverwijzing klopt niet meer (vervallen of vernummerd), van 1", klopt: false });
+    expect(verwijzingenRegel(undefined)).toBeNull();
     // Een eigen document draagt geen kennisbank, ook niet als de api het veld meestuurt.
     expect(parseDocument({ id: ID, scope: "gebruiker", status: "klaar", kennisbank: KENNIS })!.kennisbank).toBeUndefined();
     expect(parseDocument({ id: ID, scope: "onbekend", status: "klaar" })!.scope).toBe("gebruiker");

@@ -126,3 +126,8 @@ class DocumentPort(Protocol):
     def beeld(self, document_id: str, pagina: int) -> dict[str, Any]:
         """`{"status": "ok", "png": bytes}`: het beeld van één pagina (ADR-019 fase 6)."""
         ...
+
+    def noemt(self, bepaling: str, documenten: list[str], limiet: int, *, kennisbank: bool = False) -> dict[str, Any]:
+        """`{"status": "ok", "bepaling": ..., "treffers": [...], "volledig": bool, "aantal": int}`: de passages die een
+        bepaling (of een deel eronder) noemen, in de vorm van een zoektreffer (plan kennis-retrieval X1b)."""
+        ...

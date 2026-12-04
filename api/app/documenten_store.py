@@ -960,7 +960,8 @@ def _klaar(rij) -> None:
 
 async def paginas(document_id: str, eigenaar: str, van: int, tot: int | None) -> dict[str, Any]:
     """De canonieke tekst van pagina `van` t/m `tot` (1-geïndexeerd), met hash, masker en de afbeeldingen (`beelden`,
-    `alleen_beeld`; None = onbekend). Telt als gebruik."""
+    `alleen_beeld`; None = onbekend), en de bepalingen die de pagina noemt (`noemt`, X1b; alleen als er een is). Telt als
+    gebruik."""
     async with db.get_engine().begin() as conn:
         rij = await _leesbaar(conn, document_id, eigenaar)
         _klaar(rij)
@@ -969,11 +970,13 @@ async def paginas(document_id: str, eigenaar: str, van: int, tot: int | None) ->
         rijen = (await conn.execute(select(p.nummer, p.tekst, p.teksthash, p.masker, p.beelden, p.soort).where(
             p.document_id == document_id, p.nummer >= van, p.nummer <= tot).order_by(p.nummer))).all()
         await _gebruikt(conn, [document_id], (await _beleid_in(conn))["bewaardagen"])
+        noemt = await verwijzingen.noemt_per_pagina(conn, document_id, van, tot)
     return {"document": {"id": rij["id"], "titel": rij["titel"], "paginas": rij["paginas"],
                          "extractor_versie": rij["extractor_versie"], "eenheid": rij["eenheid"] or PAGINA},
             "paginas": [{"nummer": r.nummer, "tekst": r.tekst, "teksthash": r.teksthash, "masker": r.masker or [],
                          "beelden": r.beelden, "alleen_beeld": alleen_beeld(r.tekst, r.masker or [], r.beelden),
-                         **({"soort": r.soort} if r.soort else {})}
+                         **({"soort": r.soort} if r.soort else {}),
+                         **({"noemt": noemt[r.nummer]} if noemt.get(r.nummer) else {})}
                         for r in rijen]}
 
 
@@ -1028,7 +1031,53 @@ async def zoek(eigenaar: str, vraag: str, document_ids: list[str] | None = None,
         else:
             treffers = await _zoek_python(conn, bereik, vraag, limiet)
         await _gebruikt(conn, sorted({t["document_id"] for t in treffers}), (await _beleid_in(conn))["bewaardagen"])
+        treffers = await _met_noemt(conn, treffers)
     return {"vraag": vraag, "treffers": treffers}
+
+
+async def _met_noemt(conn, treffers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Elke treffer met de bepalingen die zijn chunk noemt (`noemt`, X1b; alleen als er een is). Een treffer is een chunk:
+    `start` is het begin ervan."""
+    per = await verwijzingen.noemt_per_chunk(conn, (t["document_id"] for t in treffers))
+    return [{**t, **({"noemt": n} if (n := per.get((t["document_id"], t["pagina"], t["start"]))) else {})}
+            for t in treffers]
+
+
+async def passages_die_noemen(gebruiker: str, bepaling: str, document_ids: list[str] | None = None,
+                              limiet: int = 10, *, kennisbank: bool = False) -> dict[str, Any]:
+    """De passages die deze bepaling noemen (X1b, *noemt* andersom): een chunk met een herkende verwijzing naar de
+    bepaling of een deel eronder, in hetzelfde bereik als `zoek` (de genoemde documenten, de eigen, of de kennisbank).
+    Een vervallen of vernummerd artikel telt mee (X1c). Elke treffer heeft de vorm van een zoektreffer, met `noemt`.
+    `volledig` is False als er meer passages zijn dan `limiet`."""
+    limiet = max(1, min(limiet, verwijzingen.MAX_PASSAGES))
+    v, d = db.document_verwijzingen.c, db.documenten.c
+    q = (select(v.document_id, v.pagina, v.chunk_start).join(db.documenten, d.id == v.document_id)
+         .where(verwijzingen.onder(bepaling), d.status == "klaar"))
+    if document_ids:
+        q = q.where(d.id.in_(document_ids), _leesbaar_voor(gebruiker))
+    elif kennisbank:
+        q = q.where(d.scope == PLATFORM)
+    else:
+        q = q.where(d.eigenaar == gebruiker)
+    async with db.get_engine().begin() as conn:
+        sleutels = verwijzingen.chunk_sleutels((await conn.execute(q)).mappings().all())
+        gekozen = sleutels[:limiet]
+        c, p = db.document_chunks.c, db.document_paginas.c
+        treffers = []
+        for document_id, pagina, start in gekozen:
+            r = (await conn.execute(
+                select(c.document_id, d.titel, d.eenheid, d.scope, d.versie, d.datum, d.geldig_tot, c.pagina, c.start,
+                       c.eind, c.kop, p.tekst.label("paginatekst"))
+                .join(db.documenten, d.id == c.document_id)
+                .join(db.document_paginas, (p.document_id == c.document_id) & (p.nummer == c.pagina))
+                .where(c.document_id == document_id, c.pagina == pagina, c.start == start))).mappings().first()
+            if r is not None:
+                treffers.append(_treffer({**r, "tekst": r["paginatekst"][r["start"]:r["eind"]]}, 0.0, alle_termen=True))
+        await _gebruikt(conn, sorted({t["document_id"] for t in treffers}), (await _beleid_in(conn))["bewaardagen"])
+        treffers = await _met_noemt(conn, treffers)
+    for t in treffers:
+        del t["score"], t["alle_termen"]
+    return {"bepaling": bepaling, "treffers": treffers, "volledig": len(sleutels) <= limiet, "aantal": len(sleutels)}
 
 
 @dataclass(frozen=True)
