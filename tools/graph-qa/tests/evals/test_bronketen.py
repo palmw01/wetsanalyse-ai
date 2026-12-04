@@ -248,3 +248,71 @@ def test_herscoren_van_een_bewaarde_opname_geeft_dezelfde_uitslagen(map_, ketens
     bewaard = json.loads((map_ / "uitslagen.json").read_text(encoding="utf-8"))
     assert opname["set"] == ketenset["versie"]
     assert bronketen.scoor(ketenset, opname) == bewaard
+
+
+# --- de foutvormen, het rapport en main ------------------------------------------------------------------------------
+
+def test_foutcode_kent_elke_vorm_van_een_fout():
+    assert bronketen.foutcode("Fout bij tool 'x' [connector_uit]: uit") == "connector_uit"
+    assert bronketen.foutcode("Fout bij tool 'x': kapot") == "tool_fout"
+    assert bronketen.foutcode("Onbekende tool: x") == "tool_fout"
+    assert bronketen.foutcode(json.dumps({"status": "unavailable"})) == "unavailable"
+    assert bronketen.foutcode("gewone tekst") == "" and bronketen.foutcode(_contract([])) == ""
+
+
+def test_een_schakel_zonder_aanroep_is_gemist_met_reden():
+    uit = bronketen.scoor_schakel({"naar": "x", "aanroepen": []}, {})
+    assert (uit["uitkomst"], uit["reden"]) == ("gemist", "geen tool legt deze verbinding")
+
+
+def test_een_leemte_met_alleen_fouten_is_fout():
+    s = _set(_schakel(None, leemte=True))
+    m = _meet(s, {_k("grondslagen", {"bwb_id": "BWBR0000001"}): "Fout bij tool 'grondslagen' [niet_gevonden]: x"})
+    assert m["uit"]["casussen"][0]["schakels"][0]["uitkomst"] == "fout"
+
+
+def test_tekst_zonder_contract_is_geen_leeg_resultaat_en_heeft_geen_vervolg():
+    s = _set(_schakel(None, leemte=True))
+    m = _meet(s, {_k("grondslagen", {"bwb_id": "BWBR0000001"}): "geen json"})
+    assert m["uit"]["casussen"][0]["schakels"][0]["uitkomst"] == "leemte_gemist"
+
+
+def _rapportset() -> dict:
+    s = _set(_schakel("urn:bwb:BWBR0000002"), _schakel(None, leemte=True, tool="zoek_standpunten",
+                                                       args={"bwb_id": "BWBR0000001"}))
+    s["casussen"][0]["schakels"][0]["label"] = "Het besluit"
+    return s
+
+
+def test_het_rapport_noemt_de_maten_en_elke_schakel():
+    s = _rapportset()
+    m = _meet(s, {_k("grondslagen", {"bwb_id": "BWBR0000001"}): _contract([{"doel": "urn:bwb:BWBR0000002"}])})
+    tekst = bronketen.rapport(m["uit"], s)
+    assert "2 van 2 goed" in tekst and "volledig pad: 1 van 1" in tekst
+    assert "| berust_op |" in tekst and "| delegatie |" in tekst
+    assert "1. berust_op → Het besluit: **bereikt**, pagina 1" in tekst and "**leemte_juist**" in tekst
+
+
+def test_main_herscoort_een_opname_en_schrijft_een_meetmap(tmp_path, monkeypatch, capsys):
+    s = _rapportset()
+    m = _meet(s, {})
+    opname = tmp_path / "opname.json"
+    opname.write_text(json.dumps(m["opname"]), encoding="utf-8")
+    monkeypatch.setattr(bronketen, "laad_set", lambda: s)
+    monkeypatch.setattr(bronketen, "METINGEN", tmp_path)
+    bronketen.main(["--herscoor", str(opname), "--naar", "proef", "--datum", "2026-01-01"])
+    map_ = tmp_path / "bronketen-2026-01-01-proef"
+    assert {p.name for p in map_.iterdir()} == {"opname.json", "uitslagen.json", "rapport.md"}
+    assert json.loads((map_ / "uitslagen.json").read_text())["totaal"]["schakels"] == 2
+    assert "Ketenset zonder model" in capsys.readouterr().out
+
+
+def test_main_meet_live_met_de_aanroeper_en_sluit_hem(monkeypatch, capsys):
+    s = _rapportset()
+    gesloten = []
+    monkeypatch.setattr(bronketen, "laad_set", lambda: s)
+    monkeypatch.setattr(bronketen, "_live_aanroeper",
+                        lambda: ((lambda tool, args: _contract([])), lambda: gesloten.append(True)))
+    monkeypatch.setattr("eval.run_eval._laad_env", lambda: None)
+    bronketen.main([])
+    assert gesloten == [True] and "0 van 2 gemeten" not in capsys.readouterr().out
