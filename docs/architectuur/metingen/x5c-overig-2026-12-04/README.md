@@ -20,7 +20,7 @@ Gestapeld, omdat elke schemawijziging `tests/data/modelverzoeken/` opnieuw vastl
 | #2122 | V7, V9 | #2115 |
 | #2124 | V6 | #2122 |
 | #2128 | V8 | #2124 |
-| #DOCPR | deze meting, de review en het plan | #2128 |
+| #2129 | deze meting, de review en het plan | #2128 |
 
 ## V3: beknopt of uitgebreid – gaat niet door
 
