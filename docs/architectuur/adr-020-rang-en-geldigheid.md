@@ -1,6 +1,6 @@
 # ADR-020 — Rang en geldigheid in het bronmodel
 
-Status: **concept, wacht op akkoord** (de open keuzes R1–R8 staan onderaan). Datum: 2026-12-04. Nog niets gebouwd.
+Status: **aangenomen (eigenaar, 4 dec 2026: de richting en het voorstel bij alle keuzes R1–R8); nog niets gebouwd**. Datum: 2026-12-04.
 
 Hoort bij: [plan kennis en retrieval](plan-kennis-retrieval.md) §3.1 (regels 3 en 4), §3.4 en §6 (X4b), met de
 grondstof uit [de inventaris tijd en rang](inventaris-tijd-rang.md) (X4a). Hangt samen met
@@ -239,11 +239,14 @@ een test per rang. Daarbij, voor F4 en F5: op de ketenset van X0b het aantal wei
 rondes die ze kosten. **Vervalt als** de toets in F4 op de ketenset nooit afgaat én de prompt de regel al houdt; dan
 volstaan F1–F3 (de velden, zichtbaar in de werkplek).
 
-## Open keuzes voor de eigenaar
+## Keuzes
 
-Bij elke keuze het voorstel en het alternatief met zijn gevolg.
+Bij elke keuze het voorstel en het alternatief met zijn gevolg. Alle acht zijn besloten door de eigenaar op 4 december
+2026, telkens het voorstel.
 
 ### R1. Welke rang krijgt een bekendmaking?
+
+**Besloten (4 dec 2026): het voorstel.**
 
 - **Voorstel: rang 3 (uitleg), met de beweringsoort `uitleg` ("hoe en wanneer de tekst is vastgesteld"), zoals
   `rol_in_antwoord` het nu al zegt.** Gevolg: een Staatsblad onderbouwt nooit wat de wet nu zegt; daarvoor is de
@@ -254,6 +257,8 @@ Bij elke keuze het voorstel en het alternatief met zijn gevolg.
 
 ### R2. Mag een beleidsregel uit de BWB in een wettekstblok staan?
 
+**Besloten (4 dec 2026): het voorstel.**
+
 - **Voorstel: ja, met `rang: 2` op de bepaling en de rangnaam in de werkplek; een bewering in de `onderbouwing` die
   alleen op rang 2 rust, mag `toepassing` dragen maar niet `recht`.** Gevolg: het gedrag van nu blijft (de Leidraad
   staat in het wettekstblok), maar zichtbaar als beleid.
@@ -262,12 +267,16 @@ Bij elke keuze het voorstel en het alternatief met zijn gevolg.
 
 ### R3. Hoe krijgt een kennisbankstuk zijn begin van gelding?
 
+**Besloten (4 dec 2026): het voorstel.**
+
 - **Voorstel: een nieuw veld `geldig_vanaf`, door de beoordelaar ingevuld bij opname; leeg = `onbekend`; `datum` is geen
   terugval.** Gevolg: eerlijk over wat niet bekend is; bestaande stukken zijn `onbekend` tot iemand ze aanvult.
 - **Alternatief: `datum` als begin wanneer `geldig_vanaf` leeg is.** Gevolg: meteen bruikbaar, maar de datum van een stuk
   is niet altijd het begin van zijn gelding; dat is schijnzekerheid.
 
 ### R4. Wat is de geldigheid van een kennisgroepstandpunt?
+
+**Besloten (4 dec 2026): het voorstel.**
 
 - **Voorstel: `geldt`, van `vastgesteld` tot de datum van intrekking of verval uit de gebeurtenissen.** Gevolg: een
   standpunt kan op een peildatum worden getoetst, net als een kennisbankstuk.
@@ -276,12 +285,16 @@ Bij elke keuze het voorstel en het alternatief met zijn gevolg.
 
 ### R5. Wat is de geldigheid van een uitspraak?
 
+**Besloten (4 dec 2026): het voorstel.**
+
 - **Voorstel: `niet_van_toepassing`, met de uitspraakdatum als `stand`; de tekststand van het artikel blijft ernaast
   staan.** Gevolg: een uitspraak "verloopt" niet; dat een latere uitspraak haar achterhaalt, is een oordeel van de jurist.
 - **Alternatief: `geldt` vanaf de uitspraakdatum, zonder einde.** Gevolg: een peildatum vóór de uitspraak sluit haar uit,
   wat klopt; maar het suggereert een gelding die een uitspraak niet heeft.
 
 ### R6. Weigeren of verplaatsen bij een rangfout?
+
+**Besloten (4 dec 2026): het voorstel.**
 
 - **Voorstel: weigeren (`Onvulbaar`, `rang_draagt_niet`), het model rondt opnieuw af.** Gevolg: zoals bij
   `document_als_wettekst`; kost een ronde, maar de code verzint geen plek voor een bron.
@@ -290,6 +303,8 @@ Bij elke keuze het voorstel en het alternatief met zijn gevolg.
 
 ### R7. Hoe toont de werkplek de rang?
 
+**Besloten (4 dec 2026): het voorstel.**
+
 - **Voorstel: de rangnaam als label bij het blok ("Norm", "Gepubliceerd beleid", "Uitleg", "Intern beleid", "Context"),
   zonder getal; de groepen in de bronnenlijst blijven per brontype.** Gevolg: begrijpelijk voor de jurist; de volgorde
   van de bronnenlijst blijft `BRONTYPE_VOLGORDE`.
@@ -297,6 +312,8 @@ Bij elke keuze het voorstel en het alternatief met zijn gevolg.
   "Parlementaire stukken" vallen samen met andere uitleg.
 
 ### R8. Wat doet de tabel met `eu`?
+
+**Besloten (4 dec 2026): het voorstel.**
 
 - **Voorstel: `eu` staat in de tabel met rang 1 (een verordening is norm), geldigheid `onbekend`, en een test die zegt
   dat er geen connector voor is.** Gevolg: komt er een connector, dan is de rang al besloten; tot die tijd levert niets
