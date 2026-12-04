@@ -196,7 +196,9 @@ compileren, SSE-events leveren, en per beurt de beurtvelden resetten.
   niet in het profiel, dus het voorvoegsel blijft byte-gelijk. Geen model; een storing kost alleen dat deel. Achter de
   proefvlag `ANKERSTAP` (alleen acceptatie, guard in `poort.yml`) en de meetvlag `ChatRequest.ankerstap`
   (`straat`/`aan`/`uit`, voor één beurt); uit of zonder anker is het verzoek byte-gelijk. Logregel `anker` (aantal en
-  soorten, geen inhoud). `tests/centrale_agent/test_ankerstap.py`.
+  soorten, geen inhoud). Een anker met een BWB-id draagt de argumenten van de tools (`Anker.argumenten`: `bwb_id`,
+  `artikel`, `lid`), want de tools vragen geen IRI: met alleen de IRI zocht Lex het BWB-id nog op met `list_regelingen`
+  (eindmeting spoor X: BK-07, BK-10, BK-19). `tests/centrale_agent/test_ankerstap.py`.
 - **Eén subagent (ADR-016 §A3, `agent/subagent.py`).** De overdracht `subagent` (een profiel uit `profielen.KIESBAAR` en
   de opdracht in vaste velden, `SubagentOpdracht`, strict) start een kindgesprek en wacht erop, in dezelfde beurt:
   - een delegatie van soort `subagent` bij de api (`/v1/delegaties`, ook in een los gesprek; 409 = er loopt al werk van
@@ -520,7 +522,10 @@ compileren, SSE-events leveren, en per beurt de beurtvelden resetten.
   `stuk: {id, label, link, bron_hash, gewijzigd?}`, rijen `{nr, tekst, kop?}`). De pagina komt uit `tools/stuk_tekst.tekstpagina`, voor elke
   leestool dezelfde: de kop alleen waar hij verandert (`zonder_herhaling` op de pagina; `extern` vult hem aan met `aangevuld`),
   `inhoud` alleen als het stuk zonder niet op één pagina past, en `leesbaar: false` in `stuk` bij een stuk zonder tekst (derde
-  meting 10 nov 2026: ECLI:NL:HR:2022:50 paste net niet, en het vervolg kostte een ronde). Na een weigering vraagt
+  meting 10 nov 2026: ECLI:NL:HR:2022:50 paste net niet, en het vervolg kostte een ronde). Past een pagina met het hele
+  `stuk` niet naast een lange alinea, dan krijgt die pagina het slanke stuk (`slank_stuk`: zonder lijsten, met `ingekort`),
+  ook bij het berekenen van de vervolgpagina's (`_pagina_op`); eindmeting spoor X, BK-19: een standpunt met 3,9k tekens aan
+  metadata en een alinea van 5k gaf `ondeelbare_eenheid_te_groot`. Na een weigering vraagt
   `sjabloon_node` het sjabloon opnieuw aan te roepen (`OPNIEUW`); `extern.blokken` noemt dan alle fouten van alle aanwijzingen in één
   weigering, met ontbrekende alinea's als reeksen (`_reeksen`; per fout een weigering kostte per fout een ronde, B16: vijf),
   en een reeks heeft geen grens per aanwijzing meer: de code splitst, en boven `MAX_ALINEAS` (48) per antwoord kapt de code af met een `Leemte` die zegt welke alinea's niet
@@ -1139,7 +1144,10 @@ dan de graaf.
   een natuurlijke terugval (hoofdstukken Romeins), opeenvolgende artikelen zonder titel als één rij
   met hun echte `nummers` (geen "32–35" dat een artikel 34 suggereert), zo diep als binnen de
   begroting past en nooit een half niveau. Een ingeklapt deel draagt zijn tellingen en `openen`
-  (`vanaf` = zijn IRI; een nummer als "1" is dubbelzinnig: afdeling 1 komt in elk hoofdstuk terug). Past het bovenste niveau zelf niet (de Leidraad: ~800 divisies met
+  (`vanaf` = zijn IRI; een nummer als "1" is dubbelzinnig: afdeling 1 komt in elk hoofdstuk terug). `vanaf` mag ook een
+  structuurdeel op nummer zijn ("VIIIA", "hoofdstuk VIIIA", `queries.structuurdelen_op_nummer`): met een soortwoord
+  alleen zo, zonder pas als er geen bepaling met dat nummer is (een artikel 9 zonder delen opent geen afdeling 9);
+  dubbelzinnig is `deel_dubbelzinnig` met de kandidaten (eindmeting spoor X, BK-19: "VIIIA" was `ongeldige_invoer`). Past het bovenste niveau zelf niet (de Leidraad: ~800 divisies met
   titel), dan pagineert hij dat met `offset`.
 
 - **Een overzichtsvraag is een vraag naar de opbouw** (`zoek_opbouw`, `queries.zoek_opbouw`). "Welke
