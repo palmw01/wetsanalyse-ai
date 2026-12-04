@@ -64,8 +64,11 @@ het gaat naar de browser en naar het chatbericht, niet naar Log Analytics.
 **`beurt_meting`** is één regel per beurt (`agent/beurtmeting.py`), ook bij fout, stop of afbreken: `route`,
 `uitkomst`, `duur_ms`, `eerste_tekst_ms` (eerste `reason` of `token`), `toolaanroepen`, `modelrondes`, `invoer`,
 `uitvoer`, `cache_lees`, `cache_schrijf`, `model` en `sjabloon` (wat er met de antwoordsjablonen gebeurde: het
-herhaalverzoek, aangenomen tekst, weigeringen per redencode en gevulde sjablonen; `beurtmeting.tel_sjabloon`). Geen
-inhoud. Hij voedt de panelen *Wachttijd per beurtsoort* en
+herhaalverzoek, aangenomen tekst, weigeringen per redencode en gevulde sjablonen; `beurtmeting.tel_sjabloon`) en
+`keten` (plan kennis en retrieval, `agent/ketenmeting.py`: `schakels` en `leemtes`, de aanroepen die een verbinding
+volgden met en zonder resultaat, per verbinding in `per_verbinding`; `leemteblokken` van het antwoord; en `rang`, het
+aantal bronnen per rang van ADR-020 in de antwoordblokken, `"1"` norm tot `"5"` context). Geen inhoud. `keten` voedt het
+paneel *Ketens per beurtsoort: schakels, leemtes en rang*. Hij voedt de panelen *Wachttijd per beurtsoort* en
 *Tokens en cachetreffer per beurtsoort*, gesplitst op `subagent` (ADR-016; dat veld en `ouder_run_id` komen van
 graph-qa). Het veld `agentvorm` is sinds §A7 altijd `centraal`, dus de panelen splitsen er niet meer op. Het paneel *Delegatie* telt per dag
 de kinderen per uitkomst (`subagent_afloop`), het verbruik van een beurt met haar kinderen (`beurt_meting` met

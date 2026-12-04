@@ -31,6 +31,7 @@ from collections.abc import AsyncIterator, Mapping
 from typing import Any
 
 from .contextopbouw import contextopbouw
+from .ketenmeting import Ketenteller
 from .models import Verbruiksmeter
 
 logger = logging.getLogger("graph_qa.beurt")
@@ -100,6 +101,7 @@ async def gemeten(
     begin = time.perf_counter()
     eerste_tekst: float | None = None
     toolaanroepen = 0
+    keten = Ketenteller()
     fout = False
     klaar = False
     gelogd = False
@@ -128,6 +130,9 @@ async def gemeten(
             "model": next((a["model"] for a in reversed(getattr(meter, "aanroepen", None) or [])
                            if a.get("model")), "") or model,
             "sjabloon": dict(meter.sjabloon) if meter is not None else {},
+            # De ketens van de beurt (plan kennis en retrieval): schakels, leemtes en de rang van de bronnen
+            # (`agent/ketenmeting.py`). Alleen tellingen.
+            "keten": keten.als_dict(),
             **({"agentvorm": agentvorm} if agentvorm else {}),
             **({"subagent": True} if subagent else {}),
             **({"ouder_run_id": o} if (o := getattr(run, "ouder_run_id", "") or "") else {}),
@@ -150,6 +155,7 @@ async def gemeten(
     try:
         async for event in stroom:
             soort = event.get("type")
+            keten.zie(event)
             if soort in _TEKST:
                 if eerste_tekst is None and event.get("content"):
                     eerste_tekst = time.perf_counter() - begin

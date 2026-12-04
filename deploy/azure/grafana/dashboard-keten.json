@@ -684,6 +684,43 @@
         ]
       },
       "description": "Wat de centrale agent delegeert (ADR-016), per dag. **kinderen** per uitkomst uit de logregel `subagent_afloop` (één per afloop: een hervatte subagent telt opnieuw); `vraag` wacht op de jurist, `afgesloten` sloot de code af zonder rapport, `niet_gestart` kwam niet aan bod (het plafond van het plan). **bomen** zijn de beurten met kinderen, uit `beurt_meting` met `ouder_run_id`: het verbruik van de ouder plus dat van zijn kinderen (invoer, uitvoer en cache, in tokens), en `kind_aandeel_pct` het deel dat de kinderen kostten. **tool_buiten_profiel** en **tool_na_subagent** zijn geweigerde toolaanroepen. De bomen pas als `beurt_meting` `ouder_run_id` draagt."
+    },
+    {
+      "id": 15,
+      "type": "table",
+      "title": "Ketens per beurtsoort: schakels, leemtes en rang",
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 47
+      },
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "__DSUID__"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "resources": [
+              "__WORKSPACE__"
+            ],
+            "dashboardTime": true,
+            "timeColumn": "TimeGenerated",
+            "query": "ContainerAppConsoleLogs_CL\n| where ContainerAppName_s == '__APPNAME__-graph-qa'\n| extend j = parse_json(Log_s)\n| where tostring(j.bericht) == 'beurt_meting' and isnotnull(j.keten)\n| extend route = tostring(j.route), k = j.keten\n| extend schakels = tolong(k.schakels), leemtes = tolong(k.leemtes), leemteblokken = tolong(k.leemteblokken), norm = tolong(k.rang['1']), beleid = tolong(k.rang['2']), uitleg = tolong(k.rang['3']), intern = tolong(k.rang['4']), context = tolong(k.rang['5'])\n| summarize beurten = count(), met_schakel = countif(schakels > 0), schakels = sum(schakels), leemtes = sum(leemtes), leemteblokken = sum(leemteblokken), norm = sum(norm), beleid = sum(beleid), uitleg = sum(uitleg), intern_beleid = sum(intern), context = sum(context) by route\n| extend leeg_pct = round(100.0 * leemtes / iff(schakels + leemtes == 0, 1, schakels + leemtes), 1)\n| order by beurten desc"
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "description": "Uit het veld `keten` van `beurt_meting` (`agent/ketenmeting.py`, plan kennis en retrieval). **schakels**: aanroepen die een verbinding volgden (verwijst naar, berust op, past toe, gaat over, gewijzigd door) en iets vonden; **leemtes**: dezelfde aanroepen zonder resultaat, met **leeg_pct** als aandeel; **leemteblokken**: wat het antwoord zelf als leemte noemt. **norm** … **context**: het aantal bronnen per rang van ADR-020 in de antwoordblokken (1 norm, 2 gepubliceerd beleid, 3 uitleg, 4 intern beleid en standpunten, 5 context), elke bron één keer per beurt; een tekstantwoord zonder blokken telt daar niet mee. Geen inhoud."
     }
   ]
 }
