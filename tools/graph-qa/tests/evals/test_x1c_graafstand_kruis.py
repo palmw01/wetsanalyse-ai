@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import ast
 import hashlib
+import importlib
 import sys
 from functools import cache
 
@@ -46,14 +47,28 @@ def _api_query() -> str:
     return ns["_regelingen_query"]()
 
 
+def _importer_modules(*namen: str) -> list:
+    """De modules van de importer (`app.<naam>`), los van een ander pakket `app` dat de suite al laadde (de api heet
+    ook zo): `app*` gaat even uit `sys.modules`, en daarna komt de oude stand terug."""
+    oud = {k: v for k, v in sys.modules.items() if k == "app" or k.startswith("app.")}
+    for k in oud:
+        del sys.modules[k]
+    sys.path.insert(0, str(IMPORTER))
+    try:
+        return [importlib.import_module(f"app.{n}") for n in namen]
+    finally:
+        sys.path.remove(str(IMPORTER))
+        for k in [k for k in sys.modules if k == "app" or k.startswith("app.")]:
+            del sys.modules[k]
+        sys.modules.update(oud)
+
+
 @cache
 def _graaf(*toestanden: str) -> Dataset:
-    sys.path.insert(0, str(IMPORTER))
-    from app.graphdb_writer import GraphDbWriter
-    from app.rdf_vocab import Vocab
     from bronmodel.bwb.parser import ToestandParser
 
-    writer = GraphDbWriter(url="http://niet-gebruikt", repository="inning", vocab=Vocab())
+    schrijver, vocab = _importer_modules("graphdb_writer", "rdf_vocab")
+    writer = schrijver.GraphDbWriter(url="http://niet-gebruikt", repository="inning", vocab=vocab.Vocab())
     ds = Dataset(default_union=True)
     for naam in toestanden:
         wet = ToestandParser().parse(FIXTURES / naam)
