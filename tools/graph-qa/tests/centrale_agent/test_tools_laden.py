@@ -102,7 +102,14 @@ def test_een_beurt_in_de_vorm_verwijzing_houdt_het_voorvoegsel_en_voert_de_gelad
     resultaten = [b for m in derde["messages"] if isinstance(m["content"], list)
                   for b in m["content"] if b.get("type") == "tool_result"]
     geladen, gelezen = resultaten[0], resultaten[1]
-    assert {r.get("tool_name") for r in geladen["content"] if r["type"] == "tool_reference"} == uitgesteld
+    # Het resultaat draagt alleen verwijzingen; de aanwijzingen staan als tekst ernaast in hetzelfde bericht (een
+    # tekstblok ín het resultaat gaf op acceptatie een 400 van de provider).
+    assert all(r["type"] == "tool_reference" for r in geladen["content"])
+    assert {r["tool_name"] for r in geladen["content"]} == uitgesteld
+    [bericht] = [m for m in derde["messages"] if isinstance(m["content"], list) and geladen in m["content"]]
+    assert bericht["content"][0] is geladen
+    assert [b["type"] for b in bericht["content"][1:]] == ["text"]
+    assert bericht["content"][1]["text"].startswith("MEER TOOLS:")
     assert not gelezen.get("is_error") and "tool_buiten_profiel" not in str(gelezen["content"])
     assert graph.queries, "de geladen tool is uitgevoerd"
 
