@@ -675,6 +675,12 @@ Meestal al aanwezig; hier alleen wat dit plan raakt:
 
 - **Regressie zonder model in de poort.** De ketenset zonder model (X0b) en de herkenning (X1a) als kruistest, zodat
   een wijziging aan de importer of het bronmodel die een schakel breekt, rood wordt.
+  *Gebouwd (4 dec 2026):* `tools/graph-qa/tests/evals/test_bronketen_kruis.py`. De importer zet zijn eigen
+  XML-fixtures om in RDF (zonder HTTP), rdflib voert de echte queries uit, en `eval.bronketen` legt acht schakels van
+  vijf ketens (berust op, verwijst naar in en uit, werkt uit, gewijzigd door); daarnaast koppelt X1a 34 verwijzingen uit
+  de fixtures aan dezelfde bronnode als de importer. Zonder netwerk, in `kruistests.sh` (hij leest buiten graph-qa) en in
+  de snelle poort, ook bij een wijziging aan alleen de importer. Een mutatie van de verwijzingspredicaten in de importer
+  of van de vindplaats in X1a maakt hem rood.
 - **Zicht in productie.** Per beurt het aantal schakels, leemtes en de rang van de bronnen als logveld, en een paneel in
   Grafana (`docs/observability.md`).
 - **Actualiteit.** Na elke import van de graaf de verwijzingen in de kennisbank opnieuw tegen de graaf (X1c); de

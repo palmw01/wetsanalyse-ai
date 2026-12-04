@@ -21,6 +21,7 @@ cd "$(git rev-parse --show-toplevel)" || exit 1
 GRAPH_QA_TESTS=(
   tests/evals/test_procestoestand.py
   tests/evals/test_bronketen.py
+  tests/evals/test_bronketen_kruis.py
   tests/mcp_server/test_mcp_server.py
   tests/context/test_modelverzoeken.py
   tests/context/test_strict_grenzen.py
@@ -63,7 +64,9 @@ if grep -v '\.md$' <<<"$paden" | grep -q .; then
   draai "contract" . uv run --no-project --with pytest pytest -q -p no:cacheprovider tests/poort --rootdir tests/poort
 fi
 
-if raakt "tools/graph-qa/" || raakt "packages/bronmodel/" || raakt ".claude/skills/" || raakt ".claude/lex-agents/"; then
+# De importer telt mee: de kruistest van de ketenset (`test_bronketen_kruis.py`) leest de graaf die hij schrijft.
+if raakt "tools/graph-qa/" || raakt "packages/bronmodel/" || raakt "tools/bwb-import/" || raakt ".claude/skills/" \
+   || raakt ".claude/lex-agents/"; then
   niet=()
   for t in "${GRAPH_QA_NIET[@]}"; do niet+=(--deselect "$t"); done
   draai "graph-qa" tools/graph-qa uv run --frozen --extra dev --extra mcp pytest -q -p no:cacheprovider \
