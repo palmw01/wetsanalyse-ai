@@ -555,6 +555,16 @@ een zijpad naar de grondslag van het BBBB). Samen 1,63M met cache. Conclusie: é
 regeling bij naam noemt en Lex anders eerst zoekt; de dure beurten zitten in de rondes ná het anker (X2b). Voorstel: de
 stap blijft, de proefvlag gaat op acceptatie aan.
 
+*Kandidaten bij een omschreven bepaling (4 dec 2026, na de eindmeting §2–3).* Omschrijft de vraag een bepaling in een
+genoemde regeling ("het artikel over herziening in de Awir", "het boeteartikel in de AWR"), dan zoekt de ankerstap binnen
+die regeling op opschrift en tekst (`queries.bepalingen_in_regeling`, de som per artikel, zonder model) en zet de eerste
+vijf als KANDIDATEN onder het anker. Een afkorting telt daar als regeling als ze op de vaste plek na de omschrijving staat.
+Zonder model gemeten op de ketenset
+([`metingen/anker-kandidaten-2026-12-04/`](metingen/anker-kandidaten-2026-12-04/README.md)): van de vijf vragen met zo'n
+omschrijving krijgen er drie het verwachte anker als kandidaat (BK-02 en BK-05 op 1, BK-19 op 4). BK-07 mist (een
+samenstelling), en voor BK-20 staan art. 21, 21a en 20 (*Herziening tegemoetkoming*) erin maar art. 16 (*Voorschot*) niet.
+De meting met Lex volgt gebundeld.
+
 *Stand X2b (4 dec 2026):* gebouwd in `tools/graph-qa/agent/tools/omgeving.py`, PR #2131. Eén tool `omgeving`
 (`bwb_id`, `artikel` of `nummer`, `lid`, `soorten`, `peildatum`, `per_soort`; met één soort `limit`/`offset`) met
 elf soorten verbinding: `plaats`, `verwijst_naar`, `verwezen_door`, `beleidsregels`, `grondslag`, `wijzigingen`,
@@ -685,7 +695,8 @@ bepalingen noemen, en een meting met Lex laat zien dat hij `omgeving` overslaat 
 - *Stand X4c (4 dec 2026):* gebouwd (`agent/peildatum.py`, ADR-020 *Stand*): de peildatum uit de vraag, anders die van
   het werkgebied, gaat door de code op elke tool die tijd kent; een graaftool labelt tekst die op de peildatum niet gold
   (`op_peildatum: nee`, met de weg naar `get_wettekst`), en het antwoord zegt het in een leemte uit code. Een peildatum
-  buiten de graaftoestand gaat zoals voorheen naar wetgeving live.
+  buiten de graaftoestand gaat zoals voorheen naar wetgeving live. Na de eindmeting (§4: in BK-17 las Lex de tekst van toen niet) draagt het label de
+  concrete aanroep (`peildatum.lees_toen`: `get_wettekst` met bwb_id, artikel en peildatum), als wetgeving live aanstaat.
 - *Meting F4/F5/X4c (4 dec 2026, `2160dab9`):* BK-17, BK-08 en E01 op acceptatie, 509k tokens: `rang_draagt_niet` 0 keer,
   geen extra rondes; X4c gaf in BK-17 het label en de leemte uit code. De vervalregel van ADR-020 is op deze set vervuld.
   **Besloten 4 dec 2026: F4 en F5 blijven, vervalregel bewust niet toegepast** (F4 als vangnet voor de harde regel van
@@ -977,7 +988,7 @@ verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
 - ~~de keuze welke voorstellen van de toolreview doorgaan (X5c)~~: V2, V4 en V6–V10 gebouwd en met Lex gemeten, V1 en V3
   niet (zie X5);
 - ~~X0c, de beoordelaar~~: vervalt (4 dec 2026, geen menselijke labels); X6 meet zonder modelbeoordelaar (zie X6).
-- X2a, de ankerstap: gebouwd en op acceptatie gemeten op E03, E09, BK-09 en BK-19 (zie X2, *Stand X2a*): één ronde minder als het model anders de regeling zoekt (E03, BK-09), anders geen effect (E09, BK-19); de uitloop na het anker is voor X2b.
+- X2a, de ankerstap: gebouwd en op acceptatie gemeten op E03, E09, BK-09 en BK-19 (zie X2, *Stand X2a*): één ronde minder als het model anders de regeling zoekt (E03, BK-09), anders geen effect (E09, BK-19); de uitloop na het anker is voor X2b. Na de eindmeting: kandidaten bij een omschreven bepaling in een genoemde regeling (zonder model 3 van 5 met het verwachte anker); de meting met Lex volgt gebundeld.
 - X2b, de omgevingstool: gebouwd met X10 (MCP) en V5 (de verwijzingstools uit het brede profiel), drie gestapelde PR's
   (zie X2, *Stand X2b*); zonder model staat de beleidsregel 8 van 8 keer bovenaan. Met KR10 herzien in de kern, en in
   de eindmeting gebruikt in vijf van de tien beurten.

@@ -8,7 +8,8 @@ from __future__ import annotations
 import pytest
 
 from bronmodel import regelingnamen
-from bronmodel.wetsverwijzingen import (AFBREEKTEKEN, ARTIKEL, REGELING, Namen, Regeling, Wetsverwijzing, herken,
+from bronmodel.wetsverwijzingen import (AFBREEKTEKEN, ARTIKEL, IN_GRAAF, NIET_IN_REGELING, REGELING, Knopen, Namen,
+                                        Regeling, Wetsverwijzing, herken, knoopstanden_query, toestand,
                                         met_context, regeling_uit)
 
 IW, AWR, AWB, LEIDRAAD, VPB, BW6, BW2 = ("BWBR0004770", "BWBR0002320", "BWBR0005537", "BWBR0024096", "BWBR0002672",
@@ -153,3 +154,60 @@ def test_regelingnamen_zijn_de_vormen_van_graph_qa():
         ("Wet op de loonbelasting 1964", "Wet op de loonbelasting 1964", ""),
         ("7:610 BW", "Burgerlijk Wetboek Boek 7", "610")]
     assert regelingnamen.titel("Wet tegenbewijsregeling box 3.") == "Wet tegenbewijsregeling box 3"
+
+
+@pytest.mark.parametrize("tekst, verwacht", [
+    # Eindmeting spoor X, BK-05: Lex schreef "Leidraad Invordering 2008 (divisie 25)", en X1a miste "<naam>, artikel 25".
+    ("De Leidraad Invordering 2008 (divisie 25) werkt dat uit.",
+     ("Leidraad Invordering 2008 (divisie 25)", ARTIKEL, LEIDRAAD, "25", "")),
+    ("zie Leidraad Invordering 2008, artikel 25.", ("Leidraad Invordering 2008, artikel 25", ARTIKEL, LEIDRAAD, "25", "")),
+    ("de Invorderingswet 1990, artikel 25, derde lid.",
+     ("Invorderingswet 1990, artikel 25, derde lid", ARTIKEL, IW, "25", "3")),
+    ("Leidraad Invordering 2008, onderdeel 25.1.3 noemt", ("Leidraad Invordering 2008, onderdeel 25.1.3", ARTIKEL,
+                                                           LEIDRAAD, "25.1.3", "")),
+    ("onderdeel 25.1.3 van de Leidraad Invordering 2008", ("onderdeel 25.1.3 van de Leidraad Invordering 2008", ARTIKEL,
+                                                           LEIDRAAD, "25.1.3", "")),
+    ("divisie 25 van de Leidraad Invordering 2008", ("divisie 25 van de Leidraad Invordering 2008", ARTIKEL, LEIDRAAD,
+                                                     "25", "")),
+])
+def test_een_vindplaats_in_een_beleidsregel(tekst, verwacht):
+    assert kort(tekst) == [verwacht]
+
+
+@pytest.mark.parametrize("tekst, verwacht", [
+    # Een nummer achter de naam dat bij een andere regeling hoort, hoort niet bij de naam ervoor.
+    ("de Invorderingswet 1990, artikel 3 van de Awb", [("Invorderingswet 1990", REGELING, IW, "", ""),
+                                                       ("artikel 3 van de Awb", ARTIKEL, AWB, "3", "")]),
+    ("de Invorderingswet 1990, artikel 6:7 Awb", [("Invorderingswet 1990", REGELING, IW, "", ""),
+                                                  ("artikel 6:7 Awb", ARTIKEL, AWB, "6:7", "")]),
+    # "onderdeel a" en "onderdeel 2" zijn delen van een artikel, geen vindplaats.
+    ("artikel 25, onderdeel a, van de Invorderingswet 1990", [("artikel 25, onderdeel a, van de Invorderingswet 1990",
+                                                               ARTIKEL, IW, "25", "")]),
+    ("onderdeel 2 van de Invorderingswet 1990", [("Invorderingswet 1990", REGELING, IW, "", "")]),
+])
+def test_wat_geen_vindplaats_achter_de_naam_is(tekst, verwacht):
+    assert kort(tekst) == verwacht
+
+
+DIVISIE = f"urn:bwb:{LEIDRAAD}:id:{LEIDRAAD}%2FCirculaire.divisie25%2FCirculaire.divisie25.1%2FCirculaire.divisie25.1.3"
+
+
+def test_een_divisie_met_een_decimaal_nummer_zoekt_de_graaf_op_haar_nummer():
+    [query] = knoopstanden_query([f"urn:bwb:{LEIDRAAD}:artikel:25", f"urn:bwb:{LEIDRAAD}:artikel:25.1.3"])
+    assert f'(<urn:bwb:{LEIDRAAD}:artikel:25.1.3> "urn:bwb:{LEIDRAAD}:" "25.1.3")' in query
+    assert "?e bwb:nummer ?nr" in query and "FILTER NOT EXISTS { ?n a ?t2 }" in query
+    assert "UNION" not in knoopstanden_query([f"urn:bwb:{IW}:artikel:25"])[0]
+
+
+def test_een_divisie_is_in_de_graaf_met_haar_echte_knoop():
+    knopen = Knopen.uit([{"n": f"urn:bwb:{LEIDRAAD}:artikel:25.1.3", "status": "goed", "echt": DIVISIE},
+                         {"n": f"urn:bwb:{LEIDRAAD}:artikel:25", "status": "goed", "echt": f"urn:bwb:{LEIDRAAD}:artikel:25"},
+                         {"status": "zonder n"}])
+    assert knopen.echt == {f"urn:bwb:{LEIDRAAD}:artikel:25.1.3": DIVISIE}
+    [v] = herken("Leidraad Invordering 2008, onderdeel 25.1.3", NAMEN)
+    assert toestand(v, {LEIDRAAD}, knopen) == (IN_GRAAF, DIVISIE, "goed")
+    # Kent de graaf het nummer niet, dan is het zoals altijd niet in de regeling.
+    [w] = herken("Leidraad Invordering 2008, onderdeel 99.9", NAMEN)
+    assert toestand(w, {LEIDRAAD}, knopen)[0] == NIET_IN_REGELING
+    # Een gewone dict (zonder `echt`) blijft werken.
+    assert toestand(v, {LEIDRAAD}, {f"urn:bwb:{LEIDRAAD}:artikel:25.1.3": "goed"})[1] == f"urn:bwb:{LEIDRAAD}:artikel:25.1.3"

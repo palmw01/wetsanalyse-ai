@@ -299,6 +299,14 @@ Elke fase is een eigen PR; de eerste drie veranderen het gedrag van Lex niet.
   weggefilterd, en zonder afwijking is het resultaat byte-gelijk. Het antwoord zegt het uit code: `finalize_node` zet
   onder een sjabloon met zulke wettekst een `leemte` (`met_leemte`). De kennisbank krijgt dezelfde peildatum via de
   documentpoort (F6). Tests: `tools/graph-qa/tests/centrale_agent/test_peildatum_x4c.py`.
+- **De volgende stap in het label (eindmeting spoor X §4, 4 dec 2026):** in BK-17 zei het label dat er op de peildatum een
+  andere tekst gold, maar las Lex die niet (*geldt_op* gemist). Het label draagt nu de concrete aanroepen
+  (`peildatum.lees_toen`): per regeling de artikelen die het resultaat noemt als `get_wettekst` met bwb_id, artikel en
+  peildatum (zonder artikel `zoek_artikelen` op de peildatum), hoogstens drie, en de toelichting noemt de eerste letterlijk.
+  Alleen als de wetgeving buiten de kennisgraaf in de beurt aanstaat; anders zegt het label dat alleen de huidige tekst er
+  is. **Waarom niet in code ophalen:** dat is een aanroep bij overheid.nl in elke graaftool, ook als de vraag die tekst niet
+  nodig heeft, en een heel artikel erbij past niet in de begroting van het graafresultaat. Een klaargezette aanroep kost niets
+  tot hij gebruikt wordt, zoals `vervolg` en `openen`. Meting: gebundeld, door de sessie die de eindmeting deed.
 
 Daarna X4c (de peildatum per tool, §6) en X2b (de omgevingstool).
 

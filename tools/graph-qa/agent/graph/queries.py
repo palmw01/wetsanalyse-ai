@@ -425,6 +425,33 @@ def bepalingen_met_onderwerp(onderwerp: str, limit: int = 200) -> str:
 }} GROUP BY ?bepaling ?bwbId ORDER BY DESC(?beste) ?bepaling LIMIT {lim + 1}"""
 
 
+def bepalingen_in_regeling(onderwerp: str, bwb_id: str, *, alle: bool = True, limit: int = 5) -> str:
+    """De bepalingen van één regeling die het best bij een omschrijving passen ("het artikel over herziening in de
+    Awir"; de ankerstap, `anker.kandidaten`). Zoekt in het opschrift (zwaarder) en de tekst, met de stamlogica van
+    `opbouw_lucene`; met `alle` moeten alle woorden voorkomen, anders één. Een treffer in een lid of onderdeel telt voor
+    zijn artikel (bij een beleidsregel voor de hoofddivisie), en de **som** van de scores per bepaling rangschikt: een
+    artikel dat het onderwerp in meer leden draagt, gaat vóór een artikel met één toevallige vermelding (Iw: art. 25
+    met 20 treffers vóór art. 19 met één, die met het maximum op 1 stond)."""
+    lim = max(1, min(int(limit), 20))
+    woorden = onderwerpwoorden(onderwerp)
+    if not woorden:
+        raise ValueError(f"Geen zoekbaar onderwerp in {onderwerp!r}.")
+    termen = (" AND " if alle else " OR ").join(_lucene_term(w) for w in woorden)
+    lucene = f"titel:({termen})^3 OR tekst:({termen})"
+    return PREFIXES + f"""SELECT ?bepaling (SUM(?score) AS ?gewicht) (COUNT(?hit) AS ?treffers) (SAMPLE(?nr) AS ?nummer)
+       (SAMPLE(?tt) AS ?titel) WHERE {{
+  {{ SELECT ?hit ?score WHERE {{
+    [] a inst:bwb_tekst ; luc:query {_lit(lucene)} ; luc:entities ?hit .
+    ?hit luc:score ?score .
+    FILTER(STRSTARTS(STR(?hit), "{NS}{_bwb(bwb_id)}{SEP}")) }} }}
+  ?bepaling (bwb:heeftLid|bwb:heeftOnderdeel|bwb:heeftDivisie)* ?hit .
+  ?ouder ({STRUCTUUR}) ?bepaling .
+  {{ ?bepaling a bwb:Artikel }} UNION {{ ?bepaling a bwb:Divisie . FILTER NOT EXISTS {{ ?ouder a bwb:Divisie }} }}
+  OPTIONAL {{ ?bepaling bwb:nummer ?nr }}
+  OPTIONAL {{ ?bepaling bwb:titel ?tt }}
+}} GROUP BY ?bepaling ORDER BY DESC(?gewicht) ?bepaling LIMIT {lim}"""
+
+
 def definities_van(onderwerp: str, limit: int = 20) -> str:
     """Waar de wet het onderwerp zelf als begrip definieert (`bwb:definieertBegrip`), via de index –
     met dezelfde stamlogica als de opbouw. `zoek_definitie` zoekt met CONTAINS op de term en mist zo
@@ -713,18 +740,19 @@ def get_bepaling(bwb_id: str, nummer: str) -> str:
     volgens zijn instructie "eindigen met een geslaagde get_bepaling-call die de tekst teruggaf" –
     en dat kan dan niet, voor precies de bepalingen waar een jurist mee werkt.
 
-    **Een container noemt zijn subdivisies.** Alleen de eigen tekst teruggeven zou bij zo'n bepaling
-    een lege regel opleveren met een `200` eromheen — stil onvolledig, het gevaarlijkste geval. De
-    `?sub`-tak levert daarom nummer + label + het begin van de tekst per subdivisie, zodat het model
-    ziet dát er inhoud is en waar hij die kan ophalen. Bewust alleen het BEGIN (200 tekens): dit
-    resultaat gaat door `truncate`; de volledige tekst haalt de annotatieketen via `bronmodel`.
+    **Een container noemt zijn subdivisies, met hun tekst.** Alleen de eigen tekst teruggeven zou bij zo'n
+    bepaling een lege regel opleveren met een `200` eromheen — stil onvolledig, het gevaarlijkste geval.
+    De `?sub`-tak levert daarom per subdivisie nummer, label en tekst; `?subdieper` zegt of ze zelf nog
+    subdivisies of onderdelen heeft. De tool pagineert op hele subdivisies en zet alleen een te lange
+    tekst als begin neer (`tools._h_get_bepaling`). Eerst kwam hier alleen het begin (200 tekens): dan
+    las Lex een hele divisie van de Leidraad en was geen passage te citeren (eindmeting spoor X, BK-05).
 
     De subquery kiest één node, met voorrang voor die mét eigen tekst — een nummer kan binnen een
     regeling meer dan één node raken, en dan wil je de inhoudelijke.
     """
     lit = _lit(_nummer_vrij(nummer))
     scope = f"{NS}{_bwb(bwb_id)}"
-    return PREFIXES + f"""SELECT ?node ?nummer ?tekst ?label ?jci ?status ?soort ?sub ?subnummer ?sublabel ?subbegin WHERE {{
+    return PREFIXES + f"""SELECT ?node ?nummer ?tekst ?label ?jci ?status ?soort ?sub ?subnummer ?sublabel ?subtekst ?subdieper WHERE {{
   {{ SELECT DISTINCT ?node ?tekst WHERE {{
       ?node bwb:nummer {lit} .
       FILTER(STRSTARTS(STR(?node), "{scope}"))
@@ -741,7 +769,8 @@ def get_bepaling(bwb_id: str, nummer: str) -> str:
     FILTER(STRSTARTS(STR(?sub), "{scope}"))
     OPTIONAL {{ ?sub bwb:nummer ?subnummer }}
     OPTIONAL {{ ?sub rdfs:label ?sublabel }}
-    OPTIONAL {{ ?sub bwb:tekst ?subtekst . BIND(SUBSTR(STR(?subtekst), 1, 200) AS ?subbegin) }}
+    OPTIONAL {{ ?sub bwb:tekst ?subtekst }}
+    BIND(EXISTS {{ ?sub (bwb:heeftDivisie|bwb:heeftArtikel|bwb:heeftOnderdeel) ?dieper }} AS ?subdieper)
   }}
 }} ORDER BY ?sub"""
 
@@ -1117,6 +1146,30 @@ def structuurdeel(bwb_id: str, vanaf: str) -> str:
              OPTIONAL {{ ?o bwb:nummer ?oudernummer }}
              OPTIONAL {{ ?o a ?ot . FILTER(?ot IN ({typen})) BIND(STRAFTER(STR(?ot), "{ONTOLOGIE}") AS ?oudersoort) }} }}
 }} LIMIT 1"""
+
+
+#: De soortwoorden waarmee een jurist of het model een structuurdeel noemt ("hoofdstuk VIIIA", "afdeling 2.3"), naar het
+#: type in de graaf.
+STRUCTUURWOORDEN = {"hoofdstuk": "Hoofdstuk", "titel": "Titeldeel", "titeldeel": "Titeldeel", "afdeling": "Afdeling",
+                    "paragraaf": "Paragraaf", "§": "Paragraaf", "divisie": "Divisie"}
+_STRUCTUURNUMMER_RE = re.compile(r"^[0-9A-Za-z][0-9A-Za-z.]{0,19}$")
+
+
+def structuurdelen_op_nummer(bwb_id: str, nummer: str, soort: str | None = None) -> str:
+    """De structuurdelen van één regeling (hoofdstuk, titeldeel, afdeling, paragraaf, divisie) met dit `bwb:nummer`,
+    eventueel van één soort. Een hoofdstuk als "VIIIA" (AWR) is geen bepalingsnummer en geen artikel: `inhoudsopgave`
+    zocht het als bepaling en weigerde het als tikfout (eindmeting spoor X, BK-19). Een nummer kan in meer delen
+    terugkomen (afdeling 1 in elk hoofdstuk); de aanroeper kiest pas als er precies één is."""
+    if not _STRUCTUURNUMMER_RE.match(nummer):
+        raise ValueError(f"Ongeldig nummer van een structuurdeel: {nummer!r}")
+    typen = [f"bwb:{soort}"] if soort else ["bwb:Hoofdstuk", "bwb:Titeldeel", "bwb:Afdeling", "bwb:Paragraaf", "bwb:Divisie"]
+    return PREFIXES + f"""SELECT DISTINCT ?node ?soort ?titel WHERE {{
+  ?node bwb:nummer {_lit(nummer)} ; a ?t .
+  FILTER(?t IN ({", ".join(typen)}))
+  FILTER(STRSTARTS(STR(?node), "{NS}{_bwb(bwb_id)}:"))
+  BIND(STRAFTER(STR(?t), "{ONTOLOGIE}") AS ?soort)
+  OPTIONAL {{ ?node bwb:titel ?titel }}
+}} ORDER BY ?node LIMIT 6"""
 
 
 def inhoudsopgave(bwb_id: str, vanaf: str | None = None, diepte: int = 4) -> str:

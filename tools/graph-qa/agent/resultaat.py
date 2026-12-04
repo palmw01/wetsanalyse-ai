@@ -90,6 +90,7 @@ REDEN_ZIN: dict[str, str] = {
     "overzicht_niet_opgebouwd": "het overzicht kon niet worden opgebouwd",
     "lijst_niet_opgebouwd": "de lijst kon niet worden opgehaald",
     "deel_niet_gevonden": "dat deel staat niet in de regeling",
+    "deel_dubbelzinnig": "dat nummer past op meer dan één deel van de regeling",
     "geen_opbouw": "de regeling heeft geen opbouw in de kennisgraaf",
     "onvolledig_antwoord": "gaf een onvolledig antwoord",
     "in_graaf": "staat in de kennisgraaf; daar gelezen",
@@ -377,7 +378,7 @@ def is_foutresultaat(tekst: str) -> dict[str, Any] | None:
     return data if isinstance(data, dict) and data.get("status") == "error" and "reden" in data else None
 
 
-#: Het veld waarin een rij alleen het begin van een tekst draagt (`get_bepaling`: de subdivisies met hun begin): een
+#: Het veld waarin een rij alleen het begin van een tekst draagt (`get_bepaling`: een te lange subdivisie): een
 #: voorproef. Zo'n rij is gevonden, niet gelezen (acceptatie 19 nov 2026, derdenbeslag: `get_bepaling 14.4` gaf het begin
 #: van 19 subdivisies, en die stonden alle 19 als gelezen bron in de lijst en droegen de toelichting).
 VOORPROEF = "begin"

@@ -285,6 +285,34 @@ def _h_get_lid(g: GraphPort, a: dict[str, Any]) -> str:
                        toelichting="Citeer de jci van het ONDERDEEL, niet die van het hele lid.")
 
 
+#: Tot zoveel tekens staat de tekst van een subdivisie heel in de rij; daarboven alleen het begin, met `openen`. De
+#: langste divisie van de Leidraad Invordering 2008 heeft 2.847 tekens (4 dec 2026), dus daar staat alles heel; de grens
+#: houdt een ondeelbare rij binnen `resultaat.BUDGET` bij een beleidsregel met langere divisies.
+MAX_SUBTEKST = 3500
+#: Het begin van een subdivisie die te lang is om heel te tonen.
+SUBBEGIN = 200
+SUBDIVISIES_TOELICHTING = (
+    "Subdivisies met hun tekst (rijen met 'sub'): citeer uit een subdivisie met haar eigen iri. Een rij met 'begin' "
+    "draagt alleen het begin, en een rij met 'openen' heeft nog subdivisies of onderdelen: lees die met "
+    "get_bepaling(nummer=<nummer>).")
+
+
+def _subdivisie(r: dict[str, str], bwb_id: str) -> dict[str, Any]:
+    """Eén subdivisie van een bepaling, met haar tekst. Alleen het begin (200 tekens) liet Lex een hele divisie lezen
+    zonder één citeerbare passage: in BK-05 van de eindmeting van spoor X las Lex de Leidraad 25, 25.1, 25.4, 25.5 en
+    25.6 en vielen alle negen passages weg. Een tekst boven `MAX_SUBTEKST` blijft een voorproef (`resultaat.VOORPROEF`);
+    een subdivisie met eigen subdivisies of onderdelen krijgt `openen`, want haar tekst hier is alleen de aanhef."""
+    tekst, nummer = r.get("subtekst") or "", r.get("subnummer") or ""
+    rij: dict[str, Any] = {"sub": r["sub"], "nummer": nummer, "label": r.get("sublabel")}
+    if len(tekst) > MAX_SUBTEKST:
+        rij["begin"] = tekst[:SUBBEGIN]
+    elif tekst:
+        rij["tekst"] = tekst
+    if nummer and (len(tekst) > MAX_SUBTEKST or r.get("subdieper") == "true"):
+        rij["openen"] = {"tool": "get_bepaling", "args": {"bwb_id": bwb_id, "nummer": nummer}}
+    return compact(rij)
+
+
 def _h_get_bepaling(g: GraphPort, a: dict[str, Any]) -> str:
     rijen = parse_select(g.sparql(queries.get_bepaling(a["bwb_id"], a["nummer"])))
     if not rijen and (weg := _niet_in_graaf(g, a["bwb_id"], {"artikel": a["nummer"]})):
@@ -293,8 +321,7 @@ def _h_get_bepaling(g: GraphPort, a: dict[str, Any]) -> str:
         return _bepaling_niet_gevonden(a["bwb_id"], str(a["nummer"]))
     kop = rijen[0]
     bepaling: dict[str, Any] = {"iri": kop.get("node", ""), **{k: kop.get(k, "") for k in ("nummer", "soort", "label", "tekst", "jci")}, **_werking(kop)}
-    subs = {r["sub"]: compact({"sub": r["sub"], "nummer": r.get("subnummer"), "label": r.get("sublabel"),
-                               "begin": r.get("subbegin")}) for r in rijen if r.get("sub")}
+    subs = {r["sub"]: _subdivisie(r, a["bwb_id"]) for r in rijen if r.get("sub")}
     # De onderdelen van de bepaling zelf (de opsomming na de aanhef) horen bij haar tekst: hele rijen, in documentvolgorde,
     # vóór de subdivisies. Zonder dit las Lex bij Leidraad 25.3a.1 alleen de aanhef (meting C5).
     orijen = parse_select(g.sparql(queries.bepaling_onderdelen(bepaling["iri"]))) if bepaling["iri"] else []
@@ -302,16 +329,14 @@ def _h_get_bepaling(g: GraphPort, a: dict[str, Any]) -> str:
                                    "jci": _zonder_datum(r.get("ojci", ""))}) for r in orijen if r.get("o")}
     eenheden = [onderdelen[iri] for iri in _in_documentvolgorde(onderdelen, orijen)]
     eenheden += sorted(subs.values(), key=lambda r: (natuurlijke_sleutel(r.get("nummer", "")), r["sub"]))
-    toelichting = ("Subdivisies met het begin van hun tekst; de volledige tekst via get_bepaling(nummer=<subnummer>)."
-                   if subs else "")
+    toelichting = (SUBDIVISIES_TOELICHTING if subs else "")
     if onderdelen:
         toelichting = ("De onderdelen (rijen met 'onderdeel') horen bij de tekst van de bepaling: lees ze mee. "
                        + toelichting).strip()
     return per_eenheid(eenheden, tool="get_bepaling", args={k: v for k, v in a.items() if k != "offset"},
                        offset=_offset(a), extra={"bepaling": compact({**bepaling, "subdivisies": len(subs),
                                                                        **({"onderdelen": len(onderdelen)} if onderdelen else {})})},
-                       toelichting=toelichting or "Subdivisies met het begin van hun tekst; de volledige tekst via "
-                                                  "get_bepaling(nummer=<subnummer>).")
+                       toelichting=toelichting or SUBDIVISIES_TOELICHTING)
 
 
 def _bepaling_niet_gevonden(bwb_id: str, nummer: str) -> str:
@@ -375,6 +400,13 @@ _INHOUD_DIEPTE = 4
 _LEES_BEPALING = {"Artikel": ("get_artikel", "artikel"), "Divisie": ("get_bepaling", "nummer")}
 
 
+def _deel_niet_gevonden(bwb_id: str, vanaf: str) -> str:
+    return fout("deel_niet_gevonden", (
+        f"{vanaf!r} is geen deel van {bwb_id}. Zoek het deel met zoek_opbouw of search_wetgeving, of begin bij de "
+        "hele regeling (inhoudsopgave zonder vanaf)."), bwb_id=bwb_id, vanaf=vanaf,
+        alternatief={"tool": "inhoudsopgave", "args": {"bwb_id": bwb_id}})
+
+
 def _inhoud_zonder_delen(g: GraphPort, bwb_id: str, vanaf: str) -> str:
     """`inhoudsopgave(vanaf=…)` op een deel zonder onderliggende hoofdstukken, artikelen of divisies.
 
@@ -389,10 +421,7 @@ def _inhoud_zonder_delen(g: GraphPort, bwb_id: str, vanaf: str) -> str:
         # Een IRI die geen deel van deze regeling is (`queries._structuur_iri`).
         return fout("deel_niet_gevonden", str(exc), bwb_id=bwb_id, vanaf=vanaf)
     if rij is None:
-        return fout("deel_niet_gevonden", (
-            f"{vanaf!r} is geen deel van {bwb_id}. Zoek het deel met zoek_opbouw of search_wetgeving, of begin bij de "
-            "hele regeling (inhoudsopgave zonder vanaf)."), bwb_id=bwb_id, vanaf=vanaf,
-            alternatief={"tool": "inhoudsopgave", "args": {"bwb_id": bwb_id}})
+        return _deel_niet_gevonden(bwb_id, vanaf)
     soort, nummer = rij.get("soort", ""), rij.get("nummer", "")
     deel = compact({"niveau": 1, "soort": soort, "nummer": nummer, "titel": rij.get("titel"), "iri": rij.get("node"),
                     "onderdelen": 0})
@@ -410,11 +439,53 @@ def _inhoud_zonder_delen(g: GraphPort, bwb_id: str, vanaf: str) -> str:
                "zonder_delen": naam})
 
 
+_STRUCTUURWOORD_RE = re.compile(r"^\s*(" + "|".join(map(re.escape, queries.STRUCTUURWOORDEN)) + r")\s*", re.IGNORECASE)
+
+
+def _structuurdeel(g: GraphPort, bwb_id: str, vanaf: str) -> tuple[str | None, str | None]:
+    """`vanaf` als structuurdeel op nummer ("VIIIA", "hoofdstuk VIIIA", "afdeling 2"): (IRI, None) bij precies één deel,
+    (None, fout) als het nummer dubbelzinnig is, (None, None) als er geen deel met dat nummer is."""
+    m = _STRUCTUURWOORD_RE.match(vanaf)
+    soort = queries.STRUCTUURWOORDEN[m.group(1).lower()] if m else None
+    nummer = vanaf[m.end():].strip() if m else vanaf.strip()
+    try:
+        rijen = parse_select(g.sparql(queries.structuurdelen_op_nummer(bwb_id, nummer, soort)))
+    except ValueError:
+        return None, None
+    if len(rijen) == 1:
+        return rijen[0]["node"], None
+    if not rijen:
+        return None, None
+    kandidaten = [compact({"soort": r.get("soort"), "titel": r.get("titel"), "iri": r["node"],
+                           "openen": {"tool": "inhoudsopgave", "args": {"bwb_id": bwb_id, "vanaf": r["node"]}}})
+                  for r in rijen]
+    return None, fout("deel_dubbelzinnig", (
+        f"{vanaf!r} past op meer dan één deel van {bwb_id}. Kies er een uit 'kandidaten' en geef de IRI als vanaf, "
+        "of begin bij de hele regeling (inhoudsopgave zonder vanaf)."), bwb_id=bwb_id, vanaf=vanaf,
+        kandidaten=kandidaten, alternatief=kandidaten[0]["openen"])
+
+
 def _h_inhoudsopgave(g: GraphPort, a: dict[str, Any]) -> str:
     bwb_id, vanaf = a["bwb_id"], a.get("vanaf") or None
+    if vanaf and not vanaf.startswith(queries.NS) and _STRUCTUURWOORD_RE.match(vanaf):
+        # Een deel met zijn soort ("hoofdstuk VIIIA"): alleen als structuurdeel, nooit als artikel.
+        iri, dubbel = _structuurdeel(g, bwb_id, vanaf)
+        if dubbel:
+            return dubbel
+        if iri is None:
+            return _deel_niet_gevonden(bwb_id, vanaf)
+        vanaf = iri
     try:
         query = queries.inhoudsopgave(bwb_id, vanaf, _INHOUD_DIEPTE)
     except ValueError as exc:
+        if vanaf and not vanaf.startswith(queries.NS) and queries._BWB_RE.match(str(bwb_id).strip()):
+            # Geen bepalingsnummer ("VIIIA"): misschien het nummer van een hoofdstuk of afdeling.
+            iri, dubbel = _structuurdeel(g, bwb_id, vanaf)
+            if dubbel:
+                return dubbel
+            if iri is None:
+                return _deel_niet_gevonden(bwb_id, vanaf)
+            return _h_inhoudsopgave(g, {**a, "vanaf": iri})
         if not (vanaf and vanaf.startswith(queries.NS) and queries._BWB_RE.match(str(bwb_id).strip())):
             raise
         # Een IRI die geen deel van deze regeling is (`queries._structuur_iri`).
@@ -423,7 +494,16 @@ def _h_inhoudsopgave(g: GraphPort, a: dict[str, Any]) -> str:
     if not rijen and not vanaf and (weg := _niet_in_graaf(g, bwb_id, {})):
         return weg
     if not rijen and vanaf:
-        return _inhoud_zonder_delen(g, bwb_id, vanaf)
+        uit = _inhoud_zonder_delen(g, bwb_id, vanaf)
+        if not vanaf.startswith(queries.NS) and (json.loads(uit).get("reden") == "deel_niet_gevonden"):
+            # Geen bepaling met dit nummer ("4" in de Awb is hoofdstuk 4, geen artikel): dan als structuurdeel. Pas
+            # nu, zodat een artikel zonder onderliggende delen ("9") niet ineens een afdeling 9 opent.
+            iri, dubbel = _structuurdeel(g, bwb_id, vanaf)
+            if dubbel:
+                return dubbel
+            if iri is not None:
+                return _h_inhoudsopgave(g, {**a, "vanaf": iri})
+        return uit
     if not rijen:
         return fout("geen_opbouw", f"{bwb_id} staat in de kennisgraaf, maar zonder hoofdstukken, artikelen of divisies. "
                     "Lees de regeling met get_regeling_info of zoek erin met search_wetgeving.", bwb_id=bwb_id)
@@ -849,7 +929,7 @@ TOOLS: list[dict[str, Any]] = [
             "'25', '22a') én voor beleidsregels/circulaires met decimale nummers zoals '9.1' (bv. de "
             "Leidraad Invordering 2008), waar get_artikel/get_lid niet passen.\n"
             "GEEFT TERUG: de bepaling (nummer, soort, label, tekst, jci) en, bij een container, haar "
-            "subdivisies met het begin van hun tekst."
+            "subdivisies met hun tekst (een te lange alleen met het begin)."
         ),
         "input_schema": _obj(
             {"bwb_id": _BWB, "nummer": {"type": "string", "description": "Bepaling-nummer, bijv. '9.1' of '22a'."},
@@ -942,7 +1022,7 @@ TOOLS: list[dict[str, Any]] = [
             {
                 "bwb_id": _BWB,
                 "vanaf": {"type": "string", "description": "Begin bij dit deel: de waarde uit 'openen' van een "
-                          "ingeklapt deel, of een nummer ('6', '25.1'). Leeg = hele regeling."},
+                          "ingeklapt deel, of een nummer ('6', '25.1', 'hoofdstuk VIIIA'). Leeg = hele regeling."},
                 "offset": _OFFSET,
             },
             ["bwb_id"],

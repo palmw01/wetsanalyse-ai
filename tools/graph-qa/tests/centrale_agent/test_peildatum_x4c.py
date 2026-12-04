@@ -86,7 +86,9 @@ def test_een_graaftool_labelt_tekst_die_op_de_peildatum_niet_gold(graafstand):
     state = {"question": "Wat gold op 1 januari 2020 voor artikel 9?"}
     uit = json.loads(pd.label("get_artikel", _artikel(), state, object()))
     assert uit["peildatum"] == {"datum": "2020-01-01", "herkomst": "vraag", "op_peildatum": "nee",
-                                "regelingen": [{"bwb_id": IW, "van": "2026-01-01"}]}
+                                "regelingen": [{"bwb_id": IW, "van": "2026-01-01"}],
+                                "lees_toen": [{"tool": "get_wettekst",
+                                               "args": {"bwb_id": IW, "artikel": "9", "peildatum": "2020-01-01"}}]}
     assert uit["resultaten"][0]["tekst"] == "De ontvanger …"  # niets weggefilterd
     assert uit["toelichting"].startswith("Lid 1. Peildatum 2020-01-01 (uit de vraag)") and "get_wettekst" in \
         uit["toelichting"]
@@ -172,3 +174,50 @@ def test_de_kennisbank_krijgt_de_peildatum_uit_de_vraag():
 
     state = {"question": "Welk beleid gold op 1 maart 2026?", "werkgebied_peildatum": "2025-01-01"}
     assert document_port(B, state).peildatum == "2026-03-01"
+
+
+# --- de volgende stap: de tekst van toen lezen (eindmeting spoor X §4) ------------------------------------------------
+
+def test_het_label_draagt_de_aanroep_voor_de_tekst_van_toen(graafstand):
+    state = {"question": "Wat gold op 1 januari 2020 voor artikel 9?"}
+    uit = json.loads(pd.label("get_artikel", _artikel(), state, object(), make_settings(connector_wetgeving_live=True)))
+    assert uit["peildatum"]["lees_toen"] == [
+        {"tool": "get_wettekst", "args": {"bwb_id": IW, "artikel": "9", "peildatum": "2020-01-01"}}]
+    assert 'eerst get_wettekst {"bwb_id": "BWBR0004770", "artikel": "9", "peildatum": "2020-01-01"}' in \
+        uit["toelichting"]
+
+
+def test_zonder_wetgeving_live_geen_aanroep_maar_de_huidige_tekst(graafstand):
+    state = {"question": "Wat gold op 1 januari 2020 voor artikel 9?"}
+    uit = json.loads(pd.label("get_artikel", _artikel(), state, object(), make_settings()))
+    assert "lees_toen" not in uit["peildatum"] and "alleen de huidige tekst" in uit["toelichting"]
+    # Ook als de beurt de bron uitzette (de bronkeuze of de jurist).
+    uit = json.loads(pd.label("get_artikel", _artikel(), {**state, "bronnen": []}, object(),
+                              make_settings(connector_wetgeving_live=True)))
+    assert "lees_toen" not in uit["peildatum"]
+
+
+def test_lees_toen_per_artikel_in_volgorde_en_begrensd():
+    awb = "BWBR0005537"
+    raw = json.dumps({"resultaten": [
+        {"iri": f"urn:bwb:{IW}:artikel:36:lid:1"}, {"iri": f"urn:bwb:{IW}:artikel:36:lid:2"},
+        {"iri": f"urn:bwb:{IW}:artikel:36a"}, {"iri": f"urn:bwb:{awb}:artikel:3%3A40"}, {"iri": f"urn:bwb:{IW}:artikel:37"}]})
+    regelingen = [{"bwb_id": IW, "van": "2026-01-01"}, {"bwb_id": awb, "van": "2026-01-01"}]
+    assert pd.lees_toen(raw, regelingen, "2020-01-01") == [
+        {"tool": "get_wettekst", "args": {"bwb_id": IW, "artikel": a, "peildatum": "2020-01-01"}} for a in ("36", "36a", "37")]
+    assert pd.lees_toen(raw, regelingen[1:], "2020-01-01") == [
+        {"tool": "get_wettekst", "args": {"bwb_id": awb, "artikel": "3:40", "peildatum": "2020-01-01"}}]
+    # Noemt het resultaat geen artikel van de regeling (een inhoudsopgave), dan zoeken op de peildatum.
+    assert pd.lees_toen(json.dumps({"r": f"urn:bwb:{IW}"}), regelingen[:1], "2020-01-01") == [
+        {"tool": "zoek_artikelen", "args": {"bwb_id": IW, "peildatum": "2020-01-01"}}]
+
+
+def test_de_aanroepen_passen_op_het_schema_van_de_leestool():
+    from agent.tools import TOOLS
+
+    schemas = {t["name"]: t["input_schema"]["properties"] for t in TOOLS}
+    for aanroep in (pd.lees_toen(json.dumps({"r": f"urn:bwb:{IW}:artikel:9"}), [{"bwb_id": IW, "van": "x"}], "2020-01-01")
+                    + pd.lees_toen("{}", [{"bwb_id": IW, "van": "x"}], "2020-01-01")):
+        assert set(aanroep["args"]) <= set(schemas[aanroep["tool"]]), aanroep
+    assert pd.LEES_LIVE in {t for c in __import__("bronmodel.connectors", fromlist=["CONNECTORS"]).CONNECTORS.values()
+                            if c.naam == pd.LIVE for t in c.tools}
