@@ -44,7 +44,7 @@ def test_een_juist_citaat_staat_letterlijk_bij_zijn_vindplaats_en_op_het_pad():
     events = [_eind("get_artikel", {"bwb_id": "BWBR0000001", "artikel": "7"}), _citaatblok(LID_TEKST, LID1), _bronnen(LID1)]
     m = cm.meet_beurt("E01", 1, "Zie het citaat.", events, lees=_lees, bestaat=lambda i: True)
     [c] = m.citaten
-    assert (c.letterlijk, c.bij_vindplaats, c.herkomst) == (True, True, "blok")
+    assert (c.letterlijk, c.uit_gelezen, c.herkomst) == (True, True, "blok")
     assert m.op_pad == {LID1: True} and m.ids[LID1] is True
     assert LID1 in m.gelezen
 
@@ -53,10 +53,10 @@ def test_een_verbuigd_citaat_en_een_citaat_bij_de_verkeerde_bepaling():
     anders = "urn:bwb:BWBR0000001:artikel:8"
     events = [_eind("get_artikel", {"bwb_id": "BWBR0000001", "artikel": "7"}), _citaatblok(LID_TEKST, anders)]
     tekst = 'Het artikel zegt: "De ontvanger zendt de schuldenaar een herinnering binnen vier weken."'
-    m = cm.meet_beurt("E02", 1, tekst, events, lees=_lees)
+    m = cm.meet_beurt("E02", 1, tekst, events, lees=_lees, bron=lambda iri: "Artikel 8 zegt iets anders.")
     blok, aanhaling = m.citaten
-    assert blok.letterlijk is True and blok.bij_vindplaats is False  # letterlijk, maar niet in artikel 8
-    assert aanhaling.herkomst == "tekst" and aanhaling.letterlijk is False and aanhaling.bij_vindplaats is None
+    assert blok.letterlijk is False and blok.uit_gelezen is True  # gelezen, maar het staat niet in artikel 8
+    assert aanhaling.herkomst == "tekst" and aanhaling.letterlijk is False is aanhaling.uit_gelezen
     assert m.op_pad[anders] is False
 
 
@@ -144,7 +144,7 @@ def test_de_samenvatting_en_de_runs():
     assert len(maten) == 1
     s = cm.samenvatting(maten)
     assert s["citaten"] == 1 and s["letterlijk"] == {"getoetst": 1, "ja": 1, "niet_getoetst": 0, "aandeel": 1.0}
-    assert s["op_pad"]["aandeel"] == s["gelezen"]["aandeel"] == 1.0 and s["bij_vindplaats"]["ja"] == 1 and s["niet_herhaald"] == 0
+    assert s["op_pad"]["aandeel"] == s["gelezen"]["aandeel"] == 1.0 and s["uit_gelezen"]["ja"] == 1 and s["niet_herhaald"] == 0
     assert cm.samenvatting([])["letterlijk"]["aandeel"] is None
 
 
@@ -180,3 +180,39 @@ def test_het_anker_van_een_verbinding_ligt_op_het_pad_haar_treffers_niet():
     m = cm.meet_beurt("BK-09", None, "", events, lees=_lees)
     assert m.op_pad == {"urn:bwb:BWBR0000004": True, ART: True, "urn:bwb:BWBR0000001:artikel:70": False}
     assert m.gelezen_bron["urn:bwb:BWBR0000004"] is False
+
+
+def test_een_citaat_uit_een_zoektreffer_is_letterlijk_maar_niet_gelezen():
+    """E09 op acceptatie: het blok citeerde Iw 12 lid 2, dat alleen in een zoektreffer stond."""
+    lid2 = "urn:bwb:BWBR0000001:artikel:12:lid:2"
+    tekst2 = "In afwijking van de algemene regel kunnen ook de kosten worden ingevorderd."
+
+    def lees(tool: str, args: dict) -> str:
+        if tool == "get_lid" and args == {"bwb_id": "BWBR0000001", "artikel": "12", "lid": "2"}:
+            return json.dumps({"status": "ok", "volledig": True, "aantal": 1, "resultaten": [{"iri": lid2, "tekst": tekst2}]})
+        return _lees(tool, args)
+    events = [_eind("get_artikel", {"bwb_id": "BWBR0000001", "artikel": "7"}), _eind("search_wetgeving", {}),
+              _citaatblok(tekst2, lid2)]
+    [c] = cm.meet_beurt("E09", 1, "", events, lees=lees).citaten
+    assert (c.letterlijk, c.uit_gelezen) == (True, False)
+
+
+def test_de_brontekst_van_een_vindplaats_uit_de_graaf():
+    aanroepen = []
+
+    def lees(tool: str, args: dict) -> str:
+        aanroepen.append((tool, args))
+        return _artikel() if tool == "get_artikel" else json.dumps({"status": "error", "reden": "niet_gevonden"})
+    bron = cm.brontekst_via(lees)
+    assert LID_TEKST in bron("urn:bwb:BWBR0000001:artikel:4%3A7")
+    assert bron("urn:bwb:BWBR0000001:artikel:7:lid:9") is None
+    assert bron("urn:bwb:BWBR0000001:id:divisie25") is None
+    assert aanroepen == [("get_artikel", {"bwb_id": "BWBR0000001", "artikel": "4:7"}),
+                         ("get_lid", {"bwb_id": "BWBR0000001", "artikel": "7", "lid": "9"})]
+    assert cm.brontekst_via(lambda tool, args: (_ for _ in ()).throw(RuntimeError("weg")))(ART) is None
+
+
+def test_een_vindplaats_die_niet_op_te_halen_is_valt_terug_op_de_trace():
+    events = [_eind("get_artikel", {"bwb_id": "BWBR0000001", "artikel": "7"}), _citaatblok(LID_TEKST, LID1)]
+    [c] = cm.meet_beurt("E08", 1, "", events, lees=_lees, bron=lambda iri: None).citaten
+    assert c.letterlijk is True

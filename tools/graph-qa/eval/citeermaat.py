@@ -4,9 +4,10 @@
 
 Per beurt van een opgenomen run (`eval/centrale_agent_meting.mjs`: de antwoordtekst en alle events) drie maten:
 
-- **letterlijk**: elk citaat (een citaatblok van het sjabloon, of een aanhaling van vijf woorden of meer in de tekst) staat
-  letterlijk in wat de beurt *las* (de leestools, niet het begin van een tekst in een zoektreffer), en een citaatblok
-  bovendien bij de bepaling die het aanwijst (`bij_vindplaats`);
+- **letterlijk**: een citaatblok van het sjabloon staat letterlijk in de brontekst van de bepaling die het aanwijst
+  (opgehaald uit de graaf, los van de beurt); een aanhaling van vijf woorden of meer in de tekst, zonder vindplaats, staat
+  letterlijk in wat de beurt las. Daarnaast **uit gelezen tekst**: staat het citaat in wat de beurt zelf las (de
+  leestools), of kwam het uit iets anders, zoals het begin van een tekst in een zoektreffer;
 - **id bestaat**: elk id dat het antwoord aanwijst (de vindplaats van een citaat, een bron in de bronnenlijst, een
   vindplaats in de tekst) bestaat: een BWB-id of graaf-IRI in de graaf, een stuk naast de wet als de beurt het las;
 - **op het pad**: elke bron uit de bronnenlijst en elke vindplaats van een citaat ligt op het pad van de trace: de beurt
@@ -56,7 +57,7 @@ class Citaat:
     vindplaats: str = ""          # de IRI die het citaatblok aanwijst; leeg bij een aanhaling in de tekst
     herkomst: str = "blok"        # "blok" (sjabloon) of "tekst" (aanhaling of blokcitaat in de tekst)
     letterlijk: bool | None = None
-    bij_vindplaats: bool | None = None
+    uit_gelezen: bool | None = None
 
 
 @dataclass
@@ -231,6 +232,27 @@ def _letterlijk(teksten: list[str], fragment: str) -> bool:
     return any(komt_letterlijk_voor(t, fragment) for t in teksten)
 
 
+_BEPALING = re.compile(r"urn:bwb:(BWB[RV]\d{7}):artikel:([^:]+)(?::lid:([^:]+))?")
+
+
+def brontekst_via(lees: Lezer) -> Callable[[str], "str | None"]:
+    """De brontekst van een vindplaats (een artikel of lid) rechtstreeks uit de graaf, los van wat de beurt las. Een
+    vindplaats in een andere vorm (een divisie, een onderdeel, een stuk) geeft None: niet te toetsen."""
+    from urllib.parse import unquote
+
+    def bron(iri: str) -> str | None:
+        m = _BEPALING.fullmatch(iri)
+        if not m:
+            return None
+        args = {"bwb_id": m.group(1), "artikel": unquote(m.group(2)), **({"lid": m.group(3)} if m.group(3) else {})}
+        try:
+            raw = lees("get_lid" if m.group(3) else "get_artikel", args)
+        except Exception:  # noqa: BLE001 – niet te toetsen, geen fout van het antwoord
+            return None
+        return None if is_fout(raw) else "\x00".join(waarden_lijst(raw))
+    return bron
+
+
 def _op_pad(ident: str, gelezen: Iterable[str]) -> bool:
     """Ligt dit id op het pad: gelezen, of een bepaling erboven of eronder (een lid onder een gelezen artikel)."""
     return any(_verwant(ident, g) for g in gelezen)
@@ -271,7 +293,8 @@ def ankers_uit_events(events: Iterable[dict[str, Any]]) -> list[str]:
 
 
 def meet_beurt(ident: str, run: int | None, tekst: str, events: list[dict[str, Any]], *,
-               lees: Lezer | None = None, bestaat: Bestaat | None = None) -> Beurtmaat:
+               lees: Lezer | None = None, bestaat: Bestaat | None = None,
+               bron: Callable[[str], "str | None"] | None = None) -> Beurtmaat:
     trace, niet = herhaal_trace(events, lees)
     gelezen = list(dict.fromkeys(gelezen_met_tekst(trace) + _gelezen_uit_events(events)))
     corpus = [w for tool, raw in trace if is_leestool(tool) for w in waarden_lijst(raw)]
@@ -282,11 +305,19 @@ def meet_beurt(ident: str, run: int | None, tekst: str, events: list[dict[str, A
         # Niet gevonden in een trace die niet heel is, is niet te toetsen: het kan in de aanroep staan die ontbreekt.
         return True if ja else (None if niet else False)
 
+    bron = bron or (brontekst_via(lees) if lees is not None else None)
     for c in citaten_van(tekst, _antwoord_event(events)):
         if trace:
-            c.letterlijk = oordeel(_letterlijk(corpus, c.tekst))
-            if c.vindplaats:
-                c.bij_vindplaats = oordeel(_letterlijk(_teksten_bij(trace, c.vindplaats), c.tekst))
+            c.uit_gelezen = oordeel(_letterlijk(corpus, c.tekst))
+        if not c.vindplaats:
+            c.letterlijk = c.uit_gelezen
+            maat.citaten.append(c)
+            continue
+        tekst_bron = bron(c.vindplaats) if bron is not None else None
+        if tekst_bron is not None:
+            c.letterlijk = komt_letterlijk_voor(tekst_bron, c.tekst)
+        elif _letterlijk(_teksten_bij(trace, c.vindplaats), c.tekst):
+            c.letterlijk = True  # de vindplaats is niet op te halen, maar haar rij in de trace draagt het citaat
         maat.citaten.append(c)
     bronnen = _bronnen_event(events)
     vindplaatsen = [c.vindplaats for c in maat.citaten if c.vindplaats]
@@ -317,7 +348,7 @@ def samenvatting(maten: list[Beurtmaat]) -> dict[str, Any]:
         "beurten": len(maten),
         "citaten": len(citaten),
         "letterlijk": deel([c.letterlijk for c in citaten]),
-        "bij_vindplaats": deel([c.bij_vindplaats for c in citaten if c.vindplaats]),
+        "uit_gelezen": deel([c.uit_gelezen for c in citaten]),
         "id_bestaat": deel([v for m in maten for v in m.ids.values()]),
         "gelezen": deel([v for m in maten for v in m.gelezen_bron.values()]),
         "op_pad": deel([v for m in maten for v in m.op_pad.values()]),
