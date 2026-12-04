@@ -39,6 +39,7 @@ from ..provenance import alleen_genoemde_regelingen, collect_sources, regel_bron
 from ..beweringen import regelingen_genoemd
 from ..buiten_graaf import _graafnamen
 from ..regelingnamen import met_regelingnamen
+from ..peildatum import met_leemte
 from ..regelingstand import met_rang
 from ..resultaat import is_fout
 from ..agentvorm import CENTRAAL, CENTRAAL_BREED, STANDAARD as DEFAULT_SPECIALIST, agent_van
@@ -1704,6 +1705,8 @@ def finalize_node(b: Bouw, state: State) -> dict[str, Any]:
     if state.get("antwoord"):
         # De rang en de geldigheid van de regelingen die het antwoord toont (ADR-020, F2): uit de graaf, door de code.
         state = {**state, "antwoord": met_rang(state["antwoord"], b.graph)}
+        # Wettekst die op de peildatum niet gold: het antwoord zegt het, uit code (X4c, ADR-020 §6).
+        state = {**state, "antwoord": met_leemte(state["antwoord"], state, b.graph)}
         writer({"type": "antwoord", "antwoord": state["antwoord"]})
     writer({"type": "token", "content": antwoord})
     if open_ := open_vraag(state.get("subagenten") or []):

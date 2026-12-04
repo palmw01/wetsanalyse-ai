@@ -1,6 +1,7 @@
 # ADR-020 — Rang en geldigheid in het bronmodel
 
-Status: **aangenomen (eigenaar, 4 dec 2026: de richting en het voorstel bij alle keuzes R1–R8); F1, F2 en F3 gebouwd**. Datum: 2026-12-04.
+Status: **aangenomen (eigenaar, 4 dec 2026: de richting en het voorstel bij alle keuzes R1–R8); F1–F6 en X4c gebouwd
+(F4–X4c in PR #2125, #2126, #2130 en de PR van X4c; de meting na uitrol volgt)**. Datum: 2026-12-04.
 
 Hoort bij: [plan kennis en retrieval](plan-kennis-retrieval.md) §3.1 (regels 3 en 4), §3.4 en §6 (X4b), met de
 grondstof uit [de inventaris tijd en rang](inventaris-tijd-rang.md) (X4a). Hangt samen met
@@ -286,6 +287,18 @@ Elke fase is een eigen PR; de eerste drie veranderen het gedrag van Lex niet.
   F6 die van het werkgebied; X4c leidt hem af), een ingetrokken versie die de api zo noemt is te lezen (`LEESBAAR`), en
   een rij met `op_peildatum` `nee`/`onbekend` of `ingetrokken` krijgt de zin `PEILDATUM` in de toelichting. Een eigen
   document krijgt geen geldigheid.
+- **X4c gebouwd (§6):** `agent/peildatum.py`. De peildatum van de beurt is die de vraag noemt (een datum na "op", "per",
+  "peildatum", "geldend op"; twee verschillende of een kale datum telt niet), anders die van het werkgebied.
+  `execute_tool` zet hem op elke tool met een argument `peildatum` in haar schema (uit de toollaag: `get_wettekst`,
+  `zoek_regelingen`, `zoek_artikelen`, `zoek_uitspraken` bij een artikel). **Uitwerkingskeuze:** bij een aanroep van het
+  model wint de peildatum van de beurt van een andere die het model meegaf (dus een datum van het model wint alleen als
+  hij die uit de vraag is); zonder peildatum van de beurt blijft die van het model staan; code die zelf een peildatum
+  meegeeft, houdt de hare. Een graaftool labelt (`label`): noemt haar resultaat een regeling waarvan de toestand in de
+  graaf op de peildatum niet gold (`regelingstand.stand`, dezelfde query en cache als F2), dan krijgt het resultaat
+  `peildatum: {datum, herkomst, op_peildatum: "nee", regelingen}` en een zin met de weg naar `get_wettekst`; niets wordt
+  weggefilterd, en zonder afwijking is het resultaat byte-gelijk. Het antwoord zegt het uit code: `finalize_node` zet
+  onder een sjabloon met zulke wettekst een `leemte` (`met_leemte`). De kennisbank krijgt dezelfde peildatum via de
+  documentpoort (F6). Tests: `tools/graph-qa/tests/centrale_agent/test_peildatum_x4c.py`.
 
 Daarna X4c (de peildatum per tool, §6) en X2b (de omgevingstool).
 

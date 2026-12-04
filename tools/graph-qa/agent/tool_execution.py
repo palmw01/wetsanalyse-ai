@@ -18,6 +18,7 @@ from .tools.begrip_tools import AFGELEIDE_TOOL_NAMEN, BEGRIP_TOOL_NAMEN
 from .tools.regel_tools import REGEL_TOOL_NAMEN
 from .tools.document_tools import BUDGET as DOCUMENT_BUDGET, DOCUMENT_TOOL_NAMEN, LEZEN as DOCUMENT_LEZEN
 from .narratie import _stap
+from .peildatum import label as label_peildatum, met_peildatum, van_beurt
 from .resultaat import BUDGET, fout, is_contract
 from .spoorbronnen import bron_van, uitkomstregel
 
@@ -80,7 +81,7 @@ def document_port(b, state):
     # De contenttoets leest alleen de kennisbank (plan contenttoets-bronnen, P1): geen eigen of gedeelde documenten.
     poort.alleen_kennisbank = state.get("specialist") == "contenttoets"
     # De peildatum van de beurt (ADR-020 §7): de kennisbank vindt dan ook een ingetrokken versie die toen gold.
-    poort.peildatum = str(state.get("werkgebied_peildatum") or "")
+    poort.peildatum = van_beurt(state)[0]
     poort.al_gelezen = gelezen_documenttekst(state.get("source_trace"))
     poort.al_bekeken = bekeken_beelden(state.get("source_trace"))
     return poort
@@ -133,6 +134,8 @@ def execute_tool(b, state, writer, tool, *, operation=None, van_model=False):
         elif operation:
             raw = operation()
         else:
+            # De peildatum van de beurt op elke tool die tijd kent (X4c): de code geeft hem mee, niet het model.
+            args = met_peildatum(name, args, state, van_model=van_model)
             raw = dispatch(name, b.graph, args, b.settings, annotaties=read_port(b, state),
                            begrippen=begrip_port(b, state),
                            regels=regel_port(b, state) if name in REGEL_TOOL_NAMEN else None,
@@ -140,6 +143,9 @@ def execute_tool(b, state, writer, tool, *, operation=None, van_model=False):
                            bronnen=state.get("bronnen"))
         if not isinstance(raw, str):
             raw = json.dumps(raw, ensure_ascii=False)
+        if not weigering and not operation:
+            # Een graaftool filtert niet, ze labelt (ADR-020 §6): tekst die op de peildatum niet gold, zegt dat.
+            raw = label_peildatum(name, raw, state, b.graph)
         try:
             data = json.loads(raw)
         except ValueError:
