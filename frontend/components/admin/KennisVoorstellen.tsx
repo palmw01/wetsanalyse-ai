@@ -9,17 +9,18 @@ import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { PaginaKiezer } from "@/components/werkplek/DocumentVenster";
-import { Field, Input } from "@/components/ui/Field";
+import { Field, Input, Select } from "@/components/ui/Field";
 import { FilterChip, KeuzeRij } from "@/components/ui/FilterChip";
 import { LaadStand } from "@/components/ui/LaadStand";
 import { Leeg } from "@/components/ui/Leeg";
 import { Lijst, LijstRij, StatusLabel } from "@/components/ui/Lijst";
 import { Melding } from "@/components/ui/Melding";
-import { FormKnoppen, SettingGroup } from "@/components/ui/SettingRow";
+import { FormKnoppen, FormRaster, SettingGroup } from "@/components/ui/SettingRow";
 import { Uitklap } from "@/components/ui/Uitklap";
 import { aantal } from "@/lib/aantal";
 import { beslisKennisvoorstel, foutTekst, haalVoorstelPaginas, lijstBeheerKennisvoorstellen } from "@/lib/api";
 import { datumKort } from "@/lib/datum";
+import { KENNIS_SOORTEN, KENNIS_SOORT_LABEL, kennisFout, type EigenDocument, type KennisSoort } from "@/lib/documenten";
 import {
   VOORSTELSTATUS_LABEL, VOORSTELSTATUS_TOON, isOpen, kennisRegel, voorstelBestandUrl, type BeheerBesluit, type Kennisvoorstel,
 } from "@/lib/kennisvoorstel";
@@ -34,7 +35,8 @@ export const VOORSTELLEN_UITLEG = "Uit de contenttoets: een redacteur hield een 
 export const IMPORTLIJST_UITLEG = "Zet het BWB-id in tools/bwb-import/app/regelingen.txt (een PR) en leg hier de link vast. "
   + "Na de volgende import staat de regeling in de kennisgraaf.";
 
-export function KennisVoorstellen() {
+/** `stukken`: de stukken van de kennisbank (om een nieuwe versie van te kiezen); `onOpgenomen` laadt die lijst opnieuw. */
+export function KennisVoorstellen({ stukken = [], onOpgenomen }: { stukken?: readonly EigenDocument[]; onOpgenomen?: () => void } = {}) {
   const { data: sessie } = useSession();
   const ik = sessie?.user?.userid ?? "";
   const [voorstellen, setVoorstellen] = useState<Kennisvoorstel[] | null>(null);
@@ -73,8 +75,12 @@ export function KennisVoorstellen() {
             {!zichtbaar.length ? <Leeg>Geen voorstellen{filter === "open" ? " die op een besluit wachten" : ""}.</Leeg> : (
               <Lijst label="Voorstellen voor de kennis van Lex">
                 {zichtbaar.map((v) => (
-                  <VoorstelRij key={v.id} v={v} eigen={!!ik && v.indieners.includes(ik)}
-                    onBesluit={async (b) => { await beslisKennisvoorstel(v.id, b); await laad(); }} />
+                  <VoorstelRij key={v.id} v={v} eigen={!!ik && v.indieners.includes(ik)} stukken={stukken}
+                    onBesluit={async (b) => {
+                      await beslisKennisvoorstel(v.id, b);
+                      await laad();
+                      if (b.besluit === "opgenomen") onOpgenomen?.();
+                    }} />
                 ))}
               </Lijst>
             )}
@@ -85,10 +91,12 @@ export function KennisVoorstellen() {
   );
 }
 
-type Open = "opnemen" | "afwijzen" | null;
+type Open = "opnemen" | "afwijzen" | "aanvulling" | null;
 
-function VoorstelRij({ v, eigen, onBesluit }: {
-  v: Kennisvoorstel; eigen: boolean; onBesluit: (b: BeheerBesluit) => Promise<void>;
+const BESLUIT_LABEL: Record<string, string> = { opgenomen: "Opgenomen", afgewezen: "Afgewezen", aanvulling: "Aanvulling gevraagd" };
+
+function VoorstelRij({ v, eigen, stukken, onBesluit }: {
+  v: Kennisvoorstel; eigen: boolean; stukken: readonly EigenDocument[]; onBesluit: (b: BeheerBesluit) => Promise<void>;
 }) {
   const [open, setOpen] = useState<Open>(null);
   const [fout, setFout] = useState<string | null>(null);
@@ -120,7 +128,7 @@ function VoorstelRij({ v, eigen, onBesluit }: {
         {v.gegevens.kennis && <span className="block" data-kennisvoorstel-kennis>{kennisRegel(v.gegevens.kennis)}</span>}
         {v.besluit && (
           <span className="block" data-kennisvoorstel-besluit>
-            {v.besluit.besluit === "opgenomen" ? "Opgenomen" : "Afgewezen"} door {v.besluit.door} op {datumKort(v.besluit.op)}
+            {BESLUIT_LABEL[v.besluit.besluit] ?? v.besluit.besluit} door {v.besluit.door} op {datumKort(v.besluit.op)}
             {v.besluit.reden ? `: ${v.besluit.reden}` : ""}{v.besluit.link ? ` · ${v.besluit.link}` : ""}
           </span>
         )}
@@ -132,9 +140,9 @@ function VoorstelRij({ v, eigen, onBesluit }: {
             <Button size="sm" variant="secondary" disabled={bezig} onClick={() => void doe({ besluit: "in_behandeling" })}
               data-kennisvoorstel-behandelen>In behandeling nemen</Button>
           )}
-          {v.bronsoort === "regeling" && (
-            <Button size="sm" onClick={() => setOpen("opnemen")} data-kennisvoorstel-opnemen>Opgenomen in de graaf…</Button>
-          )}
+          <Button size="sm" onClick={() => setOpen("opnemen")} data-kennisvoorstel-opnemen>
+            {v.bronsoort === "regeling" ? "Opgenomen in de graaf…" : "Opnemen…"}</Button>
+          <Button size="sm" variant="secondary" onClick={() => setOpen("aanvulling")} data-kennisvoorstel-aanvulling>Aanvulling vragen…</Button>
           <Button size="sm" variant="danger" onClick={() => setOpen("afwijzen")} data-kennisvoorstel-afwijzen>Afwijzen…</Button>
         </>
       ) : undefined}>
@@ -155,8 +163,13 @@ function VoorstelRij({ v, eigen, onBesluit }: {
           </ul>
         </Uitklap>
         {v.bronsoort === "document" && v.status !== "teruggetrokken" && <DocumentLezen v={v} />}
-        {open === "opnemen" && <OpnemenGraaf bezig={bezig} onAnnuleer={() => setOpen(null)} onBevestig={(link, reden) => void doe({ besluit: "opgenomen", link, reden })} />}
-        {open === "afwijzen" && <Afwijzen bezig={bezig} onAnnuleer={() => setOpen(null)} onBevestig={(reden) => void doe({ besluit: "afgewezen", reden })} />}
+        {open === "opnemen" && v.bronsoort === "regeling" && <OpnemenGraaf bezig={bezig} onAnnuleer={() => setOpen(null)} onBevestig={(link, reden) => void doe({ besluit: "opgenomen", link, reden })} />}
+        {open === "opnemen" && v.bronsoort === "document" && <OpnemenKennisbank v={v} stukken={stukken} bezig={bezig}
+          onAnnuleer={() => setOpen(null)} onBevestig={(b) => void doe({ besluit: "opgenomen", ...b })} />}
+        {open === "afwijzen" && <RedenFormulier bezig={bezig} knop="Afwijzen" gevaar onAnnuleer={() => setOpen(null)}
+          onBevestig={(reden) => void doe({ besluit: "afgewezen", reden })} />}
+        {open === "aanvulling" && <RedenFormulier bezig={bezig} knop="Aanvulling vragen" label="Wat moet de indiener aanvullen? (verplicht, de indiener ziet het)"
+          onAnnuleer={() => setOpen(null)} onBevestig={(reden) => void doe({ besluit: "aanvulling", reden })} />}
         {fout && <Melding type="fout" compact>{fout}</Melding>}
       </div>
     </LijstRij>
@@ -186,16 +199,19 @@ function OpnemenGraaf({ bezig, onBevestig, onAnnuleer }: {
   );
 }
 
-function Afwijzen({ bezig, onBevestig, onAnnuleer }: { bezig: boolean; onBevestig: (reden: string) => void; onAnnuleer: () => void }) {
+/** Een besluit met een verplichte reden: afwijzen, of een aanvulling vragen. */
+function RedenFormulier({ bezig, knop, label = "Reden (verplicht, de indiener ziet haar)", gevaar = false, onBevestig, onAnnuleer }: {
+  bezig: boolean; knop: string; label?: string; gevaar?: boolean; onBevestig: (reden: string) => void; onAnnuleer: () => void;
+}) {
   const [reden, setReden] = useState("");
   return (
-    <div className="space-y-2" data-kennisvoorstel-afwijzen-formulier>
-      <Field label="Reden (verplicht, de indiener ziet haar)">
+    <div className="space-y-2" data-kennisvoorstel-reden-formulier>
+      <Field label={label}>
         <Input value={reden} onChange={(e) => setReden(e.target.value)} maxLength={500} autoFocus data-reden />
       </Field>
       <FormKnoppen>
-        <Button size="sm" variant="danger" disabled={reden.trim().length < 3 || bezig} onClick={() => onBevestig(reden.trim())}
-          data-kennisvoorstel-wijs-af>{bezig ? "Bezig…" : "Afwijzen"}</Button>
+        <Button size="sm" variant={gevaar ? "danger" : "primary"} disabled={reden.trim().length < 3 || bezig} onClick={() => onBevestig(reden.trim())}
+          data-kennisvoorstel-wijs-af>{bezig ? "Bezig…" : knop}</Button>
         <Button size="sm" variant="secondary" onClick={onAnnuleer}>Annuleren</Button>
       </FormKnoppen>
     </div>
@@ -234,5 +250,64 @@ function DocumentLezen({ v }: { v: Kennisvoorstel }) {
             data-kennisvoorstel-tekst>{tekst ?? "Laden…"}</p>}
       </div>
     </Uitklap>
+  );
+}
+
+/** Een document opnemen in de kennisbank (T3): een kopie met de gegevens uit het voorstel, die de beheerder kan
+ *  aanpassen, eventueel als nieuwe versie van een geldend stuk. */
+function OpnemenKennisbank({ v, stukken, bezig, onBevestig, onAnnuleer }: {
+  v: Kennisvoorstel; stukken: readonly EigenDocument[]; bezig: boolean;
+  onBevestig: (b: Omit<BeheerBesluit, "besluit">) => void; onAnnuleer: () => void;
+}) {
+  const k = v.gegevens.kennis;
+  const [titel, setTitel] = useState(v.titel);
+  const [soort, setSoort] = useState<KennisSoort>(k?.soort ?? "beleid");
+  const [versie, setVersie] = useState(k?.versie ?? "");
+  const [datum, setDatum] = useState(k?.datum ?? "");
+  const [geldigTot, setGeldigTot] = useState(k?.geldig_tot ?? "");
+  const [vervangt, setVervangt] = useState("");
+  const [reden, setReden] = useState("");
+  const [fout, setFout] = useState<string | null>(null);
+  const geldend = stukken.filter((d) => d.status === "klaar");
+
+  function bevestig() {
+    const f = kennisFout({ versie, datum, geldigTot });
+    if (f) return setFout(f);
+    onBevestig({ titel: titel.trim(), kennissoort: soort, versie: versie.trim(), datum, ...(geldigTot ? { geldig_tot: geldigTot } : {}),
+      ...(vervangt ? { vervangt } : {}), reden: reden.trim() });
+  }
+
+  return (
+    <div className="space-y-2" data-kennisvoorstel-opnemen-formulier>
+      <Melding type="uitleg" compact>
+        Er komt een kopie in de kennisbank, voor iedereen te lezen. Het document van de indiener blijft van hem. Kijk of het
+        aan de eisen voldoet: vastgesteld, geen persoonsgegevens, versie en datum.
+      </Melding>
+      <FormRaster>
+        <Field label="Titel" required><Input value={titel} onChange={(e) => setTitel(e.target.value)} maxLength={300} /></Field>
+        <Field label="Soort" required>
+          <Select value={soort} onChange={(e) => setSoort(e.target.value as KennisSoort)}>
+            {KENNIS_SOORTEN.map((x) => <option key={x} value={x}>{KENNIS_SOORT_LABEL[x]}</option>)}
+          </Select>
+        </Field>
+        <Field label="Versie" required><Input value={versie} onChange={(e) => setVersie(e.target.value)} maxLength={40} data-opnemen-versie /></Field>
+        <Field label="Datum van het stuk" required><Input type="date" value={datum} onChange={(e) => setDatum(e.target.value)} data-opnemen-datum /></Field>
+        <Field label="Geldig tot" hint="leeg = onbepaald"><Input type="date" value={geldigTot} onChange={(e) => setGeldigTot(e.target.value)} /></Field>
+        <Field label="Nieuwe versie van" hint="leeg = een nieuw stuk">
+          <Select value={vervangt} onChange={(e) => setVervangt(e.target.value)} data-opnemen-vervangt>
+            <option value="">Geen: een nieuw stuk</option>
+            {geldend.map((d) => <option key={d.id} value={d.id}>{d.titel}{d.kennisbank?.versie ? ` (versie ${d.kennisbank.versie})` : ""}</option>)}
+          </Select>
+        </Field>
+      </FormRaster>
+      <Field label="Toelichting" hint="optioneel; de indiener ziet haar">
+        <Input value={reden} onChange={(e) => setReden(e.target.value)} maxLength={500} />
+      </Field>
+      {fout && <Melding type="fout" compact>{fout}</Melding>}
+      <FormKnoppen>
+        <Button size="sm" disabled={bezig} onClick={bevestig} data-kennisvoorstel-neem-op>{bezig ? "Bezig…" : "Opnemen in de kennisbank"}</Button>
+        <Button size="sm" variant="secondary" onClick={onAnnuleer}>Annuleren</Button>
+      </FormKnoppen>
+    </div>
   );
 }

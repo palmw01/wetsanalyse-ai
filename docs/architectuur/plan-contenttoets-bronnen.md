@@ -420,6 +420,15 @@ wel staat. Eigen plan.
   Browserscenario `frontend/scripts/test-kennisvoorstel.mjs` (toets → voorstel, Mijn voorstellen, beheer lezen en
   afwijzen). Opnemen in de kennisbank volgt in T3.
 
+- **T3** (4 dec 2026, PR `claude/contenttoets-t3-opnemen`, rust op T2): beoordelen en opnemen. *Opnemen…* zet een
+  **kopie** in de kennisbank via de gewone pijplijn (eigenaar `@kennisbank`, kolom `documenten.kennisvoorstel_id` als
+  verwijzing naar het voorstel), met de gegevens uit het voorstel die de beheerder kan aanpassen, eventueel als *nieuwe
+  versie van* een geldend stuk (de vorige wordt ingetrokken zodra de nieuwe klaar is). *Aanvulling vragen…* zet het
+  voorstel op `aanvulling_gevraagd` met een reden; de indiener vult aan in *Mijn voorstellen* (`PATCH
+  /v1/kennisvoorstellen/{id}`) en het is weer ingediend. Vier ogen ook bij opnemen. Getest: de indiener neemt zijn eigen
+  voorstel niet op; verwijderen van het origineel en intrekken van de kopie raken elkaar niet; een dubbel in de
+  kennisbank is dat stuk. Het browserscenario loopt door tot de opname.
+
 T0 en T1 kunnen nu. T2 en T3 volgen op elkaar. T4 kan na T3, of eerder met een stuk dat de beheerder
 met de hand in de kennisbank zet. Productie volgt pas als beide proefvlaggen daar aan gaan (K11, plan contenttoets).
 

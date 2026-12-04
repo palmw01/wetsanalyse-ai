@@ -107,7 +107,7 @@ describe("een document als bron (T2)", () => {
     await screen.findByText("Werkinstructie uitstel");
     expect(rij("d1").textContent).toContain("vastgesteld door MT Invordering");
     expect(rij("d1").textContent).toContain("Pagina 4: “tot € 90.000 online”");
-    expect(rij("d1").querySelector("[data-kennisvoorstel-opnemen]")).toBeNull();
+    expect(rij("d1").querySelector("[data-kennisvoorstel-opnemen]")!.textContent).toBe("Opnemen…");
     expect(api.haalVoorstelPaginas).not.toHaveBeenCalled();
     const lezen = rij("d1").querySelector("[data-kennisvoorstel-document]") as HTMLDetailsElement;
     lezen.open = true;
@@ -128,5 +128,50 @@ describe("een document als bron (T2)", () => {
     lezen.open = true;
     fireEvent(lezen, new Event("toggle"));
     expect(await screen.findByText(/bestaat niet meer|niet worden gelezen/)).toBeTruthy();
+  });
+});
+
+describe("opnemen en aanvulling (T3)", () => {
+  const doc = () => voorstel({ id: "d1", bronsoort: "document", titel: "Werkinstructie uitstel",
+    gegevens: { document_id: "doc1", paginas: 5, kennis: { soort: "beleid", versie: "3", datum: "2026-03-12", geldig_tot: "", vaststeller: "MT" } },
+    herkomst: [] });
+  const stukken = [{ id: "k1", titel: "Werkinstructie uitstel", status: "klaar", kennisbank: { versie: "2" } },
+    { id: "k0", titel: "Oud", status: "ingetrokken", kennisbank: { versie: "1" } }] as never;
+
+  it("neemt een document op met de gegevens uit het voorstel, eventueel als nieuwe versie", async () => {
+    api.lijstBeheerKennisvoorstellen.mockResolvedValue([doc()]);
+    const opgenomen = vi.fn();
+    render(h(KennisVoorstellen, { stukken, onOpgenomen: opgenomen }));
+    await screen.findByText("Werkinstructie uitstel");
+    fireEvent.click(rij("d1").querySelector("[data-kennisvoorstel-opnemen]")!);
+    const opties = [...rij("d1").querySelectorAll("[data-opnemen-vervangt] option")].map((o) => o.textContent);
+    expect(opties).toEqual(["Geen: een nieuw stuk", "Werkinstructie uitstel (versie 2)"]);
+    fireEvent.change(rij("d1").querySelector("[data-opnemen-versie]")!, { target: { value: "" } });
+    fireEvent.click(rij("d1").querySelector("[data-kennisvoorstel-neem-op]")!);
+    expect(await screen.findByText("Vul de versie in.")).toBeTruthy();
+    fireEvent.change(rij("d1").querySelector("[data-opnemen-versie]")!, { target: { value: "3" } });
+    fireEvent.change(rij("d1").querySelector("[data-opnemen-vervangt]")!, { target: { value: "k1" } });
+    fireEvent.click(rij("d1").querySelector("[data-kennisvoorstel-neem-op]")!);
+    await waitFor(() => expect(api.beslisKennisvoorstel).toHaveBeenCalledWith("d1", { besluit: "opgenomen",
+      titel: "Werkinstructie uitstel", kennissoort: "beleid", versie: "3", datum: "2026-03-12", vervangt: "k1", reden: "" }));
+    await waitFor(() => expect(opgenomen).toHaveBeenCalled());
+  });
+
+  it("vraagt een aanvulling met een reden", async () => {
+    api.lijstBeheerKennisvoorstellen.mockResolvedValue([doc()]);
+    render(h(KennisVoorstellen));
+    await screen.findByText("Werkinstructie uitstel");
+    fireEvent.click(rij("d1").querySelector("[data-kennisvoorstel-aanvulling]")!);
+    fireEvent.change(rij("d1").querySelector("[data-reden]")!, { target: { value: "Vul de einddatum in." } });
+    fireEvent.click(rij("d1").querySelector("[data-kennisvoorstel-wijs-af]")!);
+    await waitFor(() => expect(api.beslisKennisvoorstel).toHaveBeenCalledWith("d1", { besluit: "aanvulling", reden: "Vul de einddatum in." }));
+  });
+
+  it("noemt een besluit met het juiste woord", async () => {
+    api.lijstBeheerKennisvoorstellen.mockResolvedValue([voorstel({ id: "a1", titel: "Gevraagd", status: "aanvulling_gevraagd",
+      besluit: { besluit: "aanvulling", reden: "Welke versie?", door: "bob", op: "2026-12-05T09:00:00Z" } })]);
+    render(h(KennisVoorstellen));
+    await screen.findByText("Gevraagd");
+    expect(rij("a1").textContent).toContain("Aanvulling gevraagd door bob");
   });
 });

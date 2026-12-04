@@ -355,6 +355,7 @@ TABEL: dict[str, tuple[str, ...]] = {
     "GET /v1/kennisvoorstellen": ('require_client', 'actieve_userid'),
     "POST /v1/kennisvoorstellen": ('require_client', 'actieve_userid'),
     "POST /v1/kennisvoorstellen/{voorstel_id}/terugtrekken": ('require_client', 'actieve_userid'),
+    "PATCH /v1/kennisvoorstellen/{voorstel_id}": ('require_client', 'actieve_userid'),
     "GET /v1/admin/kennisvoorstellen": ('require_admin',),
     "GET /v1/admin/kennisvoorstellen/{voorstel_id}/audit": ('require_admin',),
     "GET /v1/admin/kennisvoorstellen/{voorstel_id}/paginas": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),

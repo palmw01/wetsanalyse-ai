@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Kennisvoorstel } from "@/lib/kennisvoorstel";
 
-const api = vi.hoisted(() => ({ lijstMijnKennisvoorstellen: vi.fn(), trekKennisvoorstelTerug: vi.fn() }));
+const api = vi.hoisted(() => ({ lijstMijnKennisvoorstellen: vi.fn(), trekKennisvoorstelTerug: vi.fn(), vulKennisvoorstelAan: vi.fn() }));
 vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), ...api }));
 
 import { MijnVoorstellen } from "./MijnVoorstellen";
@@ -53,5 +53,43 @@ describe("mijn voorstellen", () => {
     api.lijstMijnKennisvoorstellen.mockRejectedValueOnce(new Error("weg"));
     render(h(MijnVoorstellen));
     expect(await screen.findByText(/niet worden geladen/)).toBeTruthy();
+  });
+});
+
+describe("aanvullen (T3)", () => {
+  it("vult een document aan met de gegevens voor de kennisbank", async () => {
+    api.lijstMijnKennisvoorstellen.mockResolvedValue([voorstel({ status: "aanvulling_gevraagd",
+      besluit: { besluit: "aanvulling", reden: "Vul de einddatum in.", door: "bob", op: "2026-12-05T09:00:00Z" },
+      herkomst: [{ gesprek_id: "g", run_id: "r", nr: 1, citaat: "x", oordeel: "niet_in_de_bron", peildatum: "", toelichting: "Oud.", door: "ada", op: "" }] })]);
+    api.vulKennisvoorstelAan.mockResolvedValue(voorstel());
+    render(h(MijnVoorstellen));
+    await screen.findByText("Werkinstructie uitstel");
+    expect(document.querySelector("[data-mijn-voorstel-zin]")!.textContent).toContain("“Vul de einddatum in.”");
+    fireEvent.click(document.querySelector("[data-mijn-voorstel-aanvullen]")!);
+    fireEvent.change(document.querySelector("[data-aanvul-versie]")!, { target: { value: "" } });
+    fireEvent.click(document.querySelector("[data-aanvul-bewaar]")!);
+    expect(await screen.findByText("Vul de versie in.")).toBeTruthy();
+    fireEvent.change(document.querySelector("[data-aanvul-versie]")!, { target: { value: "4" } });
+    fireEvent.change(document.querySelector("[data-aanvul-geldig-tot]")!, { target: { value: "2027-12-31" } });
+    fireEvent.change(document.querySelector("[data-aanvul-toelichting]")!, { target: { value: "Geldt tot eind 2027." } });
+    fireEvent.click(document.querySelector("[data-aanvul-bewaar]")!);
+    await waitFor(() => expect(api.vulKennisvoorstelAan).toHaveBeenCalledWith("v1", { toelichting: "Geldt tot eind 2027.",
+      versie: "4", datum: "2026-03-12", vaststeller: "MT", geldig_tot: "2027-12-31" }));
+  });
+
+  it("een regeling vult alleen de toelichting aan; een fout staat in het formulier", async () => {
+    api.lijstMijnKennisvoorstellen.mockResolvedValue([voorstel({ bronsoort: "regeling", gegevens: {}, status: "aanvulling_gevraagd",
+      besluit: { besluit: "aanvulling", reden: "Welk artikel?", door: "bob", op: "" } })]);
+    api.vulKennisvoorstelAan.mockRejectedValue({ status: 409, message: "Om een aanvulling is niet gevraagd." });
+    render(h(MijnVoorstellen));
+    await screen.findByText("Werkinstructie uitstel");
+    fireEvent.click(document.querySelector("[data-mijn-voorstel-aanvullen]")!);
+    expect(document.querySelector("[data-aanvul-versie]")).toBeNull();
+    fireEvent.change(document.querySelector("[data-aanvul-toelichting]")!, { target: { value: "Artikel 25.5." } });
+    fireEvent.click(document.querySelector("[data-aanvul-bewaar]")!);
+    expect(await screen.findByText(/niet gevraagd|niet bewaard/)).toBeTruthy();
+    expect(api.vulKennisvoorstelAan).toHaveBeenCalledWith("v1", { toelichting: "Artikel 25.5." });
+    fireEvent.click(screen.getByText("Annuleren"));
+    expect(document.querySelector("[data-mijn-voorstel-aanvulformulier]")).toBeNull();
   });
 });

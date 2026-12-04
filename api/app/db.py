@@ -1162,6 +1162,9 @@ documenten = Table(
     Column("ingetrokken_op", _DT, nullable=True),
     Column("ingetrokken_door", String(64), nullable=False, default="", server_default=""),
     Column("intrekreden", Text, nullable=False, default="", server_default=""),
+    # Het kennisvoorstel waaruit een stuk in de kennisbank kwam (plan contenttoets-bronnen, T3): van een citaat terug naar
+    # de toets. Leeg bij een stuk dat de beheerder zelf uploadde of een eigen document.
+    Column("kennisvoorstel_id", String(64), nullable=False, default="", server_default=""),
     Index("ix_documenten_eigenaar", "eigenaar", "status"),
     Index("ix_documenten_werkgebied", "werkgebied_id", "status"),
     Index("ix_documenten_verloopt", "verloopt_op"),

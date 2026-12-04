@@ -61,7 +61,11 @@ export interface VoorstelHerkomst {
 /** Wat de kennisbank vraagt (P6): soort, versie, datum, eventueel einddatum, en wie het vaststelde. */
 export interface KennisGegevens { soort: KennisSoort; versie: string; datum: string; geldig_tot: string; vaststeller: string }
 
-export interface VoorstelBesluitInfo { besluit: string; reden: string; door: string; op: string; waar?: string; link?: string }
+export interface VoorstelBesluitInfo {
+  besluit: string; reden: string; door: string; op: string; waar?: string; link?: string;
+  /** Bij opname in de kennisbank (T3): het stuk, de versie die het verving, en de gegevens zoals opgenomen. */
+  kennisbank_id?: string; vervangt?: string; kennis?: KennisGegevens;
+}
 
 export interface Kennisvoorstel {
   id: string; bronsoort: Bronsoort; status: VoorstelStatus; titel: string;
@@ -90,7 +94,17 @@ export interface Indienen {
   vrijgave: boolean;
 }
 
-export type BeheerBesluit = { besluit: "in_behandeling" | "opgenomen" | "afgewezen"; reden?: string; link?: string };
+export interface BeheerBesluit {
+  besluit: "in_behandeling" | "opgenomen" | "afgewezen" | "aanvulling"; reden?: string; link?: string;
+  /** Bij opname van een document: wat de beheerder aanpaste, en de versie die het vervangt. */
+  titel?: string; kennissoort?: KennisSoort; versie?: string; datum?: string; geldig_tot?: string; vervangt?: string;
+}
+
+/** Wat de indiener aanvult als de beheerder erom vraagt (T3). */
+export interface Aanvulling {
+  toelichting?: string; titel?: string; kennissoort?: KennisSoort; versie?: string; datum?: string; geldig_tot?: string;
+  wis_geldig_tot?: boolean; vaststeller?: string;
+}
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -141,7 +155,7 @@ export function statusZin(v: Kennisvoorstel): string {
     case "opgenomen":
       return b?.waar === "graaf"
         ? `${v.titel} is opgenomen in de graaf${b.op ? ` op ${datumKort(b.op)}` : ""}. Na de volgende import leest Lex de regeling.`
-        : `${v.titel} is opgenomen in de kennisbank.`;
+        : `${v.titel} is opgenomen in de kennisbank${b?.op ? ` op ${datumKort(b.op)}` : ""}. Lex vindt het bij een volgende toets.`;
     case "afgewezen":
       return `Je voorstel is afgewezen${b?.reden ? `: “${b.reden}”` : "."}`;
     case "teruggetrokken":

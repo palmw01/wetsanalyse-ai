@@ -19,7 +19,8 @@ const api = vi.hoisted(() => ({
 vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), ...api }));
 vi.mock("next-auth/react", () => ({ useSession: () => ({ data: { user: { userid: "wpalm" } } }) }));
 
-import { KennisbankBeheerPanel, kennisFout } from "./KennisbankBeheerPanel";
+import { kennisFout } from "@/lib/documenten";
+import { KennisbankBeheerPanel } from "./KennisbankBeheerPanel";
 
 const kennis = (over: Partial<Kennisstuk> = {}): Kennisstuk => ({
   versie: "2026-1", datum: "2026-01-15", geldig_tot: null, soort: "handleiding", vervangt: null, vervangen_door: null,

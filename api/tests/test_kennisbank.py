@@ -37,7 +37,8 @@ async def test_de_beheerder_uploadt_en_iedereen_leest(client):
     assert doc["verloopt_op"] is None
     assert doc["kennisbank"] == {"versie": "2026-1", "datum": "2026-01-15", "geldig_tot": "2026-12-31",
                                  "soort": "handleiding", "vervangt": None, "geupload_door": "gebruiker-a",
-                                 "ingetrokken_op": None, "ingetrokken_door": None, "intrekreden": None}
+                                 "ingetrokken_op": None, "ingetrokken_door": None, "intrekreden": None,
+                                 "voorstel_id": None}
     # Iedere gebruiker: de lijst, de metadata, de pagina's en het origineel.
     lijst = (await client.get("/v1/kennisbank", headers=C)).json()
     assert [d["id"] for d in lijst] == [doc["id"]]

@@ -66,7 +66,7 @@ async function open({ role = "analist" } = {}) {
   await context.addInitScript(() => localStorage.setItem("wa_rondleiding", JSON.stringify({ versie: 999, gezien: true })));
   const page = await context.newPage();
   page.on("pageerror", (e) => errors.push(e.message));
-  const st = { voorstellen: [], besluiten: [], ingediend: [], beheer: [], terug: 0, besloten: [] };
+  const st = { voorstellen: [], besluiten: [], ingediend: [], beheer: [], terug: 0, besloten: [], kennisbank: [] };
   await page.route("**/api/**", async (route) => {
     const req = route.request(), url = new URL(req.url()), p = url.pathname, m = req.method();
     if (p.startsWith("/api/auth/")) return route.continue();
@@ -96,13 +96,19 @@ async function open({ role = "analist" } = {}) {
     if (p === "/api/admin/kennisvoorstellen/v7/paginas") {
       return route.fulfill({ json: { document: { id: "d1" }, paginas: [{ nummer: Number(url.searchParams.get("van")), tekst: `Het online verzoek kan tot € 90.000 (pagina ${url.searchParams.get("van")}).` }] } });
     }
-    if (p === "/api/admin/kennisvoorstellen/v7/besluit") {
-      st.besloten.push(body);
-      st.beheer = st.beheer.map((v) => ({ ...v, status: body.besluit, besluit: body.besluit === "afgewezen"
-        ? { besluit: "afgewezen", reden: body.reden, door: "browser-test", op: "2026-12-05T09:00:00Z" } : v.besluit }));
-      return route.fulfill({ json: st.beheer[0] });
+    const besluitPad = /^\/api\/admin\/kennisvoorstellen\/(v\d+)\/besluit$/.exec(p);
+    if (besluitPad) {
+      const id = besluitPad[1];
+      st.besloten.push({ id, ...body });
+      const status = body.besluit === "aanvulling" ? "aanvulling_gevraagd" : body.besluit;
+      st.beheer = st.beheer.map((v) => v.id !== id ? v : { ...v, status, besluit: { besluit: body.besluit, reden: body.reden ?? "",
+        door: "browser-test", op: "2026-12-05T09:00:00Z", ...(body.besluit === "opgenomen" ? { waar: "kennisbank", kennisbank_id: "kb9" } : {}) } });
+      if (body.besluit === "opgenomen") st.kennisbank = [{ ...DOC, id: "kb9", eigenaar: "@kennisbank", scope: "platform", titel: body.titel,
+        kennisbank: { versie: body.versie, datum: body.datum, geldig_tot: null, soort: body.kennissoort, vervangt: null, vervangen_door: null,
+          geupload_door: "browser-test", ingetrokken_op: null, ingetrokken_door: null, intrekreden: null, voorstel_id: id } }];
+      return route.fulfill({ json: st.beheer.find((v) => v.id === id) });
     }
-    if (p === "/api/admin/kennisbank" || p === "/api/kennisbank") return route.fulfill({ json: [] });
+    if (p === "/api/admin/kennisbank" || p === "/api/kennisbank") return route.fulfill({ json: st.kennisbank });
     if (p === "/api/annotatie/run" && m === "POST") return route.fulfill({ status: 201, json: { run_id: "r1", conversation_id: body.conversation_id, status: "loopt" } });
     if (p === "/api/annotatie/run") return route.fulfill({ json: null });
     if (p === "/api/annotatie/run/r1/events") return route.fulfill({ contentType: "text/event-stream", body: sse(STROOM) });
@@ -175,7 +181,10 @@ try {
     const { context, page, st } = await open({ role: "beheerder" });
     st.beheer = [{ ...voorstelVan({ herkomst: { gesprek_id: "g1", run_id: "r1", nr: 2 }, toelichting: "Grens van het formulier.",
       bron: { soort: "document", document_id: "d1", pagina: 4, passage: "tot € 90.000", titel: "", kennissoort: "beleid", versie: "3",
-        datum: "2026-03-12", vaststeller: "MT Invordering" } }, "jurist-b"), id: "v7" }];
+        datum: "2026-03-12", vaststeller: "MT Invordering" } }, "jurist-b"), id: "v7" },
+    { ...voorstelVan({ herkomst: { gesprek_id: "g2", run_id: "r1", nr: 1 }, toelichting: "",
+      bron: { soort: "document", document_id: "d2", pagina: 1, passage: "", titel: "Beleidsregel kwijtschelding", kennissoort: "beleid",
+        versie: "2", datum: "2026-01-01", vaststeller: "DG Belastingdienst" } }, "jurist-c"), id: "v8" }];
     await page.goto(`${base}/workbench?instellingen=kennisbankbeheer`);
     const beheer = page.locator("[data-kennisvoorstellen-beheer]");
     const rij = beheer.locator('[data-kennisvoorstel="v7"]');
@@ -188,7 +197,21 @@ try {
     await rij.locator("[data-reden]").fill("Een e-mail is geen vastgesteld beleid.");
     await rij.locator("[data-kennisvoorstel-wijs-af]").click();
     for (let i = 0; i < 50 && !st.besloten.length; i++) await page.waitForTimeout(50);
-    assert.deepEqual(st.besloten[0], { besluit: "afgewezen", reden: "Een e-mail is geen vastgesteld beleid." });
+    assert.deepEqual(st.besloten[0], { id: "v7", besluit: "afgewezen", reden: "Een e-mail is geen vastgesteld beleid." });
+
+    // Van voorstel tot opname (T3): een kopie in de kennisbank, met de gegevens uit het voorstel.
+    const v8 = beheer.locator('[data-kennisvoorstel="v8"]');
+    await v8.locator("[data-kennisvoorstel-opnemen]").click();
+    const opnemen = v8.locator("[data-kennisvoorstel-opnemen-formulier]");
+    assert.equal(await opnemen.locator("[data-opnemen-versie]").inputValue(), "2");
+    if (shots) { await opnemen.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${shots}/kennisvoorstel-opnemen-1440.png` }); }
+    await opnemen.locator("[data-kennisvoorstel-neem-op]").click();
+    for (let i = 0; i < 50 && st.besloten.length < 2; i++) await page.waitForTimeout(50);
+    assert.deepEqual(st.besloten[1], { id: "v8", besluit: "opgenomen", titel: "Beleidsregel kwijtschelding", kennissoort: "beleid",
+      versie: "2", datum: "2026-01-01", reden: "" });
+    // De kopie staat in de kennisbank, met de herkomst.
+    await page.locator('[data-kennisbank-stuk="kb9"]').waitFor();
+    assert.match(await page.locator('[data-kennisbank-stuk="kb9"]').innerText(), /uit een voorstel bij de contenttoets/);
     await context.close();
   }
 

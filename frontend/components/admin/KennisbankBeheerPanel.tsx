@@ -17,7 +17,7 @@ import {
 } from "@/lib/api";
 import { datumKort } from "@/lib/datum";
 import {
-  BESTANDSTYPEN, FASE_LABEL, KENNIS_SOORTEN, KENNIS_SOORT_LABEL, UPLOAD_MELDING, faseToon, grootteTekst, omvangTekst, kennisMeta, loopt,
+  BESTANDSTYPEN, FASE_LABEL, KENNIS_SOORTEN, kennisFout, KENNIS_SOORT_LABEL, UPLOAD_MELDING, faseToon, grootteTekst, omvangTekst, kennisMeta, loopt,
   nietMeerGeldig, verwijzingenRegel, type EigenDocument, type KennisSoort,
 } from "@/lib/documenten";
 
@@ -95,7 +95,7 @@ export function KennisbankBeheerPanel() {
             </>
           )}
       </SettingGroup>
-      <div className="mt-8"><KennisVoorstellen /></div>
+      <div className="mt-8"><KennisVoorstellen stukken={stukken ?? []} onOpgenomen={() => void laad()} /></div>
     </div>
   );
 }
@@ -120,7 +120,8 @@ function KennisRij({ d, stukken, onUpload, onWijzig, onTrekIn }: {
         {!ingetrokken && nietMeerGeldig(k) ? "Niet meer geldig" : FASE_LABEL[d.status]}</StatusLabel>}
       meta={<>
         {[kennisMeta(k), omvangTekst(d), grootteTekst(d.grootte),
-          k?.geupload_door ? `geüpload door ${k.geupload_door}` : null].filter(Boolean).join(" · ")}
+          k?.geupload_door ? `geüpload door ${k.geupload_door}` : null,
+          k?.voorstel_id ? "uit een voorstel bij de contenttoets" : null].filter(Boolean).join(" · ")}
         {d.status === "geweigerd" && d.weigerreden && <span className="block text-fout">{d.weigerreden}</span>}
         {verwijzingen && (
           <span className="block" data-kennisbank-verwijzingen={verwijzingen.klopt ? "kloppen" : "kloppen-niet"}>
@@ -150,14 +151,6 @@ function KennisRij({ d, stukken, onUpload, onWijzig, onTrekIn }: {
       {open === "intrekken" && <IntrekFormulier onAnnuleer={() => setOpen(null)} onBevestig={async (r) => { await onTrekIn(r); setOpen(null); }} />}
     </LijstRij>
   );
-}
-
-/** Wat het formulier toetst voor het naar de api gaat: versie en datum verplicht, de geldigheid niet vóór de datum. */
-export function kennisFout(g: { versie: string; datum: string; geldigTot?: string }): string | null {
-  if (!g.versie.trim()) return "Vul de versie in.";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(g.datum)) return "Vul de datum van het stuk in.";
-  if (g.geldigTot && g.geldigTot < g.datum) return "Geldig tot ligt voor de datum van het stuk.";
-  return null;
 }
 
 /** Hetzelfde stuk per actie: een fout van de api komt in de melding van het formulier, niet als chatbericht. */

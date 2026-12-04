@@ -26,7 +26,7 @@ from datetime import date
 from typing import Annotated, Any, Literal
 
 from bronmodel.contenttoets import BEHOUDEN, OPEN_STATUSSEN
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from sqlalchemy import delete, insert, select, update
@@ -34,6 +34,7 @@ from sqlalchemy import delete, insert, select, update
 from . import db
 from . import documenten_store as docs
 from .auth import require_admin, require_client
+from .config import get_settings
 from .documenten import AAN, vereis_aan
 from .gesprek_store import _contenttoets_van
 from .routers.admin import beheerder_met_2fa
@@ -128,12 +129,34 @@ class Indienen(BaseModel):
 
 
 class Besluit(BaseModel):
-    """Het besluit van de beheerder. `opgenomen` vraagt bij een regeling de link naar de PR op de importlijst;
-    `afgewezen` een reden."""
+    """Het besluit van de beheerder. `opgenomen` vraagt bij een regeling de link naar de PR op de importlijst, en neemt
+    een document op als kopie in de kennisbank (met de gegevens van het voorstel, of wat de beheerder aanpaste, en met
+    `vervangt` als nieuwe versie van een geldend stuk). `afgewezen` en `aanvulling` dragen een reden: de indiener ziet
+    haar."""
     model_config = ConfigDict(extra="forbid")
-    besluit: Literal["in_behandeling", "opgenomen", "afgewezen"]
+    besluit: Literal["in_behandeling", "opgenomen", "afgewezen", "aanvulling"]
     reden: Tekst = ""
     link: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
+    titel: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+    kennissoort: Literal["beleid", "handleiding", "overig"] | None = None
+    versie: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
+    datum: date | None = None
+    geldig_tot: date | None = None
+    vervangt: Annotated[str, StringConstraints(strip_whitespace=True, max_length=64)] = ""
+
+
+class Aanvulling(BaseModel):
+    """Wat de indiener aanvult als de beheerder erom vraagt: de toelichting, en bij een document de gegevens voor de
+    kennisbank. Wat ontbreekt, blijft staan."""
+    model_config = ConfigDict(extra="forbid")
+    toelichting: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] | None = None
+    titel: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None = None
+    kennissoort: Literal["beleid", "handleiding", "overig"] | None = None
+    versie: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)] | None = None
+    datum: date | None = None
+    geldig_tot: date | None = None
+    wis_geldig_tot: bool = False
+    vaststeller: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)] | None = None
 
 
 # --- de bron ------------------------------------------------------------------------------------------------------
@@ -413,15 +436,14 @@ async def beslis(voorstel_id: str, door: str, invoer: Besluit) -> dict[str, Any]
         nieuw: dict[str, Any] = {"bijgewerkt_op": db.utcnow()}
         if invoer.besluit == "in_behandeling":
             nieuw["status"] = "in_behandeling"
-        elif invoer.besluit == "afgewezen":
+        elif invoer.besluit in ("afgewezen", "aanvulling"):
             if len(invoer.reden) < 3:
-                raise _fout(422, "Een afwijzing draagt een reden; de indiener ziet haar.", "reden")
-            nieuw["status"] = "afgewezen"
-            nieuw["besluit"] = {"besluit": "afgewezen", "reden": invoer.reden, "door": door,
+                raise _fout(422, "Dit besluit draagt een reden; de indiener ziet haar.", "reden")
+            nieuw["status"] = "afgewezen" if invoer.besluit == "afgewezen" else "aanvulling_gevraagd"
+            nieuw["besluit"] = {"besluit": invoer.besluit, "reden": invoer.reden, "door": door,
                                 "op": db.aware(nieuw["bijgewerkt_op"]).isoformat()}
         else:
-            if rij["bronsoort"] != "regeling":
-                raise _fout(422, "Een document neem je op in de kennisbank.", "bronsoort")
+            # Een document neemt `neem_op` op (de route kiest); hier alleen een regeling.
             if not LINK.match(invoer.link):
                 raise _fout(422, "Leg de link naar de PR op de importlijst vast (https://…).", "link")
             nieuw["status"] = "opgenomen"
@@ -431,6 +453,108 @@ async def beslis(voorstel_id: str, door: str, invoer: Besluit) -> dict[str, Any]
         await _audit(conn, voorstel_id, invoer.besluit, door, reden=invoer.reden, link=invoer.link)
         rij = await _rij(conn, voorstel_id)
     return _voorstel(rij, herkomst)
+
+
+def _opname(gegevens: dict[str, Any], invoer: Besluit) -> dict[str, str]:
+    """De gegevens van het stuk in de kennisbank: die van het voorstel, met wat de beheerder aanpaste."""
+    kennis = dict(gegevens.get("kennis") or {})
+    if invoer.kennissoort:
+        kennis["soort"] = invoer.kennissoort
+    if invoer.versie:
+        kennis["versie"] = invoer.versie
+    if invoer.datum:
+        kennis["datum"] = invoer.datum.isoformat()
+    if invoer.geldig_tot:
+        kennis["geldig_tot"] = invoer.geldig_tot.isoformat()
+    if not kennis.get("versie") or not kennis.get("datum"):
+        raise _fout(422, "Zonder versie en datum geen opname (P6). Vraag een aanvulling.", "gegevens")
+    if kennis.get("geldig_tot") and kennis["geldig_tot"] < kennis["datum"]:
+        raise _fout(422, "Geldig tot ligt voor de datum van het stuk.", "gegevens")
+    return kennis
+
+
+async def neem_op(voorstel_id: str, door: str, invoer: Besluit, background: BackgroundTasks) -> dict[str, Any]:
+    """Een document opnemen in de kennisbank (T3): een **kopie** met eigenaar `@kennisbank` en een verwijzing naar het
+    voorstel; het privédocument van de indiener blijft van hem. Met `vervangt` een nieuwe versie van een geldend stuk
+    (de vorige wordt ingetrokken zodra de nieuwe klaar is, 5f). Eerst de toetsen, dan de upload in de pijplijn van de
+    kennisbank, en dan het besluit; is het voorstel intussen besloten, dan 409 (de kopie blijft dan staan, met de
+    verwijzing)."""
+    from . import kennisbank
+
+    async with db.get_engine().connect() as conn:
+        rij = await _rij(conn, voorstel_id)
+        herkomst = (await _herkomst_van(conn, [voorstel_id]))[voorstel_id]
+    if door in {rij["ingediend_door"], *(x["door"] for x in herkomst)}:
+        raise _fout(403, "Over een voorstel dat je zelf indiende, beslist een andere beheerder.", "vier_ogen")
+    if rij["status"] not in OPEN_STATUSSEN:
+        raise _fout(409, "Over dit voorstel is al besloten.", "besloten", stand=rij["status"])
+    gegevens = rij["gegevens"] or {}
+    kennis = _opname(gegevens, invoer)
+    if invoer.vervangt:
+        await kennisbank._toets_vorige(invoer.vervangt)
+    doc, eigenaar = await _vrijgegeven(voorstel_id, door)
+    inhoud, naam, mimetype = await docs.bestand(doc, eigenaar)
+    stuk = docs.Kennisstuk(door=door, versie=kennis["versie"], datum=kennis["datum"],
+                           geldig_tot=kennis.get("geldig_tot", ""), soort=kennis.get("soort", "beleid"),
+                           vervangt=invoer.vervangt, voorstel=voorstel_id)
+    document, nieuw = await docs.ontvang(docs.KENNISBANK, naam, mimetype, inhoud, invoer.titel or rij["titel"], kennis=stuk)
+    if nieuw:
+        background.add_task(docs.verwerk, document["id"], get_settings().documenten_extractie_timeout_s)
+    async with db.get_engine().begin() as conn:
+        rij = await _rij(conn, voorstel_id, slot=True)
+        if rij["status"] not in OPEN_STATUSSEN:
+            raise _fout(409, "Over dit voorstel is intussen besloten.", "besloten", stand=rij["status"],
+                        kennisbank_id=document["id"])
+        nu = db.utcnow()
+        besluit = {"besluit": "opgenomen", "waar": "kennisbank", "kennisbank_id": document["id"],
+                   "vervangt": invoer.vervangt, "kennis": kennis, "reden": invoer.reden, "door": door,
+                   "op": db.aware(nu).isoformat()}
+        await conn.execute(update(db.kennisvoorstellen).where(db.kennisvoorstellen.c.id == voorstel_id).values(
+            status="opgenomen", besluit=besluit, bijgewerkt_op=nu))
+        await _audit(conn, voorstel_id, "opgenomen", door, kennisbank_id=document["id"], vervangt=invoer.vervangt,
+                     al_in_kennisbank=not nieuw, reden=invoer.reden)
+        rij = await _rij(conn, voorstel_id)
+    return _voorstel(rij, herkomst)
+
+
+async def vul_aan(userid: str, voorstel_id: str, invoer: Aanvulling) -> dict[str, Any]:
+    """De indiener vult aan waar de beheerder om vroeg; daarna is het weer `ingediend`. Alleen een indiener, alleen bij
+    `aanvulling_gevraagd`. Oud en nieuw staan in de audit."""
+    h = db.kennisvoorstel_herkomst.c
+    async with db.get_engine().begin() as conn:
+        rij = await _rij(conn, voorstel_id, slot=True)
+        eigen = (await conn.execute(select(h.id).where(h.voorstel_id == voorstel_id, h.door == userid))).all()
+        if not eigen:
+            raise _fout(404, "Onbekend voorstel.", "onbekend")
+        if rij["status"] != "aanvulling_gevraagd":
+            raise _fout(409, "Om een aanvulling is niet gevraagd.", "geen_aanvulling", stand=rij["status"])
+        gegevens = dict(rij["gegevens"] or {})
+        oud = dict(gegevens.get("kennis") or {})
+        kennis = dict(oud)
+        if rij["bronsoort"] == "document":
+            for veld, waarde in (("soort", invoer.kennissoort), ("versie", invoer.versie), ("vaststeller", invoer.vaststeller)):
+                if waarde is not None:
+                    kennis[veld] = waarde
+            if invoer.datum is not None:
+                kennis["datum"] = invoer.datum.isoformat()
+            if invoer.geldig_tot is not None or invoer.wis_geldig_tot:
+                kennis["geldig_tot"] = invoer.geldig_tot.isoformat() if invoer.geldig_tot else ""
+            if kennis.get("geldig_tot") and kennis.get("datum") and kennis["geldig_tot"] < kennis["datum"]:
+                raise _fout(422, "Geldig tot ligt voor de datum van vaststelling.", "gegevens")
+            gegevens["kennis"] = kennis
+        waarden: dict[str, Any] = {"status": "ingediend", "gegevens": gegevens, "bijgewerkt_op": db.utcnow()}
+        if invoer.titel:
+            waarden["titel"] = invoer.titel
+        await conn.execute(update(db.kennisvoorstellen).where(db.kennisvoorstellen.c.id == voorstel_id).values(**waarden))
+        if invoer.toelichting is not None:
+            await conn.execute(update(db.kennisvoorstel_herkomst).where(
+                h.voorstel_id == voorstel_id, h.door == userid).values(toelichting=invoer.toelichting))
+        await _audit(conn, voorstel_id, "aangevuld", userid, oud=oud, nieuw=kennis,
+                     **({"titel": invoer.titel} if invoer.titel else {}),
+                     **({"toelichting": invoer.toelichting} if invoer.toelichting is not None else {}))
+        rij = await _rij(conn, voorstel_id)
+        herkomst = (await _herkomst_van(conn, [voorstel_id]))[voorstel_id]
+    return _voorstel(rij, herkomst, alleen_van=userid)
 
 
 # --- routes -------------------------------------------------------------------------------------------------------
@@ -447,6 +571,12 @@ async def lees_mijn(gesprek_id: str | None = Query(default=None, max_length=64),
 async def dien_in_route(body: Indienen, userid: str = Depends(actieve_userid)) -> dict[str, Any]:
     """Behouden op beleid bij een bevinding *niet in de bron*, met de bron: het voorstel en het toetsbesluit."""
     return await dien_in(userid, body)
+
+
+@router.patch("/{voorstel_id}")
+async def vul_aan_route(voorstel_id: str, body: Aanvulling, userid: str = Depends(actieve_userid)) -> dict[str, Any]:
+    """Aanvullen waar de beheerder om vroeg (`aanvulling_gevraagd`); daarna is het voorstel weer ingediend."""
+    return await vul_aan(userid, voorstel_id, body)
 
 
 @router.post("/{voorstel_id}/terugtrekken")
@@ -483,5 +613,10 @@ async def beheer_audit(voorstel_id: str) -> list[dict[str, Any]]:
 
 
 @admin_router.post("/{voorstel_id}/besluit")
-async def beslis_route(voorstel_id: str, body: Besluit, door: str = Depends(beheerder_met_2fa)) -> dict[str, Any]:
+async def beslis_route(voorstel_id: str, body: Besluit, background: BackgroundTasks,
+                       door: str = Depends(beheerder_met_2fa)) -> dict[str, Any]:
+    if body.besluit == "opgenomen":
+        async with db.get_engine().connect() as conn:
+            if (await _rij(conn, voorstel_id))["bronsoort"] == "document":
+                return await neem_op(voorstel_id, door, body, background)
     return await beslis(voorstel_id, door, body)

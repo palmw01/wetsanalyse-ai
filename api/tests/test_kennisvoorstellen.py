@@ -286,9 +286,130 @@ async def test_een_verwijderd_document_is_niet_meer_te_lezen(client):
     assert r.status_code == 409 and r.json()["detail"]["fout"] == "document_weg"
 
 
-async def test_een_document_neem_je_nog_niet_op_in_de_graaf(client):
+# --- T3: beoordelen en opnemen -------------------------------------------------------------------------------------
+
+async def _kennisbank(client) -> list[dict]:
+    return (await client.get("/v1/admin/kennisbank", headers=_ADMIN)).json()
+
+
+async def test_opnemen_maakt_een_kopie_in_de_kennisbank_met_een_verwijzing(client):
     doc = await _klaar_doc(client)
     g = await toets(client)
     v = await dien_in(client, g, bron=_doc_bron(doc["id"]))
-    fout = await besluit(client, v["id"], besluit="opgenomen", link="https://x/pull/1", status=422)
-    assert fout["detail"]["fout"] == "bronsoort"
+    # Vier ogen: de indiener niet, ook niet als beheerder; een ander wel.
+    klaar = await besluit(client, v["id"], wie=A, besluit="opgenomen", reden="Vastgesteld beleid.")
+    assert klaar["status"] == "opgenomen" and klaar["besluit"]["waar"] == "kennisbank"
+    kb_id = klaar["besluit"]["kennisbank_id"]
+    [stuk] = await _kennisbank(client)
+    assert stuk["id"] == kb_id and stuk["id"] != doc["id"]
+    assert (stuk["eigenaar"], stuk["status"], stuk["titel"]) == ("@kennisbank", "klaar", "Werkinstructie uitstel")
+    assert stuk["kennisbank"]["voorstel_id"] == v["id"]
+    assert (stuk["kennisbank"]["versie"], stuk["kennisbank"]["datum"], stuk["kennisbank"]["soort"]) == ("3", "2026-03-12", "beleid")
+    # Het privédocument blijft van de indiener; verwijderen ervan raakt de kopie niet.
+    assert (await client.get(f"/v1/documenten/{doc['id']}", headers=B)).json()["eigenaar"] == "gebruiker-b"
+    assert (await client.delete(f"/v1/documenten/{doc['id']}", headers=B)).status_code in (200, 204)
+    assert (await client.get(f"/v1/documenten/{kb_id}/paginas", headers=C)).status_code == 200
+    # De indiener ziet het besluit; de audit noemt het stuk.
+    mijn = (await client.get("/v1/kennisvoorstellen", headers=B)).json()
+    assert mijn[0]["besluit"]["kennisbank_id"] == kb_id
+    acties = [a["actie"] for a in (await client.get(f"/v1/admin/kennisvoorstellen/{v['id']}/audit", headers=_ADMIN)).json()]
+    assert acties == ["ingediend", "document-gelezen", "opgenomen"]
+
+
+async def test_intrekken_van_de_kopie_raakt_het_origineel_niet(client):
+    doc = await _klaar_doc(client)
+    g = await toets(client)
+    v = await dien_in(client, g, bron=_doc_bron(doc["id"]))
+    kb_id = (await besluit(client, v["id"], besluit="opgenomen"))["besluit"]["kennisbank_id"]
+    r = await client.post(f"/v1/admin/kennisbank/{kb_id}/intrekken", json={"reden": "Ingetrokken beleid."},
+                          headers={**_ADMIN, **A})
+    assert r.status_code == 200, r.text
+    assert (await client.get(f"/v1/documenten/{doc['id']}", headers=B)).json()["status"] == "klaar"
+
+
+async def test_opnemen_als_nieuwe_versie_trekt_de_vorige_in(client):
+    from test_kennisbank import stuk
+    oud = await stuk(client, soort="beleid")
+    doc = await _klaar_doc(client)
+    g = await toets(client)
+    v = await dien_in(client, g, bron=_doc_bron(doc["id"]))
+    klaar = await besluit(client, v["id"], besluit="opgenomen", vervangt=oud["id"], versie="4", titel="Werkinstructie v4")
+    assert klaar["besluit"]["vervangt"] == oud["id"] and klaar["besluit"]["kennis"]["versie"] == "4"
+    stukken = {d["id"]: d for d in await _kennisbank(client)}
+    assert stukken[oud["id"]]["status"] == "ingetrokken"
+    nieuw = stukken[klaar["besluit"]["kennisbank_id"]]
+    assert (nieuw["titel"], nieuw["kennisbank"]["vervangt"]) == ("Werkinstructie v4", oud["id"])
+    # Een vervangen stuk dat niet geldt, kan niet.
+    g2 = await toets(client, run_id="r2")
+    doc2 = await _klaar_doc(client, inhoud=__import__("test_documenten").maak_pdf(["Andere werkinstructie, versie 5."]))
+    v2 = await dien_in(client, g2, run_id="r2", bron=_doc_bron(doc2["id"]))
+    assert (await besluit(client, v2["id"], besluit="opgenomen", vervangt=oud["id"], status=409))["detail"]
+
+
+async def test_opnemen_vraagt_versie_en_datum_en_vier_ogen(client):
+    doc = await _klaar_doc(client, wie=A)
+    g = await toets(client, wie=A)
+    v = await dien_in(client, g, wie=A, bron=_doc_bron(doc["id"]))
+    assert (await besluit(client, v["id"], wie=A, besluit="opgenomen", status=403))["detail"]["fout"] == "vier_ogen"
+    assert (await besluit(client, v["id"], wie=D, besluit="opgenomen", geldig_tot="2020-01-01", status=422))["detail"]["fout"] == "gegevens"
+    from app import db
+    async with db.get_engine().begin() as conn:
+        await conn.execute(db.kennisvoorstellen.update().where(db.kennisvoorstellen.c.id == v["id"]).values(
+            gegevens={**v["gegevens"], "kennis": {"soort": "beleid", "versie": "", "datum": ""}}))
+    assert (await besluit(client, v["id"], wie=D, besluit="opgenomen", status=422))["detail"]["fout"] == "gegevens"
+    assert (await besluit(client, v["id"], wie=D, besluit="opgenomen", versie="1", datum="2026-01-01"))["status"] == "opgenomen"
+    assert (await besluit(client, v["id"], wie=D, besluit="opgenomen", status=409))
+
+
+async def test_een_dubbel_in_de_kennisbank_is_dat_stuk(client):
+    from test_documenten import MEMO
+    from test_kennisbank import stuk
+    kb = await stuk(client, MEMO)
+    doc = await _klaar_doc(client)
+    from app import db
+    # Het voorstel kwam binnen vóór het stuk in de kennisbank stond (de sleutel is gelijk, het document ook).
+    g = await toets(client)
+    async with db.get_engine().begin() as conn:
+        await conn.execute(db.documenten.update().where(db.documenten.c.id == kb["id"]).values(scope="gebruiker"))
+    v = await dien_in(client, g, bron=_doc_bron(doc["id"]))
+    async with db.get_engine().begin() as conn:
+        await conn.execute(db.documenten.update().where(db.documenten.c.id == kb["id"]).values(scope="platform"))
+    klaar = await besluit(client, v["id"], besluit="opgenomen")
+    assert klaar["besluit"]["kennisbank_id"] == kb["id"]
+
+
+async def test_aanvulling_vragen_en_aanvullen(client):
+    doc = await _klaar_doc(client)
+    g = await toets(client)
+    v = await dien_in(client, g, bron=_doc_bron(doc["id"]))
+    assert (await besluit(client, v["id"], besluit="aanvulling", status=422))["detail"]["fout"] == "reden"
+    gevraagd = await besluit(client, v["id"], besluit="aanvulling", reden="Vul de einddatum in.")
+    assert gevraagd["status"] == "aanvulling_gevraagd" and gevraagd["besluit"]["reden"] == "Vul de einddatum in."
+    # Alleen een indiener vult aan.
+    assert (await client.patch(f"/v1/kennisvoorstellen/{v['id']}", json={"versie": "4"}, headers=C)).status_code == 404
+    fout = await client.patch(f"/v1/kennisvoorstellen/{v['id']}", json={"geldig_tot": "2020-01-01"}, headers=B)
+    assert fout.status_code == 422
+    r = await client.patch(f"/v1/kennisvoorstellen/{v['id']}", headers=B,
+                           json={"geldig_tot": "2027-12-31", "versie": "4", "toelichting": "Geldt tot eind 2027.", "titel": "Nieuw"})
+    assert r.status_code == 200, r.text
+    na = r.json()
+    assert (na["status"], na["titel"], na["gegevens"]["kennis"]["geldig_tot"], na["gegevens"]["kennis"]["versie"]) == (
+        "ingediend", "Nieuw", "2027-12-31", "4")
+    assert na["herkomst"][0]["toelichting"] == "Geldt tot eind 2027."
+    # Nog eens aanvullen kan pas als er weer om gevraagd is; leegmaken van de einddatum kan.
+    assert (await client.patch(f"/v1/kennisvoorstellen/{v['id']}", json={"versie": "5"}, headers=B)).status_code == 409
+    await besluit(client, v["id"], besluit="aanvulling", reden="Toch zonder einddatum.")
+    r = await client.patch(f"/v1/kennisvoorstellen/{v['id']}", json={"wis_geldig_tot": True, "kennissoort": "handleiding",
+                                                                     "vaststeller": "DG", "datum": "2026-04-01"}, headers=B)
+    assert r.json()["gegevens"]["kennis"] == {"soort": "handleiding", "versie": "4", "datum": "2026-04-01", "geldig_tot": "",
+                                              "vaststeller": "DG"}
+    acties = [a["actie"] for a in (await client.get(f"/v1/admin/kennisvoorstellen/{v['id']}/audit", headers=_ADMIN)).json()]
+    assert acties == ["ingediend", "aanvulling", "aangevuld", "aanvulling", "aangevuld"]
+
+
+async def test_een_regeling_vult_alleen_de_toelichting_aan(client):
+    g = await toets(client)
+    v = await dien_in(client, g)
+    await besluit(client, v["id"], besluit="aanvulling", reden="Welk artikel?")
+    r = await client.patch(f"/v1/kennisvoorstellen/{v['id']}", json={"toelichting": "Artikel 25.5."}, headers=B)
+    assert r.json()["herkomst"][0]["toelichting"] == "Artikel 25.5." and r.json()["status"] == "ingediend"

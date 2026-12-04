@@ -42,6 +42,8 @@ export interface Kennisstuk {
   ingetrokken_op: string | null;
   ingetrokken_door: string | null;
   intrekreden: string | null;
+  /** Het kennisvoorstel waaruit het stuk komt (plan contenttoets-bronnen, T3); leeg bij een eigen upload. */
+  voorstel_id?: string | null;
   /** De wetsverwijzingen in het stuk (plan kennis-retrieval X1c; alleen in de lijst van de kennisbank). */
   verwijzingen?: Verwijzingstelling | null;
 }
@@ -220,7 +222,7 @@ function parseKennisstuk(x: unknown): Kennisstuk | undefined {
   return {
     versie: ofNull(x.versie), datum: ofNull(x.datum), geldig_tot: ofNull(x.geldig_tot), soort, vervangt: ofNull(x.vervangt),
     vervangen_door: ofNull(x.vervangen_door), geupload_door: ofNull(x.geupload_door), ingetrokken_op: ofNull(x.ingetrokken_op),
-    ingetrokken_door: ofNull(x.ingetrokken_door), intrekreden: ofNull(x.intrekreden),
+    ingetrokken_door: ofNull(x.ingetrokken_door), intrekreden: ofNull(x.intrekreden), voorstel_id: ofNull(x.voorstel_id),
     verwijzingen: parseVerwijzingen(x.verwijzingen),
   };
 }
@@ -600,4 +602,12 @@ export function passageInStukken(stukken: readonly string[], passage: string): n
   // indexOf telt UTF-16; reken terug naar codepoints.
   const beginCp = [...tekens.join("").slice(0, begin)].length;
   return [...new Set(eigenaar.slice(beginCp, beginCp + doel.length))];
+}
+
+/** Wat het formulier toetst voor het naar de api gaat: versie en datum verplicht, de geldigheid niet vóór de datum. */
+export function kennisFout(g: { versie: string; datum: string; geldigTot?: string }): string | null {
+  if (!g.versie.trim()) return "Vul de versie in.";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(g.datum)) return "Vul de datum van het stuk in.";
+  if (g.geldigTot && g.geldigTot < g.datum) return "Geldig tot ligt voor de datum van het stuk.";
+  return null;
 }

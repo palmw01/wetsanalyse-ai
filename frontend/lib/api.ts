@@ -8,7 +8,10 @@ import { parseContextopbouw, type ContextBoom } from "./contextweergave";
 import { parseAntwoord } from "./antwoord";
 import { parseLijst } from "./lijst";
 import type { Toetsbesluit, ToetsbesluitInvoer } from "./contenttoets";
-import { parseKennisvoorstellen, type BeheerBesluit, type Indienen as KennisIndienen, type Kennisvoorstel } from "./kennisvoorstel";
+import {
+  parseKennisvoorstellen, type Aanvulling as KennisAanvulling, type BeheerBesluit, type Indienen as KennisIndienen,
+  type Kennisvoorstel,
+} from "./kennisvoorstel";
 import {
   UIT as WERKPLAATS_UIT, parseImageOnderdeel, parseOnderdeel as parseWerkplaatsOnderdeel, parseOnderdelen, parseStand, parseToets,
   parseVersie, type ImageOnderdeel, type Toets, type WerkplaatsOnderdeel, type WerkplaatsSoort, type WerkplaatsStand, type WerkplaatsVersie,
@@ -2354,6 +2357,13 @@ export async function lijstMijnKennisvoorstellen(toets?: { gesprekId: string; ru
 /** Behouden op beleid: het voorstel van de bron en het toetsbesluit in één keer (de api zet beide). */
 export async function dienKennisvoorstelIn(invoer: KennisIndienen): Promise<Kennisvoorstel> {
   const [v] = parseKennisvoorstellen([await json<unknown>(await fetch("/api/kennisvoorstellen", jsonInit("POST", invoer)))]);
+  return v;
+}
+
+/** Aanvullen waar de beheerder om vroeg; daarna is het voorstel weer ingediend. */
+export async function vulKennisvoorstelAan(id: string, aanvulling: KennisAanvulling): Promise<Kennisvoorstel> {
+  const [v] = parseKennisvoorstellen([await json<unknown>(await fetch(`/api/kennisvoorstellen/${pathSegment(id)}`,
+    jsonInit("PATCH", aanvulling)))]);
   return v;
 }
 
