@@ -129,67 +129,92 @@ class _Rand:
     ronde: int
 
 
-def _randen(a: Aanroep) -> tuple[list[_Rand], list[tuple[str, str]], dict[str, str]]:
-    """De randen die één aanroep legt, de leemtes (van, verbinding) en de labels die ze leert (id → label)."""
-    data = _json(a.resultaat)
-    if not data:
-        return [], [], {}
-    labels: dict[str, str] = {}
-    randen: list[_Rand] = []
-    leemtes: list[tuple[str, str]] = []
+class _Verzameling:
+    """Wat één aanroep oplevert: de randen, de leemtes (van, soort) en de labels die ze leert (id → label)."""
 
-    def rand(van: str, soort: str, rij: Mapping[str, Any], *, vaste_rang: str = "") -> None:
+    def __init__(self, ronde: int) -> None:
+        self.ronde = ronde
+        self.randen: list[_Rand] = []
+        self.leemtes: list[tuple[str, str]] = []
+        self.labels: dict[str, str] = {}
+
+    def rand(self, van: str, soort: str, rij: Mapping[str, Any], *, vaste_rang: str = "") -> None:
         naar = _rij_id(rij)
         if not naar or naar == van:
             return
         label = _label(rij) or naar
-        labels.setdefault(naar, label)
+        self.labels.setdefault(naar, label)
+        status = str(rij.get("status") or "")
         toestand = ("niet op de peildatum" if rij.get("op_peildatum") in ("nee", False) else
-                    str(rij.get("status") or "") if str(rij.get("status") or "") in ("vervallen", "ingetrokken") else "")
-        randen.append(_Rand(van, soort, naar, label, str(rij.get("rang") or vaste_rang), toestand, a.ronde))
+                    status if status in ("vervallen", "ingetrokken") else "")
+        self.randen.append(_Rand(van, soort, naar, label, str(rij.get("rang") or vaste_rang), toestand, self.ronde))
 
+
+def _dict(waarde: Any) -> dict[str, Any]:
+    return waarde if isinstance(waarde, dict) else {}
+
+
+def _uit_omgeving(a: Aanroep, data: dict[str, Any], v: _Verzameling) -> None:
+    """De omgevingstool: met één soort de rijen zelf, anders per soort de eerste paar; een lege soort is een leemte."""
+    kop = _dict(data.get("bepaling"))
+    van = str(kop.get("id") or _anker_id(a.args))
+    if kop.get("label"):
+        v.labels.setdefault(van, str(kop["label"]))
+    soort = data.get("soort")
+    if isinstance(soort, str):  # één soort: de rijen zelf
+        for rij in data.get("resultaten") or []:
+            if isinstance(rij, dict):
+                v.rand(van, soort, rij)
+        if not data.get("resultaten") and data.get("telling") == 0:
+            v.leemtes.append((van, soort))
+        return
+    for groep in data.get("resultaten") or []:
+        if not isinstance(groep, dict) or groep.get("soort") == "plaats":
+            continue
+        if groep.get("telling") == 0:
+            v.leemtes.append((van, str(groep.get("soort"))))
+        for rij in groep.get("eerste") or []:
+            if isinstance(rij, dict):
+                v.rand(van, str(groep.get("soort")), rij, vaste_rang=str(groep.get("rang") or ""))
+
+
+def _uit_geldigheid(a: Aanroep, data: dict[str, Any], v: _Verzameling) -> None:
+    """`geldigheid`: de bekendmakingen achter de tekst en de Kamerdossiers van de wet die haar inhoud gaf."""
+    van = _anker_id(a.args)
+    for rij in data.get("resultaten") or []:
+        if not isinstance(rij, dict):
+            continue
+        for ident in rij.get("bekendmakingen") or []:
+            v.rand(van, "wijzigingen", {"id": ident})
+        for d in (x.strip() for x in str(rij.get("dossiersBepaling") or "").split(" | ")):
+            if d:
+                v.rand(van, "kamerstukken", {"id": f"kst-{d}", "label": f"Kamerstukken {d}"})
+
+
+def _randen(a: Aanroep) -> _Verzameling:
+    """De randen, leemtes en labels die één aanroep legt."""
+    v = _Verzameling(a.ronde)
+    data = _json(a.resultaat)
+    if not data:
+        return v
     if a.tool == "omgeving":
-        kop = data.get("bepaling") if isinstance(data.get("bepaling"), dict) else {}
-        van = str(kop.get("id") or _anker_id(a.args))
-        if kop.get("label"):
-            labels.setdefault(van, str(kop["label"]))
-        if isinstance(data.get("soort"), str):  # één soort: de rijen zelf
-            for rij in data.get("resultaten") or []:
-                if isinstance(rij, dict):
-                    rand(van, data["soort"], rij)
-            if not data.get("resultaten") and data.get("telling") == 0:
-                leemtes.append((van, data["soort"]))
-            return randen, leemtes, labels
-        for groep in data.get("resultaten") or []:
-            if not isinstance(groep, dict) or groep.get("soort") == "plaats":
-                continue
-            if groep.get("telling") == 0:
-                leemtes.append((van, str(groep.get("soort"))))
-            for rij in groep.get("eerste") or []:
-                if isinstance(rij, dict):
-                    rand(van, str(groep.get("soort")), rij, vaste_rang=str(groep.get("rang") or ""))
-        return randen, leemtes, labels
+        _uit_omgeving(a, data, v)
+        return v
+    if a.tool == "geldigheid":
+        _uit_geldigheid(a, data, v)
+        return v
     soort = VERBINDING_VAN_TOOL.get(a.tool)
     if a.tool == "zoek_in_document" and a.args.get("bepaling"):
         soort = "kennisbank" if a.args.get("scope") == "kennisbank" else "documenten"
-    if a.tool == "geldigheid":
-        van = _anker_id(a.args)
-        for rij in data.get("resultaten") or []:
-            for ident in rij.get("bekendmakingen") or [] if isinstance(rij, dict) else []:
-                rand(van, "wijzigingen", {"id": ident})
-            for d in str(rij.get("dossiersBepaling") or "").split(" | ") if isinstance(rij, dict) else []:
-                if d.strip():
-                    rand(van, "kamerstukken", {"id": f"kst-{d.strip()}", "label": f"Kamerstukken {d.strip()}"})
-        return randen, leemtes, labels
     if soort is None or not (a.args.get("bwb_id") or a.args.get("bepaling")):
-        return [], [], labels
+        return v
     van = _anker_id(a.args)
     rijen = [r for r in data.get("resultaten") or [] if isinstance(r, dict)]
     for rij in rijen:
-        rand(van, soort, rij)
+        v.rand(van, soort, rij)
     if not rijen and data.get("volledig", True):
-        leemtes.append((van, soort))
-    return randen, leemtes, labels
+        v.leemtes.append((van, soort))
+    return v
 
 
 def _gebruikt(aanroepen: list[Aanroep], bronnen: Iterable[str]) -> set[str]:
@@ -201,8 +226,7 @@ def _gebruikt(aanroepen: list[Aanroep], bronnen: Iterable[str]) -> set[str]:
             for k in ("id", "uitspraak", "standpunt", "kenmerk", "document"):
                 if isinstance(a.args.get(k), str):
                     uit.add(a.args[k])
-            data = _json(a.resultaat)
-            stuk = data.get("stuk") if isinstance(data.get("stuk"), dict) else {}
+            stuk = _dict(_json(a.resultaat).get("stuk"))
             if stuk.get("id"):
                 uit.add(str(stuk["id"]))
             uit.update(_IRI_RE.findall(a.resultaat[:4000]))
@@ -241,23 +265,25 @@ def bouw(aanroepen: list[Aanroep], bronnen: Iterable[str] = (), labels: Mapping[
     randen: list[_Rand] = []
     leemtes: list[tuple[str, str]] = []
     for a in aanroepen:
-        r, l, lab = _randen(a)
-        randen += r
-        leemtes += [x for x in l if x not in leemtes]
-        for k, v in lab.items():
-            alle_labels.setdefault(k, v)
+        uit = _randen(a)
+        randen += uit.randen
+        leemtes += [x for x in uit.leemtes if x not in leemtes]
+        for k, label in uit.labels.items():
+            alle_labels.setdefault(k, label)
     if not randen and not leemtes:
         return {}
     gebruikt = _gebruikt(aanroepen, bronnen)
     stappen: list[dict[str, Any]] = []
     gezien: set[tuple[str, str]] = set()
-    for r in randen:
-        if not (_raakt(r.naar, gebruikt) or (not r.naar.startswith("urn:") and r.naar in tekst)) or (r.van, r.naar) in gezien:
+    for rand_ in randen:
+        genoemd = not rand_.naar.startswith("urn:") and rand_.naar in tekst
+        if not (_raakt(rand_.naar, gebruikt) or genoemd) or (rand_.van, rand_.naar) in gezien:
             continue
-        gezien.add((r.van, r.naar))
-        stappen.append({k: v for k, v in {
-            "van": r.van, "van_label": alle_labels.get(r.van, r.van), "verbinding": r.verbinding, "naar": r.naar,
-            "naar_label": r.label, "rang": _rang(r), "toestand": r.toestand, "ronde": r.ronde}.items() if v not in ("", 0)})
+        gezien.add((rand_.van, rand_.naar))
+        stappen.append({k: w for k, w in {
+            "van": rand_.van, "van_label": alle_labels.get(rand_.van, rand_.van), "verbinding": rand_.verbinding,
+            "naar": rand_.naar, "naar_label": rand_.label, "rang": _rang(rand_), "toestand": rand_.toestand,
+            "ronde": rand_.ronde}.items() if w not in ("", 0)})
     meer = max(0, len(stappen) - MAX_STAPPEN)
     stappen = stappen[:MAX_STAPPEN]
     leemte_rijen = [{"van": v, "van_label": alle_labels.get(v, v), "verbinding": s} for v, s in leemtes]

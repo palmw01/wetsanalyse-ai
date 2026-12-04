@@ -1,7 +1,7 @@
 /** Het afgelegde pad van een beurt (plan kennis-retrieval X3a): de spiegel van graph-qa `agent/pad.py`. De code
  *  bouwt het uit de tool-trace, nooit uit de tekst van het model; de werkplek toont het en rekent er niets bij. */
 
-export interface PadStap {
+interface PadStap {
   van: string;
   van_label?: string;
   verbinding: string;
@@ -12,7 +12,7 @@ export interface PadStap {
   ronde?: number;
 }
 
-export interface PadLeemte {
+interface PadLeemte {
   van: string;
   van_label?: string;
   verbinding: string;

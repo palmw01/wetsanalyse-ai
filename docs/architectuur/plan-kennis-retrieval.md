@@ -586,6 +586,19 @@ structuurtakken van `context` zonder tekst). Een bron die uit staat, komt zonder
   korte route ("art. 25 Iw → Uitvoeringsregeling art. 3 → Leidraad art. 25.1 → ECLI:…") en in de graaf-tab als
   gemarkeerde knopen. Een schakel die Lex zocht maar niet vond, staat er als leemte.
   *Meten:* een browsertest; in X0b of het pad overeenkomt met het verwachte pad. *Tokens:* 0.
+  *Stand (4 dec 2026):* gebouwd, PR [X3A_PR]. `agent/pad.py` bouwt in `finalize_node` het pad uit de aanroepen van de
+  beurt (argumenten en resultaten uit de berichten; nooit uit modeltekst): per stap van, soort verbinding (die van
+  `omgeving`; de losse verbindingstools leggen dezelfde), naar, rang en toestand, en een *leemte* bij een verbinding die
+  niets gaf. Een stap telt alleen als de bron gebruikt is (gelezen, in de bronnen of doelen van het antwoord, of een
+  ECLI of kenmerk letterlijk in de tekst). Het denkproces krijgt de regel "Lex · pad: … → …; niets gevonden: …", het
+  event `pad` gaat via de api (`Bericht.pad`) naar de werkplek, en de graaf van een bepaling uit dat antwoord zet de
+  lijnen tussen knopen op het pad in oranje, met een legenda (`GraafOpties.pad`; de omtrek van een kleine knoop viel in
+  de weergave weg). Browsertest: scenario 6 van `scripts/test-samenhang.mjs`.
+  *Meting zonder model* (`eval/pad_ketens.py`, 0 tokens): de opgenomen nulmeting draagt geen toolresultaten, dus daar is
+  het een bovengrens: van de 35 schakels met een verbinding had een pad uit die trace er **8** kunnen tonen; bij 18 was
+  de verbinding niet gelegd (Lex vond de bron met zoeken, niet langs een verbinding) en bij 9 wel gelegd maar de bron
+  niet gebruikt. Het pad is dus zo goed als de verbindingen die Lex volgt; dat is wat X2b moest verbeteren. Een opname
+  na de uitrol draagt `pad` (`bronketen_lex.uit_bericht`) en scoort echt: de bron op het pad langs de goede soort.
 - **X3b. Denkstappen van het model bij ketens.** Een meting op de ketenset, met en zonder (interleaved) denkstappen, op
   het model dat Lex gebruikt en als het platform dat ondersteunt. De denktekst gaat niet naar de jurist en is nooit
   bron. Eerst de vraag uit ADR-015 *Open*: hoe het venster dan krimpt zonder de denkstappen te breken.

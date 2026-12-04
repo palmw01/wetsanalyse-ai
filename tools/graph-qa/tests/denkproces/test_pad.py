@@ -108,3 +108,12 @@ def test_een_id_in_de_antwoordtekst_telt_als_gebruikt_maar_een_bwb_iri_niet():
         {"status": "ok", "volledig": True, "aantal": 2, "resultaten": [{"id": "ECLI:NL:HR:2005:AR7930"}, {"id": "ECLI:NL:HR:2001:AB1429"}]}))
     p = pad.bouw([uitspraken, OVERZICHT], tekst=f"Zie ECLI:NL:HR:2005:AR7930 en {BESLUIT6}.")
     assert [s["naar"] for s in p["stappen"]] == ["ECLI:NL:HR:2005:AR7930"]
+
+
+def test_een_passage_die_de_bepaling_noemt_is_een_stap_naar_de_kennisbank():
+    noemt = Aanroep("zoek_in_document", {"bepaling": IW25, "scope": "kennisbank"}, json.dumps(
+        {"status": "ok", "volledig": True, "aantal": 1, "resultaten": [{"vindplaats": "doc:kb1:p2", "tekst": "art. 25"}]}))
+    leeg = Aanroep("zoek_in_document", {"bepaling": IW25}, json.dumps({"status": "ok", "volledig": True, "resultaten": []}))
+    p = pad.bouw([noemt, leeg], bronnen=["doc:kb1:p2"])
+    assert [(s["verbinding"], s["naar"], s["rang"]) for s in p["stappen"]] == [("kennisbank", "doc:kb1:p2", "Intern beleid")]
+    assert p["leemtes"][0]["verbinding"] == "documenten"
