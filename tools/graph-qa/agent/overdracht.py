@@ -776,8 +776,16 @@ def overdracht_node(_b: Any, state: State) -> dict[str, Any]:
     if isinstance(uitkomst, tuple):
         uitkomst, tekst = uitkomst
 
-    def resultaat(tekst: str, **extra: Any) -> dict[str, Any]:
-        return {"role": "user", "content": [{"type": "tool_result", "tool_use_id": tu["id"], "content": tekst, **extra}]}
+    def resultaat(tekst: Any, **extra: Any) -> dict[str, Any]:
+        # Een resultaat met `tool_reference`-blokken (de meetvorm `verwijzing`, X5d) draagt alleen die verwijzingen, zoals
+        # de documentatie van tool search het toont; tekst erbij staat naast het resultaat in hetzelfde bericht
+        # (acceptatie 4 dec 2026: tekst ín het resultaat gaf een 400 van de provider).
+        naast: list[dict[str, Any]] = []
+        if isinstance(tekst, list) and any(b.get("type") == "tool_reference" for b in tekst):
+            naast = [b for b in tekst if b.get("type") != "tool_reference"]
+            tekst = [b for b in tekst if b.get("type") == "tool_reference"]
+        return {"role": "user",
+                "content": [{"type": "tool_result", "tool_use_id": tu["id"], "content": tekst, **extra}, *naast]}
 
     if isinstance(uitkomst, str):
         return {"messages": [resultaat(uitkomst, is_error=True)], "pending_tools": [], "overdracht_naar": ""}
