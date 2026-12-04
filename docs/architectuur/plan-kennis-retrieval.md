@@ -572,8 +572,10 @@ structuurtakken van `context` zonder tekst). Een bron die uit staat, komt zonder
   en 2,0 met één overzicht per schakel. Een specifieke oude uitspraak ("een vroege uitspraak van de Hoge Raad") vraagt
   de connector met filters: de omgeving geeft de telling en de nieuwste 25, en `vervolg` naar `zoek_uitspraken`. X2b
   vervalt dus niet op deze meting.
+- **V5** (PR [V5_PR], op X10): `verwijst_naar_deze` en `referenced_by` uit `centraal_breed`; ze blijven voor wetsanalyse.
+  Het brede voorvoegsel is daarmee +0,1k tokens tegen master in plaats van +0,75k. Zie `toolreview-centraal.md` V5.
 - **Open:** de meting met Lex op acceptatie (hoogstens 8 ketens, plafond 1M) na de uitrol; die beslist of de tool naar
-  de kern gaat (KR10) en welke losse tools daar verdwijnen (V5).
+  de kern gaat (KR10), en dan of `get_context` en `follow_verwijzingen` eruit kunnen.
 
 ### X3. Het afgelegde pad zichtbaar
 
@@ -848,7 +850,7 @@ nieuwe tool of veld:
 | X1b, X1c | X1a | X4b |
 | X2a ankerstap | X1a (de herkenning), X0b nulmeting | X4b |
 | X4b rang en geldigheid (ADR) | X4a | X1b |
-| X2b omgevingstool | X1b, X4b | X5c |
+| X2b omgevingstool (gebouwd) | X1b, X4b | X5c |
 | X3a pad | X2b (de verbindingen hebben een soort) | X4c |
 | X4c peildatum overal | X4b | X3a |
 | X6 | PR B na A6, X0c | — |
@@ -856,7 +858,7 @@ nieuwe tool of veld:
 | X3b denkstappen | X3a, X0b | X8 |
 | X8 | X2b, X0b laat een tekort zien | X3b |
 | X1d, X1e | X1b; T3/T4 van plan contenttoets-bronnen | — |
-| X10 | X2b | — |
+| X10 (gebouwd) | X2b | — |
 | Agentische laag (§6a) | elk spoor dat een tool of veld toevoegt | — |
 
 **Eerste bundel (besloten, KR1):** X0a, X0b zonder model, X1a en X4a. Geen tokens, geen infra, geen gedrag van Lex dat
@@ -871,6 +873,8 @@ verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
 - de keuze welke voorstellen van de toolreview doorgaan (X5c); X5d is gemeten en gaat niet door, V2 is gebouwd (zie X5);
 - ~~X0c, de beoordelaar~~: vervalt (4 dec 2026, geen menselijke labels); X6 meet zonder modelbeoordelaar (zie X6).
 - X2a, de ankerstap: gebouwd en op acceptatie gemeten op E03, E09, BK-09 en BK-19 (zie X2, *Stand X2a*): één ronde minder als het model anders de regeling zoekt (E03, BK-09), anders geen effect (E09, BK-19); de uitloop na het anker is voor X2b.
+- X2b, de omgevingstool: gebouwd met X10 (MCP) en V5 (de verwijzingstools uit het brede profiel), drie gestapelde PR's
+  (zie X2, *Stand X2b*); zonder model staat de beleidsregel 8 van 8 keer bovenaan. De meting met Lex volgt na de uitrol.
 
 ## 7a. Kosten in tokens, samengevat
 
