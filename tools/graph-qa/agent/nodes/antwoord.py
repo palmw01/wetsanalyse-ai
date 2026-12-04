@@ -45,6 +45,7 @@ from ..overdracht import OVERDRACHT, VERWIJZING, geladen_tools
 from ..state import State
 from ..subagent import RAPPORT_ONTBREEKT, open_aanbod, open_vraag, stukkengrens, vraagkaart, zonder_rapport
 from ..bronstand import prompt_blok as bronstand_blok
+from ..anker import blok as anker_blok
 from ..documenten import beurtcontext_blok, kennisbank_blok, met_beeldverwijzing, met_paginabeelden, prompt_regel
 from ..bronstand import eigen as bronstand_eigen, waar as bronstand_waar
 from ..tool_execution import execute_tool
@@ -106,6 +107,8 @@ def _variabele_context(b: Bouw, state: State, extern_aan: bool) -> str:
         from ..overdracht import open_kaartje
 
         variabel += open_kaartje(state)
+        # De ankerstap (X2a, `agent/anker.py`): wat de vraag letterlijk noemt, met id, label en toestand; zonder leeg.
+        variabel += anker_blok(state.get("ankers"))
         # De bijlagen van het gesprek (ADR-019): id, titel, omvang, nooit de inhoud; zonder bijlage leeg.
         variabel += beurtcontext_blok(state.get("bijlagen"))
         # De kennisbank (5f): één regel met de omvang; zonder stukken leeg.

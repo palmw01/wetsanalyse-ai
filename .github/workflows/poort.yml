@@ -357,6 +357,14 @@ jobs:
           if len(regels) != 2 or any("value: contenttoets ?" not in r for r in regels):
               fout.append("main.bicep: CONTENTTOETS hoort met de parameter in de env van graph-qa én de eval-job")
 
+          # De ankerstap (plan kennis-retrieval, X2a) is een proefvlag: alleen acceptatie, tot de meting beslist.
+          m = re.search(r"^param ankerstap bool = (\w+)$", bicep, re.M)
+          if not m or m.group(1) != "false":
+              fout.append("main.bicep: `param ankerstap bool = false` niet gevonden")
+          regels = re.findall(r".*name: 'ANKERSTAP'.*", bicep)
+          if len(regels) != 2 or any("value: ankerstap ?" not in r for r in regels):
+              fout.append("main.bicep: ANKERSTAP hoort met de parameter in de env van graph-qa én de eval-job")
+
           # Regels uit een methode-skill (ADR-014 §7) zijn een proefvlag: alleen acceptatie, tot een meting beslist.
           m = re.search(r"^param skillRegels bool = (\w+)$", bicep, re.M)
           if not m or m.group(1) != "false":

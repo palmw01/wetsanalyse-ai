@@ -583,7 +583,7 @@ def _bronkeuze(b: Bouw, state: State, upd: dict[str, Any]) -> dict[str, Any]:
     return uit
 
 
-def _kies_subagent(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, bool]) -> dict[str, Any] | None:
+def _kies_subagent(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, Any]) -> dict[str, Any] | None:
     """Een subagent (ADR-016 §A3): het profiel en de opdracht liggen vast."""
     # Een subagent (ADR-016 §A3): de centrale agent koos het profiel en schreef de opdracht. Geen route en geen model:
     # de beurt gaat naar de agent met dat profiel, die met het rapport afrondt.
@@ -597,7 +597,7 @@ def _kies_subagent(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm
     return None
 
 
-def _kies_klik(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, bool]) -> dict[str, Any] | None:
+def _kies_klik(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, Any]) -> dict[str, Any] | None:
     """Een klik op een kaartje, suggestie of commando: vóór alles en zonder model."""
     # Een klik op een vraagkaartje, of een verzoek om een werkgebied samen te stellen: vóór alles en
     # zonder modelaanroep. De klik weet al waar hij bij hoort; de startzin heeft een vaste vorm.
@@ -642,7 +642,7 @@ def _kies_klik(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: di
     return None
 
 
-def _kies_werkgebied(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, bool]) -> dict[str, Any] | None:
+def _kies_werkgebied(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, Any]) -> dict[str, Any] | None:
     """Een opdracht of vraag binnen een werkgebied, of om er een samen te stellen."""
     if modus == "auto" and state.get("werkgebied_id") and (melding := geen_deelvraag(state)):
         return melding
@@ -662,7 +662,7 @@ def _kies_werkgebied(b: Bouw, writer, state: State, modus: str, gesprek: str, vo
     return None
 
 
-def _kies_leesvorm(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, bool]) -> dict[str, Any] | None:
+def _kies_leesvorm(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, Any]) -> dict[str, Any] | None:
     """Een doorvraag, of een vraag naar wat er al ligt (begrippen, regels, annotaties); zet de vorm in `vorm`."""
     if gesprek and modus == "auto" and (melding := _doorvraag(state)):
         # Een open keuzevraag van Lex, en een vervolgvraag die hem niet beantwoordt: opnieuw vragen, niet gokken (R3).
@@ -686,7 +686,7 @@ def _kies_leesvorm(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm
     return None
 
 
-def _kies_vaste_vorm(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, bool]) -> dict[str, Any] | None:
+def _kies_vaste_vorm(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, Any]) -> dict[str, Any] | None:
     """Een aangewezen bepaling, een overzicht, een wijziging, de tekst van een bepaling, of advies."""
     if _heeft_opgegeven_doel(state) and modus != "advies":
         # De aanroeper weet welke bepaling geannoteerd moet worden. Dan is er niets te kiezen en
@@ -734,7 +734,7 @@ def _kies_vaste_vorm(b: Bouw, writer, state: State, modus: str, gesprek: str, vo
     return None
 
 
-def _kies_bron(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, bool]) -> dict[str, Any] | None:
+def _kies_bron(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, Any]) -> dict[str, Any] | None:
     """Een bron die uit staat, een regeling buiten de graaf, een genoemd stuk of een lijstvraag."""
     if modus == "auto" and (uit := _bron_uit(writer, state, state.get("question", ""))):
         # Een vraag naar een bron die uit staat: zeggen wie hem aanzet, niet raden of afwijzen (ADR-013).
@@ -743,6 +743,8 @@ def _kies_bron(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: di
     # Een regeling buiten de kennisgraaf (connector wetgeving_live): een dubbelzinnige afkorting is een vraag terug; een
     # eenduidig genoemd artikel leest de code vooraf, in een nieuw gesprek zonder supervisorcall (zoals een genoemd stuk).
     buiten = _buiten_graaf(b, state, vraag_nu) if modus == "auto" else []
+    # Voor de ankerstap (X2a): wat de herkenning buiten de graaf al opzocht, zonder tweede verzoek naar overheid.nl.
+    vorm["buiten"] = buiten
     from .. import buiten_graaf
     if (terug := buiten_graaf.keuzevraag(buiten)) and not any(g.bwb_id for g in buiten):
         return _keuze_regeling(writer, terug)
@@ -786,7 +788,7 @@ def _kies_bron(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: di
     return None
 
 
-def _kies_delegatie(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, bool]) -> dict[str, Any] | None:
+def _kies_delegatie(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, Any]) -> dict[str, Any] | None:
     """Een vraag die de code aan subagents geeft (ADR-016 §A5)."""
     delegatie, opdracht = [], state.get("question", "")
     if modus == "auto":
@@ -814,7 +816,7 @@ def _kies_delegatie(b: Bouw, writer, state: State, modus: str, gesprek: str, vor
     return None
 
 
-def _kies_centraal(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, bool]) -> dict[str, Any]:
+def _kies_centraal(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, Any]) -> dict[str, Any]:
     """Geen vaste route pakte de vraag: de leesroutes van de vorm, anders de centrale agent."""
     # ADR-016 §A1 en §A7: geen vaste route pakte de vraag, dus de centrale agent beantwoordt hem. Er is geen modelstap
     # vóór hem en niets wordt herschreven: het gesprek leest hij zelf. Een leesvraag in de vraag zoals de analist haar
@@ -828,8 +830,23 @@ def _kies_centraal(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm
     if is_standvraag(state.get("question", "")) and isinstance(stand := _delegatie_stand(b, state, {}), tuple):
         # "Wat is er in de deelgesprekken veranderd?" (A6 eind, F03): de code leest de stand per deelgesprek bij de api
         # en geeft hem mee als gegeven; het model riep `delegatie_stand` niet aan en noemde alle drie gewijzigd.
-        return {**_naar_centraal(writer, state), "rapporten": stand[1] + "\n\n"}
-    return _naar_centraal(writer, state)
+        return {**_naar_centraal(writer, state), "rapporten": stand[1] + "\n\n", **_ankers(b, state, vorm)}
+    return {**_naar_centraal(writer, state), **_ankers(b, state, vorm)}
+
+
+def _ankers(b: Bouw, state: State, vorm: dict[str, Any]) -> dict[str, Any]:
+    """De ankerstap (plan kennis-retrieval, X2a): na de vaste routes en vóór de centrale agent herkent de code wat de
+    vraag letterlijk noemt (`agent/anker.py`). Geen model; zonder vlag of anker leeg, en dan is het verzoek byte-gelijk."""
+    from .. import anker
+
+    if not anker.aan(b.settings, state) or state.get("opdracht"):
+        return {}
+    ankers = anker.herken(state.get("question", ""), b.graph, bronstand=state.get("bronstand"),
+                          werkgebied_id=state.get("werkgebied_id", ""), bijlagen_van_beurt=state.get("bijlagen"),
+                          buiten=vorm.get("buiten"), live_aan=_live_aan(state))
+    logger.info("anker", extra={"categorie": "functioneel", "run_id": state.get("run_id", ""),
+                                "ankers": len(ankers), "soorten": sorted({a.soort for a in ankers})})
+    return {"ankers": anker.als_state(ankers)} if ankers else {}
 
 
 #: De fases van `_kies` vóór en na het lezen van het gesprek, in deze volgorde: de eerste die een route geeft, wint.
@@ -846,7 +863,7 @@ def _kies(b: Bouw, state: State) -> dict[str, Any]:
     writer = get_stream_writer()
     modus = state.get("modus", "auto")
 
-    vorm: dict[str, bool] = {}
+    vorm: dict[str, Any] = {}
     if (uit := _kies_subagent(b, writer, state, modus, "", vorm)) is not None:
         return uit
     # Doorvragen in het deelgesprek van een regiekind (A6 eind, F03): de delegatie hoort het, de beurt loopt verder de

@@ -278,6 +278,9 @@ class ChatRequest(BaseModel):
     # uitgesteld mee (`defer_loading`) en laadt ze met `tool_reference`-blokken. Alleen om beide vormen op dezelfde code
     # te vergelijken; de werkplek stuurt hem niet.
     tools_laden: Literal["profiel", "verwijzing"] = "profiel"
+    # Een meetvlag (plan kennis-retrieval, X2a): de ankerstap voor deze beurt aan of uit, ongeacht de straat (`straat` =
+    # de proefvlag `ANKERSTAP`). Alleen om beide vormen op dezelfde code te vergelijken; de werkplek stuurt hem niet.
+    ankerstap: Literal["straat", "aan", "uit"] = "straat"
     # Een subagent (ADR-016 §A3): het profiel en de opdracht van de centrale agent. Alleen de centrale agent zet ze, via
     # de ene ingang (`api.main.start_beurt`); `POST /v1/runs` neemt ze niet aan. Samen of geen van beide.
     profiel: str = Field(default="", pattern=r"^([a-z][a-z0-9_]{0,63})?$")

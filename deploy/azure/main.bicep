@@ -102,6 +102,8 @@ param connectoren array = []
 param relatieVoorstellen bool = false
 @description('Zet de contenttoets van graph-qa aan (plan contenttoets, CONTENTTOETS)? Een proefvlag, alleen acceptatie; default false. Uit zegt Lex in een vaste zin dat de toets hier nog niet aanstaat.')
 param contenttoets bool = false
+@description('Zet de ankerstap van graph-qa aan (plan kennis-retrieval X2a, ANKERSTAP)? Een proefvlag, alleen acceptatie; default false. Uit is het verzoek aan het model gelijk aan zonder deze code.')
+param ankerstap bool = false
 
 @description('Nemen de annotatie- en begrippenketen van graph-qa de regels mee die een methode-skill meebrengt (ADR-014 §7, SKILL_REGELS)? Een proefvlag, alleen acceptatie; default false. Uit is de uitkomst gelijk aan zonder deze code.')
 param skillRegels bool = false
@@ -1103,6 +1105,7 @@ resource graphQaApp 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'SIMILARITY_INDEX', value: 'bwb_similarity' }
             { name: 'RELATIE_VOORSTELLEN', value: relatieVoorstellen ? 'true' : 'false' }
             { name: 'CONTENTTOETS', value: contenttoets ? 'true' : 'false' }
+            { name: 'ANKERSTAP', value: ankerstap ? 'true' : 'false' }
             { name: 'SKILL_REGELS', value: skillRegels ? 'true' : 'false' }
             // Eigen documenten (ADR-019 fase 2): dezelfde vlag als de api; aan biedt Lex de documenttools aan.
             { name: 'DOCUMENTEN', value: documenten ? 'true' : 'false' }
@@ -1234,6 +1237,7 @@ resource evalJob 'Microsoft.App/jobs@2024-03-01' = {
             { name: 'SIMILARITY_INDEX', value: 'bwb_similarity' }
             { name: 'RELATIE_VOORSTELLEN', value: relatieVoorstellen ? 'true' : 'false' }
             { name: 'CONTENTTOETS', value: contenttoets ? 'true' : 'false' }
+            { name: 'ANKERSTAP', value: ankerstap ? 'true' : 'false' }
             { name: 'SKILL_REGELS', value: skillRegels ? 'true' : 'false' }
             // Korter wachten dan de werkplek (120 s). Een jurist die zit te wachten heeft baat bij
             // doorwachten; een meting die tien cases achter elkaar draait niet. Geeft de provider

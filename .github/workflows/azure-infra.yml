@@ -431,6 +431,8 @@ jobs:
           [ "${{ inputs.omgeving }}" = "acceptatie" ] && args+=(--relatie-voorstellen)
           # De contenttoets (plan contenttoets, C2): een proefvlag, gemeten op acceptatie.
           [ "${{ inputs.omgeving }}" = "acceptatie" ] && args+=(--contenttoets)
+          # De ankerstap (plan kennis-retrieval, X2a): een proefvlag, gemeten op acceptatie.
+          [ "${{ inputs.omgeving }}" = "acceptatie" ] && args+=(--ankerstap)
           # Regels uit een methode-skill (ADR-014 §7, S6): een proefvlag, gemeten op acceptatie.
           [ "${{ inputs.omgeving }}" = "acceptatie" ] && args+=(--skill-regels)
           # De werkplaats (ADR-016 deel B): zelf skills en agentprofielen maken. Alleen acceptatie.
@@ -482,6 +484,8 @@ jobs:
           [ "${{ inputs.omgeving }}" = "acceptatie" ] && args+=(--relatie-voorstellen)
           # De contenttoets (plan contenttoets, C2): een proefvlag, gemeten op acceptatie.
           [ "${{ inputs.omgeving }}" = "acceptatie" ] && args+=(--contenttoets)
+          # De ankerstap (plan kennis-retrieval, X2a): een proefvlag, gemeten op acceptatie.
+          [ "${{ inputs.omgeving }}" = "acceptatie" ] && args+=(--ankerstap)
           # Regels uit een methode-skill (ADR-014 §7, S6): een proefvlag, gemeten op acceptatie.
           [ "${{ inputs.omgeving }}" = "acceptatie" ] && args+=(--skill-regels)
           # De werkplaats (ADR-016 deel B): zelf skills en agentprofielen maken. Alleen acceptatie.
