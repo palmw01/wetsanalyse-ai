@@ -586,7 +586,7 @@ structuurtakken van `context` zonder tekst). Een bron die uit staat, komt zonder
   korte route ("art. 25 Iw → Uitvoeringsregeling art. 3 → Leidraad art. 25.1 → ECLI:…") en in de graaf-tab als
   gemarkeerde knopen. Een schakel die Lex zocht maar niet vond, staat er als leemte.
   *Meten:* een browsertest; in X0b of het pad overeenkomt met het verwachte pad. *Tokens:* 0.
-  *Stand (4 dec 2026):* gebouwd, PR [X3A_PR]. `agent/pad.py` bouwt in `finalize_node` het pad uit de aanroepen van de
+  *Stand (4 dec 2026):* gebouwd, PR #2143. `agent/pad.py` bouwt in `finalize_node` het pad uit de aanroepen van de
   beurt (argumenten en resultaten uit de berichten; nooit uit modeltekst): per stap van, soort verbinding (die van
   `omgeving`; de losse verbindingstools leggen dezelfde), naar, rang en toestand, en een *leemte* bij een verbinding die
   niets gaf. Een stap telt alleen als de bron gebruikt is (gelezen, in de bronnen of doelen van het antwoord, of een
