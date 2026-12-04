@@ -1,6 +1,6 @@
 # ADR-020 — Rang en geldigheid in het bronmodel
 
-Status: **aangenomen (eigenaar, 4 dec 2026: de richting en het voorstel bij alle keuzes R1–R8); F1 en F2 gebouwd**. Datum: 2026-12-04.
+Status: **aangenomen (eigenaar, 4 dec 2026: de richting en het voorstel bij alle keuzes R1–R8); F1, F2 en F3 gebouwd**. Datum: 2026-12-04.
 
 Hoort bij: [plan kennis en retrieval](plan-kennis-retrieval.md) §3.1 (regels 3 en 4), §3.4 en §6 (X4b), met de
 grondstof uit [de inventaris tijd en rang](inventaris-tijd-rang.md) (X4a). Hangt samen met
@@ -246,6 +246,12 @@ Elke fase is een eigen PR; de eerste drie veranderen het gedrag van Lex niet.
   uur in de cache) voor de regelingen die het toont. Een fout of een onbekende regeling laat de velden leeg. F4 kan zo
   op de rang van een bepaling niet bij het vullen toetsen; daar hoort de soort in de rij (een meting) of deze query vóór
   het vullen.
+- **F3 gebouwd:** `NIET_ALS_WET` (`sjablonen/vullen.py`) is de set tools waarvan het resultaat bij geen scope `recht`
+  draagt, uit `RESULTAAT_BRONTYPE` (afgeleide tools: `AFGELEID`, documenttools: `document`) en de tabel.
+  `document_in_bron` weigert een id dat volgens de tabel geen vindplaats kan zijn: uit het id alleen is een document
+  context (rang 5), en context is nooit een vindplaats. Beide weigeren precies wat ze vóór F3 weigerden
+  (`tools/graph-qa/tests/sjablonen/test_rang_weigeringen.py` legt de oude regel ernaast); de code blijft
+  `document_als_wettekst`. Volgende stap: F4 (de toets `rang_draagt_niet`, met een meting).
 
 Daarna X4c (de peildatum per tool, §6) en X2b (de omgevingstool).
 
