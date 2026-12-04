@@ -439,6 +439,9 @@ wel staat. Eigen plan.
   (`POST /v1/admin/kennisbank/{id}/herbeoordeeld`, in de audit). *Meten*: tokens per hertoets in het meetlogboek, na de
   uitrol.
 
+- **T6** wacht op de meting van T4 op acceptatie (na de uitrol). Laat die zien dat de toets beleid mist dat wel in de
+  kennisbank staat, dan volgt een eigen plan voor de koppeling in de graaf (optie D); anders vervalt T6 en staat dat hier.
+
 T0 en T1 kunnen nu. T2 en T3 volgen op elkaar. T4 kan na T3, of eerder met een stuk dat de beheerder
 met de hand in de kennisbank zet. Productie volgt pas als beide proefvlaggen daar aan gaan (K11, plan contenttoets).
 
