@@ -674,8 +674,11 @@ bleven. Op acceptatie (E09 met Awb 4:112, B01, B04; 408k) exact −550 tokens in
 citeertitel), V9 (`list_regelingen` met `naam`, standaard 25: 7.997 → 3.213 tekens), V6 (`taakagent` alleen met een
 werkgebied: −0,58k tokens per ronde zonder) en V8 (de antwoordregels van de connectors één keer in BRONNEN IN DEZE BEURT:
 ≈ −0,65k met alle connectors). Statisch per ronde in `centraal`: zonder werkgebied −1.244 tekens, met alle connectors
-−3.162, met werkgebied kaal +481. De meting met Lex (E03, E09, B01–B04) volgt na de uitrol. V5 gaat mee met X2b, V11 alleen
-als X5b het vraagt. Zie `metingen/x5c-overig-2026-12-04/`.
+−3.162, met werkgebied kaal +481. Met Lex op acceptatie na de uitrol (bundel #2137, E03, E09, B01–B04, 682k tokens): 0
+fouten in 22 aanroepen, B01 en B04 gelijk aan V2 (4 rondes, 94k en 81k), E09 7 tegen 9 rondes; het voorvoegsel van
+`centraal_breed` −1,0k, van `centraal` −0,16k (saldo met X2b en ADR-020 in dezelfde bundel). `list_regelingen` met `naam`
+in vijf van de zes beurten, elke keer 4 rijen. Geen voorstel gaat terug. V5 gaat mee met X2b, V11 alleen als X5b het vraagt.
+Zie `metingen/x5c-overig-2026-12-04/`.
 
 **Vervalt als:** de review niets vindt dat rondes of tokens raakt. *Tokens:* de analyse ±0,5M per ronde, buiten Lex.
 
@@ -883,7 +886,8 @@ verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
 - X4b: het ADR voor rang en geldigheid is aangenomen (ADR-020, R1–R8 besloten op 4 dec 2026); F1–F3 staan op master,
   F4–F6 en X4c zijn gebouwd (PR #2125, #2126, #2130 en die van X4c, gestapeld); de lichte meting na uitrol (F4/F5 en de
   tijdvragen van X4c) volgt op verzoek, binnen 1M tokens;
-- de keuze welke voorstellen van de toolreview doorgaan (X5c); X5d is gemeten en gaat niet door, V2 is gebouwd (zie X5);
+- ~~de keuze welke voorstellen van de toolreview doorgaan (X5c)~~: V2, V4 en V6–V10 gebouwd en met Lex gemeten, V1 en V3
+  niet (zie X5);
 - ~~X0c, de beoordelaar~~: vervalt (4 dec 2026, geen menselijke labels); X6 meet zonder modelbeoordelaar (zie X6).
 - X2a, de ankerstap: gebouwd en op acceptatie gemeten op E03, E09, BK-09 en BK-19 (zie X2, *Stand X2a*): één ronde minder als het model anders de regeling zoekt (E03, BK-09), anders geen effect (E09, BK-19); de uitloop na het anker is voor X2b.
 - X2b, de omgevingstool: gebouwd met X10 (MCP) en V5 (de verwijzingstools uit het brede profiel), drie gestapelde PR's
