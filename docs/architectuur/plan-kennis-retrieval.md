@@ -586,8 +586,10 @@ uitrol.
 - *Stand X4b-bouw (4 dec 2026):* F1 gebouwd: `bronmodel/rang.py` (rang, `DRAAGT`, geldigheid); F2: rang en
   geldigheid op `Extern`, `Bepaling` en `ToetsBron` uit code (de bepalingen via één graafquery in `finalize`, zie
   ADR-020 *Stand*); F3: `NIET_ALS_WET` en de `doc:`-weigering afgeleid uit de tabel, met dezelfde
-  uitkomst. Geen gedrag van Lex verandert. Volgende stap: F4 (weigeren bij een rangfout) en F5 (de teksten), elk met een
-  meting.
+  uitkomst. Geen gedrag van Lex verandert.
+- *Stand F4 (4 dec 2026):* de toets `rang_draagt_niet` staat op alle blokken (`sjablonen/rangtoets.py`, zie ADR-020
+  *Stand*); een uitspraak, Kamerstuk of standpunt in de onderbouwing en afgeleid werk in een blok weigert de code nu
+  hard. De meting na uitrol (samen met F5) telt de weigeringen en de rondes die ze kosten.
 - **X4d. Meer toestanden in de graaf.** Niet in dit plan (KR8): wetgeving live dekt eerdere en latere toestanden al.
 
 ### X5. Toolreview volgens *Writing effective tools*

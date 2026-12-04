@@ -251,7 +251,20 @@ Elke fase is een eigen PR; de eerste drie veranderen het gedrag van Lex niet.
   `document_in_bron` weigert een id dat volgens de tabel geen vindplaats kan zijn: uit het id alleen is een document
   context (rang 5), en context is nooit een vindplaats. Beide weigeren precies wat ze vóór F3 weigerden
   (`tools/graph-qa/tests/sjablonen/test_rang_weigeringen.py` legt de oude regel ernaast); de code blijft
-  `document_als_wettekst`. Volgende stap: F4 (de toets `rang_draagt_niet`, met een meting).
+  `document_als_wettekst`.
+- **F4 gebouwd:** `sjablonen/rangtoets.py` toetst bij elk vullen, ná `document_in_bron`, elke aangewezen vindplaats
+  tegen wat haar veld draagt (`VELDEN`): `onderbouwing` en de bepalingen van `antwoord_bepaling` dragen `recht` en
+  `toepassing` (R2); `extern` en `stukken` alles behalve context; een bron van de contenttoets (`bevindingen[].bron`,
+  `ontbreekt[].bron`) `recht`, `toepassing` of `volgens_beleid`. Toepassing staat erbij omdat de rij van een graaftool
+  de `bwb:soort` niet draagt (zie F2): een bepaling van de Leidraad is bij het vullen niet van een wetsartikel te
+  onderscheiden. De rang komt uit het id, en bij een document de scope uit de trace (een resultaat van een documenttool
+  met de herkomst van de kennisbank is rang 4). Afgeleid werk (`urn:jas:…`, `urn:wa:…`) heeft geen rang en draagt
+  niets. Een fout is `Onvulbaar` met code `rang_draagt_niet`, alle fouten in één weigering, met per bron waar ze wél
+  hoort (bij een stuk naast de wet de bestaande aanwijzing: gelezen → `extern`, niet gelezen → de leestool). Een eigen
+  document in de blokken houdt de code van F3. Wat nieuw geweigerd wordt: een uitspraak, Kamerstuk, publicatie of
+  standpunt in de onderbouwing (eerder een zachte weigering die wegviel als er iets anders te tonen was), afgeleid werk
+  in een blok, en een eigen document of uitleg als bron van een toetsoordeel. Tests:
+  `tools/graph-qa/tests/sjablonen/test_rang_draagt_niet.py`; de meting telt de weigeringen via `geweigerd_reden`.
 
 Daarna X4c (de peildatum per tool, §6) en X2b (de omgevingstool).
 
