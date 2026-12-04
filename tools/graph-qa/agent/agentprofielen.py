@@ -509,6 +509,14 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                                 '\n'
                                                 'MEER TOOLS: je hebt nu ook de tools hieronder. '
                                                 'Gebruik ze waar de vraag erom gaat.\n'
+                                                '- omgeving: wat er aan een bepaling hangt, per '
+                                                'soort verbinding in één aanroep (verwijzingen in '
+                                                'en uit, beleidsregels, grondslag, wijzigingen, '
+                                                'Kamerdossiers, en als de bron aanstaat '
+                                                'uitspraken, standpunten en de kennisbank). Gaat '
+                                                'de vraag over wat er bij een bepaling hoort, '
+                                                'begin dan hier en pas daarna met zoeken; lees '
+                                                'daarna wat je citeert;\n'
                                                 '- verwijst_naar_deze (wie citeert dit) en '
                                                 'referenced_by (alleen de regelingen, dus '
                                                 'grofmaziger) om verwijzingen naar een bepaling te '
@@ -559,6 +567,7 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                             'grondslagen',
                                             'inhoudsopgave',
                                             'list_regelingen',
+                                            'omgeving',
                                             'overzicht_onderwerp',
                                             'raw_sparql',
                                             'referenced_by',
@@ -976,4 +985,4 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                           'tools': ('geldigheid',
                                                     'get_artikel',
                                                     'search_wetgeving')}},
- 'sha256': 'aa36c2c7735da4c74eeaa7791b12a3bfbd451cb92078a7586985968c3248b2f2'}
+ 'sha256': '0f90f9dac9fc8197faf58bb091ae02e40c09f582a656b941b2b6c4c88763775b'}

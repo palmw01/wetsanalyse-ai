@@ -548,6 +548,33 @@ een zijpad naar de grondslag van het BBBB). Samen 1,63M met cache. Conclusie: é
 regeling bij naam noemt en Lex anders eerst zoekt; de dure beurten zitten in de rondes ná het anker (X2b). Voorstel: de
 stap blijft, de proefvlag gaat op acceptatie aan.
 
+*Stand X2b (4 dec 2026):* gebouwd in `tools/graph-qa/agent/tools/omgeving.py`, PR [X2B_PR]. Eén tool `omgeving`
+(`bwb_id`, `artikel` of `nummer`, `lid`, `soorten`, `peildatum`, `per_soort`; met één soort `limit`/`offset`) met
+elf soorten verbinding: `plaats`, `verwijst_naar`, `verwezen_door`, `beleidsregels`, `grondslag`, `wijzigingen`,
+`kamerstukken` uit de graaf, `uitspraken` en `standpunten` via de zoektool van hun connector, en `kennisbank` en
+`documenten` via `zoek_in_document` met `bepaling` (de api van X1b, binnen de scopes van de gebruiker). Zonder soorten
+per soort een telling (tot 200, daarboven `ten_minste`) en de eerste drie met `openen`; met één soort de rijen zelf,
+gepagineerd, en bij een connector daarna een `vervolg` naar haar eigen tool (filters op instantie, periode, volgorde).
+Elke rij draagt de rang en, met een peildatum, `op_peildatum` uit `bronmodel.rang` (ADR-020 F1); een bepaling die
+vervallen is, zegt dat in de kop. **Geen tweede implementatie**: elke soort gebruikt de query of tool die de verbinding
+al legt; nieuw zijn alleen `queries.verwezen_door_per_rang` (de inkomende verwijzingen gesplitst op de soort van de
+regeling in de graaf: de Leidraad stond in `verwijst_naar_deze` op pagina 6) en `queries.omgeving_plaats` (de
+structuurtakken van `context` zonder tekst). Een bron die uit staat, komt zonder soorten niet mee en heet met
+`soorten` `uit`, nooit "niets"; een soort die mislukt, kost alleen die soort. Wetsanalyse blijft zuiver: `retrieval`,
+`duiding` en de annotatieketen krijgen de tool niet (§6a.4).
+
+- **Waar (KR10):** in `centraal_breed`, met één regel onder MEER TOOLS en in de beschrijving van `meer_tools`; `algemeen`
+  heeft hem vanzelf (geen toollijst). Niet in de kern: het schema kost ±1,9k tekens (≈ 0,5k tokens) per ronde.
+- **Meting zonder model** ([`metingen/bronketen-2026-12-04-x2b-omgeving-soort/`](metingen/bronketen-2026-12-04-x2b-omgeving-soort/),
+  `eval/bronketen_omgeving.py`, 0 tokens): elke schakel met `omgeving` en de soort van haar verbinding in plaats van de
+  losse tools. De beleidsregel bij een artikel staat 8 van 8 keer op de eerste plaats (losse tools 5 van 8: de
+  Leidraad bij art. 25 Iw stond in `verwijst_naar_deze` op pagina 6); aanroepen per pad tot de laatste schakel 3,0 → 2,4,
+  en 2,0 met één overzicht per schakel. Een specifieke oude uitspraak ("een vroege uitspraak van de Hoge Raad") vraagt
+  de connector met filters: de omgeving geeft de telling en de nieuwste 25, en `vervolg` naar `zoek_uitspraken`. X2b
+  vervalt dus niet op deze meting.
+- **Open:** de meting met Lex op acceptatie (hoogstens 8 ketens, plafond 1M) na de uitrol; die beslist of de tool naar
+  de kern gaat (KR10) en welke losse tools daar verdwijnen (V5).
+
 ### X3. Het afgelegde pad zichtbaar
 
 **Waarom.** G4. De jurist moet de redenering als keten kunnen controleren.

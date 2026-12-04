@@ -54,7 +54,7 @@ MAX_PAGINAS = 20
 _TIJDELIJK = {"bwb_verzoek_mislukt", "rechtspraak_verzoek_mislukt", "kamerstukken_verzoek_mislukt",
               "bekendmakingen_verzoek_mislukt", "graaf_onbereikbaar"}
 #: Een schakel die hierop stuit, is niet gemeten: de bron staat in deze omgeving uit.
-_NIET_GEMETEN = {"documenten_uit", "connector_uit"}
+_NIET_GEMETEN = {"documenten_uit", "connector_uit", "bron_uit"}
 _TEKSTFOUT = re.compile(r"^Fout bij tool '[^']*' \[(?P<code>[^\]]+)\]")
 
 #: De maten die alleen met Lex te meten zijn (plan X0b); de meting zonder model laat ze leeg.
