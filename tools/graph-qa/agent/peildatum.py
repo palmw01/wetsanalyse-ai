@@ -22,6 +22,7 @@ import re
 from collections.abc import Iterator, Mapping
 from datetime import date
 from typing import Any
+from urllib.parse import unquote
 
 from bronmodel.antwoord import Leemte
 from bronmodel.rang import Geldigheid, geldigheid
@@ -126,18 +127,61 @@ def niet_op_peildatum(graph: Any, bwbs: list[str], peil: str) -> list[dict[str, 
     return sorted(uit, key=lambda x: x["bwb_id"])
 
 
-def aanwijzing(peil: str, herkomst: str, regelingen: list[dict[str, str]]) -> str:
-    """De zin voor het model bij een resultaat met tekst die op de peildatum niet gold."""
+#: Zoveel aanroepen draagt het label hoogstens (`lees_toen`): de artikelen van het resultaat in volgorde, per regeling.
+MAX_LEES_TOEN = 3
+#: De connector en zijn leestool voor de tekst van een andere toestand dan die in de graaf (ADR-013, wetgeving live).
+LIVE, LEES_LIVE, ZOEK_LIVE = "wetgeving_live", "get_wettekst", "zoek_artikelen"
+
+
+def lees_toen(raw: str, regelingen: list[dict[str, str]], peil: str) -> list[dict[str, Any]]:
+    """De concrete aanroepen voor de tekst die op de peildatum gold (eindmeting spoor X §4: in BK-17 zei het label dat er
+    een andere tekst gold, maar las Lex die niet). Per regeling de artikelen die het resultaat noemt, als `get_wettekst`
+    met bwb_id, artikel en peildatum; noemt het resultaat geen artikel van die regeling, dan `zoek_artikelen` op de
+    peildatum. Hoogstens `MAX_LEES_TOEN`, in de volgorde van het resultaat.
+
+    Bewust een aanroep in het label en niet de tekst zelf: ophalen in code is een aanroep bij overheid.nl in elke
+    graaftool, ook als de vraag die tekst niet nodig heeft, en een heel artikel erbij past niet in de begroting van het
+    graafresultaat. Een klaargezette aanroep kost niets tot hij gebruikt wordt, net als `vervolg` en `openen`."""
+    uit: list[dict[str, Any]] = []
+    for r in regelingen:
+        bwb = r["bwb_id"]
+        # Eén IRI-segment, zoals de importer het schrijft: een dubbele punt in het nummer staat er als %3A (Awb 3:40).
+        artikelen = list(dict.fromkeys(unquote(a) for a in re.findall(rf"urn:bwb:{bwb}:artikel:([^:\s\"'\\]+)", raw)))
+        uit += ([{"tool": LEES_LIVE, "args": {"bwb_id": bwb, "artikel": a, "peildatum": peil}} for a in artikelen]
+                or [{"tool": ZOEK_LIVE, "args": {"bwb_id": bwb, "peildatum": peil}}])
+    return uit[:MAX_LEES_TOEN]
+
+
+def live_aan(state: Mapping[str, Any], settings: Any) -> bool:
+    """Staat de wetgeving buiten de kennisgraaf in deze beurt aan (de straat, en de bronnen van de beurt)? Zonder settings
+    (een test, een aanroep buiten een beurt) is dat niet te zeggen: dan wel, en de toollaag weigert het zelf."""
+    if settings is None:
+        return True
+    from .tools import actieve_connectors
+
+    return LIVE in actieve_connectors(settings, state.get("bronnen"))
+
+
+def aanwijzing(peil: str, herkomst: str, regelingen: list[dict[str, str]],
+               aanroepen: list[dict[str, Any]] | None = None) -> str:
+    """De zin voor het model bij een resultaat met tekst die op de peildatum niet gold, met de volgende stap: de
+    aanroepen in `peildatum.lees_toen`, of zeggen dat alleen de huidige tekst er is."""
     bron = "uit de vraag" if herkomst == "vraag" else "van het werkgebied"
     welke = ", ".join(f"{r['bwb_id']} (in de graaf vanaf {r['van']})" for r in regelingen)
-    return (f"Peildatum {peil} ({bron}): de kennisgraaf toont van {welke} een tekst die op de peildatum nog niet gold, "
-            f"of niet meer. Zeg dat in je antwoord. De tekst die toen gold lees je met get_wettekst (bwb_id, peildatum "
-            f"{peil}), als de wetgeving buiten de kennisgraaf aanstaat; anders zeg je dat je alleen de huidige tekst hebt. ")
+    zin = (f"Peildatum {peil} ({bron}): de kennisgraaf toont van {welke} een tekst die op de peildatum nog niet gold, "
+           f"of niet meer. Zeg dat in je antwoord. ")
+    if not aanroepen:
+        return zin + ("De wetgeving buiten de kennisgraaf staat in deze beurt niet aan: zeg dat je alleen de huidige "
+                      "tekst hebt. ")
+    eerste = aanroepen[0]
+    return zin + (f"Gaat de vraag over de tekst van toen, lees die dan met de aanroep in 'peildatum.lees_toen' "
+                  f"(eerst {eerste['tool']} {json.dumps(eerste['args'], ensure_ascii=False)}) voordat je antwoordt. ")
 
 
-def label(naam: str, raw: str, state: Mapping[str, Any], graph: Any) -> str:
+def label(naam: str, raw: str, state: Mapping[str, Any], graph: Any, settings: Any = None) -> str:
     """Het resultaat van een graaftool met het label `peildatum` als een regeling erin op de peildatum een andere tekst
-    had dan de graaf toont (ADR-020 §6). Anders, en bij een fout of een resultaat dat geen JSON-object is, ongewijzigd."""
+    had dan de graaf toont (ADR-020 §6), met de aanroepen voor de tekst van toen (`lees_toen`) als de wetgeving buiten de
+    kennisgraaf aanstaat. Anders, en bij een fout of een resultaat dat geen JSON-object is, ongewijzigd."""
     if naam not in graaftools():
         return raw
     peil, herkomst = van_beurt(state)
@@ -152,8 +196,11 @@ def label(naam: str, raw: str, state: Mapping[str, Any], graph: Any) -> str:
     regelingen = niet_op_peildatum(graph, _bwbs(raw), peil)
     if not regelingen:
         return raw
-    data["peildatum"] = {"datum": peil, "herkomst": herkomst, "op_peildatum": "nee", "regelingen": regelingen}
-    data["toelichting"] = (str(data.get("toelichting") or "") + " " + aanwijzing(peil, herkomst, regelingen)).strip()
+    aanroepen = lees_toen(raw, regelingen, peil) if live_aan(state, settings) else []
+    data["peildatum"] = {"datum": peil, "herkomst": herkomst, "op_peildatum": "nee", "regelingen": regelingen,
+                         **({"lees_toen": aanroepen} if aanroepen else {})}
+    data["toelichting"] = (str(data.get("toelichting") or "") + " "
+                           + aanwijzing(peil, herkomst, regelingen, aanroepen)).strip()
     return json.dumps(data, ensure_ascii=False)
 
 
@@ -190,5 +237,5 @@ def met_leemte(antwoord: dict[str, Any], state: Mapping[str, Any], graph: Any) -
     return {**antwoord, "blokken": [*blokken[:plek], blok, *blokken[plek:]]}
 
 
-__all__ = ["MAX_REGELINGEN", "VEREIST", "aanwijzing", "graaftools", "label", "leemte", "met_leemte", "met_peildatum",
+__all__ = ["LEES_LIVE", "LIVE", "MAX_LEES_TOEN", "MAX_REGELINGEN", "ZOEK_LIVE", "lees_toen", "live_aan", "VEREIST", "aanwijzing", "graaftools", "label", "leemte", "met_leemte", "met_peildatum",
            "niet_op_peildatum", "tools_met_peildatum", "uit_vraag", "van_beurt"]

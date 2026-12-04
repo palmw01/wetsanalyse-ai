@@ -685,7 +685,8 @@ bepalingen noemen, en een meting met Lex laat zien dat hij `omgeving` overslaat 
 - *Stand X4c (4 dec 2026):* gebouwd (`agent/peildatum.py`, ADR-020 *Stand*): de peildatum uit de vraag, anders die van
   het werkgebied, gaat door de code op elke tool die tijd kent; een graaftool labelt tekst die op de peildatum niet gold
   (`op_peildatum: nee`, met de weg naar `get_wettekst`), en het antwoord zegt het in een leemte uit code. Een peildatum
-  buiten de graaftoestand gaat zoals voorheen naar wetgeving live.
+  buiten de graaftoestand gaat zoals voorheen naar wetgeving live. Na de eindmeting (§4: in BK-17 las Lex de tekst van toen niet) draagt het label de
+  concrete aanroep (`peildatum.lees_toen`: `get_wettekst` met bwb_id, artikel en peildatum), als wetgeving live aanstaat.
 - *Meting F4/F5/X4c (4 dec 2026, `2160dab9`):* BK-17, BK-08 en E01 op acceptatie, 509k tokens: `rang_draagt_niet` 0 keer,
   geen extra rondes; X4c gaf in BK-17 het label en de leemte uit code. De vervalregel van ADR-020 is op deze set vervuld.
   **Besloten 4 dec 2026: F4 en F5 blijven, vervalregel bewust niet toegepast** (F4 als vangnet voor de harde regel van

@@ -145,7 +145,7 @@ def execute_tool(b, state, writer, tool, *, operation=None, van_model=False):
             raw = json.dumps(raw, ensure_ascii=False)
         if not weigering and not operation:
             # Een graaftool filtert niet, ze labelt (ADR-020 §6): tekst die op de peildatum niet gold, zegt dat.
-            raw = label_peildatum(name, raw, state, b.graph)
+            raw = label_peildatum(name, raw, state, b.graph, b.settings)
         try:
             data = json.loads(raw)
         except ValueError:
