@@ -338,7 +338,7 @@
         "type": "integer"
        },
        "vanaf": {
-        "description": "Begin bij dit deel: de waarde uit 'openen' van een ingeklapt deel, of een nummer ('6', '25.1'). Leeg = hele regeling.",
+        "description": "Begin bij dit deel: de waarde uit 'openen' van een ingeklapt deel, of een nummer ('6', '25.1', 'hoofdstuk VIIIA'). Leeg = hele regeling.",
         "type": "string"
        }
       },
@@ -778,7 +778,7 @@
         "type": "integer"
        },
        "vanaf": {
-        "description": "Begin bij dit deel: de waarde uit 'openen' van een ingeklapt deel, of een nummer ('6', '25.1'). Leeg = hele regeling.",
+        "description": "Begin bij dit deel: de waarde uit 'openen' van een ingeklapt deel, of een nummer ('6', '25.1', 'hoofdstuk VIIIA'). Leeg = hele regeling.",
         "type": "string"
        }
       },
