@@ -1657,6 +1657,11 @@ de vlag geven alle routes 404 en draait de bewaartaak niet, behalve `GET /v1/doc
     `_limietfout`). Het origineel staat in Postgres (K5); bij die grens verhuist het naar Blob Storage.
   - **Zoeken** (`zoek(…, kennisbank=True)`, route `?kennisbank=true`): alleen geldende stukken (`status = 'klaar'`). Op id
     (`document`) ook een stuk uit de kennisbank. Het bereik is één object (`Zoekbereik`) voor Postgres en SQLite.
+  - **Het begin van de gelding en de peildatum** (ADR-020 §7, F6): `geldig_vanaf` (leeg = onbekend, R3; `datum` is geen
+    terugval) vult de beoordelaar in. Met `peildatum` (`?kennisbank=true&peildatum=`, `GET /v1/kennisbank?peildatum=`)
+    telt ook een ingetrokken versie die toen gold (`toen_geldig`, in SQL `_TOEN_GELDIG`), en draagt elk stuk
+    `op_peildatum` (`met_peildatum`, uit `bronmodel.rang.geldigheid`). Een stuk dat toen niet gold, komt terug met dat
+    label; filteren doet de api alleen op ingetrokken versies die toen niet meer golden.
   - Tests: `tests/test_kennisbank.py` en de fulltext in `tests/test_documenten_postgres.py`.
 - **De wetsverwijzingen** (plan kennis-retrieval X1a, KR2; `document_verwijzingen.py`). Na het verwerken herkent de api,
   in elke scope en zonder model, welke artikelen en regelingen de tekst noemt (`bronmodel.wetsverwijzingen`: de vormen van

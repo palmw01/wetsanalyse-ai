@@ -79,6 +79,8 @@ def document_port(b, state):
         poort = DocumentReadApi(b.settings, state.get("user_id", "") or "", state.get("gesprek_id", "") or "")
     # De contenttoets leest alleen de kennisbank (plan contenttoets-bronnen, P1): geen eigen of gedeelde documenten.
     poort.alleen_kennisbank = state.get("specialist") == "contenttoets"
+    # De peildatum van de beurt (ADR-020 §7): de kennisbank vindt dan ook een ingetrokken versie die toen gold.
+    poort.peildatum = str(state.get("werkgebied_peildatum") or "")
     poort.al_gelezen = gelezen_documenttekst(state.get("source_trace"))
     poort.al_bekeken = bekeken_beelden(state.get("source_trace"))
     return poort

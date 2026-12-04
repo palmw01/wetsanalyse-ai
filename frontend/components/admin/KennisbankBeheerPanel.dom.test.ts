@@ -94,9 +94,16 @@ describe("toevoegen", () => {
     fireEvent.change(veld("data-kennisbank-versie-veld"), { target: { value: " 3 " } });
     fireEvent.change(veld("data-kennisbank-datum"), { target: { value: "2026-02-01" } });
     fireEvent.change(document.querySelector("[data-kennisbank-soort]") as HTMLSelectElement, { target: { value: "beleid" } });
+    // Het begin van de gelding vult de beoordelaar in (ADR-020 R3); een einde ervoor weigert het formulier.
+    fireEvent.change(veld("data-kennisbank-geldig-vanaf"), { target: { value: "2026-03-01" } });
+    fireEvent.change(veld("data-kennisbank-geldig-tot"), { target: { value: "2026-02-15" } });
+    fireEvent.click(screen.getByText("Toevoegen"));
+    expect(screen.getByText("Geldig tot ligt voor geldig vanaf.")).toBeTruthy();
+    fireEvent.change(veld("data-kennisbank-geldig-tot"), { target: { value: "" } });
     fireEvent.click(screen.getByText("Toevoegen"));
     await waitFor(() => expect(api.uploadKennisstuk).toHaveBeenCalledWith(bestand,
-      { versie: "3", datum: "2026-02-01", soort: "beleid", titel: undefined, geldigTot: undefined, vervangt: undefined }));
+      { versie: "3", datum: "2026-02-01", soort: "beleid", titel: undefined, geldigVanaf: "2026-03-01", geldigTot: undefined,
+        vervangt: undefined }));
     expect(await screen.findByText("Beleidsregel wordt verwerkt.")).toBeTruthy();
   });
 
@@ -174,7 +181,8 @@ describe("een geldend stuk", () => {
     fireEvent.change(versie, { target: { value: "2026-1a" } });
     fireEvent.click(screen.getByText("Opslaan"));
     await waitFor(() => expect(api.wijzigKennisstuk).toHaveBeenCalledWith("k1", {
-      titel: "Nieuwe titel", versie: "2026-1a", datum: "2026-01-15", soort: "handleiding", eigenaar: "", wis_geldig_tot: true }));
+      titel: "Nieuwe titel", versie: "2026-1a", datum: "2026-01-15", soort: "handleiding", eigenaar: "",
+      wis_geldig_vanaf: true, wis_geldig_tot: true }));
     expect(await screen.findByText("Nieuwe titel is bijgewerkt.")).toBeTruthy();
   });
 
@@ -224,6 +232,8 @@ describe("de toets vooraf", () => {
     expect(kennisFout({ versie: "1", datum: "" })).toBe("Vul de datum van het stuk in.");
     expect(kennisFout({ versie: "1", datum: "2026-01-01", geldigTot: "2025-12-31" })).toBe("Geldig tot ligt voor de datum van het stuk.");
     expect(kennisFout({ versie: "1", datum: "2026-01-01", geldigTot: "2026-01-01" })).toBeNull();
+    expect(kennisFout({ versie: "1", datum: "2026-01-01", geldigVanaf: "2026-02-01", geldigTot: "2026-01-15" }))
+      .toBe("Geldig tot ligt voor geldig vanaf.");
   });
 });
 

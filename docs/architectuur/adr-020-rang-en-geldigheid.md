@@ -275,6 +275,17 @@ Elke fase is een eigen PR; de eerste drie veranderen het gedrag van Lex niet.
   een gewoon wetsartikel krijgt er geen, want dat zegt het blok al. `rol_in_antwoord` van elke connector is getoetst
   tegen zijn rang (`tests/connectors/test_bronprompt.py`: een connector van rang 3 die "onderbouwt wat de wet zegt"
   is rood). Dit verandert het gedrag van Lex: de meting na uitrol (ADR-010, licht) staat onder *Meten*.
+- **F6 gebouwd:** de kolom `documenten.geldig_vanaf` (leeg = onbekend, R3), bij opname en wijziging door de beoordelaar
+  in te vullen (`POST /v1/admin/kennisbank?geldig_vanaf=`, `PATCH … {geldig_vanaf, wis_geldig_vanaf}`; een einde vóór
+  het begin is 422), in de kennisbankvelden en op een zoektreffer, en in *Beheer › Kennisbank* als *Geldig vanaf*.
+  Zoeken met `kennisbank` en `peildatum` (`GET /v1/documenten/zoek`, `GET /v1/kennisbank`) vindt ook een ingetrokken
+  versie die toen gold (`documenten_store.toen_geldig`: ingetrokken ná de peildatum en niet buiten
+  `geldig_vanaf`/`geldig_tot`; zonder begin telt ze mee met het label `onbekend`), en elk stuk draagt `op_peildatum`
+  uit `geldigheid("document", …)`: een stuk dat toen niet gold komt terug met `nee`, niet weggefilterd. Zonder peildatum
+  is alles zoals het was. In graph-qa geeft de poort (`DocumentReadApi.peildatum`) de peildatum van de beurt mee (voor
+  F6 die van het werkgebied; X4c leidt hem af), een ingetrokken versie die de api zo noemt is te lezen (`LEESBAAR`), en
+  een rij met `op_peildatum` `nee`/`onbekend` of `ingetrokken` krijgt de zin `PEILDATUM` in de toelichting. Een eigen
+  document krijgt geen geldigheid.
 
 Daarna X4c (de peildatum per tool, §6) en X2b (de omgevingstool).
 

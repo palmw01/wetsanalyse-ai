@@ -122,6 +122,24 @@ async def test_fulltext_in_de_kennisbank_en_opschonen_op_postgres(documenten_cli
     assert "Geheime zin" not in (await _inhoud(noemt))["tekst"]
 
 
+async def test_zoeken_met_een_peildatum_op_postgres(documenten_client):
+    """ADR-020 §7 (F6) op Postgres: met een peildatum vindt zoeken (de EN en de OF-terugval) ook een ingetrokken versie
+    die toen gold, met `op_peildatum` op elk stuk; een peildatum na de intrekking laat haar weg."""
+    from test_kennisbank import NIEUW, stuk
+
+    oud = await stuk(documenten_client, geldig_vanaf="2026-01-15")
+    nieuw = await stuk(documenten_client, NIEUW, versie="2", datum="2026-06-01", geldig_vanaf="2026-06-01",
+                       vervangt=oud["id"])
+    for q in ("uitstel maanden", "uitstel maanden kwijtschelding zeldzaam"):  # de tweede valt terug op OF
+        toen = (await documenten_client.get("/v1/documenten/zoek", params={
+            "q": q, "kennisbank": "true", "peildatum": "2026-03-01"}, headers=C)).json()
+        per = {t["document_id"]: t["kennisbank"]["op_peildatum"] for t in toen["treffers"]}
+        assert per == {oud["id"]: "ja", nieuw["id"]: "nee"}, q
+    later = (await documenten_client.get("/v1/documenten/zoek", params={
+        "q": "uitstel maanden", "kennisbank": "true", "peildatum": "2099-01-01"}, headers=C)).json()
+    assert {t["document_id"] for t in later["treffers"]} == {nieuw["id"]}
+
+
 async def test_titel_en_kop_staan_met_een_lager_gewicht_in_de_index(documenten_client):
     """Plan fase 5, 5g: de kop (B) en de titel (C) gaan mee in de `tsv`, de tekst (A) weegt zwaarder. Een treffer op de
     tekst gaat voor een treffer op de kop, en herindexeren bouwt dezelfde index opnieuw op zonder extractie."""

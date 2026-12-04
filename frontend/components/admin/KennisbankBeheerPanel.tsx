@@ -177,6 +177,9 @@ function KennisRij({ d, stukken, onUpload, onWijzig, onTrekIn, onHerbeoordeeld }
   );
 }
 
+/** De uitleg bij *Geldig vanaf* (ADR-020 R3): de beoordelaar vult het in, leeg is onbekend, de datum is geen terugval. */
+const GELDIG_VANAF_HINT = "leeg = onbekend; Lex rekent niet met de datum van het stuk";
+
 /** Hetzelfde stuk per actie: een fout van de api komt in de melding van het formulier, niet als chatbericht. */
 function useActie() {
   const [bezig, setBezig] = useState(false);
@@ -203,16 +206,18 @@ function KennisFormulier({ knop, vervangt, onVerstuur, onAnnuleer }: {
   const [titel, setTitel] = useState(vervangt?.titel ?? "");
   const [versie, setVersie] = useState("");
   const [datum, setDatum] = useState("");
+  const [geldigVanaf, setGeldigVanaf] = useState("");
   const [geldigTot, setGeldigTot] = useState("");
   const [soort, setSoort] = useState<KennisSoort>(vervangt?.kennisbank?.soort ?? "beleid");
   const [eigenaar, setEigenaar] = useState(vervangt?.kennisbank?.eigenaar ?? "");
   const { bezig, fout, setFout, doe } = useActie();
 
   function verstuur() {
-    const f = !bestand ? "Kies een bestand." : kennisFout({ versie, datum, geldigTot });
+    const f = !bestand ? "Kies een bestand." : kennisFout({ versie, datum, geldigVanaf, geldigTot });
     if (f || !bestand) return setFout(f);
     void doe(() => onVerstuur(bestand, { versie: versie.trim(), datum, soort, titel: titel.trim() || undefined,
-      geldigTot: geldigTot || undefined, vervangt: vervangt?.id, eigenaar: eigenaar.trim() || undefined }),
+      geldigVanaf: geldigVanaf || undefined, geldigTot: geldigTot || undefined, vervangt: vervangt?.id,
+      eigenaar: eigenaar.trim() || undefined }),
       "Het stuk is niet toegevoegd.");
   }
 
@@ -232,6 +237,9 @@ function KennisFormulier({ knop, vervangt, onVerstuur, onAnnuleer }: {
         </Field>
         <Field label="Datum van het stuk" required>
           <Input type="date" value={datum} onChange={(e) => setDatum(e.target.value)} data-kennisbank-datum />
+        </Field>
+        <Field label="Geldig vanaf" hint={GELDIG_VANAF_HINT}>
+          <Input type="date" value={geldigVanaf} onChange={(e) => setGeldigVanaf(e.target.value)} data-kennisbank-geldig-vanaf />
         </Field>
         <Field label="Geldig tot" hint="leeg = onbepaald">
           <Input type="date" value={geldigTot} onChange={(e) => setGeldigTot(e.target.value)} data-kennisbank-geldig-tot />
@@ -261,6 +269,7 @@ function WijzigFormulier({ d, onBewaar, onAnnuleer }: {
   const [titel, setTitel] = useState(d.titel);
   const [versie, setVersie] = useState(k?.versie ?? "");
   const [datum, setDatum] = useState(k?.datum ?? "");
+  const [geldigVanaf, setGeldigVanaf] = useState(k?.geldig_vanaf ?? "");
   const [geldigTot, setGeldigTot] = useState(k?.geldig_tot ?? "");
   const [soort, setSoort] = useState<KennisSoort>(k?.soort ?? "beleid");
   const [eigenaar, setEigenaar] = useState(k?.eigenaar ?? "");
@@ -268,10 +277,11 @@ function WijzigFormulier({ d, onBewaar, onAnnuleer }: {
   const { bezig, fout, setFout, doe } = useActie();
 
   function bewaar() {
-    const f = kennisFout({ versie, datum, geldigTot }) ?? (!titel.trim() ? "Vul de titel in." : null);
+    const f = kennisFout({ versie, datum, geldigVanaf, geldigTot }) ?? (!titel.trim() ? "Vul de titel in." : null);
     if (f) return setFout(f);
     // De herbeoordeling alleen als je haar zelf veranderde: anders volgt ze de einddatum (de api rekent).
     const w: KennisWijziging = { titel: titel.trim(), versie: versie.trim(), datum, soort, eigenaar: eigenaar.trim(),
+      ...(geldigVanaf ? { geldig_vanaf: geldigVanaf } : { wis_geldig_vanaf: true }),
       ...(geldigTot ? { geldig_tot: geldigTot } : { wis_geldig_tot: true }),
       ...(herbeoordelen && herbeoordelen !== (k?.herbeoordelen_op ?? "") ? { herbeoordelen_op: herbeoordelen } : {}) };
     void doe(() => onBewaar(w), "Het stuk is niet bijgewerkt.");
@@ -283,6 +293,9 @@ function WijzigFormulier({ d, onBewaar, onAnnuleer }: {
         <Field label="Titel" required><Input value={titel} onChange={(e) => setTitel(e.target.value)} maxLength={300} /></Field>
         <Field label="Versie" required><Input value={versie} onChange={(e) => setVersie(e.target.value)} maxLength={40} /></Field>
         <Field label="Datum van het stuk" required><Input type="date" value={datum} onChange={(e) => setDatum(e.target.value)} /></Field>
+        <Field label="Geldig vanaf" hint={GELDIG_VANAF_HINT}>
+          <Input type="date" value={geldigVanaf} onChange={(e) => setGeldigVanaf(e.target.value)} data-kennisbank-wijzig-geldig-vanaf />
+        </Field>
         <Field label="Geldig tot" hint="leeg = onbepaald">
           <Input type="date" value={geldigTot} onChange={(e) => setGeldigTot(e.target.value)} />
         </Field>

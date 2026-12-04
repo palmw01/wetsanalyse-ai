@@ -169,8 +169,8 @@ zijn gedeeld tussen gebruikers; wie wat deed staat in de audit. Specificatie:
 | `GET` | `/v1/admin/documenten/audit` | De audit, filterbaar op `eigenaar`, `actie`, `document_id` |
 | `GET` `PUT` | `/v1/admin/documenten/instellingen` | De limieten en de bewaartermijn (zetten: beheerder met 2FA) |
 | `GET` | `/v1/kennisbank` | De geldende stukken van de kennisbank (plan fase 5, 5f), voor iedereen; lezen langs `/v1/documenten/{id}/…` |
-| `GET` `POST` | `/v1/admin/kennisbank` | Alle stukken, ook ingetrokken / een stuk uploaden met `?bestandsnaam=&versie=&datum=&soort=` (`geldig_tot`, `titel`, `vervangt` optioneel; beheerder met 2FA) |
-| `PATCH` | `/v1/admin/kennisbank/{id}` | Titel, versie, datum, `geldig_tot` of soort (beheerder met 2FA) |
+| `GET` `POST` | `/v1/admin/kennisbank` | Alle stukken, ook ingetrokken / een stuk uploaden met `?bestandsnaam=&versie=&datum=&soort=` (`geldig_vanaf`, `geldig_tot`, `titel`, `vervangt` optioneel; beheerder met 2FA) |
+| `PATCH` | `/v1/admin/kennisbank/{id}` | Titel, versie, datum, `geldig_vanaf`, `geldig_tot` of soort (beheerder met 2FA) |
 | `POST` | `/v1/admin/kennisbank/{id}/intrekken` | Een geldend stuk intrekken met een `reden`; de inhoud blijft (beheerder met 2FA) |
 | `DELETE` | `/v1/admin/api-tokens/{id}` | Token intrekken |
 | `GET` | `/v1/admin/registraties` | Zelfregistratie-aanvragen (optioneel `?status=aangevraagd`) |

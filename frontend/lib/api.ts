@@ -2312,6 +2312,8 @@ export interface KennisUpload {
   datum: string;
   soort: KennisSoort;
   titel?: string;
+  /** Het begin van de gelding (ADR-020 R3); leeg = onbekend. */
+  geldigVanaf?: string;
   geldigTot?: string;
   /** De versie die dit stuk vervangt: die wordt ingetrokken zodra deze klaar is. */
   vervangt?: string;
@@ -2322,6 +2324,7 @@ export interface KennisUpload {
 export async function uploadKennisstuk(bestand: File, gegevens: KennisUpload): Promise<EigenDocument> {
   const qs = new URLSearchParams({ bestandsnaam: bestand.name || "document.pdf", versie: gegevens.versie, datum: gegevens.datum,
     soort: gegevens.soort, ...(gegevens.titel ? { titel: gegevens.titel } : {}),
+    ...(gegevens.geldigVanaf ? { geldig_vanaf: gegevens.geldigVanaf } : {}),
     ...(gegevens.geldigTot ? { geldig_tot: gegevens.geldigTot } : {}), ...(gegevens.vervangt ? { vervangt: gegevens.vervangt } : {}),
     ...(gegevens.eigenaar ? { eigenaar: gegevens.eigenaar } : {}) });
   return eenDocument(await json<unknown>(await fetch(`/api/admin/kennisbank?${qs}`, {
@@ -2334,6 +2337,8 @@ export interface KennisWijziging {
   titel?: string;
   versie?: string;
   datum?: string;
+  geldig_vanaf?: string;
+  wis_geldig_vanaf?: boolean;
   geldig_tot?: string;
   wis_geldig_tot?: boolean;
   soort?: KennisSoort;

@@ -254,10 +254,29 @@ def kennis(d: dict[str, Any]) -> dict[str, Any]:
     k = d.get("kennisbank") if isinstance(d.get("kennisbank"), dict) else {}
     if not k:
         return {}
-    uit = {v: k[v] for v in ("soort", "versie", "datum", "geldig_tot") if k.get(v)}
+    uit = {v: k[v] for v in ("soort", "versie", "datum", "geldig_vanaf", "geldig_tot") if k.get(v)}
     if niet_meer_geldig(k.get("geldig_tot")):
         uit["niet_meer_geldig"] = True
+    # Met een peildatum (ADR-020 §7): een ingetrokken versie die toen gold, en of het stuk toen gold. `ja` zegt niets
+    # nieuws en blijft weg, zodat het resultaat zonder afwijking gelijk blijft.
+    if k.get("ingetrokken_op"):
+        uit["ingetrokken"] = str(k["ingetrokken_op"])[:10]
+    if k.get("op_peildatum") in ("nee", "onbekend"):
+        uit["op_peildatum"] = k["op_peildatum"]
     return uit
+
+
+#: De zin bij een resultaat uit de kennisbank met een stuk dat op de peildatum niet (of misschien niet) gold, of dat
+#: intussen is ingetrokken (ADR-020 §6–7): het label komt terug, niet weggefilterd, en het antwoord zegt het.
+PEILDATUM = ("Peildatum {peildatum}: een stuk met op_peildatum 'nee' gold toen niet, met 'onbekend' staat niet vast of het "
+             "gold (geen begin van de gelding bekend), en een stuk met 'ingetrokken' gold toen wel maar is nu ingetrokken. "
+             "Zeg dat bij elk stuk dat je noemt. ")
+
+
+def peildatum_toelichting(rijen: list[dict[str, Any]], peildatum: str) -> str:
+    """De zin over de peildatum, alleen als een rij een afwijking draagt."""
+    return PEILDATUM.format(peildatum=peildatum) if peildatum and any(
+        r.get("op_peildatum") or r.get("ingetrokken") for r in rijen) else ""
 
 
 def _kennisbank(port: Any) -> tuple[dict[str, dict[str, Any]], str]:
@@ -271,7 +290,12 @@ def _kennisbank(port: Any) -> tuple[dict[str, dict[str, Any]], str]:
         return {}, _fout(antwoord.get("reden") or "documenten_api_onbereikbaar",
                          "De kennisbank is nu niet te lezen. Zeg dat, en antwoord niet uit eigen kennis.")
     return {str(d.get("id")): {**d, "scope": "platform"} for d in (antwoord.get("documenten") or [])[:MAX_KENNISBANK]
-            if isinstance(d, dict) and d.get("id") and d.get("status") == "klaar"}, ""
+            if isinstance(d, dict) and d.get("id") and d.get("status") in LEESBAAR}, ""
+
+
+#: De statussen van een document dat Lex leest: klaar, en een ingetrokken versie uit de kennisbank die de api alleen
+#: noemt als ze op de peildatum van de beurt gold (ADR-020 §7; de inhoud blijft bewaard, E-D8).
+LEESBAAR = ("klaar", "ingetrokken")
 
 
 def _leesbaar(port: Any, document: str) -> tuple[dict[str, Any] | None, dict[str, Any], str]:
@@ -325,6 +349,7 @@ def lijst_kennisbank(port: Any) -> str:
                   "toelichting": ("De kennisbank is leeg. " if not rijen else
                                   "Zoek in de kennisbank met zoek_in_document (scope 'kennisbank') en lees daarna het "
                                   "stuk en de pagina's waar de treffers staan; kies een stuk niet op zijn titel. ")
+                  + peildatum_toelichting(rijen, getattr(port, "peildatum", "") or "")
                   + OMHULSEL_KENNISBANK}, kennisbank=True)
 
 
@@ -370,7 +395,7 @@ def lees(args: dict[str, Any], port: Any) -> str:
         return fout
     if d is None:
         return _vreemd(document, bijlagen)
-    if d.get("status") != "klaar":
+    if d.get("status") not in LEESBAAR:
         return _fout("document_niet_klaar", f"Het document {d.get('titel') or document} is nog niet te lezen "
                      f"(status {d.get('status')}).", status=d.get("status"))
     totaal, eenheid = int(d.get("paginas") or 0), eenheid_van(d)
@@ -437,7 +462,7 @@ def bekijk(args: dict[str, Any], port: Any) -> str:
         return fout
     if d is None:
         return _vreemd(document, bijlagen)
-    if d.get("status") != "klaar":
+    if d.get("status") not in LEESBAAR:
         return _fout("document_niet_klaar", f"Het document {d.get('titel') or document} is nog niet te lezen "
                      f"(status {d.get('status')}).", status=d.get("status"))
     if eenheid_van(d) == BLOK:
@@ -642,12 +667,15 @@ def zoek_kennisbank(vraag: str, limiet: int, port: Any) -> str:
         if not isinstance(t.get("kennisbank"), dict):  # de api zoekt alleen in de kennisbank; iets anders telt nooit
             continue
         rijen.append(treffer_rij(t))
+    peildatum = str(antwoord.get("peildatum") or "")
     return _json({"status": "ok", "volledig": True, "aantal": len(rijen),
-                  "zoekvraag": {"vraag": vraag, "scope": KENNISBANK}, "resultaten": rijen, **signalen(rijen),
+                  "zoekvraag": {"vraag": vraag, "scope": KENNISBANK, **({"peildatum": peildatum} if peildatum else {})},
+                  "resultaten": rijen, **signalen(rijen),
                   "toelichting": ("Niets gevonden in de kennisbank: zoek met andere woorden. " if not rijen else
                                   "Lees de pagina of het blok rond een treffer met lees_document. ")
                   + (DEELS if rijen and not any(r.get("alle_termen", True) for r in rijen) else "")
-                  + noemt_toelichting(rijen) + OMHULSEL_KENNISBANK}, kennisbank=True)
+                  + noemt_toelichting(rijen) + peildatum_toelichting(rijen, peildatum)
+                  + OMHULSEL_KENNISBANK}, kennisbank=True)
 
 
 def zoek(args: dict[str, Any], port: Any) -> str:

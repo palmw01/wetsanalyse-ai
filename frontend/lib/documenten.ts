@@ -32,6 +32,8 @@ export interface Kennisstuk {
   versie: string | null;
   /** De datum van het stuk (ISO). */
   datum: string | null;
+  /** Het begin van de gelding (ADR-020 R3), door de beoordelaar ingevuld; null = onbekend (een ouder antwoord: weg). */
+  geldig_vanaf?: string | null;
   geldig_tot: string | null;
   soort: KennisSoort | null;
   /** Het stuk dat dit vervangt (een vorige versie). */
@@ -215,6 +217,7 @@ export function kennisMeta(k: Kennisstuk | undefined, vandaag?: string): string 
     k.soort ? KENNIS_SOORT_LABEL[k.soort] : null,
     k.versie ? `versie ${k.versie}` : null,
     k.datum ? datumTekst(k.datum) : null,
+    k.geldig_vanaf ? `geldig vanaf ${datumTekst(k.geldig_vanaf)}` : null,
     k.geldig_tot ? (nietMeerGeldig(k, vandaag) ? `niet meer geldig sinds ${datumTekst(k.geldig_tot)}`
       : `geldig tot ${datumTekst(k.geldig_tot)}`) : null,
     k.herbeoordelen_op ? `herbeoordelen op ${datumTekst(k.herbeoordelen_op)}` : null,
@@ -232,7 +235,7 @@ function parseKennisstuk(x: unknown): Kennisstuk | undefined {
   if (!isRecord(x)) return undefined;
   const soort = KENNIS_SOORTEN.find((s) => s === x.soort) ?? null;
   return {
-    versie: ofNull(x.versie), datum: ofNull(x.datum), geldig_tot: ofNull(x.geldig_tot), soort, vervangt: ofNull(x.vervangt),
+    versie: ofNull(x.versie), datum: ofNull(x.datum), geldig_vanaf: ofNull(x.geldig_vanaf), geldig_tot: ofNull(x.geldig_tot), soort, vervangt: ofNull(x.vervangt),
     vervangen_door: ofNull(x.vervangen_door), geupload_door: ofNull(x.geupload_door), ingetrokken_op: ofNull(x.ingetrokken_op),
     ingetrokken_door: ofNull(x.ingetrokken_door), intrekreden: ofNull(x.intrekreden), voorstel_id: ofNull(x.voorstel_id),
     eigenaar: ofNull(x.eigenaar), herbeoordelen_op: ofNull(x.herbeoordelen_op),
@@ -618,9 +621,10 @@ export function passageInStukken(stukken: readonly string[], passage: string): n
 }
 
 /** Wat het formulier toetst voor het naar de api gaat: versie en datum verplicht, de geldigheid niet vóór de datum. */
-export function kennisFout(g: { versie: string; datum: string; geldigTot?: string }): string | null {
+export function kennisFout(g: { versie: string; datum: string; geldigVanaf?: string; geldigTot?: string }): string | null {
   if (!g.versie.trim()) return "Vul de versie in.";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(g.datum)) return "Vul de datum van het stuk in.";
   if (g.geldigTot && g.geldigTot < g.datum) return "Geldig tot ligt voor de datum van het stuk.";
+  if (g.geldigTot && g.geldigVanaf && g.geldigTot < g.geldigVanaf) return "Geldig tot ligt voor geldig vanaf.";
   return null;
 }
