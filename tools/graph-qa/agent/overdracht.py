@@ -615,8 +615,11 @@ OVERDRACHT: dict[str, Overdracht] = {o.naam: o for o in (
             "korte toelichting; schrijf zelf niets. Niet voor uitleg ('wat betekent', 'wat houdt in', 'waarom', 'hoe "
             "verhoudt'): die beantwoord je zelf met antwoord_duiding. bwb_id komt uit het gesprek; lid is leeg voor het "
             "hele artikel."),
-        invoer={"bwb_id": {"type": "string"},
-                "artikel": {"type": "string"}, "lid": {"type": "string"}},
+        # Korte beschrijvingen (toolreview X5 V10): het schema is strict, en de kernset zit dicht bij de grens van de
+        # grammatica (`tests/context/test_strict_grenzen.py`).
+        invoer={"bwb_id": {"type": "string", "description": "BWB-id uit het gesprek."},
+                "artikel": {"type": "string", "description": "Artikelnummer, bijv. '9' of '3:40'."},
+                "lid": {"type": "string", "description": "Lidnummer; leeg = het hele artikel."}},
         naar="bepaling_lezen", zet=_toon_bepaling),
     Overdracht(
         naam="toon_overzicht",
@@ -682,7 +685,8 @@ OVERDRACHT: dict[str, Overdracht] = {o.naam: o for o in (
         naam=LEES_SKILL,
         beschrijving=("Lees één reference van een methode-skill (de namen staan onder References in de kern van de "
                       "skill). Het resultaat is methode, geen bron."),
-        invoer={"skill": {"type": "string", "enum": _skillnamen()}, "sectie": {"type": "string"}}, naar="agent",
+        invoer={"skill": {"type": "string", "enum": _skillnamen()},
+                "sectie": {"type": "string", "description": "Naam van de reference, zoals onder References in de kern."}}, naar="agent",
         zet=_skill("lees"), strict=False),
     Overdracht(
         naam=BEANTWOORD_KAART,

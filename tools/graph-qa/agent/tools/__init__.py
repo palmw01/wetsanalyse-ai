@@ -287,7 +287,7 @@ def _h_get_bepaling(g: GraphPort, a: dict[str, Any]) -> str:
     if not rijen and (weg := _niet_in_graaf(g, a["bwb_id"], {"artikel": a["nummer"]})):
         return weg
     if not rijen:
-        raise ValueError(f"Bepaling {a['nummer']!r} niet gevonden in {a['bwb_id']}.")
+        return _bepaling_niet_gevonden(a["bwb_id"], str(a["nummer"]))
     kop = rijen[0]
     bepaling: dict[str, Any] = {"iri": kop.get("node", ""), **{k: kop.get(k, "") for k in ("nummer", "soort", "label", "tekst", "jci")}, **_werking(kop)}
     subs = {r["sub"]: compact({"sub": r["sub"], "nummer": r.get("subnummer"), "label": r.get("sublabel"),
@@ -309,6 +309,20 @@ def _h_get_bepaling(g: GraphPort, a: dict[str, Any]) -> str:
                                                                        **({"onderdelen": len(onderdelen)} if onderdelen else {})})},
                        toelichting=toelichting or "Subdivisies met het begin van hun tekst; de volledige tekst via "
                                                   "get_bepaling(nummer=<subnummer>).")
+
+
+def _bepaling_niet_gevonden(bwb_id: str, nummer: str) -> str:
+    """Een nummer dat de regeling niet kent: een fout met de weg die wel kan (toolreview X5 V4). Een heel getal kan een
+    artikel zijn dat de graaf onder `get_artikel` kent; anders wijst de inhoudsopgave de nummers aan."""
+    if re.fullmatch(r"\d+[a-z]*", nummer.strip()):
+        alternatief = {"tool": "get_artikel", "args": {"bwb_id": bwb_id, "artikel": nummer.strip()}}
+        stap = "Probeer het als artikel met get_artikel, of zoek het nummer met inhoudsopgave of search_wetgeving."
+    else:
+        alternatief = {"tool": "inhoudsopgave", "args": {"bwb_id": bwb_id}}
+        stap = ("Zoek het juiste nummer met inhoudsopgave (met vanaf voor één deel) of met search_wetgeving en "
+                "bwb_id; raad geen nummer.")
+    return fout("niet_gevonden", f"Bepaling {nummer!r} staat niet in de kennisgraaf onder {bwb_id}. {stap}",
+                bwb_id=bwb_id, nummer=nummer, alternatief=alternatief)
 
 
 def _lijst(g: GraphPort, a: dict[str, Any], tool: str, bouw: Callable[..., str], standaard: int, hoogste: int,
@@ -486,7 +500,11 @@ def _h_bijlagen(g: GraphPort, a: dict[str, Any]) -> str:
     limit, offset = _geheel(a.get("limit"), 50, 1, 200), _offset(a)
     rijen = parse_select(g.sparql(queries.bijlagen(a["bwb_id"], sleutel, limit=limit, offset=offset, meer=True)))
     if not rijen:
-        raise ValueError(f"Geen bijlage {sleutel!r} in {a['bwb_id']}.")
+        # Toolreview X5 V4: de weg naar de bijlagen die er wel zijn, niet een kale zin.
+        return fout("niet_gevonden", (
+            f"Geen bijlage {sleutel!r} in {a['bwb_id']}. Vraag de lijst van bijlagen op (bijlagen zonder nummer) en "
+            "kies daaruit het nummer of een stuk van de titel."), bwb_id=a["bwb_id"], nummer=sleutel,
+            alternatief={"tool": "bijlagen", "args": {"bwb_id": a["bwb_id"]}})
     kop = rijen[0]
     bijlage = compact({k: kop.get(k, "") for k in ("nummer", "titel", "label", "tekst", "jci")})
     delen = [compact({"deel": r.get("deel"), "nummer": r.get("deelnummer"), "tekst": r.get("deeltekst")})
@@ -1230,4 +1248,16 @@ def _verwachte_fout(name: str, exc: Exception) -> str:
     # Verwachte fouten (ongeldig argument, MCP-fout, ontbrekende sleutel): als tekst teruggeven, met een code.
     code = "graaf_fout" if isinstance(exc, MCPError) else "ontbrekend_argument" if isinstance(exc, KeyError) \
         else "ongeldige_invoer"
+    if code == "graaf_fout" and name in _ZOEKTERM_TOOLS and _ZOEKSYNTAX_RE.search(str(exc)):
+        # Toolreview X5 V4: een zoekterm die de index niet leest, is een fout van de aanroep, niet van de graaf. De ruwe
+        # melding van Lucene zegt het model niet wat het nu moet doen.
+        return (f"{_tekstfout(name, 'zoekterm_ongeldig')}: de zoekindex kon deze zoekterm niet lezen. Zoek opnieuw "
+                "met gewone woorden, zonder Lucene-operatoren of tekens als : / ( ) [ ] { } ^ ~ ? en zonder een "
+                "los aanhalingsteken.")
     return f"{_tekstfout(name, code)}: {exc}"
+
+
+#: De tools waarvan de zoekterm in de Lucene-index gaat (`queries.fts`, `zoek_definitie`, `zoek_opbouw`).
+_ZOEKTERM_TOOLS = frozenset({"search_wetgeving", "zoek_definitie", "zoek_opbouw", "overzicht_onderwerp"})
+#: Hoe een parsefout van de index eruitziet (GraphDB geeft de melding van Lucene door).
+_ZOEKSYNTAX_RE = re.compile(r"ParseException|Cannot parse|Lexical error|TokenMgrError|Encountered\s", re.IGNORECASE)

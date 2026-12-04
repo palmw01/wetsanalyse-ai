@@ -384,12 +384,15 @@
       "additionalProperties": false,
       "properties": {
        "artikel": {
+        "description": "Artikelnummer, bijv. '9' of '3:40'.",
         "type": "string"
        },
        "bwb_id": {
+        "description": "BWB-id uit het gesprek.",
         "type": "string"
        },
        "lid": {
+        "description": "Lidnummer; leeg = het hele artikel.",
         "type": "string"
        }
       },
@@ -581,6 +584,7 @@
       "additionalProperties": false,
       "properties": {
        "sectie": {
+        "description": "Naam van de reference, zoals onder References in de kern.",
         "type": "string"
        },
        "skill": {
@@ -1183,12 +1187,15 @@
       "additionalProperties": false,
       "properties": {
        "artikel": {
+        "description": "Artikelnummer, bijv. '9' of '3:40'.",
         "type": "string"
        },
        "bwb_id": {
+        "description": "BWB-id uit het gesprek.",
         "type": "string"
        },
        "lid": {
+        "description": "Lidnummer; leeg = het hele artikel.",
         "type": "string"
        }
       },
@@ -1380,6 +1387,7 @@
       "additionalProperties": false,
       "properties": {
        "sectie": {
+        "description": "Naam van de reference, zoals onder References in de kern.",
         "type": "string"
        },
        "skill": {
