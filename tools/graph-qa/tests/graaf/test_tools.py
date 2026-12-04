@@ -153,8 +153,11 @@ def test_semantic_search_met_index_roept_graaf():
     settings = make_settings(similarity_index="bwb_similarity")
     out = json.loads(tools.dispatch("semantic_search", g, {"query": "belasting te laat"}, settings))
     assert out["volledig"] is True
-    assert out["resultaten"] == [{"node": "urn:bwb:BWBR0004770:artikel:25", "soort": "Artikel"},
-                                 {"node": "urn:bwb:BWBR0004770:artikel:19:lid:2:o:a", "soort": "Onderdeel"}]
+    # Het label en het BWB-id komen uit de IRI (toolreview X5 V7); de citeertitel ontbreekt als de graaf hem niet geeft.
+    assert out["resultaten"] == [
+        {"node": "urn:bwb:BWBR0004770:artikel:25", "soort": "Artikel", "label": "Artikel 25", "bwb_id": "BWBR0004770"},
+        {"node": "urn:bwb:BWBR0004770:artikel:19:lid:2:o:a", "soort": "Onderdeel",
+         "label": "Artikel 19, lid 2, onderdeel a", "bwb_id": "BWBR0004770"}]
     assert g.semantic_queries == ["belasting te laat"]
 
 
@@ -239,4 +242,4 @@ def test_semantic_search_leest_het_echte_turtle_antwoord():
         "urn:bwb:BWBR0004766:artikel:2:lid:3:o:a",
     ], "rangorde van de index, zonder het structuurblok"
     assert treffers[0]["soort"] == "Onderdeel" and treffers[0]["tekst"].startswith("onvoldoende liquide middelen")
-    assert treffers[1]["jci"].startswith("jci1.3:c:BWBR0004766&") and treffers[1]["label"] == "Onderdeel a."
+    assert treffers[1]["jci"].startswith("jci1.3:c:BWBR0004766&") and treffers[1]["label"] == "Artikel 2, lid 3, onderdeel a"

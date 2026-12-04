@@ -189,13 +189,17 @@
      "name": "get_bepaling"
     },
     {
-     "description": "Alle regelingen die in de kennisgraaf zitten.\nGEEFT TERUG: IRI, citeertitel, soort (wet/beleidsregel/ministeriele-regeling/…) en de officiële afkortingen per regeling.\nGebruik dit om te zien wat er beschikbaar is voordat je zoekt, of om een BWB-id bij een naam of afkorting te vinden ('Awb', 'Leidr. Inv.') — raad een BWB-id nooit.",
+     "description": "De regelingen die in de kennisgraaf zitten, op citeertitel; met 'naam' alleen die met dat woord in hun naam of afkorting.\nGEEFT TERUG: IRI, citeertitel, soort (wet/beleidsregel/ministeriele-regeling/…) en de officiële afkortingen per regeling.\nGebruik dit om te zien wat er beschikbaar is voordat je zoekt, of om een BWB-id bij een naam of afkorting te vinden ('Awb', 'Leidr. Inv.') — raad een BWB-id nooit.",
      "input_schema": {
       "additionalProperties": false,
       "properties": {
        "limit": {
-        "description": "Max. aantal (1-200, default 100).",
+        "description": "Max. aantal (1-200, default 25).",
         "type": "integer"
+       },
+       "naam": {
+        "description": "Woord uit de citeertitel of afkorting, bijv. 'Awb' of 'Invorderingswet'.",
+        "type": "string"
        },
        "offset": {
         "description": "Sla de eerste N over: neem dit over uit 'vervolg'.",
@@ -992,13 +996,17 @@
      "name": "get_bepaling"
     },
     {
-     "description": "Alle regelingen die in de kennisgraaf zitten.\nGEEFT TERUG: IRI, citeertitel, soort (wet/beleidsregel/ministeriele-regeling/…) en de officiële afkortingen per regeling.\nGebruik dit om te zien wat er beschikbaar is voordat je zoekt, of om een BWB-id bij een naam of afkorting te vinden ('Awb', 'Leidr. Inv.') — raad een BWB-id nooit.",
+     "description": "De regelingen die in de kennisgraaf zitten, op citeertitel; met 'naam' alleen die met dat woord in hun naam of afkorting.\nGEEFT TERUG: IRI, citeertitel, soort (wet/beleidsregel/ministeriele-regeling/…) en de officiële afkortingen per regeling.\nGebruik dit om te zien wat er beschikbaar is voordat je zoekt, of om een BWB-id bij een naam of afkorting te vinden ('Awb', 'Leidr. Inv.') — raad een BWB-id nooit.",
      "input_schema": {
       "additionalProperties": false,
       "properties": {
        "limit": {
-        "description": "Max. aantal (1-200, default 100).",
+        "description": "Max. aantal (1-200, default 25).",
         "type": "integer"
+       },
+       "naam": {
+        "description": "Woord uit de citeertitel of afkorting, bijv. 'Awb' of 'Invorderingswet'.",
+        "type": "string"
        },
        "offset": {
         "description": "Sla de eerste N over: neem dit over uit 'vervolg'.",
