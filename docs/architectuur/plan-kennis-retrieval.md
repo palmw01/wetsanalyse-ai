@@ -622,6 +622,16 @@ bleven. Op acceptatie (E09 met Awb 4:112, B01, B04; 408k) exact −550 tokens in
 −1.422 in `centraal_breed`, geen fout in 19 aanroepen, B01 en B04 elk een ronde minder: **V2 blijft**. Zie
 `metingen/x5c-v2-contractregel-2026-12-04/`.
 
+*X5c, de overige voorstellen (4 dec 2026):* V3 gaat niet door: tegen de graaf op acceptatie gaf geen aanroep meer dan
+≈ 2,7k tokens, want elke contracttool begrenst zich op de begroting van 8.000 tekens en pagineert. Gebouwd, in een stapel
+(#2115 → #2122 → #2124 → #2128): V4 (een volgende stap bij een onbekend nummer en een Lucene-fout), V10 (uitleg bij
+`limit` en bij de velden van `toon_bepaling` en `lees_skill`), V7 (`semantic_search` met de plek, het BWB-id en de
+citeertitel), V9 (`list_regelingen` met `naam`, standaard 25: 7.997 → 3.213 tekens), V6 (`taakagent` alleen met een
+werkgebied: −0,58k tokens per ronde zonder) en V8 (de antwoordregels van de connectors één keer in BRONNEN IN DEZE BEURT:
+≈ −0,65k met alle connectors). Statisch per ronde in `centraal`: zonder werkgebied −1.244 tekens, met alle connectors
+−3.162, met werkgebied kaal +481. De meting met Lex (E03, E09, B01–B04) volgt na de uitrol. V5 gaat mee met X2b, V11 alleen
+als X5b het vraagt. Zie `metingen/x5c-overig-2026-12-04/`.
+
 **Vervalt als:** de review niets vindt dat rondes of tokens raakt. *Tokens:* de analyse ±0,5M per ronde, buiten Lex.
 
 ### X6. Citeren: de dragende passage
