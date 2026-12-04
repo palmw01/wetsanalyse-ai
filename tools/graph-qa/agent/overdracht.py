@@ -77,10 +77,51 @@ def _wijs_af(_b: Any, state: State, _invoer: dict[str, Any]) -> dict[str, Any] |
     return {"afwijzen": True}
 
 
-def _meer_tools(_b: Any, _state: State, _invoer: dict[str, Any]) -> dict[str, Any]:
+#: Meetvlag X5d (`ChatRequest.tools_laden`, toolreview-centraal.md V1): `profiel` (standaard) stapt met `meer_tools`
+#: over naar `centraal_breed`, met een eigen voorvoegsel. `verwijzing` stuurt de tools die alleen in dat profiel staan
+#: uitgesteld mee (`defer_loading`, buiten het voorvoegsel), en `meer_tools` laadt ze met `tool_reference`-blokken in het
+#: toolresultaat: dezelfde agent, hetzelfde voorvoegsel. Alleen om beide vormen op dezelfde code te meten; de werkplek
+#: stuurt hem niet.
+VERWIJZING = "verwijzing"
+
+
+def uitgestelde_tools(settings: Any, bronnen: Any) -> frozenset[str]:
+    """De tools die `centraal_breed` meer heeft dan `centraal`, met dezelfde filter als de schema's (connectors, vlaggen)."""
+    from .profielen import PROFIELEN, tools_van
+    from .tools import toegestane_tools
+
+    return (toegestane_tools(tools_van(PROFIELEN[CENTRAAL_BREED]), settings, bronnen)
+            - toegestane_tools(tools_van(PROFIELEN[CENTRAAL]), settings, bronnen))
+
+
+def geladen_tools(state: State) -> frozenset[str]:
+    """De tools die een `tool_reference` in de berichten van het gesprek al laadde (de vorm `verwijzing`)."""
+    return frozenset(
+        r.get("tool_name", "")
+        for m in state.get("messages") or [] if isinstance(m, dict) and isinstance(m.get("content"), list)
+        for b in m["content"] if isinstance(b, dict) and b.get("type") == "tool_result" and isinstance(b.get("content"), list)
+        for r in b["content"] if isinstance(r, dict) and r.get("type") == "tool_reference")
+
+
+def _meer_tools(b: Any, state: State, _invoer: dict[str, Any]) -> dict[str, Any] | tuple[dict[str, Any], Any]:
     """De overdracht aan het brede profiel, binnen dezelfde beurt: de volgende ronde draait dezelfde agent met alle
-    graaftools. Het gesprek van de beurt blijft; alleen het voorvoegsel wisselt."""
+    graaftools. Het gesprek van de beurt blijft; alleen het voorvoegsel wisselt. In de vorm `verwijzing` wisselt er niets:
+    het resultaat laadt de uitgestelde tools."""
+    if state.get("tools_laden") == VERWIJZING:
+        namen = sorted(uitgestelde_tools(getattr(b, "settings", None), state.get("bronnen")))
+        # De aanwijzingen die `centraal_breed` in zijn systeemtekst heeft (MEER TOOLS), hier als tekst: de systeemtekst
+        # blijft die van `centraal`, anders wisselt het voorvoegsel alsnog.
+        return {}, [{"type": "text", "text": meer_tools_aanwijzing()},
+                    *({"type": "tool_reference", "tool_name": n} for n in namen)]
     return {"specialist": CENTRAAL_BREED}
+
+
+def meer_tools_aanwijzing() -> str:
+    """Het deel MEER TOOLS uit de instructie van `centraal_breed`: wat die meer zegt dan die van `centraal`."""
+    from .profielen import PROFIELEN
+
+    instructie = PROFIELEN[CENTRAAL_BREED].instructie
+    return instructie[instructie.index("MEER TOOLS:"):].strip()
 
 
 def _taakagent(_b: Any, state: State, invoer: dict[str, Any]) -> dict[str, Any] | str:

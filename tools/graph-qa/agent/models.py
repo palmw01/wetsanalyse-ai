@@ -273,6 +273,11 @@ class ChatRequest(BaseModel):
     # ná de historie; `systeem` zet hem als variabel deel van de systeemprompt, zoals vóór ADR-015. Alleen om beide
     # vormen op dezelfde code te vergelijken (metingen/context-2026-11-12); de werkplek stuurt hem niet.
     beurtcontext_plek: Literal["vraag", "systeem"] = "vraag"
+    # Een meetvlag (X5d, docs/architectuur/toolreview-centraal.md V1): hoe de centrale agent de tools achter `meer_tools`
+    # krijgt. `profiel` (standaard) stapt over naar `centraal_breed`, met een eigen voorvoegsel; `verwijzing` stuurt ze
+    # uitgesteld mee (`defer_loading`) en laadt ze met `tool_reference`-blokken. Alleen om beide vormen op dezelfde code
+    # te vergelijken; de werkplek stuurt hem niet.
+    tools_laden: Literal["profiel", "verwijzing"] = "profiel"
     # Een subagent (ADR-016 §A3): het profiel en de opdracht van de centrale agent. Alleen de centrale agent zet ze, via
     # de ene ingang (`api.main.start_beurt`); `POST /v1/runs` neemt ze niet aan. Samen of geen van beide.
     profiel: str = Field(default="", pattern=r"^([a-z][a-z0-9_]{0,63})?$")

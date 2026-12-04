@@ -141,20 +141,25 @@ class Agent:
         return True
 
     def toolschemas(self, settings: Any, bronnen: Any, bronstand: dict[str, Any] | None, *,
-                    werkgebied: bool = True) -> list[dict[str, Any]]:
+                    werkgebied: bool = True, uitgesteld: bool = False) -> list[dict[str, Any]]:
         """De schema's die het model ziet: zijn tools zonder die van een connector die uit staat, dan zijn eigen tools
         (zonder werkgebied zonder die van het werkgebied: per beurt vast, dus het voorvoegsel blijft binnen de beurt
-        gelijk), dan zijn sjablonen."""
-        return (anthropic_schemas(only=toegestane_tools(self.tools, settings, bronnen))
-                + [o.schema for o in self.eigen_tools.values() if werkgebied or not o.werkgebied]
-                + sjabloon_schemas(self.sjablonen(bronstand), extern=self.extern(bronstand)))
+        gelijk), dan zijn sjablonen. Met `uitgesteld` (de meetvorm `verwijzing`, X5d) daarachter de tools van het brede
+        profiel met `defer_loading`: die staan buiten het voorvoegsel tot `meer_tools` ze laadt."""
+        schemas = (anthropic_schemas(only=toegestane_tools(self.tools, settings, bronnen))
+                   + [o.schema for o in self.eigen_tools.values() if werkgebied or not o.werkgebied]
+                   + sjabloon_schemas(self.sjablonen(bronstand), extern=self.extern(bronstand)))
+        if uitgesteld and self.naam == CENTRAAL:
+            schemas += [{**s, "defer_loading": True}
+                        for s in anthropic_schemas(only=overdracht.uitgestelde_tools(settings, bronnen))]
+        return schemas
 
     def model(self, settings: Any) -> str:
         return settings.model_voor(_MODELKNOP.get(self.rol, ""))
 
     def ronde(self, llm: Any, settings: Any, *, systeem: list[str], berichten: list[dict[str, Any]],
               berichtpunten: Any, bronnen: Any, bronstand: dict[str, Any] | None, kader: dict[str, Any],
-              werkgebied: bool = True) -> Any:
+              werkgebied: bool = True, uitgesteld: bool = False) -> Any:
         """Eén ronde van de toollus: de modelaanroep met wat het profiel meegeeft. Geeft het volledige antwoord terug.
 
         Geen tekst tijdens het streamen: pas aan het eind van de ronde is bekend of dit narratie is of een eindantwoord,
@@ -165,7 +170,7 @@ class Agent:
             model=self.model(settings),
             max_tokens=_MAX_TOKENS.get(self.rol, MAX_TOKENS_ANTWOORD),
             system=systeem,
-            tools=self.toolschemas(settings, bronnen, bronstand, werkgebied=werkgebied),
+            tools=self.toolschemas(settings, bronnen, bronstand, werkgebied=werkgebied, uitgesteld=uitgesteld),
             messages=berichten,
             # Elke toolronde stuurt de hele historie opnieuw: een cache-punt aan het eind maakt die de volgende ronde
             # goedkoop.
