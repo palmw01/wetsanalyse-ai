@@ -529,6 +529,10 @@ def test_een_passage_uit_de_kennisbank_draagt_een_oordeel_volgens_beleid():
         [*trace(CONTENT_BELEID), gelezen()])
     beleid, wet = sorted(rapport(a).bevindingen, key=lambda b: b.grond)
     assert (beleid.grond, wet.grond) == ("beleid", "wet")
+    # De tekst van het antwoord noemt het zo; een oordeel zonder bron krijgt het woord nooit.
+    assert "Juist volgens beleid" in antwoord_tekst(a)
+    from bronmodel.contenttoets import oordeel_tekst
+    assert oordeel_tekst("niet_in_de_bron", "beleid") == "Niet in de bron" and oordeel_tekst("juist") == "Juist"
     [bron] = beleid.bronnen
     assert bron.tekst == "kan online worden ingediend als de belastingschuld niet hoger is dan € 90.000"
     assert (bron.vindplaats.iri, bron.vindplaats.label) == (KB_P2, "Werkinstructie betalingsregeling, versie 3, p. 2")
