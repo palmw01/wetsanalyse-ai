@@ -1,0 +1,429 @@
+{
+ "schema": "bronketen-lex-opname-1",
+ "set": "bench-bronketen-v1",
+ "omgeving": "acceptatie",
+ "datum": "2026-12-04",
+ "commit": "2160dab9",
+ "model": "claude-sonnet-4-6",
+ "runs": 1,
+ "toelichting": "X2b: omgeving in centraal_breed (achter meer_tools), V5, meetvlag ankerstap=aan; ketens BK-20, BK-19 gemeten, strikt na elkaar; de antwoordtekst is zonder het citatenblok opgenomen (de geciteerde vindplaatsen staan in doelen).",
+ "verbruik": {
+  "voor": 2036355,
+  "na": 2626019,
+  "per_keten": {
+   "BK-20": {
+    "voor": 2036355,
+    "na": 2295082,
+    "delta": 258727
+   },
+   "BK-19": {
+    "voor": 2295082,
+    "na": 2626019,
+    "delta": 330937
+   }
+  },
+  "gestopt": "BK-10 en BK-04 niet gestart: 589.664 gebruikt + 250.000 reserve > plafond 700.000"
+ },
+ "beurten": [
+  {
+   "casus_id": "BK-20",
+   "gesprek": "40d1c3b02cde4790",
+   "run_id": "f3089ea83b1b4fe587566849ca1ab3c4",
+   "uitkomst": "klaar",
+   "profiel": "centraal",
+   "modelrondes": 9,
+   "toolaanroepen": [
+    {
+     "ronde": 1,
+     "tool": "list_regelingen",
+     "doel": {},
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    },
+    {
+     "ronde": 1,
+     "tool": "zoek_opbouw",
+     "doel": {
+      "bwb_id": "BWBR0018472"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "search_wetgeving",
+     "doel": {
+      "bwb_id": "BWBR0018472"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 3,
+     "tool": "search_wetgeving",
+     "doel": {
+      "bwb_id": "BWBR0018472"
+     },
+     "status": "ok",
+     "aantal": 4,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0018472",
+      "artikel": "21"
+     },
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0018472",
+      "artikel": "20"
+     },
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0018472",
+      "artikel": "21a"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_lid",
+     "doel": {
+      "lid": "1",
+      "bwb_id": "BWBR0018472",
+      "artikel": "21"
+     },
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_context",
+     "doel": {
+      "bwb_id": "BWBR0018472",
+      "artikel": "21"
+     },
+     "status": "ok",
+     "aantal": 15,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "zoek_standpunten",
+     "doel": {
+      "bwb_id": "BWBR0018472",
+      "artikel": "21"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "zoek_standpunten",
+     "doel": {
+      "bwb_id": "BWBR0018472",
+      "artikel": "20"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "zoek_standpunten",
+     "doel": {
+      "bwb_id": "BWBR0018472",
+      "artikel": "21a"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "get_regeling_info",
+     "doel": {
+      "bwb_id": "BWBR0036709"
+     },
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0018472",
+      "artikel": "26b"
+     },
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0018472",
+      "artikel": "38"
+     },
+     "status": "ok",
+     "aantal": 11,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0019237",
+      "artikel": "9a"
+     },
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    },
+    {
+     "ronde": 7,
+     "tool": "search_wetgeving",
+     "doel": {
+      "bwb_id": "BWBR0036709"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 8,
+     "tool": "inhoudsopgave",
+     "doel": {
+      "bwb_id": "BWBR0036709"
+     },
+     "status": "error",
+     "aantal": null,
+     "has_more": null
+    }
+   ],
+   "tokens": {
+    "invoer": 11,
+    "uitvoer": 3191,
+    "cache_lees": 221483,
+    "cache_schrijf": 34042
+   },
+   "antwoord": {
+    "tekst": "**Kort antwoord**\n\nDe Awir kent drie herziningsartikelen: artikel 20 (herziening na wijziging van een inkomensgegeven), artikel 21 (discretionaire herziening bij onbekende feiten of kwade trouw) en artikel 21a (herziening in het voordeel van de belanghebbende). Binnen de Awir verwijzen artikel 26b lid 1 en artikel 38 lid 2 naar artikel 21. Ook de Uitvoeringsregeling Awir (artikel 9a onderdeel c) verlengt de herzieningstermijn van artikel 21 lid 2 voor EU-situaties. Eén regeling buiten de kennisgraaf (BWBR0036709) verwijst eveneens naar artikel 21, maar die staat niet in de kennisgraaf en kan niet verder worden nagezocht. Er zijn geen gepubliceerde kennisgroepstandpunten bij artikel 20, 21 of 21a Awir.\n\n**Twijfel en aannames**\n\n- De regeling met BWB-id BWBR0036709 verwijst ook naar artikel 21 Awir, maar staat niet in de kennisgraaf en kan niet verder worden geraadpleegd. Om welke regeling het gaat, is op basis van de beschikbare bronnen niet vast te stellen.\n- Niet elk kennisgroepstandpunt wordt gepubliceerd: het ontbreken van een treffer betekent niet dat er geen standpunt bestaat.",
+    "doelen": [
+     "urn:bwb:BWBR0018472:artikel:20:lid:1",
+     "urn:bwb:BWBR0018472:artikel:21:lid:1",
+     "urn:bwb:BWBR0018472:artikel:21:lid:1:o:a",
+     "urn:bwb:BWBR0018472:artikel:21:lid:1:o:b",
+     "urn:bwb:BWBR0018472:artikel:21:lid:2",
+     "urn:bwb:BWBR0018472:artikel:21:lid:3",
+     "urn:bwb:BWBR0018472:artikel:21a",
+     "urn:bwb:BWBR0018472:artikel:26b:lid:1",
+     "urn:bwb:BWBR0018472:artikel:38:lid:2",
+     "urn:bwb:BWBR0019237:artikel:9a:o:c"
+    ],
+    "bronnen": [
+     "urn:bwb:BWBR0018472:artikel:21a",
+     "urn:bwb:BWBR0018472:artikel:21:lid:1",
+     "urn:bwb:BWBR0018472:artikel:21:lid:2",
+     "urn:bwb:BWBR0018472:artikel:21:lid:3",
+     "urn:bwb:BWBR0018472:artikel:20:lid:1",
+     "urn:bwb:BWBR0018472:artikel:21:lid:1:o:a",
+     "urn:bwb:BWBR0018472:artikel:21:lid:1:o:b",
+     "urn:bwb:BWBR0018472:artikel:26b:lid:1",
+     "urn:bwb:BWBR0018472:artikel:38:lid:2",
+     "urn:bwb:BWBR0019237:artikel:9a:o:c"
+    ]
+   },
+   "grounding": "gegrond",
+   "meer_tools": false,
+   "omgeving": false,
+   "toelichting": "tekst zonder het citatenblok (de citaten staan als doelen); geen meer_tools en geen omgeving aangeroepen; BWBR0036709 staat niet in de graaf (inhoudsopgave: niet_in_graaf)"
+  },
+  {
+   "casus_id": "BK-19",
+   "gesprek": "285843d3d6ec489b",
+   "run_id": "2c544ddd7a3c42038f0f04bfe7afb828",
+   "uitkomst": "klaar",
+   "profiel": "centraal",
+   "modelrondes": 11,
+   "toolaanroepen": [
+    {
+     "ronde": 1,
+     "tool": "list_regelingen",
+     "doel": {},
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    },
+    {
+     "ronde": 1,
+     "tool": "zoek_standpunten",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "zoek_opbouw",
+     "doel": {
+      "bwb_id": "BWBR0002320"
+     },
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "zoek_standpunten",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 3,
+     "tool": "list_regelingen",
+     "doel": {},
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 3,
+     "tool": "list_regelingen",
+     "doel": {},
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 3,
+     "tool": "zoek_standpunten",
+     "doel": {
+      "bwb_id": "BWBR0002320",
+      "artikel": "67a"
+     },
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "zoek_standpunten",
+     "doel": {
+      "bwb_id": "BWBR0002320",
+      "artikel": "67e"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "zoek_standpunten",
+     "doel": {
+      "bwb_id": "BWBR0002320",
+      "artikel": "67f"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "get_regeling_info",
+     "doel": {
+      "bwb_id": "BWBR0038145"
+     },
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "zoek_standpunten",
+     "doel": {
+      "bwb_id": "BWBR0038145"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 5,
+     "tool": "get_standpunt",
+     "doel": {
+      "id": "KG:206:2025:2"
+     },
+     "status": "ok",
+     "aantal": 18,
+     "has_more": true
+    },
+    {
+     "ronde": 6,
+     "tool": "get_standpunt",
+     "doel": {
+      "id": "KG:206:2025:2"
+     },
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    },
+    {
+     "ronde": 8,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0002320",
+      "artikel": "67a"
+     },
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    }
+   ],
+   "tokens": {
+    "invoer": 15,
+    "uitvoer": 3184,
+    "cache_lees": 313856,
+    "cache_schrijf": 13882
+   },
+   "antwoord": {
+    "tekst": "**Kort antwoord**\n\nHet boetehoofdstuk in de AWR is Hoofdstuk VIIIA (artikelen 67a t/m 67r), met daarin zowel verzuimboeten als vergrijpboeten. Het bijbehorende boetebesluit is het Besluit Bestuurlijke Boeten Belastingdienst (BBBB, ook afgekort als 'BBBB 1998'), een beleidsregel uitgevaardigd door het ministerie dat valt onder Financiën. Van de in de kennisgraaf gevonden geldende kennisgroepstandpunten is KG:206:2025:2 het enige dat aan een boeteartikel uit Hoofdstuk VIIIA AWR is gekoppeld, namelijk aan artikel 67a. Dat standpunt gaat over het aanvangsmoment van de redelijke termijn bij de aangifteverzuimboete: de kennisgroep oordeelt dat die termijn aanvangt op de datum van dagtekening van de verzuimboetebeschikking, niet al bij de herinnering of de aanmaning.\n\n**Uit het beleid van de Belastingdienst (kennisgroepstandpunt)**\n\n[KG:206:2025:2](https://kennisgroepen.belastingdienst.nl/publicaties/kg20620252-aanvangsmoment-redelijke-termijn-voor-aangifteverzuimboete-ex-artikel-67a-awr/) (Standpunt, 2025-04-04)\n\n**Twijfel en aannames**\n\n- Standpunten bij andere boeteartikelen (67e, 67f e.v.) zijn niet gevonden; dat betekent niet dat ze er niet zijn.\n- Het BBBB is een beleidsregel (BWBR0038145); de toepasselijkheid van de artikelen ervan op een specifieke casus vergt raadpleging van die beleidsregel zelf.",
+    "doelen": [
+     "urn:bwb:BWBR0002320:artikel:67a:lid:1"
+    ],
+    "bronnen": [
+     "urn:bwb:BWBR0002320:artikel:67a:lid:1"
+    ]
+   },
+   "grounding": "gegrond",
+   "meer_tools": false,
+   "omgeving": false,
+   "toelichting": "tekst zonder het citatenblok en de standpuntpassages (vindplaatsen in doelen; KG:206:2025:2 staat als bron zonder iri); geen meer_tools en geen omgeving aangeroepen; het eerste antwoord paste niet in het sjabloon en de correctieronde herstelde één onbevestigde duiding niet."
+  }
+ ]
+}

@@ -313,7 +313,9 @@ mag niet dalen. Elk voorstel loopt langs de lijst van §6a.3.
   - *Prijs:* het voorvoegsel van `centraal_breed` (tools, instructie, identiteit) groeit met X2b alleen met 2.223 tekens
     (≈ 0,75k tokens per ronde); na V5 is dat +297 tekens tegen master (≈ 0,1k). De kern groeit met 93 tekens (de
     beschrijving van `meer_tools` en de regel in `TOOLKEUZE`).
-  - *Nog niet:* `get_context` en `follow_verwijzingen` blijven in de kern. Ze eruit halen kan alleen met `omgeving` in de
+  - *Herzien (4 dec 2026, KR10 herzien, PR #2145):* `get_context` en `follow_verwijzingen` gaan ook uit `centraal` en
+    `centraal_breed`, met `omgeving` in de kern ervoor in de plaats (`omgeving.VERVANGT`); ze blijven voor wetsanalyse.
+  - *Eerder:* `get_context` en `follow_verwijzingen` blijven in de kern. Ze eruit halen kan alleen met `omgeving` in de
     kern ervoor in de plaats, en dat beslist KR10 op de meting met Lex na de uitrol. `overzicht_onderwerp`,
     `resolve_begrip` en `graph_schema` hebben met de omgeving niets te maken en blijven tot de transcripten (X5b) iets
     laten zien.

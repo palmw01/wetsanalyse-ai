@@ -574,8 +574,13 @@ structuurtakken van `context` zonder tekst). Een bron die uit staat, komt zonder
   vervalt dus niet op deze meting.
 - **V5** (PR #2133, op X10): `verwijst_naar_deze` en `referenced_by` uit `centraal_breed`; ze blijven voor wetsanalyse.
   Het brede voorvoegsel is daarmee +0,1k tokens tegen master in plaats van +0,75k. Zie `toolreview-centraal.md` V5.
-- **Open:** de meting met Lex op acceptatie (hoogstens 8 ketens, plafond 1M) na de uitrol; die beslist of de tool naar
-  de kern gaat (KR10), en dan of `get_context` en `follow_verwijzingen` eruit kunnen.
+- **Meting met Lex** ([`metingen/bronketen-2026-12-04-x2b-met-lex/`](metingen/bronketen-2026-12-04-x2b-met-lex/README.md),
+  `2160dab9`, BK-20 en BK-19, 590k): Lex riep `meer_tools` niet aan en gebruikte `omgeving` dus niet; de inkomende
+  verwijzing van BK-20 bleef gemist. De vervalregel is daarmee niet op de tool zelf te toetsen. Wat de meting laat zien:
+  achter `meer_tools` (KR10) wordt de tool niet gevonden.
+- **KR10 herzien** (besluit gebruiker 4 dec 2026, PR #2145): `omgeving` in de kern in de plaats van `get_context` en
+  `follow_verwijzingen`; in de instructie van `centraal` staat ze onder EEN BEPALING DUIDEN, en `TOOLKEUZE` noemt haar
+  voor de samenhang en de verwijzingen. Daarna dezelfde twee ketens opnieuw (BK-20, BK-19), na de uitrol.
 
 *Stand X2c (4 dec 2026): vervalt, niet gebouwd.* De meting zonder model
 ([`metingen/x2c-ankerfilter-2026-12-04/`](metingen/x2c-ankerfilter-2026-12-04/README.md)) liet de herkenner van X1a los
@@ -1031,7 +1036,12 @@ niet, dus er komt geen gekalibreerde beoordelaar en geen modelbeoordelaar zonder
 
 ### KR10. De omgevingstool: in de kern of achter `meer_tools`?
 
-**Besloten (4 dec 2026): het voorstel.**
+**Besloten (4 dec 2026): het voorstel. Herzien (4 dec 2026, besluit gebruiker): in de kern**, in de plaats van
+`get_context` en `follow_verwijzingen`. Reden: in de meting met Lex na X2b
+([`metingen/bronketen-2026-12-04-x2b-met-lex/`](metingen/bronketen-2026-12-04-x2b-met-lex/README.md)) riep Lex
+`meer_tools` niet aan, en dus de omgeving niet. De omgeving legt dezelfde verbindingen als de twee tools die eruit gaan
+(soorten `plaats`, `verwijst_naar`, `verwezen_door`), dus het voorvoegsel wordt niet groter (kern −142 tekens, breed
+−2.428); de twee blijven voor de profielen van wetsanalyse. PR #2145.
 
 - **Voorstel: eerst achter `meer_tools` (in `centraal_breed`) en in de taakprofielen; naar de kern als de ketenset laat
   zien dat ze vaker nodig is dan een extra ronde kost.** Gevolg: het voorvoegsel van elke gewone vraag blijft 12,8k; de

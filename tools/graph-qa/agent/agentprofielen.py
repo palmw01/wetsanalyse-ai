@@ -236,8 +236,8 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                           '→ antwoord_duiding. Citeren kan alleen uit de hele '
                                           'tekst van een bepaling: haal elke bepaling waarop je '
                                           'leunt op met get_artikel, get_lid of get_bepaling; '
-                                          'get_context en zoekresultaten tonen de samenhang maar '
-                                          'zijn daarvoor niet genoeg. Noem je in je uitleg een '
+                                          'omgeving en zoekresultaten tonen de samenhang maar zijn '
+                                          'daarvoor niet genoeg. Noem je in je uitleg een '
                                           'bepaling, wijs er dan een passage uit aan.\n'
                                           '- Vond je geen bepaling die de vraag draagt, dan '
                                           'antwoord je in tekst en zeg je wat je wel en niet vond. '
@@ -308,11 +308,15 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                           'van het ONDERDEEL (…&o=k), niet die van het hele lid.\n'
                                           '\n'
                                           'EEN BEPALING DUIDEN:\n'
-                                          '- get_context: de bepaling met haar inbedding, leden en '
-                                          'verwijzingen in één call – begin daar voor de '
-                                          'samenhang;\n'
-                                          '- follow_verwijzingen om te zien waar de bepaling naar '
-                                          'verwijst;\n'
+                                          '- omgeving: wat er aan een bepaling hangt, per soort '
+                                          'verbinding in één aanroep – haar plaats en leden, waar '
+                                          'ze naar verwijst en wie naar haar verwijst (de '
+                                          'beleidsregels apart), grondslag, wijzigingen en '
+                                          'Kamerdossiers, en als de bron aanstaat uitspraken, '
+                                          'standpunten en de kennisbank. Gaat de vraag over de '
+                                          'samenhang of over wat er bij een bepaling hoort, begin '
+                                          'dan hier en pas daarna met zoeken; met één soort krijg '
+                                          'je de hele lijst. Lees daarna wat je citeert;\n'
                                           '- inhoudsopgave om te zien waar de bepaling in de '
                                           'opbouw van de regeling staat – de plaats in een '
                                           'hoofdstuk kleurt de uitleg;\n'
@@ -325,14 +329,13 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                             'naam': 'centraal',
                             'sjablonen': ('antwoord_begrip', 'antwoord_duiding'),
                             'skills': (),
-                            'tools': ('follow_verwijzingen',
-                                      'get_artikel',
+                            'tools': ('get_artikel',
                                       'get_bepaling',
-                                      'get_context',
                                       'get_lid',
                                       'get_regeling_info',
                                       'inhoudsopgave',
                                       'list_regelingen',
+                                      'omgeving',
                                       'search_wetgeving',
                                       'zoek_definitie',
                                       'zoek_opbouw',
@@ -415,7 +418,7 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                                 'geval) → antwoord_duiding. Citeren kan alleen uit '
                                                 'de hele tekst van een bepaling: haal elke '
                                                 'bepaling waarop je leunt op met get_artikel, '
-                                                'get_lid of get_bepaling; get_context en '
+                                                'get_lid of get_bepaling; omgeving en '
                                                 'zoekresultaten tonen de samenhang maar zijn '
                                                 'daarvoor niet genoeg. Noem je in je uitleg een '
                                                 'bepaling, wijs er dan een passage uit aan.\n'
@@ -496,11 +499,17 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                                 'van het hele lid.\n'
                                                 '\n'
                                                 'EEN BEPALING DUIDEN:\n'
-                                                '- get_context: de bepaling met haar inbedding, '
-                                                'leden en verwijzingen in één call – begin daar '
-                                                'voor de samenhang;\n'
-                                                '- follow_verwijzingen om te zien waar de bepaling '
-                                                'naar verwijst;\n'
+                                                '- omgeving: wat er aan een bepaling hangt, per '
+                                                'soort verbinding in één aanroep – haar plaats en '
+                                                'leden, waar ze naar verwijst en wie naar haar '
+                                                'verwijst (de beleidsregels apart), grondslag, '
+                                                'wijzigingen en Kamerdossiers, en als de bron '
+                                                'aanstaat uitspraken, standpunten en de '
+                                                'kennisbank. Gaat de vraag over de samenhang of '
+                                                'over wat er bij een bepaling hoort, begin dan '
+                                                'hier en pas daarna met zoeken; met één soort '
+                                                'krijg je de hele lijst. Lees daarna wat je '
+                                                'citeert;\n'
                                                 '- inhoudsopgave om te zien waar de bepaling in de '
                                                 'opbouw van de regeling staat – de plaats in een '
                                                 'hoofdstuk kleurt de uitleg;\n'
@@ -509,17 +518,6 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                                 '\n'
                                                 'MEER TOOLS: je hebt nu ook de tools hieronder. '
                                                 'Gebruik ze waar de vraag erom gaat.\n'
-                                                '- omgeving: wat er aan een bepaling hangt, per '
-                                                'soort verbinding in één aanroep (verwijzingen in '
-                                                'en uit, beleidsregels, grondslag, wijzigingen, '
-                                                'Kamerdossiers, en als de bron aanstaat '
-                                                'uitspraken, standpunten en de kennisbank). Gaat '
-                                                'de vraag over wat er bij een bepaling hoort, '
-                                                'begin dan hier en pas daarna met zoeken; lees '
-                                                'daarna wat je citeert. Wie naar een bepaling '
-                                                'verwijst, vind je met de soort verwezen_door (en '
-                                                'beleidsregels apart); zo zie je ook hoe een '
-                                                'gedefinieerd begrip wordt toegepast;\n'
                                                 '- grondslagen bij delegatie: waarop berust deze '
                                                 'bepaling, en welke regeling berust op haar;\n'
                                                 '- geldigheid als de vraag over een peildatum, een '
@@ -552,12 +550,10 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                   'sjablonen': ('antwoord_begrip', 'antwoord_duiding'),
                                   'skills': (),
                                   'tools': ('bijlagen',
-                                            'follow_verwijzingen',
                                             'geldigheid',
                                             'get_artikel',
                                             'get_begrip',
                                             'get_bepaling',
-                                            'get_context',
                                             'get_lid',
                                             'get_regel',
                                             'get_regeling_info',
@@ -981,4 +977,4 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                           'tools': ('geldigheid',
                                                     'get_artikel',
                                                     'search_wetgeving')}},
- 'sha256': '1e5197783a53bf08bab2a77718a8182031c19eecc8fd1b3294f2bcc526c5058a'}
+ 'sha256': '015b2f8a83fba7b9d924ac637e93fb6bc1e5b1a98d83ddd9d2ef97dd26aa8043'}
