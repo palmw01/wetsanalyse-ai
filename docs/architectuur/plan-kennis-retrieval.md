@@ -1,6 +1,6 @@
 # Plan: de kennis van Lex, één samenhangend geheel
 
-Soort: *plan* (zie [`../README.md`](../README.md)) · 4 december 2026 · besloten (KR1–KR11 op 4 dec 2026, telkens het voorstel) · eerste bundel (X0a, X0b zonder model, X1a, X4a, X5a) gebouwd in bundel #2092, zie §7 *Stand* ·
+Soort: *plan* (zie [`../README.md`](../README.md)) · 4 december 2026 · besloten (KR1–KR11 op 4 dec 2026, telkens het voorstel) · eerste bundel (X0a, X0b zonder model, X1a, X4a, X5a) gebouwd in bundel #2092, zie §7 *Stand* · eindmeting gedaan op 4 dec 2026, zie §7 *Eindbalans* ·
 spoor X in [`../PLAN.md`](../PLAN.md)
 
 ## Kort
@@ -439,6 +439,13 @@ over drie lagen breken op de keuze van de verbinding, geen ervan op de rondes) e
 één run, verwachtingen concept, BK-15 en BK-16 zijn zonder hun document niet te beantwoorden (een volgende versie van de
 set laadt het of noemt het artikel). X0c vervalt (besluit 4 dec 2026: de eigenaar maakt de menselijke labels niet); zie KR9.
 
+*Stand na de eindmeting (4 dec 2026):* [`metingen/bronketen-2026-12-04-eindmeting/`](metingen/bronketen-2026-12-04-eindmeting/README.md). Tien ketens met
+Lex op `c15a0e95` (alle sporen uitgerold), na elkaar, tegen de nulmeting op dezelfde tien. Gemeten: schakels 11 → 12 van
+18, volledig pad 4 → 4, anker als eerste doel 3 → 4, rang 7 → 7, rondes 8,2 → 7,5 en tokens 323k → 263k per beurt
+(−19%), 2,63M voor de run. X0 is daarmee af: de set, het script en twee metingen met Lex. Voor een volgende ronde is een
+v2 van de set nodig: het document van BK-15 en BK-16 geladen, art. 16 of 21 bij BK-20, geen "de oudste uitspraak" als
+enige goede schakel, en een herkenning die "divisie 25" van de Leidraad kent (BK-05).
+
 ### X1. Documenten aan de graaf: wetsverwijzingen herkennen
 
 **Waarom.** G1. Dit is optie D uit `plan-contenttoets-bronnen.md` (P8), maar dan eerst de deterministische helft:
@@ -581,6 +588,13 @@ structuurtakken van `context` zonder tekst). Een bron die uit staat, komt zonder
 - **KR10 herzien** (besluit gebruiker 4 dec 2026, PR #2145): `omgeving` in de kern in de plaats van `get_context` en
   `follow_verwijzingen`; in de instructie van `centraal` staat ze onder EEN BEPALING DUIDEN, en `TOOLKEUZE` noemt haar
   voor de samenhang en de verwijzingen. Daarna dezelfde twee ketens opnieuw (BK-20, BK-19), na de uitrol.
+- **Eindmeting** ([`metingen/bronketen-2026-12-04-eindmeting/`](metingen/bronketen-2026-12-04-eindmeting/README.md)): met `omgeving` in de kern roept Lex de tool aan in
+  vijf van de tien beurten (na X2b nul keer), en `search_wetgeving` staat in ronde 1 nog in twee van de tien (was acht).
+  BK-04 begint met `inhoudsopgave` op de AWR en volgt de delegatie met `omgeving` (pad nu volledig); BK-10 kost 3 rondes
+  en 84k tegen 5 en 154k. Wat niet verbeterde: bij een artikel dat de vraag omschrijft, kiest Lex het anker zelf, en
+  BK-20 riep `omgeving` aan op art. 21 Awir in plaats van art. 16, zodat de inkomende verwijzing van de set gemist bleef.
+  **X2a en X2b blijven** (de vervalregel van X2b, "rondes en tokens dalen niet", geldt niet: −0,7 ronde en −19% tokens
+  over de tien, met spreiding per keten).
 
 *Stand X2c (4 dec 2026): vervalt, niet gebouwd.* De meting zonder model
 ([`metingen/x2c-ankerfilter-2026-12-04/`](metingen/x2c-ankerfilter-2026-12-04/README.md)) liet de herkenner van X1a los
@@ -614,11 +628,22 @@ bepalingen noemen, en een meting met Lex laat zien dat hij `omgeving` overslaat 
   de verbinding niet gelegd (Lex vond de bron met zoeken, niet langs een verbinding) en bij 9 wel gelegd maar de bron
   niet gebruikt. Het pad is dus zo goed als de verbindingen die Lex volgt; dat is wat X2b moest verbeteren. Een opname
   na de uitrol draagt `pad` (`bronketen_lex.uit_bericht`) en scoort echt: de bron op het pad langs de goede soort.
+  *Gemeten in de eindmeting* ([`metingen/bronketen-2026-12-04-eindmeting/`](metingen/bronketen-2026-12-04-eindmeting/README.md)): zes van de tien berichten dragen een pad; de
+  andere vier lazen hun bron na zoeken en volgden geen verbinding. Van de 13 schakels in de beurten met een pad staan er 2
+  op het pad langs de verwachte soort, plus één juiste leemte, terwijl het antwoord er 8 noemt. Het pad toont wat Lex
+  deed, en dat is meestal zoeken en lezen, niet de verbinding van de set. X3a blijft (0 tokens, de jurist ziet de route).
 - **X3b. Denkstappen van het model bij ketens.** Een meting op de ketenset, met en zonder (interleaved) denkstappen, op
   het model dat Lex gebruikt en als het platform dat ondersteunt. De denktekst gaat niet naar de jurist en is nooit
   bron. Eerst de vraag uit ADR-015 *Open*: hoe het venster dan krimpt zonder de denkstappen te breken.
   *Vervalt als* het volledige pad niet beter wordt, of de kosten meer stijgen dan het oplevert (KR6).
   *Tokens:* naar verwachting +20–50% per beurt op een ketenvraag; te meten.
+  *Stand (4 dec 2026): vervalt, niet gemeten.* De voorwaarde was dat het platform interleaved denkstappen ondersteunt en
+  dat ADR-015 *Open* het toelaat. Geen van beide: de adapter (`agent/adapters/anthropic_llm.py`) stuurt geen `thinking`
+  en graph-qa heeft er geen vlag voor, en ADR-015 *Open* zegt dat beschermde denkstappen breken bij elke bewerking van een
+  eerdere beurt aan de clientkant (ook de krimp van de vorige beurt), terwijl de veilige vorm (compaction aan de
+  serverkant) bewust niet gekozen is. Bovendien breken de ketens in de eindmeting op de keuze van bron en vervolgstap, niet
+  op het redeneren tussen twee aanroepen. Opnieuw bekijken als de antwoordlus naar een model met denkstappen gaat; dan
+  eerst ADR-015 *Open*, dan deze meting.
 
 ### X4. Tijd, versie en rang over alle bronnen
 
@@ -740,6 +765,10 @@ Op zes opnames (31 beurten, 156 citaten, 0 tokens):
 Open: de lezer op de gerichte set met het model (onder 100k, met akkoord), en filters in de bronketenopname (71 van de
 140 citaten daar niet te toetsen). Zie `metingen/x6-citeermaat-2026-12-04/`.
 
+*In de eindmeting* ([`metingen/bronketen-2026-12-04-eindmeting/`](metingen/bronketen-2026-12-04-eindmeting/README.md), zonder `--graaf`): id bestaat 34/34 (nulmeting op
+dezelfde tien 36/36); bron gelezen of op het pad 25/63 tegen 26/75. De opname draagt geen toolresultaten, dus dat is een
+ondergrens, en *letterlijk* is niet getoetst.
+
 ### X7. Context en geheugen
 
 - **X7a. Meten of Lex in een werkgebied hetzelfde opnieuw zoekt**, over gesprekken heen (uit de `tool_execution`-events).
@@ -766,6 +795,13 @@ er werk in werkgebieden is; zie `metingen/zoekherhaling-2026-12-04/`.
   noemt, zodat X3a het pad kan tekenen.
   *Meten:* de brede vragen uit X0b, één agent tegen het profiel: volledig pad, citaten, tokens. *Vervalt als* de winst
   de kosten niet draagt (KR7). *Tokens:* naar Anthropic en onze eigen meting 3–15× een gewone beurt; kinderen nu 200–300k.
+
+*Stand (4 dec 2026): vervalt, niet gebouwd.* De vervalregel vraagt een brede keten die één agent niet rondkrijgt binnen
+zijn rondes. In de eindmeting ([`metingen/bronketen-2026-12-04-eindmeting/`](metingen/bronketen-2026-12-04-eindmeting/README.md)) haalde geen van de vier ketens over drie
+lagen de rondegrens: BK-06 9 rondes en volledig, BK-10 3 en volledig, BK-07 8 en BK-17 7, beide onderbroken op de keuze
+van de bron (een andere uitspraak dan de oudste, de tekst op de peildatum niet gelezen). Dat lost een onderzoeksprofiel
+met meer budget niet op; het zou 3–15× kosten voor dezelfde keuzes. Opnieuw bekijken als een meting een brede keten op
+de beurtlimiet of het subagentplafond laat eindigen.
 
 ### X9. Embeddings, contextzinnen en reranken
 
@@ -919,8 +955,8 @@ nieuwe tool of veld:
 | X4c peildatum overal | X4b | X3a |
 | X6 | PR B na A6, X0c | — |
 | X7 | X0b met Lex (de events) | — |
-| X3b denkstappen | X3a, X0b | X8 |
-| X8 | X2b, X0b laat een tekort zien | X3b |
+| ~~X3b denkstappen~~ (vervalt) | X3a, X0b | X8 |
+| ~~X8~~ (vervalt) | X2b, X0b laat een tekort zien | X3b |
 | X1d, X1e | X1b; T3/T4 van plan contenttoets-bronnen | — |
 | X10 (gebouwd) | X2b | — |
 | Agentische laag (§6a) | elk spoor dat een tool of veld toevoegt | — |
@@ -932,6 +968,8 @@ verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
 #2091 (X1a), samen in bundel #2092. Wat nu volgt:
 
 - ~~de nulmeting met Lex op de ketenset (X0b met model)~~: gedaan (zie X0): X2 gaat door, X8 wacht op de meting na X2;
+- ~~de eindmeting~~: gedaan op `c15a0e95` (zie X0, *Stand na de eindmeting*, en de *Eindbalans* hieronder): X3b en X8
+  vervallen;
 - ~~X1b en X1c~~: gebouwd en gemeten (zie X1, *Stand X1b en X1c*); *noemt* 4 van 4;
 - X4b: het ADR voor rang en geldigheid is aangenomen (ADR-020, R1–R8 besloten op 4 dec 2026); F1–F3 staan op master,
   F4–F6 en X4c staan op master (bundel #2137) en zijn licht gemeten: de toets ging niet af, de vervalregel is op die set
@@ -941,23 +979,66 @@ verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
 - ~~X0c, de beoordelaar~~: vervalt (4 dec 2026, geen menselijke labels); X6 meet zonder modelbeoordelaar (zie X6).
 - X2a, de ankerstap: gebouwd en op acceptatie gemeten op E03, E09, BK-09 en BK-19 (zie X2, *Stand X2a*): één ronde minder als het model anders de regeling zoekt (E03, BK-09), anders geen effect (E09, BK-19); de uitloop na het anker is voor X2b.
 - X2b, de omgevingstool: gebouwd met X10 (MCP) en V5 (de verwijzingstools uit het brede profiel), drie gestapelde PR's
-  (zie X2, *Stand X2b*); zonder model staat de beleidsregel 8 van 8 keer bovenaan. De meting met Lex volgt na de uitrol.
+  (zie X2, *Stand X2b*); zonder model staat de beleidsregel 8 van 8 keer bovenaan. Met KR10 herzien in de kern, en in
+  de eindmeting gebruikt in vijf van de tien beurten.
 - X2c, het ankerfilter in de documentzoektool: vervalt (zie X2, *Stand X2c*). Geen verdringingsvraag van 5g heeft een
   anker, en geen kennisbankstuk noemt een bepaling. Wat het filter zou geven, geven X1b en `omgeving` al.
+
+**Eindbalans (4 dec 2026).** De stand per spoor:
+
+| Spoor | Stand |
+|---|---|
+| X0 | af: de set, `eval/bronketen.py` en `eval/bronketen_lex.py`, de nulmeting en de eindmeting; X0c vervalt (KR9) |
+| X1 | X1a, X1b, X1c gebouwd en zonder model gemeten (*noemt* 4 van 4); X1d niet nodig gebleken; X1e wacht op T3/T4 van plan contenttoets-bronnen |
+| X2 | X2a en X2b gebouwd, blijven; X2c vervalt |
+| X3 | X3a gebouwd, blijft; X3b vervalt (geen denkstappen in de adapter, ADR-015 *Open*) |
+| X4 | X4a inventaris, X4b als ADR-020 F1–F6 gebouwd, X4c gebouwd; X4d niet in dit plan (KR8) |
+| X5 | X5a review; V2, V4, V6–V10 gebouwd en gemeten; V1 (X5d) en V3 niet; V5 met X2b |
+| X6 | de citeermaat zonder beoordelaar gebouwd; open: de lezer op de gerichte set met het model |
+| X7 | X7a gemeten, X7b vervalt |
+| X8 | vervalt: geen brede keten raakte haar rondegrens |
+| X9 | niet in dit plan (5g) |
+| X10 | gebouwd (`omgeving` op `graph-qa-mcp`) |
+
+*Wat beter werd* (eindmeting tegen de nulmeting op dezelfde tien ketens, één run; [`metingen/bronketen-2026-12-04-eindmeting/`](metingen/bronketen-2026-12-04-eindmeting/README.md)):
+- de kosten: 263k tegen 323k per beurt (−19%), 7,5 tegen 8,2 rondes, de duurste beurt 386k tegen 606k;
+- het begin: `search_wetgeving` in ronde 1 in 2 van de 10 beurten (was 8), en in vier beurten zoekt Lex in ronde 1 al
+  binnen de genoemde regeling; BK-10 3 rondes en 84k tegen 5 en 154k;
+- de verbindingen: `omgeving` in vijf van de tien beurten; BK-04 volgt de delegatie en is nu volledig;
+- de tijd en de rang: de peildatum geeft een label en een leemte uit code (BK-17), de rangtoets ging niet af, en elk id
+  in een antwoord bestaat;
+- zichtbaar: het pad uit de trace staat in zes van de tien antwoorden.
+
+*Wat niet beter werd:*
+- de volledigheid: 4 van 10 paden volledig, als in de nulmeting; schakels 12 tegen 11 van 18;
+- het anker bij een omschreven artikel: Lex zoekt nog, en kiest soms een ander artikel (BK-20: art. 21 voor art. 16);
+- de vervolgstap: bij een peildatum leest Lex de oude tekst niet (BK-17), wetsgeschiedenis noemt hij zonder te lezen, en
+  een specifieke uitspraak vindt hij niet als er nieuwere zijn (BK-07);
+- citeren uit de Leidraad: in BK-05 waren negen passages niet te tonen;
+- de spreiding: dezelfde keten kost 176k, 663k of 386k (BK-19).
+
+*Kosten van het traject in metingen met Lex:* de nulmeting 6,53M (twintig beurten parallel), de metingen van X2a (1,63M),
+X2b (0,59M), X5c (0,41M en 0,68M) en ADR-020 (0,51M), en de eindmeting 2,63M (tien beurten na elkaar): samen ≈ 13M. De
+metingen zonder model kostten niets.
+
+*Wat een volgende ronde nodig heeft:* een v2 van de set (zie X0) en drie of meer runs per keten, want één run zegt per
+keten weinig. Inhoudelijk ligt de winst nu in de vervolgstap na het anker: de tekst op de peildatum lezen, een omschreven
+artikel kiezen, en een specifieke uitspraak met de filters van de connector zoeken. Dat zijn kandidaten voor X5b (de
+transcripten van deze meting) en geen nieuwe tool.
 
 ## 7a. Kosten in tokens, samengevat
 
 | Spoor | Bij het verwerken | Per beurt | Meting |
 |---|---|---|---|
-| X0 | — | — | ±6,5M per run van de ketenset (gemeten 4 dec: 326k per beurt; de schatting was 2–3M); beoordelaar ±0,1–0,2M |
+| X0 | — | — | ±6,5M per run van de twintig ketens (gemeten 4 dec: 326k per beurt; de schatting was 2–3M); de eindmeting op tien ketens 2,63M (263k per beurt); beoordelaar vervalt |
 | X1 | 0 (geen model) | + een paar honderd per treffer; minder rondes verwacht | binnen X0 |
 | X2 | — | 0 voor de ankerstap; verwacht −1 ronde bij een genoemde bepaling | binnen X0 |
 | X3a | — | 0 | browsertest |
-| X3b | — | +20–50% op een ketenvraag (te meten) | ±2M per variant |
+| X3b | — | vervalt (niet gemeten) | — |
 | X4 | 0 | klein | binnen X0 |
 | X5 | — | doel: minder | analyse ±0,5M buiten Lex |
 | X7 | — | een paar honderd in een werkgebied | 0 (events) |
-| X8 | — | 3–15× op een brede vraag | ±3–5M |
+| X8 | — | vervalt | — |
 | X10 | — | 0 | — |
 
 ## 7b. Grenzen
