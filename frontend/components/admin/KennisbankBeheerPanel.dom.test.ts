@@ -45,6 +45,15 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("de lijst", () => {
+  it("noemt de eisen aan een stuk en de afspraken, ingeklapt", async () => {
+    render(h(KennisbankBeheerPanel));
+    await screen.findByText("Werkinstructie uitstel");
+    const eisen = document.querySelector("[data-kennis-eisen]") as HTMLDetailsElement;
+    expect(eisen.open).toBe(false);
+    expect(eisen.textContent).toContain("Geen persoonsgegevens");
+    expect(eisen.textContent).toContain("vier ogen");
+  });
+
   it("toont versie en datum, en een ingetrokken versie met haar opvolger", async () => {
     render(h(KennisbankBeheerPanel));
     await screen.findByText("Werkinstructie uitstel");

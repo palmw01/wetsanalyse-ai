@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { KennisEisen } from "@/components/account/KennisEisen";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { LaadStand } from "@/components/ui/LaadStand";
@@ -71,6 +72,7 @@ export function KennisbankBeheerPanel() {
       <SettingGroup titel="Kennisbank" count={stukken?.filter((d) => d.status !== "ingetrokken").length}
         omschrijving={`Beleid en handleidingen voor iedereen. Lex zoekt erin naast de wet, en noemt titel en versie. Een nieuwe versie trekt de vorige in zodra ze verwerkt is; een ingetrokken versie blijft te lezen voor oude citaten. ${UPLOAD_MELDING}`}
         acties={!nieuw ? <Button size="sm" onClick={() => setNieuw(true)} data-kennisbank-nieuw>Stuk toevoegen</Button> : undefined}>
+        <KennisEisen className="mb-4" />
         {nieuw && (
           <div className="mb-4">
             <KennisFormulier knop="Toevoegen" onAnnuleer={() => setNieuw(false)}
