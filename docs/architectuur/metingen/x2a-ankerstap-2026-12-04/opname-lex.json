@@ -1,0 +1,332 @@
+{
+ "schema": "bronketen-lex-opname-1",
+ "set": "docs/lex-bench/bronketen/set.json",
+ "omgeving": "acceptatie",
+ "datum": "2026-12-04",
+ "commit": "0a1d236b",
+ "model": "claude-sonnet-4-6",
+ "runs": 1,
+ "toelichting": "X2a: BK-09 en BK-19 met de meetvlag ankerstap=aan; de andere ketens zijn niet gemeten.",
+ "beurten": [
+  {
+   "casus_id": "BK-09",
+   "gesprek": "6a68aeea28964f45",
+   "run_id": "11c079379e0c4616a2750c628be6aac2",
+   "uitkomst": "klaar",
+   "profiel": "centraal",
+   "modelrondes": 3,
+   "toolaanroepen": [
+    {
+     "ronde": 1,
+     "tool": "zoek_uitspraken",
+     "doel": {
+      "bwb_id": "BWBR0024096"
+     },
+     "status": "ok",
+     "aantal": 14,
+     "has_more": true
+    }
+   ],
+   "tokens": {
+    "invoer": 5,
+    "uitvoer": 1713,
+    "cache_lees": 74587,
+    "cache_schrijf": 39302
+   },
+   "antwoord": {
+    "tekst": "In totaal zijn er ten minste 206 vermeldingen van de Leidraad Invordering 2008 in uitspraken en conclusies gevonden. De verwijzingen komen van uiteenlopende gerechten: rechtbanken (71), gerechtshoven (57), Parket bij de Hoge Raad (conclusies van de advocaat-generaal, 32), Raad van State (35), Hoge Raad (5) en overige instanties (6). Gevonden Rechtspraak: ECLI:NL:RBGEL:2026:8660; ECLI:NL:RBMNE:2026:7704; ECLI:NL:RBZWB:2026:6945; ECLI:NL:RBZWB:2026:6946; ECLI:NL:RBDHA:2026:20763; ECLI:NL:GHSHE:2026:1711; ECLI:NL:GHSHE:2026:1721; ECLI:NL:RBZWB:2026:5835; ECLI:NL:HR:2026:817; ECLI:NL:RBOVE:2026:2686; ECLI:NL:GHDHA:2026:179; ECLI:NL:RBNHO:2025:6196; ECLI:NL:PHR:2025:435; ECLI:NL:RBZWB:2025:570. Gezocht bij Leidraad Invordering 2008 als geheel. Nieuwste eerst. 14 van de 206 stukken.",
+    "doelen": [],
+    "bronnen": []
+   },
+   "grounding": "onbepaald",
+   "toelichting": "tekst samengesteld uit de toelichting en de lijst van het sjabloon extern (de ids staan in het blok stukken); het volledige bericht is niet bewaard"
+  },
+  {
+   "casus_id": "BK-19",
+   "gesprek": "472ca77c761b4ced",
+   "run_id": "7f78140540d240548f11284c87c9abd5",
+   "uitkomst": "klaar",
+   "profiel": "centraal",
+   "modelrondes": 17,
+   "toolaanroepen": [
+    {
+     "ronde": 1,
+     "tool": "search_wetgeving",
+     "doel": {},
+     "status": "ok",
+     "aantal": 2,
+     "has_more": false
+    },
+    {
+     "ronde": 1,
+     "tool": "zoek_opbouw",
+     "doel": {
+      "bwb_id": "BWBR0002320"
+     },
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "search_wetgeving",
+     "doel": {
+      "bwb_id": "BWBR0002320"
+     },
+     "status": "ok",
+     "aantal": 10,
+     "has_more": true
+    },
+    {
+     "ronde": 2,
+     "tool": "zoek_standpunten",
+     "doel": {},
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 2,
+     "tool": "get_regeling_info",
+     "doel": {
+      "bwb_id": "BWBR0038145"
+     },
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 3,
+     "tool": "search_wetgeving",
+     "doel": {
+      "bwb_id": "BWBR0002320"
+     },
+     "status": "ok",
+     "aantal": 10,
+     "has_more": true
+    },
+    {
+     "ronde": 3,
+     "tool": "zoek_standpunten",
+     "doel": {},
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    },
+    {
+     "ronde": 3,
+     "tool": "zoek_standpunten",
+     "doel": {
+      "bwb_id": "BWBR0038145"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0002320",
+      "artikel": "67q"
+     },
+     "status": "ok",
+     "aantal": 5,
+     "has_more": false
+    },
+    {
+     "ronde": 4,
+     "tool": "get_standpunt",
+     "doel": {
+      "id": "kg:206:2023:6"
+     },
+     "status": "error",
+     "aantal": null,
+     "has_more": null
+    },
+    {
+     "ronde": 5,
+     "tool": "follow_verwijzingen",
+     "doel": {
+      "bwb_id": "BWBR0038145"
+     },
+     "status": "error",
+     "aantal": null,
+     "has_more": null
+    },
+    {
+     "ronde": 5,
+     "tool": "get_standpunt",
+     "doel": {
+      "id": "kg:206:2023:6"
+     },
+     "status": "ok",
+     "aantal": 12,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "inhoudsopgave",
+     "doel": {
+      "bwb_id": "BWBR0038145"
+     },
+     "status": "ok",
+     "aantal": 5,
+     "has_more": false
+    },
+    {
+     "ronde": 6,
+     "tool": "zoek_standpunten",
+     "doel": {
+      "bwb_id": "BWBR0002320",
+      "artikel": "67g"
+     },
+     "status": "ok",
+     "aantal": 1,
+     "has_more": false
+    },
+    {
+     "ronde": 7,
+     "tool": "get_artikel",
+     "doel": {
+      "bwb_id": "BWBR0002320",
+      "artikel": "67l"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 7,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0038145"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 8,
+     "tool": "inhoudsopgave",
+     "doel": {
+      "bwb_id": "BWBR0038145"
+     },
+     "status": "ok",
+     "aantal": 32,
+     "has_more": false
+    },
+    {
+     "ronde": 8,
+     "tool": "search_wetgeving",
+     "doel": {
+      "bwb_id": "BWBR0038145"
+     },
+     "status": "ok",
+     "aantal": 3,
+     "has_more": false
+    },
+    {
+     "ronde": 9,
+     "tool": "search_wetgeving",
+     "doel": {
+      "bwb_id": "BWBR0038145"
+     },
+     "status": "ok",
+     "aantal": 0,
+     "has_more": false
+    },
+    {
+     "ronde": 10,
+     "tool": "get_bepaling",
+     "doel": {
+      "bwb_id": "BWBR0038145"
+     },
+     "status": "error",
+     "aantal": null,
+     "has_more": null
+    },
+    {
+     "ronde": 11,
+     "tool": "search_wetgeving",
+     "doel": {
+      "bwb_id": "BWBR0038145"
+     },
+     "status": "ok",
+     "aantal": 10,
+     "has_more": true
+    },
+    {
+     "ronde": 12,
+     "tool": "get_standpunt",
+     "doel": {
+      "id": "kg:206:2023:6"
+     },
+     "status": "ok",
+     "aantal": 11,
+     "has_more": true
+    },
+    {
+     "ronde": 16,
+     "tool": "get_context",
+     "doel": {
+      "bwb_id": "BWBR0002320",
+      "artikel": "67a"
+     },
+     "status": "ok",
+     "aantal": 29,
+     "has_more": false
+    }
+   ],
+   "tokens": {
+    "invoer": 21,
+    "uitvoer": 6701,
+    "cache_lees": 604575,
+    "cache_schrijf": 51278
+   },
+   "antwoord": {
+    "tekst": "Nu heb ik bevestigd dat artikel 67a het eerste artikel van Hoofdstuk VIIIA is. De opbouw van dit hoofdstuk haalde ik eerder al op (artikelen 67a t/m 67r, met het totaal als telling in de inhoudsopgave van de AWR). Dat resultaat gaf het aantal bepalingen als \"26\" in het veld `bepalingen`. Ik heb dat aantal eerder als feit vermeld zonder naar een bron te verwijzen. Ik laat het nu weg en noem alleen wat ik kan herleiden.\n\n---\n\n**Het boetehoofdstuk in de AWR**\n\nHoofdstuk VIIIA van de Algemene wet inzake rijksbelastingen (AWR) heet \"Bestuurlijke boeten\" en loopt van artikel 67a tot en met 67r. Artikel 67g lid 1 AWR is daarin de centrale opleggingsbepaling: \"De inspecteur legt de bestuurlijke boete op bij voor bezwaar vatbare beschikking.\"\n\n**Het bijbehorende besluit: het BBBB**\n\nHet bijbehorende beleidsregel is het **Besluit Bestuurlijke Boeten Belastingdienst** (BBBB, ook afgekort als BBBB 1998). § 1 van dat besluit omschrijft de reikwijdte als volgt:\n\n> \"In dit besluit is het beleid neergelegd voor het opleggen van bestuurlijke boeten bij de heffing van rijksbelastingen waarop Hoofdstuk VIIIA van de Algemene wet inzake rijksbelastingen (hierna: AWR) van toepassing is. Het besluit is ook van toepassing op regelingen die onder het bereik van dit hoofdstuk van de AWR zijn gebracht, zoals de werknemersverzekeringen.\"\n\nHet BBBB is een beleidsregel van de staatssecretaris van Financiën, geen wet of AMvB. Het dekt vijf hoofdstukken: algemene bepalingen, verzuimboeten, vergrijpboeten, bijzondere verzuimboeten en overgangs- en slotbepalingen.\n\n**Let op over de grondslag:** Artikel 67l AWR, dat eerder als wettelijke grondslag voor het BBBB fungeerde, is inmiddels vervallen. Een andere formele delegatiegrondslag in de AWR heb ik niet in de kennisgraaf gevonden. Het besluit steunt op de algemene beleidsregelgevende bevoegdheid van de minister; voor de precieze grondslag is de aanhef van het BBBB zelf de aangewezen vindplaats.\n\n---\n\n**Kennisgroepstandpunt**\n\nEr is één geldend gepubliceerd kennisgroepstandpunt over bestuurlijke boeten in de AWR:\n\n**KG:206:2023:6** – *Bevoegdheid stellen zuivere boetevragen*, KG Formeel Recht, 1 september 2023 (geldend).\n\nDit is beleid van de Belastingdienst, bindend voor de inspecteur.\n\n- **Vraag:** \"Heeft de inspecteur de bevoegdheid om een belastingplichtige of een derde te vragen om verstrekking van gegevens en inlichtingen dan wel om inzage in stukken als die vragen uitsluitend dienen om de schuldvraag voor de boete (zuivere boetevragen) te kunnen beantwoorden?\"\n- **Antwoord:** \"Ja, reeds op grond van artikel 3:2 van de Algemene wet bestuursrecht (hierna: Awb), maar ook op grond van artikel 47 e.v. van de Algemene wet inzake rijksbelastingen (hierna: AWR) en mogelijk ook op grond van titel 5.2 Awb.\"\n\nHet standpunt noemt artikel 67g AWR en artikel 47 AWR (medewerkingsplicht). Het noemt ook artikel 16 AWR, dat ná de datum van dit standpunt is gewijzigd; de jurist moet nagaan of die wijziging de beschouwing raakt.\n\n---\n\n**Twee aandachtspunten:**\n- Zoeken op het BBBB zelf levert geen aparte kennisgroepstandpunten op; het enige gevonden standpunt is via het boetehoofdstuk van de AWR gevonden.\n- Niet elk standpunt wordt gepubliceerd, dus er kunnen meer relevante standpunten bestaan die niet in de openbare index staan.",
+    "doelen": [],
+    "bronnen": [
+     "urn:bwb:BWBR0038145",
+     "urn:bwb:BWBR0002320:artikel:67q",
+     "urn:bwb:BWBR0002320:artikel:67q:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67q:lid:2",
+     "urn:bwb:BWBR0002320:artikel:67q:lid:3",
+     "urn:bwb:BWBR0002320:artikel:67q:lid:4",
+     "urn:bwb:BWBR0002320:artikel:67q:lid:5",
+     "urn:bwb:BWBR0038145:hoofdstuk:1",
+     "urn:bwb:BWBR0038145:hoofdstuk:2",
+     "urn:bwb:BWBR0038145:hoofdstuk:3",
+     "urn:bwb:BWBR0038145:hoofdstuk:4",
+     "urn:bwb:BWBR0038145:hoofdstuk:5",
+     "urn:bwb:BWBR0002320",
+     "urn:bwb:BWBR0002320:hoofdstuk:VIIIA:afdeling:1:paragraaf:1",
+     "urn:bwb:BWBR0002320:hoofdstuk:VIIIA:afdeling:1",
+     "urn:bwb:BWBR0002320:artikel:9:lid:3",
+     "urn:bwb:BWBR0005130",
+     "urn:bwb:BWBR0009230",
+     "urn:bwb:BWBR0011353",
+     "urn:bwb:BWBR0024935",
+     "urn:bwb:BWBR0026051",
+     "urn:bwb:BWBR0027005",
+     "urn:bwb:BWBR0027838",
+     "urn:bwb:BWBR0029297",
+     "urn:bwb:BWBR0030974",
+     "urn:bwb:BWBR0034532",
+     "urn:bwb:BWBR0036053",
+     "urn:bwb:BWBR0036757",
+     "urn:bwb:BWBR0037437",
+     "urn:bwb:BWBR0002320:artikel:67cb:lid:1",
+     "urn:bwb:BWBR0002320:artikel:67o:lid:2",
+     "urn:bwb:BWBR0002320:artikel:67oa:o:b",
+     "urn:bwb:BWBR0002320:artikel:67ob:lid:1",
+     "urn:bwb:BWBR0011353:artikel:9.1:lid:3",
+     "urn:bwb:BWBR0038145:id:BWBR0038145%2FHoofdstuk2%2FParagraaf21%2FStructuurtekst",
+     "urn:bwb:BWBR0002320:artikel:67b"
+    ]
+   },
+   "grounding": "gegrond"
+  }
+ ]
+}

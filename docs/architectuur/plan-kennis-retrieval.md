@@ -540,8 +540,13 @@ de beurtcontext; **anders dan §6a.2** staat de zin "begin bij het anker" in de 
 van `centraal`: zo blijft het voorvoegsel byte-gelijk, ook als de vlag aan staat, en is de meting alleen het blok. Achter
 de proefvlag `ANKERSTAP` (alleen acceptatie, na een infra-deploy) en de meetvlag `ChatRequest.ankerstap` (`aan`/`uit` per
 beurt, door de BFF doorgegeven): de meetvlag maakt een vergelijking op dezelfde code mogelijk zonder infra-deploy. De
-meting (ketenset, hoogstens 8 ketens die een bepaling noemen, plus de golden set centraal; plafond 1M) volgt na de
-uitrol.
+meting op acceptatie (4 dec, [`metingen/x2a-ankerstap-2026-12-04/`](metingen/x2a-ankerstap-2026-12-04/README.md)):
+E03 met anker één ronde en 43k tokens minder (zonder anker eerst `list_regelingen`), E09 zonder effect (het model las
+beide bepalingen al in ronde 1). Daarna BK-09 en BK-19 met anker: BK-09 begint in ronde 1 bij de Leidraad (3 tegen 4 rondes, 116k tegen
+164k); BK-19 noemt het boeteartikel niet letterlijk, begint dus als de nulmeting, en liep daarna uit (17 rondes, 663k,
+een zijpad naar de grondslag van het BBBB). Samen 1,63M met cache. Conclusie: één zoekronde minder als de vraag de
+regeling bij naam noemt en Lex anders eerst zoekt; de dure beurten zitten in de rondes ná het anker (X2b). Voorstel: de
+stap blijft, de proefvlag gaat op acceptatie aan.
 
 ### X3. Het afgelegde pad zichtbaar
 
@@ -830,7 +835,7 @@ verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
 - X4b: het ADR voor rang en geldigheid is aangenomen (ADR-020, R1–R8 besloten op 4 dec 2026); F1–F3 zijn gebouwd, F4 en F5 volgen met een meting;
 - de keuze welke voorstellen van de toolreview doorgaan (X5c); X5d is gemeten en gaat niet door, V2 is gebouwd (zie X5);
 - ~~X0c, de beoordelaar~~: vervalt (4 dec 2026, geen menselijke labels); X6 meet zonder modelbeoordelaar (zie X6).
-- X2a, de ankerstap: gebouwd (zie X2, *Stand X2a*); de meting na uitrol beslist of hij aan blijft en of X2b volgt.
+- X2a, de ankerstap: gebouwd en op acceptatie gemeten op E03, E09, BK-09 en BK-19 (zie X2, *Stand X2a*): één ronde minder als het model anders de regeling zoekt (E03, BK-09), anders geen effect (E09, BK-19); de uitloop na het anker is voor X2b.
 
 ## 7a. Kosten in tokens, samengevat
 
