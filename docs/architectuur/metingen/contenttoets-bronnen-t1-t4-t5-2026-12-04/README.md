@@ -105,12 +105,32 @@ tegenspreekt. Hij wees de passage aan, maar las de pagina niet met `lees_documen
 over van een **gelezen** pagina (`kennisbank_paginas`), dus de bevinding viel stil terug op *niet in de bron* met de
 standaardtoelichting. Daarna kwam nog een correctieronde om "2 beweringen" zonder bron.
 
-**Opgelost in deze PR, generiek:** het sjabloon van de contenttoets heeft een `vooraf` (`Sjabloon.vooraf`, zoals bij
+**Opgelost in #2135, generiek:** het sjabloon van de contenttoets heeft een `vooraf` (`Sjabloon.vooraf`, zoals bij
 begrippen): een pagina of blok uit de kennisbank die een bron van het rapport aanwijst, die `zoek_in_document` in deze
 beurt vond en die nog niet gelezen is, leest de code zelf vóór het vullen (`lees_document`, hoogstens
 `MAX_VOORAF_LEZEN` stukken; langs `execute_tool`, dus in het denkproces en het bronspoor, en binnen de kennisbank). Een id
-dat het model zelf noemt en dat de zoektool niet gaf, leest de code niet. De hermeting van deze stap (één hertoets) volgt
-na de uitrol.
+dat het model zelf noemt en dat de zoektool niet gaf, leest de code niet.
+
+### Hermeting na de uitrol (4 dec 2026, bundel #2137, `2160dab9`)
+
+Dezelfde keten opnieuw, plafond 300k, verbruik vooraf en tussendoor gelezen. Een opname van hetzelfde bestand weigert de
+api (een ingetrokken kopie in de kennisbank telt mee), dus een nieuwe versie van het fictieve stuk (2026-T5b, één regel
+anders).
+
+| stap | uitkomst | tokens |
+|---|---|---|
+| 1. toets | 2 × *niet in de bron* (grond wet); de kennisbank doorzocht zonder het stuk | 192.340 |
+| 2–3. voorstel (blok 6) en opname | kopie in de kennisbank, `voorstel_id`, herbeoordelen op 4 dec 2027 | – |
+| 4. hertoets | **2 × *juist volgens beleid*** (grond beleid), bronnen `doc:…:b6` en `doc:…:b7`, letterlijk; *gegrond*, geen correctieronde | 53.880 |
+
+**De fix werkt**: na opname staat het beleid als bron bij de bevinding, getoetst tegen de werkinstructie, en de korte
+toelichting zegt dat de Leidraad geen drempel of indienwijze noemt en de grondslag alleen in het interne beleid ligt. De
+hertoets kostte 54k (3 modelaanroepen; vorige keer 78k met een correctieronde). `lees_document` draaide één keer (4
+blokken); uit wat ik las is niet te zien of het model of de code (`vooraf`) hem aanriep. Samen 246.220 tokens, onder het
+plafond.
+
+Twee kleine punten, niet opgelost: het denkproces noemt het lezen van een stuk uit de kennisbank "leest een eigen
+document", en een bron uit de kennisbank draagt `rang: null` (ADR-020 kent nog geen rang voor beleid uit de kennisbank).
 
 ## T6
 
@@ -118,7 +138,7 @@ na de uitrol.
 kennisbank staat. Dat gebeurde één keer (T5, stap 4), maar niet omdat het beleid niet te vinden was: in elke toets met
 stukken in de kennisbank zocht Lex er zelf in en vond hij het stuk dat ertoe deed (T1, eval B, T5). Het
 ging mis tussen vinden en gebruiken, in het sjabloon, en dat is hierboven opgelost. Een koppeling in de graaf verandert
-daar niets aan. Blijkt na de hermeting dat een stuk niet gevonden wordt terwijl het er staat, dan komt T6 terug met een
+daar niets aan. Blijkt later dat een stuk niet gevonden wordt terwijl het er staat, dan komt T6 terug met een
 eigen plan.
 
 ## Tokens
@@ -128,12 +148,14 @@ eigen plan.
 | T1 | 1 | 188.822 |
 | T4 | 5 | 829.554 |
 | T5 | 2 | 232.813 |
+| T5, hermeting | 2 | 246.220 |
 
 Het verbruik telt de cache mee (`/api/account/verbruik`); geen meting raakte haar plafond van 1M, geen 429.
 
 ## Opgeruimd
 
-De gesprekken `acc-test-contenttoets · …` (met `opruimen`) en het fictieve stuk in de kennisbank (ingetrokken, met een
-reden): het zou anders meetellen in elke contenttoets van andere sessies. Het privédocument van test-analist
-(`acc-test-contenttoets-werkinstructie.md`) blijft staan voor de hermeting: dan volgen alleen een nieuw voorstel, de
-opname en de hertoets.
+De gesprekken `acc-test-contenttoets · …` (met `opruimen`) en beide versies van het fictieve stuk in de kennisbank
+(ingetrokken, met een reden): ze zouden anders meetellen in elke contenttoets van andere sessies. **Niet opgeruimd:** de
+twee fictieve privédocumenten van test-analist (`acc-test-contenttoets-werkinstructie.md` en `…-b.md`): de acceptatie-MCP
+verwijdert geen document (vangrail), en buiten de MCP om is het niet gedaan. Ze verlopen vanzelf op 4 maart 2027, of
+test-analist verwijdert ze in *Mijn documenten*.
