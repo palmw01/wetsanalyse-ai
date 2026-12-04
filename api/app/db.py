@@ -31,6 +31,7 @@ from sqlalchemy import (
     String,
     Table,
     Text,
+    UniqueConstraint,
     text,
 )
 from sqlalchemy import event
@@ -1161,6 +1162,13 @@ documenten = Table(
     Column("ingetrokken_op", _DT, nullable=True),
     Column("ingetrokken_door", String(64), nullable=False, default="", server_default=""),
     Column("intrekreden", Text, nullable=False, default="", server_default=""),
+    # Het kennisvoorstel waaruit een stuk in de kennisbank kwam (plan contenttoets-bronnen, T3): van een citaat terug naar
+    # de toets. Leeg bij een stuk dat de beheerder zelf uploadde of een eigen document.
+    Column("kennisvoorstel_id", String(64), nullable=False, default="", server_default=""),
+    # Actueel houden (plan contenttoets-bronnen, P7): wie in de organisatie het stuk bijhoudt, en wanneer de beheerder het
+    # opnieuw bekijkt (ISO-datum; standaard een jaar na opname bij een stuk zonder `geldig_tot`, leeg met een einddatum).
+    Column("kennis_eigenaar", String(300), nullable=False, default="", server_default=""),
+    Column("herbeoordelen_op", String(10), nullable=False, default="", server_default=""),
     Index("ix_documenten_eigenaar", "eigenaar", "status"),
     Index("ix_documenten_werkgebied", "werkgebied_id", "status"),
     Index("ix_documenten_verloopt", "verloopt_op"),
@@ -1236,6 +1244,62 @@ document_verwijzingen = Table(
     Column("graafstatus", String(16), nullable=False, default=""),
     PrimaryKeyConstraint("document_id", "pagina", "start"),
     Index("ix_document_verwijzingen_bron", "bron_iri"),
+)
+
+# --- Kennisvoorstellen (plan contenttoets-bronnen, P2–P4) ---------------------------------------------------------
+# Een redacteur behoudt een bewering op beleid en stelt de bron voor: een gepubliceerde regeling (een importverzoek voor
+# de graaf) of een document (voor de kennisbank). Gedeeld werk met een eigen leven, los van het gesprek (P3). `sleutel`
+# voegt voorstellen voor dezelfde bron samen (het BWB-id, de sha256 of de genormaliseerde titel), zolang ze open zijn.
+# `gegevens` draagt de bron en wat de kennisbank vraagt; `besluit` het besluit van de beheerder (wie, wanneer, reden,
+# waar het is opgenomen).
+kennisvoorstellen = Table(
+    "kennisvoorstellen",
+    metadata,
+    Column("id", String(64), primary_key=True),
+    Column("bronsoort", String(16), nullable=False),
+    Column("status", String(24), nullable=False),
+    Column("sleutel", String(320), nullable=False),
+    Column("titel", String(300), nullable=False),
+    Column("gegevens", _JSON, nullable=False, default=dict),
+    Column("besluit", _JSON, nullable=True),
+    Column("ingediend_door", String(64), nullable=False),
+    Column("ingediend_op", _DT, nullable=False),
+    Column("bijgewerkt_op", _DT, nullable=False),
+    Index("ix_kennisvoorstellen_sleutel", "sleutel", "status"),
+)
+
+# De herkomst van een voorstel: per bevinding van een toets één rij (een bevinding stelt één bron voor). Alleen het citaat
+# van de bewering, niet de content (privacy, plan §Procesafspraken).
+kennisvoorstel_herkomst = Table(
+    "kennisvoorstel_herkomst",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("voorstel_id", String(64), nullable=False),
+    Column("gesprek_id", String(64), nullable=False),
+    Column("run_id", String(128), nullable=False),
+    Column("nr", Integer, nullable=False),
+    Column("citaat", Text, nullable=False),
+    Column("oordeel", String(32), nullable=False),
+    Column("peildatum", String(10), nullable=False, default=""),
+    Column("toelichting", Text, nullable=False, default=""),
+    Column("passage", _JSON, nullable=True),
+    Column("door", String(64), nullable=False),
+    Column("op", _DT, nullable=False),
+    UniqueConstraint("gesprek_id", "run_id", "nr", name="ux_kennisvoorstel_herkomst_bevinding"),
+    Index("ix_kennisvoorstel_herkomst_voorstel", "voorstel_id"),
+)
+
+# De audit van de voorstellen: alleen inserts.
+kennisvoorstel_audit = Table(
+    "kennisvoorstel_audit",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("voorstel_id", String(64), nullable=False),
+    Column("actie", String(32), nullable=False),
+    Column("door", String(64), nullable=False),
+    Column("details", _JSON, nullable=False, default=dict),
+    Column("tijdstip", _DT, nullable=False),
+    Index("ix_kennisvoorstel_audit_voorstel", "voorstel_id", "id"),
 )
 
 # In gebruik: welk document bij welk gesprek hoort (D9). Hoogstens `max_per_gesprek` per gesprek.

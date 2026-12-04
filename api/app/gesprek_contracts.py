@@ -333,6 +333,8 @@ class Toetsbesluit(ToetsbesluitInvoer):
     nr: int
     door: str
     op: datetime
+    #: Bij `behouden` (op beleid): het kennisvoorstel dat het besluit maakte (plan contenttoets-bronnen, P2).
+    voorstel_id: str = ""
 
 
 class Bericht(BaseModel):
