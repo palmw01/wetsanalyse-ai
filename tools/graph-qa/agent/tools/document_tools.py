@@ -48,6 +48,8 @@ HEEL_LEZEN_TOKENS = 25_000
 #: Hoeveel documenttekst één aanroep van `lees_document` hoogstens geeft, en een hele beurt (D7).
 MAX_TOKENS_AANROEP = 25_000
 MAX_TOKENS_BEURT = 60_000
+#: Zoveel tekens van de kop waaronder een treffer staat (`onder_kop`).
+MAX_ONDER_KOP = 200
 #: De begroting van het hele resultaat, in tekens: de tekst plus de koppen en velden eromheen.
 BUDGET = MAX_TOKENS_AANROEP * TEKENS_PER_TOKEN + 4_000
 MAX_TREFFERS = 20
@@ -148,7 +150,8 @@ DOCUMENT_TOOLS = [
            "met andere woorden als je niets vindt; nul treffers is geen bewijs dat het document er niets over zegt. "
            "Treffers met alle woorden staan voorop; een treffer met alle_termen false bevat maar een deel ervan en is een "
            "aanwijzing, geen antwoord. GEEFT TERUG: per treffer het document, de pagina of het blok, de vindplaats "
-           "(doc:<id>:p<n> of doc:<id>:b<n>), de passage en alle_termen, en bij de kennisbank versie, datum en "
+           "(doc:<id>:p<n> of doc:<id>:b<n>), de passage, alle_termen, onder_kop (de kop waaronder de passage staat, "
+           "als het document koppen heeft; geen citeerbare tekst), en bij de kennisbank versie, datum en "
            "geldigheid. Lees daarna die pagina of dat blok met lees_document.",
            {"vraag": _d(S, "De woorden waarop je zoekt."),
             "document": _d(S, "Alleen in dit document (id); leeg = alle documenten van het gesprek."),
@@ -470,6 +473,13 @@ def _met_beelden(resultaten: list[dict[str, Any]]) -> str:
     return zin + BEELD + " "
 
 
+def onder_kop(treffer: dict[str, Any]) -> dict[str, str]:
+    """De kop waaronder een treffer staat (plan fase 5, 5g): de api zet hem bij een document met blokken. Lex ziet zo in
+    welk deel de passage staat zonder het te lezen. Geen kop, geen veld: het resultaat is dan byte-gelijk aan vóór 5g."""
+    kop_ = treffer.get("kop")
+    return {"onder_kop": " ".join(kop_.split())[:MAX_ONDER_KOP]} if isinstance(kop_, str) and kop_.strip() else {}
+
+
 def zoek_kennisbank(vraag: str, limiet: int, port: Any) -> str:
     """Zoeken in de geldende stukken van de kennisbank (5f): de api zoekt, en elke treffer noemt versie en geldigheid."""
     antwoord = port.zoek(vraag, [], limiet, kennisbank=True)
@@ -485,7 +495,7 @@ def zoek_kennisbank(vraag: str, limiet: int, port: Any) -> str:
         rijen.append({"document": document, "titel": t.get("titel"), "kennisbank": True, **kennis(t),
                       ("blok" if eenheid == BLOK else "pagina"): pagina, "vindplaats": doc_id(document, pagina, eenheid),
                       "kop": kop(document, pagina, eenheid), "start": t.get("start"), "eind": t.get("eind"),
-                      "tekst": t.get("tekst") or "",
+                      "tekst": t.get("tekst") or "", **onder_kop(t),
                       **({"alle_termen": t["alle_termen"]} if isinstance(t.get("alle_termen"), bool) else {})})
     return _json({"status": "ok", "volledig": True, "aantal": len(rijen),
                   "zoekvraag": {"vraag": vraag, "scope": KENNISBANK}, "resultaten": rijen,
@@ -535,7 +545,7 @@ def zoek(args: dict[str, Any], port: Any) -> str:
         rijen.append({"document": document, "titel": t.get("titel") or bijlagen[document].get("titel"),
                       ("blok" if eenheid == BLOK else "pagina"): pagina, "vindplaats": doc_id(document, pagina, eenheid),
                       "kop": kop(document, pagina, eenheid),
-                      "start": t.get("start"), "eind": t.get("eind"), "tekst": t.get("tekst") or "",
+                      "start": t.get("start"), "eind": t.get("eind"), "tekst": t.get("tekst") or "", **onder_kop(t),
                       **({"alle_termen": t["alle_termen"]} if isinstance(t.get("alle_termen"), bool) else {})})
     beeld = [f"\"{str(bijlagen[i].get('titel') or i)[:120]}\": {beeld_regel(bijlagen[i].get('beelden'))}"
              for i in ids if beeld_regel(bijlagen[i].get("beelden"))]

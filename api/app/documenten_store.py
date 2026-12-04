@@ -101,6 +101,12 @@ TEKENS_PER_PAGINA = 3_500
 TEKENS_PER_TOKEN = 4
 #: Een chunk is hoogstens zoveel tekens (±400 tokens, D3), op een alinea- of regelgrens als dat kan.
 CHUNK_TEKENS = 1600
+#: De fulltext-index van een chunk (plan fase 5, 5g): 1 = alleen de tekst, 2 = ook de titel van het document en de kop
+#: waaronder de chunk staat, met een lager gewicht. Een hogere versie laat `herindexeer` de bestaande documenten opnieuw
+#: indexeren.
+INDEX_VERSIE = 2
+#: Hoeveel documenten `herindexeer` per transactie opnieuw indexeert.
+HERINDEX_PER_RONDE = 20
 #: Een pagina met minder niet-witruimtetekens heeft geen tekstlaag.
 MIN_TEKENS_PAGINA = 10
 #: Een kop- of voetregel komt op minstens dit deel van de pagina's terug (en op minstens drie).
@@ -640,24 +646,72 @@ async def weiger(document_id: str, reden: str) -> None:
                                              "reden": reden if reden in WEIGERREDENEN else "inhoud"})
 
 
+def koppen(paginas: list[str], soorten: list[str | None] | None) -> list[str | None]:
+    """Per pagina of blok de dichtstbijzijnde kop ervóór (plan fase 5, 5g): bij een document met blokken (4c) de tekst van
+    het laatste blok met soort `kop` vóór dit blok, zodat een alinea weet onder welk kopje ze staat. Een kop zelf krijgt de
+    kop vóór hem. Een PDF heeft geen structuurlaag: daar is het overal None."""
+    if soorten is None:
+        return [None] * len(paginas)
+    uit: list[str | None] = []
+    huidig: str | None = None
+    for tekst, soort in zip(paginas, soorten, strict=True):
+        uit.append(huidig)
+        if soort == "kop" and tekst.strip():
+            huidig = " ".join(tekst.split())[:300]
+    return uit
+
+
 async def _vul_fulltext(conn, document_id: str) -> None:
     """De fulltext per chunk, uit de canonieke paginatekst: `dutch` (gestemd) en `simple` (exacte termen).
 
     Een woord dat in een PDF aan het eind van een regel is afgebroken, staat in de tekstlaag met U+FFFE op de plek van
     het streepje (`AFBREEKTEKEN`; meting 4d, 3 dec 2026: zoeken op "pachtovereenkomst" vond niets). De index neemt het
     woord daarom aaneen op, en bij een chunk met zo'n teken ook met een streepje ("WOZ-waarde"); de tekst zelf blijft
-    canoniek. Een chunk zonder het teken krijgt dezelfde index als voorheen."""
+    canoniek.
+
+    Context zonder model (plan fase 5, 5g; D5): de kop waaronder de chunk staat en de titel van het document gaan mee in
+    de index, met een lager gewicht dan de tekst (tekst A, kop B, titel C). Ze staan alleen in de index: de tekst van een
+    treffer en zijn offsets blijven die van de paginatekst, en een citaat rust nooit op de titel of de kop."""
     if conn.dialect.name != "postgresql":
         return
     await conn.execute(text(
-        "UPDATE document_chunks AS c SET tsv = "
+        "UPDATE document_chunks AS c SET tsv = setweight("
         "to_tsvector('dutch', replace(substr(p.tekst, c.start + 1, c.eind - c.start), chr(65534), '')) || "
         "to_tsvector('simple', replace(substr(p.tekst, c.start + 1, c.eind - c.start), chr(65534), '')) || "
         "CASE WHEN strpos(substr(p.tekst, c.start + 1, c.eind - c.start), chr(65534)) > 0 "
         "THEN to_tsvector('simple', replace(substr(p.tekst, c.start + 1, c.eind - c.start), chr(65534), '-')) "
-        "ELSE ''::tsvector END "
-        "FROM document_paginas AS p "
-        "WHERE c.document_id = :id AND p.document_id = c.document_id AND p.nummer = c.pagina"), {"id": document_id})
+        "ELSE ''::tsvector END, 'A') || "
+        "setweight(to_tsvector('dutch', coalesce(c.kop, '')) || to_tsvector('simple', coalesce(c.kop, '')), 'B') || "
+        "setweight(to_tsvector('dutch', d.titel) || to_tsvector('simple', d.titel), 'C') "
+        "FROM document_paginas AS p, documenten AS d "
+        "WHERE c.document_id = :id AND p.document_id = c.document_id AND p.nummer = c.pagina "
+        "AND d.id = c.document_id"), {"id": document_id})
+
+
+async def herindexeer(limiet: int = HERINDEX_PER_RONDE) -> int:
+    """Indexeer de documenten met een oudere index opnieuw (`INDEX_VERSIE`): de kop per chunk uit de soort van de blokken
+    en de fulltext, zonder nieuwe extractie. Idempotent en veilig op elke replica (`skip_locked`). Geeft het aantal."""
+    d = db.documenten.c
+    async with db.get_engine().begin() as conn:
+        ids = list((await conn.execute(select(d.id).where(
+            d.status.in_(("klaar", INGETROKKEN)), d.index_versie < INDEX_VERSIE)
+            .order_by(d.id).limit(limiet).with_for_update(skip_locked=True))).scalars())
+        for document_id in ids:
+            p = db.document_paginas.c
+            rijen = (await conn.execute(select(p.nummer, p.tekst, p.soort).where(p.document_id == document_id)
+                                        .order_by(p.nummer))).all()
+            soorten = [r.soort for r in rijen]
+            per_pagina = koppen([r.tekst for r in rijen], soorten if any(soorten) else None)
+            c = db.document_chunks.c
+            for r, kop in zip(rijen, per_pagina, strict=True):
+                await conn.execute(update(db.document_chunks).where(
+                    c.document_id == document_id, c.pagina == r.nummer).values(kop=kop))
+            await _vul_fulltext(conn, document_id)
+            await conn.execute(update(db.documenten).where(d.id == document_id).values(index_versie=INDEX_VERSIE))
+    if ids:
+        logger.info("documenten_herindexeerd", extra={"categorie": "documenten", "aantal": len(ids),
+                                                      "index_versie": INDEX_VERSIE})
+    return len(ids)
 
 
 def beeld_dekking(beelden: list[dict[str, Any]]) -> float:
@@ -715,18 +769,20 @@ async def _leg_vast(document_id: str, paginas: list[str], titel: str | None = No
             {"document_id": document_id, "nummer": i, "tekst": tekst, "teksthash": tekst_hash(tekst),
              "masker": maskers[i - 1], "beelden": per_pagina[i - 1], "soort": per_soort[i - 1]}
             for i, tekst in enumerate(paginas, 1)])
-        rijen = [{"document_id": document_id, "pagina": i, "start": s, "eind": e, "kop": None}
+        per_kop = koppen(paginas, soorten)
+        rijen = [{"document_id": document_id, "pagina": i, "start": s, "eind": e, "kop": per_kop[i - 1]}
                  for i, tekst in enumerate(paginas, 1) for s, e in chunks(tekst, maskers[i - 1])]
         if rijen:
             await conn.execute(insert(db.document_chunks), rijen)
-        await _vul_fulltext(conn, document_id)
         tekens = sum(len(p) for p in paginas)
         versie = extractie.VERSIE if soorten is None else extractie.TEKSTVERSIE
         eigenaar = (await conn.execute(update(db.documenten).where(db.documenten.c.id == document_id).values(
             status="klaar", paginas=len(paginas), tokens_geschat=-(-tekens // TEKENS_PER_TOKEN),
-            extractor_versie=versie, bijgewerkt_op=db.utcnow(),
+            extractor_versie=versie, bijgewerkt_op=db.utcnow(), index_versie=INDEX_VERSIE,
             beelden=beeldstand(paginas, maskers, beelden) if soorten is None else None,
             **nieuwe_titel).returning(db.documenten.c.eigenaar))).scalar_one()
+        # Na de titel: die gaat mee in de index (5g), en een titel uit de metadata kan net vervangen zijn.
+        await _vul_fulltext(conn, document_id)
         await _audit(conn, "verwerkt", "systeem", "systeem", document_id=document_id, eigenaar=eigenaar,
                      paginas=len(paginas), chunks=len(rijen), extractor_versie=versie)
         if rij.scope == PLATFORM and rij.vervangt:
@@ -938,7 +994,8 @@ async def zoek(eigenaar: str, vraag: str, document_ids: list[str] | None = None,
                limiet: int = 10, *, kennisbank: bool = False) -> dict[str, Any]:
     """Fulltext in de eigen documenten (D3, fase 1: zonder embeddings), of in de genoemde: eigen of gedeeld in een
     werkgebied (5e; zonder `document_ids` alleen de eigen). Per treffer de vindplaats (document, pagina, start, eind in
-    codepoints) en de tekst van de chunk, letterlijk uit de paginatekst.
+    codepoints), de tekst van de chunk, letterlijk uit de paginatekst, en `kop`: de kop waaronder de chunk staat (5g;
+    None bij een PDF en vóór de eerste kop). Titel en kop zoeken mee, met een lager gewicht, maar staan nooit in `tekst`.
 
     Eerst de chunks met alle termen (de EN van `websearch_to_tsquery`). Zijn dat er minder dan `limiet`, dan vult de
     OF-terugval aan (plan fase 5, 5b): chunks met een deel van de termen, de meeste termen eerst, daarbinnen op
@@ -1041,9 +1098,14 @@ _STOPWOORDEN = frozenset(
     .split())
 
 
+#: De gewichten van kop en titel in `_zoek_python`, als B en C in `ts_rank_cd` tegen A voor de tekst (0,4 en 0,2 op 1).
+_GEWICHT_KOP, _GEWICHT_TITEL = 0.4, 0.2
+
+
 async def _zoek_python(conn, bereik: Zoekbereik, vraag, limiet) -> list[dict[str, Any]]:
     """Dezelfde vorm zonder Postgres (de tests op SQLite): eerst de chunks met alle termen, dan de OF-terugval met de
-    meeste termen eerst; daarbinnen telt hoe vaak de termen voorkomen. Een uitgesloten woord houdt een chunk buiten."""
+    meeste termen eerst; daarbinnen telt hoe vaak de termen voorkomen. Een uitgesloten woord houdt een chunk buiten.
+    De kop en de titel tellen mee zoals in de index van Postgres (5g): een term daarin dekt, met een lager gewicht."""
     positief, negatief = _vraagdelen(vraag)
     termen = sorted(set(_termen(positief)) - _STOPWOORDEN)
     weg = set(_termen(negatief))
@@ -1066,11 +1128,13 @@ async def _zoek_python(conn, bereik: Zoekbereik, vraag, limiet) -> list[dict[str
         stuk = r["paginatekst"][r["start"]:r["eind"]]
         # Een afgebroken woord uit een PDF telt aaneen, zoals in de index van Postgres (`_vul_fulltext`).
         gewoon = stuk.replace("\ufffe", "").lower()
-        if any(t in gewoon for t in weg):
+        kop, titel = (r["kop"] or "").lower(), (r["titel"] or "").lower()
+        if any(t in gewoon or t in kop or t in titel for t in weg):
             continue
-        dekking = sum(1 for t in termen if t in gewoon)
+        dekking = sum(1 for t in termen if t in gewoon or t in kop or t in titel)
         if dekking:
-            score = float(sum(gewoon.count(t) for t in termen))
+            score = float(sum(gewoon.count(t) + _GEWICHT_KOP * kop.count(t) + _GEWICHT_TITEL * titel.count(t)
+                              for t in termen))
             uit.append((dekking, _treffer({**r, "tekst": stuk}, score, alle_termen=dekking == len(termen))))
     uit.sort(key=lambda x: (-x[0], -x[1]["score"], x[1]["document_id"], x[1]["pagina"], x[1]["start"]))
     return [t for _, t in uit[:limiet]]
@@ -1415,10 +1479,13 @@ async def ruim_op(*, vastgelopen_na_s: float | None = None) -> dict[str, list[st
 
 
 async def lus(interval_s: float) -> None:
-    """De bewaartaak elke `interval_s` seconden, zolang de api draait (alleen met de proefvlag)."""
+    """De bewaartaak elke `interval_s` seconden, zolang de api draait (alleen met de proefvlag). Elke ronde indexeert ook
+    de documenten met een oudere index opnieuw (`herindexeer`), tot er geen meer is."""
     while True:
         try:
             await ruim_op()
+            while await herindexeer():
+                pass
         except Exception:  # noqa: BLE001 – de volgende ronde probeert het opnieuw
             logger.exception("documenten_opruimen_mislukt", extra={"categorie": "documenten"})
         await asyncio.sleep(interval_s)

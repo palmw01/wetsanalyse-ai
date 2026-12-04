@@ -1120,6 +1120,9 @@ documenten = Table(
     Column("status", String(16), nullable=False),
     Column("weigerreden", Text, nullable=False, default=""),
     Column("extractor_versie", String(32), nullable=False, default=""),
+    # De versie van de fulltext-index van de chunks (`documenten_store.INDEX_VERSIE`, plan fase 5, 5g). Een document met
+    # een lagere versie indexeert de bewaartaak opnieuw (`documenten_store.herindexeer`), zonder nieuwe extractie.
+    Column("index_versie", Integer, nullable=False, default=0, server_default="0"),
     # Of er een virusscan was (`overgeslagen` tot fase 4, K6: ClamAV vóór productie).
     Column("virusscan", String(16), nullable=False, default=""),
     Column("geupload_op", _DT, nullable=False),

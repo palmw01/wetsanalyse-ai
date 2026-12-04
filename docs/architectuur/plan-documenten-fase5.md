@@ -233,6 +233,23 @@ Vier gestapelde PR's, in deze volgorde, alles achter de proefvlag `documenten`:
 
 ## 5g. Context in de index en een meetset voor de kennisbank
 
+**Stand (4 dec 2026): stap 1 af.** De meetset en de nulmeting staan er; zie
+[`metingen/documenten-zoeken-2026-12-04-kennisbank/`](metingen/documenten-zoeken-2026-12-04-kennisbank/README.md). In de
+kennisbank recall@5 66% met de vraag als zin en 59% met zoekwoorden. Context vindt 1/5, verdringing met zoekwoorden 1/5;
+codes in de passage staan in de top 3, een code die alleen in de titel staat mist. Zeldzame woorden 6/6.
+
+**Stand (4 dec 2026): stap 2 gebouwd** (branch `claude/kennisbank-context-index`). De kop per chunk komt uit de blokken
+(`documenten_store.koppen`), titel en kop staan met gewicht B en C in de `tsv`, `zoek` geeft `kop` terug en
+`zoek_in_document` toont hem als `onder_kop`. Bestaande documenten indexeert de bewaartaak eenmalig opnieuw
+(`documenten.index_versie`, `herindexeer`). Gemeten
+([`metingen/documenten-zoeken-2026-12-04-context-index/`](metingen/documenten-zoeken-2026-12-04-context-index/README.md)):
+in de kennisbank recall@5 66% → 88% als zin en 59% → 84% met zoekwoorden; context 5/5 met zoekwoorden, codes 8/8 als zin;
+de eigen documenten blijven gelijk. Wat mist is verdringing door parafrase (K12–K14), één zeldzaam woord als zin (K26)
+en een samenstelling (K31). Volgens de beslisregel: die parafrases vindt Lex door opnieuw te zoeken; 5c en 5d blijven uit
+tot een meting met echte stukken laat zien dat de jurist erdoor gehinderd wordt. Lengtenormalisatie (+1 vraag), een
+IDF-gewicht en `pg_trgm` (alleen K31; een infra-deploy) staan in de meting beschreven en zijn niet gebouwd. Open: de lichte
+meting met Lex op acceptatie na de uitrol, want de toolbeschrijving noemt `onder_kop`.
+
 Gepland op 4 dec 2026, na een vergelijking met de gangbare RAG-pijplijn (chunking, embeddings, BM25, reranken,
 contextual retrieval). De meeste stappen hebben we al of zijn bewust uitgesteld:
 

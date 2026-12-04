@@ -1588,7 +1588,14 @@ de vlag geven alle routes 404 en draait de bewaartaak niet, behalve `GET /v1/doc
   stopwoorden, anders vindt "de" elke chunk), gerangschikt op het aantal termen in de chunk en dan `ts_rank_cd`. Een
   frase blijft een frase, een uitsluiting (`-woord`) geldt ook in de aanvulling. Elke treffer draagt `alle_termen`; een
   vraag zonder antwoord geeft dus wel treffers, met `alle_termen: false`. `_zoek_python` (SQLite) volgt dezelfde regel
-  met een korte stopwoordenlijst. Meten: `scripts/meet_documenten_zoeken.py` op Postgres.
+  met een korte stopwoordenlijst. Meten: `scripts/meet_documenten_zoeken.py` op Postgres (eigen documenten en een
+  kennisbank in het klein, `scripts/documenten_zoeken_kennisbank/`).
+- **Titel en kop in de index** (plan fase 5, 5g; D5). Een chunk draagt `kop`: bij een document met blokken het laatste
+  blok met soort `kop` ervóór (`koppen`), bij een PDF None. De `tsv` is de tekst met gewicht A, de kop B en de titel C
+  (`_vul_fulltext`, ná de titel uit de metadata); de tekst van een treffer blijft de paginatekst, en `zoek` geeft `kop`
+  terug. `_zoek_python` telt kop en titel mee met 0,4 en 0,2. `documenten.index_versie` zegt welke index een document
+  heeft; `INDEX_VERSIE` omhoog laat de bewaartaak (`lus` → `herindexeer`, `skip_locked`) de bestaande documenten opnieuw
+  indexeren, zonder nieuwe extractie. Wijzig je wat in de index gaat, verhoog dan `INDEX_VERSIE`.
 - **Delen in een werkgebied** (plan fase 5, 5e; besluiten F3 en F5 van 3 dec 2026). Een werkgebied heeft geen ledenlijst,
   dus een gedeeld document leest **iedere gebruiker** (F5). De werkplek zegt dat bij het delen ("iedere gebruiker van Lex
   kan dit document lezen"); de api vraagt geen bevestiging.

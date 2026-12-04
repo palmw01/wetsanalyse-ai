@@ -103,6 +103,14 @@ def test_zoeken_in_de_kennisbank() -> None:
     assert niets["toelichting"].startswith("Niets gevonden in de kennisbank")
 
 
+def test_een_treffer_uit_de_kennisbank_noemt_zijn_kop() -> None:
+    treffer = {"document_id": STUK, "titel": "Beleidsregel uitstel", "pagina": 4, "eenheid": "blok", "start": 0,
+               "eind": 20, "tekst": "binnen vier weken", "kop": "Termijn voor het verzoek", "alle_termen": True,
+               "kennisbank": {"versie": "3", "datum": "2026-01-01", "geldig_tot": None}}
+    rij = _tool(dt.ZOEKEN, FakeKennisbank(kennis_treffers=[treffer]), vraag="termijn", scope="kennisbank")["resultaten"][0]
+    assert rij["onder_kop"] == "Termijn voor het verzoek" and rij["tekst"] == "binnen vier weken"
+
+
 def test_zoeken_in_de_kennisbank_zonder_document_en_met_woorden() -> None:
     met_document = _tool(dt.ZOEKEN, FakeKennisbank(), vraag="uitstel", scope="kennisbank", document=STUK)
     assert met_document["reden"] == "ongeldige_argumenten"

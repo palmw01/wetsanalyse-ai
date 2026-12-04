@@ -1267,7 +1267,7 @@ uit, alleen acceptatie; dezelfde parameter `documenten` in `main.bicep` als de a
   groter zoek je eerst. **Bij meer dan één leesbare bijlage zoekt Lex eerst over alle bijlagen** (plan fase 5, 5b stap 2;
   `ZOEK_EERST` in de beurtcontext, de lijst en de toolteksten), ook als de vraag geen document noemt, en leest dan gericht:
   in de Lex-controle van 5a koos hij op titel en las hij drie van de tien keer het verkeerde. Een zoektreffer draagt
-  `alle_termen` van de api; heeft geen treffer alle woorden, dan zegt de toelichting dat het een aanwijzing is (`DEELS`). Het event `tool_execution` draagt `actie: document_lezen`.
+  `alle_termen` van de api; heeft geen treffer alle woorden, dan zegt de toelichting dat het een aanwijzing is (`DEELS`). Bij een document met koppen draagt een treffer `onder_kop`: de kop waaronder de passage staat (plan fase 5, 5g; `onder_kop`), geen citeerbare tekst en niet te verwarren met `kop`, de paginakop voor de opschoonstap; zonder kop is de rij byte-gelijk. Het event `tool_execution` draagt `actie: document_lezen`.
 - **Gedeeld in een werkgebied** (plan fase 5, 5e): de bijlagen van een beurt zijn de gekoppelde documenten én die
   gedeeld zijn in het werkgebied van het gesprek (`DocumentReadApi.bijlagen` vraagt `met_werkgebied=true`; het werkgebied
   leidt de api af uit het gesprek, niet uit een argument). Dezelfde drie tools, dezelfde weigering: een id buiten die

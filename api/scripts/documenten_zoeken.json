@@ -1,6 +1,6 @@
 {
-  "toelichting": "De retrieval-eval van ADR-019 fase 5a (docs/architectuur/plan-documenten-fase5.md). De eerste drie documenten zijn zelfgemaakt en fictief: de namen, bedragen, percentages en data bestaan niet. De laatste twee zijn openbare brochures van de Belastingdienst (ON 957 en de Toelichting aangifte C 2023): de set noemt alleen hun bron en sha256, en de meting haalt ze op (niet met --zonder-extern). Per vraag twee vormen: `vraag` zoals de jurist hem stelt en `zoekwoorden` zoals het model zoek_in_document aanroept. Een vraag raakt als een treffer op een verwachte pagina staat en de verwachte tekst bevat. Soort `geen_antwoord` heeft geen verwachting en telt niet in recall. Meten: api/scripts/meet_documenten_zoeken.py.",
-  "soorten": ["letterlijk", "parafrase", "samenstelling", "nummer", "tabelwaarde", "geen_antwoord"],
+  "toelichting": "De retrieval-eval van ADR-019 fase 5a (docs/architectuur/plan-documenten-fase5.md). De eerste drie documenten zijn zelfgemaakt en fictief: de namen, bedragen, percentages en data bestaan niet. De laatste twee zijn openbare brochures van de Belastingdienst (ON 957 en de Toelichting aangifte C 2023): de set noemt alleen hun bron en sha256, en de meting haalt ze op (niet met --zonder-extern). Per vraag twee vormen: `vraag` zoals de jurist hem stelt en `zoekwoorden` zoals het model zoek_in_document aanroept. Een vraag raakt als een treffer op een verwachte pagina staat en de verwachte tekst bevat. Soort `geen_antwoord` heeft geen verwachting en telt niet in recall. Meten: api/scripts/meet_documenten_zoeken.py. Het kennisbankdeel (5g, vragen K…, `corpus: kennisbank`) is een kennisbank in het klein: fictieve beleidsstukken in Markdown uit `documenten_zoeken_kennisbank/` (`bestand`), met veel gedeelde woorden en één groot handboek, plus ON 957 en de toelichting C 2023 als openbaar stuk. Die stukken staan in de kennisbank (`kennisbank: true`) en de meting zoekt daar met `kennisbank=True`. Een verwachting zonder `pagina` raakt in elk blok van het document. Soorten van de kennisbank: `context` (het onderwerp staat in de titel of de kop, niet in de passage), `verdringing` (een groot stuk noemt dezelfde woorden vaker), `zeldzaam` (een woord dat maar in één stuk staat) en `nummer` (codes en kenmerken).",
+  "soorten": ["letterlijk", "parafrase", "samenstelling", "nummer", "tabelwaarde", "context", "verdringing", "zeldzaam", "geen_antwoord"],
   "documenten": {
     "werkinstructie": {
       "titel": "Werkinstructie uitstel van betaling (fictief)",
@@ -36,6 +36,123 @@
       "titel": "Toelichting aangifte C 2023 (Belastingdienst)",
       "bron": "https://download.belastingdienst.nl/belastingdienst/docs/toelichting_c_biljet_2023_ib3161t31fd.pdf",
       "sha256": "82c00bd880fdd9b388b6fcb6b6266e39f0e97d201e956238c2c238ea37d7613f"
+    },
+    "kb_uitstel_ond": {
+      "titel": "Beleidsregel uitstel van betaling voor ondernemers (fictief)",
+      "bestand": "documenten_zoeken_kennisbank/uitstel-ondernemers.md",
+      "kennisbank": true
+    },
+    "kb_uitstel_part": {
+      "titel": "Beleidsregel uitstel van betaling voor particulieren (fictief)",
+      "bestand": "documenten_zoeken_kennisbank/uitstel-particulieren.md",
+      "kennisbank": true
+    },
+    "kb_betalingsregeling": {
+      "titel": "Werkinstructie betalingsregeling, formulier IV-112 (fictief)",
+      "bestand": "documenten_zoeken_kennisbank/betalingsregeling.md",
+      "kennisbank": true
+    },
+    "kb_kwijt_part": {
+      "titel": "Beleidsregel kwijtschelding voor particulieren (fictief)",
+      "bestand": "documenten_zoeken_kennisbank/kwijtschelding-particulieren.md",
+      "kennisbank": true
+    },
+    "kb_kwijt_ond": {
+      "titel": "Beleidsregel kwijtschelding voor ondernemers in een akkoord (fictief)",
+      "bestand": "documenten_zoeken_kennisbank/kwijtschelding-ondernemers.md",
+      "kennisbank": true
+    },
+    "kb_dwangbevel": {
+      "titel": "Werkinstructie dwangbevel en betekening (fictief)",
+      "bestand": "documenten_zoeken_kennisbank/dwangbevel.md",
+      "kennisbank": true
+    },
+    "kb_beslag_roerend": {
+      "titel": "Werkinstructie beslag op roerende zaken (fictief)",
+      "bestand": "documenten_zoeken_kennisbank/beslag-roerende-zaken.md",
+      "kennisbank": true
+    },
+    "kb_verrekening": {
+      "titel": "Beleidsnotitie verrekening van teruggaven (fictief)",
+      "bestand": "documenten_zoeken_kennisbank/verrekening.md",
+      "kennisbank": true
+    },
+    "kb_aansprakelijkheid": {
+      "titel": "Beleidsregel aansprakelijkheid van bestuurders en melding betalingsonmacht (fictief)",
+      "bestand": "documenten_zoeken_kennisbank/aansprakelijkheid-bestuurders.md",
+      "kennisbank": true
+    },
+    "kb_rente": {
+      "titel": "Circulaire invorderingsrente 2026, CIR-2026-03 (fictief)",
+      "bestand": "documenten_zoeken_kennisbank/invorderingsrente.md",
+      "kennisbank": true
+    },
+    "kb_kosten": {
+      "titel": "Kostenbesluit invordering (fictief)",
+      "bestand": "documenten_zoeken_kennisbank/kostenbesluit.md",
+      "kennisbank": true
+    },
+    "kb_overlijden": {
+      "titel": "Werkinstructie invordering na overlijden (fictief)",
+      "bestand": "documenten_zoeken_kennisbank/overlijden.md",
+      "kennisbank": true
+    },
+    "kb_faillissement": {
+      "titel": "Werkinstructie faillissement en schuldsanering (fictief)",
+      "bestand": "documenten_zoeken_kennisbank/faillissement.md",
+      "kennisbank": true
+    },
+    "kb_inzage": {
+      "titel": "Protocol inzage in het invorderingsdossier, PR-08 (fictief)",
+      "bestand": "documenten_zoeken_kennisbank/inzage-dossier.md",
+      "kennisbank": true
+    },
+    "kb_telefoon": {
+      "titel": "Handreiking telefonisch contact met belastingschuldigen (fictief)",
+      "bestand": "documenten_zoeken_kennisbank/telefoon.md",
+      "kennisbank": true
+    },
+    "kb_zekerheid": {
+      "titel": "Werkinstructie zekerheidstelling (fictief)",
+      "bestand": "documenten_zoeken_kennisbank/zekerheid.md",
+      "kennisbank": true
+    },
+    "kb_buitenland": {
+      "titel": "Werkinstructie invordering bij belastingschuldigen in het buitenland (fictief)",
+      "bestand": "documenten_zoeken_kennisbank/buitenland.md",
+      "kennisbank": true
+    },
+    "kb_beslag_woning": {
+      "titel": "Werkinstructie beslag op een woning (fictief)",
+      "bestand": "documenten_zoeken_kennisbank/beslag-woning.md",
+      "kennisbank": true
+    },
+    "kb_nieuwsbrief": {
+      "titel": "Nieuwsbrief Invordering december 2026 (fictief)",
+      "bestand": "documenten_zoeken_kennisbank/nieuwsbrief-december.md",
+      "kennisbank": true
+    },
+    "kb_faq": {
+      "titel": "Veelgestelde vragen kwijtschelding (fictief)",
+      "bestand": "documenten_zoeken_kennisbank/veelgestelde-vragen-kwijtschelding.md",
+      "kennisbank": true
+    },
+    "kb_handboek": {
+      "titel": "Handboek invordering, algemeen deel (fictief)",
+      "bestand": "documenten_zoeken_kennisbank/handboek-invordering.md",
+      "kennisbank": true
+    },
+    "kb_on957": {
+      "titel": "Als uw onderneming de belasting niet kan betalen (ON 957, Belastingdienst, 2014)",
+      "bron": "https://download.belastingdienst.nl/belastingdienst/docs/als_uw_onderneming_de_belasting_niet_kan_betalen_on9571z12fd.pdf",
+      "sha256": "65d54d9f88c782434b4bf7af52189ac7754ec294d90feaffb8187ad4829747a5",
+      "kennisbank": true
+    },
+    "kb_toelc2023": {
+      "titel": "Toelichting aangifte C 2023 (Belastingdienst)",
+      "bron": "https://download.belastingdienst.nl/belastingdienst/docs/toelichting_c_biljet_2023_ib3161t31fd.pdf",
+      "sha256": "82c00bd880fdd9b388b6fcb6b6266e39f0e97d201e956238c2c238ea37d7613f",
+      "kennisbank": true
     }
   },
   "vragen": [
@@ -182,6 +299,142 @@
     {"id": "P12", "soort": "geen_antwoord", "document": null,
      "vraag": "Hoeveel hondenbelasting betaal ik voor twee honden?",
      "zoekwoorden": "hondenbelasting honden",
+     "verwacht": []},
+    {"id": "K01", "soort": "letterlijk", "corpus": "kennisbank", "document": "kb_dwangbevel",
+     "vraag": "Moet de rechter tussenkomen bij een dwangbevel?",
+     "zoekwoorden": "dwangbevel executoriale titel rechter",
+     "verwacht": [{"tekst": "Het dwangbevel is een executoriale titel"}]},
+    {"id": "K02", "soort": "letterlijk", "corpus": "kennisbank", "document": "kb_kwijt_ond",
+     "vraag": "Wanneer stemt de ontvanger in met een saneringsakkoord?",
+     "zoekwoorden": "saneringsakkoord preferente schuldeisers percentage",
+     "verwacht": [{"tekst": "ten minste het dubbele percentage krijgen van de concurrente schuldeisers"}]},
+    {"id": "K03", "soort": "letterlijk", "corpus": "kennisbank", "document": "kb_faillissement",
+     "vraag": "Bij wie dient de medewerker de vordering in na een faillissement?",
+     "zoekwoorden": "faillissement vordering indienen curator",
+     "verwacht": [{"tekst": "dient de medewerker de vordering in bij de curator"}]},
+    {"id": "K04", "soort": "parafrase", "corpus": "kennisbank", "document": "kb_telefoon",
+     "vraag": "Wat doe ik als een beller boos wordt aan de telefoon?",
+     "zoekwoorden": "beller boos",
+     "verwacht": [{"tekst": "beëindigt de medewerker het gesprek na één waarschuwing"}]},
+    {"id": "K05", "soort": "parafrase", "corpus": "kennisbank", "document": "kb_kwijt_ond",
+     "vraag": "Moet de onderneming na het akkoord kunnen blijven bestaan?",
+     "zoekwoorden": "onderneming blijven bestaan akkoord",
+     "verwacht": [{"tekst": "moet na het akkoord rendabel verder kunnen"}]},
+    {"id": "K06", "soort": "parafrase", "corpus": "kennisbank", "document": "kb_overlijden",
+     "vraag": "Kan de ontvanger de erfgenamen persoonlijk aanspreken als zij de erfenis onder voorbehoud aanvaarden?",
+     "zoekwoorden": "erfgenamen erfenis voorbehoud aanspreken",
+     "verwacht": [{"tekst": "alleen verhalen op de goederen van de nalatenschap"}]},
+    {"id": "K07", "soort": "context", "corpus": "kennisbank", "document": "kb_uitstel_ond",
+     "vraag": "Hoe lang heeft een ondernemer na de aanmaning om uitstel van betaling te vragen?",
+     "zoekwoorden": "termijn verzoek uitstel ondernemer",
+     "verwacht": [{"tekst": "binnen vier weken na de dagtekening van de aanmaning"}]},
+    {"id": "K08", "soort": "context", "corpus": "kennisbank", "document": "kb_uitstel_part",
+     "vraag": "Binnen welke termijn moet een particulier uitstel van betaling aanvragen?",
+     "zoekwoorden": "termijn verzoek uitstel particulier",
+     "verwacht": [{"tekst": "binnen drie maanden na de vervaldag van de aanslag"}]},
+    {"id": "K09", "soort": "context", "corpus": "kennisbank", "document": "kb_uitstel_ond",
+     "vraag": "Hoe lang duurt het uitstel van betaling voor een ondernemer?",
+     "zoekwoorden": "duur uitstel ondernemer",
+     "verwacht": [{"tekst": "duurt ten hoogste twaalf maanden. Verlenging is eenmalig"}]},
+    {"id": "K10", "soort": "context", "corpus": "kennisbank", "document": "kb_aansprakelijkheid",
+     "vraag": "Hoe snel moet een bestuurder betalingsonmacht melden?",
+     "zoekwoorden": "termijn melding betalingsonmacht",
+     "verwacht": [{"tekst": "binnen twee weken na de uiterste betaaldag van de aangifte"}]},
+    {"id": "K11", "soort": "context", "corpus": "kennisbank", "document": "kb_overlijden",
+     "vraag": "Hoe lang wacht de ontvanger met invorderen na een overlijden?",
+     "zoekwoorden": "invordering overlijden wachttijd",
+     "verwacht": [{"tekst": "wacht zes maanden na de datum van overlijden"}]},
+    {"id": "K12", "soort": "verdringing", "corpus": "kennisbank", "document": "kb_nieuwsbrief",
+     "vraag": "Kan ik een betalingsregeling digitaal aanvragen?",
+     "zoekwoorden": "betalingsregeling digitaal aanvragen",
+     "verwacht": [{"tekst": "kunnen belastingschuldigen hun verzoek ook via het portaal indienen"}]},
+    {"id": "K13", "soort": "verdringing", "corpus": "kennisbank", "document": "kb_zekerheid",
+     "vraag": "Aan welke eisen moet een bankgarantie voldoen?",
+     "zoekwoorden": "eisen bankgarantie",
+     "verwacht": [{"tekst": "moet onherroepelijk zijn en afgegeven door een bank"}]},
+    {"id": "K14", "soort": "verdringing", "corpus": "kennisbank", "document": "kb_faq",
+     "vraag": "Binnen welke termijn beslist de ontvanger op een verzoek om kwijtschelding?",
+     "zoekwoorden": "termijn beslissing verzoek kwijtschelding",
+     "verwacht": [{"tekst": "beslist binnen drie maanden na ontvangst van een volledig verzoek"}]},
+    {"id": "K15", "soort": "verdringing", "corpus": "kennisbank", "document": "kb_beslag_woning",
+     "vraag": "Welke WOZ-waarde gebruikt de medewerker bij beslag op een woning?",
+     "zoekwoorden": "WOZ-waarde woning",
+     "verwacht": [{"tekst": "WOZ-waarde van het lopende jaar"}]},
+    {"id": "K16", "soort": "verdringing", "corpus": "kennisbank", "document": "kb_rente",
+     "vraag": "Wanneer brengt de ontvanger geen invorderingsrente in rekening?",
+     "zoekwoorden": "invorderingsrente rekening",
+     "verwacht": [{"tekst": "lager dan EUR 25, dan brengt de ontvanger geen invorderingsrente in rekening"}]},
+    {"id": "K17", "soort": "nummer", "corpus": "kennisbank", "document": "kb_betalingsregeling",
+     "vraag": "Wat staat er in formulier IV-112?",
+     "zoekwoorden": "IV-112",
+     "verwacht": [{"tekst": "vult formulier IV-112 volledig in"}]},
+    {"id": "K18", "soort": "nummer", "corpus": "kennisbank", "document": "kb_beslag_roerend",
+     "vraag": "Waarvoor dient formulier B-17?",
+     "zoekwoorden": "formulier B-17",
+     "verwacht": [{"tekst": "op formulier B-17"}]},
+    {"id": "K19", "soort": "nummer", "corpus": "kennisbank", "document": "kb_aansprakelijkheid",
+     "vraag": "Wat stuurt een bestuurder mee met formulier MB-36?",
+     "zoekwoorden": "MB-36",
+     "verwacht": [{"tekst": "voegt een recente balans en een liquiditeitsoverzicht toe"}]},
+    {"id": "K20", "soort": "nummer", "corpus": "kennisbank", "document": "kb_rente",
+     "vraag": "Welk percentage invorderingsrente noemt CIR-2026-03 voor het tweede halfjaar?",
+     "zoekwoorden": "CIR-2026-03 percentage",
+     "verwacht": [{"tekst": "1 juli 2026 tot en met 31 december 2026 | 4,2%"}]},
+    {"id": "K21", "soort": "nummer", "corpus": "kennisbank", "document": "kb_uitstel_ond",
+     "vraag": "Hoe lang duurt het uitstel volgens BR-UV-2026-01?",
+     "zoekwoorden": "BR-UV-2026-01 duur",
+     "verwacht": [{"tekst": "duurt ten hoogste twaalf maanden. Verlenging is eenmalig"}]},
+    {"id": "K22", "soort": "nummer", "corpus": "kennisbank", "document": "kb_buitenland",
+     "vraag": "Waarover gaat richtlijn 2010/24/EU in de werkinstructie?",
+     "zoekwoorden": "2010/24/EU",
+     "verwacht": [{"tekst": "wederzijdse bijstand op grond van richtlijn 2010/24/EU"}]},
+    {"id": "K23", "soort": "nummer", "corpus": "kennisbank", "document": "kb_on957",
+     "vraag": "Wanneer krijgt een onderneming volgens ON 957 geen kwijtschelding?",
+     "zoekwoorden": "ON 957 kwijtschelding",
+     "verwacht": [{"pagina": 2, "tekst": "door opzet of grove schuld niet kunt betalen"}]},
+    {"id": "K24", "soort": "nummer", "corpus": "kennisbank", "document": "kb_inzage",
+     "vraag": "Wat zegt protocol PR-08 over interne notities?",
+     "zoekwoorden": "PR-08 interne notities",
+     "verwacht": [{"tekst": "Interne notities met een persoonlijke beleidsopvatting"}]},
+    {"id": "K25", "soort": "zeldzaam", "corpus": "kennisbank", "document": "kb_kwijt_part",
+     "vraag": "Wat is de kostennorm bij kwijtschelding?",
+     "zoekwoorden": "kostennorm",
+     "verwacht": [{"tekst": "geldt de kostennorm: negentig procent"}]},
+    {"id": "K26", "soort": "zeldzaam", "corpus": "kennisbank", "document": "kb_dwangbevel",
+     "vraag": "Wat staat er op het exploot?",
+     "zoekwoorden": "exploot",
+     "verwacht": [{"tekst": "afschrift van het exploot achter, met daarop de datum en het uur"}]},
+    {"id": "K27", "soort": "zeldzaam", "corpus": "kennisbank", "document": "kb_beslag_roerend",
+     "vraag": "Wat is bodembeslag?",
+     "zoekwoorden": "bodembeslag",
+     "verwacht": [{"tekst": "Bij bodembeslag legt de ontvanger beslag op zaken van een derde"}]},
+    {"id": "K28", "soort": "zeldzaam", "corpus": "kennisbank", "document": "kb_verrekening",
+     "vraag": "Kan ik bezwaar maken tegen een verrekeningsbeschikking?",
+     "zoekwoorden": "verrekeningsbeschikking bezwaar",
+     "verwacht": [{"tekst": "Tegen die beschikking staat bezwaar open"}]},
+    {"id": "K29", "soort": "zeldzaam", "corpus": "kennisbank", "document": "kb_overlijden",
+     "vraag": "Naar wie gaat de post als er een boedelnotaris is?",
+     "zoekwoorden": "boedelnotaris post",
+     "verwacht": [{"tekst": "stuurt de medewerker alle post over de nalatenschap naar de boedelnotaris"}]},
+    {"id": "K30", "soort": "zeldzaam", "corpus": "kennisbank", "document": "kb_faillissement",
+     "vraag": "Wat gebeurt er met de invordering als iemand in de Wsnp zit?",
+     "zoekwoorden": "Wsnp invordering",
+     "verwacht": [{"tekst": "toegelaten tot de Wsnp, dan houdt de medewerker op met invorderen"}]},
+    {"id": "K31", "soort": "tabelwaarde", "corpus": "kennisbank", "document": "kb_kosten",
+     "vraag": "Hoeveel kost een aanmaning bij een aanslag van EUR 300?",
+     "zoekwoorden": "kosten aanmaning",
+     "verwacht": [{"tekst": "EUR 9 bij een lager bedrag"}]},
+    {"id": "K32", "soort": "tabelwaarde", "corpus": "kennisbank", "document": "kb_rente",
+     "vraag": "Welk percentage invorderingsrente gold in het eerste halfjaar van 2026?",
+     "zoekwoorden": "invorderingsrente percentage 2026",
+     "verwacht": [{"tekst": "1 januari 2026 tot en met 30 juni 2026 | 3,8%"}]},
+    {"id": "K33", "soort": "geen_antwoord", "corpus": "kennisbank", "document": null,
+     "vraag": "Hoeveel toeristenbelasting betaalt een camping per kampeerplaats?",
+     "zoekwoorden": "toeristenbelasting kampeerplaats",
+     "verwacht": []},
+    {"id": "K34", "soort": "geen_antwoord", "corpus": "kennisbank", "document": null,
+     "vraag": "Welke vrijstelling geldt voor de schenkbelasting aan kinderen?",
+     "zoekwoorden": "vrijstelling schenkbelasting kinderen",
      "verwacht": []}
   ]
 }

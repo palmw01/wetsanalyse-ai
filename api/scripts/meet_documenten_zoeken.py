@@ -9,6 +9,11 @@ als tekst per pagina rechtstreeks in de store (`_leg_vast`, zoals na de extracti
 met `bron` en `sha256` haalt het script op (of uit `--cache`), toetst de hash en stuurt het door de echte upload en
 extractie. `--zonder-extern` laat die documenten en hun vragen weg (de tests: geen netwerk).
 
+Twee corpora (plan fase 5, 5g): de eigen documenten van één gebruiker, en een kennisbank in het klein. Een document met
+`kennisbank: true` gaat als stuk in de kennisbank (scope `platform`), en een vraag met `corpus: kennisbank` zoekt daar
+(`zoek(…, kennisbank=True)`). Een document met `bestand` is een Markdown-bestand naast de set; het gaat door de echte
+upload en extractie, in blokken. Een verwachting zonder `pagina` raakt in elk blok of elke pagina van het document.
+
 Zonder `--dsn` draait het op SQLite: dan telt `_zoek_python` de termen, en dat is niet wat acceptatie doet. Een meting
 voor het meetlogboek draait dus altijd op Postgres, in een eigen schema dat na afloop weer weg is.
 """
@@ -39,10 +44,23 @@ EIGENAAR = "meting-documenten-zoeken"
 AFBREEKTEKEN = "\ufffe"
 CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "wetsanalyse-meting"
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
+CORPORA = ("eigen", "kennisbank")
+#: Wie de stukken in de kennisbank uploadt (de audit; de eigenaar is `documenten_store.KENNISBANK`).
+BEHEERDER = "meting-beheerder"
 
 
 def laad_set(pad: Path = SET) -> dict[str, Any]:
-    return json.loads(pad.read_text(encoding="utf-8"))
+    """De set, met de tekst van elk document met `bestand` (een pad naast de set) in `tekst`."""
+    s = json.loads(pad.read_text(encoding="utf-8"))
+    for doc in (s.get("documenten") or {}).values():
+        if doc.get("bestand"):
+            bestand = pad.parent / doc["bestand"]
+            doc["tekst"] = bestand.read_text(encoding="utf-8") if bestand.is_file() else ""
+    return s
+
+
+def corpus(v: dict[str, Any]) -> str:
+    return v.get("corpus") or "eigen"
 
 
 def _norm(tekst: str) -> str:
@@ -51,8 +69,8 @@ def _norm(tekst: str) -> str:
 
 
 def _documentfouten(sleutel: str, doc: dict[str, Any]) -> list[str]:
-    if not doc.get("titel") or not (doc.get("paginas") or doc.get("bron")):
-        return [f"{sleutel}: titel en paginas (of bron) zijn verplicht"]
+    if not doc.get("titel") or not (doc.get("paginas") or doc.get("bron") or doc.get("tekst")):
+        return [f"{sleutel}: titel en paginas (of bron of bestand) zijn verplicht"]
     if doc.get("bron") and (not str(doc["bron"]).startswith("https://")
                             or not _SHA256.match(str(doc.get("sha256") or ""))):
         return [f"{sleutel}: een bron is een https-adres met een sha256"]
@@ -68,6 +86,8 @@ def vormfouten(s: dict[str, Any]) -> list[str]:
     fouten += [f for sleutel, doc in docs.items() for f in _documentfouten(sleutel, doc)]
     for v in s.get("vragen") or []:
         vid = v.get("id")
+        if corpus(v) not in CORPORA:
+            fouten.append(f"{vid}: onbekend corpus {v.get('corpus')!r}")
         if v.get("soort") not in soorten:
             fouten.append(f"{vid}: onbekende soort {v.get('soort')!r}")
         if not all(str(v.get(vorm) or "").strip() for vorm in VORMEN):
@@ -80,31 +100,43 @@ def vormfouten(s: dict[str, Any]) -> list[str]:
         if doc is None:
             fouten.append(f"{vid}: onbekend document {v.get('document')!r}")
             continue
+        if corpus(v) != ("kennisbank" if doc.get("kennisbank") else "eigen"):
+            fouten.append(f"{vid}: het corpus past niet bij het document")
         if not v.get("verwacht"):
             fouten.append(f"{vid}: geen verwachting")
-        paginas = doc.get("paginas")
-        for w in v.get("verwacht") or []:
-            nr = w.get("pagina")
-            if paginas is None:  # een extern document: de tekst kennen we pas na de extractie (`tekstfouten`)
-                if not isinstance(nr, int) or nr < 1 or not w.get("tekst"):
-                    fouten.append(f"{vid}: pagina en tekst zijn verplicht")
-                continue
-            if not isinstance(nr, int) or not 1 <= nr <= len(paginas):
-                fouten.append(f"{vid}: pagina {nr!r} bestaat niet")
-            elif _norm(w.get("tekst") or "") not in _norm(paginas[nr - 1]) or not w.get("tekst"):
-                fouten.append(f"{vid}: de verwachte tekst staat niet op p. {nr}")
+        fouten += [f for w in v.get("verwacht") or [] for f in _verwachtfouten(vid, v["document"], doc, w)]
     return fouten
 
 
+def _verwachtfouten(vid: str, sleutel: str, doc: dict[str, Any], w: dict[str, Any]) -> list[str]:
+    """Staat één verwachte tekst waar de set zegt? Bij een bestand ergens in de tekst (de blokken kennen we pas na de
+    extractie), bij een extern document pas na de extractie (`tekstfouten`), anders op zijn pagina."""
+    nr, paginas = w.get("pagina"), doc.get("paginas")
+    if doc.get("tekst"):
+        if not w.get("tekst") or _norm(w["tekst"]) not in _norm(doc["tekst"]):
+            return [f"{vid}: de verwachte tekst staat niet in {sleutel}"]
+        return []
+    if paginas is None:
+        return [] if isinstance(nr, int) and nr >= 1 and w.get("tekst") else [f"{vid}: pagina en tekst zijn verplicht"]
+    if not isinstance(nr, int) or not 1 <= nr <= len(paginas):
+        return [f"{vid}: pagina {nr!r} bestaat niet"]
+    if not w.get("tekst") or _norm(w["tekst"]) not in _norm(paginas[nr - 1]):
+        return [f"{vid}: de verwachte tekst staat niet op p. {nr}"]
+    return []
+
+
 def tekstfouten(s: dict[str, Any], sleutel: str, paginas: list[str]) -> list[str]:
-    """Na de extractie van een extern document: staat elke verwachte tekst letterlijk op zijn pagina?"""
+    """Na de extractie: staat elke verwachte tekst letterlijk op zijn pagina (of, zonder pagina, in één blok)?"""
     fouten = []
     for v in s["vragen"]:
         if v.get("document") != sleutel:
             continue
         for w in v["verwacht"]:
-            nr = w["pagina"]
-            if nr > len(paginas) or _norm(w["tekst"]) not in _norm(paginas[nr - 1]):
+            nr = w.get("pagina")
+            if nr is None:
+                if not any(_norm(w["tekst"]) in _norm(p) for p in paginas):
+                    fouten.append(f"{v['id']}: de verwachte tekst staat in geen enkel blok van het document")
+            elif nr > len(paginas) or _norm(w["tekst"]) not in _norm(paginas[nr - 1]):
                 fouten.append(f"{v['id']}: de verwachte tekst staat niet op p. {nr} van het opgehaalde document")
     return fouten
 
@@ -135,9 +167,11 @@ def haal(doc: dict[str, Any], cache: Path = CACHE) -> bytes:
 
 
 def raakt(treffer: dict[str, Any], document_id: str, verwacht: list[dict[str, Any]]) -> bool:
-    """Een treffer raakt als hij op een verwachte pagina van het goede document staat en de verwachte tekst bevat."""
+    """Een treffer raakt als hij op een verwachte pagina van het goede document staat en de verwachte tekst bevat.
+    Zonder pagina in de verwachting telt elke pagina (of elk blok) van het document."""
     return treffer["document_id"] == document_id and any(
-        treffer["pagina"] == w["pagina"] and _norm(w["tekst"]) in _norm(treffer["tekst"]) for w in verwacht)
+        w.get("pagina") in (None, treffer["pagina"]) and _norm(w["tekst"]) in _norm(treffer["tekst"])
+        for w in verwacht)
 
 
 def rang(treffers: list[dict[str, Any]], document_id: str, verwacht: list[dict[str, Any]]) -> int | None:
@@ -171,16 +205,33 @@ def _pct(x: float | None) -> str:
     return "–" if x is None else f"{x:.0%}"
 
 
+def per_corpus(uitslagen: list[dict[str, Any]], soorten: list[str]) -> dict[str, Any]:
+    """De samenvatting per corpus dat vragen heeft (`eigen`, `kennisbank`)."""
+    return {c: samenvatting([u for u in uitslagen if u.get("corpus", "eigen") == c], soorten)
+            for c in CORPORA if any(u.get("corpus", "eigen") == c for u in uitslagen)}
+
+
 def rapport(s: dict[str, Any], uitslagen: list[dict[str, Any]], motor: str) -> str:
-    """Het meetverslag in Markdown: lijsten per vorm en soort, en de missers bij naam."""
-    sam = samenvatting(uitslagen, s["soorten"])
+    """Het meetverslag in Markdown: per corpus lijsten per vorm en soort, en de missers bij naam."""
     regels = [f"# Retrieval-eval eigen documenten (motor: {motor})", ""]
+    for c in CORPORA:
+        mee = [u for u in uitslagen if u.get("corpus", "eigen") == c]
+        if mee:
+            regels += [f"## Corpus: {c}", "", *_rapport_corpus(s, mee)]
+    return "\n".join(regels)
+
+
+def _rapport_corpus(s: dict[str, Any], uitslagen: list[dict[str, Any]]) -> list[str]:
+    sam = samenvatting(uitslagen, s["soorten"])
+    regels: list[str] = []
     for vorm in VORMEN:
         t = sam[vorm]["totaal"]
-        regels += [f"## Vorm: {vorm}", "",
+        regels += [f"### Vorm: {vorm}", "",
                    f"- **totaal** ({t['n']} vragen): recall@5 {_pct(t['recall@5'])}, recall@10 {_pct(t['recall@10'])}, "
                    f"MRR {t['mrr'] if t['mrr'] is not None else '–'}"]
         for soort, m in sam[vorm]["per_soort"].items():
+            if not m["n"]:
+                continue
             regels.append(f"- {soort} ({m['n']}): recall@5 {_pct(m['recall@5'])}, recall@10 {_pct(m['recall@10'])}, "
                           f"MRR {m['mrr'] if m['mrr'] is not None else '–'}")
         geen = ", ".join(f"{g['id']} {g['treffers']}" for g in sam[vorm]["geen_antwoord"])
@@ -189,7 +240,7 @@ def rapport(s: dict[str, Any], uitslagen: list[dict[str, Any]], motor: str) -> s
         regels.append("- niet gevonden: " + (", ".join(f"{u['id']} ({u['soort']}: {u['tekst']!r})" for u in mis)
                                              or "–"))
         regels.append("")
-    return "\n".join(regels)
+    return regels
 
 
 async def _paginateksten(document_id: str) -> list[str]:
@@ -204,9 +255,14 @@ async def _paginateksten(document_id: str) -> list[str]:
 async def _laad_document(s: dict[str, Any], sleutel: str, cache: Path) -> str:
     """Zet een document klaar bij de meeteigenaar en geef zijn id."""
     doc = s["documenten"][sleutel]
+    kennis = store.Kennisstuk(door=BEHEERDER, versie="1") if doc.get("kennisbank") else None
     if doc.get("bron"):
         inhoud = await asyncio.to_thread(haal, doc, cache)
-        rij, _ = await store.ontvang(EIGENAAR, f"{sleutel}.pdf", "application/pdf", inhoud, doc["titel"])
+        rij, _ = await store.ontvang(EIGENAAR, f"{sleutel}.pdf", "application/pdf", inhoud, doc["titel"], kennis=kennis)
+        await store.verwerk(rij["id"])
+    elif doc.get("tekst"):
+        rij, _ = await store.ontvang(EIGENAAR, f"{sleutel}.md", "text/markdown", doc["tekst"].encode("utf-8"),
+                                     doc["titel"], kennis=kennis)
         await store.verwerk(rij["id"])
     else:
         paginas = doc["paginas"]
@@ -218,7 +274,7 @@ async def _laad_document(s: dict[str, Any], sleutel: str, cache: Path) -> str:
     status = (await store.lees(rij["id"], EIGENAAR))["status"]
     if status != "klaar":
         raise RuntimeError(f"{sleutel}: status {status}")
-    if doc.get("bron"):
+    if doc.get("bron") or doc.get("tekst"):
         fouten = tekstfouten(s, sleutel, await _paginateksten(rij["id"]))
         if fouten:
             raise RuntimeError("\n".join(fouten))
@@ -231,9 +287,10 @@ async def meet(s: dict[str, Any], cache: Path = CACHE) -> list[dict[str, Any]]:
     uitslagen = []
     for v in s["vragen"]:
         for vorm in VORMEN:
-            treffers = (await store.zoek(EIGENAAR, v[vorm], None, LIMIET))["treffers"]
+            treffers = (await store.zoek(EIGENAAR, v[vorm], None, LIMIET,
+                                         kennisbank=corpus(v) == "kennisbank"))["treffers"]
             doc_id = ids.get(v.get("document") or "", "")
-            uitslagen.append({"id": v["id"], "soort": v["soort"], "vorm": vorm, "tekst": v[vorm],
+            uitslagen.append({"id": v["id"], "corpus": corpus(v), "soort": v["soort"], "vorm": vorm, "tekst": v[vorm],
                               "aantal": len(treffers),
                               "rang": rang(treffers, doc_id, v["verwacht"]) if v["verwacht"] else None,
                               "top": [{"document": next((k for k, i in ids.items() if i == t["document_id"]), "?"),
@@ -293,7 +350,7 @@ def main(argv: list[str] | None = None) -> int:
     md = rapport(s, uitslagen, "postgres" if a.dsn else "sqlite")
     if a.uit:
         a.uit.mkdir(parents=True, exist_ok=True)
-        (a.uit / "uitslagen.json").write_text(json.dumps({"samenvatting": samenvatting(uitslagen, s["soorten"]),
+        (a.uit / "uitslagen.json").write_text(json.dumps({"samenvatting": per_corpus(uitslagen, s["soorten"]),
                                                           "uitslagen": uitslagen}, ensure_ascii=False, indent=1),
                                               encoding="utf-8")
         (a.uit / "rapport.md").write_text(md + "\n", encoding="utf-8")
