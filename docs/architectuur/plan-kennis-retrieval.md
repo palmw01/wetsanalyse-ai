@@ -1029,13 +1029,26 @@ verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
 - de spreiding: dezelfde keten kost 176k, 663k of 386k (BK-19).
 
 *Kosten van het traject in metingen met Lex:* de nulmeting 6,53M (twintig beurten parallel), de metingen van X2a (1,63M),
-X2b (0,59M), X5c (0,41M en 0,68M) en ADR-020 (0,51M), en de eindmeting 2,63M (tien beurten na elkaar): samen ≈ 13M. De
-metingen zonder model kostten niets.
+X2b (0,59M), X5c (0,41M en 0,68M) en ADR-020 (0,51M), de eindmeting 2,63M (tien beurten na elkaar) en de hermeting
+1,44M (zes beurten): samen ≈ 14,4M. De metingen zonder model kostten niets.
 
 *Wat een volgende ronde nodig heeft:* een v2 van de set (zie X0) en drie of meer runs per keten, want één run zegt per
 keten weinig. Inhoudelijk ligt de winst nu in de vervolgstap na het anker: de tekst op de peildatum lezen, een omschreven
 artikel kiezen, en een specifieke uitspraak met de filters van de connector zoeken. Dat zijn kandidaten voor X5b (de
 transcripten van deze meting) en geen nieuwe tool.
+
+*Hermeting na de vijf verbeterpunten (4 dec 2026, `c20a752f`, bundel #2152;* [`metingen/bronketen-2026-12-04-hermeting/`](metingen/bronketen-2026-12-04-hermeting/README.md)*):* zes ketens
+(BK-05, -07, -10, -17, -19, -20) opnieuw, één per verbeterpunt. Over die zes, nul → eind → her: anker als eerste doel
+1 → 2 → 3, schakels 6 → 6 → 7 van 12, rondes 8,7 → 7,5 → 6,8 en tokens 329k → 245k → 237k per beurt. Per verbeterpunt:
+- de toolfouten (#2151): opgelost; BK-19 had 0 fouten en is voor het eerst volledig (de leemte genoemd);
+- `list_regelingen` na het anker (#2151): BK-07 roept het niet meer aan; BK-10 nog wel, maar die vraag noemt geen
+  regeling;
+- de kandidaten bij een omschreven artikel (#2149): komen (BK-20 las Awir 20, 21 en 21a en riep op alle drie
+  `omgeving` aan), maar art. 16, dat de set verwacht, zat er niet bij;
+- de tekst van toen (#2148): niet aangeboden; het label in BK-17 had geen `lees_toen`, de vorm als de wetgeving buiten
+  de graaf in de beurt niet aanstaat, en ook Kamerstukken en Staatsblad deden niet mee. De vervolgvraag is de bronstand
+  van die beurt (bronkeuze of straat);
+- de Leidraad citeerbaar (#2150): niet geraakt; in BK-05 las Lex de Leidraad deze keer niet.
 
 ## 7a. Kosten in tokens, samengevat
 
