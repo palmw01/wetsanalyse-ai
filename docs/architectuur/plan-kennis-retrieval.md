@@ -685,6 +685,12 @@ Meestal al aanwezig; hier alleen wat dit plan raakt:
   Grafana (`docs/observability.md`).
 - **Actualiteit.** Na elke import van de graaf de verwijzingen in de kennisbank opnieuw tegen de graaf (X1c); de
   graafwacht dekt de graaf zelf al.
+  *Bevestigd (4 dec 2026):* dat doet de api al sinds X1c. Elk document onthoudt de graafstand waartegen het getoetst
+  is (`documenten.verwijzingen_graaf`, een hash over de regelingen en hun `toestandUrl`), en de bewaartaak
+  (`document_verwijzingen.herken_open` in `documenten_store.lus`) toetst opnieuw als die afwijkt; een herimport van
+  dezelfde toestanden door de graafwacht verandert niets. Nieuw is alleen de kruistest op de schakel ertussen
+  (`tools/graph-qa/tests/evals/test_x1c_graafstand_kruis.py`): de query van de api op de RDF die de importer echt
+  schrijft, vindt elke regeling met citeertitel en toestand, en een nieuwe toestand geeft een andere stand.
 - **Prompt injection in documenten.** Blijft getoetst (`golden_documenten.jsonl`, D02); een verwijzing in een document
   wordt nooit een instructie.
 
