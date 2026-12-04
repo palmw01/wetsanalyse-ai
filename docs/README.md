@@ -121,7 +121,7 @@ Toelichting bij enkele documenten:
   van de kennis van Lex als één geheel (wet, beleid, kennisbank, eigen documenten, connectors, annotaties, begrippen en
   regels) met vaste identiteiten, getypeerde verbindingen, de normhiërarchie als harde regel en één tijdsmodel; de
   werkwijze van Anthropic en Claude ernaast, en tien sporen die met een meting beginnen (4 dec 2026; KR1–KR11 besloten,
-  telkens het voorstel; nog niets gebouwd).
+  telkens het voorstel; eerste bundel X0, X1a, X4a en X5a gebouwd).
   Ook los: [`architectuur/plan-sonarqube.md`](architectuur/plan-sonarqube.md), de bevindingen van SonarQube Cloud
   oplossen in fasen F0–F7, zonder Lex te breken (26 nov 2026; prioriteit 1, in uitvoering).
 - **`architectuur/verbeterplan-jas-pipeline-2026-10-08.md`** is *onderzoek*: het ontwerp voor de
