@@ -46,7 +46,36 @@ cd tools/graph-qa && uv run python -m eval.bronketen_lex docs/architectuur/metin
 De nulmeting (4 december 2026) kostte 6,53M tokens met cache, 326k per beurt: meer dan het tokenbudget van één account
 per week naast ander werk. Draai een volgende run in porties en kijk tussendoor naar het verbruik.
 
-## Een nieuwe versie
+## Versies
 
-Verandert een verwachting of een aanroep, dan is dat een nieuwe `versie` en een nieuwe meting: de test eist dat een
-bewaarde opname bij de huidige set hoort.
+| versie | bestanden | wanneer |
+|---|---|---|
+| `bench-bronketen-v1` | [`set.json`](set.json), [`herkenning.json`](herkenning.json) | de nulmeting, de eindmeting en de hermeting van 4 december 2026 |
+| `bench-bronketen-v2` | [`set-v2.json`](set-v2.json), [`herkenning-v2.json`](herkenning-v2.json) | nieuwe metingen; v1 met drie ketens herzien |
+
+**v2** (4 december 2026) laat meer verdedigbare bronnen goed tellen waar v1 er één vroeg:
+
+- **BK-07:** elke uitspraak van de Hoge Raad over het artikel, niet alleen de oudste.
+- **BK-17:** ook de uitspraken van de Hoge Raad uit 2009 over de tekst van vóór de wijziging van juli 2010.
+- **BK-20:** de Awir heeft drie artikelen met herziening in hun titel (20, 21 en 21a); art. 16 is het voorschot. Elk
+  telt als anker. Telt als verwijzing:
+  - naar art. 16: Wet op de zorgtoeslag art. 5 of Wet op het kindgebonden budget art. 5;
+  - naar art. 21: Uitvoeringsregeling Awir art. 9a;
+  - naar art. 21a: Uitvoeringsregeling Awir art. 8 en 1.
+
+Daarvoor kan een schakel `ook` dragen (andere ids die goed tellen) en het anker `ook` (andere artikelen). De aanroepen van
+v1 blijven staan; v2 voegt er alleen aan toe, zodat een opname zonder model herscoorbaar blijft. De andere zeventien
+ketens zijn gelijk.
+
+**Het script kiest de versie.** Een opname noemt de versie waarop ze gemaakt is (`set`), en daarop scoren
+`eval.bronketen` en `eval.bronketen_lex` haar standaard. Een nieuwe meting zonder model gebruikt de nieuwste versie.
+Een meting herscoren op een andere versie gaat met `--set`. Bij een meting met Lex is daarnaast `--uit` nodig, want een
+meetmap wijzigt niet achteraf:
+
+```bash
+cd tools/graph-qa && uv run python -m eval.bronketen_lex <meetmap> --set v2 --uit <andere map>
+```
+
+Verandert een verwachting of een aanroep, dan hoort daar een nieuwe `versie` bij. De herscoring van de drie metingen met
+Lex en die zonder model op v2 staat in
+[`metingen/bronketen-2026-12-04-set-v2/`](../../architectuur/metingen/bronketen-2026-12-04-set-v2/README.md).

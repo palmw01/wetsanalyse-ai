@@ -46,6 +46,10 @@ from typing import Any
 from eval.wortel import WORTEL
 
 SET = WORTEL / "docs" / "lex-bench" / "bronketen" / "set.json"
+SET_V2 = WORTEL / "docs" / "lex-bench" / "bronketen" / "set-v2.json"
+#: De versies van de set. v1 blijft voor de metingen die erop gescoord zijn; een opname noemt haar versie (`set`).
+SETS = {"bench-bronketen-v1": SET, "bench-bronketen-v2": SET_V2}
+NIEUWSTE = "bench-bronketen-v2"
 METINGEN = WORTEL / "docs" / "architectuur" / "metingen"
 #: Hoeveel pagina's het script een `vervolg` volgt. Ruim: een model leest er zelden meer dan twee, dus wat pas na
 #: pagina vijf staat, is voor Lex in de praktijk niet bereikbaar; het rapport noemt de pagina waarop iets staat.
@@ -69,13 +73,29 @@ def laad_set(pad: Path = SET) -> dict[str, Any]:
     return json.loads(pad.read_text(encoding="utf-8"))
 
 
+def versienaam(versie: str) -> str:
+    """`v2` of `bench-bronketen-v2` → `bench-bronketen-v2`; een onbekende versie is een fout."""
+    naam = versie if versie.startswith("bench-") else f"bench-bronketen-{versie}"
+    if naam not in SETS:
+        raise ValueError(f"onbekende versie van de ketenset: {versie} (bekend: {', '.join(SETS)})")
+    return naam
+
+
+def laad_versie(versie: str) -> dict[str, Any]:
+    return laad_set(SETS[versienaam(versie)])
+
+
+def doelen_van(schakel: dict[str, Any]) -> list[str]:
+    """De bronnen die voor een schakel goed tellen: `naar`, en vanaf v2 de verdedigbare alternatieven in `ook`."""
+    return [d for d in [schakel.get("naar"), *schakel.get("ook", [])] if d]
+
+
 def doelen(ketenset: dict[str, Any]) -> list[str]:
     """Alles waar de opname naar kijkt: elke verwachte id en elk kenmerk uit de set."""
     uit: set[str] = set()
     for c in ketenset["casussen"]:
         for s in c["schakels"]:
-            if s.get("naar"):
-                uit.add(s["naar"])
+            uit.update(doelen_van(s))
             if s.get("kenmerk"):
                 uit.add(s["kenmerk"])
     return sorted(uit)
@@ -184,11 +204,11 @@ def scoor_schakel(schakel: dict[str, Any], opname: dict[str, list[dict[str, Any]
             return {**uit, "uitkomst": "fout", "reden": ", ".join(sorted(set(statussen)))}
         leeg = all(p["leeg"] for ps in gelukt for p in ps)
         return {**uit, "uitkomst": "leemte_juist" if leeg else "leemte_gemist"}
-    doel, kenmerk = schakel["naar"], schakel.get("kenmerk")
+    goed, kenmerk = doelen_van(schakel), schakel.get("kenmerk")
     eerder = 0
     for ps in paginas_per_aanroep:
         for i, p in enumerate(ps, start=1):
-            if doel in p["gevonden"] and (not kenmerk or kenmerk in p["gevonden"]):
+            if any(d in p["gevonden"] for d in goed) and (not kenmerk or kenmerk in p["gevonden"]):
                 # `nodig`: de aanroepen tot en met de pagina waarop de bron staat, met de aanroepen ervóór helemaal.
                 return {**uit, "uitkomst": "bereikt", "pagina": i, "nodig": eerder + i}
         eerder += len(ps)
@@ -330,11 +350,13 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--datum", help="de datum van de meting (standaard vandaag)")
     p.add_argument("--herscoor", type=Path, metavar="OPNAME", help="scoor een bewaarde opname, zonder graaf")
     p.add_argument("--max-paginas", type=int, default=MAX_PAGINAS)
+    p.add_argument("--set", help="de versie van de set (v1, v2); standaard die van de opname, en live de nieuwste")
     a = p.parse_args(argv)
-    ketenset = laad_set()
     if a.herscoor:
         opname = json.loads(a.herscoor.read_text(encoding="utf-8"))
+        ketenset = laad_versie(a.set or opname["set"])
     else:
+        ketenset = laad_versie(a.set or NIEUWSTE)
         from eval.run_eval import _laad_env
 
         _laad_env()
