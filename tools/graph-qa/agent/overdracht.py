@@ -598,9 +598,8 @@ OVERDRACHT: dict[str, Overdracht] = {o.naam: o for o in (
     Overdracht(
         naam="meer_tools",
         beschrijving=("Roep dit aan als je een tool nodig hebt die je nu niet hebt. Je krijgt er dan in de volgende ronde "
-                      "bij: omgeving (wat er aan een bepaling hangt, per soort verbinding), geldigheid (peildatum, versie, "
-                      "terugwerkende kracht), grondslagen (delegatie), "
-                      "verwijst_naar_deze en referenced_by (wie verwijst naar een bepaling), bijlagen, "
+                      "bij: omgeving (wat er aan een bepaling hangt, per soort verbinding: ook wie ernaar verwijst), geldigheid (peildatum, versie, "
+                      "terugwerkende kracht), grondslagen (delegatie), bijlagen, "
                       "overzicht_onderwerp en semantic_search (breder zoeken op een onderwerp), resolve_begrip, "
                       "search_begrippen en get_begrip (vastgelegde begrippen van een werkgebied), search_regels en "
                       "get_regel (vastgelegde afleidingsregels van een werkgebied), graph_schema en "

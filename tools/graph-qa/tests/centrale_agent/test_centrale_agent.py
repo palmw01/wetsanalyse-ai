@@ -150,7 +150,13 @@ def test_de_kernset_en_de_rest_zijn_samen_de_graaftools():
     # De eigen documenten (ADR-019) staan in allebei: met een bijlage moet de kernset ze hebben, zonder `meer_tools`.
     assert DOCUMENT_TOOL_NAMEN <= kern and DOCUMENT_TOOL_NAMEN <= breed
     kern, breed = kern - DOCUMENT_TOOL_NAMEN, breed - DOCUMENT_TOOL_NAMEN
-    assert kern < breed == _graaftools(), "het brede profiel heeft elke graaftool; de kernset is een deel ervan"
+    # Behalve de verwijzingstools die `omgeving` verving (toolreview V5): die blijven voor de profielen van wetsanalyse.
+    from agent.tools.omgeving import VERVANGT
+
+    assert kern < breed == _graaftools() - set(VERVANGT), \
+        "het brede profiel heeft elke graaftool behalve wat de omgeving verving; de kernset is een deel ervan"
+    assert all(any(t in (p.tools or ()) for p in profielen.PROFIELEN.values()) for t in VERVANGT), \
+        "een vervangen verwijzingstool hoort nog bij een profiel van wetsanalyse, anders is hij een weestool"
     # De kernset op gebruik (de nulmeting en de rondes van A2): wat een gewone vraag draagt.
     assert kern == {"search_wetgeving", "get_artikel", "get_lid", "list_regelingen", "get_bepaling", "zoek_opbouw",
                     "inhoudsopgave", "get_context", "follow_verwijzingen", "zoek_definitie", "get_regeling_info"}

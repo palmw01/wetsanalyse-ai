@@ -46,6 +46,11 @@ SOORTEN: dict[str, tuple[str, str]] = {
     "kennisbank": ("documenten", "passages in de kennisbank die de bepaling letterlijk noemen"),
     "documenten": ("documenten", "passages in de documenten van dit gesprek die de bepaling letterlijk noemen"),
 }
+#: De losse verwijzingstools die de centrale agent niet meer krijgt (toolreview V5): `omgeving` legt dezelfde verbinding,
+#: gesplitst in deze soorten. Ze blijven in `TOOLS` voor de profielen van wetsanalyse (`duiding`, `retrieval`), die de
+#: omgeving bewust niet hebben (§6a.4), en op de MCP-server.
+VERVANGT: dict[str, tuple[str, ...]] = {"verwijst_naar_deze": ("verwezen_door", "beleidsregels"),
+                                        "referenced_by": ("verwezen_door", "beleidsregels")}
 #: De soorten die zonder artikel (de regeling als geheel) een betekenis hebben.
 REGELING_SOORTEN = frozenset({"grondslag", "uitspraken", "standpunten", "kennisbank", "documenten"})
 #: De zoektool die een connector-soort aanroept.

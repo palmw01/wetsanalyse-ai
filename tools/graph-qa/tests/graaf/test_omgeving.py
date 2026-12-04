@@ -267,3 +267,17 @@ def test_een_connectorsoort_verwijst_voor_de_rest_naar_de_tool_van_de_bron():
                                          beschikbaar=_alles_aan, roep=roep))
     assert data["telling"] == 41 and data["aantal"] == 2
     assert data["volledig"] is False and data["vervolg"] == vervolg
+
+
+def test_een_vervangen_verwijzingstool_wijst_naar_de_omgeving():
+    """Toolreview V5: verwijst_naar_deze en referenced_by staan niet meer bij de centrale agent; roept het model ze
+    toch aan, dan zegt de weigering welke soort van `omgeving` hetzelfde doet."""
+    from agent.agentvorm import agent_voor
+    from agent.nodes.antwoord import BUITEN_PROFIEL, buiten_profiel
+    from agent.overdracht import CENTRAAL, CENTRAAL_BREED
+
+    breed = json.loads(buiten_profiel(agent_voor(CENTRAAL_BREED), "verwijst_naar_deze"))
+    assert breed["reden"] == "tool_buiten_profiel" and "roep omgeving aan met soorten verwezen_door" in breed["aanwijzing"]
+    kern = json.loads(buiten_profiel(agent_voor(CENTRAAL), "referenced_by"))
+    assert kern["aanwijzing"].startswith("referenced_by heb je niet: Roep eerst meer_tools aan, dan omgeving")
+    assert buiten_profiel(agent_voor(CENTRAAL), "geldigheid") == BUITEN_PROFIEL

@@ -516,12 +516,10 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                                 'uitspraken, standpunten en de kennisbank). Gaat '
                                                 'de vraag over wat er bij een bepaling hoort, '
                                                 'begin dan hier en pas daarna met zoeken; lees '
-                                                'daarna wat je citeert;\n'
-                                                '- verwijst_naar_deze (wie citeert dit) en '
-                                                'referenced_by (alleen de regelingen, dus '
-                                                'grofmaziger) om verwijzingen naar een bepaling te '
-                                                'volgen; zo zie je ook hoe een gedefinieerd begrip '
-                                                'wordt toegepast;\n'
+                                                'daarna wat je citeert. Wie naar een bepaling '
+                                                'verwijst, vind je met de soort verwezen_door (en '
+                                                'beleidsregels apart); zo zie je ook hoe een '
+                                                'gedefinieerd begrip wordt toegepast;\n'
                                                 '- grondslagen bij delegatie: waarop berust deze '
                                                 'bepaling, en welke regeling berust op haar;\n'
                                                 '- geldigheid als de vraag over een peildatum, een '
@@ -570,13 +568,11 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                             'omgeving',
                                             'overzicht_onderwerp',
                                             'raw_sparql',
-                                            'referenced_by',
                                             'resolve_begrip',
                                             'search_begrippen',
                                             'search_regels',
                                             'search_wetgeving',
                                             'semantic_search',
-                                            'verwijst_naar_deze',
                                             'zoek_definitie',
                                             'zoek_opbouw',
                                             'lees_document',
@@ -985,4 +981,4 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                           'tools': ('geldigheid',
                                                     'get_artikel',
                                                     'search_wetgeving')}},
- 'sha256': '0f90f9dac9fc8197faf58bb091ae02e40c09f582a656b941b2b6c4c88763775b'}
+ 'sha256': '1e5197783a53bf08bab2a77718a8182031c19eecc8fd1b3294f2bcc526c5058a'}
