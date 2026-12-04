@@ -1719,8 +1719,14 @@ def finalize_node(b: Bouw, state: State) -> dict[str, Any]:
     if state.get("antwoord"):
         # De rang en de geldigheid van de regelingen die het antwoord toont (ADR-020, F2): uit de graaf, door de code.
         state = {**state, "antwoord": met_rang(state["antwoord"], b.graph)}
-        # Wettekst die op de peildatum niet gold: het antwoord zegt het, uit code (X4c, ADR-020 §6).
-        state = {**state, "antwoord": met_leemte(state["antwoord"], state, b.graph)}
+        # Wettekst die op de peildatum niet gold: het antwoord zegt het, uit code (X4c, ADR-020 §6). Was de tekst de vaste
+        # Markdown van de blokken, dan komt de leemte er ook in: de tekst is wat de werkplek kopieert en bewaart (meting
+        # ADR-020 op acceptatie, 4 dec 2026: BK-17 had de leemte in de blokken, niet in de tekst).
+        voor = state["antwoord"]
+        state = {**state, "antwoord": met_leemte(voor, state, b.graph)}
+        if state["antwoord"] is not voor and antwoord == antwoord_tekst(Antwoord.model_validate(voor)):
+            antwoord = antwoord_tekst(Antwoord.model_validate(state["antwoord"]))
+            state = {**state, "answer": antwoord}
         writer({"type": "antwoord", "antwoord": state["antwoord"]})
     writer({"type": "token", "content": antwoord})
     if open_ := open_vraag(state.get("subagenten") or []):
