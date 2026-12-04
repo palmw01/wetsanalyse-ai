@@ -218,7 +218,7 @@ async def test_alleen_een_geldige_iri_gaat_een_query_in_en_in_porties(monkeypatc
 
     monkeypatch.setattr(dv, "sparql_select", sparql)
     monkeypatch.setattr(dv, "PER_VRAAG", 2)
-    iris = [f"urn:bwb:{IW}:artikel:{n}" for n in range(3)] + ["urn:bwb:BWBR1> } DROP <x", "http://elders"]
+    iris = [f"urn:bwb:{IW}:artikel:{n}" for n in range(3)] + ["urn:bwb:BWBR1> } DROP <x", "https://elders"]
     assert await dv.knoopstanden(None, iris) == {}
     assert len(vragen) == 2 and not any("DROP" in q or "elders" in q for q in vragen)
     assert await dv.knoopstanden(None, []) == {}
