@@ -577,6 +577,16 @@ structuurtakken van `context` zonder tekst). Een bron die uit staat, komt zonder
 - **Open:** de meting met Lex op acceptatie (hoogstens 8 ketens, plafond 1M) na de uitrol; die beslist of de tool naar
   de kern gaat (KR10), en dan of `get_context` en `follow_verwijzingen` eruit kunnen.
 
+*Stand X2c (4 dec 2026): vervalt, niet gebouwd.* De meting zonder model
+([`metingen/x2c-ankerfilter-2026-12-04/`](metingen/x2c-ankerfilter-2026-12-04/README.md)) liet de herkenner van X1a los
+op de meetset van 5g. Geen van de vijf verdringingsvragen (K12–K16) noemt een bepaling of regeling, en geen van de twintig
+fictieve kennisbankstukken noemt er een. De brochure C 2023 noemt alleen sociale wetten. Een filter op het anker doet daar
+dus niets: vóór en na zijn per constructie gelijk. Van alle 70 vragen heeft alleen Z17 een anker, en die staat al op plek 1.
+De verdringing komt van algemene tekst in het handboek en de brochure (parafrase), niet van een ontbrekend anker. "Eerst
+de passages die het anker noemen" kan al: `zoek_in_document` met `bepaling` (X1b) en de soorten `kennisbank` en
+`documenten` van `omgeving` (X2b). Opnieuw bekijken als een meetset vragen met een bepaling heeft over stukken die
+bepalingen noemen, en een meting met Lex laat zien dat hij `omgeving` overslaat en breed zoekt.
+
 ### X3. Het afgelegde pad zichtbaar
 
 **Waarom.** G4. De jurist moet de redenering als keten kunnen controleren.
@@ -794,7 +804,7 @@ toolbeschrijving is een gedragswijziging die een meting vraagt.
 | X1c | idem | het resultaat draagt het signaal *vervallen*, met een zin in `REDEN_ZIN` voor het denkproces; het sjabloon zet het als leemte | de ketenvraag met een vervallen artikel |
 | X2a | geen profiel: code vóór de modelronde | het anker als regel in de beurtcontext (ná de historie, ADR-015); de instructie van `centraal` krijgt één zin: begin bij het anker als dat er staat | ketenset en golden set centraal: anker, rondes, tokens; het voorvoegsel blijft gelijk |
 | X2b | `centraal` (kern of breed: KR10), `algemeen`, de taakprofielen | de tool *omgeving*; in de instructie de volgorde: eerst de omgeving van het anker, dan pas zoeken | ketenset: recall per schakel, rondes, tokens; en de prijs van het schema in elke ronde |
-| X2c | idem | de documentzoektool kan beperken tot passages die het anker noemen | de verdringingsvragen van 5g |
+| X2c (vervalt) | idem | de documentzoektool kan beperken tot passages die het anker noemen | de verdringingsvragen van 5g: geen anker, dus geen effect (zie *Stand X2c*) |
 | X3a | geen profiel: code uit de trace | het pad in het denkproces en de graaf-tab | browsertest |
 | X3b | `centraal`, alleen bij een ketenvraag | denkstappen aan, als het platform en het model dat bieden | ketenset met en zonder |
 | X4b, X4c | elk profiel dat bronnen naast de wet leest | rang en geldigheid op elk resultaat; de regel BRONSOORTEN in de identiteit (`prompts.py`) verwijst naar de rang in plaats van hem te beschrijven | de golden sets ongewijzigd; een test per rang |
@@ -888,6 +898,8 @@ verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
 - X2a, de ankerstap: gebouwd en op acceptatie gemeten op E03, E09, BK-09 en BK-19 (zie X2, *Stand X2a*): één ronde minder als het model anders de regeling zoekt (E03, BK-09), anders geen effect (E09, BK-19); de uitloop na het anker is voor X2b.
 - X2b, de omgevingstool: gebouwd met X10 (MCP) en V5 (de verwijzingstools uit het brede profiel), drie gestapelde PR's
   (zie X2, *Stand X2b*); zonder model staat de beleidsregel 8 van 8 keer bovenaan. De meting met Lex volgt na de uitrol.
+- X2c, het ankerfilter in de documentzoektool: vervalt (zie X2, *Stand X2c*). Geen verdringingsvraag van 5g heeft een
+  anker, en geen kennisbankstuk noemt een bepaling. Wat het filter zou geven, geven X1b en `omgeving` al.
 
 ## 7a. Kosten in tokens, samengevat
 
