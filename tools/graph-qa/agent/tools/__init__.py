@@ -34,6 +34,7 @@ from .begrip_tools import BEGRIP_TOOLS, BEGRIP_TOOL_NAMEN, dispatch_begrip
 from .regel_tools import REGEL_TOOLS, REGEL_TOOL_NAMEN, dispatch_regel
 from .document_tools import DOCUMENT_TOOLS, DOCUMENT_TOOL_NAMEN, dispatch_document
 from .connectortools import MODULES as CONNECTORMODULES, module_van
+from . import omgeving
 from ..resultaat import BUDGET, TeGroot, compact, fout, resultaat, geheel, pagina, per_eenheid, voorproef
 from ..graph.structuur import natuurlijke_sleutel
 from .. import overzicht
@@ -1043,6 +1044,15 @@ TOOLS: list[dict[str, Any]] = [
         "handler": _h_context,
     },
     {
+        # Plan kennis-retrieval X2b: wat er aan een bepaling hangt, per soort verbinding, in één aanroep. De uitvoering
+        # staat in `omgeving.uitvoeren` en draait langs `_voer_uit`, want ze roept de tools van de connectors en de
+        # documenten aan met de stand van de beurt.
+        "name": omgeving.NAAM,
+        "description": omgeving.BESCHRIJVING,
+        "input_schema": omgeving.schema(_BWB, _ART, _NUM, _LID, _OFFSET),
+        "handler": None,
+    },
+    {
         "name": "resolve_begrip",
         "description": (
             "Zoek een juridisch begrip in de SKOS-thesaurus op label en geef het "
@@ -1160,7 +1170,8 @@ def dispatch(name: str, graph: GraphPort | None, args: dict[str, Any] | None, se
     if name in DOCUMENT_TOOL_NAMEN and not getattr(settings, "documenten", False):
         return fout("documenten_uit", "Eigen documenten staan op deze omgeving niet aan.")
     try:
-        return _voer_uit(name, tool, graph, args, settings, annotaties, begrippen, connectorbronnen)
+        return _voer_uit(name, tool, graph, args, settings, annotaties, begrippen,
+                         {**connectorbronnen, "bronnen": bronnen} if name == omgeving.NAAM else connectorbronnen)
     except TeGroot as exc:
         # Eén ondeelbare eenheid past niet: zichtbaar geen resultaat, nooit een ingekort.
         logger.error("ondeelbare_eenheid_te_groot", extra={"tool": name, "omvang": exc.omvang, "budget": BUDGET})
@@ -1201,6 +1212,8 @@ def _voer_uit(name: str, tool: dict[str, Any], graph: GraphPort | None, args: di
             return _ongeldig_verzoek(exc)
     if name in REGEL_TOOL_NAMEN:
         return _voer_regeltool_uit(name, args, settings, begrippen, connectorbronnen)
+    if name == omgeving.NAAM:
+        return _voer_omgeving_uit(graph, args, settings, annotaties, begrippen, connectorbronnen)
     if name in DOCUMENT_TOOL_NAMEN:
         # De poort draagt de gebruiker en het gesprek van de beurt (`tool_execution.document_port`); zonder poort leest
         # de tool niets (de MCP-server heeft geen gesprek).
@@ -1211,6 +1224,34 @@ def _voer_uit(name: str, tool: dict[str, Any], graph: GraphPort | None, args: di
     if tool.get("needs_settings"):
         return tool["handler"](graph, args or {}, settings)
     return tool["handler"](graph, args or {})
+
+
+def _voer_omgeving_uit(graph: GraphPort | None, args: dict[str, Any] | None, settings: Any, annotaties: Any,
+                       begrippen: Any, connectorbronnen: dict[str, Any]) -> str:
+    """De omgevingstool (X2b): de soorten van een connector of de documenten alleen als die bron in deze beurt aanstaat,
+    met dezelfde regel als de schema's (`toegestane_tools`), en elke aanroep langs `dispatch` met de stand van de beurt.
+    De eigen documenten van een gesprek alleen met een gesprek; de kennisbank met elke documentpoort (ook die van de
+    MCP-server, X10)."""
+    if graph is None:
+        raise ValueError("De omgeving vraagt de kennisgraaf.")
+    bronnen = connectorbronnen.pop("bronnen", None)
+    aan = toegestane_tools(None, settings, bronnen)
+    poort = connectorbronnen.get("documenten")
+    docs = bool(getattr(settings, "documenten", False)) and poort is not None
+
+    def beschikbaar(soort: str) -> bool:
+        bron = omgeving.SOORTEN[soort][0]
+        if bron == "graaf":
+            return True
+        if bron == "documenten":
+            return docs and (soort == "kennisbank" or bool(getattr(poort, "gesprek_id", "")))
+        return omgeving.CONNECTORTOOL[soort] in aan
+
+    def roep(tool: str, a: dict[str, Any]) -> str:
+        return dispatch(tool, graph, a, settings, annotaties=annotaties, begrippen=begrippen, bronnen=bronnen,
+                        **connectorbronnen)
+
+    return omgeving.uitvoeren(graph, args or {}, beschikbaar=beschikbaar, roep=roep)
 
 
 def _voer_connector_uit(module: Any, name: str, graph: GraphPort | None, args: dict[str, Any] | None, settings: Any,

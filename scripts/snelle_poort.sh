@@ -27,6 +27,8 @@ GRAPH_QA_TESTS=(
   tests/context/test_strict_grenzen.py
   tests/denkproces/test_spoorbronnen.py
   tests/centrale_agent/test_toolverdeling.py
+  tests/graaf/test_tools.py
+  tests/graaf/test_sparql_syntax.py
   tests/centrale_agent/test_profielregister.py
   tests/connectors/test_connectorbeschrijving.py
   tests/methode

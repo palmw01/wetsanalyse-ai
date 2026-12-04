@@ -509,11 +509,17 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                                 '\n'
                                                 'MEER TOOLS: je hebt nu ook de tools hieronder. '
                                                 'Gebruik ze waar de vraag erom gaat.\n'
-                                                '- verwijst_naar_deze (wie citeert dit) en '
-                                                'referenced_by (alleen de regelingen, dus '
-                                                'grofmaziger) om verwijzingen naar een bepaling te '
-                                                'volgen; zo zie je ook hoe een gedefinieerd begrip '
-                                                'wordt toegepast;\n'
+                                                '- omgeving: wat er aan een bepaling hangt, per '
+                                                'soort verbinding in één aanroep (verwijzingen in '
+                                                'en uit, beleidsregels, grondslag, wijzigingen, '
+                                                'Kamerdossiers, en als de bron aanstaat '
+                                                'uitspraken, standpunten en de kennisbank). Gaat '
+                                                'de vraag over wat er bij een bepaling hoort, '
+                                                'begin dan hier en pas daarna met zoeken; lees '
+                                                'daarna wat je citeert. Wie naar een bepaling '
+                                                'verwijst, vind je met de soort verwezen_door (en '
+                                                'beleidsregels apart); zo zie je ook hoe een '
+                                                'gedefinieerd begrip wordt toegepast;\n'
                                                 '- grondslagen bij delegatie: waarop berust deze '
                                                 'bepaling, en welke regeling berust op haar;\n'
                                                 '- geldigheid als de vraag over een peildatum, een '
@@ -559,15 +565,14 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                             'grondslagen',
                                             'inhoudsopgave',
                                             'list_regelingen',
+                                            'omgeving',
                                             'overzicht_onderwerp',
                                             'raw_sparql',
-                                            'referenced_by',
                                             'resolve_begrip',
                                             'search_begrippen',
                                             'search_regels',
                                             'search_wetgeving',
                                             'semantic_search',
-                                            'verwijst_naar_deze',
                                             'zoek_definitie',
                                             'zoek_opbouw',
                                             'lees_document',
@@ -976,4 +981,4 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                           'tools': ('geldigheid',
                                                     'get_artikel',
                                                     'search_wetgeving')}},
- 'sha256': 'aa36c2c7735da4c74eeaa7791b12a3bfbd451cb92078a7586985968c3248b2f2'}
+ 'sha256': '1e5197783a53bf08bab2a77718a8182031c19eecc8fd1b3294f2bcc526c5058a'}

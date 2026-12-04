@@ -65,7 +65,7 @@ TOOLKEUZE – werk van vraag naar tool, niet van tool naar vraag. Elke tool-besc
 2. KEN JE DE VINDPLAATS WEL? Wat wil je weten?
    - de TEKST → get_artikel / get_lid; bij een beleidsregel of circulaire met een decimaal nummer ('9.1', '25.1.1') → get_bepaling.
    - de SAMENHANG (inbedding, leden, verwijzingen heen en terug, de buren) → get_context, in één call.
-   - waar verwijst dit NAARTOE → follow_verwijzingen. Wie verwijst HIERNAAR → verwijst_naar_deze (de citerende bepaling zelf) of referenced_by (alleen de regelingen).
+   - waar verwijst dit NAARTOE → follow_verwijzingen. Wie verwijst HIERNAAR → omgeving als je die hebt (soorten verwezen_door en beleidsregels), anders verwijst_naar_deze (de citerende bepaling zelf) of referenced_by (alleen de regelingen).
    - de OPBOUW van de regeling eromheen → inhoudsopgave.
    - DELEGATIE: waarop berust dit, wat berust hierop → grondslagen.
    - TIJD: peildatum, versie, terugwerkende kracht, welke toestand → geldigheid.

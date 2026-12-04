@@ -80,6 +80,7 @@ WETGEVING = Spoorbron(
         "follow_verwijzingen": ("volgt de verwijzingen in {bepaling}",),
         "verwijst_naar_deze": ("zoekt wat naar {bepaling} verwijst",),
         "referenced_by": ("zoekt wat naar {bepaling} verwijst",),
+        "omgeving": ("bekijkt wat er aan {bepaling} hangt", "bekijkt wat er aan {regeling} hangt"),
         "geldigheid": ("kijkt sinds wanneer {bepaling} geldt",), "grondslagen": ("zoekt de grondslag van {bepaling}",),
         "search_wetgeving": ("zoekt {zoekterm}",), "semantic_search": ("zoekt {zoekterm}",),
         "zoek_opbouw": ("zoekt in de opbouw naar {zoekterm}",),
@@ -93,7 +94,7 @@ WETGEVING = Spoorbron(
     },
     zoektools=frozenset({"search_wetgeving", "semantic_search", "zoek_opbouw", "zoek_definitie", "resolve_begrip",
                          "list_regelingen", "overzicht_onderwerp", "verwijst_naar_deze", "referenced_by",
-                         "follow_verwijzingen", "grondslagen", "bijlagen", "raw_sparql"}),
+                         "follow_verwijzingen", "grondslagen", "bijlagen", "raw_sparql", "omgeving"}),
     leestools=frozenset({"get_artikel", "get_lid", "get_bepaling", "get_bronnode", "get_context", "geldigheid",
                          "get_regeling_info", "inhoudsopgave", "graph_schema"}),
 )
@@ -330,9 +331,29 @@ def _paginabeeld(stuk: str, data: dict[str, Any]) -> str:
     return f"p. {beeld['pagina']} als beeld bekeken"
 
 
+#: De soorten van de omgevingstool (X2b) in woorden, voor de uitkomstregel.
+_OMGEVING_WOORD = {"plaats": "plaats", "verwijst_naar": "verwijst naar", "verwezen_door": "verwezen door",
+                   "beleidsregels": "beleidsregels", "grondslag": "grondslag", "wijzigingen": "wijzigingen",
+                   "kamerstukken": "Kamerdossiers", "uitspraken": "uitspraken", "standpunten": "standpunten",
+                   "kennisbank": "kennisbank", "documenten": "documenten"}
+
+
+def _omgeving(stuk: str, data: dict[str, Any]) -> str:
+    """Per soort de telling: "verwezen door 95, beleidsregels 16, uitspraken 225" (X2b); een soort met één lijst zegt
+    alleen haar telling. Een soort zonder iets of die uit staat, laat de regel weg; dat zegt het resultaat."""
+    if isinstance(data.get("telling"), int) and data.get("soort") in _OMGEVING_WOORD:
+        meer = "ten minste " if data.get("ten_minste") else ""
+        return f"{_OMGEVING_WOORD[data['soort']]}: {meer}{_getal(data['telling'])}"
+    delen = [f"{_OMGEVING_WOORD.get(r.get('soort'), r.get('soort'))} {'≥' if r.get('ten_minste') else ''}"
+             f"{_getal(r['telling'])}" for r in data.get("resultaten") or []
+             if isinstance(r, dict) and isinstance(r.get("telling"), int) and r["telling"] > 0
+             and r.get("soort") != "plaats"]
+    return ", ".join(delen) or "niets dat eraan hangt"
+
+
 #: Leestools waarvan "gelezen" niet zegt wat ze opleverden: hun uitkomst uit hun resultaat. Leeg = de gewone regel.
 EIGEN_UITKOMST = {"get_annotatiedekking": _dekking, "get_annotatieweergave": _weergave, "get_bronnode": _bronnode,
-                  "bekijk_pagina": _paginabeeld}
+                  "bekijk_pagina": _paginabeeld, "omgeving": _omgeving}
 
 
 def zoekt_binnen(tool: str, invoer: dict[str, Any]) -> bool:

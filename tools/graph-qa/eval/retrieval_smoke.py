@@ -99,6 +99,12 @@ CONTROLES: tuple[Controle, ...] = (
     Controle("verwijst_naar_deze", {"bwb_id": IW, "artikel": "36"}, min_rijen=20,
              toelichting="inkomende citaties op bepalingniveau"),
     Controle("referenced_by", {"bwb_id": IW, "artikel": "36"}, hard=False),
+    Controle("omgeving", {"bwb_id": IW, "artikel": "36"}, min_rijen=5, volledig=True,
+             tel=lambda d: sum(1 for r in d["resultaten"] if r.get("telling")),
+             toelichting="X2b: per soort een telling; art. 36 IW heeft leden, verwijzingen in en uit, een beleidsregel "
+                         "(Leidraad 36) en een wijziging – minder dan vijf soorten met iets betekent een kapotte soort"),
+    Controle("omgeving", {"bwb_id": IW, "artikel": "25", "soorten": ["beleidsregels"]}, min_rijen=1,
+             toelichting="X2b, BK-05: de Leidraad Invordering 2008 art. 25 noemt art. 25 IW"),
     Controle("inhoudsopgave", {"bwb_id": IW}, min_rijen=12, max_rijen=12, volledig=True,
              tel=lambda d: sum(1 for r in d["resultaten"] if r.get("soort") == "Hoofdstuk"),
              toelichting="de IW heeft twaalf hoofdstukken en past VOLLEDIG in één resultaat; méér "

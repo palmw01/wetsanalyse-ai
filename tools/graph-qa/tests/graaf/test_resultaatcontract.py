@@ -50,6 +50,7 @@ ARGS: dict[str, dict] = {
     "geldigheid": {"bwb_id": IW, "artikel": "36"},
     "bijlagen": {"bwb_id": IW},
     "get_context": {"bwb_id": IW, "artikel": "36"},
+    "omgeving": {"bwb_id": IW, "artikel": "36"},
     "resolve_begrip": {"term": "belasting"},
     "graph_schema": {},
     "raw_sparql": {"query": "SELECT ?s WHERE { ?s ?p ?o } ORDER BY ?s LIMIT 20"},

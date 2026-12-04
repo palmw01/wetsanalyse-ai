@@ -59,10 +59,18 @@ logger = logging.getLogger("graph_qa.mcp_server")
 
 
 def dispatch_mcp(name: str, arguments: dict, graph: GraphPort, settings: Settings) -> str:
-    """De actor komt uitsluitend uit vertrouwde serverconfiguratie, nooit uit de toolcall."""
+    """De actor komt uitsluitend uit vertrouwde serverconfiguratie, nooit uit de toolcall.
+
+    De omgevingstool (plan kennis-retrieval X10) krijgt een documentpoort zonder gesprek: zo telt ze de passages in de
+    kennisbank (scope `platform`, voor iedereen dezelfde) die een bepaling noemen, en nooit een privé- of
+    werkgebieddocument, want die hangen aan een gesprek. De documenttools zelf biedt de server niet aan."""
+    extra: dict[str, Any] = {}
+    if name == tools.omgeving.NAAM:
+        from agent.document_read import DocumentReadApi
+        extra["documenten"] = DocumentReadApi(settings, settings.annotatie_read_user_id)
     return tools.dispatch(name, graph, arguments, settings,
                           annotaties=AnnotatieReadApi(settings, settings.annotatie_read_user_id),
-                          begrippen=BegripReadApi(settings, settings.annotatie_read_user_id))
+                          begrippen=BegripReadApi(settings, settings.annotatie_read_user_id), **extra)
 
 
 #: De tools met het resultaatcontract (`agent/resultaat.py`): de graaftools en de bronconnectors. De leestools van

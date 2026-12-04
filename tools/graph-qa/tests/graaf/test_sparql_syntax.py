@@ -28,7 +28,7 @@ from agent.graph import queries as q
 from agent.jas_pipeline import verwijzingen as jas_verwijzingen
 from agent import tools as _tools
 from agent.adapters import kennisgroepen_bron as kgb
-from agent.tools import begrip_tools, bekendmaking_tools, kennisgroep_tools, rechtspraak_tools, wetgeving_tools
+from agent.tools import begrip_tools, bekendmaking_tools, kennisgroep_tools, omgeving, rechtspraak_tools, wetgeving_tools
 
 rdflib = pytest.importorskip("rdflib", reason="rdflib is een dev-only parser-afhankelijkheid")
 from rdflib.plugins.sparql import prepareQuery  # noqa: E402
@@ -96,6 +96,14 @@ GEVALLEN: list[tuple[str, str]] = [
     # De bouwers buiten `queries.py` horen bij hun domein; `test_elke_bouwer_buiten_queries_wordt_getoetst`
     # ontdekt ze zelf.
     ("tools.rechtspraak_tools._q_artikel", rechtspraak_tools._q_artikel(IW, "36")),
+    ("tools.omgeving._q_anker", omgeving._q_anker(IW, "36", None)),
+    ("tools.omgeving._q_anker+regeling", omgeving._q_anker(IW, None, None)),
+    ("tools.omgeving._q_anker+divisie", omgeving._q_anker("BWBR0024096", "25.1", None)),
+    ("tools.omgeving._q_regelingen", omgeving._q_regelingen({IW, "BWBR0024096"})),
+    ("omgeving_plaats", q.omgeving_plaats(IW, "36")),
+    ("omgeving_plaats+lid", q.omgeving_plaats(IW, "36", "1")),
+    ("verwezen_door_per_rang+beleid", q.verwezen_door_per_rang(IW, "25", beleid=True, limit=20, offset=0, meer=True)),
+    ("verwezen_door_per_rang", q.verwezen_door_per_rang(IW, "25", beleid=False, limit=20, offset=20)),
     ("tools.bekendmaking_tools._q_bij_artikel", bekendmaking_tools._q_bij_artikel(IW, "36")),
     ("tools.bekendmaking_tools._q_bij_regeling", bekendmaking_tools._q_bij_regeling(IW)),
     ("tools.bekendmaking_tools._q_regelingen_bij", bekendmaking_tools._q_regelingen_bij(["Stb.2009-610", "Stb.2010-176"])),

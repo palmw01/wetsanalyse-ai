@@ -904,6 +904,64 @@ def verwijst_naar_deze(bwb_id: str, artikel: str, lid: str | None = None, limit:
 }} ORDER BY ?bron ?ankerTekst ?soort ?bronLabel ?bronJci {_pagina(lim, offset, meer)}"""
 
 
+#: De `bwb:soort` van een regeling die gepubliceerd beleid is (rang 2); gelijk aan `bronmodel.rang.BELEIDSSOORTEN`.
+BELEIDSSOORTEN = ("beleidsregel", "circulaire")
+
+
+def verwezen_door_per_rang(bwb_id: str, artikel: str, lid: str | None = None, *, beleid: bool, limit: int = 50,
+                           offset: int = 0, meer: bool = False) -> str:
+    """De bepalingen die naar deze verwijzen (zoals `verwijst_naar_deze`), gesplitst op de soort van hun regeling:
+    met `beleid` alleen beleidsregels en circulaires, anders de rest. Eén rij per citerende bepaling.
+
+    Waarom gesplitst in de graaf en niet achteraf (omgevingstool, X2b): de inkomende verwijzingen staan op IRI-volgorde,
+    en de Leidraad bij art. 25 Iw stond in `verwijst_naar_deze` pas op pagina 6 (meting X0b zonder model). Een telling
+    over de eerste 200 rijen zou haar bij een veelgenoemd artikel missen. De regeling van de bron volgt uit haar IRI
+    (het BWB-id is het eerste segment na de basis, `rdf_vocab.by_ref_key`)."""
+    lim = max(1, min(int(limit), 200))
+    soorten = ", ".join(f'"{x}"' for x in BELEIDSSOORTEN)
+    filter_ = (f"FILTER(BOUND(?rs) && LCASE(STR(?rs)) IN ({soorten}))" if beleid
+               else f"FILTER(!BOUND(?rs) || LCASE(STR(?rs)) NOT IN ({soorten}))")
+    return PREFIXES + f"""SELECT ?bron (SAMPLE(?bl) AS ?bronLabel) (SAMPLE(?bj) AS ?bronJci) (SAMPLE(?at) AS ?ankerTekst)
+       (SAMPLE(?ct) AS ?citeertitel) WHERE {{
+  {node_patroon(bwb_id, artikel, lid)}
+  ?node (bwb:heeftLid|bwb:heeftOnderdeel)* ?doel .
+  {{ ?bron bwb:verwijstNaar ?doel . }}
+  UNION {{ ?v bwb:naar ?doel . ?bron bwb:heeftVerwijzing ?v . OPTIONAL {{ ?v bwb:ankerTekst ?at }} }}
+  FILTER(STRSTARTS(STR(?bron), "{NS}"))
+  BIND(IRI(CONCAT("{NS}", STRBEFORE(SUBSTR(STR(?bron), {len(NS) + 1}), "{SEP}"))) AS ?reg)
+  OPTIONAL {{ ?reg bwb:soort ?rs }}
+  OPTIONAL {{ ?reg bwb:citeertitel ?ct }}
+  {filter_}
+  OPTIONAL {{ ?bron rdfs:label ?eigenLabel }}
+  OPTIONAL {{ ?bron bwb:doelLabel ?stubLabel }}
+  BIND(COALESCE(?eigenLabel, ?stubLabel) AS ?bl)
+  OPTIONAL {{ ?bron bwb:jci ?bj }}
+}} GROUP BY ?bron ORDER BY ?bron {_pagina(lim, offset, meer)}"""
+
+
+def omgeving_plaats(bwb_id: str, artikel: str, lid: str | None = None) -> str:
+    """De plaats van een bepaling (omgevingstool, X2b): de twee delen erboven, haar leden (alleen het nummer) en de
+    bepaling ervoor en erna. Dezelfde takken als `context` (4, 5, 9), zonder tekst en zonder de verwijzingen, die in
+    hun eigen soort staan; zo blijft het een handvol rijen."""
+    return PREFIXES + f"""SELECT ?relatie ?a ?b WHERE {{
+  {node_patroon(bwb_id, artikel, lid)}
+  {{ BIND("1-staat-in" AS ?relatie) ?p {BEVAT} ?node .
+    FILTER(STRSTARTS(STR(?p), "{NS}"))
+    OPTIONAL {{ ?p rdfs:label ?pl }} OPTIONAL {{ ?p bwb:titel ?pt }}
+    BIND(COALESCE(?pl, ?pt) AS ?a) BIND(STR(?p) AS ?b) }}
+  UNION {{ BIND("2-staat-in" AS ?relatie) ?g {BEVAT} ?tussen . ?tussen {BEVAT} ?node .
+    FILTER(STRSTARTS(STR(?g), "{NS}"))
+    OPTIONAL {{ ?g rdfs:label ?gl }} OPTIONAL {{ ?g bwb:titel ?gt }}
+    BIND(COALESCE(?gl, ?gt) AS ?a) BIND(STR(?g) AS ?b) }}
+  UNION {{ BIND("3-lid" AS ?relatie) ?node bwb:heeftLid ?l .
+    FILTER(STRSTARTS(STR(?l), "{NS}")) OPTIONAL {{ ?l bwb:nummer ?a }} BIND(STR(?l) AS ?b) }}
+  UNION {{ BIND("4-vorige" AS ?relatie) ?node bwb:volgtOp ?vorige .
+    OPTIONAL {{ ?vorige rdfs:label ?a }} BIND(STR(?vorige) AS ?b) }}
+  UNION {{ BIND("5-volgende" AS ?relatie) ?volgende bwb:volgtOp ?node .
+    OPTIONAL {{ ?volgende rdfs:label ?a }} BIND(STR(?volgende) AS ?b) }}
+}} ORDER BY ?relatie ?b ?a LIMIT 101"""
+
+
 def referenced_by(bwb_id: str, artikel: str, limit: int = 50, offset: int = 0, meer: bool = False) -> str:
     """Welke REGELINGEN naar dit tekstdeel verwijzen (WTI-relatie `verwijzingDoor`).
 

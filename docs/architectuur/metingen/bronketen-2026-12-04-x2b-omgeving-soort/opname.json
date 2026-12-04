@@ -1,0 +1,541 @@
+{
+ "schema": "bronketen-opname-1",
+ "set": "bench-bronketen-v1",
+ "max_paginas": 20,
+ "aanroepen": [
+  {
+   "sleutel": "omgeving {\"bwb_id\": \"BWBR0002471\", \"soorten\": [\"grondslag\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0002471",
+      "urn:bwb:BWBR0002489",
+      "urn:bwb:BWBR0006736",
+      "urn:bwb:BWBR0028236"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0002471"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "omgeving {\"bwb_id\": \"BWBR0002489\", \"soorten\": [\"grondslag\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0002471",
+      "urn:bwb:BWBR0002489",
+      "urn:bwb:BWBR0028236"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "omgeving {\"artikel\": \"25\", \"bwb_id\": \"BWBR0004770\", \"soorten\": [\"grondslag\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0004772"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "omgeving {\"artikel\": \"25\", \"bwb_id\": \"BWBR0004770\", \"soorten\": [\"verwezen_door\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0002471"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0004772",
+      "urn:bwb:BWBR0004772:artikel:6"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    }
+   ]
+  },
+  {
+   "sleutel": "omgeving {\"bwb_id\": \"BWBR0018472\", \"soorten\": [\"grondslag\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0018707",
+      "urn:bwb:BWBR0019237"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "omgeving {\"bwb_id\": \"BWBR0002320\", \"soorten\": [\"grondslag\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0006736"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    }
+   ]
+  },
+  {
+   "sleutel": "omgeving {\"bwb_id\": \"BWBR0006736\", \"soorten\": [\"grondslag\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0002471",
+      "urn:bwb:BWBR0006736"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "omgeving {\"artikel\": \"25\", \"bwb_id\": \"BWBR0004770\", \"soorten\": [\"beleidsregels\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0024096:artikel:25"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "omgeving {\"artikel\": \"36\", \"bwb_id\": \"BWBR0004770\", \"soorten\": [\"beleidsregels\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0024096:artikel:36"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "omgeving {\"artikel\": \"36\", \"bwb_id\": \"BWBR0004770\", \"soorten\": [\"standpunten\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "kg:207:2022:3"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "omgeving {\"artikel\": \"67f\", \"bwb_id\": \"BWBR0002320\", \"soorten\": [\"beleidsregels\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0038145"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "omgeving {\"artikel\": \"67f\", \"bwb_id\": \"BWBR0002320\", \"soorten\": [\"uitspraken\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0038145"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "omgeving {\"artikel\": \"36\", \"bwb_id\": \"BWBR0004770\", \"soorten\": [\"uitspraken\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "kg:207:2022:3",
+      "urn:bwb:BWBR0024096:artikel:36"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "omgeving {\"bwb_id\": \"BWBR0024096\", \"soorten\": [\"uitspraken\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    }
+   ]
+  },
+  {
+   "sleutel": "omgeving {\"artikel\": \"25\", \"bwb_id\": \"BWBR0004770\", \"soorten\": [\"uitspraken\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:",
+      "urn:bwb:BWBR0002471",
+      "urn:bwb:BWBR0024096:artikel:25"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "omgeving {\"artikel\": \"25\", \"bwb_id\": \"BWBR0004770\", \"soorten\": [\"standpunten\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "kg:207:2024:2"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "omgeving {\"artikel\": \"9\", \"bwb_id\": \"BWBR0004770\", \"soorten\": [\"beleidsregels\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0024096:artikel:9"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "omgeving {\"artikel\": \"9\", \"bwb_id\": \"BWBR0004770\", \"soorten\": [\"standpunten\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "kg:207:2022:2"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "zoek_in_document {\"scope\": \"kennisbank\", \"vraag\": \"artikel 25 Invorderingswet 1990 uitstel van betaling\"}",
+   "paginas": [
+    {
+     "status": "documenten_uit",
+     "leeg": false,
+     "gevonden": []
+    }
+   ]
+  },
+  {
+   "sleutel": "zoek_in_document {\"scope\": \"kennisbank\", \"vraag\": \"67f AWR boete\"}",
+   "paginas": [
+    {
+     "status": "documenten_uit",
+     "leeg": false,
+     "gevonden": []
+    }
+   ]
+  },
+  {
+   "sleutel": "zoek_in_document {\"vraag\": \"artikel 27a Invorderingswet 1990\"}",
+   "paginas": [
+    {
+     "status": "documenten_uit",
+     "leeg": false,
+     "gevonden": []
+    }
+   ]
+  },
+  {
+   "sleutel": "omgeving {\"artikel\": \"27a\", \"bwb_id\": \"BWBR0004770\", \"soorten\": [\"wijzigingen\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "Stb.2023-499",
+      "urn:bwb:BWBR0004770:artikel:27a",
+      "vervallen"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "get_wettekst {\"artikel\": \"27a\", \"bwb_id\": \"BWBR0004770\", \"peildatum\": \"2023-06-01\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "bwbt:BWBR0004770:2023-05-01_2:artikel:27a"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "zoek_in_document {\"vraag\": \"42b Iw 1990\"}",
+   "paginas": [
+    {
+     "status": "documenten_uit",
+     "leeg": false,
+     "gevonden": []
+    }
+   ]
+  },
+  {
+   "sleutel": "omgeving {\"artikel\": \"42b\", \"bwb_id\": \"BWBR0004770\", \"soorten\": [\"wijzigingen\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "Stb.2015-455",
+      "urn:bwb:BWBR0004770:artikel:42b",
+      "vervallen"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "zoek_kamerstukken {\"aantal\": 10, \"dossier\": \"34220\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "kst-34220"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "kst-34220"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "get_wettekst {\"artikel\": \"36\", \"bwb_id\": \"BWBR0004770\", \"peildatum\": \"2009-06-01\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "bwbt:BWBR0004770:2009-03-25_1:artikel:36"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "omgeving {\"artikel\": \"36\", \"bwb_id\": \"BWBR0004770\", \"peildatum\": \"2009-06-01\", \"soorten\": [\"uitspraken\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "ECLI:NL:HR:"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "kg:207:2022:3",
+      "urn:bwb:BWBR0024096:artikel:36"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "omgeving {\"artikel\": \"36\", \"bwb_id\": \"BWBR0004770\", \"soorten\": [\"kamerstukken\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": []
+    }
+   ]
+  },
+  {
+   "sleutel": "zoek_kamerstukken {\"dossier\": \"32129\", \"soort\": \"Memorie van toelichting\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "kst-32129-3"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "get_wettekst {\"artikel\": \"25\", \"bwb_id\": \"BWBR0004770\", \"peildatum\": \"2015-06-01\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "bwbt:BWBR0004770:2015-04-01_2:artikel:25"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "bwbt:BWBR0004770:2015-04-01_2:artikel:25"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "bwbt:BWBR0004770:2015-04-01_2:artikel:25"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "bwbt:BWBR0004770:2015-04-01_2:artikel:25"
+     ]
+    },
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "bwbt:BWBR0004770:2015-04-01_2:artikel:25",
+      "vervallen"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "get_wettekst {\"artikel\": \"25\", \"bwb_id\": \"BWBR0024096\", \"peildatum\": \"2015-06-01\"}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "bwbt:BWBR0024096:2015-01-01_0:artikel:25"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "omgeving {\"artikel\": \"67f\", \"bwb_id\": \"BWBR0002320\", \"soorten\": [\"standpunten\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": true,
+     "gevonden": []
+    }
+   ]
+  },
+  {
+   "sleutel": "omgeving {\"artikel\": \"16\", \"bwb_id\": \"BWBR0018472\", \"soorten\": [\"verwezen_door\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": false,
+     "gevonden": [
+      "urn:bwb:BWBR0018451:artikel:5"
+     ]
+    }
+   ]
+  },
+  {
+   "sleutel": "omgeving {\"artikel\": \"16\", \"bwb_id\": \"BWBR0018472\", \"soorten\": [\"standpunten\"]}",
+   "paginas": [
+    {
+     "status": "ok",
+     "leeg": true,
+     "gevonden": []
+    }
+   ]
+  }
+ ],
+ "omgeving": "soort"
+}

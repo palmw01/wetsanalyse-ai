@@ -299,6 +299,24 @@ mag niet dalen. Elk voorstel loopt langs de lijst van §6a.3.
 - **Verwacht.** Rondes: X2b verwacht één aanroep in plaats van vier of vijf. Tokens: in de kernset ≈ −0,5k
   (`get_context` en `follow_verwijzingen` eruit, ≈ 1k; *omgeving* erin), in het brede profiel tot −1,8k extra.
 - **Meten.** De ketenset van X0b (recall per schakel, rondes, tokens) en de golden set. Pas na X2b.
+- *Stand (4 dec 2026), PR #2133 op X10 en X2b:* **verborgen, niet verwijderd.** `verwijst_naar_deze` en
+  `referenced_by` staan niet meer in `centraal_breed` en de beschrijving van `meer_tools`; `omgeving` legt dezelfde
+  verbinding (`verwezen_door`, en `beleidsregels` apart). Ze blijven in de toollaag: `duiding`, `retrieval` en
+  `contenttoets` gebruiken ze, en wetsanalyse krijgt de omgeving bewust niet (plan §6a.4); de MCP-server biedt ze ook
+  aan. Roept de centrale agent ze toch aan (de identiteit noemt ze nog voor die profielen), dan wijst de weigering naar
+  de soort van `omgeving` (`antwoord.buiten_profiel`). In `TOOLKEUZE` staat "omgeving als je die hebt" ervoor.
+  - *Waarom deze twee:* de meting zonder model langs de omgeving
+    ([`metingen/bronketen-2026-12-04-x2b-omgeving-soort/`](metingen/bronketen-2026-12-04-x2b-omgeving-soort/README.md))
+    bereikt elke schakel die `verwijst_naar_deze` bereikte, en de beleidsregel 8 van 8 keer op de eerste plaats (was 5
+    van 8; de Leidraad bij art. 25 Iw stond op pagina 6). `referenced_by` geeft alleen de regeling, en die draagt elke rij
+    van de omgeving al.
+  - *Prijs:* het voorvoegsel van `centraal_breed` (tools, instructie, identiteit) groeit met X2b alleen met 2.223 tekens
+    (≈ 0,75k tokens per ronde); na V5 is dat +297 tekens tegen master (≈ 0,1k). De kern groeit met 93 tekens (de
+    beschrijving van `meer_tools` en de regel in `TOOLKEUZE`).
+  - *Nog niet:* `get_context` en `follow_verwijzingen` blijven in de kern. Ze eruit halen kan alleen met `omgeving` in de
+    kern ervoor in de plaats, en dat beslist KR10 op de meting met Lex na de uitrol. `overzicht_onderwerp`,
+    `resolve_begrip` en `graph_schema` hebben met de omgeving niets te maken en blijven tot de transcripten (X5b) iets
+    laten zien.
 
 ### V6. `taakagent` alleen in een beurt met een werkgebied
 

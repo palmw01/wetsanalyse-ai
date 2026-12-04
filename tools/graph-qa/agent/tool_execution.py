@@ -139,7 +139,7 @@ def execute_tool(b, state, writer, tool, *, operation=None, van_model=False):
             raw = dispatch(name, b.graph, args, b.settings, annotaties=read_port(b, state),
                            begrippen=begrip_port(b, state),
                            regels=regel_port(b, state) if name in REGEL_TOOL_NAMEN else None,
-                           **({"documenten": document_port(b, state)} if name in DOCUMENT_TOOL_NAMEN else {}),
+                           **({"documenten": document_port(b, state)} if name in DOCUMENT_TOOL_NAMEN | {"omgeving"} else {}),
                            bronnen=state.get("bronnen"))
         if not isinstance(raw, str):
             raw = json.dumps(raw, ensure_ascii=False)
