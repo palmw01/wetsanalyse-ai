@@ -1,6 +1,6 @@
 # Plan: de kennis van Lex, één samenhangend geheel
 
-Soort: *plan* (zie [`../README.md`](../README.md)) · 4 december 2026 · concept, niets gebouwd, keuzes KR1–KR11 open ·
+Soort: *plan* (zie [`../README.md`](../README.md)) · 4 december 2026 · besloten (KR1–KR11 op 4 dec 2026, telkens het voorstel), niets gebouwd ·
 spoor X in [`../PLAN.md`](../PLAN.md)
 
 ## Kort
@@ -23,7 +23,7 @@ over wat Lex al doet. En het zet de weg erheen in tien kleine sporen (§6), elk 
 wanneer een stap vervalt. Het eerste spoor bouwt niets: het meet.
 
 **Waarom een plan en geen ADR.** Dit document kiest nog niets: het legt een richting en een volgorde voor, met elf
-keuzes voor de gebruiker (§8). Een ADR legt een besluit vast dat blijft staan. Zodra een spoor iets bouwt dat het
+keuzes, die de gebruiker op 4 december 2026 besliste (§8). Een ADR legt een besluit vast dat blijft staan. Zodra een spoor iets bouwt dat het
 datamodel of de grenzen van Lex verandert (de koppeling van documenten aan de graaf, de normhiërarchie in het
 bronmodel), krijgt dat spoor een eigen ADR. Dat volgt de vorm van fase 5: eerst het plan met de keuzes, dan per stap
 het besluit.
@@ -679,7 +679,7 @@ nieuwe tool of veld:
 | X10 | X2b | — |
 | Agentische laag (§6a) | elk spoor dat een tool of veld toevoegt | — |
 
-**Eerste bundel (voorstel, KR1):** X0a, X0b zonder model, X1a en X4a. Geen tokens, geen infra, geen gedrag van Lex dat
+**Eerste bundel (besloten, KR1):** X0a, X0b zonder model, X1a en X4a. Geen tokens, geen infra, geen gedrag van Lex dat
 verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
 
 ## 7a. Kosten in tokens, samengevat
@@ -714,9 +714,12 @@ verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
 
 ## 8. Keuzes
 
-Bij elke keuze het voorstel en het alternatief met zijn gevolg; besluit door de gebruiker.
+Bij elke keuze het voorstel en het alternatief met zijn gevolg. Alle elf zijn besloten door de gebruiker op 4 december
+2026, telkens het voorstel.
 
 ### KR1. Welk spoor eerst?
+
+**Besloten (4 dec 2026): het voorstel.**
 
 - **Voorstel: X0 en X1a samen, in één bundel**, met X4a en X5a ernaast. Gevolg: geen tokens en geen gedrag dat
   verandert; daarna weten we waar ketens breken, en X1a levert meteen iets bruikbaars (welke documenten naar welke
@@ -728,6 +731,8 @@ Bij elke keuze het voorstel en het alternatief met zijn gevolg; besluit door de 
 
 ### KR2. Waar staan de herkende verwijzingen?
 
+**Besloten (4 dec 2026): het voorstel.**
+
 - **Voorstel: herkennen voor alle scopes, opslaan in Postgres bij de chunk; in de graaf alleen voor de kennisbank, en
   pas na de meting van X1b (X1d).** Gevolg: past bij ADR-019 D3 (privédocumenten niet in GraphDB) en bij P8 (optie D na
   een meting).
@@ -738,12 +743,16 @@ Bij elke keuze het voorstel en het alternatief met zijn gevolg; besluit door de 
 
 ### KR3. Wie legt *werkt uit*?
 
+**Besloten (4 dec 2026): het voorstel.**
+
 - **Voorstel: alleen een mens; Lex stelt voor vanuit *noemt*.** Gevolg: geen schijnzekerheid; *werkt uit* groeit
   langzaam, met de opname in de kennisbank.
 - **Alternatief: Lex legt het zelf, als voorstel dat zichtbaar is maar niet beoordeeld.** Gevolg: sneller een dichte
   graaf, maar een modeloordeel tussen de bronverbindingen; dat vraagt een eigen status en een eigen opmaak overal.
 
 ### KR4. Wat doet Lex bij een verwijzing naar een vervallen artikel?
+
+**Besloten (4 dec 2026): het voorstel.**
 
 - **Voorstel: melden, niet weigeren.** Het toolresultaat en het antwoord zeggen het als leemte; de beheerder ziet het
   per stuk. Gevolg: de passage blijft bruikbaar als context; de jurist weet dat ze verouderd kan zijn.
@@ -752,6 +761,8 @@ Bij elke keuze het voorstel en het alternatief met zijn gevolg; besluit door de 
 - **Alternatief: alleen bij de beheerder.** Gevolg: geen ruis in het antwoord, maar de jurist ziet het niet.
 
 ### KR5. Ankeren: in code of door het model?
+
+**Besloten (4 dec 2026): het voorstel.**
 
 - **Voorstel: in code (X2a), uitbreiden door het model met één omgevingstool (X2b).** Gevolg: zelfde vraag, zelfde
   anker, zonder tokens; het model houdt de vrijheid om verder te zoeken.
@@ -762,6 +773,8 @@ Bij elke keuze het voorstel en het alternatief met zijn gevolg; besluit door de 
 
 ### KR6. Denkstappen van het model
 
+**Besloten (4 dec 2026): het voorstel.**
+
 - **Voorstel: alleen meten (X3b), op de ketenset; aan voor ketenvragen als het volledige pad duidelijk beter wordt.**
   Gevolg: kosten alleen waar ze iets opleveren; het venster van ADR-015 moet eerst een veilige vorm krijgen.
 - **Alternatief: overal aan.** Gevolg: hogere kosten op elke vraag, en de krimp van het venster breekt (ADR-015).
@@ -769,11 +782,15 @@ Bij elke keuze het voorstel en het alternatief met zijn gevolg; besluit door de 
 
 ### KR7. Multi-agent onderzoek
 
+**Besloten (4 dec 2026): het voorstel.**
+
 - **Voorstel: pas na X2b en alleen als X0b een tekort laat zien (X8).** Gevolg: geen 3–15× kosten zonder bewijs.
 - **Alternatief: nu een onderzoeksprofiel.** Gevolg: sneller ervaring, maar zonder ketenset geen maat voor de winst.
 - **Alternatief: niet.** Gevolg: brede vragen blijven bij één agent met `meer_tools`.
 
 ### KR8. Meer toestanden in de graaf?
+
+**Besloten (4 dec 2026): het voorstel.**
 
 - **Voorstel: nee; een peildatum buiten de graaftoestand gaat naar wetgeving live (bestaat).** Gevolg: de graaf blijft
   klein en reproduceerbaar.
@@ -782,6 +799,8 @@ Bij elke keuze het voorstel en het alternatief met zijn gevolg; besluit door de 
   toestanden moeten rekenen.
 
 ### KR9. De modelbeoordelaar
+
+**Besloten (4 dec 2026): het voorstel.**
 
 - **Voorstel: alleen voor "draagt het citaat de bewering", gekalibreerd op ±50 menselijke labels; in gebruik vanaf een
   overeenstemming die de gebruiker vaststelt (voorstel: Cohens kappa ≥ 0,7); nooit een poort.** Gevolg: citaatkwaliteit
@@ -792,6 +811,8 @@ Bij elke keuze het voorstel en het alternatief met zijn gevolg; besluit door de 
 
 ### KR10. De omgevingstool: in de kern of achter `meer_tools`?
 
+**Besloten (4 dec 2026): het voorstel.**
+
 - **Voorstel: eerst achter `meer_tools` (in `centraal_breed`) en in de taakprofielen; naar de kern als de ketenset laat
   zien dat ze vaker nodig is dan een extra ronde kost.** Gevolg: het voorvoegsel van elke gewone vraag blijft 12,8k; de
   regel uit ADR-016 A1 (gekozen op gebruik) blijft gelden.
@@ -799,6 +820,8 @@ Bij elke keuze het voorstel en het alternatief met zijn gevolg; besluit door de 
   van elke vraag, en een tool in de kern vervangt dan liefst een of twee die ze overbodig maakt (X5).
 
 ### KR11. Een taakprofiel voor de beleidslaag, en de kennisbank in de bronselectie?
+
+**Besloten (4 dec 2026): het voorstel.**
 
 - **Voorstel: een taakprofiel `beleid_lezen` (de beleidsregel uit de graaf en de kennisbankstukken bij een bepaling,
   naast elkaar, met de rang en de geldigheid), alleen als X8 het nodig maakt. De bronselectie per deelvraag blijft bij de
