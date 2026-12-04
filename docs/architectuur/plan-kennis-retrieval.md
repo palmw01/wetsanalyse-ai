@@ -651,6 +651,12 @@ Meestal al aanwezig; hier alleen wat dit plan raakt:
   een wijziging aan de importer of het bronmodel die een schakel breekt, rood wordt.
 - **Zicht in productie.** Per beurt het aantal schakels, leemtes en de rang van de bronnen als logveld, en een paneel in
   Grafana (`docs/observability.md`).
+  *Gebouwd (4 dec 2026):* het veld `keten` op `beurt_meting` en het `meting`-event (`tools/graph-qa/agent/ketenmeting.py`):
+  schakels en leemtes uit de `tool_execution`-events (per verbinding uit §3.3; een connectortool alleen met een doel; nog
+  zonder *noemt*, want het event draagt het argument `bepaling` niet), leemteblokken van het antwoord, en per rang het
+  aantal bronnen in de antwoordblokken, uit het veld `rang` dat ADR-020 F2 op de blokken zet (geen eigen tabel; vóór F2
+  blijft het leeg). Het paneel *Ketens per beurtsoort* staat in `deploy/azure/grafana/dashboard-keten.json` en komt pas
+  op Grafana met de infra-actie `grafana`. Dit is geen pad (X3a): het telt, het tekent niet.
 - **Actualiteit.** Na elke import van de graaf de verwijzingen in de kennisbank opnieuw tegen de graaf (X1c); de
   graafwacht dekt de graaf zelf al.
 - **Prompt injection in documenten.** Blijft getoetst (`golden_documenten.jsonl`, D02); een verwijzing in een document
