@@ -1058,6 +1058,14 @@ ACHTTIEN_TSV = f'?lid\t?lidnummer\t?lidtekst\t?lidonderdelen\n<{ACHTTIEN}:lid:3>
 
 
 def _graaf_met_28(query: str) -> str:
+    # De omgevingstool (in de kern sinds KR10 herzien): het anker, en artikel 28 lid 3 als bepaling die naar 10 verwijst.
+    if "SELECT ?node ?label ?jci ?status" in query:
+        return '?node\t?label\n<urn:bwb:BWBR0004770:artikel:10>\t"Artikel 10"\n'
+    if "?bron (SAMPLE(?bl) AS ?bronLabel)" in query:
+        return ('?bron\t?bronLabel\n<urn:bwb:BWBR0004770:artikel:28:lid:3>\t"Artikel 28, lid 3"\n'
+                if "FILTER(!BOUND(?rs)" in query else "?bron\t?bronLabel\n")
+    if "VALUES ?r" in query:
+        return "?r\t?soort\n"
     if "?relatie" in query:
         return CONTEXT_TSV
     return ACHTTIEN_TSV if ":artikel:28" in query or '"28"' in query else TIEN_TSV
@@ -1065,7 +1073,8 @@ def _graaf_met_28(query: str) -> str:
 
 def test_een_beurt_leest_het_genoemde_artikel_en_citeert_het_daarna():
     haal_beide = response([tool_block("t1", "get_artikel", {"bwb_id": "BWBR0004770", "artikel": "10"}),
-                           tool_block("t1b", "get_context", {"bwb_id": "BWBR0004770", "artikel": "10"})], "tool_use")
+                           tool_block("t1b", "omgeving", {"bwb_id": "BWBR0004770", "artikel": "10",
+                                                          "soorten": ["verwezen_door"]})], "tool_use")
     met_28 = {**duiding(twijfel=["Of de rente meetelt, regelt artikel 28."]),
               "onderbouwing": [*duiding()["onderbouwing"],
                                {"bepaling": f"{ACHTTIEN}:lid:3", "van": "Over het bedrag", "tot": "invorderingsrente berekend.",
