@@ -65,7 +65,7 @@ def test_de_centrale_agent_antwoordt_zelf_zonder_supervisorstap():
     for sectie in PAKKET["rollen"]["agent"]:
         assert PAKKET["secties"][sectie]["tekst"] in verzoek["system"]
     namen = {t["name"] for t in verzoek["tools"]}
-    assert {"wijs_af", "meer_tools", "subagent", "get_artikel", "zoek_definitie", "get_context", "antwoord_duiding",
+    assert {"wijs_af", "meer_tools", "subagent", "get_artikel", "zoek_definitie", "omgeving", "antwoord_duiding",
             "antwoord_begrip"} <= namen
     # Zonder werkgebied geen regie_plan: dat staat alleen in het voorvoegsel van een beurt in een werkgebied.
     assert not namen & {"rapport", "search_annotaties", "geldigheid", "raw_sparql", "regie_plan"}
@@ -158,8 +158,9 @@ def test_de_kernset_en_de_rest_zijn_samen_de_graaftools():
     assert all(any(t in (p.tools or ()) for p in profielen.PROFIELEN.values()) for t in VERVANGT), \
         "een vervangen verwijzingstool hoort nog bij een profiel van wetsanalyse, anders is hij een weestool"
     # De kernset op gebruik (de nulmeting en de rondes van A2): wat een gewone vraag draagt.
+    # KR10 herzien (4 dec 2026): `omgeving` in de plaats van `get_context` en `follow_verwijzingen`.
     assert kern == {"search_wetgeving", "get_artikel", "get_lid", "list_regelingen", "get_bepaling", "zoek_opbouw",
-                    "inhoudsopgave", "get_context", "follow_verwijzingen", "zoek_definitie", "get_regeling_info"}
+                    "inhoudsopgave", "omgeving", "zoek_definitie", "get_regeling_info"}
 
 
 def test_de_twee_profielen_verschillen_alleen_in_tools_en_de_aanwijzingen_daarvoor():

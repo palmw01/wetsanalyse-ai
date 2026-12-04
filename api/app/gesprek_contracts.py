@@ -388,6 +388,8 @@ class Bericht(BaseModel):
     uitkomst: BeurtUitkomst | None = None
     # Het oordeel van de brongetrouwheidstoets (graph-qa `grounding`-event), met `afgekapt` als het antwoord niet paste.
     grounding: dict = {}
+    # Het afgelegde pad van de beurt (plan kennis-retrieval X3a): stappen, leemtes, knopen en de route, uit code.
+    pad: dict = {}
     # De opbouw van de context en het verbruik van deze beurt. Oudere berichten en beurten zonder model hebben het niet.
     contextopbouw: Contextopbouw | None = None
     # De delegaties die deze beurt startte of hervatte (ADR-016 §A5, ADR-012): hun id's, in volgorde. De stand staat
@@ -513,6 +515,8 @@ class BerichtInvoer(BaseModel):
     intake_antwoord: IntakeAntwoord | None = None
     uitkomst: BeurtUitkomst | None = None
     grounding: dict = {}
+    # Het afgelegde pad (X3a), uit graph-qa; begrensd daar (`pad.MAX_STAPPEN`).
+    pad: dict = {}
     contextopbouw: Contextopbouw | None = None
     delegaties: list[DelegatieId] = Field(default_factory=list, max_length=MAX_DELEGATIES)
     doorgegeven: Doorgegeven | None = None

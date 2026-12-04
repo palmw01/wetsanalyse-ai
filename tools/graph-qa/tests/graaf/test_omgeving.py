@@ -254,7 +254,7 @@ def test_documenten_alleen_met_vlag_en_poort(monkeypatch, documenten, poort, ver
 def test_omgeving_staat_in_het_brede_profiel_en_niet_in_wetsanalyse():
     from agent.profielen import PROFIELEN
 
-    assert "omgeving" in PROFIELEN["centraal_breed"].tools
+    assert "omgeving" in PROFIELEN["centraal_breed"].tools and "omgeving" in PROFIELEN["centraal"].tools
     for naam in ("retrieval", "duiding"):
         assert "omgeving" not in (PROFIELEN[naam].tools or ())
 
@@ -278,6 +278,7 @@ def test_een_vervangen_verwijzingstool_wijst_naar_de_omgeving():
 
     breed = json.loads(buiten_profiel(agent_voor(CENTRAAL_BREED), "verwijst_naar_deze"))
     assert breed["reden"] == "tool_buiten_profiel" and "roep omgeving aan met soorten verwezen_door" in breed["aanwijzing"]
-    kern = json.loads(buiten_profiel(agent_voor(CENTRAAL), "referenced_by"))
-    assert kern["aanwijzing"].startswith("referenced_by heb je niet: Roep eerst meer_tools aan, dan omgeving")
+    # Sinds KR10 herzien staat omgeving in de kern: geen meer_tools ervoor.
+    kern = json.loads(buiten_profiel(agent_voor(CENTRAAL), "get_context"))
+    assert kern["aanwijzing"].startswith("get_context heb je niet: roep omgeving aan met soorten plaats, verwijst_naar")
     assert buiten_profiel(agent_voor(CENTRAAL), "geldigheid") == BUITEN_PROFIEL

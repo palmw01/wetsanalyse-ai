@@ -88,7 +88,7 @@ export function Graaf({ stand, zichtbaar, groot, onGroot, kopActie, onOnderwerp,
 }) {
   const { bronnen, getekend, laadfase, fout, selectie, setSelectie,
     lagen, setLagen, markering, setMarkering, setAangeraakt, camera, bediening,
-    laadErbij, laadtBij, bereik, setBereik, focusIds, eigenFocus } = stand;
+    laadErbij, laadtBij, bereik, setBereik, focusIds, eigenFocus, pad } = stand;
   const [geenWebgl, setGeenWebgl] = useState(false);
   const bedekking = useRef<HTMLDivElement>(null);
   // De zijbalk (inspector naast de vergrote graaf) in te klappen tot een strook; per kijker onthouden.
@@ -126,8 +126,10 @@ export function Graaf({ stand, zichtbaar, groot, onGroot, kopActie, onOnderwerp,
     const f = focusVan(model, focusIds);
     return f.bereik.size && f.bereik.size < model.order ? f : null;
   }, [getekend, model, focusIds, ketting, bereik, eigenFocus]);
-  const context = useMemo(() => weergaveContext(model, { lagen, markering, selectie: gekozen, focus, ongedekt }),
-    [model, lagen, markering, gekozen, focus, ongedekt]);
+  // Het afgelegde pad (X3a): alleen de knopen die er staan.
+  const padInBeeld = useMemo(() => new Set((pad ?? []).filter((id) => model.hasNode(id))), [pad, model]);
+  const context = useMemo(() => weergaveContext(model, { lagen, markering, selectie: gekozen, focus, ongedekt, pad: padInBeeld }),
+    [model, lagen, markering, gekozen, focus, ongedekt, padInBeeld]);
   // Een nieuwe kaart in beeld: op de keuze als die er is, anders op wat het antwoord noemt. De tekenaar
   // doet er alleen iets mee als de sleutel (het bereik) verandert.
   const inpassen = useMemo(() => getekend && {
@@ -230,7 +232,8 @@ export function Graaf({ stand, zichtbaar, groot, onGroot, kopActie, onOnderwerp,
   if (!bronnen && fout) return <div className="p-5"><LaadStand wat="De graaf" fout={fout.tekst} onOpnieuw={fout.herstel} /></div>;
 
   return <div className="flex min-h-0 flex-1 flex-col" data-testid="samenhang-graaf" data-vergroot={groot}
-    data-gereed={!!getekend && opBereik} data-bereik={bereik} data-zijbalk={groot && zijbalkIn ? "in" : "uit"} data-selectie={gekozen ?? ""}>
+    data-gereed={!!getekend && opBereik} data-bereik={bereik} data-zijbalk={groot && zijbalkIn ? "in" : "uit"} data-selectie={gekozen ?? ""}
+    data-pad={[...padInBeeld].join(" ")}>
     <GraafKop stand={stand} model={model} onderwerp={onderwerp} getekend={!!getekend} opBereik={opBereik} tel={tel} focus={focus}
       ketting={ketting} heelArtikel={heelArtikel} herkomst={herkomst} benaming={benaming} weergave={weergave}
       metTelling={!!onOnderwerp} kopActie={kopActie} />
@@ -362,6 +365,8 @@ function GraafKop({ stand, model, onderwerp, getekend, opBereik, tel, focus, ket
   /** In `TekeningVenster` staat het onderwerp in de titel van het venster: hier dan alleen de telling. */
   metTelling: boolean; kopActie?: ReactNode;
 }) {
+  // Het afgelegde pad (X3a): hoeveel van zijn knopen er nu staan.
+  const padTelling = (stand.pad ?? []).filter((id) => model.hasNode(id)).length;
   const { bronnen, bereik, laadErbij, laadtBij, melding } = stand;
   const hoofd = bronnen?.[0];
   const titel = bereik === "kennisgraaf" ? "de hele kennisgraaf" : onderwerp;
@@ -380,6 +385,9 @@ function GraafKop({ stand, model, onderwerp, getekend, opBereik, tel, focus, ket
         {ketenZin(ketting, herkomst === "eerste_bron")}{" "}
         {heelArtikel && <button type="button" data-testid="graaf-heel-artikel" disabled={!!laadtBij} onClick={() => void laadErbij(heelArtikel)}
           className="focus-ring rounded text-lint underline disabled:opacity-50">Toon het hele artikel</button>}</p>}
+      {padTelling > 0 && opBereik && <p className="mt-1 text-xs text-muted" data-testid="graaf-pad">
+        <span aria-hidden className="mr-1 inline-block size-2.5 rounded-full border-2 border-[#c2410c] align-middle" />
+        Het pad dat Lex aflegde staat in oranje ({aantal(padTelling, "bron", "bronnen")} in beeld).</p>}
       {focus && !(ketting && bereik === "antwoord") && opBereik && <p className="mt-1 text-xs text-muted" data-testid="graaf-focus">Nadruk op {benaming.focus}{" "}
         ({aantal(focus.doelen.size, "deel of bepaling", "delen en bepalingen")}<span className="hidden sm:inline">, met wat eronder valt en waarnaar het verwijst</span>)<span className="hidden sm:inline">; de rest staat gedimd op de kaart</span>.</p>}
       {hoofd && !hoofd.verwijzingen_beschikbaar && <p className="mt-1 text-xs text-muted">Verwijzingen zijn nu niet beschikbaar; je ziet de bronstructuur en de annotaties.</p>}

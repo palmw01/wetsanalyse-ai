@@ -446,10 +446,11 @@ wel staat. Eigen plan.
   werkt, de hertoets kost 78k tegen 155k; maar na opname bleef het *niet in de bron*, omdat het sjabloon alleen een
   **gelezen** pagina uit de kennisbank overneemt en Lex de gevonden pagina niet las. Nu leest de code een aangewezen,
   gevonden pagina zelf vóór het vullen (`Sjabloon.vooraf`). Ook opgelost: een citaat uit de kennisbank werd afgekeurd
-  (de vindplaats stond niet in de alinea van het citaat). Hermeting van de hertoets na de uitrol.
+  (de vindplaats stond niet in de alinea van het citaat). Hermeting na de uitrol (bundel #2137): de hertoets geeft nu 2 × *juist volgens beleid* met de bron uit de
+  kennisbank, gegrond, 54k tokens.
 
 - **T6 vervalt** (4 dec 2026). Het beleid werd in elke meting gevonden; wat misging, zat tussen vinden en gebruiken (het
-  sjabloon), niet in de vindbaarheid. Een koppeling in de graaf (optie D) helpt daar niet. Blijkt na de hermeting dat
+  sjabloon), niet in de vindbaarheid. Een koppeling in de graaf (optie D) helpt daar niet. Blijkt later dat
   een stuk niet gevonden wordt terwijl het er staat, dan komt T6 terug met een eigen plan.
 
 ### Stand T4

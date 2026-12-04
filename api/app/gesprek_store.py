@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 #: laden én verwijderen: een gesprek is een verslag en moet altijd te openen en weg te halen zijn.
 _OPTIONEEL = ("hergebruik", "dekking", "overzicht", "lijst", "antwoord", "annotatie_doel", "tool_executions", "reeks", "artefact",
               "bevestiging", "bevestiging_antwoord", "vraagkaart", "intake_antwoord", "uitkomst", "contextopbouw",
-              "delegaties", "doorgegeven", "toetsbesluiten")
+              "delegaties", "doorgegeven", "toetsbesluiten", "pad")
 
 
 #: Hoeveel deelgesprekken de boom van de contextopbouw hooguit leest: ruim boven een regie (hoogstens tientallen).
@@ -69,6 +69,7 @@ def _bericht_uit_row(row) -> Bericht:
         delegaties=inhoud.get("delegaties", []) or [],
         doorgegeven=inhoud.get("doorgegeven") or None,
         toetsbesluiten=inhoud.get("toetsbesluiten", []) or [],
+        pad=inhoud.get("pad", {}) or {},
         created=db.aware(d["created"]),
     )
     try:
@@ -106,7 +107,7 @@ _VELDEN = (("denk", None), ("bronnen", None), ("annotatie_slug", None), ("annota
            ("dekking", None), ("overzicht", None), ("lijst", None), ("antwoord", _dump), ("annotatie_doel", _dump),
            ("tool_executions", None), ("run_id", None), ("reeks", _dump), ("artefact", _dump), ("bevestiging", _dump),
            ("bevestiging_antwoord", _dump), ("vraagkaart", _dump), ("intake_antwoord", _dump), ("uitkomst", _dump),
-           ("grounding", None), ("contextopbouw", _dump), ("delegaties", list), ("doorgegeven", None))
+           ("grounding", None), ("contextopbouw", _dump), ("delegaties", list), ("doorgegeven", None), ("pad", None))
 
 
 def _inhoud(inv: BerichtInvoer | Bericht) -> dict:

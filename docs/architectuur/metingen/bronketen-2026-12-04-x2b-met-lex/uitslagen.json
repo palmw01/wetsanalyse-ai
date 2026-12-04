@@ -1,0 +1,149 @@
+{
+ "schema": "bronketen-lex-uitslagen-1",
+ "set": "bench-bronketen-v1",
+ "casussen": [
+  {
+   "casus_id": "BK-19",
+   "soort": "leemte",
+   "niveau": "gemiddeld",
+   "pad": "onderbroken",
+   "schakels": [
+    {
+     "nr": 1,
+     "verbinding": "werkt_uit_gepubliceerd",
+     "naar": "urn:bwb:BWBR0038145",
+     "uitkomst": "bereikt",
+     "via": "tekst",
+     "geraadpleegd": false
+    },
+    {
+     "nr": 2,
+     "verbinding": "gaat_over",
+     "naar": null,
+     "uitkomst": "leemte_gemist",
+     "via": null,
+     "geraadpleegd": true
+    }
+   ],
+   "anker_juist": false,
+   "anker_ronde": 4,
+   "rang_gerespecteerd": true,
+   "rondes": 11,
+   "toolaanroepen": 14,
+   "tokens": 330937,
+   "uitvoer": 3184,
+   "profiel": "centraal",
+   "uitkomst": "klaar",
+   "grounding": "gegrond"
+  },
+  {
+   "casus_id": "BK-20",
+   "soort": "leemte",
+   "niveau": "gemiddeld",
+   "pad": "onderbroken",
+   "schakels": [
+    {
+     "nr": 1,
+     "verbinding": "verwijst_naar",
+     "naar": "urn:bwb:BWBR0018451:artikel:5",
+     "uitkomst": "gemist",
+     "via": null,
+     "geraadpleegd": false,
+     "verwant": false
+    },
+    {
+     "nr": 2,
+     "verbinding": "gaat_over",
+     "naar": null,
+     "uitkomst": "leemte_juist",
+     "via": null,
+     "geraadpleegd": false
+    }
+   ],
+   "anker_juist": false,
+   "anker_ronde": null,
+   "rang_gerespecteerd": true,
+   "rondes": 9,
+   "toolaanroepen": 18,
+   "tokens": 258727,
+   "uitvoer": 3191,
+   "profiel": "centraal",
+   "uitkomst": "klaar",
+   "grounding": "gegrond"
+  }
+ ],
+ "totaal": {
+  "schakels": 4,
+  "gemeten": 4,
+  "goed": 2,
+  "geraadpleegd": 1,
+  "verwant": 0,
+  "recall_gemeten": 0.5,
+  "recall_alle": 0.5,
+  "uitkomsten": {
+   "bereikt": 1,
+   "gemist": 1,
+   "leemte_gemist": 1,
+   "leemte_juist": 1
+  },
+  "paden": {
+   "onderbroken": 2
+  },
+  "volledig_pad": 0,
+  "casussen": 2,
+  "anker_juist": 0,
+  "anker_geraakt": 1,
+  "rang_gerespecteerd": 2,
+  "rang_gemeten": 2,
+  "rondes_gemiddeld": 10,
+  "rondes_mediaan": 10.0,
+  "rondes_max": 11,
+  "tokens_totaal": 589664,
+  "tokens_gemiddeld": 294832,
+  "tokens_mediaan": 294832,
+  "per_verbinding": {
+   "gaat_over": {
+    "schakels": 2,
+    "gemeten": 2,
+    "goed": 1,
+    "geraadpleegd": 1,
+    "verwant": 0,
+    "recall_gemeten": 0.5,
+    "recall_alle": 0.5
+   },
+   "verwijst_naar": {
+    "schakels": 1,
+    "gemeten": 1,
+    "goed": 0,
+    "geraadpleegd": 0,
+    "verwant": 0,
+    "recall_gemeten": 0.0,
+    "recall_alle": 0.0
+   },
+   "werkt_uit_gepubliceerd": {
+    "schakels": 1,
+    "gemeten": 1,
+    "goed": 1,
+    "geraadpleegd": 0,
+    "verwant": 0,
+    "recall_gemeten": 1.0,
+    "recall_alle": 1.0
+   }
+  },
+  "per_soort": {
+   "leemte": {
+    "schakels": 4,
+    "gemeten": 4,
+    "goed": 2,
+    "geraadpleegd": 1,
+    "verwant": 0,
+    "recall_gemeten": 0.5,
+    "recall_alle": 0.5,
+    "volledig_pad": 0,
+    "casussen": 2,
+    "rondes_gemiddeld": 10,
+    "tokens_gemiddeld": 294832
+   }
+  }
+ }
+}

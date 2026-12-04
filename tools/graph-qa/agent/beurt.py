@@ -129,6 +129,8 @@ _VERVANG: dict[Any, tuple[str, str, type]] = {
     "vraagkaart": ("vraagkaart", "vraagkaart", dict),
     "artefact": ("artefact", "artefact", dict),
     "bevestiging": ("bevestiging", "bevestiging", dict),
+    # Het afgelegde pad (plan kennis-retrieval X3a, `agent/pad.py`): ook na herladen in de graaf-tab.
+    "pad": ("pad", "pad", dict),
 }
 # Events die als geheel (zonder `type`) het verzoek aan de api zijn: type → veld.
 _ZONDER_TYPE: dict[Any, str] = {"werkgebied_aanmaken": "aanmaken", "werkgebied_wijzigen": "wijzigen"}
@@ -147,6 +149,7 @@ class BeurtSchrijver:
         self.hergebruik: dict[str, Any] = {}
         self.dekking: dict[str, Any] = {}
         self.overzicht: dict[str, Any] = {}
+        self.pad: dict[str, Any] = {}
         # Een lijstcommando (`agent/lijsten.py`): de lijst, ook na herladen in het paneel.
         self.lijst: dict[str, Any] = {}
         self.antwoord: dict[str, Any] = {}
@@ -576,6 +579,7 @@ async def _leg_antwoord_vast(schrijver: BeurtSchrijver, bericht: dict[str, Any],
         # Wat een agent opleverde (F3c): het paneel en, bij duur werk, de knop – ook na herladen.
         **({"artefact": schrijver.artefact} if schrijver.artefact else {}),
         **({"bevestiging": schrijver.bevestiging} if schrijver.bevestiging else {}),
+        **({"pad": schrijver.pad} if schrijver.pad else {}),
     }
 
 

@@ -163,7 +163,7 @@ compileren, SSE-events leveren, en per beurt de beurtvelden resetten.
   code. De vraag wordt `zelfstandige_vraag`, en valt de route terug op een specialist, dan is dat de centrale agent.
   `toon_stukken` (A2-3c-2) draait de regel `lijst`, en weigert een vrij zoekfilter (tekst, titel, titel van een dossier) met een woord dat niet in de vraag, het gesprek of de toolresultaten staat (`verzonnen_zoekwoorden`, voor elke connector; acceptatie 3 dec 2026: "de 10 recente kamerstukken" werd "… over invordering belastingen"). "Recent(e)" is in de herkenning een volgorde (`bron_lijst._NIEUWSTE`); een bron die deze beurt alleen buiten de bronkeuze viel (`niet_nodig`) gaat daarvoor weer mee (`bronkeuze.heropend`, daarna `_bronkeuze` met `van_route`), en een bron die uit staat geeft de melding van de route (`_bron_uit`, het event voor *Zet aan*). Bouw voor een nieuwe overdracht geen tweede implementatie van
   de route. `tests/centrale_agent/test_centrale_agent.py` legt de overdrachten en de afwijzing vast.
-  **De kernset** (A2-2b): `centraal` heeft elf graaftools, gekozen op gebruik; elk schema staat in het voorvoegsel van
+  **De kernset** (A2-2b): `centraal` heeft tien graaftools, gekozen op gebruik (sinds KR10 herzien, 4 dec 2026, `omgeving` in de plaats van `get_context` en `follow_verwijzingen`); elk schema staat in het voorvoegsel van
   elke ronde, dus een tool erbij kost in elke beurt. De andere twaalf staan in `centraal_breed`, dezelfde agent met
   dezelfde instructie plus de aanwijzingen voor die tools. De overdracht `meer_tools` zet `state["specialist"]` op het
   brede profiel en stuurt de beurt terug naar de agentnode: dezelfde beurt, een ander voorvoegsel. Een tool buiten het
@@ -574,6 +574,11 @@ met een vergaderjaar in één zin moet samen in één toolresultaat staan (`bron
   gaat de melding naar `onbevestigd`. Daar toont de werkplek de wettekst al, en een parafrase ervan is het werk van de
   toelichting (meting 2 na #1756: beide correcties daar waren vals alarm, +1 à 2 rondes en +5–8 s per geval).
   Verbindingswoorden ("zodat", "hele") tellen niet als eigen woorden, en de melding toont de zin zoals Lex hem schreef.
+- **Het afgelegde pad** (plan kennis-retrieval X3a, `agent/pad.py`): `finalize_node` bouwt uit de aanroepen van de beurt
+  (de `tool_use`- en `tool_result`-blokken in de berichten, `pad.aanroepen_uit`) het pad: stappen van een bron langs een
+  soort verbinding naar een bron, met rang en toestand, alleen als die bron gebruikt is, en leemtes. Een statusregel
+  "Lex · pad: …" en het event `pad` (bewaard op het bericht, `BeurtSchrijver._VERVANG`); een fout kost alleen het pad.
+  Nooit uit modeltekst. `tests/denkproces/test_pad.py`, meting `eval/pad_ketens.py`.
 - **`finalize_node`** – de enige plek in de antwoordketen die `token` uitstuurt (ook voor het overzicht; `tests/sjablonen/test_uitgifte_na_controle.py` bewaakt het). Een controle die volgt op publicatie
   houdt niets tegen, dus de jurist ziet een antwoord pas ná `verify` en afgekeurde tekst nooit, ook niet in
   het denkproces (besluit 6 nov 2026). Blijft de tekst na de correctieronde afgekeurd, dan gaat hij mee met
@@ -780,7 +785,7 @@ bruikbaar is.
   elke soort roept de query of tool aan die de verbinding al legt, via `dispatch` met de stand van de beurt
   (`_voer_omgeving_uit`: de bronkeuze, de documentpoort; een soort van een bron die uit staat heet `uit`, nooit "niets").
   De inkomende verwijzingen splitst `queries.verwezen_door_per_rang` in de graaf op de soort van de regeling, zodat de
-  beleidsregel niet achter honderd wetsartikelen verdwijnt. In `centraal_breed` (KR10), niet in de wetsanalyseprofielen;
+  beleidsregel niet achter honderd wetsartikelen verdwijnt. In de kern (`centraal`, KR10 herzien) en `centraal_breed`, niet in de wetsanalyseprofielen;
   `tool_execution` geeft hem de documentpoort; de MCP-server (X10) een poort zonder gesprek, dus alleen de kennisbank.
   `tests/graaf/test_omgeving.py`; de ketenmeting zonder model `eval/bronketen_omgeving.py`.
 - **Bronconnectors** (ADR-013): **de beschrijving in `bronmodel.connectors` is de enige bron** (naam, label, brontype,

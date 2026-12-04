@@ -574,8 +574,23 @@ structuurtakken van `context` zonder tekst). Een bron die uit staat, komt zonder
   vervalt dus niet op deze meting.
 - **V5** (PR #2133, op X10): `verwijst_naar_deze` en `referenced_by` uit `centraal_breed`; ze blijven voor wetsanalyse.
   Het brede voorvoegsel is daarmee +0,1k tokens tegen master in plaats van +0,75k. Zie `toolreview-centraal.md` V5.
-- **Open:** de meting met Lex op acceptatie (hoogstens 8 ketens, plafond 1M) na de uitrol; die beslist of de tool naar
-  de kern gaat (KR10), en dan of `get_context` en `follow_verwijzingen` eruit kunnen.
+- **Meting met Lex** ([`metingen/bronketen-2026-12-04-x2b-met-lex/`](metingen/bronketen-2026-12-04-x2b-met-lex/README.md),
+  `2160dab9`, BK-20 en BK-19, 590k): Lex riep `meer_tools` niet aan en gebruikte `omgeving` dus niet; de inkomende
+  verwijzing van BK-20 bleef gemist. De vervalregel is daarmee niet op de tool zelf te toetsen. Wat de meting laat zien:
+  achter `meer_tools` (KR10) wordt de tool niet gevonden.
+- **KR10 herzien** (besluit gebruiker 4 dec 2026, PR #2145): `omgeving` in de kern in de plaats van `get_context` en
+  `follow_verwijzingen`; in de instructie van `centraal` staat ze onder EEN BEPALING DUIDEN, en `TOOLKEUZE` noemt haar
+  voor de samenhang en de verwijzingen. Daarna dezelfde twee ketens opnieuw (BK-20, BK-19), na de uitrol.
+
+*Stand X2c (4 dec 2026): vervalt, niet gebouwd.* De meting zonder model
+([`metingen/x2c-ankerfilter-2026-12-04/`](metingen/x2c-ankerfilter-2026-12-04/README.md)) liet de herkenner van X1a los
+op de meetset van 5g. Geen van de vijf verdringingsvragen (K12–K16) noemt een bepaling of regeling, en geen van de twintig
+fictieve kennisbankstukken noemt er een. De brochure C 2023 noemt alleen sociale wetten. Een filter op het anker doet daar
+dus niets: vóór en na zijn per constructie gelijk. Van alle 70 vragen heeft alleen Z17 een anker, en die staat al op plek 1.
+De verdringing komt van algemene tekst in het handboek en de brochure (parafrase), niet van een ontbrekend anker. "Eerst
+de passages die het anker noemen" kan al: `zoek_in_document` met `bepaling` (X1b) en de soorten `kennisbank` en
+`documenten` van `omgeving` (X2b). Opnieuw bekijken als een meetset vragen met een bepaling heeft over stukken die
+bepalingen noemen, en een meting met Lex laat zien dat hij `omgeving` overslaat en breed zoekt.
 
 ### X3. Het afgelegde pad zichtbaar
 
@@ -586,6 +601,19 @@ structuurtakken van `context` zonder tekst). Een bron die uit staat, komt zonder
   korte route ("art. 25 Iw → Uitvoeringsregeling art. 3 → Leidraad art. 25.1 → ECLI:…") en in de graaf-tab als
   gemarkeerde knopen. Een schakel die Lex zocht maar niet vond, staat er als leemte.
   *Meten:* een browsertest; in X0b of het pad overeenkomt met het verwachte pad. *Tokens:* 0.
+  *Stand (4 dec 2026):* gebouwd, PR #2143. `agent/pad.py` bouwt in `finalize_node` het pad uit de aanroepen van de
+  beurt (argumenten en resultaten uit de berichten; nooit uit modeltekst): per stap van, soort verbinding (die van
+  `omgeving`; de losse verbindingstools leggen dezelfde), naar, rang en toestand, en een *leemte* bij een verbinding die
+  niets gaf. Een stap telt alleen als de bron gebruikt is (gelezen, in de bronnen of doelen van het antwoord, of een
+  ECLI of kenmerk letterlijk in de tekst). Het denkproces krijgt de regel "Lex · pad: … → …; niets gevonden: …", het
+  event `pad` gaat via de api (`Bericht.pad`) naar de werkplek, en de graaf van een bepaling uit dat antwoord zet de
+  lijnen tussen knopen op het pad in oranje, met een legenda (`GraafOpties.pad`; de omtrek van een kleine knoop viel in
+  de weergave weg). Browsertest: scenario 6 van `scripts/test-samenhang.mjs`.
+  *Meting zonder model* (`eval/pad_ketens.py`, 0 tokens): de opgenomen nulmeting draagt geen toolresultaten, dus daar is
+  het een bovengrens: van de 35 schakels met een verbinding had een pad uit die trace er **8** kunnen tonen; bij 18 was
+  de verbinding niet gelegd (Lex vond de bron met zoeken, niet langs een verbinding) en bij 9 wel gelegd maar de bron
+  niet gebruikt. Het pad is dus zo goed als de verbindingen die Lex volgt; dat is wat X2b moest verbeteren. Een opname
+  na de uitrol draagt `pad` (`bronketen_lex.uit_bericht`) en scoort echt: de bron op het pad langs de goede soort.
 - **X3b. Denkstappen van het model bij ketens.** Een meting op de ketenset, met en zonder (interleaved) denkstappen, op
   het model dat Lex gebruikt en als het platform dat ondersteunt. De denktekst gaat niet naar de jurist en is nooit
   bron. Eerst de vraag uit ADR-015 *Open*: hoe het venster dan krimpt zonder de denkstappen te breken.
@@ -632,7 +660,12 @@ structuurtakken van `context` zonder tekst). Een bron die uit staat, komt zonder
 - *Stand X4c (4 dec 2026):* gebouwd (`agent/peildatum.py`, ADR-020 *Stand*): de peildatum uit de vraag, anders die van
   het werkgebied, gaat door de code op elke tool die tijd kent; een graaftool labelt tekst die op de peildatum niet gold
   (`op_peildatum: nee`, met de weg naar `get_wettekst`), en het antwoord zegt het in een leemte uit code. Een peildatum
-  buiten de graaftoestand gaat zoals voorheen naar wetgeving live. Meting: de tijdvragen uit X0b, na uitrol, op verzoek.
+  buiten de graaftoestand gaat zoals voorheen naar wetgeving live.
+- *Meting F4/F5/X4c (4 dec 2026, `2160dab9`):* BK-17, BK-08 en E01 op acceptatie, 509k tokens: `rang_draagt_niet` 0 keer,
+  geen extra rondes; X4c gaf in BK-17 het label en de leemte uit code. De vervalregel van ADR-020 is op deze set vervuld.
+  **Besloten 4 dec 2026: F4 en F5 blijven, vervalregel bewust niet toegepast** (F4 als vangnet voor de harde regel van
+  §3.1, kost niets zolang hij niet afgaat; F5 ±160 tokens in het gecachte voorvoegsel). Zie
+  [`metingen/adr020-2026-12-04/`](metingen/adr020-2026-12-04/README.md).
 - **X4d. Meer toestanden in de graaf.** Niet in dit plan (KR8): wetgeving live dekt eerdere en latere toestanden al.
 
 ### X5. Toolreview volgens *Writing effective tools*
@@ -674,8 +707,11 @@ bleven. Op acceptatie (E09 met Awb 4:112, B01, B04; 408k) exact −550 tokens in
 citeertitel), V9 (`list_regelingen` met `naam`, standaard 25: 7.997 → 3.213 tekens), V6 (`taakagent` alleen met een
 werkgebied: −0,58k tokens per ronde zonder) en V8 (de antwoordregels van de connectors één keer in BRONNEN IN DEZE BEURT:
 ≈ −0,65k met alle connectors). Statisch per ronde in `centraal`: zonder werkgebied −1.244 tekens, met alle connectors
-−3.162, met werkgebied kaal +481. De meting met Lex (E03, E09, B01–B04) volgt na de uitrol. V5 gaat mee met X2b, V11 alleen
-als X5b het vraagt. Zie `metingen/x5c-overig-2026-12-04/`.
+−3.162, met werkgebied kaal +481. Met Lex op acceptatie na de uitrol (bundel #2137, E03, E09, B01–B04, 682k tokens): 0
+fouten in 22 aanroepen, B01 en B04 gelijk aan V2 (4 rondes, 94k en 81k), E09 7 tegen 9 rondes; het voorvoegsel van
+`centraal_breed` −1,0k, van `centraal` −0,16k (saldo met X2b en ADR-020 in dezelfde bundel). `list_regelingen` met `naam`
+in vijf van de zes beurten, elke keer 4 rijen. Geen voorstel gaat terug. V5 gaat mee met X2b, V11 alleen als X5b het vraagt.
+Zie `metingen/x5c-overig-2026-12-04/`.
 
 **Vervalt als:** de review niets vindt dat rondes of tokens raakt. *Tokens:* de analyse ±0,5M per ronde, buiten Lex.
 
@@ -686,6 +722,23 @@ de maat toe: citation recall en precision met de beoordelaar van X0c, op de kete
 (4 dec 2026), dus die maat ook:* X6 meet alleen wat zonder oordeel te tellen is (het citaat is letterlijk de brontekst, het
 id bestaat, de bron hoort bij het pad van X3a), en de lezer beoordeelt de rest. De
 vergelijking met *search result*-blokken uit ADR-019 bijlage A §7 blijft een optie, niet in de volgorde.
+
+*Stand X6 (4 dec 2026):* PR B stond al op master (`143352fe`). De maat is gebouwd: `eval/citeermaat.py`, zonder model.
+Ze toetst:
+- letterlijk tegen de brontekst van de vindplaats, en apart of het citaat uit gelezen tekst komt;
+- of elk id bestaat;
+- of een bron gelezen is of op het pad ligt.
+
+Het pad is de eigen variant: gelezen, of bereikt langs een verbinding. Het pad van X3a telt de bronnen van het antwoord
+als gebruikt, en is daarom geen onafhankelijke toets.
+
+Op zes opnames (31 beurten, 156 citaten, 0 tokens):
+- letterlijk 81/81 en id bestaat 231/231;
+- één citaat kwam uit een zoektreffer in plaats van uit gelezen tekst;
+- vier bronnen lagen buiten het pad (BK-11: alleen gevonden, nooit gelezen).
+
+Open: de lezer op de gerichte set met het model (onder 100k, met akkoord), en filters in de bronketenopname (71 van de
+140 citaten daar niet te toetsen). Zie `metingen/x6-citeermaat-2026-12-04/`.
 
 ### X7. Context en geheugen
 
@@ -794,7 +847,7 @@ toolbeschrijving is een gedragswijziging die een meting vraagt.
 | X1c | idem | het resultaat draagt het signaal *vervallen*, met een zin in `REDEN_ZIN` voor het denkproces; het sjabloon zet het als leemte | de ketenvraag met een vervallen artikel |
 | X2a | geen profiel: code vóór de modelronde | het anker als regel in de beurtcontext (ná de historie, ADR-015); de instructie van `centraal` krijgt één zin: begin bij het anker als dat er staat | ketenset en golden set centraal: anker, rondes, tokens; het voorvoegsel blijft gelijk |
 | X2b | `centraal` (kern of breed: KR10), `algemeen`, de taakprofielen | de tool *omgeving*; in de instructie de volgorde: eerst de omgeving van het anker, dan pas zoeken | ketenset: recall per schakel, rondes, tokens; en de prijs van het schema in elke ronde |
-| X2c | idem | de documentzoektool kan beperken tot passages die het anker noemen | de verdringingsvragen van 5g |
+| X2c (vervalt) | idem | de documentzoektool kan beperken tot passages die het anker noemen | de verdringingsvragen van 5g: geen anker, dus geen effect (zie *Stand X2c*) |
 | X3a | geen profiel: code uit de trace | het pad in het denkproces en de graaf-tab | browsertest |
 | X3b | `centraal`, alleen bij een ketenvraag | denkstappen aan, als het platform en het model dat bieden | ketenset met en zonder |
 | X4b, X4c | elk profiel dat bronnen naast de wet leest | rang en geldigheid op elk resultaat; de regel BRONSOORTEN in de identiteit (`prompts.py`) verwijst naar de rang in plaats van hem te beschrijven | de golden sets ongewijzigd; een test per rang |
@@ -881,13 +934,16 @@ verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
 - ~~de nulmeting met Lex op de ketenset (X0b met model)~~: gedaan (zie X0): X2 gaat door, X8 wacht op de meting na X2;
 - ~~X1b en X1c~~: gebouwd en gemeten (zie X1, *Stand X1b en X1c*); *noemt* 4 van 4;
 - X4b: het ADR voor rang en geldigheid is aangenomen (ADR-020, R1–R8 besloten op 4 dec 2026); F1–F3 staan op master,
-  F4–F6 en X4c zijn gebouwd (PR #2125, #2126, #2130 en die van X4c, gestapeld); de lichte meting na uitrol (F4/F5 en de
-  tijdvragen van X4c) volgt op verzoek, binnen 1M tokens;
-- de keuze welke voorstellen van de toolreview doorgaan (X5c); X5d is gemeten en gaat niet door, V2 is gebouwd (zie X5);
+  F4–F6 en X4c staan op master (bundel #2137) en zijn licht gemeten: de toets ging niet af, de vervalregel is op die set
+  vervuld, maar F4 en F5 blijven (besloten 4 dec 2026, zie X4, *Meting F4/F5/X4c*);
+- ~~de keuze welke voorstellen van de toolreview doorgaan (X5c)~~: V2, V4 en V6–V10 gebouwd en met Lex gemeten, V1 en V3
+  niet (zie X5);
 - ~~X0c, de beoordelaar~~: vervalt (4 dec 2026, geen menselijke labels); X6 meet zonder modelbeoordelaar (zie X6).
 - X2a, de ankerstap: gebouwd en op acceptatie gemeten op E03, E09, BK-09 en BK-19 (zie X2, *Stand X2a*): één ronde minder als het model anders de regeling zoekt (E03, BK-09), anders geen effect (E09, BK-19); de uitloop na het anker is voor X2b.
 - X2b, de omgevingstool: gebouwd met X10 (MCP) en V5 (de verwijzingstools uit het brede profiel), drie gestapelde PR's
   (zie X2, *Stand X2b*); zonder model staat de beleidsregel 8 van 8 keer bovenaan. De meting met Lex volgt na de uitrol.
+- X2c, het ankerfilter in de documentzoektool: vervalt (zie X2, *Stand X2c*). Geen verdringingsvraag van 5g heeft een
+  anker, en geen kennisbankstuk noemt een bepaling. Wat het filter zou geven, geven X1b en `omgeving` al.
 
 ## 7a. Kosten in tokens, samengevat
 
@@ -1019,7 +1075,12 @@ niet, dus er komt geen gekalibreerde beoordelaar en geen modelbeoordelaar zonder
 
 ### KR10. De omgevingstool: in de kern of achter `meer_tools`?
 
-**Besloten (4 dec 2026): het voorstel.**
+**Besloten (4 dec 2026): het voorstel. Herzien (4 dec 2026, besluit gebruiker): in de kern**, in de plaats van
+`get_context` en `follow_verwijzingen`. Reden: in de meting met Lex na X2b
+([`metingen/bronketen-2026-12-04-x2b-met-lex/`](metingen/bronketen-2026-12-04-x2b-met-lex/README.md)) riep Lex
+`meer_tools` niet aan, en dus de omgeving niet. De omgeving legt dezelfde verbindingen als de twee tools die eruit gaan
+(soorten `plaats`, `verwijst_naar`, `verwezen_door`), dus het voorvoegsel wordt niet groter (kern −142 tekens, breed
+−2.428); de twee blijven voor de profielen van wetsanalyse. PR #2145.
 
 - **Voorstel: eerst achter `meer_tools` (in `centraal_breed`) en in de taakprofielen; naar de kern als de ketenset laat
   zien dat ze vaker nodig is dan een extra ronde kost.** Gevolg: het voorvoegsel van elke gewone vraag blijft 12,8k; de

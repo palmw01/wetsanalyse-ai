@@ -178,7 +178,9 @@ function AntwoordRij({ item, streamt, bezig, geblokkeerd, demo, keuze, gesprekId
   // erin (kaart, vindplaats, citatie). De bronnenlijst laat weg wat een kaart heeft.
   const kaarten = useMemo(() => kaartenVan(item), [item]);
   const bericht = useMemo<BerichtSamenhang | null>(() => (kaarten.doelen.length
-    ? { doelen: kaarten.doelen, graaf: { keten: true } } : null), [kaarten]);
+    // Het afgelegde pad (X3a) gaat mee: de graaf markeert zijn knopen.
+    ? { doelen: kaarten.doelen, graaf: { keten: true, ...(item.pad ? { pad: item.pad.knopen } : {}) } } : null),
+  [kaarten, item.pad]);
   // Het bewaarde bericht (gesprek + run), voor wat een blok bij zijn bericht bewaart (C7). Niet in een demo.
   const runId = item.runId;
   const runBericht = useMemo(() => (gesprekId && runId && !demo ? { gesprek_id: gesprekId, run_id: runId } : null),

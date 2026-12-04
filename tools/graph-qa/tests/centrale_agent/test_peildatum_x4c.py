@@ -134,6 +134,15 @@ def test_finalize_zet_de_leemte_onder_het_antwoord(graafstand):
         finalize_node(b, state)
     antwoord = next(e["antwoord"] for e in events if e.get("type") == "antwoord")
     assert any(bl["soort"] == "leemte" and "2020-01-01" in bl["tekst"] for bl in antwoord["blokken"])
+    # De tekst (wat de werkplek kopieert en bewaart) zegt het ook, als ze de Markdown van de blokken was.
+    from bronmodel.antwoord import Antwoord, antwoord_tekst
+
+    state = {**state, "answer": antwoord_tekst(Antwoord.model_validate(_antwoord()))}
+    events.clear()
+    with patch("agent.nodes.antwoord.get_stream_writer", return_value=events.append):
+        finalize_node(b, state)
+    token = next(e["content"] for e in events if e.get("type") == "token")
+    assert "Op de peildatum 2020-01-01" in token
 
 
 # --- door de uitvoeringsgrens ------------------------------------------------------------------------------------------

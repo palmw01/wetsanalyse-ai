@@ -50,7 +50,10 @@ SOORTEN: dict[str, tuple[str, str]] = {
 #: gesplitst in deze soorten. Ze blijven in `TOOLS` voor de profielen van wetsanalyse (`duiding`, `retrieval`), die de
 #: omgeving bewust niet hebben (§6a.4), en op de MCP-server.
 VERVANGT: dict[str, tuple[str, ...]] = {"verwijst_naar_deze": ("verwezen_door", "beleidsregels"),
-                                        "referenced_by": ("verwezen_door", "beleidsregels")}
+                                        "referenced_by": ("verwezen_door", "beleidsregels"),
+                                        # KR10 herzien (4 dec 2026): omgeving staat in de kern.
+                                        "get_context": ("plaats", "verwijst_naar", "verwezen_door"),
+                                        "follow_verwijzingen": ("verwijst_naar",)}
 #: De soorten die zonder artikel (de regeling als geheel) een betekenis hebben.
 REGELING_SOORTEN = frozenset({"grondslag", "uitspraken", "standpunten", "kennisbank", "documenten"})
 #: De zoektool die een connector-soort aanroept.
