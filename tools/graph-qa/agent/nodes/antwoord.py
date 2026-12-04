@@ -39,6 +39,7 @@ from ..provenance import alleen_genoemde_regelingen, collect_sources, regel_bron
 from ..beweringen import regelingen_genoemd
 from ..buiten_graaf import _graafnamen
 from ..regelingnamen import met_regelingnamen
+from ..regelingstand import met_rang
 from ..resultaat import is_fout
 from ..agentvorm import CENTRAAL, CENTRAAL_BREED, STANDAARD as DEFAULT_SPECIALIST, agent_van
 from ..overdracht import OVERDRACHT, VERWIJZING, geladen_tools
@@ -1694,6 +1695,8 @@ def finalize_node(b: Bouw, state: State) -> dict[str, Any]:
     # controle die volgt op publicatie houdt niets tegen, en een tekst blijft dan naast zijn correctie
     # staan. Keurde de laatste ronde hem af, dan gaat hij mee met het oordeel in het grounding-event.
     if state.get("antwoord"):
+        # De rang en de geldigheid van de regelingen die het antwoord toont (ADR-020, F2): uit de graaf, door de code.
+        state = {**state, "antwoord": met_rang(state["antwoord"], b.graph)}
         writer({"type": "antwoord", "antwoord": state["antwoord"]})
     writer({"type": "token", "content": antwoord})
     if open_ := open_vraag(state.get("subagenten") or []):

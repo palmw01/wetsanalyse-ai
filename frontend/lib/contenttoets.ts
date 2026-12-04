@@ -2,7 +2,7 @@
 // `contenttoets.test.ts` leest die bron en vergelijkt de oordelen, de criteria en de telling.
 
 import { aantal } from "./aantal";
-import type { AntwoordVindplaats } from "./antwoord";
+import type { AntwoordVindplaats, Rang } from "./antwoord";
 import type { StatusToon } from "@/components/ui/Lijst";
 
 export type Oordeel = "juist" | "mogelijk_onjuist" | "onvolledig" | "niet_in_de_bron";
@@ -30,7 +30,8 @@ export const CRITERIA: Record<string, string> = {
 
 export const criteriumTekst = (code: string) => (CRITERIA[code] ? `${code} ${CRITERIA[code]}` : "");
 
-export interface ToetsBron { tekst: string; vindplaats: AntwoordVindplaats }
+/** `rang` (ADR-020): een oordeel volgens beleid is zo te onderscheiden van een oordeel over de wet. */
+export interface ToetsBron { tekst: string; vindplaats: AntwoordVindplaats; rang?: Rang | null }
 
 export interface Toetsbevinding {
   nr: number; citaat: string; begin: number; eind: number; oordeel: Oordeel; criterium: string;

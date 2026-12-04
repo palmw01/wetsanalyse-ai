@@ -1,6 +1,6 @@
 # ADR-020 — Rang en geldigheid in het bronmodel
 
-Status: **aangenomen (eigenaar, 4 dec 2026: de richting en het voorstel bij alle keuzes R1–R8); F1 gebouwd**. Datum: 2026-12-04.
+Status: **aangenomen (eigenaar, 4 dec 2026: de richting en het voorstel bij alle keuzes R1–R8); F1 en F2 gebouwd**. Datum: 2026-12-04.
 
 Hoort bij: [plan kennis en retrieval](plan-kennis-retrieval.md) §3.1 (regels 3 en 4), §3.4 en §6 (X4b), met de
 grondstof uit [de inventaris tijd en rang](inventaris-tijd-rang.md) (X4a). Hangt samen met
@@ -237,6 +237,15 @@ Elke fase is een eigen PR; de eerste drie veranderen het gedrag van Lex niet.
   Een document zonder bekende scope is context (de laagste rang belooft niets). Tests:
   `api/tests/test_bronrang.py` (een per rang en per brontype, elk brontype uit `BRONTYPEN` en elke
   connector heeft een rang, `eu` zonder connector).
+- **F2 gebouwd:** `rang` en `geldigheid` (optioneel, None bij een ouder bericht of als de code ze niet kent) op `Extern`
+  en `Bepaling`, `rang` op `ToetsBron`; `frontend/lib/antwoord.ts` (`Rang`, `Geldigheid`, `MetRang`) met een drift-test
+  tegen het bronmodel. Een `extern`-blok krijgt ze bij het vullen uit het brontype en het gelezen stuk
+  (`sjablonen/extern.rang_velden`). **Afwijking van §3:** een graaftool geeft per bepaling niet de `bwb:soort` en de
+  toestand van haar regeling, en die in het toolresultaat zetten verandert wat het model leest. Daarom vult
+  `agent/regelingstand.py` ze in `finalize_node`, vlak voor het event `antwoord`, met één SPARQL-query per antwoord (een
+  uur in de cache) voor de regelingen die het toont. Een fout of een onbekende regeling laat de velden leeg. F4 kan zo
+  op de rang van een bepaling niet bij het vullen toetsen; daar hoort de soort in de rij (een meting) of deze query vóór
+  het vullen.
 
 Daarna X4c (de peildatum per tool, §6) en X2b (de omgevingstool).
 

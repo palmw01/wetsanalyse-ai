@@ -16,6 +16,7 @@ from pydantic import AfterValidator, BaseModel, Field
 
 from .contenttoets import OORDEEL_LABEL, Oordeel, criterium_tekst, telling_tekst as _toets_telling
 from .definities import geldt_voor
+from .rang import Geldigheid
 
 VERSIE = 1
 
@@ -65,6 +66,11 @@ class Bepaling(BaseModel):
     vindplaats: Vindplaats
     #: De bepaling staat al in de regeling maar geldt nog niet (`bwb:status`, van de code).
     nog_niet_in_werking: bool = False
+    #: De rang en de geldigheid van de regeling (ADR-020, `bronmodel.rang`), uit de graaf door de code: een artikel uit
+    #: een beleidsregel is rang 2, ook in een wettekstblok (R2). Leeg (None) als de code ze niet kent, en bij een ouder
+    #: bericht.
+    rang: int | None = None
+    geldigheid: Geldigheid | None = None
 
 
 class Citaat(BaseModel):
@@ -240,6 +246,10 @@ class Extern(BaseModel):
     #: "ingetrokken" of "vervallen", met de standpunten die het introkken. De werkplek meldt een ingetrokken standpunt.
     status: str = ""
     vervangen_door: list[str] = []
+    #: De rang en de geldigheid van het stuk (ADR-020), uit het brontype en de rij van de leestool, door de code. None bij
+    #: een ouder bericht.
+    rang: int | None = None
+    geldigheid: Geldigheid | None = None
 
 
 #: Afkortingen in een soortnaam van de bron, voluit: "Nota n.a.v. het verslag" leest als zin.
@@ -356,6 +366,9 @@ class ToetsBron(BaseModel):
 
     tekst: str
     vindplaats: Vindplaats
+    #: De rang van de bron (ADR-020), door de code: een oordeel volgens beleid is zo te onderscheiden van een oordeel over
+    #: de wet. None als de code hem niet kent, en bij een ouder bericht.
+    rang: int | None = None
 
 
 class Toetsbevinding(BaseModel):

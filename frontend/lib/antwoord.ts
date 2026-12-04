@@ -7,6 +7,18 @@ import type { AgentGrounding } from "./types";
 
 export interface AntwoordVindplaats { iri: string; label: string; jci: string; regeling: string }
 
+/** De rang van een bron (ADR-020, `bronmodel/rang.py`): 1 norm, 2 gepubliceerd beleid, 3 uitleg, 4 intern beleid,
+ *  5 context. Uit de code, nooit uit het model; een ouder bericht heeft hem niet. */
+export type Rang = 1 | 2 | 3 | 4 | 5;
+
+/** Wanneer een bron geldt of gold (`bronmodel.rang.Geldigheid`): ISO-datums, leeg is onbekend of open. */
+export interface Geldigheid {
+  aard: "geldt" | "niet_van_toepassing" | "onbekend"; van: string; tot: string; stand: string; herkomst: string;
+}
+
+/** Rang en geldigheid op een blok of bepaling; `null` als de code ze niet kent. */
+export interface MetRang { rang?: Rang | null; geldigheid?: Geldigheid | null }
+
 /** Een wettelijke definitie (`bronmodel.antwoord.Definitie`). `bereik` is de geldingsformule zelf ("Deze wet");
  *  `bereik_soort` en `bereik_waarde` zeggen het in woorden (`lib/geldigheid.ts`), en `gebruikt` zijn de begrippen uit
  *  dezelfde bepaling die de definitie zelf gebruikt. Een ouder bericht heeft alleen `bereik`. */
@@ -27,7 +39,7 @@ export type AntwoordBlok =
   | { soort: "definities"; door: "bron"; items: AntwoordDefinitie[] }
   | { soort: "regels"; door: "bron"; items: AntwoordRegel[] }
   | { soort: "begrippen"; door: "bron"; items: { id: string; naam: string; status: string; definitie: string; werkgebied: string; werkgebied_id: string; herbeoordelen: boolean; generiek?: boolean }[] }
-  | { soort: "wettekst"; door: "bron"; items: { tekst: string; vindplaats: AntwoordVindplaats; nog_niet_in_werking?: boolean }[] }
+  | { soort: "wettekst"; door: "bron"; items: ({ tekst: string; vindplaats: AntwoordVindplaats; nog_niet_in_werking?: boolean } & MetRang)[] }
   | { soort: "citaten"; door: "bron"; items: { tekst: string; vindplaats: AntwoordVindplaats; waarom: string }[] }
   | { soort: "verwijzingen"; door: "bron"; items: AntwoordVindplaats[] }
   | { soort: "annotaties"; door: "bron"; items: { id: string; klasse: string; tekst: string; vindplaats: string; bron_iri?: string }[]; totaal: number; volledig: boolean }
@@ -43,7 +55,7 @@ export type AntwoordBlok =
       /** Wat de bron tegenover de wet is, uit de code (`status_regel` van de connector); leeg bij een ouder bericht. */
       status_regel?: string;
       /** Uit de metadata van het gelezen stuk: de datum en het soort ("Motie"). Leeg bij een ouder bericht. */
-      datum?: string; soort_stuk?: string } & TekstBij
+      datum?: string; soort_stuk?: string } & TekstBij & MetRang
   | { soort: "stukken"; door: "bron"; brontype: string; kop: string; items: StukRij[];
       /** Wat er gezocht is, in woorden van de code; en hoeveel stukken er bij de bron aan voldoen. */
       zoekvraag?: string; totaal?: number | null;
