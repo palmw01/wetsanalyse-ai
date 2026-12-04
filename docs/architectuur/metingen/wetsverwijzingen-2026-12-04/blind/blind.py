@@ -7,7 +7,11 @@ De KOOP-opnamen van graph-qa (Staatsblad en Staatscourant, openbaar) als tekst p
 de graafstand van de meetset. Elke koppeling (een verwijzing met een BWB-id) is daarna met de hand beoordeeld
 (`oordeel.json`). Draait in graph-qa omdat de api lxml niet heeft.
 """
-import glob, hashlib, json, re, sys
+import glob
+import hashlib
+import json
+import sys
+
 from lxml import etree
 from bronmodel.wetsverwijzingen import Namen, Regeling, herken, met_context, regeling_uit
 root = sys.argv[1]
@@ -23,7 +27,8 @@ for pad in sorted(glob.glob(root + "/*.xml") + glob.glob(root + "/vragenset/*.xm
     gezien.add(h)
     try:
         doc = etree.fromstring(data)
-    except Exception:
+    except etree.XMLSyntaxError:
+        print(f"{pad}: geen XML, overgeslagen", file=sys.stderr)
         continue
     if doc.tag.endswith("searchRetrieveResponse"):
         continue
