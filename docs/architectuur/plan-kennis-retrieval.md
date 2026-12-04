@@ -446,6 +446,13 @@ Lex op `c15a0e95` (alle sporen uitgerold), na elkaar, tegen de nulmeting op deze
 v2 van de set nodig: het document van BK-15 en BK-16 geladen, art. 16 of 21 bij BK-20, geen "de oudste uitspraak" als
 enige goede schakel, en een herkenning die "divisie 25" van de Leidraad kent (BK-05).
 
+*Set v2 (4 dec 2026):* [`metingen/bronketen-2026-12-04-set-v2/`](metingen/bronketen-2026-12-04-set-v2/README.md). BK-07,
+BK-17 en BK-20 tellen meer verdedigbare bronnen goed (elke uitspraak van de Hoge Raad over het artikel; de uitspraken van
+2009 bij de peildatum; art. 16, 20, 21 of 21a Awir als anker met hun verwijzingen). v1 blijft voor de bestaande metingen;
+het script kiest de versie uit de opname of met `--set`. Herscoord op v2: nulmeting 9 → 11 volledig, eindmeting 4 → 6,
+hermeting 2 → 4; BK-07 en BK-20 waren in alle drie al verdedigbaar beantwoord. Nog open voor een volgende versie: BK-05
+("divisie 25") en het document van BK-15 en BK-16.
+
 ### X1. Documenten aan de graaf: wetsverwijzingen herkennen
 
 **Waarom.** G1. Dit is optie D uit `plan-contenttoets-bronnen.md` (P8), maar dan eerst de deterministische helft:

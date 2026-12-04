@@ -217,8 +217,9 @@ def test_het_rapport_noemt_de_maten_en_elke_schakel():
 def test_main_scoort_een_meetmap(tmp_path, monkeypatch, capsys):
     s, herkenning, opname = _set_en_opname()
     (tmp_path / bronketen_lex.OPNAME).write_text(json.dumps(opname), encoding="utf-8")
-    monkeypatch.setattr(bronketen, "laad_set", lambda: s)
-    monkeypatch.setattr(bronketen_lex, "laad_herkenning", lambda: herkenning)
+    monkeypatch.setattr(bronketen, "versienaam", lambda versie: versie)
+    monkeypatch.setattr(bronketen, "laad_versie", lambda versie: s)
+    monkeypatch.setattr(bronketen_lex, "laad_herkenning_versie", lambda versie: herkenning)
     bronketen_lex.main([str(tmp_path)])
     assert {p.name for p in tmp_path.iterdir()} == {bronketen_lex.OPNAME, "uitslagen.json", "rapport.md"}
     assert "Ketenset met Lex" in capsys.readouterr().out
