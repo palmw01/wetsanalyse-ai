@@ -235,13 +235,10 @@ def _kamerstukken(rijen: list[dict[str, str]]) -> Soortuitkomst:
                            "zoeken": {"tool": "zoek_kamerstukken", "args": {"dossier": d}}} for d in dossiers])
 
 
-def _regelingen(g: GraphPort, bwbs: set[str]) -> dict[str, dict[str, str]]:
-    """Citeertitel, soort en gelding per regeling, in één query; een storing kost alleen de rang en de geldigheid."""
-    bwbs = {b for b in bwbs if queries._BWB_RE.match(b)}  # een BWB-id uit een rij is data, geen IRI-deel
-    if not bwbs:
-        return {}
+def _q_regelingen(bwbs: set[str]) -> str:
+    """Citeertitel, soort en gelding van deze regelingen (geldige BWB-id's)."""
     waarden = " ".join(f"<{queries.regeling_iri(b)}>" for b in sorted(bwbs))
-    query = queries.PREFIXES + f"""SELECT ?r ?citeertitel ?soort ?geldigVanaf ?geldigTot WHERE {{
+    return queries.PREFIXES + f"""SELECT ?r ?citeertitel ?soort ?geldigVanaf ?geldigTot WHERE {{
   VALUES ?r {{ {waarden} }}
   ?r a bwb:Regeling .
   OPTIONAL {{ ?r bwb:citeertitel ?citeertitel }}
@@ -249,6 +246,14 @@ def _regelingen(g: GraphPort, bwbs: set[str]) -> dict[str, dict[str, str]]:
   OPTIONAL {{ ?r bwb:geldigVanaf ?geldigVanaf }}
   OPTIONAL {{ ?r bwb:geldigTot ?geldigTot }}
 }} ORDER BY ?r LIMIT {len(bwbs) * 4}"""
+
+
+def _regelingen(g: GraphPort, bwbs: set[str]) -> dict[str, dict[str, str]]:
+    """Citeertitel, soort en gelding per regeling, in één query; een storing kost alleen de rang en de geldigheid."""
+    bwbs = {b for b in bwbs if queries._BWB_RE.match(b)}  # een BWB-id uit een rij is data, geen IRI-deel
+    if not bwbs:
+        return {}
+    query = _q_regelingen(bwbs)
     try:
         rijen = _lees(g, query)
     except Exception:  # noqa: BLE001 – zonder deze gegevens blijven de rijen staan, zonder rang
@@ -348,18 +353,22 @@ def _soorten(a: dict[str, Any], aand: str | None, beschikbaar: Callable[[str], b
     return list(dict.fromkeys(gevraagd)), ""
 
 
-def _anker(g: GraphPort, bwb: str, aand: str | None, lid: str | None) -> dict[str, str] | None:
-    """De bepaling (of regeling) zelf: id, label en jci; None als ze niet in de graaf staat."""
+def _q_anker(bwb: str, aand: str | None, lid: str | None) -> str:
+    """De bepaling (of zonder `aand` de regeling) zelf: id, label, jci en status."""
     if not aand:
-        rijen = _lees(g, queries.PREFIXES + f"SELECT ?node ?label WHERE {{ BIND(<{queries.regeling_iri(bwb)}> AS ?node) "
-                      "?node a bwb:Regeling . OPTIONAL { ?node bwb:citeertitel ?label } } LIMIT 1")
-    else:
-        rijen = _lees(g, queries.PREFIXES + f"""SELECT ?node ?label ?jci ?status WHERE {{
+        return queries.PREFIXES + (f"SELECT ?node ?label WHERE {{ BIND(<{queries.regeling_iri(bwb)}> AS ?node) "
+                                   "?node a bwb:Regeling . OPTIONAL { ?node bwb:citeertitel ?label } } LIMIT 1")
+    return queries.PREFIXES + f"""SELECT ?node ?label ?jci ?status WHERE {{
   {queries.node_patroon(bwb, aand, lid)}
   OPTIONAL {{ ?node rdfs:label ?label }}
   OPTIONAL {{ ?node bwb:jci ?jci }}
   OPTIONAL {{ ?node bwb:status ?status }}
-}} LIMIT 1""")
+}} LIMIT 1"""
+
+
+def _anker(g: GraphPort, bwb: str, aand: str | None, lid: str | None) -> dict[str, str] | None:
+    """De bepaling (of regeling) zelf; None als ze niet in de graaf staat."""
+    rijen = _lees(g, _q_anker(bwb, aand, lid))
     return compact(rijen[0]) if rijen and rijen[0].get("node") else None
 
 
