@@ -7,8 +7,9 @@ het model rondt opnieuw af; de code verzint geen plek).
 
 Wat de toets niet ziet:
 
-- een eigen document (rang 5, context) weigert `document_in_bron` al eerder, met zijn eigen code
-  (`document_als_wettekst`, F3): die volgorde houdt de meting vergelijkbaar;
+- een document: in de blokken weigert `document_in_bron` het al eerder, met zijn eigen code (`document_als_wettekst`,
+  F3), en in de contenttoets beslist T4 (`contenttoets.kennisbank_paginas`: een gelezen pagina uit de kennisbank draagt
+  een oordeel volgens beleid, een eigen document of ongelezen pagina is "niet in de bron");
 - of een bepaling uit de graaf norm (1) of gepubliceerd beleid (2) is: de rij draagt de `bwb:soort` niet (ADR-020 *Stand*,
   F2). Beide mogen in de onderbouwing staan (R2), dus voor de toets maakt het niet uit;
 - een bewering in de eigen woorden van Lex: die heeft geen vindplaats. Daar draagt de prompt de regel (F5).
@@ -84,13 +85,15 @@ def kennisbankstukken(trace: Trace) -> set[str]:
     rij, niet in het id (ADR-020 §1, rang 4)."""
     uit: set[str] = set()
     for naam, tekst in trace:
-        if naam not in DOCUMENT_TOOL_NAMEN or HERKOMST_KENNISBANK not in (tekst or ""):
+        if naam not in DOCUMENT_TOOL_NAMEN:
             continue
         try:
             data = json.loads(tekst)
         except (TypeError, ValueError):
             continue
-        if not isinstance(data, dict) or data.get("herkomst") != HERKOMST_KENNISBANK:
+        doc = data.get("document") if isinstance(data, dict) else None
+        if not isinstance(data, dict) or not (data.get("herkomst") == HERKOMST_KENNISBANK
+                                              or (isinstance(doc, dict) and doc.get("kennisbank"))):
             continue
         for m in re.finditer(r"doc:([0-9A-Za-z-]+)", tekst):
             uit.add(m.group(1).lower())
@@ -135,8 +138,11 @@ def toets(invoer: dict[str, Any], trace: Trace) -> None:
     fouten: list[str] = []
     for veld, ident, soorten in aanwijzingen(invoer):
         brontype, r = brontype_en_rang(ident, kennisbank)
-        if brontype == "document" and r == Rang.CONTEXT and veld in _AL_GEWEIGERD:
-            continue  # een eigen document weigert `document_in_bron` hier al, met zijn eigen code
+        if brontype == "document" and (r == Rang.CONTEXT or veld in _AL_GEWEIGERD):
+            # Een document heeft zijn eigen weg: in de blokken weigert `document_in_bron` het (F3, `document_als_wettekst`),
+            # en in de contenttoets beslist `contenttoets.kennisbank_paginas` (T4): alleen een gelezen pagina uit de
+            # kennisbank draagt een oordeel volgens beleid, een eigen document is daar "niet in de bron".
+            continue
         if not any(draagt(r, s) for s in soorten):
             vp = externe_vindplaats(ident)
             fouten.append(f"{vp.id if vp else ident} {_waar_wel(ident, brontype, r, veld, trace)}")

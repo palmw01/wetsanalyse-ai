@@ -76,9 +76,11 @@ def test_een_eigen_document_houdt_in_de_blokken_de_code_van_f3():
     assert _code("antwoord_duiding", _duiding(f"doc:{_EIGEN}:p1")) == "document_als_wettekst"
 
 
-def test_een_eigen_document_als_bron_van_een_toetsoordeel_wordt_geweigerd():
+def test_een_eigen_document_als_bron_van_een_toetsoordeel_laat_de_toets_aan_de_contenttoets():
+    """T4 beslist: een eigen document is daar "niet in de bron" (een zachte uitkomst), geen rangfout."""
     trace = [_doc_trace(_EIGEN, HERKOMST)]
-    assert _code("antwoord_contenttoets", _toets(f"doc:{_EIGEN}:p1"), trace) == CODE
+    toets(_toets(f"doc:{_EIGEN}:p1"), trace)
+    assert _code("antwoord_contenttoets", _toets(f"doc:{_EIGEN}:p1"), trace) != CODE
 
 
 # --- afgeleid werk: geen rang, draagt niets ----------------------------------------------------------------------------
@@ -144,5 +146,9 @@ def test_de_velden_en_de_scope_uit_de_trace():
                                            "stukken": ["c"], "bepalingen": ["d"]})} == \
         {"bevindingen", "ontbreekt", "stukken", "bepalingen"}
     assert kennisbankstukken([_doc_trace(_KB, HERKOMST_KENNISBANK), _doc_trace(_EIGEN, HERKOMST)]) == {_KB}
+    # Zoals de contenttoets (T4) het leest: `document.kennisbank` in het resultaat van lees_document.
+    lees = json.dumps({"status": "ok", "document": {"id": f"doc:{_EIGEN}", "kennisbank": {"versie": "3"}},
+                       "resultaten": [{"pagina": 2, "vindplaats": f"doc:{_EIGEN}:p2", "tekst": "x"}]})
+    assert kennisbankstukken([("lees_document", lees), ("lees_document", "geen json")]) == {_EIGEN}
     assert brontype_en_rang(f"doc:{_KB}:p1", {_KB}) == ("document", Rang.INTERN_BELEID)
     assert brontype_en_rang(f"doc:{_KB}:p1", set()) == ("document", Rang.CONTEXT)
