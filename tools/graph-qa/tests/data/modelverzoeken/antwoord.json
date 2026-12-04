@@ -631,47 +631,6 @@
      "strict": false
     },
     {
-     "description": "Roep dit aan als de gebruiker in een werkgebied iets met de deelvragen, de begrippen of het annoteren wil laten DOEN. De agent voert de taak uit en de werkplek toont het voorstel; schrijf zelf niets. deelvragen: voorstellen (deelvragen opstellen bij de analysevraag), verbeteren (één deelvraag scherper formuleren of splitsen), dekking (is een deelvraag, of zijn de deelvragen, gedekt door bronnen). begrippen: voorstellen (begrippen voorstellen uit de annotaties), meedenken (meedenken over twijfelpunten en definities), brondefinitie (de definitie van een vastgelegd begrip in de wet zoeken), scherper (een scherpere definitie), uitleg (de uitleg bij een vastgelegd begrip, in eenvoudige taal of B1), voorbeelden (voorbeelden bij een begrip), betekenisverschil (het verschil tussen twee begrippen), uitwerken (een begrip volledig uitwerken), relaties (de relaties van een begrip). annotatie: werkgebied (wat in het werkgebied nog niet geannoteerd is), deelvragen (alleen de bepalingen onder de deelvragen, of onder één deelvraag); de code vraagt eerst een bevestiging. Niet voor een vraag om UITLEG over een deelvraag, bron of begrip ('waarom hoort artikel 9 bij deelvraag 2?'), en niet voor de wettelijke definitie van een term: die beantwoord je zelf.",
-     "input_schema": {
-      "additionalProperties": false,
-      "properties": {
-       "agent": {
-        "enum": [
-         "deelvragen",
-         "begrippen",
-         "annotatie"
-        ],
-        "type": "string"
-       },
-       "taak": {
-        "enum": [
-         "betekenisverschil",
-         "brondefinitie",
-         "deelvragen",
-         "dekking",
-         "meedenken",
-         "relaties",
-         "scherper",
-         "uitleg",
-         "uitwerken",
-         "verbeteren",
-         "voorbeelden",
-         "voorstellen",
-         "werkgebied"
-        ],
-        "type": "string"
-       }
-      },
-      "required": [
-       "agent",
-       "taak"
-      ],
-      "type": "object"
-     },
-     "name": "taakagent",
-     "strict": true
-    },
-    {
      "description": "Roep dit aan voor het werkgebied zelf; de werkplek stelt de vragen, schrijf zelf niets. samenstellen: de gebruiker wil een werkgebied samenstellen of een wetsanalyse beginnen. aanvullen: de gebruiker wil in een bestaand werkgebied een gegeven van het dossier invullen of wijzigen (naam, aanleiding, context, doel, analysevraag, praktijkvoorbeeld, thema, afbakening); deelvragen horen bij taakagent. bronselectie: de gebruiker wil in een werkgebied bronnen of bepalingen zoeken, bepalen of beoordelen, voor het werkgebied of een deelvraag, of verder met de bronselectie ('help me de bronnen bij dit werkgebied te bepalen', 'zoek bepalingen bij deelvraag 2').",
      "input_schema": {
       "additionalProperties": false,
@@ -1436,47 +1395,6 @@
      },
      "name": "delegatie_stand",
      "strict": false
-    },
-    {
-     "description": "Roep dit aan als de gebruiker in een werkgebied iets met de deelvragen, de begrippen of het annoteren wil laten DOEN. De agent voert de taak uit en de werkplek toont het voorstel; schrijf zelf niets. deelvragen: voorstellen (deelvragen opstellen bij de analysevraag), verbeteren (één deelvraag scherper formuleren of splitsen), dekking (is een deelvraag, of zijn de deelvragen, gedekt door bronnen). begrippen: voorstellen (begrippen voorstellen uit de annotaties), meedenken (meedenken over twijfelpunten en definities), brondefinitie (de definitie van een vastgelegd begrip in de wet zoeken), scherper (een scherpere definitie), uitleg (de uitleg bij een vastgelegd begrip, in eenvoudige taal of B1), voorbeelden (voorbeelden bij een begrip), betekenisverschil (het verschil tussen twee begrippen), uitwerken (een begrip volledig uitwerken), relaties (de relaties van een begrip). annotatie: werkgebied (wat in het werkgebied nog niet geannoteerd is), deelvragen (alleen de bepalingen onder de deelvragen, of onder één deelvraag); de code vraagt eerst een bevestiging. Niet voor een vraag om UITLEG over een deelvraag, bron of begrip ('waarom hoort artikel 9 bij deelvraag 2?'), en niet voor de wettelijke definitie van een term: die beantwoord je zelf.",
-     "input_schema": {
-      "additionalProperties": false,
-      "properties": {
-       "agent": {
-        "enum": [
-         "deelvragen",
-         "begrippen",
-         "annotatie"
-        ],
-        "type": "string"
-       },
-       "taak": {
-        "enum": [
-         "betekenisverschil",
-         "brondefinitie",
-         "deelvragen",
-         "dekking",
-         "meedenken",
-         "relaties",
-         "scherper",
-         "uitleg",
-         "uitwerken",
-         "verbeteren",
-         "voorbeelden",
-         "voorstellen",
-         "werkgebied"
-        ],
-        "type": "string"
-       }
-      },
-      "required": [
-       "agent",
-       "taak"
-      ],
-      "type": "object"
-     },
-     "name": "taakagent",
-     "strict": true
     },
     {
      "description": "Roep dit aan voor het werkgebied zelf; de werkplek stelt de vragen, schrijf zelf niets. samenstellen: de gebruiker wil een werkgebied samenstellen of een wetsanalyse beginnen. aanvullen: de gebruiker wil in een bestaand werkgebied een gegeven van het dossier invullen of wijzigen (naam, aanleiding, context, doel, analysevraag, praktijkvoorbeeld, thema, afbakening); deelvragen horen bij taakagent. bronselectie: de gebruiker wil in een werkgebied bronnen of bepalingen zoeken, bepalen of beoordelen, voor het werkgebied of een deelvraag, of verder met de bronselectie ('help me de bronnen bij dit werkgebied te bepalen', 'zoek bepalingen bij deelvraag 2').",
