@@ -247,6 +247,7 @@ try {
     await kb1.locator("[data-kennisbank-herbeoordeeld]").click();
     for (let i = 0; i < 50 && !st.herbeoordeeld; i++) await page.waitForTimeout(50);
     assert.equal(st.herbeoordeeld, 1);
+    await page.locator('[data-kennisbank-filter="alle"]').click();
     assert.match(await page.locator('[data-kennisbank-stuk="kb9"]').innerText(), /uit een voorstel bij de contenttoets/);
     await context.close();
   }
