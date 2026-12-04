@@ -67,9 +67,6 @@ _AFGELEID_RE = re.compile(r"^(?:wijzigings|invoerings|aanpassings|reparatie|verz
 _VOLGORDE_CQL = {"nieuwste": " sortBy dcterms.modified/sort.descending",
                  "oudste": " sortBy dcterms.modified/sort.ascending"}
 
-_CONTRACT = (
-    "\nCONTRACT: status, volledig, aantal, resultaten; bij volledig=false staat de aanroep voor de rest in 'vervolg'."
-)
 _GRENS = ("\nGRENS: de huidige tekst van een regeling die in de kennisgraaf staat, komt altijd uit de graaf "
           "(get_artikel, get_lid, get_bepaling); deze tool weigert die dan (reden in_graaf). Verwijzingen, definities, "
           "annotaties en begrippen bestaan alleen in de graaf. Een bepaling hieruit kan geen bron in een werkgebied "
@@ -89,7 +86,7 @@ WETGEVING_TOOLS: list[dict[str, Any]] = [
             "op de peildatum en 'in_graaf'. Staat in_graaf op true, lees de tekst dan met de graaftools "
             "(get_artikel); anders met zoek_artikelen en get_wettekst.\n"
             "Een afkorting die bij meer regelingen past ('Pw'), noemt de toelichting: vraag dan welke regeling "
-            "bedoeld is en kies niet zelf." + _CONTRACT),
+            "bedoeld is en kies niet zelf."),
         "input_schema": {"type": "object", "properties": {
             "naam": {"type": "string", "description": "De citeertitel of afkorting, of woorden uit de titel: "
                                                       "'Participatiewet', 'Wlz', 'Wet IB 2001'."},
@@ -112,7 +109,7 @@ WETGEVING_TOOLS: list[dict[str, Any]] = [
             "De opbouw van een regeling uit het Basiswettenbestand, live: de artikelen (of divisies en bijlagen) in "
             "documentvolgorde met de koppen erboven (reeks: hoofdstuk, paragraaf) en hun status. Met 'woorden' alleen de "
             "artikelen waarin die woorden staan. Geen lopende tekst: lees een artikel met get_wettekst (het 'id' "
-            "van de rij); 'reeks' zijn de koppen erboven." + _GRENS + _CONTRACT),
+            "van de rij); 'reeks' zijn de koppen erboven." + _GRENS),
         "input_schema": {"type": "object", "properties": {
             "bwb_id": _BWB_ARG,
             "peildatum": _PEILDATUM,
@@ -130,7 +127,7 @@ WETGEVING_TOOLS: list[dict[str, Any]] = [
             "werking). Geef het 'id' uit zoek_artikelen (bwbt:…), of bwb_id + artikel (en eventueel lid), met een "
             "peildatum voor een eerdere of toekomstige tekst.\n"
             "Noem in het antwoord welke tekst het is (geldig van … tot …) en dat hij niet in de kennisgraaf staat; een "
-            "bepaling die nog niet in werking is, presenteer je niet als geldend recht." + _GRENS + _CONTRACT),
+            "bepaling die nog niet in werking is, presenteer je niet als geldend recht." + _GRENS),
         "input_schema": {"type": "object", "properties": {
             "id": {"type": "string", "description": "Het id van een bepaling, bijv. "
                                                     "'bwbt:BWBR0015703:2026-07-01_0:artikel:31'."},
