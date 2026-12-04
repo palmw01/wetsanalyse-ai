@@ -95,15 +95,31 @@ class RdflibGraaf:
         return "\n".join(regels)
 
 
+def importer_modules(*namen: str) -> list:
+    """De modules van de importer (`app.<naam>`), los van een ander pakket `app` dat de suite al laadde (de api heet
+    ook zo): `app*` gaat even uit `sys.modules`, en daarna komt de oude stand terug."""
+    import importlib
+
+    oud = {k: v for k, v in sys.modules.items() if k == "app" or k.startswith("app.")}
+    for k in oud:
+        del sys.modules[k]
+    sys.path.insert(0, str(IMPORTER))
+    try:
+        return [importlib.import_module(f"app.{n}") for n in namen]
+    finally:
+        sys.path.remove(str(IMPORTER))
+        for k in [k for k in sys.modules if k == "app" or k.startswith("app.")]:
+            del sys.modules[k]
+        sys.modules.update(oud)
+
+
 @cache
 def _importer():
-    sys.path.insert(0, str(IMPORTER))
-    from app.graphdb_writer import GraphDbWriter
-    from app.rdf_vocab import Vocab
-    from app.wti_parser import WtiParser
     from bronmodel.bwb.parser import ToestandParser
 
-    return GraphDbWriter(url="http://niet-gebruikt", repository="inning", vocab=Vocab()), ToestandParser(), WtiParser()
+    writer, vocab, wti = importer_modules("graphdb_writer", "rdf_vocab", "wti_parser")
+    return (writer.GraphDbWriter(url="http://niet-gebruikt", repository="inning", vocab=vocab.Vocab()), ToestandParser(),
+            wti.WtiParser())
 
 
 @cache
