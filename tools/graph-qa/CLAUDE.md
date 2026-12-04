@@ -1072,7 +1072,10 @@ telkens **stille onvolledigheid**: geen fout, geen leeg resultaat, gewoon een an
 dan de graaf.
 
 - **Elke graaftool levert het resultaatcontract** (`agent/resultaat.py`), dezelfde vorm als de
-  annotatie-leestools: `{status, volledig, aantal, totaal?, vervolg?, resultaten, toelichting?}`. De
+  annotatie-leestools: `{status, volledig, aantal, totaal?, vervolg?, resultaten, toelichting?}`. **Het model kent het
+  uit het voorvoegsel, niet uit de toolbeschrijving** (toolreview X5 V2): `prompts.RESULTAATCONTRACT` en de uitleg van
+  `artikel`/`nummer` (`prompts.ARGUMENTEN`) staan in `SYSTEM_PROMPT` en in de `instructions` van de MCP-server; zet de
+  regel niet terug in een beschrijving (`tests/centrale_agent/test_toolcontract_voorvoegsel.py`). De
   tool begrenst zelf, op een natuurlijke grens (een rij, een lid, een structuurniveau), binnen
   `resultaat.BUDGET`, gemeten op de exacte JSON die het model krijgt. **Er wordt niets afgeknipt**:
   dat leverde een inhoudsopgave op IRI-volgorde, op 8000 tekens doorgesneden, waarin het model de

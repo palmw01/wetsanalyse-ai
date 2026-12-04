@@ -87,10 +87,6 @@ class BekendmakingBron(Protocol):
     def document(self, ident: str) -> Any: ...
 
 
-_CONTRACT = (
-    "\nResultaatcontract: {status, volledig, aantal, totaal?, vervolg?, resultaten}. Is `volledig` false, roep "
-    "dan `vervolg` aan voor de rest."
-)
 _UITLEG = (
     " Een bekendmaking laat zien wanneer en hoe een tekst is vastgesteld, gewijzigd of in werking trad; ze is niet de "
     "geldende tekst. Noem haar met haar id (stb-…, stcrt-…) en zeg wat de wet nu zegt alleen op grond van de opgehaalde "
@@ -117,7 +113,7 @@ BEKENDMAKING_TOOLS: list[dict[str, Any]] = [
             "inwerkingtreding van de bepaling, bij een regeling van hoeveel bepalingen) en 'inwerking' (de datum uit de "
             "BWB). "
             "Daarnaast 'zoekvraag' en 'totaal'. Geef gevonden publicaties als lijst in het veld 'stukken' van je "
-            "antwoordsjabloon, niet in je eigen tekst." + _CONTRACT
+            "antwoordsjabloon, niet in je eigen tekst."
         ),
         "input_schema": {
             "type": "object",
@@ -172,7 +168,7 @@ BEKENDMAKING_TOOLS: list[dict[str, Any]] = [
             "Noem de datum en het soort uit 'stuk', niet uit de tekst. Een voetnoot is een eigen rij na zijn alinea; een "
             "tabel is één rij met 'openen' (haal hem op met tabel=<nr>). Illustraties en ondertekeningen staan er niet "
             "in; de telling staat in 'overgeslagen'. Staat er gevalideerd: false, dan kon de nieuwste versie niet "
-            "worden gecontroleerd." + _CONTRACT
+            "worden gecontroleerd."
         ),
         "input_schema": {
             "type": "object",

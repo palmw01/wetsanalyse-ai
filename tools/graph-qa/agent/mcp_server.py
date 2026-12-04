@@ -44,6 +44,7 @@ from typing import Any
 from agent import tools
 from agent.adapters.graphdb_graph import make_graph
 from agent.config import Settings
+from agent.prompts import ARGUMENTEN, RESULTAATCONTRACT
 from agent.ports import GraphPort
 from agent.resultaat import CONTRACT_SCHEMA, is_fout
 from agent.tools.begrip_tools import AFGELEIDE_TOOL_NAMEN
@@ -144,7 +145,9 @@ def _bouw_server() -> tuple[Any, Settings, GraphPort]:
         instructions=(
             "De BWB-kennisgraaf via de getypeerde toollaag van graph-qa. Schrijf geen SPARQL; "
             "gebruik deze tools. Begin bij list_regelingen om een wet of afkorting naar een BWB-id "
-            "te herleiden — raad een BWB-id nooit."
+            "te herleiden — raad een BWB-id nooit.\n\n" + RESULTAATCONTRACT + "\n\n" + ARGUMENTEN
+            # Het contract en de uitleg van `artikel`/`nummer` staan niet meer in elke toolbeschrijving (X5 V2), dus
+            # krijgt een externe agent ze hier, zoals Lex ze in zijn systeemtekst krijgt.
         ),
         on_list_tools=lijst,
         on_call_tool=roep_aan,

@@ -38,10 +38,6 @@ STANDAARD = 10
 MAX_WOORDEN = 6
 MAX_NOEMT = 40
 
-_CONTRACT = (
-    "\nResultaatcontract: {status, volledig, aantal, totaal?, vervolg?, resultaten}. Is `volledig` false, roep "
-    "dan `vervolg` aan voor de rest."
-)
 _BELEID = (
     " Een kennisgroepstandpunt is beleid van de Belastingdienst, bindend voor de inspecteur: geen wet en geen "
     "rechtspraak. Noem eerst de bepaling uit de wet, dan het standpunt met zijn kenmerk en datum, en zeg dat het beleid is. "
@@ -70,7 +66,7 @@ KENNISGROEP_TOOLS: list[dict[str, Any]] = [
             "het totaal, geteld in de index; belastingsoort en middel zijn twee indelingen van de site, voeg ze niet samen: "
             "gebruik die voor een telvraag, en blader niet door de pagina's) en met een artikel "
             "'koppelingen' (via link, via tekst). Lees een standpunt met get_standpunt voor je zegt wat het "
-            "inhoudt." + _CONTRACT
+            "inhoudt."
         ),
         "input_schema": {
             "type": "object",
@@ -116,7 +112,6 @@ KENNISGROEP_TOOLS: list[dict[str, Any]] = [
             "soort (alinea, voetnoot, tabel, tabelrij) en tekst. Noem de datum en de status uit 'stuk'. Staat het "
             "kenmerk niet bij de gepubliceerde standpunten maar trekt een ander het in, dan geeft de fout "
             "'vervangen_door'."
-            + _CONTRACT
         ),
         "input_schema": {
             "type": "object",

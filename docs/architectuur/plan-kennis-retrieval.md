@@ -549,6 +549,13 @@ met `meer_tools` per uur. Geen duidelijke winst: **voorstel 1 (V1) gaat niet doo
 `metingen/x5d-tools-laden-2026-12-04/` (#2096). De volgende kandidaat is voorstel 2, de contractregel en de herhaalde
 parameterteksten één keer in het voorvoegsel.
 
+*X5c, V2 gebouwd (4 dec 2026):* de contractregel (drie vormen, 11 keer in `centraal`, 21 in `centraal_breed`) en de
+uitleg van `artikel`/`nummer` staan één keer in `SYSTEM_PROMPT`, die van `vraag` in de systeemtekst van de centrale
+agent; de schema's houden een voorbeeld. Statisch ≈ −0,66k tokens per ronde in `centraal` kaal en −1,15k met alle
+connectors, −1,48k en −1,96k in `centraal_breed`: lager dan de schatting, want `bwb_id`, `offset`, `limit` en `inhoud`
+bleven. De meting op acceptatie (E03, E09 met Awb 4:112, B01–B04) volgt na de uitrol; zie
+`metingen/x5c-v2-contractregel-2026-12-04/`.
+
 **Vervalt als:** de review niets vindt dat rondes of tokens raakt. *Tokens:* de analyse ±0,5M per ronde, buiten Lex.
 
 ### X6. Citeren: de dragende passage
@@ -718,7 +725,7 @@ verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
 - de nulmeting met Lex op de ketenset (X0b met model), die over X2 en X8 beslist;
 - X1b en X1c, nu de herkenning de drempel haalt; daarmee wordt de schakel *noemt* meetbaar;
 - X4b (het ADR voor rang en geldigheid), met de lacunes uit de inventaris;
-- de keuze welke voorstellen van de toolreview doorgaan (X5c); X5d is gemeten en gaat niet door (zie X5);
+- de keuze welke voorstellen van de toolreview doorgaan (X5c); X5d is gemeten en gaat niet door, V2 is gebouwd (zie X5);
 - X0c, de beoordelaar, met de menselijke labels.
 
 ## 7a. Kosten in tokens, samengevat

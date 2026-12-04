@@ -186,3 +186,12 @@ def test_een_gelezen_kamerstuk_is_een_resource_link_met_zijn_versie(monkeypatch)
     assert link.uri.endswith("kst-99001-3") and link.name == "kst-99001-3"
     assert link.annotations.last_modified == "2026-02-01"
     assert uit.structured_content["stuk"]["bron_hash"] == "h1" and uit.is_error is False
+
+
+def test_de_instructies_dragen_het_contract_en_de_artikelnummers(server_met_fake):
+    """Het resultaatcontract en de uitleg van `artikel`/`nummer` staan niet meer in elke toolbeschrijving (X5 V2): een
+    externe agent krijgt ze in de instructies van de server, zoals Lex ze in zijn systeemtekst krijgt."""
+    from agent.prompts import ARGUMENTEN, RESULTAATCONTRACT
+
+    server, _ = server_met_fake
+    assert RESULTAATCONTRACT in server.instructions and ARGUMENTEN in server.instructions

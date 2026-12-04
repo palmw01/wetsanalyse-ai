@@ -67,10 +67,6 @@ class RechtspraakBron(Protocol):
     def rechtsgebieden(self) -> Any: ...
 
 
-_CONTRACT = (
-    "\nResultaatcontract: {status, volledig, aantal, totaal?, vervolg?, resultaten}. Is `volledig` false, roep "
-    "dan `vervolg` aan voor de rest."
-)
 _UITLEG = (
     " Een uitspraak is rechtspraak, geen wettekst: noem haar met haar ECLI, zeg wat de wet zelf zegt alleen op grond "
     "van de opgehaalde bepaling, en zeg 'noemt het artikel', niet 'legt het uit', tot je de uitspraak hebt gelezen."
@@ -118,7 +114,6 @@ RECHTSPRAAK_TOOLS: list[dict[str, Any]] = [
             "filters. Een telling duid je niet: zeg wat ze telt, niet wat ze over het artikel of zijn karakter zegt. "
             "Noem bij een lijst het "
             "totaal en dat het om vermeldingen gaat. Lees een uitspraak met get_uitspraak voor je zegt wat ze inhoudt."
-            + _CONTRACT
         ),
         "input_schema": {
             "type": "object",
@@ -166,7 +161,6 @@ RECHTSPRAAK_TOOLS: list[dict[str, Any]] = [
             "eerste pagina van een stuk dat niet op één pagina past draagt 'inhoud': per kop de offset waar dat deel begint; ga met die offset naar het deel dat "
             "de vraag raakt. Voor een samenvatting ('wat staat er in') volstaan de inhoudsindicatie, de inhoud en het deel met de "
             "beslissing: blader niet alle pagina's door. Noem de datum en de instantie uit 'stuk', niet uit de tekst."
-            + _CONTRACT
         ),
         "input_schema": {
             "type": "object",
