@@ -109,6 +109,9 @@ async function open({ role = "analist" } = {}) {
       return route.fulfill({ json: st.beheer.find((v) => v.id === id) });
     }
     if (p === "/api/admin/kennisbank" || p === "/api/kennisbank") return route.fulfill({ json: st.kennisbank });
+    // De schil van een beheerder: het aantal aanvragen en de ongelezen feedback (zoals in test-documenten.mjs).
+    if (p.endsWith("/ongelezen-aantal")) return route.fulfill({ json: { aantal: 0 } });
+    if (p === "/api/admin/registraties") return route.fulfill({ json: [] });
     if (p === "/api/annotatie/run" && m === "POST") return route.fulfill({ status: 201, json: { run_id: "r1", conversation_id: body.conversation_id, status: "loopt" } });
     if (p === "/api/annotatie/run") return route.fulfill({ json: null });
     if (p === "/api/annotatie/run/r1/events") return route.fulfill({ contentType: "text/event-stream", body: sse(STROOM) });
