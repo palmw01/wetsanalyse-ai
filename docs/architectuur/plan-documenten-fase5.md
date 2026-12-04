@@ -254,7 +254,7 @@ meting met Lex op acceptatie na de uitrol, want de toolbeschrijving noemt `onder
 In de OF-terugval komt tussen het aantal termen en `ts_rank_cd` de idf van de gevonden termen, geteld binnen het
 zoekbereik ([meting](metingen/documenten-zoeken-2026-12-04-idf/README.md)): kennisbank recall@5 als zin 88% → 91%
 (recall@10 97%), MRR 0,67 → 0,77; K26 en K31 opgelost; de eigen documenten gelijk. Lengtenormalisatie is gemeten en niet
-gebouwd (de MRR van de kennisbank zakt). `pg_trgm` heeft in de set geen winst meer: keuze **F6**.
+gebouwd (de MRR van de kennisbank zakt). `pg_trgm` heeft in de set geen winst meer en wordt niet gebouwd (keuze **F6**, besloten 4 dec 2026).
 
 Gepland op 4 dec 2026, na een vergelijking met de gangbare RAG-pijplijn (chunking, embeddings, BM25, reranken,
 contextual retrieval). De meeste stappen hebben we al of zijn bewust uitgesteld:
@@ -323,7 +323,7 @@ goed genoeg, dan blijven 5c en 5d uit, en dat staat dan in de ADR.
 
 ## Keuzes
 
-Bij elke keuze het voorstel en het alternatief met zijn gevolg; besluit door de gebruiker. F1–F5 zijn besloten op 3 december 2026, telkens het voorstel; F6 is open.
+Bij elke keuze het voorstel en het alternatief met zijn gevolg; besluit door de gebruiker. F1–F5 zijn besloten op 3 december 2026, F6 op 4 december 2026, telkens het voorstel.
 
 ### F1. Welke stap eerst?
 
@@ -405,7 +405,7 @@ Nieuw t.o.v. de eerste versie van dit plan: een werkgebied heeft geen ledenlijst
 
 ### F6. `pg_trgm` voor de kennisbank (5g)?
 
-**Open (4 dec 2026).** `pg_trgm` vindt een deel van een woord (een samenstelling als "Kostenbesluit" op "kosten", een
+**Besloten (4 dec 2026): het voorstel, niet bouwen.** `pg_trgm` vindt een deel van een woord (een samenstelling als "Kostenbesluit" op "kosten", een
 tikfout, een code met een ander streepje). Na 5g stap 3 wint het in de meetset niets meer: de enige vraag die het zou
 winnen (K31) vindt de idf al, en codes vindt de fulltext (nummer 7/8 en 8/8 in de top 10;
 [meting](metingen/documenten-zoeken-2026-12-04-idf/README.md)).

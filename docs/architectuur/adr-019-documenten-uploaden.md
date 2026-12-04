@@ -745,7 +745,7 @@ winnen, en het vraagt een infra-deploy). Een PDF heeft nog geen koppen: daar hel
 OF-terugval bij een gelijk aantal termen op de idf van de gevonden termen, alleen binnen het zoekbereik (geen statistiek
 over de documenten van een ander): recall@5 als zin 91%, MRR 0,67 → 0,77, en de samenstelling die `pg_trgm` zou winnen
 vindt de idf ook ([meting](metingen/documenten-zoeken-2026-12-04-idf/README.md)). Lengtenormalisatie is gemeten en
-niet gebouwd. Of `pg_trgm` er toch komt, is keuze F6 in het plan (voorstel: niet, tot een meting met echte stukken).
+niet gebouwd. `pg_trgm` komt er niet (keuze F6 in het plan, besloten 4 dec 2026), tot een meting met echte stukken laat zien dat een samenstelling of tikfout de jurist hindert.
 
 ## Waarom niet anders
 
