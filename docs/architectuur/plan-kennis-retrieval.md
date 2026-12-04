@@ -437,7 +437,7 @@ beurtlimiet (BK-02, 1,05M). Voor de vervalregels: de regel hierboven geldt niet 
 anker kost rondes, en de gemiste verbindingen zijn wat de omgevingstool legt); **X8 is nu niet nodig** (de vijf ketens
 over drie lagen breken op de keuze van de verbinding, geen ervan op de rondes) en wordt na X2 opnieuw gemeten. Grenzen:
 één run, verwachtingen concept, BK-15 en BK-16 zijn zonder hun document niet te beantwoorden (een volgende versie van de
-set laadt het of noemt het artikel). X0c staat nog open.
+set laadt het of noemt het artikel). X0c vervalt (besluit 4 dec 2026: de eigenaar maakt de menselijke labels niet); zie KR9.
 
 ### X1. Documenten aan de graaf: wetsverwijzingen herkennen
 
@@ -627,7 +627,9 @@ bleven. Op acceptatie (E09 met Awb 4:112, B01, B04; 408k) exact −550 tokens in
 ### X6. Citeren: de dragende passage
 
 Niet nieuw: PR B van `plan-centrale-agent-na-a6.md` (de woordtoets wijst aan, de lezer beslist). Dit plan voegt alleen
-de maat toe: citation recall en precision met de beoordelaar van X0c, op de ketenset en de bestaande sets. De
+de maat toe: citation recall en precision met de beoordelaar van X0c, op de ketenset en de bestaande sets. *X0c vervalt
+(4 dec 2026), dus die maat ook:* X6 meet alleen wat zonder oordeel te tellen is (het citaat is letterlijk de brontekst, het
+id bestaat, de bron hoort bij het pad van X3a), en de lezer beoordeelt de rest. De
 vergelijking met *search result*-blokken uit ADR-019 bijlage A §7 blijft een optie, niet in de volgorde.
 
 ### X7. Context en geheugen
@@ -792,7 +794,7 @@ verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
 - ~~X1b en X1c~~: gebouwd en gemeten (zie X1, *Stand X1b en X1c*); *noemt* 4 van 4;
 - X4b: het ADR voor rang en geldigheid is aangenomen (ADR-020, R1–R8 besloten op 4 dec 2026); F1–F3 zijn gebouwd, F4 en F5 volgen met een meting;
 - de keuze welke voorstellen van de toolreview doorgaan (X5c); X5d is gemeten en gaat niet door, V2 is gebouwd (zie X5);
-- X0c, de beoordelaar, met de menselijke labels.
+- ~~X0c, de beoordelaar~~: vervalt (4 dec 2026, geen menselijke labels); X6 meet zonder modelbeoordelaar (zie X6).
 - X2a, de ankerstap: gebouwd (zie X2, *Stand X2a*); de meting na uitrol beslist of hij aan blijft en of X2b volgt.
 
 ## 7a. Kosten in tokens, samengevat
@@ -913,7 +915,8 @@ Bij elke keuze het voorstel en het alternatief met zijn gevolg. Alle elf zijn be
 
 ### KR9. De modelbeoordelaar
 
-**Besloten (4 dec 2026): het voorstel.**
+**Besloten (4 dec 2026): het voorstel**, maar **vervallen** op 4 dec 2026: de eigenaar maakt de ±50 menselijke labels
+niet, dus er komt geen gekalibreerde beoordelaar en geen modelbeoordelaar zonder kalibratie. X6 en X8 meten zonder.
 
 - **Voorstel: alleen voor "draagt het citaat de bewering", gekalibreerd op ±50 menselijke labels; in gebruik vanaf een
   overeenstemming die de gebruiker vaststelt (voorstel: Cohens kappa ≥ 0,7); nooit een poort.** Gevolg: citaatkwaliteit
