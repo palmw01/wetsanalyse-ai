@@ -7,7 +7,7 @@ import json
 from collections.abc import Callable
 from typing import Any, Sequence
 
-from ..resultaat import BUDGET, per_eenheid
+from ..resultaat import BUDGET, TeGroot, per_eenheid
 
 #: Zo veel koppen staan hoogstens in `inhoud` op de eerste pagina: het diepste niveau dat past (`inhoud_van`).
 MAX_INHOUD = 40
@@ -256,6 +256,29 @@ def inhoudpagina(rijen: list[dict[str, Any]], *, tool: str, args: dict[str, Any]
                                       "bij de kop met een lagere diepte erboven." if diepte > 1 else ""))
 
 
+def slank_stuk(stuk: dict[str, Any]) -> dict[str, Any]:
+    """Het `stuk` zonder zijn lijsten en tabellen (`noemt`, `tekststanden`, `bijlagen`, …), met de namen van wat wegviel in
+    `ingekort`. Wat een citaat en de bronnenlijst nodig hebben (id, label, link, `bron_hash`, datum, status) zijn losse
+    waarden en blijven. Voor een pagina waarop het hele stuk naast één lange alinea niet past: een standpunt met 3,9k
+    tekens aan metadata en een alinea van 5k gaf `ondeelbare_eenheid_te_groot` (eindmeting spoor X, BK-19)."""
+    weg = [k for k, v in stuk.items() if isinstance(v, (list, dict)) and v]
+    return {**{k: v for k, v in stuk.items() if k not in weg}, **({"ingekort": weg} if weg else {})}
+
+
+def _pagina_op(rijen: list[dict[str, Any]], *, tool: str, args: dict[str, Any], offset: int, extra: dict[str, Any],
+               toelichting: str, velden: Sequence[str]) -> str:
+    """Eén pagina; past ze met het hele `stuk` niet, dan met het slanke (`slank_stuk`). Pas als ook dat niet past, is
+    de eenheid echt te groot."""
+    try:
+        return per_eenheid(rijen, tool=tool, args=args, offset=offset, extra=extra, toelichting=toelichting,
+                           zonder_herhaling=velden)
+    except TeGroot:
+        if not isinstance(extra.get("stuk"), dict):
+            raise
+        return per_eenheid(rijen, tool=tool, args=args, offset=offset, extra={**extra, "stuk": slank_stuk(extra["stuk"])},
+                           toelichting=toelichting, zonder_herhaling=velden)
+
+
 def tekstpagina(rijen: list[dict[str, Any]], *, tool: str, args: dict[str, Any], offset: int, stuk: dict[str, Any],
                 extra: dict[str, Any] | None = None, toelichting: str = "",
                 publicatie: list[dict[str, Any]] | None = None) -> str:
@@ -277,8 +300,15 @@ def tekstpagina(rijen: list[dict[str, Any]], *, tool: str, args: dict[str, Any],
     basis = {"stuk": stuk, **(extra or {}), "totaal": len(rijen), **({"zonder_herhaling": list(velden)} if velden else {})}
 
     def maak(met: dict[str, Any]) -> str:
-        return per_eenheid(rijen, tool=tool, args=args, offset=offset, extra=met, toelichting=toelichting,
-                           zonder_herhaling=velden)
+        try:
+            return _pagina_op(rijen, tool=tool, args=args, offset=offset, extra=met, toelichting=toelichting,
+                              velden=velden)
+        except TeGroot:
+            if met is basis or not any(k.startswith("inhoud") or k == "paginas" for k in met):
+                raise
+            # De inhoud past er niet bij: de pagina zonder, met de aanroep die haar geeft.
+            return _pagina_op(rijen, tool=tool, args=args, offset=offset, toelichting=toelichting, velden=velden,
+                              extra={**basis, "inhoud_openen": {"tool": tool, "args": {**args, "inhoud": True}}})
 
     if offset != 0:
         return maak(basis)
@@ -316,8 +346,8 @@ def _met_paginas(maak: Callable[[dict[str, Any]], str], met: dict[str, Any], rij
         o = _vervolg(tekst)
         while o is not None and len(offsets) < MAX_PAGINAS:
             offsets.append(o)
-            o = _vervolg(per_eenheid(rijen, tool=tool, args=args, offset=o, extra=basis, toelichting=toelichting,
-                                     zonder_herhaling=velden))
+            o = _vervolg(_pagina_op(rijen, tool=tool, args=args, offset=o, extra=basis, toelichting=toelichting,
+                                    velden=velden))
         if not offsets or len(offsets) < 2:
             return tekst  # één vervolgpagina: dat zegt `vervolg` al
         nieuw = maak({**met, "paginas": {"offsets": offsets, "volledig": o is None,

@@ -1119,6 +1119,30 @@ def structuurdeel(bwb_id: str, vanaf: str) -> str:
 }} LIMIT 1"""
 
 
+#: De soortwoorden waarmee een jurist of het model een structuurdeel noemt ("hoofdstuk VIIIA", "afdeling 2.3"), naar het
+#: type in de graaf.
+STRUCTUURWOORDEN = {"hoofdstuk": "Hoofdstuk", "titel": "Titeldeel", "titeldeel": "Titeldeel", "afdeling": "Afdeling",
+                    "paragraaf": "Paragraaf", "§": "Paragraaf", "divisie": "Divisie"}
+_STRUCTUURNUMMER_RE = re.compile(r"^[0-9A-Za-z][0-9A-Za-z.]{0,19}$")
+
+
+def structuurdelen_op_nummer(bwb_id: str, nummer: str, soort: str | None = None) -> str:
+    """De structuurdelen van één regeling (hoofdstuk, titeldeel, afdeling, paragraaf, divisie) met dit `bwb:nummer`,
+    eventueel van één soort. Een hoofdstuk als "VIIIA" (AWR) is geen bepalingsnummer en geen artikel: `inhoudsopgave`
+    zocht het als bepaling en weigerde het als tikfout (eindmeting spoor X, BK-19). Een nummer kan in meer delen
+    terugkomen (afdeling 1 in elk hoofdstuk); de aanroeper kiest pas als er precies één is."""
+    if not _STRUCTUURNUMMER_RE.match(nummer):
+        raise ValueError(f"Ongeldig nummer van een structuurdeel: {nummer!r}")
+    typen = [f"bwb:{soort}"] if soort else ["bwb:Hoofdstuk", "bwb:Titeldeel", "bwb:Afdeling", "bwb:Paragraaf", "bwb:Divisie"]
+    return PREFIXES + f"""SELECT DISTINCT ?node ?soort ?titel WHERE {{
+  ?node bwb:nummer {_lit(nummer)} ; a ?t .
+  FILTER(?t IN ({", ".join(typen)}))
+  FILTER(STRSTARTS(STR(?node), "{NS}{_bwb(bwb_id)}:"))
+  BIND(STRAFTER(STR(?t), "{ONTOLOGIE}") AS ?soort)
+  OPTIONAL {{ ?node bwb:titel ?titel }}
+}} ORDER BY ?node LIMIT 6"""
+
+
 def inhoudsopgave(bwb_id: str, vanaf: str | None = None, diepte: int = 4) -> str:
     """De structuur van een regeling (of van één structuurdeel): wat zit waarin?
 

@@ -375,6 +375,13 @@ _INHOUD_DIEPTE = 4
 _LEES_BEPALING = {"Artikel": ("get_artikel", "artikel"), "Divisie": ("get_bepaling", "nummer")}
 
 
+def _deel_niet_gevonden(bwb_id: str, vanaf: str) -> str:
+    return fout("deel_niet_gevonden", (
+        f"{vanaf!r} is geen deel van {bwb_id}. Zoek het deel met zoek_opbouw of search_wetgeving, of begin bij de "
+        "hele regeling (inhoudsopgave zonder vanaf)."), bwb_id=bwb_id, vanaf=vanaf,
+        alternatief={"tool": "inhoudsopgave", "args": {"bwb_id": bwb_id}})
+
+
 def _inhoud_zonder_delen(g: GraphPort, bwb_id: str, vanaf: str) -> str:
     """`inhoudsopgave(vanaf=…)` op een deel zonder onderliggende hoofdstukken, artikelen of divisies.
 
@@ -389,10 +396,7 @@ def _inhoud_zonder_delen(g: GraphPort, bwb_id: str, vanaf: str) -> str:
         # Een IRI die geen deel van deze regeling is (`queries._structuur_iri`).
         return fout("deel_niet_gevonden", str(exc), bwb_id=bwb_id, vanaf=vanaf)
     if rij is None:
-        return fout("deel_niet_gevonden", (
-            f"{vanaf!r} is geen deel van {bwb_id}. Zoek het deel met zoek_opbouw of search_wetgeving, of begin bij de "
-            "hele regeling (inhoudsopgave zonder vanaf)."), bwb_id=bwb_id, vanaf=vanaf,
-            alternatief={"tool": "inhoudsopgave", "args": {"bwb_id": bwb_id}})
+        return _deel_niet_gevonden(bwb_id, vanaf)
     soort, nummer = rij.get("soort", ""), rij.get("nummer", "")
     deel = compact({"niveau": 1, "soort": soort, "nummer": nummer, "titel": rij.get("titel"), "iri": rij.get("node"),
                     "onderdelen": 0})
@@ -410,11 +414,53 @@ def _inhoud_zonder_delen(g: GraphPort, bwb_id: str, vanaf: str) -> str:
                "zonder_delen": naam})
 
 
+_STRUCTUURWOORD_RE = re.compile(r"^\s*(" + "|".join(map(re.escape, queries.STRUCTUURWOORDEN)) + r")\s*", re.IGNORECASE)
+
+
+def _structuurdeel(g: GraphPort, bwb_id: str, vanaf: str) -> tuple[str | None, str | None]:
+    """`vanaf` als structuurdeel op nummer ("VIIIA", "hoofdstuk VIIIA", "afdeling 2"): (IRI, None) bij precies één deel,
+    (None, fout) als het nummer dubbelzinnig is, (None, None) als er geen deel met dat nummer is."""
+    m = _STRUCTUURWOORD_RE.match(vanaf)
+    soort = queries.STRUCTUURWOORDEN[m.group(1).lower()] if m else None
+    nummer = vanaf[m.end():].strip() if m else vanaf.strip()
+    try:
+        rijen = parse_select(g.sparql(queries.structuurdelen_op_nummer(bwb_id, nummer, soort)))
+    except ValueError:
+        return None, None
+    if len(rijen) == 1:
+        return rijen[0]["node"], None
+    if not rijen:
+        return None, None
+    kandidaten = [compact({"soort": r.get("soort"), "titel": r.get("titel"), "iri": r["node"],
+                           "openen": {"tool": "inhoudsopgave", "args": {"bwb_id": bwb_id, "vanaf": r["node"]}}})
+                  for r in rijen]
+    return None, fout("deel_dubbelzinnig", (
+        f"{vanaf!r} past op meer dan één deel van {bwb_id}. Kies er een uit 'kandidaten' en geef de IRI als vanaf, "
+        "of begin bij de hele regeling (inhoudsopgave zonder vanaf)."), bwb_id=bwb_id, vanaf=vanaf,
+        kandidaten=kandidaten, alternatief=kandidaten[0]["openen"])
+
+
 def _h_inhoudsopgave(g: GraphPort, a: dict[str, Any]) -> str:
     bwb_id, vanaf = a["bwb_id"], a.get("vanaf") or None
+    if vanaf and not vanaf.startswith(queries.NS) and _STRUCTUURWOORD_RE.match(vanaf):
+        # Een deel met zijn soort ("hoofdstuk VIIIA"): alleen als structuurdeel, nooit als artikel.
+        iri, dubbel = _structuurdeel(g, bwb_id, vanaf)
+        if dubbel:
+            return dubbel
+        if iri is None:
+            return _deel_niet_gevonden(bwb_id, vanaf)
+        vanaf = iri
     try:
         query = queries.inhoudsopgave(bwb_id, vanaf, _INHOUD_DIEPTE)
     except ValueError as exc:
+        if vanaf and not vanaf.startswith(queries.NS) and queries._BWB_RE.match(str(bwb_id).strip()):
+            # Geen bepalingsnummer ("VIIIA"): misschien het nummer van een hoofdstuk of afdeling.
+            iri, dubbel = _structuurdeel(g, bwb_id, vanaf)
+            if dubbel:
+                return dubbel
+            if iri is None:
+                return _deel_niet_gevonden(bwb_id, vanaf)
+            return _h_inhoudsopgave(g, {**a, "vanaf": iri})
         if not (vanaf and vanaf.startswith(queries.NS) and queries._BWB_RE.match(str(bwb_id).strip())):
             raise
         # Een IRI die geen deel van deze regeling is (`queries._structuur_iri`).
@@ -423,7 +469,16 @@ def _h_inhoudsopgave(g: GraphPort, a: dict[str, Any]) -> str:
     if not rijen and not vanaf and (weg := _niet_in_graaf(g, bwb_id, {})):
         return weg
     if not rijen and vanaf:
-        return _inhoud_zonder_delen(g, bwb_id, vanaf)
+        uit = _inhoud_zonder_delen(g, bwb_id, vanaf)
+        if not vanaf.startswith(queries.NS) and (json.loads(uit).get("reden") == "deel_niet_gevonden"):
+            # Geen bepaling met dit nummer ("4" in de Awb is hoofdstuk 4, geen artikel): dan als structuurdeel. Pas
+            # nu, zodat een artikel zonder onderliggende delen ("9") niet ineens een afdeling 9 opent.
+            iri, dubbel = _structuurdeel(g, bwb_id, vanaf)
+            if dubbel:
+                return dubbel
+            if iri is not None:
+                return _h_inhoudsopgave(g, {**a, "vanaf": iri})
+        return uit
     if not rijen:
         return fout("geen_opbouw", f"{bwb_id} staat in de kennisgraaf, maar zonder hoofdstukken, artikelen of divisies. "
                     "Lees de regeling met get_regeling_info of zoek erin met search_wetgeving.", bwb_id=bwb_id)
@@ -942,7 +997,7 @@ TOOLS: list[dict[str, Any]] = [
             {
                 "bwb_id": _BWB,
                 "vanaf": {"type": "string", "description": "Begin bij dit deel: de waarde uit 'openen' van een "
-                          "ingeklapt deel, of een nummer ('6', '25.1'). Leeg = hele regeling."},
+                          "ingeklapt deel, of een nummer ('6', '25.1', 'hoofdstuk VIIIA'). Leeg = hele regeling."},
                 "offset": _OFFSET,
             },
             ["bwb_id"],

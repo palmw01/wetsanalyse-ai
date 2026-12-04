@@ -52,7 +52,7 @@ def regelingen(monkeypatch):
 def test_een_genoemd_artikel_met_lid_is_het_anker_met_label_en_toestand():
     [a] = anker.herken("Wat regelt artikel 25, derde lid, van de Invorderingswet 1990?", FakeGraph(results=_graaf))
     assert a == anker.Anker(f"urn:bwb:{IW}:artikel:25:lid:3", "art. 25 lid 3 Invorderingswet 1990", "bepaling",
-                            "in de kennisgraaf")
+                            "in de kennisgraaf", {"bwb_id": IW, "artikel": "25", "lid": "3"})
 
 
 def test_een_afkorting_en_meer_artikelen():
@@ -167,7 +167,8 @@ def test_met_de_vlag_staat_het_anker_in_de_beurtcontext_en_blijft_het_voorvoegse
     zonder, met = _beurt(), _beurt(ankerstap="aan")
     assert anker.KOP.strip() not in zonder.prompts[0]
     assert anker.KOP.strip() in met.prompts[0]
-    assert f"- urn:bwb:{IW}:artikel:25 · art. 25 Invorderingswet 1990 · in de kennisgraaf" in met.prompts[0]
+    assert (f"- urn:bwb:{IW}:artikel:25 · art. 25 Invorderingswet 1990 · in de kennisgraaf · argumenten: bwb_id={IW}, "
+            "artikel=25") in met.prompts[0]
     # Het voorvoegsel (systeem en tools) is byte-gelijk; alleen de vraag van de beurt draagt het anker.
     assert met.calls[0]["system"] == zonder.calls[0]["system"]
     assert met.calls[0]["tools"] == zonder.calls[0]["tools"]
@@ -179,3 +180,21 @@ def test_de_straatvlag_zet_hem_aan_en_de_meetvlag_weer_uit():
     assert anker.KOP.strip() in _beurt(settings=straat).prompts[0]
     uit = _beurt(settings=make_settings(ankerstap=True), ankerstap="uit")
     assert uit.calls[0]["messages"] == _beurt().calls[0]["messages"], "uit is byte-gelijk aan zonder deze code"
+
+
+def test_een_anker_draagt_de_argumenten_van_de_tools():
+    """Eindmeting spoor X (BK-07, BK-10, BK-19): met alleen de IRI zocht Lex het BWB-id op met list_regelingen."""
+    a = anker.Anker("urn:bwb:BWBR0002320:artikel:67f:lid:2", "art. 67f lid 2 AWR", "bepaling", "in de kennisgraaf",
+                    {"bwb_id": "BWBR0002320", "artikel": "67f", "lid": "2"})
+    assert a.regel().endswith(" · argumenten: bwb_id=BWBR0002320, artikel=67f, lid=2")
+    # Een anker uit een oudere beurt (zonder argumenten) blijft leesbaar.
+    oud = {k: v for k, v in anker.als_state([a])[0].items() if k != "argumenten"}
+    assert anker.blok([oud]).endswith("- urn:bwb:BWBR0002320:artikel:67f:lid:2 · art. 67f lid 2 AWR · in de kennisgraaf")
+    assert "het BWB-id hoef je niet op te zoeken" in anker.KOP
+
+
+def test_de_argumenten_bij_een_regeling_en_een_lid():
+    [regeling] = anker.herken("Wat regelt de Invorderingswet 1990?", FakeGraph(results=_graaf))
+    assert regeling.soort == "regeling" and regeling.argumenten == {"bwb_id": IW}
+    [artikel] = anker.herken("Wat zegt artikel 25 van de Invorderingswet 1990?", FakeGraph(results=_graaf))
+    assert artikel.argumenten == {"bwb_id": IW, "artikel": "25"}
