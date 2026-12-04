@@ -1,7 +1,7 @@
 # Plan: van de contenttoets naar de kennis van Lex
 
 Soort: *plan* (zie [`../README.md`](../README.md)) · 3 december 2026 · besloten (P1–P8 op 3 dec 2026, telkens het voorstel),
-niets gebouwd · hoort bij [`plan-contenttoets.md`](plan-contenttoets.md) en [ADR-019](adr-019-documenten-uploaden.md) (fase 5f, de kennisbank)
+in uitvoering (zie *Stand*) · hoort bij [`plan-contenttoets.md`](plan-contenttoets.md) en [ADR-019](adr-019-documenten-uploaden.md) (fase 5f, de kennisbank)
 
 ## Kort
 
@@ -393,6 +393,13 @@ tegenspreekt (de wet moet winnen).
 
 **T6. De koppeling in de graaf (optie D, P8).** Alleen als de meting van T4 laat zien dat de toets beleid mist dat er
 wel staat. Eigen plan.
+
+### Stand
+
+- **T0** (4 dec 2026, PR `claude/contenttoets-t0-afspraken`): de eisen en afspraken staan in de skill
+  (`references/bronkeuze.md`, *Wat de redacteur kan doen bij niet in de bron*) en in Lex als uitklap *Eisen aan een stuk
+  in de kennisbank, en de afspraken* bij Beheer › Kennisbank (`KennisEisen`, tekst in `frontend/lib/kennisvoorstel.ts`;
+  `kennisvoorstel.test.ts` bewaakt dat de skill dezelfde eisen noemt). Bij het voorstel komt dezelfde uitklap in T1/T2.
 
 T0 en T1 kunnen nu. T2 en T3 volgen op elkaar. T4 kan na T3, of eerder met een stuk dat de beheerder
 met de hand in de kennisbank zet. Productie volgt pas als beide proefvlaggen daar aan gaan (K11, plan contenttoets).

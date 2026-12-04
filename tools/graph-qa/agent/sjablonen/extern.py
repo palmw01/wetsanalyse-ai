@@ -27,6 +27,7 @@ from bronmodel.antwoord import (Antwoord, Extern, ExternePassage, ExterneVerwijz
                                 Twijfel)
 from bronmodel.connectors import CONNECTORS, ConnectorBeschrijving, van_id
 from bronmodel.extern import externe_vindplaats
+from bronmodel.rang import geldigheid, rang
 
 from ..tools.stuk_tekst import aangevuld
 from .vullen import Onvulbaar, Trace, _data, resultaten
@@ -322,6 +323,15 @@ def status_velden(c: ConnectorBeschrijving, stuk: dict[str, Any]) -> dict[str, A
     return uit
 
 
+def rang_velden(brontype: str, stuk: dict[str, Any], bij: dict[str, Any] | None = None) -> dict[str, Any]:
+    """De rang en de geldigheid van een stuk (ADR-020), uit het brontype en de rij van de leestool; nooit uit het model.
+    `bij` zijn de tekstvelden uit de zoekrij: het stuk zelf gaat voor (bij wetgeving buiten de kennisgraaf draagt het
+    zijn eigen tekststand). De `soort` van een regeling buiten de graaf maakt een beleidsregel rang 2."""
+    rij = {**(bij or {}), **stuk}
+    r = rang(brontype, soort=str(stuk.get("soort") or ""), scope=str(stuk.get("scope") or ""))
+    return {"rang": int(r) if r is not None else None, "geldigheid": geldigheid(brontype, rij)}
+
+
 def _tekst_bij(trace: Trace, c: ConnectorBeschrijving, ident: str) -> dict[str, Any]:
     """De tekstvelden uit de zoekrij van dit stuk, als het in een zoekresultaat van dit gesprek stond."""
     rij = _gevonden(trace, c).get(ident, ({}, None, 0))[0]
@@ -610,7 +620,7 @@ def blokken(items: Any, trace: Trace, *, overgeslagen: list[str] | None = None,
             link=str(stuk.get("link") or vp.uri), kop=c.kop_in_antwoord, kern=kern_van.get(vp.id, ""), passages=[],
             bron_hash=str(stuk.get("bron_hash") or ""), gewijzigd=str(stuk.get("gewijzigd") or ""),
             datum=str(stuk.get("datum") or ""), soort_stuk=str(stuk.get("soort") or ""),
-            **_tekst_bij(trace, c, vp.id), **status_velden(c, stuk)))
+            **(bij := _tekst_bij(trace, c, vp.id)), **status_velden(c, stuk), **rang_velden(vp.brontype, stuk, bij)))
         al = _weg_in_rapport(vp, rijen, van, tot, {p.nr for p in blok.passages}, zonder_kopregels, overgeslagen)
         blok.passages += [_passage(rijen[n], n) for n in range(van, tot + 1) if n not in al and n in rijen]
     per_stuk = _begrensd(per_stuk, sectie_van, fouten, overgeslagen, max_stukken, zonder_kopregels)
@@ -707,7 +717,7 @@ def heel_stuk(trace: Trace, ident: str) -> Extern | None:
         brontype=vp.brontype, id=vp.id, label=str(stuk.get("label") or vp.label), link=str(stuk.get("link") or vp.uri),
         kop=c.kop_in_antwoord, bron_hash=str(stuk.get("bron_hash") or ""), gewijzigd=str(stuk.get("gewijzigd") or ""),
         datum=str(stuk.get("datum") or ""), soort_stuk=str(stuk.get("soort") or ""),
-        **{**tekstvelden, **_tekst_bij(trace, c, vp.id)}, **status_velden(c, stuk),
+        **{**tekstvelden, **_tekst_bij(trace, c, vp.id)}, **status_velden(c, stuk), **rang_velden(vp.brontype, stuk),
         passages=[ExternePassage(nr=n, tekst=r["tekst"], kop=str(r.get("kop") or ""), soort=str(r.get("soort") or "alinea"),
                                  verwijst_naar=_verwijzingen(r), plek=str(r.get("plek") or ""))
                   for n, r in sorted(rijen.items())])

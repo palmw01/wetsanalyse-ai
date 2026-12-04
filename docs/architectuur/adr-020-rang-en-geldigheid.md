@@ -1,6 +1,6 @@
 # ADR-020 — Rang en geldigheid in het bronmodel
 
-Status: **aangenomen (eigenaar, 4 dec 2026: de richting en het voorstel bij alle keuzes R1–R8); nog niets gebouwd**. Datum: 2026-12-04.
+Status: **aangenomen (eigenaar, 4 dec 2026: de richting en het voorstel bij alle keuzes R1–R8); F1, F2 en F3 gebouwd**. Datum: 2026-12-04.
 
 Hoort bij: [plan kennis en retrieval](plan-kennis-retrieval.md) §3.1 (regels 3 en 4), §3.4 en §6 (X4b), met de
 grondstof uit [de inventaris tijd en rang](inventaris-tijd-rang.md) (X4a). Hangt samen met
@@ -229,6 +229,29 @@ Elke fase is een eigen PR; de eerste drie veranderen het gedrag van Lex niet.
 | F4 | de toets `rang_draagt_niet` op alle blokken | `agent/sjablonen/` | een test per rang die geweigerd wordt; kruistests en golden sets groen |
 | F5 | de teksten uit de tabel (prompt, omhulsels, werkplek) | graph-qa, frontend | meting (ADR-010), licht |
 | F6 | `geldig_vanaf` op de kennisbank, zoeken met peildatum | api, `document_tools.py` | api-tests; de tijdvragen uit X0b |
+
+*Stand (4 dec 2026):*
+
+- **F1 gebouwd:** `bronmodel/rang.py` met `Rang`, `RANGNAAM`, `DRAAGT`, `rang()`, `Geldigheid` met `op()` en
+  `geldigheid()`, plus `AFGELEID` (geen rang), `is_vindplaats` (context is nooit een vindplaats) en `brontype_van_id`.
+  Een document zonder bekende scope is context (de laagste rang belooft niets). Tests:
+  `api/tests/test_bronrang.py` (een per rang en per brontype, elk brontype uit `BRONTYPEN` en elke
+  connector heeft een rang, `eu` zonder connector).
+- **F2 gebouwd:** `rang` en `geldigheid` (optioneel, None bij een ouder bericht of als de code ze niet kent) op `Extern`
+  en `Bepaling`, `rang` op `ToetsBron`; `frontend/lib/antwoord.ts` (`Rang`, `Geldigheid`, `MetRang`) met een drift-test
+  tegen het bronmodel. Een `extern`-blok krijgt ze bij het vullen uit het brontype en het gelezen stuk
+  (`sjablonen/extern.rang_velden`). **Afwijking van §3:** een graaftool geeft per bepaling niet de `bwb:soort` en de
+  toestand van haar regeling, en die in het toolresultaat zetten verandert wat het model leest. Daarom vult
+  `agent/regelingstand.py` ze in `finalize_node`, vlak voor het event `antwoord`, met één SPARQL-query per antwoord (een
+  uur in de cache) voor de regelingen die het toont. Een fout of een onbekende regeling laat de velden leeg. F4 kan zo
+  op de rang van een bepaling niet bij het vullen toetsen; daar hoort de soort in de rij (een meting) of deze query vóór
+  het vullen.
+- **F3 gebouwd:** `NIET_ALS_WET` (`sjablonen/vullen.py`) is de set tools waarvan het resultaat bij geen scope `recht`
+  draagt, uit `RESULTAAT_BRONTYPE` (afgeleide tools: `AFGELEID`, documenttools: `document`) en de tabel.
+  `document_in_bron` weigert een id dat volgens de tabel geen vindplaats kan zijn: uit het id alleen is een document
+  context (rang 5), en context is nooit een vindplaats. Beide weigeren precies wat ze vóór F3 weigerden
+  (`tools/graph-qa/tests/sjablonen/test_rang_weigeringen.py` legt de oude regel ernaast); de code blijft
+  `document_als_wettekst`. Volgende stap: F4 (de toets `rang_draagt_niet`, met een meting).
 
 Daarna X4c (de peildatum per tool, §6) en X2b (de omgevingstool).
 

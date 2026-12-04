@@ -154,6 +154,10 @@ class Settings(BaseModel):
     # `zoek_in_document` aan (alleen in de profielen van de centrale agent) en noemt de beurt de bijlagen van het
     # gesprek. Standaard uit, alleen acceptatie; uit is het verzoek byte-gelijk aan zonder deze code.
     documenten: bool = False
+    # Proefvlag (plan kennis-retrieval, X2a): de ankerstap (`agent/anker.py`) zet wat de vraag letterlijk noemt als regel
+    # in de beurtcontext van de centrale agent. Standaard uit, alleen acceptatie tot de meting beslist; uit is het verzoek
+    # byte-gelijk aan zonder deze code. `ChatRequest.ankerstap` zet hem per beurt aan of uit (meten).
+    ankerstap: bool = False
 
     # Geheugen (LangGraph-checkpointer). Voorrang: `checkpoint_db_url` (Postgres, gedeeld → horizontaal
     # veilig) → anders `checkpoint_db_path` (durable AsyncSqliteSaver, per-instance) → anders in-memory.
@@ -241,6 +245,7 @@ class Settings(BaseModel):
             "relatie_voorstellen": e.get("RELATIE_VOORSTELLEN"),
             "contenttoets": e.get("CONTENTTOETS"),
             "documenten": e.get("DOCUMENTEN"),
+            "ankerstap": e.get("ANKERSTAP"),
             "grounding_correct": e.get("GROUNDING_CORRECT"),
             "prompt_caching": e.get("PROMPT_CACHING"),
             "prompt_cache_ttl": e.get("PROMPT_CACHE_TTL"),

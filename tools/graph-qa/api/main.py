@@ -395,6 +395,7 @@ def _stroom_voor(request: ChatRequest, gebruiker: str = ""):
                     plugins=request.plugins,
                     beurtcontext_plek=request.beurtcontext_plek,
                     tools_laden=request.tools_laden,
+                    ankerstap=request.ankerstap,
                     # Een subagent (ADR-016 §A3): zijn profiel en opdracht, en wat hij oplevert voor de ouder.
                     profiel=request.profiel,
                     opdracht=request.opdracht,

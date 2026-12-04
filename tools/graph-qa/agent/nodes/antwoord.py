@@ -39,12 +39,14 @@ from ..provenance import alleen_genoemde_regelingen, collect_sources, regel_bron
 from ..beweringen import regelingen_genoemd
 from ..buiten_graaf import _graafnamen
 from ..regelingnamen import met_regelingnamen
+from ..regelingstand import met_rang
 from ..resultaat import is_fout
 from ..agentvorm import CENTRAAL, CENTRAAL_BREED, STANDAARD as DEFAULT_SPECIALIST, agent_van
 from ..overdracht import OVERDRACHT, VERWIJZING, geladen_tools
 from ..state import State
 from ..subagent import RAPPORT_ONTBREEKT, open_aanbod, open_vraag, stukkengrens, vraagkaart, zonder_rapport
 from ..bronstand import prompt_blok as bronstand_blok
+from ..anker import blok as anker_blok
 from ..documenten import beurtcontext_blok, kennisbank_blok, met_beeldverwijzing, met_paginabeelden, prompt_regel
 from ..bronstand import eigen as bronstand_eigen, waar as bronstand_waar
 from ..tool_execution import execute_tool
@@ -106,6 +108,8 @@ def _variabele_context(b: Bouw, state: State, extern_aan: bool) -> str:
         from ..overdracht import open_kaartje
 
         variabel += open_kaartje(state)
+        # De ankerstap (X2a, `agent/anker.py`): wat de vraag letterlijk noemt, met id, label en toestand; zonder leeg.
+        variabel += anker_blok(state.get("ankers"))
         # De bijlagen van het gesprek (ADR-019): id, titel, omvang, nooit de inhoud; zonder bijlage leeg.
         variabel += beurtcontext_blok(state.get("bijlagen"))
         # De kennisbank (5f): één regel met de omvang; zonder stukken leeg.
@@ -1694,6 +1698,8 @@ def finalize_node(b: Bouw, state: State) -> dict[str, Any]:
     # controle die volgt op publicatie houdt niets tegen, en een tekst blijft dan naast zijn correctie
     # staan. Keurde de laatste ronde hem af, dan gaat hij mee met het oordeel in het grounding-event.
     if state.get("antwoord"):
+        # De rang en de geldigheid van de regelingen die het antwoord toont (ADR-020, F2): uit de graaf, door de code.
+        state = {**state, "antwoord": met_rang(state["antwoord"], b.graph)}
         writer({"type": "antwoord", "antwoord": state["antwoord"]})
     writer({"type": "token", "content": antwoord})
     if open_ := open_vraag(state.get("subagenten") or []):

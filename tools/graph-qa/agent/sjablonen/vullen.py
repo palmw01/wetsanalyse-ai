@@ -7,15 +7,23 @@ from collections.abc import Iterable, Iterator
 from typing import Any
 
 from bronmodel.antwoord import Vindplaats
+from bronmodel.rang import AFGELEID, KENNISBANK, draagt, rang
 from bronmodel.vindplaats import bepaling_label, vindplaats
 
 from ..tools.begrip_tools import AFGELEIDE_TOOL_NAMEN
 from ..tools.document_tools import DOCUMENT_TOOL_NAMEN
 
-#: Resultaten die nooit wettekst aanwijzen: afgeleide duiding (annotaties, begrippen) en eigen documenten (ADR-019 D4).
-#: Een jci of artikel-IRI in een document is tekst van de gebruiker, geen gelezen bepaling (review 1 dec 2026: een
-#: wetten.overheid.nl-link in een PDF bepaalde de toestand van de wettekstlinks in het sjabloon).
-NIET_ALS_WET = AFGELEIDE_TOOL_NAMEN | DOCUMENT_TOOL_NAMEN
+#: Het brontype van wat een tool teruggeeft, voor de tools die niet de wettekst lezen (ADR-020 §4): afgeleide duiding
+#: (annotaties, begrippen, regels) en documenten (eigen en de kennisbank, ADR-019 D4). De andere tools geven wettekst
+#: of een stuk van een connector, met een vindplaats van zichzelf.
+RESULTAAT_BRONTYPE: dict[str, str] = {**{n: AFGELEID for n in AFGELEIDE_TOOL_NAMEN},
+                                      **{n: "document" for n in DOCUMENT_TOOL_NAMEN}}
+
+#: Resultaten die nooit wettekst aanwijzen: de tools waarvan het resultaat bij geen scope `recht` draagt (rang 1), uit
+#: de tabel in `bronmodel.rang`. Een jci of artikel-IRI in een document is tekst van de gebruiker, geen gelezen bepaling
+#: (review 1 dec 2026: een wetten.overheid.nl-link in een PDF bepaalde de toestand van de wettekstlinks in het sjabloon).
+NIET_ALS_WET = frozenset(naam for naam, brontype in RESULTAAT_BRONTYPE.items()
+                         if not any(draagt(rang(brontype, scope=s), "recht") for s in ("", KENNISBANK)))
 
 #: Deze controle in de catalogus (ADR-014 §7, concept hook): deterministisch, op een vast moment, niet door het model
 #: uit te zetten.

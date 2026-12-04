@@ -178,6 +178,18 @@ compileren, SSE-events leveren, en per beurt de beurtvelden resetten.
   dezelfde code te meten; de werkplek stuurt hem niet. `verzoekopbouw` telt alleen de geladen tools en noemt
   `tools_uitgesteld` apart. `tests/centrale_agent/test_tools_laden.py`. De eigen tools van de agent hebben een eigen categorie in
   de contextopbouw (`contextdelen.AGENTTOOLS`, met een label in `frontend/lib/contextdelen.ts`).
+- **De ankerstap (plan kennis-retrieval X2a, `agent/anker.py`; besluit KR5).** Na de routes in code en vóór de eerste
+  modelronde van de centrale agent herkent `supervisie._ankers` wat de vraag letterlijk noemt: bepalingen en regelingen
+  (`bronmodel.wetsverwijzingen`, met de namen uit de graaf en de toestand uit `wetsverwijzingen.toestand`, dezelfde regel
+  als de api voor een document; een regeling buiten de graaf neemt wat `buiten_graaf.genoemd` al opzocht, via `vorm`),
+  een stuk bij zijn id (`bronmodel.extern`, met de stand van zijn connector), een begrip uit de projectie van het
+  werkgebied (naam of alternatieve term, op woordgrens) en een bijlage bij titel of bestandsnaam. Een kale "artikel 4"
+  zonder regeling is geen anker. De ankers (`State.ankers`, per beurt) gaan als blok ANKER met id, label en toestand in de
+  beurtcontext (`_variabele_context`, ná de historie, ADR-015); de aanwijzing "begin hier" staat in de kop van dat blok,
+  niet in het profiel, dus het voorvoegsel blijft byte-gelijk. Geen model; een storing kost alleen dat deel. Achter de
+  proefvlag `ANKERSTAP` (alleen acceptatie, guard in `poort.yml`) en de meetvlag `ChatRequest.ankerstap`
+  (`straat`/`aan`/`uit`, voor één beurt); uit of zonder anker is het verzoek byte-gelijk. Logregel `anker` (aantal en
+  soorten, geen inhoud). `tests/centrale_agent/test_ankerstap.py`.
 - **Eén subagent (ADR-016 §A3, `agent/subagent.py`).** De overdracht `subagent` (een profiel uit `profielen.KIESBAAR` en
   de opdracht in vaste velden, `SubagentOpdracht`, strict) start een kindgesprek en wacht erop, in dezelfde beurt:
   - een delegatie van soort `subagent` bij de api (`/v1/delegaties`, ook in een los gesprek; 409 = er loopt al werk van

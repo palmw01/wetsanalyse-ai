@@ -1,0 +1,181 @@
+"""De ankerstap (plan kennis-retrieval, X2a; `agent/anker.py`).
+
+Vóór de eerste modelronde van de centrale agent herkent de code wat de vraag letterlijk noemt en zet het als korte regel
+in de beurtcontext, met id, label en toestand. Zonder vlag of zonder anker is het verzoek byte-gelijk; het voorvoegsel
+(systeem en tools) is dat altijd.
+"""
+from __future__ import annotations
+
+import asyncio
+from types import SimpleNamespace
+
+import pytest
+
+from agent import anker, overzicht
+from agent.agent import answer_stream
+from agent.models import ChatRequest
+from tests.fakes import FakeGraph, FakeLLM, make_settings, response, text_block
+
+IW, AWR, PW = "BWBR0004770", "BWBR0002320", "BWBR0015703"
+REGELINGEN = [
+    {"bwb_id": IW, "soort": "wet", "citeertitel": "Invorderingswet 1990",
+     "namen": ["Invorderingswet 1990", "Invorderingswet", "IW 1990", "Iw 1990", "IW", "Iw"]},
+    {"bwb_id": AWR, "soort": "wet", "citeertitel": "Algemene wet inzake rijksbelastingen",
+     "namen": ["Algemene wet inzake rijksbelastingen", "AWR"]},
+]
+#: De knopen die de nepgraaf kent, met hun status.
+KNOPEN = {f"urn:bwb:{IW}:artikel:25": "", f"urn:bwb:{IW}:artikel:25:lid:3": "", f"urn:bwb:{AWR}:artikel:67a": "",
+          f"urn:bwb:{IW}:artikel:12": "vervallen"}
+BEGRIPPEN = [("urn:wa:begrip:1", "uitstel van betaling", "uitstel van betaling", "geaccordeerd"),
+             ("urn:wa:begrip:1", "uitstel van betaling", "uitstel", "geaccordeerd"),
+             ("urn:wa:begrip:2", "belastingschuldige", "belastingschuldige", "vervangen")]
+
+
+def _tsv(kop: list[str], rijen: list[list[str]]) -> str:
+    return "\n".join(["\t".join(f"?{k}" for k in kop)] + ["\t".join(r) for r in rijen])
+
+
+def _graaf(query: str) -> str:
+    if "VALUES ?n" in query:
+        return _tsv(["n", "status"], [[f"<{n}>", f'"{s}"' if s else ""] for n, s in KNOPEN.items() if f"<{n}>" in query])
+    if "skos:Concept" in query:
+        return _tsv(["c", "naam", "term", "status"], [[f"<{c}>", f'"{n}"', f'"{t}"', f'"{s}"'] for c, n, t, s in BEGRIPPEN])
+    return ""
+
+
+@pytest.fixture(autouse=True)
+def regelingen(monkeypatch):
+    monkeypatch.setattr(overzicht, "_REGELINGEN_CACHE", [dict(r) for r in REGELINGEN])
+    anker.reset_cache()
+
+
+def test_een_genoemd_artikel_met_lid_is_het_anker_met_label_en_toestand():
+    [a] = anker.herken("Wat regelt artikel 25, derde lid, van de Invorderingswet 1990?", FakeGraph(results=_graaf))
+    assert a == anker.Anker(f"urn:bwb:{IW}:artikel:25:lid:3", "art. 25 lid 3 Invorderingswet 1990", "bepaling",
+                            "in de kennisgraaf")
+
+
+def test_een_afkorting_en_meer_artikelen():
+    ankers = anker.herken("Hoe verhoudt art. 25 IW zich tot artikel 67a AWR?", FakeGraph(results=_graaf))
+    assert [a.id for a in ankers] == [f"urn:bwb:{IW}:artikel:25", f"urn:bwb:{AWR}:artikel:67a"]
+
+
+def test_vervallen_en_niet_in_de_regeling_worden_gemeld_niet_weggelaten():
+    vervallen, weg = anker.herken("Wat zeggen artikel 12 en artikel 99 van de Invorderingswet 1990?",
+                                  FakeGraph(results=_graaf))
+    assert vervallen.toestand.startswith("vervallen")
+    assert weg.id == f"urn:bwb:{IW}:artikel:99" and "niet in de regeling" in weg.toestand
+
+
+def test_een_regeling_als_geheel_alleen_zonder_bepaling_eruit():
+    [a] = anker.herken("Wat is de opbouw van de Invorderingswet 1990?", FakeGraph(results=_graaf))
+    assert (a.id, a.soort, a.label) == (f"urn:bwb:{IW}", "regeling", "Invorderingswet 1990")
+    ankers = anker.herken("Wat zegt artikel 25 van de Invorderingswet 1990 over de Invorderingswet 1990?",
+                          FakeGraph(results=_graaf))
+    assert [a.soort for a in ankers] == ["bepaling"]
+
+
+def test_een_kaal_artikel_is_geen_anker():
+    assert anker.herken("Wat zegt artikel 25 over uitstel?", FakeGraph(results=_graaf)) == []
+
+
+def test_een_regeling_buiten_de_graaf_neemt_wat_buiten_graaf_al_opzocht():
+    buiten = [SimpleNamespace(naam="Participatiewet", titel="Participatiewet", bwb_id=PW)]
+    [a] = anker.herken("Wat zegt artikel 31 van de Participatiewet?", FakeGraph(results=_graaf), buiten=buiten,
+                       live_aan=True)
+    assert a.id == f"urn:bwb:{PW}:artikel:31" and a.label == "art. 31 Participatiewet"
+    assert a.toestand.startswith("niet in de kennisgraaf") and "overheid.nl" in a.toestand
+    [zonder] = anker.herken("Wat zegt artikel 31 van de Participatiewet?", FakeGraph(results=_graaf), buiten=buiten)
+    assert zonder.toestand == "niet in de kennisgraaf"
+
+
+def test_stukken_bij_hun_id_met_de_stand_van_hun_bron():
+    ankers = anker.herken("Wat zegt ECLI:NL:HR:2020:1234 over KG:013:2026:4?", FakeGraph(results=_graaf),
+                          bronstand={"rechtspraak": {"aan": True}})
+    assert [(a.id, a.soort) for a in ankers] == [("ECLI:NL:HR:2020:1234", "uitspraak"), ("kg:013:2026:4", "standpunt")]
+    assert ankers[0].toestand == "nog niet gelezen" and "staat in deze beurt niet aan" in ankers[1].toestand
+
+
+def test_een_begrip_uit_het_werkgebied_en_een_vervangen_begrip_alleen_zonder_ander():
+    graaf = FakeGraph(results=_graaf)
+    [a] = anker.herken("Wanneer krijgt de belastingschuldige uitstel van betaling?", graaf, werkgebied_id="wg-1")
+    assert (a.id, a.label, a.soort) == ("urn:wa:begrip:1", "begrip 'uitstel van betaling'", "begrip")
+    assert "geaccordeerd" in a.toestand
+    assert '"wg-1"' in graaf.queries[-1]
+    [b] = anker.herken("Wie is de belastingschuldige?", FakeGraph(results=_graaf), werkgebied_id="wg-1")
+    assert b.id == "urn:wa:begrip:2" and "vervangen" in b.toestand
+    assert anker.herken("Wanneer krijgt men uitstel?", FakeGraph(results=_graaf)) == [], "zonder werkgebied geen begrip"
+
+
+def test_een_bijlage_bij_titel_of_bestandsnaam():
+    doc = "11111111-1111-4111-8111-111111111111"
+    bijlagen = [{"id": doc, "titel": "Werkinstructie uitstel", "bestandsnaam": "wi-uitstel.pdf", "status": "klaar"},
+                {"id": "x", "titel": "nota", "status": "klaar"}]
+    [a] = anker.herken("Klopt de werkinstructie uitstel met de wet?", FakeGraph(results=_graaf),
+                       bijlagen_van_beurt=bijlagen)
+    assert (a.id, a.soort, a.toestand) == (f"doc:{doc}", "bijlage", "te lezen")
+    [b] = anker.bijlagen("Lees wi-uitstel eens", [{**bijlagen[0], "status": "verwerken"}])
+    assert "nog niet te lezen" in b.toestand
+
+
+def test_een_storing_kost_alleen_dat_deel(monkeypatch):
+    def kapot(query: str) -> str:
+        raise ConnectionError("graaf weg")
+
+    ankers = anker.herken("Wat zegt artikel 25 Iw over ECLI:NL:HR:2020:1234?", FakeGraph(results=kapot),
+                          bronstand={"rechtspraak": {"aan": True}}, werkgebied_id="wg-1")
+    assert [a.soort for a in ankers] == ["uitspraak"]
+
+
+def test_hoogstens_max_ankers():
+    vraag = " en ".join(f"artikel {n} van de Invorderingswet 1990" for n in range(1, 12))
+    assert len(anker.herken(vraag, FakeGraph(results=_graaf))) == anker.MAX_ANKERS
+
+
+def test_het_blok_en_leeg_zonder_anker():
+    assert anker.blok([]) == anker.blok(None) == ""
+    tekst = anker.blok(anker.als_state([anker.Anker("urn:bwb:X", "art. 1 X", "bepaling", "in de kennisgraaf")]))
+    assert tekst.startswith(anker.KOP) and tekst.endswith("- urn:bwb:X · art. 1 X · in de kennisgraaf")
+
+
+def test_de_vlag_van_het_verzoek_gaat_voor_de_straat():
+    assert ChatRequest(question="x").ankerstap == "straat"
+    with pytest.raises(ValueError):
+        ChatRequest(question="x", ankerstap="soms")
+    aan, uit = make_settings(ankerstap=True), make_settings()
+    assert anker.aan(aan, {}) and not anker.aan(uit, {})
+    assert anker.aan(uit, {"ankerstap": "aan"}) and not anker.aan(aan, {"ankerstap": "uit"})
+    assert make_settings().ankerstap is False
+
+
+# --- door de hele graaf ------------------------------------------------------------------------------------------------
+
+VRAAG = "Welke beleidsregels werken artikel 25 van de Invorderingswet 1990 uit?"
+
+
+def _beurt(**kw):
+    llm = FakeLLM([response([text_block("Antwoord.")], "end_turn")])
+
+    async def _collect():
+        return [e async for e in answer_stream(VRAAG, settings=kw.pop("settings", make_settings()), llm=llm,
+                                               graph=FakeGraph(results=_graaf), **kw)]
+    asyncio.run(_collect())
+    return llm
+
+
+def test_met_de_vlag_staat_het_anker_in_de_beurtcontext_en_blijft_het_voorvoegsel_gelijk():
+    zonder, met = _beurt(), _beurt(ankerstap="aan")
+    assert anker.KOP.strip() not in zonder.prompts[0]
+    assert anker.KOP.strip() in met.prompts[0]
+    assert f"- urn:bwb:{IW}:artikel:25 · art. 25 Invorderingswet 1990 · in de kennisgraaf" in met.prompts[0]
+    # Het voorvoegsel (systeem en tools) is byte-gelijk; alleen de vraag van de beurt draagt het anker.
+    assert met.calls[0]["system"] == zonder.calls[0]["system"]
+    assert met.calls[0]["tools"] == zonder.calls[0]["tools"]
+    assert met.calls[0]["messages"] != zonder.calls[0]["messages"]
+
+
+def test_de_straatvlag_zet_hem_aan_en_de_meetvlag_weer_uit():
+    straat = make_settings(ankerstap=True)
+    assert anker.KOP.strip() in _beurt(settings=straat).prompts[0]
+    uit = _beurt(settings=make_settings(ankerstap=True), ankerstap="uit")
+    assert uit.calls[0]["messages"] == _beurt().calls[0]["messages"], "uit is byte-gelijk aan zonder deze code"

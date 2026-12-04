@@ -13,11 +13,15 @@ document precies één regeling noemt (`regeling_uit`), en dan heet dat *afgelei
 de graaf, vervallen), beslist de api: deze module leest geen graaf.
 
 Offsets zijn Unicode-codepoints in de tekst, zoals de tekstankers en de chunks.
+
+**De toestand** van een verwijzing (`toestand`, `te_vragen`, `knoopstanden_query`) is één regel voor wie de graaf wel
+leest: de api voor een document (X1a) en graph-qa voor de vraag van een beurt (X2a, de ankerstap). De module leest zelf
+geen graaf; de lezer voert de query uit en geeft de knopen terug.
 """
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from . import regelingnamen
@@ -294,3 +298,66 @@ def met_context(verwijzingen: list[Wetsverwijzing], regeling: str) -> list[Wetsv
         return verwijzingen
     return [Wetsverwijzing(v.start, v.eind, v.soort, v.naam, regeling, _bw_artikel(regeling, v.artikel), v.lid, True)
             if v.soort == ARTIKEL and not v.naam and not v.bwb_id else v for v in verwijzingen]
+
+
+# --- de toestand van een verwijzing (X1a, X1c, X2a) -------------------------------------------------------------------
+
+IN_GRAAF, BUITEN_GRAAF, VERVALLEN, ONBEKEND, AFGELEID = "in_graaf", "buiten_graaf", "vervallen", "onbekend", "afgeleid"
+NIET_IN_REGELING = "niet_in_regeling"
+STATUSSEN = (IN_GRAAF, BUITEN_GRAAF, VERVALLEN, NIET_IN_REGELING, ONBEKEND, AFGELEID)
+#: Zoveel bronnodes per graafvraag.
+PER_VRAAG = 200
+#: Alleen een bronnode in deze vorm gaat een query in (hij komt uit `vindplaats`, maar de graaf is de grens).
+_IRI = re.compile(r"urn:bwb:BWB[RV]\d+(?::[a-z]+:[A-Za-z0-9%._~-]+)*")
+_PREFIX = "PREFIX bwb: <urn:bwb-ns:>\n"
+
+
+def te_vragen(verwijzingen: Iterable[Wetsverwijzing]) -> set[str]:
+    """De bronnodes waarvan de status de graaf moet zeggen: van elk artikel het artikel en, met een lid, het lid."""
+    uit: set[str] = set()
+    for v in verwijzingen:
+        if v.soort == ARTIKEL and v.bwb_id:
+            uit |= {v.artikel_iri, v.bron_iri} - {""}
+    return uit
+
+
+def knoopstanden_query(iris: Iterable[str], per_vraag: int = PER_VRAAG) -> list[str]:
+    """De SELECT-queries (per `per_vraag` knopen) die per bronnode die de graaf kent zijn `bwb:status` geven (kolommen
+    `n` en `status`). Een iri buiten de vaste vorm gaat geen query in."""
+    geldig = sorted({i for i in iris if _IRI.fullmatch(i)})
+    queries = []
+    for i in range(0, len(geldig), per_vraag):
+        waarden = " ".join(f"<{iri}>" for iri in geldig[i:i + per_vraag])
+        queries.append(_PREFIX + (f"SELECT ?n (SAMPLE(?s) AS ?status) WHERE {{ VALUES ?n {{ {waarden} }} ?n a ?t . "
+                                  "OPTIONAL { ?n bwb:status ?s } } GROUP BY ?n"))
+    return queries
+
+
+def toestand(v: Wetsverwijzing, regelingen: frozenset[str] | set[str],
+             knopen: Mapping[str, str]) -> tuple[str, str, str]:
+    """(status, bronnode, graafstatus) van één verwijzing, uit de regelingen in de graaf en de knopen die de graaf kent
+    (bronnode → `bwb:status`, `knoopstanden_query`).
+
+    - `in_graaf`: de regeling staat in de graaf en het artikel (of lid) ook;
+    - `buiten_graaf`: het BWB-id is bekend, maar de regeling staat niet in de graaf;
+    - `vervallen`: het artikel staat in de graaf met de status vervallen (KR4: melden, niet weigeren);
+    - `niet_in_regeling`: de regeling staat in de graaf, dit artikel niet: vernummerd, of geschrapt (X1c);
+    - `onbekend`: de regeling is niet te bepalen, of de graaf kent dit artikel van die regeling niet;
+    - `afgeleid`: de verwijzing noemt geen regeling, de titel of de kop wel, en de graaf kent het artikel daarin.
+
+    Een lid dat de graaf niet kent, wijst naar zijn artikel: minder precies, niet verkeerd."""
+    if not v.bwb_id:
+        return ONBEKEND, "", ""
+    if v.bwb_id not in regelingen:
+        return (ONBEKEND if v.afgeleid else BUITEN_GRAAF), ("" if v.afgeleid else v.bron_iri), ""
+    if v.soort != ARTIKEL:
+        return IN_GRAAF, v.bron_iri, ""
+    artikel = v.artikel_iri
+    if artikel not in knopen:
+        # Bij een afgeleide regeling is een onbekend artikel eerder een teken dat de keuze uit de titel niet klopte.
+        return (ONBEKEND if v.afgeleid else NIET_IN_REGELING), "", ""
+    graafstatus = knopen[artikel]
+    bron = v.bron_iri if v.bron_iri in knopen else artikel
+    if v.afgeleid:
+        return AFGELEID, bron, graafstatus
+    return (VERVALLEN if graafstatus == "vervallen" else IN_GRAAF), bron, graafstatus

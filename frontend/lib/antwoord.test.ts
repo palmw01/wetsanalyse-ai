@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { BLOK_SOORTEN, externGroepen, NIET_GETOETST, alleenNietGetoetst, bepalingenVan, controleSpreekt, groepeerWettekst, parseAntwoord, gezamenlijkTekst, tellingTekst } from "./antwoord";
+import { type Geldigheid, type Rang, BLOK_SOORTEN, externGroepen, NIET_GETOETST, alleenNietGetoetst, bepalingenVan, controleSpreekt, groepeerWettekst, parseAntwoord, gezamenlijkTekst, tellingTekst } from "./antwoord";
 
 const v = { iri: "urn:bwb:BWBR1:artikel:2", label: "Artikel 2", jci: "", regeling: "Wet" };
 
@@ -35,6 +35,35 @@ describe("parseAntwoord", () => {
     const bron = readFileSync(new URL("../../packages/bronmodel/bronmodel/antwoord.py", import.meta.url), "utf8");
     const soorten = [...bron.matchAll(/soort: Literal\["(\w+)"\]/g)].map((m) => m[1]);
     expect([...soorten].sort()).toEqual([...BLOK_SOORTEN].sort());
+  });
+
+  it("draagt rang en geldigheid zoals het bronmodel (ADR-020)", () => {
+    const antwoord = readFileSync(new URL("../../packages/bronmodel/bronmodel/antwoord.py", import.meta.url), "utf8");
+    const rang = readFileSync(new URL("../../packages/bronmodel/bronmodel/rang.py", import.meta.url), "utf8");
+    const klasse = (naam: string) => antwoord.split(`\nclass ${naam}(BaseModel):`)[1]?.split("\nclass ")[0] ?? "";
+    for (const naam of ["Bepaling", "Extern"]) {
+      expect(klasse(naam)).toMatch(/\n {4}rang: int \| None = None\n/);
+      expect(klasse(naam)).toMatch(/\n {4}geldigheid: Geldigheid \| None = None\n/);
+    }
+    expect(klasse("ToetsBron")).toMatch(/\n {4}rang: int \| None = None\n/);
+    // De velden van `Geldigheid` en de toestanden van `aard`, tegen de interface hier.
+    const geldigheid = rang.split("\nclass Geldigheid(BaseModel):")[1].split("\n    def ")[0];
+    const velden = [...geldigheid.matchAll(/\n {4}(\w+): /g)].map((m) => m[1]);
+    const voorbeeld: Required<Geldigheid> = { aard: "geldt", van: "", tot: "", stand: "", herkomst: "" };
+    expect(velden.sort()).toEqual(Object.keys(voorbeeld).sort());
+    const aarden = /Aard = Literal\[([^\]]+)\]/.exec(rang)?.[1].match(/"(\w+)"/g)?.map((x) => x.slice(1, -1));
+    const ts: Geldigheid["aard"][] = ["geldt", "niet_van_toepassing", "onbekend"];
+    expect(aarden).toEqual(ts);
+    // De rangen 1–5, zoals `Rang` hier.
+    const rangen = [...rang.split("\nclass Rang(IntEnum):")[1].split("\n\n")[0].matchAll(/= (\d)/g)].map((m) => Number(m[1]));
+    const tsRangen: Rang[] = [1, 2, 3, 4, 5];
+    expect(rangen).toEqual(tsRangen);
+  });
+
+  it("laat een bericht met en zonder rang door", () => {
+    const g: Geldigheid = { aard: "geldt", van: "2026-01-01", tot: "", stand: "", herkomst: "geldigVanaf" };
+    const blok = { soort: "wettekst", door: "bron", items: [{ tekst: "x", vindplaats: v, rang: 2, geldigheid: g }, { tekst: "y", vindplaats: v }] };
+    expect(parseAntwoord({ sjabloon: "bepaling", blokken: [blok] })?.blokken[0]).toEqual(blok);
   });
 
   it("zet opeenvolgende leden van één artikel onder één kop, en laat een los lid staan", () => {

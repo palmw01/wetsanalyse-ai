@@ -21,6 +21,7 @@ from typing import Any
 from uuid import uuid4
 
 from bronmodel.antwoord import Antwoord, Leemte
+from bronmodel.rang import brontype_van_id, is_vindplaats, rang
 
 from .annotaties import SCHEMA as _ANNOTATIES, vul as _vul_annotaties
 from .begrip import SCHEMA as _BEGRIP, vooraf as _vooraf_begrip, vul as _vul_begrip
@@ -81,8 +82,10 @@ def vooraf(naam: str, invoer: dict[str, Any], trace: Trace) -> list[dict[str, An
 
 
 def document_in_bron(invoer: dict[str, Any]) -> str:
-    """Het eerste `doc:`-id in een veld met vindplaatsen ('onderbouwing', 'extern', 'stukken'), of leeg. Alleen de waarden
-    die een vindplaats aanwijzen (een bepaling, een iri, een id): een uitleg in 'waarom' mag een document noemen."""
+    """Het eerste id in een veld met vindplaatsen ('onderbouwing', 'extern', 'stukken') dat volgens de tabel in
+    `bronmodel.rang` geen vindplaats kan zijn, of leeg. Uit het id alleen is een document context (rang 5, de scope staat
+    in de rij), en context is nooit een vindplaats: dat zijn precies de `doc:`-id's (ADR-020 §4). Alleen de waarden die
+    een vindplaats aanwijzen (een bepaling, een iri, een id): een uitleg in 'waarom' mag een document noemen."""
     def ids(x: Any) -> Any:
         if isinstance(x, dict):
             for k, v in x.items():
@@ -97,7 +100,7 @@ def document_in_bron(invoer: dict[str, Any]) -> str:
 
     for veld in ("onderbouwing", _extern.VELD, _extern.STUKKEN):
         for waarde in ids(invoer.get(veld)):
-            if isinstance(waarde, str) and waarde.strip().lower().startswith("doc:"):
+            if isinstance(waarde, str) and not is_vindplaats(rang(brontype_van_id(waarde))):
                 return waarde.strip()
     return ""
 
