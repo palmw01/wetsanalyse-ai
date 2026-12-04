@@ -187,7 +187,8 @@ DOCUMENT_TOOLS = [
             "document": _d(S, "Alleen in dit document (id); leeg = alle documenten van het gesprek."),
             "scope": {"type": "string", "enum": list(SCOPES),
                       "description": "'gesprek' (de bijlagen van dit gesprek, standaard) of 'kennisbank'."},
-            "limit": {"type": "integer", "minimum": 1, "maximum": MAX_TREFFERS}},
+            "limit": {"type": "integer", "minimum": 1, "maximum": MAX_TREFFERS,
+                      "description": f"Max. aantal treffers (1-{MAX_TREFFERS}, standaard 10)."}},
            ()),
     schema(BEKIJKEN, "Bekijk één pagina van een eigen document of een stuk uit de kennisbank als beeld: voor een tabel, schema of gescande pagina die "
            "als afbeelding in het document staat en dus niet in de tekst (lijst_documenten en lees_document noemen die "

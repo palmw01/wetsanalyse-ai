@@ -35,7 +35,8 @@ REGEL_TOOLS = [
             "status": {"type": "array", "items": {"type": "string", "enum": list(STATUSSEN)}, "maxItems": 5,
                        "description": "Alleen deze statussen (meerdere = of)."},
             "werkgebied_id": _d(S, "Alleen regels uit dit werkgebied; leeg = het werkgebied van het gesprek, of alle."),
-            "limit": {"type": "integer", "minimum": 1, "maximum": MAX_RESULTATEN}}),
+            "limit": {"type": "integer", "minimum": 1, "maximum": MAX_RESULTATEN,
+                      "description": f"Max. aantal regels (1-{MAX_RESULTATEN}, standaard 25)."}}),
     schema("get_regel", "Lees één afleidingsregel: de regeltekst per geval, de invoer, de dragers (de markeringen "
            "waarop de regel rust, met rol, geval, beoordeling, de letterlijke passage en de vindplaats met jci of "
            "anker), de voorbeelden met de toets of ze bij hun geval passen, wat nog openstaat voor accorderen, de "
