@@ -1,6 +1,6 @@
 # ADR-020 — Rang en geldigheid in het bronmodel
 
-Status: **aangenomen (eigenaar, 4 dec 2026: de richting en het voorstel bij alle keuzes R1–R8); nog niets gebouwd**. Datum: 2026-12-04.
+Status: **aangenomen (eigenaar, 4 dec 2026: de richting en het voorstel bij alle keuzes R1–R8); F1 gebouwd**. Datum: 2026-12-04.
 
 Hoort bij: [plan kennis en retrieval](plan-kennis-retrieval.md) §3.1 (regels 3 en 4), §3.4 en §6 (X4b), met de
 grondstof uit [de inventaris tijd en rang](inventaris-tijd-rang.md) (X4a). Hangt samen met
@@ -229,6 +229,14 @@ Elke fase is een eigen PR; de eerste drie veranderen het gedrag van Lex niet.
 | F4 | de toets `rang_draagt_niet` op alle blokken | `agent/sjablonen/` | een test per rang die geweigerd wordt; kruistests en golden sets groen |
 | F5 | de teksten uit de tabel (prompt, omhulsels, werkplek) | graph-qa, frontend | meting (ADR-010), licht |
 | F6 | `geldig_vanaf` op de kennisbank, zoeken met peildatum | api, `document_tools.py` | api-tests; de tijdvragen uit X0b |
+
+*Stand (4 dec 2026):*
+
+- **F1 gebouwd:** `bronmodel/rang.py` met `Rang`, `RANGNAAM`, `DRAAGT`, `rang()`, `Geldigheid` met `op()` en
+  `geldigheid()`, plus `AFGELEID` (geen rang), `is_vindplaats` (context is nooit een vindplaats) en `brontype_van_id`.
+  Een document zonder bekende scope is context (de laagste rang belooft niets). Tests:
+  `api/tests/test_bronrang.py` (een per rang en per brontype, elk brontype uit `BRONTYPEN` en elke
+  connector heeft een rang, `eu` zonder connector).
 
 Daarna X4c (de peildatum per tool, §6) en X2b (de omgevingstool).
 

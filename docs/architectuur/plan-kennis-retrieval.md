@@ -570,7 +570,9 @@ van 0,95 is gehaald, dus X1 vervalt niet; X1b en X1c zijn de volgende stappen.
   onbekend), rang en geldigheid op elk blok uit code, en de weigering `rang_draagt_niet` die `NIET_ALS_WET` en de
   `doc:`-weigering opneemt. De lacunes uit X4a krijgen elk een plek: de peildatum geeft de code mee (§6, gebouwd in X4c),
   de kennisbank krijgt `geldig_vanaf` (§7), de rangteksten volgen de tabel (§5). Fasering F1–F6; de keuzes
-  R1–R8 zijn op 4 dec 2026 besloten, telkens het voorstel. Volgende stap: F1.
+  R1–R8 zijn op 4 dec 2026 besloten, telkens het voorstel.
+- *Stand X4b-bouw (4 dec 2026):* F1 gebouwd: `bronmodel/rang.py` (rang, `DRAAGT`, geldigheid), zonder gedrag van
+  Lex. Volgende stap: F2.
 - **X4d. Meer toestanden in de graaf.** Niet in dit plan (KR8): wetgeving live dekt eerdere en latere toestanden al.
 
 ### X5. Toolreview volgens *Writing effective tools*
@@ -773,7 +775,7 @@ verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
 
 - ~~de nulmeting met Lex op de ketenset (X0b met model)~~: gedaan (zie X0): X2 gaat door, X8 wacht op de meting na X2;
 - ~~X1b en X1c~~: gebouwd en gemeten (zie X1, *Stand X1b en X1c*); *noemt* 4 van 4;
-- X4b: het ADR voor rang en geldigheid is aangenomen (ADR-020, R1–R8 besloten op 4 dec 2026); de bouw begint bij F1;
+- X4b: het ADR voor rang en geldigheid is aangenomen (ADR-020, R1–R8 besloten op 4 dec 2026); F1 is gebouwd;
 - de keuze welke voorstellen van de toolreview doorgaan (X5c); X5d is gemeten en gaat niet door, V2 is gebouwd (zie X5);
 - X0c, de beoordelaar, met de menselijke labels.
 
