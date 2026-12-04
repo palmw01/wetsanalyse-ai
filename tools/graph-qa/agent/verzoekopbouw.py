@@ -176,6 +176,8 @@ def samenstelling(system: Any, tools: list[dict[str, Any]], messages: list[dict[
     lege categorieën. Elk deel telt precies één keer."""
     uit: Counter = Counter()
     for tool in tools:
+        if isinstance(tool, dict) and tool.get("defer_loading"):
+            continue  # uitgesteld (X5d): niet in het voorvoegsel; na het laden vult de API hem in, dat telt `usage`
         naam = tool.get("name", "") if isinstance(tool, dict) else ""
         uit[delen.tool_categorie(str(naam))] += _json(tool)
     _systeem_samenstelling(system, uit)
@@ -225,10 +227,14 @@ def opbouw(*, system: Any = None, tools: list[dict[str, Any]] | None = None,
 
 def _opbouw(system: Any, tools: list[dict[str, Any]], messages: list[dict[str, Any]],
             beurt_start: int | None = None) -> dict[str, Any]:
+    # Een uitgestelde tool (`defer_loading`, meetvorm X5d) staat niet in het voorvoegsel: tekens en hash tellen alleen de
+    # geladen tools, het aantal uitgestelde staat apart. Zonder uitgestelde tool is de opbouw gelijk aan eerst.
+    uitgesteld = sum(1 for t in tools if t.get("defer_loading"))
+    tools = [t for t in tools if not t.get("defer_loading")]
     tools_json = json.dumps(tools, ensure_ascii=False)
     stabiel, variabel = _delen(system)
     begin = _begin(messages, beurt_start)
-    return {
+    return ({"tools_uitgesteld": uitgesteld} if uitgesteld else {}) | {
         "tools_tekens": len(tools_json),
         "tools_aantal": len(tools),
         "tools_hash": _hash(tools_json) if tools else "",

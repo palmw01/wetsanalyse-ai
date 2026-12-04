@@ -344,6 +344,7 @@ async def answer_stream(
     bronnen_herkomst: str | None = None,
     plugins: list[str] | None = None,
     beurtcontext_plek: str = "vraag",
+    tools_laden: str = "profiel",
     profiel: str = "",
     opdracht: Any = None,
     kinderen: Any = None,
@@ -417,6 +418,8 @@ async def answer_stream(
         "bronstand": bronstand_nu,
         # De meetvlag van ADR-015 (`ChatRequest.beurtcontext_plek`): waar de context van de beurt staat. Per beurt.
         "beurtcontext_plek": beurtcontext_plek,
+        # De meetvlag van X5d (`ChatRequest.tools_laden`): hoe `meer_tools` de extra tools geeft. Per beurt.
+        "tools_laden": tools_laden,
         # Een subagent (ADR-016 §A3): de supervisor stuurt de beurt zonder model naar de agent met dit profiel.
         "opdracht": opdracht_dict,
         "rapport": {},

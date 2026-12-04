@@ -41,7 +41,7 @@ from ..buiten_graaf import _graafnamen
 from ..regelingnamen import met_regelingnamen
 from ..resultaat import is_fout
 from ..agentvorm import CENTRAAL, CENTRAAL_BREED, STANDAARD as DEFAULT_SPECIALIST, agent_van
-from ..overdracht import OVERDRACHT
+from ..overdracht import OVERDRACHT, VERWIJZING, geladen_tools
 from ..state import State
 from ..subagent import RAPPORT_ONTBREEKT, open_aanbod, open_vraag, stukkengrens, vraagkaart, zonder_rapport
 from ..bronstand import prompt_blok as bronstand_blok
@@ -418,7 +418,8 @@ def agent_node(b: Bouw, state: State) -> dict[str, Any]:
     systeem, venster, berichtpunten, meetkader, laatste = _modelverzoek(b, state, historie, stabiel, variabel)
     final = agent.ronde(b.llm, b.settings, systeem=systeem, berichten=venster, berichtpunten=berichtpunten,
                         bronnen=state.get("bronnen"), bronstand=state.get("bronstand"), kader=meetkader,
-                        werkgebied=bool(state.get("werkgebied_id")))
+                        werkgebied=bool(state.get("werkgebied_id")),
+                        uitgesteld=state.get("tools_laden") == VERWIJZING)
 
     tool_uses, text_parts, telling, afgekapt = _aanroepen(state, final, sjablonen, agent)
     tool_uses, text_parts, afgesloten = _binnen_de_grens(b, state, tool_uses, text_parts, laatste)
@@ -1039,7 +1040,9 @@ def tools_node(b: Bouw, state: State) -> dict[str, Any]:
         # buiten zijn profiel draait niet. Het resultaat voor het model; leeg als de aanroep mag.
         if (reden := na_subagent(state, tu["name"])):
             return reden
-        return "" if agent.mag(tu["name"]) else BUITEN_PROFIEL
+        # De meetvorm `verwijzing` (X5d): een tool die `meer_tools` met een `tool_reference` laadde, mag ook.
+        geladen = state.get("tools_laden") == VERWIJZING and tu["name"] in geladen_tools(state)
+        return "" if agent.mag(tu["name"]) or geladen else BUITEN_PROFIEL
 
     geweigerd = {id(t): w for t in pending if _sleutel(t) not in gedaan and (w := weigering(t))}
     geweigerd |= {i: STUKKEN_PLAFOND for i in stukken_plafond(

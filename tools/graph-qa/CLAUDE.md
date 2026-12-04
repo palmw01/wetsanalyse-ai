@@ -171,7 +171,12 @@ compileren, SSE-events leveren, en per beurt de beurtvelden resetten.
   gewone specialist (als subagent) wordt daar niet op getoetst: zijn profiel begrenst de toolschema's al. Zet je een tool in de
   kernset of eruit, pas dan beide profielen aan en de beschrijving van `meer_tools`: `test_centrale_agent.py` toetst dat
   de kernset en de rest samen de graaftools zijn, dat geen instructie een tool noemt die het profiel niet heeft, en
-  dat de beschrijving elke tool achter de overdracht noemt. De eigen tools van de agent hebben een eigen categorie in
+  dat de beschrijving elke tool achter de overdracht noemt. **Een meetvlag (X5d)**: `ChatRequest.tools_laden="verwijzing"` stuurt de tools van
+  `centraal_breed` uitgesteld mee (`defer_loading`, buiten het voorvoegsel), en `meer_tools` laadt ze dan met
+  `tool_reference`-blokken en de aanwijzingen MEER TOOLS als tekst in zijn toolresultaat, zonder profielwissel
+  (`overdracht.uitgestelde_tools`, `geladen_tools`; een geladen tool mag in `tools_node`). Alleen om beide vormen op
+  dezelfde code te meten; de werkplek stuurt hem niet. `verzoekopbouw` telt alleen de geladen tools en noemt
+  `tools_uitgesteld` apart. `tests/centrale_agent/test_tools_laden.py`. De eigen tools van de agent hebben een eigen categorie in
   de contextopbouw (`contextdelen.AGENTTOOLS`, met een label in `frontend/lib/contextdelen.ts`).
 - **Eén subagent (ADR-016 §A3, `agent/subagent.py`).** De overdracht `subagent` (een profiel uit `profielen.KIESBAAR` en
   de opdracht in vaste velden, `SubagentOpdracht`, strict) start een kindgesprek en wacht erop, in dezelfde beurt:
