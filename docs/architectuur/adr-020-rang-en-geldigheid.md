@@ -307,8 +307,11 @@ Daarna X4c (de peildatum per tool, §6) en X2b (de omgevingstool).
 **Gemeten (4 dec 2026, `2160dab9`, licht):** [`metingen/adr020-2026-12-04/`](metingen/adr020-2026-12-04/README.md). BK-17,
 BK-08 en E01: `rang_draagt_niet` 0 keer, 0 extra rondes, 509k tokens. De toets ging niet af en de prompt hield de regel:
 de vervalregel hieronder is op deze set vervuld, dus volgens dit ADR volstaan F1–F3. F4 kost niets zolang hij niet afgaat,
-F5 ±640 tekens in het voorvoegsel; of ze blijven, beslist de eigenaar (een set van twee ketenvragen is klein). X4c werkte
-in BK-17 (label en leemte uit code).
+F5 ±640 tekens in het voorvoegsel. X4c werkte in BK-17 (label en leemte uit code).
+
+**Besloten 4 dec 2026: F4 en F5 blijven, vervalregel bewust niet toegepast** (namens de eigenaar; terug te draaien). F4 is
+het vangnet dat de normhiërarchie een harde regel in code maakt, zoals het plan vraagt (§3.1), en kost niets zolang hij
+niet afgaat. F5 legt de rang uit aan het model voor ±160 tokens in het gecachte voorvoegsel.
 
 Zoals het plan zegt bij X4b: de kruistests en de golden sets van de centrale agent blijven ongewijzigd groen, en er komt
 een test per rang. Daarbij, voor F4 en F5: op de ketenset van X0b het aantal weigeringen `rang_draagt_niet` en de extra

@@ -32,8 +32,8 @@ beurten zelf (`contextopbouw.som` van ouder en kind).
    blokken van rang 3. De prompt houdt de regel dus al op deze vragen.
 2. **De vervalregel van ADR-020 is op deze set vervuld**: de toets gaat nooit af én de prompt houdt de regel. Volgens de
    ADR volstaan dan F1–F3. F4 kost niets zolang hij niet afgaat (geen ronde, geen token); F5 kost ±640 tekens in het
-   voorvoegsel (in de cache). Twee ketenvragen is een kleine set: of F4 en F5 blijven, is een besluit van de eigenaar
-   (zie ADR-020 *Stand*).
+   voorvoegsel (in de cache). **Besloten 4 dec 2026: F4 en F5 blijven, vervalregel bewust niet toegepast** (ADR-020
+   *Meten*): F4 als vangnet voor de harde regel, F5 als uitleg aan het model.
 3. **X4c werkt zoals bedoeld.** In BK-17 noemde de vraag de peildatum (`op 1 juni 2009`); het label van de graaftool
    bereikte het model ("de kennisgraaf heeft alleen de huidige tekst (geldig vanaf 1 oktober 2026)"), de drie uitspraken
    dragen `op_peildatum: true` met de tekststand van toen, en `finalize_node` zette er de leemte onder: "Op de peildatum
