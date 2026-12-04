@@ -105,6 +105,25 @@ async def test_een_treffer_noemt_zijn_kop_en_titel_en_kop_zoeken_mee(client):  #
     assert doc["id"]
 
 
+ZELDZAAM = ("# Werkinstructie\n\n" + "\n\n".join(f"Wat er staat, staat er; het staat vast ({n})." for n in range(8))
+            + "\n\nDe deurwaarder laat een afschrift van het exploot achter.\n").encode()
+
+
+def test_idf_weegt_een_zeldzame_term_zwaarder():
+    from app.documenten_store import idf
+
+    assert idf(100, 1) > idf(100, 10) > idf(100, 100) > 0
+    assert idf(0, 0) > 0
+
+
+async def test_bij_een_gelijk_aantal_termen_gaat_de_zeldzaamste_voor(client):  # noqa: F811
+    """Plan fase 5, 5g (K26): in de OF-terugval heeft elke chunk hier één van de twee termen. Het zeldzame woord gaat voor,
+    ook al staat het gewone woord vaker in de andere chunks."""
+    await klaar_tekst(client, ZELDZAAM, "werkinstructie.md", headers={"Content-Type": "text/markdown"})
+    r = (await client.get("/v1/documenten/zoek", params={"q": "staat exploot"}, headers=B)).json()["treffers"]
+    assert "exploot" in r[0]["tekst"] and not r[0]["alle_termen"] and len(r) == 9
+
+
 async def test_herindexeren_zet_de_kop_terug_en_de_versie_op(client):  # noqa: F811
     from sqlalchemy import select, update
 
