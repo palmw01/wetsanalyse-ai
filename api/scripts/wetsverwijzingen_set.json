@@ -1,0 +1,1205 @@
+{
+ "toelichting": "De meetset van X1a (docs/architectuur/plan-kennis-retrieval.md §6, X1): handgelabelde wetsverwijzingen in documenten. Twee fictieve documenten staan hier als tekst (zelfgemaakt; de wetten en artikelen bestaan, de inhoud is verzonnen). De andere documenten komen uit api/scripts/documenten_zoeken.json (5a, 5g): de drie fictieve documenten van 5a, de fictieve kennisbank van 5g en de twee openbare PDF's (bron en sha256; de meting haalt ze uit de cache of van hun bron en toetst de hash). Een label is een vindplaats in de tekst: pagina (of blok), de letterlijke tekst en het hoeveelste voorkomen op die pagina. Gelabeld is elke verwijzing naar een artikel en elke vermelding van een regeling bij haar volle naam (met of zonder jaartal), ook als de naam deel is van een samengesteld begrip ('bijdrage Zorgverzekeringswet'). Niet gelabeld: een regeling alleen bij afkorting of korte naam ('de Zvw', 'de Leidraad', 'AOW-leeftijd', 'WOZ-waarde'), 'de wet' in het algemeen, en verwijzingen binnen het document zelf ('paragraaf 4.2 van deze instructie'). Een regeling buiten de graaf zonder afkorting in bronmodel heeft geen bwb_id: zonder zoekdienst is haar BWB-id niet af te leiden, dus de verwachte status is 'onbekend'. `graaf` is de stand van de graaf op acceptatie op 4 dec 2026: de regelingen met hun namen, en de status van de genoemde artikelen en leden ('goed', 'vervallen', of leeg: de knoop bestaat zonder status; een ontbrekende iri staat niet in de graaf). Meten: api/scripts/meet_wetsverwijzingen.py.",
+ "statussen": [
+  "in_graaf",
+  "buiten_graaf",
+  "vervallen",
+  "onbekend",
+  "afgeleid"
+ ],
+ "documenten": {
+  "fx_aansprakelijkheid": {
+   "titel": "Werkinstructie aansprakelijkstelling en bezwaar (fictief)",
+   "paginas": [
+    "Werkinstructie aansprakelijkstelling en bezwaar\nVersie 2.0 – fictief document voor de meting van de verwijzingsherkenning\n\n1. Grondslag\nDe ontvanger stelt een bestuurder aansprakelijk op grond van artikel 36 van de Invorderingswet 1990. Heeft de rechtspersoon de betalingsonmacht niet tijdig gemeld, dan geldt het vermoeden uit artikel 36, derde lid, van de Invorderingswet 1990. De vorm van de melding staat in artikel 7 van het Uitvoeringsbesluit Invorderingswet 1990.\nDe aansprakelijkstelling gaat bij beschikking (art. 49 Iw 1990). Tegen die beschikking staat bezwaar open; zie artikel 26 AWR en artikel 6:7 Awb.\nDe inspecteur kan daarnaast een boete opleggen op grond van artikel 67f van de Algemene wet inzake rijksbelastingen.",
+    "2. Termijnen\nDe bezwaartermijn bedraagt zes weken (artikel 6:7 van de Algemene wet bestuursrecht). Een te laat ingediend bezwaarschrift is niet-ontvankelijk, tenzij artikel 6:11 Awb van toepassing is. De ontvanger beslist op het bezwaar binnen de termijn van artikel 7:10, eerste lid, Awb.\nOude dossiers verwijzen nog naar artikel 23 AWR; dat artikel is vervallen. Ook artikel 22, eerste lid, van de Algemene wet inzake rijksbelastingen geldt niet meer.\nVoor de aansprakelijkheid in een faillissement, zie artikel 68 van de Faillissementswet. Gelijke behandeling volgt uit artikel 1 Gw.\nOntvangt de bestuurder een bijstandsuitkering, dan telt die als inkomen volgens artikel 31 van de Participatiewet.",
+    "3. Verhaal en verrekening\nVerhaal op goederen van een derde gaat via artikel 22 Iw 1990 (bodembeslag). Voor de verrekening van een teruggaaf geldt artikel 24 van de Invorderingswet 1990, in samenhang met artikel 6:127 BW.\nEen pandrecht ontstaat volgens art. 3:236 BW; het voorrecht van de fiscus staat in artikel 21 van de Invorderingswet 1990.\nOp een vordering tot schadevergoeding is 6:162 BW van toepassing. Zie verder de Leidraad Invordering 2008 en de Kostenwet invordering rijksbelastingen.\n\n4. Wat deze instructie niet behandelt\nArtikel 5 van de arbeidsovereenkomst van de bestuurder speelt geen rol. Paragraaf 4.2 van deze instructie is vervallen. Bij vraag 12 van het formulier vult de bestuurder zijn adres in. Artikel 3 van het reglement van de vereniging noemt de bestuurders. Een besluit van de teamleider is geen beleidsregel. Volgens de wet moet de ontvanger zorgvuldig handelen. Zie ook artikel 4 over de vertegenwoordiging."
+   ]
+  },
+  "fx_beleidsnotitie": {
+   "titel": "Beleidsnotitie uitstel van betaling onder de Invorderingswet 1990 (fictief)",
+   "paginas": [
+    "Beleidsnotitie uitstel van betaling\nFictief document voor de meting van de verwijzingsherkenning\n\n1. Uitgangspunt\nArtikel 25 regelt dat de ontvanger uitstel van betaling kan verlenen. Op grond van artikel 25, derde lid, kan de ontvanger zekerheid eisen. De voorwaarden staan in de Leidraad Invordering 2008, onderdeel 25.2.\nZie ook artikel 9 voor de betalingstermijnen en artikel 9, vierde lid, voor de termijn bij een navorderingsaanslag.",
+    "2. Kosten en rente\nDe kosten van uitstel volgen uit de Kostenwet invordering rijksbelastingen. Artikel 28 van de Invorderingswet 1990 regelt de invorderingsrente; de AWR kent in artikel 30h een eigen belastingrente.\nEen onvolledige aanvraag wordt aangevuld volgens artikel 4:5 Awb.\nVoor de loonheffing geldt daarnaast artikel 13a van de Wet op de loonbelasting 1964.\nDit document vervangt de notitie van vorig jaar; artikel 3 van die notitie is ingetrokken."
+   ]
+  }
+ },
+ "uit_documenten_zoeken": [
+  "werkinstructie",
+  "nieuwsbrief",
+  "memo",
+  "on957",
+  "toelc2023",
+  "kb_uitstel_ond",
+  "kb_uitstel_part",
+  "kb_betalingsregeling",
+  "kb_kwijt_part",
+  "kb_kwijt_ond",
+  "kb_dwangbevel",
+  "kb_beslag_roerend",
+  "kb_verrekening",
+  "kb_aansprakelijkheid",
+  "kb_rente",
+  "kb_kosten",
+  "kb_overlijden",
+  "kb_faillissement",
+  "kb_inzage",
+  "kb_telefoon",
+  "kb_zekerheid",
+  "kb_buitenland",
+  "kb_beslag_woning",
+  "kb_nieuwsbrief",
+  "kb_faq",
+  "kb_handboek"
+ ],
+ "graaf": {
+  "stand": "2026-12-04",
+  "regelingen": [
+   {
+    "bwb_id": "BWBR0002448",
+    "citeertitel": "Algemene termijnenwet",
+    "afkortingen": [
+     "Atw"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0002320",
+    "citeertitel": "Algemene wet inzake rijksbelastingen",
+    "afkortingen": [
+     "AWR"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0002471",
+    "citeertitel": "Wet op de loonbelasting 1964",
+    "afkortingen": [
+     "LB",
+     "Wet LB",
+     "Wet LB 1964"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0002489",
+    "citeertitel": "Uitvoeringsbesluit loonbelasting 1965",
+    "afkortingen": [
+     "Uitv besl LB"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0002629",
+    "citeertitel": "Wet op de omzetbelasting 1968",
+    "afkortingen": [
+     "OB",
+     "Wet OB",
+     "Wet OB 1968"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0005802",
+    "citeertitel": "Wet op de verbruiksbelasting van alcoholvrije dranken",
+    "afkortingen": [
+     "Wvad"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0007168",
+    "citeertitel": "Wet belastingen op milieugrondslag",
+    "afkortingen": [
+     "Wbm"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0017745",
+    "citeertitel": "Wet financiering sociale verzekeringen",
+    "afkortingen": [
+     "Wfsv"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0024096",
+    "citeertitel": "Leidraad Invordering 2008",
+    "afkortingen": [
+     "Leidr. Inv."
+    ]
+   },
+   {
+    "bwb_id": "BWBR0038145",
+    "citeertitel": "Besluit Bestuurlijke Boeten Belastingdienst",
+    "afkortingen": [
+     "BBBB",
+     "BBBB 1998"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0042952",
+    "citeertitel": "Wet bronbelasting 2021",
+    "afkortingen": [
+     "Wet Bb 2021"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0049111",
+    "citeertitel": "Wet minimumbelasting 2024",
+    "afkortingen": []
+   },
+   {
+    "bwb_id": "BWBR0004770",
+    "citeertitel": "Invorderingswet 1990",
+    "afkortingen": [
+     "IW",
+     "Iw 1990"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0007119",
+    "citeertitel": "Wet waardering onroerende zaken",
+    "afkortingen": [
+     "WOZ",
+     "Wet WOZ"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0018450",
+    "citeertitel": "Zorgverzekeringswet",
+    "afkortingen": [
+     "Zvw"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0005537",
+    "citeertitel": "Algemene wet bestuursrecht",
+    "afkortingen": [
+     "Awb"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0002464",
+    "citeertitel": "Belastingregeling voor het Koninkrijk",
+    "afkortingen": [
+     "BRK"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0006736",
+    "citeertitel": "Uitvoeringsregeling Algemene wet inzake rijksbelastingen 1994",
+    "afkortingen": [
+     "UR AWR 1994",
+     "Ur AWR"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0011353",
+    "citeertitel": "Wet inkomstenbelasting 2001",
+    "afkortingen": [
+     "IB",
+     "Wet IB 2001"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0008659",
+    "citeertitel": "Wet op de huurtoeslag",
+    "afkortingen": [
+     "WHT"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0003954",
+    "citeertitel": "Wet op de internationale bijstandsverlening bij de heffing van belastingen",
+    "afkortingen": [
+     "WIBB"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0007746",
+    "citeertitel": "Wet vermindering afdracht loonbelasting en premie voor de volksverzekeringen",
+    "afkortingen": [
+     "WVA"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0028236",
+    "citeertitel": "Uitvoeringsregeling loonbelasting 2011",
+    "afkortingen": [
+     "URLB 2011"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0005251",
+    "citeertitel": "Wet op de accijns",
+    "afkortingen": [
+     "WA"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0005806",
+    "citeertitel": "Wet op de belasting van personenauto's en motorrijwielen 1992",
+    "afkortingen": [
+     "BPM"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0006324",
+    "citeertitel": "Wet op de motorrijtuigenbelasting 1994",
+    "afkortingen": [
+     "MRB",
+     "Wet MRB 1994"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0037522",
+    "citeertitel": "Wet tegemoetkomingen loondomein",
+    "afkortingen": [
+     "Wtl"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0002226",
+    "citeertitel": "Successiewet 1956",
+    "afkortingen": [
+     "SW"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0005290",
+    "citeertitel": "Burgerlijk Wetboek Boek 7",
+    "afkortingen": [
+     "BW",
+     "BW Boek 7",
+     "BW7"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0002672",
+    "citeertitel": "Wet op de vennootschapsbelasting 1969",
+    "afkortingen": [
+     "Vpb",
+     "Wet Vpb 1969"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0014168",
+    "citeertitel": "Mijnbouwwet",
+    "afkortingen": []
+   },
+   {
+    "bwb_id": "BWBR0018472",
+    "citeertitel": "Algemene wet inkomensafhankelijke regelingen",
+    "afkortingen": [
+     "Awir"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0004772",
+    "citeertitel": "Uitvoeringsbesluit Invorderingswet 1990",
+    "afkortingen": [
+     "Uitv besl Inv w",
+     "Uitv.besl. Iw 1990"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0014506",
+    "citeertitel": "Uitvoeringsregeling Belastingdienst 2003",
+    "afkortingen": [
+     "Uitv reg Bd 2003"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0017017",
+    "citeertitel": "Wet kinderopvang",
+    "afkortingen": [
+     "Wko"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0047436",
+    "citeertitel": "Wet hersteloperatie toeslagen",
+    "afkortingen": []
+   },
+   {
+    "bwb_id": "BWBR0002515",
+    "citeertitel": "Wet op de dividendbelasting 1965",
+    "afkortingen": [
+     "DB",
+     "Wet DB"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0023746",
+    "citeertitel": "Algemene douanewet",
+    "afkortingen": [
+     "Adw"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0012066",
+    "citeertitel": "Uitvoeringsbesluit inkomstenbelasting 2001",
+    "afkortingen": [
+     "UBIB 2001",
+     "Uitv besl IB 2001"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0047699",
+    "citeertitel": "Wet rechtsherstel box 3",
+    "afkortingen": []
+   },
+   {
+    "bwb_id": "BWBR0053081",
+    "citeertitel": "Box 3-besluit",
+    "afkortingen": []
+   },
+   {
+    "bwb_id": "BWBR0003045",
+    "citeertitel": "Burgerlijk Wetboek Boek 2",
+    "afkortingen": [
+     "BW",
+     "BW Boek 2",
+     "BW2"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0012031",
+    "citeertitel": "Uitvoeringsregeling inkomstenbelasting 2001",
+    "afkortingen": [
+     "Uitv reg IB 2001"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0002645",
+    "citeertitel": "Kostenwet invordering rijksbelastingen",
+    "afkortingen": [
+     "Kw Inv. Rb"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0004766",
+    "citeertitel": "Uitvoeringsregeling Invorderingswet 1990",
+    "afkortingen": [
+     "Uit reg Inv w",
+     "Uitv.reg.IW",
+     "Uitv.reg.IW 1990"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0001827",
+    "citeertitel": "Wetboek van Burgerlijke Rechtsvordering",
+    "afkortingen": [
+     "Rv"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0002740",
+    "citeertitel": "Wet op belastingen van rechtsverkeer",
+    "afkortingen": [
+     "WBRV"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0019237",
+    "citeertitel": "Uitvoeringsregeling Algemene wet inkomensafhankelijke regelingen",
+    "afkortingen": [
+     "Uitv reg Awir"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0001860",
+    "citeertitel": "Faillissementswet",
+    "afkortingen": [
+     "FW",
+     "Fw"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0022751",
+    "citeertitel": "Wet op het kindgebonden budget",
+    "afkortingen": [
+     "Wet KB"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0018451",
+    "citeertitel": "Wet op de zorgtoeslag",
+    "afkortingen": [
+     "Wzt"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0005291",
+    "citeertitel": "Burgerlijk Wetboek Boek 3",
+    "afkortingen": [
+     "BW",
+     "BW Boek 3",
+     "BW3"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0002656",
+    "citeertitel": "Burgerlijk Wetboek Boek 1",
+    "afkortingen": [
+     "BW",
+     "BW Boek 1",
+     "BW1"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0018707",
+    "citeertitel": "Uitvoeringsbesluit Algemene wet inkomensafhankelijke regelingen",
+    "afkortingen": [
+     "Ub Awir"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0005289",
+    "citeertitel": "Burgerlijk Wetboek Boek 6",
+    "afkortingen": [
+     "BW",
+     "BW Boek 6",
+     "BW6"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0047702",
+    "citeertitel": "Overbruggingswet box 3",
+    "afkortingen": []
+   },
+   {
+    "bwb_id": "BWBR0027018",
+    "citeertitel": "Uitvoeringsregeling schenk- en erfbelasting",
+    "afkortingen": []
+   },
+   {
+    "bwb_id": "BWBR0002786",
+    "citeertitel": "Uitvoeringsbesluit vennootschapsbelasting 1971",
+    "afkortingen": [
+     "Uitv besl Vpb"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0051293",
+    "citeertitel": "Wet tegenbewijsregeling box 3",
+    "afkortingen": []
+   },
+   {
+    "bwb_id": "BWBR0031796",
+    "citeertitel": "Wet bankenbelasting",
+    "afkortingen": []
+   },
+   {
+    "bwb_id": "BWBR0002784",
+    "citeertitel": "Uitvoeringsbeschikking vennootschapsbelasting 1971",
+    "afkortingen": [
+     "Ub Vpb"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0002761",
+    "citeertitel": "Burgerlijk Wetboek Boek 4",
+    "afkortingen": [
+     "BW",
+     "BW Boek 4",
+     "BW4"
+    ]
+   },
+   {
+    "bwb_id": "BWBR0002359",
+    "citeertitel": "Wet op de kansspelbelasting",
+    "afkortingen": [
+     "WKB"
+    ]
+   }
+  ],
+  "knopen": {
+   "urn:bwb:BWBR0004770:artikel:36": "goed",
+   "urn:bwb:BWBR0004770:artikel:36:lid:3": "",
+   "urn:bwb:BWBR0004770:artikel:49": "goed",
+   "urn:bwb:BWBR0004770:artikel:22": "goed",
+   "urn:bwb:BWBR0004770:artikel:24": "goed",
+   "urn:bwb:BWBR0004770:artikel:21": "goed",
+   "urn:bwb:BWBR0004770:artikel:25": "goed",
+   "urn:bwb:BWBR0004770:artikel:25:lid:3": "",
+   "urn:bwb:BWBR0004770:artikel:9": "goed",
+   "urn:bwb:BWBR0004770:artikel:9:lid:4": "",
+   "urn:bwb:BWBR0004770:artikel:28": "goed",
+   "urn:bwb:BWBR0004770:artikel:26": "goed",
+   "urn:bwb:BWBR0004772:artikel:7": "goed",
+   "urn:bwb:BWBR0002320:artikel:26": "goed",
+   "urn:bwb:BWBR0002320:artikel:67f": "goed",
+   "urn:bwb:BWBR0002320:artikel:23": "vervallen",
+   "urn:bwb:BWBR0002320:artikel:22": "vervallen",
+   "urn:bwb:BWBR0002320:artikel:30h": "goed",
+   "urn:bwb:BWBR0005537:artikel:6%3A7": "goed",
+   "urn:bwb:BWBR0005537:artikel:6%3A11": "goed",
+   "urn:bwb:BWBR0005537:artikel:7%3A10": "goed",
+   "urn:bwb:BWBR0005537:artikel:7%3A10:lid:1": "",
+   "urn:bwb:BWBR0005537:artikel:4%3A5": "goed",
+   "urn:bwb:BWBR0001860:artikel:68": "goed",
+   "urn:bwb:BWBR0005289:artikel:127": "goed",
+   "urn:bwb:BWBR0005289:artikel:162": "goed",
+   "urn:bwb:BWBR0005291:artikel:236": "goed",
+   "urn:bwb:BWBR0002471:artikel:13a": "goed"
+  }
+ },
+ "labels": [
+  {
+   "doc": "fx_aansprakelijkheid",
+   "pagina": 1,
+   "tekst": "artikel 36 van de Invorderingswet 1990",
+   "nr": 1,
+   "bwb_id": "BWBR0004770",
+   "artikel": "36",
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "fx_aansprakelijkheid",
+   "pagina": 1,
+   "tekst": "artikel 36, derde lid, van de Invorderingswet 1990",
+   "nr": 1,
+   "bwb_id": "BWBR0004770",
+   "artikel": "36",
+   "lid": "3",
+   "status": "in_graaf"
+  },
+  {
+   "doc": "fx_aansprakelijkheid",
+   "pagina": 1,
+   "tekst": "artikel 7 van het Uitvoeringsbesluit Invorderingswet 1990",
+   "nr": 1,
+   "bwb_id": "BWBR0004772",
+   "artikel": "7",
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "fx_aansprakelijkheid",
+   "pagina": 1,
+   "tekst": "art. 49 Iw 1990",
+   "nr": 1,
+   "bwb_id": "BWBR0004770",
+   "artikel": "49",
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "fx_aansprakelijkheid",
+   "pagina": 1,
+   "tekst": "artikel 26 AWR",
+   "nr": 1,
+   "bwb_id": "BWBR0002320",
+   "artikel": "26",
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "fx_aansprakelijkheid",
+   "pagina": 1,
+   "tekst": "artikel 6:7 Awb",
+   "nr": 1,
+   "bwb_id": "BWBR0005537",
+   "artikel": "6:7",
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "fx_aansprakelijkheid",
+   "pagina": 1,
+   "tekst": "artikel 67f van de Algemene wet inzake rijksbelastingen",
+   "nr": 1,
+   "bwb_id": "BWBR0002320",
+   "artikel": "67f",
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "fx_aansprakelijkheid",
+   "pagina": 2,
+   "tekst": "artikel 6:7 van de Algemene wet bestuursrecht",
+   "nr": 1,
+   "bwb_id": "BWBR0005537",
+   "artikel": "6:7",
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "fx_aansprakelijkheid",
+   "pagina": 2,
+   "tekst": "artikel 6:11 Awb",
+   "nr": 1,
+   "bwb_id": "BWBR0005537",
+   "artikel": "6:11",
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "fx_aansprakelijkheid",
+   "pagina": 2,
+   "tekst": "artikel 7:10, eerste lid, Awb",
+   "nr": 1,
+   "bwb_id": "BWBR0005537",
+   "artikel": "7:10",
+   "lid": "1",
+   "status": "in_graaf"
+  },
+  {
+   "doc": "fx_aansprakelijkheid",
+   "pagina": 2,
+   "tekst": "artikel 23 AWR",
+   "nr": 1,
+   "bwb_id": "BWBR0002320",
+   "artikel": "23",
+   "lid": null,
+   "status": "vervallen"
+  },
+  {
+   "doc": "fx_aansprakelijkheid",
+   "pagina": 2,
+   "tekst": "artikel 22, eerste lid, van de Algemene wet inzake rijksbelastingen",
+   "nr": 1,
+   "bwb_id": "BWBR0002320",
+   "artikel": "22",
+   "lid": "1",
+   "status": "vervallen"
+  },
+  {
+   "doc": "fx_aansprakelijkheid",
+   "pagina": 2,
+   "tekst": "artikel 68 van de Faillissementswet",
+   "nr": 1,
+   "bwb_id": "BWBR0001860",
+   "artikel": "68",
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "fx_aansprakelijkheid",
+   "pagina": 2,
+   "tekst": "artikel 1 Gw",
+   "nr": 1,
+   "bwb_id": "BWBR0001840",
+   "artikel": "1",
+   "lid": null,
+   "status": "buiten_graaf"
+  },
+  {
+   "doc": "fx_aansprakelijkheid",
+   "pagina": 2,
+   "tekst": "artikel 31 van de Participatiewet",
+   "nr": 1,
+   "bwb_id": null,
+   "artikel": "31",
+   "lid": null,
+   "status": "onbekend",
+   "naam": "Participatiewet"
+  },
+  {
+   "doc": "fx_aansprakelijkheid",
+   "pagina": 3,
+   "tekst": "artikel 22 Iw 1990",
+   "nr": 1,
+   "bwb_id": "BWBR0004770",
+   "artikel": "22",
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "fx_aansprakelijkheid",
+   "pagina": 3,
+   "tekst": "artikel 24 van de Invorderingswet 1990",
+   "nr": 1,
+   "bwb_id": "BWBR0004770",
+   "artikel": "24",
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "fx_aansprakelijkheid",
+   "pagina": 3,
+   "tekst": "artikel 6:127 BW",
+   "nr": 1,
+   "bwb_id": "BWBR0005289",
+   "artikel": "127",
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "fx_aansprakelijkheid",
+   "pagina": 3,
+   "tekst": "art. 3:236 BW",
+   "nr": 1,
+   "bwb_id": "BWBR0005291",
+   "artikel": "236",
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "fx_aansprakelijkheid",
+   "pagina": 3,
+   "tekst": "artikel 21 van de Invorderingswet 1990",
+   "nr": 1,
+   "bwb_id": "BWBR0004770",
+   "artikel": "21",
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "fx_aansprakelijkheid",
+   "pagina": 3,
+   "tekst": "6:162 BW",
+   "nr": 1,
+   "bwb_id": "BWBR0005289",
+   "artikel": "162",
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "fx_aansprakelijkheid",
+   "pagina": 3,
+   "tekst": "Leidraad Invordering 2008",
+   "nr": 1,
+   "bwb_id": "BWBR0024096",
+   "artikel": null,
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "fx_aansprakelijkheid",
+   "pagina": 3,
+   "tekst": "Kostenwet invordering rijksbelastingen",
+   "nr": 1,
+   "bwb_id": "BWBR0002645",
+   "artikel": null,
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "fx_aansprakelijkheid",
+   "pagina": 3,
+   "tekst": "artikel 4",
+   "nr": 1,
+   "bwb_id": null,
+   "artikel": "4",
+   "lid": null,
+   "status": "onbekend"
+  },
+  {
+   "doc": "fx_beleidsnotitie",
+   "pagina": 1,
+   "tekst": "Artikel 25",
+   "nr": 1,
+   "bwb_id": "BWBR0004770",
+   "artikel": "25",
+   "lid": null,
+   "status": "afgeleid"
+  },
+  {
+   "doc": "fx_beleidsnotitie",
+   "pagina": 1,
+   "tekst": "artikel 25, derde lid",
+   "nr": 1,
+   "bwb_id": "BWBR0004770",
+   "artikel": "25",
+   "lid": "3",
+   "status": "afgeleid"
+  },
+  {
+   "doc": "fx_beleidsnotitie",
+   "pagina": 1,
+   "tekst": "Leidraad Invordering 2008",
+   "nr": 1,
+   "bwb_id": "BWBR0024096",
+   "artikel": null,
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "fx_beleidsnotitie",
+   "pagina": 1,
+   "tekst": "artikel 9 voor",
+   "nr": 1,
+   "bwb_id": "BWBR0004770",
+   "artikel": "9",
+   "lid": null,
+   "status": "afgeleid"
+  },
+  {
+   "doc": "fx_beleidsnotitie",
+   "pagina": 1,
+   "tekst": "artikel 9, vierde lid",
+   "nr": 1,
+   "bwb_id": "BWBR0004770",
+   "artikel": "9",
+   "lid": "4",
+   "status": "afgeleid"
+  },
+  {
+   "doc": "fx_beleidsnotitie",
+   "pagina": 2,
+   "tekst": "Kostenwet invordering rijksbelastingen",
+   "nr": 1,
+   "bwb_id": "BWBR0002645",
+   "artikel": null,
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "fx_beleidsnotitie",
+   "pagina": 2,
+   "tekst": "Artikel 28 van de Invorderingswet 1990",
+   "nr": 1,
+   "bwb_id": "BWBR0004770",
+   "artikel": "28",
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "fx_beleidsnotitie",
+   "pagina": 2,
+   "tekst": "artikel 30h",
+   "nr": 1,
+   "bwb_id": "BWBR0002320",
+   "artikel": "30h",
+   "lid": null,
+   "status": "onbekend"
+  },
+  {
+   "doc": "fx_beleidsnotitie",
+   "pagina": 2,
+   "tekst": "artikel 4:5 Awb",
+   "nr": 1,
+   "bwb_id": "BWBR0005537",
+   "artikel": "4:5",
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "fx_beleidsnotitie",
+   "pagina": 2,
+   "tekst": "artikel 13a van de Wet op de loonbelasting 1964",
+   "nr": 1,
+   "bwb_id": "BWBR0002471",
+   "artikel": "13a",
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "memo",
+   "pagina": 3,
+   "tekst": "artikel 26 van de Invorderingswet 1990",
+   "nr": 1,
+   "bwb_id": "BWBR0004770",
+   "artikel": "26",
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "memo",
+   "pagina": 3,
+   "tekst": "Leidraad Invordering 2008",
+   "nr": 1,
+   "bwb_id": "BWBR0024096",
+   "artikel": null,
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 7,
+   "tekst": "Zorgverzekeringswet",
+   "nr": 1,
+   "bwb_id": "BWBR0018450",
+   "artikel": null,
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 8,
+   "tekst": "Algemene \nOuderdomswet (AOW)",
+   "nr": 1,
+   "bwb_id": null,
+   "artikel": null,
+   "lid": null,
+   "status": "onbekend"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 8,
+   "tekst": "Algemene nabestaandenwet (Anw)",
+   "nr": 1,
+   "bwb_id": null,
+   "artikel": null,
+   "lid": null,
+   "status": "onbekend"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 8,
+   "tekst": "Wet langdurige zorg (Wlz)",
+   "nr": 1,
+   "bwb_id": null,
+   "artikel": null,
+   "lid": null,
+   "status": "onbekend"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 12,
+   "tekst": "Wet arbeid en zorg",
+   "nr": 1,
+   "bwb_id": null,
+   "artikel": null,
+   "lid": null,
+   "status": "onbekend"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 13,
+   "tekst": "Participatiewet",
+   "nr": 1,
+   "bwb_id": null,
+   "artikel": null,
+   "lid": null,
+   "status": "onbekend"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 13,
+   "tekst": "Wet arbeidsongeschiktheidsvoorziening jonggehandi￾capten (Wajong)",
+   "nr": 1,
+   "bwb_id": null,
+   "artikel": null,
+   "lid": null,
+   "status": "onbekend"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 17,
+   "tekst": "Wet arbeidsongeschiktheidsverzekering zelfstandigen",
+   "nr": 1,
+   "bwb_id": null,
+   "artikel": null,
+   "lid": null,
+   "status": "onbekend"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 17,
+   "tekst": "Zorgverzekeringswet",
+   "nr": 1,
+   "bwb_id": "BWBR0018450",
+   "artikel": null,
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 21,
+   "tekst": "Wet werk en inkomen naar arbeidsvermogen \n(WIA)",
+   "nr": 1,
+   "bwb_id": null,
+   "artikel": null,
+   "lid": null,
+   "status": "onbekend"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 21,
+   "tekst": "Wet op de arbeidsongeschiktheidsverzekering \n(WAO)",
+   "nr": 1,
+   "bwb_id": null,
+   "artikel": null,
+   "lid": null,
+   "status": "onbekend"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 21,
+   "tekst": "Wet arbeidsongeschiktheidsverzekering \nzelfstandigen (Waz)",
+   "nr": 1,
+   "bwb_id": null,
+   "artikel": null,
+   "lid": null,
+   "status": "onbekend"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 21,
+   "tekst": "Wet werk en arbeidsondersteuning jongge￾handicapten (Wajong)",
+   "nr": 1,
+   "bwb_id": null,
+   "artikel": null,
+   "lid": null,
+   "status": "onbekend"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 21,
+   "tekst": "Wet Studie Financiering",
+   "nr": 1,
+   "bwb_id": null,
+   "artikel": null,
+   "lid": null,
+   "status": "onbekend"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 21,
+   "tekst": "Wet op \nhet Hoger onderwijs en Wetenschappelijk onderzoek",
+   "nr": 1,
+   "bwb_id": null,
+   "artikel": null,
+   "lid": null,
+   "status": "onbekend"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 25,
+   "tekst": "Belastingregeling voor het Koninkrijk",
+   "nr": 1,
+   "bwb_id": "BWBR0002464",
+   "artikel": null,
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 60,
+   "tekst": "Wet arbeids￾ongeschiktheidsvoorziening jonggehandicapten (Wajong)",
+   "nr": 1,
+   "bwb_id": null,
+   "artikel": null,
+   "lid": null,
+   "status": "onbekend"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 60,
+   "tekst": "Wet Wajong",
+   "nr": 1,
+   "bwb_id": null,
+   "artikel": null,
+   "lid": null,
+   "status": "onbekend"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 61,
+   "tekst": "Zorgverzekeringswet",
+   "nr": 1,
+   "bwb_id": "BWBR0018450",
+   "artikel": null,
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 61,
+   "tekst": "Zorgverzekeringswet",
+   "nr": 2,
+   "bwb_id": "BWBR0018450",
+   "artikel": null,
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 61,
+   "tekst": "Zorgverzekeringswet",
+   "nr": 3,
+   "bwb_id": "BWBR0018450",
+   "artikel": null,
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 62,
+   "tekst": "zorgverzekeringswet",
+   "nr": 1,
+   "bwb_id": "BWBR0018450",
+   "artikel": null,
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 64,
+   "tekst": "Zorgverzekeringswet",
+   "nr": 1,
+   "bwb_id": "BWBR0018450",
+   "artikel": null,
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 64,
+   "tekst": "Zorgverzekeringswet",
+   "nr": 2,
+   "bwb_id": "BWBR0018450",
+   "artikel": null,
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 64,
+   "tekst": "Zorgverzekeringswet",
+   "nr": 3,
+   "bwb_id": "BWBR0018450",
+   "artikel": null,
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 70,
+   "tekst": "Zorgverzekeringswet",
+   "nr": 1,
+   "bwb_id": "BWBR0018450",
+   "artikel": null,
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 70,
+   "tekst": "Zorgverzekeringswet",
+   "nr": 2,
+   "bwb_id": "BWBR0018450",
+   "artikel": null,
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 70,
+   "tekst": "Zorgverzekeringswet",
+   "nr": 3,
+   "bwb_id": "BWBR0018450",
+   "artikel": null,
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 70,
+   "tekst": "Zorgverzekeringswet",
+   "nr": 4,
+   "bwb_id": "BWBR0018450",
+   "artikel": null,
+   "lid": null,
+   "status": "in_graaf"
+  },
+  {
+   "doc": "toelc2023",
+   "pagina": 70,
+   "tekst": "Zorgverzekeringswet",
+   "nr": 5,
+   "bwb_id": "BWBR0018450",
+   "artikel": null,
+   "lid": null,
+   "status": "in_graaf"
+  }
+ ]
+}

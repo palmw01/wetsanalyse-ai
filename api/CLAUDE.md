@@ -111,6 +111,7 @@ ombouwen zonder reden.
 | `delegaties.py` (router), `delegatie_store.py`, `delegatie_contracts.py` | Delegaties (ADR-016 §A5): één lopende per gebruiker en één regie per werkgebied, hartslag en afronden. |
 | `werkplaats.py` (router), `werkplaats_store.py` + `bronmodel.werkplaats` | De werkplaats: onderdelen met een eigenaar, versies die alleen aangroeien, poort 1 bij elke opslag, audit en beleid. |
 | `documenten.py` (router), `documenten_store.py`, `documenten_extractie.py` | Eigen documenten (ADR-019): upload, controle, extractie per pagina in een eigen proces, fulltext, gebruik per gesprek, verwijderen met grafsteen, bewaartaak, audit. |
+| `document_verwijzingen.py` + `bronmodel.wetsverwijzingen` | De wetsverwijzingen in een document (plan kennis-retrieval X1a): na het verwerken herkend, zonder model, per chunk in `document_verwijzingen` met bronnode en status; zonder graaf later opnieuw (`herken_open` in de bewaartaak). |
 | `kennisbank.py` (router en store) | De kennisbank (ADR-019 plan fase 5, 5f): stukken met scope `platform` in het documentdomein; uploaden, versies, intrekken. |
 | `artefact_versies.py` | Versies van artefacten: de momentopname bij een beurt van Lex, en de routes om ze te lezen. |
 | `annotatie_statistiek.py`, `scripts/statistiek.py` | Reviewstatistiek over de elementen: uitkomst per klasse en per model, klasse-verschuivingen, aandacht tegenover correctie. |
@@ -1656,6 +1657,16 @@ de vlag geven alle routes 404 en draait de bewaartaak niet, behalve `GET /v1/doc
   - **Zoeken** (`zoek(…, kennisbank=True)`, route `?kennisbank=true`): alleen geldende stukken (`status = 'klaar'`). Op id
     (`document`) ook een stuk uit de kennisbank. Het bereik is één object (`Zoekbereik`) voor Postgres en SQLite.
   - Tests: `tests/test_kennisbank.py` en de fulltext in `tests/test_documenten_postgres.py`.
+- **De wetsverwijzingen** (plan kennis-retrieval X1a, KR2; `document_verwijzingen.py`). Na het verwerken herkent de api,
+  in elke scope en zonder model, welke artikelen en regelingen de tekst noemt (`bronmodel.wetsverwijzingen`: de vormen van
+  de importer en van graph-qa, de namen uit de graaf). Per verwijzing een rij in `document_verwijzingen`, bij de chunk
+  waarin ze begint (`chunk_start`; een kop- of voetregel buiten de chunks telt niet), met de bronnode (`bron_iri`, uit
+  `bronmodel.vindplaats`) en een status: `in_graaf`, `buiten_graaf`, `vervallen` (KR4: melden), `onbekend` of `afgeleid`
+  (alleen de titel of de kop noemt de regeling, en de graaf kent het artikel). Het is *noemt*, nooit *werkt uit* (KR3).
+  Zonder graaf komt er niets en blijft `documenten.verwijzingen_versie` 0; de bewaartaak probeert het opnieuw
+  (`herken_open`), ook na een hogere `VERSIE`. Een fout weigert het document niet. Verwijderen neemt de rijen mee
+  (`_wis_inhoud`). Lex leest ze nog niet (X1b). Meting: `scripts/meet_wetsverwijzingen.py`, set
+  `scripts/wetsverwijzingen_set.json`.
 - **Tabellen**: `documenten` (metadata en status), `document_bestanden` (het origineel als `bytea`, apart zodat het lezen
   van pagina's de bytes niet meeneemt; K5), `document_paginas` (de canonieke tekst per pagina met `teksthash` uit
   `bronmodel.tekst_hash` en een `masker`), `document_chunks` (alleen spans in de paginatekst, met `tsv` op Postgres),

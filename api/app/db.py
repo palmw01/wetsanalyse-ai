@@ -1123,6 +1123,10 @@ documenten = Table(
     # De versie van de fulltext-index van de chunks (`documenten_store.INDEX_VERSIE`, plan fase 5, 5g). Een document met
     # een lagere versie indexeert de bewaartaak opnieuw (`documenten_store.herindexeer`), zonder nieuwe extractie.
     Column("index_versie", Integer, nullable=False, default=0, server_default="0"),
+    # De versie van de herkende wetsverwijzingen (`document_verwijzingen.VERSIE`, plan kennis-retrieval X1a). Een document
+    # met een lagere versie herkent de bewaartaak opnieuw (`document_verwijzingen.herken_open`); 0 = nog niet herkend, ook
+    # als de graaf bij het verwerken niet te bereiken was.
+    Column("verwijzingen_versie", Integer, nullable=False, default=0, server_default="0"),
     # Of er een virusscan was (`overgeslagen` tot fase 4, K6: ClamAV vóór productie).
     Column("virusscan", String(16), nullable=False, default=""),
     Column("geupload_op", _DT, nullable=False),
@@ -1202,6 +1206,32 @@ document_chunks = Table(
     Column("tsv", Text().with_variant(TSVECTOR(), "postgresql"), nullable=True),
     PrimaryKeyConstraint("document_id", "pagina", "start"),
     Index("ix_document_chunks_tsv", "tsv", postgresql_using="gin").ddl_if(dialect="postgresql"),
+)
+
+# De wetsverwijzingen in een chunk (plan kennis-retrieval X1a, KR2: in Postgres, bij de chunk; *noemt*, nooit *werkt uit*).
+# Code herkent ze bij het verwerken, zonder model (`document_verwijzingen`). `start`/`eind` zijn offsets in de paginatekst
+# (codepoints, zoals de chunk), `chunk_start` is de chunk waarin de verwijzing begint. `bron_iri` is de bronnode
+# (`bronmodel.vindplaats`: het lid, het artikel of de regeling), leeg als de regeling onbekend is. `status`: `in_graaf`,
+# `buiten_graaf` (BWB-id bekend, niet in de graaf), `vervallen`, `onbekend` of `afgeleid` (de titel of de kop noemt de
+# regeling, de verwijzing niet). `graafstatus` is wat de graaf over het artikel zegt (`goed`, `vervallen`, `nogniet`).
+document_verwijzingen = Table(
+    "document_verwijzingen",
+    metadata,
+    Column("document_id", String(64), nullable=False),
+    Column("pagina", Integer, nullable=False),
+    Column("start", Integer, nullable=False),
+    Column("eind", Integer, nullable=False),
+    Column("chunk_start", Integer, nullable=False),
+    Column("soort", String(16), nullable=False),
+    Column("naam", String(300), nullable=False, default=""),
+    Column("bwb_id", String(16), nullable=False, default=""),
+    Column("artikel", String(32), nullable=False, default=""),
+    Column("lid", String(16), nullable=False, default=""),
+    Column("bron_iri", String(300), nullable=False, default=""),
+    Column("status", String(16), nullable=False),
+    Column("graafstatus", String(16), nullable=False, default=""),
+    PrimaryKeyConstraint("document_id", "pagina", "start"),
+    Index("ix_document_verwijzingen_bron", "bron_iri"),
 )
 
 # In gebruik: welk document bij welk gesprek hoort (D9). Hoogstens `max_per_gesprek` per gesprek.

@@ -10,11 +10,15 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-
-from lxml import etree
+from typing import TYPE_CHECKING
 
 from .afkortingen import AFKORTING_BWB, is_bw_boek, zoek_bwb_id
 from .models import Verwijzing, VerwijzingSoort
+
+if TYPE_CHECKING:
+    # Alleen voor de typen: de tekstherkenning hieronder draait ook in de api, die lxml niet installeert
+    # (`bronmodel.wetsverwijzingen`, plan kennis-retrieval X1a).
+    from lxml import etree
 
 # Verwijzingen mogen niet uit meta-data-subtrees komen.
 _REF_XPATH = ".//*[self::intref or self::extref][not(ancestor::meta-data)]"
