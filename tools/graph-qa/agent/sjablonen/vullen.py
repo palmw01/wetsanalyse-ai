@@ -82,7 +82,7 @@ def _rijen_diep(v: Any) -> Iterator[dict[str, Any]]:
 
 
 #: De velden waarin een tool-rij de iri van zijn eigen tekst draagt.
-_IRI_VELDEN = ("node", "iri", "uri", "lid", "onderdeel")
+_IRI_VELDEN = ("node", "iri", "uri", "lid", "onderdeel", "sub")
 
 
 def bron_rijen(trace: Trace) -> dict[str, dict[str, Any]]:
@@ -113,6 +113,31 @@ def ouders(trace: Trace) -> dict[str, str]:
             if isinstance(r, dict) and lid and isinstance(r.get("onderdeel"), str):
                 uit[r["onderdeel"]] = lid
     return uit
+
+
+def subdivisies(trace: Trace) -> dict[str, str]:
+    """Per subdivisie uit `get_bepaling` de bepaling die haar bevat. Een divisie van een beleidsregel hangt niet onder de
+    iri van haar ouder: Leidraad 25 is `…:artikel:25`, 25.1 is `…:id:BWBR0024096%2FCirculaire.divisie25%2F…`. Zonder deze
+    kaart stond een passage uit 25.1.3 voor de code niet in "25.1" of "25" (eindmeting spoor X, BK-05)."""
+    uit: dict[str, str] = {}
+    for naam, tekst in trace:
+        data = _data(tekst) if naam == "get_bepaling" else None
+        ouder = ((data or {}).get("bepaling") or {}).get("iri")
+        for r in (data or {}).get("resultaten") or []:
+            if isinstance(r, dict) and ouder and isinstance(r.get("sub"), str):
+                uit.setdefault(r["sub"], ouder)
+    return uit
+
+
+def bevat(boven: dict[str, str], node: str, iri: str) -> bool:
+    """Staat `node` in `iri`: in haar iri, of langs de subdivisies van `get_bepaling` (`subdivisies`)."""
+    gezien: set[str] = set()
+    while node and node not in gezien:
+        if node == iri or node.startswith(iri + ":"):
+            return True
+        gezien.add(node)
+        node = boven.get(node, "")
+    return False
 
 
 def iri_van_jci(trace: Trace) -> dict[str, str]:

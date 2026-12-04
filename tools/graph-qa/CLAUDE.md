@@ -1211,9 +1211,13 @@ hier vandaan maar uit `bronmodel.resolve` (zie §*De annotatieketen*).
   (`?bestaat`), nooit een leeg `ok` (rooktest acceptatie 29 nov 2026). `bwb:tekst` is daar optioneel: veel bepalingen hebben alleen
   onderdelen of subdivisies.
 - **Een bepaling kan een container zijn.** Een circulaire heeft `heeftDivisie`/`heeftArtikel`
-  (subdivisies) náást `heeftOnderdeel` (de opsomming ván één divisie). `get_bepaling` noemt de
-  subdivisies met het begin van hun tekst, zodat het model ziet dát er inhoud is. Een **heel getal**
-  bij een beleidsregel heeft wél een `:artikel:`-IRI.
+  (subdivisies) náást `heeftOnderdeel` (de opsomming ván één divisie). `get_bepaling` geeft de
+  subdivisies met hun tekst (`_subdivisie`; boven `MAX_SUBTEKST` alleen het begin, een voorproef), en `openen` bij een
+  subdivisie die zelf nog subdivisies of onderdelen heeft. Een **heel getal** bij een beleidsregel heeft wél een
+  `:artikel:`-IRI, en zijn subdivisies hangen niet onder die iri (`…:id:BWBR0024096%2FCirculaire.divisie25%2F…`): het
+  duidingssjabloon telt een passage in een subdivisie onder de bepaling die haar bevat langs `vullen.subdivisies`, met
+  de subdivisie als vindplaats. Eerst kwam alleen het begin (200 tekens) mee, en vielen in BK-05 van de eindmeting van
+  spoor X alle negen passages uit de Leidraad weg (`tests/sjablonen/test_subdivisie_citeren.py`).
 - **`_NUMMER_VRIJ_RE` staat letters op elk segment toe, en een Romeins eerste segment** ("7a.1", "22bis.1", "73.3a.2") – anders
   worden bestaande bepalingen als tikfout geweigerd.
 - **Een divisie is geen artikel.** `aanduiding_in_woorden` maakt "art. 9 lid 1" of "bepaling 25, 25.1"

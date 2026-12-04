@@ -25,8 +25,8 @@ from bronmodel.vindplaats import vindplaats
 from ..annotatie import TYPOGRAFISCH, _normaliseer, komt_letterlijk_voor
 from ..grounding import _bekende_artikelen, herstel_citaten
 from ..overzicht import vermeldingen
-from .vullen import (Onvulbaar, Trace, artikel_in_trace, bron_rijen, iri_van_jci, met_toestand, ouders, toestanden,
-                     verwezen_buiten_graaf, vindplaats_van)
+from .vullen import (Onvulbaar, Trace, artikel_in_trace, bevat, bron_rijen, iri_van_jci, met_toestand, ouders,
+                     subdivisies, toestanden, verwezen_buiten_graaf, vindplaats_van)
 
 SCHEMA: dict[str, Any] = {
     "name": "antwoord_duiding",
@@ -149,10 +149,11 @@ def _citaat(stuk: dict[str, Any], rijen: dict[str, dict[str, Any]], trace: Trace
         vp = vindplaats(iri)
         iri = (jcis := iri_van_jci(trace)).get(iri) or jcis.get(iri.split("&z=", 1)[0]) or (vp.bron_iri if vp else iri)
     van, tot = str(stuk.get("van") or "").strip(), str(stuk.get("tot") or "").strip()
-    # Per rij de plek die de jurist ziet: de rij zelf, of het lid van een slotzin met een eigen `:id:`-iri.
-    lid_van = ouders(trace)
-    onder = {k: (k if _binnen(k, iri) else lid_van[k], r) for k, r in rijen.items()
-             if _binnen(k, iri) or _binnen(lid_van.get(k, ""), iri)} if iri else {}
+    # Per rij de plek die de jurist ziet: de rij zelf (ook een subdivisie van een beleidsregel, die niet onder de iri van
+    # haar ouder hangt: `subdivisies`), of het lid van een slotzin met een eigen `:id:`-iri.
+    lid_van, boven = ouders(trace), subdivisies(trace)
+    onder = {k: (k if bevat(boven, k, iri) else lid_van[k], r) for k, r in rijen.items()
+             if bevat(boven, k, iri) or bevat(boven, lid_van.get(k, ""), iri)} if iri else {}
     if not onder:
         if live := _live_van(str(stuk.get("bepaling") or ""), trace):
             # Wettekst van overheid.nl is gelezen, maar hoort in 'extern'. "Haal de bepaling op met get_artikel" liet het
@@ -194,7 +195,8 @@ def _maak_citaat(plek: str, tekst: str, stuk: dict[str, Any], rijen: dict[str, d
     rij = rijen.get(plek, {})
     return Citaat(tekst=tekst, waarom=_lex(stuk.get("waarom"), trace),
                   vindplaats=vindplaats_van(plek, jci=met_toestand(rij.get("jci", ""), toestanden(trace)), regeling=rij.get("citeertitel", ""),
-                                            label=rij.get("inLabel") or rij.get("label", "")))
+                                            # Bij een subdivisie is 'label' haar titel, niet haar plek ("Artikel 25.1.3").
+                                            label=rij.get("inLabel") or ("" if rij.get("sub") else rij.get("label", ""))))
 
 
 #: Over zoveel opeenvolgende rijen maakt de code een passage hoogstens af; daarboven is het geen passage meer.
@@ -394,7 +396,8 @@ def _gelezen_bepaling(stuk: dict[str, Any], rijen: dict[str, dict[str, Any]], tr
     if iri.startswith("jci"):
         vp = vindplaats(iri)
         iri = (jcis := iri_van_jci(trace)).get(iri) or jcis.get(iri.split("&z=", 1)[0]) or (vp.bron_iri if vp else iri)
-    return iri if iri and any(_binnen(k, iri) for k in rijen) else ""
+    boven = subdivisies(trace)
+    return iri if iri and any(bevat(boven, k, iri) for k in rijen) else ""
 
 
 def _niet_onderbouwd(uitleg: str, citaten: list[Citaat], extern: frozenset[str] = frozenset(),

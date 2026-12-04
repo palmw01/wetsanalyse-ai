@@ -43,7 +43,7 @@ from urllib.parse import unquote
 
 import httpx
 from bronmodel.wetsverwijzingen import (AFGELEID, ARTIKEL, BUITEN_GRAAF, IN_GRAAF, NIET_IN_REGELING, STATUSSEN,
-                                        VERVALLEN, Namen, Regeling, Wetsverwijzing, herken, knoopstanden_query,
+                                        VERVALLEN, Knopen, Namen, Regeling, Wetsverwijzing, herken, knoopstanden_query,
                                         met_context, regeling_uit, te_vragen, toestand)
 from sqlalchemy import delete, insert, select, update
 
@@ -52,8 +52,9 @@ from .graaf_client import sparql_select
 
 logger = logging.getLogger("wetsanalyse.documenten")
 
-#: Een hogere versie laat de bewaartaak de verwijzingen van elk document opnieuw herkennen.
-VERSIE = 2
+#: Een hogere versie laat de bewaartaak de verwijzingen van elk document opnieuw herkennen. 3: de vindplaats van een
+#: beleidsregel ("divisie 25", "Leidraad Invordering 2008, artikel 25") en een divisie op haar `id:`-knoop.
+VERSIE = 3
 #: Zo lang geldt de lijst regelingen uit de graaf in dit proces (een herimport verandert hem zelden).
 GELDIG_S = 600.0
 #: Zoveel bronnodes per graafvraag.
@@ -112,16 +113,14 @@ async def graafstand(client: httpx.AsyncClient) -> Graafstand:
     return stand
 
 
-async def knoopstanden(client: httpx.AsyncClient, iris: Iterable[str]) -> dict[str, str]:
-    """Per bronnode die de graaf kent zijn `bwb:status` (leeg als hij er geen heeft); een onbekende iri ontbreekt."""
-    uit: dict[str, str] = {}
-    for query in knoopstanden_query(iris, PER_VRAAG):
-        for r in await sparql_select(client, query):
-            uit[r["n"]] = r.get("status") or ""
-    return uit
+async def knoopstanden(client: httpx.AsyncClient, iris: Iterable[str]) -> Knopen:
+    """Per bronnode die de graaf kent zijn `bwb:status` (leeg als hij er geen heeft); een onbekende iri ontbreekt. Een
+    divisie met een decimaal nummer draagt haar echte knoop in `Knopen.echt`."""
+    rijen = [r for query in knoopstanden_query(iris, PER_VRAAG) for r in await sparql_select(client, query)]
+    return Knopen.uit(rijen)
 
 
-def status_van(v: Wetsverwijzing, stand: Graafstand, knopen: dict[str, str]) -> tuple[str, str, str]:
+def status_van(v: Wetsverwijzing, stand: Graafstand, knopen: Knopen | dict[str, str]) -> tuple[str, str, str]:
     """(status, bronnode, graafstatus) van één verwijzing (`bronmodel.wetsverwijzingen.toestand`)."""
     return toestand(v, stand.regelingen, knopen)
 

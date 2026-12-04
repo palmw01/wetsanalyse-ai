@@ -163,7 +163,7 @@
      "name": "get_lid"
     },
     {
-     "description": "Haal een bepaling op via haar NUMMER binnen een regeling – werkt voor artikelen ('9', '25', '22a') én voor beleidsregels/circulaires met decimale nummers zoals '9.1' (bv. de Leidraad Invordering 2008), waar get_artikel/get_lid niet passen.\nGEEFT TERUG: de bepaling (nummer, soort, label, tekst, jci) en, bij een container, haar subdivisies met het begin van hun tekst.",
+     "description": "Haal een bepaling op via haar NUMMER binnen een regeling – werkt voor artikelen ('9', '25', '22a') én voor beleidsregels/circulaires met decimale nummers zoals '9.1' (bv. de Leidraad Invordering 2008), waar get_artikel/get_lid niet passen.\nGEEFT TERUG: de bepaling (nummer, soort, label, tekst, jci) en, bij een container, haar subdivisies met hun tekst (een te lange alleen met het begin).",
      "input_schema": {
       "additionalProperties": false,
       "properties": {
@@ -920,7 +920,7 @@
      "name": "get_lid"
     },
     {
-     "description": "Haal een bepaling op via haar NUMMER binnen een regeling – werkt voor artikelen ('9', '25', '22a') én voor beleidsregels/circulaires met decimale nummers zoals '9.1' (bv. de Leidraad Invordering 2008), waar get_artikel/get_lid niet passen.\nGEEFT TERUG: de bepaling (nummer, soort, label, tekst, jci) en, bij een container, haar subdivisies met het begin van hun tekst.",
+     "description": "Haal een bepaling op via haar NUMMER binnen een regeling – werkt voor artikelen ('9', '25', '22a') én voor beleidsregels/circulaires met decimale nummers zoals '9.1' (bv. de Leidraad Invordering 2008), waar get_artikel/get_lid niet passen.\nGEEFT TERUG: de bepaling (nummer, soort, label, tekst, jci) en, bij een container, haar subdivisies met hun tekst (een te lange alleen met het begin).",
      "input_schema": {
       "additionalProperties": false,
       "properties": {
