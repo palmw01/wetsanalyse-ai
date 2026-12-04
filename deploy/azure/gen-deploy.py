@@ -109,6 +109,8 @@ def main() -> None:
                         "main.bicep:relatieVoorstellen).")
     p.add_argument("--contenttoets", action="store_true", default=None,
                    help="De contenttoets van graph-qa aanzetten (proefvlag, alleen acceptatie; zie main.bicep:contenttoets).")
+    p.add_argument("--ankerstap", action="store_true", default=None,
+                   help="De ankerstap van graph-qa aanzetten (proefvlag, alleen acceptatie; zie main.bicep:ankerstap).")
     p.add_argument("--skill-regels", action="store_true", default=None,
                    help="De regels uit methode-skills meenemen in de ketens (proefvlag, alleen acceptatie; zie "
                         "main.bicep:skillRegels).")
@@ -213,6 +215,7 @@ def main() -> None:
          "connectoren"),
         (args.relatie_voorstellen, "relatieVoorstellen"),
         (args.contenttoets, "contenttoets"),
+        (args.ankerstap, "ankerstap"),
         (args.skill_regels, "skillRegels"),
         (args.werkplaats, "werkplaats"),
         (args.documenten, "documenten"),

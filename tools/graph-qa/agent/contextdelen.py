@@ -43,7 +43,7 @@ CATEGORIEEN: tuple[Categorie, ...] = (
     Categorie(AGENTTOOLS, "de eigen tools van de agent: de overdracht aan een route of een profiel (ADR-016)",
               voorvoegsel=True),
     Categorie(SJABLONEN, "de sjabloontools (ADR-008)", voorvoegsel=True),
-    Categorie(BEURTCONTEXT, "plan, gesprekscontext, werkgebied of dossier, bronstand, afrondregel"),
+    Categorie(BEURTCONTEXT, "plan, gesprekscontext, werkgebied of dossier, anker, bronstand, afrondregel"),
     Categorie(OPDRACHT, "bij een subagent: de opdracht van de centrale agent (ADR-016)"),
     Categorie(HISTORIE, "eerdere beurten"),
     Categorie(BEURT, "de vraag van deze beurt en wat het model zelf schreef: tekst en toolaanroepen"),

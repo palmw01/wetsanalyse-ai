@@ -42,7 +42,9 @@ from typing import Any
 from urllib.parse import unquote
 
 import httpx
-from bronmodel.wetsverwijzingen import ARTIKEL, Namen, Regeling, Wetsverwijzing, herken, met_context, regeling_uit
+from bronmodel.wetsverwijzingen import (AFGELEID, ARTIKEL, BUITEN_GRAAF, IN_GRAAF, NIET_IN_REGELING, STATUSSEN,
+                                        VERVALLEN, Namen, Regeling, Wetsverwijzing, herken, knoopstanden_query,
+                                        met_context, regeling_uit, te_vragen, toestand)
 from sqlalchemy import delete, insert, select, update
 
 from . import db
@@ -58,9 +60,6 @@ GELDIG_S = 600.0
 PER_VRAAG = 200
 #: Zoveel documenten per ronde van de bewaartaak.
 PER_RONDE = 20
-IN_GRAAF, BUITEN_GRAAF, VERVALLEN, ONBEKEND, AFGELEID = "in_graaf", "buiten_graaf", "vervallen", "onbekend", "afgeleid"
-NIET_IN_REGELING = "niet_in_regeling"
-STATUSSEN = (IN_GRAAF, BUITEN_GRAAF, VERVALLEN, NIET_IN_REGELING, ONBEKEND, AFGELEID)
 #: Een verwijzing die niet meer klopt (X1c, KR4: melden, niet weigeren): Lex noemt haar als leemte, de beheerder ziet de
 #: telling per stuk.
 KLOPT_NIET = (VERVALLEN, NIET_IN_REGELING)
@@ -70,8 +69,6 @@ MET_BETEKENIS = (IN_GRAAF, BUITEN_GRAAF, VERVALLEN, NIET_IN_REGELING, AFGELEID)
 MAX_NOEMT = 12
 #: Zoveel passages geeft `passages_die_noemen` hoogstens.
 MAX_PASSAGES = 20
-#: Alleen een bronnode in deze vorm gaat een query in (hij komt uit `bronmodel.vindplaats`, maar de graaf is de grens).
-_IRI = re.compile(r"urn:bwb:BWB[RV]\d+(?::[a-z]+:[A-Za-z0-9%._~-]+)*")
 _PREFIX = "PREFIX bwb: <urn:bwb-ns:>\n"
 
 
@@ -117,44 +114,16 @@ async def graafstand(client: httpx.AsyncClient) -> Graafstand:
 
 async def knoopstanden(client: httpx.AsyncClient, iris: Iterable[str]) -> dict[str, str]:
     """Per bronnode die de graaf kent zijn `bwb:status` (leeg als hij er geen heeft); een onbekende iri ontbreekt."""
-    geldig = sorted({i for i in iris if _IRI.fullmatch(i)})
     uit: dict[str, str] = {}
-    for i in range(0, len(geldig), PER_VRAAG):
-        waarden = " ".join(f"<{iri}>" for iri in geldig[i:i + PER_VRAAG])
-        query = _PREFIX + (f"SELECT ?n (SAMPLE(?s) AS ?status) WHERE {{ VALUES ?n {{ {waarden} }} ?n a ?t . "
-                           "OPTIONAL { ?n bwb:status ?s } } GROUP BY ?n")
+    for query in knoopstanden_query(iris, PER_VRAAG):
         for r in await sparql_select(client, query):
             uit[r["n"]] = r.get("status") or ""
     return uit
 
 
-def te_vragen(verwijzingen: Iterable[Wetsverwijzing]) -> set[str]:
-    """De bronnodes waarvan de status de graaf moet zeggen: van elk artikel het artikel en, met een lid, het lid."""
-    uit: set[str] = set()
-    for v in verwijzingen:
-        if v.soort == ARTIKEL and v.bwb_id:
-            uit |= {v.artikel_iri, v.bron_iri} - {""}
-    return uit
-
-
 def status_van(v: Wetsverwijzing, stand: Graafstand, knopen: dict[str, str]) -> tuple[str, str, str]:
-    """(status, bronnode, graafstatus) van één verwijzing."""
-    if not v.bwb_id:
-        return ONBEKEND, "", ""
-    if v.bwb_id not in stand.regelingen:
-        return (ONBEKEND if v.afgeleid else BUITEN_GRAAF), ("" if v.afgeleid else v.bron_iri), ""
-    if v.soort != ARTIKEL:
-        return IN_GRAAF, v.bron_iri, ""
-    artikel = v.artikel_iri
-    if artikel not in knopen:
-        # De regeling staat in de graaf, het artikel niet: vernummerd of geschrapt (X1c). Bij een afgeleide regeling niet:
-        # dan was de regeling een keuze uit de titel, en is het artikel eerder een teken dat die keuze niet klopte.
-        return (ONBEKEND if v.afgeleid else NIET_IN_REGELING), "", ""
-    graafstatus = knopen[artikel]
-    bron = v.bron_iri if v.bron_iri in knopen else artikel
-    if v.afgeleid:
-        return AFGELEID, bron, graafstatus
-    return (VERVALLEN if graafstatus == "vervallen" else IN_GRAAF), bron, graafstatus
+    """(status, bronnode, graafstatus) van één verwijzing (`bronmodel.wetsverwijzingen.toestand`)."""
+    return toestand(v, stand.regelingen, knopen)
 
 
 @dataclass(frozen=True)

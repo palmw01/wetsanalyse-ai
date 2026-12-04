@@ -33,6 +33,11 @@ class State(TypedDict, total=False):
     beurtcontext_plek: str
     # Meetvlag X5d: `profiel` (standaard) of `verwijzing` (de tools achter `meer_tools` uitgesteld). Per beurt.
     tools_laden: str
+    # Meetvlag X2a: `straat` (de proefvlag `ANKERSTAP`), `aan` of `uit`. Per beurt, uit het verzoek.
+    ankerstap: str
+    # De ankers van deze beurt (`agent/anker.py`: id, label, soort, toestand), door de ingang herkend vóór de centrale
+    # agent; `nodes/antwoord._variabele_context` zet ze in de beurtcontext. Per beurt.
+    ankers: list[dict[str, Any]]
     # De node waar een overdrachtstool van de centrale agent de beurt heen stuurt (`agent/overdracht.py`); leeg = terug
     # naar de agent. Per ronde gezet.
     overdracht_naar: str

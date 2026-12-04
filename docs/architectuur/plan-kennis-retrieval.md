@@ -531,6 +531,18 @@ van 0,95 is gehaald, dus X1 vervalt niet; X1b en X1c zijn de volgende stappen.
 
 **Vervalt als:** X0b laat zien dat het model zijn anker al goed kiest en de rondes niet het probleem zijn.
 
+*Stand X2a (4 dec 2026):* gebouwd in `tools/graph-qa/agent/anker.py`, aangeroepen in `supervisie._ankers` na de vaste
+routes en vóór de centrale agent. Herkend worden bepalingen en regelingen (`bronmodel.wetsverwijzingen`, de toestand met
+`wetsverwijzingen.toestand`, dezelfde regel als de api voor een document; daarvoor is die regel uit de api naar het
+bronmodel verhuisd), een regeling buiten de graaf die `buiten_graaf.genoemd` al opzocht, een stuk bij zijn id (ECLI,
+kenmerk, Kamerstuk, bekendmaking), een begrip uit de projectie van het werkgebied en een bijlage. Het blok ANKER staat in
+de beurtcontext; **anders dan §6a.2** staat de zin "begin bij het anker" in de kop van het blok en niet in de instructie
+van `centraal`: zo blijft het voorvoegsel byte-gelijk, ook als de vlag aan staat, en is de meting alleen het blok. Achter
+de proefvlag `ANKERSTAP` (alleen acceptatie, na een infra-deploy) en de meetvlag `ChatRequest.ankerstap` (`aan`/`uit` per
+beurt, door de BFF doorgegeven): de meetvlag maakt een vergelijking op dezelfde code mogelijk zonder infra-deploy. De
+meting (ketenset, hoogstens 8 ketens die een bepaling noemen, plus de golden set centraal; plafond 1M) volgt na de
+uitrol.
+
 ### X3. Het afgelegde pad zichtbaar
 
 **Waarom.** G4. De jurist moet de redenering als keten kunnen controleren.
@@ -781,6 +793,7 @@ verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
 - X4b: het ADR voor rang en geldigheid is aangenomen (ADR-020, R1–R8 besloten op 4 dec 2026); F1–F3 zijn gebouwd, F4 en F5 volgen met een meting;
 - de keuze welke voorstellen van de toolreview doorgaan (X5c); X5d is gemeten en gaat niet door, V2 is gebouwd (zie X5);
 - X0c, de beoordelaar, met de menselijke labels.
+- X2a, de ankerstap: gebouwd (zie X2, *Stand X2a*); de meting na uitrol beslist of hij aan blijft en of X2b volgt.
 
 ## 7a. Kosten in tokens, samengevat
 

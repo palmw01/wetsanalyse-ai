@@ -522,6 +522,9 @@ Vier vlaggen staan alleen op acceptatie aan, alle vier met default `false` en be
   nog uit in het register: zet hem aan in de beheertab. `tests/poort/test_kennisgroepen_uitrol.py` bewaakt die keten.
 - `contenttoets` (`--contenttoets`): de route `/contenttoets` van graph-qa (plan contenttoets, `CONTENTTOETS`, een
   proefvlag). Op graph-qa en de eval-job; uit zegt Lex in een vaste zin dat de toets hier nog niet aanstaat.
+- `ankerstap` (`--ankerstap`): de ankerstap van graph-qa (plan kennis-retrieval X2a, `ANKERSTAP`, een proefvlag): wat
+  de vraag letterlijk noemt, als regel in de beurtcontext van de centrale agent. Op graph-qa en de eval-job; uit is het
+  verzoek aan het model gelijk aan zonder deze code.
 - `relatieVoorstellen` (`--relatie-voorstellen`): de annotatieketen stelt relaties tussen markeringen voor (ADR-011,
   `RELATIE_VOORSTELLEN`, een proefvlag). Op graph-qa en de eval-job; uit is de uitkomst gelijk aan zonder deze code.
 - `skillRegels` (`--skill-regels`): de annotatie- en begrippenketen nemen de regels mee die een methode-skill meebrengt
