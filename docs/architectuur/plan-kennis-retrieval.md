@@ -548,6 +548,35 @@ een zijpad naar de grondslag van het BBBB). Samen 1,63M met cache. Conclusie: é
 regeling bij naam noemt en Lex anders eerst zoekt; de dure beurten zitten in de rondes ná het anker (X2b). Voorstel: de
 stap blijft, de proefvlag gaat op acceptatie aan.
 
+*Stand X2b (4 dec 2026):* gebouwd in `tools/graph-qa/agent/tools/omgeving.py`, PR #2131. Eén tool `omgeving`
+(`bwb_id`, `artikel` of `nummer`, `lid`, `soorten`, `peildatum`, `per_soort`; met één soort `limit`/`offset`) met
+elf soorten verbinding: `plaats`, `verwijst_naar`, `verwezen_door`, `beleidsregels`, `grondslag`, `wijzigingen`,
+`kamerstukken` uit de graaf, `uitspraken` en `standpunten` via de zoektool van hun connector, en `kennisbank` en
+`documenten` via `zoek_in_document` met `bepaling` (de api van X1b, binnen de scopes van de gebruiker). Zonder soorten
+per soort een telling (tot 200, daarboven `ten_minste`) en de eerste drie met `openen`; met één soort de rijen zelf,
+gepagineerd, en bij een connector daarna een `vervolg` naar haar eigen tool (filters op instantie, periode, volgorde).
+Elke rij draagt de rang en, met een peildatum, `op_peildatum` uit `bronmodel.rang` (ADR-020 F1); een bepaling die
+vervallen is, zegt dat in de kop. **Geen tweede implementatie**: elke soort gebruikt de query of tool die de verbinding
+al legt; nieuw zijn alleen `queries.verwezen_door_per_rang` (de inkomende verwijzingen gesplitst op de soort van de
+regeling in de graaf: de Leidraad stond in `verwijst_naar_deze` op pagina 6) en `queries.omgeving_plaats` (de
+structuurtakken van `context` zonder tekst). Een bron die uit staat, komt zonder soorten niet mee en heet met
+`soorten` `uit`, nooit "niets"; een soort die mislukt, kost alleen die soort. Wetsanalyse blijft zuiver: `retrieval`,
+`duiding` en de annotatieketen krijgen de tool niet (§6a.4).
+
+- **Waar (KR10):** in `centraal_breed`, met één regel onder MEER TOOLS en in de beschrijving van `meer_tools`; `algemeen`
+  heeft hem vanzelf (geen toollijst). Niet in de kern: het schema kost ±1,9k tekens (≈ 0,5k tokens) per ronde.
+- **Meting zonder model** ([`metingen/bronketen-2026-12-04-x2b-omgeving-soort/`](metingen/bronketen-2026-12-04-x2b-omgeving-soort/),
+  `eval/bronketen_omgeving.py`, 0 tokens): elke schakel met `omgeving` en de soort van haar verbinding in plaats van de
+  losse tools. De beleidsregel bij een artikel staat 8 van 8 keer op de eerste plaats (losse tools 5 van 8: de
+  Leidraad bij art. 25 Iw stond in `verwijst_naar_deze` op pagina 6); aanroepen per pad tot de laatste schakel 3,0 → 2,4,
+  en 2,0 met één overzicht per schakel. Een specifieke oude uitspraak ("een vroege uitspraak van de Hoge Raad") vraagt
+  de connector met filters: de omgeving geeft de telling en de nieuwste 25, en `vervolg` naar `zoek_uitspraken`. X2b
+  vervalt dus niet op deze meting.
+- **V5** (PR #2133, op X10): `verwijst_naar_deze` en `referenced_by` uit `centraal_breed`; ze blijven voor wetsanalyse.
+  Het brede voorvoegsel is daarmee +0,1k tokens tegen master in plaats van +0,75k. Zie `toolreview-centraal.md` V5.
+- **Open:** de meting met Lex op acceptatie (hoogstens 8 ketens, plafond 1M) na de uitrol; die beslist of de tool naar
+  de kern gaat (KR10), en dan of `get_context` en `follow_verwijzingen` eruit kunnen.
+
 ### X3. Het afgelegde pad zichtbaar
 
 **Waarom.** G4. De jurist moet de redenering als keten kunnen controleren.
@@ -591,8 +620,19 @@ stap blijft, de proefvlag gaat op acceptatie aan.
 - *Stand X4b-bouw (4 dec 2026):* F1 gebouwd: `bronmodel/rang.py` (rang, `DRAAGT`, geldigheid); F2: rang en
   geldigheid op `Extern`, `Bepaling` en `ToetsBron` uit code (de bepalingen via één graafquery in `finalize`, zie
   ADR-020 *Stand*); F3: `NIET_ALS_WET` en de `doc:`-weigering afgeleid uit de tabel, met dezelfde
-  uitkomst. Geen gedrag van Lex verandert. Volgende stap: F4 (weigeren bij een rangfout) en F5 (de teksten), elk met een
-  meting.
+  uitkomst. Geen gedrag van Lex verandert.
+- *Stand F4 (4 dec 2026):* de toets `rang_draagt_niet` staat op alle blokken (`sjablonen/rangtoets.py`, zie ADR-020
+  *Stand*); een uitspraak, Kamerstuk of standpunt in de onderbouwing en afgeleid werk in een blok weigert de code nu
+  hard. De meting na uitrol (samen met F5) telt de weigeringen en de rondes die ze kosten.
+- *Stand F5 (4 dec 2026):* de teksten volgen de tabel: `BRONSOORTEN` in de prompt noemt de vijf rangen met wat ze
+  dragen (uit `bronmodel.rang.rangtekst`), de omhulsels van de documenttools noemen de rang van het stuk, en de werkplek
+  toont de rangnaam als label (R7). De lichte meting op acceptatie volgt na uitrol, op verzoek.
+- *Stand F6 (4 dec 2026):* de kennisbank heeft `geldig_vanaf` (door de beoordelaar, leeg = onbekend), en zoeken met een
+  peildatum vindt ook een ingetrokken versie die toen gold, met `op_peildatum` op elk stuk (ADR-020 *Stand*).
+- *Stand X4c (4 dec 2026):* gebouwd (`agent/peildatum.py`, ADR-020 *Stand*): de peildatum uit de vraag, anders die van
+  het werkgebied, gaat door de code op elke tool die tijd kent; een graaftool labelt tekst die op de peildatum niet gold
+  (`op_peildatum: nee`, met de weg naar `get_wettekst`), en het antwoord zegt het in een leemte uit code. Een peildatum
+  buiten de graaftoestand gaat zoals voorheen naar wetgeving live. Meting: de tijdvragen uit X0b, na uitrol, op verzoek.
 - **X4d. Meer toestanden in de graaf.** Niet in dit plan (KR8): wetgeving live dekt eerdere en latere toestanden al.
 
 ### X5. Toolreview volgens *Writing effective tools*
@@ -683,6 +723,14 @@ van het anker (X2c), en een contextzin is *navigatie* (§3.1).
 
 De omgevingstool en de *noemt*-verbindingen voor de kennisbank op `graph-qa-mcp`, zodat een externe agent (Lex Bench,
 Claude Code) dezelfde weg heeft als Lex. Privé- en werkgebieddocumenten niet. *Tokens:* 0.
+
+*Stand X10 (4 dec 2026):* gebouwd, PR #2132 (op X2b). `omgeving` staat vanzelf op `graph-qa-mcp` (de server biedt
+`toegestane_tools(None, …)` aan, met het contract als `outputSchema`). `dispatch_mcp` geeft alleen die tool een
+documentpoort zonder gesprek, met de actor uit de serverconfiguratie (`ANNOTATIE_READ_USER_ID`): de soort `kennisbank`
+(de passages in de geldende stukken die een bepaling noemen, scope `platform`) werkt als de straat de documenten
+aanbiedt, de soort `documenten` niet (geen gesprek, dus geen bijlagen), en de documenttools zelf biedt de server
+niet aan. De andere richting (de bepalingen die een passage noemt) reist mee in de resultaten van de documenttools; die
+blijven van Lex. `tests/mcp_server/test_mcp_server.py`.
 
 ### Wat verder bij een toptoepassing hoort
 
@@ -813,7 +861,7 @@ nieuwe tool of veld:
 | X1b, X1c | X1a | X4b |
 | X2a ankerstap | X1a (de herkenning), X0b nulmeting | X4b |
 | X4b rang en geldigheid (ADR) | X4a | X1b |
-| X2b omgevingstool | X1b, X4b | X5c |
+| X2b omgevingstool (gebouwd) | X1b, X4b | X5c |
 | X3a pad | X2b (de verbindingen hebben een soort) | X4c |
 | X4c peildatum overal | X4b | X3a |
 | X6 | PR B na A6, X0c | — |
@@ -821,7 +869,7 @@ nieuwe tool of veld:
 | X3b denkstappen | X3a, X0b | X8 |
 | X8 | X2b, X0b laat een tekort zien | X3b |
 | X1d, X1e | X1b; T3/T4 van plan contenttoets-bronnen | — |
-| X10 | X2b | — |
+| X10 (gebouwd) | X2b | — |
 | Agentische laag (§6a) | elk spoor dat een tool of veld toevoegt | — |
 
 **Eerste bundel (besloten, KR1):** X0a, X0b zonder model, X1a en X4a. Geen tokens, geen infra, geen gedrag van Lex dat
@@ -832,10 +880,14 @@ verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
 
 - ~~de nulmeting met Lex op de ketenset (X0b met model)~~: gedaan (zie X0): X2 gaat door, X8 wacht op de meting na X2;
 - ~~X1b en X1c~~: gebouwd en gemeten (zie X1, *Stand X1b en X1c*); *noemt* 4 van 4;
-- X4b: het ADR voor rang en geldigheid is aangenomen (ADR-020, R1–R8 besloten op 4 dec 2026); F1–F3 zijn gebouwd, F4 en F5 volgen met een meting;
+- X4b: het ADR voor rang en geldigheid is aangenomen (ADR-020, R1–R8 besloten op 4 dec 2026); F1–F3 staan op master,
+  F4–F6 en X4c zijn gebouwd (PR #2125, #2126, #2130 en die van X4c, gestapeld); de lichte meting na uitrol (F4/F5 en de
+  tijdvragen van X4c) volgt op verzoek, binnen 1M tokens;
 - de keuze welke voorstellen van de toolreview doorgaan (X5c); X5d is gemeten en gaat niet door, V2 is gebouwd (zie X5);
 - ~~X0c, de beoordelaar~~: vervalt (4 dec 2026, geen menselijke labels); X6 meet zonder modelbeoordelaar (zie X6).
 - X2a, de ankerstap: gebouwd en op acceptatie gemeten op E03, E09, BK-09 en BK-19 (zie X2, *Stand X2a*): één ronde minder als het model anders de regeling zoekt (E03, BK-09), anders geen effect (E09, BK-19); de uitloop na het anker is voor X2b.
+- X2b, de omgevingstool: gebouwd met X10 (MCP) en V5 (de verwijzingstools uit het brede profiel), drie gestapelde PR's
+  (zie X2, *Stand X2b*); zonder model staat de beleidsregel 8 van 8 keer bovenaan. De meting met Lex volgt na de uitrol.
 
 ## 7a. Kosten in tokens, samengevat
 

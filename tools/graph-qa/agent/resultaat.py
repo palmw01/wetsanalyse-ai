@@ -62,6 +62,10 @@ REDEN_ZIN: dict[str, str] = {
     "beeldbudget_op": "niet bekeken: deze beurt bekeek al vier paginabeelden",
     "beeld_niet_te_maken": "het beeld van de pagina is nu niet te maken",
     "connector_uit": "staat uit in dit gesprek",
+    # De omgevingstool (X2b): een soort die niet bestaat of een bepaling vraagt, een bron die uit staat, een soort zonder
+    # antwoord.
+    "ongeldige_soort": "kreeg een soort verbinding die er niet is", "bron_uit": "staat uit in dit gesprek",
+    "soort_mislukt": "gaf voor deze soort geen antwoord",
     "tool_buiten_profiel": "hoort niet bij de tools van deze agent",
     "na_subagent": "is al gedaan door de subagent",
     "stukken_plafond": "niet gelezen: meer stukken lezen doet een subagent",

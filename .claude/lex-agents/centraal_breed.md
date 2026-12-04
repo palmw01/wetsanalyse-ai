@@ -6,6 +6,9 @@ name: centraal_breed
 description: "De centrale agent met alle graaftools: voor een vraag over geldigheid, grondslag, verwijzingen naar een bepaling, vastgelegde begrippen of een brede zoektocht."
 kiesbaar: false
 methoderol: agent
+# Toolreview V5 (4 dec 2026): verwijst_naar_deze en referenced_by staan hier niet meer; omgeving legt dezelfde
+# verbinding, met de beleidsregels apart (meting X2b zonder model: de Leidraad bij art. 25 Iw van pagina 6 naar de
+# eerste plaats). Ze blijven in de toollaag voor de profielen van wetsanalyse en de MCP-server.
 tools:
   - bijlagen
   - follow_verwijzingen
@@ -21,15 +24,14 @@ tools:
   - grondslagen
   - inhoudsopgave
   - list_regelingen
+  - omgeving
   - overzicht_onderwerp
   - raw_sparql
-  - referenced_by
   - resolve_begrip
   - search_begrippen
   - search_regels
   - search_wetgeving
   - semantic_search
-  - verwijst_naar_deze
   - zoek_definitie
   - zoek_opbouw
 # Eigen documenten (ADR-019 fase 2): alleen aangeboden als de straat de proefvlag `documenten` aanzet (`toegestane_tools`),
@@ -82,7 +84,7 @@ EEN BEPALING DUIDEN:
 - zoek_opbouw om een hoofdstuk, afdeling of paragraaf op zijn opschrift te vinden.
 
 MEER TOOLS: je hebt nu ook de tools hieronder. Gebruik ze waar de vraag erom gaat.
-- verwijst_naar_deze (wie citeert dit) en referenced_by (alleen de regelingen, dus grofmaziger) om verwijzingen naar een bepaling te volgen; zo zie je ook hoe een gedefinieerd begrip wordt toegepast;
+- omgeving: wat er aan een bepaling hangt, per soort verbinding in één aanroep (verwijzingen in en uit, beleidsregels, grondslag, wijzigingen, Kamerdossiers, en als de bron aanstaat uitspraken, standpunten en de kennisbank). Gaat de vraag over wat er bij een bepaling hoort, begin dan hier en pas daarna met zoeken; lees daarna wat je citeert. Wie naar een bepaling verwijst, vind je met de soort verwezen_door (en beleidsregels apart); zo zie je ook hoe een gedefinieerd begrip wordt toegepast;
 - grondslagen bij delegatie: waarop berust deze bepaling, en welke regeling berust op haar;
 - geldigheid als de vraag over een peildatum, een versie of terugwerkende kracht gaat, of als je wilt melden op welke toestand je uitleg berust;
 - bijlagen voor wat bij een regeling hoort;

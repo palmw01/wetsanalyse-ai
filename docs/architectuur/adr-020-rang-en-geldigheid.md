@@ -1,6 +1,7 @@
 # ADR-020 — Rang en geldigheid in het bronmodel
 
-Status: **aangenomen (eigenaar, 4 dec 2026: de richting en het voorstel bij alle keuzes R1–R8); F1, F2 en F3 gebouwd**. Datum: 2026-12-04.
+Status: **aangenomen (eigenaar, 4 dec 2026: de richting en het voorstel bij alle keuzes R1–R8); F1–F6 en X4c gebouwd
+(F4–X4c in PR #2125, #2126, #2130 en de PR van X4c; de meting na uitrol volgt)**. Datum: 2026-12-04.
 
 Hoort bij: [plan kennis en retrieval](plan-kennis-retrieval.md) §3.1 (regels 3 en 4), §3.4 en §6 (X4b), met de
 grondstof uit [de inventaris tijd en rang](inventaris-tijd-rang.md) (X4a). Hangt samen met
@@ -251,7 +252,53 @@ Elke fase is een eigen PR; de eerste drie veranderen het gedrag van Lex niet.
   `document_in_bron` weigert een id dat volgens de tabel geen vindplaats kan zijn: uit het id alleen is een document
   context (rang 5), en context is nooit een vindplaats. Beide weigeren precies wat ze vóór F3 weigerden
   (`tools/graph-qa/tests/sjablonen/test_rang_weigeringen.py` legt de oude regel ernaast); de code blijft
-  `document_als_wettekst`. Volgende stap: F4 (de toets `rang_draagt_niet`, met een meting).
+  `document_als_wettekst`.
+- **F4 gebouwd:** `sjablonen/rangtoets.py` toetst bij elk vullen, ná `document_in_bron`, elke aangewezen vindplaats
+  tegen wat haar veld draagt (`VELDEN`): `onderbouwing` en de bepalingen van `antwoord_bepaling` dragen `recht` en
+  `toepassing` (R2); `extern` en `stukken` alles behalve context; een bron van de contenttoets (`bevindingen[].bron`,
+  `ontbreekt[].bron`) `recht`, `toepassing` of `volgens_beleid`. Toepassing staat erbij omdat de rij van een graaftool
+  de `bwb:soort` niet draagt (zie F2): een bepaling van de Leidraad is bij het vullen niet van een wetsartikel te
+  onderscheiden. De rang komt uit het id, en bij een document de scope uit de trace (een resultaat van een documenttool
+  met de herkomst van de kennisbank is rang 4). Afgeleid werk (`urn:jas:…`, `urn:wa:…`) heeft geen rang en draagt
+  niets. Een fout is `Onvulbaar` met code `rang_draagt_niet`, alle fouten in één weigering, met per bron waar ze wél
+  hoort (bij een stuk naast de wet de bestaande aanwijzing: gelezen → `extern`, niet gelezen → de leestool). Een eigen
+  document in de blokken houdt de code van F3. Wat nieuw geweigerd wordt: een uitspraak, Kamerstuk, publicatie of
+  standpunt in de onderbouwing (eerder een zachte weigering die wegviel als er iets anders te tonen was), afgeleid werk
+  in een blok, en een eigen document of uitleg als bron van een toetsoordeel. Tests:
+  `tools/graph-qa/tests/sjablonen/test_rang_draagt_niet.py`; de meting telt de weigeringen via `geweigerd_reden`.
+- **F5 gebouwd:** de tabel draagt ook wat elke rang draagt in woorden (`RANGREGEL`) en welke bronnen erin vallen zonder
+  connectornaam (`RANGBRONNEN`), met `rangzin(r)` en `rangtekst()`. Daaruit komen: de regel `BRONSOORTEN` in
+  `SYSTEM_PROMPT` (de normhiërarchie in één alinea vóór de bestaande zinnen, in het voorvoegsel; +~640 tekens), de
+  omhulsels `OMHULSEL` (context) en `OMHULSEL_KENNISBANK` (intern beleid) en de werkplek: `frontend/lib/bronnen.ts`
+  (`RANGNAAM`, `RANGREGEL`, `rangZin`, met een drift-test tegen `rang.py`) en `Antwoord.tsx`, dat de rangnaam als label
+  toont bij een blok `extern` en de zin eronder uit de rang afleidt (een ouder bericht zonder rang houdt de vaste zin).
+  In het wettekstblok staat een label alleen bij een bepaling die geen norm is (R2: de Leidraad zichtbaar als beleid);
+  een gewoon wetsartikel krijgt er geen, want dat zegt het blok al. `rol_in_antwoord` van elke connector is getoetst
+  tegen zijn rang (`tests/connectors/test_bronprompt.py`: een connector van rang 3 die "onderbouwt wat de wet zegt"
+  is rood). Dit verandert het gedrag van Lex: de meting na uitrol (ADR-010, licht) staat onder *Meten*.
+- **F6 gebouwd:** de kolom `documenten.geldig_vanaf` (leeg = onbekend, R3), bij opname en wijziging door de beoordelaar
+  in te vullen (`POST /v1/admin/kennisbank?geldig_vanaf=`, `PATCH … {geldig_vanaf, wis_geldig_vanaf}`; een einde vóór
+  het begin is 422), in de kennisbankvelden en op een zoektreffer, en in *Beheer › Kennisbank* als *Geldig vanaf*.
+  Zoeken met `kennisbank` en `peildatum` (`GET /v1/documenten/zoek`, `GET /v1/kennisbank`) vindt ook een ingetrokken
+  versie die toen gold (`documenten_store.toen_geldig`: ingetrokken ná de peildatum en niet buiten
+  `geldig_vanaf`/`geldig_tot`; zonder begin telt ze mee met het label `onbekend`), en elk stuk draagt `op_peildatum`
+  uit `geldigheid("document", …)`: een stuk dat toen niet gold komt terug met `nee`, niet weggefilterd. Zonder peildatum
+  is alles zoals het was. In graph-qa geeft de poort (`DocumentReadApi.peildatum`) de peildatum van de beurt mee (voor
+  F6 die van het werkgebied; X4c leidt hem af), een ingetrokken versie die de api zo noemt is te lezen (`LEESBAAR`), en
+  een rij met `op_peildatum` `nee`/`onbekend` of `ingetrokken` krijgt de zin `PEILDATUM` in de toelichting. Een eigen
+  document krijgt geen geldigheid.
+- **X4c gebouwd (§6):** `agent/peildatum.py`. De peildatum van de beurt is die de vraag noemt (een datum na "op", "per",
+  "peildatum", "geldend op"; twee verschillende of een kale datum telt niet), anders die van het werkgebied.
+  `execute_tool` zet hem op elke tool met een argument `peildatum` in haar schema (uit de toollaag: `get_wettekst`,
+  `zoek_regelingen`, `zoek_artikelen`, `zoek_uitspraken` bij een artikel). **Uitwerkingskeuze:** bij een aanroep van het
+  model wint de peildatum van de beurt van een andere die het model meegaf (dus een datum van het model wint alleen als
+  hij die uit de vraag is); zonder peildatum van de beurt blijft die van het model staan; code die zelf een peildatum
+  meegeeft, houdt de hare. Een graaftool labelt (`label`): noemt haar resultaat een regeling waarvan de toestand in de
+  graaf op de peildatum niet gold (`regelingstand.stand`, dezelfde query en cache als F2), dan krijgt het resultaat
+  `peildatum: {datum, herkomst, op_peildatum: "nee", regelingen}` en een zin met de weg naar `get_wettekst`; niets wordt
+  weggefilterd, en zonder afwijking is het resultaat byte-gelijk. Het antwoord zegt het uit code: `finalize_node` zet
+  onder een sjabloon met zulke wettekst een `leemte` (`met_leemte`). De kennisbank krijgt dezelfde peildatum via de
+  documentpoort (F6). Tests: `tools/graph-qa/tests/centrale_agent/test_peildatum_x4c.py`.
 
 Daarna X4c (de peildatum per tool, §6) en X2b (de omgevingstool).
 

@@ -195,3 +195,32 @@ def test_de_instructies_dragen_het_contract_en_de_artikelnummers(server_met_fake
 
     server, _ = server_met_fake
     assert RESULTAATCONTRACT in server.instructions and ARGUMENTEN in server.instructions
+
+
+def test_de_omgeving_telt_de_kennisbank_en_nooit_documenten_van_een_gesprek(monkeypatch):
+    """X10: de omgevingstool staat op de server, met een documentpoort zonder gesprek (alleen de kennisbank), en alleen
+    voor die tool: de documenttools zelf biedt de server niet aan."""
+    from agent import mcp_server
+    from agent.tools import omgeving
+
+    gezien: dict[str, object] = {}
+
+    def nep(g, a, *, beschikbaar, roep):
+        gezien.update({s: beschikbaar(s) for s in ("kennisbank", "documenten")})
+        return json.dumps({"status": "ok", "volledig": True, "aantal": 0, "resultaten": []})
+
+    echt = tools.dispatch
+
+    def nep_dispatch(name, graph, args, settings, **kw):
+        gezien[name] = kw.get("documenten")
+        return echt(name, graph, args, settings, **kw)
+
+    monkeypatch.setattr(omgeving, "uitvoeren", nep)
+    monkeypatch.setattr(mcp_server.tools, "dispatch", nep_dispatch)
+    instellingen = make_settings(documenten=True)
+    mcp_server.dispatch_mcp("omgeving", {"bwb_id": "BWBR0004770", "artikel": "25"}, FakeGraph(), instellingen)
+    assert gezien["kennisbank"] is True and gezien["documenten"] is False
+    assert getattr(gezien["omgeving"], "gesprek_id", None) == ""
+    mcp_server.dispatch_mcp("get_artikel", {"bwb_id": "BWBR0004770", "artikel": "25"}, FakeGraph(), instellingen)
+    assert gezien["get_artikel"] is None
+    assert "omgeving" in {t["name"] for t in tools.anthropic_schemas(only=tools.toegestane_tools(None, instellingen))}

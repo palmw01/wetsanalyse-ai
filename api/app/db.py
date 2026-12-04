@@ -1156,6 +1156,9 @@ documenten = Table(
     Column("versie", String(40), nullable=False, default="", server_default=""),
     Column("datum", String(10), nullable=False, default="", server_default=""),
     Column("geldig_tot", String(10), nullable=False, default="", server_default=""),
+    # Het begin van de gelding (ADR-020 §7, R3): door de beoordelaar ingevuld bij opname, leeg = onbekend. `datum` (de
+    # datum van het stuk) is geen terugval.
+    Column("geldig_vanaf", String(10), nullable=False, default="", server_default=""),
     Column("soort", String(16), nullable=False, default="", server_default=""),
     Column("vervangt", String(64), nullable=False, default="", server_default=""),
     Column("geupload_door", String(64), nullable=False, default="", server_default=""),

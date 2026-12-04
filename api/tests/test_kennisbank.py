@@ -35,7 +35,8 @@ async def test_de_beheerder_uploadt_en_iedereen_leest(client):
     doc = await stuk(client, geldig_tot="2026-12-31")
     assert doc["status"] == "klaar" and doc["scope"] == "platform" and doc["eigenaar"] == "@kennisbank"
     assert doc["verloopt_op"] is None
-    assert doc["kennisbank"] == {"versie": "2026-1", "datum": "2026-01-15", "geldig_tot": "2026-12-31",
+    assert doc["kennisbank"] == {"versie": "2026-1", "datum": "2026-01-15", "geldig_vanaf": None,
+                                 "geldig_tot": "2026-12-31",
                                  "soort": "handleiding", "vervangt": None, "geupload_door": "gebruiker-a",
                                  "ingetrokken_op": None, "ingetrokken_door": None, "intrekreden": None,
                                  "voorstel_id": None, "eigenaar": None, "herbeoordelen_op": None}
@@ -58,7 +59,8 @@ async def test_zoeken_in_de_kennisbank(client):
     treffers = (await client.get("/v1/documenten/zoek", params={"q": "uitstel", "kennisbank": "true"},
                                  headers=C)).json()["treffers"]
     assert {t["document_id"] for t in treffers} == {doc["id"]}
-    assert treffers[0]["kennisbank"] == {"versie": "2026-1", "datum": "2026-01-15", "geldig_tot": None}
+    assert treffers[0]["kennisbank"] == {"versie": "2026-1", "datum": "2026-01-15", "geldig_vanaf": None,
+                                         "geldig_tot": None}
     # Zonder de vlag alleen de eigen documenten; op id ook een stuk uit de kennisbank.
     eigen_treffers = (await client.get("/v1/documenten/zoek", params={"q": "uitstel"}, headers=C)).json()["treffers"]
     assert {t["document_id"] for t in eigen_treffers} == {eigen["id"]}
@@ -195,6 +197,82 @@ async def test_de_beheerder_wijzigt_versie_datum_en_geldigheid(client):
     aantal = len(await audit_rijen())
     await client.patch(f"/v1/admin/kennisbank/{doc['id']}", headers=BEHEER, json={"versie": "2026-1a"})
     assert len(await audit_rijen()) == aantal
+
+
+# --- het begin van de gelding en de peildatum (ADR-020 §7, F6) ----------------------------------------------------
+
+async def test_de_beoordelaar_vult_geldig_vanaf_in(client):
+    """R3: `geldig_vanaf` vult de beoordelaar in bij opname; leeg is onbekend, en `datum` is geen terugval."""
+    zonder = await stuk(client)
+    assert zonder["kennisbank"]["geldig_vanaf"] is None
+    met = await stuk(client, NIEUW, geldig_vanaf="2026-02-01", geldig_tot="2026-12-31")
+    assert met["kennisbank"]["geldig_vanaf"] == "2026-02-01"
+    # Een einde vóór het begin weigert de upload en de wijziging.
+    fout = await stuk(client, maak_pdf(["Een derde stuk over uitstel."]), status=422, geldig_vanaf="2026-12-01",
+                      geldig_tot="2026-06-30")
+    assert "geldig_vanaf" in fout["detail"]["melding"]
+    r = await client.patch(f"/v1/admin/kennisbank/{met['id']}", headers=BEHEER, json={"geldig_vanaf": "2027-01-01"})
+    assert r.status_code == 422
+    r = await client.patch(f"/v1/admin/kennisbank/{zonder['id']}", headers=BEHEER, json={"geldig_vanaf": "2026-01-20"})
+    assert r.status_code == 200 and r.json()["kennisbank"]["geldig_vanaf"] == "2026-01-20"
+    gewijzigd = [a for a in await audit_rijen() if a["actie"] == "gewijzigd"][-1]
+    assert gewijzigd["details"]["nieuw"] == {"geldig_vanaf": "2026-01-20"}
+    wis = await client.patch(f"/v1/admin/kennisbank/{zonder['id']}", headers=BEHEER, json={"wis_geldig_vanaf": True})
+    assert wis.json()["kennisbank"]["geldig_vanaf"] is None
+
+
+async def test_met_een_peildatum_vindt_zoeken_de_versie_die_toen_gold(client):
+    oud = await stuk(client, geldig_vanaf="2026-01-15")
+    nieuw = await stuk(client, NIEUW, versie="2026-2", datum="2026-06-01", geldig_vanaf="2026-06-01",
+                       vervangt=oud["id"])
+
+    async def zoek(**extra) -> dict:
+        r = await client.get("/v1/documenten/zoek", params={"q": "uitstel", "kennisbank": "true", **extra}, headers=C)
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    # Zonder peildatum: alleen wat nu geldt, zonder label.
+    zonder = await zoek()
+    assert {t["document_id"] for t in zonder["treffers"]} == {nieuw["id"]} and "peildatum" not in zonder
+    assert "op_peildatum" not in zonder["treffers"][0]["kennisbank"]
+    # Op een peildatum vóór de intrekking: de oude versie gold toen, de nieuwe nog niet (en komt terug met dat label).
+    toen = await zoek(peildatum="2026-03-01")
+    assert toen["peildatum"] == "2026-03-01"
+    per = {t["document_id"]: t["kennisbank"] for t in toen["treffers"]}
+    assert per[oud["id"]]["op_peildatum"] == "ja" and per[oud["id"]]["ingetrokken_op"]
+    assert per[nieuw["id"]]["op_peildatum"] == "nee"
+    # Een peildatum ná de intrekking: de oude versie gold toen niet meer en blijft weg.
+    later = await zoek(peildatum="2099-01-01")
+    assert {t["document_id"] for t in later["treffers"]} == {nieuw["id"]}
+    assert later["treffers"][0]["kennisbank"]["op_peildatum"] == "ja"
+    # De lijst van de kennisbank volgt dezelfde regel.
+    lijst = {d["id"]: d["kennisbank"] for d in (await client.get("/v1/kennisbank", params={"peildatum": "2026-03-01"},
+                                                                 headers=C)).json()}
+    assert lijst[oud["id"]]["op_peildatum"] == "ja" and lijst[nieuw["id"]]["op_peildatum"] == "nee"
+    assert [d["id"] for d in (await client.get("/v1/kennisbank", params={"peildatum": "2099-01-01"},
+                                               headers=C)).json()] == [nieuw["id"]]
+    assert (await client.get("/v1/kennisbank", params={"peildatum": "geen-datum"}, headers=C)).status_code == 422
+
+
+async def test_een_peildatum_bij_de_eigen_documenten_doet_niets(client):
+    eigen = await klaar(client, maak_pdf(["Mijn eigen memo noemt ook uitstel van betaling."]), wie=C)
+    r = (await client.get("/v1/documenten/zoek", params={"q": "uitstel", "peildatum": "2026-03-01"}, headers=C)).json()
+    assert {t["document_id"] for t in r["treffers"]} == {eigen["id"]} and "peildatum" not in r
+
+
+def test_toen_geldig_leest_begin_einde_en_intrekking():
+    from datetime import datetime, timezone
+
+    from app.documenten_store import met_peildatum, toen_geldig
+
+    rij = {"ingetrokken_op": datetime(2026, 6, 1, 10, tzinfo=timezone.utc), "geldig_vanaf": "", "geldig_tot": ""}
+    assert toen_geldig(rij, "2026-05-31") and not toen_geldig(rij, "2026-06-01")
+    assert not toen_geldig({**rij, "geldig_vanaf": "2026-05-01"}, "2026-04-30")
+    assert not toen_geldig({**rij, "geldig_tot": "2026-04-30"}, "2026-05-01")
+    assert not toen_geldig({**rij, "ingetrokken_op": None}, "2026-05-01")
+    assert toen_geldig({**rij, "ingetrokken_op": datetime(2026, 6, 1, 10)}, "2026-05-31")  # SQLite: zonder zone
+    assert met_peildatum({"id": "x"}, "2026-01-01") == {"id": "x"}
+    assert met_peildatum({"kennisbank": {"geldig_vanaf": None}}, "2026-01-01")["kennisbank"]["op_peildatum"] == "onbekend"
 
 
 async def test_een_verwijderd_stuk_wijzig_je_niet(client):

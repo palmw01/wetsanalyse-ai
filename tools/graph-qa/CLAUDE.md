@@ -178,6 +178,13 @@ compileren, SSE-events leveren, en per beurt de beurtvelden resetten.
   dezelfde code te meten; de werkplek stuurt hem niet. `verzoekopbouw` telt alleen de geladen tools en noemt
   `tools_uitgesteld` apart. `tests/centrale_agent/test_tools_laden.py`. De eigen tools van de agent hebben een eigen categorie in
   de contextopbouw (`contextdelen.AGENTTOOLS`, met een label in `frontend/lib/contextdelen.ts`).
+- **Rang en peildatum (ADR-020, F4 en X4c).** Elke vindplaats in een sjabloon draagt alleen de beweringsoort van haar
+  rang (`sjablonen/rangtoets.py`, code `rang_draagt_niet`, ná `document_in_bron`; een uitspraak of standpunt in de
+  onderbouwing, afgeleid werk in een blok). De peildatum van de beurt (`agent/peildatum.py`: die de vraag noemt, anders
+  die van het werkgebied) zet `execute_tool` op elke tool met een argument `peildatum`, en een graaftool labelt tekst die
+  toen niet gold (`label`, byte-gelijk zonder afwijking); `finalize_node` zet er een leemte onder (`met_leemte`). De
+  documentpoort krijgt dezelfde peildatum (de kennisbank, F6). `BRONSOORTEN` en de omhulsels komen uit
+  `bronmodel.rang.rangtekst`/`rangzin` (F5): een wijziging daar is een wijziging van de prompt.
 - **De ankerstap (plan kennis-retrieval X2a, `agent/anker.py`; besluit KR5).** Na de routes in code en vóór de eerste
   modelronde van de centrale agent herkent `supervisie._ankers` wat de vraag letterlijk noemt: bepalingen en regelingen
   (`bronmodel.wetsverwijzingen`, met de namen uit de graaf en de toestand uit `wetsverwijzingen.toestand`, dezelfde regel
@@ -717,7 +724,8 @@ bruikbaar is.
 - **`mcp_server.py`** – de andere kant op: een stdio-MCP-server over de eigen toollaag (`graph-qa-mcp`,
   `mcp`-extra). `tools/list` is `anthropic_schemas()`, `tools/call` is `dispatch()` – een doorgeefluik,
   geen kopie. Hij bestaat zodat een externe agent niet zelf SPARQL schrijft en in de valkuilen hieronder
-  loopt. `tests/mcp_server/test_mcp_server.py` bewaakt dat hij exact de tools van de agent aanbiedt. Naar buiten draagt hij het
+  loopt. `tests/mcp_server/test_mcp_server.py` bewaakt dat hij exact de tools van de agent aanbiedt. De omgevingstool (X10) krijgt er een documentpoort zonder gesprek: de *noemt*-verbindingen naar de kennisbank
+  (scope `platform`) wel, privé- en werkgebieddocumenten nooit; de documenttools zelf biedt de server niet aan. Naar buiten draagt hij het
   contract als MCP (review ADR-013): per tool `annotations` (`gedrag`: alleen lezen, herhaalbaar, `openWorldHint` voor een
   bronconnector), een `outputSchema` (`resultaat.CONTRACT_SCHEMA`) voor de graaftools en connectortools, het resultaat ook
   als `structuredContent` (gevalideerd tegen dat schema voor elke contracttool, elke pagina), en bij een gelezen stuk een
@@ -752,7 +760,7 @@ bruikbaar is.
   `uitvoer` uit de regel- en begrippentools); een citaat uit de wet blijft letterlijk getoetst. De regels zelf staan in de
   bronnenlijst (`provenance.regel_bronnen`, brontype `regel`, `link` = de regelkaart), als het antwoord ze toont of noemt. Het dossier (`werkgebied_context`) noemt de regels van het werkgebied; zonder
   regels is het byte-gelijk.
-- **`tools/__init__.py`** – `TOOLS` (33 declaraties: 21 graaftools, de vier annotatieleestools uit
+- **`tools/__init__.py`** – `TOOLS` (34 declaraties: 22 graaftools, de vier annotatieleestools uit
   `tools/annotatie_tools.py`, de twee begrippenleestools uit `tools/begrip_tools.py`, de twee Kamerstuktools uit
   `tools/kamerstuk_tools.py`, de twee bekendmakingtools uit `tools/bekendmaking_tools.py` en de twee Rechtspraaktools uit `tools/rechtspraak_tools.py`; daarnaast de drie documenttools uit `tools/document_tools.py`, ADR-019), `anthropic_schemas(only=)` en `dispatch()` (vangt
   `ValueError`/`MCPError`/`KeyError` als tekst, met de code tussen haken: "Fout bij tool 'x' [ongeldige_invoer]: …";
@@ -765,6 +773,16 @@ bruikbaar is.
   "hierboven" of "zie §8", want het model ziet alleen het resultaat (meting G2). De tool vindt een klasse ook bij een
   deel van haar naam of een synoniem (`SYNONIEMEN`: "Parameterwaarde", "constante"); anders noemt de fout de naam die
   het meest lijkt.
+- **De omgeving van een bepaling** (`tools/omgeving.py`, plan kennis-retrieval X2b): `omgeving` geeft per soort
+  verbinding (§3.3: plaats, verwijzingen in en uit, beleidsregels, grondslag, wijzigingen, Kamerdossiers, uitspraken,
+  standpunten, kennisbank, documenten) een telling en de eerste paar, met rang en geldigheid uit `bronmodel.rang`; met één
+  soort de rijen, gepagineerd, en bij een connector daarna `vervolg` naar haar eigen tool. **Geen tweede implementatie**:
+  elke soort roept de query of tool aan die de verbinding al legt, via `dispatch` met de stand van de beurt
+  (`_voer_omgeving_uit`: de bronkeuze, de documentpoort; een soort van een bron die uit staat heet `uit`, nooit "niets").
+  De inkomende verwijzingen splitst `queries.verwezen_door_per_rang` in de graaf op de soort van de regeling, zodat de
+  beleidsregel niet achter honderd wetsartikelen verdwijnt. In `centraal_breed` (KR10), niet in de wetsanalyseprofielen;
+  `tool_execution` geeft hem de documentpoort; de MCP-server (X10) een poort zonder gesprek, dus alleen de kennisbank.
+  `tests/graaf/test_omgeving.py`; de ketenmeting zonder model `eval/bronketen_omgeving.py`.
 - **Bronconnectors** (ADR-013): **de beschrijving in `bronmodel.connectors` is de enige bron** (naam, label, brontype,
   groep, wat hij dekt, signalen, tools, leestool, id-vorm, rollen, rol in het antwoord, grenzen, voorbeeldvragen).
   `CONNECTORS` (connector → tools), de connectortools van de specialisten (`specialists._met_connectors`), de

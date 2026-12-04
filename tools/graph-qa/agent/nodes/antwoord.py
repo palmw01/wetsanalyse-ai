@@ -39,6 +39,7 @@ from ..provenance import alleen_genoemde_regelingen, collect_sources, regel_bron
 from ..beweringen import regelingen_genoemd
 from ..buiten_graaf import _graafnamen
 from ..regelingnamen import met_regelingnamen
+from ..peildatum import met_leemte
 from ..regelingstand import met_rang
 from ..resultaat import is_fout
 from ..agentvorm import CENTRAAL, CENTRAAL_BREED, STANDAARD as DEFAULT_SPECIALIST, agent_van
@@ -1020,6 +1021,20 @@ BUITEN_PROFIEL = json.dumps({"status": "unavailable", "volledig": False, "reden"
                              "aanwijzing": "Deze tool heb je nu niet. Roep eerst meer_tools aan."}, ensure_ascii=False)
 
 
+def buiten_profiel(agent: Any, tool: str) -> str:
+    """Het resultaat van een tool buiten het profiel. Een verwijzingstool die `omgeving` verving (toolreview V5) wijst
+    naar die tool en haar soorten, met `meer_tools` ervoor als de omgeving ook buiten dit profiel valt."""
+    from ..tools.omgeving import NAAM, VERVANGT
+
+    if tool not in VERVANGT:
+        return BUITEN_PROFIEL
+    eerst = "" if agent.mag(NAAM) else "Roep eerst meer_tools aan, dan "
+    return json.dumps({"status": "unavailable", "volledig": False, "reden": "tool_buiten_profiel",
+                       "aanwijzing": f"{tool} heb je niet: {eerst or 'roep '}{NAAM} aan met soorten "
+                                     f"{', '.join(VERVANGT[tool])} (dezelfde verwijzingen, de beleidsregels apart)."},
+                      ensure_ascii=False)
+
+
 def weiger_event(writer: Any, state: State, tu: dict[str, Any], reden: str) -> None:
     """De events van een aanroep die de code weigerde: start en eind met `status: geweigerd` en de reden als
     `foutcode`, in de vorm van `tool_execution.execute_tool` (één regel per `call_id`)."""
@@ -1050,7 +1065,7 @@ def tools_node(b: Bouw, state: State) -> dict[str, Any]:
             return reden
         # De meetvorm `verwijzing` (X5d): een tool die `meer_tools` met een `tool_reference` laadde, mag ook.
         geladen = state.get("tools_laden") == VERWIJZING and tu["name"] in geladen_tools(state)
-        return "" if agent.mag(tu["name"]) or geladen else BUITEN_PROFIEL
+        return "" if agent.mag(tu["name"]) or geladen else buiten_profiel(agent, tu["name"])
 
     geweigerd = {id(t): w for t in pending if _sleutel(t) not in gedaan and (w := weigering(t))}
     geweigerd |= {i: STUKKEN_PLAFOND for i in stukken_plafond(
@@ -1704,6 +1719,8 @@ def finalize_node(b: Bouw, state: State) -> dict[str, Any]:
     if state.get("antwoord"):
         # De rang en de geldigheid van de regelingen die het antwoord toont (ADR-020, F2): uit de graaf, door de code.
         state = {**state, "antwoord": met_rang(state["antwoord"], b.graph)}
+        # Wettekst die op de peildatum niet gold: het antwoord zegt het, uit code (X4c, ADR-020 §6).
+        state = {**state, "antwoord": met_leemte(state["antwoord"], state, b.graph)}
         writer({"type": "antwoord", "antwoord": state["antwoord"]})
     writer({"type": "token", "content": antwoord})
     if open_ := open_vraag(state.get("subagenten") or []):

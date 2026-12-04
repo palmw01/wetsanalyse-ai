@@ -45,6 +45,39 @@ RANGNAAM: dict[Rang, str] = {
     Rang.CONTEXT: "Context",
 }
 
+#: Per rang wat hij draagt, in woorden (ADR-020 §5): de regel in de prompt (`BRONSOORTEN`), de omhulsels van de
+#: documenttools en de zin bij een blok in de werkplek komen hieruit. Een wijziging verandert het gedrag van Lex en vraagt
+#: een meting (ADR-010). Geen naam van een connector: die staan in het variabele promptdeel.
+RANGREGEL: dict[Rang, str] = {
+    Rang.NORM: "wat de wet zegt",
+    Rang.GEPUBLICEERD_BELEID: "hoe de uitvoering de norm toepast",
+    Rang.UITLEG: "hoe de norm wordt uitgelegd of tot stand kwam",
+    Rang.INTERN_BELEID: "wat volgens het beleid van de organisatie geldt",
+    Rang.CONTEXT: "achtergrond; nooit een vindplaats voor de norm",
+}
+
+#: Welke bronnen een rang heeft, in woorden voor de prompt, zonder connectornamen.
+RANGBRONNEN: dict[Rang, str] = {
+    Rang.NORM: "de wettekst, ook een toestand van overheid.nl",
+    Rang.GEPUBLICEERD_BELEID: "een beleidsregel of circulaire",
+    Rang.UITLEG: "een uitspraak, een stuk van het parlement, een officiële publicatie",
+    Rang.INTERN_BELEID: "een standpunt, een stuk uit de kennisbank",
+    Rang.CONTEXT: "een eigen document van de gebruiker",
+}
+
+
+def rangzin(r: Rang) -> str:
+    """De regel van één rang, zoals de prompt en de omhulsels hem zeggen: "uitleg (…): hoe de norm …"."""
+    return f"{RANGNAAM[r].lower()} ({RANGBRONNEN[r]}): {RANGREGEL[r]}"
+
+
+def rangtekst() -> str:
+    """De normhiërarchie in één alinea, uit de tabel (de regel `BRONSOORTEN` van de prompt)."""
+    return ("Elke bron heeft een rang en draagt alleen wat bij haar rang hoort: "
+            + "; ".join(rangzin(r) for r in Rang) + ". Een bron van lagere rang onderbouwt nooit wat een bron van "
+            "hogere rang zegt.")
+
+
 #: Per rang de beweringsoort die hij mag onderbouwen: alleen die van zijn eigen rang (ADR-020 §1).
 DRAAGT: dict[Rang, frozenset[Beweringsoort]] = {
     Rang.NORM: frozenset({"recht"}),
@@ -194,4 +227,5 @@ def geldigheid(brontype: str, rij: Mapping[str, Any] | None = None) -> Geldighei
 
 
 __all__ = ["AFGELEID", "BELEIDSSOORTEN", "BRONTYPEN", "Beweringsoort", "DRAAGT", "Geldigheid", "IN_TABEL", "KENNISBANK",
-           "RANGNAAM", "Rang", "brontype_van_id", "draagt", "geldigheid", "is_vindplaats", "rang"]
+           "RANGBRONNEN", "RANGNAAM", "RANGREGEL", "Rang", "brontype_van_id", "draagt", "geldigheid", "is_vindplaats",
+           "rang", "rangtekst", "rangzin"]

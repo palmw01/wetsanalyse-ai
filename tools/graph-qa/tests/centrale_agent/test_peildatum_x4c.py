@@ -1,0 +1,165 @@
+"""X4c (plan kennis-retrieval, ADR-020 §6): de peildatum van het werkgebied of uit de vraag geldt voor elke tool die tijd
+kent. De code geeft hem mee, niet het model; een graaftool filtert niet maar labelt, en het antwoord zegt het."""
+from __future__ import annotations
+
+import json
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import pytest
+
+from agent import peildatum as pd
+from agent.tool_execution import document_port, execute_tool
+from tests.documenten.test_kennisbank import FakeKennisbank
+from tests.fakes import FakeGraph, make_settings
+
+IW = "BWBR0004770"
+STAND = {IW: {"soort": "wet", "geldigVanaf": "2026-01-01", "geldigTot": ""}}
+
+
+@pytest.fixture
+def graafstand(monkeypatch):
+    """De toestand van de Invorderingswet in de graaf: vanaf 1 januari 2026."""
+    monkeypatch.setattr(pd, "stand", lambda _graph, bwbs: {b: s for b, s in STAND.items() if b in bwbs})
+
+
+# --- de peildatum van de beurt -----------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize(("vraag", "datum"), [
+    ("Wat gold op 1 januari 2020 voor artikel 9 Iw?", "2020-01-01"),
+    ("Welke tekst had artikel 9 per 1-7-2023?", "2023-07-01"),
+    ("Peildatum: 2024-03-15. Wat zegt artikel 25?", "2024-03-15"),
+    ("Welke tekst was geldend op 31 december 2019?", "2019-12-31"),
+    ("Wat zegt de uitspraak van 3 maart 2021?", ""),       # een kale datum is geen peildatum
+    ("Wat gold op 1 januari 2020 en op 1 januari 2021?", ""),  # twee: niet te zeggen welke
+    ("Wat gold op 31 februari 2020?", ""),                 # geen datum
+    ("", ""),
+])
+def test_de_vraag_noemt_een_peildatum(vraag, datum):
+    assert pd.uit_vraag(vraag) == datum
+
+
+def test_de_vraag_gaat_voor_het_werkgebied():
+    assert pd.van_beurt({"question": "Wat gold op 1 januari 2020?", "werkgebied_peildatum": "2025-06-01"}) == \
+        ("2020-01-01", "vraag")
+    assert pd.van_beurt({"question": "Wat zegt artikel 9?", "werkgebied_peildatum": "2025-06-01"}) == \
+        ("2025-06-01", "werkgebied")
+    assert pd.van_beurt({"question": "Wat zegt artikel 9?"}) == ("", "")
+    # Een vervolgvraag die een overdracht zelfstandig formuleerde, telt.
+    assert pd.van_beurt({"question": "en toen?", "zelfstandige_vraag": "Wat gold op 1 mei 2019?"})[0] == "2019-05-01"
+
+
+# --- een tool die tijd kent --------------------------------------------------------------------------------------------
+
+def test_de_tools_met_een_peildatum_komen_uit_de_schemas():
+    assert {"get_wettekst", "zoek_uitspraken"} <= pd.tools_met_peildatum()
+    assert "get_artikel" not in pd.tools_met_peildatum() and "get_artikel" in pd.graaftools()
+    assert not pd.graaftools() & {"get_wettekst", "zoek_uitspraken", "lees_document", "search_annotaties"}
+
+
+def test_de_code_zet_de_peildatum_op_een_tool_die_tijd_kent():
+    werkgebied = {"question": "Wat zegt artikel 9?", "werkgebied_peildatum": "2020-01-01"}
+    assert pd.met_peildatum("get_wettekst", {"bwb_id": IW}, werkgebied) == {"bwb_id": IW, "peildatum": "2020-01-01"}
+    # Het model gaf een andere: die van de beurt wint.
+    assert pd.met_peildatum("get_wettekst", {"bwb_id": IW, "peildatum": "2024-01-01"}, werkgebied)["peildatum"] == \
+        "2020-01-01"
+    # Code die een tool zelf aanroept met een peildatum, houdt de hare.
+    assert pd.met_peildatum("get_wettekst", {"bwb_id": IW, "peildatum": "2024-01-01"}, werkgebied,
+                            van_model=False)["peildatum"] == "2024-01-01"
+    assert pd.met_peildatum("get_wettekst", {"bwb_id": IW}, werkgebied, van_model=False)["peildatum"] == "2020-01-01"
+    # Zonder peildatum van de beurt blijft die van het model staan; een tool zonder peildatum krijgt er geen.
+    assert pd.met_peildatum("get_wettekst", {"peildatum": "2024-01-01"}, {"question": "x"}) == {"peildatum": "2024-01-01"}
+    assert pd.met_peildatum("get_artikel", {"bwb_id": IW}, werkgebied) == {"bwb_id": IW}
+    # De rechtspraak kent de peildatum alleen bij een artikel.
+    assert pd.met_peildatum("zoek_uitspraken", {"bwb_id": IW}, werkgebied) == {"bwb_id": IW}
+    assert pd.met_peildatum("zoek_uitspraken", {"bwb_id": IW, "artikel": "9"}, werkgebied)["peildatum"] == "2020-01-01"
+
+
+# --- een graaftool labelt ----------------------------------------------------------------------------------------------
+
+def _artikel() -> str:
+    return json.dumps({"status": "ok", "volledig": True, "aantal": 1, "toelichting": "Lid 1.",
+                       "resultaten": [{"iri": f"urn:bwb:{IW}:artikel:9:lid:1", "tekst": "De ontvanger …"}]})
+
+
+def test_een_graaftool_labelt_tekst_die_op_de_peildatum_niet_gold(graafstand):
+    state = {"question": "Wat gold op 1 januari 2020 voor artikel 9?"}
+    uit = json.loads(pd.label("get_artikel", _artikel(), state, object()))
+    assert uit["peildatum"] == {"datum": "2020-01-01", "herkomst": "vraag", "op_peildatum": "nee",
+                                "regelingen": [{"bwb_id": IW, "van": "2026-01-01"}]}
+    assert uit["resultaten"][0]["tekst"] == "De ontvanger …"  # niets weggefilterd
+    assert uit["toelichting"].startswith("Lid 1. Peildatum 2020-01-01 (uit de vraag)") and "get_wettekst" in \
+        uit["toelichting"]
+
+
+def test_zonder_afwijking_is_het_resultaat_byte_gelijk(graafstand):
+    raw = _artikel()
+    assert pd.label("get_artikel", raw, {"werkgebied_peildatum": "2026-06-01"}, object()) == raw  # gold toen
+    assert pd.label("get_artikel", raw, {}, object()) == raw  # geen peildatum
+    assert pd.label("get_wettekst", raw, {"werkgebied_peildatum": "2020-01-01"}, object()) == raw  # geen graaftool
+    assert pd.label("get_artikel", "Fout bij tool", {"werkgebied_peildatum": "2020-01-01"}, object()) == "Fout bij tool"
+    fout = json.dumps({"status": "error", "reden": "x", "melding": f"urn:bwb:{IW}"})
+    assert pd.label("get_artikel", fout, {"werkgebied_peildatum": "2020-01-01"}, object()) == fout
+    assert pd.niet_op_peildatum(None, [IW], "2020-01-01") == []
+
+
+# --- het antwoord zegt het ---------------------------------------------------------------------------------------------
+
+def _antwoord() -> dict:
+    vp = {"iri": f"urn:bwb:{IW}:artikel:9:lid:1", "label": "Artikel 9, lid 1", "jci": "", "regeling": "Iw 1990"}
+    return {"sjabloon": "duiding", "doelen": [vp], "blokken": [
+        {"soort": "toelichting", "kop": "Kort antwoord", "tekst": "x"},
+        {"soort": "citaten", "door": "bron", "items": [{"tekst": "De ontvanger …", "vindplaats": vp, "waarom": ""}]},
+        {"soort": "twijfel", "punten": ["y"]}]}
+
+
+def test_het_antwoord_zegt_dat_de_tekst_op_de_peildatum_niet_gold(graafstand):
+    uit = pd.met_leemte(_antwoord(), {"werkgebied_peildatum": "2020-01-01"}, object())
+    assert [b["soort"] for b in uit["blokken"]] == ["toelichting", "citaten", "leemte", "twijfel"]
+    assert "Op de peildatum 2020-01-01 (van het werkgebied)" in uit["blokken"][2]["tekst"]
+    # Gold de tekst toen, of is er geen peildatum of graaf, dan blijft het antwoord zoals het was.
+    assert pd.met_leemte(_antwoord(), {"werkgebied_peildatum": "2026-06-01"}, object()) == _antwoord()
+    assert pd.met_leemte(_antwoord(), {}, object()) == _antwoord()
+    assert pd.met_leemte(_antwoord(), {"werkgebied_peildatum": "2020-01-01"}, None) == _antwoord()
+    assert pd.met_leemte({}, {"werkgebied_peildatum": "2020-01-01"}, object()) == {}
+
+
+def test_finalize_zet_de_leemte_onder_het_antwoord(graafstand):
+    from agent.nodes.antwoord import finalize_node
+
+    state = {"answer": "x", "antwoord": _antwoord(), "question": "Wat gold op 1 januari 2020?", "source_trace": []}
+    events: list[dict] = []
+    b = SimpleNamespace(graph=FakeGraph(result=""), settings=make_settings())
+    with patch("agent.nodes.antwoord.get_stream_writer", return_value=events.append):
+        finalize_node(b, state)
+    antwoord = next(e["antwoord"] for e in events if e.get("type") == "antwoord")
+    assert any(bl["soort"] == "leemte" and "2020-01-01" in bl["tekst"] for bl in antwoord["blokken"])
+
+
+# --- door de uitvoeringsgrens ------------------------------------------------------------------------------------------
+
+def test_execute_tool_zet_de_peildatum_en_labelt(graafstand, monkeypatch):
+    gevraagd: list[tuple[str, dict]] = []
+
+    def dispatch(name, _graph, args, *_a, **_k):
+        gevraagd.append((name, args))
+        return _artikel() if name == "get_artikel" else json.dumps({"status": "ok", "volledig": True, "aantal": 0,
+                                                                     "resultaten": []})
+
+    monkeypatch.setattr("agent.tool_execution.dispatch", dispatch)
+    b = SimpleNamespace(graph=FakeGraph(result=""), settings=make_settings(), annotaties=object())
+    state = {"question": "Wat zegt artikel 9?", "werkgebied_peildatum": "2020-01-01", "run_id": "r"}
+    raw = execute_tool(b, state, lambda _e: None, {"name": "get_artikel", "input": {"bwb_id": IW, "artikel": "9"}})
+    assert json.loads(raw)["peildatum"]["herkomst"] == "werkgebied"
+    execute_tool(b, state, lambda _e: None, {"name": "get_wettekst", "input": {"bwb_id": IW, "peildatum": "2024-01-01"}},
+                 van_model=True)
+    assert gevraagd[-1] == ("get_wettekst", {"bwb_id": IW, "peildatum": "2020-01-01"})
+
+
+def test_de_kennisbank_krijgt_de_peildatum_uit_de_vraag():
+    class B:
+        documenten = FakeKennisbank()
+        settings = make_settings()
+
+    state = {"question": "Welk beleid gold op 1 maart 2026?", "werkgebied_peildatum": "2025-01-01"}
+    assert document_port(B, state).peildatum == "2026-03-01"

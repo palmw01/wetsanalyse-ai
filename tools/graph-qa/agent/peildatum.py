@@ -1,0 +1,194 @@
+"""De peildatum over alle lagen (plan kennis-retrieval X4c, ADR-020 §6).
+
+De beurt draagt een peildatum: een datum die de vraag zelf noemt ("op 1 januari 2020", "peildatum 2020-01-01"), anders
+die van het werkgebied (`State.werkgebied_peildatum`). **De code geeft hem mee, niet het model:**
+
+- **Een tool die tijd kent** (een argument `peildatum` in haar schema: de wetgeving buiten de kennisgraaf, de rechtspraak
+  bij een artikel) krijgt hem in `met_peildatum`. Een peildatum die het model zelf meegeeft, wint alleen als hij uit de
+  vraag komt (de uitwerkingskeuze van ADR-020 §6); heeft de code geen peildatum, dan blijft die van het model staan.
+  Een peildatum buiten de toestand in de graaf blijft zo naar wetgeving live gaan (`get_wettekst` beslist dat zelf).
+- **Een graaftool filtert niet, ze labelt** (KR8: de graaf heeft één toestand). `label` zet op het resultaat welke
+  regelingen op de peildatum een andere tekst hadden dan de graaf toont, met de toestand en de weg naar de tekst van
+  toen; een rij wordt nooit weggelaten. Gold alles toen, of is de peildatum er niet, dan is het resultaat byte-gelijk.
+- **De kennisbank** krijgt hem via de documentpoort (ADR-020 §7, F6).
+- **Het antwoord zegt het**: `leemte` geeft het blok dat `finalize_node` onder een antwoord met zo'n bepaling zet.
+
+Een datum die een model uit een tekst leest, komt er nooit in: de vraag lezen gebeurt hier, met een vaste regel.
+"""
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Iterator, Mapping
+from datetime import date
+from typing import Any
+
+from bronmodel.antwoord import Leemte
+from bronmodel.rang import Geldigheid, geldigheid
+
+from .regelingstand import stand
+
+MAANDEN = {m: i for i, m in enumerate(("januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus",
+                                       "september", "oktober", "november", "december"), start=1)}
+_DATUM = (r"(?P<d>\d{1,2})\s+(?P<m>" + "|".join(MAANDEN) + r")\s+(?P<j>\d{4})"
+          r"|(?P<d2>\d{1,2})-(?P<m2>\d{1,2})-(?P<j2>\d{4})"
+          r"|(?P<j3>\d{4})-(?P<m3>\d{2})-(?P<d3>\d{2})")
+#: Een datum met een woord ervoor dat haar een peildatum maakt ("op", "per", "peildatum", "geldend op", "gold op"). Een
+#: kale datum in een vraag is vaak iets anders (de datum van een uitspraak, een besluit): die telt niet.
+_PEILDATUM = re.compile(r"\b(?:peildatum[:]?|(?:geldend|geldig|gold|golden|geldt|gelden)\s+op|per|op)\s+(?:" + _DATUM + r")\b",
+                        re.IGNORECASE)
+
+#: Een tool die het argument `peildatum` alleen met een ander argument aanneemt.
+VEREIST: dict[str, str] = {"zoek_uitspraken": "artikel"}
+
+
+def _iso(m: re.Match[str]) -> str:
+    try:
+        if m.group("j"):
+            return date(int(m.group("j")), MAANDEN[m.group("m").lower()], int(m.group("d"))).isoformat()
+        if m.group("j2"):
+            return date(int(m.group("j2")), int(m.group("m2")), int(m.group("d2"))).isoformat()
+        return date(int(m.group("j3")), int(m.group("m3")), int(m.group("d3"))).isoformat()
+    except ValueError:  # 31 februari
+        return ""
+
+
+def uit_vraag(tekst: str) -> str:
+    """De peildatum die de vraag noemt (ISO), of leeg. Noemt ze er meer dan één, dan is niet te zeggen welke bedoeld is:
+    leeg."""
+    data = {d for m in _PEILDATUM.finditer(tekst or "") if (d := _iso(m))}
+    return data.pop() if len(data) == 1 else ""
+
+
+def van_beurt(state: Mapping[str, Any]) -> tuple[str, str]:
+    """(peildatum, herkomst) van de beurt: `vraag` als de vraag er een noemt, anders `werkgebied`; ("", "") zonder."""
+    if d := uit_vraag(str(state.get("zelfstandige_vraag") or state.get("question") or "")):
+        return d, "vraag"
+    if d := str(state.get("werkgebied_peildatum") or "").strip()[:10]:
+        return d, "werkgebied"
+    return "", ""
+
+
+def tools_met_peildatum() -> frozenset[str]:
+    """De tools met een argument `peildatum` in hun schema: uit de toollaag, dus een nieuwe tool valt er vanzelf onder."""
+    from .tools import TOOLS
+
+    return frozenset(t["name"] for t in TOOLS if "peildatum" in (t.get("input_schema") or {}).get("properties", {}))
+
+
+def graaftools() -> frozenset[str]:
+    """De tools die de wettekst uit de kennisgraaf lezen: alles behalve annotaties, begrippen, regels, documenten en de
+    tools van een connector."""
+    from .tools import CONNECTOR_TOOLS, TOOLS
+    from .tools.annotatie_tools import ANNOTATIE_TOOL_NAMEN
+    from .tools.begrip_tools import AFGELEIDE_TOOL_NAMEN, BEGRIP_TOOL_NAMEN
+    from .tools.document_tools import DOCUMENT_TOOL_NAMEN
+    from .tools.regel_tools import REGEL_TOOL_NAMEN
+
+    return (frozenset(t["name"] for t in TOOLS) - CONNECTOR_TOOLS - ANNOTATIE_TOOL_NAMEN - BEGRIP_TOOL_NAMEN
+            - AFGELEIDE_TOOL_NAMEN - DOCUMENT_TOOL_NAMEN - REGEL_TOOL_NAMEN)
+
+
+def met_peildatum(naam: str, args: dict[str, Any], state: Mapping[str, Any], *,
+                  van_model: bool = True) -> dict[str, Any]:
+    """De argumenten met de peildatum van de beurt, als de tool tijd kent. Ongewijzigd als er niets te zetten is.
+
+    Bij een aanroep van het model wint de peildatum van de beurt (die uit de vraag, of die van het werkgebied) van een
+    andere die het model meegaf; zonder peildatum van de beurt blijft die van het model staan. Code die een tool zelf
+    aanroept met een peildatum (een route die hem uit de vraag haalde), houdt de hare: daar vult dit alleen aan."""
+    if naam not in tools_met_peildatum() or (VEREIST.get(naam) and not args.get(VEREIST[naam])):
+        return args
+    peil, _ = van_beurt(state)
+    eigen = str(args.get("peildatum") or "").strip()
+    if not peil or eigen == peil or (eigen and not van_model):
+        return args
+    return {**args, "peildatum": peil}
+
+
+_BWB = re.compile(r"urn:bwb:(BWB[RV]\d{7})\b")
+#: Zoveel regelingen labelt één resultaat hoogstens (één query; de rest staat er toch al in).
+MAX_REGELINGEN = 20
+
+
+def _bwbs(raw: str) -> list[str]:
+    return list(dict.fromkeys(_BWB.findall(raw or "")))[:MAX_REGELINGEN]
+
+
+def niet_op_peildatum(graph: Any, bwbs: list[str], peil: str) -> list[dict[str, str]]:
+    """De regelingen waarvan de toestand in de graaf op de peildatum (nog) niet gold, met die toestand."""
+    if not peil or not bwbs or graph is None:
+        return []
+    uit = []
+    for bwb, s in stand(graph, bwbs).items():
+        g: Geldigheid = geldigheid("wettekst", s)
+        if g.op(peil) == "nee":
+            uit.append({"bwb_id": bwb, "van": g.van, **({"tot": g.tot} if g.tot else {})})
+    return sorted(uit, key=lambda x: x["bwb_id"])
+
+
+def aanwijzing(peil: str, herkomst: str, regelingen: list[dict[str, str]]) -> str:
+    """De zin voor het model bij een resultaat met tekst die op de peildatum niet gold."""
+    bron = "uit de vraag" if herkomst == "vraag" else "van het werkgebied"
+    welke = ", ".join(f"{r['bwb_id']} (in de graaf vanaf {r['van']})" for r in regelingen)
+    return (f"Peildatum {peil} ({bron}): de kennisgraaf toont van {welke} een tekst die op de peildatum nog niet gold, "
+            f"of niet meer. Zeg dat in je antwoord. De tekst die toen gold lees je met get_wettekst (bwb_id, peildatum "
+            f"{peil}), als de wetgeving buiten de kennisgraaf aanstaat; anders zeg je dat je alleen de huidige tekst hebt. ")
+
+
+def label(naam: str, raw: str, state: Mapping[str, Any], graph: Any) -> str:
+    """Het resultaat van een graaftool met het label `peildatum` als een regeling erin op de peildatum een andere tekst
+    had dan de graaf toont (ADR-020 §6). Anders, en bij een fout of een resultaat dat geen JSON-object is, ongewijzigd."""
+    if naam not in graaftools():
+        return raw
+    peil, herkomst = van_beurt(state)
+    if not peil:
+        return raw
+    try:
+        data = json.loads(raw)
+    except (TypeError, ValueError):
+        return raw
+    if not isinstance(data, dict) or data.get("status") not in ("ok", "partial"):
+        return raw
+    regelingen = niet_op_peildatum(graph, _bwbs(raw), peil)
+    if not regelingen:
+        return raw
+    data["peildatum"] = {"datum": peil, "herkomst": herkomst, "op_peildatum": "nee", "regelingen": regelingen}
+    data["toelichting"] = (str(data.get("toelichting") or "") + " " + aanwijzing(peil, herkomst, regelingen)).strip()
+    return json.dumps(data, ensure_ascii=False)
+
+
+def _bepalingen(antwoord: Mapping[str, Any]) -> Iterator[str]:
+    """Het BWB-id van elke bepaling die het antwoord als wettekst toont (blokken `wettekst` en `citaten`)."""
+    for blok in antwoord.get("blokken") or []:
+        if isinstance(blok, dict) and blok.get("soort") in ("wettekst", "citaten"):
+            for x in blok.get("items") or []:
+                iri = str(((x or {}).get("vindplaats") or {}).get("iri", "")) if isinstance(x, dict) else ""
+                if m := _BWB.match(iri):
+                    yield m.group(1)
+
+
+def leemte(antwoord: Mapping[str, Any], state: Mapping[str, Any], graph: Any) -> dict[str, Any] | None:
+    """Het blok `leemte` voor een antwoord dat wettekst toont die op de peildatum niet gold, of None. Uit code: het
+    antwoord zegt het, ook als het model het vergat."""
+    peil, herkomst = van_beurt(state)
+    regelingen = niet_op_peildatum(graph, list(dict.fromkeys(_bepalingen(antwoord))), peil) if peil else []
+    if not regelingen:
+        return None
+    bron = "die de vraag noemt" if herkomst == "vraag" else "van het werkgebied"
+    welke = "; ".join(f"{r['bwb_id']}: de getoonde tekst geldt vanaf {r['van']}" for r in regelingen)
+    return Leemte(tekst=f"Op de peildatum {peil} ({bron}) gold een andere tekst dan hierboven staat ({welke}). "
+                        "De kennisgraaf heeft per regeling één toestand.").model_dump()
+
+
+def met_leemte(antwoord: dict[str, Any], state: Mapping[str, Any], graph: Any) -> dict[str, Any]:
+    """Het antwoord met de leemte over de peildatum vóór een twijfel- of leemteblok, of ongewijzigd."""
+    if not antwoord or graph is None or (blok := leemte(antwoord, state, graph)) is None:
+        return antwoord
+    blokken = list(antwoord.get("blokken") or [])
+    plek = next((i for i, b in enumerate(blokken) if isinstance(b, dict) and b.get("soort") in ("twijfel", "leemte")),
+                len(blokken))
+    return {**antwoord, "blokken": [*blokken[:plek], blok, *blokken[plek:]]}
+
+
+__all__ = ["MAX_REGELINGEN", "VEREIST", "aanwijzing", "graaftools", "label", "leemte", "met_leemte", "met_peildatum",
+           "niet_op_peildatum", "tools_met_peildatum", "uit_vraag", "van_beurt"]

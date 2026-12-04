@@ -96,3 +96,49 @@ def test_de_antwoordregels_staan_een_keer_in_het_blok_en_niet_in_de_tools():
         for regel in ("Citeer letterlijk uit 'tekst'", "uit 'stuk', niet uit de tekst",
                       "alleen op grond van de opgehaalde bepaling"):
             assert regel not in tekst, (naam, regel)
+
+
+# --- ADR-020 F5: de teksten volgen de tabel in `bronmodel.rang` ------------------------------------------------------
+
+import re  # noqa: E402
+
+from bronmodel.rang import RANGNAAM, Rang, rang, rangtekst, rangzin  # noqa: E402
+
+from agent.tools.document_tools import OMHULSEL, OMHULSEL_KENNISBANK  # noqa: E402
+
+
+def test_bronsoorten_noemt_elke_rang_uit_de_tabel():
+    assert rangtekst() in SYSTEM_PROMPT
+    for r in Rang:
+        assert rangzin(r) in SYSTEM_PROMPT, RANGNAAM[r]
+    assert "lagere rang onderbouwt nooit wat een bron van hogere rang zegt" in SYSTEM_PROMPT
+
+
+def test_de_omhulsels_noemen_de_rang_van_het_stuk():
+    assert rangzin(Rang.INTERN_BELEID) in OMHULSEL_KENNISBANK
+    assert rangzin(Rang.CONTEXT) in OMHULSEL
+
+
+#: Wat een bron zegt die de wet onderbouwt, zonder ontkenning ervoor.
+_ONDERBOUWT_DE_WET = re.compile(r"(?<!nooit )(?<!niet )onderbouwt (?:de wet|wat de wet (?:nu )?zegt)")
+
+
+def _past_bij_rang(brontype: str, rol: str) -> bool:
+    """Een connector van rang 1 zegt wat de wet zegt; een van lagere rang zegt dat hij dat niet onderbouwt."""
+    tekst = rol.lower()
+    if rang(brontype) == Rang.NORM:
+        return tekst.startswith("wat de wet zegt")
+    return not _ONDERBOUWT_DE_WET.search(tekst) and (
+        "nooit wat de wet zegt" in tekst or "onderbouwt alleen de opgehaalde bepaling" in tekst)
+
+
+def test_de_rol_van_een_connector_gaat_niet_tegen_zijn_rang_in():
+    for c in bm.CONNECTORS.values():
+        assert _past_bij_rang(c.brontype, c.rol_in_antwoord), c.naam
+        assert not _ONDERBOUWT_DE_WET.search(c.status_regel.lower()), c.naam
+
+
+def test_een_connector_van_rang_3_die_de_wet_onderbouwt_is_rood():
+    assert not _past_bij_rang("uitspraak", "een uitspraak onderbouwt wat de wet zegt")
+    assert not _past_bij_rang("kamerstuk", "een Kamerstuk laat zien wat de wetgever bedoelde")
+    assert _past_bij_rang("uitspraak", "een uitspraak onderbouwt nooit wat de wet zegt")

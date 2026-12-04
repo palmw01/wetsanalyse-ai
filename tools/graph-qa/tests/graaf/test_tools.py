@@ -20,6 +20,8 @@ EXPECTED = {
     "inhoudsopgave", "zoek_definitie", "grondslagen", "geldigheid", "bijlagen", "get_context",
     "resolve_begrip", "graph_schema", "raw_sparql", "zoek_opbouw", "overzicht_onderwerp",
     "search_begrippen", "get_begrip", "search_regels", "get_regel",
+    # De omgeving van een bepaling (plan kennis-retrieval X2b).
+    "omgeving",
 } | {t for c in CONNECTORS.values() for t in c.tools}  # de bronconnectors (ADR-013), uit hun beschrijving
 
 

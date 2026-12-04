@@ -247,6 +247,10 @@ def test_herscoren_van_een_bewaarde_opname_geeft_dezelfde_uitslagen(map_, ketens
     opname = json.loads((map_ / "opname.json").read_text(encoding="utf-8"))
     bewaard = json.loads((map_ / "uitslagen.json").read_text(encoding="utf-8"))
     assert opname["set"] == ketenset["versie"]
+    if vorm := opname.get("omgeving"):  # een meting langs de omgevingstool (X2b) scoort de omgezette set
+        from eval import bronketen_omgeving
+
+        ketenset = bronketen_omgeving.omgezet(ketenset, vorm)
     assert bronketen.scoor(ketenset, opname) == bewaard
 
 
