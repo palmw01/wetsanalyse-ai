@@ -735,6 +735,7 @@ export function WerkplekClient({
         onToken: (t) => { p.pas({ type: "token", tekst: t }); stroom.plan(); },
         onSources: (b) => updateItem(antId, { bronnen: b }),
         onGrounding: (g) => updateItem(antId, { grounding: g }),
+        onPad: (pad) => updateItem(antId, { pad }),
         onAntwoord: (a) => updateItem(antId, { antwoord: a }),
         onOverzicht: (o) => {
           updateItem(antId, { overzicht: o });

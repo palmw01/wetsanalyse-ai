@@ -682,6 +682,8 @@ export interface Bericht {
   uitkomst?: unknown;
   /** Het oordeel van de brongetrouwheidstoets; zie `lib/agentEvents.ts:parseGrounding`. */
   grounding?: unknown;
+  /** Het afgelegde pad van de beurt (X3a); zie `lib/pad.ts:parsePad`. */
+  pad?: unknown;
   /** De opbouw van de context en het verbruik van de beurt (graph-qa); `parseContextopbouw` in `lib/contextweergave.ts`
    *  leest het. Oudere berichten en beurten zonder model hebben het niet. */
   contextopbouw?: unknown;

@@ -331,6 +331,22 @@ describe("grounding-event", () => {
     });
   });
 
+  it("levert het afgelegde pad (X3a) door, en slaat een pad zonder stappen en leemtes over", async () => {
+    const pad = { stappen: [{ van: "urn:bwb:BWBR0004770:artikel:25", verbinding: "beleidsregels", naar: "urn:bwb:BWBR0024096:artikel:25" }],
+      leemtes: [], knopen: ["urn:bwb:BWBR0004770:artikel:25", "urn:bwb:BWBR0024096:artikel:25"], route: "a → b" };
+    const frames = [
+      `data: ${JSON.stringify({ type: "pad", pad })}\r\n\r\n`,
+      `data: ${JSON.stringify({ type: "pad", pad: { stappen: [] } })}\r\n\r\n`,
+      `data: ${JSON.stringify({ type: "done" })}\r\n\r\n`,
+    ];
+    vi.stubGlobal("fetch", vi.fn(async () => sseResponse(frames)));
+
+    const gevangen: unknown[] = [];
+    await volgRun("run-1", { onPad: (x) => gevangen.push(x) });
+
+    expect(gevangen).toEqual([pad]);
+  });
+
   it("valt terug op grounded als een oudere agent nog geen niveau stuurt", async () => {
     const frames = [
       `data: ${JSON.stringify({ type: "grounding", grounded: false, cited: 2, unsupported: ["BWBR9999999"] })}\r\n\r\n`,

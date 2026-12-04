@@ -574,6 +574,11 @@ met een vergaderjaar in één zin moet samen in één toolresultaat staan (`bron
   gaat de melding naar `onbevestigd`. Daar toont de werkplek de wettekst al, en een parafrase ervan is het werk van de
   toelichting (meting 2 na #1756: beide correcties daar waren vals alarm, +1 à 2 rondes en +5–8 s per geval).
   Verbindingswoorden ("zodat", "hele") tellen niet als eigen woorden, en de melding toont de zin zoals Lex hem schreef.
+- **Het afgelegde pad** (plan kennis-retrieval X3a, `agent/pad.py`): `finalize_node` bouwt uit de aanroepen van de beurt
+  (de `tool_use`- en `tool_result`-blokken in de berichten, `pad.aanroepen_uit`) het pad: stappen van een bron langs een
+  soort verbinding naar een bron, met rang en toestand, alleen als die bron gebruikt is, en leemtes. Een statusregel
+  "Lex · pad: …" en het event `pad` (bewaard op het bericht, `BeurtSchrijver._VERVANG`); een fout kost alleen het pad.
+  Nooit uit modeltekst. `tests/denkproces/test_pad.py`, meting `eval/pad_ketens.py`.
 - **`finalize_node`** – de enige plek in de antwoordketen die `token` uitstuurt (ook voor het overzicht; `tests/sjablonen/test_uitgifte_na_controle.py` bewaakt het). Een controle die volgt op publicatie
   houdt niets tegen, dus de jurist ziet een antwoord pas ná `verify` en afgekeurde tekst nooit, ook niet in
   het denkproces (besluit 6 nov 2026). Blijft de tekst na de correctieronde afgekeurd, dan gaat hij mee met

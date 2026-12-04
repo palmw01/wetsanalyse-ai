@@ -1652,6 +1652,25 @@ def antwoord_uit_code(state: State) -> bool:
     return bool(blokken) and all(blok.get("soort") in NIET_GETOETST for blok in blokken)
 
 
+def afgelegd_pad(state: State, bronnen: list[dict[str, Any]]) -> dict[str, Any]:
+    """Het pad van deze beurt uit de aanroepen en hun resultaten (plan kennis-retrieval X3a, `agent/pad.py`), met de
+    bronnen van het antwoord en de doelen van het sjabloon als 'gebruikt'. Een storing kost alleen het pad."""
+    from .. import pad as padmodule
+
+    try:
+        messages = state.get("messages") or []
+        aanroepen = padmodule.aanroepen_uit(messages[beurt_start(messages, state.get("question", "")):])
+        doelen = [str(d.get("iri") or "") for blok in (state.get("antwoord") or {}).get("blokken") or []
+                  for d in blok.get("doelen") or [] if isinstance(d, dict)]
+        ids = [str(b.get("uri") or b.get("iri") or "") for b in bronnen] + doelen
+        labels = {str(b.get("uri") or ""): ", ".join(x for x in (b.get("regeling"), b.get("label")) if x)
+                  for b in bronnen if b.get("uri")}
+        return padmodule.bouw(aanroepen, ids, labels, state.get("answer", "") or "")
+    except Exception:  # noqa: BLE001 – het pad is een weergave; het antwoord gaat altijd door
+        logger.warning("pad niet gebouwd", exc_info=True)
+        return {}
+
+
 def finalize_node(b: Bouw, state: State) -> dict[str, Any]:
     writer = get_stream_writer()
 
@@ -1784,6 +1803,11 @@ def finalize_node(b: Bouw, state: State) -> dict[str, Any]:
         sources += [s for s in regel_bronnen(state.get("source_trace", []), state.get("answer", ""), getoond)
                     if s.uri not in gezien]
     src_dicts = met_documentpassages([s.model_dump() for s in sources], state.get("answer", ""), controletrace(state))
+    pad = afgelegd_pad(state, src_dicts)
+    if pad:
+        # Het pad uit de trace (X3a): in het denkproces als korte route, en als event voor de graaf-tab.
+        _stap(writer, "Lex", f"pad: {pad['route']}")
+        writer({"type": "pad", "pad": pad})
     _stap(writer, "Klaar", f"{len(src_dicts)} bron" + ("nen" if len(src_dicts) != 1 else ""))
     writer({"type": "sources", "sources": src_dicts})
     uit_code = antwoord_uit_code(state)

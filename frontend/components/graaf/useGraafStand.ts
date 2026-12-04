@@ -37,6 +37,8 @@ export interface GraafOpties {
   keten?: boolean;
   /** Het werkgebied van het gesprek: de ketting toont dan zijn begrippen. */
   werkgebiedId?: string | null;
+  /** Het afgelegde pad van het antwoord (X3a, `lib/pad.ts`): deze knopen krijgen een eigen omtrek en hun label. */
+  pad?: readonly string[];
 }
 
 /** Wat het tekenen tegenhoudt, per bron, met de handeling die het herstelt. Een fout geldt in het
@@ -271,6 +273,8 @@ export function useGraafStand(doel: NodeDoel, actief: boolean, zichtbaar: boolea
     metAntwoord: !zonderDoel,
     /** Heeft de aanroeper de focus zelf gezet (een overzicht)? Dan blijft die in de kennisgraaf gelden. */
     eigenFocus: !!opties.focus,
+    /** De knopen van het afgelegde pad (X3a). */
+    pad: opties.pad,
     /** De geladen kennisgraaf, als er sinds het laden geen annotatie veranderde: die mag een volgend
      *  paneel overnemen (`GraafOpties.kennisgraaf`). */
     kennisgraafActueel: gevraagd <= gedaan ? kennisgraaf : undefined,

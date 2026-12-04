@@ -71,6 +71,8 @@ def uit_bericht(casus_id: str, gesprek: str, bericht: dict[str, Any]) -> dict[st
                      "doelen": [d.get("iri") for d in antwoord.get("doelen") or [] if d.get("iri")],
                      "bronnen": [b.get("iri") for b in bericht.get("bronnen") or [] if b.get("iri")]},
         "grounding": (bericht.get("grounding") or {}).get("niveau"),
+        # Het afgelegde pad uit de trace (X3a), als het bericht het draagt: `eval/pad_ketens.py` scoort ertegen.
+        **({"pad": bericht["pad"]} if isinstance(bericht.get("pad"), dict) and bericht["pad"] else {}),
     }
 
 

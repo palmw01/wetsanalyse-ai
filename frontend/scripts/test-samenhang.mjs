@@ -1,7 +1,7 @@
 /** Browserregressie voor de samenhangsgraaf (sigma.js) op echte Next-UI met gemockte BFF. Start Next met
  * AUTH_SECRET=annotatie-browser-test-only-secret AUTH_TRUST_HOST=true npm run dev -- --port 3109
  * TEST_URL=http://localhost:3109 node scripts/test-samenhang.mjs   (na npx playwright install chromium)
- * Screenshots: MOCK_SCREENSHOTS (default /tmp/wetsanalyse-samenhang).
+ * Screenshots: MOCK_SCREENSHOTS (default /tmp/wetsanalyse-samenhang). Scenario 6 is het afgelegde pad (X3a).
  * Gebruik `localhost`, niet `127.0.0.1`: Next 16 weigert dev-assets aan een andere origin dan de
  * server kent, en dan hydrateert de pagina niet – elke stap time-out dan zonder duidelijke fout.
  */
@@ -131,6 +131,18 @@ const berichten = [
   { rol: "assistant", tekst: "Artikel 9 lid 2 wijkt af van het eerste lid en verwijst naar artikel 10.", denk: "",
     bronnen: [{ label: "Invorderingswet 1990, artikel 9 lid 2", uri: "jci1.3:c:BWBR0004770&artikel=9&lid=2" }],
     annotatie_slug: "", annotatie_titel: "" },
+];
+
+// Een antwoord met het afgelegde pad (X3a): van artikel 9 langs een verwijzing naar lid 2, en een leemte.
+const berichtenPad = [
+  { rol: "user", tekst: "Waar verwijst artikel 9 naar?", denk: "", bronnen: [], annotatie_slug: "", annotatie_titel: "" },
+  { rol: "assistant", tekst: "Artikel 9 lid 2 wijkt af van het eerste lid en verwijst naar artikel 10.",
+    denk: "· Lex · bekijkt de vraag\n· Lex · pad: Invorderingswet 1990, artikel 9 → Artikel 9, lid 2; niets gevonden: standpunt\n· Klaar · 1 bron",
+    bronnen: [{ label: "Artikel 9, lid 2", uri: L2, bron_iri: L2, jci: "jci1.3:c:BWBR0004770&artikel=9&lid=2", bwb_id: "BWBR0004770", soort: "lid", regeling: "Invorderingswet 1990" }],
+    annotatie_slug: "", annotatie_titel: "", run_id: "rp",
+    pad: { stappen: [{ van: ART, van_label: "Invorderingswet 1990, artikel 9", verbinding: "verwijst_naar", naar: L2, naar_label: "Artikel 9, lid 2", rang: "Norm", ronde: 1 }],
+      leemtes: [{ van: ART, verbinding: "standpunten" }], knopen: [ART, L2, "ECLI:NL:HR:2005:AR7930"],
+      route: "Invorderingswet 1990, artikel 9 → Artikel 9, lid 2; niets gevonden: standpunt" } },
 ];
 
 // Een antwoord dat twee artikelen noemt, met de bronnen in de canonieke vorm van graph-qa.
@@ -269,6 +281,7 @@ async function nieuwePagina({ width = 1440, height = 1000, webgl = true } = {}) 
     if (url.pathname === "/api/gesprekken/g1") return route.fulfill({ json: { id: "g1", user_id: "browser-test", titel: "Samenhang", berichten } });
     if (url.pathname === "/api/gesprekken/g2") return route.fulfill({ json: { id: "g2", user_id: "browser-test", titel: "Twee artikelen", berichten: berichtenTwee } });
     if (url.pathname === "/api/gesprekken/g3") return route.fulfill({ json: { id: "g3", user_id: "browser-test", titel: "Overzicht", berichten: berichtenOverzicht } });
+    if (url.pathname === "/api/gesprekken/g5") return route.fulfill({ json: { id: "g5", user_id: "browser-test", titel: "Pad", berichten: berichtenPad } });
     if (url.pathname === "/api/gesprekken/g4") return route.fulfill({ json: { id: "g4", user_id: "browser-test", titel: "Dertig delen", berichten: berichtenOverzicht30 } });
     if (url.pathname === "/api/gesprekken") return route.fulfill({ json: [{ id: "g1", titel: "Samenhang", aantal_berichten: 2 }] });
     if (url.pathname.includes("/actief")) return route.fulfill({ status: 404, json: {} });
@@ -1027,6 +1040,36 @@ async function wachtGereed(page) {
   await Promise.all([page.waitForEvent("load"), herladen.first().click()]);
   await page.locator("[data-bepaling-chip]").first().waitFor();
   assert.equal(await page.locator("[data-herladen]").count(), 0, "na herladen geen melding meer");
+  await page.close();
+}
+
+// 6. Het afgelegde pad (plan kennis-retrieval X3a): het bericht draagt `pad` uit de trace; het denkproces noemt de route,
+// en de graaf van een bepaling uit dat antwoord omlijnt de knopen op het pad en zegt dat, ook na herladen (het pad staat
+// op het bewaarde bericht).
+{
+  bijgewerkt = false;
+  echteKetting = true;
+  const { page, log } = await nieuwePagina();
+  await page.goto(`${base}/workbench?gesprek=g5`);
+  await page.locator("[data-bepaling-chip]").first().waitFor();
+  await openGraaf(page);
+  await wachtGereed(page);
+  const opPad = (await graaf(page).getAttribute("data-pad")).split(" ").filter(Boolean);
+  assert.deepEqual(opPad.sort(), [ART, L2].sort(), "de knopen van het pad die in beeld staan");
+  assert.match(await page.getByTestId("graaf-pad").innerText(), /Het pad dat Lex aflegde staat in oranje \(2 bronnen in beeld\)\./);
+  await page.screenshot({ path: `${shots}/6-pad-graaf.png` });
+  // De route staat in het denkproces, zoals graph-qa hem schreef.
+  await page.getByText(/Denkproces/).first().click();
+  assert.match(await page.locator("body").innerText(), /Lex · pad: Invorderingswet 1990, artikel 9 → Artikel 9, lid 2/);
+  await page.screenshot({ path: `${shots}/6-pad-denkproces.png` });
+  // Zonder pad (het gesprek g1) geen regel en geen omlijning.
+  await page.goto(`${base}/workbench?gesprek=g1`);
+  await page.locator("[data-bepaling-chip]").first().waitFor();
+  await openGraaf(page);
+  await wachtGereed(page);
+  assert.equal(await graaf(page).getAttribute("data-pad"), "");
+  assert.equal(await page.getByTestId("graaf-pad").count(), 0);
+  assert.deepEqual(log.errors, []);
   await page.close();
 }
 

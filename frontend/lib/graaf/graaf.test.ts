@@ -6,7 +6,7 @@ import { bouwModel, type GraafBron } from "./model";
 import { proefgraaf } from "./proefgraaf";
 import { layoutVoor } from "./rekenaar";
 import { ketenZin } from "./ketenZin";
-import { BEGRIPKLEUR, eigenKleur, GEDIMD, NADRUK_LIJN, WETBEGRIPKLEUR } from "./stijl";
+import { BEGRIPKLEUR, eigenKleur, GEDIMD, NADRUK_LIJN, PAD_FACTOR, PADKLEUR, WETBEGRIPKLEUR } from "./stijl";
 import { focusVan, ketenFocus, knoopBeeld, lagenVoor, lijnBeeld, STANDAARD_LAGEN, verborgenKnopen, weergaveContext, type WeergaveStand } from "./weergave";
 
 const IW = "urn:bwb:BWBR0004770";
@@ -265,6 +265,22 @@ describe("weergave", () => {
     expect(beeld(L1, stand({ lagen: { ...STANDAARD_LAGEN, dekking: true }, ongedekt: new Set([L1]) })).omtrek).not.toBeNull();
   });
 
+  it("een knoop op het pad (X3a) heeft een eigen omtrek, is groter en houdt zijn label", () => {
+    const gewoon = beeld(L1, stand());
+    const opPad = beeld(L1, stand({ pad: new Set([L1]) }));
+    expect(opPad.omtrek).toBe(PADKLEUR);
+    expect(opPad.altijdLabel).toBe(true);
+    expect(opPad.grootte).toBeCloseTo(gewoon.grootte * PAD_FACTOR);
+    expect(beeld(L1, stand({ pad: new Set([AWB]) })).omtrek).toBe(gewoon.omtrek);
+  });
+
+  it("een lijn tussen twee knopen op het pad heeft de kleur van het pad", () => {
+    const [e] = g.edges(A9, L1);
+    const ctx = (pad: Set<string>) => weergaveContext(g, stand({ pad }));
+    expect(lijnBeeld(g.getEdgeAttributes(e), A9, L1, ctx(new Set([A9, L1]))).kleur).toBe(PADKLEUR);
+    expect(lijnBeeld(g.getEdgeAttributes(e), A9, L1, ctx(new Set([A9]))).kleur).not.toBe(PADKLEUR);
+  });
+
   it("lijnen naar een klasse alleen bij een gekozen markering; lijnen van de keuze krijgen nadruk", () => {
     const lijn = (sleutel: string, s: WeergaveStand) => lijnBeeld(g.getEdgeAttributes(sleutel), g.source(sleutel), g.target(sleutel), weergaveContext(g, s));
     const klasse = "element:1|heeft_klasse|klasse:Rechtssubject";
@@ -389,3 +405,4 @@ describe("de ketting", () => {
     expect(eigenKleur({ soort: "begrip", klasse: "", label: "", rand: false, status: "concept" })).toBe(BEGRIPKLEUR.concept);
   });
 });
+

@@ -257,6 +257,12 @@ knop zelf). Niemand anders roept `navigator.clipboard` aan.
 "bronnen")` uit `lib/aantal.ts`: "1 bron", "3 bronnen"; het woord mag een woordgroep zijn ("passage veranderde"). Niet
 zelf `n === 1 ? "1 …" : …`, `${n} ${n === 1 ? … }` of `regeling{n === 1 ? "" : "en"}`, en geen eigen hulpje.
 
+**Het afgelegde pad** (plan kennis-retrieval X3a, `lib/pad.ts`): het `pad`-event van graph-qa (`onPad`) en `Bericht.pad`
+(na herladen) staan op het antwoorditem; `ThreadRij` geeft `pad.knopen` mee in de samenhang van het bericht
+(`GraafOpties.pad`), en de graaf tekent de lijnen tussen knopen op het pad in `PADKLEUR` met een legenda (`graaf-pad`,
+`data-pad`). De route staat als regel in het denkproces (graph-qa). Browserregressie: scenario 6 van
+`scripts/test-samenhang.mjs`.
+
 **De graaf van een bron** (ontdubbelen PR 1): één `useBronGraaf` + `BronGraaf` (`components/wettekst/BronGraaf.tsx`) voor
 het venster naast het gesprek, de bronpagina en de annotatie, met één keuze Tekst | Graaf (`WeergaveBalk`). Alleen de tab
 Samenhang van een werkgebied (begrippen als toevoeging) roept `useGraafStand` nog zelf aan.
