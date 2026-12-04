@@ -51,6 +51,8 @@ GEVALLEN: list[tuple[str, str]] = [
     ("inkomend_aantal", q.inkomend_aantal([f"urn:bwb:{IW}:artikel:9:lid:1", f"urn:bwb:{IW}:artikel:4"])),
     ("bepalingen_in_delen", q.bepalingen_in_delen([f"urn:bwb:{IW}:hoofdstuk:II", f"urn:bwb:{LEIDRAAD}:artikel:28"])),
     ("bepalingen_met_onderwerp", q.bepalingen_met_onderwerp("invordering")),
+    ("bepalingen_in_regeling", q.bepalingen_in_regeling("uitstel van betaling", "BWBR0004770")),
+    ("bepalingen_in_regeling_of", q.bepalingen_in_regeling("herziening", "BWBR0018472", alle=False)),
     ("definities_van", q.definities_van("invordering")),
     ("trefwoord_regelingen", q.trefwoord_regelingen("invordering")),
     ("list_regelingen", q.list_regelingen()),

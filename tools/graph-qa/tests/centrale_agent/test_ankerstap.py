@@ -35,7 +35,21 @@ def _tsv(kop: list[str], rijen: list[list[str]]) -> str:
     return "\n".join(["\t".join(f"?{k}" for k in kop)] + ["\t".join(r) for r in rijen])
 
 
+#: De bepalingen van een regeling bij een omschrijving (`queries.bepalingen_in_regeling`): per BWB-id de rijen, en welke
+#: woorden de query moet dragen; met alle woorden (AND) één rij, met één woord (OR) de rest.
+KANDIDATEN = {IW: [("25", "", "20"), ("26", "", "7")], AWR: [("67r", "Bestuurlijke boete", "8"), ("67f", "", "4")]}
+
+
+def _kandidaten(query: str) -> str:
+    bwb = IW if f":{IW}:" in query else AWR
+    rijen = KANDIDATEN[bwb] if " OR (" in query or " AND " not in query else KANDIDATEN[bwb][:1]
+    return _tsv(["bepaling", "gewicht", "treffers", "nummer", "titel"],
+                [[f"<urn:bwb:{bwb}:artikel:{n}>", "1.0", f'"{t}"', f'"{n}"', f'"{ti}"' if ti else ""] for n, ti, t in rijen])
+
+
 def _graaf(query: str) -> str:
+    if "SUM(?score)" in query:
+        return _kandidaten(query)
     if "VALUES ?n" in query:
         return _tsv(["n", "status"], [[f"<{n}>", f'"{s}"' if s else ""] for n, s in KNOPEN.items() if f"<{n}>" in query])
     if "skos:Concept" in query:
@@ -179,3 +193,63 @@ def test_de_straatvlag_zet_hem_aan_en_de_meetvlag_weer_uit():
     assert anker.KOP.strip() in _beurt(settings=straat).prompts[0]
     uit = _beurt(settings=make_settings(ankerstap=True), ankerstap="uit")
     assert uit.calls[0]["messages"] == _beurt().calls[0]["messages"], "uit is byte-gelijk aan zonder deze code"
+
+
+# --- kandidaten bij een omschreven bepaling ---------------------------------------------------------------------------
+
+def test_een_omschreven_artikel_in_een_genoemde_regeling_geeft_kandidaten_naast_het_anker():
+    graaf = FakeGraph(results=_graaf)
+    ankers = anker.herken("Welk besluit berust op het artikel over uitstel van betaling in de Invorderingswet 1990?", graaf)
+    assert [(a.id, a.soort) for a in ankers] == [(f"urn:bwb:{IW}", "regeling"), (f"urn:bwb:{IW}:artikel:25", "kandidaat"),
+                                                 (f"urn:bwb:{IW}:artikel:26", "kandidaat")]
+    assert ankers[1].label == "art. 25 Invorderingswet 1990"
+    assert "kandidaat voor 'uitstel van betaling'" in ankers[1].toestand
+    zoek = [q for q in graaf.queries if "SUM(?score)" in q]
+    assert "uitstel" in zoek[0] and "betal" in zoek[0] and f"urn:bwb:{IW}:" in zoek[0]
+    assert len(zoek) == 2, "met alle woorden één rij: aangevuld met één woord"
+    tekst = anker.blok(anker.als_state(ankers))
+    assert tekst.startswith(anker.KOP) and anker.KANDIDATEN_KOP in tekst
+    assert tekst.index(f"- urn:bwb:{IW} ·") < tekst.index(anker.KANDIDATEN_KOP) < tekst.index(":artikel:25 ·")
+
+
+def test_een_afkorting_op_de_vaste_plek_na_de_omschrijving_en_het_opschrift_in_het_label():
+    ankers = anker.herken("Welk boetebesluit hoort bij het boeteartikel in de AWR?", FakeGraph(results=_graaf))
+    assert [a.id for a in ankers] == [f"urn:bwb:{AWR}:artikel:67r", f"urn:bwb:{AWR}:artikel:67f"]
+    assert ankers[0].label == "art. 67r Algemene wet inzake rijksbelastingen (Bestuurlijke boete)"
+    assert "kandidaat voor 'boete'" in ankers[0].toestand
+    lang = anker._kandidaat({"bepaling": "urn:bwb:X:artikel:20", "nummer": "20", "titel": "woord " * 30}, "Wet", "x")
+    assert lang.label.endswith("woord …)") and len(lang.label) < 120
+
+
+@pytest.mark.parametrize("vraag", [
+    "Wat zegt artikel 25 van de Invorderingswet 1990 over het artikel over uitstel?",  # een genoemd artikel gaat voor
+    "Wat regelt de AWR over boetes?",  # een kale afkorting is geen regeling
+    "Welke standpunten noemen het artikel over uitstel van betaling?",  # geen regeling
+    "Wat is de opbouw van de Invorderingswet 1990?",  # geen omschreven bepaling
+])
+def test_geen_kandidaten_zonder_omschrijving_in_een_regeling(vraag):
+    graaf = FakeGraph(results=_graaf)
+    assert all(a.soort != "kandidaat" for a in anker.herken(vraag, graaf))
+    assert not any("SUM(?score)" in q for q in graaf.queries)
+
+
+def test_de_omschrijving_loopt_tot_de_regeling():
+    for vraag, verwacht in (("Welke wetten verwijzen naar het artikel over herziening in de Awir?", "herziening"),
+                            ("Welk beleid hoort bij het verzuim- en vergrijpboeteartikel in de AWR?",
+                             "verzuim- en vergrijpboete"),
+                            ("Hoe past men de bepaling inzake uitstel van betaling uit de Invorderingswet 1990 toe?",
+                             "uitstel van betaling")):
+        m = list(anker._OMSCHRIJVING.finditer(vraag))[-1]
+        naam = max(vraag.find(n) for n in ("Awir", "AWR", "Invorderingswet"))
+        assert anker.omschrijving(m, naam) == verwacht
+
+
+def test_een_storing_bij_de_kandidaten_kost_alleen_de_kandidaten():
+    def half(query: str) -> str:
+        if "SUM(?score)" in query:
+            raise ConnectionError("graaf weg")
+        return _graaf(query)
+
+    ankers = anker.herken("Wat zegt het artikel over uitstel van betaling in de Invorderingswet 1990?",
+                          FakeGraph(results=half))
+    assert [a.soort for a in ankers] == ["regeling"]

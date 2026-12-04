@@ -425,6 +425,33 @@ def bepalingen_met_onderwerp(onderwerp: str, limit: int = 200) -> str:
 }} GROUP BY ?bepaling ?bwbId ORDER BY DESC(?beste) ?bepaling LIMIT {lim + 1}"""
 
 
+def bepalingen_in_regeling(onderwerp: str, bwb_id: str, *, alle: bool = True, limit: int = 5) -> str:
+    """De bepalingen van één regeling die het best bij een omschrijving passen ("het artikel over herziening in de
+    Awir"; de ankerstap, `anker.kandidaten`). Zoekt in het opschrift (zwaarder) en de tekst, met de stamlogica van
+    `opbouw_lucene`; met `alle` moeten alle woorden voorkomen, anders één. Een treffer in een lid of onderdeel telt voor
+    zijn artikel (bij een beleidsregel voor de hoofddivisie), en de **som** van de scores per bepaling rangschikt: een
+    artikel dat het onderwerp in meer leden draagt, gaat vóór een artikel met één toevallige vermelding (Iw: art. 25
+    met 20 treffers vóór art. 19 met één, die met het maximum op 1 stond)."""
+    lim = max(1, min(int(limit), 20))
+    woorden = onderwerpwoorden(onderwerp)
+    if not woorden:
+        raise ValueError(f"Geen zoekbaar onderwerp in {onderwerp!r}.")
+    termen = (" AND " if alle else " OR ").join(_lucene_term(w) for w in woorden)
+    lucene = f"titel:({termen})^3 OR tekst:({termen})"
+    return PREFIXES + f"""SELECT ?bepaling (SUM(?score) AS ?gewicht) (COUNT(?hit) AS ?treffers) (SAMPLE(?nr) AS ?nummer)
+       (SAMPLE(?tt) AS ?titel) WHERE {{
+  {{ SELECT ?hit ?score WHERE {{
+    [] a inst:bwb_tekst ; luc:query {_lit(lucene)} ; luc:entities ?hit .
+    ?hit luc:score ?score .
+    FILTER(STRSTARTS(STR(?hit), "{NS}{_bwb(bwb_id)}{SEP}")) }} }}
+  ?bepaling (bwb:heeftLid|bwb:heeftOnderdeel|bwb:heeftDivisie)* ?hit .
+  ?ouder ({STRUCTUUR}) ?bepaling .
+  {{ ?bepaling a bwb:Artikel }} UNION {{ ?bepaling a bwb:Divisie . FILTER NOT EXISTS {{ ?ouder a bwb:Divisie }} }}
+  OPTIONAL {{ ?bepaling bwb:nummer ?nr }}
+  OPTIONAL {{ ?bepaling bwb:titel ?tt }}
+}} GROUP BY ?bepaling ORDER BY DESC(?gewicht) ?bepaling LIMIT {lim}"""
+
+
 def definities_van(onderwerp: str, limit: int = 20) -> str:
     """Waar de wet het onderwerp zelf als begrip definieert (`bwb:definieertBegrip`), via de index –
     met dezelfde stamlogica als de opbouw. `zoek_definitie` zoekt met CONTAINS op de term en mist zo

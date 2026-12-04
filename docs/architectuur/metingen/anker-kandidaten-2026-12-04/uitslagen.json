@@ -1,0 +1,303 @@
+[
+ {
+  "casus_id": "BK-01",
+  "vraag": "Welke uitvoeringsregels hangen onder de Wet op de loonbelasting 1964, en waarop berust de ministeriële regeling daaronder?",
+  "verwacht": "urn:bwb:BWBR0002471",
+  "uitkomst": "anker",
+  "plek": null,
+  "ankers": [
+   "urn:bwb:BWBR0002471"
+  ],
+  "kandidaten": []
+ },
+ {
+  "casus_id": "BK-02",
+  "vraag": "Welk besluit is gegeven op grond van het artikel over uitstel van betaling in de Invorderingswet 1990, en welk artikel van dat besluit werkt het uit?",
+  "verwacht": "urn:bwb:BWBR0004770:artikel:25",
+  "uitkomst": "kandidaat",
+  "plek": 1,
+  "ankers": [
+   "urn:bwb:BWBR0004770"
+  ],
+  "kandidaten": [
+   {
+    "id": "urn:bwb:BWBR0004770:artikel:25",
+    "label": "art. 25 Invorderingswet 1990"
+   },
+   {
+    "id": "urn:bwb:BWBR0004770:artikel:26",
+    "label": "art. 26 Invorderingswet 1990"
+   },
+   {
+    "id": "urn:bwb:BWBR0004770:artikel:25a",
+    "label": "art. 25a Invorderingswet 1990"
+   },
+   {
+    "id": "urn:bwb:BWBR0004770:artikel:28",
+    "label": "art. 28 Invorderingswet 1990"
+   },
+   {
+    "id": "urn:bwb:BWBR0004770:artikel:70b",
+    "label": "art. 70b Invorderingswet 1990"
+   }
+  ]
+ },
+ {
+  "casus_id": "BK-03",
+  "vraag": "Welk besluit en welke ministeriële regeling berusten op de Algemene wet inkomensafhankelijke regelingen?",
+  "verwacht": "urn:bwb:BWBR0018472",
+  "uitkomst": "anker",
+  "plek": null,
+  "ankers": [
+   "urn:bwb:BWBR0018472"
+  ],
+  "kandidaten": []
+ },
+ {
+  "casus_id": "BK-04",
+  "vraag": "Welke ministeriële regeling hangt onder de Algemene wet inzake rijksbelastingen, en op welke andere wet berust die regeling ook?",
+  "verwacht": "urn:bwb:BWBR0002320",
+  "uitkomst": "anker",
+  "plek": null,
+  "ankers": [
+   "urn:bwb:BWBR0002320"
+  ],
+  "kandidaten": []
+ },
+ {
+  "casus_id": "BK-05",
+  "vraag": "Hoe past de Belastingdienst het artikel over uitstel van betaling in de Invorderingswet 1990 toe, volgens de gepubliceerde leidraad?",
+  "verwacht": "urn:bwb:BWBR0004770:artikel:25",
+  "uitkomst": "kandidaat",
+  "plek": 1,
+  "ankers": [
+   "urn:bwb:BWBR0004770"
+  ],
+  "kandidaten": [
+   {
+    "id": "urn:bwb:BWBR0004770:artikel:25",
+    "label": "art. 25 Invorderingswet 1990"
+   },
+   {
+    "id": "urn:bwb:BWBR0004770:artikel:26",
+    "label": "art. 26 Invorderingswet 1990"
+   },
+   {
+    "id": "urn:bwb:BWBR0004770:artikel:25a",
+    "label": "art. 25a Invorderingswet 1990"
+   },
+   {
+    "id": "urn:bwb:BWBR0004770:artikel:28",
+    "label": "art. 28 Invorderingswet 1990"
+   },
+   {
+    "id": "urn:bwb:BWBR0004770:artikel:70b",
+    "label": "art. 70b Invorderingswet 1990"
+   }
+  ]
+ },
+ {
+  "casus_id": "BK-06",
+  "vraag": "Wat zeggen de leidraad en de kennisgroepen over de aansprakelijkheid van bestuurders voor belastingschulden van hun lichaam?",
+  "verwacht": "urn:bwb:BWBR0004770:artikel:36",
+  "uitkomst": "niet",
+  "plek": null,
+  "ankers": [],
+  "kandidaten": []
+ },
+ {
+  "casus_id": "BK-07",
+  "vraag": "Welk boetebeleid hoort bij het verzuim- en vergrijpboeteartikel in de AWR, en hoe heeft de Hoge Raad dat artikel toegepast?",
+  "verwacht": "urn:bwb:BWBR0002320:artikel:67f",
+  "uitkomst": "niet",
+  "plek": null,
+  "ankers": [],
+  "kandidaten": [
+   {
+    "id": "urn:bwb:BWBR0002320:artikel:67q",
+    "label": "art. 67q Algemene wet inzake rijksbelastingen"
+   },
+   {
+    "id": "urn:bwb:BWBR0002320:artikel:67pa",
+    "label": "art. 67pa Algemene wet inzake rijksbelastingen"
+   },
+   {
+    "id": "urn:bwb:BWBR0002320:artikel:67b",
+    "label": "art. 67b Algemene wet inzake rijksbelastingen"
+   },
+   {
+    "id": "urn:bwb:BWBR0002320:artikel:67n",
+    "label": "art. 67n Algemene wet inzake rijksbelastingen"
+   },
+   {
+    "id": "urn:bwb:BWBR0002320:artikel:27e",
+    "label": "art. 27e Algemene wet inzake rijksbelastingen"
+   }
+  ]
+ },
+ {
+  "casus_id": "BK-08",
+  "vraag": "Welke uitspraken van de Hoge Raad gingen over de bestuurdersaansprakelijkheid toen het artikel nog zijn tekst van vóór juli 2010 had?",
+  "verwacht": "urn:bwb:BWBR0004770:artikel:36",
+  "uitkomst": "niet",
+  "plek": null,
+  "ankers": [],
+  "kandidaten": []
+ },
+ {
+  "casus_id": "BK-09",
+  "vraag": "Welke rechters noemen de Leidraad Invordering 2008 in hun uitspraak?",
+  "verwacht": "urn:bwb:BWBR0024096",
+  "uitkomst": "anker",
+  "plek": null,
+  "ankers": [
+   "urn:bwb:BWBR0024096"
+  ],
+  "kandidaten": []
+ },
+ {
+  "casus_id": "BK-10",
+  "vraag": "Welke uitspraken zijn gedaan over het uitstel van betaling, en verwijst de leidraad bij dat artikel zelf naar rechtspraak?",
+  "verwacht": "urn:bwb:BWBR0004770:artikel:25",
+  "uitkomst": "niet",
+  "plek": null,
+  "ankers": [],
+  "kandidaten": []
+ },
+ {
+  "casus_id": "BK-11",
+  "vraag": "Welke standpunten van de kennisgroepen noemen het artikel over uitstel van betaling?",
+  "verwacht": "urn:bwb:BWBR0004770:artikel:25",
+  "uitkomst": "niet",
+  "plek": null,
+  "ankers": [],
+  "kandidaten": []
+ },
+ {
+  "casus_id": "BK-12",
+  "vraag": "Hoe gaan de leidraad en de kennisgroepen om met het artikel over de betalingstermijn van een aanslag?",
+  "verwacht": "urn:bwb:BWBR0004770:artikel:9",
+  "uitkomst": "niet",
+  "plek": null,
+  "ankers": [],
+  "kandidaten": []
+ },
+ {
+  "casus_id": "BK-13",
+  "vraag": "Welke interne werkinstructie gaat over uitstel van betaling, en hoe verhoudt die zich tot de gepubliceerde leidraad?",
+  "verwacht": "urn:bwb:BWBR0004770:artikel:25",
+  "uitkomst": "niet",
+  "plek": null,
+  "ankers": [],
+  "kandidaten": []
+ },
+ {
+  "casus_id": "BK-14",
+  "vraag": "Volgens welk intern beleid legt de Belastingdienst een verzuimboete op, naast het gepubliceerde boetebesluit?",
+  "verwacht": "urn:bwb:BWBR0002320:artikel:67f",
+  "uitkomst": "niet",
+  "plek": null,
+  "ankers": [],
+  "kandidaten": []
+ },
+ {
+  "casus_id": "BK-15",
+  "vraag": "Mijn notitie steunt op een artikel uit hoofdstuk V van de Invorderingswet 1990 dat ze bij nummer noemt. Geldt dat artikel nog, en wat stond er?",
+  "verwacht": "urn:bwb:BWBR0004770:artikel:27a",
+  "uitkomst": "niet",
+  "plek": null,
+  "ankers": [
+   "urn:bwb:BWBR0004770"
+  ],
+  "kandidaten": []
+ },
+ {
+  "casus_id": "BK-16",
+  "vraag": "Een oude handleiding noemt een artikel uit de afdeling over aansprakelijkheid van de Invorderingswet 1990. Wanneer verviel het, met terugwerkende kracht, en wat zei de wetgever erover?",
+  "verwacht": "urn:bwb:BWBR0004770:artikel:42b",
+  "uitkomst": "niet",
+  "plek": null,
+  "ankers": [
+   "urn:bwb:BWBR0004770"
+  ],
+  "kandidaten": []
+ },
+ {
+  "casus_id": "BK-17",
+  "vraag": "Hoe luidde de regeling van de bestuurdersaansprakelijkheid op 1 juni 2009, welke uitspraken van de Hoge Raad gaan over die tekst, en waarom is hij later gewijzigd?",
+  "verwacht": "urn:bwb:BWBR0004770:artikel:36",
+  "uitkomst": "niet",
+  "plek": null,
+  "ankers": [],
+  "kandidaten": []
+ },
+ {
+  "casus_id": "BK-18",
+  "vraag": "Wat zeiden de wet en de leidraad op 1 juni 2015 over uitstel van betaling?",
+  "verwacht": "urn:bwb:BWBR0004770:artikel:25",
+  "uitkomst": "niet",
+  "plek": null,
+  "ankers": [],
+  "kandidaten": []
+ },
+ {
+  "casus_id": "BK-19",
+  "vraag": "Welk boetebesluit hoort bij het boeteartikel in de AWR, en welk standpunt van de kennisgroepen gaat erover?",
+  "verwacht": "urn:bwb:BWBR0002320:artikel:67f",
+  "uitkomst": "kandidaat",
+  "plek": 4,
+  "ankers": [],
+  "kandidaten": [
+   {
+    "id": "urn:bwb:BWBR0002320:artikel:67r",
+    "label": "art. 67r Algemene wet inzake rijksbelastingen"
+   },
+   {
+    "id": "urn:bwb:BWBR0002320:artikel:67e",
+    "label": "art. 67e Algemene wet inzake rijksbelastingen"
+   },
+   {
+    "id": "urn:bwb:BWBR0002320:artikel:67d",
+    "label": "art. 67d Algemene wet inzake rijksbelastingen"
+   },
+   {
+    "id": "urn:bwb:BWBR0002320:artikel:67f",
+    "label": "art. 67f Algemene wet inzake rijksbelastingen"
+   },
+   {
+    "id": "urn:bwb:BWBR0002320:artikel:67ob",
+    "label": "art. 67ob Algemene wet inzake rijksbelastingen"
+   }
+  ]
+ },
+ {
+  "casus_id": "BK-20",
+  "vraag": "Welke wetten verwijzen naar het artikel over herziening in de Awir, en is daar een kennisgroepstandpunt over?",
+  "verwacht": "urn:bwb:BWBR0018472:artikel:16",
+  "uitkomst": "niet",
+  "plek": null,
+  "ankers": [],
+  "kandidaten": [
+   {
+    "id": "urn:bwb:BWBR0018472:artikel:21",
+    "label": "art. 21 Algemene wet inkomensafhankelijke regelingen (Herziening tegemoetkoming in het nadeel van belanghebbende om andere reden)"
+   },
+   {
+    "id": "urn:bwb:BWBR0018472:artikel:37",
+    "label": "art. 37 Algemene wet inkomensafhankelijke regelingen (Bezwaar inzake meer beschikkingen vervat in één geschrift)"
+   },
+   {
+    "id": "urn:bwb:BWBR0018472:artikel:41",
+    "label": "art. 41 Algemene wet inkomensafhankelijke regelingen (Vergrijpen)"
+   },
+   {
+    "id": "urn:bwb:BWBR0018472:artikel:21a",
+    "label": "art. 21a Algemene wet inkomensafhankelijke regelingen (Herziening tegemoetkoming in het voordeel van belanghebbende om andere reden)"
+   },
+   {
+    "id": "urn:bwb:BWBR0018472:artikel:20",
+    "label": "art. 20 Algemene wet inkomensafhankelijke regelingen (Herziening tegemoetkoming wegens alsnog beschikbaar komen of wijziging fiscale gegevens na …)"
+   }
+  ]
+ }
+]
