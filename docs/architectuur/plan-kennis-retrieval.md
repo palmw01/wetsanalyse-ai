@@ -591,8 +591,19 @@ stap blijft, de proefvlag gaat op acceptatie aan.
 - *Stand X4b-bouw (4 dec 2026):* F1 gebouwd: `bronmodel/rang.py` (rang, `DRAAGT`, geldigheid); F2: rang en
   geldigheid op `Extern`, `Bepaling` en `ToetsBron` uit code (de bepalingen via één graafquery in `finalize`, zie
   ADR-020 *Stand*); F3: `NIET_ALS_WET` en de `doc:`-weigering afgeleid uit de tabel, met dezelfde
-  uitkomst. Geen gedrag van Lex verandert. Volgende stap: F4 (weigeren bij een rangfout) en F5 (de teksten), elk met een
-  meting.
+  uitkomst. Geen gedrag van Lex verandert.
+- *Stand F4 (4 dec 2026):* de toets `rang_draagt_niet` staat op alle blokken (`sjablonen/rangtoets.py`, zie ADR-020
+  *Stand*); een uitspraak, Kamerstuk of standpunt in de onderbouwing en afgeleid werk in een blok weigert de code nu
+  hard. De meting na uitrol (samen met F5) telt de weigeringen en de rondes die ze kosten.
+- *Stand F5 (4 dec 2026):* de teksten volgen de tabel: `BRONSOORTEN` in de prompt noemt de vijf rangen met wat ze
+  dragen (uit `bronmodel.rang.rangtekst`), de omhulsels van de documenttools noemen de rang van het stuk, en de werkplek
+  toont de rangnaam als label (R7). De lichte meting op acceptatie volgt na uitrol, op verzoek.
+- *Stand F6 (4 dec 2026):* de kennisbank heeft `geldig_vanaf` (door de beoordelaar, leeg = onbekend), en zoeken met een
+  peildatum vindt ook een ingetrokken versie die toen gold, met `op_peildatum` op elk stuk (ADR-020 *Stand*).
+- *Stand X4c (4 dec 2026):* gebouwd (`agent/peildatum.py`, ADR-020 *Stand*): de peildatum uit de vraag, anders die van
+  het werkgebied, gaat door de code op elke tool die tijd kent; een graaftool labelt tekst die op de peildatum niet gold
+  (`op_peildatum: nee`, met de weg naar `get_wettekst`), en het antwoord zegt het in een leemte uit code. Een peildatum
+  buiten de graaftoestand gaat zoals voorheen naar wetgeving live. Meting: de tijdvragen uit X0b, na uitrol, op verzoek.
 - **X4d. Meer toestanden in de graaf.** Niet in dit plan (KR8): wetgeving live dekt eerdere en latere toestanden al.
 
 ### X5. Toolreview volgens *Writing effective tools*
@@ -832,7 +843,9 @@ verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
 
 - ~~de nulmeting met Lex op de ketenset (X0b met model)~~: gedaan (zie X0): X2 gaat door, X8 wacht op de meting na X2;
 - ~~X1b en X1c~~: gebouwd en gemeten (zie X1, *Stand X1b en X1c*); *noemt* 4 van 4;
-- X4b: het ADR voor rang en geldigheid is aangenomen (ADR-020, R1–R8 besloten op 4 dec 2026); F1–F3 zijn gebouwd, F4 en F5 volgen met een meting;
+- X4b: het ADR voor rang en geldigheid is aangenomen (ADR-020, R1–R8 besloten op 4 dec 2026); F1–F3 staan op master,
+  F4–F6 en X4c zijn gebouwd (PR #2125, #2126, #2130 en die van X4c, gestapeld); de lichte meting na uitrol (F4/F5 en de
+  tijdvragen van X4c) volgt op verzoek, binnen 1M tokens;
 - de keuze welke voorstellen van de toolreview doorgaan (X5c); X5d is gemeten en gaat niet door, V2 is gebouwd (zie X5);
 - ~~X0c, de beoordelaar~~: vervalt (4 dec 2026, geen menselijke labels); X6 meet zonder modelbeoordelaar (zie X6).
 - X2a, de ankerstap: gebouwd en op acceptatie gemeten op E03, E09, BK-09 en BK-19 (zie X2, *Stand X2a*): één ronde minder als het model anders de regeling zoekt (E03, BK-09), anders geen effect (E09, BK-19); de uitloop na het anker is voor X2b.

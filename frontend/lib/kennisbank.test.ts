@@ -43,6 +43,8 @@ describe("een stuk uit de kennisbank", () => {
     expect(kennisMeta(KENNIS, "2027-01-01")).toBe(
       "Handleiding · versie 2026-1 · 15 januari 2026 · niet meer geldig sinds 31 december 2026");
     expect(kennisMeta({ ...KENNIS, soort: null, versie: null, datum: null, geldig_tot: null })).toBe("");
+    expect(kennisMeta({ ...KENNIS, geldig_vanaf: "2026-02-01" }, "2026-06-01"))
+      .toBe("Handleiding · versie 2026-1 · 15 januari 2026 · geldig vanaf 1 februari 2026 · geldig tot 31 december 2026");
     expect(kennisMeta(undefined)).toBe("");
     expect(nietMeerGeldig(KENNIS, "2026-12-31")).toBe(false);
     expect(nietMeerGeldig(KENNIS, "2027-01-01")).toBe(true);

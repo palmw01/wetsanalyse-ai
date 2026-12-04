@@ -45,7 +45,7 @@ admin_router = APIRouter(prefix="/admin/kennisbank", tags=["admin"],
 
 Soort = Literal["beleid", "handleiding", "overig"]
 #: De kolommen die de beheerder na het uploaden nog wijzigt (`PATCH`).
-WIJZIGBAAR = ("titel", "versie", "datum", "geldig_tot", "soort", "kennis_eigenaar", "herbeoordelen_op")
+WIJZIGBAAR = ("titel", "versie", "datum", "geldig_vanaf", "geldig_tot", "soort", "kennis_eigenaar", "herbeoordelen_op")
 
 
 def _iso(waarde: date | None) -> str:
@@ -62,23 +62,30 @@ async def _stuk(conn, document_id: str, *, slot: bool = False):
     return rij
 
 
-async def lijst(*, met_ingetrokken: bool = False) -> list[dict[str, Any]]:
+async def lijst(*, met_ingetrokken: bool = False, peildatum: str = "") -> list[dict[str, Any]]:
     """De stukken van de kennisbank, nieuwste upload eerst; zonder `met_ingetrokken` alleen wat geldt of nog verwerkt
     wordt. Elk stuk noemt de versie die het verving (`vervangen_door`), en hoeveel wetsverwijzingen het noemt en hoeveel
     daarvan niet meer kloppen (`verwijzingen`: vervallen of vernummerd, X1c; `getoetst` False als de graaf nog niet te
-    bereiken was)."""
+    bereiken was).
+
+    Met `peildatum` (ADR-020 §7) ook een ingetrokken versie die op die datum gold (`store.toen_geldig`), en elk stuk met
+    `op_peildatum`: een stuk dat toen niet gold staat erin met dat label."""
     d = db.documenten.c
     q = select(db.documenten).where(d.scope == store.PLATFORM, d.status != "verwijderd")
-    if not met_ingetrokken:
+    if not (met_ingetrokken or peildatum):
         q = q.where(d.status != store.INGETROKKEN)
     async with db.get_engine().connect() as conn:
         rijen = (await conn.execute(q.order_by(d.geupload_op.desc(), d.id))).mappings().all()
         opvolgers = {v: i for i, v in (await conn.execute(select(d.id, d.vervangt).where(
             d.scope == store.PLATFORM, d.vervangt != "", d.status != "verwijderd"))).all()}
         tellingen = await verwijzingen.tellingen(conn, [r["id"] for r in rijen])
+    if peildatum and not met_ingetrokken:
+        rijen = [r for r in rijen if r["status"] != store.INGETROKKEN or store.toen_geldig(r, peildatum)]
     uit = []
     for r in rijen:
         doc = store._document(r)
+        if peildatum:
+            doc = store.met_peildatum(doc, peildatum)
         doc["kennisbank"]["vervangen_door"] = opvolgers.get(r["id"])
         doc["kennisbank"]["verwijzingen"] = {**tellingen.get(r["id"], {"aantal": 0, "kloppen_niet": 0}),
                                              "getoetst": bool(r["verwijzingen_versie"])}
@@ -107,9 +114,12 @@ async def wijzig(document_id: str, velden: dict[str, str], door: str) -> dict[st
             her = store.herbeoordelen_op(nieuw["geldig_tot"])
             if her != rij["herbeoordelen_op"]:
                 nieuw["herbeoordelen_op"] = her
-        tot, vanaf = nieuw.get("geldig_tot", rij["geldig_tot"]), nieuw.get("datum", rij["datum"])
-        if tot and vanaf and tot < vanaf:
+        tot, datum = nieuw.get("geldig_tot", rij["geldig_tot"]), nieuw.get("datum", rij["datum"])
+        vanaf = nieuw.get("geldig_vanaf", rij["geldig_vanaf"])
+        if tot and datum and tot < datum:
             raise store._fout(422, "`geldig_tot` ligt voor de datum van het stuk.")
+        if tot and vanaf and tot < vanaf:
+            raise store._fout(422, "`geldig_tot` ligt voor `geldig_vanaf`.")
         if nieuw:
             await conn.execute(update(db.documenten).where(db.documenten.c.id == document_id).values(
                 **nieuw, bijgewerkt_op=db.utcnow()))
@@ -147,9 +157,10 @@ async def trek_in(document_id: str, door: str, reden: str) -> dict[str, Any]:
 # --- routes -------------------------------------------------------------------------------------------------------
 
 @router.get("")
-async def lees_lijst(_userid: str = Depends(actieve_userid)) -> list[dict[str, Any]]:
-    """De geldende stukken van de kennisbank, voor iedereen (metadata; de tekst langs `/v1/documenten/{id}/…`)."""
-    return await lijst()
+async def lees_lijst(peildatum: date | None = None, _userid: str = Depends(actieve_userid)) -> list[dict[str, Any]]:
+    """De geldende stukken van de kennisbank, voor iedereen (metadata; de tekst langs `/v1/documenten/{id}/…`). Met
+    `peildatum` ook de ingetrokken versies die toen golden, elk stuk met `op_peildatum` (ADR-020 §7)."""
+    return await lijst(peildatum=_iso(peildatum))
 
 
 @admin_router.get("")
@@ -164,19 +175,24 @@ async def upload(request: Request, background: BackgroundTasks,
                  versie: str = Query(min_length=1, max_length=40),
                  datum: date = Query(),
                  geldig_tot: date | None = Query(default=None),
+                 geldig_vanaf: date | None = Query(default=None),
                  soort: Soort = Query(),
                  vervangt: str | None = Query(default=None, min_length=1, max_length=64),
                  eigenaar: str | None = Query(default=None, max_length=300),
                  door: str = Depends(beheerder_met_2fa)):
     """Een stuk in de kennisbank, met versie en datum verplicht (E-D8). Met `vervangt` een nieuwe versie van een geldend
-    stuk: de vorige wordt ingetrokken zodra deze klaar is. Verder als een eigen upload: 202 `ontvangen`, een dubbel 200."""
+    stuk: de vorige wordt ingetrokken zodra deze klaar is. `geldig_vanaf` (ADR-020 R3) vult de beoordelaar in; leeg is
+    onbekend, en `datum` is geen terugval. Verder als een eigen upload: 202 `ontvangen`, een dubbel 200."""
     if geldig_tot is not None and geldig_tot < datum:
         raise store._fout(422, "`geldig_tot` ligt voor de datum van het stuk.")
+    if geldig_tot is not None and geldig_vanaf is not None and geldig_tot < geldig_vanaf:
+        raise store._fout(422, "`geldig_tot` ligt voor `geldig_vanaf`.")
     if vervangt is not None:
         await _toets_vorige(vervangt)
     inhoud = await lees_body(request, store.KENNISBANK, bestandsnaam)
     kennis = store.Kennisstuk(door=door, versie=versie.strip(), datum=_iso(datum), geldig_tot=_iso(geldig_tot),
-                              soort=soort, vervangt=vervangt or "", eigenaar=(eigenaar or "").strip())
+                              soort=soort, vervangt=vervangt or "", eigenaar=(eigenaar or "").strip(),
+                              geldig_vanaf=_iso(geldig_vanaf))
     document, nieuw = await store.ontvang(store.KENNISBANK, bestandsnaam, _mimetype(request), inhoud, titel,
                                           kennis=kennis)
     if not nieuw:
@@ -193,6 +209,9 @@ class Wijziging(BaseModel):
     #: `null` laat hem staan; leegmaken is `wis_geldig_tot`.
     geldig_tot: date | None = None
     wis_geldig_tot: bool = False
+    #: Het begin van de gelding (ADR-020 R3); `null` laat hem staan, leegmaken is `wis_geldig_vanaf`.
+    geldig_vanaf: date | None = None
+    wis_geldig_vanaf: bool = False
     soort: Soort | None = None
     #: Wie in de organisatie het stuk bijhoudt (P7); "" maakt het leeg.
     eigenaar: str | None = Field(default=None, max_length=300)
@@ -204,12 +223,14 @@ async def wijzig_route(document_id: str, body: Wijziging, door: str = Depends(be
     velden: dict[str, str] = {}
     if body.eigenaar is not None:
         velden["kennis_eigenaar"] = body.eigenaar.strip()
-    for veld in ("titel", "versie", "datum", "geldig_tot", "soort", "herbeoordelen_op"):
+    for veld in ("titel", "versie", "datum", "geldig_vanaf", "geldig_tot", "soort", "herbeoordelen_op"):
         waarde = getattr(body, veld)
         if waarde is not None:
             velden[veld] = _iso(waarde) if isinstance(waarde, date) else waarde.strip()
     if body.wis_geldig_tot:
         velden["geldig_tot"] = ""
+    if body.wis_geldig_vanaf:
+        velden["geldig_vanaf"] = ""
     return await wijzig(document_id, velden, door)
 
 

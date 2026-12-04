@@ -5,7 +5,7 @@
 // bepaling als graaf-IRI én als jci kan staan. Daarom normaliseert de werkplek zelf ook, met dezelfde
 // regels (`vindplaatsVan`, de spiegel van bronmodel): één weergave voor oud en nieuw.
 
-import { bepalingenVan, type Antwoord, type AntwoordVindplaats } from "./antwoord";
+import { bepalingenVan, type Antwoord, type AntwoordVindplaats, type Rang } from "./antwoord";
 import type { NodeDoel } from "./annotatieNode";
 import { koppelVermelding, vindVermeldingen } from "./citaties";
 import { bronHref } from "./url";
@@ -49,6 +49,29 @@ export const BRONTYPE_NAAM: Record<string, string> = {
   bekendmaking: "Staatsblad en Staatscourant", uitspraak: "Uitspraken", standpunt: "Kennisgroepstandpunten (beleid)",
   eu: "EU-recht", regel: "Afleidingsregels (analyse-uitkomst)",
 };
+/** De naam van een rang (ADR-020 R7), de spiegel van `RANGNAAM` in `bronmodel/rang.py`: een label bij het blok, zonder
+ *  getal. De groepen in de bronnenlijst blijven per brontype. */
+export const RANGNAAM: Record<Rang, string> = {
+  1: "Norm", 2: "Gepubliceerd beleid", 3: "Uitleg", 4: "Intern beleid", 5: "Context",
+};
+/** Wat een bron van die rang draagt, de spiegel van `RANGREGEL` in `bronmodel/rang.py` (ADR-020 §5). */
+export const RANGREGEL: Record<Rang, string> = {
+  1: "wat de wet zegt",
+  2: "hoe de uitvoering de norm toepast",
+  3: "hoe de norm wordt uitgelegd of tot stand kwam",
+  4: "wat volgens het beleid van de organisatie geldt",
+  5: "achtergrond; nooit een vindplaats voor de norm",
+};
+
+/** De zin bij een blok met een bron naast de wet, uit haar rang: wat ze draagt, en vanaf rang 2 dat ze niet zegt wat de
+ *  wet zegt. Zonder rang (een ouder bericht) de vaste zin van vóór ADR-020. */
+export function rangZin(brontype: string, rang?: Rang | null): string {
+  const naam = BRONTYPE_NAAM[brontype] ?? "Bron naast de wet";
+  if (!rang) return `${naam}, geen wettekst: het onderbouwt een uitleg, niet wat de wet zegt.`;
+  const regel = RANGREGEL[rang];
+  return rang === 1 ? `${naam}: ${regel}.` : `${naam}, geen wettekst: het draagt ${regel}, niet wat de wet zegt.`;
+}
+
 const BRONTYPE_VOLGORDE = ["wettekst_live", "kamerstuk", "bekendmaking", "uitspraak", "standpunt", "eu", "regel"];
 
 /** De link van een bron: een externe vindplaats via `bronHref`; een afleidingsregel naar haar regelkaart in de werkplek

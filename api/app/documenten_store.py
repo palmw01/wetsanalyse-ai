@@ -35,7 +35,7 @@ import sys
 import uuid
 from collections import OrderedDict
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +43,7 @@ from bronmodel import document_opschonen as opschonen
 from bronmodel import tekst_hash
 from bronmodel.extern import doc_delen, eenheid_label, externe_verwijzingen
 from bronmodel.extern import doc_id as doc_vindplaats
+from bronmodel.rang import geldigheid
 from fastapi import HTTPException
 from sqlalchemy import Text, bindparam, cast, delete, func, insert, select, text, update
 from sqlalchemy.exc import IntegrityError
@@ -190,7 +191,8 @@ def _document(r, *, gesprekken: list[str] | None = None) -> dict[str, Any]:
 
 def kennisbank_velden(r) -> dict[str, Any]:
     """Versie, datum, geldigheid, soort en intrekken van een stuk in de kennisbank (spoor E D8)."""
-    return {"versie": r["versie"] or None, "datum": r["datum"] or None, "geldig_tot": r["geldig_tot"] or None,
+    return {"versie": r["versie"] or None, "datum": r["datum"] or None, "geldig_vanaf": r["geldig_vanaf"] or None,
+            "geldig_tot": r["geldig_tot"] or None,
             "soort": r["soort"] or None, "vervangt": r["vervangt"] or None, "geupload_door": r["geupload_door"] or None,
             "ingetrokken_op": _tijd(r["ingetrokken_op"]), "ingetrokken_door": r["ingetrokken_door"] or None,
             "intrekreden": r["intrekreden"] or None, "voorstel_id": r["kennisvoorstel_id"] or None,
@@ -341,6 +343,8 @@ class Kennisstuk:
     voorstel: str = ""
     #: Wie in de organisatie het stuk bijhoudt (P7); leeg = onbekend.
     eigenaar: str = ""
+    #: Het begin van de gelding (ADR-020 R3); leeg = onbekend.
+    geldig_vanaf: str = ""
 
 
 #: Na hoeveel dagen een stuk zonder einddatum opnieuw bekeken wordt (P7: standaard een jaar na opname).
@@ -416,7 +420,8 @@ async def ontvang(eigenaar: str, bestandsnaam: str, mimetype: str, inhoud: bytes
                 nu = db.utcnow()
                 doc_id = str(uuid.uuid4())
                 extra = ({"scope": PLATFORM, "versie": kennis.versie, "datum": kennis.datum,
-                          "geldig_tot": kennis.geldig_tot, "soort": kennis.soort, "vervangt": kennis.vervangt,
+                          "geldig_tot": kennis.geldig_tot, "geldig_vanaf": kennis.geldig_vanaf, "soort": kennis.soort,
+                          "vervangt": kennis.vervangt,
                           "geupload_door": kennis.door, "kennisvoorstel_id": kennis.voorstel,
                           "kennis_eigenaar": kennis.eigenaar, "herbeoordelen_op": herbeoordelen_op(kennis.geldig_tot, nu)}
                          if kennis is not None else {"scope": PRIVE})
@@ -1028,7 +1033,7 @@ def _vraagdelen(vraag: str) -> tuple[str, str]:
 
 
 async def zoek(eigenaar: str, vraag: str, document_ids: list[str] | None = None,
-               limiet: int = 10, *, kennisbank: bool = False) -> dict[str, Any]:
+               limiet: int = 10, *, kennisbank: bool = False, peildatum: str = "") -> dict[str, Any]:
     """Fulltext in de eigen documenten (D3, fase 1: zonder embeddings), of in de genoemde: eigen of gedeeld in een
     werkgebied (5e; zonder `document_ids` alleen de eigen). Per treffer de vindplaats (document, pagina, start, eind in
     codepoints), de tekst van de chunk, letterlijk uit de paginatekst, en `kop`: de kop waaronder de chunk staat (5g;
@@ -1042,9 +1047,13 @@ async def zoek(eigenaar: str, vraag: str, document_ids: list[str] | None = None,
     komt.
 
     Met `kennisbank` zoekt hij in de geldende stukken van de kennisbank (5f) in plaats van in de eigen documenten; een
-    ingetrokken versie vindt hij niet. Een treffer uit de kennisbank draagt versie, datum en geldigheid."""
+    ingetrokken versie vindt hij niet. Een treffer uit de kennisbank draagt versie, datum en geldigheid.
+
+    Met `peildatum` (ADR-020 §7, alleen bij `kennisbank`) vindt hij daarnaast een ingetrokken versie die op die datum
+    gold (`toen_geldig`), en draagt elke treffer uit de kennisbank `op_peildatum` (`ja`, `nee` of `onbekend`, uit
+    `bronmodel.rang.geldigheid`): een stuk dat toen niet gold komt terug met dat label, niet weggefilterd."""
     limiet = max(1, min(limiet, MAX_ZOEKTREFFERS))
-    bereik = Zoekbereik(eigenaar, document_ids or None, kennisbank)
+    bereik = Zoekbereik(eigenaar, document_ids or None, kennisbank, peildatum if kennisbank else "")
     async with db.get_engine().begin() as conn:
         if conn.dialect.name == "postgresql":
             treffers = await _zoek_postgres(conn, bereik, vraag, limiet)
@@ -1052,7 +1061,37 @@ async def zoek(eigenaar: str, vraag: str, document_ids: list[str] | None = None,
             treffers = await _zoek_python(conn, bereik, vraag, limiet)
         await _gebruikt(conn, sorted({t["document_id"] for t in treffers}), (await _beleid_in(conn))["bewaardagen"])
         treffers = await _met_noemt(conn, treffers)
-    return {"vraag": vraag, "treffers": treffers}
+    if bereik.peildatum:
+        treffers = [met_peildatum(t, bereik.peildatum) for t in treffers]
+    return {"vraag": vraag, "treffers": treffers, **({"peildatum": bereik.peildatum} if bereik.peildatum else {})}
+
+
+def met_peildatum(t: dict[str, Any], peildatum: str) -> dict[str, Any]:
+    """De treffer (of het stuk) met `op_peildatum` in zijn kennisbankvelden: gold het stuk op de peildatum?"""
+    k = t.get("kennisbank")
+    if not isinstance(k, dict):
+        return t
+    g = geldigheid("document", {"scope": PLATFORM, "geldig_vanaf": k.get("geldig_vanaf") or "",
+                                "geldig_tot": k.get("geldig_tot") or "",
+                                "ingetrokken_op": k.get("ingetrokken_op") or "", "datum": k.get("datum") or ""})
+    return {**t, "kennisbank": {**k, "op_peildatum": g.op(peildatum)}}
+
+
+def _peil_na(peildatum: str) -> datetime:
+    """Het begin van de dag na de peildatum (UTC): een stuk dat toen of later werd ingetrokken, gold op de peildatum."""
+    return datetime.combine(date.fromisoformat(peildatum) + timedelta(days=1), time.min, tzinfo=timezone.utc)
+
+
+def toen_geldig(r, peildatum: str) -> bool:
+    """Gold een ingetrokken stuk uit de kennisbank op de peildatum? Ingetrokken ná de peildatum, en niet buiten
+    `geldig_vanaf`/`geldig_tot` (leeg = onbekend: dan telt het mee, met het label `onbekend`)."""
+    ingetrokken = r["ingetrokken_op"]
+    if ingetrokken is None:
+        return False
+    if ingetrokken.tzinfo is None:
+        ingetrokken = ingetrokken.replace(tzinfo=timezone.utc)
+    return (ingetrokken >= _peil_na(peildatum) and not (r["geldig_vanaf"] and r["geldig_vanaf"] > peildatum)
+            and not (r["geldig_tot"] and r["geldig_tot"] < peildatum))
 
 
 async def _met_noemt(conn, treffers: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -1086,8 +1125,8 @@ async def passages_die_noemen(gebruiker: str, bepaling: str, document_ids: list[
         treffers = []
         for document_id, pagina, start in gekozen:
             r = (await conn.execute(
-                select(c.document_id, d.titel, d.eenheid, d.scope, d.versie, d.datum, d.geldig_tot, c.pagina, c.start,
-                       c.eind, c.kop, p.tekst.label("paginatekst"))
+                select(c.document_id, d.titel, d.eenheid, d.scope, d.versie, d.datum, d.geldig_vanaf, d.geldig_tot,
+                       d.status, d.ingetrokken_op, c.pagina, c.start, c.eind, c.kop, p.tekst.label("paginatekst"))
                 .join(db.documenten, d.id == c.document_id)
                 .join(db.document_paginas, (p.document_id == c.document_id) & (p.nummer == c.pagina))
                 .where(c.document_id == document_id, c.pagina == pagina, c.start == start))).mappings().first()
@@ -1106,10 +1145,13 @@ class Zoekbereik:
     eigenaar: str
     document_ids: list[str] | None = None
     kennisbank: bool = False
+    #: Alleen bij de kennisbank (ADR-020 §7): ook een ingetrokken versie die op deze datum gold.
+    peildatum: str = ""
 
 
 _ZOEK_KOLOMMEN = (
-    "SELECT c.document_id, d.titel, d.eenheid, d.scope, d.versie, d.datum, d.geldig_tot, c.pagina, c.start, c.eind, c.kop, "
+    "SELECT c.document_id, d.titel, d.eenheid, d.scope, d.versie, d.datum, d.geldig_vanaf, d.geldig_tot, d.status, "
+    "d.ingetrokken_op, c.pagina, c.start, c.eind, c.kop, "
     "ts_rank_cd(c.tsv, z.q) AS score, substr(p.tekst, c.start + 1, c.eind - c.start) AS tekst "
 )
 _ZOEK_BRON = (
@@ -1126,7 +1168,8 @@ _ZOEK_VOLGORDE = "ORDER BY score DESC, c.document_id, c.pagina, c.start LIMIT :l
 #: De OF-terugval: dezelfde termen met `|` (gestemd, zonder stopwoorden: anders vindt "de" elke chunk), en per chunk
 #: hoeveel van de termen erin staan (`dekking`). Een frase blijft een frase; een uitsluiting blijft buiten.
 _OF_KOLOMMEN = (
-    "SELECT c.document_id, d.titel, d.eenheid, d.scope, d.versie, d.datum, d.geldig_tot, c.pagina, c.start, c.eind, c.kop, "
+    "SELECT c.document_id, d.titel, d.eenheid, d.scope, d.versie, d.datum, d.geldig_vanaf, d.geldig_tot, d.status, "
+    "d.ingetrokken_op, c.pagina, c.start, c.eind, c.kop, "
     "ts_rank_cd(c.tsv, z.q) AS score, substr(p.tekst, c.start + 1, c.eind - c.start) AS tekst, "
     "(SELECT count(*) FROM unnest(z.termen) t WHERE t = ANY(tsvector_to_array(c.tsv))) AS dekking, "
     "(SELECT coalesce(sum(w.g), 0) FROM unnest(CAST(:idf_termen AS text[]), CAST(:idf_gewichten AS float8[])) AS w(t, g) "
@@ -1167,12 +1210,23 @@ async def _idf_gewichten(conn, bereik: Zoekbereik, kaal: str) -> dict[str, Any]:
     return {"idf_termen": list(df), "idf_gewichten": [idf(int(n), d) for d in df.values()]}
 
 
+#: De geldende stukken plus een ingetrokken versie die op de peildatum gold (`toen_geldig`, in SQL).
+_TOEN_GELDIG = ("(d.status = 'klaar' OR (d.status = 'ingetrokken' AND d.ingetrokken_op >= :peil_na "
+                "AND (d.geldig_vanaf = '' OR d.geldig_vanaf <= :peildatum) "
+                "AND (d.geldig_tot = '' OR d.geldig_tot >= :peildatum)))")
+
+
 async def _rijen(conn, sql: str, volgorde: str, bereik: Zoekbereik, params: dict[str, Any]):
     """De eigen documenten, de kennisbank, of de genoemde die eigen, gedeeld (5e) of uit de kennisbank (5f) zijn."""
     if bereik.document_ids:
         q = text(sql + "AND d.id IN :ids AND (d.eigenaar = :eigenaar OR d.scope IN ('werkgebied', 'platform')) "
                  + volgorde).bindparams(bindparam("ids", expanding=True))
         params = {**params, "ids": bereik.document_ids}
+    elif bereik.kennisbank and bereik.peildatum:
+        # Ook een ingetrokken versie die op de peildatum gold (ADR-020 §7); dezelfde regel als `toen_geldig`.
+        sql = sql.replace("d.status = 'klaar'", _TOEN_GELDIG)
+        q = text(sql + "AND d.scope = 'platform' " + volgorde)
+        params = {**params, "peildatum": bereik.peildatum, "peil_na": _peil_na(bereik.peildatum)}
     elif bereik.kennisbank:
         q = text(sql + "AND d.scope = 'platform' " + volgorde)
     else:
@@ -1221,18 +1275,19 @@ async def _zoek_python(conn, bereik: Zoekbereik, vraag, limiet) -> list[dict[str
     if not termen:
         return []
     c, d, p = db.document_chunks.c, db.documenten.c, db.document_paginas.c
-    q = (select(c.document_id, d.titel, d.eenheid, d.scope, d.versie, d.datum, d.geldig_tot, c.pagina, c.start, c.eind,
-                c.kop, p.tekst.label("paginatekst"))
+    q = (select(c.document_id, d.titel, d.eenheid, d.scope, d.versie, d.datum, d.geldig_vanaf, d.geldig_tot, d.status,
+                d.ingetrokken_op, c.pagina, c.start, c.eind, c.kop, p.tekst.label("paginatekst"))
          .join(db.documenten, d.id == c.document_id)
          .join(db.document_paginas, (p.document_id == c.document_id) & (p.nummer == c.pagina))
-         .where(d.status == "klaar"))
+         .where(d.status.in_(["klaar", INGETROKKEN] if bereik.kennisbank and bereik.peildatum else ["klaar"])))
     if bereik.document_ids:
         q = q.where(d.id.in_(bereik.document_ids), _leesbaar_voor(bereik.eigenaar))
     elif bereik.kennisbank:
         q = q.where(d.scope == PLATFORM)
     else:
         q = q.where(d.eigenaar == bereik.eigenaar)
-    rijen = (await conn.execute(q)).mappings().all()
+    rijen = [r for r in (await conn.execute(q)).mappings().all()
+             if r["status"] == "klaar" or toen_geldig(r, bereik.peildatum)]
     uit = []
     gezien = []
     for r in rijen:
@@ -1265,7 +1320,8 @@ def _treffer(r, score: float, *, alle_termen: bool) -> dict[str, Any]:
            "alle_termen": alle_termen, "vindplaats": doc_vindplaats(r["document_id"], r["pagina"], eenheid)}
     if r["scope"] == PLATFORM:
         uit["kennisbank"] = {"versie": r["versie"] or None, "datum": r["datum"] or None,
-                             "geldig_tot": r["geldig_tot"] or None}
+                             "geldig_vanaf": r["geldig_vanaf"] or None, "geldig_tot": r["geldig_tot"] or None,
+                             **({"ingetrokken_op": _tijd(r["ingetrokken_op"])} if r["status"] == INGETROKKEN else {})}
     return uit
 
 

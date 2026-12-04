@@ -33,6 +33,7 @@ from .regels import SCHEMA as _REGELS, vul as _vul_regels
 from . import duiding as _duiding
 from . import extern as _extern
 from . import rapport as _rapport
+from . import rangtoets as _rangtoets
 from .vullen import Onvulbaar, Trace
 
 __all__ = ["EXTERN", "Onvulbaar", "Sjabloon", "SJABLONEN", "sjabloon_schemas", "sjabloon_uit_tekst", "vooraf", "vul"]
@@ -121,6 +122,8 @@ def vul(naam: str, invoer: dict[str, Any], trace: Trace, *, max_stukken: int | N
                         "tussen aanhalingstekens met de vindplaats erachter. Gaat de vraag alleen over het document, "
                         "antwoord dan in tekst zonder sjabloon; anders rond je opnieuw af.",
                         code="document_als_wettekst")
+    # De harde regel van de normhiërarchie (ADR-020 §4, F4): elke vindplaats draagt alleen de beweringsoort van haar rang.
+    _rangtoets.toets(invoer, trace)
     if naam == _rapport.NAAM and _extern.VELD not in invoer and invoer.get("bevindingen") \
             and _extern.aanvulling(str(invoer.get("bevindingen")), [], trace)[0]:
         # Een rapport dat gelezen stukken samenvat zonder 'extern': de code wijst hun passages aan (hieronder).

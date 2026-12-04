@@ -10,6 +10,7 @@ maken en verwijderen doet alleen wie het uploadde (403 voor een ander). De behee
 """
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Query, Request, Response
@@ -123,10 +124,13 @@ async def zoek(q: str = Query(min_length=1, max_length=500),
                document: list[str] | None = Query(default=None, max_length=store.MAX_ZOEKTREFFERS),
                limiet: int = Query(default=10, ge=1, le=store.MAX_ZOEKTREFFERS),
                kennisbank: bool = False,
+               peildatum: date | None = None,
                userid: str = Depends(actieve_userid)) -> dict[str, Any]:
     """Fulltext in de eigen documenten (D3), in de genoemde (`document`, herhaalbaar), of met `kennisbank` in de geldende
-    stukken van de kennisbank (5f)."""
-    return await store.zoek(userid, q, document, limiet, kennisbank=kennisbank)
+    stukken van de kennisbank (5f). Met `kennisbank` en `peildatum` ook een ingetrokken versie die toen gold, en elke
+    treffer met `op_peildatum` (ADR-020 §7)."""
+    return await store.zoek(userid, q, document, limiet, kennisbank=kennisbank,
+                            peildatum=peildatum.isoformat() if peildatum else "")
 
 
 @router.get("/noemt", dependencies=AAN)

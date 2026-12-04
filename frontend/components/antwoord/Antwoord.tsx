@@ -20,7 +20,8 @@ import { bronHref } from "@/lib/url";
 
 /** "19.523", zoals de statusregel van Lex en de Markdown van het antwoord (`bronmodel.antwoord.getal`). */
 const getal = (n: number) => new Intl.NumberFormat("nl-NL").format(n);
-import { BRONTYPE_NAAM } from "@/lib/bronnen";
+import { RANGNAAM, rangZin } from "@/lib/bronnen";
+import type { Rang } from "@/lib/antwoord";
 import { begripPad, generiekPad, regelPad } from "@/lib/werkgebiedPaden";
 import { datumTekst } from "@/lib/datum";
 import type { Bron } from "@/lib/types";
@@ -41,6 +42,17 @@ type Blok<S extends BlokSoort> = Extract<AntwoordBlok, { soort: S }>;
 type Props<S extends BlokSoort> = { blok: Blok<S>; bronnen?: readonly Bron[]; nietLetterlijk?: readonly string[];
   /** Zinnen van de toelichting zonder steun in wat het antwoord toont (`grounding.interpretatie`). */
   interpretatie?: readonly string[] };
+
+/** De rangnaam als label (ADR-020 R7), of niets als de code de rang niet kent (een ouder bericht). */
+function RangLabel({ rang }: { rang?: Rang | null }) {
+  return rang ? <span data-rang={rang}><StatusLabel toon="neutraal" klein>{RANGNAAM[rang]}</StatusLabel></span> : null;
+}
+
+/** De rang die het wettekstblok bij een artikel toont: alleen als een bepaling geen norm is (R2: een beleidsregel staat in
+ *  het wettekstblok, zichtbaar als beleid). Een gewoon wetsartikel krijgt geen label: dat is wat het blok al zegt. */
+function beleidsrang(rangen: (Rang | null | undefined)[]): Rang | null {
+  return rangen.find((r): r is Rang => !!r && r !== 1) ?? null;
+}
 
 const STATUS_TOON: Record<string, "groen" | "neutraal"> = { geaccordeerd: "groen" };
 
@@ -139,7 +151,7 @@ const BLOKKEN: { [S in BlokSoort]: (p: Props<S>) => React.ReactNode } = {
         {groepeerWettekst(blok.items).map((g) => g.artikel ? (
           // Leden van één artikel onder één kop; elk lid houdt zijn eigen link (naast het gesprek, of naar de bron).
           <div key={g.artikel.iri} className="space-y-2" data-wettekst-artikel={g.artikel.iri}>
-            <p className="text-xs font-medium text-muted"><Vindplaats vindplaats={g.artikel} /></p>
+            <p className="flex flex-wrap items-center gap-2 text-xs font-medium text-muted"><Vindplaats vindplaats={g.artikel} /><RangLabel rang={beleidsrang(g.items.map(({ item }) => item.rang))} /></p>
             {g.items.map(({ item: b, lid }) => (
               <div key={b.vindplaats.iri} className="space-y-1">
                 {b.nog_niet_in_werking && <StandMelding meldingen={[NOG_NIET_IN_WERKING]} />}
@@ -149,7 +161,7 @@ const BLOKKEN: { [S in BlokSoort]: (p: Props<S>) => React.ReactNode } = {
             ))}
           </div>
         ) : g.items.map(({ item: b }) => (
-          <div key={b.vindplaats.iri} className="space-y-1">{b.nog_niet_in_werking && <StandMelding meldingen={[NOG_NIET_IN_WERKING]} />}<Citaat>{b.tekst}</Citaat><p className="text-xs text-muted"><Vindplaats vindplaats={b.vindplaats} /></p></div>
+          <div key={b.vindplaats.iri} className="space-y-1">{b.nog_niet_in_werking && <StandMelding meldingen={[NOG_NIET_IN_WERKING]} />}<Citaat>{b.tekst}</Citaat><p className="flex flex-wrap items-center gap-2 text-xs text-muted"><Vindplaats vindplaats={b.vindplaats} /><RangLabel rang={beleidsrang([b.rang])} /></p></div>
         )))}
       </div>
     </Sectie>
@@ -198,12 +210,14 @@ const BLOKKEN: { [S in BlokSoort]: (p: Props<S>) => React.ReactNode } = {
   // Een bron naast de wet (ADR-013): letterlijk, met haar eigen vindplaats, en zichtbaar geen wettekst.
   extern: ({ blok }) => (
     <Sectie kop={blok.kop}>
+      {/* De rang als label (ADR-020 R7): uit de code, nooit uit het model; een ouder bericht heeft hem niet. */}
+      <RangLabel rang={blok.rang} />
       {blok.brontype === WETTEKST_LIVE
         ? <p className="text-xs text-muted">Wettekst van overheid.nl, letterlijk, maar niet uit de kennisgraaf.</p>
         // De regel van de connector zelf (een kennisgroepstandpunt: beleid, bindend voor de inspecteur), uit de code.
         : blok.status_regel
           ? <p className="text-xs font-medium text-muted" data-status-regel>{blok.status_regel}</p>
-          : <p className="text-xs text-muted">{BRONTYPE_NAAM[blok.brontype] ?? "Bron naast de wet"}, geen wettekst: het onderbouwt een uitleg, niet wat de wet zegt.</p>}
+          : <p className="text-xs text-muted" data-rangzin>{rangZin(blok.brontype, blok.rang)}</p>}
       {/* Bij welke tekst van de bepaling het stuk hoort (een uitspraak bij een eerdere versie van het artikel); bij een
           wettekst buiten de graaf welke tekst het is. */}
       <StandMelding meldingen={tekstBijMeldingen(blok, blok.brontype)} />

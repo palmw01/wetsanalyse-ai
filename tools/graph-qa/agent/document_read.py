@@ -42,6 +42,9 @@ class DocumentReadApi:
         self.transport = transport
         self._bijlagen: dict[str, Any] | None = None
         self._kennisbank: dict[str, Any] | None = None
+        #: De peildatum van de beurt (ADR-020 §7, X4c; JJJJ-MM-DD of leeg): de kennisbank geeft dan ook een ingetrokken
+        #: versie die toen gold, en elk stuk zegt of het toen gold (`op_peildatum`).
+        self.peildatum = ""
 
     def _request(self, method: str, path: str, data: dict[str, Any], sleutel: str = "", *,
                  png: bool = False) -> dict[str, Any]:
@@ -98,7 +101,8 @@ class DocumentReadApi:
         """De geldende stukken van de kennisbank (5f), één keer per poort gelezen: voor iedereen dezelfde, los van het
         gesprek."""
         if self._kennisbank is None:
-            self._kennisbank = self._request("GET", "/kennisbank", {}, "documenten")
+            self._kennisbank = self._request("GET", "/kennisbank", {"peildatum": self.peildatum} if self.peildatum
+                                             else {}, "documenten")
         return self._kennisbank
 
     def paginas(self, document_id: str, van: int, tot: int) -> dict[str, Any]:
@@ -114,6 +118,8 @@ class DocumentReadApi:
         data: dict[str, Any] = {"q": vraag[:500], "limiet": limiet}
         if kennisbank:
             data["kennisbank"] = "true"
+            if self.peildatum:
+                data["peildatum"] = self.peildatum
         else:
             data["document"] = documenten
         return self._request("GET", "/documenten/zoek", data)

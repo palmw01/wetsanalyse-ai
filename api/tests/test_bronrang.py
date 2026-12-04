@@ -143,3 +143,15 @@ def test_op_zonder_peildatum_is_onbekend():
     g = Geldigheid(aard="geldt", van="2020-01-01")
     assert (g.op(""), g.op("gisteren")) == ("onbekend", "onbekend")
     assert Geldigheid(aard="geldt", tot="2020-01-01").op("2019-01-01") == "ja"
+
+
+def test_de_rangtekst_komt_uit_de_tabel():
+    """F5: de regel `BRONSOORTEN` van de prompt en de omhulsels noemen elke rang met wat ze draagt, uit één tabel."""
+    from bronmodel.rang import RANGBRONNEN, RANGNAAM, RANGREGEL, Rang, rangtekst, rangzin
+
+    assert set(RANGREGEL) == set(RANGBRONNEN) == set(RANGNAAM) == set(Rang)
+    assert rangzin(Rang.UITLEG) == ("uitleg (een uitspraak, een stuk van het parlement, een officiële publicatie): hoe de "
+                                    "norm wordt uitgelegd of tot stand kwam")
+    tekst = rangtekst()
+    assert all(rangzin(r) in tekst for r in Rang)
+    assert tekst.endswith("Een bron van lagere rang onderbouwt nooit wat een bron van hogere rang zegt.")
