@@ -101,3 +101,10 @@ def test_de_route_is_begrensd():
                for i in range(pad.MAX_ROUTE + 3)]
     tekst = pad.route(stappen, [])
     assert tekst.count("→") == pad.MAX_ROUTE + 1 and tekst.endswith("(+3)")
+
+
+def test_een_id_in_de_antwoordtekst_telt_als_gebruikt_maar_een_bwb_iri_niet():
+    uitspraken = Aanroep("zoek_uitspraken", {"bwb_id": "BWBR0004770", "artikel": "25"}, json.dumps(
+        {"status": "ok", "volledig": True, "aantal": 2, "resultaten": [{"id": "ECLI:NL:HR:2005:AR7930"}, {"id": "ECLI:NL:HR:2001:AB1429"}]}))
+    p = pad.bouw([uitspraken, OVERZICHT], tekst=f"Zie ECLI:NL:HR:2005:AR7930 en {BESLUIT6}.")
+    assert [s["naar"] for s in p["stappen"]] == ["ECLI:NL:HR:2005:AR7930"]

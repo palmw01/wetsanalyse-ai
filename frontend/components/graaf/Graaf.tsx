@@ -387,7 +387,7 @@ function GraafKop({ stand, model, onderwerp, getekend, opBereik, tel, focus, ket
           className="focus-ring rounded text-lint underline disabled:opacity-50">Toon het hele artikel</button>}</p>}
       {padTelling > 0 && opBereik && <p className="mt-1 text-xs text-muted" data-testid="graaf-pad">
         <span aria-hidden className="mr-1 inline-block size-2.5 rounded-full border-2 border-[#c2410c] align-middle" />
-        Het pad dat Lex aflegde is oranje omlijnd ({aantal(padTelling, "bron", "bronnen")} in beeld).</p>}
+        Het pad dat Lex aflegde staat in oranje ({aantal(padTelling, "bron", "bronnen")} in beeld).</p>}
       {focus && !(ketting && bereik === "antwoord") && opBereik && <p className="mt-1 text-xs text-muted" data-testid="graaf-focus">Nadruk op {benaming.focus}{" "}
         ({aantal(focus.doelen.size, "deel of bepaling", "delen en bepalingen")}<span className="hidden sm:inline">, met wat eronder valt en waarnaar het verwijst</span>)<span className="hidden sm:inline">; de rest staat gedimd op de kaart</span>.</p>}
       {hoofd && !hoofd.verwijzingen_beschikbaar && <p className="mt-1 text-xs text-muted">Verwijzingen zijn nu niet beschikbaar; je ziet de bronstructuur en de annotaties.</p>}

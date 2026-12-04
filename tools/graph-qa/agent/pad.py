@@ -233,8 +233,10 @@ def _kort(tekst: str) -> str:
     return s if len(s) <= MAX_LABEL else s[:MAX_LABEL - 1].rstrip() + "…"
 
 
-def bouw(aanroepen: list[Aanroep], bronnen: Iterable[str] = (), labels: Mapping[str, str] | None = None) -> dict[str, Any]:
-    """Het pad van de beurt (zie de moduletekst); leeg (`{}`) als de beurt geen verbinding volgde."""
+def bouw(aanroepen: list[Aanroep], bronnen: Iterable[str] = (), labels: Mapping[str, str] | None = None,
+         tekst: str = "") -> dict[str, Any]:
+    """Het pad van de beurt (zie de moduletekst); leeg (`{}`) als de beurt geen verbinding volgde. `tekst` is het
+    antwoord: een id dat daar letterlijk staat (een ECLI, een kenmerk, een `kst-`-id), telt als gebruikt."""
     alle_labels: dict[str, str] = dict(labels or {})
     randen: list[_Rand] = []
     leemtes: list[tuple[str, str]] = []
@@ -250,7 +252,7 @@ def bouw(aanroepen: list[Aanroep], bronnen: Iterable[str] = (), labels: Mapping[
     stappen: list[dict[str, Any]] = []
     gezien: set[tuple[str, str]] = set()
     for r in randen:
-        if not _raakt(r.naar, gebruikt) or (r.van, r.naar) in gezien:
+        if not (_raakt(r.naar, gebruikt) or (not r.naar.startswith("urn:") and r.naar in tekst)) or (r.van, r.naar) in gezien:
             continue
         gezien.add((r.van, r.naar))
         stappen.append({k: v for k, v in {

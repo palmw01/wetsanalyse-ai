@@ -27,6 +27,8 @@ export const NADRUK_LIJN = "#154273";
 /** De omtrek van een knoop op het afgelegde pad van het antwoord (X3a): het donkere oranje van de huisstijl, los van de
  *  bronkleuren (blauw), de JAS-klassen en het okergeel van de dekking. */
 export const PADKLEUR = "#c2410c";
+/** Hoeveel groter een knoop op het pad is, zodat zijn omtrek ook bij een klein lid te zien is. */
+export const PAD_FACTOR = 1.6;
 
 /** Begrippen (fase F3) in het paars van de huisstijl, los van de wettekst en van de JAS-klassen: een
  *  geaccordeerd begrip vol, een concept lichter, een vervangen begrip bijna grijs. Een voorgestelde

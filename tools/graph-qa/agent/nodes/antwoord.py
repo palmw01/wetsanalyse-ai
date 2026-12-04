@@ -1665,7 +1665,7 @@ def afgelegd_pad(state: State, bronnen: list[dict[str, Any]]) -> dict[str, Any]:
         ids = [str(b.get("uri") or b.get("iri") or "") for b in bronnen] + doelen
         labels = {str(b.get("uri") or ""): ", ".join(x for x in (b.get("regeling"), b.get("label")) if x)
                   for b in bronnen if b.get("uri")}
-        return padmodule.bouw(aanroepen, ids, labels)
+        return padmodule.bouw(aanroepen, ids, labels, state.get("answer", "") or "")
     except Exception:  # noqa: BLE001 – het pad is een weergave; het antwoord gaat altijd door
         logger.warning("pad niet gebouwd", exc_info=True)
         return {}
