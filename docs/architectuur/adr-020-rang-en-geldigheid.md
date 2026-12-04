@@ -307,6 +307,12 @@ Elke fase is een eigen PR; de eerste drie veranderen het gedrag van Lex niet.
   is. **Waarom niet in code ophalen:** dat is een aanroep bij overheid.nl in elke graaftool, ook als de vraag die tekst niet
   nodig heeft, en een heel artikel erbij past niet in de begroting van het graafresultaat. Een klaargezette aanroep kost niets
   tot hij gebruikt wordt, zoals `vervolg` en `openen`. Meting: gebundeld, door de sessie die de eindmeting deed.
+- **De bron voor de tekst van toen doet mee (hermeting spoor X, BK-17):** `lees_toen` verscheen niet, omdat de bronkeuze
+  van de beurt de vraag beperkte tot de genoemde rechtspraak ("uitspraken van de Hoge Raad"); wetgeving live, de
+  Kamerstukken en het Staatsblad waren `niet_nodig`. Geen instelling (straat en register boden alle vijf aan) maar een gat
+  in de bronkeuze: een peildatum in de vraag (`bronkeuze.vraagt_andere_tekst`) brengt nu wetgeving live erbij, en een
+  aanwijzing van een connector (`aangewezen`, met "waarom … gewijzigd" voor de Kamerstukken) die connector; geen van beide
+  beperkt.
 
 Daarna X4c (de peildatum per tool, §6) en X2b (de omgevingstool).
 

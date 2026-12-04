@@ -261,7 +261,10 @@ KAMERSTUKKEN = ConnectorBeschrijving(
     signalen=(r"\bkamerstuk", r"\bmemorie\s+van\s+toelichting\b", r"\bmvt\b", r"\bwetsgeschiedenis\b",
               r"\bparlementaire\s+(?:stukken|geschiedenis|behandeling)\b", r"\bnota\s+naar\s+aanleiding\b",
               r"\bnader\s+rapport\b", r"\badvies\s+van\s+de\s+raad\s+van\s+state\b"),
-    aanwijzingen=(r"\bbedoel(?:de|ing\s+van)\s+de\s+wetgever\b",),
+    # Een vraag naar de reden van een wijziging is een vraag naar de wetsgeschiedenis (hermeting spoor X, BK-17: "waarom
+    # is hij later gewijzigd?" naast "uitspraken van de Hoge Raad" liet de Kamerstukken weg).
+    aanwijzingen=(r"\bbedoel(?:de|ing\s+van)\s+de\s+wetgever\b",
+                  r"\bwaarom\b[^.?!]{0,80}?\b(?:gewijzigd|veranderd|aangepast|ingevoerd|ingevoegd|geschrapt|vervallen)\b"),
     tools=frozenset({"zoek_kamerstukken", "get_kamerstuk"}),
     leestool="get_kamerstuk",
     lees_argument="id",

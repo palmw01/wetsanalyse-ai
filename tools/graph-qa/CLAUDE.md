@@ -813,8 +813,11 @@ bruikbaar is.
     "wat bedoelde de wetgever" telt wel bij `herkent`, niet hier, K16), een van zijn `organen`, en de connector van een
     route in code (`van_route`: `bron_lezen`, `bron_lijst`; B18).
   - **Wat erbij komt maar nooit zelf beperkt**: een filterwaarde in de vraag (`filters_in`: een dossier, een vergaderjaar,
-    een waarde uit `MetadataVeld.waarden`; elke connector met dat filter, B18) en een regeling buiten de graaf
-    (`buiten_graaf.regelingen_in_graaf` is False). Een artikel of datum telt niet: daar gaat elke vraag over.
+    een waarde uit `MetadataVeld.waarden`; elke connector met dat filter, B18), een regeling buiten de graaf
+    (`buiten_graaf.regelingen_in_graaf` is False), een vraag naar een andere tekst dan de huidige (`vraagt_andere_tekst`:
+    `wetgeving_live`, voor de tekst op een peildatum, X4c) en een aanwijzing van een connector (`aangewezen`: "wat bedoelde
+    de wetgever", "waarom is het gewijzigd"). Hermeting spoor X, BK-17: "uitspraken van de Hoge Raad" beperkte de beurt tot
+    de rechtspraak, en de peildatum en de vraag naar de wijziging vielen weg. Een artikel of datum telt niet: daar gaat elke vraag over.
   - Noemt de vraag niets, dan houdt een vervolgvraag de keuze van het gesprek (`State.bronkeuze`, niet in de
     per-beurt-reset), en anders blijft alles aan. **Behalve `wetgeving_live`** (`kies(…, zonder=)`,
     `buiten_graaf_niet_nodig`): noemt de vraag regelingen die allemaal in de graaf staan, en vraagt ze niet naar een andere
