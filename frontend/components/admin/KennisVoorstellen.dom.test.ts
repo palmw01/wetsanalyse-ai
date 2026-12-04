@@ -1,0 +1,94 @@
+// @vitest-environment happy-dom
+//
+// Beheer › Kennisbank › Voorstellen (plan contenttoets-bronnen, T1): de open voorstellen eerst, met hun herkomst; een
+// regeling neemt de beheerder op in de graaf met de link naar de PR, afwijzen vraagt een reden, en over een eigen
+// voorstel beslist hij niet (vier ogen; de api toetst het ook).
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { createElement as h } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { Kennisvoorstel } from "@/lib/kennisvoorstel";
+
+const api = vi.hoisted(() => ({ lijstBeheerKennisvoorstellen: vi.fn(), beslisKennisvoorstel: vi.fn() }));
+vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), ...api }));
+vi.mock("next-auth/react", () => ({ useSession: () => ({ data: { user: { userid: "beheerder-1" } } }) }));
+
+import { KennisVoorstellen } from "./KennisVoorstellen";
+
+const voorstel = (over: Partial<Kennisvoorstel> = {}): Kennisvoorstel => ({
+  id: "v1", bronsoort: "regeling", status: "ingediend", titel: "Leidraad Invordering 2008 (BWBR0024096)",
+  gegevens: { bwb_id: "BWBR0024096", url: "https://wetten.overheid.nl/BWBR0024096" }, besluit: null, ingediend_door: "ada",
+  ingediend_op: "2026-12-04T10:00:00Z", bijgewerkt_op: "2026-12-04T10:00:00Z", indieners: ["ada", "els"], aantal_toetsen: 2,
+  herkomst: [{ gesprek_id: "g1", run_id: "r1", nr: 1, citaat: "niet hoger dan € 90.000", oordeel: "niet_in_de_bron",
+    peildatum: "2026-12-01", toelichting: "Art. 25.5", door: "ada", op: "2026-12-04T10:00:00Z" }],
+  ...over,
+});
+
+beforeEach(() => {
+  for (const f of Object.values(api)) f.mockReset();
+  api.lijstBeheerKennisvoorstellen.mockResolvedValue([
+    voorstel(),
+    voorstel({ id: "v2", titel: "Eigen memo", indieners: ["beheerder-1"] }),
+    voorstel({ id: "v3", titel: "Oude regeling", status: "afgewezen",
+      besluit: { besluit: "afgewezen", reden: "geen beleid", door: "bob", op: "2026-12-05T09:00:00Z" } }),
+  ]);
+  api.beslisKennisvoorstel.mockResolvedValue(voorstel({ status: "opgenomen" }));
+});
+afterEach(() => cleanup());
+
+const rij = (id: string) => document.querySelector(`[data-kennisvoorstel="${id}"]`) as HTMLElement;
+
+describe("de voorstellen", () => {
+  it("toont eerst de open voorstellen met herkomst; een eigen voorstel zonder knoppen", async () => {
+    render(h(KennisVoorstellen));
+    await screen.findByText("Leidraad Invordering 2008 (BWBR0024096)");
+    expect(rij("v1").textContent).toContain("voorgesteld door ada, els");
+    expect(rij("v1").textContent).toContain("2 toetsen");
+    expect(rij("v1").textContent).toContain("niet hoger dan € 90.000");
+    expect(rij("v2").textContent).toContain("Eigen voorstel");
+    expect(rij("v2").querySelector("[data-kennisvoorstel-afwijzen]")).toBeNull();
+    expect(rij("v3")).toBeNull();
+    fireEvent.click(document.querySelector('[data-voorstel-filter="besloten"]')!);
+    expect(rij("v3").textContent).toContain("Afgewezen door bob");
+    fireEvent.click(document.querySelector('[data-voorstel-filter="alle"]')!);
+    expect(document.querySelectorAll("[data-kennisvoorstel]")).toHaveLength(3);
+  });
+
+  it("neemt een regeling op in de graaf met de link naar de PR", async () => {
+    render(h(KennisVoorstellen));
+    await screen.findByText("Leidraad Invordering 2008 (BWBR0024096)");
+    fireEvent.click(rij("v1").querySelector("[data-kennisvoorstel-behandelen]")!);
+    await waitFor(() => expect(api.beslisKennisvoorstel).toHaveBeenCalledWith("v1", { besluit: "in_behandeling" }));
+    fireEvent.click(rij("v1").querySelector("[data-kennisvoorstel-opnemen]")!);
+    const bevestig = rij("v1").querySelector("[data-kennisvoorstel-bevestig]") as HTMLButtonElement;
+    expect(bevestig.disabled).toBe(true);
+    expect(rij("v1").textContent).toContain("regelingen.txt");
+    fireEvent.change(rij("v1").querySelector("[data-link]")!, { target: { value: "https://github.com/x/y/pull/9" } });
+    fireEvent.click(bevestig);
+    await waitFor(() => expect(api.beslisKennisvoorstel).toHaveBeenLastCalledWith("v1",
+      { besluit: "opgenomen", link: "https://github.com/x/y/pull/9", reden: "" }));
+  });
+
+  it("afwijzen pas met een reden; een fout van de api staat bij de rij", async () => {
+    api.beslisKennisvoorstel.mockRejectedValue({ status: 403, message: "Over een voorstel dat je zelf indiende, beslist een andere beheerder." });
+    render(h(KennisVoorstellen));
+    await screen.findByText("Leidraad Invordering 2008 (BWBR0024096)");
+    fireEvent.click(rij("v1").querySelector("[data-kennisvoorstel-afwijzen]")!);
+    const wijsAf = rij("v1").querySelector("[data-kennisvoorstel-wijs-af]") as HTMLButtonElement;
+    expect(wijsAf.disabled).toBe(true);
+    fireEvent.change(rij("v1").querySelector("[data-reden]")!, { target: { value: "Geen vastgesteld beleid." } });
+    fireEvent.click(wijsAf);
+    expect(await screen.findByText(/niet vastgelegd|andere beheerder/)).toBeTruthy();
+    expect(api.beslisKennisvoorstel).toHaveBeenCalledWith("v1", { besluit: "afgewezen", reden: "Geen vastgesteld beleid." });
+  });
+
+  it("zegt het als er niets wacht, en een laadfout met opnieuw proberen", async () => {
+    api.lijstBeheerKennisvoorstellen.mockResolvedValueOnce([]);
+    render(h(KennisVoorstellen));
+    expect(await screen.findByText(/Geen voorstellen die op een besluit wachten/)).toBeTruthy();
+    cleanup();
+    api.lijstBeheerKennisvoorstellen.mockRejectedValueOnce(new Error("weg"));
+    render(h(KennisVoorstellen));
+    expect(await screen.findByText(/niet worden geladen/)).toBeTruthy();
+  });
+});

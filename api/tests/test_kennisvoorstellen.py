@@ -1,0 +1,203 @@
+"""Kennisvoorstellen (plan contenttoets-bronnen, T1): behouden op beleid bij *niet in de bron*, met een gepubliceerde
+regeling als bron; een beheerder met 2FA beslist, nooit de indiener (P4); het voorstel bewaart alleen het citaat."""
+from __future__ import annotations
+
+import pytest
+
+from conftest import api_client
+
+_ADMIN = {"Authorization": "Bearer admin-token"}
+A, B, C, D = ({"X-User-Id": f"gebruiker-{x}"} for x in "abcd")
+
+_VP = {"iri": "urn:bwb:BWBR0024096:x", "label": "Artikel 25.3a.1", "jci": "", "regeling": "Leidraad Invordering 2008"}
+CONTENT = "Uw schuld is niet hoger dan € 90.000. U betaalt in 12 maanden. Mijn naam is Jan Jansen."
+TOETS = {
+    "soort": "contenttoets", "door": "lex", "content": CONTENT, "peildatum": "2026-12-01",
+    "getoetst_tegen": ["Leidraad Invordering 2008"], "voor_redacteur": [], "niet_getoetst": [], "ontbreekt": [],
+    "bevindingen": [
+        {"nr": 1, "citaat": "niet hoger dan € 90.000", "begin": 12, "eind": 36, "oordeel": "niet_in_de_bron",
+         "criterium": "", "bronnen": [], "toelichting": "Gezocht in de Leidraad.", "twijfel": "",
+         "voorstel": "Waar komt € 90.000 vandaan?"},
+        {"nr": 2, "citaat": "in 12 maanden", "begin": 47, "eind": 60, "oordeel": "juist", "criterium": "",
+         "bronnen": [{"tekst": "twaalf maanden", "vindplaats": _VP}], "toelichting": "", "twijfel": "", "voorstel": ""},
+    ],
+}
+LEIDRAAD = {"soort": "regeling", "url": "https://wetten.overheid.nl/BWBR0024096/2026-01-01",
+            "citeertitel": "Leidraad Invordering 2008"}
+
+
+@pytest.fixture
+async def client(monkeypatch):
+    async with api_client(monkeypatch, env={"WETSANALYSE_AUTH_REQUIRED": "0", "DOCUMENTEN": "true",
+                                            "WETSANALYSE_ADMIN_TOKENS": "adm:admin-token"}, reconcile=True,
+                          gebruikers=("gebruiker-a", "gebruiker-b", "gebruiker-c", "gebruiker-d"),
+                          met_2fa=("gebruiker-a", "gebruiker-d"), beheerders=("gebruiker-d",)) as ac:
+        yield ac
+
+
+async def toets(client, wie=B, run_id="r1") -> str:
+    g = (await client.post("/v1/gesprekken", headers=wie, json={"titel": "t"})).json()["id"]
+    antwoord = {"sjabloon": "contenttoets", "versie": 1, "doelen": [], "blokken": [TOETS]}
+    r = await client.post(f"/v1/gesprekken/{g}/berichten", headers=wie,
+                          json={"rol": "assistant", "tekst": "Het rapport.", "run_id": run_id, "antwoord": antwoord})
+    assert r.status_code == 201, r.text
+    return g
+
+
+async def dien_in(client, g, wie=B, nr=1, bron=None, status=201, run_id="r1", **extra):
+    body = {"herkomst": {"gesprek_id": g, "run_id": run_id, "nr": nr}, "bron": bron or LEIDRAAD,
+            "toelichting": "Leidraad art. 25.5 noemt de grens.", "vrijgave": True, **extra}
+    r = await client.post("/v1/kennisvoorstellen", json=body, headers=wie)
+    assert r.status_code == status, r.text
+    return r.json()
+
+
+async def besluit(client, vid, wie=A, status=200, **body):
+    r = await client.post(f"/v1/admin/kennisvoorstellen/{vid}/besluit", json=body, headers={**_ADMIN, **wie})
+    assert r.status_code == status, r.text
+    return r.json()
+
+
+async def test_behouden_maakt_een_voorstel_en_een_toetsbesluit(client):
+    g = await toets(client)
+    v = await dien_in(client, g)
+    assert (v["status"], v["bronsoort"], v["titel"]) == ("ingediend", "regeling", "Leidraad Invordering 2008 (BWBR0024096)")
+    assert v["gegevens"]["bwb_id"] == "BWBR0024096"
+    [h] = v["herkomst"]
+    assert (h["citaat"], h["oordeel"], h["peildatum"], h["nr"]) == ("niet hoger dan € 90.000", "niet_in_de_bron",
+                                                                    "2026-12-01", 1)
+    [b] = (await client.get(f"/v1/gesprekken/{g}/runs/r1/toetsbesluiten", headers=B)).json()
+    assert (b["oordeel"], b["voorstel_id"], b["door"]) == ("behouden", v["id"], "gebruiker-b")
+    # In de lijst van de toets en in Mijn voorstellen.
+    assert [x["id"] for x in (await client.get("/v1/kennisvoorstellen", params={"gesprek_id": g, "run_id": "r1"},
+                                               headers=B)).json()] == [v["id"]]
+    assert (await client.get("/v1/kennisvoorstellen", headers=C)).json() == []
+
+
+async def test_het_voorstel_bewaart_alleen_het_citaat(client):
+    g = await toets(client)
+    v = await dien_in(client, g)
+    beheer = (await client.get("/v1/admin/kennisvoorstellen", headers=_ADMIN)).json()
+    tekst = str(beheer)
+    assert "niet hoger dan € 90.000" in tekst
+    assert "Jan Jansen" not in tekst and CONTENT not in tekst
+    [a] = (await client.get(f"/v1/admin/kennisvoorstellen/{v['id']}/audit", headers=_ADMIN)).json()
+    assert (a["actie"], a["details"]["vrijgave"]) == ("ingediend", True)
+
+
+async def test_alleen_bij_niet_in_de_bron_en_in_een_eigen_gesprek(client):
+    g = await toets(client)
+    fout = await dien_in(client, g, nr=2, status=422)
+    assert fout["detail"]["fout"] == "niet_in_de_bron_alleen"
+    assert (await dien_in(client, g, wie=C, status=404))["detail"]["fout"] == "geen_contenttoets"
+    assert (await dien_in(client, g, nr=9, status=422))["detail"]["fout"] == "onbekende_bevinding"
+    # Zonder vrijgave of zonder bron geen voorstel.
+    assert (await dien_in(client, g, vrijgave=False, status=422))
+    assert (await dien_in(client, g, bron={"soort": "regeling"}, status=422))
+    assert (await dien_in(client, g, bron={"soort": "regeling", "bwb_id": "1234"}, status=422))
+
+
+def test_de_agent_stelt_niets_voor():
+    from app import agent_toegang
+
+    for methode, pad in (("POST", "/kennisvoorstellen"), ("GET", "/kennisvoorstellen"),
+                         ("POST", "/kennisvoorstellen/{a}/terugtrekken")):
+        assert not agent_toegang.mag(agent_toegang.AGENT_CLIENT, methode, pad)
+
+
+async def test_dezelfde_regeling_wordt_een_voorstel_met_meer_herkomst(client):
+    g1 = await toets(client)
+    g2 = await toets(client, wie=C, run_id="r2")
+    v1 = await dien_in(client, g1)
+    v2 = await dien_in(client, g2, wie=C, run_id="r2", bron={"soort": "regeling", "bwb_id": "bwbr0024096"})
+    assert v1["id"] == v2["id"] and v2["aantal_toetsen"] == 2
+    # Elk ziet alleen zijn eigen herkomst; de beheerder alles.
+    assert [h["door"] for h in v2["herkomst"]] == ["gebruiker-c"]
+    [beheer] = (await client.get("/v1/admin/kennisvoorstellen", headers=_ADMIN)).json()
+    assert beheer["indieners"] == ["gebruiker-b", "gebruiker-c"] and len(beheer["herkomst"]) == 2
+    # Een tweede keer dezelfde bevinding: 409.
+    assert (await dien_in(client, g1, status=409))["detail"]["fout"] == "al_voorgesteld"
+
+
+async def test_een_citeertitel_zonder_bwb_id_is_een_eigen_sleutel(client):
+    g = await toets(client)
+    v = await dien_in(client, g, bron={"soort": "regeling", "citeertitel": "Uitvoeringsbesluit X"})
+    assert (v["titel"], v["gegevens"]["bwb_id"]) == ("Uitvoeringsbesluit X", "")
+
+
+async def test_vier_ogen_en_opnemen_in_de_graaf(client):
+    g = await toets(client, wie=A)
+    v = await dien_in(client, g, wie=A)
+    # De indiener is beheerder, maar beslist niet zelf.
+    assert (await besluit(client, v["id"], wie=A, besluit="in_behandeling", status=403))["detail"]["fout"] == "vier_ogen"
+    # Zonder 2FA nooit; zonder link niet opgenomen.
+    r = await client.post(f"/v1/admin/kennisvoorstellen/{v['id']}/besluit", json={"besluit": "in_behandeling"},
+                          headers={**_ADMIN, **B})
+    assert r.status_code == 403
+    assert (await besluit(client, v["id"], wie=D, besluit="opgenomen", status=422))["detail"]["fout"] == "link"
+    assert (await besluit(client, v["id"], wie=D, besluit="in_behandeling"))["status"] == "in_behandeling"
+    klaar = await besluit(client, v["id"], wie=D, besluit="opgenomen", link="https://github.com/x/y/pull/1")
+    assert klaar["status"] == "opgenomen"
+    assert (klaar["besluit"]["waar"], klaar["besluit"]["link"], klaar["besluit"]["door"]) == (
+        "graaf", "https://github.com/x/y/pull/1", "gebruiker-d")
+    assert (await besluit(client, v["id"], wie=D, besluit="afgewezen", reden="toch niet", status=409))
+    # Het toetsbesluit mag nu weer anders.
+    r = await client.put(f"/v1/gesprekken/{g}/runs/r1/toetsbesluiten/1", headers=A, json={"oordeel": "oneens"})
+    assert r.status_code == 200, r.text
+    acties = [a["actie"] for a in (await client.get(f"/v1/admin/kennisvoorstellen/{v['id']}/audit", headers=_ADMIN)).json()]
+    assert acties == ["ingediend", "in_behandeling", "opgenomen"]
+
+
+async def test_afwijzen_vraagt_een_reden(client):
+    g = await toets(client)
+    v = await dien_in(client, g)
+    assert (await besluit(client, v["id"], besluit="afgewezen", status=422))["detail"]["fout"] == "reden"
+    af = await besluit(client, v["id"], besluit="afgewezen", reden="Dit is geen vastgesteld beleid.")
+    assert af["status"] == "afgewezen" and af["besluit"]["reden"] == "Dit is geen vastgesteld beleid."
+    mijn = (await client.get("/v1/kennisvoorstellen", headers=B)).json()
+    assert mijn[0]["besluit"]["reden"] == "Dit is geen vastgesteld beleid."
+    # Een nieuw voorstel voor dezelfde regeling is weer een eigen voorstel.
+    g2 = await toets(client, run_id="r9")
+    assert (await dien_in(client, g2, run_id="r9"))["id"] != v["id"]
+
+
+async def test_het_toetsbesluit_behouden_gaat_alleen_via_een_voorstel(client):
+    g = await toets(client)
+    r = await client.put(f"/v1/gesprekken/{g}/runs/r1/toetsbesluiten/1", headers=B, json={"oordeel": "behouden"})
+    assert r.status_code == 422 and r.json()["detail"]["fout"] == "via_voorstel"
+    await dien_in(client, g)
+    r = await client.put(f"/v1/gesprekken/{g}/runs/r1/toetsbesluiten/1", headers=B, json={"oordeel": "eens"})
+    assert r.status_code == 409 and r.json()["detail"]["fout"] == "behouden_op_beleid"
+
+
+async def test_terugtrekken_wist_het_toetsbesluit(client):
+    g1 = await toets(client)
+    g2 = await toets(client, wie=C, run_id="r2")
+    v = await dien_in(client, g1)
+    await dien_in(client, g2, wie=C, run_id="r2")
+    assert (await client.post(f"/v1/kennisvoorstellen/{v['id']}/terugtrekken", headers=A)).status_code == 404
+    na = (await client.post(f"/v1/kennisvoorstellen/{v['id']}/terugtrekken", headers=B)).json()
+    assert na["status"] == "ingediend" and na["aantal_toetsen"] == 1 and na["herkomst"] == []
+    assert (await client.get(f"/v1/gesprekken/{g1}/runs/r1/toetsbesluiten", headers=B)).json() == []
+    laatste = (await client.post(f"/v1/kennisvoorstellen/{v['id']}/terugtrekken", headers=C)).json()
+    assert laatste["status"] == "teruggetrokken"
+    # Een besloten voorstel trek je niet meer terug.
+    g3 = await toets(client, run_id="r3")
+    v3 = await dien_in(client, g3, run_id="r3")
+    await besluit(client, v3["id"], besluit="afgewezen", reden="geen beleid")
+    r = await client.post(f"/v1/kennisvoorstellen/{v3['id']}/terugtrekken", headers=B)
+    assert r.status_code == 409
+
+
+async def test_onbekend_voorstel_en_filter_op_status(client):
+    assert (await client.get("/v1/admin/kennisvoorstellen/x/audit", headers=_ADMIN)).status_code == 404
+    g = await toets(client)
+    v = await dien_in(client, g)
+    assert [x["id"] for x in (await client.get("/v1/admin/kennisvoorstellen", params={"status": "ingediend"},
+                                               headers=_ADMIN)).json()] == [v["id"]]
+    assert (await client.get("/v1/admin/kennisvoorstellen", params={"status": "afgewezen"}, headers=_ADMIN)).json() == []
+
+
+async def test_zonder_de_vlag_bestaat_het_niet(monkeypatch):
+    async with api_client(monkeypatch, env={"WETSANALYSE_AUTH_REQUIRED": "0"}, gebruikers=("gebruiker-b",)) as ac:
+        assert (await ac.get("/v1/kennisvoorstellen", headers=B)).status_code == 404

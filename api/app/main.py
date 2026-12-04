@@ -202,6 +202,9 @@ app.include_router(documenten.opschoning_router, prefix="/v1")
 from . import kennisbank  # noqa: E402 – ADR-019 plan fase 5, 5f: de kennisbank, scope `platform`
 app.include_router(kennisbank.router, prefix="/v1")
 app.include_router(kennisbank.admin_router, prefix="/v1")
+from . import kennisvoorstellen  # noqa: E402 – plan contenttoets-bronnen: van de toets naar de kennisbank
+app.include_router(kennisvoorstellen.router, prefix="/v1")
+app.include_router(kennisvoorstellen.admin_router, prefix="/v1")
 
 
 @app.get("/health", tags=["meta"])

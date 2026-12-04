@@ -26,3 +26,46 @@ describe("de eisen aan een stuk in de kennisbank", () => {
     expect(KENNIS_AFSPRAKEN.join(" ")).toMatch(/vrij voor beoordeling/);
   });
 });
+
+describe("het kennisvoorstel", async () => {
+  const k = await import("./kennisvoorstel");
+  const bron = readFileSync(join(__dirname, "../../packages/bronmodel/bronmodel/contenttoets.py"), "utf8");
+  const tup = (n: string) => [...(new RegExp(`^${n}: tuple\\[str, \\.\\.\\.\\] = \\(([^)]*)\\)`, "m").exec(bron)?.[1] ?? "")
+    .matchAll(/"(\w+)"/g)].map((m) => m[1]);
+
+  it("kent dezelfde waarden als bronmodel", () => {
+    expect(tup("BRONSOORTEN")).toEqual([...k.BRONSOORTEN]);
+    expect(tup("VOORSTELSTATUSSEN")).toEqual([...k.VOORSTELSTATUSSEN]);
+    expect(tup("OPEN_STATUSSEN")).toEqual([...k.OPEN_STATUSSEN]);
+    for (const [s, label] of Object.entries(k.VOORSTELSTATUS_LABEL)) expect(bron).toContain(`"${s}": "${label}"`);
+  });
+
+  it("leest tolerant", () => {
+    const goed = { id: "v", titel: "T", status: "ingediend", bronsoort: "regeling" };
+    const [v] = k.parseKennisvoorstellen([goed, { ...goed, status: "raar" }, null, { titel: "x" }]);
+    expect(v).toMatchObject({ id: "v", gegevens: {}, besluit: null, indieners: [], aantal_toetsen: 0, herkomst: [] });
+    expect(k.parseKennisvoorstellen("x")).toEqual([]);
+    expect(k.isOpen(v)).toBe(true);
+  });
+
+  it("toetst de regeling vooraf", () => {
+    const leeg = { bwb_id: "", url: "", citeertitel: "" };
+    expect(k.regelingFout(leeg)).toMatch(/Noem de regeling/);
+    expect(k.regelingFout({ ...leeg, bwb_id: "BWB1" })).toMatch(/BWBR0024096/);
+    expect(k.regelingFout({ ...leeg, url: "wetten.nl" })).toMatch(/https/);
+    expect(k.regelingFout({ ...leeg, citeertitel: "Leidraad" })).toBeNull();
+  });
+
+  it("zegt per stand wat er gebeurde", () => {
+    const v = (status: string, besluit: object | null = null, bronsoort = "regeling") =>
+      ({ titel: "Leidraad", status, besluit, bronsoort }) as never;
+    expect(k.statusZin(v("ingediend"))).toMatch(/voorgesteld voor de graaf/);
+    expect(k.statusZin(v("ingediend", null, "document"))).toMatch(/voor de kennisbank/);
+    expect(k.statusZin(v("opgenomen", { waar: "graaf", op: "2026-12-05T09:00:00Z" }))).toMatch(/opgenomen in de graaf op 5 dec 2026/);
+    expect(k.statusZin(v("opgenomen", { waar: "kennisbank" }))).toMatch(/kennisbank/);
+    expect(k.statusZin(v("afgewezen", { reden: "geen beleid" }))).toMatch(/“geen beleid”/);
+    expect(k.statusZin(v("afgewezen"))).toBe("Je voorstel is afgewezen.");
+    expect(k.statusZin(v("teruggetrokken"))).toMatch(/teruggetrokken/);
+    expect(k.statusZin(v("aanvulling_gevraagd", { reden: "datum" }))).toMatch(/aanvulling: “datum”/);
+  });
+});

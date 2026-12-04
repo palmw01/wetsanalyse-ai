@@ -2,6 +2,8 @@
 //
 // T0: de procesafspraken als uitleg in Lex. Dezelfde eisen staan in de skill contenttoets (`references/bronkeuze.md`,
 // *Wat de redacteur kan doen bij niet in de bron*); `kennisvoorstel.test.ts` bewaakt dat ze daar ook staan.
+import type { StatusToon } from "@/components/ui/Lijst";
+import { datumKort } from "./datum";
 
 /** De eisen aan een brondocument: een stuk komt alleen in de kennisbank als het aan alle eisen voldoet. */
 export const KENNIS_EISEN: readonly { kop: string; tekst: string }[] = [
@@ -25,3 +27,94 @@ export const KENNIS_AFSPRAKEN: readonly string[] = [
   "Een nieuwe versie van het beleid wordt opgenomen als nieuwe versie; de vorige wordt dan ingetrokken. Ingetrokken beleid trekt de beheerder in, met een reden.",
   "Elk stuk heeft een eigenaar in de organisatie, die het meldt als er iets verandert, en een datum waarop de beheerder het opnieuw bekijkt.",
 ];
+
+// ── Het kennisvoorstel (T1) ──────────────────────────────────────────────────────────────────────────────────────────
+// De spiegel van BRONSOORTEN, VOORSTELSTATUSSEN en VOORSTELSTATUS_LABEL in `bronmodel/contenttoets.py` (drift:
+// `kennisvoorstel.test.ts`); het object zelf is `api/app/kennisvoorstellen.py`.
+
+export type Bronsoort = "regeling" | "document";
+export type VoorstelStatus = "ingediend" | "in_behandeling" | "aanvulling_gevraagd" | "opgenomen" | "afgewezen" | "teruggetrokken";
+
+export const BRONSOORTEN: readonly Bronsoort[] = ["regeling", "document"];
+export const VOORSTELSTATUSSEN: readonly VoorstelStatus[] = ["ingediend", "in_behandeling", "aanvulling_gevraagd", "opgenomen",
+  "afgewezen", "teruggetrokken"];
+export const OPEN_STATUSSEN: readonly VoorstelStatus[] = ["ingediend", "in_behandeling", "aanvulling_gevraagd"];
+export const VOORSTELSTATUS_LABEL: Record<VoorstelStatus, string> = {
+  ingediend: "Ingediend", in_behandeling: "In behandeling", aanvulling_gevraagd: "Aanvulling gevraagd", opgenomen: "Opgenomen",
+  afgewezen: "Afgewezen", teruggetrokken: "Teruggetrokken",
+};
+/** De toon van het label: geel wacht op iemand, groen is opgenomen, rood afgewezen. */
+export const VOORSTELSTATUS_TOON: Record<VoorstelStatus, StatusToon> = {
+  ingediend: "geel", in_behandeling: "geel", aanvulling_gevraagd: "geel", opgenomen: "groen", afgewezen: "rood",
+  teruggetrokken: "neutraal",
+};
+
+export interface VoorstelHerkomst {
+  gesprek_id: string; run_id: string; nr: number; citaat: string; oordeel: string; peildatum: string;
+  toelichting: string; door: string; op: string;
+}
+
+export interface VoorstelBesluitInfo { besluit: string; reden: string; door: string; op: string; waar?: string; link?: string }
+
+export interface Kennisvoorstel {
+  id: string; bronsoort: Bronsoort; status: VoorstelStatus; titel: string;
+  gegevens: { bwb_id?: string; url?: string; citeertitel?: string };
+  besluit: VoorstelBesluitInfo | null;
+  ingediend_door: string; ingediend_op: string; bijgewerkt_op: string;
+  indieners: string[]; aantal_toetsen: number; herkomst: VoorstelHerkomst[];
+}
+
+/** Een gepubliceerde regeling als bron: een BWB-id, een link of een citeertitel (één is genoeg). */
+export interface RegelingBron { soort: "regeling"; bwb_id?: string; url?: string; citeertitel?: string }
+
+export interface Indienen {
+  herkomst: { gesprek_id: string; run_id: string; nr: number };
+  bron: RegelingBron;
+  toelichting: string;
+  vrijgave: boolean;
+}
+
+export type BeheerBesluit = { besluit: "in_behandeling" | "opgenomen" | "afgewezen"; reden?: string; link?: string };
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Tolerant lezen: een voorstel zonder id, status of titel valt weg. */
+export function parseKennisvoorstellen(v: unknown): Kennisvoorstel[] {
+  if (!Array.isArray(v)) return [];
+  return v.filter((x): x is Kennisvoorstel => isObj(x) && typeof x.id === "string" && typeof x.titel === "string" &&
+    VOORSTELSTATUSSEN.includes(x.status as VoorstelStatus) && BRONSOORTEN.includes(x.bronsoort as Bronsoort))
+    .map((x) => ({ ...x, gegevens: isObj(x.gegevens) ? x.gegevens : {}, besluit: isObj(x.besluit) ? x.besluit : null,
+      indieners: Array.isArray(x.indieners) ? x.indieners : [], aantal_toetsen: Number(x.aantal_toetsen) || 0,
+      herkomst: Array.isArray(x.herkomst) ? x.herkomst : [] }));
+}
+
+export function isOpen(v: Pick<Kennisvoorstel, "status">): boolean {
+  return OPEN_STATUSSEN.includes(v.status);
+}
+
+/** Wat de redacteur over de bron invult; de fout die het formulier vooraf toont (de api beslist). */
+export function regelingFout(r: { bwb_id: string; url: string; citeertitel: string }): string | null {
+  if (!r.bwb_id.trim() && !r.url.trim() && !r.citeertitel.trim()) return "Noem de regeling: een BWB-id, een link of de citeertitel.";
+  if (r.bwb_id.trim() && !/^BWBR\d{7}$/i.test(r.bwb_id.trim())) return "Een BWB-id heeft de vorm BWBR0024096.";
+  if (r.url.trim() && !/^https?:\/\//.test(r.url.trim())) return "Een link begint met https://.";
+  return null;
+}
+
+/** De zin bij een bevinding in het paneel: wat er met het voorstel gebeurde. */
+export function statusZin(v: Kennisvoorstel): string {
+  const b = v.besluit;
+  switch (v.status) {
+    case "opgenomen":
+      return b?.waar === "graaf"
+        ? `${v.titel} is opgenomen in de graaf${b.op ? ` op ${datumKort(b.op)}` : ""}. Na de volgende import leest Lex de regeling.`
+        : `${v.titel} is opgenomen in de kennisbank.`;
+    case "afgewezen":
+      return `Je voorstel is afgewezen${b?.reden ? `: “${b.reden}”` : "."}`;
+    case "teruggetrokken":
+      return "Je voorstel is teruggetrokken.";
+    case "aanvulling_gevraagd":
+      return `De beheerder vraagt een aanvulling${b?.reden ? `: “${b.reden}”` : "."}`;
+    default:
+      return `${v.titel} is voorgesteld${v.bronsoort === "regeling" ? " voor de graaf" : " voor de kennisbank"}. Een beheerder beoordeelt het.`;
+  }
+}

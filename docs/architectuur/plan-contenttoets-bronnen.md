@@ -401,6 +401,15 @@ wel staat. Eigen plan.
   in de kennisbank, en de afspraken* bij Beheer › Kennisbank (`KennisEisen`, tekst in `frontend/lib/kennisvoorstel.ts`;
   `kennisvoorstel.test.ts` bewaakt dat de skill dezelfde eisen noemt). Bij het voorstel komt dezelfde uitklap in T1/T2.
 
+- **T1** (4 dec 2026, PR `claude/contenttoets-t1-importverzoek`, rust op T0): het kennisvoorstel als eigen object bij de
+  api (`api/app/kennisvoorstellen.py`; tabellen `kennisvoorstellen`, `kennisvoorstel_herkomst`, `kennisvoorstel_audit`)
+  met de bronsoort *regeling*. In het paneel bij *niet in de bron* de knop *Behouden op beleid* (het toetsbesluit
+  `behouden`, P2) met een BWB-id, link of citeertitel, de toelichting, de eisen en de vrijgave; daarna de stand van het
+  voorstel bij de bevinding, met *Voorstel terugtrekken* zolang het open is. Beheer › Kennisbank kreeg *Voorstellen*: in
+  behandeling nemen, *Opgenomen in de graaf…* met de link naar de PR op `regelingen.txt`, of afwijzen met een reden;
+  vier ogen in de api. Hetzelfde object draagt in T2 de documenten. Achter `DOCUMENTEN` (api) en het paneel van de
+  contenttoets (`CONTENTTOETS`). *Meten* volgt na de uitrol, op verzoek.
+
 T0 en T1 kunnen nu. T2 en T3 volgen op elkaar. T4 kan na T3, of eerder met een stuk dat de beheerder
 met de hand in de kennisbank zet. Productie volgt pas als beide proefvlaggen daar aan gaan (K11, plan contenttoets).
 

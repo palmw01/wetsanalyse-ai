@@ -14,8 +14,10 @@ const api = vi.hoisted(() => ({
   wijzigKennisstuk: vi.fn(),
   trekKennisstukIn: vi.fn(),
   haalDocument: vi.fn(),
+  lijstBeheerKennisvoorstellen: vi.fn(),
 }));
 vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), ...api }));
+vi.mock("next-auth/react", () => ({ useSession: () => ({ data: { user: { userid: "wpalm" } } }) }));
 
 import { KennisbankBeheerPanel, kennisFout } from "./KennisbankBeheerPanel";
 
@@ -41,6 +43,7 @@ beforeEach(() => {
       { versie: "2025-1", vervangen_door: "k1", ingetrokken_op: "2026-01-20T10:00:00Z", ingetrokken_door: "wpalm", intrekreden: "nieuwe versie" }),
   ]);
   api.haalDocument.mockResolvedValue(stuk({ status: "klaar" }));
+  api.lijstBeheerKennisvoorstellen.mockResolvedValue([]);
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 

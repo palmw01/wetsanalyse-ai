@@ -96,6 +96,14 @@ describe("het oordeel van de mens (C7)", () => {
 
   const besluit = (rest = {}) => ({ nr: 1, oordeel: "eens", voorstel: null, tekst: "", reden: "", door: "a", op: "2026-11-26", ...rest }) as never;
 
+  it("telt behouden op beleid als beoordeeld, en de markdown noemt de voorgestelde bron", () => {
+    const b = besluit({ oordeel: "behouden", voorstel_id: "v1" });
+    expect(beoordeeld(blok as never, [b])).toBe(1);
+    const md = toetsMarkdown(blok as never, [b], new Map([[1, { titel: "Leidraad Invordering 2008", stand: "ingediend" }]]));
+    expect(md).toContain("Besluit: behouden op beleid (bron voorgesteld)");
+    expect(md).toContain("Voorgestelde bron: Leidraad Invordering 2008 (ingediend)");
+  });
+
   it("telt een bevinding met voorstel pas als beoordeeld met een besluit over het voorstel", () => {
     expect(beoordeeld(blok as never, [besluit()])).toBe(0);
     expect(beoordeeld(blok as never, [besluit({ voorstel: "overgenomen" })])).toBe(1);

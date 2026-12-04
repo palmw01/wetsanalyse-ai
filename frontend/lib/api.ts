@@ -8,6 +8,7 @@ import { parseContextopbouw, type ContextBoom } from "./contextweergave";
 import { parseAntwoord } from "./antwoord";
 import { parseLijst } from "./lijst";
 import type { Toetsbesluit, ToetsbesluitInvoer } from "./contenttoets";
+import { parseKennisvoorstellen, type BeheerBesluit, type Indienen as KennisIndienen, type Kennisvoorstel } from "./kennisvoorstel";
 import {
   UIT as WERKPLAATS_UIT, parseImageOnderdeel, parseOnderdeel as parseWerkplaatsOnderdeel, parseOnderdelen, parseStand, parseToets,
   parseVersie, type ImageOnderdeel, type Toets, type WerkplaatsOnderdeel, type WerkplaatsSoort, type WerkplaatsStand, type WerkplaatsVersie,
@@ -2340,4 +2341,37 @@ export async function wijzigKennisstuk(id: string, wijziging: KennisWijziging): 
 export async function trekKennisstukIn(id: string, reden: string): Promise<EigenDocument> {
   return eenDocument(await json<unknown>(await fetch(`/api/admin/kennisbank/${pathSegment(id)}/intrekken`,
     jsonInit("POST", { reden }))));
+}
+
+// --- Kennisvoorstellen (plan contenttoets-bronnen) -----------------------------------------------------------------
+
+/** Mijn voorstellen; met een gesprek en run die van één toets (het paneel van de contenttoets). */
+export async function lijstMijnKennisvoorstellen(toets?: { gesprekId: string; runId: string }): Promise<Kennisvoorstel[]> {
+  const qs = toets ? `?${new URLSearchParams({ gesprek_id: toets.gesprekId, run_id: toets.runId })}` : "";
+  return parseKennisvoorstellen(await json<unknown>(await fetch(`/api/kennisvoorstellen${qs}`, { cache: "no-store" })));
+}
+
+/** Behouden op beleid: het voorstel van de bron en het toetsbesluit in één keer (de api zet beide). */
+export async function dienKennisvoorstelIn(invoer: KennisIndienen): Promise<Kennisvoorstel> {
+  const [v] = parseKennisvoorstellen([await json<unknown>(await fetch("/api/kennisvoorstellen", jsonInit("POST", invoer)))]);
+  return v;
+}
+
+/** Een eigen voorstel terugtrekken; het toetsbesluit "behouden" wordt gewist. */
+export async function trekKennisvoorstelTerug(id: string): Promise<Kennisvoorstel> {
+  const [v] = parseKennisvoorstellen([await json<unknown>(await fetch(`/api/kennisvoorstellen/${pathSegment(id)}/terugtrekken`,
+    { method: "POST" }))]);
+  return v;
+}
+
+/** Alle voorstellen voor de beheerder, de open eerst. */
+export async function lijstBeheerKennisvoorstellen(): Promise<Kennisvoorstel[]> {
+  return parseKennisvoorstellen(await json<unknown>(await fetch("/api/admin/kennisvoorstellen", { cache: "no-store" })));
+}
+
+/** Het besluit van de beheerder (vier ogen: de api weigert wie het indiende). */
+export async function beslisKennisvoorstel(id: string, besluit: BeheerBesluit): Promise<Kennisvoorstel> {
+  const [v] = parseKennisvoorstellen([await json<unknown>(await fetch(`/api/admin/kennisvoorstellen/${pathSegment(id)}/besluit`,
+    jsonInit("POST", besluit)))]);
+  return v;
 }

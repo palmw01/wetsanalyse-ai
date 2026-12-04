@@ -110,18 +110,25 @@ export function toetsSleutel(b: Pick<ContenttoetsBlok, "content" | "peildatum">)
 // ── Het oordeel van de mens (C7) ────────────────────────────────────────────────────────────────────────────────────
 // De spiegel van TOETSOORDELEN en VOORSTELBESLUITEN in `bronmodel/contenttoets.py` (drift: `contenttoets.test.ts`).
 
-export type ToetsOordeel = "eens" | "oneens";
+export type ToetsOordeel = "eens" | "oneens" | "behouden";
 export type VoorstelBesluit = "overgenomen" | "aangepast" | "afgewezen";
 
-export const TOETSOORDELEN: readonly ToetsOordeel[] = ["eens", "oneens"];
+export const TOETSOORDELEN: readonly ToetsOordeel[] = ["eens", "oneens", "behouden"];
 export const VOORSTELBESLUITEN: readonly VoorstelBesluit[] = ["overgenomen", "aangepast", "afgewezen"];
-export const TOETSOORDEEL_LABEL: Record<ToetsOordeel, string> = { eens: "Eens", oneens: "Oneens" };
+export const TOETSOORDEEL_LABEL: Record<ToetsOordeel, string> = { eens: "Eens", oneens: "Oneens", behouden: "Behouden op beleid" };
+/** Behouden op beleid (plan contenttoets-bronnen, P2): alleen bij "niet in de bron", en alleen met een voorstel van de
+ *  bron (`lib/kennisvoorstel.ts`); de api zet het besluit, niet een PUT op het toetsbesluit. */
+export const BEHOUDEN: ToetsOordeel = "behouden";
 export const VOORSTELBESLUIT_LABEL: Record<VoorstelBesluit, string> = {
   overgenomen: "Overgenomen", aangepast: "Aangepast", afgewezen: "Afgewezen",
 };
 
 export interface ToetsbesluitInvoer { oordeel?: ToetsOordeel | null; voorstel?: VoorstelBesluit | null; tekst?: string; reden?: string }
-export interface Toetsbesluit { nr: number; oordeel: ToetsOordeel | null; voorstel: VoorstelBesluit | null; tekst: string; reden: string; door: string; op: string }
+export interface Toetsbesluit {
+  nr: number; oordeel: ToetsOordeel | null; voorstel: VoorstelBesluit | null; tekst: string; reden: string; door: string; op: string;
+  /** Bij `behouden`: het kennisvoorstel dat het besluit maakte. */
+  voorstel_id?: string;
+}
 
 /** Waar de besluiten van een toets staan: het bericht dat de run schreef, in dit gesprek. */
 export interface ToetsBericht { gesprek_id: string; run_id: string }
@@ -131,7 +138,7 @@ export function beoordeeld(b: Pick<ContenttoetsBlok, "bevindingen">, besluiten: 
   const per = new Map(besluiten.map((x) => [x.nr, x]));
   return b.bevindingen.filter((x) => {
     const d = per.get(x.nr);
-    return !!d?.oordeel && (!x.voorstel || !!d.voorstel);
+    return d?.oordeel === BEHOUDEN || (!!d?.oordeel && (!x.voorstel || !!d.voorstel));
   }).length;
 }
 
@@ -142,14 +149,15 @@ export function nieuweTekst(b: Toetsbevinding, d?: Toetsbesluit): string {
 
 /** Het rapport als Markdown, om te kopiëren of te bewaren: lijsten, geen tabel, zodat het overal heel blijft. Met de
  *  besluiten van de redacteur erbij; een bevinding zonder besluit zegt dat. */
-export function toetsMarkdown(b: ContenttoetsBlok, besluiten: readonly Toetsbesluit[] = []): string {
+export function toetsMarkdown(b: ContenttoetsBlok, besluiten: readonly Toetsbesluit[] = [],
+  bronnen: ReadonlyMap<number, VoorgesteldeBron> = new Map()): string {
   const per = new Map(besluiten.map((x) => [x.nr, x]));
   const tegen = b.getoetst_tegen.length ? b.getoetst_tegen.join(", ") : "de wet- en regelgeving in de graaf";
   const r: string[] = ["# Contenttoets", "", `Getoetst tegen ${tegen}${b.peildatum ? `, geldend op ${b.peildatum}` : ""}.`,
     tellingTekst(b), `Beoordeeld: ${beoordeeld(b, besluiten)} van ${b.bevindingen.length}.`, ""];
   if (b.voor_redacteur.length) r.push("## Voor de redacteur", "", ...b.voor_redacteur.map((x) => `- ${x}`), "");
   r.push("## Per bewering", "");
-  for (const x of b.bevindingen) r.push(...bevindingMarkdown(x, per.get(x.nr)), "");
+  for (const x of b.bevindingen) r.push(...bevindingMarkdown(x, per.get(x.nr), bronnen.get(x.nr)), "");
   if (b.ontbreekt.length) r.push("## Ontbreekt", "", ...b.ontbreekt.flatMap(ontbreektMarkdown), "");
   if (b.niet_getoetst.length) r.push("## Niet getoetst", "", ...b.niet_getoetst.map((x) => `- ${x}`), "");
   r.push("Lex stelt voor; de redacteur en de jurist beoordelen. Dit rapport is geen juridisch advies.");
@@ -159,19 +167,23 @@ export function toetsMarkdown(b: ContenttoetsBlok, besluiten: readonly Toetsbesl
 type Bevinding = ContenttoetsBlok["bevindingen"][number];
 
 /** Eén bevinding: de tekst, de bronnen, wat Lex erbij zei en het besluit. */
-function bevindingMarkdown(x: Bevinding, d: Toetsbesluit | undefined): string[] {
+/** De bron die de redacteur bij "behouden op beleid" voorstelde, met de stand van het voorstel (in woorden). */
+export interface VoorgesteldeBron { titel: string; stand: string }
+
+function bevindingMarkdown(x: Bevinding, d: Toetsbesluit | undefined, bron?: VoorgesteldeBron): string[] {
   const r = [`### [${x.nr}] ${OORDEEL_LABEL[x.oordeel]}${x.criterium ? ` – ${criteriumTekst(x.criterium)}` : ""}`, "",
     `- De tekst: “${x.citaat}”`];
   for (const bron of x.bronnen) r.push(`- De bron (${bron.vindplaats.label}${bron.vindplaats.regeling ? `, ${bron.vindplaats.regeling}` : ""}): “${bron.tekst}”`);
   if (x.toelichting) r.push(`- Toelichting van Lex: ${x.toelichting}`);
   if (x.twijfel) r.push(`- Twijfel of aanname: ${x.twijfel}`);
   if (x.voorstel) r.push(`- ${x.oordeel === "niet_in_de_bron" ? "Vraag" : "Voorstel"} van Lex: ${x.voorstel}`);
-  return [...r, ...besluitMarkdown(d)];
+  return [...r, ...besluitMarkdown(d), ...(bron ? [`- Voorgestelde bron: ${bron.titel} (${bron.stand})`] : [])];
 }
 
 function besluitMarkdown(d: Toetsbesluit | undefined): string[] {
   if (!d) return ["- Besluit: nog niet beoordeeld"];
-  const delen = [d.oordeel ? `${TOETSOORDEEL_LABEL[d.oordeel].toLowerCase()} met Lex` : "",
+  const delen = [d.oordeel === BEHOUDEN ? "behouden op beleid (bron voorgesteld)"
+    : d.oordeel ? `${TOETSOORDEEL_LABEL[d.oordeel].toLowerCase()} met Lex` : "",
     d.voorstel ? `voorstel ${VOORSTELBESLUIT_LABEL[d.voorstel].toLowerCase()}` : ""].filter(Boolean);
   return [`- Besluit: ${delen.join(", ") || "geen"} (${d.door})`,
     ...(d.voorstel === "aangepast" ? [`- Nieuwe tekst: ${d.tekst}`] : []),

@@ -1,0 +1,195 @@
+"use client";
+
+// Beheer › Kennisbank › Voorstellen (plan contenttoets-bronnen, P4): wat redacteuren bij een contenttoets voorstelden.
+// De beheerder neemt in behandeling, neemt op of wijst af; nooit over een voorstel dat hij zelf indiende (vier ogen, de
+// api toetst het). Een gepubliceerde regeling neemt hij op in de graaf: het BWB-id op de importlijst (een PR) en de link.
+
+import { useSession } from "next-auth/react";
+import { useCallback, useEffect, useState } from "react";
+
+import { Button } from "@/components/ui/Button";
+import { Field, Input } from "@/components/ui/Field";
+import { FilterChip, KeuzeRij } from "@/components/ui/FilterChip";
+import { LaadStand } from "@/components/ui/LaadStand";
+import { Leeg } from "@/components/ui/Leeg";
+import { Lijst, LijstRij, StatusLabel } from "@/components/ui/Lijst";
+import { Melding } from "@/components/ui/Melding";
+import { FormKnoppen, SettingGroup } from "@/components/ui/SettingRow";
+import { Uitklap } from "@/components/ui/Uitklap";
+import { aantal } from "@/lib/aantal";
+import { beslisKennisvoorstel, foutTekst, lijstBeheerKennisvoorstellen } from "@/lib/api";
+import { datumKort } from "@/lib/datum";
+import {
+  VOORSTELSTATUS_LABEL, VOORSTELSTATUS_TOON, isOpen, type BeheerBesluit, type Kennisvoorstel,
+} from "@/lib/kennisvoorstel";
+
+type Filter = "open" | "besloten" | "alle";
+const FILTER_LABEL: Record<Filter, string> = { open: "Open", besloten: "Besloten", alle: "Alle" };
+
+export const VOORSTELLEN_UITLEG = "Uit de contenttoets: een redacteur hield een bewering aan op grond van beleid en stelde "
+  + "de bron voor. Wie een voorstel indiende, beslist er niet zelf over.";
+
+/** Hoe een gepubliceerde regeling in de graaf komt: de importlijst van de BWB-importer. */
+export const IMPORTLIJST_UITLEG = "Zet het BWB-id in tools/bwb-import/app/regelingen.txt (een PR) en leg hier de link vast. "
+  + "Na de volgende import staat de regeling in de kennisgraaf.";
+
+export function KennisVoorstellen() {
+  const { data: sessie } = useSession();
+  const ik = sessie?.user?.userid ?? "";
+  const [voorstellen, setVoorstellen] = useState<Kennisvoorstel[] | null>(null);
+  const [fout, setFout] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Filter>("open");
+
+  const laad = useCallback(async () => {
+    setFout(null);
+    try {
+      setVoorstellen(await lijstBeheerKennisvoorstellen());
+    } catch (e) {
+      setFout(foutTekst(e, "De voorstellen konden niet worden geladen."));
+    }
+  }, []);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- data-load bij mount, setState na de fetch
+    void laad();
+  }, [laad]);
+
+  const telling = (f: Filter) => (voorstellen ?? []).filter((v) => f === "alle" || (f === "open") === isOpen(v)).length;
+  const zichtbaar = (voorstellen ?? []).filter((v) => filter === "alle" || (filter === "open") === isOpen(v));
+
+  return (
+    <div data-kennisvoorstellen-beheer>
+      <SettingGroup titel="Voorstellen" count={voorstellen ? telling("open") : undefined} omschrijving={VOORSTELLEN_UITLEG}>
+        {voorstellen === null ? <LaadStand wat="De lijst met voorstellen" fout={fout} onOpnieuw={() => void laad()} skelet="rijen" /> : (
+          <>
+            <KeuzeRij label="Toon">
+              {(["open", "besloten", "alle"] as const).map((f) => (
+                <FilterChip key={f} gekozen={filter === f} onKies={() => setFilter(f)} data-voorstel-filter={f}>
+                  {FILTER_LABEL[f]} {telling(f)}
+                </FilterChip>
+              ))}
+            </KeuzeRij>
+            {fout && <Melding type="fout" compact className="mt-3">{fout}</Melding>}
+            {!zichtbaar.length ? <Leeg>Geen voorstellen{filter === "open" ? " die op een besluit wachten" : ""}.</Leeg> : (
+              <Lijst label="Voorstellen voor de kennis van Lex">
+                {zichtbaar.map((v) => (
+                  <VoorstelRij key={v.id} v={v} eigen={!!ik && v.indieners.includes(ik)}
+                    onBesluit={async (b) => { await beslisKennisvoorstel(v.id, b); await laad(); }} />
+                ))}
+              </Lijst>
+            )}
+          </>
+        )}
+      </SettingGroup>
+    </div>
+  );
+}
+
+type Open = "opnemen" | "afwijzen" | null;
+
+function VoorstelRij({ v, eigen, onBesluit }: {
+  v: Kennisvoorstel; eigen: boolean; onBesluit: (b: BeheerBesluit) => Promise<void>;
+}) {
+  const [open, setOpen] = useState<Open>(null);
+  const [fout, setFout] = useState<string | null>(null);
+  const [bezig, setBezig] = useState(false);
+  async function doe(b: BeheerBesluit) {
+    setBezig(true);
+    setFout(null);
+    try {
+      await onBesluit(b);
+      setOpen(null);
+    } catch (e) {
+      setFout(foutTekst(e, "Het besluit is niet vastgelegd."));
+    } finally {
+      setBezig(false);
+    }
+  }
+  const soort = v.bronsoort === "regeling" ? "Gepubliceerde regeling · importverzoek voor de graaf" : "Document voor de kennisbank";
+  const kanBeslissen = isOpen(v) && !eigen;
+
+  return (
+    <LijstRij data-kennisvoorstel={v.id}
+      titel={<span className="font-medium">{v.titel}</span>}
+      status={eigen && isOpen(v) ? <StatusLabel toon="neutraal">Eigen voorstel</StatusLabel>
+        : <StatusLabel toon={VOORSTELSTATUS_TOON[v.status]}>{VOORSTELSTATUS_LABEL[v.status]}</StatusLabel>}
+      meta={<>
+        {[soort, `voorgesteld door ${v.indieners.join(", ")}`, datumKort(v.ingediend_op), aantal(v.aantal_toetsen, "toets", "toetsen")]
+          .join(" · ")}
+        {v.gegevens.url && <span className="block truncate">{v.gegevens.url}</span>}
+        {v.besluit && (
+          <span className="block" data-kennisvoorstel-besluit>
+            {v.besluit.besluit === "opgenomen" ? "Opgenomen" : "Afgewezen"} door {v.besluit.door} op {datumKort(v.besluit.op)}
+            {v.besluit.reden ? `: ${v.besluit.reden}` : ""}{v.besluit.link ? ` · ${v.besluit.link}` : ""}
+          </span>
+        )}
+        {eigen && isOpen(v) && <span className="block">Een andere beheerder beslist over dit voorstel.</span>}
+      </>}
+      acties={kanBeslissen && !open ? (
+        <>
+          {v.status === "ingediend" && (
+            <Button size="sm" variant="secondary" disabled={bezig} onClick={() => void doe({ besluit: "in_behandeling" })}
+              data-kennisvoorstel-behandelen>In behandeling nemen</Button>
+          )}
+          {v.bronsoort === "regeling" && (
+            <Button size="sm" onClick={() => setOpen("opnemen")} data-kennisvoorstel-opnemen>Opgenomen in de graaf…</Button>
+          )}
+          <Button size="sm" variant="danger" onClick={() => setOpen("afwijzen")} data-kennisvoorstel-afwijzen>Afwijzen…</Button>
+        </>
+      ) : undefined}>
+      <div className="w-full space-y-2">
+        <Uitklap samenvatting={`Waar het vandaan komt (${aantal(v.herkomst.length, "bewering", "beweringen")})`}>
+          <ul className="mt-1 space-y-1.5 text-sm text-ink">
+            {v.herkomst.map((h) => (
+              <li key={`${h.gesprek_id}:${h.run_id}:${h.nr}`} data-kennisvoorstel-herkomst>
+                “{h.citaat}”{h.toelichting && <span className="block text-xs text-muted">{h.toelichting}</span>}
+                <span className="block text-2xs text-muted">{h.door} · {datumKort(h.op)}{h.peildatum ? ` · peildatum ${h.peildatum}` : ""}</span>
+              </li>
+            ))}
+          </ul>
+        </Uitklap>
+        {open === "opnemen" && <OpnemenGraaf bezig={bezig} onAnnuleer={() => setOpen(null)} onBevestig={(link, reden) => void doe({ besluit: "opgenomen", link, reden })} />}
+        {open === "afwijzen" && <Afwijzen bezig={bezig} onAnnuleer={() => setOpen(null)} onBevestig={(reden) => void doe({ besluit: "afgewezen", reden })} />}
+        {fout && <Melding type="fout" compact>{fout}</Melding>}
+      </div>
+    </LijstRij>
+  );
+}
+
+function OpnemenGraaf({ bezig, onBevestig, onAnnuleer }: {
+  bezig: boolean; onBevestig: (link: string, reden: string) => void; onAnnuleer: () => void;
+}) {
+  const [link, setLink] = useState("");
+  const [reden, setReden] = useState("");
+  return (
+    <div className="space-y-2" data-kennisvoorstel-opnemen-formulier>
+      <Melding type="uitleg" compact>{IMPORTLIJST_UITLEG}</Melding>
+      <Field label="Link naar de PR op de importlijst" required>
+        <Input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://github.com/…/pull/…" maxLength={500} data-link />
+      </Field>
+      <Field label="Toelichting" hint="optioneel; de indiener ziet haar">
+        <Input value={reden} onChange={(e) => setReden(e.target.value)} maxLength={500} />
+      </Field>
+      <FormKnoppen>
+        <Button size="sm" disabled={!/^https:\/\/\S+$/.test(link.trim()) || bezig} onClick={() => onBevestig(link.trim(), reden.trim())}
+          data-kennisvoorstel-bevestig>{bezig ? "Bezig…" : "Opgenomen in de graaf"}</Button>
+        <Button size="sm" variant="secondary" onClick={onAnnuleer}>Annuleren</Button>
+      </FormKnoppen>
+    </div>
+  );
+}
+
+function Afwijzen({ bezig, onBevestig, onAnnuleer }: { bezig: boolean; onBevestig: (reden: string) => void; onAnnuleer: () => void }) {
+  const [reden, setReden] = useState("");
+  return (
+    <div className="space-y-2" data-kennisvoorstel-afwijzen-formulier>
+      <Field label="Reden (verplicht, de indiener ziet haar)">
+        <Input value={reden} onChange={(e) => setReden(e.target.value)} maxLength={500} autoFocus data-reden />
+      </Field>
+      <FormKnoppen>
+        <Button size="sm" variant="danger" disabled={reden.trim().length < 3 || bezig} onClick={() => onBevestig(reden.trim())}
+          data-kennisvoorstel-wijs-af>{bezig ? "Bezig…" : "Afwijzen"}</Button>
+        <Button size="sm" variant="secondary" onClick={onAnnuleer}>Annuleren</Button>
+      </FormKnoppen>
+    </div>
+  );
+}

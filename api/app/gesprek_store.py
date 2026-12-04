@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 
+from bronmodel.contenttoets import BEHOUDEN, OPEN_STATUSSEN
 from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy import and_, delete, exists, func, insert, or_, select, update
@@ -80,6 +81,13 @@ def _bericht_uit_row(row) -> Bericht:
                        extra={"categorie": "functioneel", "bericht_id": d["id"], "velden": weg})
         return Bericht(**{**velden, **{k: Bericht.model_fields[k].get_default(call_default_factory=True)
                                        for k in weg}})
+
+
+async def _voorstel_open(conn, voorstel_id: str) -> bool:
+    """Of het kennisvoorstel achter een toetsbesluit *behouden* nog open is (plan contenttoets-bronnen)."""
+    rij = (await conn.execute(select(db.kennisvoorstellen.c.status).where(
+        db.kennisvoorstellen.c.id == voorstel_id))).first()
+    return rij is not None and rij[0] in OPEN_STATUSSEN
 
 
 def _contenttoets_van(inhoud: dict) -> dict | None:
@@ -331,6 +339,13 @@ class GesprekStore:
             if nr not in {b.get("nr") for b in toets.get("bevindingen") or []}:
                 raise HTTPException(422, {"fout": "onbekende_bevinding",
                                           "melding": f"De contenttoets heeft geen bevinding {nr}."})
+            if invoer.oordeel == BEHOUDEN:
+                raise HTTPException(422, {"fout": "via_voorstel", "melding": "Behouden op beleid gaat met een voorstel "
+                                          "van de bron (POST /v1/kennisvoorstellen)."})
+            vorig = next((b for b in inhoud.get("toetsbesluiten") or [] if b.get("nr") == nr), None)
+            if vorig and vorig.get("voorstel_id") and await _voorstel_open(conn, vorig["voorstel_id"]):
+                raise HTTPException(409, {"fout": "behouden_op_beleid", "voorstel_id": vorig["voorstel_id"],
+                                          "melding": "Je behield deze bewering op beleid. Trek eerst je voorstel terug."})
             besluiten = [b for b in inhoud.get("toetsbesluiten") or [] if b.get("nr") != nr]
             if not invoer.leeg:
                 besluiten.append(Toetsbesluit(nr=nr, door=door, op=db.aware(db.utcnow()),

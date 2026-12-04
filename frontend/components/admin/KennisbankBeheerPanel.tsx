@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { KennisEisen } from "@/components/account/KennisEisen";
+import { KennisVoorstellen } from "@/components/admin/KennisVoorstellen";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { LaadStand } from "@/components/ui/LaadStand";
@@ -94,6 +95,7 @@ export function KennisbankBeheerPanel() {
             </>
           )}
       </SettingGroup>
+      <div className="mt-8"><KennisVoorstellen /></div>
     </div>
   );
 }

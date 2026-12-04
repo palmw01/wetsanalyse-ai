@@ -692,7 +692,10 @@ Het is een versneller naast de suggesties, geen vervanging, en **geen tweede rou
   alleen de korte toelichting met de kaart *Bekijk de contenttoets*; het rapport staat naast het gesprek
   (`ContenttoetsPaneel`, soort `contenttoets` van `ContextPaneel`), met de content en de markeringen op de ankers. De
   markering is zelf de knop (`role="button"`): een `<button>` is in Chrome altijd inline-block en breekt de regel. Per
-  bevinding beslist de mens daar (C7: eens/oneens, overnemen/aanpassen/afwijzen); dat staat op het bericht, geadresseerd
+  bevinding beslist de mens daar (C7: eens/oneens, overnemen/aanpassen/afwijzen, en bij *niet in de bron* met de proefvlag
+  `documenten` *Behouden op beleid*: `BehoudenOpBeleid` dient een kennisvoorstel in (`lib/kennisvoorstel.ts`,
+  `POST /api/kennisvoorstellen`), en de stand ervan staat bij de bevinding; de beheerder beslist in Beheer › Kennisbank,
+  `KennisVoorstellen`, plan contenttoets-bronnen); dat staat op het bericht, geadresseerd
   met de run (`BerichtRunContext` uit `ThreadRij`, `runId` op het antwoord-item), en het paneel leest het vers bij elke
   opening. Zonder bewaard bericht (een demo, een beurt die nog loopt) is het paneel alleen om te lezen. Browserregressie:
   `scripts/test-contenttoets.mjs` (met `CONTENTTOETS_SCREENSHOT=<map>` beelden op 1440 en 390 px).
