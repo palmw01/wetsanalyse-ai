@@ -1,6 +1,6 @@
 # Plan: de kennis van Lex, één samenhangend geheel
 
-Soort: *plan* (zie [`../README.md`](../README.md)) · 4 december 2026 · besloten (KR1–KR11 op 4 dec 2026, telkens het voorstel), niets gebouwd ·
+Soort: *plan* (zie [`../README.md`](../README.md)) · 4 december 2026 · besloten (KR1–KR11 op 4 dec 2026, telkens het voorstel) · eerste bundel (X0a, X0b zonder model, X1a, X4a, X5a) gebouwd in bundel #2092, zie §7 *Stand* ·
 spoor X in [`../PLAN.md`](../PLAN.md)
 
 ## Kort
@@ -420,6 +420,13 @@ bundel.
 **Vervalt als:** niets; dit is de basis. Wel: blijkt bij X0b zonder model dat elke schakel al bereikbaar is en Lex alle
 twintig ketens rondmaakt, dan vervallen X2 en X8 en blijft X1 alleen voor het vervallen-signaal.
 
+*Stand (4 dec 2026):* X0a en X0b zonder model zijn gebouwd. De inventaris staat in `docs/lex-bench/inventaris-evalsets.md`,
+de ketenset (twintig ketens) in `docs/lex-bench/bronketen/`, het script in `tools/graph-qa/eval/bronketen.py` en de meting
+in `metingen/bronketen-2026-12-04-zonder-model/`. Uitkomst: 35 van 39 schakels gevonden, elke gemeten schakel bereikbaar,
+16 van 20 paden volledig, gemiddeld 3 aanroepen, 6 schakels pas na pagina 1. De vier ontbrekende schakels zijn alle *noemt*
+(document → wet): daar was nog geen tool voor. De eerste helft van de vervalregel geldt dus voor de schakels die er zijn;
+de nulmeting met Lex beslist over X2 en X8. X0c staat nog open.
+
 ### X1. Documenten aan de graaf: wetsverwijzingen herkennen
 
 **Waarom.** G1. Dit is optie D uit `plan-contenttoets-bronnen.md` (P8), maar dan eerst de deterministische helft:
@@ -455,6 +462,11 @@ twintig ketens rondmaakt, dan vervallen X2 en X8 en blijft X1 alleen voor het ve
 
 **Vervalt als:** X1a haalt de precisie niet (dan alleen X1c met een strengere herkenning), of X1b verandert niets aan
 de ketens in X0b.
+
+*Stand (4 dec 2026):* X1a is gebouwd. De herkenning staat in `packages/bronmodel` (één herkenning voor api en graph-qa,
+`references.py` en `buiten_graaf.py` gebruiken haar), de api legt de verwijzingen per chunk vast in Postgres. Meting in
+`metingen/wetsverwijzingen-2026-12-04/`: koppelprecisie 1,00 (47/47), recall 0,96, en blind 74 van 74 goed. De drempel
+van 0,95 is gehaald, dus X1 vervalt niet; X1b en X1c zijn de volgende stappen.
 
 ### X2. De vraagplanner: eerst ankeren, dan uitbreiden
 
@@ -507,6 +519,10 @@ de ketens in X0b.
   tijd kent; een bron die op de peildatum niet gold, komt terug met dat label, en het antwoord zegt het. Een peildatum
   buiten de graaftoestand blijft naar wetgeving live gaan (bestaat).
   *Meten:* de tijdvragen uit X0b. *Tokens:* klein.
+- *Stand (4 dec 2026):* X4a staat in `inventaris-tijd-rang.md`. De drie grootste lacunes:
+  de peildatum bereikt de graaftools niet; een kennisbankstuk heeft `geldig_tot` maar geen begin van de gelding; de rang
+  is tekst op vijf plekken, met één harde regel in code (`NIET_ALS_WET`). Kanttekening bij §3.4: een beleidsregel is geen
+  eigen brontype maar een `wettekst` met `bwb:soort`, `bekendmaking` ontbreekt in de tabel, en `eu` heeft geen connector.
 - **X4d. Meer toestanden in de graaf.** Niet in dit plan (KR8): wetgeving live dekt eerdere en latere toestanden al.
 
 ### X5. Toolreview volgens *Writing effective tools*
@@ -518,6 +534,12 @@ de ketens in X0b.
 - **X5c.** Per gekozen verbetering een PR met de meting van rondes en tokens.
 - **X5d.** De meting uit ADR-015 *Open*: `defer_loading` met tool search, nu het profiel `centraal` 12,8k tokens aan
   schema's heeft.
+
+*Stand (4 dec 2026):* X5a staat in `toolreview-centraal.md`, met elf voorstellen voor X5c.
+De schema's kosten zonder connectors ≈ 10,5k tokens (`centraal`, 29 tools) en ≈ 15,5k (`centraal_breed`, 42), met alle
+connectors aan ≈ 25,7k en ≈ 30,8k; elke connector kost ≈ 3–4k. De top drie: `defer_loading` met tool search meten (X5d),
+de contractregel en herhaalde parameterteksten één keer in het voorvoegsel (≈ 1,2–4,5k per ronde), en beknopt of
+uitgebreid bij de grootste resultaten. Een mens kiest welke doorgaan.
 
 **Vervalt als:** de review niets vindt dat rondes of tokens raakt. *Tokens:* de analyse ±0,5M per ronde, buiten Lex.
 
@@ -681,6 +703,15 @@ nieuwe tool of veld:
 
 **Eerste bundel (besloten, KR1):** X0a, X0b zonder model, X1a en X4a. Geen tokens, geen infra, geen gedrag van Lex dat
 verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
+
+**Stand (4 dec 2026).** De eerste bundel is gebouwd, met X5a erbij: PR #2088 (X4a), #2089 (X5a), #2090 (X0a, X0b) en
+#2091 (X1a), samen in bundel #2092. Wat nu volgt:
+
+- de nulmeting met Lex op de ketenset (X0b met model), die over X2 en X8 beslist;
+- X1b en X1c, nu de herkenning de drempel haalt; daarmee wordt de schakel *noemt* meetbaar;
+- X4b (het ADR voor rang en geldigheid), met de lacunes uit de inventaris;
+- de keuze welke voorstellen van de toolreview doorgaan (X5c), te beginnen met de meting van `defer_loading` (X5d);
+- X0c, de beoordelaar, met de menselijke labels.
 
 ## 7a. Kosten in tokens, samengevat
 
