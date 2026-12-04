@@ -376,6 +376,10 @@ class Toetsbevinding(BaseModel):
     twijfel: str = ""
     #: Een betere zin, of bij "niet in de bron" een vraag aan de redacteur. Een voorstel, nooit een besluit.
     voorstel: str = ""
+    #: Waarop het oordeel rust, uit de code (plan contenttoets-bronnen, P1): "wet" (de graaf) of "beleid" (alleen geldende
+    #: stukken uit de kennisbank). "Juist volgens beleid" is iets anders dan "juist": een oordeel over het beleid, nooit
+    #: over wat de wet zegt.
+    grond: Literal["wet", "beleid"] = "wet"
 
 
 class ToetsOntbreekt(BaseModel):

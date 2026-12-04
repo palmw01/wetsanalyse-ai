@@ -24,7 +24,8 @@ er iets wezenlijks ontbreekt. Het resultaat is een **toetsrapport** voor twee le
 moet veranderen, en de jurist, die het oordeel wil kunnen nalopen.
 
 De contenttoets staat los van de wetsanalyse. Hij maakt geen markeringen in wettekst, gebruikt geen werkgebied en geen
-JAS-klassen. Hij deelt alleen de brondata: de wet- en regelgeving zoals die in de kennisgraaf staat.
+JAS-klassen. Hij deelt alleen de brondata: de wet- en regelgeving zoals die in de kennisgraaf staat, en daarnaast de
+geldende stukken in de kennisbank (beleid van de organisatie, met het label *volgens beleid*).
 
 ## Drie dingen die altijd gelden
 
@@ -66,7 +67,9 @@ Contenttoets – voortgang
    [beweringen](references/beweringen.md).
 2. **De bron zoeken en lezen.** Zoek per bewering de bepaling die haar draagt en lees de tekst zelf, niet een
    samenvatting. Kijk welke bronnen er zijn: de wet, de uitvoeringsregeling, de beleidsregel (zoals de Leidraad
-   Invordering), alles uit de kennisgraaf. Een bron buiten de graaf telt niet. Zie [bronnen](references/bronkeuze.md).
+   Invordering), alles uit de kennisgraaf. Draagt de graaf een bewering over de uitvoering niet, kijk dan in de
+   kennisbank: een oordeel dat alleen daarop rust, is *volgens beleid*. Een andere bron buiten de graaf telt niet. Zie
+   [bronnen](references/bronkeuze.md).
 3. **Oordelen.** Kies één oordeel uit de vaste lijst en noem het criterium. Eén bevinding per bewering: een bewering die
    klopt en een voorwaarde die de tekst elders mist, zijn twee punten (*juist*, en de voorwaarde onder *ontbreekt*). Zie
    [criteria](references/criteria.md).

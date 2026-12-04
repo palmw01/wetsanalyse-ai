@@ -2,7 +2,7 @@
 # Draai scripts/genereer_jas_klassen.py.
 PAKKET = {'bronbestanden': {'SKILL.md': 'fc2f9b2b371f32befc80d562675fe29d629a042d62be272de5b24bf9f59e537e',
                    'agentrollen.json': 'a87a8bc9a2c6cb16a46fa33150f32cc83f1f2a47c1f0e01184f38a8b7c5994fa',
-                   'contenttoets/SKILL.md': '3f9b8fd878e98d7c765143ef66419a99a82ad340f5762f6d3bf396610bac1756',
+                   'contenttoets/SKILL.md': '8d155ec49aa22dc50de41ad2dc70a7ce0fbd42ee9e747ac66d63384f8ffc9001',
                    'contenttoets/agentrollen.json': '75a21f94f4ff6c7ed9d228c1e92fcb0d7a578aa1de5bc64d6a07b371de002082',
                    'contenttoets/references/agentrollen.md': 'd0f607165d7d8f995cef5f19c65cc68b47259b48b0b952cf007c426c358b26a0',
                    'contenttoets/references/bronnen.md': '04f9fe22cf049b18bc8d09a57ce78b38850d5f6395e03736ed20377fabe013f6',
@@ -291,7 +291,7 @@ PAKKET = {'bronbestanden': {'SKILL.md': 'fc2f9b2b371f32befc80d562675fe29d629a042
                                     'doelcontract; verricht geen juridische duiding. Gebruik '
                                     'alleen aangetroffen versiegegevens, geen veronderstelde '
                                     'geldigheid.'}},
- 'sha256': 'e5486e252280f40b51b30825cdb2742c66f3bd1e93bade1fe51b127a21de44cd',
+ 'sha256': '6ac76382c34b6d1be64ecfd878da850d71f123ef288f09d984c335a69520dd5e',
  'skills': {'contenttoets': {'lex': {'beschrijving': 'Toetst een stuk content, zoals een webtekst, '
                                                      'brief of FAQ, op juistheid en volledigheid '
                                                      'tegen de bron: de geldende wet- en '

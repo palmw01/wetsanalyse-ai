@@ -2,6 +2,9 @@
 name: contenttoets
 # De contenttoets (plan docs/architectuur/plan-contenttoets.md, C2): een plugin naast de wetsanalyse. De route in code
 # zet de content in het gesprek en kiest dit profiel; de centrale agent kiest het niet zelf.
+# lees_document en zoek_in_document (plan contenttoets-bronnen, T4): alleen de kennisbank, en alleen als die geldende
+# stukken heeft; dan staat de aanwijzing KENNISBANK in de context van de beurt (agent/contenttoets.py). Zonder stukken
+# krijgt het model ze niet, en is het verzoek byte-gelijk aan zonder deze tools.
 kiesbaar: false
 description: "Toetst content, zoals een webtekst, op juistheid en volledigheid tegen de wet- en regelgeving in de graaf."
 methoderol: contenttoets
@@ -13,9 +16,11 @@ tools:
   - get_context
   - get_lid
   - inhoudsopgave
+  - lees_document
   - search_wetgeving
   - semantic_search
   - zoek_definitie
+  - zoek_in_document
   - zoek_opbouw
 sjablonen:
   - antwoord_contenttoets

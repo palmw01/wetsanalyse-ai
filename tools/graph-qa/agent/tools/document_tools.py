@@ -219,7 +219,12 @@ def eenheid_van(d: dict[str, Any]) -> str:
 
 
 def _bijlagen(port: Any) -> tuple[dict[str, dict[str, Any]], str]:
-    """(id → document) van het gesprek, of een foutresultaat. Alleen documenten die klaar zijn, tellen als leesbaar."""
+    """(id → document) van het gesprek, of een foutresultaat. Alleen documenten die klaar zijn, tellen als leesbaar.
+
+    Een poort met `alleen_kennisbank` (de contenttoets, plan contenttoets-bronnen P1) heeft geen bijlagen: daar telt alleen
+    de kennisbank, geen eigen of gedeeld document."""
+    if getattr(port, "alleen_kennisbank", False):
+        return {}, ""
     antwoord = port.bijlagen()
     if antwoord.get("status") != "ok":
         return {}, _fout(antwoord.get("reden") or "documenten_api_onbereikbaar",

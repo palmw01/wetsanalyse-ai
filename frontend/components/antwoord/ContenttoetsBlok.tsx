@@ -11,9 +11,18 @@ import { useContext } from "react";
 import { BerichtRunContext, useOpenBron, contenttoetsContext } from "@/components/werkplek/ContextPaneel";
 import { StatusLabel } from "@/components/ui/Lijst";
 import { Vindplaats } from "./Vindplaats";
-import { OORDEEL_LABEL, OORDEEL_TOON, OORDELEN, aantallen, criteriumTekst, tellingTekst,
+import { DocumentVindplaats } from "./DocumentVindplaats";
+import { documentPlek } from "@/lib/documenten";
+import { OORDEEL_LABEL, OORDEEL_TOON, OORDELEN, aantallen, criteriumTekst, oordeelTekst, tellingTekst,
   type ContenttoetsBlok as Blok, type Toetsbevinding, type ToetsBron } from "@/lib/contenttoets";
 import { datumTekst } from "@/lib/datum";
+
+/** Een bepaling uit de graaf, of een pagina uit de kennisbank (T4): die opent in het documentvenster, als stuk uit de
+ *  kennisbank. */
+function ToetsVindplaats({ vindplaats }: { vindplaats: ToetsBron["vindplaats"] }) {
+  const plek = documentPlek({ uri: vindplaats.iri, label: vindplaats.label });
+  return plek ? <DocumentVindplaats plek={{ ...plek, kennisbank: true }} /> : <Vindplaats vindplaats={vindplaats} />;
+}
 
 function Bronnen({ bronnen }: { bronnen: readonly ToetsBron[] }) {
   return (
@@ -21,7 +30,7 @@ function Bronnen({ bronnen }: { bronnen: readonly ToetsBron[] }) {
       {bronnen.map((b, i) => (
         <div key={`${b.vindplaats.iri}-${i}`} className="space-y-1">
           <Citaat>{b.tekst}</Citaat>
-          <p className="text-xs text-muted"><Vindplaats vindplaats={b.vindplaats} /></p>
+          <p className="text-xs text-muted"><ToetsVindplaats vindplaats={b.vindplaats} /></p>
         </div>
       ))}
     </div>
@@ -39,7 +48,8 @@ export function Bevinding({ b, actief = false, onKies, beoordeling }: { b: Toets
           ? <button type="button" onClick={onKies} data-toon-in-tekst={b.nr} aria-label={`Bevinding ${b.nr} in de tekst tonen`}
               className="focus-ring rounded font-semibold tabular-nums text-lint underline underline-offset-2">[{b.nr}]</button>
           : <span className="font-semibold tabular-nums text-muted">[{b.nr}]</span>}
-        <StatusLabel toon={OORDEEL_TOON[b.oordeel]} klein>{OORDEEL_LABEL[b.oordeel]}</StatusLabel>
+        <StatusLabel toon={OORDEEL_TOON[b.oordeel]} klein>{oordeelTekst(b.oordeel, b.grond)}</StatusLabel>
+        {b.grond === "beleid" && <StatusLabel toon="lint" klein data-grond="beleid">beleid uit de kennisbank · geen wettekst</StatusLabel>}
         {b.criterium && <span className="text-xs text-muted">{criteriumTekst(b.criterium)}</span>}
       </p>
       <div>

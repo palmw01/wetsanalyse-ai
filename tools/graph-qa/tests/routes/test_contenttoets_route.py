@@ -151,3 +151,73 @@ def test_zonder_connectors_aan_geen_tweede_event(monkeypatch):
     monkeypatch.setattr(supervisie, "get_stream_writer", lambda: events.append)
     _, upd = _route(f"/contenttoets {TEKST}")
     assert "bronstand" not in upd and not [e for e in events if e.get("type") == "bronstand"]
+
+
+# --- De kennisbank als tweede bron (plan contenttoets-bronnen, T4, P1) ---------------------------------------------------
+
+def _namen(schemas) -> set[str]:
+    return {s["name"] for s in schemas}
+
+
+def test_de_documenttools_alleen_met_stukken_in_de_kennisbank():
+    from agent.agentvorm import agent_van
+
+    s = make_settings(contenttoets=True, documenten=True)
+    toets = agent_van({"specialist": "contenttoets"})
+    zonder = ct.contenttoets_zonder({"specialist": "contenttoets", "kennisbank": {}})
+    assert zonder == ct.KENNISBANK_TOOLS
+    leeg = toets.toolschemas(s, [], {}, zonder=zonder)
+    assert not _namen(leeg) & ct.KENNISBANK_TOOLS
+    met = toets.toolschemas(s, [], {}, zonder=ct.contenttoets_zonder(
+        {"specialist": "contenttoets", "kennisbank": {"aantal": 2, "per_soort": {"beleid": 2}}}))
+    assert ct.KENNISBANK_TOOLS <= _namen(met) and "lijst_documenten" not in _namen(met)
+    # Zonder stukken is het verzoek byte-gelijk aan het profiel zonder documenttools.
+    zonder_tools = [x for x in met if x["name"] not in ct.KENNISBANK_TOOLS]
+    assert leeg == zonder_tools
+    # Zonder de proefvlag documenten zijn ze er nooit; bij een ander profiel doet `zonder` niets.
+    assert not _namen(toets.toolschemas(make_settings(contenttoets=True), [], {})) & ct.KENNISBANK_TOOLS
+    assert ct.contenttoets_zonder({"specialist": "centraal", "kennisbank": {}}) == frozenset()
+
+
+def test_de_aanwijzing_alleen_met_stukken():
+    assert ct.kennisbank_toets({}) == "" and ct.kennisbank_toets(None) == "" and ct.kennisbank_toets({"aantal": 0}) == ""
+    regel = ct.kennisbank_toets({"aantal": 3, "per_soort": {"beleid": 3}})
+    assert regel.startswith("\n\nKENNISBANK ALS TWEEDE BRON: de kennisbank heeft 3 geldende stukken")
+    assert "volgens beleid" in regel and "de wet voor" in regel and "J4" in regel
+
+
+def test_de_context_van_de_beurt_noemt_de_kennisbank_alleen_bij_de_contenttoets():
+    from agent.nodes.antwoord import _variabele_context
+
+    b = _bouw(True)
+    kb = {"aantal": 1, "per_soort": {"beleid": 1}}
+    basis = {"messages": [], "question": "x", "bronstand": {}}
+    assert "KENNISBANK ALS TWEEDE BRON" in _variabele_context(b, {**basis, "specialist": "contenttoets", "kennisbank": kb}, False)
+    assert "KENNISBANK ALS TWEEDE BRON" not in _variabele_context(b, {**basis, "specialist": "contenttoets", "kennisbank": {}}, False)
+    assert "KENNISBANK ALS TWEEDE BRON" not in _variabele_context(b, {**basis, "specialist": "centraal", "kennisbank": kb}, False)
+
+
+def test_de_contenttoets_leest_geen_eigen_documenten():
+    import json
+
+    from agent.tool_execution import document_port
+    from agent.tools import document_tools as dt
+
+    class Poort:
+        def bijlagen(self):
+            return {"status": "ok", "documenten": [{"id": "eigen", "titel": "Mijn memo", "status": "klaar"}]}
+
+        def kennisbank(self):
+            return {"status": "ok", "documenten": [{"id": "kb1", "titel": "Werkinstructie", "status": "klaar",
+                                                     "scope": "platform"}]}
+
+    import dataclasses
+
+    b = dataclasses.replace(_bouw(True), documenten=Poort())
+    poort = document_port(b, {"specialist": "contenttoets", "source_trace": []})
+    assert poort.alleen_kennisbank is True
+    lijst = json.loads(dt.lijst(poort))
+    assert lijst["resultaten"] == []
+    fout = json.loads(dt.lees({"document": "eigen"}, poort))
+    assert fout["status"] == "error"
+    assert document_port(b, {"specialist": "centraal", "source_trace": []}).alleen_kennisbank is False

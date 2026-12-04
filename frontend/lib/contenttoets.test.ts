@@ -132,3 +132,26 @@ describe("het oordeel van de mens (C7)", () => {
     expect(parseToetsbesluiten([besluit(), { nr: 2, oordeel: "misschien" }, null])).toHaveLength(1);
   });
 });
+
+describe("de kennisbank als tweede bron (T4)", async () => {
+  const c = await import("./contenttoets");
+  it("kent dezelfde gronden en woorden als bronmodel", () => {
+    const m = /^GRONDEN: tuple\[str, \.\.\.\] = \(([^)]*)\)/m.exec(bron)?.[1] ?? "";
+    expect([...m.matchAll(/"(\w+)"/g)].map((x) => x[1])).toEqual([...c.GRONDEN]);
+    expect(bron).toContain(`VOLGENS_BELEID = "${c.VOLGENS_BELEID}"`);
+  });
+
+  it("noemt een oordeel op beleid zo, en alleen bij een oordeel met een bron", () => {
+    expect(c.oordeelTekst("juist", "beleid")).toBe("Juist volgens beleid");
+    expect(c.oordeelTekst("mogelijk_onjuist", "beleid")).toBe("Mogelijk onjuist volgens beleid");
+    expect(c.oordeelTekst("niet_in_de_bron", "beleid")).toBe("Niet in de bron");
+    expect(c.oordeelTekst("juist")).toBe("Juist");
+  });
+
+  it("een onbekende grond maakt het blok ongeldig; de markdown noemt het beleid", () => {
+    const met = (grond: unknown) => ({ ...blok, bevindingen: [{ ...blok.bevindingen[0], grond }] });
+    expect(c.isContenttoets(met("beleid") as never)).toBe(true);
+    expect(c.isContenttoets(met("gevoel") as never)).toBe(false);
+    expect(c.toetsMarkdown(met("beleid") as never)).toMatch(/### \[1\] \w[\w ]* volgens beleid/);
+  });
+});

@@ -4,10 +4,19 @@
 
 Nu: **de tekst van de wet- en regelgeving in de kennisgraaf**, zoals de BWB hem levert. Dat zijn wetten, algemene
 maatregelen van bestuur, ministeriële regelingen en beleidsregels, zoals de Invorderingswet 1990, de Uitvoeringsregeling
-Invorderingswet 1990 en de Leidraad Invordering 2008. **Alleen de kennisgraaf**: een bron buiten de graaf draagt geen
-bevinding, ook niet als die in het gesprek aanstaat. Dat geldt voor een kennisgroepstandpunt, een Kamerstuk of een
-uitspraak, en voor wettekst die live van overheid.nl komt (besluit 26 nov 2026). Staat de regeling die de tekst noemt
-niet in de graaf, dan is de bewering *niet in de bron*, met die aanname erbij.
+Invorderingswet 1990 en de Leidraad Invordering 2008.
+
+Daarnaast **de geldende stukken in de kennisbank**: vastgesteld beleid van de organisatie dat een beheerder heeft
+opgenomen (besluit P1 van het plan contenttoets-bronnen, 3 dec 2026). Zoek erin als de graaf een bewering over de
+uitvoering niet draagt, en lees de pagina voor je haar aanwijst. Een oordeel dat alleen op de kennisbank rust, heet
+*volgens beleid* ("juist volgens beleid"): een oordeel over het beleid, nooit over wat de wet zegt. Een bewering over een
+bevoegdheid of een recht toets je aan de wet (J4). Spreekt een stuk uit de kennisbank de wet tegen, dan gaat de wet voor:
+oordeel op de wet en noem het stuk als twijfel. Eigen documenten en documenten uit een werkgebied tellen niet.
+
+Verder **niets buiten de graaf**: een bron buiten de graaf draagt geen bevinding, ook niet als die in het gesprek
+aanstaat. Dat geldt voor een kennisgroepstandpunt, een Kamerstuk of een uitspraak, en voor wettekst die live van
+overheid.nl komt (besluit 26 nov 2026). Staat de regeling die de tekst noemt niet in de graaf, dan is de bewering *niet in
+de bron*, met die aanname erbij.
 
 Later: **RegelSpraak**. Zodra regels als RegelSpraak beschikbaar zijn, wordt die de basis van de toets: een bewering kan
 dan exact worden vergeleken met de geformaliseerde regel. Tot dan is de toets een lezing van de tekst.
