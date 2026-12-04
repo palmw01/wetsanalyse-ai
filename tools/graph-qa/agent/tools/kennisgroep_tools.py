@@ -38,12 +38,6 @@ STANDAARD = 10
 MAX_WOORDEN = 6
 MAX_NOEMT = 40
 
-_BELEID = (
-    " Een kennisgroepstandpunt is beleid van de Belastingdienst, bindend voor de inspecteur: geen wet en geen "
-    "rechtspraak. Noem eerst de bepaling uit de wet, dan het standpunt met zijn kenmerk en datum, en zeg dat het beleid is. "
-    "Een ingetrokken of vervallen standpunt is geen geldend beleid. Of iemand zich op een standpunt kan beroepen, "
-    "beoordeel je niet."
-)
 
 KENNISGROEP_TOOLS: list[dict[str, Any]] = [
     {
@@ -57,7 +51,7 @@ KENNISGROEP_TOOLS: list[dict[str, Any]] = [
             "ECLI, Kamerstuk, bekendmaking of ander standpunt dat het standpunt noemt. Standaard alleen geldende "
             "standpunten; 'status' 'ingetrokken', 'vervallen' of 'alle' als de vraag daarom vraagt. Volgorde 'nieuwste' "
             "(standaard) of 'oudste'. Niet elk standpunt wordt gepubliceerd: geen treffer betekent niet dat er geen "
-            "standpunt is." + _BELEID + "\n"
+            "standpunt is.\n"
             "GEEFT TERUG per standpunt: id (kg:…), label (het kenmerk), titel (het onderwerp), datum, status, orgaan "
             "(de kennisgroep), rechtsgebied (middel en belastingsoort), reeks (rubrieken), link, vervangt en "
             "vervangen_door, en met een artikel wetsverwijzing en tekststand ('eerdere tekst' als het artikel sinds het "
@@ -101,15 +95,15 @@ KENNISGROEP_TOOLS: list[dict[str, Any]] = [
         "description": (
             "De tekst van één kennisgroepstandpunt, live bij de Belastingdienst, per alinea in documentvolgorde met de "
             "kop (Aanleiding, Vraag, Antwoord, Beschouwing, Voetnoten; 'Let op! Intrekking' als het een ouder standpunt "
-            "intrekt). Gebruik het kenmerk uit zoek_standpunten of uit de vraag." + _BELEID +
-            " Citeer letterlijk uit 'tekst'. Voor 'wat is het standpunt' volstaan Vraag en Antwoord.\n"
+            "intrekt). Gebruik het kenmerk uit zoek_standpunten of uit de vraag. Voor 'wat is het standpunt' volstaan "
+            "Vraag en Antwoord.\n"
             "GEEFT TERUG: het stuk (id, label, titel, datum, gepubliceerd, vastgesteld, gewijzigd, status, orgaan, "
             "rechtsgebied, reeks, vervangt, vervangen_door, noemt, bijlagen, gebeurtenissen, link, bron_hash, en "
             "'tekststanden': per genoemd artikel in de kennisgraaf sinds wanneer de tekst van het ARTIKEL geldt en of het "
             "artikel gewijzigd is na dit standpunt; vergelijk zelf geen datums. Dat zegt niets over één lid: noemt de vraag "
             "een lid, zeg dan dat het artikel wijzigde en lees het lid op beide data (geldigheid met peildatum) voor je zegt "
             "dat het lid wijzigde) en per alinea nr, kop, "
-            "soort (alinea, voetnoot, tabel, tabelrij) en tekst. Noem de datum en de status uit 'stuk'. Staat het "
+            "soort (alinea, voetnoot, tabel, tabelrij) en tekst. Staat het "
             "kenmerk niet bij de gepubliceerde standpunten maar trekt een ander het in, dan geeft de fout "
             "'vervangen_door'."
         ),
