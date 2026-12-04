@@ -265,6 +265,16 @@ Elke fase is een eigen PR; de eerste drie veranderen het gedrag van Lex niet.
   standpunt in de onderbouwing (eerder een zachte weigering die wegviel als er iets anders te tonen was), afgeleid werk
   in een blok, en een eigen document of uitleg als bron van een toetsoordeel. Tests:
   `tools/graph-qa/tests/sjablonen/test_rang_draagt_niet.py`; de meting telt de weigeringen via `geweigerd_reden`.
+- **F5 gebouwd:** de tabel draagt ook wat elke rang draagt in woorden (`RANGREGEL`) en welke bronnen erin vallen zonder
+  connectornaam (`RANGBRONNEN`), met `rangzin(r)` en `rangtekst()`. Daaruit komen: de regel `BRONSOORTEN` in
+  `SYSTEM_PROMPT` (de normhiërarchie in één alinea vóór de bestaande zinnen, in het voorvoegsel; +~640 tekens), de
+  omhulsels `OMHULSEL` (context) en `OMHULSEL_KENNISBANK` (intern beleid) en de werkplek: `frontend/lib/bronnen.ts`
+  (`RANGNAAM`, `RANGREGEL`, `rangZin`, met een drift-test tegen `rang.py`) en `Antwoord.tsx`, dat de rangnaam als label
+  toont bij een blok `extern` en de zin eronder uit de rang afleidt (een ouder bericht zonder rang houdt de vaste zin).
+  In het wettekstblok staat een label alleen bij een bepaling die geen norm is (R2: de Leidraad zichtbaar als beleid);
+  een gewoon wetsartikel krijgt er geen, want dat zegt het blok al. `rol_in_antwoord` van elke connector is getoetst
+  tegen zijn rang (`tests/connectors/test_bronprompt.py`: een connector van rang 3 die "onderbouwt wat de wet zegt"
+  is rood). Dit verandert het gedrag van Lex: de meting na uitrol (ADR-010, licht) staat onder *Meten*.
 
 Daarna X4c (de peildatum per tool, §6) en X2b (de omgevingstool).
 

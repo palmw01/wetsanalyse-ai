@@ -590,6 +590,9 @@ uitrol.
 - *Stand F4 (4 dec 2026):* de toets `rang_draagt_niet` staat op alle blokken (`sjablonen/rangtoets.py`, zie ADR-020
   *Stand*); een uitspraak, Kamerstuk of standpunt in de onderbouwing en afgeleid werk in een blok weigert de code nu
   hard. De meting na uitrol (samen met F5) telt de weigeringen en de rondes die ze kosten.
+- *Stand F5 (4 dec 2026):* de teksten volgen de tabel: `BRONSOORTEN` in de prompt noemt de vijf rangen met wat ze
+  dragen (uit `bronmodel.rang.rangtekst`), de omhulsels van de documenttools noemen de rang van het stuk, en de werkplek
+  toont de rangnaam als label (R7). De lichte meting op acceptatie volgt na uitrol, op verzoek.
 - **X4d. Meer toestanden in de graaf.** Niet in dit plan (KR8): wetgeving live dekt eerdere en latere toestanden al.
 
 ### X5. Toolreview volgens *Writing effective tools*

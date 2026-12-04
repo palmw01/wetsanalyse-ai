@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { antwoordDoelen, kaartenVan, normaliseerBronnen, zonderKaarten } from "./bronnen";
+import { RANGNAAM, RANGREGEL, antwoordDoelen, kaartenVan, normaliseerBronnen, rangZin, zonderKaarten } from "./bronnen";
 import type { Bron } from "./types";
 
 const IW = "BWBR0004770", AWB = "BWBR0005537", AWR = "BWBR0002320", AWIR = "BWBR0018472";
@@ -222,5 +223,31 @@ describe("normaliseerBronnen – karakterisering", () => {
       oud("geen-plek"),
     ];
     expect(normaliseerBronnen([...extra, ...overzichtsantwoord()])).toMatchSnapshot();
+  });
+});
+
+describe("de rang in de werkplek (ADR-020 F5)", () => {
+  const rangPy = readFileSync(new URL("../../packages/bronmodel/bronmodel/rang.py", import.meta.url), "utf8");
+  const dictVan = (naam: string): Record<string, string> => {
+    const blok = rangPy.split(`\n${naam}: dict[Rang, str] = {`)[1].split("\n}")[0];
+    return Object.fromEntries([...blok.matchAll(/Rang\.(\w+): "([^"]+)"/g)].map((m) => [m[1], m[2]]));
+  };
+  const LEDEN = ["NORM", "GEPUBLICEERD_BELEID", "UITLEG", "INTERN_BELEID", "CONTEXT"] as const;
+
+  it("draagt de rangnamen en de regels van het bronmodel", () => {
+    const namen = dictVan("RANGNAAM"), regels = dictVan("RANGREGEL");
+    LEDEN.forEach((lid, i) => {
+      const r = (i + 1) as 1 | 2 | 3 | 4 | 5;
+      expect(RANGNAAM[r]).toBe(namen[lid]);
+      expect(RANGREGEL[r]).toBe(regels[lid]);
+    });
+  });
+
+  it("leidt de zin bij een blok af van de rang", () => {
+    expect(rangZin("uitspraak", 3)).toBe("Uitspraken, geen wettekst: het draagt hoe de norm wordt uitgelegd of tot stand kwam, niet wat de wet zegt.");
+    expect(rangZin("standpunt", 4)).toContain("wat volgens het beleid van de organisatie geldt, niet wat de wet zegt");
+    expect(rangZin("wettekst_live", 1)).toBe("Wetgeving buiten de kennisgraaf: wat de wet zegt.");
+    // Een ouder bericht zonder rang houdt de zin van vóór ADR-020.
+    expect(rangZin("kamerstuk")).toBe("Parlementaire stukken, geen wettekst: het onderbouwt een uitleg, niet wat de wet zegt.");
   });
 });

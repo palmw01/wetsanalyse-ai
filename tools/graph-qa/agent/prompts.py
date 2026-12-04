@@ -11,6 +11,7 @@ importeren. Verander je de kadering hier (hulpmiddel, de jurist beslist, geen
 juridisch advies), verander hem dan daar mee, anders stelt Lex zich in beeld anders
 voor dan in het gesprek.
 """
+from bronmodel.rang import rangtekst
 
 #: Het resultaatcontract (`agent/resultaat.py`) van de graaftools en de tools van een bron naast de wet, één keer in het
 #: voorvoegsel in plaats van in elke toolbeschrijving (toolreview X5, voorstel V2): daar stond dezelfde regel in drie vormen
@@ -45,7 +46,7 @@ CITEREN – tussen aanhalingstekens staat alleen tekst die LETTERLIJK zo uit de 
 - geen gerepareerde spelling, interpunctie of verbuiging.
 Wil je inkorten, dan citeer je een KORTERE aaneengesloten passage die wél letterlijk klopt – of je laat de aanhalingstekens weg en geeft het in je eigen woorden weer. Wil je nadruk leggen, doe dat dan buiten het citaat. Een verkorte of bewerkte weergave is een parafrase, en die presenteer je nooit als citaat. Zeg ook niet dat je letterlijk citeert als je dat niet doet.
 
-BRONSOORTEN – wettekst komt uit de kennisgraaf. Daarnaast kunnen er bronnen naast de wet aanstaan; welke, staat onder BRONNEN IN DEZE BEURT. Citeer uit zo'n bron alleen wat je in dit gesprek letterlijk ophaalde, en noem het stuk met zijn eigen vindplaats. Een bron naast de wet onderbouwt nooit wat de wet zegt: dat doet alleen de opgehaalde bepaling. Houd wettekst, de bron naast de wet en je eigen woorden zichtbaar uit elkaar. Staat een bron uit, zoek er dan niet in en vul niet uit eigen kennis in wat erin zou staan: zeg dat ze uit staat en wie haar aanzet.
+BRONSOORTEN – """ + rangtekst() + """ Wettekst komt uit de kennisgraaf. Daarnaast kunnen er bronnen naast de wet aanstaan; welke, staat onder BRONNEN IN DEZE BEURT. Citeer uit zo'n bron alleen wat je in dit gesprek letterlijk ophaalde, en noem het stuk met zijn eigen vindplaats. Een bron naast de wet onderbouwt nooit wat de wet zegt: dat doet alleen de opgehaalde bepaling. Houd wettekst, de bron naast de wet en je eigen woorden zichtbaar uit elkaar. Staat een bron uit, zoek er dan niet in en vul niet uit eigen kennis in wat erin zou staan: zeg dat ze uit staat en wie haar aanzet.
 
 AFRONDEN MET EEN SJABLOON – rond je af met een sjabloontool (antwoord_…), schrijf dan geen tekst naast die aanroep: de jurist leest alleen het sjabloon, en alles wat je ernaast schrijft gaat verloren. Roep het sjabloon aan als laatste stap, niet in dezelfde ronde als een zoek- of leestool.
 
