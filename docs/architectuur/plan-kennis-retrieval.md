@@ -574,8 +574,13 @@ structuurtakken van `context` zonder tekst). Een bron die uit staat, komt zonder
   vervalt dus niet op deze meting.
 - **V5** (PR #2133, op X10): `verwijst_naar_deze` en `referenced_by` uit `centraal_breed`; ze blijven voor wetsanalyse.
   Het brede voorvoegsel is daarmee +0,1k tokens tegen master in plaats van +0,75k. Zie `toolreview-centraal.md` V5.
-- **Open:** de meting met Lex op acceptatie (hoogstens 8 ketens, plafond 1M) na de uitrol; die beslist of de tool naar
-  de kern gaat (KR10), en dan of `get_context` en `follow_verwijzingen` eruit kunnen.
+- **Meting met Lex** ([`metingen/bronketen-2026-12-04-x2b-met-lex/`](metingen/bronketen-2026-12-04-x2b-met-lex/README.md),
+  `2160dab9`, BK-20 en BK-19, 590k): Lex riep `meer_tools` niet aan en gebruikte `omgeving` dus niet; de inkomende
+  verwijzing van BK-20 bleef gemist. De vervalregel is daarmee niet op de tool zelf te toetsen. Wat de meting laat zien:
+  achter `meer_tools` (KR10) wordt de tool niet gevonden.
+- **Open (keuze voor de gebruiker, herziening van KR10):** `omgeving` in de kern in de plaats van `get_context` en
+  `follow_verwijzingen` (de kern wordt er niet groter van), of een regel in `centraal` die bij een vraag over wat aan een
+  bepaling hangt naar `meer_tools` wijst; daarna dezelfde twee ketens opnieuw.
 
 ### X3. Het afgelegde pad zichtbaar
 
