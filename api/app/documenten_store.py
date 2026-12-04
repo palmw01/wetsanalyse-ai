@@ -28,6 +28,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import math
 import re
 import subprocess
 import sys
@@ -998,7 +999,8 @@ async def zoek(eigenaar: str, vraag: str, document_ids: list[str] | None = None,
     None bij een PDF en vóór de eerste kop). Titel en kop zoeken mee, met een lager gewicht, maar staan nooit in `tekst`.
 
     Eerst de chunks met alle termen (de EN van `websearch_to_tsquery`). Zijn dat er minder dan `limiet`, dan vult de
-    OF-terugval aan (plan fase 5, 5b): chunks met een deel van de termen, de meeste termen eerst, daarbinnen op
+    OF-terugval aan (plan fase 5, 5b): chunks met een deel van de termen, de meeste termen eerst, dan de zeldzaamste
+    (de idf van de gevonden termen binnen het zoekbereik, 5g), daarbinnen op
     `ts_rank_cd`. Eén ontbrekend woord laat een passage zo niet meer vallen (nulmeting 5a: de vraag als zin vond 16%).
     Een uitsluiting (`-woord`) en een frase blijven gelden. `alle_termen` zegt per treffer uit welke van de twee hij
     komt.
@@ -1044,7 +1046,9 @@ _ZOEK_VOLGORDE = "ORDER BY score DESC, c.document_id, c.pagina, c.start LIMIT :l
 _OF_KOLOMMEN = (
     "SELECT c.document_id, d.titel, d.eenheid, d.scope, d.versie, d.datum, d.geldig_tot, c.pagina, c.start, c.eind, c.kop, "
     "ts_rank_cd(c.tsv, z.q) AS score, substr(p.tekst, c.start + 1, c.eind - c.start) AS tekst, "
-    "(SELECT count(*) FROM unnest(z.termen) t WHERE t = ANY(tsvector_to_array(c.tsv))) AS dekking "
+    "(SELECT count(*) FROM unnest(z.termen) t WHERE t = ANY(tsvector_to_array(c.tsv))) AS dekking, "
+    "(SELECT coalesce(sum(w.g), 0) FROM unnest(CAST(:idf_termen AS text[]), CAST(:idf_gewichten AS float8[])) AS w(t, g) "
+    "WHERE w.t = ANY(tsvector_to_array(c.tsv))) AS gewicht "
 )
 _OF_SQL = (
     _OF_KOLOMMEN + _ZOEK_BRON
@@ -1056,7 +1060,29 @@ _OF_UITGESLOTEN = (
     "AND NOT c.tsv @@ (replace(websearch_to_tsquery('dutch', :negatief)::text, ' & ', ' | ')::tsquery "
     "|| replace(websearch_to_tsquery('simple', :negatief)::text, ' & ', ' | ')::tsquery) "
 )
-_OF_VOLGORDE = "ORDER BY dekking DESC, score DESC, c.document_id, c.pagina, c.start LIMIT :limiet"
+_OF_VOLGORDE = "ORDER BY dekking DESC, gewicht DESC, score DESC, c.document_id, c.pagina, c.start LIMIT :limiet"
+#: Hoeveel chunks in het zoekbereik elke term van de vraag hebben (de documentfrequentie, voor `idf`), en hoeveel chunks
+#: er in het bereik zijn. Alleen binnen het bereik van de vraag: geen statistiek over de documenten van een ander.
+_DF_SQL = (
+    "SELECT t AS term, count(*) AS n FROM document_chunks c JOIN documenten d ON d.id = c.document_id "
+    "CROSS JOIN unnest(tsvector_to_array(to_tsvector('dutch', :kaal))) t "
+    "WHERE d.status = 'klaar' AND t = ANY(tsvector_to_array(c.tsv)) "
+)
+_N_SQL = "SELECT count(*) AS n FROM document_chunks c JOIN documenten d ON d.id = c.document_id WHERE d.status = 'klaar' "
+
+
+def idf(n_chunks: int, df: int) -> float:
+    """Hoe zeldzaam een term is in het zoekbereik (de idf van BM25, altijd positief): een woord in weinig chunks weegt
+    zwaarder dan een woord dat overal staat."""
+    return math.log((n_chunks - df + 0.5) / (df + 0.5) + 1)
+
+
+async def _idf_gewichten(conn, bereik: Zoekbereik, kaal: str) -> dict[str, Any]:
+    """De idf per term van de vraag binnen het bereik, als parameters voor de OF-terugval (`gewicht`). Een tabelscan over
+    de chunks van het bereik; de OF-terugval draait alleen als de EN te weinig vond."""
+    n = (await _rijen(conn, _N_SQL, "", bereik, {}))[0]["n"]
+    df = {r["term"]: int(r["n"]) for r in await _rijen(conn, _DF_SQL, "GROUP BY t", bereik, {"kaal": kaal})}
+    return {"idf_termen": list(df), "idf_gewichten": [idf(int(n), d) for d in df.values()]}
 
 
 async def _rijen(conn, sql: str, volgorde: str, bereik: Zoekbereik, params: dict[str, Any]):
@@ -1079,6 +1105,7 @@ async def _zoek_postgres(conn, bereik: Zoekbereik, vraag, limiet) -> list[dict[s
     if len(treffers) >= limiet or not _termen(positief):
         return treffers
     params = {"positief": positief, "kaal": positief.replace('"', " "), "limiet": limiet}
+    params |= await _idf_gewichten(conn, bereik, params["kaal"])
     sql = _OF_SQL
     if negatief:
         sql += _OF_UITGESLOTEN
@@ -1123,20 +1150,27 @@ async def _zoek_python(conn, bereik: Zoekbereik, vraag, limiet) -> list[dict[str
         q = q.where(d.scope == PLATFORM)
     else:
         q = q.where(d.eigenaar == bereik.eigenaar)
+    rijen = (await conn.execute(q)).mappings().all()
     uit = []
-    for r in (await conn.execute(q)).mappings().all():
+    gezien = []
+    for r in rijen:
         stuk = r["paginatekst"][r["start"]:r["eind"]]
         # Een afgebroken woord uit een PDF telt aaneen, zoals in de index van Postgres (`_vul_fulltext`).
         gewoon = stuk.replace("\ufffe", "").lower()
         kop, titel = (r["kop"] or "").lower(), (r["titel"] or "").lower()
+        aanwezig = {t for t in termen if t in gewoon or t in kop or t in titel}
+        gezien.append(aanwezig)  # de documentfrequentie telt elke chunk in het bereik, zoals op Postgres
         if any(t in gewoon or t in kop or t in titel for t in weg):
             continue
-        dekking = sum(1 for t in termen if t in gewoon or t in kop or t in titel)
+        dekking = len(aanwezig)
         if dekking:
             score = float(sum(gewoon.count(t) + _GEWICHT_KOP * kop.count(t) + _GEWICHT_TITEL * titel.count(t)
                               for t in termen))
-            uit.append((dekking, _treffer({**r, "tekst": stuk}, score, alle_termen=dekking == len(termen))))
-    uit.sort(key=lambda x: (-x[0], -x[1]["score"], x[1]["document_id"], x[1]["pagina"], x[1]["start"]))
+            uit.append((aanwezig, _treffer({**r, "tekst": stuk}, score, alle_termen=dekking == len(termen))))
+    # De idf binnen het bereik (zoals `_idf_gewichten`): bij een gelijk aantal termen gaat de zeldzaamste voor.
+    gewicht = {t: idf(len(rijen), sum(1 for a in gezien if t in a)) for t in termen}
+    uit.sort(key=lambda x: (-len(x[0]), -sum(gewicht[t] for t in x[0]), -x[1]["score"], x[1]["document_id"],
+                            x[1]["pagina"], x[1]["start"]))
     return [t for _, t in uit[:limiet]]
 
 

@@ -1587,7 +1587,9 @@ de vlag geven alle routes 404 en draait de bewaartaak niet, behalve `GET /v1/doc
   `simple`). Zijn dat minder dan `limiet` treffers, dan vult een OF-vraag aan: de `dutch`-termen met `|` (zonder
   stopwoorden, anders vindt "de" elke chunk), gerangschikt op het aantal termen in de chunk en dan `ts_rank_cd`. Een
   frase blijft een frase, een uitsluiting (`-woord`) geldt ook in de aanvulling. Elke treffer draagt `alle_termen`; een
-  vraag zonder antwoord geeft dus wel treffers, met `alle_termen: false`. `_zoek_python` (SQLite) volgt dezelfde regel
+  vraag zonder antwoord geeft dus wel treffers, met `alle_termen: false`. Bij een gelijk aantal termen gaat de zeldzaamste
+  voor (`gewicht`: de som van de `idf` van de gevonden termen, 5g), met `N` en `df` alleen binnen het zoekbereik
+  (`_idf_gewichten`; nooit over de documenten van een ander), en pas daarna `ts_rank_cd`. `_zoek_python` (SQLite) volgt dezelfde regel
   met een korte stopwoordenlijst. Meten: `scripts/meet_documenten_zoeken.py` op Postgres (eigen documenten en een
   kennisbank in het klein, `scripts/documenten_zoeken_kennisbank/`).
 - **Titel en kop in de index** (plan fase 5, 5g; D5). Een chunk draagt `kop`: bij een document met blokken het laatste

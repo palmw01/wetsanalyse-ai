@@ -741,7 +741,11 @@ en de titel van het document staan met een lager gewicht in de fulltext-index (`
 bewaartaak opnieuw (`index_versie`). Gemeten ([meting](metingen/documenten-zoeken-2026-12-04-context-index/README.md)):
 recall@5 88% als zin en 84% met zoekwoorden; context en codes vrijwel volledig, de eigen documenten gelijk. Wat mist, is
 parafrase onder verdringing. **5c en 5d blijven daarom uit**; `pg_trgm` ook (het zou in deze set één samenstelling
-winnen, en het vraagt een infra-deploy). Een PDF heeft nog geen koppen: daar helpt alleen de titel.
+winnen, en het vraagt een infra-deploy). Een PDF heeft nog geen koppen: daar helpt alleen de titel. Daarna rangschikt de
+OF-terugval bij een gelijk aantal termen op de idf van de gevonden termen, alleen binnen het zoekbereik (geen statistiek
+over de documenten van een ander): recall@5 als zin 91%, MRR 0,67 → 0,77, en de samenstelling die `pg_trgm` zou winnen
+vindt de idf ook ([meting](metingen/documenten-zoeken-2026-12-04-idf/README.md)). Lengtenormalisatie is gemeten en
+niet gebouwd. Of `pg_trgm` er toch komt, is keuze F6 in het plan (voorstel: niet, tot een meting met echte stukken).
 
 ## Waarom niet anders
 

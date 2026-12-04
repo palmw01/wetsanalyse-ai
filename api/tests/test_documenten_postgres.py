@@ -146,3 +146,15 @@ async def test_titel_en_kop_staan_met_een_lager_gewicht_in_de_index(documenten_c
     assert (await documenten_client.get("/v1/documenten/zoek", params=zoek, headers=B)).json()["treffers"] == []
     assert await store.herindexeer() == 1
     assert (await documenten_client.get("/v1/documenten/zoek", params=zoek, headers=B)).json()["treffers"] == r
+
+
+async def test_de_of_terugval_rangschikt_een_zeldzame_term_eerst(documenten_client):
+    """Plan fase 5, 5g: de idf telt binnen het zoekbereik, op Postgres zoals op SQLite."""
+    from test_documenten_tekst import ZELDZAAM, klaar_tekst
+
+    await klaar_tekst(documenten_client, ZELDZAAM, "werkinstructie.md", headers={"Content-Type": "text/markdown"})
+    r = (await documenten_client.get("/v1/documenten/zoek", params={"q": "staat exploot"}, headers=B)).json()["treffers"]
+    assert "exploot" in r[0]["tekst"] and not r[0]["alle_termen"]
+    # Een ander bereik (de documenten van C) telt niet mee: daar is niets.
+    assert (await documenten_client.get("/v1/documenten/zoek", params={"q": "staat exploot"},
+                                        headers=C)).json()["treffers"] == []

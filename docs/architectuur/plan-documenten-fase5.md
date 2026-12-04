@@ -250,6 +250,12 @@ tot een meting met echte stukken laat zien dat de jurist erdoor gehinderd wordt.
 IDF-gewicht en `pg_trgm` (alleen K31; een infra-deploy) staan in de meting beschreven en zijn niet gebouwd. Open: de lichte
 meting met Lex op acceptatie na de uitrol, want de toolbeschrijving noemt `onder_kop`.
 
+**Stand (4 dec 2026): stap 3 gebouwd** (branch `claude/kennisbank-rangschikking`): de drie opties van stap 2 uitgewerkt.
+In de OF-terugval komt tussen het aantal termen en `ts_rank_cd` de idf van de gevonden termen, geteld binnen het
+zoekbereik ([meting](metingen/documenten-zoeken-2026-12-04-idf/README.md)): kennisbank recall@5 als zin 88% → 91%
+(recall@10 97%), MRR 0,67 → 0,77; K26 en K31 opgelost; de eigen documenten gelijk. Lengtenormalisatie is gemeten en niet
+gebouwd (de MRR van de kennisbank zakt). `pg_trgm` heeft in de set geen winst meer: keuze **F6**.
+
 Gepland op 4 dec 2026, na een vergelijking met de gangbare RAG-pijplijn (chunking, embeddings, BM25, reranken,
 contextual retrieval). De meeste stappen hebben we al of zijn bewust uitgesteld:
 
@@ -317,7 +323,7 @@ goed genoeg, dan blijven 5c en 5d uit, en dat staat dan in de ADR.
 
 ## Keuzes
 
-Bij elke keuze het voorstel en het alternatief met zijn gevolg; besluit door de gebruiker. Alle vijf zijn besloten op 3 december 2026, telkens het voorstel.
+Bij elke keuze het voorstel en het alternatief met zijn gevolg; besluit door de gebruiker. F1–F5 zijn besloten op 3 december 2026, telkens het voorstel; F6 is open.
 
 ### F1. Welke stap eerst?
 
@@ -396,3 +402,26 @@ Nieuw t.o.v. de eerste versie van dit plan: een werkgebied heeft geen ledenlijst
   rechtenmodel voor álle werkgebieden (annotaties, begrippen, bronselecties), dus een eigen spoor vóór 5e.
 - **Alternatief: geen scope `werkgebied`**, alleen privé en (5f) platform. Gevolg: K3 vervalt; een jurist die een stuk wil
   delen, vraagt de beheerder het in de kennisbank te zetten.
+
+### F6. `pg_trgm` voor de kennisbank (5g)?
+
+**Open (4 dec 2026).** `pg_trgm` vindt een deel van een woord (een samenstelling als "Kostenbesluit" op "kosten", een
+tikfout, een code met een ander streepje). Na 5g stap 3 wint het in de meetset niets meer: de enige vraag die het zou
+winnen (K31) vindt de idf al, en codes vindt de fulltext (nummer 7/8 en 8/8 in de top 10;
+[meting](metingen/documenten-zoeken-2026-12-04-idf/README.md)).
+
+- **Voorstel: niet bouwen**, tot een meting met echte stukken uit de kennisbank een samenstelling of tikfout laat zien
+  die de jurist hindert (Lex vindt haar ook niet door opnieuw te zoeken). Gevolg: geen infra-deploy en geen tweede index.
+- **Alternatief: nu bouwen.** Wat het vraagt:
+  - een infra-deploy (`azure-infra`, eerst `wat-if`): de extensie `PG_TRGM` in de serverparameter `azure.extensions` van de
+    Flexible Server in `deploy/azure/main.bicep`, en een guard in `poort.yml` dat de lijst alleen die extensie toestaat;
+  - `CREATE EXTENSION IF NOT EXISTS pg_trgm` in de start van de api (`reconcile_schema`), met een terugval als de extensie
+    er niet is (SQLite, een straat zonder de parameter);
+  - een GIN-index met `gin_trgm_ops` op de tekst die je zoekt: de chunktekst staat niet in een kolom (alleen offsets, D5),
+    dus een eigen kolom met tekst, kop en titel (een expressie-index kan niet: de tekst komt uit een join). Dat is ±de grootte van de
+    paginatekst erbij;
+  - een tweede ranglijst (`similarity`/`word_similarity` boven een drempel) die met de fulltext wordt samengevoegd (RRF),
+    alleen in de OF-terugval;
+  - dezelfde meting ervoor en erna, en een regel in de ADR.
+  Gevolg: een infra-deploy die GraphDB niet raakt maar wel de database; meer opslag; en in deze set geen gemeten winst.
+
