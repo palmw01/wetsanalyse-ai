@@ -33,11 +33,13 @@ NAAM = "omgeving"
 #: Per soort: wat de verbinding is (in woorden, voor het model) en waar ze vandaan komt: de graaf, een connector of de
 #: documenten. De volgorde is die van het resultaat: eerst de wet zelf, dan wat erop rust, dan de lagen eromheen.
 SOORTEN: dict[str, tuple[str, str]] = {
+    # Eerst: het gepubliceerde beleid bij de bepaling. Dat vraagt een jurist het vaakst, en in de hermeting van spoor X
+    # (BK-05) zei Lex dat de Leidraad "apart kan worden opgezocht" in plaats van haar te lezen.
+    "beleidsregels": ("graaf", "beleidsregels en circulaires in de BWB die naar haar verwijzen (noemen, niet per se "
+                               "uitwerken)"),
     "plaats": ("graaf", "het hoofdstuk of de afdeling waarin ze staat, haar leden, en de bepaling ervoor en erna"),
     "verwijst_naar": ("graaf", "waar de bepaling (of een lid of onderdeel ervan) naar verwijst"),
     "verwezen_door": ("graaf", "bepalingen in wet- en regelgeving die naar haar verwijzen"),
-    "beleidsregels": ("graaf", "beleidsregels en circulaires in de BWB die naar haar verwijzen (noemen, niet per se "
-                               "uitwerken)"),
     "grondslag": ("graaf", "waarop de bepaling berust, en welke regelingen op haar berusten (delegatie)"),
     "wijzigingen": ("graaf", "de bekendmakingen van de laatste wijziging en de inwerkingtreding van deze tekst"),
     "kamerstukken": ("graaf", "de Kamerdossiers van de wet die de tekst haar huidige inhoud gaf"),
@@ -182,8 +184,31 @@ def _verwezen_door(g: GraphPort, bwb: str, aand: str, lid: str | None, *, beleid
     rijen = _lees(g, queries.verwezen_door_per_rang(bwb, aand, lid, beleid=beleid, limit=TELGRENS, offset=0, meer=True))
     uit = [compact({"id": r.get("bron", ""), "label": _kort(r.get("bronLabel")), "jci": r.get("bronJci", ""),
                     "regeling": r.get("citeertitel", ""), "anker": _kort(r.get("ankerTekst")),
-                    "bwb": _bwb_van(r.get("bron", ""))}) for r in rijen[:TELGRENS] if r.get("bron")]
+                    "bwb": _bwb_van(r.get("bron", "")),
+                    "lezen": lezen_van(_bwb_van(r.get("bron", "")), r.get("bepalingNummer", ""),
+                                       r.get("bepalingSoort", ""))}) for r in rijen[:TELGRENS] if r.get("bron")]
+    if beleid:
+        # Eén rij per bepaling van het beleid: de verwijzingen staan vaak in de onderdelen van één divisie, en dan
+        # vulden die de eerste plaatsen en leek het één stuk beleid.
+        gezien: set[str] = set()
+        uniek = []
+        for rij in uit:
+            sleutel = json.dumps(rij.get("lezen"), sort_keys=True) if rij.get("lezen") else rij["id"]
+            if sleutel not in gezien:
+                gezien.add(sleutel)
+                uniek.append(rij)
+        uit = uniek
     return Soortuitkomst(uit, ten_minste=len(rijen) > TELGRENS)
+
+
+def lezen_van(bwb: str, nummer: str, soort: str) -> dict[str, Any] | None:
+    """De leesaanroep voor de bepaling waarin een verwijzing staat: `get_artikel` bij een artikel, `get_bepaling` bij een
+    divisie (een beleidsregel met decimale nummers). Zonder BWB-id of nummer: geen (dan zoekt het model het zelf)."""
+    if not bwb or not nummer:
+        return None
+    if soort == "Divisie":
+        return {"tool": "get_bepaling", "args": {"bwb_id": bwb, "nummer": nummer}}
+    return {"tool": "get_artikel", "args": {"bwb_id": bwb, "artikel": nummer}}
 
 
 def _grondslag(g: GraphPort, bwb: str, aand: str | None) -> Soortuitkomst:

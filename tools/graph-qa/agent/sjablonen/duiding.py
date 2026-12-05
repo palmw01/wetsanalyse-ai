@@ -471,6 +471,43 @@ def _eerste_plek(iri: str, rijen: dict[str, dict[str, Any]]) -> tuple[str, str, 
     return None
 
 
+#: Zoveel passages neemt de code in één aanroep zelf over uit gelezen tekst (`uit_gelezen_tekst`); daarboven weigert ze.
+MAX_AANVULLEN = 4
+
+
+def uit_gelezen_tekst(los: list[str], rijen: dict[str, dict[str, Any]],
+                      trace: Trace) -> tuple[list[Citaat], list[str]]:
+    """De passages die de code zelf kan overnemen voor artikelen die de uitleg noemt zonder passage: (citaten, de rest).
+
+    Is de tekst van het artikel gelezen, dan de eerste zin ervan (`_eerste_plek`); noemt een gelezen bepaling het, dan de
+    zin die het noemt (`_genoemd_in_tekst`). Dat zijn precies de passages die de weigering anders als opdracht teruggaf,
+    letterlijk uit de bron: de weigering kostte een ronde en vaak een tweede, waarna het model in tekst antwoordde en een
+    citaat niet letterlijk overnam (hermeting spoor X, BK-07: 11 rondes, twee weigeringen, *ongegrond*). Wat niet gelezen
+    is (ophalen, uit het geheugen, wettekst van overheid.nl) blijft een weigering: de code haalt niets uit het geheugen
+    van het model op (besluit D). Geen tekst van het model bij zo'n passage: `waarom` blijft leeg."""
+    citaten: list[Citaat] = []
+    rest: list[str] = []
+    live_ids = live_artikelen(trace)
+    for vermelding in los:
+        nummer = vermelding.removeprefix("artikel ")
+        iri = artikel_in_trace(nummer, trace) or artikel_in_trace(nummer, trace, ook_afgeleid=True)
+        plek = None
+        if len(citaten) < MAX_AANVULLEN and nummer.casefold() not in live_ids:
+            if iri and any(_binnen(k, iri) for k in rijen):
+                plek = _eerste_plek(iri, rijen)
+            elif not iri and (waar := _genoemd_in_tekst(nummer, rijen)):
+                plek = waar[0]
+        gevonden = _citaat({"bepaling": plek[0], "van": plek[1], "tot": plek[2]}, rijen, trace, []) if plek else None
+        if gevonden:
+            citaten.extend(gevonden if isinstance(gevonden, list) else [gevonden])
+        else:
+            rest.append(vermelding)
+    if citaten:
+        logger.info("passage overgenomen", extra={"categorie": "functioneel", "sjabloon": "antwoord_duiding",
+                                                   "passages": len(citaten)})
+    return citaten, rest
+
+
 def _genoemd_is_gelezen(los: list[str], rijen: dict[str, dict[str, Any]], trace: Trace) -> Onvulbaar:
     """Wat het antwoord noemt, moet gelezen zijn (D, besluit gebruiker 7 nov 2026). Per artikel zonder passage:
 
@@ -574,7 +611,10 @@ def vul(invoer: dict[str, Any], trace: Trace) -> Antwoord:
     gelezen = [g for stuk in weg if (g := _gelezen_bepaling(stuk, rijen, trace))]
     if los := _niet_onderbouwd("\n".join([kort, *(c.waarom for c in citaten), *twijfel]), citaten, extern, trace,
                                gelezen=gelezen):
-        raise _genoemd_is_gelezen(los, rijen, trace)
+        overgenomen, los = uit_gelezen_tekst(los, rijen, trace)
+        citaten += [c for c in overgenomen if all(c.tekst != b.tekst for b in citaten)]
+        if los:
+            raise _genoemd_is_gelezen(los, rijen, trace)
     blokken: list[Any] = [Toelichting(kop="Kort antwoord", tekst=kort), *([Citaten(items=citaten)] if citaten else [])]
     if fouten:
         blokken.append(Leemte(tekst=niet_getoond_tekst(len(fouten))))

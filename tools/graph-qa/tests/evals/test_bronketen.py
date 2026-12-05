@@ -302,7 +302,7 @@ def test_main_herscoort_een_opname_en_schrijft_een_meetmap(tmp_path, monkeypatch
     m = _meet(s, {})
     opname = tmp_path / "opname.json"
     opname.write_text(json.dumps(m["opname"]), encoding="utf-8")
-    monkeypatch.setattr(bronketen, "laad_set", lambda: s)
+    monkeypatch.setattr(bronketen, "laad_versie", lambda versie: s)
     monkeypatch.setattr(bronketen, "METINGEN", tmp_path)
     bronketen.main(["--herscoor", str(opname), "--naar", "proef", "--datum", "2026-01-01"])
     map_ = tmp_path / "bronketen-2026-01-01-proef"
@@ -314,7 +314,7 @@ def test_main_herscoort_een_opname_en_schrijft_een_meetmap(tmp_path, monkeypatch
 def test_main_meet_live_met_de_aanroeper_en_sluit_hem(monkeypatch, capsys):
     s = _rapportset()
     gesloten = []
-    monkeypatch.setattr(bronketen, "laad_set", lambda: s)
+    monkeypatch.setattr(bronketen, "laad_versie", lambda versie: s)
     monkeypatch.setattr(bronketen, "_live_aanroeper",
                         lambda: ((lambda tool, args: _contract([])), lambda: gesloten.append(True)))
     monkeypatch.setattr("eval.run_eval._laad_env", lambda: None)

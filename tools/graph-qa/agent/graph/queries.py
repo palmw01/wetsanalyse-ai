@@ -933,6 +933,9 @@ def verwijst_naar_deze(bwb_id: str, artikel: str, lid: str | None = None, limit:
 }} ORDER BY ?bron ?ankerTekst ?soort ?bronLabel ?bronJci {_pagina(lim, offset, meer)}"""
 
 
+#: Het BWB-id vooraan een graaf-IRI (`urn:bwb:BWBR…:…`).
+_BWB_UIT_IRI = re.compile(rf"^{re.escape(NS)}(BWB[RV]\d+)")
+
 #: De `bwb:soort` van een regeling die gepubliceerd beleid is (rang 2); gelijk aan `bronmodel.rang.BELEIDSSOORTEN`.
 BELEIDSSOORTEN = ("beleidsregel", "circulaire")
 
@@ -951,7 +954,7 @@ def verwezen_door_per_rang(bwb_id: str, artikel: str, lid: str | None = None, *,
     filter_ = (f"FILTER(BOUND(?rs) && LCASE(STR(?rs)) IN ({soorten}))" if beleid
                else f"FILTER(!BOUND(?rs) || LCASE(STR(?rs)) NOT IN ({soorten}))")
     return PREFIXES + f"""SELECT ?bron (SAMPLE(?bl) AS ?bronLabel) (SAMPLE(?bj) AS ?bronJci) (SAMPLE(?at) AS ?ankerTekst)
-       (SAMPLE(?ct) AS ?citeertitel) WHERE {{
+       (SAMPLE(?ct) AS ?citeertitel) (SAMPLE(?bn) AS ?bepalingNummer) (SAMPLE(?bs) AS ?bepalingSoort) WHERE {{
   {node_patroon(bwb_id, artikel, lid)}
   ?node (bwb:heeftLid|bwb:heeftOnderdeel)* ?doel .
   {{ ?bron bwb:verwijstNaar ?doel . }}
@@ -965,6 +968,10 @@ def verwezen_door_per_rang(bwb_id: str, artikel: str, lid: str | None = None, *,
   OPTIONAL {{ ?bron bwb:doelLabel ?stubLabel }}
   BIND(COALESCE(?eigenLabel, ?stubLabel) AS ?bl)
   OPTIONAL {{ ?bron bwb:jci ?bj }}
+  # De bepaling (artikel of divisie) waarin de verwijzing staat, met haar nummer: daarmee is de volgende stap één
+  # leesaanroep (`get_artikel` of `get_bepaling`), ook als de verwijzing in een lid of onderdeel staat.
+  OPTIONAL {{ ?bep (bwb:heeftLid|bwb:heeftOnderdeel)* ?bron . ?bep a ?bt .
+    FILTER(?bt IN (bwb:Artikel, bwb:Divisie)) ?bep bwb:nummer ?bn . BIND(STRAFTER(STR(?bt), "{ONTOLOGIE}") AS ?bs) }}
 }} GROUP BY ?bron ORDER BY ?bron {_pagina(lim, offset, meer)}"""
 
 

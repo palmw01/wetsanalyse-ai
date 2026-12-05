@@ -252,17 +252,15 @@ def elf() -> tuple[str, str]:
                                       "resultaten": [rij]})
 
 
-def test_de_weigering_voor_een_gelezen_artikel_geeft_de_plek_en_die_is_over_te_nemen():
+def test_een_gelezen_artikel_zonder_passage_krijgt_de_plek_van_de_code():
+    """Eerst gaf de weigering de plek (A6 run 1, E09); sinds de hermeting van spoor X (BK-07) neemt de code die plek zelf
+    over: dezelfde passage als wanneer het model haar uit de melding overnam, zonder ronde."""
     trace = [tien(), elf()]
-    with pytest.raises(Onvulbaar) as fout:
-        vul("antwoord_duiding", duiding(twijfel=["Artikel 11 kent een eigen termijn van twee weken."]), trace)
-    melding = str(fout.value)
-    assert fout.value.code == "genoemd_gelezen" and "terwijl de tekst al is opgehaald" in melding
-    plek = f"bepaling {ELF}, van “De belastingschuldige wordt door de ontvanger”, tot “alsnog binnen twee weken te betalen.”"
-    assert plek in melding
-    # Wat de melding geeft, vult het sjabloon in één keer.
+    code = vul("antwoord_duiding", duiding(twijfel=["Artikel 11 kent een eigen termijn van twee weken."]), trace)
     invoer = duiding(twijfel=["Artikel 11 kent een eigen termijn van twee weken."])
     invoer["onderbouwing"].append({"bepaling": ELF, "van": "De belastingschuldige wordt door de ontvanger",
                                    "tot": "alsnog binnen twee weken te betalen.", "waarom": "De aanmaning."})
-    antwoord = vul("antwoord_duiding", invoer, trace)
-    assert {c.vindplaats.iri for c in antwoord.blokken[1].items} >= {TIEN_1, ELF}
+    zelf = vul("antwoord_duiding", invoer, trace)
+    assert {c.vindplaats.iri for c in code.blokken[1].items} >= {TIEN_1, ELF}
+    assert ([c.tekst for c in code.blokken[1].items if c.vindplaats.iri == ELF]
+            == [c.tekst for c in zelf.blokken[1].items if c.vindplaats.iri == ELF])

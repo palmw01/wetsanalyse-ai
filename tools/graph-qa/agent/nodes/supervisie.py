@@ -567,7 +567,8 @@ def _bronkeuze(b: Bouw, state: State, upd: dict[str, Any]) -> dict[str, Any]:
                 if (stand.get(bronkeuze.BUITEN_GRAAF) or {}).get("aan") else [])
     buiten = False in in_graaf
     genoemd = bronkeuze.genoemd(teksten) | bronkeuze.van_route(upd)
-    erbij = bronkeuze.filters_in(teksten) | ({bronkeuze.BUITEN_GRAAF} if buiten else set())
+    erbij = (bronkeuze.filters_in(teksten) | bronkeuze.aangewezen(teksten)
+             | ({bronkeuze.BUITEN_GRAAF} if buiten or bronkeuze.vraagt_andere_tekst(teksten) else set()))
     zonder = {bronkeuze.BUITEN_GRAAF} if bronkeuze.buiten_graaf_niet_nodig(teksten, in_graaf) else set()
     nieuw, keuze = bronkeuze.kies(stand, genoemd, state.get("bronkeuze"), erbij, zonder)
     uit: dict[str, Any] = {"bronkeuze": keuze}

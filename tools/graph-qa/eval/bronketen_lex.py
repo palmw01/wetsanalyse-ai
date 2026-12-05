@@ -24,9 +24,16 @@ doel, het antwoord (tekst, doelen en bronnen), de modelrondes en de tokens uit `
 - **rondes**: de modelrondes van de beurt; **tokens**: invoer + uitvoer + cache lezen + cache schrijven, zoals de
   verbruiksteller ze telt (een bovengrens voor de kosten).
 
+**Versies van de set.** Elke opname noemt de versie waarop ze gemaakt is (`set`), en daarmee scoort het script haar
+standaard. v1 (`set.json`, `herkenning.json`) blijft voor de metingen die erop gescoord zijn; v2 (`set-v2.json`,
+`herkenning-v2.json`) laat bij een schakel meer verdedigbare bronnen goed tellen (`ook`) en bij het anker meer
+artikelen (`anker.ook`). Een bewaarde meting op een andere versie herscoren schrijft naar een eigen map (`--uit`): een
+meetmap wijzigt niet achteraf.
+
 Scoren en herscoren, zonder acceptatie:
 
     cd tools/graph-qa && uv run python -m eval.bronketen_lex docs/architectuur/metingen/bronketen-<datum>-met-lex
+    cd tools/graph-qa && uv run python -m eval.bronketen_lex <meetmap> --set v2 --uit <andere map>
 """
 from __future__ import annotations
 
@@ -42,6 +49,8 @@ from eval import bronketen
 from eval.wortel import WORTEL
 
 HERKENNING = WORTEL / "docs" / "lex-bench" / "bronketen" / "herkenning.json"
+HERKENNING_V2 = WORTEL / "docs" / "lex-bench" / "bronketen" / "herkenning-v2.json"
+HERKENNINGEN = {"bench-bronketen-v1": HERKENNING, "bench-bronketen-v2": HERKENNING_V2}
 OPNAME = "opname-lex.json"
 _ANKER = re.compile(r"^urn:bwb:(?P<bwb>BWBR\d{7})(?::artikel:(?P<artikel>[^:]+))?")
 _GOED = {"bereikt", "leemte_juist"}
@@ -49,6 +58,10 @@ _GOED = {"bereikt", "leemte_juist"}
 
 def laad_herkenning(pad: Path = HERKENNING) -> dict[str, Any]:
     return json.loads(pad.read_text(encoding="utf-8"))
+
+
+def laad_herkenning_versie(versie: str) -> dict[str, Any]:
+    return laad_herkenning(HERKENNINGEN[bronketen.versienaam(versie)])
 
 
 # --- van bericht naar opname -----------------------------------------------------------------------------------------
@@ -151,7 +164,7 @@ def scoor_schakel(casus: dict[str, Any], schakel: dict[str, Any], regel: dict[st
                 "geraadpleegd": geraadpleegd}
     vindplaatsen = json.dumps(beurt["antwoord"]["doelen"] + beurt["antwoord"]["bronnen"])
     kenmerk_ok = not schakel.get("kenmerk") or _herkend({"een_van": [re.escape(schakel["kenmerk"])]}, tekst)
-    if _in_vindplaatsen(schakel["naar"], vindplaatsen) and kenmerk_ok:
+    if any(_in_vindplaatsen(d, vindplaatsen) for d in bronketen.doelen_van(schakel)) and kenmerk_ok:
         return {"uitkomst": "bereikt", "via": "id", "geraadpleegd": geraadpleegd}
     if _herkend(regel, tekst):
         return {"uitkomst": "bereikt", "via": "tekst", "geraadpleegd": geraadpleegd}
@@ -181,6 +194,11 @@ def _rang(casus: dict[str, Any], herkenning: dict[str, Any], beurt: dict[str, An
     return plek is not None and plek < laag
 
 
+def ankers_van(casus: dict[str, Any]) -> list[str]:
+    """Het anker van de keten, en vanaf v2 de andere verdedigbare artikelen (`anker.ook`)."""
+    return [casus["anker"]["bron"], *(a["bron"] for a in casus["anker"].get("ook", []))]
+
+
 def scoor_beurt(casus: dict[str, Any], herkenning: dict[str, Any], beurt: dict[str, Any]) -> dict[str, Any]:
     regels = (herkenning.get("casussen") or {}).get(casus["casus_id"], [])
     schakels = [{"nr": nr, "verbinding": s["verbinding"], "naar": s.get("naar"),
@@ -193,14 +211,15 @@ def scoor_beurt(casus: dict[str, Any], herkenning: dict[str, Any], beurt: dict[s
         pad = "niet_volledig_gemeten"
     else:
         pad = "onderbroken"
-    bwb, artikel = _anker(casus["anker"]["bron"])
+    ankers = [_anker(a) for a in ankers_van(casus)]
     met_doel = [t for t in beurt["toolaanroepen"] if (t.get("doel") or {}).get("bwb_id")]
-    raak = [t for t in met_doel if _raakt(t.get("doel"), bwb, artikel)]
+    raakt = lambda d: any(_raakt(d, bwb, artikel) for bwb, artikel in ankers)  # noqa: E731
+    raak = [t for t in met_doel if raakt(t.get("doel"))]
     t = beurt["tokens"]
     return {
         "casus_id": casus["casus_id"], "soort": casus["soort"], "niveau": casus["niveau"], "pad": pad,
         "schakels": schakels,
-        "anker_juist": bool(met_doel) and _raakt(met_doel[0].get("doel"), bwb, artikel),
+        "anker_juist": bool(met_doel) and raakt(met_doel[0].get("doel")),
         "anker_ronde": raak[0].get("ronde") if raak else None,
         "rang_gerespecteerd": _rang(casus, herkenning, beurt),
         "rondes": beurt["modelrondes"], "toolaanroepen": len(beurt["toolaanroepen"]),
@@ -331,15 +350,22 @@ def rapport(uitslagen: dict[str, Any], ketenset: dict[str, Any]) -> str:
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("map", type=Path, help=f"de meetmap met {OPNAME}; schrijft er uitslagen.json en rapport.md in")
+    p.add_argument("--set", help="de versie van de set (v1, v2); standaard die van de opname")
+    p.add_argument("--uit", type=Path, help="schrijf de uitslagen hierheen in plaats van in de meetmap")
     a = p.parse_args(argv)
-    ketenset = bronketen.laad_set()
     opname = json.loads((a.map / OPNAME).read_text(encoding="utf-8"))
-    uitslagen = scoor(ketenset, laad_herkenning(), opname)
-    (a.map / "uitslagen.json").write_text(json.dumps(uitslagen, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    versie = bronketen.versienaam(a.set or opname["set"])
+    if versie != opname["set"] and not a.uit:
+        p.error(f"de opname is op {opname['set']} gemaakt; herscoren op {versie} kan alleen met --uit "
+                "(een meetmap wijzigt niet achteraf)")
+    ketenset = bronketen.laad_versie(versie)
+    uitslagen = scoor(ketenset, laad_herkenning_versie(versie), opname)
+    uit = a.uit or a.map
+    uit.mkdir(parents=True, exist_ok=True)
+    (uit / "uitslagen.json").write_text(json.dumps(uitslagen, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     tekst = rapport(uitslagen, ketenset)
-    (a.map / "rapport.md").write_text(tekst + "\n", encoding="utf-8")
+    (uit / "rapport.md").write_text(tekst + "\n", encoding="utf-8")
     print(tekst)
-
 
 if __name__ == "__main__":
     main()

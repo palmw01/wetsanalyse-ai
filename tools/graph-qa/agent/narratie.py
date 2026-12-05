@@ -252,8 +252,14 @@ def _grounding_melding(report: Any) -> str:
 #: opbouwen.\n\n---\n\n**Twee lagen …**" (nameting #1274, K07: na twee weigeringen van een sjabloon schreef het model zijn
 #: antwoord in tekst, met zijn eigen aanloop erboven). Alleen een korte aanloop in de eerste persoon over het werk zelf.
 _AANLOOP_RE = re.compile(r"\A\s*+(?P<kop>[^\n]{1,300}?)[^\S\n]*+\n\s*+(?:-{3,}+|\*{3,}+|_{3,}+)[^\S\n]*+\n(?P<rest>.+)\Z", re.S)
-_PROCES_RE = re.compile(r"\b(?:ik\s+(?:heb|kan|ga|zal|wil|moet)|nu\s+(?:heb|kan|ga)\s+ik|laat\s+me|eerst\s+(?:lees|zoek|haal))\b",
+_PROCES_RE = re.compile(r"\b(?:ik\s+(?:heb|kan|ga|zal|wil|moet|haal|lees|zoek|stel|schrijf|verwijs)"
+                        r"|nu\s+(?:heb|kan|ga|stel|schrijf|maak|geef)\s+ik|laat\s+me|eerst\s+(?:lees|zoek|haal))\b",
                         re.IGNORECASE)
+#: Een kop in de eerste persoon is procestaal van Lex, ook met een aanhalingsteken erin: een citaat uit de wet zegt nooit
+#: "ik" (hermeting spoor X, BK-07: 'ik … verwijs er hieronder naar als "het arrest dat …". Nu stel ik het volledige
+#: antwoord op …' stond boven het antwoord).
+_EERSTE_PERSOON_RE = re.compile(r"\b(?:ik|mij|mijn)\b", re.IGNORECASE)
+_AANHALING_RE = re.compile(r'["„“][^"„“”]*["”“]')
 
 
 #: Een eerste alinea die alleen het antwoord aankondigt, zonder scheidingslijn ("Hieronder volgt het volledige antwoord
@@ -270,7 +276,11 @@ def zonder_aanloop(tekst: str) -> tuple[str, str]:
     if (a := _AANKONDIGING_RE.match(tekst or "")) and not any(t in a.group("kop") for t in ('"', "„", "“", "#", "**")):
         return a.group("rest").lstrip("\n"), a.group("kop").strip()
     m = _AANLOOP_RE.match(tekst or "")
-    if not m or not _PROCES_RE.search(m.group("kop")) or any(t in m.group("kop") for t in ('"', "„", "“", "#", "**")):
+    # Procestaal en eerste persoon tellen buiten de aanhalingen: 'De wet zegt "ik heb het recht" niet.' is geen aanloop.
+    buiten = _AANHALING_RE.sub(" ", m.group("kop")) if m else ""
+    if not m or not _PROCES_RE.search(buiten) or any(t in m.group("kop") for t in ("#", "**")):
+        return tekst, ""
+    if any(t in m.group("kop") for t in ('"', "„", "“")) and not _EERSTE_PERSOON_RE.search(buiten):
         return tekst, ""
     return m.group("rest").lstrip("\n"), m.group("kop").strip()
 

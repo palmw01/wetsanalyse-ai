@@ -45,6 +45,7 @@ from ..resultaat import is_fout
 from ..agentvorm import CENTRAAL, CENTRAAL_BREED, STANDAARD as DEFAULT_SPECIALIST, agent_van
 from ..overdracht import OVERDRACHT, VERWIJZING, geladen_tools
 from ..state import State
+from ..uitstel import UITGESTELD, opdracht as uitstel_opdracht
 from ..subagent import RAPPORT_ONTBREEKT, open_aanbod, open_vraag, stukkengrens, vraagkaart, zonder_rapport
 from ..bronstand import prompt_blok as bronstand_blok
 from ..anker import blok as anker_blok
@@ -1159,6 +1160,21 @@ def _rapporten_behandeld(b: Bouw, state: State, tekst: str, report: Any) -> Any:
     return report
 
 
+def _uitgestelde_stappen(b: Bouw, state: State, tekst: str, report: Any) -> Any:
+    """In `verify_node`: een zin als "kan apart worden opgezocht" terwijl de beurt de leesaanroep al had (`agent/uitstel.py`)
+    wordt een bewering voor de correctieronde (alleen vóór de correctie, en alleen als die aanstaat)."""
+    if state.get("opdracht") or state.get("overzicht") or rapport_steun(state) is not None:
+        return report
+    from ..uitstel import uitgesteld
+
+    if gevonden := uitgesteld(state.get("answer", "") or tekst, state.get("ankers"), list(controletrace(state))):
+        logger.info("grounding: uitgestelde stap", extra={"categorie": "functioneel", "run_id": state.get("run_id", ""),
+                                                          "aantal": len(gevonden), "na_correctie": bool(state.get("corrected"))})
+        if not state.get("corrected") and b.settings.grounding_correct:
+            report = replace(report, beweringen=[*report.beweringen, *gevonden])
+    return report
+
+
 def verify_node(b: Bouw, state: State) -> dict[str, Any]:
     writer = get_stream_writer()
     # Getoetst tegen deze beurt én wat eerder in het gesprek letterlijk is opgehaald: een vervolgantwoord
@@ -1186,6 +1202,7 @@ def verify_node(b: Bouw, state: State) -> dict[str, Any]:
     # dan is dat een bewering voor de correctieronde, met de opdracht het mee te nemen (`correct_node`). Na de correctie
     # geen tweede ronde en geen `onbevestigd`: het is geen feit zonder bron, de logregel telt het.
     report = _rapporten_behandeld(b, state, tekst, report)
+    report = _uitgestelde_stappen(b, state, tekst, report)
     # Wettekst uit een sjabloon staat zonder aanhalingstekens, dus de toets ziet "niets te controleren". Maar de code
     # toonde hem uit de tool-rijen, met de vindplaats erbij: de melding dat er geen vindplaats is, zou onwaar zijn.
     if report.niveau == "onbepaald" and not report.onbevestigd and (state.get("antwoord") or {}).get("doelen"):
@@ -1230,7 +1247,7 @@ def verify_node(b: Bouw, state: State) -> dict[str, Any]:
                                                                        "soorten": bewering_soorten(report.beweringen)})
     elif report.beweringen:
         report = replace(report, onbevestigd=[*report.onbevestigd, *(x for x in report.beweringen
-                                                                       if not x.startswith(RAPPORT_ONTBREEKT))])
+                                                                       if not x.startswith((RAPPORT_ONTBREEKT, UITGESTELD)))])
         logger.info("grounding: beweringen na de correctie", extra={"categorie": "functioneel",
                                                                     "run_id": state.get("run_id", ""),
                                                                     "aantal": len(report.beweringen)})
@@ -1397,7 +1414,8 @@ def correct_node(b: Bouw, state: State) -> dict[str, Any]:
     # Een letter uit een ander schrift (`gelezen.vreemd_schrift`) is geen feit zonder bron, maar een spelfout.
     spelling = [b.removeprefix("spelling: ") for b in alle if b.startswith("spelling: ")]
     ontbreekt = [b.removeprefix(RAPPORT_ONTBREEKT) for b in alle if b.startswith(RAPPORT_ONTBREEKT)]
-    beweringen = [b for b in alle if not b.startswith(("spelling: ", RAPPORT_ONTBREEKT))]
+    uitgesteld = [b for b in alle if b.startswith(UITGESTELD)]
+    beweringen = [b for b in alle if not b.startswith(("spelling: ", RAPPORT_ONTBREEKT, UITGESTELD))]
 
     opdrachten: list[str] = []
     if spelling:
@@ -1427,6 +1445,8 @@ def correct_node(b: Bouw, state: State) -> dict[str, Any]:
             "rapport mee zoals de andere: zijn gelezen stukken bij id of naam, met wat het rapport erover vond, in een "
             f"blok '{EXTERN_VELD}' (samen hoogstens {stukkengrens(state) or MAX_EXTERN} stukken; verdeel ze over de "
             "rapporten) of in het korte antwoord. Bracht het niets bruikbaars, zeg dan dat, en noem de stukken. Laat de rest van je antwoord staan.")
+    if uitgesteld:
+        opdrachten.append(uitstel_opdracht(uitgesteld))
     if beweringen and rapport_steun(state) is not None and not state.get("opdracht"):
         # Na een rapport kan de centrale agent een stuk niet zelf nalezen (`na_subagent`), dus "haal het op" kan hij niet
         # opvolgen, en herformuleerde hij de zin (E2E Rekeningafspraken, 16 nov 2026, B-3). Wat het rapport niet draagt,
@@ -1456,6 +1476,7 @@ def correct_node(b: Bouw, state: State) -> dict[str, Any]:
             "feiten zonder bron" if beweringen else "",
             "een spelfout" if spelling else "",
             "een rapport dat ontbreekt" if ontbreekt else "",
+            "een stap die al klaarstond" if uitgesteld else "",
         ) if deel
     )
     _stap(writer, "Correctie", f"antwoord bijstellen op {wat}")

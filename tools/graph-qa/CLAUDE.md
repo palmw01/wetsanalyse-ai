@@ -202,7 +202,13 @@ compileren, SSE-events leveren, en per beurt de beurtvelden resetten.
   (`straat`/`aan`/`uit`, voor één beurt); uit of zonder anker is het verzoek byte-gelijk. Logregel `anker` (aantal en
   soorten, geen inhoud). Een anker met een BWB-id draagt de argumenten van de tools (`Anker.argumenten`: `bwb_id`,
   `artikel`, `lid`), want de tools vragen geen IRI: met alleen de IRI zocht Lex het BWB-id nog op met `list_regelingen`
-  (eindmeting spoor X: BK-07, BK-10, BK-19). `tests/centrale_agent/test_ankerstap.py`.
+  (eindmeting spoor X: BK-07, BK-10, BK-19). **Bij een geankerde bepaling staat het beleid erbij** (hermeting spoor X,
+  BK-05: "de Leidraad kan apart worden opgezocht"): `anker.beleid` zet de gepubliceerde beleidsregels die naar de bepaling
+  verwijzen in een eigen groep (BELEID BIJ HET ANKER) met de leestool en haar argumenten (`omgeving.lezen_van`), en
+  `omgeving` zet de soort `beleidsregels` bovenaan, elke rij met `lezen`. Schrijft het antwoord dat een bron apart, later
+  of zelf op te zoeken is terwijl de beurt haar leesaanroep al had en haar niet las, dan is dat een bewering `uitgesteld:`
+  voor de correctieronde (`agent/uitstel.py`, in `verify_node`; niet na een rapport of bij een overzicht); één regel, geen
+  promptregel. `tests/centrale_agent/test_ankerstap.py`, `tests/grounding/test_uitstel.py`.
 - **Eén subagent (ADR-016 §A3, `agent/subagent.py`).** De overdracht `subagent` (een profiel uit `profielen.KIESBAAR` en
   de opdracht in vaste velden, `SubagentOpdracht`, strict) start een kindgesprek en wacht erop, in dezelfde beurt:
   - een delegatie van soort `subagent` bij de api (`/v1/delegaties`, ook in een los gesprek; 409 = er loopt al werk van
@@ -448,7 +454,7 @@ compileren, SSE-events leveren, en per beurt de beurtvelden resetten.
   **Een ronde met een sjabloon is ook het antwoord** (12 nov 2026, acceptatie K17: het hele antwoord stond onderaan het
   denkproces en daarna nog eens in het sjabloon): wat het model naast de sjabloonaanroep schreef, gaat niet naar `reason`
   en niet de historie in, en `sjabloon.tekst_ernaast` telt de tekens (verspilde uitvoertokens). De systeemprompt
-  (AFRONDEN MET EEN SJABLOON) vraagt geen tekst naast de aanroep. Procestaal boven een scheidingslijn in een tekstantwoord ("Nu heb ik … Ik kan het antwoord nu opbouwen. ---") gaat naar het denkproces en niet de historie in (`narratie.zonder_aanloop`; nameting #1274, K07). **Het denkproces bouwt één functie op**:
+  (AFRONDEN MET EEN SJABLOON) vraagt geen tekst naast de aanroep. Procestaal boven een scheidingslijn in een tekstantwoord ("Nu heb ik … Ik kan het antwoord nu opbouwen. ---") gaat naar het denkproces en niet de historie in (`narratie.zonder_aanloop`; nameting #1274, K07); een aanhaling in zo'n kop telt alleen als citaat als de kop buiten de aanhalingen niet in de eerste persoon staat, hermeting spoor X, BK-07). **Het denkproces bouwt één functie op**:
   `narratie.denk_bij` voor het bewaarde bericht, `frontend/lib/denkproces.ts` (`denkBij`) voor wie meekijkt, gelijk
   gehouden door `tests/data/denkproces-vectoren.json`.
 - **`tools_node`** – voert elke aanroep uit via `dispatch(...)` en voegt `(tool_naam, resultaat)` toe
@@ -516,7 +522,12 @@ compileren, SSE-events leveren, en per beurt de beurtvelden resetten.
   tekst het genoemde artikel aan zonder zijn tekst (een verwijzing in `get_context`, in precies één regeling,
   `vullen.artikel_in_trace`), dan haalt `sjabloon_node` het op via `execute_tool` (hoogstens `MAX_OPHALEN`), zet het in het
   bronspoor en geeft de tekst bij de weigering mee; het model wijst daarna een passage aan of laat het weg. Uit het geheugen
-  van het model haalt de code niets op. Een markering "niet opgehaald" bestaat bewust niet. Een artikel waar de opgehaalde bepaling naar verwijst en dat de graaf niet heeft (`vullen.verwezen_buiten_graaf`: het label van de importer, "art. 53 (BWBR0001860)", zonder `doelRegeling`), mag de uitleg zonder passage noemen: de verwijzing is wat er over te weten valt (ADR-016 ronde 4, E03: na de weigering zocht het model de Faillissementswet op).
+  van het model haalt de code niets op. Een markering "niet opgehaald" bestaat bewust niet. **Wat al gelezen is, neemt de code zelf
+  over** (hermeting spoor X, BK-07: twee weigeringen, daarna tekst met een citaat dat niet letterlijk was, *ongegrond*):
+  noemt de uitleg een artikel waarvan de tekst gelezen is, of dat een gelezen bepaling noemt, dan zet de code die passage
+  erbij (`duiding.uit_gelezen_tekst`: de eerste zin van het artikel, of de zin die het noemt; hoogstens `MAX_AANVULLEN`,
+  `waarom` leeg, logregel `passage overgenomen`). Alleen wat niet gelezen is, blijft een weigering (`genoemd_op_te_halen`,
+  `genoemd_onbekend`, `genoemd_live`). Een artikel waar de opgehaalde bepaling naar verwijst en dat de graaf niet heeft (`vullen.verwezen_buiten_graaf`: het label van de importer, "art. 53 (BWBR0001860)", zonder `doelRegeling`), mag de uitleg zonder passage noemen: de verwijzing is wat er over te weten valt (ADR-016 ronde 4, E03: na de weigering zocht het model de Faillissementswet op).
   Citeren kan alleen uit rijen met een iri bij hun tekst, dus niet uit `get_context`.
   `verify_node` toetst de blokken `annotaties`, `begrippen` en `leemte` niet (`NIET_GETOETST`): afgeleide duiding en tekst van de code.
   **Bronnen naast de wet** (`sjablonen/extern.py`, ADR-013): het blok `extern` (brontype, id, label, link, kop uit
@@ -813,8 +824,11 @@ bruikbaar is.
     "wat bedoelde de wetgever" telt wel bij `herkent`, niet hier, K16), een van zijn `organen`, en de connector van een
     route in code (`van_route`: `bron_lezen`, `bron_lijst`; B18).
   - **Wat erbij komt maar nooit zelf beperkt**: een filterwaarde in de vraag (`filters_in`: een dossier, een vergaderjaar,
-    een waarde uit `MetadataVeld.waarden`; elke connector met dat filter, B18) en een regeling buiten de graaf
-    (`buiten_graaf.regelingen_in_graaf` is False). Een artikel of datum telt niet: daar gaat elke vraag over.
+    een waarde uit `MetadataVeld.waarden`; elke connector met dat filter, B18), een regeling buiten de graaf
+    (`buiten_graaf.regelingen_in_graaf` is False), een vraag naar een andere tekst dan de huidige (`vraagt_andere_tekst`:
+    `wetgeving_live`, voor de tekst op een peildatum, X4c) en een aanwijzing van een connector (`aangewezen`: "wat bedoelde
+    de wetgever", "waarom is het gewijzigd"). Hermeting spoor X, BK-17: "uitspraken van de Hoge Raad" beperkte de beurt tot
+    de rechtspraak, en de peildatum en de vraag naar de wijziging vielen weg. Een artikel of datum telt niet: daar gaat elke vraag over.
   - Noemt de vraag niets, dan houdt een vervolgvraag de keuze van het gesprek (`State.bronkeuze`, niet in de
     per-beurt-reset), en anders blijft alles aan. **Behalve `wetgeving_live`** (`kies(…, zonder=)`,
     `buiten_graaf_niet_nodig`): noemt de vraag regelingen die allemaal in de graaf staan, en vraagt ze niet naar een andere
