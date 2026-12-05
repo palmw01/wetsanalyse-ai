@@ -737,12 +737,15 @@ Het is een versneller naast de suggesties, geen vervanging, en **geen tweede rou
 - **`/wetsanalyse`** opent de uitleg van de methode als venster over de pagina (besluit gebruiker 5 dec 2026): `Dialog`
   `center`, dezelfde vorm als het instellingenvenster, en net zo aan een parameter: `?wetsanalyse=<stap>`
   (`WetsanalyseVenster` in `app/layout.tsx`, `components/methode/`), dus herladen of een link houdt het open. Bovenaan een
-  processtroom met de start en de vier activiteiten (startactiviteit a, activiteit 1 tot en met 4, de indeling van de
-  Leidraad en de Handleiding), daaronder per stap een korte uitleg, de deelactiviteiten met *Meer uitleg* of *Voorbeeld*
+  processtroom met **alle stappen van de methode, ook wat Lex niet doet** (besluit gebruiker 5 dec 2026): de vier
+  startactiviteiten (a–d) en de zes hoofdactiviteiten van de Leidraad, die het boek stappen noemt. Een cirkeltje bij elk
+  bolletje (`MateCirkel`: vol, half, leeg, met een legenda) zegt hoe ver Lex de stap ondersteunt (`stapMate`), en bij elke
+  deelactiviteit (1a–1g, 2a–2c, 3a–3d, 4a–4b) staat *In Lex*, *Deels in Lex* of *Niet in Lex* met één zin hoe, of waar het
+  werk dan gebeurt. Laat niets weg omdat Lex het niet kan. Per stap verder een korte uitleg, *Meer uitleg* of *Voorbeeld*
   uitklapbaar (`Uitklap`), bij 2b de dertien JAS-klassen met hun kleur (`KlasseLabel`, `KLASSE_UITLEG`), wat de stap
-  oplevert en wat Lex doet, en onderaan de bron. **Alleen uitleg**: geen knop die Lex start. De inhoud staat in
-  `lib/wetsanalyseUitleg.ts`, in eigen woorden naar de skill (`.claude/skills/wetsanalyse/`); het boek en de BRM-readers
-  komen er niet letterlijk in. Er is bewust nog geen andere ingang (geen sidebar, help of rondleiding;
+  oplevert, en onderaan de bron. **Alleen uitleg**: geen knop die Lex start. De inhoud staat in `lib/wetsanalyseUitleg.ts`,
+  in eigen woorden naar de skill (`.claude/skills/wetsanalyse/`) en de indeling van de Leidraad; het boek en de
+  BRM-readers komen er niet letterlijk in. Er is bewust nog geen andere ingang (geen sidebar, help of rondleiding;
   besluit gebruiker 5 dec 2026); de rondleiding kan hier later als eigen stap of tab bij landen. Openen, een stap kiezen en sluiten gaan via `lib/wetsanalyseVenster.ts`
   op **`lib/paramVenster.ts`**: de History-mechaniek van elk venster aan een parameter, die ook het instellingenvenster
   gebruikt (één markering `vensterGeopend` in de state). Een nieuw venster aan een parameter gebruikt die, geen eigen

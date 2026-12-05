@@ -17,10 +17,10 @@ describe("WetsanalyseUitleg", () => {
     const onKies = vi.fn();
     render(createElement(WetsanalyseUitleg, { actief: "structuur", onKies }));
     const stappen = screen.getByRole("navigation", { name: "Stappen van de methode" }).querySelectorAll("button");
-    expect(stappen).toHaveLength(5);
+    expect(stappen).toHaveLength(7);
     expect([...stappen].filter((b) => b.getAttribute("aria-current") === "step").map((b) => b.dataset.stap)).toEqual(["structuur"]);
-    expect(screen.getByRole("heading", { level: 3 }).textContent).toBe("Structuur zichtbaar maken");
-    expect(screen.getByRole("region", { name: "Structuur zichtbaar maken" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3 }).textContent).toBe("Juridische structuur zichtbaar maken");
+    expect(screen.getByRole("region", { name: "Juridische structuur zichtbaar maken" })).toBeTruthy();
     // De dertien klassen, met hun kleur, onder 2b.
     const klassen = document.querySelector("[data-jas-klassen]")!;
     expect(klassen.querySelectorAll("li")).toHaveLength(JAS_KLASSEN.length);
@@ -37,11 +37,22 @@ describe("WetsanalyseUitleg", () => {
     expect(screen.queryByText(/Vraag Lex|Bespreek met Lex/)).toBeNull();
   });
 
-  it("de start heeft geen ‹ en activiteit 4 geen ›", () => {
+  it("elke stap zegt hoe ver Lex hem ondersteunt, ook in de voorleesnaam", () => {
+    render(createElement(WetsanalyseUitleg, { actief: "kennismodel", onKies: () => {} }));
+    const knop = document.querySelector('[data-stap="structuur"]')!;
+    expect(knop.getAttribute("data-mate")).toBe("ja");
+    expect(knop.textContent).toMatch(/Lex ondersteunt deze stap\./);
+    expect(document.querySelector('[data-stap="start"]')!.textContent).toMatch(/Lex ondersteunt deze stap deels/);
+    // Per deelactiviteit het label, ook als Lex hem niet doet.
+    expect([...document.querySelectorAll("[data-lex]")].map((e) => e.getAttribute("data-lex"))).toEqual(["ja", "nee", "nee"]);
+    expect([...document.querySelectorAll("[data-lex]")].filter((e) => e.textContent?.includes("Niet in Lex"))).toHaveLength(2);
+  });
+
+  it("de start heeft geen ‹ en de laatste stap geen ›", () => {
     const { unmount } = render(createElement(WetsanalyseUitleg, { actief: "start", onKies: () => {} }));
     expect(screen.queryByRole("button", { name: /^‹/ })).toBeNull();
     unmount();
-    render(createElement(WetsanalyseUitleg, { actief: "valideren", onKies: () => {} }));
+    render(createElement(WetsanalyseUitleg, { actief: "kennismodel", onKies: () => {} }));
     expect(screen.queryByRole("button", { name: /›$/ })).toBeNull();
   });
 });

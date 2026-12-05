@@ -51,7 +51,7 @@ export const CLIENT_COMMANDOS: Extract<Commando, { soort: "client" }>[] = [
   { soort: "client", naam: "bron", hulp: "Zet een bron naast de wet aan of uit voor dit gesprek", handeling: "bron", argument: "connector" },
   { soort: "client", naam: "context", hulp: "Toon hoe de context van de laatste beurt is opgebouwd en wat de beurt kostte", handeling: "context" },
   { soort: "client", naam: "help", hulp: "Toon alle commando's die hier kunnen", handeling: "help" },
-  { soort: "client", naam: "wetsanalyse", hulp: "Leg de methode Wetsanalyse uit: de start en de vier activiteiten", handeling: "wetsanalyse" },
+  { soort: "client", naam: "wetsanalyse", hulp: "Leg de methode Wetsanalyse uit: de startactiviteiten en de zes hoofdactiviteiten", handeling: "wetsanalyse" },
 ];
 
 /** Een geldige commandonaam: kleine letters en streepjes. */

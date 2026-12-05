@@ -76,6 +76,18 @@ export function Cirkel({ className = "" }: IcoonProps) {
   return svg(<circle cx="8" cy="8" r="5.2" />, className);
 }
 
+/** Hoe ver iets reikt, als cirkel: vol, half of leeg (de steun van Lex per stap van de methode, `/wetsanalyse`). */
+export function MateCirkel({ mate, className = "" }: IcoonProps & { mate: "ja" | "deels" | "nee" }) {
+  return svg(
+    <>
+      <circle cx="8" cy="8" r="5.2" />
+      {mate === "ja" && <circle cx="8" cy="8" r="5.2" fill="currentColor" />}
+      {mate === "deels" && <path d="M8 2.8a5.2 5.2 0 0 0 0 10.4Z" fill="currentColor" />}
+    </>,
+    className,
+  );
+}
+
 /** Twijfel tussen klassen: de annoteerder zag twee plausibele opties. Bewust een open ruit en geen
  *  uitroepteken – twijfel is geen bezwaar. */
 export function Ruit({ className = "" }: IcoonProps) {

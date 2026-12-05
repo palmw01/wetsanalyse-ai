@@ -1,47 +1,83 @@
 "use client";
 
 import { Button } from "@/components/ui/Button";
-import { KlasseLabel, Regel, Regels } from "@/components/ui/Lijst";
+import { MateCirkel } from "@/components/ui/Icoon";
+import { KlasseLabel, Regel, Regels, StatusLabel } from "@/components/ui/Lijst";
 import { Uitklap } from "@/components/ui/Uitklap";
 import { JAS_KLASSEN } from "@/lib/jas";
-import { BRON, KLASSE_UITLEG, STAPPEN, buren, type Deelactiviteit, type StapKey } from "@/lib/wetsanalyseUitleg";
+import {
+  BRON, KLASSE_UITLEG, MATE_LABEL, STAPPEN, buren, stapMate, type Deelactiviteit, type Mate, type StapKey,
+} from "@/lib/wetsanalyseUitleg";
 
-/** De processtroom bovenaan: start en de vier activiteiten als klikbare stappen op één lijn. Past op elke breedte (vijf
- *  stappen van ruim 60 px), dus ook op een telefoon één regel. Het bolletje is versiering; de knop is de rechthoek eromheen
- *  (een element met `focus-ring` is nooit rond, `app/knoppen.test.ts`). */
+/** Wat een mate van steun betekent voor een hele stap, voor de voorleesnaam. */
+const STAP_MATE: Record<Mate, string> = {
+  ja: "Lex ondersteunt deze stap",
+  deels: "Lex ondersteunt deze stap deels",
+  nee: "Lex ondersteunt deze stap niet",
+};
+
+/** De processtroom bovenaan: de startactiviteiten en de zes hoofdactiviteiten als klikbare stappen op één lijn, altijd
+ *  allemaal, ook wat Lex niet ondersteunt (besluit gebruiker 5 dec 2026). Het cirkeltje rechtsboven een bolletje zegt hoe
+ *  ver Lex de stap ondersteunt (vol, half, leeg), met de legenda eronder; de tekst staat ook in de voorleesnaam. Op een
+ *  telefoon staat alleen onder de gekozen stap een naam, zodat zeven stappen op één regel passen. Het bolletje is
+ *  versiering; de knop is de rechthoek eromheen (een element met `focus-ring` is nooit rond, `app/knoppen.test.ts`). */
 function Processtroom({ actief, onKies }: { actief: StapKey; onKies: (key: StapKey) => void }) {
   const index = STAPPEN.findIndex((s) => s.key === actief);
   return (
-    <nav aria-label="Stappen van de methode" className="shrink-0 border-b border-line px-3 py-3 sm:px-5">
-      <ol className="relative grid grid-cols-5" data-processtroom>
+    <nav aria-label="Stappen van de methode" className="shrink-0 border-b border-line px-2 pb-2 pt-3 sm:px-5">
+      <ol className="relative grid grid-cols-7" data-processtroom>
         {/* De lijn tussen de bolletjes: van het midden van de eerste tot het midden van de laatste. */}
-        <span aria-hidden className="absolute left-[10%] right-[10%] top-[1.375rem] h-px bg-line" />
+        <span aria-hidden className="absolute left-[7%] right-[7%] top-[1.375rem] h-px bg-line" />
         {STAPPEN.map((s, i) => {
           const gekozen = s.key === actief;
+          const mate = stapMate(s);
           return (
             <li key={s.key} className="relative flex justify-center">
               <button type="button" onClick={() => onKies(s.key)} aria-current={gekozen ? "step" : undefined}
-                data-stap={s.key}
-                className="focus-ring flex min-h-[44px] w-full flex-col items-center gap-1 rounded-knop px-1 py-1 text-center hover:bg-surface">
+                data-stap={s.key} data-mate={mate}
+                className="focus-ring flex min-h-[44px] w-full flex-col items-center gap-1 rounded-knop px-0.5 py-1 text-center hover:bg-surface">
                 <span aria-hidden
-                  className={`relative flex h-7 w-7 items-center justify-center rounded-full border text-xs font-semibold tabular-nums ${
+                  className={`relative flex h-7 w-7 items-center justify-center rounded-full border font-semibold tabular-nums ${s.nummer.length > 1 ? "text-3xs" : "text-xs"} ${
                     gekozen ? "border-lint bg-lint text-paper"
                       : i < index ? "border-lint bg-paper text-lint" : "border-line bg-paper text-muted"}`}>
                   {s.nummer}
+                  <span className="absolute -right-1.5 -top-1 rounded-full bg-paper text-2xs leading-none text-lint">
+                    <MateCirkel mate={mate} />
+                  </span>
                 </span>
-                <span className={`text-2xs leading-tight sm:text-xs ${gekozen ? "font-semibold text-lint" : "text-muted"}`}>
-                  <span className="sr-only">{s.soort}: </span>{s.kortTitel}
+                <span aria-hidden className={`text-2xs leading-tight sm:text-xs ${gekozen ? "font-semibold text-lint" : "hidden text-muted sm:inline"}`}>
+                  {s.kortTitel}
                 </span>
+                <span className="sr-only">{s.soort}: {s.titel}. {STAP_MATE[mate]}.</span>
               </button>
             </li>
           );
         })}
       </ol>
+      <p className="mt-1.5 flex flex-wrap justify-center gap-x-3 gap-y-0.5 text-2xs text-muted" aria-hidden data-mate-legenda>
+        {(["ja", "deels", "nee"] as const).map((m) => (
+          <span key={m} className="inline-flex items-center gap-1">
+            <MateCirkel mate={m} className="text-lint" />{MATE_LABEL[m]}
+          </span>
+        ))}
+      </p>
     </nav>
   );
 }
 
-/** Eén deelactiviteit: code en titel, één of twee zinnen, en uitklapbaar wat erbij hoort. */
+/** Of Lex een deelactiviteit ondersteunt: een label met het cirkeltje, en één zin hoe (of waar het werk dan gebeurt). */
+function LexSteun({ deel }: { deel: Deelactiviteit }) {
+  return (
+    <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted" data-lex={deel.lex}>
+      <StatusLabel toon={deel.lex === "nee" ? "neutraal" : "lint"} klein className="gap-1">
+        <MateCirkel mate={deel.lex} />{MATE_LABEL[deel.lex]}
+      </StatusLabel>
+      <span>{deel.lexUitleg}</span>
+    </p>
+  );
+}
+
+/** Eén deelactiviteit: code en titel, één of twee zinnen, of Lex hem ondersteunt, en uitklapbaar wat erbij hoort. */
 function Deel({ deel }: { deel: Deelactiviteit }) {
   const meer = Boolean(deel.detail?.length || deel.voorbeeld);
   return (
@@ -51,6 +87,7 @@ function Deel({ deel }: { deel: Deelactiviteit }) {
         {deel.titel}
       </h4>
       <p className="mt-0.5 text-sm text-ink">{deel.kort}</p>
+      <LexSteun deel={deel} />
       {deel.klassen && (
         <Uitklap samenvatting="De dertien JAS-klassen" className="mt-2" data-jas-klassen="">
           <ul className="mt-2 grid gap-2">
@@ -82,9 +119,9 @@ function Deel({ deel }: { deel: Deelactiviteit }) {
   );
 }
 
-/** De uitleg van de methode Wetsanalyse (`/wetsanalyse`): een processtroom met de start en de vier activiteiten, en
- *  daaronder de uitleg van de gekozen stap. Alleen uitleg: hier start niets (besluit gebruiker 5 dec 2026). De inhoud staat
- *  in `lib/wetsanalyseUitleg.ts`. */
+/** De uitleg van de methode Wetsanalyse (`/wetsanalyse`): een processtroom met de startactiviteiten en de zes
+ *  hoofdactiviteiten, en daaronder de uitleg van de gekozen stap. Alleen uitleg: hier start niets (besluit gebruiker 5 dec
+ *  2026). De inhoud staat in `lib/wetsanalyseUitleg.ts`. */
 export function WetsanalyseUitleg({ actief, onKies }: { actief: StapKey; onKies: (key: StapKey) => void }) {
   const stap = STAPPEN.find((s) => s.key === actief) ?? STAPPEN[0];
   const { vorige, volgende } = buren(stap.key);
@@ -104,7 +141,6 @@ export function WetsanalyseUitleg({ actief, onKies }: { actief: StapKey; onKies:
 
           <Regels className="mt-2 border-t border-line text-sm">
             <Regel naam="Levert op">{stap.oplevert}</Regel>
-            <Regel naam="In Lex">{stap.inLex}</Regel>
           </Regels>
 
           <div className="mt-4 flex items-center justify-between gap-2">
@@ -119,7 +155,8 @@ export function WetsanalyseUitleg({ actief, onKies }: { actief: StapKey; onKies:
             <a href={BRON.link.href} target="_blank" rel="noreferrer" className="focus-ring rounded text-lint underline">
               {BRON.link.label}
             </a>
-            . De stappen lopen in de praktijk door elkaar en je past ze telkens op een klein deel van de wetgeving toe.
+            . De activiteiten lopen in de praktijk door elkaar en je past ze telkens op een klein deel van de wetgeving toe.{" "}
+            {BRON.opmerking}
           </p>
         </div>
       </section>

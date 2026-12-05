@@ -8,7 +8,8 @@
  *  - de processtroom: vijf stappen, de gekozen met `aria-current="step"`; een klik wisselt de stap en vervangt de stap in de
  *    geschiedenis, dus één keer terug sluit het venster;
  *  - herladen houdt het venster op dezelfde stap open; Escape en het kruisje sluiten het;
- *  - activiteit 2 toont de dertien JAS-klassen met hun klassekleur; de bron staat onderaan;
+ *  - alle zeven stappen (de startactiviteiten en de zes hoofdactiviteiten) staan er, met per stap hoe ver Lex hem ondersteunt;
+ *  - hoofdactiviteit 2 toont de dertien JAS-klassen met hun klassekleur; de bron staat onderaan;
  *  - geen knop die Lex start (besluit gebruiker 5 dec 2026: alleen uitleg);
  *  - op een telefoon (375 px, touch) past de processtroom op één regel, zonder horizontale scroll, met stappen van 44 px;
  *  - axe (WCAG 2.2 AA) vindt niets in het venster.
@@ -69,12 +70,13 @@ try {
 
   // --- De processtroom ---
   const stappen = venster(page).getByRole("navigation", { name: "Stappen van de methode" }).getByRole("button");
-  assert.equal(await stappen.count(), 5);
+  assert.equal(await stappen.count(), 7, "alle stappen van de methode, ook wat Lex niet doet");
+  assert.deepEqual(await stappen.evaluateAll((bs) => bs.map((b) => b.dataset.mate)), ["deels", "deels", "ja", "deels", "deels", "deels", "deels"]);
   assert.deepEqual(await venster(page).locator('[aria-current="step"]').evaluateAll((bs) => bs.map((b) => b.dataset.stap)), ["start"]);
   assert.equal(await stapVan(page), "start");
   await stappen.nth(2).click();
   await totDat(async () => param(page) === "structuur" && await stapVan(page) === "structuur", { bericht: "stap structuur" });
-  assert.equal(await venster(page).getByRole("heading", { level: 3 }).innerText(), "Structuur zichtbaar maken");
+  assert.equal(await venster(page).getByRole("heading", { level: 3 }).innerText(), "Juridische structuur zichtbaar maken");
 
   // --- De dertien JAS-klassen met hun kleur, en de bron ---
   const klassen = venster(page).locator("[data-jas-klassen]");
@@ -83,9 +85,18 @@ try {
   const kleur = await klassen.locator("li span.rounded-full").first().evaluate((el) => getComputedStyle(el).backgroundColor);
   assert.equal(kleur, "rgb(216, 234, 247)", "Rechtssubject in zijn klassekleur uit lib/jas.ts");
   assert.match(await venster(page).locator("[data-wetsanalyse-bron]").innerText(), /BZK/);
-  assert.equal(await venster(page).getByRole("button", { name: /Lex/ }).count(), 0, "alleen uitleg: geen knop die Lex start");
-  await toetsToegankelijkheid(page, "wetsanalyse – activiteit 2", { binnen: '[role="dialog"]' });
+  // Alleen uitleg: geen knop die Lex start (de stappen noemen alleen hoe ver Lex ze ondersteunt).
+  assert.equal(await venster(page).locator("button:not([data-stap])").filter({ hasText: /Lex/ }).count(), 0, "geen knop die Lex start");
+  await toetsToegankelijkheid(page, "wetsanalyse – hoofdactiviteit 2", { binnen: '[role="dialog"]' });
   if (beelden) await page.screenshot({ path: `${beelden}/wetsanalyse-1440.png` });
+  if (beelden) {
+    // Ook een stap met deelactiviteiten die Lex niet doet.
+    await stappen.nth(1).click();
+    await totDat(async () => await stapVan(page) === "werkgebied", { bericht: "stap werkgebied" });
+    await page.screenshot({ path: `${beelden}/wetsanalyse-1440-werkgebied.png` });
+    await stappen.nth(2).click();
+    await totDat(async () => await stapVan(page) === "structuur", { bericht: "stap structuur" });
+  }
 
   // --- ‹ › onder de uitleg, herladen, terug en Escape ---
   await venster(page).getByRole("button", { name: "Betekenis ›" }).click();
@@ -101,8 +112,8 @@ try {
   await voerCommandoUit(veld, "/wetsanalyse");
   await veld.press("Enter");
   await venster(page).waitFor();
-  await stappen.nth(4).click();
-  await totDat(async () => param(page) === "valideren", { bericht: "?wetsanalyse=valideren" });
+  await stappen.nth(6).click();
+  await totDat(async () => param(page) === "kennismodel", { bericht: "?wetsanalyse=kennismodel" });
   await page.goBack();
   await venster(page).waitFor({ state: "detached" });
   assert.equal(param(page), null);

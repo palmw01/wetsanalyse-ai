@@ -15,7 +15,7 @@ export function WetsanalyseVenster() {
   if (!stap) return null;
   return (
     <Dialog label="Methode Wetsanalyse" variant="center" onSluit={sluitWetsanalyse}
-      kop={{ titel: "Methode Wetsanalyse", uitleg: "De start en de vier activiteiten, van werkgebied tot validatie",
+      kop={{ titel: "Methode Wetsanalyse", uitleg: "Vier startactiviteiten en zes hoofdactiviteiten, ook wat Lex (nog) niet doet",
         sluitLabel: "Uitleg sluiten" }}>
       <WetsanalyseUitleg actief={stap} onKies={kiesWetsanalyseStap} />
     </Dialog>
