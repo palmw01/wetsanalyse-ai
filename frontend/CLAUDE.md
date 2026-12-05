@@ -80,7 +80,7 @@ _backend-for-frontend_) proxyen server-side naar de API en graph-qa en injectere
   `app/disclaimer`. Account en beheer leven in het **instellingenvenster**, en dat is **altijd een pop-up**
   (besluit gebruiker 7 nov 2026, zoals in Slack): `InstellingenVenster` in `app/layout.tsx` opent hem over elke pagina
   zolang `?instellingen=<tab>` in de URL staat, ook na herladen of via een link. Openen, van tab wisselen en sluiten gaan
-  met de History API (`lib/instellingenVenster.ts`), dus de pagina eronder blijft staan; links gaan via
+  met de History API (`lib/instellingenVenster.ts` op `lib/paramVenster.ts`, dezelfde mechaniek als `/wetsanalyse`), dus de pagina eronder blijft staan; links gaan via
   `InstellingenLink`. Geef in die state alleen de eigen markering mee: met `{...history.state}` erin volgt
   `useSearchParams` de stap niet en blijft het venster dicht. `app/instellingen/[[...tab]]`, `app/beheer` en `app/account`
   zijn doorverwijzingen naar de werkplek met het venster open; een losse instellingenpagina bestaat niet.
@@ -670,7 +670,8 @@ Het is een versneller naast de suggesties, geen vervanging, en **geen tweede rou
   suggestie, geen eigen lijst.
 - **Clientcommando's** (`CLIENT_COMMANDOS`) zijn geen beurt en kosten geen tokens: `/nieuw` (*Nieuw gesprek*, in het
   werkgebied), `/bron <naam>` (een bron naast de wet om, via `kiesConnector`; de namen uit het connectormenu, alleen wat
-  aan te zetten is), `/context` (de contextweergave naast het gesprek, zie hieronder) en `/help` (het overzicht, zie hieronder). Geen `/compact`: de historie is al begrensd en wordt gecachet gelezen
+  aan te zetten is), `/context` (de contextweergave naast het gesprek, zie hieronder), `/help` (het overzicht, zie hieronder)
+  en `/wetsanalyse` (de uitleg van de methode, zie hieronder). Geen `/compact`: de historie is al begrensd en wordt gecachet gelezen
   (sessie contextbeheer, 12 nov 2026), dus samenvatten levert bijna geen tokens op.
 - **Lijstcommando's** (`LIJST_COMMANDO_REGELS`, uit `lib/lijst.ts`, de spiegel van `bronmodel/lijsten.py`): `/regelingen`,
   `/klassen`, `/werkgebieden`, `/connectors` en `/graaf`. Overal beschikbaar, met of zonder werkgebied of onderwerp. Enter is
@@ -733,6 +734,23 @@ Het is een versneller naast de suggesties, geen vervanging, en **geen tweede rou
   start, en een voorbeeld als dat helpt. Een klik zet het in het veld, zoals Tab. Het komt uit `hulpOverzicht`, dat
   `beschikbaar` per context draait (`commandoContexten` in `lib/vraagLex.ts`, een `Record` op de soort onderwerp): een
   nieuw commando komt vanzelf mee, en `lib/commandos.test.ts` bewaakt dat het menu nooit voorloopt op `/help`.
+- **`/wetsanalyse`** opent de uitleg van de methode als venster over de pagina (besluit gebruiker 5 dec 2026): `Dialog`
+  `center`, dezelfde vorm als het instellingenvenster, en net zo aan een parameter: `?wetsanalyse=<stap>`
+  (`WetsanalyseVenster` in `app/layout.tsx`, `components/methode/`), dus herladen of een link houdt het open. Bovenaan een
+  processtroom met **alle stappen van de methode, ook wat Lex niet doet** (besluit gebruiker 5 dec 2026): de vier
+  startactiviteiten (a–d) en de zes hoofdactiviteiten van de Leidraad, die het boek stappen noemt. Een cirkeltje bij elk
+  bolletje (`MateCirkel`: vol, half, leeg, met een legenda) zegt hoe ver Lex de stap ondersteunt (`stapMate`), en bij elke
+  deelactiviteit (1a–1g, 2a–2c, 3a–3d, 4a–4b) staat *In Lex*, *Deels in Lex* of *Niet in Lex* met één zin hoe, of waar het
+  werk dan gebeurt. Laat niets weg omdat Lex het niet kan. Per stap verder een korte uitleg, *Meer uitleg* of *Voorbeeld*
+  uitklapbaar (`Uitklap`), bij 2b de dertien JAS-klassen met hun kleur (`KlasseLabel`, `KLASSE_UITLEG`), wat de stap
+  oplevert, en onderaan de bron. **Alleen uitleg**: geen knop die Lex start. De inhoud staat in `lib/wetsanalyseUitleg.ts`,
+  in eigen woorden naar de skill (`.claude/skills/wetsanalyse/`) en de indeling van de Leidraad; het boek en de
+  BRM-readers komen er niet letterlijk in. Er is bewust nog geen andere ingang (geen sidebar, help of rondleiding;
+  besluit gebruiker 5 dec 2026); de rondleiding kan hier later als eigen stap of tab bij landen. Openen, een stap kiezen en sluiten gaan via `lib/wetsanalyseVenster.ts`
+  op **`lib/paramVenster.ts`**: de History-mechaniek van elk venster aan een parameter, die ook het instellingenvenster
+  gebruikt (één markering `vensterGeopend` in de state). Een nieuw venster aan een parameter gebruikt die, geen eigen
+  `pushState`. Tests: `lib/wetsanalyseUitleg.test.ts`, `components/methode/WetsanalyseUitleg.dom.test.ts` en
+  `scripts/test-wetsanalyse.mjs` (met `WETSANALYSE_SCREENSHOT=<map>` beelden op 1440 en 390 px).
 - Tests: `lib/commandos.test.ts` (register, context, menu, `/help`), `lib/lijst.test.ts` (de spiegel, `parseLijst`, zoeken
   en sorteren), `app/commandos.test.ts` (één ingang) en `scripts/test-commandos.mjs` (ook `/regelingen` naast het gesprek;
   met `COMMANDO_SCREENSHOT=<map>` beelden van `/help` op 1440 en 390 px en van de lijst).

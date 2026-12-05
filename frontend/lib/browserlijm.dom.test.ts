@@ -25,16 +25,16 @@ describe("instellingenVenster", () => {
   it("openen zet een stap met alleen de eigen markering, en houdt de rest van de URL", () => {
     const push = vi.spyOn(window.history, "pushState");
     openInstellingen("account");
-    expect(push).toHaveBeenCalledWith({ instellingenGeopend: true }, "", "/werkgebieden/wg1?tab=x&instellingen=account#kop");
+    expect(push).toHaveBeenCalledWith({ vensterGeopend: true }, "", "/werkgebieden/wg1?tab=x&instellingen=account#kop");
   });
 
   it("een tabwissel vervangt de stap en laat de lijststand van de vorige tab vallen", () => {
-    window.history.replaceState({ instellingenGeopend: true }, "", "/?instellingen=methodes&q=zoek&segment=s&onderdeel=o");
+    window.history.replaceState({ vensterGeopend: true }, "", "/?instellingen=methodes&q=zoek&segment=s&onderdeel=o");
     const vervang = vi.spyOn(window.history, "replaceState");
     kiesInstellingenTab("verbruik");
-    expect(vervang).toHaveBeenLastCalledWith({ instellingenGeopend: true }, "", "/?instellingen=verbruik");
+    expect(vervang).toHaveBeenLastCalledWith({ vensterGeopend: true }, "", "/?instellingen=verbruik");
     kiesInstellingenTab("methodes", { q: "termijn", segment: null });
-    expect(vervang).toHaveBeenLastCalledWith({ instellingenGeopend: true }, "", "/?instellingen=methodes&q=termijn");
+    expect(vervang).toHaveBeenLastCalledWith({ vensterGeopend: true }, "", "/?instellingen=methodes&q=termijn");
   });
 
   it("de lijststand bijwerken zonder stap; null haalt een parameter weg", () => {
@@ -45,7 +45,7 @@ describe("instellingenVenster", () => {
   });
 
   it("sluiten na openen: terug in de geschiedenis", () => {
-    window.history.replaceState({ instellingenGeopend: true }, "", "/?instellingen=account");
+    window.history.replaceState({ vensterGeopend: true }, "", "/?instellingen=account");
     const terug = vi.spyOn(window.history, "back").mockImplementation(() => {});
     sluitInstellingen();
     expect(terug).toHaveBeenCalledTimes(1);

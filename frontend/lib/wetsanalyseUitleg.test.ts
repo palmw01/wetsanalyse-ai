@@ -1,0 +1,99 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import { JAS_KLASSEN } from "./jas";
+import { BRON, KLASSE_UITLEG, STAPPEN, WETSANALYSE_PARAM, buren, stapMate, stapUitParam, type Stap } from "./wetsanalyseUitleg";
+
+const WORTEL = join(__dirname, "..", "..");
+
+describe("de stappen van de methode", () => {
+  const stappen = STAPPEN as readonly Stap[];
+  const codes = (key: string) => stappen.find((s) => s.key === key)!.delen.map((d) => d.code);
+
+  it("alle stappen van de Leidraad: de startactiviteiten en zes hoofdactiviteiten, ook wat Lex niet doet", () => {
+    expect(stappen.map((s) => s.soort)).toEqual(["Startactiviteiten", ...[1, 2, 3, 4, 5, 6].map((n) => `Hoofdactiviteit ${n}`)]);
+    expect(stappen.map((s) => s.nummer)).toEqual(["a–d", "1", "2", "3", "4", "5", "6"]);
+  });
+
+  it("alle deelactiviteiten van de Leidraad: a–d, 1a–1g, 2a–2c, 3a–3d, 4a–4b", () => {
+    expect(codes("start")).toEqual(["a", "b", "c", "d"]);
+    expect(codes("werkgebied")).toEqual(["1a", "1b", "1c", "1d", "1e", "1f", "1g"]);
+    expect(codes("structuur")).toEqual(["2a", "2b", "2c"]);
+    expect(codes("betekenis")).toEqual(["3a", "3b", "3c", "3d"]);
+    expect(codes("valideren")).toEqual(["4a", "4b"]);
+  });
+
+  it("de skill kent dezelfde zes stappen van het boek", () => {
+    const bronnen = readFileSync(join(WORTEL, ".claude/skills/wetsanalyse/references/bronnen.md"), "utf8");
+    for (const s of ["1. Bepalen van het werkgebied", "4. Valideren", "5. Signaleren van ontbrekend uitvoeringsbeleid", "6. Opstellen van het kennismodel"])
+      expect(bronnen).toContain(s);
+  });
+
+  it("per deelactiviteit of Lex hem ondersteunt, met één zin; wat Lex niet doet, blijft staan", () => {
+    for (const d of stappen.flatMap((s) => s.delen)) {
+      expect(["ja", "deels", "nee"], d.titel).toContain(d.lex);
+      expect(d.lexUitleg.length, d.titel).toBeGreaterThan(10);
+    }
+    // Scenario's (1c, 3c, 4a) zijn van de methode wetsuitvoering: in de uitleg, maar niet in Lex.
+    for (const code of ["1c", "3c", "4a"]) {
+      expect(stappen.flatMap((s) => s.delen).find((d) => d.code === code)!.lex).toBe("nee");
+    }
+  });
+
+  it("de stap: ja als alles in Lex zit, nee als niets, anders deels", () => {
+    const mate = Object.fromEntries(stappen.map((s) => [s.key, stapMate(s)]));
+    expect(mate).toEqual({ start: "deels", werkgebied: "deels", structuur: "ja", betekenis: "deels", valideren: "deels",
+      beleid: "deels", kennismodel: "deels" });
+    expect(stapMate({ ...stappen[0], delen: [{ ...stappen[0].delen[1] }] })).toBe("nee");
+  });
+
+  it("2b toont de JAS-klassen", () => {
+    expect(stappen.flatMap((s) => s.delen).filter((d) => d.klassen).map((d) => d.code)).toEqual(["2b"]);
+  });
+
+  it("de sleutels zijn uniek, en elke stap zegt wat hij oplevert", () => {
+    expect(new Set(stappen.map((s) => s.key)).size).toBe(stappen.length);
+    for (const s of stappen) {
+      expect(s.oplevert.length, s.key).toBeGreaterThan(10);
+      expect(s.delen.length, s.key).toBeGreaterThan(0);
+    }
+  });
+
+  it("één stijl aanhalingstekens", () => {
+    expect(JSON.stringify(STAPPEN)).not.toMatch(/[‘’„]/);
+  });
+});
+
+describe("de JAS-klassen", () => {
+  it("elke klasse uit lib/jas.ts heeft een uitleg, en er staan er niet meer", () => {
+    expect(Object.keys(KLASSE_UITLEG).sort()).toEqual([...JAS_KLASSEN].sort());
+  });
+});
+
+describe("de parameter", () => {
+  it("zonder parameter is het venster dicht; een onbekende stap opent de start", () => {
+    expect(WETSANALYSE_PARAM).toBe("wetsanalyse");
+    expect(stapUitParam(null)).toBeNull();
+    expect(stapUitParam(undefined)).toBeNull();
+    expect(stapUitParam("betekenis")).toBe("betekenis");
+    expect(stapUitParam("bestaat-niet")).toBe("start");
+  });
+
+  it("buren: de start heeft geen vorige, activiteit 4 geen volgende", () => {
+    expect(buren("start")).toMatchObject({ vorige: undefined, volgende: { key: "werkgebied" } });
+    expect(buren("structuur")).toMatchObject({ vorige: { key: "werkgebied" }, volgende: { key: "betekenis" } });
+    expect(buren("kennismodel").volgende).toBeUndefined();
+  });
+});
+
+describe("de bron", () => {
+  it("noemt de methode en BZK, met een link naar de openbare documentatie", () => {
+    expect(BRON.tekst).toMatch(/Ausems, Bulles & Lokin/);
+    expect(BRON.tekst).toMatch(/BZK/);
+    expect(BRON.link.href).toBe("https://minbzk.github.io/wetsanalyse/");
+    expect(BRON.tekst).toMatch(/vier startactiviteiten en zes hoofdactiviteiten/);
+    expect(BRON.opmerking).toMatch(/zevende stap/);
+  });
+});
