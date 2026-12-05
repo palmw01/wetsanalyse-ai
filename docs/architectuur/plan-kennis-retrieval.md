@@ -1037,7 +1037,7 @@ verandert. Daarna de nulmeting met Lex, en pas dan bouwen.
 
 *Kosten van het traject in metingen met Lex:* de nulmeting 6,53M (twintig beurten parallel), de metingen van X2a (1,63M),
 X2b (0,59M), X5c (0,41M en 0,68M) en ADR-020 (0,51M), de eindmeting 2,63M (tien beurten na elkaar) en de hermeting
-1,44M (zes beurten): samen ≈ 14,4M. De metingen zonder model kostten niets.
+1,44M (zes beurten) en hermeting 2 1,46M (vier beurten): samen ≈ 15,9M. De metingen zonder model kostten niets.
 
 *Wat een volgende ronde nodig heeft:* een v2 van de set (zie X0) en drie of meer runs per keten, want één run zegt per
 keten weinig. Inhoudelijk ligt de winst nu in de vervolgstap na het anker: de tekst op de peildatum lezen, een omschreven
@@ -1056,6 +1056,19 @@ transcripten van deze meting) en geen nieuwe tool.
   de graaf in de beurt niet aanstaat, en ook Kamerstukken en Staatsblad deden niet mee. De vervolgvraag is de bronstand
   van die beurt (bronkeuze of straat);
 - de Leidraad citeerbaar (#2150): niet geraakt; in BK-05 las Lex de Leidraad deze keer niet.
+
+*Hermeting 2 op set v2 (5 dec 2026, `ff004040`, bundel #2158 met ronde 3;* [`metingen/bronketen-2026-12-05-hermeting2/`](metingen/bronketen-2026-12-05-hermeting2/README.md)*):* BK-05, BK-17, BK-07
+en BK-10; BK-20 en BK-19 niet, want het plafond van 1,5M was na vier beurten op (1,46M, waarvan 154k een subagent in
+BK-10). Per fix:
+- de wetgeving buiten de graaf in de beurt: werkt; in BK-17 deed `wetgeving_live` mee, las Lex drie keer `get_wettekst`
+  en is *geldt_op* voor het eerst bereikt; *wetsgeschiedenis* ging nu mis (een ander dossier gelezen, kst-30322);
+- de beleidsregel bij het anker lezen: werkt; BK-05 las de Leidraad (vier keer `get_bepaling`) en is weer volledig;
+- weigeringen en rondes: geen winst; BK-07 had nog een sjabloonweigering en een toolfout, 12 rondes, en noemde alleen
+  conclusies van het Parket (op v2 gemist); BK-10 startte een subagent voor de subdivisies van de Leidraad.
+
+Over deze vier ketens, op v2 (nul → eind → her → her 2): schakels 6/8 in alle vier, volledig 3 → 2 → 2 → 2, anker
+1 → 2 → 3 → 3, tokens 348k → 200k → 228k → 325k per beurt. De fixes laten Lex lezen wat hij eerder oversloeg, en dat
+kost rondes; de volledigheid schuift tussen schakels, binnen de spreiding van één run.
 
 *Na de hermeting (4 dec 2026): het beleid bij het anker.* In BK-05 las Lex art. 25 Iw en schreef dat de Leidraad
 "apart kan worden opgezocht", zonder haar te lezen. Generiek opgelost, zonder promptregel: bij een geankerde bepaling
