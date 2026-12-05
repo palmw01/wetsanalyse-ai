@@ -235,8 +235,11 @@ def test_er_is_een_meting_met_lex_vastgelegd():
 
 
 @pytest.mark.parametrize("map_", METINGMAPPEN, ids=lambda p: p.name)
-def test_herscoren_van_een_bewaarde_meting_met_lex_geeft_dezelfde_uitslagen(map_, ketenset, herkenning):
+def test_herscoren_van_een_bewaarde_meting_met_lex_geeft_dezelfde_uitslagen(map_):
+    """Elke meetmap scoort op de versie van de set die haar opname noemt."""
     opname = json.loads((map_ / bronketen_lex.OPNAME).read_text(encoding="utf-8"))
     bewaard = json.loads((map_ / "uitslagen.json").read_text(encoding="utf-8"))
-    assert opname["set"] == ketenset["versie"] == herkenning["set"]
+    ketenset = bronketen.laad_versie(opname["set"])
+    herkenning = bronketen_lex.laad_herkenning_versie(opname["set"])
+    assert opname["set"] == ketenset["versie"] == herkenning["set"] == bewaard["set"]
     assert bronketen_lex.scoor(ketenset, herkenning, opname) == bewaard
