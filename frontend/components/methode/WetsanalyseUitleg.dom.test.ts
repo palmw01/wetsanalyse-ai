@@ -1,0 +1,70 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { createElement } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { kiesWetsanalyseStap, openWetsanalyse, sluitWetsanalyse } from "@/lib/wetsanalyseVenster";
+import { JAS_KLASSEN } from "@/lib/jas";
+import { WetsanalyseUitleg } from "./WetsanalyseUitleg";
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe("WetsanalyseUitleg", () => {
+  it("toont de processtroom met de gekozen stap als aria-current, en de uitleg van die stap", () => {
+    const onKies = vi.fn();
+    render(createElement(WetsanalyseUitleg, { actief: "structuur", onKies }));
+    const stappen = screen.getByRole("navigation", { name: "Stappen van de methode" }).querySelectorAll("button");
+    expect(stappen).toHaveLength(5);
+    expect([...stappen].filter((b) => b.getAttribute("aria-current") === "step").map((b) => b.dataset.stap)).toEqual(["structuur"]);
+    expect(screen.getByRole("heading", { level: 3 }).textContent).toBe("Structuur zichtbaar maken");
+    expect(screen.getByRole("region", { name: "Structuur zichtbaar maken" })).toBeTruthy();
+    // De dertien klassen, met hun kleur, onder 2b.
+    const klassen = document.querySelector("[data-jas-klassen]")!;
+    expect(klassen.querySelectorAll("li")).toHaveLength(JAS_KLASSEN.length);
+    // Een stap kiezen, en ‹ › onder de uitleg.
+    fireEvent.click(stappen[3]);
+    expect(onKies).toHaveBeenLastCalledWith("betekenis");
+    fireEvent.click(screen.getByRole("button", { name: "‹ Werkgebied" }));
+    expect(onKies).toHaveBeenLastCalledWith("werkgebied");
+  });
+
+  it("noemt de bron, en start niets: geen knop naar Lex", () => {
+    render(createElement(WetsanalyseUitleg, { actief: "werkgebied", onKies: () => {} }));
+    expect(document.querySelector("[data-wetsanalyse-bron]")?.textContent).toMatch(/BZK/);
+    expect(screen.queryByText(/Vraag Lex|Bespreek met Lex/)).toBeNull();
+  });
+
+  it("de start heeft geen ‹ en activiteit 4 geen ›", () => {
+    const { unmount } = render(createElement(WetsanalyseUitleg, { actief: "start", onKies: () => {} }));
+    expect(screen.queryByRole("button", { name: /^‹/ })).toBeNull();
+    unmount();
+    render(createElement(WetsanalyseUitleg, { actief: "valideren", onKies: () => {} }));
+    expect(screen.queryByRole("button", { name: /›$/ })).toBeNull();
+  });
+});
+
+describe("wetsanalyseVenster", () => {
+  beforeEach(() => window.history.replaceState({}, "", "/workbench?gesprek=g1"));
+
+  it("openen zet een stap in de geschiedenis en houdt de rest van de URL", () => {
+    const push = vi.spyOn(window.history, "pushState");
+    openWetsanalyse();
+    expect(push).toHaveBeenCalledWith({ vensterGeopend: true }, "", "/workbench?gesprek=g1&wetsanalyse=start");
+  });
+
+  it("een stap kiezen vervangt de stap in de geschiedenis", () => {
+    window.history.replaceState({ vensterGeopend: true }, "", "/workbench?wetsanalyse=start");
+    const vervang = vi.spyOn(window.history, "replaceState");
+    kiesWetsanalyseStap("valideren");
+    expect(vervang).toHaveBeenLastCalledWith({ vensterGeopend: true }, "", "/workbench?wetsanalyse=valideren");
+  });
+
+  it("sluiten na binnenkomen via een link: alleen de parameter weg", () => {
+    window.history.replaceState({}, "", "/workbench?gesprek=g1&wetsanalyse=betekenis");
+    sluitWetsanalyse();
+    expect(window.location.pathname + window.location.search).toBe("/workbench?gesprek=g1");
+  });
+});

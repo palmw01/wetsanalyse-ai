@@ -11,7 +11,7 @@ import type { CommandoContext, OnderwerpSoort, Suggestie } from "./vraagLex";
  *    model bij graph-qa de route kiest (geen centrale agent). Welke er zijn, hangt af van de context: het onderwerp, of anders het werkgebied
  *    (de suggesties die de werkplek nu toont).
  *  - **client**: een handeling in de werkplek zelf, zonder beurt en dus zonder tokens: een nieuw gesprek, een bron aan of
- *    uit, de lijst met commando's.
+ *    uit, de lijst met commando's, de uitleg van de methode.
  *  - **lijst**: een lijst die graph-qa zonder model opbouwt (`lib/lijst.ts`, de spiegel van `bronmodel.lijsten`): de
  *    regelingen in de kennisgraaf, de JAS-klassen, de werkgebieden, de bronnen, de stand van de graaf. Overal beschikbaar,
  *    met of zonder werkgebied. Een beurt met alleen de `actie` (de naam), zonder model en zonder tokens; de lijst staat
@@ -29,7 +29,7 @@ import type { CommandoContext, OnderwerpSoort, Suggestie } from "./vraagLex";
  *  `/` doet alleen iets als eerste teken in het invoerveld: het is tekst, geen sneltoets. Een `/`-tekst zonder bekend
  *  commando gaat ongewijzigd als vraag naar Lex. */
 
-type ClientHandeling = "nieuw" | "bron" | "context" | "help";
+type ClientHandeling = "nieuw" | "bron" | "context" | "help" | "wetsanalyse";
 
 export type Commando =
   | { soort: "suggestie"; naam: string; hulp: string; suggestie: Suggestie }
@@ -51,6 +51,7 @@ export const CLIENT_COMMANDOS: Extract<Commando, { soort: "client" }>[] = [
   { soort: "client", naam: "bron", hulp: "Zet een bron naast de wet aan of uit voor dit gesprek", handeling: "bron", argument: "connector" },
   { soort: "client", naam: "context", hulp: "Toon hoe de context van de laatste beurt is opgebouwd en wat de beurt kostte", handeling: "context" },
   { soort: "client", naam: "help", hulp: "Toon alle commando's die hier kunnen", handeling: "help" },
+  { soort: "client", naam: "wetsanalyse", hulp: "Leg de methode Wetsanalyse uit: de start en de vier activiteiten", handeling: "wetsanalyse" },
 ];
 
 /** Een geldige commandonaam: kleine letters en streepjes. */
