@@ -86,7 +86,10 @@ export const STAPPEN = [
       {
         code: "b", titel: "Projecttypologie",
         kort: "Wat voor soort project het is, bijvoorbeeld de rechtmatigheid van bestaande IT borgen, een volledige vernieuwing of de impact van een wetswijziging bepalen.",
-        lex: "nee", lexUitleg: "Leg je vast buiten Lex; het werkgebied heeft er geen veld voor.",
+        lex: "nee",
+        lexUitleg:
+          "Leg je vast buiten Lex; het werkgebied heeft er geen veld voor. De vaste keuzes bij de aanleiding (a), zoals " +
+          "“Bestaande IT vernieuwen”, dekken een deel ervan.",
       },
       {
         code: "c", titel: "Activiteiten kiezen",

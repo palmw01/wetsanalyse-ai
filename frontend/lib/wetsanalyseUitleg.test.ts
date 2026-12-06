@@ -42,6 +42,12 @@ describe("de stappen van de methode", () => {
     }
   });
 
+  it("de projecttypologie (b) zit niet in Lex, en verwijst naar de vaste keuzes bij de aanleiding (a)", () => {
+    const b = stappen[0].delen.find((d) => d.code === "b")!;
+    expect(b.lex).toBe("nee");
+    expect(b.lexUitleg).toMatch(/aanleiding \(a\)/);
+  });
+
   it("de stap: ja als alles in Lex zit, nee als niets, anders deels", () => {
     const mate = Object.fromEntries(stappen.map((s) => [s.key, stapMate(s)]));
     expect(mate).toEqual({ start: "deels", werkgebied: "deels", structuur: "ja", betekenis: "deels", valideren: "deels",
