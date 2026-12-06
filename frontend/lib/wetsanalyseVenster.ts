@@ -1,16 +1,17 @@
 "use client";
 
 import { openParamVenster, sluitParamVenster, wisselParamVenster } from "./paramVenster";
-import { WETSANALYSE_PARAM, type StapKey } from "./wetsanalyseUitleg";
+import { WETSANALYSE_PARAM, type VensterStand } from "./wetsanalyseUitleg";
 
-/** Openen, van stap wisselen en sluiten van de uitleg van de methode: een venster aan `?wetsanalyse=` (`lib/paramVenster.ts`).
- *  De enige ingang is nu `/wetsanalyse` in de werkplek (besluit gebruiker 5 dec 2026). */
-export function openWetsanalyse(stap: StapKey = "start") {
-  openParamVenster({ [WETSANALYSE_PARAM]: stap });
+/** Openen, inzoomen op een stap (of terug naar de plaat) en sluiten van de uitleg van de methode: een venster aan
+ *  `?wetsanalyse=` (`lib/paramVenster.ts`). Openen begint op de overzichtsplaat. De enige ingang is nu `/wetsanalyse` in de
+ *  werkplek (besluit gebruiker 5 dec 2026). */
+export function openWetsanalyse(stand: VensterStand = "overzicht") {
+  openParamVenster({ [WETSANALYSE_PARAM]: stand });
 }
 
-export function kiesWetsanalyseStap(stap: StapKey) {
-  wisselParamVenster({ [WETSANALYSE_PARAM]: stap });
+export function kiesWetsanalyseStand(stand: VensterStand) {
+  wisselParamVenster({ [WETSANALYSE_PARAM]: stand });
 }
 
 export function sluitWetsanalyse() {

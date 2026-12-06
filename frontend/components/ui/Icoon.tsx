@@ -198,3 +198,45 @@ export function Paperclip({ className = "" }: IcoonProps) {
 export function Document({ className = "" }: IcoonProps) {
   return svg(<path d="M9.5 1.5H4.5a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-8l-3-4ZM9.5 1.5v4h3M5.5 9h5M5.5 11.5h3.5" />, className);
 }
+
+// --- De methode Wetsanalyse (`/wetsanalyse`, de overzichtsplaat) -----------------------------------------------------
+// Lijniconen in dezelfde vorm als de rest: 16-raster, lijn 1.6, `currentColor`. Eigen tekeningen, geen tekens of emoji.
+// Eén component met een tabel van tekeningen: een nieuw icoon is een regel, geen nieuwe functie.
+
+const METHODE_TEKENING = {
+  vlag: <><path d="M3.5 14.5V2" /><path d="M3.5 2.8h8.2l-1.8 2.7 1.8 2.7H3.5" /></>,
+  takenlijst: <><path d="m2 4 1 1 1.8-2M2 8.5l1 1 1.8-2M2 13l1 1 1.8-2" /><path d="M7.5 4h6.5M7.5 8.5h6.5M7.5 13h6.5" /></>,
+  team: <>
+      <circle cx="6" cy="5.2" r="2.3" />
+      <path d="M1.8 13.8c0-2.4 1.9-4.3 4.2-4.3s4.2 1.9 4.2 4.3" />
+      <circle cx="11.4" cy="5.8" r="1.8" />
+      <path d="M11.2 9.5c1.8.1 3.1 1.8 3.1 3.6" />
+    </>,
+  markeerstift: <><path d="m10.2 2.2 3.4 3.4-6.2 6.2H4v-3.4z" /><path d="m8.6 3.8 3.4 3.4" /><path d="M2.5 14.3h11" /></>,
+  boek: <><path d="M8 4.3C6.8 3.4 5 3 2.2 3v9.6c2.8 0 4.6.4 5.8 1.3 1.2-.9 3-1.3 5.8-1.3V3C11 3 9.2 3.4 8 4.3z" /><path d="M8 4.3v9.6" /></>,
+  schild: <><path d="M8 1.7 13.2 3.6v4.1c0 3.1-2.2 5.7-5.2 6.6-3-.9-5.2-3.5-5.2-6.6V3.6z" /><path d="m5.6 8 1.7 1.7 3.1-3.3" /></>,
+  beleid: <>
+      <path d="M9.6 1.8H4.1a1 1 0 0 0-1 1v10.4a1 1 0 0 0 1 1h7.8a1 1 0 0 0 1-1V5.1z" />
+      <path d="M9.6 1.8v3.3h3.3" /><path d="M8 7v2.7" /><path d="M8 11.9v.1" />
+    </>,
+  netwerk: <>
+      <circle cx="8" cy="3.4" r="1.7" /><circle cx="3.3" cy="12.3" r="1.7" /><circle cx="12.7" cy="12.3" r="1.7" />
+      <path d="M7.2 4.9 4.1 10.8M8.8 4.9l3.1 5.9M5 12.3h6" />
+    </>,
+  herhalen: <><path d="M13.3 8A5.3 5.3 0 1 1 11.7 4.2" /><path d="M13.2 1.9v3.2H10" /></>,
+  aanhaling: <>
+      <path d="M2.5 12.5V9.3c0-2.6 1.1-4.4 3.4-5.3" /><path d="M2.5 9h3v3.5h-3z" />
+      <path d="M9 12.5V9.3c0-2.6 1.1-4.4 3.4-5.3" /><path d="M9 9h3v3.5H9z" />
+    </>,
+  oog: <><path d="M1.3 8S3.8 3.4 8 3.4 14.7 8 14.7 8 12.2 12.6 8 12.6 1.3 8 1.3 8z" /><circle cx="8" cy="8" r="2" /></>,
+  persoon: <><circle cx="6" cy="5" r="2.4" /><path d="M1.8 14c0-2.4 1.9-4.4 4.2-4.4 1 0 2 .4 2.7.9" /><path d="m9.6 11.9 1.6 1.6 3-3.3" /></>,
+} satisfies Record<string, React.ReactNode>;
+
+export type MethodeIcoonNaam = keyof typeof METHODE_TEKENING;
+
+/** Een icoon van de methode: vlag (aanleiding), takenlijst, team, markeerstift (markeren), boek (betekenis), schild
+ *  (valideren), beleid (een document met een signaal), netwerk (kennismodel), herhalen (iteraties), aanhaling
+ *  (brongetrouw), oog (twijfel zichtbaar) en persoon (de mens stelt vast). */
+export function MethodeIcoon({ naam, className = "" }: IcoonProps & { naam: MethodeIcoonNaam }) {
+  return svg(METHODE_TEKENING[naam], className);
+}

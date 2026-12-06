@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { JAS_KLASSEN } from "./jas";
-import { BRON, KLASSE_UITLEG, STAPPEN, WETSANALYSE_PARAM, buren, stapMate, stapUitParam, type Stap } from "./wetsanalyseUitleg";
+import { BRON, KLASSE_UITLEG, STAPPEN, WETSANALYSE_PARAM, buren, stapMate, standUitParam, UITGANGSPUNTEN, type Stap } from "./wetsanalyseUitleg";
 
 const WORTEL = join(__dirname, "..", "..");
 
@@ -72,6 +72,21 @@ describe("de stappen van de methode", () => {
   });
 });
 
+describe("de overzichtsplaat", () => {
+  it("elke stap heeft een korte samenvatting en een eigen icoon; de startactiviteiten elk een icoon", () => {
+    const stappen = STAPPEN as readonly Stap[];
+    for (const s of stappen) expect(s.samenvatting.length, s.key).toBeLessThanOrEqual(70);
+    expect(new Set(stappen.map((s) => s.icoon)).size).toBe(stappen.length);
+    expect(stappen[0].delen.map((d) => d.icoon)).toEqual(["vlag", "lagen", "takenlijst", "team"]);
+  });
+
+  it("de drie uitgangspunten van de skill staan eronder", () => {
+    expect(UITGANGSPUNTEN.map((u) => u.titel)).toEqual(["Brongetrouw", "Twijfel is zichtbaar", "De mens stelt vast"]);
+    const skill = readFileSync(join(WORTEL, ".claude/skills/wetsanalyse/SKILL.md"), "utf8");
+    for (const t of ["Brongetrouw", "Twijfel is zichtbaar", "De mens stelt vast"]) expect(skill).toContain(t);
+  });
+});
+
 describe("de JAS-klassen", () => {
   it("elke klasse uit lib/jas.ts heeft een uitleg, en er staan er niet meer", () => {
     expect(Object.keys(KLASSE_UITLEG).sort()).toEqual([...JAS_KLASSEN].sort());
@@ -79,12 +94,13 @@ describe("de JAS-klassen", () => {
 });
 
 describe("de parameter", () => {
-  it("zonder parameter is het venster dicht; een onbekende stap opent de start", () => {
+  it("zonder parameter is het venster dicht; een onbekende waarde of `overzicht` opent de plaat", () => {
     expect(WETSANALYSE_PARAM).toBe("wetsanalyse");
-    expect(stapUitParam(null)).toBeNull();
-    expect(stapUitParam(undefined)).toBeNull();
-    expect(stapUitParam("betekenis")).toBe("betekenis");
-    expect(stapUitParam("bestaat-niet")).toBe("start");
+    expect(standUitParam(null)).toBeNull();
+    expect(standUitParam(undefined)).toBeNull();
+    expect(standUitParam("betekenis")).toBe("betekenis");
+    expect(standUitParam("overzicht")).toBe("overzicht");
+    expect(standUitParam("bestaat-niet")).toBe("overzicht");
   });
 
   it("buren: de start heeft geen vorige, activiteit 4 geen volgende", () => {
