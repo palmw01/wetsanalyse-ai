@@ -1,29 +1,18 @@
 "use client";
 
-import type { ReactNode } from "react";
-
-import {
-  Aanhaling, Boek, ChevronOmlaag, DocumentSignaal, Herhalen, Lagen, Markeerstift, MateCirkel, Netwerk, Oog, PersoonVink,
-  Richten, SchildVink, Takenlijst, Team, Vlag,
-} from "@/components/ui/Icoon";
+import { ChevronOmlaag, Lagen, MateCirkel, MethodeIcoon, Richten } from "@/components/ui/Icoon";
 import { KLIK_KAART } from "@/components/ui/Pagina";
 import {
   MATE_LABEL, STAPPEN, UITGANGSPUNTEN, stapMate, type IcoonNaam, type Mate, type Stap, type StapKey,
 } from "@/lib/wetsanalyseUitleg";
 
-/** De tekening bij elk icoon van de plaat (`IcoonNaam` in `lib/wetsanalyseUitleg.ts`). */
-export const METHODE_ICOON: Record<IcoonNaam, (p: { className?: string }) => ReactNode> = {
-  vlag: Vlag, lagen: Lagen, takenlijst: Takenlijst, team: Team, richten: Richten, markeerstift: Markeerstift, boek: Boek,
-  schild: SchildVink, beleid: DocumentSignaal, netwerk: Netwerk, aanhaling: Aanhaling, oog: Oog, persoon: PersoonVink,
-};
-
-/** Een icoon in een getinte tegel: de vaste vorm van de plaat. */
-function IcoonTegel({ icoon, groot = false }: { icoon: IcoonNaam; groot?: boolean }) {
-  const Teken = METHODE_ICOON[icoon];
+/** Een icoon in een getinte tegel: de vaste vorm van de plaat. Lagen en het vizier bestaan al; de rest zijn de
+ *  methode-iconen (`MethodeIcoon` in `components/ui/Icoon.tsx`). */
+function IcoonTegel({ icoon, groot = false }: { icoon: IcoonNaam | "herhalen"; groot?: boolean }) {
   return (
     <span aria-hidden className={`flex shrink-0 items-center justify-center rounded-knop bg-lint/[0.07] text-lint ${
       groot ? "h-11 w-11 text-2xl" : "h-8 w-8 text-lg"}`}>
-      <Teken />
+      {icoon === "lagen" ? <Lagen /> : icoon === "richten" ? <Richten /> : <MethodeIcoon naam={icoon} />}
     </span>
   );
 }
@@ -37,27 +26,21 @@ function Steun({ mate }: { mate: Mate }) {
   );
 }
 
-/** De codes van de deelactiviteiten van een stap, als bereik ("1a–1g"), of leeg als de stap ze niet kent. */
-function codes(stap: Stap): string {
-  const c = stap.delen.map((d) => d.code).filter(Boolean);
-  return c.length > 1 ? `${c[0]}–${c[c.length - 1]}` : c[0] ?? "";
-}
-
 /** Een pijl naar beneden tussen twee lagen van de plaat. */
-function Verbinding() {
-  return (
-    <div aria-hidden className="flex flex-col items-center py-1.5 text-line">
-      <span className="h-3 w-px bg-line" />
-      <ChevronOmlaag className="-mt-1 text-base text-muted" />
-    </div>
-  );
-}
+const VERBINDING = (
+  <div aria-hidden className="flex flex-col items-center py-1.5 text-line">
+    <span className="h-3 w-px bg-line" />
+    <ChevronOmlaag className="-mt-1 text-base text-muted" />
+  </div>
+);
 
 /** De overzichtsplaat van de methode (besluit gebruiker 6 dec 2026): in één beeld de startactiviteiten, de zes
  *  hoofdactiviteiten, dat 2 tot en met 6 in iteraties lopen, en de drie uitgangspunten. Een klik op de start of een
  *  hoofdactiviteit zoomt in op die stap (`onKies`). Puur uitleg: hier start niets. */
 export function MethodePlaat({ onKies }: { onKies: (key: StapKey) => void }) {
   const [start, ...hoofd] = STAPPEN as readonly Stap[];
+  // De codes van de deelactiviteiten van een stap als bereik ("1a–1g"); leeg als de stap ze niet kent.
+  const bereik = hoofd.map((s) => s.delen.map((d) => d.code).filter(Boolean)).map((c) => (c.length > 1 ? `${c[0]}–${c.at(-1)}` : ""));
   return (
     <div className="space-y-1" data-methode-plaat>
       <p className="mb-3 text-sm text-muted">De methode in één beeld. Kies een stap om in te zoomen.</p>
@@ -83,7 +66,7 @@ export function MethodePlaat({ onKies }: { onKies: (key: StapKey) => void }) {
         </span>
       </button>
 
-      <Verbinding />
+      {VERBINDING}
 
       {/* De zes hoofdactiviteiten. */}
       <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Hoofdactiviteiten">
@@ -108,7 +91,7 @@ export function MethodePlaat({ onKies }: { onKies: (key: StapKey) => void }) {
               <span className="mt-auto flex items-center justify-between gap-2 pt-3">
                 <Steun mate={stapMate(s)} />
                 <span className="inline-flex items-center gap-0.5 text-2xs font-medium text-lint">
-                  {codes(s) || "Bekijk"}
+                  {bereik[i] || "Bekijk"}
                   <ChevronOmlaag className="-rotate-90" />
                 </span>
               </span>
@@ -120,14 +103,14 @@ export function MethodePlaat({ onKies }: { onKies: (key: StapKey) => void }) {
       {/* 2 tot en met 6 lopen in iteraties. */}
       <div className="mt-3 flex items-center gap-3 rounded-kaart border border-dashed border-lint/30 bg-lint/[0.03] px-4 py-3"
         data-plaat-iteratie>
-        <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center text-lg text-lint"><Herhalen /></span>
+        <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center text-lg text-lint"><MethodeIcoon naam="herhalen" /></span>
         <p className="text-xs leading-snug text-ink">
           <span className="font-semibold">Hoofdactiviteit 2 tot en met 6 lopen in iteraties</span>: per formulering of per
           groep formuleringen, vaak in één adem door, te beginnen bij de eerste gebeurtenis van het meest gangbare scenario.
         </p>
       </div>
 
-      <Verbinding />
+      {VERBINDING}
 
       {/* De uitgangspunten bij elke stap. */}
       <section aria-labelledby="plaat-uitgangspunten" className="rounded-kaart border border-line p-4">
