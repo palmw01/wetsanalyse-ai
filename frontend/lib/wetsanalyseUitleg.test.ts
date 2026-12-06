@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { JAS_KLASSEN } from "./jas";
-import { BRON, KLASSE_UITLEG, STAPPEN, WETSANALYSE_PARAM, buren, stapMate, standUitParam, UITGANGSPUNTEN, type Stap } from "./wetsanalyseUitleg";
+import { BRON, KLASSE_UITLEG, STAPPEN, WETSANALYSE_PARAM, buren, PLAAT_KOLOMMEN, plaatPijlen, stapMate, standUitParam, UITGANGSPUNTEN, type Stap } from "./wetsanalyseUitleg";
 
 const WORTEL = join(__dirname, "..", "..");
 
@@ -78,6 +78,19 @@ describe("de overzichtsplaat", () => {
     for (const s of stappen) expect(s.samenvatting.length, s.key).toBeLessThanOrEqual(70);
     expect(new Set(stappen.map((s) => s.icoon)).size).toBe(stappen.length);
     expect(stappen[0].delen.map((d) => d.icoon)).toEqual(["vlag", "lagen", "takenlijst", "team"]);
+  });
+
+  it("de kolommen van de plaat volgen de containerquery in globals.css; een pijl alleen binnen een rij", () => {
+    const css = readFileSync(join(__dirname, "..", "app", "globals.css"), "utf8");
+    for (const { vanaf, kolommen } of PLAAT_KOLOMMEN.slice(1)) {
+      expect(css).toMatch(new RegExp(`@container methode-plaat \\(min-width: ${vanaf}rem\\) \\{\\s*\\.methode-plaat-raster \\{\\s*grid-template-columns: repeat\\(${kolommen},`));
+    }
+    expect(plaatPijlen(1)).toEqual([]);
+    expect(plaatPijlen(2)).toEqual([0, 2, 4]);
+    expect(plaatPijlen(3)).toEqual([0, 1, 3, 4]);
+    // De selectors in de CSS zeggen hetzelfde: bij twee kolommen de oneven kaarten, bij drie alles behalve elke derde.
+    expect(css).toContain(".methode-plaat-raster > li:nth-child(2n + 1):not(:last-child) [data-plaat-pijl]");
+    expect(css).toContain(".methode-plaat-raster > li:not(:nth-child(3n)):not(:last-child) [data-plaat-pijl]");
   });
 
   it("de drie uitgangspunten van de skill staan eronder", () => {

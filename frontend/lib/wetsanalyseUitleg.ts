@@ -390,6 +390,16 @@ export const UITGANGSPUNTEN = [
   { icoon: "persoon", titel: "De mens stelt vast", tekst: "Alles blijft concept tot een jurist het heeft beoordeeld." },
 ] as const satisfies readonly { icoon: IcoonNaam; titel: string; tekst: string }[];
 
+/** Hoeveel kolommen de hoofdactiviteiten op de plaat krijgen bij een plaat van zoveel rem breed (de containerquery
+ *  `.methode-plaat-raster` in `app/globals.css`): de pijl staat alleen tussen kaarten op dezelfde rij. */
+export const PLAAT_KOLOMMEN = [{ vanaf: 0, kolommen: 1 }, { vanaf: 34, kolommen: 2 }, { vanaf: 50, kolommen: 3 }] as const;
+
+/** Tussen welke hoofdactiviteiten (index op de plaat, 0 = de eerste) een pijl staat bij zoveel kolommen. */
+export function plaatPijlen(kolommen: number, aantal = 6): number[] {
+  if (kolommen < 2) return [];
+  return Array.from({ length: aantal - 1 }, (_, i) => i).filter((i) => i % kolommen !== kolommen - 1);
+}
+
 /** De stand van het venster: de overzichtsplaat, of één stap waarop je hebt ingezoomd. */
 export type VensterStand = "overzicht" | StapKey;
 

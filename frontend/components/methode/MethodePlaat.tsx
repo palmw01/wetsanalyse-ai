@@ -69,15 +69,16 @@ export function MethodePlaat({ onKies }: { onKies: (key: StapKey) => void }) {
       {VERBINDING}
 
       {/* De zes hoofdactiviteiten. */}
-      <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Hoofdactiviteiten">
+      <div className="methode-plaat-schil">
+      <ol className="methode-plaat-raster" aria-label="Hoofdactiviteiten">
         {hoofd.map((s, i) => (
           <li key={s.key} className="relative flex">
-            {/* De stroom: een pijl naar de volgende kaart in dezelfde rij (drie per rij op een breed scherm). */}
-            {i % 3 !== 2 && i < hoofd.length - 1 && (
-              <span aria-hidden className="absolute -right-3 top-1/2 z-10 hidden h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-paper text-xs text-muted lg:flex">
-                <ChevronOmlaag className="-rotate-90" />
-              </span>
-            )}
+            {/* De stroom: een pijl naar de volgende kaart. Of hij te zien is (alleen binnen een rij), en waar, bepaalt de
+                containerquery in `app/globals.css` (`.methode-plaat-raster`). */}
+            <span aria-hidden data-plaat-pijl
+              className="h-6 w-6 items-center justify-center rounded-full border border-line bg-paper text-xs text-muted">
+              <ChevronOmlaag className="-rotate-90" />
+            </span>
             <button type="button" onClick={() => onKies(s.key as StapKey)} data-plaat-stap={s.key}
               className={`${KLIK_KAART} flex w-full flex-col p-4 text-left`}>
               <span className="flex items-start justify-between gap-3">
@@ -99,6 +100,7 @@ export function MethodePlaat({ onKies }: { onKies: (key: StapKey) => void }) {
           </li>
         ))}
       </ol>
+      </div>
 
       {/* 2 tot en met 6 lopen in iteraties. */}
       <div className="mt-3 flex items-center gap-3 rounded-kaart border border-dashed border-lint/30 bg-lint/[0.03] px-4 py-3"
