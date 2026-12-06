@@ -736,7 +736,12 @@ Het is een versneller naast de suggesties, geen vervanging, en **geen tweede rou
   nieuw commando komt vanzelf mee, en `lib/commandos.test.ts` bewaakt dat het menu nooit voorloopt op `/help`.
 - **`/wetsanalyse`** opent de uitleg van de methode als venster over de pagina (besluit gebruiker 5 dec 2026): `Dialog`
   `center`, dezelfde vorm als het instellingenvenster, en net zo aan een parameter: `?wetsanalyse=<stap>`
-  (`WetsanalyseVenster` in `app/layout.tsx`, `components/methode/`), dus herladen of een link houdt het open. Bovenaan een
+  (`WetsanalyseVenster` in `app/layout.tsx`, `components/methode/`), dus herladen of een link houdt het open. **Het begint
+  op de overzichtsplaat** (`?wetsanalyse=overzicht`, `MethodePlaat`, besluit gebruiker 6 dec 2026): de hele methode in één
+  beeld, met de startactiviteiten als één kaart met vier tegels, de zes hoofdactiviteiten als kaarten met pijlen ertussen,
+  de band "2 tot en met 6 in iteraties" en de drie uitgangspunten (`UITGANGSPUNTEN`). De iconen zijn eigen lijniconen in
+  `components/ui/Icoon.tsx` (`METHODE_ICOON` per `IcoonNaam`), geen emoji of tekens. Een klik zoomt in op een stap; daar
+  brengt *‹ Overzicht* je terug. Ingezoomd staat bovenaan een
   processtroom met **alle stappen van de methode, ook wat Lex niet doet** (besluit gebruiker 5 dec 2026): de vier
   startactiviteiten (a–d) en de zes hoofdactiviteiten van de Leidraad, die het boek stappen noemt. Een cirkeltje bij elk
   bolletje (`MateCirkel`: vol, half, leeg, met een legenda) zegt hoe ver Lex de stap ondersteunt (`stapMate`), en bij elke

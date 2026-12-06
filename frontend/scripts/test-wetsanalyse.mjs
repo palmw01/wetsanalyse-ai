@@ -4,7 +4,8 @@
  * en draai `node scripts/test-wetsanalyse.mjs`.
  *
  * Bewaakt:
- *  - `/wetsanalyse` + Enter opent het venster zonder beurt: niets naar de agent, niets in de thread, `?wetsanalyse=start`;
+ *  - `/wetsanalyse` + Enter opent het venster zonder beurt: niets naar de agent, niets in de thread, `?wetsanalyse=overzicht`;
+ *  - de overzichtsplaat toont de start en de zes hoofdactiviteiten met lijniconen; een klik zoomt in, *Overzicht* gaat terug;
  *  - de processtroom: vijf stappen, de gekozen met `aria-current="step"`; een klik wisselt de stap en vervangt de stap in de
  *    geschiedenis, dus één keer terug sluit het venster;
  *  - herladen houdt het venster op dezelfde stap open; Escape en het kruisje sluiten het;
@@ -63,10 +64,33 @@ try {
   await voerCommandoUit(veld, "/wetsanalyse", { typ: "/wet" });
   await veld.press("Enter");
   await venster(page).waitFor();
-  assert.equal(param(page), "start");
+  assert.equal(param(page), "overzicht", "het venster begint op de overzichtsplaat");
   assert.equal(await veld.inputValue(), "", "het veld is leeg");
   assert.equal(runs.length, 0, "geen beurt");
   assert.equal(await page.locator(".thread-rij").count(), 0, "niets in de thread");
+
+  // --- De overzichtsplaat: de hele methode in één beeld, een klik zoomt in ---
+  const plaat = venster(page).locator("[data-methode-plaat]");
+  await plaat.waitFor();
+  assert.deepEqual(await plaat.locator("[data-plaat-stap]").evaluateAll((bs) => bs.map((b) => b.dataset.plaatStap)),
+    ["start", "werkgebied", "structuur", "betekenis", "valideren", "beleid", "kennismodel"]);
+  assert.ok(await plaat.locator("[data-plaat-stap] svg").count() >= 10, "elke stap met een icoon");
+  assert.equal(await plaat.locator("img").count(), 0, "lijniconen, geen afbeeldingen");
+  await toetsToegankelijkheid(page, "wetsanalyse – overzichtsplaat", { binnen: '[role="dialog"]' });
+  if (beelden) await page.screenshot({ path: `${beelden}/wetsanalyse-plaat-1440.png` });
+  if (beelden) {
+    // De hele plaat in één beeld: een hoog venster, zodat niets onder de vouw valt.
+    const hoog = await nieuwePagina({ viewport: { width: 1440, height: 1500 } });
+    await hoog.goto(`${base}/workbench?wetsanalyse=overzicht`);
+    await venster(hoog).locator("[data-methode-plaat]").waitFor();
+    await hoog.evaluate(() => { const d = document.querySelector('[role="dialog"] > div:last-child'); if (d) d.style.height = "min(88rem,96vh)"; });
+    await hoog.waitForTimeout(400);
+    await hoog.locator('[role="dialog"] > div:last-child').screenshot({ path: `${beelden}/wetsanalyse-plaat-volledig.png` });
+    await hoog.context().close();
+  }
+  await plaat.locator('[data-plaat-stap="start"]').click();
+  await totDat(async () => await stapVan(page) === "start", { bericht: "ingezoomd op de start" });
+  assert.equal(param(page), "start");
 
   // --- De processtroom ---
   const stappen = venster(page).getByRole("navigation", { name: "Stappen van de methode" }).getByRole("button");
@@ -108,10 +132,16 @@ try {
   await page.keyboard.press("Escape");
   await venster(page).waitFor({ state: "detached" });
   assert.equal(param(page), null, "Escape haalt de parameter weg");
-  // Openen, een stap kiezen, één keer terug: dicht (een stap wisselen zet geen stap in de geschiedenis).
+  // Openen, inzoomen, terug naar de plaat, weer inzoomen, één keer terug: dicht (wisselen zet geen stap in de geschiedenis).
   await voerCommandoUit(veld, "/wetsanalyse");
   await veld.press("Enter");
   await venster(page).waitFor();
+  await venster(page).locator('[data-plaat-stap="werkgebied"]').click();
+  await totDat(async () => param(page) === "werkgebied", { bericht: "?wetsanalyse=werkgebied" });
+  await venster(page).locator("[data-naar-overzicht]").click();
+  await totDat(async () => param(page) === "overzicht", { bericht: "terug naar de plaat" });
+  await venster(page).locator('[data-plaat-stap="werkgebied"]').click();
+  await totDat(async () => param(page) === "werkgebied", { bericht: "weer ingezoomd" });
   await stappen.nth(6).click();
   await totDat(async () => param(page) === "kennismodel", { bericht: "?wetsanalyse=kennismodel" });
   await page.goBack();
@@ -127,6 +157,11 @@ try {
 
   // --- Op een telefoon ---
   const tel = await nieuwePagina({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+  await tel.goto(`${base}/workbench?wetsanalyse=overzicht`);
+  await venster(tel).locator("[data-methode-plaat]").waitFor();
+  assert.ok(await tel.evaluate(() => document.documentElement.scrollWidth) <= 375, "de plaat past op een telefoon");
+  await toetsToegankelijkheid(tel, "wetsanalyse – plaat op een telefoon", { binnen: '[role="dialog"]' });
+  if (beelden) await tel.screenshot({ path: `${beelden}/wetsanalyse-plaat-390.png` });
   await tel.goto(`${base}/workbench?wetsanalyse=werkgebied`);
   await venster(tel).waitFor();
   const maten = await tel.evaluate(() => ({

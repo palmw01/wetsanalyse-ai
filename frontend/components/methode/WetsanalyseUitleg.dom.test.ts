@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { kiesWetsanalyseStap, openWetsanalyse, sluitWetsanalyse } from "@/lib/wetsanalyseVenster";
+import { kiesWetsanalyseStand, openWetsanalyse, sluitWetsanalyse } from "@/lib/wetsanalyseVenster";
 import { JAS_KLASSEN } from "@/lib/jas";
 import { WetsanalyseUitleg } from "./WetsanalyseUitleg";
 
@@ -57,19 +57,38 @@ describe("WetsanalyseUitleg", () => {
   });
 });
 
+describe("de overzichtsplaat", () => {
+  it("toont de start en de zes hoofdactiviteiten; een klik zoomt in, *Overzicht* gaat terug", () => {
+    const onKies = vi.fn();
+    const { unmount } = render(createElement(WetsanalyseUitleg, { actief: "overzicht", onKies }));
+    expect(screen.queryByRole("navigation", { name: "Stappen van de methode" })).toBeNull();
+    const stappen = [...document.querySelectorAll<HTMLElement>("[data-plaat-stap]")].map((b) => b.dataset.plaatStap);
+    expect(stappen).toEqual(["start", "werkgebied", "structuur", "betekenis", "valideren", "beleid", "kennismodel"]);
+    expect(document.querySelectorAll("[data-plaat-stap] svg").length).toBeGreaterThanOrEqual(10);
+    expect(document.querySelector("[data-plaat-iteratie]")?.textContent).toMatch(/2 tot en met 6/);
+    expect(screen.getByRole("heading", { name: "Bij elke stap" })).toBeTruthy();
+    fireEvent.click(document.querySelector('[data-plaat-stap="valideren"]')!);
+    expect(onKies).toHaveBeenLastCalledWith("valideren");
+    unmount();
+    render(createElement(WetsanalyseUitleg, { actief: "valideren", onKies }));
+    fireEvent.click(document.querySelector("[data-naar-overzicht]")!);
+    expect(onKies).toHaveBeenLastCalledWith("overzicht");
+  });
+});
+
 describe("wetsanalyseVenster", () => {
   beforeEach(() => window.history.replaceState({}, "", "/workbench?gesprek=g1"));
 
   it("openen zet een stap in de geschiedenis en houdt de rest van de URL", () => {
     const push = vi.spyOn(window.history, "pushState");
     openWetsanalyse();
-    expect(push).toHaveBeenCalledWith({ vensterGeopend: true }, "", "/workbench?gesprek=g1&wetsanalyse=start");
+    expect(push).toHaveBeenCalledWith({ vensterGeopend: true }, "", "/workbench?gesprek=g1&wetsanalyse=overzicht");
   });
 
   it("een stap kiezen vervangt de stap in de geschiedenis", () => {
     window.history.replaceState({ vensterGeopend: true }, "", "/workbench?wetsanalyse=start");
     const vervang = vi.spyOn(window.history, "replaceState");
-    kiesWetsanalyseStap("valideren");
+    kiesWetsanalyseStand("valideren");
     expect(vervang).toHaveBeenLastCalledWith({ vensterGeopend: true }, "", "/workbench?wetsanalyse=valideren");
   });
 

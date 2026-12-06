@@ -17,6 +17,11 @@ import { JAS_KLASSEN } from "./jas";
 /** De parameter waarmee het venster openstaat: `?wetsanalyse=<stap>`, ook na herladen of via een link. */
 export const WETSANALYSE_PARAM = "wetsanalyse";
 
+/** Een icoon van de overzichtsplaat; de tekening staat in `components/ui/Icoon.tsx` (`METHODE_ICOON` in de component). */
+export type IcoonNaam =
+  | "vlag" | "lagen" | "takenlijst" | "team" | "richten" | "markeerstift" | "boek" | "schild" | "beleid" | "netwerk"
+  | "aanhaling" | "oog" | "persoon";
+
 /** Of Lex een deelactiviteit ondersteunt: helemaal, voor een deel, of (nog) niet. */
 export type Mate = "ja" | "deels" | "nee";
 
@@ -42,6 +47,8 @@ export interface Deelactiviteit {
   lex: Mate;
   /** Hoe Lex helpt, of waar het werk dan gebeurt; één zin. */
   lexUitleg: string;
+  /** Het icoon op de overzichtsplaat (alleen de startactiviteiten staan daar elk apart). */
+  icoon?: IcoonNaam;
 }
 
 export interface Stap {
@@ -56,6 +63,10 @@ export interface Stap {
   kortTitel: string;
   /** De alinea bovenaan de uitleg. */
   inleiding: string;
+  /** Eén korte zin op de overzichtsplaat. */
+  samenvatting: string;
+  /** Het icoon op de overzichtsplaat. */
+  icoon: IcoonNaam;
   /** Wat de stap oplevert. */
   oplevert: string;
   delen: readonly Deelactiviteit[];
@@ -64,6 +75,8 @@ export interface Stap {
 export const STAPPEN = [
   {
     key: "start",
+    samenvatting: "Waarom, wat voor project, welke activiteiten en wie.",
+    icoon: "vlag",
     nummer: "a–d",
     soort: "Startactiviteiten",
     titel: "Het traject inrichten",
@@ -74,7 +87,7 @@ export const STAPPEN = [
     oplevert: "De aanleiding, context en doel, de projecttypologie, de gekozen activiteiten en het team.",
     delen: [
       {
-        code: "a", titel: "Aanleiding, context en doel",
+        code: "a", icoon: "vlag", titel: "Aanleiding, context en doel",
         kort: "Waarom de analyse er komt (een reden, geen doel), waar ze landt, en wat het resultaat mogelijk moet maken.",
         detail: [
           "Aanleiding: bijvoorbeeld nieuwe of gewijzigde wetgeving die een proces raakt, bestaande IT vernieuwen, een handmatig proces digitaliseren, gegevensuitwisseling of wetgeving helpen opstellen.",
@@ -84,7 +97,7 @@ export const STAPPEN = [
         lex: "ja", lexUitleg: "Lex vraagt dit met vraagkaarten zodra je zegt dat je een wetsanalyse wilt uitvoeren.",
       },
       {
-        code: "b", titel: "Projecttypologie",
+        code: "b", icoon: "lagen", titel: "Projecttypologie",
         kort: "Wat voor soort project het is, bijvoorbeeld de rechtmatigheid van bestaande IT borgen, een volledige vernieuwing of de impact van een wetswijziging bepalen.",
         lex: "nee",
         lexUitleg:
@@ -92,12 +105,12 @@ export const STAPPEN = [
           "“Bestaande IT vernieuwen”, dekken een deel ervan.",
       },
       {
-        code: "c", titel: "Activiteiten kiezen",
+        code: "c", icoon: "takenlijst", titel: "Activiteiten kiezen",
         kort: "Op basis van a en b kies je welke hoofd- en deelactiviteiten minimaal nodig zijn, en je onderbouwt het als je meer doet.",
         lex: "nee", lexUitleg: "Kies je zelf; Lex stelt geen activiteitenplan op.",
       },
       {
-        code: "d", titel: "Het multidisciplinaire team",
+        code: "d", icoon: "team", titel: "Het multidisciplinaire team",
         kort: "Welke disciplines meedoen, zoals juristen, gegevens- en processpecialisten, architecten en een regelanalist, afgestemd op a tot en met c.",
         lex: "nee", lexUitleg: "Stel je zelf samen; Lex kent geen teamrollen.",
       },
@@ -105,6 +118,8 @@ export const STAPPEN = [
   },
   {
     key: "werkgebied",
+    samenvatting: "Hoofdvraag, deelvragen, scenario's en de primaire bronnen.",
+    icoon: "richten",
     nummer: "1",
     soort: "Hoofdactiviteit 1",
     titel: "Werkgebied bepalen",
@@ -159,6 +174,8 @@ export const STAPPEN = [
   },
   {
     key: "structuur",
+    samenvatting: "Markeren, classificeren in het JAS en de samenhang.",
+    icoon: "markeerstift",
     nummer: "2",
     soort: "Hoofdactiviteit 2",
     titel: "Juridische structuur zichtbaar maken",
@@ -200,6 +217,8 @@ export const STAPPEN = [
   },
   {
     key: "betekenis",
+    samenvatting: "Begrippen en afleidingsregels, herleidbaar tot de bron.",
+    icoon: "boek",
     nummer: "3",
     soort: "Hoofdactiviteit 3",
     titel: "Betekenis vaststellen",
@@ -243,6 +262,8 @@ export const STAPPEN = [
   },
   {
     key: "valideren",
+    samenvatting: "Toetsen met scenario's en voorbeeldreeksen.",
+    icoon: "schild",
     nummer: "4",
     soort: "Hoofdactiviteit 4",
     titel: "Analyseresultaten valideren",
@@ -270,6 +291,8 @@ export const STAPPEN = [
   },
   {
     key: "beleid",
+    samenvatting: "Interpretaties die nog in beleidsregels moeten.",
+    icoon: "beleid",
     nummer: "5",
     soort: "Hoofdactiviteit 5",
     titel: "Ontbrekende beleidsregels signaleren",
@@ -289,6 +312,8 @@ export const STAPPEN = [
   },
   {
     key: "kennismodel",
+    samenvatting: "Begrippen, regels en scenario's samen in één model.",
+    icoon: "netwerk",
     nummer: "6",
     soort: "Hoofdactiviteit 6",
     titel: "Kennismodel opstellen",
@@ -327,11 +352,11 @@ export function stapMate(stap: Stap): Mate {
   return "deels";
 }
 
-/** De waarde van `?wetsanalyse=` → stap; zonder parameter `null` (het venster is dicht). Een onbekende waarde opent op de
- *  start, zodat een verouderde link het venster niet stil dicht laat. */
-export function stapUitParam(waarde: string | null | undefined): StapKey | null {
+/** De waarde van `?wetsanalyse=` → de stand; zonder parameter `null` (het venster is dicht). Een onbekende waarde opent de
+ *  overzichtsplaat, zodat een verouderde link het venster niet stil dicht laat. */
+export function standUitParam(waarde: string | null | undefined): VensterStand | null {
   if (waarde == null) return null;
-  return STAPPEN.find((s) => s.key === waarde)?.key ?? "start";
+  return STAPPEN.find((s) => s.key === waarde)?.key ?? "overzicht";
 }
 
 /** De vorige en volgende stap, voor ‹ › onder de uitleg. */
@@ -357,6 +382,16 @@ export const KLASSE_UITLEG: Record<(typeof JAS_KLASSEN)[number], string> = {
   "Delegatiebevoegdheid en delegatie-invulling": "De bevoegdheid om lagere regels te stellen, en de regeling die dat doet.",
   Brondefinitie: "Een definitie die in de wetgeving zelf staat.",
 };
+
+/** De drie uitgangspunten die bij elke stap gelden (de skill, §*Drie dingen die altijd gelden*), onderaan de plaat. */
+export const UITGANGSPUNTEN = [
+  { icoon: "aanhaling", titel: "Brongetrouw", tekst: "Alleen echt opgehaalde wettekst, letterlijk geciteerd en herleidbaar tot artikel en lid." },
+  { icoon: "oog", titel: "Twijfel is zichtbaar", tekst: "Een alternatief, een ontbrekende bron of een aanname staat erbij, met een vraag." },
+  { icoon: "persoon", titel: "De mens stelt vast", tekst: "Alles blijft concept tot een jurist het heeft beoordeeld." },
+] as const satisfies readonly { icoon: IcoonNaam; titel: string; tekst: string }[];
+
+/** De stand van het venster: de overzichtsplaat, of één stap waarop je hebt ingezoomd. */
+export type VensterStand = "overzicht" | StapKey;
 
 /** Waar de uitleg op rust, onderaan het venster. */
 export const BRON = {
