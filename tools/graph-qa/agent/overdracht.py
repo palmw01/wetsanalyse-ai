@@ -602,7 +602,8 @@ OVERDRACHT: dict[str, Overdracht] = {o.naam: o for o in (
                       "terugwerkende kracht), grondslagen (delegatie), bijlagen, "
                       "overzicht_onderwerp en semantic_search (breder zoeken op een onderwerp), resolve_begrip, "
                       "search_begrippen en get_begrip (vastgelegde begrippen van een werkgebied), search_regels en "
-                      "get_regel (vastgelegde afleidingsregels van een werkgebied), graph_schema en "
+                      "get_regel (vastgelegde afleidingsregels van een werkgebied), get_scenario (een juridisch scenario van "
+                      "een werkgebied), graph_schema en "
                       "raw_sparql. Roep het alleen aan als de vraag daarom gaat; voor de tekst, de context en de "
                       "verwijzingen van een bepaling heb je alles al. Schrijf er geen tekst naast."),
         invoer={}, naar="agent", zet=_meer_tools, van=frozenset({CENTRAAL}), strict=False,

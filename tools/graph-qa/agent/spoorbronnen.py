@@ -124,6 +124,13 @@ REGELS = Spoorbron(
     zoektools=frozenset({"search_regels"}), leestools=frozenset({"get_regel"}),
 )
 
+#: De juridische scenario's van een werkgebied (G10b): een analyse-uitkomst, net als de afleidingsregels.
+SCENARIOS = Spoorbron(
+    naam="scenarios", label="Juridische scenario's",
+    werkwoorden={"get_scenario": ("leest een juridisch scenario",)},
+    zoektools=frozenset(), leestools=frozenset({"get_scenario"}),
+)
+
 #: De eigen documenten van de gebruiker (ADR-019 fase 2): geen wettekst, alleen met de proefvlag `documenten`.
 DOCUMENTEN = Spoorbron(
     naam="documenten", label="Eigen documenten",
@@ -150,7 +157,7 @@ LIJSTEN = Spoorbron(
     zoektools=frozenset(s.toolnaam for s in _lijsten.LIJSTEN), leestools=frozenset(),
 )
 
-INTERN: tuple[Spoorbron, ...] = (WETGEVING, ANNOTATIES, BEGRIPPEN, REGELS, DOCUMENTEN, METHODE, LIJSTEN)
+INTERN: tuple[Spoorbron, ...] = (WETGEVING, ANNOTATIES, BEGRIPPEN, REGELS, SCENARIOS, DOCUMENTEN, METHODE, LIJSTEN)
 
 
 def uit_connector(c: _connectors.ConnectorBeschrijving) -> Spoorbron:
