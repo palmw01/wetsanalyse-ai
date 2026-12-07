@@ -166,12 +166,31 @@ voorstel. Het verzoek verandert, dus de opnames in `test_modelverzoeken.py` moet
 - *Waar het staat:* `docs/architectuur/metingen/bronselectie-per-gebeurtenis-<datum>/`.
 - *Het budget:* het plafond staat in de brief, zie *Tokenbudget acc*.
 
+**Zo gebouwd (7 dec 2026), met drie afwijkingen.**
+- *De gebeurtenissen komen in de invoer van de bronnenrun, niet uit een tweede leesronde.* De api zet ze per deelvraag
+  in de werkgebieddata (`deelvragen[].gebeurtenissen`: stap, nr, gebeurtenis) en in de invoer
+  (`bronnen_run_store._gebeurtenissen`, alleen als er een is). Zo is een nieuwe koppeling een nieuwe invoer en zoekt
+  Lex opnieuw; las graph-qa de stappen zelf, dan bleef de oude uitkomst staan tot de selectie of het dossier
+  veranderde. Er is dus geen nieuwe api-aanroep van de agent, en `agent_toegang` verandert niet.
+- *De soort is een veld in het voorstel van de deelvragen-agent, maar die stap is niet strict.* Ze was het al niet (het
+  schema begrenst aantal en lengte). De intake gebruikt dezelfde functie; die houdt haar verzoek byte-gelijk
+  (`vraag_model` zonder soort, `vraag_model_met_soort` voor de agent), want de intake is van 2d.
+- *De bronselectie vraagt niet naar de gebeurtenis van het werkgebied* als elke actieve deelvraag al een gebeurtenis
+  uit een stap heeft. De methode `grondslag` (zoekvraag a op werkgebiedniveau) blijft op `werkgebied.gebeurtenis`.
+
 **Klaar als.**
 - Elke deelvraag van een testwerkgebied hangt aan een stap, of staat gemotiveerd erbuiten.
 - De controle is leeg.
 - De bronselectie is niet slechter dan het nulpunt; bij een daling meten we de oorzaak voordat iets landt.
 
 ## 3. Fase 2d: Lex stelt het scenario op vanuit het praktijkvoorbeeld (G10c, met meting)
+
+**Stand (8 dec 2026): gebouwd, de meting volgt na de uitrol.** Afwijkingen van dit plan:
+- de meetset (`eval/scenario_opzet.jsonl`) bestaat uit tien verzonnen praktijkvoorbeelden uit het belastingdomein met een
+  referentie in eigen woorden, niet uit werkgebieden op acceptatie; de beoordeling is `eval/scenario_opzet_eval.py`;
+- de feitentoets haalt naast het feit ook zijn munt- of procentteken en een voorzetsel dat erbij hoorde weg ("binnen zes
+  weken" gaat helemaal), en een moment met een verzonnen feit gaat in zijn geheel;
+- wat er bij een variant anders is, schrijft de jurist op het kaartje; het gaat als `tekst` van de intake-actie mee.
 
 **De intake krijgt een stap `scenario`** (besluit V1), na `praktijkvoorbeeld` en vóór `deelvragen`:
 - `STAPPEN`, `KAARTSTAPPEN` en `MODEL_STAPPEN` in `werkgebied_intake.py`;

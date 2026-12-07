@@ -12,7 +12,7 @@ import { PaneelKop, PaneelKopVuller, usePaneelKopVulling } from "@/components/ui
 import { VersieKiezer } from "@/components/ui/VersieKiezer";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Dialog, type DialogVariant } from "@/components/ui/Dialog";
 import { BegripCompact } from "@/components/werkgebieden/BegripInhoud";
@@ -386,14 +386,16 @@ function RegelPaneel({ werkgebiedId, regelId, opname }: { werkgebiedId: string; 
 /** Eén juridisch scenario naast het gesprek (G10b): dezelfde tijdlijn als op zijn pagina, met de stand in de kop. */
 function ScenarioPaneel({ werkgebiedId, scenarioId, opname }: { werkgebiedId: string; scenarioId: string; opname?: Scenario }) {
   const stand = useScenario({ werkgebiedId, scenarioId, opname });
-  const { scenarios } = useScenarios(werkgebiedId, opname ? [] : undefined);
+  const { scenarios, laad: laadScenarios } = useScenarios(werkgebiedId, opname ? [] : undefined);
   const [wg, setWg] = useState<Werkgebied | null>(null);
+  const [wgLading, setWgLading] = useState(0);
   useEffect(() => {
     let levend = true;
     haalWerkgebied(werkgebiedId).then((w) => levend && setWg(w)).catch(() => undefined);
     return () => { levend = false; };
-  }, [werkgebiedId]);
+  }, [werkgebiedId, wgLading]);
+  const naKoppeling = useCallback(() => { setWgLading((n) => n + 1); laadScenarios(); }, [laadScenarios]);
   const s = stand.scenario;
   usePaneelKopVulling({ status: s && <ScenarioStatus scenario={s} /> }, s ? `${s.status}|${s.revisie}` : "");
-  return <ScenarioInhoud stand={stand} wg={wg} scenarios={scenarios} />;
+  return <ScenarioInhoud stand={stand} wg={wg} scenarios={scenarios} onGewijzigd={naKoppeling} />;
 }

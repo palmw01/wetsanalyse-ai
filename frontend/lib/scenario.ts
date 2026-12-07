@@ -3,6 +3,8 @@
 // wetsanalyse (`references/juridisch-scenario.md`): een scenario heet S01, een stap S01.2, en een rechtsgevolg is een
 // relatie (creëert, wijzigt, beëindigt), geen eigen element.
 
+import { aantal as aantalTekst } from "./aantal";
+
 /** Dezelfde tonen als `StatusLabel` (`components/ui/Lijst`); `lib/` importeert geen componenten. */
 type StatusToon = "groen" | "geel" | "rood" | "neutraal";
 
@@ -62,6 +64,8 @@ export interface Stap {
   bronnen: StapBron[];
   buiten_werkgebied: { reden: string } | null;
   toelichting: string;
+  /** Afgeleid door de api (G10d): de actieve deelvragen die aan deze stap hangen. Bij het opslaan gaat dit weg. */
+  deelvragen?: string[];
 }
 
 export interface ScenarioInhoud {
@@ -89,6 +93,10 @@ export interface Scenario {
   variant_van_sid: string;
   inhoud: ScenarioInhoud;
   besluit: { door: string; op: string; reden: string } | null;
+  /** De signalen van 3c en *opnieuw naspelen* (G10e); een oudere api geeft ze niet. */
+  signalen?: ScenarioSignalen;
+  /** De laatste naspeling in het kort (4a), of `null` als het scenario nog niet is nagespeeld. */
+  naspeling?: NaspelingKort | null;
   herkomst: "jurist" | "lex";
   aangemaakt_door: string;
   aangemaakt: string;
@@ -208,4 +216,148 @@ export function scenariosAlsMarkdown(scenarios: Scenario[], naam = ""): string {
   const delen = [`# Juridische scenario's${naam ? ` – ${naam}` : ""}`, ""];
   delen.push(...opVolgorde(scenarios).map((s) => scenarioAlsMarkdown(s).replace(/^#/gm, "##")));
   return delen.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+}
+
+// --- Stap ↔ deelvraag en de controle van 1e (G10d, plan methode-gaten fase 2c) ---------------------------------------
+
+/** De controle van 1e, zoals `api/app/scenario_controle.py` haar geeft: één telling voor de werkplek, het rapport en
+ *  later de toets van G5. De werkplek telt niet zelf. */
+export interface ScenarioControle {
+  deelvragen_zonder_stap: { id: string; vraag: string; soort: "direct" | "begrippenkader"; stap_verdwenen: boolean }[];
+  stappen_zonder_deelvraag: { id: string; scenario_id: string; sid: string; nr: string; gebeurtenis: string }[];
+  scenarios_zonder_happy: { id: string; sid: string; naam: string }[];
+  in_orde: boolean;
+  telling: {
+    deelvragen: number; stappen: number; scenarios: number;
+    deelvragen_buiten_scenario: number; stappen_buiten_werkgebied: number;
+  };
+}
+
+/** Een stap om uit te kiezen of naar te linken: waar hij staat en hoe hij heet. */
+export interface StapKeuze {
+  id: string; nr: string; gebeurtenis: string; scenario_id: string; scenario: string;
+  /** De deelvragen die er nu aan hangen: koppelen vervangt de lijst. */
+  deelvragen: string[];
+}
+
+/** Alle stappen met een id van de scenario's, in de volgorde van de scenario's en de tijd. */
+export function stapKeuzes(scenarios: readonly Scenario[] | null | undefined): StapKeuze[] {
+  return opVolgorde([...(scenarios ?? [])]).flatMap((s) => s.inhoud.stappen.flatMap((st) => st.id ? [{
+    id: st.id, nr: st.nr ?? "", gebeurtenis: st.gebeurtenis, scenario_id: s.id, scenario: `${s.sid} ${s.naam}`,
+    deelvragen: st.deelvragen ?? [],
+  }] : []));
+}
+
+/** "S01.2 De aanslag wordt opgelegd": een stap in één regel. */
+export function stapLabel(st: Pick<StapKeuze, "nr" | "gebeurtenis">): string {
+  return [st.nr, st.gebeurtenis].filter(Boolean).join(" ");
+}
+
+/** De deelvragen van een stap na koppelen (`aan`) of losmaken: de lijst vervangt bij de api, dus de hele set. Een
+ *  deelvraag die er al staat, staat er één keer. */
+export function stapDeelvragenNa(huidig: readonly string[] | undefined, deelvraagId: string, aan: boolean): string[] {
+  const nu = (huidig ?? []).filter((x) => x !== deelvraagId);
+  return aan ? [...nu, deelvraagId] : nu;
+}
+
+/** De signalen van de controle die op deze plek horen: op een scenariopagina de stappen van dat scenario, op de lijst
+ *  alles. Een deelvraag zonder gebeurtenis en een werkgebied zonder happy scenario gelden overal. */
+export function signalenVoor(c: ScenarioControle | null | undefined, scenarioId?: string) {
+  if (!c) return null;
+  const stappen = scenarioId ? c.stappen_zonder_deelvraag.filter((x) => x.scenario_id === scenarioId) : c.stappen_zonder_deelvraag;
+  const uit = { deelvragen: c.deelvragen_zonder_stap, stappen, zonderHappy: c.scenarios_zonder_happy.length > 0 };
+  return { ...uit, aantal: uit.deelvragen.length + uit.stappen.length + (uit.zonderHappy ? 1 : 0) };
+}
+
+/** De stand van 1e in één regel, voor de werkgebiedsamenvatting: wat er te melden is, of dat alles verbonden is. Zonder
+ *  scenario's en deelvragen is er nog niets te controleren. */
+export function controleZin(c: ScenarioControle): string {
+  const t = c.telling;
+  if (!t.scenarios && !t.deelvragen) return "Nog geen scenario's en deelvragen om te verbinden.";
+  if (c.in_orde) {
+    const uitzondering = t.deelvragen_buiten_scenario + t.stappen_buiten_werkgebied;
+    return `Elke deelvraag hangt aan een gebeurtenis en elke gebeurtenis aan een deelvraag${
+      uitzondering ? ` (${aantalTekst(uitzondering, "gemotiveerde uitzondering", "gemotiveerde uitzonderingen")})` : ""}.`;
+  }
+  const delen = [
+    c.deelvragen_zonder_stap.length && aantalTekst(c.deelvragen_zonder_stap.length, "deelvraag zonder gebeurtenis", "deelvragen zonder gebeurtenis"),
+    c.stappen_zonder_deelvraag.length && aantalTekst(c.stappen_zonder_deelvraag.length, "gebeurtenis zonder deelvraag", "gebeurtenissen zonder deelvraag"),
+    c.scenarios_zonder_happy.length && "geen happy scenario",
+  ].filter(Boolean) as string[];
+  const zin = delen.join(" · ");
+  return zin.charAt(0).toUpperCase() + zin.slice(1);
+}
+
+// --- Aanvullen (3c) en naspelen (4a), G10e: plan methode-gaten fase 2e ------------------------------------------------
+
+export type SignaalSoort = "begrip_zonder_stap" | "vervangen_begrip" | "rechtsfeit_zonder_bron" | "opnieuw_naspelen";
+
+/** Eén signaal zoals `scenario_controle.signalen_in` het geeft: de melding is al een zin, de werkplek bouwt hem niet. */
+export interface ScenarioSignaal {
+  soort: SignaalSoort;
+  /** `soort:id`: de sleutel van een besluit. */
+  sleutel: string;
+  melding: string;
+  stappen: { id: string; nr: string; gebeurtenis: string }[];
+  begrip?: { id: string; naam: string };
+  opvolger?: { id: string; naam: string } | null;
+  naspeling_id?: string;
+  /** *Opnieuw naspelen* is niet beslisbaar: naspelen lost het op, niet een reden. */
+  beslisbaar: boolean;
+  besluit?: { reden: string; door: string; op: string };
+}
+
+export interface ScenarioSignalen { open: ScenarioSignaal[]; besloten: ScenarioSignaal[] }
+
+export type Oordeel = "klopt" | "klopt_niet" | "onduidelijk";
+export const OORDEEL_LABEL: Record<Oordeel, string> = { klopt: "Klopt", klopt_niet: "Klopt niet", onduidelijk: "Onduidelijk" };
+export const OORDEEL_TOON: Record<Oordeel, StatusToon> = { klopt: "groen", klopt_niet: "rood", onduidelijk: "geel" };
+export const OORDELEN: Oordeel[] = ["klopt", "klopt_niet", "onduidelijk"];
+
+export interface NaspelingTelling { klopt: number; klopt_niet: number; onduidelijk: number; open: number }
+
+export interface NaspelingKort {
+  id: string; scenario_revisie: number; door: string; begonnen: string; afgerond: string | null;
+  telling: NaspelingTelling;
+  /** De inhoud veranderde na deze naspeling (K4): speel opnieuw na. */
+  opnieuw_naspelen: boolean;
+}
+
+export interface Naspeling {
+  id: string; scenario_id: string; scenario_revisie: number; door: string; begonnen: string; afgerond: string | null;
+  /** Dezelfde inhoud als het scenario nu: alleen dan kun je nog oordelen. */
+  actueel: boolean;
+  telling: NaspelingTelling;
+  /** De geaccordeerde begrippen, vastgelegd toen alles klopte (V3). */
+  begrippen: { id: string; naam: string; revisie: number }[] | null;
+  stappen: { id: string; nr: string; gebeurtenis: string; oordeel?: Oordeel; reden?: string; door?: string; op?: string }[];
+}
+
+export interface NaspeelElement { id: string; naam: string; status: string; revisie: number }
+
+/** Per stap de begrippen en regels die de modus *naspelen* ernaast zet, met hun status. */
+export interface NaspeelContext {
+  scenario_id: string; revisie: number;
+  stappen: { stap_id: string; nr: string; begrippen: NaspeelElement[]; regels: NaspeelElement[] }[];
+}
+
+const geenSignalen: ScenarioSignalen = { open: [], besloten: [] };
+
+/** De signalen van een scenario, ook als de api ze (nog) niet meegeeft. */
+export function signalenVan(s: Pick<Scenario, "signalen"> | null | undefined): ScenarioSignalen {
+  return s?.signalen ?? geenSignalen;
+}
+
+/** De stand van de naspeling in één regel, voor de kop van de modus. */
+export function naspelingZin(n: Pick<Naspeling, "afgerond" | "telling" | "scenario_revisie"> | null | undefined, opnieuw = false): string {
+  if (!n) return "Nog niet nagespeeld.";
+  const t = n.telling;
+  const delen = [
+    t.klopt && `${t.klopt} klopt`,
+    t.klopt_niet && `${t.klopt_niet} klopt niet`,
+    t.onduidelijk && `${t.onduidelijk} onduidelijk`,
+  ].filter(Boolean) as string[];
+  const stand = n.afgerond ? `Nagespeeld op revisie ${n.scenario_revisie}` : `Naspelen loopt (revisie ${n.scenario_revisie}, nog ${
+    aantalTekst(t.open, "stap", "stappen")} open)`;
+  return `${stand}${delen.length ? `: ${delen.join(", ")}` : ""}.${opnieuw ? " Het scenario veranderde daarna: speel het opnieuw na." : ""}`;
 }

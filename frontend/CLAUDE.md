@@ -1052,7 +1052,7 @@ agent ná je vraag voorlegt uit wat hij vond (kandidaten, `KeuzeKaart`) is een a
 
 "Kunnen we een werkgebied samenstellen?" of "ik wil een wetsanalyse uitvoeren" laat Lex één vraag per
 kaartje stellen (graph-qa `agent/werkgebied_intake.py`), in de volgorde van de methode (F2): naam,
-aanleiding, context, doel (startactiviteit a), analysevraag, praktijkvoorbeeld, deelvragen, wat valt
+aanleiding, context, doel (startactiviteit a), analysevraag, praktijkvoorbeeld, het juridisch scenario (G10c), deelvragen, wat valt
 erbuiten, regeling(en) (het zoekbereik), de gebeurtenis, en een samenvatting met *Werkgebied aanmaken*. Daarna gaat
 Lex zelf door met de bronselectie per deelvraag: `opgeslagen.vervolg` (`parseVervolg`, `VERVOLG_TEKST`) stuurt
 `WerkplekClient` één keer, alleen live, als een klik op *Bepaal de bronnen per deelvraag* zodra de werkplek in het
@@ -1076,6 +1076,12 @@ werkgebied staat. Het kaartje komt als
   volgende, Ctrl/⌘+Enter of *Volgende* stuurt in. Hetzelfde onderdeel staat op het compacte kaartje van de
   bronselectie; bouw geen tweede invoer voor meer dingen. Ze gaan als `teksten` mee (`antwoordActie`), lege regels niet. Na terugbladeren staat elke
   eigen deelvraag weer op een eigen regel (`beginstand`).
+- **Het juridisch scenario** (G10c, `ScenarioKaartInvoer` met `useScenarioInvoer`): boven de opzet van Lex staan zijn
+  vragen (*Dit zegt het praktijkvoorbeeld niet*), dan de persoon en de stappen als lijst om over te nemen; *Aanpassen* zet ze
+  in `VolgordeInvoer` (gebeurtenis, moment en soort, op volgorde, *Nog een stap*). Zonder opzet begin je met aanpassen.
+  Bij een variant staat het happy scenario erboven en zeg je wat er anders is. Het antwoord is `scenarioActie` (lege
+  stappen vallen weg); de deelvragen erna noemen in hun omschrijving bij welke stap ze horen ("voorstel van Lex · bij stap
+  1 en 2"), en de samenvatting toont de stappen (`data-samenvatting-scenario`).
 - **De gebeurtenis** is de laatste vraag (*Verzend*, `isLaatsteVraag`), dezelfde kaart als in de bronselectie. Een
   oud kaartje van de stap `bepalingen` (met `deel`, van vóór 4 nov 2026) blijft leesbaar in de thread.
 - **De samenvatting** toont het hele dossier: aanleiding, context, doel, analysevraag, praktijkvoorbeeld, de
@@ -1930,9 +1936,37 @@ toestand ervoor, het rechtsfeit, de rechtsgevolgen (ontstaat, wijzigt, eindigt, 
 - **`VolgordeInvoer`** (`components/ui/VolgordeInvoer.tsx`) is de ene lijsteditor met eerder, later, verwijderen en
   *Nog een …*: de praktijkvoorbeelden en de toestanden en rechtsgevolgen van een stap. Geen tweede; `MeerRegels` is iets
   anders (losse regels voor één beurt, zonder volgorde).
-- De allowlist (`isWerkgebiedRoute`) laat `scenarios`, `scenarios/volgorde` en `scenarios/{id}` met
-  `accorderen|heropenen|revisies` door.
-- Browserregressie: `scripts/test-scenarios.mjs` (met `SCENARIOS_SCREENSHOT=<map>` beelden op 1440 en 390 px).
+- **Stap ↔ deelvraag** (G10d, plan methode-gaten fase 2c; `components/werkgebieden/ScenarioKoppeling.tsx`): elke stap
+  heeft de regel *Deelvragen* (`StapDeelvragen`: de gekoppelde als `Lijst` met *Losmaken*, en een `Select` met de actieve
+  deelvragen), via `koppelStapDeelvragen` (`POST …/scenarios/{s}/stappen/{stap}/deelvragen`, de lijst vervangt, zonder
+  revisie van het scenario; `stapDeelvragenNa`). `teBewaren` stuurt `deelvragen` nooit mee. Boven de stappen (en boven de
+  lijst) staat het **signaalblok** van 1e (`ScenarioSignalen`, `data-scenario-signalen`) alleen als er iets te melden is
+  (`signalenVoor` op `GET …/scenarios/controle`, `useScenarioControle`): per signaal de handeling die het oplost – koppelen
+  (`stapKeuzes`), *Buiten het scenario…* of *Buiten het werkgebied…* met een reden (`RedenKnop`), en zonder happy scenario
+  *Scenario toevoegen* (een `VraagLexKnop`: maken gaat via het gesprek). Bij de deelvragen staan haar stappen als link,
+  soort en onderwerp (met de bestaande onderwerpen uit `…/deelvragen/onderwerpen` als keuze, gegroepeerd met
+  `groepeerOpOnderwerp`) en *zonder gebeurtenis* met *Buiten het scenario…*. `WerkgebiedSamenvatting` noemt de stand van 1e
+  in één regel (`controleZin`) met een link naar de scenario's.
+- **Aanvullen en naspelen** (G10e, plan methode-gaten fase 2e; `components/werkgebieden/ScenarioNaspelen.tsx`). Boven de
+  stappen staat het blok *Aanvullen* (`AanvulSignalen`, `data-scenario-aanvullen`) met de signalen van 3c die de api op het
+  scenario zet (`Scenario.signalen`, `signalenVan`): een begrip op een rechtsbetrekking of rechtsfeit dat in geen stap staat,
+  een stap met een vervangen begrip (met de opvolger), een rechtsfeit zonder bron, en *opnieuw naspelen*. De melding is een
+  zin van de api; de werkplek bouwt hem niet. *Hoort er niet in…* (`RedenKnop`, reden verplicht) besluit een signaal
+  (`besluitScenarioSignaal`), *Terugnemen* onder *Hoort er niet in (n)* zet het weer open (`neemSignaalbesluitTerug`, DELETE
+  met `?sleutel=`); *opnieuw naspelen* is niet te besluiten. Een keuze *Scenario* | *Naspelen* (`KeuzeRij` met `FilterChip`
+  als tabs, `data-modus`) wisselt de hoofdkolom: `NaspeelModus` toont per stap de juridische kern (`StapJuridisch`, dezelfde
+  weergave als de tijdlijn), daarnaast de begrippen en regels met hun status (`GET …/naspelen`, `haalNaspeelContext`), en
+  in een lopende naspeling per stap een oordeel (`OordeelInvoer`: *Klopt*, *Klopt niet*, *Onduidelijk*; onduidelijk vraagt een
+  reden, *klopt niet* maakt bij de api een open punt aan de stap). *Naspelen beginnen* / *Opnieuw naspelen* (`beginNaspeling`),
+  het oordeel via `oordeelOverStap` (`POST …/naspelingen/{n}/oordelen` met `stap_id` in de body: het pad blijft binnen de
+  zes segmenten van de allowlist). De stand in één zin: `naspelingZin`. Een oude naspeling (`actueel: false`) is alleen te
+  lezen. Geen modelstap en geen *Vraag Lex* in de modus.
+- De allowlist (`isWerkgebiedRoute`, `scenarioRoute`) laat `scenarios`, `scenarios/volgorde`, `scenarios/controle`,
+  `scenarios/{id}/stappen/{stap}/deelvragen`, `scenarios/{id}` met `accorderen|heropenen|revisies|signalen|naspelen|naspelingen`,
+  `scenarios/{id}/signalen/besluiten`, `scenarios/{id}/naspelingen/{n}` en `…/naspelingen/{n}/oordelen` door.
+- Browserregressie: `scripts/test-scenarios.mjs` (ook koppelen en het signaalblok met axe; met `SCENARIOS_SCREENSHOT=<map>`
+  beelden op 1440 en 390 px) en `scripts/test-scenario-naspelen.mjs` (aanvullen en naspelen met axe; `NASPELEN_SCREENSHOT`).
+  DOM-test: `components/werkgebieden/ScenarioNaspelen.dom.test.ts`.
 
 ## Instellingen › Aanpassingen (plan `docs/architectuur/plan-instellingen-aanpassingen.md`)
 

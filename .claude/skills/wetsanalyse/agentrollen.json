@@ -61,6 +61,16 @@
         "M13",
         "P16"
       ]
+    },
+    "scenario": {
+      "bestand": "references/juridisch-scenario.md",
+      "bronnen": [
+        "M01",
+        "M02",
+        "M03",
+        "P25",
+        "P26"
+      ]
     }
   },
   "rollen": {
@@ -85,6 +95,10 @@
       "definitie",
       "duiding",
       "nl-sbb-taalniveau"
+    ],
+    "intake": [
+      "basis",
+      "scenario"
     ]
   }
 }

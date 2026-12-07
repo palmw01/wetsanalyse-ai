@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { InventarisElement, InventarisSelectie, WerkgebiedAuditRegel } from "./types";
 import {
-  datumNl, peildatumZin, toestandMeldingen,
+  datumNl, peildatumZin, toestandMeldingen, groepeerOpOnderwerp, ZONDER_ONDERWERP, isWerkgebiedRoute,
   annotatieHref,
   auditZin,
   filterElementen,
@@ -320,5 +320,47 @@ describe("auditZin – elke actie (karakterisering)", async () => {
   });
   it("zonder detail", () => {
     expect(auditZin({ ...r("bron-verwijderd"), detail: undefined } as never, labels)).toBe("een bron uit het werkgebied gehaald");
+  });
+});
+
+describe("deelvragen per onderwerp (G17)", () => {
+  it("zonder onderwerpen één groep zonder kop, met de nummers op volgorde", () => {
+    expect(groepeerOpOnderwerp([{ id: "a" }, { id: "b", onderwerp: " " }])).toEqual([
+      { onderwerp: null, deelvragen: [{ d: { id: "a" }, nr: 1 }, { d: { id: "b", onderwerp: " " }, nr: 2 }] },
+    ]);
+  });
+
+  it("met onderwerpen per groep in de volgorde van hun eerste deelvraag, zonder onderwerp als laatste; elk houdt haar nummer", () => {
+    const g = groepeerOpOnderwerp([
+      { id: "a", onderwerp: "Uitstel" }, { id: "b" }, { id: "c", onderwerp: "Termijn" }, { id: "d", onderwerp: "Uitstel" },
+    ]);
+    expect(g.map((x) => [x.onderwerp, x.deelvragen.map((y) => `${y.d.id}${y.nr}`)])).toEqual([
+      ["Uitstel", ["a1", "d4"]], ["Termijn", ["c3"]], [ZONDER_ONDERWERP, ["b2"]],
+    ]);
+  });
+});
+
+describe("de routes van stap en controle (G10d)", () => {
+  it("laat de controle en de deelvragen van één stap door, en niets ernaast", () => {
+    expect(isWerkgebiedRoute(["w", "scenarios", "controle"])).toBe(true);
+    expect(isWerkgebiedRoute(["w", "scenarios", "s1", "stappen", "st-1", "deelvragen"])).toBe(true);
+    expect(isWerkgebiedRoute(["w", "scenarios", "s1", "stappen", "st-1"])).toBe(false);
+    expect(isWerkgebiedRoute(["w", "scenarios", "s1", "stappen", "st-1", "bronnen"])).toBe(false);
+    expect(isWerkgebiedRoute(["w", "deelvragen", "onderwerpen"])).toBe(true);
+  });
+});
+
+describe("de routes van aanvullen en naspelen (G10e)", () => {
+  it("laat de signalen, hun besluiten en het naspelen door, en niets ernaast", () => {
+    for (const pad of [
+      ["w", "scenarios", "s1", "signalen"], ["w", "scenarios", "s1", "signalen", "besluiten"],
+      ["w", "scenarios", "s1", "naspelen"], ["w", "scenarios", "s1", "naspelingen"],
+      ["w", "scenarios", "s1", "naspelingen", "n1"], ["w", "scenarios", "s1", "naspelingen", "n1", "oordelen"],
+    ]) expect(isWerkgebiedRoute(pad)).toBe(true);
+    for (const pad of [
+      ["w", "scenarios", "s1", "signalen", "iets"], ["w", "scenarios", "s1", "naspelen", "x"],
+      ["w", "scenarios", "s1", "naspelingen", "n1", "iets"], ["w", "scenarios", "s1", "naspelingen", "", "oordelen"],
+      ["w", "scenarios", "", "naspelingen"], ["w", "scenarios", "s1", "naspelingen", "n1", "stappen", "st", "oordeel"],
+    ]) expect(isWerkgebiedRoute(pad)).toBe(false);
   });
 });

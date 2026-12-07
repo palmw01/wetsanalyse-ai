@@ -483,6 +483,10 @@ async def _vraag_gebeurtenis(api, wid: str, ov: dict[str, Any], stel_voor: StelV
     if not gevraagd and (begonnen or gekozen) and not (gekozen and toets):
         return None
     wg = await api.haal_werkgebied(wid)
+    # Hangt elke deelvraag aan een stap met een gebeurtenis (2c-3), dan zoekt elke deelvraag daar vanuit en is die van
+    # het werkgebied alleen de terugval: dan vraagt Lex er niet om, tenzij de analist het zelf doet.
+    if not gevraagd and _gebeurtenis_per_deelvraag(wg):
+        return None
     regelingen = _regelingen(wg, ov)
     # Een gekozen gebeurtenis die in geen kop staat ("bankrekening"): het kaartje opnieuw, ook als de analist al
     # begon – de keten a–d vindt vanaf een voorwerp niets.
@@ -493,6 +497,13 @@ async def _vraag_gebeurtenis(api, wid: str, ov: dict[str, Any], stel_voor: StelV
     if not opties and not (gekozen or gevraagd):
         return None
     return kaart_gebeurtenis(wid, ov, opties, deelvraag_id, voorwerp=voorwerp)
+
+
+def _gebeurtenis_per_deelvraag(wg: dict[str, Any]) -> bool:
+    """Heeft elke actieve deelvraag een gebeurtenis uit een stap van een scenario (buiten het werkgebied telt niet)?"""
+    actief = [d for d in wg.get("deelvragen") or [] if d.get("status", "actief") == "actief"]
+    return bool(actief) and all(any((g.get("gebeurtenis") or "").strip() and not g.get("buiten_werkgebied")
+                                    for g in d.get("gebeurtenissen") or []) for d in actief)
 
 
 def _regelingen(wg: dict[str, Any], ov: dict[str, Any]) -> list[str]:

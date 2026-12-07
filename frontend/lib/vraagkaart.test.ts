@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ONBEKEND, antwoordActie, antwoordTekst, beginstand, groepeerVragen, isLaatsteVraag, openVraag, parseAntwoordOp,
-  parseVraagkaart, regelNamen, stilActie, typActie, vorige, type Vraagkaart,
+  parseVraagkaart, regelNamen, scenarioActie, stilActie, typActie, vorige, type Vraagkaart,
   teHeropenen,
 } from "./vraagkaart";
 
@@ -59,7 +59,7 @@ describe("parseVraagkaart", () => {
       samenvatting: { naam: "Box 3", aanleiding: "Wetswijziging.", doel: "Webservices.", analysevraag: "Wie?",
         deelvragen: ["Wat telt mee?", 7], afbakening: "Regelingen: nog te bepalen.", bronnen: ["Afd. 5.1", 3] } });
     expect(s.samenvatting).toEqual({ naam: "Box 3", aanleiding: "Wetswijziging.", context: "", doel: "Webservices.",
-      analysevraag: "Wie?", praktijkvoorbeeld: "", deelvragen: ["Wat telt mee?"],
+      analysevraag: "Wie?", praktijkvoorbeeld: "", scenario: [], deelvragen: ["Wat telt mee?"],
       afbakening: "Regelingen: nog te bepalen.", regelingen: [], gebeurtenis: "", bronnen: ["Afd. 5.1"], wijzigingen: [] });
     // Sinds 4 nov 2026: het zoekbereik en de gebeurtenis in plaats van de bronnen.
     const n = kaart({ soort: "samenvatting", stap: "samenvatting",
@@ -163,9 +163,12 @@ describe("bladeren", () => {
     // De bronnen komen pas na de deelvragen en wat erbuiten valt (Handleiding 1f).
     expect(vorige(kaart({ terug: true }))).toEqual({ naar: "buiten" });
     expect(vorige(kaart({ stap: "analysevraag", terug: true }))).toEqual({ naar: "doel" });
-    // Spoor I7: het thema is een kaartje van het aanvullen; ‹ gaat naar het praktijkvoorbeeld.
+    // Spoor I7: het thema is een kaartje van het aanvullen; ‹ gaat naar het scenario (G10c), dat erna komt.
     expect(kaart({ stap: "thema", modus: "aanvullen", terug: true }).stap).toBe("thema");
-    expect(vorige(kaart({ stap: "thema", modus: "aanvullen", terug: true }))).toEqual({ naar: "praktijkvoorbeeld" });
+    expect(vorige(kaart({ stap: "thema", modus: "aanvullen", terug: true }))).toEqual({ naar: "scenario" });
+    // Het scenario staat tussen het praktijkvoorbeeld en de deelvragen (besluit V1, 7 dec 2026).
+    expect(vorige(kaart({ stap: "scenario", terug: true }))).toEqual({ naar: "praktijkvoorbeeld" });
+    expect(vorige(kaart({ stap: "deelvragen", terug: true }))).toEqual({ naar: "scenario" });
     expect(vorige(kaart({ terug: false }))).toBeUndefined();
     // De laatste stap is de gebeurtenis (4 nov 2026); de bronnen per deelvraag volgen in de bronselectie.
     expect(vorige(kaart({ stap: "samenvatting", soort: "samenvatting", terug: true, nr: 11, totaal: 11 })))
@@ -336,5 +339,61 @@ describe("teHeropenen: Een vraag stellen staat alleen waar hij iets opent (17 no
   it("niet zonder open vraag", () => {
     expect(teHeropenen(groep("b", false), false, false)).toBeUndefined();
     expect(teHeropenen(undefined, false, false)).toBeUndefined();
+  });
+});
+
+
+describe("de stap scenario (G10c)", () => {
+  const ruw = {
+    intake_id: "ik1", stap: "scenario", vraag: "Klopt dit juridisch scenario?",
+    scenario: {
+      stappen: [
+        { gebeurtenis: "Aanslag inkomstenbelasting vastgesteld", moment: "", soort: "gebeurtenis" },
+        { gebeurtenis: "Verzoek om uitstel van betaling", moment: "na de aanslag", soort: "handeling" },
+        { gebeurtenis: "", moment: "x" },
+        { gebeurtenis: "Termijn verstreken", soort: "vreemd" },
+      ],
+      rechtssubject: { rol: "belastingplichtige", naam: "Jansen (voorbeeld)" },
+      vragen: ["Op welke datum is de aanslag opgelegd?"],
+    },
+  };
+
+  it("leest de opzet: een stap zonder gebeurtenis valt weg, een onbekende soort wordt een gebeurtenis", () => {
+    const k = parseVraagkaart(ruw)!;
+    expect(k.scenario?.stappen.map((s) => s.gebeurtenis)).toEqual(
+      ["Aanslag inkomstenbelasting vastgesteld", "Verzoek om uitstel van betaling", "Termijn verstreken"]);
+    expect(k.scenario?.stappen[2].soort).toBe("gebeurtenis");
+    expect(k.scenario?.vragen).toEqual(["Op welke datum is de aanslag opgelegd?"]);
+    expect(k.scenario?.variant).toBe(false);
+    // Alleen de stap scenario draagt een scenario.
+    expect(parseVraagkaart({ ...ruw, stap: "naam" })!.scenario).toBeNull();
+    // Een kaartje zonder scenario is een leeg scenario om zelf in te vullen.
+    expect(parseVraagkaart({ intake_id: "i", stap: "scenario", vraag: "?" })!.scenario?.stappen).toEqual([]);
+  });
+
+  it("stuurt de stappen en het rechtssubject; lege regels tellen niet, zonder stap geen antwoord", () => {
+    const k = parseVraagkaart(ruw)!;
+    const a = scenarioActie(k, [...k.scenario!.stappen, { gebeurtenis: "  ", moment: "", soort: "gebeurtenis" }],
+      { rol: " belastingplichtige ", naam: "Jansen (voorbeeld)" });
+    expect(a?.scenario?.stappen).toHaveLength(3);
+    expect(a?.scenario?.rechtssubject).toEqual({ rol: "belastingplichtige", naam: "Jansen (voorbeeld)" });
+    expect(a?.tekst).toBeUndefined();
+    expect(scenarioActie(k, [], { rol: "", naam: "" })).toBeUndefined();
+    expect(antwoordTekst(k, a!)).toBe("Scenario met 3 stappen: Aanslag inkomstenbelasting vastgesteld; "
+      + "Verzoek om uitstel van betaling (na de aanslag); Termijn verstreken");
+  });
+
+  it("een variant draagt wat er anders is als tekst", () => {
+    const k = parseVraagkaart({ ...ruw, scenario: { ...ruw.scenario, variant: true, happy: ["Aanslag vastgesteld"] } })!;
+    expect(k.scenario?.happy).toEqual(["Aanslag vastgesteld"]);
+    const a = scenarioActie(k, k.scenario!.stappen, k.scenario!.rechtssubject, " de termijn verstrijkt ");
+    expect(a?.tekst).toBe("de termijn verstrijkt");
+    expect(antwoordTekst(k, a!)).toContain("Anders dan in het happy scenario: de termijn verstrijkt");
+  });
+
+  it("de samenvatting noemt het scenario", () => {
+    const k = parseVraagkaart({ intake_id: "i", stap: "samenvatting", soort: "samenvatting", vraag: "Klopt dit?",
+      samenvatting: { naam: "x", scenario: ["Aanslag vastgesteld", "Verzoek om uitstel (na de aanslag)"] } })!;
+    expect(k.samenvatting?.scenario).toEqual(["Aanslag vastgesteld", "Verzoek om uitstel (na de aanslag)"]);
   });
 });

@@ -564,6 +564,10 @@ class Scenario(_Deel):
     stappen: list[ScenarioStap] = []
     toelichting: str = ""
     door: Door = "analist"
+    #: G10e: de laatste naspeling in één zin ("Nagespeeld op revisie 3 …"), leeg als het scenario nooit nagespeeld is.
+    naspeling: str = ""
+    #: G10e: de open signalen van 3c en *opnieuw naspelen*, als meldingen.
+    signalen: list[str] = []
 
 
 class Afbakening(_Deel):
@@ -575,6 +579,11 @@ class Afbakening(_Deel):
     scenarios_zonder_happy: list[str] = []
     deelvragen_buiten_scenario: list[str] = []       # "Deelvraag 3: … — reden": gemotiveerd zonder gebeurtenis
     stappen_buiten_werkgebied: list[str] = []        # "S01.4 … — reden"
+    # G10e: de onderbouwing van de stappen (`scenario_controle.onderbouwing`): elk rechtsfeit en elke rechtsbetrekking in
+    # een toestand heeft een bron, elk rechtsfeit een rechtsgevolg. "S01.2 …", bij een rechtsbetrekking met de toestand.
+    rechtsfeiten_zonder_bron: list[str] = []
+    rechtsbetrekkingen_zonder_bron: list[str] = []
+    rechtsfeiten_zonder_gevolg: list[str] = []
 
 
 class DocumentCitaat(_Deel):
@@ -684,7 +693,10 @@ _BESLUIT = {"status-gewijzigd": "status van het werkgebied gewijzigd",
             "koppeling-bevestigd": "passage bij een begrip bevestigd",
             "voorstel-overgenomen": "voorstel van Lex overgenomen", "voorstel-afgewezen": "voorstel van Lex afgewezen",
             "groep-overgenomen": "betekenisgroep overgenomen", "groep-akkoord": "betekenisgroep akkoord bevonden",
-            "open-punt-besloten": "keuze bij een open punt gemaakt", "open-punt-heropend": "keuze bij een open punt ingetrokken"}
+            "open-punt-besloten": "keuze bij een open punt gemaakt", "open-punt-heropend": "keuze bij een open punt ingetrokken",
+            "scenario-geaccordeerd": "scenario geaccordeerd", "scenario-nagespeeld": "scenario nagespeeld",
+            "scenario-signaal-besloten": "signaal bij een scenario: hoort er niet in",
+            "scenario-signaal-heropend": "besluit over een signaal bij een scenario ingetrokken"}
 BESLUITEN = frozenset(_BESLUIT)
 """De audit-acties die een besluit zijn: die staan met datum en naam in het besluitenlog, de rest alleen geteld."""
 _LEEG = "Niet ingevuld."
@@ -1554,6 +1566,17 @@ def afbakening_regels(a: Afbakening) -> list[Regel]:
         if lijst:
             uit.append(("Meta" if "reden" in kop or "buiten" in kop else "Waarschuwing", f"{kop}:"))
             uit += [("BodyText", f"– {x}") for x in lijst]
+    onderbouwing = (("Rechtsfeiten zonder bron", a.rechtsfeiten_zonder_bron),
+                    ("Rechtsbetrekkingen in een toestand zonder bron", a.rechtsbetrekkingen_zonder_bron),
+                    ("Rechtsfeiten zonder rechtsgevolg", a.rechtsfeiten_zonder_gevolg))
+    if any(lijst for _, lijst in onderbouwing):
+        uit += [("Heading2", "Onderbouwing van de stappen"),
+                ("Meta", "Elk rechtsfeit en elke rechtsbetrekking in een toestand heeft een bron, en elk rechtsfeit een "
+                         "rechtsgevolg. Een stap buiten het werkgebied telt niet mee.")]
+        for kop, lijst in onderbouwing:
+            if lijst:
+                uit.append(("Waarschuwing", f"{kop}:"))
+                uit += [("BodyText", f"– {x}") for x in lijst]
     return uit
 
 
@@ -1580,6 +1603,10 @@ def scenarios_regels(scenarios: list[Scenario], afbakening: Afbakening | None = 
             uit.append(("Meta", f"Praktijkvoorbeeld: {sc.praktijkvoorbeeld}"))
         if sc.toelichting:
             uit += alinea(sc.toelichting)
+        uit.append(("Meta", sc.naspeling or "Nog niet nagespeeld."))
+        if sc.signalen:
+            uit.append(("Waarschuwing", "Signalen:"))
+            uit += [("BodyText", f"– {x}") for x in sc.signalen]
         if not sc.stappen:
             uit.append(("Meta", "Nog geen stappen."))
         for st in sc.stappen:

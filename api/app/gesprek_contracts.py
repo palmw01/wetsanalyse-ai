@@ -131,6 +131,9 @@ def _zonder_lege_deelvraag(self, handler):
     # En een kaartje zonder eigen regelnaam (`regel`) blijft zoals het was.
     if isinstance(data, dict) and data.get("regel") is None:
         data.pop("regel", None)
+    # En een kaartje zonder scenario (alles behalve de stap `scenario`, G10c).
+    if isinstance(data, dict) and data.get("scenario") is None:
+        data.pop("scenario", None)
     return data
 
 
@@ -147,7 +150,7 @@ class VraagOptie(BaseModel):
 
 # De stappen van het samenstellen, in de volgorde van graph-qa (`agent/werkgebied_intake.STAPPEN`):
 # startactiviteit a, dan activiteit 1 – de bronnen pas als vraag en deelvragen er zijn (Handleiding 1f).
-IntakeStap = Literal["naam", "aanleiding", "context", "doel", "analysevraag", "praktijkvoorbeeld", "thema",
+IntakeStap = Literal["naam", "aanleiding", "context", "doel", "analysevraag", "praktijkvoorbeeld", "scenario", "thema",
                      "deelvragen", "buiten", "regelingen", "gebeurtenis", "samenvatting",
                      # Een bewaard kaartje van vóór 4 nov 2026 (de bepalingen per deelvraag) blijft leesbaar.
                      "bepalingen",
@@ -175,6 +178,23 @@ class Regel(BaseModel):
 
     enkel: str = Field(min_length=1, max_length=40)
     voorbeeld: str = Field(default="", max_length=200)
+
+
+class ScenarioKaartStap(BaseModel):
+    gebeurtenis: str = Field(min_length=1, max_length=300)
+    moment: str = Field(default="", max_length=300)
+    soort: Literal["handeling", "gebeurtenis", "tijdsverloop"] = "gebeurtenis"
+
+
+class ScenarioKaart(BaseModel):
+    """Bij de stap `scenario` (G10c): de opzet van Lex of het eerdere antwoord, met de vragen van Lex erboven. Bij een
+    variant ook de gebeurtenissen van het happy scenario, om naast te leggen."""
+
+    stappen: list[ScenarioKaartStap] = Field(default_factory=list, max_length=60)
+    rechtssubject: dict[str, str] = {}
+    vragen: list[str] = Field(default_factory=list, max_length=10)
+    variant: bool = False
+    happy: list[str] = Field(default_factory=list, max_length=60)
 
 
 class Vraagkaart(BaseModel):
@@ -217,6 +237,7 @@ class Vraagkaart(BaseModel):
     overslaanbaar: bool = True
     vooringevuld: list[str] = Field(default_factory=list, max_length=20)
     samenvatting: dict = {}
+    scenario: ScenarioKaart | None = None
     # `paneel` (bronselectie, 3 nov 2026): een compact kaartje dat naar het paneel verwijst; beslissen gebeurt
     # daar, en *Klaar* (`actie: klaar`) gaat verder. `samenvatting` draagt dan `{kandidaten, opgenomen}`.
     weergave: Literal["kaart", "paneel"] = "kaart"

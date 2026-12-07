@@ -213,6 +213,27 @@ class WetsanalyseApi:
         terug. Een 412: iemand anders wijzigde het intussen."""
         return await self._verstuur("PATCH", self._werkgebied_pad(werkgebied_id), wijziging)
 
+    # -- juridische scenario's (G10c): Lex stelt het happy scenario op in de intake ----------------------------
+
+    async def lijst_scenarios(self, werkgebied_id: str) -> list[dict[str, Any]]:
+        """De scenario's van het werkgebied, het happy scenario eerst (`GET …/scenarios`)."""
+        return list((await self._haal(f"{self._werkgebied_pad(werkgebied_id)}/scenarios")).get("scenarios") or [])
+
+    async def maak_scenario(self, werkgebied_id: str, inhoud: dict[str, Any]) -> dict[str, Any]:
+        """Een scenario van Lex: herkomst `lex`, en dus een concept. Het agent-token mag geen ander scenario maken."""
+        return await self._post(f"{self._werkgebied_pad(werkgebied_id)}/scenarios", {"inhoud": inhoud, "herkomst": "lex"})
+
+    async def wijzig_scenario(self, werkgebied_id: str, scenario_id: str, verwachte_revisie: int,
+                              inhoud: dict[str, Any]) -> dict[str, Any]:
+        """Een nieuwe revisie (`PATCH`); een 412 als iemand anders het scenario intussen wijzigde."""
+        return await self._verstuur("PATCH", f"{self._werkgebied_pad(werkgebied_id)}/scenarios/{quote(scenario_id, safe='')}",
+                                    {"verwachte_revisie": verwachte_revisie, "inhoud": inhoud})
+
+    async def koppel_stap(self, werkgebied_id: str, scenario_id: str, stap_id: str, deelvragen: list[str]) -> dict[str, Any]:
+        """De deelvragen van één stap (G10d): de lijst vervangt, dus herhalen is gelijk."""
+        return await self._post(f"{self._werkgebied_pad(werkgebied_id)}/scenarios/{quote(scenario_id, safe='')}"
+                                f"/stappen/{quote(stap_id, safe='')}/deelvragen", {"deelvragen": deelvragen}, herhaal=True)
+
     async def start_begrippen_run(self, werkgebied_id: str) -> dict[str, Any]:
         """Manifest vastleggen en de run maken, of de bestaande op dezelfde stand (`nieuw: false`).
 
@@ -260,10 +281,11 @@ class WetsanalyseApi:
     async def meld_bronnen_mislukt(self, werkgebied_id: str, run_id: str, reden: str) -> dict[str, Any]:
         return await self._post(f"{self._bronnen_pad(werkgebied_id, run_id)}/mislukt", {"reden": reden[:2000]})
 
-    async def stel_deelvragen_voor(self, werkgebied_id: str, vragen: list[str], model: str = "",
+    async def stel_deelvragen_voor(self, werkgebied_id: str, vragen: list[str] | list[dict[str, str]], model: str = "",
                                    vervangt: str = "") -> dict[str, Any]:
         """Deelvragen als voorstel; de api laat weg wat er al staat of is afgewezen. Met `vervangt` een
-        verbetering van die actieve deelvraag: overnemen vervangt haar (F3d)."""
+        verbetering van die actieve deelvraag: overnemen vervangt haar (F3d). Een vraag is een tekst, of (G17) een
+        tekst met de soort (`{vraag, soort}`)."""
         return await self._post(f"{self._werkgebied_pad(werkgebied_id)}/deelvragen/voorstellen",
                                 {"vragen": vragen, "model": model, **({"vervangt": vervangt} if vervangt else {})})
 

@@ -109,7 +109,7 @@ ombouwen zonder reden.
 | `begrip_relaties.py` (router), `begrip_relatie_store.py`, `begrip_relatie_contracts.py` | Begripsrelaties (voorstellen uit de keten, vastleggen, afwijzen, doorwerking) en opvolging: nieuwe betekenis, combineren. |
 | `begrip_projectie.py`, `shapes/nl-sbb-1.0.0.ttl`, `shapes/begrippen-wa.ttl` | Begrippen naar de kennisgraaf (NL-SBB), conformiteit per begrip en de Turtle-export. |
 | `begrippen_overzicht.py` (router) | Begrippen over werkgebieden heen: zoeken, verifiëren voor Lex, één begrip. |
-| `scenarios.py` (router), `scenario_store.py`, `scenario_contracts.py` | Juridische scenario's (G10b): stappen met toestand, rechtsfeit en rechtsgevolgen, verwijzingen met `bestaat`, één happy scenario, accorderen, revisies en audit. |
+| `scenarios.py` (router), `scenario_store.py`, `scenario_contracts.py`, `scenario_controle.py`, `scenario_naspelen.py` | Juridische scenario's (G10b): stappen met toestand, rechtsfeit en rechtsgevolgen, verwijzingen met `bestaat`, één happy scenario, accorderen, revisies en audit; de controle van 1e en §3.6.1, de signalen van 3c en het naspelen (G10e). |
 | `regels.py` (router), `regel_store.py`, `regel_contracts.py`, `regeltekst.py` | Afleidingsregels (ADR-018): regels met gevallen, dragers met bewijsstand, de poort, de afgeleide regeltekst, de hiërarchie en parameterwaarden. |
 | `delegaties.py` (router), `delegatie_store.py`, `delegatie_contracts.py` | Delegaties (ADR-016 §A5): één lopende per gebruiker en één regie per werkgebied, hartslag en afronden. |
 | `werkplaats.py` (router), `werkplaats_store.py` + `bronmodel.werkplaats` | De werkplaats: onderdelen met een eigenaar, versies die alleen aangroeien, poort 1 bij elke opslag, audit en beleid. |
@@ -1374,8 +1374,10 @@ open punt.
   geen inhoud: geen revisie, wel de audit `scenario-volgorde`. Wissen is echt wissen; een scenario met varianten pas
   als die los zijn (409 `heeft_varianten`).
 - **Lex leest mee**: `GET /v1/werkgebieden/{id}` draagt `scenarios` (`samenvatting`: telling per status en hoogstens
-  `MAX_SAMENVATTING` in het kort, het happy scenario eerst). Schrijven doet het agent-token nog niet; maken via het gesprek
-  komt met fase 2d.
+  `MAX_SAMENVATTING` in het kort, het happy scenario eerst). Het agent-token schrijft alleen wat de intake
+  nodig heeft (G10c, `agent_toegang.TOEGESTAAN`): een scenario maken met herkomst `lex` (een andere herkomst is 403
+  `herkomst`, dus altijd een concept), een nieuwe revisie, en de deelvragen aan een stap hangen. Accorderen, heropenen,
+  de volgorde en wissen blijven van de jurist.
 - Artefactsoorten: `scenario` (ref `werkgebied_id`, `scenario_id`) en `scenarios` (ref `werkgebied_id`), met versies.
 - **Stap ↔ deelvraag** (G10d, plan methode-gaten fase 2c): de bestaande koppeltabel `werkgebied_deelvraag_koppelingen`
   met `soort = "stap"` en `doel_id = <stap-id>`; geen eigen mechanisme. Een stap telt zolang hij in een scenario van
@@ -1393,7 +1395,33 @@ open punt.
   `scenarios_zonder_happy`, plus `in_orde` en een telling. De werkplek, het rapport en later G5 lezen deze ene functie.
 - **Het rapport**: hoofdstuk 5, *Juridische scenario's* (`werkgebied_rapport.scenarios_regels`, model `Scenario`), met
   per stap de deelvragen en aan het eind de lijst *Afbakening* (`Rapport.afbakening`, de controle van 1e).
-- Tests: `tests/test_scenarios.py`.
+- **De signalen van 3c** (G10e, `scenario_controle.signalen_in`, deterministisch): `begrip_zonder_stap` (een begrip in
+  het werkgebied, niet vervangen, met een dragende passage van de klasse Rechtsbetrekking of Rechtsfeit, dat in geen stap
+  van een scenario van het werkgebied voorkomt; een stap noemt het via het rechtsfeit, een toestand of een rechtsgevolg,
+  direct of via een markering die het begrip draagt), `vervangen_begrip` (met de opvolger) en `rechtsfeit_zonder_bron`
+  (een stap binnen het werkgebied met een rechtsfeit, zonder bronnen en zonder een markering die er nog is), plus
+  `opnieuw_naspelen` (K4). Elk scenario draagt bij lezen `signalen: {open, besloten}`, ook in de lijst;
+  `GET …/scenarios/{s}/signalen` geeft hetzelfde. *Hoort er niet in*: `POST …/signalen/besluiten {sleutel, reden}` (alleen
+  een signaal dat er nu is en waarover je beslist, anders 422 `onbekend_signaal`), terugnemen met
+  `DELETE …/signalen/besluiten?sleutel=`. Tabel `scenario_signaalbesluiten` op (scenario, sleutel); de sleutel is de soort
+  plus het id van het begrip of de stap. Geen revisie van het scenario, wel de audit (`scenario-signaal-*`).
+- **Naspelen** (4a, `scenario_naspelen.py`): tabel `scenario_naspelingen` (scenario, `scenario_revisie`, door, begonnen,
+  afgerond, `oordelen` per stap-id, `begrippen`). `POST …/naspelingen` begint er een op de revisie van nu (201), of geeft
+  de lopende op dezelfde inhoud (200); een scenario zonder stappen 422. `POST …/naspelingen/{n}/oordelen`
+  met `{stap_id, oordeel: klopt|klopt_niet|onduidelijk, reden}` (de stap in de body: het pad blijft binnen de allowlist): onduidelijk zonder reden 422; `klopt_niet` maakt in dezelfde transactie
+  een open punt (onderzoekspunt) aan de stap (`Aanhaking` soort `stap` met `scenario`, `open_punt_store.maak_in`), één per
+  stap per naspeling. Afgerond zodra elke stap een oordeel heeft; klopte alles, dan legt `begrippen` de geaccordeerde
+  begrippen van de stappen vast met hun revisie (V3; de status *gevalideerd* is G6, fase 3). Een naspeling hoort bij één
+  revisie: verandert de **inhoud** daarna (accorderen telt niet), dan 409 `scenario_gewijzigd` op een oordeel en het
+  signaal *opnieuw naspelen*. Elk scenario draagt `naspeling` (de laatste, kort, met `opnieuw_naspelen`).
+  `GET …/naspelen` geeft per stap de begrippen (via de verwijzingen, de markeringen van de stap en haar bronnen, en
+  dragende passages binnen een bronselectie van de stap) en de regels (via hun dragers op diezelfde markeringen), elk met
+  status. Een gewist scenario neemt naspelingen en besluiten mee (`wis_bij`); de open punten aan zijn stappen blijven.
+- **De controles van M02 §3.6.1** staan in `controle` onder `onderbouwing` (`rechtsfeiten_zonder_bron`,
+  `rechtsbetrekkingen_zonder_bron`, `rechtsfeiten_zonder_gevolg`, met een eigen `in_orde`); de `in_orde` bovenaan blijft
+  die van 1e. Het rapport (v3) noemt per scenario de laatste naspeling en de open signalen, en de onderbouwing na de
+  *Afbakening*.
+- Tests: `tests/test_scenarios.py`, `tests/test_scenario_naspelen.py`.
 
 ## Bronnen vinden met Lex
 
@@ -1483,7 +1511,11 @@ werkgebied zonder deelvragen werkt zoals altijd.
   alleen deelvragen is er ook een vertrekpunt. Op dezelfde manier gaat het dossier mee als sleutel `dossier`
   (alleen de gevulde velden van aanleiding, context, doel, praktijkvoorbeeld en afbakening). Bewijs van de methode `deelvraag` draagt `deelvraag_id`;
   opnemen koppelt de nieuwe selectie in dezelfde transactie aan die deelvragen (`koppel_bron_in`).
-- Tests: `tests/test_werkgebied_deelvragen.py`.
+- **De gebeurtenissen van een deelvraag** (2c-3): een deelvraag draagt `gebeurtenissen` (per geldige stap: `stap`,
+  `nr`, `gebeurtenis`, `buiten_werkgebied`), en de invoer van de bronnenrun neemt per deelvraag de gebeurtenissen mee
+  (`_gebeurtenissen`; zonder stap buiten het werkgebied, en alleen als er een is). Zo zoekt graph-qa per deelvraag
+  vanuit haar gebeurtenissen, en is een nieuwe koppeling een nieuwe invoer.
+- Tests: `tests/test_werkgebied_deelvragen.py`, `tests/test_scenario_bronselectie.py`.
 
 ## Bronselectie per deelvraag
 
@@ -1914,8 +1946,9 @@ de stand van die beurt zien, dan heb je een momentopname nodig. Alleen een begri
   elke vraag van Lex een **`vraagkaart`** `{intake_id, soort: vraag|samenvatting, stap, nr, totaal,
   vraag, opties[{label, waarde, bron, omschrijving}], meerkeuze, vrije_tekst, meer_tekst, overslaanbaar,
   vooringevuld, samenvatting, terug, beantwoord}`; de stappen (`IntakeStap`) zijn `naam`, `aanleiding`,
-  `context`, `doel`, `analysevraag`, `praktijkvoorbeeld`, `deelvragen`, `buiten`, `regelingen`,
-  `bepalingen`, `samenvatting`. `modus` is `samenstellen` (default) of `aanvullen`: het dossier van een
+  `context`, `doel`, `analysevraag`, `praktijkvoorbeeld`, `scenario`, `deelvragen`, `buiten`, `regelingen`,
+  `bepalingen`, `samenvatting`. Het kaartje `scenario` (G10c) draagt `scenario {stappen, rechtssubject, vragen, variant,
+  happy}`, en het antwoord erop gaat als `scenario` op de intake-actie mee. `modus` is `samenstellen` (default) of `aanvullen`: het dossier van een
   bestaand werkgebied, met in de samenvatting `{wijzigingen: [{veld, label, toen, nu}]}`. Het user-bericht van een klik draagt
   **`intake_antwoord`** `{intake_id, stap, actie}` (`actie` ook `opslaan`, de knop van het aanvullen): zo bundelt de werkplek na herladen de antwoorden
   in één Vragen-kaart en onderscheidt hij ze van een getypte tussenvraag. `reeks.totaal` mag 1 zijn: een werkgebied kan één nieuwe

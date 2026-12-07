@@ -37,7 +37,7 @@ from .werkgebied_rapport import (DOSSIERVELDEN, Afbakening, Afwijking, Artikel, 
                                  Onbereikbaar, OpenGroep, OpenPunt, OpenPuntLezing, OpenPuntToets, OpenRelatie, Passage, Rapport, Regel, Regeling, RegelingInfo, Span, Structuurdeel, Verwijzing, Relatie, Selectie, Signaal,
                                  DocumentCitaat, GedeeldDocument, Scenario, ScenarioBetrekking, ScenarioGevolg, ScenarioStap, Stand, Telling, UitgeslotenBron, Verantwoording, Voorbeeld, Voorblad, Wettekst, Zoekdekking, Zoekregeling,
                                  Afleidingsregel, Oplevering, RegelDrager, RegelVoorbeeld,
-                                 BESLUITEN, datum, inhoud_hash, kort, oplevering_regels, rapport_regels)
+                                 BESLUITEN, datum, datum_tijd, inhoud_hash, kort, oplevering_regels, rapport_regels)
 
 
 GraafLezer = Callable[[list[str], list[str], list[str]], Awaitable[dict]]
@@ -207,6 +207,7 @@ def _afbakening(data: dict) -> Afbakening:
         return Afbakening()
     namen = _deelvraagnamen(data)
     vragen = [d for d in data["werkgebied"].get("deelvragen") or [] if d.get("status") == "actief"]
+    o = c.get("onderbouwing") or {}
     return Afbakening(
         in_orde=bool(c.get("in_orde", True)),
         deelvragen_zonder_stap=[namen.get(d["id"], d["vraag"]) + (" (de gekoppelde gebeurtenis is verdwenen)"
@@ -218,7 +219,12 @@ def _afbakening(data: dict) -> Afbakening:
                                     if d.get("buiten_scenario") and not d.get("stappen")],
         stappen_buiten_werkgebied=[f"{st['nr']} {st['gebeurtenis']} — {st['buiten_werkgebied']['reden']}"
                                    for sc in data.get("scenarios") or [] for st in sc["inhoud"].get("stappen") or []
-                                   if (st.get("buiten_werkgebied") or {}).get("reden")])
+                                   if (st.get("buiten_werkgebied") or {}).get("reden")],
+        rechtsfeiten_zonder_bron=[f"{x['nr']} {x['gebeurtenis']}" for x in o.get("rechtsfeiten_zonder_bron") or []],
+        rechtsbetrekkingen_zonder_bron=[f"{x['nr']} {x['gebeurtenis']} — toestand {'ervoor' if x['toestand'] == 'voor' else 'erna'}"
+                                        + (f": {x['tekst']}" if x.get("tekst") else "")
+                                        for x in o.get("rechtsbetrekkingen_zonder_bron") or []],
+        rechtsfeiten_zonder_gevolg=[f"{x['nr']} {x['gebeurtenis']}" for x in o.get("rechtsfeiten_zonder_gevolg") or []])
 
 
 def _deelvragen(data: dict, nodes: dict[str, dict]) -> Deelvragen:
@@ -786,8 +792,23 @@ def _scenarios(data: dict, nodes: dict[str, dict]) -> list[Scenario]:
                 bronnen=[_scenario_verwijzing(b["soort"], b["id"], data, nodes) for b in st.get("bronnen") or []],
                 buiten=(st.get("buiten_werkgebied") or {}).get("reden") or "", toelichting=st.get("toelichting") or "",
                 deelvragen=[deelvragen[x] for x in st.get("deelvragen") or [] if x in deelvragen])
-                for st in i.get("stappen") or []]))
+                for st in i.get("stappen") or []],
+            naspeling=_naspeling_zin(sc.get("naspeling")),
+            signalen=[x["melding"] for x in (sc.get("signalen") or {}).get("open") or []]))
     return uit
+
+
+def _naspeling_zin(n: dict | None) -> str:
+    """De laatste naspeling in één zin (G10e): "Nagespeeld op revisie 3 (7 december 2026, 14:03): 4 klopt, 1 klopt niet"."""
+    if not n:
+        return ""
+    t = n["telling"]
+    delen = [f"{t['klopt']} klopt", f"{t['klopt_niet']} klopt niet"] + ([f"{t['onduidelijk']} onduidelijk"] if t["onduidelijk"] else [])
+    if n.get("afgerond"):
+        zin = f"Nagespeeld op revisie {n['scenario_revisie']} ({datum_tijd(n['afgerond'])}): {', '.join(delen)}."
+    else:
+        zin = f"Naspelen begonnen op revisie {n['scenario_revisie']} ({datum_tijd(n['begonnen'])}); {t['open']} stappen nog open."
+    return zin + (" Het scenario veranderde daarna: opnieuw naspelen." if n.get("opnieuw_naspelen") else "")
 
 
 def _eigen_documenten(data: dict) -> list[GedeeldDocument] | None:

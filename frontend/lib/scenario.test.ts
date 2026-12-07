@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 import {
   EFFECT_LABEL, SCENARIO_STATUS_LABEL, STAP_SOORT_LABEL, betrekkingTekst, isGeanalyseerd, nieuweStap, opVolgorde,
   rechtsfeitTekst, scenarioAlsMarkdown, scenarioSoort, scenariosAlsMarkdown, teBewaren, verschuif, type Scenario,
+  controleZin, signalenVoor, stapDeelvragenNa, stapKeuzes, stapLabel, type ScenarioControle,
+  OORDELEN, OORDEEL_LABEL, naspelingZin, signalenVan,
 } from "./scenario";
 
 const CONTRACT = readFileSync(path.join(__dirname, "../../api/app/scenario_contracts.py"), "utf8");
@@ -105,5 +107,90 @@ describe("scenario", () => {
     const alle = scenariosAlsMarkdown([scenario()], "Uitstel");
     expect(alle.startsWith("# Juridische scenario's – Uitstel")).toBe(true);
     expect(alle).toContain("## S01 Uitstel aangevraagd");
+  });
+});
+
+describe("stap en deelvraag (G10d)", () => {
+  const controle = (over: Partial<ScenarioControle> = {}): ScenarioControle => ({
+    deelvragen_zonder_stap: [], stappen_zonder_deelvraag: [], scenarios_zonder_happy: [], in_orde: true,
+    telling: { deelvragen: 2, stappen: 3, scenarios: 1, deelvragen_buiten_scenario: 0, stappen_buiten_werkgebied: 0 },
+    ...over,
+  });
+
+  it("koppelen en losmaken vervangen de hele lijst, zonder dubbele", () => {
+    expect(stapDeelvragenNa(["a"], "b", true)).toEqual(["a", "b"]);
+    expect(stapDeelvragenNa(["a", "b"], "b", true)).toEqual(["a", "b"]);
+    expect(stapDeelvragenNa(["a", "b"], "a", false)).toEqual(["b"]);
+    expect(stapDeelvragenNa(undefined, "a", true)).toEqual(["a"]);
+  });
+
+  it("de stappen om uit te kiezen dragen hun scenario en hun deelvragen; een stap zonder id telt niet", () => {
+    const s = scenario();
+    s.inhoud.stappen = [{ ...s.inhoud.stappen[0], deelvragen: ["d1"] }, { ...nieuweStap("Zonder id"), id: undefined }];
+    expect(stapKeuzes([s])).toEqual([{ id: "st1", nr: "S01.1", gebeurtenis: "Aanslag opgelegd", scenario_id: "s1",
+      scenario: "S01 Uitstel aangevraagd", deelvragen: ["d1"] }]);
+    expect(stapKeuzes(null)).toEqual([]);
+    expect(stapLabel({ nr: "S01.2", gebeurtenis: "Betaald" })).toBe("S01.2 Betaald");
+  });
+
+  it("op een scenariopagina alleen de stappen van dat scenario; de deelvragen en het happy scenario gelden overal", () => {
+    const c = controle({
+      in_orde: false,
+      deelvragen_zonder_stap: [{ id: "d1", vraag: "Wie?", soort: "direct", stap_verdwenen: false }],
+      stappen_zonder_deelvraag: [
+        { id: "st1", scenario_id: "s1", sid: "S01", nr: "S01.1", gebeurtenis: "A" },
+        { id: "st9", scenario_id: "s2", sid: "S02", nr: "S02.1", gebeurtenis: "B" },
+      ],
+      scenarios_zonder_happy: [{ id: "s1", sid: "S01", naam: "x" }],
+    });
+    expect(signalenVoor(c, "s1")?.stappen.map((x) => x.id)).toEqual(["st1"]);
+    expect(signalenVoor(c, "s1")?.aantal).toBe(3);
+    expect(signalenVoor(c)?.aantal).toBe(4);
+    expect(signalenVoor(controle())?.aantal).toBe(0);
+    expect(signalenVoor(null)).toBeNull();
+  });
+
+  it("de stand van 1e in één regel", () => {
+    expect(controleZin(controle())).toBe("Elke deelvraag hangt aan een gebeurtenis en elke gebeurtenis aan een deelvraag.");
+    expect(controleZin(controle({ telling: { deelvragen: 2, stappen: 3, scenarios: 1, deelvragen_buiten_scenario: 1,
+      stappen_buiten_werkgebied: 0 } }))).toMatch(/\(1 gemotiveerde uitzondering\)\.$/);
+    expect(controleZin(controle({ in_orde: false,
+      deelvragen_zonder_stap: [{ id: "d1", vraag: "Wie?", soort: "direct", stap_verdwenen: false }],
+      stappen_zonder_deelvraag: [
+        { id: "a", scenario_id: "s", sid: "S01", nr: "S01.1", gebeurtenis: "A" },
+        { id: "b", scenario_id: "s", sid: "S01", nr: "S01.2", gebeurtenis: "B" },
+      ],
+      scenarios_zonder_happy: [{ id: "s", sid: "S01", naam: "x" }],
+    }))).toBe("1 deelvraag zonder gebeurtenis · 2 gebeurtenissen zonder deelvraag · geen happy scenario");
+    expect(controleZin(controle({ telling: { deelvragen: 0, stappen: 0, scenarios: 0, deelvragen_buiten_scenario: 0,
+      stappen_buiten_werkgebied: 0 } }))).toMatch(/^Nog geen/);
+  });
+
+  it("de deelvragen van een stap gaan niet mee bij het opslaan van het scenario", () => {
+    const s = scenario();
+    s.inhoud.stappen = [{ ...s.inhoud.stappen[0], deelvragen: ["d1"] }];
+    expect(teBewaren(s.inhoud).stappen[0]).not.toHaveProperty("deelvragen");
+  });
+});
+
+describe("aanvullen en naspelen (G10e)", () => {
+  it("kent de oordelen en signaalsoorten van de api", () => {
+    expect([...OORDELEN].sort()).toEqual(enumWaarden("Oordeel"));
+    expect(Object.keys(OORDEEL_LABEL).sort()).toEqual(enumWaarden("Oordeel"));
+    expect(enumWaarden("SignaalSoort")).toEqual(["begrip_zonder_stap", "opnieuw_naspelen", "rechtsfeit_zonder_bron", "vervangen_begrip"]);
+  });
+
+  it("geeft lege signalen als de api ze niet meegeeft", () => {
+    expect(signalenVan(null)).toEqual({ open: [], besloten: [] });
+    expect(signalenVan({ signalen: { open: [], besloten: [] } }).open).toEqual([]);
+  });
+
+  it("zegt de stand van een naspeling in één regel", () => {
+    expect(naspelingZin(null)).toBe("Nog niet nagespeeld.");
+    const t = { klopt: 2, klopt_niet: 1, onduidelijk: 0, open: 0 };
+    expect(naspelingZin({ afgerond: "2026-12-08T10:00:00Z", telling: t, scenario_revisie: 3 }))
+      .toBe("Nagespeeld op revisie 3: 2 klopt, 1 klopt niet.");
+    expect(naspelingZin({ afgerond: null, telling: { ...t, klopt: 0, klopt_niet: 0, open: 3 }, scenario_revisie: 3 }, true))
+      .toBe("Naspelen loopt (revisie 3, nog 3 stappen open). Het scenario veranderde daarna: speel het opnieuw na.");
   });
 });

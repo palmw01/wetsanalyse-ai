@@ -83,6 +83,12 @@ async def _bestaande(conn, werkgebied_id: str, aanhakingen: list[dict]) -> set[t
         uit |= {("markering", i) for i in await ids(e, e.c.id.in_(per["markering"]))}
     if werkgebied_id in per.get("werkgebied", set()):
         uit.add(("werkgebied", werkgebied_id))
+    if per.get("stap"):
+        # Een stap bestaat zolang hij in een scenario van dit werkgebied staat (G10e), in het scenario dat het punt noemt.
+        from . import scenario_store
+        stappen = await scenario_store.stappen_in(conn, werkgebied_id)
+        uit |= {("stap", a["id"]) for a in aanhakingen if a["soort"] == "stap" and a["id"] in stappen
+                and stappen[a["id"]]["scenario_id"] == a.get("scenario")}
     return uit
 
 
@@ -160,7 +166,7 @@ def kort(p: dict) -> dict:
     lezing = next((x for x in p["inhoud"].get("lezingen") or [] if x["label"] == keuze.get("gekozen")), None)
     return {"id": p["id"], "soort": p["soort"], "soort_naam": p["soort_naam"], "status": p["status"],
             "vraag": p["inhoud"]["vraag"],
-            "hangt_aan": [{k: a[k] for k in ("soort", "id", "geval", "rol") if a.get(k)} for a in p["inhoud"]["hangt_aan"]],
+            "hangt_aan": [{k: a[k] for k in ("soort", "id", "geval", "rol", "scenario") if a.get(k)} for a in p["inhoud"]["hangt_aan"]],
             "gekozen": keuze.get("gekozen", ""), "gekozen_lezing": lezing["omschrijving"] if lezing else "",
             "methode": keuze.get("methode") or "",
             "nog_te_toetsen": [t["bronsoort"] for t in p["inhoud"].get("te_toetsen") or [] if not t.get("getoetst")]}
@@ -543,6 +549,11 @@ async def aanhaking_labels(werkgebied_id: str, punten: list[dict]) -> dict[tuple
             d = db.werkgebied_deelvragen
             namen |= {("deelvraag", row.id): f"deelvraag “{row.vraag}”" for row in (await conn.execute(
                 select(d.c.id, d.c.vraag).where(d.c.werkgebied_id == werkgebied_id, d.c.id.in_(per["deelvraag"])))).all()}
+        if per.get("stap"):
+            from . import scenario_store
+            stappen = await scenario_store.stappen_in(conn, werkgebied_id)
+            namen |= {("stap", i): f"stap {st['nr']} “{st['gebeurtenis']}” van scenario {st['sid']}"
+                      for i, st in stappen.items() if i in per["stap"]}
         if per.get("markering"):
             e = db.annotatie_v2_elementen
             for row in (await conn.execute(select(e.c.id, e.c.inhoud).where(e.c.id.in_(per["markering"])))).all():

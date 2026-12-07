@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { ChevronOmlaag, Kruis, PijlRechts, Vinkje } from "@/components/ui/Icoon";
 import { Regel, Regels } from "@/components/ui/Lijst";
 import { MeerRegels } from "@/components/werkplek/MeerRegels";
+import { ScenarioKaartInvoer, useScenarioInvoer } from "@/components/werkplek/ScenarioKaartInvoer";
 import {
   ONBEKEND, antwoordActie, beginstand, isLaatsteVraag, vorige as vorigeKaart, type IntakeActie, type Vraagkaart,
 } from "@/lib/vraagkaart";
@@ -25,6 +26,8 @@ import {
  *    regel is, zegt `kaart.regel`) opent de volgende, *Volgende* stuurt alles in.
  *  - **Aanvullen** (`modus: "aanvullen"`): hetzelfde kaartje op een bestaand werkgebied. De samenvatting
  *    toont per veld toen → nu en de knop heet *Opslaan*; verandert er niets, dan is er geen knop.
+ *  - **Het juridisch scenario** (stap `scenario`, G10c): de opzet van Lex als lijst met *Overnemen*, *Aanpassen* (de
+ *    stappen op volgorde in `VolgordeInvoer`) en *Sla over*; bij een variant zeg je wat er anders is.
  *  - **Toetsenbord op mobiel**: de hoogte volgt `visualViewport`, zodat de sheet boven het toetsenbord
  *    past; kop en vraag scrollen mee, de knoppen ‹ › en ✕ blijven staan. */
 export function VraagDock({ kaart, uitgeschakeld, onActie, onSluit }: {
@@ -43,6 +46,7 @@ export function VraagDock({ kaart, uitgeschakeld, onActie, onSluit }: {
   const lijst = useRef<HTMLUListElement>(null);
   const veld = useRef<HTMLTextAreaElement>(null);
   const hoogte = useZichtbareHoogte();
+  const scenario = useScenarioInvoer(kaart);
 
   // De vraag verschijnt als antwoord op je vraag: de focus hoort erin. Op een touchscreen niet in het
   // tekstveld, want dat opent ongevraagd het toetsenbord.
@@ -65,7 +69,8 @@ export function VraagDock({ kaart, uitgeschakeld, onActie, onSluit }: {
   }
 
   const basis = { intake_id: kaart.intake_id, stap: kaart.stap, ...(kaart.deel ? { deel: kaart.deel.index } : {}) };
-  const actie = antwoordActie(kaart, gekozen, eigen, teksten);
+  const isScenario = kaart.stap === "scenario" && !!kaart.scenario && kaart.soort === "vraag";
+  const actie = isScenario ? scenario.actie : antwoordActie(kaart, gekozen, eigen, teksten);
   const stuur = (a: IntakeActie | undefined) => { if (!uitgeschakeld && a) onActie(a); };
   const zoekt = kaart.stap === "regelingen" && !!eigen.trim() && !gekozen.length;
   const samenvatting = kaart.soort === "samenvatting" ? kaart.samenvatting : null;
@@ -91,6 +96,8 @@ export function VraagDock({ kaart, uitgeschakeld, onActie, onSluit }: {
           samenvatting.wijzigingen.length > 0 && <Wijzigingen wijzigingen={samenvatting.wijzigingen} />
         ) : samenvatting ? (
           <SamenvattingRegels samenvatting={samenvatting} />
+        ) : isScenario ? (
+          <ScenarioKaartInvoer kaart={kaart} invoer={scenario} uitgeschakeld={uitgeschakeld} />
         ) : (
           <OptieLijst kaart={kaart} lijst={lijst} veld={veld} lijstId={lijstId} cursor={cursor} setCursor={setCursor}
             gekozen={gekozen} kies={kies} eigen={eigen} setEigen={setEigen} setGekozen={setGekozen} teksten={teksten}
@@ -98,6 +105,7 @@ export function VraagDock({ kaart, uitgeschakeld, onActie, onSluit }: {
         )}
 
         <DockKnoppen kaart={kaart} actie={actie} zoekt={zoekt} uitgeschakeld={uitgeschakeld}
+          overnemen={isScenario && !scenario.aanpassen}
           onAfbreken={() => stuur({ ...basis, actie: "afbreken" })} onOverslaan={() => stuur({ ...basis, actie: "overslaan" })}
           onHoofd={() => stuur(kaart.soort === "samenvatting" ? { ...basis, actie: kaart.modus === "aanvullen" ? "opslaan" : "aanmaken" } : actie)} />
       </div>
@@ -173,6 +181,13 @@ function SamenvattingRegels({ samenvatting }: { samenvatting: Samenvatting }) {
             <Regel naam="Praktijkvoorbeeld">
               {samenvatting.praktijkvoorbeeld || <span className="text-muted">geen</span>}
             </Regel>
+            {samenvatting.scenario.length > 0 && (
+              <Regel naam="Juridisch scenario">
+                <ol className="list-decimal space-y-0.5 pl-5" data-samenvatting-scenario>
+                  {samenvatting.scenario.map((s, i) => <li key={`${i}-${s}`}>{s}</li>)}
+                </ol>
+              </Regel>
+            )}
             <Regel naam="Deelvragen">
               {samenvatting.deelvragen.length
                 ? <ol className="list-decimal space-y-0.5 pl-5">{samenvatting.deelvragen.map((d) => <li key={d}>{d}</li>)}</ol>
@@ -290,12 +305,14 @@ function OptieLijst({ kaart, lijst, veld, lijstId, cursor, setCursor, gekozen, k
 }
 
 /** De knoppen onder de vraag: stoppen links, overslaan en de hoofdknop rechts. */
-function DockKnoppen({ kaart, actie, zoekt, uitgeschakeld, onAfbreken, onOverslaan, onHoofd }: {
-  kaart: Vraagkaart; actie?: IntakeActie; zoekt: boolean; uitgeschakeld: boolean; onAfbreken: () => void; onOverslaan: () => void;
-  onHoofd: () => void;
+function DockKnoppen({ kaart, actie, zoekt, uitgeschakeld, overnemen = false, onAfbreken, onOverslaan, onHoofd }: {
+  kaart: Vraagkaart; actie?: IntakeActie; zoekt: boolean; uitgeschakeld: boolean;
+  /** Het scenario zoals Lex het opzette: de hoofdknop neemt het over. */
+  overnemen?: boolean;
+  onAfbreken: () => void; onOverslaan: () => void; onHoofd: () => void;
 }) {
   const aanvullen = kaart.modus === "aanvullen";
-  const knop = hoofdknopTekst(kaart, zoekt);
+  const knop = overnemen ? "Overnemen" : hoofdknopTekst(kaart, zoekt);
   // Bij het aanvullen zonder wijziging is er niets op te slaan: dan geen knop, alleen "Er verandert niets."
   const toonKnop = !(kaart.soort === "samenvatting" && aanvullen && !kaart.samenvatting?.wijzigingen.length);
   return (
@@ -314,7 +331,7 @@ function DockKnoppen({ kaart, actie, zoekt, uitgeschakeld, onAfbreken, onOversla
             {toonKnop && (
               <Button disabled={uitgeschakeld || (kaart.soort !== "samenvatting" && !actie)} className="flex-1 px-5 sm:flex-none"
                 onClick={onHoofd}>
-                {knop}{knop !== "Verzend" && knop !== "Opslaan" && <PijlRechts />}
+                {knop}{knop !== "Verzend" && knop !== "Opslaan" && knop !== "Overnemen" && <PijlRechts />}
               </Button>
             )}
           </div>

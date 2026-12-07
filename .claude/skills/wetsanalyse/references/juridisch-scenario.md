@@ -39,6 +39,16 @@ Begin bij een praktijkvoorbeeld van de opdrachtgever ([werkgebied](werkgebied.md
 5. **Niet verzinnen.** Een feit dat het praktijkvoorbeeld niet geeft, vraag je; je vult het niet zelf in. Een
    hypothetisch geval is als hypothetisch herkenbaar.
 
+Lex zet in het platform een praktijkvoorbeeld om in een eerste opzet (agentrol `intake`, `../agentrollen.json`). Die
+opzet is een voorstel; de jurist neemt over, past aan of slaat over:
+
+<!-- methode:scenario:begin -->
+Een juridisch scenario volgt één burger of één bedrijf door de juridische gebeurtenissen uit het praktijkvoorbeeld, in de volgorde waarin ze plaatsvinden. Neem alleen op wat juridisch iets verandert of in gang zet: een aanvraag of verzoek, een beslissing, het verstrijken van een termijn, een betaling. Een stap die alleen in het werkproces bestaat, zoals een dossier openen of een collega raadplegen, hoort er niet in. Noem elke gebeurtenis in de term van de wet, niet in de woorden van het voorbeeld.
+Het eerste scenario is het happy scenario: het geval verloopt zoals de wet het bedoelt. Een tweede praktijkvoorbeeld met een ander verloop is een variant; wat er anders is, zegt de jurist.
+Een stap heeft bij het opstellen een gebeurtenis, een moment en een soort: een handeling (iemand doet iets), een gebeurtenis (er gebeurt iets) of tijdsverloop (er verstrijkt tijd). De toestanden en de rechtsgevolgen volgen later in de analyse.
+Verzin niets. Een datum, bedrag, termijn of aantal dat het voorbeeld niet noemt, vul je niet in maar vraag je. De persoon in het scenario is hypothetisch en heet ook zo.
+<!-- methode:scenario:end -->
+
 Het scenario en de deelvragen mogen in elke volgorde ontstaan. Eerst het scenario werkt goed bij een nieuw of te
 wijzigen uitvoeringsproces; eerst de deelvragen als die al helder zijn. Daarna verbind je ze (1e).
 

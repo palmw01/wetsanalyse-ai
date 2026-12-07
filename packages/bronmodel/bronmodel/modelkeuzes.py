@@ -87,6 +87,8 @@ KEUZES: tuple[Modelkeuze, ...] = (
     _stap("bepaling_toelichting", "Toelichting bij een bepaling",
           "Schrijft een korte toelichting bij een opgehaalde bepaling."),
     _stap("intake", "Werkgebied samenstellen", "Stelt de velden van een werkgebied voor in de vraagkaarten."),
+    _stap("scenario_opzet", "Juridisch scenario opzetten",
+          "Zet de stappen van het juridisch scenario op uit het praktijkvoorbeeld; de code toetst de feiten."),
     _stap("deelvragen_voorstel", "Deelvragen voorstellen", "Stelt de deelvragen bij een analysevraag voor."),
     _stap("deelvraag_verbeter", "Deelvraag verbeteren", "Maakt een bestaande deelvraag scherper."),
     _stap("begrip_kaart", "Begrip uitwerken",

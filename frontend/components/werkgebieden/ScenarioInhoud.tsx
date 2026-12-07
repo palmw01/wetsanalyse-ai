@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AutoTextarea } from "@/components/ui/AutoTextarea";
 import { BewerkKnop, BewerkVoet, useBewerken } from "@/components/ui/Bewerkbaar";
 import { Button } from "@/components/ui/Button";
+import { FilterChip, KeuzeRij } from "@/components/ui/FilterChip";
 import { ButtonRow } from "@/components/ui/ButtonRow";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { Plus } from "@/components/ui/Icoon";
@@ -26,6 +27,8 @@ import {
   type Stap, type StapSoort, type Verwijzing,
 } from "@/lib/scenario";
 import type { ScenarioStand } from "@/lib/useScenario";
+import { ScenarioSignalen, StapDeelvragen, StapKoppelingContext, useScenarioControle } from "@/components/werkgebieden/ScenarioKoppeling";
+import { AanvulSignalen, NaspeelModus } from "@/components/werkgebieden/ScenarioNaspelen";
 import type { Werkgebied } from "@/lib/types";
 import { praktijkvoorbeeldenVan } from "@/lib/werkgebied";
 import { begripPad, elementPad, scenarioPad } from "@/lib/werkgebiedPaden";
@@ -44,21 +47,34 @@ export function ScenarioStatus({ scenario }: { scenario: Scenario }) {
  *
  *  Lezen, bewerken en besluiten gebeurt hier; een scenario opstellen of aanvullen met Lex vraag je in het gesprek (het
  *  artefactmodel). Bewerken gaat per blok ter plekke (`useBewerken`), elke wijziging met de revisie in beeld. */
-export function ScenarioInhoud({ stand, wg, scenarios }: {
+export function ScenarioInhoud({ stand, wg, scenarios, onGewijzigd }: {
   stand: ScenarioStand;
-  /** Het werkgebied: de praktijkvoorbeelden om uit te kiezen. */
-  wg?: Pick<Werkgebied, "id" | "praktijkvoorbeeld" | "praktijkvoorbeelden"> | null;
+  /** Het werkgebied: de praktijkvoorbeelden om uit te kiezen, en de deelvragen om aan een stap te koppelen (G10d). */
+  wg?: Pick<Werkgebied, "id" | "naam" | "revisie" | "deelvragen" | "praktijkvoorbeeld" | "praktijkvoorbeelden"> | null;
   /** De andere scenario's van het werkgebied: waarvan dit een variant is. */
   scenarios?: Scenario[] | null;
+  /** Na een koppeling of uitzondering: het werkgebied en de scenario's opnieuw laden (de koppelingen staan erin). */
+  onGewijzigd?: () => void;
 }) {
-  const { scenario } = stand;
+  const { scenario, laad: laadScenario } = stand;
+  // De modus (G10e): het scenario lezen en bewerken, of het naspelen. Naspelen kan alleen op de stand van nu.
+  const [modus, setModus] = useState<"scenario" | "naspelen">("scenario");
+  // De controle van 1e (G10d): opnieuw bij elke revisie van het scenario en na elke koppeling.
+  const { controle, laad: laadControle } = useScenarioControle(stand.alleenLezen ? undefined : wg?.id, scenario?.revisie);
+  const naWijziging = useCallback(() => { laadScenario(); laadControle(); onGewijzigd?.(); }, [laadScenario, laadControle, onGewijzigd]);
+  const koppeling = useMemo(() => (wg && scenario && !stand.alleenLezen
+    ? { wg, scenarioId: scenario.id, kan: true, naWijziging } : null), [wg, scenario, stand.alleenLezen, naWijziging]);
   if (!scenario) {
     return <LaadStand wat="Het scenario" fout={stand.fout} onOpnieuw={stand.laad}
       verwijderd={stand.verwijderd ? "Dit scenario is verwijderd." : undefined} />;
   }
   const bewaar = (inhoud: Inhoud, gelukt?: string) =>
     stand.muteer((r) => wijzigScenario(scenario.werkgebied_id, scenario.id, r, inhoud), gelukt);
-  const hoofd = <>
+  const naspelen = modus === "naspelen" && !stand.alleenLezen;
+  const hoofd = naspelen ? (
+    <NaspeelModus scenario={scenario} kan={!stand.alleenLezen} naWijziging={naWijziging}
+      toonStap={(st) => <StapJuridisch stap={st} werkgebiedId={scenario.werkgebied_id} />} />
+  ) : <>
     <Kenmerken scenario={scenario} wg={wg} scenarios={scenarios} kan={!stand.alleenLezen} bewaar={bewaar} />
     <Tijdlijn scenario={scenario} kan={!stand.alleenLezen} bewaar={bewaar} />
   </>;
@@ -69,7 +85,21 @@ export function ScenarioInhoud({ stand, wg, scenarios }: {
   return (
     <div data-scenario-inhoud={scenario.id} data-scenario-status={scenario.status}>
       {stand.melding && <Melding type={stand.melding.type} className="mb-4" data-scenario-melding>{stand.melding.tekst}</Melding>}
-      <SplitDetail hoofd={hoofd} zij={zij} />
+      {koppeling && (
+        <ScenarioSignalen wg={koppeling.wg} controle={controle} scenarioId={scenario.id} naWijziging={naWijziging}
+          scenarios={(scenarios ?? []).some((x) => x.id === scenario.id)
+            ? (scenarios ?? []).map((x) => (x.id === scenario.id ? scenario : x)) : [...(scenarios ?? []), scenario]} />
+      )}
+      {!stand.alleenLezen && <AanvulSignalen scenario={scenario} kan naWijziging={naWijziging} />}
+      {!stand.alleenLezen && (
+        <KeuzeRij label="Weergave van het scenario" rol="tablist" className="mb-4">
+          <FilterChip rol="tab" gekozen={!naspelen} onKies={() => setModus("scenario")} data-modus="scenario">Scenario</FilterChip>
+          <FilterChip rol="tab" gekozen={naspelen} onKies={() => setModus("naspelen")} data-modus="naspelen">Naspelen</FilterChip>
+        </KeuzeRij>
+      )}
+      <StapKoppelingContext.Provider value={koppeling}>
+        <SplitDetail hoofd={hoofd} zij={zij} />
+      </StapKoppelingContext.Provider>
     </div>
   );
 }
@@ -230,7 +260,7 @@ function StapBlok({ stap, werkgebiedId, kan, eerder, later, verwijder, bewaar }:
   const [bewerken, setBewerken] = useState(false);
   const titel = `${stap.nr ? `${stap.nr} ` : ""}${stap.gebeurtenis}`;
   return (
-    <li className="relative" data-scenario-stap={stap.nr ?? ""}>
+    <li className="relative scroll-mt-20" id={stap.id ? `stap-${stap.id}` : undefined} data-scenario-stap={stap.nr ?? ""}>
       <span aria-hidden className="absolute -left-[1.6rem] top-1.5 h-3 w-3 rounded-full border-2 border-lint bg-paper" />
       {bewerken ? (
         <StapFormulier stap={stap} werkgebiedId={werkgebiedId} onSluit={() => setBewerken(false)}
@@ -260,34 +290,7 @@ function StapBlok({ stap, werkgebiedId, kan, eerder, later, verwijder, bewaar }:
           </Melding>
         )}
         <Regels className="mt-2 text-sm">
-          <Veld naam="Toestand ervoor"><Betrekkingen lijst={stap.toestand_voor} werkgebiedId={werkgebiedId} /></Veld>
-          <Veld naam="Rechtsfeit">
-            {stap.rechtsfeit && (stap.rechtsfeit.begrip_id || stap.rechtsfeit.markering_id) ? (
-              <span className="flex flex-wrap gap-x-3">
-                {stap.rechtsfeit.begrip_id && <VerwijzingLink werkgebiedId={werkgebiedId} v={{ soort: "begrip",
-                  id: stap.rechtsfeit.begrip_id, label: stap.rechtsfeit.begrip_label, bestaat: stap.rechtsfeit.begrip_bestaat }} />}
-                {stap.rechtsfeit.markering_id && <VerwijzingLink werkgebiedId={werkgebiedId} v={{ soort: "markering",
-                  id: stap.rechtsfeit.markering_id, label: stap.rechtsfeit.markering_label, bestaat: stap.rechtsfeit.markering_bestaat }} />}
-              </span>
-            ) : <StatusLabel klein toon="geel">nog niet geanalyseerd</StatusLabel>}
-          </Veld>
-          <Veld naam="Rechtsgevolgen">
-            {stap.rechtsgevolgen.length ? (
-              <ul className="space-y-1" data-rechtsgevolgen>
-                {stap.rechtsgevolgen.map((g, i) => (
-                  <li key={i}>
-                    <Betrekking b={g.rechtsbetrekking} werkgebiedId={werkgebiedId} /> <span className="text-muted">{EFFECT_LABEL[g.effect]}</span>
-                    {g.grondslag && (
-                      <span className="block text-xs text-muted" data-grondslag>
-                        grondslag: relatie {g.grondslag.label || EFFECT_RELATIE[g.effect]}{g.grondslag.bestaat === false ? " (bestaat niet meer)" : ""}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            ) : <LeegWaarde>Geen.</LeegWaarde>}
-          </Veld>
-          <Veld naam="Toestand erna"><Betrekkingen lijst={stap.toestand_na} werkgebiedId={werkgebiedId} /></Veld>
+          <StapJuridisch stap={stap} werkgebiedId={werkgebiedId} binnen />
           {stap.bronnen.length > 0 && (
             <Veld naam="Bronnen">
               <ul className="space-y-1">{stap.bronnen.map((b, i) => (
@@ -299,10 +302,47 @@ function StapBlok({ stap, werkgebiedId, kan, eerder, later, verwijder, bewaar }:
             </Veld>
           )}
           {stap.toelichting.trim() && <Veld naam="Toelichting"><span className="whitespace-pre-line">{stap.toelichting}</span></Veld>}
+          <StapDeelvragen stap={stap} />
         </Regels>
       </>}
     </li>
   );
+}
+
+/** De juridische kern van een stap: de toestand ervoor, het rechtsfeit, de rechtsgevolgen en de toestand erna. Dezelfde
+ *  weergave op de tijdlijn en in de modus *naspelen*. `binnen`: als regels in een bestaand `Regels`-blok. */
+function StapJuridisch({ stap, werkgebiedId, binnen = false }: { stap: Stap; werkgebiedId: string; binnen?: boolean }) {
+  const regels = <>
+    <Veld naam="Toestand ervoor"><Betrekkingen lijst={stap.toestand_voor} werkgebiedId={werkgebiedId} /></Veld>
+    <Veld naam="Rechtsfeit">
+      {stap.rechtsfeit && (stap.rechtsfeit.begrip_id || stap.rechtsfeit.markering_id) ? (
+        <span className="flex flex-wrap gap-x-3">
+          {stap.rechtsfeit.begrip_id && <VerwijzingLink werkgebiedId={werkgebiedId} v={{ soort: "begrip",
+            id: stap.rechtsfeit.begrip_id, label: stap.rechtsfeit.begrip_label, bestaat: stap.rechtsfeit.begrip_bestaat }} />}
+          {stap.rechtsfeit.markering_id && <VerwijzingLink werkgebiedId={werkgebiedId} v={{ soort: "markering",
+            id: stap.rechtsfeit.markering_id, label: stap.rechtsfeit.markering_label, bestaat: stap.rechtsfeit.markering_bestaat }} />}
+        </span>
+      ) : <StatusLabel klein toon="geel">nog niet geanalyseerd</StatusLabel>}
+    </Veld>
+    <Veld naam="Rechtsgevolgen">
+      {stap.rechtsgevolgen.length ? (
+        <ul className="space-y-1" data-rechtsgevolgen>
+          {stap.rechtsgevolgen.map((g, i) => (
+            <li key={i}>
+              <Betrekking b={g.rechtsbetrekking} werkgebiedId={werkgebiedId} /> <span className="text-muted">{EFFECT_LABEL[g.effect]}</span>
+              {g.grondslag && (
+                <span className="block text-xs text-muted" data-grondslag>
+                  grondslag: relatie {g.grondslag.label || EFFECT_RELATIE[g.effect]}{g.grondslag.bestaat === false ? " (bestaat niet meer)" : ""}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : <LeegWaarde>Geen.</LeegWaarde>}
+    </Veld>
+    <Veld naam="Toestand erna"><Betrekkingen lijst={stap.toestand_na} werkgebiedId={werkgebiedId} /></Veld>
+  </>;
+  return binnen ? regels : <Regels className="mt-2 text-sm">{regels}</Regels>;
 }
 
 /** Een rechtsbetrekking in het formulier: de tekst bewerk je, de verwijzing en de bronnen gaan mee. */

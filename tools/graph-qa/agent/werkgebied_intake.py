@@ -51,6 +51,7 @@ from typing import Any, NamedTuple
 
 from bronmodel.taal import normaliseer_vraag as normaliseer  # gelijk aan de api (`werkgebied_deelvragen`)
 
+from . import scenario_opzet as so
 from .graph import queries
 from .llm_stap import Rol, vraag_tool
 from .ports import GraphPort
@@ -62,14 +63,17 @@ logger = logging.getLogger("graph_qa.werkgebied_intake")
 # Het werkgebied legt vast wát je onderzoekt (4 nov 2026, één lijn): het dossier, de deelvragen, wat erbuiten valt, de
 # regelingen waarin gezocht wordt (het zoekbereik) en de gebeurtenis in de term van de wet. De bronnen per deelvraag
 # komen daarna uit de bronselectie (spoor J), niet uit het samenstellen: zo kies je ze één keer, op één plek.
-STAPPEN = ("naam", "aanleiding", "context", "doel", "analysevraag", "praktijkvoorbeeld", "deelvragen",
+# Het juridisch scenario (G10c, besluit V1 van 7 dec 2026) staat na het praktijkvoorbeeld en vóór de deelvragen: Lex zet
+# het voorbeeld om in een eerste opzet (`scenario_opzet.py`), en de deelvragen hangen daarna aan zijn stappen.
+STAPPEN = ("naam", "aanleiding", "context", "doel", "analysevraag", "praktijkvoorbeeld", "scenario", "deelvragen",
            "buiten", "regelingen", "gebeurtenis")
 #: Alle stappen die een kaartje kan hebben: die van het samenstellen, en `thema` dat alleen bij het aanvullen
-#: voorkomt (na het praktijkvoorbeeld). De api (`IntakeStap`) en `IntakeActie.stap` volgen deze lijst.
-KAARTSTAPPEN = (*STAPPEN[:6], "thema", *STAPPEN[6:])
+#: voorkomt (na het scenario). De api (`IntakeStap`) en `IntakeActie.stap` volgen deze lijst.
+KAARTSTAPPEN = (*STAPPEN[:7], "thema", *STAPPEN[7:])
 #: De stappen waarin het model een voorstel doet (`stel_voor` voor naam, aanleiding, doel en analysevraag;
-#: `deelvragen.vraag_model` voor de deelvragen). De rest is een vaste lijst of vrije tekst. De catalogus toont het (ADR-014).
-MODEL_STAPPEN = frozenset({"naam", "aanleiding", "doel", "analysevraag", "deelvragen"})
+#: `scenario_opzet.stel_op` voor het scenario; `deelvragen.vraag_model` voor de deelvragen). De rest is een vaste lijst
+#: of vrije tekst. De catalogus toont het (ADR-014).
+MODEL_STAPPEN = frozenset({"naam", "aanleiding", "doel", "analysevraag", "scenario", "deelvragen"})
 ANALYSEVRAAG = "_analysevraag"
 #: Een oud kaartje (van vóór 4 nov 2026) vraagt bij ‹ nog de stap `bepalingen`: die heet nu de gebeurtenis.
 BEPALINGEN_WAS = {"bepalingen": "gebeurtenis"}
@@ -91,11 +95,14 @@ DOSSIERVELD = {"naam": "naam", "aanleiding": "aanleiding", "context": "context",
                "analysevraag": "analysevraag", "praktijkvoorbeeld": "praktijkvoorbeeld", "thema": "thema",
                "buiten": "afbakening", "regelingen": "regelingen", "gebeurtenis": "gebeurtenis"}
 DOSSIERSTAPPEN = tuple(DOSSIERVELD)
-#: De volgorde van het aanvullen: die van het samenstellen, met het thema na het praktijkvoorbeeld.
-VOLGORDE_AANVULLEN = DOSSIERSTAPPEN
+#: De stappen van het aanvullen: de dossiervelden, en het juridisch scenario na het praktijkvoorbeeld. Het scenario is
+#: geen veld van het werkgebied maar een eigen object (`/scenarios`); de beurt-driver schrijft het apart.
+AANVULSTAPPEN = (*DOSSIERSTAPPEN[:6], "scenario", *DOSSIERSTAPPEN[6:])
+#: De volgorde van het aanvullen: die van het samenstellen, met het scenario en het thema na het praktijkvoorbeeld.
+VOLGORDE_AANVULLEN = AANVULSTAPPEN
 VELD_LABEL = {"naam": "Naam", "aanleiding": "Aanleiding", "context": "Context", "doel": "Doel",
-              "analysevraag": "Analysevraag", "praktijkvoorbeeld": "Praktijkvoorbeeld", "thema": "Thema",
-              "buiten": "Afbakening", "regelingen": "Regelingen", "gebeurtenis": "Gebeurtenis"}
+              "analysevraag": "Analysevraag", "praktijkvoorbeeld": "Praktijkvoorbeeld", "scenario": "Juridisch scenario",
+              "thema": "Thema", "buiten": "Afbakening", "regelingen": "Regelingen", "gebeurtenis": "Gebeurtenis"}
 
 # Startactiviteit a: de vaste aanleidingen en doelen uit de Leidraad (§2.2), in eigen woorden.
 # (sleutel, label, omschrijving)
@@ -202,6 +209,7 @@ _VELD_WOORDEN = (
     (re.compile(r"\bdoel(?:en|stelling\w*)?\b", re.I), "doel"),
     (re.compile(r"\b(?:analysevra\w*|hoofdvra\w*|hoofdopdracht\w*|hoofdtaak\w*)", re.I), "analysevraag"),
     (re.compile(r"(?:\bpraktijk\w*|voorbeeld\w*)", re.I), "praktijkvoorbeeld"),
+    (re.compile(r"\bscenario\w*", re.I), "scenario"),
     (re.compile(r"\bthema\w*", re.I), "thema"),
     (re.compile(r"\bafbakening\w*|\b(?:er)?buiten\b", re.I), "buiten"),
     (re.compile(r"\bregeling\w*|\bwet(?:ten|geving)?\b", re.I), "regelingen"),
@@ -212,13 +220,65 @@ _VELD_WOORDEN = (
 def dossiervelden_in(vraag: str) -> list[str]:
     """De dossierstappen die de vraag noemt, in de volgorde van het samenstellen. "Kun je het
     praktijkvoorbeeld toevoegen?" → ["praktijkvoorbeeld"]; "vul het dossier aan" → [] (dan de lege)."""
+    if is_scenariovraag(vraag):
+        # "Stel het juridisch scenario op uit het praktijkvoorbeeld": het scenario, niet ook het voorbeeld.
+        return ["scenario"]
     genoemd = {stap for patroon, stap in _VELD_WOORDEN if patroon.search(vraag or "")}
-    return [s for s in DOSSIERSTAPPEN if s in genoemd]
+    return [s for s in AANVULSTAPPEN if s in genoemd]
 
 
-def lege_velden(werkgebied: dict[str, Any]) -> list[str]:
-    """De dossierstappen waarvan het veld in het werkgebied leeg is."""
-    return [s for s, veld in DOSSIERVELD.items() if not _waarde(werkgebied.get(veld))]
+def lege_velden(werkgebied: dict[str, Any], scenarios: list[dict[str, Any]] | None = None) -> list[str]:
+    """De dossierstappen waarvan het veld in het werkgebied leeg is, en het scenario als er een praktijkvoorbeeld is
+    maar geen happy scenario (`scenarios`: de lijst van de api; `None` = niet bekend, dan niet)."""
+    leeg = [s for s, veld in DOSSIERVELD.items() if not _waarde(werkgebied.get(veld))]
+    if scenarios is not None and _voorbeelden(werkgebied) and not any(x.get("happy") for x in scenarios):
+        leeg = sorted([*leeg, "scenario"], key=AANVULSTAPPEN.index)
+    return leeg
+
+
+_SCENARIO_HANDELING = re.compile(
+    r"\b(?:stel\w*|opstel\w*|op\s+(?:te\s+)?stellen|maak|maken|aanmaken|schrijf\w*|uitwerk\w*|werk\w*\s+.*\buit|"
+    r"opzet\w*|zet\w*\s+.*\bop|bepaal\w*|aanvull\w*|vul\w*\s+.*\baan|nieuwe?)\b", re.I)
+
+
+def is_scenariovraag(vraag: str) -> bool:
+    """"Stel het juridisch scenario op …": binnen een werkgebied de stap `scenario` van het aanvullen, met een route in
+    code (G10c). Een vraag óver een scenario ("wat staat er in S01?") is dat niet."""
+    return bool(re.search(r"\bscenario", vraag or "", re.I) and _SCENARIO_HANDELING.search(vraag or ""))
+
+
+def _voorbeelden(werkgebied: dict[str, Any]) -> list[dict[str, str]]:
+    """De praktijkvoorbeelden van het werkgebied (G7), van gangbaar naar zeldzaam; een ouder werkgebied heeft alleen
+    het veld."""
+    lijst = [{"id": str(v.get("id") or ""), "tekst": str(v.get("tekst") or "")}
+             for v in werkgebied.get("praktijkvoorbeelden") or [] if isinstance(v, dict) and (v.get("tekst") or "").strip()]
+    if not lijst and (werkgebied.get("praktijkvoorbeeld") or "").strip():
+        lijst = [{"id": "", "tekst": str(werkgebied["praktijkvoorbeeld"])}]
+    return lijst
+
+
+def scenario_doel(werkgebied: dict[str, Any], scenarios: list[dict[str, Any]]) -> dict[str, Any]:
+    """Wat de stap `scenario` bij het aanvullen oplevert (G10c):
+
+    - `happy`: er is geen happy scenario; Lex stelt het op uit het eerste praktijkvoorbeeld;
+    - `variant`: een praktijkvoorbeeld zonder scenario na het eerste (G7) levert een variant op het happy scenario op.
+      Wat er anders is, vraagt Lex: hij verzint geen variant;
+    - `revisie`: elk voorbeeld heeft een scenario; Lex stelt het happy scenario opnieuw op, als nieuwe revisie, met
+      toen → nu in de samenvatting."""
+    voorbeelden = _voorbeelden(werkgebied)
+    happy = next((x for x in scenarios if x.get("happy")), None)
+    if happy is None:
+        return {"soort": "happy", "voorbeeld": voorbeelden[0] if voorbeelden else {"id": "", "tekst": ""}}
+    stappen = [{"gebeurtenis": st.get("gebeurtenis", ""), "moment": st.get("moment", "")}
+               for st in (happy.get("inhoud") or {}).get("stappen") or []]
+    gebruikt = {(x.get("inhoud") or {}).get("praktijkvoorbeeld_id", "") for x in scenarios}
+    if (vrij := next((v for v in voorbeelden[1:] if v["id"] and v["id"] not in gebruikt), None)):
+        return {"soort": "variant", "voorbeeld": vrij, "happy_id": str(happy["id"]), "happy_sid": happy.get("sid", ""),
+                "happy_stappen": stappen}
+    eigen = (happy.get("inhoud") or {}).get("praktijkvoorbeeld_id", "")
+    voorbeeld = next((v for v in voorbeelden if v["id"] == eigen), voorbeelden[0] if voorbeelden else {"id": "", "tekst": ""})
+    return {"soort": "revisie", "voorbeeld": voorbeeld, "scenario_id": str(happy["id"]),
+            "revisie": int(happy.get("revisie") or 1), "inhoud": happy.get("inhoud") or {}, "happy_stappen": stappen}
 
 
 def _waarde(v: Any) -> str:
@@ -255,23 +315,29 @@ def antwoorden_uit(werkgebied: dict[str, Any]) -> dict[str, Any]:
             "gebeurtenis": w["gebeurtenis"]}
 
 
-def aanvul_intake(werkgebied: dict[str, Any], velden: list[str], eerste_zin: str) -> dict[str, Any]:
+def aanvul_intake(werkgebied: dict[str, Any], velden: list[str], eerste_zin: str,
+                  scenarios: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """Een intake die het dossier van `werkgebied` aanvult: alleen de gevraagde stappen, in de volgorde van
     `STAPPEN`, vooringevuld met wat er staat. `revisie` is de stand waarop de analist begon: daartegen
-    gaat de wijziging (een 412 als iemand anders het werkgebied intussen wijzigde)."""
-    stappen = [s for s in DOSSIERSTAPPEN if s in velden]
+    gaat de wijziging (een 412 als iemand anders het werkgebied intussen wijzigde). Met de stap `scenario` legt
+    `scenario_doel` vast wat die oplevert (de scenario's van de api in `scenarios`)."""
+    stappen = [s for s in AANVULSTAPPEN if s in velden]
     if not stappen:
         raise ValueError("aanvullen vraagt minstens één dossierveld")
-    return {**nieuwe_intake(eerste_zin), "modus": "aanvullen", "werkgebied_id": str(werkgebied["id"]),
-            "revisie": int(werkgebied.get("revisie") or 1), "werkgebied": _dossier_van(werkgebied),
-            "stappen": stappen, "stap": stappen[0], "antwoorden": antwoorden_uit(werkgebied)}
+    intake = {**nieuwe_intake(eerste_zin), "modus": "aanvullen", "werkgebied_id": str(werkgebied["id"]),
+              "revisie": int(werkgebied.get("revisie") or 1), "werkgebied": _dossier_van(werkgebied),
+              "stappen": stappen, "stap": stappen[0], "antwoorden": antwoorden_uit(werkgebied)}
+    if "scenario" in stappen:
+        intake["scenario_doel"] = scenario_doel(werkgebied, scenarios or [])
+    return intake
 
 
 def op_nieuwe_stand(intake: dict[str, Any], werkgebied: dict[str, Any]) -> dict[str, Any]:
     """Het werkgebied veranderde terwijl de analist aanvulde: een nieuwe intake op de stand van nu, met de
     antwoorden van de analist op de gevraagde stappen, op de samenvatting. Een nieuwe id: de oude kaartjes
     horen bij de oude stand."""
-    nieuw = aanvul_intake(werkgebied, intake.get("stappen") or [], intake.get("eerste_zin", ""))
+    nieuw = {**aanvul_intake(werkgebied, intake.get("stappen") or [], intake.get("eerste_zin", "")),
+             **({"scenario_doel": intake["scenario_doel"]} if intake.get("scenario_doel") else {})}
     eigen = {s: (intake.get("antwoorden") or {}).get(s) for s in nieuw["stappen"]}
     return {**nieuw, "stap": "samenvatting",
             "antwoorden": {**nieuw["antwoorden"], **{s: v for s, v in eigen.items() if v is not None}}}
@@ -293,6 +359,9 @@ def wijzigingen(intake: dict[str, Any]) -> list[dict[str, Any]]:
     toen, nu = intake.get("werkgebied") or {}, als_werkgebied(intake)
     uit = []
     for stap in intake.get("stappen") or []:
+        if stap == "scenario":
+            uit.extend(_scenario_wijziging(intake))
+            continue
         veld = DOSSIERVELD[stap]
         if stap == "regelingen":
             # De api krijgt de lijst, de analist ziet de namen.
@@ -313,11 +382,55 @@ def wijzigingen(intake: dict[str, Any]) -> list[dict[str, Any]]:
     return uit
 
 
+def _scenario_wijziging(intake: dict[str, Any]) -> list[dict[str, Any]]:
+    """Het scenario bij het aanvullen, als regel toen → nu. De `waarde` is het verzoek aan de api (`scenario_verzoek`):
+    geen veld van het werkgebied, de beurt-driver schrijft het apart."""
+    a = (intake.get("antwoorden") or {}).get("scenario") or {}
+    doel = intake.get("scenario_doel") or {}
+    if not a.get("stappen"):
+        return []
+    nu = so.samenvatting_regels(a["stappen"])
+    if doel.get("soort") == "variant":
+        nu = f"Variant op {doel.get('happy_sid') or 'het happy scenario'}" + (
+            f": {a['afwijking']}" if a.get("afwijking") else "") + f"\n{nu}"
+        return [{"veld": "scenario", "label": "Variant", "toen": "", "nu": nu, "waarde": scenario_verzoek(intake)}]
+    toen = so.samenvatting_regels((doel.get("inhoud") or {}).get("stappen") or []) if doel.get("soort") == "revisie" else ""
+    if toen and _gelijk(toen, nu):
+        return []
+    return [{"veld": "scenario", "label": VELD_LABEL["scenario"], "toen": toen, "nu": nu,
+             "waarde": scenario_verzoek(intake)}]
+
+
+def scenario_verzoek(intake: dict[str, Any]) -> dict[str, Any] | None:
+    """Wat de beurt-driver met het scenario doet: `maak` (een nieuw happy scenario of een variant) of `wijzig` (een nieuwe
+    revisie van het happy scenario), altijd met herkomst `lex` en dus als concept. `None` als er geen scenario is."""
+    a = (intake.get("antwoorden") or {}).get("scenario") or {}
+    if not a.get("stappen"):
+        return None
+    doel = intake.get("scenario_doel") or {"soort": "happy", "voorbeeld": {"id": ""}}
+    naam = ((intake.get("werkgebied") or {}).get("naam") or (intake.get("antwoorden") or {}).get("naam") or "").strip()
+    voorbeeld = str((doel.get("voorbeeld") or {}).get("id") or "")
+    if doel.get("soort") == "revisie":
+        basis = doel.get("inhoud") or {}
+        inhoud = so.inhoud(a, naam=basis.get("naam") or f"Happy scenario {naam}".strip(), happy=True,
+                           praktijkvoorbeeld_id=basis.get("praktijkvoorbeeld_id", voorbeeld), basis=basis)
+        return {"soort": "wijzig", "scenario_id": doel["scenario_id"], "verwachte_revisie": doel["revisie"],
+                "inhoud": inhoud}
+    if doel.get("soort") == "variant":
+        inhoud = so.inhoud(a, naam=f"Variant: {(a.get('afwijking') or 'tweede praktijkvoorbeeld')[:180]}", happy=False,
+                           praktijkvoorbeeld_id=voorbeeld, variant_van=doel["happy_id"], afwijking=a.get("afwijking", ""))
+        return {"soort": "maak", "inhoud": inhoud, "herkomst": "lex"}
+    return {"soort": "maak", "inhoud": so.inhoud(a, naam=f"Happy scenario {naam}".strip(), praktijkvoorbeeld_id=voorbeeld),
+            "herkomst": "lex"}
+
+
 def wijzigverzoek(intake: dict[str, Any]) -> dict[str, Any]:
-    """Wat de beurt-driver bij de api wijzigt (`werkgebied_wijzigen`-event): alleen de gewijzigde velden."""
+    """Wat de beurt-driver bij de api wijzigt (`werkgebied_wijzigen`-event): alleen de gewijzigde velden van het
+    werkgebied, en apart het scenario (`scenario`), dat geen veld van het werkgebied is."""
     lijst = wijzigingen(intake)
     return {"werkgebied_id": intake["werkgebied_id"], "verwachte_revisie": intake["revisie"],
-            "wijziging": {w["veld"]: w.get("waarde", w["nu"]) for w in lijst},
+            "wijziging": {w["veld"]: w.get("waarde", w["nu"]) for w in lijst if w["veld"] != "scenario"},
+            "scenario": next((w["waarde"] for w in lijst if w["veld"] == "scenario"), None),
             "wijzigingen": [{k: v for k, v in w.items() if k != "waarde"} for w in lijst],
             # Het samenvattingskaartje: bij een 412 zet de beurt-driver het terug in het gesprek.
             "kaart": kaart({**intake, "stap": "samenvatting"})}
@@ -347,9 +460,11 @@ def _optie(intake: dict[str, Any], sleutel: str, waarde: str) -> dict[str, Any] 
     return next((o for o in intake.get("voorstellen", {}).get(sleutel, []) if o["waarde"] == waarde), None)
 
 
-def _deelvragen_uit(intake: dict[str, Any], keuzes: list[str], teksten: list[str]) -> list[dict[str, str]]:
-    """De gekozen voorstellen van Lex, dan de eigen deelvragen; elke vraag één keer."""
-    uit: list[dict[str, str]] = []
+def _deelvragen_uit(intake: dict[str, Any], keuzes: list[str], teksten: list[str]) -> list[dict[str, Any]]:
+    """De gekozen voorstellen van Lex, dan de eigen deelvragen; elke vraag één keer. Een voorstel bij de stappen van
+    het scenario draagt die stappen mee (`stappen`, de index in het scenario): bij *Aanmaken* worden dat koppelingen."""
+    uit: list[dict[str, Any]] = []
+    bij = intake.get("deelvraag_stappen") or {}
     gezien: set[str] = set()
     eerder = {normaliseer(d["vraag"]): d["herkomst"] for d in intake.get("antwoorden", {}).get("deelvragen") or []}
     for k in keuzes:
@@ -359,7 +474,8 @@ def _deelvragen_uit(intake: dict[str, Any], keuzes: list[str], teksten: list[str
         herkomst = "lex" if o else eerder.get(normaliseer(vraag), "analist")
         if vraag and normaliseer(vraag) not in gezien:
             gezien.add(normaliseer(vraag))
-            uit.append({"vraag": vraag, "herkomst": herkomst})
+            uit.append({"vraag": vraag, "herkomst": herkomst,
+                        **({"stappen": list(bij[normaliseer(vraag)])} if bij.get(normaliseer(vraag)) else {})})
     for t in teksten:
         vraag = " ".join(t.split())[:1000]
         if vraag and normaliseer(vraag) and normaliseer(vraag) not in gezien:
@@ -376,6 +492,7 @@ class _Invoer(NamedTuple):
     teksten: list[str]
     overslaan: bool
     aanvullen: bool
+    scenario: dict[str, Any]
 
 
 def _aanmaken_of_opslaan(intake: dict[str, Any], soort: str, stap: str, aanvullen: bool) -> tuple[dict[str, Any], str]:
@@ -438,7 +555,32 @@ def _beantwoord_dossier(stap: str, antwoorden: dict[str, Any], intake: dict[str,
         antwoorden["analysevraag"] = "" if i.overslaan else (i.tekst or (i.keuzes[0] if i.keuzes else ""))[:4000]
     elif stap == "deelvragen":
         antwoorden["deelvragen"] = [] if i.overslaan else _deelvragen_uit(intake, i.keuzes, i.teksten)
+    elif stap == "scenario":
+        # Overnemen of aangepast: de stappen zoals de analist ze instuurt (de analist is de bron, dus geen feitentoets).
+        # Overslaan: geen scenario; de controle van 1e meldt het later.
+        antwoorden["scenario"] = {} if i.overslaan else scenario_antwoord(i.scenario, i.alinea)
+        if not i.overslaan and not antwoorden["scenario"]["stappen"]:
+            return intake, "scenario_leeg"
     return None
+
+
+MAX_SCENARIOSTAPPEN = 30
+
+
+def scenario_antwoord(invoer: dict[str, Any], afwijking: str = "") -> dict[str, Any]:
+    """Het antwoord op de stap `scenario`: de stappen (gebeurtenis, moment, soort), het rechtssubject en bij een variant
+    wat er anders is. Een stap zonder gebeurtenis valt weg; de grenzen zijn die van de api."""
+    stappen = []
+    for st in (invoer or {}).get("stappen") or []:
+        g = " ".join(str((st or {}).get("gebeurtenis") or "").split())[:so.MAX_TEKST]
+        if g:
+            stappen.append({"gebeurtenis": g, "moment": " ".join(str(st.get("moment") or "").split())[:so.MAX_TEKST],
+                            "soort": st.get("soort") if st.get("soort") in so.SOORTEN else "gebeurtenis"})
+    rs = (invoer or {}).get("rechtssubject") or {}
+    return {"stappen": stappen[:MAX_SCENARIOSTAPPEN],
+            "rechtssubject": {"rol": " ".join(str(rs.get("rol") or "").split())[:200],
+                              "naam": " ".join(str(rs.get("naam") or "").split())[:200]},
+            **({"afwijking": afwijking[:2000]} if afwijking else {})}
 
 
 def _beantwoord_bereik(stap: str, antwoorden: dict[str, Any], intake: dict[str, Any],
@@ -492,6 +634,7 @@ def _neem_antwoord_op(intake: dict[str, Any], actie: dict[str, Any], soort: str,
         teksten=[str(t) for t in actie.get("teksten") or []] + ([tekst] if tekst else []),
         overslaan=soort == "overslaan",
         aanvullen=aanvullen,
+        scenario=dict(actie.get("scenario") or {}),
     )
 
     if aanvullen and i.overslaan:
@@ -510,7 +653,8 @@ def verwerk(intake: dict[str, Any], actie: dict[str, Any]) -> tuple[dict[str, An
     """Eén klik op een kaartje → de nieuwe intake en wat er gebeurde.
 
     Uitkomsten: `verder` (naar de volgende stap), `zoek` (vrije tekst bij de regelingen: opnieuw
-    zoeken, de stap blijft), `naam_nodig`, `verouderd` (een kaartje dat al beantwoord is),
+    zoeken, de stap blijft), `naam_nodig`, `scenario_leeg` (een scenario zonder stap: overslaan is iets anders),
+    `verouderd` (een kaartje dat al beantwoord is),
     `aanmaken`, `opslaan` (aanvullen), `afgebroken`."""
     soort = actie.get("actie", "antwoord")
     stap = intake.get("stap", "")
@@ -618,7 +762,23 @@ def aanmaakverzoek(intake: dict[str, Any]) -> dict[str, Any]:
                            "deelvragen": [{"vraag": d["vraag"], "herkomst": d["herkomst"]}
                                           for d in a.get("deelvragen") or []]},
             # De bronnen per deelvraag komen uit de bronselectie, direct na het aanmaken.
-            "bronnen": []}
+            "bronnen": [],
+            # Het happy scenario (G10c) en de koppelingen van zijn stappen met de deelvragen: de beurt-driver maakt ze na
+            # het werkgebied aan (`POST …/scenarios`, herkomst `lex`, status concept). Het praktijkvoorbeeld-id kent pas de
+            # api; dat vult de beurt-driver in.
+            "scenario": scenario_verzoek(intake),
+            "koppelingen": koppelingen(a)}
+
+
+def koppelingen(antwoorden: dict[str, Any]) -> list[dict[str, Any]]:
+    """Per stap van het scenario (index) de deelvragen (tekst) die eraan hangen, uit de voorstellen van Lex."""
+    n = len((antwoorden.get("scenario") or {}).get("stappen") or [])
+    per: dict[int, list[str]] = {}
+    for d in antwoorden.get("deelvragen") or []:
+        for i in d.get("stappen") or []:
+            if 0 <= i < n and d["vraag"] not in per.setdefault(i, []):
+                per[i].append(d["vraag"])
+    return [{"stap": i, "deelvragen": v} for i, v in sorted(per.items())]
 
 
 # --- Het kaartje -----------------------------------------------------------------------------------
@@ -638,6 +798,9 @@ _VRAGEN = {
     "praktijkvoorbeeld": ("Is er een gangbaar praktijkvoorbeeld?",
                           "Hoe een burger of bedrijf het proces doorloopt, in een paar zinnen. Het helpt de "
                           "deelvragen en de bronnen scherp te krijgen."),
+    "scenario": ("Klopt dit juridisch scenario?",
+                 "Het pad van één burger of bedrijf uit het praktijkvoorbeeld, in de tijd: eerst het happy scenario. Neem "
+                 "het over, pas het aan of sla het over; de toestanden en rechtsgevolgen vullen we later aan."),
     "deelvragen": ("Welke deelvragen horen bij de analysevraag?",
                    "Deelvragen maken de analysevraag concreet en laten zien of alles aan bod komt. Kies uit mijn "
                    "voorstellen en voeg er zelf aan toe."),
@@ -680,6 +843,28 @@ def eerder_antwoord(a: dict[str, Any], stap: str) -> list[str]:
     if stap == "regelingen":
         return [ONBEKEND] if a.get("regelingen_onbekend") else [r["bwb_id"] for r in a.get("regelingen") or []]
     return []
+
+
+_SCENARIO_VARIANT = ("Wat gaat er anders dan in het happy scenario?",
+                     "Dit praktijkvoorbeeld heeft nog geen scenario: het wordt een variant op {sid}. Zeg wat er anders "
+                     "gaat; dat verzin ik niet. Hieronder de stappen van dit voorbeeld.")
+_SCENARIO_REVISIE = ("Klopt de nieuwe opzet van het scenario?",
+                     "Een nieuwe opzet van het happy scenario uit het praktijkvoorbeeld. Neem je haar over, dan wordt het "
+                     "een nieuwe revisie; wat er verandert zie je in de samenvatting.")
+
+
+def scenario_kaart(intake: dict[str, Any]) -> dict[str, Any]:
+    """Wat het kaartje van de stap `scenario` toont: de stappen (het eerdere antwoord, of de opzet van Lex), het
+    rechtssubject, de vragen van Lex erboven, en bij een variant de stappen van het happy scenario."""
+    a = (intake.get("antwoorden") or {}).get("scenario") or {}
+    opzet = intake.get("scenario_opzet") or {}
+    doel = intake.get("scenario_doel") or {}
+    bron = a if a.get("stappen") else opzet
+    return {"stappen": [dict(st) for st in bron.get("stappen") or []],
+            "rechtssubject": dict(bron.get("rechtssubject") or {"rol": "", "naam": ""}),
+            "vragen": [] if a.get("stappen") else list(opzet.get("vragen") or []),
+            "variant": doel.get("soort") == "variant",
+            "happy": [st["gebeurtenis"] for st in doel.get("happy_stappen") or []] if doel.get("soort") == "variant" else []}
 
 
 def _lijst_opties(lijst: tuple[tuple[str, str, str], ...]) -> list[dict[str, Any]]:
@@ -732,6 +917,8 @@ def kaart(intake: dict[str, Any]) -> dict[str, Any]:
                 "opties": [], "meerkeuze": False, "vrije_tekst": False, "overslaanbaar": False, "vooringevuld": [],
                 "samenvatting": {**{k: wg[k] for k in ("naam", "aanleiding", "context", "doel", "analysevraag",
                                                        "praktijkvoorbeeld", "afbakening")},
+                                 "scenario": [st["gebeurtenis"] + (f" ({st['moment']})" if st.get("moment") else "")
+                                              for st in (a.get("scenario") or {}).get("stappen") or []],
                                  "deelvragen": [d["vraag"] for d in a.get("deelvragen") or []],
                                  "regelingen": [r.get("label") or r["bwb_id"] for r in a.get("regelingen") or []],
                                  "gebeurtenis": a.get("gebeurtenis", "")}}
@@ -745,12 +932,22 @@ def kaart(intake: dict[str, Any]) -> dict[str, Any]:
         stap, list(intake.get("voorstellen", {}).get(sleutel, [])))
     if stap == "regelingen":
         opties.append({"label": ONBEKEND_LABEL, "waarde": ONBEKEND, "bron": {}, "omschrijving": ONBEKEND_OMSCHRIJVING})
+    extra: dict[str, Any] = {}
+    if stap == "scenario":
+        extra["scenario"] = scenario_kaart(intake)
+        doel = intake.get("scenario_doel") or {}
+        if doel.get("soort") == "variant":
+            vraag, toelichting = _SCENARIO_VARIANT[0], _SCENARIO_VARIANT[1].format(sid=doel.get("happy_sid") or "het happy scenario")
+            eerder = [x] if (x := ((a.get("scenario") or {}).get("afwijking") or "")) else []
+        elif doel.get("soort") == "revisie":
+            vraag, toelichting = _SCENARIO_REVISIE
     if (melding := (intake.get("meldingen") or {}).get(sleutel)):
         toelichting = f"{melding} {toelichting}"
-    return {**basis, "soort": "vraag", "stap": stap, "nr": (STAPPEN.index(stap) if stap in STAPPEN else 0) + 1,
+    return {**basis, **extra, "soort": "vraag", "stap": stap, "nr": (STAPPEN.index(stap) if stap in STAPPEN else 0) + 1,
             "vraag": vraag,
             "toelichting": toelichting, "opties": opties, "meerkeuze": stap in _MEERKEUZE,
-            "vrije_tekst": stap != "thema", "meer_tekst": stap == "deelvragen", **({"regel": {"enkel": "deelvraag", "voorbeeld": ""}} if stap == "deelvragen" else {}), "overslaanbaar": stap != "naam",
+            "vrije_tekst": stap != "thema" and (stap != "scenario" or bool(extra.get("scenario", {}).get("variant"))),
+            "meer_tekst": stap == "deelvragen", **({"regel": {"enkel": "deelvraag", "voorbeeld": ""}} if stap == "deelvragen" else {}), "overslaanbaar": stap != "naam",
             "vooringevuld": (intake.get("concept") or {}).get(sleutel) or eerder
                             or list(intake.get("vooringevuld", {}).get(sleutel, [])), "samenvatting": {},
             "terug": stap != STAPPEN[0], "beantwoord": bool(eerder) or _beantwoord(intake, stap)}

@@ -80,13 +80,30 @@ def _tool(vragen):
 
 
 def test_de_taak_stelt_voor_met_het_model_van_de_beurt():
-    api, model = NepApi(), NepModel([_tool(["Wanneer vervalt de termijn?", "Wie is de belastingschuldige?"])])
+    api, model = NepApi(), NepModel([_tool([{"vraag": "Wanneer vervalt de termijn?", "soort": "direct"},
+                                            {"vraag": "Wat is een belastingschuldige?", "soort": "begrippenkader"}])])
     uit = _voorstellen(api, model)
     assert uit.status == "ok" and uit.voorstellen == ["n0"] and uit.meting["opgeslagen"] is True
-    assert api.voorgesteld == [(["Wanneer vervalt de termijn?", "Wie is de belastingschuldige?"],
+    assert api.voorgesteld == [([{"vraag": "Wanneer vervalt de termijn?", "soort": "direct"},
+                                 {"vraag": "Wat is een belastingschuldige?", "soort": "begrippenkader"}],
                                 make_settings().llm_model)]
     assert "**1** deelvraag" in uit.tekst and "1 stonden er al" in uit.tekst
     assert model.verzoeken[0]["tools"][0]["name"] == deelvragen.TOOL
+    # G17 (2c-3): de agent vraagt de soort; de intake (`vraag_model`) niet.
+    assert model.verzoeken[0]["tools"][0] == deelvragen.schema(met_soort=True)
+    assert "begrippenkader" in model.verzoeken[0]["system"]
+
+
+def test_de_soort_valt_terug_op_direct_en_volgt_de_validatie():
+    uit = deelvragen.met_soort({"deelvragen": [
+        {"vraag": "  Wanneer vervalt   de termijn? ", "soort": "begrippenkader"}, {"vraag": "Geen vraag.", "soort": "direct"},
+        {"vraag": "Wie beslist over het uitstel?", "soort": "verzonnen"}, "Wat is een aanslag?", {"soort": "direct"}]})
+    assert uit == [{"vraag": "Wanneer vervalt de termijn?", "soort": "begrippenkader"},
+                   {"vraag": "Wie beslist over het uitstel?", "soort": "direct"},
+                   {"vraag": "Wat is een aanslag?", "soort": "direct"}]
+    assert deelvragen.met_soort(None) == []
+    assert deelvragen.SYSTEEM_SOORT[len(deelvragen.SYSTEEM):] not in deelvragen.systeem() and deelvragen.schema()["input_schema"]["properties"][
+        "deelvragen"]["items"] == {"type": "string", "maxLength": 300}, "de intake blijft zoals ze was"
 
 
 def test_zonder_tool_aanroep_een_tweede_poging_en_daarna_niets():
@@ -120,6 +137,9 @@ def test_de_vragen_passen_in_het_api_contract():
         sys.path.pop(0)
     vragen = deelvragen.valideer({"deelvragen": [f"Vraag nummer {i}?" for i in range(20)]})
     DeelvraagVoorstellen(vragen=vragen, model="m")
+    met = deelvragen.met_soort({"deelvragen": [{"vraag": f"Vraag nummer {i}?", "soort": "begrippenkader"}
+                                               for i in range(3)]})
+    assert [v.soort.value for v in DeelvraagVoorstellen(vragen=met, model="m").vragen] == ["begrippenkader"] * 3
     with pytest.raises(ValidationError):
         DeelvraagVoorstellen(vragen=vragen + ["Te veel?"] * 5)
 

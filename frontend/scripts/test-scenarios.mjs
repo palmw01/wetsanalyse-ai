@@ -16,12 +16,16 @@
  *  - een stap bewerken houdt zijn id en stuurt geen afgeleide velden (`nr`, `stand`, `bestaat`, `label`);
  *  - een stap toevoegen, accorderen, en een 412 die de nieuwste stand laadt;
  *  - het dossier toont de praktijkvoorbeelden genummerd, en *Gegevens bewerken* stuurt de lijst met ids, niet het losse veld;
+ *  - stap ↔ deelvraag (G10d): het signaalblok van 1e boven de stappen (met axe), een deelvraag koppelen bij de stap laat
+ *    de signalen verdwijnen, losmaken brengt ze terug, en koppelen vanuit het signaalblok lost ze weer op; koppelen
+ *    verandert de revisie van het scenario niet;
  *  - op 390 px schuift de pagina niet zijwaarts.
  */
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { sessieCookies } from "./sessie.mjs";
 import { SCHIL, controleerOnbekend, onbekend } from "./nepApi.mjs";
+import { toetsToegankelijkheid } from "./axe.mjs";
 
 /** Paden die de werkplek hier aanroept en deze test bewust niet nabootst (`nepApi.mjs`); al het andere is een fout. */
 const NIET_NAGEBOOTST = [
@@ -34,7 +38,8 @@ const NIET_NAGEBOOTST = [
 
 const base = process.env.TEST_URL || "http://localhost:3109";
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, headless: true });
-const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+// Een eigen context: axe opent voor zijn eindberekening een tweede pagina, en dat mag niet in die van `browser.newPage()`.
+const page = await (await browser.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
 const errors = [], mutaties = [];
 page.on("pageerror", (e) => errors.push(e.message));
 await page.context().addCookies(await sessieCookies(base));
@@ -46,8 +51,19 @@ const wg = {
   id: "wg1", naam: "Uitstel", status: "in_voorbereiding", revisie: 3, peildatum: null, aangemaakt_door: "t", aangemaakt: nu,
   gewijzigd: nu, analysevraag: "Wanneer krijgt iemand uitstel van betaling?", afbakening: "", aanleiding: "", context: "", doel: "",
   gebeurtenis: "uitstel", praktijkvoorbeeld: voorbeelden[0].tekst,
-  praktijkvoorbeelden: voorbeelden.map((v, i) => ({ ...v, meest_gangbaar: i === 0 })), deelvragen: [], bronnen: [],
+  praktijkvoorbeelden: voorbeelden.map((v, i) => ({ ...v, meest_gangbaar: i === 0 })), bronnen: [],
 };
+/** De deelvragen (G10d): d1 hangt nog nergens aan, d2 aan de stap buiten het werkgebied. */
+const deelvragen = [
+  { id: "d1", vraag: "Wanneer is de aanslag opgelegd?", volgorde: 0, status: "actief", herkomst: "analist", reden: "",
+    aangemaakt_door: "t", aangemaakt: nu, bronnen: [], begrippen: [], soort: "direct", onderwerp: "", buiten_scenario: "" },
+  { id: "d2", vraag: "Schorst bezwaar de betaling?", volgorde: 1, status: "actief", herkomst: "analist", reden: "",
+    aangemaakt_door: "t", aangemaakt: nu, bronnen: [], begrippen: [], soort: "direct", onderwerp: "", buiten_scenario: "" },
+];
+/** Stap → deelvragen, zoals de koppeltabel van de api (soort `stap`). */
+const koppel = { st2: ["d2"] };
+const wgLees = () => ({ ...wg, scenarios: samenvatting(),
+  deelvragen: deelvragen.map((d) => ({ ...d, stappen: Object.keys(koppel).filter((st) => koppel[st].includes(d.id)) })) });
 const begrippen = { b1: "aanslag", b2: "uitstel van betaling" };
 
 /** De opslag van de mock: wat de werkplek bewaart (zonder afgeleide velden). */
@@ -81,7 +97,7 @@ function lees(s) {
     naam: s.inhoud.naam, happy: s.inhoud.happy, variant_van_sid: s.inhoud.variant_van ? sid(opslag[s.inhoud.variant_van].nr) : "",
     besluit: s.besluit, herkomst: s.herkomst, aangemaakt_door: "t", aangemaakt: nu, gewijzigd: nu,
     inhoud: { ...s.inhoud, stappen: s.inhoud.stappen.map((st, n) => ({
-      ...st, nr: `${id}.${n + 1}`,
+      ...st, nr: `${id}.${n + 1}`, deelvragen: koppel[st.id] ?? [],
       rechtsfeit: st.rechtsfeit && { ...st.rechtsfeit, begrip_bestaat: !!st.rechtsfeit.begrip_id,
         begrip_label: begrippen[st.rechtsfeit.begrip_id] ?? "", markering_bestaat: false, markering_label: "" },
       toestand_voor: st.toestand_voor.map(betrekking), toestand_na: st.toestand_na.map(betrekking),
@@ -97,15 +113,33 @@ const samenvatting = () => ({ telling: { concept: lijst().filter((s) => s.status
     praktijkvoorbeeld_id: s.inhoud.praktijkvoorbeeld_id, rechtssubject: s.inhoud.rechtssubject.rol, stappen: s.inhoud.stappen.length,
     buiten_werkgebied: s.inhoud.stappen.filter((x) => x.buiten_werkgebied).length })) });
 
+/** Zoals `scenario_controle.controle`: wat aan niets hangt, zonder de gemotiveerde uitzonderingen. */
+function controle() {
+  const stappen = Object.values(opslag).flatMap((s) => s.inhoud.stappen.map((st, n) => ({ s, st, n })));
+  const gekoppeld = new Set(stappen.flatMap(({ st }) => koppel[st.id] ?? []));
+  const zonderStap = deelvragen.filter((d) => !gekoppeld.has(d.id) && !d.buiten_scenario)
+    .map((d) => ({ id: d.id, vraag: d.vraag, soort: d.soort, stap_verdwenen: false }));
+  const zonderDeelvraag = stappen.filter(({ st }) => !(koppel[st.id] ?? []).length && !st.buiten_werkgebied)
+    .map(({ s, st, n }) => ({ id: st.id, scenario_id: s.id, sid: sid(s.nr), nr: `${sid(s.nr)}.${n + 1}`, gebeurtenis: st.gebeurtenis }));
+  const happy = Object.values(opslag).some((s) => s.inhoud.happy);
+  return { deelvragen_zonder_stap: zonderStap, stappen_zonder_deelvraag: zonderDeelvraag,
+    scenarios_zonder_happy: happy ? [] : Object.values(opslag).map((s) => ({ id: s.id, sid: sid(s.nr), naam: s.inhoud.naam })),
+    in_orde: !zonderStap.length && !zonderDeelvraag.length && happy,
+    telling: { deelvragen: deelvragen.length, stappen: stappen.length, scenarios: Object.keys(opslag).length,
+      deelvragen_buiten_scenario: deelvragen.filter((d) => d.buiten_scenario).length,
+      stappen_buiten_werkgebied: stappen.filter(({ st }) => st.buiten_werkgebied).length } };
+}
+const koppelingen = [];
+
 /** Wat de api met `extra="forbid"` weigert: een veld dat ze zelf afleidt. */
-const AFGELEID = /"(nr|stand|bestaat|label|begrip_label|markering_label|begrip_bestaat|markering_bestaat)"/;
+const AFGELEID = /"(nr|stand|bestaat|label|begrip_label|markering_label|begrip_bestaat|markering_bestaat|deelvragen)"/;
 let botsing = false;
 
 await page.route("**/api/**", async (route) => {
   const req = route.request(), url = new URL(req.url()), p = url.pathname, m = req.method();
   if (p.startsWith("/api/auth/")) return route.continue();
   if (p === "/api/werkgebieden" && m === "GET") return route.fulfill({ json: { werkgebieden: [wg] } });
-  if (p === "/api/werkgebieden/wg1" && m === "GET") return route.fulfill({ json: { ...wg, scenarios: samenvatting() } });
+  if (p === "/api/werkgebieden/wg1" && m === "GET") return route.fulfill({ json: wgLees() });
   if (p === "/api/werkgebieden/wg1" && m === "PATCH") {
     const body = req.postDataJSON();
     mutaties.push({ m, rest: "", body });
@@ -113,13 +147,27 @@ await page.route("**/api/**", async (route) => {
     wg.praktijkvoorbeelden = body.praktijkvoorbeelden.map((v, i) => ({ id: v.id ?? `p${i + 10}`, tekst: v.tekst, meest_gangbaar: i === 0 }));
     wg.praktijkvoorbeeld = wg.praktijkvoorbeelden[0]?.tekst ?? "";
     wg.revisie += 1;
-    return route.fulfill({ json: { ...wg, scenarios: samenvatting() } });
+    return route.fulfill({ json: wgLees() });
   }
   if (p === "/api/werkgebieden/wg1/begrippen") {
     return route.fulfill({ json: { kader_iri: "k", primair: {}, begrippen: Object.entries(begrippen).map(([id, naam]) => ({
       id, status: "concept", inhoud: { naam } })) } });
   }
   if (p === "/api/werkgebieden/wg1/scenarios" && m === "GET") return route.fulfill({ json: { scenarios: lijst() } });
+  if (p === "/api/werkgebieden/wg1/scenarios/controle" && m === "GET") return route.fulfill({ json: controle() });
+  const stapKoppel = p.match(/^\/api\/werkgebieden\/wg1\/scenarios\/(s\d)\/stappen\/([^/]+)\/deelvragen$/);
+  if (stapKoppel && m === "POST") {
+    // De lijst vervangt; alleen actieve deelvragen (422), geen revisie van het scenario.
+    const body = req.postDataJSON();
+    koppelingen.push({ scenario: stapKoppel[1], stap: stapKoppel[2], body });
+    if (body.deelvragen.some((id) => !deelvragen.some((d) => d.id === id))) {
+      return route.fulfill({ status: 422, json: { detail: { fout: "deelvraag_onbekend", melding: "Onbekende deelvraag." } } });
+    }
+    koppel[stapKoppel[2]] = body.deelvragen;
+    const stap = lees(opslag[stapKoppel[1]]).inhoud.stappen.find((x) => x.id === stapKoppel[2]);
+    return route.fulfill({ json: { stap_id: stap.id, nr: stap.nr, scenario_id: stapKoppel[1],
+      deelvragen: body.deelvragen.map((id) => ({ id, vraag: deelvragen.find((d) => d.id === id).vraag })) } });
+  }
   const een = p.match(/^\/api\/werkgebieden\/wg1\/scenarios\/(s\d)(?:\/(.+))?$/);
   if (een) {
     const s = opslag[een[1]], rest = een[2] ?? "";
@@ -188,6 +236,28 @@ try {
   await s1.locator('[data-scenario-stap="S01.2"] [data-scenario-buiten]').getByText("Bezwaar valt onder de AWR.", { exact: false }).waitFor();
   if (process.env.SCENARIOS_SCREENSHOT) await page.screenshot({ path: `${process.env.SCENARIOS_SCREENSHOT}/tijdlijn.png`, fullPage: true });
 
+  // Stap ↔ deelvraag (G10d): het signaalblok noemt de stap zonder deelvraag en de deelvraag zonder gebeurtenis.
+  const signalen = page.locator("[data-scenario-signalen]");
+  await signalen.locator('[data-signaal="stap"][data-signaal-id="st1"]').waitFor();
+  await signalen.locator('[data-signaal="deelvraag"][data-signaal-id="d1"]').getByText("zonder gebeurtenis").waitFor();
+  await toetsToegankelijkheid(page, "scenario – signaalblok", { binnen: "[data-scenario-signalen]" });
+  await s1.locator('[data-scenario-stap="S01.2"] [data-stap-deelvraag="d2"]').waitFor();
+  const revisieVoor = opslag.s1.revisie;
+  // Koppelen bij de stap: beide signalen zijn opgelost, het blok verdwijnt.
+  await stap1.locator("select[data-stap-koppel=st1]").selectOption("d1");
+  await stap1.locator('[data-stap-deelvraag="d1"]').waitFor();
+  await signalen.waitFor({ state: "detached" });
+  assert.deepEqual(koppelingen.at(-1), { scenario: "s1", stap: "st1", body: { deelvragen: ["d1"] } });
+  assert.equal(opslag.s1.revisie, revisieVoor, "koppelen verandert de revisie van het scenario niet");
+  // Losmaken: de signalen komen terug; koppelen vanuit het signaalblok lost ze weer op.
+  await stap1.getByRole("button", { name: "Deelvraag 1 losmaken van stap S01.1" }).click();
+  await signalen.locator('[data-signaal="stap"][data-signaal-id="st1"]').waitFor();
+  assert.deepEqual(koppelingen.at(-1).body, { deelvragen: [] });
+  await signalen.locator("select[data-signaal-koppel=st1]").selectOption("d1");
+  await signalen.waitFor({ state: "detached" });
+  await stap1.locator('[data-stap-deelvraag="d1"]').waitFor();
+  if (process.env.SCENARIOS_SCREENSHOT) await page.screenshot({ path: `${process.env.SCENARIOS_SCREENSHOT}/gekoppeld.png`, fullPage: true });
+
   // Een stap bewerken: het id blijft, en er gaat niets mee wat de api afleidt (de mock toetst het).
   await stap1.getByRole("button", { name: "Stap S01.1 bewerken" }).click();
   const form = stap1.locator("[data-stap-formulier]");
@@ -195,7 +265,7 @@ try {
   await form.getByRole("button", { name: "Opslaan" }).click();
   await stap1.getByRole("heading", { name: "S01.1 Aanslag inkomstenbelasting opgelegd" }).waitFor();
   const patch = mutaties.at(-1);
-  assert.equal(patch.body.verwachte_revisie, 1);
+  assert.equal(patch.body.verwachte_revisie, revisieVoor);
   assert.deepEqual(patch.body.inhoud.stappen.map((s) => s.id), ["st1", "st2"]);
   assert.deepEqual(patch.body.inhoud.stappen[0].rechtsgevolgen[0], { effect: "ontstaat",
     rechtsbetrekking: { tekst: "", verwijzing: { soort: "begrip", id: "b2" }, bronnen: [] }, grondslag: { relatie_id: "R0123456789abcdef" } });
@@ -248,7 +318,7 @@ try {
 
   assert.deepEqual(errors, []);
   controleerOnbekend();
-  console.log("Browser OK: kaart Juridische scenario's na het dossier; de lijst met het happy scenario eerst; de tijdlijn met stapnummers, toestanden, rechtsfeit, rechtsgevolg met grondslag en buiten het werkgebied; stap bewerken zonder afgeleide velden, stap toevoegen, accorderen, 412 en heropenen; praktijkvoorbeelden als lijst in het dossier; smal scherm.");
+  console.log("Browser OK: kaart Juridische scenario's na het dossier; de lijst met het happy scenario eerst; de tijdlijn met stapnummers, toestanden, rechtsfeit, rechtsgevolg met grondslag en buiten het werkgebied; stap ↔ deelvraag met het signaalblok van 1e (axe), koppelen, losmaken en koppelen vanuit het signaal; stap bewerken zonder afgeleide velden, stap toevoegen, accorderen, 412 en heropenen; praktijkvoorbeelden als lijst in het dossier; smal scherm.");
 } finally {
   await browser.close();
 }

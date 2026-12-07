@@ -25,6 +25,7 @@ from typing import Any, Callable
 import pytest
 
 from agent import deelvragen as dv
+from agent import scenario_opzet as so
 from agent import werkgebied_intake as wi
 from agent.begrippen_pipeline import classificatie as begrip_classificatie
 from agent.begrippen_pipeline import kaart as kaart_mod
@@ -238,9 +239,17 @@ WERKGEBIED = {
 
 
 def test_deelvragen_voorstellen():
+    """De deelvragen-agent: met de soort per deelvraag (G17, 2c-3)."""
+    llm = Opnemer()
+    dv.vraag_model_met_soort(llm, "m", WERKGEBIED, {})
+    _vergelijk("deelvragen_voorstellen", llm.calls)
+
+
+def test_intake_deelvragen():
+    """De deelvragen-stap van de intake (`nodes/werkgebied.py`): zonder soort, het verzoek van vóór 2c-3."""
     llm = Opnemer()
     dv.vraag_model(llm, "m", WERKGEBIED, {})
-    _vergelijk("deelvragen_voorstellen", llm.calls)
+    _vergelijk("intake_deelvragen", llm.calls)
 
 
 def test_deelvraag_verbeteren():
@@ -256,6 +265,29 @@ def test_intake_stelt_voor():
                              "buiten": "betalingsregelingen"}}
     wi.stel_voor(llm, "router", intake)
     _vergelijk("intake", llm.calls)
+
+
+def test_scenario_opzet():
+    llm = Opnemer()
+    so.stel_op(llm, "m", "Analysevraag: Wanneer krijgt een belastingschuldige uitstel van betaling?",
+               "Jansen krijgt op 1 maart 2026 een aanslag van € 1.200 en vraagt binnen een week uitstel.")
+    _vergelijk("scenario_opzet", llm.calls)
+
+
+def test_scenario_variant():
+    llm = Opnemer()
+    so.stel_op(llm, "m", "Analysevraag: Wanneer krijgt een belastingschuldige uitstel van betaling?",
+               "Jansen vraagt pas na de dagtekening van het dwangbevel uitstel.",
+               happy=[{"gebeurtenis": "Aanslag vastgesteld", "moment": "", "soort": "handeling"}])
+    _vergelijk("scenario_variant", llm.calls)
+
+
+def test_deelvragen_bij_stappen():
+    llm = Opnemer()
+    so.deelvragen_bij_stappen(llm, "m", WERKGEBIED, [
+        {"gebeurtenis": "Aanslag vastgesteld", "moment": "", "soort": "handeling"},
+        {"gebeurtenis": "Verzoek om uitstel", "moment": "binnen een week", "soort": "handeling"}], {})
+    _vergelijk("deelvragen_bij_stappen", llm.calls)
 
 
 # --- de bepalingsroute (ADR-010): de toelichting bij de opgehaalde tekst ----------------------------

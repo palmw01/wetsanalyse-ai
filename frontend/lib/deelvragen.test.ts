@@ -79,3 +79,18 @@ describe("het blok Deelvragen bewerken", () => {
     expect(conceptFout([{ id: "a", vraag: "", weg: true }, { vraag: "" }])).toBeNull();
   });
 });
+
+describe("soort en onderwerp in de bewerkstand (G17)", () => {
+  const oud = [{ id: "a", vraag: "Wie betaalt?", soort: "direct" as const, onderwerp: "" }];
+
+  it("een andere soort of een ander onderwerp is een wijziging, ook bij dezelfde tekst", () => {
+    expect(deelvraagStappen(oud, [{ id: "a", vraag: "Wie betaalt?", soort: "begrippenkader", onderwerp: "Betalen " }]))
+      .toEqual([{ soort: "wijzig", id: "a", vraag: "Wie betaalt?", kenmerken: { soort: "begrippenkader", onderwerp: "Betalen" } }]);
+    expect(deelvraagStappen(oud, conceptVan(oud))).toEqual([]);
+  });
+
+  it("gaat mee in één aanroep: een nieuwe met kenmerken als object, zonder als tekst", () => {
+    const stappen = deelvraagStappen([], [{ vraag: "Wat is uitstel?", soort: "begrippenkader", onderwerp: "Uitstel" }, { vraag: "Hoe lang?" }]);
+    expect(deelvragenSamen(stappen).nieuw).toEqual([{ vraag: "Wat is uitstel?", soort: "begrippenkader", onderwerp: "Uitstel" }, "Hoe lang?"]);
+  });
+});

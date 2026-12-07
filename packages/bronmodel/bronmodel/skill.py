@@ -55,7 +55,7 @@ BASIS = "wetsanalyse"
 #: bewaakt door `tests/test_methoderollen.py`); een skill kan er geen maken (ADR-014 §5). Geen annotatierollen: de
 #: annotatieketen (ADR-001) gebruikt geen generatieve prompts met methodetekst. `agent` is de generieke rol van de
 #: centrale agent (ADR-016 §A2). Eén lijst voor de generator van het methodepakket en voor de werkplaats in de api.
-ROLLEN = frozenset({"retrieval", "duiding", "algemeen", "deelvragen", "agent", "contenttoets"})
+ROLLEN = frozenset({"retrieval", "duiding", "algemeen", "deelvragen", "intake", "agent", "contenttoets"})
 #: Rollen van een andere methode dan de basis: de rol en de skill die haar vult. De basis geeft zo'n rol geen secties;
 #: alleen die skill doet dat (plan contenttoets, C2: "een andere methode krijgt eigen rollen en profielen").
 EIGEN_ROLLEN: dict[str, str] = {"contenttoets": "contenttoets"}
