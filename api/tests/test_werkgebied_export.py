@@ -96,7 +96,7 @@ async def test_de_delen_staan_op_volgorde_met_elke_bepaling_een_keer(client):
     regels = export.regels(await _data(wg), V)
     koppen = [t for s, t in regels if s == "Heading1"]
     assert koppen == ["1. Samenvatting", "2. Leeswijzer", "3. Werkgebied", "4. Deelvragen en bronnen", "5. Analyse per bepaling",
-                      "6. Begrippen", "7. Open punten", "Bijlage A. Begripskaarten", "Bijlage B. Begrippendiagrammen", "Bijlage C. Bronnenregister",
+                      "6. Begrippen", "7. Afleidingsregels", "8. Open punten", "Bijlage A. Begripskaarten", "Bijlage B. Begrippendiagrammen", "Bijlage C. Bronnenregister",
                       "Bijlage D. Contextbepalingen", "Bijlage E. Samenhang", "Bijlage F. Niet meegenomen", "Bijlage G. Verantwoording"]
     assert [i for i, (s, _t) in enumerate(regels) if s == pdf_opmaak.INHOUD]
     # Lid 1 heeft een emoji vooraan: de offsets tellen codepoints, en de tekst staat letterlijk en één keer.
@@ -480,7 +480,7 @@ async def test_het_rapport_overleeft_json_heen_en_terug(client):
     rapport = export.bouw_rapport(await _data(wg), V)
     terug = Rapport.model_validate_json(rapport.model_dump_json())
     assert terug == rapport and rapport_regels(terug) == rapport_regels(rapport)
-    assert rapport.model_dump(mode="json")["schema_naam"] == "werkgebied-rapport-v2"
+    assert rapport.model_dump(mode="json")["schema_naam"] == "werkgebied-rapport-v3"
 
 
 async def test_ook_de_json_draagt_geen_modelvragen_hashes_of_beurtmeting(client):
@@ -998,9 +998,9 @@ async def test_de_route_geeft_het_document_als_json_met_een_schema_dat_erbij_hoo
     assert r.status_code == 200 and r.headers["content-type"].startswith("application/json")
     assert re.search(r'filename="werkgebied-.*-\d{8}-\d{6}\.json"', r.headers["content-disposition"])
     doc = r.json()
-    assert doc["schema_naam"] == "werkgebied-rapport-v2" and Rapport.model_validate(doc).document.werkgebied_id == wg["id"]
+    assert doc["schema_naam"] == "werkgebied-rapport-v3" and Rapport.model_validate(doc).document.werkgebied_id == wg["id"]
     schema = await client.get("/v1/werkgebieden/export-schema")
-    assert schema.status_code == 200 and schema.json()["$id"] == "urn:wetsanalyse:schema:werkgebied-rapport-v2"
+    assert schema.status_code == 200 and schema.json()["$id"] == "urn:wetsanalyse:schema:werkgebied-rapport-v3"
     # Het document voldoet aan zijn schema: elk verplicht veld staat erin.
     assert set(schema.json()["required"]) <= set(doc)
 

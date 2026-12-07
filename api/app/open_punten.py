@@ -8,11 +8,12 @@ Stijl C: de store gooit de fouten, de router is dun.
 """
 from __future__ import annotations
 
+import asyncio
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from . import open_punt_store as store
+from . import bestandsnaam, open_punt_store as store, werkgebied_export
 from .auth import require_client
 from .open_punt_contracts import Besluit, Omhangen, OpenPuntAanmaak, OpenPuntWijziging, Soort, Status
 from .routers.auth import actieve_userid
@@ -28,6 +29,9 @@ async def get_lijst(werkgebied_id: str, status: Status | None = None, soort: Soo
                     aan: Aanhaking | None = Query(None, description="waar het aan hangt: soort, met `aan_id`"),
                     aan_id: str | None = None,
                     regel_id: str | None = Query(None, description="kort voor `aan=regel&aan_id=…`"),
+                    geadresseerde: Literal["beleid", "wetgever", "intern"] | None = Query(
+                        None, description="aan wie het punt gaat (afgeleid, `open_punt_store.geadresseerde_van`)"),
+                    labels: bool = Query(False, description="elke aanhaking krijgt `label`: waar het punt aan hangt, leesbaar"),
                     actor: str = Depends(actieve_userid)):
     if regel_id:
         if aan and (aan, aan_id) != ("regel", regel_id):
@@ -36,8 +40,26 @@ async def get_lijst(werkgebied_id: str, status: Status | None = None, soort: Soo
     if bool(aan) != bool(aan_id):
         raise HTTPException(422, {"fout": "aanhaking", "melding": "Geef `aan` en `aan_id` samen."})
     hangt_aan = ("regel" if aan == "geval" else aan, aan_id) if aan and aan_id else None
-    return {"open_punten": await store.lijst(werkgebied_id, status=status.value if status else None,
-                                             soort=soort.value if soort else None, hangt_aan=hangt_aan)}
+    punten = await store.lijst(werkgebied_id, status=status.value if status else None,
+                               soort=soort.value if soort else None, hangt_aan=hangt_aan, geadresseerde=geadresseerde)
+    if labels:
+        # De lijst van het werkgebied (G1) toont waar elk punt aan hangt; uit Postgres, zonder graaf.
+        namen = await store.aanhaking_labels(werkgebied_id, punten)
+        for p in punten:
+            for a in p["inhoud"].get("hangt_aan", []):
+                a["label"] = namen.get((a["soort"], a["id"], a.get("geval", "")), "")
+    return {"open_punten": punten}
+
+
+@router.get("/open-punten/export")
+async def get_export(werkgebied_id: str, geadresseerde: Literal["beleid", "wetgever"],
+                     formaat: Literal["md", "pdf", "json"] = "md", actor: str = Depends(actieve_userid)):
+    """Vóór `/open-punten/{punt_id}`. De besloten punten voor het beleid of de wetgever als eigen document (G2), zonder
+    graaf; wat voor die geadresseerde nog open staat, wordt geteld."""
+    o = await werkgebied_export.oplevering(werkgebied_id, geadresseerde, actor)
+    body = await asyncio.to_thread(werkgebied_export.oplevering_export, o, formaat)
+    soort = {"md": "text/markdown; charset=utf-8", "json": "application/json"}.get(formaat, "application/pdf")
+    return bestandsnaam.download(body, soort, werkgebied_export.oplevering_bestandsnaam(o, formaat))
 
 
 @router.post("/open-punten", status_code=201)

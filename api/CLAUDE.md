@@ -516,12 +516,13 @@ spoor D (*Werkgebied als node*).
 - **De export** (`GET {id}/export?formaat=pdf|md|json&inhoud=beoordeeld|alles`, `werkgebied_export.py`; het schema op `GET /v1/werkgebieden/export-schema`): het hele werkgebied als één PDF of Markdown, een
   overdrachtsdossier voor wie niet in Lex werkt. De PDF komt uit één gestructureerd document (`werkgebied_rapport.Rapport`, ADR-009):
   `bouw_rapport` vult het, `rapport_regels` maakt er tekst van, en de uitvoer gaat letterlijk door de JSON heen. Een nieuw
-  veld hoort in het contract én in de tekstlaag; `test_elke_tekst_in_het_rapport_komt_in_de_uitvoer` bewaakt dat. Versie 2 (ADR-009, aanvulling nov 2026) heeft
+  veld hoort in het contract én in de tekstlaag; `test_elke_tekst_in_het_rapport_komt_in_de_uitvoer` bewaakt dat. Versie 3 (plan methode-gaten G3, 7 dec 2026) voegt de afleidingsregels toe (`Rapport.afleidingsregels`); versie 2 (ADR-009, aanvulling nov 2026) heeft
   `document` (kenmerk, concept, `inhoud_hash`: SHA-256 over de inhoud zonder `stand`, gelijk bij gelijke inhoud), `samenvatting` (kerncijfers) en een besluitenlog (`BESLUITEN`: welke audit-acties een besluit zijn). Het
-  JSON-schema (`app/schemas/werkgebied-rapport-v2.schema.json`) maak je opnieuw met `werkgebied_rapport.schrijf_schema()`, en een test vergelijkt het. Op de stand van nu en met één vaste inhoud, zonder bovengrens: voorblad met
+  JSON-schema (`app/schemas/werkgebied-rapport-v3.schema.json`; het v2-bestand blijft als historie) maak je opnieuw met `werkgebied_rapport.schrijf_schema()`, en een test vergelijkt het. Op de stand van nu en met één vaste inhoud, zonder bovengrens: voorblad met
   bronstand en waarschuwingen, inhoudsopgave en bladwijzers, dossier, deelvragen en bronnen, wettekst met markeringen,
-  begrippen, korte verantwoording. De indeling (v2): titelblad, colofon, inhoud, 1 Samenvatting, 2 Leeswijzer (met de JAS-legenda),
-  3 Werkgebied, 4 Deelvragen en bronnen, 5 Analyse per bepaling, 6 Begrippen (lijst), dan de bijlagen (`BIJLAGEN`, letters op volgorde):
+  begrippen, korte verantwoording. De indeling (v3): titelblad, colofon, inhoud, 1 Samenvatting, 2 Leeswijzer (met de JAS-legenda),
+  3 Werkgebied, 4 Deelvragen en bronnen, 5 Analyse per bepaling, 6 Begrippen (lijst), 7 Afleidingsregels (elke regel met
+  status, regeltekst, dragers, voorbeelden, gaten en de telling van haar open punten; `regel_store.lijst`), 8 Open punten, dan de bijlagen (`BIJLAGEN`, letters op volgorde):
   Begripskaarten, Begrippendiagrammen, Bronnenregister, Contextbepalingen (rol context zonder markering, `Regeling.context`), Samenhang, Niet meegenomen,
   Verantwoording, en met de proefvlag `DOCUMENTEN` als laatste *Eigen documenten* (`EIGEN_DOCUMENTEN`, `Rapport.eigen_documenten`;
   None zonder de vlag, dan staat de bijlage er niet en houden de andere hun letter). Zie §*Eigen documenten*, *Delen in een
@@ -1306,7 +1307,20 @@ komt uit de skill (`references/afleidingsregels.md`, *Wat open blijft*):
 - **Lex leest mee, schrijft niet**: `GET /v1/werkgebieden/{id}` draagt `open_punten` (`samenvatting`: een telling per
   status en hoogstens `MAX_SAMENVATTING` punten in het kort, de open eerst). `agent/werkgebied_context.py` zet ze in
   het dossier van het gesprek. Zonder open punten is die tekst byte-gelijk.
-- **Het rapport** heeft hoofdstuk 7, *Open punten* (`werkgebied_rapport.open_punten_regels`, model `OpenPunt`).
+- **Het rapport** heeft hoofdstuk 8, *Open punten* (`werkgebied_rapport.open_punten_regels`, model `OpenPunt`).
+- **Aan wie een punt gaat** (G2, plan methode-gaten): elk punt draagt `geadresseerde` (`geadresseerde_van`, afgeleid):
+  een gesignaleerd punt gaat naar wie de keuze noemt, ontbrekend uitvoeringsbeleid en een interpretatiekeuze naar `beleid`,
+  de rest is `intern`. `GET …/open-punten?geadresseerde=` filtert erop. Bij ontbrekend beleid dat je signaleert, zegt
+  `Besluit.vorm` welke vorm het beleid nodig heeft (`beleidsregel` of `intern_document`; elders 422 `vorm`).
+- **De lijst voor het beleid of de wetgever** (`GET …/open-punten/export?geadresseerde=beleid|wetgever&formaat=md|pdf|json`,
+  vóór `{punt_id}`): de besloten punten voor die geadresseerde als eigen document (`werkgebied_rapport.Oplevering`,
+  `oplevering_regels`; `werkgebied_export.oplevering`), met de telling van wat nog open staat. Zonder graaf: waar een punt
+  aan hangt, komt uit Postgres (`open_punt_store.aanhaking_labels`), een bron krijgt haar plek uit de IRI.
+- **Formuleringen onder één begrip** (G13): `combineren` en het akkoord op een of meer groepen roepen in hun transactie
+  `open_punt_store.stel_synoniemen_voor` aan. Dragen de duidingen van het begrip twee of meer verschillende formuleringen
+  (`formulering_sleutel`: zonder hoofdletters, randleestekens en lidwoord vooraan), dan komt er een interpretatiekeuze met
+  herkomst `systeem`: lezing A synoniemen (signaal aan de wetgever), lezing B een verschil in betekenis (splitsen).
+  Idempotent op vraag en begrip. Geen client kan de herkomst `systeem` claimen (`OpenPuntAanmaak`).
 - **Het onderzoekspunt van de bronselectie is een open punt** (soort `onderzoekspunt`, aan de deelvraag, of bij een
   werkgebied zonder deelvragen aan het werkgebied: soort `werkgebied`).
   - Het overzicht van de bronselectie toont de open punten per deelvraag (`open_punten: [{id, tekst, status}]`), en de
@@ -1314,6 +1328,14 @@ komt uit de skill (`references/afleidingsregels.md`, *Wat open blijft*):
   - De statusroute weigert het oude veld `open_punten` (422). De kolom `bronselectie_voortgang.open_punten` leest of
     schrijft niemand meer; ze blijft alleen staan voor bestaande databases.
   - Lex legt een punt vast met `POST …/open-punten`; dat staat in `agent_toegang.TOEGESTAAN`, het besluit niet.
+
+## Validatiegevallen
+
+`validatiegevallen.py` (G16, stap 1): `GET /v1/werkgebieden/{id}/validatiegevallen?formaat=json|csv[&download=true]`. De
+voorbeelden waarover de jurist oordeelde, als gevallen om een uitvoeringssysteem mee te toetsen: bij een regel `juist`,
+`onjuist` of `kan_niet`, bij een begrip `wel` of `niet`. Een afgewezen of vervangen regel en een vervangen begrip doen niet
+mee. Elk geval draagt de status van zijn object; `goedgekeurd` is geaccordeerd. CSV met de formuleverdediging van de
+exports (`annotatie_export.cel`). Alleen lezen; niet in `agent_toegang.TOEGESTAAN`. Tests: `tests/test_methode_gaten_fase1.py`.
 
 ## Bronnen vinden met Lex
 

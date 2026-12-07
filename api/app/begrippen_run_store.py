@@ -28,7 +28,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy import insert, or_, select, update
 
-from . import begrip_onderzoek, begrip_store, db, runs
+from . import begrip_onderzoek, begrip_store, db, open_punt_store, runs
 from .annotatie_v2_contracts import BEOORDEELD
 from .begrip_contracts import BegripInhoud
 from .begrippen_run_contracts import Aanpassing, Akkoord, GroepKoppeling, Overname, UitkomstInvoer
@@ -482,6 +482,8 @@ async def akkoord(werkgebied: dict, a: Akkoord, actor: str, resolve: Resolver) -
         await _verwerk(conn, wid, rows, leden, actor, bid, "overgenomen", "groep-akkoord", detail)
         for kid in dict.fromkeys([*([a.kandidaat_id] if a.kandidaat_id else []), *a.kandidaat_ids]):
             await _vraag_in(conn, wid, run.id, kid, "samen", actor)
+        # G13: brengt dit akkoord verschillende formuleringen onder één begrip, dan een signaal voor de wetgever.
+        await open_punt_store.stel_synoniemen_voor(conn, wid, bid, actor)
     begrip = await begrip_store.haal(wid, bid)
     # Wat een begrip nodig heeft, plus wat alleen bij dit akkoord ontbrak (de reden).
     return {"begrip": begrip, "geaccordeerd": begrip["status"] == "geaccordeerd", "poort": p or begrip["accorderen"]}
