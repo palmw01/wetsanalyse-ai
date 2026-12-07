@@ -186,6 +186,14 @@ class Besluit(Revisie):
     #: Aan wie een gesignaleerd punt gaat (B9): de beleidsverantwoordelijken of de wetgever. Bij ontbrekend
     #: uitvoeringsbeleid is dat het beleid; bij een gesignaleerde interpretatiekeuze is het verplicht.
     geadresseerde: Literal["", "beleid", "wetgever"] = ""
+    #: De vorm die het ontbrekende beleid nodig heeft (G2; M01 h.5 §5.5.3): een beleidsregel of een intern document. Een
+    #: werkinstructie is uitdrukkelijk geen beleid en dus geen keuze. Alleen bij ontbrekend uitvoeringsbeleid dat je
+    #: signaleert; leeg is "nog niet gezegd".
+    vorm: Literal["", "beleidsregel", "intern_document"] = ""
+
+
+#: Aan wie een open punt wordt opgeleverd (G2): het beleid, de wetgever, of niemand buiten het team (`intern`).
+GEADRESSEERDEN = ("beleid", "wetgever", "intern")
 
 
 class Omhangen(Revisie):

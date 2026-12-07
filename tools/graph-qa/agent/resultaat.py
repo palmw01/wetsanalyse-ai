@@ -49,6 +49,9 @@ REDEN_ZIN: dict[str, str] = {
     "begrippen_gebruikerscontext_ontbreekt": _NIET_BESCHIKBAAR,
     "regels_api_onbereikbaar": _NIET_BEREIKBAAR, "regels_api_niet_ingesteld": _NIET_BESCHIKBAAR,
     "regels_gebruikerscontext_ontbreekt": _NIET_BESCHIKBAAR,
+    # Juridische scenario's (G10b).
+    "scenario_bestaat_niet": "het scenario is niet gevonden",
+    "werkgebied_onbekend": "het gesprek hoort bij geen werkgebied",
     # Eigen documenten (ADR-019 fase 2).
     "documenten_api_onbereikbaar": _NIET_BEREIKBAAR, "documenten_api_niet_ingesteld": _NIET_BESCHIKBAAR,
     "documenten_gebruikerscontext_ontbreekt": _NIET_BESCHIKBAAR, "documenten_uit": _NIET_BESCHIKBAAR,

@@ -106,7 +106,7 @@ def test_elke_graaftool_zit_in_de_retrieval_smoke():
     buiten = {"semantic_search", "raw_sparql", "search_annotaties", "overzicht_annotaties", "get_annotatie",
               "get_annotatiedekking", "search_begrippen", "get_begrip",
               # De regeltools lezen alleen de api, niet de graaf (getoetst in test_regel_tools).
-              "search_regels", "get_regel",
+              "search_regels", "get_regel", "get_scenario",
               # De eigen documenten (ADR-019) lezen alleen de api, niet de graaf (getoetst in tests/documenten).
               *tools.DOCUMENT_TOOL_NAMEN,
               # De bronconnectors (ADR-013) raken de graaf niet; hun live-proef staat in test_kamerstuk_tools.

@@ -19,6 +19,8 @@
  *  - een voorbeeld beoordeel je apart, via de eigen route (e2e-run 20 nov 2026, B4), en een open punt hang je om met de
  *    route `omhangen`, die alleen `hangt_aan` meestuurt (A2);
  *  - een 412 laadt de nieuwste stand en zegt dat;
+ *  - het artefact *Open punten* (G1): alle punten met waar ze aan hangen, een voorstel van de api (G13) als voorstel,
+ *    *Vraag Lex* over het begrip, het filter op waar het aan hangt, en de lijst voor het beleid als PDF (G2);
  *  - op 390 px schuift de pagina niet zijwaarts.
  */
 import assert from "node:assert/strict";
@@ -78,7 +80,16 @@ const openPunten = [{
       { label: "A", omschrijving: "Ja, elke betaling telt.", grondslag: [{ soort: "markering", id: "el-r4", label: "art. 9 lid 1" }] },
       { label: "B", omschrijving: "Nee, alleen het volle termijnbedrag.", grondslag: [] }],
     te_toetsen: [{ bronsoort: "wetsgeschiedenis", omschrijving: "de MvT bij art. 9", getoetst: false, uitkomst: "" }] },
+}, {
+  // Een punt dat de api zelf voorstelde (G13): twee formuleringen onder één begrip, voor de wetgever.
+  id: "op2", werkgebied_id: "wg1", status: "open", revisie: 1, soort: "interpretatiekeuze", soort_naam: "interpretatiekeuze",
+  herkomst: "systeem", keuze: null, geadresseerde: "intern",
+  inhoud: { soort: "interpretatiekeuze", vraag: "Twee formuleringen voor één begrip: bedoelt de wet hetzelfde?", toelichting: "",
+    hangt_aan: [{ soort: "begrip", id: "tb", geval: "", bestaat: true }],
+    lezingen: [{ label: "A", omschrijving: "Ja.", grondslag: [] }, { label: "B", omschrijving: "Nee.", grondslag: [] }],
+    te_toetsen: [] },
 }];
+const exportVragen = [];
 
 const regel = (id, regelbegrip, uitvoer, invoer, gevallen, voorbeelden, markdown) => ({
   id, werkgebied_id: "wg1", status: "concept", revisie: 1, herkomst: "import", opvolger_van: null,
@@ -136,9 +147,22 @@ await page.route("**/api/**", async (route) => {
   if (p === "/api/werkgebieden" && m === "GET") return route.fulfill({ json: { werkgebieden: [wg] } });
   if (p === "/api/werkgebieden/wg1") return route.fulfill({ json: wg });
   if (p === "/api/werkgebieden/wg1/open-punten" && m === "GET") {
+    // Zonder `aan`: de stand van het werkgebied (de artefactkaart); met `aan=regel`: de regelkaart.
+    if (!url.searchParams.get("aan")) {
+      const labels = url.searchParams.get("labels") === "true";
+      const naam = { r4: "regel “bepalen termijnbedrag”", tb: "begrip “termijnbedrag”" };
+      const label = (a) => (a.soort === "geval" ? `geval “${a.geval}” van ${naam[a.id]}` : naam[a.id]);
+      const metLabels = (x) => ({ ...x, inhoud: { ...x.inhoud, hangt_aan: x.inhoud.hangt_aan.map((a) => ({ ...a, label: label(a) })) } });
+      return route.fulfill({ json: { open_punten: labels ? openPunten.map(metLabels) : openPunten } });
+    }
     assert.equal(url.searchParams.get("aan"), "regel");
     const id = url.searchParams.get("aan_id");
     return route.fulfill({ json: { open_punten: openPunten.filter((x) => x.inhoud.hangt_aan.some((a) => a.id === id)) } });
+  }
+  if (p === "/api/werkgebieden/wg1/open-punten/export" && m === "GET") {
+    exportVragen.push(url.search);
+    return route.fulfill({ body: "%PDF-1.7", headers: { "content-type": "application/pdf",
+      "content-disposition": 'attachment; filename="open-punten-beleid-termijnen.pdf"' } });
   }
   const besluit = p.match(/^\/api\/werkgebieden\/wg1\/open-punten\/(\w+)\/besluit$/);
   if (besluit && m === "POST") {
@@ -273,7 +297,7 @@ try {
   await punt.getByText("geval 1").waitFor();
   await punt.getByText("Nog te toetsen: wetsgeschiedenis (de MvT bij art. 9)").waitFor();
   await punt.getByText("Waarop lezing A rust (1)").click();
-  assert.equal(await punt.getByRole("link", { name: "art. 9 lid 1" }).getAttribute("href"), "/annotaties/element/el-r4");
+  assert.equal(await punt.getByRole("link", { name: "art. 9 lid 1" }).getAttribute("href"), "/annotaties/element/el-r4?werkgebied=wg1");
   // Besluiten vraagt een lezing, de methode en een motivering; het besluit gaat via de route van het open punt.
   await punt.locator("[data-besluit-vastleggen]").click();
   await punt.getByText("Kies een lezing.").waitFor();
@@ -326,6 +350,25 @@ try {
   assert.equal(await kolommen(), "onder", "de regelpagina op 390 px: onder elkaar");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "geen zijwaartse scroll");
   if (process.env.REGELS_SCREENSHOT) await page.screenshot({ path: `${process.env.REGELS_SCREENSHOT}/regelkaart-390.png`, fullPage: true });
+
+  // Het artefact Open punten (G1, plan methode-gaten): alle punten van het werkgebied met waar ze aan hangen, filters, en
+  // de lijst voor het beleid als PDF (G2). Nog op 390 px: de pagina schuift niet zijwaarts.
+  await page.goto(`${base}/werkgebieden/wg1/artefacten/open-punten`);
+  const puntenLijst = page.locator("[data-open-punten-lijst]");
+  await puntenLijst.locator("[data-open-punt=op2]").getByText("begrip “termijnbedrag”").waitFor();
+  // op1 is hierboven omgehangen van geval 1 naar de hele regel.
+  await puntenLijst.locator("[data-open-punt=op1]").getByText("regel “bepalen termijnbedrag”", { exact: true }).waitFor();
+  await puntenLijst.locator("[data-open-punt=op2]").getByText("Voorstel van Lex").waitFor();
+  assert.equal(await puntenLijst.locator("[data-open-punt=op2] [data-vraag-lex=begrip]").count(), 1, "Vraag Lex over het begrip");
+  await puntenLijst.locator("[data-filter-aan]").selectOption("begrip");
+  await puntenLijst.locator("[data-open-punt=op1]").waitFor({ state: "detached" });
+  assert.equal(await puntenLijst.locator("[data-open-punt]").count(), 1);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "geen zijwaartse scroll");
+  await puntenLijst.locator('[data-oplevering-voor="beleid"]').getByRole("button", { name: "Exporteren" }).click();
+  await page.getByRole("menuitem", { name: /PDF/ }).click();
+  for (let i = 0; i < 50 && !exportVragen.length; i++) await page.waitForTimeout(100);
+  assert.deepEqual(exportVragen, ["?geadresseerde=beleid&formaat=pdf"]);
+  if (process.env.REGELS_SCREENSHOT) await page.screenshot({ path: `${process.env.REGELS_SCREENSHOT}/open-punten-390.png`, fullPage: true });
 
   assert.deepEqual(errors, []);
   controleerOnbekend();

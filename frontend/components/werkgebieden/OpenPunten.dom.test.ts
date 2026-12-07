@@ -118,6 +118,19 @@ describe("het besluit", () => {
     expect(screen.getByRole("radiogroup", { name: "Kies een lezing" })).toBeTruthy();
   });
 
+  it("ontbrekend beleid dat je signaleert krijgt een vorm (G2); terug naar 'het beleid is er' wist hem", async () => {
+    toon([punt({ id: "p1", soort: "ontbrekend_uitvoeringsbeleid", soort_naam: "ontbrekend uitvoeringsbeleid" }, { lezingen: [] })]);
+    expect(screen.queryByLabelText("Vorm van het beleid")).toBeNull();
+    fireEvent.click(await screen.findByText("Het beleid ontbreekt (signaleren)"));
+    fireEvent.change(screen.getByLabelText("Vorm van het beleid"), { target: { value: "intern_document" } });
+    fireEvent.change(screen.getByLabelText("Welk beleid ontbreekt"), { target: { value: "Geen afrondingsregel." } });
+    fireEvent.click(screen.getByText("Besluit vastleggen"));
+    await waitFor(() => expect(api.besluitOpenPunt).toHaveBeenCalledWith("wg1", "p1", 3,
+      expect.objectContaining({ uitkomst: "gesignaleerd", vorm: "intern_document", motivering: "Geen afrondingsregel." })));
+    fireEvent.click(screen.getByText("Het beleid is er"));
+    expect(screen.queryByLabelText("Vorm van het beleid")).toBeNull();
+  });
+
   it("heropenen zet een leeg besluit; een fout zegt het", async () => {
     api.besluitOpenPunt.mockRejectedValueOnce({ status: 500, detail: "stuk" }).mockResolvedValue({});
     const { onBesluit } = toon([punt({ id: "p1", status: "gekozen", keuze: { gekozen: "A", motivering: "x", methode: "grammaticaal", door: "", op: null } })]);
@@ -195,5 +208,26 @@ describe("een nieuw punt", () => {
     expect(await screen.findByText("te lang")).toBeTruthy();
     fireEvent.click(screen.getByText("Annuleren"));
     expect(document.querySelector("[data-open-punt-formulier]")).toBeNull();
+  });
+});
+
+describe("bij een begrip of een markering (G1)", () => {
+  it("laadt de punten van het object en legt een nieuw punt eraan vast, zonder keuze van een geval", async () => {
+    api.lijstOpenPunten.mockResolvedValue([]);
+    render(h(OpenPunten, { werkgebiedId: "wg1", aan: { soort: "begrip", id: "b1" }, revisie: 2, alleenLezen: false, onBesluit: vi.fn() }));
+    await waitFor(() => expect(api.lijstOpenPunten).toHaveBeenCalledWith("wg1", { soort: "begrip", id: "b1" }));
+    fireEvent.click(await screen.findByText("Open punt toevoegen"));
+    expect(screen.queryByText("Waar het aan hangt")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Soort"), { target: { value: "onderzoekspunt" } });
+    fireEvent.change(document.querySelector("[data-open-punt-vraag]") as HTMLElement, { target: { value: "Valt een schenking eronder?" } });
+    fireEvent.click(screen.getByText("Vastleggen"));
+    await waitFor(() => expect(api.maakOpenPunt).toHaveBeenCalledWith("wg1", expect.objectContaining({
+      soort: "onderzoekspunt", vraag: "Valt een schenking eronder?", hangt_aan: [{ soort: "begrip", id: "b1", geval: "" }] })));
+  });
+
+  it("een open punt dat de api zelf voorstelde (systeem) staat als voorstel, met aan wie het gaat", async () => {
+    toon([punt({ id: "p1", herkomst: "systeem", geadresseerde: "wetgever" })]);
+    expect(await screen.findByText("voor de wetgever")).toBeTruthy();
+    expect(document.querySelector('[data-open-punt="p1"]')?.textContent).toContain("Voorstel van Lex");
   });
 });

@@ -19,6 +19,7 @@ tools:
   - get_lid
   - get_regel
   - get_regeling_info
+  - get_scenario
   - graph_schema
   - grondslagen
   - inhoudsopgave

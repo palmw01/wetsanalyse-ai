@@ -62,3 +62,11 @@ class RegelReadApi:
     def regel(self, werkgebied_id: str, regel_id: str) -> dict[str, Any]:
         return self._request("GET", "/werkgebieden/" + quote(werkgebied_id, safe="") + "/regels/"
                              + quote(regel_id, safe=""), {}, "regel")
+
+    # De juridische scenario's (G10b) leest Lex langs dezelfde poort: ook een analyse-uitkomst bij de api.
+    def scenarios(self, werkgebied_id: str) -> dict[str, Any]:
+        return self._request("GET", "/werkgebieden/" + quote(werkgebied_id, safe="") + "/scenarios", {})
+
+    def scenario(self, werkgebied_id: str, scenario_id: str) -> dict[str, Any]:
+        return self._request("GET", "/werkgebieden/" + quote(werkgebied_id, safe="") + "/scenarios/"
+                             + quote(scenario_id, safe=""), {}, "scenario")

@@ -301,16 +301,20 @@ uitwerking, één niveau diep:
 - `evals/` – testgevallen in de vorm die `claude plugin eval` leest (andere bepalingen dan in de voorbeelden).
 
 **Een tweede methode-skill: `.claude/skills/wetsuitvoering/`** (JRM 2, de specificatie van BZK onder de W3C-licentie;
-bron ongewijzigd in `docs/wetsanalyse/wetsuitvoering/` met `BRON.md`). Juridische scenario's en aktes, de juridische
-toestand, rechtsgevolgen, juridisch relevante feiten, de verhouding tot het JAS en de koppeling met een wetsanalyse: een
-scenario verwijst naar een JAS-dossier en maakt zelf geen markeringen. Zijn methodesecties zijn nog aan geen rol van Lex gekoppeld
+bron ongewijzigd in `docs/wetsanalyse/wetsuitvoering/` met `BRON.md`). Aktes, de juridische toestand, rechtsgevolgen als
+eigen element, juridisch relevante feiten, de verhouding tot het JAS en de koppeling met een wetsanalyse: een akte
+verwijst naar een JAS-dossier en het scenario daarvan, en maakt zelf geen markeringen. **Het juridisch scenario zelf hoort
+bij wetsanalyse** (besluit 7 dec 2026, dat het besluit van 13 nov 2026 herziet): het pad van één burger of bedrijf, de
+koppeling deelvraag ↔ gebeurtenis, aanvullen en naspelen (1c, 1e, 3c, 4a), in `references/juridisch-scenario.md` (P25;
+plan `docs/architectuur/plan-methode-gaten.md`, G10). Zijn methodesecties zijn nog aan geen rol van Lex gekoppeld
 (`"rollen": {}`): dat volgt na een meting (ADR-010, ADR-014 §7).
 
 **Wetsanalyse (JAS) en wetsuitvoering (JRM) zijn zuiver gescheiden** (besluit 13 nov 2026,
 `docs/architectuur/plan-methodes-scheiden.md`). Elke methode heeft een eigen skill, eigen tools, workflows en profielen,
 en een eigen resultaatvorm. De annotatieketen, de annotatie-UI en de JAS-tools zijn alleen van wetsanalyse; een nieuwe
 methode levert eerst tekst in het gesprek of een eigen zijpaneel, nooit JAS-markeringen. De skill wetsanalyse noemt het
-JRM alleen in een alinea die naar wetsuitvoering verwijst: `tools/graph-qa/tests/methode/test_methodes_gescheiden.py` maakt
+JRM, de akte en het juridisch relevante feit alleen in een alinea die naar wetsuitvoering verwijst (het juridisch scenario
+mag sinds 7 dec 2026 zonder verwijzing): `tools/graph-qa/tests/methode/test_methodes_gescheiden.py` maakt
 vermenging rood.
 
 **Een wijziging van de tekst tussen de methodemarkers verandert het gedrag van Lex** en vraagt een meting (ADR-010,

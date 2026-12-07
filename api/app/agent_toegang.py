@@ -37,6 +37,9 @@ TOEGESTAAN: frozenset[tuple[str, str]] = frozenset({
     ("GET", "/v1/modelkeuzes"),
     ("GET", "/v1/regels"),
     ("GET", "/v1/werkgebieden/{}/regels/{}"),
+    # De juridische scenario's (G10b): alleen lezen, voor de leestool get_scenario.
+    ("GET", "/v1/werkgebieden/{}/scenarios"),
+    ("GET", "/v1/werkgebieden/{}/scenarios/{}"),
     ("GET", "/v1/annotatie/elementen/{}"),
     ("GET", "/v1/annotatie/weergave"),
     ("GET", "/v1/begrippen"),

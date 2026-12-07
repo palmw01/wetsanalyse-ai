@@ -785,6 +785,13 @@ bruikbaar is.
   `uitvoer` uit de regel- en begrippentools); een citaat uit de wet blijft letterlijk getoetst. De regels zelf staan in de
   bronnenlijst (`provenance.regel_bronnen`, brontype `regel`, `link` = de regelkaart), als het antwoord ze toont of noemt. Het dossier (`werkgebied_context`) noemt de regels van het werkgebied; zonder
   regels is het byte-gelijk.
+- **De juridische scenario's** (`tools/scenario_tools.py`, G10b, plan methode-gaten fase 2b): `get_scenario` leest één
+  scenario bij de api langs de poort van de regels (`RegelReadApi.scenario`/`scenarios`): per stap de gebeurtenis, het
+  rechtsfeit, de toestand ervoor en erna, de rechtsgevolgen en de bronnen, met "(bestaat niet meer)" bij een verwijzing
+  die de api niet meer vindt. Een korte naam (S01) zoekt in de lijst van het werkgebied. Afgeleide duiding
+  (`AFGELEIDE_TOOL_NAMEN`), van wetsanalyse, in `centraal_breed` (achter `meer_tools`). Alleen lezen: opstellen via het
+  gesprek is fase 2d. Het dossier noemt de scenario's van het werkgebied en, vanaf twee, de praktijkvoorbeelden als
+  genummerde lijst (G7); zonder scenario's en met één voorbeeld is het byte-gelijk. `tests/werkgebied/test_scenario_tools.py`.
 - **`tools/__init__.py`** – `TOOLS` (34 declaraties: 22 graaftools, de vier annotatieleestools uit
   `tools/annotatie_tools.py`, de twee begrippenleestools uit `tools/begrip_tools.py`, de twee Kamerstuktools uit
   `tools/kamerstuk_tools.py`, de twee bekendmakingtools uit `tools/bekendmaking_tools.py` en de twee Rechtspraaktools uit `tools/rechtspraak_tools.py`; daarnaast de drie documenttools uit `tools/document_tools.py`, ADR-019), `anthropic_schemas(only=)` en `dispatch()` (vangt

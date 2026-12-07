@@ -32,6 +32,7 @@ from .jas_tools import JAS_TOOL_NAMEN, JAS_TOOLS  # noqa: F401 – re-exporteerd
 from .annotatie_tools import ANNOTATIE_TOOLS, ANNOTATIE_TOOL_NAMEN, dispatch_annotatie
 from .begrip_tools import BEGRIP_TOOLS, BEGRIP_TOOL_NAMEN, dispatch_begrip
 from .regel_tools import REGEL_TOOLS, REGEL_TOOL_NAMEN, dispatch_regel
+from .scenario_tools import SCENARIO_TOOLS, SCENARIO_TOOL_NAMEN, dispatch_scenario
 from .document_tools import DOCUMENT_TOOLS, DOCUMENT_TOOL_NAMEN, dispatch_document
 from .connectortools import MODULES as CONNECTORMODULES, module_van
 from . import omgeving
@@ -1172,6 +1173,7 @@ TOOLS: list[dict[str, Any]] = [
 TOOLS += ANNOTATIE_TOOLS
 TOOLS += BEGRIP_TOOLS
 TOOLS += REGEL_TOOLS
+TOOLS += SCENARIO_TOOLS
 TOOLS += DOCUMENT_TOOLS
 for _module in CONNECTORMODULES.values():  # de tools van elke connector, uit het register
     TOOLS += _module.tools
@@ -1290,7 +1292,7 @@ def _voer_uit(name: str, tool: dict[str, Any], graph: GraphPort | None, args: di
             return dispatch_begrip(name, args or {}, graph, begrippen)
         except (ValueError, TypeError, KeyError) as exc:
             return _ongeldig_verzoek(exc)
-    if name in REGEL_TOOL_NAMEN:
+    if name in REGEL_TOOL_NAMEN or name in SCENARIO_TOOL_NAMEN:
         return _voer_regeltool_uit(name, args, settings, begrippen, connectorbronnen)
     if name == omgeving.NAAM:
         return _voer_omgeving_uit(graph, args, settings, annotaties, begrippen, connectorbronnen)
@@ -1353,13 +1355,16 @@ def _voer_connector_uit(module: Any, name: str, graph: GraphPort | None, args: d
 
 def _voer_regeltool_uit(name: str, args: dict[str, Any] | None, settings: Any, begrippen: Any,
                         connectorbronnen: dict[str, Any]) -> str:
-    """Een regeltool. De regels leest Lex bij de api, met dezelfde actor en hetzelfde werkgebied als de begrippen."""
+    """Een regeltool of scenariotool. Lex leest ze bij de api, met dezelfde actor en hetzelfde werkgebied als de
+    begrippen."""
     from ..regel_read import RegelReadApi
     regels = connectorbronnen.get("regels")
     if regels is None and settings is not None:
         regels = RegelReadApi(settings, getattr(begrippen, "user_id", "") or getattr(settings, "annotatie_read_user_id", ""),
                               getattr(begrippen, "werkgebied_id", "") or "")
     try:
+        if name in SCENARIO_TOOL_NAMEN:
+            return dispatch_scenario(name, args or {}, regels)
         return dispatch_regel(name, args or {}, regels)
     except (ValueError, TypeError, KeyError) as exc:
         return _ongeldig_verzoek(exc)

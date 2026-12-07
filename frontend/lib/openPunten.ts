@@ -15,6 +15,8 @@ export interface Aanhaking {
   soort: "regel" | "geval" | "markering" | "begrip" | "deelvraag" | "werkgebied"; id: string; geval: string; bestaat?: boolean;
   /** Bij een markering: het verband dat de tekst volgens dit punt niet draagt (een gat in de annotatie). */
   rol?: string;
+  /** Waar het punt aan hangt, leesbaar ("begrip “termijn”"); alleen met `labels` in de lijst (G1). */
+  label?: string;
 }
 export interface Grondslag { soort: "markering" | "bron" | "begrip" | "stuk"; id: string; label: string }
 interface Lezing { label: string; omschrijving: string; grondslag: Grondslag[] }
@@ -23,7 +25,13 @@ interface Keuze {
   gekozen: string; motivering: string; methode: Methode | null; door: string; op: string | null; uitkomst?: Uitkomst;
   /** Bij een gesignaleerd punt: aan wie (B9). */
   geadresseerde?: Geadresseerde;
+  /** Bij ontbrekend beleid dat je signaleert: in welke vorm het beleid er moet komen (G2). */
+  vorm?: Vorm | "";
 }
+
+/** De vorm van het beleid dat ontbreekt (G2, api `open_punt_contracts.Besluit.vorm`). */
+export type Vorm = "beleidsregel" | "intern_document";
+export const VORM_LABEL: Record<Vorm, string> = { beleidsregel: "Een beleidsregel", intern_document: "Een intern document" };
 
 /** Aan wie een gesignaleerd punt gaat (B9): de beleidsverantwoordelijken of de wetgever. */
 export type Geadresseerde = "beleid" | "wetgever";
@@ -40,8 +48,16 @@ export interface OpenPunt {
   inhoud: { soort: OpenPuntSoort; vraag: string; toelichting: string; hangt_aan: Aanhaking[]; lezingen: Lezing[];
     te_toetsen: TeToetsen[] };
   keuze: Keuze | null;
-  herkomst: "lex" | "jurist" | "import" | "regelspecialist";
+  /** `systeem`: de api stelde het zelf voor (G13, formuleringen onder één begrip); een client zet dat nooit. */
+  herkomst: "lex" | "jurist" | "import" | "regelspecialist" | "systeem";
+  /** Aan wie het punt gaat, afgeleid door de api (`open_punt_store.geadresseerde_van`): intern zolang er niets naar
+   *  buiten hoeft. */
+  geadresseerde?: Adres;
 }
+
+/** Aan wie een punt gaat, voor de lijst van het werkgebied (G1, G2). */
+export type Adres = Geadresseerde | "intern";
+export const ADRES_LABEL: Record<Adres, string> = { beleid: "Voor het beleid", wetgever: "Voor de wetgever", intern: "Intern" };
 
 /** De standen die het accorderen van een regel tegenhouden (api `regel_store.BLOKKERENDE_STANDEN`): elk punt dat nog
  *  open staat, van elke soort, ook een onderzoekspunt (besluit gebruiker 20 nov 2026, "Ja, blokkeren"). */
@@ -92,6 +108,7 @@ export function ordenPunten(punten: OpenPunt[]): OpenPunt[] {
 
 export interface BesluitInvoer {
   gekozen: string; motivering: string; methode: Methode | null; uitkomst?: Uitkomst | null; geadresseerde?: Geadresseerde | "";
+  vorm?: Vorm | "";
 }
 
 /** Kan dit besluit weg? Met lezingen: een gekozen lezing; zonder: een motivering (hoe het verder gaat). Een
@@ -125,7 +142,10 @@ export function keuzeZin(p: Pick<OpenPunt, "keuze" | "inhoud">): string {
     const aan = `gesignaleerd aan ${GEADRESSEERDE_LABEL[k.geadresseerde ?? "beleid"]}`;
     return [[lezing, k.motivering.trim()].filter(Boolean).join(": "), aan].filter(Boolean).join(" · ");
   }
-  if (k.uitkomst === "gesignaleerd") return ["Het beleid ontbreekt", k.motivering.trim()].filter(Boolean).join(": ");
+  if (k.uitkomst === "gesignaleerd") {
+    const zin = ["Het beleid ontbreekt", k.motivering.trim()].filter(Boolean).join(": ");
+    return k.vorm ? `${zin} · vorm: ${VORM_LABEL[k.vorm].toLowerCase()}` : zin;
+  }
   return [lezing, k.motivering.trim()].filter(Boolean).join(": ");
 }
 
@@ -159,10 +179,59 @@ export function aanhaking(regelId: string, geval: string): Aanhaking[] {
   return [geval ? { soort: "geval", id: regelId, geval } : { soort: "regel", id: regelId, geval: "" }];
 }
 
-/** De inhoud voor `POST …/open-punten`: lezingen krijgen de labels A, B, … in hun volgorde. */
-export function nieuwePuntInhoud(regelId: string, n: OpenPuntNieuw) {
+/** Het object waarbij je een punt vastlegt (G1): een regel (met zijn gevallen), een begrip of een markering. */
+export interface PuntDoel { soort: "regel" | "begrip" | "markering"; id: string }
+
+/** De inhoud voor `POST …/open-punten`: lezingen krijgen de labels A, B, … in hun volgorde. Een regel-id als tekst is een
+ *  regel (de regelkaart). */
+export function nieuwePuntInhoud(doel: string | PuntDoel, n: OpenPuntNieuw) {
+  const d: PuntDoel = typeof doel === "string" ? { soort: "regel", id: doel } : doel;
   const lezingen = n.lezingen.map((l) => l.trim()).filter(Boolean)
     .map((omschrijving, i) => ({ label: String.fromCharCode(65 + i), omschrijving, grondslag: [] }));
-  return { soort: n.soort, vraag: n.vraag.trim(), toelichting: n.toelichting.trim(), hangt_aan: aanhaking(regelId, n.geval),
+  return { soort: n.soort, vraag: n.vraag.trim(), toelichting: n.toelichting.trim(), hangt_aan: d.soort === "regel" ? aanhaking(d.id, n.geval) : [{ soort: d.soort, id: d.id, geval: "" }],
     lezingen, te_toetsen: [] };
+}
+
+// --- De lijst van het werkgebied (G1) -----------------------------------------------------------------------------
+
+/** Waar een punt aan hangt, als filter: een geval telt bij zijn regel. */
+export type AanSoort = "regel" | "begrip" | "markering" | "deelvraag" | "werkgebied";
+export const AAN_LABEL: Record<AanSoort, string> = {
+  regel: "Een regel", begrip: "Een begrip", markering: "Een markering", deelvraag: "Een deelvraag", werkgebied: "Het werkgebied",
+};
+
+export interface PuntFilter { soort?: OpenPuntSoort | ""; status?: OpenPuntStatus | ""; adres?: Adres | ""; aan?: AanSoort | "" }
+
+const aanSoort = (a: Aanhaking): AanSoort => (a.soort === "geval" ? "regel" : a.soort);
+
+/** De punten die door alle gekozen filters komen; een leeg filter laat alles door. */
+export function filterPunten(punten: OpenPunt[], f: PuntFilter): OpenPunt[] {
+  return punten.filter((p) => (!f.soort || p.soort === f.soort) && (!f.status || p.status === f.status)
+    && (!f.adres || (p.geadresseerde ?? "intern") === f.adres)
+    && (!f.aan || p.inhoud.hangt_aan.some((a) => aanSoort(a) === f.aan)));
+}
+
+/** Hoeveel punten er per waarde van een filter zijn, voor de tellers op de filterknoppen. */
+export function telPer<K extends string>(punten: OpenPunt[], sleutels: (p: OpenPunt) => K[]): Partial<Record<K, number>> {
+  const uit: Partial<Record<K, number>> = {};
+  for (const p of punten) for (const k of new Set(sleutels(p))) uit[k] = (uit[k] ?? 0) + 1;
+  return uit;
+}
+export const aanSoorten = (p: OpenPunt): AanSoort[] => p.inhoud.hangt_aan.map(aanSoort);
+
+/** Waar het punt aan hangt, in één regel: de labels van de api, of anders de soort. */
+export function aanhakingTekst(p: Pick<OpenPunt, "inhoud">): string {
+  return p.inhoud.hangt_aan.map((a) => a.label || (a.soort === "geval" ? `geval ${a.geval}` : AAN_LABEL[aanSoort(a)].toLowerCase()))
+    .join(" · ");
+}
+
+/** Waarover *Vraag Lex* bij een punt gaat: een begrip of deelvraag als zichzelf, de rest via het werkgebied (er is geen
+ *  onderwerp voor een regel; een markering vraagt haar weergave, die de lijst niet heeft). */
+export function vraagOnderwerp(p: Pick<OpenPunt, "inhoud" | "werkgebied_id">, werkgebiedNaam: string):
+  { soort: "begrip" | "deelvraag" | "werkgebied"; werkgebied_id: string; id: string; label: string } {
+  const a = p.inhoud.hangt_aan.find((x) => x.soort === "begrip" || x.soort === "deelvraag");
+  if (a && (a.soort === "begrip" || a.soort === "deelvraag")) {
+    return { soort: a.soort, werkgebied_id: p.werkgebied_id, id: a.id, label: (a.label ?? "").replace(/^\S+ “(.*)”$/, "$1") || a.id };
+  }
+  return { soort: "werkgebied", werkgebied_id: p.werkgebied_id, id: "", label: werkgebiedNaam };
 }

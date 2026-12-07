@@ -50,16 +50,27 @@ describe("selectieStand", () => {
 });
 
 describe("artefactKaarten", () => {
-  it("vijf kaarten uit wat er ligt; zonder data geen status", () => {
+  it("zeven kaarten uit wat er ligt; zonder data geen status", () => {
     const k = artefactKaarten(wg());
-    expect(k.map((x) => x.soort)).toEqual(["dossier", "bronselectie", "annotaties", "begrippen", "regels"]);
+    expect(k.map((x) => x.soort)).toEqual(["dossier", "scenarios", "bronselectie", "annotaties", "begrippen", "regels", "open-punten"]);
     // Kort, en zonder de naam van het werkgebied: die staat al in de kop van het project (7 nov 2026).
-    expect(k.map((x) => x.titel)).toEqual(["Analysedossier", "Bronselectie", "JAS-annotaties", "Begrippenkader", "Afleidingsregels"]);
+    expect(k.map((x) => x.titel)).toEqual(["Analysedossier", "Juridische scenario's", "Bronselectie", "JAS-annotaties", "Begrippenkader", "Afleidingsregels", "Open punten"]);
     for (const x of k) expect(x.titel).not.toContain(wg().naam);
     expect(k[0].status?.tekst).toBe("1 van 6 velden · 0 deelvragen");
-    expect(k[2].status).toBeNull();
+    expect(k[1].status).toBeNull();
     expect(k[3].status).toBeNull();
     expect(k[4].status).toBeNull();
+    expect(k[5].status).toBeNull();
+    expect(k[6].status).toBeNull();
+  });
+
+  it("telt de open punten en wat naar het beleid of de wetgever gaat (G1)", () => {
+    const punten = (...s: [string, string][]) => s.map(([status, geadresseerde]) => ({ status, geadresseerde })) as never;
+    expect(artefactKaarten(wg(), { openPunten: punten(["open", "beleid"], ["gesignaleerd", "wetgever"], ["gekozen", "intern"]) })[6])
+      .toMatchObject({ versie: "3 punten · 2 voor beleid of wetgever", status: { tekst: "1 punt open", toon: "geel" } });
+    expect(artefactKaarten(wg(), { openPunten: punten(["gekozen", "intern"]) })[6])
+      .toMatchObject({ versie: "1 punt", status: { tekst: "Alles besloten", toon: "groen" } });
+    expect(artefactKaarten(wg(), { openPunten: [] })[6].status).toBeNull();
   });
 
   it("telt de afleidingsregels zonder afgewezen en vervangen; een beleidsregel telt als geaccordeerd", () => {
@@ -67,7 +78,7 @@ describe("artefactKaarten", () => {
       regels: [{ status: "geaccordeerd" }, { status: "geaccordeerd_als_beleidsregel" }, { status: "concept" },
         { status: "afgewezen" }, { status: "vervangen" }] as never,
     });
-    expect(k[4]).toMatchObject({ versie: "3 regels", status: { tekst: "2 van 3 geaccordeerd", toon: "geel" } });
+    expect(k[5]).toMatchObject({ versie: "3 regels", status: { tekst: "2 van 3 geaccordeerd", toon: "geel" } });
   });
 
   it("telt begrippen zonder de vervangen, en de open voorstellen van Lex", () => {
@@ -75,8 +86,16 @@ describe("artefactKaarten", () => {
       begrippen: [{ status: "geaccordeerd" }, { status: "concept" }, { status: "vervangen" }] as never,
       kandidaten: [{ status: "voorgesteld" }, { status: "uitgesloten" }] as never,
     });
-    expect(k[3]).toMatchObject({ versie: "2 begrippen", status: { tekst: "1 van 2 geaccordeerd", toon: "geel" } });
-    expect(k[1].status?.tekst).toBe("1 voorstel van Lex");
+    expect(k[4]).toMatchObject({ versie: "2 begrippen", status: { tekst: "1 van 2 geaccordeerd", toon: "geel" } });
+    expect(k[2].status?.tekst).toBe("1 voorstel van Lex");
+  });
+
+  it("telt de scenario's uit de lijst, of anders uit de samenvatting van het werkgebied", () => {
+    const k = artefactKaarten(wg(), { scenarios: [{ status: "geaccordeerd", happy: true }, { status: "concept", happy: false }] as never });
+    expect(k[1]).toMatchObject({ versie: "2 scenario's", status: { tekst: "1 van 2 geaccordeerd", toon: "geel" } });
+    const zonderHappy = artefactKaarten({ ...wg(), scenarios: { telling: { concept: 1, geaccordeerd: 0 }, afgekapt: 0,
+      scenarios: [{ happy: false }] } } as never);
+    expect(zonderHappy[1].versie).toBe("1 scenario · nog geen happy scenario");
   });
 });
 
@@ -89,13 +108,15 @@ describe("artefactKaarten – karakterisering", () => {
     const vol = { ...wg(), aanleiding: "a", context: "c", doel: "d", analysevraag: "v", praktijkvoorbeeld: "p", afbakening: "b" };
     expect({
       dossier: [kaarten({})[0], kaarten({}, vol as never)[0]],
-      bronselectie: [null, [], [{ status: "voorgesteld", in_selectie: false }]].map((kandidaten) => kaarten({ kandidaten })[1]),
+      bronselectie: [null, [], [{ status: "voorgesteld", in_selectie: false }]].map((kandidaten) => kaarten({ kandidaten })[2]),
       annotaties: [null, { eenheden: [] }, { eenheden: [eenheid("nieuw")] }, { eenheden: [eenheid("afgerond"), eenheid("nieuw")] },
-        { eenheden: [eenheid("beoordeeld"), eenheid("zonder_markeringen")] }].map((werkvoorraad) => kaarten({ werkvoorraad })[2]),
+        { eenheden: [eenheid("beoordeeld"), eenheid("zonder_markeringen")] }].map((werkvoorraad) => kaarten({ werkvoorraad })[3]),
       begrippen: [null, [], [{ status: "vervangen" }], [{ status: "concept" }], [{ status: "geaccordeerd" }, { status: "concept" }],
-        [{ status: "geaccordeerd" }]].map((begrippen) => kaarten({ begrippen })[3]),
+        [{ status: "geaccordeerd" }]].map((begrippen) => kaarten({ begrippen })[4]),
       regels: [null, [], [{ status: "concept" }], [{ status: "geaccordeerd" }, { status: "concept" }], [{ status: "geaccordeerd" }]]
-        .map((regels) => kaarten({ regels })[4]),
+        .map((regels) => kaarten({ regels })[5]),
+      scenarios: [null, [], [{ status: "concept", happy: true }], [{ status: "geaccordeerd", happy: true }]]
+        .map((scenarios) => kaarten({ scenarios })[1]),
     }).toMatchSnapshot();
   });
 });

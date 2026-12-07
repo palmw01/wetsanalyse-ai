@@ -67,6 +67,8 @@ ombouwen zonder reden.
 23. **Eigen documenten** (`/v1/documenten/*`, `/v1/admin/documenten/*`, ADR-019 fase 1): een gebruiker uploadt een PDF
    met tekstlaag; de api controleert, extraheert per pagina in een eigen proces, zoekt fulltext en verwijdert met een
    grafsteen. Privé per gebruiker, achter de proefvlag `DOCUMENTEN` – zie §*Eigen documenten*.
+24. **Juridische scenario's** (`/v1/werkgebieden/{id}/scenarios/*`, G10b, plan methode-gaten fase 2b): het pad van één
+   burger of bedrijf door de juridische gebeurtenissen, met revisies en audit – zie §*Juridische scenario's*.
 
 > **De wettekst komt uit de graaf.** De API leest uit GraphDB de **bronboom** (`bron_resolver.py`):
 > daarmee toetst hij ankers, legt hij snapshots vast en levert hij de segmenten van de weergave.
@@ -107,6 +109,7 @@ ombouwen zonder reden.
 | `begrip_relaties.py` (router), `begrip_relatie_store.py`, `begrip_relatie_contracts.py` | Begripsrelaties (voorstellen uit de keten, vastleggen, afwijzen, doorwerking) en opvolging: nieuwe betekenis, combineren. |
 | `begrip_projectie.py`, `shapes/nl-sbb-1.0.0.ttl`, `shapes/begrippen-wa.ttl` | Begrippen naar de kennisgraaf (NL-SBB), conformiteit per begrip en de Turtle-export. |
 | `begrippen_overzicht.py` (router) | Begrippen over werkgebieden heen: zoeken, verifiëren voor Lex, één begrip. |
+| `scenarios.py` (router), `scenario_store.py`, `scenario_contracts.py` | Juridische scenario's (G10b): stappen met toestand, rechtsfeit en rechtsgevolgen, verwijzingen met `bestaat`, één happy scenario, accorderen, revisies en audit. |
 | `regels.py` (router), `regel_store.py`, `regel_contracts.py`, `regeltekst.py` | Afleidingsregels (ADR-018): regels met gevallen, dragers met bewijsstand, de poort, de afgeleide regeltekst, de hiërarchie en parameterwaarden. |
 | `delegaties.py` (router), `delegatie_store.py`, `delegatie_contracts.py` | Delegaties (ADR-016 §A5): één lopende per gebruiker en één regie per werkgebied, hartslag en afronden. |
 | `werkplaats.py` (router), `werkplaats_store.py` + `bronmodel.werkplaats` | De werkplaats: onderdelen met een eigenaar, versies die alleen aangroeien, poort 1 bij elke opslag, audit en beleid. |
@@ -443,6 +446,13 @@ spoor D (*Werkgebied als node*).
   `deelvragen` (`{vraag, herkomst: analist|lex}`) mee: actief, op volgorde, één keer per genormaliseerde
   vraag, in dezelfde transactie; de auditregel `aangemaakt` telt ze. Lex gebruikt dit dossier als
   context voor elk voorstel (graph-qa).
+- **De praktijkvoorbeelden zijn een lijst** (G7, plan methode-gaten fase 2b): `praktijkvoorbeelden: [{id, tekst,
+  meest_gangbaar}]`, van gangbaar naar zeldzaam (kolom `werkgebieden.praktijkvoorbeelden`). `praktijkvoorbeeld` blijft de
+  tekst van de eerste (`werkgebied_store.praktijkvoorbeelden_bij`, één schrijfpad), zodat graph-qa, de intake en de
+  bronselectie het oude veld blijven lezen. Een PATCH met `praktijkvoorbeelden` vervangt de lijst (een bekend id blijft
+  dat voorbeeld), een PATCH met alleen `praktijkvoorbeeld` zet de tekst van de eerste (leeg haalt haar weg); allebei is
+  422. Een voorbeeld waaruit een scenario komt, haal je niet weg (409 `voorbeeld_in_gebruik`). De migratie is
+  `db._praktijkvoorbeelden_uit_veld` (via `_na_kolom`): het oude veld wordt de eerste rij. Lex verzint er geen.
 - **De peildatum is standaard de aanmaakdag** (in Nederland, `werkgebied_store.dag_in_nl`; besluit gebruiker 3 nov
   2026): `maak` zet hem als er geen is opgegeven, een oude rij zonder peildatum leest hem ook zo, en
   `peildatum_standaard` zegt of hij dat nog is. **`GET {id}/toestanden`** zet de peildatum naast de toestand van elke
@@ -516,12 +526,14 @@ spoor D (*Werkgebied als node*).
 - **De export** (`GET {id}/export?formaat=pdf|md|json&inhoud=beoordeeld|alles`, `werkgebied_export.py`; het schema op `GET /v1/werkgebieden/export-schema`): het hele werkgebied als één PDF of Markdown, een
   overdrachtsdossier voor wie niet in Lex werkt. De PDF komt uit één gestructureerd document (`werkgebied_rapport.Rapport`, ADR-009):
   `bouw_rapport` vult het, `rapport_regels` maakt er tekst van, en de uitvoer gaat letterlijk door de JSON heen. Een nieuw
-  veld hoort in het contract én in de tekstlaag; `test_elke_tekst_in_het_rapport_komt_in_de_uitvoer` bewaakt dat. Versie 2 (ADR-009, aanvulling nov 2026) heeft
+  veld hoort in het contract én in de tekstlaag; `test_elke_tekst_in_het_rapport_komt_in_de_uitvoer` bewaakt dat. Versie 3 (plan methode-gaten G3, 7 dec 2026) voegt de afleidingsregels toe (`Rapport.afleidingsregels`); versie 2 (ADR-009, aanvulling nov 2026) heeft
   `document` (kenmerk, concept, `inhoud_hash`: SHA-256 over de inhoud zonder `stand`, gelijk bij gelijke inhoud), `samenvatting` (kerncijfers) en een besluitenlog (`BESLUITEN`: welke audit-acties een besluit zijn). Het
-  JSON-schema (`app/schemas/werkgebied-rapport-v2.schema.json`) maak je opnieuw met `werkgebied_rapport.schrijf_schema()`, en een test vergelijkt het. Op de stand van nu en met één vaste inhoud, zonder bovengrens: voorblad met
+  JSON-schema (`app/schemas/werkgebied-rapport-v3.schema.json`; het v2-bestand blijft als historie) maak je opnieuw met `werkgebied_rapport.schrijf_schema()`, en een test vergelijkt het. Op de stand van nu en met één vaste inhoud, zonder bovengrens: voorblad met
   bronstand en waarschuwingen, inhoudsopgave en bladwijzers, dossier, deelvragen en bronnen, wettekst met markeringen,
-  begrippen, korte verantwoording. De indeling (v2): titelblad, colofon, inhoud, 1 Samenvatting, 2 Leeswijzer (met de JAS-legenda),
-  3 Werkgebied, 4 Deelvragen en bronnen, 5 Analyse per bepaling, 6 Begrippen (lijst), dan de bijlagen (`BIJLAGEN`, letters op volgorde):
+  begrippen, korte verantwoording. De indeling (v3): titelblad, colofon, inhoud, 1 Samenvatting, 2 Leeswijzer (met de JAS-legenda),
+  3 Werkgebied (met de praktijkvoorbeelden als lijst, G7), 4 Deelvragen en bronnen, 5 Juridische scenario's (G10b,
+  `scenarios_regels`), 6 Analyse per bepaling, 7 Begrippen (lijst), 8 Afleidingsregels (elke regel met
+  status, regeltekst, dragers, voorbeelden, gaten en de telling van haar open punten; `regel_store.lijst`), 9 Open punten, dan de bijlagen (`BIJLAGEN`, letters op volgorde):
   Begripskaarten, Begrippendiagrammen, Bronnenregister, Contextbepalingen (rol context zonder markering, `Regeling.context`), Samenhang, Niet meegenomen,
   Verantwoording, en met de proefvlag `DOCUMENTEN` als laatste *Eigen documenten* (`EIGEN_DOCUMENTEN`, `Rapport.eigen_documenten`;
   None zonder de vlag, dan staat de bijlage er niet en houden de andere hun letter). Zie §*Eigen documenten*, *Delen in een
@@ -1306,7 +1318,20 @@ komt uit de skill (`references/afleidingsregels.md`, *Wat open blijft*):
 - **Lex leest mee, schrijft niet**: `GET /v1/werkgebieden/{id}` draagt `open_punten` (`samenvatting`: een telling per
   status en hoogstens `MAX_SAMENVATTING` punten in het kort, de open eerst). `agent/werkgebied_context.py` zet ze in
   het dossier van het gesprek. Zonder open punten is die tekst byte-gelijk.
-- **Het rapport** heeft hoofdstuk 7, *Open punten* (`werkgebied_rapport.open_punten_regels`, model `OpenPunt`).
+- **Het rapport** heeft hoofdstuk 8, *Open punten* (`werkgebied_rapport.open_punten_regels`, model `OpenPunt`).
+- **Aan wie een punt gaat** (G2, plan methode-gaten): elk punt draagt `geadresseerde` (`geadresseerde_van`, afgeleid):
+  een gesignaleerd punt gaat naar wie de keuze noemt, ontbrekend uitvoeringsbeleid en een interpretatiekeuze naar `beleid`,
+  de rest is `intern`. `GET …/open-punten?geadresseerde=` filtert erop. Bij ontbrekend beleid dat je signaleert, zegt
+  `Besluit.vorm` welke vorm het beleid nodig heeft (`beleidsregel` of `intern_document`; elders 422 `vorm`).
+- **De lijst voor het beleid of de wetgever** (`GET …/open-punten/export?geadresseerde=beleid|wetgever&formaat=md|pdf|json`,
+  vóór `{punt_id}`): de besloten punten voor die geadresseerde als eigen document (`werkgebied_rapport.Oplevering`,
+  `oplevering_regels`; `werkgebied_export.oplevering`), met de telling van wat nog open staat. Zonder graaf: waar een punt
+  aan hangt, komt uit Postgres (`open_punt_store.aanhaking_labels`), een bron krijgt haar plek uit de IRI.
+- **Formuleringen onder één begrip** (G13): `combineren` en het akkoord op een of meer groepen roepen in hun transactie
+  `open_punt_store.stel_synoniemen_voor` aan. Dragen de duidingen van het begrip twee of meer verschillende formuleringen
+  (`formulering_sleutel`: zonder hoofdletters, randleestekens en lidwoord vooraan), dan komt er een interpretatiekeuze met
+  herkomst `systeem`: lezing A synoniemen (signaal aan de wetgever), lezing B een verschil in betekenis (splitsen).
+  Idempotent op vraag en begrip. Geen client kan de herkomst `systeem` claimen (`OpenPuntAanmaak`).
 - **Het onderzoekspunt van de bronselectie is een open punt** (soort `onderzoekspunt`, aan de deelvraag, of bij een
   werkgebied zonder deelvragen aan het werkgebied: soort `werkgebied`).
   - Het overzicht van de bronselectie toont de open punten per deelvraag (`open_punten: [{id, tekst, status}]`), en de
@@ -1314,6 +1339,61 @@ komt uit de skill (`references/afleidingsregels.md`, *Wat open blijft*):
   - De statusroute weigert het oude veld `open_punten` (422). De kolom `bronselectie_voortgang.open_punten` leest of
     schrijft niemand meer; ze blijft alleen staan voor bestaande databases.
   - Lex legt een punt vast met `POST …/open-punten`; dat staat in `agent_toegang.TOEGESTAAN`, het besluit niet.
+
+## Validatiegevallen
+
+`validatiegevallen.py` (G16, stap 1): `GET /v1/werkgebieden/{id}/validatiegevallen?formaat=json|csv[&download=true]`. De
+voorbeelden waarover de jurist oordeelde, als gevallen om een uitvoeringssysteem mee te toetsen: bij een regel `juist`,
+`onjuist` of `kan_niet`, bij een begrip `wel` of `niet`. Een afgewezen of vervangen regel en een vervangen begrip doen niet
+mee. Elk geval draagt de status van zijn object; `goedgekeurd` is geaccordeerd. CSV met de formuleverdediging van de
+exports (`annotatie_export.cel`). Alleen lezen; niet in `agent_toegang.TOEGESTAAN`. Tests: `tests/test_methode_gaten_fase1.py`.
+
+## Juridische scenario's
+
+`scenarios.py`, `scenario_store.py`, `scenario_contracts.py` (G10b; `docs/architectuur/plan-methode-gaten.md` fase 2b).
+De vorm komt uit de skill (`.claude/skills/wetsanalyse/references/juridisch-scenario.md`). Stijl C, het patroon van een
+open punt.
+
+- **Tabellen**: `scenarios` (inhoud als JSON, `nr`, `volgorde`, `status`, `besluit`) en `scenario_revisies` (volledige
+  kopie per revisie, met het werkgebied). Beide in `WERKGEBIED_TABELLEN`.
+- **De identiteit**: S01, S02 (`sid`, uit `nr`), nooit opnieuw uitgegeven, ook niet na wissen (`_hoogste_uitgegeven`
+  leest de audit). Een stap heet S01.3 (`nr`, de plaats in de tijd) en houdt een eigen `id` (`st-…`): een stap met een
+  bekend id blijft die stap, ook als er een stap tussen komt. Daarop hangt straks de koppeling stap ↔ deelvraag (2c).
+- **De inhoud**: naam, `praktijkvoorbeeld_id` (G7), `happy` (hoogstens één per werkgebied, 409 `al_een_happy`),
+  `variant_van` + `afwijking`, `rechtssubject {rol, naam}` en de stappen: gebeurtenis in de term van de wet, moment,
+  soort (handeling, gebeurtenis, tijdsverloop), rechtsfeit (markering en/of begrip), toestand ervoor en erna
+  (rechtsbetrekkingen: een verwijzing naar een begrip of markering, of vrije tekst; `stand` leidt de api af:
+  `geanalyseerd` of `nog_niet_geanalyseerd`), rechtsgevolgen (`effect` ontstaat, wijzigt of eindigt, met als
+  grondslag een relatie `R…` van het type creëert, wijzigt of beëindigt: 422 `grondslag_type` bij een ander type),
+  bronnen (een bronselectie of markering) en `buiten_werkgebied {reden}`. Een rechtsgevolg is dus geen eigen element.
+- **Verwijzingen bestaan** bij schrijven (422 `onbekend` met de lijst), en dragen bij lezen `bestaat`
+  (`markering_bestaat`, `begrip_bestaat` bij het rechtsfeit): een markering kan later verdwijnen.
+- **Eén schrijfpad** (`_gewijzigd_in`): werkgebiedslot, scenarioslot, `verwachte_revisie` → 412, revisie +1, kopie en
+  audit `scenario-*`. Een wijziging van de inhoud maakt een geaccordeerd scenario weer `concept`. Accorderen vraagt ten
+  minste één stap (422 `geen_stappen`); heropenen zet het terug. De volgorde (`POST …/scenarios/volgorde`, alle ids) is
+  geen inhoud: geen revisie, wel de audit `scenario-volgorde`. Wissen is echt wissen; een scenario met varianten pas
+  als die los zijn (409 `heeft_varianten`).
+- **Lex leest mee**: `GET /v1/werkgebieden/{id}` draagt `scenarios` (`samenvatting`: telling per status en hoogstens
+  `MAX_SAMENVATTING` in het kort, het happy scenario eerst). Schrijven doet het agent-token nog niet; maken via het gesprek
+  komt met fase 2d.
+- Artefactsoorten: `scenario` (ref `werkgebied_id`, `scenario_id`) en `scenarios` (ref `werkgebied_id`), met versies.
+- **Stap ↔ deelvraag** (G10d, plan methode-gaten fase 2c): de bestaande koppeltabel `werkgebied_deelvraag_koppelingen`
+  met `soort = "stap"` en `doel_id = <stap-id>`; geen eigen mechanisme. Een stap telt zolang hij in een scenario van
+  het werkgebied staat (`werkgebied_deelvragen._geldig`, uit `scenario_store.stappen_in`): een stap die uit zijn
+  scenario verdween, of van een gewist scenario, valt bij het lezen weg, zoals een weggehaalde bron. Koppelen kan van
+  twee kanten: `stappen` op `PATCH …/deelvragen/{id}` (de lijst vervangt; een scope-wijziging met werkgebiedrevisie, 422
+  `stap_onbekend`) en `POST …/scenarios/{s}/stappen/{stap}/deelvragen {deelvragen}` (alleen actieve deelvragen, 422
+  `deelvraag_onbekend`; 404 `stap_niet_gevonden`). Die laatste neemt het werkgebiedslot en schrijft de audit
+  `scenario-stap-gekoppeld`, zonder revisie: de revisie en de status van het scenario veranderen niet (de regel van de
+  volgorde). Een vervangen deelvraag geeft haar stappen aan de opvolger (`_vervang`). Bij lezen draagt elke stap
+  `deelvragen` (actieve deelvragen, in hun volgorde).
+- **De controle van 1e** (`scenario_controle.controle`, `GET …/scenarios/controle`): `deelvragen_zonder_stap` (actief,
+  zonder geldige stap en zonder `buiten_scenario`; een deelvraag van de soort `begrippenkader` alleen als haar stap
+  verdween, K5, met `stap_verdwenen`), `stappen_zonder_deelvraag` (zonder `buiten_werkgebied`) en
+  `scenarios_zonder_happy`, plus `in_orde` en een telling. De werkplek, het rapport en later G5 lezen deze ene functie.
+- **Het rapport**: hoofdstuk 5, *Juridische scenario's* (`werkgebied_rapport.scenarios_regels`, model `Scenario`), met
+  per stap de deelvragen en aan het eind de lijst *Afbakening* (`Rapport.afbakening`, de controle van 1e).
+- Tests: `tests/test_scenarios.py`.
 
 ## Bronnen vinden met Lex
 
@@ -1365,7 +1445,7 @@ werkgebied zonder deelvragen werkt zoals altijd.
 
 - **Tabellen** `werkgebied_deelvragen` (vraag, volgorde, `status` `actief` | `voorgesteld` | `afgewezen` |
   `vervangen`, `herkomst` `analist` | `lex`, reden, `vervangt`, soft delete) en `werkgebied_deelvraag_koppelingen` (een set per
-  deelvraag, `soort` `bron` | `begrip`, zonder foreign key; wat niet meer bestaat valt bij het lezen weg).
+  deelvraag, `soort` `bron` | `begrip` | `stap`, zonder foreign key; wat niet meer bestaat valt bij het lezen weg).
   `GET /v1/werkgebieden/{id}` draagt `deelvragen` (actief en voorgesteld, met hun geldige koppelingen).
 - **Een actieve deelvraag hoort bij de scope**: toevoegen en weghalen (`POST …/deelvragen/samen`, de bewerkstand in
   één revisie) en wijzigen (`PATCH …/deelvragen/{id}`: tekst, volgorde, overnemen met `status: actief`, afwijzen met
@@ -1373,8 +1453,9 @@ werkgebied zonder deelvragen werkt zoals altijd.
   van een voorstel van Lex zet de herkomst op `lex_aangepast`; een reden bij overnemen of aanpassen blijft staan. Met
   `?vorm=deelvraag` geeft de PATCH `{revisie, deelvraag}` (de deelvraag in elke stand, ook afgewezen met haar reden)
   in plaats van het hele werkgebied. Elke deelvraag draagt `bron_rollen` (selectie-id → eigen rol, alleen waar die er is). Dezelfde vraag nog
-  eens (genormaliseerd: hoofdletters, diakrieten, leestekens) geeft 409 `al_gesteld`. De koppelingen zet geen client
-  zelf: ze ontstaan bij het opnemen van een kandidaat (`koppel_bron_in`) en gaan mee bij een vervanging.
+  eens (genormaliseerd: hoofdletters, diakrieten, leestekens) geeft 409 `al_gesteld`. De bron- en begripkoppelingen
+  zet geen client zelf: ze ontstaan bij het opnemen van een kandidaat (`koppel_bron_in`) en gaan mee bij een
+  vervanging. Stappen wel (`stappen`, zie §*Juridische scenario's*).
 - **Voorstellen van Lex** (`POST …/deelvragen/voorstellen {vragen, model}`, graph-qa): geen revisie, alleen
   het slot en een auditregel `deelvragen-voorgesteld`. Wat er al staat, is afgewezen of weggehaald, komt er
   niet bij (`overgeslagen` met de reden).
@@ -1387,8 +1468,15 @@ werkgebied zonder deelvragen werkt zoals altijd.
   en Lex stelt haar tekst niet opnieuw voor. `koppel_bron_in` volgt een vervangen deelvraag naar haar
   actieve opvolger(s). `GET …/deelvragen/{id}` geeft één deelvraag in elke stand, met `opvolgers` en de open
   `voorstellen` die haar vervangen (het deelvraagpaneel van de werkplek).
+- **Soort en onderwerp** (G17): kolommen `soort` (`direct` | `begrippenkader`, standaard `direct`) en `onderwerp`
+  (≤ 100 tekens, witruimte genormaliseerd) op `werkgebied_deelvragen`, in de PATCH, in de bewerkstand (`nieuw` mag een
+  tekst of `{vraag, soort, onderwerp}` zijn; `wijzigen` neemt ze mee als ze er staan), in het voorstel van Lex (een
+  item van `vragen` mag hetzelfde object zijn) en bij het aanmaken van een werkgebied. `GET …/deelvragen/onderwerpen`
+  geeft de onderwerpen die er al zijn met hun aantal. Het rapport groepeert hoofdstuk 4 op onderwerp als er een is.
+  `buiten_scenario` (tekst) zegt waarom een deelvraag geen gebeurtenis nodig heeft (G10d, de controle van 1e).
 - **Dekking** (`GET …/deelvragen/dekking`): per actieve deelvraag `met_bron` of `geen_bron`, met de gekoppelde
-  bronnen; uit Postgres, zonder graaf. Een begrip telt niet mee: begrippen horen bij het werkgebied, niet bij
+  bronnen; uit Postgres, zonder graaf. Daarnaast `stappen: {aantal, met_bron, per_stap: [{id, nr, gebeurtenis,
+  met_bron}]}` (G10d, 1g): een stap heeft een bron als hij er zelf een draagt of de deelvraag er een heeft. Een begrip telt niet mee: begrippen horen bij het werkgebied, niet bij
   een deelvraag (spoor K, methode M04 H3). De werkplek toont per deelvraag de voortgang van de bronselectie.
 - **De bronnenrun zoekt per deelvraag**: `bronnen_run_store.invoer_van` neemt de actieve deelvragen op (alleen
   met deelvragen een sleutel, zodat de `invoer_id` van een werkgebied zonder deelvragen gelijk blijft); met
@@ -1760,7 +1848,8 @@ de stand van die beurt zien, dan heb je een momentopname nodig. Alleen een begri
   - `begrip`: het begrip met zijn relaties;
   - `begrippen`: de groepen;
   - `annotatie`: de v2-weergave van de bronnode;
-  - `regel`: de regel; `regels`: de regels en de hiërarchie van het werkgebied.
+  - `regel`: de regel; `regels`: de regels en de hiërarchie van het werkgebied;
+  - `scenario`: het scenario; `scenarios`: de scenario's van het werkgebied.
 
   Het id komt in `artefact.ref.versie` van het bericht. Een user-bericht krijgt er geen. Een
   bericht is daarna onveranderlijk, dus de versie hoort voorgoed bij die beurt.
@@ -1768,7 +1857,7 @@ de stand van die beurt zien, dan heb je een momentopname nodig. Alleen een begri
   geen eigen versie; die zie je in *Nu*.
 - **Per object tellen, over gesprekken heen.** Daarvoor dient de `sleutel`: `werkgebied:<wid>`,
   `deelvraag:<wid>:<did>`, `bronselectie:<wid>`, `begrip:<wid>:<bid>`, `begrippen:<wid>`, `regel:<wid>:<rid>`,
-  `regels:<wid>` of `annotatie:<bron_iri>`. De objecten zijn gedeeld, dus hun versies ook.
+  `regels:<wid>`, `scenario:<wid>:<sid>`, `scenarios:<wid>` of `annotatie:<bron_iri>`. De objecten zijn gedeeld, dus hun versies ook.
 - **Idempotent op (`run_id`, `sleutel`)** (unieke index `ux_artefact_versies_run_sleutel`): dezelfde beurt nog eens
   geeft dezelfde versie.
 - **Een mislukte opname laat het bericht landen**, zonder `versie`. Denk aan een object dat niet meer bestaat, een

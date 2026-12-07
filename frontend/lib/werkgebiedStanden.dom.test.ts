@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
   lijstBegrippen: vi.fn(),
   haalKandidaten: vi.fn(),
   lijstRegels: vi.fn(),
+  lijstOpenPunten: vi.fn(),
   haalWerkvoorraad: vi.fn(),
   haalDelegaties: vi.fn(),
   luisterNaarDelegaties: vi.fn(),
@@ -35,6 +36,7 @@ beforeEach(() => {
   api.lijstBegrippen.mockResolvedValue({ begrippen: [{ id: "c1" }] });
   api.haalKandidaten.mockResolvedValue({ kandidaten: [{ id: "k1" }, { id: "k2" }] });
   api.lijstRegels.mockResolvedValue([{ id: "r1" }]);
+  api.lijstOpenPunten.mockResolvedValue([{ id: "p1" }]);
   api.haalWerkvoorraad.mockResolvedValue(werkvoorraad);
 });
 afterEach(() => cleanup());
@@ -46,6 +48,7 @@ describe("useWerkgebiedStand", () => {
     expect(result.current.gesprekken).toEqual([{ id: "g1" }]);
     expect(result.current.begrippen).toEqual([{ id: "c1" }]);
     expect(result.current.kandidaten).toHaveLength(2);
+    await waitFor(() => expect(result.current.openPunten).toEqual([{ id: "p1" }]));
     expect(api.lijstGesprekken).toHaveBeenCalledWith({ werkgebiedId: "wg1", gearchiveerd: false });
     await waitFor(() => expect(result.current.werkvoorraad).toEqual(werkvoorraad));
   });
@@ -55,10 +58,11 @@ describe("useWerkgebiedStand", () => {
     api.lijstGesprekken.mockRejectedValue(new Error("weg"));
     api.haalKandidaten.mockRejectedValue(new Error("weg"));
     api.lijstRegels.mockRejectedValue(new Error("weg"));
+    api.lijstOpenPunten.mockRejectedValue(new Error("weg"));
     api.haalWerkvoorraad.mockResolvedValue({ kapot: true });
     const { result } = renderHook(() => useWerkgebiedStand(wg()));
     await waitFor(() => expect(api.haalWerkvoorraad).toHaveBeenCalled());
-    expect(result.current).toEqual({ gesprekken: null, begrippen: null, kandidaten: null, regels: null, werkvoorraad: null });
+    expect(result.current).toEqual({ gesprekken: null, begrippen: null, kandidaten: null, regels: null, openPunten: null, werkvoorraad: null });
   });
 
   it("zonder bronnen of zonder de werkvoorraad vraagt hij de graaf niet", async () => {

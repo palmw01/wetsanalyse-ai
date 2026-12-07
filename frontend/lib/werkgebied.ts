@@ -51,6 +51,17 @@ export const DOSSIER_VELDEN = [
 
 export type DossierVeld = (typeof DOSSIER_VELDEN)[number]["veld"];
 
+/** Staat er iets in dit dossierveld? Bij het praktijkvoorbeeld telt de lijst. */
+export function dossierGevuld(wg: { praktijkvoorbeelden?: { tekst: string }[] } & Partial<Record<DossierVeld, string>>, veld: DossierVeld): boolean {
+  return veld === "praktijkvoorbeeld" ? praktijkvoorbeeldenVan(wg).length > 0 : !!(wg[veld] ?? "").trim();
+}
+
+/** De praktijkvoorbeelden van een werkgebied (G7), van gangbaar naar zeldzaam; een oudere api kent alleen het ene veld. */
+export function praktijkvoorbeeldenVan(wg: { praktijkvoorbeeld?: string; praktijkvoorbeelden?: { tekst: string }[] }): string[] {
+  if (wg.praktijkvoorbeelden?.length) return wg.praktijkvoorbeelden.map((v) => v.tekst);
+  return wg.praktijkvoorbeeld?.trim() ? [wg.praktijkvoorbeeld] : [];
+}
+
 /** Het hele werkgebied als één bestand (api `werkgebied_export`): één vaste inhoud, op de stand van nu. */
 export const WERKGEBIED_EXPORT_FORMATEN = [
   { formaat: "pdf" as const, label: "PDF van het werkgebied", uitleg: "dossier, bronnen met wettekst, annotaties en begrippen" },
@@ -179,8 +190,15 @@ const WERKGEBIED_ROUTES = new Map<string, RouteRegel>([
   ["kandidaten", alleenDeel],
   ["regels", regelRoute],
   ["parameterwaarden", (pad) => pad.length <= 3],
-  // Open punten (lessenbundel 4): lezen, een punt vastleggen, het besluit van de jurist en omhangen (na een vervanging).
+  // Open punten (lessenbundel 4): lezen, een punt vastleggen, het besluit van de jurist en omhangen (na een vervanging);
+  // `open-punten/export` is de lijst voor het beleid of de wetgever (G2).
   ["open-punten", (pad) => pad.length <= 3 || (pad.length === 4 && isEen(pad[3], "besluit", "revisies", "omhangen"))],
+  // De beoordeelde voorbeelden als validatiegevallen (G16): alleen lezen.
+  ["validatiegevallen", (pad) => pad.length === 2],
+  // Juridische scenario's (G10b): de lijst, de volgorde (`volgorde` staat op de plek van een id), één scenario, zijn
+  // revisies en besluiten.
+  ["scenarios", (pad) => pad.length <= 3
+    || (pad.length === 4 && !!pad[2] && isEen(pad[3], "accorderen", "heropenen", "revisies"))],
   ["groepen", groepRoute],
   ["begrippen", begripRoute],
 ]);

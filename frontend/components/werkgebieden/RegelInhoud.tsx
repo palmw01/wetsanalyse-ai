@@ -221,7 +221,7 @@ function Dragers({ stand, regel }: { stand: RegelStand; regel: Regel }) {
       <Lijst label="Dragende passages">
         {volgorde.map((d) => (
           <LijstRij key={d.id} data-regel-drager={d.rol}
-            titel={<Link href={elementPad(d.element_id)} className="focus-ring rounded text-lint hover:underline">{DRAGER_ROL_LABEL[d.rol]}{d.geval ? ` · geval ${d.geval}` : ""}</Link>}
+            titel={<Link href={elementPad(d.element_id, regel.werkgebied_id)} className="focus-ring rounded text-lint hover:underline">{DRAGER_ROL_LABEL[d.rol]}{d.geval ? ` · geval ${d.geval}` : ""}</Link>}
             meta={<DragerBron d={d} />}
             status={<StatusLabel toon={d.beoordeling === "akkoord" ? "groen" : d.beoordeling === "afgewezen" ? "rood" : "geel"}>
               {DRAGER_BEOORDELING_LABEL[d.beoordeling]}</StatusLabel>}

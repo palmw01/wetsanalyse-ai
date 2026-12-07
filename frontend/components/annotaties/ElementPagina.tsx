@@ -12,6 +12,7 @@ import { Kaart, PaginaKop, SplitDetail, Stip } from "@/components/ui/Pagina";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { WettekstBlok } from "@/components/wettekst/WettekstBlok";
 import { WaaromUitklap } from "@/components/annotaties/WaaromUitklap";
+import { OpenPunten } from "@/components/werkgebieden/OpenPunten";
 import { WerkgebiedSchil } from "@/components/werkgebieden/WerkgebiedSchil";
 import { isBeslist, LIFECYCLE_LABEL } from "@/lib/annotatie";
 import { beslisElement, haalElementDetail, nodeLink, type ElementDetail } from "@/lib/annotatieNode";
@@ -50,7 +51,11 @@ function kort(tekst: string, max = 60): string {
  *  letterlijke wettekst, de classificatie met haar herkomst, en de beoordeling – accorderen, afwijzen met
  *  een reden, of heropenen. Klasse en grens aanpassen blijft in de annotatie van de bepaling, waar de
  *  andere markeringen ernaast staan. */
-export function ElementPagina({ id }: { id: string }) {
+export function ElementPagina({ id, werkgebiedId }: {
+  id: string;
+  /** Kwam je hier vanuit een werkgebied (een begrip, een regel), dan leg je bij deze markering een open punt vast (G1). */
+  werkgebiedId?: string;
+}) {
   const [d, setD] = useState<ElementDetail | null>(null);
   const [fout, setFout] = useState<string | null>(null);
   const [melding, setMelding] = useState<string | null>(null);
@@ -198,6 +203,10 @@ export function ElementPagina({ id }: { id: string }) {
                   </Link></li>
                 </ul>
               </Kaart>
+              {werkgebiedId && (
+                <OpenPunten werkgebiedId={werkgebiedId} aan={{ soort: "markering", id: el.id }} revisie={d.laag.revisie}
+                  alleenLezen={false} onBesluit={() => undefined} />
+              )}
               <Kaart titel="Herleidbaarheid">
                 <Regels className="text-xs">
                   <Regel naam="Laag">revisie {d.laag.revisie}{afgerond ? " · afgerond" : ""}</Regel>

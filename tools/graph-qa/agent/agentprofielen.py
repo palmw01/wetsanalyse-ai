@@ -557,6 +557,7 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                             'get_lid',
                                             'get_regel',
                                             'get_regeling_info',
+                                            'get_scenario',
                                             'graph_schema',
                                             'grondslagen',
                                             'inhoudsopgave',
@@ -977,4 +978,4 @@ REGISTER = {'profielen': {'algemeen': {'beschrijving': 'Beantwoordt de overige v
                                           'tools': ('geldigheid',
                                                     'get_artikel',
                                                     'search_wetgeving')}},
- 'sha256': '015b2f8a83fba7b9d924ac637e93fb6bc1e5b1a98d83ddd9d2ef97dd26aa8043'}
+ 'sha256': '2a5382864428e80ea684009d452021396e8e5239452ea38061fc9b3bab3403b4'}

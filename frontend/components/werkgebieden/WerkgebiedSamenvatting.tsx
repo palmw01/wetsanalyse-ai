@@ -13,9 +13,9 @@ import { splits } from "@/lib/deelvragen";
 import type { Werkgebied } from "@/lib/types";
 import { useBronselectieStand } from "@/lib/useBronselectieStand";
 import type { BronselectieOverzicht } from "@/lib/bronselectie";
-import { DOSSIER_VELDEN } from "@/lib/werkgebied";
+import { DossierWaarde } from "@/components/werkgebieden/DossierWaarde";
+import { DOSSIER_VELDEN, dossierGevuld } from "@/lib/werkgebied";
 import { deelvraagPad, projectPad } from "@/lib/werkgebiedPaden";
-import { metLeesbareBronnen } from "@/lib/bronKandidaten";
 
 /** Wat het werkgebied is, in één oogopslag: het dossier in de volgorde van de methode (aanleiding,
  *  context, doel, analysevraag, praktijkvoorbeeld, afbakening), de actieve deelvragen met hun stand, en hoeveel
@@ -42,11 +42,9 @@ export function WerkgebiedSamenvatting({ wg, bronselectie, className = "" }: {
     <Regels data-werkgebied-samenvatting className={`text-sm ${className}`}>
       {DOSSIER_VELDEN.map(({ veld, label }) => (
         <Regel key={veld} naam={label} data-dossier-veld={veld}>
-          {(wg[veld] ?? "").trim()
-            ? <span className="whitespace-pre-line">{metLeesbareBronnen(wg[veld] ?? "")}</span>
-            : (
-              <span className="text-muted">{`Nog geen ${label.toLowerCase()}.`}</span>
-            )}
+          {dossierGevuld(wg, veld)
+            ? <DossierWaarde wg={wg} veld={veld} />
+            : <span className="text-muted">{`Nog geen ${label.toLowerCase()}.`}</span>}
         </Regel>
       ))}
       {/* Het zoekbereik (4 nov 2026): de regelingen waarin de bronselectie zoekt. Aanvullen gaat via Lex (*Vul de

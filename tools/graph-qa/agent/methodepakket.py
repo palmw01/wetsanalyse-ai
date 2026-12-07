@@ -1,36 +1,36 @@
 # Gegenereerd uit de wetsanalyse-skill; niet handmatig bewerken.
 # Draai scripts/genereer_jas_klassen.py.
-PAKKET = {'bronbestanden': {'SKILL.md': 'fc2f9b2b371f32befc80d562675fe29d629a042d62be272de5b24bf9f59e537e',
+PAKKET = {'bronbestanden': {'SKILL.md': '5425a450d5bd2b45906bddb90467d66e072233dd48c73d91be3ac6238f56584e',
                    'agentrollen.json': 'a87a8bc9a2c6cb16a46fa33150f32cc83f1f2a47c1f0e01184f38a8b7c5994fa',
                    'contenttoets/SKILL.md': '8d155ec49aa22dc50de41ad2dc70a7ce0fbd42ee9e747ac66d63384f8ffc9001',
                    'contenttoets/agentrollen.json': '75a21f94f4ff6c7ed9d228c1e92fcb0d7a578aa1de5bc64d6a07b371de002082',
                    'contenttoets/references/agentrollen.md': 'd0f607165d7d8f995cef5f19c65cc68b47259b48b0b952cf007c426c358b26a0',
                    'contenttoets/references/bronnen.md': '04f9fe22cf049b18bc8d09a57ce78b38850d5f6395e03736ed20377fabe013f6',
                    'references/agentrollen.md': '26e1550d15e59ed7fa2c7910b09337cb7e8aa7d476a80d8990a9d8e4cef5564f',
-                   'references/bronnen.md': '1b59eac2132bafbebf1c1ad7fab20f0a837eb7c626b0289a42b0cf5b609d40e3',
+                   'references/bronnen.md': 'acdb34cd3a3453c9c15eb87ffea2841ded1ff149d559e1e5d649454db03c1283',
                    'references/deelvragen-en-bronnen.md': '480d3ff17a613799e4f1cc380488e2c47d60bd1babe9256f85ba75c205c17490',
                    'references/jas-klassen-referentie.md': '4b7880db205758e566b132bdd18f15aee073a5a49b700f057922c86a4991f918',
                    'references/nl-sbb-en-b1.md': 'ceeb1110d57ed267ef04fe4289ae701562290689525b14c9783908dcb3575411',
                    'wetsuitvoering/BRON.md': '1860919287fd49783ead620f664ffc5abe302ffdcdcc62b78138f0d1b31a1a31',
-                   'wetsuitvoering/SKILL.md': '0752eea0ab930d631730fc5667f16b5e4521f60a9eb0c927022b54bc08122793',
+                   'wetsuitvoering/SKILL.md': 'b335b4b421ecfebdaab42fe3cbbf2282be813038fff39d6bfb57e0c0d6db032b',
                    'wetsuitvoering/agentrollen.json': '9db3cfa57d88e61a3968ba86f41c32dbe7f38be066d63c8587c10da3454a8fa9',
-                   'wetsuitvoering/references/bronnen.md': 'e13d2a91da44dbd9161e297baf73394d5a12a20760ee358276980c7ff113cf4f',
+                   'wetsuitvoering/references/bronnen.md': 'fa282a3bb581f9e93457cd79bcc26dec8dfb91d5552b1960c39c0a8192a9209e',
                    'wetsuitvoering/references/relevant-feit.md': 'f1257939e7408ed5eb7fb9ee4828cec2d665f17995539473acb15441f9a6d409',
                    'wetsuitvoering/references/scenario.md': 'cd6f2af111433f457d1b81732538f90d98c387fefe05df4e8a2e768c1a62104c'},
  'lex': {'beschrijving': 'Analyseert Nederlandse wet- en regelgeving volgens de methode '
                          'Wetsanalyse en het Juridisch Analyseschema (JAS): een werkgebied '
-                         'afbakenen (analysevraag, deelvragen, bronselectie), bepalingen ontleden, '
-                         'markeren en classificeren in de dertien JAS-klassen, de samenhang '
-                         'vastleggen (rechtsbetrekkingen, rechtsfeiten, afleidingsregels, '
-                         'voorwaarden), begrippen formuleren volgens NL-SBB en een brononderbouwd '
-                         'conceptanalysedossier opstellen. Gebruik deze skill zodra iemand een '
-                         'wetsartikel wil ontleden, annoteren of duiden, vraagt welke JAS-klasse '
-                         'een formulering heeft, een werkgebied of deelvragen wil opstellen, '
-                         'bronnen bij een analysevraag zoekt, een begrip of definitie uit '
-                         'wetgeving wil vastleggen, of een wetsanalyse, regelanalyse of juridische '
-                         'analyse van een regeling noemt, ook als het woord JAS niet valt. Niet '
-                         'voor een juridisch scenario met aktes (dat is de skill wetsuitvoering) '
-                         'en niet voor juridisch advies.',
+                         'afbakenen (analysevraag, deelvragen, juridisch scenario, bronselectie), '
+                         'bepalingen markeren en classificeren in de dertien JAS-klassen, de '
+                         'samenhang vastleggen, begrippen formuleren volgens NL-SBB, de analyse '
+                         'valideren met een juridisch scenario en een conceptanalysedossier '
+                         'opstellen. Gebruik deze skill zodra iemand een wetsartikel wil ontleden, '
+                         'annoteren of duiden, vraagt welke JAS-klasse een formulering heeft, een '
+                         'werkgebied, deelvragen of een juridisch scenario wil opstellen, bronnen '
+                         'bij een analysevraag zoekt, een begrip of definitie uit wetgeving wil '
+                         'vastleggen, of een wetsanalyse, regelanalyse of juridische analyse van '
+                         'een regeling noemt, ook als het woord JAS niet valt. Niet voor aktes, '
+                         'juridisch relevante feiten of een gegevensmodel volgens het JRM (dat is '
+                         'de skill wetsuitvoering) en niet voor juridisch advies.',
          'herkomst': 'Methode Wetsanalyse (Ausems, Bulles & Lokin) en het JAS (BZK); de bronnen '
                      'staan in references/bronnen.md',
          'label': 'Wetsanalyse: JAS',
@@ -291,7 +291,7 @@ PAKKET = {'bronbestanden': {'SKILL.md': 'fc2f9b2b371f32befc80d562675fe29d629a042
                                     'doelcontract; verricht geen juridische duiding. Gebruik '
                                     'alleen aangetroffen versiegegevens, geen veronderstelde '
                                     'geldigheid.'}},
- 'sha256': '6ac76382c34b6d1be64ecfd878da850d71f123ef288f09d984c335a69520dd5e',
+ 'sha256': 'cf7a77ec2c0ea55000e3f81e7d2a553545ca7f076ec1b47e18e0bab0e8d19dc1',
  'skills': {'contenttoets': {'lex': {'beschrijving': 'Toetst een stuk content, zoals een webtekst, '
                                                      'brief of FAQ, op juistheid en volledigheid '
                                                      'tegen de bron: de geldende wet- en '
@@ -325,24 +325,25 @@ PAKKET = {'bronbestanden': {'SKILL.md': 'fc2f9b2b371f32befc80d562675fe29d629a042
                                                     'volgens de methode Wetsanalyse en het '
                                                     'Juridisch Analyseschema (JAS): een werkgebied '
                                                     'afbakenen (analysevraag, deelvragen, '
-                                                    'bronselectie), bepalingen ontleden, markeren '
-                                                    'en classificeren in de dertien JAS-klassen, '
-                                                    'de samenhang vastleggen (rechtsbetrekkingen, '
-                                                    'rechtsfeiten, afleidingsregels, voorwaarden), '
-                                                    'begrippen formuleren volgens NL-SBB en een '
-                                                    'brononderbouwd conceptanalysedossier '
-                                                    'opstellen. Gebruik deze skill zodra iemand '
-                                                    'een wetsartikel wil ontleden, annoteren of '
+                                                    'juridisch scenario, bronselectie), bepalingen '
+                                                    'markeren en classificeren in de dertien '
+                                                    'JAS-klassen, de samenhang vastleggen, '
+                                                    'begrippen formuleren volgens NL-SBB, de '
+                                                    'analyse valideren met een juridisch scenario '
+                                                    'en een conceptanalysedossier opstellen. '
+                                                    'Gebruik deze skill zodra iemand een '
+                                                    'wetsartikel wil ontleden, annoteren of '
                                                     'duiden, vraagt welke JAS-klasse een '
-                                                    'formulering heeft, een werkgebied of '
-                                                    'deelvragen wil opstellen, bronnen bij een '
-                                                    'analysevraag zoekt, een begrip of definitie '
-                                                    'uit wetgeving wil vastleggen, of een '
-                                                    'wetsanalyse, regelanalyse of juridische '
-                                                    'analyse van een regeling noemt, ook als het '
-                                                    'woord JAS niet valt. Niet voor een juridisch '
-                                                    'scenario met aktes (dat is de skill '
-                                                    'wetsuitvoering) en niet voor juridisch '
+                                                    'formulering heeft, een werkgebied, deelvragen '
+                                                    'of een juridisch scenario wil opstellen, '
+                                                    'bronnen bij een analysevraag zoekt, een '
+                                                    'begrip of definitie uit wetgeving wil '
+                                                    'vastleggen, of een wetsanalyse, regelanalyse '
+                                                    'of juridische analyse van een regeling noemt, '
+                                                    'ook als het woord JAS niet valt. Niet voor '
+                                                    'aktes, juridisch relevante feiten of een '
+                                                    'gegevensmodel volgens het JRM (dat is de '
+                                                    'skill wetsuitvoering) en niet voor juridisch '
                                                     'advies.',
                                     'herkomst': 'Methode Wetsanalyse (Ausems, Bulles & Lokin) en '
                                                 'het JAS (BZK); de bronnen staan in '
@@ -357,26 +358,29 @@ PAKKET = {'bronbestanden': {'SKILL.md': 'fc2f9b2b371f32befc80d562675fe29d629a042
             'wetsuitvoering': {'lex': {'beschrijving': 'Beschrijft hoe wet- en regelgeving in de '
                                                        'uitvoering uitpakt volgens het Juridisch '
                                                        'Referentiemodel (JRM 2), de methode '
-                                                       "wetsuitvoering: juridische scenario's en "
-                                                       'aktes opstellen (begintoestand, '
-                                                       'rechtsfeit, rechtsgevolgen, eindtoestand), '
-                                                       'rechtsgevolgen expliciet vastleggen, '
-                                                       'juridisch relevante feiten en feittypen '
-                                                       'formuleren als opmaat naar een '
+                                                       'wetsuitvoering: juridische aktes opstellen '
+                                                       '(begintoestand, rechtsfeit, '
+                                                       'rechtsgevolgen, eindtoestand), '
+                                                       'rechtsgevolgen als eigen element '
+                                                       'vastleggen, juridisch relevante feiten en '
+                                                       'feittypen formuleren als opmaat naar een '
                                                        'gegevensmodel, en de JRM-classificaties '
                                                        'verbinden met het Juridisch Analyseschema. '
                                                        'Gebruik deze skill zodra iemand een '
-                                                       'scenario, tijdlijn of testgeval uit '
-                                                       'wetgeving wil afleiden, vraagt wat er '
-                                                       'juridisch verandert door een gebeurtenis, '
-                                                       'de happy flow en afwijkende gevallen wil '
-                                                       'uitwerken, rechtsgevolgen of juridisch '
-                                                       'relevante feiten wil vastleggen, een '
-                                                       'feitmodel, feittypen of een conceptueel '
-                                                       'informatiemodel uit wetgeving wil '
-                                                       'afleiden, of de stap van wettekst naar '
+                                                       'scenario met aktes of volgens het JRM wil '
+                                                       'uitwerken, testgevallen of een tijdlijn '
+                                                       'met aktes uit wetgeving wil afleiden, '
+                                                       'rechtsgevolgen of juridisch relevante '
+                                                       'feiten als eigen element wil vastleggen, '
+                                                       'een feitmodel, feittypen of een '
+                                                       'conceptueel informatiemodel uit wetgeving '
+                                                       'wil afleiden, of de stap van wettekst naar '
                                                        'gegevens of uitvoering wil zetten, ook als '
-                                                       'JRM niet genoemd wordt.',
+                                                       'JRM niet genoemd wordt. Het juridisch '
+                                                       'scenario van de methode Wetsanalyse (het '
+                                                       'pad, de deelvragen, het naspelen) is de '
+                                                       'skill wetsanalyse; deze skill bouwt erop '
+                                                       'voort.',
                                        'herkomst': 'Juridisch Referentiemodel (JRM 2), '
                                                    'specificatie van BZK (minbzk/wetsuitvoering, '
                                                    'commit 4a9b584); zie BRON.md',

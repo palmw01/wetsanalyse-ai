@@ -118,6 +118,9 @@ import type {
   VoorstelElement,
   Werkgebied,
   DeelvraagDetail,
+  DeelvraagOnderwerpen,
+  DeelvraagSoort,
+  NieuweDeelvraag,
   WerkgebiedAuditRegel,
   WerkgebiedInvoer,
   WerkgebiedSamenvatting,
@@ -131,7 +134,9 @@ import { isDekking, isHerbeoordelingen } from "./herbeoordeling";
 import { pathSegment } from "./url";
 import type { DragerBeoordeling, Regel, RegelKeten, RegelRevisie, VoorbeeldOordeel as RegelOordeel } from "./regels";
 import type { RegelsOverzicht } from "./regelsOverzicht";
-import type { Aanhaking, BesluitInvoer, OpenPunt } from "./openPunten";
+import { teBewaren, type Scenario, type ScenarioInhoud, type ScenarioRevisie } from "./scenario";
+import type { Aanhaking, BesluitInvoer, Geadresseerde, OpenPunt } from "./openPunten";
+import type { Validatiegevallen } from "./validatiegevallen";
 import { parseBevestiging } from "./werkgebiedAnnoteren";
 import { parseVervolg } from "./vraagLex";
 import { parseVraagkaart } from "./vraagkaart";
@@ -1598,7 +1603,12 @@ export async function verwijderBron(id: string, selectieId: string, verwachteRev
 
 /** De bewerkstand van de deelvragen: alles-of-niets, in één revisie. */
 export async function slaDeelvragenOp(
-  id: string, wijzigingen: { verwijderen: string[]; wijzigen: { id: string; vraag: string }[]; nieuw: string[] },
+  id: string,
+  wijzigingen: {
+    verwijderen: string[];
+    wijzigen: { id: string; vraag: string; soort?: DeelvraagSoort; onderwerp?: string }[];
+    nieuw: NieuweDeelvraag[];
+  },
   verwachteRevisie: number,
 ): Promise<Werkgebied> {
   return json<Werkgebied>(await fetch(wg(id, "deelvragen", "samen"),
@@ -1612,11 +1622,24 @@ export async function haalDeelvraag(id: string, deelvraagId: string): Promise<De
 
 export async function wijzigDeelvraag(
   id: string, deelvraagId: string,
-  wijziging: { vraag?: string; volgorde?: number; status?: "actief" | "afgewezen"; reden?: string },
+  wijziging: {
+    vraag?: string; volgorde?: number; status?: "actief" | "afgewezen"; reden?: string;
+    /** G17. */
+    soort?: DeelvraagSoort; onderwerp?: string;
+    /** G10d: de stappen (`st-…`) waaraan de deelvraag hangt; de lijst vervangt. */
+    stappen?: string[];
+    /** G10d: waarom geen gebeurtenis; leeg haalt de uitzondering weg. */
+    buiten_scenario?: string;
+  },
   verwachteRevisie: number,
 ): Promise<Werkgebied> {
   return json<Werkgebied>(await fetch(wg(id, "deelvragen", deelvraagId),
     jsonInit("PATCH", { ...wijziging, verwachte_revisie: verwachteRevisie })));
+}
+
+/** G17: de onderwerpen die er al zijn bij de deelvragen, als keuze. */
+export async function haalDeelvraagOnderwerpen(id: string): Promise<DeelvraagOnderwerpen> {
+  return json<DeelvraagOnderwerpen>(await fetch(wg(id, "deelvragen", "onderwerpen"), { cache: "no-store" }));
 }
 
 /** De peildatum en de toestand van de regelingen in de bronnen; faalt stil (`null`). */
@@ -2134,12 +2157,61 @@ export async function zoekRegels(params: URLSearchParams): Promise<RegelsOverzic
   return uit;
 }
 
+// --- Juridische scenario's (G10b, plan methode-gaten fase 2b) ------------------------------------
+// Het pad van één burger of bedrijf door de juridische gebeurtenissen. Maken gaat via het gesprek; de werkplek leest,
+// bewerkt en besluit, met de revisie in beeld (412 bij een tussentijdse wijziging).
+
+export async function lijstScenarios(id: string): Promise<Scenario[]> {
+  const { scenarios } = await json<{ scenarios?: Scenario[] }>(await fetch(wg(id, "scenarios"), { cache: "no-store" }));
+  if (!Array.isArray(scenarios)) throw new Error("De juridische scenario's hebben een onbekende vorm.");
+  return scenarios;
+}
+
+export async function haalScenario(id: string, scenarioId: string): Promise<Scenario> {
+  return json<Scenario>(await fetch(wg(id, "scenarios", scenarioId), { cache: "no-store" }));
+}
+
+export async function haalScenarioRevisies(id: string, scenarioId: string): Promise<ScenarioRevisie[]> {
+  return (await json<{ revisies: ScenarioRevisie[] }>(await fetch(wg(id, "scenarios", scenarioId, "revisies"),
+    { cache: "no-store" }))).revisies;
+}
+
+/** De inhoud vervangen; wat de api bij het lezen afleidt, gaat er eerst af (`teBewaren`). */
+export async function wijzigScenario(id: string, scenarioId: string, verwachteRevisie: number, inhoud: ScenarioInhoud): Promise<Scenario> {
+  return json<Scenario>(await fetch(wg(id, "scenarios", scenarioId),
+    jsonInit("PATCH", { verwachte_revisie: verwachteRevisie, inhoud: teBewaren(inhoud) })));
+}
+
+export async function accordeerScenario(id: string, scenarioId: string, verwachteRevisie: number, reden = ""): Promise<Scenario> {
+  return json<Scenario>(await fetch(wg(id, "scenarios", scenarioId, "accorderen"),
+    jsonInit("POST", { verwachte_revisie: verwachteRevisie, reden })));
+}
+
+export async function heropenScenario(id: string, scenarioId: string, verwachteRevisie: number): Promise<Scenario> {
+  return json<Scenario>(await fetch(wg(id, "scenarios", scenarioId, "heropenen"),
+    jsonInit("POST", { verwachte_revisie: verwachteRevisie })));
+}
+
+/** De scenario's van gangbaar naar zeldzaam: alle ids, in de nieuwe volgorde. Geen revisie, wel de audit. */
+export async function zetScenarioVolgorde(id: string, ids: string[]): Promise<Scenario[]> {
+  return (await json<{ scenarios: Scenario[] }>(await fetch(wg(id, "scenarios", "volgorde"), jsonInit("POST", { ids })))).scenarios;
+}
+
+export async function verwijderScenario(id: string, scenarioId: string, verwachteRevisie: number): Promise<void> {
+  const qs = new URLSearchParams({ verwachte_revisie: String(verwachteRevisie) });
+  await json<unknown>(await fetch(`${wg(id, "scenarios", scenarioId)}?${qs}`, { method: "DELETE" }));
+}
+
 // --- Open punten (L-X-1, lessenbundel 4) -----------------------------------------------------------
 // Lex legt een punt voor; de jurist besluit via één route, met de revisie in beeld.
 
-/** De open punten van het werkgebied; met `aan` alleen die op een regel (ook op een geval ervan) of ander object. */
-export async function lijstOpenPunten(id: string, aan?: { soort: "regel" | "begrip" | "markering" | "deelvraag"; id: string }): Promise<OpenPunt[]> {
-  const qs = aan ? `?${new URLSearchParams({ aan: aan.soort, aan_id: aan.id })}` : "";
+/** De open punten van het werkgebied; met `aan` alleen die op een regel (ook op een geval ervan) of ander object. Met
+ *  `labels` draagt elke aanhaking haar naam (de lijst van het werkgebied, G1). */
+export async function lijstOpenPunten(id: string, aan?: { soort: "regel" | "begrip" | "markering" | "deelvraag"; id: string } | null,
+  opties: { labels?: boolean } = {}): Promise<OpenPunt[]> {
+  const q = new URLSearchParams(aan ? { aan: aan.soort, aan_id: aan.id } : {});
+  if (opties.labels) q.set("labels", "true");
+  const qs = q.size ? `?${q}` : "";
   const uit = await json<{ open_punten?: OpenPunt[] }>(await fetch(`${wg(id, "open-punten")}${qs}`, { cache: "no-store" }));
   if (!Array.isArray(uit.open_punten)) throw new Error("De open punten hebben een onbekende vorm.");
   return uit.open_punten;
@@ -2151,6 +2223,29 @@ export async function besluitOpenPunt(id: string, puntId: string, verwachteRevis
   const { uitkomst, ...rest } = besluit;
   return json<OpenPunt>(await fetch(wg(id, "open-punten", puntId, "besluit"),
     jsonInit("POST", { verwachte_revisie: verwachteRevisie, ...rest, ...(uitkomst ? { uitkomst } : {}) })));
+}
+
+/** De besloten punten voor het beleid of de wetgever als eigen document (G2): Markdown of PDF, met de rapportzetter van
+ *  de api. Wat nog open staat telt de api mee; het document zegt het. */
+export async function exportOpenPunten(id: string, aan: Geadresseerde, formaat: "md" | "pdf"): Promise<void> {
+  const res = await fetch(`${wg(id, "open-punten", "export")}?${new URLSearchParams({ geadresseerde: aan, formaat })}`,
+    { cache: "no-store" });
+  if (!res.ok) throw await parseError(res);
+  await downloadAntwoord(res, `open-punten-${aan}.${formaat}`);
+}
+
+/** De beoordeelde voorbeelden van regels en begrippen (G16, stap 1): het overzicht, of als JSON- of CSV-bestand. */
+export async function haalValidatiegevallen(id: string): Promise<Validatiegevallen> {
+  const uit = await json<Validatiegevallen>(await fetch(wg(id, "validatiegevallen"), { cache: "no-store" }));
+  if (!Array.isArray(uit?.gevallen)) throw new Error("De validatiegevallen hebben een onbekende vorm.");
+  return uit;
+}
+
+export async function exportValidatiegevallen(id: string, formaat: "json" | "csv"): Promise<void> {
+  const res = await fetch(`${wg(id, "validatiegevallen")}?${new URLSearchParams({ formaat, download: "true" })}`,
+    { cache: "no-store" });
+  if (!res.ok) throw await parseError(res);
+  await downloadAntwoord(res, `validatiegevallen.${formaat}`);
 }
 
 /** Een open punt vastleggen (de jurist, op de regelkaart). */

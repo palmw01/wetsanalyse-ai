@@ -158,12 +158,16 @@ describe("isWerkgebiedRoute", async () => {
     [["w", "parameterwaarden"]], [["w", "parameterwaarden", "p1"]],
     // Open punten (lessenbundel 4, R3).
     [["w", "open-punten"]], [["w", "open-punten", "o1"]], [["w", "open-punten", "o1", "besluit"]],
-    [["w", "open-punten", "o1", "revisies"]], [["w", "open-punten", "o1", "omhangen"]],
+    [["w", "open-punten", "o1", "revisies"]], [["w", "open-punten", "o1", "omhangen"]], [["w", "open-punten", "export"]], [["w", "validatiegevallen"]],
+    // Juridische scenario's (G10b).
+    [["w", "scenarios"]], [["w", "scenarios", "volgorde"]], [["w", "scenarios", "s1"]], [["w", "scenarios", "s1", "accorderen"]],
+    [["w", "scenarios", "s1", "heropenen"]], [["w", "scenarios", "s1", "revisies"]],
   ])("laat %j door", (pad) => expect(isWerkgebiedRoute(pad)).toBe(true));
   it.each([
     [[]], [["w", "onbekend"]], [["w", "regels", "r4", "iets"]], [["w", "regels", "r4", "dragers", "d1", "x"]],
     [["w", "regels", "r4", "voorbeelden", "1", "iets"]],
-    [["w", "parameterwaarden", "p1", "x"]], [["w", "open-punten", "o1", "iets"]], [["w", "elementen", "x"]], [["w", "bronnen", "s", "x"]],
+    [["w", "parameterwaarden", "p1", "x"]], [["w", "open-punten", "o1", "iets"]], [["w", "validatiegevallen", "x"]], [["w", "scenarios", "s1", "iets"]],
+    [["w", "scenarios", "s1", "revisies", "x"]], [["w", "elementen", "x"]], [["w", "bronnen", "s", "x"]],
     [["w", "begrippen", "export", "x"]], [["w", "begrippen", "b", "iets"]],
     [["w", "begrippen", "b", "accorderen", "x"]], [["w", "begrippen", "b", "koppelingen", "k", "x"]],
     // Alleen graph-qa maakt de run en schrijft de uitkomst (de begrippen-agent).

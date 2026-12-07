@@ -31,7 +31,8 @@ logger = logging.getLogger("wetsanalyse.artefact_versies")
 POGINGEN = 3  # de eerste lezing en hoogstens twee keer opnieuw
 
 #: De soorten met een momentopname; `bronnen` bestaat niet meer (een bronselectie).
-SOORTEN = ("werkgebied", "deelvraag", "bronselectie", "begrip", "begrippen", "annotatie", "regel", "regels")
+SOORTEN = ("werkgebied", "deelvraag", "bronselectie", "begrip", "begrippen", "annotatie", "regel", "regels", "scenario",
+           "scenarios")
 
 
 def sleutel_van(soort: str, ref: dict[str, Any]) -> str | None:
@@ -45,12 +46,15 @@ def sleutel_van(soort: str, ref: dict[str, Any]) -> str | None:
             "deelvraag": f"deelvraag:{wid}:{ref.get('deelvraag_id', '')}" if ref.get("deelvraag_id") else None,
             "begrip": f"begrip:{wid}:{ref.get('begrip_id', '')}" if ref.get("begrip_id") else None,
             "regel": f"regel:{wid}:{ref.get('regel_id', '')}" if ref.get("regel_id") else None,
-            "regels": f"regels:{wid}"}.get(soort)
+            "regels": f"regels:{wid}",
+            "scenario": f"scenario:{wid}:{ref.get('scenario_id', '')}" if ref.get("scenario_id") else None,
+            "scenarios": f"scenarios:{wid}"}.get(soort)
 
 
 async def _inhoud(soort: str, ref: dict[str, Any]) -> dict[str, Any]:
     """De stand van nu, met dezelfde leesfuncties als de routes die het paneel gebruikt."""
-    from . import begrip_relatie_store, begrip_store, begrippen_run_store, bronselectie, regel_store, werkgebied_store
+    from . import (begrip_relatie_store, begrip_store, begrippen_run_store, bronselectie, regel_store, scenario_store,
+                   werkgebied_store)
 
     wid = str(ref.get("werkgebied_id") or "")
     if soort == "werkgebied":
@@ -70,6 +74,10 @@ async def _inhoud(soort: str, ref: dict[str, Any]) -> dict[str, Any]:
         return {"regel": await regel_store.haal(wid, str(ref["regel_id"]))}
     if soort == "regels":
         return {"regels": await regel_store.lijst(wid), "hierarchie": await regel_store.hierarchie(wid)}
+    if soort == "scenario":
+        return {"scenario": await scenario_store.haal(wid, str(ref["scenario_id"]))}
+    if soort == "scenarios":
+        return {"scenarios": await scenario_store.lijst(wid)}
     if soort == "annotatie":
         from .annotatie_v2 import resolve_bron
         from . import annotatie_v2_store
@@ -87,6 +95,8 @@ async def _revisie(soort: str, ref: dict[str, Any]) -> int | None:
         t, sleutel = db.begrippen, ref.get("begrip_id")
     elif soort == "regel":
         t, sleutel = db.regels, ref.get("regel_id")
+    elif soort == "scenario":
+        t, sleutel = db.scenarios, ref.get("scenario_id")
     else:
         return None
     async with db.get_engine().connect() as conn:

@@ -6,7 +6,7 @@ from enum import Enum
 from typing import Literal
 
 from bronmodel.connectors import NAMEN as CONNECTOR_NAMEN
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from . import tooi
 
@@ -38,11 +38,33 @@ def _peildatum(v: str | None) -> str | None:
     return v
 
 
+class DeelvraagSoort(str, Enum):
+    """G17 (M02 §3.3.2 d): draagt de deelvraag direct bij aan de analysevraag, of gaat ze over het begrippenkader
+    eromheen? Een deelvraag over het begrippenkader hoeft geen gebeurtenis uit een scenario te hebben (K5)."""
+    direct = "direct"
+    begrippenkader = "begrippenkader"
+
+
+MAX_ONDERWERP = 100
+_STAP_ID = r"^st-[0-9a-f]{1,61}$"
+
+
+def _onderwerp(v: str | None) -> str | None:
+    return None if v is None else " ".join(v.split())
+
+
 class DeelvraagBijAanmaken(BaseModel):
     """Een deelvraag die bij het samenstellen al gekozen is: actief, met wie hem bedacht."""
 
     vraag: str = Field(min_length=1, max_length=1000)
     herkomst: Literal["analist", "lex"] = "analist"
+    soort: DeelvraagSoort = DeelvraagSoort.direct
+    onderwerp: str = Field(default="", max_length=MAX_ONDERWERP)
+
+    @field_validator("onderwerp")
+    @classmethod
+    def _o(cls, v: str) -> str:
+        return _onderwerp(v) or ""
 
     @field_validator("vraag")
     @classmethod
@@ -66,6 +88,27 @@ def _regelingen(v: list[RegelingKeuze] | None) -> list[RegelingKeuze] | None:
     return list(uniek.values())
 
 
+class Praktijkvoorbeeld(BaseModel):
+    """Eén praktijkvoorbeeld (G7, activiteit 1b). Zonder `id` is het nieuw; met het id van een bestaand voorbeeld blijft
+    het dat voorbeeld (een scenario verwijst ernaar). De volgorde van de lijst is die van gangbaar naar zeldzaam."""
+    model_config = ConfigDict(extra="forbid")
+    id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9-]{1,64}$")
+    tekst: str = Field(min_length=1, max_length=4000)
+
+    @field_validator("tekst")
+    @classmethod
+    def _tekst(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("een praktijkvoorbeeld heeft tekst")
+        return v.strip()
+
+
+def _voorbeelden(v: list[Praktijkvoorbeeld] | None) -> list[Praktijkvoorbeeld] | None:
+    if v is not None and len({x.id for x in v if x.id}) != len([x for x in v if x.id]):
+        raise ValueError("elk praktijkvoorbeeld komt één keer voor")
+    return v
+
+
 class WerkgebiedInvoer(BaseModel):
     naam: str = Field(min_length=1, max_length=200)
     analysevraag: str = Field(default="", max_length=4000)
@@ -76,6 +119,8 @@ class WerkgebiedInvoer(BaseModel):
     context: str = Field(default="", max_length=4000)
     doel: str = Field(default="", max_length=4000)
     praktijkvoorbeeld: str = Field(default="", max_length=4000)
+    # G7: meer voorbeelden, van gangbaar naar zeldzaam. Gaat voor `praktijkvoorbeeld` als beide er zijn.
+    praktijkvoorbeelden: list[Praktijkvoorbeeld] = Field(default_factory=list, max_length=20)
     # De gebeurtenis in de term van de wet (zoekvragen a–d); leeg = nog niet gekozen.
     gebeurtenis: str = Field(default="", max_length=200)
     # Het zoekbereik: de regelingen waarin de bronselectie zoekt.
@@ -139,6 +184,8 @@ class WerkgebiedWijziging(BaseModel):
     context: str | None = Field(default=None, max_length=4000)
     doel: str | None = Field(default=None, max_length=4000)
     praktijkvoorbeeld: str | None = Field(default=None, max_length=4000)
+    # G7: de hele lijst in de nieuwe volgorde (vervangt hem); `praktijkvoorbeeld` alleen zet de tekst van de eerste.
+    praktijkvoorbeelden: list[Praktijkvoorbeeld] | None = Field(default=None, max_length=20)
     gebeurtenis: str | None = Field(default=None, max_length=200)
     regelingen: list[RegelingKeuze] | None = Field(default=None, max_length=20)
     thema: str | None = Field(default=None, max_length=200)
@@ -156,6 +203,17 @@ class WerkgebiedWijziging(BaseModel):
     @classmethod
     def _t(cls, v: str | None) -> str | None:
         return _thema(v) if v is not None else None
+
+    @field_validator("praktijkvoorbeelden")
+    @classmethod
+    def _pv(cls, v: list[Praktijkvoorbeeld] | None) -> list[Praktijkvoorbeeld] | None:
+        return _voorbeelden(v)
+
+    @model_validator(mode="after")
+    def _een_van_beide(self) -> "WerkgebiedWijziging":
+        if self.praktijkvoorbeeld is not None and self.praktijkvoorbeelden is not None:
+            raise ValueError("geef praktijkvoorbeeld of praktijkvoorbeelden, niet allebei")
+        return self
 
     @field_validator("gebeurtenis")
     @classmethod
@@ -209,14 +267,46 @@ def _vraag(v: str) -> str:
     return v
 
 
-class DeelvraagTekst(BaseModel):
-    id: str = Field(min_length=1, max_length=64)
+class DeelvraagNieuw(BaseModel):
+    """Een nieuwe deelvraag met haar soort en onderwerp (G17). Een kale tekst mag ook: dan is ze `direct`, zonder
+    onderwerp."""
+    model_config = ConfigDict(extra="forbid")
+
     vraag: str = Field(min_length=1, max_length=1000)
+    soort: DeelvraagSoort = DeelvraagSoort.direct
+    onderwerp: str = Field(default="", max_length=MAX_ONDERWERP)
 
     @field_validator("vraag")
     @classmethod
     def _v(cls, v: str) -> str:
         return _vraag(v)
+
+    @field_validator("onderwerp")
+    @classmethod
+    def _o(cls, v: str) -> str:
+        return _onderwerp(v) or ""
+
+
+def _nieuw(v: str | DeelvraagNieuw) -> DeelvraagNieuw:
+    return v if isinstance(v, DeelvraagNieuw) else DeelvraagNieuw(vraag=v)
+
+
+class DeelvraagTekst(BaseModel):
+    """Een wijziging in de bewerkstand: de tekst, en (G17) de soort en het onderwerp als ze meekomen."""
+    id: str = Field(min_length=1, max_length=64)
+    vraag: str = Field(min_length=1, max_length=1000)
+    soort: DeelvraagSoort | None = None
+    onderwerp: str | None = Field(default=None, max_length=MAX_ONDERWERP)
+
+    @field_validator("vraag")
+    @classmethod
+    def _v(cls, v: str) -> str:
+        return _vraag(v)
+
+    @field_validator("onderwerp")
+    @classmethod
+    def _o(cls, v: str | None) -> str | None:
+        return _onderwerp(v)
 
 
 class DeelvragenSamen(BaseModel):
@@ -225,15 +315,12 @@ class DeelvragenSamen(BaseModel):
     verwachte_revisie: int = Field(ge=1)
     verwijderen: list[str] = Field(default_factory=list, max_length=100)
     wijzigen: list[DeelvraagTekst] = Field(default_factory=list, max_length=100)
-    nieuw: list[str] = Field(default_factory=list, max_length=100)
+    nieuw: list[str | DeelvraagNieuw] = Field(default_factory=list, max_length=100)
 
     @field_validator("nieuw")
     @classmethod
-    def _n(cls, v: list[str]) -> list[str]:
-        v = [_vraag(x) for x in v]
-        if any(len(x) > 1000 for x in v):
-            raise ValueError("vraag is te lang")
-        return v
+    def _n(cls, v: list[str | DeelvraagNieuw]) -> list[DeelvraagNieuw]:
+        return [_nieuw(x) for x in v]
 
     @model_validator(mode="after")
     def _iets(self) -> DeelvragenSamen:
@@ -250,11 +337,38 @@ class DeelvraagWijziging(BaseModel):
     volgorde: int | None = Field(default=None, ge=0, le=1000)
     status: DeelvraagStatus | None = None
     reden: str = Field(default="", max_length=2000)
+    #: G17: de soort en het onderwerp (leeg haalt het onderwerp weg).
+    soort: DeelvraagSoort | None = None
+    onderwerp: str | None = Field(default=None, max_length=MAX_ONDERWERP)
+    #: G10d: de stappen (`st-…`) van de scenario's van dit werkgebied waaraan de deelvraag hangt; de lijst vervangt de
+    #: koppelingen met stappen. Elke stap staat in een scenario van dit werkgebied (422 `stap_onbekend`).
+    stappen: list[str] | None = Field(default=None, max_length=200)
+    #: G10d: waarom deze deelvraag geen gebeurtenis nodig heeft; leeg haalt de uitzondering weg.
+    buiten_scenario: str | None = Field(default=None, max_length=2000)
 
     @field_validator("vraag")
     @classmethod
     def _v(cls, v: str | None) -> str | None:
         return None if v is None else _vraag(v)
+
+    @field_validator("onderwerp")
+    @classmethod
+    def _o(cls, v: str | None) -> str | None:
+        return _onderwerp(v)
+
+    @field_validator("buiten_scenario")
+    @classmethod
+    def _b(cls, v: str | None) -> str | None:
+        return None if v is None else v.strip()
+
+    @field_validator("stappen")
+    @classmethod
+    def _st(cls, v: list[str] | None) -> list[str] | None:
+        if v is None:
+            return None
+        if any(not re.match(_STAP_ID, x) for x in v):
+            raise ValueError("een stap heet st-…")
+        return list(dict.fromkeys(v))
 
     @model_validator(mode="after")
     def _afwijzen(self) -> DeelvraagWijziging:
@@ -269,13 +383,39 @@ class DeelvraagVoorstellen(BaseModel):
     """Van graph-qa: Lex splitst de analysevraag. Een voorstel draagt geen revisie; het raakt de scope pas
     als de analist het overneemt."""
 
-    vragen: list[str] = Field(min_length=1, max_length=12)
+    #: Een tekst, of (G17) een tekst met de soort en het onderwerp die Lex voorstelt.
+    vragen: list[str | DeelvraagNieuw] = Field(min_length=1, max_length=12)
     model: str = Field(default="", max_length=200)
     # Een verbetering (herformulering of splitsing) van deze actieve deelvraag: overnemen vervangt haar.
     vervangt: str = Field(default="", pattern=r"^[A-Za-z0-9-]{0,64}$")
 
-    @field_validator("vragen")
+    @field_validator("vragen", mode="before")
     @classmethod
-    def _v(cls, v: list[str]) -> list[str]:
-        uit = [" ".join(x.split())[:1000] for x in v]
-        return [x for x in uit if x]
+    def _v(cls, v):
+        if not isinstance(v, list):
+            return v
+        uit = []
+        for x in v:
+            if isinstance(x, str):
+                x = " ".join(x.split())[:1000]
+                if x:
+                    uit.append(x)
+            else:
+                uit.append(x)
+        return uit
+
+    def items(self) -> list[DeelvraagNieuw]:
+        return [_nieuw(x) for x in self.vragen]
+
+
+class StapDeelvragen(BaseModel):
+    """G10d, van de kant van het scenario: de actieve deelvragen waaraan deze stap hangt. De lijst vervangt de
+    koppelingen van de stap. De inhoud van het scenario verandert niet: geen revisie, geen status, wel de audit."""
+    model_config = ConfigDict(extra="forbid")
+
+    deelvragen: list[str] = Field(default_factory=list, max_length=200)
+
+    @field_validator("deelvragen")
+    @classmethod
+    def _d(cls, v: list[str]) -> list[str]:
+        return list(dict.fromkeys(v))

@@ -2,7 +2,7 @@
 name: wetsanalyse
 metadata:
   methode_versie: "3.0"
-  skill_versie: "4.1"
+  skill_versie: "4.2"
   lex_soort: "methode"
   lex_label: "Wetsanalyse: JAS"
   lex_herkomst: "Methode Wetsanalyse (Ausems, Bulles & Lokin) en het JAS (BZK); de bronnen staan in references/bronnen.md"
@@ -10,13 +10,14 @@ metadata:
   lex_letterlijk: "nee"
 description: >-
   Analyseert Nederlandse wet- en regelgeving volgens de methode Wetsanalyse en het Juridisch Analyseschema (JAS):
-  een werkgebied afbakenen (analysevraag, deelvragen, bronselectie), bepalingen ontleden, markeren en classificeren
-  in de dertien JAS-klassen, de samenhang vastleggen (rechtsbetrekkingen, rechtsfeiten, afleidingsregels,
-  voorwaarden), begrippen formuleren volgens NL-SBB en een brononderbouwd conceptanalysedossier opstellen. Gebruik deze skill zodra iemand een wetsartikel wil ontleden, annoteren of duiden, vraagt welke
-  JAS-klasse een formulering heeft, een werkgebied of deelvragen wil opstellen, bronnen bij een analysevraag zoekt,
-  een begrip of definitie uit wetgeving wil vastleggen, of een wetsanalyse, regelanalyse of juridische analyse van
-  een regeling noemt, ook als het woord JAS niet valt. Niet voor een juridisch scenario met aktes (dat is de skill
-  wetsuitvoering) en niet voor juridisch advies.
+  een werkgebied afbakenen (analysevraag, deelvragen, juridisch scenario, bronselectie), bepalingen markeren en
+  classificeren in de dertien JAS-klassen, de samenhang vastleggen, begrippen formuleren volgens NL-SBB, de analyse
+  valideren met een juridisch scenario en een conceptanalysedossier opstellen. Gebruik deze skill zodra iemand een
+  wetsartikel wil ontleden, annoteren of duiden, vraagt welke JAS-klasse een formulering heeft, een werkgebied,
+  deelvragen of een juridisch scenario wil opstellen, bronnen bij een analysevraag zoekt, een begrip of definitie uit
+  wetgeving wil vastleggen, of een wetsanalyse, regelanalyse of juridische analyse van een regeling noemt, ook als het
+  woord JAS niet valt. Niet voor aktes, juridisch relevante feiten of een gegevensmodel volgens het JRM (dat is de
+  skill wetsuitvoering) en niet voor juridisch advies.
 ---
 
 # Wetsanalyse
@@ -40,6 +41,7 @@ jurist beoordeelt en beslist. Methodeversie 3.0, Wetsanalyse met het JAS.
 | Vraag of opdracht | Werkstroom | Lees |
 |---|---|---|
 | "Ik wil een wetsanalyse doen", een analysevraag, deelvragen, welke bronnen horen erbij | **A. Werkgebied afbakenen** (activiteit 1) | [werkgebied](references/werkgebied.md), [deelvragen en bronnen](references/deelvragen-en-bronnen.md), [zoekvragen](references/zoekvragen-bronselectie.md) |
+| Een juridisch scenario, het happy scenario en varianten, welke gebeurtenissen bij welke deelvraag, de analyse naspelen | **A, en bij C en E: het scenario** (activiteit 1c, 1e, 3c, 4a) | [juridisch scenario](references/juridisch-scenario.md) |
 | "Markeer / annoteer / classificeer artikel X", "welke JAS-klasse is dit" | **B. Markeren en classificeren** (activiteit 2a–b) | [fragmentgrenzen](references/markeren-fragmentgrenzen.md), [klassenreferentie](references/jas-klassen-referentie.md), [markeringslijst](references/markeringslijst.md) |
 | Hoe hangen de elementen samen, wie heeft welk recht, wat is het rekenschema | **C. Samenhang** (activiteit 2c) | [relaties](references/relaties.md) |
 | Een begrip of definitie vastleggen, een uitleg in B1 | **D. Begrippen** (activiteit 3a) | [begrippen](references/begrippen.md), [NL-SBB en B1](references/nl-sbb-en-b1.md) |
@@ -50,7 +52,7 @@ jurist beoordeelt en beslist. Methodeversie 3.0, Wetsanalyse met het JAS.
 Niet duidelijk welke? Kies de kleinste werkstroom die de vraag beantwoordt, en zeg wat je níét hebt gedaan. Een
 markeringslijst is geen volledig dossier, en een antwoord is geen annotatie.
 
-Past de vraag niet? Een juridisch scenario, een tijdlijn met toestanden of de stap naar gegevens is de skill
+Past de vraag niet? Aktes volgens het JRM, juridisch relevante feiten of de stap naar gegevens zijn de skill
 wetsuitvoering: zeg dat en maak geen markeringen onder een andere naam. Een bezwaarschrift, een besluit of een advies
 over een concreet geval is geen wetsanalyse: zeg wat deze skill wel kan.
 
@@ -68,13 +70,17 @@ Werkgebied – voortgang
 - [ ] Context en doel van de analyse (niet het doel van de wet)
 - [ ] Analysevraag: één vraag, toetsbaar
 - [ ] Praktijkvoorbeeld: een echt of realistisch geval
+- [ ] Juridisch scenario: het praktijkvoorbeeld als pad van één persoon, gebeurtenissen op volgorde, eerst het happy scenario
 - [ ] Deelvragen: samen dekken ze de analysevraag, elk over één onderwerp
+- [ ] Elke deelvraag bij minstens één gebeurtenis, en elke gebeurtenis bij minstens één deelvraag
 - [ ] Wat valt erbuiten
 - [ ] Zoekbereik: de regeling(en) waarin je zoekt
 - [ ] Gebeurtenis in de term van de wet, en per deelvraag de bronnen (zoekvragen a–d)
 ```
 
-Bronnen kies je pas na de vraag en de deelvragen. Details en valkuilen: [werkgebied](references/werkgebied.md).
+Bronnen kies je pas na de vraag en de deelvragen. Scenario en deelvragen mogen in elke volgorde ontstaan; daarna
+verbind je ze. Details en valkuilen: [werkgebied](references/werkgebied.md) en
+[juridisch scenario](references/juridisch-scenario.md).
 
 ## B. Markeren en classificeren
 
@@ -103,10 +109,11 @@ Noemt de tekst maar één partij van een rechtsbetrekking, maak de andere dan ex
 benoem haar als interpretatie met de bepaling waaruit zij volgt. Kun je haar niet onderbouwen, schrijf dan 'onbekend'.
 Nooit als citaat, en nooit geraden.
 
-Wil je laten zien hoe de bepaling uitpakt voor één burger of bedrijf, met een juridisch scenario, aktes, toestanden
-en juridisch relevante feiten? Gebruik dan de skill **wetsuitvoering**. Het boek valideert de analyse ook met
-juridische scenario's (stap 4); in dit platform werk je die uit met de skill wetsuitvoering, en deze skill legt ze
-niet vast.
+Is er een juridisch scenario, begin dan bij de rechtsbetrekking die hoort bij de eerste gebeurtenis van het happy
+scenario, met de rechtssubjecten en rechtsobjecten die in het hele scenario terugkomen, en werk zo langs het pad
+([juridisch scenario](references/juridisch-scenario.md), *Het omslagpunt naar het markeren*). Per stap van het scenario
+zijn de toestand ervoor en erna rechtsbetrekkingen, en de rechtsgevolgen de relaties creëert, wijzigt of beëindigt.
+Aktes, het rechtsgevolg als eigen element en juridisch relevante feiten zijn de skill **wetsuitvoering** (JRM).
 
 ## D. Begrippen
 
@@ -121,7 +128,9 @@ zijn een eigen begrip. Leg bij een variabele of parameter het waardebereik vast.
 
 ## E. Volledig dossier
 
-Volg het [analyseprotocol](references/analyseprotocol.md) en vul het [sjabloon](assets/analysedossier.md). Controleer
+Volg het [analyseprotocol](references/analyseprotocol.md) en vul het [sjabloon](assets/analysedossier.md). Leg de
+resultaten terug naast het juridisch scenario en speel het na
+([juridisch scenario](references/juridisch-scenario.md), 3c en 4a). Controleer
 het resultaat met de [kwaliteitsrubriek](references/kwaliteit.md) vóór je het oplevert, en werk terug naar de
 ontleding als een praktijkvoorbeeld een tegenspraak blootlegt. Volg alleen de verwijzingen die je nodig hebt
 ([verwijzingen volgen](references/verwijzingen-volgen.md)); een bron die je niet kon lezen is een open punt, geen
@@ -193,8 +202,8 @@ hij woont"), met hetzelfde subtype (H2:116; M01 h.4 §13).
 Deze skill dekt activiteit 1 tot en met 3b (begrippen en afleidingsregels in natuurlijke taal). Het boek kent zes
 stappen; hoe die op de activiteiten aansluiten, staat in het [bronregister](references/bronnen.md#de-zes-stappen-van-het-boek).
 Stap 6, het kennismodel (feitmodel, regelmodel in RegelSpraak en procesmodel), valt erbuiten, net als
-uitvoeringsbesluiten. Juridische scenario's met aktes, rechtsgevolgen als eigen
-element en juridisch relevante feiten horen bij de skill wetsuitvoering (JRM), niet hier. Een antwoord van deze skill is nooit juridisch advies.
+uitvoeringsbesluiten. Het juridisch scenario hoort hier, zoals boek en Handleiding het beschrijven; aktes, rechtsgevolgen
+als eigen element en juridisch relevante feiten horen bij de skill wetsuitvoering (JRM), niet hier. Een antwoord van deze skill is nooit juridisch advies.
 
 Herkomst van de methode, licenties en projectkeuzes: [bronnen en beslisregister](references/bronnen.md). Het boek en
 de BRM-readers staan alleen in eigen woorden in deze skill; citeer ze niet. Hoe het platform Lex deze skill gebruikt,

@@ -1,0 +1,56 @@
+"use client";
+
+import { LaadStand } from "@/components/ui/LaadStand";
+import { Leeg } from "@/components/ui/Leeg";
+import { StatusLabel } from "@/components/ui/Lijst";
+import { Kaart, ObjectRij, ObjectRijen } from "@/components/ui/Pagina";
+import { ExportKnop } from "@/components/werkplek/ExportKnop";
+import { downloadTekst } from "@/lib/api";
+import { aantal } from "@/lib/aantal";
+import { bestandsnaam } from "@/lib/artefactMarkdown";
+import { SCENARIO_STATUS_LABEL, SCENARIO_STATUS_TOON, scenarioSoort, scenariosAlsMarkdown, type Scenario } from "@/lib/scenario";
+import { useScenarios } from "@/lib/useScenario";
+import { scenarioPad } from "@/lib/werkgebiedPaden";
+
+/** De juridische scenario's van een werkgebied (G10b): het happy scenario eerst, dan de varianten van gangbaar naar
+ *  zeldzaam. Een rij opent het scenario. Eén inhoud voor de artefactpagina en het paneel naast het gesprek. */
+export function ScenarioLijst({ werkgebiedId, naam, onOpen, opname, zonderExport = false }: {
+  werkgebiedId: string;
+  /** De naam van het werkgebied, voor de kop van de export. */
+  naam: string;
+  /** Naast het gesprek: een scenario opent in hetzelfde paneel in plaats van op zijn pagina. */
+  onOpen?: (s: Scenario) => void;
+  opname?: Scenario[];
+  /** Naast het gesprek staat de export in het menu ⋯ van de paneelkop. */
+  zonderExport?: boolean;
+}) {
+  const { scenarios, fout, laad } = useScenarios(werkgebiedId, opname);
+  if (!scenarios) return <LaadStand wat="De scenario's" fout={fout} onOpnieuw={laad} skelet="rijen" />;
+  const json = async () => downloadTekst(JSON.stringify({ scenarios }, null, 2),
+    bestandsnaam(`Juridische scenario's ${naam}`, "json"), "application/json");
+  return (
+    <Kaart titel="Scenario's" telling={scenarios.length} data-scenario-lijst
+      toelichting="Het happy scenario eerst, dan de varianten van gangbaar naar zeldzaam."
+      acties={scenarios.length > 0 && !zonderExport && (
+        <ExportKnop titel="Juridische scenario's" onFout={() => undefined}
+          formaten={[{ formaat: "json", label: "JSON", uitleg: "de scenario's, machineleesbaar" }]}
+          markdown={() => scenariosAlsMarkdown(scenarios, naam)} onDownload={json} />
+      )}>
+      {scenarios.length ? (
+        <ObjectRijen label="Juridische scenario's">
+          {scenarios.map((s) => {
+            const persoon = s.inhoud.rechtssubject.rol;
+            const buiten = s.inhoud.stappen.filter((x) => x.buiten_werkgebied).length;
+            const sub = [scenarioSoort(s), persoon, aantal(s.inhoud.stappen.length, "stap", "stappen"),
+              buiten ? `${buiten} buiten het werkgebied` : ""].filter(Boolean).join(" · ");
+            return (
+              <ObjectRij key={s.id} data-scenario-rij={s.sid} href={scenarioPad(werkgebiedId, s.id)} onKies={onOpen && (() => onOpen(s))}
+                titel={`${s.sid} ${s.naam}`} sub={sub}
+                status={<StatusLabel toon={SCENARIO_STATUS_TOON[s.status]}>{SCENARIO_STATUS_LABEL[s.status]}</StatusLabel>} />
+            );
+          })}
+        </ObjectRijen>
+      ) : <Leeg kader>Nog geen scenario&apos;s. Vraag Lex in het gesprek om er een op te stellen uit een praktijkvoorbeeld.</Leeg>}
+    </Kaart>
+  );
+}

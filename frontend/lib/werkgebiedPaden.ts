@@ -4,7 +4,9 @@
 import { aantal } from "./aantal";
 import type { BegripSamenvatting, BronKandidaat, Werkgebied } from "./types";
 import { isGeaccordeerd, type Regel } from "./regels";
+import type { Scenario } from "./scenario";
 import { isOpen } from "./bronKandidaten";
+import type { OpenPunt } from "./openPunten";
 
 /** Dezelfde tonen als `StatusLabel` (`components/ui/Lijst`); `lib/` importeert geen componenten. */
 type StatusToon = "groen" | "geel" | "neutraal";
@@ -23,15 +25,18 @@ export const PROJECT_TABS = [
 export type ProjectTab = (typeof PROJECT_TABS)[number]["key"];
 
 /** De artefacten van een werkgebied: bestaande zelfstandige objecten, als projectproduct getoond (besluit
- *  26 okt 2026, geen eigen tabel). Sinds R2 (ADR-018) ook de afleidingsregels, als keten. */
-export const ARTEFACT_SOORTEN = ["dossier", "bronselectie", "annotaties", "begrippen", "regels"] as const;
+ *  26 okt 2026, geen eigen tabel). Sinds R2 (ADR-018) ook de afleidingsregels, als keten, en sinds G1 (plan
+ *  methode-gaten) de open punten: één lijst van wat de analyse niet stil mag beslissen. */
+/** Sinds fase 2b (G10b, plan methode-gaten) ook de juridische scenario's, na het dossier: de methode vraagt ze in
+ *  activiteit 1, vóór de bronnen. */
+export const ARTEFACT_SOORTEN = ["dossier", "scenarios", "bronselectie", "annotaties", "begrippen", "regels", "open-punten"] as const;
 export type ArtefactSoort = (typeof ARTEFACT_SOORTEN)[number];
 /** De naam van elk artefact van een werkgebied, overal gelijk: kaart, kop van de pagina, kruimelpad en filter. Een
  *  artefact van het werkgebied is een verzameling, dus de naam is de titel, en het werkgebied staat er niet in: dat
  *  noemen de kop van het project en het kruimelpad al (besluit gebruiker 7 nov 2026, `artefactKop` in `lib/artefact.ts`). */
 export const ARTEFACT_LABEL: Record<ArtefactSoort, string> = {
   dossier: "Analysedossier", bronselectie: "Bronselectie", annotaties: "JAS-annotaties", begrippen: "Begrippenkader",
-  regels: "Afleidingsregels",
+  regels: "Afleidingsregels", scenarios: "Juridische scenario's", "open-punten": "Open punten",
 };
 
 export function isArtefactSoort(s: string | undefined): s is ArtefactSoort {
@@ -55,6 +60,11 @@ export function voorstellenPad(id: string): string {
 /** Eén afleidingsregel op een eigen pagina binnen zijn werkgebied (ADR-018), zoals een begrip. */
 export function regelPad(id: string, regelId: string): string {
   return `${basis(id)}/regels/${encodeURIComponent(regelId)}`;
+}
+
+/** Eén juridisch scenario op een eigen pagina binnen zijn werkgebied (G10b), zoals een afleidingsregel. */
+export function scenarioPad(id: string, scenarioId: string): string {
+  return `${basis(id)}/scenarios/${encodeURIComponent(scenarioId)}`;
 }
 
 export function deelvraagPad(id: string, deelvraagId: string): string {
@@ -84,8 +94,10 @@ export function bronPad(bronIri: string, werkgebiedId?: string): string {
   return `/bronnen?${qs}`;
 }
 
-export function elementPad(elementId: string): string {
-  return `/annotaties/element/${encodeURIComponent(elementId)}`;
+/** Eén JAS-element. Met een werkgebied (vanuit een begrip of regel) kun je er een open punt bij vastleggen (G1). */
+export function elementPad(elementId: string, werkgebiedId?: string): string {
+  const pad = `/annotaties/element/${encodeURIComponent(elementId)}`;
+  return werkgebiedId ? `${pad}?werkgebied=${encodeURIComponent(werkgebiedId)}` : pad;
 }
 
 export function begripPad(werkgebiedId: string, begripId: string): string {
@@ -148,11 +160,11 @@ export interface ArtefactKaart {
   status: { tekst: string; toon: StatusToon } | null;
 }
 
-/** De vijf kaarten van de tab Artefacten, uit wat er al ligt. Een bron die (nog) niet geladen is, geeft
+/** De kaarten van de tab Artefacten, uit wat er al ligt. Een bron die (nog) niet geladen is, geeft
  *  een kaart zonder status in plaats van een verzonnen getal. */
 export function artefactKaarten(wg: Werkgebied, extra: ArtefactExtra = {}): ArtefactKaart[] {
-  return [dossierKaart(wg), bronselectieKaart(wg, extra.kandidaten), annotatieKaart(extra.werkvoorraad),
-    begrippenKaart(extra.begrippen), regelsKaart(extra.regels)];
+  return [dossierKaart(wg), scenariosKaart(wg, extra.scenarios), bronselectieKaart(wg, extra.kandidaten),
+    annotatieKaart(extra.werkvoorraad), begrippenKaart(extra.begrippen), regelsKaart(extra.regels), openPuntenKaart(extra.openPunten)];
 }
 
 interface ArtefactExtra {
@@ -160,6 +172,9 @@ interface ArtefactExtra {
   werkvoorraad?: Werkvoorraad | null;
   kandidaten?: BronKandidaat[] | null;
   regels?: Regel[] | null;
+  openPunten?: OpenPunt[] | null;
+  /** De volledige scenario's; zonder valt de kaart terug op de samenvatting in het werkgebied. */
+  scenarios?: Scenario[] | null;
 }
 
 /** De status van een kaart die telt hoeveel er af is: geen status zonder iets om te tellen, groen als alles af is,
@@ -227,5 +242,33 @@ function regelsKaart(regels: Regel[] | null | undefined): ArtefactKaart {
     omschrijving: "Hoe de uitkomsten uit de begrippen volgen: regels in de volgorde van de keten, met grondslag en voorbeelden.",
     versie: rg ? aantal(rg.length, "regel", "regels") : "",
     status: rg ? voortgangStatus(rg.filter(isGeaccordeerd).length, rg.length, "Geaccordeerd", "geaccordeerd") : null,
+  };
+}
+
+function openPuntenKaart(punten: OpenPunt[] | null | undefined): ArtefactKaart {
+  const open = punten?.filter((p) => p.status === "open").length ?? 0;
+  const naarBuiten = punten?.filter((p) => p.geadresseerde === "beleid" || p.geadresseerde === "wetgever").length ?? 0;
+  return {
+    soort: "open-punten", titel: ARTEFACT_LABEL["open-punten"],
+    omschrijving: "Wat de analyse niet stil mag beslissen: interpretatiekeuzes, ontbrekend beleid, onderzoekspunten, met het besluit.",
+    versie: punten ? [aantal(punten.length, "punt", "punten"), naarBuiten ? `${naarBuiten} voor beleid of wetgever` : ""]
+      .filter(Boolean).join(" · ") : "",
+    status: !punten?.length ? null
+      : open ? { tekst: aantal(open, "punt open", "punten open"), toon: "geel" } : { tekst: "Alles besloten", toon: "groen" },
+  };
+}
+
+function scenariosKaart(wg: Werkgebied, scenarios: Scenario[] | null | undefined): ArtefactKaart {
+  const lijst = scenarios ?? wg.scenarios?.scenarios;
+  const t = scenarios
+    ? { concept: scenarios.filter((x) => x.status === "concept").length, geaccordeerd: scenarios.filter((x) => x.status === "geaccordeerd").length }
+    : wg.scenarios?.telling;
+  const totaal = t ? t.concept + t.geaccordeerd : 0;
+  const happy = lijst?.some((x) => x.happy);
+  return {
+    soort: "scenarios", titel: ARTEFACT_LABEL.scenarios,
+    omschrijving: "Het pad van een burger of bedrijf door de regels: de gebeurtenissen op volgorde, met wat er juridisch verandert.",
+    versie: t ? `${aantal(totaal, "scenario", "scenario's")}${totaal && !happy ? " · nog geen happy scenario" : ""}` : "",
+    status: t ? voortgangStatus(t.geaccordeerd, totaal, "Geaccordeerd", "geaccordeerd") : null,
   };
 }

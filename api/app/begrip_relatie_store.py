@@ -26,7 +26,7 @@ from datetime import date, timedelta
 from fastapi import HTTPException
 from sqlalchemy import Row, insert, select, update
 
-from . import begrip_store, begrippen_run_store, db
+from . import begrip_store, begrippen_run_store, db, open_punt_store
 from .begrip_relatie_contracts import CombinerenGeneriek,  Combineren, NieuweBetekenis, RelatieInvoer
 from .werkgebied_store import _audit as werkgebied_audit, werkgebied_rij
 
@@ -455,4 +455,6 @@ async def combineer(werkgebied_id: str, begrip_id: str, c: Combineren, actor: st
             stand_["inhoud"] = inhoud
             detail["element_ids"] = await _kopieer_koppelingen(conn, werkgebied_id, c.ander_begrip_id, begrip_id, actor)
         await _opvolging(conn, werkgebied_id, ander, begrip_id, c.reden, "combineren", actor)
+        # G13: de formuleringen van beide begrippen staan nu onder één begrip; verschillen ze, dan een signaal.
+        await open_punt_store.stel_synoniemen_voor(conn, werkgebied_id, begrip_id, actor)
     return await begrip_store.haal(werkgebied_id, begrip_id)

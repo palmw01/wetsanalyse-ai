@@ -672,6 +672,10 @@ voorstel dat nu het besluit is.
 
 1. **Het scenario blijft bij wetsuitvoering.** Wetsanalyse zegt in een paar zinnen waar de methode het scenario
    gebruikt, met de bron, en verwijst door. Een wetsanalyse legt zelf geen scenario vast.
+   *Herzien op 7 dec 2026 (besluit van de eigenaar):* het juridisch scenario hoort bij de methode Wetsanalyse, zoals
+   het boek en de Handleiding het voorschrijven (1c, 1e, 3c, 4a), met de toestand en de rechtsgevolgen per rechtsfeit in
+   de klassen van het JAS. De akte, het rechtsgevolg als eigen element en het juridisch relevante feit blijven bij
+   wetsuitvoering. De uitwerking staat in [`plan-methode-gaten.md`](plan-methode-gaten.md), G10.
 2. **De subklassen komen in de skill en in het duidingsantwoord.** Vastleggen als subtype bij een markering wordt een
    open keuze in `docs/PLAN.md`.
 3. **Lex benoemt de partij die de tekst niet noemt als interpretatie**, met de bepaling waaruit zij volgt, nooit als

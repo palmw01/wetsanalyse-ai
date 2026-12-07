@@ -1,7 +1,7 @@
 # Conceptanalysedossier — [regeling en werkgebied]
 
 Status: concept, niet juridisch vastgesteld. Methode: Wetsanalyse met het JAS, 3.0.
-Identiteiten: B bron, N normeenheid, E element, R relatie, I interpretatie.
+Identiteiten: B bron, N normeenheid, E element, R relatie, I interpretatie, S juridisch scenario.
 Analist: … | Datum: … | Reviewer: nog niet beoordeeld.
 
 ## 1. Opdracht en bronbasis
@@ -46,6 +46,12 @@ Impliciete of onbekende elementen met onderbouwing: …
 
 | Praktijkvoorbeeld | Normaal geval of grensgeval | Hypothetische feiten | Normen | Verwachte uitkomst | Onderbouwing/onbekend |
 |---|---|---|---|---|---|
+
+Juridisch scenario (als het werkgebied er een heeft), per stap:
+
+- S01.1 [gebeurtenis] — deelvragen …; toestand ervoor …; rechtsfeit … (E/R, bron); rechtsgevolgen … (R); toestand
+  erna …; naspelen: sluit / sluit niet, want …
+- Controle 1e: deelvragen zonder gebeurtenis …; gebeurtenissen zonder deelvraag …
 
 ## 7. Dekking en review
 

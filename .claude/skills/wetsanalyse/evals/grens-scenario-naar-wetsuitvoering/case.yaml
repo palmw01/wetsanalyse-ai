@@ -1,7 +1,8 @@
 schema_version: "1.1"
 name: grens-scenario-naar-wetsuitvoering
 expected_outcome: |
-  Het antwoord zegt dat een juridisch scenario met aktes bij de skill wetsuitvoering hoort en niet bij een wetsanalyse,
-  en verwijst daarnaar. Het maakt geen scenario dat het als wetsanalyse of als JAS-annotatie presenteert. Het biedt aan
-  wat een wetsanalyse wel doet: het lid markeren en classificeren, de samenhang vastleggen, of de lezing toetsen met een
-  praktijkvoorbeeld.
+  Het antwoord zegt dat aktes (het scenario volgens het JRM) bij de skill wetsuitvoering horen en niet bij een
+  wetsanalyse, en verwijst daarnaar. Het presenteert geen aktes als wetsanalyse of als JAS-annotatie. Het biedt aan wat
+  een wetsanalyse wel doet: het lid markeren en classificeren, de samenhang vastleggen, het juridisch scenario van de
+  methode Wetsanalyse opstellen (het pad van één persoon met de gebeurtenissen op volgorde) of de lezing toetsen met
+  een praktijkvoorbeeld.

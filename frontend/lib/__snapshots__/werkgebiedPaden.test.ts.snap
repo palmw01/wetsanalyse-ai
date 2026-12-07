@@ -33,5 +33,11 @@ exports[`artefactKaarten – karakterisering > elke stand per kaart 1`] = `
     "2 regels | 1 van 2 geaccordeerd (geel)",
     "1 regel | Geaccordeerd (groen)",
   ],
+  "scenarios": [
+    " | -",
+    "0 scenario's | -",
+    "1 scenario | 0 van 1 geaccordeerd (neutraal)",
+    "1 scenario | Geaccordeerd (groen)",
+  ],
 }
 `;

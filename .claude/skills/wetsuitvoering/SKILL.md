@@ -2,7 +2,7 @@
 name: wetsuitvoering
 metadata:
   methode_versie: "JRM 2 (2025-03)"
-  skill_versie: "1.2"
+  skill_versie: "1.3"
   lex_soort: "methode"
   lex_label: "Wetsuitvoering: juridische scenario's (JRM 2)"
   lex_herkomst: "Juridisch Referentiemodel (JRM 2), specificatie van BZK (minbzk/wetsuitvoering, commit 4a9b584); zie BRON.md"
@@ -10,13 +10,14 @@ metadata:
   lex_letterlijk: "ja"
 description: >-
   Beschrijft hoe wet- en regelgeving in de uitvoering uitpakt volgens het Juridisch Referentiemodel (JRM 2), de
-  methode wetsuitvoering: juridische scenario's en aktes opstellen (begintoestand, rechtsfeit, rechtsgevolgen,
-  eindtoestand), rechtsgevolgen expliciet vastleggen, juridisch relevante feiten en feittypen formuleren als opmaat
-  naar een gegevensmodel, en de JRM-classificaties verbinden met het Juridisch Analyseschema. Gebruik deze skill
-  zodra iemand een scenario, tijdlijn of testgeval uit wetgeving wil afleiden, vraagt wat er juridisch verandert
-  door een gebeurtenis, de happy flow en afwijkende gevallen wil uitwerken, rechtsgevolgen of juridisch relevante
-  feiten wil vastleggen, een feitmodel, feittypen of een conceptueel informatiemodel uit wetgeving wil afleiden, of
-  de stap van wettekst naar gegevens of uitvoering wil zetten, ook als JRM niet genoemd wordt.
+  methode wetsuitvoering: juridische aktes opstellen (begintoestand, rechtsfeit, rechtsgevolgen, eindtoestand),
+  rechtsgevolgen als eigen element vastleggen, juridisch relevante feiten en feittypen formuleren als opmaat naar een
+  gegevensmodel, en de JRM-classificaties verbinden met het Juridisch Analyseschema. Gebruik deze skill zodra iemand
+  een scenario met aktes of volgens het JRM wil uitwerken, testgevallen of een tijdlijn met aktes uit wetgeving wil
+  afleiden, rechtsgevolgen of juridisch relevante feiten als eigen element wil vastleggen, een feitmodel, feittypen of
+  een conceptueel informatiemodel uit wetgeving wil afleiden, of de stap van wettekst naar gegevens of uitvoering wil
+  zetten, ook als JRM niet genoemd wordt. Het juridisch scenario van de methode Wetsanalyse (het pad, de deelvragen,
+  het naspelen) is de skill wetsanalyse; deze skill bouwt erop voort.
 ---
 
 # Wetsuitvoering (JRM 2)
@@ -26,9 +27,10 @@ De eenheid daarvan is het juridisch scenario: een reeks juridische aktes, elk va
 naar een eindtoestand. Zo wordt zichtbaar wat er juridisch verandert, en welke gegevens daarvoor nodig zijn.
 
 Deze skill hoort naast de skill **wetsanalyse**. Gebruik wetsanalyse om bepalingen te ontleden en in de dertien
-JAS-klassen te markeren; gebruik deze skill om met die bepalingen scenario's, rechtsgevolgen en juridisch relevante
-feiten op te bouwen. De twee zijn gescheiden: een scenario verwijst naar een wetsanalyse en maakt zelf geen
-markeringen (zie [koppeling](references/koppeling-wetsanalyse.md)). De herkomst en licentie staan in [BRON.md](BRON.md).
+JAS-klassen te markeren, en voor het juridisch scenario zoals de methode Wetsanalyse het gebruikt (het pad van één
+burger of bedrijf, de koppeling met de deelvragen, het naspelen). Gebruik deze skill om op dat scenario aktes,
+rechtsgevolgen als eigen element en juridisch relevante feiten te bouwen. De twee zijn gescheiden: een akte verwijst
+naar een wetsanalyse en haar scenario, en maakt zelf geen markeringen (zie [koppeling](references/koppeling-wetsanalyse.md)). De herkomst en licentie staan in [BRON.md](BRON.md).
 
 ## Drie dingen die altijd gelden
 
@@ -47,7 +49,7 @@ markeringen (zie [koppeling](references/koppeling-wetsanalyse.md)). De herkomst 
 | Welke gegevens zijn nodig, feittypen, de stap naar een gegevensmodel | **C. Juridisch relevante feiten** | [relevant feit](references/relevant-feit.md) |
 | Hoe verhouden JRM en JAS zich, welke classificatie is dit | **D. Classificeren** | [classificaties](references/classificaties.md) |
 | Wat geldt er vóór en na een gebeurtenis, wat is onbekend | **Bij A en B: de juridische toestand** | [juridische toestand](references/juridische-toestand.md) |
-| Er ligt al een wetsanalyse (JAS); hoe sluit het scenario daarop aan | **Bij A: de koppeling** | [koppeling met een wetsanalyse](references/koppeling-wetsanalyse.md) |
+| Er ligt al een wetsanalyse (JAS) met een juridisch scenario; hoe sluiten de aktes daarop aan | **Bij A: de koppeling** | [koppeling met een wetsanalyse](references/koppeling-wetsanalyse.md) |
 
 Een uitgewerkt scenario op een echte bepaling staat in [voorbeelden](references/voorbeelden.md).
 
@@ -66,7 +68,8 @@ Scenario – voortgang
 - [ ] Het type achter de instantie: dezelfde akte zonder concrete namen en waarden
 ```
 
-Werk één scenario volledig uit voor je het volgende begint: zo blijft het voor het hele team te volgen.
+Werk één scenario volledig uit voor je het volgende begint: zo blijft het voor het hele team te volgen. Heeft de
+wetsanalyse al een juridisch scenario (S-ID's), begin daar dan en maak er aktes van; bouw geen tweede scenario.
 
 ## B. Rechtsgevolgen
 

@@ -51,6 +51,16 @@ export const SCHIL = [
   /^GET \/api\/documenten\/stand$/,
   // Welke build de server levert (`lib/nieuweBuild.ts`): alleen gevraagd als er code niet laadde of een worker faalde.
   /^GET \/api\/build$/,
+  // De open punten van een werkgebied (de artefactkaart, G1) en de validatiegevallen bij de afleidingsregels (G16).
+  /^GET \/api\/werkgebieden\/[^/]+\/open-punten$/, /^GET \/api\/werkgebieden\/[^/]+\/validatiegevallen$/,
+];
+
+/** Een pad uit de schil waarvan het lege antwoord een eigen vorm heeft: de werkplek toetst die vorm, dus een kale `[]`
+ *  of `{}` zou een laadfout geven in plaats van een lege lijst. Gaat vóór `leeg`. */
+const SCHIL_LEEG = [
+  [/^GET \/api\/werkgebieden\/[^/]+\/open-punten$/, { open_punten: [] }],
+  [/^GET \/api\/werkgebieden\/[^/]+\/validatiegevallen$/,
+    { schema: "validatiegevallen-v1", werkgebied_id: "", werkgebied: "", op: "", telling: { totaal: 0, goedgekeurd: 0 }, gevallen: [] }],
 ];
 
 /** Beantwoord een pad dat de nep-api niet kent met 501 en onthoud het, tenzij het onder `stil` valt (een lijst van
@@ -58,7 +68,10 @@ export const SCHIL = [
 export function onbekend(route, { stil = [], leeg = [], stilStatus = 200 } = {}) {
   const req = route.request();
   const sleutel = `${req.method()} ${new URL(req.url()).pathname}`;
-  if (stil.some((r) => r.test(sleutel))) return route.fulfill({ status: stilStatus, json: leeg });
+  if (stil.some((r) => r.test(sleutel))) {
+    const eigen = SCHIL_LEEG.find(([r]) => r.test(sleutel));
+    return route.fulfill({ status: stilStatus, json: eigen ? eigen[1] : leeg });
+  }
   ONBEKEND.push(sleutel);
   if (process.env.NEPAPI_LOG) console.error(`nep-api: niet nagebootst: ${sleutel}`);
   return route.fulfill({ status: 501, json: { detail: `Niet nagebootst in deze test: ${sleutel}` } });

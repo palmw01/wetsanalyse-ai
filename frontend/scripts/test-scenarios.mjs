@@ -1,0 +1,254 @@
+/** Browserregressie voor de juridische scenario's (G10b, plan methode-gaten fase 2b) en de praktijkvoorbeelden als lijst
+ * (G7): de artefactkaart, de lijst, de tijdlijn van één scenario en het dossier, op de echte Next-UI met een gemockte
+ * BFF. Start Next met
+ * AUTH_SECRET=annotatie-browser-test-only-secret AUTH_TRUST_HOST=true npm run dev -- --port 3109
+ * en draai `node scripts/test-scenarios.mjs`. Met `SCENARIOS_SCREENSHOT=<map>` maakt hij beelden van de tijdlijn.
+ *
+ * De mock gedraagt zich als de api (`api/app/scenario_store.py`): revisies, verwijzingen met `bestaat` en `label` bij het
+ * lezen, `extra="forbid"` bij het schrijven (de werkplek stuurt niets wat de api zelf afleidt), een inhoudswijziging zet
+ * een geaccordeerd scenario terug op concept, en 412 bij een oude revisie.
+ *
+ * Bewaakt:
+ *  - de tab Artefacten heeft de kaart *Juridische scenario's* na het dossier, met de telling;
+ *  - de lijst zet het happy scenario eerst en opent een scenario op zijn pagina;
+ *  - de tijdlijn toont per stap S01.n, de toestand ervoor en erna (met *nog niet geanalyseerd*), het rechtsfeit, het
+ *    rechtsgevolg met zijn grondslag (een relatie uit de catalogus) en *buiten het werkgebied* met de reden;
+ *  - een stap bewerken houdt zijn id en stuurt geen afgeleide velden (`nr`, `stand`, `bestaat`, `label`);
+ *  - een stap toevoegen, accorderen, en een 412 die de nieuwste stand laadt;
+ *  - het dossier toont de praktijkvoorbeelden genummerd, en *Gegevens bewerken* stuurt de lijst met ids, niet het losse veld;
+ *  - op 390 px schuift de pagina niet zijwaarts.
+ */
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { sessieCookies } from "./sessie.mjs";
+import { SCHIL, controleerOnbekend, onbekend } from "./nepApi.mjs";
+
+/** Paden die de werkplek hier aanroept en deze test bewust niet nabootst (`nepApi.mjs`); al het andere is een fout. */
+const NIET_NAGEBOOTST = [
+  /^GET \/api\/werkgebieden\/wg1\/kandidaten$/,
+  /^GET \/api\/werkgebieden\/wg1\/bronselectie$/,
+  /^GET \/api\/werkgebieden\/wg1\/thema-voorstel$/,
+  /^GET \/api\/werkgebieden\/wg1\/werkvoorraad$/,
+  /^GET \/api\/begrippen$/,
+];
+
+const base = process.env.TEST_URL || "http://localhost:3109";
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, headless: true });
+const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+const errors = [], mutaties = [];
+page.on("pageerror", (e) => errors.push(e.message));
+await page.context().addCookies(await sessieCookies(base));
+await page.addInitScript(() => localStorage.setItem("wa_rondleiding", JSON.stringify({ versie: 999, gezien: true })));
+
+const nu = "2026-12-07T10:00:00Z";
+const voorbeelden = [{ id: "p1", tekst: "Sanne krijgt een aanslag en vraagt uitstel." }, { id: "p2", tekst: "Ahmed betaalt te laat." }];
+const wg = {
+  id: "wg1", naam: "Uitstel", status: "in_voorbereiding", revisie: 3, peildatum: null, aangemaakt_door: "t", aangemaakt: nu,
+  gewijzigd: nu, analysevraag: "Wanneer krijgt iemand uitstel van betaling?", afbakening: "", aanleiding: "", context: "", doel: "",
+  gebeurtenis: "uitstel", praktijkvoorbeeld: voorbeelden[0].tekst,
+  praktijkvoorbeelden: voorbeelden.map((v, i) => ({ ...v, meest_gangbaar: i === 0 })), deelvragen: [], bronnen: [],
+};
+const begrippen = { b1: "aanslag", b2: "uitstel van betaling" };
+
+/** De opslag van de mock: wat de werkplek bewaart (zonder afgeleide velden). */
+const opslag = {
+  s1: { id: "s1", nr: 1, volgorde: 0, status: "concept", revisie: 1, herkomst: "jurist", besluit: null, inhoud: {
+    naam: "Uitstel aangevraagd", praktijkvoorbeeld_id: "p1", happy: true, variant_van: "", afwijking: "",
+    rechtssubject: { rol: "belastingschuldige", naam: "Sanne" }, toelichting: "",
+    stappen: [
+      { id: "st1", gebeurtenis: "Aanslag opgelegd", moment: "1 maart", soort: "gebeurtenis",
+        rechtsfeit: { markering_id: "", begrip_id: "b1" }, toestand_voor: [],
+        toestand_na: [{ tekst: "betalingsverplichting", verwijzing: null, bronnen: [] }],
+        rechtsgevolgen: [{ effect: "ontstaat", rechtsbetrekking: { tekst: "", verwijzing: { soort: "begrip", id: "b2" }, bronnen: [] },
+          grondslag: { relatie_id: "R0123456789abcdef" } }],
+        bronnen: [], buiten_werkgebied: null, toelichting: "" },
+      { id: "st2", gebeurtenis: "Bezwaar ingediend", moment: "", soort: "handeling", rechtsfeit: null, toestand_voor: [],
+        toestand_na: [], rechtsgevolgen: [], bronnen: [], buiten_werkgebied: { reden: "Bezwaar valt onder de AWR." }, toelichting: "" },
+    ] } },
+  s2: { id: "s2", nr: 2, volgorde: 1, status: "concept", revisie: 1, herkomst: "lex", besluit: null, inhoud: {
+    naam: "Uitstel geweigerd", praktijkvoorbeeld_id: "p2", happy: false, variant_van: "s1", afwijking: "De ontvanger weigert.",
+    rechtssubject: { rol: "belastingschuldige", naam: "Ahmed" }, toelichting: "", stappen: [] } },
+};
+
+const sid = (nr) => `S${String(nr).padStart(2, "0")}`;
+const betrekking = (b) => ({ ...b, stand: b.verwijzing ? "geanalyseerd" : "nog_niet_geanalyseerd",
+  verwijzing: b.verwijzing && { ...b.verwijzing, bestaat: true, label: begrippen[b.verwijzing.id] ?? b.verwijzing.id } });
+/** Zoals `scenario_store._scenario`: met S-ID, stapnummers en per verwijzing `bestaat` en `label`. */
+function lees(s) {
+  const id = sid(s.nr);
+  return {
+    id: s.id, werkgebied_id: "wg1", sid: id, nr: s.nr, volgorde: s.volgorde, status: s.status, revisie: s.revisie,
+    naam: s.inhoud.naam, happy: s.inhoud.happy, variant_van_sid: s.inhoud.variant_van ? sid(opslag[s.inhoud.variant_van].nr) : "",
+    besluit: s.besluit, herkomst: s.herkomst, aangemaakt_door: "t", aangemaakt: nu, gewijzigd: nu,
+    inhoud: { ...s.inhoud, stappen: s.inhoud.stappen.map((st, n) => ({
+      ...st, nr: `${id}.${n + 1}`,
+      rechtsfeit: st.rechtsfeit && { ...st.rechtsfeit, begrip_bestaat: !!st.rechtsfeit.begrip_id,
+        begrip_label: begrippen[st.rechtsfeit.begrip_id] ?? "", markering_bestaat: false, markering_label: "" },
+      toestand_voor: st.toestand_voor.map(betrekking), toestand_na: st.toestand_na.map(betrekking),
+      rechtsgevolgen: st.rechtsgevolgen.map((g) => ({ ...g, rechtsbetrekking: betrekking(g.rechtsbetrekking),
+        grondslag: g.grondslag && { ...g.grondslag, bestaat: true, label: "creëert" } })),
+    })) },
+  };
+}
+const lijst = () => Object.values(opslag).sort((a, b) => Number(b.inhoud.happy) - Number(a.inhoud.happy) || a.volgorde - b.volgorde).map(lees);
+const samenvatting = () => ({ telling: { concept: lijst().filter((s) => s.status === "concept").length,
+  geaccordeerd: lijst().filter((s) => s.status === "geaccordeerd").length }, afgekapt: 0,
+  scenarios: lijst().map((s) => ({ id: s.id, sid: s.sid, naam: s.naam, happy: s.happy, status: s.status, variant_van: s.variant_van_sid,
+    praktijkvoorbeeld_id: s.inhoud.praktijkvoorbeeld_id, rechtssubject: s.inhoud.rechtssubject.rol, stappen: s.inhoud.stappen.length,
+    buiten_werkgebied: s.inhoud.stappen.filter((x) => x.buiten_werkgebied).length })) });
+
+/** Wat de api met `extra="forbid"` weigert: een veld dat ze zelf afleidt. */
+const AFGELEID = /"(nr|stand|bestaat|label|begrip_label|markering_label|begrip_bestaat|markering_bestaat)"/;
+let botsing = false;
+
+await page.route("**/api/**", async (route) => {
+  const req = route.request(), url = new URL(req.url()), p = url.pathname, m = req.method();
+  if (p.startsWith("/api/auth/")) return route.continue();
+  if (p === "/api/werkgebieden" && m === "GET") return route.fulfill({ json: { werkgebieden: [wg] } });
+  if (p === "/api/werkgebieden/wg1" && m === "GET") return route.fulfill({ json: { ...wg, scenarios: samenvatting() } });
+  if (p === "/api/werkgebieden/wg1" && m === "PATCH") {
+    const body = req.postDataJSON();
+    mutaties.push({ m, rest: "", body });
+    assert.equal("praktijkvoorbeeld" in body && "praktijkvoorbeelden" in body, false, "nooit allebei (422)");
+    wg.praktijkvoorbeelden = body.praktijkvoorbeelden.map((v, i) => ({ id: v.id ?? `p${i + 10}`, tekst: v.tekst, meest_gangbaar: i === 0 }));
+    wg.praktijkvoorbeeld = wg.praktijkvoorbeelden[0]?.tekst ?? "";
+    wg.revisie += 1;
+    return route.fulfill({ json: { ...wg, scenarios: samenvatting() } });
+  }
+  if (p === "/api/werkgebieden/wg1/begrippen") {
+    return route.fulfill({ json: { kader_iri: "k", primair: {}, begrippen: Object.entries(begrippen).map(([id, naam]) => ({
+      id, status: "concept", inhoud: { naam } })) } });
+  }
+  if (p === "/api/werkgebieden/wg1/scenarios" && m === "GET") return route.fulfill({ json: { scenarios: lijst() } });
+  const een = p.match(/^\/api\/werkgebieden\/wg1\/scenarios\/(s\d)(?:\/(.+))?$/);
+  if (een) {
+    const s = opslag[een[1]], rest = een[2] ?? "";
+    if (m === "GET" && !rest) return route.fulfill({ json: lees(s) });
+    if (m === "GET" && rest === "revisies") {
+      return route.fulfill({ json: { revisies: [{ revisie: s.revisie, actie: "scenario-aangemaakt", detail: {}, status: s.status,
+        inhoud: s.inhoud, actor: "t", tijdstip: nu }] } });
+    }
+    const body = req.postDataJSON();
+    mutaties.push({ m, rest, body });
+    if (botsing) {
+      botsing = false;
+      s.revisie += 1;
+      return route.fulfill({ status: 412, json: { detail: { fout: "revisie_conflict", melding: "Het scenario is intussen gewijzigd." } } });
+    }
+    if (body.verwachte_revisie !== s.revisie) return route.fulfill({ status: 412, json: { detail: { fout: "revisie_conflict" } } });
+    if (m === "PATCH" && !rest) {
+      assert.doesNotMatch(JSON.stringify(body.inhoud), AFGELEID, "de werkplek stuurt niets wat de api afleidt");
+      // Een nieuwe stap krijgt een id, een bestaande houdt het zijne.
+      s.inhoud = { ...body.inhoud, stappen: body.inhoud.stappen.map((st, i) => ({ id: st.id ?? `nieuw${i}`, ...st })) };
+      s.status = "concept";
+    } else if (rest === "accorderen") {
+      s.status = "geaccordeerd";
+      s.besluit = { door: "browser-test", op: nu, reden: body.reden ?? "" };
+    } else if (rest === "heropenen") s.status = "concept";
+    else return onbekend(route);
+    s.revisie += 1;
+    return route.fulfill({ json: lees(s) });
+  }
+  if (p === "/api/gesprekken") return route.fulfill({ json: [] });
+  if (p.includes("/verbruik")) return route.fulfill({ json: { actief: false, geblokkeerd: false } });
+  return onbekend(route, { stil: [...SCHIL, ...NIET_NAGEBOOTST], leeg: {}, stilStatus: 404 });
+});
+
+try {
+  // De kaart op de tab Artefacten, na het dossier.
+  await page.goto(`${base}/werkgebieden/wg1/artefacten`);
+  const kaart = page.locator('[data-artefact-kaart="scenarios"]');
+  await kaart.waitFor();
+  await kaart.getByText("2 scenario's").waitFor();
+  await kaart.getByText("0 van 2 geaccordeerd").waitFor();
+  const soorten = await page.locator("[data-artefact-kaart]").evaluateAll((els) => els.map((e) => e.getAttribute("data-artefact-kaart")));
+  assert.deepEqual(soorten.slice(0, 2), ["dossier", "scenarios"], "de scenario's na het dossier");
+
+  // De lijst: het happy scenario eerst; een rij opent het scenario.
+  await kaart.click();
+  await page.waitForURL("**/werkgebieden/wg1/artefacten/scenarios");
+  const rijen = page.locator("[data-scenario-lijst] [data-scenario-rij]");
+  await rijen.first().waitFor();
+  assert.deepEqual(await rijen.evaluateAll((els) => els.map((e) => e.getAttribute("data-scenario-rij"))), ["S01", "S02"]);
+  await page.locator("[data-scenario-rij=S02]").getByText("Variant van S01", { exact: false }).waitFor();
+  await page.locator("[data-scenario-rij=S01] a").click();
+  await page.waitForURL("**/werkgebieden/wg1/scenarios/s1");
+
+  // De tijdlijn.
+  const s1 = page.locator("[data-scenario-inhoud=s1]");
+  await s1.waitFor();
+  await page.getByRole("heading", { name: "S01 Uitstel aangevraagd", level: 1 }).waitFor();
+  await s1.locator("[data-scenario-praktijkvoorbeeld]").getByText(voorbeelden[0].tekst).waitFor();
+  const stap1 = s1.locator('[data-scenario-stap="S01.1"]');
+  await stap1.getByRole("heading", { name: "S01.1 Aanslag opgelegd" }).waitFor();
+  await stap1.getByRole("link", { name: "aanslag", exact: true }).waitFor();
+  await stap1.locator("[data-rechtsgevolgen]").getByRole("link", { name: "uitstel van betaling" }).waitFor();
+  await stap1.locator("[data-grondslag]").getByText("grondslag: relatie creëert").waitFor();
+  await stap1.locator('[data-rechtsbetrekking="open"]').getByText("nog niet geanalyseerd").waitFor();
+  await s1.locator('[data-scenario-stap="S01.2"] [data-scenario-buiten]').getByText("Bezwaar valt onder de AWR.", { exact: false }).waitFor();
+  if (process.env.SCENARIOS_SCREENSHOT) await page.screenshot({ path: `${process.env.SCENARIOS_SCREENSHOT}/tijdlijn.png`, fullPage: true });
+
+  // Een stap bewerken: het id blijft, en er gaat niets mee wat de api afleidt (de mock toetst het).
+  await stap1.getByRole("button", { name: "Stap S01.1 bewerken" }).click();
+  const form = stap1.locator("[data-stap-formulier]");
+  await form.getByRole("textbox", { name: /^Gebeurtenis/ }).fill("Aanslag inkomstenbelasting opgelegd");
+  await form.getByRole("button", { name: "Opslaan" }).click();
+  await stap1.getByRole("heading", { name: "S01.1 Aanslag inkomstenbelasting opgelegd" }).waitFor();
+  const patch = mutaties.at(-1);
+  assert.equal(patch.body.verwachte_revisie, 1);
+  assert.deepEqual(patch.body.inhoud.stappen.map((s) => s.id), ["st1", "st2"]);
+  assert.deepEqual(patch.body.inhoud.stappen[0].rechtsgevolgen[0], { effect: "ontstaat",
+    rechtsbetrekking: { tekst: "", verwijzing: { soort: "begrip", id: "b2" }, bronnen: [] }, grondslag: { relatie_id: "R0123456789abcdef" } });
+
+  // Een stap toevoegen: zonder id, met een rechtsgevolg in vrije tekst.
+  await s1.locator("[data-scenario-stap-erbij]").click();
+  const nieuw = s1.locator("[data-scenario-nieuwe-stap]");
+  await nieuw.getByRole("textbox", { name: /^Gebeurtenis/ }).fill("Uitstel verleend");
+  await nieuw.getByRole("button", { name: "Nog een rechtsgevolg" }).click();
+  await nieuw.getByLabel("Rechtsgevolg 1", { exact: true }).fill("uitstel");
+  await nieuw.getByRole("button", { name: "Toevoegen" }).click();
+  await s1.locator('[data-scenario-stap="S01.3"]').getByRole("heading", { name: "S01.3 Uitstel verleend" }).waitFor();
+  const toegevoegd = mutaties.at(-1).body.inhoud.stappen[2];
+  assert.equal("id" in toegevoegd, false, "een nieuwe stap heeft nog geen id");
+  assert.deepEqual(toegevoegd.rechtsgevolgen, [{ effect: "ontstaat", rechtsbetrekking: { tekst: "uitstel", verwijzing: null, bronnen: [] }, grondslag: null }]);
+
+  // Accorderen, en een 412 die de nieuwste stand laadt.
+  await s1.locator("[data-scenario-accorderen]").click();
+  await page.locator('[data-scenario-inhoud=s1][data-scenario-status="geaccordeerd"]').waitFor();
+  botsing = true;
+  const voor = mutaties.length;
+  await s1.locator("[data-scenario-heropenen]").click();
+  await page.locator("[data-scenario-melding]").getByText("Iemand anders wijzigde dit scenario net", { exact: false }).waitFor();
+  assert.equal(mutaties.length, voor + 1, "de handeling gaat niet stil opnieuw");
+  await s1.locator("[data-scenario-heropenen]").click();
+  await page.locator('[data-scenario-inhoud=s1][data-scenario-status="concept"]').waitFor();
+
+  // Het dossier: de praktijkvoorbeelden genummerd; bewerken stuurt de lijst met ids.
+  await page.goto(`${base}/werkgebieden/wg1/artefacten/dossier`);
+  const veld = page.locator("[data-dossier-veld=praktijkvoorbeeld] [data-praktijkvoorbeelden]");
+  await veld.getByText("(meest gangbaar)", { exact: false }).waitFor();
+  assert.equal(await veld.locator("li").count(), 2);
+  await page.goto(`${base}/werkgebieden/wg1/artefacten/dossier?bewerk=1`);
+  const invoer = page.locator("[data-praktijkvoorbeelden-invoer]");
+  await invoer.getByLabel("Praktijkvoorbeeld 2", { exact: true }).waitFor();
+  await invoer.getByRole("button", { name: "Praktijkvoorbeeld 2 eerder" }).click();
+  await invoer.getByRole("button", { name: "Nog een voorbeeld" }).click();
+  await invoer.getByLabel("Praktijkvoorbeeld 3", { exact: true }).fill("Een bedrijf vraagt uitstel tijdens surseance.");
+  await page.locator("[data-gegevens-formulier]").getByRole("button", { name: "Opslaan" }).click();
+  await page.locator("[data-dossier-veld=praktijkvoorbeeld] [data-praktijkvoorbeelden] li").nth(2).waitFor();
+  assert.deepEqual(mutaties.at(-1).body.praktijkvoorbeelden, [{ id: "p2", tekst: voorbeelden[1].tekst },
+    { id: "p1", tekst: voorbeelden[0].tekst }, { tekst: "Een bedrijf vraagt uitstel tijdens surseance." }]);
+
+  // Smal scherm.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${base}/werkgebieden/wg1/scenarios/s1`);
+  await page.locator("[data-scenario-inhoud=s1]").waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "geen zijwaartse scroll");
+  if (process.env.SCENARIOS_SCREENSHOT) await page.screenshot({ path: `${process.env.SCENARIOS_SCREENSHOT}/tijdlijn-390.png`, fullPage: true });
+
+  assert.deepEqual(errors, []);
+  controleerOnbekend();
+  console.log("Browser OK: kaart Juridische scenario's na het dossier; de lijst met het happy scenario eerst; de tijdlijn met stapnummers, toestanden, rechtsfeit, rechtsgevolg met grondslag en buiten het werkgebied; stap bewerken zonder afgeleide velden, stap toevoegen, accorderen, 412 en heropenen; praktijkvoorbeelden als lijst in het dossier; smal scherm.");
+} finally {
+  await browser.close();
+}
