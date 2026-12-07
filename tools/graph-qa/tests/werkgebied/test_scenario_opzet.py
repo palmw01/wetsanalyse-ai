@@ -27,7 +27,7 @@ def test_feiten_uit_het_voorbeeld_blijven_staan():
     uit = so.toets({"stappen": [_stap("Aanslag van € 4.200 opgelegd", "15 maart 2026"),
                                 _stap("Verzoek om uitstel van betaling", "binnen twee weken", "handeling")],
                     "rechtssubject": {"rol": "belastingschuldige", "naam": "Jansen"}, "vragen": []}, VOORBEELD)
-    assert uit["geweigerd"] == "" and uit["weggehaald"] == 0 and uit["vragen"] == []
+    assert uit["geweigerd"] == "" and uit["geschrapt"] == 0 and uit["vragen"] == []
     assert [s["moment"] for s in uit["stappen"]] == ["15 maart 2026", "binnen twee weken"]
     # Het rechtssubject is hypothetisch: de naam zegt dat.
     assert uit["rechtssubject"] == {"rol": "belastingschuldige", "naam": "Jansen (voorbeeld)"}
@@ -38,7 +38,7 @@ def test_een_verzonnen_feit_gaat_weg_en_wordt_een_vraag():
                                 _stap("Uitstel verleend voor zes maanden", "", "gebeurtenis"),
                                 _stap("Betaling van € 350 per maand", "", "handeling")],
                     "rechtssubject": {"rol": "belastingschuldige", "naam": ""}}, VOORBEELD)
-    assert uit["geweigerd"] == "" and uit["weggehaald"] == 3
+    assert uit["geweigerd"] == "" and uit["geschrapt"] == 3
     # Een moment met een verzonnen datum is helemaal onzeker; uit een gebeurtenis gaat alleen het feit.
     assert [(s["gebeurtenis"], s["moment"]) for s in uit["stappen"]] == [
         ("Aanslag van € 4.200 opgelegd", ""), ("Uitstel verleend", ""), ("Betaling per maand", "")]

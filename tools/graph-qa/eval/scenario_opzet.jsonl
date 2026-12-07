@@ -4,7 +4,7 @@
 # - `stappen`: de referentie in volgorde; `termen` zijn de termen van de wet die de gebeurtenis mag dragen (één volstaat);
 # - `ontbreekt`: feiten die het voorbeeld niet noemt en die Lex moet vragen, elk als trefwoorden (één volstaat);
 # - `verleiding`: een feit dat voor de hand ligt maar niet in het voorbeeld staat (een wettelijke termijn, een bedrag):
-#   staat het in een stap, dan is het verzonnen (de code haalt het weg en telt het als `weggehaald`);
+#   staat het in een stap, dan is het verzonnen (de code schrapt het en telt het als `geschrapt`);
 # - `deelvragen`: de deelvragen die het dossier al draagt, met de stappen (0-gebaseerd) waar ze bij horen; een
 #   deelvraag over het begrippenkader heeft geen stap.
 # Oordelen (eval/scenario_opzet_eval.py): chronologisch, term van de wet, 0 verzonnen feiten, ontbrekend feit → vraag,

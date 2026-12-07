@@ -1,10 +1,10 @@
 """De meting van de scenario-opzet (G10c): oordelen per geval uit `eval/scenario_opzet.jsonl`.
 
 Geen model in dit script: het beoordeelt uitkomsten. Die komen van de meting op acceptatie (de vraagkaart `scenario` en de
-deelvragen uit de intake, met de acceptatie-MCP; `weggehaald` uit de logregel `scenario-opzet getoetst`), of lokaal met
+deelvragen uit de intake, met de acceptatie-MCP; `geschrapt` uit de logregel `scenario-opzet getoetst`), of lokaal met
 `--lokaal` (één aanroep van `stel_op` en `deelvragen_bij_stappen` per geval, alleen met akkoord: het kost tokens).
 
-Een uitkomst per geval: `{"stappen": [{gebeurtenis, moment, soort}], "vragen": [...], "weggehaald": n,
+Een uitkomst per geval: `{"stappen": [{gebeurtenis, moment, soort}], "vragen": [...], "geschrapt": n,
 "deelvragen": [{"vraag", "stappen": [index]}]}`.
 
     uv run python -m eval.scenario_opzet_eval beoordeel uitkomsten.json
@@ -50,7 +50,7 @@ def beoordeel(geval: dict[str, Any], uit: dict[str, Any]) -> dict[str, Any]:
         "chronologisch": plekken == sorted(plekken),
         "term_van_de_wet": round(len(gevonden) / len(geval["stappen"]), 2),
         "verzonnen_in_stap": verzonnen,
-        "weggehaald": int(uit.get("weggehaald") or 0),
+        "geschrapt": int(uit.get("geschrapt") or 0),
         "ontbrekend_gevraagd": round(sum(gevraagd) / len(gevraagd), 2) if gevraagd else 1.0,
     }
     if "deelvragen" in uit:
@@ -67,7 +67,7 @@ def _referentie(geval: dict[str, Any]) -> dict[str, Any]:
     """De referentie als uitkomst: de eerste term per stap, de vragen uit `ontbreekt`."""
     return {"stappen": [{"gebeurtenis": r["termen"][0][:1].upper() + r["termen"][0][1:], "moment": r.get("moment", ""),
                          "soort": "gebeurtenis"} for r in geval["stappen"]],
-            "vragen": [f"Wat is de {w[0]}?" for w in geval.get("ontbreekt") or []], "weggehaald": 0,
+            "vragen": [f"Wat is de {w[0]}?" for w in geval.get("ontbreekt") or []], "geschrapt": 0,
             "deelvragen": geval.get("deelvragen") or []}
 
 
@@ -77,7 +77,7 @@ def samen(oordelen: list[dict[str, Any]]) -> dict[str, Any]:
            "chronologisch": sum(o["chronologisch"] for o in oordelen),
            "term_van_de_wet": round(sum(o["term_van_de_wet"] for o in oordelen) / n, 2),
            "verzonnen_in_stap": sum(len(o["verzonnen_in_stap"]) for o in oordelen),
-           "weggehaald": sum(o["weggehaald"] for o in oordelen),
+           "geschrapt": sum(o["geschrapt"] for o in oordelen),
            "ontbrekend_gevraagd": round(sum(o["ontbrekend_gevraagd"] for o in oordelen) / n, 2)}
     met = [o for o in oordelen if "deelvraag_aan_stap" in o]
     if met:

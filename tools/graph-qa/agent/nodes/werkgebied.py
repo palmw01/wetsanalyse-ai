@@ -147,8 +147,8 @@ def _scenario(b, intake: dict[str, Any], writer) -> dict[str, Any]:
     if opzet.get("geweigerd"):
         melding = ("Ik kon uit het voorbeeld geen bruikbare opzet maken; stel de stappen zelf op, of sla deze vraag "
                    "over.")
-    elif opzet.get("weggehaald"):
-        n = opzet["weggehaald"]
+    elif opzet.get("geschrapt"):
+        n = opzet["geschrapt"]
         melding = (f"Ik liet {n} {'gegeven' if n == 1 else 'gegevens'} weg die niet in het praktijkvoorbeeld "
                    f"{'staat' if n == 1 else 'staan'}; zie de vragen.")
     return _met({**intake, "scenario_opzet": opzet}, "meldingen", "scenario", melding)
