@@ -223,10 +223,10 @@ try {
   await sc.getByRole("button", { name: "Overnemen" }).waitFor();
   await sc.getByRole("button", { name: "Sla over" }).waitFor();
   await sc.getByRole("button", { name: "Aanpassen" }).click();
-  await sc.getByLabel("Moment van stap 2").fill("binnen een maand");
+  await sc.getByLabel("Moment van stap 2", { exact: true }).fill("binnen een maand");
   await sc.getByRole("button", { name: "Gebeurtenis van stap 2 eerder" }).waitFor();
   await sc.getByRole("button", { name: "Nog een stap" }).click();
-  await sc.getByLabel("Gebeurtenis van stap 3").waitFor();
+  await sc.getByLabel("Gebeurtenis van stap 3", { exact: true }).waitFor();
   assert.equal(starts.length, 3, "aanpassen start geen beurt");
   await sc.getByRole("button", { name: "Volgende", exact: true }).click();
   await wacht(4);
