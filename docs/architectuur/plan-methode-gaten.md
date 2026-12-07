@@ -288,7 +288,7 @@ vraagt een meting; een deterministische wijziging in api of werkplek niet.
   door de code" en blijft bij de jurist.
 - **Afhankelijk van.** G4 voor de bronnenkant; kan zonder beginnen.
 - **Moeilijkheid.** M. **Waarde.** Hoog: één blik op "is dit af", en de basis voor fase 2.
-- **Meting.** Nee. Wel een keuze voor de eigenaar: wordt "minstens één voorbeeld" een poort bij accorderen (V2).
+- **Meting.** Nee. "Minstens één voorbeeld" is een signaal, geen poort bij accorderen (besluit V2).
 
 ### G6. Begripskenmerken die de methode noemt (3a)
 
@@ -299,7 +299,7 @@ vraagt een meting; een deterministische wijziging in api of werkplek niet.
   `interpretatiebronnen` met soort (wetsgeschiedenis, jurisprudentie, beleid, literatuur), vindplaats (Kamerstuk, ECLI,
   stuk-id), een korte duiding in eigen woorden en, bij jurisprudentie, instantie en of de uitspraak definitief is
   (M02 §3.5.4). De projectie naar NL-SBB neemt de bronnen als `dct:source` mee (ADR-003 toetsen). De begripskaart krijgt
-  de velden in `BegripKenmerken.tsx`. Gevalideerd tegenover geaccordeerd: zie de open vraag V3.
+  de velden in `BegripKenmerken.tsx`. Gevalideerd komt als eigen status naast geaccordeerd (besluit V3).
 - **Afhankelijk van.** Niets. **Moeilijkheid.** S–M (contract, migratie in `reconcile_schema`, projectie, kaart).
 - **Waarde.** Middel: dichter bij resultaat 22, en de basis voor G12.
 - **Meting.** Nee voor de velden. Laat de begrippen-agent ze vullen, dan is dat een modelstap met een lichte meting.
@@ -327,7 +327,7 @@ vraagt een meting; een deterministische wijziging in api of werkplek niet.
   (ADR-012): een fase die niet gekozen is, wordt overgeslagen of gemeld.
 - **Afhankelijk van.** Niets voor de velden; het sturen van de regie hangt aan ADR-012.
 - **Moeilijkheid.** M. **Waarde.** Middel: Lex past de diepgang aan het doel aan, zoals de Leidraad beoogt. P13 sloot
-  dit bewust uit; zie V4.
+  dit bewust uit; besluit V4 laat typologie en activiteitenset nu toe.
 - **Meting.** Licht als de intake een vraagkaart erbij krijgt; nee voor de velden alleen.
 
 ### G9. Het team bij een werkgebied (startactiviteit d)
@@ -422,7 +422,7 @@ Het werk valt in vijf delen. G10a gaat vóór de rest; G10b–G10e kunnen daarna
   volgen pas uit activiteit 2 en 3 (G10e). De jurist ziet het voorstel naast het gesprek en neemt over, past aan of wijst
   af. Lex verzint geen praktijkvoorbeeld en geen variant; een variant vraagt hij aan de jurist ("wat gebeurt er als …").
 - **De volgorde van de vraagkaarten.** De Handleiding staat beide toe: eerst voorbeeld en scenario, dan deelvragen, of
-  omgekeerd (M02 §3.3.2; M03 p. 10). De intake doet nu deelvragen eerst; zie V1.
+  omgekeerd (M02 §3.3.2; M03 p. 10). De intake doet nu deelvragen eerst; besluit V1: voortaan het scenario eerst.
 - **Afhankelijk van.** G10a en G10b.
 - **Moeilijkheid.** M. **Waarde.** Hoog: het omzetten is werk dat een jurist graag laat voorbereiden.
 - **Meting.** Ja: een nieuwe modelstap in de intake, één run op een gerichte set (praktijkvoorbeelden van bestaande
@@ -536,7 +536,7 @@ Het werk valt in vijf delen. G10a gaat vóór de rest; G10b–G10e kunnen daarna
      van, ontkenning, verwijzing naar een geval) en voor de operatoren die de regeltekst al kent (som, min, vergelijking,
      termijn na een datum). Hij voorspelt de uitkomst; de jurist oordeelt. Een regel die hij niet kan lezen, blijft
      handwerk.
-- **Afhankelijk van.** Stap 2 vraagt een vaste regeltaal: dicht bij het regelmodel van activiteit 6. Zie V5.
+- **Afhankelijk van.** Stap 2 vraagt een vaste regeltaal: dicht bij het regelmodel van activiteit 6. Besluit V5: een beperkte evaluator, geen RegelSpraak.
 - **Waarde.** Stap 1 middel, stap 2 hoog maar duur.
 - **Meting.** Nee (deterministisch); wel een testset met de regels van Termijnen.
 
@@ -603,14 +603,14 @@ herleiden.
 
 - G11 de werkvolgorde vanuit de eerste stap van het happy scenario, en *werk dit diagram uit*;
 - spoor V: R3 open punten op de regel, R4 Termijnen als bestand, R5 de regels-agent zonder model, met *regel maken en
-  bewerken* in de werkplek. Pas na het aparte besluit dat spoor V vraagt;
-- G8 aanleiding, doel en typologie als keuze, met het advies over de activiteiten (hangt aan V4).
+  bewerken* in de werkplek. Besloten in V6 (7 dec 2026);
+- G8 aanleiding, doel en typologie als keuze, met het advies over de activiteiten (besluit V4).
 
 ### Fase 5: interpretatie en doorrekenen (L, met meting)
 
 - G12 lezingen onderbouwen met wetsgeschiedenis en rechtspraak (R6b, breder);
 - G10e met Lex: toestand en rechtsgevolgen per stap voorstellen uit de relaties;
-- G16 stap 2: doorrekenen (hangt aan V5).
+- G16 stap 2: doorrekenen (besluit V5: beperkt).
 
 ### Later of in een ander spoor
 
@@ -619,31 +619,31 @@ herleiden.
 - G15 grammaticale ontleding: alleen de weergave, of niets;
 - de skill wetsuitvoering aan een rol koppelen: leest dan het scenario van wetsanalyse en voegt de akte toe.
 
-## 5. Besluiten en open vragen voor de eigenaar
+## 5. Besluiten van de eigenaar
 
 **Besloten (7 dec 2026).** Het juridisch scenario hoort bij de methode Wetsanalyse, zoals boek en Handleiding het
 voorschrijven (G10). Dit herziet besluit 1 van deel 2 van `plan-methodes-scheiden.md`. De akte, het rechtsgevolg als
 eigen element en het juridisch relevante feit blijven bij wetsuitvoering.
 
-**Open:**
-- **V1. De volgorde in de intake.** De Handleiding staat beide toe. Eerst praktijkvoorbeeld en scenario, dan de
-  deelvragen (handig bij een nieuw of te wijzigen uitvoeringsproces), of eerst de deelvragen (als die al helder zijn,
-  bijvoorbeeld na een uitvoeringstoets). *Voorstel:* de intake vraagt het praktijkvoorbeeld al vóór de deelvragen; het
-  scenario komt direct daarna, en de deelvragen-agent gebruikt de stappen als die er zijn. Wie de deelvragen al heeft,
-  slaat het scenario over en koppelt later (de controle van 1e meldt het dan).
-- **V2. Is "minstens één voorbeeld" een poort bij het accorderen van een begrip?** De Handleiding noemt het als
-  controle (M02 §3.6.1); nu is het een signaal.
-- **V3. Gevalideerd naast geaccordeerd?** Het boek noemt beide als status van een begrip. Is accorderen door de jurist
-  genoeg, of is gevalideerd een tweede stap (bijvoorbeeld na het naspelen van een scenario, of na de review door een
-  andere discipline)?
-- **V4. Startactiviteiten b–d.** P13 sloot ze bewust uit. Mogen projecttypologie en de keuze van activiteiten (G8) erin,
-  en het team (G9) later?
-- **V5. Doorrekenen (G16 stap 2).** Een evaluator heeft een vaste regeltaal nodig, en die schuift richting het regelmodel
-  van activiteit 6. Blijft dat buiten scope, of mag het voor beslis- en eenvoudige rekenregels? Met een evaluator kan
-  het naspelen van 4a de regels zelf laten rekenen.
-- **V6. Spoor V.** Zet fase 4 de bundels R3–R5 in gang, of wacht spoor V langer?
-- **V7. Beleid als bron (G14).** Hoort het markeren van een beleidsdocument buiten de BWB bij wetsanalyse, of alleen het
-  lezen en citeren ervan?
+**Ook besloten (7 dec 2026), telkens het voorstel:**
+- **V1. De volgorde in de intake: het scenario eerst.** De intake vraagt het praktijkvoorbeeld vóór de deelvragen, het
+  scenario volgt direct daarna, en de deelvragen-agent gebruikt de stappen als die er zijn. Wie de deelvragen al heeft,
+  slaat het scenario over en koppelt later; de controle van 1e meldt het dan. Geldt voor G10c (fase 2d).
+- **V2. "Minstens één voorbeeld" is een signaal, geen poort.** Accorderen van een begrip blijft mogelijk; de
+  werkgebiedtoets (G5) meldt het als tekort.
+- **V3. Gevalideerd komt naast geaccordeerd.** Geaccordeerd: de jurist is akkoord. Gevalideerd: daarna bevestigd door
+  het naspelen van een scenario (G10e) of door een review van een andere discipline. Een eigen status op het begrip
+  (G6), met wie en waarmee gevalideerd.
+- **V4. Startactiviteiten b en c erin, het team later.** De projecttypologie en het advies over de minimale activiteiten
+  (G8) komen in fase 4; het team (G9) pas als meer juristen samen in één werkgebied werken. P13 wordt daarop herzien.
+- **V5. Een beperkte evaluator.** Alleen de voorwaardenboom van een beslisregel en de operatoren die de regeltekst al
+  kent (som, min, vergelijking, termijn na een datum); de rest blijft handwerk. Geen RegelSpraak en geen regelmodel van
+  activiteit 6. Geldt voor G16 stap 2 (fase 5).
+- **V6. Spoor V start in fase 4.** R3–R5 (open punten op de regel, Termijnen als bestand, regels maken en bewerken in
+  de werkplek met de regels-agent) samen met G11.
+- **V7. Beleid buiten de BWB is een bron, geen markeerobject.** Een document of kennisbankstuk kan in de bronselectie en
+  als grondslag van een regel of open punt, met de rang uit ADR-020. Markeren in het JAS blijft alleen voor de BWB.
+  Gebouwd samen met spoor X en W (G14).
 
 ## 6. Wat dit plan niet doet
 
