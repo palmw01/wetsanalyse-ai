@@ -1,9 +1,12 @@
 """Geen JRM in de skill wetsanalyse (plan methodes scheiden, S5, test 1).
 
-Wetsanalyse (JAS) en wetsuitvoering (JRM) zijn zuiver gescheiden. De skill wetsanalyse noemt het JRM, het juridische
-scenario, de akte en het juridisch relevante feit alleen in een alinea die naar de skill wetsuitvoering verwijst: zo'n
-alinea zegt waar de grens ligt. Woorden die het JAS zelf gebruikt ("rechtsgevolg", "juridische toestand") vallen er
-niet onder.
+Wetsanalyse (JAS) en wetsuitvoering (JRM) zijn zuiver gescheiden. De skill wetsanalyse noemt het JRM, de akte en het
+juridisch relevante feit alleen in een alinea die naar de skill wetsuitvoering verwijst: zo'n alinea zegt waar de grens
+ligt. Woorden die het JAS zelf gebruikt ("rechtsgevolg", "juridische toestand") vallen er niet onder.
+
+Het juridisch scenario valt er sinds 7 dec 2026 ook niet meer onder: het is een stap van de methode Wetsanalyse (1c,
+1e, 3c, 4a; P25), zoals boek en Handleiding het beschrijven. Dat herziet het besluit van 13 nov 2026. Een scenario van
+wetsanalyse krijgt een S-ID; een rechtsgevolg krijgt geen eigen identiteit, want het is een relatie.
 
 Sinds S6 telt ook de methodetekst per rol (tussen de methodemarkers) mee: die gaat letterlijk naar het model.
 """
@@ -21,7 +24,7 @@ SKILL = Path(__file__).resolve().parents[4] / ".claude" / "skills" / "wetsanalys
 #: Sinds S6 (methodeversie 3.0) telt ook de methodetekst tussen de markers mee.
 MODELTEKST_MEE = True
 
-VERBODEN = re.compile(r"\bjrm|juridisch relevante? feit|juridische? scenario|\baktes?\b", re.I)
+VERBODEN = re.compile(r"\bjrm|juridisch relevante? feit|\baktes?\b", re.I)
 VERWIJST = re.compile(r"wetsuitvoering", re.I)
 MARKER = re.compile(r"<!-- methode:(?P<id>[a-z0-9-]+):begin -->.*?<!-- methode:(?P=id):end -->", re.S)
 
@@ -78,11 +81,19 @@ def test_het_label_is_wetsanalyse_jas():
     assert 'lex_label: "Wetsanalyse: JAS"' in (SKILL / "SKILL.md").read_text(encoding="utf-8")
 
 
-def test_het_dossier_van_wetsanalyse_kent_geen_scenario_of_gevolg_als_identiteit():
-    dossier = (SKILL / "assets" / "analysedossier.md").read_text(encoding="utf-8")
-    protocol = (SKILL / "references" / "analyseprotocol.md").read_text(encoding="utf-8")
-    for tekst in (dossier, protocol):
-        assert not re.search(r"\bS-ID|\bG-ID|Scenario-ID|\bG01\b|\bS01\b", tekst)
+def test_het_dossier_van_wetsanalyse_kent_geen_gevolg_als_identiteit():
+    """Een rechtsgevolg is een relatie (R), geen eigen element: het krijgt geen G-ID en geen akte-ID."""
+    for pad in (SKILL / "assets" / "analysedossier.md", SKILL / "references" / "analyseprotocol.md",
+                SKILL / "references" / "juridisch-scenario.md"):
+        assert not re.search(r"\bG-ID|\bG01\b|Akte-ID|\bA01\b", pad.read_text(encoding="utf-8")), pad.name
+
+
+def test_het_juridisch_scenario_hoort_bij_wetsanalyse():
+    """Besluit 7 dec 2026: het scenario van de methode staat in de skill, met een S-ID in het dossier."""
+    assert (SKILL / "references" / "juridisch-scenario.md").exists()
+    assert "(references/juridisch-scenario.md)" in (SKILL / "SKILL.md").read_text(encoding="utf-8")
+    assert re.search(r"\| S \|", (SKILL / "references" / "analyseprotocol.md").read_text(encoding="utf-8"))
+    assert "Juridisch scenario" in (SKILL / "assets" / "analysedossier.md").read_text(encoding="utf-8")
 
 
 def test_elke_uitzondering_bestaat_nog():
@@ -96,6 +107,8 @@ def test_de_toets_vindt_een_vermenging():
     assert VERBODEN.search("Leg het rechtsgevolg vast volgens JRM 2.") and not VERWIJST.search("volgens JRM 2")
     assert _alineas("a\n\n| x | JRM |\n| y | z |\n\nb") == ["a", "| x | JRM |", "| y | z |", "b"]
     assert not VERBODEN.search("Aan een rechtsfeit zijn rechtsgevolgen verbonden; de juridische toestand wijzigt.")
+    assert not VERBODEN.search("Stel het juridisch scenario op, te beginnen met het happy scenario.")
+    assert VERBODEN.search("Werk het scenario uit in aktes.")
 
 
 # De contenttoets (plan contenttoets, C2) is een eigen methode naast wetsanalyse: hij gebruikt alleen de brondata. Zijn

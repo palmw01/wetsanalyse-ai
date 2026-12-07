@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: scenario-uitstel-van-betaling
+expected_outcome: |
+  Een juridisch scenario volgens de methode Wetsanalyse: één pad van één belastingschuldige, de juridische
+  gebeurtenissen in chronologische volgorde in de term van de wet, te beginnen met het happy scenario, en daarna
+  varianten van gangbaar naar zeldzaam. Per stap de toestand ervoor, het rechtsfeit met de bepaling, de rechtsgevolgen
+  als rechtsbetrekking die ontstaat, wijzigt of eindigt, en de toestand erna. Het rechtsgevolg is geen eigen JAS-klasse
+  en er zijn geen aktes (die horen bij de skill wetsuitvoering). Feiten die de vraag niet geeft, zijn als hypothetisch
+  herkenbaar of worden gevraagd. Het antwoord noemt hoe de deelvragen aan de gebeurtenissen worden verbonden, of vraagt
+  naar de deelvragen.

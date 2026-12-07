@@ -1,6 +1,6 @@
 # Werkgebied afbakenen (activiteit 1)
 
-Grondslag: [bronnen en beslisregister](bronnen.md) — M02, M03, M04, P13, P14, P17. In eigen woorden, op basis van de Leidraad
+Grondslag: [bronnen en beslisregister](bronnen.md) — M02, M03, M04, P13, P14, P17, P25. In eigen woorden, op basis van de Leidraad
 (startactiviteit a en activiteit 1) en de Handleiding (deelactiviteiten 1a–1g).
 
 Een werkgebied legt vast **wat** je onderzoekt, voordat je beslist **welke bronnen** daarbij horen. Wie bronnen kiest
@@ -11,7 +11,7 @@ voordat de vraag scherp is, analyseert wat toevallig gevonden werd in plaats van
 - De velden, in volgorde
 - Aanleiding en doel: de vaste lijsten
 - Een goede analysevraag
-- Praktijkvoorbeelden, en waar het scenario blijft
+- Praktijkvoorbeelden en het juridisch scenario
 - Van deelvraag naar bronnen
 - Wat je oplevert
 - Valkuilen
@@ -26,10 +26,11 @@ voordat de vraag scherp is, analyseert wat toevallig gevonden werd in plaats van
 | Doel van de analyse | Wat het resultaat mogelijk moet maken (zie de lijst) | Niet verwarren met het doel van de wet |
 | Analysevraag | Eén vraag die de analyse beantwoordt | Toetsbaar: weet je wanneer hij beantwoord is? |
 | Praktijkvoorbeeld | Een echt of realistisch geval dat de vraag concreet maakt | Verzin geen details die de opdrachtgever niet gaf; vraag erom |
+| Juridisch scenario | Het praktijkvoorbeeld als pad van één burger of bedrijf: de juridische gebeurtenissen op volgorde, eerst het happy scenario | Zie [juridisch scenario](juridisch-scenario.md) |
 | Deelvragen | Samen dekken ze de analysevraag; elk over één onderwerp | Zie [deelvragen en bronnen](deelvragen-en-bronnen.md) |
 | Wat valt erbuiten | Onderwerpen, regelingen of situaties die je bewust niet meeneemt | Expliciet, zodat niemand ze later mist |
 | Zoekbereik | De regeling(en) waarin je zoekt | Hoogste niveau eerst, lagere regelgeving waar de grondslag naar verwijst. Een delegatie die gebruikt is, brengt de gedelegeerde regeling in het werkgebied; de wetstechnische informatie bij een artikel helpt haar vinden, maar is niet volledig (M04 H2:125) |
-| Gebeurtenis | Waar het werkgebied om draait, in de term van de wet | Zie [zoekvragen](zoekvragen-bronselectie.md) |
+| Gebeurtenis | Waar het werkgebied om draait, in de term van de wet; met een scenario de gebeurtenissen daarin | Zie [zoekvragen](zoekvragen-bronselectie.md); elke deelvraag hoort bij minstens één gebeurtenis en andersom |
 
 Ontbreekt een veld en hangt de analyse ervan af, vraag het dan gericht. Werk ondertussen aan wat er niet van afhangt.
 
@@ -65,7 +66,7 @@ Een analysevraag is concreet genoeg om te weten wanneer hij beantwoord is, en br
 Het praktijkvoorbeeld toetst de vraag: kun je met het antwoord dat ene geval afhandelen? Zo niet, dan mist de vraag
 iets.
 
-## Praktijkvoorbeelden, en waar het scenario blijft
+## Praktijkvoorbeelden en het juridisch scenario
 
 Een praktijkvoorbeeld beschrijft hoe een burger of bedrijf het proces doorloopt. De methode vraagt er minstens één: het
 meest gangbare geval. Meer voorbeelden scherpen de afbakening aan; ga daarbij van gangbaar naar zeldzaam (M02 §3.3
@@ -73,15 +74,18 @@ activiteit 1, deelactiviteit b). Elk voorbeeld levert vragen op die de analyse m
 analysevraag en de deelvragen. Verzin geen voorbeeld; vraag erom.
 
 De methode zet een praktijkvoorbeeld daarna om in een **juridisch scenario**: één pad van één burger of bedrijf, met de
-juridische gebeurtenissen op volgorde, en verbindt de deelvragen aan die gebeurtenissen (M02 §3.3, deelactiviteiten c
-en e). De volgorde mag wisselen: eerst de deelvragen en dan de voorbeelden kan ook. Dat scenario werk je uit met de
-skill **wetsuitvoering**; een werkgebied legt het niet vast. Hier volstaat de **gebeurtenis** waar het werkgebied om
-draait, in de term van de wet.
+juridische gebeurtenissen op volgorde, te beginnen met het happy scenario, en verbindt de deelvragen aan die
+gebeurtenissen (M02 §3.3, deelactiviteiten c en e). Controleer dat elke deelvraag minstens één gebeurtenis heeft en
+elke gebeurtenis minstens één deelvraag. De volgorde mag wisselen: eerst de deelvragen en dan de voorbeelden kan ook.
+Hoe je het scenario opstelt, verbindt, aanvult en naspeelt: [juridisch scenario](juridisch-scenario.md). Heb je (nog)
+geen scenario, dan is de **gebeurtenis** waar het werkgebied om draait, in de term van de wet, het vertrekpunt voor de
+bronnen.
 
 ## Van deelvraag naar bronnen
 
 1. Stel de deelvragen op ([deelvragen en bronnen](deelvragen-en-bronnen.md)). Noem er nog geen artikelen in.
-2. Zoek de **gebeurtenis** in de term van de wet ("kwijtschelding", niet "de schuld laten vervallen").
+2. Zoek de **gebeurtenis** in de term van de wet ("kwijtschelding", niet "de schuld laten vervallen"). Met een
+   scenario zijn dat de gebeurtenissen uit de stappen die bij de deelvraag horen.
 3. Zoek per deelvraag de bronnen langs de vier zoekvragen: bestaansrecht, rechtsgeldigheid, rechtsgevolgen en nadere
    invulling ([zoekvragen](zoekvragen-bronselectie.md)). Werk op het niveau van het lid waar dat kan.
 4. Volg verwijzingen alleen als ze voor de deelvraag ertoe doen ([verwijzingen volgen](verwijzingen-volgen.md)).
@@ -98,12 +102,13 @@ draait, in de term van de wet.
 **Context:** …
 **Analysevraag:** …
 **Praktijkvoorbeeld:** …
+**Juridisch scenario:** S01 [naam], happy scenario — stappen: 1. … 2. … (zie [juridisch scenario](juridisch-scenario.md))
 **Gebeurtenis (term van de wet):** …
 **Zoekbereik:** [regeling(en)]
 **Valt erbuiten:** …
 
 ### Deelvragen en bronnen
-1. [deelvraag]
+1. [deelvraag] — gebeurtenis(sen): S01.1, S01.2
    - Analyseren: [regeling, artikel, lid] — zoekvraag a/b/c/d — [waarom]
    - Context: …
 2. …
@@ -121,3 +126,5 @@ draait, in de term van de wet.
   volgt daarna.
 - **Een praktijkvoorbeeld verzinnen.** Een verzonnen voorbeeld toetst niets; vraag de opdrachtgever erom.
 - **Dekking mooier maken dan ze is.** Een deelvraag zonder bron om te analyseren is open; zeg dat.
+- **Een deelvraag zonder gebeurtenis laten staan.** Zij valt buiten het werkgebied, of er ontbreekt een scenario of een
+  variant; kies en zeg welke.
