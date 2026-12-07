@@ -8,7 +8,7 @@ import { OORDEEL_LABEL, definitieAard } from "./begrippen";
 import { BEWIJS_LABEL, STAND_LABEL, VOORTGANG_LABEL, zoekvraagZin, type BronselectieOverzicht, type DeelvraagSelectie } from "./bronselectie";
 import { jasVolgorde, klasseLabel } from "./jas";
 import type { AnnotatieDocument, Begrip, Werkgebied } from "./types";
-import { DOSSIER_VELDEN, ROL_LABEL, STATUS_LABEL } from "./werkgebied";
+import { DOSSIER_VELDEN, ROL_LABEL, STATUS_LABEL, praktijkvoorbeeldenVan } from "./werkgebied";
 import { zonderRand } from "./rand";
 
 const regels = (...xs: (string | false | null | undefined)[]) => xs.filter((x): x is string => typeof x === "string").join("\n");
@@ -21,7 +21,13 @@ export function dossierAlsMarkdown(wg: Werkgebied, selectie?: BronselectieOverzi
   return regels(
     `# ${wg.naam}`, "",
     `Status: ${STATUS_LABEL[wg.status]}${wg.peildatum ? ` · peildatum ${wg.peildatum}` : ""}`, "",
-    ...DOSSIER_VELDEN.map(({ veld, label }) => blok(label, wg[veld] ?? "")),
+    ...DOSSIER_VELDEN.map(({ veld, label }) => {
+      const voorbeelden = veld === "praktijkvoorbeeld" ? praktijkvoorbeeldenVan(wg) : [];
+      // G7: meer praktijkvoorbeelden als genummerde lijst (kopieertekst: geen tabel), van gangbaar naar zeldzaam.
+      return voorbeelden.length > 1
+        ? blok("Praktijkvoorbeelden", voorbeelden.map((t, i) => `${i + 1}. ${t}${i === 0 ? " (meest gangbaar)" : ""}`).join("\n"))
+        : blok(label, wg[veld] ?? "");
+    }),
     (wg.regelingen ?? []).length ? `**Regelingen**\n\n${(wg.regelingen ?? []).map((r) => `- ${r.label || r.bwb_id}`).join("\n")}\n` : "",
     deelvragen.length ? `**Deelvragen**\n\n${deelvragen.map((d, i) => {
       const s = stand.get(d.id);

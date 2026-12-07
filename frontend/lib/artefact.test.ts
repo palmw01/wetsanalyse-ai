@@ -71,6 +71,15 @@ it("afleidingsregels openen naast het gesprek (R2, ADR-018)", () => {
   expect(isTeOpenen({ soort: "begrippen", ref: { werkgebied_id: "w", run_id: "r" }, titel: "" })).toBe(true);
 });
 
+it("juridische scenario's openen naast het gesprek (G10b)", () => {
+  expect(parseArtefact({ soort: "scenario", ref: { werkgebied_id: "w" } })).toBeUndefined();
+  const s = { soort: "scenario" as const, ref: { werkgebied_id: "w", scenario_id: "s1" }, titel: "S01 Uitstel" };
+  expect(werkgebiedArtefactVan(s)).toMatchObject({ soort: "scenario", werkgebied_id: "w", scenario_id: "s1" });
+  expect(isTeOpenen({ soort: "scenarios", ref: { werkgebied_id: "w" }, titel: "" })).toBe(true);
+  expect(artefactKop({ soort: "scenarios", titel: "iets" })).toEqual({ titel: "Juridische scenario's" });
+  expect(artefactKop(s)).toEqual({ soort: "Juridisch scenario", titel: "S01 Uitstel" });
+});
+
 describe("een artefact dat naar één begrip wijst (F3d; F4 als begrippen met begrip_id)", () => {
   const ruw = { soort: "begrip", titel: "Termijn",
     ref: { werkgebied_id: "w", begrip_id: "b1", kaart_run_id: "k", actie: "voorbeelden" } };

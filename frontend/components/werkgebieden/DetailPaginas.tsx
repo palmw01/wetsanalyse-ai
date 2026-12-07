@@ -18,16 +18,17 @@ import { HistorieTab } from "@/components/werkgebieden/HistorieTab";
 import { GegevensFormulier, ProjectKop, datum } from "@/components/werkgebieden/ProjectKop";
 import { SamenhangTab } from "@/components/werkgebieden/SamenhangTab";
 import { RegelKeten } from "@/components/werkgebieden/RegelKeten";
+import { ScenarioLijst } from "@/components/werkgebieden/ScenarioLijst";
 import { useWerkgebied } from "@/components/werkgebieden/WerkgebiedProject";
 import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
 import { wijzigWerkgebied } from "@/lib/api";
 import { splits } from "@/lib/deelvragen";
 import type { Werkgebied } from "@/lib/types";
-import { DOSSIER_VELDEN, ROL_LABEL, STATUS_LABEL, datumNl } from "@/lib/werkgebied";
+import { DossierWaarde } from "@/components/werkgebieden/DossierWaarde";
+import { DOSSIER_VELDEN, dossierGevuld, ROL_LABEL, STATUS_LABEL, datumNl } from "@/lib/werkgebied";
 import { themaLabel } from "@/lib/tooiThemas";
-import { metLeesbareBronnen } from "@/lib/bronKandidaten";
 import {
-  ARTEFACT_LABEL, artefactKaarten, artefactPad, begripPad, deelvraagPad, projectPad, type ArtefactSoort,
+  ARTEFACT_LABEL, ARTEFACT_SOORTEN, artefactKaarten, artefactPad, begripPad, deelvraagPad, projectPad, type ArtefactSoort,
 } from "@/lib/werkgebiedPaden";
 
 function basisKruimels(wg: Werkgebied): Kruimel[] {
@@ -72,13 +73,14 @@ export function ArtefactPagina({ soort, deel }: {
       {soort === "annotaties" && <Annotaties />}
       {soort === "begrippen" && <Begrippenkader deel={deel} />}
       {soort === "regels" && <RegelKeten werkgebiedId={wg.id} naam={wg.naam} />}
+      {soort === "scenarios" && <ScenarioLijst werkgebiedId={wg.id} naam={wg.naam} />}
     </div>
   );
 }
 
 function Relaties({ soort }: { soort: ArtefactSoort }) {
   const { wg } = useWerkgebied();
-  const andere = (["dossier", "bronselectie", "annotaties", "begrippen", "regels"] as const).filter((s) => s !== soort);
+  const andere = ARTEFACT_SOORTEN.filter((s) => s !== soort);
   return (
     <Kaart titel="Samenhang">
       <ul className="space-y-1">
@@ -122,8 +124,8 @@ function Dossier() {
             <Regel naam="Naam" data-dossier-veld="naam">{wg.naam}</Regel>
             {DOSSIER_VELDEN.map(({ veld, label }) => (
               <Regel key={veld} naam={label} data-dossier-veld={veld}>
-                {(wg[veld] ?? "").trim()
-                  ? <span className="whitespace-pre-line">{metLeesbareBronnen(wg[veld] ?? "")}</span>
+                {dossierGevuld(wg, veld)
+                  ? <DossierWaarde wg={wg} veld={veld} />
                   : <span className="text-muted">{`Nog geen ${label.toLowerCase()}. Lex vult het aan in het gesprek.`}</span>}
               </Regel>
             ))}

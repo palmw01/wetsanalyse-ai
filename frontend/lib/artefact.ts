@@ -14,7 +14,7 @@ import type { Vraagkaart } from "./vraagkaart";
 /** Sinds 4 nov 2026 geen `bronnen` (gevonden bepalingen) meer: een oud bericht met die soort opent de bronselectie
  *  van het werkgebied (`parseArtefact`); de bronverkenner blijft als pagina. */
 export type ArtefactSoort = "annotatie" | "begrippen" | "werkgebied" | "deelvraag" | "begrip" | "bronselectie"
-  | "regie" | "regel" | "regels";
+  | "regie" | "regel" | "regels" | "scenario" | "scenarios";
 
 export interface Artefact {
   soort: ArtefactSoort;
@@ -26,12 +26,15 @@ export interface Artefact {
  *  bronselectie; het werkgebied zelf, dat Lex in het gesprek samenstelde (activiteit 1); één
  *  deelvraag (`deelvraag_id`, F3d) of één begrip (`begrip_id`, F3d). */
 export interface WerkgebiedArtefact {
-  soort: "begrippen" | "werkgebied" | "deelvraag" | "begrip" | "bronselectie" | "regel" | "regels";
+  soort: "begrippen" | "werkgebied" | "deelvraag" | "begrip" | "bronselectie" | "regel" | "regels" | "scenario"
+    | "scenarios";
   werkgebied_id: string;
   run_id: string;
   begrip_id?: string;
   /** Eén afleidingsregel (ADR-018). */
   regel_id?: string;
+  /** Eén juridisch scenario (G10b). */
+  scenario_id?: string;
   deelvraag_id?: string;
   titel: string;
   /** De stand van het artefact direct na de beurt die deze chip maakte (`artefact.ref.versie`, api
@@ -50,6 +53,8 @@ export const ARTEFACT_SOORT_LABEL: Record<ArtefactSoort, string> = {
   regie: "Regie",
   regel: "Afleidingsregel",
   regels: "Afleidingsregels",
+  scenario: "Juridisch scenario",
+  scenarios: "Juridische scenario's",
 };
 
 const VERPLICHT: Record<ArtefactSoort, string[]> = {
@@ -65,6 +70,9 @@ const VERPLICHT: Record<ArtefactSoort, string[]> = {
   // Afleidingsregels (ADR-018): één regel, of de keten van het werkgebied.
   regel: ["werkgebied_id", "regel_id"],
   regels: ["werkgebied_id"],
+  // Juridische scenario's (G10b): één scenario, of alle scenario's van het werkgebied.
+  scenario: ["werkgebied_id", "scenario_id"],
+  scenarios: ["werkgebied_id"],
 };
 
 const SOORTEN = Object.keys(VERPLICHT) as ArtefactSoort[];
@@ -121,6 +129,7 @@ export function werkgebiedArtefactVan(a: Artefact | undefined): WerkgebiedArtefa
     werkgebied_id: tekst(r.werkgebied_id), run_id: tekst(r.run_id),
     ...(p.soort === "begrip" ? { begrip_id: tekst(r.begrip_id) } : {}),
     ...(p.soort === "regel" ? { regel_id: tekst(r.regel_id) } : {}),
+    ...(p.soort === "scenario" ? { scenario_id: tekst(r.scenario_id) } : {}),
     ...(p.soort === "deelvraag" || (p.soort === "bronselectie" && tekst(r.deelvraag_id))
       ? { deelvraag_id: tekst(r.deelvraag_id) } : {}),
     titel: p.titel,
@@ -134,7 +143,7 @@ export function artefactLabel(a: Pick<Artefact, "soort">): string {
 }
 
 /** Artefacten die een verzameling van het werkgebied zijn, geen object met een eigen naam: hun titel is de soortnaam. */
-export const VERZAMELING: ReadonlySet<ArtefactSoort> = new Set<ArtefactSoort>(["begrippen", "bronselectie", "regels"]);
+export const VERZAMELING: ReadonlySet<ArtefactSoort> = new Set<ArtefactSoort>(["begrippen", "bronselectie", "regels", "scenarios"]);
 
 /** Soort en titel van een artefact, voor elke plek waar het zich noemt (7 nov 2026). Eén regel: **de titel noemt het
  *  object zelf, nooit het werkgebied waar het in staat** – dat staat al in de chatkop en het kruimelpad.
@@ -152,7 +161,7 @@ export function artefactKop(a: Pick<Artefact, "soort" | "titel">): { soort?: str
 
 /** Een sleutel die per artefact verschilt (React `key`). */
 export function artefactSleutel(a: WerkgebiedArtefact): string {
-  return `${a.soort}:${a.werkgebied_id}:${a.run_id}:${a.begrip_id ?? ""}:${a.deelvraag_id ?? ""}:${a.regel_id ?? ""}:${a.versie ?? ""}`;
+  return `${a.soort}:${a.werkgebied_id}:${a.run_id}:${a.begrip_id ?? ""}:${a.deelvraag_id ?? ""}:${a.regel_id ?? ""}:${a.scenario_id ?? ""}:${a.versie ?? ""}`;
 }
 
 /** Kan de werkplek dit artefact openen? Sinds R2 (ADR-018) elke soort; een bericht van vóór R2 met `regels` zonder

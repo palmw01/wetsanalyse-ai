@@ -915,6 +915,9 @@ export interface WerkgebiedSamenvatting {
   context?: string;
   doel?: string;
   praktijkvoorbeeld?: string;
+  /** G7: de praktijkvoorbeelden van gangbaar naar zeldzaam; de eerste is de tekst van `praktijkvoorbeeld`. Een oudere
+   *  api stuurt ze niet: lees `?? []`. */
+  praktijkvoorbeelden?: Praktijkvoorbeeld[];
   /** De gebeurtenis in de term van de wet ("kwijtschelding"): het vertrekpunt van de bronselectie langs de vier
    *  zoekvragen. Leeg = nog niet gekozen; een oudere api stuurt het niet. */
   gebeurtenis?: string;
@@ -942,6 +945,25 @@ export interface Werkgebied extends WerkgebiedSamenvatting {
   /** Optioneel (open keuze 4): actieve deelvragen en open voorstellen van Lex. Een oudere api stuurt
    *  het veld niet; lees het daarom als `wg.deelvragen ?? []`. */
   deelvragen?: Deelvraag[];
+  /** G10b: de juridische scenario's in het kort (`scenario_store.samenvatting`); een oudere api stuurt ze niet. */
+  scenarios?: ScenarioSamenvatting;
+}
+
+/** Eén praktijkvoorbeeld (G7). Zonder `id` is het nieuw (bij het bewaren); `meest_gangbaar` leidt de api af. */
+export interface Praktijkvoorbeeld {
+  id?: string;
+  tekst: string;
+  meest_gangbaar?: boolean;
+}
+
+/** De scenario's van een werkgebied in het kort (`scenario_store.kort`), het happy scenario eerst. */
+export interface ScenarioSamenvatting {
+  telling: { concept: number; geaccordeerd: number };
+  scenarios: {
+    id: string; sid: string; naam: string; happy: boolean; status: "concept" | "geaccordeerd"; variant_van: string;
+    praktijkvoorbeeld_id: string; rechtssubject: string; stappen: number; buiten_werkgebied: number;
+  }[];
+  afgekapt: number;
 }
 
 /** Gelijk aan `api/app/werkgebied_deelvragen.py:_deelvraag`. `bronnen` en `begrippen` zijn de id's van
@@ -986,6 +1008,8 @@ export interface WerkgebiedWijziging {
   context?: string;
   doel?: string;
   praktijkvoorbeeld?: string;
+  /** G7: de hele lijst in de nieuwe volgorde; niet samen met `praktijkvoorbeeld` (422). */
+  praktijkvoorbeelden?: { id?: string; tekst: string }[];
   gebeurtenis?: string;
   thema?: string;
   peildatum?: string | null;

@@ -168,6 +168,8 @@ const ARGUMENTEN: Record<string, unknown[]> = {
   besluitGroep: ["a1", "a2", "afwijzen"],
   laadGesprekken: [{}, 3],
   omhangOpenPunt: ["a1", "a2", 1, []],
+  wijzigScenario: ["a1", "a2", 1, { naam: "a3", praktijkvoorbeeld_id: "", happy: true, variant_van: "", afwijking: "",
+    rechtssubject: { rol: "", naam: "" }, stappen: [], toelichting: "" }],
   beslisElement: [ELEMENT_DETAIL, { type: "approve" }],
   haalPlaatsen: [["urn:bwb:a", "urn:bwb:b"]],
   haalNodeWeergave: [DOEL],

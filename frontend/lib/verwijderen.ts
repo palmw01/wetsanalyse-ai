@@ -9,7 +9,7 @@
 import { datumKort } from "./datum";
 import type { ApiError } from "./types";
 
-export type VerwijderSoort = "annotatie" | "werkgebied" | "begrip" | "regel" | "gesprekken" | "document";
+export type VerwijderSoort = "annotatie" | "werkgebied" | "begrip" | "regel" | "scenario" | "gesprekken" | "document";
 
 /** Wat de knop als tooltip draagt: wat er weggaat en wat blijft. */
 export const VERWIJDER_UITLEG: Record<VerwijderSoort, string> = {
@@ -17,6 +17,7 @@ export const VERWIJDER_UITLEG: Record<VerwijderSoort, string> = {
   werkgebied: "Verwijdert het werkgebied met zijn bronselecties, deelvragen en begrippen, ook uit de kennisgraaf. De annotaties blijven staan.",
   begrip: "Verwijdert het begrip met zijn koppelingen en relaties, ook uit de kennisgraaf. De annotaties blijven staan.",
   regel: "Verwijdert de afleidingsregel met zijn revisies en dragers. De begrippen en annotaties blijven staan.",
+  scenario: "Verwijdert het juridisch scenario met zijn revisies. Het praktijkvoorbeeld, de begrippen en de annotaties blijven staan.",
   // Een groep gesprekken in één keer (instellingen → Gesprekken).
   gesprekken: "Verwijdert de gesprekken en het geheugen van Lex erover. Annotaties, begrippen en werkgebieden blijven bestaan.",
   // Een eigen document (ADR-019 D8): echt verwijderen, ook uit de gesprekken waaraan het hangt.
@@ -24,7 +25,7 @@ export const VERWIJDER_UITLEG: Record<VerwijderSoort, string> = {
 };
 
 const NAAM: Record<VerwijderSoort, string> = {
-  annotatie: "Annotatie", werkgebied: "Werkgebied", begrip: "Begrip", regel: "Afleidingsregel", gesprekken: "Gesprekken",
+  annotatie: "Annotatie", werkgebied: "Werkgebied", begrip: "Begrip", regel: "Afleidingsregel", scenario: "Scenario", gesprekken: "Gesprekken",
   document: "Document",
 };
 
