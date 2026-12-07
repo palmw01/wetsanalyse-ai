@@ -112,8 +112,8 @@ Toelichting bij enkele documenten:
   concept, ter bespreking).
   En [`architectuur/plan-methode-gaten.md`](architectuur/plan-methode-gaten.md): elke stap van de methode Wetsanalyse
   (boek, Handleiding, Leidraad; zonder activiteit 6) naast wat Lex nu doet, met de gaten (G1–G17), een volgorde in
-  fasen en de open vragen. Het juridisch scenario hoort weer bij wetsanalyse (besluit 7 dec 2026; concept, nog niets
-  gebouwd).
+  fasen en de besluiten V1–V7. Het juridisch scenario hoort weer bij wetsanalyse (besluit 7 dec 2026). Het bouwplan
+  voor fase 2c–2e staat in [`architectuur/plan-methode-gaten-fase2c-2e.md`](architectuur/plan-methode-gaten-fase2c-2e.md).
   Ook los: [`architectuur/plan-contenttoets.md`](architectuur/plan-contenttoets.md), de contenttoets: een eigen
   plugin-skill die content zoals een webtekst toetst op juistheid en volledigheid tegen de wet- en regelgeving, eerst
   als rapport in het gesprek en daarna in een zijpaneel (25 nov 2026; concept, nog niets gebouwd).

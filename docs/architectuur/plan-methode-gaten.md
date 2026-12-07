@@ -586,6 +586,8 @@ Kan naast fase 1 beginnen: de bestanden overlappen niet.
   meting.
 - **2e.** G10e zonder Lex: de signalen van 3c en het naspelen van 4a met het oordeel van de jurist.
 
+Het bouwplan voor 2c–2e staat in [`plan-methode-gaten-fase2c-2e.md`](plan-methode-gaten-fase2c-2e.md).
+
 Klaar als: een werkgebied heeft een happy scenario en minstens één variant, elke deelvraag hangt aan een stap en
 andersom (of staat gemotiveerd buiten het werkgebied), en de jurist kan een scenario met de geaccordeerde begrippen
 naspelen.
