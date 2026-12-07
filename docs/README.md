@@ -110,6 +110,9 @@ Toelichting bij enkele documenten:
   praktijkwerk over hetzelfde onderwerp (een begrippen- en een afleidingsregelbibliotheek, lokaal, niet in de repo)
   naast de methode en naast Lex, met een verbeterplan en een voorstel voor een lokale referentieset (24 nov 2026;
   concept, ter bespreking).
+  En [`architectuur/plan-methode-gaten.md`](architectuur/plan-methode-gaten.md): elke stap van de methode Wetsanalyse
+  (boek, Handleiding, Leidraad; zonder activiteit 6) naast wat Lex nu doet, met de gaten (G1–G16), een volgorde in
+  fasen en de open vragen (7 dec 2026; concept, nog niets gebouwd).
   Ook los: [`architectuur/plan-contenttoets.md`](architectuur/plan-contenttoets.md), de contenttoets: een eigen
   plugin-skill die content zoals een webtekst toetst op juistheid en volledigheid tegen de wet- en regelgeving, eerst
   als rapport in het gesprek en daarna in een zijpaneel (25 nov 2026; concept, nog niets gebouwd).
