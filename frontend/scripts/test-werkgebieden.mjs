@@ -323,7 +323,9 @@ try {
   assert.equal(await page.getByLabel(/^Thema/).inputValue(), THEMA);
   // De tekstvakken groeien mee: een lang praktijkvoorbeeld staat er helemaal, zonder slepen of eigen scrollbalk.
   const formulier = page.locator("[data-gegevens-formulier]");
-  const voorbeeld = formulier.getByLabel(/^Praktijkvoorbeeld/);
+  // Sinds G7 een lijst (van gangbaar naar zeldzaam); wg1 heeft er nog geen, dus eerst één erbij.
+  await formulier.locator("[data-praktijkvoorbeelden-invoer]").getByRole("button", { name: "Nog een voorbeeld" }).click();
+  const voorbeeld = formulier.getByLabel("Praktijkvoorbeeld 1", { exact: true });
   const lang = Array.from({ length: 12 }, (_, i) => `Regel ${i + 1} van het praktijkvoorbeeld, met genoeg tekst om af te breken.`).join("\n");
   const hoogteVoor = (await voorbeeld.boundingBox()).height;
   await voorbeeld.fill(lang);
@@ -340,7 +342,8 @@ try {
   const gegevens = requests.filter((r) => r.m === "PATCH" && r.p === "/api/werkgebieden/wg1").at(-1).body;
   assert.equal(gegevens.thema, THEMA);
   assert.equal(gegevens.gebeurtenis, "verrekening");
-  assert.equal(gegevens.praktijkvoorbeeld, lang);
+  assert.deepEqual(gegevens.praktijkvoorbeelden, [{ tekst: lang }]);
+  assert.equal(gegevens.praktijkvoorbeeld, undefined, "de lijst is de bron");
   assert.equal(gegevens.status, undefined, "het dossier stuurt alleen zijn eigen velden");
   // Wat je bewerkt, zie je ook bij het lezen: naam, thema en regelingen op de kaart *Analyseopdracht*.
   for (const veld of ["naam", "thema", "regelingen"]) await page.locator(`[data-dossier-veld=${veld}]`).waitFor();
