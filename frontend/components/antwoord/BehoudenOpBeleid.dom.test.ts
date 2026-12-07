@@ -85,6 +85,9 @@ describe("behouden op beleid", () => {
     render(h(ContenttoetsPaneel, { toets, bericht }));
     await waitFor(() => expect(behoudKnop(1)).not.toBeNull());
     fireEvent.click(behoudKnop(1)!);
+    // Behouden vervangt eens: er staat er nooit twee aan.
+    expect(behoudKnop(1)!.getAttribute("aria-pressed")).toBe("true");
+    expect(beoordeling(1).getByText("Eens").getAttribute("aria-pressed")).toBe("false");
     const indienen = document.querySelector("[data-behouden-indienen]") as HTMLButtonElement;
     expect(indienen.disabled).toBe(true);
     fireEvent.click(document.querySelector("[data-behouden-vrijgave]")!);
