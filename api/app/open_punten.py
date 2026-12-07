@@ -21,7 +21,7 @@ from .routers.auth import actieve_userid
 router = APIRouter(prefix="/werkgebieden/{werkgebied_id}", tags=["open punten"],
                    dependencies=[Depends(require_client)])
 
-Aanhaking = Literal["regel", "geval", "markering", "begrip", "deelvraag", "werkgebied"]
+Aanhaking = Literal["regel", "geval", "markering", "begrip", "deelvraag", "werkgebied", "stap"]
 
 
 @router.get("/open-punten")

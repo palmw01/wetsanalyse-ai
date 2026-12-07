@@ -50,6 +50,30 @@
           },
           "title": "Stappen Buiten Werkgebied",
           "type": "array"
+        },
+        "rechtsfeiten_zonder_bron": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Rechtsfeiten Zonder Bron",
+          "type": "array"
+        },
+        "rechtsbetrekkingen_zonder_bron": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Rechtsbetrekkingen Zonder Bron",
+          "type": "array"
+        },
+        "rechtsfeiten_zonder_gevolg": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Rechtsfeiten Zonder Gevolg",
+          "type": "array"
         }
       },
       "title": "Afbakening",
@@ -2189,6 +2213,19 @@
           ],
           "title": "Door",
           "type": "string"
+        },
+        "naspeling": {
+          "default": "",
+          "title": "Naspeling",
+          "type": "string"
+        },
+        "signalen": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Signalen",
+          "type": "array"
         }
       },
       "required": [
@@ -3066,7 +3103,10 @@
         "stappen_zonder_deelvraag": [],
         "scenarios_zonder_happy": [],
         "deelvragen_buiten_scenario": [],
-        "stappen_buiten_werkgebied": []
+        "stappen_buiten_werkgebied": [],
+        "rechtsfeiten_zonder_bron": [],
+        "rechtsbetrekkingen_zonder_bron": [],
+        "rechtsfeiten_zonder_gevolg": []
       }
     },
     "wettekst": {
