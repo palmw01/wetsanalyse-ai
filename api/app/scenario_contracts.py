@@ -226,7 +226,9 @@ class Oordeel(str, Enum):
 
 class StapOordeel(_Vorm):
     """Het oordeel over één stap bij het naspelen. `onduidelijk` vraagt een reden (een twijfel zonder reden is niets om
-    op te pakken); `klopt_niet` maakt een open punt aan de stap, met de reden in de vraag."""
+    op te pakken); `klopt_niet` maakt een open punt aan de stap, met de reden in de vraag. De stap staat in de body: zo
+    blijft het pad kort genoeg voor de allowlist van de werkplek (`isWerkgebiedRoute`, hoogstens zes segmenten)."""
+    stap_id: str = Field(min_length=1, max_length=64)
     oordeel: Oordeel
     reden: str = Field(default="", max_length=_LANG)
 

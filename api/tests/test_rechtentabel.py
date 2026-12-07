@@ -382,7 +382,7 @@ TABEL: dict[str, tuple[str, ...]] = {
     "GET /v1/werkgebieden/{werkgebied_id}/scenarios/{scenario_id}/signalen": ('require_client', 'actieve_userid'),
     "POST /v1/admin/kennisvoorstellen/{voorstel_id}/besluit": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
     "POST /v1/werkgebieden/{werkgebied_id}/scenarios/{scenario_id}/naspelingen": ('require_client', 'actieve_userid'),
-    "POST /v1/werkgebieden/{werkgebied_id}/scenarios/{scenario_id}/naspelingen/{naspeling_id}/stappen/{stap_id}/oordeel": ('require_client', 'actieve_userid'),
+    "POST /v1/werkgebieden/{werkgebied_id}/scenarios/{scenario_id}/naspelingen/{naspeling_id}/oordelen": ('require_client', 'actieve_userid'),
     "POST /v1/werkgebieden/{werkgebied_id}/scenarios/{scenario_id}/signalen/besluiten": ('require_client', 'actieve_userid'),
 }
 

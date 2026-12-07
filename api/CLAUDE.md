@@ -1405,8 +1405,8 @@ open punt.
   plus het id van het begrip of de stap. Geen revisie van het scenario, wel de audit (`scenario-signaal-*`).
 - **Naspelen** (4a, `scenario_naspelen.py`): tabel `scenario_naspelingen` (scenario, `scenario_revisie`, door, begonnen,
   afgerond, `oordelen` per stap-id, `begrippen`). `POST …/naspelingen` begint er een op de revisie van nu (201), of geeft
-  de lopende op dezelfde inhoud (200); een scenario zonder stappen 422. `POST …/naspelingen/{n}/stappen/{stap}/oordeel
-  {oordeel: klopt|klopt_niet|onduidelijk, reden}`: onduidelijk zonder reden 422; `klopt_niet` maakt in dezelfde transactie
+  de lopende op dezelfde inhoud (200); een scenario zonder stappen 422. `POST …/naspelingen/{n}/oordelen`
+  met `{stap_id, oordeel: klopt|klopt_niet|onduidelijk, reden}` (de stap in de body: het pad blijft binnen de allowlist): onduidelijk zonder reden 422; `klopt_niet` maakt in dezelfde transactie
   een open punt (onderzoekspunt) aan de stap (`Aanhaking` soort `stap` met `scenario`, `open_punt_store.maak_in`), één per
   stap per naspeling. Afgerond zodra elke stap een oordeel heeft; klopte alles, dan legt `begrippen` de geaccordeerde
   begrippen van de stappen vast met hun revisie (V3; de status *gevalideerd* is G6, fase 3). Een naspeling hoort bij één

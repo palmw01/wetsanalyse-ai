@@ -154,7 +154,7 @@ async def test_een_naspeling_met_een_open_punt_aan_de_stap(client):
     r = await client.post(_url(wg, s["id"], "naspelingen"))
     assert r.status_code == 200 and r.json()["id"] == n["id"]
 
-    oordeel = lambda stap, **b: client.post(_url(wg, s["id"], "naspelingen", n["id"], "stappen", stap, "oordeel"), json=b)  # noqa: E731
+    oordeel = lambda stap, **b: client.post(_url(wg, s["id"], "naspelingen", n["id"], "oordelen"), json={"stap_id": stap, **b})  # noqa: E731
     # Onduidelijk zonder reden: geweigerd. Een onbekende stap: 404.
     assert (await oordeel(st1, oordeel="onduidelijk")).status_code == 422
     assert (await oordeel(st1, oordeel="onduidelijk", reden=" ")).status_code == 422
@@ -210,7 +210,8 @@ async def test_opnieuw_naspelen_na_een_wijziging(client):
     s = (await client.post(_url(wg), json={"inhoud": _happy(wg)})).json()
     n = (await client.post(_url(wg, s["id"], "naspelingen"))).json()
     st1 = s["inhoud"]["stappen"][0]["id"]
-    await client.post(_url(wg, s["id"], "naspelingen", n["id"], "stappen", st1, "oordeel"), json={"oordeel": "klopt"})
+    await client.post(_url(wg, s["id"], "naspelingen", n["id"], "oordelen"),
+                      json={"stap_id": st1, "oordeel": "klopt"})
 
     # Accorderen verandert de inhoud niet: geen signaal.
     s = (await client.post(_url(wg, s["id"], "accorderen"), json={"verwachte_revisie": 1})).json()
@@ -225,7 +226,8 @@ async def test_opnieuw_naspelen_na_een_wijziging(client):
     assert sig["beslisbaar"] is False and "revisie 1" in sig["melding"]
     r = await client.post(_url(wg, s["id"], "signalen", "besluiten"), json={"sleutel": sig["sleutel"], "reden": "Nee"})
     assert r.status_code == 422
-    r = await client.post(_url(wg, s["id"], "naspelingen", n["id"], "stappen", st1, "oordeel"), json={"oordeel": "klopt"})
+    r = await client.post(_url(wg, s["id"], "naspelingen", n["id"], "oordelen"),
+                      json={"stap_id": st1, "oordeel": "klopt"})
     assert r.status_code == 409 and r.json()["detail"]["fout"] == "scenario_gewijzigd"
     assert (await client.get(_url(wg, s["id"], "naspelingen", n["id"]))).json()["actueel"] is False
 
@@ -267,8 +269,8 @@ async def test_naspelen_toont_begrippen_en_regels_en_legt_de_begrippen_vast(clie
 
     n = (await client.post(_url(wg, s["id"], "naspelingen"))).json()
     for st in (st1, st2):
-        n = (await client.post(_url(wg, s["id"], "naspelingen", n["id"], "stappen", st, "oordeel"),
-                               json={"oordeel": "klopt"})).json()
+        n = (await client.post(_url(wg, s["id"], "naspelingen", n["id"], "oordelen"),
+                      json={"stap_id": st, "oordeel": "klopt"})).json()
     # Alles klopte: de geaccordeerde begrippen met hun revisie, voor G6. Een concept niet. Geen status gevalideerd.
     assert n["afgerond"] and n["begrippen"] == [{"id": uitstel["id"], "naam": "uitstel",
                                                  "revisie": n["begrippen"][0]["revisie"]}]
@@ -299,8 +301,8 @@ async def test_het_rapport_noemt_de_naspeling_de_signalen_en_de_onderbouwing(cli
     stap = {"gebeurtenis": "verlenen van uitstel", "rechtsfeit": {"begrip_id": (await _begrip(client, wg, "uitstel", ids["ar"]))["id"]}}
     s = (await client.post(_url(wg), json={"inhoud": _happy(wg, stappen=[stap])})).json()
     n = (await client.post(_url(wg, s["id"], "naspelingen"))).json()
-    await client.post(_url(wg, s["id"], "naspelingen", n["id"], "stappen", s["inhoud"]["stappen"][0]["id"], "oordeel"),
-                      json={"oordeel": "onduidelijk", "reden": "Welk moment?"})
+    await client.post(_url(wg, s["id"], "naspelingen", n["id"], "oordelen"),
+                      json={"stap_id": s["inhoud"]["stappen"][0]["id"], "oordeel": "onduidelijk", "reden": "Welk moment?"})
     data = {"werkgebied": await werkgebied_store.haal(wg["id"]), "scenarios": await scenario_store.lijst(wg["id"]), "begrippen": [],
             "controle": await scenario_controle.controle(wg["id"])}
     (sc,) = export._scenarios(data, {})
