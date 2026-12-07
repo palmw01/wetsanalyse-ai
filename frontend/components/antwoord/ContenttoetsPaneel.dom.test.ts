@@ -90,6 +90,14 @@ describe("het oordeel van de mens", () => {
 
   it("aanpassen begint met het voorstel van Lex en bewaart jouw tekst", async () => {
     render(h(ContenttoetsPaneel, { toets, bericht }));
+    fireEvent.click(beoordeling(1).getByText("Afwijzen"));
+    await waitFor(() => expect(beoordeling(1).getByText("Afwijzen").getAttribute("aria-pressed")).toBe("true"));
+    fireEvent.click(beoordeling(1).getByText("Aanpassen"));
+    // Tijdens het schrijven is Aanpassen de keuze in beeld, niet meer de bewaarde Afwijzen.
+    expect(beoordeling(1).getByText("Aanpassen").getAttribute("aria-pressed")).toBe("true");
+    expect(beoordeling(1).getByText("Afwijzen").getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(beoordeling(1).getByText("Annuleer"));
+    expect(beoordeling(1).getByText("Afwijzen").getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(beoordeling(1).getByText("Aanpassen"));
     const veld = beoordeling(1).getByLabelText("Jouw tekst") as HTMLTextAreaElement;
     expect(veld.value).toBe("maximaal 12 maanden");

@@ -31,6 +31,7 @@ import { VOORSTELSTATUS_LABEL, isOpen, type Kennisvoorstel } from "@/lib/kennisv
 import { documentStand } from "@/lib/useBijlagen";
 import { VulInContext } from "@/components/werkplek/ContextPaneel";
 import { FilterChip, KeuzeRij } from "@/components/ui/FilterChip";
+import { Vinkje } from "@/components/ui/Icoon";
 
 /** De markering in de content: de kleur van het oordeel, zoals het label. */
 const MARK: Record<Oordeel, string> = {
@@ -48,8 +49,21 @@ const UITLEG: Record<Oordeel, string> = {
   juist: "klopt met de bron",
 };
 
-const KEUZE = "focus-ring rounded-knop-xs border px-2.5 py-0.5 text-xs";
+const KEUZE = "focus-ring inline-flex items-center gap-1 rounded-knop-xs border px-2.5 py-0.5 text-xs coarse:min-h-[44px]";
 const keuze = (aan: boolean) => `${KEUZE} ${aan ? "border-lint bg-lint text-white" : "border-line bg-surface text-ink hover:border-lint/40"}`;
+const TERUGNEMEN = "Gekozen. Klik nog eens om je keuze terug te nemen.";
+
+/** Eén keuzeknop van de beoordeling: gekozen is lintblauw mét een vinkje (kleur draagt niet alleen), en de tooltip zegt
+ *  dat nog eens klikken de keuze terugneemt. */
+function Keuze({ aan, children, title, ...rest }: { aan: boolean; children: React.ReactNode }
+  & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "className" | "type" | "aria-pressed">) {
+  return (
+    <button type="button" aria-pressed={aan} className={keuze(aan)} title={title ?? (aan ? TERUGNEMEN : undefined)} {...rest}>
+      {aan && <Vinkje className="h-3 w-3" />}
+      {children}
+    </button>
+  );
+}
 
 export function ContenttoetsPaneel({ toets, bericht }: { toets: ContenttoetsBlok; bericht?: ToetsBericht }) {
   const n = aantallen(toets);
@@ -264,24 +278,28 @@ function Beoordeling({ b, besluit: d, onBesluit, behouden }: {
     return onBesluit(nieuw);
   };
   const vraagReden = d?.oordeel === "oneens" || d?.voorstel === "afgewezen";
+  // Zolang je je eigen tekst schrijft, is Aanpassen de keuze in beeld; de bewaarde keuze komt terug bij Annuleer.
+  const voorstel = bewerk === "tekst" ? "aangepast" : d?.voorstel;
+  // Idem voor behouden op beleid: dat vervangt eens of oneens, dus er staat er nooit twee aan.
+  const oordeel = bewerk === "behouden" ? BEHOUDEN : d?.oordeel;
 
   return (
     <div className="space-y-2 rounded-kaart border border-line bg-paper px-3 py-2.5" data-toets-beoordeling={b.nr}>
       <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`Klopt het oordeel van Lex bij bevinding ${b.nr}?`}>
         <span className="mr-1 text-xs font-medium text-muted">Klopt het oordeel?</span>
         {TOETSOORDELEN.filter((o) => o !== BEHOUDEN).map((o) => (
-          <button key={o} type="button" aria-pressed={d?.oordeel === o} data-toets-oordeel={o} className={keuze(d?.oordeel === o)}
+          <Keuze key={o} aan={oordeel === o} data-toets-oordeel={o}
             disabled={vast} title={vast ? "Je behield deze bewering op beleid. Trek eerst je voorstel terug." : undefined}
-            onClick={() => void met({ oordeel: d?.oordeel === o ? null : o })}>
+            onClick={() => { setBewerk(null); void met({ oordeel: d?.oordeel === o ? null : o }); }}>
             {TOETSOORDEEL_LABEL[o]}
-          </button>
+          </Keuze>
         ))}
         {(behouden || isBehouden) && (
-          <button type="button" aria-pressed={isBehouden || bewerk === "behouden"} data-toets-oordeel={BEHOUDEN}
-            className={keuze(isBehouden || bewerk === "behouden")} disabled={isBehouden}
+          <Keuze aan={oordeel === BEHOUDEN} data-toets-oordeel={BEHOUDEN} disabled={isBehouden}
+            title={isBehouden ? "Je behield deze bewering op beleid." : bewerk === "behouden" ? "Vul hieronder in waar de regel staat, of klik nog eens om te annuleren." : undefined}
             onClick={() => setBewerk(bewerk === "behouden" ? null : "behouden")}>
             {TOETSOORDEEL_LABEL[BEHOUDEN]}
-          </button>
+          </Keuze>
         )}
       </div>
       {bewerk === "behouden" && behouden && !isBehouden && (
@@ -295,22 +313,20 @@ function Beoordeling({ b, besluit: d, onBesluit, behouden }: {
       {b.voorstel && !isBehouden && (
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`Het voorstel bij bevinding ${b.nr}`}>
           <span className="mr-1 text-xs font-medium text-muted">Het voorstel</span>
-          <button type="button" aria-pressed={d?.voorstel === "overgenomen"} data-toets-voorstel="overgenomen"
-            className={keuze(d?.voorstel === "overgenomen")}
-            onClick={() => void met({ voorstel: d?.voorstel === "overgenomen" ? null : "overgenomen" })}>Overnemen</button>
-          <button type="button" aria-pressed={d?.voorstel === "aangepast"} data-toets-voorstel="aangepast"
-            className={keuze(d?.voorstel === "aangepast")}
-            onClick={() => { setTekst(d?.voorstel === "aangepast" ? d.tekst : b.voorstel); setBewerk("tekst"); }}>Aanpassen</button>
-          <button type="button" aria-pressed={d?.voorstel === "afgewezen"} data-toets-voorstel="afgewezen"
-            className={keuze(d?.voorstel === "afgewezen")}
-            onClick={() => void met({ voorstel: d?.voorstel === "afgewezen" ? null : "afgewezen" })}>Afwijzen</button>
+          <Keuze aan={voorstel === "overgenomen"} data-toets-voorstel="overgenomen"
+            onClick={() => { setBewerk(null); void met({ voorstel: d?.voorstel === "overgenomen" ? null : "overgenomen" }); }}>Overnemen</Keuze>
+          <Keuze aan={voorstel === "aangepast"} data-toets-voorstel="aangepast"
+            title={bewerk === "tekst" ? "Pas de tekst hieronder aan en klik op Bewaar." : voorstel === "aangepast" ? "Jouw tekst wijzigen." : undefined}
+            onClick={() => { setTekst(d?.voorstel === "aangepast" ? d.tekst : b.voorstel); setBewerk("tekst"); }}>Aanpassen</Keuze>
+          <Keuze aan={voorstel === "afgewezen"} data-toets-voorstel="afgewezen"
+            onClick={() => { setBewerk(null); void met({ voorstel: d?.voorstel === "afgewezen" ? null : "afgewezen" }); }}>Afwijzen</Keuze>
         </div>
       )}
       {bewerk === "tekst" && (
         <form className="space-y-1.5" data-toets-aanpassen
           onSubmit={async (e) => { e.preventDefault(); if (tekst.trim() && await met({ voorstel: "aangepast", tekst: tekst.trim() })) setBewerk(null); }}>
           <label className="block text-xs font-medium text-muted" htmlFor={`toets-tekst-${b.nr}`}>Jouw tekst</label>
-          <textarea id={`toets-tekst-${b.nr}`} value={tekst} onChange={(e) => setTekst(e.target.value)} rows={3} maxLength={4000}
+          <textarea id={`toets-tekst-${b.nr}`} value={tekst} onChange={(e) => setTekst(e.target.value)} rows={3} maxLength={4000} autoFocus
             className="w-full rounded-md border border-line bg-paper px-2 py-1.5 text-sm text-ink focus-ring" />
           <div className="flex gap-2">
             <button type="submit" className={knopKlasse("primary", "xs")} disabled={!tekst.trim()}>Bewaar</button>
@@ -346,6 +362,7 @@ function Beoordeling({ b, besluit: d, onBesluit, behouden }: {
         <p className="text-2xs text-muted" data-toets-besluit-door>
           {[d.oordeel && (isBehouden ? TOETSOORDEEL_LABEL[BEHOUDEN] : `${TOETSOORDEEL_LABEL[d.oordeel]} met Lex`), d.voorstel && `voorstel ${VOORSTELBESLUIT_LABEL[d.voorstel].toLowerCase()}`]
             .filter(Boolean).join(", ")} · {d.door}
+          <span className="ml-2">Klik een gekozen knop nog eens om je keuze terug te nemen.</span>
         </p>
       )}
     </div>
