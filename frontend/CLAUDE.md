@@ -738,7 +738,8 @@ Het is een versneller naast de suggesties, geen vervanging, en **geen tweede rou
   `center`, dezelfde vorm als het instellingenvenster, en net zo aan een parameter: `?wetsanalyse=<stap>`
   (`WetsanalyseVenster` in `app/layout.tsx`, `components/methode/`), dus herladen of een link houdt het open. **Het begint
   op de overzichtsplaat** (`?wetsanalyse=overzicht`, `MethodePlaat`, besluit gebruiker 6 dec 2026): de hele methode in één
-  beeld, met de startactiviteiten als één kaart met vier tegels, de zes hoofdactiviteiten als kaarten met pijlen ertussen,
+  beeld, met de startactiviteiten als één kaart met vier tegels, de zes hoofdactiviteiten als kaarten met pijlen ertussen (kolommen en pijlen per breedte van de plaat zelf, een
+  containerquery `.methode-plaat-raster` in `globals.css` met `PLAAT_KOLOMMEN`; een pijl alleen binnen een rij, in de tussenruimte),
   de band "2 tot en met 6 in iteraties" en de drie uitgangspunten (`UITGANGSPUNTEN`). De iconen zijn eigen lijniconen in
   `components/ui/Icoon.tsx`: één `MethodeIcoon` met een tabel van tekeningen (een nieuw icoon is een regel, geen functie), geen
   emoji of tekens. Een klik zoomt in op een stap; daar

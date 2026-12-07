@@ -155,6 +155,31 @@ try {
 
   await page.context().close();
 
+  // --- Op een tablet: de pijlen staan alleen tussen kaarten op dezelfde rij, helemaal in de tussenruimte ---
+  for (const [w, h, kolommen] of [[768, 1024, 2], [1024, 768, 3]]) {
+    const tab = await nieuwePagina({ viewport: { width: w, height: h }, hasTouch: true });
+    await tab.goto(`${base}/workbench?wetsanalyse=overzicht`);
+    await venster(tab).locator("[data-methode-plaat]").waitFor();
+    const meting = await tab.evaluate(() => {
+      const kaarten = [...document.querySelectorAll(".methode-plaat-raster > li > button")].map((b) => b.getBoundingClientRect());
+      const pijlen = [...document.querySelectorAll(".methode-plaat-raster > li")].map((li, i) => {
+        const p = li.querySelector("[data-plaat-pijl]");
+        return getComputedStyle(p).display === "none" ? null : { i, r: p.getBoundingClientRect() };
+      }).filter(Boolean);
+      return { kolommen: new Set(kaarten.map((r) => Math.round(r.left))).size, kaarten, pijlen };
+    });
+    assert.equal(meting.kolommen, kolommen, `${w} px: ${kolommen} kolommen`);
+    const verwacht = Array.from({ length: 5 }, (_, i) => i).filter((i) => i % kolommen !== kolommen - 1);
+    assert.deepEqual(meting.pijlen.map((p) => p.i), verwacht, `${w} px: een pijl alleen binnen een rij`);
+    for (const { i, r } of meting.pijlen) {
+      const links = meting.kaarten[i], rechts = meting.kaarten[i + 1];
+      assert.ok(r.left >= links.right && r.right <= rechts.left, `${w} px: pijl ${i} staat in de tussenruimte`);
+      assert.ok(Math.abs((r.top + r.bottom) / 2 - (links.top + links.bottom) / 2) <= 1, `${w} px: pijl ${i} midden op de rij`);
+    }
+    if (beelden) await tab.screenshot({ path: `${beelden}/wetsanalyse-plaat-${w}.png` });
+    await tab.context().close();
+  }
+
   // --- Op een telefoon ---
   const tel = await nieuwePagina({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
   await tel.goto(`${base}/workbench?wetsanalyse=overzicht`);
