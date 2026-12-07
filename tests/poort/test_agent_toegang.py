@@ -34,6 +34,9 @@ BESLISSINGEN = {
     ("POST", "/v1/werkgebieden/{}/open-punten/{}/omhangen"),
     ("POST", "/v1/werkgebieden/{}/regels/{}/voorbeelden/{}/oordeel"),
     ("POST", "/v1/werkgebieden/{}/regels/{}/dragers/{}/verversen"),
+    # Een juridisch scenario accorderen of heropenen (G10b): Lex stelt op, de jurist beslist (G10c).
+    ("POST", "/v1/werkgebieden/{}/scenarios/{}/accorderen"),
+    ("POST", "/v1/werkgebieden/{}/scenarios/{}/heropenen"),
     # Het oordeel over een bevinding van een contenttoets (plan contenttoets, C7): Lex stelt voor, de mens beslist.
     ("PUT", "/v1/gesprekken/{}/runs/{}/toetsbesluiten/{}"),
 }

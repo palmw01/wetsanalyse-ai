@@ -37,9 +37,15 @@ TOEGESTAAN: frozenset[tuple[str, str]] = frozenset({
     ("GET", "/v1/modelkeuzes"),
     ("GET", "/v1/regels"),
     ("GET", "/v1/werkgebieden/{}/regels/{}"),
-    # De juridische scenario's (G10b): alleen lezen, voor de leestool get_scenario.
+    # De juridische scenario's (G10b): lezen, voor de leestool get_scenario en de intake.
     ("GET", "/v1/werkgebieden/{}/scenarios"),
     ("GET", "/v1/werkgebieden/{}/scenarios/{}"),
+    # G10c: Lex stelt in de intake het happy scenario op (alleen met herkomst `lex`, dus als concept; `scenarios.py`
+    # weigert een ander), een nieuwe revisie of variant bij het aanvullen, en hangt de deelvragen aan de stappen.
+    # Accorderen en heropenen blijven van de jurist.
+    ("POST", "/v1/werkgebieden/{}/scenarios"),
+    ("PATCH", "/v1/werkgebieden/{}/scenarios/{}"),
+    ("POST", "/v1/werkgebieden/{}/scenarios/{}/stappen/{}/deelvragen"),
     ("GET", "/v1/annotatie/elementen/{}"),
     ("GET", "/v1/annotatie/weergave"),
     ("GET", "/v1/begrippen"),

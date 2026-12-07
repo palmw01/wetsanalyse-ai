@@ -1,15 +1,16 @@
 # Gegenereerd uit de wetsanalyse-skill; niet handmatig bewerken.
 # Draai scripts/genereer_jas_klassen.py.
-PAKKET = {'bronbestanden': {'SKILL.md': '5425a450d5bd2b45906bddb90467d66e072233dd48c73d91be3ac6238f56584e',
-                   'agentrollen.json': 'a87a8bc9a2c6cb16a46fa33150f32cc83f1f2a47c1f0e01184f38a8b7c5994fa',
+PAKKET = {'bronbestanden': {'SKILL.md': '097e04db8837d6b522c63669793913c45e181da54ff7036db747dbed8ea5bf33',
+                   'agentrollen.json': 'e84ebd37205b61546c0bebec6f765b7a9891aa72c3deef871a976c55e3d3e152',
                    'contenttoets/SKILL.md': '8d155ec49aa22dc50de41ad2dc70a7ce0fbd42ee9e747ac66d63384f8ffc9001',
                    'contenttoets/agentrollen.json': '75a21f94f4ff6c7ed9d228c1e92fcb0d7a578aa1de5bc64d6a07b371de002082',
                    'contenttoets/references/agentrollen.md': 'd0f607165d7d8f995cef5f19c65cc68b47259b48b0b952cf007c426c358b26a0',
                    'contenttoets/references/bronnen.md': '04f9fe22cf049b18bc8d09a57ce78b38850d5f6395e03736ed20377fabe013f6',
                    'references/agentrollen.md': '26e1550d15e59ed7fa2c7910b09337cb7e8aa7d476a80d8990a9d8e4cef5564f',
-                   'references/bronnen.md': 'acdb34cd3a3453c9c15eb87ffea2841ded1ff149d559e1e5d649454db03c1283',
+                   'references/bronnen.md': 'fd43e2a72554b92fea3844a550dda0ea906ba08c91456e0ad44d62848f57f83f',
                    'references/deelvragen-en-bronnen.md': '480d3ff17a613799e4f1cc380488e2c47d60bd1babe9256f85ba75c205c17490',
                    'references/jas-klassen-referentie.md': '4b7880db205758e566b132bdd18f15aee073a5a49b700f057922c86a4991f918',
+                   'references/juridisch-scenario.md': 'ddabd971de63f6d34e8ac18c3916c3980ce69654e23052e1bbb5e24de7075978',
                    'references/nl-sbb-en-b1.md': 'ceeb1110d57ed267ef04fe4289ae701562290689525b14c9783908dcb3575411',
                    'wetsuitvoering/BRON.md': '1860919287fd49783ead620f664ffc5abe302ffdcdcc62b78138f0d1b31a1a31',
                    'wetsuitvoering/SKILL.md': 'b335b4b421ecfebdaab42fe3cbbf2282be813038fff39d6bfb57e0c0d6db032b',
@@ -43,6 +44,7 @@ PAKKET = {'bronbestanden': {'SKILL.md': '5425a450d5bd2b45906bddb90467d66e072233d
             'contenttoets': ['contenttoets'],
             'deelvragen': ['basis', 'deelvragen'],
             'duiding': ['basis', 'duiding'],
+            'intake': ['basis', 'scenario'],
             'retrieval': ['basis', 'retrieval']},
  'secties': {'basis': {'bestand': 'references/agentrollen.md',
                        'bronnen': ['M01', 'M03', 'P01', 'P03', 'P11', 'P12'],
@@ -290,8 +292,33 @@ PAKKET = {'bronbestanden': {'SKILL.md': '5425a450d5bd2b45906bddb90467d66e072233d
                                     'bestaande kandidatenuitvoer. Lever bronselectie volgens het '
                                     'doelcontract; verricht geen juridische duiding. Gebruik '
                                     'alleen aangetroffen versiegegevens, geen veronderstelde '
-                                    'geldigheid.'}},
- 'sha256': 'cf7a77ec2c0ea55000e3f81e7d2a553545ca7f076ec1b47e18e0bab0e8d19dc1',
+                                    'geldigheid.'},
+             'scenario': {'bestand': 'references/juridisch-scenario.md',
+                          'bronnen': ['M01', 'M02', 'M03', 'P25', 'P26'],
+                          'sha256': 'cb313273fbcc16f757f834b069a496c671d188afd3ca632c22e683efb7bb9a9a',
+                          'skill': 'wetsanalyse',
+                          'tekst': 'Een juridisch scenario volgt één burger of één bedrijf door de '
+                                   'juridische gebeurtenissen uit het praktijkvoorbeeld, in de '
+                                   'volgorde waarin ze plaatsvinden. Neem alleen op wat juridisch '
+                                   'iets verandert of in gang zet: een aanvraag of verzoek, een '
+                                   'beslissing, het verstrijken van een termijn, een betaling. Een '
+                                   'stap die alleen in het werkproces bestaat, zoals een dossier '
+                                   'openen of een collega raadplegen, hoort er niet in. Noem elke '
+                                   'gebeurtenis in de term van de wet, niet in de woorden van het '
+                                   'voorbeeld.\n'
+                                   'Het eerste scenario is het happy scenario: het geval verloopt '
+                                   'zoals de wet het bedoelt. Een tweede praktijkvoorbeeld met een '
+                                   'ander verloop is een variant; wat er anders is, zegt de '
+                                   'jurist.\n'
+                                   'Een stap heeft bij het opstellen een gebeurtenis, een moment '
+                                   'en een soort: een handeling (iemand doet iets), een '
+                                   'gebeurtenis (er gebeurt iets) of tijdsverloop (er verstrijkt '
+                                   'tijd). De toestanden en de rechtsgevolgen volgen later in de '
+                                   'analyse.\n'
+                                   'Verzin niets. Een datum, bedrag, termijn of aantal dat het '
+                                   'voorbeeld niet noemt, vul je niet in maar vraag je. De persoon '
+                                   'in het scenario is hypothetisch en heet ook zo.'}},
+ 'sha256': '75d842763dea457b22664656d87922092ff86ef5e91810d701a88bf30dc23cf7',
  'skills': {'contenttoets': {'lex': {'beschrijving': 'Toetst een stuk content, zoals een webtekst, '
                                                      'brief of FAQ, op juistheid en volledigheid '
                                                      'tegen de bron: de geldende wet- en '
@@ -354,7 +381,7 @@ PAKKET = {'bronbestanden': {'SKILL.md': '5425a450d5bd2b45906bddb90467d66e072233d
                                                 'BRM-readers alleen in eigen woorden',
                                     'soort': 'methode'},
                             'map': '.claude/skills/wetsanalyse',
-                            'versie': '3.0'},
+                            'versie': '3.1'},
             'wetsuitvoering': {'lex': {'beschrijving': 'Beschrijft hoe wet- en regelgeving in de '
                                                        'uitvoering uitpakt volgens het Juridisch '
                                                        'Referentiemodel (JRM 2), de methode '
@@ -390,4 +417,4 @@ PAKKET = {'bronbestanden': {'SKILL.md': '5425a450d5bd2b45906bddb90467d66e072233d
                                        'soort': 'methode'},
                                'map': '.claude/skills/wetsuitvoering',
                                'versie': 'JRM 2 (2025-03)'}},
- 'versie': '3.0'}
+ 'versie': '3.1'}

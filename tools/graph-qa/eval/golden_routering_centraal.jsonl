@@ -16,7 +16,7 @@
 {"id": "bron-lijst-wetswijziging-is-geen-lijst", "vraag": "Wat is de laatste wijziging van artikel 9 Invorderingswet 1990?", "centraal": {"tool": null, "naar": "agent"}}
 {"id": "uitspraak-op-bezwaar-geen-connector", "vraag": "Wat is een uitspraak op bezwaar?", "centraal": {"tool": null, "naar": "agent"}}
 {"id": "bron-uitspraken-artikel-zonder-regeling", "vraag": "Welke uitspraken noemen artikel 36?", "centraal": {"tool": null, "naar": "agent"}}
-{"id": "methode-wa-scenario", "vraag": "Stel het juridisch scenario op voor uitstel van betaling, eerst het happy scenario", "centraal": {"tool": null, "naar": "agent"}}
+{"id": "methode-wa-scenario", "vraag": "Stel het juridisch scenario op voor uitstel van betaling, eerst het happy scenario", "centraal": {"tool": null, "naar": "agent"}, "notitie": "Buiten een werkgebied: de centrale agent zelf, met de methode uit de skill (tekst, geen object). Binnen een werkgebied kiest de code de stap scenario van het aanvullen (G10c) en komt de vraag hier niet."}
 {"id": "methode-vraag-over-jrm", "vraag": "Wat zegt het JRM over een rechtsfeit?", "centraal": {"tool": null, "naar": "agent"}}
 {"id": "annoteer-lid", "vraag": "Kun je dat lid ook annoteren?", "gesprek": true, "centraal": {"tool": "annoteer", "invoer": {"vraag": "Annoteer artikel 9 lid 1 van de Invorderingswet 1990."}, "naar": "agent", "specialist": "annotatie"}}
 {"id": "annoteer-vervolg", "vraag": "Doe hetzelfde voor lid 2.", "gesprek": true, "centraal": {"tool": "annoteer", "invoer": {"vraag": "Annoteer artikel 9 lid 2 van de Invorderingswet 1990."}, "naar": "agent", "specialist": "annotatie"}}

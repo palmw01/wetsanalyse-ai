@@ -42,7 +42,7 @@ from ..overzicht import is_overzichtsvraag
 from ..tools.annotatie_tools import is_leesvraag
 from ..tools.begrip_tools import is_begrip_leesvraag
 from ..tools.regel_tools import is_regel_leesvraag
-from ..werkgebied_intake import is_open, is_werkgebiedvraag
+from ..werkgebied_intake import is_open, is_scenariovraag, is_werkgebiedvraag
 from . import subagent_route
 from ..overdracht import _start_kind
 from .context import Bouw
@@ -652,6 +652,10 @@ def _kies_werkgebied(b: Bouw, writer, state: State, modus: str, gesprek: str, vo
         # agent las het als vraag naar bestaande annotaties en annoteerde niets. Een opdracht om het werkgebied of de
         # bronnen onder de deelvragen te annoteren is de annotatie-agent, met zijn bevestiging, zonder model.
         return _agent(writer, state, "annotatie", taak, "")
+    if modus == "auto" and state.get("werkgebied_id") and is_scenariovraag(state.get("question", "")):
+        # "Stel het juridisch scenario op …" (G10c): de stap `scenario` van het aanvullen, zonder model voor de route.
+        # Buiten een werkgebied blijft het de centrale agent, met de methode uit de skill: tekst, geen object.
+        return _werkgebied(writer, "stelt met je het juridisch scenario op", aanvullen=True)
     if modus == "auto" and state.get("werkgebied_id") and is_bronselectievraag(state.get("question", "")):
         return _bronselectie(writer, "bepaalt met je de bronnen per deelvraag")
     if modus == "auto" and is_werkgebiedvraag(state.get("question", "")):

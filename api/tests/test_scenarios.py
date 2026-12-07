@@ -533,3 +533,28 @@ async def test_het_rapport_noemt_de_deelvragen_per_stap_en_de_afbakening(client)
 async def scenario_store_lijst(werkgebied_id: str) -> list:
     from app import scenario_store
     return await scenario_store.lijst(werkgebied_id)
+
+
+# --- G10c: Lex stelt het scenario op in de intake --------------------------------------------------------------------
+
+async def test_het_agent_token_maakt_alleen_een_scenario_met_herkomst_lex(client, monkeypatch):
+    """Wat Lex opstelt, heet zo en is een concept; een scenario 'van de jurist' maakt het agent-token niet. Accorderen
+    blijft dicht voor Lex, schrijven en koppelen mag (`agent_toegang.TOEGESTAAN`)."""
+    from app import agent_toegang, auth
+    wg = await _wg_met_voorbeelden(client)
+    monkeypatch.setattr(auth, "authenticate", lambda *_a, **_k: agent_toegang.AGENT_CLIENT)
+
+    r = await client.post(_url(wg), json={"inhoud": _happy(wg)})
+    assert r.status_code == 403, r.text
+    assert r.json()["detail"]["fout"] == "herkomst"
+    r = await client.post(_url(wg), json={"inhoud": _happy(wg), "herkomst": "lex"})
+    assert r.status_code == 201, r.text
+    s = r.json()
+    assert (s["herkomst"], s["status"]) == ("lex", "concept")
+
+
+    for methode, pad in (("POST", "/werkgebieden/{a}/scenarios"), ("PATCH", "/werkgebieden/{a}/scenarios/{b}"),
+                         ("POST", "/werkgebieden/{a}/scenarios/{b}/stappen/{c}/deelvragen")):
+        assert agent_toegang.mag(agent_toegang.AGENT_CLIENT, methode, pad)
+    assert not agent_toegang.mag(agent_toegang.AGENT_CLIENT, "POST", "/werkgebieden/{a}/scenarios/{b}/accorderen")
+    assert not agent_toegang.mag(agent_toegang.AGENT_CLIENT, "DELETE", "/werkgebieden/{a}/scenarios/{b}")

@@ -64,13 +64,33 @@ class AgentDoel(BaseModel):
     geheel: bool = False
 
 
+class ScenarioStapInvoer(BaseModel):
+    """Eén stap van het scenario op het kaartje: de gebeurtenis, het moment en de soort (de grenzen van de api)."""
+
+    gebeurtenis: str = Field(default="", max_length=300)
+    moment: str = Field(default="", max_length=300)
+    soort: Literal["handeling", "gebeurtenis", "tijdsverloop"] = "gebeurtenis"
+
+
+class ScenarioRechtssubject(BaseModel):
+    rol: str = Field(default="", max_length=200)
+    naam: str = Field(default="", max_length=200)
+
+
+class ScenarioInvoer(BaseModel):
+    """Het antwoord op de stap `scenario` (G10c): de stappen in volgorde en het rechtssubject."""
+
+    stappen: list[ScenarioStapInvoer] = Field(default_factory=list, max_length=30)
+    rechtssubject: ScenarioRechtssubject = Field(default_factory=ScenarioRechtssubject)
+
+
 class IntakeActie(BaseModel):
     """Een klik op een vraagkaartje bij het samenstellen van een werkgebied (activiteit 1,
     `agent/werkgebied_intake.py`). `stap` is de stap waarop geklikt werd: hoort die niet meer bij de
     intake, dan toont Lex het huidige kaartje opnieuw in plaats van stil iets anders te doen."""
 
     intake_id: str = Field(pattern=r"^[A-Za-z0-9-]{1,64}$")
-    stap: Literal["naam", "aanleiding", "context", "doel", "analysevraag", "praktijkvoorbeeld", "thema", "deelvragen",
+    stap: Literal["naam", "aanleiding", "context", "doel", "analysevraag", "praktijkvoorbeeld", "scenario", "thema", "deelvragen",
                   "buiten", "regelingen", "gebeurtenis", "samenvatting",
                   # Een oud kaartje (vóór 4 nov 2026, `werkgebied_intake.OUDE_STAPPEN`): een klik erop is verouderd.
                   "bepalingen",
@@ -90,6 +110,8 @@ class IntakeActie(BaseModel):
     naar: str = ""
     # De bronselectie (spoor J, `intake_id` `bs-…`): de deelvraag van het kaartje.
     deelvraag_id: str = Field(default="", pattern=r"^[A-Za-z0-9-]{0,64}$")
+    # Bij de stap `scenario` (G10c): de stappen zoals de analist ze overneemt of aanpaste.
+    scenario: ScenarioInvoer | None = None
 
     @property
     def is_bronselectie(self) -> bool:

@@ -1,6 +1,6 @@
 // Lex stelt met de analist een werkgebied samen (startactiviteit a en activiteit 1, graph-qa
-// `agent/werkgebied_intake.py`): naam, aanleiding, context, doel, analysevraag, praktijkvoorbeeld,
-// deelvragen, wat erbuiten valt, de regelingen (het zoekbereik) en de gebeurtenis. De bronnen per deelvraag komen
+// `agent/werkgebied_intake.py`): naam, aanleiding, context, doel, analysevraag, praktijkvoorbeeld, het juridisch
+// scenario (G10c: de opzet van Lex uit het praktijkvoorbeeld, overnemen of aanpassen), deelvragen, wat erbuiten valt, de regelingen (het zoekbereik) en de gebeurtenis. De bronnen per deelvraag komen
 // daarna uit de bronselectie (4 nov 2026: één lijn, je kiest ze één keer). Een oud kaartje van de stap `bepalingen`
 // (met `deel`) is nog te lezen.
 //
@@ -19,9 +19,11 @@
 //
 // Pure functies, zodat ze zonder DOM te testen zijn (lib/vraagkaart.test.ts).
 
+import { aantal } from "./aantal";
+
 /** @public Gelezen door een drift-test buiten de frontend. */
-export const STAPPEN = ["naam", "aanleiding", "context", "doel", "analysevraag", "praktijkvoorbeeld", "deelvragen",
-  "buiten", "regelingen", "gebeurtenis"] as const;
+export const STAPPEN = ["naam", "aanleiding", "context", "doel", "analysevraag", "praktijkvoorbeeld", "scenario",
+  "deelvragen", "buiten", "regelingen", "gebeurtenis"] as const;
 /** De kaartjes van de bronselectie (graph-qa `bronselectie.KAARTSTAPPEN`). */
 const BRONSELECTIE_STAPPEN = ["bs_gebeurtenis", "bs_kies", "bs_bepalingen", "bs_afhankelijkheden", "bs_afronden", "bs_verder",
   "bs_toevoegen"] as const;
@@ -68,6 +70,26 @@ export function regelNamen(r: Regel | null) {
   };
 }
 
+/** De soort van een stap in het scenario (api `scenario_contracts.StapSoort`). */
+export type ScenarioSoort = "handeling" | "gebeurtenis" | "tijdsverloop";
+const SCENARIO_SOORTEN = new Set<string>(["handeling", "gebeurtenis", "tijdsverloop"]);
+
+/** Eén stap van het scenario op het kaartje: de gebeurtenis in de term van de wet, het moment en de soort. */
+export interface ScenarioKaartStap { gebeurtenis: string; moment: string; soort: ScenarioSoort }
+
+/** Bij de stap `scenario` (G10c, api `gesprek_contracts.ScenarioKaart`): de opzet van Lex of je eerdere antwoord, de
+ *  vragen van Lex (wat het praktijkvoorbeeld niet zegt), en bij een variant de gebeurtenissen van het happy scenario. */
+export interface ScenarioKaart {
+  stappen: ScenarioKaartStap[];
+  rechtssubject: { rol: string; naam: string };
+  vragen: string[];
+  variant: boolean;
+  happy: string[];
+}
+
+/** Hoeveel stappen het antwoord hoogstens draagt (graph-qa `models.ScenarioInvoer`). */
+export const MAX_SCENARIOSTAPPEN = 30;
+
 export interface Vraagkaart {
   intake_id: string;
   /** Een werkgebied samenstellen, het dossier van een bestaand werkgebied aanvullen, de bronselectie, of welk begrip. */
@@ -102,6 +124,8 @@ export interface Vraagkaart {
    *  daar, *Klaar* (`actie: klaar`) gaat verder. `telling` komt dan uit `samenvatting`. */
   weergave: "kaart" | "paneel";
   telling: { kandidaten: number; opgenomen: number } | null;
+  /** Alleen bij de stap `scenario`. */
+  scenario: ScenarioKaart | null;
 }
 
 interface Samenvatting {
@@ -111,6 +135,8 @@ interface Samenvatting {
   doel: string;
   analysevraag: string;
   praktijkvoorbeeld: string;
+  /** De stappen van het juridisch scenario, als "gebeurtenis (moment)"; leeg = geen scenario. */
+  scenario: string[];
   deelvragen: string[];
   afbakening: string;
   /** Het zoekbereik (de namen van de regelingen) en de gebeurtenis; een oud kaartje droeg `bronnen`. */
@@ -153,6 +179,9 @@ export interface IntakeActie {
   naar_deel?: number;
   /** Bij de bronselectie: de deelvraag van het kaartje. */
   deelvraag_id?: string;
+  /** Bij de stap `scenario`: de stappen in volgorde en het rechtssubject (graph-qa `models.ScenarioInvoer`). Wat er bij een
+   *  variant anders is, staat in `tekst`. */
+  scenario?: { stappen: ScenarioKaartStap[]; rechtssubject: { rol: string; naam: string } };
 }
 
 const tekst = (v: unknown) => (typeof v === "string" ? v : "");
@@ -196,7 +225,47 @@ export function parseVraagkaart(ruw: unknown): Vraagkaart | undefined {
     weergave: r.weergave === "paneel" ? "paneel" : "kaart",
     telling: r.weergave === "paneel" && s ? parseTelling(s) : null,
     samenvatting: s && r.soort === "samenvatting" ? parseSamenvatting(s) : null,
+    scenario: stap === "scenario" ? parseScenario(object(r.scenario)) : null,
   };
+}
+
+function parseScenarioStap(x: unknown): ScenarioKaartStap[] {
+  const o = object(x) ?? {};
+  const g = tekst(o.gebeurtenis).trim();
+  return g ? [{ gebeurtenis: g.slice(0, 300), moment: tekst(o.moment).slice(0, 300),
+    soort: SCENARIO_SOORTEN.has(tekst(o.soort)) ? tekst(o.soort) as ScenarioSoort : "gebeurtenis" }] : [];
+}
+
+/** Het scenario op het kaartje; zonder (een oud of kapot kaartje) een leeg scenario, dat je zelf invult. */
+function parseScenario(x: Ruw | null): ScenarioKaart {
+  const rs = object(x?.rechtssubject) ?? {};
+  return {
+    stappen: Array.isArray(x?.stappen) ? x.stappen.flatMap(parseScenarioStap).slice(0, MAX_SCENARIOSTAPPEN) : [],
+    rechtssubject: { rol: tekst(rs.rol).slice(0, 200), naam: tekst(rs.naam).slice(0, 200) },
+    vragen: lijst(x?.vragen).slice(0, 10),
+    variant: x?.variant === true,
+    happy: lijst(x?.happy).slice(0, 60),
+  };
+}
+
+/** Het antwoord op de stap `scenario`: de stappen met een gebeurtenis (een lege regel telt niet), het rechtssubject, en
+ *  bij een variant wat er anders is. Zonder één stap is er geen antwoord: *Sla over* is iets anders. */
+export function scenarioActie(k: Vraagkaart, stappen: ScenarioKaartStap[], rechtssubject: { rol: string; naam: string },
+  afwijking = ""): IntakeActie | undefined {
+  const st = stappen
+    .map((x) => ({ gebeurtenis: x.gebeurtenis.trim(), moment: x.moment.trim(), soort: x.soort }))
+    .filter((x) => x.gebeurtenis)
+    .slice(0, MAX_SCENARIOSTAPPEN);
+  if (!st.length) return undefined;
+  const t = afwijking.trim();
+  return { intake_id: k.intake_id, stap: k.stap, actie: "antwoord",
+    scenario: { stappen: st, rechtssubject: { rol: rechtssubject.rol.trim(), naam: rechtssubject.naam.trim() } },
+    ...(t ? { tekst: t } : {}) };
+}
+
+/** Een stap als één regel: "Verzoek om uitstel van betaling (15 maart)". */
+export function scenarioRegel(st: ScenarioKaartStap): string {
+  return st.moment.trim() ? `${st.gebeurtenis} (${st.moment.trim()})` : st.gebeurtenis;
 }
 
 function parseOptie(o: unknown): VraagOptie[] {
@@ -231,7 +300,7 @@ function parseWijziging(w: unknown): Wijziging[] {
 function parseSamenvatting(s: Ruw): Samenvatting {
   return {
     naam: tekst(s.naam), aanleiding: tekst(s.aanleiding), context: tekst(s.context), doel: tekst(s.doel),
-    analysevraag: tekst(s.analysevraag), praktijkvoorbeeld: tekst(s.praktijkvoorbeeld),
+    analysevraag: tekst(s.analysevraag), praktijkvoorbeeld: tekst(s.praktijkvoorbeeld), scenario: lijst(s.scenario),
     deelvragen: lijst(s.deelvragen), afbakening: tekst(s.afbakening), regelingen: lijst(s.regelingen),
     gebeurtenis: tekst(s.gebeurtenis), bronnen: lijst(s.bronnen),
     wijzigingen: Array.isArray(s.wijzigingen) ? s.wijzigingen.flatMap(parseWijziging) : [],
@@ -260,6 +329,11 @@ export function antwoordTekst(k: Vraagkaart, actie: IntakeActie): string {
 
 /** Het antwoord zelf: de labels van de gekozen opties, en de eigen tekst. */
 function antwoordZin(k: Vraagkaart, actie: IntakeActie): string {
+  if (actie.scenario) {
+    const kop = `Scenario met ${aantal(actie.scenario.stappen.length, "stap", "stappen")}: ${
+      actie.scenario.stappen.map(scenarioRegel).join("; ")}`;
+    return actie.tekst?.trim() ? `${kop}. Anders dan in het happy scenario: ${actie.tekst.trim()}` : kop;
+  }
   const labels = (actie.keuzes ?? []).map((w) => k.opties.find((o) => o.waarde === w)?.label ?? w);
   const eigen = [...(actie.teksten ?? []), ...(actie.tekst?.trim() ? [actie.tekst.trim()] : [])];
   return [...labels, ...eigen].join("; ") || "—";
@@ -313,6 +387,7 @@ const STAP_NAAM: Record<IntakeStap, string> = {
   doel: "het doel",
   analysevraag: "de analysevraag",
   praktijkvoorbeeld: "het praktijkvoorbeeld",
+  scenario: "het juridisch scenario",
   thema: "het thema",
   deelvragen: "de deelvragen",
   regelingen: "de regelingen",
@@ -355,9 +430,10 @@ export function antwoordOp(a: IntakeActie): AntwoordOp {
 export function vorige(k: Vraagkaart): { naar: IntakeStap; naar_deel?: number } | undefined {
   if (!k.terug) return undefined;
   if (k.stap === "samenvatting") return { naar: STAPPEN[STAPPEN.length - 1] };
-  // Het thema staat bij het aanvullen na het praktijkvoorbeeld; vanaf de afbakening vraagt de werkplek de
-  // deelvragen, en graph-qa maakt daar het thema van (`VOLGORDE_AANVULLEN`).
-  if (k.stap === "thema") return { naar: "praktijkvoorbeeld" };
+  // Het thema staat bij het aanvullen na het scenario; vanaf de afbakening vraagt de werkplek de deelvragen, en
+  // graph-qa maakt daar het thema van (`VOLGORDE_AANVULLEN`). Was het scenario niet gevraagd, dan neemt graph-qa de
+  // laatste gevraagde stap ervoor.
+  if (k.stap === "thema") return { naar: "scenario" };
   const i = STAPPEN.indexOf(k.stap as (typeof STAPPEN)[number]);
   return i > 0 ? { naar: STAPPEN[i - 1] } : undefined;
 }

@@ -1374,8 +1374,10 @@ open punt.
   geen inhoud: geen revisie, wel de audit `scenario-volgorde`. Wissen is echt wissen; een scenario met varianten pas
   als die los zijn (409 `heeft_varianten`).
 - **Lex leest mee**: `GET /v1/werkgebieden/{id}` draagt `scenarios` (`samenvatting`: telling per status en hoogstens
-  `MAX_SAMENVATTING` in het kort, het happy scenario eerst). Schrijven doet het agent-token nog niet; maken via het gesprek
-  komt met fase 2d.
+  `MAX_SAMENVATTING` in het kort, het happy scenario eerst). Het agent-token schrijft alleen wat de intake
+  nodig heeft (G10c, `agent_toegang.TOEGESTAAN`): een scenario maken met herkomst `lex` (een andere herkomst is 403
+  `herkomst`, dus altijd een concept), een nieuwe revisie, en de deelvragen aan een stap hangen. Accorderen, heropenen,
+  de volgorde en wissen blijven van de jurist.
 - Artefactsoorten: `scenario` (ref `werkgebied_id`, `scenario_id`) en `scenarios` (ref `werkgebied_id`), met versies.
 - **Stap ↔ deelvraag** (G10d, plan methode-gaten fase 2c): de bestaande koppeltabel `werkgebied_deelvraag_koppelingen`
   met `soort = "stap"` en `doel_id = <stap-id>`; geen eigen mechanisme. Een stap telt zolang hij in een scenario van
@@ -1914,8 +1916,9 @@ de stand van die beurt zien, dan heb je een momentopname nodig. Alleen een begri
   elke vraag van Lex een **`vraagkaart`** `{intake_id, soort: vraag|samenvatting, stap, nr, totaal,
   vraag, opties[{label, waarde, bron, omschrijving}], meerkeuze, vrije_tekst, meer_tekst, overslaanbaar,
   vooringevuld, samenvatting, terug, beantwoord}`; de stappen (`IntakeStap`) zijn `naam`, `aanleiding`,
-  `context`, `doel`, `analysevraag`, `praktijkvoorbeeld`, `deelvragen`, `buiten`, `regelingen`,
-  `bepalingen`, `samenvatting`. `modus` is `samenstellen` (default) of `aanvullen`: het dossier van een
+  `context`, `doel`, `analysevraag`, `praktijkvoorbeeld`, `scenario`, `deelvragen`, `buiten`, `regelingen`,
+  `bepalingen`, `samenvatting`. Het kaartje `scenario` (G10c) draagt `scenario {stappen, rechtssubject, vragen, variant,
+  happy}`, en het antwoord erop gaat als `scenario` op de intake-actie mee. `modus` is `samenstellen` (default) of `aanvullen`: het dossier van een
   bestaand werkgebied, met in de samenvatting `{wijzigingen: [{veld, label, toen, nu}]}`. Het user-bericht van een klik draagt
   **`intake_antwoord`** `{intake_id, stap, actie}` (`actie` ook `opslaan`, de knop van het aanvullen): zo bundelt de werkplek na herladen de antwoorden
   in één Vragen-kaart en onderscheidt hij ze van een getypte tussenvraag. `reeks.totaal` mag 1 zijn: een werkgebied kan één nieuwe

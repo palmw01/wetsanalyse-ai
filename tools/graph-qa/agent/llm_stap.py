@@ -80,6 +80,9 @@ class Rol(Enum):
     DEELVRAGEN_VOORSTEL = ("deelvragen_voorstel", "deelvragen", False)
     DEELVRAAG_VERBETER = ("deelvraag_verbeter", "deelvragen", False)
     INTAKE = ("intake", None, False)
+    # De eerste opzet van het juridisch scenario uit het praktijkvoorbeeld (G10c, `scenario_opzet.py`): een losse stap,
+    # met de methode van de rol `intake` uit de skill (de kern van 1c). `stel_voor` hierboven draagt die methode niet.
+    SCENARIO_OPZET = ("scenario_opzet", "intake", False)
     # De controle per stuk na een rapport van een subagent (`stukcontrole.py`): één losse stap, zonder methode.
     STUKCONTROLE = ("stukcontrole", None, False)
     # De proef na de pilot LB3 (`deelvraag_keuze.py`): een model kiest de bepalingen bij een deelvraag uit de kandidaten

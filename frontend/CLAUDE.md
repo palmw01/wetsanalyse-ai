@@ -1052,7 +1052,7 @@ agent ná je vraag voorlegt uit wat hij vond (kandidaten, `KeuzeKaart`) is een a
 
 "Kunnen we een werkgebied samenstellen?" of "ik wil een wetsanalyse uitvoeren" laat Lex één vraag per
 kaartje stellen (graph-qa `agent/werkgebied_intake.py`), in de volgorde van de methode (F2): naam,
-aanleiding, context, doel (startactiviteit a), analysevraag, praktijkvoorbeeld, deelvragen, wat valt
+aanleiding, context, doel (startactiviteit a), analysevraag, praktijkvoorbeeld, het juridisch scenario (G10c), deelvragen, wat valt
 erbuiten, regeling(en) (het zoekbereik), de gebeurtenis, en een samenvatting met *Werkgebied aanmaken*. Daarna gaat
 Lex zelf door met de bronselectie per deelvraag: `opgeslagen.vervolg` (`parseVervolg`, `VERVOLG_TEKST`) stuurt
 `WerkplekClient` één keer, alleen live, als een klik op *Bepaal de bronnen per deelvraag* zodra de werkplek in het
@@ -1076,6 +1076,12 @@ werkgebied staat. Het kaartje komt als
   volgende, Ctrl/⌘+Enter of *Volgende* stuurt in. Hetzelfde onderdeel staat op het compacte kaartje van de
   bronselectie; bouw geen tweede invoer voor meer dingen. Ze gaan als `teksten` mee (`antwoordActie`), lege regels niet. Na terugbladeren staat elke
   eigen deelvraag weer op een eigen regel (`beginstand`).
+- **Het juridisch scenario** (G10c, `ScenarioKaartInvoer` met `useScenarioInvoer`): boven de opzet van Lex staan zijn
+  vragen (*Dit zegt het praktijkvoorbeeld niet*), dan de persoon en de stappen als lijst om over te nemen; *Aanpassen* zet ze
+  in `VolgordeInvoer` (gebeurtenis, moment en soort, op volgorde, *Nog een stap*). Zonder opzet begin je met aanpassen.
+  Bij een variant staat het happy scenario erboven en zeg je wat er anders is. Het antwoord is `scenarioActie` (lege
+  stappen vallen weg); de deelvragen erna noemen in hun omschrijving bij welke stap ze horen ("voorstel van Lex · bij stap
+  1 en 2"), en de samenvatting toont de stappen (`data-samenvatting-scenario`).
 - **De gebeurtenis** is de laatste vraag (*Verzend*, `isLaatsteVraag`), dezelfde kaart als in de bronselectie. Een
   oud kaartje van de stap `bepalingen` (met `deel`, van vóór 4 nov 2026) blijft leesbaar in de thread.
 - **De samenvatting** toont het hele dossier: aanleiding, context, doel, analysevraag, praktijkvoorbeeld, de
