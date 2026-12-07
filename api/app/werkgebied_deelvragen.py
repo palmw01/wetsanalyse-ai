@@ -46,16 +46,26 @@ KOPPELSOORTEN = ("bron", "begrip", "stap")
 
 
 def _deelvraag(row, bronnen: list[str], begrippen: list[str], bron_rollen: dict[str, str] | None = None,
-               stappen: list[str] | None = None) -> dict:
+               stappen: list[str] | None = None, stapinfo: dict[str, dict] | None = None) -> dict:
     """`bron_rollen`: de rol van een bron bij díé deelvraag, als die er een eigen heeft (leeg = de rol van de selectie).
-    `stappen`: de geldige stappen (`st-…`) waaraan de deelvraag hangt."""
+    `stappen`: de geldige stappen (`st-…`) waaraan de deelvraag hangt; `stapinfo` (`scenario_store.stappen_in`) geeft
+    daarbij `gebeurtenissen`: per stap waar hij staat (S01.2) en de gebeurtenis. Daar zoekt de bronselectie van de
+    deelvraag vanuit (2c-3), en het dossier van Lex noemt ze."""
     return {"id": row.id, "vraag": row.vraag, "volgorde": row.volgorde, "status": row.status,
             "herkomst": row.herkomst, "reden": row.reden, "vervangt": row.vervangt or "",
             "soort": row.soort or DeelvraagSoort.direct.value, "onderwerp": row.onderwerp or "",
             "buiten_scenario": row.buiten_scenario or "",
             "aangemaakt_door": row.aangemaakt_door,
             "aangemaakt": db.aware(row.aangemaakt).isoformat(), "bronnen": bronnen, "begrippen": begrippen,
-            "bron_rollen": bron_rollen or {}, "stappen": stappen or []}
+            "bron_rollen": bron_rollen or {}, "stappen": stappen or [],
+            "gebeurtenissen": _gebeurtenissen(stappen or [], stapinfo or {})}
+
+
+def _gebeurtenissen(stappen: list[str], stapinfo: dict[str, dict]) -> list[dict]:
+    """De gebeurtenissen van de stappen van een deelvraag, in de volgorde van het koppelen. `buiten_werkgebied` is de
+    reden als de stap gemotiveerd buiten het werkgebied staat (dan zoekt de bronselectie er niet vanuit)."""
+    return [{"stap": x, "nr": stapinfo[x]["nr"], "gebeurtenis": stapinfo[x]["gebeurtenis"],
+             "buiten_werkgebied": stapinfo[x].get("buiten_werkgebied", "")} for x in stappen if x in stapinfo]
 
 
 async def _actieve_doelen(conn, werkgebied_id: str) -> dict[str, dict | set]:
@@ -96,7 +106,8 @@ async def lijst_in(conn, werkgebied_id: str) -> list[dict]:
             per[x.deelvraag_id][x.soort].append(x.doel_id)
             if x.soort == "bron" and x.rol:
                 rollen[x.deelvraag_id][x.doel_id] = x.rol
-    return [_deelvraag(r, per[r.id]["bron"], per[r.id]["begrip"], rollen[r.id], per[r.id]["stap"]) for r in rows]
+    return [_deelvraag(r, per[r.id]["bron"], per[r.id]["begrip"], rollen[r.id], per[r.id]["stap"], doelen["stap"])
+            for r in rows]
 
 
 async def lijst(werkgebied_id: str) -> list[dict]:
@@ -355,7 +366,7 @@ async def haal(werkgebied_id: str, deelvraag_id: str) -> dict:
             d.c.werkgebied_id == werkgebied_id, d.c.vervangt == deelvraag_id, d.c.verwijderd.is_(None),
             d.c.status.in_((DeelvraagStatus.actief.value, DeelvraagStatus.voorgesteld.value)))
             .order_by(d.c.volgorde, d.c.aangemaakt, d.c.id))).all()
-    uit = _deelvraag(row, per["bron"], per["begrip"], stappen=per["stap"])
+    uit = _deelvraag(row, per["bron"], per["begrip"], stappen=per["stap"], stapinfo=doelen["stap"])
     uit["opvolgers"] = [{"id": r.id, "vraag": r.vraag} for r in verwant if r.status == DeelvraagStatus.actief.value]
     uit["voorstellen"] = [_deelvraag(r, [], []) for r in verwant if r.status == DeelvraagStatus.voorgesteld.value]
     return uit

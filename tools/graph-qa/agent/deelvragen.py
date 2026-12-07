@@ -27,6 +27,8 @@ logger = logging.getLogger(__name__)
 
 MAX_DEELVRAGEN = 8
 TOOL = "stel_deelvragen_voor"
+#: De soort van een deelvraag (G17, M02 §3.3.2 d), gelijk aan `DeelvraagSoort` in de api; de eerste is de standaard.
+DEELVRAAGSOORTEN = ("direct", "begrippenkader")
 SYSTEEM = (
     "Je helpt een jurist bij een wetsanalyse (activiteit 1: het werkgebied bepalen, rond één analysevraag). "
     "Leg de analysevraag uiteen in de deelvragen die apart beantwoord moeten worden om de hele vraag te "
@@ -42,17 +44,33 @@ SYSTEEM = (
 )
 
 
+#: De deelvragen-agent (taak `voorstellen`) geeft bij elke deelvraag ook de soort (G17, plan methode-gaten 2c-3). De
+#: intake vraagt dat (nog) niet: haar verzoek blijft zoals het was.
+SYSTEEM_SOORT = SYSTEEM + (
+    " Geef bij elke deelvraag de soort: `direct` als ze rechtstreeks bijdraagt aan het antwoord op de analysevraag, "
+    "`begrippenkader` als ze gaat over het begrippenkader eromheen (wat een begrip betekent, zoals 'wat is een "
+    "belastingschuld?').")
+
+
 def systeem(taak: str = SYSTEEM) -> str:
     """De taaktekst plus de methode van de rol `deelvragen` uit de skill (`references/deelvragen-en-bronnen.md`):
     wat een goede deelvraag is. De intake gebruikt dezelfde tekst; alleen de tekst wordt gedeeld."""
     return taak + "\n\n" + instructies("deelvragen")
 
 
-def schema() -> dict[str, Any]:
-    return {"name": TOOL, "description": "De voorgestelde deelvragen, in logische volgorde.",
+def schema(met_soort: bool = False) -> dict[str, Any]:
+    """De tool; `met_soort` (de deelvragen-agent) vraagt per deelvraag ook de soort (G17)."""
+    if not met_soort:
+        return {"name": TOOL, "description": "De voorgestelde deelvragen, in logische volgorde.",
+                "input_schema": {"type": "object", "required": ["deelvragen"], "properties": {
+                    "deelvragen": {"type": "array", "maxItems": MAX_DEELVRAGEN,
+                                   "items": {"type": "string", "maxLength": 300}}}}}
+    return {"name": TOOL, "description": "De voorgestelde deelvragen, in logische volgorde, elk met haar soort.",
             "input_schema": {"type": "object", "required": ["deelvragen"], "properties": {
-                "deelvragen": {"type": "array", "maxItems": MAX_DEELVRAGEN,
-                               "items": {"type": "string", "maxLength": 300}}}}}
+                "deelvragen": {"type": "array", "maxItems": MAX_DEELVRAGEN, "items": {
+                    "type": "object", "required": ["vraag", "soort"], "additionalProperties": False, "properties": {
+                        "vraag": {"type": "string", "maxLength": 300},
+                        "soort": {"type": "string", "enum": list(DEELVRAAGSOORTEN)}}}}}}}
 
 
 def prompt(werkgebied: dict[str, Any]) -> str:
@@ -78,11 +96,35 @@ def valideer(item: dict[str, Any] | None) -> list[str]:
 
 
 def vraag_model(llm: Any, model: str, werkgebied: dict[str, Any], meting: dict[str, int]) -> list[str]:
-    """Eén aanroep (plus hooguit één nieuwe poging zonder tool-aanroep)."""
+    """Eén aanroep (plus hooguit één nieuwe poging zonder tool-aanroep). Voor de intake: alleen de vragen."""
     verzoek = dict(model=model, max_tokens=800, system=systeem(), tools=[schema()], tool_choice={"type": "auto"},
                    messages=[{"role": "user", "content": prompt(werkgebied)}])
     item = vraag_tool(llm, Rol.DEELVRAGEN_VOORSTEL, verzoek=verzoek, pogingen=2, meting=meting).waarde
     return valideer(item) if item is not None else []
+
+
+def met_soort(item: dict[str, Any] | None) -> list[dict[str, str]]:
+    """De vragen van `valideer`, elk met de soort die het model gaf (`{vraag, soort}`, de vorm die de api aanneemt). Een
+    onbekende of ontbrekende soort wordt `direct`, de standaard van de api."""
+    if not item:
+        return []
+    soorten: dict[str, str] = {}
+    for v in item.get("deelvragen") or []:
+        if isinstance(v, dict):
+            sleutel = " ".join(str(v.get("vraag") or "").split()).casefold()
+            soorten.setdefault(sleutel, v.get("soort") if v.get("soort") in DEELVRAAGSOORTEN else DEELVRAAGSOORTEN[0])
+    vragen = valideer({"deelvragen": [v.get("vraag") if isinstance(v, dict) else v
+                                      for v in item.get("deelvragen") or []]})
+    return [{"vraag": v, "soort": soorten.get(v.casefold(), DEELVRAAGSOORTEN[0])} for v in vragen]
+
+
+def vraag_model_met_soort(llm: Any, model: str, werkgebied: dict[str, Any],
+                          meting: dict[str, int]) -> list[dict[str, str]]:
+    """De deelvragen-agent (taak `voorstellen`): dezelfde stap, met per deelvraag de soort (G17, 2c-3)."""
+    verzoek = dict(model=model, max_tokens=800, system=systeem(SYSTEEM_SOORT), tools=[schema(met_soort=True)],
+                   tool_choice={"type": "auto"}, messages=[{"role": "user", "content": prompt(werkgebied)}])
+    item = vraag_tool(llm, Rol.DEELVRAGEN_VOORSTEL, verzoek=verzoek, pogingen=2, meting=meting).waarde
+    return met_soort(item) if item is not None else []
 
 
 def samenvatting(naam: str, uitkomst: dict[str, Any]) -> str:
@@ -200,7 +242,7 @@ async def voorstellen_kern(ctx: Context, werkgebied_id: str) -> Uitkomst:
                         "uiteen.", meting={"soort": "invoer", "model": False})
     ctx.melding(f"De analysevraag van “{wg.get('naam', '')}” uiteenleggen")
     try:
-        vragen = await asyncio.to_thread(vraag_model, ctx.llm, model, wg, meting)
+        vragen = await asyncio.to_thread(vraag_model_met_soort, ctx.llm, model, wg, meting)
     except Exception:  # noqa: BLE001 – een storing is een mislukte taak, geen crash
         logger.exception("deelvragen: model faalde", extra={"categorie": "technisch"})
         return Uitkomst(taak=taak, status="fout", reden="Het model gaf geen antwoord; probeer het opnieuw.",

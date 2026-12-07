@@ -238,9 +238,17 @@ WERKGEBIED = {
 
 
 def test_deelvragen_voorstellen():
+    """De deelvragen-agent: met de soort per deelvraag (G17, 2c-3)."""
+    llm = Opnemer()
+    dv.vraag_model_met_soort(llm, "m", WERKGEBIED, {})
+    _vergelijk("deelvragen_voorstellen", llm.calls)
+
+
+def test_intake_deelvragen():
+    """De deelvragen-stap van de intake (`nodes/werkgebied.py`): zonder soort, het verzoek van vóór 2c-3."""
     llm = Opnemer()
     dv.vraag_model(llm, "m", WERKGEBIED, {})
-    _vergelijk("deelvragen_voorstellen", llm.calls)
+    _vergelijk("intake_deelvragen", llm.calls)
 
 
 def test_deelvraag_verbeteren():

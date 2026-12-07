@@ -1483,7 +1483,11 @@ werkgebied zonder deelvragen werkt zoals altijd.
   alleen deelvragen is er ook een vertrekpunt. Op dezelfde manier gaat het dossier mee als sleutel `dossier`
   (alleen de gevulde velden van aanleiding, context, doel, praktijkvoorbeeld en afbakening). Bewijs van de methode `deelvraag` draagt `deelvraag_id`;
   opnemen koppelt de nieuwe selectie in dezelfde transactie aan die deelvragen (`koppel_bron_in`).
-- Tests: `tests/test_werkgebied_deelvragen.py`.
+- **De gebeurtenissen van een deelvraag** (2c-3): een deelvraag draagt `gebeurtenissen` (per geldige stap: `stap`,
+  `nr`, `gebeurtenis`, `buiten_werkgebied`), en de invoer van de bronnenrun neemt per deelvraag de gebeurtenissen mee
+  (`_gebeurtenissen`; zonder stap buiten het werkgebied, en alleen als er een is). Zo zoekt graph-qa per deelvraag
+  vanuit haar gebeurtenissen, en is een nieuwe koppeling een nieuwe invoer.
+- Tests: `tests/test_werkgebied_deelvragen.py`, `tests/test_scenario_bronselectie.py`.
 
 ## Bronselectie per deelvraag
 
