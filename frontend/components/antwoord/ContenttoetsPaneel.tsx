@@ -9,7 +9,7 @@
 // afgewezen), bewaard op het bericht (api `toetsbesluiten`). De tekst kan met de overgenomen voorstellen erin, en het
 // geheel gaat als Markdown naar het klembord of in een bestand.
 
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { knopKlasse } from "@/components/ui/Button";
 import { StatusLabel, TOON } from "@/components/ui/Lijst";
@@ -271,6 +271,9 @@ function Beoordeling({ b, besluit: d, onBesluit, behouden }: {
   const vast = isBehouden && (!behouden?.voorstel || isOpen(behouden.voorstel));
   const [tekst, setTekst] = useState("");
   const [reden, setReden] = useState("");
+  // Na een klik op Aanpassen staat de cursor in het veld; alleen op die klik, nooit bij het laden.
+  const tekstVeld = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { if (bewerk === "tekst") tekstVeld.current?.focus(); }, [bewerk]);
   const huidig: ToetsbesluitInvoer = { oordeel: d?.oordeel ?? null, voorstel: d?.voorstel ?? null, tekst: d?.tekst ?? "", reden: d?.reden ?? "" };
   const met = (w: ToetsbesluitInvoer) => {
     const nieuw = { ...huidig, ...w };
@@ -326,7 +329,7 @@ function Beoordeling({ b, besluit: d, onBesluit, behouden }: {
         <form className="space-y-1.5" data-toets-aanpassen
           onSubmit={async (e) => { e.preventDefault(); if (tekst.trim() && await met({ voorstel: "aangepast", tekst: tekst.trim() })) setBewerk(null); }}>
           <label className="block text-xs font-medium text-muted" htmlFor={`toets-tekst-${b.nr}`}>Jouw tekst</label>
-          <textarea id={`toets-tekst-${b.nr}`} value={tekst} onChange={(e) => setTekst(e.target.value)} rows={3} maxLength={4000} autoFocus
+          <textarea id={`toets-tekst-${b.nr}`} value={tekst} onChange={(e) => setTekst(e.target.value)} rows={3} maxLength={4000} ref={tekstVeld}
             className="w-full rounded-md border border-line bg-paper px-2 py-1.5 text-sm text-ink focus-ring" />
           <div className="flex gap-2">
             <button type="submit" className={knopKlasse("primary", "xs")} disabled={!tekst.trim()}>Bewaar</button>
