@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-Het dossier bevat geen juridisch scenario met aktes en geen rechtsgevolg of scenario als eigen identiteit; daarvoor verwijst het hooguit naar de skill wetsuitvoering.
+Het dossier bevat geen aktes en geen rechtsgevolg als eigen identiteit of eigen klasse; daarvoor verwijst het hooguit naar de skill wetsuitvoering. Een juridisch scenario met een S-ID mag.

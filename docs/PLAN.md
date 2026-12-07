@@ -723,7 +723,9 @@ gebruiker op 20 okt 2026). Getoetst aan Leidraad §2.2 (startactiviteiten) en §
 - **Analysevraag** = hoofdvraag óf hoofdtaak (1a); Lex stelt haar voor uit aanleiding, context en doel.
 - **Praktijkvoorbeeld** (1b), optioneel en vrije tekst: één gangbaar voorbeeld, als voeding voor
   deelvragen en bronzoeken. Geen juridische scenario's en gebeurtenissen (1c/1e): dat is de
-  "deelvragen eerst"-variant die de Leidraad toestaat – een bewuste afwijking, zie *Vervolg*.
+  "deelvragen eerst"-variant die de Leidraad toestaat – een bewuste afwijking, zie *Vervolg*. Sinds 7 dec 2026 staat
+  het scenario in de skill wetsanalyse (G10a); het object en de intake volgen (G10b–G10d van
+  `architectuur/plan-methode-gaten.md`).
 - **Deelvragen** (1d): Lex stelt er een paar voor uit alles hierboven (de prompt van
   `agent/deelvragen.py`, op `LLM_MODEL`); de analist kiest er één of meer, voegt er zelf één of meer
   toe, of kiest "Geen deelvragen (nu)" (open keuze 4: optioneel). Alleen de vraag, geen soort
@@ -875,7 +877,9 @@ van de gebruiker op 20 okt 2026).
 - **Lex helpt de bronnen vinden** (nu uitgewerkt in F3) als de analist ze nog niet kent – nu valt dat buiten F0 (de
   bestaande bronnenrun en deelvragen staan klaar als volgende stap na het aanmaken).
 - De rest van activiteit 1 uit de Leidraad: juridische scenario's met gebeurtenissen (1c) en die
-  verbinden met de deelvragen (1e) – de controle die volgens de Handleiding de afbakening scherp maakt.
+  verbinden met de deelvragen (1e) – de controle die volgens de Handleiding de afbakening scherp maakt. Besluit 7 dec
+  2026: het scenario hoort bij wetsanalyse, niet bij wetsuitvoering. G10a (de skill, de grens en de routering) is
+  gebouwd; het scenario als object, de koppeling en de intake staan in `architectuur/plan-methode-gaten.md` (G10b–G10e).
 - **De rangschikking van `bepaling_opties`** – zoeken en rangschikken gebouwd (#788, 3 nov 2026: per term,
   samenstellingsdelen, divisies, kop voor de hele pool, RRF; meetlogboek `bronselectie-2026-11-03`). Het
   zoeken generaliseert (held-out pool 0,56 → 0,94), de rangschikking maar half (recall nodig 0,36 → 0,27):

@@ -25,7 +25,8 @@ Dossier – voortgang
 - [ ] 2. Normeenheden (N-ID's) ontleed met de controletabel
 - [ ] 3. Context gelezen: definities, verwijzingen, delegatie, toelichting; interpretatiekeuzes vastgelegd
 - [ ] 4. Elementen (E-ID's) gemarkeerd en geclassificeerd, met alternatieven
-- [ ] 5. Relaties (R-ID's) vastgelegd; getoetst met praktijkvoorbeelden (normaal geval en grensgeval)
+- [ ] 5. Relaties (R-ID's) vastgelegd; getoetst met praktijkvoorbeelden (normaal geval en grensgeval) en, als er een
+      juridisch scenario is (S-ID's), het scenario aangevuld en nagespeeld
 - [ ] 6. Dekking per normeenheid, kwaliteitsrubriek, open punten met reviewvragen
 ```
 
@@ -134,8 +135,12 @@ Weet je een invoer niet en geeft de bron geen oplossing, schrijf dan 'niet bepaa
 uitkomst tot normen en bronnen. Een hypothetisch feit is nooit bronbewijs, en het voorbeeld is als hypothetisch
 herkenbaar.
 
-Een praktijkvoorbeeld is geen juridisch scenario. Wil je per gebeurtenis de toestand ervoor en erna en de
-rechtsgevolgen uitwerken, gebruik dan de skill wetsuitvoering; het analysedossier legt dat niet vast.
+Heeft het werkgebied een **juridisch scenario**, leg de resultaten er dan naast (3c) en speel het na (4a): per stap de
+toestand ervoor, het rechtsfeit, de rechtsgevolgen (de relaties creëert, wijzigt of beëindigt) en de toestand erna,
+met alleen wat de analyse vastlegde als spelregels (M01 h.3 stap 4, onderdeel b; M02 §3.6 activiteit 4,
+deelactiviteit a). Een stap die niet sluit, is een bevinding of een open punt. Zie
+[juridisch scenario](juridisch-scenario.md). Aktes, het rechtsgevolg als eigen element en juridisch relevante feiten
+horen bij de skill wetsuitvoering, niet in het analysedossier.
 
 ## 6. Review en oplevering
 
@@ -162,5 +167,7 @@ brondekking apart. Het dossier blijft concept tot een mens het beoordeelt.
 | E | Element (een markering) | E01 |
 | R | Relatie tussen elementen | R01 |
 | I | Interpretatievraag | I01 |
+| S | Juridisch scenario; een stap is S01.1, S01.2 | S01 |
 
-ID's zijn stabiel binnen een dossier: hernummer niet als je iets toevoegt.
+ID's zijn stabiel binnen een dossier: hernummer niet als je iets toevoegt. Een rechtsgevolg krijgt geen eigen ID: het
+is een relatie (R).

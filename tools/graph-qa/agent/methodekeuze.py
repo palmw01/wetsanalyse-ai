@@ -32,7 +32,6 @@ TREFWOORDEN: dict[str, tuple[str, tuple[str, ...]]] = {
         r"\bjrm\b",
         r"\bjuridisch referentie ?model\b",
         r"\bwetsuitvoering\b",
-        r"\bjuridische? scenario",
         r"\bscenario'?s? met (een |de )?aktes?\b",
         r"\b(als|in|met) (een |de |juridische )?aktes?\b",
     )),

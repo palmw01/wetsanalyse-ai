@@ -23,11 +23,14 @@ VERZOEKEN = [
     "maak een analyse volgens het juridisch referentiemodel",
     "werk dit uit als scenario met aktes",
     "Kun je artikel 25 markeren volgens de methode wetsuitvoering?",
-    "Stel voor artikel 9 een juridisch scenario op",
     "Classificeer dit lid volgens JRM 2",
 ]
 GEWOON = [
     "annoteer artikel 9 Iw",
+    # Het juridisch scenario is sinds 7 dec 2026 een stap van de methode Wetsanalyse (P25); alleen aktes en het JRM
+    # wijzen nog naar wetsuitvoering.
+    "Stel voor artikel 9 een juridisch scenario op",
+    "Werk het juridisch scenario uit voor kwijtschelding, eerst het happy scenario",
     "wat is het rechtsgevolg van artikel 9?",
     "wat zegt het JRM over een rechtsfeit?",
     "Wat is het verschil tussen een analyse volgens het JAS en volgens het JRM?",
