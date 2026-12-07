@@ -356,7 +356,8 @@ try {
   await page.goto(`${base}/werkgebieden/wg1/artefacten/open-punten`);
   const puntenLijst = page.locator("[data-open-punten-lijst]");
   await puntenLijst.locator("[data-open-punt=op2]").getByText("begrip “termijnbedrag”").waitFor();
-  await puntenLijst.locator("[data-open-punt=op1]").getByText("geval “1” van regel “bepalen termijnbedrag”").waitFor();
+  // op1 is hierboven omgehangen van geval 1 naar de hele regel.
+  await puntenLijst.locator("[data-open-punt=op1]").getByText("regel “bepalen termijnbedrag”", { exact: true }).waitFor();
   await puntenLijst.locator("[data-open-punt=op2]").getByText("Voorstel van Lex").waitFor();
   assert.equal(await puntenLijst.locator("[data-open-punt=op2] [data-vraag-lex=begrip]").count(), 1, "Vraag Lex over het begrip");
   await puntenLijst.locator("[data-filter-aan]").selectOption("begrip");
