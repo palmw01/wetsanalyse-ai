@@ -344,6 +344,7 @@ TABEL: dict[str, tuple[str, ...]] = {
     "DELETE /v1/documenten/{document_id}": ('require_client', 'actieve_userid'),
     "DELETE /v1/documenten/{document_id}/gesprekken/{gesprek_id}": ('require_client', 'actieve_userid'),
     "DELETE /v1/documenten/{document_id}/werkgebied": ('require_client', 'actieve_userid'),
+    "DELETE /v1/werkgebieden/{werkgebied_id}/scenarios/{scenario_id}/signalen/besluiten": ('require_client', 'actieve_userid'),
     "GET /v1/admin/documenten": ('require_admin',),
     "GET /v1/admin/documenten/audit": ('require_admin',),
     "GET /v1/admin/documenten/instellingen": ('require_admin',),
@@ -375,7 +376,14 @@ TABEL: dict[str, tuple[str, ...]] = {
     "GET /v1/admin/kennisvoorstellen/{voorstel_id}/audit": ('require_admin',),
     "GET /v1/admin/kennisvoorstellen/{voorstel_id}/paginas": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
     "GET /v1/admin/kennisvoorstellen/{voorstel_id}/bestand": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
+    "GET /v1/werkgebieden/{werkgebied_id}/scenarios/{scenario_id}/naspelen": ('require_client', 'actieve_userid'),
+    "GET /v1/werkgebieden/{werkgebied_id}/scenarios/{scenario_id}/naspelingen": ('require_client', 'actieve_userid'),
+    "GET /v1/werkgebieden/{werkgebied_id}/scenarios/{scenario_id}/naspelingen/{naspeling_id}": ('require_client', 'actieve_userid'),
+    "GET /v1/werkgebieden/{werkgebied_id}/scenarios/{scenario_id}/signalen": ('require_client', 'actieve_userid'),
     "POST /v1/admin/kennisvoorstellen/{voorstel_id}/besluit": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
+    "POST /v1/werkgebieden/{werkgebied_id}/scenarios/{scenario_id}/naspelingen": ('require_client', 'actieve_userid'),
+    "POST /v1/werkgebieden/{werkgebied_id}/scenarios/{scenario_id}/naspelingen/{naspeling_id}/stappen/{stap_id}/oordeel": ('require_client', 'actieve_userid'),
+    "POST /v1/werkgebieden/{werkgebied_id}/scenarios/{scenario_id}/signalen/besluiten": ('require_client', 'actieve_userid'),
 }
 
 

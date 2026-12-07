@@ -188,3 +188,51 @@ class Volgorde(_Vorm):
 class Besluit(_Vorm):
     verwachte_revisie: int = Field(ge=1)
     reden: str = Field(default="", max_length=_LANG, validation_alias=AliasChoices("reden", "motivering"))
+
+
+# --- 3c en 4a: de signalen en het naspelen (G10e, plan methode-gaten fase 2e) ------------------------------------
+
+class SignaalSoort(str, Enum):
+    """De signalen van 3c (`scenario_controle.signalen`), en *opnieuw naspelen* (K4)."""
+    begrip_zonder_stap = "begrip_zonder_stap"            # een begrip op een rechtsbetrekking of rechtsfeit, in geen stap
+    vervangen_begrip = "vervangen_begrip"                # een stap noemt een begrip dat vervangen is
+    rechtsfeit_zonder_bron = "rechtsfeit_zonder_bron"    # een stap met een rechtsfeit, maar zonder bron
+    opnieuw_naspelen = "opnieuw_naspelen"                # het scenario veranderde na de laatste naspeling
+
+
+#: Over deze signalen beslist de jurist (*hoort er niet in*); *opnieuw naspelen* verdwijnt alleen door na te spelen.
+BESLISBAAR = frozenset({SignaalSoort.begrip_zonder_stap, SignaalSoort.vervangen_begrip,
+                        SignaalSoort.rechtsfeit_zonder_bron})
+
+
+class SignaalBesluit(_Vorm):
+    """*Hoort er niet in*: het signaal met deze sleutel verdwijnt, met de reden."""
+    sleutel: str = Field(min_length=3, max_length=200, pattern=r"^[a-z_]+:[A-Za-z0-9._:#/-]{1,190}$")
+    reden: str = Field(min_length=1, max_length=_LANG)
+
+    @field_validator("reden")
+    @classmethod
+    def _reden(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("een besluit heeft een reden")
+        return v.strip()
+
+
+class Oordeel(str, Enum):
+    klopt = "klopt"
+    klopt_niet = "klopt_niet"
+    onduidelijk = "onduidelijk"
+
+
+class StapOordeel(_Vorm):
+    """Het oordeel over één stap bij het naspelen. `onduidelijk` vraagt een reden (een twijfel zonder reden is niets om
+    op te pakken); `klopt_niet` maakt een open punt aan de stap, met de reden in de vraag."""
+    oordeel: Oordeel
+    reden: str = Field(default="", max_length=_LANG)
+
+    @model_validator(mode="after")
+    def _reden(self) -> "StapOordeel":
+        self.reden = self.reden.strip()
+        if self.oordeel is Oordeel.onduidelijk and not self.reden:
+            raise ValueError("bij onduidelijk hoort een reden")
+        return self
