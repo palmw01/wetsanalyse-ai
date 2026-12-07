@@ -265,14 +265,15 @@ try {
   assert.equal(await menu9.getByRole("menuitemradio", { name: "Contextbron" }).getAttribute("aria-checked"), "true");
   await page.keyboard.press("Escape");
 
-  // Artefacten: zes zelfstandige producten (sinds R2 ook de afleidingsregels, sinds G1 de open punten), elk met een eigen
+  // Artefacten: zeven zelfstandige producten (sinds R2 ook de afleidingsregels, sinds G1 de open punten, sinds G10b de
+  // juridische scenario's), elk met een eigen
   // pagina; de filter laat er één zien.
-  await tab("Artefacten (6)").click();
+  await tab("Artefacten (7)").click();
   await page.waitForURL("**/werkgebieden/wg1/artefacten");
-  assert.equal(await page.locator("[data-artefact-kaart]").count(), 6);
+  assert.equal(await page.locator("[data-artefact-kaart]").count(), 7);
   // Kort, en zonder de naam van het werkgebied (7 nov 2026).
   assert.deepEqual(await page.locator("[data-artefact-kaart] .font-display").allInnerTexts(),
-    ["Analysedossier", "Bronselectie", "JAS-annotaties", "Begrippenkader", "Afleidingsregels", "Open punten"]);
+    ["Analysedossier", "Juridische scenario's", "Bronselectie", "JAS-annotaties", "Begrippenkader", "Afleidingsregels", "Open punten"]);
   await page.getByRole("button", { name: "Begrippenkader", exact: true }).click();
   assert.equal(await page.locator("[data-artefact-kaart]").count(), 1);
   await page.getByRole("button", { name: "Alles", exact: true }).click();
