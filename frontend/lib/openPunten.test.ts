@@ -4,8 +4,9 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  BLOKKERENDE_STANDEN, BRONSOORT_LABEL, METHODE_LABEL, besluitFout, blokkeert, keuzeZin, nieuwePuntInhoud, nieuwFout,
-  ordenPunten, puntenAlsMarkdown, puntenBij, type OpenPunt,
+  BLOKKERENDE_STANDEN, BRONSOORT_LABEL, METHODE_LABEL, VORM_LABEL, aanSoorten, aanhakingTekst, besluitFout, blokkeert,
+  filterPunten, keuzeZin, nieuwePuntInhoud, nieuwFout, ordenPunten, puntenAlsMarkdown, puntenBij, telPer, vraagOnderwerp,
+  type OpenPunt,
 } from "./openPunten";
 
 const punt = (over: Partial<OpenPunt> & { id: string }, inhoud: Partial<OpenPunt["inhoud"]> = {}): OpenPunt => ({
@@ -114,5 +115,51 @@ describe("een interpretatiekeuze signaleren (B9)", () => {
       keuze: { gekozen: "B", motivering: "Synoniemen", methode: "systematisch", door: "j", op: null, uitkomst: "gesignaleerd",
         geadresseerde: "wetgever" } }, { lezingen: [] });
     expect(keuzeZin(g)).toBe("Lezing B (systematisch): Synoniemen · gesignaleerd aan de wetgever");
+  });
+});
+
+describe("de lijst van het werkgebied (G1, G2)", () => {
+  const p1 = punt({ id: "p1", geadresseerde: "beleid", soort: "ontbrekend_uitvoeringsbeleid" },
+    { hangt_aan: [{ soort: "begrip", id: "b1", geval: "", label: "begrip “termijn”" }] });
+  const p2 = punt({ id: "p2", status: "gesignaleerd", geadresseerde: "wetgever" },
+    { hangt_aan: [{ soort: "geval", id: "r4", geval: "2", label: "geval “2” van regel “x”" }, { soort: "deelvraag", id: "d1", geval: "" }] });
+  const p3 = punt({ id: "p3", status: "gekozen" }, { hangt_aan: [{ soort: "werkgebied", id: "w", geval: "" }] });
+  const alle = [p1, p2, p3];
+
+  it("de vorm en de geadresseerde komen uit de api", () => {
+    const bron = readFileSync(path.resolve(__dirname, "../../api/app/open_punt_contracts.py"), "utf8");
+    expect(bron).toContain(`vorm: Literal["", ${Object.keys(VORM_LABEL).map((v) => `"${v}"`).join(", ")}]`);
+    expect(bron).toContain('GEADRESSEERDEN = ("beleid", "wetgever", "intern")');
+  });
+
+  it("filtert op soort, stand, aan wie en waar het aan hangt; een geval telt bij zijn regel", () => {
+    const ids = (f: Parameters<typeof filterPunten>[1]) => filterPunten(alle, f).map((p) => p.id);
+    expect(ids({})).toEqual(["p1", "p2", "p3"]);
+    expect(ids({ adres: "intern" })).toEqual(["p3"]);
+    expect(ids({ adres: "wetgever", status: "gesignaleerd" })).toEqual(["p2"]);
+    expect(ids({ soort: "ontbrekend_uitvoeringsbeleid" })).toEqual(["p1"]);
+    expect(ids({ aan: "regel" })).toEqual(["p2"]);
+    expect(ids({ aan: "deelvraag", adres: "beleid" })).toEqual([]);
+    expect(telPer(alle, aanSoorten)).toEqual({ begrip: 1, regel: 1, deelvraag: 1, werkgebied: 1 });
+    expect(telPer(alle, (p) => [p.geadresseerde ?? "intern"])).toEqual({ beleid: 1, wetgever: 1, intern: 1 });
+  });
+
+  it("zegt waar een punt aan hangt, met de naam van de api of de soort", () => {
+    expect(aanhakingTekst(p2)).toBe("geval “2” van regel “x” · een deelvraag");
+    expect(aanhakingTekst(p3)).toBe("het werkgebied");
+  });
+
+  it("Vraag Lex gaat over het begrip of de deelvraag, en anders over het werkgebied", () => {
+    expect(vraagOnderwerp(p1, "Termijnen")).toEqual({ soort: "begrip", werkgebied_id: "w", id: "b1", label: "termijn" });
+    expect(vraagOnderwerp(p2, "Termijnen")).toEqual({ soort: "deelvraag", werkgebied_id: "w", id: "d1", label: "d1" });
+    expect(vraagOnderwerp(p3, "Termijnen")).toEqual({ soort: "werkgebied", werkgebied_id: "w", id: "", label: "Termijnen" });
+  });
+
+  it("het besluit noemt de vorm van het ontbrekende beleid; een nieuw punt hangt aan een begrip of markering", () => {
+    expect(keuzeZin({ ...p1, keuze: { gekozen: "", motivering: "Geen regel.", methode: null, door: "", op: null,
+      uitkomst: "gesignaleerd", vorm: "beleidsregel" } })).toBe("Het beleid ontbreekt: Geen regel. · vorm: een beleidsregel");
+    const n = { soort: "onderzoekspunt" as const, vraag: " Waarom? ", toelichting: "", geval: "1", lezingen: [] };
+    expect(nieuwePuntInhoud({ soort: "markering", id: "e1" }, n).hangt_aan).toEqual([{ soort: "markering", id: "e1", geval: "" }]);
+    expect(nieuwePuntInhoud({ soort: "regel", id: "r1" }, n).hangt_aan).toEqual([{ soort: "geval", id: "r1", geval: "1" }]);
   });
 });

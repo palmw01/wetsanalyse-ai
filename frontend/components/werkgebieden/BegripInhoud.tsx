@@ -24,6 +24,7 @@ import { BegripOpvolging } from "@/components/werkgebieden/BegripOpvolging";
 import { BegripPassages } from "@/components/werkgebieden/BegripPassages";
 import { BegripRelaties } from "@/components/werkgebieden/BegripRelaties";
 import { BegripRegels } from "@/components/werkgebieden/BegripRegels";
+import { OpenPunten } from "@/components/werkgebieden/OpenPunten";
 import { DefinitieOnderbouwing } from "@/components/werkgebieden/DefinitieOnderbouwing";
 import { KaartVoorstelKaart } from "@/components/werkgebieden/KaartVoorstel";
 import { OordeelKeuze, VoorbeeldRijen } from "@/components/werkgebieden/Voorbeelden";
@@ -123,13 +124,18 @@ export function BegripInhoud({ stand, weergave, onOnbewaard, onNaarBegrip, onGew
   );
   const historie = <Historie stand={stand} begrip={begrip} />;
   const regels = stand.id ? <BegripRegels werkgebiedId={stand.id} begripId={begrip.id} revisie={begrip.revisie} /> : null;
+  // G1: wat dit begrip open laat (een interpretatiekeuze, een punt voor de wetgever), op dezelfde lijst als de regels.
+  const openPunten = stand.id && begrip.status !== "vervangen"
+    ? <OpenPunten werkgebiedId={stand.id} aan={{ soort: "begrip", id: begrip.id }} revisie={begrip.revisie} alleenLezen={false}
+      onBesluit={() => undefined} />
+    : null;
   const veranderd = <GeneriekVeranderdBlok stand={stand} begrip={begrip} onNaarBegrip={onNaarBegrip} />;
 
   if (weergave === "pagina") {
     return (
       <div data-begrip-paneel={begrip.id} data-status={begrip.status} data-weergave="pagina" className="space-y-4">
         {melding}
-        <SplitDetail hoofd={<>{veranderd}{betekenis}{kenmerken}{voorbeelden}{passages}</>} zij={<>{beoordeling}{relaties}{regels}{historie}</>} />
+        <SplitDetail hoofd={<>{veranderd}{betekenis}{kenmerken}{voorbeelden}{passages}</>} zij={<>{beoordeling}{relaties}{regels}{openPunten}{historie}</>} />
       </div>
     );
   }
@@ -137,7 +143,7 @@ export function BegripInhoud({ stand, weergave, onOnbewaard, onNaarBegrip, onGew
     // Dezelfde indeling als op de pagina (`SplitDetail`): smal onder elkaar, vergroot of breed gesleept naast elkaar.
     <div data-begrip-paneel={begrip.id} data-status={begrip.status} data-weergave="paneel" className="space-y-5 text-sm text-ink">
       {melding}
-      <SplitDetail hoofd={<>{veranderd}{betekenis}{kenmerken}{voorbeelden}{passages}</>} zij={<>{beoordeling}{relaties}{regels}{historie}</>} />
+      <SplitDetail hoofd={<>{veranderd}{betekenis}{kenmerken}{voorbeelden}{passages}</>} zij={<>{beoordeling}{relaties}{regels}{openPunten}{historie}</>} />
     </div>
   );
 }

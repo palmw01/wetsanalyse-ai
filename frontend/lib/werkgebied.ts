@@ -179,8 +179,11 @@ const WERKGEBIED_ROUTES = new Map<string, RouteRegel>([
   ["kandidaten", alleenDeel],
   ["regels", regelRoute],
   ["parameterwaarden", (pad) => pad.length <= 3],
-  // Open punten (lessenbundel 4): lezen, een punt vastleggen, het besluit van de jurist en omhangen (na een vervanging).
+  // Open punten (lessenbundel 4): lezen, een punt vastleggen, het besluit van de jurist en omhangen (na een vervanging);
+  // `open-punten/export` is de lijst voor het beleid of de wetgever (G2).
   ["open-punten", (pad) => pad.length <= 3 || (pad.length === 4 && isEen(pad[3], "besluit", "revisies", "omhangen"))],
+  // De beoordeelde voorbeelden als validatiegevallen (G16): alleen lezen.
+  ["validatiegevallen", (pad) => pad.length === 2],
   ["groepen", groepRoute],
   ["begrippen", begripRoute],
 ]);
