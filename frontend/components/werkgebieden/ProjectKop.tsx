@@ -11,6 +11,7 @@ import { Field, Input, Select } from "@/components/ui/Field";
 import { Melding } from "@/components/ui/Melding";
 import { StatusLabel } from "@/components/ui/Lijst";
 import { MeerMenu, MenuVerwijder } from "@/components/ui/MeerMenu";
+import { VolgordeInvoer, nieuweSleutel } from "@/components/ui/VolgordeInvoer";
 import { KleineActies, PaginaKop, Stip, TabLinks, type Kruimel } from "@/components/ui/Pagina";
 import { useWerkgebied } from "@/components/werkgebieden/WerkgebiedProject";
 import { ExportKnop } from "@/components/werkplek/ExportKnop";
@@ -99,6 +100,20 @@ const DOSSIER_HINT: Partial<Record<DossierVeld, string>> = {
   gebeurtenis: "de handeling in de term van de wet, zoals kwijtschelding of verrekening",
 };
 
+type VoorbeeldRegel = { sleutel: string; id?: string; tekst: string };
+
+/** De praktijkvoorbeelden van een werkgebied als regels om te bewerken; een oudere api kent alleen het ene veld. */
+function voorbeeldenVan(wg: Werkgebied): VoorbeeldRegel[] {
+  const lijst = wg.praktijkvoorbeelden?.length ? wg.praktijkvoorbeelden
+    : wg.praktijkvoorbeeld?.trim() ? [{ tekst: wg.praktijkvoorbeeld }] : [];
+  return lijst.map((v) => ({ sleutel: v.id ?? nieuweSleutel(), ...(v.id ? { id: v.id } : {}), tekst: v.tekst }));
+}
+
+/** Wat de api krijgt: de gevulde voorbeelden in de volgorde van het formulier, bestaande met hun id. */
+export function teBewarenVoorbeelden(r: VoorbeeldRegel[]): { id?: string; tekst: string }[] {
+  return r.filter((v) => v.tekst.trim()).map((v) => ({ ...(v.id ? { id: v.id } : {}), tekst: v.tekst.trim() }));
+}
+
 /** Naam, dossier, thema, peildatum en status van het werkgebied bewerken – ter plekke, op de kaart van het dossier
  *  (4 nov 2026: één manier van bewerken, geen venster; `components/ui/Bewerkbaar`). Escape annuleert, Ctrl/⌘+Enter
  *  slaat op; wat er onbewaard openstaat, meldt het formulier aan de bewaker van het werkgebied (`onOnbewaard`). */
@@ -107,7 +122,8 @@ export function GegevensFormulier({ wg, deel = "dossier", onBewaar, onSluit, onO
   /** Welk blok: `dossier` (de kaart *Analyseopdracht*: naam, dossiervelden, thema) of `versie` (de kaart *Versie*:
    *  peildatum en status). Je bewerkt een gegeven op de plek waar het staat; het formulier stuurt alleen dat blok. */
   deel?: "dossier" | "versie";
-  onBewaar: (w: Partial<{ naam: string; peildatum: string | null; status: WerkgebiedStatus; thema: string } & Record<DossierVeld, string>>) => Promise<void>;
+  onBewaar: (w: Partial<{ naam: string; peildatum: string | null; status: WerkgebiedStatus; thema: string;
+    praktijkvoorbeelden: { id?: string; tekst: string }[] } & Record<DossierVeld, string>>) => Promise<void>;
   onSluit: () => void;
   onOnbewaard?: (onbewaard: boolean) => void;
 }) {
@@ -115,6 +131,9 @@ export function GegevensFormulier({ wg, deel = "dossier", onBewaar, onSluit, onO
   // Het dossier in één toestand: dezelfde velden en volgorde als de samenvatting (`DOSSIER_VELDEN`).
   const [dossier, setDossier] = useState<Record<DossierVeld, string>>(
     () => Object.fromEntries(DOSSIER_VELDEN.map(({ veld }) => [veld, wg[veld] ?? ""])) as Record<DossierVeld, string>);
+  // G7: de praktijkvoorbeelden als lijst, van gangbaar naar zeldzaam. Een bestaand voorbeeld houdt zijn id (een scenario
+  // verwijst ernaar); de api leidt `praktijkvoorbeeld` af uit de eerste.
+  const [voorbeelden, setVoorbeelden] = useState(() => voorbeeldenVan(wg));
   const [peildatum, setPeildatum] = useState(wg.peildatum ?? "");
   const [status, setStatus] = useState<WerkgebiedStatus>(wg.status);
   const [thema, setThema] = useState(wg.thema ?? "");
@@ -128,10 +147,12 @@ export function GegevensFormulier({ wg, deel = "dossier", onBewaar, onSluit, onO
   }, [wg.id]);
   const voorgesteld = voorstel?.voorstel[0];
   const versie = deel === "versie";
-  const begin = useMemo(() => versie ? { peildatum: wg.peildatum ?? "", status: wg.status }
-    : { naam: wg.naam, thema: wg.thema ?? "", ...Object.fromEntries(DOSSIER_VELDEN.map(({ veld }) => [veld, wg[veld] ?? ""])) },
+  const begin = useMemo((): Record<string, unknown> => versie ? { peildatum: wg.peildatum ?? "", status: wg.status }
+    : { naam: wg.naam, thema: wg.thema ?? "", ...Object.fromEntries(DOSSIER_VELDEN.map(({ veld }) => [veld, wg[veld] ?? ""])),
+      voorbeelden: teBewarenVoorbeelden(voorbeeldenVan(wg)) },
   [wg, versie]);
-  const gewijzigd = isGewijzigd(begin, versie ? { peildatum, status } : { naam, thema, ...dossier });
+  const gewijzigd = isGewijzigd(begin, versie ? { peildatum, status }
+    : { naam, thema, ...dossier, praktijkvoorbeeld: wg.praktijkvoorbeeld ?? "", voorbeelden: teBewarenVoorbeelden(voorbeelden) });
   useEffect(() => { onOnbewaard?.(gewijzigd); }, [gewijzigd, onOnbewaard]);
   useEffect(() => () => onOnbewaard?.(false), [onOnbewaard]);
   const formRef = useRef<HTMLFormElement>(null);
@@ -140,7 +161,10 @@ export function GegevensFormulier({ wg, deel = "dossier", onBewaar, onSluit, onO
     e.preventDefault();
     if ((!versie && !naam.trim()) || bezig) return;
     setBezig(true);
-    await onBewaar(versie ? { peildatum: peildatum || null, status } : { naam: naam.trim(), ...dossier, thema });
+    // `praktijkvoorbeeld` en `praktijkvoorbeelden` samen weigert de api (422): de lijst is de bron.
+    const velden = Object.fromEntries(Object.entries(dossier).filter(([k]) => k !== "praktijkvoorbeeld"));
+    await onBewaar(versie ? { peildatum: peildatum || null, status }
+      : { naam: naam.trim(), ...velden, thema, praktijkvoorbeelden: teBewarenVoorbeelden(voorbeelden) });
     setBezig(false);
   }
 
@@ -158,7 +182,14 @@ export function GegevensFormulier({ wg, deel = "dossier", onBewaar, onSluit, onO
         </Field>
         {/* De tekstvakken groeien mee met hun inhoud: alles wat er staat is te zien, zonder te slepen. De gebeurtenis
             is één term ("kwijtschelding") en krijgt één regel. */}
-        {DOSSIER_VELDEN.map(({ veld, label }) => (
+        {DOSSIER_VELDEN.map(({ veld, label }) => veld === "praktijkvoorbeeld" ? (
+          <fieldset key={veld} className="space-y-1" data-praktijkvoorbeelden-invoer>
+            <legend className="text-sm font-medium text-ink">Praktijkvoorbeelden</legend>
+            <p className="text-xs text-muted">{DOSSIER_HINT[veld]}; van gangbaar naar zeldzaam, het eerste is het meest gangbaar.</p>
+            <VolgordeInvoer regels={voorbeelden} onWijzig={setVoorbeelden} wat="voorbeeld"
+              label={(i) => `Praktijkvoorbeeld ${i + 1}`} nieuw={() => ({ sleutel: nieuweSleutel(), tekst: "" })} />
+          </fieldset>
+        ) : (
           <Field key={veld} label={label} hint={DOSSIER_HINT[veld]}>
             {veld === "gebeurtenis"
               ? <Input value={dossier[veld]} maxLength={200}

@@ -131,6 +131,7 @@ import { isDekking, isHerbeoordelingen } from "./herbeoordeling";
 import { pathSegment } from "./url";
 import type { DragerBeoordeling, Regel, RegelKeten, RegelRevisie, VoorbeeldOordeel as RegelOordeel } from "./regels";
 import type { RegelsOverzicht } from "./regelsOverzicht";
+import { teBewaren, type Scenario, type ScenarioInhoud, type ScenarioRevisie } from "./scenario";
 import type { Aanhaking, BesluitInvoer, Geadresseerde, OpenPunt } from "./openPunten";
 import type { Validatiegevallen } from "./validatiegevallen";
 import { parseBevestiging } from "./werkgebiedAnnoteren";
@@ -2133,6 +2134,51 @@ export async function zoekRegels(params: URLSearchParams): Promise<RegelsOverzic
   const uit = await json<RegelsOverzicht>(await fetch(`/api/regels${qs ? `?${qs}` : ""}`, { cache: "no-store" }));
   if (!Array.isArray(uit?.resultaten)) throw new Error("Onverwacht antwoord van de afleidingsregels.");
   return uit;
+}
+
+// --- Juridische scenario's (G10b, plan methode-gaten fase 2b) ------------------------------------
+// Het pad van één burger of bedrijf door de juridische gebeurtenissen. Maken gaat via het gesprek; de werkplek leest,
+// bewerkt en besluit, met de revisie in beeld (412 bij een tussentijdse wijziging).
+
+export async function lijstScenarios(id: string): Promise<Scenario[]> {
+  const { scenarios } = await json<{ scenarios?: Scenario[] }>(await fetch(wg(id, "scenarios"), { cache: "no-store" }));
+  if (!Array.isArray(scenarios)) throw new Error("De juridische scenario's hebben een onbekende vorm.");
+  return scenarios;
+}
+
+export async function haalScenario(id: string, scenarioId: string): Promise<Scenario> {
+  return json<Scenario>(await fetch(wg(id, "scenarios", scenarioId), { cache: "no-store" }));
+}
+
+export async function haalScenarioRevisies(id: string, scenarioId: string): Promise<ScenarioRevisie[]> {
+  return (await json<{ revisies: ScenarioRevisie[] }>(await fetch(wg(id, "scenarios", scenarioId, "revisies"),
+    { cache: "no-store" }))).revisies;
+}
+
+/** De inhoud vervangen; wat de api bij het lezen afleidt, gaat er eerst af (`teBewaren`). */
+export async function wijzigScenario(id: string, scenarioId: string, verwachteRevisie: number, inhoud: ScenarioInhoud): Promise<Scenario> {
+  return json<Scenario>(await fetch(wg(id, "scenarios", scenarioId),
+    jsonInit("PATCH", { verwachte_revisie: verwachteRevisie, inhoud: teBewaren(inhoud) })));
+}
+
+export async function accordeerScenario(id: string, scenarioId: string, verwachteRevisie: number, reden = ""): Promise<Scenario> {
+  return json<Scenario>(await fetch(wg(id, "scenarios", scenarioId, "accorderen"),
+    jsonInit("POST", { verwachte_revisie: verwachteRevisie, reden })));
+}
+
+export async function heropenScenario(id: string, scenarioId: string, verwachteRevisie: number): Promise<Scenario> {
+  return json<Scenario>(await fetch(wg(id, "scenarios", scenarioId, "heropenen"),
+    jsonInit("POST", { verwachte_revisie: verwachteRevisie })));
+}
+
+/** De scenario's van gangbaar naar zeldzaam: alle ids, in de nieuwe volgorde. Geen revisie, wel de audit. */
+export async function zetScenarioVolgorde(id: string, ids: string[]): Promise<Scenario[]> {
+  return (await json<{ scenarios: Scenario[] }>(await fetch(wg(id, "scenarios", "volgorde"), jsonInit("POST", { ids })))).scenarios;
+}
+
+export async function verwijderScenario(id: string, scenarioId: string, verwachteRevisie: number): Promise<void> {
+  const qs = new URLSearchParams({ verwachte_revisie: String(verwachteRevisie) });
+  await json<unknown>(await fetch(`${wg(id, "scenarios", scenarioId)}?${qs}`, { method: "DELETE" }));
 }
 
 // --- Open punten (L-X-1, lessenbundel 4) -----------------------------------------------------------

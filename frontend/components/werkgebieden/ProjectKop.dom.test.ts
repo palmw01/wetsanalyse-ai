@@ -87,6 +87,23 @@ describe("het formulier", () => {
     await waitFor(() => expect(onBewaar).toHaveBeenCalledWith({ peildatum: null, status: "afgerond" }));
   });
 
+  it("de praktijkvoorbeelden als lijst (G7): ids blijven, op volgorde, nieuw en verwijderd; geen los veld erbij", async () => {
+    const onBewaar = vi.fn().mockResolvedValue(undefined);
+    render(h(GegevensFormulier, { wg: wg({ praktijkvoorbeeld: "Sanne vraagt uitstel",
+      praktijkvoorbeelden: [{ id: "p1", tekst: "Sanne vraagt uitstel" }, { id: "p2", tekst: "Ahmed betaalt te laat" }] }),
+    onBewaar, onSluit: vi.fn() }));
+    expect(screen.getByLabelText("Praktijkvoorbeeld 1")).toHaveProperty("value", "Sanne vraagt uitstel");
+    fireEvent.click(screen.getByLabelText("Praktijkvoorbeeld 2 eerder"));
+    fireEvent.click(screen.getByText(/Nog een voorbeeld/));
+    fireEvent.change(screen.getByLabelText("Praktijkvoorbeeld 3"), { target: { value: " Een bedrijf in surseance " } });
+    fireEvent.click(screen.getByLabelText("Praktijkvoorbeeld 2 verwijderen"));
+    fireEvent.click(screen.getByText("Opslaan"));
+    await waitFor(() => expect(onBewaar).toHaveBeenCalled());
+    const w = onBewaar.mock.calls[0][0];
+    expect(w.praktijkvoorbeelden).toEqual([{ id: "p2", tekst: "Ahmed betaalt te laat" }, { tekst: "Een bedrijf in surseance" }]);
+    expect(w).not.toHaveProperty("praktijkvoorbeeld");
+  });
+
   it("Escape annuleert; zonder naam slaat het niets op", () => {
     const onBewaar = vi.fn(), onSluit = vi.fn();
     render(h(GegevensFormulier, { wg: wg(), onBewaar, onSluit }));

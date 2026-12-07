@@ -211,7 +211,7 @@ async def test_het_rapport_heeft_een_hoofdstuk_open_punten():
         gekozen="B", methode="wetshistorisch", door="jurist-a",
         te_toetsen=[OpenPuntToets(bronsoort="jurisprudentie")])])
     tekst = [t for _, t in regels]
-    assert "8. Open punten" in tekst and "Saldering?" in tekst
+    assert "9. Open punten" in tekst and "Saldering?" in tekst
     assert "Soort: interpretatiekeuze · stand: gekozen · hangt aan: regel R1" in tekst
     assert "Lezing B (gekozen): Over het jaar." in tekst and "Grondslag: art. 9 lid 5" in tekst
     assert "Keuze: lezing B, wetshistorisch uitgelegd, door jurist-a." in tekst

@@ -24,6 +24,29 @@ MAX_BRONNEN = 30
 MAX_OPEN_PUNTEN = 15
 
 
+def _praktijkvoorbeelden(werkgebied: dict[str, Any]) -> str:
+    """Twee of meer praktijkvoorbeelden (G7) als genummerde lijst, van gangbaar naar zeldzaam; anders leeg, en dan
+    staat het ene voorbeeld er als gewoon veld (byte-gelijk aan vóór G7)."""
+    lijst = [p for p in werkgebied.get("praktijkvoorbeelden") or []
+             if isinstance(p, dict) and (p.get("tekst") or "").strip()]
+    if len(lijst) < 2:
+        return ""
+    return ("Praktijkvoorbeelden (van gangbaar naar zeldzaam):\n"
+            + "\n".join(f"{i}. {p['tekst'].strip()}" + (" (meest gangbaar)" if p.get("meest_gangbaar") else "")
+                        for i, p in enumerate(lijst, 1)))
+
+
+def _scenario(s: dict[str, Any]) -> str:
+    """'- S01 Aanslag betaald na aanmaning (concept, happy, 5 stappen) [id]'."""
+    kenmerken = [s.get("status") or "concept"]
+    kenmerken.append("happy" if s.get("happy") else f"variant van {s['variant_van']}" if s.get("variant_van")
+                     else "variant")
+    kenmerken.append(f"{s.get('stappen', 0)} stap" + ("" if s.get("stappen") == 1 else "pen"))
+    if s.get("buiten_werkgebied"):
+        kenmerken.append(f"{s['buiten_werkgebied']} buiten het werkgebied")
+    return f"- {s.get('sid', '')} {s.get('naam', '')} ({', '.join(kenmerken)}) [{s.get('id', '')}]"
+
+
 def _open_punt(p: dict[str, Any]) -> str:
     """'- interpretatiekeuze (gekozen: B, wetshistorisch): <vraag> → <lezing>; nog te toetsen: jurisprudentie'."""
     kop = p.get("soort_naam") or p.get("soort") or "open punt"
@@ -41,11 +64,13 @@ def _open_punt(p: dict[str, Any]) -> str:
 
 
 def context_tekst(werkgebied: dict[str, Any], *, deelvragen: bool = True, bronnen: bool = True,
-                  open_punten: bool = True, afleidingsregels: bool = True) -> str:
+                  open_punten: bool = True, afleidingsregels: bool = True, scenarios: bool = True) -> str:
     """Het dossier als platte tekst; alleen wat gevuld is. Leeg als er niets ligt."""
     regels = [f"Werkgebied: {naam}"] if (naam := (werkgebied.get("naam") or "").strip()) else []
     for veld, kop in VELDEN:
-        if (waarde := (werkgebied.get(veld) or "").strip()):
+        if veld == "praktijkvoorbeeld" and (lijst := _praktijkvoorbeelden(werkgebied)):
+            regels.append(lijst)
+        elif (waarde := (werkgebied.get(veld) or "").strip()):
             regels.append(f"{kop}: {waarde}")
     # Spoor I6: het TOOI-thema (tooitop) met zijn naam, als het gekozen is.
     if (thema := (werkgebied.get("thema_label") or "").strip()):
@@ -84,6 +109,13 @@ def context_tekst(werkgebied: dict[str, Any], *, deelvragen: bool = True, bronne
         regels.append("Afleidingsregels (analyse-uitkomsten; lees een regel met get_regel):\n"
                       + "\n".join(f"- {r.get('naam') or r.get('uitvoer') or r.get('id')} ({r.get('status', '')}) "
                                    f"[{r.get('id', '')}]" for r in lijst)
+                      + (f"\n(en {meer} meer)" if meer > 0 else ""))
+    # De juridische scenario's (G10b): welke er liggen, zodat Lex weet wat hij met get_scenario kan lezen. Zonder
+    # scenario's is de tekst byte-gelijk.
+    if scenarios and (lijst := (werkgebied.get("scenarios") or {}).get("scenarios") or []):
+        meer = (werkgebied.get("scenarios") or {}).get("afgekapt") or 0
+        regels.append("Juridische scenario's (analyse-uitkomsten; lees een scenario met get_scenario):\n"
+                      + "\n".join(_scenario(s) for s in lijst)
                       + (f"\n(en {meer} meer)" if meer > 0 else ""))
     return "\n".join(regels)[:MAX_TEKENS]
 

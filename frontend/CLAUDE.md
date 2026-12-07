@@ -1904,6 +1904,36 @@ geen regels op (R5/R6 wachten op het akkoord over de agentische laag): je leest,
   (`nepApi.mjs`): de artefactkaarten en de begripskaart vragen het op elke werkgebiedpagina; `SCHIL_LEEG` geeft daar de
   lege vorm van die lijsten.
 
+## Juridische scenario's en praktijkvoorbeelden (plan methode-gaten fase 2b, G7 en G10b)
+
+Een **juridisch scenario** is het pad van één burger of bedrijf door de regels: stappen op volgorde, met per stap de
+toestand ervoor, het rechtsfeit, de rechtsgevolgen (ontstaat, wijzigt, eindigt, met een grondslag) en de toestand erna
+(skill wetsanalyse `references/juridisch-scenario.md`; api `scenario_contracts.py`, `scenario_store.py`). Rekenkern in
+`lib/scenario.ts` (types met een drift-test op de enums van de api, `teBewaren`, `verschuif`, de Markdown), de stand in
+`lib/useScenario.ts` (het patroon van `useRegel`: `muteer` met de revisie in beeld, een 412 laadt opnieuw met een melding).
+
+- **Een artefact zoals de afleidingsregels**: de soort `scenarios` in `ARTEFACT_SOORTEN` (na het dossier: het scenario
+  hangt aan een praktijkvoorbeeld) met de kaart *Juridische scenario's* (`scenariosKaart`), en `scenario`/`scenarios` in
+  `lib/artefact.ts` (ref `{werkgebied_id, scenario_id}` of `{werkgebied_id}`). Eén inhoud op de pagina
+  (`/werkgebieden/[id]/scenarios/[scenario]`, `ScenarioPagina`) en naast het gesprek (`ScenarioPaneel` in
+  `WerkgebiedArtefactPaneel`): `ScenarioInhoud` met de kenmerken, de **tijdlijn** (een `ol` met per stap een blok,
+  `data-scenario-stap="S01.1"`), de beoordeling (accorderen met een optionele reden, heropenen) en de historie. De lijst is
+  `ScenarioLijst` (het happy scenario eerst).
+- **Lezen, bewerken en besluiten; maken gaat via het gesprek** (het artefactmodel): een scenario aanmaken staat niet op
+  de pagina, een stap toevoegen of bewerken wel. De werkplek stuurt alleen wat de jurist schrijft (`teBewaren`): nooit
+  `nr`, `stand`, `bestaat` of `label`, die leidt de api af (`extra="forbid"`). Een stap houdt zijn id; een nieuwe heeft er
+  nog geen. Een verwijzing die niet meer bestaat staat er met "(bestaat niet meer)", een rechtsbetrekking zonder
+  verwijzing met *nog niet geanalyseerd*.
+- **Praktijkvoorbeelden zijn een lijst** (G7, van gangbaar naar zeldzaam; `Werkgebied.praktijkvoorbeelden` met id's,
+  het oude veld `praktijkvoorbeeld` is de eerste). `GegevensFormulier` stuurt `praktijkvoorbeelden` (met id's, zodat een
+  scenario zijn voorbeeld houdt) en nooit allebei; `DossierWaarde` toont ze genummerd met *(meest gangbaar)*.
+- **`VolgordeInvoer`** (`components/ui/VolgordeInvoer.tsx`) is de ene lijsteditor met eerder, later, verwijderen en
+  *Nog een …*: de praktijkvoorbeelden en de toestanden en rechtsgevolgen van een stap. Geen tweede; `MeerRegels` is iets
+  anders (losse regels voor één beurt, zonder volgorde).
+- De allowlist (`isWerkgebiedRoute`) laat `scenarios`, `scenarios/volgorde` en `scenarios/{id}` met
+  `accorderen|heropenen|revisies` door.
+- Browserregressie: `scripts/test-scenarios.mjs` (met `SCENARIOS_SCREENSHOT=<map>` beelden op 1440 en 390 px).
+
 ## Instellingen › Aanpassingen (plan `docs/architectuur/plan-instellingen-aanpassingen.md`)
 
 Wat Lex gebruikt staat in de groep *Aanpassingen* van het instellingenvenster, naar het voorbeeld van Claude (Skills,

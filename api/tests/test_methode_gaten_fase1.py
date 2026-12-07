@@ -135,12 +135,12 @@ def test_het_hoofdstuk_afleidingsregels_toont_tekst_dragers_voorbeelden_en_gaten
         voorbeelden=[RegelVoorbeeld(nr=1, invoer="1200 euro, 12 termijnen", uitkomst="100 euro", oordeel="juist", reden="Klopt.")],
         gaten=["De invoer heeft geen volgorde."], open_punten=1, open_punten_totaal=2)])
     tekst = [t for _s, t in regels]
-    assert "7. Afleidingsregels" in tekst and "bepalen termijnbedrag" in tekst
+    assert "8. Afleidingsregels" in tekst and "bepalen termijnbedrag" in tekst
     assert "Uitvoer: termijnbedrag · stand: geaccordeerd, door jurist-a" in tekst
     assert "Rol grondslag: “Alfa” (Afleidingsregel, Artikel 1, lid 1) · akkoord" in tekst
     assert "Voorbeeld 1: 1200 euro, 12 termijnen → 100 euro · juist" in tekst and "Reden: Klopt." in tekst
     assert "Nog niet compleet: De invoer heeft geen volgorde." in tekst
-    assert "Open punten: 1 open van 2; ze staan in hoofdstuk 8." in tekst
+    assert "Open punten: 1 open van 2; ze staan in hoofdstuk 9." in tekst
     assert "Er zijn geen afleidingsregels vastgelegd." in [t for _s, t in afleidingsregels_regels([])]
 
 

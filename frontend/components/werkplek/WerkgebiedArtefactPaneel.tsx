@@ -35,13 +35,18 @@ import type { ArtefactVersie, Begrip, Deelvraag, GroepenAntwoord, RelatiesAntwoo
 import type { BronselectieOverzicht } from "@/lib/bronselectie";
 import { STATUS_LABEL, WERKGEBIED_EXPORT_FORMATEN } from "@/lib/werkgebied";
 import { useOnbewaardBewaker } from "@/lib/useOnbewaardBewaker";
-import { artefactPad, begripPad, deelvraagPad, projectPad, regelPad } from "@/lib/werkgebiedPaden";
+import { artefactPad, begripPad, deelvraagPad, projectPad, regelPad, scenarioPad } from "@/lib/werkgebiedPaden";
 import { RegelInhoud, RegelStatus } from "@/components/werkgebieden/RegelInhoud";
 import { RegelKeten } from "@/components/werkgebieden/RegelKeten";
 import { haalRegel, haalRegelKeten, lijstOpenPunten, lijstRegels } from "@/lib/api";
 import { puntenAlsMarkdown } from "@/lib/openPunten";
 import { regelAlsMarkdown, regelsAlsMarkdown, type Regel, type RegelKeten as RegelKetenVorm } from "@/lib/regels";
 import { useRegel } from "@/lib/useRegel";
+import { ScenarioInhoud, ScenarioStatus, praktijkvoorbeeldTekst } from "@/components/werkgebieden/ScenarioInhoud";
+import { ScenarioLijst } from "@/components/werkgebieden/ScenarioLijst";
+import { haalScenario, lijstScenarios } from "@/lib/api";
+import { scenarioAlsMarkdown, scenariosAlsMarkdown, type Scenario } from "@/lib/scenario";
+import { useScenario, useScenarios } from "@/lib/useScenario";
 
 /** Kopiëren en exporteren per soort (4 nov 2026): altijd Markdown, bij het werkgebied de PDF en bij de begrippen de
  *  bestaande exports van het begrippenkader. De inhoud wordt bij de klik opgehaald – de kop kent de gegevens van de
@@ -61,6 +66,8 @@ function exportVan(doel: WerkgebiedArtefact, opname?: Opname | null): Pick<React
       case "begrip": return { formaten: [], markdown: () => begripAlsMarkdown(o.begrip!) };
       case "regel": return { formaten: [], markdown: () => regelAlsMarkdown(o.regel!) };
       case "regels": return { formaten: [], markdown: () => regelsAlsMarkdown(o.regels ?? [], o.hierarchie ?? null, o.werkgebied?.naam) };
+      case "scenario": return { formaten: [], markdown: () => scenarioAlsMarkdown(o.scenario!) };
+      case "scenarios": return { formaten: [], markdown: () => scenariosAlsMarkdown(o.scenarios ?? [], o.werkgebied?.naam) };
       // De PDF en de exports van het begrippenkader gaan over de stand van nu: niet bij een oude versie.
       default: return { formaten: [], markdown: () => voorstellenAlsMarkdown(
         o.werkgebied?.naam ? `Begripsvoorstellen – ${o.werkgebied.naam}` : "Begripsvoorstellen", termenVan(o.groepen ?? null)) };
@@ -87,6 +94,16 @@ function exportVan(doel: WerkgebiedArtefact, opname?: Opname | null): Pick<React
         const [wg, regels, keten] = await Promise.all([haalWerkgebied(id), lijstRegels(id), haalRegelKeten(id).catch(() => null)]);
         return regelsAlsMarkdown(regels, keten, wg.naam);
       } };
+    case "scenario":
+      return { formaten: [], markdown: async () => {
+        const [wg, s] = await Promise.all([haalWerkgebied(id), haalScenario(id, doel.scenario_id ?? "")]);
+        return scenarioAlsMarkdown(s, praktijkvoorbeeldTekst(wg, s.inhoud.praktijkvoorbeeld_id));
+      } };
+    case "scenarios":
+      return { formaten: [], markdown: async () => {
+        const [wg, lijst] = await Promise.all([haalWerkgebied(id), lijstScenarios(id)]);
+        return scenariosAlsMarkdown(lijst, wg.naam);
+      } };
     default:
       return { formaten: EXPORT_FORMATEN, onDownload: (f) => exporteerBegrippen(id, f as "json" | "csv" | "ttl" | "ttl-alle"),
         markdown: async () => {
@@ -100,7 +117,7 @@ function exportVan(doel: WerkgebiedArtefact, opname?: Opname | null): Pick<React
 type Opname = Omit<ArtefactVersie, "inhoud"> & {
   inhoud: { werkgebied?: Werkgebied; deelvraag?: Deelvraag | null; bronselectie?: BronselectieOverzicht;
     begrip?: Begrip; relaties?: RelatiesAntwoord | null; groepen?: GroepenAntwoord;
-    regel?: Regel; regels?: Regel[]; hierarchie?: RegelKetenVorm };
+    regel?: Regel; regels?: Regel[]; hierarchie?: RegelKetenVorm; scenario?: Scenario; scenarios?: Scenario[] };
 };
 
 /** Waar *Openen als pagina* (in ⋯) heen gaat: de pagina van wat het paneel toont (spoor G2). */
@@ -113,6 +130,8 @@ function paginaVan(doel: WerkgebiedArtefact): string {
     case "bronselectie": return artefactPad(id, "bronselectie");
     case "regels": return artefactPad(id, "regels");
     case "regel": return doel.regel_id ? regelPad(id, doel.regel_id) : artefactPad(id, "regels");
+    case "scenarios": return artefactPad(id, "scenarios");
+    case "scenario": return doel.scenario_id ? scenarioPad(id, doel.scenario_id) : artefactPad(id, "scenarios");
     default: return projectPad(id);
   }
 }
@@ -246,6 +265,13 @@ function ArtefactSoortInhoud({ doel, opname, naarWerkgebied, onOnbewaard, onVerw
               opname={opname ? { regels: opname.inhoud.regels ?? [], keten: opname.inhoud.hierarchie ?? null } : undefined}
               onOpen={onWissel ? (r) => onWissel({ soort: "regel", werkgebied_id: doel.werkgebied_id, run_id: "",
                 regel_id: r.id, titel: r.naam }) : undefined} />
+          ) : doel.soort === "scenario" && doel.scenario_id ? (
+            <ScenarioPaneel key={opname?.id ?? "nu"} werkgebiedId={doel.werkgebied_id} scenarioId={doel.scenario_id}
+              opname={opname?.inhoud.scenario} />
+          ) : doel.soort === "scenarios" ? (
+            <ScenarioLijst werkgebiedId={doel.werkgebied_id} naam="" zonderExport opname={opname?.inhoud.scenarios}
+              onOpen={onWissel ? (s) => onWissel({ soort: "scenario", werkgebied_id: doel.werkgebied_id, run_id: "",
+                scenario_id: s.id, titel: `${s.sid} ${s.naam}` }) : undefined} />
           ) : doel.soort === "bronselectie" ? (
             <BronnenBijDeelvraag werkgebiedId={doel.werkgebied_id} huidig={doel.deelvraag_id} inGesprek
               opname={opname?.inhoud.bronselectie} onKlaar={onKlaar} klaarVoor={klaarVoor} />
@@ -355,4 +381,19 @@ function RegelPaneel({ werkgebiedId, regelId, opname }: { werkgebiedId: string; 
   const r = stand.regel;
   usePaneelKopVulling({ status: r && <RegelStatus regel={r} /> }, r ? `${r.status}|${r.revisie}` : "");
   return <RegelInhoud stand={stand} />;
+}
+
+/** Eén juridisch scenario naast het gesprek (G10b): dezelfde tijdlijn als op zijn pagina, met de stand in de kop. */
+function ScenarioPaneel({ werkgebiedId, scenarioId, opname }: { werkgebiedId: string; scenarioId: string; opname?: Scenario }) {
+  const stand = useScenario({ werkgebiedId, scenarioId, opname });
+  const { scenarios } = useScenarios(werkgebiedId, opname ? [] : undefined);
+  const [wg, setWg] = useState<Werkgebied | null>(null);
+  useEffect(() => {
+    let levend = true;
+    haalWerkgebied(werkgebiedId).then((w) => levend && setWg(w)).catch(() => undefined);
+    return () => { levend = false; };
+  }, [werkgebiedId]);
+  const s = stand.scenario;
+  usePaneelKopVulling({ status: s && <ScenarioStatus scenario={s} /> }, s ? `${s.status}|${s.revisie}` : "");
+  return <ScenarioInhoud stand={stand} wg={wg} scenarios={scenarios} />;
 }

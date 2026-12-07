@@ -16,6 +16,7 @@ from .tools import dispatch, tekstfoutcode
 from .tools.annotatie_tools import ANNOTATIE_TOOL_NAMEN
 from .tools.begrip_tools import AFGELEIDE_TOOL_NAMEN, BEGRIP_TOOL_NAMEN
 from .tools.regel_tools import REGEL_TOOL_NAMEN
+from .tools.scenario_tools import SCENARIO_TOOL_NAMEN
 from .tools.document_tools import BUDGET as DOCUMENT_BUDGET, DOCUMENT_TOOL_NAMEN, LEZEN as DOCUMENT_LEZEN
 from .narratie import _stap
 from .peildatum import label as label_peildatum, met_peildatum, van_beurt
@@ -113,6 +114,7 @@ def execute_tool(b, state, writer, tool, *, operation=None, van_model=False):
              "actie": ("annotaties_lezen" if name in ANNOTATIE_TOOL_NAMEN or name == "get_annotatieweergave" else
                        "begrippen_lezen" if name in BEGRIP_TOOL_NAMEN else
                        "regels_lezen" if name in REGEL_TOOL_NAMEN else
+                       "scenarios_lezen" if name in SCENARIO_TOOL_NAMEN else
                        "document_lezen" if name in DOCUMENT_TOOL_NAMEN else "bron_lezen"),
              "filters": {k: v for k, v in args.items() if k in FILTERS},
              "doel": {k: v for k, v in args.items() if k in {"bron_iri", "bwb_id", "artikel", "lid", "id"}},
@@ -138,7 +140,7 @@ def execute_tool(b, state, writer, tool, *, operation=None, van_model=False):
             args = met_peildatum(name, args, state, van_model=van_model)
             raw = dispatch(name, b.graph, args, b.settings, annotaties=read_port(b, state),
                            begrippen=begrip_port(b, state),
-                           regels=regel_port(b, state) if name in REGEL_TOOL_NAMEN else None,
+                           regels=regel_port(b, state) if name in REGEL_TOOL_NAMEN | SCENARIO_TOOL_NAMEN else None,
                            **({"documenten": document_port(b, state)} if name in DOCUMENT_TOOL_NAMEN | {"omgeving"} else {}),
                            bronnen=state.get("bronnen"))
         if not isinstance(raw, str):
