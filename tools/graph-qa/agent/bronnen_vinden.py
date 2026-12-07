@@ -29,6 +29,8 @@ import logging
 import re
 import time
 from contextvars import ContextVar
+from dataclasses import dataclass
+from itertools import zip_longest
 from typing import Any, Callable
 
 from .graph import queries
@@ -347,38 +349,100 @@ def _overzicht(graph: GraphPort, invoer: dict[str, Any], v: Verzameling) -> tupl
     return n, volledig
 
 
+def gebeurtenissen_van(deelvraag: dict[str, Any], dossier: dict[str, Any]) -> tuple[str, ...]:
+    """Het vertrekpunt van de zoekvragen a–d bij één deelvraag (2c-3, plan methode-gaten): de gebeurtenissen van de
+    stappen waaraan ze hangt (`deelvraag.gebeurtenissen`, de api zet ze in de invoer), anders de ene gebeurtenis van
+    het werkgebied (`dossier.gebeurtenis`, K2), anders geen: dan zoekt de deelvraag alleen op haar woorden."""
+    eigen = tuple(dict.fromkeys(g for x in deelvraag.get("gebeurtenissen") or [] if (g := " ".join(str(x).split()))))
+    if eigen:
+        return eigen
+    werkgebied = (dossier.get("gebeurtenis") or "").strip()
+    return (werkgebied,) if werkgebied else ()
+
+
+class Pools:
+    """De pools van één werkgebied, per gebeurtenis (`zoekvragen.pool`): twee deelvragen met dezelfde gebeurtenis delen
+    er één, en een deelvraag met meer gebeurtenissen krijgt ze samen (`voor`). De sleutel draagt ook het bereik en de
+    afbakening, want die bepalen de pool mee."""
+
+    def __init__(self, graph: GraphPort, regelingen: list[str], buiten: list[str]) -> None:
+        self._graph, self._regelingen, self._buiten = graph, regelingen, buiten
+        self._per: dict[tuple[str, tuple[str, ...], tuple[str, ...]], dict[str, Any]] = {}
+
+    def een(self, gebeurtenis: str) -> dict[str, Any]:
+        from .zoekvragen import pool
+
+        sleutel = (gebeurtenis, tuple(self._regelingen), tuple(self._buiten))
+        if sleutel not in self._per:
+            self._per[sleutel] = pool(self._graph, gebeurtenis=gebeurtenis, regelingen=self._regelingen,
+                                      buiten=self._buiten)
+        return self._per[sleutel]
+
+    def voor(self, gebeurtenissen: tuple[str, ...]) -> dict[str, Any] | None:
+        """De pool bij deze gebeurtenissen: van één de pool zelf, van meer de kandidaten om de beurt (elke bepaling
+        één keer, de eerste gebeurtenis wint) met de regelingen samen. None zonder gebeurtenis."""
+        if not gebeurtenissen:
+            return None
+        pools = [self.een(g) for g in gebeurtenissen]
+        if len(pools) == 1:
+            return pools[0]
+        kandidaten: dict[str, dict[str, Any]] = {}
+        for rij in zip_longest(*[p["kandidaten"] for p in pools]):
+            for k in rij:
+                if k is not None and k["bron_iri"] not in kandidaten:
+                    kandidaten[k["bron_iri"]] = k
+        return {"grondslag": [k for p in pools for k in p["grondslag"]], "kandidaten": list(kandidaten.values()),
+                "omgeving": list(dict.fromkeys(x for p in pools for x in p["omgeving"])),
+                "volledig": all(p["volledig"] for p in pools),
+                "regelingen": list(dict.fromkeys(r for p in pools for r in p["regelingen"]))}
+
+    @property
+    def volledig(self) -> bool:
+        return all(p["volledig"] for p in self._per.values())
+
+
 def _deelvraag(graph: GraphPort, invoer: dict[str, Any], v: Verzameling) -> tuple[int, bool]:
     """Per deelvraag de gerichte bepalingen, binnen het zoekbereik. Een treffer bij een deelvraag is een kernbepaling
     van díé deelvraag – ook als er elders al bronnen zijn opgenomen (4 nov 2026: voorheen werd hij dan `aanverwant`,
     viel hij buiten het kernkaartje en zei Lex "geen kernbepalingen"). De analist beslist in het paneel.
 
-    Met een gekozen gebeurtenis (zoekvragen a–d, PR 5) komen ze uit de pool vanaf de gebeurtenis
-    (`zoekvragen.pool`, één keer per run): wat een inhoudswoord van de deelvraag raakt, met de zoekvraag die de
-    vraagvorm aanwijst als voorkeur (`zoekvragen.opties_bij_deelvraag`). Levert de pool te weinig, dan vult het
-    zoeken op de woorden van de deelvraag (`bepaling_opties`) aan. Zonder gebeurtenis alleen dat laatste, zoals
-    voorheen. Zonder gekozen regelingen zijn de regelingen van de gebeurtenis het bereik, niet de hele graaf."""
+    Met een gebeurtenis (zoekvragen a–d, PR 5) komen ze uit de pool vanaf de gebeurtenis (`zoekvragen.pool`): wat een
+    inhoudswoord van de deelvraag raakt, met de zoekvraag die de vraagvorm aanwijst als voorkeur
+    (`zoekvragen.opties_bij_deelvraag`). Levert de pool te weinig, dan vult het zoeken op de woorden van de deelvraag
+    (`bepaling_opties`) aan. Zonder gebeurtenis alleen dat laatste, zoals voorheen. Zonder gekozen regelingen zijn de
+    regelingen van de gebeurtenis het bereik, niet de hele graaf.
+
+    De gebeurtenis is per deelvraag (2c-3, `gebeurtenissen_van`): die van haar stappen in een scenario, anders die van
+    het werkgebied. De pools staan per gebeurtenis in `Pools`, één keer per run."""
     from .deelvraag_zoeken import MAX_PER_DEELVRAAG
-    from .zoekvragen import PLAATSEN_WOORDEN, opties_bij_deelvraag, pool, samen_met_woorden
+    from .zoekvragen import PLAATSEN_WOORDEN, opties_bij_deelvraag, samen_met_woorden
 
     rol = "kern"
     profiel = _profiel()
-    regelingen = regelingen_van_invoer(invoer)
+    gekozen = regelingen_van_invoer(invoer)
     dossier = {"naam": invoer.get("naam", ""), "analysevraag": invoer.get("analysevraag", ""),
                **(invoer.get("dossier") or {}),
                # Alleen gelezen met `Zoekprofiel.onderscheidend` (B-2, standaard uit).
                "deelvragen": [str(d.get("vraag") or "") for d in invoer.get("deelvragen") or []]}
     buiten = buiten_stammen(dossier, dossier.get("deelvragen"), profiel.afbakening_onderdelen)
-    gebeurtenis = (dossier.get("gebeurtenis") or "").strip()
-    p = pool(graph, gebeurtenis=gebeurtenis, regelingen=regelingen, buiten=buiten) if gebeurtenis else None
-    if p is not None and not regelingen:
-        regelingen = p["regelingen"]
-    n_totaal, volledig = 0, p is None or p["volledig"]
+    pools = Pools(graph, gekozen, buiten)
+    n_totaal = 0
     deelvragen = invoer.get("deelvragen") or []
+    vertrek: list[_Vertrek] = []
+    for d in deelvragen:
+        gebeurtenissen = gebeurtenissen_van(d, dossier)
+        p = pools.voor(gebeurtenissen)
+        regelingen = gekozen or (p["regelingen"] if p is not None else [])
+        vertrek.append(_Vertrek(gebeurtenissen[0] if gebeurtenissen else "", p, regelingen))
     # De wetstermen één keer per deelvraag (`Zoekprofiel.wetstermen`), voor de keuze per werkgebied en per deelvraag.
-    wetten = [_wetstermen(graph, d.get("vraag", ""), regelingen, dossier) for d in deelvragen]
-    per_werkgebied = _werkgebied_kiest(graph, deelvragen, regelingen, dossier, buiten, p, gebeurtenis, wetten)
+    wetten = [_wetstermen(graph, d.get("vraag", ""), w.regelingen, dossier) for d, w in zip(deelvragen, vertrek, strict=True)]
+    per_werkgebied = _werkgebied_kiest(graph, deelvragen, vertrek, dossier, buiten, wetten)
     for i, d in enumerate(deelvragen):
+        w = vertrek[i]
+        p, gebeurtenis, regelingen = w.pool, w.gebeurtenis, w.regelingen
         basis = {"deelvraag_id": d.get("id", ""), "vraag": d.get("vraag", "")}
+        if d.get("gebeurtenissen"):
+            basis["gebeurtenissen"] = list(gebeurtenissen_van(d, {}))
         wet = wetten[i]
         if wet:
             basis["wetstermen"] = wet
@@ -389,9 +453,9 @@ def _deelvraag(graph: GraphPort, invoer: dict[str, Any], v: Verzameling) -> tupl
                                    detail={**basis, "route": "model_werkgebied", "bron": k["bron"],
                                            "gevonden_bij": gevonden_bij})
             continue
-        gekozen = _model_kiest(graph, d.get("vraag", ""), regelingen, dossier, buiten, p, gebeurtenis, wet)
-        if gekozen is not None:
-            for k in gekozen:
+        door_model = _model_kiest(graph, d.get("vraag", ""), regelingen, dossier, buiten, p, gebeurtenis, wet)
+        if door_model is not None:
+            for k in door_model:
                 n_totaal += v.voeg(k["bron_iri"], rol=k["rol"], methode="deelvraag", label=k["label"],
                                    detail={**basis, "route": "model", "bron": k["bron"]})
             continue
@@ -414,7 +478,15 @@ def _deelvraag(graph: GraphPort, invoer: dict[str, Any], v: Verzameling) -> tupl
                                detail={**basis, "raakt": k["geraakt"], **({"buiten": True} if k["buiten"] else {}),
                                        **({"route": "woorden"} if p else {})})
             n_totaal += nieuw
-    return n_totaal, volledig
+    return n_totaal, pools.volledig
+
+
+@dataclass(frozen=True)
+class _Vertrek:
+    """Waar één deelvraag vanuit zoekt: de gebeurtenis die bij gelijke stand telt (de eerste), de pool en het bereik."""
+    gebeurtenis: str
+    pool: dict[str, Any] | None
+    regelingen: list[str]
 
 
 def _wetstermen(graph: GraphPort, vraag: str, regelingen: list[str], dossier: dict[str, Any]) -> list[str]:
@@ -467,13 +539,13 @@ def _kandidaten_bij(graph: GraphPort, vraag: str, regelingen: list[str], dossier
     return deelvraag_keuze.kandidaten(uit_pool, woorden, menging=ruim.menging)
 
 
-def _werkgebied_kiest(graph: GraphPort, deelvragen: list[dict[str, Any]], regelingen: list[str],
-                      dossier: dict[str, Any], buiten: list[str], p: dict[str, Any] | None,
-                      gebeurtenis: str, wetten: list[list[str]] | None = None) -> list[list[dict[str, Any]]] | None:
+def _werkgebied_kiest(graph: GraphPort, deelvragen: list[dict[str, Any]], vertrek: list[_Vertrek],
+                      dossier: dict[str, Any], buiten: list[str],
+                      wetten: list[list[str]] | None = None) -> list[list[dict[str, Any]]] | None:
     """Eén keuze voor alle deelvragen (`deelvraag_keuze.PER_WERKGEBIED`, of `vind(per_werkgebied=)`): de kandidaten van
     elke deelvraag samen, en het model zet elke bepaling bij de deelvraag die ze beantwoordt. Per deelvraag de gekozen
     kandidaten met hun rol, of None als de vorm uit staat, de run geen model heeft of het model geen bruikbaar antwoord
-    gaf: dan kiest het model per deelvraag, zoals zonder de vlag."""
+    gaf: dan kiest het model per deelvraag, zoals zonder de vlag. Elke deelvraag zoekt vanuit haar eigen vertrekpunt."""
     from . import deelvraag_keuze
 
     model = _MODEL.get()
@@ -484,8 +556,8 @@ def _werkgebied_kiest(graph: GraphPort, deelvragen: list[dict[str, Any]], regeli
         return None
     llm, modelnaam, meting = model
     wetten = wetten or [[] for _ in deelvragen]
-    per = [_kandidaten_bij(graph, d.get("vraag", ""), regelingen, dossier, buiten, p, gebeurtenis, wet)
-           for d, wet in zip(deelvragen, wetten, strict=True)]
+    per = [_kandidaten_bij(graph, d.get("vraag", ""), w.regelingen, dossier, buiten, w.pool, w.gebeurtenis, wet)
+           for d, w, wet in zip(deelvragen, vertrek, wetten, strict=True)]
     kand = deelvraag_keuze.kandidaten_werkgebied(per)
     return deelvraag_keuze.kies_werkgebied(llm, modelnaam, [d.get("vraag", "") for d in deelvragen], dossier, kand,
                                            meting)

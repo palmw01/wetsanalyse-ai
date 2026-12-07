@@ -166,6 +166,18 @@ voorstel. Het verzoek verandert, dus de opnames in `test_modelverzoeken.py` moet
 - *Waar het staat:* `docs/architectuur/metingen/bronselectie-per-gebeurtenis-<datum>/`.
 - *Het budget:* het plafond staat in de brief, zie *Tokenbudget acc*.
 
+**Zo gebouwd (7 dec 2026), met drie afwijkingen.**
+- *De gebeurtenissen komen in de invoer van de bronnenrun, niet uit een tweede leesronde.* De api zet ze per deelvraag
+  in de werkgebieddata (`deelvragen[].gebeurtenissen`: stap, nr, gebeurtenis) en in de invoer
+  (`bronnen_run_store._gebeurtenissen`, alleen als er een is). Zo is een nieuwe koppeling een nieuwe invoer en zoekt
+  Lex opnieuw; las graph-qa de stappen zelf, dan bleef de oude uitkomst staan tot de selectie of het dossier
+  veranderde. Er is dus geen nieuwe api-aanroep van de agent, en `agent_toegang` verandert niet.
+- *De soort is een veld in het voorstel van de deelvragen-agent, maar die stap is niet strict.* Ze was het al niet (het
+  schema begrenst aantal en lengte). De intake gebruikt dezelfde functie; die houdt haar verzoek byte-gelijk
+  (`vraag_model` zonder soort, `vraag_model_met_soort` voor de agent), want de intake is van 2d.
+- *De bronselectie vraagt niet naar de gebeurtenis van het werkgebied* als elke actieve deelvraag al een gebeurtenis
+  uit een stap heeft. De methode `grondslag` (zoekvraag a op werkgebiedniveau) blijft op `werkgebied.gebeurtenis`.
+
 **Klaar als.**
 - Elke deelvraag van een testwerkgebied hangt aan een stap, of staat gemotiveerd erbuiten.
 - De controle is leeg.

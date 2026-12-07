@@ -47,6 +47,18 @@ def _scenario(s: dict[str, Any]) -> str:
     return f"- {s.get('sid', '')} {s.get('naam', '')} ({', '.join(kenmerken)}) [{s.get('id', '')}]"
 
 
+def _deelvraag(d: dict[str, Any]) -> str:
+    """'- <vraag> (direct; gebeurtenissen: S01.2 verzoek om uitstel, S01.3 beslissing op het verzoek)' (2c-3). De soort
+    en de gebeurtenissen van haar stappen staan er alleen bij als ze aan een stap hangt of over het begrippenkader gaat:
+    zonder koppelingen is de regel byte-gelijk aan vóór G17."""
+    gebeurtenissen = [f"{g.get('nr', '')} {g.get('gebeurtenis', '')}".strip() for g in d.get("gebeurtenissen") or []
+                      if isinstance(g, dict)]
+    soort = d.get("soort") or "direct"
+    if not gebeurtenissen and soort == "direct":
+        return f"- {d['vraag']}"
+    return f"- {d['vraag']} ({soort}" + (f"; gebeurtenissen: {', '.join(gebeurtenissen)}" if gebeurtenissen else "") + ")"
+
+
 def _open_punt(p: dict[str, Any]) -> str:
     """'- interpretatiekeuze (gekozen: B, wetshistorisch): <vraag> → <lezing>; nog te toetsen: jurisprudentie'."""
     kop = p.get("soort_naam") or p.get("soort") or "open punt"
@@ -84,10 +96,10 @@ def context_tekst(werkgebied: dict[str, Any], *, deelvragen: bool = True, bronne
                        if isinstance(r, dict) and (r.get("label") or r.get("bwb_id"))]):
         regels.append(f"Regelingen (zoekbereik): {'; '.join(regelingen)}")
     if deelvragen:
-        actief = [d["vraag"] for d in werkgebied.get("deelvragen") or []
+        actief = [d for d in werkgebied.get("deelvragen") or []
                   if d.get("status", "actief") == "actief" and d.get("vraag")]
         if actief:
-            regels.append("Deelvragen:\n" + "\n".join(f"- {v}" for v in actief))
+            regels.append("Deelvragen:\n" + "\n".join(_deelvraag(d) for d in actief))
     if bronnen:
         sel = werkgebied.get("bronnen") or []
         for rol, kop in (("analyseren", "Bronnen om te analyseren"), ("context", "Contextbronnen")):

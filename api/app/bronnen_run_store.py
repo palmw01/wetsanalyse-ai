@@ -56,7 +56,7 @@ def invoer_van(werkgebied: dict) -> dict:
               "context": [bron(s) for s in sel if s["rol"] != "analyseren"]}
     # Alleen met actieve deelvragen een sleutel: zo blijft de invoer (en dus `invoer_id`) van een
     # werkgebied zonder deelvragen wat hij was.
-    deelvragen = [{"id": d["id"], "vraag": d["vraag"]} for d in werkgebied.get("deelvragen", [])
+    deelvragen = [{"id": d["id"], "vraag": d["vraag"], **_gebeurtenissen(d)} for d in werkgebied.get("deelvragen", [])
                   if d["status"] == "actief"]
     if deelvragen:
         invoer["deelvragen"] = deelvragen
@@ -70,6 +70,15 @@ def invoer_van(werkgebied: dict) -> dict:
     if regelingen:
         invoer["regelingen"] = regelingen
     return invoer
+
+
+def _gebeurtenissen(deelvraag: dict) -> dict:
+    """De gebeurtenissen van de stappen waaraan de deelvraag hangt (2c-3): het vertrekpunt van haar zoekvragen a–d.
+    Alleen een sleutel als er een is, zodat de invoer van een deelvraag zonder stappen blijft wat hij was; met een
+    nieuwe koppeling verandert de invoer, en dan zoekt Lex opnieuw. Een stap buiten het werkgebied telt niet."""
+    uit = list(dict.fromkeys(" ".join(g["gebeurtenis"].split()) for g in deelvraag.get("gebeurtenissen") or []
+                             if g.get("gebeurtenis", "").strip() and not g.get("buiten_werkgebied")))
+    return {"gebeurtenissen": uit} if uit else {}
 
 
 def invoer_id(invoer: dict) -> str:

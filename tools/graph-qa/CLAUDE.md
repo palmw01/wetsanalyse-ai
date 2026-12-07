@@ -2001,6 +2001,16 @@ horen; de api bewaart de kandidaten en de besluiten (`api/app/bronnen_run_store.
   functie als de intake (F3f): binnen de regelingen van de selectie, op lid-niveau, hoogstens
   `MAX_PER_DEELVRAAG`; kern zonder kern, anders aanverwant; het bewijs draagt `deelvraag_id` en wat de
   bepaling raakt, zodat de api een opgenomen bron aan de deelvraag koppelt).
+- **De gebeurtenis per deelvraag** (2c-3, plan methode-gaten): het vertrekpunt van de zoekvragen a–d is per deelvraag
+  (`gebeurtenissen_van`): de gebeurtenissen van de stappen waaraan ze hangt (de api zet ze als
+  `deelvragen[].gebeurtenissen` in de invoer, `bronnen_run_store._gebeurtenissen`; een stap buiten het werkgebied telt
+  niet), anders `dossier.gebeurtenis` van het werkgebied (K2), anders geen. `Pools` bouwt één pool per gebeurtenis per
+  run; een deelvraag met meer gebeurtenissen krijgt hun kandidaten om de beurt, en bij gelijke stand telt de eerste.
+  Het bewijs draagt dan `gebeurtenissen`. Zonder koppelingen is de invoer (en de run-id) byte-gelijk; een nieuwe
+  koppeling is een nieuwe invoer, dus Lex zoekt opnieuw. Hangt elke actieve deelvraag aan een stap met een
+  gebeurtenis, dan vraagt de bronselectie niet naar die van het werkgebied (`_gebeurtenis_per_deelvraag`). De methode
+  `grondslag` blijft op de gebeurtenis van het werkgebied; de pool per deelvraag draagt haar eigen grondslag (a).
+  Tests: `tests/werkgebied/test_bronselectie_per_gebeurtenis.py`.
 - **De standaard volgt de meting** (`standaard_voor`, meetlogboek `bronselectie-2026-10-15`): met een
   kern `STANDAARD` = verwijzing uit, definitie, opschrift, verwijzingen binnen het artikel (`lid_verwijzing`, meetlogboek
   `bronselectie-2026-11-18-afhankelijkheden`), de beleidsregel bij het artikel van de kern (`beleidsregel`,
@@ -2065,7 +2075,9 @@ ophalen, zonder analysevraag `geweigerd` (`soort: "invoer"`) zonder modelaanroep
 de rest; het hele dossier van het werkgebied gaat mee via
 `werkgebied_context.context_tekst`, en de bestaande deelvragen, zodat Lex er geen variant van bedenkt),
 `valideer` (alleen vragen met een vraagteken, ontdubbeld, hoogstens `MAX_DEELVRAGEN`),
-`POST …/deelvragen/voorstellen`. Het verbruik telt mee in de beurt. De api laat weg wat er al staat of is
+`POST …/deelvragen/voorstellen`. De agent vraagt per deelvraag ook de soort (`direct`/`begrippenkader`, G17;
+`vraag_model_met_soort`, `met_soort`: een onbekende soort wordt `direct`) en stuurt `{vraag, soort}`; de intake
+(`nodes/werkgebied.py`) gebruikt `vraag_model` zonder soort, met haar verzoek van vóór 2c-3. Het verbruik telt mee in de beurt. De api laat weg wat er al staat of is
 afgewezen. Tests: `tests/werkgebied/test_deelvragen.py` (het contract `DeelvraagVoorstellen` uit de api-bron).
 
 ### Lex annoteert het werkgebied (`agent/werkgebied_annotatie.py`, fase B)
@@ -2361,7 +2373,9 @@ achter de ingang, naast de intake; zie `docs/architectuur/bronselectie-per-deelv
 Draagt een beurt een `werkgebied_id`, dan haalt `answer_stream` het werkgebied bij de api
 (`_werkgebied_blok`, per beurt vers) en zet `als_blok` het in `State.werkgebied_context`;
 `memory_context` geeft het naast de focus aan de centrale agent en elke specialist – ook met
-`Settings.enable_memory_context` uit (een veld zonder env-variabele, dus alleen in tests uit te zetten). Context, geen filter; zonder api of bij een storing leeg. Dezelfde
+`Settings.enable_memory_context` uit (een veld zonder env-variabele, dus alleen in tests uit te zetten). Context, geen filter; zonder api of bij een storing leeg. Per deelvraag noemt het dossier de soort en de gebeurtenissen van haar stappen
+("- Wanneer …? (direct; gebeurtenissen: S01.2 verlenen van uitstel)", 2c-3); zonder koppelingen en met de soort
+`direct` is de regel byte-gelijk. Dezelfde
 `context_tekst` voedt de intake en de deelvragenrun. De bronnenrun krijgt het dossier in zijn
 invoer (`invoer.dossier`, api); alleen de methode `deelvraag` leest het, en dan voor de rangschikking en het
 weglaten van wat buiten de afbakening valt. Meer vraagt eerst een meting (PLAN spoor F, *Vervolg*).
