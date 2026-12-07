@@ -134,7 +134,7 @@ import { isDekking, isHerbeoordelingen } from "./herbeoordeling";
 import { pathSegment } from "./url";
 import type { DragerBeoordeling, Regel, RegelKeten, RegelRevisie, VoorbeeldOordeel as RegelOordeel } from "./regels";
 import type { RegelsOverzicht } from "./regelsOverzicht";
-import { teBewaren, type Scenario, type ScenarioInhoud, type ScenarioRevisie } from "./scenario";
+import { teBewaren, type Scenario, type ScenarioControle, type ScenarioInhoud, type ScenarioRevisie } from "./scenario";
 import type { Aanhaking, BesluitInvoer, Geadresseerde, OpenPunt } from "./openPunten";
 import type { Validatiegevallen } from "./validatiegevallen";
 import { parseBevestiging } from "./werkgebiedAnnoteren";
@@ -2195,6 +2195,23 @@ export async function heropenScenario(id: string, scenarioId: string, verwachteR
 /** De scenario's van gangbaar naar zeldzaam: alle ids, in de nieuwe volgorde. Geen revisie, wel de audit. */
 export async function zetScenarioVolgorde(id: string, ids: string[]): Promise<Scenario[]> {
   return (await json<{ scenarios: Scenario[] }>(await fetch(wg(id, "scenarios", "volgorde"), jsonInit("POST", { ids })))).scenarios;
+}
+
+/** De controle van 1e (G10d): welke deelvraag geen gebeurtenis heeft en welke gebeurtenis geen deelvraag. Faalt stil
+ *  (`null`): zonder controle toont de werkplek geen signalen, nooit "alles in orde". */
+export async function haalScenarioControle(id: string): Promise<ScenarioControle | null> {
+  try {
+    const c = await json<ScenarioControle>(await fetch(wg(id, "scenarios", "controle"), { cache: "no-store" }));
+    return c && Array.isArray(c.deelvragen_zonder_stap) && Array.isArray(c.stappen_zonder_deelvraag) ? c : null;
+  } catch {
+    return null;
+  }
+}
+
+/** De deelvragen van één stap (G10d): de lijst vervangt. Geen revisie van het scenario; alleen actieve deelvragen. */
+export async function koppelStapDeelvragen(id: string, scenarioId: string, stapId: string, deelvragen: string[]):
+  Promise<{ stap_id: string; nr: string; scenario_id: string; deelvragen: { id: string; vraag: string }[] }> {
+  return json(await fetch(wg(id, "scenarios", scenarioId, "stappen", stapId, "deelvragen"), jsonInit("POST", { deelvragen })));
 }
 
 export async function verwijderScenario(id: string, scenarioId: string, verwachteRevisie: number): Promise<void> {

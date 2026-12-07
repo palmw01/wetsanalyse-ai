@@ -10,11 +10,12 @@ import { aantal } from "@/lib/aantal";
 import { bestandsnaam } from "@/lib/artefactMarkdown";
 import { SCENARIO_STATUS_LABEL, SCENARIO_STATUS_TOON, scenarioSoort, scenariosAlsMarkdown, type Scenario } from "@/lib/scenario";
 import { useScenarios } from "@/lib/useScenario";
+import { ScenarioSignalen, useScenarioControle, type KoppelWerkgebied } from "@/components/werkgebieden/ScenarioKoppeling";
 import { scenarioPad } from "@/lib/werkgebiedPaden";
 
 /** De juridische scenario's van een werkgebied (G10b): het happy scenario eerst, dan de varianten van gangbaar naar
  *  zeldzaam. Een rij opent het scenario. Eén inhoud voor de artefactpagina en het paneel naast het gesprek. */
-export function ScenarioLijst({ werkgebiedId, naam, onOpen, opname, zonderExport = false }: {
+export function ScenarioLijst({ werkgebiedId, naam, onOpen, opname, zonderExport = false, wg, onGewijzigd }: {
   werkgebiedId: string;
   /** De naam van het werkgebied, voor de kop van de export. */
   naam: string;
@@ -23,12 +24,19 @@ export function ScenarioLijst({ werkgebiedId, naam, onOpen, opname, zonderExport
   opname?: Scenario[];
   /** Naast het gesprek staat de export in het menu ⋯ van de paneelkop. */
   zonderExport?: boolean;
+  /** Op de pagina: het werkgebied, voor het signaalblok van 1e (G10d) boven de lijst, met de handelingen erin. */
+  wg?: KoppelWerkgebied;
+  /** Na een handeling in het signaalblok: het werkgebied opnieuw laden. */
+  onGewijzigd?: () => void;
 }) {
   const { scenarios, fout, laad } = useScenarios(werkgebiedId, opname);
+  const { controle, laad: laadControle } = useScenarioControle(wg && !opname ? werkgebiedId : undefined, wg?.revisie);
+  const naWijziging = () => { laad(); laadControle(); onGewijzigd?.(); };
   if (!scenarios) return <LaadStand wat="De scenario's" fout={fout} onOpnieuw={laad} skelet="rijen" />;
   const json = async () => downloadTekst(JSON.stringify({ scenarios }, null, 2),
     bestandsnaam(`Juridische scenario's ${naam}`, "json"), "application/json");
-  return (
+  return (<>
+    {wg && <ScenarioSignalen wg={wg} controle={controle} scenarios={scenarios} naWijziging={naWijziging} />}
     <Kaart titel="Scenario's" telling={scenarios.length} data-scenario-lijst
       toelichting="Het happy scenario eerst, dan de varianten van gangbaar naar zeldzaam."
       acties={scenarios.length > 0 && !zonderExport && (
@@ -52,5 +60,5 @@ export function ScenarioLijst({ werkgebiedId, naam, onOpen, opname, zonderExport
         </ObjectRijen>
       ) : <Leeg kader>Nog geen scenario&apos;s. Vraag Lex in het gesprek om er een op te stellen uit een praktijkvoorbeeld.</Leeg>}
     </Kaart>
-  );
+  </>);
 }

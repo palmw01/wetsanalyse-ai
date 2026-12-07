@@ -48,7 +48,7 @@ export function ArtefactPagina({ soort, deel }: {
   soort: ArtefactSoort;
   deel: "lijst" | "samenhang";
 }) {
-  const { wg, stand, zetBreed } = useWerkgebied();
+  const { wg, stand, zetBreed, laad } = useWerkgebied();
   const kaart = artefactKaarten(wg, stand).find((k) => k.soort === soort)!;
   const breed = soort === "begrippen" || soort === "annotaties" || soort === "regels" || soort === "open-punten";
   useEffect(() => {
@@ -79,7 +79,7 @@ export function ArtefactPagina({ soort, deel }: {
         <Validatiegevallen werkgebiedId={wg.id} />
       </>}
       {soort === "open-punten" && <OpenPuntenLijst werkgebiedId={wg.id} naam={wg.naam} />}
-      {soort === "scenarios" && <ScenarioLijst werkgebiedId={wg.id} naam={wg.naam} />}
+      {soort === "scenarios" && <ScenarioLijst werkgebiedId={wg.id} naam={wg.naam} wg={wg} onGewijzigd={() => void laad()} />}
     </div>
   );
 }

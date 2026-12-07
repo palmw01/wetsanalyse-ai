@@ -3,6 +3,8 @@
 // wetsanalyse (`references/juridisch-scenario.md`): een scenario heet S01, een stap S01.2, en een rechtsgevolg is een
 // relatie (creëert, wijzigt, beëindigt), geen eigen element.
 
+import { aantal as aantalTekst } from "./aantal";
+
 /** Dezelfde tonen als `StatusLabel` (`components/ui/Lijst`); `lib/` importeert geen componenten. */
 type StatusToon = "groen" | "geel" | "rood" | "neutraal";
 
@@ -62,6 +64,8 @@ export interface Stap {
   bronnen: StapBron[];
   buiten_werkgebied: { reden: string } | null;
   toelichting: string;
+  /** Afgeleid door de api (G10d): de actieve deelvragen die aan deze stap hangen. Bij het opslaan gaat dit weg. */
+  deelvragen?: string[];
 }
 
 export interface ScenarioInhoud {
@@ -208,4 +212,74 @@ export function scenariosAlsMarkdown(scenarios: Scenario[], naam = ""): string {
   const delen = [`# Juridische scenario's${naam ? ` – ${naam}` : ""}`, ""];
   delen.push(...opVolgorde(scenarios).map((s) => scenarioAlsMarkdown(s).replace(/^#/gm, "##")));
   return delen.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+}
+
+// --- Stap ↔ deelvraag en de controle van 1e (G10d, plan methode-gaten fase 2c) ---------------------------------------
+
+/** De controle van 1e, zoals `api/app/scenario_controle.py` haar geeft: één telling voor de werkplek, het rapport en
+ *  later de toets van G5. De werkplek telt niet zelf. */
+export interface ScenarioControle {
+  deelvragen_zonder_stap: { id: string; vraag: string; soort: "direct" | "begrippenkader"; stap_verdwenen: boolean }[];
+  stappen_zonder_deelvraag: { id: string; scenario_id: string; sid: string; nr: string; gebeurtenis: string }[];
+  scenarios_zonder_happy: { id: string; sid: string; naam: string }[];
+  in_orde: boolean;
+  telling: {
+    deelvragen: number; stappen: number; scenarios: number;
+    deelvragen_buiten_scenario: number; stappen_buiten_werkgebied: number;
+  };
+}
+
+/** Een stap om uit te kiezen of naar te linken: waar hij staat en hoe hij heet. */
+export interface StapKeuze {
+  id: string; nr: string; gebeurtenis: string; scenario_id: string; scenario: string;
+  /** De deelvragen die er nu aan hangen: koppelen vervangt de lijst. */
+  deelvragen: string[];
+}
+
+/** Alle stappen met een id van de scenario's, in de volgorde van de scenario's en de tijd. */
+export function stapKeuzes(scenarios: readonly Scenario[] | null | undefined): StapKeuze[] {
+  return opVolgorde([...(scenarios ?? [])]).flatMap((s) => s.inhoud.stappen.flatMap((st) => st.id ? [{
+    id: st.id, nr: st.nr ?? "", gebeurtenis: st.gebeurtenis, scenario_id: s.id, scenario: `${s.sid} ${s.naam}`,
+    deelvragen: st.deelvragen ?? [],
+  }] : []));
+}
+
+/** "S01.2 De aanslag wordt opgelegd": een stap in één regel. */
+export function stapLabel(st: Pick<StapKeuze, "nr" | "gebeurtenis">): string {
+  return [st.nr, st.gebeurtenis].filter(Boolean).join(" ");
+}
+
+/** De deelvragen van een stap na koppelen (`aan`) of losmaken: de lijst vervangt bij de api, dus de hele set. Een
+ *  deelvraag die er al staat, staat er één keer. */
+export function stapDeelvragenNa(huidig: readonly string[] | undefined, deelvraagId: string, aan: boolean): string[] {
+  const nu = (huidig ?? []).filter((x) => x !== deelvraagId);
+  return aan ? [...nu, deelvraagId] : nu;
+}
+
+/** De signalen van de controle die op deze plek horen: op een scenariopagina de stappen van dat scenario, op de lijst
+ *  alles. Een deelvraag zonder gebeurtenis en een werkgebied zonder happy scenario gelden overal. */
+export function signalenVoor(c: ScenarioControle | null | undefined, scenarioId?: string) {
+  if (!c) return null;
+  const stappen = scenarioId ? c.stappen_zonder_deelvraag.filter((x) => x.scenario_id === scenarioId) : c.stappen_zonder_deelvraag;
+  const uit = { deelvragen: c.deelvragen_zonder_stap, stappen, zonderHappy: c.scenarios_zonder_happy.length > 0 };
+  return { ...uit, aantal: uit.deelvragen.length + uit.stappen.length + (uit.zonderHappy ? 1 : 0) };
+}
+
+/** De stand van 1e in één regel, voor de werkgebiedsamenvatting: wat er te melden is, of dat alles verbonden is. Zonder
+ *  scenario's en deelvragen is er nog niets te controleren. */
+export function controleZin(c: ScenarioControle): string {
+  const t = c.telling;
+  if (!t.scenarios && !t.deelvragen) return "Nog geen scenario's en deelvragen om te verbinden.";
+  if (c.in_orde) {
+    const uitzondering = t.deelvragen_buiten_scenario + t.stappen_buiten_werkgebied;
+    return `Elke deelvraag hangt aan een gebeurtenis en elke gebeurtenis aan een deelvraag${
+      uitzondering ? ` (${aantalTekst(uitzondering, "gemotiveerde uitzondering", "gemotiveerde uitzonderingen")})` : ""}.`;
+  }
+  const delen = [
+    c.deelvragen_zonder_stap.length && aantalTekst(c.deelvragen_zonder_stap.length, "deelvraag zonder gebeurtenis", "deelvragen zonder gebeurtenis"),
+    c.stappen_zonder_deelvraag.length && aantalTekst(c.stappen_zonder_deelvraag.length, "gebeurtenis zonder deelvraag", "gebeurtenissen zonder deelvraag"),
+    c.scenarios_zonder_happy.length && "geen happy scenario",
+  ].filter(Boolean) as string[];
+  const zin = delen.join(" · ");
+  return zin.charAt(0).toUpperCase() + zin.slice(1);
 }

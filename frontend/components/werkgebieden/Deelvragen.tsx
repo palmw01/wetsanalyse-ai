@@ -2,24 +2,28 @@
 
 import { Leeg } from "@/components/ui/Leeg";
 import Link from "next/link";
-import { useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 
 import { AutoTextarea } from "@/components/ui/AutoTextarea";
 import { BewerkKnop, BewerkVoet, useBewerken } from "@/components/ui/Bewerkbaar";
 import { Prullenbak } from "@/components/ui/Icoon";
 import { Button, IcoonKnop } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Field";
+import { Input, Select } from "@/components/ui/Field";
 import { Lijst, LijstRij, Sectie, StatusLabel, Voorstel as VoorstelRij } from "@/components/ui/Lijst";
+import { RedenKnop, useScenarioControle } from "@/components/werkgebieden/ScenarioKoppeling";
 import type { Mutatie } from "@/components/werkgebieden/WerkgebiedProject";
-import { slaDeelvragenOp, wijzigDeelvraag } from "@/lib/api";
+import { haalDeelvraagOnderwerpen, slaDeelvragenOp, wijzigDeelvraag } from "@/lib/api";
 import { bronnenZin, deelvraagStand, voortgangZin, type DeelvraagSelectie } from "@/lib/bronselectie";
 import {
-  conceptFout, conceptVan, deelvraagStappen, deelvragenSamen, herkomstZin, overgenomenZin, splits, vervangtZin,
-  type DeelvraagConcept,
+  DEELVRAAG_SOORT_LABEL, conceptFout, conceptVan, deelvraagStappen, deelvragenSamen, herkomstZin, overgenomenZin, splits,
+  vervangtZin, type DeelvraagConcept,
 } from "@/lib/deelvragen";
-import type { Deelvraag, Werkgebied } from "@/lib/types";
+import { stapKeuzes, stapLabel, type StapKeuze } from "@/lib/scenario";
+import type { Deelvraag, DeelvraagSoort, Werkgebied } from "@/lib/types";
 import { useBronselectieStand } from "@/lib/useBronselectieStand";
-import { deelvraagPad } from "@/lib/werkgebiedPaden";
+import { useScenarios } from "@/lib/useScenario";
+import { groepeerOpOnderwerp } from "@/lib/werkgebied";
+import { deelvraagPad, scenarioPad } from "@/lib/werkgebiedPaden";
 
 /** Deelvragen bij een werkgebied, bovenaan de tab Bronnen (optioneel; open keuze 4).
  *
@@ -55,6 +59,17 @@ export function Deelvragen({ wg, muteer, onOnbewaard }: {
   });
 
   const perId = new Map((stand?.deelvragen ?? []).map((d) => [d.id, d]));
+  // Stap ↔ deelvraag (G10d): de stappen waaraan een deelvraag hangt, en wat de controle van 1e over haar zegt. Beide
+  // falen stil: dan staat er geen stap en geen signaal, nooit een verkeerd signaal.
+  const { scenarios } = useScenarios(wg.id);
+  const { controle } = useScenarioControle(actief.length ? wg.id : undefined, wg.revisie);
+  const stappen = new Map(stapKeuzes(scenarios).map((st) => [st.id, st]));
+  const zonderStap = new Set((controle?.deelvragen_zonder_stap ?? []).map((d) => d.id));
+  const rij = (d: Deelvraag, nr: number) => (
+    <DeelvraagRij key={d.id} nummer={nr} wg={wg} deelvraag={d} selectie={perId.get(d.id)} muteer={muteer}
+      stappen={(d.stappen ?? []).map((id) => stappen.get(id)).filter((x): x is StapKeuze => !!x)}
+      zonderGebeurtenis={zonderStap.has(d.id)} />
+  );
 
   return (
     <Sectie data-deelvragen titel="Deelvragen" telling={actief.length}
@@ -67,13 +82,17 @@ export function Deelvragen({ wg, muteer, onOnbewaard }: {
         </Lijst>
       )}
       {bw.open ? (
-        <DeelvragenBewerken bw={bw} oud={actief} />
+        <DeelvragenBewerken bw={bw} oud={actief} werkgebiedId={wg.id} />
       ) : actief.length > 0 ? (
-        <Lijst genummerd label="Deelvragen">
-          {actief.map((d, i) => (
-            <DeelvraagRij key={d.id} nummer={i + 1} wg={wg} deelvraag={d} selectie={perId.get(d.id)} />
-          ))}
-        </Lijst>
+        // G17: met onderwerpen per onderwerp gegroepeerd; elke deelvraag houdt haar nummer in de hele lijst.
+        groepeerOpOnderwerp(actief).map((g) => (
+          <Fragment key={g.onderwerp ?? ""}>
+            {g.onderwerp && <h4 className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted first:mt-0" data-onderwerp-kop>{g.onderwerp}</h4>}
+            <Lijst genummerd label={g.onderwerp ? `Deelvragen over ${g.onderwerp}` : "Deelvragen"}>
+              {g.deelvragen.map(({ d, nr }) => rij(d, nr))}
+            </Lijst>
+          </Fragment>
+        ))
       ) : (
         <Leeg data-geen-deelvragen>
           Nog geen deelvragen. Voeg ze toe met <em>Bewerken</em>, of vraag Lex in het gesprek om ze voor te stellen.
@@ -86,12 +105,22 @@ export function Deelvragen({ wg, muteer, onOnbewaard }: {
 /** De bewerkstand van het blok: per deelvraag een veld en een prullenbak; een verwijderde staat doorgestreept met
  *  *Terugzetten* tot *Opslaan*. Enter in een gevulde regel opent een nieuwe eronder (zoals `MeerRegels`), Ctrl/⌘+Enter
  *  slaat op, Escape annuleert. */
-function DeelvragenBewerken({ bw, oud }: {
+function DeelvragenBewerken({ bw, oud, werkgebiedId }: {
   bw: ReturnType<typeof useBewerken<DeelvraagConcept[]>>;
   /** De deelvragen zoals ze nu bewaard zijn. */
   oud: readonly Deelvraag[];
+  werkgebiedId: string;
 }) {
   const [focus, setFocus] = useState<number | null>(null);
+  // G17: de onderwerpen die er al zijn, als keuze bij het veld (een `datalist`: kiezen of zelf typen). Faalt stil.
+  const [onderwerpen, setOnderwerpen] = useState<string[]>([]);
+  useEffect(() => {
+    let levend = true;
+    haalDeelvraagOnderwerpen(werkgebiedId).then((o) => levend && setOnderwerpen(o.onderwerpen.map((x) => x.onderwerp)))
+      .catch(() => undefined);
+    return () => { levend = false; };
+  }, [werkgebiedId]);
+  const lijstId = `onderwerpen-${werkgebiedId}`;
   const regels = bw.concept;
   const zet = (i: number, w: Partial<DeelvraagConcept>) => bw.zet(regels.map((c, j) => (j === i ? { ...c, ...w } : c)));
   const erbij = (na: number) => {
@@ -127,6 +156,17 @@ function DeelvragenBewerken({ bw, oud }: {
                     autoFocus={focus === i || (focus === null && i === 0)}
                     placeholder={c.id ? "" : "Bijvoorbeeld: Wanneer vervalt de betalingstermijn?"}
                     onChange={(e) => zet(i, { vraag: e.target.value })} onKeyDown={toetsen(i)} />
+                  <div className="mt-1.5 flex flex-col gap-2 sm:flex-row" data-deelvraag-kenmerken>
+                    <Select aria-label={`Soort van deelvraag ${i + 1}`} className="sm:w-72" value={c.soort ?? "direct"}
+                      data-deelvraag-soort onChange={(e) => zet(i, { soort: e.target.value as DeelvraagSoort })}>
+                      {(Object.keys(DEELVRAAG_SOORT_LABEL) as DeelvraagSoort[]).map((k) => (
+                        <option key={k} value={k}>{DEELVRAAG_SOORT_LABEL[k]}</option>
+                      ))}
+                    </Select>
+                    <Input aria-label={`Onderwerp van deelvraag ${i + 1}`} placeholder="Onderwerp (optioneel)" maxLength={100}
+                      list={lijstId} value={c.onderwerp ?? ""} className="sm:w-56" data-deelvraag-onderwerp-veld
+                      onChange={(e) => zet(i, { onderwerp: e.target.value })} />
+                  </div>
                 </div>
                 <IcoonKnop aria-label={`Deelvraag ${i + 1} verwijderen`} className="mt-1.5"
                   onClick={() => c.id ? zet(i, { weg: true }) : bw.zet(regels.filter((_, j) => j !== i))}>
@@ -137,6 +177,7 @@ function DeelvragenBewerken({ bw, oud }: {
           </li>
         ))}
       </ol>
+      <datalist id={lijstId}>{onderwerpen.map((o) => <option key={o} value={o} />)}</datalist>
       <button type="button" onClick={() => erbij(regels.length - 1)}
         className="focus-ring mt-2 rounded text-sm font-medium text-lint hover:underline">
         + Nog een deelvraag
@@ -198,12 +239,18 @@ export function DeelvraagVoorstel({ wgId, deelvraag: d, alle, muteer }: {
 
 /** Eén deelvraag als rij (spoor H3): de vraag als link naar haar pagina, waar de bronnen als boom staan;
  *  hier alleen wie haar stelde en hoeveel er bij hoort. Bewerken en verwijderen gaan via *Bewerken* van het blok
- *  (5 nov 2026). Bronnen komen bij een deelvraag via de bronselectie, niet hier. */
-function DeelvraagRij({ nummer, wg, deelvraag: d, selectie }: {
+ *  (5 nov 2026). Bronnen komen bij een deelvraag via de bronselectie, niet hier.
+ *
+ *  G10d: de stappen waaraan ze hangt, elk als link naar de stap; hangt ze aan geen gebeurtenis, dan zegt het label dat,
+ *  met *Buiten het scenario…* (een gemotiveerde uitzondering). Koppelen aan een stap gaat op de scenariopagina. */
+function DeelvraagRij({ nummer, wg, deelvraag: d, selectie, muteer, stappen, zonderGebeurtenis }: {
   nummer: number;
   wg: Werkgebied;
   deelvraag: Deelvraag;
   selectie?: DeelvraagSelectie;
+  muteer: Mutatie;
+  stappen: StapKeuze[];
+  zonderGebeurtenis: boolean;
 }) {
   const bronnen = wg.bronnen.filter((b) => d.bronnen.includes(b.id));
   const regelingen = new Set(bronnen.map((b) => b.bwb_id || b.bron_iri.split(":")[2])).size;
@@ -212,8 +259,31 @@ function DeelvraagRij({ nummer, wg, deelvraag: d, selectie }: {
   return (
     <LijstRij data-deelvraag={d.id} voor={`${nummer}.`}
       titel={<Link href={deelvraagPad(wg.id, d.id)} className="focus-ring rounded font-medium text-ink hover:text-lint hover:underline">{d.vraag}</Link>}
-      meta={<>{herkomstZin(d, true)} · {omvang}</>}
-      status={st && <StatusLabel toon={st.toon} data-stand={selectie?.status}>{st.label}</StatusLabel>} />
+      meta={<>
+        {herkomstZin(d, true)} · {omvang}{d.soort === "begrippenkader" ? ` · ${DEELVRAAG_SOORT_LABEL.begrippenkader.toLowerCase()}` : ""}
+        {stappen.length > 0 && (
+          <span className="mt-0.5 block" data-deelvraag-stappen>
+            Bij {stappen.map((x, i) => (
+              <Fragment key={x.id}>{i > 0 && ", "}
+                <Link href={`${scenarioPad(wg.id, x.scenario_id)}#stap-${x.id}`} data-deelvraag-stap={x.id}
+                  className="focus-ring rounded text-lint underline-offset-2 hover:underline">{stapLabel(x)}</Link>
+              </Fragment>
+            ))}
+          </span>
+        )}
+        {d.buiten_scenario && <span className="mt-0.5 block" data-buiten-scenario>Buiten het scenario: {d.buiten_scenario}</span>}
+      </>}
+      status={(st || zonderGebeurtenis) && (
+        <span className="flex flex-wrap justify-end gap-1">
+          {zonderGebeurtenis && <StatusLabel toon="geel" data-zonder-gebeurtenis>zonder gebeurtenis</StatusLabel>}
+          {st && <StatusLabel toon={st.toon} data-stand={selectie?.status}>{st.label}</StatusLabel>}
+        </span>
+      )}
+      acties={zonderGebeurtenis && (
+        <RedenKnop tekst="Buiten het scenario…" wat={`deelvraag ${nummer}`} bezig={false} data-deelvraag-buiten={d.id}
+          onReden={(reden) => muteer((r) => wijzigDeelvraag(wg.id, d.id, { buiten_scenario: reden }, r),
+            { gelukt: "De deelvraag staat nu buiten het scenario." })} />
+      )} />
   );
 }
 

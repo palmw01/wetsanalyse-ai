@@ -196,9 +196,11 @@ const WERKGEBIED_ROUTES = new Map<string, RouteRegel>([
   // De beoordeelde voorbeelden als validatiegevallen (G16): alleen lezen.
   ["validatiegevallen", (pad) => pad.length === 2],
   // Juridische scenario's (G10b): de lijst, de volgorde (`volgorde` staat op de plek van een id), één scenario, zijn
-  // revisies en besluiten.
+  // revisies en besluiten; de controle van 1e (`controle`, ook op de plek van een id) en de deelvragen van één stap
+  // (G10d).
   ["scenarios", (pad) => pad.length <= 3
-    || (pad.length === 4 && !!pad[2] && isEen(pad[3], "accorderen", "heropenen", "revisies"))],
+    || (pad.length === 4 && !!pad[2] && isEen(pad[3], "accorderen", "heropenen", "revisies"))
+    || (pad.length === 6 && !!pad[2] && pad[3] === "stappen" && !!pad[4] && pad[5] === "deelvragen")],
   ["groepen", groepRoute],
   ["begrippen", begripRoute],
 ]);
@@ -419,3 +421,26 @@ export function toestandMeldingen(t: Toestanden | null): string[] {
   if (!t.volledig) zinnen.push("De geldigheid van de regelingen is nu niet op te halen.");
   return zinnen;
 }
+
+// --- Deelvragen per onderwerp (G17, plan methode-gaten fase 2c) ----------------------------------------------------
+
+/** De deelvragen per onderwerp, als er onderwerpen zijn: de groepen in de volgorde waarin hun eerste deelvraag staat,
+ *  zonder onderwerp als laatste. Elke deelvraag houdt haar nummer in de hele lijst (`nr`, vanaf 1), zodat "deelvraag
+ *  3" overal dezelfde is. Zonder onderwerpen: één groep met kop `null`. */
+export function groepeerOpOnderwerp<T extends { onderwerp?: string }>(deelvragen: readonly T[]):
+  { onderwerp: string | null; deelvragen: { d: T; nr: number }[] }[] {
+  const genummerd = deelvragen.map((d, i) => ({ d, nr: i + 1 }));
+  const naam = (d: T) => (d.onderwerp ?? "").trim();
+  if (!genummerd.some(({ d }) => naam(d))) return [{ onderwerp: null, deelvragen: genummerd }];
+  const groepen = new Map<string, { d: T; nr: number }[]>();
+  for (const x of genummerd) {
+    const sleutel = naam(x.d);
+    if (!groepen.has(sleutel)) groepen.set(sleutel, []);
+    groepen.get(sleutel)!.push(x);
+  }
+  const met = [...groepen].filter(([k]) => k).map(([k, v]) => ({ onderwerp: k, deelvragen: v }));
+  const zonder = groepen.get("");
+  return zonder ? [...met, { onderwerp: ZONDER_ONDERWERP, deelvragen: zonder }] : met;
+}
+
+export const ZONDER_ONDERWERP = "Zonder onderwerp";

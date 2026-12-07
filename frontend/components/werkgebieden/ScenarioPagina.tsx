@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 import { MeerMenu, MenuVerwijder } from "@/components/ui/MeerMenu";
@@ -18,10 +18,11 @@ import { artefactPad, projectPad } from "@/lib/werkgebiedPaden";
 
 /** Eén juridisch scenario op een eigen pagina binnen zijn werkgebied (G10b), in de vorm van `RegelPagina`. */
 export function ScenarioPagina({ scenarioId }: { scenarioId: string }) {
-  const { wg, zetBreed } = useWerkgebied();
+  const { wg, zetBreed, laad } = useWerkgebied();
   const router = useRouter();
   const stand = useScenario({ werkgebiedId: wg.id, scenarioId });
-  const { scenarios } = useScenarios(wg.id);
+  const { scenarios, laad: laadScenarios } = useScenarios(wg.id);
+  const naKoppeling = useCallback(() => { void laad(); laadScenarios(); }, [laad, laadScenarios]);
   useEffect(() => {
     zetBreed(true);
     return () => zetBreed(false);
@@ -56,7 +57,7 @@ export function ScenarioPagina({ scenarioId }: { scenarioId: string }) {
             </MeerMenu>} />
         )}
       />
-      <ScenarioInhoud stand={stand} wg={wg} scenarios={scenarios} />
+      <ScenarioInhoud stand={stand} wg={wg} scenarios={scenarios} onGewijzigd={naKoppeling} />
     </div>
   );
 }
