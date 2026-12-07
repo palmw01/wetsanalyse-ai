@@ -170,6 +170,15 @@ const begripRoute: RouteRegel = (pad) => {
   return b === "koppelingen" && !!c;                                  // één koppeling
 };
 
+const scenarioRoute: RouteRegel = (pad) => {
+  const [, , a, b, c, d] = pad;
+  if (pad.length <= 3) return true;
+  if (!a) return false;
+  if (pad.length === 4) return isEen(b, "accorderen", "heropenen", "revisies", "signalen", "naspelen", "naspelingen");
+  if (pad.length === 5) return (b === "signalen" && c === "besluiten") || (b === "naspelingen" && !!c);
+  return (b === "stappen" && !!c && d === "deelvragen") || (b === "naspelingen" && !!c && d === "oordelen");
+};
+
 /** Per deel van een werkgebied welke paden de werkplek doorlaat; een deel dat er niet in staat, gaat dicht. */
 const WERKGEBIED_ROUTES = new Map<string, RouteRegel>([
   ["bronnen", (pad) => pad.length <= 3],
@@ -197,10 +206,8 @@ const WERKGEBIED_ROUTES = new Map<string, RouteRegel>([
   ["validatiegevallen", (pad) => pad.length === 2],
   // Juridische scenario's (G10b): de lijst, de volgorde (`volgorde` staat op de plek van een id), één scenario, zijn
   // revisies en besluiten; de controle van 1e (`controle`, ook op de plek van een id) en de deelvragen van één stap
-  // (G10d).
-  ["scenarios", (pad) => pad.length <= 3
-    || (pad.length === 4 && !!pad[2] && isEen(pad[3], "accorderen", "heropenen", "revisies"))
-    || (pad.length === 6 && !!pad[2] && pad[3] === "stappen" && !!pad[4] && pad[5] === "deelvragen")],
+  // (G10d); de signalen van 3c met hun besluiten, en het naspelen (G10e).
+  ["scenarios", scenarioRoute],
   ["groepen", groepRoute],
   ["begrippen", begripRoute],
 ]);

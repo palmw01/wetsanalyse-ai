@@ -349,3 +349,18 @@ describe("de routes van stap en controle (G10d)", () => {
     expect(isWerkgebiedRoute(["w", "deelvragen", "onderwerpen"])).toBe(true);
   });
 });
+
+describe("de routes van aanvullen en naspelen (G10e)", () => {
+  it("laat de signalen, hun besluiten en het naspelen door, en niets ernaast", () => {
+    for (const pad of [
+      ["w", "scenarios", "s1", "signalen"], ["w", "scenarios", "s1", "signalen", "besluiten"],
+      ["w", "scenarios", "s1", "naspelen"], ["w", "scenarios", "s1", "naspelingen"],
+      ["w", "scenarios", "s1", "naspelingen", "n1"], ["w", "scenarios", "s1", "naspelingen", "n1", "oordelen"],
+    ]) expect(isWerkgebiedRoute(pad)).toBe(true);
+    for (const pad of [
+      ["w", "scenarios", "s1", "signalen", "iets"], ["w", "scenarios", "s1", "naspelen", "x"],
+      ["w", "scenarios", "s1", "naspelingen", "n1", "iets"], ["w", "scenarios", "s1", "naspelingen", "", "oordelen"],
+      ["w", "scenarios", "", "naspelingen"], ["w", "scenarios", "s1", "naspelingen", "n1", "stappen", "st", "oordeel"],
+    ]) expect(isWerkgebiedRoute(pad)).toBe(false);
+  });
+});

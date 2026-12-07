@@ -1941,10 +1941,26 @@ toestand ervoor, het rechtsfeit, de rechtsgevolgen (ontstaat, wijzigt, eindigt, 
   soort en onderwerp (met de bestaande onderwerpen uit `…/deelvragen/onderwerpen` als keuze, gegroepeerd met
   `groepeerOpOnderwerp`) en *zonder gebeurtenis* met *Buiten het scenario…*. `WerkgebiedSamenvatting` noemt de stand van 1e
   in één regel (`controleZin`) met een link naar de scenario's.
-- De allowlist (`isWerkgebiedRoute`) laat `scenarios`, `scenarios/volgorde`, `scenarios/controle`,
-  `scenarios/{id}/stappen/{stap}/deelvragen` en `scenarios/{id}` met `accorderen|heropenen|revisies` door.
+- **Aanvullen en naspelen** (G10e, plan methode-gaten fase 2e; `components/werkgebieden/ScenarioNaspelen.tsx`). Boven de
+  stappen staat het blok *Aanvullen* (`AanvulSignalen`, `data-scenario-aanvullen`) met de signalen van 3c die de api op het
+  scenario zet (`Scenario.signalen`, `signalenVan`): een begrip op een rechtsbetrekking of rechtsfeit dat in geen stap staat,
+  een stap met een vervangen begrip (met de opvolger), een rechtsfeit zonder bron, en *opnieuw naspelen*. De melding is een
+  zin van de api; de werkplek bouwt hem niet. *Hoort er niet in…* (`RedenKnop`, reden verplicht) besluit een signaal
+  (`besluitScenarioSignaal`), *Terugnemen* onder *Hoort er niet in (n)* zet het weer open (`neemSignaalbesluitTerug`, DELETE
+  met `?sleutel=`); *opnieuw naspelen* is niet te besluiten. Een keuze *Scenario* | *Naspelen* (`KeuzeRij` met `FilterChip`
+  als tabs, `data-modus`) wisselt de hoofdkolom: `NaspeelModus` toont per stap de juridische kern (`StapJuridisch`, dezelfde
+  weergave als de tijdlijn), daarnaast de begrippen en regels met hun status (`GET …/naspelen`, `haalNaspeelContext`), en
+  in een lopende naspeling per stap een oordeel (`OordeelInvoer`: *Klopt*, *Klopt niet*, *Onduidelijk*; onduidelijk vraagt een
+  reden, *klopt niet* maakt bij de api een open punt aan de stap). *Naspelen beginnen* / *Opnieuw naspelen* (`beginNaspeling`),
+  het oordeel via `oordeelOverStap` (`POST …/naspelingen/{n}/oordelen` met `stap_id` in de body: het pad blijft binnen de
+  zes segmenten van de allowlist). De stand in één zin: `naspelingZin`. Een oude naspeling (`actueel: false`) is alleen te
+  lezen. Geen modelstap en geen *Vraag Lex* in de modus.
+- De allowlist (`isWerkgebiedRoute`, `scenarioRoute`) laat `scenarios`, `scenarios/volgorde`, `scenarios/controle`,
+  `scenarios/{id}/stappen/{stap}/deelvragen`, `scenarios/{id}` met `accorderen|heropenen|revisies|signalen|naspelen|naspelingen`,
+  `scenarios/{id}/signalen/besluiten`, `scenarios/{id}/naspelingen/{n}` en `…/naspelingen/{n}/oordelen` door.
 - Browserregressie: `scripts/test-scenarios.mjs` (ook koppelen en het signaalblok met axe; met `SCENARIOS_SCREENSHOT=<map>`
-  beelden op 1440 en 390 px).
+  beelden op 1440 en 390 px) en `scripts/test-scenario-naspelen.mjs` (aanvullen en naspelen met axe; `NASPELEN_SCREENSHOT`).
+  DOM-test: `components/werkgebieden/ScenarioNaspelen.dom.test.ts`.
 
 ## Instellingen › Aanpassingen (plan `docs/architectuur/plan-instellingen-aanpassingen.md`)
 

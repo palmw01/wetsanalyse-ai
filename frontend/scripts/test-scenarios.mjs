@@ -38,7 +38,7 @@ const NIET_NAGEBOOTST = [
 
 const base = process.env.TEST_URL || "http://localhost:3109";
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, headless: true });
-const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+const page = await (await browser.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
 const errors = [], mutaties = [];
 page.on("pageerror", (e) => errors.push(e.message));
 await page.context().addCookies(await sessieCookies(base));
