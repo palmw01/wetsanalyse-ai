@@ -128,8 +128,8 @@ async def get_naspeling(werkgebied_id: str, scenario_id: str, naspeling_id: str,
     return await scenario_naspelen.haal(werkgebied_id, scenario_id, naspeling_id)
 
 
-@router.post("/scenarios/{scenario_id}/naspelingen/{naspeling_id}/stappen/{stap_id}/oordeel")
-async def post_oordeel(werkgebied_id: str, scenario_id: str, naspeling_id: str, stap_id: str, req: StapOordeel,
+@router.post("/scenarios/{scenario_id}/naspelingen/{naspeling_id}/oordelen")
+async def post_oordeel(werkgebied_id: str, scenario_id: str, naspeling_id: str, req: StapOordeel,
                        actor: str = Depends(actieve_userid)):
     """Klopt, klopt niet (een open punt aan de stap) of onduidelijk (met een reden)."""
-    return await scenario_naspelen.oordeel(werkgebied_id, scenario_id, naspeling_id, stap_id, req, actor)
+    return await scenario_naspelen.oordeel(werkgebied_id, scenario_id, naspeling_id, req.stap_id, req, actor)
