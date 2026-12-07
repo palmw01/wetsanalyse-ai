@@ -6,7 +6,7 @@ from enum import Enum
 from typing import Literal
 
 from bronmodel.connectors import NAMEN as CONNECTOR_NAMEN
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from . import tooi
 
@@ -66,6 +66,27 @@ def _regelingen(v: list[RegelingKeuze] | None) -> list[RegelingKeuze] | None:
     return list(uniek.values())
 
 
+class Praktijkvoorbeeld(BaseModel):
+    """Eén praktijkvoorbeeld (G7, activiteit 1b). Zonder `id` is het nieuw; met het id van een bestaand voorbeeld blijft
+    het dat voorbeeld (een scenario verwijst ernaar). De volgorde van de lijst is die van gangbaar naar zeldzaam."""
+    model_config = ConfigDict(extra="forbid")
+    id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9-]{1,64}$")
+    tekst: str = Field(min_length=1, max_length=4000)
+
+    @field_validator("tekst")
+    @classmethod
+    def _tekst(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("een praktijkvoorbeeld heeft tekst")
+        return v.strip()
+
+
+def _voorbeelden(v: list[Praktijkvoorbeeld] | None) -> list[Praktijkvoorbeeld] | None:
+    if v is not None and len({x.id for x in v if x.id}) != len([x for x in v if x.id]):
+        raise ValueError("elk praktijkvoorbeeld komt één keer voor")
+    return v
+
+
 class WerkgebiedInvoer(BaseModel):
     naam: str = Field(min_length=1, max_length=200)
     analysevraag: str = Field(default="", max_length=4000)
@@ -76,6 +97,8 @@ class WerkgebiedInvoer(BaseModel):
     context: str = Field(default="", max_length=4000)
     doel: str = Field(default="", max_length=4000)
     praktijkvoorbeeld: str = Field(default="", max_length=4000)
+    # G7: meer voorbeelden, van gangbaar naar zeldzaam. Gaat voor `praktijkvoorbeeld` als beide er zijn.
+    praktijkvoorbeelden: list[Praktijkvoorbeeld] = Field(default_factory=list, max_length=20)
     # De gebeurtenis in de term van de wet (zoekvragen a–d); leeg = nog niet gekozen.
     gebeurtenis: str = Field(default="", max_length=200)
     # Het zoekbereik: de regelingen waarin de bronselectie zoekt.
@@ -139,6 +162,8 @@ class WerkgebiedWijziging(BaseModel):
     context: str | None = Field(default=None, max_length=4000)
     doel: str | None = Field(default=None, max_length=4000)
     praktijkvoorbeeld: str | None = Field(default=None, max_length=4000)
+    # G7: de hele lijst in de nieuwe volgorde (vervangt hem); `praktijkvoorbeeld` alleen zet de tekst van de eerste.
+    praktijkvoorbeelden: list[Praktijkvoorbeeld] | None = Field(default=None, max_length=20)
     gebeurtenis: str | None = Field(default=None, max_length=200)
     regelingen: list[RegelingKeuze] | None = Field(default=None, max_length=20)
     thema: str | None = Field(default=None, max_length=200)
@@ -156,6 +181,17 @@ class WerkgebiedWijziging(BaseModel):
     @classmethod
     def _t(cls, v: str | None) -> str | None:
         return _thema(v) if v is not None else None
+
+    @field_validator("praktijkvoorbeelden")
+    @classmethod
+    def _pv(cls, v: list[Praktijkvoorbeeld] | None) -> list[Praktijkvoorbeeld] | None:
+        return _voorbeelden(v)
+
+    @model_validator(mode="after")
+    def _een_van_beide(self) -> "WerkgebiedWijziging":
+        if self.praktijkvoorbeeld is not None and self.praktijkvoorbeelden is not None:
+            raise ValueError("geef praktijkvoorbeeld of praktijkvoorbeelden, niet allebei")
+        return self
 
     @field_validator("gebeurtenis")
     @classmethod

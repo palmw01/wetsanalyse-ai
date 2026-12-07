@@ -24,7 +24,7 @@ from bronmodel.vindplaats import vindplaats as bron_vindplaats
 from fastapi import HTTPException
 
 from . import (annotatie_v2_relaties, regelskelet, diagram, annotatie_v2_store, begrip_relatie_store, jas_relaties, begrip_store, begrippen_run_store, bronselectie, db, markdown_opmaak,
-               documenten_store, open_punt_store, pdf_opmaak, werkgebied_store)
+               documenten_store, open_punt_store, pdf_opmaak, scenario_store, werkgebied_store)
 from .annotatie_export import herkomst_regels
 from .annotatie_v2_contracts import BEOORDEELD
 from .bestandsnaam import met_tijd
@@ -35,7 +35,7 @@ from .werkgebied_rapport import (DOSSIERVELDEN, Afwijking, Artikel, Begrip, Begr
                                  DeelvraagBron, Deelvragen, Document, Dossier, DossierVeld, Fragment, Besluit, Handeling, Herkomst, Kerncijfers, KlasseTelling, Markering,
                                  Markeringsrelatie, Regelskelet, RelatieEind, SkeletOperator, SkeletParameter, Skeletdeel,
                                  Onbereikbaar, OpenGroep, OpenPunt, OpenPuntLezing, OpenPuntToets, OpenRelatie, Passage, Rapport, Regel, Regeling, RegelingInfo, Span, Structuurdeel, Verwijzing, Relatie, Selectie, Signaal,
-                                 DocumentCitaat, GedeeldDocument, Stand, Telling, UitgeslotenBron, Verantwoording, Voorbeeld, Voorblad, Wettekst, Zoekdekking, Zoekregeling,
+                                 DocumentCitaat, GedeeldDocument, Scenario, ScenarioBetrekking, ScenarioGevolg, ScenarioStap, Stand, Telling, UitgeslotenBron, Verantwoording, Voorbeeld, Voorblad, Wettekst, Zoekdekking, Zoekregeling,
                                  BESLUITEN, datum, inhoud_hash, kort, rapport_regels)
 
 
@@ -96,6 +96,7 @@ async def verzamel(werkgebied_id: str, actor: str, resolve: Resolver,
             "groepen": await begrippen_run_store.groepen(werkgebied_id),
             "audit": await werkgebied_store.audit(werkgebied_id, None),
             "open_punten": await open_punt_store.lijst(werkgebied_id),
+            "scenarios": await scenario_store.lijst(werkgebied_id),
             # De bijlage Eigen documenten (ADR-019, 5e): alleen als de proefvlag aanstaat.
             "eigen_documenten": await documenten_store.rapport_documenten(werkgebied_id) if get_settings().documenten else None,
             "export": {"actor": actor, "op": db.utcnow().isoformat(), "inhoud": inhoud}}
@@ -182,7 +183,8 @@ def _voorblad(data: dict, nodes: dict[str, dict]) -> Voorblad:
 def _dossier(data: dict) -> Dossier:
     wg = data["werkgebied"]
     return Dossier(velden=[DossierVeld(veld=v, tekst=wg.get(v) or "") for v in DOSSIERVELDEN],
-                   zoekbereik=[Zoekregeling(bwb_id=r["bwb_id"], label=r.get("label") or "") for r in wg.get("regelingen") or []])
+                   zoekbereik=[Zoekregeling(bwb_id=r["bwb_id"], label=r.get("label") or "") for r in wg.get("regelingen") or []],
+                   praktijkvoorbeelden=[v["tekst"] for v in wg.get("praktijkvoorbeelden") or []])
 
 
 def _deelvragen(data: dict, nodes: dict[str, dict]) -> Deelvragen:
@@ -664,6 +666,60 @@ def _open_punten(data: dict, nodes: dict[str, dict]) -> list[OpenPunt]:
     return uit
 
 
+def _scenario_verwijzing(soort: str, id_: str, data: dict, nodes: dict[str, dict]) -> str:
+    """Een begrip, markering of bronselectie uit een scenario, leesbaar; wat er niet meer is, zegt dat."""
+    if soort == "begrip":
+        b = next((b for b in data["begrippen"] if b["id"] == id_), None)
+        return f"begrip “{b['inhoud']['naam']}”" if b else f"begrip {id_} (bestaat niet meer)"
+    if soort == "bronselectie":
+        sel = next((x for x in data["werkgebied"]["bronnen"] if x["id"] == id_), None)
+        return _vindplaats(sel["bron_iri"], nodes) if sel else f"bron {id_} (niet meer geselecteerd)"
+    return _aanhaking({"soort": "markering", "id": id_}, data, nodes)
+
+
+def _scenario_betrekking(rb: dict, data: dict, nodes: dict[str, dict]) -> ScenarioBetrekking:
+    v = rb.get("verwijzing")
+    tekst = rb.get("tekst") or ""
+    if v:
+        label = _scenario_verwijzing(v["soort"], v["id"], data, nodes)
+        tekst = f"{tekst} ({label})" if tekst else label
+    return ScenarioBetrekking(tekst=tekst, stand=rb.get("stand") or ("geanalyseerd" if v else "nog_niet_geanalyseerd"),
+                              bronnen=[_scenario_verwijzing(b["soort"], b["id"], data, nodes) for b in rb.get("bronnen") or []])
+
+
+def _rechtsfeit(f: dict | None, data: dict, nodes: dict[str, dict]) -> str:
+    if not f:
+        return ""
+    return "; ".join(_scenario_verwijzing(s, f[k], data, nodes)
+                     for s, k in (("markering", "markering_id"), ("begrip", "begrip_id")) if f.get(k))
+
+
+def _scenarios(data: dict, nodes: dict[str, dict]) -> list[Scenario]:
+    voorbeelden = {v["id"]: (n, v["tekst"]) for n, v in enumerate(data["werkgebied"].get("praktijkvoorbeelden") or [], start=1)}
+    uit = []
+    for sc in data.get("scenarios") or []:
+        i = sc["inhoud"]
+        rs = i.get("rechtssubject") or {}
+        pv = voorbeelden.get(i.get("praktijkvoorbeeld_id", ""))
+        uit.append(Scenario(
+            sid=sc["sid"], naam=sc["naam"], happy=sc["happy"], variant_van=sc.get("variant_van_sid") or "",
+            afwijking=i.get("afwijking") or "", status=sc["status"], toelichting=i.get("toelichting") or "",
+            rechtssubject=", ".join(filter(None, [rs.get("rol"), rs.get("naam") and f"bijvoorbeeld {rs['naam']}"])),
+            praktijkvoorbeeld=f"{pv[0]}. {pv[1]}" if pv else "", door="lex" if sc.get("herkomst") == "lex" else "analist",
+            stappen=[ScenarioStap(
+                nr=st["nr"], gebeurtenis=st["gebeurtenis"], moment=st.get("moment") or "", soort=st.get("soort") or "",
+                rechtsfeit=_rechtsfeit(st.get("rechtsfeit"), data, nodes),
+                voor=[_scenario_betrekking(x, data, nodes) for x in st.get("toestand_voor") or []],
+                na=[_scenario_betrekking(x, data, nodes) for x in st.get("toestand_na") or []],
+                gevolgen=[ScenarioGevolg(effect=g["effect"], betrekking=_scenario_betrekking(g["rechtsbetrekking"], data, nodes),
+                                         grondslag=f"relatie {g['grondslag']['relatie_id']}" if g.get("grondslag") else "")
+                          for g in st.get("rechtsgevolgen") or []],
+                bronnen=[_scenario_verwijzing(b["soort"], b["id"], data, nodes) for b in st.get("bronnen") or []],
+                buiten=(st.get("buiten_werkgebied") or {}).get("reden") or "", toelichting=st.get("toelichting") or "")
+                for st in i.get("stappen") or []]))
+    return uit
+
+
 def _eigen_documenten(data: dict) -> list[GedeeldDocument] | None:
     docs = data.get("eigen_documenten")
     if docs is None:
@@ -680,7 +736,7 @@ def bouw_rapport(data: dict, verklaringen: dict) -> Rapport:
     nodes = _nodes(data)
     r = Rapport(stand=Stand(op=data["export"]["op"], door=data["export"]["actor"]), document=_document(data),
                 voorblad=_voorblad(data, nodes), samenvatting=_kerncijfers(data),
-                dossier=_dossier(data), deelvragen=_deelvragen(data, nodes), wettekst=_wettekst(data, nodes, verklaringen),
+                dossier=_dossier(data), deelvragen=_deelvragen(data, nodes), scenarios=_scenarios(data, nodes), wettekst=_wettekst(data, nodes, verklaringen),
                 begrippen=_begrippen(data, nodes), open_punten=_open_punten(data, nodes),
                 verantwoording=_verantwoording(data, nodes), eigen_documenten=_eigen_documenten(data))
     return r.model_copy(update={"document": r.document.model_copy(update={"inhoud_hash": inhoud_hash(r)})})

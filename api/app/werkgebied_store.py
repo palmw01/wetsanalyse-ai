@@ -52,7 +52,9 @@ def _werkgebied(row) -> dict:
     peildatum = row.peildatum or aanmaakdag
     return {"id": row.id, "naam": row.naam, "analysevraag": row.analysevraag,
             "afbakening": row.afbakening, "aanleiding": row.aanleiding, "context": row.context,
-            "doel": row.doel, "praktijkvoorbeeld": row.praktijkvoorbeeld, "gebeurtenis": row.gebeurtenis,
+            "doel": row.doel, "praktijkvoorbeeld": row.praktijkvoorbeeld,
+            "praktijkvoorbeelden": [{**v, "meest_gangbaar": i == 0} for i, v in enumerate(row.praktijkvoorbeelden or [])],
+            "gebeurtenis": row.gebeurtenis,
             "regelingen": list(row.regelingen or []),
             "thema": row.thema, "thema_label": tooi.thema_label(row.thema),
             "standaard_connectors": row.standaard_connectors,
@@ -60,6 +62,36 @@ def _werkgebied(row) -> dict:
             "revisie": row.revisie, "aangemaakt_door": row.aangemaakt_door,
             "aangemaakt": db.aware(row.aangemaakt).isoformat(),
             "gewijzigd": db.aware(row.gewijzigd).isoformat()}
+
+
+def praktijkvoorbeelden_bij(oud: list[dict], *, lijst: list | None = None, eerste: str | None = None) -> list[dict]:
+    """De nieuwe lijst praktijkvoorbeelden (G7). Met `lijst` de hele lijst in die volgorde: een bekend id blijft, een
+    ander voorbeeld krijgt een nieuw id. Met `eerste` alleen de tekst van het meest gangbare (het oude veld
+    `praktijkvoorbeeld`): leeg haalt het weg. `praktijkvoorbeeld` is daarna altijd de tekst van de eerste."""
+    if lijst is not None:
+        bekend = {v["id"] for v in oud}
+        return [{"id": v.id if v.id in bekend else db.nieuw_voorbeeld_id(), "tekst": v.tekst} for v in lijst]
+    if eerste is None:
+        return list(oud)
+    if not eerste.strip():
+        return list(oud[1:])
+    if not oud:
+        return [{"id": db.nieuw_voorbeeld_id(), "tekst": eerste}]
+    return [{**oud[0], "tekst": eerste}, *oud[1:]]
+
+
+async def _toets_voorbeelden_in_gebruik(conn, werkgebied_id: str, oud: list[dict], nieuw: list[dict]) -> None:
+    """Een voorbeeld waaruit een scenario komt, haal je niet weg (409): het scenario verwijst ernaar."""
+    weg = {v["id"] for v in oud} - {v["id"] for v in nieuw}
+    if not weg:
+        return
+    t = db.scenarios
+    gebruikt = sorted({r.inhoud.get("praktijkvoorbeeld_id") for r in (await conn.execute(
+        select(t.c.inhoud).where(t.c.werkgebied_id == werkgebied_id))).all()} & weg)
+    if gebruikt:
+        raise HTTPException(409, {"fout": "voorbeeld_in_gebruik", "praktijkvoorbeelden": gebruikt,
+                                  "melding": "Uit dit praktijkvoorbeeld komt een scenario. Koppel het scenario eerst aan "
+                                             "een ander voorbeeld, of verwijder het."})
 
 
 def _selectie(row) -> dict:
@@ -86,7 +118,8 @@ WERKGEBIED_TABELLEN = ("werkgebied_bronselecties", "werkgebied_element_besluiten
                        "begrip_kaartruns", "bronnen_runs", "bron_kandidaten", "begrippen_runs",
                        "betekenisgroepen", "begrippen_batches", "bronselectie_voortgang",
                        "bron_kandidaat_deelvragen", "artefact_versies", "werkgebied_begrippen", "delegaties",
-                       "regels", "regel_dragers", "parameter_waarden", "open_punten", "open_punt_revisies")
+                       "regels", "regel_dragers", "parameter_waarden", "open_punten", "open_punt_revisies",
+                       "scenarios", "scenario_revisies")
 #: Wat bij een verwijderd object in de audit staat (oude stand: archiveren, een soft verwijderd begrip).
 VERWIJDERD_ACTIES = ("werkgebied-verwijderd", "gearchiveerd")
 
@@ -168,12 +201,15 @@ async def maak(invoer: WerkgebiedInvoer, actor: str) -> dict:
     if invoer.intake_id and (bestaand := await _van_intake(invoer.intake_id)):
         return await haal(bestaand)
     nu, wid = db.utcnow(), str(uuid.uuid4())
+    voorbeelden = (praktijkvoorbeelden_bij([], lijst=invoer.praktijkvoorbeelden) if invoer.praktijkvoorbeelden
+                   else praktijkvoorbeelden_bij([], eerste=invoer.praktijkvoorbeeld))
     try:
         async with db.get_engine().begin() as conn:
             await conn.execute(insert(db.werkgebieden).values(
                 id=wid, naam=invoer.naam, analysevraag=invoer.analysevraag, afbakening=invoer.afbakening,
                 aanleiding=invoer.aanleiding, context=invoer.context, doel=invoer.doel,
-                praktijkvoorbeeld=invoer.praktijkvoorbeeld, gebeurtenis=invoer.gebeurtenis, thema=invoer.thema,
+                praktijkvoorbeeld=voorbeelden[0]["tekst"] if voorbeelden else "", praktijkvoorbeelden=voorbeelden,
+                gebeurtenis=invoer.gebeurtenis, thema=invoer.thema,
                 regelingen=[r.model_dump() for r in invoer.regelingen],
                 peildatum=invoer.peildatum or dag_in_nl(nu), status="in_voorbereiding", revisie=1, aangemaakt_door=actor,
                 aangemaakt=nu, gewijzigd=nu, intake_id=invoer.intake_id))
@@ -260,11 +296,19 @@ async def haal(werkgebied_id: str) -> dict:
 
 async def wijzig(werkgebied_id: str, w: WerkgebiedWijziging, actor: str) -> dict:
     velden = {k: (v.value if hasattr(v, "value") else v) for k, v in w.model_dump().items()
-              if k in w.model_fields_set and k != "verwachte_revisie"}
+              if k in w.model_fields_set and k not in ("verwachte_revisie", "praktijkvoorbeelden")}
     if "naam" in velden and not (velden["naam"] or "").strip():
         raise HTTPException(422, "Naam is verplicht.")
+    voorbeelden_gezet = "praktijkvoorbeelden" in w.model_fields_set and w.praktijkvoorbeelden is not None
     async with _gewijzigd(werkgebied_id, w.verwachte_revisie, actor, "gewijzigd",
-                          {"velden": sorted(velden)}) as (conn, _):
+                          {"velden": sorted({*velden, *(["praktijkvoorbeelden"] if voorbeelden_gezet else [])})}
+                          ) as (conn, row):
+        if voorbeelden_gezet or "praktijkvoorbeeld" in velden:
+            oud = list(row.praktijkvoorbeelden or [])
+            nieuw = (praktijkvoorbeelden_bij(oud, lijst=w.praktijkvoorbeelden) if voorbeelden_gezet
+                     else praktijkvoorbeelden_bij(oud, eerste=velden["praktijkvoorbeeld"] or ""))
+            await _toets_voorbeelden_in_gebruik(conn, werkgebied_id, oud, nieuw)
+            velden.update(praktijkvoorbeelden=nieuw, praktijkvoorbeeld=nieuw[0]["tekst"] if nieuw else "")
         if velden:
             await conn.execute(update(db.werkgebieden).where(db.werkgebieden.c.id == werkgebied_id)
                                .values(**velden))

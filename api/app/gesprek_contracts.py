@@ -49,10 +49,11 @@ class Artefact(BaseModel):
     F3d): `{werkgebied_id, begrip_id, kaart_run_id?, actie?}` – bewaarde berichten van vóór F3d dragen
     dat als begrippen mét `begrip_id`; bronselectie (de bronselectie per deelvraag, spoor J): `{werkgebied_id,
     deelvraag_id?}`; regie (een regie over deelgesprekken, ADR-012): `{werkgebied_id, regie_id}`; regels: nog niet in
-    gebruik (gereserveerd)."""
+    gebruik (gereserveerd); scenario (één juridisch scenario, G10b): `{werkgebied_id, scenario_id}`; scenarios (de
+    scenario's van een werkgebied): `{werkgebied_id}`."""
 
     soort: Literal["annotatie", "begrippen", "bronnen", "werkgebied", "deelvraag", "begrip", "bronselectie", "regie",
-                   "regels", "regel"]
+                   "regels", "regel", "scenario", "scenarios"]
     ref: dict
     titel: str = Field(default="", max_length=300)
 
@@ -63,7 +64,8 @@ class Artefact(BaseModel):
                  "deelvraag": ("werkgebied_id", "deelvraag_id"), "begrip": ("werkgebied_id", "begrip_id"),
                  "bronselectie": ("werkgebied_id",), "regie": ("werkgebied_id", "regie_id"),
                  # Afleidingsregels (ADR-018): de keten van een werkgebied, of één regel.
-                 "regels": ("werkgebied_id",), "regel": ("werkgebied_id", "regel_id")}[self.soort]
+                 "regels": ("werkgebied_id",), "regel": ("werkgebied_id", "regel_id"),
+                 "scenarios": ("werkgebied_id",), "scenario": ("werkgebied_id", "scenario_id")}[self.soort]
         if self.soort == "begrippen" and self.ref.get("begrip_id"):
             nodig = ("werkgebied_id", "begrip_id")
         ontbreekt = [k for k in nodig if not isinstance(self.ref.get(k), str) or not self.ref.get(k)]

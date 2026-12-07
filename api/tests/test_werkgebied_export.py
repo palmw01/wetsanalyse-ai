@@ -95,8 +95,8 @@ async def test_de_delen_staan_op_volgorde_met_elke_bepaling_een_keer(client):
     wg, _ids = await _gevuld(client)
     regels = export.regels(await _data(wg), V)
     koppen = [t for s, t in regels if s == "Heading1"]
-    assert koppen == ["1. Samenvatting", "2. Leeswijzer", "3. Werkgebied", "4. Deelvragen en bronnen", "5. Analyse per bepaling",
-                      "6. Begrippen", "7. Open punten", "Bijlage A. Begripskaarten", "Bijlage B. Begrippendiagrammen", "Bijlage C. Bronnenregister",
+    assert koppen == ["1. Samenvatting", "2. Leeswijzer", "3. Werkgebied", "4. Deelvragen en bronnen",
+                      "5. Juridische scenario's", "6. Analyse per bepaling", "7. Begrippen", "8. Open punten", "Bijlage A. Begripskaarten", "Bijlage B. Begrippendiagrammen", "Bijlage C. Bronnenregister",
                       "Bijlage D. Contextbepalingen", "Bijlage E. Samenhang", "Bijlage F. Niet meegenomen", "Bijlage G. Verantwoording"]
     assert [i for i, (s, _t) in enumerate(regels) if s == pdf_opmaak.INHOUD]
     # Lid 1 heeft een emoji vooraan: de offsets tellen codepoints, en de tekst staat letterlijk en één keer.
@@ -574,7 +574,7 @@ async def test_elke_bron_in_deel_2_draagt_haar_bronreferentie_en_wie_haar_opnam(
     data = await _data(wg)
     regels = export.regels(data, V)
     begin = next(i for i, (_s, t) in enumerate(regels) if t == "4. Deelvragen en bronnen")
-    eind = next(i for i, (_s, t) in enumerate(regels) if t == "5. Analyse per bepaling")
+    eind = next(i for i, (_s, t) in enumerate(regels) if t == "6. Analyse per bepaling")
     bron = data["overzicht"]["deelvragen"][0]["bronnen"][0]
     assert ("Meta", bron["bron_iri"]) in regels[begin:eind]
     s = data["werkgebied"]["bronnen"][0]
@@ -635,7 +635,7 @@ async def test_de_route_geeft_markdown_met_een_eigen_naam(client):
     r = await client.get(f"/v1/werkgebieden/{wg['id']}/export?formaat=md")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/markdown") and r.text.startswith("# ")
     assert re.search(r'filename="werkgebied-.*-\d{8}-\d{6}\.md"', r.headers["content-disposition"])
-    assert "## 6. Begrippen" in r.text and "## Bijlage A. Begripskaarten" in r.text and "|---" not in r.text
+    assert "## 7. Begrippen" in r.text and "## Bijlage A. Begripskaarten" in r.text and "|---" not in r.text
 
 
 @pytest.mark.parametrize("wettekst", ["*vet* en _schuin_ en `code`", "# geen kop", "1. geen lijst", "- geen lijst", "> geen citaat",
@@ -753,7 +753,7 @@ async def test_de_leeswijzer_toont_elke_klasse_met_naam_en_de_bijlagen_hebben_le
     assert [t for s, t in regels[begin:eind] if s.startswith(pdf_opmaak.MARKERING)] == list(JAS_KLASSEN_VOLGORDE)
     bijlagen = [t for s, t in regels if s == "Heading1" and t.startswith("Bijlage")]
     assert bijlagen == [f"Bijlage {letter}. {naam}" for letter, naam in zip("ABCDEFG", BIJLAGEN, strict=True)]
-    assert regels.index(("Heading1", "6. Begrippen")) < regels.index(("Heading1", bijlagen[0]))
+    assert regels.index(("Heading1", "7. Begrippen")) < regels.index(("Heading1", bijlagen[0]))
 
 
 async def test_de_graaf_geeft_regeling_en_artikel_en_vraagt_alleen_de_voorouders(client, rapportgraaf):
@@ -1358,7 +1358,7 @@ async def test_de_bijlage_toont_een_diagram_met_begrippen_pas_als_elke_formuleri
     begin = regels.index(("Heading1", "Bijlage B. Begrippendiagrammen"))
     diagrammen = [t for s, t in regels[begin:] if s == pdf_opmaak.DIAGRAM_BEGRIPPEN]
     assert len(diagrammen) == 1 and "begrip 0" in diagrammen[0]
-    # Per regeling een kop van niveau 2, zoals in hoofdstuk 5: zo staat de bijlage in de inhoudsopgave (niveau 3 niet).
+    # Per regeling een kop van niveau 2, zoals in hoofdstuk 6: zo staat de bijlage in de inhoudsopgave (niveau 3 niet).
     bijlage = regels[begin:regels.index(("Heading1", "Bijlage C. Bronnenregister"))]
     assert ("Heading2", rapport.wettekst.regelingen[0].titel) in bijlage
     assert ("Heading3", "Lid 1 – rond afleidingsregel 1") in bijlage

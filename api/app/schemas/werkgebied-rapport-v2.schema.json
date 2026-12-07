@@ -712,6 +712,14 @@
           },
           "title": "Zoekbereik",
           "type": "array"
+        },
+        "praktijkvoorbeelden": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Praktijkvoorbeelden",
+          "type": "array"
         }
       },
       "required": [
@@ -1884,6 +1892,215 @@
       "title": "RelatieEind",
       "type": "object"
     },
+    "Scenario": {
+      "additionalProperties": false,
+      "description": "Een juridisch scenario (G10b; skill `references/juridisch-scenario.md`).",
+      "properties": {
+        "sid": {
+          "title": "Sid",
+          "type": "string"
+        },
+        "naam": {
+          "title": "Naam",
+          "type": "string"
+        },
+        "happy": {
+          "default": false,
+          "title": "Happy",
+          "type": "boolean"
+        },
+        "variant_van": {
+          "default": "",
+          "title": "Variant Van",
+          "type": "string"
+        },
+        "afwijking": {
+          "default": "",
+          "title": "Afwijking",
+          "type": "string"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "rechtssubject": {
+          "default": "",
+          "title": "Rechtssubject",
+          "type": "string"
+        },
+        "praktijkvoorbeeld": {
+          "default": "",
+          "title": "Praktijkvoorbeeld",
+          "type": "string"
+        },
+        "stappen": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ScenarioStap"
+          },
+          "title": "Stappen",
+          "type": "array"
+        },
+        "toelichting": {
+          "default": "",
+          "title": "Toelichting",
+          "type": "string"
+        },
+        "door": {
+          "default": "analist",
+          "enum": [
+            "bron",
+            "lex",
+            "analist"
+          ],
+          "title": "Door",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sid",
+        "naam",
+        "status"
+      ],
+      "title": "Scenario",
+      "type": "object"
+    },
+    "ScenarioBetrekking": {
+      "additionalProperties": false,
+      "description": "Een rechtsbetrekking in een toestand of rechtsgevolg: het begrip of de markering, of vrije tekst.",
+      "properties": {
+        "tekst": {
+          "title": "Tekst",
+          "type": "string"
+        },
+        "stand": {
+          "enum": [
+            "geanalyseerd",
+            "nog_niet_geanalyseerd"
+          ],
+          "title": "Stand",
+          "type": "string"
+        },
+        "bronnen": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Bronnen",
+          "type": "array"
+        }
+      },
+      "required": [
+        "tekst",
+        "stand"
+      ],
+      "title": "ScenarioBetrekking",
+      "type": "object"
+    },
+    "ScenarioGevolg": {
+      "additionalProperties": false,
+      "properties": {
+        "effect": {
+          "enum": [
+            "ontstaat",
+            "wijzigt",
+            "eindigt"
+          ],
+          "title": "Effect",
+          "type": "string"
+        },
+        "betrekking": {
+          "$ref": "#/$defs/ScenarioBetrekking"
+        },
+        "grondslag": {
+          "default": "",
+          "title": "Grondslag",
+          "type": "string"
+        }
+      },
+      "required": [
+        "effect",
+        "betrekking"
+      ],
+      "title": "ScenarioGevolg",
+      "type": "object"
+    },
+    "ScenarioStap": {
+      "additionalProperties": false,
+      "properties": {
+        "nr": {
+          "title": "Nr",
+          "type": "string"
+        },
+        "gebeurtenis": {
+          "title": "Gebeurtenis",
+          "type": "string"
+        },
+        "moment": {
+          "default": "",
+          "title": "Moment",
+          "type": "string"
+        },
+        "soort": {
+          "title": "Soort",
+          "type": "string"
+        },
+        "rechtsfeit": {
+          "default": "",
+          "title": "Rechtsfeit",
+          "type": "string"
+        },
+        "voor": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ScenarioBetrekking"
+          },
+          "title": "Voor",
+          "type": "array"
+        },
+        "gevolgen": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ScenarioGevolg"
+          },
+          "title": "Gevolgen",
+          "type": "array"
+        },
+        "na": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ScenarioBetrekking"
+          },
+          "title": "Na",
+          "type": "array"
+        },
+        "bronnen": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Bronnen",
+          "type": "array"
+        },
+        "buiten": {
+          "default": "",
+          "title": "Buiten",
+          "type": "string"
+        },
+        "toelichting": {
+          "default": "",
+          "title": "Toelichting",
+          "type": "string"
+        }
+      },
+      "required": [
+        "nr",
+        "gebeurtenis",
+        "soort"
+      ],
+      "title": "ScenarioStap",
+      "type": "object"
+    },
     "Selectie": {
       "additionalProperties": false,
       "properties": {
@@ -2590,6 +2807,14 @@
     },
     "deelvragen": {
       "$ref": "#/$defs/Deelvragen"
+    },
+    "scenarios": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Scenario"
+      },
+      "title": "Scenarios",
+      "type": "array"
     },
     "wettekst": {
       "$ref": "#/$defs/Wettekst"

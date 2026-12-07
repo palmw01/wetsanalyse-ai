@@ -12,6 +12,7 @@ zonder verbinding importeerbaar blijven.
 from __future__ import annotations
 
 import logging
+import uuid
 from collections.abc import Callable
 from typing import overload
 from datetime import datetime, timezone
@@ -32,7 +33,9 @@ from sqlalchemy import (
     Table,
     Text,
     UniqueConstraint,
+    select,
     text,
+    update,
 )
 from sqlalchemy import event
 from sqlalchemy.exc import IntegrityError
@@ -296,6 +299,10 @@ werkgebieden = Table("werkgebieden", metadata,
     Column("context", Text, nullable=False, server_default="", default=""),
     Column("doel", Text, nullable=False, server_default="", default=""),
     Column("praktijkvoorbeeld", Text, nullable=False, server_default="", default=""),
+    # G7 (activiteit 1b): de praktijkvoorbeelden als lijst `[{id, tekst}]`, van gangbaar naar zeldzaam; de eerste is
+    # het meest gangbare. `praktijkvoorbeeld` blijft de tekst van de eerste (`werkgebied_store.praktijkvoorbeelden_bij`),
+    # zodat wie alleen het oude veld leest, hetzelfde ziet. `_na_kolom` maakt het oude veld de eerste rij.
+    Column("praktijkvoorbeelden", _JSON, nullable=False, server_default="[]", default=list),
     # De gebeurtenis in de term van de wet ("kwijtschelding", "verrekening"): het vertrekpunt van de bronselectie
     # langs de vier zoekvragen (skill `references/zoekvragen-bronselectie.md`). De analist kiest haar; leeg = nog
     # niet gekozen.
@@ -739,6 +746,36 @@ open_punt_revisies = Table("open_punt_revisies", metadata,
     Column("status", String(16), nullable=False),
     Column("inhoud", _JSON, nullable=False),
     Column("keuze", _JSON, nullable=True),
+    Column("actor", String(64), nullable=False),
+    Column("tijdstip", _DT, nullable=False))
+
+# --- Juridische scenario's (G10b, plan methode-gaten fase 2b) ------------------
+# Een scenario volgt één burger of bedrijf door de juridische gebeurtenissen (skill wetsanalyse,
+# `references/juridisch-scenario.md`): de stappen met hun toestand ervoor en erna en de rechtsgevolgen, als JSON.
+# `nr` is het volgnummer in het werkgebied (S01, S02) en wordt nooit opnieuw uitgegeven; `volgorde` zet de varianten
+# van gangbaar naar zeldzaam. Een volledige kopie per revisie, met het werkgebied, zodat wissen haar meeneemt.
+scenarios = Table("scenarios", metadata,
+    Column("id", String(64), primary_key=True),
+    Column("werkgebied_id", String(64), nullable=False, index=True),
+    Column("nr", Integer, nullable=False),
+    Column("volgorde", Integer, nullable=False, default=0),
+    Column("status", String(16), nullable=False, default="concept"),       # scenario_contracts.Status
+    Column("revisie", Integer, nullable=False, default=1),
+    Column("inhoud", _JSON, nullable=False),
+    Column("besluit", _JSON, nullable=True),                               # {door, op, reden} bij geaccordeerd
+    Column("herkomst", String(16), nullable=False, default="jurist"),
+    Column("aangemaakt_door", String(64), nullable=False),
+    Column("aangemaakt", _DT, nullable=False),
+    Column("gewijzigd", _DT, nullable=False),
+    Index("ux_scenarios_nr", "werkgebied_id", "nr", unique=True))
+scenario_revisies = Table("scenario_revisies", metadata,
+    Column("scenario_id", String(64), primary_key=True),
+    Column("revisie", Integer, primary_key=True),
+    Column("werkgebied_id", String(64), nullable=False, index=True),
+    Column("actie", String(40), nullable=False),
+    Column("detail", _JSON, nullable=False),
+    Column("status", String(16), nullable=False),
+    Column("inhoud", _JSON, nullable=False),
     Column("actor", String(64), nullable=False),
     Column("tijdstip", _DT, nullable=False))
 
@@ -1577,6 +1614,9 @@ async def _na_kolom(conn, tabel, col) -> None:
     `run_id` leefde in de JSON-kolom `inhoud`. Zonder deze backfill zou de unieke index alleen
     nieuwe rijen beschermen, en zouden bestaande dubbelen onopgemerkt blijven bestaan.
     """
+    if tabel.name == "werkgebieden" and col.name == "praktijkvoorbeelden":
+        await _praktijkvoorbeelden_uit_veld(conn)
+        return
     if tabel.name != "gesprek_berichten" or col.name != "run_id":
         return
     dialect = conn.engine.dialect.name
@@ -1588,6 +1628,21 @@ async def _na_kolom(conn, tabel, col) -> None:
     # allebei de gevallen meenemen.
     await conn.execute(text(
         f"UPDATE gesprek_berichten SET run_id = {haal} WHERE run_id IS NULL OR run_id = ''"))  # noqa: S608 – `haal` is een vaste expressie per dialect, geen invoer
+
+
+async def _praktijkvoorbeelden_uit_veld(conn) -> None:
+    """G7: het oude veld `praktijkvoorbeeld` wordt de eerste rij van de lijst. Idempotent: alleen een lege lijst."""
+    t = werkgebieden
+    rows = (await conn.execute(select(t.c.id, t.c.praktijkvoorbeeld, t.c.praktijkvoorbeelden))).all()
+    for r in rows:
+        if (r.praktijkvoorbeeld or "").strip() and not r.praktijkvoorbeelden:
+            await conn.execute(update(t).where(t.c.id == r.id).values(
+                praktijkvoorbeelden=[{"id": nieuw_voorbeeld_id(), "tekst": r.praktijkvoorbeeld}]))
+
+
+def nieuw_voorbeeld_id() -> str:
+    """Het id van een praktijkvoorbeeld: kort, want een scenario verwijst ernaar."""
+    return "pv-" + uuid.uuid4().hex[:10]
 
 
 @overload

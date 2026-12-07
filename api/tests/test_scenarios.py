@@ -1,0 +1,319 @@
+"""Juridische scenario's (G10b) en de praktijkvoorbeelden als lijst (G7), plan methode-gaten fase 2b.
+
+De vorm volgt de skill (`references/juridisch-scenario.md`): S01, stap S01.2, een rechtsgevolg is een relatie
+creëert/wijzigt/beëindigt. Getoetst: de verwijzingen bestaan, één happy scenario, revisies en audit, accorderen en weer
+concept, de volgorde, wissen, Lex leest mee in het werkgebied, de momentopname, het rapport en de migratie van het oude
+veld `praktijkvoorbeeld`."""
+from __future__ import annotations
+
+from sqlalchemy import func, insert, select, update
+
+from app import artefact_versies, db
+from app import werkgebied_export as export
+from gedeelde_bron import ART, _bron, _nieuw, client, database, graaf  # noqa: F401
+from test_regels import _annoteer, _begrip
+
+RELATIE = "R" + "0123456789abcdef"
+
+
+def _url(wg, *rest) -> str:
+    return "/".join([f"/v1/werkgebieden/{wg['id']}/scenarios", *rest])
+
+
+async def _wg_met_voorbeelden(client) -> dict:
+    wg = await _nieuw(client)
+    r = await client.patch(f"/v1/werkgebieden/{wg['id']}", json={
+        "verwachte_revisie": wg["revisie"],
+        "praktijkvoorbeelden": [{"tekst": "Een ondernemer vraagt uitstel van betaling."},
+                                {"tekst": "Het verzoek komt na de termijn."}]})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _happy(wg, **extra) -> dict:
+    return {"naam": "Uitstel verleend", "happy": True, "praktijkvoorbeeld_id": wg["praktijkvoorbeelden"][0]["id"],
+            "rechtssubject": {"rol": "de belastingschuldige", "naam": "Bakkerij De Korenaar"},
+            "stappen": [{"gebeurtenis": "verzoek om uitstel van betaling", "moment": "na de dagtekening",
+                         "soort": "handeling",
+                         "toestand_voor": [{"tekst": "belastingschuld"}],
+                         "toestand_na": [{"tekst": "belastingschuld met uitstel"}]},
+                        {"gebeurtenis": "verlenen van uitstel", "soort": "handeling"}], **extra}
+
+
+# --- G7 --------------------------------------------------------------------------------------------------
+
+async def test_praktijkvoorbeelden_als_lijst_met_het_oude_veld_als_eerste(client):
+    wg = await _wg_met_voorbeelden(client)
+    eerste, tweede = wg["praktijkvoorbeelden"]
+    assert (eerste["meest_gangbaar"], tweede["meest_gangbaar"]) == (True, False)
+    assert wg["praktijkvoorbeeld"] == eerste["tekst"]
+    assert eerste["id"].startswith("pv-") and eerste["id"] != tweede["id"]
+
+    # Omdraaien: de ids blijven, de eerste is nu de andere, en het oude veld volgt.
+    r = await client.patch(f"/v1/werkgebieden/{wg['id']}", json={
+        "verwachte_revisie": wg["revisie"], "praktijkvoorbeelden": [{"id": tweede["id"], "tekst": tweede["tekst"]},
+                                                       {"id": eerste["id"], "tekst": eerste["tekst"]}]})
+    wg = r.json()
+    assert [v["id"] for v in wg["praktijkvoorbeelden"]] == [tweede["id"], eerste["id"]]
+    assert wg["praktijkvoorbeeld"] == tweede["tekst"]
+
+    # Alleen het oude veld zet de tekst van de eerste; leeg haalt de eerste weg.
+    wg = (await client.patch(f"/v1/werkgebieden/{wg['id']}",
+                             json={"verwachte_revisie": wg["revisie"], "praktijkvoorbeeld": "Nieuw"})).json()
+    assert [v["tekst"] for v in wg["praktijkvoorbeelden"]] == ["Nieuw", eerste["tekst"]]
+    assert wg["praktijkvoorbeelden"][0]["id"] == tweede["id"]
+    wg = (await client.patch(f"/v1/werkgebieden/{wg['id']}",
+                             json={"verwachte_revisie": wg["revisie"], "praktijkvoorbeeld": ""})).json()
+    assert [v["tekst"] for v in wg["praktijkvoorbeelden"]] == [eerste["tekst"]] and wg["praktijkvoorbeeld"] == eerste["tekst"]
+
+    # Allebei tegelijk is een fout van de client; een lege tekst ook.
+    r = await client.patch(f"/v1/werkgebieden/{wg['id']}", json={"verwachte_revisie": wg["revisie"], "praktijkvoorbeeld": "x",
+                                                                 "praktijkvoorbeelden": []})
+    assert r.status_code == 422
+    r = await client.patch(f"/v1/werkgebieden/{wg['id']}", json={"verwachte_revisie": wg["revisie"],
+                                                                 "praktijkvoorbeelden": [{"tekst": "  "}]})
+    assert r.status_code == 422
+
+
+async def test_aanmaken_met_een_praktijkvoorbeeld_maakt_een_rij(client):
+    r = await client.post("/v1/werkgebieden", json={"naam": "A", "praktijkvoorbeeld": "Een burger vraagt bijstand."})
+    wg = r.json()
+    assert [v["tekst"] for v in wg["praktijkvoorbeelden"]] == ["Een burger vraagt bijstand."]
+    r = await client.post("/v1/werkgebieden", json={"naam": "B", "praktijkvoorbeelden": [{"tekst": "Een"}, {"tekst": "Twee"}]})
+    wg = r.json()
+    assert wg["praktijkvoorbeeld"] == "Een" and len(wg["praktijkvoorbeelden"]) == 2
+
+
+async def test_de_migratie_maakt_het_oude_veld_de_eerste_rij(client):
+    wg = await _nieuw(client)
+    async with db.get_engine().begin() as conn:
+        await conn.execute(update(db.werkgebieden).where(db.werkgebieden.c.id == wg["id"])
+                           .values(praktijkvoorbeeld="Oud voorbeeld", praktijkvoorbeelden=[]))
+        await db._na_kolom(conn, db.werkgebieden, db.werkgebieden.c.praktijkvoorbeelden)
+        await db._na_kolom(conn, db.werkgebieden, db.werkgebieden.c.praktijkvoorbeelden)  # idempotent
+    wg = (await client.get(f"/v1/werkgebieden/{wg['id']}")).json()
+    assert [(v["tekst"], v["meest_gangbaar"]) for v in wg["praktijkvoorbeelden"]] == [("Oud voorbeeld", True)]
+
+
+async def test_een_voorbeeld_met_een_scenario_haal_je_niet_weg(client):
+    wg = await _wg_met_voorbeelden(client)
+    assert (await client.post(_url(wg), json={"inhoud": _happy(wg)})).status_code == 201
+    wg = (await client.get(f"/v1/werkgebieden/{wg['id']}")).json()
+    r = await client.patch(f"/v1/werkgebieden/{wg['id']}", json={"verwachte_revisie": wg["revisie"],
+                                                                 "praktijkvoorbeelden": [{"id": wg["praktijkvoorbeelden"][1]["id"], "tekst": "x"}]})
+    assert r.status_code == 409 and r.json()["detail"]["fout"] == "voorbeeld_in_gebruik"
+
+
+# --- G10b ------------------------------------------------------------------------------------------------
+
+async def test_een_happy_scenario_met_stappen_revisies_en_audit(client):
+    wg = await _wg_met_voorbeelden(client)
+    r = await client.post(_url(wg), json={"inhoud": _happy(wg)})
+    assert r.status_code == 201, r.text
+    s = r.json()
+    assert (s["sid"], s["status"], s["revisie"], s["happy"], s["herkomst"]) == ("S01", "concept", 1, True, "jurist")
+    stappen = s["inhoud"]["stappen"]
+    assert [x["nr"] for x in stappen] == ["S01.1", "S01.2"]
+    assert all(x["id"].startswith("st-") for x in stappen)
+    assert stappen[0]["toestand_voor"][0]["stand"] == "nog_niet_geanalyseerd"
+
+    # Een stap ertussen: de bestaande houden hun id, de nummers volgen de tijd.
+    inhoud = {**_happy(wg), "stappen": [stappen[0], {"gebeurtenis": "verstrijken van de termijn", "soort": "tijdsverloop"},
+                                        stappen[1]]}
+    inhoud["stappen"] = [{k: v for k, v in x.items() if k in ("id", "gebeurtenis", "moment", "soort")} for x in inhoud["stappen"]]
+    r = await client.patch(_url(wg, s["id"]), json={"verwachte_revisie": 1, "inhoud": inhoud})
+    assert r.status_code == 200, r.text
+    s2 = r.json()
+    assert s2["revisie"] == 2 and [x["nr"] for x in s2["inhoud"]["stappen"]] == ["S01.1", "S01.2", "S01.3"]
+    assert s2["inhoud"]["stappen"][2]["id"] == stappen[1]["id"]
+    assert s2["inhoud"]["stappen"][1]["id"] not in {x["id"] for x in stappen}
+
+    # Dezelfde inhoud nog eens: geen revisie. Een oude revisie: 412.
+    r = await client.patch(_url(wg, s["id"]), json={"verwachte_revisie": 2, "inhoud": {**inhoud, "stappen": [
+        {"id": x["id"], "gebeurtenis": x["gebeurtenis"], "moment": x["moment"], "soort": x["soort"]} for x in s2["inhoud"]["stappen"]]}})
+    assert r.json()["revisie"] == 2
+    r = await client.patch(_url(wg, s["id"]), json={"verwachte_revisie": 1, "inhoud": inhoud})
+    assert r.status_code == 412 and r.json()["detail"]["revisie"] == 2
+
+    revs = (await client.get(_url(wg, s["id"], "revisies"))).json()["revisies"]
+    assert [x["actie"] for x in revs] == ["scenario-gewijzigd", "scenario-aangemaakt"]
+    async with db.get_engine().connect() as conn:
+        acties = (await conn.execute(select(db.werkgebied_audit.c.actie).where(
+            db.werkgebied_audit.c.werkgebied_id == wg["id"]))).scalars().all()
+    assert {"scenario-aangemaakt", "scenario-gewijzigd"} <= set(acties)
+
+
+async def test_een_tweede_happy_scenario_en_varianten(client):
+    wg = await _wg_met_voorbeelden(client)
+    happy = (await client.post(_url(wg), json={"inhoud": _happy(wg)})).json()
+    r = await client.post(_url(wg), json={"inhoud": _happy(wg, naam="Nog een")})
+    assert r.status_code == 409 and r.json()["detail"]["sid"] == "S01"
+    variant = {"naam": "Te laat", "praktijkvoorbeeld_id": wg["praktijkvoorbeelden"][1]["id"], "variant_van": happy["id"],
+               "afwijking": "Het verzoek komt na de termijn.", "stappen": [{"gebeurtenis": "verzoek om uitstel"}]}
+    v = (await client.post(_url(wg), json={"inhoud": variant})).json()
+    assert (v["sid"], v["happy"], v["variant_van_sid"]) == ("S02", False, "S01")
+    tweede = (await client.post(_url(wg), json={"inhoud": {**variant, "naam": "Bezwaar"}})).json()
+
+    # Het happy scenario eerst, dan de varianten op volgorde; omdraaien verandert geen revisie.
+    lijst = (await client.get(_url(wg))).json()["scenarios"]
+    assert [x["sid"] for x in lijst] == ["S01", "S02", "S03"]
+    r = await client.post(_url(wg, "volgorde"), json={"ids": [tweede["id"], v["id"], happy["id"]]})
+    assert [x["sid"] for x in r.json()["scenarios"]] == ["S01", "S03", "S02"]
+    assert r.json()["scenarios"][1]["revisie"] == 1
+    r = await client.post(_url(wg, "volgorde"), json={"ids": [v["id"]]})
+    assert r.status_code == 422
+
+    # Een variant van zichzelf, of van iets dat er niet is, kan niet.
+    r = await client.patch(_url(wg, v["id"]), json={"verwachte_revisie": 1, "inhoud": {**variant, "variant_van": v["id"]}})
+    assert r.status_code == 422 and r.json()["detail"]["fout"] == "variant_van"
+    r = await client.post(_url(wg), json={"inhoud": {**variant, "variant_van": "bestaat-niet"}})
+    assert r.status_code == 422 and r.json()["detail"]["fout"] == "onbekend"
+    # Happy én een variant tegelijk is een fout van de client.
+    r = await client.post(_url(wg), json={"inhoud": {**variant, "happy": True}})
+    assert r.status_code == 422
+
+    # Het happy scenario wis je pas als de varianten los zijn.
+    r = await client.delete(_url(wg, happy["id"]), params={"verwachte_revisie": 1})
+    assert r.status_code == 409 and r.json()["detail"]["varianten"] == ["S02", "S03"]
+    for x in (v, tweede):
+        assert (await client.delete(_url(wg, x["id"]), params={"verwachte_revisie": 1})).status_code == 200
+    assert (await client.delete(_url(wg, happy["id"]), params={"verwachte_revisie": 1})).status_code == 200
+    assert (await client.get(_url(wg, happy["id"]))).status_code == 404
+    # Een nummer wordt niet opnieuw uitgegeven.
+    s = (await client.post(_url(wg), json={"inhoud": _happy(wg)})).json()
+    assert s["sid"] == "S04"
+
+
+async def test_verwijzingen_naar_de_analyse_bestaan_en_dragen_bestaat(client):
+    ids = await _annoteer()
+    wg = (await _bron(client, await _wg_met_voorbeelden(client), bron_iri=ART))["werkgebied"]
+    sel = wg["bronnen"][0]["id"]
+    begrip = await _begrip(client, wg, "uitstel van betaling", ids["ar"])
+    async with db.get_engine().begin() as conn:
+        await conn.execute(insert(db.annotatie_v2_relaties).values(
+            id=RELATIE, laag_id="laag", inhoud={"id": RELATIE, "type": "creeert"}))
+    stap = {"gebeurtenis": "verlenen van uitstel", "soort": "handeling",
+            "rechtsfeit": {"markering_id": ids["ar"], "begrip_id": begrip["id"]},
+            "toestand_voor": [{"verwijzing": {"soort": "markering", "id": ids["rs"]}, "bronnen": [{"soort": "bronselectie", "id": sel}]}],
+            "rechtsgevolgen": [{"effect": "ontstaat", "rechtsbetrekking": {"verwijzing": {"soort": "begrip", "id": begrip["id"]}},
+                                "grondslag": {"relatie_id": RELATIE}}],
+            "toestand_na": [{"tekst": "uitstel", "verwijzing": {"soort": "begrip", "id": begrip["id"]}}],
+            "bronnen": [{"soort": "markering", "id": ids["ar"]}]}
+    r = await client.post(_url(wg), json={"inhoud": _happy(wg, stappen=[stap])})
+    assert r.status_code == 201, r.text
+    s = r.json()
+    st = s["inhoud"]["stappen"][0]
+    assert st["rechtsfeit"]["markering_bestaat"] and st["rechtsfeit"]["begrip_bestaat"]
+    assert st["toestand_voor"][0]["stand"] == "geanalyseerd" and st["toestand_voor"][0]["verwijzing"]["bestaat"]
+    assert st["toestand_voor"][0]["bronnen"][0]["bestaat"] and st["rechtsgevolgen"][0]["grondslag"]["bestaat"]
+
+    # De grondslag van "ontstaat" is creëert, niet wijzigt.
+    fout = {**stap, "rechtsgevolgen": [{**stap["rechtsgevolgen"][0], "effect": "wijzigt"}]}
+    r = await client.patch(_url(wg, s["id"]), json={"verwachte_revisie": 1, "inhoud": _happy(wg, stappen=[fout])})
+    assert r.status_code == 422 and r.json()["detail"]["fout"] == "grondslag_type"
+    # Een markering die er niet is: 422 met de verwijzing.
+    fout = {**stap, "bronnen": [{"soort": "markering", "id": "bestaat-niet"}]}
+    r = await client.patch(_url(wg, s["id"]), json={"verwachte_revisie": 1, "inhoud": _happy(wg, stappen=[fout])})
+    assert r.status_code == 422 and r.json()["detail"]["verwijzingen"] == [{"soort": "markering", "id": "bestaat-niet"}]
+    # Een rechtsbetrekking zonder tekst en zonder verwijzing is niets.
+    leeg = {**stap, "toestand_na": [{"tekst": " "}]}
+    assert (await client.patch(_url(wg, s["id"]), json={"verwachte_revisie": 1,
+                                                        "inhoud": _happy(wg, stappen=[leeg])})).status_code == 422
+
+    # Een markering die verdwijnt, laat het scenario staan met `bestaat: false`.
+    async with db.get_engine().begin() as conn:
+        await conn.execute(db.annotatie_v2_elementen.delete().where(db.annotatie_v2_elementen.c.id == ids["rs"]))
+    st = (await client.get(_url(wg, s["id"]))).json()["inhoud"]["stappen"][0]
+    assert st["toestand_voor"][0]["verwijzing"]["bestaat"] is False
+
+    # Het rapport noemt de stap met het begrip en de bron, in hoofdstuk 5.
+    tekst = [t for _, t in await _rapportregels(wg["id"])]
+    assert "5. Juridische scenario's" in tekst and "S01 Uitstel verleend" in tekst
+    assert "S01.1 verlenen van uitstel" in tekst
+    assert any(t.startswith("Rechtsgevolg: begrip “uitstel van betaling” ontstaat — grondslag: relatie R") for t in tekst)
+    assert "Persoon: de belastingschuldige, bijvoorbeeld Bakkerij De Korenaar" in tekst
+    assert "Praktijkvoorbeelden" in tekst and any(t.startswith("2. Het verzoek") for t in tekst)
+    assert "Praktijkvoorbeeld: 1. Een ondernemer vraagt uitstel van betaling." in tekst
+
+
+async def _rapportregels(werkgebied_id: str) -> list:
+    """Hoofdstuk 3 en 5 van het rapport, uit dezelfde stand als de export (zonder wettekst)."""
+    from app import begrip_store, scenario_store, werkgebied_store
+    from app.werkgebied_rapport import dossier_regels, scenarios_regels
+    data = {"werkgebied": await werkgebied_store.haal(werkgebied_id), "inventaris": {"elementen": [], "afgewezen": []},
+            "begrippen": (await begrip_store.export(werkgebied_id, "jurist-a"))["begrippen"],
+            "scenarios": await scenario_store.lijst(werkgebied_id)}
+    return [*dossier_regels(export._dossier(data)), *scenarios_regels(export._scenarios(data, {}))]
+
+
+async def test_accorderen_en_weer_concept(client):
+    wg = await _wg_met_voorbeelden(client)
+    leeg = (await client.post(_url(wg), json={"inhoud": {"naam": "Nog leeg"}})).json()
+    r = await client.post(_url(wg, leeg["id"], "accorderen"), json={"verwachte_revisie": 1})
+    assert r.status_code == 422 and r.json()["detail"]["fout"] == "geen_stappen"
+
+    s = (await client.post(_url(wg), json={"inhoud": _happy(wg)})).json()
+    s = (await client.post(_url(wg, s["id"], "accorderen"), json={"verwachte_revisie": 1, "reden": "Klopt"})).json()
+    assert s["status"] == "geaccordeerd" and s["besluit"]["door"] == "jurist-a" and s["besluit"]["reden"] == "Klopt"
+    # Nog eens accorderen verandert niets.
+    assert (await client.post(_url(wg, s["id"], "accorderen"), json={"verwachte_revisie": 2})).json()["revisie"] == 2
+    # Een wijziging maakt het weer een concept.
+    r = await client.patch(_url(wg, s["id"]), json={"verwachte_revisie": 2, "inhoud": _happy(wg, naam="Anders")})
+    s = r.json()
+    assert (s["status"], s["besluit"]) == ("concept", None)
+    s = (await client.post(_url(wg, s["id"], "accorderen"), json={"verwachte_revisie": 3})).json()
+    s = (await client.post(_url(wg, s["id"], "heropenen"), json={"verwachte_revisie": 4, "reden": "Variant nodig"})).json()
+    assert s["status"] == "concept" and s["revisie"] == 5
+    assert (await client.post(_url(wg, s["id"], "heropenen"), json={"verwachte_revisie": 5})).json()["revisie"] == 5
+
+
+async def test_lex_leest_mee_en_de_momentopname(client):
+    wg = await _wg_met_voorbeelden(client)
+    s = (await client.post(_url(wg), json={"inhoud": _happy(wg)})).json()
+    w = (await client.get(f"/v1/werkgebieden/{wg['id']}")).json()
+    assert w["scenarios"]["telling"] == {"concept": 1, "geaccordeerd": 0}
+    assert w["scenarios"]["scenarios"][0] == {
+        "id": s["id"], "sid": "S01", "naam": "Uitstel verleend", "happy": True, "status": "concept", "variant_van": "",
+        "praktijkvoorbeeld_id": wg["praktijkvoorbeelden"][0]["id"], "rechtssubject": "de belastingschuldige",
+        "stappen": 2, "buiten_werkgebied": 0}
+
+    ref = {"werkgebied_id": wg["id"], "scenario_id": s["id"]}
+    assert artefact_versies.sleutel_van("scenario", ref) == f"scenario:{wg['id']}:{s['id']}"
+    assert artefact_versies.sleutel_van("scenarios", ref) == f"scenarios:{wg['id']}"
+    assert artefact_versies.sleutel_van("scenario", {"werkgebied_id": wg["id"]}) is None
+    assert (await artefact_versies._een_stand("scenario", ref))["scenario"]["sid"] == "S01"
+    assert len((await artefact_versies._een_stand("scenarios", ref))["scenarios"]) == 1
+
+
+async def test_een_stap_buiten_het_werkgebied_vraagt_een_reden(client):
+    wg = await _wg_met_voorbeelden(client)
+    buiten = {"gebeurtenis": "betalen van de schuld", "buiten_werkgebied": {"reden": "Betalen valt onder een ander werkgebied."}}
+    s = (await client.post(_url(wg), json={"inhoud": _happy(wg, stappen=[buiten])})).json()
+    assert s["inhoud"]["stappen"][0]["buiten_werkgebied"]["reden"].startswith("Betalen")
+    w = (await client.get(f"/v1/werkgebieden/{wg['id']}")).json()
+    assert w["scenarios"]["scenarios"][0]["buiten_werkgebied"] == 1
+    r = await client.post(_url(wg), json={"inhoud": _happy(wg, happy=False, stappen=[{**buiten, "buiten_werkgebied": {"reden": ""}}])})
+    assert r.status_code == 422
+
+
+async def test_een_werkgebied_wissen_wist_zijn_scenarios(client):
+    wg = await _wg_met_voorbeelden(client)
+    s = (await client.post(_url(wg), json={"inhoud": _happy(wg)})).json()
+    wg = (await client.get(f"/v1/werkgebieden/{wg['id']}")).json()
+    r = await client.delete(f"/v1/werkgebieden/{wg['id']}", params={"verwachte_revisie": wg["revisie"]})
+    assert r.status_code == 200, r.text
+    async with db.get_engine().connect() as conn:
+        for t, k in ((db.scenarios, "id"), (db.scenario_revisies, "scenario_id")):
+            assert (await conn.execute(select(func.count()).select_from(t).where(t.c[k] == s["id"]))).scalar() == 0
+
+
+async def test_onbekend_scenario_en_onbekend_veld(client):
+    wg = await _wg_met_voorbeelden(client)
+    assert (await client.get(_url(wg, "bestaat-niet"))).status_code == 404
+    assert (await client.patch(_url(wg, "bestaat-niet"), json={"verwachte_revisie": 1, "inhoud": _happy(wg)})).status_code == 404
+    assert (await client.delete(_url(wg, "bestaat-niet"), params={"verwachte_revisie": 1})).status_code == 404
+    r = await client.post(_url(wg), json={"inhoud": {**_happy(wg), "onbekend": 1}})
+    assert r.status_code == 422
+    r = await client.post(_url(wg), json={"inhoud": _happy(wg, stappen=[{"id": "st-a", "gebeurtenis": "a"},
+                                                                         {"id": "st-a", "gebeurtenis": "b"}])})
+    assert r.status_code == 422
