@@ -785,6 +785,31 @@ scenario_revisies = Table("scenario_revisies", metadata,
     Column("inhoud", _JSON, nullable=False),
     Column("actor", String(64), nullable=False),
     Column("tijdstip", _DT, nullable=False))
+# De besluiten over de signalen van 3c (G10e, plan methode-gaten fase 2e): *hoort er niet in*, met een reden. De sleutel
+# is de soort plus het id van het begrip of de stap (`scenario_controle.signalen`); een signaal met een besluit
+# verdwijnt tot de sleutel verandert. Terugnemen is wissen; de audit bewaart beide.
+scenario_signaalbesluiten = Table("scenario_signaalbesluiten", metadata,
+    Column("id", String(64), primary_key=True),
+    Column("werkgebied_id", String(64), nullable=False, index=True),
+    Column("scenario_id", String(64), nullable=False, index=True),
+    Column("sleutel", String(200), nullable=False),
+    Column("reden", Text, nullable=False),
+    Column("door", String(64), nullable=False),
+    Column("op", _DT, nullable=False),
+    Index("ux_scenario_signaalbesluiten", "scenario_id", "sleutel", unique=True))
+# Het naspelen van een scenario (4a, G10e): één naspeling hoort bij één revisie van het scenario (K4). `oordelen` per
+# stap-id: {oordeel: klopt|klopt_niet|onduidelijk, reden, door, op, open_punt_id}. `afgerond` zodra elke stap een
+# oordeel heeft; `begrippen` (V3) de geaccordeerde begrippen uit een naspeling waarin alles klopte, voor G6.
+scenario_naspelingen = Table("scenario_naspelingen", metadata,
+    Column("id", String(64), primary_key=True),
+    Column("werkgebied_id", String(64), nullable=False, index=True),
+    Column("scenario_id", String(64), nullable=False, index=True),
+    Column("scenario_revisie", Integer, nullable=False),
+    Column("door", String(64), nullable=False),
+    Column("begonnen", _DT, nullable=False),
+    Column("afgerond", _DT, nullable=True),
+    Column("oordelen", _JSON, nullable=False),
+    Column("begrippen", _JSON, nullable=True))
 
 # --- Tokenbudget --------------------------------------------------------------
 # Verbruik is een JOURNAAL, geen teller. Eén rij per LLM-call; de stand van nu is een som over het

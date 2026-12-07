@@ -23,7 +23,7 @@ from typing import Any
 from fastapi import HTTPException
 from sqlalchemy import delete, func, insert, select, update
 
-from . import db, jas_relaties
+from . import db, jas_relaties, scenario_controle, scenario_naspelen
 from .scenario_contracts import RELATIETYPE, Besluit, Effect, ScenarioAanmaak, ScenarioWijziging, Volgorde
 from .werkgebied_store import _audit as werkgebied_audit, toets_revisie, werkgebied_rij
 
@@ -199,9 +199,14 @@ async def _lees(conn, werkgebied_id: str, rows) -> list[dict]:
     er = await _bestaande(conn, werkgebied_id, wg_row, [v for r in rows for v in _verwijzingen(r.inhoud)])
     per_stap = await _deelvragen_per_stap(conn, [st["id"] for r in rows for st in r.inhoud.get("stappen", []) if st.get("id")])
     uit = [_scenario(r, er, nrs) for r in rows]
+    signalen = await scenario_controle.signalen_in(conn, werkgebied_id, rows)
+    naspelingen = await scenario_naspelen.laatste_in(conn, rows)
     for sc in uit:
         for st in sc["inhoud"]["stappen"]:
             st["deelvragen"] = per_stap.get(st.get("id", ""), [])
+        # G10e: de signalen van 3c (open en besloten) en de laatste naspeling, met `opnieuw_naspelen`.
+        sc["signalen"] = signalen.get(sc["id"], {"open": [], "besloten": []})
+        sc["naspeling"] = naspelingen.get(sc["id"])
     return uit
 
 
@@ -467,6 +472,7 @@ async def verwijder(werkgebied_id: str, scenario_id: str, verwacht: int, actor: 
             raise HTTPException(409, {"fout": "heeft_varianten", "varianten": sorted(varianten),
                                       "melding": f"{', '.join(sorted(varianten))} is een variant van dit scenario."})
         await conn.execute(delete(db.scenario_revisies).where(db.scenario_revisies.c.scenario_id == scenario_id))
+        await scenario_naspelen.wis_bij(conn, scenario_id)
         await conn.execute(delete(t).where(t.c.id == scenario_id))
         await werkgebied_audit(conn, werkgebied_id, actor, "scenario-verwijderd",
                                {"scenario_id": scenario_id, "sid": sid(row.nr), "naam": row.inhoud["naam"],

@@ -6,13 +6,13 @@ via het gesprek komt met fase 2d, accorderen is van de jurist. Stijl C: de store
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 
-from . import scenario_controle, scenario_store as store, werkgebied_deelvragen
+from . import scenario_controle, scenario_naspelen, scenario_store as store, werkgebied_deelvragen
 from .auth import require_client
 from .grenzen import INT4_MAX
 from .routers.auth import actieve_userid
-from .scenario_contracts import Besluit, ScenarioAanmaak, ScenarioWijziging, Volgorde
+from .scenario_contracts import Besluit, ScenarioAanmaak, ScenarioWijziging, SignaalBesluit, StapOordeel, Volgorde
 from .werkgebied_contracts import StapDeelvragen
 
 router = APIRouter(prefix="/werkgebieden/{werkgebied_id}", tags=["scenario's"], dependencies=[Depends(require_client)])
@@ -79,3 +79,57 @@ async def post_stap_deelvragen(werkgebied_id: str, scenario_id: str, stap_id: st
                                actor: str = Depends(actieve_userid)):
     """De deelvragen van één stap (G10d): de lijst vervangt. Geen revisie of status van het scenario, wel de audit."""
     return await werkgebied_deelvragen.koppel_stap(werkgebied_id, scenario_id, stap_id, req, actor)
+
+
+# --- G10e (plan methode-gaten fase 2e): de signalen van 3c en het naspelen (4a), zonder Lex -------------------------
+
+@router.get("/scenarios/{scenario_id}/signalen")
+async def get_signalen(werkgebied_id: str, scenario_id: str, actor: str = Depends(actieve_userid)):
+    """De signalen van 3c en *opnieuw naspelen*: `open` en `besloten` (met het besluit)."""
+    return await scenario_controle.signalen(werkgebied_id, scenario_id)
+
+
+@router.post("/scenarios/{scenario_id}/signalen/besluiten")
+async def post_signaalbesluit(werkgebied_id: str, scenario_id: str, req: SignaalBesluit,
+                              actor: str = Depends(actieve_userid)):
+    """*Hoort er niet in*, met een reden. Geen revisie van het scenario, wel de audit."""
+    return await scenario_naspelen.besluit(werkgebied_id, scenario_id, req, actor)
+
+
+@router.delete("/scenarios/{scenario_id}/signalen/besluiten")
+async def delete_signaalbesluit(werkgebied_id: str, scenario_id: str, sleutel: str = Query(min_length=3, max_length=200),
+                                actor: str = Depends(actieve_userid)):
+    return await scenario_naspelen.neem_terug(werkgebied_id, scenario_id, sleutel, actor)
+
+
+@router.get("/scenarios/{scenario_id}/naspelen")
+async def get_naspelen(werkgebied_id: str, scenario_id: str, actor: str = Depends(actieve_userid)):
+    """De modus naspelen: per stap de begrippen en regels die erbij horen, met hun status."""
+    return await scenario_naspelen.context(werkgebied_id, scenario_id)
+
+
+@router.get("/scenarios/{scenario_id}/naspelingen")
+async def get_naspelingen(werkgebied_id: str, scenario_id: str, actor: str = Depends(actieve_userid)):
+    return {"naspelingen": await scenario_naspelen.lijst(werkgebied_id, scenario_id)}
+
+
+@router.post("/scenarios/{scenario_id}/naspelingen", status_code=201)
+async def post_naspeling(werkgebied_id: str, scenario_id: str, response: Response,
+                         actor: str = Depends(actieve_userid)):
+    """Een naspeling op de revisie van nu; loopt er al een op dezelfde inhoud, dan die (200)."""
+    naspeling, nieuw = await scenario_naspelen.begin(werkgebied_id, scenario_id, actor)
+    if not nieuw:
+        response.status_code = 200
+    return naspeling
+
+
+@router.get("/scenarios/{scenario_id}/naspelingen/{naspeling_id}")
+async def get_naspeling(werkgebied_id: str, scenario_id: str, naspeling_id: str, actor: str = Depends(actieve_userid)):
+    return await scenario_naspelen.haal(werkgebied_id, scenario_id, naspeling_id)
+
+
+@router.post("/scenarios/{scenario_id}/naspelingen/{naspeling_id}/stappen/{stap_id}/oordeel")
+async def post_oordeel(werkgebied_id: str, scenario_id: str, naspeling_id: str, stap_id: str, req: StapOordeel,
+                       actor: str = Depends(actieve_userid)):
+    """Klopt, klopt niet (een open punt aan de stap) of onduidelijk (met een reden)."""
+    return await scenario_naspelen.oordeel(werkgebied_id, scenario_id, naspeling_id, stap_id, req, actor)

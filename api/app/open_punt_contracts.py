@@ -17,7 +17,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_serializer, model_validator
 
 _ID = r"^[A-Za-z0-9._:#/-]{1,300}$"
 
@@ -80,13 +80,15 @@ class Aanhaking(BaseModel):
     een onderzoekspunt bij de bronselectie van een werkgebied zonder deelvragen (de analysevraag). `rol` alleen bij een
     markering: het verband uit de catalogus (`verwacht`, de rol zoals het diagram haar noemt) dat de tekst volgens dit
     punt niet draagt; een besloten gat in de annotatie met een rol telt in de maat per bepaling niet meer als gat (skill
-    relaties.md §Een gat afhandelen)."""
+    relaties.md §Een gat afhandelen). `stap` is een stap van een juridisch scenario (`st-…`, G10e: een stap die bij het
+    naspelen niet klopt); `scenario` noemt dan het scenario waarin hij staat, en alleen dan."""
     model_config = ConfigDict(extra="ignore")
 
-    soort: Literal["regel", "geval", "markering", "begrip", "deelvraag", "werkgebied"]
+    soort: Literal["regel", "geval", "markering", "begrip", "deelvraag", "werkgebied", "stap"]
     id: str = Field(pattern=_ID)
     geval: str = Field(default="", max_length=80)
     rol: str = Field(default="", max_length=200)
+    scenario: str = Field(default="", max_length=64)
 
     @model_validator(mode="after")
     def _geval(self) -> "Aanhaking":
@@ -96,7 +98,17 @@ class Aanhaking(BaseModel):
             raise ValueError("alleen een geval heeft een label")
         if self.rol and self.soort != "markering":
             raise ValueError("alleen een markering heeft een rol")
+        if (self.soort == "stap") != bool(self.scenario):
+            raise ValueError("een stap noemt zijn scenario, en alleen een stap")
         return self
+
+    @model_serializer(mode="wrap")
+    def _zonder_leeg_scenario(self, handler):
+        # Een aanhaking die geen stap is, blijft byte-gelijk aan die van vóór dit veld (geen revisie bij een gelijke PATCH).
+        uit = handler(self)
+        if not uit.get("scenario"):
+            uit.pop("scenario", None)
+        return uit
 
 
 class Grondslag(BaseModel):
