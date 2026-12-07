@@ -21,18 +21,20 @@ buiten dit plan, net als buiten de skill.
   traceerbaarheidsoverzicht van resultaat naar bron (deelactiviteit 3d), geen hoofdstuk afleidingsregels in het
   rapport, en de controles van de methode (elk begrip een voorbeeld, bij elke variabele het object) zijn signalen die
   niemand verzamelt.
-- **Eén groot gat is een besluit, geen vergeten bouw: het juridisch scenario.** De methode gebruikt het in 1c, 1e, 3c
-  en 4a; sinds 13 nov 2026 hoort het bij de skill wetsuitvoering, die aan geen rol van Lex gekoppeld is. Daardoor
+- **Het grootste gat is het juridisch scenario, en daarover is nu besloten.** De methode gebruikt het in 1c, 1e, 3c en
+  4a. Op 13 nov 2026 is het bij de skill wetsuitvoering gelegd, die aan geen rol van Lex gekoppeld is. Daardoor
   ontbreken ook het verband deelvraag ↔ gebeurtenis (1e) en de werkvolgorde vanuit de gebeurtenis (het omslagpunt van
-  activiteit 1 naar 2). Dit plan stelt een lichte variant binnen wetsanalyse voor, zonder aktes en toestanden, en laat
-  de keuze aan de eigenaar.
+  activiteit 1 naar 2). **Besluit van de eigenaar (7 dec 2026): dat besluit wordt herzien. Het juridisch scenario hoort
+  bij de methode Wetsanalyse, zoals het boek en de Handleiding het voorschrijven.** §3 *Het juridisch scenario* werkt
+  uit wat dat betekent (G10a–G10e); de akte en de JRM-classificaties blijven bij wetsuitvoering.
 - **Afleidingsregels kun je nog niet maken in Lex.** De regel is een object, maar de UI en Lex kunnen hem alleen lezen
   en beoordelen; nieuwe regels komen via de api of een importscript. Dat is spoor V (R3–R7), dat wacht op een apart
   besluit. Dit plan herhaalt dat spoor niet, maar zet het in de volgorde.
 - **Voorgestelde eerste fase (veel waarde, weinig kosten, geen meting):** één lijst open punten per werkgebied met
   invoer bij begrip en markering, een oplevering per geadresseerde (beleid, wetgever), afleidingsregels in het rapport,
-  een traceerbaarheidsoverzicht, en de methodecontroles als één verzamelde toets. Alles in api en werkplek, uit data die
-  er al is.
+  synoniemen als signaal voor de wetgever en de goedgekeurde voorbeelden gebundeld. Alles in api en werkplek, uit data
+  die er al is. Het juridisch scenario is fase 2: eerst de skill en de grens met wetsuitvoering, dan het object, de
+  koppelingen van 1e en 1g en de intake.
 
 ## 1. Wat ik heb gelezen en hoe ik oordeel
 
@@ -78,11 +80,16 @@ wat de methode vraagt, waar het staat, en het oordeel.
 - **1a. De hoofdvraag of hoofdtaak formuleren.** — **Volledig.** Het veld analysevraag, met de vraagkaart.
 - **1b. Minstens één gangbaar praktijkvoorbeeld, meer gaat van gangbaar naar zeldzaam.** — **Deels.** Eén tekstveld
   `praktijkvoorbeeld`; geen lijst, geen volgorde. Lex verzint er terecht geen.
-- **1c. Juridische scenario's opstellen vanuit de praktijkvoorbeelden.** Eerste opzet met de gebeurtenissen in vaste
-  structuur. — **Ontbreekt.** Bewust bij de skill wetsuitvoering gelegd (besluit 13 nov 2026); die skill heeft
-  `"rollen": {}` en `agent/methodekeuze.py` weigert een verzoek om een scenario met een vaste melding.
-- **1d. Deelvragen formuleren.** — **Volledig.** Eigen tabel met status, herkomst en opvolging; de deelvragen-agent
-  stelt voor en verbetert.
+- **1c. Juridische scenario's opstellen vanuit de praktijkvoorbeelden.** Het praktijkvoorbeeld in een vaste structuur:
+  één pad van één burger of bedrijf, de juridisch relevante gebeurtenissen in chronologische volgorde, te beginnen met
+  het meest rechttoe-rechtaan geval, het *happy scenario* (M02 §3.3.2 c, met het voorbeeld Zorgtoeslag in §3.3.4). —
+  **Ontbreekt.** Op 13 nov 2026 bij de skill wetsuitvoering gelegd; die skill heeft `"rollen": {}` en
+  `agent/methodekeuze.py` weigert een verzoek om een scenario met een vaste melding. Dat besluit is op 7 dec 2026
+  herzien (zie §3, G10).
+- **1d. Deelvragen formuleren.** Met twee soorten (direct voor de hoofdvraag, of indirect over het begrippenkader) en
+  een indeling naar onderwerp, voor de volgorde en de verdeling van het werk (M02 §3.3.2 d). — **Grotendeels volledig.**
+  Eigen tabel met status, herkomst en opvolging; de deelvragen-agent stelt voor en verbetert. De soort en het onderwerp
+  hebben geen veld (G17).
 - **1e. Deelvragen verbinden met de gebeurtenissen.** Met de controle dat elke deelvraag minstens één gebeurtenis heeft
   en andersom (M03 p. 18, resultaat 5). — **Ontbreekt.** Er is één veld `gebeurtenis` per werkgebied, dat alleen als
   zoekterm werkt (`agent/zoekvragen.py`). Geen gebeurtenis per deelvraag en geen controle.
@@ -145,7 +152,9 @@ diagram uit", die de formuleringen van één diagram door 3, 4 en 5 haalt, besta
   met een voorwaardenboom, dragers, parameterwaarden, afgeleide regeltekst, gaten uit `regelgaten.json`, poort en
   accorderen. Maar: geen route in de werkplek om een regel te maken of te wijzigen (`frontend/lib/api.ts` heeft alleen
   lezen en beoordelen), en Lex leest alleen (`agent/tools/regel_tools.py`, `agent_toegang.py`). Dat is spoor V, R3–R7.
-- **3c. De scenario's aanvullen met de resultaten.** — **Ontbreekt** (volgt uit 1c).
+- **3c. De scenario's aanvullen met de resultaten.** Een rechtsbetrekking of rechtsfeit dat in activiteit 2 en 3 een
+  begrip kreeg, kan het scenario wijzigen of een nieuwe variant vragen (M02 §3.5.2 c; M03 resultaat 16). —
+  **Ontbreekt** (volgt uit 1c).
 - **3d. Begrippen en regels relateren aan de bronnen.** Eén overzicht van alle resultaten met hun relaties, voor
   uitlegbaarheid en rechtmatigheid (M03 resultaat 17). — **Deels.** De herleiding staat per object (koppelingen bij een
   begrip, dragers bij een regel, `hangt_aan` en grondslag bij een open punt). Een overzicht over het werkgebied, resultaat
@@ -163,8 +172,10 @@ diagram uit", die de formuleringen van één diagram door 3, 4 en 5 haalt, besta
   een markering. Geen discipline per beoordelaar en geen gebundelde reviewronde.
 - **Valideren met concrete voorbeelden bij een begrip.** — **Volledig.** Voorbeelden als stelling met oordeel en
   toelichting.
-- **4a. Afleidingsregels toetsen met de juridische scenario's.** Per rechtsfeit begintoestand, rechtsgevolgen en nieuwe
-  toestand. — **Ontbreekt** (volgt uit 1c; dit is in het platform het domein van wetsuitvoering).
+- **4a. Afleidingsregels toetsen met de juridische scenario's.** Per rechtsfeit de juridische begintoestand, het
+  rechtsfeit, de rechtsgevolgen en de toestand erna, vanuit één persoon; het team speelt de praktijksituatie na met de
+  analyseresultaten als spelregels (M02 §3.6.2 a; M01 h.3 stap 4 b, met het voorbeeld van de vliegbelasting). —
+  **Ontbreekt** (volgt uit 1c).
 - **4b. Voorbeeldreeksen.** Invoer en uitvoer met waarden, inclusief onbekend en een geval dat niet kan; per kolom: kan
   dit, en is de uitkomst juridisch juist. — **Deels.** De voorbeeldtabel bij een regel staat er (`RegelVoorbeeld`: waarden
   per invoerbegrip, verwachte uitkomst, oordeel open/juist/onjuist/kan niet, wie en waarom). De api **rekent niet**: hij
@@ -208,7 +219,7 @@ diagram uit", die de formuleringen van één diagram door 3, 4 en 5 haalt, besta
 
 ## 3. De gaten uitgewerkt
 
-Elk gat met een code G1–G16. Moeilijkheid: **S** (dagen, één component, bestaande data), **M** (één tot twee weken,
+Elk gat met een code G1–G17. Moeilijkheid: **S** (dagen, één component, bestaande data), **M** (één tot twee weken,
 api en werkplek of een nieuwe taak), **L** (meer dan twee weken, een nieuw object met agent, of een open ontwerp).
 "Meting" volgt ADR-010 en het lichte regime: een wijziging van de methodetekst tussen de markers of van een modelstap
 vraagt een meting; een deterministische wijziging in api of werkplek niet.
@@ -299,10 +310,10 @@ vraagt een meting; een deterministische wijziging in api of werkplek niet.
   §3.3.2 b; M03 p. 10).
 - **Waar in Lex.** Praktijkvoorbeelden als lijst op het werkgebied (tekst, volgorde, "meest gangbaar" als vlag op de
   eerste), met het huidige veld als eerste rij. De intake-stapmachine blijft één vraagkaart; *Vul het dossier aan* krijgt
-  "nog een voorbeeld". Lex verzint er nog steeds geen. De voorbeelden worden zichtbaar in het rapport en later de bron
-  voor G10.
+  "nog een voorbeeld". Lex verzint er nog steeds geen. De voorbeelden worden zichtbaar in het rapport; elk scenario (G10b)
+  komt uit één voorbeeld, het happy scenario uit het meest gangbare.
 - **Afhankelijk van.** Niets. **Moeilijkheid.** S–M.
-- **Waarde.** Middel; groot zodra G10 er is.
+- **Waarde.** Hoog, omdat het scenario erop rust (fase 2).
 - **Meting.** Licht: de vraagkaart verandert, het model niet (één run van de intake-set).
 
 ### G8. Aanleiding en doel als keuze in de api, met projecttypologie en activiteitenset (startactiviteiten a–c)
@@ -329,30 +340,135 @@ vraagt een meting; een deterministische wijziging in api of werkplek niet.
   bedient; hoger als teams Lex gaan gebruiken. Lage prioriteit.
 - **Meting.** Nee.
 
-### G10. Gebeurtenissen per werkgebied, verbonden aan deelvragen en bronnen (1c-licht, 1e, 1g)
+### G10. Het juridisch scenario in de methode Wetsanalyse (1c, 1e, 1g, 3c, 4a)
 
-- **Wat de methode vraagt.** Scenario's met de juridisch relevante gebeurtenissen; deelvragen en bronnen aan die
-  gebeurtenissen verbonden, met de controle "elke deelvraag een gebeurtenis en andersom" (M02 §3.3.2 c, e en g; M03
-  resultaat 5 en 7).
-- **Waar in Lex.** Een lichte variant binnen wetsanalyse: per werkgebied een geordende lijst **gebeurtenissen** in de
-  term van de wet (vandaag één veld), elk met de praktijkvoorbeelden (G7) waarin ze voorkomen, de deelvragen die erbij
-  horen en de bronnen die de bronselectie bij die gebeurtenis vond. Geen begintoestand, geen rechtsgevolgen, geen
-  eindtoestand: dat blijft het scenario van wetsuitvoering. De controle uit 1e als signaal in G5. De intake vraagt nu één
-  gebeurtenis; dat wordt "de gebeurtenissen in volgorde", met de eerste als vertrekpunt. De zoekvragen (P17) werken al
-  vanuit een gebeurtenis en krijgen er per deelvraag één in plaats van per werkgebied.
-- **Afhankelijk van.** G7 (de voorbeelden), en het besluit V1.
-- **Moeilijkheid.** M–L: een nieuw object met koppelingen, de intake, de zoekvragen per deelvraag, het paneel. **Waarde.**
-  Hoog: het verbindt theorie en praktijk zoals de methode bedoelt, en het is de voorwaarde voor G11.
-- **Meting.** Ja, licht: de intake (één vraagkaart) en de bronselectie (de gebeurtenis per deelvraag verandert de
-  zoekvraag). Gebruik de bronselectieset van Lex Bench (spoor Q) als die er is.
+**Besluit van de eigenaar (7 dec 2026).** Het juridisch scenario hoort bij de methode Wetsanalyse, zoals het boek (M01
+h.3 stap 4 b) en de Handleiding (M02 §3.3.2 c en e, §3.3.3, §3.5.2 c, §3.6.2 a) het voorschrijven. Dit herziet besluit
+1 van deel 2 van [`plan-methodes-scheiden.md`](plan-methodes-scheiden.md) ("het scenario blijft bij wetsuitvoering"). Het
+is het *alternatief* dat dat plan zelf al noemde, en iets ruimer: niet alleen de gebeurtenissen op volgorde, maar ook de
+toestand en de rechtsgevolgen per rechtsfeit die 4a vraagt.
+
+**De grens met wetsuitvoering blijft scherp, maar ligt elders.**
+- **Bij wetsanalyse:** het scenario zoals boek en Handleiding het beschrijven. Eén pad van één burger of bedrijf; de
+  gebeurtenissen in chronologische volgorde; per rechtsfeit de juridische toestand ervoor (de rechtsbetrekkingen die
+  gelden), de rechtsgevolgen (welke rechtsbetrekking ontstaat, wijzigt of eindigt) en de toestand erna. Alles in de
+  klassen van het JAS: een toestand is een verzameling rechtsbetrekkingen, een overgang is een rechtsfeit, en een
+  rechtsgevolg is het verband creëert, wijzigt of beëindigt dat de relatiecatalogus al kent (ADR-011). Het rechtsgevolg
+  wordt dus geen eigen element of klasse; het blijft een beschrijving van een overgang, met de relatie als grondslag.
+- **Bij wetsuitvoering (JRM 2):** de akte als eigen vorm, het rechtsgevolg en het juridisch relevante feit als eigen
+  element, en de stap naar feittypen en een gegevensmodel. Die skill blijft ongekoppeld tot er een eigen besluit en
+  meting is; als hij gekoppeld wordt, leest hij het scenario van wetsanalyse en voegt hij er de akte aan toe, in plaats
+  van een tweede scenario te bouwen.
+
+Het werk valt in vijf delen. G10a gaat vóór de rest; G10b–G10e kunnen daarna in de volgorde hieronder.
+
+#### G10a. De skill, de grens en de routering (docs en code; met meting)
+
+- **Wat de methode vraagt.** Dat Lex het scenario als stap van de methode kent en uitvoert.
+- **Wat er moet veranderen.**
+  - De skill wetsanalyse: een nieuwe reference `references/juridisch-scenario.md` (in eigen woorden, met vindplaats):
+    wat een scenario is, het happy scenario en de varianten van gangbaar naar zeldzaam, de vaste structuur per stap, de
+    koppeling met deelvragen (1e, met de controle in beide richtingen) en met bronnen (1g), het omslagpunt naar
+    activiteit 2, aanvullen in 3c en naspelen in 4a. In `SKILL.md` een werkstroom bij A (opstellen) en bij E of een
+    eigen werkstroom (naspelen), en de zinnen die het scenario nu naar wetsuitvoering sturen aangepast (§C, *Grenzen*,
+    de `description`). `werkgebied.md` *Praktijkvoorbeelden, en waar het scenario blijft* en `analyseprotocol.md` §5
+    volgen. In het bronregister: P08 en P13 herzien (P13 haalde 1c en 1e weg), een nieuwe P-regel voor het scenario,
+    en een regel in *Historie*.
+  - De skill wetsuitvoering: de grens aangepast; JP06 verwijst naar het scenario van wetsanalyse.
+  - `tools/graph-qa/tests/methode/test_methodes_gescheiden.py`: het verbod op "juridisch(e) scenario" vervalt; "akte",
+    "JRM" en "juridisch relevant feit" blijven verboden. De test op S- en G-identiteiten in het dossier wordt herzien
+    (het scenario krijgt een identiteit; een rechtsgevolg niet).
+  - `agent/methodekeuze.py`: "juridisch scenario" wijst niet langer naar wetsuitvoering; "met aktes" en "JRM" wel. Een
+    verzoek om een scenario gaat naar de route van G10c.
+  - `CLAUDE.md` (root) en `docs/PLAN.md`: de zinnen over de scheiding bijgewerkt.
+- **Methodetekst.** Krijgt een rol (de intake, de regie of de centrale agent) een methodesectie over het scenario, dan
+  is dat een wijziging tussen de markers en verhoogt `methode_versie` naar 3.1. Dat vraagt een meting (ADR-010, P19).
+- **Moeilijkheid.** M (veel plekken, weinig code). **Waarde.** Voorwaarde voor de rest.
+- **Meting.** Ja, licht: de routering (een scenarioverzoek start niet meer de weigering) en, als er een sectie bijkomt,
+  de geraakte rollen met de vorige stand als nulpunt.
+
+#### G10b. Het scenario als object (api en werkplek; geen meting)
+
+- **Waar in Lex.** Een object `scenario` per werkgebied, naast de deelvragen, gedeeld zoals het werkgebied, met
+  revisies en audit (zoals `begrip_revisies`):
+  - naam, het praktijkvoorbeeld waaruit het komt (G7), of het het happy scenario is, en een volgorde onder de varianten;
+  - het rechtssubject vanuit wie het geschreven is, als rol (bijvoorbeeld "de aanvrager"), met een verzonnen naam die
+    als voorbeeld herkenbaar is;
+  - **stappen** in chronologische volgorde, elk met: de gebeurtenis in de term van de wet, het moment (datum of
+    relatief, zoals "na afloop van het tijdvak"), de soort (handeling, gebeurtenis, tijdsverloop), en zodra ze er zijn
+    de markering of het begrip van het rechtsfeit;
+  - per stap een **toestand vóór** en **na**: een lijst rechtsbetrekkingen, elk als verwijzing naar een begrip of
+    markering, of als vrije tekst met de stand *nog niet geanalyseerd*;
+  - per stap de **rechtsgevolgen**: welke rechtsbetrekking ontstaat, wijzigt of eindigt; met een relatie uit de
+    catalogus als grondslag zodra die er is;
+  - per stap en per rechtsbetrekking de **bronnen** (een bronselectie of een markering), en **buiten het werkgebied** als
+    expliciete keuze met reden (M02 §3.3.4: gebeurtenissen die geen deelvraag dragen kunnen erbuiten vallen).
+
+  In de werkplek een artefact `scenario's` (in `ARTEFACT_SOORTEN`) en een pagina per scenario: een tijdlijn met per stap
+  de toestand ervoor en erna en de overgang, gebouwd uit de generieke componenten (sectiekaart, `Lijst`, `StatusLabel`,
+  `VersieKiezer`, `ExportKnop`). Het artefact is lezen, bewerken en besluiten; maken gaat via het gesprek. In het
+  rapport (ADR-009) een hoofdstuk *Juridische scenario's* na de deelvragen.
+- **Afhankelijk van.** G10a voor de woorden, niet voor de code. G7 voor meer praktijkvoorbeelden.
+- **Moeilijkheid.** L (nieuw object met revisies, routes, BFF, artefact, rapport, tests in `tests/poort/`).
+- **Waarde.** Hoog: de kapstok die de methode voor analyse en validatie gebruikt (M02 §3.6.1).
+- **Meting.** Nee.
+
+#### G10c. Lex stelt het scenario op vanuit het praktijkvoorbeeld (1c; graph-qa; met meting)
+
+- **Waar in Lex.** Een taak van de werkgebied-intake (de vaste stapmachine van activiteit 1) en van *Vul het dossier
+  aan*: na het praktijkvoorbeeld een vraagkaart *scenario*. Het model doet één strikte stap: het praktijkvoorbeeld
+  omzetten in stappen (gebeurtenis in de term van de wet, moment, soort), alleen met wat het voorbeeld zegt; wat
+  ontbreekt wordt een vraag, geen aanname. De toestanden en rechtsgevolgen vult Lex bij het opstellen nog niet: die
+  volgen pas uit activiteit 2 en 3 (G10e). De jurist ziet het voorstel naast het gesprek en neemt over, past aan of wijst
+  af. Lex verzint geen praktijkvoorbeeld en geen variant; een variant vraagt hij aan de jurist ("wat gebeurt er als …").
+- **De volgorde van de vraagkaarten.** De Handleiding staat beide toe: eerst voorbeeld en scenario, dan deelvragen, of
+  omgekeerd (M02 §3.3.2; M03 p. 10). De intake doet nu deelvragen eerst; zie V1.
+- **Afhankelijk van.** G10a en G10b.
+- **Moeilijkheid.** M. **Waarde.** Hoog: het omzetten is werk dat een jurist graag laat voorbereiden.
+- **Meting.** Ja: een nieuwe modelstap in de intake, één run op een gerichte set (praktijkvoorbeelden van bestaande
+  werkgebieden, met het scenario van de jurist als referentie).
+
+#### G10d. Deelvragen, gebeurtenissen en bronnen verbinden (1e, 1g; api, werkplek en bronselectie)
+
+- **Waar in Lex.** Een koppeling stap ↔ deelvraag (veel op veel), in te stellen op het scenario en op de deelvraag. De
+  controle van 1e in beide richtingen, deterministisch: een deelvraag zonder stap (buiten het werkgebied, of een
+  scenario erbij nodig) en een stap zonder deelvraag (een deelvraag erbij, of de stap buiten het werkgebied). De
+  dekking per deelvraag (`GET …/deelvragen/dekking`) wordt een dekking deelvraag ↔ gebeurtenis ↔ bron (1g). De
+  bronselectie (P17, de zoekvragen a–d) zoekt per deelvraag vanuit de gebeurtenissen van die deelvraag in plaats van
+  vanuit de ene gebeurtenis van het werkgebied; het veld `gebeurtenis` op het werkgebied wordt de eerste stap van het
+  happy scenario (migratie).
+- **Afhankelijk van.** G10b. **Moeilijkheid.** M. **Waarde.** Hoog: dit is wat de Handleiding de scherpe afbakening
+  noemt.
+- **Meting.** Ja, licht, voor de bronselectie (de zoekvraag verandert); de koppeling en de controle zelf niet. Gebruik de
+  bronselectieset van Lex Bench (spoor Q) als die er is.
+
+#### G10e. Aanvullen en naspelen (3c, 4a; api en werkplek, later Lex)
+
+- **3c, aanvullen.** Als een markering van een rechtsbetrekking of rechtsfeit een begrip krijgt dat in geen stap van
+  een scenario voorkomt, of een stap verwijst naar een begrip dat vervangen is, geeft de api een signaal op het
+  scenario ("komt dit in het scenario, of is een variant nodig?"). De jurist beslist; Lex vult niets stil aan.
+- **4a, naspelen.** Op de scenariopagina een modus *naspelen*: per stap de toestand vóór, het rechtsfeit, de
+  rechtsgevolgen en de toestand na, met daarnaast de geaccordeerde begrippen en regels die bij die stap horen (via de
+  bronnen en markeringen van de stap). Per stap een oordeel van de jurist (klopt, klopt niet, onduidelijk) met een
+  reden; een "klopt niet" wordt een open punt (G1) aan de stap. De afleidingsregels rekenen hier niet zelf; dat komt
+  met G16 stap 2.
+- **De controles van M02 §3.6.1** komen in de toets van G5: bij elke gebeurtenis die een rechtsfeit is en bij elke
+  rechtsbetrekking minstens één bron; bij elk rechtsfeit minstens één rechtsgevolg.
+- **Later, met een meting:** Lex stelt per stap de toestand en de rechtsgevolgen voor uit de relaties creëert, wijzigt en
+  beëindigt van de geanalyseerde markeringen (deterministisch waar de relaties er zijn; een model alleen om een
+  ontbrekend verband als vraag te formuleren).
+- **Afhankelijk van.** G10b; voor de signalen ook de begrippen- en relatiedata die er zijn.
+- **Moeilijkheid.** M voor 3c en het naspelen zonder Lex; L met het voorstel van Lex.
+- **Waarde.** Hoog: dit is de validatie die het boek en de Handleiding het zwaarst laten wegen.
+- **Meting.** Nee zonder Lex; ja voor het voorstel.
 
 ### G11. Werkvolgorde vanuit de gebeurtenis, en "werk dit diagram uit" (omslagpunt 1→2, iteratie 2→5)
 
 - **Wat de methode vraagt.** Begin bij de eerste gebeurtenis van het gangbare scenario, neem de basisformuleringen van
   het hele scenario meteen mee, en haal per diagram elke formulering door activiteit 3, 4 en 5 voor je de volgende
   gebeurtenis pakt (M03 p. 11–12; M02 §3.3.3).
-- **Waar in Lex.** In de regie (ADR-012, een regisseur in code): een volgorde per gebeurtenis in plaats van alleen per
-  deelvraag, en een vaste eerste stap "basisformuleringen" (de rechtssubjecten en rechtsobjecten die in het hele
+- **Waar in Lex.** In de regie (ADR-012, een regisseur in code): een volgorde langs de stappen van het happy scenario
+  (G10b), met per stap de deelvragen en bronnen die eraan hangen (G10d), daarna de varianten; en een vaste eerste stap "basisformuleringen" (de rechtssubjecten en rechtsobjecten die in het hele
   werkgebied terugkomen, uit de inventaris). Daarnaast een vaste workflow *werk dit diagram uit*: voor elke formulering
   in een diagram de stand van begrip, regel, voorbeeld en open punt, en de volgende stap als suggestie; de jurist kiest.
   Geen nieuwe agent: de begrippen-agent en (na spoor V) de regels-agent doen het werk.
@@ -424,6 +540,16 @@ vraagt een meting; een deterministische wijziging in api of werkplek niet.
 - **Waarde.** Stap 1 middel, stap 2 hoog maar duur.
 - **Meting.** Nee (deterministisch); wel een testset met de regels van Termijnen.
 
+### G17. Soort en onderwerp van een deelvraag (1d)
+
+- **Wat de methode vraagt.** Deelvragen die direct aan de hoofdvraag bijdragen, en deelvragen over het begrippenkader
+  eromheen; ingedeeld naar onderwerp, om te clusteren, de volgorde te bepalen en het werk te verdelen (M02 §3.3.2 d).
+- **Waar in Lex.** Twee velden op `werkgebied_deelvragen`: `soort` (direct, begrippenkader) en `onderwerp` (vrij, met de
+  bestaande onderwerpen als keuze). De deelvragen-agent stelt de soort voor in zijn bestaande stap; de regie (ADR-012)
+  kan op onderwerp groeperen.
+- **Afhankelijk van.** Niets. **Moeilijkheid.** S. **Waarde.** Middel.
+- **Meting.** Licht, alleen als de deelvragen-agent de soort voorstelt.
+
 ### Wat al gepland is en hier niet opnieuw staat
 
 - **Regels maken en voorstellen** (3b): spoor V, R3–R7 (`plan-afleidingsregels-in-lex.md` §13). Zonder R5 maakt een
@@ -433,8 +559,8 @@ vraagt een meting; een deterministische wijziging in api of werkplek niet.
 
 ## 4. Volgorde in fasen
 
-Eerst wat veel oplevert en weinig kost, zonder meting; dan wat een licht nieuw object vraagt; daarna wat het
-gedrag van Lex verandert.
+Eerst wat veel oplevert en weinig kost, zonder meting. Dan het juridisch scenario, dat de eigenaar als methodestap
+heeft teruggezet en waar de werkvolgorde van de methode aan hangt. Daarna wat het gedrag van Lex verder verandert.
 
 ### Fase 1: samenbrengen en opleveren (S, geen meting; api en werkplek)
 
@@ -447,64 +573,81 @@ gedrag van Lex verandert.
 Klaar als: een werkgebied als Termijnen levert een rapport met regels, een lijst voor het beleid en een lijst voor de
 wetgever, en een export van de goedgekeurde voorbeelden. Eén bundel van drie à vier PR's, één keer uitrollen.
 
-### Fase 2: herleiden en toetsen (M, geen meting)
+### Fase 2: het juridisch scenario (M–L, met meting waar Lex verandert)
 
-- G4 traceerbaarheidsoverzicht;
-- G5 de methodecontroles als één toets;
+Kan naast fase 1 beginnen: de bestanden overlappen niet.
+
+- **2a.** G10a: de skill, de grens met wetsuitvoering, de test op vermenging en de routering. Eerst, als eigen PR, met
+  de lichte meting van de routering.
+- **2b.** G10b en G7: het scenario als object met de praktijkvoorbeelden als lijst; artefact, pagina en rapport.
+- **2c.** G10d en G17: deelvragen, stappen en bronnen verbonden, met de controle van 1e; de soort en het onderwerp van
+  een deelvraag. De bronselectie per deelvraag vanuit haar gebeurtenissen, met een lichte meting.
+- **2d.** G10c: Lex zet het praktijkvoorbeeld om in een eerste opzet, in de intake en bij *Vul het dossier aan*, met
+  meting.
+- **2e.** G10e zonder Lex: de signalen van 3c en het naspelen van 4a met het oordeel van de jurist.
+
+Klaar als: een werkgebied heeft een happy scenario en minstens één variant, elke deelvraag hangt aan een stap en
+andersom (of staat gemotiveerd buiten het werkgebied), en de jurist kan een scenario met de geaccordeerde begrippen
+naspelen.
+
+### Fase 3: herleiden en toetsen (M, geen meting)
+
+- G4 traceerbaarheidsoverzicht, met het scenario als ingang (stap → begrip → markering → bron);
+- G5 de methodecontroles als één toets, met die van het scenario (M02 §3.6.1);
 - G6 begripskenmerken (percentage, kenmerk van, interpretatiebronnen, zo nodig gevalideerd).
 
 Klaar als: het analysedossier zegt per rubriekaspect wat af is, en elk resultaat is in één overzicht tot een bron te
 herleiden.
 
-### Fase 3: de regels in de flow (spoor V, met meting)
+### Fase 4: de werkvolgorde van de methode en de regels (L, met meting)
 
-- R3 open punten op de regel (de UI-kant; het object ligt er), R4 Termijnen als bestand, R5 de regels-agent zonder
-  model, met *regel maken en bewerken* in de werkplek. Pas na het aparte besluit dat spoor V vraagt.
+- G11 de werkvolgorde vanuit de eerste stap van het happy scenario, en *werk dit diagram uit*;
+- spoor V: R3 open punten op de regel, R4 Termijnen als bestand, R5 de regels-agent zonder model, met *regel maken en
+  bewerken* in de werkplek. Pas na het aparte besluit dat spoor V vraagt;
+- G8 aanleiding, doel en typologie als keuze, met het advies over de activiteiten (hangt aan V4).
 
-### Fase 4: van praktijk naar analyse (M–L, met lichte meting)
+### Fase 5: interpretatie en doorrekenen (L, met meting)
 
-- G7 meer praktijkvoorbeelden;
-- G8 aanleiding, doel en typologie als keuze, met het advies over de activiteiten;
-- G10 gebeurtenissen per werkgebied, verbonden aan deelvragen en bronnen.
-
-Hangt aan V1 en V4.
-
-### Fase 5: de werkvolgorde en de interpretatie (L, met meting)
-
-- G11 werkvolgorde vanuit de gebeurtenis en *werk dit diagram uit*;
 - G12 lezingen onderbouwen met wetsgeschiedenis en rechtspraak (R6b, breder);
-- G16 stap 2: doorrekenen.
+- G10e met Lex: toestand en rechtsgevolgen per stap voorstellen uit de relaties;
+- G16 stap 2: doorrekenen (hangt aan V5).
 
 ### Later of in een ander spoor
 
 - G14 uitvoeringsbeleid als bron: met spoor X en W;
 - G9 het team: zodra meer juristen samen in één werkgebied werken;
-- G15 grammaticale ontleding: alleen de weergave, of niets.
+- G15 grammaticale ontleding: alleen de weergave, of niets;
+- de skill wetsuitvoering aan een rol koppelen: leest dan het scenario van wetsanalyse en voegt de akte toe.
 
-## 5. Open vragen voor de eigenaar
+## 5. Besluiten en open vragen voor de eigenaar
 
-- **V1. Het juridisch scenario.** De methode gebruikt het in 1c, 1e, 3c en 4a; het platform legt het bij wetsuitvoering
-  (13 nov 2026), dat aan geen rol gekoppeld is. Kiezen tussen:
-  - a. de lichte variant binnen wetsanalyse (G10: gebeurtenissen met volgorde, deelvragen en bronnen, zonder toestanden);
-  - b. de skill wetsuitvoering aan een rol koppelen en een scenario-paneel bouwen (een eigen meting, ADR-010 en
-    ADR-014 §7), met 4a als toets van de regels;
-  - c. beide: eerst a, later b, waarbij b de gebeurtenissen van a overneemt.
-  Mijn voorstel is c.
+**Besloten (7 dec 2026).** Het juridisch scenario hoort bij de methode Wetsanalyse, zoals boek en Handleiding het
+voorschrijven (G10). Dit herziet besluit 1 van deel 2 van `plan-methodes-scheiden.md`. De akte, het rechtsgevolg als
+eigen element en het juridisch relevante feit blijven bij wetsuitvoering.
+
+**Open:**
+- **V1. De volgorde in de intake.** De Handleiding staat beide toe. Eerst praktijkvoorbeeld en scenario, dan de
+  deelvragen (handig bij een nieuw of te wijzigen uitvoeringsproces), of eerst de deelvragen (als die al helder zijn,
+  bijvoorbeeld na een uitvoeringstoets). *Voorstel:* de intake vraagt het praktijkvoorbeeld al vóór de deelvragen; het
+  scenario komt direct daarna, en de deelvragen-agent gebruikt de stappen als die er zijn. Wie de deelvragen al heeft,
+  slaat het scenario over en koppelt later (de controle van 1e meldt het dan).
 - **V2. Is "minstens één voorbeeld" een poort bij het accorderen van een begrip?** De Handleiding noemt het als
   controle (M02 §3.6.1); nu is het een signaal.
 - **V3. Gevalideerd naast geaccordeerd?** Het boek noemt beide als status van een begrip. Is accorderen door de jurist
-  genoeg, of is gevalideerd een tweede stap (bijvoorbeeld na de review door een andere discipline)?
+  genoeg, of is gevalideerd een tweede stap (bijvoorbeeld na het naspelen van een scenario, of na de review door een
+  andere discipline)?
 - **V4. Startactiviteiten b–d.** P13 sloot ze bewust uit. Mogen projecttypologie en de keuze van activiteiten (G8) erin,
   en het team (G9) later?
 - **V5. Doorrekenen (G16 stap 2).** Een evaluator heeft een vaste regeltaal nodig, en die schuift richting het regelmodel
-  van activiteit 6. Blijft dat buiten scope, of mag het voor beslis- en eenvoudige rekenregels?
-- **V6. Spoor V.** Zet fase 3 de bundels R3–R5 in gang, of wacht spoor V langer?
+  van activiteit 6. Blijft dat buiten scope, of mag het voor beslis- en eenvoudige rekenregels? Met een evaluator kan
+  het naspelen van 4a de regels zelf laten rekenen.
+- **V6. Spoor V.** Zet fase 4 de bundels R3–R5 in gang, of wacht spoor V langer?
 - **V7. Beleid als bron (G14).** Hoort het markeren van een beleidsdocument buiten de BWB bij wetsanalyse, of alleen het
   lezen en citeren ervan?
 
 ## 6. Wat dit plan niet doet
 
 - Het verandert de skill niet. Waar een gat tot een wijziging van de skill leidt (G7, G10, G15), gebeurt dat in de bundel
-  die het bouwt, buiten de methodemarkers tenzij een meting volgt.
+  die het bouwt; G10a is die bundel voor het scenario. Een wijziging tussen de methodemarkers krijgt een meting.
 - Het telt geen uren. De maat S/M/L volgt uit hoeveel componenten een gat raakt en of er een model of meting bij komt.
 - Het beoordeelt de kwaliteit van wat er staat niet: dat doen spoor A en Q.
