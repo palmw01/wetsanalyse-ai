@@ -7,6 +7,7 @@ import {
   EFFECT_LABEL, SCENARIO_STATUS_LABEL, STAP_SOORT_LABEL, betrekkingTekst, isGeanalyseerd, nieuweStap, opVolgorde,
   rechtsfeitTekst, scenarioAlsMarkdown, scenarioSoort, scenariosAlsMarkdown, teBewaren, verschuif, type Scenario,
   controleZin, signalenVoor, stapDeelvragenNa, stapKeuzes, stapLabel, type ScenarioControle,
+  OORDELEN, OORDEEL_LABEL, naspelingZin, signalenVan,
 } from "./scenario";
 
 const CONTRACT = readFileSync(path.join(__dirname, "../../api/app/scenario_contracts.py"), "utf8");
@@ -169,5 +170,27 @@ describe("stap en deelvraag (G10d)", () => {
     const s = scenario();
     s.inhoud.stappen = [{ ...s.inhoud.stappen[0], deelvragen: ["d1"] }];
     expect(teBewaren(s.inhoud).stappen[0]).not.toHaveProperty("deelvragen");
+  });
+});
+
+describe("aanvullen en naspelen (G10e)", () => {
+  it("kent de oordelen en signaalsoorten van de api", () => {
+    expect([...OORDELEN].sort()).toEqual(enumWaarden("Oordeel"));
+    expect(Object.keys(OORDEEL_LABEL).sort()).toEqual(enumWaarden("Oordeel"));
+    expect(enumWaarden("SignaalSoort")).toEqual(["begrip_zonder_stap", "opnieuw_naspelen", "rechtsfeit_zonder_bron", "vervangen_begrip"]);
+  });
+
+  it("geeft lege signalen als de api ze niet meegeeft", () => {
+    expect(signalenVan(null)).toEqual({ open: [], besloten: [] });
+    expect(signalenVan({ signalen: { open: [], besloten: [] } }).open).toEqual([]);
+  });
+
+  it("zegt de stand van een naspeling in één regel", () => {
+    expect(naspelingZin(null)).toBe("Nog niet nagespeeld.");
+    const t = { klopt: 2, klopt_niet: 1, onduidelijk: 0, open: 0 };
+    expect(naspelingZin({ afgerond: "2026-12-08T10:00:00Z", telling: t, scenario_revisie: 3 }))
+      .toBe("Nagespeeld op revisie 3: 2 klopt, 1 klopt niet.");
+    expect(naspelingZin({ afgerond: null, telling: { ...t, klopt: 0, klopt_niet: 0, open: 3 }, scenario_revisie: 3 }, true))
+      .toBe("Naspelen loopt (revisie 3, nog 3 stappen open). Het scenario veranderde daarna: speel het opnieuw na.");
   });
 });

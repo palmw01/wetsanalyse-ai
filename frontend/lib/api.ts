@@ -134,7 +134,10 @@ import { isDekking, isHerbeoordelingen } from "./herbeoordeling";
 import { pathSegment } from "./url";
 import type { DragerBeoordeling, Regel, RegelKeten, RegelRevisie, VoorbeeldOordeel as RegelOordeel } from "./regels";
 import type { RegelsOverzicht } from "./regelsOverzicht";
-import { teBewaren, type Scenario, type ScenarioControle, type ScenarioInhoud, type ScenarioRevisie } from "./scenario";
+import {
+  teBewaren, type NaspeelContext, type Naspeling, type Oordeel, type Scenario, type ScenarioControle, type ScenarioInhoud,
+  type ScenarioRevisie, type ScenarioSignalen,
+} from "./scenario";
 import type { Aanhaking, BesluitInvoer, Geadresseerde, OpenPunt } from "./openPunten";
 import type { Validatiegevallen } from "./validatiegevallen";
 import { parseBevestiging } from "./werkgebiedAnnoteren";
@@ -2212,6 +2215,45 @@ export async function haalScenarioControle(id: string): Promise<ScenarioControle
 export async function koppelStapDeelvragen(id: string, scenarioId: string, stapId: string, deelvragen: string[]):
   Promise<{ stap_id: string; nr: string; scenario_id: string; deelvragen: { id: string; vraag: string }[] }> {
   return json(await fetch(wg(id, "scenarios", scenarioId, "stappen", stapId, "deelvragen"), jsonInit("POST", { deelvragen })));
+}
+
+// --- Aanvullen (3c) en naspelen (4a), G10e --------------------------------------------------------------------------
+
+/** De signalen van 3c en *opnieuw naspelen*: open en besloten. */
+export async function haalScenarioSignalen(id: string, scenarioId: string): Promise<ScenarioSignalen> {
+  return json<ScenarioSignalen>(await fetch(wg(id, "scenarios", scenarioId, "signalen"), { cache: "no-store" }));
+}
+
+/** *Hoort er niet in*: een signaal besluiten, met een reden. Geen revisie van het scenario, wel de audit. */
+export async function besluitScenarioSignaal(id: string, scenarioId: string, sleutel: string, reden: string): Promise<ScenarioSignalen> {
+  return json<ScenarioSignalen>(await fetch(wg(id, "scenarios", scenarioId, "signalen", "besluiten"), jsonInit("POST", { sleutel, reden })));
+}
+
+/** Een besluit over een signaal terugnemen: het signaal staat weer open. */
+export async function neemSignaalbesluitTerug(id: string, scenarioId: string, sleutel: string): Promise<ScenarioSignalen> {
+  const qs = new URLSearchParams({ sleutel });
+  return json<ScenarioSignalen>(await fetch(`${wg(id, "scenarios", scenarioId, "signalen", "besluiten")}?${qs}`, { method: "DELETE" }));
+}
+
+/** De modus *naspelen*: per stap de begrippen en regels, met hun status. */
+export async function haalNaspeelContext(id: string, scenarioId: string): Promise<NaspeelContext> {
+  return json<NaspeelContext>(await fetch(wg(id, "scenarios", scenarioId, "naspelen"), { cache: "no-store" }));
+}
+
+export async function haalNaspeling(id: string, scenarioId: string, naspelingId: string): Promise<Naspeling> {
+  return json<Naspeling>(await fetch(wg(id, "scenarios", scenarioId, "naspelingen", naspelingId), { cache: "no-store" }));
+}
+
+/** Naspelen beginnen op de revisie van nu; loopt er al een op dezelfde inhoud, dan die. */
+export async function beginNaspeling(id: string, scenarioId: string): Promise<Naspeling> {
+  return json<Naspeling>(await fetch(wg(id, "scenarios", scenarioId, "naspelingen"), jsonInit("POST", {})));
+}
+
+/** Het oordeel over één stap. `onduidelijk` vraagt een reden; `klopt_niet` maakt een open punt aan de stap. */
+export async function oordeelOverStap(id: string, scenarioId: string, naspelingId: string, stapId: string, oordeel: Oordeel,
+  reden = ""): Promise<Naspeling> {
+  return json<Naspeling>(await fetch(wg(id, "scenarios", scenarioId, "naspelingen", naspelingId, "oordelen"),
+    jsonInit("POST", { stap_id: stapId, oordeel, reden })));
 }
 
 export async function verwijderScenario(id: string, scenarioId: string, verwachteRevisie: number): Promise<void> {
