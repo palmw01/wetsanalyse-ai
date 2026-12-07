@@ -15,7 +15,9 @@ import { useBronselectieStand } from "@/lib/useBronselectieStand";
 import type { BronselectieOverzicht } from "@/lib/bronselectie";
 import { DossierWaarde } from "@/components/werkgebieden/DossierWaarde";
 import { DOSSIER_VELDEN, dossierGevuld } from "@/lib/werkgebied";
-import { deelvraagPad, projectPad } from "@/lib/werkgebiedPaden";
+import { artefactPad, deelvraagPad, projectPad } from "@/lib/werkgebiedPaden";
+import { controleZin } from "@/lib/scenario";
+import { useScenarioControle } from "@/components/werkgebieden/ScenarioKoppeling";
 
 /** Wat het werkgebied is, in één oogopslag: het dossier in de volgorde van de methode (aanleiding,
  *  context, doel, analysevraag, praktijkvoorbeeld, afbakening), de actieve deelvragen met hun stand, en hoeveel
@@ -38,6 +40,8 @@ export function WerkgebiedSamenvatting({ wg, bronselectie, className = "" }: {
   const analyse = wg.bronnen.filter((b) => b.rol === "analyseren");
   const regelingen = new Set(wg.bronnen.map((b) => b.bwb_id || b.bron_iri.split(":")[2])).size;
   const stand = new Map((selectie?.deelvragen ?? []).map((d) => [d.id, d]));
+  // De stand van 1e (G10d) in één regel; niet bij een oude versie (die haalt niets op), en stil bij een storing.
+  const { controle } = useScenarioControle(bronselectie === undefined ? wg.id : undefined, wg.revisie);
   return (
     <Regels data-werkgebied-samenvatting className={`text-sm ${className}`}>
       {DOSSIER_VELDEN.map(({ veld, label }) => (
@@ -89,6 +93,14 @@ export function WerkgebiedSamenvatting({ wg, bronselectie, className = "" }: {
           <LeegWaarde>Nog geen deelvragen.</LeegWaarde>
         )}
       </Regel>
+      {controle && (controle.telling.scenarios > 0 || controle.telling.deelvragen > 0) && (
+        <Regel naam="Scenario's" data-samenvatting="scenarios">
+          <Link href={artefactPad(wg.id, "scenarios")} data-samenvatting-controle={controle.in_orde ? "in-orde" : "signalen"}
+            className="focus-ring rounded text-lint underline-offset-2 hover:underline">
+            {controleZin(controle)}
+          </Link>
+        </Regel>
+      )}
       {/* Eén regel, geen tweede lijst (spoor K): de bronnen staan per deelvraag op de tab Bronnen. */}
       <Regel naam="Bronnen" data-samenvatting="bronnen">
         {wg.bronnen.length ? (

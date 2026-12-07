@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AutoTextarea } from "@/components/ui/AutoTextarea";
 import { BewerkKnop, BewerkVoet, useBewerken } from "@/components/ui/Bewerkbaar";
@@ -26,6 +26,7 @@ import {
   type Stap, type StapSoort, type Verwijzing,
 } from "@/lib/scenario";
 import type { ScenarioStand } from "@/lib/useScenario";
+import { ScenarioSignalen, StapDeelvragen, StapKoppelingContext, useScenarioControle } from "@/components/werkgebieden/ScenarioKoppeling";
 import type { Werkgebied } from "@/lib/types";
 import { praktijkvoorbeeldenVan } from "@/lib/werkgebied";
 import { begripPad, elementPad, scenarioPad } from "@/lib/werkgebiedPaden";
@@ -44,14 +45,21 @@ export function ScenarioStatus({ scenario }: { scenario: Scenario }) {
  *
  *  Lezen, bewerken en besluiten gebeurt hier; een scenario opstellen of aanvullen met Lex vraag je in het gesprek (het
  *  artefactmodel). Bewerken gaat per blok ter plekke (`useBewerken`), elke wijziging met de revisie in beeld. */
-export function ScenarioInhoud({ stand, wg, scenarios }: {
+export function ScenarioInhoud({ stand, wg, scenarios, onGewijzigd }: {
   stand: ScenarioStand;
-  /** Het werkgebied: de praktijkvoorbeelden om uit te kiezen. */
-  wg?: Pick<Werkgebied, "id" | "praktijkvoorbeeld" | "praktijkvoorbeelden"> | null;
+  /** Het werkgebied: de praktijkvoorbeelden om uit te kiezen, en de deelvragen om aan een stap te koppelen (G10d). */
+  wg?: Pick<Werkgebied, "id" | "naam" | "revisie" | "deelvragen" | "praktijkvoorbeeld" | "praktijkvoorbeelden"> | null;
   /** De andere scenario's van het werkgebied: waarvan dit een variant is. */
   scenarios?: Scenario[] | null;
+  /** Na een koppeling of uitzondering: het werkgebied en de scenario's opnieuw laden (de koppelingen staan erin). */
+  onGewijzigd?: () => void;
 }) {
-  const { scenario } = stand;
+  const { scenario, laad: laadScenario } = stand;
+  // De controle van 1e (G10d): opnieuw bij elke revisie van het scenario en na elke koppeling.
+  const { controle, laad: laadControle } = useScenarioControle(stand.alleenLezen ? undefined : wg?.id, scenario?.revisie);
+  const naWijziging = useCallback(() => { laadScenario(); laadControle(); onGewijzigd?.(); }, [laadScenario, laadControle, onGewijzigd]);
+  const koppeling = useMemo(() => (wg && scenario && !stand.alleenLezen
+    ? { wg, scenarioId: scenario.id, kan: true, naWijziging } : null), [wg, scenario, stand.alleenLezen, naWijziging]);
   if (!scenario) {
     return <LaadStand wat="Het scenario" fout={stand.fout} onOpnieuw={stand.laad}
       verwijderd={stand.verwijderd ? "Dit scenario is verwijderd." : undefined} />;
@@ -69,7 +77,14 @@ export function ScenarioInhoud({ stand, wg, scenarios }: {
   return (
     <div data-scenario-inhoud={scenario.id} data-scenario-status={scenario.status}>
       {stand.melding && <Melding type={stand.melding.type} className="mb-4" data-scenario-melding>{stand.melding.tekst}</Melding>}
-      <SplitDetail hoofd={hoofd} zij={zij} />
+      {koppeling && (
+        <ScenarioSignalen wg={koppeling.wg} controle={controle} scenarioId={scenario.id} naWijziging={naWijziging}
+          scenarios={(scenarios ?? []).some((x) => x.id === scenario.id)
+            ? (scenarios ?? []).map((x) => (x.id === scenario.id ? scenario : x)) : [...(scenarios ?? []), scenario]} />
+      )}
+      <StapKoppelingContext.Provider value={koppeling}>
+        <SplitDetail hoofd={hoofd} zij={zij} />
+      </StapKoppelingContext.Provider>
     </div>
   );
 }
@@ -230,7 +245,7 @@ function StapBlok({ stap, werkgebiedId, kan, eerder, later, verwijder, bewaar }:
   const [bewerken, setBewerken] = useState(false);
   const titel = `${stap.nr ? `${stap.nr} ` : ""}${stap.gebeurtenis}`;
   return (
-    <li className="relative" data-scenario-stap={stap.nr ?? ""}>
+    <li className="relative scroll-mt-20" id={stap.id ? `stap-${stap.id}` : undefined} data-scenario-stap={stap.nr ?? ""}>
       <span aria-hidden className="absolute -left-[1.6rem] top-1.5 h-3 w-3 rounded-full border-2 border-lint bg-paper" />
       {bewerken ? (
         <StapFormulier stap={stap} werkgebiedId={werkgebiedId} onSluit={() => setBewerken(false)}
@@ -299,6 +314,7 @@ function StapBlok({ stap, werkgebiedId, kan, eerder, later, verwijder, bewaar }:
             </Veld>
           )}
           {stap.toelichting.trim() && <Veld naam="Toelichting"><span className="whitespace-pre-line">{stap.toelichting}</span></Veld>}
+          <StapDeelvragen stap={stap} />
         </Regels>
       </>}
     </li>

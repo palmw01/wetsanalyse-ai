@@ -53,12 +53,16 @@ export const SCHIL = [
   /^GET \/api\/build$/,
   // De open punten van een werkgebied (de artefactkaart, G1) en de validatiegevallen bij de afleidingsregels (G16).
   /^GET \/api\/werkgebieden\/[^/]+\/open-punten$/, /^GET \/api\/werkgebieden\/[^/]+\/validatiegevallen$/,
+  // De controle van 1e (G10d) in de werkgebiedsamenvatting en bij de deelvragen, en de scenario's waarvan de deelvragen
+  // hun stappen noemen. Een leeg antwoord: geen controle (dus geen signaal) en geen scenario's.
+  /^GET \/api\/werkgebieden\/[^/]+\/scenarios\/controle$/, /^GET \/api\/werkgebieden\/[^/]+\/scenarios$/,
 ];
 
 /** Een pad uit de schil waarvan het lege antwoord een eigen vorm heeft: de werkplek toetst die vorm, dus een kale `[]`
  *  of `{}` zou een laadfout geven in plaats van een lege lijst. Gaat vóór `leeg`. */
 const SCHIL_LEEG = [
   [/^GET \/api\/werkgebieden\/[^/]+\/open-punten$/, { open_punten: [] }],
+  [/^GET \/api\/werkgebieden\/[^/]+\/scenarios$/, { scenarios: [] }],
   [/^GET \/api\/werkgebieden\/[^/]+\/validatiegevallen$/,
     { schema: "validatiegevallen-v1", werkgebied_id: "", werkgebied: "", op: "", telling: { totaal: 0, goedgekeurd: 0 }, gevallen: [] }],
 ];

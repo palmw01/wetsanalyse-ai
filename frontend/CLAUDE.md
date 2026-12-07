@@ -1930,9 +1930,21 @@ toestand ervoor, het rechtsfeit, de rechtsgevolgen (ontstaat, wijzigt, eindigt, 
 - **`VolgordeInvoer`** (`components/ui/VolgordeInvoer.tsx`) is de ene lijsteditor met eerder, later, verwijderen en
   *Nog een …*: de praktijkvoorbeelden en de toestanden en rechtsgevolgen van een stap. Geen tweede; `MeerRegels` is iets
   anders (losse regels voor één beurt, zonder volgorde).
-- De allowlist (`isWerkgebiedRoute`) laat `scenarios`, `scenarios/volgorde` en `scenarios/{id}` met
-  `accorderen|heropenen|revisies` door.
-- Browserregressie: `scripts/test-scenarios.mjs` (met `SCENARIOS_SCREENSHOT=<map>` beelden op 1440 en 390 px).
+- **Stap ↔ deelvraag** (G10d, plan methode-gaten fase 2c; `components/werkgebieden/ScenarioKoppeling.tsx`): elke stap
+  heeft de regel *Deelvragen* (`StapDeelvragen`: de gekoppelde als `Lijst` met *Losmaken*, en een `Select` met de actieve
+  deelvragen), via `koppelStapDeelvragen` (`POST …/scenarios/{s}/stappen/{stap}/deelvragen`, de lijst vervangt, zonder
+  revisie van het scenario; `stapDeelvragenNa`). `teBewaren` stuurt `deelvragen` nooit mee. Boven de stappen (en boven de
+  lijst) staat het **signaalblok** van 1e (`ScenarioSignalen`, `data-scenario-signalen`) alleen als er iets te melden is
+  (`signalenVoor` op `GET …/scenarios/controle`, `useScenarioControle`): per signaal de handeling die het oplost – koppelen
+  (`stapKeuzes`), *Buiten het scenario…* of *Buiten het werkgebied…* met een reden (`RedenKnop`), en zonder happy scenario
+  *Scenario toevoegen* (een `VraagLexKnop`: maken gaat via het gesprek). Bij de deelvragen staan haar stappen als link,
+  soort en onderwerp (met de bestaande onderwerpen uit `…/deelvragen/onderwerpen` als keuze, gegroepeerd met
+  `groepeerOpOnderwerp`) en *zonder gebeurtenis* met *Buiten het scenario…*. `WerkgebiedSamenvatting` noemt de stand van 1e
+  in één regel (`controleZin`) met een link naar de scenario's.
+- De allowlist (`isWerkgebiedRoute`) laat `scenarios`, `scenarios/volgorde`, `scenarios/controle`,
+  `scenarios/{id}/stappen/{stap}/deelvragen` en `scenarios/{id}` met `accorderen|heropenen|revisies` door.
+- Browserregressie: `scripts/test-scenarios.mjs` (ook koppelen en het signaalblok met axe; met `SCENARIOS_SCREENSHOT=<map>`
+  beelden op 1440 en 390 px).
 
 ## Instellingen › Aanpassingen (plan `docs/architectuur/plan-instellingen-aanpassingen.md`)
 

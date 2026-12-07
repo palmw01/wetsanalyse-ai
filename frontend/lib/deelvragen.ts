@@ -1,4 +1,4 @@
-import type { Deelvraag } from "./types";
+import type { Deelvraag, DeelvraagSoort, NieuweDeelvraag } from "./types";
 
 /** Deelvragen bij een werkgebied (optioneel; open keuze 4). De rekenkern van `Deelvragen.tsx`. Hun stand is de
  *  voortgang van de bronselectie (`deelvraagStand` in `lib/bronselectie.ts`, spoor K). */
@@ -41,31 +41,63 @@ export function zelfdeSet(a: readonly string[], b: readonly string[]): boolean {
 
 /** Eén regel in de bewerkstand van het blok Deelvragen: een bestaande deelvraag (`id`), of een nieuwe zonder id.
  *  `weg`: verwijderd in de bewerkstand, pas definitief bij *Opslaan* (besluit gebruiker 5 nov 2026). */
-export interface DeelvraagConcept { id?: string; vraag: string; weg?: boolean }
+export interface DeelvraagConcept {
+  id?: string; vraag: string; weg?: boolean;
+  /** G17: draagt de deelvraag direct bij, of gaat ze over het begrippenkader (standaard `direct`). */
+  soort?: DeelvraagSoort;
+  /** G17: een vrij onderwerp om te groeperen; leeg = geen. */
+  onderwerp?: string;
+}
+
+/** Wat een deelvraag naast haar tekst draagt (G17). */
+type Kenmerken = { soort?: DeelvraagSoort; onderwerp?: string };
 
 export type DeelvraagStap =
   | { soort: "verwijder"; id: string }
-  | { soort: "wijzig"; id: string; vraag: string }
-  | { soort: "nieuw"; vraag: string };
+  | ({ soort: "wijzig"; id: string; vraag: string; kenmerken?: Kenmerken })
+  | ({ soort: "nieuw"; vraag: string; kenmerken?: Kenmerken });
 
-/** Het begin van de bewerkstand: de actieve deelvragen in hun volgorde. */
-export function conceptVan(actief: readonly Pick<Deelvraag, "id" | "vraag">[]): DeelvraagConcept[] {
-  return actief.map((d) => ({ id: d.id, vraag: d.vraag }));
+/** De namen van de soorten (G17), in de volgorde van de keuze. */
+export const DEELVRAAG_SOORT_LABEL: Record<DeelvraagSoort, string> = {
+  direct: "Draagt direct bij aan de analysevraag",
+  begrippenkader: "Over het begrippenkader",
+};
+
+/** Het begin van de bewerkstand: de actieve deelvragen in hun volgorde, met hun soort en onderwerp. */
+export function conceptVan(actief: readonly Pick<Deelvraag, "id" | "vraag" | "soort" | "onderwerp">[]): DeelvraagConcept[] {
+  return actief.map((d) => ({ id: d.id, vraag: d.vraag, soort: d.soort ?? "direct", onderwerp: d.onderwerp ?? "" }));
+}
+
+const norm = (o: string | undefined) => (o ?? "").replace(/\s+/g, " ").trim();
+
+/** Wat er aan soort en onderwerp anders is dan bewaard; leeg als niets. */
+function kenmerkenVerschil(was: Kenmerken | undefined, c: DeelvraagConcept): Kenmerken | undefined {
+  const uit: Kenmerken = {};
+  if (c.soort && c.soort !== (was?.soort ?? "direct")) uit.soort = c.soort;
+  if (c.onderwerp !== undefined && norm(c.onderwerp) !== norm(was?.onderwerp)) uit.onderwerp = norm(c.onderwerp);
+  return Object.keys(uit).length ? uit : undefined;
 }
 
 /** Wat *Opslaan* doet, in deze volgorde: eerst verwijderen, dan wijzigen, dan toevoegen. Zo botst een nieuwe vraag
  *  niet met de tekst van een vraag die net weggaat (de api weigert dezelfde vraag twee keer). Een lege nieuwe regel
  *  telt niet; een ongewijzigde vraag ook niet. Een id dat intussen niet meer bestaat (een collega verwijderde haar),
  *  komt nooit als nieuwe deelvraag terug. */
-export function deelvraagStappen(oud: readonly Pick<Deelvraag, "id" | "vraag">[], concept: readonly DeelvraagConcept[]): DeelvraagStap[] {
-  const was = new Map(oud.map((d) => [d.id, d.vraag]));
+export function deelvraagStappen(
+  oud: readonly Pick<Deelvraag, "id" | "vraag" | "soort" | "onderwerp">[], concept: readonly DeelvraagConcept[],
+): DeelvraagStap[] {
+  const was = new Map(oud.map((d) => [d.id, d]));
   const verwijder: DeelvraagStap[] = [], wijzig: DeelvraagStap[] = [], nieuw: DeelvraagStap[] = [];
   for (const c of concept) {
     const vraag = c.vraag.trim();
-    if (c.id && was.has(c.id)) {
+    const d = c.id ? was.get(c.id) : undefined;
+    if (c.id && d) {
+      const kenmerken = kenmerkenVerschil(d, c);
       if (c.weg) verwijder.push({ soort: "verwijder", id: c.id });
-      else if (vraag !== (was.get(c.id) ?? "").trim()) wijzig.push({ soort: "wijzig", id: c.id, vraag });
-    } else if (!c.id && !c.weg && vraag) nieuw.push({ soort: "nieuw", vraag });
+      else if (vraag !== d.vraag.trim() || kenmerken) wijzig.push({ soort: "wijzig", id: c.id, vraag, ...(kenmerken ? { kenmerken } : {}) });
+    } else if (!c.id && !c.weg && vraag) {
+      const kenmerken = kenmerkenVerschil(undefined, c);
+      nieuw.push({ soort: "nieuw", vraag, ...(kenmerken ? { kenmerken } : {}) });
+    }
   }
   return [...verwijder, ...wijzig, ...nieuw];
 }
@@ -74,8 +106,9 @@ export function deelvraagStappen(oud: readonly Pick<Deelvraag, "id" | "vraag">[]
 export function deelvragenSamen(stappen: readonly DeelvraagStap[]) {
   return {
     verwijderen: stappen.flatMap((s) => s.soort === "verwijder" ? [s.id] : []),
-    wijzigen: stappen.flatMap((s) => s.soort === "wijzig" ? [{ id: s.id, vraag: s.vraag }] : []),
-    nieuw: stappen.flatMap((s) => s.soort === "nieuw" ? [s.vraag] : []),
+    wijzigen: stappen.flatMap((s) => s.soort === "wijzig" ? [{ id: s.id, vraag: s.vraag, ...s.kenmerken }] : []),
+    // Een kale tekst blijft een tekst; met soort of onderwerp een object (G17, de api neemt beide).
+    nieuw: stappen.flatMap((s): NieuweDeelvraag[] => s.soort !== "nieuw" ? [] : s.kenmerken ? [{ vraag: s.vraag, ...s.kenmerken }] : [s.vraag]),
   };
 }
 
