@@ -1,18 +1,28 @@
 """Scenario-API (G10b, plan methode-gaten fase 2b), onder `/v1/werkgebieden/{id}/scenarios`.
 
 Gedeeld zoals het werkgebied; elke route vraagt een actieve gebruiker, die als actor in de revisies en de audit komt.
-Lex leest de scenario's (de lijst en één scenario staan in `agent_toegang.TOEGESTAAN`) en schrijft er nu geen: maken
-via het gesprek komt met fase 2d, accorderen is van de jurist. Stijl C: de store gooit de fouten, de router is dun.
+Lex leest de scenario's (de lijst en één scenario staan in `agent_toegang.TOEGESTAAN`) en stelt ze op in de intake
+(G10c): het agent-token maakt alleen een scenario met herkomst `lex`, en dat is altijd een concept. Accorderen en heropenen
+zijn van de jurist. Stijl C: de store gooit de fouten, de router is dun.
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from . import scenario_controle, scenario_naspelen, scenario_store as store, werkgebied_deelvragen
-from .auth import require_client
+from .agent_toegang import AGENT_CLIENT
+from .auth import huidige_client, require_client
 from .grenzen import INT4_MAX
 from .routers.auth import actieve_userid
-from .scenario_contracts import Besluit, ScenarioAanmaak, ScenarioWijziging, SignaalBesluit, StapOordeel, Volgorde
+from .scenario_contracts import (
+    Besluit,
+    Herkomst,
+    ScenarioAanmaak,
+    ScenarioWijziging,
+    SignaalBesluit,
+    StapOordeel,
+    Volgorde,
+)
 from .werkgebied_contracts import StapDeelvragen
 
 router = APIRouter(prefix="/werkgebieden/{werkgebied_id}", tags=["scenario's"], dependencies=[Depends(require_client)])
@@ -26,6 +36,9 @@ async def get_lijst(werkgebied_id: str, actor: str = Depends(actieve_userid)):
 
 @router.post("/scenarios", status_code=201)
 async def post_scenario(werkgebied_id: str, req: ScenarioAanmaak, actor: str = Depends(actieve_userid)):
+    if huidige_client.get() == AGENT_CLIENT and req.herkomst != Herkomst.lex:
+        # Wat Lex opstelt, heet zo: een scenario van de jurist maakt het agent-token niet.
+        raise HTTPException(403, {"fout": "herkomst", "melding": "Lex maakt alleen een scenario met herkomst lex."})
     return await store.maak(werkgebied_id, req, actor)
 
 

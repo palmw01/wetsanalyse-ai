@@ -203,7 +203,7 @@ AGENT_WORKFLOWS: dict[str, tuple[str, ...]] = {
 }
 #: De rol van `llm_stap` die een modelstap van de intake draagt.
 _INTAKE_ROL = {"naam": "intake", "aanleiding": "intake", "doel": "intake", "analysevraag": "intake",
-               "deelvragen": "deelvragen_voorstel"}
+               "scenario": "scenario_opzet", "deelvragen": "deelvragen_voorstel"}
 
 
 # --- agents ----------------------------------------------------------------------------------------------------------

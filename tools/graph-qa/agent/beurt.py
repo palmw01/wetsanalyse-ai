@@ -101,6 +101,73 @@ async def _maak_werkgebied(api: WetsanalyseApi, verzoek: dict[str, Any], gesprek
     return await api.maak_werkgebied(invoer)
 
 
+SCENARIO_MISLUKT = ("Het juridisch scenario kon ik niet aanmaken; het werkgebied staat er wel. Vraag me het scenario op te "
+                    "stellen (Vraag Lex), dan maak ik het opnieuw.")
+
+
+async def _maak_scenario(api: WetsanalyseApi, verzoek: dict[str, Any], werkgebied: dict[str, Any]) -> str:
+    """Het happy scenario na het werkgebied (G10c): `POST …/scenarios` met herkomst `lex` (een concept), daarna de
+    koppelingen van zijn stappen met de deelvragen. Idempotent op de intake: het werkgebied is dat al (de `intake_id`),
+    en heeft het al een happy scenario (een herhaling na een storing), dan komt er geen tweede; de koppelingen
+    vervangen, dus herhalen is gelijk. Geeft de zin voor de jurist, leeg als alles lukte of er geen scenario was."""
+    scenario = verzoek.get("scenario")
+    if not scenario:
+        return ""
+    wid = str(werkgebied["id"])
+    try:
+        bestaand = next((x for x in await api.lijst_scenarios(wid) if x.get("happy")), None)
+        if bestaand is None:
+            inhoud = dict(scenario["inhoud"])
+            voorbeelden = werkgebied.get("praktijkvoorbeelden") or []
+            if not inhoud.get("praktijkvoorbeeld_id") and voorbeelden:
+                inhoud["praktijkvoorbeeld_id"] = str(voorbeelden[0].get("id") or "")
+            bestaand = await api.maak_scenario(wid, inhoud)
+        await _koppel(api, wid, bestaand, verzoek.get("koppelingen") or [], werkgebied)
+    except WetsanalyseApiFout:
+        logger.warning("intake: scenario niet aangemaakt", extra={"categorie": "technisch"}, exc_info=True)
+        return " " + SCENARIO_MISLUKT
+    n = len((bestaand.get("inhoud") or {}).get("stappen") or [])
+    return (f" Het happy scenario ({bestaand.get('sid') or 'S01'}, {n} {'stap' if n == 1 else 'stappen'}) staat als concept "
+            "bij het werkgebied.")
+
+
+async def _koppel(api: WetsanalyseApi, werkgebied_id: str, scenario: dict[str, Any], koppelingen: list[dict[str, Any]],
+                  werkgebied: dict[str, Any]) -> None:
+    """Per stap (index in het scenario) de deelvragen (tekst) als koppeling; een deelvraag die er niet (meer) is, telt
+    niet."""
+    from bronmodel.taal import normaliseer_vraag
+
+    stappen = (scenario.get("inhoud") or {}).get("stappen") or []
+    ids = {normaliseer_vraag(d.get("vraag", "")): str(d["id"]) for d in werkgebied.get("deelvragen") or []
+           if d.get("id") and d.get("status", "actief") == "actief"}
+    for k in koppelingen:
+        i = int(k.get("stap", -1))
+        dv = [ids[x] for v in k.get("deelvragen") or [] if (x := normaliseer_vraag(v)) in ids]
+        if 0 <= i < len(stappen) and stappen[i].get("id") and dv:
+            await api.koppel_stap(werkgebied_id, str(scenario["id"]), str(stappen[i]["id"]), list(dict.fromkeys(dv)))
+
+
+async def _schrijf_scenario(api: WetsanalyseApi, werkgebied_id: str, verzoek: dict[str, Any] | None) -> str:
+    """Het scenario bij het aanvullen (G10c): een nieuw scenario (happy of variant) of een nieuwe revisie van het happy
+    scenario. Geeft de zin voor de jurist."""
+    if not verzoek:
+        return ""
+    try:
+        if verzoek["soort"] == "wijzig":
+            uit = await api.wijzig_scenario(werkgebied_id, verzoek["scenario_id"], int(verzoek["verwachte_revisie"]),
+                                            verzoek["inhoud"])
+            return f" {uit.get('sid') or 'Het scenario'} heeft een nieuwe revisie ({uit.get('revisie', '')}), als concept."
+        uit = await api.maak_scenario(werkgebied_id, verzoek["inhoud"])
+        wat = "Het happy scenario" if verzoek["inhoud"].get("happy") else "De variant"
+        return f" {wat} ({uit.get('sid') or ''}) staat als concept bij het werkgebied."
+    except WetsanalyseApiFout as fout:
+        logger.warning("aanvullen: scenario niet geschreven", extra={"categorie": "technisch", "http_status": fout.status})
+        if fout.status == 412:
+            return (" Het scenario is niet opgeslagen: iemand anders wijzigde het intussen. Vraag me het opnieuw op te "
+                    "stellen.")
+        return " Het scenario kon ik niet opslaan; vraag me het opnieuw op te stellen."
+
+
 def wijzig_tekst(werkgebied: dict[str, Any], wijzigingen: list[dict[str, Any]]) -> str:
     """Wat Lex zegt na het aanvullen: welke velden, ingevuld of gewijzigd; uit de wijziging, geen model."""
     delen = [f"{w['label'].lower()} {'gewijzigd' if (w.get('toen') or '').strip() else 'ingevuld'}" for w in wijzigingen]
@@ -110,7 +177,10 @@ def wijzig_tekst(werkgebied: dict[str, Any], wijzigingen: list[dict[str, Any]]) 
 
 
 async def _wijzig_werkgebied(api: WetsanalyseApi, verzoek: dict[str, Any]) -> dict[str, Any]:
-    """Het dossier aanpassen tegen de revisie waarop de analist begon (412 als die intussen veranderde)."""
+    """Het dossier aanpassen tegen de revisie waarop de analist begon (412 als die intussen veranderde). Verandert alleen
+    het scenario (geen veld van het werkgebied), dan blijft het werkgebied zoals het is."""
+    if not verzoek.get("wijziging"):
+        return await api.haal_werkgebied(verzoek["werkgebied_id"])
     return await api.wijzig_werkgebied(verzoek["werkgebied_id"], {"verwachte_revisie": verzoek["verwachte_revisie"],
                                                                   **verzoek["wijziging"]})
 
@@ -514,6 +584,9 @@ async def _leg_aanmaken_vast(schrijver: BeurtSchrijver, api: WetsanalyseApi, ber
         stand.afgebroken = True
         return
     tekst = werkgebied_tekst(werkgebied)
+    if (zin := await _maak_scenario(api, schrijver.aanmaken, werkgebied)):
+        # Vóór de zin over de bronselectie: het scenario hoort bij het werkgebied.
+        tekst = tekst.replace(" We gaan meteen", zin + " We gaan meteen", 1) if " We gaan meteen" in tekst else tekst + zin
     yield {"type": "token", "content": tekst}
     bericht |= {"tekst": tekst, "denk": schrijver.denk, "artefact": werkgebied_artefact(werkgebied)}
     stand.vervolg = vervolg_na_aanmaken(werkgebied)
@@ -545,7 +618,9 @@ async def _leg_wijzigen_vast(schrijver: BeurtSchrijver, api: WetsanalyseApi, ber
             yield {"type": "vraagkaart", "vraagkaart": verzoek["kaart"]}
             bericht["vraagkaart"] = verzoek["kaart"]
     else:
-        tekst = wijzig_tekst(werkgebied, verzoek.get("wijzigingen") or [])
+        dossier = [w for w in verzoek.get("wijzigingen") or [] if w.get("veld") != "scenario"]
+        tekst = (wijzig_tekst(werkgebied, dossier) if dossier else "").strip()
+        tekst = (tekst + await _schrijf_scenario(api, str(werkgebied["id"]), verzoek.get("scenario"))).strip()
         yield {"type": "token", "content": tekst}
         bericht |= {"tekst": tekst, "denk": schrijver.denk, "artefact": werkgebied_artefact(werkgebied)}
 

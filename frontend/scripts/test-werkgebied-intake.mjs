@@ -25,7 +25,10 @@
  *  - na aanmaken: de werkgebiedkaart, het eigen paneel met link, de werkplek in het werkgebied, en
  *    geen open vraag meer;
  *  - na herladen: dezelfde Vragen-kaart en de open vraag onderaan;
- *  - op een smal scherm past de dock zonder horizontale scroll.
+ *  - op een smal scherm past de dock zonder horizontale scroll;
+ *  - G10c: het juridisch scenario tussen praktijkvoorbeeld en deelvragen – de opzet van Lex als lijst met de vragen van
+ *    Lex erboven en *Overnemen*, *Aanpassen* opent de stappen in `VolgordeInvoer`, en de klik draagt `scenario`; de
+ *    samenvatting noemt het scenario.
  */
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -58,6 +61,16 @@ const AANLEIDING = kaart("aanleiding", 2, "Wat is de aanleiding voor deze wetsan
     omschrijving: "Gewijzigde wetgeving vraagt om aanpassing van de uitvoering" },
   { label: "Een handmatig proces digitaliseren", waarde: "digitaliseren", bron: {}, omschrijving: "" }],
 });
+// G10c: na het praktijkvoorbeeld de opzet van het scenario, met wat het voorbeeld niet zegt als vraag.
+const SCENARIO = kaart("scenario", 7, "Klopt dit juridisch scenario?", {
+  vrije_tekst: false,
+  scenario: {
+    stappen: [{ gebeurtenis: "Aanslag inkomstenbelasting vastgesteld", moment: "", soort: "gebeurtenis" },
+      { gebeurtenis: "Verzoek om uitstel van betaling", moment: "na de aanslag", soort: "handeling" }],
+    rechtssubject: { rol: "belastingschuldige", naam: "Jansen (voorbeeld)" },
+    vragen: ["Op welke datum is de aanslag opgelegd?"], variant: false, happy: [],
+  },
+});
 const DEELVRAGEN = kaart("deelvragen", 7, "Welke deelvragen horen bij de analysevraag?", {
   meerkeuze: true, meer_tekst: true,
   opties: [{ label: DV1, waarde: DV1, bron: {}, omschrijving: "voorstel van Lex" },
@@ -79,6 +92,7 @@ const SAMENVATTING = kaart("samenvatting", 11, "Klopt dit werkgebied?", {
   soort: "samenvatting", vrije_tekst: false, overslaanbaar: false, terug: true,
   samenvatting: { naam: "Box 3", aanleiding: "Een wetswijziging raakt een bestaand proces.", context: "", doel: "",
     analysevraag: "Wie is belastingplichtig voor box 3?", praktijkvoorbeeld: "",
+    scenario: ["Aanslag inkomstenbelasting vastgesteld", "Verzoek om uitstel van betaling (binnen een maand)"],
     deelvragen: [DV1, "Telt een tweede huis mee?", "Wat is het heffingsvermogen?"],
     afbakening: "", regelingen: ["Wet inkomstenbelasting 2001"], gebeurtenis: "heffing" },
 });
@@ -102,15 +116,16 @@ const beurt = (run, tekst, k) => [{ type: "token", content: tekst }, { type: "vr
 const stromen = {
   r1: beurt("r1", "Laten we het werkgebied samen bepalen.", NAAM),
   r2: beurt("r2", "Eerst waarom we analyseren.", AANLEIDING),
-  r3: beurt("r3", "Nu maken we de analysevraag concreet.", DEELVRAGEN),
-  r4: beurt("r4", "Nu de bronnen.", REGELINGEN),
-  r5: beurt("r5", "En de gebeurtenis zoals de wet haar noemt.", GEBEURTENIS),
-  r6: beurt("r6", "Dit is het werkgebied.", SAMENVATTING),
+  r3: beurt("r3", "Uit het praktijkvoorbeeld een eerste opzet van het scenario.", SCENARIO),
+  r4: beurt("r4", "Nu maken we de analysevraag concreet.", DEELVRAGEN),
+  r5: beurt("r5", "Nu de bronnen.", REGELINGEN),
+  r6: beurt("r6", "En de gebeurtenis zoals de wet haar noemt.", GEBEURTENIS),
+  r7: beurt("r7", "Dit is het werkgebied.", SAMENVATTING),
   // Na aanmaken gaat Lex zelf verder (`vervolg`): de werkplek stuurt de bronselectie als volgende beurt.
-  r7: [{ type: "token", content: "Werkgebied *Box 3* is aangemaakt. We gaan meteen verder met de bronnen per deelvraag." },
-    { type: "opgeslagen", run_id: "r7", artefact: ARTEFACT, vervolg: { actie: "bronselectie", werkgebied_id: "wg5" } },
+  r8: [{ type: "token", content: "Werkgebied *Box 3* is aangemaakt. We gaan meteen verder met de bronnen per deelvraag." },
+    { type: "opgeslagen", run_id: "r8", artefact: ARTEFACT, vervolg: { actie: "bronselectie", werkgebied_id: "wg5" } },
     { type: "done" }],
-  r8: [{ type: "token", content: "We beginnen bij deelvraag 1." }, { type: "opgeslagen", run_id: "r8" }, { type: "done" }],
+  r9: [{ type: "token", content: "We beginnen bij deelvraag 1." }, { type: "opgeslagen", run_id: "r9" }, { type: "done" }],
 };
 const leeg = { denk: "", bronnen: [], annotatie_slug: "", annotatie_titel: "" };
 const ia = (stap) => ({ intake_id: "ik1", stap, actie: "antwoord" });
@@ -199,6 +214,28 @@ try {
   await wacht(3);
   assert.deepEqual(starts[2].intake_actie.keuzes, ["wetswijziging"]);
 
+  // --- Het juridisch scenario (G10c): de opzet met de vragen van Lex, Overnemen, en Aanpassen op volgorde ---
+  const sc = dock("scenario");
+  await sc.locator("[data-scenario-vragen]").getByText("Op welke datum is de aanslag opgelegd?").waitFor();
+  assert.equal(await sc.locator("[data-scenario-stap]").count(), 2, "de opzet als lijst");
+  await sc.getByText("Verzoek om uitstel van betaling (na de aanslag)").waitFor();
+  await sc.getByText("Jansen (voorbeeld), belastingschuldige").waitFor();
+  await sc.getByRole("button", { name: "Overnemen" }).waitFor();
+  await sc.getByRole("button", { name: "Sla over" }).waitFor();
+  await sc.getByRole("button", { name: "Aanpassen" }).click();
+  await sc.getByLabel("Moment van stap 2", { exact: true }).fill("binnen een maand");
+  await sc.getByRole("button", { name: "Gebeurtenis van stap 2 eerder" }).waitFor();
+  await sc.getByRole("button", { name: "Nog een stap" }).click();
+  await sc.getByLabel("Gebeurtenis van stap 3", { exact: true }).waitFor();
+  assert.equal(starts.length, 3, "aanpassen start geen beurt");
+  await sc.getByRole("button", { name: "Volgende", exact: true }).click();
+  await wacht(4);
+  assert.deepEqual(starts[3].intake_actie, { intake_id: "ik1", stap: "scenario", actie: "antwoord", scenario: {
+    stappen: [{ gebeurtenis: "Aanslag inkomstenbelasting vastgesteld", moment: "", soort: "gebeurtenis" },
+      { gebeurtenis: "Verzoek om uitstel van betaling", moment: "binnen een maand", soort: "handeling" }],
+    rechtssubject: { rol: "belastingschuldige", naam: "Jansen (voorbeeld)" } } }, "een lege stap telt niet");
+  await kaartIn().locator("[data-vraagpaar=scenario]").getByText("Scenario met 2 stappen", { exact: false }).waitFor();
+
   // --- Deelvragen: voorstellen kiezen én meerdere eigen regels ---
   const dv = dock("deelvragen");
   await dv.getByRole("option", { name: new RegExp(`^${DV1}`) }).click();
@@ -210,10 +247,10 @@ try {
   await page.keyboard.type("Wat is het heffingsvermogen?");
   await dv.getByRole("button", { name: "+ Nog een deelvraag" }).click();
   await dv.getByLabel("Eigen deelvraag 3").waitFor();
-  assert.equal(starts.length, 3, "een nieuwe regel start geen beurt");
+  assert.equal(starts.length, 4, "een nieuwe regel start geen beurt");
   await dv.getByRole("button", { name: "Volgende", exact: true }).click();
-  await wacht(4);
-  assert.deepEqual(starts[3].intake_actie, { intake_id: "ik1", stap: "deelvragen", actie: "antwoord", keuzes: [DV1],
+  await wacht(5);
+  assert.deepEqual(starts[4].intake_actie, { intake_id: "ik1", stap: "deelvragen", actie: "antwoord", keuzes: [DV1],
     teksten: ["Telt een tweede huis mee?", "Wat is het heffingsvermogen?"] });
   await kaartIn().locator("[data-vraagpaar=deelvragen]").getByText(`${DV1}; Telt een tweede huis mee?; Wat is het heffingsvermogen?`).waitFor();
 
@@ -222,14 +259,14 @@ try {
   const optie = (naam) => dock("regelingen").getByRole("option", { name: new RegExp(`^${naam}`) });
   await optie("Wet inkomstenbelasting 2001").click();
   await optie("Algemene wet").click();
-  assert.equal(starts.length, 4, "een klik op een voorstel start geen beurt");
+  assert.equal(starts.length, 5, "een klik op een voorstel start geen beurt");
   await optie("Weet ik").click();
   assert.equal(await dock("regelingen").locator("[aria-selected=true]").count(), 1);
   await optie("Wet inkomstenbelasting 2001").click();
   assert.equal(await kaartIn().getByText("Vragen", { exact: true }).count(), 1, "meer paren heten 'Vragen'");
   await dock("regelingen").getByRole("button", { name: "Volgende", exact: true }).click();
-  await wacht(5);
-  assert.deepEqual(starts[4].intake_actie.keuzes, [IB]);
+  await wacht(6);
+  assert.deepEqual(starts[5].intake_actie.keuzes, [IB]);
 
   // --- De gebeurtenis: de laatste vraag (Verzend), het voorstel uit de koppen aangevinkt ---
   const gb = dock("gebeurtenis");
@@ -237,22 +274,24 @@ try {
   await gb.getByText("Hoofdstuk 5 Heffing").waitFor();
   await gb.getByRole("option", { name: /^heffing/, selected: true }).waitFor();
   await gb.getByRole("button", { name: "Verzend" }).click();
-  await wacht(6);
-  assert.deepEqual(starts[5].intake_actie, { intake_id: "ik1", stap: "gebeurtenis", actie: "antwoord", keuzes: ["heffing"] });
+  await wacht(7);
+  assert.deepEqual(starts[6].intake_actie, { intake_id: "ik1", stap: "gebeurtenis", actie: "antwoord", keuzes: ["heffing"] });
 
   // --- De samenvatting: het hele dossier, het zoekbereik en de gebeurtenis (geen bronnen), en aanmaken ---
   const samen = dock("samenvatting");
   await samen.getByText("Een wetswijziging raakt een bestaand proces.").waitFor();
-  assert.equal(await samen.locator("ol li").count(), 3, "de drie deelvragen");
+  assert.equal(await samen.locator("[data-samenvatting-scenario] li").count(), 2, "de stappen van het scenario");
+  await samen.getByText("Verzoek om uitstel van betaling (binnen een maand)").waitFor();
+  assert.equal(await samen.locator("ol li").count(), 5, "twee stappen en drie deelvragen");
   await samen.getByText("Wet inkomstenbelasting 2001").waitFor();
   await samen.getByText("heffing", { exact: true }).waitFor();
   assert.equal(await samen.getByText("Bronnen", { exact: true }).count(), 0, "bronnen kies je in de bronselectie");
   await samen.getByRole("button", { name: /Werkgebied aanmaken/ }).click();
-  await wacht(7);
-  assert.equal(starts[6].intake_actie.actie, "aanmaken");
-  // Lex gaat zelf door: de bronselectie als een klik op de suggestie, in het werkgebied.
   await wacht(8);
-  assert.deepEqual([starts[7].actie, starts[7].werkgebied_id], ["bronselectie", "wg5"]);
+  assert.equal(starts[7].intake_actie.actie, "aanmaken");
+  // Lex gaat zelf door: de bronselectie als een klik op de suggestie, in het werkgebied.
+  await wacht(9);
+  assert.deepEqual([starts[8].actie, starts[8].werkgebied_id], ["bronselectie", "wg5"]);
 
   // --- Na aanmaken: kaart, eigen paneel, de werkplek in het werkgebied, geen open vraag ---
   const paneel = page.locator("[data-artefact-soort=werkgebied][data-artefact]");
@@ -298,7 +337,7 @@ try {
 
   assert.deepEqual(errors, []);
   controleerOnbekend();
-  console.log("Browser OK: vraag onderaan i.p.v. het invoerveld, ✕ en 'Een vraag stellen ›', antwoorden in één Vragen-kaart zonder bubbels (ook na herladen), intake_antwoord bewaard, omschrijving, eigen tekst vervangt keuze, deelvragen met meerdere eigen regels, Weet ik (nog) niet exclusief, de gebeurtenis met Verzend, samenvatting met zoekbereik en gebeurtenis, Werkgebied aanmaken en meteen de bronselectie, ‹ terug, werkgebiedpaneel met dossier en dekking, smal scherm.");
+  console.log("Browser OK: vraag onderaan i.p.v. het invoerveld, ✕ en 'Een vraag stellen ›', antwoorden in één Vragen-kaart zonder bubbels (ook na herladen), intake_antwoord bewaard, omschrijving, eigen tekst vervangt keuze, het juridisch scenario (opzet, vragen, Overnemen, Aanpassen), deelvragen met meerdere eigen regels, Weet ik (nog) niet exclusief, de gebeurtenis met Verzend, samenvatting met zoekbereik en gebeurtenis, Werkgebied aanmaken en meteen de bronselectie, ‹ terug, werkgebiedpaneel met dossier en dekking, smal scherm.");
 } finally {
   await browser.close();
 }

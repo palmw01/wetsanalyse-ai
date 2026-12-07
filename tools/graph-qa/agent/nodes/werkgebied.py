@@ -20,6 +20,7 @@ from typing import Any
 
 from langgraph.config import get_stream_writer
 
+from .. import scenario_opzet as so
 from .. import werkgebied_intake as wi
 from ..narratie import _stap
 from ..state import State
@@ -34,6 +35,7 @@ _ZIN = {
     "doel": "Wat moet de analyse opleveren?",
     "analysevraag": "Dan de vraag die het werkgebied moet beantwoorden.",
     "praktijkvoorbeeld": "Een voorbeeld uit de praktijk helpt om scherp te krijgen wat erbij hoort.",
+    "scenario": "Uit het praktijkvoorbeeld maak ik een eerste opzet van het juridisch scenario.",
     "deelvragen": "Nu maken we de analysevraag concreet.",
     "buiten": "Is er iets dat je bewust buiten het werkgebied laat?",
     "regelingen": "Dan het zoekbereik: in welke wet- en regelgeving zoeken we?",
@@ -46,6 +48,7 @@ _ZIN = {
 _ZIN_AANVULLEN = {
     "naam": "Eerst de naam.",
     "thema": "Dan het thema. Ik leid het af uit de rechtsgebieden van de bronnen.",
+    "scenario": "Dan het juridisch scenario: ik maak een opzet uit het praktijkvoorbeeld.",
     "regelingen": "Dan het zoekbereik: in welke wet- en regelgeving zoeken we?",
     "gebeurtenis": "Dan de gebeurtenis zoals de wet haar noemt.",
     "samenvatting": "Dit verandert er in het dossier.",
@@ -74,27 +77,81 @@ def _met(intake: dict[str, Any], sleutel: str, stap: str, waarde: Any) -> dict[s
 
 def _deelvragen(b, intake: dict[str, Any], writer) -> dict[str, Any]:
     """Voorstellen voor deelvragen uit het hele dossier (`agent/deelvragen.py`, op het sterke model). Wat
-    de analist al koos van Lex blijft kiesbaar; zijn eigen deelvragen staan in het tekstveld."""
+    de analist al koos van Lex blijft kiesbaar; zijn eigen deelvragen staan in het tekstveld. Met een scenario krijgt het
+    model zijn stappen, en geeft het per deelvraag de stappen waaraan ze hangt (`scenario_opzet.deelvragen_bij_stappen`)."""
     from .. import deelvragen as dv
 
     a = intake.get("antwoorden") or {}
+    stappen = (a.get("scenario") or {}).get("stappen") or []
     vragen: list[str] = []
+    bij: dict[str, list[int]] = {}
     if not (a.get("analysevraag") or "").strip():
         intake = _met(intake, "meldingen", "deelvragen",
                       "Zonder analysevraag stel ik geen deelvragen voor; je kunt ze wel zelf toevoegen.")
     else:
-        _stap(writer, "Lex", "stelt deelvragen voor bij de analysevraag")
+        _stap(writer, "Lex", "stelt deelvragen voor bij de analysevraag" + (" en de stappen van het scenario" if stappen else ""))
         try:
-            vragen = dv.vraag_model(b.llm, b.model, wi.als_werkgebied(intake), {})
+            if stappen:
+                lijst = so.deelvragen_bij_stappen(b.llm, b.model, wi.als_werkgebied(intake), stappen, {})
+                vragen = [d["vraag"] for d in lijst]
+                bij = {wi.normaliseer(d["vraag"]): d["stappen"] for d in lijst if d["stappen"]}
+            else:
+                vragen = dv.vraag_model(b.llm, b.model, wi.als_werkgebied(intake), {})
         except Exception:  # noqa: BLE001 – een voorstel is een gemak, geen voorwaarde
             logger.warning("intake: geen deelvragen van het model", exc_info=True)
             intake = _met(intake, "meldingen", "deelvragen",
                           "Ik kon nu geen deelvragen voorstellen; voeg ze zelf toe of sla deze stap over.")
-    opties = wi.tekst_opties(vragen, "voorstel van Lex")
+    # Wat de analist al koos houdt zijn stappen; een nieuw voorstel krijgt de zijne.
+    intake = {**intake, "deelvraag_stappen": {**(intake.get("deelvraag_stappen") or {}), **bij}}
+    opties = [{**o, "omschrijving": _bij_stappen(o["waarde"], bij)} for o in wi.tekst_opties(vragen, "voorstel van Lex")]
     nieuw = {wi.normaliseer(v) for v in vragen}
     eerder = [d["vraag"] for d in a.get("deelvragen") or []
               if d["herkomst"] == "lex" and wi.normaliseer(d["vraag"]) not in nieuw]
     return _met(intake, "voorstellen", "deelvragen", wi.tekst_opties(eerder, "eerder gekozen") + opties)
+
+
+def _bij_stappen(vraag: str, bij: dict[str, list[int]]) -> str:
+    """"voorstel van Lex · bij stap 1 en 3" – de omschrijving van een deelvraag bij de stappen van het scenario."""
+    nrs = [str(i + 1) for i in bij.get(wi.normaliseer(vraag)) or []]
+    if not nrs:
+        return "voorstel van Lex"
+    return f"voorstel van Lex · bij stap {nrs[0] if len(nrs) == 1 else ', '.join(nrs[:-1]) + ' en ' + nrs[-1]}"
+
+
+#: Wat de opzet van het scenario niet raakt: het scenario zelf en wat erna komt. Terugbladeren daarheen kost geen aanroep.
+_NA_SCENARIO = ("scenario", "deelvragen", "buiten", "regelingen", "regelingen_onbekend", "gebeurtenis", "thema")
+
+
+def _scenario(b, intake: dict[str, Any], writer) -> dict[str, Any]:
+    """De opzet van het juridisch scenario uit het praktijkvoorbeeld (`scenario_opzet.stel_op`, G10c). Zonder
+    praktijkvoorbeeld geen opzet: een voorbeeld verzint Lex niet. Wat de code uit de opzet haalde, staat in de vragen."""
+    doel = intake.get("scenario_doel") or {}
+    a = intake.get("antwoorden") or {}
+    if doel.get("soort") == "variant":
+        voorbeeld = (doel.get("voorbeeld") or {}).get("tekst", "")
+    else:
+        # Het eerste voorbeeld: het antwoord van deze intake gaat voor wat er stond.
+        voorbeeld = a.get("praktijkvoorbeeld") or (doel.get("voorbeeld") or {}).get("tekst", "")
+    if not (voorbeeld or "").strip():
+        return _met({**intake, "scenario_opzet": {}}, "meldingen", "scenario",
+                    "Zonder praktijkvoorbeeld stel ik geen scenario op; ga terug en beschrijf een voorbeeld, of stel de "
+                    "stappen zelf op.")
+    _stap(writer, "Lex", "zet het praktijkvoorbeeld om in een opzet van het juridisch scenario")
+    try:
+        opzet = so.stel_op(b.llm, b.model, wi.dossier(intake), voorbeeld,
+                           happy=doel.get("happy_stappen") if doel.get("soort") == "variant" else None)
+    except Exception:  # noqa: BLE001 – een opzet is een gemak: de analist kan de stappen zelf opstellen
+        logger.warning("intake: geen opzet van het scenario", exc_info=True)
+        opzet = {"stappen": [], "vragen": [], "geweigerd": "storing"}
+    melding = ""
+    if opzet.get("geweigerd"):
+        melding = ("Ik kon uit het voorbeeld geen bruikbare opzet maken; stel de stappen zelf op, of sla deze vraag "
+                   "over.")
+    elif opzet.get("weggehaald"):
+        n = opzet["weggehaald"]
+        melding = (f"Ik liet {n} {'gegeven' if n == 1 else 'gegevens'} weg die niet in het praktijkvoorbeeld "
+                   f"{'staat' if n == 1 else 'staan'}; zie de vragen.")
+    return _met({**intake, "scenario_opzet": opzet}, "meldingen", "scenario", melding)
 
 
 def _regelingen(b, intake: dict[str, Any], zoek: str, writer, *, per_deelvraag: bool) -> dict[str, Any]:
@@ -188,7 +245,7 @@ def _bereid_voor(b, intake: dict[str, Any], writer, user_id: str = "") -> dict[s
     """Wat het kaartje van de huidige stap nodig heeft – opnieuw zodra het dossier veranderde, anders
     niet (terugbladeren zonder iets te wijzigen kost geen aanroep)."""
     stap, sleutel = intake["stap"], wi.kaartsleutel(intake)
-    h = wi.dossier_hash(intake)
+    h = wi.dossier_hash(intake, zonder=_NA_SCENARIO) if stap == "scenario" else wi.dossier_hash(intake)
     if stap not in (*wi.STAPPEN, "thema") or (intake.get("voorbereid") or {}).get(sleutel) == h:
         return intake
     intake = _met(_met(intake, "voorbereid", sleutel, h), "meldingen", sleutel, "")
@@ -204,6 +261,8 @@ def _bereid_voor(b, intake: dict[str, Any], writer, user_id: str = "") -> dict[s
     elif stap == "analysevraag":
         intake = _model(b, intake, writer)
         intake = _met(intake, "voorstellen", "analysevraag", wi.tekst_opties(intake["model"].get("analysevraag") or []))
+    elif stap == "scenario":
+        intake = _scenario(b, intake, writer)
     elif stap == "deelvragen":
         intake = _deelvragen(b, intake, writer)
     elif stap == "regelingen":
@@ -249,6 +308,24 @@ def _haal_werkgebied(b, state: State, writer) -> tuple[dict[str, Any] | None, st
     return None, STORING
 
 
+def _haal_scenarios(b, state: State, writer) -> list[dict[str, Any]] | None:
+    """De scenario's van het werkgebied van het gesprek (G10c); `None` bij een storing of zonder api."""
+    from ..agents.uitvoering import draai
+
+    if not b.settings.legt_zelf_vast:
+        return None
+
+    async def haal(_stuur):
+        async with met_api(b, state.get("user_id", "")) as api:
+            return await api.lijst_scenarios(state.get("werkgebied_id", ""))
+
+    try:
+        return draai(haal, loop=b.loop, schrijf=writer)
+    except Exception:  # noqa: BLE001 – zonder scenario's vraagt Lex de stap niet uit zichzelf
+        logger.warning("aanvullen: scenario's niet opgehaald", extra={"categorie": "technisch"}, exc_info=True)
+        return None
+
+
 def _wat_er_staat(werkgebied: dict[str, Any]) -> str:
     """"Naam: Box 3; Analysevraag: Wie …?" – wat het dossier al heeft, kort."""
     delen = []
@@ -267,12 +344,16 @@ def _begin_aanvullen(b, state: State, writer) -> tuple[dict[str, Any] | None, st
     if werkgebied is None:
         return None, melding
     genoemd = wi.dossiervelden_in(vraag)
-    velden = genoemd or wi.lege_velden(werkgebied)
+    scenarios = _haal_scenarios(b, state, writer)
+    if "scenario" in genoemd and scenarios is None:
+        from .agent_taak import STORING
+        return None, STORING
+    velden = genoemd or wi.lege_velden(werkgebied, scenarios)
     if not velden:
         return None, (f"In het dossier van *{werkgebied.get('naam', '')}* staat alles al ingevuld – {_wat_er_staat(werkgebied)}. "
                       "Wil je iets wijzigen, noem dan het veld, bijvoorbeeld ‘pas de analysevraag aan’.")
     _stap(writer, "Lex", f"vult het dossier aan: {', '.join(wi.VELD_LABEL[s].lower() for s in velden)}")
-    intake = wi.aanvul_intake(werkgebied, velden, vraag)
+    intake = wi.aanvul_intake(werkgebied, velden, vraag, scenarios)
     if genoemd:
         return intake, "Laten we het dossier aanvullen."
     namen = [wi.VELD_LABEL[s].lower() for s in velden]
@@ -380,6 +461,8 @@ def _volgende_kaart(b, state: State, writer, intake: dict[str, Any], uitkomst: s
         zinnen.append("Dat kaartje is al beantwoord. Hier waren we gebleven:")
     elif uitkomst == "naam_nodig":
         zinnen.append("Een werkgebied heeft een naam nodig; die kan ik niet overslaan.")
+    elif uitkomst == "scenario_leeg":
+        zinnen.append("Een scenario heeft minstens één stap met een gebeurtenis. Wil je geen scenario, kies dan Sla over.")
     elif uitkomst == "zoek":
         intake = _regelingen(b, intake, intake.get("zoekterm", ""), writer, per_deelvraag=False)
         zinnen.append(f"Dit vond ik bij ‘{intake.get('zoekterm', '')}’." if intake["voorstellen"]["regelingen"]

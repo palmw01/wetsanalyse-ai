@@ -28,6 +28,18 @@ def _voorstel(naam=(), vraag=(), onderwerp="", aanleiding=(), doel=()):
     return response([blok], "tool_use")
 
 
+def _opzet(*stappen, vragen=()):
+    blok = SimpleNamespace(type="tool_use", id="s1", name="stel_scenario_op",
+                           input={"stappen": list(stappen), "rechtssubject": {"rol": "belastingplichtige", "naam": "Jansen"},
+                                  "vragen": list(vragen)})
+    return response([blok], "tool_use")
+
+
+def _deelvragen_bij(*vragen):
+    blok = SimpleNamespace(type="tool_use", id="d2", name="stel_deelvragen_voor", input={"deelvragen": list(vragen)})
+    return response([blok], "tool_use")
+
+
 def _deelvragen(*vragen):
     blok = SimpleNamespace(type="tool_use", id="d1", name="stel_deelvragen_voor", input={"deelvragen": list(vragen)})
     return response([blok], "tool_use")
@@ -132,6 +144,12 @@ def _klik(intake, stap, **kw):
             "actie": kw.pop("actie", "antwoord"), **kw}
 
 
+#: Een scenario zoals de werkplek het instuurt (G10c).
+SCENARIO = {"stappen": [{"gebeurtenis": "Aanslag inkomstenbelasting vastgesteld", "moment": "", "soort": "gebeurtenis"},
+                        {"gebeurtenis": "Verzoek om uitstel van betaling", "moment": "na de aanslag", "soort": "handeling"}],
+            "rechtssubject": {"rol": "belastingschuldige", "naam": "Jansen (voorbeeld)"}}
+
+
 def _met_bepalingen(i, *opties):
     """De opties van het huidige bepalingen-kaartje, zoals de node ze klaarzet."""
     return {**i, "voorstellen": {**i.get("voorstellen", {}), wi.kaartsleutel(i): [_bepaling_optie(o) for o in opties]}}
@@ -152,11 +170,15 @@ def test_de_volgorde_ligt_vast_en_de_samenvatting_volgt():
     i, _ = wi.verwerk(i, _klik(i, "analysevraag", tekst="Wie is belastingplichtig voor box 3?"))
     assert i["stap"] == "praktijkvoorbeeld"
     i, _ = wi.verwerk(i, _klik(i, "praktijkvoorbeeld", tekst="Een spaarder met een tweede huis."))
-    assert i["stap"] == "deelvragen"
-    i = {**i, "voorstellen": {"deelvragen": wi.tekst_opties([DV1, DV2], "voorstel van Lex")}}
+    # G10c: na het praktijkvoorbeeld het juridisch scenario, vóór de deelvragen.
+    assert i["stap"] == "scenario"
+    i, _ = wi.verwerk(i, _klik(i, "scenario", scenario=SCENARIO))
+    assert i["stap"] == "deelvragen" and i["antwoorden"]["scenario"]["stappen"][1]["moment"] == "na de aanslag"
+    i = {**i, "voorstellen": {"deelvragen": wi.tekst_opties([DV1, DV2], "voorstel van Lex")},
+         "deelvraag_stappen": {wi.normaliseer(DV1): [0, 1]}}
     i, _ = wi.verwerk(i, _klik(i, "deelvragen", keuzes=[DV1], teksten=["Telt een tweede huis mee?", "  "],
                                tekst="wie is belastingplichtig voor box 3"))
-    assert i["antwoorden"]["deelvragen"] == [{"vraag": DV1, "herkomst": "lex"},
+    assert i["antwoorden"]["deelvragen"] == [{"vraag": DV1, "herkomst": "lex", "stappen": [0, 1]},
                                              {"vraag": "Telt een tweede huis mee?", "herkomst": "analist"}]
     assert i["stap"] == "buiten"
     i, _ = wi.verwerk(i, _klik(i, "buiten", tekst="geen overgangsrecht"))
@@ -167,7 +189,7 @@ def test_de_volgorde_ligt_vast_en_de_samenvatting_volgt():
     assert i["antwoorden"]["regelingen"] == [{"bwb_id": IB, "label": OPTIES[0]["label"]}]
     # 4 nov 2026: na het zoekbereik de gebeurtenis (een eigen term gaat voor de keuze); geen bepalingen meer.
     k = wi.kaart(i)
-    assert (k["nr"], k["totaal"], k["vraag"]) == (10, 11, "Om welke gebeurtenis gaat het?")
+    assert (k["nr"], k["totaal"], k["vraag"]) == (11, 12, "Om welke gebeurtenis gaat het?")
     i = {**i, "voorstellen": {"gebeurtenis": wi.tekst_opties(["heffing"])}}
     i, _ = wi.verwerk(i, _klik(i, "gebeurtenis", keuzes=["heffing"], tekst="  belastingheffing  box 3"))
     assert (i["stap"], i["antwoorden"]["gebeurtenis"]) == ("samenvatting", "belastingheffing box 3")
@@ -184,11 +206,18 @@ def test_de_volgorde_ligt_vast_en_de_samenvatting_volgt():
         "regelingen": [{"bwb_id": IB, "label": OPTIES[0]["label"]}], "gebeurtenis": "belastingheffing box 3"}
     # Bronnen kiest het samenstellen niet: die komen per deelvraag uit de bronselectie, direct na het aanmaken.
     assert verzoek["bronnen"] == []
+    # Het happy scenario (herkomst lex) en de koppelingen van zijn stappen met de deelvragen die Lex erbij voorstelde.
+    assert verzoek["scenario"]["soort"] == "maak" and verzoek["scenario"]["herkomst"] == "lex"
+    assert verzoek["scenario"]["inhoud"]["happy"] and verzoek["scenario"]["inhoud"]["naam"] == "Happy scenario Box 3"
+    assert [st["gebeurtenis"] for st in verzoek["scenario"]["inhoud"]["stappen"]] == [
+        "Aanslag inkomstenbelasting vastgesteld", "Verzoek om uitstel van betaling"]
+    assert verzoek["koppelingen"] == [{"stap": 0, "deelvragen": [DV1]}, {"stap": 1, "deelvragen": [DV1]}]
     samen = wi.kaart(i)["samenvatting"]
+    assert samen["scenario"] == ["Aanslag inkomstenbelasting vastgesteld", "Verzoek om uitstel van betaling (na de aanslag)"]
     assert samen["deelvragen"] == [DV1, "Telt een tweede huis mee?"] and samen["context"].startswith("De aangifte")
     assert (samen["regelingen"], samen["gebeurtenis"]) == ([OPTIES[0]["label"]], "belastingheffing box 3")
     assert "bronnen" not in samen
-    assert wi.kaart(i)["nr"] == wi.kaart(i)["totaal"] == 11
+    assert wi.kaart(i)["nr"] == wi.kaart(i)["totaal"] == 12
 
 
 def test_weet_ik_niet_bij_de_regelingen_en_dan_de_gebeurtenis():
@@ -360,7 +389,9 @@ def test_een_heel_gesprek_tot_aanmaken(tmp_path, graaf):
     llm = FakeLLM([_voorstel(aanleiding=["wetswijziging"]),
                    _voorstel(doel=["webservices"]),
                    _voorstel(vraag=["Wie is belastingplichtig voor box 3?"]),
-                   _deelvragen(DV1, DV2),
+                   _opzet({"gebeurtenis": "Aanslag over 2026 vastgesteld", "moment": "", "soort": "gebeurtenis"},
+                          {"gebeurtenis": "Bezwaar tegen de aanslag", "moment": "binnen zes weken", "soort": "handeling"}),
+                   _deelvragen_bij({"vraag": DV1, "stappen": [1]}, {"vraag": DV2, "stappen": [1, 2, 9]}),
                    response([text_block("Box 3 is het inkomen uit sparen en beleggen.")], "end_turn"),
                    _voorstel(onderwerp="box 3")])
 
@@ -383,7 +414,16 @@ def test_een_heel_gesprek_tot_aanmaken(tmp_path, graaf):
     k = klik(k, keuzes=["Wie is belastingplichtig voor box 3?"])
     assert k["stap"] == "praktijkvoorbeeld"
     k = klik(k, tekst="Een spaarder met een tweede huis.")
+    # G10c: de opzet van het scenario uit het voorbeeld. Het jaar en de termijn staan niet in het voorbeeld: weg, en vragen.
+    assert k["stap"] == "scenario" and k["scenario"]["variant"] is False and not k["vrije_tekst"]
+    assert [st["gebeurtenis"] for st in k["scenario"]["stappen"]] == ["Aanslag vastgesteld", "Bezwaar tegen de aanslag"]
+    assert k["scenario"]["stappen"][1]["moment"] == ""
+    assert len(k["scenario"]["vragen"]) == 2 and all("niet in het praktijkvoorbeeld" in v for v in k["scenario"]["vragen"])
+    assert k["scenario"]["rechtssubject"] == {"rol": "belastingplichtige", "naam": "Jansen (voorbeeld)"}
+    k = klik(k, scenario={"stappen": k["scenario"]["stappen"], "rechtssubject": k["scenario"]["rechtssubject"]})
     assert k["stap"] == "deelvragen" and [o["waarde"] for o in k["opties"]] == [DV1, DV2] and k["meer_tekst"]
+    assert [o["omschrijving"] for o in k["opties"]] == ["voorstel van Lex · bij stap 1", "voorstel van Lex · bij stap 1 en 2"]
+    assert "Stappen van het juridisch scenario:\n1. Aanslag vastgesteld" in llm.calls[4]["messages"][0]["content"]
 
     # Elke voorstelaanroep kreeg alles wat er op dat moment lag.
     def inhoud(n):
@@ -402,7 +442,7 @@ def test_een_heel_gesprek_tot_aanmaken(tmp_path, graaf):
     assert k["stap"] == "buiten"
     k = klik(k, tekst="het overgangsrecht")
     assert k["stap"] == "regelingen" and k["meerkeuze"] and graaf[-1]["zoek"] == "box 3"
-    assert "Deelvragen:\n- Wie is belastingplichtig" in inhoud(5) and "Buiten de afbakening: het overgangsrecht." in inhoud(5)
+    assert "Deelvragen:\n- Wie is belastingplichtig" in inhoud(6) and "Buiten de afbakening: het overgangsrecht." in inhoud(6)
     assert [v for v, _ in graaf[-1]["deelvragen"]] == [DV1, "Telt een tweede huis mee?"]
     assert graaf[-1]["buiten"] == ["overgang"] and "overgangsrecht" not in graaf[-1]["genoemd_in"]
     assert [o["waarde"] for o in k["opties"]] == [IB, "BWBR0002320", wi.ONBEKEND]
@@ -424,7 +464,9 @@ def test_een_heel_gesprek_tot_aanmaken(tmp_path, graaf):
     # Geen bronnen bij het aanmaken: die komen per deelvraag uit de bronselectie; wel het zoekbereik en de gebeurtenis.
     assert aan["bronnen"] == [] and aan["werkgebied"]["gebeurtenis"] == "heffing"
     assert aan["werkgebied"]["regelingen"] == [{"bwb_id": IB, "label": OPTIES[0]["label"]}]
-    assert llm.index == 6, "geen modelaanroep voor de klikken zelf"
+    assert aan["scenario"]["inhoud"]["rechtssubject"]["naam"] == "Jansen (voorbeeld)"
+    assert aan["koppelingen"] == [{"stap": 0, "deelvragen": [DV1]}]
+    assert llm.index == 7, "geen modelaanroep voor de klikken zelf"
 
 
 def test_terugbladeren_zonder_wijziging_kost_niets_met_wijziging_nieuwe_voorstellen(tmp_path, graaf):
@@ -667,6 +709,7 @@ def _tot_bepalingen(deelvragen=()):
         i, _ = wi.verwerk(i, _klik(i, stap, actie="overslaan"))
     i, _ = wi.verwerk(i, _klik(i, "analysevraag", tekst="Wie?"))
     i, _ = wi.verwerk(i, _klik(i, "praktijkvoorbeeld", actie="overslaan"))
+    i, _ = wi.verwerk(i, _klik(i, "scenario", actie="overslaan"))
     i, _ = wi.verwerk(i, _klik(i, "deelvragen", teksten=list(deelvragen)) if deelvragen
                       else _klik(i, "deelvragen", actie="overslaan"))
     i, _ = wi.verwerk(i, _klik(i, "buiten", actie="overslaan"))

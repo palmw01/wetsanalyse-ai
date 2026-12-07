@@ -185,6 +185,13 @@ voorstel. Het verzoek verandert, dus de opnames in `test_modelverzoeken.py` moet
 
 ## 3. Fase 2d: Lex stelt het scenario op vanuit het praktijkvoorbeeld (G10c, met meting)
 
+**Stand (8 dec 2026): gebouwd, de meting volgt na de uitrol.** Afwijkingen van dit plan:
+- de meetset (`eval/scenario_opzet.jsonl`) bestaat uit tien verzonnen praktijkvoorbeelden uit het belastingdomein met een
+  referentie in eigen woorden, niet uit werkgebieden op acceptatie; de beoordeling is `eval/scenario_opzet_eval.py`;
+- de feitentoets haalt naast het feit ook zijn munt- of procentteken en een voorzetsel dat erbij hoorde weg ("binnen zes
+  weken" gaat helemaal), en een moment met een verzonnen feit gaat in zijn geheel;
+- wat er bij een variant anders is, schrijft de jurist op het kaartje; het gaat als `tekst` van de intake-actie mee.
+
 **De intake krijgt een stap `scenario`** (besluit V1), na `praktijkvoorbeeld` en vóór `deelvragen`:
 - `STAPPEN`, `KAARTSTAPPEN` en `MODEL_STAPPEN` in `werkgebied_intake.py`;
 - `IntakeStap` en `IntakeActie.stap` in de api;

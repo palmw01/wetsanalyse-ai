@@ -789,9 +789,26 @@ bruikbaar is.
   scenario bij de api langs de poort van de regels (`RegelReadApi.scenario`/`scenarios`): per stap de gebeurtenis, het
   rechtsfeit, de toestand ervoor en erna, de rechtsgevolgen en de bronnen, met "(bestaat niet meer)" bij een verwijzing
   die de api niet meer vindt. Een korte naam (S01) zoekt in de lijst van het werkgebied. Afgeleide duiding
-  (`AFGELEIDE_TOOL_NAMEN`), van wetsanalyse, in `centraal_breed` (achter `meer_tools`). Alleen lezen: opstellen via het
-  gesprek is fase 2d. Het dossier noemt de scenario's van het werkgebied en, vanaf twee, de praktijkvoorbeelden als
+  (`AFGELEIDE_TOOL_NAMEN`), van wetsanalyse, in `centraal_breed` (achter `meer_tools`). Opstellen gaat niet via een
+  tool maar via de intake (G10c, hieronder). Het dossier noemt de scenario's van het werkgebied en, vanaf twee, de praktijkvoorbeelden als
   genummerde lijst (G7); zonder scenario's en met één voorbeeld is het byte-gelijk. `tests/werkgebied/test_scenario_tools.py`.
+- **Lex zet het scenario op in de intake** (`agent/scenario_opzet.py`, G10c, plan methode-gaten fase 2d). Na het
+  praktijkvoorbeeld en vóór de deelvragen staat de stap `scenario` (`werkgebied_intake.STAPPEN`): één strikte modelstap
+  (`Rol.SCENARIO_OPZET`, tool `stel_scenario_op`, de methode van de rol `intake`) geeft de stappen (gebeurtenis, moment,
+  soort), het rechtssubject en vragen. **Wat niet verzonnen mag zijn, toetst de code** (`toets`): een datum, bedrag,
+  termijn of getal in een stap dat het praktijkvoorbeeld niet noemt, haalt de code eruit (met zijn munt- of procentteken en
+  een voorzetsel dat erbij hoorde) en wordt een vraag; een stap zonder gebeurtenis of meer dan `MAX_STAPPEN` weigert de hele
+  opzet, en de naam van het rechtssubject heet altijd "(voorbeeld)". Zonder praktijkvoorbeeld of bij een weigering begint
+  de jurist met een lege stap; overslaan mag. De deelvragen-stap krijgt de stappen mee (`deelvragen_bij_stappen`, per
+  deelvraag `stappen: [index]`), en die worden de koppelingen; zonder stappen is het verzoek van de deelvragen byte-gelijk.
+  **Aanmaken** (`beurt._maak_scenario`): eerst het werkgebied, dan het happy scenario (herkomst `lex`, dus concept), dan de
+  koppelingen; idempotent op het intake-id, en mislukt het scenario dan zegt de samenvatting dat (`SCENARIO_MISLUKT`), het
+  werkgebied staat er. **Aanvullen** (`aanvul_intake`, `scenario_doel`): zonder happy scenario stelt Lex het op; een tweede
+  praktijkvoorbeeld wordt een variant (de jurist zegt wat er anders is); een bestaand scenario krijgt een nieuwe revisie met
+  toen → nu (`inhoud(basis=)` houdt id's, toestanden en gevolgen van een stap met dezelfde gebeurtenis). In een werkgebied
+  gaat "stel het juridisch scenario op" in code naar die stap (`is_scenariovraag`, route `juridisch_scenario`); daarbuiten
+  blijft de vraag bij de centrale agent. Meetset `eval/scenario_opzet.jsonl` met `eval/scenario_opzet_eval.py`;
+  `tests/werkgebied/test_scenario_opzet.py`.
 - **`tools/__init__.py`** – `TOOLS` (34 declaraties: 22 graaftools, de vier annotatieleestools uit
   `tools/annotatie_tools.py`, de twee begrippenleestools uit `tools/begrip_tools.py`, de twee Kamerstuktools uit
   `tools/kamerstuk_tools.py`, de twee bekendmakingtools uit `tools/bekendmaking_tools.py` en de twee Rechtspraaktools uit `tools/rechtspraak_tools.py`; daarnaast de drie documenttools uit `tools/document_tools.py`, ADR-019), `anthropic_schemas(only=)` en `dispatch()` (vangt
