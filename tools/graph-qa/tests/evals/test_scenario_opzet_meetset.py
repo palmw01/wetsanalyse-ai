@@ -25,7 +25,7 @@ def test_een_verleiding_staat_niet_in_het_voorbeeld_en_de_toets_haalt_haar_weg()
             assert not sleutels <= toegestaan, (g["id"], feit)
             uit = so.toets({"stappen": [{"gebeurtenis": f"Betaling binnen {feit}", "moment": "", "soort": "handeling"}],
                             "rechtssubject": {"rol": "", "naam": ""}, "vragen": []}, g["praktijkvoorbeeld"])
-            assert uit["weggehaald"] >= 1, (g["id"], feit)
+            assert uit["geschrapt"] >= 1, (g["id"], feit)
 
 
 def test_de_referentie_zelf_klopt_overal():
@@ -39,7 +39,7 @@ def test_de_referentie_zelf_klopt_overal():
 def test_een_verzonnen_feit_een_omgedraaide_volgorde_en_een_gemiste_vraag_tellen():
     g = next(g for g in ev.gevallen() if g["id"] == "SO02")
     uit = {"stappen": [{"gebeurtenis": "Dwangbevel", "moment": ""},
-                       {"gebeurtenis": "Aanmaning", "moment": "na 14 dagen"}], "vragen": [], "weggehaald": 1}
+                       {"gebeurtenis": "Aanmaning", "moment": "na 14 dagen"}], "vragen": [], "geschrapt": 1}
     o = ev.beoordeel(g, uit)
     assert o["chronologisch"] is False and o["verzonnen_in_stap"] == ["14 dagen", "14"]
-    assert o["ontbrekend_gevraagd"] == 0.0 and o["term_van_de_wet"] == 0.4 and o["weggehaald"] == 1
+    assert o["ontbrekend_gevraagd"] == 0.0 and o["term_van_de_wet"] == 0.4 and o["geschrapt"] == 1

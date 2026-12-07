@@ -178,10 +178,10 @@ def _schoon(v: Any) -> str:
 def toets(item: dict[str, Any] | None, voorbeeld: str) -> dict[str, Any]:
     """Het antwoord van het model, getoetst tegen het praktijkvoorbeeld.
 
-    Geeft `{stappen, rechtssubject, vragen, weggehaald, geweigerd}`. `geweigerd` is de reden als de hele opzet niet
-    bruikbaar is (geen stappen, een stap zonder gebeurtenis, te veel stappen); dan is de rest leeg. `weggehaald` telt de
+    Geeft `{stappen, rechtssubject, vragen, geschrapt, geweigerd}`. `geweigerd` is de reden als de hele opzet niet
+    bruikbaar is (geen stappen, een stap zonder gebeurtenis, te veel stappen); dan is de rest leeg. `geschrapt` telt de
     feiten die de code uit de stappen haalde."""
-    leeg = {"stappen": [], "rechtssubject": {"rol": "", "naam": ""}, "vragen": [], "weggehaald": 0}
+    leeg = {"stappen": [], "rechtssubject": {"rol": "", "naam": ""}, "vragen": [], "geschrapt": 0}
     if not isinstance(item, dict) or not isinstance(item.get("stappen"), list) or not item["stappen"]:
         return {**leeg, "geweigerd": "geen stappen"}
     if len(item["stappen"]) > MAX_STAPPEN:
@@ -189,7 +189,7 @@ def toets(item: dict[str, Any] | None, voorbeeld: str) -> dict[str, Any]:
     toegestaan = {f.sleutel for f in feiten(voorbeeld)}
     stappen: list[dict[str, Any]] = []
     vragen: list[str] = []
-    weggehaald = 0
+    geschrapt = 0
     for ruw in item["stappen"]:
         ruw = ruw if isinstance(ruw, dict) else {}
         stap = {"gebeurtenis": _schoon(ruw.get("gebeurtenis")), "moment": _schoon(ruw.get("moment")),
@@ -198,7 +198,7 @@ def toets(item: dict[str, Any] | None, voorbeeld: str) -> dict[str, Any]:
             return {**leeg, "geweigerd": "een stap zonder gebeurtenis"}
         for veld in ("moment", "gebeurtenis"):
             while (fout := next((f for f in feiten(stap[veld]) if f.sleutel not in toegestaan), None)):
-                weggehaald += 1
+                geschrapt += 1
                 # Bij een moment noemt de vraag het hele moment ("1 april 2026"), want dat gaat helemaal weg.
                 vragen.append(_vraag(stap["gebeurtenis"], veld, fout._replace(tekst=stap["moment"])) if veld == "moment"
                               else _vraag(_zonder(stap[veld], fout) or "", veld, fout))
@@ -209,7 +209,7 @@ def toets(item: dict[str, Any] | None, voorbeeld: str) -> dict[str, Any]:
         stap["gebeurtenis"], stap["moment"] = stap["gebeurtenis"][:MAX_TEKST], stap["moment"][:MAX_TEKST]
         stappen.append(stap)
     if not stappen:
-        return {**leeg, "vragen": vragen[:MAX_VRAGEN], "weggehaald": weggehaald, "geweigerd": "geen stap over"}
+        return {**leeg, "vragen": vragen[:MAX_VRAGEN], "geschrapt": geschrapt, "geweigerd": "geen stap over"}
     rs = item.get("rechtssubject") if isinstance(item.get("rechtssubject"), dict) else {}
     naam = _schoon(rs.get("naam"))[:180]
     if naam and VOORBEELD not in naam:
@@ -219,7 +219,7 @@ def toets(item: dict[str, Any] | None, voorbeeld: str) -> dict[str, Any]:
         if t.endswith("?") and len(t) <= 500 and t not in vragen:
             vragen.append(t)
     return {"stappen": stappen, "rechtssubject": {"rol": _schoon(rs.get("rol"))[:200], "naam": naam},
-            "vragen": list(dict.fromkeys(vragen))[:MAX_VRAGEN], "weggehaald": weggehaald, "geweigerd": ""}
+            "vragen": list(dict.fromkeys(vragen))[:MAX_VRAGEN], "geschrapt": geschrapt, "geweigerd": ""}
 
 
 def stel_op(llm: Any, model: str, dossier: str, voorbeeld: str, *, happy: list[dict[str, Any]] | None = None,
@@ -230,9 +230,9 @@ def stel_op(llm: Any, model: str, dossier: str, voorbeeld: str, *, happy: list[d
                    messages=[{"role": "user", "content": prompt(dossier, voorbeeld, happy)}])
     item = vraag_tool(llm, Rol.SCENARIO_OPZET, verzoek=verzoek, pogingen=1, meting=meting).waarde
     uit = toets(item, voorbeeld)
-    if uit["geweigerd"] or uit["weggehaald"]:
+    if uit["geweigerd"] or uit["geschrapt"]:
         logger.info("scenario-opzet getoetst", extra={"categorie": "functioneel", "geweigerd": uit["geweigerd"],
-                                                      "weggehaald": uit["weggehaald"], "stappen": len(uit["stappen"])})
+                                                      "geschrapt": uit["geschrapt"], "stappen": len(uit["stappen"])})
     return uit
 
 
