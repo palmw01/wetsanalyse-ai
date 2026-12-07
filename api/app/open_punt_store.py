@@ -15,15 +15,17 @@ Het patroon is dat van een afleidingsregel (`regel_store`), met dezelfde bouwste
 """
 from __future__ import annotations
 
+import re
 import uuid
 from contextlib import asynccontextmanager
 from typing import Any
 
+from bronmodel.vindplaats import plek_label
 from fastapi import HTTPException
 from sqlalchemy import delete, insert, select, update
 
 from . import db
-from .open_punt_contracts import Besluit, Omhangen, OpenPuntAanmaak, OpenPuntWijziging, Soort, SOORT_NAMEN
+from .open_punt_contracts import Besluit, Omhangen, OpenPuntAanmaak, OpenPuntInhoud, OpenPuntWijziging, Soort, SOORT_NAMEN
 from .werkgebied_store import _audit as werkgebied_audit, toets_revisie, werkgebied_rij
 
 #: Zoveel open punten gaan mee in het werkgebied (de context van Lex); de rest staat in de lijst.
@@ -32,6 +34,19 @@ MAX_SAMENVATTING = 40
 
 def _iso(t) -> str | None:
     return db.aware(t).isoformat() if t else None
+
+
+def geadresseerde_van(soort: str, status: str, keuze: dict | None) -> str:
+    """Aan wie het punt wordt opgeleverd (G2, M03 resultaat 21; M01 h.5 §5.5.3–4). Een gesignaleerd punt gaat naar wie
+    de jurist noemde; een besloten interpretatiekeuze en ontbrekend uitvoeringsbeleid zijn interpretaties en invullingen
+    voor het beleid; de rest (een onderzoekspunt, een gat in de annotatie) blijft in het team (`intern`). Ook een open
+    punt krijgt zo zijn geadresseerde: het staat er pas in de oplevering als het besloten is."""
+    k = keuze or {}
+    if status == "gesignaleerd" and k.get("geadresseerde"):
+        return k["geadresseerde"]
+    if soort in (Soort.interpretatiekeuze.value, Soort.ontbrekend_uitvoeringsbeleid.value):
+        return "beleid"
+    return "intern"
 
 
 def status_van(inhoud: dict, keuze: dict | None) -> str:
@@ -94,6 +109,7 @@ def _punt(row, er: set[tuple[str, str]]) -> dict:
     inhoud = row.inhoud
     return {"id": row.id, "werkgebied_id": row.werkgebied_id, "status": row.status, "revisie": row.revisie,
             "soort": inhoud["soort"], "soort_naam": SOORT_NAMEN[Soort(inhoud["soort"])],
+            "geadresseerde": geadresseerde_van(inhoud["soort"], row.status, row.keuze),
             "inhoud": {**inhoud, "hangt_aan": [{**a, "bestaat": _sleutel(a) in er} for a in inhoud["hangt_aan"]]},
             "keuze": row.keuze, "herkomst": row.herkomst, "aangemaakt_door": row.aangemaakt_door,
             "aangemaakt": _iso(row.aangemaakt), "gewijzigd": _iso(row.gewijzigd)}
@@ -119,9 +135,9 @@ async def haal(werkgebied_id: str, punt_id: str) -> dict:
 
 
 async def lijst(werkgebied_id: str, *, status: str | None = None, soort: str | None = None,
-                hangt_aan: tuple[str, str] | None = None) -> list[dict]:
-    """Alle open punten van het werkgebied, oudste eerst; te filteren op status, soort en waar het aan hangt
-    (`hangt_aan=("regel", id)` vindt ook de punten op een geval van die regel)."""
+                hangt_aan: tuple[str, str] | None = None, geadresseerde: str | None = None) -> list[dict]:
+    """Alle open punten van het werkgebied, oudste eerst; te filteren op status, soort, waar het aan hangt
+    (`hangt_aan=("regel", id)` vindt ook de punten op een geval van die regel) en aan wie het gaat (`geadresseerde_van`)."""
     t = db.open_punten
     q = select(t).where(t.c.werkgebied_id == werkgebied_id)
     if status:
@@ -133,6 +149,8 @@ async def lijst(werkgebied_id: str, *, status: str | None = None, soort: str | N
             rows = [r for r in rows if r.inhoud["soort"] == soort]
         if hangt_aan:
             rows = [r for r in rows if hangt_aan in {_sleutel(a) for a in r.inhoud["hangt_aan"]}]
+        if geadresseerde:
+            rows = [r for r in rows if geadresseerde_van(r.inhoud["soort"], r.status, r.keuze) == geadresseerde]
         return await _lees(conn, werkgebied_id, rows)
 
 
@@ -177,22 +195,27 @@ async def _revisieregel(conn, werkgebied_id, punt_id, revisie, actie, detail, st
 
 
 async def maak(werkgebied_id: str, invoer: OpenPuntAanmaak, actor: str) -> dict:
-    inhoud = invoer.inhoud.model_dump(mode="json")
-    pid, nu = str(uuid.uuid4()), db.utcnow()
     async with db.get_engine().begin() as conn:
         await werkgebied_rij(conn, werkgebied_id, slot=True)
-        await _toets_aanhakingen(conn, werkgebied_id, inhoud)
-        await _toets_gevallen(conn, werkgebied_id, inhoud["hangt_aan"])
-        await conn.execute(insert(db.open_punten).values(
-            id=pid, werkgebied_id=werkgebied_id, status="open", revisie=1, inhoud=inhoud, keuze=None,
-            herkomst=invoer.herkomst, aangemaakt_door=actor, aangemaakt=nu, gewijzigd=nu))
-        detail = {"soort": inhoud["soort"], "herkomst": invoer.herkomst,
-                  "hangt_aan": [_sleutel(a) for a in inhoud["hangt_aan"]]}
-        await _revisieregel(conn, werkgebied_id, pid, 1, "open-punt-aangemaakt", detail, "open", inhoud, None, actor, nu)
-        await werkgebied_audit(conn, werkgebied_id, actor, "open-punt-aangemaakt",
-                               {**detail, "open_punt_id": pid, "open_punt_revisie": 1})
-        await _regels_naar_concept(conn, werkgebied_id, inhoud, "open", actor, pid, "open-punt-aangemaakt")
+        pid = await maak_in(conn, werkgebied_id, invoer.inhoud.model_dump(mode="json"), invoer.herkomst, actor)
     return await haal(werkgebied_id, pid)
+
+
+async def maak_in(conn, werkgebied_id: str, inhoud: dict, herkomst: str, actor: str) -> str:
+    """Een punt vastleggen in de transactie van de aanroeper, die het werkgebiedslot al heeft. `herkomst` mag hier ook
+    `systeem` zijn (een voorstel dat de api zelf afleidt, G13); de route laat dat een client niet zeggen."""
+    pid, nu = str(uuid.uuid4()), db.utcnow()
+    await _toets_aanhakingen(conn, werkgebied_id, inhoud)
+    await _toets_gevallen(conn, werkgebied_id, inhoud["hangt_aan"])
+    await conn.execute(insert(db.open_punten).values(
+        id=pid, werkgebied_id=werkgebied_id, status="open", revisie=1, inhoud=inhoud, keuze=None,
+        herkomst=herkomst, aangemaakt_door=actor, aangemaakt=nu, gewijzigd=nu))
+    detail = {"soort": inhoud["soort"], "herkomst": herkomst, "hangt_aan": [_sleutel(a) for a in inhoud["hangt_aan"]]}
+    await _revisieregel(conn, werkgebied_id, pid, 1, "open-punt-aangemaakt", detail, "open", inhoud, None, actor, nu)
+    await werkgebied_audit(conn, werkgebied_id, actor, "open-punt-aangemaakt",
+                           {**detail, "open_punt_id": pid, "open_punt_revisie": 1})
+    await _regels_naar_concept(conn, werkgebied_id, inhoud, "open", actor, pid, "open-punt-aangemaakt")
+    return pid
 
 
 def _regels_van(inhoud: dict) -> set[str]:
@@ -286,7 +309,7 @@ async def besluit(werkgebied_id: str, punt_id: str, b: Besluit, actor: str) -> d
                                   "methode": b.methode.value if b.methode else "", "door": actor,
                                   "op": db.utcnow().isoformat(), "uitkomst": uitkomst or "gekozen",
                                   **({"geadresseerde": b.geadresseerde or "beleid"} if uitkomst == "gesignaleerd"
-                                     else {})}
+                                     else {}), **({"vorm": b.vorm} if b.vorm else {})}
     return await haal(werkgebied_id, punt_id)
 
 
@@ -295,6 +318,9 @@ def _toets_besluit(inhoud: dict, b: Besluit, gekozen: str, motivering: str, uitk
     lezingen = {x["label"] for x in inhoud.get("lezingen") or []}
     beleid = inhoud["soort"] == Soort.ontbrekend_uitvoeringsbeleid.value
     interpretatie = inhoud["soort"] == Soort.interpretatiekeuze.value
+    if b.vorm and not (beleid and uitkomst == "gesignaleerd"):
+        raise HTTPException(422, {"fout": "vorm", "melding": "Een vorm (beleidsregel of intern document) hoort alleen bij "
+                                  "ontbrekend uitvoeringsbeleid dat je signaleert."})
     if uitkomst == "gesignaleerd" and interpretatie:
         # B9: de keuze is gemaakt en gaat naar het beleid of de wetgever.
         if not b.geadresseerde:
@@ -420,4 +446,116 @@ async def gatbesluiten(element_ids: set[str]) -> dict[tuple[str, str], dict]:
                 nu = {"id": r.id, "werkgebied_id": r.werkgebied_id, "status": r.status, "vraag": inhoud.get("vraag", "")}
                 if sleutel not in uit or (uit[sleutel]["status"] == "open" and r.status != "open"):
                     uit[sleutel] = nu
+    return uit
+
+
+# --- synoniemen als signaal voor de wetgever (G13) --------------------------------------------------------
+
+#: Hoeveel formuleringen de vraag van een synoniemvoorstel letterlijk noemt; de rest staat in de lezingen en de aanhaking.
+MAX_FORMULERINGEN = 8
+_LIDWOORD = re.compile(r"^(de|het|een|’t|'t)\s+", re.IGNORECASE)
+
+
+def formulering_sleutel(tekst: str) -> str:
+    """Twee formuleringen zijn dezelfde als ze alleen in hoofdletters, witruimte, leestekens aan de rand of een lidwoord
+    vooraan verschillen ("De belastingschuldige" en "belastingschuldige")."""
+    t = " ".join((tekst or "").split()).strip(" .,;:()“”\"'").casefold()
+    return _LIDWOORD.sub("", t)
+
+
+def synoniem_inhoud(naam: str, begrip_id: str, passages: list[tuple[str, str]]) -> dict | None:
+    """Het voorstel als `OpenPuntInhoud` uit de dragende passages (element-id, tekst), of None als ze allemaal dezelfde
+    formulering hebben. Zuiver: dezelfde passages geven dezelfde vraag, en daarop is het voorstel idempotent."""
+    per: dict[str, tuple[str, list[str]]] = {}
+    for eid, tekst in passages:
+        s = formulering_sleutel(tekst)
+        if s:
+            per.setdefault(s, (" ".join(tekst.split()), []))[1].append(eid)
+    if len(per) < 2:
+        return None
+    vormen = [per[s] for s in sorted(per)]
+    genoemd = ", ".join(f"“{t}”" for t, _ in vormen[:MAX_FORMULERINGEN]) + (
+        f" en {len(vormen) - MAX_FORMULERINGEN} meer" if len(vormen) > MAX_FORMULERINGEN else "")
+    grondslag = [{"soort": "markering", "id": e, "label": t} for t, ids in vormen for e in ids][:20]
+    markeringen = list(dict.fromkeys(e for _, ids in vormen for e in ids))[:39]
+    return OpenPuntInhoud(
+        soort=Soort.interpretatiekeuze,
+        vraag=(f"Het begrip “{naam}” wordt in de wet met verschillende formuleringen aangeduid: {genoemd}. Is dat één "
+               "betekenis (dan kan de wet één term gebruiken), of een verschil in betekenis?")[:2000],
+        hangt_aan=[{"soort": "begrip", "id": begrip_id}, *({"soort": "markering", "id": e} for e in markeringen)],
+        lezingen=[{"label": "A", "omschrijving": "Synoniemen: de formuleringen hebben één betekenis. Signaal aan de "
+                   "wetgever: gebruik één term.", "grondslag": grondslag},
+                  {"label": "B", "omschrijving": "Een verschil in betekenis: het begrip splitsen, met een eigen begrip "
+                   "per betekenis.", "grondslag": grondslag}],
+        toelichting="Voorgesteld door de werkplek, omdat formuleringen onder één begrip zijn gebracht (methode 3a). "
+                    "Accepteer het met een besluit, of verwijder het met een reden.",
+    ).model_dump(mode="json")
+
+
+async def stel_synoniemen_voor(conn, werkgebied_id: str, begrip_id: str, actor: str) -> str | None:
+    """Na het samenvoegen van formuleringen onder één begrip (combineren, of het akkoord op een of meer groepen): bij
+    twee of meer verschillende formuleringen een open punt voor de wetgever (G13), in de transactie van de aanroeper,
+    met herkomst `systeem`. Deterministisch en idempotent: staat er al een punt van de werkplek met dezelfde vraag op dit
+    begrip, dan niets. Geeft het id van een nieuw punt."""
+    k, b = db.begrip_koppelingen, db.begrippen
+    naam = (await conn.execute(select(b.c.inhoud).where(b.c.id == begrip_id))).scalar()
+    rows = (await conn.execute(select(k.c.element_id, k.c.bewijs).where(
+        k.c.begrip_id == begrip_id, k.c.werkgebied_id == werkgebied_id, k.c.rol == "duiding",
+        k.c.verwijderd.is_(None), k.c.beoordeling != "afgewezen").order_by(k.c.toegevoegd, k.c.id))).all()
+    inhoud = synoniem_inhoud((naam or {}).get("naam", ""), begrip_id,
+                             [(r.element_id, (r.bewijs or {}).get("tekst", "")) for r in rows])
+    if inhoud is None:
+        return None
+    t = db.open_punten
+    for x in (await conn.execute(select(t.c.inhoud).where(t.c.werkgebied_id == werkgebied_id,
+                                                         t.c.herkomst == "systeem"))).all():
+        if x.inhoud.get("vraag") == inhoud["vraag"] and ("begrip", begrip_id) in {_sleutel(a) for a in x.inhoud["hangt_aan"]}:
+            return None
+    # Een markering die intussen niet meer bestaat, valt uit de aanhaking: anders weigert de toets het hele voorstel.
+    er = await _bestaande(conn, werkgebied_id, inhoud["hangt_aan"])
+    inhoud["hangt_aan"] = [a for a in inhoud["hangt_aan"] if _sleutel(a) in er]
+    if not inhoud["hangt_aan"]:
+        return None
+    return await maak_in(conn, werkgebied_id, inhoud, "systeem", actor)
+
+
+async def aanhaking_labels(werkgebied_id: str, punten: list[dict]) -> dict[tuple[str, str, str], str]:
+    """Waar de punten aan hangen, leesbaar en zonder graaf: de naam van een regel of begrip, de vraag van een deelvraag,
+    een markering met haar klasse en plek uit de IRI (`plek_label`). Voor de oplevering per geadresseerde (G2)."""
+    aan = [a for p in punten for a in p["inhoud"].get("hangt_aan", [])]
+    per: dict[str, set[str]] = {}
+    for a in aan:
+        per.setdefault("regel" if a["soort"] == "geval" else a["soort"], set()).add(a["id"])
+    namen: dict[tuple[str, str], str] = {}
+    async with db.get_engine().connect() as conn:
+        regelbegrip: dict[str, str] = {}
+        if per.get("regel"):
+            r = db.regels
+            regelbegrip = {row.id: (row.inhoud or {}).get("regelbegrip_id", "") for row in (await conn.execute(
+                select(r.c.id, r.c.inhoud).where(r.c.werkgebied_id == werkgebied_id, r.c.id.in_(per["regel"])))).all()}
+        if begrip_ids := per.get("begrip", set()) | {i for i in regelbegrip.values() if i}:
+            b = db.begrippen
+            begrip_naam = {row.id: (row.inhoud or {}).get("naam", "")
+                           for row in (await conn.execute(select(b.c.id, b.c.inhoud).where(b.c.id.in_(begrip_ids)))).all()}
+            namen |= {("begrip", i): f"begrip “{begrip_naam[i]}”" for i in per.get("begrip", ()) if begrip_naam.get(i)}
+            namen |= {("regel", rid): f"regel “{begrip_naam[bid]}”" for rid, bid in regelbegrip.items() if begrip_naam.get(bid)}
+        if per.get("deelvraag"):
+            d = db.werkgebied_deelvragen
+            namen |= {("deelvraag", row.id): f"deelvraag “{row.vraag}”" for row in (await conn.execute(
+                select(d.c.id, d.c.vraag).where(d.c.werkgebied_id == werkgebied_id, d.c.id.in_(per["deelvraag"])))).all()}
+        if per.get("markering"):
+            e = db.annotatie_v2_elementen
+            for row in (await conn.execute(select(e.c.id, e.c.inhoud).where(e.c.id.in_(per["markering"])))).all():
+                i = row.inhoud or {}
+                waar = ", ".join(x for x in (i.get("klasse") or "", plek_label(i.get("eigenaar_iri") or "") or "") if x)
+                namen[("markering", row.id)] = f"markering “{i.get('tekst', '')}”" + (f" ({waar})" if waar else "")
+    uit: dict[tuple[str, str, str], str] = {}
+    for a in aan:
+        soort, id_, geval = a["soort"], a["id"], a.get("geval", "")
+        if soort == "werkgebied":
+            uit[(soort, id_, geval)] = "het werkgebied"
+        elif soort == "geval":
+            uit[(soort, id_, geval)] = f"geval “{geval}” van " + namen.get(("regel", id_), f"regel {id_}")
+        else:
+            uit[(soort, id_, geval)] = namen.get((soort, id_), f"{soort} {id_} (bestaat niet meer)")
     return uit

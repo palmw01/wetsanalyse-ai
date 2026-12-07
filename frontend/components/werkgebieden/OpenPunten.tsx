@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { AutoTextarea } from "@/components/ui/AutoTextarea";
 import { Button } from "@/components/ui/Button";
@@ -15,23 +15,28 @@ import { Uitklap } from "@/components/ui/Uitklap";
 import { besluitOpenPunt, foutTekst, haalRegel, lijstOpenPunten, maakOpenPunt, omhangOpenPunt } from "@/lib/api";
 import { aantal } from "@/lib/aantal";
 import {
-  BRONSOORT_LABEL, METHODE_LABEL, OPEN_PUNT_STATUS_LABEL, SOORT_KEUZES, aanhaking, besluitFout, blokkeert, keuzeZin,
-  nieuwePuntInhoud, nieuwFout, ordenPunten, soortLabel,
-  type BesluitInvoer, type Geadresseerde, type Grondslag, type Methode, type OpenPunt, type OpenPuntNieuw,
+  ADRES_LABEL, BRONSOORT_LABEL, METHODE_LABEL, OPEN_PUNT_STATUS_LABEL, SOORT_KEUZES, VORM_LABEL, aanhaking, aanhakingTekst,
+  besluitFout, blokkeert, keuzeZin, nieuwePuntInhoud, nieuwFout, ordenPunten, soortLabel,
+  type BesluitInvoer, type Geadresseerde, type Grondslag, type Methode, type OpenPunt, type OpenPuntNieuw, type PuntDoel,
+  type Vorm,
 } from "@/lib/openPunten";
 import { gevalLabels, type Regel } from "@/lib/regels";
 import { isRevisieConflict } from "@/lib/werkgebied";
 import { begripPad, bronPad, elementPad } from "@/lib/werkgebiedPaden";
 
-/** De open punten van één regel en zijn gevallen (R3, ADR-018 besluit 7.13): wat de tekst open laat, met de lezingen,
- *  hun grondslag, wat nog getoetst moet worden en de keuze. **Het besluit valt hier, op het artefact**, via de ene route
- *  van het open punt (`besluitOpenPunt`, met het userid; het agent-token mag die route niet). De keuzekaart die Lex later
- *  in het gesprek legt (R6), schrijft naar dezelfde route. Een punt dat Lex voorlegde en nog open is, staat als
- *  `Voorstel`. */
-export function OpenPunten({ werkgebiedId, regelId, revisie, alleenLezen, onBesluit, gevallen = [], regels = [], opvolger }: {
+/** De open punten van één object (R3, ADR-018 besluit 7.13; sinds G1 ook een begrip of een markering): wat de tekst open
+ *  laat, met de lezingen, hun grondslag, wat nog getoetst moet worden en de keuze. **Het besluit valt hier, op het
+ *  artefact**, via de ene route van het open punt (`besluitOpenPunt`, met het userid; het agent-token mag die route
+ *  niet). De keuzekaart die Lex later in het gesprek legt (R6), schrijft naar dezelfde route. Een punt dat Lex voorlegde
+ *  en nog open is, staat als `Voorstel`. Alle punten van het werkgebied samen staan op het artefact *Open punten*
+ *  (`OpenPuntenLijst`), met dezelfde rij. */
+export function OpenPunten({ werkgebiedId, regelId, aan, revisie, alleenLezen, onBesluit, gevallen = [], regels = [], opvolger }: {
   werkgebiedId: string;
-  regelId: string;
-  /** De revisie van de regel: verandert hij, dan laden de punten opnieuw. */
+  /** De regel (de regelkaart); kort voor `aan={{soort: "regel", id}}`. */
+  regelId?: string;
+  /** Het object waar de punten aan hangen: een regel (met zijn gevallen), een begrip of een markering. */
+  aan?: PuntDoel;
+  /** De revisie van het object: verandert hij, dan laden de punten opnieuw. */
   revisie: number;
   alleenLezen: boolean;
   /** Na een besluit: de regel opnieuw laden, want de poort telt de genomen keuzes. */
@@ -47,14 +52,16 @@ export function OpenPunten({ werkgebiedId, regelId, revisie, alleenLezen, onBesl
   const [fout, setFout] = useState<string | null>(null);
   const [lading, setLading] = useState(0);
   const laad = useCallback(() => setLading((n) => n + 1), []);
+  const doelSoort = aan?.soort ?? "regel";
+  const doelId = aan?.id ?? regelId ?? "";
 
   useEffect(() => {
     let levend = true;
-    lijstOpenPunten(werkgebiedId, { soort: "regel", id: regelId })
+    lijstOpenPunten(werkgebiedId, { soort: doelSoort, id: doelId })
       .then((p) => { if (levend) { setPunten(p); setFout(null); } })
       .catch((e) => levend && setFout(foutTekst(e, "De open punten konden niet worden geladen.")));
     return () => { levend = false; };
-  }, [werkgebiedId, regelId, revisie, lading]);
+  }, [werkgebiedId, doelSoort, doelId, revisie, lading]);
 
   if (fout) return <Melding type="waarschuwing">{fout}</Melding>;
   if (!punten) return <Kaart titel="Open punten"><LaadRegel klein /></Kaart>;
@@ -64,8 +71,9 @@ export function OpenPunten({ werkgebiedId, regelId, revisie, alleenLezen, onBesl
   const gewijzigd = () => { laad(); onBesluit(); };
   return (
     <Kaart titel="Open punten" telling={punten.length} data-open-punten
-      toelichting={open
+      toelichting={open && doelSoort === "regel"
         ? `${aantal(open, "open punt houdt", "open punten houden")} het accorderen tegen tot je besluit.`
+        : open ? `${aantal(open, "punt wacht", "punten wachten")} op je besluit.`
         : "Wat de tekst open laat, met de lezingen en de keuze."}>
       {punten.length > 0 && (
         <Lijst label="Open punten">
@@ -75,17 +83,18 @@ export function OpenPunten({ werkgebiedId, regelId, revisie, alleenLezen, onBesl
           ))}
         </Lijst>
       )}
-      {!alleenLezen && <NieuwPunt werkgebiedId={werkgebiedId} regelId={regelId} gevallen={gevallen} onGemaakt={gewijzigd} />}
+      {!alleenLezen && <NieuwPunt werkgebiedId={werkgebiedId} doel={{ soort: doelSoort, id: doelId }} gevallen={gevallen}
+        onGemaakt={gewijzigd} />}
     </Kaart>
   );
 }
 
 const LEEG_NIEUW: OpenPuntNieuw = { soort: "interpretatiekeuze", vraag: "", toelichting: "", geval: "", lezingen: ["", ""] };
 
-/** Een open punt vastleggen op de regel of een geval: de vraag, en bij een interpretatiekeuze de lezingen. De keuze zelf
- *  valt daarna, met het besluit. */
-function NieuwPunt({ werkgebiedId, regelId, gevallen, onGemaakt }: {
-  werkgebiedId: string; regelId: string; gevallen: string[]; onGemaakt: () => void;
+/** Een open punt vastleggen op het object (bij een regel ook op een geval): de vraag, en bij een interpretatiekeuze de
+ *  lezingen. De keuze zelf valt daarna, met het besluit. */
+function NieuwPunt({ werkgebiedId, doel, gevallen, onGemaakt }: {
+  werkgebiedId: string; doel: PuntDoel; gevallen: string[]; onGemaakt: () => void;
 }) {
   const [n, setN] = useState<OpenPuntNieuw>(LEEG_NIEUW);
   const [fout, setFout] = useState<string | null>(null);
@@ -97,7 +106,7 @@ function NieuwPunt({ werkgebiedId, regelId, gevallen, onGemaakt }: {
     if (probleem) { setFout(probleem); return; }
     setBezig(true);
     try {
-      await maakOpenPunt(werkgebiedId, nieuwePuntInhoud(regelId, n));
+      await maakOpenPunt(werkgebiedId, nieuwePuntInhoud(doel, n));
       setN(LEEG_NIEUW);
       setOpen(false);
       onGemaakt();
@@ -124,12 +133,14 @@ function NieuwPunt({ werkgebiedId, regelId, gevallen, onGemaakt }: {
             {SOORT_KEUZES.map((s) => <option key={s.waarde} value={s.waarde}>{s.label}</option>)}
           </Select>
         </Field>
-        <Field label="Waar het aan hangt">
-          <Select value={n.geval} onChange={(e) => zet({ geval: e.target.value })}>
-            <option value="">De hele regel</option>
-            {gevallen.map((g) => <option key={g} value={g}>Geval {g}</option>)}
-          </Select>
-        </Field>
+        {doel.soort === "regel" && (
+          <Field label="Waar het aan hangt">
+            <Select value={n.geval} onChange={(e) => zet({ geval: e.target.value })}>
+              <option value="">De hele regel</option>
+              {gevallen.map((g) => <option key={g} value={g}>Geval {g}</option>)}
+            </Select>
+          </Field>
+        )}
       </div>
       <Field label="Wat is er open?">
         <AutoTextarea rows={2} className="w-full" value={n.vraag} onChange={(e) => zet({ vraag: e.target.value })}
@@ -213,29 +224,38 @@ function Omhangen({ punt: p, werkgebiedId, regels, opvolger, onGewijzigd }: {
   );
 }
 
-function PuntRij({ punt: p, werkgebiedId, alleenLezen, onGewijzigd, regels, opvolger }: {
+/** Eén open punt als rij: op de regelkaart, bij een begrip of markering, en op het artefact *Open punten* (G1). Daar zegt
+ *  de rij ook waar het punt aan hangt (`metAanhaking`) en aan wie het gaat, en staat *Vraag Lex* erbij (`vraag`). */
+export function PuntRij({ punt: p, werkgebiedId, alleenLezen, onGewijzigd, regels = [], opvolger, metAanhaking = false, vraag }: {
   punt: OpenPunt;
   werkgebiedId: string;
   alleenLezen: boolean;
   onGewijzigd: () => void;
-  regels: { id: string; naam: string }[];
+  regels?: { id: string; naam: string }[];
   opvolger?: string | null;
+  metAanhaking?: boolean;
+  vraag?: ReactNode;
 }) {
   const gevallen = p.inhoud.hangt_aan.filter((a) => a.soort === "geval").map((a) => a.geval);
+  const naarBuiten = p.geadresseerde && p.geadresseerde !== "intern" ? ADRES_LABEL[p.geadresseerde] : "";
   const kop = (
     <span className="flex flex-wrap items-center gap-1.5">
       <StatusLabel klein toon={blokkeert(p) ? "geel" : "neutraal"}>{soortLabel(p)}</StatusLabel>
-      {gevallen.length > 0 && <span className="text-xs text-muted">geval {gevallen.join(", ")}</span>}
+      {metAanhaking
+        ? <span className="text-xs text-muted" data-open-punt-aan>{aanhakingTekst(p)}</span>
+        : gevallen.length > 0 && <span className="text-xs text-muted">geval {gevallen.join(", ")}</span>}
+      {naarBuiten && <StatusLabel klein data-open-punt-adres={p.geadresseerde}>{naarBuiten.toLowerCase()}</StatusLabel>}
     </span>
   );
   const inhoud = <>
     <PuntInhoud punt={p} werkgebiedId={werkgebiedId} alleenLezen={alleenLezen} onGewijzigd={onGewijzigd} />
+    {vraag && <div className="mt-2">{vraag}</div>}
     {!alleenLezen && regels.length > 0 && (
       <Omhangen punt={p} werkgebiedId={werkgebiedId} regels={regels} opvolger={opvolger} onGewijzigd={onGewijzigd} />
     )}
   </>;
-  // Een voorstel van Lex dat nog open is, staat geel; wat de jurist vastlegde of besloot niet.
-  if (p.herkomst === "lex" && p.status === "open") {
+  // Een voorstel van Lex (of van de api zelf, G13) dat nog open is, staat geel; wat de jurist vastlegde of besloot niet.
+  if ((p.herkomst === "lex" || p.herkomst === "systeem") && p.status === "open") {
     return <Voorstel data-open-punt={p.id} data-status={p.status} titel={<>{kop}<p className="mt-1">{p.inhoud.vraag}</p></>}>{inhoud}</Voorstel>;
   }
   return (
@@ -247,7 +267,7 @@ function PuntRij({ punt: p, werkgebiedId, alleenLezen, onGewijzigd, regels, opvo
 }
 
 function grondslagLink(g: Grondslag, werkgebiedId: string): React.ReactNode {
-  const href = g.soort === "markering" ? elementPad(g.id) : g.soort === "bron" ? bronPad(g.id, werkgebiedId)
+  const href = g.soort === "markering" ? elementPad(g.id, werkgebiedId) : g.soort === "bron" ? bronPad(g.id, werkgebiedId)
     : g.soort === "begrip" ? begripPad(werkgebiedId, g.id) : "";
   const tekst = g.label || g.id;
   return href ? <Link href={href} className="focus-ring rounded text-lint hover:underline">{tekst}</Link> : tekst;
@@ -342,11 +362,19 @@ function Besluit({ punt: p, werkgebiedId, onGewijzigd }: { punt: OpenPunt; werkg
           {([["gekozen", "Het beleid is er"], ["gesignaleerd", "Het beleid ontbreekt (signaleren)"]] as const).map(([w, label]) => (
             <label key={w} className={`cursor-pointer rounded-knop border p-2 text-xs ${b.uitkomst === w ? "border-lint" : "border-line"}`}>
               <input type="radio" name={`uitkomst-${p.id}`} className="focus-ring mr-1.5 accent-lint" checked={b.uitkomst === w}
-                onChange={() => zet({ ...b, uitkomst: w, gekozen: w === "gesignaleerd" ? "" : b.gekozen })} data-uitkomst={w} />
+                onChange={() => zet({ ...b, uitkomst: w, gekozen: w === "gesignaleerd" ? "" : b.gekozen, vorm: "" })} data-uitkomst={w} />
               <span className="font-medium text-ink">{label}</span>
             </label>
           ))}
         </div>
+      )}
+      {beleid && signaleren && (
+        // G2: in welke vorm het beleid er moet komen; het punt staat dan op de lijst voor het beleid.
+        <Select aria-label="Vorm van het beleid" value={b.vorm ?? ""} className="w-full sm:w-auto" data-besluit-vorm
+          onChange={(e) => zet({ ...b, vorm: e.target.value as Vorm | "" })}>
+          <option value="">Vorm van het beleid (optioneel)</option>
+          {(Object.keys(VORM_LABEL) as Vorm[]).map((v) => <option key={v} value={v}>{VORM_LABEL[v]}</option>)}
+        </Select>
       )}
       {p.inhoud.lezingen.length > 0 && !signaleren && (
         <div role="radiogroup" aria-label="Kies een lezing" className="grid gap-2 sm:grid-cols-2">

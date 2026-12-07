@@ -130,7 +130,7 @@ function Passage({ id, begrip, koppeling: k, muteer, geraakt }: {
             ) : (
               <MenuKnop ariaLabel={`Beoordeling van ${bij} terugzetten`} onClick={() => { sluit(); void wijzig({ beoordeling: "open" }); }}>Beoordeling terugzetten</MenuKnop>
             ))}
-            <MenuLink href={elementPad(k.element_id)} ariaLabel={`Open het element ${bij}`}>Element</MenuLink>
+            <MenuLink href={elementPad(k.element_id, id)} ariaLabel={`Open het element ${bij}`}>Element</MenuLink>
             <MenuLink href={annotatieHref(k.bewijs.eigenaar_iri, k.element_id)} ariaLabel={`Bekijk ${bij} in de annotatie`}>Bekijk in de annotatie</MenuLink>
             {!vervangen && (
               <MenuVerwijder vraag="Losmaken?" ariaLabel={`Maak ${bij} los van dit begrip`}

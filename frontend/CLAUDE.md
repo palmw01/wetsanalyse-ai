@@ -1881,8 +1881,28 @@ geen regels op (R5/R6 wachten op het akkoord over de agentische laag): je leest,
   `GesprekSidebar`): Werkgebieden, Annotaties, Begrippen, Afleidingsregels.
 - De allowlist (`isWerkgebiedRoute`) laat `regels`, `regels/hierarchie`, `regels/{id}` met `accorderen|heropenen|afwijzen|
   revisies|dragers`, `regels/{id}/dragers/{d}` en `parameterwaarden[/{id}]` door.
-- Browserregressie: `scripts/test-regels.mjs`. Het lezen van de regels van een werkgebied staat in `SCHIL` (`nepApi.mjs`):
-  de artefactkaart en de begripskaart vragen het op elke werkgebiedpagina.
+- **Het artefact *Open punten*** (G1, plan methode-gaten; `OpenPuntenLijst`, pagina `artefacten/open-punten`): alle open
+  punten van het werkgebied, over regels, begrippen, markeringen en deelvragen heen (`lijstOpenPunten(id, null, {labels:
+  true})`: de api zet bij elke aanhaking een leesbaar `label`). Filters op aan wie het gaat (`KeuzeRij`, *Voor het beleid*,
+  *Voor de wetgever*, *Intern*; de `geadresseerde` leidt de api af), soort, stand en waar het aan hangt (`filterPunten`,
+  `telPer`). Besluiten met dezelfde `PuntRij` als op de regelkaart (`metAanhaking` noemt waar het punt aan hangt), en per
+  rij *Vraag Lex* (`vraagOnderwerp`: het begrip of de deelvraag, anders het werkgebied; er is geen onderwerp-soort regel
+  of markering). Maken gaat niet op het artefact: een punt leg je vast bij het object (`OpenPunten aan={…}` op de
+  regelkaart, de begripskaart en de elementpagina) of Lex stelt het voor. Een punt van herkomst `systeem` (G13: twee
+  formuleringen onder één begrip) staat als voorstel.
+- **De vorm van het beleid** (G2): bij ontbrekend uitvoeringsbeleid met *signaleren* kies je de vorm (`data-besluit-vorm`:
+  een beleidsregel of een intern document; `VORM_LABEL`). Onder *Lijsten voor buiten* staat per geadresseerde een
+  `ExportKnop` (PDF, Markdown) naar `open-punten/export?geadresseerde=` (`exportOpenPunten`): alleen de besloten punten.
+- **Validatiegevallen** (G16, stap 1; `Validatiegevallen` onder de keten, rekenkern `lib/validatiegevallen.ts` met een
+  drifttest op `api/app/validatiegevallen.py`): de beoordeelde voorbeelden van regels en begrippen per object, met het
+  oordeel en of het object geaccordeerd is, en een export als CSV of JSON (`exportValidatiegevallen`). Alleen lezen.
+- **Een elementpagina in een werkgebied**: `elementPad(id, werkgebiedId)` zet `?werkgebied=` op de link (passages van een
+  begrip, dragers van een regel, de grondslag van een open punt); alleen dan staan de open punten van die markering op de
+  pagina.
+- Browserregressie: `scripts/test-regels.mjs` (ook de pagina *Open punten*: filter, geen zijwaartse scroll, de export voor
+  het beleid). Het lezen van de regels, open punten en validatiegevallen van een werkgebied staat in `SCHIL`
+  (`nepApi.mjs`): de artefactkaarten en de begripskaart vragen het op elke werkgebiedpagina; `SCHIL_LEEG` geeft daar de
+  lege vorm van die lijsten.
 
 ## Instellingen › Aanpassingen (plan `docs/architectuur/plan-instellingen-aanpassingen.md`)
 

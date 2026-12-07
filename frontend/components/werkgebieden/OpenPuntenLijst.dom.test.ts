@@ -1,0 +1,88 @@
+// @vitest-environment happy-dom
+//
+// Het artefact *Open punten* (G1, plan methode-gaten): alle punten van het werkgebied, met filters op aan wie, soort,
+// stand en waar het aan hangt; per rij waar het aan hangt en *Vraag Lex*; de lijsten voor het beleid en de wetgever (G2).
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createElement as h } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { OpenPunt } from "@/lib/openPunten";
+
+const api = vi.hoisted(() => ({ lijstOpenPunten: vi.fn(), exportOpenPunten: vi.fn(), besluitOpenPunt: vi.fn() }));
+vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), ...api }));
+
+import { OpenPuntenLijst } from "./OpenPuntenLijst";
+
+const punt = (id: string, over: Partial<OpenPunt>, hangt_aan: OpenPunt["inhoud"]["hangt_aan"]): OpenPunt => ({
+  id, werkgebied_id: "wg1", status: "open", revisie: 1, soort: "onderzoekspunt", soort_naam: "onderzoekspunt", keuze: null,
+  herkomst: "jurist", geadresseerde: "intern", ...over,
+  inhoud: { soort: over.soort ?? "onderzoekspunt", vraag: `Vraag ${id}`, toelichting: "", hangt_aan, lezingen: [], te_toetsen: [] },
+} as OpenPunt);
+const PUNTEN = [
+  punt("p1", { soort: "ontbrekend_uitvoeringsbeleid", soort_naam: "ontbrekend uitvoeringsbeleid", geadresseerde: "beleid" },
+    [{ soort: "begrip", id: "b1", geval: "", label: "begrip “termijn”" }]),
+  punt("p2", { status: "gesignaleerd", geadresseerde: "wetgever", herkomst: "systeem" },
+    [{ soort: "regel", id: "r1", geval: "", label: "regel “bepalen termijn”" }]),
+  punt("p3", { status: "gekozen" }, [{ soort: "markering", id: "e1", geval: "", label: "markering “termijn”" }]),
+];
+const rijen = () => [...document.querySelectorAll("[data-open-punt]")].map((r) => r.getAttribute("data-open-punt"));
+
+beforeEach(() => {
+  for (const f of Object.values(api)) f.mockReset().mockResolvedValue(undefined);
+  api.lijstOpenPunten.mockResolvedValue(PUNTEN);
+});
+afterEach(() => cleanup());
+
+describe("de lijst", () => {
+  it("laadt alle punten met labels en toont waar ze aan hangen, met Vraag Lex per rij", async () => {
+    render(h(OpenPuntenLijst, { werkgebiedId: "wg1", naam: "Termijnen" }));
+    expect(await screen.findByText("Vraag p1")).toBeTruthy();
+    expect(api.lijstOpenPunten).toHaveBeenCalledWith("wg1", null, { labels: true });
+    expect(rijen()).toEqual(["p1", "p2", "p3"]);
+    const p1 = within(document.querySelector('[data-open-punt="p1"]') as HTMLElement);
+    expect(p1.getByText("begrip “termijn”")).toBeTruthy();
+    expect(p1.getByText("voor het beleid")).toBeTruthy();
+    expect(document.querySelector('[data-open-punt="p1"] [data-vraag-lex="begrip"]')).toBeTruthy();
+    expect(document.querySelector('[data-open-punt="p3"] [data-vraag-lex="werkgebied"]')).toBeTruthy();
+    expect(screen.getByText("1 punt wacht op een besluit van de jurist.")).toBeTruthy();
+  });
+
+  it("filtert op aan wie, soort, stand en waar het aan hangt", async () => {
+    render(h(OpenPuntenLijst, { werkgebiedId: "wg1", naam: "Termijnen" }));
+    fireEvent.click(await screen.findByText("Voor de wetgever (1)"));
+    expect(rijen()).toEqual(["p2"]);
+    fireEvent.click(screen.getByText("Alles (3)"));
+    fireEvent.change(document.querySelector("[data-filter-aan]") as HTMLElement, { target: { value: "markering" } });
+    expect(rijen()).toEqual(["p3"]);
+    fireEvent.change(document.querySelector("[data-filter-stand]") as HTMLElement, { target: { value: "open" } });
+    expect(rijen()).toEqual([]);
+    expect(screen.getByText("Geen open punten met deze filters.")).toBeTruthy();
+    fireEvent.change(document.querySelector("[data-filter-aan]") as HTMLElement, { target: { value: "" } });
+    fireEvent.change(document.querySelector("[data-filter-soort]") as HTMLElement, { target: { value: "ontbrekend_uitvoeringsbeleid" } });
+    expect(rijen()).toEqual(["p1"]);
+  });
+
+  it("zonder punten zegt het waar je ze vastlegt; een laadfout zegt het", async () => {
+    api.lijstOpenPunten.mockResolvedValue([]);
+    render(h(OpenPuntenLijst, { werkgebiedId: "wg1", naam: "Termijnen" }));
+    expect(await screen.findByText(/Nog geen open punten/)).toBeTruthy();
+    cleanup();
+    api.lijstOpenPunten.mockRejectedValue(new Error(""));
+    render(h(OpenPuntenLijst, { werkgebiedId: "wg1", naam: "Termijnen" }));
+    expect(await screen.findByText("De lijst van open punten kon niet worden geladen.")).toBeTruthy();
+  });
+});
+
+describe("de lijsten voor buiten (G2)", () => {
+  it("exporteert de besloten punten voor het beleid als PDF en voor de wetgever als Markdown", async () => {
+    render(h(OpenPuntenLijst, { werkgebiedId: "wg1", naam: "Termijnen" }));
+    await screen.findByText("Vraag p1");
+    const voor = (aan: string) => within(document.querySelector(`[data-oplevering-voor="${aan}"]`) as HTMLElement);
+    fireEvent.click(voor("beleid").getByText("Exporteren"));
+    fireEvent.click(await screen.findByText("PDF"));
+    await waitFor(() => expect(api.exportOpenPunten).toHaveBeenCalledWith("wg1", "beleid", "pdf"));
+    fireEvent.click(voor("wetgever").getByText("Exporteren"));
+    fireEvent.click(await screen.findByText("Markdown"));
+    await waitFor(() => expect(api.exportOpenPunten).toHaveBeenCalledWith("wg1", "wetgever", "md"));
+  });
+});

@@ -4,7 +4,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useBijTerugkomst } from "@/lib/useBijTerugkomst";
-import { haalKandidaten, haalWerkvoorraad, lijstBegrippen, lijstGesprekken, lijstRegels } from "@/lib/api";
+import { haalKandidaten, haalWerkvoorraad, lijstBegrippen, lijstGesprekken, lijstOpenPunten, lijstRegels } from "@/lib/api";
+import type { OpenPunt } from "@/lib/openPunten";
 import type { Regel } from "@/lib/regels";
 import type { BegripSamenvatting, BronKandidaat, GesprekSamenvatting, Werkgebied } from "@/lib/types";
 import { isWerkvoorraad, type Werkvoorraad } from "@/lib/werkgebiedPaden";
@@ -16,6 +17,8 @@ export interface WerkgebiedStand {
   kandidaten: BronKandidaat[] | null;
   /** De afleidingsregels (ADR-018): voor de artefactkaart en *Afgeleid door* op de begripskaart. */
   regels: Regel[] | null;
+  /** De open punten van het werkgebied (G1): voor de artefactkaart *Open punten*. */
+  openPunten: OpenPunt[] | null;
   /** Vraagt de graaf; komt later binnen, en kan ontbreken. */
   werkvoorraad: Werkvoorraad | null;
 }
@@ -31,6 +34,7 @@ export function useWerkgebiedStand(wg: Werkgebied, delen: { werkvoorraad?: boole
   const [begrippen, setBegrippen] = useState<BegripSamenvatting[] | null>(null);
   const [kandidaten, setKandidaten] = useState<BronKandidaat[] | null>(null);
   const [regels, setRegels] = useState<Regel[] | null>(null);
+  const [openPunten, setOpenPunten] = useState<OpenPunt[] | null>(null);
   const [werkvoorraad, setWerkvoorraad] = useState<Werkvoorraad | null>(null);
   const bronnen = wg.bronnen.map((b) => `${b.id}:${b.rol}`).join("|");
   const pad = usePathname();
@@ -44,6 +48,7 @@ export function useWerkgebiedStand(wg: Werkgebied, delen: { werkvoorraad?: boole
     lijstBegrippen(wg.id).then((b) => levend && setBegrippen(b.begrippen)).catch(() => levend && setBegrippen(null));
     haalKandidaten(wg.id).then((k) => levend && setKandidaten(k.kandidaten)).catch(() => levend && setKandidaten(null));
     lijstRegels(wg.id).then((r) => levend && setRegels(r)).catch(() => levend && setRegels(null));
+    lijstOpenPunten(wg.id).then((p) => levend && setOpenPunten(p)).catch(() => levend && setOpenPunten(null));
     return () => { levend = false; };
   }, [wg.id, wg.revisie, pad, terugkomst]);
 
@@ -57,5 +62,5 @@ export function useWerkgebiedStand(wg: Werkgebied, delen: { werkvoorraad?: boole
     return () => { levend = false; };
   }, [wg.id, bronnen, metWerkvoorraad, terugkomst]);
 
-  return { gesprekken, begrippen, kandidaten, regels, werkvoorraad: bronnen ? werkvoorraad : null };
+  return { gesprekken, begrippen, kandidaten, regels, openPunten, werkvoorraad: bronnen ? werkvoorraad : null };
 }

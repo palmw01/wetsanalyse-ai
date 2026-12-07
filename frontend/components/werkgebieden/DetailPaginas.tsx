@@ -17,7 +17,9 @@ import { ElementenTab } from "@/components/werkgebieden/ElementenTab";
 import { HistorieTab } from "@/components/werkgebieden/HistorieTab";
 import { GegevensFormulier, ProjectKop, datum } from "@/components/werkgebieden/ProjectKop";
 import { SamenhangTab } from "@/components/werkgebieden/SamenhangTab";
+import { OpenPuntenLijst } from "@/components/werkgebieden/OpenPuntenLijst";
 import { RegelKeten } from "@/components/werkgebieden/RegelKeten";
+import { Validatiegevallen } from "@/components/werkgebieden/Validatiegevallen";
 import { useWerkgebied } from "@/components/werkgebieden/WerkgebiedProject";
 import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
 import { wijzigWerkgebied } from "@/lib/api";
@@ -27,7 +29,7 @@ import { DOSSIER_VELDEN, ROL_LABEL, STATUS_LABEL, datumNl } from "@/lib/werkgebi
 import { themaLabel } from "@/lib/tooiThemas";
 import { metLeesbareBronnen } from "@/lib/bronKandidaten";
 import {
-  ARTEFACT_LABEL, artefactKaarten, artefactPad, begripPad, deelvraagPad, projectPad, type ArtefactSoort,
+  ARTEFACT_LABEL, ARTEFACT_SOORTEN, artefactKaarten, artefactPad, begripPad, deelvraagPad, projectPad, type ArtefactSoort,
 } from "@/lib/werkgebiedPaden";
 
 function basisKruimels(wg: Werkgebied): Kruimel[] {
@@ -47,7 +49,7 @@ export function ArtefactPagina({ soort, deel }: {
 }) {
   const { wg, stand, zetBreed } = useWerkgebied();
   const kaart = artefactKaarten(wg, stand).find((k) => k.soort === soort)!;
-  const breed = soort === "begrippen" || soort === "annotaties" || soort === "regels";
+  const breed = soort === "begrippen" || soort === "annotaties" || soort === "regels" || soort === "open-punten";
   useEffect(() => {
     zetBreed(breed);
     return () => zetBreed(false);
@@ -71,14 +73,18 @@ export function ArtefactPagina({ soort, deel }: {
       {soort === "dossier" && <Dossier />}
       {soort === "annotaties" && <Annotaties />}
       {soort === "begrippen" && <Begrippenkader deel={deel} />}
-      {soort === "regels" && <RegelKeten werkgebiedId={wg.id} naam={wg.naam} />}
+      {soort === "regels" && <>
+        <RegelKeten werkgebiedId={wg.id} naam={wg.naam} />
+        <Validatiegevallen werkgebiedId={wg.id} />
+      </>}
+      {soort === "open-punten" && <OpenPuntenLijst werkgebiedId={wg.id} naam={wg.naam} />}
     </div>
   );
 }
 
 function Relaties({ soort }: { soort: ArtefactSoort }) {
   const { wg } = useWerkgebied();
-  const andere = (["dossier", "bronselectie", "annotaties", "begrippen", "regels"] as const).filter((s) => s !== soort);
+  const andere = ARTEFACT_SOORTEN.filter((s) => s !== soort);
   return (
     <Kaart titel="Samenhang">
       <ul className="space-y-1">

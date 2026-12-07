@@ -24,7 +24,7 @@ from bronmodel.vindplaats import vindplaats as bron_vindplaats
 from fastapi import HTTPException
 
 from . import (annotatie_v2_relaties, regelskelet, diagram, annotatie_v2_store, begrip_relatie_store, jas_relaties, begrip_store, begrippen_run_store, bronselectie, db, markdown_opmaak,
-               documenten_store, open_punt_store, pdf_opmaak, werkgebied_store)
+               documenten_store, open_punt_store, pdf_opmaak, regel_store, werkgebied_store)
 from .annotatie_export import herkomst_regels
 from .annotatie_v2_contracts import BEOORDEELD
 from .bestandsnaam import met_tijd
@@ -36,7 +36,8 @@ from .werkgebied_rapport import (DOSSIERVELDEN, Afwijking, Artikel, Begrip, Begr
                                  Markeringsrelatie, Regelskelet, RelatieEind, SkeletOperator, SkeletParameter, Skeletdeel,
                                  Onbereikbaar, OpenGroep, OpenPunt, OpenPuntLezing, OpenPuntToets, OpenRelatie, Passage, Rapport, Regel, Regeling, RegelingInfo, Span, Structuurdeel, Verwijzing, Relatie, Selectie, Signaal,
                                  DocumentCitaat, GedeeldDocument, Stand, Telling, UitgeslotenBron, Verantwoording, Voorbeeld, Voorblad, Wettekst, Zoekdekking, Zoekregeling,
-                                 BESLUITEN, datum, inhoud_hash, kort, rapport_regels)
+                                 Afleidingsregel, Oplevering, RegelDrager, RegelVoorbeeld,
+                                 BESLUITEN, datum, inhoud_hash, kort, oplevering_regels, rapport_regels)
 
 
 GraafLezer = Callable[[list[str], list[str], list[str]], Awaitable[dict]]
@@ -96,6 +97,7 @@ async def verzamel(werkgebied_id: str, actor: str, resolve: Resolver,
             "groepen": await begrippen_run_store.groepen(werkgebied_id),
             "audit": await werkgebied_store.audit(werkgebied_id, None),
             "open_punten": await open_punt_store.lijst(werkgebied_id),
+            "regels": await regel_store.lijst(werkgebied_id),
             # De bijlage Eigen documenten (ADR-019, 5e): alleen als de proefvlag aanstaat.
             "eigen_documenten": await documenten_store.rapport_documenten(werkgebied_id) if get_settings().documenten else None,
             "export": {"actor": actor, "op": db.utcnow().isoformat(), "inhoud": inhoud}}
@@ -643,24 +645,52 @@ def _aanhaking(a: dict, data: dict, nodes: dict[str, dict]) -> str:
         if e:
             return f"markering “{e.get('tekst', '')}” ({e.get('klasse', '')}, {_vindplaats(e.get('bron_iri', ''), nodes)})"
         return f"markering {id_}" + ("" if a.get("bestaat", True) else " (bestaat niet meer)")
-    return (f"geval “{a['geval']}” van " if soort == "geval" else "") + f"regel {id_}" + (
+    if soort == "werkgebied":
+        return "het werkgebied"
+    naam = next((r["naam"] for r in data.get("regels") or [] if r["id"] == id_), "")
+    return (f"geval “{a['geval']}” van " if soort == "geval" else "") + (f"regel “{naam}”" if naam else f"regel {id_}") + (
         "" if a.get("bestaat", True) else " (bestaat niet meer)")
 
 
+def _open_punt(p: dict, aanhaking: Callable[[dict], str], bron: Callable[[str], str]) -> OpenPunt:
+    """Eén open punt voor het rapport en de oplevering; `aanhaking` en `bron` maken waar het aan hangt leesbaar."""
+    i, k = p["inhoud"], p.get("keuze") or {}
+    return OpenPunt(
+        soort_naam=p["soort_naam"], status=p["status"], vraag=i["vraag"],
+        hangt_aan=[aanhaking(a) for a in i["hangt_aan"]],
+        lezingen=[OpenPuntLezing(label=x["label"], omschrijving=x["omschrijving"],
+                                 grondslag=[g.get("label") or (bron(g["id"]) if g["soort"] == "bron" else g["id"])
+                                            for g in x.get("grondslag") or []]) for x in i.get("lezingen") or []],
+        gekozen=k.get("gekozen", ""), motivering=k.get("motivering", ""), methode=k.get("methode", ""),
+        door=k.get("door", ""), toelichting=i.get("toelichting", ""), geadresseerde=k.get("geadresseerde", ""),
+        vorm=k.get("vorm", ""),
+        te_toetsen=[OpenPuntToets(**{f: t.get(f) for f in ("bronsoort", "omschrijving", "getoetst", "uitkomst")
+                                     if t.get(f) is not None}) for t in i.get("te_toetsen") or []])
+
+
 def _open_punten(data: dict, nodes: dict[str, dict]) -> list[OpenPunt]:
+    return [_open_punt(p, lambda a: _aanhaking(a, data, nodes), lambda iri: _vindplaats(iri, nodes))
+            for p in data.get("open_punten") or []]
+
+
+def _afleidingsregels(data: dict) -> list[Afleidingsregel]:
+    """Hoofdstuk 7 (G3): elke regel met zijn status, de afgeleide regeltekst, de dragers en de voorbeelden."""
     uit = []
-    for p in data.get("open_punten") or []:
-        i, k = p["inhoud"], p.get("keuze") or {}
-        uit.append(OpenPunt(
-            soort_naam=p["soort_naam"], status=p["status"], vraag=i["vraag"],
-            hangt_aan=[_aanhaking(a, data, nodes) for a in i["hangt_aan"]],
-            lezingen=[OpenPuntLezing(label=x["label"], omschrijving=x["omschrijving"],
-                                     grondslag=[g.get("label") or (_vindplaats(g["id"], nodes) if g["soort"] == "bron" else g["id"])
-                                                for g in x.get("grondslag") or []]) for x in i.get("lezingen") or []],
-            gekozen=k.get("gekozen", ""), motivering=k.get("motivering", ""), methode=k.get("methode", ""),
-            door=k.get("door", ""), toelichting=i.get("toelichting", ""), geadresseerde=k.get("geadresseerde", ""),
-            te_toetsen=[OpenPuntToets(**{f: t.get(f) for f in ("bronsoort", "omschrijving", "getoetst", "uitkomst")
-                                         if t.get(f) is not None}) for t in i.get("te_toetsen") or []]))
+    for r in data.get("regels") or []:
+        uit.append(Afleidingsregel(
+            naam=r["naam"] or r["id"], uitvoer=r.get("uitvoer") or "", status=r["status"],
+            regeltekst=(r.get("regeltekst") or {}).get("tekst", ""),
+            dragers=[RegelDrager(rol=d["rol"], geval=d.get("geval") or "", tekst=d.get("tekst") or "",
+                                 klasse=d.get("klasse") or "", vindplaats=d.get("vindplaats") or "",
+                                 beoordeling=d.get("beoordeling") or "open")
+                     for d in map(regel_store.smalle_drager, r.get("dragers") or [])],
+            voorbeelden=[RegelVoorbeeld(nr=v["nr"], geval=v.get("geval") or "", invoer=v.get("invoer") or "",
+                                        uitkomst=v.get("uitkomst") or "", oordeel=v.get("oordeel") or "open",
+                                        reden=v.get("reden") or "")
+                         for v in regel_store.smalle_voorbeelden(r)],
+            gaten=[g.get("tekst", "") for g in r.get("gaten") or []],
+            open_punten=(r.get("open_punten") or {}).get("open", 0), open_punten_totaal=(r.get("open_punten") or {}).get("totaal", 0),
+            geaccordeerd_door=(r.get("geaccordeerd_door") or "") if r["status"].startswith("geaccordeerd") else ""))
     return uit
 
 
@@ -681,7 +711,7 @@ def bouw_rapport(data: dict, verklaringen: dict) -> Rapport:
     r = Rapport(stand=Stand(op=data["export"]["op"], door=data["export"]["actor"]), document=_document(data),
                 voorblad=_voorblad(data, nodes), samenvatting=_kerncijfers(data),
                 dossier=_dossier(data), deelvragen=_deelvragen(data, nodes), wettekst=_wettekst(data, nodes, verklaringen),
-                begrippen=_begrippen(data, nodes), open_punten=_open_punten(data, nodes),
+                begrippen=_begrippen(data, nodes), afleidingsregels=_afleidingsregels(data), open_punten=_open_punten(data, nodes),
                 verantwoording=_verantwoording(data, nodes), eigen_documenten=_eigen_documenten(data))
     return r.model_copy(update={"document": r.document.model_copy(update={"inhoud_hash": inhoud_hash(r)})})
 
@@ -710,3 +740,37 @@ def pdf_export(data: dict, verklaringen: dict) -> bytes:
     return pdf_opmaak.render(rapport_regels(rapport), titel=naam, voet=voet,
                              onderwerp="Wetsanalyse – rapport van het werkgebied", auteur=data["export"]["actor"],
                              trefwoorden=", ".join(sorted({bwb_van(s) for s in wg["bronnen"]})))
+
+
+# --- De oplevering per geadresseerde (G2) ---------------------------------------------------------------------------
+
+async def oplevering(werkgebied_id: str, geadresseerde: str, actor: str) -> Oplevering:
+    """De besloten open punten voor het beleid of de wetgever, zonder graaf: waar een punt aan hangt komt uit Postgres
+    (`open_punt_store.aanhaking_labels`), een bron krijgt haar plek uit de IRI. Wat nog open staat, wordt geteld."""
+    wg = await werkgebied_store.haal(werkgebied_id)
+    punten = await open_punt_store.lijst(werkgebied_id, geadresseerde=geadresseerde)
+    besloten = [p for p in punten if p["status"] != "open"]
+    labels = await open_punt_store.aanhaking_labels(werkgebied_id, besloten)
+
+    def aanhaking(a: dict) -> str:
+        return labels.get((a["soort"], a["id"], a.get("geval", ""))) or f"{a['soort']} {a['id']}"
+    return Oplevering(werkgebied_id=werkgebied_id, werkgebied=wg["naam"], geadresseerde=geadresseerde,
+                      stand=Stand(op=db.utcnow().isoformat(), door=actor),
+                      punten=[_open_punt(p, aanhaking, lambda iri: plek_label(iri) or iri) for p in besloten],
+                      nog_open=len(punten) - len(besloten))
+
+
+def oplevering_bestandsnaam(o: Oplevering, extensie: str) -> str:
+    naam = unicodedata.normalize("NFKD", o.werkgebied).encode("ascii", "ignore").decode()
+    naam = re.sub(r"[^a-z0-9]+", "-", naam.lower()).strip("-")[:60].rstrip("-")
+    return met_tijd(f"open-punten-{o.geadresseerde}-{naam or o.werkgebied_id}", extensie, o.stand.op)
+
+
+def oplevering_export(o: Oplevering, formaat: str) -> bytes:
+    if formaat == "json":
+        return o.model_dump_json(indent=2).encode()
+    regels_ = oplevering_regels(o)
+    if formaat == "md":
+        return markdown_opmaak.markdown(regels_).encode()
+    return pdf_opmaak.render(regels_, titel=o.werkgebied, voet=f"Open punten · voor {o.geadresseerde} · stand van {datum(o.stand.op)}",
+                             onderwerp="Wetsanalyse – open punten per geadresseerde", auteur=o.stand.door)
