@@ -61,14 +61,14 @@ describe("het register", () => {
     const namen = beschikbaar(stand(werkgebiedSuggesties())).map((c) => c.naam);
     expect(namen.slice(0, 3)).toEqual(["dossier", "thema", "deelvragen"]);
     expect(namen).toContain("annoteer");
-    expect(namen.slice(-2)).toEqual(["context", "help"]);
+    expect(namen.slice(-3)).toEqual(["context", "help", "wetsanalyse"]);
     // Zonder bron om om te zetten geen /bron.
     expect(namen).not.toContain("bron");
-    expect(beschikbaar(stand([], { connectors: bronnen })).map((c) => c.naam)).toEqual(["regelingen", "klassen", "werkgebieden", "connectors", "graaf", "contenttoets", "nieuw", "bron", "context", "help"]);
+    expect(beschikbaar(stand([], { connectors: bronnen })).map((c) => c.naam)).toEqual(["regelingen", "klassen", "werkgebieden", "connectors", "graaf", "contenttoets", "nieuw", "bron", "context", "help", "wetsanalyse"]);
     // Bij een deelvraag de handelingen op de deelvraag, niet die van het werkgebied.
     const bijDeelvraag = beschikbaar(stand(suggestiesVan(deelvraag))).map((c) => c.naam);
     expect(bijDeelvraag).toEqual(["scherper", "splits", "bronnen", "bepaling", "annoteer", "dekking", "regelingen", "klassen", "werkgebieden", "connectors", "graaf", "contenttoets", "nieuw", "context",
-      "help"]);
+      "help", "wetsanalyse"]);
   });
 });
 
@@ -121,6 +121,27 @@ describe("een plugin", () => {
   it("kan niet tijdens een beurt of zonder budget", () => {
     expect(menuRegels("/contenttoets", stand([], { bezig: true }))![0].uit).toBe("Lex is nog bezig");
     expect(menuRegels("/contenttoets", stand([], { geblokkeerd: true }))![0].uit).toBe("je tokenbudget is op");
+  });
+});
+
+describe("/wetsanalyse", () => {
+  it("is een clientcommando: Enter opent de uitleg zonder beurt, ook tijdens een beurt of zonder budget", () => {
+    for (const over of [{}, { bezig: true }, { geblokkeerd: true }]) {
+      const [regel] = menuRegels("/wetsanalyse", stand(werkgebiedSuggesties(), over))!;
+      expect(regel).toMatchObject({ label: "/wetsanalyse", uitvoer: { soort: "client", handeling: "wetsanalyse" } });
+      expect(regel.uit).toBeUndefined();
+    }
+  });
+
+  it("staat in elke context in het menu, en in /help als geen beurt", () => {
+    expect(beschikbaar(stand([])).map((c) => c.naam)).toContain("wetsanalyse");
+    expect(beschikbaar(stand(suggestiesVan(deelvraag))).map((c) => c.naam)).toContain("wetsanalyse");
+    const hier = hulpOverzicht(stand([]), commandoContexten())[0].regels;
+    expect(hier.find((r) => r.label === "/wetsanalyse")).toMatchObject({ beurt: "geen", aanvulling: "/wetsanalyse" });
+  });
+
+  it("/wet vindt hem als beste treffer", () => {
+    expect(menuRegels("/wet", stand([]))![0].label).toBe("/wetsanalyse");
   });
 });
 

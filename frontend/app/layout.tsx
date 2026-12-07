@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { auth } from "@/auth";
 import { BrowserFouten } from "@/components/BrowserFouten";
 import { InstellingenVenster } from "@/components/instellingen/InstellingenVenster";
+import { WetsanalyseVenster } from "@/components/methode/WetsanalyseVenster";
 import { Providers } from "@/components/Providers";
 import { TerugNaarGesprek } from "@/components/TerugNaarGesprek";
 import { sans, mono } from "./fonts";
@@ -59,6 +60,10 @@ export default async function RootLayout({
               Suspense-grens). */}
           <Suspense fallback={null}>
             <InstellingenVenster />
+          </Suspense>
+          {/* De uitleg van de methode (`/wetsanalyse`) hangt op dezelfde manier aan `?wetsanalyse=`. */}
+          <Suspense fallback={null}>
+            <WetsanalyseVenster />
           </Suspense>
           {/* *Terug naar het gesprek* op een pagina die je vanuit het zijpaneel opende (`?vanuit=`). */}
           <Suspense fallback={null}>

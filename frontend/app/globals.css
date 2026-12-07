@@ -309,3 +309,45 @@ a {
     grid-template-columns: minmax(0, 1fr) 20rem;
   }
 }
+
+/* De overzichtsplaat van `/wetsanalyse` (`components/methode/MethodePlaat.tsx`): de zes hoofdactiviteiten in een raster met
+   een pijl tussen twee kaarten op dezelfde rij. Een containerquery op de plaat zelf, geen schermbreedte: het venster is
+   smaller dan het scherm, en op een tablet viel het raster anders in twee kolommen terwijl de pijlen voor drie stonden
+   (melding gebruiker 6 dec 2026). De pijl staat helemaal in de tussenruimte (die is daarom breder dan de rijafstand), dus
+   hij raakt geen kaart. De drempels staan in `lib/wetsanalyseUitleg.ts` (`PLAAT_KOLOMMEN`, getest tegen deze regels). */
+.methode-plaat-schil {
+  container-type: inline-size;
+  container-name: methode-plaat;
+}
+.methode-plaat-raster {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 0.75rem;
+  column-gap: 2.25rem;
+}
+.methode-plaat-raster [data-plaat-pijl] {
+  display: none;
+  position: absolute;
+  top: 50%;
+  right: -1.875rem;
+  transform: translateY(-50%);
+}
+@container methode-plaat (min-width: 34rem) {
+  .methode-plaat-raster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* De pijlen per aantal kolommen in een eigen, sluitend bereik: anders blijft de regel voor twee kolommen ook bij drie gelden. */
+@container methode-plaat (34rem <= width < 50rem) {
+  .methode-plaat-raster > li:nth-child(2n + 1):not(:last-child) [data-plaat-pijl] {
+    display: flex;
+  }
+}
+@container methode-plaat (min-width: 50rem) {
+  .methode-plaat-raster {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .methode-plaat-raster > li:not(:nth-child(3n)):not(:last-child) [data-plaat-pijl] {
+    display: flex;
+  }
+}

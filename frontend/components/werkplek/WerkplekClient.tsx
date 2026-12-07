@@ -80,6 +80,7 @@ import { useBijWissel } from "@/lib/useBijWissel";
 import { bevestigt, startOpties, userVelden, type BeurtVerzoek } from "@/lib/beurtVerzoek";
 import { DEMO_DOEL, DEMO_SLUG, type DemoScene } from "@/lib/rondleidingDemo";
 import { scrollVlak } from "@/lib/scrollVlak";
+import { openWetsanalyse } from "@/lib/wetsanalyseVenster";
 import {
   SOORT_LABEL, VERVOLG_TEKST, chipTekst, commandoContexten, overVan, suggestiesVan, werkgebiedSuggesties, type Onderwerp, type Suggestie as SuggestieRegel,
   type Vervolg, type VraagLexActie,
@@ -1001,6 +1002,8 @@ export function WerkplekClient({
     if (u.handeling === "context") openContext(CONTEXTOPBOUW_DOEL, "het commando /context");
     if (u.handeling === "bron" && u.argument) kiesConnector(u.argument);
     if (u.handeling === "nieuw") onNieuwGesprek?.();
+    // De uitleg van de methode, als venster over de werkplek (`?wetsanalyse=`): geen beurt, niets in de thread.
+    if (u.handeling === "wetsanalyse") openWetsanalyse();
   }
 
   function kiesRegel(regel: Regel) {
