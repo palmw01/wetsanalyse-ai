@@ -118,6 +118,9 @@ import type {
   VoorstelElement,
   Werkgebied,
   DeelvraagDetail,
+  DeelvraagOnderwerpen,
+  DeelvraagSoort,
+  NieuweDeelvraag,
   WerkgebiedAuditRegel,
   WerkgebiedInvoer,
   WerkgebiedSamenvatting,
@@ -1598,7 +1601,12 @@ export async function verwijderBron(id: string, selectieId: string, verwachteRev
 
 /** De bewerkstand van de deelvragen: alles-of-niets, in één revisie. */
 export async function slaDeelvragenOp(
-  id: string, wijzigingen: { verwijderen: string[]; wijzigen: { id: string; vraag: string }[]; nieuw: string[] },
+  id: string,
+  wijzigingen: {
+    verwijderen: string[];
+    wijzigen: { id: string; vraag: string; soort?: DeelvraagSoort; onderwerp?: string }[];
+    nieuw: NieuweDeelvraag[];
+  },
   verwachteRevisie: number,
 ): Promise<Werkgebied> {
   return json<Werkgebied>(await fetch(wg(id, "deelvragen", "samen"),
@@ -1612,11 +1620,24 @@ export async function haalDeelvraag(id: string, deelvraagId: string): Promise<De
 
 export async function wijzigDeelvraag(
   id: string, deelvraagId: string,
-  wijziging: { vraag?: string; volgorde?: number; status?: "actief" | "afgewezen"; reden?: string },
+  wijziging: {
+    vraag?: string; volgorde?: number; status?: "actief" | "afgewezen"; reden?: string;
+    /** G17. */
+    soort?: DeelvraagSoort; onderwerp?: string;
+    /** G10d: de stappen (`st-…`) waaraan de deelvraag hangt; de lijst vervangt. */
+    stappen?: string[];
+    /** G10d: waarom geen gebeurtenis; leeg haalt de uitzondering weg. */
+    buiten_scenario?: string;
+  },
   verwachteRevisie: number,
 ): Promise<Werkgebied> {
   return json<Werkgebied>(await fetch(wg(id, "deelvragen", deelvraagId),
     jsonInit("PATCH", { ...wijziging, verwachte_revisie: verwachteRevisie })));
+}
+
+/** G17: de onderwerpen die er al zijn bij de deelvragen, als keuze. */
+export async function haalDeelvraagOnderwerpen(id: string): Promise<DeelvraagOnderwerpen> {
+  return json<DeelvraagOnderwerpen>(await fetch(wg(id, "deelvragen", "onderwerpen"), { cache: "no-store" }));
 }
 
 /** De peildatum en de toestand van de regelingen in de bronnen; faalt stil (`null`). */

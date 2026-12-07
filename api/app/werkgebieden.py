@@ -251,6 +251,12 @@ async def get_deelvragen_dekking(werkgebied_id: str, actor: str = Depends(actiev
     return await deelvragen.dekking(werkgebied_id)
 
 
+@router.get("/{werkgebied_id}/deelvragen/onderwerpen")
+async def get_deelvragen_onderwerpen(werkgebied_id: str, actor: str = Depends(actieve_userid)):
+    """G17: de onderwerpen die er al zijn, als keuze bij een deelvraag."""
+    return await deelvragen.onderwerpen(werkgebied_id)
+
+
 @router.post("/{werkgebied_id}/deelvragen/voorstellen")
 async def post_deelvraag_voorstellen(werkgebied_id: str, req: DeelvraagVoorstellen,
                                      actor: str = Depends(actieve_userid)):

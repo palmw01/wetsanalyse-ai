@@ -234,7 +234,8 @@ async def _deelvragen_bij_aanmaken(conn, wid: str, invoer: WerkgebiedInvoer, act
         gezien.add(sleutel)
         await conn.execute(insert(db.werkgebied_deelvragen).values(
             id=str(uuid.uuid4()), werkgebied_id=wid, vraag=d.vraag, volgorde=len(gezien) - 1, status="actief",
-            herkomst=d.herkomst, reden="", aangemaakt_door=actor, aangemaakt=nu, gewijzigd=nu))
+            herkomst=d.herkomst, reden="", soort=d.soort.value, onderwerp=d.onderwerp, aangemaakt_door=actor,
+            aangemaakt=nu, gewijzigd=nu))
     return len(gezien)
 
 

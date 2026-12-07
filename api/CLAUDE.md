@@ -1355,7 +1355,22 @@ open punt.
   `MAX_SAMENVATTING` in het kort, het happy scenario eerst). Schrijven doet het agent-token nog niet; maken via het gesprek
   komt met fase 2d.
 - Artefactsoorten: `scenario` (ref `werkgebied_id`, `scenario_id`) en `scenarios` (ref `werkgebied_id`), met versies.
-- **Het rapport**: hoofdstuk 5, *Juridische scenario's* (`werkgebied_rapport.scenarios_regels`, model `Scenario`).
+- **Stap ↔ deelvraag** (G10d, plan methode-gaten fase 2c): de bestaande koppeltabel `werkgebied_deelvraag_koppelingen`
+  met `soort = "stap"` en `doel_id = <stap-id>`; geen eigen mechanisme. Een stap telt zolang hij in een scenario van
+  het werkgebied staat (`werkgebied_deelvragen._geldig`, uit `scenario_store.stappen_in`): een stap die uit zijn
+  scenario verdween, of van een gewist scenario, valt bij het lezen weg, zoals een weggehaalde bron. Koppelen kan van
+  twee kanten: `stappen` op `PATCH …/deelvragen/{id}` (de lijst vervangt; een scope-wijziging met werkgebiedrevisie, 422
+  `stap_onbekend`) en `POST …/scenarios/{s}/stappen/{stap}/deelvragen {deelvragen}` (alleen actieve deelvragen, 422
+  `deelvraag_onbekend`; 404 `stap_niet_gevonden`). Die laatste neemt het werkgebiedslot en schrijft de audit
+  `scenario-stap-gekoppeld`, zonder revisie: de revisie en de status van het scenario veranderen niet (de regel van de
+  volgorde). Een vervangen deelvraag geeft haar stappen aan de opvolger (`_vervang`). Bij lezen draagt elke stap
+  `deelvragen` (actieve deelvragen, in hun volgorde).
+- **De controle van 1e** (`scenario_controle.controle`, `GET …/scenarios/controle`): `deelvragen_zonder_stap` (actief,
+  zonder geldige stap en zonder `buiten_scenario`; een deelvraag van de soort `begrippenkader` alleen als haar stap
+  verdween, K5, met `stap_verdwenen`), `stappen_zonder_deelvraag` (zonder `buiten_werkgebied`) en
+  `scenarios_zonder_happy`, plus `in_orde` en een telling. De werkplek, het rapport en later G5 lezen deze ene functie.
+- **Het rapport**: hoofdstuk 5, *Juridische scenario's* (`werkgebied_rapport.scenarios_regels`, model `Scenario`), met
+  per stap de deelvragen en aan het eind de lijst *Afbakening* (`Rapport.afbakening`, de controle van 1e).
 - Tests: `tests/test_scenarios.py`.
 
 ## Bronnen vinden met Lex
@@ -1408,7 +1423,7 @@ werkgebied zonder deelvragen werkt zoals altijd.
 
 - **Tabellen** `werkgebied_deelvragen` (vraag, volgorde, `status` `actief` | `voorgesteld` | `afgewezen` |
   `vervangen`, `herkomst` `analist` | `lex`, reden, `vervangt`, soft delete) en `werkgebied_deelvraag_koppelingen` (een set per
-  deelvraag, `soort` `bron` | `begrip`, zonder foreign key; wat niet meer bestaat valt bij het lezen weg).
+  deelvraag, `soort` `bron` | `begrip` | `stap`, zonder foreign key; wat niet meer bestaat valt bij het lezen weg).
   `GET /v1/werkgebieden/{id}` draagt `deelvragen` (actief en voorgesteld, met hun geldige koppelingen).
 - **Een actieve deelvraag hoort bij de scope**: toevoegen en weghalen (`POST …/deelvragen/samen`, de bewerkstand in
   één revisie) en wijzigen (`PATCH …/deelvragen/{id}`: tekst, volgorde, overnemen met `status: actief`, afwijzen met
@@ -1416,8 +1431,9 @@ werkgebied zonder deelvragen werkt zoals altijd.
   van een voorstel van Lex zet de herkomst op `lex_aangepast`; een reden bij overnemen of aanpassen blijft staan. Met
   `?vorm=deelvraag` geeft de PATCH `{revisie, deelvraag}` (de deelvraag in elke stand, ook afgewezen met haar reden)
   in plaats van het hele werkgebied. Elke deelvraag draagt `bron_rollen` (selectie-id → eigen rol, alleen waar die er is). Dezelfde vraag nog
-  eens (genormaliseerd: hoofdletters, diakrieten, leestekens) geeft 409 `al_gesteld`. De koppelingen zet geen client
-  zelf: ze ontstaan bij het opnemen van een kandidaat (`koppel_bron_in`) en gaan mee bij een vervanging.
+  eens (genormaliseerd: hoofdletters, diakrieten, leestekens) geeft 409 `al_gesteld`. De bron- en begripkoppelingen
+  zet geen client zelf: ze ontstaan bij het opnemen van een kandidaat (`koppel_bron_in`) en gaan mee bij een
+  vervanging. Stappen wel (`stappen`, zie §*Juridische scenario's*).
 - **Voorstellen van Lex** (`POST …/deelvragen/voorstellen {vragen, model}`, graph-qa): geen revisie, alleen
   het slot en een auditregel `deelvragen-voorgesteld`. Wat er al staat, is afgewezen of weggehaald, komt er
   niet bij (`overgeslagen` met de reden).
@@ -1430,8 +1446,15 @@ werkgebied zonder deelvragen werkt zoals altijd.
   en Lex stelt haar tekst niet opnieuw voor. `koppel_bron_in` volgt een vervangen deelvraag naar haar
   actieve opvolger(s). `GET …/deelvragen/{id}` geeft één deelvraag in elke stand, met `opvolgers` en de open
   `voorstellen` die haar vervangen (het deelvraagpaneel van de werkplek).
+- **Soort en onderwerp** (G17): kolommen `soort` (`direct` | `begrippenkader`, standaard `direct`) en `onderwerp`
+  (≤ 100 tekens, witruimte genormaliseerd) op `werkgebied_deelvragen`, in de PATCH, in de bewerkstand (`nieuw` mag een
+  tekst of `{vraag, soort, onderwerp}` zijn; `wijzigen` neemt ze mee als ze er staan), in het voorstel van Lex (een
+  item van `vragen` mag hetzelfde object zijn) en bij het aanmaken van een werkgebied. `GET …/deelvragen/onderwerpen`
+  geeft de onderwerpen die er al zijn met hun aantal. Het rapport groepeert hoofdstuk 4 op onderwerp als er een is.
+  `buiten_scenario` (tekst) zegt waarom een deelvraag geen gebeurtenis nodig heeft (G10d, de controle van 1e).
 - **Dekking** (`GET …/deelvragen/dekking`): per actieve deelvraag `met_bron` of `geen_bron`, met de gekoppelde
-  bronnen; uit Postgres, zonder graaf. Een begrip telt niet mee: begrippen horen bij het werkgebied, niet bij
+  bronnen; uit Postgres, zonder graaf. Daarnaast `stappen: {aantal, met_bron, per_stap: [{id, nr, gebeurtenis,
+  met_bron}]}` (G10d, 1g): een stap heeft een bron als hij er zelf een draagt of de deelvraag er een heeft. Een begrip telt niet mee: begrippen horen bij het werkgebied, niet bij
   een deelvraag (spoor K, methode M04 H3). De werkplek toont per deelvraag de voortgang van de bronselectie.
 - **De bronnenrun zoekt per deelvraag**: `bronnen_run_store.invoer_van` neemt de actieve deelvragen op (alleen
   met deelvragen een sleutel, zodat de `invoer_id` van een werkgebied zonder deelvragen gelijk blijft); met

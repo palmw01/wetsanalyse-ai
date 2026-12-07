@@ -2,6 +2,59 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wetsanalyse:schema:werkgebied-rapport-v2",
   "$defs": {
+    "Afbakening": {
+      "additionalProperties": false,
+      "description": "De controle van 1e (G10d, `scenario_controle.controle`): wat geen tegenhanger heeft tussen deelvragen en\ngebeurtenissen. Leeg en `in_orde` als alles verbonden is of gemotiveerd buiten het werkgebied staat.",
+      "properties": {
+        "in_orde": {
+          "default": true,
+          "title": "In Orde",
+          "type": "boolean"
+        },
+        "deelvragen_zonder_stap": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Deelvragen Zonder Stap",
+          "type": "array"
+        },
+        "stappen_zonder_deelvraag": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Stappen Zonder Deelvraag",
+          "type": "array"
+        },
+        "scenarios_zonder_happy": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Scenarios Zonder Happy",
+          "type": "array"
+        },
+        "deelvragen_buiten_scenario": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Deelvragen Buiten Scenario",
+          "type": "array"
+        },
+        "stappen_buiten_werkgebied": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Stappen Buiten Werkgebied",
+          "type": "array"
+        }
+      },
+      "title": "Afbakening",
+      "type": "object"
+    },
     "Afwijking": {
       "additionalProperties": false,
       "description": "Een ankerfragment dat niet meer op zijn offsets staat.",
@@ -463,6 +516,33 @@
             "analist"
           ],
           "title": "Door",
+          "type": "string"
+        },
+        "soort": {
+          "default": "direct",
+          "enum": [
+            "direct",
+            "begrippenkader"
+          ],
+          "title": "Soort",
+          "type": "string"
+        },
+        "onderwerp": {
+          "default": "",
+          "title": "Onderwerp",
+          "type": "string"
+        },
+        "stappen": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Stappen",
+          "type": "array"
+        },
+        "buiten_scenario": {
+          "default": "",
+          "title": "Buiten Scenario",
           "type": "string"
         }
       },
@@ -2091,6 +2171,14 @@
           "default": "",
           "title": "Toelichting",
           "type": "string"
+        },
+        "deelvragen": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Deelvragen",
+          "type": "array"
         }
       },
       "required": [
@@ -2815,6 +2903,17 @@
       },
       "title": "Scenarios",
       "type": "array"
+    },
+    "afbakening": {
+      "$ref": "#/$defs/Afbakening",
+      "default": {
+        "in_orde": true,
+        "deelvragen_zonder_stap": [],
+        "stappen_zonder_deelvraag": [],
+        "scenarios_zonder_happy": [],
+        "deelvragen_buiten_scenario": [],
+        "stappen_buiten_werkgebied": []
+      }
     },
     "wettekst": {
       "$ref": "#/$defs/Wettekst"
