@@ -206,6 +206,12 @@ async def test_verwijzingen_naar_de_analyse_bestaan_en_dragen_bestaat(client):
     assert st["rechtsfeit"]["markering_bestaat"] and st["rechtsfeit"]["begrip_bestaat"]
     assert st["toestand_voor"][0]["stand"] == "geanalyseerd" and st["toestand_voor"][0]["verwijzing"]["bestaat"]
     assert st["toestand_voor"][0]["bronnen"][0]["bestaat"] and st["rechtsgevolgen"][0]["grondslag"]["bestaat"]
+    # Elke verwijzing draagt wat ze is, voor de werkplek: de naam van het begrip, de tekst van de markering, de
+    # leesvorm van de relatie en het label van de bronselectie.
+    assert st["rechtsfeit"]["begrip_label"] == "uitstel van betaling" and st["rechtsfeit"]["markering_label"]
+    assert st["toestand_na"][0]["verwijzing"]["label"] == "uitstel van betaling"
+    assert st["rechtsgevolgen"][0]["grondslag"]["label"] == "creëert"
+    assert st["toestand_voor"][0]["bronnen"][0]["label"] == wg["bronnen"][0]["label"]
 
     # De grondslag van "ontstaat" is creëert, niet wijzigt.
     fout = {**stap, "rechtsgevolgen": [{**stap["rechtsgevolgen"][0], "effect": "wijzigt"}]}

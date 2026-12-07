@@ -23,7 +23,7 @@ from typing import Any
 from fastapi import HTTPException
 from sqlalchemy import delete, func, insert, select, update
 
-from . import db
+from . import db, jas_relaties
 from .scenario_contracts import RELATIETYPE, Besluit, Effect, ScenarioAanmaak, ScenarioWijziging, Volgorde
 from .werkgebied_store import _audit as werkgebied_audit, toets_revisie, werkgebied_rij
 
@@ -70,36 +70,50 @@ def _verwijzingen(inhoud: dict) -> list[tuple[str, str]]:
     return uit
 
 
-async def _bestaande(conn, werkgebied_id: str, wg_row, noemt: list[tuple[str, str]]) -> dict[tuple[str, str], str]:
-    """Welke verwijzingen er nu zijn, met wat ze zijn: bij een relatie haar type, anders "". Wat ontbreekt, staat er
-    niet in."""
+def _kort(tekst: str, n: int = 120) -> str:
+    tekst = " ".join((tekst or "").split())
+    return tekst if len(tekst) <= n else tekst[: n - 1].rstrip() + "…"
+
+
+async def _bestaande(conn, werkgebied_id: str, wg_row, noemt: list[tuple[str, str]]) -> dict[tuple[str, str], dict]:
+    """Welke verwijzingen er nu zijn, met wat ze zijn: `{type, label}` (het type alleen bij een relatie; het label is
+    wat de werkplek toont: de naam van een begrip, de tekst van een markering). Wat ontbreekt, staat er niet in."""
     per: dict[str, set[str]] = {}
     for soort, i in noemt:
         per.setdefault(soort, set()).add(i)
-    uit: dict[tuple[str, str], str] = {}
+    uit: dict[tuple[str, str], dict] = {}
 
-    async def ids(tabel, *voorwaarden) -> set[str]:
-        return set((await conn.execute(select(tabel.c.id).where(*voorwaarden))).scalars().all())
+    def zet(soort: str, i: str, label: str = "", type_: str = "") -> None:
+        uit[(soort, i)] = {"type": type_, "label": _kort(label)}
     if per.get("praktijkvoorbeeld"):
-        voorbeelden = {v["id"] for v in (wg_row.praktijkvoorbeelden or [])}
-        uit |= {("praktijkvoorbeeld", i): "" for i in per["praktijkvoorbeeld"] & voorbeelden}
+        for v in wg_row.praktijkvoorbeelden or []:
+            if v["id"] in per["praktijkvoorbeeld"]:
+                zet("praktijkvoorbeeld", v["id"], v.get("tekst", ""))
     if per.get("scenario"):
-        s = db.scenarios
-        uit |= {("scenario", i): "" for i in await ids(s, s.c.werkgebied_id == werkgebied_id, s.c.id.in_(per["scenario"]))}
+        t = db.scenarios
+        for row in (await conn.execute(select(t.c.id, t.c.nr, t.c.inhoud).where(
+                t.c.werkgebied_id == werkgebied_id, t.c.id.in_(per["scenario"])))).all():
+            zet("scenario", row.id, f"{sid(row.nr)} {(row.inhoud or {}).get('naam', '')}")
     if per.get("bronselectie"):
         b = db.werkgebied_bronselecties
-        uit |= {("bronselectie", i): "" for i in await ids(b, b.c.werkgebied_id == werkgebied_id, b.c.verwijderd.is_(None),
-                                                            b.c.id.in_(per["bronselectie"]))}
+        for row in (await conn.execute(select(b.c.id, b.c.label).where(
+                b.c.werkgebied_id == werkgebied_id, b.c.verwijderd.is_(None), b.c.id.in_(per["bronselectie"])))).all():
+            zet("bronselectie", row.id, row.label)
     if per.get("begrip"):
         g = db.begrippen
-        uit |= {("begrip", i): "" for i in await ids(g, g.c.id.in_(per["begrip"]))}
+        for row in (await conn.execute(select(g.c.id, g.c.inhoud).where(g.c.id.in_(per["begrip"])))).all():
+            zet("begrip", row.id, (row.inhoud or {}).get("naam", ""))
     if per.get("markering"):
         e = db.annotatie_v2_elementen
-        uit |= {("markering", i): "" for i in await ids(e, e.c.id.in_(per["markering"]))}
+        for row in (await conn.execute(select(e.c.id, e.c.inhoud).where(e.c.id.in_(per["markering"])))).all():
+            inh = row.inhoud or {}
+            zet("markering", row.id, inh.get("tekst", ""), inh.get("klasse", ""))
     if per.get("relatie"):
         r = db.annotatie_v2_relaties
         for row in (await conn.execute(select(r.c.id, r.c.inhoud).where(r.c.id.in_(per["relatie"])))).all():
-            uit[("relatie", row.id)] = (row.inhoud or {}).get("type", "")
+            inh = row.inhoud or {}
+            type_ = inh.get("type", "")
+            zet("relatie", row.id, (jas_relaties.RELATIETYPEN.get(type_) or {}).get("leesvorm", type_), type_)
     return uit
 
 
@@ -116,7 +130,7 @@ async def _toets_verwijzingen(conn, werkgebied_id: str, wg_row, inhoud: dict, ei
         for g in stap.get("rechtsgevolgen", []):
             if not g.get("grondslag"):
                 continue
-            verwacht, type_ = RELATIETYPE[Effect(g["effect"])], er[("relatie", g["grondslag"]["relatie_id"])]
+            verwacht, type_ = RELATIETYPE[Effect(g["effect"])], er[("relatie", g["grondslag"]["relatie_id"])]["type"]
             if type_ != verwacht:
                 raise HTTPException(422, {"fout": "grondslag_type", "stap": n, "relatie_id": g["grondslag"]["relatie_id"],
                                           "melding": f"Stap {n}: een rechtsbetrekking die {g['effect']}, rust op een "
@@ -125,8 +139,14 @@ async def _toets_verwijzingen(conn, werkgebied_id: str, wg_row, inhoud: dict, ei
 
 # --- lezen -----------------------------------------------------------------------------------------------
 
+def _label(er: dict, soort: str, i: str) -> str:
+    return (er.get((soort, i)) or {}).get("label", "")
+
+
 def _met_bestaat(x: dict, er: dict, soort: str, sleutel: str = "id") -> dict:
-    return {**x, "bestaat": (soort, x[sleutel]) in er}
+    """Een verwijzing zoals de client haar leest: of ze nog bestaat, en wat ze is (`label`)."""
+    gevonden = er.get((soort, x[sleutel]))
+    return {**x, "bestaat": gevonden is not None, "label": gevonden["label"] if gevonden else ""}
 
 
 def _rb(rb: dict, er: dict) -> dict:
@@ -142,13 +162,15 @@ def _stap(stap: dict, label: str, er: dict) -> dict:
     feit = stap.get("rechtsfeit")
     return {**stap, "nr": label,
             "rechtsfeit": {**feit,
-                           **({"markering_bestaat": ("markering", feit["markering_id"]) in er} if feit.get("markering_id") else {}),
-                           **({"begrip_bestaat": ("begrip", feit["begrip_id"]) in er} if feit.get("begrip_id") else {})}
+                           **({"markering_bestaat": ("markering", feit["markering_id"]) in er,
+                               "markering_label": _label(er, "markering", feit["markering_id"])} if feit.get("markering_id") else {}),
+                           **({"begrip_bestaat": ("begrip", feit["begrip_id"]) in er,
+                               "begrip_label": _label(er, "begrip", feit["begrip_id"])} if feit.get("begrip_id") else {})}
             if feit else None,
             "toestand_voor": [_rb(x, er) for x in stap.get("toestand_voor", [])],
             "toestand_na": [_rb(x, er) for x in stap.get("toestand_na", [])],
             "rechtsgevolgen": [{**g, "rechtsbetrekking": _rb(g["rechtsbetrekking"], er),
-                                "grondslag": {**g["grondslag"], "bestaat": ("relatie", g["grondslag"]["relatie_id"]) in er}
+                                "grondslag": _met_bestaat(g["grondslag"], er, "relatie", "relatie_id")
                                 if g.get("grondslag") else None} for g in stap.get("rechtsgevolgen", [])],
             "bronnen": [_met_bestaat(b, er, b["soort"]) for b in stap.get("bronnen", [])]}
 
