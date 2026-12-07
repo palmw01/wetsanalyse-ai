@@ -142,6 +142,12 @@ class Deelvraag(_Deel):
     bronnen: list[DeelvraagBron] = []
     niet_gekozen: int = 0
     door: Door = "analist"
+    #: G17: `direct` of `begrippenkader`, en het onderwerp waarop het hoofdstuk groepeert.
+    soort: Literal["direct", "begrippenkader"] = "direct"
+    onderwerp: str = ""
+    #: G10d: de stappen waaraan de deelvraag hangt ("S01.2 verzoek om uitstel"), of waarom ze geen gebeurtenis nodig heeft.
+    stappen: list[str] = []
+    buiten_scenario: str = ""
 
 
 class UitgeslotenBron(_Deel):
@@ -542,6 +548,7 @@ class ScenarioStap(_Deel):
     bronnen: list[str] = []
     buiten: str = ""                                 # de reden, als de stap buiten het werkgebied valt
     toelichting: str = ""
+    deelvragen: list[str] = []                       # G10d: "Deelvraag 2: …", de deelvragen waaraan de stap hangt
 
 
 class Scenario(_Deel):
@@ -557,6 +564,17 @@ class Scenario(_Deel):
     stappen: list[ScenarioStap] = []
     toelichting: str = ""
     door: Door = "analist"
+
+
+class Afbakening(_Deel):
+    """De controle van 1e (G10d, `scenario_controle.controle`): wat geen tegenhanger heeft tussen deelvragen en
+    gebeurtenissen. Leeg en `in_orde` als alles verbonden is of gemotiveerd buiten het werkgebied staat."""
+    in_orde: bool = True
+    deelvragen_zonder_stap: list[str] = []
+    stappen_zonder_deelvraag: list[str] = []
+    scenarios_zonder_happy: list[str] = []
+    deelvragen_buiten_scenario: list[str] = []       # "Deelvraag 3: … — reden": gemotiveerd zonder gebeurtenis
+    stappen_buiten_werkgebied: list[str] = []        # "S01.4 … — reden"
 
 
 class DocumentCitaat(_Deel):
@@ -589,6 +607,7 @@ class Rapport(_Deel):
     dossier: Dossier
     deelvragen: Deelvragen
     scenarios: list[Scenario] = []
+    afbakening: Afbakening = Afbakening()
     wettekst: Wettekst
     begrippen: Begrippen
     afleidingsregels: list[Afleidingsregel] = []
@@ -877,24 +896,54 @@ def dossier_regels(d: Dossier) -> list[Regel]:
     return uit
 
 
+ZONDER_ONDERWERP = "Zonder onderwerp"
+_DEELVRAAGSOORT = {"direct": "draagt direct bij aan de analysevraag", "begrippenkader": "over het begrippenkader"}
+
+
+def _per_onderwerp(vragen: list[Deelvraag]) -> list[tuple[str, list[Deelvraag]]]:
+    """G17: de deelvragen gegroepeerd op onderwerp, in de volgorde van hun eerste deelvraag; zonder onderwerp achteraan.
+    Zonder enig onderwerp één groep zonder kop."""
+    if not any(v.onderwerp for v in vragen):
+        return [("", vragen)]
+    groepen: dict[str, list[Deelvraag]] = {}
+    for v in vragen:
+        groepen.setdefault(v.onderwerp, []).append(v)
+    zonder = groepen.pop("", [])
+    return [*groepen.items(), *([(ZONDER_ONDERWERP, zonder)] if zonder else [])]
+
+
 def deelvragen_regels(d: Deelvragen) -> list[Regel]:
     uit: list[Regel] = [(PAGINA, ""), ("Heading1", "4. Deelvragen en bronnen")]
-    for v in d.deelvragen:
-        uit += [*BLOK, ("Heading2", "Analysevraag" if d.modus == "analysevraag" else f"Deelvraag {v.nr}"), ("BodyText", v.vraag)]
-        stand = "Opnieuw bekijken" if v.opnieuw_bekijken else _VOORTGANG.get(v.status, v.status)
-        uit.append(("Meta", f"Stand: {stand} · {meervoud(len(v.bronnen), 'bron', 'bronnen')}"))
-        if v.opnieuw_bekijken:
-            uit.append(("Waarschuwing", "De scope veranderde na het afronden; deze deelvraag moet opnieuw bekeken worden."))
-        uit += [("Waarschuwing", "Open punt: " + p) for p in v.open_punten]
-        for b in v.bronnen:
-            uit += [("BodyText", f"{b.vindplaats.label} · {_BRONROL.get(b.rol, b.rol)}" + (f": {b.reden}" if b.reden else "")),
-                    ("Meta", _verwijzing(b.vindplaats))]
-            if herkomst := _bronherkomst(b):
-                uit.append(("Meta", herkomst))
-        if v.niet_gekozen:
-            uit.append(("Meta", meervoud(v.niet_gekozen, "voorstel van Lex is niet gekozen.", "voorstellen van Lex zijn niet gekozen.")))
-        uit += BLOK_UIT
+    for onderwerp, vragen in _per_onderwerp(d.deelvragen):
+        if onderwerp:
+            uit.append(("Heading2", onderwerp))
+        uit += [r for v in vragen for r in _deelvraag_regels(d, v, "Heading3" if onderwerp else "Heading2")]
+    return uit
 
+
+def _deelvraag_regels(d: Deelvragen, v: Deelvraag, kop: str) -> list[Regel]:
+    uit: list[Regel] = [*BLOK, (kop, "Analysevraag" if d.modus == "analysevraag" else f"Deelvraag {v.nr}"),
+                        ("BodyText", v.vraag)]
+    if d.modus != "analysevraag":
+        if v.soort != "direct":  # de standaard noemen we niet: één regel per deelvraag die niets zegt
+            uit.append(("Meta", "Soort: " + _DEELVRAAGSOORT.get(v.soort, v.soort)))
+        if v.stappen:
+            uit.append(("Meta", "Gebeurtenissen: " + "; ".join(v.stappen)))
+        if v.buiten_scenario:
+            uit.append(("Meta", f"Zonder gebeurtenis: {v.buiten_scenario}"))
+    stand = "Opnieuw bekijken" if v.opnieuw_bekijken else _VOORTGANG.get(v.status, v.status)
+    uit.append(("Meta", f"Stand: {stand} · {meervoud(len(v.bronnen), 'bron', 'bronnen')}"))
+    if v.opnieuw_bekijken:
+        uit.append(("Waarschuwing", "De scope veranderde na het afronden; deze deelvraag moet opnieuw bekeken worden."))
+    uit += [("Waarschuwing", "Open punt: " + p) for p in v.open_punten]
+    for b in v.bronnen:
+        uit += [("BodyText", f"{b.vindplaats.label} · {_BRONROL.get(b.rol, b.rol)}" + (f": {b.reden}" if b.reden else "")),
+                ("Meta", _verwijzing(b.vindplaats))]
+        if herkomst := _bronherkomst(b):
+            uit.append(("Meta", herkomst))
+    if v.niet_gekozen:
+        uit.append(("Meta", meervoud(v.niet_gekozen, "voorstel van Lex is niet gekozen.", "voorstellen van Lex zijn niet gekozen.")))
+    uit += BLOK_UIT
     return uit
 
 
@@ -1479,12 +1528,36 @@ def _scenariostap(st: ScenarioStap) -> list[Regel]:
     uit += _betrekkingen("Toestand erna", st.na)
     if st.bronnen:
         uit.append(("Meta", "Bronnen: " + "; ".join(st.bronnen)))
+    if st.deelvragen:
+        uit.append(("Meta", "Deelvragen: " + "; ".join(st.deelvragen)))
+    elif not st.buiten:
+        uit.append(("Meta", "Deelvragen: nog geen."))
     if st.toelichting:
         uit.append(("Meta", st.toelichting))
     return uit + list(BLOK_UIT)
 
 
-def scenarios_regels(scenarios: list[Scenario]) -> list[Regel]:
+def afbakening_regels(a: Afbakening) -> list[Regel]:
+    """De controle van 1e (G10d): elke deelvraag hoort bij een gebeurtenis en elke gebeurtenis bij een deelvraag, of
+    staat gemotiveerd buiten het werkgebied. Lijsten, geen tabellen."""
+    uit: list[Regel] = [("Heading2", "Afbakening"),
+                        ("Meta", "Deelvragen en gebeurtenissen naast elkaar: wat geen tegenhanger heeft, hoort een reden "
+                                 "te hebben om buiten het werkgebied te staan.")]
+    if a.in_orde:
+        uit.append(("BodyText", "Elke deelvraag hangt aan een gebeurtenis en elke gebeurtenis aan een deelvraag, of staat er "
+                                "met een reden buiten."))
+    for kop, lijst in (("Deelvragen zonder gebeurtenis", a.deelvragen_zonder_stap),
+                       ("Gebeurtenissen zonder deelvraag", a.stappen_zonder_deelvraag),
+                       ("Geen happy scenario; alleen varianten", a.scenarios_zonder_happy),
+                       ("Deelvragen zonder gebeurtenis, met een reden", a.deelvragen_buiten_scenario),
+                       ("Gebeurtenissen buiten het werkgebied", a.stappen_buiten_werkgebied)):
+        if lijst:
+            uit.append(("Meta" if "reden" in kop or "buiten" in kop else "Waarschuwing", f"{kop}:"))
+            uit += [("BodyText", f"– {x}") for x in lijst]
+    return uit
+
+
+def scenarios_regels(scenarios: list[Scenario], afbakening: Afbakening | None = None) -> list[Regel]:
     """Hoofdstuk 5: de juridische scenario's (G10b), het happy scenario eerst en dan de varianten van gangbaar naar
     zeldzaam. Per stap de toestand ervoor, het rechtsfeit, de rechtsgevolgen en de toestand erna. Lijsten, geen tabellen."""
     uit: list[Regel] = [(PAGINA, ""), ("Heading1", "5. Juridische scenario's"),
@@ -1511,6 +1584,8 @@ def scenarios_regels(scenarios: list[Scenario]) -> list[Regel]:
             uit.append(("Meta", "Nog geen stappen."))
         for st in sc.stappen:
             uit += _scenariostap(st)
+    if afbakening is not None:
+        uit += afbakening_regels(afbakening)
     return uit
 
 
@@ -1632,7 +1707,7 @@ def rapport_regels(r: Rapport) -> list[Regel]:
                 "Verantwoording": verantwoording_regels(r.verantwoording)}
     uit = [*titelblad_regels(r.document, r.voorblad, r.stand), *colofon_regels(r.document, r.voorblad, r.stand, r.verantwoording),
            (PAGINA, ""), ("Heading4", "Inhoud"), (INHOUD, ""), *samenvatting_regels(r.samenvatting, r.voorblad, r.deelvragen),
-           *leeswijzer_regels(), *dossier_regels(r.dossier), *deelvragen_regels(r.deelvragen), *scenarios_regels(r.scenarios),
+           *leeswijzer_regels(), *dossier_regels(r.dossier), *deelvragen_regels(r.deelvragen), *scenarios_regels(r.scenarios, r.afbakening),
            *wettekst_regels(r.wettekst),
            *begrippenlijst_regels(r.begrippen), *afleidingsregels_regels(r.afleidingsregels),
            *open_punten_regels(r.open_punten)]

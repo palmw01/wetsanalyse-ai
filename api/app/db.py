@@ -443,10 +443,17 @@ werkgebied_deelvragen = Table("werkgebied_deelvragen", metadata,
     # Bij een voorstel van Lex dat een actieve deelvraag verbetert: die deelvraag. Overnemen zet haar op
     # `vervangen`, en de opvolger krijgt haar plek en koppelingen.
     Column("vervangt", String(64), nullable=False, default="", server_default=""),
+    # G17 (plan methode-gaten fase 2c): `direct` draagt bij aan de analysevraag, `begrippenkader` gaat over de begrippen
+    # eromheen; het onderwerp is vrij, om te groeperen. `buiten_scenario`: waarom deze deelvraag geen gebeurtenis uit een
+    # scenario nodig heeft (G10d, de controle van 1e); leeg = geen uitzondering.
+    Column("soort", String(16), nullable=False, default="direct", server_default="direct"),
+    Column("onderwerp", String(100), nullable=False, default="", server_default=""),
+    Column("buiten_scenario", Text, nullable=False, default="", server_default=""),
     Column("aangemaakt_door", String(64), nullable=False),
     Column("aangemaakt", _DT, nullable=False),
     Column("gewijzigd", _DT, nullable=False),
     Column("verwijderd", _DT, nullable=True))
+# `soort`: `bron` (een bronselectie), `begrip`, of `stap` (een stap `st-…` uit een scenario van het werkgebied, G10d).
 werkgebied_deelvraag_koppelingen = Table("werkgebied_deelvraag_koppelingen", metadata,
     Column("deelvraag_id", String(64), primary_key=True),
     Column("soort", String(16), primary_key=True),

@@ -197,7 +197,12 @@ async def _lees(conn, werkgebied_id: str, rows) -> list[dict]:
     t = db.scenarios
     nrs = {r.id: r.nr for r in (await conn.execute(select(t.c.id, t.c.nr).where(t.c.werkgebied_id == werkgebied_id))).all()}
     er = await _bestaande(conn, werkgebied_id, wg_row, [v for r in rows for v in _verwijzingen(r.inhoud)])
-    return [_scenario(r, er, nrs) for r in rows]
+    per_stap = await _deelvragen_per_stap(conn, [st["id"] for r in rows for st in r.inhoud.get("stappen", []) if st.get("id")])
+    uit = [_scenario(r, er, nrs) for r in rows]
+    for sc in uit:
+        for st in sc["inhoud"]["stappen"]:
+            st["deelvragen"] = per_stap.get(st.get("id", ""), [])
+    return uit
 
 
 async def haal(werkgebied_id: str, scenario_id: str) -> dict:
@@ -208,6 +213,48 @@ async def haal(werkgebied_id: str, scenario_id: str) -> dict:
         if row is None:
             raise _niet_gevonden()
         return (await _lees(conn, werkgebied_id, [row]))[0]
+
+
+async def stappen_in(conn, werkgebied_id: str) -> dict[str, dict]:
+    """Elke stap van de scenario's van dit werkgebied, op id (G10d): waar hij staat (S01.2), de gebeurtenis, of er een
+    bron bij is en of hij buiten het werkgebied valt. Wat hier niet staat, is geen geldige stap meer."""
+    t = db.scenarios
+    uit: dict[str, dict] = {}
+    for r in (await conn.execute(select(t.c.id, t.c.nr, t.c.inhoud).where(t.c.werkgebied_id == werkgebied_id))).all():
+        s = sid(r.nr)
+        for n, st in enumerate((r.inhoud or {}).get("stappen", []), start=1):
+            if st.get("id"):
+                uit[st["id"]] = {"id": st["id"], "scenario_id": r.id, "sid": s, "nr": f"{s}.{n}",
+                                 "gebeurtenis": st.get("gebeurtenis", ""), "met_bron": bool(st.get("bronnen")),
+                                 "buiten_werkgebied": ((st.get("buiten_werkgebied") or {}).get("reden") or "")}
+    return uit
+
+
+async def stap_van(conn, werkgebied_id: str, scenario_id: str, stap_id: str) -> dict:
+    """Eén stap van één scenario van dit werkgebied; 404 als het scenario of de stap er niet (meer) is."""
+    t = db.scenarios
+    row = (await conn.execute(select(t.c.id, t.c.nr, t.c.inhoud).where(
+        t.c.id == scenario_id, t.c.werkgebied_id == werkgebied_id))).first()
+    if row is None:
+        raise _niet_gevonden()
+    for n, st in enumerate((row.inhoud or {}).get("stappen", []), start=1):
+        if st.get("id") == stap_id:
+            return {"id": stap_id, "sid": sid(row.nr), "nr": f"{sid(row.nr)}.{n}", "gebeurtenis": st.get("gebeurtenis", "")}
+    raise HTTPException(404, {"fout": "stap_niet_gevonden", "melding": "Deze stap staat niet (meer) in dit scenario."})
+
+
+async def _deelvragen_per_stap(conn, stap_ids: list[str]) -> dict[str, list[str]]:
+    """Per stap de actieve deelvragen die eraan hangen (G10d), in de volgorde van de deelvragen."""
+    if not stap_ids:
+        return {}
+    d, k = db.werkgebied_deelvragen, db.werkgebied_deelvraag_koppelingen
+    rows = (await conn.execute(select(k.c.doel_id, d.c.id).join_from(k, d, k.c.deelvraag_id == d.c.id).where(
+        k.c.soort == "stap", k.c.doel_id.in_(stap_ids), d.c.verwijderd.is_(None), d.c.status == "actief")
+        .order_by(d.c.volgorde, d.c.aangemaakt, d.c.id))).all()
+    uit: dict[str, list[str]] = {}
+    for r in rows:
+        uit.setdefault(r.doel_id, []).append(r.id)
+    return uit
 
 
 async def lijst(werkgebied_id: str) -> list[dict]:

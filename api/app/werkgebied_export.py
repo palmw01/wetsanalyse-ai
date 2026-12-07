@@ -24,14 +24,14 @@ from bronmodel.vindplaats import vindplaats as bron_vindplaats
 from fastapi import HTTPException
 
 from . import (annotatie_v2_relaties, regelskelet, diagram, annotatie_v2_store, begrip_relatie_store, jas_relaties, begrip_store, begrippen_run_store, bronselectie, db, markdown_opmaak,
-               documenten_store, open_punt_store, pdf_opmaak, regel_store, scenario_store, werkgebied_store)
+               documenten_store, open_punt_store, pdf_opmaak, regel_store, scenario_controle, scenario_store, werkgebied_store)
 from .annotatie_export import herkomst_regels
 from .annotatie_v2_contracts import BEOORDEELD
 from .bestandsnaam import met_tijd
 from .config import get_settings
 from .jas_klassen import jas_sorteersleutel
 from .werkgebied_inventaris import Resolver, bwb_van, inventaris_met_bronbomen
-from .werkgebied_rapport import (DOSSIERVELDEN, Afwijking, Artikel, Begrip, Begrippen, Bepaling, Bronvoorstel, Deelvraag,
+from .werkgebied_rapport import (DOSSIERVELDEN, Afbakening, Afwijking, Artikel, Begrip, Begrippen, Bepaling, Bronvoorstel, Deelvraag,
                                  DeelvraagBron, Deelvragen, Document, Dossier, DossierVeld, Fragment, Besluit, Handeling, Herkomst, Kerncijfers, KlasseTelling, Markering,
                                  Markeringsrelatie, Regelskelet, RelatieEind, SkeletOperator, SkeletParameter, Skeletdeel,
                                  Onbereikbaar, OpenGroep, OpenPunt, OpenPuntLezing, OpenPuntToets, OpenRelatie, Passage, Rapport, Regel, Regeling, RegelingInfo, Span, Structuurdeel, Verwijzing, Relatie, Selectie, Signaal,
@@ -99,6 +99,7 @@ async def verzamel(werkgebied_id: str, actor: str, resolve: Resolver,
             "open_punten": await open_punt_store.lijst(werkgebied_id),
             "regels": await regel_store.lijst(werkgebied_id),
             "scenarios": await scenario_store.lijst(werkgebied_id),
+            "controle": await scenario_controle.controle(werkgebied_id),
             # De bijlage Eigen documenten (ADR-019, 5e): alleen als de proefvlag aanstaat.
             "eigen_documenten": await documenten_store.rapport_documenten(werkgebied_id) if get_settings().documenten else None,
             "export": {"actor": actor, "op": db.utcnow().isoformat(), "inhoud": inhoud}}
@@ -189,14 +190,51 @@ def _dossier(data: dict) -> Dossier:
                    praktijkvoorbeelden=[v["tekst"] for v in wg.get("praktijkvoorbeelden") or []])
 
 
+def _stapnamen(data: dict) -> dict[str, str]:
+    """Stap-id → "S01.2 gebeurtenis", uit de scenario's van het rapport."""
+    return {st["id"]: f"{st['nr']} {st['gebeurtenis']}" for sc in data.get("scenarios") or []
+            for st in sc["inhoud"].get("stappen") or [] if st.get("id")}
+
+
+def _deelvraagnamen(data: dict) -> dict[str, str]:
+    """Deelvraag-id → "Deelvraag 2: …", met het nummer van het hoofdstuk Deelvragen."""
+    return {v["id"]: f"Deelvraag {v['nr']}: {v['vraag']}" for v in (data.get("overzicht") or {}).get("deelvragen") or [] if v.get("id")}
+
+
+def _afbakening(data: dict) -> Afbakening:
+    c = data.get("controle") or {}
+    if not c:
+        return Afbakening()
+    namen = _deelvraagnamen(data)
+    vragen = [d for d in data["werkgebied"].get("deelvragen") or [] if d.get("status") == "actief"]
+    return Afbakening(
+        in_orde=bool(c.get("in_orde", True)),
+        deelvragen_zonder_stap=[namen.get(d["id"], d["vraag"]) + (" (de gekoppelde gebeurtenis is verdwenen)"
+                                                                  if d.get("stap_verdwenen") else "")
+                                for d in c.get("deelvragen_zonder_stap") or []],
+        stappen_zonder_deelvraag=[f"{st['nr']} {st['gebeurtenis']}" for st in c.get("stappen_zonder_deelvraag") or []],
+        scenarios_zonder_happy=[f"{x['sid']} {x['naam']}" for x in c.get("scenarios_zonder_happy") or []],
+        deelvragen_buiten_scenario=[f"{namen.get(d['id'], d['vraag'])} — {d['buiten_scenario']}" for d in vragen
+                                    if d.get("buiten_scenario") and not d.get("stappen")],
+        stappen_buiten_werkgebied=[f"{st['nr']} {st['gebeurtenis']} — {st['buiten_werkgebied']['reden']}"
+                                   for sc in data.get("scenarios") or [] for st in sc["inhoud"].get("stappen") or []
+                                   if (st.get("buiten_werkgebied") or {}).get("reden")])
+
+
 def _deelvragen(data: dict, nodes: dict[str, dict]) -> Deelvragen:
     wg, overzicht = data["werkgebied"], data["overzicht"]
     selecties = {s["id"]: s for s in wg["bronnen"]}
+    per_id = {d.get("id"): d for d in wg.get("deelvragen") or []}
+    stapnamen = _stapnamen(data)
     vragen: list[Deelvraag] = []
     uitgesloten: dict[str, dict] = {}
     voorstellen: dict[str, dict] = {}
     for v in overzicht["deelvragen"]:
+        d = per_id.get(v.get("id") or "") or {}
         vragen.append(Deelvraag(
+            soort=d.get("soort") or "direct", onderwerp=d.get("onderwerp") or "",
+            stappen=[stapnamen[x] for x in d.get("stappen") or [] if x in stapnamen],
+            buiten_scenario=d.get("buiten_scenario") or "",
             nr=v["nr"], vraag=v["vraag"], status=v["status"], opnieuw_bekijken=bool(v["opnieuw_bekijken"]),
             open_punten=[p["tekst"] for p in v["open_punten"]], niet_gekozen=v["telling"].get("niet_gekozen") or 0,
             bronnen=[DeelvraagBron(vindplaats=_plek(b["bron_iri"], nodes, b["label"]), rol=b["rol"],
@@ -591,7 +629,7 @@ def _kerncijfers(data: dict) -> Kerncijfers:
 def _onderwerp(detail: dict, data: dict, nodes: dict[str, dict]) -> str:
     """Waarover een besluit ging, leesbaar gemaakt uit de sleutels in de audit: een bron, een begrip, een deelvraag."""
     begrippen = {b["id"]: b["inhoud"]["naam"] for b in data["begrippen"]}
-    deelvragen = {v.get("id"): v["nr"] for v in data["overzicht"]["deelvragen"] if v.get("id")}
+    deelvragen = {v.get("id"): v["nr"] for v in (data.get("overzicht") or {}).get("deelvragen") or [] if v.get("id")}
     delen = []
     if detail.get("bron_iri"):
         delen.append(_vindplaats(detail["bron_iri"], nodes))
@@ -725,6 +763,7 @@ def _rechtsfeit(f: dict | None, data: dict, nodes: dict[str, dict]) -> str:
 
 
 def _scenarios(data: dict, nodes: dict[str, dict]) -> list[Scenario]:
+    deelvragen = _deelvraagnamen(data)
     voorbeelden = {v["id"]: (n, v["tekst"]) for n, v in enumerate(data["werkgebied"].get("praktijkvoorbeelden") or [], start=1)}
     uit = []
     for sc in data.get("scenarios") or []:
@@ -745,7 +784,8 @@ def _scenarios(data: dict, nodes: dict[str, dict]) -> list[Scenario]:
                                          grondslag=f"relatie {g['grondslag']['relatie_id']}" if g.get("grondslag") else "")
                           for g in st.get("rechtsgevolgen") or []],
                 bronnen=[_scenario_verwijzing(b["soort"], b["id"], data, nodes) for b in st.get("bronnen") or []],
-                buiten=(st.get("buiten_werkgebied") or {}).get("reden") or "", toelichting=st.get("toelichting") or "")
+                buiten=(st.get("buiten_werkgebied") or {}).get("reden") or "", toelichting=st.get("toelichting") or "",
+                deelvragen=[deelvragen[x] for x in st.get("deelvragen") or [] if x in deelvragen])
                 for st in i.get("stappen") or []]))
     return uit
 
@@ -766,7 +806,8 @@ def bouw_rapport(data: dict, verklaringen: dict) -> Rapport:
     nodes = _nodes(data)
     r = Rapport(stand=Stand(op=data["export"]["op"], door=data["export"]["actor"]), document=_document(data),
                 voorblad=_voorblad(data, nodes), samenvatting=_kerncijfers(data),
-                dossier=_dossier(data), deelvragen=_deelvragen(data, nodes), scenarios=_scenarios(data, nodes), wettekst=_wettekst(data, nodes, verklaringen),
+                dossier=_dossier(data), deelvragen=_deelvragen(data, nodes), scenarios=_scenarios(data, nodes), afbakening=_afbakening(data),
+                wettekst=_wettekst(data, nodes, verklaringen),
                 begrippen=_begrippen(data, nodes), afleidingsregels=_afleidingsregels(data), open_punten=_open_punten(data, nodes),
                 verantwoording=_verantwoording(data, nodes), eigen_documenten=_eigen_documenten(data))
     return r.model_copy(update={"document": r.document.model_copy(update={"inhoud_hash": inhoud_hash(r)})})

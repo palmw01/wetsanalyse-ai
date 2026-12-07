@@ -8,11 +8,12 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query
 
-from . import scenario_store as store
+from . import scenario_controle, scenario_store as store, werkgebied_deelvragen
 from .auth import require_client
 from .grenzen import INT4_MAX
 from .routers.auth import actieve_userid
 from .scenario_contracts import Besluit, ScenarioAanmaak, ScenarioWijziging, Volgorde
+from .werkgebied_contracts import StapDeelvragen
 
 router = APIRouter(prefix="/werkgebieden/{werkgebied_id}", tags=["scenario's"], dependencies=[Depends(require_client)])
 
@@ -31,6 +32,13 @@ async def post_scenario(werkgebied_id: str, req: ScenarioAanmaak, actor: str = D
 @router.post("/scenarios/volgorde")
 async def post_volgorde(werkgebied_id: str, req: Volgorde, actor: str = Depends(actieve_userid)):
     return {"scenarios": await store.zet_volgorde(werkgebied_id, req, actor)}
+
+
+# Vóór `/scenarios/{scenario_id}`, anders leest de router "controle" als een id.
+@router.get("/scenarios/controle")
+async def get_controle(werkgebied_id: str, actor: str = Depends(actieve_userid)):
+    """De controle van 1e (G10d): deelvragen zonder stap, stappen zonder deelvraag, scenario's zonder happy scenario."""
+    return await scenario_controle.controle(werkgebied_id)
 
 
 @router.get("/scenarios/{scenario_id}")
@@ -64,3 +72,10 @@ async def delete_scenario(werkgebied_id: str, scenario_id: str, verwachte_revisi
 async def get_revisies(werkgebied_id: str, scenario_id: str, limit: int = Query(100, ge=1, le=500),
                        actor: str = Depends(actieve_userid)):
     return {"revisies": await store.revisies(werkgebied_id, scenario_id, limit)}
+
+
+@router.post("/scenarios/{scenario_id}/stappen/{stap_id}/deelvragen")
+async def post_stap_deelvragen(werkgebied_id: str, scenario_id: str, stap_id: str, req: StapDeelvragen,
+                               actor: str = Depends(actieve_userid)):
+    """De deelvragen van één stap (G10d): de lijst vervangt. Geen revisie of status van het scenario, wel de audit."""
+    return await werkgebied_deelvragen.koppel_stap(werkgebied_id, scenario_id, stap_id, req, actor)

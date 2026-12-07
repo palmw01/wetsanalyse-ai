@@ -323,3 +323,213 @@ async def test_onbekend_scenario_en_onbekend_veld(client):
     r = await client.post(_url(wg), json={"inhoud": _happy(wg, stappen=[{"id": "st-a", "gebeurtenis": "a"},
                                                                          {"id": "st-a", "gebeurtenis": "b"}])})
     assert r.status_code == 422
+
+
+# --- G10d en G17 (fase 2c): deelvragen, stappen en de controle van 1e -------------------------------------------
+
+async def _met_deelvragen(client, wg, *nieuw) -> tuple[dict, list[dict]]:
+    r = await client.post(f"/v1/werkgebieden/{wg['id']}/deelvragen/samen",
+                          json={"verwachte_revisie": wg["revisie"], "nieuw": list(nieuw)})
+    assert r.status_code == 200, r.text
+    wg = r.json()
+    return wg, [d for d in wg["deelvragen"] if d["status"] == "actief"]
+
+
+async def _controle(client, wg) -> dict:
+    r = await client.get(_url(wg, "controle"))
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+async def _patch_deelvraag(client, wg_id: str, did: str, verwacht: int = 200, **velden) -> dict:
+    rev = (await client.get(f"/v1/werkgebieden/{wg_id}")).json()["revisie"]
+    r = await client.patch(f"/v1/werkgebieden/{wg_id}/deelvragen/{did}?vorm=deelvraag",
+                           json={"verwachte_revisie": rev, **velden})
+    assert r.status_code == verwacht, r.text
+    return r.json()
+
+
+async def test_een_stap_koppelen_van_twee_kanten_laat_het_scenario_staan(client):
+    wg = await _wg_met_voorbeelden(client)
+    s = (await client.post(_url(wg), json={"inhoud": _happy(wg)})).json()
+    st1, st2 = [x["id"] for x in s["inhoud"]["stappen"]]
+    wg, (dv1, dv2) = await _met_deelvragen(
+        client, wg, {"vraag": "Wanneer verleent de ontvanger uitstel?", "onderwerp": "Uitstel"},
+        {"vraag": "Wat is een belastingschuld?", "soort": "begrippenkader", "onderwerp": "Begrippen"})
+    assert (dv1["soort"], dv1["onderwerp"], dv1["stappen"], dv1["buiten_scenario"]) == ("direct", "Uitstel", [], "")
+    assert dv2["soort"] == "begrippenkader"
+
+    # Vooraf: de directe deelvraag mist een gebeurtenis (de begrippenkadervraag niet), en beide stappen een deelvraag.
+    c = await _controle(client, wg)
+    assert [d["id"] for d in c["deelvragen_zonder_stap"]] == [dv1["id"]]
+    assert [x["nr"] for x in c["stappen_zonder_deelvraag"]] == ["S01.1", "S01.2"]
+    assert c["scenarios_zonder_happy"] == [] and c["in_orde"] is False
+
+    # Van de kant van de deelvraag.
+    d = (await _patch_deelvraag(client, wg["id"], dv1["id"], stappen=[st1]))["deelvraag"]
+    assert d["stappen"] == [st1]
+    # Van de kant van het scenario.
+    r = await client.post(_url(wg, s["id"], "stappen", st2, "deelvragen"), json={"deelvragen": [dv1["id"]]})
+    assert r.status_code == 200, r.text
+    assert r.json()["nr"] == "S01.2" and [x["id"] for x in r.json()["deelvragen"]] == [dv1["id"]]
+
+    s2 = (await client.get(_url(wg, s["id"]))).json()
+    assert (s2["revisie"], s2["status"]) == (1, "concept")
+    assert [x["deelvragen"] for x in s2["inhoud"]["stappen"]] == [[dv1["id"]], [dv1["id"]]]
+    assert (await client.get(f"/v1/werkgebieden/{wg['id']}/deelvragen/{dv1['id']}")).json()["stappen"] == [st1, st2]
+    c = await _controle(client, wg)
+    assert c["in_orde"] is True and c["telling"]["stappen"] == 2
+
+    # Een tweede keer hetzelfde: geen nieuwe auditregel.
+    await client.post(_url(wg, s["id"], "stappen", st2, "deelvragen"), json={"deelvragen": [dv1["id"]]})
+    async with db.get_engine().connect() as conn:
+        acties = (await conn.execute(select(db.werkgebied_audit.c.actie).where(
+            db.werkgebied_audit.c.werkgebied_id == wg["id"]))).scalars().all()
+    assert acties.count("scenario-stap-gekoppeld") == 1
+
+    # De dekking: per deelvraag haar stappen en of er een bron bij is; de bestaande velden blijven.
+    dek = {x["id"]: x for x in (await client.get(f"/v1/werkgebieden/{wg['id']}/deelvragen/dekking")).json()["deelvragen"]}
+    assert dek[dv1["id"]]["stand"] == "geen_bron" and dek[dv1["id"]]["bronnen"] == []
+    assert dek[dv1["id"]]["stappen"]["aantal"] == 2 and dek[dv1["id"]]["stappen"]["met_bron"] == 0
+    assert [x["nr"] for x in dek[dv1["id"]]["stappen"]["per_stap"]] == ["S01.1", "S01.2"]
+    assert dek[dv2["id"]]["stappen"] == {"aantal": 0, "met_bron": 0, "per_stap": []}
+
+    # Wat niet bestaat: een stap buiten de scenario's, een deelvraag die niet actief is, een stap die er niet is.
+    r = await client.patch(f"/v1/werkgebieden/{wg['id']}/deelvragen/{dv1['id']}",
+                           json={"verwachte_revisie": (await client.get(f"/v1/werkgebieden/{wg['id']}")).json()["revisie"],
+                                 "stappen": ["st-0000000000"]})
+    assert r.status_code == 422 and r.json()["detail"]["fout"] == "stap_onbekend"
+    r = await client.post(_url(wg, s["id"], "stappen", st1, "deelvragen"), json={"deelvragen": ["bestaat-niet"]})
+    assert r.status_code == 422 and r.json()["detail"]["fout"] == "deelvraag_onbekend"
+    r = await client.post(_url(wg, s["id"], "stappen", "st-0000000000", "deelvragen"), json={"deelvragen": []})
+    assert r.status_code == 404 and r.json()["detail"]["fout"] == "stap_niet_gevonden"
+    r = await client.patch(f"/v1/werkgebieden/{wg['id']}/deelvragen/{dv1['id']}",
+                           json={"verwachte_revisie": 1, "stappen": ["geen-stap"]})
+    assert r.status_code == 422
+
+
+async def test_een_stap_met_een_bron_telt_in_de_dekking(client):
+    wg = (await _bron(client, await _wg_met_voorbeelden(client), bron_iri=ART))["werkgebied"]
+    inhoud = _happy(wg)
+    inhoud["stappen"][0]["bronnen"] = [{"soort": "bronselectie", "id": wg["bronnen"][0]["id"]}]
+    s = (await client.post(_url(wg), json={"inhoud": inhoud})).json()
+    st1 = s["inhoud"]["stappen"][0]["id"]
+    wg, (dv,) = await _met_deelvragen(client, wg, "Wanneer verleent de ontvanger uitstel?")
+    await _patch_deelvraag(client, wg["id"], dv["id"], stappen=[st1])
+    dek = (await client.get(f"/v1/werkgebieden/{wg['id']}/deelvragen/dekking")).json()["deelvragen"][0]
+    assert dek["stappen"]["per_stap"][0]["met_bron"] is True and dek["stappen"]["met_bron"] == 1
+
+
+async def test_een_verdwenen_stap_een_opvolger_en_de_uitzonderingen(client):
+    wg = await _wg_met_voorbeelden(client)
+    s = (await client.post(_url(wg), json={"inhoud": _happy(wg)})).json()
+    st1, st2 = [x["id"] for x in s["inhoud"]["stappen"]]
+    wg, (dv1, dv2) = await _met_deelvragen(client, wg, "Wanneer verleent de ontvanger uitstel?",
+                                           {"vraag": "Wat is een belastingschuld?", "soort": "begrippenkader"})
+    await _patch_deelvraag(client, wg["id"], dv1["id"], stappen=[st1])
+    await _patch_deelvraag(client, wg["id"], dv2["id"], stappen=[st2])
+
+    # Een verbetering van Lex overnemen: de opvolger neemt de stappen mee.
+    r = await client.post(f"/v1/werkgebieden/{wg['id']}/deelvragen/voorstellen",
+                          json={"vragen": [{"vraag": "Onder welke voorwaarden verleent de ontvanger uitstel?",
+                                            "soort": "direct", "onderwerp": "Uitstel"}], "vervangt": dv1["id"]})
+    assert r.status_code == 200, r.text
+    nieuw = r.json()["nieuw"][0]
+    voorstel = next(d for d in r.json()["deelvragen"] if d["id"] == nieuw)
+    assert voorstel["onderwerp"] == "Uitstel" and voorstel["herkomst"] == "lex"
+    d = (await _patch_deelvraag(client, wg["id"], nieuw, status="actief"))["deelvraag"]
+    assert d["stappen"] == [st1]
+
+    # Stap 1 verdwijnt uit het scenario: de koppeling telt niet meer, en de controle zegt het.
+    houd = [{k: v for k, v in x.items() if k in ("id", "gebeurtenis", "moment", "soort")} for x in s["inhoud"]["stappen"][1:]]
+    r = await client.patch(_url(wg, s["id"]), json={"verwachte_revisie": 1, "inhoud": {**_happy(wg), "stappen": houd}})
+    assert r.status_code == 200, r.text
+    assert (await client.get(f"/v1/werkgebieden/{wg['id']}/deelvragen/{nieuw}")).json()["stappen"] == []
+    c = await _controle(client, wg)
+    assert [(x["id"], x["stap_verdwenen"]) for x in c["deelvragen_zonder_stap"]] == [(nieuw, True)]
+
+    # Met een reden staat de deelvraag gemotiveerd buiten het scenario.
+    d = (await _patch_deelvraag(client, wg["id"], nieuw, buiten_scenario="Gaat over de bevoegdheid, niet over een gebeurtenis."))
+    assert d["deelvraag"]["buiten_scenario"].startswith("Gaat over")
+    c = await _controle(client, wg)
+    assert c["deelvragen_zonder_stap"] == [] and c["telling"]["deelvragen_buiten_scenario"] == 1
+
+    # Het scenario gewist: ook de begrippenkadervraag verloor haar gebeurtenis, en wordt gemeld.
+    r = await client.delete(_url(wg, s["id"]), params={"verwachte_revisie": 2})
+    assert r.status_code == 200, r.text
+    c = await _controle(client, wg)
+    assert [x["id"] for x in c["deelvragen_zonder_stap"]] == [dv2["id"]]
+    assert c["stappen_zonder_deelvraag"] == [] and c["scenarios_zonder_happy"] == []
+
+    # Een stap buiten het werkgebied hoeft geen deelvraag; alleen varianten is een signaal.
+    variant = {"naam": "Te laat", "stappen": [{"gebeurtenis": "verzoek na de termijn",
+                                              "buiten_werkgebied": {"reden": "Valt onder bezwaar."}}]}
+    s = (await client.post(_url(wg), json={"inhoud": variant})).json()
+    c = await _controle(client, wg)
+    assert c["stappen_zonder_deelvraag"] == [] and c["telling"]["stappen_buiten_werkgebied"] == 1
+    assert [x["sid"] for x in c["scenarios_zonder_happy"]] == [s["sid"]]
+
+
+async def test_soort_en_onderwerp_en_de_onderwerpen(client):
+    wg = await _nieuw(client)
+    wg, (dv1, dv2, dv3) = await _met_deelvragen(client, wg, {"vraag": "Een", "onderwerp": "  Uitstel  van betaling "},
+                                                {"vraag": "Twee", "onderwerp": "Termijnen"}, "Drie")
+    assert dv1["onderwerp"] == "Uitstel van betaling" and dv3["onderwerp"] == "" and dv3["soort"] == "direct"
+    # In de bewerkstand: soort en onderwerp gaan mee met een wijziging; zonder blijven ze staan.
+    r = await client.post(f"/v1/werkgebieden/{wg['id']}/deelvragen/samen", json={
+        "verwachte_revisie": wg["revisie"], "wijzigen": [{"id": dv3["id"], "vraag": "Drie", "soort": "begrippenkader",
+                                                          "onderwerp": "Termijnen"},
+                                                         {"id": dv1["id"], "vraag": "Een!"}]})
+    assert r.status_code == 200, r.text
+    per = {d["id"]: d for d in r.json()["deelvragen"]}
+    assert (per[dv3["id"]]["soort"], per[dv3["id"]]["onderwerp"]) == ("begrippenkader", "Termijnen")
+    assert per[dv1["id"]]["onderwerp"] == "Uitstel van betaling"
+    d = (await _patch_deelvraag(client, wg["id"], dv2["id"], onderwerp=""))["deelvraag"]
+    assert d["onderwerp"] == ""
+    await _patch_deelvraag(client, wg["id"], dv2["id"], 422, soort="anders")
+    await _patch_deelvraag(client, wg["id"], dv2["id"], 422, onderwerp="x" * 101)
+
+    r = await client.get(f"/v1/werkgebieden/{wg['id']}/deelvragen/onderwerpen")
+    assert r.status_code == 200
+    assert r.json()["onderwerpen"] == [{"onderwerp": "Termijnen", "aantal": 1},
+                                       {"onderwerp": "Uitstel van betaling", "aantal": 1}]
+    # Bij het aanmaken van een werkgebied (de intake) gaan ze ook mee.
+    r = await client.post("/v1/werkgebieden", json={"naam": "Met soort", "deelvragen": [
+        {"vraag": "Wat is uitstel?", "herkomst": "lex", "soort": "begrippenkader", "onderwerp": "Begrippen"}]})
+    assert r.status_code == 201, r.text
+    assert (r.json()["deelvragen"][0]["soort"], r.json()["deelvragen"][0]["onderwerp"]) == ("begrippenkader", "Begrippen")
+
+
+async def test_het_rapport_noemt_de_deelvragen_per_stap_en_de_afbakening(client):
+    from app import bronselectie, scenario_controle, werkgebied_store
+    from app.werkgebied_rapport import deelvragen_regels, scenarios_regels
+    wg = await _wg_met_voorbeelden(client)
+    s = (await client.post(_url(wg), json={"inhoud": _happy(wg)})).json()
+    st1 = s["inhoud"]["stappen"][0]["id"]
+    wg, (dv1, dv2) = await _met_deelvragen(client, wg, {"vraag": "Wanneer uitstel?", "onderwerp": "Uitstel"},
+                                           {"vraag": "Wat is een belastingschuld?", "soort": "begrippenkader"})
+    await _patch_deelvraag(client, wg["id"], dv1["id"], stappen=[st1])
+    data = {"werkgebied": await werkgebied_store.haal(wg["id"]), "overzicht": await bronselectie.overzicht(wg["id"]),
+            "scenarios": await scenario_store_lijst(wg["id"]), "controle": await scenario_controle.controle(wg["id"])}
+    rapport_scenarios = export._scenarios(data, {})
+    assert rapport_scenarios[0].stappen[0].deelvragen == ["Deelvraag 1: Wanneer uitstel?"]
+    a = export._afbakening(data)
+    assert a.in_orde is False and a.stappen_zonder_deelvraag == ["S01.2 verlenen van uitstel"]
+    assert a.deelvragen_zonder_stap == []
+    regels = scenarios_regels(rapport_scenarios, a)
+    teksten = [t for _s, t in regels]
+    assert "Deelvragen: Deelvraag 1: Wanneer uitstel?" in teksten and "Afbakening" in teksten
+    assert "– S01.2 verlenen van uitstel" in teksten
+
+    d = export._deelvragen(data, {})
+    assert d.deelvragen[0].stappen == ["S01.1 verzoek om uitstel van betaling"] and d.deelvragen[1].soort == "begrippenkader"
+    regels = deelvragen_regels(d)
+    assert ("Heading2", "Uitstel") in regels and ("Heading2", "Zonder onderwerp") in regels
+    assert ("Heading3", "Deelvraag 1") in regels
+    assert ("Meta", "Gebeurtenissen: S01.1 verzoek om uitstel van betaling") in regels
+    assert ("Meta", "Soort: over het begrippenkader") in regels
+
+
+async def scenario_store_lijst(werkgebied_id: str) -> list:
+    from app import scenario_store
+    return await scenario_store.lijst(werkgebied_id)
