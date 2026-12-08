@@ -219,7 +219,12 @@ def _bundel(plan: Plan, aflopen: list[Afloop], stand: dict[str, Any]) -> tuple[s
         delen += ["**Wacht op jou**", *wacht, ""]
     if mislukt:
         delen += ["**Mislukt of niet aan bod**", *mislukt, ""]
-    if plan.volgorde:
+    if plan.volgorde and mislukt:
+        # Review graph-qa punt 7: een fase met een mislukt kind is niet af. Ze blijft *in behandeling*, dus de knop
+        # hieronder komt bij deze fase terug in plaats van verder te gaan.
+        delen.append("Deze fase is niet af: wat mislukte of niet aan bod kwam, staat hierboven. Ze blijft in behandeling; "
+                     "de knop hieronder maakt het plan voor deze fase opnieuw, op de stand van dat moment.")
+    elif plan.volgorde:
         delen.append("Beoordeel wat er ligt; ik neem zelf niets op. De knop hieronder maakt het plan voor de volgende fase "
                      "van de werkvolgorde, op de stand van dat moment.")
     elif plan.opdracht == "bronnen":
@@ -422,7 +427,9 @@ async def regie_stroom(
         eind = "gestopt" if gestopt else "mislukt" if alles_mis else "klaar"
         with contextlib.suppress(WetsanalyseApiFout):
             await api.wijzig_delegatie(regie_id, {"status": eind, "uitkomst": tellingen})
-        if eind == "klaar":
+        if eind == "klaar" and all(a.uitkomst == "klaar" for a in aflopen):
+            # Pas voorlopig afgerond als elk kind klaar is: anders slaat de werkvolgorde deze fase voortaan over en komt
+            # de regie nooit terug bij de deelvraag die mislukte (review graph-qa punt 7).
             await _zet_stand(api, plan, "afronden", voortgang)
         logger.info("regie_afloop", extra={"categorie": "functioneel", "regie_id": regie_id, "run_id": run_id,
                                            "opdracht": plan.opdracht, "eind": eind, "taken": len(plan.taken),

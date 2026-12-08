@@ -544,9 +544,11 @@ compileren, SSE-events leveren, en per beurt de beurtvelden resetten.
   bronspoor en geeft de tekst bij de weigering mee; het model wijst daarna een passage aan of laat het weg. Uit het geheugen
   van het model haalt de code niets op. Een markering "niet opgehaald" bestaat bewust niet. **Wat al gelezen is, neemt de code zelf
   over** (hermeting spoor X, BK-07: twee weigeringen, daarna tekst met een citaat dat niet letterlijk was, *ongegrond*):
-  noemt de uitleg een artikel waarvan de tekst gelezen is, of dat een gelezen bepaling noemt, dan zet de code die passage
-  erbij (`duiding.uit_gelezen_tekst`: de eerste zin van het artikel, of de zin die het noemt; hoogstens `MAX_AANVULLEN`,
-  `waarom` leeg, logregel `passage overgenomen`). Alleen wat niet gelezen is, blijft een weigering (`genoemd_op_te_halen`,
+  noemt de uitleg een artikel dat een gelezen bepaling noemt, dan zet de code de zin die het noemt erbij
+  (`duiding.uit_gelezen_tekst`; hoogstens `MAX_AANVULLEN`, `waarom` leeg, logregel `passage overgenomen`). Is de tekst van
+  het artikel zelf gelezen zonder aangewezen passage, dan weigert de code niet, maar plakt ze er ook geen eerste zin bij:
+  die is letterlijk, maar draagt de bewering niet. Een `Leemte` zegt dan dat de bewering niet met een citaat gestaafd is
+  (`zonder_citaat_tekst`; review graph-qa punt 17). Alleen wat niet gelezen is, blijft een weigering (`genoemd_op_te_halen`,
   `genoemd_onbekend`, `genoemd_live`). Een artikel waar de opgehaalde bepaling naar verwijst en dat de graaf niet heeft (`vullen.verwezen_buiten_graaf`: het label van de importer, "art. 53 (BWBR0001860)", zonder `doelRegeling`), mag de uitleg zonder passage noemen: de verwijzing is wat er over te weten valt (ADR-016 ronde 4, E03: na de weigering zocht het model de Faillissementswet op).
   Citeren kan alleen uit rijen met een iri bij hun tekst, dus niet uit `get_context`.
   `verify_node` toetst de blokken `annotaties`, `begrippen` en `leemte` niet (`NIET_GETOETST`): afgeleide duiding en tekst van de code.

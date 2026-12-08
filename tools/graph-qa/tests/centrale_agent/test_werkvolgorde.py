@@ -212,6 +212,29 @@ def test_een_bevestigde_fase_zet_haar_stand_en_de_knop_vraagt_de_volgende():
     assert slot["bevestiging"]["plan_id"] == rg.VOLGENDE_FASE and slot["bevestiging"]["volgorde"] is True
 
 
+def test_een_fase_met_een_mislukt_kind_blijft_in_behandeling():
+    """Review graph-qa punt 7: deelvraag A klaar, B mislukt. De fase gaat niet op voorlopig afgerond, anders slaat de
+    werkvolgorde haar over en komt de regie nooit meer bij B; de bundel noemt B en zegt dat de fase niet af is."""
+    class TweeDeelvragen(NepApi):
+        async def lijst_scenarios(self, wid):
+            return [{**HAPPY, "inhoud": {"stappen": [_stap("S1.1", "d1", "d2")]}}]
+
+    plan = asyncio.run(rg.plan_volgorde(TweeDeelvragen(), WG))
+    assert [t.deelvraag_id for t in plan.taken] == ["d1", "d2"]
+    api, kinderen = TweeDeelvragen(), Kinderen(faalt={"kind-2"})
+    verzoek = ChatRequest(question="Werk dit werkgebied uit", conversation_id="regie", werkgebied_id=WG,
+                          actie="regie_uitwerken", plan_id=plan.plan_id)
+    _draai(verzoek, api, kinderen)
+    assert api.gezet == [("regie", "1:st-S11", "starten")], "geen afronden met een mislukt kind"
+    slot = api.berichten[-1]
+    assert "**Mislukt of niet aan bod**" in slot["tekst"] and "Deze fase is niet af" in slot["tekst"]
+    assert api.wijzigingen[-1]["uitkomst"]["mislukt"] == 1
+    # Met de stand van nu (in behandeling) kiest de volgende klik dezelfde fase opnieuw.
+    opnieuw = asyncio.run(rg.plan_volgorde(TweeDeelvragen(voortgang=[{"soort": "regie", "onderwerp": "1:st-S11",
+                                                                         "stand": "in_behandeling"}]), WG))
+    assert (opnieuw.fase, opnieuw.eenheid) == ("1", "st-S11")
+
+
 def test_de_volgende_fase_knop_neemt_het_plan_van_nu():
     api, kinderen = NepApi(voortgang=_gedaan("st-S11", "1")), Kinderen()
     verzoek = ChatRequest(question="Werk dit werkgebied uit", conversation_id="regie", werkgebied_id=WG,
