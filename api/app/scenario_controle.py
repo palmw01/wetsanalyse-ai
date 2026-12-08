@@ -14,7 +14,8 @@ Fase 2e (G10e) voegt twee dingen toe, ook deterministisch:
 
 - **De controles van M02 §3.6.1** in `controle` onder `onderbouwing`, met een eigen `in_orde` (de `in_orde` bovenaan
   blijft die van 1e): `rechtsfeiten_zonder_bron`, `rechtsbetrekkingen_zonder_bron` (in een toestand) en
-  `rechtsfeiten_zonder_gevolg`. Een stap buiten het werkgebied telt niet mee.
+  `rechtsfeiten_zonder_gevolg`. Een stap buiten het werkgebied telt niet mee. Een bron is een bron van de stap, een
+  markering die er nog is, of een begrip met een passage (`Bronstand`, dezelfde voorwaarde als de herleiding).
 - **De signalen van 3c** (`signalen`, per scenario): een begrip op een rechtsbetrekking of rechtsfeit dat in geen stap
   voorkomt, een stap die een vervangen begrip noemt (met de opvolger), een rechtsfeit zonder bron, en *opnieuw
   naspelen* (K4). Over de eerste drie beslist de jurist met *hoort er niet in* (`scenario_signaalbesluiten`, sleutel
@@ -22,7 +23,7 @@ Fase 2e (G10e) voegt twee dingen toe, ook deterministisch:
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, NamedTuple
 
 from sqlalchemy import select
 
@@ -64,31 +65,47 @@ def heeft_rechtsfeit(stap: dict) -> bool:
     return bool(feit.get("markering_id") or feit.get("begrip_id"))
 
 
-def rechtsfeit_met_bron(stap: dict, markeringen_er: set[str]) -> bool:
-    """Een rechtsfeit heeft een bron als de stap er een draagt, of als het rechtsfeit een markering is die er nog is (de
-    markering staat in de wettekst)."""
+class Bronstand(NamedTuple):
+    """Wat in de stappen een bron draagt: de markeringen die er nog zijn en de begrippen met een passage
+    (`begrip_store.met_passage`, dezelfde voorwaarde als de herleiding)."""
+    markeringen: set[str]
+    begrippen: set[str]
+
+    def draagt(self, verwijzing: dict | None) -> bool:
+        v = verwijzing or {}
+        return v.get("id", "") in {"markering": self.markeringen, "begrip": self.begrippen}.get(v.get("soort", ""), ())
+
+
+def rechtsfeit_met_bron(stap: dict, bron: Bronstand) -> bool:
+    """Een rechtsfeit heeft een bron als de stap er een draagt, als het rechtsfeit een markering is die er nog is (de
+    markering staat in de wettekst), of een begrip met een passage (die staat in de wettekst)."""
     feit = stap.get("rechtsfeit") or {}
-    return bool(stap.get("bronnen")) or feit.get("markering_id", "") in markeringen_er
+    return bool(stap.get("bronnen")) or bron.draagt({"soort": "markering", "id": feit.get("markering_id", "")}) \
+        or bron.draagt({"soort": "begrip", "id": feit.get("begrip_id", "")})
 
 
-def betrekking_met_bron(rb: dict, markeringen_er: set[str]) -> bool:
-    v = rb.get("verwijzing") or {}
-    return bool(rb.get("bronnen")) or (v.get("soort") == "markering" and v.get("id") in markeringen_er)
+def betrekking_met_bron(rb: dict, bron: Bronstand) -> bool:
+    return bool(rb.get("bronnen")) or bron.draagt(rb.get("verwijzing"))
 
 
 def _binnen(stap: dict) -> bool:
     return not (stap.get("buiten_werkgebied") or {}).get("reden")
 
 
-async def _markeringen_er(conn, scenarios) -> set[str]:
-    ids = {m for r in scenarios for st in (r.inhoud or {}).get("stappen", []) for m in genoemd(st)[1]}
-    ids |= {b["id"] for r in scenarios for st in (r.inhoud or {}).get("stappen", [])
+async def bronstand(conn, werkgebied_id: str, scenarios) -> Bronstand:
+    """De bronstand van wat deze scenario's noemen, in hoogstens twee queries."""
+    from .begrip_store import met_passage
+    stappen = [st for r in scenarios for st in (r.inhoud or {}).get("stappen", [])]
+    ids = {m for st in stappen for m in genoemd(st)[1]}
+    ids |= {b["id"] for st in stappen
             for b in [*st.get("bronnen", []), *(x for rb in _betrekkingen(st) for x in rb.get("bronnen", []))]
             if b["soort"] == "markering"}
-    if not ids:
-        return set()
-    e = db.annotatie_v2_elementen
-    return set((await conn.execute(select(e.c.id).where(e.c.id.in_(ids)))).scalars())
+    begrippen = {b for st in stappen for b in genoemd(st)[0]}
+    e, k = db.annotatie_v2_elementen, db.begrip_koppelingen
+    er = set((await conn.execute(select(e.c.id).where(e.c.id.in_(ids)))).scalars()) if ids else set()
+    met = set((await conn.execute(select(k.c.begrip_id).distinct().where(
+        met_passage(werkgebied_id), k.c.begrip_id.in_(begrippen))))) if begrippen else set()
+    return Bronstand(er, {r[0] for r in met})
 
 
 def _stapregel(r, n: int, st: dict) -> dict:
@@ -97,7 +114,7 @@ def _stapregel(r, n: int, st: dict) -> dict:
             "gebeurtenis": st.get("gebeurtenis", "")}
 
 
-def onderbouwing(scenarios, markeringen_er: set[str]) -> dict:
+def onderbouwing(scenarios, bron: Bronstand) -> dict:
     """De controles van M02 §3.6.1 over de stappen van deze scenario's: elk rechtsfeit en elke rechtsbetrekking in een
     toestand heeft een bron, en elk rechtsfeit een rechtsgevolg. Puur."""
     zonder_bron, rb_zonder_bron, zonder_gevolg = [], [], []
@@ -106,13 +123,13 @@ def onderbouwing(scenarios, markeringen_er: set[str]) -> dict:
             if not _binnen(st):
                 continue
             regel = _stapregel(r, n, st)
-            if heeft_rechtsfeit(st) and not rechtsfeit_met_bron(st, markeringen_er):
+            if heeft_rechtsfeit(st) and not rechtsfeit_met_bron(st, bron):
                 zonder_bron.append(regel)
             if heeft_rechtsfeit(st) and not st.get("rechtsgevolgen"):
                 zonder_gevolg.append(regel)
             for toestand in ("voor", "na"):
                 for rb in st.get(f"toestand_{toestand}", []):
-                    if not betrekking_met_bron(rb, markeringen_er):
+                    if not betrekking_met_bron(rb, bron):
                         rb_zonder_bron.append({**regel, "toestand": toestand, "tekst": rb.get("tekst", ""),
                                                "verwijzing": rb.get("verwijzing")})
     uit = {"rechtsfeiten_zonder_bron": zonder_bron, "rechtsbetrekkingen_zonder_bron": rb_zonder_bron,
@@ -148,7 +165,7 @@ async def controle_in(conn, werkgebied_id: str) -> dict:
         "scenarios_zonder_happy": zonder_happy,
     }
     uit["in_orde"] = not any(uit.values())
-    uit["onderbouwing"] = onderbouwing(scenarios, await _markeringen_er(conn, scenarios))
+    uit["onderbouwing"] = onderbouwing(scenarios, await bronstand(conn, werkgebied_id, scenarios))
     uit["telling"] = {"deelvragen": len(vragen), "stappen": len(stappen), "scenarios": len(scenarios),
                       "deelvragen_buiten_scenario": sum(1 for d in vragen if d["buiten_scenario"] and not d["stappen"]),
                       "stappen_buiten_werkgebied": sum(1 for st in stappen.values() if st["buiten_werkgebied"])}
@@ -220,7 +237,7 @@ async def signalen_in(conn, werkgebied_id: str, rows) -> dict[str, dict]:
         select(b.c.id, b.c.status, b.c.inhoud).where(b.c.id.in_(direct)))).all()} if direct else {}
     opvolging = await begrip_store._opvolging(conn, werkgebied_id) if any(
         s_ == "vervangen" for s_, _ in begripstand.values()) else {}
-    er = await _markeringen_er(conn, rows)
+    er = await bronstand(conn, werkgebied_id, rows)
     besluiten = {(r.scenario_id, r.sleutel): {"reden": r.reden, "door": r.door, "op": db.aware(r.op).isoformat()}
                  for r in (await conn.execute(select(sb).where(sb.c.scenario_id.in_([r.id for r in rows])))).all()}
     naspelingen = await scenario_naspelen.laatste_in(conn, rows)

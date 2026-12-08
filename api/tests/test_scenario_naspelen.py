@@ -7,7 +7,7 @@ from sqlalchemy import insert, select, update
 
 from app import db
 from app import werkgebied_export as export
-from gedeelde_bron import ART, _bron, _nieuw, client, database, graaf  # noqa: F401
+from gedeelde_bron import ART, ONE, _bron, _nieuw, client, database, graaf  # noqa: F401
 from test_regels import _accordeer_begrip, _annoteer, _begrip, _keur_goed
 from test_scenarios import _happy, _url, _wg_met_voorbeelden
 
@@ -23,6 +23,14 @@ async def _opzet(client):
     ids = await _annoteer()
     wg = (await _bron(client, await _wg_met_voorbeelden(client), bron_iri=ART))["werkgebied"]
     return wg, ids
+
+
+async def _zonder_passage(b: dict) -> dict:
+    """De koppeling van het begrip afgewezen: het begrip draagt dan geen bron meer (`begrip_store.met_passage`)."""
+    async with db.get_engine().begin() as conn:
+        await conn.execute(update(db.begrip_koppelingen).where(db.begrip_koppelingen.c.begrip_id == b["id"])
+                           .values(beoordeling="afgewezen"))
+    return b
 
 
 def _kaal(stappen: list[dict]) -> list[dict]:
@@ -45,7 +53,8 @@ async def test_de_drie_signalen_en_een_besluit(client):
     wg, ids = await _opzet(client)
     await _klasse(ids["rs"], "Rechtsbetrekking")
     schuld = await _begrip(client, wg, "belastingschuld", ids["rs"])
-    oud = await _begrip(client, wg, "uitstel", ids["ar"])
+    # Zonder passage draagt het begrip geen bron; met een passage zou het rechtsfeit er een hebben.
+    oud = await _zonder_passage(await _begrip(client, wg, "uitstel", ids["ar"]))
     stap_feit = {"gebeurtenis": "verlenen van uitstel", "soort": "handeling", "rechtsfeit": {"begrip_id": oud["id"]}}
     s = (await client.post(_url(wg), json={"inhoud": _happy(wg, stappen=[stap_feit])})).json()
     st = s["inhoud"]["stappen"][0]
@@ -60,7 +69,10 @@ async def test_de_drie_signalen_en_een_besluit(client):
     assert (await client.get(_url(wg)))  .json()["scenarios"][0]["signalen"] == s["signalen"]
     assert (await client.get(_url(wg, s["id"], "signalen"))).json() == s["signalen"]
 
-    # Het begrip vervangen: de stap noemt nu een vervangen begrip, met de opvolger.
+    # Het begrip vervangen (dat vraagt weer een passage): de stap noemt nu een vervangen begrip, met de opvolger.
+    async with db.get_engine().begin() as conn:
+        await conn.execute(update(db.begrip_koppelingen).where(db.begrip_koppelingen.c.begrip_id == oud["id"])
+                           .values(beoordeling="open"))
     r = await client.post(f"/v1/werkgebieden/{wg['id']}/begrippen/{oud['id']}/nieuwe-betekenis",
                           json={"verwachte_revisie": oud["revisie"], "reden": "Een andere betekenis."})
     assert r.status_code == 201, r.text
@@ -135,6 +147,42 @@ async def test_de_onderbouwing_van_de_stappen(client):
         await conn.execute(db.annotatie_v2_elementen.delete().where(db.annotatie_v2_elementen.c.id == ids["ar"]))
     o = (await client.get(_url(wg, "controle"))).json()["onderbouwing"]
     assert [x["nr"] for x in o["rechtsfeiten_zonder_bron"]] == ["S01.1"]
+
+
+
+async def test_een_begrip_met_een_passage_is_een_bron_net_als_in_de_herleiding(client):
+    """Toets en herleiding gebruiken één regel (`begrip_store.met_passage`): een rechtsbetrekking of rechtsfeit dat naar
+    een begrip met een passage verwijst, heeft een bron (acceptatietest fase 3, 8 dec 2026: de toets meldde "geen bron"
+    terwijl de herleiding het begrip bij lid 1 liet uitkomen). Zonder passage, of met alleen een afgewezen koppeling, heeft
+    het er in beide geen."""
+    wg, ids = await _opzet(client)
+    met = await _begrip(client, wg, "uitstel", ids["ar"])
+    zonder = await _zonder_passage(await _begrip(client, wg, "betalingsregeling", ids["var"]))
+    stappen = [{"gebeurtenis": "verlenen van uitstel", "rechtsfeit": {"begrip_id": met["id"]},
+                "rechtsgevolgen": [{"effect": "ontstaat", "rechtsbetrekking": {"tekst": "uitstel"}}],
+                "toestand_na": [{"tekst": "uitstel", "verwijzing": {"soort": "begrip", "id": met["id"]}}]},
+               {"gebeurtenis": "treffen van een regeling", "rechtsfeit": {"begrip_id": zonder["id"]},
+                "rechtsgevolgen": [{"effect": "ontstaat", "rechtsbetrekking": {"tekst": "regeling"}}],
+                "toestand_na": [{"tekst": "regeling", "verwijzing": {"soort": "begrip", "id": zonder["id"]}}]}]
+    s = (await client.post(_url(wg), json={"inhoud": _happy(wg, stappen=stappen)})).json()
+    o = (await client.get(_url(wg, "controle"))).json()["onderbouwing"]
+    assert [x["nr"] for x in o["rechtsfeiten_zonder_bron"]] == ["S01.2"]
+    assert [(x["nr"], x["toestand"]) for x in o["rechtsbetrekkingen_zonder_bron"]] == [("S01.2", "na")]
+    assert [x["sleutel"] for x in s["signalen"]["open"] if x["soort"] == "rechtsfeit_zonder_bron"] == [
+        f"rechtsfeit_zonder_bron:{s['inhoud']['stappen'][1]['id']}"]
+
+    # De herleiding zegt hetzelfde: de eerste stap komt bij lid 1 uit, de tweede bij geen bronnode.
+    h = (await client.get(f"/v1/werkgebieden/{wg['id']}/herleiding")).json()
+    stap = {r["id"]: r for g in h["groepen"] if g["soort"] == "stap" for r in g["rijen"]}
+    een, twee = (stap[st["id"]] for st in s["inhoud"]["stappen"])
+    assert not een["zonder_bron"] and [b["id"] for b in een["bronnen"]] == [ONE]
+    assert twee["zonder_bron"]
+
+    # De toets leest dezelfde controle: alleen de tweede stap mist een bron.
+    t = (await client.get(f"/v1/werkgebieden/{wg['id']}/toets")).json()
+    items = [i for a in t["aspecten"] if a["sleutel"] == "praktijkvoorbeelden" for i in a["items"]]
+    zonder = [(i["label"], p) for i in items for p in i["punten"] if "geen bron" in p]
+    assert len(zonder) == 3 and all("S01.2" in label or "S01.2" in p for label, p in zonder), zonder
 
 
 # --- 4a: naspelen ------------------------------------------------------------------------------------------
@@ -298,7 +346,8 @@ async def test_het_rapport_noemt_de_naspeling_de_signalen_en_de_onderbouwing(cli
     from app import scenario_controle, scenario_store, werkgebied_store
     from app.werkgebied_rapport import scenarios_regels
     wg, ids = await _opzet(client)
-    stap = {"gebeurtenis": "verlenen van uitstel", "rechtsfeit": {"begrip_id": (await _begrip(client, wg, "uitstel", ids["ar"]))["id"]}}
+    uitstel = await _zonder_passage(await _begrip(client, wg, "uitstel", ids["ar"]))
+    stap = {"gebeurtenis": "verlenen van uitstel", "rechtsfeit": {"begrip_id": uitstel["id"]}}
     s = (await client.post(_url(wg), json={"inhoud": _happy(wg, stappen=[stap])})).json()
     n = (await client.post(_url(wg, s["id"], "naspelingen"))).json()
     await client.post(_url(wg, s["id"], "naspelingen", n["id"], "oordelen"),
@@ -316,3 +365,24 @@ async def test_het_rapport_noemt_de_naspeling_de_signalen_en_de_onderbouwing(cli
     assert "Onderbouwing van de stappen" in tekst and "Rechtsfeiten zonder rechtsgevolg:" in tekst
     # Nooit nagespeeld zegt dat.
     assert "Nog niet nagespeeld." in [t for _s, t in scenarios_regels([sc.model_copy(update={"naspeling": ""})])]
+
+
+def test_het_rapport_noemt_een_stap_een_markering_en_een_telling_goed():
+    """Drie fouten uit de acceptatietest van fase 3 (8 dec 2026): een open punt aan een stap heette "regel st-…", er
+    stond "1 stappen nog open", en een markering zonder vindplaats gaf "(Tijdsaanduiding, )"."""
+    data = {"scenarios": [{"sid": "S01", "inhoud": {"stappen": [{"id": "st-1", "nr": "S01.2",
+                                                                    "gebeurtenis": "verlenen van uitstel"}]}}],
+            "inventaris": {"elementen": [{"id": "m1", "tekst": "binnen zes weken", "klasse": "Tijdsaanduiding",
+                                          "bron_iri": ""}], "afgewezen": []},
+            "regels": [], "begrippen": [], "werkgebied": {}}
+    assert export._aanhaking({"soort": "stap", "id": "st-1", "scenario": "s1"}, data, {}) == \
+        "stap S01.2 “verlenen van uitstel” van scenario S01"
+    assert export._aanhaking({"soort": "stap", "id": "st-weg", "scenario": "s1"}, data, {}) == \
+        "stap st-weg (bestaat niet meer)"
+    assert export._aanhaking({"soort": "markering", "id": "m1"}, data, {}) == \
+        "markering “binnen zes weken” (Tijdsaanduiding)"
+
+    n = {"scenario_revisie": 2, "begonnen": "2026-12-08T10:00:00+00:00", "afgerond": None,
+         "telling": {"klopt": 0, "klopt_niet": 0, "onduidelijk": 0, "open": 1}}
+    assert "; 1 stap nog open." in export._naspeling_zin(n)
+    assert "; 3 stappen nog open." in export._naspeling_zin({**n, "telling": {**n["telling"], "open": 3}})

@@ -67,6 +67,19 @@ def lezing_zonder_grondslag(inhoud: dict, keuze: dict | None) -> str:
     return gekozen if lezing is not None and not lezing.get("grondslag") else ""
 
 
+
+def zonder_vervolgstap(soort: str, status: str, inhoud: dict) -> bool:
+    """Een open punt waarvan niet blijkt hoe het verder gaat (kwaliteitsrubriek, aspect Reviewbaarheid: "open vragen
+    hebben impact en vervolgstap"). De impact is er altijd (`hangt_aan`, verplicht). De vervolgstap is iets wat nog getoetst
+    moet worden (`te_toetsen`, niet getoetst), of de keuze tussen de lezingen van een interpretatiekeuze. Een gat in de
+    annotatie noemt zijn vervolgstap zelf (de relatie leggen, of besluiten dat ze niet in deze tekst staat), en ontbrekend
+    uitvoeringsbeleid heeft er een eigen regel voor (signaleren). Voor de werkgebiedtoets (G5)."""
+    if status != "open" or soort in ("gat_in_de_annotatie", "ontbrekend_uitvoeringsbeleid"):
+        return False
+    if any(not t.get("getoetst") for t in inhoud.get("te_toetsen") or []):
+        return False
+    return not (soort == "interpretatiekeuze" and len(inhoud.get("lezingen") or []) >= 2)
+
 # --- aanhakingen ---------------------------------------------------------------------------------------
 
 async def _bestaande(conn, werkgebied_id: str, aanhakingen: list[dict]) -> set[tuple[str, str]]:
@@ -534,6 +547,11 @@ async def stel_synoniemen_voor(conn, werkgebied_id: str, begrip_id: str, actor: 
     return await maak_in(conn, werkgebied_id, inhoud, "systeem", actor)
 
 
+def stap_label(stap: dict) -> str:
+    """Een stap als aanhaking: met haar nummer, gebeurtenis en scenario. Eén vorm voor de oplevering en het rapport."""
+    return f"stap {stap['nr']} “{stap['gebeurtenis']}” van scenario {stap['sid']}"
+
+
 async def aanhaking_labels(werkgebied_id: str, punten: list[dict]) -> dict[tuple[str, str, str], str]:
     """Waar de punten aan hangen, leesbaar en zonder graaf: de naam van een regel of begrip, de vraag van een deelvraag,
     een markering met haar klasse en plek uit de IRI (`plek_label`). Voor de oplevering per geadresseerde (G2)."""
@@ -561,8 +579,7 @@ async def aanhaking_labels(werkgebied_id: str, punten: list[dict]) -> dict[tuple
         if per.get("stap"):
             from . import scenario_store
             stappen = await scenario_store.stappen_in(conn, werkgebied_id)
-            namen |= {("stap", i): f"stap {st['nr']} “{st['gebeurtenis']}” van scenario {st['sid']}"
-                      for i, st in stappen.items() if i in per["stap"]}
+            namen |= {("stap", i): stap_label(st) for i, st in stappen.items() if i in per["stap"]}
         if per.get("markering"):
             e = db.annotatie_v2_elementen
             for row in (await conn.execute(select(e.c.id, e.c.inhoud).where(e.c.id.in_(per["markering"])))).all():

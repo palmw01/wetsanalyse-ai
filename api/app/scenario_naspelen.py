@@ -82,12 +82,21 @@ async def laatste_in(conn, rows) -> dict[str, dict]:
     laatste: dict[str, Any] = {}
     for x in (await conn.execute(select(n).where(n.c.scenario_id.in_(ids)).order_by(n.c.begonnen, n.c.id))).all():
         laatste[x.scenario_id] = x
+    # De inhoud van elke genaspeelde revisie in één leesronde, niet één query per scenario (plan methode-gaten fase 3
+    # §7: de toets leest dit voor elk scenario). De ruimere selectie op id én revisie filtert hieronder op het paar.
+    r_ = db.scenario_revisies
+    paren = {(x.scenario_id, x.scenario_revisie) for x in laatste.values()}
+    inhoud: dict[tuple[str, int], dict] = {}
+    if paren:
+        q = select(r_.c.scenario_id, r_.c.revisie, r_.c.inhoud).where(
+            r_.c.scenario_id.in_({s for s, _ in paren}), r_.c.revisie.in_({v for _, v in paren}))
+        inhoud = {(s, v): i or {} for s, v, i in (await conn.execute(q)).all() if (s, v) in paren}
     uit: dict[str, dict] = {}
     for r in rows:
         x = laatste.get(r.id)
         if x is None:
             continue
-        toen = await _inhoud_op(conn, r.id, x.scenario_revisie)
+        toen = inhoud.get((r.id, x.scenario_revisie), {})
         stappen = toen.get("stappen", [])
         uit[r.id] = {"id": x.id, "scenario_revisie": x.scenario_revisie, "door": x.door, "begonnen": _iso(x.begonnen),
                      "afgerond": _iso(x.afgerond), "telling": _telling(stappen, x.oordelen or {}),
