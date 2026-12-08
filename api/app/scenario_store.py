@@ -247,7 +247,10 @@ async def voorstel(werkgebied_id: str, scenario_id: str) -> dict:
             raise _niet_gevonden()
         stappen = (row.inhoud or {}).get("stappen", [])
         feiten = {(st.get("rechtsfeit") or {}).get("markering_id", "") for st in stappen} - {""}
-        relaties = [x.inhoud for x in (await conn.execute(select(r.c.inhoud))).all()
+        # In SQL gefilterd op type en de kant *van* (review api, 8 dec 2026), niet de hele relatietabel.
+        relaties = [x.inhoud for x in (await conn.execute(select(r.c.inhoud).where(
+            r.c.inhoud["type"].as_string().in_(sorted(sv.EFFECT_VAN)),
+            r.c.inhoud[("van", "id")].as_string().in_(sorted(feiten))))).all()
                     if x.inhoud and x.inhoud.get("type") in sv.EFFECT_VAN] if feiten else []
         per_feit = sv.relaties_per_rechtsfeit(relaties, feiten)
         ids = feiten | {x["naar"]["id"] for lijst in per_feit.values() for x in lijst if x["naar"].get("soort") == "element"}
@@ -439,9 +442,10 @@ def _gewijzigde_velden(oud: dict, nieuw: dict) -> list[str]:
     return sorted(k for k in {*oud, *nieuw} if oud.get(k) != nieuw.get(k))
 
 
-async def wijzig(werkgebied_id: str, scenario_id: str, w: ScenarioWijziging, actor: str) -> dict:
+async def wijzig(werkgebied_id: str, scenario_id: str, w: ScenarioWijziging, actor: str, *, agent: bool = False) -> dict:
     """De hele inhoud vervangen: naam, voorbeeld, rechtssubject, de stappen. Een stap met een bekend id blijft die stap.
-    Een geaccordeerd scenario wordt weer een concept."""
+    Een geaccordeerd scenario wordt weer een concept. Dat mag alleen de jurist: accorderen en heropenen zijn van hem, dus
+    het agent-token (`agent`) krijgt op een geaccordeerd scenario een 409 `geaccordeerd` (review api, 8 dec 2026)."""
     detail: dict = {}
     async with db.get_engine().begin() as conn:
         async with _gewijzigd_in(conn, werkgebied_id, scenario_id, w.verwachte_revisie, actor, "scenario-gewijzigd",
@@ -449,6 +453,10 @@ async def wijzig(werkgebied_id: str, scenario_id: str, w: ScenarioWijziging, act
             nieuw = _met_stap_ids(w.inhoud.model_dump(mode="json"), row.inhoud)
             if nieuw == row.inhoud:
                 stand["geen_wijziging"] = True
+            elif agent and row.status == "geaccordeerd":
+                raise HTTPException(409, {"fout": "geaccordeerd", "status": row.status, "melding":
+                                          "Dit scenario is geaccordeerd. Lex wijzigt het niet; heropen het eerst als "
+                                          "je het wilt aanvullen."})
             else:
                 await _toets_verwijzingen(conn, werkgebied_id, stand["wg_row"], nieuw, scenario_id)
                 await _toets_happy(conn, werkgebied_id, nieuw, scenario_id)

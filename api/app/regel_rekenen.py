@@ -242,15 +242,21 @@ def _bewerk(code: str, a: tuple[str, object], b: tuple[str, object], begrippen: 
         (dag, _), (duur, _) = sorted([(va, sa), (vb, sb)], key=lambda x: x[1] != "datum")
         n, eenheid = duur
         dagen, maanden = EENHEDEN[eenheid]
-        if maanden:
-            totaal = dag.month - 1 + n * maanden
-            jaar, maand = dag.year + totaal // 12, totaal % 12 + 1
-            if dag.day > calendar.monthrange(jaar, maand)[1]:
-                raise _NietTeRekenen(f"{n} {eenheid} na {_toon('datum', dag)} valt op een dag die in die maand niet "
-                                     "bestaat; Lex kort de termijn niet zelf in")
-            uit = date(jaar, maand, dag.day)
-        else:
-            uit = dag + timedelta(days=n * dagen)
+        try:
+            if maanden:
+                totaal = dag.month - 1 + n * maanden
+                jaar, maand = dag.year + totaal // 12, totaal % 12 + 1
+                if jaar > date.max.year:
+                    raise OverflowError
+                if dag.day > calendar.monthrange(jaar, maand)[1]:
+                    raise _NietTeRekenen(f"{n} {eenheid} na {_toon('datum', dag)} valt op een dag die in die maand "
+                                         "niet bestaat; Lex kort de termijn niet zelf in")
+                uit = date(jaar, maand, dag.day)
+            else:
+                uit = dag + timedelta(days=n * dagen)
+        except (OverflowError, ValueError):
+            raise _NietTeRekenen(f"{n} {eenheid} na {_toon('datum', dag)} valt na het jaar {date.max.year}; zo ver "
+                                 "rekent Lex niet") from None
         return "datum", uit, f"{_toon('datum', dag)} + {n} {eenheid} = {_toon('datum', uit)}"
     if sa != sb or not (sa in NUMERIEK or (sa == "datum" and bewerking not in ("som", "verschil"))):
         raise _NietTeRekenen(f"‘{code}’ vraagt twee waarden van dezelfde soort; {na} is {sa} en {nb} is {sb}")
@@ -342,6 +348,12 @@ def reken(inhoud: dict, voorbeeld: dict, begrippen: dict, begrip_van: dict) -> d
     except _NietTeRekenen as f:
         return {"stand": "niet_te_rekenen", "geval": (geval or {}).get("label") if geval else None, "uitkomst": None,
                 "waarde": None, "stappen": stappen, "reden": _zin(f, geval or {})}
+    except (ArithmeticError, ValueError):
+        # Vangnet (review api, 8 dec 2026): een waarde die buiten wat Python kan rekenen valt (een datum na 9999, een
+        # getal dat overloopt), maakt van één voorbeeld `niet_te_rekenen`, nooit een 500 op elke leesroute.
+        return {"stand": "niet_te_rekenen", "geval": (geval or {}).get("label") if geval else None, "uitkomst": None,
+                "waarde": None, "stappen": stappen,
+                "reden": _zin(_NietTeRekenen("een waarde in dit voorbeeld valt buiten wat Lex kan rekenen"), geval or {})}
 
 
 # ---------------------------------------------------------------------------------------------------------------------

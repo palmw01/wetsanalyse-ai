@@ -1231,7 +1231,8 @@ dezelfde bouwstenen (`begrip_store.bewijzen`, `actualiteit`, `in_werkgebied`, `w
   alternatieve term in de gegenereerde `jas_operatoren.py` (`.claude/skills/wetsanalyse/operatoren.json`,
   `tools/graph-qa/scripts/genereer_operatoren.py`, `tests/poort/test_operatoren.py`). Waarden leest hij volgens het
   waardebereik (`past_in`). Alles wat hij niet kan (tekst rond de begrippen, een onbekende operator, werkdagen, een dag
-  die in de doelmaand niet bestaat) is `niet_te_rekenen` met een reden, nooit een gok; een ontbrekende waarde is
+  die in de doelmaand niet bestaat, een termijn voorbij het jaar 9999, en als vangnet elke reken- of waardefout) is
+  `niet_te_rekenen` met een reden, nooit een gok of een 500 op de leesroutes; een ontbrekende waarde is
   `geen_invoer`. `berekend_wijkt_af` is een signaal (geval, datum, getal of ja/nee), geen oordeel, en zwijgt bij
   `kan_niet`. Tests: `tests/test_regel_rekenen.py` en de bevroren set in `tests/test_regels_termijnen.py`.
 - **Lex leest de regels** (stap 7): `GET /v1/werkgebieden/{id}` draagt `regels` (`regel_store.samenvatting`: een telling
@@ -1460,14 +1461,18 @@ opgeslagen**. Een keten is een lijst schakels (`{soort, id, label, rol?, …}`),
 - **Twee routes, twee rollen**: `POST …/werkvoortgang/{soort}/{onderwerp}/stap` (starten, afronden) is van de agent en de
   werkplek en staat in `agent_toegang.TOEGESTAAN`; `…/besluit` (beoordelen, heropenen) is van de jurist en staat daar nooit in.
 - **Bij regels volgt *beoordeeld* uit het accorderen**: het lezen geeft `beoordeeld` (`afgeleid: true`) zodra een regel met
-  die uitvoer geaccordeerd is, en `beoordelen` via de besluitroute is dan 409 `afgeleid`.
+  die uitvoer geaccordeerd is, en `beoordelen` via de besluitroute is dan 409 `afgeleid`. Heropent de jurist na het
+  accorderen, dan wint zijn rij, ook met de stappen die de agent daarna zet (`werkvoortgang._afgeleid`: de rij wint als ze
+  ná het laatste accorderen veranderde). Een stap op een afgeleid beoordeeld onderwerp is daarom 409 `stand`: eerst
+  heropenen (review api, 8 dec 2026).
 - **Idempotent**: een stap naar de stand waar de rij al staat doet niets, ook geen revisietoets; anders
   `verwachte_revisie` → 412.
 - `GET /v1/werkgebieden/{id}` draagt `werkvoortgang` (`samenvatting`: telling per soort en stand, hoogstens
   `MAX_SAMENVATTING` onderwerpen, `afgekapt`); graph-qa zet het in het dossier van het gesprek.
 - **Het agent-token en de regels**: `POST …/regels` mag met het agent-token alleen met herkomst `lex` (anders 403
   `herkomst`) en niet naast een regel met dezelfde uitvoer die niet afgewezen of vervangen is (409 `uitvoer_heeft_regel`;
-  `regels._toets_voorstel_van_lex`). Accorderen, heropenen, afwijzen, wissen en een drager beoordelen staan nooit in
+  `regel_store.maak(..., enige_uitvoer=True)`, onder het werkgebiedslot en in de transactie van het aanmaken, zodat twee
+  runs tegelijk niet allebei een regel maken). Accorderen, heropenen, afwijzen, wissen en een drager beoordelen staan nooit in
   `TOEGESTAAN`.
 - Tests: `tests/test_werkvoortgang.py`, de rechtentabel en `tests/poort/test_agent_toegang.py`.
 
@@ -1525,7 +1530,8 @@ open punt.
   `MAX_SAMENVATTING` in het kort, het happy scenario eerst). Het agent-token schrijft alleen wat de intake
   nodig heeft (G10c, `agent_toegang.TOEGESTAAN`): een scenario maken met herkomst `lex` (een andere herkomst is 403
   `herkomst`, dus altijd een concept), een nieuwe revisie, en de deelvragen aan een stap hangen. Accorderen, heropenen,
-  de volgorde en wissen blijven van de jurist.
+  de volgorde en wissen blijven van de jurist. Een nieuwe revisie van een **geaccordeerd** scenario is daarom ook van de
+  jurist: het agent-token krijgt daar 409 `geaccordeerd` (`scenario_store.wijzig(..., agent=True)`; review api, 8 dec 2026).
 - Artefactsoorten: `scenario` (ref `werkgebied_id`, `scenario_id`) en `scenarios` (ref `werkgebied_id`), met versies.
 - **Stap ↔ deelvraag** (G10d, plan methode-gaten fase 2c): de bestaande koppeltabel `werkgebied_deelvraag_koppelingen`
   met `soort = "stap"` en `doel_id = <stap-id>`; geen eigen mechanisme. Een stap telt zolang hij in een scenario van

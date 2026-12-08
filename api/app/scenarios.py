@@ -3,7 +3,7 @@
 Gedeeld zoals het werkgebied; elke route vraagt een actieve gebruiker, die als actor in de revisies en de audit komt.
 Lex leest de scenario's (de lijst en één scenario staan in `agent_toegang.TOEGESTAAN`) en stelt ze op in de intake
 (G10c): het agent-token maakt alleen een scenario met herkomst `lex`, en dat is altijd een concept. Accorderen en heropenen
-zijn van de jurist. Stijl C: de store gooit de fouten, de router is dun.
+zijn van de jurist, dus een geaccordeerd scenario wijzigt het agent-token niet (409 `geaccordeerd`). Stijl C: de store gooit de fouten, de router is dun.
 """
 from __future__ import annotations
 
@@ -62,7 +62,7 @@ async def get_scenario(werkgebied_id: str, scenario_id: str, actor: str = Depend
 @router.patch("/scenarios/{scenario_id}")
 async def patch_scenario(werkgebied_id: str, scenario_id: str, req: ScenarioWijziging,
                          actor: str = Depends(actieve_userid)):
-    return await store.wijzig(werkgebied_id, scenario_id, req, actor)
+    return await store.wijzig(werkgebied_id, scenario_id, req, actor, agent=huidige_client.get() == AGENT_CLIENT)
 
 
 @router.post("/scenarios/{scenario_id}/accorderen")

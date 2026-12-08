@@ -145,8 +145,21 @@ async def test_de_route_en_overnemen_via_de_patch(client):
                            json={"inhoud": {"naam": "Aanslag tot betaling", "stappen": stappen}})).json()
     url = f"/v1/werkgebieden/{wg['id']}/scenarios/{s['id']}"
 
-    r = await client.get(f"{url}/voorstel")
+    from sqlalchemy import event
+    gelezen: list[str] = []
+
+    def noteer(_conn, _cursor, statement, *_):
+        if "FROM annotatie_v2_relaties" in statement:
+            gelezen.append(statement)
+    engine = db.get_engine().sync_engine
+    event.listen(engine, "before_cursor_execute", noteer)
+    try:
+        r = await client.get(f"{url}/voorstel")
+    finally:
+        event.remove(engine, "before_cursor_execute", noteer)
     assert r.status_code == 200, r.text
+    # Review api (8 dec 2026): de relatietabel wordt in SQL gefilterd, niet helemaal gelezen.
+    assert gelezen and all("WHERE" in q for q in gelezen), gelezen
     v = r.json()
     assert (v["scenario_id"], v["sid"], v["revisie"]) == (s["id"], s["sid"], 1)
     assert v["telling"] == {"stappen": 3, "met_voorstel": 3, "met_gat": 0, "over_te_nemen": 3}
