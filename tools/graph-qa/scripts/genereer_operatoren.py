@@ -94,24 +94,22 @@ def genereer(bron: Path = BRON) -> dict[Path, str]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Schrijf de kopie, of toets haar met `--check` (exitcode 1 als ze niet bij de skill past)."""
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--check", action="store_true",
-                   help="niets schrijven; exitcode 1 als een kopie niet bij de skill past")
-    args = p.parse_args(argv)
-    afwijkend = []
-    for doel, inhoud in genereer().items():
-        if args.check:
-            if not doel.exists() or doel.read_text(encoding="utf-8") != inhoud:
-                afwijkend.append(doel)
-        else:
+    p.add_argument("--check", action="store_true", help="niets schrijven, alleen toetsen")
+    toets = p.parse_args(argv).check
+    verwacht = genereer()
+    if not toets:
+        for doel, inhoud in verwacht.items():
             doel.write_text(inhoud, encoding="utf-8")
-    if afwijkend:
-        for doel in afwijkend:
-            print(f"{doel.relative_to(WORTEL)} loopt uit de pas met operatoren.json.", file=sys.stderr)
-        print("Draai: python3 tools/graph-qa/scripts/genereer_operatoren.py", file=sys.stderr)
-        return 1
-    print("operatoren " + ("komen overeen met de skill." if args.check else "bijgewerkt uit de skill."))
-    return 0
+        print("operatoren bijgewerkt uit de skill.")
+        return 0
+    oud = [d for d, inhoud in verwacht.items() if not d.exists() or d.read_text(encoding="utf-8") != inhoud]
+    for doel in oud:
+        print(f"{doel.relative_to(WORTEL)} loopt uit de pas met operatoren.json.", file=sys.stderr)
+    print("Draai: python3 tools/graph-qa/scripts/genereer_operatoren.py" if oud
+          else "operatoren komen overeen met de skill.", file=sys.stderr if oud else sys.stdout)
+    return 1 if oud else 0
 
 
 if __name__ == "__main__":
