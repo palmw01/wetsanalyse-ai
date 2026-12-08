@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
-const { useOnbewaardBewaker } = await import("./useOnbewaardBewaker");
+const { useOnbewaardBewaker, useOnbewaardPerBlok } = await import("./useOnbewaardBewaker");
 
 function link(href: string): HTMLAnchorElement {
   const a = document.createElement("a");
@@ -91,5 +91,43 @@ describe("useOnbewaardBewaker [R08]", () => {
     onbewaard = false;
     rerender();
     expect(result.current.wachtend).toBeNull();
+  });
+});
+
+describe("useOnbewaardPerBlok", () => {
+  it("een blok dat opslaat zet de vlag van een ander open blok niet uit", () => {
+    const { result } = renderHook(() => useOnbewaardPerBlok());
+    expect(result.current.onbewaard).toBe(false);
+    act(() => result.current.melder("deelvragen")(true));
+    act(() => result.current.melder("startactiviteiten")(true));
+    // Startactiviteiten opgeslagen: de deelvragen staan nog open.
+    act(() => result.current.melder("startactiviteiten")(false));
+    expect(result.current.onbewaard).toBe(true);
+    act(() => result.current.melder("deelvragen")(false));
+    expect(result.current.onbewaard).toBe(false);
+  });
+
+  it("geeft per sleutel steeds dezelfde melder, en wis zet alles terug", () => {
+    const { result, rerender } = renderHook(() => useOnbewaardPerBlok());
+    const eerst = result.current.melder("a");
+    rerender();
+    expect(result.current.melder("a")).toBe(eerst);
+    expect(result.current.melder("b")).not.toBe(eerst);
+    act(() => { eerst(true); result.current.melder("b")(true); });
+    expect(result.current.onbewaard).toBe(true);
+    act(() => result.current.wis());
+    expect(result.current.onbewaard).toBe(false);
+    act(() => result.current.wis());
+    expect(result.current.onbewaard).toBe(false);
+  });
+
+  it("dezelfde melding twee keer verandert niets", () => {
+    const { result } = renderHook(() => useOnbewaardPerBlok());
+    act(() => result.current.melder("a")(false));
+    expect(result.current.onbewaard).toBe(false);
+    act(() => result.current.melder("a")(true));
+    act(() => result.current.melder("a")(true));
+    act(() => result.current.melder("a")(false));
+    expect(result.current.onbewaard).toBe(false);
   });
 });

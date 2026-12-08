@@ -191,7 +191,8 @@ async def opstellen(d: kern.Dossier, ctx: Context) -> Uitkomst:
             wacht.append((c.uitvoer, c.ontbreekt))
             continue
         ctx.melding(f"stelt de regel voor “{c.uitvoer}” op")
-        stand = await _stap(ctx, d, sleutel, "starten", c.uitvoer)
+        # De stand gaat pas na een geslaagde POST naar "in behandeling": een 409 of 422 laat haar zoals ze was, en de
+        # api kent geen weg terug van "in behandeling" naar "niet gestart".
         try:
             regel = await ctx.api.stel_regel_voor(d.werkgebied_id, aanmaak)
         except WetsanalyseApiFout as f:
@@ -202,6 +203,7 @@ async def opstellen(d: kern.Dossier, ctx: Context) -> Uitkomst:
                 wacht.append((c.uitvoer, [f"de api nam het voorstel niet aan ({f.reden or 'ongeldig'})"]))
                 continue
             raise
+        stand = await _stap(ctx, d, sleutel, "starten", c.uitvoer)
         await _stap(ctx, d, sleutel, "afronden", c.uitvoer, (stand or {}).get("revisie"))
         voorgesteld.append((regel.get("id", ""), c.uitvoer))
     tekst = _opstellen_tekst(voorgesteld, wacht, al, len(groepen))

@@ -1014,13 +1014,16 @@ def test_staat_het_artikel_in_twee_regelingen_dan_haalt_de_code_niets():
 
 
 def test_een_opgehaald_maar_niet_aangewezen_artikel_wordt_niet_nog_eens_opgehaald():
-    """Sinds de hermeting van spoor X (BK-07) neemt de code de passage zelf over uit de gelezen tekst, in plaats van te
-    weigeren: geen ronde, en niets wordt opnieuw opgehaald."""
+    """Sinds de hermeting van spoor X (BK-07) weigert de code dit niet meer: geen ronde, en niets wordt opnieuw opgehaald.
+    Review graph-qa punt 17: de code plakt er ook geen eerste zin als citaat bij. Die is letterlijk, maar niet gekozen
+    omdat hij de bewering draagt, en de controle telde hem als steun. Een leemte zegt dat de bewering niet gestaafd is."""
     achtentwintig = ("get_artikel", json.dumps({"status": "ok", "volledig": True, "aantal": 1, "artikel": {"iri": ACHTTIEN},
                                                 "resultaten": [{"lid": f"{ACHTTIEN}:lid:3", "nummer": "3", "tekst": ZIN_28}]}))
     a = vul("antwoord_duiding", duiding(twijfel=["Ook artikel 28 kan hier gelden."]), [tien(), context_met_28(), achtentwintig])
-    [overgenomen] = [c for b in a.blokken if b.soort == "citaten" for c in b.items if "artikel:28" in c.vindplaats.iri]
-    assert overgenomen.waarom == "" and overgenomen.tekst in ZIN_28
+    assert not [c for b in a.blokken if b.soort == "citaten" for c in b.items if "artikel:28" in c.vindplaats.iri]
+    assert all("artikel:28" not in d.iri for d in a.doelen)
+    [leemte] = [b for b in a.blokken if b.soort == "leemte"]
+    assert "artikel 28" in leemte.tekst and "niet met een citaat gestaafd" in leemte.tekst
 
 
 # ADR-016 ronde 4, E03: Iw 24 verwijst naar de Faillissementswet, die niet in de graaf staat. De verwijzing is wat de graaf

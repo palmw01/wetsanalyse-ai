@@ -36,23 +36,25 @@ describe("de stappen van de methode", () => {
       expect(["ja", "deels", "nee"], d.titel).toContain(d.lex);
       expect(d.lexUitleg.length, d.titel).toBeGreaterThan(10);
     }
-    // Scenario's (1c, 3c, 4a) zijn van de methode wetsuitvoering: in de uitleg, maar niet in Lex.
-    for (const code of ["1c", "3c", "4a"]) {
-      expect(stappen.flatMap((s) => s.delen).find((d) => d.code === code)!.lex).toBe("nee");
-    }
+    // Het juridisch scenario hoort bij wetsanalyse (G10, besluit 7 dec 2026); het team (d) zit nog niet in Lex (V4).
+    const mateVan = (code: string) => stappen.flatMap((s) => s.delen).find((d) => d.code === code)!.lex;
+    expect(["1c", "1e", "3c"].map(mateVan)).toEqual(["ja", "ja", "ja"]);
+    expect(mateVan("4a")).toBe("deels");
+    expect(mateVan("d")).toBe("nee");
   });
 
-  it("de projecttypologie (b) zit niet in Lex, en verwijst naar de vaste keuzes bij de aanleiding (a)", () => {
-    const b = stappen[0].delen.find((d) => d.code === "b")!;
-    expect(b.lex).toBe("nee");
-    expect(b.lexUitleg).toMatch(/aanleiding \(a\)/);
+  it("projecttypologie (b) en activiteiten kiezen (c) zitten in Lex (G8)", () => {
+    const [b, c] = ["b", "c"].map((code) => stappen[0].delen.find((d) => d.code === code)!);
+    expect([b.lex, c.lex]).toEqual(["ja", "ja"]);
+    expect(b.lexUitleg).toMatch(/Startactiviteiten/);
+    expect(c.lexUitleg).toMatch(/advies|adviseert/);
   });
 
   it("de stap: ja als alles in Lex zit, nee als niets, anders deels", () => {
     const mate = Object.fromEntries(stappen.map((s) => [s.key, stapMate(s)]));
-    expect(mate).toEqual({ start: "deels", werkgebied: "deels", structuur: "ja", betekenis: "deels", valideren: "deels",
-      beleid: "deels", kennismodel: "deels" });
-    expect(stapMate({ ...stappen[0], delen: [{ ...stappen[0].delen[1] }] })).toBe("nee");
+    expect(mate).toEqual({ start: "deels", werkgebied: "ja", structuur: "ja", betekenis: "ja", valideren: "deels",
+      beleid: "ja", kennismodel: "deels" });
+    expect(stapMate({ ...stappen[0], delen: [{ ...stappen[0].delen[3] }] })).toBe("nee");
   });
 
   it("2b toont de JAS-klassen", () => {

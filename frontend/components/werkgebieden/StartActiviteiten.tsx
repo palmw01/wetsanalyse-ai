@@ -36,7 +36,7 @@ const naam = (code: string) => {
  *  PATCH. Op het overzicht van het werkgebied staat het `alleenLezen`, met *Dossier* als verwijzing, zoals de
  *  analyseopdracht en de deelvragen. */
 export function StartActiviteiten({ alleenLezen = false }: { alleenLezen?: boolean }) {
-  const { wg, muteer, zetOnbewaard } = useWerkgebied();
+  const { wg, muteer, meldOnbewaard } = useWerkgebied();
   const code = wg.aanleiding_code || undefined;
   const keuze = wg.activiteiten ?? null;
   const advies = wg.activiteiten_advies ?? adviesVan(code);
@@ -51,7 +51,7 @@ export function StartActiviteiten({ alleenLezen = false }: { alleenLezen?: boole
     begin,
     opslaan: (nu) => muteer((rev) => wijzigWerkgebied(wg.id, { verwachte_revisie: rev, ...wijzigingVan(begin, nu, keuze) }),
       { gelukt: "De startactiviteiten zijn opgeslagen." }),
-    onOnbewaard: zetOnbewaard,
+    onOnbewaard: meldOnbewaard("startactiviteiten"),
   });
   const concept = bewerk.concept;
   const conceptCode = concept.aanleiding || undefined;

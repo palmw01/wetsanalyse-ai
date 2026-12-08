@@ -418,3 +418,14 @@ def test_een_open_punt_als_onderwerp_van_vraag_lex_toont_lezingen_en_wat_open_st
     assert "Open punt: \"Telt een betalingsregeling als uitstel?\"" in blok and "- A: Ja, een regeling is uitstel." in blok
     assert "- jurisprudentie: lees jurisprudentie" in blok and "beleid" not in blok
     assert "Lex kiest geen lezing" in blok
+
+
+def test_een_id_is_geen_voorvoegsel_van_een_ander_id():
+    """Review graph-qa punt 10: `kst-35925-3` mag niet in `kst-35925-30` gevonden worden, anders krijgt het stuk de
+    lezing van het andere stuk, en het andere stuk breekt de tekst over dit stuk niet af."""
+    bevindingen = ("kst-35925-30: steunt lezing A.\n"
+                   "kst-35925-3: steunt lezing B; zie ook kst-35925-30 voor de achtergrond.")
+    assert lr.toewijzing(bevindingen, "kst-35925-3", ["kst-35925-30"], ["A", "B"])[0] == "B"
+    assert lr.toewijzing(bevindingen, "kst-35925-30", ["kst-35925-3"], ["A", "B"])[0] == "A"
+    # Een id dat alleen als deel van een ander id voorkomt, staat er niet.
+    assert lr.toewijzing("kst-35925-30: lezing A.", "kst-35925-3", [], ["A"]) == ("", "")

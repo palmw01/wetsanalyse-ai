@@ -358,12 +358,15 @@ def deelvragen_bij_stappen(llm: Any, model: str, werkgebied: dict[str, Any], sta
 def inhoud(opzet: dict[str, Any], *, naam: str, praktijkvoorbeeld_id: str = "", happy: bool = True,
            variant_van: str = "", afwijking: str = "", basis: dict[str, Any] | None = None) -> dict[str, Any]:
     """De opzet in de vorm van `ScenarioInhoud`. Met `basis` (een bestaand scenario) blijft alles wat Lex niet opstelt
-    staan: een stap met dezelfde gebeurtenis houdt zijn id, rechtsfeit, toestanden, gevolgen en bronnen."""
+    staan: een stap met dezelfde gebeurtenis houdt zijn id, rechtsfeit, toestanden, gevolgen en bronnen. `basis` is de
+    leesvorm van de api; die gaat eerst terug naar de vorm van het contract, dat leesvelden weigert (422)."""
+    from .scenario_aanvullen import schoon_inhoud
+    basis = schoon_inhoud(basis) if basis else None
     oud = {(s.get("gebeurtenis") or "").casefold(): s for s in (basis or {}).get("stappen") or []}
     stappen = []
     for s in opzet.get("stappen") or []:
         eerder = oud.pop(s["gebeurtenis"].casefold(), None)
-        stap = {k: v for k, v in (eerder or {}).items() if k not in ("nr", "bestaat", "deelvragen")}
+        stap = dict(eerder or {})
         stappen.append({**stap, "gebeurtenis": s["gebeurtenis"], "moment": s.get("moment", ""),
                         "soort": s.get("soort", "gebeurtenis")})
     uit = {**{k: v for k, v in (basis or {}).items() if k in ("toelichting",)},

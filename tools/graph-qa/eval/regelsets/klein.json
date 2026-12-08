@@ -1,7 +1,7 @@
 {
  "schema": "regelmeting/1",
  "naam": "klein",
- "toelichting": "Een eigen kleine set om het meetscript te toetsen (bouwplan fase 4b): een reken- en een beslisregel, een losse tijdsaanduiding, een Afleidingsregel zonder uitvoer en een kring. Geen echte wettekst; de echte meting is Termijnen (sessie 4c). e8 leidt een tijdstip af uit e10 en is drager; e11 kwalificeert alleen en is geen drager. De invoer is een begrip, nooit de letterlijke tekst: de voorwaarde van e6 noemt het begrip belastingschuld, en e10 heeft geen primair begrip maar heet zoals b8 (zonder lidwoord).",
+ "toelichting": "Een eigen kleine set om het meetscript te toetsen (bouwplan fase 4b): een reken- en een beslisregel, een losse tijdsaanduiding, een Afleidingsregel zonder uitvoer en een kring. Geen echte wettekst; de echte meting is Termijnen (sessie 4c). Alleen relaties die de catalogus toelaat (`relaties.json`): e8 leidt een tijdstip af, want de Operator e12 ('na') in haar tekst heeft de operanden e13 en e10, en is drager; e11 kwalificeert alleen en is geen drager. De invoer is een begrip, nooit de letterlijke tekst: de voorwaarde van e6 noemt het begrip belastingschuld, en e10 heeft geen primair begrip maar heet zoals b8 (zonder lidwoord).",
  "dossier": {
   "schema": "regelset/1",
   "werkgebied_id": "wg-klein",
@@ -16,37 +16,91 @@
        "id": "e1",
        "klasse": "Afleidingsregel",
        "tekst": "wordt berekend door de belastingschuld te vermenigvuldigen met het percentage",
-       "lifecycle": "saved"
+       "lifecycle": "saved",
+       "eigenaar_iri": "urn:bwb:BWBR9999999:artikel:1",
+       "ankers": [
+        {
+         "start": 18,
+         "eind": 95,
+         "tekst": "wordt berekend door de belastingschuld te vermenigvuldigen met het percentage",
+         "bron_iri": "urn:bwb:BWBR9999999:artikel:1"
+        }
+       ]
       },
       {
        "id": "e2",
        "klasse": "Variabele en variabelewaarde",
        "tekst": "termijnbedrag",
-       "lifecycle": "saved"
+       "lifecycle": "saved",
+       "eigenaar_iri": "urn:bwb:BWBR9999999:artikel:1",
+       "ankers": [
+        {
+         "start": 4,
+         "eind": 17,
+         "tekst": "termijnbedrag",
+         "bron_iri": "urn:bwb:BWBR9999999:artikel:1"
+        }
+       ]
       },
       {
        "id": "e3",
        "klasse": "Variabele en variabelewaarde",
        "tekst": "de belastingschuld",
-       "lifecycle": "saved"
+       "lifecycle": "saved",
+       "eigenaar_iri": "urn:bwb:BWBR9999999:artikel:1",
+       "ankers": [
+        {
+         "start": 38,
+         "eind": 56,
+         "tekst": "de belastingschuld",
+         "bron_iri": "urn:bwb:BWBR9999999:artikel:1"
+        }
+       ]
       },
       {
        "id": "e4",
        "klasse": "Parameter en parameterwaarde",
        "tekst": "het percentage",
-       "lifecycle": "saved"
+       "lifecycle": "saved",
+       "eigenaar_iri": "urn:bwb:BWBR9999999:artikel:1",
+       "ankers": [
+        {
+         "start": 81,
+         "eind": 95,
+         "tekst": "het percentage",
+         "bron_iri": "urn:bwb:BWBR9999999:artikel:1"
+        }
+       ]
       },
       {
        "id": "e5",
        "klasse": "Operator",
        "tekst": "te vermenigvuldigen",
-       "lifecycle": "saved"
+       "lifecycle": "saved",
+       "eigenaar_iri": "urn:bwb:BWBR9999999:artikel:1",
+       "ankers": [
+        {
+         "start": 57,
+         "eind": 76,
+         "tekst": "te vermenigvuldigen",
+         "bron_iri": "urn:bwb:BWBR9999999:artikel:1"
+        }
+       ]
       },
       {
        "id": "e9",
        "klasse": "Afleidingsregel",
        "tekst": "wordt vastgesteld",
-       "lifecycle": "saved"
+       "lifecycle": "saved",
+       "eigenaar_iri": "urn:bwb:BWBR9999999:artikel:1",
+       "ankers": [
+        {
+         "start": 99,
+         "eind": 116,
+         "tekst": "wordt vastgesteld",
+         "bron_iri": "urn:bwb:BWBR9999999:artikel:1"
+        }
+       ]
       }
      ],
      "relaties": [
@@ -174,31 +228,106 @@
        "id": "e6",
        "klasse": "Rechtsbetrekking",
        "tekst": "de ontvanger verleent uitstel van betaling",
-       "lifecycle": "saved"
+       "lifecycle": "saved",
+       "eigenaar_iri": "urn:bwb:BWBR9999999:artikel:2",
+       "ankers": [
+        {
+         "start": 49,
+         "eind": 91,
+         "tekst": "de ontvanger verleent uitstel van betaling",
+         "bron_iri": "urn:bwb:BWBR9999999:artikel:2"
+        }
+       ]
       },
       {
        "id": "e7",
        "klasse": "Voorwaarde",
        "tekst": "de belastingschuld bedraagt ten hoogste 500",
-       "lifecycle": "saved"
+       "lifecycle": "saved",
+       "eigenaar_iri": "urn:bwb:BWBR9999999:artikel:2",
+       "ankers": [
+        {
+         "start": 4,
+         "eind": 47,
+         "tekst": "de belastingschuld bedraagt ten hoogste 500",
+         "bron_iri": "urn:bwb:BWBR9999999:artikel:2"
+        }
+       ]
       },
       {
        "id": "e8",
        "klasse": "Tijdsaanduiding",
-       "tekst": "binnen zes weken",
-       "lifecycle": "saved"
+       "tekst": "zes weken na de dagtekening van het aanslagbiljet",
+       "lifecycle": "saved",
+       "eigenaar_iri": "urn:bwb:BWBR9999999:artikel:2",
+       "ankers": [
+        {
+         "start": 118,
+         "eind": 167,
+         "tekst": "zes weken na de dagtekening van het aanslagbiljet",
+         "bron_iri": "urn:bwb:BWBR9999999:artikel:2"
+        }
+       ]
       },
       {
        "id": "e10",
-       "klasse": "Variabele",
+       "klasse": "Variabele en variabelewaarde",
        "tekst": "de dagtekening van het aanslagbiljet",
-       "lifecycle": "saved"
+       "lifecycle": "saved",
+       "eigenaar_iri": "urn:bwb:BWBR9999999:artikel:2",
+       "ankers": [
+        {
+         "start": 131,
+         "eind": 167,
+         "tekst": "de dagtekening van het aanslagbiljet",
+         "bron_iri": "urn:bwb:BWBR9999999:artikel:2"
+        }
+       ]
       },
       {
        "id": "e11",
        "klasse": "Tijdsaanduiding",
-       "tekst": "jaarlijks",
-       "lifecycle": "saved"
+       "tekst": "Jaarlijks",
+       "lifecycle": "saved",
+       "eigenaar_iri": "urn:bwb:BWBR9999999:artikel:2",
+       "ankers": [
+        {
+         "start": 169,
+         "eind": 178,
+         "tekst": "Jaarlijks",
+         "bron_iri": "urn:bwb:BWBR9999999:artikel:2"
+        }
+       ]
+      },
+      {
+       "id": "e12",
+       "klasse": "Operator",
+       "tekst": "na",
+       "lifecycle": "saved",
+       "eigenaar_iri": "urn:bwb:BWBR9999999:artikel:2",
+       "ankers": [
+        {
+         "start": 128,
+         "eind": 130,
+         "tekst": "na",
+         "bron_iri": "urn:bwb:BWBR9999999:artikel:2"
+        }
+       ]
+      },
+      {
+       "id": "e13",
+       "klasse": "Parameter en parameterwaarde",
+       "tekst": "zes weken",
+       "lifecycle": "saved",
+       "eigenaar_iri": "urn:bwb:BWBR9999999:artikel:2",
+       "ankers": [
+        {
+         "start": 118,
+         "eind": 127,
+         "tekst": "zes weken",
+         "bron_iri": "urn:bwb:BWBR9999999:artikel:2"
+        }
+       ]
       }
      ],
      "relaties": [
@@ -220,7 +349,23 @@
       },
       {
        "id": "R5",
-       "type": "invoer",
+       "type": "operand",
+       "van": {
+        "soort": "element",
+        "id": "e13",
+        "tekst": "zes weken"
+       },
+       "naar": {
+        "soort": "element",
+        "id": "e12",
+        "tekst": "na"
+       },
+       "volgorde": 1,
+       "lifecycle": "voorgesteld"
+      },
+      {
+       "id": "R6",
+       "type": "operand",
        "van": {
         "soort": "element",
         "id": "e10",
@@ -228,10 +373,10 @@
        },
        "naar": {
         "soort": "element",
-        "id": "e8",
-        "tekst": "binnen zes weken"
+        "id": "e12",
+        "tekst": "na"
        },
-       "volgorde": 1,
+       "volgorde": 2,
        "lifecycle": "voorgesteld"
       }
      ]
@@ -281,6 +426,11 @@
     "id": "b8",
     "naam": "dagtekening van het aanslagbiljet",
     "status": "concept"
+   },
+   {
+    "id": "b9",
+    "naam": "betalingstermijn",
+    "status": "concept"
    }
   ],
   "primair": {
@@ -299,6 +449,10 @@
    "e6": {
     "begrip_id": "b5",
     "naam": "uitstel van betaling"
+   },
+   "e13": {
+    "begrip_id": "b9",
+    "naam": "betalingstermijn"
    }
   },
   "regels": [
@@ -486,9 +640,10 @@
     ]
    },
    {
-    "uitvoer": "binnen zes weken",
+    "uitvoer": "zes weken na de dagtekening van het aanslagbiljet",
     "soort": "rekenregel",
     "invoer": [
+     "betalingstermijn",
      "dagtekening van het aanslagbiljet"
     ],
     "gevallen": 1,

@@ -252,15 +252,18 @@ def elf() -> tuple[str, str]:
                                       "resultaten": [rij]})
 
 
-def test_een_gelezen_artikel_zonder_passage_krijgt_de_plek_van_de_code():
-    """Eerst gaf de weigering de plek (A6 run 1, E09); sinds de hermeting van spoor X (BK-07) neemt de code die plek zelf
-    over: dezelfde passage als wanneer het model haar uit de melding overnam, zonder ronde."""
+def test_een_gelezen_artikel_zonder_passage_wordt_genoemd_maar_niet_geciteerd():
+    """Eerst gaf de weigering de plek (A6 run 1, E09); sinds de hermeting van spoor X (BK-07) weigert de code niet meer.
+    Review graph-qa punt 17: de code plakt er ook niet de eerste zin bij als citaat. Die is letterlijk, maar niet gekozen
+    omdat hij de bewering draagt. De uitleg mag het gelezen artikel noemen; een leemte zegt dat het niet gestaafd is. Wijst
+    het model zelf een passage aan, dan is die het citaat."""
     trace = [tien(), elf()]
     code = vul("antwoord_duiding", duiding(twijfel=["Artikel 11 kent een eigen termijn van twee weken."]), trace)
+    assert ELF not in {c.vindplaats.iri for b in code.blokken if b.soort == "citaten" for c in b.items}
+    assert any(b.soort == "leemte" and "artikel 11" in b.tekst for b in code.blokken)
     invoer = duiding(twijfel=["Artikel 11 kent een eigen termijn van twee weken."])
     invoer["onderbouwing"].append({"bepaling": ELF, "van": "De belastingschuldige wordt door de ontvanger",
                                    "tot": "alsnog binnen twee weken te betalen.", "waarom": "De aanmaning."})
     zelf = vul("antwoord_duiding", invoer, trace)
-    assert {c.vindplaats.iri for c in code.blokken[1].items} >= {TIEN_1, ELF}
-    assert ([c.tekst for c in code.blokken[1].items if c.vindplaats.iri == ELF]
-            == [c.tekst for c in zelf.blokken[1].items if c.vindplaats.iri == ELF])
+    assert [c.tekst for c in zelf.blokken[1].items if c.vindplaats.iri == ELF] == [ZIN_11]
+    assert not any(b.soort == "leemte" for b in zelf.blokken)

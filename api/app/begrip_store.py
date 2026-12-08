@@ -328,12 +328,23 @@ def _is_kenmerk(bewijs: dict) -> bool:
     return any(k == _VARIABELE for k, _ in als_klassen(bewijs.get("klasse") or "", bewijs.get("jas_subtype") or ""))
 
 
-async def _met_kenmerk(conn) -> set[str]:
-    """De elementen die de kant *van* zijn van een relatie `kenmerk` die niet is afgewezen of vervangen (B4)."""
+#: Tot zoveel elementen filtert `_met_kenmerk` ook in SQL op de kant *van*; daarboven alleen op het type.
+MAX_KENMERK_FILTER = 1000
+
+
+async def _met_kenmerk(conn, element_ids: set[str]) -> set[str]:
+    """Van `element_ids`: de elementen die de kant *van* zijn van een relatie `kenmerk` die niet is afgewezen of
+    vervangen (B4). In SQL gefilterd op het type en de elementen (review api, 8 dec 2026: niet de hele relatietabel)."""
+    if not element_ids:
+        return set()
+    rel = db.annotatie_v2_relaties.c.inhoud
+    q = select(rel).where(rel["type"].as_string() == "kenmerk")
+    if len(element_ids) <= MAX_KENMERK_FILTER:
+        q = q.where(rel[("van", "id")].as_string().in_(sorted(element_ids)))
     uit = set()
-    for (r,) in (await conn.execute(select(db.annotatie_v2_relaties.c.inhoud))).all():
+    for (r,) in (await conn.execute(q)).all():
         if (r or {}).get("type") == "kenmerk" and r.get("lifecycle") not in ("rejected", "vervangen") \
-                and (r.get("van") or {}).get("soort") == "element":
+                and (r.get("van") or {}).get("soort") == "element" and r["van"].get("id") in element_ids:
             uit.add(r["van"]["id"])
     return uit
 
@@ -497,7 +508,7 @@ async def haal(werkgebied_id: str | None, begrip_id: str) -> dict:
             rows = (await conn.execute(select(b.c.id, b.c.status, b.c.inhoud).where(in_werkgebied(werkgebied_id)))).all()
             uit["aandachtspunten"] = [*uit["aandachtspunten"],
                                       *eenduidigheid(row.inhoud, ks, _namen(rows).get(begrip_id, {}),
-                                                     await _met_kenmerk(conn))]
+                                                     await _met_kenmerk(conn, {k["element_id"] for k in ks}))]
         await _met_kenmerken(conn, uit, werkgebied_id)
         return uit
 
@@ -553,7 +564,7 @@ async def lijst(werkgebied_id: str) -> list[dict]:
         r = db.regels
         regelbegrippen = {(x.inhoud or {}).get("regelbegrip_id") for x in (await conn.execute(
             select(r.c.inhoud).where(r.c.werkgebied_id == werkgebied_id))).all()}
-        met_kenmerk = await _met_kenmerk(conn)
+        met_kenmerk = await _met_kenmerk(conn, {k["element_id"] for k in alle})
     uit = []
     namen = _namen(rows)
     for row in rows:
@@ -1280,7 +1291,11 @@ async def _kenmerk_voorstellen(conn, werkgebied_id: str | None, begrip: dict) ->
     if not eigen:
         return []
     naar: dict[str, str] = {}
-    for (r,) in (await conn.execute(select(db.annotatie_v2_relaties.c.inhoud))).all():
+    rel = db.annotatie_v2_relaties.c.inhoud
+    # In SQL gefilterd op type en de kant *van* (review api, 8 dec 2026): de hele relatietabel lezen bij elke lezing en
+    # mutatie van een begrip groeit mee met alle annotaties van alle werkgebieden.
+    for (r,) in (await conn.execute(select(rel).where(rel["type"].as_string() == "kenmerk",
+                                                      rel[("van", "id")].as_string().in_(sorted(eigen))))).all():
         r = r or {}
         if (r.get("type") == "kenmerk" and r.get("lifecycle") not in ("rejected", "vervangen")
                 and (r.get("van") or {}).get("soort") == "element" and r["van"].get("id") in eigen

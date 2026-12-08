@@ -18,7 +18,7 @@ import { artefactPad, projectPad } from "@/lib/werkgebiedPaden";
 
 /** Eén juridisch scenario op een eigen pagina binnen zijn werkgebied (G10b), in de vorm van `RegelPagina`. */
 export function ScenarioPagina({ scenarioId }: { scenarioId: string }) {
-  const { wg, zetBreed, laad } = useWerkgebied();
+  const { wg, zetBreed, laad, meld } = useWerkgebied();
   const router = useRouter();
   const stand = useScenario({ werkgebiedId: wg.id, scenarioId });
   const { scenarios, laad: laadScenarios } = useScenarios(wg.id);
@@ -47,7 +47,7 @@ export function ScenarioPagina({ scenarioId }: { scenarioId: string }) {
         meta={s && <><ScenarioStatus scenario={s} /><Stip /><span>{aantal(s.inhoud.stappen.length, "stap", "stappen")}</span></>}
         acties={s && (
           <KleineActies
-            links={<ExportKnop titel={naam} onFout={() => undefined}
+            links={<ExportKnop titel={naam} onFout={(tekst) => meld("waarschuwing", tekst)}
               formaten={[{ formaat: "json", label: "JSON", uitleg: "het scenario, machineleesbaar" }]}
               markdown={() => scenarioAlsMarkdown(s, praktijkvoorbeeldTekst(wg, s.inhoud.praktijkvoorbeeld_id))}
               onDownload={async () => downloadTekst(JSON.stringify(s, null, 2), bestandsnaam(naam, "json"), "application/json")} />}

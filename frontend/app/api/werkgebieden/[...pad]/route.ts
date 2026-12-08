@@ -6,6 +6,9 @@ import { isWerkgebiedRoute } from "@/lib/werkgebied";
 export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ pad: string[] }> };
 
+/** De routes die de bronbomen uit de graaf halen en daarom 90 s krijgen in plaats van de standaard 30 s. */
+const LANGE_ROUTES = ["export", "elementen", "annotatie-werkvoorraad", "herbeoordelingen", "dekking", "toets"];
+
 async function forward(req: Request, { params }: Params) {
   const user = await sessionUserId();
   if (!user) return geenSessie();
@@ -23,8 +26,9 @@ async function forward(req: Request, { params }: Params) {
     // dat langer dan de standaard 30 s. Koppelen (ook een nieuw begrip uit een selectie) toetst de
     // elementen tegen diezelfde inventaris.
     // De annotatie-werkvoorraad (fase B) haalt dezelfde bronbomen op, net als herbeoordelen en de
-    // dekking (fase F1). De export leest dat allemaal en zet er nog een PDF van.
-    ...(["export", "elementen", "annotatie-werkvoorraad", "herbeoordelingen", "dekking"].includes(pad[1])
+    // dekking (fase F1). De export leest dat allemaal en zet er nog een PDF van. De werkgebiedtoets (fase 3c) doet
+    // het werk van herbeoordelingen, dekking en werkvoorraad samen.
+    ...(LANGE_ROUTES.includes(pad[1])
       || (pad[1] === "begrippen" && req.method === "POST")
       ? { timeoutMs: 90_000 } : {}),
   });

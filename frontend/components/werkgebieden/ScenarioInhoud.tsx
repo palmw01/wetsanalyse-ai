@@ -10,7 +10,7 @@ import { FilterChip, KeuzeRij } from "@/components/ui/FilterChip";
 import { ButtonRow } from "@/components/ui/ButtonRow";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { Plus } from "@/components/ui/Icoon";
-import { LaadRegel, LaadStand } from "@/components/ui/LaadStand";
+import { LaadStand } from "@/components/ui/LaadStand";
 import { Leeg, LeegWaarde } from "@/components/ui/Leeg";
 import { Lijst, LijstRij, Regel as Veld, Regels, StatusLabel } from "@/components/ui/Lijst";
 import { MeerMenu, MenuKnop, MenuVerwijder } from "@/components/ui/MeerMenu";
@@ -18,7 +18,7 @@ import { Melding } from "@/components/ui/Melding";
 import { Kaart, SplitDetail } from "@/components/ui/Pagina";
 import { Uitklap } from "@/components/ui/Uitklap";
 import { VolgordeInvoer, nieuweSleutel, type VolgordeRegel } from "@/components/ui/VolgordeInvoer";
-import { accordeerScenario, haalScenarioRevisies, heropenScenario, lijstBegrippen, wijzigScenario } from "@/lib/api";
+import { accordeerScenario, foutTekst, haalScenarioRevisies, heropenScenario, lijstBegrippen, wijzigScenario } from "@/lib/api";
 import { datumTijd } from "@/lib/datum";
 import {
   EFFECT_LABEL, EFFECT_RELATIE, SCENARIO_STATUS_LABEL, SCENARIO_STATUS_TOON, STAP_SOORT_LABEL, betrekkingTekst, isGeanalyseerd, rustOpVoorstel,
@@ -386,6 +386,8 @@ function StapFormulier({ stap, werkgebiedId, nieuw = false, onSluit, bewaar }: {
       toestand_voor: c.voor.filter(telt).map(alsBetrekking), toestand_na: c.na.filter(telt).map(alsBetrekking),
       rechtsgevolgen: c.gevolgen.filter(telt).map((g) => ({ effect: g.effect, rechtsbetrekking: alsBetrekking(g), grondslag: g.grondslag })),
     }),
+    // Annuleren (de knop of Escape) sluit het formulier: open zonder bewerkstand bleef *Opslaan* uit.
+    onAnnuleer: onSluit,
   });
   // Het formulier staat open zodra het er is: *Bewerken* of *Stap toevoegen* opende het al.
   const gestart = useRef(false);
@@ -483,7 +485,7 @@ function StapFormulier({ stap, werkgebiedId, nieuw = false, onSluit, bewaar }: {
       <Field label="Toelichting">
         <AutoTextarea value={c.toelichting} rows={2} maxLength={4000} onChange={(e) => b.zet({ ...c, toelichting: e.target.value })} />
       </Field>
-      <BewerkVoet onAnnuleer={() => { b.annuleer(); onSluit(); }} onOpslaan={() => void b.slaOp()} bezig={b.bezig}
+      <BewerkVoet onAnnuleer={b.annuleer} onOpslaan={() => void b.slaOp()} bezig={b.bezig}
         gewijzigd={(nieuw || b.gewijzigd) && !!c.gebeurtenis.trim() && (!c.buiten || !!c.reden.trim())}
         opslaanTekst={nieuw ? "Toevoegen" : "Opslaan"} fout={b.fout} />
     </div>
@@ -556,28 +558,34 @@ const ACTIE_ZIN: Record<string, string> = {
   "scenario-heropend": "Heropend", "scenario-volgorde": "Volgorde gewijzigd",
 };
 
-/** De revisies, pas geladen bij openklappen en opnieuw bij een nieuwe revisie. */
+/** De revisies, pas geladen bij openklappen en opnieuw bij een nieuwe revisie zolang ze openstaan. Een uitkomst hoort
+ *  bij één revisie en één poging: na een fout laadt een nieuwe poging echt opnieuw, en een oude uitkomst blijft niet
+ *  staan als de revisie verandert. */
 function Historie({ scenario }: { scenario: Scenario }) {
-  const [revisies, setRevisies] = useState<ScenarioRevisie[] | null>(null);
-  const [fout, setFout] = useState<string | null>(null);
-  const [geladen, setGeladen] = useState(0);
-  const laad = () => {
-    if (geladen === scenario.revisie) return;
-    setGeladen(scenario.revisie);
-    haalScenarioRevisies(scenario.werkgebied_id, scenario.id).then(setRevisies).catch(() => setFout("De historie kon niet worden geladen."));
-  };
+  const [open, setOpen] = useState(false);
+  const [poging, setPoging] = useState(0);
+  const [uitkomst, setUitkomst] = useState<{ sleutel: string; revisies?: ScenarioRevisie[]; fout?: string } | null>(null);
+  const { werkgebied_id: werkgebiedId, id } = scenario;
+  const sleutel = `${id}:${scenario.revisie}:${poging}`;
+  useEffect(() => {
+    if (!open) return;
+    let levend = true;
+    haalScenarioRevisies(werkgebiedId, id)
+      .then((revisies) => { if (levend) setUitkomst({ sleutel, revisies }); })
+      .catch((e) => { if (levend) setUitkomst({ sleutel, fout: foutTekst(e, "De historie kon niet worden geladen.") }); });
+    return () => { levend = false; };
+  }, [open, sleutel, werkgebiedId, id]);
+  const nu = uitkomst?.sleutel === sleutel ? uitkomst : null;
   return (
-    <Uitklap vorm="kader" samenvatting="Historie" onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && laad()} data-scenario-historie>
+    <Uitklap vorm="kader" samenvatting="Historie" onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)} data-scenario-historie>
       <div className="mt-2">
-        {fout ? <Melding type="waarschuwing" compact>{fout}</Melding>
-          : !revisies ? <LaadRegel klein />
-          : (
-            <Lijst label="Revisies">
-              {revisies.map((r) => (
-                <LijstRij key={r.revisie} voor={r.revisie} titel={ACTIE_ZIN[r.actie] ?? r.actie} meta={`${r.actor} · ${datumTijd(r.tijdstip)}`} />
-              ))}
-            </Lijst>
-          )}
+        {open && (nu?.revisies ? (
+          <Lijst label="Revisies">
+            {nu.revisies.map((r) => (
+              <LijstRij key={r.revisie} voor={r.revisie} titel={ACTIE_ZIN[r.actie] ?? r.actie} meta={`${r.actor} · ${datumTijd(r.tijdstip)}`} />
+            ))}
+          </Lijst>
+        ) : <LaadStand wat="De historie" skelet="rijen" compact fout={nu?.fout} onOpnieuw={() => setPoging((n) => n + 1)} />)}
       </div>
     </Uitklap>
   );

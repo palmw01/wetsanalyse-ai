@@ -72,3 +72,31 @@ export function useOnbewaardBewaker(onbewaard: boolean) {
   }, [wachtend]);
   return { wachtend, bewaak, blijf, toch };
 }
+
+/** Meer bewerkblokken op één pagina (het Dossier: analyseopdracht, startactiviteiten, deelvragen, versie) melden elk
+ *  apart of er iets onbewaard openstaat. Eén gedeelde vlag laat het blok dat als laatste meldt winnen: sla je de
+ *  startactiviteiten op terwijl de deelvragen openstaan, dan ging de vlag uit en waarschuwde weggaan niet meer. Hier
+ *  heeft elk blok een eigen sleutel, en `onbewaard` is waar zolang er één openstaat.
+ *
+ *  `melder(sleutel)` geeft per sleutel steeds dezelfde functie, zodat een blok dat hem in een effect gebruikt niet bij
+ *  elke render opnieuw meldt. `wis` zet alles terug (na *Toch* in de melding van de bewaker). */
+export function useOnbewaardPerBlok() {
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const [melders] = useState(() => new Map<string, (onbewaard: boolean) => void>());
+  const melder = useCallback((sleutel: string) => {
+    let m = melders.get(sleutel);
+    if (!m) {
+      m = (onbewaard: boolean) => setOpen((s) => {
+        if (s.has(sleutel) === onbewaard) return s;
+        const nieuw = new Set(s);
+        if (onbewaard) nieuw.add(sleutel);
+        else nieuw.delete(sleutel);
+        return nieuw;
+      });
+      melders.set(sleutel, m);
+    }
+    return m;
+  }, [melders]);
+  const wis = useCallback(() => setOpen((s) => (s.size ? new Set() : s)), []);
+  return { onbewaard: open.size > 0, melder, wis };
+}

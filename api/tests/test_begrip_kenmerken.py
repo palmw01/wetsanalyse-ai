@@ -114,6 +114,35 @@ async def test_het_voorstel_komt_uit_de_markeringrelatie_en_wordt_niet_stil_gevu
     assert (await client.get(_b(wg, object_))).json()["kenmerk_van_voorstellen"] == []
 
 
+async def test_het_voorstel_leest_de_relatietabel_gefilterd(client):
+    """Review api (8 dec 2026): elke lezing en mutatie van een begrip las de hele relatietabel. Nu filtert SQL op type
+    en de kant *van*; ruis (een ander type, een andere drager) verandert het voorstel niet."""
+    from sqlalchemy import event
+    ids = await _annoteer()
+    wg = (await _bron(client, await _nieuw(client), bron_iri=ART))["werkgebied"]
+    kenmerk = await _begrip(client, wg, "termijnbedrag", ids["var"])
+    object_ = await _begrip(client, wg, "aanslag", ids["rs"])
+    async with db.get_engine().begin() as conn:
+        for rid, type_, van in (("rel-k", "kenmerk", ids["var"]), ("rel-ander-type", "voorwaarde", ids["var"]),
+                                ("rel-andere-drager", "kenmerk", "element-elders")):
+            await conn.execute(insert(db.annotatie_v2_relaties).values(id=rid, laag_id="laag", inhoud={
+                "type": type_, "lifecycle": "human_approved",
+                "van": {"soort": "element", "id": van}, "naar": {"soort": "element", "id": ids["rs"]}}))
+    gelezen: list[str] = []
+
+    def noteer(_conn, _cursor, statement, *_):
+        if "FROM annotatie_v2_relaties" in statement:
+            gelezen.append(statement)
+    engine = db.get_engine().sync_engine
+    event.listen(engine, "before_cursor_execute", noteer)
+    try:
+        k = (await client.get(_b(wg, kenmerk))).json()
+    finally:
+        event.remove(engine, "before_cursor_execute", noteer)
+    assert [(v["begrip_id"], v["via_element_id"]) for v in k["kenmerk_van_voorstellen"]] == [(object_["id"], ids["var"])]
+    assert gelezen and all("WHERE" in q for q in gelezen), gelezen
+
+
 # --- valideren ---------------------------------------------------------------------------------------------
 
 async def _nagespeeld(client):

@@ -476,36 +476,49 @@ MAX_AANVULLEN = 4
 
 
 def uit_gelezen_tekst(los: list[str], rijen: dict[str, dict[str, Any]],
-                      trace: Trace) -> tuple[list[Citaat], list[str]]:
-    """De passages die de code zelf kan overnemen voor artikelen die de uitleg noemt zonder passage: (citaten, de rest).
+                      trace: Trace) -> tuple[list[Citaat], list[str], list[str]]:
+    """Wat de code zelf afhandelt voor artikelen die de uitleg noemt zonder passage: (citaten, de rest, zonder citaat).
 
-    Is de tekst van het artikel gelezen, dan de eerste zin ervan (`_eerste_plek`); noemt een gelezen bepaling het, dan de
-    zin die het noemt (`_genoemd_in_tekst`). Dat zijn precies de passages die de weigering anders als opdracht teruggaf,
-    letterlijk uit de bron: de weigering kostte een ronde en vaak een tweede, waarna het model in tekst antwoordde en een
-    citaat niet letterlijk overnam (hermeting spoor X, BK-07: 11 rondes, twee weigeringen, *ongegrond*). Wat niet gelezen
-    is (ophalen, uit het geheugen, wettekst van overheid.nl) blijft een weigering: de code haalt niets uit het geheugen
-    van het model op (besluit D). Geen tekst van het model bij zo'n passage: `waarom` blijft leeg."""
+    Noemt een gelezen bepaling het artikel, dan is de zin die het noemt het citaat (`_genoemd_in_tekst`): letterlijk, en
+    gekozen omdat hij het artikel noemt. Is de tekst van het artikel zelf gelezen maar wees de uitleg er geen passage uit
+    aan, dan neemt de code géén zin over: de eerste zin is letterlijk, maar niet gekozen omdat hij de bewering draagt, en
+    de controle zou hem als steun tellen (review graph-qa punt 17). Zo'n artikel mag de uitleg noemen, want het is
+    gelezen, maar het komt in de derde lijst: de bewering erover is niet met een citaat gestaafd (`zonder_citaat_tekst`).
+    De weigering kostte een ronde en vaak een tweede, waarna het model in tekst antwoordde en een citaat niet letterlijk
+    overnam (hermeting spoor X, BK-07). Wat niet gelezen is (ophalen, uit het geheugen, wettekst van overheid.nl) blijft
+    een weigering: de code haalt niets uit het geheugen van het model op (besluit D). Geen tekst van het model bij zo'n
+    passage: `waarom` blijft leeg."""
     citaten: list[Citaat] = []
     rest: list[str] = []
+    zonder_citaat: list[str] = []
     live_ids = live_artikelen(trace)
     for vermelding in los:
         nummer = vermelding.removeprefix("artikel ")
         iri = artikel_in_trace(nummer, trace) or artikel_in_trace(nummer, trace, ook_afgeleid=True)
-        plek = None
-        if len(citaten) < MAX_AANVULLEN and nummer.casefold() not in live_ids:
-            if iri and any(_binnen(k, iri) for k in rijen):
-                plek = _eerste_plek(iri, rijen)
-            elif not iri and (waar := _genoemd_in_tekst(nummer, rijen)):
-                plek = waar[0]
+        if nummer.casefold() in live_ids:
+            rest.append(vermelding)
+            continue
+        if iri and any(_binnen(k, iri) for k in rijen):
+            zonder_citaat.append(vermelding)
+            continue
+        waar = _genoemd_in_tekst(nummer, rijen) if not iri and len(citaten) < MAX_AANVULLEN else None
+        plek = waar[0] if waar else None
         gevonden = _citaat({"bepaling": plek[0], "van": plek[1], "tot": plek[2]}, rijen, trace, []) if plek else None
         if gevonden:
             citaten.extend(gevonden if isinstance(gevonden, list) else [gevonden])
         else:
             rest.append(vermelding)
-    if citaten:
+    if citaten or zonder_citaat:
         logger.info("passage overgenomen", extra={"categorie": "functioneel", "sjabloon": "antwoord_duiding",
-                                                   "passages": len(citaten)})
-    return citaten, rest
+                                                   "passages": len(citaten), "zonder_citaat": len(zonder_citaat)})
+    return citaten, rest, zonder_citaat
+
+
+def zonder_citaat_tekst(vermeldingen: list[str]) -> str:
+    """De leemte voor een gelezen artikel dat de uitleg noemt zonder passage, uit code."""
+    namen = ", ".join(vermeldingen[:MAX_AANVULLEN]) + (" en meer" if len(vermeldingen) > MAX_AANVULLEN else "")
+    return (f"De uitleg noemt {namen} zonder een passage die de bewering draagt. De tekst is gelezen, maar wat de "
+            "uitleg erover zegt, is niet met een citaat gestaafd.")
 
 
 def _genoemd_is_gelezen(los: list[str], rijen: dict[str, dict[str, Any]], trace: Trace) -> Onvulbaar:
@@ -611,13 +624,17 @@ def vul(invoer: dict[str, Any], trace: Trace) -> Antwoord:
     gelezen = [g for stuk in weg if (g := _gelezen_bepaling(stuk, rijen, trace))]
     if los := _niet_onderbouwd("\n".join([kort, *(c.waarom for c in citaten), *twijfel]), citaten, extern, trace,
                                gelezen=gelezen):
-        overgenomen, los = uit_gelezen_tekst(los, rijen, trace)
+        overgenomen, los, zonder_citaat = uit_gelezen_tekst(los, rijen, trace)
         citaten += [c for c in overgenomen if all(c.tekst != b.tekst for b in citaten)]
         if los:
             raise _genoemd_is_gelezen(los, rijen, trace)
+    else:
+        zonder_citaat = []
     blokken: list[Any] = [Toelichting(kop="Kort antwoord", tekst=kort), *([Citaten(items=citaten)] if citaten else [])]
     if fouten:
         blokken.append(Leemte(tekst=niet_getoond_tekst(len(fouten))))
+    if zonder_citaat:
+        blokken.append(Leemte(tekst=zonder_citaat_tekst(zonder_citaat)))
     if twijfel:
         blokken.append(Twijfel(punten=twijfel))
     return Antwoord(sjabloon="duiding", blokken=blokken, doelen=list({c.vindplaats.iri: c.vindplaats for c in citaten}.values()))

@@ -9,7 +9,9 @@
   jurist en staat daar nooit in.
 - **Bij regels volgt *beoordeeld* uit het accorderen** (bijlage A §5.4): het lezen geeft `beoordeeld` (met `afgeleid`)
   zodra een regel met die uitvoer geaccordeerd is, en de besluitroute weigert `beoordelen` (409 `afgeleid`). Heropent de
-  jurist na het accorderen, dan wint die stand tot de volgende accordering.
+  jurist na het accorderen, dan wint zijn eigen rij tot de volgende accordering: ook de stappen die de agent daarna zet
+  (starten, afronden). Een stap op een afgeleid beoordeeld onderwerp kan pas na heropenen (409 `stand`), zodat elke
+  wijziging van de rij ná het accorderen op een heropening van de jurist volgt (`_afgeleid`).
 - **Idempotent.** Staat de rij al waar de actie heen wil, dan gebeurt er niets, ook geen revisietoets: een opnieuw
   afgespeelde stap is geen conflict. Anders `verwachte_revisie` → 412.
 """
@@ -51,6 +53,13 @@ async def _geaccordeerd(conn, werkgebied_id: str) -> dict[str, datetime | None]:
     return uit
 
 
+def _afgeleid(gewijzigd: datetime | None, geaccordeerd_op: datetime | None) -> bool:
+    """Telt een geaccordeerde uitvoer als *beoordeeld*, of wint de rij? De rij wint als ze ná het laatste accorderen
+    veranderde: dat kan alleen via een heropening door de jurist (review api, 8 dec 2026: daarna zette een stap van de
+    agent het onderwerp weer op beoordeeld, en ging de heropening verloren)."""
+    return gewijzigd is None or geaccordeerd_op is None or gewijzigd <= geaccordeerd_op
+
+
 def _met_afleiding(rijen: list[dict], geaccordeerd: dict[str, datetime | None]) -> list[dict]:
     """Bij regels: *beoordeeld* uit het accorderen. Een uitvoer met een geaccordeerde regel en zonder rij staat er ook."""
     gezien = set()
@@ -58,10 +67,7 @@ def _met_afleiding(rijen: list[dict], geaccordeerd: dict[str, datetime | None]) 
         if x["soort"] != Soort.regels.value or x["onderwerp"] not in geaccordeerd:
             continue
         gezien.add(x["onderwerp"])
-        op = geaccordeerd[x["onderwerp"]]
-        heropend_na = x["stand"] == Stand.opnieuw_bekijken.value and op is not None \
-            and datetime.fromisoformat(x["gewijzigd"]) > op
-        if not heropend_na:
+        if _afgeleid(datetime.fromisoformat(x["gewijzigd"]), geaccordeerd[x["onderwerp"]]):
             x["stand"], x["afgeleid"] = Stand.beoordeeld.value, True
     for onderwerp, op in geaccordeerd.items():
         if onderwerp not in gezien:
@@ -137,8 +143,11 @@ async def _overgang(werkgebied_id: str, soort: Soort, onderwerp: str, actie: str
         await werkgebied_store.werkgebied_rij(conn, werkgebied_id, slot=True)
         row = await _huidig(conn, werkgebied_id, soort, onderwerp)
         stand = Stand(row.stand) if row is not None else Stand.niet_gestart
-        if actie == "heropenen" and soort is Soort.regels and onderwerp in await _geaccordeerd(conn, werkgebied_id):
-            stand = Stand.beoordeeld                 # afgeleid: de geaccordeerde regel telt als beoordeeld
+        if soort is Soort.regels:
+            geaccordeerd = await _geaccordeerd(conn, werkgebied_id)
+            if onderwerp in geaccordeerd and _afgeleid(db.aware(row.gewijzigd) if row is not None else None,
+                                                       geaccordeerd[onderwerp]):
+                stand = Stand.beoordeeld             # afgeleid: de geaccordeerde regel telt als beoordeeld
         if stand is doel:                            # al daar: niets te doen, ook geen revisietoets
             return {"onderwerp": onderwerp, "stand": stand.value, "revisie": row.revisie if row is not None else 0}
         if row is not None:

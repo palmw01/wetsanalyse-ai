@@ -206,15 +206,27 @@ def lege_velden(werkgebied: dict[str, Any], scenarios: list[dict[str, Any]] | No
     return leeg
 
 
+# Het scenario als lijdend voorwerp (review graph-qa punt 3): "stel het juridisch scenario (opnieuw) op", "maak een
+# scenario", "werk het scenario uit", "kun je het happy scenario opstellen?". Een los werkwoord ergens in de zin is het
+# niet: "welke bepaling stelt dat?", "bepaal de bronnen bij de stappen van het scenario" of "werk dit werkgebied uit langs
+# het scenario" zijn geen opdracht om het scenario opnieuw op te zetten.
+_SCENARIO_LV = r"(?:(?:het|een|dit|ons|nieuw|nieuwe|juridisch|juridische|happy|eerste)\s+)*scenario\b"
+_SCENARIO_OPNIEUW = r"(?:\s+(?:opnieuw|nog\s+eens|eens|even))?"
 _SCENARIO_HANDELING = re.compile(
-    r"\b(?:stel\w*|opstel\w*|op\s+(?:te\s+)?stellen|maak|maken|aanmaken|schrijf\w*|uitwerk\w*|werk\w*\s+.*\buit|"
-    r"opzet\w*|zet\w*\s+.*\bop|bepaal\w*|aanvull\w*|vul\w*\s+.*\baan|nieuwe?)\b", re.I)
+    r"\b(?:(?:stel|zet)\s+" + _SCENARIO_LV + _SCENARIO_OPNIEUW + r"\s+op\b"
+    r"|werk\s+" + _SCENARIO_LV + _SCENARIO_OPNIEUW + r"\s+uit\b"
+    r"|vul\s+" + _SCENARIO_LV + _SCENARIO_OPNIEUW + r"\s+aan\b"
+    r"|(?:maak|schrijf)\s+" + _SCENARIO_LV +
+    r"|" + _SCENARIO_LV + _SCENARIO_OPNIEUW +
+    r"\s+(?:opstellen|op\s+te\s+stellen|opzetten|op\s+te\s+zetten|maken|te\s+maken|uitwerken|uit\s+te\s+werken"
+    r"|aanvullen|aan\s+te\s+vullen|schrijven|te\s+schrijven)\b)", re.I)
 
 
 def is_scenariovraag(vraag: str) -> bool:
     """"Stel het juridisch scenario op …": binnen een werkgebied de stap `scenario` van het aanvullen, met een route in
-    code (G10c). Een vraag óver een scenario ("wat staat er in S01?") is dat niet."""
-    return bool(re.search(r"\bscenario", vraag or "", re.I) and _SCENARIO_HANDELING.search(vraag or ""))
+    code (G10c). Alleen een vaste vorm met het scenario als lijdend voorwerp; een vraag óver een scenario ("wat staat er
+    in S01?", "welke bepaling stelt dat?") is het niet."""
+    return bool(_SCENARIO_HANDELING.search(" ".join((vraag or "").split())))
 
 
 def _voorbeelden(werkgebied: dict[str, Any]) -> list[dict[str, str]]:
