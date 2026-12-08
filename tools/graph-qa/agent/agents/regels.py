@@ -39,6 +39,22 @@ class Taak(StrEnum):
 #: Geen taak heeft een modelstap (K2 van het bouwplan fase 4 is een latere keuze).
 MODEL_TAKEN: frozenset[Taak] = frozenset()
 
+#: De taken die de drempel van ADR-018 bijlage A §7.4 op de ontwikkelset (Termijnen) nog niet halen, met wat er
+#: ontbreekt. Zo'n taak blijft aangeboden, maar zegt bij elke uitkomst dat het een proef is (§7.4: "haalt een stap het
+#: niet, dan blijft hij uit"; de regel van de jurist werkt zonder). Haalt een meting de drempel, dan gaat de taak eruit.
+#: Meting: `docs/architectuur/metingen/r5-regels-agent-2026-12-08/` en de PR die dit zette.
+PROEF: dict[Taak, str] = {
+    Taak.OPSTELLEN: "de invoer van een conceptregel klopt nog niet vaak genoeg (een op de drie regels in de meting)",
+}
+
+
+def _als_proef(taak: Taak, u: Uitkomst) -> Uitkomst:
+    if taak in PROEF and u.status == "ok":
+        u.tekst = (f"*Dit is een proef:* {PROEF[taak]}. Toets elke regel, vooral de invoer; accorderen doe jij.\n\n"
+                   + u.tekst)
+        u.meting = {**u.meting, "proef": True}
+    return u
+
 #: De soort van de stand (`api/app/werkvoortgang_contracts.Soort`).
 SOORT = "regels"
 #: Zoveel bepalingen leest de agent per beurt; daarboven zegt hij het.
@@ -85,7 +101,7 @@ async def voer_uit(invoer: Invoer, ctx: Context) -> Uitkomst:
     if afgekapt and u.status == "ok":
         u.tekst += f"\n\nIk las {MAX_BEPALINGEN} van de {MAX_BEPALINGEN + afgekapt} bepalingen; de rest nog niet."
     u.meting = {**u.meting, "bepalingen": len(d.bepalingen), "afgekapt": afgekapt, "model": False}
-    return u
+    return _als_proef(taak, u)
 
 
 # --- het dossier ----------------------------------------------------------------------------------------------------
