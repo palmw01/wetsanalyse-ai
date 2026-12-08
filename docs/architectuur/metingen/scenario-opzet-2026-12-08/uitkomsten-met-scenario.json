@@ -1,0 +1,823 @@
+{
+ "SO01": {
+  "stappen": [
+   {
+    "soort": "gebeurtenis",
+    "moment": "",
+    "gebeurtenis": "Oplegging van een aanslag inkomstenbelasting van € 4.200"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Indiening van een bezwaarschrift tegen de aanslag"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Indiening van een verzoek om uitstel van betaling bij de ontvanger"
+   },
+   {
+    "soort": "gebeurtenis",
+    "moment": "",
+    "gebeurtenis": "Verlening van uitstel van betaling door de ontvanger"
+   }
+  ],
+  "vragen": [
+   "Op welke datum is de aanslag inkomstenbelasting aan Jansen opgelegd?",
+   "Wat is de uiterste betaaldatum die op de aanslag staat vermeld?",
+   "Op welke datum heeft Jansen het bezwaarschrift ingediend?",
+   "Op welke datum heeft Jansen het verzoek om uitstel van betaling ingediend?",
+   "Op welke datum heeft de ontvanger het uitstel van betaling verleend?",
+   "Tot welk moment of welke datum is het uitstel van betaling verleend?"
+  ],
+  "rechtssubject": {
+   "rol": "de belastingschuldige",
+   "naam": "Jansen (voorbeeld)"
+  },
+  "geschrapt": 0,
+  "deelvragen": [
+   {
+    "vraag": "Wie is de belastingschuldige die uitstel van betaling kan vragen?",
+    "stappen": []
+   },
+   {
+    "vraag": "Bij wie moet een verzoek om uitstel van betaling worden ingediend?",
+    "stappen": [
+     2
+    ]
+   },
+   {
+    "vraag": "Onder welke voorwaarden wordt uitstel van betaling verleend wanneer bezwaar is gemaakt tegen een aanslag?",
+    "stappen": [
+     1,
+     2,
+     3
+    ]
+   },
+   {
+    "vraag": "Welke gevolgen heeft de verlening van uitstel van betaling voor de betalingsverplichting van de belastingschuldige?",
+    "stappen": [
+     3
+    ]
+   }
+  ],
+  "tokens": 76310
+ },
+ "SO02": {
+  "stappen": [
+   {
+    "soort": "gebeurtenis",
+    "moment": "",
+    "gebeurtenis": "Oplegging naheffingsaanslag omzetbelasting"
+   },
+   {
+    "soort": "tijdsverloop",
+    "moment": "",
+    "gebeurtenis": "Verstrijken van de betalingstermijn van de naheffingsaanslag"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Betekening van de aanmaning door de ontvanger"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Uitvaardiging van het dwangbevel door de ontvanger"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Betaling van de naheffingsaanslag door de belastingschuldige"
+   }
+  ],
+  "vragen": [
+   "Op welke datum is de naheffingsaanslag omzetbelasting opgelegd?",
+   "Wat is het bedrag van de naheffingsaanslag?",
+   "Wat is de uiterste betalingsdatum die op de naheffingsaanslag staat vermeld?",
+   "Op welke datum heeft de ontvanger de aanmaning gestuurd?",
+   "Welke betalingstermijn is in de aanmaning gesteld?",
+   "Op welke datum is het dwangbevel uitgevaardigd?"
+  ],
+  "rechtssubject": {
+   "rol": "de belastingschuldige",
+   "naam": "Bakkerij De Vries (voorbeeld)"
+  },
+  "geschrapt": 0,
+  "deelvragen": [
+   {
+    "vraag": "Welke betalingstermijn geldt voor een naheffingsaanslag omzetbelasting?",
+    "stappen": [
+     0,
+     1
+    ]
+   },
+   {
+    "vraag": "Welke kosten of verhogingen brengt een aanmaning met zich mee?",
+    "stappen": [
+     2
+    ]
+   },
+   {
+    "vraag": "Welke kosten zijn verbonden aan de uitvaardiging en betekening van een dwangbevel?",
+    "stappen": [
+     3
+    ]
+   },
+   {
+    "vraag": "Welke invorderingsrente is verschuldigd over de periode van niet-tijdige betaling?",
+    "stappen": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "tokens": 9859
+ },
+ "SO03": {
+  "stappen": [
+   {
+    "soort": "gebeurtenis",
+    "moment": "over de maand maart",
+    "gebeurtenis": "Loonheffing over maart wordt verschuldigd door Pieters Bouw bv"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Betalingsonmacht wordt niet gemeld door de bestuurder"
+   },
+   {
+    "soort": "tijdsverloop",
+    "moment": "",
+    "gebeurtenis": "Termijn voor melding betalingsonmacht verstrijkt"
+   },
+   {
+    "soort": "gebeurtenis",
+    "moment": "later",
+    "gebeurtenis": "Aansprakelijkstelling van de bestuurder bij beschikking door de ontvanger"
+   }
+  ],
+  "vragen": [
+   "Wat is de vervaldatum van de loonheffing over maart?",
+   "Wat is de hoogte van de loonheffingschuld van Pieters Bouw bv?",
+   "Binnen welke termijn had de betalingsonmacht gemeld moeten worden, en wanneer verstreek die termijn concreet?",
+   "Op welk moment heeft de ontvanger de aansprakelijkstelling bij beschikking vastgesteld?",
+   "Is er een bezwaar of beroep ingesteld tegen de aansprakelijkstellingsbeschikking?"
+  ],
+  "rechtssubject": {
+   "rol": "de bestuurder",
+   "naam": "Pieters (voorbeeld)"
+  },
+  "geschrapt": 0,
+  "deelvragen": [
+   {
+    "vraag": "Welke belastingen en premies vallen onder de regeling voor bestuurdersaansprakelijkheid voor schulden van een rechtspersoon?",
+    "stappen": [
+     0
+    ]
+   },
+   {
+    "vraag": "Wie geldt als bestuurder die aansprakelijk kan worden gesteld voor de belastingschuld van de bv?",
+    "stappen": [
+     1,
+     2,
+     3
+    ]
+   },
+   {
+    "vraag": "Wanneer en op welke wijze moet een bestuurder betalingsonmacht melden bij de ontvanger?",
+    "stappen": [
+     1,
+     2
+    ]
+   },
+   {
+    "vraag": "Wat zijn de gevolgen van het niet of niet-tijdig melden van betalingsonmacht voor de aansprakelijkheid van de bestuurder?",
+    "stappen": [
+     1,
+     2,
+     3
+    ]
+   },
+   {
+    "vraag": "Onder welke voorwaarden kan een bestuurder ondanks het niet-melden van betalingsonmacht toch ontkomen aan aansprakelijkheid?",
+    "stappen": [
+     1,
+     2,
+     3
+    ]
+   },
+   {
+    "vraag": "Op welke wijze stelt de ontvanger de bestuurder aansprakelijk en welke eisen gelden voor die beschikking?",
+    "stappen": [
+     3
+    ]
+   }
+  ],
+  "tokens": 9970
+ },
+ "SO04": {
+  "stappen": [
+   {
+    "soort": "gebeurtenis",
+    "moment": "",
+    "gebeurtenis": "Vaststelling van de aanslag motorrijtuigenbelasting"
+   },
+   {
+    "soort": "gebeurtenis",
+    "moment": "",
+    "gebeurtenis": "Ontstaan van de belastingschuld van € 320"
+   },
+   {
+    "soort": "gebeurtenis",
+    "moment": "",
+    "gebeurtenis": "Vaststelling van de teruggaaf inkomstenbelasting van € 900"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Verrekening van de teruggaaf met de openstaande belastingschuld van € 320"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Uitbetaling van het restant van de teruggaaf ( ) aan de belastingschuldige"
+   }
+  ],
+  "vragen": [
+   "Wat geldt bij ‘uitbetaling van het restant van de teruggaaf ( ) aan de belastingschuldige’? Ik liet ‘580’ weg: dat staat niet in het praktijkvoorbeeld.",
+   "Op welk moment is de aanslag motorrijtuigenbelasting vastgesteld?",
+   "Op welk moment is de teruggaaf inkomstenbelasting vastgesteld?",
+   "Was de aanslag motorrijtuigenbelasting op het moment van verrekening al invorderbaar (was de betalingstermijn verstreken)?",
+   "Op welk moment heeft de ontvanger de verrekening toegepast?",
+   "Is mevrouw El Amrani vooraf in kennis gesteld van de voorgenomen verrekening, en zo ja, op welk moment?"
+  ],
+  "rechtssubject": {
+   "rol": "de belastingschuldige / de rechthebbende op de teruggaaf",
+   "naam": "Mevrouw El Amrani (voorbeeld)"
+  },
+  "geschrapt": 1,
+  "deelvragen": [
+   {
+    "vraag": "Wat is een teruggaaf in de context van belastingheffing?",
+    "stappen": []
+   },
+   {
+    "vraag": "Wie is bevoegd om een teruggaaf te verrekenen met een openstaande belastingschuld?",
+    "stappen": [
+     3
+    ]
+   },
+   {
+    "vraag": "Met welke openstaande belastingschulden mag een teruggaaf worden verrekend?",
+    "stappen": [
+     0,
+     1,
+     3
+    ]
+   },
+   {
+    "vraag": "Onder welke voorwaarden mag de ontvanger een teruggaaf verrekenen met een openstaande aanslag?",
+    "stappen": [
+     2,
+     3
+    ]
+   },
+   {
+    "vraag": "Wat gebeurt er met het restant van de teruggaaf nadat de verrekening heeft plaatsgevonden?",
+    "stappen": [
+     3,
+     4
+    ]
+   }
+  ],
+  "tokens": 9998
+ },
+ "SO05": {
+  "stappen": [
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Indiening verzoek om kwijtschelding"
+   },
+   {
+    "soort": "gebeurtenis",
+    "moment": "",
+    "gebeurtenis": "Afwijzing van het verzoek om kwijtschelding door de ontvanger"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Instellen van beroep bij de directeur"
+   }
+  ],
+  "vragen": [
+   "Op welk moment heeft de heer Bakker het verzoek om kwijtschelding ingediend?",
+   "Wat is het bedrag van de aanslag inkomstenbelasting waarvoor kwijtschelding wordt verzocht?",
+   "Op welk moment heeft de ontvanger het verzoek afgewezen?",
+   "Op welk moment heeft de heer Bakker beroep ingesteld bij de directeur?",
+   "Is er een termijn voor het instellen van beroep bij de directeur, en zo ja, is die termijn in het voorbeeld vermeld?"
+  ],
+  "rechtssubject": {
+   "rol": "de belastingschuldige",
+   "naam": "de heer Bakker (voorbeeld)"
+  },
+  "geschrapt": 0,
+  "deelvragen": [
+   {
+    "vraag": "Wie kan een verzoek om kwijtschelding indienen?",
+    "stappen": [
+     0
+    ]
+   },
+   {
+    "vraag": "Aan welke voorwaarden moet een belastingschuldige voldoen om voor kwijtschelding in aanmerking te komen?",
+    "stappen": [
+     0
+    ]
+   },
+   {
+    "vraag": "Bij wie wordt een verzoek om kwijtschelding ingediend?",
+    "stappen": [
+     0
+    ]
+   },
+   {
+    "vraag": "Op welke gronden kan de ontvanger een verzoek om kwijtschelding afwijzen?",
+    "stappen": [
+     1
+    ]
+   },
+   {
+    "vraag": "Bij wie kan de belastingschuldige in beroep gaan tegen een afwijzing van de ontvanger, en binnen welke termijn?",
+    "stappen": [
+     2
+    ]
+   }
+  ],
+  "tokens": 74096
+ },
+ "SO06": {
+  "stappen": [
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Aangifte omzetbelasting over het tweede kwartaal wordt te laat gedaan"
+   },
+   {
+    "soort": "tijdsverloop",
+    "moment": "",
+    "gebeurtenis": "Termijn voor het doen van aangifte verstrijkt"
+   },
+   {
+    "soort": "tijdsverloop",
+    "moment": "",
+    "gebeurtenis": "Betaling van de omzetbelasting blijft uit na het verstrijken van de betalingstermijn"
+   },
+   {
+    "soort": "gebeurtenis",
+    "moment": "",
+    "gebeurtenis": "Naheffingsaanslag wordt opgelegd"
+   },
+   {
+    "soort": "gebeurtenis",
+    "moment": "",
+    "gebeurtenis": "Verzuimboete wordt opgelegd"
+   }
+  ],
+  "vragen": [
+   "Wat is de uiterste datum waarop de aangifte omzetbelasting over het tweede kwartaal had moeten worden gedaan?",
+   "Wat is de uiterste datum waarop de omzetbelasting over het tweede kwartaal had moeten worden betaald?",
+   "Op welke datum heeft Kapsalon Knip de aangifte omzetbelasting daadwerkelijk ingediend?",
+   "Op welke datum heeft Kapsalon Knip de omzetbelasting daadwerkelijk betaald, of is de belasting nog niet betaald?",
+   "Wat is het bedrag van de naheffingsaanslag?",
+   "Wat is het bedrag van de verzuimboete?"
+  ],
+  "rechtssubject": {
+   "rol": "de belastingplichtige",
+   "naam": "Kapsalon Knip (voorbeeld)"
+  },
+  "geschrapt": 0,
+  "deelvragen": [
+   {
+    "vraag": "Wanneer moet de aangifte omzetbelasting over een kwartaal uiterlijk worden gedaan?",
+    "stappen": [
+     0,
+     1
+    ]
+   },
+   {
+    "vraag": "Wanneer moet de omzetbelasting uiterlijk worden betaald?",
+    "stappen": [
+     2
+    ]
+   },
+   {
+    "vraag": "Onder welke voorwaarden kan de inspecteur een naheffingsaanslag opleggen bij een te late aangifte of betaling?",
+    "stappen": [
+     3
+    ]
+   },
+   {
+    "vraag": "Onder welke voorwaarden wordt een verzuimboete opgelegd bij een te late aangifte omzetbelasting?",
+    "stappen": [
+     4
+    ]
+   },
+   {
+    "vraag": "Hoe hoog kan de verzuimboete bij een aangifteverzuim zijn?",
+    "stappen": [
+     4
+    ]
+   }
+  ],
+  "tokens": 9910
+ },
+ "SO07": {
+  "stappen": [
+   {
+    "soort": "gebeurtenis",
+    "moment": "10 januari 2026",
+    "gebeurtenis": "Oplegging van de aanslag inkomstenbelasting"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Indiening van het verzoek om een betalingsregeling"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Inwilliging van het verzoek om een betalingsregeling door de ontvanger"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Betaling van de eerste maandelijkse termijn"
+   },
+   {
+    "soort": "tijdsverloop",
+    "moment": "",
+    "gebeurtenis": "Tijdsverloop van één maand"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Betaling van de tweede maandelijkse termijn"
+   },
+   {
+    "soort": "tijdsverloop",
+    "moment": "",
+    "gebeurtenis": "Tijdsverloop van één maand"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Betaling van de derde maandelijkse termijn"
+   },
+   {
+    "soort": "tijdsverloop",
+    "moment": "",
+    "gebeurtenis": "Tijdsverloop van één maand"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Betaling van de vierde maandelijkse termijn"
+   },
+   {
+    "soort": "tijdsverloop",
+    "moment": "",
+    "gebeurtenis": "Tijdsverloop van één maand"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Betaling van de vijfde maandelijkse termijn"
+   }
+  ],
+  "vragen": [
+   "Op welk moment dient mevrouw De Groot het verzoek om een betalingsregeling in?",
+   "Wat is de hoogte van de aanslag inkomstenbelasting?",
+   "Wat is de oorspronkelijke betalingstermijn van de aanslag (de uiterste betaaldatum vóór de betalingsregeling)?",
+   "Op welke data vallen de zes maandelijkse termijnen?",
+   "Zijn alle zes termijnen gelijk van hoogte, of verschilt het bedrag per termijn?",
+   "Stemt de ontvanger direct in, of gaat er tijd overheen tussen het verzoek en de inwilliging?"
+  ],
+  "rechtssubject": {
+   "rol": "de belastingschuldige",
+   "naam": "Mevrouw De Groot (voorbeeld)"
+  },
+  "geschrapt": 0,
+  "deelvragen": [
+   {
+    "vraag": "Wie kan een verzoek om een betalingsregeling indienen?",
+    "stappen": [
+     1
+    ]
+   },
+   {
+    "vraag": "Voor welke schulden kan een betalingsregeling worden gevraagd?",
+    "stappen": [
+     0,
+     1
+    ]
+   },
+   {
+    "vraag": "Onder welke voorwaarden kan de ontvanger een betalingsregeling inwilligen?",
+    "stappen": [
+     1,
+     2
+    ]
+   },
+   {
+    "vraag": "Welke termijnen gelden voor een betalingsregeling?",
+    "stappen": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  ],
+  "tokens": 10155
+ },
+ "SO08": {
+  "stappen": [
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Oplegging navorderingsaanslag vennootschapsbelasting"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Indiening bezwaarschrift tegen de navorderingsaanslag"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Verzoek om uitstel van betaling"
+   },
+   {
+    "soort": "gebeurtenis",
+    "moment": "",
+    "gebeurtenis": "Uitspraak op bezwaar"
+   },
+   {
+    "soort": "handeling",
+    "moment": "na de uitspraak op bezwaar",
+    "gebeurtenis": "Betaling van de belastingschuld"
+   }
+  ],
+  "vragen": [
+   "Op welke datum is de navorderingsaanslag vennootschapsbelasting opgelegd?",
+   "Op welk belastingjaar heeft de navorderingsaanslag betrekking?",
+   "Wat is het bedrag van de navorderingsaanslag?",
+   "Op welke datum is het bezwaarschrift ingediend?",
+   "Op welke datum is het verzoek om uitstel van betaling ingediend?",
+   "Is het uitstel van betaling verleend, en zo ja, voor welke duur?"
+  ],
+  "rechtssubject": {
+   "rol": "de belastingschuldige",
+   "naam": "Smit Transport bv (voorbeeld)"
+  },
+  "geschrapt": 0,
+  "deelvragen": [
+   {
+    "vraag": "Wat is een navorderingsaanslag?",
+    "stappen": []
+   },
+   {
+    "vraag": "Welk bedrag moet Smit Transport bv betalen op grond van de navorderingsaanslag?",
+    "stappen": [
+     0
+    ]
+   },
+   {
+    "vraag": "Binnen welke termijn moet de navorderingsaanslag worden betaald?",
+    "stappen": [
+     0
+    ]
+   },
+   {
+    "vraag": "Heeft het indienen van bezwaar tegen de navorderingsaanslag gevolgen voor de verplichting om te betalen?",
+    "stappen": [
+     1
+    ]
+   },
+   {
+    "vraag": "Op welke gronden kan uitstel van betaling worden verkregen, en welke gevolgen heeft dat voor de invordering?",
+    "stappen": [
+     2
+    ]
+   },
+   {
+    "vraag": "Wat zijn de gevolgen van de uitspraak op bezwaar voor de hoogte van de te betalen belastingschuld?",
+    "stappen": [
+     3
+    ]
+   },
+   {
+    "vraag": "Welke rente is verschuldigd over de periode tussen de oplegging van de navorderingsaanslag en de betaling?",
+    "stappen": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "tokens": 48639
+ },
+ "SO09": {
+  "stappen": [
+   {
+    "soort": "gebeurtenis",
+    "moment": "",
+    "gebeurtenis": "Oplegging van de aanslag"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Betekening van de aanmaning"
+   },
+   {
+    "soort": "tijdsverloop",
+    "moment": "",
+    "gebeurtenis": "Verstrijken van de betalingstermijn na aanmaning"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Betekening van het dwangbevel"
+   },
+   {
+    "soort": "tijdsverloop",
+    "moment": "",
+    "gebeurtenis": "Verstrijken van de verzettermijn na betekening van het dwangbevel"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Leggen van derdenbeslag onder de bank"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Verklaring van de derde-beslagene (de bank)"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Afdracht van het saldo door de bank aan de ontvanger"
+   }
+  ],
+  "vragen": [
+   "Wat is het bedrag van de aanslag?",
+   "Op welk belastingmiddel en tijdvak heeft de aanslag betrekking?",
+   "Op welke datum is de aanslag opgelegd?",
+   "Op welke datum is de aanmaning betekend?",
+   "Wat is de in de aanmaning gestelde betalingstermijn?",
+   "Op welke datum is het dwangbevel betekend?"
+  ],
+  "rechtssubject": {
+   "rol": "de belastingschuldige",
+   "naam": "Van Dijk (voorbeeld)"
+  },
+  "geschrapt": 0,
+  "deelvragen": [
+   {
+    "vraag": "Wie is de ontvanger en wie is de belastingschuldige in de context van invordering?",
+    "stappen": []
+   },
+   {
+    "vraag": "Wat zijn de vereisten waaraan een aanslag moet voldoen voordat invordering kan plaatsvinden?",
+    "stappen": [
+     0
+    ]
+   },
+   {
+    "vraag": "Welke eisen gelden voor de aanmaning en wat zijn de gevolgen als de betalingstermijn na aanmaning verstrijkt?",
+    "stappen": [
+     1,
+     2
+    ]
+   },
+   {
+    "vraag": "Welke eisen gelden voor de betekening van het dwangbevel en wat zijn de gevolgen als de verzettermijn verstrijkt?",
+    "stappen": [
+     3,
+     4
+    ]
+   },
+   {
+    "vraag": "Onder welke voorwaarden mag de ontvanger derdenbeslag leggen op een bankrekening van de belastingschuldige?",
+    "stappen": [
+     5
+    ]
+   },
+   {
+    "vraag": "Welke verplichtingen heeft de bank als derde-beslagene na het leggen van beslag?",
+    "stappen": [
+     6
+    ]
+   },
+   {
+    "vraag": "Onder welke voorwaarden is de bank verplicht het saldo af te dragen aan de ontvanger?",
+    "stappen": [
+     7
+    ]
+   }
+  ],
+  "tokens": 47630
+ },
+ "SO10": {
+  "stappen": [
+   {
+    "soort": "gebeurtenis",
+    "moment": "2019",
+    "gebeurtenis": "Oplegging van de aanslag inkomstenbelasting"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Niet-betaling van de belastingaanslag"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Vertrek van de belastingschuldige naar het buitenland"
+   },
+   {
+    "soort": "tijdsverloop",
+    "moment": "",
+    "gebeurtenis": "Tijdsverloop zonder invorderingshandeling door de ontvanger"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Betekening van een dwangbevel aan de belastingschuldige"
+   }
+  ],
+  "vragen": [
+   "Op welke datum in 2019 is de aanslag inkomstenbelasting aan Hendriks opgelegd?",
+   "Op welk moment heeft Hendriks Nederland verlaten en naar welk land is hij vertrokken?",
+   "Hoeveel jaren heeft de ontvanger geen invorderingshandeling verricht?",
+   "Op welk moment heeft de ontvanger het dwangbevel aan Hendriks betekend?",
+   "Is het dwangbevel aan Hendriks in het buitenland betekend, en zo ja, op welke wijze?"
+  ],
+  "rechtssubject": {
+   "rol": "de belastingschuldige",
+   "naam": "Hendriks (voorbeeld)"
+  },
+  "geschrapt": 0,
+  "deelvragen": [
+   {
+    "vraag": "Wat is de verjaringstermijn voor het recht op invordering van een belastingaanslag?",
+    "stappen": [
+     0,
+     1
+    ]
+   },
+   {
+    "vraag": "Vanaf welk moment begint de verjaringstermijn voor het recht op invordering te lopen?",
+    "stappen": [
+     0,
+     1
+    ]
+   },
+   {
+    "vraag": "Welke handelingen van de ontvanger stuiten de verjaring van het invorderingsrecht?",
+    "stappen": [
+     3,
+     4
+    ]
+   },
+   {
+    "vraag": "Wat is het gevolg van het vertrek van de belastingschuldige naar het buitenland voor de lopende verjaringstermijn?",
+    "stappen": [
+     2,
+     3
+    ]
+   },
+   {
+    "vraag": "Wat zijn de rechtsgevolgen als de verjaringstermijn is verstreken zonder tijdige stuiting?",
+    "stappen": [
+     3,
+     4
+    ]
+   }
+  ],
+  "tokens": 9882
+ }
+}
