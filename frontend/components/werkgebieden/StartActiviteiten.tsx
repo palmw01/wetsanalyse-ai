@@ -3,6 +3,7 @@
 import { BewerkKnop, BewerkVoet, useBewerken } from "@/components/ui/Bewerkbaar";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { Lijst, Regel, Regels, StatusLabel, Voorstel } from "@/components/ui/Lijst";
+import { Leeg, LeegWaarde } from "@/components/ui/Leeg";
 import { Melding } from "@/components/ui/Melding";
 import { Kaart } from "@/components/ui/Pagina";
 import { Button } from "@/components/ui/Button";
@@ -82,10 +83,10 @@ export function StartActiviteiten() {
       {!bewerk.open && (
         <Regels className="text-sm">
           <Regel naam="Aanleiding" data-startactiviteiten-aanleiding>
-            {aanleidingLabel(code) || <span className="text-muted">Nog niet gekozen.</span>}
+            {aanleidingLabel(code) || <LeegWaarde>Nog niet gekozen.</LeegWaarde>}
           </Regel>
           <Regel naam="Typologie" data-startactiviteiten-typologie>
-            {label(TYPOLOGIEEN, wg.typologie) || <span className="text-muted">Nog niet gekozen.</span>}
+            {label(TYPOLOGIEEN, wg.typologie) || <LeegWaarde>Nog niet gekozen.</LeegWaarde>}
           </Regel>
         </Regels>
       )}
@@ -164,12 +165,12 @@ export function StartActiviteiten() {
           {conceptAdvies?.open_punt && <Melding type="uitleg" compact>{conceptAdvies.open_punt}</Melding>}
 
           {!set && (
-            <p className="text-sm text-muted">
+            <Leeg>
               Nog geen set gekozen.{" "}
               <button type="button" className="focus-ring rounded text-lint hover:underline" data-startactiviteiten-zelf
                 onClick={() => zetSet({ gekozen: beginset(conceptCode, null), redenen: {} })}>Stel de set samen</button>
               {conceptAdvies && " (begint bij het advies)"}.
-            </p>
+            </Leeg>
           )}
 
           {set && perHoofdactiviteit().map((h) => (
