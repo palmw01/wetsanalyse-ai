@@ -30,7 +30,7 @@ from .agents.register import AGENTS, NAAM
 from .begrippen_pipeline import keten as begrippenketen
 from .jas_pipeline import keten as annotatieketen
 from .llm_stap import Rol
-from .models import ACTIE_TAAK, BRONSELECTIE_ACTIES, INTAKE_ACTIES, LIJST_ACTIES, REGIE_ACTIES
+from .models import ACTIE_TAAK, BRONSELECTIE_ACTIES, INTAKE_ACTIES, KEUZE_ACTIES, LIJST_ACTIES, REGIE_ACTIES
 from .methode import vingerafdruk
 from .methodepakket import PAKKET as _PAKKET
 from .sjablonen import SJABLONEN, Sjabloon
@@ -437,6 +437,15 @@ def uit_workflows() -> list[Onderdeel]:
                      "tools/graph-qa/agent/nodes/lijst.py"),
             tests=("tools/graph-qa/tests/routes/test_lijsten.py",), ingang=LIJST_ACTIES,
             uitvoer="het lijst-event en een kaartje", twijfel="lukt het niet, dan een vaste zin; nooit het model"),
+        _wf("keuzekaart", "Kies een lezing: open punten in het gesprek (fase 4a)",
+            "Legt op *Kies een lezing* of 'welke keuzes staan open bij regel R4?' de open punten van het werkgebied (of "
+            "van één regel) als kaart voor, zonder model; de jurist kiest per punt een lezing, de methode en de reden in "
+            "de werkplek, met zijn userid. Lex kiest niets.", "workflow",
+            (Stap("werkgebied lezen", "geen"), Stap("regel kiezen", "geen"), Stap("kaart", "geen")),
+            bestand=("tools/graph-qa/agent/keuzekaart.py", "tools/graph-qa/agent/nodes/keuzekaart.py",
+                     "frontend/components/werkplek/OpenPuntKeuzeKaart.tsx"),
+            tests=("tools/graph-qa/tests/routes/test_keuzekaart.py",), ingang=KEUZE_ACTIES,
+            uitvoer="het keuzekaart-event en een vaste zin", twijfel="een regel die er niet eenduidig is: een vaste zin"),
         _wf("bepaling", "De tekst van een bepaling (ADR-010, D1)",
             "Haalt de tekst van één genoemde bepaling uit de graaf (of live bij overheid.nl); het model schrijft alleen "
             "de toelichting.", "workflow",

@@ -34,6 +34,8 @@ export type ThreadItem = (
       overzicht?: Overzicht;
       // Een lijst van een lijstcommando (`/regelingen`, `lib/lijst.ts`): het kaartje hier, de rijen naast het gesprek.
       lijst?: import("./lijst").Lijst;
+      // De open punten die Lex voorlegt (fase 4a): per punt de rij van de regelkaart, de jurist kiest.
+      keuzekaart?: import("./keuzekaart").Keuzekaart;
       // Het antwoord als sjabloon (ADR-008): vaste blokken; `tekst` blijft het hele antwoord.
       antwoord?: import("./antwoord").Antwoord;
       // Lex stelt voor het werkgebied te annoteren (fase B): de knop eronder start de run.

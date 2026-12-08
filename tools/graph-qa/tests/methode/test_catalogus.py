@@ -24,7 +24,7 @@ from agent.agents.register import AGENTS
 from agent.begrippen_pipeline import keten as begrippenketen
 from agent.jas_pipeline import keten as annotatieketen
 from agent.llm_stap import Rol
-from agent.models import ACTIE_TAAK, BRONSELECTIE_ACTIES, INTAKE_ACTIES, LIJST_ACTIES, REGIE_ACTIES, Actie
+from agent.models import ACTIE_TAAK, BRONSELECTIE_ACTIES, INTAKE_ACTIES, KEUZE_ACTIES, LIJST_ACTIES, REGIE_ACTIES, Actie
 from agent.tools import _BY_NAME
 from agent.methodepakket import PAKKET
 from agent.overdracht import OVERDRACHT
@@ -270,7 +270,7 @@ def test_een_tool_hoort_bij_hoogstens_een_connector():
 
 def test_elke_actie_is_de_ingang_van_precies_een_onderdeel():
     """Een klik op een suggestie, en dus een commando, kiest zonder model precies één onderdeel."""
-    for actie in (*ACTIE_TAAK, *BRONSELECTIE_ACTIES, *INTAKE_ACTIES, *REGIE_ACTIES, *LIJST_ACTIES):
+    for actie in (*ACTIE_TAAK, *BRONSELECTIE_ACTIES, *INTAKE_ACTIES, *REGIE_ACTIES, *LIJST_ACTIES, *KEUZE_ACTIES):
         doelen = [o.id for o in ALLE if o.concept in ("agent", "workflow") and actie in o.ingang]
         assert len(doelen) == 1, f"actie {actie} wijst naar {doelen}"
 

@@ -741,22 +741,38 @@ async def _koppel(conn, werkgebied_id: str, begrip_id: str, bewijs: dict[str, di
     het werkgebiedslot: daarop rust de regel van één primaire duiding per element.
 
     `beoordeling: akkoord` alleen als de jurist de passages zelf zag en goedkeurde: het akkoord op een
-    voorstel van Lex (fase D) – dan staat de beoordelaar er meteen bij."""
+    voorstel van Lex (fase D) – dan staat de beoordelaar er meteen bij.
+
+    Met `akkoord` krijgt een koppeling die er al is en nog open staat ook die beoordeling (idempotent, zoals de bulkroute:
+    wat al akkoord is, telt niet mee); de terugkeer noemt dan ook dat element. Een afgewezen koppeling zet koppelen niet
+    stil om: 409 `afgewezen`, dat besluit herzie je met PATCH op de koppeling."""
     k = db.begrip_koppelingen
-    bestaand = set((await conn.execute(select(k.c.element_id).where(
-        k.c.begrip_id == begrip_id, k.c.rol == rol, k.c.verwijderd.is_(None)))).scalars().all())
+    rijen = (await conn.execute(select(k.c.id, k.c.element_id, k.c.beoordeling).where(
+        k.c.begrip_id == begrip_id, k.c.rol == rol, k.c.verwijderd.is_(None)))).all()
+    bestaand = {r.element_id: r for r in rijen}
     nieuw = [eid for eid in bewijs if eid not in bestaand]
+    nu = db.utcnow()
+    te_beoordelen: list = []
+    if beoordeling == "akkoord":
+        gevraagd = [bestaand[eid] for eid in bewijs if eid in bestaand]
+        afgewezen = [r.id for r in gevraagd if r.beoordeling == "afgewezen"]
+        if afgewezen:
+            raise HTTPException(409, {"fout": "afgewezen", "koppelingen": afgewezen, "melding": (
+                "Deze passage is bij dit begrip afgewezen. Herzie dat besluit met PATCH op de koppeling.")})
+        te_beoordelen = [r for r in gevraagd if r.beoordeling == "open"]
     if rol == "afgeleid":
         toets_afgeleid([bewijs[eid] for eid in nieuw])
     if rol == "duiding" and nieuw:
         await _toets_primair(conn, werkgebied_id, begrip_id, nieuw)
-    nu = db.utcnow()
+    if te_beoordelen:
+        await conn.execute(update(k).where(k.c.id.in_([r.id for r in te_beoordelen])).values(
+            beoordeling="akkoord", beoordeeld_door=actor, beoordeeld_op=nu))
     for eid in nieuw:
         await conn.execute(insert(k).values(
             id=str(uuid.uuid4()), begrip_id=begrip_id, werkgebied_id=werkgebied_id, element_id=eid, rol=rol,
             motivatie=motivatie, bewijs=bewijs[eid], beoordeling=beoordeling, toegevoegd_door=actor, toegevoegd=nu,
             **({"beoordeeld_door": actor, "beoordeeld_op": nu} if beoordeling != "open" else {})))
-    return nieuw
+    return nieuw + [r.element_id for r in te_beoordelen]
 
 
 #: Wat een begrip vóór spoor I1 nog meer droeg; het valt bij het lezen weg (er staat geen te behouden

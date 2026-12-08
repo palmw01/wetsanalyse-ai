@@ -28,7 +28,8 @@ from ..doel import _heeft_opgegeven_doel
 from ..bronselectie import is_bronselectievraag
 from ..welke_wijziging import melding as welke_wijziging
 from ..overdracht import _delegatie_stand, is_standvraag
-from ..models import ACTIE_TAAK, BRONSELECTIE_ACTIES, INTAKE_ACTIES, LIJST_ACTIES
+from ..keuzekaart import is_keuzevraag
+from ..models import ACTIE_TAAK, BRONSELECTIE_ACTIES, INTAKE_ACTIES, KEUZE_ACTIES, LIJST_ACTIES
 from ..focus import bij_advies, bij_onderwerp
 from ..kaart_beurt import KAARTPREFIX, uit_keuze
 from ..narratie import _stap, doel_in_woorden
@@ -125,6 +126,21 @@ def _regels_lees(writer, vraag: str) -> dict[str, Any]:
     return {"specialist": "regels_lezen", "worker_plan": ["regels_lezen"],
             "worker_idx": 0, "plan": "vastgelegde afleidingsregels raadplegen" + _herschreven(vraag),
             "afwijzen": False, "annotaties_lezen": False, "begrippen_lezen": False, "regels_lezen": True}
+
+
+def _keuzekaart(writer, state: State) -> dict[str, Any]:
+    """De keuzekaart voor open punten (fase 4a, `agent/keuzekaart.py`): de code legt de punten voor, de jurist kiest.
+    Zonder werkgebied zijn er geen open punten: een vaste zin, en geen model."""
+    if not state.get("werkgebied_id"):
+        _stap(writer, "Lex", "zegt waar de open punten staan", route="keuzekaart")
+        return {"specialist": "", "plan": "", "worker_plan": [], "worker_idx": 0, "afwijzen": True,
+                "afwijs_melding": "Open punten horen bij een werkgebied. Stel de vraag in een gesprek binnen het "
+                                  "werkgebied, of kies op het artefact *Open punten*.",
+                "afwijs_stap": "geen werkgebied: geen open punten om voor te leggen", "annotaties_lezen": False}
+    _stap(writer, "Lex", "legt de open punten voor", route="keuzekaart")
+    logger.info("worker gekozen", extra={"categorie": "functioneel", "worker": "keuzekaart"})
+    return {"specialist": "", "plan": "", "worker_plan": [], "worker_idx": 0, "afwijzen": False,
+            "annotaties_lezen": False, "keuze_route": True}
 
 
 def _overzicht(writer, vraag: str) -> dict[str, Any]:
@@ -528,8 +544,8 @@ def ingang_node(b: Bouw, state: State) -> dict[str, Any]:
     upd = _kies(b, state)
     if state.get("onderwerp") and "focus" not in upd:
         upd = {**upd, "focus": bij_onderwerp(state.get("focus"), state.get("onderwerp"))}
-    if upd.get("lijst_route"):
-        # Een lijst gebruikt geen bron naast de wet: geen bronkeuze, en de bronstand blijft die van het gesprek.
+    if upd.get("lijst_route") or upd.get("keuze_route"):
+        # Een lijst (of de keuzekaart) gebruikt geen bron naast de wet: geen bronkeuze, en de bronstand blijft die van het gesprek.
         return upd
     if upd.get("contenttoets"):
         # Een werkwijze met een vast profiel: alleen de bronnen van dat profiel, niet de keuze per vraag.
@@ -616,6 +632,9 @@ def _kies_klik(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: di
         logger.info("worker gekozen", extra={"categorie": "functioneel", "worker": "lijst", "lijst": actie})
         return {"specialist": "", "plan": "", "worker_plan": [], "worker_idx": 0, "afwijzen": False,
                 "annotaties_lezen": False, "lijst_route": actie}
+    if state.get("actie") in KEUZE_ACTIES:
+        # *Kies een lezing* (fase 4a): de open punten als kaart, zonder model; de jurist kiest in de werkplek.
+        return _keuzekaart(writer, state)
     if state.get("actie") == "contenttoets" or is_contenttoets(state.get("question", "")):
         # Een plugin naast de wetsanalyse (plan contenttoets): vóór elke andere route, want de content kan alles noemen.
         return _contenttoets(b, writer, state)
@@ -645,6 +664,10 @@ def _kies_klik(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: di
 
 def _kies_werkgebied(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, Any]) -> dict[str, Any] | None:
     """Een opdracht of vraag binnen een werkgebied, of om er een samen te stellen."""
+    if modus == "auto" and not _open_kaartje(state) and is_keuzevraag(state.get("question", "")):
+        # "Welke keuzes staan open bij regel R4?" (fase 4a): vóór de leesroute van de regels, die "afleidingsregel" ook
+        # herkent. De open punten als kaart, zonder model; buiten een werkgebied een vaste zin.
+        return _keuzekaart(writer, state)
     if modus == "auto" and state.get("werkgebied_id") and (melding := geen_deelvraag(state)):
         return melding
     if modus == "auto" and state.get("werkgebied_id") and (taak := werkgebied_annoteeropdracht(state.get("question", ""))):
@@ -981,6 +1004,7 @@ _SPECIALIST_INGANG: dict[Any, str] = {
 # De routevlaggen in de state met hun ingang (`_entry_node`), in volgorde: de eerste die staat, wint.
 _VLAG_INGANG: tuple[tuple[str, str], ...] = (
     ("lijst_route", "lijst_bouwen"),
+    ("keuze_route", "keuzekaart_bouwen"),
     ("bepalingsvraag", "bepaling_lezen"),
     # Een lijstvraag over een bron naast de wet: de zoektool in code (`nodes/bron_lijst.py`), dan de controle.
     ("bron_lijst", "bron_lijst"),

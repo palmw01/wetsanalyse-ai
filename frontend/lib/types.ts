@@ -658,6 +658,8 @@ export interface Bericht {
   overzicht?: unknown;
   /** De lijst van een lijstcommando (`lib/lijst.ts`); zelfde vorm als het `lijst`-event (zie `parseLijst`). */
   lijst?: unknown;
+  /** De open punten die Lex voorlegde (fase 4a, `lib/keuzekaart.ts`); zelfde vorm als het `keuzekaart`-event. */
+  keuzekaart?: unknown;
   /** Het antwoord als sjabloon (ADR-008); zie `parseAntwoord`. */
   antwoord?: unknown;
   /** Wat de annotatieketen kon bekijken, met de fasen en hun duur; de werkplek leest er alleen de
@@ -926,6 +928,16 @@ export interface WerkgebiedSamenvatting {
   thema_label?: string;
   /** ADR-013: de standaard van het menu *Bronnen en plugins* voor gesprekken in dit werkgebied; `null` = de beheerder. */
   standaard_connectors?: string[] | null;
+  /** G8 (startactiviteiten a–c): de codes uit `lib/jasStartactiviteiten.ts` naast de tekst; leeg = niet gekozen. Een
+   *  oudere api stuurt ze niet. `activiteiten` is de set van de jurist (`null` = nog niet gekozen), het advies komt uit
+   *  code bij de aanleiding. */
+  aanleiding_code?: string;
+  doel_codes?: string[];
+  typologie?: string;
+  activiteiten?: ActiviteitenKeuze | null;
+  activiteiten_advies?: { activiteiten: string[]; notities: Record<string, string>; open_punt?: string } | null;
+  activiteiten_afwijkingen?: string[];
+  activiteiten_zonder_reden?: string[];
   /** Standaard de dag van aanmaken (api, 3 nov 2026); `peildatum_standaard` zegt of hij dat nog is. */
   peildatum: string | null;
   peildatum_standaard?: boolean;
@@ -1034,6 +1046,17 @@ export interface WerkgebiedWijziging {
   status?: WerkgebiedStatus;
   /** ADR-013: de standaard van het menu *Bronnen en plugins*; `null` = wat de beheerder aanzette. */
   standaard_connectors?: string[] | null;
+  aanleiding_code?: string;
+  doel_codes?: string[];
+  typologie?: string;
+  /** G8: de set van de jurist; elke afwijking van het advies draagt een reden (422 `reden_ontbreekt`); `null` haalt haar weg. */
+  activiteiten?: ActiviteitenKeuze | null;
+}
+
+/** Startactiviteit c (G8): de gekozen activiteiten (codes als "1a", "5") met een reden per afwijking van het advies. */
+export interface ActiviteitenKeuze {
+  gekozen: string[];
+  redenen: Record<string, string>;
 }
 
 /** De peildatum naast de toestand van elke regeling in de bronnen (`GET …/toestanden`). De graaf heeft per

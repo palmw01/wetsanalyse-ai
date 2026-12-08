@@ -485,6 +485,26 @@ class Toets(_Deel):
     aspecten: list[ToetsAspect] = []
 
 
+class SetAfwijking(_Deel):
+    activiteit: str
+    reden: str = ""
+
+
+class Startactiviteiten(_Deel):
+    """Startactiviteiten a–c (G8): aanleiding, doelen, typologie, het advies bij de aanleiding en de set die de jurist
+    koos, met de reden per afwijking. Labels, geen codes: het dossier is voor wie niet in Lex werkt."""
+
+    aanleiding: str = ""
+    doelen: list[str] = []
+    typologie: str = ""
+    #: None: geen advies (geen of een onbekende aanleiding).
+    advies: list[str] | None = None
+    #: None: de jurist koos nog geen set.
+    gekozen: list[str] | None = None
+    afwijkingen: list[SetAfwijking] = []
+    open_punt: str = ""
+
+
 class Verantwoording(_Deel):
     aangemaakt_door: str
     aangemaakt: str
@@ -496,6 +516,7 @@ class Verantwoording(_Deel):
     bronnen: list[Selectie] = []
     #: None: de toets kon niet worden uitgevoerd (de bijlage zegt dat).
     toets: Toets | None = None
+    startactiviteiten: Startactiviteiten = Startactiviteiten()
 
 
 class OpenPuntLezing(_Deel):
@@ -1705,8 +1726,30 @@ def register_regels(v: Voorblad, ver: Verantwoording) -> list[Regel]:
     return uit
 
 
+def startactiviteiten_regels(s: Startactiviteiten) -> list[Regel]:
+    """De paragraaf *Startactiviteiten* (G8): aanleiding, doel, typologie en de gekozen set met haar afwijkingen. Lijsten,
+    geen tabel."""
+    uit: list[Regel] = [("Heading2", "Startactiviteiten")]
+    uit.append(("BodyText", "Aanleiding: " + (s.aanleiding or "niet gekozen") + "."))
+    uit.append(("BodyText", "Doel: " + ("; ".join(s.doelen) if s.doelen else "niet gekozen") + "."))
+    uit.append(("BodyText", "Typologie: " + (s.typologie or "niet gekozen") + "."))
+    if s.advies is None:
+        uit.append(("Meta", "Zonder aanleiding uit de vaste lijst is er geen advies voor de minimale set activiteiten."))
+    else:
+        uit.append(("BodyText", "Advies bij deze aanleiding: " + "; ".join(s.advies) + "."))
+        if s.open_punt:
+            uit.append(("Meta", s.open_punt))
+    if s.gekozen is None:
+        uit.append(("Meta", "De jurist koos nog geen set activiteiten" + (": het advies geldt." if s.advies else ".")))
+    else:
+        uit.append(("BodyText", "Gekozen set: " + ("; ".join(s.gekozen) if s.gekozen else "geen activiteiten") + "."))
+        for a in s.afwijkingen:
+            uit.append(("BodyText", f"Afwijking – {a.activiteit}: " + (a.reden or "nog geen reden gegeven") + "."))
+    return uit
+
+
 def verantwoording_regels(v: Verantwoording) -> list[Regel]:
-    uit: list[Regel] = [("Heading2", "Wie deed wat"),
+    uit: list[Regel] = [*startactiviteiten_regels(v.startactiviteiten), ("Heading2", "Wie deed wat"),
                         ("BodyText", f"Aangemaakt door {v.aangemaakt_door} op {datum(v.aangemaakt)}, laatst gewijzigd op {datum(v.gewijzigd)}.")]
     if v.juristen:
         uit.append(("BodyText", "Markeringen beoordeeld door: " + ", ".join(v.juristen) + "."))

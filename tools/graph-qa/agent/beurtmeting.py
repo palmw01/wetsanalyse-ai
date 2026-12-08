@@ -80,6 +80,8 @@ def route_van(state: Mapping[str, Any]) -> str:
         return "overzicht"
     if state.get("lijst_route"):
         return f"lijst:{state['lijst_route']}"
+    if state.get("keuze_route"):
+        return "keuzekaart"
     if state.get("afwijzen"):
         # Een eigen statusregel (R3: doorvragen) of de afwijzing zelf; zonder dit stond de route op "onbekend".
         return "verduidelijken" if state.get("afwijs_stap") else "afgewezen"

@@ -62,6 +62,8 @@ export const ACTIES = [
   "bepaling_toevoegen", "regie_bronnen", "regie_annoteren", "contenttoets",
   // De regels-agent (R5): alles in code, zonder model.
   "regels_inventariseren", "regels_opstellen", "regels_toetsen", "regels_uitsluiting", "regels_voorbeelden",
+  // De keuzekaart voor open punten (graph-qa `KEUZE_ACTIES`, fase 4a): Lex legt voor, de jurist kiest.
+  "kies_lezing",
   // De lijstcommando's (`lib/lijst.ts`, graph-qa `LIJST_ACTIES`): een lijst in code, zonder werkgebied.
   "regelingen", "klassen", "werkgebieden", "connectors", "graaf", "documenten", "regels",
 ] as const;
@@ -203,6 +205,8 @@ const SUGGESTIES: Record<ObjectSoort, Suggestie[]> = {
     { tekst: "Denk mee over de begrippen", actie: "begrippen_meedenken", commando: { naam: "meedenken", hulp: "Lex denkt mee over twijfelparen en definities (eerst een bevestiging)" } },
     // Generieke begrippen (ADR-006): een vraag, geen actie; Lex zoekt ze zelf en koppelen doe je op het artefact.
     { tekst: "Welke generieke begrippen passen bij dit werkgebied?" },
+    // De open punten (R3, fase 4a): Lex legt ze voor met de lezingen, de jurist kiest; zonder model.
+    { tekst: "Kies een lezing", actie: "kies_lezing", commando: { naam: "kies-lezing", hulp: "De open punten van het werkgebied: kies per punt een lezing" } },
     // De dekking als controle achteraf: hebben de deelvragen een bron en een geaccordeerd begrip?
     { tekst: "Hoe staat de dekking ervoor?", actie: "dekking", commando: { naam: "dekking", hulp: "Hebben de deelvragen een bron en een geaccordeerd begrip?" } },
     // De afleidingsregels (activiteit 3b, R5): de regels-agent werkt in code; een conceptregel accordeert de jurist.

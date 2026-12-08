@@ -162,7 +162,8 @@ describe("bladeren", () => {
   it("‹ gaat naar de vorige stap, vanaf de samenvatting naar de gebeurtenis", () => {
     // De bronnen komen pas na de deelvragen en wat erbuiten valt (Handleiding 1f).
     expect(vorige(kaart({ terug: true }))).toEqual({ naar: "buiten" });
-    expect(vorige(kaart({ stap: "analysevraag", terug: true }))).toEqual({ naar: "doel" });
+    expect(vorige(kaart({ stap: "analysevraag", terug: true }))).toEqual({ naar: "typologie" });
+    expect(vorige(kaart({ stap: "typologie", terug: true }))).toEqual({ naar: "doel" });
     // Spoor I7: het thema is een kaartje van het aanvullen; ‹ gaat naar het scenario (G10c), dat erna komt.
     expect(kaart({ stap: "thema", modus: "aanvullen", terug: true }).stap).toBe("thema");
     expect(vorige(kaart({ stap: "thema", modus: "aanvullen", terug: true }))).toEqual({ naar: "scenario" });

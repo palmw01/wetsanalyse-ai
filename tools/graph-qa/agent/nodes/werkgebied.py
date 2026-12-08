@@ -33,6 +33,7 @@ _ZIN = {
     "aanleiding": "Eerst waarom we analyseren: de aanleiding.",
     "context": "En de situatie eromheen.",
     "doel": "Wat moet de analyse opleveren?",
+    "typologie": "En wat voor soort project het is.",
     "analysevraag": "Dan de vraag die het werkgebied moet beantwoorden.",
     "praktijkvoorbeeld": "Een voorbeeld uit de praktijk helpt om scherp te krijgen wat erbij hoort.",
     "scenario": "Uit het praktijkvoorbeeld maak ik een eerste opzet van het juridisch scenario.",

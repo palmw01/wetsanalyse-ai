@@ -25,6 +25,7 @@ import { Denkt } from "@/components/ui/Denkt";
 import { Melding } from "@/components/ui/Melding";
 import { PaneelChip, chipSub } from "@/components/ui/PaneelChip";
 import { KeuzeKaart } from "@/components/werkplek/KeuzeKaart";
+import { OpenPuntKeuzeKaart } from "@/components/werkplek/OpenPuntKeuzeKaart";
 import { Markdown, StreamendeTekst } from "@/components/werkplek/Markdown";
 import { ReeksBlok } from "@/components/werkplek/ReeksBlok";
 import { CommandoOverzicht } from "@/components/werkplek/CommandoOverzicht";
@@ -204,6 +205,8 @@ function AntwoordRij({ item, streamt, bezig, geblokkeerd, demo, keuze, gesprekId
         {item.lijst && !demo && (
           <div className="mt-3"><LijstKaartje lijst={item.lijst} onOpen={() => acties.openLijst(item.lijst!)} /></div>
         )}
+        {/* De open punten die Lex voorlegt: je kiest hier, met dezelfde rij als op de regelkaart (fase 4a). */}
+        {item.keuzekaart && !demo && <OpenPuntKeuzeKaart kaart={item.keuzekaart} />}
         {/* Bij een overzicht linkt het paneel elke vindplaats: een bronnenlijst van 40–90 regels ernaast
             zegt niets nieuws. De bronnen blijven in het bericht (herkomst, eval). */}
         {!item.overzicht && !item.antwoord?.doelen.length && restBronnen.length > 0 && <Bronnen bronnen={restBronnen} />}

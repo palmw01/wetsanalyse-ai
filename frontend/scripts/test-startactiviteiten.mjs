@@ -1,0 +1,131 @@
+/** Browserregressie voor de startactiviteiten a–c (G8, plan methode-gaten fase 4 §8): het blok *Startactiviteiten* op
+ * het overzicht van een werkgebied, op de echte Next-UI met een gemockte BFF. Start Next met
+ * AUTH_SECRET=annotatie-browser-test-only-secret AUTH_TRUST_HOST=true npm run dev -- --port 3109
+ * en draai `node scripts/test-startactiviteiten.mjs`. Met `STARTACTIVITEITEN_SCREENSHOT=<map>` maakt hij beelden.
+ *
+ * De mock gedraagt zich als de api (`werkgebied_store.startactiviteiten_van`): het advies komt uit de skill, en een
+ * PATCH met `activiteiten` geeft de afwijkingen terug.
+ *
+ * Bewaakt:
+ *  - het advies bij de aanleiding staat er als voorstel van Lex, met de notities en het open punt; de set is nog niet
+ *    gekozen (Lex beslist niet);
+ *  - *Overnemen* stuurt precies het advies, zonder redenen;
+ *  - aanpassen: een afwijking zonder reden houdt *Opslaan* tegen; met redenen gaat de set in methodevolgorde mee;
+ *  - de afwijkingen staan daarna met hun reden in het blok (axe);
+ *  - de typologie kiezen is een PATCH met de code;
+ *  - op 390 px schuift de pagina niet zijwaarts.
+ */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { chromium } from "playwright";
+import { sessieCookies } from "./sessie.mjs";
+import { SCHIL, controleerOnbekend, onbekend } from "./nepApi.mjs";
+import { toetsToegankelijkheid } from "./axe.mjs";
+
+const DATA = JSON.parse(readFileSync(new URL("../../.claude/skills/wetsanalyse/references/startactiviteiten.json", import.meta.url), "utf8"));
+const CODES = DATA.activiteiten.map((a) => a.code);
+const ADVIES = DATA.advies.it_volgens_wet;
+
+const NIET_NAGEBOOTST = [
+  /^GET \/api\/werkgebieden\/wg1\/(kandidaten|bronselectie|werkvoorraad|annotatie-werkvoorraad|begrippen|herbeoordelingen)$/,
+  /^GET \/api\/werkgebieden\/wg1\/bronnen-runs\/laatste$/,
+  /^GET \/api\/werkgebieden\/wg1\/begrippen-runs\/laatste$/,
+];
+
+const base = process.env.TEST_URL || "http://localhost:3109";
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, headless: true });
+const page = await (await browser.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
+const errors = [];
+const patches = [];
+page.on("pageerror", (e) => errors.push(e.message));
+await page.context().addCookies(await sessieCookies(base));
+await page.addInitScript(() => localStorage.setItem("wa_rondleiding", JSON.stringify({ versie: 999, gezien: true })));
+
+const nu = "2026-12-08T10:00:00Z";
+let wg = {
+  id: "wg1", naam: "Box 3", status: "in_voorbereiding", revisie: 1, peildatum: null, aangemaakt_door: "t", aangemaakt: nu,
+  gewijzigd: nu, analysevraag: "Hoe wordt het werkelijk rendement belast?", afbakening: "", aanleiding: "Een wetswijziging",
+  context: "", doel: "", gebeurtenis: "", praktijkvoorbeeld: "", praktijkvoorbeelden: [], bronnen: [], deelvragen: [],
+  aanleiding_code: "it_volgens_wet", doel_codes: ["webservices"], typologie: "", activiteiten: null,
+  activiteiten_advies: ADVIES, activiteiten_afwijkingen: [], activiteiten_zonder_reden: [],
+};
+const afwijkingen = (gekozen) => CODES.filter((c) => gekozen.includes(c) !== ADVIES.activiteiten.includes(c));
+
+await page.route("**/api/**", async (route) => {
+  const req = route.request(), url = new URL(req.url()), p = url.pathname, m = req.method();
+  if (p.startsWith("/api/auth/")) return route.continue();
+  if (p === "/api/werkgebieden" && m === "GET") return route.fulfill({ json: { werkgebieden: [wg] } });
+  if (p === "/api/werkgebieden/wg1" && m === "GET") return route.fulfill({ json: wg });
+  if (p === "/api/werkgebieden/wg1" && m === "PATCH") {
+    const body = req.postDataJSON();
+    patches.push(body);
+    const { verwachte_revisie, ...velden } = body;
+    assert.equal(verwachte_revisie, wg.revisie);
+    wg = { ...wg, ...velden, revisie: wg.revisie + 1 };
+    const af = wg.activiteiten ? afwijkingen(wg.activiteiten.gekozen) : [];
+    wg.activiteiten_afwijkingen = af;
+    wg.activiteiten_zonder_reden = af.filter((c) => !wg.activiteiten?.redenen?.[c]);
+    return route.fulfill({ json: wg });
+  }
+  if (p === "/api/gesprekken") return route.fulfill({ json: [] });
+  if (p.includes("/verbruik")) return route.fulfill({ json: { actief: false, geblokkeerd: false } });
+  return onbekend(route, { stil: [...SCHIL, ...NIET_NAGEBOOTST], leeg: {}, stilStatus: 404 });
+});
+
+try {
+  await page.goto(`${base}/werkgebieden/wg1`);
+  const kaart = page.locator('[data-kaart="startactiviteiten"]');
+  const advies = kaart.locator("[data-startactiviteiten-advies]");
+  await advies.getByText("Voorstel van Lex").waitFor();
+  await advies.getByText("alleen gegevensmodel en regelmodel").waitFor();
+  await kaart.getByText(ADVIES.open_punt).waitFor();
+  assert.equal(await kaart.locator("[data-startactiviteiten-set]").count(), 0, "zonder keuze is er nog geen set");
+  await toetsToegankelijkheid(page, "werkgebied – startactiviteiten (voorstel)", { binnen: '[data-kaart="startactiviteiten"]' });
+
+  // Overnemen stuurt precies het advies.
+  await kaart.locator("[data-startactiviteiten-overnemen]").click();
+  await kaart.locator("[data-startactiviteiten-set]").waitFor();
+  assert.deepEqual(patches.at(-1).activiteiten, { gekozen: ADVIES.activiteiten, redenen: {} });
+  await kaart.getByText("Advies overgenomen").waitFor();
+
+  // Aanpassen: 6 eruit, 3c erbij. Zonder redenen kan opslaan niet.
+  await kaart.getByRole("button", { name: "Set startactiviteiten bewerken" }).click();
+  const form = kaart.locator("[data-startactiviteiten-formulier]");
+  await form.locator('[data-activiteit="6"]').uncheck();
+  await form.locator('[data-activiteit="3c"]').check();
+  const opslaan = form.getByRole("button", { name: "Opslaan" });
+  assert.equal(await opslaan.isDisabled(), true, "een afwijking zonder reden houdt opslaan tegen");
+  await form.locator('[data-reden="6"]').fill("Geen gegevensmodel nodig");
+  assert.equal(await opslaan.isDisabled(), true, "nog één afwijking zonder reden");
+  await form.locator('[data-reden="3c"]').fill("Scenario's lopen mee");
+  await toetsToegankelijkheid(page, "werkgebied – startactiviteiten (aanpassen)", { binnen: '[data-kaart="startactiviteiten"]' });
+  await opslaan.click();
+  await kaart.locator('[data-startactiviteiten-afwijking="3c"]').getByText("Scenario's lopen mee").waitFor();
+  const set = patches.at(-1).activiteiten;
+  assert.deepEqual(set.gekozen, CODES.filter((c) => (ADVIES.activiteiten.includes(c) && c !== "6") || c === "3c"));
+  assert.deepEqual(set.redenen, { "3c": "Scenario's lopen mee", "6": "Geen gegevensmodel nodig" });
+  await kaart.getByText("Eigen set").waitFor();
+  await toetsToegankelijkheid(page, "werkgebied – startactiviteiten (eigen set)", { binnen: '[data-kaart="startactiviteiten"]' });
+  if (process.env.STARTACTIVITEITEN_SCREENSHOT) {
+    await kaart.screenshot({ path: `${process.env.STARTACTIVITEITEN_SCREENSHOT}/startactiviteiten.png` });
+  }
+
+  // De typologie is een code.
+  const voor = patches.length;
+  await kaart.locator("select[data-startactiviteiten-typologie]").selectOption("it_herbouw");
+  for (let i = 0; i < 50 && patches.length === voor; i++) await page.waitForTimeout(100);
+  assert.deepEqual(Object.keys(patches.at(-1)).sort(), ["typologie", "verwachte_revisie"]);
+  assert.equal(patches.at(-1).typologie, "it_herbouw");
+
+  // Smal scherm.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${base}/werkgebieden/wg1`);
+  await kaart.locator("[data-startactiviteiten-set]").waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "geen zijwaartse scroll");
+
+  assert.deepEqual(errors, []);
+  controleerOnbekend();
+  console.log("Browser OK: het advies als voorstel met notities en open punt (axe); overnemen; aanpassen vraagt een reden per afwijking en bewaart in methodevolgorde; de typologie als code; smal scherm.");
+} finally {
+  await browser.close();
+}
