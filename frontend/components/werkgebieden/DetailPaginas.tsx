@@ -29,6 +29,7 @@ import { wijzigWerkgebied } from "@/lib/api";
 import { splits } from "@/lib/deelvragen";
 import type { Werkgebied } from "@/lib/types";
 import { DossierWaarde } from "@/components/werkgebieden/DossierWaarde";
+import { StartActiviteiten } from "@/components/werkgebieden/StartActiviteiten";
 import { DOSSIER_VELDEN, dossierGevuld, ROL_LABEL, STATUS_LABEL, datumNl } from "@/lib/werkgebied";
 import { themaLabel } from "@/lib/tooiThemas";
 import {
@@ -122,7 +123,7 @@ function DossierTabs({ deel }: { deel: DossierDeel }) {
 
 function Dossier() {
   const { wg, muteer, zetOnbewaard } = useWerkgebied();
-  // *Gegevens bewerken* in de projectkop komt hier met `?bewerk=1`: het formulier staat dan meteen open.
+  // Met `?bewerk=1` staat het formulier meteen open (een directe link; de kop verwijst gewoon naar het dossier).
   const zoek = useSearchParams();
   const router = useRouter();
   const [bewerken, setBewerken] = useState(() => zoek.get("bewerk") === "1");
@@ -165,6 +166,8 @@ function Dossier() {
           </Regels>
           )}
         </Kaart>
+        {/* De startactiviteiten (G8) horen bij het dossier en worden hier bewerkt; het overzicht toont ze alleen. */}
+        <StartActiviteiten />
         {/* `Deelvragen` draagt zijn eigen kop, telling en de voorstellen van Lex. */}
         <Kaart><Deelvragen wg={wg} muteer={muteer} onOnbewaard={zetOnbewaard} /></Kaart>
       </>}

@@ -15,7 +15,7 @@
  *    rechtsgevolg met zijn grondslag (een relatie uit de catalogus) en *buiten het werkgebied* met de reden;
  *  - een stap bewerken houdt zijn id en stuurt geen afgeleide velden (`nr`, `stand`, `bestaat`, `label`);
  *  - een stap toevoegen, accorderen, en een 412 die de nieuwste stand laadt;
- *  - het dossier toont de praktijkvoorbeelden genummerd, en *Gegevens bewerken* stuurt de lijst met ids, niet het losse veld;
+ *  - het dossier toont de praktijkvoorbeelden genummerd, en het formulier van het dossier stuurt de lijst met ids, niet het losse veld;
  *  - stap ↔ deelvraag (G10d): het signaalblok van 1e boven de stappen (met axe), een deelvraag koppelen bij de stap laat
  *    de signalen verdwijnen, losmaken brengt ze terug, en koppelen vanuit het signaalblok lost ze weer op; koppelen
  *    verandert de revisie van het scenario niet;

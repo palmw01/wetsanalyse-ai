@@ -305,13 +305,15 @@ try {
   await page.reload();
   await page.locator("[data-artefact-pagina=annotaties]").waitFor();
   await page.goto(`${base}/werkgebieden/wg1`);
-  await page.getByRole("link", { name: "Gegevens bewerken" }).waitFor();
+  await page.locator("[data-kop-dossier]").waitFor();
   await toetsToegankelijkheid(page, "werkgebied");
-  // Spoor I6: in Gegevens bewerken stelt Lex een TOOI-thema voor; overnemen en opslaan stuurt de URI.
-  // 4 nov 2026: bewerken gebeurt ter plekke, op de kaart van het dossier – geen venster. *Gegevens bewerken* in de
-  // kop opent die met het formulier open; Escape annuleert.
-  await page.getByRole("link", { name: "Gegevens bewerken" }).click();
+  // Spoor I6: in het dossier stelt Lex een TOOI-thema voor; overnemen en opslaan stuurt de URI.
+  // 4 nov 2026: bewerken gebeurt ter plekke, op de kaart van het dossier – geen venster. 8 dec 2026: *Dossier* in de
+  // kop gaat naar het artefact; daar opent *Bewerken* bij het blok het formulier, en Escape annuleert.
+  assert.equal(await page.getByText("Gegevens bewerken").count(), 0, "de kop bewerkt zelf niets");
+  await page.locator("[data-kop-dossier]").click();
   await page.waitForURL("**/werkgebieden/wg1/artefacten/dossier");
+  await page.getByRole("button", { name: "Analyseopdracht bewerken" }).click();
   await page.locator("[data-gegevens-formulier]").waitFor();
   assert.equal(await page.getByRole("dialog").count(), 0, "geen venster om te bewerken");
   await page.locator("[data-gegevens-formulier]").getByLabel(/^Naam/).press("Escape");

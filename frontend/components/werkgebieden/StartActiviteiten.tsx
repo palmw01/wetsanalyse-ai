@@ -9,10 +9,11 @@ import { Kaart } from "@/components/ui/Pagina";
 import { Button } from "@/components/ui/Button";
 import { useWerkgebied } from "@/components/werkgebieden/WerkgebiedProject";
 import { wijzigWerkgebied } from "@/lib/api";
+import { artefactPad } from "@/lib/werkgebiedPaden";
 import { ACTIVITEITEN, afwijkingen } from "@/lib/jasStartactiviteiten";
 import {
-  AANLEIDINGEN, TYPOLOGIEEN, advies as adviesVan, aanleidingLabel, beginset, perHoofdactiviteit, stand,
-  teBewaren, zonderReden,
+  AANLEIDINGEN, TYPOLOGIEEN, advies as adviesVan, aanleidingLabel, beginset, openRedenen, perHoofdactiviteit, stand,
+  typologieLabel, wijzigingVan, type StartConcept,
 } from "@/lib/startactiviteiten";
 import type { ActiviteitenKeuze } from "@/lib/types";
 
@@ -28,13 +29,13 @@ const naam = (code: string) => {
   return a ? `${a.code} ${a.label}` : code;
 };
 
-type Concept = { aanleiding: string; typologie: string; set: ActiviteitenKeuze | null };
-
 /** Startactiviteiten a–c (G8): de aanleiding en typologie, het advies van de methode bij die aanleiding als voorstel,
  *  en de set van de jurist. Overnemen of aanpassen doet de jurist; een afwijking van het advies vraagt een reden. Lex
- *  beslist hier niets. Bewerken gaat zoals overal (`components/ui/Bewerkbaar`): één *Bewerken* in de kop van de kaart
- *  opent aanleiding, typologie en de set samen, en pas *Opslaan* wijzigt het werkgebied, in één PATCH. */
-export function StartActiviteiten() {
+ *  beslist hier niets. Het blok hoort bij het dossier: daar bewerk je het, zoals overal (`components/ui/Bewerkbaar`) –
+ *  één *Bewerken* in de kop opent aanleiding, typologie en de set samen, en pas *Opslaan* wijzigt het werkgebied, in één
+ *  PATCH. Op het overzicht van het werkgebied staat het `alleenLezen`, met *Dossier* als verwijzing, zoals de
+ *  analyseopdracht en de deelvragen. */
+export function StartActiviteiten({ alleenLezen = false }: { alleenLezen?: boolean }) {
   const { wg, muteer, zetOnbewaard } = useWerkgebied();
   const code = wg.aanleiding_code || undefined;
   const keuze = wg.activiteiten ?? null;
@@ -45,23 +46,18 @@ export function StartActiviteiten() {
   const bewaar = (nieuw: ActiviteitenKeuze | null, gelukt: string) =>
     muteer((rev) => wijzigWerkgebied(wg.id, { verwachte_revisie: rev, activiteiten: nieuw }), { gelukt });
 
-  const begin: Concept = { aanleiding: wg.aanleiding_code ?? "", typologie: wg.typologie ?? "", set: keuze };
-  const bewerk = useBewerken<Concept>({
+  const begin: StartConcept = { aanleiding: wg.aanleiding_code ?? "", typologie: wg.typologie ?? "", set: keuze };
+  const bewerk = useBewerken<StartConcept>({
     begin,
-    opslaan: (nu) => muteer((rev) => wijzigWerkgebied(wg.id, {
-      verwachte_revisie: rev,
-      ...(nu.aanleiding !== begin.aanleiding ? { aanleiding_code: nu.aanleiding } : {}),
-      ...(nu.typologie !== begin.typologie ? { typologie: nu.typologie } : {}),
-      ...(nu.set && setGewijzigd(nu.set, keuze)
-        ? { activiteiten: teBewaren(nu.set.gekozen, nu.set.redenen, nu.aanleiding || undefined) } : {}),
-    }), { gelukt: "De startactiviteiten zijn opgeslagen." }),
+    opslaan: (nu) => muteer((rev) => wijzigWerkgebied(wg.id, { verwachte_revisie: rev, ...wijzigingVan(begin, nu, keuze) }),
+      { gelukt: "De startactiviteiten zijn opgeslagen." }),
     onOnbewaard: zetOnbewaard,
   });
   const concept = bewerk.concept;
   const conceptCode = concept.aanleiding || undefined;
   const conceptAdvies = adviesVan(conceptCode);
   const set = concept.set;
-  const open = set && setGewijzigd(set, keuze) ? zonderReden(set.gekozen, set.redenen, conceptCode) : [];
+  const open = openRedenen(concept, keuze);
   const conceptAf = set ? afwijkingen(set.gekozen, conceptCode) : [];
   const zetSet = (nieuw: ActiviteitenKeuze) => bewerk.zet({ ...concept, set: nieuw });
   const vink = (c: string, aan: boolean) => set && zetSet({
@@ -75,10 +71,11 @@ export function StartActiviteiten() {
 
   return (
     <Kaart titel="Startactiviteiten" data-kaart="startactiviteiten"
+      meer={alleenLezen ? { href: artefactPad(wg.id, "dossier"), label: "Dossier" } : undefined}
       toelichting="Welke activiteiten van de methode dit werkgebied doorloopt. Het advies volgt uit de aanleiding; jij kiest."
       acties={<>
         <StatusLabel toon={STAND_LABEL[s].toon}>{STAND_LABEL[s].tekst}</StatusLabel>
-        {!bewerk.open && <BewerkKnop wat="Startactiviteiten" onClick={bewerk.start} />}
+        {!alleenLezen && !bewerk.open && <BewerkKnop wat="Startactiviteiten" onClick={bewerk.start} />}
       </>}>
       {!bewerk.open && (
         <Regels className="text-sm">
@@ -86,7 +83,7 @@ export function StartActiviteiten() {
             {aanleidingLabel(code) || <LeegWaarde>Nog niet gekozen.</LeegWaarde>}
           </Regel>
           <Regel naam="Typologie" data-startactiviteiten-typologie>
-            {label(TYPOLOGIEEN, wg.typologie) || <LeegWaarde>Nog niet gekozen.</LeegWaarde>}
+            {typologieLabel(wg.typologie) || <LeegWaarde>Nog niet gekozen.</LeegWaarde>}
           </Regel>
         </Regels>
       )}
@@ -97,7 +94,7 @@ export function StartActiviteiten() {
         <Lijst label="Advies" className="mt-3">
           <Voorstel data-startactiviteiten-advies
             titel={<>Bij &ldquo;{aanleidingLabel(code)}&rdquo; raadt de methode deze activiteiten aan:</>}
-            acties={<>
+            acties={!alleenLezen && <>
               <Button size="sm" onClick={() => void bewaar({ gekozen: advies.activiteiten, redenen: {} }, "Het advies is overgenomen.")}
                 data-startactiviteiten-overnemen>Overnemen</Button>
               <Button size="sm" variant="secondary" onClick={startMetSet}>Aanpassen</Button>
@@ -111,12 +108,14 @@ export function StartActiviteiten() {
         </Lijst>
       )}
 
-      {!bewerk.open && s === "geen_advies" && !keuze && (
+      {!alleenLezen && !bewerk.open && s === "geen_advies" && !keuze && (
         <p className="mt-3 text-sm text-muted">
           Kies een aanleiding voor een advies, of <button type="button" className="focus-ring rounded text-lint hover:underline"
             onClick={startMetSet}>stel zelf een set samen</button>.
         </p>
       )}
+
+      {alleenLezen && !keuze && s === "geen_advies" && <Leeg className="mt-3">Nog geen set gekozen.</Leeg>}
 
       {!bewerk.open && keuze && (
         <div className="mt-3" data-startactiviteiten-set>
@@ -212,11 +211,3 @@ export function StartActiviteiten() {
   );
 }
 
-const label = (lijst: readonly { code: string; label: string }[], c: string | undefined) =>
-  lijst.find((x) => x.code === c)?.label ?? "";
-
-/** Is de set in het formulier anders dan wat er staat? Alleen dan gaat `activiteiten` mee in de PATCH. */
-function setGewijzigd(nu: ActiviteitenKeuze, was: ActiviteitenKeuze | null): boolean {
-  if (!was) return true;
-  return JSON.stringify([[...nu.gekozen].sort(), nu.redenen]) !== JSON.stringify([[...was.gekozen].sort(), was.redenen]);
-}
