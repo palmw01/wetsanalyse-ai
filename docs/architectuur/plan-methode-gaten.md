@@ -601,6 +601,8 @@ naspelen.
 Klaar als: het analysedossier zegt per rubriekaspect wat af is, en elk resultaat is in één overzicht tot een bron te
 herleiden.
 
+Het bouwplan staat in [`plan-methode-gaten-fase3.md`](plan-methode-gaten-fase3.md).
+
 ### Fase 4: de werkvolgorde van de methode en de regels (L, met meting)
 
 - G11 de werkvolgorde vanuit de eerste stap van het happy scenario, en *werk dit diagram uit*;
