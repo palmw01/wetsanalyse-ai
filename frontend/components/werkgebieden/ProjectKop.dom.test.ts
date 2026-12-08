@@ -40,7 +40,8 @@ describe("de kop", () => {
     expect(screen.getByText(/Peildatum /)).toBeTruthy();
     expect(screen.getByText("Aangemaakt door ada")).toBeTruthy();
     expect(screen.getByText("Nieuw gesprek").getAttribute("href")).toBe("/workbench?werkgebied=wg1");
-    expect(screen.getByText("Gegevens bewerken").getAttribute("href")).toMatch(/dossier\?bewerk=1$/);
+    expect(document.querySelector("[data-kop-dossier]")?.getAttribute("href")).toMatch(/\/artefacten\/dossier$/);
+    expect(screen.queryByText("Gegevens bewerken")).toBeNull();
     const tabs = within(screen.getByRole("navigation", { name: "Werkgebied" }));
     expect(tabs.getByText(/Gesprekken/).textContent).toContain("3");
     expect(tabs.getByText(/Bronnen/).textContent).toContain("2");

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { ADVIES } from "@/lib/jasStartactiviteiten";
-import { beginset, doelLabels, perHoofdactiviteit, stand, teBewaren, zonderReden } from "@/lib/startactiviteiten";
+import {
+  beginset, doelLabels, openRedenen, perHoofdactiviteit, setGewijzigd, stand, teBewaren, typologieLabel, wijzigingVan, zonderReden,
+} from "@/lib/startactiviteiten";
 
 const ADV = ADVIES["it_volgens_wet"].activiteiten;
 
@@ -43,5 +45,32 @@ describe("startactiviteiten op de werkgebiedpagina", () => {
     expect(h.map((x) => x.hoofd)).toEqual(["1", "2", "3", "4", "5", "6"]);
     expect(h.flatMap((x) => x.activiteiten).length).toBe(18);
     expect(doelLabels(["webservices", "onbekend"])).toEqual(["Bruikbaar voor de bouw van webservices"]);
+  });
+});
+
+describe("opslaan uit het formulier", () => {
+  const begin = { aanleiding: "it_volgens_wet", typologie: "", set: null };
+
+  it("alleen wat veranderde gaat mee", () => {
+    expect(wijzigingVan(begin, begin, null)).toEqual({});
+    expect(wijzigingVan(begin, { ...begin, typologie: "it_herbouw" }, null)).toEqual({ typologie: "it_herbouw" });
+    expect(wijzigingVan(begin, { ...begin, aanleiding: "" }, null)).toEqual({ aanleiding_code: "" });
+    expect(typologieLabel("it_herbouw")).toBe("IT vernieuwen of herbouwen");
+  });
+
+  it("de set gaat alleen mee als hij veranderde, in methodevolgorde", () => {
+    const keuze = { gekozen: ADV, redenen: {} };
+    const nu = { ...begin, set: { gekozen: [...ADV].reverse(), redenen: {} } };
+    expect(setGewijzigd(nu.set, keuze)).toBe(false);
+    expect(wijzigingVan({ ...begin, set: keuze }, nu, keuze)).toEqual({});
+    expect(setGewijzigd(nu.set, null)).toBe(true);
+    expect(wijzigingVan(begin, nu, null).activiteiten?.gekozen).toEqual(ADV);
+  });
+
+  it("een afwijking zonder reden houdt opslaan tegen, maar alleen bij een gewijzigde set", () => {
+    const keuze = { gekozen: [...ADV, "3c"], redenen: {} };
+    expect(openRedenen({ ...begin, set: keuze }, keuze)).toEqual([]);
+    expect(openRedenen({ ...begin, set: { gekozen: [...ADV, "3c"], redenen: { "3c": "" } } }, null)).toEqual(["3c"]);
+    expect(openRedenen(begin, null)).toEqual([]);
   });
 });

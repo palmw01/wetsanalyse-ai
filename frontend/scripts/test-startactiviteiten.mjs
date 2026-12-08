@@ -1,5 +1,6 @@
 /** Browserregressie voor de startactiviteiten a–c (G8, plan methode-gaten fase 4 §8): het blok *Startactiviteiten* op
- * het overzicht van een werkgebied, op de echte Next-UI met een gemockte BFF. Start Next met
+ * het overzicht (alleen-lezen, met *Dossier*) en op het artefact Dossier (waar je het bewerkt), op de echte Next-UI met
+ * een gemockte BFF. Start Next met
  * AUTH_SECRET=annotatie-browser-test-only-secret AUTH_TRUST_HOST=true npm run dev -- --port 3109
  * en draai `node scripts/test-startactiviteiten.mjs`. Met `STARTACTIVITEITEN_SCREENSHOT=<map>` maakt hij beelden.
  *
@@ -12,7 +13,9 @@
  *  - *Overnemen* stuurt precies het advies, zonder redenen;
  *  - aanpassen: een afwijking zonder reden houdt *Opslaan* tegen; met redenen gaat de set in methodevolgorde mee;
  *  - de afwijkingen staan daarna met hun reden in het blok (axe);
- *  - de typologie kiezen is een PATCH met de code;
+ *  - op het overzicht is het blok alleen-lezen, met *Dossier* als verwijzing, zoals de analyseopdracht (8 dec 2026);
+ *  - bewerken gaat op het dossier zoals overal: zonder *Bewerken* is er geen invoerveld, en één *Bewerken* in de kop opent aanleiding,
+ *    typologie en set samen; pas *Opslaan* stuurt een PATCH, met alleen wat veranderde (de typologie als code);
  *  - op 390 px schuift de pagina niet zijwaarts.
  */
 import assert from "node:assert/strict";
@@ -30,6 +33,8 @@ const NIET_NAGEBOOTST = [
   /^GET \/api\/werkgebieden\/wg1\/(kandidaten|bronselectie|werkvoorraad|annotatie-werkvoorraad|begrippen|herbeoordelingen)$/,
   /^GET \/api\/werkgebieden\/wg1\/bronnen-runs\/laatste$/,
   /^GET \/api\/werkgebieden\/wg1\/begrippen-runs\/laatste$/,
+  // Het dossier laadt de deelvragen, relaties en bronselectie; die doen hier niet ter zake.
+  /^GET \/api\/werkgebieden\/wg1\//,
 ];
 
 const base = process.env.TEST_URL || "http://localhost:3109";
@@ -77,15 +82,25 @@ try {
   const kaart = page.locator('[data-kaart="startactiviteiten"]');
   const advies = kaart.locator("[data-startactiviteiten-advies]");
   await advies.getByText("Voorstel van Lex").waitFor();
+  // Op het overzicht alleen lezen: geen knop, wel *Dossier*.
+  assert.equal(await kaart.getByRole("button").count(), 0, "het overzicht bewerkt niets");
+  assert.match(await kaart.getByRole("link", { name: "Dossier" }).getAttribute("href"), /\/werkgebieden\/wg1\/artefacten\/dossier$/);
   await advies.getByText("alleen gegevensmodel en regelmodel").waitFor();
   await kaart.getByText(ADVIES.open_punt).waitFor();
   assert.equal(await kaart.locator("[data-startactiviteiten-set]").count(), 0, "zonder keuze is er nog geen set");
+  assert.equal(await kaart.locator("select, input").count(), 0, "zonder Bewerken is er niets te wijzigen");
   // Het doel staat één keer op de pagina: de codes onder de doeltekst in de analyseopdracht, niet bij de startactiviteiten.
   const doel = page.locator('[data-kaart="analyseopdracht"] [data-dossier-veld="doel"]');
   await doel.locator("[data-doel-codes]").getByText("Bruikbaar voor de bouw van webservices").waitFor();
   assert.equal(await doel.getByText("Nog niet ingevuld.").count(), 0, "met een doelcode is het doel ingevuld");
   assert.equal(await kaart.getByText("Doel", { exact: true }).count(), 0, "geen tweede doelregel bij de startactiviteiten");
   await toetsToegankelijkheid(page, "werkgebied – startactiviteiten (voorstel)", { binnen: '[data-kaart="startactiviteiten"]' });
+
+  // Bewerken gebeurt op het artefact Dossier.
+  await kaart.getByRole("link", { name: "Dossier" }).click();
+  await page.waitForURL("**/werkgebieden/wg1/artefacten/dossier");
+  await advies.getByText("Voorstel van Lex").waitFor();
+  assert.equal(await kaart.locator("select, input").count(), 0, "ook op het dossier pas na Bewerken iets te wijzigen");
 
   // Overnemen stuurt precies het advies.
   await kaart.locator("[data-startactiviteiten-overnemen]").click();
@@ -94,7 +109,7 @@ try {
   await kaart.getByText("Advies overgenomen").waitFor();
 
   // Aanpassen: 6 eruit, 3c erbij. Zonder redenen kan opslaan niet.
-  await kaart.getByRole("button", { name: "Set startactiviteiten bewerken" }).click();
+  await kaart.getByRole("button", { name: "Startactiviteiten bewerken" }).click();
   const form = kaart.locator("[data-startactiviteiten-formulier]");
   await form.locator('[data-activiteit="6"]').uncheck();
   await form.locator('[data-activiteit="3c"]').check();
@@ -115,22 +130,27 @@ try {
     await kaart.screenshot({ path: `${process.env.STARTACTIVITEITEN_SCREENSHOT}/startactiviteiten.png` });
   }
 
-  // De typologie is een code.
+  // De typologie is een code, en gaat pas mee na Opslaan.
   const voor = patches.length;
+  await kaart.getByRole("button", { name: "Startactiviteiten bewerken" }).click();
   await kaart.locator("select[data-startactiviteiten-typologie]").selectOption("it_herbouw");
+  await page.waitForTimeout(300);
+  assert.equal(patches.length, voor, "een keuze in het formulier slaat niet meteen op");
+  await form.getByRole("button", { name: "Opslaan" }).click();
   for (let i = 0; i < 50 && patches.length === voor; i++) await page.waitForTimeout(100);
+  await kaart.locator("[data-startactiviteiten-typologie]").getByText("IT vernieuwen of herbouwen").waitFor();
   assert.deepEqual(Object.keys(patches.at(-1)).sort(), ["typologie", "verwachte_revisie"]);
   assert.equal(patches.at(-1).typologie, "it_herbouw");
 
   // Smal scherm.
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`${base}/werkgebieden/wg1`);
+  await page.goto(`${base}/werkgebieden/wg1/artefacten/dossier`);
   await kaart.locator("[data-startactiviteiten-set]").waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "geen zijwaartse scroll");
 
   assert.deepEqual(errors, []);
   controleerOnbekend();
-  console.log("Browser OK: het advies als voorstel met notities en open punt (axe); overnemen; aanpassen vraagt een reden per afwijking en bewaart in methodevolgorde; de typologie als code; smal scherm.");
+  console.log("Browser OK: alleen-lezen op het overzicht, bewerken op het dossier; het advies als voorstel met notities en open punt (axe); overnemen; aanpassen vraagt een reden per afwijking en bewaart in methodevolgorde; pas na Bewerken en Opslaan, de typologie als code; smal scherm.");
 } finally {
   await browser.close();
 }

@@ -26,7 +26,7 @@ import { DOSSIER_VELDEN, STATUS_LABEL, WERKGEBIED_EXPORT_FORMATEN, datumNl, type
 import { ARTEFACT_SOORTEN, PROJECT_TABS, artefactPad, projectPad, type ProjectTab } from "@/lib/werkgebiedPaden";
 
 /** De kop van een werkgebied boven de vijf tabs (mock-up v4, `projectHead` + `tabbar`): de naam, één zin,
- *  status en wanneer gewijzigd, en de knoppen *Exporteren*, *Gegevens bewerken* en *Nieuw gesprek*. Verwijderen staat in
+ *  status en wanneer gewijzigd, en de knoppen *Exporteren*, *Dossier* en *Nieuw gesprek*. Verwijderen staat in
  *  het menu ernaast; de historie is een eigen tab. */
 export function ProjectKop({ tab }: { tab: ProjectTab }) {
   const { wg, verwijder, stand } = useWerkgebied();
@@ -70,8 +70,9 @@ export function ProjectKop({ tab }: { tab: ProjectTab }) {
               rechts={<MeerMenu label="Meer voor dit werkgebied" maat="sm">
                 {() => <MenuVerwijder ariaLabel={verwijderLabel("werkgebied")} titel={VERWIJDER_UITLEG.werkgebied} onBevestig={verwijder} />}
               </MeerMenu>} />
-            {/* Bewerken gebeurt ter plekke op de kaart van het dossier (4 nov 2026), niet in een venster. */}
-            <Link href={`${artefactPad(wg.id, "dossier")}?bewerk=1`} className={knopKlasse("secondary", "sm")}>Gegevens bewerken</Link>
+            {/* De gegevens van het werkgebied bewerk je op het artefact Dossier, met *Bewerken* bij elk blok (4 nov 2026,
+                8 dec 2026): de kop en het overzicht verwijzen daarheen, en bewerken zelf niets. */}
+            <Link href={artefactPad(wg.id, "dossier")} className={knopKlasse("secondary", "sm")} data-kop-dossier>Dossier</Link>
             <Link href={`/workbench?werkgebied=${encodeURIComponent(wg.id)}`}
               className={knopKlasse("primary", "sm")}>
               Nieuw gesprek

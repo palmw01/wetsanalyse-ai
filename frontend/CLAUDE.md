@@ -362,8 +362,9 @@ Samenhang van een werkgebied (begrippen als toevoeging) roept `useGraafStand` no
     `components/ui/Bewerkbaar`): *Bewerken* (`BewerkKnop`, een pil met potloodje) staat bij het blok of de rij zelf,
     de tekst wordt op dezelfde plek een invoerveld, en daaronder staat rechts *Annuleren* · *Opslaan* (`BewerkVoet`).
     Escape annuleert, Ctrl/⌘+Enter slaat op, Enter in een veld van één regel ook (`useBewerken`, `lib/bewerken.ts`);
-    wat onbewaard openstaat meldt zich bij de bewaker. Geen venster om tekst te bewerken – *Gegevens bewerken* opent
-    de dossierkaart met het formulier open (`GegevensFormulier`, `?bewerk=1`). Een keuze die meteen geldt (klasse,
+    wat onbewaard openstaat meldt zich bij de bewaker. Geen venster om tekst te bewerken. De gegevens van een werkgebied bewerk je op het
+    artefact Dossier (`GegevensFormulier`, de startactiviteiten); de kop (*Dossier*) en het overzicht (*Dossier*, *Beheren*)
+    verwijzen daarheen en bewerken zelf niets (8 dec 2026). `?bewerk=1` opent het formulier nog meteen. Een keuze die meteen geldt (klasse,
     rol) en een selectie in een boom (*Bronnen koppelen*) vallen erbuiten. `app/knoppen.test.ts` bewaakt het;
   - **kopiëren en exporteren** heeft één bron (`ExportRegels` in `ExportKnop.tsx`, 4 nov 2026): in een paneel naast het
     gesprek staan de regels in het menu ⋯ van de paneelkop, op een pagina in de knop *Exporteren* (`ExportKnop`, in
@@ -1461,7 +1462,8 @@ bestaat los van de gesprekken.
   - **Vijf tabs als paden** (`PROJECT_TABS`, `projectPad` in `lib/werkgebiedPaden.ts`): Overzicht
     (`OverzichtTab`: tellers, de analyseopdracht met de analysevraag centraal, het blok *Startactiviteiten* (G8,
     `StartActiviteiten`, rekenkern `lib/startactiviteiten.ts` op de gegenereerde `lib/jasStartactiviteiten.ts`: aanleiding en
-    typologie als keuze, het advies bij de aanleiding als `Voorstel` met *Overnemen* of *Aanpassen*, een afwijking vraagt
+    typologie als keuze, op het overzicht alleen-lezen met *Dossier*; bewerken op het artefact Dossier met één *Bewerken* in
+    de kop (aanleiding, typologie en set in één formulier, één PATCH bij *Opslaan*, zoals elk bewerkblok), het advies bij de aanleiding als `Voorstel` met *Overnemen* of *Aanpassen*, een afwijking vraagt
     een reden; browserregressie `scripts/test-startactiviteiten.mjs`), deelvragen als rijen naar hun
     pagina, de laatste gesprekken, de artefacten), Gesprekken (`GesprekkenTab`: de eigen gesprekken, een klik
     opent de werkplek), Bronnen (`BronnenRegister` om `BronnenBijDeelvraag`, spoor K/L: **één lijst, per deelvraag
@@ -1490,7 +1492,7 @@ bestaat los van de gesprekken.
     `ObjectRij` (titel, subregel, status, chevron – geen knoppen en geen IRI's in een rij) en `Teller`.
   - **Een oude link met `?tab=`** gaat server-side naar zijn nieuwe plek (`oudeTabNaar`): bladwijzers en
     berichten van vóór G2 blijven werken. Bouw zelf geen `?tab=` meer; gebruik de padhelpers.
-  - **De kop** (`ProjectKop`) draagt *Gegevens bewerken* en *Nieuw gesprek* (een gesprek dat bij het
+  - **De kop** (`ProjectKop`) draagt *Dossier* (naar het artefact, waar je bewerkt) en *Nieuw gesprek* (een gesprek dat bij het
     werkgebied hoort); verwijderen staat in het menu ⋯.
 - **Elk juridisch object heeft een eigen pagina** (spoor G3; paden in `lib/werkgebiedPaden.ts`):
   - **Bepaling** `/bronnen?bron_iri=…[&werkgebied=]` (`components/bronnen/BronPagina`): de letterlijke
