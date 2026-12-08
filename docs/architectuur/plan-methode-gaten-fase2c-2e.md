@@ -191,6 +191,10 @@ voorstel. Het verzoek verandert, dus de opnames in `test_modelverzoeken.py` moet
 - de feitentoets haalt naast het feit ook zijn munt- of procentteken en een voorzetsel dat erbij hoorde weg ("binnen zes
   weken" gaat helemaal), en een moment met een verzonnen feit gaat in zijn geheel;
 - wat er bij een variant anders is, schrijft de jurist op het kaartje; het gaat als `tekst` van de intake-actie mee.
+- na de meting van 8 dec 2026 (`metingen/scenario-opzet-2026-12-08/`): de feitentoets laat geen leeg haakjespaar staan,
+  en een reeks gelijke stappen wordt één stap met het aantal ("(6 keer)") in plaats van bij `MAX_STAPPEN` afgekapt; in de
+  eval bepaalt het onderwerp de plek van een stap (de eerste term als heel woord), en "op welk moment" telt als vraag naar
+  het tijdstip.
 
 **De intake krijgt een stap `scenario`** (besluit V1), na `praktijkvoorbeeld` en vóór `deelvragen`:
 - `STAPPEN`, `KAARTSTAPPEN` en `MODEL_STAPPEN` in `werkgebied_intake.py`;
@@ -213,7 +217,8 @@ Alleen dat. De toestanden en de rechtsgevolgen vult Lex nog niet (G10e, fase 5).
 - Elk feit in een stap moet in het praktijkvoorbeeld staan: een datum, een bedrag, een termijn of een getal. Dat is
   dezelfde vorm als de toets op beweringen.
 - Een feit dat er niet in staat, haalt de code uit de stap en wordt een vraag ("Wanneer …?").
-- Een stap zonder gebeurtenis, of meer dan `MAX_STAPPEN`, weigert de code.
+- Een reeks gelijke stappen vat de code samen tot één stap met het aantal; een stap zonder gebeurtenis, of daarna nog meer
+  dan `MAX_STAPPEN`, weigert de code.
 - De naam van het rechtssubject is altijd verzonnen en herkenbaar als voorbeeld, zoals de skill vraagt.
 
 **Op de kaart.**

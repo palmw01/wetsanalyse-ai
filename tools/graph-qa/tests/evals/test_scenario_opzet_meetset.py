@@ -43,3 +43,22 @@ def test_een_verzonnen_feit_een_omgedraaide_volgorde_en_een_gemiste_vraag_tellen
     o = ev.beoordeel(g, uit)
     assert o["chronologisch"] is False and o["verzonnen_in_stap"] == ["14 dagen", "14"]
     assert o["ontbrekend_gevraagd"] == 0.0 and o["term_van_de_wet"] == 0.4 and o["geschrapt"] == 1
+
+
+def test_de_plek_is_het_onderwerp_niet_het_voorwerp():
+    """Meting 8 dec 2026: ‘Betaling van de naheffingsaanslag’ is de betaling (SO02), en ‘betaling’ in
+    ‘betalingstermijn’ telt niet als heel woord (SO09)."""
+    so02, so09 = (next(g for g in ev.gevallen() if g["id"] == i) for i in ("SO02", "SO09"))
+    assert ev._plek("Betaling van de naheffingsaanslag door de belastingschuldige", so02) == 4
+    assert ev._plek("Oplegging naheffingsaanslag omzetbelasting", so02) == 0
+    assert ev._plek("Verstrijken van de betalingstermijn na aanmaning", so09) == 1
+    assert ev._plek("Uitspraak op bezwaar", next(g for g in ev.gevallen() if g["id"] == "SO08")) == 4
+
+
+def test_op_welk_moment_is_een_vraag_naar_het_tijdstip():
+    so04 = next(g for g in ev.gevallen() if g["id"] == "SO04")
+    uit = {"stappen": [], "vragen": ["Op welk moment heeft de ontvanger de verrekening toegepast?"]}
+    assert ev.beoordeel(so04, uit)["ontbrekend_gevraagd"] == 1.0
+    # Maar een tijdstip telt niet als vraag naar een bedrag.
+    so02 = next(g for g in ev.gevallen() if g["id"] == "SO02")
+    assert ev.beoordeel(so02, uit)["ontbrekend_gevraagd"] == 0.5
