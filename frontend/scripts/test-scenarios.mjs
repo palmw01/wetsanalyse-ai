@@ -131,6 +131,27 @@ function controle() {
 }
 const koppelingen = [];
 
+/** Zoals `scenario_store.voorstel` (fase 5b), vereenvoudigd: zonder rechtsfeit-markering geen gevolgen; de toestand
+ *  loopt door van de vorige stap. `overnemen` houdt een ingevuld veld en vult een leeg veld met het voorstel. */
+function voorstel(s) {
+  const l = lees(s);
+  const VELDEN = ["toestand_voor", "toestand_na", "rechtsgevolgen"];
+  let na = [];
+  const stappen = l.inhoud.stappen.map((st) => {
+    const toen = { toestand_voor: st.toestand_voor, toestand_na: st.toestand_na, rechtsgevolgen: st.rechtsgevolgen };
+    const vs = { toestand_voor: na, toestand_na: na, rechtsgevolgen: [] };
+    const overnemen = Object.fromEntries(VELDEN.map((v) => [v, toen[v].length ? toen[v] : vs[v]]));
+    const over = VELDEN.some((v) => !toen[v].length && vs[v].length);
+    na = st.toestand_na.length ? st.toestand_na : na;
+    return { stap_id: st.id, nr: st.nr, gebeurtenis: st.gebeurtenis, toen, voorstel: vs, overnemen, verschillen: [],
+      gaten: st.rechtsfeit?.markering_id ? [] : [{ code: "rechtsfeit_zonder_markering", reden: "Het rechtsfeit is geen markering." }],
+      over_te_nemen: over };
+  });
+  return { scenario_id: s.id, sid: l.sid, revisie: s.revisie, status: s.status, stappen,
+    telling: { stappen: stappen.length, met_voorstel: 0, met_gat: stappen.filter((x) => x.gaten.length).length,
+      over_te_nemen: stappen.filter((x) => x.over_te_nemen).length } };
+}
+
 /** Wat de api met `extra="forbid"` weigert: een veld dat ze zelf afleidt. */
 const AFGELEID = /"(nr|stand|bestaat|label|begrip_label|markering_label|begrip_bestaat|markering_bestaat|deelvragen)"/;
 let botsing = false;
@@ -172,6 +193,7 @@ await page.route("**/api/**", async (route) => {
   if (een) {
     const s = opslag[een[1]], rest = een[2] ?? "";
     if (m === "GET" && !rest) return route.fulfill({ json: lees(s) });
+    if (m === "GET" && rest === "voorstel") return route.fulfill({ json: voorstel(s) });
     if (m === "GET" && rest === "revisies") {
       return route.fulfill({ json: { revisies: [{ revisie: s.revisie, actie: "scenario-aangemaakt", detail: {}, status: s.status,
         inhoud: s.inhoud, actor: "t", tijdstip: nu }] } });
@@ -293,6 +315,19 @@ try {
   await s1.locator("[data-scenario-heropenen]").click();
   await page.locator('[data-scenario-inhoud=s1][data-scenario-status="concept"]').waitFor();
 
+  // Voorstel uit de analyse (fase 5b): Overnemen vult alleen het lege veld, via de gewone PATCH met de revisie, en er
+  // gaat niets mee wat de api afleidt (de mock toetst het).
+  const vs = page.locator("[data-scenario-voorstel]");
+  await vs.locator('[data-voorstel-stap="S01.2"]').waitFor();
+  await toetsToegankelijkheid(page, "scenario – voorstel uit de analyse", { binnen: "[data-scenario-voorstel]" });
+  const revisieOver = opslag.s1.revisie;
+  await vs.locator('[data-voorstel-overnemen="st2"]').click();
+  await vs.locator('[data-voorstel-overnemen="st2"]').waitFor({ state: "detached" });
+  const over = mutaties.at(-1);
+  assert.equal(over.body.verwachte_revisie, revisieOver);
+  assert.deepEqual(over.body.inhoud.stappen[1].toestand_voor, [{ tekst: "betalingsverplichting", verwijzing: null, bronnen: [] }]);
+  assert.deepEqual(over.body.inhoud.stappen[0].toestand_na, [{ tekst: "betalingsverplichting", verwijzing: null, bronnen: [] }]);
+
   // Het dossier: de praktijkvoorbeelden genummerd; bewerken stuurt de lijst met ids.
   await page.goto(`${base}/werkgebieden/wg1/artefacten/dossier`);
   const veld = page.locator("[data-dossier-veld=praktijkvoorbeeld] [data-praktijkvoorbeelden]");
@@ -318,7 +353,7 @@ try {
 
   assert.deepEqual(errors, []);
   controleerOnbekend();
-  console.log("Browser OK: kaart Juridische scenario's na het dossier; de lijst met het happy scenario eerst; de tijdlijn met stapnummers, toestanden, rechtsfeit, rechtsgevolg met grondslag en buiten het werkgebied; stap ↔ deelvraag met het signaalblok van 1e (axe), koppelen, losmaken en koppelen vanuit het signaal; stap bewerken zonder afgeleide velden, stap toevoegen, accorderen, 412 en heropenen; praktijkvoorbeelden als lijst in het dossier; smal scherm.");
+  console.log("Browser OK: kaart Juridische scenario's na het dossier; de lijst met het happy scenario eerst; de tijdlijn met stapnummers, toestanden, rechtsfeit, rechtsgevolg met grondslag en buiten het werkgebied; stap ↔ deelvraag met het signaalblok van 1e (axe), koppelen, losmaken en koppelen vanuit het signaal; stap bewerken zonder afgeleide velden, stap toevoegen, accorderen, 412 en heropenen; voorstel uit de analyse (axe) met Overnemen per stap via de PATCH; praktijkvoorbeelden als lijst in het dossier; smal scherm.");
 } finally {
   await browser.close();
 }
