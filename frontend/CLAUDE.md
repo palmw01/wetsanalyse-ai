@@ -1633,6 +1633,17 @@ bestaat los van de gesprekken.
     bewerken per blok zoals de andere. De rekenkern staat in `lib/begrippen.ts` (`klasseZin`, `waardebereikUit`). In het
     kader staan begrippen die een regel benoemen (`regelbegrip`) ingeklapt onder *Regelbegrippen* (V11), en op de regelkaart
     staan de voorbeelden van een geval ook als tabel (`voorbeeldTabel` in `lib/regels.ts`, V3). Tests: `lib/kenmerken.test.ts`.
+  - **Begripskenmerken G6** (fase 3a van de methode-gaten, `BegripKenmerken.tsx`): het waardebereik kent `percentage`;
+    *Kenmerk van* is een veld van Kenmerken, en het voorstel uit een markeringrelatie *is kenmerk van*
+    (`kenmerk_van_voorstellen`) staat als `Voorstel` met alleen *Overnemen* of *Afwijzen* (afwijzen zet
+    `kenmerk_van_afgewezen`; niets wordt stil gevuld). Een eigen blok *Interpretatiebronnen* (soort, vindplaats, duiding;
+    instantie en onherroepelijk alleen bij jurisprudentie). **Gevalideerd is een stempel, geen status** (K1): `ValiderenBlok`
+    in de beoordeling van een geaccordeerd begrip, met de hand (K2) na een naspeling (voorgekozen als
+    `validatie_mogelijk` er een noemt: "Kan gevalideerd worden: nagespeeld in scenario S01 …") of een review;
+    `GevalideerdLabel` heeft de eigen toon `gevalideerd` van `StatusLabel`; het kader filtert op *Gevalideerd*
+    (`isGevalideerd`). Een volgende revisie wist de stempel (api). Tests: `BegripKenmerken.dom.test.ts`,
+    `lib/begrippen.test.ts` (ook de drift van de soorten met `begrip_contracts.py`) en het scenario *valideren na
+    naspelen* in `scripts/test-kenmerken.mjs` (axe).
   - **Voorbeelden in kleur, en alles zichtbaar** (spoor I3, `components/werkgebieden/Voorbeelden.tsx`): lezen
     gaat als rijen met een `OordeelLabel` (groen *valt eronder*, rood *valt er niet onder*, oker *twijfel*;
     `OORDEEL_TOON` in `lib/begrippen.ts` – kleur draagt het oordeel nooit alleen), in `BegripInhoud` en bij een
@@ -1967,6 +1978,25 @@ toestand ervoor, het rechtsfeit, de rechtsgevolgen (ontstaat, wijzigt, eindigt, 
 - Browserregressie: `scripts/test-scenarios.mjs` (ook koppelen en het signaalblok met axe; met `SCENARIOS_SCREENSHOT=<map>`
   beelden op 1440 en 390 px) en `scripts/test-scenario-naspelen.mjs` (aanvullen en naspelen met axe; `NASPELEN_SCREENSHOT`).
   DOM-test: `components/werkgebieden/ScenarioNaspelen.dom.test.ts`.
+
+## De herleiding van het analysedossier (G4, plan methode-gaten fase 3 §4)
+
+Het artefact *Analysedossier* heeft tabs (`DossierTabs` in `DetailPaginas.tsx`, met `TabLinks` zoals het begrippenkader):
+*Overzicht* (het dossier, zonder parameter) en *Herleiding* (`?deel=herleiding`). De tabs staan in `DOSSIER_TABS`
+(`lib/werkgebiedPaden.ts`); `DOSSIER_DELEN` noemt ook `toets`, die fase 3c als tab toevoegt: een regel in
+`DOSSIER_TABS`, verder niets. `isDossierDeel` toetst tegen de tabs, dus een link naar een deel zonder tab valt terug op
+het overzicht; `artefactPad(id, "dossier", { deel })` maakt de link.
+
+- **De tab *Herleiding*** (`components/werkgebieden/Herleiding.tsx`, rekenkern `lib/herleiding.ts`) leest
+  `GET …/herleiding?ingang=soort|scenario` (`herleiding` in `lib/api.ts`, `parseHerleiding` streng op groepen en ketens).
+  De keuze *Per soort* / *Per scenario* is een `KeuzeRij` met tabchips. Per groep een `Groep`; per resultaat een
+  `LijstRij` met het label *zonder bron* (geel, bovenaan: de api zet die rijen voorop) of *op contextbron*, en een `Uitklap`
+  met de ketens: elke schakel linkt naar zijn eigen object (`schakelHref`: begrip, regel, open punt, stap met anker
+  `#stap-<id>`, markering naar de elementpagina, bronnode naar de bronpagina met het werkgebied). Een stuk naast de wet heeft
+  geen pagina. *Exporteren* is `ExportKnop` met CSV (`exportHerleiding`, met de gekozen ingang).
+- **Alleen lezen**: de herleiding is afgeleid, niet bewaard, en de tab start Lex niet.
+- Tests: `lib/herleiding.test.ts`, `components/werkgebieden/Herleiding.dom.test.ts`, `lib/werkgebiedPaden.test.ts` en
+  `scripts/test-herleiding.mjs` (dossier → *Herleiding* → bronnode, axe; met `HERLEIDING_SCREENSHOT=<map>` beelden).
 
 ## Instellingen › Aanpassingen (plan `docs/architectuur/plan-instellingen-aanpassingen.md`)
 

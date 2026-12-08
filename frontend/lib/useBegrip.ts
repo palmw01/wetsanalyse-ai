@@ -5,12 +5,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   accordeerBegrip, accordeerGeneriek, foutTekst, haalBegrip, haalBegripRevisies, haalConformiteit, haalGeneriekBegrip,
   haalGeneriekConformiteit, haalGeneriekRevisies, haalHerbeoordelingen, haalKaartVoorstellen, heropenBegrip, heropenGeneriek,
-  lijstBegrippen, neemKaartVoorstelOver, verwijderBegrip, verwijderGeneriek, wijsKaartVoorstelAf, wijzigBegrip, wijzigGeneriek,
+  lijstBegrippen, neemKaartVoorstelOver, valideerBegrip, valideerGeneriek, verwijderBegrip, verwijderGeneriek, wijsKaartVoorstelAf,
+  wijzigBegrip, wijzigGeneriek,
 } from "@/lib/api";
 import { metKoppelstand } from "@/lib/begrippen";
 import { verouderdUit, type Verouderd } from "@/lib/kaartVoorstel";
 import type {
   Begrip, BegripInhoud, BegripRelatie, BegrippenLijst, Herbeoordelingen, KaartVoorstel, KaartVoorstellenAntwoord, KoppelStand, RelatiesAntwoord,
+  ValidatieWaarmee,
 } from "@/lib/types";
 import { metSpoor } from "@/lib/uiSpoor";
 import { verwijderdUit, type Verwijderd } from "@/lib/verwijderen";
@@ -50,12 +52,14 @@ export function useBegrip({ context, begripId, opname, onGewijzigd, onVerwijderd
     wijzig: (r: number, inhoud: BegripInhoud) => wijzigGeneriek(begripId, r, inhoud),
     accordeer: (r: number, reden: string) => accordeerGeneriek(begripId, r, reden),
     heropen: (r: number) => heropenGeneriek(begripId, r),
+    valideer: (r: number, waarmee: ValidatieWaarmee) => valideerGeneriek(begripId, r, waarmee),
     revisies: () => haalGeneriekRevisies(begripId),
     conformiteit: () => haalGeneriekConformiteit(),
   } : {
     wijzig: (r: number, inhoud: BegripInhoud) => wijzigBegrip(id, begripId, r, inhoud),
     accordeer: (r: number, reden: string) => accordeerBegrip(id, begripId, r, reden),
     heropen: (r: number) => heropenBegrip(id, begripId, r),
+    valideer: (r: number, waarmee: ValidatieWaarmee) => valideerBegrip(id, begripId, r, waarmee),
     revisies: () => haalBegripRevisies(id, begripId),
     conformiteit: () => haalConformiteit(id),
   }, [generiek, id, begripId]);

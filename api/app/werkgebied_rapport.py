@@ -26,7 +26,7 @@ from .diagram import Diagram
 from .pdf_opmaak import BEGRIP, BLOK_BEGIN, BLOK_EIND, DIAGRAM, DIAGRAM_BEGRIPPEN, INHOUD, MARKERING, PAGINA, PLAATS, SPANS, TITELBLAD, TOELICHTING
 
 VERSIE = 3
-SCHEMA: Final = "werkgebied-rapport-v3"
+SCHEMA: Final = "werkgebied-rapport-v4"
 
 Regel = tuple[str, str]
 Door = Literal["bron", "lex", "analist"]
@@ -379,6 +379,22 @@ class Relatie(_Deel):
     toelichting: str = ""
 
 
+class Interpretatiebron(_Deel):
+    """Een bron naast de wettekst die de betekenis mee bepaalt (G6, v4)."""
+    soort: str
+    vindplaats: str
+    duiding: str = ""
+    instantie: str = ""
+    onherroepelijk: str = ""
+
+
+class Validatie(_Deel):
+    """De stempel *gevalideerd* op een geaccordeerd begrip (G6, v4): wanneer, door wie en waarmee."""
+    door: str = ""
+    op: str | None = None
+    waarmee: str = ""
+
+
 class Begrip(_Deel):
     id: str
     naam: str
@@ -401,6 +417,10 @@ class Begrip(_Deel):
     geaccordeerd_op: str | None = None
     reden: str = ""
     vervangen: bool = False
+    # v4 (G6): kenmerk van een ander begrip, de interpretatiebronnen en de validatie.
+    kenmerk_van: str = ""
+    interpretatiebronnen: list[Interpretatiebron] = []
+    validatie: Validatie | None = None
     door: Door = "analist"
 
 
@@ -607,7 +627,7 @@ class GedeeldDocument(_Deel):
 
 
 class Rapport(_Deel):
-    schema_naam: Literal["werkgebied-rapport-v3"] = SCHEMA
+    schema_naam: Literal["werkgebied-rapport-v4"] = SCHEMA
     versie: int = VERSIE
     stand: Stand
     document: Document
@@ -1298,11 +1318,15 @@ def _passage(p: Passage) -> list[Regel]:
 def _begrip(b: Begrip) -> list[Regel]:
     """Eén begrip op een eigen pagina: elke pagina heeft dezelfde kopjes in dezelfde volgorde, ook als er niets staat."""
     meta = [_BEGRIPSTATUS.get(b.status, b.status)]
+    if b.validatie:
+        meta.append("gevalideerd")
     if b.generiek:
         meta.append("generiek begrip, gebruikt in dit werkgebied")
     uit: list[Regel] = [(BEGRIP, b.naam), ("Meta", " · ".join(meta))]
     if b.alternatieve_termen:
         uit.append(("BodyText", "Ook genoemd: " + ", ".join(b.alternatieve_termen)))
+    if b.kenmerk_van:
+        uit.append(("BodyText", f"Kenmerk van: {b.kenmerk_van}"))
 
     uit.append(("Heading4", "Definitie"))
     if b.definitie.strip():
@@ -1317,6 +1341,9 @@ def _begrip(b: Begrip) -> list[Regel]:
     uit.append(("Heading4", "Voorbeelden"))
     uit += [("BodyText", f"{_OORDEEL.get(v.oordeel, v.oordeel).capitalize()}: {v.tekst}"
                          + (f" – {v.toelichting}" if v.toelichting else "")) for v in b.voorbeelden] or [("Meta", _LEEG)]
+
+    uit.append(("Heading4", "Interpretatiebronnen"))
+    uit += [("BodyText", _interpretatiebron(x)) for x in b.interpretatiebronnen] or [("Meta", "Geen interpretatiebronnen vastgelegd.")]
 
     uit.append(("Heading4", "Waarop de definitie rust"))
     if b.fragmenten:
@@ -1345,11 +1372,27 @@ def _begrip(b: Begrip) -> list[Regel]:
     uit.append(("Heading4", "Beoordeling"))
     if b.status == "geaccordeerd":
         uit.append(("Meta", f"Geaccordeerd door {b.geaccordeerd_door} op {datum(b.geaccordeerd_op)}" + (f". Reden: {b.reden}" if b.reden else ".")))
+        if b.validatie:
+            uit.append(("Meta", f"Gevalideerd door {b.validatie.door} op {datum(b.validatie.op)}, met {b.validatie.waarmee}."))
     elif b.vervangen:
         uit.append(("Meta", "Vervangen door een opvolger; dit begrip is alleen nog te lezen."))
     else:
         uit.append(("Meta", "Nog niet geaccordeerd."))
     return uit
+
+
+_INTERPRETATIEBRON = {"wetsgeschiedenis": "Wetsgeschiedenis", "jurisprudentie": "Jurisprudentie", "beleid": "Beleid",
+                      "literatuur": "Literatuur"}
+
+
+def _interpretatiebron(x: Interpretatiebron) -> str:
+    kop = f"{_INTERPRETATIEBRON.get(x.soort, x.soort)}: {x.vindplaats}"
+    extra = [x.instantie] if x.instantie else []
+    if x.onherroepelijk:
+        extra.append(f"onherroepelijk: {x.onherroepelijk}")
+    if extra:
+        kop += f" ({', '.join(extra)})"
+    return kop + (f". {x.duiding}" if x.duiding else "")
 
 
 def begrippenlijst_regels(d: Begrippen) -> list[Regel]:

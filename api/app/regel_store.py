@@ -30,6 +30,7 @@ from fastapi import HTTPException
 from sqlalchemy import delete, insert, select, update
 
 from . import annotatie_v2_store as annotaties, begrip_store, db
+from .begrip_contracts import procent
 from .begrip_store import Resolver
 from .regel_contracts import (  # noqa: F401  (GRONDSLAG_KLASSEN: ook hier te lezen)
     GRONDSLAG_KLASSEN, Afwijzing, DragerInvoer, DragerRol, DragersToevoegen, DragerVerversing, DragerWijziging,
@@ -376,6 +377,15 @@ def past_in(waarde: str, wb: dict) -> bool | None:
         except ValueError:
             return False
         return True
+    if soort == "percentage":
+        # G6: een getal van 0 tot en met 100 (met of zonder %), binnen het minimum en maximum als die er staan.
+        if (p := procent(w)) is None or p > 100:
+            return False
+        lo, hi = procent(wb.get("minimum") or ""), procent(wb.get("maximum") or "")
+        if (lo is not None and p < lo) or (hi is not None and p > hi):
+            return False
+        decimalen = len(w.rstrip("% ").replace(",", ".").partition(".")[2])
+        return wb.get("decimalen") is None or decimalen <= wb["decimalen"]
     if soort in ("bedrag", "aantal"):
         if not (m := _GETAL.match(w)):
             return False
@@ -490,6 +500,12 @@ def regelbegrip_voorstel(naam: str) -> str | None:
 _OP_FORMULERING = ("duiding", "definitie")
 
 
+def contextbronnen(bron_iris, context: list[str]) -> list[str]:
+    """De bronselecties met de rol context (hun bron-IRI's uit `context`) waaronder een van deze bronnodes valt: het gat
+    `rust_op_contextbron`. Eén regel voor de regels (`regel_gaten`) en de herleiding (`werkgebied_herleiding`)."""
+    return sorted({c for iri in bron_iris for c in context if iri and iri.startswith(c)})
+
+
 def regel_gaten(inhoud: dict, dragers: list[dict], begrippen: dict[str, dict], g: dict) -> list[dict]:
     """De gaten van het regelobject (plek `regel` in de skill). `g` komt uit `_gatgegevens`: welke elementen een begrip
     dragen, met welke rol de begrippen rusten, de parameterwaarden, de contextbronnen, de operatoren in de grondslag en
@@ -513,8 +529,7 @@ def regel_gaten(inhoud: dict, dragers: list[dict], begrippen: dict[str, dict], g
         elif (i["begrip_id"] not in g["uitvoeren"]
               and not g["rollen"].get(i["begrip_id"], set()) & set(_OP_FORMULERING)):
             uit.append(gat("impliciete_invoer", naam=b.get("naam") or i["begrip_id"]))
-    context = sorted({c for d in actief for c in g["context"]
-                      if (d.get("bewijs") or {}).get("eigenaar_iri", "").startswith(c)})
+    context = contextbronnen([(d.get("bewijs") or {}).get("eigenaar_iri", "") for d in actief], g["context"])
     if context:
         uit.append(gat("rust_op_contextbron", bron=", ".join(g["labels"].get(c, c) for c in context)))
     grondslag = {d["element_id"] for d in actief if d["rol"] == "grondslag"}

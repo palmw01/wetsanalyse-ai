@@ -181,11 +181,22 @@ async def invoer(conn, werkgebied_id: str) -> dict | None:
                        "gewijzigd": _t(x.gewijzigd), "koppelingen": per_begrip.get(x.id, []),
                        # Spoor M: de bronnen waarop de overgenomen definitie rust (alleen als die er zijn,
                        # zodat de hash van een werkgebied zonder zulke definitie gelijk blijft).
-                       **({"onderbouwing": onderbouwing[x.id]} if x.id in onderbouwing else {})}
+                       **({"onderbouwing": onderbouwing[x.id]} if x.id in onderbouwing else {}),
+                       # G6: de validatie, alleen op een geaccordeerd begrip en alleen als ze er is (hash stabiel).
+                       **({"validatie": _validatie_kort(x.validatie)}
+                          if x.status == "geaccordeerd" and getattr(x, "validatie", None) else {})}
                       for x in begrippen],
         "relaties": [{"id": x.id, "van": x.van_begrip, "naar": x.naar_begrip, "type": x.type,
                       "herkomst": x.herkomst, "toelichting": x.toelichting or ""} for x in relaties],
     }
+
+
+def _validatie_kort(v: dict) -> dict:
+    """Wat de graaf van een validatie draagt: wanneer en waarmee (geen personen)."""
+    w = v.get("waarmee") or {}
+    return {"wanneer": v.get("wanneer", ""), "soort": w.get("soort", ""),
+            **({"scenario": w.get("sid", "")} if w.get("soort") == "naspeling" else {}),
+            **({"discipline": w.get("discipline", "")} if w.get("soort") == "review" else {})}
 
 
 def invoer_hash(inv: dict) -> str:
@@ -302,6 +313,7 @@ def _begrip(g: Graph, kader: URIRef, b: dict, paginas: dict[str, str], uitgevers
     if b["status"] == "geaccordeerd" and b.get("geaccordeerd_op"):
         g.add((c, WA.geaccordeerdOp, Literal(b["geaccordeerd_op"], datatype=XSD.dateTime)))
         g.add((c, WA.geaccordeerdRevisie, Literal(b["geaccordeerd_revisie"])))
+    _kenmerken(g, c, b, i)
     bronnen = _koppelingen(g, c, b["koppelingen"])
     # Spoor M: de bronnen waarop de overgenomen definitie rust, ook een contextbron zonder passage. Een
     # bron die alleen onderzocht is maar niet gekozen, wordt geen bron.
@@ -310,6 +322,59 @@ def _begrip(g: Graph, kader: URIRef, b: dict, paginas: dict[str, str], uitgevers
     # NL-SBB: de bron als `dct:source` → brondocument. Eén per bronnode van een dragende passage.
     for bron, vindplaats in sorted(bronnen):
         _brondocument(g, c, b["id"], bron, vindplaats, bron in onderbouwing, paginas, uitgevers)
+
+
+def _kenmerken(g: Graph, c: URIRef, b: dict, i: dict) -> None:
+    """G6: kenmerk van, de interpretatiebronnen, de soort waarde en de validatie."""
+    if (soort := ((i.get("waardebereik") or {}).get("soort") or "").strip()):
+        g.add((c, WA.waardesoort, Literal(soort)))
+    if (kv := (i.get("kenmerk_van") or "").strip()):
+        g.add((c, SKOS.related, begrip_iri(kv)))
+        g.add((c, WA.isKenmerkVan, begrip_iri(kv)))
+    for n, ib in enumerate(i.get("interpretatiebronnen") or []):
+        _interpretatiebron(g, c, b["id"], n, ib)
+    v = b.get("validatie")
+    if b["status"] == "geaccordeerd" and v:
+        if v.get("wanneer"):
+            g.add((c, WA.gevalideerdOp, Literal(v["wanneer"], datatype=XSD.dateTime)))
+        g.add((c, WA.gevalideerdMet, Literal(v.get("soort", ""))))
+        if v.get("scenario"):
+            g.add((c, WA.gevalideerdInScenario, Literal(v["scenario"])))
+        if v.get("discipline"):
+            g.add((c, WA.gevalideerdDoorDiscipline, Literal(v["discipline"])))
+
+
+# Een vindplaats met een vaste vorm wordt een bron (`dct:source`); een vrije verwijzing (literatuur) niet.
+_ECLI_PAGINA = "https://uitspraken.rechtspraak.nl/details?id="
+
+
+def _interpretatiebron(g: Graph, c: URIRef, begrip_id: str, n: int, ib: dict) -> None:
+    node = URIRef(f"urn:wa:interpretatiebron:{begrip_id}:{n}")
+    g.add((c, WA.interpretatiebron, node))
+    g.add((node, RDF.type, WA.Interpretatiebron))
+    g.add((node, WA.soort, Literal(ib.get("soort", ""))))
+    g.add((node, WA.vindplaats, Literal(ib.get("vindplaats", ""))))
+    if ib.get("duiding"):
+        g.add((node, RDFS.comment, _nl(ib["duiding"])))
+    if ib.get("instantie"):
+        g.add((node, WA.instantie, Literal(ib["instantie"])))
+    if ib.get("onherroepelijk"):
+        g.add((node, WA.onherroepelijk, Literal(ib["onherroepelijk"])))
+    vp = (ib.get("vindplaats") or "").strip()
+    soort = ib.get("soort")
+    if soort == "jurisprudentie" or (soort == "wetsgeschiedenis"):
+        # ECLI of Kamerstuk: een eigen brondocument, zodat NL-SBB de bron kent.
+        doc = URIRef("urn:wa:bron:" + hashlib.sha256(f"{begrip_id}\x1f{vp}".encode()).hexdigest()[:16])
+        g.add((c, DCT.source, doc))
+        g.add((doc, RDF.type, FOAF.Document))
+        g.add((doc, WA.rol, Literal("interpretatiebron")))
+        g.add((doc, DCT.identifier, Literal(vp)))
+        g.add((doc, DCT.title, _nl(vp)))
+        g.add((doc, RDFS.label, _nl(vp)))
+        g.add((doc, DCT.bibliographicCitation, Literal(vp)))
+        if soort == "jurisprudentie":
+            g.add((doc, FOAF.page, URIRef(_ECLI_PAGINA + vp)))
+        g.add((node, WA.document, doc))
 
 
 def _koppelingen(g: Graph, c: URIRef, koppelingen: list[dict]) -> set[tuple[str, str]]:

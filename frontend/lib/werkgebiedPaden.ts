@@ -71,10 +71,26 @@ export function deelvraagPad(id: string, deelvraagId: string): string {
   return `${basis(id)}/deelvragen/${encodeURIComponent(deelvraagId)}`;
 }
 
-/** Het artefact Begrippen draagt de deelweergave *Samenhang* in de URL. */
-export function artefactPad(id: string, soort: ArtefactSoort, extra: { deel?: "lijst" | "samenhang" } = {}): string {
+/** De tabs van het artefact Analysedossier (G4, plan methode-gaten fase 3): het dossier zelf, de herleiding van elk
+ *  resultaat tot zijn bron, en (3c) de toets. Een nieuwe tab is een regel hier; `DOSSIER_TABS` zegt welke er al staan. */
+export const DOSSIER_DELEN = ["overzicht", "herleiding", "toets"] as const;
+export type DossierDeel = (typeof DOSSIER_DELEN)[number];
+export const DOSSIER_TABS: { key: DossierDeel; label: string }[] = [
+  { key: "overzicht", label: "Overzicht" },
+  { key: "herleiding", label: "Herleiding" },
+];
+/** De deelweergave van een artefact in de URL (`?deel=`): bij de begrippen *Samenhang*, bij het dossier een tab. */
+export type ArtefactDeel = "lijst" | "samenhang" | DossierDeel;
+
+export function isDossierDeel(s: string | null | undefined): s is DossierDeel {
+  return DOSSIER_TABS.some((t) => t.key === s);
+}
+
+/** Het artefact Begrippen draagt de deelweergave *Samenhang* in de URL, het dossier zijn tab (behalve *Overzicht*). */
+export function artefactPad(id: string, soort: ArtefactSoort, extra: { deel?: ArtefactDeel } = {}): string {
   const qs = new URLSearchParams();
   if (soort === "begrippen" && extra.deel === "samenhang") qs.set("deel", "samenhang");
+  if (soort === "dossier" && extra.deel && extra.deel !== "overzicht" && isDossierDeel(extra.deel)) qs.set("deel", extra.deel);
   // Spoor L: de bronselectie per deelvraag woont op de tab Bronnen; het artefact is daar één plek mee.
   if (soort === "bronselectie") return `${basis(id)}/bronnen`;
   const pad = `${basis(id)}/artefacten/${soort}`;

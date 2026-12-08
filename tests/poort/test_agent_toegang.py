@@ -17,8 +17,11 @@ BESLISSINGEN = {
     ("POST", "/v1/annotatie/lagen/{}/status"),
     ("POST", "/v1/begrippen/{}/accorderen"),
     ("POST", "/v1/begrippen/{}/heropenen"),
+    ("POST", "/v1/begrippen/{}/valideren"),
     ("POST", "/v1/werkgebieden/{}/begrippen/{}/accorderen"),
     ("POST", "/v1/werkgebieden/{}/begrippen/{}/heropenen"),
+    # Valideren (G6, K2) is een besluit van de analist, met de hand.
+    ("POST", "/v1/werkgebieden/{}/begrippen/{}/valideren"),
     ("POST", "/v1/werkgebieden/{}/begrippen/{}/generiek-maken"),
     ("POST", "/v1/werkgebieden/{}/begrippen/{}/combineren-generiek"),
     ("POST", "/v1/werkgebieden/{}/begrippen/{}/koppelingen/beoordelen"),

@@ -126,7 +126,7 @@ describe("isWerkgebiedRoute", async () => {
     [["w"]], [["w", "bronnen"]], [["w", "bronnen", "s"]], [["w", "elementen"]], [["w", "audit"]], [["w", "toestanden"]],
     [["w", "begrippen"]], [["w", "begrippen", "export"]], [["w", "begrippen", "b"]],
     [["w", "begrippen", "b", "koppelingen"]], [["w", "begrippen", "b", "accorderen"]],
-    [["w", "begrippen", "b", "heropenen"]], [["w", "begrippen", "b", "revisies"]],
+    [["w", "begrippen", "b", "heropenen"]], [["w", "begrippen", "b", "valideren"]], [["w", "begrippen", "b", "revisies"]],
     [["w", "begrippen", "b", "koppelingen", "k"]],
     [["w", "begrippen", "b", "koppelingen", "beoordelen"]], [["w", "begrippen", "b", "koppelingen", "bevestigen"]],
     [["w", "begrippen-runs", "laatste"]], [["w", "begrippen-runs", "r"]], [["w", "begrippen-runs", "r", "vragen", "P1"]],
@@ -158,7 +158,7 @@ describe("isWerkgebiedRoute", async () => {
     [["w", "parameterwaarden"]], [["w", "parameterwaarden", "p1"]],
     // Open punten (lessenbundel 4, R3).
     [["w", "open-punten"]], [["w", "open-punten", "o1"]], [["w", "open-punten", "o1", "besluit"]],
-    [["w", "open-punten", "o1", "revisies"]], [["w", "open-punten", "o1", "omhangen"]], [["w", "open-punten", "export"]], [["w", "validatiegevallen"]],
+    [["w", "open-punten", "o1", "revisies"]], [["w", "open-punten", "o1", "omhangen"]], [["w", "open-punten", "export"]], [["w", "validatiegevallen"]], [["w", "herleiding"]],
     // Juridische scenario's (G10b).
     [["w", "scenarios"]], [["w", "scenarios", "volgorde"]], [["w", "scenarios", "s1"]], [["w", "scenarios", "s1", "accorderen"]],
     [["w", "scenarios", "s1", "heropenen"]], [["w", "scenarios", "s1", "revisies"]],
@@ -166,7 +166,7 @@ describe("isWerkgebiedRoute", async () => {
   it.each([
     [[]], [["w", "onbekend"]], [["w", "regels", "r4", "iets"]], [["w", "regels", "r4", "dragers", "d1", "x"]],
     [["w", "regels", "r4", "voorbeelden", "1", "iets"]],
-    [["w", "parameterwaarden", "p1", "x"]], [["w", "open-punten", "o1", "iets"]], [["w", "validatiegevallen", "x"]], [["w", "scenarios", "s1", "iets"]],
+    [["w", "parameterwaarden", "p1", "x"]], [["w", "open-punten", "o1", "iets"]], [["w", "validatiegevallen", "x"]], [["w", "herleiding", "x"]], [["w", "scenarios", "s1", "iets"]],
     [["w", "scenarios", "s1", "revisies", "x"]], [["w", "elementen", "x"]], [["w", "bronnen", "s", "x"]],
     [["w", "begrippen", "export", "x"]], [["w", "begrippen", "b", "iets"]],
     [["w", "begrippen", "b", "accorderen", "x"]], [["w", "begrippen", "b", "koppelingen", "k", "x"]],
@@ -263,6 +263,7 @@ describe("isGeneriekRoute", async () => {
     expect(isGeneriekRoute(["conformiteit"])).toBe(true);
     expect(isGeneriekRoute(["g1"])).toBe(true);
     expect(isGeneriekRoute(["g1", "accorderen"])).toBe(true);
+    expect(isGeneriekRoute(["g1", "valideren"])).toBe(true);
     expect(isGeneriekRoute(["g1", "nieuwe-betekenis"])).toBe(true);
     expect(isGeneriekRoute(["verifieer"])).toBe(false);
     expect(isGeneriekRoute(["g1", "iets"])).toBe(false);

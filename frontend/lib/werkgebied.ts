@@ -94,7 +94,7 @@ export function isGeneriekRoute(pad: readonly string[]): boolean {
   if (a === "export" || a === "conformiteit") return pad.length === 1;
   // De voorstellen van Lex (ADR-006): lezen, en overnemen of afwijzen op de eigen route.
   if (b === "voorstellen") return pad.length === 2 || (pad.length === 4 && ["overnemen", "afwijzen"].includes(pad[3]));
-  return pad.length === 1 || ["accorderen", "heropenen", "revisies", "nieuwe-betekenis"].includes(b);
+  return pad.length === 1 || ["accorderen", "heropenen", "valideren", "revisies", "nieuwe-betekenis"].includes(b);
 }
 
 
@@ -152,7 +152,7 @@ const groepRoute: RouteRegel = (pad) => {
   return pad.length === 4 && isEen(b, "koppelen", "afwijzen", "parkeren", "heropenen");
 };
 
-const BEGRIP_ACTIES = ["koppelingen", "accorderen", "heropenen", "revisies", "nieuwe-betekenis", "combineren",
+const BEGRIP_ACTIES = ["koppelingen", "accorderen", "heropenen", "valideren", "revisies", "nieuwe-betekenis", "combineren",
   "generiek-maken", "combineren-generiek"];
 
 const begripRoute: RouteRegel = (pad) => {
@@ -204,6 +204,8 @@ const WERKGEBIED_ROUTES = new Map<string, RouteRegel>([
   ["open-punten", (pad) => pad.length <= 3 || (pad.length === 4 && isEen(pad[3], "besluit", "revisies", "omhangen"))],
   // De beoordeelde voorbeelden als validatiegevallen (G16): alleen lezen.
   ["validatiegevallen", (pad) => pad.length === 2],
+  // Het traceerbaarheidsoverzicht (G4): elk resultaat tot zijn bron, als JSON of csv. Alleen lezen.
+  ["herleiding", (pad) => pad.length === 2],
   // Juridische scenario's (G10b): de lijst, de volgorde (`volgorde` staat op de plek van een id), één scenario, zijn
   // revisies en besluiten; de controle van 1e (`controle`, ook op de plek van een id) en de deelvragen van één stap
   // (G10d); de signalen van 3c met hun besluiten, en het naspelen (G10e).

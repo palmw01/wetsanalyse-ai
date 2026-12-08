@@ -528,7 +528,7 @@ spoor D (*Werkgebied als node*).
   `bouw_rapport` vult het, `rapport_regels` maakt er tekst van, en de uitvoer gaat letterlijk door de JSON heen. Een nieuw
   veld hoort in het contract én in de tekstlaag; `test_elke_tekst_in_het_rapport_komt_in_de_uitvoer` bewaakt dat. Versie 3 (plan methode-gaten G3, 7 dec 2026) voegt de afleidingsregels toe (`Rapport.afleidingsregels`); versie 2 (ADR-009, aanvulling nov 2026) heeft
   `document` (kenmerk, concept, `inhoud_hash`: SHA-256 over de inhoud zonder `stand`, gelijk bij gelijke inhoud), `samenvatting` (kerncijfers) en een besluitenlog (`BESLUITEN`: welke audit-acties een besluit zijn). Het
-  JSON-schema (`app/schemas/werkgebied-rapport-v3.schema.json`; het v2-bestand blijft als historie) maak je opnieuw met `werkgebied_rapport.schrijf_schema()`, en een test vergelijkt het. Op de stand van nu en met één vaste inhoud, zonder bovengrens: voorblad met
+  JSON-schema (`app/schemas/werkgebied-rapport-v4.schema.json`; de v2- en v3-bestanden blijven als historie; v4 (G6, 8 dec 2026) geeft de begripskaart `kenmerk_van`, `interpretatiebronnen` en `validatie`) maak je opnieuw met `werkgebied_rapport.schrijf_schema()`, en een test vergelijkt het. Op de stand van nu en met één vaste inhoud, zonder bovengrens: voorblad met
   bronstand en waarschuwingen, inhoudsopgave en bladwijzers, dossier, deelvragen en bronnen, wettekst met markeringen,
   begrippen, korte verantwoording. De indeling (v3): titelblad, colofon, inhoud, 1 Samenvatting, 2 Leeswijzer (met de JAS-legenda),
   3 Werkgebied (met de praktijkvoorbeelden als lijst, G7), 4 Deelvragen en bronnen, 5 Juridische scenario's (G10b,
@@ -650,6 +650,26 @@ spoor D (*Werkgebied als node*).
   bewaard als hij leeg is, `inhoud_van`), en een waarde in een voorbeeld die niet in het waardebereik van haar begrip past,
   is een signaal (`regel_store.past_in`, `_waarden_buiten_bereik`; een voorbeeld op `kan_niet` telt niet). De projectie
   naar NL-SBB neemt deze velden nog niet mee. Tests: `tests/test_begrip_waardebereik.py`.
+- **De begripskenmerken van de methode** (G6, plan methode-gaten fase 3a, `tests/test_begrip_kenmerken.py`):
+  - **`percentage`** is een `WaardeSoort`: minimum en maximum tussen 0 en 100, `regel_store.past_in` weigert 120%.
+  - **`kenmerk_van`** (een begrip-id in `BegripInhoud`) wijst naar een ander begrip dat het werkgebied in beeld heeft: niet
+    zichzelf (422 `kenmerk_van_zelf`), niet onbekend of vervangen (422 `kenmerk_van_onbekend`), geen kring (409
+    `kenmerk_van_kring`). De kaart draagt `kenmerk_van: {begrip_id, naam}` en `kenmerk_van_voorstellen`: uit een
+    markeringrelatie *is kenmerk van* (type `kenmerk`) vanaf een dragende passage naar een markering die een ander begrip
+    aanduidt (K3). Niets wordt stil gevuld: overnemen is een PATCH, afwijzen zet het id in `kenmerk_van_afgewezen` (ook
+    een revisie, dus een geaccordeerd begrip wordt weer een concept).
+  - **`interpretatiebronnen`**: soort (wetsgeschiedenis, jurisprudentie, beleid, literatuur), vindplaats met vormtoets
+    (ECLI bij jurisprudentie, Kamerstuk bij wetsgeschiedenis, `doc:` alleen in de vaste vorm), een korte duiding
+    (`MAX_DUIDING`), en bij jurisprudentie instantie en onherroepelijk (ja, nee, onbekend).
+  - **Gevalideerd is een stempel, geen status** (K1): `POST …/begrippen/{b}/valideren` (en `/v1/begrippen/{b}/valideren`
+    voor een generiek begrip) met `waarmee` een naspeling (afgerond, alles klopte, `begrippen` noemt het begrip; 422
+    `naspeling_*`) of een review (discipline en toelichting). Alleen op een geaccordeerd begrip (409
+    `niet_geaccordeerd`), alleen met de hand (K2; niet in `agent_toegang.TOEGESTAAN`). Een eigen revisie die de
+    accordering houdt; **elke volgende revisie wist de stempel** (`_gewijzigd_in` zet `validatie` op None). De kaart noemt
+    `validatie_mogelijk` (de naspelingen die het kunnen); `vorm=kort` en het overzicht dragen `gevalideerd`.
+  - De projectie: `skos:related` + `wa:isKenmerkVan`, `wa:waardesoort`, een `wa:Interpretatiebron` per bron (een ECLI of
+    Kamerstuk ook als `dct:source`), en `wa:gevalideerdOp`/`wa:gevalideerdMet` naast `wa:status geaccordeerd`. De CSV
+    krijgt achteraan `kenmerk_van`, `interpretatiebronnen` (één cel, met `; `), `gevalideerd_op` en `gevalideerd_met`.
 - **Geen begrip zonder annotatie** (harde regel, besluit gebruiker 19 nov 2026). Een begrip rust altijd op minstens één
   koppeling met een annotatie-element. `maak` weigert een nieuw begrip zonder `element_ids` (422 `geen_passage`, met
   `melding`), en `toets_passage` draait in de transactie van elke mutatie die een koppeling weghaalt of overzet
@@ -1347,6 +1367,26 @@ voorbeelden waarover de jurist oordeelde, als gevallen om een uitvoeringssysteem
 `onjuist` of `kan_niet`, bij een begrip `wel` of `niet`. Een afgewezen of vervangen regel en een vervangen begrip doen niet
 mee. Elk geval draagt de status van zijn object; `goedgekeurd` is geaccordeerd. CSV met de formuleverdediging van de
 exports (`annotatie_export.cel`). Alleen lezen; niet in `agent_toegang.TOEGESTAAN`. Tests: `tests/test_methode_gaten_fase1.py`.
+
+## Herleiding
+
+`werkgebied_herleiding.py` (G4, plan methode-gaten fase 3 §4): `GET /v1/werkgebieden/{id}/herleiding?ingang=soort|scenario&formaat=json|csv[&download=true]`.
+Per begrip, afleidingsregel, open punt en scenariostap de ketens tot de bronnode (artikel, lid, jci), **afgeleid en niet
+opgeslagen**. Een keten is een lijst schakels (`{soort, id, label, rol?, …}`), de laatste een bronnode met
+`rol_bronselectie` (de meest specifieke omvattende selectie via `werkgebied_store.omvat`; leeg = buiten de bronselectie).
+
+- **Per rij** `zonder_bron` (geen keten eindigt bij een bepaling; die rijen staan bovenaan in hun groep) en
+  `rust_op_contextbron` (via `regel_store.contextbronnen`, dezelfde regel als het gat in `regel_gaten`: een bronnode onder
+  een selectie met rol context).
+- **De ketens**: een begrip via zijn dragende passages; een regel via zijn dragers (met het geval); een open punt via elke
+  aanhaking (`AANHAKINGEN`, één functie per soort van `Aanhaking`; `tests/poort/test_herleiding_aanhakingen.py` bewaakt dat
+  elke soort er een heeft) plus de grondslag van de gekozen lezing; een stap via de stapselectie van de naspeelmodus
+  (`scenario_naspelen.stapselectie`, één gedeelde functie). Vervangen en afgewezen objecten doen niet mee.
+- **Geen N+1**: een vast aantal queries per verzoek, de bronreferenties in één batch
+  (`annotatie_v2_store.bronreferenties`); `test_geen_query_per_koppeling` bewaakt het.
+- **De ingang**: `soort` geeft een groep per soort, `scenario` een groep per scenario met zijn stappen.
+- **CSV**: één regel per schakel (`KOLOMMEN`), met de formuleverdediging (`annotatie_export.cel`) en `bestandsnaam.met_tijd`.
+- Alleen lezen; niet in `agent_toegang.TOEGESTAAN`. Tests: `tests/test_werkgebied_herleiding.py`.
 
 ## Juridische scenario's
 

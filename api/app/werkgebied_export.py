@@ -27,6 +27,7 @@ from . import (annotatie_v2_relaties, regelskelet, diagram, annotatie_v2_store, 
                documenten_store, open_punt_store, pdf_opmaak, regel_store, scenario_controle, scenario_store, werkgebied_store)
 from .annotatie_export import herkomst_regels
 from .annotatie_v2_contracts import BEOORDEELD
+from .begrip_store import validatie_tekst
 from .bestandsnaam import met_tijd
 from .config import get_settings
 from .jas_klassen import jas_sorteersleutel
@@ -36,7 +37,7 @@ from .werkgebied_rapport import (DOSSIERVELDEN, Afbakening, Afwijking, Artikel, 
                                  Markeringsrelatie, Regelskelet, RelatieEind, SkeletOperator, SkeletParameter, Skeletdeel,
                                  Onbereikbaar, OpenGroep, OpenPunt, OpenPuntLezing, OpenPuntToets, OpenRelatie, Passage, Rapport, Regel, Regeling, RegelingInfo, Span, Structuurdeel, Verwijzing, Relatie, Selectie, Signaal,
                                  DocumentCitaat, GedeeldDocument, Scenario, ScenarioBetrekking, ScenarioGevolg, ScenarioStap, Stand, Telling, UitgeslotenBron, Verantwoording, Voorbeeld, Voorblad, Wettekst, Zoekdekking, Zoekregeling,
-                                 Afleidingsregel, Oplevering, RegelDrager, RegelVoorbeeld,
+                                 Afleidingsregel, Oplevering, RegelDrager, RegelVoorbeeld, Interpretatiebron, Validatie,
                                  BESLUITEN, datum, datum_tijd, inhoud_hash, kort, oplevering_regels, rapport_regels)
 
 
@@ -591,6 +592,12 @@ def _begrip(b: dict, data: dict, elementen: dict[str, dict], nodes: dict[str, di
         open_punten=b.get("aandachtspunten") or [],
         geaccordeerd_door=b.get("geaccordeerd_door") or "", geaccordeerd_op=b.get("geaccordeerd_op"), reden=redenen.get(b["id"]) or "",
         vervangen=bool(b.get("vervangen_door")),
+        kenmerk_van=(b.get("kenmerk_van") or {}).get("naam", "") if isinstance(b.get("kenmerk_van"), dict) else "",
+        interpretatiebronnen=[Interpretatiebron(soort=x["soort"], vindplaats=x["vindplaats"], duiding=x.get("duiding") or "",
+                                                instantie=x.get("instantie") or "", onherroepelijk=x.get("onherroepelijk") or "")
+                              for x in i.get("interpretatiebronnen") or []],
+        validatie=Validatie(door=b["validatie"].get("door") or "", op=b["validatie"].get("wanneer"),
+                            waarmee=validatie_tekst(b["validatie"])) if b.get("validatie") else None,
         door="bron" if i.get("definitie_herkomst") == "letterlijk" else "lex" if i.get("definitie_door") == "lex" else "analist")
 
 

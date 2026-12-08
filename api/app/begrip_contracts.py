@@ -52,7 +52,16 @@ class Voorbeeld(BaseModel):
 
 
 #: De soorten waarde die een begrip kan hebben (plan lessen Termijnen-bibliotheek, V2; D5 van het plan afleidingsregels).
-WaardeSoort = Literal["ja_nee", "datum", "bedrag", "aantal", "duur", "tekst", "opsomming"]
+#: `percentage` (G6, plan methode-gaten fase 3a): een getal van 0 tot en met 100, met optionele decimalen.
+WaardeSoort = Literal["ja_nee", "datum", "bedrag", "aantal", "duur", "tekst", "opsomming", "percentage"]
+
+_PROCENT = re.compile(r"^\s*(\d{1,3}(?:[.,]\d+)?)\s*%?\s*$")
+
+
+def procent(tekst: str) -> float | None:
+    """Een percentage als getal ("12,5%", "12.5", "100"), of None als het geen percentage is."""
+    m = _PROCENT.match(tekst or "")
+    return float(m.group(1).replace(",", ".")) if m else None
 
 
 class Waardebereik(BaseModel):
@@ -82,6 +91,16 @@ class Waardebereik(BaseModel):
             raise ValueError("een opsomming noemt haar toegestane waarden")
         if self.soort != "opsomming" and self.waarden:
             raise ValueError("toegestane waarden horen alleen bij een opsomming")
+        if self.soort == "percentage":
+            grenzen = []
+            for naam, v in (("minimum", self.minimum), ("maximum", self.maximum)):
+                if v.strip():
+                    p = procent(v)
+                    if p is None or p > 100:
+                        raise ValueError(f"het {naam} van een percentage ligt tussen 0 en 100")
+                    grenzen.append(p)
+            if len(grenzen) == 2 and grenzen[0] > grenzen[1]:
+                raise ValueError("het minimum ligt boven het maximum")
         return self
 
 
@@ -110,6 +129,68 @@ class KlasseKeuze(BaseModel):
 
 
 _DATUM = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+#: De soorten interpretatiebron (M02 §3.5.4): waar een begrip buiten de wettekst om wordt uitgelegd.
+InterpretatieSoort = Literal["wetsgeschiedenis", "jurisprudentie", "beleid", "literatuur"]
+
+#: Een ECLI uit Nederland: `ECLI:NL:<instantie>:<jaar>:<nummer>`.
+ECLI = re.compile(r"^ECLI:NL:[A-Z0-9]{1,7}:\d{4}:[A-Z0-9.]{1,25}$")
+#: Een Kamerstuk: de vorm van officielebekendmakingen.nl (`kst-35302-3`, ook met een letter of een romeinse rang), of
+#: een dossiernummer met een stuknummer ("Kamerstukken II 2019/20, 35 302, nr. 3").
+KAMERSTUK = re.compile(r"^kst-\d{4,6}(?:-[A-Z0-9]{1,6})?-\d{1,4}$|\b\d{2}\s?\d{3}(?:[-\s][A-Z0-9]{1,6})?,\s*nr\.?\s*\d{1,4}\b",
+                       re.I)
+#: Een eigen document of stuk uit de kennisbank (`/v1/documenten`): `doc:<uuid>`, eventueel met pagina of blok.
+DOCUMENT = re.compile(r"^doc:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?::[pb]\d{1,5})?$")
+#: De grens van een duiding: kort, in eigen woorden. Citeren gebeurt bij de markering, niet hier (brongetrouwheid).
+MAX_DUIDING = 500
+
+
+class Interpretatiebron(BaseModel):
+    """Een bron die de betekenis van het begrip mede bepaalt (G6). De api toetst de vorm van de vindplaats, niet of ze
+    bestaat: een ECLI bij jurisprudentie, een Kamerstuk bij wetsgeschiedenis, een document-id of vrije tekst bij beleid,
+    vrije tekst bij literatuur."""
+    model_config = ConfigDict(extra="forbid")
+
+    soort: InterpretatieSoort
+    vindplaats: str = Field(min_length=1, max_length=300)
+    duiding: str = Field(default="", max_length=MAX_DUIDING)
+    # Alleen bij jurisprudentie (M02 §3.5.4): welke rechter, en of de uitspraak onherroepelijk is.
+    instantie: str = Field(default="", max_length=200)
+    onherroepelijk: Literal["ja", "nee", "onbekend"] | None = None
+
+    @field_validator("vindplaats", "duiding", "instantie")
+    @classmethod
+    def _schoon(cls, v: str) -> str:
+        return " ".join(v.split())
+
+    @model_validator(mode="after")
+    def _vorm(self) -> "Interpretatiebron":
+        v = self.vindplaats
+        if not v:
+            raise ValueError("de vindplaats is verplicht")
+        if self.soort == "jurisprudentie":
+            if not ECLI.match(v.upper()):
+                raise ValueError("een uitspraak heeft een ECLI als vindplaats, zoals ECLI:NL:HR:2020:1234")
+            self.vindplaats = v.upper()
+            if self.onherroepelijk is None:
+                self.onherroepelijk = "onbekend"
+        elif self.instantie or self.onherroepelijk is not None:
+            raise ValueError("instantie en onherroepelijk horen alleen bij jurisprudentie")
+        if self.soort == "wetsgeschiedenis" and not KAMERSTUK.search(v):
+            raise ValueError("wetsgeschiedenis heeft een Kamerstuk als vindplaats, zoals kst-35302-3 of "
+                             "\"Kamerstukken II 2019/20, 35 302, nr. 3\"")
+        if self.soort == "beleid" and v.lower().startswith("doc:") and not DOCUMENT.match(v.lower()):
+            raise ValueError("een document heeft de vorm doc:<id> uit Mijn documenten of de kennisbank")
+        return self
+
+    def ecli(self) -> str:
+        return self.vindplaats if self.soort == "jurisprudentie" else ""
+
+    def kamerstuk(self) -> str:
+        """De vindplaats als officielebekendmakingen-id (`kst-…`), als ze die vorm heeft."""
+        return self.vindplaats.lower() if self.soort == "wetsgeschiedenis" and self.vindplaats.lower().startswith("kst-") \
+            else ""
 
 
 def datum_of_leeg(v: str | None) -> str:
@@ -156,6 +237,19 @@ class BegripInhoud(BaseModel):
     # opvolger zet ze bij een nieuwe betekenis (`begrip_relatie_store.nieuwe_betekenis`).
     geldig_vanaf: str = ""
     geldig_tot: str = ""
+    # G6 (plan methode-gaten fase 3a, K3): van welk begrip dit een kenmerk is – een ander begrip in hetzelfde werkgebied,
+    # of een generiek begrip. Een veld, geen begriprelatie; de markeringrelatie *is kenmerk van* levert alleen het
+    # voorstel. De store toetst bestaan, zelfverwijzing en kring.
+    kenmerk_van: str = Field(default="", max_length=64)
+    # Voorstellen voor `kenmerk_van` die de analist afwees: die stelt de kaart niet opnieuw voor.
+    kenmerk_van_afgewezen: list[str] = Field(default_factory=list, max_length=50)
+    # G6: bronnen buiten de wettekst die de betekenis mede bepalen (M02 §3.5.4).
+    interpretatiebronnen: list[Interpretatiebron] = Field(default_factory=list, max_length=50)
+
+    @field_validator("kenmerk_van")
+    @classmethod
+    def _kenmerk_van(cls, v: str) -> str:
+        return v.strip()
 
     @field_validator("geldig_vanaf", "geldig_tot")
     @classmethod
@@ -256,6 +350,34 @@ class Accordering(Revisie):
         if not v.strip():
             raise ValueError("reden is verplicht")
         return v.strip()
+
+
+class ValidatieNaspeling(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    soort: Literal["naspeling"]
+    naspeling_id: str = Field(min_length=1, max_length=64)
+
+
+class ValidatieReview(BaseModel):
+    """Een review door iemand van een andere discipline (een uitvoerder, een gegevensspecialist): wie keek, en wat."""
+    model_config = ConfigDict(extra="forbid")
+    soort: Literal["review"]
+    discipline: str = Field(min_length=1, max_length=120)
+    toelichting: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("discipline", "toelichting")
+    @classmethod
+    def _gevuld(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("is verplicht")
+        return v.strip()
+
+
+class Validatie(Revisie):
+    """Valideren (V3, G6; K1): een stempel op een geaccordeerd begrip, geen nieuwe status. Met de hand (K2): na een
+    naspeling waarin elke stap klopte en die het begrip noemt, of na een review."""
+    model_config = ConfigDict(extra="forbid")
+    waarmee: ValidatieNaspeling | ValidatieReview = Field(discriminator="soort")
 
 
 class KoppelSelectie(BaseModel):
