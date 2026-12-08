@@ -21,7 +21,7 @@ import { VolgordeInvoer, nieuweSleutel, type VolgordeRegel } from "@/components/
 import { accordeerScenario, haalScenarioRevisies, heropenScenario, lijstBegrippen, wijzigScenario } from "@/lib/api";
 import { datumTijd } from "@/lib/datum";
 import {
-  EFFECT_LABEL, EFFECT_RELATIE, SCENARIO_STATUS_LABEL, SCENARIO_STATUS_TOON, STAP_SOORT_LABEL, betrekkingTekst, isGeanalyseerd,
+  EFFECT_LABEL, EFFECT_RELATIE, SCENARIO_STATUS_LABEL, SCENARIO_STATUS_TOON, STAP_SOORT_LABEL, betrekkingTekst, isGeanalyseerd, rustOpVoorstel,
   nieuweStap, scenarioSoort, verschuif,
   type Effect, type Rechtsbetrekking, type Rechtsgevolg, type Scenario, type ScenarioInhoud as Inhoud, type ScenarioRevisie,
   type Stap, type StapSoort, type Verwijzing,
@@ -246,6 +246,7 @@ function Betrekking({ b, werkgebiedId }: { b: Rechtsbetrekking; werkgebiedId: st
     <span data-rechtsbetrekking={isGeanalyseerd(b) ? "geanalyseerd" : "open"}>
       {b.verwijzing ? <VerwijzingLink werkgebiedId={werkgebiedId} v={b.verwijzing} /> : betrekkingTekst(b)}
       {!isGeanalyseerd(b) && <StatusLabel klein toon="geel" className="ml-2">nog niet geanalyseerd</StatusLabel>}
+      {rustOpVoorstel(b) && <StatusLabel klein toon="geel" className="ml-2">markering nog een voorstel</StatusLabel>}
     </span>
   );
 }

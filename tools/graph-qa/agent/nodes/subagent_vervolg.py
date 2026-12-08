@@ -212,8 +212,14 @@ def _leesronde_vast(b: Bouw, state: State, writer, meta: dict[str, Any], paren: 
         logger.warning("leesronde: vastleggen mislukt", extra={"categorie": "technisch"})
         tekst = LEESRONDE_STORING
     writer({"type": "token", "content": tekst})
+    subagenten = [a.als_dict() for a, _ in paren]
+    if aanbod := sub.open_aanbod(subagenten):
+        # Een kind dat op zijn grens stopte met iets open: het aanbod "Zal ik verder lezen?" onder de tekst, zoals
+        # `finalize_node` het na een bundel zet (meting leesronde 8 dec 2026: het viel hier weg).
+        writer({"type": "vraagkaart", "vraagkaart": sub.vraagkaart(aanbod["delegatie_id"], aanbod["vragen"], 1,
+                                                                    aanbod=True)})
     return {"answer": tekst, "messages": [{"role": "assistant", "content": tekst}], "wachtende_rapporten": wacht,
-            "subagenten": [a.als_dict() for a, _ in paren]}
+            "subagenten": subagenten}
 
 
 def route_na_vervolg(_b: Bouw, state: State) -> str:

@@ -101,7 +101,7 @@ class IntakeActie(BaseModel):
                   "begrip_kiezen",
                   # Een subagent (`intake_id` `sa-<delegatie>`, ADR-016 §A4, §A5): zijn vraag, en de bevestiging.
                   "sa_vraag", "sa_start",
-                  # Een gat in het juridisch scenario (`intake_id` `sc-<scenario>`, fase 5c).
+                  # Een gat in het juridisch scenario (`intake_id` `sc-<scenario>-t<totaal>`, fase 5c).
                   "sc_gat"]
     # `aanmaken` sluit het samenstellen af, `opslaan` het aanvullen van een bestaand werkgebied.
     actie: Literal["antwoord", "overslaan", "wijzig", "aanmaken", "opslaan", "afbreken", "klaar"] = "antwoord"

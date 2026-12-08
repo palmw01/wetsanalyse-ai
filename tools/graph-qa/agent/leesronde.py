@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .models import MAX_DOEL, SubagentOpdracht
+from .subagent import getal
 
 #: De bronsoort van een toets → het profiel dat haar leest, en de soort van de interpretatiebron die het oplevert.
 LEESPROFIEL: dict[str, str] = {"wetsgeschiedenis": "wetsgeschiedenis_lezen", "jurisprudentie": "rechtspraak_lezen"}
@@ -150,7 +151,8 @@ def is_leesrondevraag(vraag: str, onderwerp_soort: str = "") -> bool:
 TOEWIJZING_AANWIJZING = (
     "Zet in 'bevindingen' per stuk dat je las en in 'extern' citeert één regel: eerst het id van het stuk, dan 'lezing "
     "<label>' als het stuk een van de lezingen steunt of weerspreekt, of 'geen lezing' als het over het punt gaat en niet "
-    "over één lezing, en dan in één zin wat het zegt. Kies zelf geen lezing: dat doet de jurist.")
+    "over één lezing, en dan in één zin wat het zegt. Doe dat ook als je niet afrondt (status niet_gelukt): wat je las en "
+    "citeert, kan de jurist dan toch bij een lezing zetten. Kies zelf geen lezing: dat doet de jurist.")
 
 
 def _opdracht(wat: str, vraag: str, onderwerp: list[str], oplevering: str, bronnen: list[str], buiten: str) -> SubagentOpdracht:
@@ -244,8 +246,8 @@ def toelichting(plan: Leesplan, budgetten: Mapping[str, int]) -> list[str]:
     som = sum(int(budgetten.get(t.profiel) or 0) for t in plan.taken)
     regels = []
     if som:
-        regels.append(f"Elke subagent stopt bij de grens van zijn profiel: samen hoogstens ~{som:,} tokens. Meestal is het "
-                      "minder.".replace(",", "."))
+        regels.append(f"Elke subagent stopt bij de grens van zijn profiel: samen hoogstens ~{getal(som)} tokens. Meestal "
+                      "is het minder.")
     if plan.buiten:
         regels.append("Buiten dit plan: " + _of(plan.buiten) + ".")
     regels.append("Wat ze lezen en citeren, zet ik bij de lezingen als onderbouwing; ik kies geen lezing en vink niets af."
@@ -269,29 +271,81 @@ def _bevindingen(kind: Mapping[str, Any]) -> str:
 
 _LEZING = re.compile(r"\blezing\s+[\"'“‘(]?([A-Za-z0-9]{1,20})\b", re.IGNORECASE)
 _GEEN = re.compile(r"\bgeen\s+(?:enkele\s+)?lezing\b", re.IGNORECASE)
+#: Wat vóór het id op zijn regel mag staan als het id de regel opent: een opsommingsteken, een nummer, opmaak.
+_REGELBEGIN = re.compile(r"[\s\-*•·#>\d.)(\[\]]*")
+#: Een zinsgrens: een punt, uitroep- of vraagteken met daarna wit en een hoofdletter (niet "nr. 3" of "1998/99.").
+_ZINSGRENS = re.compile(r"[.!?](?=\s+[\"'“‘(]?[A-ZÀ-Ý])")
+
+
+def _zin_rond(tekst: str, begin: int, eind: int) -> str:
+    """De hele zin waarin tekst[begin:eind] staat, binnen zijn regel."""
+    regel_begin = tekst.rfind("\n", 0, begin) + 1
+    regel_eind = len(tekst) if (j := tekst.find("\n", eind)) < 0 else j
+    regel = tekst[regel_begin:regel_eind]
+    van, tot = begin - regel_begin, eind - regel_begin
+    start = 0
+    for m in _ZINSGRENS.finditer(regel):
+        if m.end() <= van:
+            start = m.end()
+        elif m.start() >= tot:
+            return regel[start:m.end()].strip()
+    return regel[start:].strip()
 
 
 def toewijzing(bevindingen: str, ident: str, andere: Iterable[str], labels: Iterable[str]) -> tuple[str, str]:
-    """Over welke lezing het stuk iets zegt, uit de bevindingen: (label of leeg, het stuk tekst erover). Het stuk tekst
-    loopt van het id tot het id van een ander stuk. Noemt het precies één bekende lezing, dan die; 'geen lezing', geen of
-    meer lezingen: leeg (de bron hangt dan aan het punt)."""
+    """Over welke lezing het stuk iets zegt, uit de bevindingen: (label of leeg, het stuk tekst erover). Opent het id zijn
+    regel (de vorm van `TOEWIJZING_AANWIJZING`), dan is het stuk tekst de rest van die regel tot het id van een ander stuk.
+    Staat het id midden in een zin (een subagent die de vorm niet volgde), dan de hele zin waarin het staat: nooit een
+    staart die midden in een zin begint (meting leesronde 8 dec 2026: ", dossier 26219, datum …"). Noemt het precies één
+    bekende lezing, dan die; 'geen lezing', geen of meer lezingen: leeg (de bron hangt dan aan het punt)."""
     tekst = bevindingen or ""
     laag = tekst.lower()
     begin = laag.find(ident.lower())
     if begin < 0:
         return "", ""
-    eind = len(tekst)
-    for ander in andere:
-        if ander and ander.lower() != ident.lower() and (j := laag.find(ander.lower(), begin + len(ident))) >= 0:
-            eind = min(eind, j)
-    stuk = tekst[begin:eind]
-    regel = stuk.split("\n", 1)[0]
+    regel_begin = tekst.rfind("\n", 0, begin) + 1
+    if _REGELBEGIN.fullmatch(tekst[regel_begin:begin]):
+        eind = len(tekst)
+        for ander in andere:
+            if ander and ander.lower() != ident.lower() and (j := laag.find(ander.lower(), begin + len(ident))) >= 0:
+                eind = min(eind, j)
+        regel = tekst[begin:eind].split("\n", 1)[0]
+        rest = regel[len(ident):]
+        duiding = _kort(re.sub(r"^[\s:–—*-]*", "", rest), MAX_DUIDING)
+    else:
+        regel = _zin_rond(tekst, begin, begin + len(ident))
+        duiding = _kort(re.sub(r"^[\s\-*•·#>]*", "", regel), MAX_DUIDING)
     bekend = {str(lab).upper(): str(lab) for lab in labels}
     genoemd = {bekend[m.group(1).upper()] for m in _LEZING.finditer(regel) if m.group(1).upper() in bekend}
-    duiding = _kort(re.sub(r"^[\s:–—-]*", "", regel[len(ident):]), MAX_DUIDING)
     if _GEEN.search(regel) or len(genoemd) != 1:
         return "", duiding
     return genoemd.pop(), duiding
+
+
+#: Tussen twee passages die in het stuk niet op elkaar volgen: de jurist ziet dat er tekst tussenuit is.
+SPRONG = " … "
+
+
+def passage_met_sprongen(passages: Iterable[Mapping[str, Any]]) -> str:
+    """De passages van een blok `extern` als één tekst voor de onderbouwing: elke alinea letterlijk, en tussen alinea's
+    die in het stuk niet op elkaar volgen (hun `nr` sluit niet aan) `SPRONG`. Een kopregel draagt niets en valt weg, zoals
+    in `subagent.passagetekst`; valt er een tussen twee alinea's weg, dan is dat ook een sprong (meting leesronde 8 dec
+    2026: de alinea's 189–193, 476 en het begin van 562 stonden als één aaneengesloten citaat)."""
+    from .sjablonen.extern import is_kopregel
+
+    delen: list[str] = []
+    vorige: int | None = None
+    for p in passages:
+        tekst, nr = str(p.get("tekst") or ""), p.get("nr")
+        if is_kopregel(tekst, str(p.get("kop") or "")) or not tekst.strip():
+            vorige = None
+            continue
+        if delen:
+            volgt = isinstance(nr, int) and isinstance(vorige, int) and nr == vorige + 1
+            delen.append(" " if volgt else SPRONG)
+        delen.append(tekst.strip())
+        vorige = nr if isinstance(nr, int) else None
+    return "".join(delen)
 
 
 def _stuk_metadata(trace: list[Any], ident: str) -> dict[str, Any]:
@@ -317,7 +371,6 @@ def vondsten(kind: Mapping[str, Any], labels: Iterable[str]) -> tuple[list[dict[
     from bronmodel.connectors import van_id
 
     from .gelezen import gelezen_en_gevonden
-    from .subagent import passagetekst
 
     labels = list(labels)
     trace = list(kind.get("source_trace") or [])
@@ -338,7 +391,7 @@ def vondsten(kind: Mapping[str, Any], labels: Iterable[str]) -> tuple[list[dict[
             niet.append(f"{blok.get('label') or ident}: geen Kamerstuk of uitspraak, dus geen vindplaats die de "
                         "onderbouwing aanneemt")
             continue
-        passage = passagetekst(blok.get("passages") or [])
+        passage = passage_met_sprongen(blok.get("passages") or [])
         if not passage.strip():
             niet.append(f"{ident}: geen passage met inhoud (alleen een kopregel)")
             continue

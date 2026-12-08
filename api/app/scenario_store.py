@@ -24,6 +24,7 @@ from fastapi import HTTPException
 from sqlalchemy import delete, func, insert, select, update
 
 from . import db, jas_relaties, scenario_controle, scenario_naspelen
+from .annotatie_v2_contracts import Lifecycle
 from .scenario_contracts import RELATIETYPE, Besluit, Effect, ScenarioAanmaak, ScenarioWijziging, Volgorde
 from .werkgebied_store import _audit as werkgebied_audit, toets_revisie, werkgebied_rij
 
@@ -97,10 +98,14 @@ async def _begrippen(conn, werkgebied_id: str, wg_row, ids: set[str]) -> list[tu
             for row in (await conn.execute(select(g.c.id, g.c.inhoud).where(g.c.id.in_(ids)))).all()]
 
 
-async def _markeringen(conn, werkgebied_id: str, wg_row, ids: set[str]) -> list[tuple[str, str, str]]:
+async def _markeringen(conn, werkgebied_id: str, wg_row, ids: set[str]) -> list[tuple[str, str, str, bool]]:
     e = db.annotatie_v2_elementen
-    return [(row.id, (row.inhoud or {}).get("tekst", ""), (row.inhoud or {}).get("klasse", ""))
-            for row in (await conn.execute(select(e.c.id, e.c.inhoud).where(e.c.id.in_(ids)))).all()]
+    uit = []
+    for row in (await conn.execute(select(e.c.id, e.c.inhoud).where(e.c.id.in_(ids)))).all():
+        inhoud = row.inhoud or {}
+        uit.append((row.id, inhoud.get("tekst", ""), inhoud.get("klasse", ""),
+                    inhoud.get("lifecycle") == Lifecycle.voorgesteld.value))
+    return uit
 
 
 async def _relaties(conn, werkgebied_id: str, wg_row, ids: set[str]) -> list[tuple[str, str, str]]:
@@ -126,8 +131,8 @@ async def _bestaande(conn, werkgebied_id: str, wg_row, noemt: list[tuple[str, st
     uit: dict[tuple[str, str], dict] = {}
     for soort, lees in _LEZERS.items():
         if per.get(soort):
-            for i, label, type_ in await lees(conn, werkgebied_id, wg_row, per[soort]):
-                uit[(soort, i)] = {"type": type_, "label": _kort(label)}
+            for i, label, type_, *voorstel in await lees(conn, werkgebied_id, wg_row, per[soort]):
+                uit[(soort, i)] = {"type": type_, "label": _kort(label), "voorstel": bool(voorstel and voorstel[0])}
     return uit
 
 
@@ -158,9 +163,14 @@ def _label(er: dict, soort: str, i: str) -> str:
 
 
 def _met_bestaat(x: dict, er: dict, soort: str, sleutel: str = "id") -> dict:
-    """Een verwijzing zoals de client haar leest: of ze nog bestaat, en wat ze is (`label`)."""
+    """Een verwijzing zoals de client haar leest: of ze nog bestaat, en wat ze is (`label`). Een markering die de jurist
+    nog niet beoordeelde, draagt `voorstel: true`: de rechtsbetrekking heeft een verwijzing, maar die rust op een
+    voorstel van de keten (fase 5c, bevinding 5). Dat voorbehoud toont de werkplek en het rapport."""
     gevonden = er.get((soort, x[sleutel]))
-    return {**x, "bestaat": gevonden is not None, "label": gevonden["label"] if gevonden else ""}
+    uit = {**x, "bestaat": gevonden is not None, "label": gevonden["label"] if gevonden else ""}
+    if soort == "markering":
+        uit["voorstel"] = bool(gevonden and gevonden.get("voorstel"))
+    return uit
 
 
 def _rb(rb: dict, er: dict) -> dict:

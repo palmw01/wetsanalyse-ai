@@ -1004,6 +1004,12 @@ def _titels(taken: list[dict[str, Any]]) -> list[str]:
     return [f"- {t.get('titel', '')} ({t.get('profiel', '')})" for t in taken]
 
 
+def getal(n: int) -> str:
+    """Een getal met punten als scheiding van de duizendtallen (600000 → "600.000"). Alleen het getal: een
+    `.replace(",", ".")` op de hele zin maakte ook van de komma's erin punten (meting leesronde 8 dec 2026)."""
+    return f"{n:,}".replace(",", ".")
+
+
 def startkaart(delegatie_id: str, taken: list[dict[str, Any]], plafond: int | None, parallel: int,
                schatting: list[str] | None = None) -> dict[str, Any]:
     """De bevestiging vóór de subagents, als vraagkaart (`sa_start`): het plan, de profielen, wat het kost en het
@@ -1012,8 +1018,8 @@ def startkaart(delegatie_id: str, taken: list[dict[str, Any]], plafond: int | No
     regels = [*_titels(taken), "", *(schatting or [
         "Een schatting van de tokens kan ik nog niet geven: er zijn nog geen eerdere runs om op te baseren."])]
     if plafond:
-        regels.append(f"Ze stoppen bij ~{plafond:,} tokens samen, een kwart van wat je deze week nog hebt: daarna start "
-                      "er geen nieuwe meer, en wat loopt maakt af.".replace(",", "."))
+        regels.append(f"Ze stoppen bij ~{getal(plafond)} tokens samen, een kwart van wat je deze week nog hebt: daarna "
+                      "start er geen nieuwe meer, en wat loopt maakt af.")
     if len(taken) > 1:
         regels.append(f"Er lopen er hoogstens {parallel} tegelijk. Laat dit venster open tot ze klaar zijn.")
     else:
