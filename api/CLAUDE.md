@@ -1348,6 +1348,26 @@ voorbeelden waarover de jurist oordeelde, als gevallen om een uitvoeringssysteem
 mee. Elk geval draagt de status van zijn object; `goedgekeurd` is geaccordeerd. CSV met de formuleverdediging van de
 exports (`annotatie_export.cel`). Alleen lezen; niet in `agent_toegang.TOEGESTAAN`. Tests: `tests/test_methode_gaten_fase1.py`.
 
+## Herleiding
+
+`werkgebied_herleiding.py` (G4, plan methode-gaten fase 3 §4): `GET /v1/werkgebieden/{id}/herleiding?ingang=soort|scenario&formaat=json|csv[&download=true]`.
+Per begrip, afleidingsregel, open punt en scenariostap de ketens tot de bronnode (artikel, lid, jci), **afgeleid en niet
+opgeslagen**. Een keten is een lijst schakels (`{soort, id, label, rol?, …}`), de laatste een bronnode met
+`rol_bronselectie` (de meest specifieke omvattende selectie via `werkgebied_store.omvat`; leeg = buiten de bronselectie).
+
+- **Per rij** `zonder_bron` (geen keten eindigt bij een bepaling; die rijen staan bovenaan in hun groep) en
+  `rust_op_contextbron` (via `regel_store.contextbronnen`, dezelfde regel als het gat in `regel_gaten`: een bronnode onder
+  een selectie met rol context).
+- **De ketens**: een begrip via zijn dragende passages; een regel via zijn dragers (met het geval); een open punt via elke
+  aanhaking (`AANHAKINGEN`, één functie per soort van `Aanhaking`; `tests/poort/test_herleiding_aanhakingen.py` bewaakt dat
+  elke soort er een heeft) plus de grondslag van de gekozen lezing; een stap via de stapselectie van de naspeelmodus
+  (`scenario_naspelen.stapselectie`, één gedeelde functie). Vervangen en afgewezen objecten doen niet mee.
+- **Geen N+1**: een vast aantal queries per verzoek, de bronreferenties in één batch
+  (`annotatie_v2_store.bronreferenties`); `test_geen_query_per_koppeling` bewaakt het.
+- **De ingang**: `soort` geeft een groep per soort, `scenario` een groep per scenario met zijn stappen.
+- **CSV**: één regel per schakel (`KOLOMMEN`), met de formuleverdediging (`annotatie_export.cel`) en `bestandsnaam.met_tijd`.
+- Alleen lezen; niet in `agent_toegang.TOEGESTAAN`. Tests: `tests/test_werkgebied_herleiding.py`.
+
 ## Juridische scenario's
 
 `scenarios.py`, `scenario_store.py`, `scenario_contracts.py` (G10b; `docs/architectuur/plan-methode-gaten.md` fase 2b).

@@ -204,6 +204,8 @@ const WERKGEBIED_ROUTES = new Map<string, RouteRegel>([
   ["open-punten", (pad) => pad.length <= 3 || (pad.length === 4 && isEen(pad[3], "besluit", "revisies", "omhangen"))],
   // De beoordeelde voorbeelden als validatiegevallen (G16): alleen lezen.
   ["validatiegevallen", (pad) => pad.length === 2],
+  // Het traceerbaarheidsoverzicht (G4): elk resultaat tot zijn bron, als JSON of csv. Alleen lezen.
+  ["herleiding", (pad) => pad.length === 2],
   // Juridische scenario's (G10b): de lijst, de volgorde (`volgorde` staat op de plek van een id), één scenario, zijn
   // revisies en besluiten; de controle van 1e (`controle`, ook op de plek van een id) en de deelvragen van één stap
   // (G10d); de signalen van 3c met hun besluiten, en het naspelen (G10e).

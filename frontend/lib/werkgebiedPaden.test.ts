@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Werkgebied } from "./types";
-import { artefactKaarten, artefactPad, begripPad, bronPad, deelvraagPad, elementPad, oudeTabNaar, projectPad, selectieStand, type Werkvoorraad } from "./werkgebiedPaden";
+import { DOSSIER_TABS, artefactKaarten, artefactPad, isDossierDeel, begripPad, bronPad, deelvraagPad, elementPad, oudeTabNaar, projectPad, selectieStand, type Werkvoorraad } from "./werkgebiedPaden";
 
 const wg = (extra: Partial<Werkgebied> = {}): Werkgebied => ({
   id: "wg1", naam: "Invorderingsrente", status: "in_voorbereiding", revisie: 4, peildatum: null, aangemaakt_door: "t",
@@ -16,6 +16,18 @@ describe("paden", () => {
     expect(deelvraagPad("wg1", "d 1")).toBe("/werkgebieden/wg1/deelvragen/d%201");
     expect(artefactPad("wg1", "begrippen", { deel: "samenhang" }))
       .toBe("/werkgebieden/wg1/artefacten/begrippen?deel=samenhang");
+  });
+
+  it("het analysedossier heeft tabs: overzicht zonder parameter, herleiding met (G4)", () => {
+    expect(artefactPad("wg1", "dossier")).toBe("/werkgebieden/wg1/artefacten/dossier");
+    expect(artefactPad("wg1", "dossier", { deel: "overzicht" })).toBe("/werkgebieden/wg1/artefacten/dossier");
+    expect(artefactPad("wg1", "dossier", { deel: "herleiding" })).toBe("/werkgebieden/wg1/artefacten/dossier?deel=herleiding");
+    expect(DOSSIER_TABS.map((t) => t.key)).toEqual(["overzicht", "herleiding"]);
+    expect(isDossierDeel("herleiding")).toBe(true);
+    // De toets komt met 3c: tot dan geen tab, en een link ernaar valt terug op het overzicht.
+    expect(isDossierDeel("toets")).toBe(false);
+    expect(isDossierDeel("samenhang")).toBe(false);
+    expect(isDossierDeel(undefined)).toBe(false);
   });
 
   it("elk juridisch object heeft een eigen pad", () => {

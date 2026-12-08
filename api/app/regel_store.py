@@ -490,6 +490,12 @@ def regelbegrip_voorstel(naam: str) -> str | None:
 _OP_FORMULERING = ("duiding", "definitie")
 
 
+def contextbronnen(bron_iris, context: list[str]) -> list[str]:
+    """De bronselecties met de rol context (hun bron-IRI's uit `context`) waaronder een van deze bronnodes valt: het gat
+    `rust_op_contextbron`. Eén regel voor de regels (`regel_gaten`) en de herleiding (`werkgebied_herleiding`)."""
+    return sorted({c for iri in bron_iris for c in context if iri and iri.startswith(c)})
+
+
 def regel_gaten(inhoud: dict, dragers: list[dict], begrippen: dict[str, dict], g: dict) -> list[dict]:
     """De gaten van het regelobject (plek `regel` in de skill). `g` komt uit `_gatgegevens`: welke elementen een begrip
     dragen, met welke rol de begrippen rusten, de parameterwaarden, de contextbronnen, de operatoren in de grondslag en
@@ -513,8 +519,7 @@ def regel_gaten(inhoud: dict, dragers: list[dict], begrippen: dict[str, dict], g
         elif (i["begrip_id"] not in g["uitvoeren"]
               and not g["rollen"].get(i["begrip_id"], set()) & set(_OP_FORMULERING)):
             uit.append(gat("impliciete_invoer", naam=b.get("naam") or i["begrip_id"]))
-    context = sorted({c for d in actief for c in g["context"]
-                      if (d.get("bewijs") or {}).get("eigenaar_iri", "").startswith(c)})
+    context = contextbronnen([(d.get("bewijs") or {}).get("eigenaar_iri", "") for d in actief], g["context"])
     if context:
         uit.append(gat("rust_op_contextbron", bron=", ".join(g["labels"].get(c, c) for c in context)))
     grondslag = {d["element_id"] for d in actief if d["rol"] == "grondslag"}

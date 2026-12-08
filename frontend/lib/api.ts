@@ -140,6 +140,7 @@ import {
 } from "./scenario";
 import type { Aanhaking, BesluitInvoer, Geadresseerde, OpenPunt } from "./openPunten";
 import type { Validatiegevallen } from "./validatiegevallen";
+import { parseHerleiding, type Herleiding, type Ingang as HerleidingIngang } from "./herleiding";
 import { parseBevestiging } from "./werkgebiedAnnoteren";
 import { parseVervolg } from "./vraagLex";
 import { parseVraagkaart } from "./vraagkaart";
@@ -2305,6 +2306,19 @@ export async function exportValidatiegevallen(id: string, formaat: "json" | "csv
     { cache: "no-store" });
   if (!res.ok) throw await parseError(res);
   await downloadAntwoord(res, `validatiegevallen.${formaat}`);
+}
+
+/** Het traceerbaarheidsoverzicht (G4): elk resultaat van het werkgebied tot zijn bron, per soort of per scenario. */
+export async function herleiding(id: string, ingang: HerleidingIngang = "soort"): Promise<Herleiding> {
+  return parseHerleiding(await json<unknown>(await fetch(`${wg(id, "herleiding")}?${new URLSearchParams({ ingang })}`,
+    { cache: "no-store" })));
+}
+
+/** Dezelfde herleiding als csv: één regel per schakel. */
+export async function exportHerleiding(id: string, ingang: HerleidingIngang = "soort"): Promise<void> {
+  const res = await fetch(`${wg(id, "herleiding")}?${new URLSearchParams({ ingang, formaat: "csv" })}`, { cache: "no-store" });
+  if (!res.ok) throw await parseError(res);
+  await downloadAntwoord(res, `herleiding-${ingang}.csv`);
 }
 
 /** Een open punt vastleggen (de jurist, op de regelkaart). */

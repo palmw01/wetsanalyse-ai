@@ -277,11 +277,12 @@ def _markeringen_en_selecties(stap: dict) -> tuple[set[str], set[str]]:
     return markeringen, selecties
 
 
-async def context_in(conn, werkgebied_id: str, inhoud: dict) -> list[dict]:
-    """Per stap de begrippen en regels die erbij horen, elk met zijn status: begrippen via de verwijzingen in de stap en
-    via de markeringen van haar bronnen (een dragende passage op zo'n markering, of binnen een bronselectie van de stap),
-    regels via hun dragers op diezelfde markeringen. Uit Postgres, zonder graaf."""
-    from .begrip_store import DRAGEND, in_werkgebied
+async def stapselectie(conn, werkgebied_id: str, inhoud: dict) -> list[dict]:
+    """Per stap wat erbij hoort: de begrippen via de verwijzingen in de stap en via de markeringen van haar bronnen (een
+    dragende passage op zo'n markering, of binnen een bronselectie van de stap), de regels via hun dragers op diezelfde
+    markeringen. Eén selectie voor het naspelen (`context_in`) en de herleiding (`werkgebied_herleiding`, ingang
+    scenario), zodat beide dezelfde begrippen en regels bij een stap zien. Alleen id's, uit Postgres, zonder graaf."""
+    from .begrip_store import DRAGEND
     from .scenario_controle import genoemd
     from .werkgebied_store import omvat
     stappen = inhoud.get("stappen", [])
@@ -291,7 +292,7 @@ async def context_in(conn, werkgebied_id: str, inhoud: dict) -> list[dict]:
     selecties = {r.id: {"bron_iri": r.bron_iri, "bereik": r.bereik} for r in (await conn.execute(
         select(s.c.id, s.c.bron_iri, s.c.bereik).where(s.c.werkgebied_id == werkgebied_id, s.c.verwijderd.is_(None),
                                                        s.c.id.in_(sel_ids)))).all()} if sel_ids else {}
-    k, b = db.begrip_koppelingen, db.begrippen
+    k = db.begrip_koppelingen
     koppelingen = (await conn.execute(select(k.c.begrip_id, k.c.element_id, k.c.bewijs).where(
         k.c.werkgebied_id == werkgebied_id, k.c.verwijderd.is_(None), k.c.rol.in_(DRAGEND),
         k.c.beoordeling != "afgewezen"))).all()
@@ -305,8 +306,20 @@ async def context_in(conn, werkgebied_id: str, inhoud: dict) -> list[dict]:
         iri = (rij.bewijs or {}).get("eigenaar_iri", "")
         return bool(iri) and any(omvat(selecties[x], iri) for x in sel if x in selecties)
 
-    begrip_ids_per = [direct | {r.begrip_id for r in koppelingen if raakt(r, m, sel)} for direct, m, sel in per_stap]
-    regel_ids_per = [{r.regel_id for r in dragers if raakt(r, m, sel)} for _, m, sel in per_stap]
+    return [{"stap_id": st.get("id", ""), "markeringen": m, "selecties": sel,
+             "begrip_ids": direct | {r.begrip_id for r in koppelingen if raakt(r, m, sel)},
+             "regel_ids": {r.regel_id for r in dragers if raakt(r, m, sel)}}
+            for st, (direct, m, sel) in zip(stappen, per_stap, strict=True)]
+
+
+async def context_in(conn, werkgebied_id: str, inhoud: dict) -> list[dict]:
+    """Per stap de begrippen en regels die erbij horen (`stapselectie`), elk met zijn naam en status."""
+    from .begrip_store import in_werkgebied
+    b = db.begrippen
+    stappen = inhoud.get("stappen", [])
+    selectie = await stapselectie(conn, werkgebied_id, inhoud)
+    begrip_ids_per = [x["begrip_ids"] for x in selectie]
+    regel_ids_per = [x["regel_ids"] for x in selectie]
     alle_b = set().union(*begrip_ids_per) if begrip_ids_per else set()
     begrippen = {r.id: {"id": r.id, "naam": (r.inhoud or {}).get("naam", ""), "status": r.status, "revisie": r.revisie}
                  for r in (await conn.execute(select(b.c.id, b.c.status, b.c.revisie, b.c.inhoud).where(

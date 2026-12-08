@@ -1968,6 +1968,25 @@ toestand ervoor, het rechtsfeit, de rechtsgevolgen (ontstaat, wijzigt, eindigt, 
   beelden op 1440 en 390 px) en `scripts/test-scenario-naspelen.mjs` (aanvullen en naspelen met axe; `NASPELEN_SCREENSHOT`).
   DOM-test: `components/werkgebieden/ScenarioNaspelen.dom.test.ts`.
 
+## De herleiding van het analysedossier (G4, plan methode-gaten fase 3 §4)
+
+Het artefact *Analysedossier* heeft tabs (`DossierTabs` in `DetailPaginas.tsx`, met `TabLinks` zoals het begrippenkader):
+*Overzicht* (het dossier, zonder parameter) en *Herleiding* (`?deel=herleiding`). De tabs staan in `DOSSIER_TABS`
+(`lib/werkgebiedPaden.ts`); `DOSSIER_DELEN` noemt ook `toets`, die fase 3c als tab toevoegt: een regel in
+`DOSSIER_TABS`, verder niets. `isDossierDeel` toetst tegen de tabs, dus een link naar een deel zonder tab valt terug op
+het overzicht; `artefactPad(id, "dossier", { deel })` maakt de link.
+
+- **De tab *Herleiding*** (`components/werkgebieden/Herleiding.tsx`, rekenkern `lib/herleiding.ts`) leest
+  `GET …/herleiding?ingang=soort|scenario` (`herleiding` in `lib/api.ts`, `parseHerleiding` streng op groepen en ketens).
+  De keuze *Per soort* / *Per scenario* is een `KeuzeRij` met tabchips. Per groep een `Groep`; per resultaat een
+  `LijstRij` met het label *zonder bron* (geel, bovenaan: de api zet die rijen voorop) of *op contextbron*, en een `Uitklap`
+  met de ketens: elke schakel linkt naar zijn eigen object (`schakelHref`: begrip, regel, open punt, stap met anker
+  `#stap-<id>`, markering naar de elementpagina, bronnode naar de bronpagina met het werkgebied). Een stuk naast de wet heeft
+  geen pagina. *Exporteren* is `ExportKnop` met CSV (`exportHerleiding`, met de gekozen ingang).
+- **Alleen lezen**: de herleiding is afgeleid, niet bewaard, en de tab start Lex niet.
+- Tests: `lib/herleiding.test.ts`, `components/werkgebieden/Herleiding.dom.test.ts`, `lib/werkgebiedPaden.test.ts` en
+  `scripts/test-herleiding.mjs` (dossier → *Herleiding* → bronnode, axe; met `HERLEIDING_SCREENSHOT=<map>` beelden).
+
 ## Instellingen › Aanpassingen (plan `docs/architectuur/plan-instellingen-aanpassingen.md`)
 
 Wat Lex gebruikt staat in de groep *Aanpassingen* van het instellingenvenster, naar het voorbeeld van Claude (Skills,
