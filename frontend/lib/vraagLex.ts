@@ -66,6 +66,8 @@ export const ACTIES = [
   "kies_lezing",
   // *Werk dit diagram uit* (graph-qa `DIAGRAM_ACTIES`, fase 4d, G11): de stand per formulering, zonder model.
   "diagram_uitwerken",
+  // *Vul het scenario aan uit de analyse* (graph-qa `SCENARIO_ACTIES`, fase 5c): het stapvoorstel, en een vraag bij een gat.
+  "scenario_aanvullen",
   // De lijstcommando's (`lib/lijst.ts`, graph-qa `LIJST_ACTIES`): een lijst in code, zonder werkgebied.
   "regelingen", "klassen", "werkgebieden", "connectors", "graaf", "documenten", "regels",
 ] as const;
@@ -215,6 +217,9 @@ const SUGGESTIES: Record<ObjectSoort, Suggestie[]> = {
     // De open punten (R3, fase 4a): Lex legt ze voor met de lezingen, de jurist kiest; zonder model.
     // De regie langs het scenario (fase 4d, G11): stap voor stap, per stap de fasen; eerst een voorstel met een knop.
     { tekst: "Werk dit werkgebied uit", actie: "regie_uitwerken", commando: { naam: "uitwerken", hulp: "Stap voor stap langs het happy scenario: bronnen, annoteren, begrippen, regels (eerst een voorstel)" } },
+    // Het juridisch scenario aanvullen uit de analyse (fase 5c): het stapvoorstel naast het gesprek, en bij een stap
+    // zonder rechtsgevolg één vraag met hoogstens twee markeringen als kandidaat.
+    { tekst: "Vul het scenario aan uit de analyse", actie: "scenario_aanvullen", commando: { naam: "scenario-aanvullen", hulp: "Het voorstel uit de relaties naast het gesprek, en een vraag bij een stap zonder rechtsgevolg" } },
     { tekst: "Kies een lezing", actie: "kies_lezing", commando: { naam: "kies-lezing", hulp: "De open punten van het werkgebied: kies per punt een lezing" } },
     // De dekking als controle achteraf: hebben de deelvragen een bron en een geaccordeerd begrip?
     { tekst: "Hoe staat de dekking ervoor?", actie: "dekking", commando: { naam: "dekking", hulp: "Hebben de deelvragen een bron en een geaccordeerd begrip?" } },

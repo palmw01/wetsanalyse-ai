@@ -32,10 +32,13 @@ const BEGRIP_STAPPEN = ["begrip_kiezen"] as const;
 /** Een subagent van de centrale agent (`modus: "subagent"`, graph-qa `agent/subagent.py`): zijn vraag aan de jurist,
  *  en de bevestiging vóór meer dan één subagent. */
 const SUBAGENT_STAPPEN = ["sa_vraag", "sa_start"] as const;
+/** Een gat in het juridisch scenario (`modus: "scenario"`, graph-qa `agent/scenario_aanvullen.py`, fase 5c): welke
+ *  rechtsbetrekking ontstaat bij een stap, met hoogstens twee markeringen als kandidaat. */
+const SCENARIO_STAPPEN = ["sc_gat"] as const;
 /** `thema` (spoor I7) is een kaartje van het aanvullen alleen: het samenstellen kent het niet (`STAPPEN`). */
 /** `bepalingen`: een kaartje van vóór 4 nov 2026, alleen nog om te lezen. */
 export type IntakeStap = (typeof STAPPEN)[number] | "thema" | "samenvatting" | "bepalingen" | (typeof BRONSELECTIE_STAPPEN)[number]
-  | (typeof BEGRIP_STAPPEN)[number] | (typeof SUBAGENT_STAPPEN)[number];
+  | (typeof BEGRIP_STAPPEN)[number] | (typeof SUBAGENT_STAPPEN)[number] | (typeof SCENARIO_STAPPEN)[number];
 
 /** Bij de bepalingen: het kaartje van welke deelvraag (zonder deelvragen: de analysevraag). */
 interface IntakeDeel {
@@ -93,7 +96,7 @@ export const MAX_SCENARIOSTAPPEN = 30;
 export interface Vraagkaart {
   intake_id: string;
   /** Een werkgebied samenstellen, het dossier van een bestaand werkgebied aanvullen, de bronselectie, of welk begrip. */
-  modus: "samenstellen" | "aanvullen" | "bronselectie" | "begrip" | "subagent";
+  modus: "samenstellen" | "aanvullen" | "bronselectie" | "begrip" | "subagent" | "scenario";
   /** Bij de bronselectie: de deelvraag van het kaartje (`analysevraag` zonder deelvragen; leeg bij de keuze). */
   deelvraag_id: string;
   soort: "vraag" | "samenvatting";
@@ -188,7 +191,7 @@ const tekst = (v: unknown) => (typeof v === "string" ? v : "");
 const lijst = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 // `bepalingen`: een bewaard kaartje van vóór 4 nov 2026 blijft leesbaar in de thread.
 const STAP_SET = new Set<string>([...STAPPEN, "thema", "samenvatting", "bepalingen", ...BRONSELECTIE_STAPPEN, ...BEGRIP_STAPPEN,
-  ...SUBAGENT_STAPPEN]);
+  ...SUBAGENT_STAPPEN, ...SCENARIO_STAPPEN]);
 const DEELVRAAG_ID = /^[A-Za-z0-9-]{0,64}$/;
 
 type Ruw = Record<string, unknown>;
@@ -196,7 +199,7 @@ type Ruw = Record<string, unknown>;
 const object = (v: unknown): Ruw | null => (v && typeof v === "object" ? v as Ruw : null);
 /** Een positief geheel getal, anders `terug`. */
 const getal = (v: unknown, terug: number) => (typeof v === "number" && Number.isInteger(v) && v > 0 ? v : terug);
-const MODI = new Set<Vraagkaart["modus"]>(["aanvullen", "bronselectie", "begrip", "subagent"]);
+const MODI = new Set<Vraagkaart["modus"]>(["aanvullen", "bronselectie", "begrip", "subagent", "scenario"]);
 
 /** Streng: een kaartje zonder intake, met een onbekende stap of zonder vraag wordt niet getoond. Liever
  *  geen kaartje dan een kaartje dat een klik naar een niet-bestaande stap stuurt. */
@@ -345,6 +348,7 @@ const AFBREKEN_TEKST: Record<Vraagkaart["modus"], string> = {
   bronselectie: "Zet de bronselectie even stil.",
   begrip: "Laat maar.",
   subagent: "Laat maar.",
+  scenario: "Stop met aanvullen.",
 };
 
 /** Per actie (behalve het antwoord zelf) de tekst in het gesprek. */
@@ -406,6 +410,7 @@ const STAP_NAAM: Record<IntakeStap, string> = {
   begrip_kiezen: "het begrip",
   sa_vraag: "de vraag van de subagent",
   sa_start: "het plan met subagents",
+  sc_gat: "de rechtsbetrekking bij de stap",
 };
 
 export function parseAntwoordOp(ruw: unknown): AntwoordOp | undefined {
@@ -443,7 +448,7 @@ export function vorige(k: Vraagkaart): { naar: IntakeStap; naar_deel?: number } 
  *  laatste gevraagde stap. */
 export function isLaatsteVraag(k: Vraagkaart): boolean {
   // Bij de bronselectie staat elk kaartje op zichzelf: wat erna komt, hangt af van het antwoord.
-  if (k.modus === "bronselectie" || k.modus === "begrip" || k.modus === "subagent") return true;
+  if (k.modus === "bronselectie" || k.modus === "begrip" || k.modus === "subagent" || k.modus === "scenario") return true;
   if (k.modus === "aanvullen") return k.soort === "vraag" && k.nr >= k.totaal;
   return k.stap === STAPPEN[STAPPEN.length - 1];
 }
@@ -536,7 +541,7 @@ function verwerkAntwoord(huidig: VragenGroep, op: AntwoordOp, antwoord: string):
     // Bij de bronselectie komt dezelfde stap per deelvraag terug, en ook bij dezelfde deelvraag (verder
     // onderzoeken): dat is een nieuw antwoord in de reeks, geen vervanging van het vorige.
     // Een subagent stelt elke vraag één keer, en een volgende ronde is een nieuwe vraag.
-    const eerder = k.modus === "bronselectie" || k.modus === "subagent" ? -1
+    const eerder = k.modus === "bronselectie" || k.modus === "subagent" || k.modus === "scenario" ? -1
       : huidig.paren.findIndex((p) => p.stap === k.stap && p.deel === k.deel?.index);
     if (eerder >= 0) huidig.paren.splice(eerder);
     huidig.paren.push({ stap: k.stap, ...(k.deel ? { deel: k.deel.index } : {}),

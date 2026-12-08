@@ -89,6 +89,8 @@ KEUZES: tuple[Modelkeuze, ...] = (
     _stap("intake", "Werkgebied samenstellen", "Stelt de velden van een werkgebied voor in de vraagkaarten."),
     _stap("scenario_opzet", "Juridisch scenario opzetten",
           "Zet de stappen van het juridisch scenario op uit het praktijkvoorbeeld; de code toetst de feiten."),
+    _stap("scenario_verband", "Juridisch scenario aanvullen",
+          "Vraagt bij een stap zonder rechtsgevolg welke rechtsbetrekking ontstaat; de code toetst de kandidaten."),
     _stap("deelvragen_voorstel", "Deelvragen voorstellen", "Stelt de deelvragen bij een analysevraag voor."),
     _stap("deelvraag_verbeter", "Deelvraag verbeteren", "Maakt een bestaande deelvraag scherper."),
     _stap("begrip_kaart", "Begrip uitwerken",

@@ -61,7 +61,7 @@ describe("een object stuurt alleen soort en id's", () => {
     expect(verzoekVan(werkgebied)).toEqual({ onderwerp: { soort: "werkgebied", werkgebied_id: "wg1", label: "Invordering" } });
     const s = suggestiesVan(werkgebied);
     expect(s.map((x) => x.actie)).toEqual(["dossier_aanvullen", "dossier_aanvullen", "deelvragen_voorstellen", "bronselectie", "bepaling_toevoegen",
-      "deelvragen_annoteren", "werkgebied_annoteren", "begrippen_voorstellen", "begrippen_meedenken", undefined, "regie_uitwerken", "kies_lezing", "dekking",
+      "deelvragen_annoteren", "werkgebied_annoteren", "begrippen_voorstellen", "begrippen_meedenken", undefined, "regie_uitwerken", "scenario_aanvullen", "kies_lezing", "dekking",
       "regels_inventariseren", "regels_opstellen", "regels_toetsen", "regels_uitsluiting"]);
     // Spoor J: geen losse zoekknop meer; zoeken hoort bij de bronselectie.
     expect(s.some((x) => x.actie === "bronnen_zoeken")).toBe(false);
@@ -146,7 +146,9 @@ describe("contract met graph-qa", () => {
     expect(keuze).toEqual(["kies_lezing"]);
     const diagram = [...(models.match(/^DIAGRAM_ACTIES = \((.*?)\)/m)?.[1] ?? "").matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
     expect(diagram).toEqual(["diagram_uitwerken"]);
-    expect([...taken, ...intake, ...bronselectie, ...regie, ...plugin, ...lijst, ...keuze, ...diagram].sort())
+    const scenario = [...(models.match(/^SCENARIO_ACTIES = \((.*?)\)/m)?.[1] ?? "").matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
+    expect(scenario).toEqual(["scenario_aanvullen"]);
+    expect([...taken, ...intake, ...bronselectie, ...regie, ...plugin, ...lijst, ...keuze, ...diagram, ...scenario].sort())
       .toEqual([...ACTIES].sort());
     const actie = models.match(/^Actie = Literal\[(.*?)\]/ms)?.[1] ?? "";
     expect([...actie.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]).sort()).toEqual([...ACTIES].sort());

@@ -100,7 +100,9 @@ class IntakeActie(BaseModel):
                   # De keuzekaart van de begrippen-agent (`intake_id` `bk-…`): welk begrip bedoel je?
                   "begrip_kiezen",
                   # Een subagent (`intake_id` `sa-<delegatie>`, ADR-016 §A4, §A5): zijn vraag, en de bevestiging.
-                  "sa_vraag", "sa_start"]
+                  "sa_vraag", "sa_start",
+                  # Een gat in het juridisch scenario (`intake_id` `sc-<scenario>`, fase 5c).
+                  "sc_gat"]
     # `aanmaken` sluit het samenstellen af, `opslaan` het aanvullen van een bestaand werkgebied.
     actie: Literal["antwoord", "overslaan", "wijzig", "aanmaken", "opslaan", "afbreken", "klaar"] = "antwoord"
     keuzes: list[str] = Field(default_factory=list, max_length=20)
@@ -210,7 +212,7 @@ Actie = Literal["werkgebied_annoteren", "deelvragen_annoteren", "deelvragen_voor
                 "regels_inventariseren", "regels_opstellen", "regels_toetsen", "regels_uitsluiting",
                 "regels_voorbeelden",
                 "regelingen", "klassen", "werkgebieden", "connectors", "graaf", "documenten", "regels", "kies_lezing",
-                "diagram_uitwerken"]
+                "diagram_uitwerken", "scenario_aanvullen"]
 # Een regie binnen het werkgebied (ADR-012): de regisseur verdeelt het werk over deelgesprekken. Geen taak van een agent
 # maar een eigen stroom (`agent/regie/regisseur.py`); met `plan_id` start hij het bevestigde plan. `regie_uitwerken` (G11):
 # de volgende fase langs de werkvolgorde van het werkgebied (`regie/werkvolgorde.py`).
@@ -224,6 +226,9 @@ LIJST_ACTIES = ("regelingen", "klassen", "werkgebieden", "regels", "connectors",
 KEUZE_ACTIES = ("kies_lezing",)
 # *Werk dit diagram uit* (G11, K4, `agent/diagram_uitwerken.py`): een vaste workflow bij één bepaling, zonder model.
 DIAGRAM_ACTIES = ("diagram_uitwerken",)
+# Lex vult het juridisch scenario aan uit de analyse (fase 5c, `agent/scenario_aanvullen.py`): het stapvoorstel in code,
+# een model alleen bij een gat.
+SCENARIO_ACTIES = ("scenario_aanvullen",)
 # Acties die eerst om een bevestiging vragen; alleen daar hoort `bevestigd` bij.
 BEVESTIG_ACTIES = ("werkgebied_annoteren", "deelvragen_annoteren", "begrippen_meedenken")
 
