@@ -98,6 +98,7 @@ ombouwen zonder reden.
 | `knoopinfo.py` | Wat de kennisgraaf over één knoop weet (`/knoop`), voor de inspector van de graaf. |
 | `werkgebieden.py` (router), `werkgebied_store.py`, `werkgebied_contracts.py`, `werkgebied_inventaris.py`, `werkgebied_werkvoorraad.py` | Werkgebieden: bronselecties, revisies, audit, de inventaris en de annotatie-werkvoorraad. Elke store vraagt het werkgebied via `werkgebied_store.werkgebied_rij` (404 via `niet_gevonden`) en toetst een revisie met `toets_revisie`; een bepaling opnemen verifieert `werkgebieden.geverifieerde_bron`. |
 | `werkgebied_export.py`, `werkgebied_rapport.py`, `bepaling_graaf.py`, `markdown_opmaak.py`, `pdf_opmaak.py`, `pdf_zetwerk.py`, `fonts/` | Het hele werkgebied als één rapport (ADR-009; `bepaling_graaf` is de graaflezing die het deelt met het paneel bij een antwoord): `werkgebied_rapport` is het contract en de tekstlaag, `werkgebied_export` leest de stand en vult het; de gedeelde PDF-opmaak met ingesloten lettertypen. |
+| `werkgebied_herleiding.py`, `werkgebied_toets.py` | De herleiding van elk resultaat tot zijn bron (G4) en de werkgebiedtoets per aspect van de kwaliteitsrubriek (G5); afgeleid, niet opgeslagen. |
 | `werkgebied_deelvragen.py` | Deelvragen: opslag, voorstellen van Lex, koppelingen en de dekkingscheck. |
 | `begrippen.py` (router), `begrip_store.py`, `begrip_contracts.py` | Begrippen: inhoud, koppelingen met bewijsstand, actualiteit, de accorderingspoort, revisies en export. |
 | `begrippen_runs.py` (router), `begrippen_run_store.py`, `begrippen_run_contracts.py`, `begrip_manifest.py` | Voorstellen van Lex: manifest voor de begrippenketen, runs, betekenisgroepen en besluiten. |
@@ -1387,6 +1388,29 @@ opgeslagen**. Een keten is een lijst schakels (`{soort, id, label, rol?, …}`),
 - **De ingang**: `soort` geeft een groep per soort, `scenario` een groep per scenario met zijn stappen.
 - **CSV**: één regel per schakel (`KOLOMMEN`), met de formuleverdediging (`annotatie_export.cel`) en `bestandsnaam.met_tijd`.
 - Alleen lezen; niet in `agent_toegang.TOEGESTAAN`. Tests: `tests/test_werkgebied_herleiding.py`.
+
+## Werkgebiedtoets
+
+`werkgebied_toets.py` (G5, plan methode-gaten fase 3 §5): `GET /v1/werkgebieden/{id}/toets`. Per aspect van de
+kwaliteitsrubriek (skill `references/kwaliteit.md`, tien aspecten in `ASPECTEN`; `tests/poort/test_toets_rubriek.py` houdt
+ze gelijk) een oordeel: `voldoende`, `tekort`, `niet_beoordeelbaar` of `niet_van_toepassing`, met een zin, de items
+(`{label, punten, object: {soort, id, scenario_id?}}`) en informatie. **Afgeleid en niet opgeslagen**, en alleen uit
+bestaande functies: een controle die ontbreekt, hoort in de store van het object, niet hier.
+
+- **Grammatica en Interpretatie beoordeelt de jurist** (`DOOR_DE_JURIST`): altijd `niet_beoordeelbaar`, met wat de code
+  ziet als items. Geen objecten is `niet_van_toepassing`; een onvolledige lezing maakt een voldoende `niet_beoordeelbaar`.
+- **De bronnen**: de herleiding (`zonder_bron`, contextbronnen), de herbeoordelingen, de werkvoorraad
+  (`werkgebied_werkvoorraad.eenheden`, met de markeringen per eenheid), de maat per bepaling
+  (`annotatie_v2.sluitendheid_per_bepaling`: relaties in twee batches, de diagrammen in een thread), de open punten
+  (`open_punt_store.lezing_zonder_grondslag`), het overzicht van de bronselectie, de controle en signalen van de scenario's,
+  de begrippen (`begrip_store.waardebereik_onbekend`, de aandachtspunten) en de regels (poort, gaten, waarden buiten bereik).
+- **Minstens één voorbeeld is een signaal, geen poort** (V2): het telt als item onder Begrippen, de poort blijft. Een
+  gevalideerd begrip (3a) staat in de informatie.
+- **Geen cache**: de leesroute neemt `werkgebieden.lees_bron`, en een deel dat niet te lezen is (`_of_niets`) maakt zijn
+  aspect `niet_beoordeelbaar` in plaats van de toets te laten falen.
+- **Het rapport** (schema v4) heeft in de bijlage Verantwoording de paragraaf *Toets* (`Verantwoording.toets`,
+  `toets_regels`); lukt de toets bij een export niet, dan zegt de paragraaf dat.
+- Alleen lezen; niet in `agent_toegang.TOEGESTAAN`. Tests: `tests/test_werkgebied_toets.py`.
 
 ## Juridische scenario's
 

@@ -151,13 +151,16 @@ def selecties_in_bereik(selecties: list[dict], deelvragen: list[dict],
             [{"id": d["id"], "vraag": d["vraag"], "selecties": len(d.get("bronnen") or [])} for d in actief])
 
 
-async def werkvoorraad(selecties: list[dict], resolve: Resolver, userid: str) -> dict:
+async def eenheden(selecties: list[dict], resolve: Resolver) -> dict:
+    """De annotatie-eenheden van de analysebronnen met hun stand, zonder schatting en budget. Elke eenheid draagt intern
+    `_bereik` (de bronnodes eronder) en `_markeringen` (de actuele markeringen met hun eigenaar daarin): de werkgebiedtoets
+    (G5) leest daaruit de maat per bepaling. `werkvoorraad` haalt ze weg."""
     analyse = [s for s in selecties if s["rol"] == "analyseren"]
     per_bwb, fouten = await bronbomen(analyse, resolve)
     alle_nodes = {i: n for snap in per_bwb.values() for i, n in store.nodes_van(snap).items()}
     lagen, elementen, gedekt = await _annotatiestaat(alle_nodes)
 
-    eenheden: dict[str, dict] = {}
+    per_iri: dict[str, dict] = {}
     samenvatting, open_punten = [], []
     for sel in analyse:
         regel = {"id": sel["id"], "bron_iri": sel["bron_iri"], "label": sel["label"],
@@ -176,24 +179,34 @@ async def werkvoorraad(selecties: list[dict], resolve: Resolver, userid: str) ->
             continue
         nodes = nodes_met_titel(snap)
         for iri in iris:
-            if iri not in eenheden:
+            if iri not in per_iri:
                 bereik = {n["bron_iri"] for n in subtree(lijst, iri)}
-                eenheden[iri] = {"bron_iri": iri, "label": _label(nodes, iri),
-                                 "regeling": _regeling(nodes, iri), "bwb_id": bwb_van(sel),
-                                 "stand": _stand(bereik, lagen, elementen, gedekt), "selecties": []}
-            eenheden[iri]["selecties"].append(sel["id"])
-            status = eenheden[iri]["stand"]["status"]
+                per_iri[iri] = {"bron_iri": iri, "label": _label(nodes, iri),
+                                "regeling": _regeling(nodes, iri), "bwb_id": bwb_van(sel),
+                                "stand": _stand(bereik, lagen, elementen, gedekt), "selecties": [],
+                                "_bereik": bereik,
+                                "_markeringen": [e for e in elementen if e.get("eigenaar_iri") in bereik]}
+            per_iri[iri]["selecties"].append(sel["id"])
+            status = per_iri[iri]["stand"]["status"]
             regel["eenheden"] += 1
             regel["per_stand"][status] = regel["per_stand"].get(status, 0) + 1
 
-    te_annoteren = [e["bron_iri"] for e in eenheden.values() if e["stand"]["status"] == "nieuw"]
+    return {"selecties": samenvatting, "eenheden": list(per_iri.values()), "open_punten": open_punten,
+            "context_niet_meegenomen": sum(1 for s in selecties if s["rol"] != "analyseren")}
+
+
+async def werkvoorraad(selecties: list[dict], resolve: Resolver, userid: str) -> dict:
+    e = await eenheden(selecties, resolve)
+    lijst = [{k: v for k, v in x.items() if not k.startswith("_")} for x in e["eenheden"]]
+    open_punten = e["open_punten"]
+    te_annoteren = [x["bron_iri"] for x in lijst if x["stand"]["status"] == "nieuw"]
     schat = await schatting(userid)
     stand = await verbruik.stand(userid)
     return {
-        "selecties": samenvatting,
-        "eenheden": list(eenheden.values()),
+        "selecties": e["selecties"],
+        "eenheden": lijst,
         "te_annoteren": te_annoteren,
-        "context_niet_meegenomen": sum(1 for s in selecties if s["rol"] != "analyseren"),
+        "context_niet_meegenomen": e["context_niet_meegenomen"],
         "volledig": not open_punten,
         "open_punten": open_punten,
         "schatting": {**schat, "totaal": schat["per_bepaling"] * len(te_annoteren)} if schat else None,

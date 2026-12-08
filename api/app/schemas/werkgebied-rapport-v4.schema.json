@@ -2716,6 +2716,69 @@
       "title": "Telling",
       "type": "object"
     },
+    "Toets": {
+      "additionalProperties": false,
+      "description": "De werkgebiedtoets (G5) langs de kwaliteitsrubriek: per aspect het oordeel en het aantal items. De toets zelf staat\nin de werkplek (`GET …/toets`); hier alleen wat het dossier ervan moet verantwoorden.",
+      "properties": {
+        "samenvatting": {
+          "title": "Samenvatting",
+          "type": "string"
+        },
+        "toelichting": {
+          "default": "",
+          "title": "Toelichting",
+          "type": "string"
+        },
+        "zonder_bron": {
+          "default": 0,
+          "title": "Zonder Bron",
+          "type": "integer"
+        },
+        "aspecten": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ToetsAspect"
+          },
+          "title": "Aspecten",
+          "type": "array"
+        }
+      },
+      "required": [
+        "samenvatting"
+      ],
+      "title": "Toets",
+      "type": "object"
+    },
+    "ToetsAspect": {
+      "additionalProperties": false,
+      "description": "Eén aspect van de werkgebiedtoets (G5): het oordeel en hoeveel items eronder staan.",
+      "properties": {
+        "aspect": {
+          "title": "Aspect",
+          "type": "string"
+        },
+        "oordeel": {
+          "title": "Oordeel",
+          "type": "string"
+        },
+        "zin": {
+          "default": "",
+          "title": "Zin",
+          "type": "string"
+        },
+        "items": {
+          "default": 0,
+          "title": "Items",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "aspect",
+        "oordeel"
+      ],
+      "title": "ToetsAspect",
+      "type": "object"
+    },
     "UitgeslotenBron": {
       "additionalProperties": false,
       "properties": {
@@ -2846,6 +2909,17 @@
           },
           "title": "Bronnen",
           "type": "array"
+        },
+        "toets": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Toets"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [

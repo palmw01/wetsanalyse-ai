@@ -58,6 +58,15 @@ def status_van(inhoud: dict, keuze: dict | None) -> str:
     return "getoetst" if toetsen and all(t.get("getoetst") for t in toetsen) else "gekozen"
 
 
+def lezing_zonder_grondslag(inhoud: dict, keuze: dict | None) -> str:
+    """De gekozen lezing als ze nergens op rust (kwaliteitsrubriek, aspect Interpretatie: "materiële keuzes
+    onderbouwd"), anders leeg. Een besluit zonder lezingen rust op zijn motivering en telt niet. Voor de werkgebiedtoets
+    (G5)."""
+    gekozen = (keuze or {}).get("gekozen", "")
+    lezing = next((x for x in inhoud.get("lezingen") or [] if gekozen and x.get("label") == gekozen), None)
+    return gekozen if lezing is not None and not lezing.get("grondslag") else ""
+
+
 # --- aanhakingen ---------------------------------------------------------------------------------------
 
 async def _bestaande(conn, werkgebied_id: str, aanhakingen: list[dict]) -> set[tuple[str, str]]:

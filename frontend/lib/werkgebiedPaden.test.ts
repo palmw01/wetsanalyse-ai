@@ -18,14 +18,14 @@ describe("paden", () => {
       .toBe("/werkgebieden/wg1/artefacten/begrippen?deel=samenhang");
   });
 
-  it("het analysedossier heeft tabs: overzicht zonder parameter, herleiding met (G4)", () => {
+  it("het analysedossier heeft tabs: overzicht zonder parameter, herleiding en toets met (G4, G5)", () => {
     expect(artefactPad("wg1", "dossier")).toBe("/werkgebieden/wg1/artefacten/dossier");
     expect(artefactPad("wg1", "dossier", { deel: "overzicht" })).toBe("/werkgebieden/wg1/artefacten/dossier");
     expect(artefactPad("wg1", "dossier", { deel: "herleiding" })).toBe("/werkgebieden/wg1/artefacten/dossier?deel=herleiding");
-    expect(DOSSIER_TABS.map((t) => t.key)).toEqual(["overzicht", "herleiding"]);
+    expect(artefactPad("wg1", "dossier", { deel: "toets" })).toBe("/werkgebieden/wg1/artefacten/dossier?deel=toets");
+    expect(DOSSIER_TABS.map((t) => t.key)).toEqual(["overzicht", "herleiding", "toets"]);
     expect(isDossierDeel("herleiding")).toBe(true);
-    // De toets komt met 3c: tot dan geen tab, en een link ernaar valt terug op het overzicht.
-    expect(isDossierDeel("toets")).toBe(false);
+    expect(isDossierDeel("toets")).toBe(true);
     expect(isDossierDeel("samenhang")).toBe(false);
     expect(isDossierDeel(undefined)).toBe(false);
   });

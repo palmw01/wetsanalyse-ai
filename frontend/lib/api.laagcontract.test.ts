@@ -163,6 +163,7 @@ const ARGUMENTEN: Record<string, unknown[]> = {
   haalOnderdeel: ["methode", "wetsanalyse"],
   herleiding: ["a1", "scenario"],
   exportHerleiding: ["a1", "soort"],
+  werkgebiedToets: ["a1"],
   haalConceptVersie: ["a1", 2],
   toetsConcept: [{ soort: "skill", naam: "a1", bestanden: {} }],
   verwijderGesprekkenGroep: ["recent"],

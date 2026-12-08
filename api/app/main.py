@@ -185,6 +185,8 @@ from . import validatiegevallen  # noqa: E402 – G16: de beoordeelde voorbeelde
 app.include_router(validatiegevallen.router, prefix="/v1")
 from . import werkgebied_herleiding  # noqa: E402 – G4: elk resultaat tot zijn bron herleid
 app.include_router(werkgebied_herleiding.router, prefix="/v1")
+from . import werkgebied_toets  # noqa: E402 – G5: de werkgebiedtoets langs de kwaliteitsrubriek
+app.include_router(werkgebied_toets.router, prefix="/v1")
 from . import scenarios  # noqa: E402 – G10b: de juridische scenario's van een werkgebied
 app.include_router(scenarios.router, prefix="/v1")
 app.include_router(bronnen_runs.router, prefix="/v1")

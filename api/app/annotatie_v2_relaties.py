@@ -599,12 +599,22 @@ async def bij_elementen(element_ids: set[str]) -> list[dict]:
     Daarbij de operanden en waarden van een operator of parameter die eraan hangt, ook als die elders staat: zonder die
     stap is het regelskelet van een afleidingsregel niet compleet. Een element-eindpunt draagt ook zijn `eigenaar_iri`, zodat
     de lezer weet bij welke bepaling het hoort. Afgewezen relaties komen mee; de lezer kiest wat hij toont."""
+    return (await bij_elementen_per([element_ids]))[0]
+
+
+async def bij_elementen_per(groepen: list[set[str]]) -> list[list[dict]]:
+    """`bij_elementen` voor meer groepen markeringen tegelijk (de maat per bepaling in de werkgebiedtoets, G5): de tabellen
+    één keer gelezen, per groep dezelfde keuze."""
     async with leestransactie() as conn:
         elementen = await _alle(conn, db.annotatie_v2_elementen)
         impliciet = await _alle(conn, db.annotatie_v2_impliciet)
         alle = {i: r for i, r in (await _alle(conn, db.annotatie_v2_relaties)).items()
                 if r.get("lifecycle") not in NIET_ACTUEEL}   # vervangen: historie, niet in het rapport
 
+    return [_bij(alle, elementen, impliciet, ids) for ids in groepen]
+
+
+def _bij(alle: dict, elementen: dict, impliciet: dict, element_ids: set[str]) -> list[dict]:
     def eindpunten(r: dict) -> set[str]:
         return {k["id"] for k in (r["van"], r["naar"]) if k["soort"] == "element"}
     gekozen = {i: r for i, r in alle.items() if eindpunten(r) & element_ids}

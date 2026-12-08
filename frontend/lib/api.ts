@@ -142,6 +142,7 @@ import {
 import type { Aanhaking, BesluitInvoer, Geadresseerde, OpenPunt } from "./openPunten";
 import type { Validatiegevallen } from "./validatiegevallen";
 import { parseHerleiding, type Herleiding, type Ingang as HerleidingIngang } from "./herleiding";
+import { parseWerkgebiedToets, type WerkgebiedToets } from "./toets";
 import { parseBevestiging } from "./werkgebiedAnnoteren";
 import { parseVervolg } from "./vraagLex";
 import { parseVraagkaart } from "./vraagkaart";
@@ -2324,6 +2325,11 @@ export async function exportValidatiegevallen(id: string, formaat: "json" | "csv
 export async function herleiding(id: string, ingang: HerleidingIngang = "soort"): Promise<Herleiding> {
   return parseHerleiding(await json<unknown>(await fetch(`${wg(id, "herleiding")}?${new URLSearchParams({ ingang })}`,
     { cache: "no-store" })));
+}
+
+/** De werkgebiedtoets (G5): per aspect van de kwaliteitsrubriek een oordeel met de items. Alleen lezen. */
+export async function werkgebiedToets(id: string): Promise<WerkgebiedToets> {
+  return parseWerkgebiedToets(await json<unknown>(await fetch(wg(id, "toets"), { cache: "no-store" })));
 }
 
 /** Dezelfde herleiding als csv: één regel per schakel. */

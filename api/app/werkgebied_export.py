@@ -13,6 +13,7 @@ Brongetrouw:
 """
 from __future__ import annotations
 
+import logging
 import re
 import unicodedata
 from collections import Counter
@@ -36,9 +37,11 @@ from .werkgebied_rapport import (DOSSIERVELDEN, Afbakening, Afwijking, Artikel, 
                                  DeelvraagBron, Deelvragen, Document, Dossier, DossierVeld, Fragment, Besluit, Handeling, Herkomst, Kerncijfers, KlasseTelling, Markering,
                                  Markeringsrelatie, Regelskelet, RelatieEind, SkeletOperator, SkeletParameter, Skeletdeel,
                                  Onbereikbaar, OpenGroep, OpenPunt, OpenPuntLezing, OpenPuntToets, OpenRelatie, Passage, Rapport, Regel, Regeling, RegelingInfo, Span, Structuurdeel, Verwijzing, Relatie, Selectie, Signaal,
-                                 DocumentCitaat, GedeeldDocument, Scenario, ScenarioBetrekking, ScenarioGevolg, ScenarioStap, Stand, Telling, UitgeslotenBron, Verantwoording, Voorbeeld, Voorblad, Wettekst, Zoekdekking, Zoekregeling,
+                                 DocumentCitaat, GedeeldDocument, Scenario, ScenarioBetrekking, ScenarioGevolg, ScenarioStap, Stand, Telling, Toets, ToetsAspect, UitgeslotenBron, Verantwoording, Voorbeeld, Voorblad, Wettekst, Zoekdekking, Zoekregeling,
                                  Afleidingsregel, Oplevering, RegelDrager, RegelVoorbeeld, Interpretatiebron, Validatie,
                                  BESLUITEN, datum, datum_tijd, inhoud_hash, kort, oplevering_regels, rapport_regels)
+
+log = logging.getLogger(__name__)
 
 
 GraafLezer = Callable[[list[str], list[str], list[str]], Awaitable[dict]]
@@ -101,9 +104,20 @@ async def verzamel(werkgebied_id: str, actor: str, resolve: Resolver,
             "regels": await regel_store.lijst(werkgebied_id),
             "scenarios": await scenario_store.lijst(werkgebied_id),
             "controle": await scenario_controle.controle(werkgebied_id),
+            # De paragraaf Toets in de verantwoording (G5); None als de toets niet lukte, dan zegt de bijlage dat.
+            "toets": await _toets(werkgebied_id, resolve),
             # De bijlage Eigen documenten (ADR-019, 5e): alleen als de proefvlag aanstaat.
             "eigen_documenten": await documenten_store.rapport_documenten(werkgebied_id) if get_settings().documenten else None,
             "export": {"actor": actor, "op": db.utcnow().isoformat(), "inhoud": inhoud}}
+
+
+async def _toets(werkgebied_id: str, resolve: Resolver) -> dict | None:
+    from . import werkgebied_toets
+    try:
+        return await werkgebied_toets.toets(werkgebied_id, resolve)
+    except Exception:  # noqa: BLE001 – het dossier gaat door; de verantwoording zegt dat de toets ontbreekt
+        log.warning("werkgebiedrapport: de toets lukte niet", exc_info=True)
+        return None
 
 
 def bestandsnaam(data: dict, extensie: str = "pdf") -> str:
@@ -681,7 +695,17 @@ def _verantwoording(data: dict, nodes: dict[str, dict]) -> Verantwoording:
         handelingen=[Handeling(actie=a, aantal=n) for a, n in Counter(a["actie"] for a in data["audit"]).most_common()],
         besluiten=_besluiten(data, nodes),
         bronnen=[Selectie(rol=s["rol"], vindplaats=_plek(s["bron_iri"], nodes, s["label"]), toegevoegd_door=s.get("toegevoegd_door") or "",
-                          toegevoegd=s.get("toegevoegd")) for s in wg["bronnen"]])
+                          toegevoegd=s.get("toegevoegd")) for s in wg["bronnen"]],
+        toets=_toets_deel(data.get("toets")))
+
+
+def _toets_deel(t: dict | None) -> Toets | None:
+    if t is None:
+        return None
+    return Toets(samenvatting=t["samenvatting"]["tekst"], toelichting=t["samenvatting"]["toelichting"],
+                 zonder_bron=t["zonder_bron"],
+                 aspecten=[ToetsAspect(aspect=a["aspect"], oordeel=a["oordeel"], zin=a["zin"], items=len(a["items"]))
+                           for a in t["aspecten"]])
 
 
 def _aanhaking(a: dict, data: dict, nodes: dict[str, dict]) -> str:

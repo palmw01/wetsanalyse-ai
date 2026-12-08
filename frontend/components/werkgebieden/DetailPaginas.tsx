@@ -15,6 +15,7 @@ import { DeelvraagPaneel } from "@/components/werkgebieden/DeelvraagPaneel";
 import { Deelvragen } from "@/components/werkgebieden/Deelvragen";
 import { ElementenTab } from "@/components/werkgebieden/ElementenTab";
 import { Herleiding } from "@/components/werkgebieden/Herleiding";
+import { Toets } from "@/components/werkgebieden/Toets";
 import { HistorieTab } from "@/components/werkgebieden/HistorieTab";
 import { GegevensFormulier, ProjectKop, datum } from "@/components/werkgebieden/ProjectKop";
 import { SamenhangTab } from "@/components/werkgebieden/SamenhangTab";
@@ -53,7 +54,7 @@ export function ArtefactPagina({ soort, deel }: {
   const { wg, stand, zetBreed, laad } = useWerkgebied();
   const kaart = artefactKaarten(wg, stand).find((k) => k.soort === soort)!;
   const breed = soort === "begrippen" || soort === "annotaties" || soort === "regels" || soort === "open-punten"
-    || (soort === "dossier" && deel === "herleiding");
+    || (soort === "dossier" && (deel === "herleiding" || deel === "toets"));
   useEffect(() => {
     zetBreed(breed);
     return () => zetBreed(false);
@@ -106,14 +107,15 @@ function Relaties({ soort }: { soort: ArtefactSoort }) {
 }
 
 /** Het analysedossier in tabs (G4, plan methode-gaten fase 3): het dossier zelf als *Overzicht*, de herleiding, en
- *  na 3c de toets. Welke tabs er zijn, staat in `DOSSIER_TABS`; hetzelfde patroon als het begrippenkader. */
+ *  de toets (G5). Welke tabs er zijn, staat in `DOSSIER_TABS`; hetzelfde patroon als het begrippenkader. */
 function DossierTabs({ deel }: { deel: DossierDeel }) {
   const { wg } = useWerkgebied();
   return (
     <>
       <TabLinks label="Analysedossier" actief={deel}
         tabs={DOSSIER_TABS.map((t) => ({ ...t, href: artefactPad(wg.id, "dossier", { deel: t.key }) }))} />
-      {deel === "herleiding" ? <Herleiding werkgebiedId={wg.id} /> : <Dossier />}
+      {deel === "herleiding" ? <Herleiding werkgebiedId={wg.id} />
+        : deel === "toets" ? <Toets werkgebiedId={wg.id} /> : <Dossier />}
     </>
   );
 }

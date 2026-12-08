@@ -377,38 +377,78 @@ def _diagram_json(d, rel: list[dict], weergave: Literal["formuleringen", "begrip
 async def _bepaling_diagrammen(doel: dict) -> tuple[dict, list[dict], list[dict], list]:
     """De weergave, markeringen, relaties en diagrammen van één bepaling (`diagram.diagrammen`), gedeeld door
     `/diagrammen` en `/sluitendheid`."""
-    from . import diagram as diagram_mod
     view = await store.weergave(await resolve_bron(doel))
-    markeringen = [{"id": e["id"], "klasse": e.get("klasse") or "", "subtype": e.get("jas_subtype") or "",
-                    "tekst": e.get("tekst") or "", "lifecycle": e.get("lifecycle") or "",
-                    "eigenaar_iri": e.get("eigenaar_iri") or ""}
-                   for e in view["elementen"] if e.get("lifecycle") not in ("rejected", "vervangen")]
+    markeringen = als_markeringen(view["elementen"])
     if not markeringen:
         return view, [], [], []
-    # Tot de diepte van het diagram: de relaties van de markeringen, dan die van hun buren (ook in een andere bepaling).
-    eigen = {m["id"] for m in markeringen}
-    rel = await relaties.bij_elementen(eigen)
-    buren = {k["id"] for r in rel for k in (r["van"], r["naar"]) if k["soort"] == "element"} | eigen
-    rel = await relaties.bij_elementen(buren)
+    rel = (await _relaties_per([markeringen]))[0]
+    return view, markeringen, rel, _diagrammen_van(markeringen, rel)
+
+
+def als_markeringen(elementen: list[dict]) -> list[dict]:
+    """De markeringen van een bepaling zoals het diagram ze leest; verworpen en vervangen doen niet mee."""
+    return [{"id": e["id"], "klasse": e.get("klasse") or "", "subtype": e.get("jas_subtype") or "",
+             "tekst": e.get("tekst") or "", "lifecycle": e.get("lifecycle") or "",
+             "eigenaar_iri": e.get("eigenaar_iri") or ""}
+            for e in elementen if e.get("lifecycle") not in ("rejected", "vervangen")]
+
+
+async def _relaties_per(groepen: list[list[dict]]) -> list[list[dict]]:
+    """Tot de diepte van het diagram: de relaties van de markeringen, dan die van hun buren (ook in een andere bepaling).
+    Voor meer bepalingen tegelijk in twee lezingen (`relaties.bij_elementen_per`)."""
+    eigen = [{m["id"] for m in g} for g in groepen]
+    eerste = await relaties.bij_elementen_per(eigen)
+    buren = [{k["id"] for r in rel for k in (r["van"], r["naar"]) if k["soort"] == "element"} | e
+             for rel, e in zip(eerste, eigen, strict=True)]
+    return await relaties.bij_elementen_per(buren)
+
+
+def _diagrammen_van(markeringen: list[dict], rel: list[dict]) -> list:
+    from . import diagram as diagram_mod
     iri_van = {m["id"]: m["eigenaar_iri"] for m in markeringen}
 
     def info(kant: dict) -> dict:
         iri = kant.get("eigenaar_iri") or iri_van.get(kant["id"], "")
         return {"waar": iri, "waar_label": _waar_label(iri)}
-    return view, markeringen, rel, diagram_mod.diagrammen(markeringen, rel, info)
+    return diagram_mod.diagrammen(markeringen, rel, info)
 
 
-async def _sluitendheid(markeringen: list[dict], rel: list[dict], ds: list) -> dict:
+async def sluitendheid_per_bepaling(per_bepaling: dict[str, list[dict]]) -> dict[str, dict]:
+    """De maat per bepaling voor meer bepalingen tegelijk (de werkgebiedtoets, G5): dezelfde berekening als
+    `GET /sluitendheid`, met de relaties, de gatbesluiten en de afgeleide begrippen elk in één lezing. Het rekenwerk van
+    de diagrammen draait in een thread: het is pure Python, en de event loop deelt de api met elk verzoek. `per_bepaling`
+    is bron-IRI → de elementen met hun eigenaar daarin; een bepaling zonder markeringen staat er niet in."""
+    import asyncio
+
+    from . import begrip_store, open_punt_store
+    groepen = {iri: m for iri, els in per_bepaling.items() if (m := als_markeringen(els))}
+    if not groepen:
+        return {}
+    iris = list(groepen)
+    rel_per = await _relaties_per([groepen[i] for i in iris])
+    ds_per = await asyncio.to_thread(lambda: [_diagrammen_van(groepen[i], r) for i, r in zip(iris, rel_per, strict=True)])
+    ids = {m["id"] for g in groepen.values() for m in g}
+    punten = await open_punt_store.gatbesluiten(ids)
+    afgeleid = await begrip_store.afgeleide_begrippen(ids)
+    return {i: await _sluitendheid(groepen[i], r, ds, punten, afgeleid)
+            for i, r, ds in zip(iris, rel_per, ds_per, strict=True)}
+
+
+async def _sluitendheid(markeringen: list[dict], rel: list[dict], ds: list, punten: dict | None = None,
+                        afgeleid: dict | None = None) -> dict:
     """De maat per bepaling (skill relaties.md §De maat per bepaling), met de besluiten van de jurist over gaten (open
-    punten *gat in de annotatie* met een rol, over alle werkgebieden). Per gat en besloten gat het open punt erbij."""
+    punten *gat in de annotatie* met een rol, over alle werkgebieden). Per gat en besloten gat het open punt erbij.
+    `punten` en `afgeleid` geeft wie ze al voor meer bepalingen las (`sluitendheid_per_bepaling`)."""
     from . import begrip_store
     from . import diagram as diagram_mod
     from . import open_punt_store
     ids = {m["id"] for m in markeringen}
-    punten = await open_punt_store.gatbesluiten(ids)
+    if punten is None:
+        punten = await open_punt_store.gatbesluiten(ids)
     # Een uitvoer zonder eigen formulering is een tussenresultaat: een begrip met de rol `afgeleid` op de regel legt haar
     # vast (skill relaties.md §Een gat afhandelen, punt 3; M01 §2.2.2).
-    afgeleid = await begrip_store.afgeleide_begrippen(ids)
+    if afgeleid is None:
+        afgeleid = await begrip_store.afgeleide_begrippen(ids)
     besloten = {k for k, p in punten.items() if p["status"] != "open"} | {(i, "uitvoer") for i in afgeleid}
     s = diagram_mod.sluitendheid(markeringen, ds, rel, besloten).model_dump()
     for lijst in ("gaten", "besloten"):
