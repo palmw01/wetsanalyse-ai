@@ -7,7 +7,8 @@ niet.
 De opdrachten:
 
 - **`bronnen`**: één taak per deelvraag die nog niet klaar is, in de volgorde van de deelvragen. Zonder deelvragen
-  is er één taak voor de analysevraag. Het zoeken zelf kost geen tokens.
+  is er één taak voor de analysevraag. Het zoeken in de graaf kost geen tokens; de modelstap die daarna per
+  deelvraag kiest (`deelvraag_keuze`) wel. Een schatting heeft het plan daarvoor niet.
 - **`annoteren`**: de werkvoorraad (status *nieuw*, rol *analyseren*), verdeeld zonder overlap. Elke bepaling hoort
   bij de eerste deelvraag waaronder ze valt; zo werken nooit twee kinderen aan dezelfde. Samen hoogstens `PLAFOND`.
   Past de bovenkant van de schatting niet in het budget dat resteert, dan krimpt het plan tot het past.

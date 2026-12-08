@@ -147,8 +147,9 @@ def voorstel_tekst(plan: Plan, parallel: int) -> str:
         regels.append("Dat kost geen tokens: de agent werkt in code, zonder model. Wat hij voorstelt, is een concept; "
                       "accorderen doe jij.")
     elif plan.opdracht == "bronnen":
-        regels.append("Dat kost geen tokens: het zoeken gebeurt zonder model. Wat Lex vindt, is een voorstel; je neemt "
-                      "per deelvraag zelf op wat je houdt.")
+        regels.append("Het zoeken in de graaf gebeurt in code; daarna kiest een modelstap per deelvraag de kernbepalingen "
+                      "uit wat er gevonden is. Dat kost tokens; ligt er nog een zoekronde van eerder op dezelfde stand, dan "
+                      "niet. Wat Lex vindt, is een voorstel; je neemt per deelvraag zelf op wat je houdt.")
     elif plan.schatting:
         regels.append(f"Naar schatting ~{_getal(plan.schatting)} tokens, hoogstens ~{_getal(plan.hoog)}"
                       + (f"; je hebt nog ~{_getal(plan.resterend)}." if plan.resterend is not None else "."))

@@ -68,7 +68,8 @@ Er zijn twee opdrachten:
     hele werkgebied, dus de kinderen wachten niet op elkaar.
   - Elk kind opent daarna de bronselectie van zijn deelvraag (de actie `bronselectie`, het onderwerp is de deelvraag) en
     eindigt bij het compacte kaartje.
-  - Er draait geen model en het kost geen tokens.
+  - Het zoeken in de graaf kost geen tokens; de modelstap die daarna per deelvraag kiest (`deelvraag_keuze`, sinds 17 nov
+    2026 standaard aan) wel: op acceptatie ±55k tokens per zoekronde (meting `regie-scenario-2026-12-08`).
 - **`annoteren`**: de werkvoorraad (status *nieuw*, rol *analyseren*), disjunct verdeeld.
   - Elke eenheid hoort bij de eerste deelvraag waaronder ze valt, in de volgorde van de deelvragen.
   - Elk kind krijgt de lijst van zijn eenheden (`eenheden`, een deelverzameling van de werkvoorraad die de api
