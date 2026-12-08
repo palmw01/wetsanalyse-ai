@@ -11,7 +11,7 @@ import { OnbewaardMelding } from "@/components/werkgebieden/OnbewaardMelding";
 import { WerkgebiedSchil } from "@/components/werkgebieden/WerkgebiedSchil";
 import { foutTekst, haalWerkgebied, isApiError, verwijderWerkgebied } from "@/lib/api";
 import { metSpoor } from "@/lib/uiSpoor";
-import { useOnbewaardBewaker } from "@/lib/useOnbewaardBewaker";
+import { useOnbewaardBewaker, useOnbewaardPerBlok } from "@/lib/useOnbewaardBewaker";
 import { verwijderdUit, verwijderdZin, type Verwijderd } from "@/lib/verwijderen";
 import type { Werkgebied } from "@/lib/types";
 import { useWerkgebiedStand, type WerkgebiedStand } from "@/lib/useWerkgebiedStand";
@@ -35,9 +35,10 @@ interface Project {
   meld: (type: "bevestiging" | "waarschuwing", tekst: string) => void;
   /** Ruimer dan de leesbreedte (de begrippen, de graaf); de pagina die het nodig heeft, zet het. */
   zetBreed: (breed: boolean) => void;
-  /** Draagt een pagina niet-bewaarde wijzigingen (een begrip)? Dan vraagt elke navigatie weg
-   *  eerst bevestiging: een link (de tabs, de sidebar, het kruimelpad) en een knop die zelf navigeert. */
-  zetOnbewaard: (onbewaard: boolean) => void;
+  /** Draagt een pagina niet-bewaarde wijzigingen (een begrip, een bewerkblok op het Dossier)? Dan vraagt elke
+   *  navigatie weg eerst bevestiging: een link (de tabs, de sidebar, het kruimelpad) en een knop die zelf navigeert.
+   *  Elk blok meldt onder een eigen sleutel (`useOnbewaardPerBlok`), zodat het ene blok het andere niet uitzet. */
+  meldOnbewaard: (sleutel: string) => (onbewaard: boolean) => void;
   onbewaard: boolean;
 }
 
@@ -76,7 +77,7 @@ export function WerkgebiedProject({ id, children }: { id: string; children: Reac
   const [fout, setFout] = useState<string | null>(null);
   const [melding, setMelding] = useState<{ type: "bevestiging" | "waarschuwing"; tekst: string } | null>(null);
   const [breed, setBreed] = useState(false);
-  const [onbewaard, setOnbewaard] = useState(false);
+  const { onbewaard, melder: meldOnbewaard, wis: wisOnbewaard } = useOnbewaardPerBlok();
   const bewaker = useOnbewaardBewaker(onbewaard);
   const vraagRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -148,8 +149,8 @@ export function WerkgebiedProject({ id, children }: { id: string; children: Reac
     wg, laad, muteer, verwijder, onbewaard,
     meld: (type, tekst) => setMelding({ type, tekst }),
     zetBreed: setBreed,
-    zetOnbewaard: setOnbewaard,
-  }), [wg, laad, muteer, verwijder, onbewaard]);
+    meldOnbewaard,
+  }), [wg, laad, muteer, verwijder, onbewaard, meldOnbewaard]);
 
   if (nietGevonden)
     return (
@@ -172,7 +173,7 @@ export function WerkgebiedProject({ id, children }: { id: string; children: Reac
         <div ref={vraagRef}>
           <OnbewaardMelding className="mb-4" handeling="verlaten" onBlijf={bewaker.blijf}
             onToch={() => {
-              setOnbewaard(false);
+              wisOnbewaard();
               bewaker.toch();
             }} />
         </div>

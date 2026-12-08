@@ -20,7 +20,8 @@ import { artefactPad, begripPad, projectPad } from "@/lib/werkgebiedPaden";
  *  `BegripInhoud`). De project-laag draagt het werkgebied en de bewaker van niet-bewaarde wijzigingen. */
 export function BegripPagina({ begripId }: { begripId: string }) {
   const router = useRouter();
-  const { wg, zetBreed, zetOnbewaard } = useWerkgebied();
+  const { wg, zetBreed, meldOnbewaard } = useWerkgebied();
+  const zetOnbewaard = meldOnbewaard("begrip");
   const [fout, setFout] = useState<string | null>(null);
   const kader = artefactPad(wg.id, "begrippen");
   const stand = useBegrip({

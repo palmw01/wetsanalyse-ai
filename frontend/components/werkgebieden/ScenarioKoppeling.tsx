@@ -10,7 +10,8 @@ import { Lijst, LijstRij, Regel as Veld, StatusLabel } from "@/components/ui/Lij
 import { Melding } from "@/components/ui/Melding";
 import { Kaart } from "@/components/ui/Pagina";
 import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
-import { foutTekst, haalScenarioControle, koppelStapDeelvragen, wijzigDeelvraag, wijzigScenario } from "@/lib/api";
+import { useHandeling } from "@/lib/useHandeling";
+import { haalScenarioControle, koppelStapDeelvragen, wijzigDeelvraag, wijzigScenario } from "@/lib/api";
 import { splits } from "@/lib/deelvragen";
 import {
   signalenVoor, stapDeelvragenNa, stapKeuzes, stapLabel,
@@ -36,27 +37,6 @@ export function useScenarioControle(werkgebiedId: string | undefined, sleutel: u
     return () => { levend = false; };
   }, [werkgebiedId, sleutel, lading]);
   return { controle, laad: useCallback(() => setLading((n) => n + 1), []) };
-}
-
-/** Een koppel- of uitzonderingshandeling: bezig, de fout, en daarna alles opnieuw laden (`naWijziging`). */
-function useHandeling(naWijziging: () => void) {
-  const [bezig, setBezig] = useState(false);
-  const [fout, setFout] = useState<string | null>(null);
-  const doe = useCallback(async (actie: () => Promise<unknown>): Promise<boolean> => {
-    setBezig(true);
-    setFout(null);
-    try {
-      await actie();
-      return true;
-    } catch (e) {
-      setFout(foutTekst(e, "Dat lukte niet. Probeer het opnieuw."));
-      return false;
-    } finally {
-      setBezig(false);
-      naWijziging();
-    }
-  }, [naWijziging]);
-  return { bezig, fout, doe };
 }
 
 /** Voor de stappen van één scenario: de deelvragen om uit te kiezen en wat er na een koppeling opnieuw moet. */

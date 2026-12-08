@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { AutoTextarea } from "@/components/ui/AutoTextarea";
 import { Button } from "@/components/ui/Button";
@@ -24,30 +24,10 @@ import {
   type NaspeelContext, type NaspeelElement, type Naspeling, type Oordeel, type Scenario, type ScenarioSignaal, type Stap,
 } from "@/lib/scenario";
 import { begripPad, regelPad } from "@/lib/werkgebiedPaden";
+import { useHandeling } from "@/lib/useHandeling";
 
 // Aanvullen (3c) en naspelen (4a), G10e (plan methode-gaten fase 2e). De api bepaalt de signalen en houdt de naspeling
 // bij; de werkplek toont ze en draagt de besluiten. Geen modelstap: Lex vraag je in het gesprek.
-
-/** Een handeling met bezig en fout, en daarna opnieuw laden. */
-function useHandeling(naWijziging: () => void) {
-  const [bezig, setBezig] = useState(false);
-  const [fout, setFout] = useState<string | null>(null);
-  const doe = useCallback(async (actie: () => Promise<unknown>): Promise<boolean> => {
-    setBezig(true);
-    setFout(null);
-    try {
-      await actie();
-      return true;
-    } catch (e) {
-      setFout(foutTekst(e, "Dat lukte niet. Probeer het opnieuw."));
-      return false;
-    } finally {
-      setBezig(false);
-      naWijziging();
-    }
-  }, [naWijziging]);
-  return { bezig, fout, doe };
-}
 
 const SIGNAAL_LABEL: Record<ScenarioSignaal["soort"], string> = {
   begrip_zonder_stap: "begrip zonder stap",

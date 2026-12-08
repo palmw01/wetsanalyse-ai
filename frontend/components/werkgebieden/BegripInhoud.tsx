@@ -6,7 +6,7 @@ import { Uitklap } from "@/components/ui/Uitklap";
 import { Leeg, LeegWaarde } from "@/components/ui/Leeg";
 import { LaadStand } from "@/components/ui/LaadStand";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { AutoTextarea } from "@/components/ui/AutoTextarea";
 import { BewerkKnop, BewerkVoet, useBewerken } from "@/components/ui/Bewerkbaar";
@@ -31,6 +31,7 @@ import { OordeelKeuze, VoorbeeldRijen } from "@/components/werkgebieden/Voorbeel
 import { bevestigGebruik, foutTekst, maakGeneriek, neemOpvolgerOver, stopGebruik } from "@/lib/api";
 import { conformZin, veldVanPad, type Conformiteit } from "@/lib/begripGraaf";
 import { relatieZin } from "@/lib/begripRelaties";
+import { useOnbewaardPerBlok } from "@/lib/useOnbewaardBewaker";
 import { definitieAard, isGevalideerd, regels, revisieZin, sorteerKoppelingen, uitRegels, volledigeInhoud } from "@/lib/begrippen";
 import { BEGRIP_STATUS_LABEL } from "@/lib/begrippenOverzicht";
 import { herkomstNaAanpassing } from "@/lib/begripVoorstellen";
@@ -60,11 +61,10 @@ export function BegripInhoud({ stand, weergave, onOnbewaard, onNaarBegrip, onGew
   onNaarBegrip?: (begripId: string) => void;
   onGewijzigd?: () => void;
 }) {
-  const [open, setOpen] = useState({ betekenis: false, voorbeelden: false, kenmerken: false });
-  const meldBetekenis = useCallback((o: boolean) => setOpen((s) => ({ ...s, betekenis: o })), []);
-  const meldVoorbeelden = useCallback((o: boolean) => setOpen((s) => ({ ...s, voorbeelden: o })), []);
-  const meldKenmerken = useCallback((o: boolean) => setOpen((s) => ({ ...s, kenmerken: o })), []);
-  const onbewaard = open.betekenis || open.voorbeelden || open.kenmerken;
+  const { onbewaard, melder } = useOnbewaardPerBlok();
+  const meldBetekenis = melder("betekenis");
+  const meldVoorbeelden = melder("voorbeelden");
+  const meldKenmerken = melder("kenmerken");
 
   useEffect(() => { onOnbewaard(onbewaard); }, [onbewaard, onOnbewaard]);
   useEffect(() => () => onOnbewaard(false), [onOnbewaard]);

@@ -26,7 +26,7 @@ const muteer = vi.fn(async (f: (rev: number) => Promise<unknown>) => f(3));
 
 beforeEach(() => { api.wijzigWerkgebied.mockReset().mockResolvedValue({}); muteer.mockClear(); });
 afterEach(() => cleanup());
-const zet = (w: Werkgebied) => { project.waarde = { wg: w, muteer, zetOnbewaard: vi.fn() }; };
+const zet = (w: Werkgebied) => { project.waarde = { wg: w, muteer, meldOnbewaard: () => vi.fn() }; };
 const kaart = () => document.querySelector('[data-kaart="startactiviteiten"]') as HTMLElement;
 
 describe("startactiviteiten", () => {
