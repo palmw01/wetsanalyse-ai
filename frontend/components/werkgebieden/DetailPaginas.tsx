@@ -122,7 +122,7 @@ function DossierTabs({ deel }: { deel: DossierDeel }) {
 }
 
 function Dossier() {
-  const { wg, muteer, zetOnbewaard } = useWerkgebied();
+  const { wg, muteer, meldOnbewaard } = useWerkgebied();
   // Met `?bewerk=1` staat het formulier meteen open (een directe link; de kop verwijst gewoon naar het dossier).
   const zoek = useSearchParams();
   const router = useRouter();
@@ -142,7 +142,7 @@ function Dossier() {
         <Kaart titel="Analyseopdracht" acties={!bewerken && !versieBewerken
           && <BewerkKnop wat="Analyseopdracht" onClick={() => setBewerken(true)} />}>
           {bewerken ? (
-            <GegevensFormulier wg={wg} onSluit={() => setBewerken(false)} onOnbewaard={zetOnbewaard}
+            <GegevensFormulier wg={wg} onSluit={() => setBewerken(false)} onOnbewaard={meldOnbewaard("analyseopdracht")}
               onBewaar={bewaar(() => setBewerken(false))} />
           ) : (
           <Regels className="text-sm" data-dossier>
@@ -169,13 +169,13 @@ function Dossier() {
         {/* De startactiviteiten (G8) horen bij het dossier en worden hier bewerkt; het overzicht toont ze alleen. */}
         <StartActiviteiten />
         {/* `Deelvragen` draagt zijn eigen kop, telling en de voorstellen van Lex. */}
-        <Kaart><Deelvragen wg={wg} muteer={muteer} onOnbewaard={zetOnbewaard} /></Kaart>
+        <Kaart><Deelvragen wg={wg} muteer={muteer} onOnbewaard={meldOnbewaard("deelvragen")} /></Kaart>
       </>}
       zij={<>
         <Kaart titel="Versie" acties={!versieBewerken && !bewerken
           && <BewerkKnop wat="Peildatum en status" onClick={() => setVersieBewerken(true)} />}>
           {versieBewerken ? (
-            <GegevensFormulier wg={wg} deel="versie" onSluit={() => setVersieBewerken(false)} onOnbewaard={zetOnbewaard}
+            <GegevensFormulier wg={wg} deel="versie" onSluit={() => setVersieBewerken(false)} onOnbewaard={meldOnbewaard("versie")}
               onBewaar={bewaar(() => setVersieBewerken(false))} />
           ) : (
           <Regels className="text-sm" data-versie>

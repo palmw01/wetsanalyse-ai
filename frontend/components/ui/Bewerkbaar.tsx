@@ -56,11 +56,13 @@ export function BewerkVoet({ onAnnuleer, onOpslaan, bezig, gewijzigd, opslaanTek
 
 /** Concept, open/dicht, opslaan en de toetsen van één bewerkveld. `opslaan` mag gooien: de fout blijft bij het veld en
  *  het veld blijft open. `onOnbewaard` meldt aan de bewaker van niet-bewaarde wijzigingen (`useOnbewaardBewaker`) of
- *  er iets openstaat dat nog niet bewaard is. */
-export function useBewerken<T>({ begin, opslaan, onOnbewaard }: {
+ *  er iets openstaat dat nog niet bewaard is. `onAnnuleer` volgt elk annuleren, ook met Escape: voor een formulier dat
+ *  zijn eigenaar zelf laat verdwijnen (een stap van een scenario), zodat het niet zonder *Opslaan* blijft staan. */
+export function useBewerken<T>({ begin, opslaan, onOnbewaard, onAnnuleer }: {
   begin: T;
   opslaan: (nu: T) => Promise<unknown> | unknown;
   onOnbewaard?: (onbewaard: boolean) => void;
+  onAnnuleer?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [concept, zet] = useState<T>(begin);
@@ -69,7 +71,7 @@ export function useBewerken<T>({ begin, opslaan, onOnbewaard }: {
   const gewijzigd = open && isGewijzigd(begin, concept);
   useEffect(() => { onOnbewaard?.(gewijzigd); }, [gewijzigd, onOnbewaard]);
   const start = () => { zet(begin); setFout(null); setOpen(true); };
-  const annuleer = () => { if (bezig) return; setOpen(false); setFout(null); zet(begin); };
+  const annuleer = () => { if (bezig) return; setOpen(false); setFout(null); zet(begin); onAnnuleer?.(); };
   const slaOp = async () => {
     if (bezig || !isGewijzigd(begin, concept)) { if (!bezig) setOpen(false); return; }
     setBezig(true); setFout(null);
