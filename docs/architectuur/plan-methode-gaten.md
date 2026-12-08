@@ -610,6 +610,8 @@ Het bouwplan staat in [`plan-methode-gaten-fase3.md`](plan-methode-gaten-fase3.m
   bewerken* in de werkplek. Besloten in V6 (7 dec 2026);
 - G8 aanleiding, doel en typologie als keuze, met het advies over de activiteiten (besluit V4).
 
+Het bouwplan staat in [`plan-methode-gaten-fase4.md`](plan-methode-gaten-fase4.md), met één beslisvraag (B1, Termijnen).
+
 ### Fase 5: interpretatie en doorrekenen (L, met meting)
 
 - G12 lezingen onderbouwen met wetsgeschiedenis en rechtspraak (R6b, breder);
