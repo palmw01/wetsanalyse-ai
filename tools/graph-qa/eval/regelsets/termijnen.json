@@ -14675,6 +14675,121 @@
     ]
    },
    {
+    "uitvoer_begrip_id": "a6cd69fe-a7cc-43ad-988a-daf498549483",
+    "paren": [
+     {
+      "a": {
+       "regel_id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+       "geval": "lid 5"
+      },
+      "b": {
+       "regel_id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+       "geval": "lid 6"
+      },
+      "uitkomst": "sluiten_uit"
+     },
+     {
+      "a": {
+       "regel_id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+       "geval": "lid 5"
+      },
+      "b": {
+       "regel_id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+       "geval": "lid 7"
+      },
+      "uitkomst": "sluiten_uit"
+     },
+     {
+      "a": {
+       "regel_id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+       "geval": "lid 6"
+      },
+      "b": {
+       "regel_id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+       "geval": "lid 7"
+      },
+      "uitkomst": "sluiten_uit"
+     },
+     {
+      "a": {
+       "regel_id": "5d7792df-4495-409f-ada8-91d78221b8b1",
+       "geval": ""
+      },
+      "b": {
+       "regel_id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+       "geval": "lid 5"
+      },
+      "uitkomst": "sluiten_niet_uit"
+     },
+     {
+      "a": {
+       "regel_id": "5d7792df-4495-409f-ada8-91d78221b8b1",
+       "geval": ""
+      },
+      "b": {
+       "regel_id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+       "geval": "lid 6"
+      },
+      "uitkomst": "sluiten_niet_uit"
+     },
+     {
+      "a": {
+       "regel_id": "5d7792df-4495-409f-ada8-91d78221b8b1",
+       "geval": ""
+      },
+      "b": {
+       "regel_id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+       "geval": "lid 7"
+      },
+      "uitkomst": "sluiten_uit"
+     },
+     {
+      "a": {
+       "regel_id": "5d7792df-4495-409f-ada8-91d78221b8b1",
+       "geval": ""
+      },
+      "b": {
+       "regel_id": "483f0890-ca75-4e8d-becc-a03abdd4b8d9",
+       "geval": ""
+      },
+      "uitkomst": "niet_vast_te_stellen"
+     },
+     {
+      "a": {
+       "regel_id": "483f0890-ca75-4e8d-becc-a03abdd4b8d9",
+       "geval": ""
+      },
+      "b": {
+       "regel_id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+       "geval": "lid 5"
+      },
+      "uitkomst": "niet_vast_te_stellen"
+     },
+     {
+      "a": {
+       "regel_id": "483f0890-ca75-4e8d-becc-a03abdd4b8d9",
+       "geval": ""
+      },
+      "b": {
+       "regel_id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+       "geval": "lid 6"
+      },
+      "uitkomst": "niet_vast_te_stellen"
+     },
+     {
+      "a": {
+       "regel_id": "483f0890-ca75-4e8d-becc-a03abdd4b8d9",
+       "geval": ""
+      },
+      "b": {
+       "regel_id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+       "geval": "lid 7"
+      },
+      "uitkomst": "niet_vast_te_stellen"
+     }
+    ]
+   },
+   {
     "uitvoer_begrip_id": "102975e6-b3fa-4dc5-885c-28174cd4561d",
     "paren": [
      {

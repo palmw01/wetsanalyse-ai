@@ -117,13 +117,27 @@ DRAGERSOORT = {"Afleidingsregel": "afleidingsregel", "Rechtsbetrekking": "rechts
                "Tijdsaanduiding": "tijdsaanduiding"}
 
 #: Sluiten de gevallen van één uitvoer elkaar uit? Het oordeel van de jurist, per uitvoerbegrip (naam) en paar.
-#: De paren tussen de drie regels voor `vervaldag` staan er niet in: hun gevallen dragen dezelfde labels (twee keer "",
-#: drie keer "lid 5" enz.), en de meting sleutelt een paar op de labels; zie de README.
-UITSLUITING = {
+#: Een kant is een label, of (regel, label) als het label niet eenduidig is: de drie regels voor `vervaldag` (R2, R3, R4)
+#: dragen dezelfde labels.
+R2, R3, R4 = ("5d7792df-4495-409f-ada8-91d78221b8b1", "483f0890-ca75-4e8d-becc-a03abdd4b8d9",
+              "b74692a1-929f-4933-b4af-4091a5313c1c")
+UITSLUITING: dict[str, list[tuple[Any, Any, str]]] = {
     "aantal termijnen": [("lid 5", "lid 6", "sluiten_uit"), ("lid 5", "lid 7", "sluiten_uit"),
                          ("lid 6", "lid 7", "sluiten_uit")],
     "termijnbedrag": [("lid 5", "lid 6", "sluiten_uit"), ("lid 5", "lid 7", "sluiten_niet_uit"),
                       ("lid 6", "lid 7", "sluiten_niet_uit")],
+    "vervaldag": [
+        # R4: het aantal termijnen volgt uit één lid van art. 9 (zoals R1).
+        ((R4, "lid 5"), (R4, "lid 6"), "sluiten_uit"), ((R4, "lid 5"), (R4, "lid 7"), "sluiten_uit"),
+        ((R4, "lid 6"), (R4, "lid 7"), "sluiten_uit"),
+        # R2 (lid 1 via lid 4) en R4: lid 5 en 6 kunnen tot één termijn leiden (november, december), en dan geldt lid 4;
+        # lid 7 geeft altijd twaalf termijnen.
+        ((R2, ""), (R4, "lid 5"), "sluiten_niet_uit"), ((R2, ""), (R4, "lid 6"), "sluiten_niet_uit"),
+        ((R2, ""), (R4, "lid 7"), "sluiten_uit"),
+        # R3 (Leidraad, een maand na de dagtekening) zegt niet op welke aanslagen hij ziet: niet vast te stellen.
+        ((R2, ""), (R3, ""), "niet_vast_te_stellen"), ((R3, ""), (R4, "lid 5"), "niet_vast_te_stellen"),
+        ((R3, ""), (R4, "lid 6"), "niet_vast_te_stellen"), ((R3, ""), (R4, "lid 7"), "niet_vast_te_stellen"),
+    ],
     "wijze van uitbetaling": [("in één keer", "anders", "sluiten_uit")],
     "tijdstip van verrekening": [("rij 2", "rij 1", "sluiten_uit")],
 }
@@ -131,6 +145,10 @@ UITSLUITING = {
 
 def _lees(naam: str) -> Any:
     return json.loads((UIT / naam).read_text(encoding="utf-8"))
+
+
+def _kant(kant: Any) -> Any:
+    return {"regel_id": kant[0], "geval": kant[1]} if isinstance(kant, tuple) else kant
 
 
 def _verwacht(bepalingen: list[dict], begrippen: list[dict], regels: list[dict], keten: dict) -> dict[str, Any]:
@@ -157,7 +175,8 @@ def _verwacht(bepalingen: list[dict], begrippen: list[dict], regels: list[dict],
         "dragers": dragers,
         "regels": verwachte_regels,
         "gaten": [{"code": c, "waar": w} for c, w in sorted(gaten)],
-        "uitsluiting": [{"uitvoer_begrip_id": per_naam[u], "paren": [{"a": a, "b": b, "uitkomst": k} for a, b, k in p]}
+        "uitsluiting": [{"uitvoer_begrip_id": per_naam[u],
+                         "paren": [{"a": _kant(a), "b": _kant(b), "uitkomst": k} for a, b, k in p]}
                         for u, p in UITSLUITING.items()],
         "kringen": [list(s.get("regel_ids") or []) for s in keten.get("signalen") or [] if s.get("code") == "kring"],
     }

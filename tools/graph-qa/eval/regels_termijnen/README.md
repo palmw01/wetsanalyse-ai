@@ -77,7 +77,8 @@ verwachting komt uit de geaccordeerde regels:
   `uitzondering_op` naar een contextbron, staat hier niet in;
 - **uitsluiting**: het oordeel van de jurist (`UITSLUITING` in het script). Bij R5 overlappen lid 5 en lid 6 met lid 7
   zoals de voorwaarden er nu staan: een positieve aanslag met een dagtekening vóór het jaar valt onder beide. De paren
-  tussen R2, R3 en R4 ontbreken: hun gevallen dragen dezelfde labels, en de meting sleutelt een paar op de labels;
+  bij *vervaldag* dragen de regel erbij, want R2, R3 en R4 hebben dezelfde labels. R2 en R4 lid 5 en 6 overlappen (één
+  termijn, dan geldt lid 4); R3 noemt niet op welke aanslagen hij ziet, dus niet vast te stellen;
 - **kringen**: geen.
 
 ## Wat verschilt van november
