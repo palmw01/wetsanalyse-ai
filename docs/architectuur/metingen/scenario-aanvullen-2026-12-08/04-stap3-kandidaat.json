@@ -1,0 +1,52 @@
+{
+ "label": "04-stap3-kandidaat",
+ "conv": "f7ba85c2b33743e6",
+ "runId": "f42d0296041749e69f6118f0d95b421d",
+ "klaar": true,
+ "seconden": 5,
+ "tokens": 0,
+ "tekst": "Ik heb het als concept in het scenario gezet; de relatie in de annotatie leg je zelf vast. Er staat geen stap meer open waar de analyse niets over zegt.",
+ "kaart": null,
+ "artefact": {
+  "ref": {
+   "scenario_id": "66ff039c-0e84-406f-8b3b-982fc71d9184",
+   "werkgebied_id": "300ee695-5487-4c93-a142-de8ba7d3e861"
+  },
+  "soort": "scenario",
+  "titel": "Aanslag tot aanmaning"
+ },
+ "meting": {
+  "seq": 6,
+  "type": "meting",
+  "keten": {
+   "rang": {},
+   "leemtes": 0,
+   "schakels": 0,
+   "leemteblokken": 0,
+   "per_verbinding": {}
+  },
+  "model": "claude-sonnet-4-6",
+  "route": "scenario_aanvullen",
+  "invoer": 0,
+  "duur_ms": 4682,
+  "uitvoer": 0,
+  "sjabloon": {},
+  "uitkomst": "klaar",
+  "aanroepen": [],
+  "agentvorm": "centraal",
+  "cache_lees": 0,
+  "modelrondes": 0,
+  "cache_schrijf": 0,
+  "toolaanroepen": 0,
+  "eerste_tekst_ms": 4558
+ },
+ "status": [],
+ "soorten": [
+  "bronstand",
+  "artefact",
+  "conversation_id",
+  "opgeslagen",
+  "meting",
+  "done"
+ ]
+}

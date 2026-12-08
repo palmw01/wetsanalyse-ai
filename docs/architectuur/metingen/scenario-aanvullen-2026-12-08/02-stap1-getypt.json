@@ -1,0 +1,67 @@
+{
+ "label": "02-stap1-getypt",
+ "conv": "f7ba85c2b33743e6",
+ "runId": "4a37dd5e7b124848891fe42773c98fac",
+ "klaar": true,
+ "seconden": 3,
+ "tokens": 0,
+ "tekst": "Ik heb het als concept in het scenario gezet; de relatie in de annotatie leg je zelf vast. Bij de volgende stap vraag ik je wat er juridisch ontstaat.",
+ "kaart": {
+  "nr": 1,
+  "stap": "sc_gat",
+  "modus": "scenario",
+  "soort": "vraag",
+  "vraag": "Welke rechtsbetrekking ontstaat bij stap S01.2 (De betalingstermijn verstrijkt zonder betaling), en welke bepaling draagt dat?",
+  "opties": [],
+  "totaal": 2,
+  "intake_id": "sc-66ff039c-0e84-406f-8b3b-982fc71d9184",
+  "meerkeuze": false,
+  "toelichting": "Stap S01.2: De betalingstermijn verstrijkt zonder betaling. De stap heeft nog geen rechtsfeit, dus de relaties zeggen er niets over.",
+  "vrije_tekst": true,
+  "deelvraag_id": "st-b780763de3",
+  "overslaanbaar": true
+ },
+ "artefact": {
+  "ref": {
+   "scenario_id": "66ff039c-0e84-406f-8b3b-982fc71d9184",
+   "werkgebied_id": "300ee695-5487-4c93-a142-de8ba7d3e861"
+  },
+  "soort": "scenario",
+  "titel": "Aanslag tot aanmaning"
+ },
+ "meting": {
+  "seq": 7,
+  "type": "meting",
+  "keten": {
+   "rang": {},
+   "leemtes": 0,
+   "schakels": 0,
+   "leemteblokken": 0,
+   "per_verbinding": {}
+  },
+  "model": "claude-sonnet-4-6",
+  "route": "scenario_aanvullen",
+  "invoer": 0,
+  "duur_ms": 2729,
+  "uitvoer": 0,
+  "sjabloon": {},
+  "uitkomst": "klaar",
+  "aanroepen": [],
+  "agentvorm": "centraal",
+  "cache_lees": 0,
+  "modelrondes": 0,
+  "cache_schrijf": 0,
+  "toolaanroepen": 0,
+  "eerste_tekst_ms": 2591
+ },
+ "status": [],
+ "soorten": [
+  "bronstand",
+  "vraagkaart",
+  "artefact",
+  "conversation_id",
+  "opgeslagen",
+  "meting",
+  "done"
+ ]
+}
