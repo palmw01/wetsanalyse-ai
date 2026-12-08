@@ -147,6 +147,62 @@ def test_de_toewijzing_alleen_bij_precies_een_bekende_lezing(bevindingen, verwac
     assert lr.toewijzing(bevindingen, ECLI, [ECLI, KST], ["A", "B"])[0] == verwacht
 
 
+def test_staat_het_id_midden_in_een_zin_dan_de_hele_zin_nooit_een_staart():
+    # Meting leesronde 8 dec 2026: een subagent die `niet_gelukt` was, volgde de vorm niet, en de duiding begon met
+    # ", dossier 26219, datum 1998-09-29) bevat …".
+    bev = (f"Ik las twee stukken. De memorie van toelichting (Kamerstukken II 1998/99, {KST}, dossier 26219, datum "
+           "1998-09-29) bevat de algemene toelichting op de wet. Over het artikel zelf vond ik niets.\nVerder niets.")
+    lezing, duiding = lr.toewijzing(bev, KST, [KST, ECLI], ["A", "B"])
+    assert lezing == ""
+    assert duiding.startswith("De memorie van toelichting (Kamerstukken II 1998/99,") and duiding.endswith("op de wet.")
+    assert "Over het artikel" not in duiding
+    # De vaste vorm, ook met een opsommingsteken ervoor, blijft de rest van de regel na het id.
+    assert lr.toewijzing(f"- **{KST}** lezing A: steunt A.", KST, [KST], ["A", "B"]) == ("A", "lezing A: steunt A.")
+
+
+def test_een_lezing_in_de_zin_rond_het_id_telt_ook_buiten_de_vaste_vorm():
+    bev = f"Samengevat: {KST} steunt lezing B, want de wetgever noemt het uitstel. Nog iets over lezing A."
+    assert lr.toewijzing(bev, KST, [KST], ["A", "B"]) == (
+        "B", f"Samengevat: {KST} steunt lezing B, want de wetgever noemt het uitstel.")
+
+
+def test_alineas_die_niet_op_elkaar_volgen_krijgen_een_sprong_in_de_passage():
+    # In de geest van toets_passage.py (meting leesronde 8 dec 2026): de passage legt de alinea's naast het stuk, en
+    # elk stuk tussen twee sprongen moet aaneengesloten in de bron staan.
+    stuk = {n: f"Alinea {n} van het stuk met eigen inhoud over uitstel." for n in range(1, 600)}
+    passages = [{"nr": n, "tekst": stuk[n]} for n in (189, 190, 191, 192, 193, 476, 562)]
+    passage = lr.passage_met_sprongen(passages)
+    reeksen = passage.split(lr.SPRONG)
+    assert len(reeksen) == 3
+    for reeks, nrs in zip(reeksen, [range(189, 194), [476], [562]], strict=True):
+        assert reeks == " ".join(stuk[n] for n in nrs)
+    # Een weggevallen kopregel tussen twee alinea's is ook een sprong; één alinea heeft er geen.
+    met_kop = [{"nr": 1, "tekst": stuk[1]}, {"nr": 2, "tekst": "HOOFDSTUK 2"}, {"nr": 3, "tekst": stuk[3]}]
+    assert lr.passage_met_sprongen(met_kop) == stuk[1] + lr.SPRONG + stuk[3]
+    assert lr.passage_met_sprongen([{"nr": 7, "tekst": stuk[7]}]) == stuk[7]
+
+
+def test_de_onderbouwing_draagt_de_passage_met_sprongen():
+    blok = {"soort": "extern", "id": KST, "label": KST, "passages": [
+        {"nr": 1, "tekst": GELEZEN_PASSAGE}, {"nr": 2, "tekst": "En de ontvanger beslist daar binnen een maand op."},
+        {"nr": 9, "tekst": "Elders in de memorie staat iets anders over de termijn."}]}
+    bronnen, _ = lr.vondsten(_kind([blok], f"{KST} geen lezing: het punt.", [_leestool(KST)]), ["A"])
+    assert bronnen[0]["bron"]["passage"] == (GELEZEN_PASSAGE + " En de ontvanger beslist daar binnen een maand op."
+                                             + lr.SPRONG + "Elders in de memorie staat iets anders over de termijn.")
+
+
+def test_de_opdracht_vraagt_de_vorm_van_de_toewijzing_ook_bij_niet_gelukt():
+    assert "niet_gelukt" in lr.TOEWIJZING_AANWIJZING
+    o = lr.plan_open_punt(_punt([_toets("wetsgeschiedenis")]), "w1").taken[0].opdracht
+    assert o.oplevering == lr.TOEWIJZING_AANWIJZING
+
+
+def test_de_startkaart_maakt_alleen_van_het_getal_punten():
+    kaart = sub.startkaart("d1", [{"titel": "x", "profiel": "rechtspraak_lezen"}], 1_234_567, 2)
+    assert "~1.234.567 tokens samen, een kwart van wat je" in kaart["toelichting"]
+    assert sub.getal(600000) == "600.000"
+
+
 # -- vastleggen --------------------------------------------------------------------------------------------------------
 
 class _Api:
@@ -326,6 +382,23 @@ def test_na_de_ronde_legt_de_code_vast_en_schrijft_de_centrale_agent_geen_bundel
     assert [(i["lezing"], i["bronnen"][0]["instantie"]) for _w, _p, i in api.onderbouwd] == [("B", "Hoge Raad")]
     assert "bij lezing B" in upd["answer"] and vervolg.route_na_vervolg(None, upd) == "einde"
     assert "rapporten" not in upd and upd["subagenten"][0]["profiel"] == "rechtspraak_lezen"
+
+    # Stopte een kind op zijn grens met iets open, dan staat het aanbod "Zal ik verder lezen?" onder de tekst.
+    events: list[dict] = []
+    monkeypatch.setattr(vervolg, "get_stream_writer", lambda: events.append)
+    begrensd = sub.Afloop(profiel="rechtspraak_lezen", delegatie_id="d1", uitkomst="niet_gelukt", aanbod=True,
+                          vragen=[{"tekst": "Zal ik verder lezen?", "opties": ["Ja", "Nee"]}])
+
+    async def verwerk_begrensd(_b, _state, _stuur):
+        return {"paren": [(begrensd, kind)], "leesronde": META}
+
+    monkeypatch.setattr(vervolg, "_verwerk", verwerk_begrensd)
+    upd = vervolg.subagent_vervolg_node(b, {"user_id": "u", "intake_actie": {"intake_id": "sa-d1", "stap": "sa_start"}})
+    kaarten = [e["vraagkaart"] for e in events if e["type"] == "vraagkaart"]
+    assert [(k["vraag"], k["toelichting"]) for k in kaarten] == [("Zal ik verder lezen?", sub.AANBOD_TOELICHTING)]
+    assert upd["subagenten"][0]["aanbod"] is True
+    monkeypatch.setattr(vervolg, "_verwerk", verwerk)
+    monkeypatch.setattr(vervolg, "get_stream_writer", lambda: (lambda _e: None))
 
     # Haperde de api, dan zegt de tekst waar de rapporten staan.
     async def weg(*_a):
