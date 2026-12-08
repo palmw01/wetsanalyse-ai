@@ -19,7 +19,10 @@ POOLS = {
     "verlenen van uitstel": [_kandidaat("urn:bwb:BWBR0004770:artikel:25:lid:2",
                                         "De ontvanger kan uitstel verlenen onder voorwaarden."),
                              _kandidaat("urn:bwb:BWBR0004770:artikel:25:lid:1", "Het verzoek om uitstel wordt gedaan.")],
-    "invordering": [_kandidaat("urn:bwb:BWBR0004770:artikel:9:lid:1", "De invordering van uitstel begint.")],
+    "invordering": [_kandidaat("urn:bwb:BWBR0004770:artikel:9:lid:1", "De invordering van uitstel begint."),
+                    _kandidaat("urn:bwb:BWBR0004770:artikel:10:lid:1", "Uitstel van betaling bij de invordering.")],
+    # Een gebeurtenis als handeling waarvan de grondslag niets oplevert (meting bronselectie-per-gebeurtenis-2026-12-08).
+    "vaststellen van de betalingscapaciteit": [],
 }
 
 
@@ -45,7 +48,8 @@ def _zoek(invoer: dict) -> list[dict]:
 def test_het_vertrekpunt_per_deelvraag_en_de_terugval():
     werkgebied = {"gebeurtenis": "invordering"}
     assert bv.gebeurtenissen_van({"gebeurtenissen": [" verzoek  om uitstel", "verzoek om uitstel", ""]},
-                                 werkgebied) == ("verzoek om uitstel",)
+                                 werkgebied) == ("verzoek om uitstel", "invordering")
+    assert bv.gebeurtenissen_van({"gebeurtenissen": ["invordering"]}, werkgebied) == ("invordering",)
     assert bv.gebeurtenissen_van({}, werkgebied) == ("invordering",)
     assert bv.gebeurtenissen_van({"gebeurtenissen": []}, {}) == ()
 
@@ -70,6 +74,38 @@ def test_elke_deelvraag_zoekt_vanuit_haar_eigen_gebeurtenis_met_één_pool_per_g
     assert all(d.get("gebeurtenissen") == ["verlenen van uitstel"] for _, d in per["d1"])
     assert all("gebeurtenissen" not in d for _, d in per["d3"]), "de terugval draagt geen eigen gebeurtenissen"
     assert {iri for iri, _ in per["d3"]} == {"1"}
+
+
+def _paren(kandidaten: list[dict]) -> list[tuple[str, list[dict]]]:
+    """De kandidaten met hun bewijs, zonder de gebeurtenissen van de deelvraag (die zegt alleen waar ze vandaan komt)."""
+    return [(k["bron_iri"], [{**b, "detail": {s: w for s, w in b["detail"].items() if s != "gebeurtenissen"}}
+                             for b in k["bewijs"]]) for k in kandidaten]
+
+
+def test_een_stap_waarvan_de_gebeurtenis_niets_oplevert_houdt_de_pool_van_het_werkgebied(monkeypatch):
+    """Meting bronselectie-per-gebeurtenis-2026-12-08: een gebeurtenis als handeling vond niets (19 → 1 kandidaat) en
+    de deelvraag verloor haar pool. De gebeurtenis van het werkgebied staat altijd achteraan, dus een lege pool van de
+    stap levert precies wat de deelvraag zonder koppeling vond, in dezelfde volgorde."""
+    _nep(monkeypatch)
+    dv = {"id": "d1", "vraag": "Wanneer wordt uitstel van betaling verleend?"}
+    basis = {"naam": "Uitstel", "analysevraag": "Wanneer krijgt iemand uitstel?", "dossier": {"gebeurtenis": "invordering"}}
+    zonder = _zoek({**basis, "deelvragen": [dv]})
+    met = _zoek({**basis, "deelvragen": [{**dv, "gebeurtenissen": ["vaststellen van de betalingscapaciteit"]}]})
+    assert zonder, "de pool van het werkgebied levert kandidaten"
+    assert _paren(met) == _paren(zonder)
+    pools = bv.Pools(object(), [], [])
+    stap = ("vaststellen van de betalingscapaciteit", "invordering")
+    assert pools.voor(stap)["kandidaten"] == pools.een("invordering")["kandidaten"]
+    assert pools.vertrek(stap) == "invordering", "bij gelijke stand telt de gebeurtenis met een pool"
+
+
+def test_een_stap_die_wel_iets_vindt_gaat_voor_het_werkgebied(monkeypatch):
+    _nep(monkeypatch)
+    pools = bv.Pools(object(), [], [])
+    stap = ("verzoek om uitstel", "invordering")
+    assert [k["bron_iri"].split(":")[4] for k in pools.voor(stap)["kandidaten"]] == ["25", "9", "10"]
+    assert pools.vertrek(stap) == "verzoek om uitstel"
+    assert pools.vertrek(()) == ""
 
 
 def test_zonder_enige_gebeurtenis_geen_pool(monkeypatch):
