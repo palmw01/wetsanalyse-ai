@@ -218,6 +218,14 @@ nieuws.
 - **Klaar als.** Een nieuw werkgebied draagt aanleiding, doel en typologie als keuze. Het advies staat op de pagina, en
   "werk dit werkgebied uit" slaat een fase over die de jurist niet koos.
 
+**Besloten (eigenaar, 8 dec 2026), na de bouw van 4e (#2201):**
+
+- **Het advies volgt de tabel van M03 hoofdstuk 3.** Dat geldt ook bij de twee aanleidingen waar de Leidraad niet eenduidig
+  is: *bestaande IT vernieuwen met dezelfde uitkomsten* (de tabel) en *bestaande IT vernieuwen rechtstreeks op de wet*
+  (heel activiteit 2). Het open punt blijft zichtbaar bij het advies, en de jurist kan afwijken met een reden.
+- **De typologie stelt het advies niet bij.** Alleen de aanleiding bepaalt het. De typologie wordt vastgelegd en staat in
+  het rapport.
+
 ## 9. Keuzes die dit plan maakt
 
 - **K1.** Het besluit over een open punt blijft een klik van de jurist. De keuzekaart in het gesprek schrijft met het
