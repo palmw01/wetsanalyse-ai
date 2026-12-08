@@ -68,3 +68,8 @@
 {"id": "keuzekaart-open-punten", "vraag": "Welke open punten zijn er nog?", "context": {"werkgebied_id": "w1"}, "verwacht": {"route": "keuzekaart_bouwen", "model": false}}
 {"id": "keuzekaart-actie", "vraag": "Kies een lezing", "context": {"werkgebied_id": "w1", "actie": "kies_lezing"}, "verwacht": {"route": "keuzekaart_bouwen", "model": false}}
 {"id": "keuzekaart-zonder-werkgebied", "vraag": "Welke keuzes staan open bij regel R4?", "context": {}, "verwacht": {"route": "afwijzen", "model": false}}
+{"id": "leesronde-actie", "vraag": "Onderbouw de lezingen", "context": {"werkgebied_id": "w1", "actie": "lezingen_onderbouwen", "onderwerp": {"soort": "open_punt", "werkgebied_id": "w1", "id": "p1"}}, "verwacht": {"route": "leesronde_plan", "model": false}}
+{"id": "leesronde-tekst", "vraag": "Onderbouw de lezingen met de wetsgeschiedenis", "context": {"werkgebied_id": "w1", "onderwerp": {"soort": "open_punt", "werkgebied_id": "w1", "id": "p1"}}, "verwacht": {"route": "leesronde_plan", "model": false}}
+{"id": "leesronde-rechtspraak-bij-punt", "vraag": "Zoek de rechtspraak", "context": {"werkgebied_id": "w1", "onderwerp": {"soort": "open_punt", "werkgebied_id": "w1", "id": "p1"}}, "verwacht": {"route": "leesronde_plan", "model": false}}
+{"id": "leesronde-interpretatie", "vraag": "Zoek de interpretatie van dit begrip", "context": {"werkgebied_id": "w1", "actie": "interpretatie_zoeken", "onderwerp": {"soort": "begrip", "werkgebied_id": "w1", "id": "b1"}}, "verwacht": {"route": "leesronde_plan", "model": false}}
+{"id": "leesronde-zonder-onderwerp", "vraag": "Zoek de wetsgeschiedenis bij dit open punt", "context": {"werkgebied_id": "w1"}, "verwacht": {"route": "afwijzen", "model": false}}

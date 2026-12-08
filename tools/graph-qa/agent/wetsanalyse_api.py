@@ -411,6 +411,11 @@ class WetsanalyseApi:
         (`…/besluit`) staat niet in de toegang van het agent-token."""
         return await self._post(f"{self._werkgebied_pad(werkgebied_id)}/open-punten", punt)
 
+    async def haal_open_punt(self, werkgebied_id: str, punt_id: str) -> dict[str, Any]:
+        """Eén open punt met zijn lezingen, grondslag en `te_toetsen` (G12): het vertrekpunt van de leesronde (5e). Alleen
+        lezen."""
+        return await self._haal(f"{self._werkgebied_pad(werkgebied_id)}/open-punten/{quote(punt_id, safe='')}")
+
     async def onderbouw_open_punt(self, werkgebied_id: str, punt_id: str, onderbouwing: dict[str, Any]) -> dict[str, Any]:
         """De onderbouwing van een lezing (G12, plan methode-gaten fase 5): `{lezing, bronnen: [{soort, vindplaats,
         duiding?, instantie?, onherroepelijk?, passage}]}`, met `lezing` leeg voor een bron die over het punt gaat en niet

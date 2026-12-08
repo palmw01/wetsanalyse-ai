@@ -61,7 +61,7 @@ describe("een object stuurt alleen soort en id's", () => {
     expect(verzoekVan(werkgebied)).toEqual({ onderwerp: { soort: "werkgebied", werkgebied_id: "wg1", label: "Invordering" } });
     const s = suggestiesVan(werkgebied);
     expect(s.map((x) => x.actie)).toEqual(["dossier_aanvullen", "dossier_aanvullen", "deelvragen_voorstellen", "bronselectie", "bepaling_toevoegen",
-      "deelvragen_annoteren", "werkgebied_annoteren", "begrippen_voorstellen", "begrippen_meedenken", undefined, "regie_uitwerken", "kies_lezing", "dekking",
+      "deelvragen_annoteren", "werkgebied_annoteren", "begrippen_voorstellen", "begrippen_meedenken", undefined, "regie_uitwerken", "scenario_aanvullen", "kies_lezing", "dekking",
       "regels_inventariseren", "regels_opstellen", "regels_toetsen", "regels_uitsluiting"]);
     // Spoor J: geen losse zoekknop meer; zoeken hoort bij de bronselectie.
     expect(s.some((x) => x.actie === "bronnen_zoeken")).toBe(false);
@@ -74,14 +74,17 @@ describe("een object stuurt alleen soort en id's", () => {
     const acties = (soort: ObjectSoort) => suggestiesVan({ soort, werkgebied_id: "wg1", id: "x1", label: "" }).map((x) => x.actie);
     expect(acties("deelvraag")).toEqual(["deelvraag_herformuleren", "deelvraag_splitsen", "bronselectie", "bepaling_toevoegen", "deelvragen_annoteren",
       "dekking"]);
-    expect(acties("begrip")).toEqual(["begrip_uitwerken", "brondefinitie", "uitleg", "voorbeelden", "relaties", undefined]);
+    expect(acties("begrip")).toEqual(["begrip_uitwerken", "brondefinitie", "uitleg", "voorbeelden", "relaties", undefined,
+      "interpretatie_zoeken"]);
+    // Een open punt (G12, fase 5e): de leesronde, en een vraag.
+    expect(acties("open_punt")).toEqual(["lezingen_onderbouwen", undefined]);
     // Een bron of kandidaat heeft alleen vragen: de antwoord-worker, met het object als context.
     expect(acties("bron").every((x) => x === undefined)).toBe(true);
     expect(acties("kandidaat").every((x) => x === undefined)).toBe(true);
     // Het betekenisverschil vraagt een tweede begrip: de analist maakt de vraag af.
     const verschil = suggestiesVan(begrip).find((x) => x.invullen);
     expect(verschil?.tekst).toMatch(/betekenisverschil met $/);
-    for (const soort of ["werkgebied", "deelvraag", "bron", "kandidaat", "begrip"] as const) {
+    for (const soort of ["werkgebied", "deelvraag", "bron", "kandidaat", "begrip", "open_punt"] as const) {
       for (const x of suggestiesVan({ soort, werkgebied_id: "wg1", id: "x1", label: "" }))
         if (x.actie) expect(ACTIES).toContain(x.actie);
     }
@@ -89,7 +92,7 @@ describe("een object stuurt alleen soort en id's", () => {
   });
 
   it("elke soort heeft een module", () => {
-    expect(Object.keys(MODULES).sort()).toEqual(["begrip", "bepaling", "bron", "deelvraag", "kandidaat", "markering", "stuk", "werkgebied"]);
+    expect(Object.keys(MODULES).sort()).toEqual(["begrip", "bepaling", "bron", "deelvraag", "kandidaat", "markering", "open_punt", "stuk", "werkgebied"]);
   });
 
   it("werk dit diagram uit: alleen op een annotatie in een werkgebied (fase 4d, G11)", () => {
@@ -146,7 +149,11 @@ describe("contract met graph-qa", () => {
     expect(keuze).toEqual(["kies_lezing"]);
     const diagram = [...(models.match(/^DIAGRAM_ACTIES = \((.*?)\)/m)?.[1] ?? "").matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
     expect(diagram).toEqual(["diagram_uitwerken"]);
-    expect([...taken, ...intake, ...bronselectie, ...regie, ...plugin, ...lijst, ...keuze, ...diagram].sort())
+    const leesronde = [...(models.match(/^LEESRONDE_ACTIES = \((.*?)\)/m)?.[1] ?? "").matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
+    expect(leesronde).toEqual(["lezingen_onderbouwen", "interpretatie_zoeken"]);
+    const scenario = [...(models.match(/^SCENARIO_ACTIES = \((.*?)\)/m)?.[1] ?? "").matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
+    expect(scenario).toEqual(["scenario_aanvullen"]);
+    expect([...taken, ...intake, ...bronselectie, ...regie, ...plugin, ...lijst, ...keuze, ...diagram, ...leesronde, ...scenario].sort())
       .toEqual([...ACTIES].sort());
     const actie = models.match(/^Actie = Literal\[(.*?)\]/ms)?.[1] ?? "";
     expect([...actie.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]).sort()).toEqual([...ACTIES].sort());
@@ -154,7 +161,7 @@ describe("contract met graph-qa", () => {
 
   it("de soorten zijn die van Onderwerp, zonder markering", () => {
     const regel = models.split("\n").find((r) => r.includes("soort: Literal[") && r.includes("deelvraag")) ?? "";
-    const soorten = [...regel.matchAll(/"([a-z]+)"/g)].map((m) => m[1]);
+    const soorten = [...regel.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
     expect(soorten.sort()).toEqual(Object.keys(MODULES).filter((s) => s !== "markering").sort());
   });
 });

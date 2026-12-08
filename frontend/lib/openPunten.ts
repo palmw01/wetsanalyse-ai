@@ -241,6 +241,19 @@ export function vraagOnderwerp(p: Pick<OpenPunt, "inhoud" | "werkgebied_id">, we
   return { soort: "werkgebied", werkgebied_id: p.werkgebied_id, id: "", label: werkgebiedNaam };
 }
 
+/** De leesronde (G12, fase 5e): een open punt met een open toets aan de wetsgeschiedenis of de rechtspraak kan Lex
+ *  onderbouwen (graph-qa `leesronde.LEESPROFIEL`); een andere bronsoort leest hij niet. */
+export function kanOnderbouwen(p: Pick<OpenPunt, "status" | "inhoud">): boolean {
+  return p.status === "open"
+    && p.inhoud.te_toetsen.some((t) => !t.getoetst && (t.bronsoort === "wetsgeschiedenis" || t.bronsoort === "jurisprudentie"));
+}
+
+/** Het punt zelf als onderwerp van *Vraag Lex*, voor *Onderbouw de lezingen*. */
+export function onderbouwOnderwerp(p: Pick<OpenPunt, "id" | "inhoud" | "werkgebied_id">):
+  { soort: "open_punt"; werkgebied_id: string; id: string; label: string } {
+  return { soort: "open_punt", werkgebied_id: p.werkgebied_id, id: p.id, label: p.inhoud.vraag.slice(0, 200) };
+}
+
 // --- De onderbouwing van een lezing (G12, plan methode-gaten fase 5d) ---------------------------------------------
 
 /** Welke bronsoort van een toets een interpretatiebron kan beantwoorden; de rest (wettekst, kennisgroep, praktijk) niet. */

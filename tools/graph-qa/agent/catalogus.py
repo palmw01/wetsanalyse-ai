@@ -30,8 +30,8 @@ from .agents.register import AGENTS, NAAM
 from .begrippen_pipeline import keten as begrippenketen
 from .jas_pipeline import keten as annotatieketen
 from .llm_stap import Rol
-from .models import (ACTIE_TAAK, BRONSELECTIE_ACTIES, DIAGRAM_ACTIES, INTAKE_ACTIES, KEUZE_ACTIES, LIJST_ACTIES,
-                     REGIE_ACTIES)
+from .models import (ACTIE_TAAK, BRONSELECTIE_ACTIES, DIAGRAM_ACTIES, INTAKE_ACTIES, KEUZE_ACTIES, LEESRONDE_ACTIES,
+                     LIJST_ACTIES, REGIE_ACTIES, SCENARIO_ACTIES)
 from .methode import vingerafdruk
 from .methodepakket import PAKKET as _PAKKET
 from .sjablonen import SJABLONEN, Sjabloon
@@ -457,6 +457,31 @@ def uit_workflows() -> list[Onderdeel]:
             tests=("tools/graph-qa/tests/routes/test_diagram_uitwerken.py",), ingang=DIAGRAM_ACTIES,
             uitvoer="een vaste tekst met de stand en de volgende stap",
             twijfel="geen bepaling of geen werkgebied, of de api is weg: een vaste zin"),
+        _wf("leesronde", "De leesronde: lezingen en begrippen onderbouwen (fase 5e, G12)",
+            "Maakt op *Onderbouw de lezingen* bij een open punt of *Zoek de interpretatie* bij een begrip het leesplan "
+            "uit code: per open toets aan de wetsgeschiedenis of de rechtspraak één subagent (hoogstens drie), met de "
+            "bepalingen uit de grondslag als vertrekpunt, na een bevestiging met schatting en plafond. Wat gelezen én "
+            "geciteerd is, legt de code vast als onderbouwing bij de lezing (of als voorstel op de begripskaart). Lex "
+            "kiest geen lezing en vinkt niets af.", "workflow",
+            (Stap("open punt of begrip lezen", "geen"), Stap("plan uit code", "geen"),
+             Stap("bevestiging door de jurist", "geen"),
+             Stap("subagents per toets (wetsgeschiedenis_lezen, rechtspraak_lezen)", "geen"),
+             Stap("onderbouwing vastleggen", "geen")),
+            bestand=("tools/graph-qa/agent/leesronde.py", "tools/graph-qa/agent/nodes/delegatie_plan.py",
+                     "tools/graph-qa/agent/nodes/subagent_vervolg.py"),
+            tests=("tools/graph-qa/tests/werkgebied/test_leesronde.py",), ingang=LEESRONDE_ACTIES,
+            uitvoer="de bevestiging (sa_start), daarna onderbouwingen bij de lezingen en een vaste tekst",
+            twijfel="geen passende toets of geen dragende passage: geen plan, met de reden"),
+        _wf("scenario_aanvullen", "Lex vult het juridisch scenario aan uit de analyse (fase 5c)",
+            "Leest op 'vul het scenario aan uit de analyse' het stapvoorstel van het scenario (toen en nu, zonder model) "
+            "en zet het scenario naast het gesprek, waar de jurist overneemt. Alleen bij een stap met een gat stelt één "
+            "strikte modelstap een vraag met hoogstens twee markeringen van de klasse Rechtsbetrekking, die de code "
+            "toetst; het antwoord wordt een concept in het scenario, nooit een relatie in de annotatie.", "workflow",
+            (Stap("voorstel lezen", "geen"), Stap("gat", "strict", rol="scenario_verband"), Stap("concept", "geen")),
+            bestand=("tools/graph-qa/agent/scenario_aanvullen.py", "tools/graph-qa/agent/nodes/scenario_aanvullen.py"),
+            tests=("tools/graph-qa/tests/routes/test_scenario_aanvullen.py",), ingang=SCENARIO_ACTIES,
+            uitvoer="het scenario-artefact en een vraagkaart bij een gat",
+            twijfel="geen scenario, geen werkgebied of een kandidaat die geen Rechtsbetrekking is: een vaste zin"),
         _wf("bepaling", "De tekst van een bepaling (ADR-010, D1)",
             "Haalt de tekst van één genoemde bepaling uit de graaf (of live bij overheid.nl); het model schrijft alleen "
             "de toelichting.", "workflow",
@@ -608,6 +633,7 @@ _NODE_ONDERDEEL: dict[str, tuple[str, ...]] = {
     "subagent_plan": ("workflow/subagent",),
     "werkgebied_intake": ("workflow/werkgebied_intake",),
     "bronselectie": ("workflow/bronselectie",),
+    "scenario_aanvullen": ("workflow/scenario_aanvullen",),
     "regie_voorstel": ("workflow/regie",),
 }
 
@@ -793,7 +819,7 @@ WETSANALYSE = "wetsanalyse"
 #: niet: die erven (`_methode`). Een id dat niet meer bestaat, maakt `tests/test_catalogus_methode.py` rood.
 VAN_WETSANALYSE: frozenset[str] = frozenset({
     "workflow/annotatieketen", "workflow/begrippenketen", "workflow/bronnen_vinden", "workflow/bronselectie",
-    "workflow/werkgebied_intake", "workflow/diagram_uitwerken",
+    "workflow/werkgebied_intake", "workflow/diagram_uitwerken", "workflow/leesronde", "workflow/scenario_aanvullen",
     "agent/annotatie", "agent/begrippen", "agent/deelvragen", "agent/regels",
     "tool/get_annotatie", "tool/get_annotatiedekking", "tool/overzicht_annotaties", "tool/search_annotaties",
     "tool/get_begrip", "tool/search_begrippen", "tool/jas_klasse_opvragen", "tool/get_regel", "tool/search_regels", "tool/get_scenario",

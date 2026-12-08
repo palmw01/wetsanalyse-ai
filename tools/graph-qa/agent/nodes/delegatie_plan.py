@@ -74,3 +74,44 @@ def regie_voorstel_node(b: Bouw, state: State) -> dict[str, Any]:
         return _klaar(writer, STORING)
     return _klaar(writer, (FASEN_TEKST if fasen and bevestiging else "") + tekst,
                   **({"bevestiging": bevestiging} if bevestiging else {}))
+
+
+#: Wat de leesronde zegt zonder open punt of begrip als onderwerp, of buiten een werkgebied.
+LEESRONDE_ZONDER = ("De leesronde start ik vanuit een open punt (*Onderbouw de lezingen*) of een begrip (*Zoek de "
+                    "interpretatie*) in een werkgebied. Kies daar *Vraag Lex*, dan maak ik het plan.")
+
+
+def leesronde_plan_node(b: Bouw, state: State) -> dict[str, Any]:
+    """De leesronde (G12, plan methode-gaten fase 5e): het plan uit code bij een open punt of een begrip, met dezelfde
+    bevestiging als meer subagents (`sa_start`). Geen passende toets of geen dragende passage: geen plan, met de reden.
+    Na de klik legt `subagent_vervolg` de uitkomst vast (`leesronde.leg_vast`); Lex kiest geen lezing."""
+    from .. import leesronde
+    from .antwoord import MAX_TOKENS_SUBAGENT
+
+    writer = get_stream_writer()
+    onderwerp = state.get("onderwerp") or {}
+    wid = str(onderwerp.get("werkgebied_id") or state.get("werkgebied_id") or "")
+    soort, oid = onderwerp.get("soort"), str(onderwerp.get("id") or "")
+    if not wid or soort not in {"open_punt", "begrip"} or not oid:
+        return _klaar(writer, LEESRONDE_ZONDER)
+    budgetten = {p: MAX_TOKENS_SUBAGENT for p in leesronde.LEESPROFIEL.values()}
+
+    async def maak(_stuur) -> tuple[str, dict[str, Any] | None]:
+        async with met_api(b, state.get("user_id", "")) as api:
+            if soort == "open_punt":
+                plan = leesronde.plan_open_punt(await api.haal_open_punt(wid, oid), wid)
+            else:
+                plan = leesronde.plan_begrip(await api.haal_begrip(wid, oid), wid)
+            if not plan.taken:
+                return plan.reden, None
+            opdrachten = [(t.profiel, t.opdracht) for t in plan.taken]
+            return await sub.plan_klaar({**state, "werkgebied_id": wid}, opdrachten, settings=b.settings, api=api,
+                                        leesronde=plan.meta, schatting=leesronde.toelichting(plan, budgetten))
+
+    try:
+        tekst, kaart = draai(maak, loop=b.loop, schrijf=writer)
+    except WetsanalyseApiFout as fout:
+        logger.warning("leesronde: api-fout", extra={"categorie": "technisch", "status": fout.status})
+        return _klaar(writer, "Dat open punt of begrip vind ik niet (meer) in dit werkgebied." if fout.status == 404
+                      else STORING)
+    return _klaar(writer, tekst, **({"vraagkaart": kaart} if kaart else {}))

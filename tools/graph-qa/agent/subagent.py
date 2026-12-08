@@ -1004,28 +1004,37 @@ def _titels(taken: list[dict[str, Any]]) -> list[str]:
     return [f"- {t.get('titel', '')} ({t.get('profiel', '')})" for t in taken]
 
 
-def startkaart(delegatie_id: str, taken: list[dict[str, Any]], plafond: int | None, parallel: int) -> dict[str, Any]:
-    """De bevestiging vóór meer dan één subagent, als vraagkaart (`sa_start`): het plan, de profielen, wat het kost en
-    het plafond. Een schatting per profiel is er pas met eerdere runs; tot dan zegt de kaart dat."""
-    regels = [*_titels(taken), "",
-              "Een schatting van de tokens kan ik nog niet geven: er zijn nog geen eerdere runs om op te baseren."]
+def startkaart(delegatie_id: str, taken: list[dict[str, Any]], plafond: int | None, parallel: int,
+               schatting: list[str] | None = None) -> dict[str, Any]:
+    """De bevestiging vóór de subagents, als vraagkaart (`sa_start`): het plan, de profielen, wat het kost en het
+    plafond. Een schatting geeft alleen een plan uit code (de leesronde, `schatting`): de begroting van de profielen;
+    zonder zegt de kaart dat er nog geen is."""
+    regels = [*_titels(taken), "", *(schatting or [
+        "Een schatting van de tokens kan ik nog niet geven: er zijn nog geen eerdere runs om op te baseren."])]
     if plafond:
         regels.append(f"Ze stoppen bij ~{plafond:,} tokens samen, een kwart van wat je deze week nog hebt: daarna start "
                       "er geen nieuwe meer, en wat loopt maakt af.".replace(",", "."))
-    regels.append(f"Er lopen er hoogstens {parallel} tegelijk. Laat dit venster open tot ze klaar zijn.")
+    if len(taken) > 1:
+        regels.append(f"Er lopen er hoogstens {parallel} tegelijk. Laat dit venster open tot ze klaar zijn.")
+    else:
+        regels.append("Laat dit venster open tot hij klaar is.")
     toelichting = "\n".join(regels)
     if len(toelichting) > 1000:
         toelichting = toelichting[:999].rsplit("\n", 1)[0] + "\n…"
+    vraag = (f"Zal ik deze {len(taken)} subagents aan het werk zetten?" if len(taken) > 1
+             else "Zal ik deze subagent aan het werk zetten?")
     return {"intake_id": f"sa-{delegatie_id}", "modus": "subagent", "soort": "vraag", "stap": "sa_start", "nr": 1,
-            "totaal": 1, "vraag": f"Zal ik deze {len(taken)} subagents aan het werk zetten?", "toelichting": toelichting,
-            "opties": [{"label": "Start de subagents", "waarde": "start"}], "meerkeuze": False, "vrije_tekst": False,
-            "overslaanbaar": False}
+            "totaal": 1, "vraag": vraag, "toelichting": toelichting,
+            "opties": [{"label": "Start de subagents" if len(taken) > 1 else "Start de subagent", "waarde": "start"}],
+            "meerkeuze": False, "vrije_tekst": False, "overslaanbaar": False}
 
 
 async def plan_klaar(state: Mapping[str, Any], opdrachten: list[tuple[str, SubagentOpdracht]], *, settings: Any,
-                     api: Any | None = None, parallel: int = REGIE_PARALLEL) -> tuple[str, dict[str, Any] | None]:
+                     api: Any | None = None, parallel: int = REGIE_PARALLEL, leesronde: dict[str, Any] | None = None,
+                     schatting: list[str] | None = None) -> tuple[str, dict[str, Any] | None]:
     """Meer subagents: het plan bij de api, als delegatie die wacht (geen slot), en de kaart voor de jurist. (de tekst
-    voor het gesprek, de kaart; zonder kaart is de tekst een weigering)."""
+    voor het gesprek, de kaart; zonder kaart is de tekst een weigering). Een plan van de leesronde (5e) draagt
+    `leesronde` (waar de uitkomst landt) en mag één taak hebben; na afloop legt de code het vast, geen bundel."""
     user_id = state.get("user_id", "") or ""
     eigen_api = api is None
     api = api or WetsanalyseApi(settings, user_id)
@@ -1039,11 +1048,13 @@ async def plan_klaar(state: Mapping[str, Any], opdrachten: list[tuple[str, Subag
         delegatie = await api.start_delegatie({
             "soort": "subagent", "werkgebied_id": state.get("werkgebied_id", "") or "",
             "gesprek_id": state.get("gesprek_id", "") or "", "opdracht": "subagent", "plan_id": plan_id,
-            "plan": {"taken": taken, **({"plafond": plafond} if plafond else {})}, "budget_aandeel": plafond or 0,
+            "plan": {"taken": taken, **({"plafond": plafond} if plafond else {}),
+                     **({"leesronde": leesronde} if leesronde else {})}, "budget_aandeel": plafond or 0,
             "status": "wacht"})
         tekst = (f"Ik leg je het plan voor: **{len(taken)}** subagents, elk in een eigen deelgesprek. Ze beginnen pas als "
-                 "je het bevestigt.")
-        return tekst, startkaart(str(delegatie["id"]), taken, plafond, parallel)
+                 "je het bevestigt." if len(taken) > 1 else
+                 "Ik leg je het plan voor: **1** subagent, in een eigen deelgesprek. Hij begint pas als je het bevestigt.")
+        return tekst, startkaart(str(delegatie["id"]), taken, plafond, parallel, schatting)
     except WetsanalyseApiFout:
         logger.warning("subagents: het plan kon niet bewaard worden", extra={"categorie": "technisch"})
         return "Het plan kon ik niet bewaren: de wetsanalyse-api haperde. Vraag het zo opnieuw.", None
@@ -1085,7 +1096,8 @@ async def voer_plan_uit(state: Mapping[str, Any], delegatie_id: str, stuur: Call
             return [], AL_BEANTWOORD
         plan = delegatie.get("plan") or {}
         taken = [t for t in plan.get("taken") or [] if t.get("profiel") in KIESBAAR]
-        if (delegatie.get("soort") != "subagent" or delegatie.get("status") != "wacht" or len(taken) < 2
+        if (delegatie.get("soort") != "subagent" or delegatie.get("status") != "wacht"
+                or len(taken) < (1 if plan.get("leesronde") else 2)
                 or (delegatie.get("uitkomst") or {}).get("kinderen")):
             return [], AL_BEANTWOORD
         try:

@@ -163,7 +163,9 @@ IntakeStap = Literal["naam", "aanleiding", "context", "doel", "typologie", "anal
                      "begrip_kiezen",
                      # Een subagent van de centrale agent (ADR-016 §A4, §A5; `intake_id` `sa-<delegatie>`): zijn vraag aan
                      # de jurist, en de bevestiging vóór meer dan één subagent.
-                     "sa_vraag", "sa_start"]
+                     "sa_vraag", "sa_start",
+                     # Een gat in het juridisch scenario (fase 5c, `intake_id` `sc-<scenario>`).
+                     "sc_gat"]
 
 
 class IntakeDeel(BaseModel):
@@ -218,7 +220,9 @@ class Vraagkaart(BaseModel):
     # `bs-<werkgebied>` en `deelvraag_id` de deelvraag waar het kaartje over gaat.
     # `subagent` (ADR-016 §A4): de vraag van een subagent, of de bevestiging vóór meer subagents; `intake_id` is dan
     # `sa-<delegatie>` en "n van N" telt de open vragen.
-    modus: Literal["samenstellen", "aanvullen", "bronselectie", "begrip", "subagent"] = "samenstellen"
+    # `scenario` (fase 5c): Lex vraagt bij een stap met een gat welke rechtsbetrekking ontstaat; `intake_id` is dan
+    # `sc-<scenario>` en `deelvraag_id` de stap.
+    modus: Literal["samenstellen", "aanvullen", "bronselectie", "begrip", "subagent", "scenario"] = "samenstellen"
     deelvraag_id: str = Field(default="", pattern=r"^[A-Za-z0-9-]{0,64}$")
     soort: Literal["vraag", "samenvatting"] = "vraag"
     stap: IntakeStap

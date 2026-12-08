@@ -24,7 +24,8 @@ from .agent_common import truncate
 logger = logging.getLogger("graph_qa.onderwerp")
 
 SOORT_NAAM = {"deelvraag": "Deelvraag", "bron": "Bronselectie", "kandidaat": "Kandidaat van Lex",
-              "begrip": "Begrip", "werkgebied": "Werkgebied", "bepaling": "Bepaling", "stuk": "Stuk"}
+              "begrip": "Begrip", "werkgebied": "Werkgebied", "bepaling": "Bepaling", "stuk": "Stuk",
+              "open_punt": "Open punt"}
 STAND = {"met_bron": "gedekt (er hoort een bron bij)", "geen_bron": "nog geen bron"}
 MAX_REGELS = 12
 MAX_TEKENS = 4000
@@ -109,6 +110,18 @@ def begrip_regels(begrip: dict[str, Any], voorstellen: dict[str, Any] | None) ->
     return regels
 
 
+def open_punt_regels(punt: dict[str, Any]) -> list[str]:
+    """Een open punt (G12): de vraag, de status, de lezingen en wat er nog te toetsen is."""
+    inhoud = punt.get("inhoud") or {}
+    regels = [f'Open punt: "{truncate(inhoud.get("vraag", ""), 400)}" (status {punt.get("status", "")})']
+    _lijst(regels, "Lezingen", [f"{lz.get('label', '')}: {truncate(lz.get('omschrijving', ''), 200)}"
+                                for lz in inhoud.get("lezingen") or []])
+    _lijst(regels, "Nog te toetsen", [f"{t.get('bronsoort', '')}: {truncate(t.get('omschrijving', ''), 160)}"
+                                      for t in inhoud.get("te_toetsen") or [] if not t.get("getoetst")])
+    regels.append("Lex kiest geen lezing: dat doet de jurist.")
+    return regels
+
+
 def als_blok(soort: str, regels: list[str] | None, label: str = "") -> str:
     """Het contextblok; zonder gegevens het label uit de werkplek met de zin dat ze ontbreken."""
     if regels is None:
@@ -158,6 +171,8 @@ async def haal(api: Any, onderwerp: dict[str, Any]) -> str:
             except Exception:  # noqa: BLE001 – zonder voorstellen staat de kaart er gewoon
                 voorstellen = None
             regels = begrip_regels(begrip, voorstellen)
+        elif soort == "open_punt":
+            regels = open_punt_regels(await api.haal_open_punt(wid, oid))
         else:
             regels = None
     except Exception:  # noqa: BLE001 – een storing is geen reden de vraag te laten vallen

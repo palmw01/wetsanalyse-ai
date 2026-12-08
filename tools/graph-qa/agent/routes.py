@@ -64,6 +64,14 @@ ROUTES: tuple[Route, ...] = (
           "workflow/diagram_uitwerken", "vóór het model",
           "Per formulering van één bepaling de stand van begrip, regel, voorbeeld en open punt, zonder model; daarna "
           "de volgende stap als suggestie (fase 4d, G11)."),
+    Route("leesronde", "Onderbouw de lezingen, zoek de interpretatie", "agent.leesronde:is_leesrondevraag",
+          "workflow/leesronde", "vóór het model",
+          "Het leesplan uit code bij een open punt of begrip (wetsgeschiedenis en rechtspraak), met een bevestiging; "
+          "wat gelezen én geciteerd is, legt de code vast als onderbouwing of voorstel (fase 5e, G12)."),
+    Route("scenario_aanvullen", "Vul het scenario aan uit de analyse", "agent.scenario_aanvullen:is_aanvulvraag",
+          "workflow/scenario_aanvullen", "vóór het model",
+          "Het stapvoorstel van het scenario in code, naast het gesprek; een model alleen bij een stap met een gat, met "
+          "getoetste kandidaten (fase 5c)."),
     Route("contenttoets", "Content toetsen op juistheid en volledigheid", "agent.contenttoets:is_contenttoets",
           "agentprofiel/contenttoets", "vóór het model",
           "Een plugin naast de wetsanalyse: de code zet de content in het bronspoor, het profiel toetst (proefvlag)."),

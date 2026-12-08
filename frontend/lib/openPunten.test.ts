@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   BLOKKERENDE_STANDEN, BRONSOORT_LABEL, METHODE_LABEL, VORM_LABEL, aanSoorten, aanhakingTekst, besluitFout, blokkeert,
-  alleOnderbouwing, filterPunten, inhoudMetToets, keuzeZin, uitkomstUitVondsten, vondstenVoor, nieuwePuntInhoud, nieuwFout, ordenPunten, puntenAlsMarkdown, puntenBij, telPer, vraagOnderwerp,
+  alleOnderbouwing, filterPunten, inhoudMetToets, keuzeZin, uitkomstUitVondsten, vondstenVoor, nieuwePuntInhoud, nieuwFout, ordenPunten, puntenAlsMarkdown, puntenBij, telPer, vraagOnderwerp, kanOnderbouwen, onderbouwOnderwerp,
   type OpenPunt,
 } from "./openPunten";
 
@@ -161,6 +161,19 @@ describe("de lijst van het werkgebied (G1, G2)", () => {
     const n = { soort: "onderzoekspunt" as const, vraag: " Waarom? ", toelichting: "", geval: "1", lezingen: [] };
     expect(nieuwePuntInhoud({ soort: "markering", id: "e1" }, n).hangt_aan).toEqual([{ soort: "markering", id: "e1", geval: "" }]);
     expect(nieuwePuntInhoud({ soort: "regel", id: "r1" }, n).hangt_aan).toEqual([{ soort: "geval", id: "r1", geval: "1" }]);
+  });
+});
+
+describe("de leesronde (G12, fase 5e)", () => {
+  it("een open punt met een open toets aan wetsgeschiedenis of rechtspraak kan Lex onderbouwen", () => {
+    const toets = (bronsoort: "wetsgeschiedenis" | "jurisprudentie" | "beleid", getoetst = false) =>
+      ({ bronsoort, omschrijving: "", getoetst, uitkomst: "" });
+    expect(kanOnderbouwen(punt({ id: "p" }, { te_toetsen: [toets("jurisprudentie")] }))).toBe(true);
+    expect(kanOnderbouwen(punt({ id: "p" }, { te_toetsen: [toets("wetsgeschiedenis", true), toets("beleid")] }))).toBe(false);
+    expect(kanOnderbouwen(punt({ id: "p", status: "gekozen" }, { te_toetsen: [toets("jurisprudentie")] }))).toBe(false);
+    expect(kanOnderbouwen(punt({ id: "p" }))).toBe(false);
+    expect(onderbouwOnderwerp(punt({ id: "p9" }))).toEqual({ soort: "open_punt", werkgebied_id: "w", id: "p9",
+      label: "Telt een deelbetaling?" });
   });
 });
 

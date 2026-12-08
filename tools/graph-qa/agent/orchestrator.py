@@ -49,6 +49,7 @@ from .nodes.keuzekaart import bouw_keuzekaart_node
 from .nodes.lijst import bouw_lijst_node
 from .nodes.overzicht import bouw_overzicht_node, route_na_overzicht
 from .nodes.bronselectie import bronselectie_node
+from .nodes.scenario_aanvullen import scenario_aanvullen_node
 from .nodes.werkgebied import werkgebied_intake_node
 from .nodes.agent_taak import agent_taak_node
 from .nodes.supervisie import (
@@ -295,17 +296,23 @@ def build_graph(
     g.add_edge("werkgebied_intake", END)
     add("bronselectie", functools.partial(bronselectie_node, b))
     g.add_edge("bronselectie", END)
+    add("scenario_aanvullen", functools.partial(scenario_aanvullen_node, b))
+    g.add_edge("scenario_aanvullen", END)
     add("agent_taak", functools.partial(agent_taak_node, b))
     g.add_edge("agent_taak", END)
 
     ingangen: dict[Hashable, str] = {naam: naam for naam in (
         "agent", "annoteer", "annotaties_zoeken", "bron_lezen", "bron_lijst", "begrippen_zoeken", "overzicht_bouwen",
         "bepaling_lezen", "regels_zoeken", "contenttoets_voorbereiden", "lijst_bouwen", "keuzekaart_bouwen", "diagram_uitwerken",
-        "werkgebied_intake", "bronselectie", "agent_taak", "afwijzen")}
+        "werkgebied_intake", "bronselectie", "scenario_aanvullen", "agent_taak", "afwijzen")}
     # De plannen van de centrale agent (ADR-016 §A5): meer subagents, en de regisseur als tool. Eén stap en klaar.
-    from .nodes.delegatie_plan import regie_voorstel_node, subagent_plan_node
+    from .nodes.delegatie_plan import leesronde_plan_node, regie_voorstel_node, subagent_plan_node
     add("subagent_plan", functools.partial(subagent_plan_node, b))
     g.add_edge("subagent_plan", END)
+    # De leesronde (G12, fase 5e): het leesplan uit code bij een open punt of begrip, en de bevestiging.
+    add("leesronde_plan", functools.partial(leesronde_plan_node, b))
+    g.add_edge("leesronde_plan", END)
+    ingangen["leesronde_plan"] = "leesronde_plan"
     # Twee of drie subagents die de code zelf herkent (`nodes/subagent_route.py`): ook rechtstreeks vanuit de ingang.
     ingangen["subagent_plan"] = "subagent_plan"
     add("regie_voorstel", functools.partial(regie_voorstel_node, b))

@@ -44,9 +44,9 @@ def test_planning_is_de_standaardvorm():
         "lijst_bouwen", "keuzekaart_bouwen", "diagram_uitwerken",
             "annoteer", "emit", "advance",
         "afwijzen",
-        "werkgebied_intake", "bronselectie", "agent_taak",
+        "werkgebied_intake", "bronselectie", "scenario_aanvullen", "agent_taak",
         # De centrale agent (ADR-016): de overdracht en de nodes van de delegatie.
-        "overdracht", "subagent_vervolg", "subagent_plan", "regie_voorstel", "subagent_route",
+        "overdracht", "subagent_vervolg", "subagent_plan", "regie_voorstel", "subagent_route", "leesronde_plan",
     }
     assert edges == {
         # De overdracht van de centrale agent aan een route in code (ADR-016 §A1), en de delegatie (§A3–§A5).
@@ -59,6 +59,8 @@ def test_planning_is_de_standaardvorm():
         ("ingang", "subagent_vervolg", "", True), ("advance", "subagent_vervolg", "", True),
         ("subagent_vervolg", "agent", "", True), ("subagent_vervolg", EIND, "einde", True),
         ("ingang", "subagent_plan", "", True), ("advance", "subagent_plan", "", True), ("subagent_plan", EIND, "", False),
+        # De leesronde (fase 5e): het leesplan uit code en de bevestiging, één stap en klaar.
+        ("ingang", "leesronde_plan", "", True), ("advance", "leesronde_plan", "", True), ("leesronde_plan", EIND, "", False),
         ("regie_voorstel", EIND, "", False),
         ("ingang", "subagent_route", "", True), ("advance", "subagent_route", "", True),
         ("subagent_route", "agent", "", False),
@@ -123,6 +125,9 @@ def test_planning_is_de_standaardvorm():
         # (nodes/bronselectie.py).
         ("ingang", "bronselectie", "", True),
         ("bronselectie", EIND, "", False),
+        # Het scenario aanvullen uit de analyse (fase 5c, nodes/scenario_aanvullen.py): één stap per beurt.
+        ("ingang", "scenario_aanvullen", "", True),
+        ("scenario_aanvullen", EIND, "", False),
         # Een taak van een agent op het werkgebied (F3c): deelvragen, begrippen, het werkgebied
         # annoteren. Eén taak per beurt, zonder verify/finalize (nodes/agent_taak.py).
         ("ingang", "agent_taak", "", True),
@@ -150,6 +155,7 @@ def test_planning_is_de_standaardvorm():
         ("advance", "afwijzen", "", True),
         ("advance", "werkgebied_intake", "", True),
         ("advance", "bronselectie", "", True),
+        ("advance", "scenario_aanvullen", "", True),
         ("advance", "agent_taak", "", True),
         ("advance", EIND, "einde", True),
     } | ANNOTATIEKETEN
@@ -176,5 +182,6 @@ def test_stopbewaking_zit_om_elke_node():
         "annoteer", "emit", "advance", "afwijzen", "verify", "finalize", "annotaties_zoeken", "bron_lezen", "bron_lijst",
         "begrippen_zoeken", "regels_zoeken", "contenttoets_voorbereiden", "overzicht_bouwen", "bepaling_lezen",
         "lijst_bouwen", "keuzekaart_bouwen", "diagram_uitwerken", "werkgebied_intake", "bronselectie",
-        "agent_taak", "overdracht", "subagent_vervolg", "subagent_plan", "regie_voorstel", "subagent_route",
+        "scenario_aanvullen", "agent_taak", "overdracht", "subagent_vervolg", "subagent_plan", "regie_voorstel", "subagent_route",
+        "leesronde_plan",
     }

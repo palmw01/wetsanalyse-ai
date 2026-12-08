@@ -56,7 +56,8 @@ function itemsVan(b: Bericht, reeksen: Map<string, Bericht[]>, uid: () => string
   // De bronselectie (spoor J) draagt naast haar artefact een kaartje: dat blijft een antwoord, anders
   // is de open vraag na herladen weg. Het paneel opent de werkplek zelf (`toonVastgelegdeBeurt`). Zonder
   // kaartje (een oud bericht *Gevonden bepalingen*, nu een bronselectie) blijft het gewoon een chip.
-  if (art && (art.soort !== "bronselectie" || !b.vraagkaart)) return [artefactItem(b, art, uid())];
+  // Zo ook het scenario dat Lex aanvult (fase 5c): met een vraag erbij blijft het een antwoord.
+  if (art && ((art.soort !== "bronselectie" && art.soort !== "scenario") || !b.vraagkaart)) return [artefactItem(b, art, uid())];
   return [antwoordItem(b, uid())];
 }
 

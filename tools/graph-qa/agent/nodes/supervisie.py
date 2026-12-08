@@ -29,8 +29,13 @@ from ..bronselectie import is_bronselectievraag
 from ..welke_wijziging import melding as welke_wijziging
 from ..overdracht import _delegatie_stand, is_standvraag
 from ..diagram_uitwerken import is_diagramvraag
+from ..leesronde import is_leesrondevraag
+from ..scenario_aanvullen import GEEN_WERKGEBIED as SCENARIO_ZONDER_WERKGEBIED
+from ..scenario_aanvullen import INTAKE_PREFIX as SCENARIO_PREFIX
+from ..scenario_aanvullen import is_aanvulvraag
 from ..keuzekaart import is_keuzevraag
-from ..models import ACTIE_TAAK, BRONSELECTIE_ACTIES, DIAGRAM_ACTIES, INTAKE_ACTIES, KEUZE_ACTIES, LIJST_ACTIES
+from ..models import (ACTIE_TAAK, BRONSELECTIE_ACTIES, DIAGRAM_ACTIES, INTAKE_ACTIES, KEUZE_ACTIES, LEESRONDE_ACTIES,
+                      LIJST_ACTIES, SCENARIO_ACTIES)
 from ..focus import bij_advies, bij_onderwerp
 from ..kaart_beurt import KAARTPREFIX, uit_keuze
 from ..narratie import _stap, doel_in_woorden
@@ -159,6 +164,39 @@ def _diagram(writer, state: State) -> dict[str, Any]:
     logger.info("worker gekozen", extra={"categorie": "functioneel", "worker": "diagram_uitwerken"})
     return {"specialist": "", "plan": "", "worker_plan": [], "worker_idx": 0, "afwijzen": False,
             "annotaties_lezen": False, "diagram_route": True}
+
+
+def _leesronde(writer, state: State) -> dict[str, Any]:
+    """De leesronde (G12, fase 5e, `agent/leesronde.py`): het plan uit code bij een open punt of een begrip, met de
+    bevestiging van meer subagents. Zonder werkgebied of zonder zo'n onderwerp een vaste zin, en geen model."""
+    from .delegatie_plan import LEESRONDE_ZONDER
+
+    o = state.get("onderwerp") or {}
+    if not (o.get("werkgebied_id") or state.get("werkgebied_id")) or o.get("soort") not in ("open_punt", "begrip"):
+        _stap(writer, "Lex", "zegt waar de leesronde begint", route="leesronde")
+        return {"specialist": "", "plan": "", "worker_plan": [], "worker_idx": 0, "afwijzen": True,
+                "afwijs_melding": LEESRONDE_ZONDER, "afwijs_stap": "geen open punt of begrip: geen leesplan",
+                "annotaties_lezen": False}
+    _stap(writer, "Lex", "maakt een leesplan bij " + ("het open punt" if o.get("soort") == "open_punt" else "het begrip"),
+          route="leesronde")
+    logger.info("worker gekozen", extra={"categorie": "functioneel", "worker": "leesronde"})
+    return {"specialist": "leesronde", "plan": "", "worker_plan": [], "worker_idx": 0, "afwijzen": False,
+            "annotaties_lezen": False}
+
+
+def _scenario_aanvullen(writer, state: State, waarom: str) -> dict[str, Any]:
+    """Lex vult het juridisch scenario aan uit de analyse (fase 5c, `agent/scenario_aanvullen.py`): het stapvoorstel in
+    code, een model alleen bij een gat. Buiten een werkgebied is er geen scenario: een vaste zin, en geen model."""
+    if not state.get("werkgebied_id"):
+        _stap(writer, "Lex", "zegt waar een scenario aangevuld wordt", route="scenario_aanvullen")
+        return {"specialist": "", "plan": "", "worker_plan": [], "worker_idx": 0, "afwijzen": True,
+                "afwijs_melding": SCENARIO_ZONDER_WERKGEBIED, "afwijs_stap": "geen werkgebied: geen scenario om aan te vullen",
+                "annotaties_lezen": False}
+    _stap(writer, "Lex", waarom, route="scenario_aanvullen")
+    logger.info("worker gekozen", extra={"categorie": "functioneel", "worker": "scenario_aanvullen"})
+    return {"specialist": "scenario_aanvullen", "worker_plan": ["scenario_aanvullen"], "worker_idx": 0,
+            "plan": "het juridisch scenario aanvullen uit de analyse", "afwijzen": False, "annotaties_lezen": False,
+            "intake_modus": ""}
 
 
 def _overzicht(writer, vraag: str) -> dict[str, Any]:
@@ -632,18 +670,26 @@ def _kies_subagent(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm
     return None
 
 
+def _kies_kaartklik(b: Bouw, writer, state: State) -> dict[str, Any]:
+    """Een klik op een vraagkaartje: het voorvoegsel van de intake zegt bij welke route hij hoort."""
+    intake_id = str((state.get("intake_actie") or {}).get("intake_id", ""))
+    if intake_id.startswith("bs-"):
+        return _bronselectie(writer, "verwerkt je keuze in de bronselectie")
+    if intake_id.startswith(KAARTPREFIX):
+        return _begrip_keuze(writer, state)
+    if intake_id.startswith(SUBAGENT_PREFIX):
+        return _subagent_vervolg(b, writer, state)
+    if intake_id.startswith(SCENARIO_PREFIX):
+        return _scenario_aanvullen(writer, state, "verwerkt je antwoord in het juridisch scenario")
+    return _werkgebied(writer, "verwerkt het antwoord op het kaartje")
+
+
 def _kies_klik(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: dict[str, Any]) -> dict[str, Any] | None:
     """Een klik op een kaartje, suggestie of commando: vóór alles en zonder model."""
     # Een klik op een vraagkaartje, of een verzoek om een werkgebied samen te stellen: vóór alles en
     # zonder modelaanroep. De klik weet al waar hij bij hoort; de startzin heeft een vaste vorm.
     if state.get("intake_actie"):
-        if str((state.get("intake_actie") or {}).get("intake_id", "")).startswith("bs-"):
-            return _bronselectie(writer, "verwerkt je keuze in de bronselectie")
-        if str((state.get("intake_actie") or {}).get("intake_id", "")).startswith(KAARTPREFIX):
-            return _begrip_keuze(writer, state)
-        if str((state.get("intake_actie") or {}).get("intake_id", "")).startswith(SUBAGENT_PREFIX):
-            return _subagent_vervolg(b, writer, state)
-        return _werkgebied(writer, "verwerkt het antwoord op het kaartje")
+        return _kies_kaartklik(b, writer, state)
     if (actie := state.get("actie")) in LIJST_ACTIES:
         # Een lijstcommando van de werkplek (`/regelingen`, …): de lijst in code, zonder model (`nodes/lijst.py`).
         _stap(writer, "Lex", "zet de lijst op een rij", route="lijst")
@@ -656,6 +702,12 @@ def _kies_klik(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: di
     if state.get("actie") in DIAGRAM_ACTIES:
         # *Werk dit diagram uit* (fase 4d, G11): de stand per formulering, zonder model; de jurist kiest de volgende stap.
         return _diagram(writer, state)
+    if state.get("actie") in LEESRONDE_ACTIES:
+        # *Onderbouw de lezingen* of *Zoek de interpretatie* (fase 5e): het leesplan uit code, met een bevestiging.
+        return _leesronde(writer, state)
+    if state.get("actie") in SCENARIO_ACTIES:
+        # Vul het scenario aan uit de analyse (fase 5c): het stapvoorstel in code, een model alleen bij een gat.
+        return _scenario_aanvullen(writer, state, "vult het juridisch scenario aan uit de analyse")
     if state.get("actie") == "contenttoets" or is_contenttoets(state.get("question", "")):
         # Een plugin naast de wetsanalyse (plan contenttoets): vóór elke andere route, want de content kan alles noemen.
         return _contenttoets(b, writer, state)
@@ -692,6 +744,10 @@ def _kies_werkgebied(b: Bouw, writer, state: State, modus: str, gesprek: str, vo
     if modus == "auto" and not _open_kaartje(state) and is_diagramvraag(state.get("question", "")):
         # "Werk dit diagram uit" (fase 4d, G11): de stand per formulering, zonder model; buiten een werkgebied een vaste zin.
         return _diagram(writer, state)
+    if modus == "auto" and not _open_kaartje(state) and is_leesrondevraag(state.get("question", ""),
+                                                                         (state.get("onderwerp") or {}).get("soort", "")):
+        # "Onderbouw de lezingen", "zoek de wetsgeschiedenis bij dit open punt" (fase 5e): het leesplan uit code.
+        return _leesronde(writer, state)
     if modus == "auto" and state.get("werkgebied_id") and (melding := geen_deelvraag(state)):
         return melding
     if modus == "auto" and state.get("werkgebied_id") and (taak := werkgebied_annoteeropdracht(state.get("question", ""))):
@@ -699,6 +755,10 @@ def _kies_werkgebied(b: Bouw, writer, state: State, modus: str, gesprek: str, vo
         # agent las het als vraag naar bestaande annotaties en annoteerde niets. Een opdracht om het werkgebied of de
         # bronnen onder de deelvragen te annoteren is de annotatie-agent, met zijn bevestiging, zonder model.
         return _agent(writer, state, "annotatie", taak, "")
+    if modus == "auto" and not _open_kaartje(state) and is_aanvulvraag(state.get("question", "")):
+        # "Vul het scenario aan uit de analyse" (fase 5c): vóór de stap `scenario` van de intake, die het scenario uit het
+        # praktijkvoorbeeld opstelt. Buiten een werkgebied een vaste zin.
+        return _scenario_aanvullen(writer, state, "vult het juridisch scenario aan uit de analyse")
     if modus == "auto" and state.get("werkgebied_id") and is_scenariovraag(state.get("question", "")):
         # "Stel het juridisch scenario op …" (G10c): de stap `scenario` van het aanvullen, zonder model voor de route.
         # Buiten een werkgebied blijft het de centrale agent, met de methode uit de skill: tekst, geen object.
@@ -1019,10 +1079,13 @@ def na_herschrijven(b: Bouw, writer, state: State, vraag: str, *, alleen: str = 
 _SPECIALIST_INGANG: dict[Any, str] = {
     "werkgebied": "werkgebied_intake",
     "bronselectie": "bronselectie",
+    "scenario_aanvullen": "scenario_aanvullen",
     "agent_taak": "agent_taak",
     "subagent_vervolg": "subagent_vervolg",
     "subagent_route": "subagent_route",
     "subagent_plan": "subagent_plan",
+    # De leesronde (fase 5e): het leesplan uit code en de bevestiging, één stap en klaar.
+    "leesronde": "leesronde_plan",
 }
 
 # De routevlaggen in de state met hun ingang (`_entry_node`), in volgorde: de eerste die staat, wint.

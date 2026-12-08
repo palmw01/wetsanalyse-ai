@@ -9,6 +9,7 @@ import { StatusLabel } from "@/components/ui/Lijst";
 import { Melding } from "@/components/ui/Melding";
 import { Kaart } from "@/components/ui/Pagina";
 import { Uitklap } from "@/components/ui/Uitklap";
+import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
 import { foutTekst, haalScenarioVoorstel } from "@/lib/api";
 import {
   EFFECT_LABEL, VOORSTEL_VELDEN, VOORSTEL_VELD_LABEL, metVoorstel, voorstelZin,
@@ -138,14 +139,20 @@ export function VoorstelUitAnalyse({ scenario, kan, bewaar }: {
   }
   if (!voorstel.stappen.length) return null;
   const alles = kan && actueel && voorstel.telling.over_te_nemen > 1;
+  // Een stap zonder rechtsgevolg: Lex vraagt per gat welke rechtsbetrekking ontstaat (fase 5c), in het gesprek.
+  const gaten = kan && voorstel.telling.met_gat > 0;
   return (
     <Kaart titel="Voorstel uit de analyse" data-scenario-voorstel={voorstel.telling.over_te_nemen}
       toelichting="De toestand en de rechtsgevolgen per stap zoals de relaties creëert, wijzigt en beëindigt vanaf het rechtsfeit ze geven, zonder model. Wat je zelf invulde, wordt nooit overschreven."
-      acties={alles && (
-        <Button size="sm" variant="secondary" disabled={bezig} onClick={() => void neemOver()} data-voorstel-alles>
-          Alles overnemen
-        </Button>
-      )}>
+      acties={(alles || gaten) && (<>
+        {gaten && <VraagLexKnop tekst="Vul aan met Lex" naam="Vul het scenario aan met Lex"
+          onderwerp={{ soort: "werkgebied", werkgebied_id: scenario.werkgebied_id, id: scenario.werkgebied_id, label: "" }} />}
+        {alles && (
+          <Button size="sm" variant="secondary" disabled={bezig} onClick={() => void neemOver()} data-voorstel-alles>
+            Alles overnemen
+          </Button>
+        )}
+      </>)}>
       <p className="mb-3 text-sm text-muted" data-voorstel-zin>{voorstelZin(voorstel.telling)}</p>
       <div className="space-y-2">
         {voorstel.stappen.map((s) => (

@@ -16,12 +16,13 @@ import { besluitOpenPunt, foutTekst, haalRegel, lijstOpenPunten, maakOpenPunt, o
 import { aantal } from "@/lib/aantal";
 import {
   ADRES_LABEL, BRONSOORT_LABEL, METHODE_LABEL, OPEN_PUNT_STATUS_LABEL, SOORT_KEUZES, VORM_LABEL, aanhaking, aanhakingTekst,
-  besluitFout, blokkeert, inhoudMetToets, keuzeZin, nieuwePuntInhoud, nieuwFout, ordenPunten, soortLabel, uitkomstUitVondsten,
-  vondstenVoor,
+  besluitFout, blokkeert, inhoudMetToets, kanOnderbouwen, keuzeZin, nieuwePuntInhoud, nieuwFout, onderbouwOnderwerp, ordenPunten,
+  soortLabel, uitkomstUitVondsten, vondstenVoor,
   type BesluitInvoer, type Geadresseerde, type Grondslag, type Methode, type OpenPunt, type OpenPuntNieuw, type PuntDoel,
   type Vorm,
 } from "@/lib/openPunten";
 import { DefinitieOnderbouwing } from "@/components/werkgebieden/DefinitieOnderbouwing";
+import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
 import { gevalLabels, type Regel } from "@/lib/regels";
 import { isRevisieConflict } from "@/lib/werkgebied";
 import { begripPad, bronPad, elementPad } from "@/lib/werkgebiedPaden";
@@ -251,7 +252,16 @@ export function PuntRij({ punt: p, werkgebiedId, alleenLezen, onGewijzigd, regel
   );
   const inhoud = <>
     <PuntInhoud punt={p} werkgebiedId={werkgebiedId} alleenLezen={alleenLezen} onGewijzigd={onGewijzigd} />
-    {vraag && <div className="mt-2">{vraag}</div>}
+    {(vraag || (!alleenLezen && kanOnderbouwen(p))) && (
+      <div className="mt-2 flex flex-wrap gap-2">
+        {vraag}
+        {/* De leesronde (G12, fase 5e): Lex leest bij de open toetsen; vastleggen doet de code, kiezen de jurist. */}
+        {!alleenLezen && kanOnderbouwen(p) && (
+          <VraagLexKnop onderwerp={onderbouwOnderwerp(p)} tekst="Onderbouw de lezingen"
+            naam="Vraag Lex de lezingen van dit punt te onderbouwen" />
+        )}
+      </div>
+    )}
     {!alleenLezen && regels.length > 0 && (
       <Omhangen punt={p} werkgebiedId={werkgebiedId} regels={regels} opvolger={opvolger} onGewijzigd={onGewijzigd} />
     )}

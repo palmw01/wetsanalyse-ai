@@ -346,6 +346,7 @@ const AFBREKEN: Record<Vraagkaart["modus"], string> = {
   bronselectie: "Zet de bronselectie stil",
   begrip: "Laat maar",
   subagent: "Laat maar",
+  scenario: "Stop met aanvullen",
   samenstellen: "Stop met samenstellen",
 };
 
