@@ -7,6 +7,7 @@ import { isGeaccordeerd, type Regel } from "./regels";
 import type { Scenario } from "./scenario";
 import { isOpen } from "./bronKandidaten";
 import type { OpenPunt } from "./openPunten";
+import type { BronselectieOverzicht } from "./bronselectie";
 
 /** Dezelfde tonen als `StatusLabel` (`components/ui/Lijst`); `lib/` importeert geen componenten. */
 type StatusToon = "groen" | "geel" | "neutraal";
@@ -229,6 +230,47 @@ function bronselectieKaart(wg: Werkgebied, kandidaten: BronKandidaat[] | null | 
 }
 
 const EENHEID_KLAAR = ["afgerond", "beoordeeld", "zonder_markeringen"];
+
+/** De tweede regel van een teller op het overzicht: hoeveel er af is, in de woorden van de artefactkaart. Geen regel
+ *  zonder iets te tellen; anders "alle beoordeeld" of "3 van 10 beoordeeld" (met `wat` erbij als het getal van de
+ *  teller over iets anders gaat: "1 van 4 deelvragen beoordeeld"). */
+export function tellerVoortgang(klaar: number, totaal: number, woord: string, wat?: readonly [string, string]):
+  string | undefined {
+  if (!totaal) return undefined;
+  if (klaar === totaal) return wat ? `alle ${totaal === 1 ? wat[0] : wat[1]} ${woord}` : `alle ${woord}`;
+  return `${klaar} van ${wat ? aantal(totaal, wat[0], wat[1]) : totaal} ${woord}`;
+}
+
+export interface OverzichtTeller { getal: number | undefined; sub?: string }
+
+/** De vier tellers van het overzicht (één patroon, besluit gebruiker 8 dec 2026): elk een aantal, met de voortgang
+ *  als tweede regel waar die bestaat. Een getal dat niet laadde, is `undefined` (een streep), geen nul. */
+export function overzichtTellers(
+  wg: Werkgebied,
+  stand: { gesprekken: unknown[] | null; begrippen: BegripSamenvatting[] | null; werkvoorraad: Werkvoorraad | null },
+  selectie: BronselectieOverzicht | null,
+): Record<"gesprekken" | "bronnen" | "bepalingen" | "begrippen", OverzichtTeller> {
+  const wv = stand.werkvoorraad;
+  const dv = selectie?.modus === "deelvragen" ? selectie.deelvragen : [];
+  const actief = stand.begrippen?.filter((b) => b.status !== "vervangen");
+  return {
+    gesprekken: { getal: stand.gesprekken?.length },
+    bronnen: {
+      getal: wg.bronnen.length,
+      sub: tellerVoortgang(dv.filter((d) => d.status === "beoordeeld" && !d.opnieuw_bekijken).length, dv.length,
+        "beoordeeld", ["deelvraag", "deelvragen"]),
+    },
+    bepalingen: wv ? {
+      getal: wv.eenheden.length,
+      sub: tellerVoortgang(wv.eenheden.filter((e) => EENHEID_KLAAR.includes(e.stand.status)).length, wv.eenheden.length,
+        "beoordeeld"),
+    } : { getal: undefined },
+    begrippen: actief ? {
+      getal: actief.length,
+      sub: tellerVoortgang(actief.filter((b) => b.status === "geaccordeerd").length, actief.length, "geaccordeerd"),
+    } : { getal: undefined },
+  };
+}
 
 function annotatieKaart(wv: Werkvoorraad | null | undefined): ArtefactKaart {
   const eenheden = wv?.eenheden.length ?? 0;

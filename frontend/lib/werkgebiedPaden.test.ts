@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Werkgebied } from "./types";
-import { DOSSIER_TABS, artefactKaarten, artefactPad, isDossierDeel, begripPad, bronPad, deelvraagPad, elementPad, oudeTabNaar, projectPad, selectieStand, type Werkvoorraad } from "./werkgebiedPaden";
+import { DOSSIER_TABS, artefactKaarten, artefactPad, isDossierDeel, begripPad, bronPad, deelvraagPad, elementPad, oudeTabNaar, overzichtTellers, projectPad, selectieStand, tellerVoortgang, type Werkvoorraad } from "./werkgebiedPaden";
 
 const wg = (extra: Partial<Werkgebied> = {}): Werkgebied => ({
   id: "wg1", naam: "Invorderingsrente", status: "in_voorbereiding", revisie: 4, peildatum: null, aangemaakt_door: "t",
@@ -130,5 +130,49 @@ describe("artefactKaarten – karakterisering", () => {
       scenarios: [null, [], [{ status: "concept", happy: true }], [{ status: "geaccordeerd", happy: true }]]
         .map((scenarios) => kaarten({ scenarios })[1]),
     }).toMatchSnapshot();
+  });
+});
+
+describe("overzichtTellers – één patroon: een aantal, de voortgang eronder", () => {
+  const leeg = { gesprekken: null, begrippen: null, werkvoorraad: null };
+
+  it("tellerVoortgang: niets te tellen geeft geen regel, anders alle of n van m", () => {
+    expect(tellerVoortgang(0, 0, "beoordeeld")).toBeUndefined();
+    expect(tellerVoortgang(10, 10, "beoordeeld")).toBe("alle beoordeeld");
+    expect(tellerVoortgang(3, 10, "beoordeeld")).toBe("3 van 10 beoordeeld");
+    expect(tellerVoortgang(1, 4, "beoordeeld", ["deelvraag", "deelvragen"])).toBe("1 van 4 deelvragen beoordeeld");
+    expect(tellerVoortgang(0, 1, "beoordeeld", ["deelvraag", "deelvragen"])).toBe("0 van 1 deelvraag beoordeeld");
+    expect(tellerVoortgang(4, 4, "beoordeeld", ["deelvraag", "deelvragen"])).toBe("alle deelvragen beoordeeld");
+  });
+
+  it("de bepalingen zijn een aantal, geen breuk; de beoordeling staat eronder", () => {
+    const wv = { selecties: [], te_annoteren: [], volledig: true, eenheden: [
+      { bron_iri: "a", label: "a", stand: { status: "afgerond" } },
+      { bron_iri: "b", label: "b", stand: { status: "nieuw" } },
+    ] } as unknown as Werkvoorraad;
+    const t = overzichtTellers(wg(), { ...leeg, werkvoorraad: wv }, null);
+    expect(t.bepalingen).toEqual({ getal: 2, sub: "1 van 2 beoordeeld" });
+  });
+
+  it("begrippen tellen zonder vervangen, met het aantal geaccordeerd", () => {
+    const begrippen = [{ status: "geaccordeerd" }, { status: "concept" }, { status: "vervangen" }] as never;
+    expect(overzichtTellers(wg(), { ...leeg, begrippen }, null).begrippen).toEqual({ getal: 2, sub: "1 van 2 geaccordeerd" });
+  });
+
+  it("bronnen dragen de bronselectie per deelvraag; opnieuw bekijken telt niet als beoordeeld", () => {
+    const selectie = { modus: "deelvragen", deelvragen: [
+      { status: "beoordeeld", opnieuw_bekijken: false }, { status: "beoordeeld", opnieuw_bekijken: true },
+      { status: "in_behandeling", opnieuw_bekijken: false },
+    ] } as never;
+    const t = overzichtTellers(wg({ bronnen: [{}, {}] as never }), leeg, selectie);
+    expect(t.bronnen).toEqual({ getal: 2, sub: "1 van 3 deelvragen beoordeeld" });
+  });
+
+  it("wat niet laadde is een streep, geen nul, en zonder voortgang geen tweede regel", () => {
+    const t = overzichtTellers(wg(), leeg, null);
+    expect(t.gesprekken).toEqual({ getal: undefined });
+    expect(t.bepalingen).toEqual({ getal: undefined });
+    expect(t.begrippen).toEqual({ getal: undefined });
+    expect(t.bronnen).toEqual({ getal: 0, sub: undefined });
   });
 });
