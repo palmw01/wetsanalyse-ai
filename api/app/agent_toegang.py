@@ -112,6 +112,8 @@ TOEGESTAAN: frozenset[tuple[str, str]] = frozenset({
     # G12 (plan methode-gaten fase 5, 5d): Lex zet bij een lezing wat hij in de wetsgeschiedenis of de rechtspraak las,
     # met de letterlijke passage. Alleen toevoegen; de keuze, de status en het afvinken van `te_toetsen` blijven van de jurist.
     ("POST", "/v1/werkgebieden/{}/open-punten/{}/onderbouwing"),
+    # De leesronde (5e): het open punt lezen (lezingen, grondslag, `te_toetsen`) om er een leesplan uit te maken.
+    ("GET", "/v1/werkgebieden/{}/open-punten/{}"),
     ("PUT", "/v1/werkgebieden/{}/begrippen-runs/{}/batches/{}"),
     ("PUT", "/v1/werkgebieden/{}/begrippen-runs/{}/uitkomst"),
     ("PUT", "/v1/werkgebieden/{}/begrippen-runs/{}/verdieping"),

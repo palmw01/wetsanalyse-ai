@@ -46,7 +46,7 @@ def test_planning_is_de_standaardvorm():
         "afwijzen",
         "werkgebied_intake", "bronselectie", "agent_taak",
         # De centrale agent (ADR-016): de overdracht en de nodes van de delegatie.
-        "overdracht", "subagent_vervolg", "subagent_plan", "regie_voorstel", "subagent_route",
+        "overdracht", "subagent_vervolg", "subagent_plan", "regie_voorstel", "subagent_route", "leesronde_plan",
     }
     assert edges == {
         # De overdracht van de centrale agent aan een route in code (ADR-016 §A1), en de delegatie (§A3–§A5).
@@ -59,6 +59,8 @@ def test_planning_is_de_standaardvorm():
         ("ingang", "subagent_vervolg", "", True), ("advance", "subagent_vervolg", "", True),
         ("subagent_vervolg", "agent", "", True), ("subagent_vervolg", EIND, "einde", True),
         ("ingang", "subagent_plan", "", True), ("advance", "subagent_plan", "", True), ("subagent_plan", EIND, "", False),
+        # De leesronde (fase 5e): het leesplan uit code en de bevestiging, één stap en klaar.
+        ("ingang", "leesronde_plan", "", True), ("advance", "leesronde_plan", "", True), ("leesronde_plan", EIND, "", False),
         ("regie_voorstel", EIND, "", False),
         ("ingang", "subagent_route", "", True), ("advance", "subagent_route", "", True),
         ("subagent_route", "agent", "", False),
@@ -177,4 +179,5 @@ def test_stopbewaking_zit_om_elke_node():
         "begrippen_zoeken", "regels_zoeken", "contenttoets_voorbereiden", "overzicht_bouwen", "bepaling_lezen",
         "lijst_bouwen", "keuzekaart_bouwen", "diagram_uitwerken", "werkgebied_intake", "bronselectie",
         "agent_taak", "overdracht", "subagent_vervolg", "subagent_plan", "regie_voorstel", "subagent_route",
+        "leesronde_plan",
     }

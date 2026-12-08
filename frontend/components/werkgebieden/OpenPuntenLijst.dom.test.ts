@@ -47,6 +47,18 @@ describe("de lijst", () => {
     expect(screen.getByText("1 punt wacht op een besluit van de jurist.")).toBeTruthy();
   });
 
+  it("een punt met een open toets aan de rechtspraak krijgt Onderbouw de lezingen (fase 5e)", async () => {
+    const p4 = punt("p4", {}, [{ soort: "regel", id: "r1", geval: "", label: "regel" }]);
+    p4.inhoud.te_toetsen = [{ bronsoort: "jurisprudentie", omschrijving: "", getoetst: false, uitkomst: "" }];
+    api.lijstOpenPunten.mockResolvedValue([...PUNTEN, p4]);
+    render(h(OpenPuntenLijst, { werkgebiedId: "wg1", naam: "Termijnen" }));
+    await screen.findByText("Vraag p4");
+    const knop = document.querySelector('[data-open-punt="p4"] [data-vraag-lex="open_punt"]') as HTMLAnchorElement;
+    expect(knop.textContent).toBe("Onderbouw de lezingen");
+    expect(knop.getAttribute("href")).toBe("/workbench?werkgebied=wg1&vraag=open_punt%3Ap4&vraag_label=Vraag+p4");
+    expect(document.querySelector('[data-open-punt="p1"] [data-vraag-lex="open_punt"]')).toBeNull();
+  });
+
   it("filtert op aan wie, soort, stand en waar het aan hangt", async () => {
     render(h(OpenPuntenLijst, { werkgebiedId: "wg1", naam: "Termijnen" }));
     fireEvent.click(await screen.findByText("Voor de wetgever (1)"));

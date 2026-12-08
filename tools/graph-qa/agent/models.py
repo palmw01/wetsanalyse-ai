@@ -133,7 +133,7 @@ class Onderwerp(BaseModel):
     Een markering is hier geen soort: die vraag blijft de adviesvraag (`modus: "advies"` met
     `context`), byte-gelijk aan wat de werkplek al stuurde."""
 
-    soort: Literal["deelvraag", "bron", "kandidaat", "begrip", "werkgebied", "bepaling", "stuk"]
+    soort: Literal["deelvraag", "bron", "kandidaat", "begrip", "werkgebied", "bepaling", "stuk", "open_punt"]
     # Het werkgebied van het object; een bepaling of een stuk kan ook zonder (ontdubbelen PR 5: *Vraag Lex* in het
     # bronvenster, op de bronpagina en de annotatiepagina).
     werkgebied_id: str = Field(default="", pattern=r"^[A-Za-z0-9-]{0,64}$")
@@ -210,7 +210,7 @@ Actie = Literal["werkgebied_annoteren", "deelvragen_annoteren", "deelvragen_voor
                 "regels_inventariseren", "regels_opstellen", "regels_toetsen", "regels_uitsluiting",
                 "regels_voorbeelden",
                 "regelingen", "klassen", "werkgebieden", "connectors", "graaf", "documenten", "regels", "kies_lezing",
-                "diagram_uitwerken"]
+                "diagram_uitwerken", "lezingen_onderbouwen", "interpretatie_zoeken"]
 # Een regie binnen het werkgebied (ADR-012): de regisseur verdeelt het werk over deelgesprekken. Geen taak van een agent
 # maar een eigen stroom (`agent/regie/regisseur.py`); met `plan_id` start hij het bevestigde plan. `regie_uitwerken` (G11):
 # de volgende fase langs de werkvolgorde van het werkgebied (`regie/werkvolgorde.py`).
@@ -224,6 +224,9 @@ LIJST_ACTIES = ("regelingen", "klassen", "werkgebieden", "regels", "connectors",
 KEUZE_ACTIES = ("kies_lezing",)
 # *Werk dit diagram uit* (G11, K4, `agent/diagram_uitwerken.py`): een vaste workflow bij één bepaling, zonder model.
 DIAGRAM_ACTIES = ("diagram_uitwerken",)
+# De leesronde (G12, fase 5e, `agent/leesronde.py`): *Onderbouw de lezingen* bij een open punt en *Zoek de interpretatie*
+# bij een begrip. Het plan komt uit code, de subagents starten pas na de bevestiging; Lex kiest geen lezing.
+LEESRONDE_ACTIES = ("lezingen_onderbouwen", "interpretatie_zoeken")
 # Acties die eerst om een bevestiging vragen; alleen daar hoort `bevestigd` bij.
 BEVESTIG_ACTIES = ("werkgebied_annoteren", "deelvragen_annoteren", "begrippen_meedenken")
 

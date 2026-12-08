@@ -29,8 +29,10 @@ from ..bronselectie import is_bronselectievraag
 from ..welke_wijziging import melding as welke_wijziging
 from ..overdracht import _delegatie_stand, is_standvraag
 from ..diagram_uitwerken import is_diagramvraag
+from ..leesronde import is_leesrondevraag
 from ..keuzekaart import is_keuzevraag
-from ..models import ACTIE_TAAK, BRONSELECTIE_ACTIES, DIAGRAM_ACTIES, INTAKE_ACTIES, KEUZE_ACTIES, LIJST_ACTIES
+from ..models import (ACTIE_TAAK, BRONSELECTIE_ACTIES, DIAGRAM_ACTIES, INTAKE_ACTIES, KEUZE_ACTIES, LEESRONDE_ACTIES,
+                      LIJST_ACTIES)
 from ..focus import bij_advies, bij_onderwerp
 from ..kaart_beurt import KAARTPREFIX, uit_keuze
 from ..narratie import _stap, doel_in_woorden
@@ -159,6 +161,24 @@ def _diagram(writer, state: State) -> dict[str, Any]:
     logger.info("worker gekozen", extra={"categorie": "functioneel", "worker": "diagram_uitwerken"})
     return {"specialist": "", "plan": "", "worker_plan": [], "worker_idx": 0, "afwijzen": False,
             "annotaties_lezen": False, "diagram_route": True}
+
+
+def _leesronde(writer, state: State) -> dict[str, Any]:
+    """De leesronde (G12, fase 5e, `agent/leesronde.py`): het plan uit code bij een open punt of een begrip, met de
+    bevestiging van meer subagents. Zonder werkgebied of zonder zo'n onderwerp een vaste zin, en geen model."""
+    from .delegatie_plan import LEESRONDE_ZONDER
+
+    o = state.get("onderwerp") or {}
+    if not (o.get("werkgebied_id") or state.get("werkgebied_id")) or o.get("soort") not in ("open_punt", "begrip"):
+        _stap(writer, "Lex", "zegt waar de leesronde begint", route="leesronde")
+        return {"specialist": "", "plan": "", "worker_plan": [], "worker_idx": 0, "afwijzen": True,
+                "afwijs_melding": LEESRONDE_ZONDER, "afwijs_stap": "geen open punt of begrip: geen leesplan",
+                "annotaties_lezen": False}
+    _stap(writer, "Lex", "maakt een leesplan bij " + ("het open punt" if o.get("soort") == "open_punt" else "het begrip"),
+          route="leesronde")
+    logger.info("worker gekozen", extra={"categorie": "functioneel", "worker": "leesronde"})
+    return {"specialist": "leesronde", "plan": "", "worker_plan": [], "worker_idx": 0, "afwijzen": False,
+            "annotaties_lezen": False}
 
 
 def _overzicht(writer, vraag: str) -> dict[str, Any]:
@@ -656,6 +676,9 @@ def _kies_klik(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: di
     if state.get("actie") in DIAGRAM_ACTIES:
         # *Werk dit diagram uit* (fase 4d, G11): de stand per formulering, zonder model; de jurist kiest de volgende stap.
         return _diagram(writer, state)
+    if state.get("actie") in LEESRONDE_ACTIES:
+        # *Onderbouw de lezingen* of *Zoek de interpretatie* (fase 5e): het leesplan uit code, met een bevestiging.
+        return _leesronde(writer, state)
     if state.get("actie") == "contenttoets" or is_contenttoets(state.get("question", "")):
         # Een plugin naast de wetsanalyse (plan contenttoets): vóór elke andere route, want de content kan alles noemen.
         return _contenttoets(b, writer, state)
@@ -692,6 +715,10 @@ def _kies_werkgebied(b: Bouw, writer, state: State, modus: str, gesprek: str, vo
     if modus == "auto" and not _open_kaartje(state) and is_diagramvraag(state.get("question", "")):
         # "Werk dit diagram uit" (fase 4d, G11): de stand per formulering, zonder model; buiten een werkgebied een vaste zin.
         return _diagram(writer, state)
+    if modus == "auto" and not _open_kaartje(state) and is_leesrondevraag(state.get("question", ""),
+                                                                         (state.get("onderwerp") or {}).get("soort", "")):
+        # "Onderbouw de lezingen", "zoek de wetsgeschiedenis bij dit open punt" (fase 5e): het leesplan uit code.
+        return _leesronde(writer, state)
     if modus == "auto" and state.get("werkgebied_id") and (melding := geen_deelvraag(state)):
         return melding
     if modus == "auto" and state.get("werkgebied_id") and (taak := werkgebied_annoteeropdracht(state.get("question", ""))):
@@ -1023,6 +1050,8 @@ _SPECIALIST_INGANG: dict[Any, str] = {
     "subagent_vervolg": "subagent_vervolg",
     "subagent_route": "subagent_route",
     "subagent_plan": "subagent_plan",
+    # De leesronde (fase 5e): het leesplan uit code en de bevestiging, één stap en klaar.
+    "leesronde": "leesronde_plan",
 }
 
 # De routevlaggen in de state met hun ingang (`_entry_node`), in volgorde: de eerste die staat, wint.

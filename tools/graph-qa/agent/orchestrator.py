@@ -303,9 +303,13 @@ def build_graph(
         "bepaling_lezen", "regels_zoeken", "contenttoets_voorbereiden", "lijst_bouwen", "keuzekaart_bouwen", "diagram_uitwerken",
         "werkgebied_intake", "bronselectie", "agent_taak", "afwijzen")}
     # De plannen van de centrale agent (ADR-016 §A5): meer subagents, en de regisseur als tool. Eén stap en klaar.
-    from .nodes.delegatie_plan import regie_voorstel_node, subagent_plan_node
+    from .nodes.delegatie_plan import leesronde_plan_node, regie_voorstel_node, subagent_plan_node
     add("subagent_plan", functools.partial(subagent_plan_node, b))
     g.add_edge("subagent_plan", END)
+    # De leesronde (G12, fase 5e): het leesplan uit code bij een open punt of begrip, en de bevestiging.
+    add("leesronde_plan", functools.partial(leesronde_plan_node, b))
+    g.add_edge("leesronde_plan", END)
+    ingangen["leesronde_plan"] = "leesronde_plan"
     # Twee of drie subagents die de code zelf herkent (`nodes/subagent_route.py`): ook rechtstreeks vanuit de ingang.
     ingangen["subagent_plan"] = "subagent_plan"
     add("regie_voorstel", functools.partial(regie_voorstel_node, b))

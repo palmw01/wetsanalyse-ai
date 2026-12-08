@@ -30,7 +30,8 @@ import type { DossierVeld } from "./werkgebied";
  *    toevoegen, met de treffers en hun tekst als kaartje. Zoeken in de graaf hoort bij het gesprek, niet bij een
  *    artefact: daarop lees, bewerk en besluit je. */
 
-export type OnderwerpSoort = "markering" | "deelvraag" | "bron" | "kandidaat" | "begrip" | "werkgebied" | "bepaling" | "stuk";
+export type OnderwerpSoort = "markering" | "deelvraag" | "bron" | "kandidaat" | "begrip" | "werkgebied" | "bepaling" | "stuk"
+  | "open_punt";
 /** De objecten uit een werkgebied: ze dragen altijd een werkgebied en een id daarin. */
 export type ObjectSoort = Exclude<OnderwerpSoort, "markering" | "bepaling" | "stuk">;
 
@@ -66,6 +67,8 @@ export const ACTIES = [
   "kies_lezing",
   // *Werk dit diagram uit* (graph-qa `DIAGRAM_ACTIES`, fase 4d, G11): de stand per formulering, zonder model.
   "diagram_uitwerken",
+  // De leesronde (graph-qa `LEESRONDE_ACTIES`, fase 5e, G12): het leesplan uit code, eerst een bevestiging.
+  "lezingen_onderbouwen", "interpretatie_zoeken",
   // De lijstcommando's (`lib/lijst.ts`, graph-qa `LIJST_ACTIES`): een lijst in code, zonder werkgebied.
   "regelingen", "klassen", "werkgebieden", "connectors", "graaf", "documenten", "regels",
 ] as const;
@@ -102,7 +105,7 @@ export type OnderwerpVerzoek =
 
 export const SOORT_LABEL: Record<OnderwerpSoort, string> = {
   markering: "Markering", deelvraag: "Deelvraag", bron: "Bron", kandidaat: "Kandidaat", begrip: "Begrip",
-  werkgebied: "Werkgebied", bepaling: "Bepaling", stuk: "Stuk",
+  werkgebied: "Werkgebied", bepaling: "Bepaling", stuk: "Stuk", open_punt: "Open punt",
 };
 
 interface Module<O> {
@@ -250,6 +253,13 @@ const SUGGESTIES: Record<ObjectSoort, Suggestie[]> = {
     { tekst: "Geef voorbeelden", actie: "voorbeelden", commando: { naam: "voorbeelden", hulp: "Voorbeelden die er wel en niet onder vallen" } },
     { tekst: "Stel relaties voor", actie: "relaties", commando: { naam: "relaties", hulp: "Relaties met andere begrippen, als voorstel" } },
     { tekst: "Wat is het betekenisverschil met ", invullen: true, commando: { naam: "verschil", hulp: "Zet de vraag klaar; jij noemt het andere begrip" } },
+    // De leesronde (fase 5e, G12): wetsgeschiedenis en rechtspraak bij de dragende passages, als voorstel op de kaart.
+    { tekst: "Zoek de interpretatie", actie: "interpretatie_zoeken", commando: { naam: "interpretatie", hulp: "Lex leest de wetsgeschiedenis en de rechtspraak; wat hij citeert, komt als voorstel op de kaart (eerst een bevestiging)" } },
+  ],
+  // Een open punt (G12, fase 5e): Lex leest bij de open toetsen en legt vast wat hij citeert; de keuze blijft van jou.
+  open_punt: [
+    { tekst: "Onderbouw de lezingen", actie: "lezingen_onderbouwen", commando: { naam: "onderbouw", hulp: "Lex leest de wetsgeschiedenis en de rechtspraak bij de open toetsen (eerst een bevestiging)" } },
+    { tekst: "Waarin verschillen de lezingen?" },
   ],
 };
 
@@ -261,6 +271,7 @@ export const MODULES: { markering: Module<Markering>; bepaling: Module<Bepaling>
   deelvraag: objectModule(() => SUGGESTIES.deelvraag),
   bron: objectModule(() => SUGGESTIES.bron),
   kandidaat: objectModule(() => SUGGESTIES.kandidaat),
+  open_punt: objectModule(() => SUGGESTIES.open_punt),
   // Bij een leeg veld (`veld`) eerst de suggestie die precies dat veld aanvult.
   begrip: objectModule((o) => o.veld === "uitleg"
     ? [...SUGGESTIES.begrip.filter((s) => s.actie === "uitleg"), ...SUGGESTIES.begrip.filter((s) => s.actie !== "uitleg")]
@@ -289,6 +300,8 @@ const WAAR: Record<Exclude<OnderwerpSoort, "markering">, { titel: string; reden:
     voorbeeld: { soort: "kandidaat", werkgebied_id: "", id: "", label: "" } },
   bepaling: { titel: "Bij een bepaling", reden: "alleen met Vraag Lex bij een bepaling",
     voorbeeld: { soort: "bepaling", bron_iri: "", label: "" } },
+  open_punt: { titel: "Bij een open punt", reden: "alleen met Vraag Lex bij een open punt",
+    voorbeeld: { soort: "open_punt", werkgebied_id: "", id: "", label: "" } },
   stuk: { titel: "Bij een stuk", reden: "alleen met Vraag Lex bij een stuk uit een bron naast de wet",
     voorbeeld: { soort: "stuk", connector: "", stuk_id: "", label: "" } },
 };
@@ -331,7 +344,7 @@ export function actieVerzoek(o: Object_ | Bepaling, actie: VraagLexActie) {
 
 // --- Buiten de werkplek: naar het gesprek met het onderwerp klaar ---------------------------------------
 
-const SOORTEN: ObjectSoort[] = ["deelvraag", "bron", "kandidaat", "begrip", "werkgebied"];
+const SOORTEN: ObjectSoort[] = ["deelvraag", "bron", "kandidaat", "begrip", "werkgebied", "open_punt"];
 const ID = /^[A-Za-z0-9-]{1,64}$/;
 
 const BRON_IRI = /^urn:bwb:[A-Za-z0-9:._-]{1,200}$/;

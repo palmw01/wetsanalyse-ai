@@ -209,6 +209,25 @@ Uit de verkenning van `origin/master` (8 dec 2026):
   - de tokens als delta van het verbruik. Het plafond staat in de brief.
 - **Klaar als.** Bij een open punt met `te_toetsen` vindt Lex na één bevestiging per lezing de stukken, met een passage.
   De jurist ziet ze naast de lezingen en beslist.
+- **Stand (8 dec 2026): gebouwd, PR naar master; de meting volgt op acceptatie.**
+  - `tools/graph-qa/agent/leesronde.py`: het plan (`plan_open_punt`, `plan_begrip`), de ingang in tekst
+    (`is_leesrondevraag`), het filter op gelezen én geciteerd (`vondsten`), de toewijzing (`toewijzing`) en het vastleggen
+    (`leg_vast`). De node `leesronde_plan` (`nodes/delegatie_plan.py`) maakt het plan en de bevestiging, de acties
+    `lezingen_onderbouwen` en `interpretatie_zoeken` (`LEESRONDE_ACTIES`) en het onderwerp `open_punt` zijn nieuw.
+  - De bevestiging is de kaart `sa_start` van meer subagents, nu ook met één taak als het plan van de leesronde is, en
+    met een schatting uit code: de grens van elk profiel (300k) bij elkaar, onder het plafond.
+  - Na de klik legt `subagent_vervolg` vast (`_leesronde_vast`): geen bundel van de centrale agent, want er is niets te
+    kiezen. De tekst uit code noemt per lezing de vindplaatsen en wat niet vastgelegd kon worden.
+  - Over welke lezing een stuk gaat: de opdracht vraagt de subagent per stuk een regel `<id> lezing <label>` of
+    `geen lezing` in de bevindingen; de code leest die vorm en hangt de bron alleen bij precies één bekende lezing aan
+    de lezing, anders aan het punt. De instantie komt uit `orgaan` van het gelezen stuk; de stand (onherroepelijk) kent
+    de connector niet, die zet de api op `onbekend`.
+  - In de werkplek staat *Onderbouw de lezingen* op elke rij van een open punt met een open toets aan wetsgeschiedenis
+    of rechtspraak (de lijst, de keuzekaart en de regelkaart), en *Zoek de interpretatie* bij een begrip.
+  - Het agent-token mag het open punt lezen (`GET …/open-punten/{id}`); schrijven blijft `POST …/onderbouwing` en de
+    kaartrun van het begrip.
+  - Tests: `tools/graph-qa/tests/werkgebied/test_leesronde.py`, de routeringsset en de vraagLex- en open-punten-tests
+    in de frontend.
 
 ## 7. Beslisvragen
 
