@@ -12,6 +12,7 @@ niet meer aan. Een nieuwe stand wordt een nieuwe map.
 | `werkgebied.json` | Het dossier: analysevraag, afbakening, aanleiding, praktijkvoorbeelden, peildatum, bronselecties en deelvragen. |
 | `bepalingen.json` | Per bronselectie de tekst per bronnode, de lagen (alle `geaccordeerd`), de markeringen, de relaties, impliciete partijen en het regelskelet. |
 | `begrippen.json` | 21 begrippen, alle geaccordeerd, met koppelingen naar de markeringen. |
+| `primair.json` | Per markering het begrip dat ze primair aanduidt (`primair` uit `GET …/begrippen`). |
 | `regels.json` | R1–R8, elk volledig: gevallen, dragers met hun beoordeling, voorbeelden met oordeel, de poort, de gaten, de regeltekst en de opvolging. |
 | `regelketen.json` | De afgeleide hiërarchie (`GET …/regels/hierarchie`). |
 | `open_punten.json` | 20 open punten, alle besloten: 17 gekozen en 3 gesignaleerd. |
@@ -61,6 +62,23 @@ maand: 15 maart → 15 april; zes weken: 15 maart → 26 april). Daarnaast:
 - **R8**: de algemene bevoegdheid en de beperking tot dezelfde belasting en hetzelfde tijdvak.
 
 De api zet bij elk voorbeeld het signaal "beoordeeld door wie het maakte": het team werkt onder één account.
+
+## De set voor de regelmeting
+
+`eval/regelsets/termijnen.json` is dezelfde stand in de vorm `regelmeting/1` van `eval/regels_meting.py` (fase 4b). Hij
+wordt gemaakt uit de bestanden hierboven met `bevries_regels_termijnen.py --regelset`; deze map blijft de bron. De
+verwachting komt uit de geaccordeerde regels:
+
+- **dragers**: de dragers met rol `grondslag`, per klasse (Afleidingsregel, Rechtsbetrekking, Tijdsaanduiding);
+- **regels**: per regel de naam van het uitvoerbegrip, de soort, de invoer op volgorde, het aantal gevallen en de
+  grondslag. Drie regels (R2, R3, R4) hebben dezelfde uitvoer *vervaldag*; de meting koppelt per uitvoer, dus daar
+  telt hoogstens één van de drie;
+- **gaten**: alleen wat de api met een code geeft (skelet, regel, keten). Een gat zonder code, zoals een
+  `uitzondering_op` naar een contextbron, staat hier niet in;
+- **uitsluiting**: het oordeel van de jurist (`UITSLUITING` in het script). Bij R5 overlappen lid 5 en lid 6 met lid 7
+  zoals de voorwaarden er nu staan: een positieve aanslag met een dagtekening vóór het jaar valt onder beide. De paren
+  tussen R2, R3 en R4 ontbreken: hun gevallen dragen dezelfde labels, en de meting sleutelt een paar op de labels;
+- **kringen**: geen.
 
 ## Wat verschilt van november
 

@@ -75,6 +75,11 @@ def bepalingen(bff, werkgebied: dict) -> list[dict]:
     return uit
 
 
+def _begrippen(data: dict) -> dict[str, Any]:
+    """De begrippen en per markering het begrip dat ze primair aanduidt (`primair`, voor de regelmeting)."""
+    return {"begrippen.json": data["begrippen"], "primair.json": data["primair"]}
+
+
 def bevries(bff) -> dict[str, Any]:
     data = _ok(bff("GET", "/api/werkgebieden?q=" + _q(WERKGEBIED_NAAM)), "Werkgebieden")
     wid = next(w["id"] for w in data["werkgebieden"] if w["naam"] == WERKGEBIED_NAAM)
@@ -90,7 +95,7 @@ def bevries(bff) -> dict[str, Any]:
                                                          "context", "doel", "praktijkvoorbeelden", "gebeurtenis",
                                                          "regelingen", "thema", "peildatum", "bronnen", "deelvragen")},
         "bepalingen.json": bepalingen(bff, werkgebied),
-        "begrippen.json": _ok(bff("GET", f"{wg}/begrippen"), "Begrippen")["begrippen"],
+        **_begrippen(_ok(bff("GET", f"{wg}/begrippen"), "Begrippen")),
         "regels.json": regels,
         "regelketen.json": _ok(bff("GET", f"{wg}/regels/hierarchie"), "Hiërarchie"),
         "open_punten.json": _ok(bff("GET", f"{wg}/open-punten"), "Open punten")["open_punten"],
@@ -102,7 +107,92 @@ def bevries(bff) -> dict[str, Any]:
     }
 
 
+# --- de regelmeting (fase 4b, `eval/regels_meting.py`) -----------------------------------------------------------------
+#
+# `--regelset` maakt uit de losse bestanden één set in de vorm `regelmeting/1`: het dossier zoals de api het geeft, en de
+# verwachting van het team. De verwachting komt uit de geaccordeerde regels; de uitsluiting is het oordeel van de jurist.
+
+REGELSET = HIER / "regelsets" / "termijnen.json"
+DRAGERSOORT = {"Afleidingsregel": "afleidingsregel", "Rechtsbetrekking": "rechtsbetrekking",
+               "Tijdsaanduiding": "tijdsaanduiding"}
+
+#: Sluiten de gevallen van één uitvoer elkaar uit? Het oordeel van de jurist, per uitvoerbegrip (naam) en paar.
+#: De paren tussen de drie regels voor `vervaldag` staan er niet in: hun gevallen dragen dezelfde labels (twee keer "",
+#: drie keer "lid 5" enz.), en de meting sleutelt een paar op de labels; zie de README.
+UITSLUITING = {
+    "aantal termijnen": [("lid 5", "lid 6", "sluiten_uit"), ("lid 5", "lid 7", "sluiten_uit"),
+                         ("lid 6", "lid 7", "sluiten_uit")],
+    "termijnbedrag": [("lid 5", "lid 6", "sluiten_uit"), ("lid 5", "lid 7", "sluiten_niet_uit"),
+                      ("lid 6", "lid 7", "sluiten_niet_uit")],
+    "wijze van uitbetaling": [("in één keer", "anders", "sluiten_uit")],
+    "tijdstip van verrekening": [("rij 2", "rij 1", "sluiten_uit")],
+}
+
+
+def _lees(naam: str) -> Any:
+    return json.loads((UIT / naam).read_text(encoding="utf-8"))
+
+
+def _verwacht(bepalingen: list[dict], begrippen: list[dict], regels: list[dict], keten: dict) -> dict[str, Any]:
+    klasse = {m["id"]: m["klasse"] for b in bepalingen for m in b["markeringen"]}
+    naam = {b["id"]: b["inhoud"]["naam"] for b in begrippen}
+    dragers: dict[str, list[str]] = {s: [] for s in DRAGERSOORT.values()}
+    verwachte_regels = []
+    for r in regels:
+        grond = [d["element_id"] for d in r["dragers"] if d["rol"] == "grondslag"]
+        for e in grond:
+            soort = DRAGERSOORT.get(klasse.get(e, ""))
+            if soort and e not in dragers[soort]:
+                dragers[soort].append(e)
+        i = r["inhoud"]
+        verwachte_regels.append({"uitvoer": naam[i["uitvoer_begrip_id"]], "soort": i["soort"],
+                                 "invoer": [naam[x["begrip_id"]] for x in i["invoer"]],
+                                 "gevallen": len(i["gevallen"]), "grondslag": sorted(grond)})
+    gaten = {(g["code"], s["id"]) for b in bepalingen for s in b["skelet"].get("regels") or []
+             for g in s.get("gaten") or [] if g.get("code")}
+    gaten |= {(g["code"], r["id"]) for r in regels for g in r["gaten"] if g.get("code")}
+    gaten |= {(s["code"], ",".join(s.get("regel_ids") or [])) for s in keten.get("signalen") or [] if s.get("code")}
+    per_naam = {naam[r["inhoud"]["uitvoer_begrip_id"]]: r["inhoud"]["uitvoer_begrip_id"] for r in regels}
+    return {
+        "dragers": dragers,
+        "regels": verwachte_regels,
+        "gaten": [{"code": c, "waar": w} for c, w in sorted(gaten)],
+        "uitsluiting": [{"uitvoer_begrip_id": per_naam[u], "paren": [{"a": a, "b": b, "uitkomst": k} for a, b, k in p]}
+                        for u, p in UITSLUITING.items()],
+        "kringen": [list(s.get("regel_ids") or []) for s in keten.get("signalen") or [] if s.get("code") == "kring"],
+    }
+
+
+def regelset() -> dict[str, Any]:
+    """De set voor `eval/regels_meting.py`, uit de losse bestanden van deze map."""
+    werkgebied, bepalingen = _lees("werkgebied.json"), _lees("bepalingen.json")
+    begrippen, regels, keten = _lees("begrippen.json"), _lees("regels.json"), _lees("regelketen.json")
+    return {
+        "schema": "regelmeting/1", "naam": "termijnen",
+        "toelichting": "Het werkgebied Termijnen van 8 december 2026 (fase 4c), uit eval/regels_termijnen/ met "
+                       "bevries_regels_termijnen.py --regelset. De verwachting komt uit de geaccordeerde regels R1-R8 "
+                       "(dragers met rol grondslag, invoer op volgorde, aantal gevallen), de gaten met een code van de "
+                       "api (skelet, regel, keten) en het oordeel van de jurist over de uitsluiting.",
+        "dossier": {
+            "schema": "regelset/1", "werkgebied_id": werkgebied["id"],
+            "bepalingen": [{"bron_iri": b["bron_iri"], "label": b["label"], "rol": b["rol"],
+                            "lijst": {"elementen": b["markeringen"], "relaties": b["relaties"]}, "skelet": b["skelet"]}
+                           for b in bepalingen],
+            "begrippen": [{"id": b["id"], "naam": b["inhoud"]["naam"], "status": b["status"]} for b in begrippen],
+            "primair": _lees("primair.json"),
+            "regels": regels,
+            "keten": keten,
+        },
+        "verwacht": _verwacht(bepalingen, begrippen, regels, keten),
+    }
+
+
 def main() -> int:
+    if "--regelset" in sys.argv[1:]:
+        REGELSET.parent.mkdir(exist_ok=True)
+        REGELSET.write_text(json.dumps(regelset(), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(REGELSET.relative_to(HIER.parent))
+        return 0
     from importeer_regels_termijnen import bff_client  # noqa: PLC0415 - het pad komt hierboven
 
     bff = bff_client(os.environ["WETSANALYSE_ACC_URL"], os.environ["WETSANALYSE_ACC_TOKEN"].strip())
