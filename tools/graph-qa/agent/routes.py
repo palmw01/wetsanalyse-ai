@@ -60,6 +60,10 @@ ROUTES: tuple[Route, ...] = (
     Route("keuzekaart", "Welke keuzes staan open (bij een regel)", "agent.keuzekaart:is_keuzevraag",
           "workflow/keuzekaart", "vóór het model",
           "De open punten van het werkgebied of van één regel als kaart, zonder model; de jurist kiest (fase 4a)."),
+    Route("diagram_uitwerken", "Werk dit diagram uit", "agent.diagram_uitwerken:is_diagramvraag",
+          "workflow/diagram_uitwerken", "vóór het model",
+          "Per formulering van één bepaling de stand van begrip, regel, voorbeeld en open punt, zonder model; daarna "
+          "de volgende stap als suggestie (fase 4d, G11)."),
     Route("contenttoets", "Content toetsen op juistheid en volledigheid", "agent.contenttoets:is_contenttoets",
           "agentprofiel/contenttoets", "vóór het model",
           "Een plugin naast de wetsanalyse: de code zet de content in het bronspoor, het profiel toetst (proefvlag)."),

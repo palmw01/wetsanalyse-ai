@@ -13,6 +13,12 @@ de reeks, omdat hij zelf runs start:
 5. **De bundel** leest de stand bij de api na afloop (nooit modeltekst): opgeleverd, wacht op jou, mislukt of niet
    aan bod.
 
+**Langs het scenario** (G11, `werkvolgorde.py`): met de actie `regie_uitwerken` ("werk dit werkgebied uit") kiest de
+regisseur zelf de volgende fase van de werkvolgorde (de basisformuleringen, dan per stap van het happy scenario bronnen,
+annoteren, begrippen en regels, dan de varianten) en maakt het plan van die ene fase. De stand staat bij de api
+(`werkvoortgang`, soort `regie`): bij de start *in behandeling*, na een geslaagde fase *voorlopig afgerond*. Naspelen en
+de open punten wijst hij aan; die doet de jurist.
+
 De regisseur doet zelf geen besluit: opnemen, uitsluiten, beoordelen, afronden en accorderen zijn van de jurist.
 `API_AANROEPEN` legt vast welke api-methoden hij gebruikt; `tests/test_regisseur.py` bewaakt dat.
 """
@@ -24,12 +30,14 @@ import logging
 import re
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from ..observability import get_tracer
 from ..wetsanalyse_api import GesprekVerdwenen, WetsanalyseApi, WetsanalyseApiFout
-from .plan import Opdracht, Plan, Taak, kind_verzoek, plan_annoteren, plan_bronnen
+from . import werkvolgorde as wv
+from .plan import (OPDRACHT_KOP, TAAKAGENT_ACTIE, Opdracht, Plan, Taak, kind_verzoek, met_id, plan_annoteren, plan_bronnen,
+                   plan_taakagent)
 
 logger = logging.getLogger("graph_qa.regie")
 
@@ -42,6 +50,8 @@ HARTSLAG_S = 30.0
 STOP_PEIL_S = 0.5
 
 OPDRACHT_VAN_ACTIE: dict[str, Opdracht] = {"regie_bronnen": "bronnen", "regie_annoteren": "annoteren"}
+#: De actie van een plan langs de werkvolgorde (G11): de regisseur kiest de fase zelf, uit de stand bij de api.
+UITWERKEN = "regie_uitwerken"
 
 #: Het profiel van een regiekind (ADR-016 §A2: `retrieval`, de ophaalstap, `kiesbaar: false`): het kind zoekt de bronnen
 #: van één deelvraag of haalt op wat het annoteert, langs een route in code. Alleen op het event en in de meting: het
@@ -53,16 +63,13 @@ PROFIEL_KIND = "retrieval"
 #: van de besluiten van de jurist ertussen. Een klik geeft daarom eerst het plan van nu, met de gewone bevestiging.
 VOLGENDE_FASE = "0" * 16
 
-#: De fasen van "werk dit werkgebied uit" (agentset M04): elke fase eindigt waar de jurist beslist.
-FASEN_TEKST = ("Dit doe ik in fasen, met jou ertussen:\n"
-               "1. de bronnen per deelvraag zoeken (nu);\n"
-               "2. annoteren wat je per deelvraag opnam;\n"
-               "3. de begrippen voorstellen uit die annotaties.\n"
-               "Elke volgende fase begint pas als jij de vorige hebt beoordeeld; ik neem zelf niets op.\n\n")
+#: De fasen van "werk dit werkgebied uit" (agentset M04, G11): de fasen van de methode, elk eindigt waar de jurist beslist.
+FASEN_TEKST = wv.FASEN_TEKST
 
 #: De api-methoden die de regisseur gebruikt. Geen besluit: geen opnemen, uitsluiten, beoordelen, afronden of accorderen.
 API_AANROEPEN = frozenset({
     "haal_werkgebied", "haal_bronselectie", "haal_annotatie_werkvoorraad", "start_bronnen_run", "haal_bronnen_run",
+    "lijst_scenarios", "haal_werkvoortgang", "zet_werkvoortgang",
     "meld_bronnen_loopt", "zet_bronnen_uitkomst", "meld_bronnen_mislukt",
     "start_delegatie", "wijzig_delegatie", "maak_gesprek", "voeg_bericht_toe", "aclose"})
 
@@ -115,20 +122,30 @@ def _gesprekken(n: int) -> str:
 def voorstel_tekst(plan: Plan, parallel: int) -> str:
     """Wat Lex zegt vóór de bevestiging: het plan, de kosten en wat er niet meegaat."""
     n = len(plan.taken)
-    if plan.opdracht == "bronnen":
+    if plan.opdracht in TAAKAGENT_ACTIE:
+        wie = "de begrippen-agent stelt de begrippen voor" if plan.opdracht == "begrippen" else \
+            "de regels-agent stelt de afleidingsregels op"
+        kop = f"In een eigen deelgesprek: {wie}, uit wat er nu geannoteerd is."
+    elif plan.opdracht == "bronnen":
         kop = f"Ik zoek de bronnen per deelvraag, elk in een eigen deelgesprek: **{n}** {_gesprekken(n)}."
     else:
         b = sum(len(t.eenheden) for t in plan.taken)
         kop = (f"Ik annoteer **{b}** {'bepaling' if b == 1 else 'bepalingen'} onder de deelvragen, elk deel in een "
                f"eigen deelgesprek: **{n}** {_gesprekken(n)}.")
     regels = [kop, ""]
+    if plan.volgorde:
+        fase = next(t for f, _, t in wv.FASEN if f == plan.fase)
+        regels = [f"**{plan.stap[0].upper()}{plan.stap[1:]} · fase {plan.fase}: {fase}**", "", *regels]
     for t in plan.taken:
         regel = f"- {t.titel}" + (f": {t.vraag}" if t.vraag and t.onder_deelvraag else "")
         if t.soort == "annoteren" and t.schatting:
             regel += f" (~{_getal(t.schatting)} tokens)"
         regels.append(regel)
     regels.append("")
-    if plan.opdracht == "bronnen":
+    if plan.opdracht in TAAKAGENT_ACTIE:
+        regels.append("Dat kost geen tokens: de agent werkt in code, zonder model. Wat hij voorstelt, is een concept; "
+                      "accorderen doe jij.")
+    elif plan.opdracht == "bronnen":
         regels.append("Dat kost geen tokens: het zoeken gebeurt zonder model. Wat Lex vindt, is een voorstel; je neemt "
                       "per deelvraag zelf op wat je houdt.")
     elif plan.schatting:
@@ -140,7 +157,41 @@ def voorstel_tekst(plan: Plan, parallel: int) -> str:
                   "blijft staan als het onderweg stopt.")
     if plan.buiten:
         regels += ["", "Niet in dit plan:"] + [f"- {z}" for z in plan.buiten]
+    regels += _volgorde_regels(plan)
     return "\n".join(regels)
+
+
+def _volgorde_regels(plan: Plan) -> list[str]:
+    """Wat de werkvolgorde meldt en wat aan de jurist is (fase 4 en 5): de regie start het niet."""
+    regels = []
+    if plan.meldingen:
+        regels += ["", "Over de volgorde:"] + [f"- {z}" for z in plan.meldingen]
+    if plan.aan_jou:
+        regels += ["", "Aan jou (dat start ik niet):"] + [f"- {z}" for z in plan.aan_jou]
+    return regels
+
+
+def _wacht(plan: Plan, a: Afloop, stand: dict[str, Any]) -> list[str]:
+    """Wat er na één kind op de jurist wacht, uit de stand bij de api."""
+    t = a.taak
+    if plan.opdracht in TAAKAGENT_ACTIE:
+        wat = "de voorgestelde begrippen" if plan.opdracht == "begrippen" else "de conceptregels"
+        return [f"- {t.titel}: {wat} beoordelen en accorderen"] if a.uitkomst == "klaar" else []
+    if plan.opdracht == "bronnen":
+        telling = (stand.get("bronselectie") or {}).get(t.deelvraag_id) or {}
+        if not telling.get("voorgesteld"):
+            return []
+        return [f"- {t.titel}: {telling['voorgesteld']} voorgestelde "
+                f"{'bron' if telling['voorgesteld'] == 1 else 'bronnen'} in het paneel"]
+    uit = []
+    standen = [(stand.get("eenheden") or {}).get(i, "") for i in t.eenheden]
+    if te_beoordelen := sum(1 for s in standen if s == "te_beoordelen"):
+        uit.append(f"- {t.titel}: {te_beoordelen} "
+                   f"{'bepaling' if te_beoordelen == 1 else 'bepalingen'} met markeringen te beoordelen")
+    if a.uitkomst == "klaar" and (nieuw := sum(1 for s in standen if s == "nieuw")):
+        uit.append(f"- {t.titel}: {nieuw} {'bepaling' if nieuw == 1 else 'bepalingen'} nog niet "
+                   "geannoteerd (stopte op het budgetaandeel, of de annotatie botste met een collega)")
+    return uit
 
 
 def _bundel(plan: Plan, aflopen: list[Afloop], stand: dict[str, Any]) -> tuple[str, dict[str, Any]]:
@@ -158,20 +209,7 @@ def _bundel(plan: Plan, aflopen: list[Afloop], stand: dict[str, Any]) -> tuple[s
             mislukt.append(f"- {t.titel}: gestopt")
         else:
             mislukt.append(f"- {t.titel}: mislukt{f' ({a.reden})' if a.reden else ''}")
-        if plan.opdracht == "bronnen":
-            telling = (stand.get("bronselectie") or {}).get(t.deelvraag_id) or {}
-            if telling.get("voorgesteld"):
-                wacht.append(f"- {t.titel}: {telling['voorgesteld']} voorgestelde "
-                             f"{'bron' if telling['voorgesteld'] == 1 else 'bronnen'} in het paneel")
-        else:
-            standen = [(stand.get("eenheden") or {}).get(i, "") for i in t.eenheden]
-            te_beoordelen = sum(1 for s in standen if s == "te_beoordelen")
-            if te_beoordelen:
-                wacht.append(f"- {t.titel}: {te_beoordelen} "
-                             f"{'bepaling' if te_beoordelen == 1 else 'bepalingen'} met markeringen te beoordelen")
-            if a.uitkomst == "klaar" and (nieuw := sum(1 for s in standen if s == "nieuw")):
-                wacht.append(f"- {t.titel}: {nieuw} {'bepaling' if nieuw == 1 else 'bepalingen'} nog niet "
-                             "geannoteerd (stopte op het budgetaandeel, of de annotatie botste met een collega)")
+        wacht += _wacht(plan, a, stand)
     delen = []
     if opgeleverd:
         delen += ["**Opgeleverd**", *opgeleverd, ""]
@@ -179,7 +217,10 @@ def _bundel(plan: Plan, aflopen: list[Afloop], stand: dict[str, Any]) -> tuple[s
         delen += ["**Wacht op jou**", *wacht, ""]
     if mislukt:
         delen += ["**Mislukt of niet aan bod**", *mislukt, ""]
-    if plan.opdracht == "bronnen":
+    if plan.volgorde:
+        delen.append("Beoordeel wat er ligt; ik neem zelf niets op. De knop hieronder maakt het plan voor de volgende fase "
+                     "van de werkvolgorde, op de stand van dat moment.")
+    elif plan.opdracht == "bronnen":
         delen.append("Neem per deelvraag in het paneel op wat je wilt houden. Daarna is de volgende fase annoteren wat je "
                      "opnam: de knop hieronder maakt dat plan op de stand van dat moment.")
     else:
@@ -193,12 +234,15 @@ def _bundel(plan: Plan, aflopen: list[Afloop], stand: dict[str, Any]) -> tuple[s
 
 async def _stand_na(api: Any, plan: Plan) -> dict[str, Any]:
     """Wat er na afloop ligt: per deelvraag de telling van de bronselectie, of per bepaling haar stand."""
+    if plan.opdracht in TAAKAGENT_ACTIE:
+        return {}
     try:
         if plan.opdracht == "bronnen":
             ov = await api.haal_bronselectie(plan.werkgebied_id)
             return {"bronselectie": {v["id"]: v.get("telling") or {} for v in ov.get("deelvragen") or []}}
-        wv = await api.haal_annotatie_werkvoorraad(plan.werkgebied_id)
-        return {"eenheden": {e["bron_iri"]: (e.get("stand") or {}).get("status", "") for e in wv.get("eenheden") or []}}
+        voorraad = await api.haal_annotatie_werkvoorraad(plan.werkgebied_id)
+        return {"eenheden": {e["bron_iri"]: (e.get("stand") or {}).get("status", "")
+                             for e in voorraad.get("eenheden") or []}}
     except WetsanalyseApiFout:
         logger.warning("regie: de stand na afloop is niet te lezen", extra={"categorie": "technisch"})
         return {}
@@ -211,22 +255,82 @@ async def plan_van(api: Any, werkgebied_id: str, opdracht: Opdracht) -> Plan:
     return plan_annoteren(await api.haal_werkgebied(werkgebied_id), await api.haal_annotatie_werkvoorraad(werkgebied_id))
 
 
+def _geannoteerd(werkgebied: dict[str, Any], werkvoorraad: dict[str, Any], deelvragen: set[str] | None) -> bool:
+    """Heeft een bepaling onder deze deelvragen (None: het hele werkgebied) al een annotatie?"""
+    al = [e for e in werkvoorraad.get("eenheden") or [] if (e.get("stand") or {}).get("status", "nieuw") != "nieuw"]
+    if deelvragen is None:
+        return bool(al)
+    bronnen = {b for d in werkgebied.get("deelvragen") or [] if str(d.get("id")) in deelvragen for b in d.get("bronnen") or []}
+    return any(bronnen & set(e.get("selecties") or []) for e in al)
+
+
+async def plan_volgorde(api: Any, werkgebied_id: str) -> Plan:
+    """Het plan van de volgende fase langs de werkvolgorde (G11), uit de stand bij de api, zonder tokens en zonder iets
+    te schrijven. Een fase zonder werk slaat het over; wat het oversloeg, staat in de meldingen."""
+    wg = await api.haal_werkgebied(werkgebied_id)
+    scenarios = await api.lijst_scenarios(werkgebied_id)
+    volgorde = wv.bepaal(wg, scenarios)
+    stand = wv.standen(await api.haal_werkvoortgang(werkgebied_id, wv.SOORT))
+    meldingen = list(volgorde.meldingen)
+    aan_jou = tuple(wv.aan_jou(volgorde, stand, scenarios))
+    cache: dict[str, Any] = {}
+
+    async def werkvoorraad() -> dict[str, Any]:
+        if "wv" not in cache:
+            cache["wv"] = await api.haal_annotatie_werkvoorraad(werkgebied_id)
+        return cache["wv"]
+
+    for eenheid, fase in wv.kandidaten(volgorde, stand):
+        opdracht = wv.OPDRACHT_VAN_FASE[fase]
+        filter_ = {d.id for d in eenheid.deelvragen} if eenheid.id not in (wv.WERKGEBIED, wv.BASIS) else None
+        if opdracht in TAAKAGENT_ACTIE and not _geannoteerd(wg, await werkvoorraad(), filter_):
+            # Begrippen en regels rusten op annotaties: zonder geannoteerde bepaling bij deze eenheid start de taakagent
+            # niet, en de regie springt niet stil vooruit (de jurist blijft de poort tussen annoteren en 3a/3b).
+            meldingen.append("De basisformuleringen komen zodra er iets geannoteerd is; ik begin bij de eerste stap."
+                             if eenheid.soort == "basis" else
+                             f"{eenheid.label[0].upper()}{eenheid.label[1:]}, fase {fase}: wacht tot er een bepaling "
+                             "van deze stap geannoteerd is.")
+            continue
+        if opdracht == "bronnen":
+            if "bs" not in cache:
+                cache["bs"] = await api.haal_bronselectie(werkgebied_id)
+            plan = plan_bronnen(werkgebied_id, cache["bs"], deelvragen=filter_)
+        elif opdracht == "annoteren":
+            plan = plan_annoteren(wg, await werkvoorraad(), deelvragen=filter_)
+        else:
+            plan = plan_taakagent(werkgebied_id, opdracht, eenheid.label)
+        if not plan.taken:
+            meldingen.append(f"{eenheid.label[0].upper()}{eenheid.label[1:]}, fase {fase}: niets te doen"
+                             + (f" ({'; '.join(plan.buiten)})" if plan.buiten else "") + ".")
+            continue
+        return met_id(replace(plan, fase=fase, eenheid=eenheid.id, stap=eenheid.label, aan_jou=aan_jou,
+                               meldingen=tuple(meldingen)))
+    return Plan(opdracht="bronnen", werkgebied_id=werkgebied_id, taken=(), aan_jou=aan_jou, meldingen=tuple(meldingen),
+                buiten=("Alle fasen die ik doe (bronnen, annoteren, begrippen, regels) zijn bij elke stap gedaan.",))
+
+
 def voorstel(plan: Plan, parallel: int, *, bevestigd: str = "") -> tuple[str, dict[str, Any] | None]:
     """Wat Lex vóór een regie zegt, en de bevestiging die de jurist start (geen als er niets te verdelen is). Dezelfde
     tekst en knop voor de regie zelf en voor de tool `regie_plan` van de centrale agent (ADR-016 §A5)."""
     if not plan.taken:
-        return ("Er is nu niets te verdelen." if not plan.buiten
-                else "Er is nu niets te verdelen:\n" + "\n".join(f"- {z}" for z in plan.buiten)), None
+        return (("Er is nu niets te verdelen." if not plan.buiten
+                 else "Er is nu niets te verdelen:\n" + "\n".join(f"- {z}" for z in plan.buiten))
+                + "\n".join(["", *_volgorde_regels(plan)]).rstrip()), None
     tekst = voorstel_tekst(plan, parallel)
     if bevestigd:
         tekst = "Het plan veranderde sinds je het bevestigde; ik ben niet begonnen. Dit is het plan van nu.\n\n" + tekst
     return tekst, {"soort": "regie", "werkgebied_id": plan.werkgebied_id, "aantal": len(plan.taken),
-                   "schatting": plan.schatting, "plan_id": plan.plan_id, "opdracht": plan.opdracht}
+                   "schatting": plan.schatting, "plan_id": plan.plan_id, "opdracht": plan.opdracht,
+                   **({"volgorde": True} if plan.volgorde else {})}
 
 
 def volgende_fase(plan: Plan) -> dict[str, Any] | None:
     """De knop voor de volgende fase onder de bundel van de bronnen (ADR-016 §A5): annoteren wat de jurist opnam, met
-    het plan op de stand van het moment van de klik. Na annoteren volgt geen regie maar een taak (de begrippen)."""
+    het plan op de stand van het moment van de klik. Na annoteren volgt geen regie maar een taak (de begrippen). Langs de
+    werkvolgorde (G11) volgt na elke fase de knop voor de volgende fase, welke dat ook is."""
+    if plan.volgorde:
+        return {"soort": "regie", "werkgebied_id": plan.werkgebied_id, "aantal": 1, "schatting": None,
+                "plan_id": VOLGENDE_FASE, "opdracht": plan.opdracht, "volgorde": True}
     if plan.opdracht != "bronnen" or not plan.taken:
         return None
     return {"soort": "regie", "werkgebied_id": plan.werkgebied_id, "aantal": len(plan.taken), "schatting": None,
@@ -252,6 +356,7 @@ async def regie_stroom(
     werkgebied_id: str = request.werkgebied_id
     gesprek_id: str = request.conversation_id or ""
     run_id: str = getattr(run, "run_id", "") or ""
+    uitwerken = request.actie == UITWERKEN
     opdracht: Opdracht = OPDRACHT_VAN_ACTIE.get(request.actie or "") or opdracht_in(request.question) or "bronnen"
     parallel = max(1, min(MAX_PARALLEL, parallel or getattr(settings, "regie_parallel", REGIE_PARALLEL)))
     eigen_api = api is None
@@ -267,7 +372,7 @@ async def regie_stroom(
 
     try:
         yield {"type": "status", "message": "Lex · Regie: het plan maken uit de stand van het werkgebied"}
-        plan = await plan_van(api, werkgebied_id, opdracht)
+        plan = await plan_volgorde(api, werkgebied_id) if uitwerken else await plan_van(api, werkgebied_id, opdracht)
         bevestigd = getattr(request, "plan_id", "") or ""
         if not plan.taken or bevestigd != plan.plan_id:
             # De knop voor de volgende fase bevestigt geen plan: hij vraagt het plan van nu (`VOLGENDE_FASE`).
@@ -290,7 +395,8 @@ async def regie_stroom(
             return
         regie_id = str(regie["id"])
         artefact = {"soort": "regie", "ref": {"werkgebied_id": werkgebied_id, "regie_id": regie_id},
-                    "titel": f"Regie · {'bronnen' if plan.opdracht == 'bronnen' else 'annoteren'}"}
+                    "titel": f"Regie · {OPDRACHT_KOP[plan.opdracht].lower()}"}
+        voortgang = await _zet_stand(api, plan, "starten")
         yield {"type": "regie", "fase": "start", "regie_id": regie_id, "plan": plan.als_dict()}
 
         wachtrij: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
@@ -308,6 +414,8 @@ async def regie_stroom(
         eind = "gestopt" if gestopt else "mislukt" if alles_mis else "klaar"
         with contextlib.suppress(WetsanalyseApiFout):
             await api.wijzig_delegatie(regie_id, {"status": eind, "uitkomst": tellingen})
+        if eind == "klaar":
+            await _zet_stand(api, plan, "afronden", voortgang)
         logger.info("regie_afloop", extra={"categorie": "functioneel", "regie_id": regie_id, "run_id": run_id,
                                            "opdracht": plan.opdracht, "eind": eind, "taken": len(plan.taken),
                                            "opgeleverd": tellingen["opgeleverd"], "mislukt": tellingen["mislukt"]})
@@ -322,6 +430,22 @@ async def regie_stroom(
     finally:
         if eigen_api:
             await api.aclose()
+
+
+async def _zet_stand(api: Any, plan: Plan, actie: str, revisie: int | None = None) -> int | None:
+    """De stand van de fase bij de api (G11): *in behandeling* bij de start, *voorlopig afgerond* na een geslaagde fase.
+    Alleen langs de werkvolgorde; een storing kost alleen de stand (de volgende klik maakt dan het plan van deze fase
+    opnieuw), nooit de regie."""
+    if not plan.volgorde:
+        return None
+    try:
+        uit = await api.zet_werkvoortgang(plan.werkgebied_id, wv.SOORT, wv.onderwerp(plan.fase, plan.eenheid), actie,
+                                          verwachte_revisie=revisie, label=f"{plan.stap} · fase {plan.fase}")
+        return int(uit.get("revisie") or 0) or None
+    except WetsanalyseApiFout as fout:
+        logger.warning("regie: de stand van de fase is niet bewaard", extra={
+            "categorie": "technisch", "http_status": fout.status, "fase": plan.fase, "actie": actie})
+        return None
 
 
 async def _voer_uit(plan: Plan, regie_id: str, wachtrij: asyncio.Queue, *, request: Any, run: Any, settings: Any,

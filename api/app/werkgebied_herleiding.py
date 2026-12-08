@@ -17,7 +17,8 @@ bronnode (`annotatie_v2_store.bronreferenties`, in één batch voor het hele wer
   gekozen lezing.
 
 Een afgewezen koppeling of drager draagt niets en telt niet mee; een vervangen of afgewezen begrip of regel is historie en
-staat er niet in. Lex leest dit niet (geen regel in `agent_toegang.TOEGESTAAN`): het is een werkweergave en een csv.
+staat er niet in. Het is een werkweergave en een csv; Lex leest het (alleen lezen) voor de workflow *werk dit diagram uit*
+(G11, graph-qa `agent/diagram_uitwerken.py`).
 """
 from __future__ import annotations
 

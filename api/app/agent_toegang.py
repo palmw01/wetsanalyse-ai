@@ -47,6 +47,9 @@ TOEGESTAAN: frozenset[tuple[str, str]] = frozenset({
     # (`…/besluit`: beoordelen, heropenen) is van de jurist en staat hier nooit in.
     ("GET", "/v1/werkgebieden/{}/werkvoortgang"),
     ("POST", "/v1/werkgebieden/{}/werkvoortgang/{}/{}/stap"),
+    # De herleiding (G4) lezen, voor de workflow *werk dit diagram uit* (G11): per formulering de stand van begrip, regel
+    # en open punt. Alleen lezen.
+    ("GET", "/v1/werkgebieden/{}/herleiding"),
     # De begrippen van het werkgebied met hun koppelingen: welk begrip een markering draagt (de regels-agent).
     ("GET", "/v1/werkgebieden/{}/begrippen"),
     # De juridische scenario's (G10b): lezen, voor de leestool get_scenario en de intake.

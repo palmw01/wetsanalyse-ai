@@ -40,6 +40,7 @@ ankerlogica die de api en de agent delen staat in `packages/bronmodel` (`wetsana
 | `nodes/overzicht.py` | de overzichtsroute: overzicht en tekst uit de graaf, zonder model |
 | `nodes/lijst.py` | de lijstroute: een lijstcommando van de werkplek (`/regelingen`, …; actie uit `LIJST_ACTIES`), de lijst en een vaste zin in code (`agent/lijsten.py`, register `bronmodel.lijsten`), zonder model en zonder `verify` |
 | `nodes/keuzekaart.py` | de keuzekaart voor open punten (plan methode-gaten fase 4a, R3-rest): een klik `kies_lezing` (`KEUZE_ACTIES`) of een vraag als "welke keuzes staan open bij regel R4?" (`keuzekaart.is_keuzevraag`); de code leest het werkgebied, zet de id's van de open punten (van één regel, of alle) in een `keuzekaart`-event met een vaste zin, zonder model en zonder schrijfroute: het besluit neemt de jurist in de werkplek (`besluitOpenPunt`, nooit het agent-token) |
+| `nodes/diagram_uitwerken.py` | *werk dit diagram uit* (plan methode-gaten fase 4d, G11, K4): een klik `diagram_uitwerken` (`DIAGRAM_ACTIES`) of "werk dit diagram uit" (`diagram_uitwerken.is_diagramvraag`) bij één bepaling (het onderwerp van *Vraag Lex*, anders de focus) in een werkgebied; de code leest de markeringen, de herleiding van het werkgebied (`haal_herleiding`, G4) en de regels, en zet per formulering de stand van begrip, regel, voorbeelden en open punten op een rij met de volgende stap als suggestie (begrippen- of regels-agent, of *Kies een lezing*), zonder model en zonder schrijfroute |
 | `nodes/bepaling.py` | de bepalingsroute (ADR-010, laag 2): de tekst van een bepaling uit `bepaling_workflow`, zonder toollus |
 | `nodes/werkgebied.py` | de werkgebied-worker: één stap van het samenstellen van een werkgebied (activiteit 1) |
 | `nodes/agent_taak.py` | één taak van een agent op een werkgebied (deelvragen, begrippen, het werkgebied annoteren; F3c) |
@@ -60,6 +61,7 @@ ingang ─────┬─ antwoordketen:    agent ⇄ tools → verify → (c
             ├─ overzichtsroute:  overzicht_bouwen → verify → finalize   (geen model; bij een bouwfout → agent)
             ├─ lijstroute:       lijst_bouwen → finalize                (een lijstcommando; geen model, geen controle; een fout is een vaste zin)
             ├─ keuzekaart:       keuzekaart_bouwen → finalize           (open punten voorleggen; geen model, Lex kiest niets)
+            ├─ diagram:          diagram_uitwerken → finalize           (stand per formulering; geen model, Lex start niets)
             ├─ bepalingsroute:   bepaling_lezen → verify → finalize     (tekst uit code, één aanroep voor de toelichting; anders → agent)
             ├─ werkgebied-worker: werkgebied_intake → einde              (één stap van het samenstellen)
             ├─ agents:           agent_taak → einde                        (deelvragen, begrippen; F3c)
@@ -254,6 +256,18 @@ compileren, SSE-events leveren, en per beurt de beurtvelden resetten.
     node `regie_voorstel`, die alleen in het voorvoegsel staat van een beurt met een werkgebied (`Overdracht.werkgebied`,
     per beurt vast) en het plan uit de stand bij de api maakt met dezelfde tekst en knop als de regie zelf
     (`regisseur.plan_van`, `voorstel`). De centrale agent stelt geen plan per deelvraag zelf op.
+  - **de regie langs het scenario** (plan methode-gaten fase 4d, G11; `regie/werkvolgorde.py`): met `uitwerken` (de
+    overdracht, de suggestie *Werk dit werkgebied uit*, de actie `regie_uitwerken`) kiest de code de volgende fase:
+    eerst de basisformuleringen (3a over het hele werkgebied), dan per stap van het happy scenario de fasen 1 bronnen,
+    2 annoteren, 3a begrippen en 3b regels voor de deelvragen die aan die stap hangen (elke deelvraag één keer, bij haar
+    eerste stap), dan de varianten en de deelvragen zonder stap; zonder scenario of koppeling per deelvraag. Bronnen en
+    annoteren starten runs, begrippen en regels de taakagent (`plan_taakagent`, `kind_verzoek` met een actie uit
+    `ACTIE_TAAK`), en die pas als er bij de stap iets geannoteerd is. Naspelen (4) en de open punten (5) wijst de regie
+    aan onder *Aan jou*, ze start ze niet. De stand per fase en eenheid staat bij de api (`werkvoortgang`, soort `regie`,
+    onderwerp `<fase>:<eenheid>`): `starten` bij de start van een bevestigd plan, `afronden` als alle kinderen klaar zijn;
+    een voorstel schrijft niets. Een plan langs de volgorde draagt `fase` en `eenheid` in zijn `plan_id`, en de knop
+    `volgorde: true` (de werkplek start dan `regie_uitwerken`). `regie_bronnen` en `regie_annoteren` blijven per
+    deelvraag, zodat het nulpunt van de regie-meting vergelijkbaar blijft. `tests/centrale_agent/test_werkvolgorde.py`.
   - **het rapport valt niet om op één passage** (meting 14 nov 2026, S03 en D01): elke passage gaat door de toets van een
     uitleg (`duiding._citaat`); wat niet te tonen is, laat de code weg en noemt ze onder *Niet als citaat getoond*, ook in
     `extern` (`extern.blokken(overgeslagen=)`, met stukken boven `MAX_STUKKEN`). Alleen zonder enige passage weigert de

@@ -161,6 +161,19 @@ een akkoord op het moment van uitvoeren (bouwplan §13.2 R4).
 - **Klaar als.** "Werk dit werkgebied uit" volgt op acceptatie de stappen van het happy scenario, en *werk dit diagram uit*
   toont per formulering de stand en een volgende stap.
 
+- **Stand (8 dec 2026): gebouwd, de meting volgt na de uitrol.**
+  - De volgorde staat in `tools/graph-qa/agent/regie/werkvolgorde.py`; de regisseur kiest er de volgende fase mee
+    (`plan_volgorde`, actie `regie_uitwerken`). De stand staat in `werkvoortgang`, soort `regie`.
+  - Gemaakte keuzes:
+    - de basis doet alleen 3a, en pas als er iets geannoteerd is;
+    - begrippen en regels van een stap wachten op een annotatie bij die stap;
+    - een fase zonder werk slaat de regie over, met een melding en zonder iets te schrijven;
+    - `regie_bronnen` en `regie_annoteren` blijven per deelvraag, zodat het nulpunt vergelijkbaar blijft.
+  - *Werk dit diagram uit* staat in `tools/graph-qa/agent/diagram_uitwerken.py`, met de routeringsset in
+    `tests/routes/test_diagram_uitwerken.py`.
+  - Open: de volgende stap is een zin met de naam van de suggestie, geen eigen knop onder het antwoord. Een knop uit een
+    antwoord van code bestaat in de werkplek nog niet; die kan volgen als de meting erom vraagt.
+
 ## 7. Beslisvraag B1: Termijnen
 
 **Besloten (eigenaar, 8 dec 2026): optie A**, opnieuw opbouwen en bevriezen. Dat akkoord dekt ook de wijziging op

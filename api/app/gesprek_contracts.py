@@ -104,16 +104,18 @@ class Bevestiging(BaseModel):
     # Bij `begrippen_verdiepen` (spoor M): de inhoud van de werkvoorraad die de knop bevestigt. De knop
     # stuurt hem terug; wijkt hij af, dan begint Lex niet, ook niet bij een gelijk aantal.
     werkvoorraad_id: str = Field(default="", pattern=r"^(W[0-9a-f]{16})?$")
-    # Bij `regie`: het plan dat de knop bevestigt en de opdracht die hij start.
+    # Bij `regie`: het plan dat de knop bevestigt en de opdracht die hij start. `volgorde` (G11): het plan volgt de
+    # werkvolgorde van het werkgebied (het happy scenario, stap voor stap); de knop start dan `regie_uitwerken`.
     plan_id: str = Field(default="", pattern=r"^([0-9a-f]{16})?$")
-    opdracht: Literal["", "bronnen", "annoteren"] = ""
+    opdracht: Literal["", "bronnen", "annoteren", "begrippen", "regels"] = ""
+    volgorde: bool = False
 
     @model_serializer(mode="wrap")
     def _zonder_lege_werkvoorraad(self, handler):
         """Zonder werkvoorraad of plan (annoteren, of een bericht van vóór spoor M) blijft het bericht zoals het was."""
         data = handler(self)
         if isinstance(data, dict):
-            for veld in ("werkvoorraad_id", "plan_id", "opdracht"):
+            for veld in ("werkvoorraad_id", "plan_id", "opdracht", "volgorde"):
                 if not data.get(veld):
                     data.pop(veld, None)
         return data

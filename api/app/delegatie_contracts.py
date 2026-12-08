@@ -25,12 +25,14 @@ from pydantic import BaseModel, Field, model_validator
 from .grenzen import INT4_MAX
 
 Soort = Literal["regie", "subagent"]
-Opdracht = Literal["bronnen", "annoteren", "subagent"]
+Opdracht = Literal["bronnen", "annoteren", "begrippen", "regels", "subagent"]
 DelegatieStatus = Literal["loopt", "wacht", "klaar", "gestopt", "mislukt"]
 EINDSTANDEN = ("klaar", "gestopt", "mislukt")
 
 #: Welke opdrachten bij welke soort horen.
-OPDRACHTEN: dict[str, tuple[str, ...]] = {"regie": ("bronnen", "annoteren"), "subagent": ("subagent",)}
+#: Een regie langs het scenario (G11) start ook de begrippen- en de regels-agent.
+OPDRACHTEN: dict[str, tuple[str, ...]] = {"regie": ("bronnen", "annoteren", "begrippen", "regels"),
+                                          "subagent": ("subagent",)}
 
 
 class DelegatieStart(BaseModel):

@@ -94,6 +94,8 @@ REDEN_ZIN: dict[str, str] = {
     "lijst_niet_opgebouwd": "de lijst kon niet worden opgehaald",
     # De keuzekaart voor open punten (plan methode-gaten fase 4a).
     "open_punten_niet_gelezen": "de open punten konden niet worden opgehaald",
+    # *Werk dit diagram uit* (fase 4d, G11).
+    "diagram_niet_gelezen": "de stand van het diagram kon niet worden opgehaald",
     "deel_niet_gevonden": "dat deel staat niet in de regeling",
     "deel_dubbelzinnig": "dat nummer past op meer dan één deel van de regeling",
     "geen_opbouw": "de regeling heeft geen opbouw in de kennisgraaf",

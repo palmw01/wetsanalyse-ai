@@ -4,13 +4,19 @@ Zuiver: geen api, geen graaf, geen model. De regisseur leest de stand en geeft h
 hetzelfde plan, met hetzelfde `plan_id`. Dat id is wat de jurist bevestigt: een plan dat intussen veranderde, start
 niet.
 
-Twee opdrachten:
+De opdrachten:
 
 - **`bronnen`**: één taak per deelvraag die nog niet klaar is, in de volgorde van de deelvragen. Zonder deelvragen
   is er één taak voor de analysevraag. Het zoeken zelf kost geen tokens.
 - **`annoteren`**: de werkvoorraad (status *nieuw*, rol *analyseren*), verdeeld zonder overlap. Elke bepaling hoort
   bij de eerste deelvraag waaronder ze valt; zo werken nooit twee kinderen aan dezelfde. Samen hoogstens `PLAFOND`.
   Past de bovenkant van de schatting niet in het budget dat resteert, dan krimpt het plan tot het past.
+
+- **`begrippen`** en **`regels`** (G11): één taak die de begrippen- of de regels-agent start (`begrippen_voorstellen`,
+  `regels_opstellen`), in code en zonder model; de jurist accordeert.
+
+Langs het scenario (G11, `werkvolgorde.py`) krijgt een plan de fase en de eenheid (`stap`): bronnen en annoteren dan alleen
+voor de deelvragen van die stap (`deelvragen=`). Zonder stap is het plan precies wat het was, met hetzelfde `plan_id`.
 
 Wat niet in het plan komt, staat in `buiten`, met de reden. Er valt niets stil weg.
 """
@@ -22,7 +28,12 @@ import math
 from dataclasses import asdict, dataclass, replace
 from typing import Any, Literal
 
-Opdracht = Literal["bronnen", "annoteren"]
+Opdracht = Literal["bronnen", "annoteren", "begrippen", "regels"]
+#: De kop van een taak per opdracht.
+OPDRACHT_KOP = {"bronnen": "Bronnen", "annoteren": "Annoteren", "begrippen": "Begrippen", "regels": "Regels"}
+#: De actie en vraag van het kind bij een taak van een taakagent (G11): dezelfde klik als de suggestie in de werkplek.
+TAAKAGENT_ACTIE = {"begrippen": ("begrippen_voorstellen", "Stel begrippen voor uit de annotaties"),
+                   "regels": ("regels_opstellen", "Stel regels op uit het regelskelet")}
 
 #: Hoeveel bepalingen een regie samen hoogstens annoteert: gelijk aan het plafond van één werkgebiedrun.
 PLAFOND = 40
@@ -53,6 +64,7 @@ class Taak:
     labels: tuple[str, ...] = ()
     schatting: int | None = None    # tokens: de mediaan keer het aantal
     aandeel: int | None = None      # tokens die het kind hoogstens mag gebruiken
+    stap: str = ""                  # langs het scenario (G11): de eenheid van de werkvolgorde, als label
 
     @property
     def onder_deelvraag(self) -> bool:
@@ -61,7 +73,9 @@ class Taak:
     @property
     def titel(self) -> str:
         """De titel van het kindgesprek."""
-        wat = "Bronnen" if self.soort == "bronnen" else "Annoteren"
+        wat = OPDRACHT_KOP[self.soort]
+        if self.soort in TAAKAGENT_ACTIE:
+            return f"{wat} · {self.stap or 'het werkgebied'}"
         waar = f"deelvraag {self.nr}" if self.onder_deelvraag else "analysevraag"
         if self.soort == "annoteren":
             return f"{wat} · {waar} ({len(self.eenheden)} {_bepalingen(len(self.eenheden))})"
@@ -78,6 +92,18 @@ class Plan:
     hoog: int | None = None
     resterend: int | None = None
     plan_id: str = ""
+    # Langs het scenario (G11): de fase (`werkvolgorde.FASEN`), de eenheid (id en label), wat aan de jurist is, en wat de
+    # werkvolgorde meldt. Zonder `fase` is het een plan per deelvraag zoals vóór G11.
+    fase: str = ""
+    eenheid: str = ""
+    stap: str = ""
+    aan_jou: tuple[str, ...] = ()
+    meldingen: tuple[str, ...] = ()
+
+    @property
+    def volgorde(self) -> bool:
+        """Volgt het plan de werkvolgorde (de knop start dan `regie_uitwerken`)?"""
+        return bool(self.fase)
 
     def als_dict(self) -> dict[str, Any]:
         """Het plan zoals de api het bewaart en de werkplek het toont."""
@@ -86,26 +112,31 @@ class Plan:
         return d
 
 
-def _met_id(plan: Plan) -> Plan:
+def met_id(plan: Plan) -> Plan:
     """Het id is een hash van wat er gebeurt: opdracht, werkgebied en per taak soort, deelvraag en bepalingen. De
     schatting en het budget horen er niet in: die veranderen met elke beurt elders, het werk niet."""
-    kern = {"opdracht": plan.opdracht, "werkgebied_id": plan.werkgebied_id,
-            "taken": [[t.soort, t.deelvraag_id, list(t.eenheden)] for t in plan.taken]}
+    kern: dict[str, Any] = {"opdracht": plan.opdracht, "werkgebied_id": plan.werkgebied_id,
+                            "taken": [[t.soort, t.deelvraag_id, list(t.eenheden)] for t in plan.taken]}
+    if plan.fase:                   # langs het scenario: een andere fase of stap is een ander plan
+        kern |= {"fase": plan.fase, "eenheid": plan.eenheid}
     digest = hashlib.sha256(json.dumps(kern, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
     return replace(plan, plan_id=digest)
 
 
-def plan_bronnen(werkgebied_id: str, overzicht: dict[str, Any]) -> Plan:
-    """Per deelvraag die nog niet klaar is een taak, uit het overzicht van `GET …/bronselectie`."""
+def plan_bronnen(werkgebied_id: str, overzicht: dict[str, Any], *, deelvragen: set[str] | None = None) -> Plan:
+    """Per deelvraag die nog niet klaar is een taak, uit het overzicht van `GET …/bronselectie`. Met `deelvragen`
+    alleen die (de deelvragen van één stap van het scenario)."""
     taken, buiten = [], []
     for v in overzicht.get("deelvragen") or []:
         did = str(v.get("id") or "")
         nr = int(v.get("nr") or 0)
+        if deelvragen is not None and did not in deelvragen:
+            continue
         if v.get("klaar"):
             buiten.append(f"Deelvraag {nr} is al klaar." if did != ANALYSEVRAAG else "De analysevraag is al klaar.")
             continue
         taken.append(Taak(soort="bronnen", deelvraag_id=did, nr=nr, vraag=str(v.get("vraag") or "")))
-    return _met_id(Plan(opdracht="bronnen", werkgebied_id=werkgebied_id, taken=tuple(taken), buiten=tuple(buiten),
+    return met_id(Plan(opdracht="bronnen", werkgebied_id=werkgebied_id, taken=tuple(taken), buiten=tuple(buiten),
                         schatting=0, hoog=0))
 
 
@@ -114,20 +145,22 @@ def _actief(werkgebied: dict[str, Any]) -> list[dict[str, Any]]:
     return sorted(dv, key=lambda d: (d.get("volgorde", 0), str(d.get("id", ""))))
 
 
-def _groepen(werkgebied: dict[str, Any], te: list[str], per_iri: dict[str, dict]) -> tuple[list, list[str]]:
-    """De werkvoorraad per deelvraag, zonder overlap: een bepaling gaat naar de eerste deelvraag waaronder ze valt."""
+def _groepen(werkgebied: dict[str, Any], te: list[str], per_iri: dict[str, dict],
+             alleen: set[str] | None = None) -> tuple[list, list[str]]:
+    """De werkvoorraad per deelvraag, zonder overlap: een bepaling gaat naar de eerste deelvraag waaronder ze valt. Met
+    `alleen` de deelvragen van één stap; wat daar niet onder valt, hoort bij een andere stap en staat niet in `buiten`."""
     deelvragen = _actief(werkgebied)
-    if not deelvragen:
+    if not deelvragen and alleen is None:
         return ([("", 0, str(werkgebied.get("analysevraag") or ""), te)] if te else []), []
     groepen, vrij = [], list(te)
     for nr, d in enumerate(deelvragen, start=1):
         bronnen = set(d.get("bronnen") or [])
         hier = [i for i in vrij if bronnen & set(per_iri.get(i, {}).get("selecties") or [])]
         vrij = [i for i in vrij if i not in hier]
-        if hier:
+        if hier and (alleen is None or str(d["id"]) in alleen):
             groepen.append((str(d["id"]), nr, str(d.get("vraag") or ""), hier))
     buiten = []
-    if vrij:
+    if vrij and alleen is None:
         buiten.append(f"{len(vrij)} {_bepalingen(len(vrij))} {'hangt' if len(vrij) == 1 else 'hangen'} onder geen "
                       "deelvraag; koppel de bron aan een deelvraag, of annoteer het hele werkgebied.")
     return groepen, buiten
@@ -173,15 +206,16 @@ def _hoogstens(groepen: list, n: int) -> list:
     return uit
 
 
-def plan_annoteren(werkgebied: dict[str, Any], werkvoorraad: dict[str, Any], *, plafond: int = PLAFOND) -> Plan:
+def plan_annoteren(werkgebied: dict[str, Any], werkvoorraad: dict[str, Any], *, plafond: int = PLAFOND,
+                   deelvragen: set[str] | None = None) -> Plan:
     """De werkvoorraad van het hele werkgebied (`GET …/annotatie-werkvoorraad`) zonder overlap over de deelvragen.
 
     De bronnen van een deelvraag zijn haar gekoppelde selecties (`deelvragen[].bronnen` van het werkgebied); een
     eenheid noemt de selecties waaronder ze valt (`eenheden[].selecties`)."""
     te = list(werkvoorraad.get("te_annoteren") or [])
     per_iri = {e["bron_iri"]: e for e in werkvoorraad.get("eenheden") or []}
-    groepen, buiten = _groepen(werkgebied, te, per_iri)
-    buiten = _al_geannoteerd(werkvoorraad) + buiten
+    groepen, buiten = _groepen(werkgebied, te, per_iri, deelvragen)
+    buiten = (_al_geannoteerd(werkvoorraad) if deelvragen is None else []) + buiten
 
     totaal = sum(len(g[3]) for g in groepen)
     if totaal > plafond:
@@ -214,14 +248,24 @@ def plan_annoteren(werkgebied: dict[str, Any], werkvoorraad: dict[str, Any], *, 
                        or i for i in iris)
         taken.append(Taak(soort="annoteren", deelvraag_id=did, nr=nr, vraag=vraag, eenheden=tuple(iris),
                           labels=labels, schatting=schatting, aandeel=aandeel))
-    return _met_id(Plan(
+    return met_id(Plan(
         opdracht="annoteren", werkgebied_id=str(werkgebied.get("id") or ""), taken=tuple(taken), buiten=tuple(buiten),
         schatting=per_bepaling * totaal if per_bepaling else None,
         hoog=math.ceil(per_bepaling * totaal * MARGE) if per_bepaling else None, resterend=resterend))
 
 
+def plan_taakagent(werkgebied_id: str, opdracht: Opdracht, stap: str = "") -> Plan:
+    """Eén taak die de begrippen- of regels-agent start (G11): over het hele werkgebied, want de agents werken op de
+    annotaties die er zijn. Zonder model; wat de agent voorstelt, accordeert de jurist."""
+    return met_id(Plan(opdracht=opdracht, werkgebied_id=werkgebied_id, schatting=0, hoog=0,
+                        taken=(Taak(soort=opdracht, deelvraag_id="", nr=0, vraag=stap, stap=stap),)))
+
+
 def kind_verzoek(taak: Taak, *, werkgebied_id: str, gesprek_id: str) -> dict[str, Any]:
     """Het verzoek voor de kind-run (een `ChatRequest`): dezelfde actie als een klik in de werkplek."""
+    if taak.soort in TAAKAGENT_ACTIE:
+        actie, vraag = TAAKAGENT_ACTIE[taak.soort]
+        return {"question": vraag, "actie": actie, "conversation_id": gesprek_id, "werkgebied_id": werkgebied_id}
     onderwerp = ({"onderwerp": {"soort": "deelvraag", "werkgebied_id": werkgebied_id, "id": taak.deelvraag_id,
                                 "label": taak.vraag[:300]}} if taak.onder_deelvraag else {})
     waar = f"deelvraag {taak.nr}: {taak.vraag}" if taak.onder_deelvraag else "de analysevraag"

@@ -52,20 +52,19 @@ def subagent_plan_node(b: Bouw, state: State) -> dict[str, Any]:
 
 
 def regie_voorstel_node(b: Bouw, state: State) -> dict[str, Any]:
-    from ..regie.regisseur import REGIE_PARALLEL, plan_van, voorstel
-
-    from ..regie.regisseur import FASEN_TEKST
+    from ..regie.regisseur import FASEN_TEKST, REGIE_PARALLEL, plan_van, plan_volgorde, voorstel
 
     writer = get_stream_writer()
-    # "Werk dit werkgebied uit" (agentset M04): een plan in fasen, waarvan de eerste de bronnen zijn.
+    # "Werk dit werkgebied uit" (agentset M04, G11): de volgende fase langs de werkvolgorde van het werkgebied.
     fasen = state.get("regie_plan") == "uitwerken"
-    # `plan_van` kent twee opdrachten: alles wat niet "bronnen" is, is annoteren.
-    opdracht: Opdracht = "bronnen" if fasen or (state.get("regie_plan") or "bronnen") == "bronnen" else "annoteren"
+    # `plan_van` kent buiten de werkvolgorde twee opdrachten: alles wat niet "bronnen" is, is annoteren.
+    opdracht: Opdracht = "bronnen" if (state.get("regie_plan") or "bronnen") == "bronnen" else "annoteren"
     _stap(writer, "Lex", "maakt het plan voor de regie uit de stand van het werkgebied", route="regie")
 
     async def maak(_stuur) -> tuple[str, dict[str, Any] | None]:
         async with met_api(b, state.get("user_id", "")) as api:
-            plan = await plan_van(api, state.get("werkgebied_id", ""), opdracht)
+            wid = state.get("werkgebied_id", "")
+            plan = await plan_volgorde(api, wid) if fasen else await plan_van(api, wid, opdracht)
             return voorstel(plan, getattr(b.settings, "regie_parallel", REGIE_PARALLEL))
 
     try:

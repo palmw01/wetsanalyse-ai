@@ -206,13 +206,15 @@ PluginNaam = Literal[PLUGIN_NAMEN]  # type: ignore[valid-type]
 Actie = Literal["werkgebied_annoteren", "deelvragen_annoteren", "deelvragen_voorstellen", "deelvraag_herformuleren", "deelvraag_splitsen",
                 "bronnen_zoeken", "dekking", "begrippen_voorstellen", "begrippen_meedenken", "brondefinitie",
                 "scherper", "uitleg", "voorbeelden", "betekenisverschil", "begrip_uitwerken", "relaties", "dossier_aanvullen",
-                "bronselectie", "bepaling_toevoegen", "regie_bronnen", "regie_annoteren", "contenttoets",
+                "bronselectie", "bepaling_toevoegen", "regie_bronnen", "regie_annoteren", "regie_uitwerken", "contenttoets",
                 "regels_inventariseren", "regels_opstellen", "regels_toetsen", "regels_uitsluiting",
                 "regels_voorbeelden",
-                "regelingen", "klassen", "werkgebieden", "connectors", "graaf", "documenten", "regels", "kies_lezing"]
+                "regelingen", "klassen", "werkgebieden", "connectors", "graaf", "documenten", "regels", "kies_lezing",
+                "diagram_uitwerken"]
 # Een regie binnen het werkgebied (ADR-012): de regisseur verdeelt het werk over deelgesprekken. Geen taak van een agent
-# maar een eigen stroom (`agent/regie/regisseur.py`); met `plan_id` start hij het bevestigde plan.
-REGIE_ACTIES = ("regie_bronnen", "regie_annoteren")
+# maar een eigen stroom (`agent/regie/regisseur.py`); met `plan_id` start hij het bevestigde plan. `regie_uitwerken` (G11):
+# de volgende fase langs de werkvolgorde van het werkgebied (`regie/werkvolgorde.py`).
+REGIE_ACTIES = ("regie_bronnen", "regie_annoteren", "regie_uitwerken")
 # De actie van een plugin (`bronmodel.plugins`): een eigen route naast de wetsanalyse (plan contenttoets, C2).
 PLUGIN_ACTIES = ("contenttoets",)
 # Een lijstcommando van de werkplek (`bronmodel.lijsten`, de enige bron): een lijst in code, zonder model en zonder
@@ -220,6 +222,8 @@ PLUGIN_ACTIES = ("contenttoets",)
 LIJST_ACTIES = ("regelingen", "klassen", "werkgebieden", "regels", "connectors", "graaf", "documenten")
 # De keuzekaart voor open punten (fase 4a, `agent/keuzekaart.py`): *Kies een lezing*, binnen een werkgebied, zonder model.
 KEUZE_ACTIES = ("kies_lezing",)
+# *Werk dit diagram uit* (G11, K4, `agent/diagram_uitwerken.py`): een vaste workflow bij één bepaling, zonder model.
+DIAGRAM_ACTIES = ("diagram_uitwerken",)
 # Acties die eerst om een bevestiging vragen; alleen daar hoort `bevestigd` bij.
 BEVESTIG_ACTIES = ("werkgebied_annoteren", "deelvragen_annoteren", "begrippen_meedenken")
 
@@ -377,7 +381,7 @@ class ChatRequest(BaseModel):
 
     @property
     def is_regie(self) -> bool:
-        """Een regie binnen het werkgebied (ADR-012): een klik op `regie_bronnen`/`regie_annoteren`. Een getypte opdracht
+        """Een regie binnen het werkgebied (ADR-012): een klik op `regie_bronnen`/`regie_annoteren`/`regie_uitwerken`. Een getypte opdracht
         herkent `regie.regisseur.opdracht_in` in `_stroom_voor`."""
         return bool(self.werkgebied_id) and self.actie in REGIE_ACTIES
 

@@ -47,6 +47,15 @@ class NepApi:
     async def haal_bronselectie(self, wid, na=""):
         return {"deelvragen": self.deelvragen}
 
+    async def lijst_scenarios(self, wid):
+        return []
+
+    async def haal_werkvoortgang(self, wid, soort):
+        return []
+
+    async def haal_annotatie_werkvoorraad(self, wid, bereik="werkgebied", deelvraag_id=""):
+        return {"te_annoteren": [], "eenheden": []}
+
     async def start_bronnen_run(self, wid, zoekversie=""):
         return {"id": "b1", "status": "klaar"}
 

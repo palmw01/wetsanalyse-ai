@@ -66,6 +66,11 @@ describe("de bevestiging van een regie (ADR-012)", () => {
   });
   it("zonder geldig plan of opdracht geen knop", () => {
     expect(parseBevestiging({ ...regie, plan_id: "x" })).toBeUndefined();
-    expect(parseBevestiging({ ...regie, opdracht: "begrippen" })).toBeUndefined();
+    expect(parseBevestiging({ ...regie, opdracht: "subagent" })).toBeUndefined();
+  });
+  it("langs de werkvolgorde: begrippen en regels, met de volgorde (fase 4d, G11)", () => {
+    expect(parseBevestiging({ ...regie, opdracht: "begrippen", volgorde: true })).toEqual({ soort: "regie",
+      werkgebied_id: "w", aantal: 3, schatting: 0, plan_id: "0123456789abcdef", opdracht: "begrippen", volgorde: true });
+    expect(parseBevestiging({ ...regie, opdracht: "regels", volgorde: "ja" })).not.toHaveProperty("volgorde");
   });
 });

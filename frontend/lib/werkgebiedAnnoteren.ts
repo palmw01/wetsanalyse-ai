@@ -11,7 +11,7 @@
 
 import { aantal } from "./aantal";
 import type { ThreadItem } from "./threadItem";
-import type { Bevestiging } from "./types";
+import type { Bevestiging, RegieOpdracht } from "./types";
 
 /** De vraag die in het gesprek komt te staan; graph-qa herkent hem ook zonder `modus`. */
 export const ANNOTEER_PROMPT = "Annoteer het werkgebied";
@@ -20,6 +20,8 @@ export const ANNOTEER_PROMPT = "Annoteer het werkgebied";
 export const PLAFOND = 40;
 
 const BEVESTIG_SOORTEN = new Set<unknown>(["werkgebied_annoteren", "begrippen_verdiepen", "regie"]);
+/** De opdrachten van een regie (api `Bevestiging.opdracht`); begrippen en regels sinds de werkvolgorde (fase 4d, G11). */
+const REGIE_OPDRACHTEN = new Set<unknown>(["bronnen", "annoteren", "begrippen", "regels"] satisfies RegieOpdracht[]);
 
 /** Soort, werkgebied, aantal en schatting: wat elke bevestiging draagt. */
 function bevestigingBasis(r: Record<string, unknown>): Bevestiging | undefined {
@@ -34,8 +36,8 @@ function bevestigingBasis(r: Record<string, unknown>): Bevestiging | undefined {
 /** Een regie (ADR-012) start alleen met het plan dat Lex voorstelde; zonder geldig plan geen knop. */
 function metPlan(uit: Bevestiging, r: Record<string, unknown>): Bevestiging | undefined {
   if (typeof r.plan_id !== "string" || !/^[0-9a-f]{16}$/.test(r.plan_id)) return undefined;
-  if (r.opdracht !== "bronnen" && r.opdracht !== "annoteren") return undefined;
-  return { ...uit, plan_id: r.plan_id, opdracht: r.opdracht };
+  if (!REGIE_OPDRACHTEN.has(r.opdracht)) return undefined;
+  return { ...uit, plan_id: r.plan_id, opdracht: r.opdracht as RegieOpdracht, ...(r.volgorde === true ? { volgorde: true } : {}) };
 }
 
 /** Alleen een bereik dat deze werkplek kent; anders het hele werkgebied, zoals een oud bericht. */
@@ -81,7 +83,8 @@ export function afgehandeld(items: ThreadItem[]): Map<string, BevestigingKeuze> 
 }
 
 /** De vraag bij de knop van een regie; graph-qa herkent de opdracht aan de actie, niet aan deze tekst. */
-export function regiePrompt(opdracht: "bronnen" | "annoteren"): string {
+export function regiePrompt(opdracht: RegieOpdracht, volgorde = false): string {
+  if (volgorde) return "Werk dit werkgebied uit";
   return opdracht === "bronnen" ? "Zoek per deelvraag de bronnen" : "Annoteer per deelvraag de kern";
 }
 
