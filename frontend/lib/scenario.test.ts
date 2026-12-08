@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  EFFECT_LABEL, SCENARIO_STATUS_LABEL, STAP_SOORT_LABEL, betrekkingTekst, isGeanalyseerd, nieuweStap, opVolgorde,
+  EFFECT_LABEL, SCENARIO_STATUS_LABEL, STAP_SOORT_LABEL, betrekkingTekst, isGeanalyseerd, nieuweStap, rustOpVoorstel, opVolgorde,
   rechtsfeitTekst, scenarioAlsMarkdown, scenarioSoort, scenariosAlsMarkdown, teBewaren, verschuif, type Scenario,
   controleZin, signalenVoor, stapDeelvragenNa, stapKeuzes, stapLabel, type ScenarioControle,
   OORDELEN, OORDEEL_LABEL, naspelingZin, signalenVan, metVoorstel, voorstelZin, type ScenarioVoorstel, type StapDeel,
@@ -87,6 +87,19 @@ describe("scenario", () => {
       .toBe("schuld (de begrip bestaat niet meer)".replace("de begrip", "de begrip"));
     expect(isGeanalyseerd({ tekst: "x", verwijzing: null, bronnen: [] })).toBe(false);
     expect(rechtsfeitTekst(scenario().inhoud.stappen[0].rechtsfeit)).toBe("aanslag · “aanslag”");
+  });
+
+  it("zegt bij een markering die nog een voorstel is dat voorbehoud, en bewaart het niet (fase 5c)", () => {
+    const b = { tekst: "", verwijzing: { soort: "markering" as const, id: "m1", label: "betalen", bestaat: true, voorstel: true },
+                bronnen: [], stand: "geanalyseerd" as const };
+    expect(isGeanalyseerd(b)).toBe(true);
+    expect(rustOpVoorstel(b)).toBe(true);
+    expect(rustOpVoorstel({ ...b, verwijzing: { ...b.verwijzing, voorstel: false } })).toBe(false);
+    expect(rustOpVoorstel({ ...b, verwijzing: { ...b.verwijzing, bestaat: false } })).toBe(false);
+    const s = scenario();
+    s.inhoud.stappen[0].toestand_na = [b];
+    expect(scenarioAlsMarkdown(s)).toContain("betalen (markering nog een voorstel)");
+    expect(teBewaren(s.inhoud).stappen[0].toestand_na[0].verwijzing).toEqual({ soort: "markering", id: "m1" });
   });
 
   it("zet het happy scenario eerst en noemt een variant", () => {

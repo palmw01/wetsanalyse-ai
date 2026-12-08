@@ -4,7 +4,7 @@ Zonder model leest de code het scenario en het stapvoorstel van 5b en zet het sc
 neemt de jurist over wat de analyse zegt. Alleen bij de eerste stap met een gat (`sa.open_gat`) stelt één strikte modelstap
 een vraag met hoogstens twee getoetste kandidaten; zonder markeringen in de bronnen van die stap stelt de code de vraag zelf.
 
-Een klik op die kaart (`intake_id` `sc-<scenario>`) gaat zonder model terug hierheen: een gekozen markering wordt
+Een klik op die kaart (`intake_id` `sc-<scenario>-t<totaal>`) gaat zonder model terug hierheen: een gekozen markering wordt
 opnieuw getoetst en het antwoord een concept in een nieuwe revisie van het scenario (`sa.inhoud_met_antwoord`), nooit een
 relatie in de annotatielaag. Daarna de volgende stap met een gat.
 """
@@ -70,8 +70,8 @@ def _antwoord_tekst(actie: dict[str, Any]) -> str:
 async def _verwerk(api, state: State, wid: str) -> dict[str, Any]:
     actie = _klik(state)
     scenarios = await api.lijst_scenarios(wid)
-    scenario = sa.kies_scenario(scenarios, state.get("question", ""),
-                                scenario_id=str(actie.get("intake_id", "")).removeprefix(sa.INTAKE_PREFIX) if actie else "")
+    scenario_id, start_totaal = sa.lees_intake(str(actie.get("intake_id", ""))) if actie else ("", 0)
+    scenario = sa.kies_scenario(scenarios, state.get("question", ""), scenario_id=scenario_id)
     if not scenario:
         return {"zin": sa.GEEN_SCENARIO}
     if actie.get("actie") == "afbreken":
@@ -107,7 +107,7 @@ async def _verwerk(api, state: State, wid: str) -> dict[str, Any]:
         gat = sa.open_gat(voorstel, na)
     aanbod = await _aanbod(api, werkgebied, _scenario_stap(scenario, gat["stap_id"])) if gat else []
     return {"zin": zin, "scenario": scenario, "voorstel": voorstel, "werkgebied": werkgebied, "gat": gat,
-            "aanbod": aanbod, "klik": bool(actie)}
+            "aanbod": aanbod, "klik": bool(actie), "start_totaal": start_totaal}
 
 
 def _vervolg(uit: dict[str, Any]) -> str:
@@ -147,8 +147,7 @@ def scenario_aanvullen_node(b, state: State) -> dict[str, Any]:
             vraag = sa.stel_vraag(b.llm, b.model, gat, dossier, uit["aanbod"])
         else:
             vraag = {"vraag": sa.vaste_vraag(gat), "kandidaten": []}
-        totaal = sa.aantal_open(voorstel)
-        nr = max(1, totaal - sa.aantal_open(voorstel, str(gat.get("stap_id") or "")))
+        nr, totaal = sa.teller(voorstel, gat, int(uit.get("start_totaal") or 0))
         kaart = sa.vraagkaart(scenario["id"], gat, vraag["vraag"], vraag["kandidaten"], nr=nr, totaal=totaal)
     if uit.get("klik"):
         zinnen = [uit.get("zin", ""), _vervolg(uit)]

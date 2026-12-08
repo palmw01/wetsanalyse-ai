@@ -23,7 +23,8 @@ export const EFFECT_RELATIE: Record<Effect, string> = { ontstaat: "creëert", wi
 
 /** Een verwijzing zoals de api haar teruggeeft: met `bestaat` en wat ze is (`label`). Bij het opslaan gaan die weg. */
 interface Gelezen { bestaat?: boolean; label?: string }
-export interface Verwijzing extends Gelezen { soort: "begrip" | "markering"; id: string }
+/** `voorstel`: de markering is nog een voorstel van de keten, door geen jurist beoordeeld (api, fase 5c). */
+export interface Verwijzing extends Gelezen { soort: "begrip" | "markering"; id: string; voorstel?: boolean }
 export interface StapBron extends Gelezen { soort: "bronselectie" | "markering"; id: string }
 
 export interface Rechtsbetrekking {
@@ -160,6 +161,11 @@ export function betrekkingTekst(b: Rechtsbetrekking): string {
   return v.label || b.tekst || v.id;
 }
 
+/** Een verwijzing naar een markering die nog een voorstel is: geanalyseerd, met dat voorbehoud. */
+export function rustOpVoorstel(b: Rechtsbetrekking): boolean {
+  return Boolean(b.verwijzing?.voorstel) && b.verwijzing?.bestaat !== false;
+}
+
 export function isGeanalyseerd(b: Rechtsbetrekking): boolean {
   return (b.stand ?? (b.verwijzing ? "geanalyseerd" : "nog_niet_geanalyseerd")) === "geanalyseerd";
 }
@@ -183,7 +189,7 @@ export function opVolgorde(scenarios: Scenario[]): Scenario[] {
 }
 
 const betrekkingRegel = (b: Rechtsbetrekking) =>
-  `${betrekkingTekst(b)}${isGeanalyseerd(b) ? "" : " (nog niet geanalyseerd)"}`;
+  `${betrekkingTekst(b)}${!isGeanalyseerd(b) ? " (nog niet geanalyseerd)" : rustOpVoorstel(b) ? " (markering nog een voorstel)" : ""}`;
 
 /** Eén scenario als Markdown: kopieertekst, dus kopjes en lijsten, geen tabellen. */
 export function scenarioAlsMarkdown(s: Scenario, praktijkvoorbeeld = ""): string {

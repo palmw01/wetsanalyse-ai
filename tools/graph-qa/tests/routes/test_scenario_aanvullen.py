@@ -52,7 +52,10 @@ WEERGAVE = {BRON1: {"elementen": [{"id": "e1", "klasse": "Rechtssubject", "tekst
                 {"id": "e7", "klasse": "Rechtsbetrekking", "tekst": "is de belastingschuldige de aanslag verschuldigd",
                  "lifecycle": "accepted"},
                 {"id": "e8", "klasse": "Rechtsbetrekking", "tekst": "oud", "lifecycle": "accepted", "verouderd": True},
-                {"id": "e9", "klasse": "Rechtsbetrekking", "tekst": "afgewezen", "lifecycle": "afgewezen"},
+                {"id": "e9", "klasse": "Rechtsbetrekking", "tekst": "afgewezen", "lifecycle": "rejected"},
+                {"id": "e11", "klasse": "Rechtsbetrekking", "tekst": "vervangen", "lifecycle": "vervangen"},
+                {"id": "e12", "klasse": "Rechtsbetrekking", "tekst": "is de ontvanger bevoegd tot aanmanen",
+                 "lifecycle": "voorgesteld"},
                 {"id": "e10", "klasse": "Rechtsgevolg", "tekst": "vervalt de termijn", "lifecycle": "accepted"}]}}
 
 
@@ -174,8 +177,9 @@ def test_de_actie_vraagt_een_werkgebied():
 
 def test_alleen_actuele_markeringen_van_de_klasse_rechtsbetrekking():
     aanbod = sa.kandidaten([{**WEERGAVE[BRON2], "label": "Artikel 11, lid 1"}, {**WEERGAVE[BRON1], "label": "Artikel 9"}])
-    assert [k["id"] for k in aanbod] == ["e7"]
+    assert [k["id"] for k in aanbod] == ["e7", "e12"], "afgewezen (rejected), vervangen en verouderd vallen weg"
     assert aanbod[0]["bepaling"] == "Artikel 11, lid 1"
+    assert [k["voorstel"] for k in aanbod] == [False, True]
 
 
 def test_de_toets_laat_een_verzonnen_id_weg_en_begrenst():
@@ -199,7 +203,7 @@ def test_de_route_zet_het_scenario_naast_het_gesprek_en_vraagt_bij_het_gat(vraag
     assert len(llm.calls) == 1 and llm.calls[0]["tool_choice"] == {"type": "tool", "name": sa.TOOL}
     assert "e7" in str(llm.calls[0]["messages"]) and "e10" not in str(llm.calls[0]["messages"])
     kaart = _kaart(events)
-    assert (kaart["intake_id"], kaart["modus"], kaart["stap"], kaart["deelvraag_id"]) == (f"sc-{SID}", "scenario",
+    assert (kaart["intake_id"], kaart["modus"], kaart["stap"], kaart["deelvraag_id"]) == (f"sc-{SID}-t2", "scenario",
                                                                                          "sc_gat", "st-2")
     assert [o["waarde"] for o in kaart["opties"]] == ["e7"], "een verzonnen kandidaat valt weg"
     assert (kaart["nr"], kaart["totaal"]) == (1, 2)
@@ -246,7 +250,7 @@ def test_buiten_een_werkgebied_een_vaste_zin():
 # --- het antwoord -----------------------------------------------------------------------------------------------------
 
 def _klik(**kw):
-    return {"intake_id": f"sc-{SID}", "stap": "sc_gat", "deelvraag_id": "st-2", "actie": "antwoord", **kw}
+    return {"intake_id": f"sc-{SID}-t2", "stap": "sc_gat", "deelvraag_id": "st-2", "actie": "antwoord", **kw}
 
 
 def test_een_gekozen_kandidaat_wordt_een_concept_in_het_scenario():
@@ -264,7 +268,9 @@ def test_een_gekozen_kandidaat_wordt_een_concept_in_het_scenario():
     # De leesvelden zijn weg: het contract weigert ze.
     assert "nr" not in stap and "deelvragen" not in stap and "'stand'" not in str(w["inhoud"])
     assert _tekst(events).startswith(sa.OPGESLAGEN)
-    assert _kaart(events)["deelvraag_id"] == "st-3"
+    kaart = _kaart(events)
+    assert kaart["deelvraag_id"] == "st-3"
+    assert (kaart["nr"], kaart["totaal"]) == (2, 2), "de teller blijft absoluut: 2 van de 2 gaten bij de start"
 
 
 def test_een_kandidaat_die_geen_rechtsbetrekking_is_wordt_niet_opgenomen():
@@ -287,7 +293,8 @@ def test_overslaan_en_stoppen_schrijven_niets():
     api = NepApi()
     events, _ = _beurt("overslaan", api=api, intake_actie=_klik(actie="overslaan"))
     assert api.wijzigingen == [] and _tekst(events).startswith(sa.OVERGESLAGEN)
-    assert _kaart(events)["deelvraag_id"] == "st-3"
+    kaart = _kaart(events)
+    assert (kaart["deelvraag_id"], kaart["nr"], kaart["totaal"]) == ("st-3", 2, 2)
     events, _ = _beurt("stop", api=api, intake_actie=_klik(actie="afbreken"))
     assert api.wijzigingen == [] and _tekst(events) == sa.GESTOPT and _kaart(events) is None
 
@@ -295,3 +302,101 @@ def test_overslaan_en_stoppen_schrijven_niets():
 def test_een_conflict_slaat_niets_op():
     events, _ = _beurt("x", api=NepApi(conflict=True), intake_actie=_klik(tekst="iets"))
     assert _tekst(events) == sa.CONFLICT and _kaart(events) is None
+
+
+# --- fixronde 5c: de bevindingen uit de meting van 8 dec 2026 -------------------------------------------------------
+
+def test_de_instructie_vraagt_een_passende_kandidaat_en_een_vraag():
+    """Bevinding 1 en 4: generiek, zonder een bepaling als voorbeeld."""
+    tekst = sa.systeem()
+    assert "geen kandidaat is beter dan een verkeerde" in tekst
+    assert "zelf de rechtsbetrekking is waarnaar je vraagt" in tekst
+    assert "één vraag met één vraagteken" in tekst
+    assert "artikel 3" not in sa.SYSTEEM.lower() and "ontvanger" not in sa.SYSTEEM.lower()
+
+
+@pytest.mark.parametrize("ruw,verwacht", [
+    ("Ontstaat hier de plicht om de aanslag te betalen?", "Ontstaat hier de plicht om de aanslag te betalen?"),
+    ("Ontstaat er door de aanmaning een bevoegdheid tot een dwangbevel, of vindt die bevoegdheid haar grondslag al "
+     "eerder?", "Ontstaat er door de aanmaning een bevoegdheid tot een dwangbevel?"),
+    ("Welke rechtsbetrekking ontstaat hier, en welke bepaling draagt dat?", "Welke rechtsbetrekking ontstaat hier?"),
+    ("Ontstaat de betalingsplicht? En is dat wat u wilt vastleggen?", "Ontstaat de betalingsplicht?"),
+    ("Is dit een betalingsplicht of een bevoegdheid?", "Is dit een betalingsplicht of een bevoegdheid?"),
+    ("Welke rechtsbetrekking ontstaat hier", "Welke rechtsbetrekking ontstaat hier?"),
+    ("Wat?", ""), ("", ""),
+])
+def test_een_vraag_per_kaart(ruw, verwacht):
+    assert sa.een_vraag(ruw) == verwacht
+
+
+def test_de_vaste_vraag_is_een_vraag():
+    vraag = sa.vaste_vraag({"nr": "S01.2", "gebeurtenis": "De betalingstermijn verstrijkt"})
+    assert vraag.count("?") == 1 and sa.een_vraag(vraag) == vraag
+
+
+def test_een_dubbele_vraag_van_het_model_wordt_ingekort():
+    api = NepApi()
+    events, _ = _beurt("Vul het scenario aan uit de analyse", api=api,
+                       llm=_model_kiest("e7", vraag="Ontstaat de betalingsplicht, en welke bepaling draagt dat?"))
+    assert _kaart(events)["vraag"] == "Ontstaat de betalingsplicht?"
+
+
+def test_een_kandidaat_die_nog_een_voorstel_is_draagt_dat_voorbehoud():
+    """Bevinding 5: op de kaart en in de lijst voor het model."""
+    api = NepApi()
+    events, llm = _beurt("Vul het scenario aan uit de analyse", api=api, llm=_model_kiest("e12"))
+    [optie] = _kaart(events)["opties"]
+    assert optie["waarde"] == "e12" and optie["label"].endswith("nog een voorstel, niet beoordeeld")
+    assert "e12 (Artikel 11, lid 1, nog een voorstel)" in str(llm.calls[0]["messages"])
+
+
+def _voorstel_met(*stappen):
+    return {"telling": {"stappen": len(stappen), "met_voorstel": 0, "met_gat": len(stappen), "over_te_nemen": 0},
+            "stappen": [{"stap_id": f"st-{i}", "toen": {"rechtsgevolgen": gevolgen},
+                         "gaten": [{"code": c} for c in codes]} for i, (codes, gevolgen) in enumerate(stappen, 1)]}
+
+
+def test_de_samenvatting_telt_een_stap_met_rechtsgevolgen_van_de_jurist_niet_als_open():
+    """Bevinding 2: na het aanvullen staan de rechtsgevolgen er, het rechtsfeit nog niet."""
+    gegeven = [{"effect": "ontstaat"}]
+    na = _voorstel_met((["geen_rechtsfeit"], gegeven), (["geen_rechtsfeit"], gegeven), (["geen_rechtsfeit"], gegeven))
+    tekst = sa.samenvatting(na)
+    assert "zegt de analyse (nog) niets" not in tekst
+    assert "Bij 3 stappen staan de rechtsgevolgen er, door jou gegeven; daar mist de analyse nog het rechtsfeit" in tekst
+    gemengd = _voorstel_met((["geen_rechtsfeit"], gegeven), (["geen_relatie"], []), (["toestand_te_lang"], []))
+    assert sa.gaten_telling(gemengd) == {"open": 1, "zelf": 1, "signaal": 1}
+    tekst = sa.samenvatting(gemengd)
+    assert "Bij 1 stap zegt de analyse (nog) niets over wat er juridisch ontstaat." in tekst
+    assert "Bij 1 stap staan de rechtsgevolgen er" in tekst and "Bij 1 stap geeft de analyse een signaal" in tekst
+
+
+def test_een_nieuw_gesprek_na_het_aanvullen_telt_geen_open_gaten():
+    vol = copy.deepcopy(SCENARIO)
+    for s in vol["inhoud"]["stappen"]:
+        s["rechtsgevolgen"] = SCENARIO["inhoud"]["stappen"][0]["rechtsgevolgen"]
+    api = NepApi([vol])
+    # het voorstel van 5b houdt het gat (geen rechtsfeit), ook nu de rechtsgevolgen er staan
+    api.scenario_voorstel = lambda _w, _s: _klaar(_voorstel_met(*[(["geen_rechtsfeit"], [{"effect": "ontstaat"}])] * 3))  # type: ignore[method-assign]
+    events, llm = _beurt("Vul het scenario aan uit de analyse", api=api)
+    assert llm.calls == [] and _kaart(events) is None
+    assert "zegt de analyse (nog) niets" not in _tekst(events)
+
+
+def test_de_teller_is_absoluut_over_de_ronde():
+    """Bevinding 3: n van het aantal gaten bij de start, ook als er onderweg gaten dichtgaan of overgeslagen worden."""
+    v = _voorstel_met((["geen_rechtsfeit"], [{"effect": "ontstaat"}]), (["geen_rechtsfeit"], []),
+                      (["geen_rechtsfeit"], []))
+    assert sa.teller(v, {"stap_id": "st-2"}, 3) == (2, 3)
+    assert sa.teller(v, {"stap_id": "st-3"}, 3) == (3, 3)
+    assert sa.teller(v, {"stap_id": "st-2"}) == (1, 2), "zonder totaal uit de klik: de start van een ronde"
+
+
+@pytest.mark.parametrize("waarde,verwacht", [
+    (f"sc-{SID}-t3", (SID, 3)), ("sc-66ff039c-0e84-406f-8b3b-982fc71d9184-t12",
+                                 ("66ff039c-0e84-406f-8b3b-982fc71d9184", 12)),
+    ("sc-66ff039c-0e84-406f-8b3b-982fc71d9184", ("66ff039c-0e84-406f-8b3b-982fc71d9184", 0)), ("bk-1", ("", 0)),
+])
+def test_de_intake_draagt_scenario_en_totaal(waarde, verwacht):
+    assert sa.lees_intake(waarde) == verwacht
+    if verwacht[0]:
+        assert sa.lees_intake(sa.intake_id(verwacht[0], 7)) == (verwacht[0], 7)
