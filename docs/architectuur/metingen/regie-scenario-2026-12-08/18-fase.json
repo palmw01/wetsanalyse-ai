@@ -1,0 +1,194 @@
+{
+ "label": "18-fase",
+ "conv": "bdae05a71b8c43f9",
+ "runId": "550be5fcb433434689ef0565563cec69",
+ "klaar": true,
+ "seconden": 2,
+ "tokens": 0,
+ "tekst": "**Opgeleverd**\n- Bronnen · deelvraag 3\n\n**Wacht op jou**\n- Bronnen · deelvraag 3: 13 voorgestelde bronnen in het paneel\n\nBeoordeel wat er ligt; ik neem zelf niets op. De knop hieronder maakt het plan voor de volgende fase van de werkvolgorde, op de stand van dat moment.",
+ "bevestiging": {
+  "soort": "regie",
+  "aantal": 1,
+  "plan_id": "0000000000000000",
+  "opdracht": "bronnen",
+  "volgorde": true,
+  "schatting": null,
+  "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+ },
+ "regie": [
+  {
+   "seq": 1,
+   "fase": "start",
+   "plan": {
+    "fase": "1",
+    "hoog": 0,
+    "stap": "stap S01.3 (Verzending van de aanmaning door de ontvanger)",
+    "taken": [
+     {
+      "nr": 3,
+      "stap": "",
+      "soort": "bronnen",
+      "titel": "Bronnen · deelvraag 3",
+      "vraag": "Onder welke voorwaarden stuurt de ontvanger een aanmaning, en welke eisen gelden daarvoor?",
+      "labels": [],
+      "aandeel": null,
+      "eenheden": [],
+      "schatting": null,
+      "deelvraag_id": "bebede2b-9804-4166-8e47-169879445b51"
+     }
+    ],
+    "buiten": [],
+    "aan_jou": [
+     "Fase 4: speel het scenario na tot en met stap S01.2 (Verstrijken van de betalingstermijn zonder betaling) (tab *Scenario*).",
+     "Fase 5: besluit de open punten van de regels die er nu zijn (*Kies een lezing*)."
+    ],
+    "eenheid": "st-38daa6eaa7",
+    "plan_id": "c2b5e42f65c6e2b7",
+    "opdracht": "bronnen",
+    "meldingen": [
+     "1 deelvraag hangt aan geen stap; die doe ik aan het eind.",
+     "Stap S01.1 (Oplegging van de aanslag inkomstenbelasting), fase 2: niets te doen."
+    ],
+    "resterend": null,
+    "schatting": 0,
+    "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+   },
+   "type": "regie",
+   "regie_id": "2b11f6c5873147f4"
+  },
+  {
+   "seq": 5,
+   "fase": "eind",
+   "type": "regie",
+   "wacht": 1,
+   "mislukt": 0,
+   "kinderen": [
+    {
+     "titel": "Bronnen · deelvraag 3",
+     "run_id": "8d077ffe582449b68fee5fadb1456480",
+     "uitkomst": "klaar",
+     "gesprek_id": "8b08b415ccde48e2"
+    }
+   ],
+   "regie_id": "2b11f6c5873147f4",
+   "uitkomst": "klaar",
+   "opgeleverd": 1
+  }
+ ],
+ "taken": [
+  {
+   "seq": 3,
+   "fase": "start",
+   "type": "regie_taak",
+   "index": 0,
+   "titel": "Bronnen · deelvraag 3",
+   "profiel": "retrieval",
+   "regie_id": "2b11f6c5873147f4",
+   "gesprek_id": "8b08b415ccde48e2"
+  },
+  {
+   "seq": 4,
+   "fase": "eind",
+   "type": "regie_taak",
+   "index": 0,
+   "titel": "Bronnen · deelvraag 3",
+   "regie_id": "2b11f6c5873147f4",
+   "uitkomst": "klaar",
+   "gesprek_id": "8b08b415ccde48e2"
+  }
+ ],
+ "soorten": [
+  "regie",
+  "regie_taak",
+  "opgeslagen",
+  "done"
+ ],
+ "opgeslagen": [
+  {
+   "seq": 7,
+   "type": "opgeslagen",
+   "run_id": "550be5fcb433434689ef0565563cec69",
+   "artefact": {
+    "ref": {
+     "regie_id": "2b11f6c5873147f4",
+     "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+    },
+    "soort": "regie",
+    "titel": "Regie · bronnen"
+   },
+   "bevestiging": {
+    "soort": "regie",
+    "aantal": 1,
+    "plan_id": "0000000000000000",
+    "opdracht": "bronnen",
+    "volgorde": true,
+    "schatting": null,
+    "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+   }
+  }
+ ],
+ "stand": {
+  "telling": {
+   "regie": {
+    "voorlopig_afgerond": 9
+   }
+  },
+  "afgekapt": 0,
+  "onderwerpen": [
+   {
+    "soort": "regie",
+    "onderwerp": "1:st-1f256d8e54",
+    "label": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting) · fase 1",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3a:basis",
+    "label": "de basisformuleringen (rechtssubjecten en rechtsobjecten) · fase 3a",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3a:st-1f256d8e54",
+    "label": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting) · fase 3a",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3b:st-1f256d8e54",
+    "label": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting) · fase 3b",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "1:st-9edf73a7e6",
+    "label": "stap S01.2 (Verstrijken van de betalingstermijn zonder betaling) · fase 1",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "2:st-9edf73a7e6",
+    "label": "stap S01.2 (Verstrijken van de betalingstermijn zonder betaling) · fase 2",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3a:st-9edf73a7e6",
+    "label": "stap S01.2 (Verstrijken van de betalingstermijn zonder betaling) · fase 3a",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3b:st-9edf73a7e6",
+    "label": "stap S01.2 (Verstrijken van de betalingstermijn zonder betaling) · fase 3b",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "1:st-38daa6eaa7",
+    "label": "stap S01.3 (Verzending van de aanmaning door de ontvanger) · fase 1",
+    "stand": "voorlopig_afgerond"
+   }
+  ]
+ }
+}

@@ -1,0 +1,10 @@
+[
+ {
+  "verwacht": "wel",
+  "zin": "Werk dit diagram uit",
+  "route": "diagram_uitwerken",
+  "tokens": 0,
+  "status": "",
+  "tekst": "Zo staat het werk bij *Artikel 9, lid 1*:\n\n- **Rechtsobject** “Een belastingaanslag”: nog geen begrip.\n- **Rechtsfeit** “Een belastingaanslag is invorderbaar zes weken na de dagtekening van het aansla…”: nog geen begrip.\n- **Variabele en variabelewaarde** “invorderbaar”: nog geen begrip.\n- **Afleidingsregel** “invorderbaar zes weken na de dagtekening van het aanslagbiljet”: nog geen begrip; nog geen regel.\n- **Tijdsaanduiding** “zes weken na de dagtekening van het aanslagbiljet”: nog geen begrip; nog geen regel.\n- **Tijdsaanduiding** “zes weken”: nog geen begrip; nog geen regel.\n- **Operator** “na”: nog geen begrip.\n- **Tijdsaanduiding** “de dagtekening van het aanslagbiljet”: nog geen begrip; nog geen regel.\n- **Rechtsobject** “het aanslagbiljet”: nog geen begrip.\n\nVolgende stap: *Stel begrippen voor* (9 formuleringen; de begrippen-agent stelt ze voor). Ik start niets zonder jou."
+ }
+]

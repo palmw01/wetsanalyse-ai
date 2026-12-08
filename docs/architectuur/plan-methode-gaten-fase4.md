@@ -161,7 +161,9 @@ een akkoord op het moment van uitvoeren (bouwplan §13.2 R4).
 - **Klaar als.** "Werk dit werkgebied uit" volgt op acceptatie de stappen van het happy scenario, en *werk dit diagram uit*
   toont per formulering de stand en een volgende stap.
 
-- **Stand (8 dec 2026): gebouwd, de meting volgt na de uitrol.**
+- **Stand (8 dec 2026): gebouwd en gemeten** ([`metingen/regie-scenario-2026-12-08`](metingen/regie-scenario-2026-12-08/README.md)): de volgorde
+  en één keer per deelvraag kloppen; open uit de meting zijn de kostentekst van fase 1 (het zoeken gebruikt een model) en
+  de te hoge schatting voor annoteren.
   - De volgorde staat in `tools/graph-qa/agent/regie/werkvolgorde.py`; de regisseur kiest er de volgende fase mee
     (`plan_volgorde`, actie `regie_uitwerken`). De stand staat in `werkvoortgang`, soort `regie`.
   - Gemaakte keuzes:

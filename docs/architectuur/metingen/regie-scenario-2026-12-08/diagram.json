@@ -1,0 +1,58 @@
+[
+ {
+  "verwacht": "wel",
+  "zin": "Werk dit diagram uit",
+  "route": "diagram_uitwerken",
+  "tokens": 0,
+  "status": "",
+  "tekst": "Zo staat het werk bij *Artikel 9, lid 1*:\n\n- **Rechtsobject** “Een belastingaanslag”: nog geen begrip.\n- **Rechtsfeit** “Een belastingaanslag is invorderbaar zes weken na de dagtekening van het aansla…”: nog geen begrip.\n- **Variabele en variabelewaarde** “invorderbaar”: nog geen begrip.\n- **Afleidingsregel** “invorderbaar zes weken na de dagtekening van het aanslagbiljet”: nog geen begrip; nog geen regel.\n- **Tijdsaanduiding** “zes weken na de dagtekening van het aanslagbiljet”: nog geen begrip; nog geen regel.\n- **Tijdsaanduiding** “zes weken”: nog geen begrip; nog geen regel.\n- **Operator**"
+ },
+ {
+  "verwacht": "wel",
+  "zin": "werk het diagram verder uit",
+  "route": "diagram_uitwerken",
+  "tokens": 0,
+  "status": "",
+  "tekst": "Zo staat het werk bij *Artikel 9, lid 1*:\n\n- **Rechtsobject** “Een belastingaanslag”: nog geen begrip.\n- **Rechtsfeit** “Een belastingaanslag is invorderbaar zes weken na de dagtekening van het aansla…”: nog geen begrip.\n- **Variabele en variabelewaarde** “invorderbaar”: nog geen begrip.\n- **Afleidingsregel** “invorderbaar zes weken na de dagtekening van het aanslagbiljet”: nog geen begrip; nog geen regel.\n- **Tijdsaanduiding** “zes weken na de dagtekening van het aanslagbiljet”: nog geen begrip; nog geen regel.\n- **Tijdsaanduiding** “zes weken”: nog geen begrip; nog geen regel.\n- **Operator**"
+ },
+ {
+  "verwacht": "wel",
+  "zin": "Kun je dit relatiediagram uitwerken?",
+  "route": "diagram_uitwerken",
+  "tokens": 0,
+  "status": "",
+  "tekst": "Zo staat het werk bij *Artikel 9, lid 1*:\n\n- **Rechtsobject** “Een belastingaanslag”: nog geen begrip.\n- **Rechtsfeit** “Een belastingaanslag is invorderbaar zes weken na de dagtekening van het aansla…”: nog geen begrip.\n- **Variabele en variabelewaarde** “invorderbaar”: nog geen begrip.\n- **Afleidingsregel** “invorderbaar zes weken na de dagtekening van het aanslagbiljet”: nog geen begrip; nog geen regel.\n- **Tijdsaanduiding** “zes weken na de dagtekening van het aanslagbiljet”: nog geen begrip; nog geen regel.\n- **Tijdsaanduiding** “zes weken”: nog geen begrip; nog geen regel.\n- **Operator**"
+ },
+ {
+  "verwacht": "niet",
+  "zin": "Wat laat het diagram zien?",
+  "route": "centraal",
+  "tokens": 36207,
+  "status": "",
+  "tekst": "Er is geen diagram aanwezig in dit gesprek of de aangewezen bepaling. De context bevat een bepaling (artikel 9, lid 1 van de Invorderingswet 1990) en een werkgebied, maar geen diagram, afbeelding of visualisatie.\n\nBedoel je misschien iets anders, zoals de tekst of samenhang van artikel 9, lid 1 van de Invorderingswet 1990?"
+ },
+ {
+  "verwacht": "niet",
+  "zin": "Werk dit werkgebied uit",
+  "route": "centraal",
+  "tokens": 36153,
+  "status": "",
+  "tekst": "Er is nu niets te verdelen:\n- Alle fasen die ik doe (bronnen, annoteren, begrippen, regels) zijn bij elke stap gedaan.\n\nOver de volgorde:\n- 1 deelvraag hangt aan geen stap; die doe ik aan het eind.\n- Stap S01.1 (Oplegging van de aanslag inkomstenbelasting), fase 2: niets te doen.\n\nAan jou (dat start ik niet):\n- Fase 4: speel het scenario na tot en met stap S01.3 (Verzending van de aanmaning door de ontvanger) (tab *Scenario*).\n- Fase 5: besluit de open punten van de regels die er nu zijn (*Kies een lezing*)."
+ },
+ {
+  "verwacht": "niet",
+  "zin": "Werk het begrip termijn uit",
+  "route": "begrippen:uitwerken",
+  "tokens": 112477,
+  "status": "",
+  "tekst": "Ik vond geen vastgelegd begrip “termijn”. Begrippen staan per werkgebied op de tab Begrippen; open het gesprek vanuit het begrip of noem het precies."
+ },
+ {
+  "verwacht": "niet",
+  "zin": "Maak een diagram van artikel 9",
+  "route": "centraal",
+  "tokens": 75374,
+  "status": "",
+  "tekst": "Een diagram (een visuele afbeelding) kan ik niet maken — ik heb geen teken- of afbeeldingstool. Wat ik wel kan doen: de structuur van artikel 9 overzichtelijk beschrijven, zodat jij of een ontwerper het diagram verder kan uitwerken.\n\n**Artikel 9 Invorderingswet 1990 — structuur**\n\nArtikel 9 regelt wanneer een belastingaanslag invorderbaar is. De opbouw is: een hoofdregel in lid 1, gevolgd door uitzonderingen in de latere leden, en twee slotbepalingen.\n\n**Hoofdregel (lid 1)**\nEen belastingaanslag is invorderbaar **6 weken** na de dagtekening van het aanslagbiljet.\n\n**Uitzonderingen op de hoofdr"
+ }
+]

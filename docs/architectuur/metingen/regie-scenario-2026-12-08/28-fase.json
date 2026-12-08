@@ -1,0 +1,228 @@
+{
+ "label": "28-fase",
+ "conv": "bdae05a71b8c43f9",
+ "runId": "a74159c5533f4ca4a4526e0c2b70fb52",
+ "klaar": true,
+ "seconden": 20,
+ "tokens": 5823,
+ "tekst": "**Opgeleverd**\n- Annoteren · deelvraag 4 (1 bepaling)\n\n**Wacht op jou**\n- Annoteren · deelvraag 4 (1 bepaling): 1 bepaling met markeringen te beoordelen\n\nBeoordeel wat er ligt; ik neem zelf niets op. De knop hieronder maakt het plan voor de volgende fase van de werkvolgorde, op de stand van dat moment.",
+ "bevestiging": {
+  "soort": "regie",
+  "aantal": 1,
+  "plan_id": "0000000000000000",
+  "opdracht": "annoteren",
+  "volgorde": true,
+  "schatting": null,
+  "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+ },
+ "regie": [
+  {
+   "seq": 1,
+   "fase": "start",
+   "plan": {
+    "fase": "2",
+    "hoog": 19431,
+    "stap": "de deelvragen zonder stap",
+    "taken": [
+     {
+      "nr": 4,
+      "stap": "",
+      "soort": "annoteren",
+      "titel": "Annoteren · deelvraag 4 (1 bepaling)",
+      "vraag": "Wie is bevoegd om de belastingaanslag in te vorderen?",
+      "labels": [
+       "Invorderingswet 1990, Hoofdstuk, Artikel 3, Lid 1"
+      ],
+      "aandeel": 16193,
+      "eenheden": [
+       "urn:bwb:BWBR0004770:artikel:3:lid:1"
+      ],
+      "schatting": 12954,
+      "deelvraag_id": "523c8c91-6e75-40f4-baff-73e8c271d9dd"
+     }
+    ],
+    "buiten": [],
+    "aan_jou": [
+     "Fase 4: speel het scenario na tot en met stap S01.3 (Verzending van de aanmaning door de ontvanger) (tab *Scenario*).",
+     "Fase 5: besluit de open punten van de regels die er nu zijn (*Kies een lezing*)."
+    ],
+    "eenheid": "los",
+    "plan_id": "f6ba39b86b175701",
+    "opdracht": "annoteren",
+    "meldingen": [
+     "1 deelvraag hangt aan geen stap; die doe ik aan het eind.",
+     "Stap S01.1 (Oplegging van de aanslag inkomstenbelasting), fase 2: niets te doen."
+    ],
+    "resterend": 8583595,
+    "schatting": 12954,
+    "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+   },
+   "type": "regie",
+   "regie_id": "bc1926942aa24691"
+  },
+  {
+   "seq": 4,
+   "fase": "eind",
+   "type": "regie",
+   "wacht": 1,
+   "mislukt": 0,
+   "kinderen": [
+    {
+     "titel": "Annoteren · deelvraag 4 (1 bepaling)",
+     "run_id": "b76b36e36a8b44beba4bcc9a466956aa",
+     "uitkomst": "klaar",
+     "gesprek_id": "fe908d188d4b4a61"
+    }
+   ],
+   "regie_id": "bc1926942aa24691",
+   "uitkomst": "klaar",
+   "opgeleverd": 1
+  }
+ ],
+ "taken": [
+  {
+   "seq": 2,
+   "fase": "start",
+   "type": "regie_taak",
+   "index": 0,
+   "titel": "Annoteren · deelvraag 4 (1 bepaling)",
+   "profiel": "retrieval",
+   "regie_id": "bc1926942aa24691",
+   "gesprek_id": "fe908d188d4b4a61"
+  },
+  {
+   "seq": 3,
+   "fase": "eind",
+   "type": "regie_taak",
+   "index": 0,
+   "titel": "Annoteren · deelvraag 4 (1 bepaling)",
+   "regie_id": "bc1926942aa24691",
+   "uitkomst": "klaar",
+   "gesprek_id": "fe908d188d4b4a61"
+  }
+ ],
+ "soorten": [
+  "regie",
+  "regie_taak",
+  "opgeslagen",
+  "done"
+ ],
+ "opgeslagen": [
+  {
+   "seq": 6,
+   "type": "opgeslagen",
+   "run_id": "a74159c5533f4ca4a4526e0c2b70fb52",
+   "artefact": {
+    "ref": {
+     "regie_id": "bc1926942aa24691",
+     "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+    },
+    "soort": "regie",
+    "titel": "Regie · annoteren"
+   },
+   "bevestiging": {
+    "soort": "regie",
+    "aantal": 1,
+    "plan_id": "0000000000000000",
+    "opdracht": "annoteren",
+    "volgorde": true,
+    "schatting": null,
+    "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+   }
+  }
+ ],
+ "stand": {
+  "telling": {
+   "regie": {
+    "voorlopig_afgerond": 14
+   }
+  },
+  "afgekapt": 0,
+  "onderwerpen": [
+   {
+    "soort": "regie",
+    "onderwerp": "1:st-1f256d8e54",
+    "label": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting) · fase 1",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3a:basis",
+    "label": "de basisformuleringen (rechtssubjecten en rechtsobjecten) · fase 3a",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3a:st-1f256d8e54",
+    "label": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting) · fase 3a",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3b:st-1f256d8e54",
+    "label": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting) · fase 3b",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "1:st-9edf73a7e6",
+    "label": "stap S01.2 (Verstrijken van de betalingstermijn zonder betaling) · fase 1",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "2:st-9edf73a7e6",
+    "label": "stap S01.2 (Verstrijken van de betalingstermijn zonder betaling) · fase 2",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3a:st-9edf73a7e6",
+    "label": "stap S01.2 (Verstrijken van de betalingstermijn zonder betaling) · fase 3a",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3b:st-9edf73a7e6",
+    "label": "stap S01.2 (Verstrijken van de betalingstermijn zonder betaling) · fase 3b",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "1:st-38daa6eaa7",
+    "label": "stap S01.3 (Verzending van de aanmaning door de ontvanger) · fase 1",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "2:st-38daa6eaa7",
+    "label": "stap S01.3 (Verzending van de aanmaning door de ontvanger) · fase 2",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3a:st-38daa6eaa7",
+    "label": "stap S01.3 (Verzending van de aanmaning door de ontvanger) · fase 3a",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3b:st-38daa6eaa7",
+    "label": "stap S01.3 (Verzending van de aanmaning door de ontvanger) · fase 3b",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "1:los",
+    "label": "de deelvragen zonder stap · fase 1",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "2:los",
+    "label": "de deelvragen zonder stap · fase 2",
+    "stand": "voorlopig_afgerond"
+   }
+  ]
+ }
+}

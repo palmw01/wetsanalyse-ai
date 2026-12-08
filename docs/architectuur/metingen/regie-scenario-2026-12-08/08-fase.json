@@ -1,0 +1,161 @@
+{
+ "label": "08-fase",
+ "conv": "bdae05a71b8c43f9",
+ "runId": "82ea1fdaa9384246adbcadf91d0ef5c6",
+ "klaar": true,
+ "seconden": 20,
+ "tokens": 0,
+ "tekst": "**Opgeleverd**\n- Regels · stap S01.1 (Oplegging van de aanslag inkomstenbelasting)\n\n**Wacht op jou**\n- Regels · stap S01.1 (Oplegging van de aanslag inkomstenbelasting): de conceptregels beoordelen en accorderen\n\nBeoordeel wat er ligt; ik neem zelf niets op. De knop hieronder maakt het plan voor de volgende fase van de werkvolgorde, op de stand van dat moment.",
+ "bevestiging": {
+  "soort": "regie",
+  "aantal": 1,
+  "plan_id": "0000000000000000",
+  "opdracht": "regels",
+  "volgorde": true,
+  "schatting": null,
+  "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+ },
+ "regie": [
+  {
+   "seq": 1,
+   "fase": "start",
+   "plan": {
+    "fase": "3b",
+    "hoog": 0,
+    "stap": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting)",
+    "taken": [
+     {
+      "nr": 0,
+      "stap": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting)",
+      "soort": "regels",
+      "titel": "Regels · stap S01.1 (Oplegging van de aanslag inkomstenbelasting)",
+      "vraag": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting)",
+      "labels": [],
+      "aandeel": null,
+      "eenheden": [],
+      "schatting": null,
+      "deelvraag_id": ""
+     }
+    ],
+    "buiten": [],
+    "aan_jou": [],
+    "eenheid": "st-1f256d8e54",
+    "plan_id": "6cc4d7a6e3414892",
+    "opdracht": "regels",
+    "meldingen": [
+     "1 deelvraag hangt aan geen stap; die doe ik aan het eind.",
+     "Stap S01.1 (Oplegging van de aanslag inkomstenbelasting), fase 2: niets te doen."
+    ],
+    "resterend": null,
+    "schatting": 0,
+    "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+   },
+   "type": "regie",
+   "regie_id": "2fa1750390c74a43"
+  },
+  {
+   "seq": 4,
+   "fase": "eind",
+   "type": "regie",
+   "wacht": 1,
+   "mislukt": 0,
+   "kinderen": [
+    {
+     "titel": "Regels · stap S01.1 (Oplegging van de aanslag inkomstenbelasting)",
+     "run_id": "5c7785b4af1a4b949584f8b108d614bb",
+     "uitkomst": "klaar",
+     "gesprek_id": "bab2f11227c54e8a"
+    }
+   ],
+   "regie_id": "2fa1750390c74a43",
+   "uitkomst": "klaar",
+   "opgeleverd": 1
+  }
+ ],
+ "taken": [
+  {
+   "seq": 2,
+   "fase": "start",
+   "type": "regie_taak",
+   "index": 0,
+   "titel": "Regels · stap S01.1 (Oplegging van de aanslag inkomstenbelasting)",
+   "profiel": "retrieval",
+   "regie_id": "2fa1750390c74a43",
+   "gesprek_id": "bab2f11227c54e8a"
+  },
+  {
+   "seq": 3,
+   "fase": "eind",
+   "type": "regie_taak",
+   "index": 0,
+   "titel": "Regels · stap S01.1 (Oplegging van de aanslag inkomstenbelasting)",
+   "regie_id": "2fa1750390c74a43",
+   "uitkomst": "klaar",
+   "gesprek_id": "bab2f11227c54e8a"
+  }
+ ],
+ "soorten": [
+  "regie",
+  "regie_taak",
+  "opgeslagen",
+  "done"
+ ],
+ "opgeslagen": [
+  {
+   "seq": 6,
+   "type": "opgeslagen",
+   "run_id": "82ea1fdaa9384246adbcadf91d0ef5c6",
+   "artefact": {
+    "ref": {
+     "regie_id": "2fa1750390c74a43",
+     "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+    },
+    "soort": "regie",
+    "titel": "Regie · regels"
+   },
+   "bevestiging": {
+    "soort": "regie",
+    "aantal": 1,
+    "plan_id": "0000000000000000",
+    "opdracht": "regels",
+    "volgorde": true,
+    "schatting": null,
+    "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+   }
+  }
+ ],
+ "stand": {
+  "telling": {
+   "regie": {
+    "voorlopig_afgerond": 4
+   }
+  },
+  "afgekapt": 0,
+  "onderwerpen": [
+   {
+    "soort": "regie",
+    "onderwerp": "1:st-1f256d8e54",
+    "label": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting) · fase 1",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3a:basis",
+    "label": "de basisformuleringen (rechtssubjecten en rechtsobjecten) · fase 3a",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3a:st-1f256d8e54",
+    "label": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting) · fase 3a",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3b:st-1f256d8e54",
+    "label": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting) · fase 3b",
+    "stand": "voorlopig_afgerond"
+   }
+  ]
+ }
+}
