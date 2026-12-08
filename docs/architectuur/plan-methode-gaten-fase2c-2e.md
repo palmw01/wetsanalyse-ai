@@ -177,6 +177,12 @@ voorstel. Het verzoek verandert, dus de opnames in `test_modelverzoeken.py` moet
   (`vraag_model` zonder soort, `vraag_model_met_soort` voor de agent), want de intake is van 2d.
 - *De bronselectie vraagt niet naar de gebeurtenis van het werkgebied* als elke actieve deelvraag al een gebeurtenis
   uit een stap heeft. De methode `grondslag` (zoekvraag a op werkgebiedniveau) blijft op `werkgebied.gebeurtenis`.
+- *Na de meting (8 dec 2026) staat de gebeurtenis van het werkgebied altijd achteraan* in plaats van alleen als
+  terugval. De meting (`metingen/bronselectie-per-gebeurtenis-2026-12-08/`) zag de recall dalen van 18/24 naar 13/24:
+  de gebeurtenis van een stap is een handeling, de grondslag zoekt met alle woorden samen, en de pool liep terug van 19
+  naar 1 kandidaat. Nu levert een stap waarvan de pool leeg is precies de pool van het werkgebied, en bij gelijke stand
+  telt de eerste gebeurtenis met een kandidaat (`Pools.vertrek`). De grondslag is niet ruimer gemaakt, want dat kan niet
+  zonder ruis of een regel per geval. Hermeting na de uitrol.
 
 **Klaar als.**
 - Elke deelvraag van een testwerkgebied hangt aan een stap, of staat gemotiveerd erbuiten.
