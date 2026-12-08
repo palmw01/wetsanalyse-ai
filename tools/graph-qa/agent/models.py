@@ -200,7 +200,7 @@ Actie = Literal["werkgebied_annoteren", "deelvragen_annoteren", "deelvragen_voor
                 "bronnen_zoeken", "dekking", "begrippen_voorstellen", "begrippen_meedenken", "brondefinitie",
                 "scherper", "uitleg", "voorbeelden", "betekenisverschil", "begrip_uitwerken", "relaties", "dossier_aanvullen",
                 "bronselectie", "bepaling_toevoegen", "regie_bronnen", "regie_annoteren", "contenttoets",
-                "regelingen", "klassen", "werkgebieden", "connectors", "graaf", "documenten"]
+                "regelingen", "klassen", "werkgebieden", "connectors", "graaf", "documenten", "kies_lezing"]
 # Een regie binnen het werkgebied (ADR-012): de regisseur verdeelt het werk over deelgesprekken. Geen taak van een agent
 # maar een eigen stroom (`agent/regie/regisseur.py`); met `plan_id` start hij het bevestigde plan.
 REGIE_ACTIES = ("regie_bronnen", "regie_annoteren")
@@ -209,6 +209,8 @@ PLUGIN_ACTIES = ("contenttoets",)
 # Een lijstcommando van de werkplek (`bronmodel.lijsten`, de enige bron): een lijst in code, zonder model en zonder
 # werkgebied (`agent/lijsten.py`). `tests/routes/test_lijsten.py` houdt dit gelijk aan `bronmodel.lijsten.NAMEN`.
 LIJST_ACTIES = ("regelingen", "klassen", "werkgebieden", "connectors", "graaf", "documenten")
+# De keuzekaart voor open punten (fase 4a, `agent/keuzekaart.py`): *Kies een lezing*, binnen een werkgebied, zonder model.
+KEUZE_ACTIES = ("kies_lezing",)
 # Acties die eerst om een bevestiging vragen; alleen daar hoort `bevestigd` bij.
 BEVESTIG_ACTIES = ("werkgebied_annoteren", "deelvragen_annoteren", "begrippen_meedenken")
 

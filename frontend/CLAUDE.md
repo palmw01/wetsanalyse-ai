@@ -1878,8 +1878,13 @@ geen regels op (R5/R6 wachten op het akkoord over de agentische laag): je leest,
   `lib/openPunten.ts` met een drifttest op `open_punt_contracts.py`): per punt de soort, het geval, de vraag, de lezingen
   met hun grondslag (opklapbaar, de vorm van `DefinitieOnderbouwing`), wat nog getoetst moet worden en de keuze. Een
   punt van Lex dat nog open is, staat als `Voorstel`. **Het besluit valt op de kaart**: een lezing, de methode en een
-  motivering, via de ene route van het open punt (`besluitOpenPunt`; het agent-token mag die niet). De keuzekaart die Lex
-  later in het gesprek legt (R6), schrijft naar dezelfde route; er is geen eigen vraagkaartmodus. Na een besluit laadt de
+  motivering, via de ene route van het open punt (`besluitOpenPunt`; het agent-token mag die niet). **De keuzekaart in het
+  gesprek** (fase 4a, R3-rest; `/kies-lezing`, de suggestie *Kies een lezing* met actie `kies_lezing`, of "welke keuzes
+  staan open bij regel R4?") schrijft naar dezelfde route; er is geen eigen vraagkaartmodus. graph-qa stuurt zonder model
+  een `keuzekaart`-event (`parseKeuzekaart` in `lib/keuzekaart.ts`, bewaard als `Bericht.keuzekaart`) met alleen de id's
+  van de open punten; `OpenPuntKeuzeKaart` laadt ze live (`lijstOpenPunten`) en toont per punt dezelfde `PuntRij` in
+  `KeuzeKaartKader` (het kader van `KeuzeKaart`). Lex kiest niets: het besluit gaat met de sessie van de jurist.
+  Browserregressie `scripts/test-keuzekaart.mjs` (met `KEUZEKAART_SCREENSHOT=<map>`). Na een besluit laadt de
   regel opnieuw, want de poort telt de genomen keuzes. De open punten gaan mee in de Markdown-export van een regel.
   Bij ontbrekend uitvoeringsbeleid kiest de jurist eerst of het beleid er is of ontbreekt (`uitkomst`, status
   *gesignaleerd*). Op de kaart leg je ook een open punt vast (`NieuwPunt`: soort, regel of geval, vraag, lezingen A, B, …)

@@ -389,6 +389,9 @@ class Bericht(BaseModel):
     # Een lijstcommando van de werkplek (`/regelingen`, …; `bronmodel.lijsten.Lijst`): kenmerken en rijen, door graph-qa
     # zonder model opgebouwd. De werkplek toont het kaartje en het paneel, ook na herladen.
     lijst: dict = {}
+    # De keuzekaart voor open punten (fase 4a): welke punten Lex voorlegde, met hun werkgebied. De lezingen en de keuze
+    # leest de werkplek live bij de open punten; het besluit gaat via de eigen route, met het userid.
+    keuzekaart: dict = {}
     # Het antwoord als sjabloon (ADR-008): de blokken die de werkplek tekent. Zonder sjabloon leeg, en dan is
     # `tekst` het antwoord.
     antwoord: Antwoord | None = None
@@ -524,6 +527,7 @@ class BerichtInvoer(BaseModel):
     dekking: dict = {}
     overzicht: dict = {}
     lijst: dict = {}
+    keuzekaart: dict = {}
     antwoord: Antwoord | None = None
     annotatie_doel: AnnotatieDoel | None = None
     # Een beurt levert er hooguit enkele tientallen; de grens is een vangnet, geen verwachting.

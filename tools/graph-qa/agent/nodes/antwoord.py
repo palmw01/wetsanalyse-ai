@@ -1667,7 +1667,7 @@ def antwoord_uit_code(state: State) -> bool:
     uit code) en voor een sjabloon met alleen blokken die de controle niet leest (`NIET_GETOETST`: gevonden stukken, een
     leemte, afgeleide duiding), zoals de lijstroute van een bron (`nodes/bron_lijst.py`). Eén regel, niet per commando.
     """
-    if state.get("lijst_route"):
+    if state.get("lijst_route") or state.get("keuze_route"):
         return True
     blokken = (state.get("antwoord") or {}).get("blokken") or []
     return bool(blokken) and all(blok.get("soort") in NIET_GETOETST for blok in blokken)

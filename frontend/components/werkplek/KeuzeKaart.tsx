@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { kandidaatNaam } from "@/lib/annotatie";
 import { stapLabel } from "@/lib/bepalingLabel";
 import type { AgentKandidaat, AgentKeuze, KandidaatStand } from "@/lib/types";
@@ -58,15 +58,7 @@ export function KeuzeKaart({
   const soortNaam = kandidaten.every((k) => k.soort === "Lid") ? "leden" : "onderdelen";
 
   return (
-    <div className="mt-2 rounded-kaart border border-line bg-surface shadow-zacht">
-      {keuze.ouder && (
-        <p className="border-b border-line px-4 py-2.5 text-sm font-medium text-ink">
-          {keuze.ouder}
-          <span className="ml-2 text-xs font-normal text-muted">
-            {kandidaten.length} {meer ? soortNaam : "mogelijkheden"}
-          </span>
-        </p>
-      )}
+    <KeuzeKaartKader kop={keuze.ouder} telling={`${kandidaten.length} ${meer ? soortNaam : "mogelijkheden"}`}>
       <ul
         ref={lijst}
         id={lijstId}
@@ -142,6 +134,26 @@ export function KeuzeKaart({
           ↑↓ kiezen · Enter {meer ? (geselecteerd.length ? "annoteert selectie" : "annoteert dit onderdeel") : "annoteert"}{meer ? " · klik of spatie selecteert" : ""}
         </span>
       </div>
+    </KeuzeKaartKader>
+  );
+}
+
+/** Het kader van een keuze in het gesprek: de kaart met een kop en een telling. Eén vorm voor elke keuze die Lex
+ *  voorlegt: de onderdelen van een bepaling (hierboven) en de open punten (`OpenPuntKeuzeKaart`). */
+export function KeuzeKaartKader({ kop, telling, children, ...rest }: {
+  kop?: ReactNode;
+  telling?: string;
+  children: ReactNode;
+} & HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div {...rest} className="mt-2 rounded-kaart border border-line bg-surface shadow-zacht">
+      {kop && (
+        <p className="border-b border-line px-4 py-2.5 text-sm font-medium text-ink">
+          {kop}
+          {telling && <span className="ml-2 text-xs font-normal text-muted">{telling}</span>}
+        </p>
+      )}
+      {children}
     </div>
   );
 }

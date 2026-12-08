@@ -191,6 +191,20 @@ async def test_de_lijst_overleeft_het_opslaan(client):
     assert berichten[1]["lijst"] == {}
 
 
+async def test_de_keuzekaart_overleeft_het_opslaan(client):
+    """De keuzekaart voor open punten (fase 4a): na herladen kiest de jurist nog in het gesprek."""
+    gid = await _maak(client)
+    kaart = {"werkgebied_id": "wg1", "werkgebied_naam": "Termijnen", "regel": {"id": "r1", "naam": "R4"},
+             "punten": [{"id": "op1", "soort": "interpretatiekeuze", "soort_naam": "interpretatiekeuze",
+                         "vraag": "Telt de dag van verzending mee?"}], "open": 1, "melding": ""}
+    await client.post(f"{BASIS}/{gid}/berichten", json={
+        "rol": "assistant", "tekst": "Bij regel R4 staat 1 keuze open.", "keuzekaart": kaart}, headers=A)
+    await client.post(f"{BASIS}/{gid}/berichten", json={"rol": "assistant", "tekst": "gewoon"}, headers=A)
+    berichten = (await client.get(f"{BASIS}/{gid}", headers=A)).json()["berichten"]
+    assert berichten[0]["keuzekaart"] == kaart
+    assert berichten[1]["keuzekaart"] == {}
+
+
 async def test_het_sjabloon_overleeft_het_opslaan(client):
     """Het antwoord als sjabloon (ADR-008): de blokken komen na herladen terug; een ongeldig sjabloon wordt geweigerd."""
     gid = (await client.post(BASIS, json={}, headers=A)).json()["id"]

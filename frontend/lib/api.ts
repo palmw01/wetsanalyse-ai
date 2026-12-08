@@ -6,6 +6,7 @@ import {
 } from "@/lib/modelkeuzes";
 import { parseContextopbouw, type ContextBoom } from "./contextweergave";
 import { parseAntwoord } from "./antwoord";
+import { parseKeuzekaart } from "./keuzekaart";
 import { parseLijst } from "./lijst";
 import { parsePad } from "./pad";
 import type { Toetsbesluit, ToetsbesluitInvoer } from "./contenttoets";
@@ -951,6 +952,8 @@ export type AgentHandlers = {
   onOverzicht?: (o: import("./types").Overzicht) => void;
   /** Een lijst van een lijstcommando (`/regelingen`, `lib/lijst.ts`), zonder model uit de code. */
   onLijst?: (l: import("./lijst").Lijst) => void;
+  /** De open punten die Lex in het gesprek voorlegt (fase 4a): de jurist kiest per punt (`lib/keuzekaart.ts`). */
+  onKeuzekaart?: (k: import("./keuzekaart").Keuzekaart) => void;
   onAntwoord?: (a: import("./antwoord").Antwoord) => void;
   /** Het volgnummer van het laatst verwerkte event. Daarmee haakt een client na een onderbreking
    *  weer aan op precies het juiste punt in plaats van vanaf het begin. */
@@ -1217,6 +1220,7 @@ type SseEvent = {
   hergebruik?: unknown;
   overzicht?: unknown;
   lijst?: unknown;
+  keuzekaart?: unknown;
   antwoord?: unknown;
   vraagkaart?: unknown;
   contextopbouw?: unknown;
@@ -1339,6 +1343,7 @@ const SSE_EVENTS = new Map<string, (ev: SseEvent, h: AgentHandlers) => void>([
     (kandidaten) => h.onKandidaten?.(kandidaten, parseKeuze(ev.keuze)))],
   ["overzicht", (ev, h) => { if (ev.overzicht) viaSchema(ev.overzicht, parseOverzicht, "overzicht", h.onOverzicht); }],
   ["lijst", (ev, h) => { if (ev.lijst) viaSchema(ev.lijst, parseLijst, "lijst", h.onLijst); }],
+  ["keuzekaart", (ev, h) => { if (ev.keuzekaart) viaSchema(ev.keuzekaart, parseKeuzekaart, "keuzekaart", h.onKeuzekaart); }],
   ["antwoord", (ev, h) => viaSchema(ev.antwoord, parseAntwoord, "antwoord", h.onAntwoord)],
   ["vraagkaart", (ev, h) => viaSchema(ev.vraagkaart, parseVraagkaart, "vraagkaart", h.onVraagkaart)],
   ["hergebruik", (ev, h) => { if (ev.hergebruik) viaSchema(ev.hergebruik, parseHergebruik, "hergebruik", h.onHergebruik); }],
