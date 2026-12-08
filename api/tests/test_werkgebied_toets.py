@@ -114,6 +114,33 @@ async def test_begrippen_niet_van_toepassing_zonder_begrippen_en_voldoende_zonde
     assert not begrip_store.waardebereik_onbekend({}, "Rechtssubject")
 
 
+async def test_een_concept_begrip_is_een_tekort_en_een_vervangen_begrip_telt_niet(client, monkeypatch):
+    """Hertest #2197 op acceptatie: bij "0 van 1 begrippen geaccordeerd" gaf de toets voldoende. Een concept is niet af."""
+    from app import begrip_store
+
+    wg, ids = await _opzet(client)
+    b = await _begrip(client, wg, "termijnbedrag", ids["var"])
+    echt = begrip_store.lijst
+
+    def met(status: str | None):
+        async def lijst(werkgebied_id):         # alleen de status telt hier: geen ander aandachtspunt
+            return [{**x, "aandachtspunten": [], "inhoud": {**x["inhoud"], "waardebereik": {"soort": "bedrag"}},
+                     **({"status": status} if status else {})} for x in await echt(werkgebied_id)]
+        monkeypatch.setattr(begrip_store, "lijst", lijst)
+
+    met(None)
+    a = _a(await _toets(client, wg), "begrippen")
+    assert a["oordeel"] == "tekort"
+    [item] = a["items"]
+    assert item["object"] == {"soort": "begrip", "id": b["id"]}
+    assert item["punten"][0].startswith("Nog een concept")
+    assert "0 van 1 begrippen geaccordeerd" in a["informatie"][0]
+    met("geaccordeerd")
+    assert _a(await _toets(client, wg), "begrippen")["oordeel"] == "voldoende"
+    met("vervangen")
+    assert _a(await _toets(client, wg), "begrippen")["oordeel"] == "niet_van_toepassing"
+
+
 async def test_afleidingsregels_tekort_met_een_regel_die_niet_door_de_poort_kan(client):
     from test_regels import _inhoud
     wg, ids = await _opzet(client)

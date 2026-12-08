@@ -733,7 +733,9 @@ spoor D (*Werkgebied als node*).
   ze heeft (`metKoppelstand`) en haalt hem alleen opnieuw op bij een nieuwe passage of bewijsstand.
 - **Koppelen met akkoord** (`KoppelInvoer.akkoord`, `reden`): de nieuwe koppelingen zijn meteen beoordeeld en een
   geaccordeerd begrip wordt in dezelfde transactie opnieuw geaccordeerd als de poort het toelaat, zoals koppelen vanuit
-  een groep. Zonder `akkoord` verandert er niets.
+  een groep. Zonder `akkoord` verandert er niets. Een koppeling die er al is en open staat, krijgt met `akkoord` ook die
+  beoordeling (idempotent, zoals de bulkroute); een afgewezen koppeling zet koppelen niet stil om: 409 `afgewezen`, dat
+  besluit herzie je met PATCH op de koppeling (hertest #2197).
 - **Letterlijk is een feit, geen keuze** (`begrip_store.herkomst_van`): een nieuwe of andere definitie die woord voor
   woord (minstens `MIN_WOORDEN_LETTERLIJK` woorden, witruimte en slotpunt tellen niet) in een passage van het begrip staat,
   is `letterlijk`; anders `geformuleerd`. Bij aanmaken, wijzigen en het akkoord op een groep.
@@ -1404,6 +1406,8 @@ bestaande functies: een controle die ontbreekt, hoort in de store van het object
   (`annotatie_v2.sluitendheid_per_bepaling`: relaties in twee batches, de diagrammen in een thread), de open punten
   (`open_punt_store.lezing_zonder_grondslag`), het overzicht van de bronselectie, de controle en signalen van de scenario's,
   de begrippen (`begrip_store.waardebereik_onbekend`, de aandachtspunten) en de regels (poort, gaten, waarden buiten bereik).
+- **Een concept-begrip is een tekort** onder Begrippen (hertest #2197): het item noemt wat de poort nog tegenhoudt; een
+  vervangen begrip telt niet mee.
 - **Minstens één voorbeeld is een signaal, geen poort** (V2): het telt als item onder Begrippen, de poort blijft. Een
   gevalideerd begrip (3a) staat in de informatie.
 - **Geen cache**: de leesroute neemt `werkgebieden.lees_bron`, en een deel dat niet te lezen is (`_of_niets`) maakt zijn
