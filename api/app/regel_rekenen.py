@@ -34,7 +34,7 @@ NUMERIEK = ("bedrag", "aantal", "percentage")
 #: eenheid van een duur → (dagen, maanden) per stuk.
 EENHEDEN = {"dag": (1, 0), "dagen": (1, 0), "werkdag": None, "werkdagen": None,
             "week": (7, 0), "weken": (7, 0), "maand": (0, 1), "maanden": (0, 1), "jaar": (0, 12), "jaren": (0, 12)}
-_DUUR = re.compile(r"^\s*(\d+)\s*([a-z]*)\s*$")
+_DUUR = re.compile(r"(\d+) ?([a-z]*)")  # op tekst uit `_normaal`: geen witruimte aan de randen
 _MAANDEN = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober",
             "november", "december"]
 _JA = {"ja", "waar", "true"}
@@ -177,7 +177,7 @@ def _waarde(voorbeeld: dict, bid: str, begrippen: dict) -> tuple[str, object]:
             raise _NietTeRekenen(f"het getal ‘{tekst}’ van {naam} is niet te lezen")
         return soort, g
     if soort == "duur":
-        m = _DUUR.match(_normaal(w))
+        m = _DUUR.fullmatch(_normaal(w))
         eenheid = (m.group(2) if m else "") or _normaal(wb.get("eenheid", ""))
         if not m:
             raise _NietTeRekenen(f"de duur ‘{tekst}’ van {naam} is niet te lezen")
