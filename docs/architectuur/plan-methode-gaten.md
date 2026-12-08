@@ -621,6 +621,10 @@ Het bouwplan staat in [`plan-methode-gaten-fase4.md`](plan-methode-gaten-fase4.m
 Het bouwplan staat in [`plan-methode-gaten-fase5.md`](plan-methode-gaten-fase5.md), met twee beslisvragen (B1 de ingang
 van G12 zonder R6, B2 de operatoren als tabel in de skill).
 
+**Stand (8 dec 2026):** alle vijf delen gebouwd en op acceptatie (bundels 214 en 215). 5c en 5e zijn gemeten
+([`scenario-aanvullen-2026-12-08`](metingen/scenario-aanvullen-2026-12-08/README.md),
+[`leesronde-2026-12-08`](metingen/leesronde-2026-12-08/README.md)); de bevindingen staan open voor een fixronde.
+
 ### Later of in een ander spoor
 
 - G14 uitvoeringsbeleid als bron: met spoor X en W;
