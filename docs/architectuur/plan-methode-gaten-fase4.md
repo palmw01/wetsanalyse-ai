@@ -8,8 +8,7 @@ Dit is de uitwerking van [`plan-methode-gaten.md`](plan-methode-gaten.md), §4 f
 - **G8.** Aanleiding, doel en typologie worden een keuze, met een advies over de minimale activiteiten. Besloten in V4.
 
 Er wordt gemeten waar Lex anders gaat werken. Dat geldt voor de regels-agent (bijlage A §7) en voor de regie (G11, met
-de regie-meting van 8 nov 2026 als nulpunt). Er is één open beslisvraag, B1 over Termijnen (§7). Die beslist de
-eigenaar; tot dan wacht deel 4c.
+de regie-meting van 8 nov 2026 als nulpunt). Beslisvraag B1 over Termijnen (§7) is beslist: optie A (eigenaar, 8 dec 2026).
 
 ## 1. Wat er al ligt
 
@@ -115,9 +114,9 @@ Dit volgt bijlage A §2.2, §4 en §5 en het bouwplan §13.2 R5. Hier staat alle
 - **Klaar als.** De meting haalt de drempels. Of hij haalt ze niet, en dan staat er per taak wat ontbreekt, en blijft die
   taak uit tot ze wel gehaald worden.
 
-## 5. Deel 4c: Termijnen als referentie (R4; wacht op B1)
+## 5. Deel 4c: Termijnen als referentie (R4; B1 = A)
 
-Wat dit deel doet, hangt af van B1 (§7). Bij de aanbevolen keuze gebeurt het volgende:
+B1 is A (§7). Dit deel doet het volgende:
 
 - **Termijnen wordt opnieuw opgebouwd op acceptatie.** Met dezelfde bronnen als in de proef van november, door Lex
   geannoteerd en door de agent-jurist beoordeeld.
@@ -162,7 +161,10 @@ een akkoord op het moment van uitvoeren (bouwplan §13.2 R4).
 - **Klaar als.** "Werk dit werkgebied uit" volgt op acceptatie de stappen van het happy scenario, en *werk dit diagram uit*
   toont per formulering de stand en een volgende stap.
 
-## 7. Beslisvraag B1: Termijnen (voor de eigenaar)
+## 7. Beslisvraag B1: Termijnen
+
+**Besloten (eigenaar, 8 dec 2026): optie A**, opnieuw opbouwen en bevriezen. Dat akkoord dekt ook de wijziging op
+acceptatie.
 
 R4 en de meting van R5 gaan uit van het werkgebied Termijnen van november. Dat bestaat niet meer op acceptatie, en het
 script verwijst naar id's die niet terugkomen. Er zijn drie opties:
