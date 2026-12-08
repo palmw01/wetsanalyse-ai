@@ -219,7 +219,7 @@ Uit de verkenning van `origin/master` (8 dec 2026):
   - de tokens als delta van het verbruik. Het plafond staat in de brief.
 - **Klaar als.** Bij een open punt met `te_toetsen` vindt Lex na één bevestiging per lezing de stukken, met een passage.
   De jurist ziet ze naast de lezingen en beslist.
-- **Stand (8 dec 2026): gebouwd, PR naar master; de meting volgt op acceptatie.**
+- **Stand (8 dec 2026): gebouwd (#2222, bundel 215) en gemeten op acceptatie** ([`leesronde-2026-12-08`](metingen/leesronde-2026-12-08/README.md): K1 van Termijnen, twee subagents, beide `niet_gelukt` op de rondegrens, één bron bij het punt, 401k tokens; open: de passage plakt niet-aaneengesloten alinea's aan elkaar, de duiding begint midden in een zin, het aanbod *Zal ik verder lezen?* valt weg, de vorm van de toewijzing bij `niet_gelukt`, leestekens op de startkaart).
   - `tools/graph-qa/agent/leesronde.py`: het plan (`plan_open_punt`, `plan_begrip`), de ingang in tekst
     (`is_leesrondevraag`), het filter op gelezen én geciteerd (`vondsten`), de toewijzing (`toewijzing`) en het vastleggen
     (`leg_vast`). De node `leesronde_plan` (`nodes/delegatie_plan.py`) maakt het plan en de bevestiging, de acties
