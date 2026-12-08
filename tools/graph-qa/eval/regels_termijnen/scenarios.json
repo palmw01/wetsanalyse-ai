@@ -1,0 +1,1305 @@
+{
+ "scenarios": [
+  {
+   "id": "16e5a1c0-3bf6-49d0-a68c-7c31957a8f41",
+   "sid": "S01",
+   "nr": 1,
+   "volgorde": 1,
+   "status": "geaccordeerd",
+   "revisie": 5,
+   "naam": "Happy scenario Termijnen",
+   "happy": true,
+   "variant_van_sid": "",
+   "inhoud": {
+    "naam": "Happy scenario Termijnen",
+    "happy": true,
+    "stappen": [
+     {
+      "id": "st-9daa5b48e8",
+      "soort": "handeling",
+      "moment": "in het jaar waarover de aanslag is vastgesteld",
+      "bronnen": [
+       {
+        "id": "6893a336-808f-48a2-b264-e72f4bba5dfc",
+        "soort": "bronselectie",
+        "bestaat": true,
+        "label": "Invorderingswet 1990 – Artikel 9, Lid 5"
+       },
+       {
+        "id": "cd875b6e-3208-467c-9831-3ee8c7c2c888",
+        "soort": "bronselectie",
+        "bestaat": true,
+        "label": "Mijnbouwwet – Artikel 72"
+       }
+      ],
+      "rechtsfeit": {
+       "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460",
+       "markering_id": "",
+       "begrip_bestaat": true,
+       "begrip_label": "dagtekening van het aanslagbiljet"
+      },
+      "gebeurtenis": "Oplegging van de positieve voorlopige aanslag winstaandeel; het aanslagbiljet is gedagtekend in de loop van het jaar",
+      "toelichting": "",
+      "toestand_na": [
+       {
+        "tekst": "betalingsverplichting in termijnen van de positieve voorlopige aanslag",
+        "bronnen": [
+         {
+          "id": "6893a336-808f-48a2-b264-e72f4bba5dfc",
+          "soort": "bronselectie",
+          "bestaat": true,
+          "label": "Invorderingswet 1990 – Artikel 9, Lid 5"
+         }
+        ],
+        "verwijzing": {
+         "id": "e9bdeadac5c4",
+         "soort": "markering",
+         "bestaat": true,
+         "label": "In afwijking van het eerste lid is een voorlopige aanslag in de inkomstenbelasting of in de vennootschapsbelasting en e…"
+        },
+        "stand": "geanalyseerd"
+       }
+      ],
+      "toestand_voor": [],
+      "rechtsgevolgen": [
+       {
+        "effect": "ontstaat",
+        "grondslag": null,
+        "rechtsbetrekking": {
+         "tekst": "betalingsverplichting in termijnen van de positieve voorlopige aanslag",
+         "bronnen": [
+          {
+           "id": "6893a336-808f-48a2-b264-e72f4bba5dfc",
+           "soort": "bronselectie",
+           "bestaat": true,
+           "label": "Invorderingswet 1990 – Artikel 9, Lid 5"
+          }
+         ],
+         "verwijzing": {
+          "id": "e9bdeadac5c4",
+          "soort": "markering",
+          "bestaat": true,
+          "label": "In afwijking van het eerste lid is een voorlopige aanslag in de inkomstenbelasting of in de vennootschapsbelasting en e…"
+         },
+         "stand": "geanalyseerd"
+        }
+       }
+      ],
+      "buiten_werkgebied": null,
+      "nr": "S01.1",
+      "deelvragen": [
+       "f0d8f4bd-b423-4308-9693-16967a1a1297"
+      ]
+     },
+     {
+      "id": "st-5de804ff44",
+      "soort": "tijdsverloop",
+      "moment": "maandelijks vanaf een maand na de dagtekening",
+      "bronnen": [
+       {
+        "id": "6893a336-808f-48a2-b264-e72f4bba5dfc",
+        "soort": "bronselectie",
+        "bestaat": true,
+        "label": "Invorderingswet 1990 – Artikel 9, Lid 5"
+       },
+       {
+        "id": "a654d499-5381-42cc-8de9-4fa210d961ed",
+        "soort": "bronselectie",
+        "bestaat": true,
+        "label": "Leidraad Invordering 2008 – Artikel 9, 9.5"
+       },
+       {
+        "id": "e9f2f0428ec5",
+        "soort": "markering",
+        "bestaat": true,
+        "label": "De eerste termijn vervalt één maand na de dagtekening van het aanslagbiljet en elk van de volgende termijnen telkens ee…"
+       },
+       {
+        "id": "398711121c90",
+        "soort": "markering",
+        "bestaat": true,
+        "label": "Als de dagtekening van het aanslagbiljet valt op een andere dag dan de laatste dag van de kalendermaand, vervalt de ter…"
+       }
+      ],
+      "rechtsfeit": {
+       "begrip_id": "a6cd69fe-a7cc-43ad-988a-daf498549483",
+       "markering_id": "",
+       "begrip_bestaat": true,
+       "begrip_label": "vervaldag"
+      },
+      "gebeurtenis": "Vervallen van de termijnen: de eerste één maand na de dagtekening, elk van de volgende telkens een maand later",
+      "toelichting": "",
+      "toestand_na": [],
+      "toestand_voor": [],
+      "rechtsgevolgen": [],
+      "buiten_werkgebied": null,
+      "nr": "S01.2",
+      "deelvragen": [
+       "f0d8f4bd-b423-4308-9693-16967a1a1297"
+      ]
+     },
+     {
+      "id": "st-eafa7faa59",
+      "soort": "handeling",
+      "moment": "later in hetzelfde jaar",
+      "bronnen": [
+       {
+        "id": "0e774487-b6e1-4a42-83cc-32c95269fc01",
+        "soort": "bronselectie",
+        "bestaat": true,
+        "label": "Algemene wet inzake rijksbelastingen – Artikel 13, Lid 1"
+       },
+       {
+        "id": "cd875b6e-3208-467c-9831-3ee8c7c2c888",
+        "soort": "bronselectie",
+        "bestaat": true,
+        "label": "Mijnbouwwet – Artikel 72"
+       }
+      ],
+      "rechtsfeit": {
+       "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460",
+       "markering_id": "",
+       "begrip_bestaat": true,
+       "begrip_label": "dagtekening van het aanslagbiljet"
+      },
+      "gebeurtenis": "Oplegging van de negatieve voorlopige aanslag winstaandeel over hetzelfde tijdvak",
+      "toelichting": "",
+      "toestand_na": [
+       {
+        "tekst": "aanspraak van de belastingschuldige op uitbetaling van de teruggaaf",
+        "bronnen": [],
+        "verwijzing": null,
+        "stand": "nog_niet_geanalyseerd"
+       }
+      ],
+      "toestand_voor": [],
+      "rechtsgevolgen": [
+       {
+        "effect": "ontstaat",
+        "grondslag": null,
+        "rechtsbetrekking": {
+         "tekst": "aanspraak van de belastingschuldige op uitbetaling van de teruggaaf",
+         "bronnen": [],
+         "verwijzing": null,
+         "stand": "nog_niet_geanalyseerd"
+        }
+       }
+      ],
+      "buiten_werkgebied": null,
+      "nr": "S01.3",
+      "deelvragen": [
+       "5e708d98-1ef7-40e5-bd6d-fdd1634fb308"
+      ]
+     },
+     {
+      "id": "st-b671d79b0c",
+      "soort": "handeling",
+      "moment": "na de dagtekening van de negatieve aanslag, terwijl termijnen nog niet zijn verstreken",
+      "bronnen": [
+       {
+        "id": "398a0b6c-6f19-4eaf-9d86-10bcdca766a7",
+        "soort": "bronselectie",
+        "bestaat": true,
+        "label": "Invorderingswet 1990 – Artikel 24, Lid 1"
+       },
+       {
+        "id": "64a05e7e-5947-4ce0-ab6d-5532556a5fa4",
+        "soort": "bronselectie",
+        "bestaat": true,
+        "label": "Invorderingswet 1990 – Artikel 24, Lid 2"
+       },
+       {
+        "id": "43f4f3f1798d",
+        "soort": "markering",
+        "bestaat": true,
+        "label": "In afwijking van artikel 4:93, derde lid, van de Algemene wet bestuursrecht geldt als tijdstip van verrekening de dagte…"
+       },
+       {
+        "id": "c0bf19f70a194a75a1aba90c8bef1c22",
+        "soort": "markering",
+        "bestaat": true,
+        "label": "In afwijking van de vorige volzin geldt met betrekking tot een verrekening van een termijn van een voorlopige aanslag a…"
+       },
+       {
+        "id": "e3fcddfa5e504afe8508c2927b3269b5",
+        "soort": "markering",
+        "bestaat": true,
+        "label": "De verrekening is ook mogelijk"
+       }
+      ],
+      "rechtsfeit": {
+       "begrip_id": "7652eda0-dd24-4373-a271-863ed14f5e8c",
+       "markering_id": "",
+       "begrip_bestaat": true,
+       "begrip_label": "tijdstip van verrekening"
+      },
+      "gebeurtenis": "Verrekening door de ontvanger van de teruggaaf met de nog openstaande termijnen",
+      "toelichting": "",
+      "toestand_na": [],
+      "toestand_voor": [
+       {
+        "tekst": "betalingsverplichting in termijnen van de positieve voorlopige aanslag",
+        "bronnen": [
+         {
+          "id": "6893a336-808f-48a2-b264-e72f4bba5dfc",
+          "soort": "bronselectie",
+          "bestaat": true,
+          "label": "Invorderingswet 1990 – Artikel 9, Lid 5"
+         }
+        ],
+        "verwijzing": {
+         "id": "e9bdeadac5c4",
+         "soort": "markering",
+         "bestaat": true,
+         "label": "In afwijking van het eerste lid is een voorlopige aanslag in de inkomstenbelasting of in de vennootschapsbelasting en e…"
+        },
+        "stand": "geanalyseerd"
+       },
+       {
+        "tekst": "aanspraak van de belastingschuldige op uitbetaling van de teruggaaf",
+        "bronnen": [],
+        "verwijzing": null,
+        "stand": "nog_niet_geanalyseerd"
+       },
+       {
+        "tekst": "bevoegdheid van de ontvanger tot verrekening vóór het verstrijken van de termijn",
+        "bronnen": [
+         {
+          "id": "64a05e7e-5947-4ce0-ab6d-5532556a5fa4",
+          "soort": "bronselectie",
+          "bestaat": true,
+          "label": "Invorderingswet 1990 – Artikel 24, Lid 2"
+         }
+        ],
+        "verwijzing": {
+         "id": "18f82344-113a-46bb-a8fa-890e1edbb498",
+         "soort": "begrip",
+         "bestaat": true,
+         "label": "bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn"
+        },
+        "stand": "geanalyseerd"
+       }
+      ],
+      "rechtsgevolgen": [
+       {
+        "effect": "wijzigt",
+        "grondslag": null,
+        "rechtsbetrekking": {
+         "tekst": "betalingsverplichting in termijnen van de positieve voorlopige aanslag",
+         "bronnen": [
+          {
+           "id": "6893a336-808f-48a2-b264-e72f4bba5dfc",
+           "soort": "bronselectie",
+           "bestaat": true,
+           "label": "Invorderingswet 1990 – Artikel 9, Lid 5"
+          }
+         ],
+         "verwijzing": {
+          "id": "e9bdeadac5c4",
+          "soort": "markering",
+          "bestaat": true,
+          "label": "In afwijking van het eerste lid is een voorlopige aanslag in de inkomstenbelasting of in de vennootschapsbelasting en e…"
+         },
+         "stand": "geanalyseerd"
+        }
+       },
+       {
+        "effect": "eindigt",
+        "grondslag": null,
+        "rechtsbetrekking": {
+         "tekst": "aanspraak van de belastingschuldige op uitbetaling van de teruggaaf, voor zover verrekend",
+         "bronnen": [],
+         "verwijzing": null,
+         "stand": "nog_niet_geanalyseerd"
+        }
+       }
+      ],
+      "buiten_werkgebied": null,
+      "nr": "S01.4",
+      "deelvragen": [
+       "cdcee194-6b64-4dc8-a122-069741aafae5",
+       "f0d8f4bd-b423-4308-9693-16967a1a1297"
+      ]
+     }
+    ],
+    "afwijking": "",
+    "toelichting": "",
+    "variant_van": "",
+    "rechtssubject": {
+     "rol": "belastingschuldige (houder van een winningsvergunning)",
+     "naam": ""
+    },
+    "praktijkvoorbeeld_id": "pv-64629b48f8"
+   },
+   "besluit": {
+    "reden": "Scenario volgt praktijkvoorbeeld en art. 9 lid 5/7 en 24 IW 1990; stappen gekoppeld aan de deelvragen; verrekeningsbevoegdheid in stap 4."
+   },
+   "herkomst": "lex",
+   "signalen": {
+    "open": [],
+    "besloten": []
+   },
+   "naspeling": {
+    "id": "91d3cc6e-c3df-496b-9365-6bc982a0b0b0",
+    "scenario_revisie": 5,
+    "telling": {
+     "klopt": 3,
+     "klopt_niet": 1,
+     "onduidelijk": 0,
+     "open": 0
+    },
+    "opnieuw_naspelen": false
+   }
+  },
+  {
+   "id": "bab40adb-84c1-48d9-ac9f-5d0bd23f7e7f",
+   "sid": "S02",
+   "nr": 2,
+   "volgorde": 2,
+   "status": "geaccordeerd",
+   "revisie": 4,
+   "naam": "Variant: aanslagbiljet gedagtekend vóór het jaar",
+   "happy": false,
+   "variant_van_sid": "S01",
+   "inhoud": {
+    "naam": "Variant: aanslagbiljet gedagtekend vóór het jaar",
+    "happy": false,
+    "stappen": [
+     {
+      "id": "st-702b8b17f9",
+      "soort": "handeling",
+      "moment": "vóór het jaar",
+      "bronnen": [
+       {
+        "id": "3b4cea97-05e4-4742-a130-660235d7fccb",
+        "soort": "bronselectie",
+        "bestaat": true,
+        "label": "Invorderingswet 1990 – Artikel 9, Lid 7"
+       },
+       {
+        "id": "cd875b6e-3208-467c-9831-3ee8c7c2c888",
+        "soort": "bronselectie",
+        "bestaat": true,
+        "label": "Mijnbouwwet – Artikel 72"
+       }
+      ],
+      "rechtsfeit": {
+       "begrip_id": "",
+       "markering_id": "caa85069a881",
+       "markering_bestaat": true,
+       "markering_label": "In afwijking van het eerste lid is een voorlopige aanslag waarvan het aanslagbiljet een dagtekening heeft die ligt voor…"
+      },
+      "gebeurtenis": "Oplegging van de positieve voorlopige aanslag winstaandeel; het aanslagbiljet is gedagtekend vóór het jaar waarover de aanslag is vastgesteld",
+      "toelichting": "",
+      "toestand_na": [
+       {
+        "tekst": "betalingsverplichting in termijnen (aanslagbiljet gedagtekend vóór het jaar)",
+        "bronnen": [
+         {
+          "id": "3b4cea97-05e4-4742-a130-660235d7fccb",
+          "soort": "bronselectie",
+          "bestaat": true,
+          "label": "Invorderingswet 1990 – Artikel 9, Lid 7"
+         }
+        ],
+        "verwijzing": {
+         "id": "34899569-e387-485e-a29a-4c5535a9fae8",
+         "soort": "begrip",
+         "bestaat": true,
+         "label": "aantal termijnen"
+        },
+        "stand": "geanalyseerd"
+       }
+      ],
+      "toestand_voor": [],
+      "rechtsgevolgen": [
+       {
+        "effect": "ontstaat",
+        "grondslag": null,
+        "rechtsbetrekking": {
+         "tekst": "betalingsverplichting in termijnen (aanslagbiljet gedagtekend vóór het jaar)",
+         "bronnen": [
+          {
+           "id": "3b4cea97-05e4-4742-a130-660235d7fccb",
+           "soort": "bronselectie",
+           "bestaat": true,
+           "label": "Invorderingswet 1990 – Artikel 9, Lid 7"
+          }
+         ],
+         "verwijzing": {
+          "id": "34899569-e387-485e-a29a-4c5535a9fae8",
+          "soort": "begrip",
+          "bestaat": true,
+          "label": "aantal termijnen"
+         },
+         "stand": "geanalyseerd"
+        }
+       }
+      ],
+      "buiten_werkgebied": null,
+      "nr": "S02.1",
+      "deelvragen": [
+       "f0d8f4bd-b423-4308-9693-16967a1a1297"
+      ]
+     },
+     {
+      "id": "st-64d2999733",
+      "soort": "tijdsverloop",
+      "moment": "maandelijks vanaf eind januari",
+      "bronnen": [
+       {
+        "id": "3b4cea97-05e4-4742-a130-660235d7fccb",
+        "soort": "bronselectie",
+        "bestaat": true,
+        "label": "Invorderingswet 1990 – Artikel 9, Lid 7"
+       },
+       {
+        "id": "8cfe37e92e8d",
+        "soort": "markering",
+        "bestaat": true,
+        "label": "De eerste termijn vervalt aan het eind van de eerste maand van het jaar waarover de voorlopige aanslag is vastgesteld e…"
+       }
+      ],
+      "rechtsfeit": {
+       "begrip_id": "a6cd69fe-a7cc-43ad-988a-daf498549483",
+       "markering_id": "",
+       "begrip_bestaat": true,
+       "begrip_label": "vervaldag"
+      },
+      "gebeurtenis": "Vervallen van de termijnen: de eerste aan het eind van de eerste maand van het jaar, elk van de volgende telkens een maand later",
+      "toelichting": "",
+      "toestand_na": [],
+      "toestand_voor": [],
+      "rechtsgevolgen": [],
+      "buiten_werkgebied": null,
+      "nr": "S02.2",
+      "deelvragen": [
+       "f0d8f4bd-b423-4308-9693-16967a1a1297"
+      ]
+     },
+     {
+      "id": "st-57fd21a263",
+      "soort": "handeling",
+      "moment": "later in hetzelfde jaar",
+      "bronnen": [
+       {
+        "id": "0e774487-b6e1-4a42-83cc-32c95269fc01",
+        "soort": "bronselectie",
+        "bestaat": true,
+        "label": "Algemene wet inzake rijksbelastingen – Artikel 13, Lid 1"
+       },
+       {
+        "id": "cd875b6e-3208-467c-9831-3ee8c7c2c888",
+        "soort": "bronselectie",
+        "bestaat": true,
+        "label": "Mijnbouwwet – Artikel 72"
+       }
+      ],
+      "rechtsfeit": {
+       "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460",
+       "markering_id": "",
+       "begrip_bestaat": true,
+       "begrip_label": "dagtekening van het aanslagbiljet"
+      },
+      "gebeurtenis": "Oplegging van de negatieve voorlopige aanslag winstaandeel over hetzelfde tijdvak",
+      "toelichting": "",
+      "toestand_na": [
+       {
+        "tekst": "aanspraak van de belastingschuldige op uitbetaling van de teruggaaf",
+        "bronnen": [],
+        "verwijzing": null,
+        "stand": "nog_niet_geanalyseerd"
+       }
+      ],
+      "toestand_voor": [],
+      "rechtsgevolgen": [
+       {
+        "effect": "ontstaat",
+        "grondslag": null,
+        "rechtsbetrekking": {
+         "tekst": "aanspraak van de belastingschuldige op uitbetaling van de teruggaaf",
+         "bronnen": [],
+         "verwijzing": null,
+         "stand": "nog_niet_geanalyseerd"
+        }
+       }
+      ],
+      "buiten_werkgebied": null,
+      "nr": "S02.3",
+      "deelvragen": [
+       "5e708d98-1ef7-40e5-bd6d-fdd1634fb308"
+      ]
+     },
+     {
+      "id": "st-1e58f2d5b5",
+      "soort": "handeling",
+      "moment": "na de dagtekening van de negatieve aanslag, terwijl termijnen nog niet zijn verstreken",
+      "bronnen": [
+       {
+        "id": "398a0b6c-6f19-4eaf-9d86-10bcdca766a7",
+        "soort": "bronselectie",
+        "bestaat": true,
+        "label": "Invorderingswet 1990 – Artikel 24, Lid 1"
+       },
+       {
+        "id": "64a05e7e-5947-4ce0-ab6d-5532556a5fa4",
+        "soort": "bronselectie",
+        "bestaat": true,
+        "label": "Invorderingswet 1990 – Artikel 24, Lid 2"
+       },
+       {
+        "id": "43f4f3f1798d",
+        "soort": "markering",
+        "bestaat": true,
+        "label": "In afwijking van artikel 4:93, derde lid, van de Algemene wet bestuursrecht geldt als tijdstip van verrekening de dagte…"
+       },
+       {
+        "id": "c0bf19f70a194a75a1aba90c8bef1c22",
+        "soort": "markering",
+        "bestaat": true,
+        "label": "In afwijking van de vorige volzin geldt met betrekking tot een verrekening van een termijn van een voorlopige aanslag a…"
+       },
+       {
+        "id": "e3fcddfa5e504afe8508c2927b3269b5",
+        "soort": "markering",
+        "bestaat": true,
+        "label": "De verrekening is ook mogelijk"
+       }
+      ],
+      "rechtsfeit": {
+       "begrip_id": "7652eda0-dd24-4373-a271-863ed14f5e8c",
+       "markering_id": "",
+       "begrip_bestaat": true,
+       "begrip_label": "tijdstip van verrekening"
+      },
+      "gebeurtenis": "Verrekening door de ontvanger van de teruggaaf met de nog openstaande termijnen",
+      "toelichting": "",
+      "toestand_na": [],
+      "toestand_voor": [
+       {
+        "tekst": "betalingsverplichting in termijnen van de positieve voorlopige aanslag",
+        "bronnen": [
+         {
+          "id": "6893a336-808f-48a2-b264-e72f4bba5dfc",
+          "soort": "bronselectie",
+          "bestaat": true,
+          "label": "Invorderingswet 1990 – Artikel 9, Lid 5"
+         }
+        ],
+        "verwijzing": {
+         "id": "e9bdeadac5c4",
+         "soort": "markering",
+         "bestaat": true,
+         "label": "In afwijking van het eerste lid is een voorlopige aanslag in de inkomstenbelasting of in de vennootschapsbelasting en e…"
+        },
+        "stand": "geanalyseerd"
+       },
+       {
+        "tekst": "aanspraak van de belastingschuldige op uitbetaling van de teruggaaf",
+        "bronnen": [],
+        "verwijzing": null,
+        "stand": "nog_niet_geanalyseerd"
+       },
+       {
+        "tekst": "bevoegdheid van de ontvanger tot verrekening vóór het verstrijken van de termijn",
+        "bronnen": [
+         {
+          "id": "64a05e7e-5947-4ce0-ab6d-5532556a5fa4",
+          "soort": "bronselectie",
+          "bestaat": true,
+          "label": "Invorderingswet 1990 – Artikel 24, Lid 2"
+         }
+        ],
+        "verwijzing": {
+         "id": "18f82344-113a-46bb-a8fa-890e1edbb498",
+         "soort": "begrip",
+         "bestaat": true,
+         "label": "bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn"
+        },
+        "stand": "geanalyseerd"
+       }
+      ],
+      "rechtsgevolgen": [
+       {
+        "effect": "wijzigt",
+        "grondslag": null,
+        "rechtsbetrekking": {
+         "tekst": "betalingsverplichting in termijnen van de positieve voorlopige aanslag",
+         "bronnen": [
+          {
+           "id": "6893a336-808f-48a2-b264-e72f4bba5dfc",
+           "soort": "bronselectie",
+           "bestaat": true,
+           "label": "Invorderingswet 1990 – Artikel 9, Lid 5"
+          }
+         ],
+         "verwijzing": {
+          "id": "e9bdeadac5c4",
+          "soort": "markering",
+          "bestaat": true,
+          "label": "In afwijking van het eerste lid is een voorlopige aanslag in de inkomstenbelasting of in de vennootschapsbelasting en e…"
+         },
+         "stand": "geanalyseerd"
+        }
+       },
+       {
+        "effect": "eindigt",
+        "grondslag": null,
+        "rechtsbetrekking": {
+         "tekst": "aanspraak van de belastingschuldige op uitbetaling van de teruggaaf, voor zover verrekend",
+         "bronnen": [],
+         "verwijzing": null,
+         "stand": "nog_niet_geanalyseerd"
+        }
+       }
+      ],
+      "buiten_werkgebied": null,
+      "nr": "S02.4",
+      "deelvragen": [
+       "cdcee194-6b64-4dc8-a122-069741aafae5",
+       "f0d8f4bd-b423-4308-9693-16967a1a1297"
+      ]
+     }
+    ],
+    "afwijking": "Het aanslagbiljet van de positieve voorlopige aanslag is gedagtekend vóór het jaar waarover zij is vastgesteld (art. 9 lid 7 IW 1990): zoveel termijnen als het jaar maanden heeft, de eerste aan het eind van januari.",
+    "toelichting": "",
+    "variant_van": "16e5a1c0-3bf6-49d0-a68c-7c31957a8f41",
+    "rechtssubject": {
+     "rol": "belastingschuldige (houder van een winningsvergunning)",
+     "naam": ""
+    },
+    "praktijkvoorbeeld_id": "pv-64629b48f8"
+   },
+   "besluit": {
+    "reden": "Scenario volgt praktijkvoorbeeld en art. 9 lid 5/7 en 24 IW 1990; stappen gekoppeld aan de deelvragen; verrekeningsbevoegdheid in stap 4."
+   },
+   "herkomst": "jurist",
+   "signalen": {
+    "open": [],
+    "besloten": []
+   },
+   "naspeling": null
+  }
+ ],
+ "naspelen": {
+  "16e5a1c0-3bf6-49d0-a68c-7c31957a8f41": {
+   "scenario_id": "16e5a1c0-3bf6-49d0-a68c-7c31957a8f41",
+   "revisie": 5,
+   "stappen": [
+    {
+     "stap_id": "st-9daa5b48e8",
+     "begrippen": [
+      {
+       "id": "34899569-e387-485e-a29a-4c5535a9fae8",
+       "naam": "aantal termijnen",
+       "status": "geaccordeerd",
+       "revisie": 5
+      },
+      {
+       "id": "74636a8e-a4ec-4808-bbf6-fe82ac122646",
+       "naam": "bepalen van de vervaldagen van de termijnen",
+       "status": "geaccordeerd",
+       "revisie": 4
+      },
+      {
+       "id": "3c88200f-05b5-4ce5-a584-6df39c63bbd1",
+       "naam": "bepalen van het aantal termijnen",
+       "status": "geaccordeerd",
+       "revisie": 4
+      },
+      {
+       "id": "1223f405-9fc6-4a69-b668-db43c3f4f872",
+       "naam": "bepalen van het termijnbedrag",
+       "status": "geaccordeerd",
+       "revisie": 4
+      },
+      {
+       "id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460",
+       "naam": "dagtekening van het aanslagbiljet",
+       "status": "geaccordeerd",
+       "revisie": 5
+      },
+      {
+       "id": "4a6cc1d8-6d41-4bfd-8bd3-fd5d3e8e09a7",
+       "naam": "jaar",
+       "status": "geaccordeerd",
+       "revisie": 5
+      }
+     ],
+     "regels": [
+      {
+       "id": "5d7792df-4495-409f-ada8-91d78221b8b1",
+       "naam": "bepalen van de vervaldag bij betaling ineens",
+       "status": "geaccordeerd",
+       "revisie": 7
+      },
+      {
+       "id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+       "naam": "bepalen van de vervaldagen van de termijnen",
+       "status": "geaccordeerd",
+       "revisie": 9
+      },
+      {
+       "id": "0c7fcd86-8e77-4549-b4fa-33f299920908",
+       "naam": "bepalen van het aantal termijnen",
+       "status": "geaccordeerd",
+       "revisie": 10
+      },
+      {
+       "id": "d55340bd-cba2-4017-af84-76a7f2be7107",
+       "naam": "bepalen van het termijnbedrag",
+       "status": "geaccordeerd",
+       "revisie": 12
+      }
+     ],
+     "nr": "S01.1"
+    },
+    {
+     "stap_id": "st-5de804ff44",
+     "begrippen": [
+      {
+       "id": "34899569-e387-485e-a29a-4c5535a9fae8",
+       "naam": "aantal termijnen",
+       "status": "geaccordeerd",
+       "revisie": 5
+      },
+      {
+       "id": "26d696cc-4ea8-4d7a-9ece-c07539dd29fa",
+       "naam": "bepalen van de vervaldag een maand na de dagtekening",
+       "status": "geaccordeerd",
+       "revisie": 4
+      },
+      {
+       "id": "74636a8e-a4ec-4808-bbf6-fe82ac122646",
+       "naam": "bepalen van de vervaldagen van de termijnen",
+       "status": "geaccordeerd",
+       "revisie": 4
+      },
+      {
+       "id": "3c88200f-05b5-4ce5-a584-6df39c63bbd1",
+       "naam": "bepalen van het aantal termijnen",
+       "status": "geaccordeerd",
+       "revisie": 4
+      },
+      {
+       "id": "1223f405-9fc6-4a69-b668-db43c3f4f872",
+       "naam": "bepalen van het termijnbedrag",
+       "status": "geaccordeerd",
+       "revisie": 4
+      },
+      {
+       "id": "e85101b9-775a-4ad7-9bd0-6009aa6f63df",
+       "naam": "betalingstermijn",
+       "status": "geaccordeerd",
+       "revisie": 5
+      },
+      {
+       "id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460",
+       "naam": "dagtekening van het aanslagbiljet",
+       "status": "geaccordeerd",
+       "revisie": 5
+      },
+      {
+       "id": "4a6cc1d8-6d41-4bfd-8bd3-fd5d3e8e09a7",
+       "naam": "jaar",
+       "status": "geaccordeerd",
+       "revisie": 5
+      },
+      {
+       "id": "bb5c9325-f176-45d0-b7b9-0a30c657edad",
+       "naam": "laatste dag van de kalendermaand",
+       "status": "geaccordeerd",
+       "revisie": 5
+      },
+      {
+       "id": "a6cd69fe-a7cc-43ad-988a-daf498549483",
+       "naam": "vervaldag",
+       "status": "geaccordeerd",
+       "revisie": 5
+      }
+     ],
+     "regels": [
+      {
+       "id": "5d7792df-4495-409f-ada8-91d78221b8b1",
+       "naam": "bepalen van de vervaldag bij betaling ineens",
+       "status": "geaccordeerd",
+       "revisie": 7
+      },
+      {
+       "id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+       "naam": "bepalen van de vervaldagen van de termijnen",
+       "status": "geaccordeerd",
+       "revisie": 9
+      },
+      {
+       "id": "0c7fcd86-8e77-4549-b4fa-33f299920908",
+       "naam": "bepalen van het aantal termijnen",
+       "status": "geaccordeerd",
+       "revisie": 10
+      },
+      {
+       "id": "d55340bd-cba2-4017-af84-76a7f2be7107",
+       "naam": "bepalen van het termijnbedrag",
+       "status": "geaccordeerd",
+       "revisie": 12
+      },
+      {
+       "id": "483f0890-ca75-4e8d-becc-a03abdd4b8d9",
+       "naam": "bepalen van de vervaldag een maand na de dagtekening",
+       "status": "geaccordeerd_als_beleidsregel",
+       "revisie": 7
+      }
+     ],
+     "nr": "S01.2"
+    },
+    {
+     "stap_id": "st-eafa7faa59",
+     "begrippen": [
+      {
+       "id": "3281ab7d-82b8-46bc-beef-70f3bb845354",
+       "naam": "bedrag van de belastingaanslag",
+       "status": "geaccordeerd",
+       "revisie": 5
+      },
+      {
+       "id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460",
+       "naam": "dagtekening van het aanslagbiljet",
+       "status": "geaccordeerd",
+       "revisie": 5
+      }
+     ],
+     "regels": [
+      {
+       "id": "d55340bd-cba2-4017-af84-76a7f2be7107",
+       "naam": "bepalen van het termijnbedrag",
+       "status": "geaccordeerd",
+       "revisie": 12
+      }
+     ],
+     "nr": "S01.3"
+    },
+    {
+     "stap_id": "st-b671d79b0c",
+     "begrippen": [
+      {
+       "id": "34899569-e387-485e-a29a-4c5535a9fae8",
+       "naam": "aantal termijnen",
+       "status": "geaccordeerd",
+       "revisie": 5
+      },
+      {
+       "id": "ce401bb2-1042-4e1d-ac0a-43ae3724b070",
+       "naam": "bepalen van de bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn",
+       "status": "geaccordeerd",
+       "revisie": 4
+      },
+      {
+       "id": "74636a8e-a4ec-4808-bbf6-fe82ac122646",
+       "naam": "bepalen van de vervaldagen van de termijnen",
+       "status": "geaccordeerd",
+       "revisie": 4
+      },
+      {
+       "id": "3c88200f-05b5-4ce5-a584-6df39c63bbd1",
+       "naam": "bepalen van het aantal termijnen",
+       "status": "geaccordeerd",
+       "revisie": 4
+      },
+      {
+       "id": "1223f405-9fc6-4a69-b668-db43c3f4f872",
+       "naam": "bepalen van het termijnbedrag",
+       "status": "geaccordeerd",
+       "revisie": 4
+      },
+      {
+       "id": "04a7691b-5b3a-46da-b0f0-3b2f87253b9b",
+       "naam": "bepalen van het tijdstip van verrekening",
+       "status": "geaccordeerd",
+       "revisie": 4
+      },
+      {
+       "id": "18f82344-113a-46bb-a8fa-890e1edbb498",
+       "naam": "bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn",
+       "status": "geaccordeerd",
+       "revisie": 5
+      },
+      {
+       "id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460",
+       "naam": "dagtekening van het aanslagbiljet",
+       "status": "geaccordeerd",
+       "revisie": 5
+      },
+      {
+       "id": "4a6cc1d8-6d41-4bfd-8bd3-fd5d3e8e09a7",
+       "naam": "jaar",
+       "status": "geaccordeerd",
+       "revisie": 5
+      },
+      {
+       "id": "7652eda0-dd24-4373-a271-863ed14f5e8c",
+       "naam": "tijdstip van verrekening",
+       "status": "geaccordeerd",
+       "revisie": 5
+      }
+     ],
+     "regels": [
+      {
+       "id": "43d4cf28-7699-4d98-ae91-6390c78ea379",
+       "naam": "bepalen van de bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn",
+       "status": "geaccordeerd",
+       "revisie": 9
+      },
+      {
+       "id": "5d7792df-4495-409f-ada8-91d78221b8b1",
+       "naam": "bepalen van de vervaldag bij betaling ineens",
+       "status": "geaccordeerd",
+       "revisie": 7
+      },
+      {
+       "id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+       "naam": "bepalen van de vervaldagen van de termijnen",
+       "status": "geaccordeerd",
+       "revisie": 9
+      },
+      {
+       "id": "0c7fcd86-8e77-4549-b4fa-33f299920908",
+       "naam": "bepalen van het aantal termijnen",
+       "status": "geaccordeerd",
+       "revisie": 10
+      },
+      {
+       "id": "d55340bd-cba2-4017-af84-76a7f2be7107",
+       "naam": "bepalen van het termijnbedrag",
+       "status": "geaccordeerd",
+       "revisie": 12
+      },
+      {
+       "id": "f44d47d0-0746-45b8-8a53-94e5f654075b",
+       "naam": "bepalen van het tijdstip van verrekening",
+       "status": "geaccordeerd",
+       "revisie": 8
+      }
+     ],
+     "nr": "S01.4"
+    }
+   ]
+  },
+  "bab40adb-84c1-48d9-ac9f-5d0bd23f7e7f": {
+   "scenario_id": "bab40adb-84c1-48d9-ac9f-5d0bd23f7e7f",
+   "revisie": 4,
+   "stappen": [
+    {
+     "stap_id": "st-702b8b17f9",
+     "begrippen": [
+      {
+       "id": "34899569-e387-485e-a29a-4c5535a9fae8",
+       "naam": "aantal termijnen",
+       "status": "geaccordeerd",
+       "revisie": 5
+      },
+      {
+       "id": "74636a8e-a4ec-4808-bbf6-fe82ac122646",
+       "naam": "bepalen van de vervaldagen van de termijnen",
+       "status": "geaccordeerd",
+       "revisie": 4
+      },
+      {
+       "id": "3c88200f-05b5-4ce5-a584-6df39c63bbd1",
+       "naam": "bepalen van het aantal termijnen",
+       "status": "geaccordeerd",
+       "revisie": 4
+      },
+      {
+       "id": "1223f405-9fc6-4a69-b668-db43c3f4f872",
+       "naam": "bepalen van het termijnbedrag",
+       "status": "geaccordeerd",
+       "revisie": 4
+      }
+     ],
+     "regels": [
+      {
+       "id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+       "naam": "bepalen van de vervaldagen van de termijnen",
+       "status": "geaccordeerd",
+       "revisie": 9
+      },
+      {
+       "id": "0c7fcd86-8e77-4549-b4fa-33f299920908",
+       "naam": "bepalen van het aantal termijnen",
+       "status": "geaccordeerd",
+       "revisie": 10
+      },
+      {
+       "id": "d55340bd-cba2-4017-af84-76a7f2be7107",
+       "naam": "bepalen van het termijnbedrag",
+       "status": "geaccordeerd",
+       "revisie": 12
+      }
+     ],
+     "nr": "S02.1"
+    },
+    {
+     "stap_id": "st-64d2999733",
+     "begrippen": [
+      {
+       "id": "34899569-e387-485e-a29a-4c5535a9fae8",
+       "naam": "aantal termijnen",
+       "status": "geaccordeerd",
+       "revisie": 5
+      },
+      {
+       "id": "74636a8e-a4ec-4808-bbf6-fe82ac122646",
+       "naam": "bepalen van de vervaldagen van de termijnen",
+       "status": "geaccordeerd",
+       "revisie": 4
+      },
+      {
+       "id": "3c88200f-05b5-4ce5-a584-6df39c63bbd1",
+       "naam": "bepalen van het aantal termijnen",
+       "status": "geaccordeerd",
+       "revisie": 4
+      },
+      {
+       "id": "1223f405-9fc6-4a69-b668-db43c3f4f872",
+       "naam": "bepalen van het termijnbedrag",
+       "status": "geaccordeerd",
+       "revisie": 4
+      },
+      {
+       "id": "a6cd69fe-a7cc-43ad-988a-daf498549483",
+       "naam": "vervaldag",
+       "status": "geaccordeerd",
+       "revisie": 5
+      }
+     ],
+     "regels": [
+      {
+       "id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+       "naam": "bepalen van de vervaldagen van de termijnen",
+       "status": "geaccordeerd",
+       "revisie": 9
+      },
+      {
+       "id": "0c7fcd86-8e77-4549-b4fa-33f299920908",
+       "naam": "bepalen van het aantal termijnen",
+       "status": "geaccordeerd",
+       "revisie": 10
+      },
+      {
+       "id": "d55340bd-cba2-4017-af84-76a7f2be7107",
+       "naam": "bepalen van het termijnbedrag",
+       "status": "geaccordeerd",
+       "revisie": 12
+      }
+     ],
+     "nr": "S02.2"
+    },
+    {
+     "stap_id": "st-57fd21a263",
+     "begrippen": [
+      {
+       "id": "3281ab7d-82b8-46bc-beef-70f3bb845354",
+       "naam": "bedrag van de belastingaanslag",
+       "status": "geaccordeerd",
+       "revisie": 5
+      },
+      {
+       "id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460",
+       "naam": "dagtekening van het aanslagbiljet",
+       "status": "geaccordeerd",
+       "revisie": 5
+      }
+     ],
+     "regels": [
+      {
+       "id": "d55340bd-cba2-4017-af84-76a7f2be7107",
+       "naam": "bepalen van het termijnbedrag",
+       "status": "geaccordeerd",
+       "revisie": 12
+      }
+     ],
+     "nr": "S02.3"
+    },
+    {
+     "stap_id": "st-1e58f2d5b5",
+     "begrippen": [
+      {
+       "id": "34899569-e387-485e-a29a-4c5535a9fae8",
+       "naam": "aantal termijnen",
+       "status": "geaccordeerd",
+       "revisie": 5
+      },
+      {
+       "id": "ce401bb2-1042-4e1d-ac0a-43ae3724b070",
+       "naam": "bepalen van de bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn",
+       "status": "geaccordeerd",
+       "revisie": 4
+      },
+      {
+       "id": "74636a8e-a4ec-4808-bbf6-fe82ac122646",
+       "naam": "bepalen van de vervaldagen van de termijnen",
+       "status": "geaccordeerd",
+       "revisie": 4
+      },
+      {
+       "id": "3c88200f-05b5-4ce5-a584-6df39c63bbd1",
+       "naam": "bepalen van het aantal termijnen",
+       "status": "geaccordeerd",
+       "revisie": 4
+      },
+      {
+       "id": "1223f405-9fc6-4a69-b668-db43c3f4f872",
+       "naam": "bepalen van het termijnbedrag",
+       "status": "geaccordeerd",
+       "revisie": 4
+      },
+      {
+       "id": "04a7691b-5b3a-46da-b0f0-3b2f87253b9b",
+       "naam": "bepalen van het tijdstip van verrekening",
+       "status": "geaccordeerd",
+       "revisie": 4
+      },
+      {
+       "id": "18f82344-113a-46bb-a8fa-890e1edbb498",
+       "naam": "bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn",
+       "status": "geaccordeerd",
+       "revisie": 5
+      },
+      {
+       "id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460",
+       "naam": "dagtekening van het aanslagbiljet",
+       "status": "geaccordeerd",
+       "revisie": 5
+      },
+      {
+       "id": "4a6cc1d8-6d41-4bfd-8bd3-fd5d3e8e09a7",
+       "naam": "jaar",
+       "status": "geaccordeerd",
+       "revisie": 5
+      },
+      {
+       "id": "7652eda0-dd24-4373-a271-863ed14f5e8c",
+       "naam": "tijdstip van verrekening",
+       "status": "geaccordeerd",
+       "revisie": 5
+      }
+     ],
+     "regels": [
+      {
+       "id": "43d4cf28-7699-4d98-ae91-6390c78ea379",
+       "naam": "bepalen van de bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn",
+       "status": "geaccordeerd",
+       "revisie": 9
+      },
+      {
+       "id": "5d7792df-4495-409f-ada8-91d78221b8b1",
+       "naam": "bepalen van de vervaldag bij betaling ineens",
+       "status": "geaccordeerd",
+       "revisie": 7
+      },
+      {
+       "id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+       "naam": "bepalen van de vervaldagen van de termijnen",
+       "status": "geaccordeerd",
+       "revisie": 9
+      },
+      {
+       "id": "0c7fcd86-8e77-4549-b4fa-33f299920908",
+       "naam": "bepalen van het aantal termijnen",
+       "status": "geaccordeerd",
+       "revisie": 10
+      },
+      {
+       "id": "d55340bd-cba2-4017-af84-76a7f2be7107",
+       "naam": "bepalen van het termijnbedrag",
+       "status": "geaccordeerd",
+       "revisie": 12
+      },
+      {
+       "id": "f44d47d0-0746-45b8-8a53-94e5f654075b",
+       "naam": "bepalen van het tijdstip van verrekening",
+       "status": "geaccordeerd",
+       "revisie": 8
+      }
+     ],
+     "nr": "S02.4"
+    }
+   ]
+  }
+ },
+ "controle": {
+  "deelvragen_zonder_stap": [],
+  "stappen_zonder_deelvraag": [],
+  "scenarios_zonder_happy": [],
+  "in_orde": true,
+  "onderbouwing": {
+   "rechtsfeiten_zonder_bron": [],
+   "rechtsbetrekkingen_zonder_bron": [
+    {
+     "scenario_id": "16e5a1c0-3bf6-49d0-a68c-7c31957a8f41",
+     "sid": "S01",
+     "id": "st-eafa7faa59",
+     "nr": "S01.3",
+     "gebeurtenis": "Oplegging van de negatieve voorlopige aanslag winstaandeel over hetzelfde tijdvak",
+     "toestand": "na",
+     "tekst": "aanspraak van de belastingschuldige op uitbetaling van de teruggaaf",
+     "verwijzing": null
+    },
+    {
+     "scenario_id": "16e5a1c0-3bf6-49d0-a68c-7c31957a8f41",
+     "sid": "S01",
+     "id": "st-b671d79b0c",
+     "nr": "S01.4",
+     "gebeurtenis": "Verrekening door de ontvanger van de teruggaaf met de nog openstaande termijnen",
+     "toestand": "voor",
+     "tekst": "aanspraak van de belastingschuldige op uitbetaling van de teruggaaf",
+     "verwijzing": null
+    },
+    {
+     "scenario_id": "bab40adb-84c1-48d9-ac9f-5d0bd23f7e7f",
+     "sid": "S02",
+     "id": "st-57fd21a263",
+     "nr": "S02.3",
+     "gebeurtenis": "Oplegging van de negatieve voorlopige aanslag winstaandeel over hetzelfde tijdvak",
+     "toestand": "na",
+     "tekst": "aanspraak van de belastingschuldige op uitbetaling van de teruggaaf",
+     "verwijzing": null
+    },
+    {
+     "scenario_id": "bab40adb-84c1-48d9-ac9f-5d0bd23f7e7f",
+     "sid": "S02",
+     "id": "st-1e58f2d5b5",
+     "nr": "S02.4",
+     "gebeurtenis": "Verrekening door de ontvanger van de teruggaaf met de nog openstaande termijnen",
+     "toestand": "voor",
+     "tekst": "aanspraak van de belastingschuldige op uitbetaling van de teruggaaf",
+     "verwijzing": null
+    }
+   ],
+   "rechtsfeiten_zonder_gevolg": [
+    {
+     "scenario_id": "16e5a1c0-3bf6-49d0-a68c-7c31957a8f41",
+     "sid": "S01",
+     "id": "st-5de804ff44",
+     "nr": "S01.2",
+     "gebeurtenis": "Vervallen van de termijnen: de eerste één maand na de dagtekening, elk van de volgende telkens een maand later"
+    },
+    {
+     "scenario_id": "bab40adb-84c1-48d9-ac9f-5d0bd23f7e7f",
+     "sid": "S02",
+     "id": "st-64d2999733",
+     "nr": "S02.2",
+     "gebeurtenis": "Vervallen van de termijnen: de eerste aan het eind van de eerste maand van het jaar, elk van de volgende telkens een maand later"
+    }
+   ],
+   "in_orde": false
+  },
+  "telling": {
+   "deelvragen": 3,
+   "stappen": 8,
+   "scenarios": 2,
+   "deelvragen_buiten_scenario": 0,
+   "stappen_buiten_werkgebied": 0
+  }
+ }
+}

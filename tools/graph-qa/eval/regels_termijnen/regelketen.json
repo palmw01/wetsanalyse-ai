@@ -1,0 +1,157 @@
+{
+ "regels": [
+  {
+   "id": "0c7fcd86-8e77-4549-b4fa-33f299920908",
+   "naam": "bepalen van het aantal termijnen",
+   "uitvoer": "aantal termijnen",
+   "status": "geaccordeerd",
+   "soort": "rekenregel",
+   "gevallen": 3,
+   "brontype": "wet"
+  },
+  {
+   "id": "5d7792df-4495-409f-ada8-91d78221b8b1",
+   "naam": "bepalen van de vervaldag bij betaling ineens",
+   "uitvoer": "vervaldag",
+   "status": "geaccordeerd",
+   "soort": "rekenregel",
+   "gevallen": 1,
+   "brontype": "wet"
+  },
+  {
+   "id": "483f0890-ca75-4e8d-becc-a03abdd4b8d9",
+   "naam": "bepalen van de vervaldag een maand na de dagtekening",
+   "uitvoer": "vervaldag",
+   "status": "geaccordeerd_als_beleidsregel",
+   "soort": "rekenregel",
+   "gevallen": 1,
+   "brontype": "beleid"
+  },
+  {
+   "id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+   "naam": "bepalen van de vervaldagen van de termijnen",
+   "uitvoer": "vervaldag",
+   "status": "geaccordeerd",
+   "soort": "rekenregel",
+   "gevallen": 3,
+   "brontype": "wet"
+  },
+  {
+   "id": "d55340bd-cba2-4017-af84-76a7f2be7107",
+   "naam": "bepalen van het termijnbedrag",
+   "uitvoer": "termijnbedrag",
+   "status": "geaccordeerd",
+   "soort": "rekenregel",
+   "gevallen": 3,
+   "brontype": "wet"
+  },
+  {
+   "id": "ed2a648d-4c94-4d5a-8b44-105b89cdc617",
+   "naam": "bepalen van de wijze van uitbetaling",
+   "uitvoer": "wijze van uitbetaling",
+   "status": "geaccordeerd_als_beleidsregel",
+   "soort": "beslisregel",
+   "gevallen": 2,
+   "brontype": "beleid"
+  },
+  {
+   "id": "f44d47d0-0746-45b8-8a53-94e5f654075b",
+   "naam": "bepalen van het tijdstip van verrekening",
+   "uitvoer": "tijdstip van verrekening",
+   "status": "geaccordeerd",
+   "soort": "rekenregel",
+   "gevallen": 2,
+   "brontype": "wet"
+  },
+  {
+   "id": "43d4cf28-7699-4d98-ae91-6390c78ea379",
+   "naam": "bepalen van de bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn",
+   "uitvoer": "bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn",
+   "status": "geaccordeerd",
+   "soort": "beslisregel",
+   "gevallen": 1,
+   "brontype": "wet"
+  }
+ ],
+ "volgorde": [
+  "0c7fcd86-8e77-4549-b4fa-33f299920908",
+  "483f0890-ca75-4e8d-becc-a03abdd4b8d9",
+  "43d4cf28-7699-4d98-ae91-6390c78ea379",
+  "5d7792df-4495-409f-ada8-91d78221b8b1",
+  "b74692a1-929f-4933-b4af-4091a5313c1c",
+  "d55340bd-cba2-4017-af84-76a7f2be7107",
+  "ed2a648d-4c94-4d5a-8b44-105b89cdc617",
+  "f44d47d0-0746-45b8-8a53-94e5f654075b"
+ ],
+ "pijlen": [
+  {
+   "van": "0c7fcd86-8e77-4549-b4fa-33f299920908",
+   "naar": "5d7792df-4495-409f-ada8-91d78221b8b1",
+   "begrip_id": "34899569-e387-485e-a29a-4c5535a9fae8",
+   "via": "invoer"
+  },
+  {
+   "van": "0c7fcd86-8e77-4549-b4fa-33f299920908",
+   "naar": "b74692a1-929f-4933-b4af-4091a5313c1c",
+   "begrip_id": "34899569-e387-485e-a29a-4c5535a9fae8",
+   "via": "invoer"
+  },
+  {
+   "van": "0c7fcd86-8e77-4549-b4fa-33f299920908",
+   "naar": "d55340bd-cba2-4017-af84-76a7f2be7107",
+   "begrip_id": "34899569-e387-485e-a29a-4c5535a9fae8",
+   "via": "invoer"
+  },
+  {
+   "van": "d55340bd-cba2-4017-af84-76a7f2be7107",
+   "naar": "ed2a648d-4c94-4d5a-8b44-105b89cdc617",
+   "begrip_id": "582e92d1-d939-4ac4-9584-ca925d314dd3",
+   "via": "invoer"
+  },
+  {
+   "van": "5d7792df-4495-409f-ada8-91d78221b8b1",
+   "naar": "f44d47d0-0746-45b8-8a53-94e5f654075b",
+   "begrip_id": "a6cd69fe-a7cc-43ad-988a-daf498549483",
+   "via": "invoer"
+  },
+  {
+   "van": "483f0890-ca75-4e8d-becc-a03abdd4b8d9",
+   "naar": "f44d47d0-0746-45b8-8a53-94e5f654075b",
+   "begrip_id": "a6cd69fe-a7cc-43ad-988a-daf498549483",
+   "via": "invoer"
+  },
+  {
+   "van": "b74692a1-929f-4933-b4af-4091a5313c1c",
+   "naar": "f44d47d0-0746-45b8-8a53-94e5f654075b",
+   "begrip_id": "a6cd69fe-a7cc-43ad-988a-daf498549483",
+   "via": "invoer"
+  }
+ ],
+ "basisgegevens": [
+  {
+   "begrip_id": "4a6cc1d8-6d41-4bfd-8bd3-fd5d3e8e09a7",
+   "naam": "jaar"
+  },
+  {
+   "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460",
+   "naam": "dagtekening van het aanslagbiljet"
+  },
+  {
+   "begrip_id": "3281ab7d-82b8-46bc-beef-70f3bb845354",
+   "naam": "bedrag van de belastingaanslag"
+  }
+ ],
+ "signalen": [
+  {
+   "soort": "zelfde_uitvoer",
+   "code": "zelfde_uitvoer",
+   "regel_ids": [
+    "5d7792df-4495-409f-ada8-91d78221b8b1",
+    "483f0890-ca75-4e8d-becc-a03abdd4b8d9",
+    "b74692a1-929f-4933-b4af-4091a5313c1c"
+   ],
+   "begrip_id": "a6cd69fe-a7cc-43ad-988a-daf498549483",
+   "melding": "Meer regels leiden hetzelfde begrip af: hun gevallen moeten elkaar uitsluiten, of het is één regel met meer gevallen."
+  }
+ ]
+}

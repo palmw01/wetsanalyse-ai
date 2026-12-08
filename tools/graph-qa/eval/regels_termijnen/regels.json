@@ -1,0 +1,3355 @@
+[
+ {
+  "id": "0c7fcd86-8e77-4549-b4fa-33f299920908",
+  "status": "geaccordeerd",
+  "revisie": 10,
+  "herkomst": "import",
+  "opvolger_van": null,
+  "vervangen_door": null,
+  "opvolging": {
+   "vervangen_door": null,
+   "vervangt": []
+  },
+  "inhoud": {
+   "soort": "rekenregel",
+   "invoer": [
+    {
+     "rol": "invoer",
+     "begrip_id": "4a6cc1d8-6d41-4bfd-8bd3-fd5d3e8e09a7"
+    },
+    {
+     "rol": "invoer",
+     "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460"
+    },
+    {
+     "rol": "invoer",
+     "begrip_id": "3281ab7d-82b8-46bc-beef-70f3bb845354"
+    }
+   ],
+   "brontype": "wet",
+   "gevallen": [
+    {
+     "label": "lid 5",
+     "uitkomst": [
+      {
+       "soort": "tekst",
+       "tekst": "het aantal maanden van het",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "4a6cc1d8-6d41-4bfd-8bd3-fd5d3e8e09a7"
+      },
+      {
+       "soort": "tekst",
+       "tekst": "dat overblijft na de maand van de",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460"
+      }
+     ],
+     "voorrang": 0,
+     "voorwaarden": {
+      "delen": [
+       {
+        "niet": false,
+        "tekst": "de aanslag is een voorlopige aanslag in de inkomstenbelasting of de vennootschapsbelasting, een voorlopige conserverende aanslag, of via art. 72 Mijnbouwwet een voorlopige aanslag winstaandeel (lezing C)",
+        "element_ids": []
+       },
+       {
+        "niet": false,
+        "tekst": "de dagtekening van het aanslagbiljet ligt in het jaar",
+        "element_ids": []
+       },
+       {
+        "niet": false,
+        "tekst": "het bedrag van de belastingaanslag is niet negatief",
+        "element_ids": []
+       }
+      ],
+      "verband": "alle"
+     }
+    },
+    {
+     "label": "lid 6",
+     "uitkomst": [
+      {
+       "soort": "tekst",
+       "tekst": "het aantal maanden van het",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "4a6cc1d8-6d41-4bfd-8bd3-fd5d3e8e09a7"
+      },
+      {
+       "soort": "tekst",
+       "tekst": "dat overblijft, met inbegrip van de maand van de",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460"
+      }
+     ],
+     "voorrang": 0,
+     "voorwaarden": {
+      "delen": [
+       {
+        "niet": false,
+        "tekst": "het is een aanslag als bedoeld in lid 5 die een uit te betalen bedrag behelst",
+        "element_ids": [
+         "fda1cd8b6a4141eaa983783ffe15d9c7"
+        ]
+       },
+       {
+        "niet": false,
+        "tekst": "de dagtekening van het aanslagbiljet ligt in het jaar",
+        "element_ids": []
+       }
+      ],
+      "verband": "alle"
+     }
+    },
+    {
+     "label": "lid 7",
+     "uitkomst": [
+      {
+       "soort": "tekst",
+       "tekst": "het aantal maanden van het",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "4a6cc1d8-6d41-4bfd-8bd3-fd5d3e8e09a7"
+      }
+     ],
+     "voorrang": 0,
+     "voorwaarden": {
+      "delen": [
+       {
+        "niet": false,
+        "tekst": "de dagtekening van het aanslagbiljet ligt vóór het jaar (elke voorlopige aanslag)",
+        "element_ids": []
+       }
+      ],
+      "verband": "alle"
+     }
+    }
+   ],
+   "lidwoord": "het",
+   "toelichting": "Import termijnen-team R1. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §2, R1). In het logboek geaccordeerd door de jurist en de gegevensspecialist. In Lex gaat de regel door de poort: elk geval vraagt een beoordeeld voorbeeld (activiteit 4, nog niet gedaan). Onderste regel. Er is geen operatorbegrip voor het tellen van de maanden (open punt). De voorwaarden van lid 5 volgen lezing C van art. 72 Mijnbouwwet (open punt K1).",
+   "voorbeelden": [
+    {
+     "geval": "lid 5",
+     "reden": "Nagerekend met art. 9 lid 5: na maart blijven negen maanden van 2026 over.",
+     "invoer": "Voorlopige aanslag IB 2026 van € 9.000, dagtekening 15 maart 2026.",
+     "oordeel": "juist",
+     "waarden": [
+      {
+       "waarde": "2026",
+       "begrip_id": "4a6cc1d8-6d41-4bfd-8bd3-fd5d3e8e09a7"
+      },
+      {
+       "waarde": "2026-03-15",
+       "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460"
+      },
+      {
+       "waarde": "9000.00",
+       "begrip_id": "3281ab7d-82b8-46bc-beef-70f3bb845354"
+      }
+     ],
+     "uitkomst": "9 termijnen (april tot en met december).",
+     "toelichting": ""
+    },
+    {
+     "geval": "lid 6",
+     "reden": "Nagerekend met art. 9 lid 6: met inbegrip van maart blijven tien maanden over.",
+     "invoer": "Voorlopige aanslag IB 2026 tot uitbetaling van € 1.000, dagtekening 15 maart 2026.",
+     "oordeel": "juist",
+     "waarden": [
+      {
+       "waarde": "2026",
+       "begrip_id": "4a6cc1d8-6d41-4bfd-8bd3-fd5d3e8e09a7"
+      },
+      {
+       "waarde": "2026-03-15",
+       "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460"
+      },
+      {
+       "waarde": "-1000.00",
+       "begrip_id": "3281ab7d-82b8-46bc-beef-70f3bb845354"
+      }
+     ],
+     "uitkomst": "10 termijnen (maart tot en met december).",
+     "toelichting": ""
+    },
+    {
+     "geval": "lid 7",
+     "reden": "Nagerekend met art. 9 lid 7: dagtekening vóór het jaar, dus alle twaalf maanden.",
+     "invoer": "Voorlopige aanslag IB 2027 van € 2.400, dagtekening 10 december 2026.",
+     "oordeel": "juist",
+     "waarden": [
+      {
+       "waarde": "2027",
+       "begrip_id": "4a6cc1d8-6d41-4bfd-8bd3-fd5d3e8e09a7"
+      },
+      {
+       "waarde": "2026-12-10",
+       "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460"
+      },
+      {
+       "waarde": "2400.00",
+       "begrip_id": "3281ab7d-82b8-46bc-beef-70f3bb845354"
+      }
+     ],
+     "uitkomst": "12 termijnen.",
+     "toelichting": ""
+    }
+   ],
+   "regelbegrip_id": "3c88200f-05b5-4ce5-a584-6df39c63bbd1",
+   "uitvoer_begrip_id": "34899569-e387-485e-a29a-4c5535a9fae8",
+   "onderwerp_begrip_id": ""
+  },
+  "naam": "bepalen van het aantal termijnen",
+  "uitvoer": "aantal termijnen",
+  "regeltekst": {
+   "tekst": "Het aantal termijnen moet bepaald worden volgens het geval dat geldt:\nGeval lid 5: indien aan alle volgende voorwaarden is voldaan:\n  • de aanslag is een voorlopige aanslag in de inkomstenbelasting of de vennootschapsbelasting, een voorlopige conserverende aanslag, of via art. 72 Mijnbouwwet een voorlopige aanslag winstaandeel (lezing C)\n  • de dagtekening van het aanslagbiljet ligt in het jaar\n  • het bedrag van de belastingaanslag is niet negatief\n  dan: het aantal maanden van het jaar dat overblijft na de maand van de dagtekening van het aanslagbiljet.\nGeval lid 6: indien aan alle volgende voorwaarden is voldaan:\n  • het is een aanslag als bedoeld in lid 5 die een uit te betalen bedrag behelst\n  • de dagtekening van het aanslagbiljet ligt in het jaar\n  dan: het aantal maanden van het jaar dat overblijft, met inbegrip van de maand van de dagtekening van het aanslagbiljet.\nGeval lid 7: indien de dagtekening van het aanslagbiljet ligt vóór het jaar (elke voorlopige aanslag), dan het aantal maanden van het jaar.",
+   "markdown": "Het _aantal termijnen_ moet bepaald worden volgens het geval dat geldt:\n- **Geval lid 5**: indien aan alle volgende voorwaarden is voldaan:\n  - de aanslag is een voorlopige aanslag in de inkomstenbelasting of de vennootschapsbelasting, een voorlopige conserverende aanslag, of via art. 72 Mijnbouwwet een voorlopige aanslag winstaandeel (lezing C)\n  - de dagtekening van het aanslagbiljet ligt in het jaar\n  - het bedrag van de belastingaanslag is niet negatief\n  dan: het aantal maanden van het _jaar_ dat overblijft na de maand van de _dagtekening van het aanslagbiljet_.\n- **Geval lid 6**: indien aan alle volgende voorwaarden is voldaan:\n  - het is een aanslag als bedoeld in lid 5 die een uit te betalen bedrag behelst\n  - de dagtekening van het aanslagbiljet ligt in het jaar\n  dan: het aantal maanden van het _jaar_ dat overblijft, met inbegrip van de maand van de _dagtekening van het aanslagbiljet_.\n- **Geval lid 7**: indien de dagtekening van het aanslagbiljet ligt vóór het jaar (elke voorlopige aanslag), dan het aantal maanden van het _jaar_.",
+   "gevallen": [
+    {
+     "label": "lid 5",
+     "tekst": "indien aan alle volgende voorwaarden is voldaan:\n• de aanslag is een voorlopige aanslag in de inkomstenbelasting of de vennootschapsbelasting, een voorlopige conserverende aanslag, of via art. 72 Mijnbouwwet een voorlopige aanslag winstaandeel (lezing C)\n• de dagtekening van het aanslagbiljet ligt in het jaar\n• het bedrag van de belastingaanslag is niet negatief\ndan: het aantal maanden van het jaar dat overblijft na de maand van de dagtekening van het aanslagbiljet."
+    },
+    {
+     "label": "lid 6",
+     "tekst": "indien aan alle volgende voorwaarden is voldaan:\n• het is een aanslag als bedoeld in lid 5 die een uit te betalen bedrag behelst\n• de dagtekening van het aanslagbiljet ligt in het jaar\ndan: het aantal maanden van het jaar dat overblijft, met inbegrip van de maand van de dagtekening van het aanslagbiljet."
+    },
+    {
+     "label": "lid 7",
+     "tekst": "indien de dagtekening van het aanslagbiljet ligt vóór het jaar (elke voorlopige aanslag), dan het aantal maanden van het jaar."
+    }
+   ]
+  },
+  "begrippen": {
+   "3c88200f-05b5-4ce5-a584-6df39c63bbd1": {
+    "id": "3c88200f-05b5-4ce5-a584-6df39c63bbd1",
+    "naam": "bepalen van het aantal termijnen",
+    "status": "geaccordeerd",
+    "definitie": "Het vaststellen in hoeveel gelijke termijnen een voorlopige aanslag invorderbaar is: naar de maanden van het jaar die na, of met inbegrip van, de maand van de dagtekening van het aanslagbiljet overblijven, of naar alle maanden van het jaar."
+   },
+   "34899569-e387-485e-a29a-4c5535a9fae8": {
+    "id": "34899569-e387-485e-a29a-4c5535a9fae8",
+    "naam": "aantal termijnen",
+    "status": "geaccordeerd",
+    "definitie": "Het aantal gelijke delen waarin een voorlopige aanslag invorderbaar is.",
+    "waardebereik": {
+     "soort": "aantal",
+     "eenheid": "",
+     "maximum": "12",
+     "minimum": "1",
+     "waarden": [],
+     "decimalen": null,
+     "toelichting": ""
+    }
+   },
+   "4a6cc1d8-6d41-4bfd-8bd3-fd5d3e8e09a7": {
+    "id": "4a6cc1d8-6d41-4bfd-8bd3-fd5d3e8e09a7",
+    "naam": "jaar",
+    "status": "geaccordeerd",
+    "definitie": "Het kalenderjaar waarover de voorlopige aanslag is vastgesteld.",
+    "waardebereik": {
+     "soort": "aantal",
+     "eenheid": "",
+     "maximum": "2100",
+     "minimum": "1900",
+     "waarden": [],
+     "decimalen": null,
+     "toelichting": ""
+    }
+   },
+   "ab4efd4a-c95a-483a-81fd-adc7b4c6f460": {
+    "id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460",
+    "naam": "dagtekening van het aanslagbiljet",
+    "status": "geaccordeerd",
+    "definitie": "De datum die op het aanslagbiljet als dagtekening is vermeld.",
+    "waardebereik": {
+     "soort": "datum",
+     "eenheid": "",
+     "maximum": "",
+     "minimum": "",
+     "waarden": [],
+     "decimalen": null,
+     "toelichting": ""
+    }
+   },
+   "3281ab7d-82b8-46bc-beef-70f3bb845354": {
+    "id": "3281ab7d-82b8-46bc-beef-70f3bb845354",
+    "naam": "bedrag van de belastingaanslag",
+    "status": "geaccordeerd",
+    "definitie": "Het bedrag waarop een voorlopige aanslag is vastgesteld: positief als het te betalen is, negatief als het uit te betalen is.",
+    "waardebereik": {
+     "soort": "bedrag",
+     "eenheid": "euro",
+     "maximum": "",
+     "minimum": "",
+     "waarden": [],
+     "decimalen": 2,
+     "toelichting": ""
+    }
+   }
+  },
+  "dragers": [
+   {
+    "id": "758cceb7-2fa6-4202-8db6-aa4a08f45f75",
+    "element_id": "e65b6e0f8d78",
+    "rol": "grondslag",
+    "geval": "lid 6",
+    "bewijs": {
+     "tekst": "zoveel gelijke termijnen als er met inbegrip van de maand die in de dagtekening van het aanslagbiljet is vermeld, nog maanden van het jaar overblijven",
+     "ankers": [
+      {
+       "eind": 306,
+       "start": 156,
+       "tekst": "zoveel gelijke termijnen als er met inbegrip van de maand die in de dagtekening van het aanslagbiljet is vermeld, nog maanden van het jaar overblijven",
+       "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:6",
+       "bron_hash": "a16e7f3617566a358883834d2c3e3908da28cd17b0926eaf7f9d45f416e16046"
+      }
+     ],
+     "klasse": "Afleidingsregel",
+     "laag_id": "34a6b8347dd141f5a93db06bce859a57",
+     "lifecycle": "human_approved",
+     "vindplaats": "Invorderingswet 1990 – Artikel 9, Lid 6",
+     "jas_subtype": "",
+     "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+     "eigenaar_iri": "urn:bwb:BWBR0004770:artikel:9:lid:6",
+     "element_hash": "e87f70bada0f321e8a8288bc96a04b735bce7e4d03bf53bf3d57a22d5140cebe"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:6",
+     "jci": "jci1.3:c:BWBR0004770&hoofdstuk=II&artikel=9&lid=6&z=2026-10-01&g=2026-10-01",
+     "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=6",
+     "bron_url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=6",
+     "vindplaats": "Artikel 9, lid 6",
+     "label": "Lid 6",
+     "bwb_id": "BWBR0004770",
+     "soort": "jci"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "human_approved",
+    "annotatie_beoordeeld": true
+   },
+   {
+    "id": "815fca33-39eb-413a-bc11-ed6e060a135b",
+    "element_id": "632bed5d6923",
+    "rol": "grondslag",
+    "geval": "lid 7",
+    "bewijs": {
+     "tekst": "zoveel gelijke termijnen als er maanden van het jaar zijn",
+     "ankers": [
+      {
+       "eind": 232,
+       "start": 175,
+       "tekst": "zoveel gelijke termijnen als er maanden van het jaar zijn",
+       "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:7",
+       "bron_hash": "db80d1cd5255686bd4fbf2440c7f55aed36ba6cfc0ba1936b146eb7b3ecb9338"
+      }
+     ],
+     "klasse": "Afleidingsregel",
+     "laag_id": "b8194ad95432459fbcafbf438f53bb44",
+     "lifecycle": "human_approved",
+     "vindplaats": "Invorderingswet 1990 – Artikel 9, Lid 7",
+     "jas_subtype": "",
+     "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+     "eigenaar_iri": "urn:bwb:BWBR0004770:artikel:9:lid:7",
+     "element_hash": "876632d92a110b7d75d66bb000637b7d6721a9a4fddc563b1344b89a95508dd4"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:7",
+     "jci": "jci1.3:c:BWBR0004770&hoofdstuk=II&artikel=9&lid=7&z=2026-10-01&g=2026-10-01",
+     "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=7",
+     "bron_url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=7",
+     "vindplaats": "Artikel 9, lid 7",
+     "label": "Lid 7",
+     "bwb_id": "BWBR0004770",
+     "soort": "jci"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "human_approved",
+    "annotatie_beoordeeld": true
+   },
+   {
+    "id": "9d9bfb3a-3404-4fa9-bed1-bafca9c8bdd5",
+    "element_id": "fda1cd8b6a4141eaa983783ffe15d9c7",
+    "rol": "voorwaarde",
+    "geval": "lid 6",
+    "bewijs": {
+     "tekst": "die een uit te betalen bedrag behelst",
+     "ankers": [
+      {
+       "eind": 138,
+       "start": 101,
+       "tekst": "die een uit te betalen bedrag behelst",
+       "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:6",
+       "bron_hash": "a16e7f3617566a358883834d2c3e3908da28cd17b0926eaf7f9d45f416e16046"
+      }
+     ],
+     "klasse": "Voorwaarde",
+     "laag_id": "34a6b8347dd141f5a93db06bce859a57",
+     "lifecycle": "human_approved",
+     "vindplaats": "Invorderingswet 1990 – Artikel 9, Lid 6",
+     "jas_subtype": "",
+     "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+     "eigenaar_iri": "urn:bwb:BWBR0004770:artikel:9:lid:6",
+     "element_hash": "e77ed4cf247bb12befc97db6cb536dff01f16dc9771bed81096aa983e25867cd"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:6",
+     "jci": "jci1.3:c:BWBR0004770&hoofdstuk=II&artikel=9&lid=6&z=2026-10-01&g=2026-10-01",
+     "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=6",
+     "bron_url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=6",
+     "vindplaats": "Artikel 9, lid 6",
+     "label": "Lid 6",
+     "bwb_id": "BWBR0004770",
+     "soort": "jci"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "human_approved",
+    "annotatie_beoordeeld": true
+   },
+   {
+    "id": "adaab9b1-db91-4eae-acd8-eadcfe568a1f",
+    "element_id": "1cb47880a331",
+    "rol": "grondslag",
+    "geval": "lid 5",
+    "bewijs": {
+     "tekst": "zoveel gelijke termijnen als er na de maand, die in de dagtekening van het aanslagbiljet is vermeld, nog maanden van het jaar overblijven",
+     "ankers": [
+      {
+       "eind": 433,
+       "start": 296,
+       "tekst": "zoveel gelijke termijnen als er na de maand, die in de dagtekening van het aanslagbiljet is vermeld, nog maanden van het jaar overblijven",
+       "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:5",
+       "bron_hash": "11aab4fb73f10380f88b3db884976396773f0fd9b40bcda37fe8140dadf2943d"
+      }
+     ],
+     "klasse": "Afleidingsregel",
+     "laag_id": "fa56d30fd25a4fa6ac2b8c47db111e80",
+     "lifecycle": "human_approved",
+     "vindplaats": "Invorderingswet 1990 – Artikel 9, Lid 5",
+     "jas_subtype": "",
+     "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+     "eigenaar_iri": "urn:bwb:BWBR0004770:artikel:9:lid:5",
+     "element_hash": "b09430fb0736ee92c5028ddddb85ae26c688b0ad27c7f1245d4b3b2c01beab4d"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:5",
+     "jci": "jci1.3:c:BWBR0004770&hoofdstuk=II&artikel=9&lid=5&z=2026-10-01&g=2026-10-01",
+     "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=5",
+     "bron_url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=5",
+     "vindplaats": "Artikel 9, lid 5",
+     "label": "Lid 5",
+     "bwb_id": "BWBR0004770",
+     "soort": "jci"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "human_approved",
+    "annotatie_beoordeeld": true
+   }
+  ],
+  "accorderen": {
+   "mag": true,
+   "redenen": [],
+   "vraagt": [
+    "reden"
+   ]
+  },
+  "signalen": [
+   "3 voorbeelden zijn beoordeeld door wie ze maakte."
+  ],
+  "gaten": [
+   {
+    "code": "regelbegrip_bepalen_van",
+    "plek": "regel",
+    "tekst": "Het regelbegrip \"bepalen van het aantal termijnen\" heet \"bepalen aantal termijnen\": \"bepalen\" met de uitvoer erachter, zonder \"van de\" of \"van het\"."
+   },
+   {
+    "code": "voorwaarde_zonder_markering",
+    "plek": "regel",
+    "tekst": "De voorwaarde \"de aanslag is een voorlopige aanslag in de inkomstenbelasting of de vennootscha…\" (lid 5) rust op geen markering en verwijst naar geen geval van een andere regel: waarop staat ze in de tekst?"
+   },
+   {
+    "code": "voorwaarde_zonder_markering",
+    "plek": "regel",
+    "tekst": "De voorwaarde \"de dagtekening van het aanslagbiljet ligt in het jaar\" (lid 5) rust op geen markering en verwijst naar geen geval van een andere regel: waarop staat ze in de tekst?"
+   },
+   {
+    "code": "voorwaarde_zonder_markering",
+    "plek": "regel",
+    "tekst": "De voorwaarde \"het bedrag van de belastingaanslag is niet negatief\" (lid 5) rust op geen markering en verwijst naar geen geval van een andere regel: waarop staat ze in de tekst?"
+   },
+   {
+    "code": "voorwaarde_zonder_begrip",
+    "plek": "regel",
+    "tekst": "De voorwaarde \"het is een aanslag als bedoeld in lid 5 die een uit te betalen bedrag behelst\" (lid 6) noemt geen invoerbegrip van de regel en verwijst naar geen geval van een andere regel: wat ze toetst, is een begrip met een eigen regel, of een invoer die ontbreekt."
+   },
+   {
+    "code": "voorwaarde_zonder_markering",
+    "plek": "regel",
+    "tekst": "De voorwaarde \"de dagtekening van het aanslagbiljet ligt in het jaar\" (lid 6) rust op geen markering en verwijst naar geen geval van een andere regel: waarop staat ze in de tekst?"
+   },
+   {
+    "code": "voorwaarde_zonder_markering",
+    "plek": "regel",
+    "tekst": "De voorwaarde \"de dagtekening van het aanslagbiljet ligt vóór het jaar (elke voorlopige aansla…\" (lid 7) rust op geen markering en verwijst naar geen geval van een andere regel: waarop staat ze in de tekst?"
+   }
+  ],
+  "open_punten": {
+   "open": 0,
+   "totaal": 4,
+   "bij_voorganger": 0
+  },
+  "geaccordeerd_revisie": 10
+ },
+ {
+  "id": "5d7792df-4495-409f-ada8-91d78221b8b1",
+  "status": "geaccordeerd",
+  "revisie": 7,
+  "herkomst": "import",
+  "opvolger_van": null,
+  "vervangen_door": null,
+  "opvolging": {
+   "vervangen_door": null,
+   "vervangt": []
+  },
+  "inhoud": {
+   "soort": "rekenregel",
+   "invoer": [
+    {
+     "rol": "invoer",
+     "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460"
+    },
+    {
+     "rol": "invoer",
+     "begrip_id": "34899569-e387-485e-a29a-4c5535a9fae8"
+    },
+    {
+     "rol": "parameter",
+     "begrip_id": "3a2cde36-7d79-428a-82a2-e4b90d295507"
+    }
+   ],
+   "brontype": "wet",
+   "gevallen": [
+    {
+     "label": "",
+     "uitkomst": [
+      {
+       "soort": "tekst",
+       "tekst": "het tijdstip dat de",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "3a2cde36-7d79-428a-82a2-e4b90d295507"
+      },
+      {
+       "soort": "tekst",
+       "tekst": "na de",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460"
+      },
+      {
+       "soort": "tekst",
+       "tekst": "ligt",
+       "begrip_id": ""
+      }
+     ],
+     "voorrang": 0,
+     "voorwaarden": {
+      "delen": [
+       {
+        "niet": false,
+        "tekst": "de aanslag is niet in termijnen invorderbaar",
+        "element_ids": []
+       },
+       {
+        "niet": false,
+        "tekst": "de termijnregeling leidt niet tot meer dan één termijn",
+        "element_ids": [
+         "1d46b64dc6aa"
+        ]
+       }
+      ],
+      "verband": "een_van"
+     }
+    }
+   ],
+   "lidwoord": "de",
+   "toelichting": "Import termijnen-team R2. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §2, R2). In het logboek geaccordeerd door de jurist en de gegevensspecialist. In Lex gaat de regel door de poort: elk geval vraagt een beoordeeld voorbeeld (activiteit 4, nog niet gedaan). Volgt op R1 en sluit R4 uit: alleen bij geen termijnen, of niet meer dan één termijn. Er is geen operatorbegrip voor tijdsduur na tijdstip (open punt). Een aanslag van lid 6 met één termijn valt níét terug op lid 1 (keuze K6).",
+   "voorbeelden": [
+    {
+     "geval": "",
+     "reden": "Nagerekend met art. 9 lid 1 en het voorbeeld in Leidraad 9.5: 15 maart plus zes weken is 26 april.",
+     "invoer": "Aanslag die niet in termijnen invorderbaar is, dagtekening 15 maart 2026.",
+     "oordeel": "juist",
+     "waarden": [
+      {
+       "waarde": "2026-03-15",
+       "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460"
+      },
+      {
+       "waarde": "6",
+       "begrip_id": "3a2cde36-7d79-428a-82a2-e4b90d295507"
+      }
+     ],
+     "uitkomst": "Vervaldag 26 april 2026.",
+     "toelichting": ""
+    },
+    {
+     "geval": "",
+     "reden": "Nagerekend: na november blijft één maand over, dus art. 9 lid 5 laatste volzin verwijst naar lid 1; 20 november plus 42 dagen is 1 januari 2027.",
+     "invoer": "Voorlopige aanslag IB 2026 van € 500, dagtekening 20 november 2026: de termijnregeling van lid 5 geeft één termijn.",
+     "oordeel": "juist",
+     "waarden": [
+      {
+       "waarde": "2026-11-20",
+       "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460"
+      },
+      {
+       "waarde": "1",
+       "begrip_id": "34899569-e387-485e-a29a-4c5535a9fae8"
+      },
+      {
+       "waarde": "6",
+       "begrip_id": "3a2cde36-7d79-428a-82a2-e4b90d295507"
+      }
+     ],
+     "uitkomst": "Vervaldag 1 januari 2027.",
+     "toelichting": ""
+    }
+   ],
+   "regelbegrip_id": "6fcfd51e-d682-4690-99e0-c8ec6c7cf1be",
+   "uitvoer_begrip_id": "a6cd69fe-a7cc-43ad-988a-daf498549483",
+   "onderwerp_begrip_id": ""
+  },
+  "naam": "bepalen van de vervaldag bij betaling ineens",
+  "uitvoer": "vervaldag",
+  "regeltekst": {
+   "tekst": "De vervaldag moet berekend worden als het tijdstip dat de wettelijke betalingstermijn na de dagtekening van het aanslagbiljet ligt indien aan ten minste één van de volgende voorwaarden is voldaan:\n• de aanslag is niet in termijnen invorderbaar\n• de termijnregeling leidt niet tot meer dan één termijn",
+   "markdown": "De _vervaldag_ moet berekend worden als het tijdstip dat de _wettelijke betalingstermijn_ na de _dagtekening van het aanslagbiljet_ ligt indien aan ten minste één van de volgende voorwaarden is voldaan:\n- de aanslag is niet in termijnen invorderbaar\n- de termijnregeling leidt niet tot meer dan één termijn",
+   "gevallen": [
+    {
+     "label": "",
+     "tekst": "De vervaldag moet berekend worden als het tijdstip dat de wettelijke betalingstermijn na de dagtekening van het aanslagbiljet ligt indien aan ten minste één van de volgende voorwaarden is voldaan:\n• de aanslag is niet in termijnen invorderbaar\n• de termijnregeling leidt niet tot meer dan één termijn"
+    }
+   ]
+  },
+  "begrippen": {
+   "6fcfd51e-d682-4690-99e0-c8ec6c7cf1be": {
+    "id": "6fcfd51e-d682-4690-99e0-c8ec6c7cf1be",
+    "naam": "bepalen van de vervaldag bij betaling ineens",
+    "status": "geaccordeerd",
+    "definitie": "Het vaststellen van de dag waarop een aanslag die niet in termijnen invorderbaar is, in zijn geheel invorderbaar wordt."
+   },
+   "a6cd69fe-a7cc-43ad-988a-daf498549483": {
+    "id": "a6cd69fe-a7cc-43ad-988a-daf498549483",
+    "naam": "vervaldag",
+    "status": "geaccordeerd",
+    "definitie": "De dag waarop een aanslag of een termijn daarvan invorderbaar wordt.",
+    "waardebereik": {
+     "soort": "datum",
+     "eenheid": "",
+     "maximum": "",
+     "minimum": "",
+     "waarden": [],
+     "decimalen": null,
+     "toelichting": ""
+    }
+   },
+   "ab4efd4a-c95a-483a-81fd-adc7b4c6f460": {
+    "id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460",
+    "naam": "dagtekening van het aanslagbiljet",
+    "status": "geaccordeerd",
+    "definitie": "De datum die op het aanslagbiljet als dagtekening is vermeld.",
+    "waardebereik": {
+     "soort": "datum",
+     "eenheid": "",
+     "maximum": "",
+     "minimum": "",
+     "waarden": [],
+     "decimalen": null,
+     "toelichting": ""
+    }
+   },
+   "34899569-e387-485e-a29a-4c5535a9fae8": {
+    "id": "34899569-e387-485e-a29a-4c5535a9fae8",
+    "naam": "aantal termijnen",
+    "status": "geaccordeerd",
+    "definitie": "Het aantal gelijke delen waarin een voorlopige aanslag invorderbaar is.",
+    "waardebereik": {
+     "soort": "aantal",
+     "eenheid": "",
+     "maximum": "12",
+     "minimum": "1",
+     "waarden": [],
+     "decimalen": null,
+     "toelichting": ""
+    }
+   },
+   "3a2cde36-7d79-428a-82a2-e4b90d295507": {
+    "id": "3a2cde36-7d79-428a-82a2-e4b90d295507",
+    "naam": "wettelijke betalingstermijn",
+    "status": "geaccordeerd",
+    "definitie": "De duur na de dagtekening van het aanslagbiljet waarna een belastingaanslag invorderbaar is.",
+    "waardebereik": {
+     "soort": "duur",
+     "eenheid": "weken",
+     "maximum": "",
+     "minimum": "",
+     "waarden": [],
+     "decimalen": null,
+     "toelichting": ""
+    }
+   }
+  },
+  "dragers": [
+   {
+    "id": "1c3ac259-fb15-42a5-afad-549113c94fe2",
+    "element_id": "4c84d7c175fa",
+    "rol": "grondslag",
+    "geval": "",
+    "bewijs": {
+     "tekst": "invorderbaar zes weken na de dagtekening van het aanslagbiljet",
+     "ankers": [
+      {
+       "eind": 86,
+       "start": 24,
+       "tekst": "invorderbaar zes weken na de dagtekening van het aanslagbiljet",
+       "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+       "bron_hash": "fd044d7e35ad3a1eb2440ee5d485759c70efa621732d21a94714e2b656c0034d"
+      }
+     ],
+     "klasse": "Afleidingsregel",
+     "laag_id": "7157ccfbdea344b6abdfea0b2bce21ab",
+     "lifecycle": "human_approved",
+     "vindplaats": "Invorderingswet 1990 – Artikel 9, Lid 1",
+     "jas_subtype": "",
+     "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+     "eigenaar_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+     "element_hash": "a83028a492aeffc3c47663e1abea3ddbc860a6afd1357863396efac75e70154a"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+     "jci": "jci1.3:c:BWBR0004770&hoofdstuk=II&artikel=9&lid=1&z=2026-10-01&g=2026-10-01",
+     "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=1",
+     "bron_url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=1",
+     "vindplaats": "Artikel 9, lid 1",
+     "label": "Lid 1",
+     "bwb_id": "BWBR0004770",
+     "soort": "jci"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "human_approved",
+    "annotatie_beoordeeld": true
+   },
+   {
+    "id": "bed1a322-9800-4307-9f7b-d3efcd794591",
+    "element_id": "1d46b64dc6aa",
+    "rol": "grondslag",
+    "geval": "",
+    "bewijs": {
+     "tekst": "vindt het eerste lid toepassing",
+     "ankers": [
+      {
+       "eind": 679,
+       "start": 648,
+       "tekst": "vindt het eerste lid toepassing",
+       "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:5",
+       "bron_hash": "11aab4fb73f10380f88b3db884976396773f0fd9b40bcda37fe8140dadf2943d"
+      }
+     ],
+     "klasse": "Afleidingsregel",
+     "laag_id": "fa56d30fd25a4fa6ac2b8c47db111e80",
+     "lifecycle": "human_approved",
+     "vindplaats": "Invorderingswet 1990 – Artikel 9, Lid 5",
+     "jas_subtype": "",
+     "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+     "eigenaar_iri": "urn:bwb:BWBR0004770:artikel:9:lid:5",
+     "element_hash": "5d99c5d23c36dd8b3a50b8ffdc467f40ccea2468345d941a0f0488b6c32ea5e0"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:5",
+     "jci": "jci1.3:c:BWBR0004770&hoofdstuk=II&artikel=9&lid=5&z=2026-10-01&g=2026-10-01",
+     "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=5",
+     "bron_url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=5",
+     "vindplaats": "Artikel 9, lid 5",
+     "label": "Lid 5",
+     "bwb_id": "BWBR0004770",
+     "soort": "jci"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "human_approved",
+    "annotatie_beoordeeld": true
+   }
+  ],
+  "accorderen": {
+   "mag": true,
+   "redenen": [],
+   "vraagt": [
+    "reden"
+   ]
+  },
+  "signalen": [
+   "2 voorbeelden zijn beoordeeld door wie ze maakte."
+  ],
+  "gaten": [
+   {
+    "code": "regelbegrip_bepalen_van",
+    "plek": "regel",
+    "tekst": "Het regelbegrip \"bepalen van de vervaldag bij betaling ineens\" heet \"bepalen vervaldag bij betaling ineens\": \"bepalen\" met de uitvoer erachter, zonder \"van de\" of \"van het\"."
+   },
+   {
+    "code": "operator_zonder_begrip",
+    "plek": "regel",
+    "tekst": "De operatorformulering \"na\" in de regel draagt geen operatorbegrip."
+   },
+   {
+    "code": "voorwaarde_zonder_markering",
+    "plek": "regel",
+    "tekst": "De voorwaarde \"de aanslag is niet in termijnen invorderbaar\" (de regel) rust op geen markering en verwijst naar geen geval van een andere regel: waarop staat ze in de tekst?"
+   },
+   {
+    "code": "voorwaarde_zonder_begrip",
+    "plek": "regel",
+    "tekst": "De voorwaarde \"de termijnregeling leidt niet tot meer dan één termijn\" (de regel) noemt geen invoerbegrip van de regel en verwijst naar geen geval van een andere regel: wat ze toetst, is een begrip met een eigen regel, of een invoer die ontbreekt."
+   }
+  ],
+  "open_punten": {
+   "open": 0,
+   "totaal": 3,
+   "bij_voorganger": 0
+  },
+  "geaccordeerd_revisie": 7
+ },
+ {
+  "id": "483f0890-ca75-4e8d-becc-a03abdd4b8d9",
+  "status": "geaccordeerd_als_beleidsregel",
+  "revisie": 7,
+  "herkomst": "import",
+  "opvolger_van": null,
+  "vervangen_door": null,
+  "opvolging": {
+   "vervangen_door": null,
+   "vervangt": []
+  },
+  "inhoud": {
+   "soort": "rekenregel",
+   "invoer": [
+    {
+     "rol": "invoer",
+     "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460"
+    },
+    {
+     "rol": "parameter",
+     "begrip_id": "e85101b9-775a-4ad7-9bd0-6009aa6f63df"
+    }
+   ],
+   "brontype": "beleid",
+   "gevallen": [
+    {
+     "label": "",
+     "uitkomst": [
+      {
+       "soort": "tekst",
+       "tekst": "het tijdstip dat de",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "e85101b9-775a-4ad7-9bd0-6009aa6f63df"
+      },
+      {
+       "soort": "tekst",
+       "tekst": "na de",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460"
+      },
+      {
+       "soort": "tekst",
+       "tekst": "ligt",
+       "begrip_id": ""
+      }
+     ],
+     "voorrang": 0,
+     "voorwaarden": {
+      "delen": [
+       {
+        "niet": false,
+        "tekst": "de dagtekening van het aanslagbiljet valt niet op de laatste dag van de kalendermaand",
+        "element_ids": [
+         "398711121c90"
+        ]
+       }
+      ],
+      "verband": "alle"
+     }
+    }
+   ],
+   "lidwoord": "de",
+   "toelichting": "Import termijnen-team R3. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §2, R3). In het logboek geaccordeerd als beleidsregel door de jurist en de gegevensspecialist. In Lex gaat de regel door de poort: elk geval vraagt een beoordeeld voorbeeld (activiteit 4, nog niet gedaan). Beleidsregel (Leidraad Invordering 2008, 9.5). Levert de eerste vervaldag voor geval lid 5 van R4. De betalingstermijn is één maand (parameterwaarde).",
+   "voorbeelden": [
+    {
+     "geval": "",
+     "reden": "Het voorbeeld uit Leidraad 9.5: dezelfde dagnummer een maand later.",
+     "invoer": "Betalingstermijn van een maand, dagtekening 15 maart 2026.",
+     "oordeel": "juist",
+     "waarden": [
+      {
+       "waarde": "2026-03-15",
+       "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460"
+      },
+      {
+       "waarde": "1",
+       "begrip_id": "e85101b9-775a-4ad7-9bd0-6009aa6f63df"
+      }
+     ],
+     "uitkomst": "Vervaldag 15 april 2026.",
+     "toelichting": ""
+    },
+    {
+     "geval": "",
+     "reden": "Nagerekend met Leidraad 9.5: 10 februari is niet de laatste dag van de maand, dus 10 maart.",
+     "invoer": "Betalingstermijn van een maand, dagtekening 10 februari 2026.",
+     "oordeel": "juist",
+     "waarden": [
+      {
+       "waarde": "2026-02-10",
+       "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460"
+      },
+      {
+       "waarde": "1",
+       "begrip_id": "e85101b9-775a-4ad7-9bd0-6009aa6f63df"
+      }
+     ],
+     "uitkomst": "Vervaldag 10 maart 2026.",
+     "toelichting": ""
+    }
+   ],
+   "regelbegrip_id": "26d696cc-4ea8-4d7a-9ece-c07539dd29fa",
+   "uitvoer_begrip_id": "a6cd69fe-a7cc-43ad-988a-daf498549483",
+   "onderwerp_begrip_id": ""
+  },
+  "naam": "bepalen van de vervaldag een maand na de dagtekening",
+  "uitvoer": "vervaldag",
+  "regeltekst": {
+   "tekst": "De vervaldag moet berekend worden als het tijdstip dat de betalingstermijn na de dagtekening van het aanslagbiljet ligt indien de dagtekening van het aanslagbiljet valt niet op de laatste dag van de kalendermaand.",
+   "markdown": "De _vervaldag_ moet berekend worden als het tijdstip dat de _betalingstermijn_ na de _dagtekening van het aanslagbiljet_ ligt indien de dagtekening van het aanslagbiljet valt niet op de laatste dag van de kalendermaand.",
+   "gevallen": [
+    {
+     "label": "",
+     "tekst": "De vervaldag moet berekend worden als het tijdstip dat de betalingstermijn na de dagtekening van het aanslagbiljet ligt indien de dagtekening van het aanslagbiljet valt niet op de laatste dag van de kalendermaand."
+    }
+   ]
+  },
+  "begrippen": {
+   "26d696cc-4ea8-4d7a-9ece-c07539dd29fa": {
+    "id": "26d696cc-4ea8-4d7a-9ece-c07539dd29fa",
+    "naam": "bepalen van de vervaldag een maand na de dagtekening",
+    "status": "geaccordeerd",
+    "definitie": "Het vaststellen van de dag waarop een betalingstermijn van een maand, gerekend vanaf de dagtekening van het aanslagbiljet, verstrijkt."
+   },
+   "a6cd69fe-a7cc-43ad-988a-daf498549483": {
+    "id": "a6cd69fe-a7cc-43ad-988a-daf498549483",
+    "naam": "vervaldag",
+    "status": "geaccordeerd",
+    "definitie": "De dag waarop een aanslag of een termijn daarvan invorderbaar wordt.",
+    "waardebereik": {
+     "soort": "datum",
+     "eenheid": "",
+     "maximum": "",
+     "minimum": "",
+     "waarden": [],
+     "decimalen": null,
+     "toelichting": ""
+    }
+   },
+   "ab4efd4a-c95a-483a-81fd-adc7b4c6f460": {
+    "id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460",
+    "naam": "dagtekening van het aanslagbiljet",
+    "status": "geaccordeerd",
+    "definitie": "De datum die op het aanslagbiljet als dagtekening is vermeld.",
+    "waardebereik": {
+     "soort": "datum",
+     "eenheid": "",
+     "maximum": "",
+     "minimum": "",
+     "waarden": [],
+     "decimalen": null,
+     "toelichting": ""
+    }
+   },
+   "e85101b9-775a-4ad7-9bd0-6009aa6f63df": {
+    "id": "e85101b9-775a-4ad7-9bd0-6009aa6f63df",
+    "naam": "betalingstermijn",
+    "status": "geaccordeerd",
+    "definitie": "De duur, gerekend vanaf de dagtekening van het aanslagbiljet, waarna een aanslag of een termijn invorderbaar wordt.",
+    "waardebereik": {
+     "soort": "duur",
+     "eenheid": "",
+     "maximum": "",
+     "minimum": "",
+     "waarden": [],
+     "decimalen": null,
+     "toelichting": ""
+    }
+   }
+  },
+  "dragers": [
+   {
+    "id": "4e57dae6-7da3-40af-b175-470c0390d709",
+    "element_id": "398711121c90",
+    "rol": "grondslag",
+    "geval": "",
+    "bewijs": {
+     "tekst": "Als de dagtekening van het aanslagbiljet valt op een andere dag dan de laatste dag van de kalendermaand, vervalt de termijn een maand later (bij een betalingstermijn van een maand) op de dag die hetzelfde nummer heeft als dat van de dagtekening.",
+     "ankers": [
+      {
+       "eind": 801,
+       "start": 556,
+       "tekst": "Als de dagtekening van het aanslagbiljet valt op een andere dag dan de laatste dag van de kalendermaand, vervalt de termijn een maand later (bij een betalingstermijn van een maand) op de dag die hetzelfde nummer heeft als dat van de dagtekening.",
+       "bron_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.5",
+       "bron_hash": "726e8826e0208095b2858a1f7779faca91d7dc7aa2548cd2318fc8f2419fdfbf"
+      }
+     ],
+     "klasse": "Afleidingsregel",
+     "laag_id": "f6c3023445914fcbac47cd0321905f74",
+     "lifecycle": "human_approved",
+     "vindplaats": "Leidraad Invordering 2008 – Artikel 9, 9.5",
+     "jas_subtype": "",
+     "snapshot_id": "43a132d797feea6f4daa8b895952583bd52bc6ec39ce248bdfd749d9d51552a3",
+     "eigenaar_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.5",
+     "element_hash": "e07fb7827a2d6f43ee940b9b5db788425dc6a012ff5f13c26ab0ed62906ec647"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.5",
+     "jci": "",
+     "url": "",
+     "bron_url": "https://wetten.overheid.nl/BWBR0024096/2026-07-01#Circulaire.divisie9_Circulaire.divisie9.5",
+     "vindplaats": "Artikel 9.5",
+     "label": "9.5",
+     "bwb_id": "BWBR0024096",
+     "soort": "anker"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "human_approved",
+    "annotatie_beoordeeld": true
+   }
+  ],
+  "accorderen": {
+   "mag": true,
+   "redenen": [],
+   "vraagt": [
+    "reden"
+   ]
+  },
+  "signalen": [
+   "1 punt van ontbrekend uitvoeringsbeleid is gesignaleerd: het beleid ontbreekt.",
+   "2 voorbeelden zijn beoordeeld door wie ze maakte."
+  ],
+  "gaten": [
+   {
+    "code": "regelbegrip_bepalen_van",
+    "plek": "regel",
+    "tekst": "Het regelbegrip \"bepalen van de vervaldag een maand na de dagtekening\" heet \"bepalen vervaldag een maand na de dagtekening\": \"bepalen\" met de uitvoer erachter, zonder \"van de\" of \"van het\"."
+   },
+   {
+    "code": "parameter_zonder_tijdvak",
+    "plek": "regel",
+    "tekst": "De parameter betalingstermijn heeft geen waarde met een tijdvak."
+   },
+   {
+    "code": "operator_zonder_begrip",
+    "plek": "regel",
+    "tekst": "De operatorformulering \"valt op een andere dag dan\" in de regel draagt geen operatorbegrip."
+   },
+   {
+    "code": "operator_zonder_begrip",
+    "plek": "regel",
+    "tekst": "De operatorformulering \"later\" in de regel draagt geen operatorbegrip."
+   },
+   {
+    "code": "voorwaarde_zonder_begrip",
+    "plek": "regel",
+    "tekst": "De voorwaarde \"de dagtekening van het aanslagbiljet valt niet op de laatste dag van de kalende…\" (de regel) noemt geen invoerbegrip van de regel en verwijst naar geen geval van een andere regel: wat ze toetst, is een begrip met een eigen regel, of een invoer die ontbreekt."
+   }
+  ],
+  "open_punten": {
+   "open": 0,
+   "totaal": 3,
+   "bij_voorganger": 0
+  },
+  "geaccordeerd_revisie": 7
+ },
+ {
+  "id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+  "status": "geaccordeerd",
+  "revisie": 9,
+  "herkomst": "import",
+  "opvolger_van": null,
+  "vervangen_door": null,
+  "opvolging": {
+   "vervangen_door": null,
+   "vervangt": []
+  },
+  "inhoud": {
+   "soort": "rekenregel",
+   "invoer": [
+    {
+     "rol": "invoer",
+     "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460"
+    },
+    {
+     "rol": "invoer",
+     "begrip_id": "4a6cc1d8-6d41-4bfd-8bd3-fd5d3e8e09a7"
+    },
+    {
+     "rol": "invoer",
+     "begrip_id": "34899569-e387-485e-a29a-4c5535a9fae8"
+    }
+   ],
+   "brontype": "wet",
+   "gevallen": [
+    {
+     "label": "lid 5",
+     "uitkomst": [
+      {
+       "soort": "tekst",
+       "tekst": "de eerste vervaldag een maand na de",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460"
+      },
+      {
+       "soort": "tekst",
+       "tekst": "(Leidraad 9.5), en daarna telkens een maand later, totdat er evenveel vervaldagen zijn als het",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "34899569-e387-485e-a29a-4c5535a9fae8"
+      }
+     ],
+     "voorrang": 0,
+     "voorwaarden": {
+      "delen": [
+       {
+        "niet": false,
+        "tekst": "het aantal termijnen is bepaald volgens art. 9 lid 5",
+        "element_ids": []
+       }
+      ],
+      "verband": "alle"
+     }
+    },
+    {
+     "label": "lid 6",
+     "uitkomst": [
+      {
+       "soort": "tekst",
+       "tekst": "de eerste vervaldag op de",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "bb5c9325-f176-45d0-b7b9-0a30c657edad"
+      },
+      {
+       "soort": "tekst",
+       "tekst": "van de maand van de",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460"
+      },
+      {
+       "soort": "tekst",
+       "tekst": ", en daarna telkens een maand later, totdat er evenveel vervaldagen zijn als het",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "34899569-e387-485e-a29a-4c5535a9fae8"
+      }
+     ],
+     "voorrang": 0,
+     "voorwaarden": {
+      "delen": [
+       {
+        "niet": false,
+        "tekst": "het aantal termijnen is bepaald volgens art. 9 lid 6",
+        "element_ids": []
+       }
+      ],
+      "verband": "alle"
+     }
+    },
+    {
+     "label": "lid 7",
+     "uitkomst": [
+      {
+       "soort": "tekst",
+       "tekst": "de eerste vervaldag op de",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "bb5c9325-f176-45d0-b7b9-0a30c657edad"
+      },
+      {
+       "soort": "tekst",
+       "tekst": "van de eerste maand van het",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "4a6cc1d8-6d41-4bfd-8bd3-fd5d3e8e09a7"
+      },
+      {
+       "soort": "tekst",
+       "tekst": ", en daarna telkens een maand later, totdat er evenveel vervaldagen zijn als het",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "34899569-e387-485e-a29a-4c5535a9fae8"
+      }
+     ],
+     "voorrang": 0,
+     "voorwaarden": {
+      "delen": [
+       {
+        "niet": false,
+        "tekst": "het aantal termijnen is bepaald volgens art. 9 lid 7",
+        "element_ids": []
+       }
+      ],
+      "verband": "alle"
+     }
+    }
+   ],
+   "lidwoord": "de",
+   "toelichting": "Import termijnen-team R4. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §2, R4). In het logboek geaccordeerd door de jurist en de gegevensspecialist. In Lex gaat de regel door de poort: elk geval vraagt een beoordeeld voorbeeld (activiteit 4, nog niet gedaan). De vervaldag is hier een kenmerk van de termijn. Een termijn heeft in de wet geen volgnummer; de regel gebruikt er ook geen. Geval lid 5 volgt R3. \"Eind van de maand\" is de laatste dag van de kalendermaand (keuze K7).",
+   "voorbeelden": [
+    {
+     "geval": "lid 5",
+     "reden": "Nagerekend met art. 9 lid 5 tweede volzin en Leidraad 9.5. Naar de wet; Leidraad 9.1 zou de laatste termijn naar 31 december schuiven (open punt 2335c3d0).",
+     "invoer": "Voorlopige aanslag IB 2026, dagtekening 15 september 2026, 3 termijnen.",
+     "oordeel": "juist",
+     "waarden": [
+      {
+       "waarde": "2026-09-15",
+       "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460"
+      },
+      {
+       "waarde": "2026",
+       "begrip_id": "4a6cc1d8-6d41-4bfd-8bd3-fd5d3e8e09a7"
+      },
+      {
+       "waarde": "3",
+       "begrip_id": "34899569-e387-485e-a29a-4c5535a9fae8"
+      }
+     ],
+     "uitkomst": "Vervaldagen 15 oktober, 15 november en 15 december 2026.",
+     "toelichting": ""
+    },
+    {
+     "geval": "lid 6",
+     "reden": "Nagerekend met art. 9 lid 6: de eerste aan het eind van de maand van de dagtekening, daarna telkens aan het eind van de volgende maand (de lezing dat 'een maand later' het eind van de maand blijft; zie open punt 96f6c88e).",
+     "invoer": "Voorlopige aanslag IB 2026 tot uitbetaling, dagtekening 15 september 2026, 4 termijnen.",
+     "oordeel": "juist",
+     "waarden": [
+      {
+       "waarde": "2026-09-15",
+       "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460"
+      },
+      {
+       "waarde": "2026",
+       "begrip_id": "4a6cc1d8-6d41-4bfd-8bd3-fd5d3e8e09a7"
+      },
+      {
+       "waarde": "4",
+       "begrip_id": "34899569-e387-485e-a29a-4c5535a9fae8"
+      }
+     ],
+     "uitkomst": "Vervaldagen 30 september, 31 oktober, 30 november en 31 december 2026.",
+     "toelichting": ""
+    },
+    {
+     "geval": "lid 7",
+     "reden": "Nagerekend met art. 9 lid 7: de eerste aan het eind van januari 2027, daarna telkens aan het eind van de volgende maand; 2027 is geen schrikkeljaar.",
+     "invoer": "Voorlopige aanslag IB 2027, dagtekening 10 december 2026, 12 termijnen.",
+     "oordeel": "juist",
+     "waarden": [
+      {
+       "waarde": "2026-12-10",
+       "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460"
+      },
+      {
+       "waarde": "2027",
+       "begrip_id": "4a6cc1d8-6d41-4bfd-8bd3-fd5d3e8e09a7"
+      },
+      {
+       "waarde": "12",
+       "begrip_id": "34899569-e387-485e-a29a-4c5535a9fae8"
+      }
+     ],
+     "uitkomst": "Vervaldagen op de laatste dag van elke maand van 2027: 31 januari, 28 februari, 31 maart, 30 april, 31 mei, 30 juni, 31 juli, 31 augustus, 30 september, 31 oktober, 30 november, 31 december.",
+     "toelichting": ""
+    }
+   ],
+   "regelbegrip_id": "74636a8e-a4ec-4808-bbf6-fe82ac122646",
+   "uitvoer_begrip_id": "a6cd69fe-a7cc-43ad-988a-daf498549483",
+   "onderwerp_begrip_id": ""
+  },
+  "naam": "bepalen van de vervaldagen van de termijnen",
+  "uitvoer": "vervaldag",
+  "regeltekst": {
+   "tekst": "De vervaldag moet bepaald worden volgens het geval dat geldt:\nGeval lid 5: indien het aantal termijnen is bepaald volgens art. 9 lid 5, dan de eerste vervaldag een maand na de dagtekening van het aanslagbiljet (Leidraad 9.5), en daarna telkens een maand later, totdat er evenveel vervaldagen zijn als het aantal termijnen.\nGeval lid 6: indien het aantal termijnen is bepaald volgens art. 9 lid 6, dan de eerste vervaldag op de laatste dag van de kalendermaand van de maand van de dagtekening van het aanslagbiljet , en daarna telkens een maand later, totdat er evenveel vervaldagen zijn als het aantal termijnen.\nGeval lid 7: indien het aantal termijnen is bepaald volgens art. 9 lid 7, dan de eerste vervaldag op de laatste dag van de kalendermaand van de eerste maand van het jaar , en daarna telkens een maand later, totdat er evenveel vervaldagen zijn als het aantal termijnen.",
+   "markdown": "De _vervaldag_ moet bepaald worden volgens het geval dat geldt:\n- **Geval lid 5**: indien het aantal termijnen is bepaald volgens art. 9 lid 5, dan de eerste vervaldag een maand na de _dagtekening van het aanslagbiljet_ (Leidraad 9.5), en daarna telkens een maand later, totdat er evenveel vervaldagen zijn als het _aantal termijnen_.\n- **Geval lid 6**: indien het aantal termijnen is bepaald volgens art. 9 lid 6, dan de eerste vervaldag op de _laatste dag van de kalendermaand_ van de maand van de _dagtekening van het aanslagbiljet_ , en daarna telkens een maand later, totdat er evenveel vervaldagen zijn als het _aantal termijnen_.\n- **Geval lid 7**: indien het aantal termijnen is bepaald volgens art. 9 lid 7, dan de eerste vervaldag op de _laatste dag van de kalendermaand_ van de eerste maand van het _jaar_ , en daarna telkens een maand later, totdat er evenveel vervaldagen zijn als het _aantal termijnen_.",
+   "gevallen": [
+    {
+     "label": "lid 5",
+     "tekst": "indien het aantal termijnen is bepaald volgens art. 9 lid 5, dan de eerste vervaldag een maand na de dagtekening van het aanslagbiljet (Leidraad 9.5), en daarna telkens een maand later, totdat er evenveel vervaldagen zijn als het aantal termijnen."
+    },
+    {
+     "label": "lid 6",
+     "tekst": "indien het aantal termijnen is bepaald volgens art. 9 lid 6, dan de eerste vervaldag op de laatste dag van de kalendermaand van de maand van de dagtekening van het aanslagbiljet , en daarna telkens een maand later, totdat er evenveel vervaldagen zijn als het aantal termijnen."
+    },
+    {
+     "label": "lid 7",
+     "tekst": "indien het aantal termijnen is bepaald volgens art. 9 lid 7, dan de eerste vervaldag op de laatste dag van de kalendermaand van de eerste maand van het jaar , en daarna telkens een maand later, totdat er evenveel vervaldagen zijn als het aantal termijnen."
+    }
+   ]
+  },
+  "begrippen": {
+   "74636a8e-a4ec-4808-bbf6-fe82ac122646": {
+    "id": "74636a8e-a4ec-4808-bbf6-fe82ac122646",
+    "naam": "bepalen van de vervaldagen van de termijnen",
+    "status": "geaccordeerd",
+    "definitie": "Het vaststellen van de vervaldag van elke termijn van een voorlopige aanslag die in termijnen invorderbaar is."
+   },
+   "a6cd69fe-a7cc-43ad-988a-daf498549483": {
+    "id": "a6cd69fe-a7cc-43ad-988a-daf498549483",
+    "naam": "vervaldag",
+    "status": "geaccordeerd",
+    "definitie": "De dag waarop een aanslag of een termijn daarvan invorderbaar wordt.",
+    "waardebereik": {
+     "soort": "datum",
+     "eenheid": "",
+     "maximum": "",
+     "minimum": "",
+     "waarden": [],
+     "decimalen": null,
+     "toelichting": ""
+    }
+   },
+   "ab4efd4a-c95a-483a-81fd-adc7b4c6f460": {
+    "id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460",
+    "naam": "dagtekening van het aanslagbiljet",
+    "status": "geaccordeerd",
+    "definitie": "De datum die op het aanslagbiljet als dagtekening is vermeld.",
+    "waardebereik": {
+     "soort": "datum",
+     "eenheid": "",
+     "maximum": "",
+     "minimum": "",
+     "waarden": [],
+     "decimalen": null,
+     "toelichting": ""
+    }
+   },
+   "4a6cc1d8-6d41-4bfd-8bd3-fd5d3e8e09a7": {
+    "id": "4a6cc1d8-6d41-4bfd-8bd3-fd5d3e8e09a7",
+    "naam": "jaar",
+    "status": "geaccordeerd",
+    "definitie": "Het kalenderjaar waarover de voorlopige aanslag is vastgesteld.",
+    "waardebereik": {
+     "soort": "aantal",
+     "eenheid": "",
+     "maximum": "2100",
+     "minimum": "1900",
+     "waarden": [],
+     "decimalen": null,
+     "toelichting": ""
+    }
+   },
+   "34899569-e387-485e-a29a-4c5535a9fae8": {
+    "id": "34899569-e387-485e-a29a-4c5535a9fae8",
+    "naam": "aantal termijnen",
+    "status": "geaccordeerd",
+    "definitie": "Het aantal gelijke delen waarin een voorlopige aanslag invorderbaar is.",
+    "waardebereik": {
+     "soort": "aantal",
+     "eenheid": "",
+     "maximum": "12",
+     "minimum": "1",
+     "waarden": [],
+     "decimalen": null,
+     "toelichting": ""
+    }
+   },
+   "bb5c9325-f176-45d0-b7b9-0a30c657edad": {
+    "id": "bb5c9325-f176-45d0-b7b9-0a30c657edad",
+    "naam": "laatste dag van de kalendermaand",
+    "status": "geaccordeerd",
+    "definitie": "De laatste dag van een kalendermaand, afhankelijk van de maand en of het jaar een schrikkeljaar is.",
+    "waardebereik": {
+     "soort": "datum",
+     "eenheid": "",
+     "maximum": "",
+     "minimum": "",
+     "waarden": [],
+     "decimalen": null,
+     "toelichting": ""
+    }
+   }
+  },
+  "dragers": [
+   {
+    "id": "0c39c1e0-ceef-4b0d-b8cf-3396e427e43e",
+    "element_id": "c8429eaa55cb",
+    "rol": "grondslag",
+    "geval": "lid 6",
+    "bewijs": {
+     "tekst": "De eerste termijn vervalt aan het eind van de maand van de dagtekening van het aanslagbiljet en elk van de volgende termijnen telkens een maand later",
+     "ankers": [
+      {
+       "eind": 457,
+       "start": 308,
+       "tekst": "De eerste termijn vervalt aan het eind van de maand van de dagtekening van het aanslagbiljet en elk van de volgende termijnen telkens een maand later",
+       "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:6",
+       "bron_hash": "a16e7f3617566a358883834d2c3e3908da28cd17b0926eaf7f9d45f416e16046"
+      }
+     ],
+     "klasse": "Afleidingsregel",
+     "laag_id": "34a6b8347dd141f5a93db06bce859a57",
+     "lifecycle": "human_approved",
+     "vindplaats": "Invorderingswet 1990 – Artikel 9, Lid 6",
+     "jas_subtype": "",
+     "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+     "eigenaar_iri": "urn:bwb:BWBR0004770:artikel:9:lid:6",
+     "element_hash": "e766ea74b7827fbf8035865a7463057e8a74d19786c269a7f6c8ee588068ad76"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:6",
+     "jci": "jci1.3:c:BWBR0004770&hoofdstuk=II&artikel=9&lid=6&z=2026-10-01&g=2026-10-01",
+     "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=6",
+     "bron_url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=6",
+     "vindplaats": "Artikel 9, lid 6",
+     "label": "Lid 6",
+     "bwb_id": "BWBR0004770",
+     "soort": "jci"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "human_approved",
+    "annotatie_beoordeeld": true
+   },
+   {
+    "id": "74733978-3daa-44e0-9272-33ea7a7555fc",
+    "element_id": "e9f2f0428ec5",
+    "rol": "grondslag",
+    "geval": "lid 5",
+    "bewijs": {
+     "tekst": "De eerste termijn vervalt één maand na de dagtekening van het aanslagbiljet en elk van de volgende termijnen telkens een maand later",
+     "ankers": [
+      {
+       "eind": 567,
+       "start": 435,
+       "tekst": "De eerste termijn vervalt één maand na de dagtekening van het aanslagbiljet en elk van de volgende termijnen telkens een maand later",
+       "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:5",
+       "bron_hash": "11aab4fb73f10380f88b3db884976396773f0fd9b40bcda37fe8140dadf2943d"
+      }
+     ],
+     "klasse": "Afleidingsregel",
+     "laag_id": "fa56d30fd25a4fa6ac2b8c47db111e80",
+     "lifecycle": "human_approved",
+     "vindplaats": "Invorderingswet 1990 – Artikel 9, Lid 5",
+     "jas_subtype": "",
+     "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+     "eigenaar_iri": "urn:bwb:BWBR0004770:artikel:9:lid:5",
+     "element_hash": "4a8d02d6b943d375d55e213b28b29c912ed8f404d3bbbea8d4d0c4f94349d75c"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:5",
+     "jci": "jci1.3:c:BWBR0004770&hoofdstuk=II&artikel=9&lid=5&z=2026-10-01&g=2026-10-01",
+     "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=5",
+     "bron_url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=5",
+     "vindplaats": "Artikel 9, lid 5",
+     "label": "Lid 5",
+     "bwb_id": "BWBR0004770",
+     "soort": "jci"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "human_approved",
+    "annotatie_beoordeeld": true
+   },
+   {
+    "id": "d8d52ec0-0f78-4eec-a6a6-6004d4ddb489",
+    "element_id": "8cfe37e92e8d",
+    "rol": "grondslag",
+    "geval": "lid 7",
+    "bewijs": {
+     "tekst": "De eerste termijn vervalt aan het eind van de eerste maand van het jaar waarover de voorlopige aanslag is vastgesteld en elk van de volgende termijnen telkens een maand later",
+     "ankers": [
+      {
+       "eind": 408,
+       "start": 234,
+       "tekst": "De eerste termijn vervalt aan het eind van de eerste maand van het jaar waarover de voorlopige aanslag is vastgesteld en elk van de volgende termijnen telkens een maand later",
+       "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:7",
+       "bron_hash": "db80d1cd5255686bd4fbf2440c7f55aed36ba6cfc0ba1936b146eb7b3ecb9338"
+      }
+     ],
+     "klasse": "Afleidingsregel",
+     "laag_id": "b8194ad95432459fbcafbf438f53bb44",
+     "lifecycle": "human_approved",
+     "vindplaats": "Invorderingswet 1990 – Artikel 9, Lid 7",
+     "jas_subtype": "",
+     "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+     "eigenaar_iri": "urn:bwb:BWBR0004770:artikel:9:lid:7",
+     "element_hash": "2dbf48a4f1d57880d93c02b344e2b96493f4e14792605f93e3d6ffde17c9e771"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:7",
+     "jci": "jci1.3:c:BWBR0004770&hoofdstuk=II&artikel=9&lid=7&z=2026-10-01&g=2026-10-01",
+     "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=7",
+     "bron_url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=7",
+     "vindplaats": "Artikel 9, lid 7",
+     "label": "Lid 7",
+     "bwb_id": "BWBR0004770",
+     "soort": "jci"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "human_approved",
+    "annotatie_beoordeeld": true
+   }
+  ],
+  "accorderen": {
+   "mag": true,
+   "redenen": [],
+   "vraagt": [
+    "reden"
+   ]
+  },
+  "signalen": [
+   "1 punt van ontbrekend uitvoeringsbeleid is gesignaleerd: het beleid ontbreekt.",
+   "3 voorbeelden zijn beoordeeld door wie ze maakte."
+  ],
+  "gaten": [
+   {
+    "code": "regelbegrip_bepalen_van",
+    "plek": "regel",
+    "tekst": "Het regelbegrip \"bepalen van de vervaldagen van de termijnen\" heet \"bepalen vervaldagen van de termijnen\": \"bepalen\" met de uitvoer erachter, zonder \"van de\" of \"van het\"."
+   },
+   {
+    "code": "operator_zonder_begrip",
+    "plek": "regel",
+    "tekst": "De operatorformulering \"later\" in de regel draagt geen operatorbegrip."
+   },
+   {
+    "code": "operator_zonder_begrip",
+    "plek": "regel",
+    "tekst": "De operatorformulering \"later\" in de regel draagt geen operatorbegrip."
+   },
+   {
+    "code": "operator_zonder_begrip",
+    "plek": "regel",
+    "tekst": "De operatorformulering \"later\" in de regel draagt geen operatorbegrip."
+   },
+   {
+    "code": "operator_zonder_begrip",
+    "plek": "regel",
+    "tekst": "De operatorformulering \"na\" in de regel draagt geen operatorbegrip."
+   },
+   {
+    "code": "voorwaarde_zonder_markering",
+    "plek": "regel",
+    "tekst": "De voorwaarde \"het aantal termijnen is bepaald volgens art. 9 lid 5\" (lid 5) rust op geen markering en verwijst naar geen geval van een andere regel: waarop staat ze in de tekst?"
+   },
+   {
+    "code": "voorwaarde_zonder_markering",
+    "plek": "regel",
+    "tekst": "De voorwaarde \"het aantal termijnen is bepaald volgens art. 9 lid 6\" (lid 6) rust op geen markering en verwijst naar geen geval van een andere regel: waarop staat ze in de tekst?"
+   },
+   {
+    "code": "voorwaarde_zonder_markering",
+    "plek": "regel",
+    "tekst": "De voorwaarde \"het aantal termijnen is bepaald volgens art. 9 lid 7\" (lid 7) rust op geen markering en verwijst naar geen geval van een andere regel: waarop staat ze in de tekst?"
+   },
+   {
+    "code": "uitkomstbegrip_geen_invoer",
+    "plek": "regel",
+    "tekst": "De uitkomst noemt het begrip laatste dag van de kalendermaand, maar dat is geen invoer van de regel: de keten ziet het niet."
+   }
+  ],
+  "open_punten": {
+   "open": 0,
+   "totaal": 4,
+   "bij_voorganger": 0
+  },
+  "geaccordeerd_revisie": 9
+ },
+ {
+  "id": "d55340bd-cba2-4017-af84-76a7f2be7107",
+  "status": "geaccordeerd",
+  "revisie": 12,
+  "herkomst": "import",
+  "opvolger_van": null,
+  "vervangen_door": null,
+  "opvolging": {
+   "vervangen_door": null,
+   "vervangt": []
+  },
+  "inhoud": {
+   "soort": "rekenregel",
+   "invoer": [
+    {
+     "rol": "invoer",
+     "begrip_id": "3281ab7d-82b8-46bc-beef-70f3bb845354"
+    },
+    {
+     "rol": "invoer",
+     "begrip_id": "34899569-e387-485e-a29a-4c5535a9fae8"
+    }
+   ],
+   "brontype": "wet",
+   "gevallen": [
+    {
+     "label": "lid 5",
+     "uitkomst": [
+      {
+       "soort": "tekst",
+       "tekst": "het",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "3281ab7d-82b8-46bc-beef-70f3bb845354"
+      },
+      {
+       "soort": "tekst",
+       "tekst": "zonder teken, gedeeld door het",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "34899569-e387-485e-a29a-4c5535a9fae8"
+      }
+     ],
+     "voorrang": 0,
+     "voorwaarden": {
+      "delen": [
+       {
+        "niet": false,
+        "tekst": "het bedrag van de belastingaanslag is een positief bedrag (art. 13 lid 1 AWR)",
+        "element_ids": [
+         "dc43143ba8c4"
+        ]
+       }
+      ],
+      "verband": "alle"
+     }
+    },
+    {
+     "label": "lid 6",
+     "uitkomst": [
+      {
+       "soort": "tekst",
+       "tekst": "het",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "3281ab7d-82b8-46bc-beef-70f3bb845354"
+      },
+      {
+       "soort": "tekst",
+       "tekst": "zonder teken, gedeeld door het",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "34899569-e387-485e-a29a-4c5535a9fae8"
+      }
+     ],
+     "voorrang": 0,
+     "voorwaarden": {
+      "delen": [
+       {
+        "niet": false,
+        "tekst": "het bedrag van de belastingaanslag is een uit te betalen bedrag",
+        "element_ids": [
+         "c066ef2caadc"
+        ]
+       }
+      ],
+      "verband": "alle"
+     }
+    },
+    {
+     "label": "lid 7",
+     "uitkomst": [
+      {
+       "soort": "tekst",
+       "tekst": "het",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "3281ab7d-82b8-46bc-beef-70f3bb845354"
+      },
+      {
+       "soort": "tekst",
+       "tekst": "zonder teken, gedeeld door het",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "34899569-e387-485e-a29a-4c5535a9fae8"
+      }
+     ],
+     "voorrang": 0,
+     "voorwaarden": {
+      "delen": [
+       {
+        "niet": false,
+        "tekst": "het aantal termijnen is bepaald volgens art. 9 lid 7",
+        "element_ids": []
+       }
+      ],
+      "verband": "alle"
+     }
+    }
+   ],
+   "lidwoord": "het",
+   "toelichting": "Import termijnen-team R5. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §2, R5). In het logboek geaccordeerd (na herindiening) door de jurist en de gegevensspecialist. In Lex gaat de regel door de poort: elk geval vraagt een beoordeeld voorbeeld (activiteit 4, nog niet gedaan). Het termijnbedrag is zonder teken: met teken wordt het termijnbedrag van een teruggaaf negatief, en voldoet het in R6 altijd aan \"ten hoogste € 49\". De wet noemt het bedrag per termijn zelf niet; de uitvoer rust op het termijnbedrag in Leidraad 9.3. Er is geen operatorbegrip voor gedeeld door (open punt).",
+   "voorbeelden": [
+    {
+     "geval": "lid 5",
+     "reden": "Nagerekend: 9.000 gedeeld door 9; een deelbaar bedrag, de afronding is gesignaleerd (open punt aabe71c1).",
+     "invoer": "Voorlopige aanslag van € 9.000 in 9 termijnen.",
+     "oordeel": "juist",
+     "waarden": [
+      {
+       "waarde": "9000.00",
+       "begrip_id": "3281ab7d-82b8-46bc-beef-70f3bb845354"
+      },
+      {
+       "waarde": "9",
+       "begrip_id": "34899569-e387-485e-a29a-4c5535a9fae8"
+      }
+     ],
+     "uitkomst": "Termijnbedrag € 1.000.",
+     "toelichting": ""
+    },
+    {
+     "geval": "lid 6",
+     "reden": "Nagerekend: 1.000 zonder teken gedeeld door 10.",
+     "invoer": "Voorlopige aanslag tot uitbetaling van € 1.000 in 10 termijnen.",
+     "oordeel": "juist",
+     "waarden": [
+      {
+       "waarde": "-1000.00",
+       "begrip_id": "3281ab7d-82b8-46bc-beef-70f3bb845354"
+      },
+      {
+       "waarde": "10",
+       "begrip_id": "34899569-e387-485e-a29a-4c5535a9fae8"
+      }
+     ],
+     "uitkomst": "Termijnbedrag € 100 (uit te betalen).",
+     "toelichting": ""
+    },
+    {
+     "geval": "lid 7",
+     "reden": "Nagerekend: 2.400 gedeeld door 12.",
+     "invoer": "Voorlopige aanslag van € 2.400 in 12 termijnen.",
+     "oordeel": "juist",
+     "waarden": [
+      {
+       "waarde": "2400.00",
+       "begrip_id": "3281ab7d-82b8-46bc-beef-70f3bb845354"
+      },
+      {
+       "waarde": "12",
+       "begrip_id": "34899569-e387-485e-a29a-4c5535a9fae8"
+      }
+     ],
+     "uitkomst": "Termijnbedrag € 200.",
+     "toelichting": ""
+    }
+   ],
+   "regelbegrip_id": "1223f405-9fc6-4a69-b668-db43c3f4f872",
+   "uitvoer_begrip_id": "582e92d1-d939-4ac4-9584-ca925d314dd3",
+   "onderwerp_begrip_id": ""
+  },
+  "naam": "bepalen van het termijnbedrag",
+  "uitvoer": "termijnbedrag",
+  "regeltekst": {
+   "tekst": "Het termijnbedrag moet bepaald worden volgens het geval dat geldt:\nGeval lid 5: indien het bedrag van de belastingaanslag is een positief bedrag (art. 13 lid 1 AWR), dan het bedrag van de belastingaanslag zonder teken, gedeeld door het aantal termijnen.\nGeval lid 6: indien het bedrag van de belastingaanslag is een uit te betalen bedrag, dan het bedrag van de belastingaanslag zonder teken, gedeeld door het aantal termijnen.\nGeval lid 7: indien het aantal termijnen is bepaald volgens art. 9 lid 7, dan het bedrag van de belastingaanslag zonder teken, gedeeld door het aantal termijnen.",
+   "markdown": "Het _termijnbedrag_ moet bepaald worden volgens het geval dat geldt:\n- **Geval lid 5**: indien het bedrag van de belastingaanslag is een positief bedrag (art. 13 lid 1 AWR), dan het _bedrag van de belastingaanslag_ zonder teken, gedeeld door het _aantal termijnen_.\n- **Geval lid 6**: indien het bedrag van de belastingaanslag is een uit te betalen bedrag, dan het _bedrag van de belastingaanslag_ zonder teken, gedeeld door het _aantal termijnen_.\n- **Geval lid 7**: indien het aantal termijnen is bepaald volgens art. 9 lid 7, dan het _bedrag van de belastingaanslag_ zonder teken, gedeeld door het _aantal termijnen_.",
+   "gevallen": [
+    {
+     "label": "lid 5",
+     "tekst": "indien het bedrag van de belastingaanslag is een positief bedrag (art. 13 lid 1 AWR), dan het bedrag van de belastingaanslag zonder teken, gedeeld door het aantal termijnen."
+    },
+    {
+     "label": "lid 6",
+     "tekst": "indien het bedrag van de belastingaanslag is een uit te betalen bedrag, dan het bedrag van de belastingaanslag zonder teken, gedeeld door het aantal termijnen."
+    },
+    {
+     "label": "lid 7",
+     "tekst": "indien het aantal termijnen is bepaald volgens art. 9 lid 7, dan het bedrag van de belastingaanslag zonder teken, gedeeld door het aantal termijnen."
+    }
+   ]
+  },
+  "begrippen": {
+   "1223f405-9fc6-4a69-b668-db43c3f4f872": {
+    "id": "1223f405-9fc6-4a69-b668-db43c3f4f872",
+    "naam": "bepalen van het termijnbedrag",
+    "status": "geaccordeerd",
+    "definitie": "Het vaststellen van het bedrag van één termijn door het bedrag van de aanslag gelijk te verdelen over het aantal termijnen."
+   },
+   "582e92d1-d939-4ac4-9584-ca925d314dd3": {
+    "id": "582e92d1-d939-4ac4-9584-ca925d314dd3",
+    "naam": "termijnbedrag",
+    "status": "geaccordeerd",
+    "definitie": "Het bedrag van één termijn van een voorlopige aanslag die in termijnen wordt betaald of uitbetaald.",
+    "waardebereik": {
+     "soort": "bedrag",
+     "eenheid": "euro",
+     "maximum": "",
+     "minimum": "0",
+     "waarden": [],
+     "decimalen": 2,
+     "toelichting": ""
+    }
+   },
+   "3281ab7d-82b8-46bc-beef-70f3bb845354": {
+    "id": "3281ab7d-82b8-46bc-beef-70f3bb845354",
+    "naam": "bedrag van de belastingaanslag",
+    "status": "geaccordeerd",
+    "definitie": "Het bedrag waarop een voorlopige aanslag is vastgesteld: positief als het te betalen is, negatief als het uit te betalen is.",
+    "waardebereik": {
+     "soort": "bedrag",
+     "eenheid": "euro",
+     "maximum": "",
+     "minimum": "",
+     "waarden": [],
+     "decimalen": 2,
+     "toelichting": ""
+    }
+   },
+   "34899569-e387-485e-a29a-4c5535a9fae8": {
+    "id": "34899569-e387-485e-a29a-4c5535a9fae8",
+    "naam": "aantal termijnen",
+    "status": "geaccordeerd",
+    "definitie": "Het aantal gelijke delen waarin een voorlopige aanslag invorderbaar is.",
+    "waardebereik": {
+     "soort": "aantal",
+     "eenheid": "",
+     "maximum": "12",
+     "minimum": "1",
+     "waarden": [],
+     "decimalen": null,
+     "toelichting": ""
+    }
+   }
+  },
+  "dragers": [
+   {
+    "id": "548e9037-0956-4511-8a14-4c62683182f1",
+    "element_id": "8c2b20011228462394f3a11818c89b2b",
+    "rol": "grondslag",
+    "geval": "lid 5",
+    "bewijs": {
+     "tekst": "gelijke termijnen",
+     "ankers": [
+      {
+       "eind": 320,
+       "start": 303,
+       "tekst": "gelijke termijnen",
+       "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:5",
+       "bron_hash": "11aab4fb73f10380f88b3db884976396773f0fd9b40bcda37fe8140dadf2943d"
+      }
+     ],
+     "klasse": "Afleidingsregel",
+     "laag_id": "fa56d30fd25a4fa6ac2b8c47db111e80",
+     "lifecycle": "human_approved",
+     "vindplaats": "Invorderingswet 1990 – Artikel 9, Lid 5",
+     "jas_subtype": "",
+     "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+     "eigenaar_iri": "urn:bwb:BWBR0004770:artikel:9:lid:5",
+     "element_hash": "8809e5c136a685ee523ee0815dba1d738d4dc86f5edc5f4f9eb80eac57fb5708"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:5",
+     "jci": "jci1.3:c:BWBR0004770&hoofdstuk=II&artikel=9&lid=5&z=2026-10-01&g=2026-10-01",
+     "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=5",
+     "bron_url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=5",
+     "vindplaats": "Artikel 9, lid 5",
+     "label": "Lid 5",
+     "bwb_id": "BWBR0004770",
+     "soort": "jci"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "human_approved",
+    "annotatie_beoordeeld": true
+   },
+   {
+    "id": "59f7c9fb-db45-42ba-8cdc-17c6e80be784",
+    "element_id": "cbddb39c9e444202ba8a248c56f4a035",
+    "rol": "grondslag",
+    "geval": "lid 7",
+    "bewijs": {
+     "tekst": "gelijke termijnen",
+     "ankers": [
+      {
+       "eind": 199,
+       "start": 182,
+       "tekst": "gelijke termijnen",
+       "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:7",
+       "bron_hash": "db80d1cd5255686bd4fbf2440c7f55aed36ba6cfc0ba1936b146eb7b3ecb9338"
+      }
+     ],
+     "klasse": "Afleidingsregel",
+     "laag_id": "b8194ad95432459fbcafbf438f53bb44",
+     "lifecycle": "human_approved",
+     "vindplaats": "Invorderingswet 1990 – Artikel 9, Lid 7",
+     "jas_subtype": "",
+     "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+     "eigenaar_iri": "urn:bwb:BWBR0004770:artikel:9:lid:7",
+     "element_hash": "e695fcac62011b04ab95aa3740c441ed85b7df8f462aae4c29669e09a2e2b64b"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:7",
+     "jci": "jci1.3:c:BWBR0004770&hoofdstuk=II&artikel=9&lid=7&z=2026-10-01&g=2026-10-01",
+     "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=7",
+     "bron_url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=7",
+     "vindplaats": "Artikel 9, lid 7",
+     "label": "Lid 7",
+     "bwb_id": "BWBR0004770",
+     "soort": "jci"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "human_approved",
+    "annotatie_beoordeeld": true
+   },
+   {
+    "id": "8bb0c89f-e5d4-4131-a4d8-95e3f537f475",
+    "element_id": "70ca61bc3d45",
+    "rol": "uitvoer",
+    "geval": "",
+    "bewijs": {
+     "tekst": "het maandelijks termijnbedrag",
+     "ankers": [
+      {
+       "eind": 178,
+       "start": 149,
+       "tekst": "het maandelijks termijnbedrag",
+       "bron_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3",
+       "bron_hash": "3793bc42e9a5bb35569471877c63c40e3fef21704255dd5e0cf08a77c8ee72f0"
+      }
+     ],
+     "klasse": "Variabele en variabelewaarde",
+     "laag_id": "279ff43d6a514f8b8adf33c39ab3cd13",
+     "lifecycle": "human_approved",
+     "vindplaats": "Leidraad Invordering 2008 – Artikel 9, 9.3",
+     "jas_subtype": "variabele",
+     "snapshot_id": "43a132d797feea6f4daa8b895952583bd52bc6ec39ce248bdfd749d9d51552a3",
+     "eigenaar_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3",
+     "element_hash": "044a7d28ee9c35f25fbaee43964cb404f83f0191ef8405cdf92f4dc1b2ef1710"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3",
+     "jci": "",
+     "url": "",
+     "bron_url": "https://wetten.overheid.nl/BWBR0024096/2026-07-01#Circulaire.divisie9_Circulaire.divisie9.3",
+     "vindplaats": "Artikel 9.3",
+     "label": "9.3",
+     "bwb_id": "BWBR0024096",
+     "soort": "anker"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "human_approved",
+    "annotatie_beoordeeld": true
+   },
+   {
+    "id": "8efea57b-7d45-49d8-8ce9-2791fc5a6102",
+    "element_id": "c066ef2caadc",
+    "rol": "invoer",
+    "geval": "lid 6",
+    "bewijs": {
+     "tekst": "een uit te betalen bedrag",
+     "ankers": [
+      {
+       "eind": 130,
+       "start": 105,
+       "tekst": "een uit te betalen bedrag",
+       "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:6",
+       "bron_hash": "a16e7f3617566a358883834d2c3e3908da28cd17b0926eaf7f9d45f416e16046"
+      }
+     ],
+     "klasse": "Variabele en variabelewaarde",
+     "laag_id": "34a6b8347dd141f5a93db06bce859a57",
+     "lifecycle": "edited",
+     "vindplaats": "Invorderingswet 1990 – Artikel 9, Lid 6",
+     "jas_subtype": "variabele",
+     "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+     "eigenaar_iri": "urn:bwb:BWBR0004770:artikel:9:lid:6",
+     "element_hash": "a94ab31591a003e0282888d9f1a44e6639257e4e1387c19950d14cb52da2b674"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:6",
+     "jci": "jci1.3:c:BWBR0004770&hoofdstuk=II&artikel=9&lid=6&z=2026-10-01&g=2026-10-01",
+     "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=6",
+     "bron_url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=6",
+     "vindplaats": "Artikel 9, lid 6",
+     "label": "Lid 6",
+     "bwb_id": "BWBR0004770",
+     "soort": "jci"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "edited",
+    "annotatie_beoordeeld": true
+   },
+   {
+    "id": "aa64ed0e-b660-43fb-9f38-aa0d07c0fbc5",
+    "element_id": "dc43143ba8c4",
+    "rol": "invoer",
+    "geval": "lid 5",
+    "bewijs": {
+     "tekst": "een positief bedrag",
+     "ankers": [
+      {
+       "eind": 533,
+       "start": 514,
+       "tekst": "een positief bedrag",
+       "bron_iri": "urn:bwb:BWBR0002320:artikel:13:lid:1",
+       "bron_hash": "e6e7a14145a591d94103295590bc6d3b89d6c809e700eaeaa6a25ffaa82f527e"
+      }
+     ],
+     "klasse": "Variabele en variabelewaarde",
+     "laag_id": "d725067db3e24db7babfccdf676f600b",
+     "lifecycle": "human_approved",
+     "vindplaats": "Algemene wet inzake rijksbelastingen – Artikel 13, Lid 1",
+     "jas_subtype": "variabele",
+     "snapshot_id": "1dccc744a80e2c2d340cd97a63fa1b936d451882bab9d32feee50908f00340b6",
+     "eigenaar_iri": "urn:bwb:BWBR0002320:artikel:13:lid:1",
+     "element_hash": "7d41462e12c92dee0a6c1113cb010127dc6fe0bf6e083b0972abff49c0540ae5"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0002320:artikel:13:lid:1",
+     "jci": "jci1.3:c:BWBR0002320&hoofdstuk=III&artikel=13&lid=1&z=2026-10-01&g=2026-10-01",
+     "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0002320&artikel=13&lid=1",
+     "bron_url": "https://wetten.overheid.nl/jci1.3:c:BWBR0002320&artikel=13&lid=1",
+     "vindplaats": "Artikel 13, lid 1",
+     "label": "Lid 1",
+     "bwb_id": "BWBR0002320",
+     "soort": "jci"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "human_approved",
+    "annotatie_beoordeeld": true
+   },
+   {
+    "id": "d624a99d-60b0-4961-936f-4cfb50b47c5d",
+    "element_id": "b9ba9b94d09c455dbd3b28f05117ccf2",
+    "rol": "grondslag",
+    "geval": "lid 6",
+    "bewijs": {
+     "tekst": "gelijke termijnen",
+     "ankers": [
+      {
+       "eind": 180,
+       "start": 163,
+       "tekst": "gelijke termijnen",
+       "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:6",
+       "bron_hash": "a16e7f3617566a358883834d2c3e3908da28cd17b0926eaf7f9d45f416e16046"
+      }
+     ],
+     "klasse": "Afleidingsregel",
+     "laag_id": "34a6b8347dd141f5a93db06bce859a57",
+     "lifecycle": "human_approved",
+     "vindplaats": "Invorderingswet 1990 – Artikel 9, Lid 6",
+     "jas_subtype": "",
+     "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+     "eigenaar_iri": "urn:bwb:BWBR0004770:artikel:9:lid:6",
+     "element_hash": "6a9ce81866449133ad4e90091f81195b08478dc42d4d3510d077d1e2e41c9760"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:6",
+     "jci": "jci1.3:c:BWBR0004770&hoofdstuk=II&artikel=9&lid=6&z=2026-10-01&g=2026-10-01",
+     "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=6",
+     "bron_url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=9&lid=6",
+     "vindplaats": "Artikel 9, lid 6",
+     "label": "Lid 6",
+     "bwb_id": "BWBR0004770",
+     "soort": "jci"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "human_approved",
+    "annotatie_beoordeeld": true
+   }
+  ],
+  "accorderen": {
+   "mag": true,
+   "redenen": [],
+   "vraagt": [
+    "reden"
+   ]
+  },
+  "signalen": [
+   "1 punt van ontbrekend uitvoeringsbeleid is gesignaleerd: het beleid ontbreekt.",
+   "3 voorbeelden zijn beoordeeld door wie ze maakte."
+  ],
+  "gaten": [
+   {
+    "code": "regelbegrip_bepalen_van",
+    "plek": "regel",
+    "tekst": "Het regelbegrip \"bepalen van het termijnbedrag\" heet \"bepalen termijnbedrag\": \"bepalen\" met de uitvoer erachter, zonder \"van de\" of \"van het\"."
+   },
+   {
+    "code": "voorwaarde_zonder_begrip",
+    "plek": "regel",
+    "tekst": "De voorwaarde \"het bedrag van de belastingaanslag is een positief bedrag (art. 13 lid 1 AWR)\" (lid 5) noemt geen invoerbegrip van de regel en verwijst naar geen geval van een andere regel: wat ze toetst, is een begrip met een eigen regel, of een invoer die ontbreekt."
+   },
+   {
+    "code": "voorwaarde_zonder_begrip",
+    "plek": "regel",
+    "tekst": "De voorwaarde \"het bedrag van de belastingaanslag is een uit te betalen bedrag\" (lid 6) noemt geen invoerbegrip van de regel en verwijst naar geen geval van een andere regel: wat ze toetst, is een begrip met een eigen regel, of een invoer die ontbreekt."
+   },
+   {
+    "code": "voorwaarde_zonder_markering",
+    "plek": "regel",
+    "tekst": "De voorwaarde \"het aantal termijnen is bepaald volgens art. 9 lid 7\" (lid 7) rust op geen markering en verwijst naar geen geval van een andere regel: waarop staat ze in de tekst?"
+   }
+  ],
+  "open_punten": {
+   "open": 0,
+   "totaal": 3,
+   "bij_voorganger": 0
+  },
+  "geaccordeerd_revisie": 12
+ },
+ {
+  "id": "ed2a648d-4c94-4d5a-8b44-105b89cdc617",
+  "status": "geaccordeerd_als_beleidsregel",
+  "revisie": 11,
+  "herkomst": "import",
+  "opvolger_van": null,
+  "vervangen_door": null,
+  "opvolging": {
+   "vervangen_door": null,
+   "vervangt": []
+  },
+  "inhoud": {
+   "soort": "beslisregel",
+   "invoer": [
+    {
+     "rol": "invoer",
+     "begrip_id": "582e92d1-d939-4ac4-9584-ca925d314dd3"
+    },
+    {
+     "rol": "parameter",
+     "begrip_id": "82ab3f9d-51e7-4099-89f7-feaa0b197111"
+    }
+   ],
+   "brontype": "beleid",
+   "gevallen": [
+    {
+     "label": "in één keer",
+     "uitkomst": [
+      {
+       "soort": "tekst",
+       "tekst": "in één keer",
+       "begrip_id": ""
+      }
+     ],
+     "voorrang": 1,
+     "voorwaarden": {
+      "delen": [
+       {
+        "niet": false,
+        "tekst": "het gaat om een voorlopige teruggaaf",
+        "element_ids": []
+       },
+       {
+        "niet": false,
+        "tekst": "het termijnbedrag is ten hoogste de drempel voor uitbetaling in één keer",
+        "element_ids": [
+         "d7d4d9913a3d"
+        ]
+       },
+       {
+        "niet": true,
+        "tekst": "er ligt derdenbeslag",
+        "element_ids": [
+         "9735579d6282"
+        ]
+       }
+      ],
+      "verband": "alle"
+     }
+    },
+    {
+     "label": "anders",
+     "uitkomst": [
+      {
+       "soort": "tekst",
+       "tekst": "in maandelijkse termijnen",
+       "begrip_id": ""
+      }
+     ],
+     "voorrang": 0,
+     "voorwaarden": null
+    }
+   ],
+   "lidwoord": "de",
+   "toelichting": "Import termijnen-team R6. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §2, R6). In het logboek geaccordeerd als beleidsregel (na herindiening) door de jurist en de gegevensspecialist. In Lex gaat de regel door de poort: elk geval vraagt een beoordeeld voorbeeld (activiteit 4, nog niet gedaan). Beleidsregel (Leidraad Invordering 2008, 9.3). De wijze van uitbetaling kent twee waarden; volgens Leidraad 9.3 is die lijst volledig. De drempel is € 49 per maand (parameterwaarde).",
+   "voorbeelden": [
+    {
+     "geval": "in één keer",
+     "reden": "Nagerekend met Leidraad 9.3 (toestand vanaf 1 juli 2026): 40 is niet groter dan 49.",
+     "invoer": "Voorlopige teruggaaf met een termijnbedrag van € 40 per maand, uitbetaling na 1 juli 2026, geen derdenbeslag.",
+     "oordeel": "juist",
+     "waarden": [
+      {
+       "waarde": "40.00",
+       "begrip_id": "582e92d1-d939-4ac4-9584-ca925d314dd3"
+      },
+      {
+       "waarde": "49.00",
+       "begrip_id": "82ab3f9d-51e7-4099-89f7-feaa0b197111"
+      }
+     ],
+     "uitkomst": "In één keer.",
+     "toelichting": ""
+    },
+    {
+     "geval": "anders",
+     "reden": "Nagerekend met Leidraad 9.3: 100 is groter dan 49.",
+     "invoer": "Voorlopige teruggaaf met een termijnbedrag van € 100 per maand.",
+     "oordeel": "juist",
+     "waarden": [
+      {
+       "waarde": "100.00",
+       "begrip_id": "582e92d1-d939-4ac4-9584-ca925d314dd3"
+      },
+      {
+       "waarde": "49.00",
+       "begrip_id": "82ab3f9d-51e7-4099-89f7-feaa0b197111"
+      }
+     ],
+     "uitkomst": "In maandelijkse termijnen.",
+     "toelichting": ""
+    },
+    {
+     "geval": "anders",
+     "reden": "Leidraad 9.3, laatste volzin: bij derdenbeslag geldt de uitzondering op het uitbetalen in één keer niet.",
+     "invoer": "Voorlopige teruggaaf met een termijnbedrag van € 40 per maand, waarop een derde aanspraak maakt na een derdenbeslag.",
+     "oordeel": "juist",
+     "waarden": [
+      {
+       "waarde": "40.00",
+       "begrip_id": "582e92d1-d939-4ac4-9584-ca925d314dd3"
+      },
+      {
+       "waarde": "49.00",
+       "begrip_id": "82ab3f9d-51e7-4099-89f7-feaa0b197111"
+      }
+     ],
+     "uitkomst": "In maandelijkse termijnen.",
+     "toelichting": ""
+    }
+   ],
+   "regelbegrip_id": "5a5a83bb-df40-431e-90ca-570f0f5969c8",
+   "uitvoer_begrip_id": "102975e6-b3fa-4dc5-885c-28174cd4561d",
+   "onderwerp_begrip_id": ""
+  },
+  "naam": "bepalen van de wijze van uitbetaling",
+  "uitvoer": "wijze van uitbetaling",
+  "regeltekst": {
+   "tekst": "De wijze van uitbetaling moet bepaald worden volgens het geval dat geldt:\nGeval in één keer (gaat voor): indien aan alle volgende voorwaarden is voldaan:\n  • het gaat om een voorlopige teruggaaf\n  • het termijnbedrag is ten hoogste de drempel voor uitbetaling in één keer\n  • niet: er ligt derdenbeslag\n  dan: in één keer.\nGeval anders: in maandelijkse termijnen.",
+   "markdown": "De _wijze van uitbetaling_ moet bepaald worden volgens het geval dat geldt:\n- **Geval in één keer (gaat voor)**: indien aan alle volgende voorwaarden is voldaan:\n  - het gaat om een voorlopige teruggaaf\n  - het termijnbedrag is ten hoogste de drempel voor uitbetaling in één keer\n  - niet: er ligt derdenbeslag\n  dan: in één keer.\n- **Geval anders**: in maandelijkse termijnen.",
+   "gevallen": [
+    {
+     "label": "in één keer",
+     "tekst": "indien aan alle volgende voorwaarden is voldaan:\n• het gaat om een voorlopige teruggaaf\n• het termijnbedrag is ten hoogste de drempel voor uitbetaling in één keer\n• niet: er ligt derdenbeslag\ndan: in één keer."
+    },
+    {
+     "label": "anders",
+     "tekst": "in maandelijkse termijnen."
+    }
+   ]
+  },
+  "begrippen": {
+   "5a5a83bb-df40-431e-90ca-570f0f5969c8": {
+    "id": "5a5a83bb-df40-431e-90ca-570f0f5969c8",
+    "naam": "bepalen van de wijze van uitbetaling",
+    "status": "geaccordeerd",
+    "definitie": "Het vaststellen of een voorlopige teruggaaf in maandelijkse termijnen of in één keer wordt uitbetaald."
+   },
+   "102975e6-b3fa-4dc5-885c-28174cd4561d": {
+    "id": "102975e6-b3fa-4dc5-885c-28174cd4561d",
+    "naam": "wijze van uitbetaling",
+    "status": "geaccordeerd",
+    "definitie": "De manier waarop een voorlopige teruggaaf wordt uitbetaald.",
+    "waardebereik": {
+     "soort": "opsomming",
+     "eenheid": "",
+     "maximum": "",
+     "minimum": "",
+     "waarden": [
+      "in termijnen",
+      "in één keer"
+     ],
+     "decimalen": null,
+     "toelichting": ""
+    }
+   },
+   "582e92d1-d939-4ac4-9584-ca925d314dd3": {
+    "id": "582e92d1-d939-4ac4-9584-ca925d314dd3",
+    "naam": "termijnbedrag",
+    "status": "geaccordeerd",
+    "definitie": "Het bedrag van één termijn van een voorlopige aanslag die in termijnen wordt betaald of uitbetaald.",
+    "waardebereik": {
+     "soort": "bedrag",
+     "eenheid": "euro",
+     "maximum": "",
+     "minimum": "0",
+     "waarden": [],
+     "decimalen": 2,
+     "toelichting": ""
+    }
+   },
+   "82ab3f9d-51e7-4099-89f7-feaa0b197111": {
+    "id": "82ab3f9d-51e7-4099-89f7-feaa0b197111",
+    "naam": "drempel voor uitbetaling in één keer",
+    "status": "geaccordeerd",
+    "definitie": "Het maandelijks termijnbedrag tot en met welk een voorlopige teruggaaf in één keer wordt uitbetaald.",
+    "waardebereik": {
+     "soort": "bedrag",
+     "eenheid": "euro per maand",
+     "maximum": "",
+     "minimum": "0",
+     "waarden": [],
+     "decimalen": 2,
+     "toelichting": ""
+    }
+   }
+  },
+  "dragers": [
+   {
+    "id": "2078354e-b72a-4ddf-9ec2-9a7ba9e05c6f",
+    "element_id": "d7d4d9913a3d",
+    "rol": "voorwaarde",
+    "geval": "in één keer",
+    "bewijs": {
+     "tekst": "als het maandelijks termijnbedrag niet groter is dan € 49 per maand",
+     "ankers": [
+      {
+       "eind": 212,
+       "start": 145,
+       "tekst": "als het maandelijks termijnbedrag niet groter is dan € 49 per maand",
+       "bron_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3",
+       "bron_hash": "3793bc42e9a5bb35569471877c63c40e3fef21704255dd5e0cf08a77c8ee72f0"
+      }
+     ],
+     "klasse": "Voorwaarde",
+     "laag_id": "279ff43d6a514f8b8adf33c39ab3cd13",
+     "lifecycle": "human_approved",
+     "vindplaats": "Leidraad Invordering 2008 – Artikel 9, 9.3",
+     "jas_subtype": "",
+     "snapshot_id": "43a132d797feea6f4daa8b895952583bd52bc6ec39ce248bdfd749d9d51552a3",
+     "eigenaar_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3",
+     "element_hash": "13e1f27fab77e396784b189d3042c88e4dd9ce4c333eb910c074cc4e2ec9dc1f"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3",
+     "jci": "",
+     "url": "",
+     "bron_url": "https://wetten.overheid.nl/BWBR0024096/2026-07-01#Circulaire.divisie9_Circulaire.divisie9.3",
+     "vindplaats": "Artikel 9.3",
+     "label": "9.3",
+     "bwb_id": "BWBR0024096",
+     "soort": "anker"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "human_approved",
+    "annotatie_beoordeeld": true
+   },
+   {
+    "id": "5ad82f54-d041-49eb-8fae-391c2a9d12b6",
+    "element_id": "3f1c4b922310",
+    "rol": "uitvoer",
+    "geval": "in één keer",
+    "bewijs": {
+     "tekst": "één keer",
+     "ankers": [
+      {
+       "eind": 270,
+       "start": 262,
+       "tekst": "één keer",
+       "bron_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3",
+       "bron_hash": "3793bc42e9a5bb35569471877c63c40e3fef21704255dd5e0cf08a77c8ee72f0"
+      }
+     ],
+     "klasse": "Variabele en variabelewaarde",
+     "laag_id": "279ff43d6a514f8b8adf33c39ab3cd13",
+     "lifecycle": "edited",
+     "vindplaats": "Leidraad Invordering 2008 – Artikel 9, 9.3",
+     "jas_subtype": "variabelewaarde",
+     "snapshot_id": "43a132d797feea6f4daa8b895952583bd52bc6ec39ce248bdfd749d9d51552a3",
+     "eigenaar_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3",
+     "element_hash": "c412618ddcaefbfd24f17f70725d73af274c441be32f72f129e06983c96b5869"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3",
+     "jci": "",
+     "url": "",
+     "bron_url": "https://wetten.overheid.nl/BWBR0024096/2026-07-01#Circulaire.divisie9_Circulaire.divisie9.3",
+     "vindplaats": "Artikel 9.3",
+     "label": "9.3",
+     "bwb_id": "BWBR0024096",
+     "soort": "anker"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "edited",
+    "annotatie_beoordeeld": true
+   },
+   {
+    "id": "83d73207-351a-436b-a018-5aecf042d679",
+    "element_id": "20606d6357b3",
+    "rol": "uitvoer",
+    "geval": "anders",
+    "bewijs": {
+     "tekst": "maandelijkse termijnen",
+     "ankers": [
+      {
+       "eind": 108,
+       "start": 86,
+       "tekst": "maandelijkse termijnen",
+       "bron_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3",
+       "bron_hash": "3793bc42e9a5bb35569471877c63c40e3fef21704255dd5e0cf08a77c8ee72f0"
+      }
+     ],
+     "klasse": "Variabele en variabelewaarde",
+     "laag_id": "279ff43d6a514f8b8adf33c39ab3cd13",
+     "lifecycle": "edited",
+     "vindplaats": "Leidraad Invordering 2008 – Artikel 9, 9.3",
+     "jas_subtype": "variabelewaarde",
+     "snapshot_id": "43a132d797feea6f4daa8b895952583bd52bc6ec39ce248bdfd749d9d51552a3",
+     "eigenaar_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3",
+     "element_hash": "4a2286e73d5bf3bacc68b4e9e0cb957b849c8065ee6b7b2b60a56a4f9d812c0b"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3",
+     "jci": "",
+     "url": "",
+     "bron_url": "https://wetten.overheid.nl/BWBR0024096/2026-07-01#Circulaire.divisie9_Circulaire.divisie9.3",
+     "vindplaats": "Artikel 9.3",
+     "label": "9.3",
+     "bwb_id": "BWBR0024096",
+     "soort": "anker"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "edited",
+    "annotatie_beoordeeld": true
+   },
+   {
+    "id": "8797ec57-f64d-4ea3-af70-976e04061b71",
+    "element_id": "39be1b182fd1",
+    "rol": "grondslag",
+    "geval": "",
+    "bewijs": {
+     "tekst": "In dat geval worden de voorlopige teruggaven in één keer uitbetaald",
+     "ankers": [
+      {
+       "eind": 281,
+       "start": 214,
+       "tekst": "In dat geval worden de voorlopige teruggaven in één keer uitbetaald",
+       "bron_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3",
+       "bron_hash": "3793bc42e9a5bb35569471877c63c40e3fef21704255dd5e0cf08a77c8ee72f0"
+      }
+     ],
+     "klasse": "Afleidingsregel",
+     "laag_id": "279ff43d6a514f8b8adf33c39ab3cd13",
+     "lifecycle": "edited",
+     "vindplaats": "Leidraad Invordering 2008 – Artikel 9, 9.3",
+     "jas_subtype": "",
+     "snapshot_id": "43a132d797feea6f4daa8b895952583bd52bc6ec39ce248bdfd749d9d51552a3",
+     "eigenaar_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3",
+     "element_hash": "60efff6624c175685a1822107797cda4f25234865456e0adbb507378448f72f2"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3",
+     "jci": "",
+     "url": "",
+     "bron_url": "https://wetten.overheid.nl/BWBR0024096/2026-07-01#Circulaire.divisie9_Circulaire.divisie9.3",
+     "vindplaats": "Artikel 9.3",
+     "label": "9.3",
+     "bwb_id": "BWBR0024096",
+     "soort": "anker"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "edited",
+    "annotatie_beoordeeld": true
+   },
+   {
+    "id": "f4ce7428-7f3b-48cc-84ce-749c5f70f092",
+    "element_id": "9735579d6282",
+    "rol": "voorwaarde",
+    "geval": "in één keer",
+    "bewijs": {
+     "tekst": "indien een derde aanspraak maakt op een voorlopige teruggaaf ingevolge een gelegd derdenbeslag",
+     "ankers": [
+      {
+       "eind": 408,
+       "start": 314,
+       "tekst": "indien een derde aanspraak maakt op een voorlopige teruggaaf ingevolge een gelegd derdenbeslag",
+       "bron_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3",
+       "bron_hash": "3793bc42e9a5bb35569471877c63c40e3fef21704255dd5e0cf08a77c8ee72f0"
+      }
+     ],
+     "klasse": "Voorwaarde",
+     "laag_id": "279ff43d6a514f8b8adf33c39ab3cd13",
+     "lifecycle": "human_approved",
+     "vindplaats": "Leidraad Invordering 2008 – Artikel 9, 9.3",
+     "jas_subtype": "",
+     "snapshot_id": "43a132d797feea6f4daa8b895952583bd52bc6ec39ce248bdfd749d9d51552a3",
+     "eigenaar_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3",
+     "element_hash": "f2d40a61e70ff433a180bc6272001c5d043b782c254e2c74aceadc98e497aa7c"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3",
+     "jci": "",
+     "url": "",
+     "bron_url": "https://wetten.overheid.nl/BWBR0024096/2026-07-01#Circulaire.divisie9_Circulaire.divisie9.3",
+     "vindplaats": "Artikel 9.3",
+     "label": "9.3",
+     "bwb_id": "BWBR0024096",
+     "soort": "anker"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "human_approved",
+    "annotatie_beoordeeld": true
+   }
+  ],
+  "accorderen": {
+   "mag": true,
+   "redenen": [],
+   "vraagt": [
+    "reden"
+   ]
+  },
+  "signalen": [
+   "1 punt van ontbrekend uitvoeringsbeleid is gesignaleerd: het beleid ontbreekt.",
+   "Geval in één keer, anders rust alleen op een grondslag voor de hele regel: toets of die grondslag dit geval ook draagt.",
+   "3 voorbeelden zijn beoordeeld door wie ze maakte."
+  ],
+  "gaten": [
+   {
+    "code": "regelbegrip_bepalen_van",
+    "plek": "regel",
+    "tekst": "Het regelbegrip \"bepalen van de wijze van uitbetaling\" heet \"bepalen wijze van uitbetaling\": \"bepalen\" met de uitvoer erachter, zonder \"van de\" of \"van het\"."
+   },
+   {
+    "code": "voorwaarde_zonder_markering",
+    "plek": "regel",
+    "tekst": "De voorwaarde \"het gaat om een voorlopige teruggaaf\" (in één keer) rust op geen markering en verwijst naar geen geval van een andere regel: waarop staat ze in de tekst?"
+   },
+   {
+    "code": "voorwaarde_zonder_begrip",
+    "plek": "regel",
+    "tekst": "De voorwaarde \"het termijnbedrag is ten hoogste de drempel voor uitbetaling in één keer\" (in één keer) noemt geen invoerbegrip van de regel en verwijst naar geen geval van een andere regel: wat ze toetst, is een begrip met een eigen regel, of een invoer die ontbreekt."
+   },
+   {
+    "code": "voorwaarde_zonder_begrip",
+    "plek": "regel",
+    "tekst": "De voorwaarde \"er ligt derdenbeslag\" (in één keer) noemt geen invoerbegrip van de regel en verwijst naar geen geval van een andere regel: wat ze toetst, is een begrip met een eigen regel, of een invoer die ontbreekt."
+   }
+  ],
+  "open_punten": {
+   "open": 0,
+   "totaal": 3,
+   "bij_voorganger": 0
+  },
+  "geaccordeerd_revisie": 11
+ },
+ {
+  "id": "f44d47d0-0746-45b8-8a53-94e5f654075b",
+  "status": "geaccordeerd",
+  "revisie": 8,
+  "herkomst": "import",
+  "opvolger_van": null,
+  "vervangen_door": null,
+  "opvolging": {
+   "vervangen_door": null,
+   "vervangt": []
+  },
+  "inhoud": {
+   "soort": "rekenregel",
+   "invoer": [
+    {
+     "rol": "invoer",
+     "begrip_id": "a6cd69fe-a7cc-43ad-988a-daf498549483"
+    },
+    {
+     "rol": "invoer",
+     "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460"
+    }
+   ],
+   "brontype": "wet",
+   "gevallen": [
+    {
+     "label": "rij 2",
+     "uitkomst": [
+      {
+       "soort": "tekst",
+       "tekst": "de",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "a6cd69fe-a7cc-43ad-988a-daf498549483"
+      },
+      {
+       "soort": "tekst",
+       "tekst": "van die termijn",
+       "begrip_id": ""
+      }
+     ],
+     "voorrang": 1,
+     "voorwaarden": {
+      "delen": [
+       {
+        "niet": false,
+        "tekst": "het betreft een termijn van een voorlopige aanslag als bedoeld in art. 9 lid 6 of 7, ook een positieve aanslag van lid 7",
+        "element_ids": []
+       }
+      ],
+      "verband": "alle"
+     }
+    },
+    {
+     "label": "rij 1",
+     "uitkomst": [
+      {
+       "soort": "tekst",
+       "tekst": "de",
+       "begrip_id": ""
+      },
+      {
+       "soort": "begrip",
+       "tekst": "",
+       "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460"
+      },
+      {
+       "soort": "tekst",
+       "tekst": "van de aanslag waaruit het te betalen bedrag blijkt",
+       "begrip_id": ""
+      }
+     ],
+     "voorrang": 0,
+     "voorwaarden": null
+    }
+   ],
+   "lidwoord": "het",
+   "toelichting": "Import termijnen-team R7. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §2, R7). In het logboek geaccordeerd door de jurist en de gegevensspecialist. In Lex gaat de regel door de poort: elk geval vraagt een beoordeeld voorbeeld (activiteit 4, nog niet gedaan). Rij 2 gaat voor (de uitzondering_op van volzin 7 op volzin 6). Geval rij 2 volgt de keuze K4 (ook een positieve aanslag van lid 7), geval rij 1 de keuze K5.",
+   "voorbeelden": [
+    {
+     "geval": "rij 2",
+     "reden": "Art. 24 lid 1 slottekst, tweede volzin: de vervaldag van die termijn.",
+     "invoer": "Verrekening van een termijn van een voorlopige aanslag als bedoeld in art. 9 lid 6, termijn met vervaldag 31 oktober 2026.",
+     "oordeel": "juist",
+     "waarden": [
+      {
+       "waarde": "2026-10-31",
+       "begrip_id": "a6cd69fe-a7cc-43ad-988a-daf498549483"
+      }
+     ],
+     "uitkomst": "Tijdstip van verrekening 31 oktober 2026.",
+     "toelichting": ""
+    },
+    {
+     "geval": "rij 1",
+     "reden": "Art. 24 lid 1 slottekst, eerste volzin: de dagtekening van het aanslagbiljet waaruit het te betalen bedrag blijkt.",
+     "invoer": "Verrekening met een definitieve aanslag met dagtekening 15 maart 2026.",
+     "oordeel": "juist",
+     "waarden": [
+      {
+       "waarde": "2026-03-15",
+       "begrip_id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460"
+      }
+     ],
+     "uitkomst": "Tijdstip van verrekening 15 maart 2026.",
+     "toelichting": ""
+    }
+   ],
+   "regelbegrip_id": "04a7691b-5b3a-46da-b0f0-3b2f87253b9b",
+   "uitvoer_begrip_id": "7652eda0-dd24-4373-a271-863ed14f5e8c",
+   "onderwerp_begrip_id": ""
+  },
+  "naam": "bepalen van het tijdstip van verrekening",
+  "uitvoer": "tijdstip van verrekening",
+  "regeltekst": {
+   "tekst": "Het tijdstip van verrekening moet bepaald worden volgens het geval dat geldt:\nGeval rij 2 (gaat voor): indien het betreft een termijn van een voorlopige aanslag als bedoeld in art. 9 lid 6 of 7, ook een positieve aanslag van lid 7, dan de vervaldag van die termijn.\nGeval rij 1: de dagtekening van het aanslagbiljet van de aanslag waaruit het te betalen bedrag blijkt.",
+   "markdown": "Het _tijdstip van verrekening_ moet bepaald worden volgens het geval dat geldt:\n- **Geval rij 2 (gaat voor)**: indien het betreft een termijn van een voorlopige aanslag als bedoeld in art. 9 lid 6 of 7, ook een positieve aanslag van lid 7, dan de _vervaldag_ van die termijn.\n- **Geval rij 1**: de _dagtekening van het aanslagbiljet_ van de aanslag waaruit het te betalen bedrag blijkt.",
+   "gevallen": [
+    {
+     "label": "rij 2",
+     "tekst": "indien het betreft een termijn van een voorlopige aanslag als bedoeld in art. 9 lid 6 of 7, ook een positieve aanslag van lid 7, dan de vervaldag van die termijn."
+    },
+    {
+     "label": "rij 1",
+     "tekst": "de dagtekening van het aanslagbiljet van de aanslag waaruit het te betalen bedrag blijkt."
+    }
+   ]
+  },
+  "begrippen": {
+   "04a7691b-5b3a-46da-b0f0-3b2f87253b9b": {
+    "id": "04a7691b-5b3a-46da-b0f0-3b2f87253b9b",
+    "naam": "bepalen van het tijdstip van verrekening",
+    "status": "geaccordeerd",
+    "definitie": "Het vaststellen van het tijdstip dat bij een verrekening door de ontvanger als tijdstip van verrekening geldt."
+   },
+   "7652eda0-dd24-4373-a271-863ed14f5e8c": {
+    "id": "7652eda0-dd24-4373-a271-863ed14f5e8c",
+    "naam": "tijdstip van verrekening",
+    "status": "geaccordeerd",
+    "definitie": "Het tijdstip dat bij een verrekening door de ontvanger geldt als het moment waarop verrekend is.",
+    "waardebereik": {
+     "soort": "datum",
+     "eenheid": "",
+     "maximum": "",
+     "minimum": "",
+     "waarden": [],
+     "decimalen": null,
+     "toelichting": ""
+    }
+   },
+   "a6cd69fe-a7cc-43ad-988a-daf498549483": {
+    "id": "a6cd69fe-a7cc-43ad-988a-daf498549483",
+    "naam": "vervaldag",
+    "status": "geaccordeerd",
+    "definitie": "De dag waarop een aanslag of een termijn daarvan invorderbaar wordt.",
+    "waardebereik": {
+     "soort": "datum",
+     "eenheid": "",
+     "maximum": "",
+     "minimum": "",
+     "waarden": [],
+     "decimalen": null,
+     "toelichting": ""
+    }
+   },
+   "ab4efd4a-c95a-483a-81fd-adc7b4c6f460": {
+    "id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460",
+    "naam": "dagtekening van het aanslagbiljet",
+    "status": "geaccordeerd",
+    "definitie": "De datum die op het aanslagbiljet als dagtekening is vermeld.",
+    "waardebereik": {
+     "soort": "datum",
+     "eenheid": "",
+     "maximum": "",
+     "minimum": "",
+     "waarden": [],
+     "decimalen": null,
+     "toelichting": ""
+    }
+   }
+  },
+  "dragers": [
+   {
+    "id": "54234d25-5af6-464d-ab20-33fa7f0c310a",
+    "element_id": "43f4f3f1798d",
+    "rol": "grondslag",
+    "geval": "rij 1",
+    "bewijs": {
+     "tekst": "In afwijking van artikel 4:93, derde lid, van de Algemene wet bestuursrecht geldt als tijdstip van verrekening de dagtekening van het aanslagbiljet waaruit van het te betalen bedrag blijkt.",
+     "ankers": [
+      {
+       "eind": 1307,
+       "start": 1118,
+       "tekst": "In afwijking van artikel 4:93, derde lid, van de Algemene wet bestuursrecht geldt als tijdstip van verrekening de dagtekening van het aanslagbiljet waaruit van het te betalen bedrag blijkt.",
+       "bron_iri": "urn:bwb:BWBR0004770:id:BWBR0004770%2FHoofdstukIV%2FAfdeling2%2FArtikel24%2FLid1%2FSlottekst1",
+       "bron_hash": "ddf4718be8f4b55a5b3e7cebe4812e11060ef5a88645ab92ab07f6b0c086d716"
+      }
+     ],
+     "klasse": "Afleidingsregel",
+     "laag_id": "a033cec3a91d4e7380090ae730ed6497",
+     "lifecycle": "human_approved",
+     "vindplaats": "Invorderingswet 1990 – Artikel 24, Lid 1 · Slottekst",
+     "jas_subtype": "",
+     "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+     "eigenaar_iri": "urn:bwb:BWBR0004770:id:BWBR0004770%2FHoofdstukIV%2FAfdeling2%2FArtikel24%2FLid1%2FSlottekst1",
+     "element_hash": "d941d09da1a622245c53a64fac916fb6093bfd04303d8e4b868d9ec12f82a8f7"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0004770:id:BWBR0004770%2FHoofdstukIV%2FAfdeling2%2FArtikel24%2FLid1%2FSlottekst1",
+     "jci": "",
+     "url": "",
+     "bron_url": "",
+     "vindplaats": "Artikel 24, lid 1",
+     "label": "Slottekst",
+     "bwb_id": "BWBR0004770",
+     "soort": "geen"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "human_approved",
+    "annotatie_beoordeeld": true
+   },
+   {
+    "id": "a16adcc3-590d-4854-8474-f998b2d2a44d",
+    "element_id": "c0bf19f70a194a75a1aba90c8bef1c22",
+    "rol": "grondslag",
+    "geval": "rij 2",
+    "bewijs": {
+     "tekst": "In afwijking van de vorige volzin geldt met betrekking tot een verrekening van een termijn van een voorlopige aanslag als bedoeld in artikel 9, zesde en zevende lid, als tijdstip van verrekening het tijdstip waarop de desbetreffende termijn vervalt.",
+     "ankers": [
+      {
+       "eind": 1557,
+       "start": 1308,
+       "tekst": "In afwijking van de vorige volzin geldt met betrekking tot een verrekening van een termijn van een voorlopige aanslag als bedoeld in artikel 9, zesde en zevende lid, als tijdstip van verrekening het tijdstip waarop de desbetreffende termijn vervalt.",
+       "bron_iri": "urn:bwb:BWBR0004770:id:BWBR0004770%2FHoofdstukIV%2FAfdeling2%2FArtikel24%2FLid1%2FSlottekst1",
+       "bron_hash": "ddf4718be8f4b55a5b3e7cebe4812e11060ef5a88645ab92ab07f6b0c086d716"
+      }
+     ],
+     "klasse": "Afleidingsregel",
+     "laag_id": "a033cec3a91d4e7380090ae730ed6497",
+     "lifecycle": "human_approved",
+     "vindplaats": "Invorderingswet 1990 – Artikel 24, Lid 1 · Slottekst",
+     "jas_subtype": "",
+     "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+     "eigenaar_iri": "urn:bwb:BWBR0004770:id:BWBR0004770%2FHoofdstukIV%2FAfdeling2%2FArtikel24%2FLid1%2FSlottekst1",
+     "element_hash": "e281c55bdaf32039e4f307ce9dc7de56e275ffd7a75cbe51d4afb9a1108eb0e3"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0004770:id:BWBR0004770%2FHoofdstukIV%2FAfdeling2%2FArtikel24%2FLid1%2FSlottekst1",
+     "jci": "",
+     "url": "",
+     "bron_url": "",
+     "vindplaats": "Artikel 24, lid 1",
+     "label": "Slottekst",
+     "bwb_id": "BWBR0004770",
+     "soort": "geen"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "human_approved",
+    "annotatie_beoordeeld": true
+   },
+   {
+    "id": "d6877a91-10e8-40fe-8932-8b2e11c57e25",
+    "element_id": "c5b629638502480c9c14cbedfa3c493b",
+    "rol": "invoer",
+    "geval": "rij 1",
+    "bewijs": {
+     "tekst": "de dagtekening van het aanslagbiljet waaruit van het te betalen bedrag blijkt",
+     "ankers": [
+      {
+       "eind": 1306,
+       "start": 1229,
+       "tekst": "de dagtekening van het aanslagbiljet waaruit van het te betalen bedrag blijkt",
+       "bron_iri": "urn:bwb:BWBR0004770:id:BWBR0004770%2FHoofdstukIV%2FAfdeling2%2FArtikel24%2FLid1%2FSlottekst1",
+       "bron_hash": "ddf4718be8f4b55a5b3e7cebe4812e11060ef5a88645ab92ab07f6b0c086d716"
+      }
+     ],
+     "klasse": "Variabele en variabelewaarde",
+     "laag_id": "a033cec3a91d4e7380090ae730ed6497",
+     "lifecycle": "human_approved",
+     "vindplaats": "Invorderingswet 1990 – Artikel 24, Lid 1 · Slottekst",
+     "jas_subtype": "variabele",
+     "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+     "eigenaar_iri": "urn:bwb:BWBR0004770:id:BWBR0004770%2FHoofdstukIV%2FAfdeling2%2FArtikel24%2FLid1%2FSlottekst1",
+     "element_hash": "255fd4960ab5f3a74b57101459e65ef86b0e4aaada456c3dab35c90076c815e0"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0004770:id:BWBR0004770%2FHoofdstukIV%2FAfdeling2%2FArtikel24%2FLid1%2FSlottekst1",
+     "jci": "",
+     "url": "",
+     "bron_url": "",
+     "vindplaats": "Artikel 24, lid 1",
+     "label": "Slottekst",
+     "bwb_id": "BWBR0004770",
+     "soort": "geen"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "human_approved",
+    "annotatie_beoordeeld": true
+   }
+  ],
+  "accorderen": {
+   "mag": true,
+   "redenen": [],
+   "vraagt": [
+    "reden"
+   ]
+  },
+  "signalen": [
+   "1 punt van ontbrekend uitvoeringsbeleid is gesignaleerd: het beleid ontbreekt.",
+   "2 voorbeelden zijn beoordeeld door wie ze maakte."
+  ],
+  "gaten": [
+   {
+    "code": "regelbegrip_bepalen_van",
+    "plek": "regel",
+    "tekst": "Het regelbegrip \"bepalen van het tijdstip van verrekening\" heet \"bepalen tijdstip van verrekening\": \"bepalen\" met de uitvoer erachter, zonder \"van de\" of \"van het\"."
+   },
+   {
+    "code": "voorwaarde_zonder_markering",
+    "plek": "regel",
+    "tekst": "De voorwaarde \"het betreft een termijn van een voorlopige aanslag als bedoeld in art. 9 lid 6…\" (rij 2) rust op geen markering en verwijst naar geen geval van een andere regel: waarop staat ze in de tekst?"
+   }
+  ],
+  "open_punten": {
+   "open": 0,
+   "totaal": 5,
+   "bij_voorganger": 0
+  },
+  "geaccordeerd_revisie": 8
+ },
+ {
+  "id": "43d4cf28-7699-4d98-ae91-6390c78ea379",
+  "status": "geaccordeerd",
+  "revisie": 9,
+  "herkomst": "import",
+  "opvolger_van": null,
+  "vervangen_door": null,
+  "opvolging": {
+   "vervangen_door": null,
+   "vervangt": []
+  },
+  "inhoud": {
+   "soort": "beslisregel",
+   "invoer": [],
+   "brontype": "wet",
+   "gevallen": [
+    {
+     "label": "",
+     "uitkomst": [
+      {
+       "soort": "tekst",
+       "tekst": "aanwezig",
+       "begrip_id": ""
+      }
+     ],
+     "voorrang": 0,
+     "voorwaarden": {
+      "delen": [
+       {
+        "niet": false,
+        "tekst": "de termijn, bedoeld in artikel 9, is nog niet verstreken",
+        "element_ids": [
+         "9e3b295ce01a4ce19c8e80935caa172b"
+        ]
+       },
+       {
+        "delen": [
+         {
+          "niet": true,
+          "tekst": "het betreft een belastingaanslag als bedoeld in artikel 9, vijfde of zevende lid",
+          "element_ids": [
+           "6c9320a6484d46e4b2ba83fb5294ca65"
+          ]
+         },
+         {
+          "niet": false,
+          "tekst": "de belastingaanslagen hebben betrekking op dezelfde belasting en hetzelfde tijdvak",
+          "element_ids": [
+           "f9e23c7cf2d6"
+          ]
+         }
+        ],
+        "verband": "een_van"
+       }
+      ],
+      "verband": "alle"
+     }
+    }
+   ],
+   "lidwoord": "de",
+   "toelichting": "Import termijnen-team R8. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §2, R8). In het logboek afgewezen als afleidingsregel. Het team wees R8 af als afleidingsregel omdat art. 24 lid 2 een bevoegdheid geeft. Volgens de methode is het een beslisregel (M-3b-0, plan §10 punt 7), op de Rechtsbetrekking. Het regelbegrip is bij de import als concept gemaakt en wacht op de gegevensspecialist.",
+   "voorbeelden": [
+    {
+     "geval": "",
+     "reden": "Art. 24 lid 2: de termijn is nog niet verstreken en het gaat niet om een aanslag als bedoeld in art. 9 lid 5 of 7.",
+     "invoer": "Een uit te betalen bedrag; de betalingstermijn van een te betalen aanslag als bedoeld in art. 9 lid 1 loopt nog.",
+     "oordeel": "juist",
+     "uitkomst": "Aanwezig: de ontvanger mag verrekenen.",
+     "toelichting": ""
+    },
+    {
+     "geval": "",
+     "reden": "Art. 24 lid 2, slot: bij een aanslag als bedoeld in lid 5 alleen met aanslagen over dezelfde belasting en hetzelfde tijdvak; dat is hier zo.",
+     "invoer": "Teruggaaf IB 2026 te verrekenen met een termijn van de voorlopige aanslag IB 2026 (art. 9 lid 5) die nog niet is vervallen.",
+     "oordeel": "juist",
+     "uitkomst": "Aanwezig: zelfde belasting en zelfde tijdvak.",
+     "toelichting": ""
+    }
+   ],
+   "regelbegrip_id": "ce401bb2-1042-4e1d-ac0a-43ae3724b070",
+   "uitvoer_begrip_id": "18f82344-113a-46bb-a8fa-890e1edbb498",
+   "onderwerp_begrip_id": ""
+  },
+  "naam": "bepalen van de bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn",
+  "uitvoer": "bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn",
+  "regeltekst": {
+   "tekst": "De bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn is aanwezig indien aan alle volgende voorwaarden is voldaan:\n• de termijn, bedoeld in artikel 9, is nog niet verstreken\n• het voldoet aan ten minste één van de volgende voorwaarden:\n  • niet: het betreft een belastingaanslag als bedoeld in artikel 9, vijfde of zevende lid\n  • de belastingaanslagen hebben betrekking op dezelfde belasting en hetzelfde tijdvak",
+   "markdown": "De _bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn_ is aanwezig indien aan alle volgende voorwaarden is voldaan:\n- de termijn, bedoeld in artikel 9, is nog niet verstreken\n- het voldoet aan ten minste één van de volgende voorwaarden:\n  - niet: het betreft een belastingaanslag als bedoeld in artikel 9, vijfde of zevende lid\n  - de belastingaanslagen hebben betrekking op dezelfde belasting en hetzelfde tijdvak",
+   "gevallen": [
+    {
+     "label": "",
+     "tekst": "De bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn is aanwezig indien aan alle volgende voorwaarden is voldaan:\n• de termijn, bedoeld in artikel 9, is nog niet verstreken\n• het voldoet aan ten minste één van de volgende voorwaarden:\n  • niet: het betreft een belastingaanslag als bedoeld in artikel 9, vijfde of zevende lid\n  • de belastingaanslagen hebben betrekking op dezelfde belasting en hetzelfde tijdvak"
+    }
+   ]
+  },
+  "begrippen": {
+   "ce401bb2-1042-4e1d-ac0a-43ae3724b070": {
+    "id": "ce401bb2-1042-4e1d-ac0a-43ae3724b070",
+    "naam": "bepalen van de bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn",
+    "status": "geaccordeerd",
+    "definitie": "Het vaststellen of de ontvanger mag verrekenen voordat de termijn van art. 9 Invorderingswet 1990 is verstreken."
+   },
+   "18f82344-113a-46bb-a8fa-890e1edbb498": {
+    "id": "18f82344-113a-46bb-a8fa-890e1edbb498",
+    "naam": "bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn",
+    "status": "geaccordeerd",
+    "definitie": "Of de ontvanger mag verrekenen terwijl de termijn van art. 9 Invorderingswet 1990 nog niet is verstreken.",
+    "waardebereik": {
+     "soort": "ja_nee",
+     "eenheid": "",
+     "maximum": "",
+     "minimum": "",
+     "waarden": [],
+     "decimalen": null,
+     "toelichting": ""
+    }
+   }
+  },
+  "dragers": [
+   {
+    "id": "13555d5a-4608-4de3-a6a8-09376d8fc4e7",
+    "element_id": "6c9320a6484d46e4b2ba83fb5294ca65",
+    "rol": "voorwaarde",
+    "geval": "",
+    "bewijs": {
+     "tekst": "indien het betreft belastingaanslagen als bedoeld in artikel 9, vijfde en zevende lid",
+     "ankers": [
+      {
+       "eind": 205,
+       "start": 120,
+       "tekst": "indien het betreft belastingaanslagen als bedoeld in artikel 9, vijfde en zevende lid",
+       "bron_iri": "urn:bwb:BWBR0004770:artikel:24:lid:2",
+       "bron_hash": "0915aa2e17b5f4af316346fa9effbcdee65fd483befa6e92e1a8292ddfe44707"
+      }
+     ],
+     "klasse": "Voorwaarde",
+     "laag_id": "0dd65cba94754a118b9d6a0c4e2191f8",
+     "lifecycle": "human_approved",
+     "vindplaats": "Invorderingswet 1990 – Artikel 24, Lid 2",
+     "jas_subtype": "",
+     "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+     "eigenaar_iri": "urn:bwb:BWBR0004770:artikel:24:lid:2",
+     "element_hash": "7333a8f7126cf7ce32756635e930942a212ae713f6632c8096c32aa476852eaa"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0004770:artikel:24:lid:2",
+     "jci": "jci1.3:c:BWBR0004770&hoofdstuk=IV&afdeling=2&artikel=24&lid=2&z=2026-10-01&g=2026-10-01",
+     "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=24&lid=2",
+     "bron_url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=24&lid=2",
+     "vindplaats": "Artikel 24, lid 2",
+     "label": "Lid 2",
+     "bwb_id": "BWBR0004770",
+     "soort": "jci"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "human_approved",
+    "annotatie_beoordeeld": true
+   },
+   {
+    "id": "25c7f1b3-44e6-4edb-960a-ca74748c7f44",
+    "element_id": "e3fcddfa5e504afe8508c2927b3269b5",
+    "rol": "grondslag",
+    "geval": "",
+    "bewijs": {
+     "tekst": "De verrekening is ook mogelijk",
+     "ankers": [
+      {
+       "eind": 30,
+       "start": 0,
+       "tekst": "De verrekening is ook mogelijk",
+       "bron_iri": "urn:bwb:BWBR0004770:artikel:24:lid:2",
+       "bron_hash": "0915aa2e17b5f4af316346fa9effbcdee65fd483befa6e92e1a8292ddfe44707"
+      }
+     ],
+     "klasse": "Rechtsbetrekking",
+     "laag_id": "0dd65cba94754a118b9d6a0c4e2191f8",
+     "lifecycle": "human_approved",
+     "vindplaats": "Invorderingswet 1990 – Artikel 24, Lid 2",
+     "jas_subtype": "",
+     "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+     "eigenaar_iri": "urn:bwb:BWBR0004770:artikel:24:lid:2",
+     "element_hash": "b04ff8961b01d26169f5018c1c5747706b556237a88fbd2bbff9b3632d0a56c2"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0004770:artikel:24:lid:2",
+     "jci": "jci1.3:c:BWBR0004770&hoofdstuk=IV&afdeling=2&artikel=24&lid=2&z=2026-10-01&g=2026-10-01",
+     "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=24&lid=2",
+     "bron_url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=24&lid=2",
+     "vindplaats": "Artikel 24, lid 2",
+     "label": "Lid 2",
+     "bwb_id": "BWBR0004770",
+     "soort": "jci"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "human_approved",
+    "annotatie_beoordeeld": true
+   },
+   {
+    "id": "4f15e4b7-1853-4f6c-b541-18b54fad2ea3",
+    "element_id": "9e3b295ce01a4ce19c8e80935caa172b",
+    "rol": "voorwaarde",
+    "geval": "",
+    "bewijs": {
+     "tekst": "ingeval de termijn, bedoeld in artikel 9, nog niet is verstreken",
+     "ankers": [
+      {
+       "eind": 95,
+       "start": 31,
+       "tekst": "ingeval de termijn, bedoeld in artikel 9, nog niet is verstreken",
+       "bron_iri": "urn:bwb:BWBR0004770:artikel:24:lid:2",
+       "bron_hash": "0915aa2e17b5f4af316346fa9effbcdee65fd483befa6e92e1a8292ddfe44707"
+      }
+     ],
+     "klasse": "Voorwaarde",
+     "laag_id": "0dd65cba94754a118b9d6a0c4e2191f8",
+     "lifecycle": "human_approved",
+     "vindplaats": "Invorderingswet 1990 – Artikel 24, Lid 2",
+     "jas_subtype": "",
+     "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+     "eigenaar_iri": "urn:bwb:BWBR0004770:artikel:24:lid:2",
+     "element_hash": "8bbed52cacc498be8ec5ba83807ba957b0b72713c183c1bf78b0cc215e32c7cf"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0004770:artikel:24:lid:2",
+     "jci": "jci1.3:c:BWBR0004770&hoofdstuk=IV&afdeling=2&artikel=24&lid=2&z=2026-10-01&g=2026-10-01",
+     "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=24&lid=2",
+     "bron_url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=24&lid=2",
+     "vindplaats": "Artikel 24, lid 2",
+     "label": "Lid 2",
+     "bwb_id": "BWBR0004770",
+     "soort": "jci"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "human_approved",
+    "annotatie_beoordeeld": true
+   },
+   {
+    "id": "aadd0b7f-b00d-4752-95d8-13d6f60e2472",
+    "element_id": "f9e23c7cf2d6",
+    "rol": "voorwaarde",
+    "geval": "",
+    "bewijs": {
+     "tekst": "belastingaanslagen die op dezelfde belasting en hetzelfde tijdvak betrekking hebben",
+     "ankers": [
+      {
+       "eind": 325,
+       "start": 242,
+       "tekst": "belastingaanslagen die op dezelfde belasting en hetzelfde tijdvak betrekking hebben",
+       "bron_iri": "urn:bwb:BWBR0004770:artikel:24:lid:2",
+       "bron_hash": "0915aa2e17b5f4af316346fa9effbcdee65fd483befa6e92e1a8292ddfe44707"
+      }
+     ],
+     "klasse": "Voorwaarde",
+     "laag_id": "0dd65cba94754a118b9d6a0c4e2191f8",
+     "lifecycle": "human_approved",
+     "vindplaats": "Invorderingswet 1990 – Artikel 24, Lid 2",
+     "jas_subtype": "",
+     "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+     "eigenaar_iri": "urn:bwb:BWBR0004770:artikel:24:lid:2",
+     "element_hash": "8ffd88704aa39b422198fc9658d300973a7df64685dca85971d2f9202d3b7068"
+    },
+    "beoordeling": "akkoord",
+    "motivering": "Markering letterlijk op haar ankers, beoordeeld in de annotatie; draagt deze rol in dit geval.",
+    "bevestigingen": [],
+    "bron": {
+     "bron_iri": "urn:bwb:BWBR0004770:artikel:24:lid:2",
+     "jci": "jci1.3:c:BWBR0004770&hoofdstuk=IV&afdeling=2&artikel=24&lid=2&z=2026-10-01&g=2026-10-01",
+     "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=24&lid=2",
+     "bron_url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=24&lid=2",
+     "vindplaats": "Artikel 24, lid 2",
+     "label": "Lid 2",
+     "bwb_id": "BWBR0004770",
+     "soort": "jci"
+    },
+    "actualiteit": "actueel",
+    "lifecycle_nu": "human_approved",
+    "annotatie_beoordeeld": true
+   }
+  ],
+  "accorderen": {
+   "mag": true,
+   "redenen": [],
+   "vraagt": [
+    "reden"
+   ]
+  },
+  "signalen": [
+   "2 voorbeelden zijn beoordeeld door wie ze maakte."
+  ],
+  "gaten": [
+   {
+    "code": "regelbegrip_bepalen_van",
+    "plek": "regel",
+    "tekst": "Het regelbegrip \"bepalen van de bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn\" heet \"bepalen bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn\": \"bepalen\" met de uitvoer erachter, zonder \"van de\" of \"van het\"."
+   },
+   {
+    "code": "voorwaarde_zonder_begrip",
+    "plek": "regel",
+    "tekst": "De voorwaarde \"de termijn, bedoeld in artikel 9, is nog niet verstreken\" (de regel) noemt geen invoerbegrip van de regel en verwijst naar geen geval van een andere regel: wat ze toetst, is een begrip met een eigen regel, of een invoer die ontbreekt."
+   },
+   {
+    "code": "voorwaarde_zonder_begrip",
+    "plek": "regel",
+    "tekst": "De voorwaarde \"het betreft een belastingaanslag als bedoeld in artikel 9, vijfde of zevende lid\" (de regel) noemt geen invoerbegrip van de regel en verwijst naar geen geval van een andere regel: wat ze toetst, is een begrip met een eigen regel, of een invoer die ontbreekt."
+   },
+   {
+    "code": "voorwaarde_zonder_begrip",
+    "plek": "regel",
+    "tekst": "De voorwaarde \"de belastingaanslagen hebben betrekking op dezelfde belasting en hetzelfde tijd…\" (de regel) noemt geen invoerbegrip van de regel en verwijst naar geen geval van een andere regel: wat ze toetst, is een begrip met een eigen regel, of een invoer die ontbreekt."
+   }
+  ],
+  "open_punten": {
+   "open": 0,
+   "totaal": 4,
+   "bij_voorganger": 0
+  },
+  "geaccordeerd_revisie": 9
+ }
+]

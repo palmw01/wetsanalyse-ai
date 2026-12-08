@@ -1,0 +1,864 @@
+[
+ {
+  "id": "74f98e5d-f679-455f-9723-1d775fa6427c",
+  "status": "gekozen",
+  "revisie": 2,
+  "soort": "interpretatiekeuze",
+  "soort_naam": "interpretatiekeuze",
+  "geadresseerde": "beleid",
+  "inhoud": {
+   "soort": "interpretatiekeuze",
+   "vraag": "Hoe werkt \"met overeenkomstige toepassing van … de Invorderingswet 1990\" in art. 72 Mijnbouwwet door op de termijnen van een voorlopige aanslag winstaandeel?",
+   "lezingen": [
+    {
+     "label": "A",
+     "grondslag": [],
+     "omschrijving": "Het winstaandeel geldt als vennootschapsbelasting."
+    },
+    {
+     "label": "B",
+     "grondslag": [],
+     "omschrijving": "Lid 5 en 6 van art. 9 gelden niet voor het winstaandeel."
+    },
+    {
+     "label": "C",
+     "grondslag": [],
+     "omschrijving": "Het winstaandeel is de belasting waarop de aanslag rust; \"dezelfde belasting\" in art. 24 lid 2 is winstaandeel met winstaandeel."
+    }
+   ],
+   "hangt_aan": [
+    {
+     "id": "0c7fcd86-8e77-4549-b4fa-33f299920908",
+     "rol": "",
+     "geval": "lid 5",
+     "soort": "geval",
+     "bestaat": true
+    },
+    {
+     "id": "43d4cf28-7699-4d98-ae91-6390c78ea379",
+     "rol": "",
+     "geval": "",
+     "soort": "regel",
+     "bestaat": true
+    }
+   ],
+   "te_toetsen": [
+    {
+     "getoetst": false,
+     "uitkomst": "",
+     "bronsoort": "wetsgeschiedenis",
+     "omschrijving": "de memorie van toelichting bij art. 72 Mijnbouwwet"
+    },
+    {
+     "getoetst": false,
+     "uitkomst": "",
+     "bronsoort": "jurisprudentie",
+     "omschrijving": "rechtspraak over art. 72 Mijnbouwwet"
+    }
+   ],
+   "toelichting": "Import termijnen-team K1. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4)."
+  },
+  "keuze": {
+   "gekozen": "C",
+   "methode": "",
+   "uitkomst": "gekozen",
+   "motivering": "Keuze van de jurist van het team, overgenomen uit het logboek van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4): Lezing A en B zijn verworpen. Niet getoetst aan de memorie van toelichting of aan rechtspraak."
+  },
+  "herkomst": "import"
+ },
+ {
+  "id": "eb81c5a2-d03c-4754-b3c8-004353535671",
+  "status": "gekozen",
+  "revisie": 2,
+  "soort": "interpretatiekeuze",
+  "soort_naam": "interpretatiekeuze",
+  "geadresseerde": "beleid",
+  "inhoud": {
+   "soort": "interpretatiekeuze",
+   "vraag": "Valt een aanslag van art. 9 lid 6 onder \"het vijfde lid\" in art. 24 lid 2?",
+   "lezingen": [
+    {
+     "label": "A",
+     "grondslag": [],
+     "omschrijving": "Ja: een aanslag van lid 6 is een aanslag als bedoeld in lid 5."
+    },
+    {
+     "label": "B",
+     "grondslag": [],
+     "omschrijving": "Nee: art. 24 lid 2 noemt alleen het vijfde en zevende lid."
+    }
+   ],
+   "hangt_aan": [
+    {
+     "id": "43d4cf28-7699-4d98-ae91-6390c78ea379",
+     "rol": "",
+     "geval": "",
+     "soort": "regel",
+     "bestaat": true
+    }
+   ],
+   "te_toetsen": [],
+   "toelichting": "Import termijnen-team K2. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4)."
+  },
+  "keuze": {
+   "gekozen": "A",
+   "methode": "",
+   "uitkomst": "gekozen",
+   "motivering": "Keuze van de jurist van het team, overgenomen uit het logboek van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4): Een aanslag van lid 6 valt onder art. 24 lid 2."
+  },
+  "herkomst": "import"
+ },
+ {
+  "id": "2b115cd3-4862-4d1f-b027-bd8be98ecc09",
+  "status": "gekozen",
+  "revisie": 2,
+  "soort": "interpretatiekeuze",
+  "soort_naam": "interpretatiekeuze",
+  "geadresseerde": "beleid",
+  "inhoud": {
+   "soort": "interpretatiekeuze",
+   "vraag": "Welk tijdvak is \"hetzelfde tijdvak\"?",
+   "lezingen": [
+    {
+     "label": "A",
+     "grondslag": [],
+     "omschrijving": "Het jaar waarover de aanslag is vastgesteld; jaar is een soort van tijdvak."
+    },
+    {
+     "label": "B",
+     "grondslag": [],
+     "omschrijving": "Een ander tijdvak dan het jaar van de aanslag."
+    }
+   ],
+   "hangt_aan": [
+    {
+     "id": "43d4cf28-7699-4d98-ae91-6390c78ea379",
+     "rol": "",
+     "geval": "",
+     "soort": "regel",
+     "bestaat": true
+    },
+    {
+     "id": "0c7fcd86-8e77-4549-b4fa-33f299920908",
+     "rol": "",
+     "geval": "",
+     "soort": "regel",
+     "bestaat": true
+    }
+   ],
+   "te_toetsen": [],
+   "toelichting": "Import termijnen-team K3. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4)."
+  },
+  "keuze": {
+   "gekozen": "A",
+   "methode": "",
+   "uitkomst": "gekozen",
+   "motivering": "Keuze van de jurist van het team, overgenomen uit het logboek van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4): Het tijdvak is het jaar waarover de aanslag is vastgesteld; jaar is een soort van tijdvak."
+  },
+  "herkomst": "import"
+ },
+ {
+  "id": "5b3bba33-1371-4023-96af-4491e3625657",
+  "status": "gekozen",
+  "revisie": 2,
+  "soort": "interpretatiekeuze",
+  "soort_naam": "interpretatiekeuze",
+  "geadresseerde": "beleid",
+  "inhoud": {
+   "soort": "interpretatiekeuze",
+   "vraag": "Geldt rij 2 van R7 (de vervaldag van de termijn) ook voor een positieve aanslag van art. 9 lid 7?",
+   "lezingen": [
+    {
+     "label": "A",
+     "grondslag": [],
+     "omschrijving": "Ja, ook voor een positieve aanslag van lid 7."
+    },
+    {
+     "label": "B",
+     "grondslag": [],
+     "omschrijving": "Nee, alleen voor een aanslag van lid 6."
+    }
+   ],
+   "hangt_aan": [
+    {
+     "id": "f44d47d0-0746-45b8-8a53-94e5f654075b",
+     "rol": "",
+     "geval": "rij 2",
+     "soort": "geval",
+     "bestaat": true
+    }
+   ],
+   "te_toetsen": [],
+   "toelichting": "Import termijnen-team K4. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4)."
+  },
+  "keuze": {
+   "gekozen": "A",
+   "methode": "",
+   "uitkomst": "gekozen",
+   "motivering": "Keuze van de jurist van het team, overgenomen uit het logboek van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4): R7 rij 2 geldt ook voor een positieve aanslag van lid 7."
+  },
+  "herkomst": "import"
+ },
+ {
+  "id": "4fcd33a1-66cd-442d-91af-49820d88e9fe",
+  "status": "gekozen",
+  "revisie": 2,
+  "soort": "interpretatiekeuze",
+  "soort_naam": "interpretatiekeuze",
+  "geadresseerde": "beleid",
+  "inhoud": {
+   "soort": "interpretatiekeuze",
+   "vraag": "Welke aanslag wijst \"te betalen bedrag\" in art. 24 lid 1 aan?",
+   "lezingen": [
+    {
+     "label": "A",
+     "grondslag": [],
+     "omschrijving": "De aanslag met het te innen bedrag."
+    },
+    {
+     "label": "B",
+     "grondslag": [],
+     "omschrijving": "De aanslag met het uit te betalen bedrag."
+    }
+   ],
+   "hangt_aan": [
+    {
+     "id": "f44d47d0-0746-45b8-8a53-94e5f654075b",
+     "rol": "",
+     "geval": "rij 1",
+     "soort": "geval",
+     "bestaat": true
+    }
+   ],
+   "te_toetsen": [],
+   "toelichting": "Import termijnen-team K5. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4)."
+  },
+  "keuze": {
+   "gekozen": "A",
+   "methode": "",
+   "uitkomst": "gekozen",
+   "motivering": "Keuze van de jurist van het team, overgenomen uit het logboek van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4): \"Te betalen bedrag\" in art. 24 lid 1 wijst de aanslag met het te innen bedrag aan."
+  },
+  "herkomst": "import"
+ },
+ {
+  "id": "c6f1da95-39ac-4b9f-862e-fa5204423ad1",
+  "status": "gekozen",
+  "revisie": 2,
+  "soort": "interpretatiekeuze",
+  "soort_naam": "interpretatiekeuze",
+  "geadresseerde": "beleid",
+  "inhoud": {
+   "soort": "interpretatiekeuze",
+   "vraag": "Valt een aanslag van art. 9 lid 6 met één termijn terug op lid 1?",
+   "lezingen": [
+    {
+     "label": "A",
+     "grondslag": [],
+     "omschrijving": "Nee: de vervaldag volgt uit lid 6."
+    },
+    {
+     "label": "B",
+     "grondslag": [],
+     "omschrijving": "Ja: zoals bij lid 5 volzin 3 geldt dan lid 1."
+    }
+   ],
+   "hangt_aan": [
+    {
+     "id": "5d7792df-4495-409f-ada8-91d78221b8b1",
+     "rol": "",
+     "geval": "",
+     "soort": "regel",
+     "bestaat": true
+    },
+    {
+     "id": "0c7fcd86-8e77-4549-b4fa-33f299920908",
+     "rol": "",
+     "geval": "lid 6",
+     "soort": "geval",
+     "bestaat": true
+    }
+   ],
+   "te_toetsen": [],
+   "toelichting": "Import termijnen-team K6. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4)."
+  },
+  "keuze": {
+   "gekozen": "A",
+   "methode": "",
+   "uitkomst": "gekozen",
+   "motivering": "Keuze van de jurist van het team, overgenomen uit het logboek van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4): Lid 6 met één termijn valt niet terug op lid 1."
+  },
+  "herkomst": "import"
+ },
+ {
+  "id": "967755a3-f074-4ea6-8dc5-b102a2d77546",
+  "status": "gekozen",
+  "revisie": 2,
+  "soort": "interpretatiekeuze",
+  "soort_naam": "interpretatiekeuze",
+  "geadresseerde": "beleid",
+  "inhoud": {
+   "soort": "interpretatiekeuze",
+   "vraag": "Wat is \"eind van de maand\", ook bij \"telkens een maand later\"?",
+   "lezingen": [
+    {
+     "label": "A",
+     "grondslag": [],
+     "omschrijving": "De laatste dag van de kalendermaand; telkens een maand later valt weer op de laatste dag van de volgende maand."
+    },
+    {
+     "label": "B",
+     "grondslag": [],
+     "omschrijving": "Telkens een maand later valt op dezelfde dagtekening van de volgende maand."
+    }
+   ],
+   "hangt_aan": [
+    {
+     "id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+     "rol": "",
+     "geval": "lid 6",
+     "soort": "geval",
+     "bestaat": true
+    },
+    {
+     "id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+     "rol": "",
+     "geval": "lid 7",
+     "soort": "geval",
+     "bestaat": true
+    }
+   ],
+   "te_toetsen": [
+    {
+     "getoetst": false,
+     "uitkomst": "",
+     "bronsoort": "beleid",
+     "omschrijving": "bevestiging in de Leidraad Invordering 2008"
+    }
+   ],
+   "toelichting": "Import termijnen-team K7. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4)."
+  },
+  "keuze": {
+   "gekozen": "A",
+   "methode": "",
+   "uitkomst": "gekozen",
+   "motivering": "Keuze van de jurist van het team, overgenomen uit het logboek van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4): \"Eind van de maand\" is de laatste kalenderdag, ook bij \"telkens een maand later\". Beleid moet dat bevestigen."
+  },
+  "herkomst": "import"
+ },
+ {
+  "id": "2335c3d0-c6f6-4e87-82b1-2b8398c2ada6",
+  "status": "gekozen",
+  "revisie": 2,
+  "soort": "ontbrekend_uitvoeringsbeleid",
+  "soort_naam": "ontbrekend uitvoeringsbeleid",
+  "geadresseerde": "beleid",
+  "inhoud": {
+   "soort": "ontbrekend_uitvoeringsbeleid",
+   "vraag": "Leidraad 9.1 legt de enige of laatste termijn op 31 december; in het praktijkvoorbeeld schuift de laatste termijn dan van 15 naar 31 december.",
+   "lezingen": [],
+   "hangt_aan": [
+    {
+     "id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+     "rol": "",
+     "geval": "",
+     "soort": "regel",
+     "bestaat": true
+    }
+   ],
+   "te_toetsen": [
+    {
+     "getoetst": false,
+     "uitkomst": "",
+     "bronsoort": "beleid",
+     "omschrijving": "Leidraad Invordering 2008, 9.1"
+    }
+   ],
+   "toelichting": "Import termijnen-team U1. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4). Leidraad 9.1 staat als context in het werkgebied en is niet geannoteerd, dus draagt ze geen regel."
+  },
+  "keuze": {
+   "gekozen": "",
+   "methode": "",
+   "uitkomst": "gekozen",
+   "motivering": "Het beleid is er: Leidraad Invordering 2008, 9.1 stelt bij voorlopige aanslagen als bedoeld in art. 9 lid 5, gedagtekend in november of eerder, de vervaldag van de enige of laatste termijn op 31 december als de wet die eerder zou laten vallen; bij afwijkende boekjaren op de laatste dag van de maand. R4 volgt de wettekst. Leidraad 9.1 staat als context in dit werkgebied en is niet geannoteerd, dus R4 verwerkt de verschuiving niet; een eigen regel op 9.1 hoort bij een volgende analyse."
+  },
+  "herkomst": "import"
+ },
+ {
+  "id": "e9ab31d4-423c-4f62-bb41-650251cd5698",
+  "status": "gesignaleerd",
+  "revisie": 2,
+  "soort": "ontbrekend_uitvoeringsbeleid",
+  "soort_naam": "ontbrekend uitvoeringsbeleid",
+  "geadresseerde": "beleid",
+  "inhoud": {
+   "soort": "ontbrekend_uitvoeringsbeleid",
+   "vraag": "Wat is het tijdstip van verrekening bij uitbetaling in één keer?",
+   "lezingen": [],
+   "hangt_aan": [
+    {
+     "id": "ed2a648d-4c94-4d5a-8b44-105b89cdc617",
+     "rol": "",
+     "geval": "",
+     "soort": "regel",
+     "bestaat": true
+    },
+    {
+     "id": "f44d47d0-0746-45b8-8a53-94e5f654075b",
+     "rol": "",
+     "geval": "",
+     "soort": "regel",
+     "bestaat": true
+    }
+   ],
+   "te_toetsen": [
+    {
+     "getoetst": false,
+     "uitkomst": "",
+     "bronsoort": "beleid",
+     "omschrijving": "Leidraad Invordering 2008"
+    }
+   ],
+   "toelichting": "Import termijnen-team U2. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4)."
+  },
+  "keuze": {
+   "vorm": "beleidsregel",
+   "gekozen": "",
+   "methode": "",
+   "uitkomst": "gesignaleerd",
+   "motivering": "Ontbrekend beleid: Leidraad 9.3 zegt dat een voorlopige teruggaaf onder de drempel in één keer wordt uitbetaald, maar niet welk tijdstip dan voor de verrekening geldt. R7 rij 2 neemt de vervaldag van de termijn; bij uitbetaling in één keer is er geen termijn. Signaal aan het beleid.",
+   "geadresseerde": "beleid"
+  },
+  "herkomst": "import"
+ },
+ {
+  "id": "aabe71c1-99ac-428d-870c-dcddb0c8bf52",
+  "status": "gesignaleerd",
+  "revisie": 2,
+  "soort": "ontbrekend_uitvoeringsbeleid",
+  "soort_naam": "ontbrekend uitvoeringsbeleid",
+  "geadresseerde": "beleid",
+  "inhoud": {
+   "soort": "ontbrekend_uitvoeringsbeleid",
+   "vraag": "Hoe wordt het termijnbedrag afgerond, en waar landt het restant?",
+   "lezingen": [],
+   "hangt_aan": [
+    {
+     "id": "d55340bd-cba2-4017-af84-76a7f2be7107",
+     "rol": "",
+     "geval": "",
+     "soort": "regel",
+     "bestaat": true
+    }
+   ],
+   "te_toetsen": [
+    {
+     "getoetst": false,
+     "uitkomst": "",
+     "bronsoort": "beleid",
+     "omschrijving": "Leidraad Invordering 2008"
+    }
+   ],
+   "toelichting": "Import termijnen-team U3. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4)."
+  },
+  "keuze": {
+   "vorm": "beleidsregel",
+   "gekozen": "",
+   "methode": "",
+   "uitkomst": "gesignaleerd",
+   "motivering": "Ontbrekend beleid: art. 9 lid 5 tot en met 7 schrijven gelijke termijnen voor, maar wet en Leidraad zeggen niet hoe op centen wordt afgerond en in welke termijn een restant valt. R5 rekent het bedrag gedeeld door het aantal termijnen; de voorbeelden gebruiken deelbare bedragen. Signaal aan het beleid.",
+   "geadresseerde": "beleid"
+  },
+  "herkomst": "import"
+ },
+ {
+  "id": "96f6c88e-f0be-4022-8d73-e86592c50166",
+  "status": "gesignaleerd",
+  "revisie": 2,
+  "soort": "ontbrekend_uitvoeringsbeleid",
+  "soort_naam": "ontbrekend uitvoeringsbeleid",
+  "geadresseerde": "beleid",
+  "inhoud": {
+   "soort": "ontbrekend_uitvoeringsbeleid",
+   "vraag": "Welke vervaldagen gelden bij een dagtekening op de 29e tot en met de 31e, en welke laatste dag bij \"telkens een maand later\"?",
+   "lezingen": [],
+   "hangt_aan": [
+    {
+     "id": "483f0890-ca75-4e8d-becc-a03abdd4b8d9",
+     "rol": "",
+     "geval": "",
+     "soort": "regel",
+     "bestaat": true
+    },
+    {
+     "id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+     "rol": "",
+     "geval": "",
+     "soort": "regel",
+     "bestaat": true
+    }
+   ],
+   "te_toetsen": [
+    {
+     "getoetst": false,
+     "uitkomst": "",
+     "bronsoort": "beleid",
+     "omschrijving": "Leidraad Invordering 2008, 9.5"
+    }
+   ],
+   "toelichting": "Import termijnen-team U4. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4). De laatste dag van de maand staat alleen in de rekenvoorbeelden van de Leidraad; voor een dagtekening op de 29e tot en met de 31e geeft de bron geen uitkomst."
+  },
+  "keuze": {
+   "vorm": "beleidsregel",
+   "gekozen": "",
+   "methode": "",
+   "uitkomst": "gesignaleerd",
+   "motivering": "Gedeeltelijk beleid: Leidraad 9.5 geeft de regel voor de laatste dag van de maand (31 oktober wordt 30 november) en voor een andere dag (dezelfde dagnummer een maand later), maar niet wat er gebeurt bij een dagtekening op de 29e of 30e als de volgende maand die dag niet heeft, en niet of 'telkens een maand later' na een vervaldag op de laatste dag steeds de laatste dag blijft. Signaal aan het beleid.",
+   "geadresseerde": "beleid"
+  },
+  "herkomst": "import"
+ },
+ {
+  "id": "9c49bc85-b757-4855-b88b-a92f50f5d10b",
+  "status": "gekozen",
+  "revisie": 2,
+  "soort": "ontbrekend_uitvoeringsbeleid",
+  "soort_naam": "ontbrekend uitvoeringsbeleid",
+  "geadresseerde": "beleid",
+  "inhoud": {
+   "soort": "ontbrekend_uitvoeringsbeleid",
+   "vraag": "In welk tijdvak geldt de drempel van € 49 per maand?",
+   "lezingen": [],
+   "hangt_aan": [
+    {
+     "id": "ed2a648d-4c94-4d5a-8b44-105b89cdc617",
+     "rol": "",
+     "geval": "",
+     "soort": "regel",
+     "bestaat": true
+    }
+   ],
+   "te_toetsen": [
+    {
+     "getoetst": false,
+     "uitkomst": "",
+     "bronsoort": "beleid",
+     "omschrijving": "Leidraad Invordering 2008, 9.3"
+    }
+   ],
+   "toelichting": "Import termijnen-team U5. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4)."
+  },
+  "keuze": {
+   "gekozen": "",
+   "methode": "",
+   "uitkomst": "gekozen",
+   "motivering": "Getoetst bij de BWB: Leidraad 9.3 noemt € 49 per maand in de toestand vanaf 1 juli 2026 (Stcrt. 2026, 23373) en € 23 per maand in de toestand van 1 januari tot en met 30 juni 2026. Beide waarden staan als parameterwaarde met hun tijdvak vast."
+  },
+  "herkomst": "import"
+ },
+ {
+  "id": "c3abf339-ab37-4d34-a51f-5f9cfe544ed6",
+  "status": "gekozen",
+  "revisie": 3,
+  "soort": "ontbrekend_uitvoeringsbeleid",
+  "soort_naam": "ontbrekend uitvoeringsbeleid",
+  "geadresseerde": "beleid",
+  "inhoud": {
+   "soort": "ontbrekend_uitvoeringsbeleid",
+   "vraag": "Wat zegt Leidraad 24.3 over de verrekening?",
+   "lezingen": [],
+   "hangt_aan": [
+    {
+     "id": "43d4cf28-7699-4d98-ae91-6390c78ea379",
+     "rol": "",
+     "geval": "",
+     "soort": "regel",
+     "bestaat": true
+    }
+   ],
+   "te_toetsen": [
+    {
+     "getoetst": false,
+     "uitkomst": "",
+     "bronsoort": "beleid",
+     "omschrijving": "Leidraad Invordering 2008, 24.3"
+    }
+   ],
+   "toelichting": "Import termijnen-team U6. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4). Leidraad 24.3 is niet gelezen."
+  },
+  "keuze": {
+   "gekozen": "",
+   "methode": "",
+   "uitkomst": "gekozen",
+   "motivering": "Leidraad 24.3 gaat niet over het tijdstip van verrekening (R7) maar over de bevoegdheid om binnen de betalingstermijn te verrekenen (R8); daarom omgehangen naar R8. 24.3: niet automatisch verrekenen met aanslagen die nog niet invorderbaar zijn; bij een voorlopige aanslag IB/Vpb gedagtekend in het jaar alleen voor zover de termijnen zijn verstreken, behalve in de gevallen van art. 10 lid 1 onder b, c of d. R8 volgt de wet (de bevoegdheid); 24.3 staat als context en is niet geannoteerd, dus R8 verwerkt die beperking niet."
+  },
+  "herkomst": "import"
+ },
+ {
+  "id": "75889bde-27eb-4667-9cbd-999c26186856",
+  "status": "gekozen",
+  "revisie": 2,
+  "soort": "onderzoekspunt",
+  "soort_naam": "onderzoekspunt",
+  "geadresseerde": "intern",
+  "inhoud": {
+   "soort": "onderzoekspunt",
+   "vraag": "Is het citaat van Leidraad 9.5 en 9.3 gelijk aan de officiële tekst?",
+   "lezingen": [],
+   "hangt_aan": [
+    {
+     "id": "483f0890-ca75-4e8d-becc-a03abdd4b8d9",
+     "rol": "",
+     "geval": "",
+     "soort": "regel",
+     "bestaat": true
+    },
+    {
+     "id": "ed2a648d-4c94-4d5a-8b44-105b89cdc617",
+     "rol": "",
+     "geval": "",
+     "soort": "regel",
+     "bestaat": true
+    }
+   ],
+   "te_toetsen": [
+    {
+     "getoetst": false,
+     "uitkomst": "",
+     "bronsoort": "beleid",
+     "omschrijving": "de officiële tekst van Leidraad Invordering 2008, 9.3 en 9.5"
+    }
+   ],
+   "toelichting": "Import termijnen-team O1. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4). De bronlezer leest geen Leidraad-onderdelen; R3 en R6 zijn alleen tegen de graaf getoetst."
+  },
+  "keuze": {
+   "gekozen": "",
+   "methode": "",
+   "uitkomst": "gekozen",
+   "motivering": "Getoetst: de tekst van Leidraad 9.3 in de graaf is gelijk aan de officiële tekst bij de BWB (toestand vanaf 1 juli 2026). De tekst van 9.5 in de graaf komt via de importer uit dezelfde BWB-toestand; elke markering is door de api letterlijk op haar ankers getoetst."
+  },
+  "herkomst": "import"
+ },
+ {
+  "id": "3de445b3-096a-4a8d-86bb-b30e807cb54c",
+  "status": "gekozen",
+  "revisie": 2,
+  "soort": "onderzoekspunt",
+  "soort_naam": "onderzoekspunt",
+  "geadresseerde": "intern",
+  "inhoud": {
+   "soort": "onderzoekspunt",
+   "vraag": "Geldt de wettelijke betalingstermijn van zes weken ook in de toestanden tussen 1 januari 2025 en 1 oktober 2026?",
+   "lezingen": [],
+   "hangt_aan": [
+    {
+     "id": "5d7792df-4495-409f-ada8-91d78221b8b1",
+     "rol": "",
+     "geval": "",
+     "soort": "regel",
+     "bestaat": true
+    }
+   ],
+   "te_toetsen": [
+    {
+     "getoetst": false,
+     "uitkomst": "",
+     "bronsoort": "wettekst",
+     "omschrijving": "de toestanden van art. 9 lid 1 Invorderingswet 1990 tussen 1 januari 2025 en 1 oktober 2026"
+    }
+   ],
+   "toelichting": "Import termijnen-team O2. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4). De zes weken zijn vastgesteld in de toestanden van 1 januari 2025 en 1 oktober 2026 van art. 9 lid 1 Invorderingswet 1990; de toestanden daartussen zijn niet gelezen."
+  },
+  "keuze": {
+   "gekozen": "",
+   "methode": "",
+   "uitkomst": "gekozen",
+   "motivering": "Getoetst bij de BWB: art. 9 lid 1 Invorderingswet 1990 luidt in de toestanden vanaf 1 januari 2025, 1 januari 2026, 1 juli 2026 en 1 oktober 2026 telkens 'zes weken na de dagtekening van het aanslagbiljet'. De parameterwaarde draagt nu geldig vanaf 1 januari 2025."
+  },
+  "herkomst": "import"
+ },
+ {
+  "id": "d757c461-9b74-47e1-8668-372fa024a1e0",
+  "status": "gekozen",
+  "revisie": 2,
+  "soort": "gat_in_de_annotatie",
+  "soort_naam": "gat in de annotatie",
+  "geadresseerde": "intern",
+  "inhoud": {
+   "soort": "gat_in_de_annotatie",
+   "vraag": "Er is geen gemarkeerde formulering voor de operatoren tellen van maanden, tijdsduur na tijdstip en gedeeld door.",
+   "lezingen": [],
+   "hangt_aan": [
+    {
+     "id": "0c7fcd86-8e77-4549-b4fa-33f299920908",
+     "rol": "",
+     "geval": "",
+     "soort": "regel",
+     "bestaat": true
+    },
+    {
+     "id": "5d7792df-4495-409f-ada8-91d78221b8b1",
+     "rol": "",
+     "geval": "",
+     "soort": "regel",
+     "bestaat": true
+    },
+    {
+     "id": "483f0890-ca75-4e8d-becc-a03abdd4b8d9",
+     "rol": "",
+     "geval": "",
+     "soort": "regel",
+     "bestaat": true
+    },
+    {
+     "id": "b74692a1-929f-4933-b4af-4091a5313c1c",
+     "rol": "",
+     "geval": "",
+     "soort": "regel",
+     "bestaat": true
+    },
+    {
+     "id": "d55340bd-cba2-4017-af84-76a7f2be7107",
+     "rol": "",
+     "geval": "",
+     "soort": "regel",
+     "bestaat": true
+    }
+   ],
+   "te_toetsen": [],
+   "toelichting": "Import termijnen-team G1. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4). Zonder formulering wordt een operator geen begrip; de regeltekst noemt de bewerking (gat A2 uit het plan)."
+  },
+  "keuze": {
+   "gekozen": "",
+   "methode": "",
+   "uitkomst": "gekozen",
+   "motivering": "Aanvaard: de wettekst heeft geen eigen formulering voor tellen van maanden, tijdsduur na tijdstip en gedeeld door; ze liggen besloten in 'zoveel gelijke termijnen als …' en 'zes weken na'. In de regels staan ze als vaste taal van het patroon. Er valt niets te markeren."
+  },
+  "herkomst": "import"
+ },
+ {
+  "id": "88374e65-7dd3-49ea-ae61-e6adaf489ea3",
+  "status": "gekozen",
+  "revisie": 2,
+  "soort": "gat_in_de_annotatie",
+  "soort_naam": "gat in de annotatie",
+  "geadresseerde": "intern",
+  "inhoud": {
+   "soort": "gat_in_de_annotatie",
+   "vraag": "Geval lid 7 van R5 heeft geen invoer voor het bedrag: de tekst heeft er geen formulering voor.",
+   "lezingen": [],
+   "hangt_aan": [
+    {
+     "id": "d55340bd-cba2-4017-af84-76a7f2be7107",
+     "rol": "",
+     "geval": "lid 7",
+     "soort": "geval",
+     "bestaat": true
+    }
+   ],
+   "te_toetsen": [],
+   "toelichting": "Import termijnen-team G2. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4)."
+  },
+  "keuze": {
+   "gekozen": "",
+   "methode": "",
+   "uitkomst": "gekozen",
+   "motivering": "Aanvaard: art. 9 lid 7 noemt het bedrag niet. Het geval lid 7 van R5 gebruikt het begrip bedrag van de belastingaanslag, dat rust op art. 13 lid 1 AWR."
+  },
+  "herkomst": "import"
+ },
+ {
+  "id": "79353360-74a4-47ef-a7d6-273392377c85",
+  "status": "gekozen",
+  "revisie": 2,
+  "soort": "gat_in_de_annotatie",
+  "soort_naam": "gat in de annotatie",
+  "geadresseerde": "intern",
+  "inhoud": {
+   "soort": "gat_in_de_annotatie",
+   "vraag": "De voorwaarde van geval rij 2 van R7 (lid 6 en lid 7) is niet als eigen markering gelegd.",
+   "lezingen": [],
+   "hangt_aan": [
+    {
+     "id": "f44d47d0-0746-45b8-8a53-94e5f654075b",
+     "rol": "",
+     "geval": "rij 2",
+     "soort": "geval",
+     "bestaat": true
+    }
+   ],
+   "te_toetsen": [],
+   "toelichting": "Import termijnen-team G3. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4)."
+  },
+  "keuze": {
+   "gekozen": "",
+   "methode": "",
+   "uitkomst": "gekozen",
+   "motivering": "Aanvaard: de voorwaarde van rij 2 ('met betrekking tot een verrekening van een termijn van een belastingaanslag als bedoeld in artikel 9, zesde en zevende lid') ligt binnen de afleidingsregel die de grondslag van dat geval is; de grondslag draagt haar. Een aparte markering voegt niets toe."
+  },
+  "herkomst": "import"
+ },
+ {
+  "id": "3181495b-4ece-4bfb-aad1-c19e33efa688",
+  "status": "gekozen",
+  "revisie": 2,
+  "soort": "gat_in_de_annotatie",
+  "soort_naam": "gat in de annotatie",
+  "geadresseerde": "intern",
+  "inhoud": {
+   "soort": "gat_in_de_annotatie",
+   "vraag": "Een uitzondering_op naar Awb 4:93 lid 3 kan niet: dat lid staat als context in de selectie en heeft geen elementen.",
+   "lezingen": [],
+   "hangt_aan": [
+    {
+     "id": "f44d47d0-0746-45b8-8a53-94e5f654075b",
+     "rol": "",
+     "geval": "",
+     "soort": "regel",
+     "bestaat": true
+    }
+   ],
+   "te_toetsen": [],
+   "toelichting": "Import termijnen-team G4. Overgenomen uit het logboek van het team van 19 november 2026 (docs/architectuur/afleidingsregels-termijnen-team.md, §4)."
+  },
+  "keuze": {
+   "gekozen": "",
+   "methode": "",
+   "uitkomst": "gekozen",
+   "motivering": "Opgelost: een relatie naar een hele bepaling kan nu (M-1-1). De afleidingsregel in de slottekst van art. 24 lid 1 heeft een uitzondering_op naar Awb 4:93 lid 3 gekregen."
+  },
+  "herkomst": "import"
+ },
+ {
+  "id": "bdb052f1-c0e2-4fd1-87eb-3b9fa31d52b9",
+  "status": "gekozen",
+  "revisie": 2,
+  "soort": "onderzoekspunt",
+  "soort_naam": "onderzoekspunt",
+  "geadresseerde": "intern",
+  "inhoud": {
+   "soort": "onderzoekspunt",
+   "vraag": "Bij het naspelen van S01 klopt stap S01.3 “Oplegging van de negatieve voorlopige aanslag winstaandeel over hetzelfde tijdvak” niet: De stap mist de uitbetaling van de teruggaaf in termijnen of in één keer (Leidraad 2008 9.3, regel R6); de doorwerking van art. 72 Mijnbouwwet is alleen context en niet geanalyseerd.",
+   "lezingen": [],
+   "hangt_aan": [
+    {
+     "id": "st-eafa7faa59",
+     "rol": "",
+     "geval": "",
+     "soort": "stap",
+     "scenario": "16e5a1c0-3bf6-49d0-a68c-7c31957a8f41",
+     "bestaat": true
+    }
+   ],
+   "te_toetsen": [],
+   "toelichting": "Vastgelegd bij het naspelen van S01 Happy scenario Termijnen (revisie 5)."
+  },
+  "keuze": {
+   "gekozen": "",
+   "methode": "",
+   "uitkomst": "gekozen",
+   "motivering": "Aanvaard als afbakening: S01.3 laat de uitbetaling in termijnen of in één keer (R6) bewust weg, en art. 72 Mijnbouwwet is alleen context. Een variant van het scenario met de uitbetaling hoort bij een volgende analyse."
+  },
+  "herkomst": "jurist"
+ }
+]
