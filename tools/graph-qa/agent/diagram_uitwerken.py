@@ -18,6 +18,8 @@ import json
 import re
 from typing import Any
 
+from . import regels_kern
+
 #: De actie van de suggestie en het commando *Werk dit diagram uit* (`agent.models.DIAGRAM_ACTIES`).
 ACTIE = "diagram_uitwerken"
 #: Hoeveel formuleringen het overzicht hooguit noemt; de rest staat in het diagram zelf.
@@ -26,8 +28,6 @@ MAX_FORMULERINGEN = 40
 #: De klassen die in 3a geen eigen begrip krijgen (skill `begripverwachting.json`: `omschrijving` of `definitie`).
 #: `tests/routes/test_diagram_uitwerken.py` houdt dit gelijk aan de skill.
 GEEN_EIGEN_BEGRIP = frozenset({"Voorwaarde", "Brondefinitie"})
-#: De klassen die een afleidingsregel kunnen dragen (`regels_kern.inventaris`: de soorten dragers van een regel).
-REGELDRAGERS = frozenset({"Afleidingsregel", "Rechtsbetrekking", "Tijdsaanduiding"})
 
 #: De volgende stap, in de volgorde van de methode: eerst de begrippen, dan de regels, dan de voorbeelden en de keuzes.
 #: Per stap de actie van de suggestie (een taak van een agent uit `ACTIE_TAAK`, of de keuzekaart) en haar tekst.
@@ -80,7 +80,7 @@ def _nodig(f: dict[str, Any]) -> list[str]:
     nodig = []
     if f["verwacht_begrip"] and not f["begrippen"]:
         nodig.append("begrip")
-    if f["klasse"] in REGELDRAGERS and not f["regels"]:
+    if f["regeldrager"] and not f["regels"]:
         nodig.append("regel")
     if any(v["aantal"] == 0 or v["open"] or v["onjuist"] for v in f["voorbeelden"].values()):
         nodig.append("voorbeeld")
@@ -89,10 +89,28 @@ def _nodig(f: dict[str, Any]) -> list[str]:
     return nodig
 
 
+def regeldragers(weergave: dict[str, Any], *, bron_iri: str, label: str = "", skelet: dict[str, Any] | None = None,
+                 begrippen: dict[str, Any] | None = None) -> set[str]:
+    """De markeringen waarop een regel rust, met dezelfde telling als de regels-agent (`regels_kern.inventaris`): een
+    Tijdsaanduiding die alleen iets kwalificeert of een Rechtsbetrekking zonder voorwaarde is geen drager, dus daar
+    staat geen "nog geen regel". `begrippen` is het antwoord van `GET …/begrippen` (de begrippen en `primair`)."""
+    b = begrippen or {}
+    d = regels_kern.Dossier(
+        bepalingen=[{"bron_iri": bron_iri, "label": label,
+                     "lijst": {"elementen": weergave.get("elementen") or [], "relaties": weergave.get("relaties") or []},
+                     "skelet": {"regels": (skelet or {}).get("regels") or []}}],
+        begrippen=[{"id": x["id"], "naam": (x.get("inhoud") or {}).get("naam", ""), "status": x.get("status", "")}
+                   for x in b.get("begrippen") or []],
+        primair=b.get("primair") or {})
+    return {x.element_id for x in regels_kern.inventaris(d)}
+
+
 def bouw(weergave: dict[str, Any], herleiding: dict[str, Any], regels: list[dict[str, Any]], *,
-         bron_iri: str, label: str = "") -> dict[str, Any]:
+         bron_iri: str, label: str = "", skelet: dict[str, Any] | None = None,
+         begrippen: dict[str, Any] | None = None) -> dict[str, Any]:
     """Het overzicht uit wat de api geeft. Een afgewezen markering telt niet; de volgorde is die van de weergave."""
     rust = _op_markering(herleiding)
+    dragers = regeldragers(weergave, bron_iri=bron_iri, label=label, skelet=skelet, begrippen=begrippen)
     vb = _voorbeelden(regels)
     elementen = [e for e in weergave.get("elementen") or [] if e.get("lifecycle") != "rejected"]
     formuleringen = []
@@ -100,6 +118,7 @@ def bouw(weergave: dict[str, Any], herleiding: dict[str, Any], regels: list[dict
         op = rust.get(e.get("id", ""), {})
         f = {"id": e.get("id", ""), "klasse": e.get("klasse", ""), "tekst": e.get("tekst", ""),
              "verwacht_begrip": e.get("klasse", "") not in GEEN_EIGEN_BEGRIP,
+             "regeldrager": e.get("id", "") in dragers,
              "begrippen": op.get("begrip", []), "regels": op.get("regel", []),
              "voorbeelden": {r["id"]: vb.get(r["id"], {"aantal": 0, "open": 0, "onjuist": 0}) for r in op.get("regel", [])},
              "open_punten": op.get("open_punt", [])}
@@ -132,7 +151,7 @@ def _regel_tekst(f: dict[str, Any]) -> str:
                       + (f", {v['open']} open" if v.get("open") else "")
                       + (f", {v['onjuist']} onjuist" if v.get("onjuist") else ""))
             delen.append(f"regel {_naam([r])}, {vtekst}")
-    elif f["klasse"] in REGELDRAGERS:
+    elif f["regeldrager"]:
         delen.append("nog geen regel")
     open_ = [p for p in f["open_punten"] if p["stand"] == "open"]
     if open_:

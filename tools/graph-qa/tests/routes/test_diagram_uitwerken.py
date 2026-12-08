@@ -88,6 +88,55 @@ def test_na_de_begrippen_de_regels():
     assert kaart["volgende"]["actie"] == "regels_opstellen" and kaart["volgende"]["aantal"] == 1
 
 
+def _el(i, klasse, tekst, start):
+    return {"id": i, "klasse": klasse, "tekst": tekst, "lifecycle": "accepted", "eigenaar_iri": BRON,
+            "ankers": [{"start": start, "eind": start + len(tekst), "bron_iri": BRON}]}
+
+
+def _rel(i, soort, van, naar, volgorde=None):
+    return {"id": i, "type": soort, "van": {"soort": "element", "id": van}, "naar": {"soort": "element", "id": naar},
+            "volgorde": volgorde, "lifecycle": "voorgesteld"}
+
+
+def test_een_regel_alleen_waar_de_regels_agent_een_drager_ziet():
+    """Review 8 dec 2026, bevinding 9: dezelfde telling als `regels_kern.inventaris`. Een termijn die alleen kwalificeert
+    en een Rechtsbetrekking zonder voorwaarde dragen geen regel; een termijn met een Operator erin en een Rechtsbetrekking
+    met een voorwaarde wel. Anders bleef *Stel regels op* de volgende stap terwijl de agent niets vond."""
+    tekst = "zes weken na de dagtekening"
+    w = {"elementen": [
+        _el("t1", "Tijdsaanduiding", "jaarlijks", 0),
+        _el("rb1", "Rechtsbetrekking", "de ontvanger verleent uitstel", 20),
+        _el("t2", "Tijdsaanduiding", tekst, 100), _el("op", "Operator", "na", 110),
+        _el("p", "Parameter en parameterwaarde", "zes weken", 100), _el("v", "Variabele en variabelewaarde",
+                                                                         "de dagtekening", 113),
+    ], "relaties": [_rel("R1", "operand", "p", "op", 1), _rel("R2", "operand", "v", "op", 2)]}
+    kaart = du.bouw(w, {"groepen": []}, [], bron_iri=BRON)
+    per = {f["id"]: f for f in kaart["formuleringen"]}
+    assert "regel" not in per["t1"]["nodig"] and "regel" not in per["rb1"]["nodig"]
+    assert "regel" in per["t2"]["nodig"]
+    tekst_ = du.samenvatting(kaart)
+    assert tekst_.count("nog geen regel") == 1
+    # Met een voorwaarde draagt de Rechtsbetrekking wel een regel.
+    w["elementen"].append(_el("vw", "Voorwaarde", "als de schuld klein is", 60))
+    w["relaties"].append(_rel("R3", "voorwaarde", "rb1", "vw"))
+    per = {f["id"]: f for f in du.bouw(w, {"groepen": []}, [], bron_iri=BRON)["formuleringen"]}
+    assert "regel" in per["rb1"]["nodig"]
+
+
+def test_de_begrippen_van_het_werkgebied_bepalen_de_drager():
+    """Een Afleidingsregel die een Rechtsbetrekking met hetzelfde begrip omvat: de drager is de Rechtsbetrekking (de
+    skill), dus de Afleidingsregel eromheen krijgt geen "nog geen regel"; dat weet het diagram alleen met `primair`."""
+    w = {"elementen": [_el("ar", "Afleidingsregel", "De verrekening is ook mogelijk ingeval", 0),
+                       _el("rb", "Rechtsbetrekking", "De verrekening is ook mogelijk", 0)], "relaties": []}
+    begrippen = {"begrippen": [{"id": "bv", "inhoud": {"naam": "bevoegdheid tot verrekening"}, "status": "concept"},
+                               {"id": "bbv", "inhoud": {"naam": "bepalen van de bevoegdheid tot verrekening"},
+                                "status": "concept"}],
+                 "primair": {"rb": {"begrip_id": "bv", "naam": "bevoegdheid tot verrekening"},
+                             "ar": {"begrip_id": "bbv", "naam": "bepalen van de bevoegdheid tot verrekening"}}}
+    per = {f["id"]: f for f in du.bouw(w, {"groepen": []}, [], bron_iri=BRON, begrippen=begrippen)["formuleringen"]}
+    assert "regel" not in per["ar"]["nodig"] and "regel" in per["rb"]["nodig"]
+
+
 def test_alles_rond_noemt_het_naspelen():
     w = {"elementen": [WEERGAVE["elementen"][0]]}
     kaart = du.bouw(w, HERLEIDING, REGELS, bron_iri=BRON)
@@ -125,10 +174,14 @@ class NepApi:
         self.kapot = kapot
 
     async def haal_weergave(self, bron_iri, vorm):
-        assert (bron_iri, vorm) == (BRON, "lijst")
+        assert bron_iri == BRON and vorm in ("lijst", "skelet")
         if self.kapot:
             raise RuntimeError("api weg")
-        return WEERGAVE
+        return WEERGAVE if vorm == "lijst" else {"regels": []}
+
+    async def lijst_begrippen(self, werkgebied_id):
+        assert werkgebied_id == "wg1"
+        return {"begrippen": [], "primair": {}}
 
     async def haal_herleiding(self, werkgebied_id, ingang="soort"):
         assert werkgebied_id == "wg1"

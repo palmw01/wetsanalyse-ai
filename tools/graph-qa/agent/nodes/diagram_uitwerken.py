@@ -42,13 +42,17 @@ def bouw_diagram_node(b, state: State) -> dict[str, Any]:
     gebouwd: dict[str, Any] = {}
 
     def bouw() -> str:
-        async def lees(_stuur) -> tuple[dict[str, Any], dict[str, Any], list[dict[str, Any]]]:
+        async def lees(_stuur) -> tuple[dict[str, Any], ...]:
             async with met_api(b, state.get("user_id", "")) as api:
                 return (await api.haal_weergave(bron_iri, "lijst"), await api.haal_herleiding(wid),
-                        await api.lijst_regels(wid))
+                        await api.lijst_regels(wid), await api.haal_weergave(bron_iri, "skelet"),
+                        await api.lijst_begrippen(wid))
 
-        weergave, herleiding, regels = draai(lees, loop=b.loop, schrijf=lambda _e: None)
-        kaart = du.bouw(weergave, herleiding, regels, bron_iri=bron_iri, label=label)
+        weergave, herleiding, regels, skelet, begrippen = draai(lees, loop=b.loop, schrijf=lambda _e: None)
+        # Welke markering een regel draagt, telt de regels-agent: dezelfde inventaris, anders blijft *Stel regels op*
+        # de volgende stap terwijl de agent niets vindt.
+        kaart = du.bouw(weergave, herleiding, regels, bron_iri=bron_iri, label=label, skelet=skelet,
+                        begrippen=begrippen)
         gebouwd["kaart"] = kaart
         return du.voor_model(kaart)
 
