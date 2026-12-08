@@ -289,7 +289,8 @@ def test_scenario_verband():
             "toen": {"toestand_voor": [{"tekst": "Jansen moet de aanslag betalen"}]},
             "gaten": [{"code": "geen_relatie", "reden": "Geen relatie geeft het gevolg van deze stap."}]}
     aanbod = [{"id": "el-1", "tekst": "is de belastingschuldige een aanmaning verschuldigd", "bepaling": "Artikel 11"}]
-    sav.stel_vraag(llm, "m", stap, "Analysevraag: Wanneer volgt een aanmaning?", aanbod)
+    sav.stel_vraag(llm, "m", stap, "Analysevraag: Wanneer volgt een aanmaning?", aanbod,
+                   rechtssubject={"rol": "belastingschuldige", "naam": "Jansen (voorbeeld)"})
     _vergelijk("scenario_verband", llm.calls)
 
 
