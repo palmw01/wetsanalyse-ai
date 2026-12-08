@@ -99,8 +99,9 @@ try {
   // --- Een suggestie met een actie: vaste route, geen modus, context of doel ---
   const suggesties = page.getByTestId("vraag-suggesties").getByRole("button");
   // Spoor I7: ook *Kies een thema*; spoor J: *Bepaal de bronnen per deelvraag* in plaats van de losse zoekknop;
-  // fase 4a: *Kies een lezing*; fase 4b (R5): vier handelingen voor de afleidingsregels; fase 4d: *Werk dit werkgebied uit*.
-  assert.equal(await suggesties.count(), 17);
+  // fase 4a: *Kies een lezing*; fase 4b (R5): vier handelingen voor de afleidingsregels; fase 4d: *Werk dit werkgebied uit*;
+  // fase 5c: *Vul het scenario aan uit de analyse*.
+  assert.equal(await suggesties.count(), 18);
   assert.equal(await page.getByRole("button", { name: "Zoek bepalingen bij alle deelvragen" }).count(), 0);
   await page.getByRole("button", { name: "Bepaal de bronnen per deelvraag" }).click();
   await wachtOp(1);
