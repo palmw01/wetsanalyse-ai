@@ -1461,7 +1461,8 @@ bestaat los van de gesprekken.
   - **Vijf tabs als paden** (`PROJECT_TABS`, `projectPad` in `lib/werkgebiedPaden.ts`): Overzicht
     (`OverzichtTab`: tellers, de analyseopdracht met de analysevraag centraal, het blok *Startactiviteiten* (G8,
     `StartActiviteiten`, rekenkern `lib/startactiviteiten.ts` op de gegenereerde `lib/jasStartactiviteiten.ts`: aanleiding en
-    typologie als keuze, het advies bij de aanleiding als `Voorstel` met *Overnemen* of *Aanpassen*, een afwijking vraagt
+    typologie als keuze, alleen te wijzigen na de ene *Bewerken* in de kop (aanleiding, typologie en set in één formulier,
+    één PATCH bij *Opslaan*, zoals elk bewerkblok), het advies bij de aanleiding als `Voorstel` met *Overnemen* of *Aanpassen*, een afwijking vraagt
     een reden; browserregressie `scripts/test-startactiviteiten.mjs`), deelvragen als rijen naar hun
     pagina, de laatste gesprekken, de artefacten), Gesprekken (`GesprekkenTab`: de eigen gesprekken, een klik
     opent de werkplek), Bronnen (`BronnenRegister` om `BronnenBijDeelvraag`, spoor K/L: **één lijst, per deelvraag

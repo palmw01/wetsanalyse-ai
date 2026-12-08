@@ -12,7 +12,8 @@
  *  - *Overnemen* stuurt precies het advies, zonder redenen;
  *  - aanpassen: een afwijking zonder reden houdt *Opslaan* tegen; met redenen gaat de set in methodevolgorde mee;
  *  - de afwijkingen staan daarna met hun reden in het blok (axe);
- *  - de typologie kiezen is een PATCH met de code;
+ *  - bewerken gaat zoals overal: zonder *Bewerken* is er geen invoerveld, en één *Bewerken* in de kop opent aanleiding,
+ *    typologie en set samen; pas *Opslaan* stuurt een PATCH, met alleen wat veranderde (de typologie als code);
  *  - op 390 px schuift de pagina niet zijwaarts.
  */
 import assert from "node:assert/strict";
@@ -80,6 +81,7 @@ try {
   await advies.getByText("alleen gegevensmodel en regelmodel").waitFor();
   await kaart.getByText(ADVIES.open_punt).waitFor();
   assert.equal(await kaart.locator("[data-startactiviteiten-set]").count(), 0, "zonder keuze is er nog geen set");
+  assert.equal(await kaart.locator("select, input").count(), 0, "zonder Bewerken is er niets te wijzigen");
   // Het doel staat één keer op de pagina: de codes onder de doeltekst in de analyseopdracht, niet bij de startactiviteiten.
   const doel = page.locator('[data-kaart="analyseopdracht"] [data-dossier-veld="doel"]');
   await doel.locator("[data-doel-codes]").getByText("Bruikbaar voor de bouw van webservices").waitFor();
@@ -94,7 +96,7 @@ try {
   await kaart.getByText("Advies overgenomen").waitFor();
 
   // Aanpassen: 6 eruit, 3c erbij. Zonder redenen kan opslaan niet.
-  await kaart.getByRole("button", { name: "Set startactiviteiten bewerken" }).click();
+  await kaart.getByRole("button", { name: "Startactiviteiten bewerken" }).click();
   const form = kaart.locator("[data-startactiviteiten-formulier]");
   await form.locator('[data-activiteit="6"]').uncheck();
   await form.locator('[data-activiteit="3c"]').check();
@@ -115,10 +117,15 @@ try {
     await kaart.screenshot({ path: `${process.env.STARTACTIVITEITEN_SCREENSHOT}/startactiviteiten.png` });
   }
 
-  // De typologie is een code.
+  // De typologie is een code, en gaat pas mee na Opslaan.
   const voor = patches.length;
+  await kaart.getByRole("button", { name: "Startactiviteiten bewerken" }).click();
   await kaart.locator("select[data-startactiviteiten-typologie]").selectOption("it_herbouw");
+  await page.waitForTimeout(300);
+  assert.equal(patches.length, voor, "een keuze in het formulier slaat niet meteen op");
+  await form.getByRole("button", { name: "Opslaan" }).click();
   for (let i = 0; i < 50 && patches.length === voor; i++) await page.waitForTimeout(100);
+  await kaart.locator("[data-startactiviteiten-typologie]").getByText("IT vernieuwen of herbouwen").waitFor();
   assert.deepEqual(Object.keys(patches.at(-1)).sort(), ["typologie", "verwachte_revisie"]);
   assert.equal(patches.at(-1).typologie, "it_herbouw");
 
@@ -130,7 +137,7 @@ try {
 
   assert.deepEqual(errors, []);
   controleerOnbekend();
-  console.log("Browser OK: het advies als voorstel met notities en open punt (axe); overnemen; aanpassen vraagt een reden per afwijking en bewaart in methodevolgorde; de typologie als code; smal scherm.");
+  console.log("Browser OK: het advies als voorstel met notities en open punt (axe); overnemen; aanpassen vraagt een reden per afwijking en bewaart in methodevolgorde; pas na Bewerken en Opslaan, de typologie als code; smal scherm.");
 } finally {
   await browser.close();
 }
