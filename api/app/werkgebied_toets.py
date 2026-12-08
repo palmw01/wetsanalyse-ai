@@ -51,7 +51,7 @@ ASPECTEN: tuple[tuple[str, str, str], ...] = (
     ("samenhang", "Samenhang", "Het diagram van elke geannoteerde bepaling sluit, of de gaten zijn besloten."),
     ("interpretatie", "Interpretatie", "Elk open punt heeft een besluit, en een gekozen lezing rust op een grondslag."),
     ("dekking", "Dekking", "Elke deelvraag heeft een bron en een stap, en elke stap een deelvraag."),
-    ("begrippen", "Begrippen", "Elk begrip zonder aandachtspunt, met een waardebereik waar dat hoort, en niet alleen op "
+    ("begrippen", "Begrippen", "Elk begrip geaccordeerd, zonder aandachtspunt, met een waardebereik waar dat hoort, en niet alleen op "
      "een contextbron."),
     ("afleidingsregels", "Afleidingsregels", "Elke regel kan door de poort, zonder gaten en met voorbeelden binnen het "
      "waardebereik."),
@@ -188,6 +188,10 @@ def _begrippen(begrippen: list[dict], herleiding: dict) -> dict:
     actief = [b for b in begrippen if b["status"] != "vervangen"]
     for b in actief:
         punten = list(b["aandachtspunten"])
+        if b["status"] != "geaccordeerd":
+            # Een concept is niet af, ook als niets anders ontbreekt; de poort zegt wat accorderen nog tegenhoudt.
+            punten.insert(0, "Nog een concept: " + ("; ".join(b["accorderen"]["redenen"]).rstrip(".") + "."
+                                                    if b["accorderen"]["redenen"] else "accordeer het begrip."))
         if begrip_store.waardebereik_onbekend(b["inhoud"], (b.get("klasse") or {}).get("klasse", "")):
             punten.append("Het waardebereik is nog niet vastgelegd.")
         if b["id"] in context:
