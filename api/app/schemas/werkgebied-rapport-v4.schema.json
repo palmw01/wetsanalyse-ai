@@ -2474,6 +2474,25 @@
       "title": "Selectie",
       "type": "object"
     },
+    "SetAfwijking": {
+      "additionalProperties": false,
+      "properties": {
+        "activiteit": {
+          "title": "Activiteit",
+          "type": "string"
+        },
+        "reden": {
+          "default": "",
+          "title": "Reden",
+          "type": "string"
+        }
+      },
+      "required": [
+        "activiteit"
+      ],
+      "title": "SetAfwijking",
+      "type": "object"
+    },
     "Signaal": {
       "additionalProperties": false,
       "description": "Wat een lezer moet weten voor hij het rapport gebruikt. Dezelfde punten staan ook op hun plek.",
@@ -2665,6 +2684,75 @@
         "door"
       ],
       "title": "Stand",
+      "type": "object"
+    },
+    "Startactiviteiten": {
+      "additionalProperties": false,
+      "description": "Startactiviteiten a–c (G8): aanleiding, doelen, typologie, het advies bij de aanleiding en de set die de jurist\nkoos, met de reden per afwijking. Labels, geen codes: het dossier is voor wie niet in Lex werkt.",
+      "properties": {
+        "aanleiding": {
+          "default": "",
+          "title": "Aanleiding",
+          "type": "string"
+        },
+        "doelen": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Doelen",
+          "type": "array"
+        },
+        "typologie": {
+          "default": "",
+          "title": "Typologie",
+          "type": "string"
+        },
+        "advies": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Advies"
+        },
+        "gekozen": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gekozen"
+        },
+        "afwijkingen": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/SetAfwijking"
+          },
+          "title": "Afwijkingen",
+          "type": "array"
+        },
+        "open_punt": {
+          "default": "",
+          "title": "Open Punt",
+          "type": "string"
+        }
+      },
+      "title": "Startactiviteiten",
       "type": "object"
     },
     "Structuurdeel": {
@@ -2920,6 +3008,18 @@
             }
           ],
           "default": null
+        },
+        "startactiviteiten": {
+          "$ref": "#/$defs/Startactiviteiten",
+          "default": {
+            "aanleiding": "",
+            "doelen": [],
+            "typologie": "",
+            "advies": null,
+            "gekozen": null,
+            "afwijkingen": [],
+            "open_punt": ""
+          }
         }
       },
       "required": [

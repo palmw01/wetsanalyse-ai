@@ -19,7 +19,7 @@ plaats van schijnzekerheid.
 
 > **Activiteit 1 in het gesprek (PLAN spoor F).** "Kunnen we een werkgebied samenstellen?" of "ik wil
 > een wetsanalyse uitvoeren" laat Lex het werkgebied bepalen met vraagkaarten in de volgorde van de
-> methode – naam, startactiviteit a (aanleiding, context, doel), analysevraag, praktijkvoorbeeld, het
+> methode – naam, startactiviteit a (aanleiding, context, doel), de typologie (b, mag overslaan), analysevraag, praktijkvoorbeeld, het
 > juridisch scenario (de opzet van Lex uit het praktijkvoorbeeld, G10c), deelvragen (gekoppeld aan de stappen), wat valt erbuiten, de regeling(en) waarin we zoeken (het zoekbereik, een eigen veld) en de gebeurtenis –
 > en een samenvatting met *Aanmaken*; daarna staat het werkgebied bij Werkgebieden en in een eigen paneel naast het
 > gesprek, en gaat Lex meteen door met de bronselectie per deelvraag (4 nov 2026: het werkgebied legt vast wát je

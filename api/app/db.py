@@ -316,6 +316,13 @@ werkgebieden = Table("werkgebieden", metadata,
     # aanzette. Een gesprek met een eigen stand (`gesprekken.connectors`) gaat voor. (Niet `bronnen`: zo heten de
     # bronselecties in de uitvoer.)
     Column("standaard_connectors", _JSON, nullable=True),
+    # G8 (startactiviteiten a–c): de codes uit `jas_startactiviteiten` naast de tekst van aanleiding en doel, de
+    # projecttypologie en de set activiteiten die de jurist koos (`{gekozen, redenen}`; NULL = nog niet gekozen).
+    # Additief: een oud werkgebied leest lege codes en geen set.
+    Column("aanleiding_code", String(64), nullable=False, server_default="", default=""),
+    Column("doel_codes", _JSON, nullable=False, server_default="[]", default=list),
+    Column("typologie", String(64), nullable=False, server_default="", default=""),
+    Column("activiteiten", _JSON, nullable=True),
     Column("peildatum", String(10), nullable=True),
     Column("status", String(24), nullable=False, default="in_voorbereiding"),
     Column("revisie", Integer, nullable=False, default=1),

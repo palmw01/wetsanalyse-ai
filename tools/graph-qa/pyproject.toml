@@ -123,7 +123,7 @@ pretty = false
 
 # Gegenereerd: een fout los je op in de generator. `exclude` alleen helpt niet, want mypy volgt de imports.
 [[tool.mypy.overrides]]
-module = ["agent.jas_relaties", "agent.jas_toelichting", "agent.methodepakket", "agent.agentprofielen"]
+module = ["agent.jas_relaties", "agent.jas_startactiviteiten", "agent.jas_toelichting", "agent.methodepakket", "agent.agentprofielen"]
 ignore_errors = true
 
 # De tests staan buiten de toets, ook als mypy ze via een import tegenkomt (zoals `tests/fakes.py` vanuit `eval/`).
