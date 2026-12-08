@@ -1,0 +1,46 @@
+[
+ {
+  "id": "04346875-f658-4a54-bb99-1845426efd47",
+  "parameter_begrip_id": "3a2cde36-7d79-428a-82a2-e4b90d295507",
+  "waarde_begrip_id": "",
+  "waarde": "6",
+  "eenheid": "weken",
+  "geldig_vanaf": "2025-01-01",
+  "geldig_tot": "",
+  "element_id": "4c84d7c175fa",
+  "getoetst": "Art. 9 lid 1 Invorderingswet 1990 gelezen bij de BWB in de toestanden vanaf 1 januari 2025, 1 januari 2026, 1 juli 2026 en 1 oktober 2026: telkens zes weken. Eerdere toestanden niet gelezen."
+ },
+ {
+  "id": "ba408110-5074-45e9-89e7-834bc8b2cdcc",
+  "parameter_begrip_id": "82ab3f9d-51e7-4099-89f7-feaa0b197111",
+  "waarde_begrip_id": "",
+  "waarde": "49",
+  "eenheid": "euro per maand",
+  "geldig_vanaf": "2026-07-01",
+  "geldig_tot": "",
+  "element_id": "d7d4d9913a3d",
+  "getoetst": "Leidraad Invordering 2008, 9.3, toestand vanaf 1 juli 2026 (Stcrt. 2026, 23373), gelezen bij de BWB."
+ },
+ {
+  "id": "b15258bf-0231-4359-b351-64a7035d4a87",
+  "parameter_begrip_id": "82ab3f9d-51e7-4099-89f7-feaa0b197111",
+  "waarde_begrip_id": "",
+  "waarde": "23",
+  "eenheid": "euro per maand",
+  "geldig_vanaf": "",
+  "geldig_tot": "2026-06-30",
+  "element_id": "",
+  "getoetst": "Leidraad Invordering 2008, 9.3, toestand 1 januari tot en met 30 juni 2026, gelezen bij de BWB: € 23 per maand. Wanneer deze waarde inging, is niet gelezen; de tekst stamt uit 2008."
+ },
+ {
+  "id": "94dbec20-890c-42ed-b318-1af27e66c1b0",
+  "parameter_begrip_id": "e85101b9-775a-4ad7-9bd0-6009aa6f63df",
+  "waarde_begrip_id": "",
+  "waarde": "1",
+  "eenheid": "maand",
+  "geldig_vanaf": "",
+  "geldig_tot": "",
+  "element_id": "398711121c90",
+  "getoetst": "Leidraad Invordering 2008, 9.5; alleen tegen de graaf getoetst."
+ }
+]

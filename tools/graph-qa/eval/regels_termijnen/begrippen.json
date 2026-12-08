@@ -1,0 +1,1262 @@
+[
+ {
+  "id": "3c88200f-05b5-4ce5-a584-6df39c63bbd1",
+  "iri": "urn:wa:begrip:3c88200f-05b5-4ce5-a584-6df39c63bbd1",
+  "kader": "werkgebied",
+  "ontstaan_in": null,
+  "kader_iri": "urn:wa:kader:8902a152-3120-4209-a116-2faccfa79973",
+  "status": "geaccordeerd",
+  "revisie": 4,
+  "inhoud": {
+   "naam": "bepalen van het aantal termijnen",
+   "uitleg": "",
+   "context": "Regelbegrip van R1. Rust op de afleidingsregels in art. 9 lid 5, 6 en 7 Invorderingswet 1990; welk lid geldt hangt af van het teken van het bedrag en van de dagtekening ten opzichte van het jaar.",
+   "eigenaar": "",
+   "definitie": "Het vaststellen in hoeveel gelijke termijnen een voorlopige aanslag invorderbaar is: naar de maanden van het jaar die na, of met inbegrip van, de maand van de dagtekening van het aanslagbiljet overblijven, of naar alle maanden van het jaar.",
+   "geldig_tot": "",
+   "kenmerk_van": "",
+   "voorbeelden": [],
+   "geldig_vanaf": "",
+   "klasse_keuze": null,
+   "waardebereik": null,
+   "definitie_door": "analist",
+   "definitie_herkomst": "geformuleerd",
+   "alternatieve_termen": [],
+   "interpretatiebronnen": [],
+   "kenmerk_van_afgewezen": []
+  },
+  "geaccordeerd_revisie": 4,
+  "validatie": null,
+  "accorderen": {
+   "mag": true,
+   "redenen": []
+  },
+  "klasse": {
+   "klasse": "Afleidingsregel",
+   "afgeleid": "Afleidingsregel",
+   "uit_passages": {
+    "Afleidingsregel": 3
+   },
+   "subtype": "",
+   "gekozen": "",
+   "reden": ""
+  },
+  "aandachtspunten": [
+   "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+   "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+  ],
+  "vervangen_door": null,
+  "vervangt": [],
+  "aantal_koppelingen": 3,
+  "regelbegrip": true,
+  "element_ids": [
+   "1cb47880a331",
+   "632bed5d6923",
+   "e65b6e0f8d78"
+  ]
+ },
+ {
+  "id": "34899569-e387-485e-a29a-4c5535a9fae8",
+  "iri": "urn:wa:begrip:34899569-e387-485e-a29a-4c5535a9fae8",
+  "kader": "werkgebied",
+  "ontstaan_in": null,
+  "kader_iri": "urn:wa:kader:8902a152-3120-4209-a116-2faccfa79973",
+  "status": "geaccordeerd",
+  "revisie": 5,
+  "inhoud": {
+   "naam": "aantal termijnen",
+   "uitleg": "",
+   "context": "Uitvoer van R1 en invoer van R2, R4 en R5. Leidt de termijnregeling niet tot meer dan één termijn, dan geldt art. 9 lid 1 (art. 9 lid 5, laatste volzin).",
+   "eigenaar": "",
+   "definitie": "Het aantal gelijke delen waarin een voorlopige aanslag invorderbaar is.",
+   "geldig_tot": "",
+   "kenmerk_van": "",
+   "voorbeelden": [],
+   "geldig_vanaf": "",
+   "klasse_keuze": null,
+   "waardebereik": {
+    "soort": "aantal",
+    "eenheid": "",
+    "maximum": "12",
+    "minimum": "1",
+    "waarden": [],
+    "decimalen": null,
+    "toelichting": ""
+   },
+   "definitie_door": "analist",
+   "definitie_herkomst": "geformuleerd",
+   "alternatieve_termen": [],
+   "interpretatiebronnen": [],
+   "kenmerk_van_afgewezen": []
+  },
+  "geaccordeerd_revisie": 5,
+  "validatie": null,
+  "accorderen": {
+   "mag": true,
+   "redenen": []
+  },
+  "klasse": {
+   "klasse": "Variabele en variabelewaarde",
+   "afgeleid": "Variabele en variabelewaarde",
+   "uit_passages": {
+    "Variabele en variabelewaarde": 3
+   },
+   "subtype": "variabele",
+   "gekozen": "",
+   "reden": ""
+  },
+  "aandachtspunten": [
+   "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+   "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+  ],
+  "vervangen_door": null,
+  "vervangt": [],
+  "aantal_koppelingen": 3,
+  "regelbegrip": false,
+  "element_ids": [
+   "0fcd21c34253",
+   "f7c73bad6536",
+   "f9b6508156ed"
+  ]
+ },
+ {
+  "id": "4a6cc1d8-6d41-4bfd-8bd3-fd5d3e8e09a7",
+  "iri": "urn:wa:begrip:4a6cc1d8-6d41-4bfd-8bd3-fd5d3e8e09a7",
+  "kader": "werkgebied",
+  "ontstaan_in": null,
+  "kader_iri": "urn:wa:kader:8902a152-3120-4209-a116-2faccfa79973",
+  "status": "geaccordeerd",
+  "revisie": 5,
+  "inhoud": {
+   "naam": "jaar",
+   "uitleg": "",
+   "context": "In art. 9 lid 5 tot en met 7 Invorderingswet 1990 het tijdvak van de aanslag; bepaalt welke maanden 'van het jaar' overblijven en of de dagtekening in of vóór dat jaar ligt.",
+   "eigenaar": "",
+   "definitie": "Het kalenderjaar waarover de voorlopige aanslag is vastgesteld.",
+   "geldig_tot": "",
+   "kenmerk_van": "",
+   "voorbeelden": [],
+   "geldig_vanaf": "",
+   "klasse_keuze": null,
+   "waardebereik": {
+    "soort": "aantal",
+    "eenheid": "",
+    "maximum": "2100",
+    "minimum": "1900",
+    "waarden": [],
+    "decimalen": null,
+    "toelichting": ""
+   },
+   "definitie_door": "analist",
+   "definitie_herkomst": "geformuleerd",
+   "alternatieve_termen": [],
+   "interpretatiebronnen": [],
+   "kenmerk_van_afgewezen": []
+  },
+  "geaccordeerd_revisie": 5,
+  "validatie": null,
+  "accorderen": {
+   "mag": true,
+   "redenen": []
+  },
+  "klasse": {
+   "klasse": "Tijdsaanduiding",
+   "afgeleid": "Tijdsaanduiding",
+   "uit_passages": {
+    "Tijdsaanduiding": 1
+   },
+   "subtype": "",
+   "gekozen": "",
+   "reden": ""
+  },
+  "aandachtspunten": [
+   "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+   "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+  ],
+  "vervangen_door": null,
+  "vervangt": [],
+  "aantal_koppelingen": 1,
+  "regelbegrip": false,
+  "element_ids": [
+   "706f59c2328e"
+  ]
+ },
+ {
+  "id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460",
+  "iri": "urn:wa:begrip:ab4efd4a-c95a-483a-81fd-adc7b4c6f460",
+  "kader": "werkgebied",
+  "ontstaan_in": null,
+  "kader_iri": "urn:wa:kader:8902a152-3120-4209-a116-2faccfa79973",
+  "status": "geaccordeerd",
+  "revisie": 5,
+  "inhoud": {
+   "naam": "dagtekening van het aanslagbiljet",
+   "uitleg": "",
+   "context": "Beginpunt van de betalingstermijn (art. 9 lid 1) en van de termijnen (art. 9 lid 5 en 6 Invorderingswet 1990).",
+   "eigenaar": "",
+   "definitie": "De datum die op het aanslagbiljet als dagtekening is vermeld.",
+   "geldig_tot": "",
+   "kenmerk_van": "",
+   "voorbeelden": [],
+   "geldig_vanaf": "",
+   "klasse_keuze": null,
+   "waardebereik": {
+    "soort": "datum",
+    "eenheid": "",
+    "maximum": "",
+    "minimum": "",
+    "waarden": [],
+    "decimalen": null,
+    "toelichting": ""
+   },
+   "definitie_door": "analist",
+   "definitie_herkomst": "geformuleerd",
+   "alternatieve_termen": [],
+   "interpretatiebronnen": [],
+   "kenmerk_van_afgewezen": []
+  },
+  "geaccordeerd_revisie": 5,
+  "validatie": null,
+  "accorderen": {
+   "mag": true,
+   "redenen": []
+  },
+  "klasse": {
+   "klasse": "Tijdsaanduiding",
+   "afgeleid": "Tijdsaanduiding",
+   "uit_passages": {
+    "Tijdsaanduiding": 3
+   },
+   "subtype": "verbijzondert variabele",
+   "gekozen": "",
+   "reden": ""
+  },
+  "aandachtspunten": [
+   "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+   "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+  ],
+  "vervangen_door": null,
+  "vervangt": [],
+  "aantal_koppelingen": 3,
+  "regelbegrip": false,
+  "element_ids": [
+   "664735e6a951",
+   "700b0eaa95e3",
+   "d46ea984bf1d"
+  ]
+ },
+ {
+  "id": "3281ab7d-82b8-46bc-beef-70f3bb845354",
+  "iri": "urn:wa:begrip:3281ab7d-82b8-46bc-beef-70f3bb845354",
+  "kader": "werkgebied",
+  "ontstaan_in": null,
+  "kader_iri": "urn:wa:kader:8902a152-3120-4209-a116-2faccfa79973",
+  "status": "geaccordeerd",
+  "revisie": 5,
+  "inhoud": {
+   "naam": "bedrag van de belastingaanslag",
+   "uitleg": "",
+   "context": "Ontleend aan 'het bedrag' in art. 13 lid 1 AWR. Het teken bepaalt of art. 9 lid 5 (te betalen) of lid 6 (uit te betalen) Invorderingswet 1990 geldt.",
+   "eigenaar": "",
+   "definitie": "Het bedrag waarop een voorlopige aanslag is vastgesteld: positief als het te betalen is, negatief als het uit te betalen is.",
+   "geldig_tot": "",
+   "kenmerk_van": "",
+   "voorbeelden": [],
+   "geldig_vanaf": "",
+   "klasse_keuze": null,
+   "waardebereik": {
+    "soort": "bedrag",
+    "eenheid": "euro",
+    "maximum": "",
+    "minimum": "",
+    "waarden": [],
+    "decimalen": 2,
+    "toelichting": ""
+   },
+   "definitie_door": "analist",
+   "definitie_herkomst": "geformuleerd",
+   "alternatieve_termen": [],
+   "interpretatiebronnen": [],
+   "kenmerk_van_afgewezen": []
+  },
+  "geaccordeerd_revisie": 5,
+  "validatie": null,
+  "accorderen": {
+   "mag": true,
+   "redenen": []
+  },
+  "klasse": {
+   "klasse": "Variabele en variabelewaarde",
+   "afgeleid": "Variabele en variabelewaarde",
+   "uit_passages": {
+    "Variabele en variabelewaarde": 1
+   },
+   "subtype": "variabele",
+   "gekozen": "",
+   "reden": ""
+  },
+  "aandachtspunten": [
+   "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+   "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen).",
+   "Bij deze variabele staat niet van welk object zij een kenmerk is: leg bij de markering de relatie \"is kenmerk van\"."
+  ],
+  "vervangen_door": null,
+  "vervangt": [],
+  "aantal_koppelingen": 1,
+  "regelbegrip": false,
+  "element_ids": [
+   "9f29e11e93a4"
+  ]
+ },
+ {
+  "id": "6fcfd51e-d682-4690-99e0-c8ec6c7cf1be",
+  "iri": "urn:wa:begrip:6fcfd51e-d682-4690-99e0-c8ec6c7cf1be",
+  "kader": "werkgebied",
+  "ontstaan_in": null,
+  "kader_iri": "urn:wa:kader:8902a152-3120-4209-a116-2faccfa79973",
+  "status": "geaccordeerd",
+  "revisie": 4,
+  "inhoud": {
+   "naam": "bepalen van de vervaldag bij betaling ineens",
+   "uitleg": "",
+   "context": "Regelbegrip van R2. Rust op art. 9 lid 1 Invorderingswet 1990 en op de terugval naar het eerste lid in lid 5, laatste volzin.",
+   "eigenaar": "",
+   "definitie": "Het vaststellen van de dag waarop een aanslag die niet in termijnen invorderbaar is, in zijn geheel invorderbaar wordt.",
+   "geldig_tot": "",
+   "kenmerk_van": "",
+   "voorbeelden": [],
+   "geldig_vanaf": "",
+   "klasse_keuze": null,
+   "waardebereik": null,
+   "definitie_door": "analist",
+   "definitie_herkomst": "geformuleerd",
+   "alternatieve_termen": [],
+   "interpretatiebronnen": [],
+   "kenmerk_van_afgewezen": []
+  },
+  "geaccordeerd_revisie": 4,
+  "validatie": null,
+  "accorderen": {
+   "mag": true,
+   "redenen": []
+  },
+  "klasse": {
+   "klasse": "Afleidingsregel",
+   "afgeleid": "Afleidingsregel",
+   "uit_passages": {
+    "Afleidingsregel": 1
+   },
+   "subtype": "",
+   "gekozen": "",
+   "reden": ""
+  },
+  "aandachtspunten": [
+   "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+   "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+  ],
+  "vervangen_door": null,
+  "vervangt": [],
+  "aantal_koppelingen": 1,
+  "regelbegrip": true,
+  "element_ids": [
+   "4c84d7c175fa"
+  ]
+ },
+ {
+  "id": "a6cd69fe-a7cc-43ad-988a-daf498549483",
+  "iri": "urn:wa:begrip:a6cd69fe-a7cc-43ad-988a-daf498549483",
+  "kader": "werkgebied",
+  "ontstaan_in": null,
+  "kader_iri": "urn:wa:kader:8902a152-3120-4209-a116-2faccfa79973",
+  "status": "geaccordeerd",
+  "revisie": 5,
+  "inhoud": {
+   "naam": "vervaldag",
+   "uitleg": "",
+   "context": "Uitvoer van R2, R3 en R4, invoer van R7. In art. 9 lid 1 Invorderingswet 1990 aangeduid met 'invorderbaar'.",
+   "eigenaar": "",
+   "definitie": "De dag waarop een aanslag of een termijn daarvan invorderbaar wordt.",
+   "geldig_tot": "",
+   "kenmerk_van": "",
+   "voorbeelden": [],
+   "geldig_vanaf": "",
+   "klasse_keuze": null,
+   "waardebereik": {
+    "soort": "datum",
+    "eenheid": "",
+    "maximum": "",
+    "minimum": "",
+    "waarden": [],
+    "decimalen": null,
+    "toelichting": ""
+   },
+   "definitie_door": "analist",
+   "definitie_herkomst": "geformuleerd",
+   "alternatieve_termen": [],
+   "interpretatiebronnen": [],
+   "kenmerk_van_afgewezen": []
+  },
+  "geaccordeerd_revisie": 5,
+  "validatie": null,
+  "accorderen": {
+   "mag": true,
+   "redenen": []
+  },
+  "klasse": {
+   "klasse": "Variabele en variabelewaarde",
+   "afgeleid": "Variabele en variabelewaarde",
+   "uit_passages": {
+    "Variabele en variabelewaarde": 1
+   },
+   "subtype": "variabele",
+   "gekozen": "",
+   "reden": ""
+  },
+  "aandachtspunten": [
+   "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+   "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+  ],
+  "vervangen_door": null,
+  "vervangt": [],
+  "aantal_koppelingen": 1,
+  "regelbegrip": false,
+  "element_ids": [
+   "350852441408"
+  ]
+ },
+ {
+  "id": "3a2cde36-7d79-428a-82a2-e4b90d295507",
+  "iri": "urn:wa:begrip:3a2cde36-7d79-428a-82a2-e4b90d295507",
+  "kader": "werkgebied",
+  "ontstaan_in": null,
+  "kader_iri": "urn:wa:kader:8902a152-3120-4209-a116-2faccfa79973",
+  "status": "geaccordeerd",
+  "revisie": 5,
+  "inhoud": {
+   "naam": "wettelijke betalingstermijn",
+   "uitleg": "",
+   "context": "Parameter van R2 (art. 9 lid 1 Invorderingswet 1990). De waarde staat als parameterwaarde met een tijdvak vast, niet in de definitie.",
+   "eigenaar": "",
+   "definitie": "De duur na de dagtekening van het aanslagbiljet waarna een belastingaanslag invorderbaar is.",
+   "geldig_tot": "",
+   "kenmerk_van": "",
+   "voorbeelden": [],
+   "geldig_vanaf": "",
+   "klasse_keuze": null,
+   "waardebereik": {
+    "soort": "duur",
+    "eenheid": "weken",
+    "maximum": "",
+    "minimum": "",
+    "waarden": [],
+    "decimalen": null,
+    "toelichting": ""
+   },
+   "definitie_door": "analist",
+   "definitie_herkomst": "geformuleerd",
+   "alternatieve_termen": [],
+   "interpretatiebronnen": [],
+   "kenmerk_van_afgewezen": []
+  },
+  "geaccordeerd_revisie": 5,
+  "validatie": null,
+  "accorderen": {
+   "mag": true,
+   "redenen": []
+  },
+  "klasse": {
+   "klasse": "Tijdsaanduiding",
+   "afgeleid": "Tijdsaanduiding",
+   "uit_passages": {
+    "Tijdsaanduiding": 1
+   },
+   "subtype": "verbijzondert parameter",
+   "gekozen": "",
+   "reden": ""
+  },
+  "aandachtspunten": [
+   "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+   "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+  ],
+  "vervangen_door": null,
+  "vervangt": [],
+  "aantal_koppelingen": 1,
+  "regelbegrip": false,
+  "element_ids": [
+   "66fe052538d9"
+  ]
+ },
+ {
+  "id": "26d696cc-4ea8-4d7a-9ece-c07539dd29fa",
+  "iri": "urn:wa:begrip:26d696cc-4ea8-4d7a-9ece-c07539dd29fa",
+  "kader": "werkgebied",
+  "ontstaan_in": null,
+  "kader_iri": "urn:wa:kader:8902a152-3120-4209-a116-2faccfa79973",
+  "status": "geaccordeerd",
+  "revisie": 4,
+  "inhoud": {
+   "naam": "bepalen van de vervaldag een maand na de dagtekening",
+   "uitleg": "",
+   "context": "Regelbegrip van R3. Rust op Leidraad Invordering 2008, 9.5 (beleid), voor een dagtekening die niet op de laatste dag van de kalendermaand valt.",
+   "eigenaar": "",
+   "definitie": "Het vaststellen van de dag waarop een betalingstermijn van een maand, gerekend vanaf de dagtekening van het aanslagbiljet, verstrijkt.",
+   "geldig_tot": "",
+   "kenmerk_van": "",
+   "voorbeelden": [],
+   "geldig_vanaf": "",
+   "klasse_keuze": null,
+   "waardebereik": null,
+   "definitie_door": "analist",
+   "definitie_herkomst": "geformuleerd",
+   "alternatieve_termen": [],
+   "interpretatiebronnen": [],
+   "kenmerk_van_afgewezen": []
+  },
+  "geaccordeerd_revisie": 4,
+  "validatie": null,
+  "accorderen": {
+   "mag": true,
+   "redenen": []
+  },
+  "klasse": {
+   "klasse": "Afleidingsregel",
+   "afgeleid": "Afleidingsregel",
+   "uit_passages": {
+    "Afleidingsregel": 1
+   },
+   "subtype": "",
+   "gekozen": "",
+   "reden": ""
+  },
+  "aandachtspunten": [
+   "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+   "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+  ],
+  "vervangen_door": null,
+  "vervangt": [],
+  "aantal_koppelingen": 1,
+  "regelbegrip": true,
+  "element_ids": [
+   "398711121c90"
+  ]
+ },
+ {
+  "id": "e85101b9-775a-4ad7-9bd0-6009aa6f63df",
+  "iri": "urn:wa:begrip:e85101b9-775a-4ad7-9bd0-6009aa6f63df",
+  "kader": "werkgebied",
+  "ontstaan_in": null,
+  "kader_iri": "urn:wa:kader:8902a152-3120-4209-a116-2faccfa79973",
+  "status": "geaccordeerd",
+  "revisie": 5,
+  "inhoud": {
+   "naam": "betalingstermijn",
+   "uitleg": "",
+   "context": "Parameter van R3 (Leidraad Invordering 2008, 9.5). De waarde staat als parameterwaarde vast, niet in de definitie.",
+   "eigenaar": "",
+   "definitie": "De duur, gerekend vanaf de dagtekening van het aanslagbiljet, waarna een aanslag of een termijn invorderbaar wordt.",
+   "geldig_tot": "",
+   "kenmerk_van": "",
+   "voorbeelden": [],
+   "geldig_vanaf": "",
+   "klasse_keuze": null,
+   "waardebereik": {
+    "soort": "duur",
+    "eenheid": "",
+    "maximum": "",
+    "minimum": "",
+    "waarden": [],
+    "decimalen": null,
+    "toelichting": ""
+   },
+   "definitie_door": "analist",
+   "definitie_herkomst": "geformuleerd",
+   "alternatieve_termen": [],
+   "interpretatiebronnen": [],
+   "kenmerk_van_afgewezen": []
+  },
+  "geaccordeerd_revisie": 5,
+  "validatie": null,
+  "accorderen": {
+   "mag": true,
+   "redenen": []
+  },
+  "klasse": {
+   "klasse": "Variabele en variabelewaarde",
+   "afgeleid": "Variabele en variabelewaarde",
+   "uit_passages": {
+    "Variabele en variabelewaarde": 1
+   },
+   "subtype": "variabele",
+   "gekozen": "",
+   "reden": ""
+  },
+  "aandachtspunten": [
+   "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+   "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+  ],
+  "vervangen_door": null,
+  "vervangt": [],
+  "aantal_koppelingen": 1,
+  "regelbegrip": false,
+  "element_ids": [
+   "7f2eda4ddb2a"
+  ]
+ },
+ {
+  "id": "74636a8e-a4ec-4808-bbf6-fe82ac122646",
+  "iri": "urn:wa:begrip:74636a8e-a4ec-4808-bbf6-fe82ac122646",
+  "kader": "werkgebied",
+  "ontstaan_in": null,
+  "kader_iri": "urn:wa:kader:8902a152-3120-4209-a116-2faccfa79973",
+  "status": "geaccordeerd",
+  "revisie": 4,
+  "inhoud": {
+   "naam": "bepalen van de vervaldagen van de termijnen",
+   "uitleg": "",
+   "context": "Regelbegrip van R4. Rust op de tweede volzin van art. 9 lid 5, 6 en 7 Invorderingswet 1990: de eerste vervaldag en daarna telkens een maand later.",
+   "eigenaar": "",
+   "definitie": "Het vaststellen van de vervaldag van elke termijn van een voorlopige aanslag die in termijnen invorderbaar is.",
+   "geldig_tot": "",
+   "kenmerk_van": "",
+   "voorbeelden": [],
+   "geldig_vanaf": "",
+   "klasse_keuze": null,
+   "waardebereik": null,
+   "definitie_door": "analist",
+   "definitie_herkomst": "geformuleerd",
+   "alternatieve_termen": [],
+   "interpretatiebronnen": [],
+   "kenmerk_van_afgewezen": []
+  },
+  "geaccordeerd_revisie": 4,
+  "validatie": null,
+  "accorderen": {
+   "mag": true,
+   "redenen": []
+  },
+  "klasse": {
+   "klasse": "Afleidingsregel",
+   "afgeleid": "Afleidingsregel",
+   "uit_passages": {
+    "Afleidingsregel": 3
+   },
+   "subtype": "",
+   "gekozen": "",
+   "reden": ""
+  },
+  "aandachtspunten": [
+   "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+   "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+  ],
+  "vervangen_door": null,
+  "vervangt": [],
+  "aantal_koppelingen": 3,
+  "regelbegrip": true,
+  "element_ids": [
+   "8cfe37e92e8d",
+   "c8429eaa55cb",
+   "e9f2f0428ec5"
+  ]
+ },
+ {
+  "id": "bb5c9325-f176-45d0-b7b9-0a30c657edad",
+  "iri": "urn:wa:begrip:bb5c9325-f176-45d0-b7b9-0a30c657edad",
+  "kader": "werkgebied",
+  "ontstaan_in": null,
+  "kader_iri": "urn:wa:kader:8902a152-3120-4209-a116-2faccfa79973",
+  "status": "geaccordeerd",
+  "revisie": 5,
+  "inhoud": {
+   "naam": "laatste dag van de kalendermaand",
+   "uitleg": "",
+   "context": "Uit Leidraad Invordering 2008, 9.5; gebruikt voor 'het eind van de maand' in art. 9 lid 6 en 7 Invorderingswet 1990.",
+   "eigenaar": "",
+   "definitie": "De laatste dag van een kalendermaand, afhankelijk van de maand en of het jaar een schrikkeljaar is.",
+   "geldig_tot": "",
+   "kenmerk_van": "",
+   "voorbeelden": [],
+   "geldig_vanaf": "",
+   "klasse_keuze": null,
+   "waardebereik": {
+    "soort": "datum",
+    "eenheid": "",
+    "maximum": "",
+    "minimum": "",
+    "waarden": [],
+    "decimalen": null,
+    "toelichting": ""
+   },
+   "definitie_door": "analist",
+   "definitie_herkomst": "geformuleerd",
+   "alternatieve_termen": [],
+   "interpretatiebronnen": [],
+   "kenmerk_van_afgewezen": []
+  },
+  "geaccordeerd_revisie": 5,
+  "validatie": null,
+  "accorderen": {
+   "mag": true,
+   "redenen": []
+  },
+  "klasse": {
+   "klasse": "Tijdsaanduiding",
+   "afgeleid": "Tijdsaanduiding",
+   "uit_passages": {
+    "Tijdsaanduiding": 1
+   },
+   "subtype": "",
+   "gekozen": "",
+   "reden": ""
+  },
+  "aandachtspunten": [
+   "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+   "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+  ],
+  "vervangen_door": null,
+  "vervangt": [],
+  "aantal_koppelingen": 1,
+  "regelbegrip": false,
+  "element_ids": [
+   "3f803dcfa550"
+  ]
+ },
+ {
+  "id": "1223f405-9fc6-4a69-b668-db43c3f4f872",
+  "iri": "urn:wa:begrip:1223f405-9fc6-4a69-b668-db43c3f4f872",
+  "kader": "werkgebied",
+  "ontstaan_in": null,
+  "kader_iri": "urn:wa:kader:8902a152-3120-4209-a116-2faccfa79973",
+  "status": "geaccordeerd",
+  "revisie": 4,
+  "inhoud": {
+   "naam": "bepalen van het termijnbedrag",
+   "uitleg": "",
+   "context": "Regelbegrip van R5. Rust op 'gelijke termijnen' in art. 9 lid 5, 6 en 7 Invorderingswet 1990. Hoe wordt afgerond, is als ontbrekend uitvoeringsbeleid gesignaleerd.",
+   "eigenaar": "",
+   "definitie": "Het vaststellen van het bedrag van één termijn door het bedrag van de aanslag gelijk te verdelen over het aantal termijnen.",
+   "geldig_tot": "",
+   "kenmerk_van": "",
+   "voorbeelden": [],
+   "geldig_vanaf": "",
+   "klasse_keuze": null,
+   "waardebereik": null,
+   "definitie_door": "analist",
+   "definitie_herkomst": "geformuleerd",
+   "alternatieve_termen": [],
+   "interpretatiebronnen": [],
+   "kenmerk_van_afgewezen": []
+  },
+  "geaccordeerd_revisie": 4,
+  "validatie": null,
+  "accorderen": {
+   "mag": true,
+   "redenen": []
+  },
+  "klasse": {
+   "klasse": "Afleidingsregel",
+   "afgeleid": "Afleidingsregel",
+   "uit_passages": {
+    "Afleidingsregel": 3
+   },
+   "subtype": "",
+   "gekozen": "",
+   "reden": ""
+  },
+  "aandachtspunten": [
+   "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+   "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+  ],
+  "vervangen_door": null,
+  "vervangt": [],
+  "aantal_koppelingen": 3,
+  "regelbegrip": true,
+  "element_ids": [
+   "8c2b20011228462394f3a11818c89b2b",
+   "b9ba9b94d09c455dbd3b28f05117ccf2",
+   "cbddb39c9e444202ba8a248c56f4a035"
+  ]
+ },
+ {
+  "id": "582e92d1-d939-4ac4-9584-ca925d314dd3",
+  "iri": "urn:wa:begrip:582e92d1-d939-4ac4-9584-ca925d314dd3",
+  "kader": "werkgebied",
+  "ontstaan_in": null,
+  "kader_iri": "urn:wa:kader:8902a152-3120-4209-a116-2faccfa79973",
+  "status": "geaccordeerd",
+  "revisie": 5,
+  "inhoud": {
+   "naam": "termijnbedrag",
+   "uitleg": "",
+   "context": "Uitvoer van R5 en invoer van R6; in Leidraad Invordering 2008, 9.3 'het maandelijks termijnbedrag'.",
+   "eigenaar": "",
+   "definitie": "Het bedrag van één termijn van een voorlopige aanslag die in termijnen wordt betaald of uitbetaald.",
+   "geldig_tot": "",
+   "kenmerk_van": "",
+   "voorbeelden": [],
+   "geldig_vanaf": "",
+   "klasse_keuze": null,
+   "waardebereik": {
+    "soort": "bedrag",
+    "eenheid": "euro",
+    "maximum": "",
+    "minimum": "0",
+    "waarden": [],
+    "decimalen": 2,
+    "toelichting": ""
+   },
+   "definitie_door": "analist",
+   "definitie_herkomst": "geformuleerd",
+   "alternatieve_termen": [],
+   "interpretatiebronnen": [],
+   "kenmerk_van_afgewezen": []
+  },
+  "geaccordeerd_revisie": 5,
+  "validatie": null,
+  "accorderen": {
+   "mag": true,
+   "redenen": []
+  },
+  "klasse": {
+   "klasse": "Variabele en variabelewaarde",
+   "afgeleid": "Variabele en variabelewaarde",
+   "uit_passages": {
+    "Variabele en variabelewaarde": 1
+   },
+   "subtype": "variabele",
+   "gekozen": "",
+   "reden": ""
+  },
+  "aandachtspunten": [
+   "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+   "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen).",
+   "Bij deze variabele staat niet van welk object zij een kenmerk is: leg bij de markering de relatie \"is kenmerk van\"."
+  ],
+  "vervangen_door": null,
+  "vervangt": [],
+  "aantal_koppelingen": 1,
+  "regelbegrip": false,
+  "element_ids": [
+   "70ca61bc3d45"
+  ]
+ },
+ {
+  "id": "5a5a83bb-df40-431e-90ca-570f0f5969c8",
+  "iri": "urn:wa:begrip:5a5a83bb-df40-431e-90ca-570f0f5969c8",
+  "kader": "werkgebied",
+  "ontstaan_in": null,
+  "kader_iri": "urn:wa:kader:8902a152-3120-4209-a116-2faccfa79973",
+  "status": "geaccordeerd",
+  "revisie": 4,
+  "inhoud": {
+   "naam": "bepalen van de wijze van uitbetaling",
+   "uitleg": "",
+   "context": "Regelbegrip van R6. Rust op Leidraad Invordering 2008, 9.3 (beleid).",
+   "eigenaar": "",
+   "definitie": "Het vaststellen of een voorlopige teruggaaf in maandelijkse termijnen of in één keer wordt uitbetaald.",
+   "geldig_tot": "",
+   "kenmerk_van": "",
+   "voorbeelden": [],
+   "geldig_vanaf": "",
+   "klasse_keuze": null,
+   "waardebereik": null,
+   "definitie_door": "analist",
+   "definitie_herkomst": "geformuleerd",
+   "alternatieve_termen": [],
+   "interpretatiebronnen": [],
+   "kenmerk_van_afgewezen": []
+  },
+  "geaccordeerd_revisie": 4,
+  "validatie": null,
+  "accorderen": {
+   "mag": true,
+   "redenen": []
+  },
+  "klasse": {
+   "klasse": "Afleidingsregel",
+   "afgeleid": "Afleidingsregel",
+   "uit_passages": {
+    "Afleidingsregel": 1
+   },
+   "subtype": "",
+   "gekozen": "",
+   "reden": ""
+  },
+  "aandachtspunten": [
+   "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+   "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+  ],
+  "vervangen_door": null,
+  "vervangt": [],
+  "aantal_koppelingen": 1,
+  "regelbegrip": true,
+  "element_ids": [
+   "39be1b182fd1"
+  ]
+ },
+ {
+  "id": "102975e6-b3fa-4dc5-885c-28174cd4561d",
+  "iri": "urn:wa:begrip:102975e6-b3fa-4dc5-885c-28174cd4561d",
+  "kader": "werkgebied",
+  "ontstaan_in": null,
+  "kader_iri": "urn:wa:kader:8902a152-3120-4209-a116-2faccfa79973",
+  "status": "geaccordeerd",
+  "revisie": 5,
+  "inhoud": {
+   "naam": "wijze van uitbetaling",
+   "uitleg": "",
+   "context": "Uitvoer van R6, met twee waarden: in maandelijkse termijnen of in één keer (Leidraad Invordering 2008, 9.3).",
+   "eigenaar": "",
+   "definitie": "De manier waarop een voorlopige teruggaaf wordt uitbetaald.",
+   "geldig_tot": "",
+   "kenmerk_van": "",
+   "voorbeelden": [],
+   "geldig_vanaf": "",
+   "klasse_keuze": null,
+   "waardebereik": {
+    "soort": "opsomming",
+    "eenheid": "",
+    "maximum": "",
+    "minimum": "",
+    "waarden": [
+     "in termijnen",
+     "in één keer"
+    ],
+    "decimalen": null,
+    "toelichting": ""
+   },
+   "definitie_door": "analist",
+   "definitie_herkomst": "geformuleerd",
+   "alternatieve_termen": [],
+   "interpretatiebronnen": [],
+   "kenmerk_van_afgewezen": []
+  },
+  "geaccordeerd_revisie": 5,
+  "validatie": null,
+  "accorderen": {
+   "mag": true,
+   "redenen": []
+  },
+  "klasse": {
+   "klasse": "Variabele en variabelewaarde",
+   "afgeleid": "Variabele en variabelewaarde",
+   "uit_passages": {
+    "Variabele en variabelewaarde": 2
+   },
+   "subtype": "variabelewaarde",
+   "gekozen": "",
+   "reden": ""
+  },
+  "aandachtspunten": [
+   "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+   "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen).",
+   "Bij deze variabele staat niet van welk object zij een kenmerk is: leg bij de markering de relatie \"is kenmerk van\"."
+  ],
+  "vervangen_door": null,
+  "vervangt": [],
+  "aantal_koppelingen": 2,
+  "regelbegrip": false,
+  "element_ids": [
+   "20606d6357b3",
+   "3f1c4b922310"
+  ]
+ },
+ {
+  "id": "82ab3f9d-51e7-4099-89f7-feaa0b197111",
+  "iri": "urn:wa:begrip:82ab3f9d-51e7-4099-89f7-feaa0b197111",
+  "kader": "werkgebied",
+  "ontstaan_in": null,
+  "kader_iri": "urn:wa:kader:8902a152-3120-4209-a116-2faccfa79973",
+  "status": "geaccordeerd",
+  "revisie": 5,
+  "inhoud": {
+   "naam": "drempel voor uitbetaling in één keer",
+   "uitleg": "",
+   "context": "Parameter van R6 (Leidraad Invordering 2008, 9.3). De waarde staat als parameterwaarde vast, niet in de definitie.",
+   "eigenaar": "",
+   "definitie": "Het maandelijks termijnbedrag tot en met welk een voorlopige teruggaaf in één keer wordt uitbetaald.",
+   "geldig_tot": "",
+   "kenmerk_van": "",
+   "voorbeelden": [],
+   "geldig_vanaf": "",
+   "klasse_keuze": null,
+   "waardebereik": {
+    "soort": "bedrag",
+    "eenheid": "euro per maand",
+    "maximum": "",
+    "minimum": "0",
+    "waarden": [],
+    "decimalen": 2,
+    "toelichting": ""
+   },
+   "definitie_door": "analist",
+   "definitie_herkomst": "geformuleerd",
+   "alternatieve_termen": [],
+   "interpretatiebronnen": [],
+   "kenmerk_van_afgewezen": []
+  },
+  "geaccordeerd_revisie": 5,
+  "validatie": null,
+  "accorderen": {
+   "mag": true,
+   "redenen": []
+  },
+  "klasse": {
+   "klasse": "Parameter en parameterwaarde",
+   "afgeleid": "Parameter en parameterwaarde",
+   "uit_passages": {
+    "Parameter en parameterwaarde": 1
+   },
+   "subtype": "parameterwaarde",
+   "gekozen": "",
+   "reden": ""
+  },
+  "aandachtspunten": [
+   "De naam bevat \"voor\": dat is vaak voor meer uitleg vatbaar (vóór of ten behoeve van).",
+   "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+   "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+  ],
+  "vervangen_door": null,
+  "vervangt": [],
+  "aantal_koppelingen": 1,
+  "regelbegrip": false,
+  "element_ids": [
+   "5095fa741873"
+  ]
+ },
+ {
+  "id": "04a7691b-5b3a-46da-b0f0-3b2f87253b9b",
+  "iri": "urn:wa:begrip:04a7691b-5b3a-46da-b0f0-3b2f87253b9b",
+  "kader": "werkgebied",
+  "ontstaan_in": null,
+  "kader_iri": "urn:wa:kader:8902a152-3120-4209-a116-2faccfa79973",
+  "status": "geaccordeerd",
+  "revisie": 4,
+  "inhoud": {
+   "naam": "bepalen van het tijdstip van verrekening",
+   "uitleg": "",
+   "context": "Regelbegrip van R7. Rust op de slottekst van art. 24 lid 1 Invorderingswet 1990, die afwijkt van art. 4:93 lid 3 Awb.",
+   "eigenaar": "",
+   "definitie": "Het vaststellen van het tijdstip dat bij een verrekening door de ontvanger als tijdstip van verrekening geldt.",
+   "geldig_tot": "",
+   "kenmerk_van": "",
+   "voorbeelden": [],
+   "geldig_vanaf": "",
+   "klasse_keuze": null,
+   "waardebereik": null,
+   "definitie_door": "analist",
+   "definitie_herkomst": "geformuleerd",
+   "alternatieve_termen": [],
+   "interpretatiebronnen": [],
+   "kenmerk_van_afgewezen": []
+  },
+  "geaccordeerd_revisie": 4,
+  "validatie": null,
+  "accorderen": {
+   "mag": true,
+   "redenen": []
+  },
+  "klasse": {
+   "klasse": "Afleidingsregel",
+   "afgeleid": "Afleidingsregel",
+   "uit_passages": {
+    "Afleidingsregel": 2
+   },
+   "subtype": "",
+   "gekozen": "",
+   "reden": ""
+  },
+  "aandachtspunten": [
+   "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+   "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+  ],
+  "vervangen_door": null,
+  "vervangt": [],
+  "aantal_koppelingen": 2,
+  "regelbegrip": true,
+  "element_ids": [
+   "43f4f3f1798d",
+   "c0bf19f70a194a75a1aba90c8bef1c22"
+  ]
+ },
+ {
+  "id": "7652eda0-dd24-4373-a271-863ed14f5e8c",
+  "iri": "urn:wa:begrip:7652eda0-dd24-4373-a271-863ed14f5e8c",
+  "kader": "werkgebied",
+  "ontstaan_in": null,
+  "kader_iri": "urn:wa:kader:8902a152-3120-4209-a116-2faccfa79973",
+  "status": "geaccordeerd",
+  "revisie": 5,
+  "inhoud": {
+   "naam": "tijdstip van verrekening",
+   "uitleg": "",
+   "context": "Uitvoer van R7; voor een termijn van een aanslag als bedoeld in art. 9 lid 6 of 7 de vervaldag van die termijn, anders de dagtekening van het aanslagbiljet.",
+   "eigenaar": "",
+   "definitie": "Het tijdstip dat bij een verrekening door de ontvanger geldt als het moment waarop verrekend is.",
+   "geldig_tot": "",
+   "kenmerk_van": "",
+   "voorbeelden": [],
+   "geldig_vanaf": "",
+   "klasse_keuze": null,
+   "waardebereik": {
+    "soort": "datum",
+    "eenheid": "",
+    "maximum": "",
+    "minimum": "",
+    "waarden": [],
+    "decimalen": null,
+    "toelichting": ""
+   },
+   "definitie_door": "analist",
+   "definitie_herkomst": "geformuleerd",
+   "alternatieve_termen": [],
+   "interpretatiebronnen": [],
+   "kenmerk_van_afgewezen": []
+  },
+  "geaccordeerd_revisie": 5,
+  "validatie": null,
+  "accorderen": {
+   "mag": true,
+   "redenen": []
+  },
+  "klasse": {
+   "klasse": "Tijdsaanduiding",
+   "afgeleid": "Tijdsaanduiding",
+   "uit_passages": {
+    "Tijdsaanduiding": 2
+   },
+   "subtype": "",
+   "gekozen": "",
+   "reden": ""
+  },
+  "aandachtspunten": [
+   "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+   "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+  ],
+  "vervangen_door": null,
+  "vervangt": [],
+  "aantal_koppelingen": 2,
+  "regelbegrip": false,
+  "element_ids": [
+   "5bb8b68f60d8",
+   "e994f39972dd"
+  ]
+ },
+ {
+  "id": "18f82344-113a-46bb-a8fa-890e1edbb498",
+  "iri": "urn:wa:begrip:18f82344-113a-46bb-a8fa-890e1edbb498",
+  "kader": "werkgebied",
+  "ontstaan_in": null,
+  "kader_iri": "urn:wa:kader:8902a152-3120-4209-a116-2faccfa79973",
+  "status": "geaccordeerd",
+  "revisie": 5,
+  "inhoud": {
+   "naam": "bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn",
+   "uitleg": "",
+   "context": "Uitvoer van R8, ja of nee; rust op art. 24 lid 2 Invorderingswet 1990. Bij een aanslag als bedoeld in art. 9 lid 5 en 7 alleen met aanslagen over dezelfde belasting en hetzelfde tijdvak.",
+   "eigenaar": "",
+   "definitie": "Of de ontvanger mag verrekenen terwijl de termijn van art. 9 Invorderingswet 1990 nog niet is verstreken.",
+   "geldig_tot": "",
+   "kenmerk_van": "",
+   "voorbeelden": [],
+   "geldig_vanaf": "",
+   "klasse_keuze": null,
+   "waardebereik": {
+    "soort": "ja_nee",
+    "eenheid": "",
+    "maximum": "",
+    "minimum": "",
+    "waarden": [],
+    "decimalen": null,
+    "toelichting": ""
+   },
+   "definitie_door": "analist",
+   "definitie_herkomst": "geformuleerd",
+   "alternatieve_termen": [],
+   "interpretatiebronnen": [],
+   "kenmerk_van_afgewezen": []
+  },
+  "geaccordeerd_revisie": 5,
+  "validatie": null,
+  "accorderen": {
+   "mag": true,
+   "redenen": []
+  },
+  "klasse": {
+   "klasse": "Rechtsbetrekking",
+   "afgeleid": "Rechtsbetrekking",
+   "uit_passages": {
+    "Rechtsbetrekking": 1
+   },
+   "subtype": "",
+   "gekozen": "",
+   "reden": ""
+  },
+  "aandachtspunten": [
+   "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+   "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+  ],
+  "vervangen_door": null,
+  "vervangt": [],
+  "aantal_koppelingen": 1,
+  "regelbegrip": false,
+  "element_ids": [
+   "e3fcddfa5e504afe8508c2927b3269b5"
+  ]
+ },
+ {
+  "id": "ce401bb2-1042-4e1d-ac0a-43ae3724b070",
+  "iri": "urn:wa:begrip:ce401bb2-1042-4e1d-ac0a-43ae3724b070",
+  "kader": "werkgebied",
+  "ontstaan_in": null,
+  "kader_iri": "urn:wa:kader:8902a152-3120-4209-a116-2faccfa79973",
+  "status": "geaccordeerd",
+  "revisie": 4,
+  "inhoud": {
+   "naam": "bepalen van de bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn",
+   "uitleg": "",
+   "context": "Regelbegrip van R8; rust op art. 24 lid 2 Invorderingswet 1990.",
+   "eigenaar": "",
+   "definitie": "Het vaststellen of de ontvanger mag verrekenen voordat de termijn van art. 9 Invorderingswet 1990 is verstreken.",
+   "geldig_tot": "",
+   "kenmerk_van": "",
+   "voorbeelden": [],
+   "geldig_vanaf": "",
+   "klasse_keuze": null,
+   "waardebereik": null,
+   "definitie_door": "analist",
+   "definitie_herkomst": "geformuleerd",
+   "alternatieve_termen": [],
+   "interpretatiebronnen": [],
+   "kenmerk_van_afgewezen": []
+  },
+  "geaccordeerd_revisie": 4,
+  "validatie": null,
+  "accorderen": {
+   "mag": true,
+   "redenen": []
+  },
+  "klasse": {
+   "klasse": "Afleidingsregel",
+   "afgeleid": "Afleidingsregel",
+   "uit_passages": {
+    "Afleidingsregel": 1
+   },
+   "subtype": "",
+   "gekozen": "",
+   "reden": ""
+  },
+  "aandachtspunten": [
+   "1 contextkoppeling is nog niet beoordeeld (dat houdt het accorderen niet tegen).",
+   "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+   "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+  ],
+  "vervangen_door": null,
+  "vervangt": [],
+  "aantal_koppelingen": 2,
+  "regelbegrip": true,
+  "element_ids": [
+   "ad5fccaba34843d9b350aa9c97499cbc",
+   "e3fcddfa5e504afe8508c2927b3269b5"
+  ]
+ }
+]

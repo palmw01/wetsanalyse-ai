@@ -12,9 +12,11 @@ onderzoekspunten en de gaten) en de parameterwaarden. R8 volgt de methode (plan 
 - **Via de webapp, zoals een gebruiker.** Het script logt in met een accounttoken (`wa_pat_…`, zoals de acceptatie-MCP)
   en gebruikt de BFF-routes. Wie het token heeft, staat in de revisies en de audit. Geen token in de repo: alles komt
   uit de omgeving.
-- **Brongetrouw.** De id's staan hier zoals het verslag ze noemt (begrippen met hun eerste acht tekens, markeringen met
-  hun eerste twaalf). Het script lost ze op tegen het werkgebied en stopt bij een id dat niet of niet eenduidig bestaat:
-  het verzint niets.
+- **Brongetrouw, en los van de id's.** De sleutels zijn de id's die het verslag noemt (begrippen met hun eerste acht
+  tekens, markeringen met hun eerste twaalf), maar het script lost ze op inhoud op: een begrip op zijn naam
+  (`BEGRIPPEN`), een markering op haar bepaling, klasse en letterlijke tekst (`MARKERINGEN`). Zo werkt het ook in een
+  werkgebied dat opnieuw is opgebouwd, waar de id's anders zijn (bouwplan fase 4, deel 4c). Het stopt bij een sleutel
+  zonder treffer of met meer dan één: het verzint niets.
 - **Idempotent.** Een regel en een open punt dragen hun sleutel vooraan in de toelichting ("Import termijnen-team R1.");
   een parameterwaarde is zichzelf (begrip, waarde, eenheid); het regelbegrip van R8 is zijn naam. Wat er al is, slaat
   het over; een tweede run maakt niets.
@@ -77,6 +79,97 @@ def d(element: str, rol: str, geval: str = "") -> dict:
 
 def inv(kort: str, rol: str = "invoer") -> dict:
     return {"begrip_id": f"b:{kort}", "rol": rol}
+
+
+IW = "urn:bwb:BWBR0004770:artikel:9:lid:{}"
+IW24_SLOT = "urn:bwb:BWBR0004770:id:BWBR0004770%2FHoofdstukIV%2FAfdeling2%2FArtikel24%2FLid1%2FSlottekst1"
+IW24_2 = "urn:bwb:BWBR0004770:artikel:24:lid:2"
+AWR13_1 = "urn:bwb:BWBR0002320:artikel:13:lid:1"
+LEIDRAAD = "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.{}"
+
+#: Elk begrip dat het verslag noemt: de sleutel (de eerste acht tekens van zijn id in november) en zijn naam. Opgelost
+#: wordt op de naam: precies één begrip in het werkgebied, niet vervangen, met die naam (zonder hoofdletters).
+BEGRIPPEN: dict[str, str] = {
+    "f87474ca": "bepalen van het aantal termijnen",
+    "de1bae54": "aantal termijnen",
+    "0337495b": "jaar",
+    "11c714db": "dagtekening van het aanslagbiljet",
+    "c25b97af": "bedrag van de belastingaanslag",
+    "6bce8f07": "bepalen van de vervaldag bij betaling ineens",
+    "08ffc11c": "vervaldag",
+    "855cd256": "wettelijke betalingstermijn",
+    "a9afb082": "bepalen van de vervaldag een maand na de dagtekening",
+    "e48826ff": "betalingstermijn",
+    "225d18a3": "bepalen van de vervaldagen van de termijnen",
+    "f0a7053f": "laatste dag van de kalendermaand",
+    "27426263": "bepalen van het termijnbedrag",
+    "cbc694db": "termijnbedrag",
+    "d23d063b": "bepalen van de wijze van uitbetaling",
+    "ef13d661": "wijze van uitbetaling",
+    "82165e28": "drempel voor uitbetaling in één keer",
+    "ef9a1c46": "bepalen van het tijdstip van verrekening",
+    "6334736f": "tijdstip van verrekening",
+    "fb9f3866": "bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn",
+}
+
+#: Elke markering die het verslag noemt: de sleutel (de eerste twaalf tekens van haar id in november), de bepaling
+#: waarvan ze is, haar klasse en haar letterlijke tekst. Opgelost wordt op die drie: precies één actuele markering.
+MARKERINGEN: dict[str, tuple[str, str, str]] = {
+    # R1: het aantal termijnen
+    "1cb47880a331": (IW.format(5), "Afleidingsregel", "zoveel gelijke termijnen als er na de maand, die in de "
+                     "dagtekening van het aanslagbiljet is vermeld, nog maanden van het jaar overblijven"),
+    "e65b6e0f8d78": (IW.format(6), "Afleidingsregel", "zoveel gelijke termijnen als er met inbegrip van de maand die in "
+                     "de dagtekening van het aanslagbiljet is vermeld, nog maanden van het jaar overblijven"),
+    "747ecbc0a10e": (IW.format(7), "Afleidingsregel", "zoveel gelijke termijnen als er maanden van het jaar zijn"),
+    "02c651028863": (IW.format(6), "Voorwaarde", "die een uit te betalen bedrag behelst"),
+    # R2: betaling ineens
+    "8263fa226caa": (IW.format(1), "Afleidingsregel", "invorderbaar zes weken na de dagtekening van het aanslagbiljet"),
+    "1d46b64dc6aa": (IW.format(5), "Afleidingsregel", "vindt het eerste lid toepassing"),
+    # R3: een maand na de dagtekening (beleid)
+    "398711121c90": (LEIDRAAD.format(5), "Afleidingsregel", "Als de dagtekening van het aanslagbiljet valt op een andere "
+                     "dag dan de laatste dag van de kalendermaand, vervalt de termijn een maand later (bij een "
+                     "betalingstermijn van een maand) op de dag die hetzelfde nummer heeft als dat van de dagtekening."),
+    # R4: de vervaldagen van de termijnen
+    "e9f2f0428ec5": (IW.format(5), "Afleidingsregel", "De eerste termijn vervalt één maand na de dagtekening van het "
+                     "aanslagbiljet en elk van de volgende termijnen telkens een maand later"),
+    "c8429eaa55cb": (IW.format(6), "Afleidingsregel", "De eerste termijn vervalt aan het eind van de maand van de "
+                     "dagtekening van het aanslagbiljet en elk van de volgende termijnen telkens een maand later"),
+    "8cfe37e92e8d": (IW.format(7), "Afleidingsregel", "De eerste termijn vervalt aan het eind van de eerste maand van het "
+                     "jaar waarover de voorlopige aanslag is vastgesteld en elk van de volgende termijnen telkens een "
+                     "maand later"),
+    # R5: het termijnbedrag
+    "52525d2b22c8": (IW.format(5), "Afleidingsregel", "gelijke termijnen"),
+    "264c4001bc2d": (IW.format(6), "Afleidingsregel", "gelijke termijnen"),
+    "d963056fc488": (IW.format(7), "Afleidingsregel", "gelijke termijnen"),
+    "70ca61bc3d45": (LEIDRAAD.format(3), "Variabele en variabelewaarde", "het maandelijks termijnbedrag"),
+    "dc43143ba8c4": (AWR13_1, "Variabele en variabelewaarde", "een positief bedrag"),
+    "6eec78b767f3": (IW.format(6), "Variabele en variabelewaarde", "een uit te betalen bedrag"),
+    # R6: de wijze van uitbetaling (beleid)
+    "0fb9888eeb85": (LEIDRAAD.format(3), "Afleidingsregel", "In dat geval worden de voorlopige teruggaven in één keer "
+                     "uitbetaald"),
+    "d7d4d9913a3d": (LEIDRAAD.format(3), "Voorwaarde", "als het maandelijks termijnbedrag niet groter is dan € 49 per "
+                     "maand"),
+    "9735579d6282": (LEIDRAAD.format(3), "Voorwaarde", "indien een derde aanspraak maakt op een voorlopige teruggaaf "
+                     "ingevolge een gelegd derdenbeslag"),
+    "3f1c4b922310": (LEIDRAAD.format(3), "Variabele en variabelewaarde", "één keer"),
+    "f6df5e32bb29": (LEIDRAAD.format(3), "Variabele en variabelewaarde", "maandelijkse termijnen"),
+    # R7: het tijdstip van verrekening
+    "43f4f3f1798d": (IW24_SLOT, "Afleidingsregel", "In afwijking van artikel 4:93, derde lid, van de Algemene wet "
+                     "bestuursrecht geldt als tijdstip van verrekening de dagtekening van het aanslagbiljet waaruit van "
+                     "het te betalen bedrag blijkt."),
+    "c5d1c19d1503": (IW24_SLOT, "Afleidingsregel", "In afwijking van de vorige volzin geldt met betrekking tot een "
+                     "verrekening van een termijn van een voorlopige aanslag als bedoeld in artikel 9, zesde en zevende "
+                     "lid, als tijdstip van verrekening het tijdstip waarop de desbetreffende termijn vervalt."),
+    "e41c96f34c84": (IW24_SLOT, "Variabele en variabelewaarde", "de dagtekening van het aanslagbiljet waaruit van het te "
+                     "betalen bedrag blijkt"),
+    # R8: verrekening vóór het verstrijken van de termijn
+    "0f01cda739e9": (IW24_2, "Rechtsbetrekking", "De verrekening is ook mogelijk"),
+    "f2f5a4beb58e": (IW24_2, "Voorwaarde", "ingeval de termijn, bedoeld in artikel 9, nog niet is verstreken"),
+    "4c520bdbace7": (IW24_2, "Voorwaarde", "indien het betreft belastingaanslagen als bedoeld in artikel 9, vijfde en "
+                     "zevende lid"),
+    "f9e23c7cf2d6": (IW24_2, "Voorwaarde", "belastingaanslagen die op dezelfde belasting en hetzelfde tijdvak betrekking "
+                     "hebben"),
+}
 
 
 AKKOORD_TEAM = ("In het logboek {status} door de jurist en de gegevensspecialist. In Lex gaat de regel door de poort: "
@@ -420,15 +513,39 @@ class ImportFout(Exception):
     pass
 
 
-def _uniek(kort: str, ids: list[str], wat: str) -> str:
-    treffers = [i for i in ids if i.startswith(kort)]
+def _gewoon(tekst: str) -> str:
+    """Tekst zoals ze vergeleken wordt: witruimte samengevoegd, zonder hoofdletters."""
+    return " ".join((tekst or "").split()).casefold()
+
+
+def _een(treffers: list[str], wat: str) -> str:
     if len(treffers) != 1:
-        raise ImportFout(f"{wat} {kort!r}: {'niet gevonden' if not treffers else f'{len(treffers)} treffers'}.")
+        raise ImportFout(f"{wat}: {'niet gevonden' if not treffers else f'{len(treffers)} treffers'}.")
     return treffers[0]
 
 
-def oplosser(begrip_ids: list[str], element_ids: list[str], extra: dict[str, str]) -> Callable[[Any], Any]:
-    """Vervangt elke "b:<kort>" en "e:<kort>" door de volle id, en "regelbegrip:…"/"regel:…" uit `extra`."""
+def begrip_van(sleutel: str, begrippen: list[dict[str, Any]]) -> str:
+    """De id van het begrip achter een sleutel uit het verslag: op naam, precies één, niet vervangen."""
+    if sleutel not in BEGRIPPEN:
+        raise ImportFout(f"Begrip {sleutel!r} staat niet in BEGRIPPEN.")
+    naam = BEGRIPPEN[sleutel]
+    return _een([x["id"] for x in begrippen if x.get("status") != "vervangen"
+                 and _gewoon(x["inhoud"]["naam"]) == _gewoon(naam)], f"Begrip {sleutel} ({naam!r})")
+
+
+def markering_van(sleutel: str, elementen: list[dict[str, Any]]) -> str:
+    """De id van de markering achter een sleutel uit het verslag: op bepaling, klasse en letterlijke tekst."""
+    if sleutel not in MARKERINGEN:
+        raise ImportFout(f"Markering {sleutel!r} staat niet in MARKERINGEN.")
+    bron, klasse, tekst = MARKERINGEN[sleutel]
+    return _een([x["id"] for x in elementen if x["eigenaar_iri"] == bron and x["klasse"] == klasse
+                 and _gewoon(x["tekst"]) == _gewoon(tekst)], f"Markering {sleutel} ({klasse}, {tekst[:60]!r})")
+
+
+def oplosser(begrippen: list[dict[str, Any]], elementen: list[dict[str, Any]],
+             extra: dict[str, str]) -> Callable[[Any], Any]:
+    """Vervangt elke "b:<sleutel>" en "e:<sleutel>" door de id die erbij hoort, en "regelbegrip:…"/"regel:…" uit
+    `extra`."""
     def los(waarde: Any) -> Any:
         if isinstance(waarde, dict):
             return {k: los(v) for k, v in waarde.items()}
@@ -436,9 +553,9 @@ def oplosser(begrip_ids: list[str], element_ids: list[str], extra: dict[str, str
             return [los(v) for v in waarde]
         if isinstance(waarde, str):
             if waarde.startswith("b:"):
-                return _uniek(waarde[2:], begrip_ids, "Begrip")
+                return begrip_van(waarde[2:], begrippen)
             if waarde.startswith("e:"):
-                return _uniek(waarde[2:], element_ids, "Markering")
+                return markering_van(waarde[2:], elementen)
             if waarde.startswith(("regelbegrip:", "regel:")):
                 if waarde not in extra:
                     raise ImportFout(f"{waarde} is nog niet aangemaakt.")
@@ -518,9 +635,9 @@ def werkgebied_id(bff: Bff, naam: str) -> str:
     return treffers[0]["id"]
 
 
-def _proef(begrip_ids: list[str], element_ids: list[str], log: Callable[[str], None]) -> None:
-    """Lost alles op wat al kan: een fout id stopt de import voor er iets geschreven is."""
-    proef = oplosser(begrip_ids, element_ids, {f"regelbegrip:{r['sleutel']}": "-" for r in REGELS if "regelbegrip" in r}
+def _proef(begrippen: list[dict[str, Any]], elementen: list[dict[str, Any]], log: Callable[[str], None]) -> None:
+    """Lost alles op wat al kan: een sleutel zonder eenduidige treffer stopt de import voor er iets geschreven is."""
+    proef = oplosser(begrippen, elementen, {f"regelbegrip:{r['sleutel']}": "-" for r in REGELS if "regelbegrip" in r}
                      | {f"regel:{r['sleutel']}": "-" for r in REGELS})
     for r in REGELS:
         proef(regel_aanmaak(r))
@@ -535,7 +652,7 @@ def _proef(begrip_ids: list[str], element_ids: list[str], log: Callable[[str], N
 
 
 def _regelbegrippen(bff: Bff, wg: str, uitvoeren: bool, v: Verslag, begrippen: list[dict[str, Any]],
-                    begrip_ids: list[str], element_ids: list[str], extra: dict[str, str]) -> None:
+                    elementen: list[dict[str, Any]], extra: dict[str, str]) -> None:
     for r in REGELS:
         if "regelbegrip" not in r:
             continue
@@ -546,16 +663,17 @@ def _regelbegrippen(bff: Bff, wg: str, uitvoeren: bool, v: Verslag, begrippen: l
             continue
         v.gemaakt["regelbegrip"].append(r["regelbegrip"])
         if uitvoeren:
-            los = oplosser(begrip_ids, element_ids, extra)
+            los = oplosser(begrippen, elementen, extra)
             nieuw = _ok(*bff("POST", f"{wg}/begrippen", los(regelbegrip_aanmaak(r))), f"Regelbegrip {r['sleutel']}")
             extra[f"regelbegrip:{r['sleutel']}"] = nieuw["id"]
-            begrip_ids.append(nieuw["id"])
+            begrippen.append(nieuw)
         else:
             extra[f"regelbegrip:{r['sleutel']}"] = "(nieuw)"
 
 
-def _regels(bff: Bff, wg: str, uitvoeren: bool, v: Verslag, regels: list[dict[str, Any]], begrip_ids: list[str],
-            element_ids: list[str], extra: dict[str, str], log: Callable[[str], None]) -> None:
+def _regels(bff: Bff, wg: str, uitvoeren: bool, v: Verslag, regels: list[dict[str, Any]],
+            begrippen: list[dict[str, Any]], elementen: list[dict[str, Any]], extra: dict[str, str],
+            log: Callable[[str], None]) -> None:
     for r in REGELS:
         al = [x for x in regels if heeft_sleutel(x["inhoud"].get("toelichting", ""), r["sleutel"])]
         if al:
@@ -564,7 +682,7 @@ def _regels(bff: Bff, wg: str, uitvoeren: bool, v: Verslag, regels: list[dict[st
             continue
         v.gemaakt["regel"].append(r["sleutel"])
         if uitvoeren:
-            nieuw = _ok(*bff("POST", f"{wg}/regels", oplosser(begrip_ids, element_ids, extra)(regel_aanmaak(r))),
+            nieuw = _ok(*bff("POST", f"{wg}/regels", oplosser(begrippen, elementen, extra)(regel_aanmaak(r))),
                         f"Regel {r['sleutel']}")
             extra[f"regel:{r['sleutel']}"] = nieuw["id"]
         else:
@@ -621,16 +739,13 @@ def importeer(bff: Bff, wid: str, uitvoeren: bool, log: Callable[[str], None] = 
     regels = _ok(*bff("GET", f"{wg}/regels"), "Regels lezen")["regels"]
     punten = _ok(*bff("GET", f"{wg}/open-punten"), "Open punten lezen")["open_punten"]
     waarden = _ok(*bff("GET", f"{wg}/parameterwaarden"), "Parameterwaarden lezen")["parameterwaarden"]
-    begrip_ids = [x["id"] for x in begrippen]
-    element_ids = [x["id"] for x in elementen]
-
-    _proef(begrip_ids, element_ids, log)
+    _proef(begrippen, elementen, log)
     extra: dict[str, str] = {}
-    _regelbegrippen(bff, wg, uitvoeren, v, begrippen, begrip_ids, element_ids, extra)
-    _regels(bff, wg, uitvoeren, v, regels, begrip_ids, element_ids, extra, log)
+    _regelbegrippen(bff, wg, uitvoeren, v, begrippen, elementen, extra)
+    _regels(bff, wg, uitvoeren, v, regels, begrippen, elementen, extra, log)
     # Na de regelbegrippen en de regels: een open punt en een parameterwaarde kunnen ernaar verwijzen.
-    _open_punten(bff, wg, uitvoeren, v, punten, oplosser(begrip_ids, element_ids, extra), log)
-    _parameterwaarden(bff, wg, uitvoeren, v, waarden, oplosser(begrip_ids, element_ids, extra))
+    _open_punten(bff, wg, uitvoeren, v, punten, oplosser(begrippen, elementen, extra), log)
+    _parameterwaarden(bff, wg, uitvoeren, v, waarden, oplosser(begrippen, elementen, extra))
     return v
 
 

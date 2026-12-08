@@ -1291,8 +1291,8 @@ dezelfde bouwstenen (`begrip_store.bewijzen`, `actualiteit`, `in_werkgebied`, `w
 - Artefactsoorten: `regel` (ref `werkgebied_id`, `regel_id`) en `regels` (ref `werkgebied_id`), allebei met versies.
 - **Termijnen als eerste bestand** (bouwplan R4, `scripts/importeer_regels_termijnen.py`): zet R1–R8 van het team met hun
   open punten, keuzes en parameterwaarden in Termijnen, via de BFF met een accounttoken uit de omgeving (herkomst `import`).
-  Droog tenzij `--uitvoeren`, idempotent op een sleutel vooraan in de toelichting, en het stopt bij een id dat niet
-  eenduidig oplost. De regels blijven concept: de poort vraagt voorbeelden (activiteit 4). Tests:
+  Droog tenzij `--uitvoeren`, idempotent op een sleutel vooraan in de toelichting. Begrippen en markeringen vindt het op
+  inhoud (tekst, klasse, bronnode), niet op vaste id's, en het stopt bij nul of meer dan één treffer. De regels blijven concept: de poort vraagt voorbeelden (activiteit 4). Tests:
   `tests/test_importeer_regels_termijnen.py`.
 - Tests: `tests/test_regels.py` en `tests/test_regels_termijnen.py` (de ontwikkelset: R1–R8 van Termijnen passen zonder
   vrije tekst).

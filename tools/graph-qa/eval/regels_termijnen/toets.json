@@ -1,0 +1,746 @@
+{
+ "schema": "toets-v1",
+ "werkgebied": "Termijnen",
+ "revisie": 34,
+ "samenvatting": {
+  "voldoende": 4,
+  "tekort": 4,
+  "niet_beoordeelbaar": 2,
+  "niet_van_toepassing": 0,
+  "tekst": "4 voldoende, 4 tekort, 2 door de jurist",
+  "toelichting": "De toets telt alleen wat de code kan zien. Een voldoende zegt niet dat het dossier goed is: Grammatica en Interpretatie beoordeelt de jurist."
+ },
+ "zonder_bron": 0,
+ "aspecten": [
+  {
+   "sleutel": "bronintegriteit",
+   "aspect": "Bronintegriteit",
+   "toetst": "Elk resultaat rust op een bepaling, en geen dragende passage veranderde zonder herbeoordeling.",
+   "oordeel": "voldoende",
+   "zin": "In orde.",
+   "door_jurist": false,
+   "items": [],
+   "informatie": [
+    "57 resultaten herleid, 0 zonder bron."
+   ]
+  },
+  {
+   "sleutel": "grammatica",
+   "aspect": "Grammatica",
+   "toetst": "Materiële scope, negatie, antecedenten en opsommingen: dat leest de code niet.",
+   "oordeel": "niet_beoordeelbaar",
+   "zin": "Beoordeelt de jurist.",
+   "door_jurist": true,
+   "items": [],
+   "informatie": []
+  },
+  {
+   "sleutel": "jas",
+   "aspect": "JAS",
+   "toetst": "Elke bepaling om te analyseren is geannoteerd en beoordeeld.",
+   "oordeel": "voldoende",
+   "zin": "In orde.",
+   "door_jurist": false,
+   "items": [],
+   "informatie": [
+    "10 afgerond"
+   ]
+  },
+  {
+   "sleutel": "samenhang",
+   "aspect": "Samenhang",
+   "toetst": "Het diagram van elke geannoteerde bepaling sluit, of de gaten zijn besloten.",
+   "oordeel": "tekort",
+   "zin": "10 items vragen aandacht.",
+   "door_jurist": false,
+   "items": [
+    {
+     "label": "Hoofdstuk, Artikel 9, Lid 1",
+     "punten": [
+      "1 gat in het diagram: de rechtsbetrekking die het creëert, wijzigt of beëindigt."
+     ],
+     "object": {
+      "soort": "bepaling",
+      "id": "urn:bwb:BWBR0004770:artikel:9:lid:1"
+     }
+    },
+    {
+     "label": "Hoofdstuk, Artikel 9, Lid 5",
+     "punten": [
+      "11 gaten in het diagram: afleidingsregel “vindt het eerste lid toepassing”: invoer, afleidingsregel “vindt het eerste lid toepassing”: uitvoer, de rechtsbetrekking die het creëert, wijzigt of beëindigt, invoer, parameter en parameterwaarde “één”: de parameter waarvan zij een waarde is, plichthebbende, rechthebbende, tijdstip of periode, uitvoer, variabele en variabelewaarde “nog maanden”: waarvan zij een kenmerk is.",
+      "10 markeringen staan los."
+     ],
+     "object": {
+      "soort": "bepaling",
+      "id": "urn:bwb:BWBR0004770:artikel:9:lid:5"
+     }
+    },
+    {
+     "label": "Hoofdstuk, Artikel 9, Lid 6",
+     "punten": [
+      "7 gaten in het diagram: de rechtsbetrekking die het creëert, wijzigt of beëindigt, invoer, tijdstip of periode, uitvoer, variabele en variabelewaarde “er met inbegrip … jaar overblijven”: waarvan zij een kenmerk is, variabele en variabelewaarde “zoveel gelijke termijnen”: waarvan zij een kenmerk is.",
+      "8 markeringen staan los."
+     ],
+     "object": {
+      "soort": "bepaling",
+      "id": "urn:bwb:BWBR0004770:artikel:9:lid:6"
+     }
+    },
+    {
+     "label": "Hoofdstuk, Artikel 9, Lid 7",
+     "punten": [
+      "6 gaten in het diagram: de rechtsbetrekking die het creëert, wijzigt of beëindigt, invoer, uitvoer, voorwaarde “een voorlopige … is vastgesteld”: wat zij toetst, voorwaarde “het jaar waarover deze is vastgesteld”: de drager waarvoor zij geldt.",
+      "5 markeringen staan los."
+     ],
+     "object": {
+      "soort": "bepaling",
+      "id": "urn:bwb:BWBR0004770:artikel:9:lid:7"
+     }
+    },
+    {
+     "label": "Hoofdstuk, Afdeling, Artikel 24, Lid 1",
+     "punten": [
+      "9 gaten in het diagram: invoer, plichthebbende, rechthebbende, uitvoer, voorwerp.",
+      "49 markeringen staan los."
+     ],
+     "object": {
+      "soort": "bepaling",
+      "id": "urn:bwb:BWBR0004770:artikel:24:lid:1"
+     }
+    },
+    {
+     "label": "Hoofdstuk, Afdeling, Artikel 24, Lid 2",
+     "punten": [
+      "6 gaten in het diagram: invoer, plichthebbende, rechthebbende, uitvoer, variabele en variabelewaarde “dezelfde belasting”: waarvan zij een kenmerk is, voorwerp.",
+      "3 markeringen staan los."
+     ],
+     "object": {
+      "soort": "bepaling",
+      "id": "urn:bwb:BWBR0004770:artikel:24:lid:2"
+     }
+    },
+    {
+     "label": "Hoofdstuk, Artikel 13, Lid 1",
+     "punten": [
+      "3 gaten in het diagram: plichthebbende, rechthebbende, voorwaarde “het tijdvak … wordt geheven”: de drager waarvoor zij geldt.",
+      "11 markeringen staan los."
+     ],
+     "object": {
+      "soort": "bepaling",
+      "id": "urn:bwb:BWBR0002320:artikel:13:lid:1"
+     }
+    },
+    {
+     "label": "Artikel 9, 9.3",
+     "punten": [
+      "8 gaten in het diagram: de drager waarvoor zij geldt, de rechtsbetrekking die het creëert, wijzigt of beëindigt, invoer, parameter en parameterwaarde “€ 49 per maand”: de parameter waarvan zij een waarde is, tijdstip of periode, uitvoer, variabele en variabelewaarde “het maandelijks termijnbedrag”: waarvan zij een kenmerk is, voorwerp.",
+      "6 markeringen staan los."
+     ],
+     "object": {
+      "soort": "bepaling",
+      "id": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3"
+     }
+    },
+    {
+     "label": "Artikel 9, 9.5",
+     "punten": [
+      "1 gat in het diagram: uitvoer.",
+      "29 markeringen staan los."
+     ],
+     "object": {
+      "soort": "bepaling",
+      "id": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.5"
+     }
+    },
+    {
+     "label": "Hoofdstuk, Afdeling, Artikel 24, Lid 8",
+     "punten": [
+      "2 gaten in het diagram: plichthebbende, rechthebbende."
+     ],
+     "object": {
+      "soort": "bepaling",
+      "id": "urn:bwb:BWBR0004770:artikel:24:lid:8"
+     }
+    }
+   ],
+   "informatie": [
+    "10 bepalingen met markeringen, 0 sluitend."
+   ]
+  },
+  {
+   "sleutel": "interpretatie",
+   "aspect": "Interpretatie",
+   "toetst": "Elk open punt heeft een besluit, en een gekozen lezing rust op een grondslag.",
+   "oordeel": "niet_beoordeelbaar",
+   "zin": "Beoordeelt de jurist. De code ziet 7 punten.",
+   "door_jurist": true,
+   "items": [
+    {
+     "label": "Hoe werkt \"met overeenkomstige toepassing van … de Invorderingswet 1990\" in art. 72 Mijnbouwwet door op de termijnen van een voorlopige aanslag winstaandeel?",
+     "punten": [
+      "Lezing C is gekozen, maar rust op geen grondslag."
+     ],
+     "object": {
+      "soort": "open_punt",
+      "id": "74f98e5d-f679-455f-9723-1d775fa6427c"
+     }
+    },
+    {
+     "label": "Valt een aanslag van art. 9 lid 6 onder \"het vijfde lid\" in art. 24 lid 2?",
+     "punten": [
+      "Lezing A is gekozen, maar rust op geen grondslag."
+     ],
+     "object": {
+      "soort": "open_punt",
+      "id": "eb81c5a2-d03c-4754-b3c8-004353535671"
+     }
+    },
+    {
+     "label": "Welk tijdvak is \"hetzelfde tijdvak\"?",
+     "punten": [
+      "Lezing A is gekozen, maar rust op geen grondslag."
+     ],
+     "object": {
+      "soort": "open_punt",
+      "id": "2b115cd3-4862-4d1f-b027-bd8be98ecc09"
+     }
+    },
+    {
+     "label": "Geldt rij 2 van R7 (de vervaldag van de termijn) ook voor een positieve aanslag van art. 9 lid 7?",
+     "punten": [
+      "Lezing A is gekozen, maar rust op geen grondslag."
+     ],
+     "object": {
+      "soort": "open_punt",
+      "id": "5b3bba33-1371-4023-96af-4491e3625657"
+     }
+    },
+    {
+     "label": "Welke aanslag wijst \"te betalen bedrag\" in art. 24 lid 1 aan?",
+     "punten": [
+      "Lezing A is gekozen, maar rust op geen grondslag."
+     ],
+     "object": {
+      "soort": "open_punt",
+      "id": "4fcd33a1-66cd-442d-91af-49820d88e9fe"
+     }
+    },
+    {
+     "label": "Valt een aanslag van art. 9 lid 6 met één termijn terug op lid 1?",
+     "punten": [
+      "Lezing A is gekozen, maar rust op geen grondslag."
+     ],
+     "object": {
+      "soort": "open_punt",
+      "id": "c6f1da95-39ac-4b9f-862e-fa5204423ad1"
+     }
+    },
+    {
+     "label": "Wat is \"eind van de maand\", ook bij \"telkens een maand later\"?",
+     "punten": [
+      "Lezing A is gekozen, maar rust op geen grondslag."
+     ],
+     "object": {
+      "soort": "open_punt",
+      "id": "967755a3-f074-4ea6-8dc5-b102a2d77546"
+     }
+    }
+   ],
+   "informatie": [
+    "20 van 20 open punten besloten."
+   ]
+  },
+  {
+   "sleutel": "dekking",
+   "aspect": "Dekking",
+   "toetst": "Elke deelvraag heeft een bron en een stap, en elke stap een deelvraag.",
+   "oordeel": "voldoende",
+   "zin": "In orde.",
+   "door_jurist": false,
+   "items": [],
+   "informatie": []
+  },
+  {
+   "sleutel": "begrippen",
+   "aspect": "Begrippen",
+   "toetst": "Elk begrip zonder aandachtspunt, met een waardebereik waar dat hoort, en niet alleen op een contextbron.",
+   "oordeel": "tekort",
+   "zin": "21 items vragen aandacht.",
+   "door_jurist": false,
+   "items": [
+    {
+     "label": "bepalen van het aantal termijnen",
+     "punten": [
+      "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+      "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+     ],
+     "object": {
+      "soort": "begrip",
+      "id": "3c88200f-05b5-4ce5-a584-6df39c63bbd1"
+     }
+    },
+    {
+     "label": "aantal termijnen",
+     "punten": [
+      "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+      "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+     ],
+     "object": {
+      "soort": "begrip",
+      "id": "34899569-e387-485e-a29a-4c5535a9fae8"
+     }
+    },
+    {
+     "label": "jaar",
+     "punten": [
+      "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+      "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+     ],
+     "object": {
+      "soort": "begrip",
+      "id": "4a6cc1d8-6d41-4bfd-8bd3-fd5d3e8e09a7"
+     }
+    },
+    {
+     "label": "dagtekening van het aanslagbiljet",
+     "punten": [
+      "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+      "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+     ],
+     "object": {
+      "soort": "begrip",
+      "id": "ab4efd4a-c95a-483a-81fd-adc7b4c6f460"
+     }
+    },
+    {
+     "label": "bedrag van de belastingaanslag",
+     "punten": [
+      "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+      "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen).",
+      "Bij deze variabele staat niet van welk object zij een kenmerk is: leg bij de markering de relatie \"is kenmerk van\"."
+     ],
+     "object": {
+      "soort": "begrip",
+      "id": "3281ab7d-82b8-46bc-beef-70f3bb845354"
+     }
+    },
+    {
+     "label": "bepalen van de vervaldag bij betaling ineens",
+     "punten": [
+      "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+      "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+     ],
+     "object": {
+      "soort": "begrip",
+      "id": "6fcfd51e-d682-4690-99e0-c8ec6c7cf1be"
+     }
+    },
+    {
+     "label": "vervaldag",
+     "punten": [
+      "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+      "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+     ],
+     "object": {
+      "soort": "begrip",
+      "id": "a6cd69fe-a7cc-43ad-988a-daf498549483"
+     }
+    },
+    {
+     "label": "wettelijke betalingstermijn",
+     "punten": [
+      "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+      "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+     ],
+     "object": {
+      "soort": "begrip",
+      "id": "3a2cde36-7d79-428a-82a2-e4b90d295507"
+     }
+    },
+    {
+     "label": "bepalen van de vervaldag een maand na de dagtekening",
+     "punten": [
+      "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+      "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+     ],
+     "object": {
+      "soort": "begrip",
+      "id": "26d696cc-4ea8-4d7a-9ece-c07539dd29fa"
+     }
+    },
+    {
+     "label": "betalingstermijn",
+     "punten": [
+      "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+      "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+     ],
+     "object": {
+      "soort": "begrip",
+      "id": "e85101b9-775a-4ad7-9bd0-6009aa6f63df"
+     }
+    },
+    {
+     "label": "bepalen van de vervaldagen van de termijnen",
+     "punten": [
+      "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+      "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+     ],
+     "object": {
+      "soort": "begrip",
+      "id": "74636a8e-a4ec-4808-bbf6-fe82ac122646"
+     }
+    },
+    {
+     "label": "laatste dag van de kalendermaand",
+     "punten": [
+      "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+      "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+     ],
+     "object": {
+      "soort": "begrip",
+      "id": "bb5c9325-f176-45d0-b7b9-0a30c657edad"
+     }
+    },
+    {
+     "label": "bepalen van het termijnbedrag",
+     "punten": [
+      "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+      "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+     ],
+     "object": {
+      "soort": "begrip",
+      "id": "1223f405-9fc6-4a69-b668-db43c3f4f872"
+     }
+    },
+    {
+     "label": "termijnbedrag",
+     "punten": [
+      "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+      "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen).",
+      "Bij deze variabele staat niet van welk object zij een kenmerk is: leg bij de markering de relatie \"is kenmerk van\"."
+     ],
+     "object": {
+      "soort": "begrip",
+      "id": "582e92d1-d939-4ac4-9584-ca925d314dd3"
+     }
+    },
+    {
+     "label": "bepalen van de wijze van uitbetaling",
+     "punten": [
+      "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+      "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+     ],
+     "object": {
+      "soort": "begrip",
+      "id": "5a5a83bb-df40-431e-90ca-570f0f5969c8"
+     }
+    },
+    {
+     "label": "wijze van uitbetaling",
+     "punten": [
+      "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+      "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen).",
+      "Bij deze variabele staat niet van welk object zij een kenmerk is: leg bij de markering de relatie \"is kenmerk van\"."
+     ],
+     "object": {
+      "soort": "begrip",
+      "id": "102975e6-b3fa-4dc5-885c-28174cd4561d"
+     }
+    },
+    {
+     "label": "drempel voor uitbetaling in één keer",
+     "punten": [
+      "De naam bevat \"voor\": dat is vaak voor meer uitleg vatbaar (vóór of ten behoeve van).",
+      "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+      "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+     ],
+     "object": {
+      "soort": "begrip",
+      "id": "82ab3f9d-51e7-4099-89f7-feaa0b197111"
+     }
+    },
+    {
+     "label": "bepalen van het tijdstip van verrekening",
+     "punten": [
+      "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+      "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+     ],
+     "object": {
+      "soort": "begrip",
+      "id": "04a7691b-5b3a-46da-b0f0-3b2f87253b9b"
+     }
+    },
+    {
+     "label": "tijdstip van verrekening",
+     "punten": [
+      "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+      "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+     ],
+     "object": {
+      "soort": "begrip",
+      "id": "7652eda0-dd24-4373-a271-863ed14f5e8c"
+     }
+    },
+    {
+     "label": "bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn",
+     "punten": [
+      "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+      "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+     ],
+     "object": {
+      "soort": "begrip",
+      "id": "18f82344-113a-46bb-a8fa-890e1edbb498"
+     }
+    },
+    {
+     "label": "bepalen van de bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn",
+     "punten": [
+      "1 contextkoppeling is nog niet beoordeeld (dat houdt het accorderen niet tegen).",
+      "De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.",
+      "Er is nog geen voorbeeld: elk begrip krijgt er minstens één (dat houdt het accorderen niet tegen)."
+     ],
+     "object": {
+      "soort": "begrip",
+      "id": "ce401bb2-1042-4e1d-ac0a-43ae3724b070"
+     }
+    }
+   ],
+   "informatie": [
+    "21 van 21 begrippen geaccordeerd, waarvan 0 gevalideerd."
+   ]
+  },
+  {
+   "sleutel": "afleidingsregels",
+   "aspect": "Afleidingsregels",
+   "toetst": "Elke regel kan door de poort, zonder gaten en met voorbeelden binnen het waardebereik.",
+   "oordeel": "tekort",
+   "zin": "8 items vragen aandacht.",
+   "door_jurist": false,
+   "items": [
+    {
+     "label": "bepalen van het aantal termijnen",
+     "punten": [
+      "Het regelbegrip \"bepalen van het aantal termijnen\" heet \"bepalen aantal termijnen\": \"bepalen\" met de uitvoer erachter, zonder \"van de\" of \"van het\".",
+      "De voorwaarde \"de aanslag is een voorlopige aanslag in de inkomstenbelasting of de vennootscha…\" (lid 5) rust op geen markering en verwijst naar geen geval van een andere regel: waarop staat ze in de tekst?",
+      "De voorwaarde \"de dagtekening van het aanslagbiljet ligt in het jaar\" (lid 5) rust op geen markering en verwijst naar geen geval van een andere regel: waarop staat ze in de tekst?",
+      "De voorwaarde \"het bedrag van de belastingaanslag is niet negatief\" (lid 5) rust op geen markering en verwijst naar geen geval van een andere regel: waarop staat ze in de tekst?",
+      "De voorwaarde \"het is een aanslag als bedoeld in lid 5 die een uit te betalen bedrag behelst\" (lid 6) noemt geen invoerbegrip van de regel en verwijst naar geen geval van een andere regel: wat ze toetst, is een begrip met een eigen regel, of een invoer die ontbreekt.",
+      "De voorwaarde \"de dagtekening van het aanslagbiljet ligt in het jaar\" (lid 6) rust op geen markering en verwijst naar geen geval van een andere regel: waarop staat ze in de tekst?",
+      "De voorwaarde \"de dagtekening van het aanslagbiljet ligt vóór het jaar (elke voorlopige aansla…\" (lid 7) rust op geen markering en verwijst naar geen geval van een andere regel: waarop staat ze in de tekst?"
+     ],
+     "object": {
+      "soort": "regel",
+      "id": "0c7fcd86-8e77-4549-b4fa-33f299920908"
+     }
+    },
+    {
+     "label": "bepalen van de vervaldag bij betaling ineens",
+     "punten": [
+      "Het regelbegrip \"bepalen van de vervaldag bij betaling ineens\" heet \"bepalen vervaldag bij betaling ineens\": \"bepalen\" met de uitvoer erachter, zonder \"van de\" of \"van het\".",
+      "De operatorformulering \"na\" in de regel draagt geen operatorbegrip.",
+      "De voorwaarde \"de aanslag is niet in termijnen invorderbaar\" (de regel) rust op geen markering en verwijst naar geen geval van een andere regel: waarop staat ze in de tekst?",
+      "De voorwaarde \"de termijnregeling leidt niet tot meer dan één termijn\" (de regel) noemt geen invoerbegrip van de regel en verwijst naar geen geval van een andere regel: wat ze toetst, is een begrip met een eigen regel, of een invoer die ontbreekt."
+     ],
+     "object": {
+      "soort": "regel",
+      "id": "5d7792df-4495-409f-ada8-91d78221b8b1"
+     }
+    },
+    {
+     "label": "bepalen van de vervaldag een maand na de dagtekening",
+     "punten": [
+      "Het regelbegrip \"bepalen van de vervaldag een maand na de dagtekening\" heet \"bepalen vervaldag een maand na de dagtekening\": \"bepalen\" met de uitvoer erachter, zonder \"van de\" of \"van het\".",
+      "De parameter betalingstermijn heeft geen waarde met een tijdvak.",
+      "De operatorformulering \"valt op een andere dag dan\" in de regel draagt geen operatorbegrip.",
+      "De operatorformulering \"later\" in de regel draagt geen operatorbegrip.",
+      "De voorwaarde \"de dagtekening van het aanslagbiljet valt niet op de laatste dag van de kalende…\" (de regel) noemt geen invoerbegrip van de regel en verwijst naar geen geval van een andere regel: wat ze toetst, is een begrip met een eigen regel, of een invoer die ontbreekt."
+     ],
+     "object": {
+      "soort": "regel",
+      "id": "483f0890-ca75-4e8d-becc-a03abdd4b8d9"
+     }
+    },
+    {
+     "label": "bepalen van de vervaldagen van de termijnen",
+     "punten": [
+      "Het regelbegrip \"bepalen van de vervaldagen van de termijnen\" heet \"bepalen vervaldagen van de termijnen\": \"bepalen\" met de uitvoer erachter, zonder \"van de\" of \"van het\".",
+      "De operatorformulering \"later\" in de regel draagt geen operatorbegrip.",
+      "De operatorformulering \"later\" in de regel draagt geen operatorbegrip.",
+      "De operatorformulering \"later\" in de regel draagt geen operatorbegrip.",
+      "De operatorformulering \"na\" in de regel draagt geen operatorbegrip.",
+      "De voorwaarde \"het aantal termijnen is bepaald volgens art. 9 lid 5\" (lid 5) rust op geen markering en verwijst naar geen geval van een andere regel: waarop staat ze in de tekst?",
+      "De voorwaarde \"het aantal termijnen is bepaald volgens art. 9 lid 6\" (lid 6) rust op geen markering en verwijst naar geen geval van een andere regel: waarop staat ze in de tekst?",
+      "De voorwaarde \"het aantal termijnen is bepaald volgens art. 9 lid 7\" (lid 7) rust op geen markering en verwijst naar geen geval van een andere regel: waarop staat ze in de tekst?",
+      "De uitkomst noemt het begrip laatste dag van de kalendermaand, maar dat is geen invoer van de regel: de keten ziet het niet."
+     ],
+     "object": {
+      "soort": "regel",
+      "id": "b74692a1-929f-4933-b4af-4091a5313c1c"
+     }
+    },
+    {
+     "label": "bepalen van het termijnbedrag",
+     "punten": [
+      "Het regelbegrip \"bepalen van het termijnbedrag\" heet \"bepalen termijnbedrag\": \"bepalen\" met de uitvoer erachter, zonder \"van de\" of \"van het\".",
+      "De voorwaarde \"het bedrag van de belastingaanslag is een positief bedrag (art. 13 lid 1 AWR)\" (lid 5) noemt geen invoerbegrip van de regel en verwijst naar geen geval van een andere regel: wat ze toetst, is een begrip met een eigen regel, of een invoer die ontbreekt.",
+      "De voorwaarde \"het bedrag van de belastingaanslag is een uit te betalen bedrag\" (lid 6) noemt geen invoerbegrip van de regel en verwijst naar geen geval van een andere regel: wat ze toetst, is een begrip met een eigen regel, of een invoer die ontbreekt.",
+      "De voorwaarde \"het aantal termijnen is bepaald volgens art. 9 lid 7\" (lid 7) rust op geen markering en verwijst naar geen geval van een andere regel: waarop staat ze in de tekst?"
+     ],
+     "object": {
+      "soort": "regel",
+      "id": "d55340bd-cba2-4017-af84-76a7f2be7107"
+     }
+    },
+    {
+     "label": "bepalen van de wijze van uitbetaling",
+     "punten": [
+      "Het regelbegrip \"bepalen van de wijze van uitbetaling\" heet \"bepalen wijze van uitbetaling\": \"bepalen\" met de uitvoer erachter, zonder \"van de\" of \"van het\".",
+      "De voorwaarde \"het gaat om een voorlopige teruggaaf\" (in één keer) rust op geen markering en verwijst naar geen geval van een andere regel: waarop staat ze in de tekst?",
+      "De voorwaarde \"het termijnbedrag is ten hoogste de drempel voor uitbetaling in één keer\" (in één keer) noemt geen invoerbegrip van de regel en verwijst naar geen geval van een andere regel: wat ze toetst, is een begrip met een eigen regel, of een invoer die ontbreekt.",
+      "De voorwaarde \"er ligt derdenbeslag\" (in één keer) noemt geen invoerbegrip van de regel en verwijst naar geen geval van een andere regel: wat ze toetst, is een begrip met een eigen regel, of een invoer die ontbreekt."
+     ],
+     "object": {
+      "soort": "regel",
+      "id": "ed2a648d-4c94-4d5a-8b44-105b89cdc617"
+     }
+    },
+    {
+     "label": "bepalen van het tijdstip van verrekening",
+     "punten": [
+      "Het regelbegrip \"bepalen van het tijdstip van verrekening\" heet \"bepalen tijdstip van verrekening\": \"bepalen\" met de uitvoer erachter, zonder \"van de\" of \"van het\".",
+      "De voorwaarde \"het betreft een termijn van een voorlopige aanslag als bedoeld in art. 9 lid 6…\" (rij 2) rust op geen markering en verwijst naar geen geval van een andere regel: waarop staat ze in de tekst?"
+     ],
+     "object": {
+      "soort": "regel",
+      "id": "f44d47d0-0746-45b8-8a53-94e5f654075b"
+     }
+    },
+    {
+     "label": "bepalen van de bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn",
+     "punten": [
+      "Het regelbegrip \"bepalen van de bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn\" heet \"bepalen bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn\": \"bepalen\" met de uitvoer erachter, zonder \"van de\" of \"van het\".",
+      "De voorwaarde \"de termijn, bedoeld in artikel 9, is nog niet verstreken\" (de regel) noemt geen invoerbegrip van de regel en verwijst naar geen geval van een andere regel: wat ze toetst, is een begrip met een eigen regel, of een invoer die ontbreekt.",
+      "De voorwaarde \"het betreft een belastingaanslag als bedoeld in artikel 9, vijfde of zevende lid\" (de regel) noemt geen invoerbegrip van de regel en verwijst naar geen geval van een andere regel: wat ze toetst, is een begrip met een eigen regel, of een invoer die ontbreekt.",
+      "De voorwaarde \"de belastingaanslagen hebben betrekking op dezelfde belasting en hetzelfde tijd…\" (de regel) noemt geen invoerbegrip van de regel en verwijst naar geen geval van een andere regel: wat ze toetst, is een begrip met een eigen regel, of een invoer die ontbreekt."
+     ],
+     "object": {
+      "soort": "regel",
+      "id": "43d4cf28-7699-4d98-ae91-6390c78ea379"
+     }
+    }
+   ],
+   "informatie": [
+    "8 van 8 regels geaccordeerd."
+   ]
+  },
+  {
+   "sleutel": "praktijkvoorbeelden",
+   "aspect": "Praktijkvoorbeelden",
+   "toetst": "Een happy scenario; elk rechtsfeit met een bron en een gevolg; elk scenario nagespeeld op zijn laatste versie, zonder open signalen.",
+   "oordeel": "tekort",
+   "zin": "8 items vragen aandacht.",
+   "door_jurist": false,
+   "items": [
+    {
+     "label": "S01.3 Oplegging van de negatieve voorlopige aanslag winstaandeel over hetzelfde tijdvak",
+     "punten": [
+      "Een rechtsbetrekking in een toestand heeft geen bron."
+     ],
+     "object": {
+      "soort": "stap",
+      "id": "st-eafa7faa59",
+      "scenario_id": "16e5a1c0-3bf6-49d0-a68c-7c31957a8f41"
+     }
+    },
+    {
+     "label": "S01.4 Verrekening door de ontvanger van de teruggaaf met de nog openstaande termijnen",
+     "punten": [
+      "Een rechtsbetrekking in een toestand heeft geen bron."
+     ],
+     "object": {
+      "soort": "stap",
+      "id": "st-b671d79b0c",
+      "scenario_id": "16e5a1c0-3bf6-49d0-a68c-7c31957a8f41"
+     }
+    },
+    {
+     "label": "S02.3 Oplegging van de negatieve voorlopige aanslag winstaandeel over hetzelfde tijdvak",
+     "punten": [
+      "Een rechtsbetrekking in een toestand heeft geen bron."
+     ],
+     "object": {
+      "soort": "stap",
+      "id": "st-57fd21a263",
+      "scenario_id": "bab40adb-84c1-48d9-ac9f-5d0bd23f7e7f"
+     }
+    },
+    {
+     "label": "S02.4 Verrekening door de ontvanger van de teruggaaf met de nog openstaande termijnen",
+     "punten": [
+      "Een rechtsbetrekking in een toestand heeft geen bron."
+     ],
+     "object": {
+      "soort": "stap",
+      "id": "st-1e58f2d5b5",
+      "scenario_id": "bab40adb-84c1-48d9-ac9f-5d0bd23f7e7f"
+     }
+    },
+    {
+     "label": "S01.2 Vervallen van de termijnen: de eerste één maand na de dagtekening, elk van de volgende telkens een maand later",
+     "punten": [
+      "Het rechtsfeit heeft geen rechtsgevolg."
+     ],
+     "object": {
+      "soort": "stap",
+      "id": "st-5de804ff44",
+      "scenario_id": "16e5a1c0-3bf6-49d0-a68c-7c31957a8f41"
+     }
+    },
+    {
+     "label": "S02.2 Vervallen van de termijnen: de eerste aan het eind van de eerste maand van het jaar, elk van de volgende telkens een maand later",
+     "punten": [
+      "Het rechtsfeit heeft geen rechtsgevolg."
+     ],
+     "object": {
+      "soort": "stap",
+      "id": "st-64d2999733",
+      "scenario_id": "bab40adb-84c1-48d9-ac9f-5d0bd23f7e7f"
+     }
+    },
+    {
+     "label": "S01 Happy scenario Termijnen",
+     "punten": [
+      "Bij het naspelen klopte 1 stap niet."
+     ],
+     "object": {
+      "soort": "scenario",
+      "id": "16e5a1c0-3bf6-49d0-a68c-7c31957a8f41"
+     }
+    },
+    {
+     "label": "S02 Variant: aanslagbiljet gedagtekend vóór het jaar",
+     "punten": [
+      "Nog niet nagespeeld."
+     ],
+     "object": {
+      "soort": "scenario",
+      "id": "bab40adb-84c1-48d9-ac9f-5d0bd23f7e7f"
+     }
+    }
+   ],
+   "informatie": [
+    "2 scenario’s."
+   ]
+  },
+  {
+   "sleutel": "reviewbaarheid",
+   "aspect": "Reviewbaarheid",
+   "toetst": "Elk open punt heeft een vervolgstap, ontbrekend uitvoeringsbeleid is gesignaleerd, en elk besluit zegt wie en wanneer.",
+   "oordeel": "voldoende",
+   "zin": "In orde.",
+   "door_jurist": false,
+   "items": [],
+   "informatie": []
+  }
+ ]
+}

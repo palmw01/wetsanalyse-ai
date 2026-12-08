@@ -1,0 +1,459 @@
+{
+ "id": "8902a152-3120-4209-a116-2faccfa79973",
+ "naam": "Termijnen",
+ "analysevraag": "Hoe wordt een negatieve voorlopige aanslag winstaandeel verwerkt op een positieve voorlopige aanslag winstaandeel, en op welke wijze werkt deze negatieve voorlopige aanslag door in de termijnbedragen van reeds geregistreerde termijnen?",
+ "afbakening": "Activiteit 2 en 3b voor de invordering in termijnen (art. 9 en 24 Invorderingswet 1990) en de Leidraad Invordering 2008 (9.3, 9.5). Heffing van het winstaandeel valt erbuiten.",
+ "aanleiding": "Opnieuw opgebouwd op 8 december 2026 (plan methode-gaten fase 4, deel 4c, besluit B1 = A) als referentie en testset voor de afleidingsregels R1–R8 van het team van november 2026.",
+ "context": "Invordering van rijksbelastingen door de ontvanger. Een voorlopige aanslag in de inkomsten- of vennootschapsbelasting (hier: het winstaandeel van een houder van een winningsvergunning) wordt bij een dagtekening in of vóór het jaar in termijnen ingevorderd of uitbetaald (art. 9 lid 5–7 Invorderingswet 1990). Een negatieve voorlopige aanslag leidt tot een teruggaaf die de ontvanger kan verrekenen met openstaande termijnen (art. 24). De Leidraad Invordering 2008 vult de vervaldagen en de uitbetaling in (9.3 en 9.5).",
+ "doel": "De afleidingsregels voor termijnen, vervaldagen, termijnbedragen en het tijdstip van verrekening herleidbaar vastleggen.",
+ "praktijkvoorbeelden": [
+  {
+   "id": "pv-64629b48f8",
+   "tekst": "Een houder van een winningsvergunning krijgt in het jaar een positieve voorlopige aanslag winstaandeel, in termijnen invorderbaar. Later in hetzelfde jaar volgt een negatieve voorlopige aanslag winstaandeel over hetzelfde tijdvak. De ontvanger verrekent de teruggaaf met de nog openstaande termijnen.",
+   "meest_gangbaar": true
+  }
+ ],
+ "gebeurtenis": "invordering",
+ "regelingen": [],
+ "thema": "",
+ "peildatum": "2026-12-08",
+ "bronnen": [
+  {
+   "id": "d25d259b-f64d-41ce-9ab7-a73f579edbba",
+   "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1",
+   "bereik": "onderliggend",
+   "rol": "analyseren",
+   "reden": "Proef Termijnen: R2 (betaling ineens).",
+   "label": "Invorderingswet 1990 – Artikel 9, Lid 1",
+   "bwb_id": "BWBR0004770",
+   "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+   "bron_hash": "fd044d7e35ad3a1eb2440ee5d485759c70efa621732d21a94714e2b656c0034d",
+   "voorgesteld_door": "analist"
+  },
+  {
+   "id": "6893a336-808f-48a2-b264-e72f4bba5dfc",
+   "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:5",
+   "bereik": "onderliggend",
+   "rol": "analyseren",
+   "reden": "Proef Termijnen: R1, R4, R5.",
+   "label": "Invorderingswet 1990 – Artikel 9, Lid 5",
+   "bwb_id": "BWBR0004770",
+   "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+   "bron_hash": "11aab4fb73f10380f88b3db884976396773f0fd9b40bcda37fe8140dadf2943d",
+   "voorgesteld_door": "analist"
+  },
+  {
+   "id": "e68ca21d-1e40-45c8-9e00-39ec1d4af680",
+   "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:6",
+   "bereik": "onderliggend",
+   "rol": "analyseren",
+   "reden": "Proef Termijnen: R1, R4, R5.",
+   "label": "Invorderingswet 1990 – Artikel 9, Lid 6",
+   "bwb_id": "BWBR0004770",
+   "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+   "bron_hash": "a16e7f3617566a358883834d2c3e3908da28cd17b0926eaf7f9d45f416e16046",
+   "voorgesteld_door": "analist"
+  },
+  {
+   "id": "3b4cea97-05e4-4742-a130-660235d7fccb",
+   "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:7",
+   "bereik": "onderliggend",
+   "rol": "analyseren",
+   "reden": "Proef Termijnen: R1, R4, R5.",
+   "label": "Invorderingswet 1990 – Artikel 9, Lid 7",
+   "bwb_id": "BWBR0004770",
+   "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+   "bron_hash": "db80d1cd5255686bd4fbf2440c7f55aed36ba6cfc0ba1936b146eb7b3ecb9338",
+   "voorgesteld_door": "analist"
+  },
+  {
+   "id": "398a0b6c-6f19-4eaf-9d86-10bcdca766a7",
+   "bron_iri": "urn:bwb:BWBR0004770:artikel:24:lid:1",
+   "bereik": "onderliggend",
+   "rol": "analyseren",
+   "reden": "Proef Termijnen: R7 (tijdstip van verrekening).",
+   "label": "Invorderingswet 1990 – Artikel 24, Lid 1",
+   "bwb_id": "BWBR0004770",
+   "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+   "bron_hash": "3c931fd0db6b3ea2f92a3d3483f37c1d2b3049579359c9bfd820b0fd279dd8af",
+   "voorgesteld_door": "analist"
+  },
+  {
+   "id": "64a05e7e-5947-4ce0-ab6d-5532556a5fa4",
+   "bron_iri": "urn:bwb:BWBR0004770:artikel:24:lid:2",
+   "bereik": "onderliggend",
+   "rol": "analyseren",
+   "reden": "Proef Termijnen: R8 (bevoegdheid tot verrekening).",
+   "label": "Invorderingswet 1990 – Artikel 24, Lid 2",
+   "bwb_id": "BWBR0004770",
+   "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+   "bron_hash": "0915aa2e17b5f4af316346fa9effbcdee65fd483befa6e92e1a8292ddfe44707",
+   "voorgesteld_door": "analist"
+  },
+  {
+   "id": "0e774487-b6e1-4a42-83cc-32c95269fc01",
+   "bron_iri": "urn:bwb:BWBR0002320:artikel:13:lid:1",
+   "bereik": "onderliggend",
+   "rol": "analyseren",
+   "reden": "Proef Termijnen: R5 (positief bedrag).",
+   "label": "Algemene wet inzake rijksbelastingen – Artikel 13, Lid 1",
+   "bwb_id": "BWBR0002320",
+   "snapshot_id": "1dccc744a80e2c2d340cd97a63fa1b936d451882bab9d32feee50908f00340b6",
+   "bron_hash": "e6e7a14145a591d94103295590bc6d3b89d6c809e700eaeaa6a25ffaa82f527e",
+   "voorgesteld_door": "analist"
+  },
+  {
+   "id": "f1a87ca9-d0cf-4eda-9c40-3fa17eb5c691",
+   "bron_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.3",
+   "bereik": "onderliggend",
+   "rol": "analyseren",
+   "reden": "Proef Termijnen: R6 (beleidsregel).",
+   "label": "Leidraad Invordering 2008 – Artikel 9, 9.3",
+   "bwb_id": "BWBR0024096",
+   "snapshot_id": "43a132d797feea6f4daa8b895952583bd52bc6ec39ce248bdfd749d9d51552a3",
+   "bron_hash": "3793bc42e9a5bb35569471877c63c40e3fef21704255dd5e0cf08a77c8ee72f0",
+   "voorgesteld_door": "analist"
+  },
+  {
+   "id": "a654d499-5381-42cc-8de9-4fa210d961ed",
+   "bron_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.5",
+   "bereik": "onderliggend",
+   "rol": "analyseren",
+   "reden": "Proef Termijnen: R3 (beleidsregel).",
+   "label": "Leidraad Invordering 2008 – Artikel 9, 9.5",
+   "bwb_id": "BWBR0024096",
+   "snapshot_id": "43a132d797feea6f4daa8b895952583bd52bc6ec39ce248bdfd749d9d51552a3",
+   "bron_hash": "726e8826e0208095b2858a1f7779faca91d7dc7aa2548cd2318fc8f2419fdfbf",
+   "voorgesteld_door": "analist"
+  },
+  {
+   "id": "9608af09-4698-4537-8320-700a22c5cb0e",
+   "bron_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.1",
+   "bereik": "onderliggend",
+   "rol": "context",
+   "reden": "Proef Termijnen: te signaleren beleid (U1).",
+   "label": "Leidraad Invordering 2008 – Artikel 9, 9.1",
+   "bwb_id": "BWBR0024096",
+   "snapshot_id": "43a132d797feea6f4daa8b895952583bd52bc6ec39ce248bdfd749d9d51552a3",
+   "bron_hash": "a6d1a0d2199a83bbe664b33c0d56efcc5160490d8284efca2b01a963ac71ff7b",
+   "voorgesteld_door": "analist"
+  },
+  {
+   "id": "640ed3c2-d62f-4980-846e-3d8bef8ffe60",
+   "bron_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie24%2FCirculaire.divisie24.3",
+   "bereik": "onderliggend",
+   "rol": "context",
+   "reden": "Proef Termijnen: te signaleren beleid (U6).",
+   "label": "Leidraad Invordering 2008 – Artikel 24, 24.3",
+   "bwb_id": "BWBR0024096",
+   "snapshot_id": "43a132d797feea6f4daa8b895952583bd52bc6ec39ce248bdfd749d9d51552a3",
+   "bron_hash": "acf80b618ef03ca203eaf1486d341ac2c208ec3e00f176b5fe1c8d24d811f219",
+   "voorgesteld_door": "analist"
+  },
+  {
+   "id": "890034a5-1fbe-447d-ae16-a49e956d6792",
+   "bron_iri": "urn:bwb:BWBR0005537:artikel:4%3A93:lid:3",
+   "bereik": "onderliggend",
+   "rol": "context",
+   "reden": "Proef Termijnen: uitzondering_op vanuit art. 24 lid 1 (G4).",
+   "label": "Algemene wet bestuursrecht – Artikel 4:93, Lid 3",
+   "bwb_id": "BWBR0005537",
+   "snapshot_id": "dd776e687b7695e2a32a15f849957c42eb28d55b1da66430000e99148b3ba389",
+   "bron_hash": "23417eed48eae7be7782e16209a451ffdaab86a0d3201dc8da36052654344ac2",
+   "voorgesteld_door": "analist"
+  },
+  {
+   "id": "cd875b6e-3208-467c-9831-3ee8c7c2c888",
+   "bron_iri": "urn:bwb:BWBR0014168:artikel:72",
+   "bereik": "onderliggend",
+   "rol": "context",
+   "reden": "Proef Termijnen: art. 72 Mbw (keuze K1, lezing C).",
+   "label": "Mijnbouwwet – Artikel 72",
+   "bwb_id": "BWBR0014168",
+   "snapshot_id": "08994c91ec264fbdcc4446857de2bc43bce02a380503c73cf631ee92a6be2d2a",
+   "bron_hash": "535c4e048e3df24836f0a04a8152860f1654cb13f544c70c44bd705839d9e063",
+   "voorgesteld_door": "analist"
+  },
+  {
+   "id": "f3bba9ac-cdd2-4c73-9fb4-2308b3ee75e0",
+   "bron_iri": "urn:bwb:BWBR0002320:artikel:13:lid:2",
+   "bereik": "onderliggend",
+   "rol": "context",
+   "reden": "Art. 13 lid 2 AWR noemt een voorlopige aanslag tot een negatief bedrag een voorlopige teruggaaf: dat is wat de negatieve voorlopige aanslag winstaandeel is. Als context: de regels R1–R8 rusten op art. 9 en 24 Iw.",
+   "label": "Algemene wet inzake rijksbelastingen – Artikel 13, Lid 2",
+   "bwb_id": "BWBR0002320",
+   "snapshot_id": "1dccc744a80e2c2d340cd97a63fa1b936d451882bab9d32feee50908f00340b6",
+   "bron_hash": "69dd9301e43733dc33f6bc61a8d4aaa4725c33cae1d442b5c9722c5a5c2fe280",
+   "voorgesteld_door": "lex"
+  },
+  {
+   "id": "6dda95f4-8534-4666-aa2a-7564d0c03152",
+   "bron_iri": "urn:bwb:BWBR0014168:artikel:65",
+   "bereik": "onderliggend",
+   "rol": "context",
+   "reden": "Art. 65 Mijnbouwwet zegt van wie winstaandeel wordt geheven: de houder van een winningsvergunning uit het praktijkvoorbeeld.",
+   "label": "Mijnbouwwet – Artikel 65",
+   "bwb_id": "BWBR0014168",
+   "snapshot_id": "08994c91ec264fbdcc4446857de2bc43bce02a380503c73cf631ee92a6be2d2a",
+   "bron_hash": "1b9ba57da7578d210adfcd67fb3483c1f68356b73d80d2ca8694a87f07bc92ba",
+   "voorgesteld_door": "lex"
+  },
+  {
+   "id": "298e40e7-65ff-4045-929c-e28c776d9e30",
+   "bron_iri": "urn:bwb:BWBR0004770:artikel:24:lid:8",
+   "bereik": "onderliggend",
+   "rol": "analyseren",
+   "reden": "Art. 24 lid 8 Iw maakt verrekening van een voorlopige teruggaaf (art. 13 lid 2 AWR) mogelijk, in afwijking van art. 4:93 lid 4 Awb: de kern van deze deelvraag.",
+   "label": "Invorderingswet 1990 – Artikel 24, Lid 8",
+   "bwb_id": "BWBR0004770",
+   "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+   "bron_hash": "53e2a54e1b3e535f2d2ff9c906ce6be37e4f08d0747faedab8af7f411f9852db",
+   "voorgesteld_door": "lex"
+  },
+  {
+   "id": "0d54f34c-2d72-4beb-aebb-32f71e3815c3",
+   "bron_iri": "urn:bwb:BWBR0005537:artikel:4%3A93:lid:1",
+   "bereik": "onderliggend",
+   "rol": "context",
+   "reden": "Art. 4:93 lid 1 Awb: verrekening alleen met een wettelijke bevoegdheid; art. 24 Iw geeft die.",
+   "label": "Algemene wet bestuursrecht – Artikel 4:93, Lid 1",
+   "bwb_id": "BWBR0005537",
+   "snapshot_id": "dd776e687b7695e2a32a15f849957c42eb28d55b1da66430000e99148b3ba389",
+   "bron_hash": "4f261b018f1ce942151af94e036d42bb42f3eac8db9107d53154ce2d8be83a06",
+   "voorgesteld_door": "lex"
+  },
+  {
+   "id": "8b810acd-d81c-4adf-9e03-e8e002d14c1b",
+   "bron_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie24%2FCirculaire.divisie24.1",
+   "bereik": "onderliggend",
+   "rol": "context",
+   "reden": "Leidraad 24.1: verrekening niet van rechtswege, de ontvanger beslist; en verrekening met een voorlopige teruggaaf.",
+   "label": "Leidraad Invordering 2008 – Artikel 24, 24.1",
+   "bwb_id": "BWBR0024096",
+   "snapshot_id": "43a132d797feea6f4daa8b895952583bd52bc6ec39ce248bdfd749d9d51552a3",
+   "bron_hash": "b8d56b797f4d43c997d85ecd910bd1e266ce9134bec650397201dc70cecf6171",
+   "voorgesteld_door": "lex"
+  },
+  {
+   "id": "29b5d95d-a78f-40af-b6cc-dc3cffb450e5",
+   "bron_iri": "urn:bwb:BWBR0004770:artikel:24:lid:5",
+   "bereik": "onderliggend",
+   "rol": "context",
+   "reden": "Art. 24 lid 5 Iw: lid 2 verwijst ernaar; de beperking tot dezelfde belasting en hetzelfde tijdvak (R8) leest men met dit lid.",
+   "label": "Invorderingswet 1990 – Artikel 24, Lid 5",
+   "bwb_id": "BWBR0004770",
+   "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+   "bron_hash": "69d4a94534e09437a407e7fb1f4dd1960b346249215094e82db1d4f7f70a5fdb",
+   "voorgesteld_door": "lex"
+  },
+  {
+   "id": "2f19609f-258d-4002-86b6-1c1ffd2e61a7",
+   "bron_iri": "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie9%2FCirculaire.divisie9.2",
+   "bereik": "onderliggend",
+   "rol": "context",
+   "reden": "Leidraad 9.2: afwijking van de betalingstermijnen bij voorlopige teruggaven; raakt de negatieve voorlopige aanslag direct, als context.",
+   "label": "Leidraad Invordering 2008 – Artikel 9, 9.2",
+   "bwb_id": "BWBR0024096",
+   "snapshot_id": "43a132d797feea6f4daa8b895952583bd52bc6ec39ce248bdfd749d9d51552a3",
+   "bron_hash": "f985660986c5547c72bc66450cb9bfd033a0203d994258575dc13587212ddb16",
+   "voorgesteld_door": "lex"
+  },
+  {
+   "id": "62191993-cede-4ff6-9eaf-bc0652a3fb78",
+   "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:10",
+   "bereik": "onderliggend",
+   "rol": "context",
+   "reden": "Art. 9 lid 10 Iw: de Algemene termijnenwet geldt niet voor deze termijnen; nodig om de vervaldagen van R2 en R4 te lezen.",
+   "label": "Invorderingswet 1990 – Artikel 9, Lid 10",
+   "bwb_id": "BWBR0004770",
+   "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+   "bron_hash": "4ae87b5d34b932260adc4e2b59a829667d9fa069709c298743ba4ed1eb49c798",
+   "voorgesteld_door": "lex"
+  },
+  {
+   "id": "77d80f43-57ef-44df-be19-f8c0fee3f031",
+   "bron_iri": "urn:bwb:BWBR0004770:artikel:9:lid:11",
+   "bereik": "onderliggend",
+   "rol": "context",
+   "reden": "Art. 9 lid 11 Iw: een aanslag met een uit te betalen bedrag is niet invorderbaar; de keerzijde van de negatieve voorlopige aanslag.",
+   "label": "Invorderingswet 1990 – Artikel 9, Lid 11",
+   "bwb_id": "BWBR0004770",
+   "snapshot_id": "f5c17bef0209dec9eefa748fc6b9ba97c7834b6c7639ea3b69ea0c25d69e607e",
+   "bron_hash": "cc80456b2567f0e2aa6074d6bad52504bc6a972052d16a6df731fccb823651a4",
+   "voorgesteld_door": "lex"
+  }
+ ],
+ "deelvragen": [
+  {
+   "id": "5e708d98-1ef7-40e5-bd6d-fdd1634fb308",
+   "vraag": "Wat is een (negatieve) voorlopige aanslag winstaandeel?",
+   "volgorde": 0,
+   "status": "actief",
+   "herkomst": "analist",
+   "reden": "",
+   "vervangt": "",
+   "soort": "direct",
+   "onderwerp": "",
+   "buiten_scenario": "",
+   "bronnen": [
+    "f3bba9ac-cdd2-4c73-9fb4-2308b3ee75e0",
+    "6dda95f4-8534-4666-aa2a-7564d0c03152",
+    "0e774487-b6e1-4a42-83cc-32c95269fc01"
+   ],
+   "begrippen": [],
+   "bron_rollen": {
+    "f3bba9ac-cdd2-4c73-9fb4-2308b3ee75e0": "context",
+    "6dda95f4-8534-4666-aa2a-7564d0c03152": "context",
+    "0e774487-b6e1-4a42-83cc-32c95269fc01": "analyseren"
+   },
+   "stappen": [
+    "st-eafa7faa59",
+    "st-57fd21a263"
+   ],
+   "gebeurtenissen": [
+    {
+     "stap": "st-eafa7faa59",
+     "nr": "S01.3",
+     "gebeurtenis": "Oplegging van de negatieve voorlopige aanslag winstaandeel over hetzelfde tijdvak",
+     "buiten_werkgebied": ""
+    },
+    {
+     "stap": "st-57fd21a263",
+     "nr": "S02.3",
+     "gebeurtenis": "Oplegging van de negatieve voorlopige aanslag winstaandeel over hetzelfde tijdvak",
+     "buiten_werkgebied": ""
+    }
+   ]
+  },
+  {
+   "id": "cdcee194-6b64-4dc8-a122-069741aafae5",
+   "vraag": "Hoe wordt de negatieve voorlopige aanslag verrekend met de positieve?",
+   "volgorde": 1,
+   "status": "actief",
+   "herkomst": "analist",
+   "reden": "",
+   "vervangt": "",
+   "soort": "direct",
+   "onderwerp": "",
+   "buiten_scenario": "",
+   "bronnen": [
+    "298e40e7-65ff-4045-929c-e28c776d9e30",
+    "f3bba9ac-cdd2-4c73-9fb4-2308b3ee75e0",
+    "0d54f34c-2d72-4beb-aebb-32f71e3815c3",
+    "8b810acd-d81c-4adf-9e03-e8e002d14c1b",
+    "398a0b6c-6f19-4eaf-9d86-10bcdca766a7",
+    "64a05e7e-5947-4ce0-ab6d-5532556a5fa4",
+    "29b5d95d-a78f-40af-b6cc-dc3cffb450e5"
+   ],
+   "begrippen": [],
+   "bron_rollen": {
+    "298e40e7-65ff-4045-929c-e28c776d9e30": "analyseren",
+    "f3bba9ac-cdd2-4c73-9fb4-2308b3ee75e0": "context",
+    "0d54f34c-2d72-4beb-aebb-32f71e3815c3": "context",
+    "8b810acd-d81c-4adf-9e03-e8e002d14c1b": "context",
+    "398a0b6c-6f19-4eaf-9d86-10bcdca766a7": "analyseren",
+    "64a05e7e-5947-4ce0-ab6d-5532556a5fa4": "analyseren",
+    "29b5d95d-a78f-40af-b6cc-dc3cffb450e5": "context"
+   },
+   "stappen": [
+    "st-b671d79b0c",
+    "st-1e58f2d5b5"
+   ],
+   "gebeurtenissen": [
+    {
+     "stap": "st-b671d79b0c",
+     "nr": "S01.4",
+     "gebeurtenis": "Verrekening door de ontvanger van de teruggaaf met de nog openstaande termijnen",
+     "buiten_werkgebied": ""
+    },
+    {
+     "stap": "st-1e58f2d5b5",
+     "nr": "S02.4",
+     "gebeurtenis": "Verrekening door de ontvanger van de teruggaaf met de nog openstaande termijnen",
+     "buiten_werkgebied": ""
+    }
+   ]
+  },
+  {
+   "id": "f0d8f4bd-b423-4308-9693-16967a1a1297",
+   "vraag": "Hoe werkt die verrekening door in de reeds geregistreerde betalingstermijnen?",
+   "volgorde": 2,
+   "status": "actief",
+   "herkomst": "analist",
+   "reden": "",
+   "vervangt": "",
+   "soort": "direct",
+   "onderwerp": "",
+   "buiten_scenario": "",
+   "bronnen": [
+    "d25d259b-f64d-41ce-9ab7-a73f579edbba",
+    "6893a336-808f-48a2-b264-e72f4bba5dfc",
+    "e68ca21d-1e40-45c8-9e00-39ec1d4af680",
+    "3b4cea97-05e4-4742-a130-660235d7fccb",
+    "f1a87ca9-d0cf-4eda-9c40-3fa17eb5c691",
+    "a654d499-5381-42cc-8de9-4fa210d961ed",
+    "2f19609f-258d-4002-86b6-1c1ffd2e61a7",
+    "62191993-cede-4ff6-9eaf-bc0652a3fb78",
+    "77d80f43-57ef-44df-be19-f8c0fee3f031"
+   ],
+   "begrippen": [],
+   "bron_rollen": {
+    "d25d259b-f64d-41ce-9ab7-a73f579edbba": "analyseren",
+    "6893a336-808f-48a2-b264-e72f4bba5dfc": "analyseren",
+    "e68ca21d-1e40-45c8-9e00-39ec1d4af680": "analyseren",
+    "3b4cea97-05e4-4742-a130-660235d7fccb": "analyseren",
+    "f1a87ca9-d0cf-4eda-9c40-3fa17eb5c691": "analyseren",
+    "a654d499-5381-42cc-8de9-4fa210d961ed": "analyseren",
+    "2f19609f-258d-4002-86b6-1c1ffd2e61a7": "context",
+    "62191993-cede-4ff6-9eaf-bc0652a3fb78": "context",
+    "77d80f43-57ef-44df-be19-f8c0fee3f031": "context"
+   },
+   "stappen": [
+    "st-5de804ff44",
+    "st-b671d79b0c",
+    "st-64d2999733",
+    "st-1e58f2d5b5",
+    "st-9daa5b48e8",
+    "st-702b8b17f9"
+   ],
+   "gebeurtenissen": [
+    {
+     "stap": "st-5de804ff44",
+     "nr": "S01.2",
+     "gebeurtenis": "Vervallen van de termijnen: de eerste één maand na de dagtekening, elk van de volgende telkens een maand later",
+     "buiten_werkgebied": ""
+    },
+    {
+     "stap": "st-b671d79b0c",
+     "nr": "S01.4",
+     "gebeurtenis": "Verrekening door de ontvanger van de teruggaaf met de nog openstaande termijnen",
+     "buiten_werkgebied": ""
+    },
+    {
+     "stap": "st-64d2999733",
+     "nr": "S02.2",
+     "gebeurtenis": "Vervallen van de termijnen: de eerste aan het eind van de eerste maand van het jaar, elk van de volgende telkens een maand later",
+     "buiten_werkgebied": ""
+    },
+    {
+     "stap": "st-1e58f2d5b5",
+     "nr": "S02.4",
+     "gebeurtenis": "Verrekening door de ontvanger van de teruggaaf met de nog openstaande termijnen",
+     "buiten_werkgebied": ""
+    },
+    {
+     "stap": "st-9daa5b48e8",
+     "nr": "S01.1",
+     "gebeurtenis": "Oplegging van de positieve voorlopige aanslag winstaandeel; het aanslagbiljet is gedagtekend in de loop van het jaar",
+     "buiten_werkgebied": ""
+    },
+    {
+     "stap": "st-702b8b17f9",
+     "nr": "S02.1",
+     "gebeurtenis": "Oplegging van de positieve voorlopige aanslag winstaandeel; het aanslagbiljet is gedagtekend vóór het jaar waarover de aanslag is vastgesteld",
+     "buiten_werkgebied": ""
+    }
+   ]
+  }
+ ]
+}
