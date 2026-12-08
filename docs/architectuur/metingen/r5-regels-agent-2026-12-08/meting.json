@@ -1,0 +1,494 @@
+{
+ "set": "termijnen",
+ "model": false,
+ "dragers": {
+  "afleidingsregel": {
+   "goed": 15,
+   "verwacht": 15,
+   "gegeven": 16,
+   "recall": 1.0,
+   "precisie": 0.938,
+   "gemist": [],
+   "te_veel": [
+    "ad5fccaba34843d9b350aa9c97499cbc"
+   ]
+  },
+  "rechtsbetrekking": {
+   "goed": 0,
+   "verwacht": 1,
+   "gegeven": 1,
+   "recall": 0.0,
+   "precisie": 0.0,
+   "gemist": [
+    "e3fcddfa5e504afe8508c2927b3269b5"
+   ],
+   "te_veel": [
+    "637c125286dc"
+   ]
+  },
+  "tijdsaanduiding": {
+   "goed": 0,
+   "verwacht": 0,
+   "gegeven": 0,
+   "recall": null,
+   "precisie": null,
+   "gemist": [],
+   "te_veel": []
+  }
+ },
+ "opstellen": {
+  "velden": {
+   "soort": {
+    "goed": 4,
+    "verwacht": 6,
+    "gegeven": 8,
+    "recall": 0.667,
+    "precisie": 0.5
+   },
+   "uitvoer": {
+    "goed": 6,
+    "verwacht": 6,
+    "gegeven": 8,
+    "recall": 1.0,
+    "precisie": 0.75
+   },
+   "invoer": {
+    "goed": 1,
+    "verwacht": 6,
+    "gegeven": 8,
+    "recall": 0.167,
+    "precisie": 0.125
+   },
+   "gevallen": {
+    "goed": 5,
+    "verwacht": 6,
+    "gegeven": 8,
+    "recall": 0.833,
+    "precisie": 0.625
+   },
+   "grondslag": {
+    "goed": 4,
+    "verwacht": 6,
+    "gegeven": 8,
+    "recall": 0.667,
+    "precisie": 0.5
+   }
+  },
+  "afwijkingen": [
+   {
+    "uitvoer": "wijze van uitbetaling",
+    "veld": "soort",
+    "verwacht": "beslisregel",
+    "gegeven": "rekenregel"
+   },
+   {
+    "uitvoer": "bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn",
+    "veld": "soort",
+    "verwacht": "beslisregel",
+    "gegeven": "rekenregel"
+   },
+   {
+    "uitvoer": "aantal termijnen",
+    "veld": "invoer",
+    "verwacht": [
+     "jaar",
+     "dagtekening van het aanslagbiljet",
+     "bedrag van de belastingaanslag"
+    ],
+    "gegeven": [
+     "dagtekening van het aanslagbiljet",
+     "nog maanden",
+     "jaar",
+     "er met inbegrip van de maand die in de dagtekening van het aanslagbiljet is vermeld, nog maanden van het jaar overblijven",
+     "het jaar"
+    ]
+   },
+   {
+    "uitvoer": "vervaldag",
+    "veld": "invoer",
+    "verwacht": [
+     "dagtekening van het aanslagbiljet",
+     "aantal termijnen",
+     "wettelijke betalingstermijn",
+     "betalingstermijn",
+     "jaar"
+    ],
+    "gegeven": [
+     "dagtekening van het aanslagbiljet",
+     "wettelijke betalingstermijn",
+     "de dagtekening van het aanslagbiljet",
+     "een maand",
+     "een maand",
+     "een maand",
+     "een maand",
+     "een betalingstermijn van een maand",
+     "een maand"
+    ]
+   },
+   {
+    "uitvoer": "termijnbedrag",
+    "veld": "invoer",
+    "verwacht": [
+     "bedrag van de belastingaanslag",
+     "aantal termijnen"
+    ],
+    "gegeven": []
+   },
+   {
+    "uitvoer": "wijze van uitbetaling",
+    "veld": "invoer",
+    "verwacht": [
+     "termijnbedrag",
+     "drempel voor uitbetaling in een keer"
+    ],
+    "gegeven": []
+   },
+   {
+    "uitvoer": "tijdstip van verrekening",
+    "veld": "invoer",
+    "verwacht": [
+     "vervaldag",
+     "dagtekening van het aanslagbiljet"
+    ],
+    "gegeven": []
+   },
+   {
+    "uitvoer": "wijze van uitbetaling",
+    "veld": "gevallen",
+    "verwacht": 2,
+    "gegeven": 1
+   },
+   {
+    "uitvoer": "vervaldag",
+    "veld": "grondslag",
+    "verwacht": [
+     "1d46b64dc6aa",
+     "398711121c90",
+     "4c84d7c175fa",
+     "8cfe37e92e8d",
+     "c8429eaa55cb",
+     "e9f2f0428ec5"
+    ],
+    "gegeven": [
+     "398711121c90",
+     "4c84d7c175fa",
+     "8cfe37e92e8d",
+     "c8429eaa55cb",
+     "e9f2f0428ec5"
+    ]
+   },
+   {
+    "uitvoer": "bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn",
+    "veld": "grondslag",
+    "verwacht": [
+     "e3fcddfa5e504afe8508c2927b3269b5"
+    ],
+    "gegeven": [
+     "ad5fccaba34843d9b350aa9c97499cbc"
+    ]
+   }
+  ],
+  "samengevoegd": [
+   [
+    "vervaldag",
+    "vervaldag",
+    "vervaldag"
+   ]
+  ],
+  "gemist": [],
+  "te_veel": [
+   "Winstaandeel wordt geheven van de houder, of, ingeval van medehouderschap, van ieder van de medehouders, van een winningsvergunning",
+   "vindt het eerste lid toepassing"
+  ],
+  "concepten": [
+   {
+    "sleutel": "34899569-e387-485e-a29a-4c5535a9fae8",
+    "uitvoer": "aantal termijnen",
+    "soort": "rekenregel",
+    "waarom": "de uitvoer is een variabele en variabelewaarde",
+    "invoer": [
+     "dagtekening van het aanslagbiljet",
+     "nog maanden",
+     "jaar",
+     "er met inbegrip van de maand die in de dagtekening van het aanslagbiljet is vermeld, nog maanden van het jaar overblijven",
+     "het jaar"
+    ],
+    "gevallen": 3,
+    "grondslag": [
+     "1cb47880a331",
+     "e65b6e0f8d78",
+     "632bed5d6923"
+    ],
+    "ontbreekt": [
+     "een begrip voor de invoer “nog maanden”",
+     "een begrip voor de invoer “er met inbegrip van de maand die in de dagtekening van het aanslagbiljet is vermeld, nog maanden van het jaar overblijven”",
+     "een begrip voor de invoer “het jaar”"
+    ],
+    "signalen": []
+   },
+   {
+    "sleutel": "a6cd69fe-a7cc-43ad-988a-daf498549483",
+    "uitvoer": "vervaldag",
+    "soort": "rekenregel",
+    "waarom": "het skelet heeft operatoren",
+    "invoer": [
+     "dagtekening van het aanslagbiljet",
+     "wettelijke betalingstermijn",
+     "de dagtekening van het aanslagbiljet",
+     "één maand",
+     "een maand",
+     "een maand",
+     "een maand",
+     "een betalingstermijn van een maand",
+     "een maand"
+    ],
+    "gevallen": 5,
+    "grondslag": [
+     "4c84d7c175fa",
+     "e9f2f0428ec5",
+     "c8429eaa55cb",
+     "8cfe37e92e8d",
+     "398711121c90"
+    ],
+    "ontbreekt": [
+     "een begrip voor de invoer “de dagtekening van het aanslagbiljet”",
+     "een begrip voor de invoer “één maand”",
+     "een begrip voor de invoer “een maand”",
+     "een begrip voor de invoer “een maand”",
+     "een begrip voor de invoer “een maand”",
+     "een begrip voor de invoer “een betalingstermijn van een maand”",
+     "een begrip voor de invoer “een maand”"
+    ],
+    "signalen": []
+   },
+   {
+    "sleutel": "18f82344-113a-46bb-a8fa-890e1edbb498",
+    "uitvoer": "bevoegdheid tot verrekening vóór het verstrijken van de betalingstermijn",
+    "soort": "rekenregel",
+    "waarom": "geen operator, voorwaarde of uitvoerklasse die iets anders zegt; te toetsen",
+    "invoer": [],
+    "gevallen": 1,
+    "grondslag": [
+     "ad5fccaba34843d9b350aa9c97499cbc"
+    ],
+    "ontbreekt": [],
+    "signalen": []
+   },
+   {
+    "sleutel": "582e92d1-d939-4ac4-9584-ca925d314dd3",
+    "uitvoer": "termijnbedrag",
+    "soort": "rekenregel",
+    "waarom": "geen operator, voorwaarde of uitvoerklasse die iets anders zegt; te toetsen",
+    "invoer": [],
+    "gevallen": 3,
+    "grondslag": [
+     "8c2b20011228462394f3a11818c89b2b",
+     "b9ba9b94d09c455dbd3b28f05117ccf2",
+     "cbddb39c9e444202ba8a248c56f4a035"
+    ],
+    "ontbreekt": [],
+    "signalen": []
+   },
+   {
+    "sleutel": "el:1d46b64dc6aa",
+    "uitvoer": "vindt het eerste lid toepassing",
+    "soort": "beslisregel",
+    "waarom": "het skelet heeft voorwaarden en geen invoer",
+    "invoer": [],
+    "gevallen": 1,
+    "grondslag": [
+     "1d46b64dc6aa"
+    ],
+    "ontbreekt": [
+     "een begrip voor de uitvoer “vindt het eerste lid toepassing”"
+    ],
+    "signalen": []
+   },
+   {
+    "sleutel": "102975e6-b3fa-4dc5-885c-28174cd4561d",
+    "uitvoer": "wijze van uitbetaling",
+    "soort": "rekenregel",
+    "waarom": "geen operator, voorwaarde of uitvoerklasse die iets anders zegt; te toetsen",
+    "invoer": [],
+    "gevallen": 1,
+    "grondslag": [
+     "39be1b182fd1"
+    ],
+    "ontbreekt": [],
+    "signalen": []
+   },
+   {
+    "sleutel": "el:637c125286dc",
+    "uitvoer": "Winstaandeel wordt geheven van de houder, of, ingeval van medehouderschap, van ieder van de medehouders, van een winningsvergunning",
+    "soort": "beslisregel",
+    "waarom": "de regel rust op een recht, plicht of bevoegdheid met voorwaarden",
+    "invoer": [
+     "ingeval van medehouderschap"
+    ],
+    "gevallen": 1,
+    "grondslag": [
+     "637c125286dc"
+    ],
+    "ontbreekt": [
+     "een begrip voor de uitvoer “Winstaandeel wordt geheven van de houder, of, ingeval van medehouderschap, van ieder van de medehouders, van een winningsvergunning”",
+     "een begrip voor de invoer “ingeval van medehouderschap”"
+    ],
+    "signalen": []
+   },
+   {
+    "sleutel": "7652eda0-dd24-4373-a271-863ed14f5e8c",
+    "uitvoer": "tijdstip van verrekening",
+    "soort": "rekenregel",
+    "waarom": "geen operator, voorwaarde of uitvoerklasse die iets anders zegt; te toetsen",
+    "invoer": [],
+    "gevallen": 2,
+    "grondslag": [
+     "c0bf19f70a194a75a1aba90c8bef1c22",
+     "43f4f3f1798d"
+    ],
+    "ontbreekt": [],
+    "signalen": []
+   }
+  ]
+ },
+ "gaten": {
+  "goed": 54,
+  "verwacht": 54,
+  "gegeven": 54,
+  "recall": 1.0,
+  "precisie": 1.0,
+  "gemist": [],
+  "te_veel": []
+ },
+ "uitsluiting": {
+  "paren": {
+   "goed": 6,
+   "verwacht": 18,
+   "gegeven": 18,
+   "recall": 0.333,
+   "precisie": 0.333,
+   "afwijkingen": [
+    {
+     "uitvoer": "34899569-e387-485e-a29a-4c5535a9fae8",
+     "gevallen": [
+      "lid 5",
+      "lid 6"
+     ],
+     "verwacht": "sluiten_uit",
+     "gegeven": "niet_vast_te_stellen"
+    },
+    {
+     "uitvoer": "34899569-e387-485e-a29a-4c5535a9fae8",
+     "gevallen": [
+      "lid 5",
+      "lid 7"
+     ],
+     "verwacht": "sluiten_uit",
+     "gegeven": "niet_vast_te_stellen"
+    },
+    {
+     "uitvoer": "34899569-e387-485e-a29a-4c5535a9fae8",
+     "gevallen": [
+      "lid 6",
+      "lid 7"
+     ],
+     "verwacht": "sluiten_uit",
+     "gegeven": "niet_vast_te_stellen"
+    },
+    {
+     "uitvoer": "582e92d1-d939-4ac4-9584-ca925d314dd3",
+     "gevallen": [
+      "lid 5",
+      "lid 6"
+     ],
+     "verwacht": "sluiten_uit",
+     "gegeven": "niet_vast_te_stellen"
+    },
+    {
+     "uitvoer": "582e92d1-d939-4ac4-9584-ca925d314dd3",
+     "gevallen": [
+      "lid 5",
+      "lid 7"
+     ],
+     "verwacht": "sluiten_niet_uit",
+     "gegeven": "niet_vast_te_stellen"
+    },
+    {
+     "uitvoer": "582e92d1-d939-4ac4-9584-ca925d314dd3",
+     "gevallen": [
+      "lid 6",
+      "lid 7"
+     ],
+     "verwacht": "sluiten_niet_uit",
+     "gegeven": "niet_vast_te_stellen"
+    },
+    {
+     "uitvoer": "a6cd69fe-a7cc-43ad-988a-daf498549483",
+     "gevallen": [
+      "b74692a1-929f-4933-b4af-4091a5313c1c:lid 5",
+      "b74692a1-929f-4933-b4af-4091a5313c1c:lid 6"
+     ],
+     "verwacht": "sluiten_uit",
+     "gegeven": "niet_vast_te_stellen"
+    },
+    {
+     "uitvoer": "a6cd69fe-a7cc-43ad-988a-daf498549483",
+     "gevallen": [
+      "b74692a1-929f-4933-b4af-4091a5313c1c:lid 5",
+      "b74692a1-929f-4933-b4af-4091a5313c1c:lid 7"
+     ],
+     "verwacht": "sluiten_uit",
+     "gegeven": "niet_vast_te_stellen"
+    },
+    {
+     "uitvoer": "a6cd69fe-a7cc-43ad-988a-daf498549483",
+     "gevallen": [
+      "b74692a1-929f-4933-b4af-4091a5313c1c:lid 6",
+      "b74692a1-929f-4933-b4af-4091a5313c1c:lid 7"
+     ],
+     "verwacht": "sluiten_uit",
+     "gegeven": "niet_vast_te_stellen"
+    },
+    {
+     "uitvoer": "a6cd69fe-a7cc-43ad-988a-daf498549483",
+     "gevallen": [
+      "5d7792df-4495-409f-ada8-91d78221b8b1:",
+      "b74692a1-929f-4933-b4af-4091a5313c1c:lid 5"
+     ],
+     "verwacht": "sluiten_niet_uit",
+     "gegeven": "niet_vast_te_stellen"
+    },
+    {
+     "uitvoer": "a6cd69fe-a7cc-43ad-988a-daf498549483",
+     "gevallen": [
+      "5d7792df-4495-409f-ada8-91d78221b8b1:",
+      "b74692a1-929f-4933-b4af-4091a5313c1c:lid 6"
+     ],
+     "verwacht": "sluiten_niet_uit",
+     "gegeven": "niet_vast_te_stellen"
+    },
+    {
+     "uitvoer": "a6cd69fe-a7cc-43ad-988a-daf498549483",
+     "gevallen": [
+      "5d7792df-4495-409f-ada8-91d78221b8b1:",
+      "b74692a1-929f-4933-b4af-4091a5313c1c:lid 7"
+     ],
+     "verwacht": "sluiten_uit",
+     "gegeven": "niet_vast_te_stellen"
+    }
+   ]
+  },
+  "kringen": {
+   "goed": 0,
+   "verwacht": 0,
+   "gegeven": 0,
+   "recall": null,
+   "precisie": null
+  }
+ },
+ "goed_genoeg": {
+  "inventaris": false,
+  "opstellen": false,
+  "volledigheidstoets": true
+ }
+}
