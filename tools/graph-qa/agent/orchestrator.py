@@ -44,6 +44,7 @@ from .nodes.begrippen_lezen import zoek_begrippen_node
 from .nodes.regels_lezen import zoek_regels_node
 from .nodes.contenttoets import bereid_contenttoets_node
 from .nodes.bepaling import bepaling_node, route_na_bepaling
+from .nodes.keuzekaart import bouw_keuzekaart_node
 from .nodes.lijst import bouw_lijst_node
 from .nodes.overzicht import bouw_overzicht_node, route_na_overzicht
 from .nodes.bronselectie import bronselectie_node
@@ -277,6 +278,9 @@ def build_graph(
     # "13 klassen" is geen bewering uit eigen kennis).
     add("lijst_bouwen", functools.partial(bouw_lijst_node, b))
     g.add_edge("lijst_bouwen", "finalize")
+    # De keuzekaart voor open punten (fase 4a): de kaart en de vaste zin in code, dan de uitgifte; de jurist kiest.
+    add("keuzekaart_bouwen", functools.partial(bouw_keuzekaart_node, b))
+    g.add_edge("keuzekaart_bouwen", "finalize")
     # De tekst van een bepaling (ADR-010, laag 2): ophalen en vullen in code, dan de controle.
     add("bepaling_lezen", functools.partial(bepaling_node, b))
     g.add_conditional_edges("bepaling_lezen", functools.partial(route_na_bepaling, b),
@@ -292,7 +296,7 @@ def build_graph(
 
     ingangen: dict[Hashable, str] = {naam: naam for naam in (
         "agent", "annoteer", "annotaties_zoeken", "bron_lezen", "bron_lijst", "begrippen_zoeken", "overzicht_bouwen",
-        "bepaling_lezen", "regels_zoeken", "contenttoets_voorbereiden", "lijst_bouwen",
+        "bepaling_lezen", "regels_zoeken", "contenttoets_voorbereiden", "lijst_bouwen", "keuzekaart_bouwen",
         "werkgebied_intake", "bronselectie", "agent_taak", "afwijzen")}
     # De plannen van de centrale agent (ADR-016 §A5): meer subagents, en de regisseur als tool. Eén stap en klaar.
     from .nodes.delegatie_plan import regie_voorstel_node, subagent_plan_node

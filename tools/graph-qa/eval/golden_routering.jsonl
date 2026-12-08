@@ -60,3 +60,8 @@
 {"id": "werkgebied-annoteer-deelvraag", "vraag": "Annoteer de bronnen onder deelvraag 3 die nog niet geannoteerd zijn.", "context": {"werkgebied_id": "w1"}, "verwacht": {"route": "agent_taak", "model": false}}
 {"id": "werkgebied-annoteer-geheel", "vraag": "Annoteer de bronnen van het werkgebied", "context": {"werkgebied_id": "w1"}, "verwacht": {"route": "agent_taak", "model": false}}
 {"id": "contenttoets-proefvlag-uit", "vraag": "/contenttoets U kunt uw belastingschuld betalen in maximaal 24 maanden, in gelijke termijnen.", "verwacht": {"route": "afwijzen", "model": false}}
+{"id": "keuzekaart-regel", "vraag": "Welke keuzes staan open bij regel R4?", "context": {"werkgebied_id": "w1"}, "verwacht": {"route": "keuzekaart_bouwen", "model": false}}
+{"id": "keuzekaart-afleidingsregel", "vraag": "Welke keuzes staan nog open bij afleidingsregel 'Vervaldag'?", "context": {"werkgebied_id": "w1"}, "verwacht": {"route": "keuzekaart_bouwen", "model": false}}
+{"id": "keuzekaart-open-punten", "vraag": "Welke open punten zijn er nog?", "context": {"werkgebied_id": "w1"}, "verwacht": {"route": "keuzekaart_bouwen", "model": false}}
+{"id": "keuzekaart-actie", "vraag": "Kies een lezing", "context": {"werkgebied_id": "w1", "actie": "kies_lezing"}, "verwacht": {"route": "keuzekaart_bouwen", "model": false}}
+{"id": "keuzekaart-zonder-werkgebied", "vraag": "Welke keuzes staan open bij regel R4?", "context": {}, "verwacht": {"route": "afwijzen", "model": false}}

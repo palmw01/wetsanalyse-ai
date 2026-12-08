@@ -658,6 +658,8 @@ export interface Bericht {
   overzicht?: unknown;
   /** De lijst van een lijstcommando (`lib/lijst.ts`); zelfde vorm als het `lijst`-event (zie `parseLijst`). */
   lijst?: unknown;
+  /** De open punten die Lex voorlegde (fase 4a, `lib/keuzekaart.ts`); zelfde vorm als het `keuzekaart`-event. */
+  keuzekaart?: unknown;
   /** Het antwoord als sjabloon (ADR-008); zie `parseAntwoord`. */
   antwoord?: unknown;
   /** Wat de annotatieketen kon bekijken, met de fasen en hun duur; de werkplek leest er alleen de

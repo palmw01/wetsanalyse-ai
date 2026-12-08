@@ -749,6 +749,7 @@ export function WerkplekClient({
           // Net als het overzicht: op een breed scherm meteen naast het antwoord, op een smal scherm met het kaartje.
           if (breed) wisselPaneel(undefined, { ook: () => { setNodeDoel(undefined); setCtx(lijstContext(l)); } });
         },
+        onKeuzekaart: (k) => updateItem(antId, { keuzekaart: k }),
         onVraagkaart: (k) => updateItem(antId, { vraagkaart: k }),
         onDoel: (d) => p.pas({ type: "doel", doel: d }),
         onKandidaten: (k, kz) => p.pas({ type: "kandidaten", kandidaten: k, keuze: kz }),

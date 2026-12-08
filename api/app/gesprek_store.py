@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 #: contract van nu – een kaartje met een stap die intussen anders heet, een artefact van een vervallen
 #: soort –, dan valt alleen dat veld weg. Anders weigerde de api het hele gesprek (500), en daarmee ook
 #: laden én verwijderen: een gesprek is een verslag en moet altijd te openen en weg te halen zijn.
-_OPTIONEEL = ("hergebruik", "dekking", "overzicht", "lijst", "antwoord", "annotatie_doel", "tool_executions", "reeks", "artefact",
+_OPTIONEEL = ("hergebruik", "dekking", "overzicht", "lijst", "keuzekaart", "antwoord", "annotatie_doel", "tool_executions", "reeks", "artefact",
               "bevestiging", "bevestiging_antwoord", "vraagkaart", "intake_antwoord", "uitkomst", "contextopbouw",
               "delegaties", "doorgegeven", "toetsbesluiten", "pad")
 
@@ -54,6 +54,7 @@ def _bericht_uit_row(row) -> Bericht:
         dekking=inhoud.get("dekking", {}) or {},
         overzicht=inhoud.get("overzicht", {}) or {},
         lijst=inhoud.get("lijst", {}) or {},
+        keuzekaart=inhoud.get("keuzekaart", {}) or {},
         antwoord=inhoud.get("antwoord") or None,
         annotatie_doel=inhoud.get("annotatie_doel") or None,
         tool_executions=inhoud.get("tool_executions", []) or [],
@@ -104,7 +105,7 @@ def _dump(waarde) -> dict:
 
 #: De velden van een beurt in de JSON-kolom, op volgorde, met hoe ze erin gaan (`None`: zoals ze zijn).
 _VELDEN = (("denk", None), ("bronnen", None), ("annotatie_slug", None), ("annotatie_titel", None), ("hergebruik", None),
-           ("dekking", None), ("overzicht", None), ("lijst", None), ("antwoord", _dump), ("annotatie_doel", _dump),
+           ("dekking", None), ("overzicht", None), ("lijst", None), ("keuzekaart", None), ("antwoord", _dump), ("annotatie_doel", _dump),
            ("tool_executions", None), ("run_id", None), ("reeks", _dump), ("artefact", _dump), ("bevestiging", _dump),
            ("bevestiging_antwoord", _dump), ("vraagkaart", _dump), ("intake_antwoord", _dump), ("uitkomst", _dump),
            ("grounding", None), ("contextopbouw", _dump), ("delegaties", list), ("doorgegeven", None), ("pad", None))
