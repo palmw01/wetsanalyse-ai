@@ -1,6 +1,6 @@
 """Lezingen onderbouwen (G12, plan methode-gaten fase 5, 5d): een bron met haar letterlijke passage bij een lezing van een
-open punt, en een voorstel `interpretatie` bij een begrip. Een onderbouwing is geen beslissing: de route voegt alleen
-toe, het agent-token mag haar, en de keuze, de status, `te_toetsen` en de regels blijven staan."""
+open punt, en een voorstel `interpretatie` bij een begrip. Een onderbouwing is geen beslissing: de route voegt
+toe (een vondst van Lex vervangt zijn eerdere bij dezelfde bron), het agent-token mag haar, en de keuze, de status, `te_toetsen` en de regels blijven staan."""
 from __future__ import annotations
 
 import pytest
@@ -100,6 +100,52 @@ async def test_onderbouwen_voegt_toe_en_beslist_niets(client, monkeypatch):
     assert r.status_code == 422 and r.json()["detail"]["fout"] == "lezing_onbekend"
     r = await client.post(_url(wg, p["id"], "onderbouwing"), json={"verwachte_revisie": 1, "bronnen": [HR]})
     assert r.status_code == 412
+
+
+async def test_een_nieuwe_vondst_van_lex_vervangt_de_vorige_met_dezelfde_bron(client, monkeypatch):
+    """Nameting leesronde 9 dec 2026: dezelfde kst kwam in een tweede ronde als tweede onderbouwing bij het punt, en de
+    oude, foute bleef staan. Een vondst van Lex met dezelfde bron (soort en vindplaats) vervangt nu de vorige van Lex,
+    ook bij een andere lezing; een vondst van de jurist blijft staan, en een gelijke vondst geeft geen revisie."""
+    wg, ids = await _opzet(client)
+    p = (await client.post(_url(wg), json={"inhoud": _keuze([{"soort": "markering", "id": ids["ar"]}])})).json()
+    url = _url(wg, p["id"], "onderbouwing")
+    # De jurist legt eerst zelf een passage uit hetzelfde stuk vast.
+    jurist = {**MVT, "passage": "De jurist las dit zelf."}
+    p = (await client.post(url, json={"bronnen": [jurist]})).json()
+    monkeypatch.setattr(open_punten, "AGENT_CLIENT", "anonymous")
+
+    p = (await client.post(url, json={"bronnen": [MVT, HR]})).json()            # ronde 1: bij het punt
+    assert [x["door"] for x in p["inhoud"]["onderbouwing"]] == ["jurist", "lex", "lex"]
+
+    # Ronde 2: hetzelfde stuk, nu bij lezing A en met een andere passage. Het verhuist; HR blijft bij het punt.
+    tweede = {**MVT, "vindplaats": "KST-35302-3", "passage": "Per termijn, niet per jaar.", "duiding": "Anders."}
+    q = (await client.post(url, json={"lezing": "A", "bronnen": [tweede]})).json()
+    assert q["revisie"] == p["revisie"] + 1
+    punt = q["inhoud"]["onderbouwing"]
+    assert [(x["door"], x["vindplaats"]) for x in punt] == [("jurist", "kst-35302-3"), ("lex", "ECLI:NL:HR:2020:1234")]
+    a = next(x for x in q["inhoud"]["lezingen"] if x["label"] == "A")
+    assert [x["passage"] for x in a["onderbouwing"]] == ["Per termijn, niet per jaar."]
+    rev = (await client.get(_url(wg, p["id"], "revisies"))).json()["revisies"]
+    assert any(x["detail"].get("vervangen") == [{"soort": "wetsgeschiedenis", "vindplaats": "kst-35302-3"}]
+               for x in rev if x["actie"] == "open-punt-onderbouwd")
+
+    # Dezelfde vondst op dezelfde plek: geen revisie, niets vervangen.
+    r = (await client.post(url, json={"lezing": "A", "bronnen": [tweede]})).json()
+    assert r["revisie"] == q["revisie"] and r["inhoud"] == q["inhoud"]
+
+    # Een lezing die zo leeg raakt, verliest het veld (byte-gelijk aan een lezing zonder onderbouwing).
+    s = (await client.post(url, json={"lezing": "B", "bronnen": [tweede]})).json()
+    a = next(x for x in s["inhoud"]["lezingen"] if x["label"] == "A")
+    assert "onderbouwing" not in a
+
+
+async def test_de_jurist_vervangt_niets(client):
+    wg, ids = await _opzet(client)
+    p = (await client.post(_url(wg), json={"inhoud": _keuze([{"soort": "markering", "id": ids["ar"]}])})).json()
+    url = _url(wg, p["id"], "onderbouwing")
+    await client.post(url, json={"bronnen": [MVT]})
+    q = (await client.post(url, json={"bronnen": [{**MVT, "passage": "Nog een passage."}]})).json()
+    assert [x["passage"] for x in q["inhoud"]["onderbouwing"]] == [MVT["passage"], "Nog een passage."]
 
 
 async def test_de_jurist_vinkt_af_en_de_onderbouwing_blijft(client):

@@ -309,8 +309,9 @@ def test_een_conflict_slaat_niets_op():
 def test_de_instructie_vraagt_een_passende_kandidaat_en_een_vraag():
     """Bevinding 1 en 4: generiek, zonder een bepaling als voorbeeld."""
     tekst = sa.systeem()
-    assert "geen kandidaat is beter dan een verkeerde" in tekst
-    assert "zelf de rechtsbetrekking is waarnaar je vraagt" in tekst
+    assert "Een verkeerde optie is erger dan geen optie" in tekst
+    assert "een taak of opdracht van een orgaan in het algemeen" in tekst
+    assert "dezelfde bepaling of hetzelfde onderwerp maakt haar niet passend" in tekst
     assert "één vraag met één vraagteken" in tekst
     assert "artikel 3" not in sa.SYSTEEM.lower() and "ontvanger" not in sa.SYSTEEM.lower()
 
@@ -348,6 +349,48 @@ def test_een_kandidaat_die_nog_een_voorstel_is_draagt_dat_voorbehoud():
     [optie] = _kaart(events)["opties"]
     assert optie["waarde"] == "e12" and optie["label"].endswith("nog een voorstel, niet beoordeeld")
     assert "e12 (Artikel 11, lid 1, nog een voorstel)" in str(llm.calls[0]["messages"])
+
+
+def test_de_instructie_biedt_een_passende_kandidaat_weer_aan():
+    """Nameting 9 dec, bevinding A: na de fixronde bood het model ook een passende markering niet meer aan (het
+    dwangbevel bij de aanmaning). De instructie vraagt geen zekerheid meer, maar een betrekking met het rechtssubject
+    die door de stap ontstaat, ook na een termijn of onder een voorwaarde uit de bepaling."""
+    tekst = sa.SYSTEEM
+    assert "Bied een passende markering aan" in tekst
+    assert "ook als dat volgens de bepaling pas na een termijn of onder een voorwaarde gebeurt" in tekst
+    assert "tussen het rechtssubject van het scenario en een andere partij" in tekst
+    assert "Twijfel je" not in tekst and "dezelfde inhoud" not in tekst, "de eis die het aanbod onderdrukte is weg"
+    assert "artikel 12" not in tekst.lower() and "dwangbevel" not in tekst.lower(), "generiek, geen maatwerk"
+
+
+def test_het_model_kent_het_rechtssubject_van_het_scenario():
+    """Zonder het rechtssubject kan het model een betrekking met de burger niet onderscheiden van een algemene taak."""
+    _, llm = _beurt("Vul het scenario aan uit de analyse", api=NepApi(), llm=_model_kiest("e7"))
+    bericht = str(llm.calls[0]["messages"])
+    assert "<rechtssubject>\\nbelastingschuldige (Jansen (voorbeeld))\\n</rechtssubject>" in bericht
+    assert sa.prompt({"nr": "S01.1", "gebeurtenis": "x"}, "d", []).count("rechtssubject") == 0, "zonder: geen kop"
+
+
+TAAK = {"id": "e20", "klasse": "Rechtsbetrekking", "lifecycle": "accepted",
+        "tekst": "De ontvanger is belast met de invordering van de rijksbelastingen"}
+BEVOEGDHEID = {"id": "e21", "klasse": "Rechtsbetrekking", "lifecycle": "accepted",
+               "tekst": "kan de invordering geschieden bij een door de ontvanger uit te vaardigen dwangbevel"}
+
+
+@pytest.mark.parametrize("model_kiest,verwacht", [
+    (("e21",), ["e21"]),  # passend: de bevoegdheid tegenover de belastingschuldige wordt een optie
+    ((), []),             # niet passend: alleen een algemene taak, het model laat haar weg en vraagt open
+], ids=["passend", "niet-passend"])
+def test_een_passende_kandidaat_komt_op_de_kaart_een_niet_passende_niet(monkeypatch, model_kiest, verwacht):
+    weergave = {**WEERGAVE, BRON2: {"elementen": [TAAK, BEVOEGDHEID]}}
+    monkeypatch.setitem(globals(), "WEERGAVE", weergave)
+    vraag = "Welke bevoegdheid krijgt de ontvanger tegenover Jansen na de aanmaning?"
+    events, llm = _beurt("Vul het scenario aan uit de analyse", api=NepApi(), llm=_model_kiest(*model_kiest, vraag=vraag))
+    bericht = str(llm.calls[0]["messages"])
+    assert "e20" in bericht and "e21" in bericht, "de code biedt beide markeringen aan; het model kiest"
+    kaart = _kaart(events)
+    assert [o["waarde"] for o in kaart["opties"]] == verwacht
+    assert kaart["vraag"] == vraag and kaart["vrije_tekst"], "zonder optie blijft de vraag open en typt de jurist"
 
 
 def _voorstel_met(*stappen):

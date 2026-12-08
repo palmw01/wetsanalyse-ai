@@ -88,6 +88,9 @@ class Rol(Enum):
     SCENARIO_VERBAND = ("scenario_verband", "intake", False)
     # De controle per stuk na een rapport van een subagent (`stukcontrole.py`): één losse stap, zonder methode.
     STUKCONTROLE = ("stukcontrole", None, False)
+    # De leesronde (fase 5e, `leesronde.wijs_toe`): per gelezen stuk de lezing waarover het iets zegt, als de subagent de
+    # vorm van de toewijzing niet volgde. Een losse stap met een enum, zonder methode.
+    LEESRONDE_TOEWIJZING = ("leesronde_toewijzing", None, False)
     # De proef na de pilot LB3 (`deelvraag_keuze.py`): een model kiest de bepalingen bij een deelvraag uit de kandidaten
     # van de code. Een losse stap; de methode staat in de instructie van de stap zelf.
     DEELVRAAG_KEUZE = ("deelvraag_keuze", None, False)

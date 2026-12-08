@@ -144,7 +144,8 @@ def scenario_aanvullen_node(b, state: State) -> dict[str, Any]:
                   route="scenario_aanvullen")
             dossier = context_tekst(uit.get("werkgebied") or {}, bronnen=False, open_punten=False,
                                     afleidingsregels=False, scenarios=False)
-            vraag = sa.stel_vraag(b.llm, b.model, gat, dossier, uit["aanbod"])
+            vraag = sa.stel_vraag(b.llm, b.model, gat, dossier, uit["aanbod"],
+                                  rechtssubject=(scenario.get("inhoud") or {}).get("rechtssubject"))
         else:
             vraag = {"vraag": sa.vaste_vraag(gat), "kandidaten": []}
         nr, totaal = sa.teller(voorstel, gat, int(uit.get("start_totaal") or 0))
