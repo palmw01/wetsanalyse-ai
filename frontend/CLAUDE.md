@@ -1052,7 +1052,7 @@ agent ná je vraag voorlegt uit wat hij vond (kandidaten, `KeuzeKaart`) is een a
 
 "Kunnen we een werkgebied samenstellen?" of "ik wil een wetsanalyse uitvoeren" laat Lex één vraag per
 kaartje stellen (graph-qa `agent/werkgebied_intake.py`), in de volgorde van de methode (F2): naam,
-aanleiding, context, doel (startactiviteit a), analysevraag, praktijkvoorbeeld, het juridisch scenario (G10c), deelvragen, wat valt
+aanleiding, context, doel (startactiviteit a), de typologie (b, met *Sla over*), analysevraag, praktijkvoorbeeld, het juridisch scenario (G10c), deelvragen, wat valt
 erbuiten, regeling(en) (het zoekbereik), de gebeurtenis, en een samenvatting met *Werkgebied aanmaken*. Daarna gaat
 Lex zelf door met de bronselectie per deelvraag: `opgeslagen.vervolg` (`parseVervolg`, `VERVOLG_TEKST`) stuurt
 `WerkplekClient` één keer, alleen live, als een klik op *Bepaal de bronnen per deelvraag* zodra de werkplek in het
@@ -1061,7 +1061,7 @@ werkgebied staat. Het kaartje komt als
 (`Bericht.vraagkaart`). De vorm volgt hoe Claude een vraag stelt (F1):
 
 - **De open vraag staat onderaan, op de plek van het invoerveld** (`VraagDock`, mobiel en desktop):
-  ‹ n van N › (negen vaste stappen plus één per deelvraag; ‹ = `wijzig` naar het vorige kaartje (`vorige`):
+  ‹ n van N › (tien vaste stappen plus één per deelvraag; ‹ = `wijzig` naar het vorige kaartje (`vorige`):
   de vorige stap, of bij de bepalingen het vorige deel met `naar_deel`; › alleen als het kaartje al
   beantwoord was), ✕ klapt hem weg
   en geeft het invoerveld terug (UI-state, niets beantwoord). De hoogte volgt `visualViewport`, zodat de
@@ -1459,7 +1459,10 @@ bestaat los van de gesprekken.
   stil, dan geen getal). Pagina's lezen het met `useWerkgebied()`. Een tabwissel is een navigatie (eigen URL,
   Terug werkt) maar laadt niets opnieuw: de layout blijft staan.
   - **Vijf tabs als paden** (`PROJECT_TABS`, `projectPad` in `lib/werkgebiedPaden.ts`): Overzicht
-    (`OverzichtTab`: tellers, de analyseopdracht met de analysevraag centraal, deelvragen als rijen naar hun
+    (`OverzichtTab`: tellers, de analyseopdracht met de analysevraag centraal, het blok *Startactiviteiten* (G8,
+    `StartActiviteiten`, rekenkern `lib/startactiviteiten.ts` op de gegenereerde `lib/jasStartactiviteiten.ts`: aanleiding en
+    typologie als keuze, het advies bij de aanleiding als `Voorstel` met *Overnemen* of *Aanpassen*, een afwijking vraagt
+    een reden; browserregressie `scripts/test-startactiviteiten.mjs`), deelvragen als rijen naar hun
     pagina, de laatste gesprekken, de artefacten), Gesprekken (`GesprekkenTab`: de eigen gesprekken, een klik
     opent de werkplek), Bronnen (`BronnenRegister` om `BronnenBijDeelvraag`, spoor K/L: **één lijst, per deelvraag
     getoond** (methode 1f/1g) – per actieve deelvraag een `Groep` met haar voortgang en haar bronnen als `GroepRij`

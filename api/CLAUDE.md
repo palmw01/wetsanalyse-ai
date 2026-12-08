@@ -427,6 +427,13 @@ spoor D (*Werkgebied als node*).
   (`tooi_themas.json`, CC0, met bron en datum); een ander thema geeft 422. `GET …/thema-voorstel` stelt
   zonder model thema's voor uit de WTI-rechtsgebieden van de regelingen van de bronnen (een kleine
   afbeeldingstabel, `RECHTSGEBIED_THEMA`); zonder graaf een lege lijst.
+- **De startactiviteiten a–c** (G8, plan methode-gaten fase 4 §8): `aanleiding_code`, `doel_codes` en `typologie` zijn
+  codes uit de skill (`references/startactiviteiten.json`, gegenereerd in `app/jas_startactiviteiten.py`; een andere code
+  geeft 422), naast de tekst. `activiteiten` is de set van de jurist (`{gekozen, redenen}`), `null` = nog niet gekozen.
+  Het advies hangt alleen af van de aanleiding en wordt niet bewaard: `GET` geeft `activiteiten_advies`,
+  `activiteiten_afwijkingen` en `activiteiten_zonder_reden`. Een afwijking van het advies zonder reden is 422
+  `reden_ontbreekt`; verandert later de aanleiding, dan staat de set er met de afwijkingen zonder reden (geen fout). De
+  typologie verandert het advies niet. Het rapport (schema v4, additief) zet de set in de verantwoording.
 - **Gedeeld**, zoals de annotaties: elke actieve gebruiker ziet en wijzigt alle werkgebieden; wie
   wat deed staat in `werkgebied_audit` (alleen inserts).
 - **Eén schrijfpad per mutatie** (`werkgebied_store._gewijzigd`): rij-lock op het werkgebied

@@ -178,6 +178,10 @@ def main() -> int:
     from scripts import genereer_regelgaten
     if genereer_regelgaten.main(["--check"] if args.check else []):
         return 1
+    # De startactiviteiten (G8: aanleiding, doel, typologie, de minimale set) komen ook uit de skill.
+    from scripts import genereer_startactiviteiten
+    if genereer_startactiviteiten.main(["--check"] if args.check else []):
+        return 1
     if not args.check:
         PAKKET_DOEL.write_text(pakket, encoding="utf-8")
     # De agentprofielen (ADR-016 §A2) komen uit `.claude/lex-agents/`; dezelfde --check dekt ze.

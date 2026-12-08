@@ -166,7 +166,12 @@ def test_de_volgorde_ligt_vast_en_de_samenvatting_volgt():
                                                                         "tekst": "Herstel na het Kerstarrest"}
     i, _ = wi.verwerk(i, _klik(i, "context", tekst="De aangifte 2026 moet blijven werken."))
     i, _ = wi.verwerk(i, _klik(i, "doel", keuzes=["webservices", "traceerbaar"]))
-    assert i["stap"] == "analysevraag"
+    # G8: na het doel de typologie (een code, met Sla over), dan pas de analysevraag.
+    assert i["stap"] == "typologie"
+    k = wi.kaart(i)
+    assert k["overslaanbaar"] and not k["vrije_tekst"] and [o["waarde"] for o in k["opties"]][:len(wi.TYPOLOGIE)] == list(wi.TYPOLOGIE)
+    i, _ = wi.verwerk(i, _klik(i, "typologie", keuzes=["it_herbouw"]))
+    assert i["stap"] == "analysevraag" and i["antwoorden"]["typologie"] == "it_herbouw"
     i, _ = wi.verwerk(i, _klik(i, "analysevraag", tekst="Wie is belastingplichtig voor box 3?"))
     assert i["stap"] == "praktijkvoorbeeld"
     i, _ = wi.verwerk(i, _klik(i, "praktijkvoorbeeld", tekst="Een spaarder met een tweede huis."))
@@ -189,7 +194,7 @@ def test_de_volgorde_ligt_vast_en_de_samenvatting_volgt():
     assert i["antwoorden"]["regelingen"] == [{"bwb_id": IB, "label": OPTIES[0]["label"]}]
     # 4 nov 2026: na het zoekbereik de gebeurtenis (een eigen term gaat voor de keuze); geen bepalingen meer.
     k = wi.kaart(i)
-    assert (k["nr"], k["totaal"], k["vraag"]) == (11, 12, "Om welke gebeurtenis gaat het?")
+    assert (k["nr"], k["totaal"], k["vraag"]) == (12, 13, "Om welke gebeurtenis gaat het?")
     i = {**i, "voorstellen": {"gebeurtenis": wi.tekst_opties(["heffing"])}}
     i, _ = wi.verwerk(i, _klik(i, "gebeurtenis", keuzes=["heffing"], tekst="  belastingheffing  box 3"))
     assert (i["stap"], i["antwoorden"]["gebeurtenis"]) == ("samenvatting", "belastingheffing box 3")
@@ -203,7 +208,8 @@ def test_de_volgorde_ligt_vast_en_de_samenvatting_volgt():
         "deelvragen": [{"vraag": DV1, "herkomst": "lex"}, {"vraag": "Telt een tweede huis mee?", "herkomst": "analist"}],
         # De afbakening is wat erbuiten valt; de regelingen zijn het zoekbereik, in een eigen veld.
         "afbakening": "Buiten de afbakening: geen overgangsrecht.",
-        "regelingen": [{"bwb_id": IB, "label": OPTIES[0]["label"]}], "gebeurtenis": "belastingheffing box 3"}
+        "regelingen": [{"bwb_id": IB, "label": OPTIES[0]["label"]}], "gebeurtenis": "belastingheffing box 3",
+        "aanleiding_code": "wetswijziging", "doel_codes": ["webservices", "traceerbaar"], "typologie": "it_herbouw"}
     # Bronnen kiest het samenstellen niet: die komen per deelvraag uit de bronselectie, direct na het aanmaken.
     assert verzoek["bronnen"] == []
     # Het happy scenario (herkomst lex) en de koppelingen van zijn stappen met de deelvragen die Lex erbij voorstelde.
@@ -217,7 +223,7 @@ def test_de_volgorde_ligt_vast_en_de_samenvatting_volgt():
     assert samen["deelvragen"] == [DV1, "Telt een tweede huis mee?"] and samen["context"].startswith("De aangifte")
     assert (samen["regelingen"], samen["gebeurtenis"]) == ([OPTIES[0]["label"]], "belastingheffing box 3")
     assert "bronnen" not in samen
-    assert wi.kaart(i)["nr"] == wi.kaart(i)["totaal"] == 12
+    assert wi.kaart(i)["nr"] == wi.kaart(i)["totaal"] == 13
 
 
 def test_weet_ik_niet_bij_de_regelingen_en_dan_de_gebeurtenis():
@@ -245,7 +251,7 @@ def test_aanleiding_en_doel_komen_uit_de_vaste_lijst_en_deelvragen_mogen_meer_te
     # Overslaan laat niets achter dat als antwoord leest.
     j = {**i, "stap": "doel"}
     j, _ = wi.verwerk(j, _klik(j, "doel", actie="overslaan", keuzes=["webservices"]))
-    assert wi.doel_tekst(j["antwoorden"]) == "" and j["stap"] == "analysevraag"
+    assert wi.doel_tekst(j["antwoorden"]) == "" and j["stap"] == "typologie"
 
 
 def test_alineas_blijven_en_getypt_naast_aangevinkt_bij_de_regelingen_valt_niet_weg():
@@ -410,6 +416,8 @@ def test_een_heel_gesprek_tot_aanmaken(tmp_path, graaf):
     k = klik(k, tekst="De aangifte 2026 moet blijven werken.")
     assert k["stap"] == "doel" and k["vooringevuld"] == ["webservices"]
     k = klik(k, keuzes=["webservices"])
+    assert k["stap"] == "typologie" and k["overslaanbaar"]
+    k = klik(k, actie="overslaan")
     assert k["stap"] == "analysevraag" and k["opties"][0]["waarde"] == "Wie is belastingplichtig voor box 3?"
     k = klik(k, keuzes=["Wie is belastingplichtig voor box 3?"])
     assert k["stap"] == "praktijkvoorbeeld"
@@ -705,7 +713,7 @@ def test_artikelnummers_in_eigen_tekst():
 def _tot_bepalingen(deelvragen=()):
     i = wi.nieuwe_intake("x")
     i, _ = wi.verwerk(i, _klik(i, "naam", tekst="Box 3"))
-    for stap in ("aanleiding", "context", "doel"):
+    for stap in ("aanleiding", "context", "doel", "typologie"):
         i, _ = wi.verwerk(i, _klik(i, stap, actie="overslaan"))
     i, _ = wi.verwerk(i, _klik(i, "analysevraag", tekst="Wie?"))
     i, _ = wi.verwerk(i, _klik(i, "praktijkvoorbeeld", actie="overslaan"))
@@ -800,7 +808,7 @@ def test_de_beginstand_komt_uit_het_werkgebied():
     # Het dossier voor Lex draagt het hele werkgebied: ook de deelvragen en de bronnen.
     assert f"- {DV1}" in wi.dossier(i) and "Artikel 5.2 – Wet IB 2001" in wi.dossier(i)
     # Ook de regelingen (het zoekbereik) en de gebeurtenis horen bij het dossier (4 nov 2026).
-    assert wi.lege_velden(WG) == ["context", "doel", "praktijkvoorbeeld", "regelingen", "gebeurtenis"]
+    assert wi.lege_velden(WG) == ["context", "doel", "typologie", "praktijkvoorbeeld", "regelingen", "gebeurtenis"]
     with pytest.raises(ValueError):
         wi.aanvul_intake(WG, ["deelvragen"], "x")
 
@@ -965,9 +973,9 @@ def test_de_actie_vult_de_lege_velden_aan_en_een_vol_dossier_zegt_dat(tmp_path):
     # Zonder genoemd veld de lege velden; de context heeft geen voorstel, dus geen modelaanroep.
     e = _aanvulbeurt(settings, FakeLLM([]), AanvulApi(), "Vul het dossier aan", actie="dossier_aanvullen")
     k = _kaart(e)
-    assert (k["stap"], k["totaal"]) == ("context", 5)
-    assert "Er ontbreekt nog: context, doel, praktijkvoorbeeld, regelingen en gebeurtenis." in _tekst(e)
-    vol = {**WG, "context": "c", "doel": "d", "praktijkvoorbeeld": "p", "gebeurtenis": "heffing",
+    assert (k["stap"], k["totaal"]) == ("context", 6)
+    assert "Er ontbreekt nog: context, doel, typologie, praktijkvoorbeeld, regelingen en gebeurtenis." in _tekst(e)
+    vol = {**WG, "context": "c", "doel": "d", "typologie": "it_herbouw", "praktijkvoorbeeld": "p", "gebeurtenis": "heffing",
            "regelingen": [{"bwb_id": IB, "label": "Wet IB 2001"}]}
     e = _aanvulbeurt(settings, FakeLLM([]), AanvulApi(vol), "Vul het dossier aan", actie="dossier_aanvullen", cid="gv")
     assert not [x for x in e if x["type"] == "vraagkaart"]
@@ -1161,3 +1169,33 @@ def test_een_kaartje_na_afronden_of_afbreken_zegt_dat(tmp_path, graaf):
     e = _aanvulbeurt(aanvul, FakeLLM([]), nep, "x",
                      {"intake_id": k["intake_id"], "stap": "praktijkvoorbeeld", "tekst": "Nog eens."}, cid="gl")
     assert _tekst(e) == "Dit aanvullen is afgebroken. Vraag me opnieuw het dossier aan te vullen."
+
+
+def test_de_intake_houdt_de_codes_vast_naast_de_tekst():
+    """G8: aanleiding, doel en typologie gaan als code mee naar de api, niet platgeslagen in tekst, en komen bij het
+    aanvullen terug als keuze (zonder het label nog eens in de eigen tekst)."""
+    a = {"naam": "Box 3", "aanleiding": {"keuze": "wetswijziging", "tekst": "Herstel."},
+         "doel": {"keuzes": ["webservices", "traceerbaar"], "tekst": ""}, "typologie": "it_herbouw",
+         "analysevraag": "Wie?", "regelingen": [], "gebeurtenis": ""}
+    intake = {"id": "i1", "antwoorden": a, "stap": "samenvatting"}
+    assert wi.codes_van(a) == {"aanleiding_code": "wetswijziging", "doel_codes": ["webservices", "traceerbaar"],
+                               "typologie": "it_herbouw"}
+    wg = wi.als_werkgebied(intake)
+    assert (wg["aanleiding_code"], wg["doel_codes"], wg["typologie"]) == (
+        "wetswijziging", ["webservices", "traceerbaar"], "it_herbouw")
+    assert wi.aanmaakverzoek(intake)["werkgebied"]["doel_codes"] == ["webservices", "traceerbaar"]
+
+    # Terug: het label van de keuze staat niet nog eens in de eigen tekst; een onbekende code valt weg.
+    terug = wi.antwoorden_uit({**WG, **{k: wg[k] for k in ("aanleiding", "doel")}, "aanleiding_code": "wetswijziging",
+                               "doel_codes": ["webservices", "traceerbaar", "bestaat_niet"], "typologie": "it_herbouw"})
+    assert terug["aanleiding"] == {"keuze": "wetswijziging", "tekst": "Herstel"}
+    assert terug["doel"] == {"keuzes": ["webservices", "traceerbaar"], "tekst": ""}
+    assert terug["typologie"] == "it_herbouw"
+    assert wi.antwoorden_uit({**WG, "typologie": "verzonnen"})["typologie"] == ""
+
+    # Aanvullen: een andere doelkeuze gaat als codes mee in het wijzigverzoek, de typologie als code.
+    i = wi.aanvul_intake({**WG, "doel": wg["doel"], "doel_codes": ["webservices", "traceerbaar"]}, ["doel", "typologie"], "x")
+    i["antwoorden"] = {**i["antwoorden"], "doel": {"keuzes": ["webservices"], "tekst": ""}, "typologie": "kwaliteit"}
+    w = wi.wijzigverzoek(i)["wijziging"]
+    assert w["doel_codes"] == ["webservices"] and w["typologie"] == "kwaliteit"
+    assert "codes" not in str(wi.wijzigverzoek(i)["wijzigingen"])

@@ -4,6 +4,7 @@
   "ignoreDependencies": ["monocart-coverage-reports"],
   "ignoreIssues": {
     "lib/jasRelaties.ts": ["exports", "types"],
-    "lib/jasBegripverwachting.ts": ["exports", "types"]
+    "lib/jasBegripverwachting.ts": ["exports", "types"],
+    "lib/jasStartactiviteiten.ts": ["exports", "types"]
   }
 }

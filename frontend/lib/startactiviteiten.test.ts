@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+
+import { ADVIES } from "@/lib/jasStartactiviteiten";
+import { beginset, doelLabels, perHoofdactiviteit, stand, teBewaren, zonderReden } from "@/lib/startactiviteiten";
+
+const ADV = ADVIES["it_volgens_wet"].activiteiten;
+
+describe("startactiviteiten op de werkgebiedpagina", () => {
+  it("zonder keuze is het advies een voorstel, zonder aanleiding is er geen advies", () => {
+    expect(stand("it_volgens_wet", null)).toBe("voorstel");
+    expect(stand(undefined, null)).toBe("geen_advies");
+    expect(stand("verzonnen", undefined)).toBe("geen_advies");
+  });
+
+  it("het advies overnemen of afwijken", () => {
+    expect(stand("it_volgens_wet", { gekozen: ADV, redenen: {} })).toBe("overgenomen");
+    expect(stand("it_volgens_wet", { gekozen: [...ADV, "3c"], redenen: { "3c": "x" } })).toBe("aangepast");
+  });
+
+  it("het formulier begint bij de keuze, anders bij het advies", () => {
+    expect(beginset("it_volgens_wet", null)).toEqual(ADV);
+    expect(beginset("it_volgens_wet", { gekozen: ["1a"], redenen: {} })).toEqual(["1a"]);
+    expect(beginset(undefined, null)).toEqual([]);
+  });
+
+  it("een afwijking zonder reden houdt het opslaan tegen", () => {
+    const gekozen = [...ADV.filter((c) => c !== "6"), "3c"];
+    expect(zonderReden(gekozen, { "6": "geen model" }, "it_volgens_wet")).toEqual(["3c"]);
+    expect(zonderReden(gekozen, { "6": "a", "3c": "  " }, "it_volgens_wet")).toEqual(["3c"]);
+    expect(zonderReden(gekozen, { "6": "a", "3c": "b" }, "it_volgens_wet")).toEqual([]);
+    // Zonder aanleiding is er geen advies en dus geen afwijking.
+    expect(zonderReden(["1a"], {}, undefined)).toEqual([]);
+  });
+
+  it("bewaren zet de methodevolgorde en houdt alleen de redenen bij een afwijking", () => {
+    const uit = teBewaren(["3c", ...ADV].reverse(), { "3c": " lopen mee ", "1a": "oud" }, "it_volgens_wet");
+    expect(uit.gekozen[0]).toBe("1a");
+    expect(uit.redenen).toEqual({ "3c": "lopen mee" });
+  });
+
+  it("de activiteiten per hoofdactiviteit en de labels van de doelen", () => {
+    const h = perHoofdactiviteit();
+    expect(h.map((x) => x.hoofd)).toEqual(["1", "2", "3", "4", "5", "6"]);
+    expect(h.flatMap((x) => x.activiteiten).length).toBe(18);
+    expect(doelLabels(["webservices", "onbekend"])).toEqual(["Bruikbaar voor de bouw van webservices"]);
+  });
+});
