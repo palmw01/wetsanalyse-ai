@@ -324,12 +324,18 @@ Hieronder wat je moet weten om de code te wijzigen.
   en `volgorde`) en `weergave["impliciet"]` in knopen `impliciet` (`impliciet:<id>`, met `klasse`, `label`,
   `toelichting`). Alleen wat is vastgelegd, niets afgeleid; een afgewezen relatie valt weg, en een relatie met een
   eindpunt dat niet in de graaf staat (ander artikel, verworpen, verouderd) ook, geteld in `relaties_weggelaten`.
-  `/samenhang/meer` loopt via `samenhang()` en krijgt ze dus mee; `/graaf` leest ze in één leestransactie
+  `/samenhang/meer` loopt via `samenhangen()` (waar `samenhang()` ook op rust) en krijgt ze dus mee; `/graaf` leest ze in één leestransactie
   (`annotatie_v2_relaties.alle_relaties`), met een impliciete partij alleen als de bronnode van haar laag in beeld is.
   **`/samenhang/meer`** (hoogstens 30 `bron_iri`'s) geeft de samenhang van meerdere doelen in één
-  verzoek en haalt per regeling de bronboom één keer op (`bron_resolver.haal_bronrijen` +
-  `snapshot_uit`); een doel dat niet resolvet staat in `fouten`. Een overzicht opent zo 15 delen met 4
-  bronbomen in plaats van 15.
+  verzoek. De bronrijen komen per regeling uit de cache van `graaf._structuur` (`graaf.lees_rijen`, op `(bwb_id,
+  toestandUrl)`), hoogstens `GELIJKTIJDIGE_BRONBOMEN` tegelijk, en de snapshots worden in een thread gebouwd.
+  `samenhang.samenhangen` rekent per artikel één keer (leden van één artikel delen het werk), leest de markeringen van
+  alle doelen in één leestransactie (`store.markeringen_bij`: alleen elementen, relaties en impliciete partijen, zonder
+  dekking of prullenbak) en haalt de verwijzingen per artikel parallel (`GELIJKTIJDIG`). Zo kostte het per doel de hele
+  `weergave` (≈2 s op acceptatie), en liep een werkgebied met 22 doelen in vijf regelingen op de 30 s van de BFF.
+  Een doel dat niet resolvet staat in `fouten`; een regeling waarvan de bronboom nu niet komt ook, met een eigen melding,
+  en de rest komt gewoon (alleen als geen enkele regeling komt: 503). De werkplek vraagt per regeling apart
+  (`haalSamenhangen`), zodat één trage regeling niet de hele tab laat falen.
   **`/graaf`** (`graaf.py`, `bwb_id` herhaalbaar, leeg = alle) levert de complete graaf in dezelfde
   `Knoop`/`Relatie`-vorm, zonder tekst (≈2 MB JSON voor alles, gzip). Structuur (`haal_bronrijen`) en
   uitgaande verwijzingen (uit de named graph van de regeling, zonder LIMIT) staan per proces in een

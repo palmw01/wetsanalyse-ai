@@ -368,3 +368,15 @@ async def test_relaties_tussen_markeringen_in_de_complete_graaf(bron, monkeypatc
     assert lijnen[("impliciet:I1", "element:e2")]["lifecycle"] == "human_approved"
     assert lijnen[("element:e1", "element:e2")]["groep"] == "relaties"
     assert g["relaties_weggelaten"] == 2          # naar "elders", en van een partij buiten beeld
+
+
+async def test_lees_rijen_haalt_de_bronrijen_per_stand_een_keer_op(bron):
+    """`/samenhang/meer` leest de bronrijen na elke annotatiewijziging opnieuw: uit de cache van de stand."""
+    assert await graaf.lees_rijen("BWBR0004770") == ["BWBR0004770"]
+    assert await graaf.lees_rijen("BWBR0004770") == ["BWBR0004770"]
+    assert bron.bronbomen == ["BWBR0004770"]
+    bron.toestand["BWBR0004770"] = "http://wetten.overheid.nl/id/BWBR0004770/2026-12-01/0"
+    await graaf.lees_rijen("BWBR0004770")
+    assert bron.bronbomen == ["BWBR0004770", "BWBR0004770"], "een nieuwe stand haalt opnieuw op"
+    with pytest.raises(BronFout):
+        await graaf.lees_rijen("geen-bwb")

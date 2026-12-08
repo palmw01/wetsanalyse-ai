@@ -92,20 +92,45 @@ export async function haalKeten(doelen: Pick<NodeDoel, "bron_iri">[], werkgebied
   return nodeRequest(`samenhang/antwoord?${params}`);
 }
 
-/** De samenhang van meerdere doelen in één verzoek – de delen van een overzicht. De api haalt per
- *  regeling één keer de bronboom op in plaats van per deel; een doel dat niet resolvet staat in
- *  `fouten`, de rest komt gewoon. Resultaten in de volgorde van de doelen. */
+type SamenhangFout = { bron_iri: string; reden: string };
+
+/** De samenhang van meerdere doelen – de delen van een overzicht, of de bronnen van een werkgebied. Per regeling
+ *  één verzoek (`partijenPerRegeling`), tegelijk: de api haalt per verzoek per regeling één keer de bronboom op, en
+ *  een regeling die niet op tijd komt, maakt alleen van haar eigen doelen een melding in `fouten` in plaats van het
+ *  hele tabblad te laten falen. Alleen als geen enkel verzoek lukt, is het een fout. Resultaten in de volgorde van
+ *  de doelen. */
 export async function haalSamenhangen(doelen: Pick<NodeDoel, "bron_iri">[]): Promise<{
-  resultaten: Samenhang[]; fouten: { bron_iri: string; reden: string }[];
+  resultaten: Samenhang[]; fouten: SamenhangFout[];
 }> {
-  // De api neemt hoogstens `MAX_SAMENHANG_MEER` doelen per verzoek en weigert anders het geheel; na
-  // een paar keer "Open in het paneel" vanuit een overzicht zijn het er al meer. Dus in partijen, met
-  // de uitkomst in de volgorde van de doelen.
-  const partijen = await Promise.all(inPartijen(uniekeDoelen(doelen), MAX_SAMENHANG_MEER).map((partij) => {
+  const partijen = partijenPerRegeling(doelen, MAX_SAMENHANG_MEER);
+  const uitkomsten = await Promise.allSettled(partijen.map((partij) => {
     const params = new URLSearchParams(partij.map((d) => ["bron_iri", d.bron_iri]));
-    return nodeRequest<{ resultaten: Samenhang[]; fouten: { bron_iri: string; reden: string }[] }>(`samenhang/meer?${params}`);
+    return nodeRequest<{ resultaten: Samenhang[]; fouten: SamenhangFout[] }>(`samenhang/meer?${params}`);
   }));
-  return { resultaten: partijen.flatMap((p) => p.resultaten), fouten: partijen.flatMap((p) => p.fouten) };
+  const mislukt = uitkomsten.find((u): u is PromiseRejectedResult => u.status === "rejected");
+  if (mislukt && uitkomsten.every((u) => u.status === "rejected")) throw mislukt.reason;
+  const volgorde = new Map(uniekeDoelen(doelen).map((d, i) => [d.bron_iri, i]));
+  const plek = (s: Samenhang) => volgorde.get(s.doel.bron_iri) ?? volgorde.size;
+  return {
+    resultaten: uitkomsten.flatMap((u) => (u.status === "fulfilled" ? u.value.resultaten : [])).sort((a, b) => plek(a) - plek(b)),
+    fouten: uitkomsten.flatMap((u, i) => u.status === "fulfilled" ? u.value.fouten
+      : partijen[i].map((d) => ({ bron_iri: d.bron_iri, reden: redenVan(u.reason) }))),
+  };
+}
+
+function redenVan(fout: unknown): string {
+  return (fout as Error)?.message || "De samenhang van deze regeling is niet geladen.";
+}
+
+/** De doelen per regeling (het BWB-id uit de bron-IRI), elke regeling in partijen van hoogstens `grootte` (de api
+ *  weigert anders het geheel), in de volgorde waarin de regelingen voor het eerst voorkomen. */
+export function partijenPerRegeling<T extends Pick<NodeDoel, "bron_iri">>(doelen: readonly T[], grootte: number): T[][] {
+  const perRegeling = new Map<string, T[]>();
+  for (const doel of uniekeDoelen(doelen)) {
+    const regeling = /^urn:bwb:(BWB[RV]\d+)/.exec(doel.bron_iri)?.[1] ?? "";
+    perRegeling.set(regeling, [...(perRegeling.get(regeling) ?? []), doel]);
+  }
+  return [...perRegeling.values()].flatMap((reeks) => inPartijen(reeks, grootte));
 }
 
 /** Hoeveel doelen `/samenhang/meer` per verzoek aanneemt (`MAX_SAMENHANG_MEER` in
