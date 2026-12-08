@@ -149,7 +149,7 @@ def test_zonder_bevestiging_alleen_het_plan_met_een_knop():
     assert bericht["bevestiging"] == {"soort": "regie", "werkgebied_id": WG, "aantal": 2, "schatting": 0,
                                       "plan_id": _plan_id(api), "opdracht": "bronnen"}
     assert "Bronnen · deelvraag 2" in bericht["tekst"] and "Deelvraag 1 is al klaar." in bericht["tekst"]
-    assert "geen tokens" in bericht["tekst"]
+    assert "kiest een modelstap" in bericht["tekst"] and "geen tokens" not in bericht["tekst"]
     assert [e["type"] for e in events][-2:] == ["token", "opgeslagen"]
 
 
