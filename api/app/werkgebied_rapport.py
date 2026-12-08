@@ -466,6 +466,25 @@ class Selectie(_Deel):
     toegevoegd: str | None = None
 
 
+class ToetsAspect(_Deel):
+    """Eén aspect van de werkgebiedtoets (G5): het oordeel en hoeveel items eronder staan."""
+
+    aspect: str
+    oordeel: str
+    zin: str = ""
+    items: int = 0
+
+
+class Toets(_Deel):
+    """De werkgebiedtoets (G5) langs de kwaliteitsrubriek: per aspect het oordeel en het aantal items. De toets zelf staat
+    in de werkplek (`GET …/toets`); hier alleen wat het dossier ervan moet verantwoorden."""
+
+    samenvatting: str
+    toelichting: str = ""
+    zonder_bron: int = 0
+    aspecten: list[ToetsAspect] = []
+
+
 class Verantwoording(_Deel):
     aangemaakt_door: str
     aangemaakt: str
@@ -475,6 +494,8 @@ class Verantwoording(_Deel):
     handelingen: list[Handeling] = []
     besluiten: list[Besluit] = []
     bronnen: list[Selectie] = []
+    #: None: de toets kon niet worden uitgevoerd (de bijlage zegt dat).
+    toets: Toets | None = None
 
 
 class OpenPuntLezing(_Deel):
@@ -1704,6 +1725,23 @@ def verantwoording_regels(v: Verantwoording) -> list[Regel]:
                     + (f": {b.onderwerp}" if b.onderwerp else "")))
         if b.reden:
             uit.append(("Meta", "Reden: " + b.reden))
+    return uit + toets_regels(v.toets)
+
+
+_OORDEEL = {"voldoende": "voldoende", "tekort": "tekort", "niet_beoordeelbaar": "door de jurist",
+            "niet_van_toepassing": "niet van toepassing"}
+
+
+def toets_regels(t: Toets | None) -> list[Regel]:
+    """De paragraaf *Toets* (G5): per aspect van de kwaliteitsrubriek het oordeel en het aantal items. Een lijst, geen tabel."""
+    uit: list[Regel] = [("Heading2", "Toets")]
+    if t is None:
+        return uit + [("Meta", "De toets kon bij deze export niet worden uitgevoerd; open hem in de werkplek.")]
+    uit += [("BodyText", t.samenvatting + "."), ("Meta", t.toelichting)] if t.toelichting else [("BodyText", t.samenvatting + ".")]
+    uit.append(("Meta", meervoud(t.zonder_bron, "resultaat", "resultaten") + " zonder bron in de herleiding."))
+    for a in t.aspecten:
+        uit.append(("BodyText", f"{a.aspect}: {_OORDEEL.get(a.oordeel, a.oordeel)}"
+                    + (f" ({meervoud(a.items, 'item', 'items')})" if a.items else "") + (f". {a.zin}" if a.zin else "")))
     return uit
 
 

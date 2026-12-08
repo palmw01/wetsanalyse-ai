@@ -7,7 +7,7 @@
  * bovenaan, de ketens tot de bronnode, en de csv met de ingang.
  *
  * Bewaakt:
- *  - het dossier heeft de tabs Overzicht en Herleiding (de toets nog niet), elk met een eigen URL;
+ *  - het dossier heeft de tabs Overzicht, Herleiding en Toets, elk met een eigen URL;
  *  - per soort de rijen, *zonder bron* bovenaan, en uitgeklapt de keten met een link per schakel (axe);
  *  - per scenario de stappen onder hun scenario;
  *  - *Exporteren* › CSV vraagt de csv van de gekozen ingang;
@@ -97,7 +97,7 @@ try {
   await page.goto(`${base}/werkgebieden/wg1/artefacten/dossier`);
   const tabs = page.getByRole("navigation", { name: "Analysedossier" });
   await tabs.getByRole("link", { name: "Herleiding" }).waitFor();
-  assert.deepEqual(await tabs.getByRole("link").allInnerTexts(), ["Overzicht", "Herleiding"], "de toets komt pas met 3c");
+  assert.deepEqual(await tabs.getByRole("link").allInnerTexts(), ["Overzicht", "Herleiding", "Toets"]);
   assert.equal(await tabs.getByRole("link", { name: "Overzicht" }).getAttribute("aria-current"), "page");
   assert.equal(herleidingen.length, 0, "de herleiding laadt pas op haar tab");
 
@@ -144,7 +144,7 @@ try {
 
   assert.deepEqual(errors, []);
   controleerOnbekend();
-  console.log("Browser OK: het dossier heeft de tabs Overzicht en Herleiding; per soort zonder bron bovenaan met de keten tot de bepaling (axe); per scenario; de csv van de ingang; van de keten naar de bronnode; smal scherm.");
+  console.log("Browser OK: het dossier heeft de tabs Overzicht, Herleiding en Toets; per soort zonder bron bovenaan met de keten tot de bepaling (axe); per scenario; de csv van de ingang; van de keten naar de bronnode; smal scherm.");
 } finally {
   await browser.close();
 }

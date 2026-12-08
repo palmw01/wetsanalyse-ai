@@ -308,6 +308,13 @@ def eenduidigheid(inhoud: dict, koppelingen: list[dict], andere_namen: dict[str,
     return uit
 
 
+def waardebereik_onbekend(inhoud: dict, klasse: str) -> bool:
+    """Een variabele of parameter zonder waardebereik (kwaliteitsrubriek, aspect Begrippen: "het waardebereik is bekend";
+    V2): zonder is een voorbeeld niet te toetsen en een regel niet te bouwen. `klasse` is wat `klasse_van` zegt. Een
+    signaal voor de werkgebiedtoets (G5), geen poort."""
+    return klasse in (_VARIABELE, _PARAMETER) and not (inhoud.get("waardebereik") or {}).get("soort")
+
+
 def _is_kenmerk(bewijs: dict) -> bool:
     """Een variabele, of een tijds- of plaatsaanduiding die er een verbijzondert (de catalogus, `als_klassen`)."""
     return any(k == _VARIABELE for k, _ in als_klassen(bewijs.get("klasse") or "", bewijs.get("jas_subtype") or ""))

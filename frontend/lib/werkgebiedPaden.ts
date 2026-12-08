@@ -78,6 +78,7 @@ export type DossierDeel = (typeof DOSSIER_DELEN)[number];
 export const DOSSIER_TABS: { key: DossierDeel; label: string }[] = [
   { key: "overzicht", label: "Overzicht" },
   { key: "herleiding", label: "Herleiding" },
+  { key: "toets", label: "Toets" },
 ];
 /** De deelweergave van een artefact in de URL (`?deel=`): bij de begrippen *Samenhang*, bij het dossier een tab. */
 export type ArtefactDeel = "lijst" | "samenhang" | DossierDeel;

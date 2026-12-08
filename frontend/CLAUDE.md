@@ -1982,9 +1982,8 @@ toestand ervoor, het rechtsfeit, de rechtsgevolgen (ontstaat, wijzigt, eindigt, 
 ## De herleiding van het analysedossier (G4, plan methode-gaten fase 3 §4)
 
 Het artefact *Analysedossier* heeft tabs (`DossierTabs` in `DetailPaginas.tsx`, met `TabLinks` zoals het begrippenkader):
-*Overzicht* (het dossier, zonder parameter) en *Herleiding* (`?deel=herleiding`). De tabs staan in `DOSSIER_TABS`
-(`lib/werkgebiedPaden.ts`); `DOSSIER_DELEN` noemt ook `toets`, die fase 3c als tab toevoegt: een regel in
-`DOSSIER_TABS`, verder niets. `isDossierDeel` toetst tegen de tabs, dus een link naar een deel zonder tab valt terug op
+*Overzicht* (het dossier, zonder parameter), *Herleiding* (`?deel=herleiding`) en *Toets* (`?deel=toets`, G5). De tabs
+staan in `DOSSIER_TABS` (`lib/werkgebiedPaden.ts`). `isDossierDeel` toetst tegen de tabs, dus een link naar een deel zonder tab valt terug op
 het overzicht; `artefactPad(id, "dossier", { deel })` maakt de link.
 
 - **De tab *Herleiding*** (`components/werkgebieden/Herleiding.tsx`, rekenkern `lib/herleiding.ts`) leest
@@ -1997,6 +1996,15 @@ het overzicht; `artefactPad(id, "dossier", { deel })` maakt de link.
 - **Alleen lezen**: de herleiding is afgeleid, niet bewaard, en de tab start Lex niet.
 - Tests: `lib/herleiding.test.ts`, `components/werkgebieden/Herleiding.dom.test.ts`, `lib/werkgebiedPaden.test.ts` en
   `scripts/test-herleiding.mjs` (dossier → *Herleiding* → bronnode, axe; met `HERLEIDING_SCREENSHOT=<map>` beelden).
+- **De tab *Toets*** (G5, `components/werkgebieden/Toets.tsx`, rekenkern `lib/toets.ts`) leest `GET …/toets`
+  (`werkgebiedToets` in `lib/api.ts`, `parseWerkgebiedToets` streng op de oordelen; de naam `Toets` is in `lib/api.ts` van de
+  werkplaats). Bovenaan de samenvatting van de api ("7 voldoende, 2 tekort, 1 door de jurist") met haar toelichting, dan per
+  aspect van de rubriek een `LijstRij` met een `StatusLabel` (`OORDEEL_TOON`: groen voldoende, geel tekort, neutraal *door de
+  jurist* en *niet van toepassing*), de zin, de informatie en in een `Uitklap` de items, open bij een tekort
+  (`openBijStart`). Een item linkt naar zijn object (`objectHref`: de paden van de herleiding, een scenario naar zijn pagina,
+  een bepaling naar de bronpagina). Alleen lezen; de tab start Lex niet.
+- Tests: `lib/toets.test.ts`, `components/werkgebieden/Toets.dom.test.ts` en `scripts/test-toets.mjs` (dossier → *Toets* →
+  object, axe; met `TOETS_SCREENSHOT=<map>` beelden).
 
 ## Instellingen › Aanpassingen (plan `docs/architectuur/plan-instellingen-aanpassingen.md`)
 

@@ -127,6 +127,9 @@ await page.route("**/api/**", async (route) => {
   if (p.startsWith("/api/auth/")) return route.continue();
   const body = m === "GET" || m === "DELETE" ? null : req.postDataJSON();
   if (p.startsWith("/api/werkgebieden")) requests.push({ p, m, body });
+  // Het overzicht, waar de test via de sidebar even heen gaat: of de lijst laadt vóór de stap terug, hangt van de
+  // router af (Next 16.5 laadt hem wel).
+  if (p === "/api/werkgebieden" && m === "GET") return route.fulfill({ json: { werkgebieden: [wg] } });
   if (p === "/api/werkgebieden/wg1") return route.fulfill({ json: wg });
   if (p === "/api/werkgebieden/wg1/elementen") return route.fulfill({ json: inventaris() });
   if (p === "/api/werkgebieden/wg1/audit") return route.fulfill({ json: { audit: [] } });
