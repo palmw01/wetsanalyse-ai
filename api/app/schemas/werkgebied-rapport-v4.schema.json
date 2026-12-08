@@ -2750,6 +2750,16 @@
           "default": "",
           "title": "Open Punt",
           "type": "string"
+        },
+        "geldt": {
+          "default": "alles",
+          "enum": [
+            "gekozen",
+            "advies",
+            "alles"
+          ],
+          "title": "Geldt",
+          "type": "string"
         }
       },
       "title": "Startactiviteiten",
@@ -3018,7 +3028,8 @@
             "advies": null,
             "gekozen": null,
             "afwijkingen": [],
-            "open_punt": ""
+            "open_punt": "",
+            "geldt": "alles"
           }
         }
       },

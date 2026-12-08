@@ -720,7 +720,8 @@ def _startactiviteiten(wg: dict) -> Startactiviteiten:
         advies=act(advies["activiteiten"]) if advies else None,
         gekozen=act(keuze["gekozen"]) if keuze else None,
         afwijkingen=[SetAfwijking(activiteit=n, reden=redenen.get(c, "")) for c, n in zip(afwijkingen, act(afwijkingen))],
-        open_punt=(advies or {}).get("open_punt", ""))
+        open_punt=(advies or {}).get("open_punt", ""),
+        geldt="gekozen" if keuze else ("advies" if advies else "alles"))
 
 
 def _toets_deel(t: dict | None) -> Toets | None:

@@ -219,3 +219,87 @@ def test_de_volgende_fase_knop_neemt_het_plan_van_nu():
     _draai(verzoek, api, kinderen)
     assert not kinderen.verzoeken and api.gezet == []
     assert "fase 2" in api.berichten[-1]["tekst"]
+
+
+# -- De regie volgt de set (G8, bouwplan fase 4 §8) ---------------------------------------------------------------------
+
+def test_elke_fase_hangt_aan_activiteiten_uit_de_skill():
+    from agent import jas_startactiviteiten as sa
+
+    assert set(wv.ACTIVITEITEN_VAN_FASE) == {c for c, _, _ in wv.FASEN}
+    alle = [a for codes in wv.ACTIVITEITEN_VAN_FASE.values() for a in codes]
+    assert set(alle) <= set(sa.ACTIVITEIT_CODES) and len(alle) == len(set(alle))
+    assert wv.ACTIVITEITEN_VAN_FASE == {"1": ("1f", "1g"), "2": ("2a", "2b", "2c"), "3a": ("3a",), "3b": ("3b",),
+                                        "4": ("4a",), "5": ("5",)}
+
+
+def test_zonder_aanleiding_en_zonder_keuze_verandert_er_niets():
+    for wg in (WERKGEBIED, {**WERKGEBIED, "aanleiding_code": "", "activiteiten": None},
+               {**WERKGEBIED, "aanleiding_code": "onbekend"}):
+        v = wv.bepaal(wg, [HAPPY])
+        assert v.herkomst == "alles" and v.buiten_set == ()
+        assert [(e.id, e.fasen) for e in v.eenheden] == [(e.id, e.fasen) for e in wv.bepaal(WERKGEBIED, [HAPPY]).eenheden]
+        assert not any("niet in de set" in m for m in v.meldingen)
+
+
+def test_een_gekozen_set_gaat_voor_het_advies():
+    from agent import jas_startactiviteiten as sa
+
+    aanleiding = next(c for c, a in sa.ADVIES.items() if "3b" in a["activiteiten"])
+    gekozen = [c for c in sa.ACTIVITEIT_CODES if c not in ("3b", "4a")]
+    v = wv.bepaal({**WERKGEBIED, "aanleiding_code": aanleiding,
+                   "activiteiten": {"gekozen": gekozen, "redenen": {"3b": "geen regels nodig"}}}, [HAPPY])
+    assert v.herkomst == "gekozen" and v.buiten_set == ("3b", "4")
+    assert all("3b" not in e.fasen for e in v.eenheden) and v.eenheden[1].fasen == ("1", "2", "3a")
+    melding = v.meldingen[0]
+    assert melding.startswith("Activiteit 3b en activiteit 4a staan niet in de set van dit werkgebied")
+    assert "fase 3b, fase 4 sla ik over" in melding and wv.SET_AANPASSEN in melding
+
+
+def test_zonder_keuze_geldt_het_advies():
+    from agent import jas_startactiviteiten as sa
+
+    # Bij "bestaande IT herleiden naar de wet" laat het advies het naspelen (4a) weg.
+    v = wv.bepaal({**WERKGEBIED, "aanleiding_code": "herleiden", "activiteiten": None}, [HAPPY])
+    assert v.herkomst == "advies" and v.buiten_set == ("4",)
+    assert wv.fasen_buiten(frozenset(sa.advies("herleiden")["activiteiten"])) == v.buiten_set
+    assert v.eenheden[1].fasen == wv.REGIE_FASEN
+    assert "het advies bij de aanleiding" in v.meldingen[0]
+
+
+def test_de_basis_valt_weg_als_3a_niet_in_de_set_staat():
+    v = wv.bepaal({**WERKGEBIED, "activiteiten": {"gekozen": ["1f", "1g", "2a", "2b", "2c"], "redenen": {}}}, [HAPPY])
+    assert wv.BASIS not in [e.id for e in v.eenheden]
+    assert v.meldingen[0].startswith("Activiteit 3a, activiteit 3b, activiteit 4a en activiteit 5 staan niet")
+
+
+class SetApi(NepApi):
+    def __init__(self, set_, **kw):
+        super().__init__(**kw)
+        self.set_ = set_
+
+    async def haal_werkgebied(self, wid):
+        return {**WERKGEBIED, "activiteiten": {"gekozen": self.set_, "redenen": {}}}
+
+
+def test_de_regie_slaat_een_fase_buiten_de_set_over():
+    # Bronnen en annoteren van S1.1 gedaan en s2 geannoteerd; zonder 3a in de set geen basis en geen begrippen, maar
+    # meteen de regels (3b) van S1.1.
+    zonder_3a = [c for c in ("1f", "1g", "2a", "2b", "2c", "3b", "4a", "5")]
+    api = SetApi(zonder_3a, voortgang=_gedaan("st-S11", "1", "2"), geannoteerd={"s2"})
+    plan = asyncio.run(rg.plan_volgorde(api, WG))
+    assert (plan.eenheid, plan.fase, plan.opdracht) == ("st-S11", "3b", "regels")
+    assert plan.meldingen[0].startswith("Activiteit 3a staat niet in de set van dit werkgebied; fase 3a sla ik over.")
+    assert api.gezet == [], "overslaan schrijft niets"
+    tekst, _ = rg.voorstel(plan, 2)
+    assert "Activiteit 3a staat niet in de set" in tekst
+
+
+def test_alles_gedaan_binnen_de_set_noemt_de_set_en_niet_de_fasen_erbuiten():
+    alleen_bronnen = ["1f", "1g", "2a", "2b", "2c"]
+    voortgang = [x for s in ("st-S11", "st-S12", wv.LOS) for x in _gedaan(s, "1", "2")]
+    plan = asyncio.run(rg.plan_volgorde(SetApi(alleen_bronnen, voortgang=voortgang), WG))
+    assert not plan.taken and "in de set van dit werkgebied staan, zijn bij elke stap gedaan" in plan.buiten[0]
+    assert plan.aan_jou == (), "naspelen (4a) en de open punten (5) staan niet in de set"
+    niets = asyncio.run(rg.plan_volgorde(SetApi(["1a", "1b"]), WG))
+    assert not niets.taken and niets.buiten[0].startswith("Geen fase die ik doe")

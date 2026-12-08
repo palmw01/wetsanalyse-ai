@@ -17,7 +17,8 @@ de reeks, omdat hij zelf runs start:
 regisseur zelf de volgende fase van de werkvolgorde (de basisformuleringen, dan per stap van het happy scenario bronnen,
 annoteren, begrippen en regels, dan de varianten) en maakt het plan van die ene fase. De stand staat bij de api
 (`werkvoortgang`, soort `regie`): bij de start *in behandeling*, na een geslaagde fase *voorlopig afgerond*. Naspelen en
-de open punten wijst hij aan; die doet de jurist.
+de open punten wijst hij aan; die doet de jurist. Een fase die niet in de set activiteiten van het werkgebied staat
+(G8: de keuze van de jurist, anders het advies bij de aanleiding), slaat hij over, met een melding.
 
 De regisseur doet zelf geen besluit: opnemen, uitsluiten, beoordelen, afronden en accorderen zijn van de jurist.
 `API_AANROEPEN` legt vast welke api-methoden hij gebruikt; `tests/test_regisseur.py` bewaakt dat.
@@ -305,8 +306,14 @@ async def plan_volgorde(api: Any, werkgebied_id: str) -> Plan:
             continue
         return met_id(replace(plan, fase=fase, eenheid=eenheid.id, stap=eenheid.label, aan_jou=aan_jou,
                                meldingen=tuple(meldingen)))
+    if not any(e.fasen for e in volgorde.eenheden):
+        klaar = "Geen fase die ik doe (bronnen, annoteren, begrippen, regels) staat in de set van dit werkgebied."
+    elif volgorde.buiten_set:
+        klaar = "De fasen die ik doe en die in de set van dit werkgebied staan, zijn bij elke stap gedaan."
+    else:
+        klaar = "Alle fasen die ik doe (bronnen, annoteren, begrippen, regels) zijn bij elke stap gedaan."
     return Plan(opdracht="bronnen", werkgebied_id=werkgebied_id, taken=(), aan_jou=aan_jou, meldingen=tuple(meldingen),
-                buiten=("Alle fasen die ik doe (bronnen, annoteren, begrippen, regels) zijn bij elke stap gedaan.",))
+                buiten=(klaar,))
 
 
 def voorstel(plan: Plan, parallel: int, *, bevestigd: str = "") -> tuple[str, dict[str, Any] | None]:

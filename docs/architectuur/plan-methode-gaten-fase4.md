@@ -239,6 +239,17 @@ nieuws.
 - **De typologie stelt het advies niet bij.** Alleen de aanleiding bepaalt het. De typologie wordt vastgelegd en staat in
   het rapport.
 
+**Stand (8 dec 2026): de regie volgt de set.**
+
+- De mapping van regiefase naar activiteit staat op één plek: `ACTIVITEITEN_VAN_FASE` in
+  `tools/graph-qa/agent/regie/werkvolgorde.py` (1 → 1f/1g, 2 → 2a–2c, 3a, 3b, 4 → 4a, 5). Een fase staat in de set als
+  minstens één van haar activiteiten erin staat.
+- De set is de keuze van de jurist; zonder keuze het advies bij de aanleiding; zonder aanleiding doet de regie alles, zoals
+  vóór 4e. Een fase buiten de set slaat de regie over, met één melding die zegt waar je de set aanpast; naspelen en de open
+  punten noemt ze dan ook niet bij *Aan jou*.
+- Het rapport zegt in de verantwoording welke set geldt (`Startactiviteiten.geldt`: gekozen, advies of alles), met
+  "Geldende set: advies, niet gekozen." als niemand koos, en dat de regie van Lex die set volgt.
+
 ## 9. Keuzes die dit plan maakt
 
 - **K1.** Het besluit over een open punt blijft een klik van de jurist. De keuzekaart in het gesprek schrijft met het
