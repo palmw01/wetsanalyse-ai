@@ -565,9 +565,21 @@ async def van_element(element_id: str) -> list[dict]:
 async def bij_weergave(conn, element_ids: set[str], laag_ids: set[str], elementen: dict) -> tuple[list[dict], list[dict]]:
     """De relaties en impliciete partijen die bij een weergave horen: een eindpunt in beeld, of de drager in een van
     de lagen. Impliciete partijen: die in de lagen, en die waar een getoonde relatie naar wijst."""
-    impliciet = await _alle(conn, db.annotatie_v2_impliciet)
+    return bij_weergave_uit(await lees_verband(conn), element_ids, laag_ids, elementen)
+
+
+async def lees_verband(conn) -> tuple[dict[str, dict], dict[str, dict]]:
+    """De impliciete partijen en de relaties, elk één keer gelezen: wie meerdere weergaven tegelijk opbouwt
+    (`store.markeringen_bij`), deelt ze met `bij_weergave_uit`."""
+    return await _alle(conn, db.annotatie_v2_impliciet), await _alle(conn, db.annotatie_v2_relaties)
+
+
+def bij_weergave_uit(verband: tuple[dict[str, dict], dict[str, dict]], element_ids: set[str], laag_ids: set[str],
+                     elementen: dict) -> tuple[list[dict], list[dict]]:
+    """`bij_weergave` op al gelezen partijen en relaties (`lees_verband`)."""
+    impliciet, alle_relaties = verband
     relaties = []
-    for r in sorted((await _alle(conn, db.annotatie_v2_relaties)).values(), key=lambda r: r["id"]):
+    for r in sorted(alle_relaties.values(), key=lambda r: r["id"]):
         if r.get("lifecycle") in NIET_ACTUEEL:
             continue                               # net als een vervangen element: historie, niet in beeld
         eind = {k["id"] for k in (r["van"], r["naar"]) if k["soort"] == "element"}

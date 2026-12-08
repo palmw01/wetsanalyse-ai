@@ -201,7 +201,7 @@ async def test_meer_doelen_in_een_regeling_halen_de_bronboom_een_keer_op(monkeyp
             raise BronFout("Bronnode bestaat niet")
         return dict(snapshot_id=store.digest(rijen), doel=next(n for n in rijen if n["bron_iri"] == doel["bron_iri"]), nodes=rijen)
 
-    monkeypatch.setattr(annotatie_v2, "haal_bronrijen", haal)
+    monkeypatch.setattr(annotatie_v2.graaf_mod, "lees_rijen", haal)
     monkeypatch.setattr(annotatie_v2, "snapshot_uit", snapshot_uit)
     onbekend = LAW + ":hoofdstuk:XX"
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -232,12 +232,12 @@ async def test_meer_doelen_geeft_bij_een_httpexception_alleen_de_melding(monkeyp
     async def haal(bwb):
         return []
 
-    async def samenhang_faalt(snapshot):
-        raise HTTPException(422, "Dit doel kan niet.")
+    async def samenhang_faalt(snapshots):
+        return [HTTPException(422, "Dit doel kan niet.") for _ in snapshots]
 
-    monkeypatch.setattr(annotatie_v2, "haal_bronrijen", haal)
+    monkeypatch.setattr(annotatie_v2.graaf_mod, "lees_rijen", haal)
     monkeypatch.setattr(annotatie_v2, "snapshot_uit", lambda rijen, bwb, doel: doel)
-    monkeypatch.setattr(annotatie_v2.samenhang_mod, "samenhang", samenhang_faalt)
+    monkeypatch.setattr(annotatie_v2.samenhang_mod, "samenhangen", samenhang_faalt)
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         r = await client.get("/v1/annotatie/samenhang/meer", params=[("bron_iri", ART)],
                              headers={"X-User-Id": "v2-samenhang-fout"})
@@ -298,3 +298,72 @@ def test_label_hangt_niet_af_van_de_volgorde_van_de_rijen():
 def test_citeertitel_staat_onder_doel():
     assert samenhang.citeertitel_van({"doel": {"citeertitel": "Awb"}}) == "Awb"
     assert samenhang.citeertitel_van({"doel": {}}) == ""
+
+
+async def test_samenhangen_rekent_per_artikel_een_keer_en_leest_de_markeringen_een_keer(monkeypatch):
+    """Zes leden van één artikel waren zes keer de hele weergave (alle elementen en alle bronstanden) en zes keer de
+    verwijzingen: op acceptatie ruim twee seconden per doel, en Termijnen (22 doelen) kwam niet binnen 30 s."""
+    snap = snapshot()
+    await store.batch(request(snap, [element(snap), element(snap, TWO, 0, 4)]), snap, "a")
+    vragen: list[list[str]] = []
+
+    async def verwijzingen(iris):
+        vragen.append(iris)
+        return [{"van": TWO, "naar": ONE, "anker": "het eerste lid"}], []
+    monkeypatch.setattr(samenhang, "_verwijzingen", verwijzingen)
+    lezingen = []
+    echt = store.markeringen_bij
+
+    async def markeringen_bij(bereiken):
+        lezingen.append(len(bereiken))
+        return await echt(bereiken)
+    monkeypatch.setattr(store, "markeringen_bij", markeringen_bij)
+
+    een, twee = await samenhang.samenhangen([snapshot(ONE), snapshot(TWO)])
+    assert vragen == [sorted({ART, ONE, TWO})] and lezingen == [1]
+    assert (een["doel"]["bron_iri"], twee["doel"]["bron_iri"]) == (ONE, TWO), "elk doel houdt zijn eigen doel"
+    assert {k: v for k, v in een.items() if k != "doel"} == {k: v for k, v in twee.items() if k != "doel"}
+    assert sum(k["soort"] == "markering" for k in een["knopen"]) == 2
+    # Eén doel geeft hetzelfde als vóór deze route: `samenhang` is `samenhangen` van één.
+    assert await samenhang.samenhang(snapshot(ONE)) == een
+
+
+async def test_samenhangen_zet_een_fout_op_de_plek_van_zijn_doel(monkeypatch):
+    monkeypatch.setattr(samenhang, "_verwijzingen", rijen())
+    kapot = {**snapshot(ONE), "doel": {"bron_iri": ART + ":lid:9"}}
+    goed, fout = await samenhang.samenhangen([snapshot(ONE), kapot])
+    assert goed["artikel_iri"] == ART and isinstance(fout, Exception)
+
+
+async def test_meer_doelen_een_regeling_die_niet_komt_is_een_melding_voor_haar_doelen(monkeypatch):
+    """Eén regeling die de graaf niet geeft, laat het overzicht niet vallen; geen enkele is wel een 503."""
+    import httpx
+    from httpx import ASGITransport, AsyncClient
+    from app import annotatie_v2
+    from app.config import get_settings
+    from conftest import maak_testgebruikers
+    monkeypatch.setenv("WETSANALYSE_AUTH_REQUIRED", "0")
+    get_settings.cache_clear()
+    await maak_testgebruikers("v2-samenhang-regeling")
+    from app.main import app
+
+    elders = "urn:bwb:BWBR0002320:artikel:13"
+    weg = {"BWBR0002320"}
+
+    async def lees_rijen(bwb):
+        if bwb in weg:
+            raise httpx.ReadTimeout("te traag")
+        return [bwb]
+    monkeypatch.setattr(annotatie_v2.graaf_mod, "lees_rijen", lees_rijen)
+    monkeypatch.setattr(annotatie_v2, "snapshot_uit", lambda rijen, bwb, doel: snapshot(doel["bron_iri"]))
+    monkeypatch.setattr(samenhang, "_verwijzingen", rijen())
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        vraag = dict(params=[("bron_iri", ONE), ("bron_iri", elders)], headers={"X-User-Id": "v2-samenhang-regeling"})
+        r = await client.get("/v1/annotatie/samenhang/meer", **vraag)
+        assert r.status_code == 200, r.text
+        assert [s["doel"]["bron_iri"] for s in r.json()["resultaten"]] == [ONE]
+        assert r.json()["fouten"] == [{"bron_iri": elders, "reden": annotatie_v2.GEEN_BRONBOOM}]
+        weg.add("BWBR0004770")
+        r = await client.get("/v1/annotatie/samenhang/meer", **vraag)
+        assert r.status_code == 503
+    get_settings.cache_clear()
