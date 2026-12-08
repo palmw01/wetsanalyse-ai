@@ -11,6 +11,7 @@ from . import begrip_projectie, begrip_relatie_store, begrip_store as store, bes
 from .auth import require_client
 from .begrip_contracts import (
     Accordering, BegripInvoer, BegripWijziging, GebruikInvoer, KoppelBeoordelingen, KoppelInvoer, KoppelWijziging, Revisie,
+    Validatie,
 )
 from .routers.auth import actieve_userid
 from .werkgebieden import resolve_bron
@@ -31,6 +32,7 @@ def _kort_in_lijst(b: dict) -> dict:
     return {"id": b["id"], "naam": i.get("naam", ""), "status": b.get("status"), "revisie": b.get("revisie"),
             "kader": b.get("kader"), "alternatieve_termen": i.get("alternatieve_termen", []),
             "definitie": i.get("definitie", ""), "aantal_koppelingen": b.get("aantal_koppelingen", 0),
+            "gevalideerd": bool(b.get("validatie")),
             "aandachtspunten": b.get("aandachtspunten", [])}
 
 
@@ -172,6 +174,13 @@ async def delete_koppeling(werkgebied_id: str, begrip_id: str, koppeling_id: str
 async def post_accorderen(werkgebied_id: str, begrip_id: str, req: Accordering, vorm: Vorm = "kaart",
                           actor: str = Depends(actieve_userid)):
     return _in_vorm(await store.accordeer(werkgebied_id, begrip_id, req.verwachte_revisie, req.reden, actor), vorm)
+
+
+@router.post("/{begrip_id}/valideren")
+async def post_valideren(werkgebied_id: str, begrip_id: str, req: Validatie, vorm: Vorm = "kaart",
+                         actor: str = Depends(actieve_userid)):
+    """De stempel *gevalideerd* op een geaccordeerd begrip (V3, G6): na een naspeling of een review, met de hand."""
+    return _in_vorm(await store.valideer(werkgebied_id, begrip_id, req, actor), vorm)
 
 
 @router.post("/{begrip_id}/heropenen")

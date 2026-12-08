@@ -405,7 +405,7 @@ async def test_de_begrippagina_heeft_altijd_dezelfde_kopjes(client):
     regels = export.regels(await _data(wg), V)
     begin = [i for i, (s, _t) in enumerate(regels) if s == pdf_opmaak.BEGRIP]
     einde = regels.index(("Heading1", "Bijlage B. Begrippendiagrammen"))
-    kopjes = ["Definitie", "Uitleg", "Toelichting", "Voorbeelden", "Waarop de definitie rust", "Passages", "Relaties", "Nog open", "Beoordeling"]
+    kopjes = ["Definitie", "Uitleg", "Toelichting", "Voorbeelden", "Interpretatiebronnen", "Waarop de definitie rust", "Passages", "Relaties", "Nog open", "Beoordeling"]
     assert len(begin) == 2
     for van, tot in zip(begin, [*begin[1:], einde], strict=True):
         assert [t for s, t in regels[van:tot] if s == "Heading4"] == kopjes
@@ -480,7 +480,7 @@ async def test_het_rapport_overleeft_json_heen_en_terug(client):
     rapport = export.bouw_rapport(await _data(wg), V)
     terug = Rapport.model_validate_json(rapport.model_dump_json())
     assert terug == rapport and rapport_regels(terug) == rapport_regels(rapport)
-    assert rapport.model_dump(mode="json")["schema_naam"] == "werkgebied-rapport-v3"
+    assert rapport.model_dump(mode="json")["schema_naam"] == "werkgebied-rapport-v4"
 
 
 async def test_ook_de_json_draagt_geen_modelvragen_hashes_of_beurtmeting(client):
@@ -998,9 +998,9 @@ async def test_de_route_geeft_het_document_als_json_met_een_schema_dat_erbij_hoo
     assert r.status_code == 200 and r.headers["content-type"].startswith("application/json")
     assert re.search(r'filename="werkgebied-.*-\d{8}-\d{6}\.json"', r.headers["content-disposition"])
     doc = r.json()
-    assert doc["schema_naam"] == "werkgebied-rapport-v3" and Rapport.model_validate(doc).document.werkgebied_id == wg["id"]
+    assert doc["schema_naam"] == "werkgebied-rapport-v4" and Rapport.model_validate(doc).document.werkgebied_id == wg["id"]
     schema = await client.get("/v1/werkgebieden/export-schema")
-    assert schema.status_code == 200 and schema.json()["$id"] == "urn:wetsanalyse:schema:werkgebied-rapport-v3"
+    assert schema.status_code == 200 and schema.json()["$id"] == "urn:wetsanalyse:schema:werkgebied-rapport-v4"
     # Het document voldoet aan zijn schema: elk verplicht veld staat erin.
     assert set(schema.json()["required"]) <= set(doc)
 

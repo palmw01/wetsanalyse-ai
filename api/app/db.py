@@ -374,7 +374,10 @@ begrippen = Table("begrippen", metadata,
     Column("geaccordeerd_door", String(64), nullable=True),
     Column("geaccordeerd_op", _DT, nullable=True),
     Column("geaccordeerd_revisie", Integer, nullable=True),
-    Column("ontstaan_in", String(64), nullable=True))
+    Column("ontstaan_in", String(64), nullable=True),
+    # V3, G6 (K1): de stempel *gevalideerd* op een geaccordeerd begrip – `{door, wanneer, waarmee, revisie}` of leeg. Geen
+    # statuswaarde; elke nieuwe revisie wist hem (`begrip_store._gewijzigd_in`). Additief via `reconcile_schema`.
+    Column("validatie", _JSON, nullable=True))
 # Een werkgebied gebruikt een generiek begrip zonder kopie (ADR-006). `gezien_revisie`: de revisie die dit werkgebied
 # zag; een latere wijziging van de inhoud staat bij het herbeoordelen. Stoppen is soft, zoals een koppeling.
 werkgebied_begrippen = Table("werkgebied_begrippen", metadata,

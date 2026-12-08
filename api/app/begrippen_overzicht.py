@@ -30,7 +30,9 @@ from . import begrip_projectie, begrip_relatie_store, begrip_store, begrip_voors
 from .begrip_relatie_contracts import NieuweBetekenis
 from .begrip_voorstel_contracts import VoorstelAfwijzing, VoorstelOvername
 from .auth import require_client
-from .begrip_contracts import Accordering, BegripStatus, BegripVerificatie, BegripWijziging, BegripZoekvraag, Revisie
+from .begrip_contracts import (
+    Accordering, BegripStatus, BegripVerificatie, BegripWijziging, BegripZoekvraag, Revisie, Validatie,
+)
 from .routers.auth import actieve_userid
 
 router = APIRouter(prefix="/begrippen", tags=["begrippen"], dependencies=[Depends(require_client)])
@@ -122,6 +124,8 @@ async def _rijen(conn, ids: list[str] | None = None, werkgebied_id: str | None =
              "definitie_herkomst": x.inhoud.get("definitie_herkomst"),
              "vervangen_door": opvolger.get(x.id), "aantal_dragend": dragend.get(x.id, 0),
              "herbeoordelen": herbeoordelen.get(x.id, 0) if x.status == "geaccordeerd" else 0,
+             # V3, G6: de stempel op een geaccordeerd begrip; het overzicht toont het als *gevalideerd*.
+             "gevalideerd": x.status == "geaccordeerd" and bool(x.validatie),
              "geaccordeerd_op": db.aware(x.geaccordeerd_op).isoformat() if x.geaccordeerd_op else None,
              "gewijzigd": db.aware(x.gewijzigd).isoformat()} for x in rows]
 
@@ -227,6 +231,12 @@ async def delete_generiek(begrip_id: str, verwachte_revisie: int = Query(ge=1), 
 @router.post("/{begrip_id}/accorderen")
 async def post_accorderen(begrip_id: str, req: Accordering, actor: str = Depends(actieve_userid)):
     return await begrip_store.accordeer(None, begrip_id, req.verwachte_revisie, req.reden, actor)
+
+
+@router.post("/{begrip_id}/valideren")
+async def post_valideren(begrip_id: str, req: Validatie, actor: str = Depends(actieve_userid)):
+    """De stempel *gevalideerd* op een geaccordeerd generiek begrip (V3, G6)."""
+    return await begrip_store.valideer(None, begrip_id, req, actor)
 
 
 @router.post("/{begrip_id}/heropenen")

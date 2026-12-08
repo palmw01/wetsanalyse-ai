@@ -30,6 +30,7 @@ from fastapi import HTTPException
 from sqlalchemy import delete, insert, select, update
 
 from . import annotatie_v2_store as annotaties, begrip_store, db
+from .begrip_contracts import procent
 from .begrip_store import Resolver
 from .regel_contracts import (  # noqa: F401  (GRONDSLAG_KLASSEN: ook hier te lezen)
     GRONDSLAG_KLASSEN, Afwijzing, DragerInvoer, DragerRol, DragersToevoegen, DragerVerversing, DragerWijziging,
@@ -376,6 +377,15 @@ def past_in(waarde: str, wb: dict) -> bool | None:
         except ValueError:
             return False
         return True
+    if soort == "percentage":
+        # G6: een getal van 0 tot en met 100 (met of zonder %), binnen het minimum en maximum als die er staan.
+        if (p := procent(w)) is None or p > 100:
+            return False
+        lo, hi = procent(wb.get("minimum") or ""), procent(wb.get("maximum") or "")
+        if (lo is not None and p < lo) or (hi is not None and p > hi):
+            return False
+        decimalen = len(w.rstrip("% ").replace(",", ".").partition(".")[2])
+        return wb.get("decimalen") is None or decimalen <= wb["decimalen"]
     if soort in ("bedrag", "aantal"):
         if not (m := _GETAL.match(w)):
             return False
