@@ -1052,7 +1052,7 @@ agent ná je vraag voorlegt uit wat hij vond (kandidaten, `KeuzeKaart`) is een a
 
 "Kunnen we een werkgebied samenstellen?" of "ik wil een wetsanalyse uitvoeren" laat Lex één vraag per
 kaartje stellen (graph-qa `agent/werkgebied_intake.py`), in de volgorde van de methode (F2): naam,
-aanleiding, context, doel (startactiviteit a), analysevraag, praktijkvoorbeeld, het juridisch scenario (G10c), deelvragen, wat valt
+aanleiding, context, doel (startactiviteit a), de typologie (b, met *Sla over*), analysevraag, praktijkvoorbeeld, het juridisch scenario (G10c), deelvragen, wat valt
 erbuiten, regeling(en) (het zoekbereik), de gebeurtenis, en een samenvatting met *Werkgebied aanmaken*. Daarna gaat
 Lex zelf door met de bronselectie per deelvraag: `opgeslagen.vervolg` (`parseVervolg`, `VERVOLG_TEKST`) stuurt
 `WerkplekClient` één keer, alleen live, als een klik op *Bepaal de bronnen per deelvraag* zodra de werkplek in het
@@ -1061,7 +1061,7 @@ werkgebied staat. Het kaartje komt als
 (`Bericht.vraagkaart`). De vorm volgt hoe Claude een vraag stelt (F1):
 
 - **De open vraag staat onderaan, op de plek van het invoerveld** (`VraagDock`, mobiel en desktop):
-  ‹ n van N › (negen vaste stappen plus één per deelvraag; ‹ = `wijzig` naar het vorige kaartje (`vorige`):
+  ‹ n van N › (tien vaste stappen plus één per deelvraag; ‹ = `wijzig` naar het vorige kaartje (`vorige`):
   de vorige stap, of bij de bepalingen het vorige deel met `naar_deel`; › alleen als het kaartje al
   beantwoord was), ✕ klapt hem weg
   en geeft het invoerveld terug (UI-state, niets beantwoord). De hoogte volgt `visualViewport`, zodat de
@@ -1459,7 +1459,10 @@ bestaat los van de gesprekken.
   stil, dan geen getal). Pagina's lezen het met `useWerkgebied()`. Een tabwissel is een navigatie (eigen URL,
   Terug werkt) maar laadt niets opnieuw: de layout blijft staan.
   - **Vijf tabs als paden** (`PROJECT_TABS`, `projectPad` in `lib/werkgebiedPaden.ts`): Overzicht
-    (`OverzichtTab`: tellers, de analyseopdracht met de analysevraag centraal, deelvragen als rijen naar hun
+    (`OverzichtTab`: tellers, de analyseopdracht met de analysevraag centraal, het blok *Startactiviteiten* (G8,
+    `StartActiviteiten`, rekenkern `lib/startactiviteiten.ts` op de gegenereerde `lib/jasStartactiviteiten.ts`: aanleiding en
+    typologie als keuze, het advies bij de aanleiding als `Voorstel` met *Overnemen* of *Aanpassen*, een afwijking vraagt
+    een reden; browserregressie `scripts/test-startactiviteiten.mjs`), deelvragen als rijen naar hun
     pagina, de laatste gesprekken, de artefacten), Gesprekken (`GesprekkenTab`: de eigen gesprekken, een klik
     opent de werkplek), Bronnen (`BronnenRegister` om `BronnenBijDeelvraag`, spoor K/L: **één lijst, per deelvraag
     getoond** (methode 1f/1g) – per actieve deelvraag een `Groep` met haar voortgang en haar bronnen als `GroepRij`
@@ -1878,8 +1881,13 @@ geen regels op (R5/R6 wachten op het akkoord over de agentische laag): je leest,
   `lib/openPunten.ts` met een drifttest op `open_punt_contracts.py`): per punt de soort, het geval, de vraag, de lezingen
   met hun grondslag (opklapbaar, de vorm van `DefinitieOnderbouwing`), wat nog getoetst moet worden en de keuze. Een
   punt van Lex dat nog open is, staat als `Voorstel`. **Het besluit valt op de kaart**: een lezing, de methode en een
-  motivering, via de ene route van het open punt (`besluitOpenPunt`; het agent-token mag die niet). De keuzekaart die Lex
-  later in het gesprek legt (R6), schrijft naar dezelfde route; er is geen eigen vraagkaartmodus. Na een besluit laadt de
+  motivering, via de ene route van het open punt (`besluitOpenPunt`; het agent-token mag die niet). **De keuzekaart in het
+  gesprek** (fase 4a, R3-rest; `/kies-lezing`, de suggestie *Kies een lezing* met actie `kies_lezing`, of "welke keuzes
+  staan open bij regel R4?") schrijft naar dezelfde route; er is geen eigen vraagkaartmodus. graph-qa stuurt zonder model
+  een `keuzekaart`-event (`parseKeuzekaart` in `lib/keuzekaart.ts`, bewaard als `Bericht.keuzekaart`) met alleen de id's
+  van de open punten; `OpenPuntKeuzeKaart` laadt ze live (`lijstOpenPunten`) en toont per punt dezelfde `PuntRij` in
+  `KeuzeKaartKader` (het kader van `KeuzeKaart`). Lex kiest niets: het besluit gaat met de sessie van de jurist.
+  Browserregressie `scripts/test-keuzekaart.mjs` (met `KEUZEKAART_SCREENSHOT=<map>`). Na een besluit laadt de
   regel opnieuw, want de poort telt de genomen keuzes. De open punten gaan mee in de Markdown-export van een regel.
   Bij ontbrekend uitvoeringsbeleid kiest de jurist eerst of het beleid er is of ontbreekt (`uitkomst`, status
   *gesignaleerd*). Op de kaart leg je ook een open punt vast (`NieuwPunt`: soort, regel of geval, vraag, lezingen A, B, …)

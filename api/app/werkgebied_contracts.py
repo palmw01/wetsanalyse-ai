@@ -8,7 +8,7 @@ from typing import Literal
 from bronmodel.connectors import NAMEN as CONNECTOR_NAMEN
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from . import tooi
+from . import jas_startactiviteiten as startactiviteiten, tooi
 
 
 class Status(str, Enum):
@@ -109,6 +109,62 @@ def _voorbeelden(v: list[Praktijkvoorbeeld] | None) -> list[Praktijkvoorbeeld] |
     return v
 
 
+class ActiviteitenKeuze(BaseModel):
+    """Startactiviteit c (G8): de set activiteiten die de jurist koos, met per afwijking van het advies een reden.
+    Het advies volgt uit de aanleiding (`jas_startactiviteiten.advies`); Lex kiest niet."""
+    model_config = ConfigDict(extra="forbid")
+    gekozen: list[str] = Field(default_factory=list, max_length=len(startactiviteiten.ACTIVITEIT_CODES))
+    redenen: dict[str, str] = Field(default_factory=dict)
+
+    @field_validator("gekozen")
+    @classmethod
+    def _bekend(cls, v: list[str]) -> list[str]:
+        onbekend = [c for c in v if c not in startactiviteiten.ACTIVITEIT_CODES]
+        if onbekend:
+            raise ValueError(f"onbekende activiteit: {', '.join(onbekend)}")
+        return [c for c in startactiviteiten.ACTIVITEIT_CODES if c in v]
+
+    @field_validator("redenen")
+    @classmethod
+    def _redenen(cls, v: dict[str, str]) -> dict[str, str]:
+        if any(c not in startactiviteiten.ACTIVITEIT_CODES for c in v):
+            raise ValueError("een reden hoort bij een activiteit van de methode")
+        if any(len(r) > 1000 for r in v.values()):
+            raise ValueError("een reden is hoogstens 1000 tekens")
+        return {c: " ".join(r.split()) for c, r in v.items() if r.strip()}
+
+
+def _aanleiding_code(v: str) -> str:
+    v = v.strip()
+    if v and v not in {a["code"] for a in startactiviteiten.AANLEIDINGEN}:
+        raise ValueError("onbekende aanleiding: kies een code uit de startactiviteiten")
+    return v
+
+
+def _doel_codes(v: list[str]) -> list[str]:
+    codes = [d["code"] for d in startactiviteiten.DOELEN]
+    onbekend = [c for c in v if c not in codes]
+    if onbekend:
+        raise ValueError(f"onbekend doel: {', '.join(onbekend)}")
+    return [c for c in codes if c in v]
+
+
+def _typologie(v: str) -> str:
+    v = v.strip()
+    if v and v not in {t["code"] for t in startactiviteiten.TYPOLOGIEEN}:
+        raise ValueError("onbekende typologie: kies een code uit de startactiviteiten")
+    return v
+
+
+def toets_activiteiten(keuze: "ActiviteitenKeuze | None", aanleiding_code: str) -> None:
+    """Elke afwijking van het advies bij deze aanleiding draagt een reden (422 anders). Zonder advies geen eis."""
+    if keuze is None:
+        return
+    zonder = [c for c in startactiviteiten.afwijkingen(keuze.gekozen, aanleiding_code) if not keuze.redenen.get(c)]
+    if zonder:
+        raise ValueError(f"geef een reden bij de afwijking van het advies: {', '.join(zonder)}")
+
+
 class WerkgebiedInvoer(BaseModel):
     naam: str = Field(min_length=1, max_length=200)
     analysevraag: str = Field(default="", max_length=4000)
@@ -127,6 +183,10 @@ class WerkgebiedInvoer(BaseModel):
     regelingen: list[RegelingKeuze] = Field(default_factory=list, max_length=20)
     # Spoor I6: een TOOI-thema uit tooitop (`tooi.themas`), of leeg.
     thema: str = Field(default="", max_length=200)
+    # G8: de codes van startactiviteit a en b naast de tekst; leeg = niet gekozen.
+    aanleiding_code: str = Field(default="", max_length=64)
+    doel_codes: list[str] = Field(default_factory=list, max_length=20)
+    typologie: str = Field(default="", max_length=64)
     peildatum: str | None = None
     # Gezet door graph-qa bij het samenstellen in het gesprek: maak is dan idempotent op deze id.
     intake_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9-]{1,64}$")
@@ -162,6 +222,21 @@ class WerkgebiedInvoer(BaseModel):
     def _t(cls, v: str) -> str:
         return _thema(v)
 
+    @field_validator("aanleiding_code")
+    @classmethod
+    def _ac(cls, v: str) -> str:
+        return _aanleiding_code(v)
+
+    @field_validator("doel_codes")
+    @classmethod
+    def _dc(cls, v: list[str]) -> list[str]:
+        return _doel_codes(v)
+
+    @field_validator("typologie")
+    @classmethod
+    def _ty(cls, v: str) -> str:
+        return _typologie(v)
+
 
 def _gebeurtenis(v: str | None) -> str | None:
     """Eén term of korte woordgroep, op één regel ("kwijtschelding", "uitstel van betaling")."""
@@ -189,6 +264,11 @@ class WerkgebiedWijziging(BaseModel):
     gebeurtenis: str | None = Field(default=None, max_length=200)
     regelingen: list[RegelingKeuze] | None = Field(default=None, max_length=20)
     thema: str | None = Field(default=None, max_length=200)
+    aanleiding_code: str | None = Field(default=None, max_length=64)
+    doel_codes: list[str] | None = Field(default=None, max_length=20)
+    typologie: str | None = Field(default=None, max_length=64)
+    # Startactiviteit c: de set van de jurist; `null` haalt haar weg (dan geldt weer alleen het advies).
+    activiteiten: ActiviteitenKeuze | None = None
     peildatum: str | None = None
     status: Status | None = None
     # ADR-013: de standaard van het menu *Bronnen en tools* voor gesprekken in dit werkgebied; `null` = de beheerder.
@@ -203,6 +283,21 @@ class WerkgebiedWijziging(BaseModel):
     @classmethod
     def _t(cls, v: str | None) -> str | None:
         return _thema(v) if v is not None else None
+
+    @field_validator("aanleiding_code")
+    @classmethod
+    def _ac(cls, v: str | None) -> str | None:
+        return _aanleiding_code(v) if v is not None else None
+
+    @field_validator("doel_codes")
+    @classmethod
+    def _dc(cls, v: list[str] | None) -> list[str] | None:
+        return _doel_codes(v) if v is not None else None
+
+    @field_validator("typologie")
+    @classmethod
+    def _ty(cls, v: str | None) -> str | None:
+        return _typologie(v) if v is not None else None
 
     @field_validator("praktijkvoorbeelden")
     @classmethod

@@ -427,6 +427,13 @@ spoor D (*Werkgebied als node*).
   (`tooi_themas.json`, CC0, met bron en datum); een ander thema geeft 422. `GET …/thema-voorstel` stelt
   zonder model thema's voor uit de WTI-rechtsgebieden van de regelingen van de bronnen (een kleine
   afbeeldingstabel, `RECHTSGEBIED_THEMA`); zonder graaf een lege lijst.
+- **De startactiviteiten a–c** (G8, plan methode-gaten fase 4 §8): `aanleiding_code`, `doel_codes` en `typologie` zijn
+  codes uit de skill (`references/startactiviteiten.json`, gegenereerd in `app/jas_startactiviteiten.py`; een andere code
+  geeft 422), naast de tekst. `activiteiten` is de set van de jurist (`{gekozen, redenen}`), `null` = nog niet gekozen.
+  Het advies hangt alleen af van de aanleiding en wordt niet bewaard: `GET` geeft `activiteiten_advies`,
+  `activiteiten_afwijkingen` en `activiteiten_zonder_reden`. Een afwijking van het advies zonder reden is 422
+  `reden_ontbreekt`; verandert later de aanleiding, dan staat de set er met de afwijkingen zonder reden (geen fout). De
+  typologie verandert het advies niet. Het rapport (schema v4, additief) zet de set in de verantwoording.
 - **Gedeeld**, zoals de annotaties: elke actieve gebruiker ziet en wijzigt alle werkgebieden; wie
   wat deed staat in `werkgebied_audit` (alleen inserts).
 - **Eén schrijfpad per mutatie** (`werkgebied_store._gewijzigd`): rij-lock op het werkgebied
@@ -733,7 +740,9 @@ spoor D (*Werkgebied als node*).
   ze heeft (`metKoppelstand`) en haalt hem alleen opnieuw op bij een nieuwe passage of bewijsstand.
 - **Koppelen met akkoord** (`KoppelInvoer.akkoord`, `reden`): de nieuwe koppelingen zijn meteen beoordeeld en een
   geaccordeerd begrip wordt in dezelfde transactie opnieuw geaccordeerd als de poort het toelaat, zoals koppelen vanuit
-  een groep. Zonder `akkoord` verandert er niets.
+  een groep. Zonder `akkoord` verandert er niets. Een koppeling die er al is en open staat, krijgt met `akkoord` ook die
+  beoordeling (idempotent, zoals de bulkroute); een afgewezen koppeling zet koppelen niet stil om: 409 `afgewezen`, dat
+  besluit herzie je met PATCH op de koppeling (hertest #2197).
 - **Letterlijk is een feit, geen keuze** (`begrip_store.herkomst_van`): een nieuwe of andere definitie die woord voor
   woord (minstens `MIN_WOORDEN_LETTERLIJK` woorden, witruimte en slotpunt tellen niet) in een passage van het begrip staat,
   is `letterlijk`; anders `geformuleerd`. Bij aanmaken, wijzigen en het akkoord op een groep.
@@ -1404,6 +1413,8 @@ bestaande functies: een controle die ontbreekt, hoort in de store van het object
   (`annotatie_v2.sluitendheid_per_bepaling`: relaties in twee batches, de diagrammen in een thread), de open punten
   (`open_punt_store.lezing_zonder_grondslag`), het overzicht van de bronselectie, de controle en signalen van de scenario's,
   de begrippen (`begrip_store.waardebereik_onbekend`, de aandachtspunten) en de regels (poort, gaten, waarden buiten bereik).
+- **Een concept-begrip is een tekort** onder Begrippen (hertest #2197): het item noemt wat de poort nog tegenhoudt; een
+  vervangen begrip telt niet mee.
 - **Minstens één voorbeeld is een signaal, geen poort** (V2): het telt als item onder Begrippen, de poort blijft. Een
   gevalideerd begrip (3a) staat in de informatie.
 - **Geen cache**: de leesroute neemt `werkgebieden.lees_bron`, en een deel dat niet te lezen is (`_of_niets`) maakt zijn

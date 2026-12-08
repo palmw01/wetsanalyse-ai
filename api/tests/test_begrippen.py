@@ -483,6 +483,33 @@ async def test_koppelen_met_akkoord_houdt_een_geaccordeerd_begrip_geaccordeerd(c
     assert zonder.json()["status"] == "concept"
 
 
+async def test_koppelen_met_akkoord_beoordeelt_ook_een_koppeling_die_er_al_is(client):
+    """Hertest #2197 op acceptatie: POST koppelingen met `akkoord` op een bestaande koppeling gaf 200 en liet haar open.
+    Nu beoordeelt hij haar (idempotent, zoals de bulkroute); nog eens is geen revisie. Een afgewezen koppeling zet hij
+    niet stil om: 409 `afgewezen`, met PATCH als de weg."""
+    ids = await _annoteer()
+    wg = await _werkgebied(client)
+    b = await _begrip(client, wg, [ids["lid1"]])
+    assert b["koppelingen"][0]["beoordeling"] == "open"
+    r = await client.post(_url(wg, b, "koppelingen"), json={"verwachte_revisie": b["revisie"],
+                                                            "element_ids": [ids["lid1"]], "akkoord": True})
+    assert r.status_code == 200, r.text
+    assert [k["beoordeling"] for k in r.json()["koppelingen"]] == ["akkoord"]
+    assert r.json()["revisie"] == b["revisie"] + 1
+    nog = await client.post(_url(wg, b, "koppelingen"), json={"verwachte_revisie": r.json()["revisie"],
+                                                              "element_ids": [ids["lid1"]], "akkoord": True})
+    assert nog.status_code == 200 and nog.json()["revisie"] == r.json()["revisie"]
+
+    k = r.json()["koppelingen"][0]
+    weg = (await client.patch(_url(wg, b, "koppelingen", k["id"]),
+                              json={"verwachte_revisie": r.json()["revisie"], "beoordeling": "afgewezen"})).json()
+    fout = await client.post(_url(wg, b, "koppelingen"), json={"verwachte_revisie": weg["revisie"],
+                                                               "element_ids": [ids["lid1"]], "akkoord": True})
+    assert fout.status_code == 409 and fout.json()["detail"]["fout"] == "afgewezen"
+    assert "PATCH" in fout.json()["detail"]["melding"]
+    assert fout.json()["detail"]["koppelingen"] == [k["id"]]
+
+
 async def test_wijzigen_met_akkoord_houdt_een_geaccordeerd_begrip_geaccordeerd(client):
     """Bevinding Termijnen: uitleg en voorbeelden toevoegen aan een geaccordeerd begrip waren twee aanroepen (wijzigen,
     opnieuw accorderen), met de hele inhoud tweemaal terug. Met `akkoord` is het er één, en `vorm=kort` antwoordt kort."""

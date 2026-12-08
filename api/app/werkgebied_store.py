@@ -23,10 +23,10 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 
-from . import db, tooi
+from . import db, jas_startactiviteiten as startactiviteiten, tooi
 from .auth import huidige_client
 from .werkgebied_contracts import (
-    BronselectieInvoer, BronselectieWijziging, WerkgebiedInvoer, WerkgebiedWijziging,
+    BronselectieInvoer, BronselectieWijziging, WerkgebiedInvoer, WerkgebiedWijziging, toets_activiteiten,
 )
 
 
@@ -58,10 +58,26 @@ def _werkgebied(row) -> dict:
             "regelingen": list(row.regelingen or []),
             "thema": row.thema, "thema_label": tooi.thema_label(row.thema),
             "standaard_connectors": row.standaard_connectors,
+            **startactiviteiten_van(row),
             "peildatum": peildatum, "peildatum_standaard": peildatum == aanmaakdag, "status": row.status,
             "revisie": row.revisie, "aangemaakt_door": row.aangemaakt_door,
             "aangemaakt": db.aware(row.aangemaakt).isoformat(),
             "gewijzigd": db.aware(row.gewijzigd).isoformat()}
+
+
+def startactiviteiten_van(row) -> dict:
+    """G8: de codes van startactiviteit a en b, de set van de jurist en het advies bij de aanleiding (uit code, nooit
+    opgeslagen). `afwijkingen` noemt waar de set van het advies afwijkt; `zonder_reden` welke afwijking (na een andere
+    aanleiding) nog geen reden heeft. Een oud werkgebied: lege codes, geen set, geen advies."""
+    aanleiding = getattr(row, "aanleiding_code", "") or ""
+    keuze = getattr(row, "activiteiten", None)
+    afwijkingen = startactiviteiten.afwijkingen(keuze["gekozen"], aanleiding) if keuze else []
+    redenen = (keuze or {}).get("redenen") or {}
+    return {"aanleiding_code": aanleiding, "doel_codes": list(getattr(row, "doel_codes", None) or []),
+            "typologie": getattr(row, "typologie", "") or "", "activiteiten": keuze,
+            "activiteiten_advies": startactiviteiten.advies(aanleiding),
+            "activiteiten_afwijkingen": afwijkingen,
+            "activiteiten_zonder_reden": [c for c in afwijkingen if not redenen.get(c)]}
 
 
 def praktijkvoorbeelden_bij(oud: list[dict], *, lijst: list | None = None, eerste: str | None = None) -> list[dict]:
@@ -210,6 +226,7 @@ async def maak(invoer: WerkgebiedInvoer, actor: str) -> dict:
                 aanleiding=invoer.aanleiding, context=invoer.context, doel=invoer.doel,
                 praktijkvoorbeeld=voorbeelden[0]["tekst"] if voorbeelden else "", praktijkvoorbeelden=voorbeelden,
                 gebeurtenis=invoer.gebeurtenis, thema=invoer.thema,
+                aanleiding_code=invoer.aanleiding_code, doel_codes=invoer.doel_codes, typologie=invoer.typologie,
                 regelingen=[r.model_dump() for r in invoer.regelingen],
                 peildatum=invoer.peildatum or dag_in_nl(nu), status="in_voorbereiding", revisie=1, aangemaakt_door=actor,
                 aangemaakt=nu, gewijzigd=nu, intake_id=invoer.intake_id))
@@ -310,6 +327,12 @@ async def wijzig(werkgebied_id: str, w: WerkgebiedWijziging, actor: str) -> dict
                      else praktijkvoorbeelden_bij(oud, eerste=velden["praktijkvoorbeeld"] or ""))
             await _toets_voorbeelden_in_gebruik(conn, werkgebied_id, oud, nieuw)
             velden.update(praktijkvoorbeelden=nieuw, praktijkvoorbeeld=nieuw[0]["tekst"] if nieuw else "")
+        if "activiteiten" in velden and w.activiteiten is not None:
+            try:
+                toets_activiteiten(w.activiteiten, velden.get("aanleiding_code", row.aanleiding_code) or "")
+            except ValueError as e:
+                raise HTTPException(422, {"fout": "reden_ontbreekt", "melding": str(e)}) from e
+            velden["activiteiten"] = w.activiteiten.model_dump()
         if velden:
             await conn.execute(update(db.werkgebieden).where(db.werkgebieden.c.id == werkgebied_id)
                                .values(**velden))

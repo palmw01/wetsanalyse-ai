@@ -7,7 +7,7 @@ PAKKET = {'bronbestanden': {'SKILL.md': '097e04db8837d6b522c63669793913c45e181da
                    'contenttoets/references/agentrollen.md': 'd0f607165d7d8f995cef5f19c65cc68b47259b48b0b952cf007c426c358b26a0',
                    'contenttoets/references/bronnen.md': '04f9fe22cf049b18bc8d09a57ce78b38850d5f6395e03736ed20377fabe013f6',
                    'references/agentrollen.md': '26e1550d15e59ed7fa2c7910b09337cb7e8aa7d476a80d8990a9d8e4cef5564f',
-                   'references/bronnen.md': 'fd43e2a72554b92fea3844a550dda0ea906ba08c91456e0ad44d62848f57f83f',
+                   'references/bronnen.md': '2c47469c59588f93ad33555241bee593d04dc9a12f37388fb5aaff28f8fbdfbd',
                    'references/deelvragen-en-bronnen.md': '480d3ff17a613799e4f1cc380488e2c47d60bd1babe9256f85ba75c205c17490',
                    'references/jas-klassen-referentie.md': '4b7880db205758e566b132bdd18f15aee073a5a49b700f057922c86a4991f918',
                    'references/juridisch-scenario.md': 'ddabd971de63f6d34e8ac18c3916c3980ce69654e23052e1bbb5e24de7075978',
@@ -318,7 +318,7 @@ PAKKET = {'bronbestanden': {'SKILL.md': '097e04db8837d6b522c63669793913c45e181da
                                    'Verzin niets. Een datum, bedrag, termijn of aantal dat het '
                                    'voorbeeld niet noemt, vul je niet in maar vraag je. De persoon '
                                    'in het scenario is hypothetisch en heet ook zo.'}},
- 'sha256': '75d842763dea457b22664656d87922092ff86ef5e91810d701a88bf30dc23cf7',
+ 'sha256': 'be68c4b302c510b0dfaa1bdd095d65c135ba63b9d0461c766a4f77b76d94bfeb',
  'skills': {'contenttoets': {'lex': {'beschrijving': 'Toetst een stuk content, zoals een webtekst, '
                                                      'brief of FAQ, op juistheid en volledigheid '
                                                      'tegen de bron: de geldende wet- en '

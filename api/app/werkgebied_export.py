@@ -25,7 +25,7 @@ from bronmodel.vindplaats import vindplaats as bron_vindplaats
 from fastapi import HTTPException
 
 from . import (annotatie_v2_relaties, regelskelet, diagram, annotatie_v2_store, begrip_relatie_store, jas_relaties, begrip_store, begrippen_run_store, bronselectie, db, markdown_opmaak,
-               documenten_store, open_punt_store, pdf_opmaak, regel_store, scenario_controle, scenario_store, werkgebied_store)
+               documenten_store, jas_startactiviteiten as startactiviteiten, open_punt_store, pdf_opmaak, regel_store, scenario_controle, scenario_store, werkgebied_store)
 from .annotatie_export import herkomst_regels
 from .annotatie_v2_contracts import BEOORDEELD
 from .begrip_store import validatie_tekst
@@ -37,7 +37,7 @@ from .werkgebied_rapport import (DOSSIERVELDEN, Afbakening, Afwijking, Artikel, 
                                  DeelvraagBron, Deelvragen, Document, Dossier, DossierVeld, Fragment, Besluit, Handeling, Herkomst, Kerncijfers, KlasseTelling, Markering,
                                  Markeringsrelatie, Regelskelet, RelatieEind, SkeletOperator, SkeletParameter, Skeletdeel,
                                  Onbereikbaar, OpenGroep, OpenPunt, OpenPuntLezing, OpenPuntToets, OpenRelatie, Passage, Rapport, Regel, Regeling, RegelingInfo, Span, Structuurdeel, Verwijzing, Relatie, Selectie, Signaal,
-                                 DocumentCitaat, GedeeldDocument, Scenario, ScenarioBetrekking, ScenarioGevolg, ScenarioStap, Stand, Telling, Toets, ToetsAspect, UitgeslotenBron, Verantwoording, Voorbeeld, Voorblad, Wettekst, Zoekdekking, Zoekregeling,
+                                 DocumentCitaat, GedeeldDocument, Scenario, ScenarioBetrekking, SetAfwijking, Startactiviteiten, ScenarioGevolg, ScenarioStap, Stand, Telling, Toets, ToetsAspect, UitgeslotenBron, Verantwoording, Voorbeeld, Voorblad, Wettekst, Zoekdekking, Zoekregeling,
                                  Afleidingsregel, Oplevering, RegelDrager, RegelVoorbeeld, Interpretatiebron, Validatie,
                                  BESLUITEN, datum, datum_tijd, inhoud_hash, kort, meervoud, oplevering_regels, rapport_regels)
 
@@ -696,7 +696,31 @@ def _verantwoording(data: dict, nodes: dict[str, dict]) -> Verantwoording:
         besluiten=_besluiten(data, nodes),
         bronnen=[Selectie(rol=s["rol"], vindplaats=_plek(s["bron_iri"], nodes, s["label"]), toegevoegd_door=s.get("toegevoegd_door") or "",
                           toegevoegd=s.get("toegevoegd")) for s in wg["bronnen"]],
-        toets=_toets_deel(data.get("toets")))
+        toets=_toets_deel(data.get("toets")), startactiviteiten=_startactiviteiten(wg))
+
+
+def _startactiviteiten(wg: dict) -> Startactiviteiten:
+    """G8 in het dossier: de labels bij de codes, het advies bij de aanleiding en de afwijkingen met hun reden."""
+    def labels(lijst, codes):
+        namen = {x["code"]: x["label"] for x in lijst}
+        return [namen[c] for c in codes if c in namen]
+
+    def act(codes):
+        namen = {a["code"]: f"{a['code']} {a['label']}" for a in startactiviteiten.ACTIVITEITEN}
+        return [namen[c] for c in codes if c in namen]
+
+    advies = startactiviteiten.advies(wg.get("aanleiding_code"))
+    keuze = wg.get("activiteiten")
+    redenen = (keuze or {}).get("redenen") or {}
+    afwijkingen = startactiviteiten.afwijkingen(keuze["gekozen"], wg.get("aanleiding_code")) if keuze else []
+    return Startactiviteiten(
+        aanleiding=next(iter(labels(startactiviteiten.AANLEIDINGEN, [wg.get("aanleiding_code") or ""])), ""),
+        doelen=labels(startactiviteiten.DOELEN, wg.get("doel_codes") or []),
+        typologie=next(iter(labels(startactiviteiten.TYPOLOGIEEN, [wg.get("typologie") or ""])), ""),
+        advies=act(advies["activiteiten"]) if advies else None,
+        gekozen=act(keuze["gekozen"]) if keuze else None,
+        afwijkingen=[SetAfwijking(activiteit=n, reden=redenen.get(c, "")) for c, n in zip(afwijkingen, act(afwijkingen))],
+        open_punt=(advies or {}).get("open_punt", ""))
 
 
 def _toets_deel(t: dict | None) -> Toets | None:

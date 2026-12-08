@@ -22,7 +22,7 @@
 import { aantal } from "./aantal";
 
 /** @public Gelezen door een drift-test buiten de frontend. */
-export const STAPPEN = ["naam", "aanleiding", "context", "doel", "analysevraag", "praktijkvoorbeeld", "scenario",
+export const STAPPEN = ["naam", "aanleiding", "context", "doel", "typologie", "analysevraag", "praktijkvoorbeeld", "scenario",
   "deelvragen", "buiten", "regelingen", "gebeurtenis"] as const;
 /** De kaartjes van de bronselectie (graph-qa `bronselectie.KAARTSTAPPEN`). */
 const BRONSELECTIE_STAPPEN = ["bs_gebeurtenis", "bs_kies", "bs_bepalingen", "bs_afhankelijkheden", "bs_afronden", "bs_verder",
@@ -385,6 +385,7 @@ const STAP_NAAM: Record<IntakeStap, string> = {
   aanleiding: "de aanleiding",
   context: "de context",
   doel: "het doel",
+  typologie: "de typologie",
   analysevraag: "de analysevraag",
   praktijkvoorbeeld: "het praktijkvoorbeeld",
   scenario: "het juridisch scenario",

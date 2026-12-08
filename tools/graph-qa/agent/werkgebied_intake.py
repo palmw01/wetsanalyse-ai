@@ -51,7 +51,7 @@ from typing import Any, NamedTuple
 
 from bronmodel.taal import normaliseer_vraag as normaliseer  # gelijk aan de api (`werkgebied_deelvragen`)
 
-from . import scenario_opzet as so
+from . import jas_startactiviteiten as startactiviteiten, scenario_opzet as so
 from .graph import queries
 from .llm_stap import Rol, vraag_tool
 from .ports import GraphPort
@@ -65,11 +65,11 @@ logger = logging.getLogger("graph_qa.werkgebied_intake")
 # komen daarna uit de bronselectie (spoor J), niet uit het samenstellen: zo kies je ze één keer, op één plek.
 # Het juridisch scenario (G10c, besluit V1 van 7 dec 2026) staat na het praktijkvoorbeeld en vóór de deelvragen: Lex zet
 # het voorbeeld om in een eerste opzet (`scenario_opzet.py`), en de deelvragen hangen daarna aan zijn stappen.
-STAPPEN = ("naam", "aanleiding", "context", "doel", "analysevraag", "praktijkvoorbeeld", "scenario", "deelvragen",
+STAPPEN = ("naam", "aanleiding", "context", "doel", "typologie", "analysevraag", "praktijkvoorbeeld", "scenario", "deelvragen",
            "buiten", "regelingen", "gebeurtenis")
 #: Alle stappen die een kaartje kan hebben: die van het samenstellen, en `thema` dat alleen bij het aanvullen
 #: voorkomt (na het scenario). De api (`IntakeStap`) en `IntakeActie.stap` volgen deze lijst.
-KAARTSTAPPEN = (*STAPPEN[:7], "thema", *STAPPEN[7:])
+KAARTSTAPPEN = (*STAPPEN[:8], "thema", *STAPPEN[8:])
 #: De stappen waarin het model een voorstel doet (`stel_voor` voor naam, aanleiding, doel en analysevraag;
 #: `scenario_opzet.stel_op` voor het scenario; `deelvragen.vraag_model` voor de deelvragen). De rest is een vaste lijst
 #: of vrije tekst. De catalogus toont het (ADR-014).
@@ -92,56 +92,26 @@ MAX_DEELVRAGEN = 20
 #: `thema` (spoor I6/I7) is een TOOI-URI uit tooitop; die stap bestaat alleen bij het aanvullen, niet bij het
 #: samenstellen (daar zijn er nog geen bronnen om het thema uit af te leiden).
 DOSSIERVELD = {"naam": "naam", "aanleiding": "aanleiding", "context": "context", "doel": "doel",
-               "analysevraag": "analysevraag", "praktijkvoorbeeld": "praktijkvoorbeeld", "thema": "thema",
+               "typologie": "typologie", "analysevraag": "analysevraag", "praktijkvoorbeeld": "praktijkvoorbeeld", "thema": "thema",
                "buiten": "afbakening", "regelingen": "regelingen", "gebeurtenis": "gebeurtenis"}
 DOSSIERSTAPPEN = tuple(DOSSIERVELD)
 #: De stappen van het aanvullen: de dossiervelden, en het juridisch scenario na het praktijkvoorbeeld. Het scenario is
 #: geen veld van het werkgebied maar een eigen object (`/scenarios`); de beurt-driver schrijft het apart.
-AANVULSTAPPEN = (*DOSSIERSTAPPEN[:6], "scenario", *DOSSIERSTAPPEN[6:])
+AANVULSTAPPEN = (*DOSSIERSTAPPEN[:7], "scenario", *DOSSIERSTAPPEN[7:])
 #: De volgorde van het aanvullen: die van het samenstellen, met het scenario en het thema na het praktijkvoorbeeld.
 VOLGORDE_AANVULLEN = AANVULSTAPPEN
-VELD_LABEL = {"naam": "Naam", "aanleiding": "Aanleiding", "context": "Context", "doel": "Doel",
+VELD_LABEL = {"naam": "Naam", "aanleiding": "Aanleiding", "context": "Context", "doel": "Doel", "typologie": "Typologie",
               "analysevraag": "Analysevraag", "praktijkvoorbeeld": "Praktijkvoorbeeld", "scenario": "Juridisch scenario",
               "thema": "Thema", "buiten": "Afbakening", "regelingen": "Regelingen", "gebeurtenis": "Gebeurtenis"}
 
-# Startactiviteit a: de vaste aanleidingen en doelen uit de Leidraad (§2.2), in eigen woorden.
-# (sleutel, label, omschrijving)
-AANLEIDINGEN = (
-    ("nieuwe_wet_nieuw_proces", "Nieuwe wetgeving, nieuw uitvoeringsproces",
-     "De wet vraagt om een handmatig of geautomatiseerd proces dat er nog niet is"),
-    ("nieuwe_wet_bestaand_proces", "Nieuwe wetgeving raakt een bestaand proces",
-     "Een bestaand uitvoeringsproces moet worden aangepast aan een nieuwe wet"),
-    ("wetswijziging", "Een wetswijziging raakt een bestaand proces",
-     "Gewijzigde wetgeving vraagt om aanpassing van de uitvoering"),
-    ("it_zelfde_uitkomst", "Bestaande IT vernieuwen, met dezelfde uitkomsten",
-     "Rekenen of beslissen via nieuwe services, zonder dat in- en uitvoer veranderen"),
-    ("it_volgens_wet", "Bestaande IT vernieuwen, rechtstreeks op de wet",
-     "Nieuwe services waarbij in- en uitvoer volledig op de wet mogen worden gebaseerd"),
-    ("digitaliseren", "Een handmatig proces digitaliseren",
-     "Een bestaand handmatig uitvoeringsproces wordt geautomatiseerd"),
-    ("wetgeving_opstellen", "Wetgeving helpen opstellen", "De analyse ondersteunt de wetgever"),
-    ("gegevensuitwisseling", "Gegevensuitwisseling met anderen",
-     "Gegevensmodellen en IT voor uitwisseling met derden, nieuw of ter vervanging"),
-    ("herleiden", "Bestaande uitvoering herleiden naar de wet",
-     "Processen, beslis- en rekenregels en gegevens verbinden met de wetgeving"),
-)
-DOELEN = (
-    ("webservices", "Bruikbaar voor de bouw van webservices", "De resultaten voeden de ontwikkeling van services"),
-    ("it_specificaties", "Bruikbaar voor andere IT-specificaties", "Specificaties voor IT die geen webservice is"),
-    ("nieuw_proces", "Een nieuw uitvoeringsproces specificeren",
-     "Werkinstructies, procesmodellen en software voor een geheel nieuw proces"),
-    ("aanpassen_geautomatiseerd", "Een geautomatiseerd proces aanpassen",
-     "Werkinstructies, procesmodellen en software van een bestaand geautomatiseerd proces"),
-    ("aanpassen_handmatig", "Een handmatig proces aanpassen",
-     "Werkinstructies, procesmodellen en software van een bestaand handmatig proces"),
-    ("wetgeving", "Wetgeving opstellen of aanpassen", "De resultaten leiden tot (gewijzigde) wetgeving"),
-    ("digitaliseren", "Een bestaand proces digitaliseren",
-     "Specificaties voor het digitaliseren van een bestaand uitvoeringsproces"),
-    ("traceerbaar", "Traceerbaar koppelen aan de bestaande uitvoering",
-     "De resultaten verbinden met specificaties, procesmodellen en software die er al zijn"),
-)
+# Startactiviteiten a en b (G8): de aanleidingen, doelen en typologieën komen uit de skill
+# (`references/startactiviteiten.json`, gegenereerd in `jas_startactiviteiten.py`). (sleutel, label, omschrijving)
+AANLEIDINGEN = tuple((x["code"], x["label"], x["omschrijving"]) for x in startactiviteiten.AANLEIDINGEN)
+DOELEN = tuple((x["code"], x["label"], x["omschrijving"]) for x in startactiviteiten.DOELEN)
+TYPOLOGIEEN = tuple((x["code"], x["label"], x["omschrijving"]) for x in startactiviteiten.TYPOLOGIEEN)
 AANLEIDING = {k: label for k, label, _ in AANLEIDINGEN}
 DOEL = {k: label for k, label, _ in DOELEN}
+TYPOLOGIE = {k: label for k, label, _ in TYPOLOGIEEN}
 
 # --- Herkenning ------------------------------------------------------------------------------------
 
@@ -306,13 +276,27 @@ def antwoorden_uit(werkgebied: dict[str, Any]) -> dict[str, Any]:
     staan als tekst in het werkgebied; die worden de eigen tekst van de stap (zonder keuze), zodat er niets
     verloren gaat. De afbakening hoort bij de stap `buiten`."""
     w = {k: str(werkgebied.get(k) or "") for k in DOSSIERVELD.values() if k != "regelingen"}
-    return {"naam": w["naam"], "aanleiding": {"keuze": "", "tekst": w["aanleiding"]}, "context": w["context"],
-            "doel": {"keuzes": [], "tekst": w["doel"]}, "analysevraag": w["analysevraag"],
+    code = w["aanleiding"] and str(werkgebied.get("aanleiding_code") or "")
+    code = code if code in AANLEIDING else ""
+    codes = [c for c in werkgebied.get("doel_codes") or [] if c in DOEL] if w["doel"] else []
+    return {"naam": w["naam"], "aanleiding": {"keuze": code, "tekst": _zonder_labels(w["aanleiding"], [AANLEIDING.get(code, "")])},
+            "context": w["context"],
+            "doel": {"keuzes": codes, "tekst": _zonder_labels(w["doel"], ["; ".join(DOEL[c] for c in codes)] if codes else [])},
+            "typologie": w["typologie"] if w["typologie"] in TYPOLOGIE else "", "analysevraag": w["analysevraag"],
             "praktijkvoorbeeld": w["praktijkvoorbeeld"], "buiten": w["afbakening"],
             "thema": {"uri": w["thema"], "label": str(werkgebied.get("thema_label") or "")},
             "regelingen": [{"bwb_id": r["bwb_id"], "label": r.get("label", "")}
                            for r in werkgebied.get("regelingen") or [] if r.get("bwb_id")],
             "gebeurtenis": w["gebeurtenis"]}
+
+
+def _zonder_labels(tekst: str, labels: list[str]) -> str:
+    """De eigen tekst van een stap uit de tekst in het werkgebied: `aanleiding_tekst` en `doel_tekst` zetten het label
+    van de keuze ervoor. Staat dat label er niet (meer) vooraan, dan blijft de hele tekst de eigen tekst."""
+    label = next((x for x in labels if x), "")
+    if label and tekst.startswith(label):
+        return tekst[len(label):].lstrip(". ").strip().rstrip(".") if tekst[len(label):].strip(" .") else ""
+    return tekst
 
 
 def aanvul_intake(werkgebied: dict[str, Any], velden: list[str], eerste_zin: str,
@@ -370,6 +354,13 @@ def wijzigingen(intake: dict[str, Any]) -> list[dict[str, Any]]:
                 uit.append({"veld": veld, "label": VELD_LABEL[stap], "toen": _waarde(toen.get("regelingen")),
                             "nu": _waarde(nieuw), "waarde": nieuw})
             continue
+        if stap == "typologie":
+            # De api krijgt de code, de analist ziet de naam (G8).
+            nieuw = (intake.get("antwoorden") or {}).get("typologie") or ""
+            if nieuw != (toen.get("typologie") or ""):
+                uit.append({"veld": veld, "label": VELD_LABEL[stap], "toen": TYPOLOGIE.get(toen.get("typologie") or "", ""),
+                            "nu": TYPOLOGIE.get(nieuw, ""), "waarde": nieuw})
+            continue
         if stap == "thema":
             # De api krijgt de URI, de analist ziet de naam.
             nieuw = (intake.get("antwoorden") or {}).get("thema") or {}
@@ -377,9 +368,20 @@ def wijzigingen(intake: dict[str, Any]) -> list[dict[str, Any]]:
                 uit.append({"veld": veld, "label": VELD_LABEL[stap], "toen": toen.get("thema_label", ""),
                             "nu": nieuw.get("label", ""), "waarde": nieuw.get("uri", "")})
             continue
-        if not _gelijk(toen.get(veld, ""), nu.get(veld, "")):
-            uit.append({"veld": veld, "label": VELD_LABEL[stap], "toen": toen.get(veld, ""), "nu": nu.get(veld, "")})
+        codes = _codes_bij(stap, nu)
+        if not _gelijk(toen.get(veld, ""), nu.get(veld, "")) or any(toen.get(k, w) != w for k, w in codes.items()):
+            uit.append({"veld": veld, "label": VELD_LABEL[stap], "toen": toen.get(veld, ""), "nu": nu.get(veld, ""),
+                        **({"codes": codes} if codes else {})})
     return uit
+
+
+def _codes_bij(stap: str, wg: dict[str, Any]) -> dict[str, Any]:
+    """De codes die met de tekst van aanleiding of doel meegaan naar de api (G8): de keuze wordt niet platgeslagen."""
+    if stap == "aanleiding":
+        return {"aanleiding_code": wg.get("aanleiding_code", "")}
+    if stap == "doel":
+        return {"doel_codes": list(wg.get("doel_codes") or [])}
+    return {}
 
 
 def _scenario_wijziging(intake: dict[str, Any]) -> list[dict[str, Any]]:
@@ -429,9 +431,10 @@ def wijzigverzoek(intake: dict[str, Any]) -> dict[str, Any]:
     werkgebied, en apart het scenario (`scenario`), dat geen veld van het werkgebied is."""
     lijst = wijzigingen(intake)
     return {"werkgebied_id": intake["werkgebied_id"], "verwachte_revisie": intake["revisie"],
-            "wijziging": {w["veld"]: w.get("waarde", w["nu"]) for w in lijst if w["veld"] != "scenario"},
+            "wijziging": {k: v for w in lijst if w["veld"] != "scenario"
+                          for k, v in {w["veld"]: w.get("waarde", w["nu"]), **w.get("codes", {})}.items()},
             "scenario": next((w["waarde"] for w in lijst if w["veld"] == "scenario"), None),
-            "wijzigingen": [{k: v for k, v in w.items() if k != "waarde"} for w in lijst],
+            "wijzigingen": [{k: v for k, v in w.items() if k not in ("waarde", "codes")} for w in lijst],
             # Het samenvattingskaartje: bij een 412 zet de beurt-driver het terug in het gesprek.
             "kaart": kaart({**intake, "stap": "samenvatting"})}
 
@@ -549,6 +552,8 @@ def _beantwoord_dossier(stap: str, antwoorden: dict[str, Any], intake: dict[str,
     elif stap == "doel":
         antwoorden["doel"] = {"keuzes": [] if i.overslaan else [k for k in i.keuzes if k in DOEL],
                               "tekst": "" if i.overslaan else i.alinea[:2000]}
+    elif stap == "typologie":
+        antwoorden["typologie"] = "" if i.overslaan else next((k for k in i.keuzes if k in TYPOLOGIE), "")
     elif stap in ("context", "praktijkvoorbeeld"):
         antwoorden[stap] = "" if i.overslaan else i.alinea[:4000]
     elif stap == "analysevraag":
@@ -699,6 +704,12 @@ def afbakening(antwoorden: dict[str, Any]) -> str:
     return ""
 
 
+def codes_van(a: dict[str, Any]) -> dict[str, Any]:
+    """De gekozen codes van startactiviteit a en b (G8), naast de tekst: de api leidt er het advies uit af."""
+    return {"aanleiding_code": (a.get("aanleiding") or {}).get("keuze", "") or "",
+            "doel_codes": list((a.get("doel") or {}).get("keuzes") or []), "typologie": a.get("typologie", "") or ""}
+
+
 def als_werkgebied(intake: dict[str, Any]) -> dict[str, Any]:
     """De antwoorden in de vorm van `GET /v1/werkgebieden/{id}`: zo leest Lex de intake en het
     bestaande werkgebied met dezelfde functie (`werkgebied_context.context_tekst`)."""
@@ -707,11 +718,12 @@ def als_werkgebied(intake: dict[str, Any]) -> dict[str, Any]:
         # Het bestaande werkgebied, met de antwoorden van nu; de afbakening is de tekst van de stap `buiten`.
         return {**(intake.get("werkgebied") or {}), "naam": a.get("naam", ""), "aanleiding": aanleiding_tekst(a),
                 "context": a.get("context", ""), "doel": doel_tekst(a), "analysevraag": a.get("analysevraag", ""),
+                **codes_van(a),
                 "praktijkvoorbeeld": a.get("praktijkvoorbeeld", ""), "afbakening": a.get("buiten", ""),
                 "thema": (a.get("thema") or {}).get("uri", ""), "thema_label": (a.get("thema") or {}).get("label", ""),
                 "regelingen": list(a.get("regelingen") or []), "gebeurtenis": a.get("gebeurtenis", "")}
     return {"naam": a.get("naam", ""), "aanleiding": aanleiding_tekst(a), "context": a.get("context", ""),
-            "doel": doel_tekst(a), "analysevraag": a.get("analysevraag", ""),
+            "doel": doel_tekst(a), "analysevraag": a.get("analysevraag", ""), **codes_van(a),
             "praktijkvoorbeeld": a.get("praktijkvoorbeeld", ""), "afbakening": afbakening(a),
             "deelvragen": [{"vraag": d["vraag"], "status": "actief"} for d in a.get("deelvragen") or []],
             "regelingen": list(a.get("regelingen") or []), "gebeurtenis": a.get("gebeurtenis", ""), "bronnen": []}
@@ -755,6 +767,8 @@ def aanmaakverzoek(intake: dict[str, Any]) -> dict[str, Any]:
             "kaart": kaart({**intake, "stap": "samenvatting"}),
             "werkgebied": {"naam": wg["naam"], "analysevraag": wg["analysevraag"], "afbakening": wg["afbakening"],
                            "aanleiding": wg["aanleiding"], "context": wg["context"], "doel": wg["doel"],
+                           "aanleiding_code": wg["aanleiding_code"], "doel_codes": wg["doel_codes"],
+                           "typologie": wg["typologie"],
                            "praktijkvoorbeeld": wg["praktijkvoorbeeld"], "intake_id": intake["id"],
                            "regelingen": [{"bwb_id": r["bwb_id"], "label": r.get("label", "")}
                                           for r in a.get("regelingen") or []],
@@ -792,6 +806,9 @@ _VRAGEN = {
                 "De situatie eromheen: wat er al is, wat er niet mag veranderen, voor wie het gevolgen heeft."),
     "doel": ("Wat moet de wetsanalyse opleveren?",
              "Het doel bepaalt wat we analyseren en hoe ver. Kies één of meer, of beschrijf het zelf."),
+    "typologie": ("Welk soort project is het?",
+                  "De typologie van het project. Het advies over de activiteiten volgt nu alleen uit de aanleiding; de "
+                  "typologie leggen we vast voor later. Sla over als het niet past."),
     "analysevraag": ("Wat is de analysevraag?",
                      "De hoofdvraag of hoofdtaak waarop de analyse antwoord geeft. Ze volgt uit aanleiding, "
                      "context en doel, en bepaalt de afbakening."),
@@ -832,6 +849,8 @@ def eerder_antwoord(a: dict[str, Any], stap: str) -> list[str]:
         return [a[stap]] if a.get(stap) else []
     if stap == "thema":
         return [a["thema"]["uri"]] if (a.get("thema") or {}).get("uri") else []
+    if stap == "typologie":
+        return [a["typologie"]] if a.get("typologie") else []
     if stap == "aanleiding":
         x = a.get("aanleiding") or {}
         return [v for v in (x.get("keuze", ""), x.get("tekst", "")) if v]
@@ -890,7 +909,7 @@ def _aanvulkaart(intake: dict[str, Any]) -> dict[str, Any]:
                 "toelichting": ("Sla het op om het werkgebied aan te passen; de wijziging komt in de historie."
                                 if lijst else "Er verandert niets."),
                 "opties": [], "meerkeuze": False, "vrije_tekst": False, "overslaanbaar": False, "vooringevuld": [],
-                "samenvatting": {"wijzigingen": lijst}}
+                "samenvatting": {"wijzigingen": [{k: v for k, v in w.items() if k != "codes"} for w in lijst]}}
     k = kaart({**intake, "modus": ""})
     vraag, toelichting = _BUITEN_AANVULLEN if stap == "buiten" else (k["vraag"], k["toelichting"])
     if stap == "buiten" and (melding := (intake.get("meldingen") or {}).get(stap)):
@@ -928,7 +947,8 @@ def kaart(intake: dict[str, Any]) -> dict[str, Any]:
         from .bronselectie import GEBEURTENIS_UITLEG
         toelichting = GEBEURTENIS_UITLEG
     eerder = eerder_antwoord(a, stap)
-    opties = {"aanleiding": _lijst_opties(AANLEIDINGEN), "doel": _lijst_opties(DOELEN)}.get(
+    opties = {"aanleiding": _lijst_opties(AANLEIDINGEN), "doel": _lijst_opties(DOELEN),
+              "typologie": _lijst_opties(TYPOLOGIEEN)}.get(
         stap, list(intake.get("voorstellen", {}).get(sleutel, [])))
     if stap == "regelingen":
         opties.append({"label": ONBEKEND_LABEL, "waarde": ONBEKEND, "bron": {}, "omschrijving": ONBEKEND_OMSCHRIJVING})
@@ -946,7 +966,7 @@ def kaart(intake: dict[str, Any]) -> dict[str, Any]:
     return {**basis, **extra, "soort": "vraag", "stap": stap, "nr": (STAPPEN.index(stap) if stap in STAPPEN else 0) + 1,
             "vraag": vraag,
             "toelichting": toelichting, "opties": opties, "meerkeuze": stap in _MEERKEUZE,
-            "vrije_tekst": stap != "thema" and (stap != "scenario" or bool(extra.get("scenario", {}).get("variant"))),
+            "vrije_tekst": stap not in ("thema", "typologie") and (stap != "scenario" or bool(extra.get("scenario", {}).get("variant"))),
             "meer_tekst": stap == "deelvragen", **({"regel": {"enkel": "deelvraag", "voorbeeld": ""}} if stap == "deelvragen" else {}), "overslaanbaar": stap != "naam",
             "vooringevuld": (intake.get("concept") or {}).get(sleutel) or eerder
                             or list(intake.get("vooringevuld", {}).get(sleutel, [])), "samenvatting": {},

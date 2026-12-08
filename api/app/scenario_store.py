@@ -75,45 +75,59 @@ def _kort(tekst: str, n: int = 120) -> str:
     return tekst if len(tekst) <= n else tekst[: n - 1].rstrip() + "…"
 
 
+async def _praktijkvoorbeelden(conn, werkgebied_id: str, wg_row, ids: set[str]) -> list[tuple[str, str, str]]:
+    return [(v["id"], v.get("tekst", ""), "") for v in wg_row.praktijkvoorbeelden or [] if v["id"] in ids]
+
+
+async def _scenarios(conn, werkgebied_id: str, wg_row, ids: set[str]) -> list[tuple[str, str, str]]:
+    t = db.scenarios
+    return [(row.id, f"{sid(row.nr)} {(row.inhoud or {}).get('naam', '')}", "") for row in (await conn.execute(
+        select(t.c.id, t.c.nr, t.c.inhoud).where(t.c.werkgebied_id == werkgebied_id, t.c.id.in_(ids)))).all()]
+
+
+async def _bronselecties(conn, werkgebied_id: str, wg_row, ids: set[str]) -> list[tuple[str, str, str]]:
+    b = db.werkgebied_bronselecties
+    return [(row.id, row.label, "") for row in (await conn.execute(select(b.c.id, b.c.label).where(
+        b.c.werkgebied_id == werkgebied_id, b.c.verwijderd.is_(None), b.c.id.in_(ids)))).all()]
+
+
+async def _begrippen(conn, werkgebied_id: str, wg_row, ids: set[str]) -> list[tuple[str, str, str]]:
+    g = db.begrippen
+    return [(row.id, (row.inhoud or {}).get("naam", ""), "")
+            for row in (await conn.execute(select(g.c.id, g.c.inhoud).where(g.c.id.in_(ids)))).all()]
+
+
+async def _markeringen(conn, werkgebied_id: str, wg_row, ids: set[str]) -> list[tuple[str, str, str]]:
+    e = db.annotatie_v2_elementen
+    return [(row.id, (row.inhoud or {}).get("tekst", ""), (row.inhoud or {}).get("klasse", ""))
+            for row in (await conn.execute(select(e.c.id, e.c.inhoud).where(e.c.id.in_(ids)))).all()]
+
+
+async def _relaties(conn, werkgebied_id: str, wg_row, ids: set[str]) -> list[tuple[str, str, str]]:
+    r = db.annotatie_v2_relaties
+    uit = []
+    for row in (await conn.execute(select(r.c.id, r.c.inhoud).where(r.c.id.in_(ids)))).all():
+        type_ = (row.inhoud or {}).get("type", "")
+        uit.append((row.id, (jas_relaties.RELATIETYPEN.get(type_) or {}).get("leesvorm", type_), type_))
+    return uit
+
+
+#: Per soort verwijzing de lezer: (id, label, type) van wat er nu is. Eén query per soort die het scenario noemt.
+_LEZERS = {"praktijkvoorbeeld": _praktijkvoorbeelden, "scenario": _scenarios, "bronselectie": _bronselecties,
+           "begrip": _begrippen, "markering": _markeringen, "relatie": _relaties}
+
+
 async def _bestaande(conn, werkgebied_id: str, wg_row, noemt: list[tuple[str, str]]) -> dict[tuple[str, str], dict]:
-    """Welke verwijzingen er nu zijn, met wat ze zijn: `{type, label}` (het type alleen bij een relatie; het label is
-    wat de werkplek toont: de naam van een begrip, de tekst van een markering). Wat ontbreekt, staat er niet in."""
+    """Welke verwijzingen er nu zijn, met wat ze zijn: `{type, label}` (het type alleen bij een relatie of markering; het
+    label is wat de werkplek toont: de naam van een begrip, de tekst van een markering). Wat ontbreekt, staat er niet in."""
     per: dict[str, set[str]] = {}
     for soort, i in noemt:
         per.setdefault(soort, set()).add(i)
     uit: dict[tuple[str, str], dict] = {}
-
-    def zet(soort: str, i: str, label: str = "", type_: str = "") -> None:
-        uit[(soort, i)] = {"type": type_, "label": _kort(label)}
-    if per.get("praktijkvoorbeeld"):
-        for v in wg_row.praktijkvoorbeelden or []:
-            if v["id"] in per["praktijkvoorbeeld"]:
-                zet("praktijkvoorbeeld", v["id"], v.get("tekst", ""))
-    if per.get("scenario"):
-        t = db.scenarios
-        for row in (await conn.execute(select(t.c.id, t.c.nr, t.c.inhoud).where(
-                t.c.werkgebied_id == werkgebied_id, t.c.id.in_(per["scenario"])))).all():
-            zet("scenario", row.id, f"{sid(row.nr)} {(row.inhoud or {}).get('naam', '')}")
-    if per.get("bronselectie"):
-        b = db.werkgebied_bronselecties
-        for row in (await conn.execute(select(b.c.id, b.c.label).where(
-                b.c.werkgebied_id == werkgebied_id, b.c.verwijderd.is_(None), b.c.id.in_(per["bronselectie"])))).all():
-            zet("bronselectie", row.id, row.label)
-    if per.get("begrip"):
-        g = db.begrippen
-        for row in (await conn.execute(select(g.c.id, g.c.inhoud).where(g.c.id.in_(per["begrip"])))).all():
-            zet("begrip", row.id, (row.inhoud or {}).get("naam", ""))
-    if per.get("markering"):
-        e = db.annotatie_v2_elementen
-        for row in (await conn.execute(select(e.c.id, e.c.inhoud).where(e.c.id.in_(per["markering"])))).all():
-            inh = row.inhoud or {}
-            zet("markering", row.id, inh.get("tekst", ""), inh.get("klasse", ""))
-    if per.get("relatie"):
-        r = db.annotatie_v2_relaties
-        for row in (await conn.execute(select(r.c.id, r.c.inhoud).where(r.c.id.in_(per["relatie"])))).all():
-            inh = row.inhoud or {}
-            type_ = inh.get("type", "")
-            zet("relatie", row.id, (jas_relaties.RELATIETYPEN.get(type_) or {}).get("leesvorm", type_), type_)
+    for soort, lees in _LEZERS.items():
+        if per.get(soort):
+            for i, label, type_ in await lees(conn, werkgebied_id, wg_row, per[soort]):
+                uit[(soort, i)] = {"type": type_, "label": _kort(label)}
     return uit
 
 

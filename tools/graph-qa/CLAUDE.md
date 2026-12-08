@@ -39,6 +39,7 @@ ankerlogica die de api en de agent delen staat in `packages/bronmodel` (`wetsana
 | `nodes/bron_lijst.py` | een lijstvraag over een bron naast de wet ("het laatste stuk van dossier 32140"): de zoektool in code, het blok `stukken`, zonder model; ook een telvraag ("hoeveel …", "hoe verdelen … zich over de instanties": `Stukken.telling` uit `totaal`, `dekking` en een `per_<woord>` van de bron, nooit uit één pagina) en stukken die bij een regeling horen (het bwb-id bij een connector met `wetsverwijzing`, anders de naam in de titel met een kanttekening; Kamerstukken ronde 5, K17/K25/K26, Rechtspraak R22; zonder genoemde regeling geldt dat patroon niet, Staatsblad B18). Een fout van de bron zelf (`BRONFOUT`: onbereikbaar, bezet, zoekvraag geweigerd) is een vaste melding zonder model, zoals bij een genoemd stuk (ronde 5, RX1: 90k tokens); alleen een andere fout gaat naar de agent. Vindt een woordgroep in de tekst niets, dan zoekt hij de losse woorden, allemaal, en zegt dat (wetgeving_live L-K2) |
 | `nodes/overzicht.py` | de overzichtsroute: overzicht en tekst uit de graaf, zonder model |
 | `nodes/lijst.py` | de lijstroute: een lijstcommando van de werkplek (`/regelingen`, …; actie uit `LIJST_ACTIES`), de lijst en een vaste zin in code (`agent/lijsten.py`, register `bronmodel.lijsten`), zonder model en zonder `verify` |
+| `nodes/keuzekaart.py` | de keuzekaart voor open punten (plan methode-gaten fase 4a, R3-rest): een klik `kies_lezing` (`KEUZE_ACTIES`) of een vraag als "welke keuzes staan open bij regel R4?" (`keuzekaart.is_keuzevraag`); de code leest het werkgebied, zet de id's van de open punten (van één regel, of alle) in een `keuzekaart`-event met een vaste zin, zonder model en zonder schrijfroute: het besluit neemt de jurist in de werkplek (`besluitOpenPunt`, nooit het agent-token) |
 | `nodes/bepaling.py` | de bepalingsroute (ADR-010, laag 2): de tekst van een bepaling uit `bepaling_workflow`, zonder toollus |
 | `nodes/werkgebied.py` | de werkgebied-worker: één stap van het samenstellen van een werkgebied (activiteit 1) |
 | `nodes/agent_taak.py` | één taak van een agent op een werkgebied (deelvragen, begrippen, het werkgebied annoteren; F3c) |
@@ -58,6 +59,7 @@ ingang ─────┬─ antwoordketen:    agent ⇄ tools → verify → (c
             ├─ regels lezen:     regels_zoeken → agent ⇄ tools → verify → finalize   (search_regels + get_regel in code)
             ├─ overzichtsroute:  overzicht_bouwen → verify → finalize   (geen model; bij een bouwfout → agent)
             ├─ lijstroute:       lijst_bouwen → finalize                (een lijstcommando; geen model, geen controle; een fout is een vaste zin)
+            ├─ keuzekaart:       keuzekaart_bouwen → finalize           (open punten voorleggen; geen model, Lex kiest niets)
             ├─ bepalingsroute:   bepaling_lezen → verify → finalize     (tekst uit code, één aanroep voor de toelichting; anders → agent)
             ├─ werkgebied-worker: werkgebied_intake → einde              (één stap van het samenstellen)
             ├─ agents:           agent_taak → einde                        (deelvragen, begrippen; F3c)

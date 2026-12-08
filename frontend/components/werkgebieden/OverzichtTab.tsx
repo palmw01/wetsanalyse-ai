@@ -9,6 +9,7 @@ import { StatusLabel } from "@/components/ui/Lijst";
 import { Melding } from "@/components/ui/Melding";
 import { Kaart, ObjectRij, ObjectRijen, Teller, Tellers } from "@/components/ui/Pagina";
 import { ProjectKop } from "@/components/werkgebieden/ProjectKop";
+import { StartActiviteiten } from "@/components/werkgebieden/StartActiviteiten";
 import { useWerkgebied } from "@/components/werkgebieden/WerkgebiedProject";
 import { bronnenZin, deelvraagStand, voortgangZin } from "@/lib/bronselectie";
 import { splits } from "@/lib/deelvragen";
@@ -59,6 +60,8 @@ export function OverzichtTab() {
               ))}
             </dl>
           </Kaart>
+
+          <StartActiviteiten />
 
           <Kaart titel="Deelvragen" telling={actief.length} toelichting={(selectie?.modus === "deelvragen" && voortgangZin(selectie)) || undefined}
             meer={{ href: artefactPad(wg.id, "dossier"), label: "Beheren" }} data-kaart="deelvragen">

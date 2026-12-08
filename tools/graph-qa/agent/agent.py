@@ -469,6 +469,8 @@ async def answer_stream(
         "overzicht": {},
         "lijst_route": "",
         "lijst": {},
+        "keuze_route": False,
+        "keuzekaart": {},
         "bepalingsvraag": {},
         "antwoord": {},
         "modus": modus,

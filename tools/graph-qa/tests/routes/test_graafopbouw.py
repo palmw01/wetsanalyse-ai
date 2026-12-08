@@ -41,7 +41,7 @@ def test_planning_is_de_standaardvorm():
     assert nodes == {
         "ingang", "agent", "tools", "sjabloon", "verify", "correct", "finalize", "annotaties_zoeken", "bron_lezen",
         "bron_lijst", "begrippen_zoeken", "regels_zoeken", "contenttoets_voorbereiden", "overzicht_bouwen", "bepaling_lezen",
-        "lijst_bouwen",
+        "lijst_bouwen", "keuzekaart_bouwen",
             "annoteer", "emit", "advance",
         "afwijzen",
         "werkgebied_intake", "bronselectie", "agent_taak",
@@ -102,6 +102,10 @@ def test_planning_is_de_standaardvorm():
         ("ingang", "lijst_bouwen", "", True),
         ("advance", "lijst_bouwen", "", True),
         ("lijst_bouwen", "finalize", "", False),
+        # De keuzekaart voor open punten (fase 4a, nodes/keuzekaart.py): de kaart en de vaste zin in code, dan de uitgifte.
+        ("ingang", "keuzekaart_bouwen", "", True),
+        ("advance", "keuzekaart_bouwen", "", True),
+        ("keuzekaart_bouwen", "finalize", "", False),
         # De tekst van een bepaling (ADR-010, D1): ophalen en vullen in code, dan de controle; lukt het niet, de agent.
         ("ingang", "bepaling_lezen", "", True),
         ("bepaling_lezen", "verify", "", True),
@@ -167,6 +171,6 @@ def test_stopbewaking_zit_om_elke_node():
         "ingang", "agent", "tools", "sjabloon", "correct",
         "annoteer", "emit", "advance", "afwijzen", "verify", "finalize", "annotaties_zoeken", "bron_lezen", "bron_lijst",
         "begrippen_zoeken", "regels_zoeken", "contenttoets_voorbereiden", "overzicht_bouwen", "bepaling_lezen",
-        "lijst_bouwen", "werkgebied_intake", "bronselectie",
+        "lijst_bouwen", "keuzekaart_bouwen", "werkgebied_intake", "bronselectie",
         "agent_taak", "overdracht", "subagent_vervolg", "subagent_plan", "regie_voorstel", "subagent_route",
     }
