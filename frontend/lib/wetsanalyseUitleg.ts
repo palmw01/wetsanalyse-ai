@@ -99,15 +99,13 @@ export const STAPPEN = [
       {
         code: "b", icoon: "lagen", titel: "Projecttypologie",
         kort: "Wat voor soort project het is, bijvoorbeeld de rechtmatigheid van bestaande IT borgen, een volledige vernieuwing of de impact van een wetswijziging bepalen.",
-        lex: "nee",
-        lexUitleg:
-          "Leg je vast buiten Lex; het werkgebied heeft er geen veld voor. De vaste keuzes bij de aanleiding (a), zoals " +
-          "“Bestaande IT vernieuwen”, dekken een deel ervan.",
+        lex: "ja",
+        lexUitleg: "Een keuze in het blok Startactiviteiten van het werkgebied. Ze staat in het rapport, maar verandert het advies over de activiteiten niet.",
       },
       {
         code: "c", icoon: "takenlijst", titel: "Activiteiten kiezen",
         kort: "Op basis van a en b kies je welke hoofd- en deelactiviteiten minimaal nodig zijn, en je onderbouwt het als je meer doet.",
-        lex: "nee", lexUitleg: "Kies je zelf; Lex stelt geen activiteitenplan op.",
+        lex: "ja", lexUitleg: "Lex adviseert de minimale set bij de aanleiding; jij neemt hem over of wijkt af met een reden, en de regie van Lex volgt die set.",
       },
       {
         code: "d", icoon: "team", titel: "Het multidisciplinaire team",
@@ -139,12 +137,12 @@ export const STAPPEN = [
       {
         code: "1b", titel: "Praktijkvoorbeeld beschrijven",
         kort: "Minstens één gangbaar geval dat de vraag concreet maakt; daarna variaties, van vaak naar minder vaak.",
-        lex: "ja", lexUitleg: "Een veld van het werkgebied; Lex verzint geen praktijkvoorbeeld.",
+        lex: "ja", lexUitleg: "Het werkgebied draagt de praktijkvoorbeelden als lijst, van gangbaar naar zeldzaam; Lex verzint er geen.",
       },
       {
         code: "1c", titel: "Juridische scenario's opstellen",
         kort: "Het praktijkvoorbeeld als reeks juridisch relevante gebeurtenissen, te beginnen met het meest gangbare scenario.",
-        lex: "nee", lexUitleg: "Een scenario werk je uit met de methode wetsuitvoering, niet in het werkgebied.",
+        lex: "ja", lexUitleg: "Een scenario met stappen in het werkgebied, het happy scenario eerst; Lex zet het praktijkvoorbeeld om in een eerste opzet.",
       },
       {
         code: "1d", titel: "Deelvragen formuleren",
@@ -154,7 +152,7 @@ export const STAPPEN = [
       {
         code: "1e", titel: "Deelvragen aan gebeurtenissen koppelen",
         kort: "Verbind elke deelvraag met de gebeurtenissen uit de scenario's waar ze over gaat.",
-        lex: "deels", lexUitleg: "Het werkgebied draagt één gebeurtenis, in de term van de wet; geen scenario met gebeurtenissen.",
+        lex: "ja", lexUitleg: "Elke deelvraag hangt aan een stap van het scenario; de controle meldt deelvragen zonder stap en stappen zonder deelvraag.",
       },
       {
         code: "1f", titel: "Primaire juridische bronnen verzamelen",
@@ -251,12 +249,12 @@ export const STAPPEN = [
       {
         code: "3c", titel: "Scenario's bijwerken",
         kort: "Breid de juridische scenario's uit hoofdactiviteit 1 uit en vul ze aan met wat de analyse opleverde.",
-        lex: "nee", lexUitleg: "Scenario's horen bij de methode wetsuitvoering.",
+        lex: "ja", lexUitleg: "Lex stelt de toestand en de rechtsgevolgen per stap voor uit de relaties, vraagt bij een gat, en meldt begrippen die in geen stap staan.",
       },
       {
         code: "3d", titel: "Relateren aan de bronnen",
         kort: "Elk begrip en elke regel herleidbaar tot de primaire juridische bron waarop ze rusten.",
-        lex: "ja", lexUitleg: "Elk begrip en elke regel draagt de gemarkeerde passages waarop het rust.",
+        lex: "ja", lexUitleg: "Elk begrip en elke regel draagt de gemarkeerde passages waarop het rust; het traceerbaarheidsoverzicht volgt dat van stap tot bron.",
       },
     ],
   },
@@ -276,7 +274,7 @@ export const STAPPEN = [
       {
         code: "4a", titel: "Toetsen met scenario's",
         kort: "Geeft elke regel per gebeurtenis de juiste rechtsgevolgen en de juiste nieuwe toestand?",
-        lex: "nee", lexUitleg: "Scenario's horen bij de methode wetsuitvoering.",
+        lex: "deels", lexUitleg: "Je speelt een scenario na met de geaccordeerde begrippen en regels en oordeelt per stap; Lex rekent de regels daar niet door.",
       },
       {
         code: "4b", titel: "Toetsen met voorbeeldreeksen",
@@ -285,7 +283,7 @@ export const STAPPEN = [
           "Minstens een normaal geval en een grensgeval, herleid tot de bepalingen.",
           "Legt een voorbeeld een tegenspraak bloot, werk dan terug naar de ontleding.",
         ],
-        lex: "ja", lexUitleg: "De voorbeeldtabel bij een afleidingsregel.",
+        lex: "ja", lexUitleg: "De voorbeeldtabel bij een afleidingsregel; bij eenvoudige regels rekent Lex de uitkomst uit naast jouw oordeel.",
       },
     ],
   },
@@ -305,8 +303,8 @@ export const STAPPEN = [
       {
         code: "", titel: "Interpretaties vastleggen voor beleid",
         kort: "Leg elke interpretatie of nadere invulling vast die nog niet in beleid staat, met de vorm die ze nodig heeft.",
-        lex: "deels",
-        lexUitleg: "Een open punt “ontbrekend uitvoeringsbeleid” bij een regel; de overdracht aan beleid gebeurt buiten Lex.",
+        lex: "ja",
+        lexUitleg: "Eén lijst open punten per werkgebied, en het rapport levert ze op per geadresseerde, met de vorm; de overdracht zelf gebeurt buiten Lex.",
       },
     ],
   },
@@ -336,7 +334,7 @@ export const STAPPEN = [
       {
         code: "", titel: "Scenario's en validatiegevallen",
         kort: "De uitgewerkte juridische scenario's en de goedgekeurde gevallen uit de validatie, als verzameling.",
-        lex: "nee", lexUitleg: "Scenario's horen bij de methode wetsuitvoering; een verzameling gevallen kent Lex niet.",
+        lex: "ja", lexUitleg: "De scenario's staan in het rapport, en de beoordeelde voorbeelden gaan als validatiegevallen mee in een export (JSON of CSV).",
       },
     ],
   },

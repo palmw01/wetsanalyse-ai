@@ -44,8 +44,8 @@ describe("WetsanalyseUitleg", () => {
     expect(knop.textContent).toMatch(/Lex ondersteunt deze stap\./);
     expect(document.querySelector('[data-stap="start"]')!.textContent).toMatch(/Lex ondersteunt deze stap deels/);
     // Per deelactiviteit het label, ook als Lex hem niet doet.
-    expect([...document.querySelectorAll("[data-lex]")].map((e) => e.getAttribute("data-lex"))).toEqual(["ja", "nee", "nee"]);
-    expect([...document.querySelectorAll("[data-lex]")].filter((e) => e.textContent?.includes("Niet in Lex"))).toHaveLength(2);
+    expect([...document.querySelectorAll("[data-lex]")].map((e) => e.getAttribute("data-lex"))).toEqual(["ja", "nee", "ja"]);
+    expect([...document.querySelectorAll("[data-lex]")].filter((e) => e.textContent?.includes("Niet in Lex"))).toHaveLength(1);
   });
 
   it("de start heeft geen ‹ en de laatste stap geen ›", () => {
