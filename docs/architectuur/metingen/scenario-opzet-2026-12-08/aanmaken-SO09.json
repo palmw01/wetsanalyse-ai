@@ -1,0 +1,47 @@
+{
+ "tekst": "Werkgebied *acc-test-2026-12-08-so-aanmaken SO09* is aangemaakt; je vindt het bij Werkgebieden. Het heeft 7 deelvragen. Het happy scenario (S01, 8 stappen) staat als concept bij het werkgebied. We gaan meteen verder met de bronnen per deelvraag.",
+ "samenvatting": {
+  "doel": "",
+  "naam": "acc-test-2026-12-08-so-aanmaken SO09",
+  "context": "",
+  "scenario": [
+   "Vaststelling van de aanslag",
+   "Betekening van de aanmaning",
+   "Verstrijken van de betalingstermijn na aanmaning",
+   "Betekening van het dwangbevel",
+   "Verstrijken van de verzettermijn na betekening van het dwangbevel",
+   "Leggen van derdenbeslag onder de bank",
+   "Verklaring van de derde-beslagene (de bank)",
+   "Afdracht van het saldo door de bank aan de ontvanger"
+  ],
+  "aanleiding": "",
+  "afbakening": "",
+  "deelvragen": [
+   "Wat is een dwangbevel en wat is een aanmaning in de context van belastinginvordering?",
+   "Wie is bevoegd om beslag te leggen op een bankrekening van een belastingschuldige?",
+   "Aan welke voorwaarden moet zijn voldaan voordat de ontvanger een dwangbevel kan betekenen?",
+   "Wanneer mag de ontvanger na betekening van het dwangbevel overgaan tot tenuitvoerlegging?",
+   "Hoe wordt derdenbeslag op een bankrekening gelegd?",
+   "Welke verklaring moet de bank als derde-beslagene afleggen na het leggen van beslag?",
+   "Op welke grond is de bank verplicht het saldo af te dragen aan de ontvanger?"
+  ],
+  "regelingen": [],
+  "gebeurtenis": "",
+  "analysevraag": "Wanneer mag de ontvanger beslag leggen op een bankrekening?",
+  "praktijkvoorbeeld": "Van Dijk betaalt zijn aanslag niet, ook niet na een aanmaning en een dwangbevel. De ontvanger legt derdenbeslag op zijn bankrekening. De bank maakt het saldo over aan de ontvanger."
+ },
+ "stappen_naar_aanmaken": [
+  "naam",
+  "aanleiding",
+  "context",
+  "doel",
+  "analysevraag",
+  "praktijkvoorbeeld",
+  "scenario",
+  "deelvragen",
+  "buiten",
+  "regelingen",
+  "gebeurtenis",
+  "samenvatting"
+ ]
+}

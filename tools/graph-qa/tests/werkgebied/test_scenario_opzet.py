@@ -61,6 +61,60 @@ def test_alleen_een_verzonnen_feit_laat_geen_stap_over_maar_wel_de_vraag():
     assert uit["geweigerd"] == "geen stap over" and len(uit["vragen"]) == 1
 
 
+def test_na_het_schrappen_blijft_geen_leeg_haakjespaar_staan():
+    """Meting 8 dec 2026, SO04: ‘de teruggaaf ( ) aan de belastingschuldige’."""
+    uit = so.toets({"stappen": [_stap("Uitbetaling van het restant (€ 580) aan de belastingschuldige", soort="handeling")],
+                    "rechtssubject": {"rol": "", "naam": ""}, "vragen": []}, VOORBEELD)
+    assert uit["stappen"][0]["gebeurtenis"] == "Uitbetaling van het restant aan de belastingschuldige"
+    assert uit["geschrapt"] == 1 and "( )" not in uit["vragen"][0]
+
+
+ZES_TERMIJNEN = "Mevrouw De Groot krijgt op 10 januari 2026 een aanslag. Zij wil in zes maandelijkse termijnen betalen."
+RANG = ("eerste", "tweede", "derde", "vierde", "vijfde", "zesde", "zevende")
+
+
+def _termijnen(n, tussen=True):
+    stappen = [_stap("Oplegging van de aanslag", "10 januari 2026"), _stap("Verzoek om een betalingsregeling", soort="handeling")]
+    for i in range(n):
+        stappen.append(_stap(f"Betaling van de {RANG[i]} maandelijkse termijn", soort="handeling"))
+        if tussen and i < n - 1:
+            stappen.append(_stap("Tijdsverloop van één maand", soort="tijdsverloop"))
+    return {"stappen": stappen, "rechtssubject": {"rol": "", "naam": ""}, "vragen": []}
+
+
+@pytest.mark.parametrize("tussen", [True, False])
+def test_een_reeks_gelijke_stappen_wordt_een_stap_met_het_aantal(tussen):
+    """Meting 8 dec 2026, SO07: zes termijnen met een maand ertussen zijn elf stappen, met de rest dertien; boven de grens niet weigeren of
+    afkappen maar samenvatten, met het aantal uit het voorbeeld."""
+    item = _termijnen(6, tussen)
+    assert len(item["stappen"]) > so.MAX_STAPPEN or not tussen
+    uit = so.toets(item, ZES_TERMIJNEN)
+    assert uit["geweigerd"] == "" and uit["geschrapt"] == 0
+    assert [s["gebeurtenis"] for s in uit["stappen"]] == ["Oplegging van de aanslag", "Verzoek om een betalingsregeling",
+                                                          "Betaling van de maandelijkse termijn (6 keer)"]
+
+
+def test_een_afgekapte_reeks_valt_op_haar_aantal_in_de_feitentoets():
+    uit = so.toets(_termijnen(5), ZES_TERMIJNEN)
+    assert uit["stappen"][-1]["gebeurtenis"] == "Betaling van de maandelijkse termijn"
+    assert uit["geschrapt"] == 1 and uit["vragen"][0].startswith("Hoe vaak gebeurt ‘betaling van de maandelijkse termijn’?")
+
+
+def test_twee_gelijke_stappen_of_verschillende_stappen_zijn_geen_reeks():
+    twee = [_stap("Betaling van de eerste termijn"), _stap("Betaling van de tweede termijn")]
+    assert so.vat_reeksen_samen(twee) == twee
+    los = [_stap("Aanmaning"), _stap("Dwangbevel"), _stap("Beslag"), _stap("Betaling")]
+    assert so.vat_reeksen_samen(los) == los
+    # Een reeks eindigt op haar hoofdstap: de tussenstap erna blijft een eigen stap.
+    met_staart = [_stap(f"Betaling van de {r} termijn") for r in RANG[:3]] + [_stap("Verstrijken van een maand", soort="tijdsverloop")]
+    assert [s["gebeurtenis"] for s in so.vat_reeksen_samen(met_staart)] == ["Betaling van de termijn (3 keer)",
+                                                                            "Verstrijken van een maand"]
+
+
+def test_de_instructie_zegt_dat_een_reeks_een_stap_is():
+    assert "reeks gelijke stappen" in so.systeem() and "knip een reeks nooit af" in so.systeem()
+
+
 def test_de_deelvragen_bij_de_stappen_zijn_begrensd_op_het_scenario():
     uit = so.valideer_stappen({"deelvragen": [{"vraag": "Wie mag uitstel vragen?", "stappen": [2, 2, 7, 0, True]},
                                               {"vraag": "wie mag uitstel vragen?", "stappen": [1]},

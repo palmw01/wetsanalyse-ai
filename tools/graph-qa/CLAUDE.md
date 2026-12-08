@@ -797,8 +797,10 @@ bruikbaar is.
   (`Rol.SCENARIO_OPZET`, tool `stel_scenario_op`, de methode van de rol `intake`) geeft de stappen (gebeurtenis, moment,
   soort), het rechtssubject en vragen. **Wat niet verzonnen mag zijn, toetst de code** (`toets`): een datum, bedrag,
   termijn of getal in een stap dat het praktijkvoorbeeld niet noemt, haalt de code eruit (met zijn munt- of procentteken en
-  een voorzetsel dat erbij hoorde) en wordt een vraag; een stap zonder gebeurtenis of meer dan `MAX_STAPPEN` weigert de hele
-  opzet, en de naam van het rechtssubject heet altijd "(voorbeeld)". Zonder praktijkvoorbeeld of bij een weigering begint
+  een voorzetsel dat erbij hoorde, en lege haakjes) en wordt een vraag; een reeks gelijke stappen (de eerste, tweede, …
+  termijn, eventueel steeds met dezelfde tussenstap) vat de code samen tot één stap met het aantal ("(6 keer)"), vóór de
+  grens, zodat een lange reeks niet wordt afgekapt en een verkeerd aantal in de feitentoets valt ("Hoe vaak …?"); een stap
+  zonder gebeurtenis of daarna nog meer dan `MAX_STAPPEN` weigert de hele opzet, en de naam van het rechtssubject heet altijd "(voorbeeld)". Zonder praktijkvoorbeeld of bij een weigering begint
   de jurist met een lege stap; overslaan mag. De deelvragen-stap krijgt de stappen mee (`deelvragen_bij_stappen`, per
   deelvraag `stappen: [index]`), en die worden de koppelingen; zonder stappen is het verzoek van de deelvragen byte-gelijk.
   **Aanmaken** (`beurt._maak_scenario`): eerst het werkgebied, dan het happy scenario (herkomst `lex`, dus concept), dan de
@@ -2021,9 +2023,14 @@ horen; de api bewaart de kandidaten en de besluiten (`api/app/bronnen_run_store.
 - **De gebeurtenis per deelvraag** (2c-3, plan methode-gaten): het vertrekpunt van de zoekvragen a–d is per deelvraag
   (`gebeurtenissen_van`): de gebeurtenissen van de stappen waaraan ze hangt (de api zet ze als
   `deelvragen[].gebeurtenissen` in de invoer, `bronnen_run_store._gebeurtenissen`; een stap buiten het werkgebied telt
-  niet), anders `dossier.gebeurtenis` van het werkgebied (K2), anders geen. `Pools` bouwt één pool per gebeurtenis per
-  run; een deelvraag met meer gebeurtenissen krijgt hun kandidaten om de beurt, en bij gelijke stand telt de eerste.
-  Het bewijs draagt dan `gebeurtenissen`. Zonder koppelingen is de invoer (en de run-id) byte-gelijk; een nieuwe
+  niet), en achteraan altijd `dossier.gebeurtenis` van het werkgebied (K2); zonder beide geen. `Pools` bouwt één pool
+  per gebeurtenis per run; een deelvraag met meer gebeurtenissen krijgt hun kandidaten om de beurt, en bij gelijke stand
+  telt de eerste met een kandidaat in haar pool (`Pools.vertrek`). **De gebeurtenis van het werkgebied blijft erbij**
+  (meting `bronselectie-per-gebeurtenis-2026-12-08`): een stap is vaak een handeling ("vaststellen van de
+  betalingscapaciteit"), en de grondslag zoekt met alle woorden samen, dus haar pool was vaak leeg (19 → 1 kandidaat).
+  Een lege pool van de stap levert nu precies de pool van het werkgebied, in dezelfde volgorde. De grondslag is bewust
+  niet ruimer gemaakt: een werkwoord herkennen aan "-en" raakt ook zelfstandige naamwoorden ("kosten", "gegevens"), en
+  één woord uit de reeks geeft ruis. Het bewijs draagt `gebeurtenissen` (die van de stappen). Zonder koppelingen is de invoer (en de run-id) byte-gelijk; een nieuwe
   koppeling is een nieuwe invoer, dus Lex zoekt opnieuw. Hangt elke actieve deelvraag aan een stap met een
   gebeurtenis, dan vraagt de bronselectie niet naar die van het werkgebied (`_gebeurtenis_per_deelvraag`). De methode
   `grondslag` blijft op de gebeurtenis van het werkgebied; de pool per deelvraag draagt haar eigen grondslag (a).

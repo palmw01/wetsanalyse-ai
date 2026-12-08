@@ -1,0 +1,114 @@
+{
+ "per_geval": [
+  {
+   "id": "SO01",
+   "chronologisch": true,
+   "term_van_de_wet": 0.5,
+   "verzonnen_in_stap": [],
+   "geschrapt": 0,
+   "ontbrekend_gevraagd": 1.0,
+   "deelvraag_aan_stap": 0.75,
+   "stap_gedekt": 0.75
+  },
+  {
+   "id": "SO02",
+   "chronologisch": false,
+   "term_van_de_wet": 0.6,
+   "verzonnen_in_stap": [],
+   "geschrapt": 0,
+   "ontbrekend_gevraagd": 1.0,
+   "deelvraag_aan_stap": 1.0,
+   "stap_gedekt": 1.0
+  },
+  {
+   "id": "SO03",
+   "chronologisch": true,
+   "term_van_de_wet": 0.75,
+   "verzonnen_in_stap": [],
+   "geschrapt": 0,
+   "ontbrekend_gevraagd": 1.0,
+   "deelvraag_aan_stap": 1.0,
+   "stap_gedekt": 1.0
+  },
+  {
+   "id": "SO04",
+   "chronologisch": false,
+   "term_van_de_wet": 0.75,
+   "verzonnen_in_stap": [],
+   "geschrapt": 1,
+   "ontbrekend_gevraagd": 0.0,
+   "deelvraag_aan_stap": 1.0,
+   "stap_gedekt": 1.0
+  },
+  {
+   "id": "SO05",
+   "chronologisch": true,
+   "term_van_de_wet": 0.5,
+   "verzonnen_in_stap": [],
+   "geschrapt": 0,
+   "ontbrekend_gevraagd": 1.0,
+   "deelvraag_aan_stap": 1.0,
+   "stap_gedekt": 1.0
+  },
+  {
+   "id": "SO06",
+   "chronologisch": true,
+   "term_van_de_wet": 0.75,
+   "verzonnen_in_stap": [],
+   "geschrapt": 0,
+   "ontbrekend_gevraagd": 1.0,
+   "deelvraag_aan_stap": 1.0,
+   "stap_gedekt": 1.0
+  },
+  {
+   "id": "SO07",
+   "chronologisch": true,
+   "term_van_de_wet": 0.75,
+   "verzonnen_in_stap": [],
+   "geschrapt": 0,
+   "ontbrekend_gevraagd": 1.0,
+   "deelvraag_aan_stap": 1.0,
+   "stap_gedekt": 1.0
+  },
+  {
+   "id": "SO08",
+   "chronologisch": true,
+   "term_van_de_wet": 0.67,
+   "verzonnen_in_stap": [],
+   "geschrapt": 0,
+   "ontbrekend_gevraagd": 1.0,
+   "deelvraag_aan_stap": 1.0,
+   "stap_gedekt": 1.0
+  },
+  {
+   "id": "SO09",
+   "chronologisch": true,
+   "term_van_de_wet": 1.0,
+   "verzonnen_in_stap": [],
+   "geschrapt": 0,
+   "ontbrekend_gevraagd": 1.0,
+   "deelvraag_aan_stap": 0.86,
+   "stap_gedekt": 1.0
+  },
+  {
+   "id": "SO10",
+   "chronologisch": true,
+   "term_van_de_wet": 0.8,
+   "verzonnen_in_stap": [],
+   "geschrapt": 0,
+   "ontbrekend_gevraagd": 1.0,
+   "deelvraag_aan_stap": 1.0,
+   "stap_gedekt": 1.0
+  }
+ ],
+ "samen": {
+  "gevallen": 10,
+  "chronologisch": 8,
+  "term_van_de_wet": 0.71,
+  "verzonnen_in_stap": 0,
+  "geschrapt": 1,
+  "ontbrekend_gevraagd": 0.9,
+  "deelvraag_aan_stap": 0.96,
+  "stap_gedekt": 0.97
+ }
+}

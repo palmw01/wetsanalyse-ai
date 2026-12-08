@@ -350,14 +350,18 @@ def _overzicht(graph: GraphPort, invoer: dict[str, Any], v: Verzameling) -> tupl
 
 
 def gebeurtenissen_van(deelvraag: dict[str, Any], dossier: dict[str, Any]) -> tuple[str, ...]:
-    """Het vertrekpunt van de zoekvragen a–d bij één deelvraag (2c-3, plan methode-gaten): de gebeurtenissen van de
-    stappen waaraan ze hangt (`deelvraag.gebeurtenissen`, de api zet ze in de invoer), anders de ene gebeurtenis van
-    het werkgebied (`dossier.gebeurtenis`, K2), anders geen: dan zoekt de deelvraag alleen op haar woorden."""
-    eigen = tuple(dict.fromkeys(g for x in deelvraag.get("gebeurtenissen") or [] if (g := " ".join(str(x).split()))))
-    if eigen:
-        return eigen
-    werkgebied = (dossier.get("gebeurtenis") or "").strip()
-    return (werkgebied,) if werkgebied else ()
+    """Het vertrekpunt van de zoekvragen a–d bij één deelvraag (2c-3, plan methode-gaten): eerst de gebeurtenissen van
+    de stappen waaraan ze hangt (`deelvraag.gebeurtenissen`, de api zet ze in de invoer), dan altijd de ene gebeurtenis
+    van het werkgebied (`dossier.gebeurtenis`, K2); zonder beide geen, en dan zoekt de deelvraag alleen op haar woorden.
+
+    De gebeurtenis van het werkgebied blijft achteraan staan (meting `bronselectie-per-gebeurtenis-2026-12-08`): een stap
+    beschrijft zijn gebeurtenis als handeling ("vaststellen van de betalingscapaciteit"), en die woorden staan zelden
+    samen in één zin van de wet (`zoekvragen.grondslag`). Verving de stap het werkgebied, dan verloor de deelvraag haar
+    pool (recall 18/24 → 13/24). Nu voegt een stap toe wat hij vindt, en vindt hij niets, dan is de pool die van het
+    werkgebied."""
+    eigen = [g for x in deelvraag.get("gebeurtenissen") or [] if (g := " ".join(str(x).split()))]
+    werkgebied = " ".join(str(dossier.get("gebeurtenis") or "").split())
+    return tuple(dict.fromkeys([*eigen, *([werkgebied] if werkgebied else [])]))
 
 
 class Pools:
@@ -377,6 +381,11 @@ class Pools:
             self._per[sleutel] = pool(self._graph, gebeurtenis=gebeurtenis, regelingen=self._regelingen,
                                       buiten=self._buiten)
         return self._per[sleutel]
+
+    def vertrek(self, gebeurtenissen: tuple[str, ...]) -> str:
+        """De gebeurtenis die bij gelijke stand telt (`opties_bij_deelvraag(gebeurtenis=)`): de eerste met een
+        kandidaat in haar pool, anders de eerste. Een stap die niets vindt, verschuift de rangschikking dan niet."""
+        return next((g for g in gebeurtenissen if self.een(g)["kandidaten"]), gebeurtenissen[0] if gebeurtenissen else "")
 
     def voor(self, gebeurtenissen: tuple[str, ...]) -> dict[str, Any] | None:
         """De pool bij deze gebeurtenissen: van één de pool zelf, van meer de kandidaten om de beurt (elke bepaling
@@ -412,8 +421,8 @@ def _deelvraag(graph: GraphPort, invoer: dict[str, Any], v: Verzameling) -> tupl
     (`bepaling_opties`) aan. Zonder gebeurtenis alleen dat laatste, zoals voorheen. Zonder gekozen regelingen zijn de
     regelingen van de gebeurtenis het bereik, niet de hele graaf.
 
-    De gebeurtenis is per deelvraag (2c-3, `gebeurtenissen_van`): die van haar stappen in een scenario, anders die van
-    het werkgebied. De pools staan per gebeurtenis in `Pools`, één keer per run."""
+    De gebeurtenis is per deelvraag (2c-3, `gebeurtenissen_van`): die van haar stappen in een scenario, en achteraan
+    altijd die van het werkgebied. De pools staan per gebeurtenis in `Pools`, één keer per run."""
     from .deelvraag_zoeken import MAX_PER_DEELVRAAG
     from .zoekvragen import PLAATSEN_WOORDEN, opties_bij_deelvraag, samen_met_woorden
 
@@ -433,7 +442,7 @@ def _deelvraag(graph: GraphPort, invoer: dict[str, Any], v: Verzameling) -> tupl
         gebeurtenissen = gebeurtenissen_van(d, dossier)
         p = pools.voor(gebeurtenissen)
         regelingen = gekozen or (p["regelingen"] if p is not None else [])
-        vertrek.append(_Vertrek(gebeurtenissen[0] if gebeurtenissen else "", p, regelingen))
+        vertrek.append(_Vertrek(pools.vertrek(gebeurtenissen), p, regelingen))
     # De wetstermen één keer per deelvraag (`Zoekprofiel.wetstermen`), voor de keuze per werkgebied en per deelvraag.
     wetten = [_wetstermen(graph, d.get("vraag", ""), w.regelingen, dossier) for d, w in zip(deelvragen, vertrek, strict=True)]
     per_werkgebied = _werkgebied_kiest(graph, deelvragen, vertrek, dossier, buiten, wetten)
@@ -483,7 +492,8 @@ def _deelvraag(graph: GraphPort, invoer: dict[str, Any], v: Verzameling) -> tupl
 
 @dataclass(frozen=True)
 class _Vertrek:
-    """Waar één deelvraag vanuit zoekt: de gebeurtenis die bij gelijke stand telt (de eerste), de pool en het bereik."""
+    """Waar één deelvraag vanuit zoekt: de gebeurtenis die bij gelijke stand telt (`Pools.vertrek`), de pool en het
+    bereik."""
     gebeurtenis: str
     pool: dict[str, Any] | None
     regelingen: list[str]
