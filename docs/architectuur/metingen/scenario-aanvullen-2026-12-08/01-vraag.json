@@ -1,0 +1,136 @@
+{
+ "label": "01-vraag",
+ "conv": "f7ba85c2b33743e6",
+ "runId": "f0ad1077787f4150bb33416e03c8070d",
+ "klaar": true,
+ "seconden": 11,
+ "tokens": 1843,
+ "tekst": "Van de 3 stappen vult de analyse er 0 met een toestand en rechtsgevolgen. Bij 3 stappen zegt de analyse (nog) niets of niet genoeg. Bij de volgende stap vraag ik je wat er juridisch ontstaat.",
+ "kaart": {
+  "nr": 1,
+  "stap": "sc_gat",
+  "modus": "scenario",
+  "soort": "vraag",
+  "vraag": "Ontstaat door het opleggen van de aanslag inkomstenbelasting een betalingsverplichting van de burger jegens de ontvanger, en is dat de rechtsbetrekking die u hier wilt vastleggen?",
+  "opties": [
+   {
+    "label": "De ontvanger is belast met de invordering van de rijksbelastingen (Invorderingswet 1990 – Artikel 3, Lid 1)",
+    "waarde": "bc95b3a2cdd2"
+   }
+  ],
+  "totaal": 3,
+  "intake_id": "sc-66ff039c-0e84-406f-8b3b-982fc71d9184",
+  "meerkeuze": false,
+  "toelichting": "Stap S01.1: De inspecteur legt een aanslag inkomstenbelasting op. De stap heeft nog geen rechtsfeit, dus de relaties zeggen er niets over.",
+  "vrije_tekst": true,
+  "deelvraag_id": "st-8a7887ef09",
+  "overslaanbaar": true
+ },
+ "artefact": {
+  "ref": {
+   "scenario_id": "66ff039c-0e84-406f-8b3b-982fc71d9184",
+   "werkgebied_id": "300ee695-5487-4c93-a142-de8ba7d3e861"
+  },
+  "soort": "scenario",
+  "titel": "Aanslag tot aanmaning"
+ },
+ "meting": {
+  "seq": 8,
+  "type": "meting",
+  "keten": {
+   "rang": {},
+   "leemtes": 0,
+   "schakels": 0,
+   "leemteblokken": 0,
+   "per_verbinding": {}
+  },
+  "model": "claude-sonnet-4-6",
+  "route": "scenario_aanvullen",
+  "invoer": 1728,
+  "duur_ms": 11020,
+  "uitvoer": 115,
+  "sjabloon": {},
+  "uitkomst": "klaar",
+  "aanroepen": [
+   {
+    "ms": 6460,
+    "rol": "scenario_verband",
+    "model": "claude-sonnet-4-6",
+    "invoer": 1728,
+    "uitvoer": 115,
+    "berichten": 1,
+    "cache_lees": 0,
+    "tools_hash": "ae285ecd864f",
+    "system_hash": "5d842d8c71d2",
+    "beurt_tekens": 693,
+    "tools_aantal": 1,
+    "tools_tekens": 468,
+    "cache_schrijf": 0,
+    "samenstelling": {
+     "beurt": 740,
+     "overig": 466,
+     "methode": 2402
+    },
+    "historie_tekens": 0,
+    "cache_schrijf_1u": 0,
+    "system_stabiel_tekens": 2389,
+    "system_variabel_tekens": 0
+   }
+  ],
+  "agentvorm": "centraal",
+  "cache_lees": 0,
+  "modelrondes": 1,
+  "cache_schrijf": 0,
+  "contextopbouw": {
+   "som": {
+    "invoer": 1728,
+    "uitvoer": 115,
+    "cache_lees": 0,
+    "cache_schrijf": 0
+   },
+   "run_id": "f0ad1077787f4150bb33416e03c8070d",
+   "versie": 1,
+   "agenten": [],
+   "verbruik": [
+    {
+     "rol": "scenario_verband",
+     "duur": 6460,
+     "model": "claude-sonnet-4-6",
+     "invoer": 1728,
+     "uitvoer": 115,
+     "aanroepen": 1,
+     "cache_lees": 0,
+     "cache_schrijf": 0
+    }
+   ],
+   "aanroepen": [
+    {
+     "ms": 6460,
+     "rol": "scenario_verband",
+     "invoer": 1728,
+     "totaal": 1728,
+     "uitvoer": 115,
+     "cache_lees": 0,
+     "tools_hash": "ae285ecd864f",
+     "system_hash": "5d842d8c71d2",
+     "cache_schrijf": 0
+    }
+   ],
+   "profiel_id": "",
+   "ouder_run_id": "",
+   "profiel_versie": ""
+  },
+  "toolaanroepen": 0,
+  "eerste_tekst_ms": 10859
+ },
+ "status": [],
+ "soorten": [
+  "bronstand",
+  "vraagkaart",
+  "artefact",
+  "conversation_id",
+  "opgeslagen",
+  "meting",
+  "done"
+ ]
+}

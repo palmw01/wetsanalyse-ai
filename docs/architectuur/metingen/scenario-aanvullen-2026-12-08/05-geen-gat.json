@@ -1,0 +1,52 @@
+{
+ "label": "05-geen-gat",
+ "conv": "e6327ed7005f4a9b",
+ "runId": "e45c9cd1229a4205b94fef383bd8d4d8",
+ "klaar": true,
+ "seconden": 1,
+ "tokens": 0,
+ "tekst": "Van de 3 stappen vult de analyse er 0 met een toestand en rechtsgevolgen. Bij 3 stappen zegt de analyse (nog) niets of niet genoeg.",
+ "kaart": null,
+ "artefact": {
+  "ref": {
+   "scenario_id": "66ff039c-0e84-406f-8b3b-982fc71d9184",
+   "werkgebied_id": "300ee695-5487-4c93-a142-de8ba7d3e861"
+  },
+  "soort": "scenario",
+  "titel": "Aanslag tot aanmaning"
+ },
+ "meting": {
+  "seq": 6,
+  "type": "meting",
+  "keten": {
+   "rang": {},
+   "leemtes": 0,
+   "schakels": 0,
+   "leemteblokken": 0,
+   "per_verbinding": {}
+  },
+  "model": "claude-sonnet-4-6",
+  "route": "scenario_aanvullen",
+  "invoer": 0,
+  "duur_ms": 679,
+  "uitvoer": 0,
+  "sjabloon": {},
+  "uitkomst": "klaar",
+  "aanroepen": [],
+  "agentvorm": "centraal",
+  "cache_lees": 0,
+  "modelrondes": 0,
+  "cache_schrijf": 0,
+  "toolaanroepen": 0,
+  "eerste_tekst_ms": 546
+ },
+ "status": [],
+ "soorten": [
+  "bronstand",
+  "artefact",
+  "conversation_id",
+  "opgeslagen",
+  "meting",
+  "done"
+ ]
+}

@@ -1,0 +1,222 @@
+{
+ "werkgebied_id": "300ee695-5487-4c93-a142-de8ba7d3e861",
+ "scenario_id": "66ff039c-0e84-406f-8b3b-982fc71d9184",
+ "bronnen": {
+  "urn:bwb:BWBR0004770:artikel:3:lid:1": "867f7a4d-91be-45b6-a223-d94e594ea38d",
+  "urn:bwb:BWBR0004770:artikel:9:lid:1": "63509f05-aa6f-4492-8a94-506b7fe037f9",
+  "urn:bwb:BWBR0004770:artikel:11": "9abb8cd9-d457-40f3-8c39-ed77e957a70f",
+  "urn:bwb:BWBR0004770:artikel:12:lid:1": "ec02d566-7876-4625-a1bb-11ff4ff06463"
+ },
+ "scenario": {
+  "id": "66ff039c-0e84-406f-8b3b-982fc71d9184",
+  "werkgebied_id": "300ee695-5487-4c93-a142-de8ba7d3e861",
+  "sid": "S01",
+  "nr": 1,
+  "volgorde": 1,
+  "status": "concept",
+  "revisie": 1,
+  "naam": "Aanslag tot aanmaning",
+  "happy": true,
+  "variant_van_sid": "",
+  "inhoud": {
+   "naam": "Aanslag tot aanmaning",
+   "happy": true,
+   "stappen": [
+    {
+     "id": "st-8a7887ef09",
+     "soort": "handeling",
+     "moment": "",
+     "bronnen": [
+      {
+       "id": "867f7a4d-91be-45b6-a223-d94e594ea38d",
+       "soort": "bronselectie",
+       "bestaat": true,
+       "label": "Invorderingswet 1990 – Artikel 3, Lid 1"
+      },
+      {
+       "id": "63509f05-aa6f-4492-8a94-506b7fe037f9",
+       "soort": "bronselectie",
+       "bestaat": true,
+       "label": "Invorderingswet 1990 – Artikel 9, Lid 1"
+      }
+     ],
+     "rechtsfeit": null,
+     "gebeurtenis": "De inspecteur legt een aanslag inkomstenbelasting op",
+     "toelichting": "",
+     "toestand_na": [],
+     "toestand_voor": [],
+     "rechtsgevolgen": [],
+     "buiten_werkgebied": null,
+     "nr": "S01.1",
+     "deelvragen": []
+    },
+    {
+     "id": "st-b780763de3",
+     "soort": "tijdsverloop",
+     "moment": "",
+     "bronnen": [
+      {
+       "id": "63509f05-aa6f-4492-8a94-506b7fe037f9",
+       "soort": "bronselectie",
+       "bestaat": true,
+       "label": "Invorderingswet 1990 – Artikel 9, Lid 1"
+      }
+     ],
+     "rechtsfeit": null,
+     "gebeurtenis": "De betalingstermijn verstrijkt zonder betaling",
+     "toelichting": "",
+     "toestand_na": [],
+     "toestand_voor": [],
+     "rechtsgevolgen": [],
+     "buiten_werkgebied": null,
+     "nr": "S01.2",
+     "deelvragen": []
+    },
+    {
+     "id": "st-fb6456e7f1",
+     "soort": "handeling",
+     "moment": "",
+     "bronnen": [
+      {
+       "id": "9abb8cd9-d457-40f3-8c39-ed77e957a70f",
+       "soort": "bronselectie",
+       "bestaat": true,
+       "label": "Invorderingswet 1990 – Artikel 11"
+      },
+      {
+       "id": "ec02d566-7876-4625-a1bb-11ff4ff06463",
+       "soort": "bronselectie",
+       "bestaat": true,
+       "label": "Invorderingswet 1990 – Artikel 12, Lid 1"
+      }
+     ],
+     "rechtsfeit": null,
+     "gebeurtenis": "De ontvanger zendt een aanmaning",
+     "toelichting": "",
+     "toestand_na": [],
+     "toestand_voor": [],
+     "rechtsgevolgen": [],
+     "buiten_werkgebied": null,
+     "nr": "S01.3",
+     "deelvragen": []
+    }
+   ],
+   "afwijking": "",
+   "toelichting": "",
+   "variant_van": "",
+   "rechtssubject": {
+    "rol": "de belastingschuldige",
+    "naam": "Jan (voorbeeld)"
+   },
+   "praktijkvoorbeeld_id": ""
+  },
+  "besluit": null,
+  "herkomst": "jurist",
+  "aangemaakt_door": "palmw01",
+  "aangemaakt": "2026-12-08T20:10:15.415846+00:00",
+  "gewijzigd": "2026-12-08T20:10:15.415846+00:00",
+  "signalen": {
+   "open": [],
+   "besloten": []
+  },
+  "naspeling": null
+ },
+ "voorstel": {
+  "scenario_id": "66ff039c-0e84-406f-8b3b-982fc71d9184",
+  "sid": "S01",
+  "revisie": 1,
+  "status": "concept",
+  "telling": {
+   "stappen": 3,
+   "met_voorstel": 0,
+   "met_gat": 3,
+   "over_te_nemen": 0
+  },
+  "stappen": [
+   {
+    "stap_id": "st-8a7887ef09",
+    "nr": "S01.1",
+    "gebeurtenis": "De inspecteur legt een aanslag inkomstenbelasting op",
+    "toen": {
+     "toestand_voor": [],
+     "toestand_na": [],
+     "rechtsgevolgen": []
+    },
+    "voorstel": {
+     "toestand_voor": [],
+     "toestand_na": [],
+     "rechtsgevolgen": []
+    },
+    "overnemen": {
+     "toestand_voor": [],
+     "toestand_na": [],
+     "rechtsgevolgen": []
+    },
+    "verschillen": [],
+    "over_te_nemen": false,
+    "gaten": [
+     {
+      "code": "geen_rechtsfeit",
+      "reden": "De stap heeft nog geen rechtsfeit, dus de relaties zeggen er niets over."
+     }
+    ]
+   },
+   {
+    "stap_id": "st-b780763de3",
+    "nr": "S01.2",
+    "gebeurtenis": "De betalingstermijn verstrijkt zonder betaling",
+    "toen": {
+     "toestand_voor": [],
+     "toestand_na": [],
+     "rechtsgevolgen": []
+    },
+    "voorstel": {
+     "toestand_voor": [],
+     "toestand_na": [],
+     "rechtsgevolgen": []
+    },
+    "overnemen": {
+     "toestand_voor": [],
+     "toestand_na": [],
+     "rechtsgevolgen": []
+    },
+    "verschillen": [],
+    "over_te_nemen": false,
+    "gaten": [
+     {
+      "code": "geen_rechtsfeit",
+      "reden": "De stap heeft nog geen rechtsfeit, dus de relaties zeggen er niets over."
+     }
+    ]
+   },
+   {
+    "stap_id": "st-fb6456e7f1",
+    "nr": "S01.3",
+    "gebeurtenis": "De ontvanger zendt een aanmaning",
+    "toen": {
+     "toestand_voor": [],
+     "toestand_na": [],
+     "rechtsgevolgen": []
+    },
+    "voorstel": {
+     "toestand_voor": [],
+     "toestand_na": [],
+     "rechtsgevolgen": []
+    },
+    "overnemen": {
+     "toestand_voor": [],
+     "toestand_na": [],
+     "rechtsgevolgen": []
+    },
+    "verschillen": [],
+    "over_te_nemen": false,
+    "gaten": [
+     {
+      "code": "geen_rechtsfeit",
+      "reden": "De stap heeft nog geen rechtsfeit, dus de relaties zeggen er niets over."
+     }
+    ]
+   }
+  ]
+ }
+}

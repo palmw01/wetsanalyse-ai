@@ -158,7 +158,7 @@ Uit de verkenning van `origin/master` (8 dec 2026):
   - de tokens.
 - **Klaar als.** Een scenario met geannoteerde stapbronnen krijgt zijn toestand en rechtsgevolgen voorgesteld, en de
   jurist neemt ze over. Elk gat krijgt een vraag, en niets wordt stil aangevuld.
-- **Stand (8 dec 2026): gebouwd, PR naar master; de meting volgt op acceptatie.** De route is een eigen node
+- **Stand (8 dec 2026): gebouwd (#2223, bundel 215) en gemeten op acceptatie** ([`scenario-aanvullen-2026-12-08`](metingen/scenario-aanvullen-2026-12-08/README.md): 3 van 3 stappen gevuld, 0 verzonnen kandidaten, niets in de laag, 3.687 tokens; open: een kandidaat die niet past bij de vraag, en de samenvatting na het aanvullen). De route is een eigen node
   (`agent/nodes/scenario_aanvullen.py`, rekenkern `agent/scenario_aanvullen.py`), niet `is_scenariovraag` breder: die
   hoort bij de intake (opstellen uit het praktijkvoorbeeld), deze vraagt "uit de analyse" (`is_aanvulvraag`) of de actie
   `scenario_aanvullen` (`SCENARIO_ACTIES`, de suggestie *Vul het scenario aan uit de analyse* bij het werkgebied, en

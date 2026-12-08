@@ -1,0 +1,136 @@
+{
+ "label": "03-stap2-getypt",
+ "conv": "f7ba85c2b33743e6",
+ "runId": "bbb5c1dd8b9749d3adb631bd9e9a2fb6",
+ "klaar": true,
+ "seconden": 8,
+ "tokens": 1844,
+ "tekst": "Ik heb het als concept in het scenario gezet; de relatie in de annotatie leg je zelf vast. Bij de volgende stap vraag ik je wat er juridisch ontstaat.",
+ "kaart": {
+  "nr": 1,
+  "stap": "sc_gat",
+  "modus": "scenario",
+  "soort": "vraag",
+  "vraag": "Ontstaat er door het verzenden van de aanmaning een bevoegdheid voor de ontvanger om een dwangbevel uit te vaardigen, of vindt die bevoegdheid haar grondslag al eerder?",
+  "opties": [
+   {
+    "label": "De invordering van de belastingaanslag kan geschieden bij een door de ontvanger uit te vaardigen dwangbevel. (Invorderingswet 1990 – Artikel 12, Lid 1)",
+    "waarde": "880006c438e4"
+   }
+  ],
+  "totaal": 1,
+  "intake_id": "sc-66ff039c-0e84-406f-8b3b-982fc71d9184",
+  "meerkeuze": false,
+  "toelichting": "Stap S01.3: De ontvanger zendt een aanmaning. De stap heeft nog geen rechtsfeit, dus de relaties zeggen er niets over.",
+  "vrije_tekst": true,
+  "deelvraag_id": "st-fb6456e7f1",
+  "overslaanbaar": true
+ },
+ "artefact": {
+  "ref": {
+   "scenario_id": "66ff039c-0e84-406f-8b3b-982fc71d9184",
+   "werkgebied_id": "300ee695-5487-4c93-a142-de8ba7d3e861"
+  },
+  "soort": "scenario",
+  "titel": "Aanslag tot aanmaning"
+ },
+ "meting": {
+  "seq": 9,
+  "type": "meting",
+  "keten": {
+   "rang": {},
+   "leemtes": 0,
+   "schakels": 0,
+   "leemteblokken": 0,
+   "per_verbinding": {}
+  },
+  "model": "claude-sonnet-4-6",
+  "route": "scenario_aanvullen",
+  "invoer": 1733,
+  "duur_ms": 8032,
+  "uitvoer": 111,
+  "sjabloon": {},
+  "uitkomst": "klaar",
+  "aanroepen": [
+   {
+    "ms": 3414,
+    "rol": "scenario_verband",
+    "model": "claude-sonnet-4-6",
+    "invoer": 1733,
+    "uitvoer": 111,
+    "berichten": 1,
+    "cache_lees": 0,
+    "tools_hash": "ae285ecd864f",
+    "system_hash": "5d842d8c71d2",
+    "beurt_tekens": 717,
+    "tools_aantal": 1,
+    "tools_tekens": 468,
+    "cache_schrijf": 0,
+    "samenstelling": {
+     "beurt": 764,
+     "overig": 466,
+     "methode": 2402
+    },
+    "historie_tekens": 0,
+    "cache_schrijf_1u": 0,
+    "system_stabiel_tekens": 2389,
+    "system_variabel_tekens": 0
+   }
+  ],
+  "agentvorm": "centraal",
+  "cache_lees": 0,
+  "modelrondes": 1,
+  "cache_schrijf": 0,
+  "contextopbouw": {
+   "som": {
+    "invoer": 1733,
+    "uitvoer": 111,
+    "cache_lees": 0,
+    "cache_schrijf": 0
+   },
+   "run_id": "bbb5c1dd8b9749d3adb631bd9e9a2fb6",
+   "versie": 1,
+   "agenten": [],
+   "verbruik": [
+    {
+     "rol": "scenario_verband",
+     "duur": 3414,
+     "model": "claude-sonnet-4-6",
+     "invoer": 1733,
+     "uitvoer": 111,
+     "aanroepen": 1,
+     "cache_lees": 0,
+     "cache_schrijf": 0
+    }
+   ],
+   "aanroepen": [
+    {
+     "ms": 3414,
+     "rol": "scenario_verband",
+     "invoer": 1733,
+     "totaal": 1733,
+     "uitvoer": 111,
+     "cache_lees": 0,
+     "tools_hash": "ae285ecd864f",
+     "system_hash": "5d842d8c71d2",
+     "cache_schrijf": 0
+    }
+   ],
+   "profiel_id": "",
+   "ouder_run_id": "",
+   "profiel_versie": ""
+  },
+  "toolaanroepen": 0,
+  "eerste_tekst_ms": 7834
+ },
+ "status": [],
+ "soorten": [
+  "bronstand",
+  "vraagkaart",
+  "artefact",
+  "conversation_id",
+  "opgeslagen",
+  "meting",
+  "done"
+ ]
+}
