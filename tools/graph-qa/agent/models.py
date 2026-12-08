@@ -100,7 +100,9 @@ class IntakeActie(BaseModel):
                   # De keuzekaart van de begrippen-agent (`intake_id` `bk-…`): welk begrip bedoel je?
                   "begrip_kiezen",
                   # Een subagent (`intake_id` `sa-<delegatie>`, ADR-016 §A4, §A5): zijn vraag, en de bevestiging.
-                  "sa_vraag", "sa_start"]
+                  "sa_vraag", "sa_start",
+                  # Een gat in het juridisch scenario (`intake_id` `sc-<scenario>`, fase 5c).
+                  "sc_gat"]
     # `aanmaken` sluit het samenstellen af, `opslaan` het aanvullen van een bestaand werkgebied.
     actie: Literal["antwoord", "overslaan", "wijzig", "aanmaken", "opslaan", "afbreken", "klaar"] = "antwoord"
     keuzes: list[str] = Field(default_factory=list, max_length=20)
@@ -210,7 +212,7 @@ Actie = Literal["werkgebied_annoteren", "deelvragen_annoteren", "deelvragen_voor
                 "regels_inventariseren", "regels_opstellen", "regels_toetsen", "regels_uitsluiting",
                 "regels_voorbeelden",
                 "regelingen", "klassen", "werkgebieden", "connectors", "graaf", "documenten", "regels", "kies_lezing",
-                "diagram_uitwerken", "lezingen_onderbouwen", "interpretatie_zoeken"]
+                "diagram_uitwerken", "lezingen_onderbouwen", "interpretatie_zoeken", "scenario_aanvullen"]
 # Een regie binnen het werkgebied (ADR-012): de regisseur verdeelt het werk over deelgesprekken. Geen taak van een agent
 # maar een eigen stroom (`agent/regie/regisseur.py`); met `plan_id` start hij het bevestigde plan. `regie_uitwerken` (G11):
 # de volgende fase langs de werkvolgorde van het werkgebied (`regie/werkvolgorde.py`).
@@ -227,6 +229,9 @@ DIAGRAM_ACTIES = ("diagram_uitwerken",)
 # De leesronde (G12, fase 5e, `agent/leesronde.py`): *Onderbouw de lezingen* bij een open punt en *Zoek de interpretatie*
 # bij een begrip. Het plan komt uit code, de subagents starten pas na de bevestiging; Lex kiest geen lezing.
 LEESRONDE_ACTIES = ("lezingen_onderbouwen", "interpretatie_zoeken")
+# Lex vult het juridisch scenario aan uit de analyse (fase 5c, `agent/scenario_aanvullen.py`): het stapvoorstel in code,
+# een model alleen bij een gat.
+SCENARIO_ACTIES = ("scenario_aanvullen",)
 # Acties die eerst om een bevestiging vragen; alleen daar hoort `bevestigd` bij.
 BEVESTIG_ACTIES = ("werkgebied_annoteren", "deelvragen_annoteren", "begrippen_meedenken")
 

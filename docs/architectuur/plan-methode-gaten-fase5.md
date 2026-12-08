@@ -158,6 +158,16 @@ Uit de verkenning van `origin/master` (8 dec 2026):
   - de tokens.
 - **Klaar als.** Een scenario met geannoteerde stapbronnen krijgt zijn toestand en rechtsgevolgen voorgesteld, en de
   jurist neemt ze over. Elk gat krijgt een vraag, en niets wordt stil aangevuld.
+- **Stand (8 dec 2026): gebouwd, PR naar master; de meting volgt op acceptatie.** De route is een eigen node
+  (`agent/nodes/scenario_aanvullen.py`, rekenkern `agent/scenario_aanvullen.py`), niet `is_scenariovraag` breder: die
+  hoort bij de intake (opstellen uit het praktijkvoorbeeld), deze vraagt "uit de analyse" (`is_aanvulvraag`) of de actie
+  `scenario_aanvullen` (`SCENARIO_ACTIES`, de suggestie *Vul het scenario aan uit de analyse* bij het werkgebied, en
+  *Vul aan met Lex* op het voorstel van 5b als er een gat is). De route neemt niets zelf over: overnemen doet de jurist in
+  het paneel van 5b. Ze vraagt bij de eerste stap met een gat, en na elk antwoord bij de volgende (`vraagkaart` met
+  `modus: "scenario"`, stap `sc_gat`, `deelvraag_id` = de stap). De stapbronnen zijn de bronselecties van de stap, en
+  anders die van de deelvragen die aan de stap hangen. Een keuze wordt bij de klik opnieuw getoetst tegen dat aanbod; een
+  getypt antwoord wordt een rechtsbetrekking zonder verwijzing. Een 412 zegt dat iemand het scenario intussen wijzigde.
+  Tests: `tools/graph-qa/tests/routes/test_scenario_aanvullen.py`, het verzoek in `tests/context/test_modelverzoeken.py`.
 
 ## 6. Delen 5d en 5e: lezingen onderbouwen (G12)
 

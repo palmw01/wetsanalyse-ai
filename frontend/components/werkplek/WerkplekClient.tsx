@@ -180,6 +180,8 @@ export function WerkplekClient({
   const connectorRef = useRef(connectorStand);
   connectorRef.current = connectorStand;
   const connectorsTeBewaren = useRef(false);
+  // De beurten met een vraagkaartje: een scenario dat Lex aanvult (fase 5c) blijft dan een antwoord met de open vraag.
+  const metKaartje = useRef(new Set<string>());
   // De plugins (plan contenttoets, C4): wat de beheerder aanbiedt en de eigen keuze van dit gesprek, in hetzelfde menu.
   const aangebodenPlugins = usePlugins(!demo);
   const [gesprekPlugins, setGesprekPlugins] = useState<string[] | null>(null);
@@ -750,7 +752,7 @@ export function WerkplekClient({
           if (breed) wisselPaneel(undefined, { ook: () => { setNodeDoel(undefined); setCtx(lijstContext(l)); } });
         },
         onKeuzekaart: (k) => updateItem(antId, { keuzekaart: k }),
-        onVraagkaart: (k) => updateItem(antId, { vraagkaart: k }),
+        onVraagkaart: (k) => { metKaartje.current.add(antId); updateItem(antId, { vraagkaart: k }); },
         onDoel: (d) => p.pas({ type: "doel", doel: d }),
         onKandidaten: (k, kz) => p.pas({ type: "kandidaten", kandidaten: k, keuze: kz }),
         onReeksEvent: (ev) => {
@@ -862,7 +864,8 @@ export function WerkplekClient({
   ) {
     // Een artefact van een werkgebied (begripsvoorstellen, gevonden bepalingen): de chip, en het paneel open.
     const begrippen = werkgebiedArtefactVan(uitkomst.artefact);
-    if (begrippen?.soort === "bronselectie") {
+    // Zo ook het scenario dat Lex aanvult (fase 5c) als de beurt een vraag stelt: het kaartje blijft de open vraag.
+    if (begrippen?.soort === "bronselectie" || (begrippen?.soort === "scenario" && metKaartje.current.has(antId))) {
       // Het antwoord en het kaartje staan al in beeld; het paneel ernaast toont de stand per deelvraag. Op een
       // smal scherm niet vanzelf: daar ligt het paneel over de vraag die je moet beantwoorden.
       if (breed) wisselPaneel(begrippen, { opnieuw: true, ook: () => setNodeDoel(undefined) });

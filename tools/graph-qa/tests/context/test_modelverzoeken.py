@@ -25,6 +25,7 @@ from typing import Any, Callable
 import pytest
 
 from agent import deelvragen as dv
+from agent import scenario_aanvullen as sav
 from agent import scenario_opzet as so
 from agent import werkgebied_intake as wi
 from agent.begrippen_pipeline import classificatie as begrip_classificatie
@@ -280,6 +281,16 @@ def test_scenario_variant():
                "Jansen vraagt pas na de dagtekening van het dwangbevel uitstel.",
                happy=[{"gebeurtenis": "Aanslag vastgesteld", "moment": "", "soort": "handeling"}])
     _vergelijk("scenario_variant", llm.calls)
+
+
+def test_scenario_verband():
+    llm = Opnemer()
+    stap = {"stap_id": "st-2", "nr": "S01.2", "gebeurtenis": "De betalingstermijn verstrijkt",
+            "toen": {"toestand_voor": [{"tekst": "Jansen moet de aanslag betalen"}]},
+            "gaten": [{"code": "geen_relatie", "reden": "Geen relatie geeft het gevolg van deze stap."}]}
+    aanbod = [{"id": "el-1", "tekst": "is de belastingschuldige een aanmaning verschuldigd", "bepaling": "Artikel 11"}]
+    sav.stel_vraag(llm, "m", stap, "Analysevraag: Wanneer volgt een aanmaning?", aanbod)
+    _vergelijk("scenario_verband", llm.calls)
 
 
 def test_deelvragen_bij_stappen():
