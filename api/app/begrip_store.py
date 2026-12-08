@@ -36,7 +36,7 @@ from typing import Any, Awaitable, Callable
 
 from bronmodel.begrip import eigen_toelichting  # de vindplaatsregel telt niet als toelichting (S6), ook voor graph-qa
 from fastapi import HTTPException
-from sqlalchemy import delete, func, insert, or_, select, update
+from sqlalchemy import and_, delete, func, insert, or_, select, update
 
 from . import annotatie_v2_store as annotaties, db
 from .annotatie_export import cel
@@ -61,6 +61,14 @@ GENERIEK = "generiek"
 
 def kader_iri(werkgebied_id: str | None) -> str:
     return f"urn:wa:kader:{werkgebied_id or GENERIEK}"
+
+
+def met_passage(werkgebied_id: str):
+    """De koppelingen die een begrip in dit werkgebied aan een passage hangen: niet verwijderd en niet afgewezen. Eén
+    voorwaarde voor de herleiding (de keten van een begrip naar zijn bronnode) en de scenariocontrole (een begrip in een
+    stap telt als bron); zo spreken toets en herleiding elkaar niet tegen."""
+    k = db.begrip_koppelingen
+    return and_(k.c.werkgebied_id == werkgebied_id, k.c.verwijderd.is_(None), k.c.beoordeling != "afgewezen")
 
 
 def in_werkgebied(werkgebied_id: str):

@@ -33,6 +33,7 @@ from .begrip_onderhoud_store import herbeoordelingen
 from .routers.auth import actieve_userid
 from .werkgebied_inventaris import Resolver
 from .werkgebied_werkvoorraad import eenheden, met_deelvraagrol
+from .werkgebied_rapport import meervoud
 
 log = logging.getLogger(__name__)
 
@@ -56,7 +57,8 @@ ASPECTEN: tuple[tuple[str, str, str], ...] = (
      "waardebereik."),
     ("praktijkvoorbeelden", "Praktijkvoorbeelden", "Een happy scenario; elk rechtsfeit met een bron en een gevolg; elk "
      "scenario nagespeeld op zijn laatste versie, zonder open signalen."),
-    ("reviewbaarheid", "Reviewbaarheid", "Ontbrekend uitvoeringsbeleid is gesignaleerd, en elk besluit zegt wie en wanneer."),
+    ("reviewbaarheid", "Reviewbaarheid", "Elk open punt heeft een vervolgstap, ontbrekend uitvoeringsbeleid is "
+     "gesignaleerd, en elk besluit zegt wie en wanneer."),
 )
 DOOR_DE_JURIST = ("grammatica", "interpretatie")
 _WEG_REGEL = ("afgewezen", "vervangen")
@@ -232,7 +234,7 @@ def _praktijkvoorbeelden(wg: dict, scenarios: list[dict], controle: dict) -> dic
             punten.append("Nog niet nagespeeld.")
         else:
             if not n["afgerond"]:
-                punten.append(f"De naspeling is niet af: {n['telling']['open']} stappen zonder oordeel.")
+                punten.append(f"De naspeling is niet af: {meervoud(n['telling']['open'], 'stap', 'stappen')} zonder oordeel.")
             if n["telling"].get("klopt_niet"):
                 k = n["telling"]["klopt_niet"]
                 punten.append(f"Bij het naspelen {'klopte 1 stap' if k == 1 else f'klopten {k} stappen'} niet.")
@@ -256,6 +258,9 @@ def _reviewbaarheid(punten: list[dict]) -> dict:
         if p["soort"] == "ontbrekend_uitvoeringsbeleid" and p["status"] == "open":
             items.append(_item(vraag, ["Ontbrekend uitvoeringsbeleid, nog niet gesignaleerd aan "
                                        f"{p['geadresseerde']}."], "open_punt", p["id"]))
+        elif open_punt_store.zonder_vervolgstap(p["soort"], p["status"], p["inhoud"]):
+            items.append(_item(vraag, ["Nog open, zonder vervolgstap: zeg wat er getoetst moet worden."], "open_punt",
+                               p["id"]))
         elif p["status"] != "open" and not (keuze.get("door") and keuze.get("op")):
             items.append(_item(vraag, ["Het besluit zegt niet wie het nam of wanneer."], "open_punt", p["id"]))
     return _aspect("reviewbaarheid", items, van_toepassing=bool(punten))

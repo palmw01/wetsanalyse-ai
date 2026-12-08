@@ -1085,8 +1085,8 @@ def _markering(m: Markering, eigen_iri: str = "", in_tekst: bool = False) -> lis
     eens: de tekst staat er al, met dezelfde kleur en hetzelfde nummer."""
     # Een terugval draagt geen klasse: zeg dat, en noem de keuze.
     kop = m.klasse or "Nog geen klasse (" + ", ".join(m.alternatieven) + ")"
-    if m.subtype:
-        kop += f", {m.subtype}"
+    if m.subtype.strip():
+        kop += f", {m.subtype.strip()}"
     nummer = f"{m.nr} · " if m.nr else ""
     uit: list[Regel] = [*BLOK, (MARKERING + m.klasse, f"{nummer}{kop} · {_LIFECYCLE.get(m.lifecycle, m.lifecycle)}")]
     if not in_tekst:

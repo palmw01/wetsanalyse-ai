@@ -39,7 +39,7 @@ from .werkgebied_rapport import (DOSSIERVELDEN, Afbakening, Afwijking, Artikel, 
                                  Onbereikbaar, OpenGroep, OpenPunt, OpenPuntLezing, OpenPuntToets, OpenRelatie, Passage, Rapport, Regel, Regeling, RegelingInfo, Span, Structuurdeel, Verwijzing, Relatie, Selectie, Signaal,
                                  DocumentCitaat, GedeeldDocument, Scenario, ScenarioBetrekking, ScenarioGevolg, ScenarioStap, Stand, Telling, Toets, ToetsAspect, UitgeslotenBron, Verantwoording, Voorbeeld, Voorblad, Wettekst, Zoekdekking, Zoekregeling,
                                  Afleidingsregel, Oplevering, RegelDrager, RegelVoorbeeld, Interpretatiebron, Validatie,
-                                 BESLUITEN, datum, datum_tijd, inhoud_hash, kort, oplevering_regels, rapport_regels)
+                                 BESLUITEN, datum, datum_tijd, inhoud_hash, kort, meervoud, oplevering_regels, rapport_regels)
 
 log = logging.getLogger(__name__)
 
@@ -720,10 +720,16 @@ def _aanhaking(a: dict, data: dict, nodes: dict[str, dict]) -> str:
     if soort == "markering":
         e = next((e for e in [*data["inventaris"]["elementen"], *data["inventaris"]["afgewezen"]] if e["id"] == id_), None)
         if e:
-            return f"markering “{e.get('tekst', '')}” ({e.get('klasse', '')}, {_vindplaats(e.get('bron_iri', ''), nodes)})"
+            # Alleen wat er is: zonder vindplaats geen "(Tijdsaanduiding, )" (acceptatietest fase 3, 8 dec 2026).
+            delen = [x for x in (e.get("klasse", ""), _vindplaats(e.get("bron_iri", ""), nodes)) if x.strip()]
+            return f"markering “{e.get('tekst', '')}”" + (f" ({', '.join(delen)})" if delen else "")
         return f"markering {id_}" + ("" if a.get("bestaat", True) else " (bestaat niet meer)")
     if soort == "werkgebied":
         return "het werkgebied"
+    if soort == "stap":
+        st = next(({**st, "sid": sc["sid"]} for sc in data.get("scenarios") or []
+                   for st in sc["inhoud"].get("stappen") or [] if st.get("id") == id_), None)
+        return open_punt_store.stap_label(st) if st else f"stap {id_} (bestaat niet meer)"
     naam = next((r["naam"] for r in data.get("regels") or [] if r["id"] == id_), "")
     return (f"geval “{a['geval']}” van " if soort == "geval" else "") + (f"regel “{naam}”" if naam else f"regel {id_}") + (
         "" if a.get("bestaat", True) else " (bestaat niet meer)")
@@ -838,7 +844,7 @@ def _naspeling_zin(n: dict | None) -> str:
     if n.get("afgerond"):
         zin = f"Nagespeeld op revisie {n['scenario_revisie']} ({datum_tijd(n['afgerond'])}): {', '.join(delen)}."
     else:
-        zin = f"Naspelen begonnen op revisie {n['scenario_revisie']} ({datum_tijd(n['begonnen'])}); {t['open']} stappen nog open."
+        zin = f"Naspelen begonnen op revisie {n['scenario_revisie']} ({datum_tijd(n['begonnen'])}); {meervoud(t['open'], 'stap', 'stappen')} nog open."
     return zin + (" Het scenario veranderde daarna: opnieuw naspelen." if n.get("opnieuw_naspelen") else "")
 
 

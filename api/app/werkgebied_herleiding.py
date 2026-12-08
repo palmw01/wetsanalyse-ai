@@ -33,7 +33,7 @@ from sqlalchemy import select
 from . import annotatie_v2_store as annotaties, bestandsnaam, db
 from .annotatie_export import cel
 from .auth import require_client
-from .begrip_store import in_werkgebied
+from .begrip_store import in_werkgebied, met_passage
 from .regel_store import contextbronnen
 from .routers.auth import actieve_userid
 from .scenario_naspelen import stapselectie
@@ -99,7 +99,7 @@ class _Gegevens:
                               in_werkgebied(werkgebied_id)))).all()}
         k = db.begrip_koppelingen
         for r in (await conn.execute(select(k.c.begrip_id, k.c.element_id, k.c.rol, k.c.bewijs).where(
-                k.c.werkgebied_id == werkgebied_id, k.c.verwijderd.is_(None), k.c.beoordeling != "afgewezen")
+                met_passage(werkgebied_id))
                 .order_by(k.c.toegevoegd, k.c.id))).all():
             self.koppelingen.setdefault(r.begrip_id, []).append(
                 {"element_id": r.element_id, "rol": r.rol, "bewijs": r.bewijs or {}})

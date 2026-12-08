@@ -161,6 +161,39 @@ async def test_interpretatie_en_reviewbaarheid(client):
     assert _a(doc, "reviewbaarheid")["oordeel"] == "voldoende"
 
 
+
+async def test_een_open_punt_zonder_vervolgstap_is_geen_voldoende(client):
+    """Rubriek Reviewbaarheid: "open vragen hebben impact en vervolgstap" (acceptatietest fase 3, 8 dec 2026: het aspect
+    sprong van niet van toepassing naar voldoende door een open onderzoekspunt zonder vervolgstap)."""
+    wg = (await _bron(client, await _nieuw(client), bron_iri=ART))["werkgebied"]
+    ids = await _annoteer()
+    url = f"{WG}/{wg['id']}/open-punten"
+    aan = [{"soort": "markering", "id": ids["ar"]}]
+    assert _a(await _toets(client, wg), "reviewbaarheid")["oordeel"] == "niet_van_toepassing"
+    p = (await client.post(url, json={"inhoud": {"soort": "onderzoekspunt", "vraag": "Geldt dit ook bij een naheffing?",
+                                                 "hangt_aan": aan}})).json()
+    review = _a(await _toets(client, wg), "reviewbaarheid")
+    assert review["oordeel"] == "tekort" and [i["object"]["id"] for i in review["items"]] == [p["id"]]
+    assert _punten(review) == ["Nog open, zonder vervolgstap: zeg wat er getoetst moet worden."]
+
+    # Met iets om te toetsen heeft het een vervolgstap; is dat getoetst en het punt nog open, dan niet meer.
+    te_toetsen = [{"bronsoort": "wetsgeschiedenis", "omschrijving": "MvT bij lid 5"}]
+    r = await client.patch(f"{url}/{p['id']}", json={"verwachte_revisie": p["revisie"], "inhoud": {
+        **p["inhoud"], "te_toetsen": te_toetsen}})
+    assert r.status_code == 200, r.text
+    assert _a(await _toets(client, wg), "reviewbaarheid")["oordeel"] == "voldoende"
+    r = await client.patch(f"{url}/{p['id']}", json={"verwachte_revisie": r.json()["revisie"], "inhoud": {
+        **p["inhoud"], "te_toetsen": [{**te_toetsen[0], "getoetst": True, "uitkomst": "De MvT zwijgt erover."}]}})
+    assert r.status_code == 200, r.text
+    assert _a(await _toets(client, wg), "reviewbaarheid")["oordeel"] == "tekort"
+
+    # Een interpretatiekeuze heeft haar vervolgstap in de lezingen: kiezen.
+    from app.open_punt_store import zonder_vervolgstap
+    keuze = {"lezingen": [{"label": "A"}, {"label": "B"}]}
+    assert not zonder_vervolgstap("interpretatiekeuze", "open", keuze)
+    assert not zonder_vervolgstap("onderzoekspunt", "gekozen", {})
+
+
 async def test_dekking_een_deelvraag_zonder_bron(client):
     wg = await _dv(client, await _nieuw(client), "Wanneer is een aanslag invorderbaar?")
     a = _a(await _toets(client, wg), "dekking")
