@@ -115,6 +115,13 @@ async def delete_signaalbesluit(werkgebied_id: str, scenario_id: str, sleutel: s
     return await scenario_naspelen.neem_terug(werkgebied_id, scenario_id, sleutel, actor)
 
 
+@router.get("/scenarios/{scenario_id}/voorstel")
+async def get_voorstel(werkgebied_id: str, scenario_id: str, actor: str = Depends(actieve_userid)):
+    """Het stapvoorstel uit de relaties (G10e, fase 5b): per stap `toen`, `voorstel`, `overnemen`, de verschillen en de
+    gaten, zonder model. Alleen lezen; overnemen is de gewone PATCH met een revisie (`scenario_voorstel`)."""
+    return await store.voorstel(werkgebied_id, scenario_id)
+
+
 @router.get("/scenarios/{scenario_id}/naspelen")
 async def get_naspelen(werkgebied_id: str, scenario_id: str, actor: str = Depends(actieve_userid)):
     """De modus naspelen: per stap de begrippen en regels die erbij horen, met hun status."""

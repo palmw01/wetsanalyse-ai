@@ -384,6 +384,7 @@ TABEL: dict[str, tuple[str, ...]] = {
     "GET /v1/admin/kennisvoorstellen/{voorstel_id}/paginas": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
     "GET /v1/admin/kennisvoorstellen/{voorstel_id}/bestand": ('require_admin', 'huidige_beheerder', 'beheerder_met_2fa'),
     "GET /v1/werkgebieden/{werkgebied_id}/scenarios/{scenario_id}/naspelen": ('require_client', 'actieve_userid'),
+    "GET /v1/werkgebieden/{werkgebied_id}/scenarios/{scenario_id}/voorstel": ('require_client', 'actieve_userid'),
     "GET /v1/werkgebieden/{werkgebied_id}/scenarios/{scenario_id}/naspelingen": ('require_client', 'actieve_userid'),
     "GET /v1/werkgebieden/{werkgebied_id}/scenarios/{scenario_id}/naspelingen/{naspeling_id}": ('require_client', 'actieve_userid'),
     "GET /v1/werkgebieden/{werkgebied_id}/scenarios/{scenario_id}/signalen": ('require_client', 'actieve_userid'),

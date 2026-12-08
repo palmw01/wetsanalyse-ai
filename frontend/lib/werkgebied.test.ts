@@ -365,3 +365,11 @@ describe("de routes van aanvullen en naspelen (G10e)", () => {
     ]) expect(isWerkgebiedRoute(pad)).toBe(false);
   });
 });
+
+describe("de route van het stapvoorstel (G10e, fase 5b)", () => {
+  it("laat het voorstel door, en niets eronder", () => {
+    expect(isWerkgebiedRoute(["w", "scenarios", "s1", "voorstel"])).toBe(true);
+    expect(isWerkgebiedRoute(["w", "scenarios", "s1", "voorstel", "x"])).toBe(false);
+    expect(isWerkgebiedRoute(["w", "scenarios", "", "voorstel"])).toBe(false);
+  });
+});

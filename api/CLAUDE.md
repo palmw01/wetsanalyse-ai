@@ -110,7 +110,7 @@ ombouwen zonder reden.
 | `begrip_relaties.py` (router), `begrip_relatie_store.py`, `begrip_relatie_contracts.py` | Begripsrelaties (voorstellen uit de keten, vastleggen, afwijzen, doorwerking) en opvolging: nieuwe betekenis, combineren. |
 | `begrip_projectie.py`, `shapes/nl-sbb-1.0.0.ttl`, `shapes/begrippen-wa.ttl` | Begrippen naar de kennisgraaf (NL-SBB), conformiteit per begrip en de Turtle-export. |
 | `begrippen_overzicht.py` (router) | Begrippen over werkgebieden heen: zoeken, verifiëren voor Lex, één begrip. |
-| `scenarios.py` (router), `scenario_store.py`, `scenario_contracts.py`, `scenario_controle.py`, `scenario_naspelen.py` | Juridische scenario's (G10b): stappen met toestand, rechtsfeit en rechtsgevolgen, verwijzingen met `bestaat`, één happy scenario, accorderen, revisies en audit; de controle van 1e en §3.6.1, de signalen van 3c en het naspelen (G10e). |
+| `scenarios.py` (router), `scenario_store.py`, `scenario_contracts.py`, `scenario_controle.py`, `scenario_naspelen.py`, `scenario_voorstel.py` | Juridische scenario's (G10b): stappen met toestand, rechtsfeit en rechtsgevolgen, verwijzingen met `bestaat`, één happy scenario, accorderen, revisies en audit; de controle van 1e en §3.6.1, de signalen van 3c, het naspelen en het stapvoorstel uit de relaties (G10e). |
 | `regels.py` (router), `regel_store.py`, `regel_contracts.py`, `regeltekst.py` | Afleidingsregels (ADR-018): regels met gevallen, dragers met bewijsstand, de poort, de afgeleide regeltekst, de hiërarchie en parameterwaarden. |
 | `regel_rekenen.py`, `jas_operatoren.py` | De evaluator (G16 stap 2, besluit V5): rekent de voorbeelden van een regel na, puur en zonder opslag; de operatoren zijn gegenereerd uit de skill (`operatoren.json`). Zie §*Afleidingsregels*. |
 | `delegaties.py` (router), `delegatie_store.py`, `delegatie_contracts.py` | Delegaties (ADR-016 §A5): één lopende per gebruiker en één regie per werkgebied, hartslag en afronden. |
@@ -1540,6 +1540,12 @@ open punt.
   `rechtsbetrekkingen_zonder_bron`, `rechtsfeiten_zonder_gevolg`, met een eigen `in_orde`); de `in_orde` bovenaan blijft
   die van 1e. Het rapport (v3) noemt per scenario de laatste naspeling en de open signalen, en de onderbouwing na de
   *Afbakening*.
+- **Het stapvoorstel** (5b, `scenario_voorstel.py`, puur; `GET …/scenarios/{s}/voorstel`): per stap met een rechtsfeit
+  geven de relaties creëert, wijzigt en beëindigt vanaf die markering de rechtsgevolgen (een voorstel van de keten met
+  zijn stand), en de toestand na volgt uit de toestand ervoor (de eerste is leeg, ketent op het voorstel). Per stap
+  `toen`, `voorstel`, `overnemen` (een ingevuld veld blijft, een leeg krijgt het voorstel), `verschillen` en `gaten`
+  (`GATEN`, elk met een reden). Alleen lezen; schrijft niets in de annotatielaag. Overnemen is de gewone PATCH. De vorm
+  is het contract voor 5c: zie de docstring van de module.
 - Tests: `tests/test_scenarios.py`, `tests/test_scenario_naspelen.py`.
 
 ## Bronnen vinden met Lex

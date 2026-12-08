@@ -138,7 +138,7 @@ import type { DragerBeoordeling, Regel, RegelKeten, RegelRevisie, VoorbeeldOorde
 import type { RegelsOverzicht } from "./regelsOverzicht";
 import {
   teBewaren, type NaspeelContext, type Naspeling, type Oordeel, type Scenario, type ScenarioControle, type ScenarioInhoud,
-  type ScenarioRevisie, type ScenarioSignalen,
+  type ScenarioRevisie, type ScenarioSignalen, type ScenarioVoorstel,
 } from "./scenario";
 import type { Aanhaking, BesluitInvoer, Geadresseerde, OpenPunt } from "./openPunten";
 import type { Validatiegevallen } from "./validatiegevallen";
@@ -2257,6 +2257,13 @@ export async function neemSignaalbesluitTerug(id: string, scenarioId: string, sl
 /** De modus *naspelen*: per stap de begrippen en regels, met hun status. */
 export async function haalNaspeelContext(id: string, scenarioId: string): Promise<NaspeelContext> {
   return json<NaspeelContext>(await fetch(wg(id, "scenarios", scenarioId, "naspelen"), { cache: "no-store" }));
+}
+
+/** Het stapvoorstel uit de relaties (G10e, fase 5b): per stap toen, voorstel en wat *Overnemen* oplevert, met de gaten. */
+export async function haalScenarioVoorstel(id: string, scenarioId: string): Promise<ScenarioVoorstel> {
+  const uit = await json<ScenarioVoorstel>(await fetch(wg(id, "scenarios", scenarioId, "voorstel"), { cache: "no-store" }));
+  if (!Array.isArray(uit.stappen)) throw new Error("Het voorstel heeft een onbekende vorm.");
+  return uit;
 }
 
 export async function haalNaspeling(id: string, scenarioId: string, naspelingId: string): Promise<Naspeling> {
