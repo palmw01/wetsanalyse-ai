@@ -1,0 +1,228 @@
+{
+ "casus": "LB-02 kwijtschelding-concept",
+ "code": "03e216bc (bundel #2185, met #2183)",
+ "maat": "recall_exact en precisie_exact per deelvraag: de kandidaat is de verwachte bepaling zelf; pool = kandidaten met bewijs bron 'pool'",
+ "per_deelvraag": [
+  {
+   "deelvraag": "Wanneer kan een particulier zijn belastingschuld laten vervallen omdat hij niet genoeg inkomen heeft om te betalen?",
+   "verwacht": 7,
+   "nul": {
+    "kandidaten": 8,
+    "gevonden": 5,
+    "pool": 5,
+    "gemist": [
+     "urn:bwb:BWBR0004766:artikel:10",
+     "urn:bwb:BWBR0004766:artikel:7:lid:1"
+    ],
+    "lijst": [
+     "urn:bwb:BWBR0004770:artikel:26:lid:1",
+     "urn:bwb:BWBR0004766:artikel:11",
+     "urn:bwb:BWBR0004766:artikel:13:lid:1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.2%2FCirculaire.divisie26.2.10",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.4%2FCirculaire.divisie26.4.4",
+     "urn:bwb:BWBR0004766:artikel:14:lid:1",
+     "urn:bwb:BWBR0004766:artikel:16:lid:2",
+     "urn:bwb:BWBR0004766:artikel:18"
+    ]
+   },
+   "met": {
+    "kandidaten": 8,
+    "gevonden": 5,
+    "pool": 4,
+    "gemist": [
+     "urn:bwb:BWBR0004766:artikel:7:lid:1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.2%2FCirculaire.divisie26.2.10"
+    ],
+    "lijst": [
+     "urn:bwb:BWBR0004770:artikel:26:lid:1",
+     "urn:bwb:BWBR0004766:artikel:11",
+     "urn:bwb:BWBR0004766:artikel:13:lid:1",
+     "urn:bwb:BWBR0004766:artikel:13:lid:2",
+     "urn:bwb:BWBR0004766:artikel:18",
+     "urn:bwb:BWBR0004766:artikel:10",
+     "urn:bwb:BWBR0004766:artikel:14:lid:1",
+     "urn:bwb:BWBR0004766:artikel:15:lid:1"
+    ]
+   }
+  },
+  {
+   "deelvraag": "Telt een auto of spaargeld mee bij de beoordeling van het verzoek?",
+   "verwacht": 6,
+   "nul": {
+    "kandidaten": 8,
+    "gevonden": 6,
+    "pool": 8,
+    "gemist": [],
+    "lijst": [
+     "urn:bwb:BWBR0004766:artikel:12:lid:1",
+     "urn:bwb:BWBR0004766:artikel:12:lid:2",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.2%2FCirculaire.divisie26.2.3",
+     "urn:bwb:BWBR0004766:artikel:12:lid:3",
+     "urn:bwb:BWBR0004766:artikel:12:lid:5",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.2%2FCirculaire.divisie26.2.1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.2%2FCirculaire.divisie26.2.2",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.2%2FCirculaire.divisie26.2.4"
+    ]
+   },
+   "met": {
+    "kandidaten": 8,
+    "gevonden": 6,
+    "pool": 7,
+    "gemist": [],
+    "lijst": [
+     "urn:bwb:BWBR0004766:artikel:11",
+     "urn:bwb:BWBR0004766:artikel:12:lid:1",
+     "urn:bwb:BWBR0004766:artikel:12:lid:2",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.2%2FCirculaire.divisie26.2.3",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.2%2FCirculaire.divisie26.2.4",
+     "urn:bwb:BWBR0004766:artikel:12:lid:3",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.2%2FCirculaire.divisie26.2.1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.2%2FCirculaire.divisie26.2.2"
+    ]
+   }
+  },
+  {
+   "deelvraag": "Hoe vraagt iemand dat aan, en gaat de inning intussen door?",
+   "verwacht": 5,
+   "nul": {
+    "kandidaten": 7,
+    "gevonden": 3,
+    "pool": 2,
+    "gemist": [
+     "urn:bwb:BWBR0004766:artikel:7:lid:1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.1%2FCirculaire.divisie26.1.3"
+    ],
+    "lijst": [
+     "urn:bwb:BWBR0004770:artikel:26:lid:1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.1%2FCirculaire.divisie26.1.2",
+     "urn:bwb:BWBR0004766:artikel:9:lid:1",
+     "urn:bwb:BWBR0004766:artikel:9:lid:2",
+     "urn:bwb:BWBR0004766:artikel:10",
+     "urn:bwb:BWBR0004766:artikel:1b:lid:1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie77%2FCirculaire.divisie77.1"
+    ]
+   },
+   "met": {
+    "kandidaten": 8,
+    "gevonden": 3,
+    "pool": 2,
+    "gemist": [
+     "urn:bwb:BWBR0004766:artikel:7:lid:1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.1%2FCirculaire.divisie26.1.3"
+    ],
+    "lijst": [
+     "urn:bwb:BWBR0004770:artikel:26:lid:1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.1%2FCirculaire.divisie26.1.2",
+     "urn:bwb:BWBR0004766:artikel:9:lid:1",
+     "urn:bwb:BWBR0004766:artikel:9:lid:2",
+     "urn:bwb:BWBR0004766:artikel:10",
+     "urn:bwb:BWBR0004766:artikel:1b:lid:1",
+     "urn:bwb:BWBR0024096:artikel:26",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie77%2FCirculaire.divisie77.1"
+    ]
+   }
+  },
+  {
+   "deelvraag": "Wat kan iemand doen als het verzoek wordt afgewezen?",
+   "verwacht": 6,
+   "nul": {
+    "kandidaten": 8,
+    "gevonden": 4,
+    "pool": 6,
+    "gemist": [
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.1%2FCirculaire.divisie26.1.6",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.1%2FCirculaire.divisie26.1.7"
+    ],
+    "lijst": [
+     "urn:bwb:BWBR0004766:artikel:7:lid:1",
+     "urn:bwb:BWBR0004766:artikel:24",
+     "urn:bwb:BWBR0004766:artikel:25:lid:1",
+     "urn:bwb:BWBR0004766:artikel:25:lid:2",
+     "urn:bwb:BWBR0004766:artikel:25:lid:3",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.4%2FCirculaire.divisie26.4.1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.4%2FCirculaire.divisie26.4.2",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.4%2FCirculaire.divisie26.4.6"
+    ]
+   },
+   "met": {
+    "kandidaten": 8,
+    "gevonden": 4,
+    "pool": 7,
+    "gemist": [
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.1%2FCirculaire.divisie26.1.6",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.1%2FCirculaire.divisie26.1.7"
+    ],
+    "lijst": [
+     "urn:bwb:BWBR0004766:artikel:24",
+     "urn:bwb:BWBR0004766:artikel:25:lid:1",
+     "urn:bwb:BWBR0004766:artikel:25:lid:2",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.4%2FCirculaire.divisie26.4.1",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.4%2FCirculaire.divisie26.4.2",
+     "urn:bwb:BWBR0004766:artikel:25:lid:3",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.4%2FCirculaire.divisie26.4.6",
+     "urn:bwb:BWBR0024096:id:BWBR0024096%2FCirculaire.divisie26%2FCirculaire.divisie26.4%2FCirculaire.divisie26.4.7"
+    ]
+   }
+  }
+ ],
+ "samen": {
+  "nul": {
+   "exact": 18,
+   "kand": 31,
+   "pool": 21,
+   "verwacht": 24,
+   "recall": 0.75,
+   "precisie": 0.58
+  },
+  "met": {
+   "exact": 18,
+   "kand": 32,
+   "pool": 20,
+   "verwacht": 24,
+   "recall": 0.75,
+   "precisie": 0.56
+  }
+ },
+ "runs": {
+  "nul": {
+   "bronnenrun": "2d70aaad-87a6-4f03-922b-119ea3322b49",
+   "invoer_id": "Id46403daf3ad23dd",
+   "ms": 45950
+  },
+  "met": {
+   "bronnenrun": "a9ed00a1-db94-4990-8c7c-72bf32510907",
+   "invoer_id": "I8d4822c8a32fe9a7",
+   "ms": 42286
+  },
+  "zoekversie": "zbcbcb20db6e1",
+  "zoekversie_eerste_meting": "z942953ca4e59"
+ },
+ "stappen": {
+  "S01.1": "verzoek om kwijtschelding → deelvraag 3",
+  "S01.2": "vaststellen van de betalingscapaciteit → deelvraag 1",
+  "S01.3": "vaststellen van het vermogen → deelvraag 2",
+  "S01.4": "administratief beroep tegen de afwijzing → deelvraag 4"
+ },
+ "eerste_meting": {
+  "nul": {
+   "exact": 18,
+   "kandidaten": 32,
+   "recall": 0.75,
+   "precisie": 0.56,
+   "pool": 19
+  },
+  "met": {
+   "exact": 13,
+   "kandidaten": 31,
+   "recall": 0.54,
+   "precisie": 0.42,
+   "pool": 1
+  }
+ },
+ "verbruik_account": {
+  "voor": 669912,
+  "na": 801952,
+  "verschil": 132040,
+  "let_op": "gedeeld account; bovengrens"
+ }
+}

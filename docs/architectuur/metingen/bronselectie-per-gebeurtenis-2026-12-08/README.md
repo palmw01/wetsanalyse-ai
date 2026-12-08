@@ -80,3 +80,8 @@ nulpunt, en een stap die wel iets vindt, voegt toe. Daarna dezelfde meting opnie
 scenario.
 
 Opgeruimd: beide proefwerkgebieden en de vier gesprekken (`acc-test-2026-12-08-gebeurtenis`).
+
+## Hermeting
+
+Na de fix (#2183) is dezelfde meting herhaald: recall 18/24 zonder én met koppeling, pool 21 → 20. Zie
+[`bronselectie-per-gebeurtenis-2026-12-08-hermeting/`](../bronselectie-per-gebeurtenis-2026-12-08-hermeting/README.md).

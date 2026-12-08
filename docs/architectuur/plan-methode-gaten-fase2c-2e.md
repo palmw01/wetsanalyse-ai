@@ -182,7 +182,8 @@ voorstel. Het verzoek verandert, dus de opnames in `test_modelverzoeken.py` moet
   de gebeurtenis van een stap is een handeling, de grondslag zoekt met alle woorden samen, en de pool liep terug van 19
   naar 1 kandidaat. Nu levert een stap waarvan de pool leeg is precies de pool van het werkgebied, en bij gelijke stand
   telt de eerste gebeurtenis met een kandidaat (`Pools.vertrek`). De grondslag is niet ruimer gemaakt, want dat kan niet
-  zonder ruis of een regel per geval. Hermeting na de uitrol.
+  zonder ruis of een regel per geval. Hermeting na de uitrol (`metingen/bronselectie-per-gebeurtenis-2026-12-08-hermeting/`):
+  recall 18/24 zonder én met koppeling, pool 21 → 20. 2c-3 is af.
 
 **Klaar als.**
 - Elke deelvraag van een testwerkgebied hangt aan een stap, of staat gemotiveerd erbuiten.
