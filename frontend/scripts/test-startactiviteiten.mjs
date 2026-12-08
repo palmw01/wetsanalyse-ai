@@ -80,6 +80,11 @@ try {
   await advies.getByText("alleen gegevensmodel en regelmodel").waitFor();
   await kaart.getByText(ADVIES.open_punt).waitFor();
   assert.equal(await kaart.locator("[data-startactiviteiten-set]").count(), 0, "zonder keuze is er nog geen set");
+  // Het doel staat één keer op de pagina: de codes onder de doeltekst in de analyseopdracht, niet bij de startactiviteiten.
+  const doel = page.locator('[data-kaart="analyseopdracht"] [data-dossier-veld="doel"]');
+  await doel.locator("[data-doel-codes]").getByText("Bruikbaar voor de bouw van webservices").waitFor();
+  assert.equal(await doel.getByText("Nog niet ingevuld.").count(), 0, "met een doelcode is het doel ingevuld");
+  assert.equal(await kaart.getByText("Doel", { exact: true }).count(), 0, "geen tweede doelregel bij de startactiviteiten");
   await toetsToegankelijkheid(page, "werkgebied – startactiviteiten (voorstel)", { binnen: '[data-kaart="startactiviteiten"]' });
 
   // Overnemen stuurt precies het advies.
