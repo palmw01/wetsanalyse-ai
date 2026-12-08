@@ -214,8 +214,8 @@ def test_het_dossier_noemt_de_stand_van_de_regels():
 # --- de vormen uit Termijnen (fase 4c) ------------------------------------------------------------------------------
 
 def test_een_tijdsaanduiding_die_alleen_kwalificeert_is_geen_drager():
-    """Bijlage A §2.2: alleen een Tijdsaanduiding die een tijdstip afleidt (invoer of operand erin). In Termijnen gaf
-    elke losse termijn ("zes weken") anders een eigen regel (40 dragers, geen enkele verwacht)."""
+    """Bijlage A §2.2: alleen een Tijdsaanduiding die een tijdstip afleidt (een Operator met operanden erin). In
+    Termijnen gaf elke losse termijn ("zes weken") anders een eigen regel (40 dragers, geen enkele verwacht)."""
     ids = {x.element_id for x in kern.inventaris(_dossier())}
     assert "e8" in ids and "e11" not in ids
 
@@ -326,3 +326,179 @@ def test_opstellen_zegt_dat_het_een_proef_is():
     u = _voer("opstellen", NepApi())
     assert u.tekst.startswith("*Dit is een proef:*") and u.meting["proef"] is True
     assert "proef" not in _voer("inventariseren", NepApi()).tekst
+
+
+# --- review 8 dec 2026 (methode-gaten fase 1–5) ---------------------------------------------------------------------
+
+CATALOGUS = json.loads((Path(__file__).resolve().parents[4] / ".claude" / "skills" / "wetsanalyse" / "relaties.json")
+                       .read_text(encoding="utf-8"))["typen"]
+
+
+def test_de_set_klein_heeft_alleen_relaties_die_de_api_aanneemt():
+    """Bevinding 4: de set had `invoer` naar een Tijdsaanduiding, wat de catalogus (en dus de api) weigert."""
+    for b in SET["dossier"]["bepalingen"]:
+        klasse = {e["id"]: e["klasse"] for x in SET["dossier"]["bepalingen"] for e in x["lijst"]["elementen"]}
+        for r in b["lijst"]["relaties"]:
+            t = CATALOGUS[r["type"]]
+            assert klasse[r["van"]["id"]] in t["van"], r["id"]
+            if r["naar"].get("soort", "element") == "element":
+                assert klasse[r["naar"]["id"]] in t["naar"], r["id"]
+
+
+def test_een_tijdsaanduiding_met_een_operator_erin_is_drager_met_zijn_operanden_als_invoer():
+    """Bevinding 4: "afgeleid" langs wat de catalogus toestaat (een Operator met operanden in haar tekst), en die
+    operanden zijn de invoer en de uitkomst."""
+    d = _dossier()
+    [x] = [x for x in kern.inventaris(d) if x.element_id == "e8"]
+    assert x.soort == "tijdsaanduiding"
+    c = kern.concept(d, [x])
+    assert [i["naam"] for i in c.invoer] == ["betalingstermijn", "dagtekening van het aanslagbiljet"]
+    assert [i["rol"] for i in c.invoer] == ["parameter", "invoer"]
+    assert c.gevallen[0]["uitkomst"] == [{"soort": "begrip", "begrip_id": "b9"}, {"soort": "tekst", "tekst": "na"},
+                                         {"soort": "tekst", "tekst": "de dagtekening van het aanslagbiljet"}]
+    # In een Afleidingsregel rust de regel op die Afleidingsregel, niet op de Tijdsaanduiding erin.
+    dd = copy.deepcopy(SET["dossier"])
+    art2 = dd["bepalingen"][1]
+    e8 = next(e for e in art2["lijst"]["elementen"] if e["id"] == "e8")
+    art2["lijst"]["elementen"].append({**e8, "id": "ar", "klasse": "Afleidingsregel", "tekst": "De betaling vindt "
+                                       + e8["tekst"], "ankers": [{**e8["ankers"][0], "start": e8["ankers"][0]["start"] - 18}]})
+    assert "e8" not in {y.element_id for y in kern.inventaris(kern.Dossier.uit(dd))}
+
+
+def _met_ontvanger() -> kern.Dossier:
+    d = copy.deepcopy(SET["dossier"])
+    d["begrippen"].append({"id": "ont", "naam": "ontvanger", "status": "concept"})
+    return kern.Dossier.uit(d)
+
+
+def test_de_tekst_van_een_rechtsbetrekking_is_geen_invoer():
+    """Bevinding 5: "de ontvanger verleent uitstel" maakt de ontvanger geen invoer van de beslisregel."""
+    d = _met_ontvanger()
+    c = kern.concept(d, kern.per_uitvoer(kern.inventaris(d))["b5"])
+    assert [i["naam"] for i in c.invoer] == ["belastingschuld"]
+
+
+def test_een_invoer_zonder_eigen_begrip_blijft_ontbreken():
+    """Bevinding 5: een invoer zonder begrip valt niet stil uiteen in de begrippen die haar tekst noemt."""
+    d = copy.deepcopy(SET["dossier"])
+    art1 = d["bepalingen"][0]
+    art1["lijst"]["elementen"].append({"id": "x", "klasse": "Variabele en variabelewaarde",
+                                       "tekst": "de belastingschuld na aftrek", "lifecycle": "saved"})
+    art1["lijst"]["relaties"].append({"id": "Rx", "type": "invoer", "van": {"soort": "element", "id": "x",
+                                      "tekst": "de belastingschuld na aftrek"}, "naar": {"soort": "element", "id": "e1"},
+                                      "volgorde": 3, "lifecycle": "voorgesteld"})
+    dos = kern.Dossier.uit(d)
+    c = kern.concept(dos, kern.per_uitvoer(kern.inventaris(dos))["b1"])
+    assert c.ontbreekt == ["een begrip voor de invoer “de belastingschuld na aftrek”"] and c.aanmaak is None
+
+
+def test_een_voorwaarde_zonder_begrip_is_een_signaal_geen_ontbrekend_onderdeel():
+    """Bevinding 6: de api neemt zo'n regel aan met het gat `voorwaarde_zonder_begrip`."""
+    d = copy.deepcopy(SET["dossier"])
+    e7 = next(e for e in d["bepalingen"][1]["lijst"]["elementen"] if e["id"] == "e7")
+    e7["tekst"] = "het verzoek is tijdig"
+    d["regels"] = [r for r in d["regels"] if r["id"] != "r1"]
+    d["begrippen"].append({"id": "rb5", "naam": "bepalen uitstel van betaling", "status": "concept"})
+    dos = kern.Dossier.uit(d)
+    c = kern.concept(dos, kern.per_uitvoer(kern.inventaris(dos))["b5"])
+    assert c.ontbreekt == [] and c.aanmaak is not None and c.invoer == []
+    assert any("draagt geen eigen invoerbegrip" in s for s in c.signalen)
+    # Met een eigen begrip is dat de invoer, zonder signaal.
+    d["primair"]["e7"] = {"begrip_id": "b2", "naam": "belastingschuld"}
+    dos = kern.Dossier.uit(d)
+    c = kern.concept(dos, kern.per_uitvoer(kern.inventaris(dos))["b5"])
+    assert [i["naam"] for i in c.invoer] == ["belastingschuld"] and not c.signalen
+
+
+def test_een_voorwaarde_neemt_de_invoer_die_de_catalogus_vastlegt():
+    d = copy.deepcopy(SET["dossier"])
+    art2 = d["bepalingen"][1]
+    art2["lijst"]["elementen"].append({"id": "p", "klasse": "Parameter en parameterwaarde", "tekst": "500",
+                                       "lifecycle": "saved"})
+    art2["lijst"]["relaties"].append({"id": "Rp", "type": "invoer", "van": {"soort": "element", "id": "p"},
+                                      "naar": {"soort": "element", "id": "e7"}, "lifecycle": "voorgesteld"})
+    d["primair"]["p"] = {"begrip_id": "b3", "naam": "percentage"}
+    dos = kern.Dossier.uit(d)
+    c = kern.concept(dos, kern.per_uitvoer(kern.inventaris(dos))["b5"])
+    assert [i["naam"] for i in c.invoer] == ["percentage"], "de relatie gaat voor de namen in de tekst"
+
+
+class NepApi422(NepApi):
+    async def stel_regel_voor(self, wg, aanmaak):
+        raise WetsanalyseApiFout("ongeldig", status=422, reden="geen_grondslag")
+
+
+@pytest.mark.parametrize("api", [NepApi(conflict=True), NepApi422()])
+def test_een_geweigerd_voorstel_laat_de_stand_staan(api):
+    """Bevinding 11: de stand ging naar "in behandeling" vóór de POST, en bleef daar zonder regel."""
+    _voer("opstellen", api)
+    assert api.stappen == []
+
+
+def test_het_kringsignaal_van_de_api_zonder_code_is_een_gat():
+    """Bevinding 12: `regel_store._van_onder_naar_boven` zet alleen `soort: kring`."""
+    keten = {"volgorde": ["r2", "r3", "r1"], "signalen": [{"soort": "kring", "regel_ids": ["r2", "r3"],
+                                                           "melding": "Deze regels leiden elkaars invoer af: een kring."}]}
+    [g] = [g for g in kern.gaten(_dossier(keten=keten)) if g["waar"]["soort"] == "keten"]
+    assert g["code"] == "kring" and g["waar"]["id"] == "r2,r3" and g["tekst"].startswith("Deze regels")
+
+
+def test_het_regelbegrip_blijft_bij_een_rechtsbetrekking_die_al_drager_is():
+    """Bevinding 13: de Rechtsbetrekking heeft eigen voorwaarden en is al drager; de Afleidingsregel eromheen draagt het
+    regelbegrip."""
+    d = _keuze_dossier()
+    iri = "urn:bwb:BWBR9999999:artikel:9"
+    lijst = d["bepalingen"][-1]["lijst"]
+    lijst["elementen"] += [
+        {"id": "k5", "klasse": "Rechtsbetrekking", "tekst": "wordt", "eigenaar_iri": iri, "lifecycle": "human_approved",
+         "ankers": [{"start": 44, "eind": 49}]},
+        {"id": "k6", "klasse": "Voorwaarde", "tekst": "als het mag", "eigenaar_iri": iri, "lifecycle": "human_approved",
+         "ankers": [{"start": 90, "eind": 101}]}]
+    lijst["relaties"].append({"id": "Rv", "type": "voorwaarde", "van": {"soort": "element", "id": "k5"},
+                              "naar": {"soort": "element", "id": "k6"}, "lifecycle": "voorgesteld"})
+    d["begrippen"] += [{"id": "bv", "naam": "bevoegdheid", "status": "concept"},
+                       {"id": "bbv", "naam": "bepalen van de bevoegdheid", "status": "concept"}]
+    d["primair"].update({"k5": {"begrip_id": "bv", "naam": "bevoegdheid"},
+                         "k3": {"begrip_id": "bbv", "naam": "bepalen van de bevoegdheid"}})
+    dos = kern.Dossier.uit(d)
+    [x] = [x for x in kern.inventaris(dos) if x.element_id == "k5"]
+    assert x.regelbegrip_id == "bbv" and "k3" not in {y.element_id for y in kern.inventaris(dos)}
+    assert kern.concept(dos, [x]).regelbegrip_id == "bbv"
+
+
+def test_een_uitvoer_buiten_het_werkgebied_is_een_signaal():
+    """Bevinding 14: als drager gaf die een 422 en kwam de hele regel op wacht."""
+    d = copy.deepcopy(SET["dossier"])
+    sk = d["bepalingen"][0]["skelet"]["regels"][0]
+    sk["uitvoer"] = [{"soort": "element", "id": "elders", "tekst": "het termijnbedrag"}]
+    d["primair"]["elders"] = {"begrip_id": "b1", "naam": "termijnbedrag"}
+    dos = kern.Dossier.uit(d)
+    c = kern.concept(dos, kern.per_uitvoer(kern.inventaris(dos))["b1"])
+    assert "elders" not in {x["element_id"] for x in c.dragers} and c.aanmaak is not None
+    assert any("het termijnbedrag" in s and "niet is geannoteerd" in s for s in c.signalen)
+
+
+@pytest.mark.parametrize(("tekst", "grens"), [("meer dan € 1.000", "999"), ("ten hoogste 1.000.000", "999999"),
+                                              ("minder dan 2,5", "2,49"), ("ten minste 1.000,50", "1000,49")])
+def test_de_grens_in_nederlandse_notatie(tekst, grens):
+    """Bevinding 15: "1.000" was 1.0, dus de grensvoorbeelden waren 0, 1 en 2."""
+    regel = {"inhoud": {"gevallen": [{"label": "A", "uitkomst": [], "voorwaarden": {
+        "verband": "alle", "delen": [{"tekst": tekst, "element_ids": ["x"]}]}}]}}
+    rijen = [r["invoer"] for r in kern.voorbeelden(regel) if r["soort"] == "grens"]
+    assert rijen[0].endswith(f": {grens}")
+
+
+def test_het_lidwoord_komt_uit_de_tekst():
+    """Bevinding 16: zonder lidwoord maakte de api er "De termijnbedrag …" van (default "de")."""
+    d = _dossier()
+    groepen = kern.per_uitvoer(kern.inventaris(d))
+    assert kern.concept(d, groepen["b1"]).aanmaak["inhoud"]["lidwoord"] == ""
+    dd = copy.deepcopy(SET["dossier"])
+    next(e for e in dd["bepalingen"][0]["lijst"]["elementen"] if e["id"] == "e2")["tekst"] = "het termijnbedrag"
+    dos = kern.Dossier.uit(dd)
+    assert kern.concept(dos, kern.per_uitvoer(kern.inventaris(dos))["b1"]).aanmaak["inhoud"]["lidwoord"] == "het"
+    dd["begrippen"].append({"id": "rb", "naam": "bepalen van de vervaldag", "status": "concept"})
+    dos = kern.Dossier.uit(dd)
+    x = kern.inventaris(dos)[0]
+    x.uitvoer_element, x.begrip_id, x.regelbegrip_id = "", "", "rb"
+    assert kern.lidwoord(dos, [x]) == "de"
