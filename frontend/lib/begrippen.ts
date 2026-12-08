@@ -2,8 +2,13 @@
 // volgorde van passages. Puur, voor vitest.
 
 import { aantal } from "./aantal";
+import { datumKort } from "./datum";
 import type {
   Actualiteit,
+  BegripValidatie,
+  Interpretatiebron,
+  InterpretatieSoort,
+  ValidatieMogelijk,
   Begrip,
   BegripInhoud,
   BegripKlasse,
@@ -197,13 +202,18 @@ export const EXPORT_FORMATEN = [
   { formaat: "ttl-alle" as const, label: "Turtle, alle begrippen", uitleg: "ook concepten en vervangen begrippen, met hun status" },
 ];
 
-export type BegripStatusFilter = "alle" | BegripSamenvatting["status"];
+export type BegripStatusFilter = "alle" | BegripSamenvatting["status"] | "gevalideerd";
+
+/** Gevalideerd is geen status maar een stempel op een geaccordeerd begrip (G6, K1). */
+export function isGevalideerd(b: { status: string; validatie?: unknown }): boolean {
+  return b.status === "geaccordeerd" && !!b.validatie;
+}
 
 /** De begrippen van het kader bij een zoekterm en status. De zoekterm kijkt naar naam, alternatieve termen en definitie. */
-export function filterBegrippen<T extends Pick<BegripSamenvatting, "status" | "inhoud">>(
+export function filterBegrippen<T extends Pick<BegripSamenvatting, "status" | "inhoud"> & { validatie?: unknown }>(
   begrippen: readonly T[], { term, status }: { term: string; status: BegripStatusFilter }): T[] {
   const t = term.trim().toLowerCase();
-  return begrippen.filter((b) => (status === "alle" || b.status === status) && (!t
+  return begrippen.filter((b) => (status === "alle" || b.status === status || (status === "gevalideerd" && isGevalideerd(b))) && (!t
     || [b.inhoud.naam, ...(b.inhoud.alternatieve_termen ?? []), b.inhoud.definitie ?? ""].some((x) => x.toLowerCase().includes(t))));
 }
 
@@ -212,7 +222,7 @@ export function filterBegrippen<T extends Pick<BegripSamenvatting, "status" | "i
 
 export const WAARDE_SOORT_LABEL: Record<WaardeSoort, string> = {
   ja_nee: "ja of nee", datum: "datum", bedrag: "bedrag", aantal: "aantal", duur: "duur", tekst: "tekst",
-  opsomming: "een van een vaste lijst",
+  opsomming: "een van een vaste lijst", percentage: "percentage",
 };
 
 /** Het waardebereik in één regel: "bedrag in euro, 0 decimalen, vanaf 0" of "een van: april, mei". */
@@ -261,4 +271,55 @@ export function waardebereikUit(v: { soort: string; eenheid: string; decimalen: 
     minimum: v.minimum.trim(), maximum: v.maximum.trim(), toelichting: v.toelichting.trim(),
     waarden: soort === "opsomming" ? uitRegels(v.waarden).map((x) => x.trim()).filter(Boolean) : [],
   };
+}
+
+
+// --- Begripskenmerken G6: interpretatiebronnen en valideren ------------------------------------------------------------
+
+export const INTERPRETATIE_SOORT_LABEL: Record<InterpretatieSoort, string> = {
+  wetsgeschiedenis: "Wetsgeschiedenis", jurisprudentie: "Jurisprudentie", beleid: "Beleid", literatuur: "Literatuur",
+};
+
+/** Waar de vindplaats van een soort uit bestaat, als hint bij het veld (de api toetst de vorm). */
+export const VINDPLAATS_HINT: Record<InterpretatieSoort, string> = {
+  wetsgeschiedenis: "een Kamerstuk, bijvoorbeeld Kamerstukken II 1989/90, 21287, nr. 3",
+  jurisprudentie: "een ECLI, bijvoorbeeld ECLI:NL:HR:2020:123",
+  beleid: "een documentnummer of de titel van de regeling",
+  literatuur: "de titel en vindplaats van het stuk",
+};
+
+/** Eén interpretatiebron in één regel: "Jurisprudentie: ECLI:NL:HR:2020:123 (Hoge Raad, onherroepelijk: ja)". */
+export function interpretatiebronZin(ib: Interpretatiebron): string {
+  const extra = ib.soort === "jurisprudentie"
+    ? [ib.instantie, ib.onherroepelijk ? `onherroepelijk: ${ib.onherroepelijk}` : ""].filter(Boolean).join(", ") : "";
+  return `${INTERPRETATIE_SOORT_LABEL[ib.soort] ?? ib.soort}: ${ib.vindplaats}${extra ? ` (${extra})` : ""}`;
+}
+
+/** Een interpretatiebron uit het formulier, zonder lege velden; instantie en onherroepelijk alleen bij jurisprudentie. */
+export function interpretatiebronUit(r: { soort: string; vindplaats: string; duiding: string; instantie: string;
+  onherroepelijk: string }): Interpretatiebron {
+  const ib: Interpretatiebron = { soort: r.soort as InterpretatieSoort, vindplaats: r.vindplaats.trim() };
+  if (r.duiding.trim()) ib.duiding = r.duiding.trim();
+  if (r.soort === "jurisprudentie") {
+    if (r.instantie.trim()) ib.instantie = r.instantie.trim();
+    if (r.onherroepelijk) ib.onherroepelijk = r.onherroepelijk as "ja" | "nee" | "onbekend";
+  }
+  return ib;
+}
+
+/** Waarmee een begrip gevalideerd is: "naspeling van scenario S01 (Ouder vraagt aan)" of "review (uitvoering)". */
+export function validatieZin(v: BegripValidatie): string {
+  const w = v.waarmee;
+  if (w.soort === "naspeling") return `naspeling van scenario ${w.sid ?? ""}${w.scenario ? ` (${w.scenario})` : ""}`.trim();
+  return `review (${w.discipline})`;
+}
+
+/** De stempel in één zin: "Gevalideerd door jurist op 8 dec 2026, met een naspeling van scenario S01." */
+export function gevalideerdZin(v: BegripValidatie): string {
+  return `Gevalideerd door ${v.door} op ${datumKort(v.wanneer)}, met een ${validatieZin(v)}.`;
+}
+
+/** Waarmee het begrip gevalideerd kán worden (K2: een voorstel, de analist valideert zelf). */
+export function kanValiderenZin(m: ValidatieMogelijk): string {
+  return `Kan gevalideerd worden: nagespeeld in scenario ${m.sid}${m.scenario ? ` (${m.scenario})` : ""} op ${datumKort(m.afgerond)}.`;
 }

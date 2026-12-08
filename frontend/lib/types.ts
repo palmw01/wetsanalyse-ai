@@ -1152,10 +1152,63 @@ export interface BegripInhoud {
   /** B8: per wanneer deze betekenis geldt, en tot en met wanneer (JJJJ-MM-DD); leeg als het niet vastligt. */
   geldig_vanaf?: string;
   geldig_tot?: string;
+  /** G6 (K3): het begrip waarvan dit een kenmerk is (een begrip-id), en de voorstellen die de analist afwees. */
+  kenmerk_van?: string;
+  kenmerk_van_afgewezen?: string[];
+  /** G6: bronnen naast de wettekst die de betekenis mee bepalen. */
+  interpretatiebronnen?: Interpretatiebron[];
+}
+
+/** De soorten interpretatiebron, gelijk aan `InterpretatieSoort` in `api/app/begrip_contracts.py`. */
+export const INTERPRETATIE_SOORTEN = ["wetsgeschiedenis", "jurisprudentie", "beleid", "literatuur"] as const;
+export type InterpretatieSoort = (typeof INTERPRETATIE_SOORTEN)[number];
+
+export interface Interpretatiebron {
+  soort: InterpretatieSoort;
+  /** Een ECLI bij jurisprudentie, een Kamerstuk bij wetsgeschiedenis; de api toetst de vorm. */
+  vindplaats: string;
+  duiding?: string;
+  /** Alleen bij jurisprudentie. */
+  instantie?: string;
+  onherroepelijk?: "ja" | "nee" | "onbekend" | null;
+}
+
+/** De stempel *gevalideerd* op een geaccordeerd begrip (G6, K1): geen status, een revisie wist hem. */
+export interface BegripValidatie {
+  door: string;
+  wanneer: string;
+  revisie: number;
+  waarmee:
+    | { soort: "naspeling"; naspeling_id: string; werkgebied_id?: string; scenario_id?: string; sid?: string;
+        scenario?: string; afgerond?: string }
+    | { soort: "review"; discipline: string; toelichting: string };
+}
+
+/** Waarmee de analist valideert: een naspeling of een review (`Validatie.waarmee` in de api). */
+export type ValidatieWaarmee =
+  | { soort: "naspeling"; naspeling_id: string }
+  | { soort: "review"; discipline: string; toelichting: string };
+
+/** Een afgeronde naspeling waarin alles klopte en die dit begrip noemt: hiermee kan het gevalideerd worden (K2). */
+export interface ValidatieMogelijk {
+  naspeling_id: string;
+  werkgebied_id: string;
+  scenario_id: string;
+  sid: string;
+  scenario: string;
+  afgerond: string;
+}
+
+/** Het voorstel voor *kenmerk van* uit een markeringrelatie *is kenmerk van* (K3). */
+export interface KenmerkVoorstel {
+  begrip_id: string;
+  naam: string;
+  element_id: string;
+  via_element_id: string;
 }
 
 /** De soorten waarde, gelijk aan `WaardeSoort` in `api/app/begrip_contracts.py`. */
-export const WAARDE_SOORTEN = ["ja_nee", "datum", "bedrag", "aantal", "duur", "tekst", "opsomming"] as const;
+export const WAARDE_SOORTEN = ["ja_nee", "datum", "bedrag", "aantal", "duur", "tekst", "opsomming", "percentage"] as const;
 export type WaardeSoort = (typeof WAARDE_SOORTEN)[number];
 
 export interface Waardebereik {
@@ -1418,6 +1471,8 @@ interface BegripBasis {
   /** Opvolging (fase F2). Een oudere api laat ze weg. */
   vervangen_door?: BegripVerwijzing | null;
   vervangt?: BegripVerwijzing[];
+  /** G6: de stempel *gevalideerd*, alleen op een geaccordeerd begrip. Een oudere api laat het weg. */
+  validatie?: BegripValidatie | null;
 }
 
 interface BegripVerwijzing {
@@ -1440,6 +1495,10 @@ export interface Begrip extends BegripBasis {
   /** Waarop de huidige definitie rust (spoor M), afgeleid door de api uit het voorstel of de groep die
    *  haar leverde; `null` bij een eigen of aangepaste definitie. Een oudere api laat het weg. */
   definitie_onderbouwing?: DefinitieOnderbouwing | null;
+  /** G6: de naam bij `inhoud.kenmerk_van`, het voorstel uit de markeringrelatie en de naspelingen om mee te valideren. */
+  kenmerk_van?: { begrip_id: string; naam: string } | null;
+  kenmerk_van_voorstellen?: KenmerkVoorstel[];
+  validatie_mogelijk?: ValidatieMogelijk[];
 }
 
 /** Afgeleid van `api/app/begrip_store.py:definitie_onderbouwing`. */

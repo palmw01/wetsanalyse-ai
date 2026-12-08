@@ -126,7 +126,7 @@ describe("isWerkgebiedRoute", async () => {
     [["w"]], [["w", "bronnen"]], [["w", "bronnen", "s"]], [["w", "elementen"]], [["w", "audit"]], [["w", "toestanden"]],
     [["w", "begrippen"]], [["w", "begrippen", "export"]], [["w", "begrippen", "b"]],
     [["w", "begrippen", "b", "koppelingen"]], [["w", "begrippen", "b", "accorderen"]],
-    [["w", "begrippen", "b", "heropenen"]], [["w", "begrippen", "b", "revisies"]],
+    [["w", "begrippen", "b", "heropenen"]], [["w", "begrippen", "b", "valideren"]], [["w", "begrippen", "b", "revisies"]],
     [["w", "begrippen", "b", "koppelingen", "k"]],
     [["w", "begrippen", "b", "koppelingen", "beoordelen"]], [["w", "begrippen", "b", "koppelingen", "bevestigen"]],
     [["w", "begrippen-runs", "laatste"]], [["w", "begrippen-runs", "r"]], [["w", "begrippen-runs", "r", "vragen", "P1"]],
@@ -263,6 +263,7 @@ describe("isGeneriekRoute", async () => {
     expect(isGeneriekRoute(["conformiteit"])).toBe(true);
     expect(isGeneriekRoute(["g1"])).toBe(true);
     expect(isGeneriekRoute(["g1", "accorderen"])).toBe(true);
+    expect(isGeneriekRoute(["g1", "valideren"])).toBe(true);
     expect(isGeneriekRoute(["g1", "nieuwe-betekenis"])).toBe(true);
     expect(isGeneriekRoute(["verifieer"])).toBe(false);
     expect(isGeneriekRoute(["g1", "iets"])).toBe(false);

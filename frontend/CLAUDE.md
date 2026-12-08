@@ -1633,6 +1633,17 @@ bestaat los van de gesprekken.
     bewerken per blok zoals de andere. De rekenkern staat in `lib/begrippen.ts` (`klasseZin`, `waardebereikUit`). In het
     kader staan begrippen die een regel benoemen (`regelbegrip`) ingeklapt onder *Regelbegrippen* (V11), en op de regelkaart
     staan de voorbeelden van een geval ook als tabel (`voorbeeldTabel` in `lib/regels.ts`, V3). Tests: `lib/kenmerken.test.ts`.
+  - **Begripskenmerken G6** (fase 3a van de methode-gaten, `BegripKenmerken.tsx`): het waardebereik kent `percentage`;
+    *Kenmerk van* is een veld van Kenmerken, en het voorstel uit een markeringrelatie *is kenmerk van*
+    (`kenmerk_van_voorstellen`) staat als `Voorstel` met alleen *Overnemen* of *Afwijzen* (afwijzen zet
+    `kenmerk_van_afgewezen`; niets wordt stil gevuld). Een eigen blok *Interpretatiebronnen* (soort, vindplaats, duiding;
+    instantie en onherroepelijk alleen bij jurisprudentie). **Gevalideerd is een stempel, geen status** (K1): `ValiderenBlok`
+    in de beoordeling van een geaccordeerd begrip, met de hand (K2) na een naspeling (voorgekozen als
+    `validatie_mogelijk` er een noemt: "Kan gevalideerd worden: nagespeeld in scenario S01 …") of een review;
+    `GevalideerdLabel` heeft de eigen toon `gevalideerd` van `StatusLabel`; het kader filtert op *Gevalideerd*
+    (`isGevalideerd`). Een volgende revisie wist de stempel (api). Tests: `BegripKenmerken.dom.test.ts`,
+    `lib/begrippen.test.ts` (ook de drift van de soorten met `begrip_contracts.py`) en het scenario *valideren na
+    naspelen* in `scripts/test-kenmerken.mjs` (axe).
   - **Voorbeelden in kleur, en alles zichtbaar** (spoor I3, `components/werkgebieden/Voorbeelden.tsx`): lezen
     gaat als rijen met een `OordeelLabel` (groen *valt eronder*, rood *valt er niet onder*, oker *twijfel*;
     `OORDEEL_TOON` in `lib/begrippen.ts` – kleur draagt het oordeel nooit alleen), in `BegripInhoud` en bij een

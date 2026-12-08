@@ -9,12 +9,16 @@
  *    waardebereik "Nog geen waardebereik."; bewerken stuurt het waardebereik als object en een gekozen klasse met reden;
  *  - naast het gesprek staat hetzelfde blok;
  *  - de regelkaart toont de voorbeelden als tabel en het signaal van een waarde buiten het bereik;
- *  - het kader zet een regelbegrip ingeklapt onder Regelbegrippen, niet tussen de begrippen.
+ *  - het kader zet een regelbegrip ingeklapt onder Regelbegrippen, niet tussen de begrippen;
+ *  - valideren na naspelen (G6): een geaccordeerd begrip zegt "kan gevalideerd worden" met het scenario, *Valideren* kiest
+ *    de naspeling voor en stuurt haar mee; daarna het label *Gevalideerd* (eigen toon) en de stempel, en het kader filtert
+ *    op *Gevalideerd* (axe op de beoordeling).
  */
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { sessieCookies } from "./sessie.mjs";
 import { SCHIL, controleerOnbekend, onbekend } from "./nepApi.mjs";
+import { toetsToegankelijkheid } from "./axe.mjs";
 
 /** Paden die de werkplek hier aanroept en die deze test bewust niet nabootst: ze krijgen een leeg antwoord. */
 const NIET_NAGEBOOTST = [
@@ -70,6 +74,15 @@ const begrippen = {
       "september", "oktober", "november", "december"] } }, [passage("e4", "de maand", VAR)],
     { klasse: VAR, afgeleid: VAR, uit_passages: { [VAR]: 1 }, gekozen: "", reden: "" }),
 };
+// G6: een geaccordeerd begrip dat in een afgeronde naspeling voorkwam waarin elke stap klopte.
+begrippen.b5 = begrip("b5", "dagtekening", { definitie: "datum die op het aanslagbiljet staat",
+  uitleg: "De datum op het biljet." }, [passage("e5", "de dagtekening", VAR)],
+  { klasse: VAR, afgeleid: VAR, uit_passages: { [VAR]: 1 }, gekozen: "", reden: "" }, {
+    status: "geaccordeerd", revisie: 3, geaccordeerd_door: "j", geaccordeerd_op: nu, geaccordeerd_revisie: 3,
+    accorderen: { mag: true, redenen: [] }, validatie: null,
+    validatie_mogelijk: [{ naspeling_id: "n1", werkgebied_id: "wg1", scenario_id: "s1", sid: "S01",
+      scenario: "Aanslag in april", afgerond: nu }] });
+const validaties = [];
 const samenvatting = (b) => { const { koppelingen, ...rest } = b;
   return { ...rest, aantal_koppelingen: koppelingen.length, regelbegrip: b.id === "b3", element_ids: koppelingen.map((k) => k.element_id) }; };
 
@@ -122,6 +135,15 @@ await page.route("**/api/**", async (route) => {
     b.revisie += 1;
     if (body.inhoud.klasse_keuze) b.klasse = { ...b.klasse, klasse: body.inhoud.klasse_keuze.klasse, gekozen: body.inhoud.klasse_keuze.klasse,
       reden: body.inhoud.klasse_keuze.reden };
+    return route.fulfill({ json: b });
+  }
+  const vm = p.match(/^\/api\/werkgebieden\/wg1\/begrippen\/(b\d)\/valideren$/);
+  if (vm && m === "POST") {
+    const body = req.postDataJSON(), b = begrippen[vm[1]];
+    validaties.push(body);
+    b.revisie += 1;
+    b.validatie = { door: "j", wanneer: nu, revisie: b.revisie,
+      waarmee: { ...body.waarmee, sid: "S01", scenario: "Aanslag in april", afgerond: nu } };
     return route.fulfill({ json: b });
   }
   if (p === "/api/werkgebieden/wg1/regels/r1" && m === "GET") return route.fulfill({ json: regel });
@@ -240,6 +262,29 @@ try {
     blokNu = uitklap;
     await uitklap.scrollIntoViewIfNeeded();
   });
+
+  // --- Valideren na naspelen (G6) ---
+  await page.goto(`${base}/werkgebieden/wg1/begrippen/b5`);
+  const beoordeling = page.locator('[data-blok="beoordeling"]');
+  await beoordeling.locator("[data-kan-valideren]").getByText("nagespeeld in scenario S01 (Aanslag in april)", { exact: false }).waitFor();
+  await beoordeling.getByRole("button", { name: "Valideren" }).click();
+  assert.equal(await beoordeling.getByLabel("Een naspeling waarin elke stap klopte").isChecked(), true, "de naspeling is voorgekozen");
+  await toetsToegankelijkheid(page, "begrip – valideren", { binnen: '[data-blok="beoordeling"]' });
+  await beeld("valideren-desktop", beoordeling);
+  await beoordeling.getByRole("group", { name: "Valideren" }).getByRole("button", { name: "Valideren" }).click();
+  await beoordeling.locator("[data-validatie]").getByText("met een naspeling van scenario S01 (Aanslag in april)", { exact: false }).waitFor();
+  assert.deepEqual(validaties.at(-1), { verwachte_revisie: 3, waarmee: { soort: "naspeling", naspeling_id: "n1" } });
+  await beoordeling.locator("[data-gevalideerd]").waitFor();
+  await toetsToegankelijkheid(page, "begrip – gevalideerd", { binnen: '[data-blok="beoordeling"]' });
+  await beeld("gevalideerd-desktop", beoordeling);
+
+  // Het kader filtert op de stempel.
+  await page.goto(`${base}/werkgebieden/wg1/artefacten/begrippen`);
+  const kader = page.getByRole("list", { name: "Begrippen in dit werkgebied" });
+  await kader.locator("[data-begrip-rij=b5] [data-gevalideerd]").waitFor();
+  await page.getByRole("button", { name: "Gevalideerd" }).click();
+  await kader.locator("[data-begrip-rij=b5]").waitFor();
+  assert.equal(await kader.locator("[data-begrip-rij=b1]").count(), 0, "alleen het gevalideerde begrip");
 
   assert.deepEqual(errors, []);
   controleerOnbekend();

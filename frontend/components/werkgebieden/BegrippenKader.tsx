@@ -12,11 +12,12 @@ import { Groep, GroepRij } from "@/components/ui/Pagina";
 import { Uitklap } from "@/components/ui/Uitklap";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { BEGRIP_STATUS_TOON } from "@/components/werkgebieden/BegripInhoud";
+import { GevalideerdLabel } from "@/components/werkgebieden/BegripKenmerken";
 import { BegripVoorstellen } from "@/components/werkgebieden/BegripVoorstellen";
 import { GeneriekGebruiken } from "@/components/werkgebieden/GeneriekGebruiken";
 import { ExportKnop } from "@/components/werkplek/ExportKnop";
 import { exporteerBegrippen, foutTekst, haalHerbeoordelingen, lijstBegrippen } from "@/lib/api";
-import { EXPORT_FORMATEN, filterBegrippen, type BegripStatusFilter } from "@/lib/begrippen";
+import { EXPORT_FORMATEN, filterBegrippen, isGevalideerd, type BegripStatusFilter } from "@/lib/begrippen";
 import { BEGRIP_STATUS_LABEL, BEGRIP_STATUSSEN, kort } from "@/lib/begrippenOverzicht";
 import { geraakteBegrippen, herbeoordelingZin, strookKop } from "@/lib/herbeoordeling";
 import type { BegripSamenvatting, BegrippenLijst, Herbeoordelingen } from "@/lib/types";
@@ -96,9 +97,9 @@ export function BegrippenKader({ id }: { id: string }) {
           aria-label="Begrippen doorzoeken"
           className="focus-ring min-h-[36px] w-full rounded-field border border-line bg-paper px-3 text-sm sm:max-w-xs" />
         <KeuzeRij label="Status">
-          {(["alle", ...BEGRIP_STATUSSEN] as const).map((s) => (
+          {(["alle", ...BEGRIP_STATUSSEN, "gevalideerd"] as const).map((s) => (
             <FilterChip key={s} gekozen={status === s} onKies={() => setStatus(s)}>
-              {s === "alle" ? "Alle" : BEGRIP_STATUS_LABEL[s]}
+              {s === "alle" ? "Alle" : s === "gevalideerd" ? "Gevalideerd" : BEGRIP_STATUS_LABEL[s]}
             </FilterChip>
           ))}
         </KeuzeRij>
@@ -154,6 +155,7 @@ function BegripRij({ id, begrip: b, aandacht }: { id: string; begrip: BegripSame
       status={<>
         {b.kader === "generiek" && <StatusLabel toon="lint">Generiek</StatusLabel>}
         <StatusLabel toon={BEGRIP_STATUS_TOON[b.status]}>{BEGRIP_STATUS_LABEL[b.status]}</StatusLabel>
+        {isGevalideerd(b) && <GevalideerdLabel />}
       </>}
       sub={<>
         {aantal(b.aantal_koppelingen, "passage", "passages")}

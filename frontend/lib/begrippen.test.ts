@@ -1,10 +1,14 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import {
-  LEGE_INHOUD, begripUitParam, metKoppelstand, filterBegrippen, revisieZin,
+  LEGE_INHOUD, begripUitParam, metKoppelstand, filterBegrippen, revisieZin, gevalideerdZin, interpretatiebronUit,
+  interpretatiebronZin, kanValiderenZin, waardebereikZin,
   sorteerKoppelingen, volledigeInhoud,
 } from "./begrippen";
-import type { Begrip, KoppelStand, Koppeling } from "./types";
+import { INTERPRETATIE_SOORTEN, WAARDE_SOORTEN, type Begrip, type KoppelStand, type Koppeling } from "./types";
 
 describe("volledigeInhoud", () => {
   it("vult een onvolledige inhoud van de api aan", () => {
@@ -99,5 +103,41 @@ describe("revisieZin bij bulk en accorderen", () => {
     expect(revisieZin({ actie: "begrip-geaccordeerd", detail: { reden: "Getoetst." } })).toBe("Geaccordeerd: Getoetst.");
     expect(revisieZin({ actie: "koppeling-gewijzigd", detail: { beoordeling: "akkoord", koppelingen: ["a", "b"] } })).toBe("2 passages beoordeeld: akkoord");
     expect(revisieZin({ actie: "koppeling-bevestigd", detail: { koppelingen: ["a", "b"] } })).toBe("2 veranderde passages bevestigd");
+  });
+});
+
+describe("begripskenmerken G6", () => {
+  it("filtert op gevalideerd: een stempel op een geaccordeerd begrip", () => {
+    const lijst = [
+      { status: "geaccordeerd", inhoud: { naam: "A" }, validatie: { door: "j" } },
+      { status: "geaccordeerd", inhoud: { naam: "B" } },
+      { status: "concept", inhoud: { naam: "C" }, validatie: { door: "j" } },
+    ] as never[];
+    expect(filterBegrippen(lijst, { term: "", status: "gevalideerd" }).map((x: { inhoud: { naam: string } }) => x.inhoud.naam)).toEqual(["A"]);
+    expect(filterBegrippen(lijst, { term: "", status: "geaccordeerd" })).toHaveLength(2);
+  });
+
+  it("zegt een percentage, een interpretatiebron en de validatie in één regel", () => {
+    expect(waardebereikZin({ soort: "percentage", minimum: "0", maximum: "100" })).toBe("percentage, van 0 tot en met 100");
+    expect(interpretatiebronZin({ soort: "jurisprudentie", vindplaats: "ECLI:NL:HR:2020:1", instantie: "Hoge Raad", onherroepelijk: "ja" }))
+      .toBe("Jurisprudentie: ECLI:NL:HR:2020:1 (Hoge Raad, onherroepelijk: ja)");
+    expect(interpretatiebronZin({ soort: "beleid", vindplaats: "BLKB2020-1" })).toBe("Beleid: BLKB2020-1");
+    expect(interpretatiebronUit({ soort: "beleid", vindplaats: " x ", duiding: "", instantie: "HR", onherroepelijk: "ja" }))
+      .toEqual({ soort: "beleid", vindplaats: "x" });
+    expect(gevalideerdZin({ door: "jurist", wanneer: "2026-12-08T10:00:00+00:00", revisie: 5,
+      waarmee: { soort: "review", discipline: "uitvoering", toelichting: "t" } }))
+      .toBe("Gevalideerd door jurist op 8 dec 2026, met een review (uitvoering).");
+    expect(kanValiderenZin({ naspeling_id: "n", werkgebied_id: "w", scenario_id: "s", sid: "S02", scenario: "",
+      afgerond: "2026-12-08T10:00:00+00:00" })).toBe("Kan gevalideerd worden: nagespeeld in scenario S02 op 8 dec 2026.");
+  });
+});
+
+describe("de soorten zijn die van de api (begrip_contracts.py)", () => {
+  const bron = readFileSync(resolve(__dirname, "../../api/app/begrip_contracts.py"), "utf8");
+  const literal = (naam: string) => [...(bron.match(new RegExp(`^${naam} = Literal\\[(.*)\\]`, "m"))?.[1] ?? "")
+    .matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  it("waardesoorten en interpretatiesoorten", () => {
+    expect([...WAARDE_SOORTEN]).toEqual(literal("WaardeSoort"));
+    expect([...INTERPRETATIE_SOORTEN]).toEqual(literal("InterpretatieSoort"));
   });
 });
