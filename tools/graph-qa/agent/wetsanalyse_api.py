@@ -419,7 +419,8 @@ class WetsanalyseApi:
     async def onderbouw_open_punt(self, werkgebied_id: str, punt_id: str, onderbouwing: dict[str, Any]) -> dict[str, Any]:
         """De onderbouwing van een lezing (G12, plan methode-gaten fase 5): `{lezing, bronnen: [{soort, vindplaats,
         duiding?, instantie?, onherroepelijk?, passage}]}`, met `lezing` leeg voor een bron die over het punt gaat en niet
-        over één lezing. Alleen toevoegen; de api zet `door: lex`. Lex kiest geen lezing en vinkt `te_toetsen` niet af:
+        over één lezing. Toevoegen, en een eerdere vondst van Lex met dezelfde bron (soort en vindplaats) vervangt de api,
+        ook bij een andere lezing; de api zet `door: lex`. Lex kiest geen lezing en vinkt `te_toetsen` niet af:
         die routes staan niet in de toegang van het agent-token. De leesronde (5e) roept dit aan."""
         return await self._post(f"{self._werkgebied_pad(werkgebied_id)}/open-punten/"
                                 f"{quote(punt_id, safe='')}/onderbouwing", onderbouwing)

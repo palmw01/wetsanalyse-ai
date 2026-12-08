@@ -78,6 +78,8 @@ KEUZES: tuple[Modelkeuze, ...] = (
     _stap("subagent", "Subagents",
           "Een subagent van de centrale agent, als zijn agentprofiel geen eigen keuze heeft."),
     _stap("stukcontrole", "Controle per stuk", "Toetst elk stuk uit het rapport van een subagent aan de bron."),
+    _stap("leesronde_toewijzing", "Leesronde: stukken bij de lezingen",
+          "Zet elk gelezen stuk bij de lezing waarover het iets zegt, als de subagent dat niet zelf deed."),
     _stap("deelvraag_keuze", "Bronnen per deelvraag kiezen (proef)",
           "Kiest de bepalingen bij een deelvraag uit wat de zoekmachine vond. Een proef, standaard uit.", _OPHALEN),
     _stap("wetstermen", "Deelvraag in wetstermen (proef)",

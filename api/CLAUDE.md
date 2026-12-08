@@ -1406,7 +1406,10 @@ komt uit de skill (`references/afleidingsregels.md`, *Wat open blijft*):
     bronnen: [1–20], verwachte_revisie?}`, met `lezing` leeg voor het punt zelf. De route voegt toe (dubbel op soort,
     vindplaats en passage telt niet; niets nieuws is geen revisie), hoogstens `MAX_ONDERBOUWING` per lezing (422
     `te_veel`); een onbekende lezing is 422 `lezing_onbekend`. `door` zet de api: `lex` bij het agent-token, anders
-    `jurist`. Auditregel `open-punt-onderbouwd`. Ze raakt de keuze, de status en `te_toetsen` niet, en maakt geen regel
+    `jurist`. **Een vondst van Lex vervangt een eerdere vondst van Lex met dezelfde bron** (soort en vindplaats, zonder
+    hoofdletters), bij het punt of bij welke lezing ook, en een gelijke vondst op dezelfde plek geeft geen revisie;
+    `detail.vervangen` in de audit noemt wat wegging. Een vondst van de jurist blijft altijd staan (nameting leesronde
+    9 dec 2026: dezelfde kst stapelde als tweede onderbouwing). Auditregel `open-punt-onderbouwd`. Ze raakt de keuze, de status en `te_toetsen` niet, en maakt geen regel
     concept (`_gewijzigd_in(..., naar_concept=False)`): **een onderbouwing is geen beslissing**. Ze staat in
     `agent_toegang.TOEGESTAAN`; het besluit en de PATCH niet.
   - Aanmaken laat een meegestuurde onderbouwing weg, en een PATCH kan haar niet wissen of invoegen
