@@ -95,7 +95,7 @@ try {
   // --- De processtroom ---
   const stappen = venster(page).getByRole("navigation", { name: "Stappen van de methode" }).getByRole("button");
   assert.equal(await stappen.count(), 7, "alle stappen van de methode, ook wat Lex niet doet");
-  assert.deepEqual(await stappen.evaluateAll((bs) => bs.map((b) => b.dataset.mate)), ["deels", "deels", "ja", "deels", "deels", "deels", "deels"]);
+  assert.deepEqual(await stappen.evaluateAll((bs) => bs.map((b) => b.dataset.mate)), ["deels", "ja", "ja", "ja", "deels", "ja", "deels"]);
   assert.deepEqual(await venster(page).locator('[aria-current="step"]').evaluateAll((bs) => bs.map((b) => b.dataset.stap)), ["start"]);
   assert.equal(await stapVan(page), "start");
   await stappen.nth(2).click();
