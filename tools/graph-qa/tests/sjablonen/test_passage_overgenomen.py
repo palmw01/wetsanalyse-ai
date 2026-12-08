@@ -31,8 +31,8 @@ def test_hoogstens_max_aanvullen_passages():
                                          "resultaten": [{"iri": k, **v} for k, v in rijen.items()]}))]
     los = [f"artikel {n + 100}" for n in range(1, MAX_AANVULLEN + 3)]
     from agent.sjablonen.vullen import bron_rijen
-    citaten, rest = uit_gelezen_tekst(los, bron_rijen(trace), trace)
-    assert len(citaten) == MAX_AANVULLEN and rest == los[MAX_AANVULLEN:]
+    citaten, rest, zonder = uit_gelezen_tekst(los, bron_rijen(trace), trace)
+    assert len(citaten) == MAX_AANVULLEN and rest == los[MAX_AANVULLEN:] and zonder == []
 
 
 def test_de_overgenomen_passage_telt_als_doel():

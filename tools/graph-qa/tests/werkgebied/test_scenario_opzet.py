@@ -181,13 +181,19 @@ def test_de_deelvragen_dragen_de_stappen_en_eigen_deelvragen_niet():
 @pytest.mark.parametrize("vraag", [
     "Stel het juridisch scenario op voor uitstel van betaling", "Maak een scenario uit het praktijkvoorbeeld",
     "Kun je het happy scenario opstellen?", "werk het juridisch scenario uit",
+    "Stel het juridisch scenario opnieuw op", "Vraag me het scenario op te stellen", "Vul het scenario aan",
 ])
 def test_een_opdracht_voor_het_scenario(vraag):
     assert wi.is_scenariovraag(vraag) and wi.dossiervelden_in(vraag) == ["scenario"]
 
 
 @pytest.mark.parametrize("vraag", ["Wat staat er in scenario S01?", "Welke stappen heeft het happy scenario?",
-                                   "Stel deelvragen voor"])
+                                   "Stel deelvragen voor",
+                                   # Review graph-qa punt 3: een werkwoord ergens in de zin maakte dit de intake-stap.
+                                   "Bepaal de bronnen bij de stappen van het scenario",
+                                   "Werk dit werkgebied uit langs het scenario",
+                                   "Welke rechtsbetrekking ontstaat bij stap 2 van het scenario, en welke bepaling stelt dat?",
+                                   "Welke deelvragen horen bij de nieuwe stap in het scenario?"])
 def test_een_vraag_over_een_scenario_is_geen_opdracht(vraag):
     assert not wi.is_scenariovraag(vraag)
 
@@ -200,6 +206,23 @@ WG = {"id": "wg1", "revisie": 3, "naam": "Uitstel", "analysevraag": "Wanneer uit
 HAPPY = {"id": "sc1", "sid": "S01", "happy": True, "revisie": 2,
          "inhoud": {"naam": "Happy scenario Uitstel", "praktijkvoorbeeld_id": "pv1", "happy": True, "toelichting": "t",
                     "stappen": [{"id": "st1", "gebeurtenis": "Aanslag", "moment": "", "rechtsfeit": "r1"}]}}
+# Een stap zoals de api hem leest (`scenario_store._stap`): met de leesvelden die het contract (`extra="forbid"`) weigert.
+_RB_GELEZEN = {"tekst": "Belastingschuld", "verwijzing": {"soort": "markering", "id": "m2", "bestaat": True,
+                                                          "label": "belastingschuld"},
+               "stand": "geanalyseerd", "bronnen": [{"soort": "bronselectie", "id": "b1", "bestaat": True, "label": "Art. 9"}]}
+STAP_GELEZEN = {"id": "st1", "nr": "S01.1", "gebeurtenis": "Aanslag", "moment": "", "soort": "gebeurtenis",
+                "deelvragen": [{"id": "d1", "vraag": "Wie mag uitstel vragen?"}],
+                "rechtsfeit": {"markering_id": "m1", "begrip_id": "", "markering_bestaat": True,
+                               "markering_label": "aanslag"},
+                "toestand_voor": [], "toestand_na": [_RB_GELEZEN],
+                "rechtsgevolgen": [{"effect": "ontstaat", "rechtsbetrekking": _RB_GELEZEN,
+                                    "grondslag": {"relatie_id": "R0123456789abcdef", "bestaat": True, "label": "x"}}],
+                "bronnen": [{"soort": "bronselectie", "id": "b1", "bestaat": False, "label": ""}],
+                "buiten_werkgebied": None, "toelichting": ""}
+HAPPY_GELEZEN = {**HAPPY, "inhoud": {**HAPPY["inhoud"], "stappen": [STAP_GELEZEN]}}
+# De velden van `scenario_contracts` (api): wat de PATCH accepteert.
+_STAP_VELDEN = {"id", "gebeurtenis", "moment", "soort", "rechtsfeit", "toestand_voor", "toestand_na", "rechtsgevolgen",
+                "bronnen", "buiten_werkgebied", "toelichting"}
 
 
 def test_zonder_happy_scenario_stelt_lex_het_op_en_het_is_een_leeg_veld():
@@ -243,13 +266,44 @@ def test_een_bestaand_scenario_krijgt_een_revisie_met_toen_en_nu():
     sc = verzoek["scenario"]
     assert (sc["soort"], sc["scenario_id"], sc["verwachte_revisie"]) == ("wijzig", "sc1", 2)
     # Wat Lex niet opstelt, blijft: de stap met dezelfde gebeurtenis houdt id en rechtsfeit, en de toelichting blijft.
-    assert sc["inhoud"]["stappen"][0] | {} == {"id": "st1", "gebeurtenis": "Aanslag", "moment": "", "rechtsfeit": "r1",
-                                               "soort": "gebeurtenis"}
+    st = sc["inhoud"]["stappen"][0]
+    assert (st["id"], st["gebeurtenis"], st["soort"]) == ("st1", "Aanslag", "gebeurtenis")
     assert sc["inhoud"]["toelichting"] == "t" and sc["inhoud"]["naam"] == "Happy scenario Uitstel"
     # Hetzelfde scenario nog eens: niets te wijzigen.
     gelijk, _ = wi.verwerk(wi.aanvul_intake(WG, ["scenario"], "x", [HAPPY, s2]),
                            {"intake_id": "", "stap": "scenario", "scenario": {"stappen": [_stap("Aanslag")]}})
     assert wi.wijzigingen({**gelijk, "antwoorden": {**gelijk["antwoorden"], "scenario": {"stappen": [_stap("Aanslag")]}}}) == []
+
+
+def _leesvelden(x, pad=""):
+    """Elk veld van de leesvorm van de api dat in de uitvoer is blijven staan."""
+    if isinstance(x, list):
+        return [v for i, e in enumerate(x) for v in _leesvelden(e, f"{pad}[{i}]")]
+    if not isinstance(x, dict):
+        return []
+    eigen = [f"{pad}.{k}" for k in x if k in {"nr", "deelvragen", "bestaat", "label", "stand", "markering_bestaat",
+                                              "markering_label", "begrip_bestaat", "begrip_label"}]
+    return eigen + [v for k, e in x.items() for v in _leesvelden(e, f"{pad}.{k}")]
+
+
+def test_een_revisie_stuurt_de_stappen_in_de_vorm_van_het_contract_terug():
+    """Review graph-qa punt 1: de api leest een stap met `nr`, `bestaat`, `label`, `stand` en `markering_*`, en het
+    contract weigert die (422). Wat Lex niet opstelt, blijft wel staan: rechtsfeit, toestand, gevolgen en bronnen."""
+    s2 = {"id": "sc2", "sid": "S02", "happy": False, "inhoud": {"praktijkvoorbeeld_id": "pv2"}}
+    i = wi.aanvul_intake(WG, ["scenario"], "Stel het juridisch scenario opnieuw op", [HAPPY_GELEZEN, s2])
+    assert i["scenario_doel"]["soort"] == "revisie"
+    i, _ = wi.verwerk(i, {"intake_id": i["id"], "stap": "scenario",
+                          "scenario": {"stappen": [_stap("Aanslag"), _stap("Verzoek om uitstel")], "rechtssubject": {}}})
+    inhoud = wi.wijzigverzoek(i)["scenario"]["inhoud"]
+    assert _leesvelden(inhoud) == []
+    oud, nieuw = inhoud["stappen"]
+    assert set(oud) <= _STAP_VELDEN and set(nieuw) <= _STAP_VELDEN
+    assert oud["id"] == "st1" and oud["rechtsfeit"] == {"markering_id": "m1", "begrip_id": ""}
+    assert oud["toestand_na"] == [{"tekst": "Belastingschuld", "verwijzing": {"soort": "markering", "id": "m2"},
+                                   "bronnen": [{"soort": "bronselectie", "id": "b1"}]}]
+    assert oud["rechtsgevolgen"][0]["grondslag"] == {"relatie_id": "R0123456789abcdef"}
+    assert oud["bronnen"] == [{"soort": "bronselectie", "id": "b1"}]
+    assert "id" not in nieuw
 
 
 # --- De driver -------------------------------------------------------------------------------------------------------

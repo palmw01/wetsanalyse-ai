@@ -292,6 +292,13 @@ def _zin_rond(tekst: str, begin: int, eind: int) -> str:
     return regel[start:].strip()
 
 
+def _vind(tekst: str, ident: str, vanaf: int = 0) -> int:
+    """Waar het id als heel id staat, of -1: `kst-35925-3` is niet het begin van `kst-35925-30` (review graph-qa
+    punt 10)."""
+    m = re.compile(rf"(?<![\w-]){re.escape(ident)}(?![\w-])", re.IGNORECASE).search(tekst, vanaf)
+    return m.start() if m else -1
+
+
 def toewijzing(bevindingen: str, ident: str, andere: Iterable[str], labels: Iterable[str]) -> tuple[str, str]:
     """Over welke lezing het stuk iets zegt, uit de bevindingen: (label of leeg, het stuk tekst erover). Opent het id zijn
     regel (de vorm van `TOEWIJZING_AANWIJZING`), dan is het stuk tekst de rest van die regel tot het id van een ander stuk.
@@ -299,15 +306,14 @@ def toewijzing(bevindingen: str, ident: str, andere: Iterable[str], labels: Iter
     staart die midden in een zin begint (meting leesronde 8 dec 2026: ", dossier 26219, datum …"). Noemt het precies één
     bekende lezing, dan die; 'geen lezing', geen of meer lezingen: leeg (de bron hangt dan aan het punt)."""
     tekst = bevindingen or ""
-    laag = tekst.lower()
-    begin = laag.find(ident.lower())
+    begin = _vind(tekst, ident)
     if begin < 0:
         return "", ""
     regel_begin = tekst.rfind("\n", 0, begin) + 1
     if _REGELBEGIN.fullmatch(tekst[regel_begin:begin]):
         eind = len(tekst)
         for ander in andere:
-            if ander and ander.lower() != ident.lower() and (j := laag.find(ander.lower(), begin + len(ident))) >= 0:
+            if ander and ander.lower() != ident.lower() and (j := _vind(tekst, ander, begin + len(ident))) >= 0:
                 eind = min(eind, j)
         regel = tekst[begin:eind].split("\n", 1)[0]
         rest = regel[len(ident):]
