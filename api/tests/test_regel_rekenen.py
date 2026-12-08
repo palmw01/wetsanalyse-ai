@@ -73,6 +73,30 @@ def test_een_maand_later_op_een_dag_die_niet_bestaat_rekent_hij_niet():
     assert reken(_regel("maand", "termijn_na", "d1"), _vb(maand="1", d1="28-02-2026"), b, {})["uitkomst"] == "28-03-2026"
 
 
+@pytest.mark.parametrize("eenheid, duur", [("jaar", "99999"), ("maanden", "999999999"), ("dagen", "99999999999"),
+                                             ("weken", "9" * 40)])
+def test_een_termijn_voorbij_het_jaar_9999_rekent_hij_niet_en_valt_niet_om(eenheid, duur):
+    """Review api (8 dec 2026): `99999 jaar` gaf een OverflowError of ValueError die niemand opving, en daarmee een 500
+    op elke leesroute over de regels van het werkgebied. Nu is het één voorbeeld `niet_te_rekenen`, met een reden."""
+    b = _begrippen(lang={"naam": "lange termijn", "waardebereik": {"soort": "duur", "eenheid": eenheid}})
+    regel = _regel("lang", "termijn_na", "d1")
+    r = reken(regel, _vb(lang=duur, d1="01-01-2026"), b, {})
+    assert r["stand"] == "niet_te_rekenen" and "9999" in r["reden"], r
+    regel["voorbeelden"] = [_vb(lang=duur, d1="01-01-2026"), _vb(lang="1", d1="01-01-2026")]
+    uit = rekenen(regel, b, {})
+    assert [v["berekend"]["stand"] for v in uit["voorbeelden"]] == ["niet_te_rekenen", "berekend"]
+
+
+def test_een_rekenfout_die_niemand_voorzag_wordt_niet_te_rekenen(monkeypatch):
+    from app import regel_rekenen
+
+    def valt_om(*_):
+        raise OverflowError("te groot")
+    monkeypatch.setattr(regel_rekenen, "_bewerk", valt_om)
+    r = reken(_regel("a", "som", "b"), _vb(a="1", b="2"), _begrippen(), {})
+    assert r["stand"] == "niet_te_rekenen" and "buiten wat Lex kan rekenen" in r["reden"]
+
+
 @pytest.mark.parametrize("regel, waarden, stand, in_reden", [
     (_regel("a", "som", "n1"), {"a": "1", "n1": "2"}, "niet_te_rekenen", "dezelfde soort"),
     (_regel("t", "som", "a"), {"t": "1", "a": "2"}, "niet_te_rekenen", "dezelfde soort"),

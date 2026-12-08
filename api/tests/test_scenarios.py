@@ -288,6 +288,29 @@ async def test_accorderen_en_weer_concept(client):
     assert (await client.post(_url(wg, s["id"], "heropenen"), json={"verwachte_revisie": 5})).json()["revisie"] == 5
 
 
+async def test_het_agent_token_herschrijft_geen_geaccordeerd_scenario(client, monkeypatch):
+    """Review api (8 dec 2026): een PATCH van Lex zette een geaccordeerd scenario terug op concept en wiste het besluit,
+    terwijl accorderen en heropenen van de jurist zijn. Nu 409 `geaccordeerd`; na heropenen door de jurist mag het."""
+    from app import agent_toegang, auth
+    wg = await _wg_met_voorbeelden(client)
+    s = (await client.post(_url(wg), json={"inhoud": _happy(wg)})).json()
+    s = (await client.post(_url(wg, s["id"], "accorderen"), json={"verwachte_revisie": 1, "reden": "Klopt"})).json()
+    assert s["status"] == "geaccordeerd"
+
+    with monkeypatch.context() as m:
+        m.setattr(auth, "authenticate", lambda *_a, **_k: agent_toegang.AGENT_CLIENT)
+        r = await client.patch(_url(wg, s["id"]), json={"verwachte_revisie": 2, "inhoud": _happy(wg, naam="Anders")})
+        assert r.status_code == 409 and r.json()["detail"]["fout"] == "geaccordeerd", r.text
+    na = (await client.get(_url(wg, s["id"]))).json()
+    assert (na["status"], na["revisie"], na["besluit"]["reden"]) == ("geaccordeerd", 2, "Klopt")
+
+    s = (await client.post(_url(wg, s["id"], "heropenen"), json={"verwachte_revisie": 2, "reden": "Aanvullen"})).json()
+    with monkeypatch.context() as m:
+        m.setattr(auth, "authenticate", lambda *_a, **_k: agent_toegang.AGENT_CLIENT)
+        r = await client.patch(_url(wg, s["id"]), json={"verwachte_revisie": 3, "inhoud": _happy(wg, naam="Anders")})
+        assert r.status_code == 200 and r.json()["status"] == "concept", r.text
+
+
 async def test_lex_leest_mee_en_de_momentopname(client):
     wg = await _wg_met_voorbeelden(client)
     s = (await client.post(_url(wg), json={"inhoud": _happy(wg)})).json()

@@ -1149,7 +1149,22 @@ def heropen_oordelen(oud: dict, nieuw: dict) -> list[int]:
     return uit
 
 
-async def maak(werkgebied: dict, invoer: RegelAanmaak, actor: str, resolve: Resolver) -> dict:
+async def _toets_enige_uitvoer(conn, werkgebied_id: str, uitvoer: str) -> None:
+    """Geen tweede regel naast een geldende regel met dezelfde uitvoer (de begrenzing van het agent-token). Binnen het
+    werkgebiedslot van `maak`, zodat twee runs tegelijk niet allebei een regel aanmaken (review api, 8 dec 2026)."""
+    r = db.regels
+    for (inhoud,) in (await conn.execute(select(r.c.inhoud).where(
+            r.c.werkgebied_id == werkgebied_id, r.c.status.notin_(("afgewezen", "vervangen"))))).all():
+        if (inhoud or {}).get("uitvoer_begrip_id") == uitvoer:
+            raise HTTPException(409, {"fout": "uitvoer_heeft_regel",
+                                      "melding": "Er ligt al een regel met deze uitvoer; vul die aan in plaats van een "
+                                                 "tweede voor te stellen."})
+
+
+async def maak(werkgebied: dict, invoer: RegelAanmaak, actor: str, resolve: Resolver, *,
+               enige_uitvoer: bool = False) -> dict:
+    """Een nieuwe regel, als concept. Met `enige_uitvoer` (een voorstel van Lex) weigert hij een tweede regel naast een
+    geldende met dezelfde uitvoer: 409 `uitvoer_heeft_regel`, getoetst onder het slot."""
     inhoud = inhoud_van(invoer.inhoud)
     inhoud["voorbeelden"] = voorbeelden_na([], inhoud.get("voorbeelden", []), actor)
     dragers = [*invoer.dragers, *voorwaarde_dragers(inhoud, {d.element_id for d in invoer.dragers
@@ -1159,6 +1174,8 @@ async def maak(werkgebied: dict, invoer: RegelAanmaak, actor: str, resolve: Reso
     wid, rid, nu = werkgebied["id"], str(uuid.uuid4()), db.utcnow()
     async with db.get_engine().begin() as conn:
         await werkgebied_rij(conn, wid, slot=True)
+        if enige_uitvoer:
+            await _toets_enige_uitvoer(conn, wid, inhoud["uitvoer_begrip_id"])
         await _toets_begrippen(conn, wid, inhoud)
         await _toets_verwijzingen(conn, wid, inhoud, None)
         await _toets_grondslag(conn, wid, inhoud, dragers, bewijs)
