@@ -1389,6 +1389,28 @@ opgeslagen**. Een keten is een lijst schakels (`{soort, id, label, rol?, …}`),
 - **CSV**: één regel per schakel (`KOLOMMEN`), met de formuleverdediging (`annotatie_export.cel`) en `bestandsnaam.met_tijd`.
 - Alleen lezen; niet in `agent_toegang.TOEGESTAAN`. Tests: `tests/test_werkgebied_herleiding.py`.
 
+## Werkvoortgang
+
+`werkvoortgang.py`, `werkvoortgang_contracts.py`; ADR-018 bijlage A §5.4 (besluit 7.12), PR fase 4b (R5). Stijl C, tabel
+`werkvoortgang` in `WERKGEBIED_TABELLEN`.
+
+- **Eén generieke stand** per werkgebied, soort en onderwerp: geen rij = `niet_gestart`, dan `in_behandeling`,
+  `voorlopig_afgerond`, `beoordeeld` en `opnieuw_bekijken`. Regels is de eerste soort (onderwerp = het uitvoerbegrip); de
+  bronselectie (`bronselectie_voortgang`) verhuist later (K3).
+- **Twee routes, twee rollen**: `POST …/werkvoortgang/{soort}/{onderwerp}/stap` (starten, afronden) is van de agent en de
+  werkplek en staat in `agent_toegang.TOEGESTAAN`; `…/besluit` (beoordelen, heropenen) is van de jurist en staat daar nooit in.
+- **Bij regels volgt *beoordeeld* uit het accorderen**: het lezen geeft `beoordeeld` (`afgeleid: true`) zodra een regel met
+  die uitvoer geaccordeerd is, en `beoordelen` via de besluitroute is dan 409 `afgeleid`.
+- **Idempotent**: een stap naar de stand waar de rij al staat doet niets, ook geen revisietoets; anders
+  `verwachte_revisie` → 412.
+- `GET /v1/werkgebieden/{id}` draagt `werkvoortgang` (`samenvatting`: telling per soort en stand, hoogstens
+  `MAX_SAMENVATTING` onderwerpen, `afgekapt`); graph-qa zet het in het dossier van het gesprek.
+- **Het agent-token en de regels**: `POST …/regels` mag met het agent-token alleen met herkomst `lex` (anders 403
+  `herkomst`) en niet naast een regel met dezelfde uitvoer die niet afgewezen of vervangen is (409 `uitvoer_heeft_regel`;
+  `regels._toets_voorstel_van_lex`). Accorderen, heropenen, afwijzen, wissen en een drager beoordelen staan nooit in
+  `TOEGESTAAN`.
+- Tests: `tests/test_werkvoortgang.py`, de rechtentabel en `tests/poort/test_agent_toegang.py`.
+
 ## Werkgebiedtoets
 
 `werkgebied_toets.py` (G5, plan methode-gaten fase 3 §5): `GET /v1/werkgebieden/{id}/toets`. Per aspect van de

@@ -37,6 +37,18 @@ TOEGESTAAN: frozenset[tuple[str, str]] = frozenset({
     ("GET", "/v1/modelkeuzes"),
     ("GET", "/v1/regels"),
     ("GET", "/v1/werkgebieden/{}/regels/{}"),
+    # De regels-agent (R5, ADR-018 bijlage A §3): de regels van het werkgebied en hun keten lezen, en een conceptregel
+    # voorstellen – alleen met herkomst `lex` en niet naast een regel met dezelfde uitvoer (`regels._toets_voorstel_van_lex`).
+    # Accorderen, heropenen, afwijzen, wissen en een drager beoordelen staan hier nooit in.
+    ("GET", "/v1/werkgebieden/{}/regels"),
+    ("GET", "/v1/werkgebieden/{}/regels/hierarchie"),
+    ("POST", "/v1/werkgebieden/{}/regels"),
+    # De stand van het werk (bijlage A §5.4): lezen, en in behandeling of voorlopig afgerond zetten. De besluitroute
+    # (`…/besluit`: beoordelen, heropenen) is van de jurist en staat hier nooit in.
+    ("GET", "/v1/werkgebieden/{}/werkvoortgang"),
+    ("POST", "/v1/werkgebieden/{}/werkvoortgang/{}/{}/stap"),
+    # De begrippen van het werkgebied met hun koppelingen: welk begrip een markering draagt (de regels-agent).
+    ("GET", "/v1/werkgebieden/{}/begrippen"),
     # De juridische scenario's (G10b): lezen, voor de leestool get_scenario en de intake.
     ("GET", "/v1/werkgebieden/{}/scenarios"),
     ("GET", "/v1/werkgebieden/{}/scenarios/{}"),

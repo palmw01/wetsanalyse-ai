@@ -774,7 +774,7 @@ WETSANALYSE = "wetsanalyse"
 VAN_WETSANALYSE: frozenset[str] = frozenset({
     "workflow/annotatieketen", "workflow/begrippenketen", "workflow/bronnen_vinden", "workflow/bronselectie",
     "workflow/werkgebied_intake",
-    "agent/annotatie", "agent/begrippen", "agent/deelvragen",
+    "agent/annotatie", "agent/begrippen", "agent/deelvragen", "agent/regels",
     "tool/get_annotatie", "tool/get_annotatiedekking", "tool/overzicht_annotaties", "tool/search_annotaties",
     "tool/get_begrip", "tool/search_begrippen", "tool/jas_klasse_opvragen", "tool/get_regel", "tool/search_regels", "tool/get_scenario",
     "sjabloon/antwoord_annotaties", "sjabloon/antwoord_begrip",

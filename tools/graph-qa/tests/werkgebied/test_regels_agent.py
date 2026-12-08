@@ -1,0 +1,211 @@
+"""De regels-agent (R5, ADR-018 bijlage A §2.2): vijf taken in code, op de kern (`agent/regels_kern.py`) en een
+nep-api. Een conceptregel is een voorstel met herkomst `lex`; de stand per uitvoer zet hij met de stap-route, nooit met
+de besluitroute; een ontbrekend begrip maakt hij niet."""
+from __future__ import annotations
+
+import asyncio
+import copy
+import json
+from pathlib import Path
+
+import pytest
+
+from agent import regels_kern as kern
+from agent.agents import Context, regels, register
+from agent.overdracht import TAAKAGENTS
+from agent.werkgebied_context import context_tekst
+from agent.wetsanalyse_api import WetsanalyseApiFout
+
+SET = json.loads((Path(__file__).resolve().parents[2] / "eval" / "regelsets" / "klein.json").read_text(encoding="utf-8"))
+
+
+def _dossier(**vervang) -> kern.Dossier:
+    d = copy.deepcopy(SET["dossier"])
+    d.update(vervang)
+    return kern.Dossier.uit(d)
+
+
+# --- de kern --------------------------------------------------------------------------------------------------------
+
+def test_de_inventaris_vindt_de_drie_soorten_dragers():
+    d = _dossier()
+    per = {}
+    for x in kern.inventaris(d):
+        per.setdefault(x.soort, []).append(x.element_id)
+    assert per == {"afleidingsregel": ["e1", "e9"], "rechtsbetrekking": ["e6"], "tijdsaanduiding": ["e8"]}
+    # Een Rechtsbetrekking zonder voorwaarde is geen drager; een Tijdsaanduiding aan een Afleidingsregel ook niet.
+    zonder = copy.deepcopy(SET["dossier"])
+    zonder["bepalingen"][1]["lijst"]["relaties"] = []
+    assert "e6" not in {x.element_id for x in kern.inventaris(kern.Dossier.uit(zonder))}
+
+
+def test_van_onder_naar_boven_volgt_de_keten():
+    """De uitvoer van een regel die de keten eerder zet, komt eerder (bijlage A §5.2)."""
+    d = _dossier()
+    volgorde = [x.element_id for x in kern.inventaris(d)]
+    assert volgorde.index("e6") < volgorde.index("e1"), "r1 (uitstel) staat in de keten, de rest niet"
+
+
+def test_een_concept_uit_het_skelet():
+    d = _dossier()
+    groepen = kern.per_uitvoer(kern.inventaris(d))
+    c = kern.concept(d, groepen["b1"])
+    assert (c.soort, c.uitvoer, [i["naam"] for i in c.invoer]) == ("rekenregel", "termijnbedrag",
+                                                                    ["belastingschuld", "percentage"])
+    assert c.regelbegrip_id == "b4" and not c.ontbreekt
+    a = c.aanmaak
+    assert a["herkomst"] == "lex" and a["inhoud"]["uitvoer_begrip_id"] == "b1"
+    assert [i["rol"] for i in a["inhoud"]["invoer"]] == ["invoer", "parameter"]
+    assert {(x["element_id"], x["rol"]) for x in a["dragers"]} >= {("e1", "grondslag"), ("e2", "uitvoer")}
+    assert [t["soort"] for t in a["inhoud"]["gevallen"][0]["uitkomst"]] == ["begrip", "tekst", "begrip"]
+
+
+def test_een_ontbrekend_begrip_maakt_de_agent_niet():
+    d = _dossier()
+    c = kern.concept(d, kern.per_uitvoer(kern.inventaris(d))["el:e8"])
+    assert c.aanmaak is None and any("uitvoer" in o for o in c.ontbreekt)
+
+
+def test_de_gaten_komen_van_de_api_en_worden_niet_nagerekend():
+    codes = {(g["code"], g["waar"]["soort"]) for g in kern.gaten(_dossier())}
+    assert codes == {("geen_uitvoer", "skelet"), ("voorwaarde_zonder_begrip", "regel"), ("kring", "keten")}
+
+
+@pytest.mark.parametrize(("a", "b", "uitkomst"), [
+    ({"voorwaarden": {"verband": "alle", "delen": [{"element_ids": ["x"]}]}},
+     {"voorwaarden": {"verband": "alle", "delen": [{"element_ids": ["x"], "niet": True}]}}, kern.SLUITEN_UIT),
+    ({}, {"voorwaarden": {"verband": "alle", "delen": [{"element_ids": ["x"]}]}}, kern.SLUITEN_NIET_UIT),
+    ({"voorrang": 1}, {}, kern.SLUITEN_UIT),
+    ({"voorwaarden": {"verband": "een_van", "delen": [{"element_ids": ["x"]}]}},
+     {"voorwaarden": {"verband": "alle", "delen": [{"element_ids": ["y"]}]}}, kern.NIET_VAST_TE_STELLEN),
+])
+def test_uitsluiting_per_paar(a, b, uitkomst):
+    """Wat de code niet kan vaststellen, is een open punt voor de jurist, geen oordeel."""
+    assert kern.paar(a, b) == uitkomst
+
+
+def test_de_uitsluiting_en_een_kring():
+    d = _dossier()
+    [u] = kern.uitsluiting(d)
+    assert u["uitvoer_begrip_id"] == "b5" and u["paren"][0]["uitkomst"] == kern.SLUITEN_UIT
+    assert kern.kringen(d) == [["r2", "r3"]]
+
+
+def test_voorbeelden_uit_de_voorwaarden():
+    d = _dossier()
+    rijen = kern.voorbeelden(d.regels[0], {b["id"]: b["naam"] for b in d.begrippen})
+    soorten = [r["soort"] for r in rijen if r["geval"] == "A"]
+    assert soorten[:2] == ["normaal", "niet_vervuld"] and soorten.count("grens") == 3
+    assert any("net boven" in r["invoer"] and "501" in r["invoer"] for r in rijen)
+    assert all(r["uitkomst"] == "open" for r in rijen), "de uitkomst geeft de jurist"
+
+
+# --- de agent met een nep-api ---------------------------------------------------------------------------------------
+
+class NepApi:
+    def __init__(self, *, conflict: bool = False) -> None:
+        self.voorgesteld: list[dict] = []
+        self.stappen: list[tuple[str, str]] = []
+        self.conflict = conflict
+        d = SET["dossier"]
+        self._lijst = {b["bron_iri"]: b["lijst"] for b in d["bepalingen"]}
+        self._skelet = {b["bron_iri"]: b["skelet"] for b in d["bepalingen"]}
+
+    async def haal_werkgebied(self, wg):
+        if wg == "weg":
+            raise WetsanalyseApiFout("niet gevonden", status=404)
+        return {"id": wg, "bronnen": [{"id": f"s{n}", "bron_iri": b["bron_iri"], "label": b["label"], "rol": "analyseren"}
+                                      for n, b in enumerate(SET["dossier"]["bepalingen"])]}
+
+    async def haal_weergave(self, bron_iri, vorm):
+        return self._lijst[bron_iri] if vorm == "lijst" else self._skelet[bron_iri]
+
+    async def lijst_begrippen(self, wg):
+        return {"begrippen": [{"id": b["id"], "inhoud": {"naam": b["naam"]}, "status": b["status"]}
+                              for b in SET["dossier"]["begrippen"]], "primair": SET["dossier"]["primair"]}
+
+    async def lijst_regels(self, wg):
+        return copy.deepcopy(SET["dossier"]["regels"])
+
+    async def haal_hierarchie(self, wg):
+        return copy.deepcopy(SET["dossier"]["keten"])
+
+    async def haal_werkvoortgang(self, wg, soort):
+        assert soort == "regels"
+        return []
+
+    async def zet_werkvoortgang(self, wg, soort, onderwerp, actie, *, verwachte_revisie=None, label=""):
+        self.stappen.append((onderwerp, actie))
+        return {"onderwerp": onderwerp, "stand": "in_behandeling", "revisie": 1}
+
+    async def stel_regel_voor(self, wg, aanmaak):
+        if self.conflict:
+            raise WetsanalyseApiFout("al een regel", status=409, reden="uitvoer_heeft_regel")
+        self.voorgesteld.append(aanmaak)
+        return {"id": f"r-nieuw-{len(self.voorgesteld)}", "status": "concept"}
+
+
+def _voer(taak: str, api: NepApi, **extra):
+    invoer = register.invoer("regels", taak, {"werkgebied_id": "wg-klein", **extra})
+    return asyncio.run(regels.voer_uit(invoer, Context(api=api, settings=None)))
+
+
+def test_de_agent_staat_in_het_register_en_bij_de_overdracht():
+    assert register.AGENTS["regels"] is regels and "regels" in TAAKAGENTS
+    assert regels.MODEL_TAKEN == frozenset(), "alles in code (K2 is een latere keuze)"
+
+
+def test_opstellen_stelt_alleen_voor_wat_kan_en_zet_de_stand():
+    api = NepApi()
+    u = _voer("opstellen", api)
+    assert u.status == "ok" and u.voorstellen == ["r-nieuw-1"]
+    [a] = api.voorgesteld
+    assert a["herkomst"] == "lex" and a["inhoud"]["uitvoer_begrip_id"] == "b1"
+    assert api.stappen == [("b1", "starten"), ("b1", "afronden")], "alleen de stap-route, nooit een besluit"
+    assert "accorderen doe jij" in u.tekst and "ontbreekt" in u.tekst
+    assert "uitstel van betaling" not in u.tekst.split("ontbreekt")[0], "een uitvoer met een regel slaat hij over"
+    assert u.meting["model"] is False
+
+
+def test_een_conflict_bij_de_api_is_geen_dubbele_regel():
+    u = _voer("opstellen", NepApi(conflict=True))
+    assert u.status == "ok" and u.voorstellen == []
+
+
+def test_inventariseren_toetsen_uitsluiting_en_voorbeelden():
+    api = NepApi()
+    inv = _voer("inventariseren", api)
+    assert "termijnbedrag" in inv.tekst and inv.meting["dragers"] == {"afleidingsregel": 2, "rechtsbetrekking": 1,
+                                                                       "tijdsaanduiding": 1}
+    assert "3 gaten" in _voer("volledigheidstoets", api).tekst
+    uit = _voer("uitsluiting_toetsen", api)
+    assert "sluiten elkaar uit" in uit.tekst and "kring" in uit.tekst
+    vb = _voer("voorbeelden", api, regel_id="r1")
+    assert vb.status == "ok" and vb.artefact["ref"]["regel_id"] == "r1"
+    assert api.voorgesteld == [] and api.stappen == [], "lezen en toetsen schrijven niets"
+
+
+def test_zonder_werkgebied_of_regel_vraagt_de_agent_het():
+    assert _voer("voorbeelden", NepApi()).status == "geweigerd"
+    invoer = register.invoer("regels", "inventariseren", {"werkgebied_id": ""})
+    assert asyncio.run(regels.voer_uit(invoer, Context(api=NepApi(), settings=None))).status == "geweigerd"
+    invoer = register.invoer("regels", "inventariseren", {"werkgebied_id": "weg"})
+    assert asyncio.run(regels.voer_uit(invoer, Context(api=NepApi(), settings=None))).status == "geweigerd"
+
+
+def test_een_regel_als_object_gaat_mee():
+    p = register.parameters("regels", "voorbeelden", onderwerp={"soort": "regel", "id": "r1", "werkgebied_id": "wg"})
+    assert p == {"werkgebied_id": "wg", "regel_id": "r1"}
+
+
+# --- het dossier van het gesprek ------------------------------------------------------------------------------------
+
+def test_het_dossier_noemt_de_stand_van_de_regels():
+    wg = {"naam": "Termijnen", "werkvoortgang": {"telling": {"regels": {"in_behandeling": 1, "voorlopig_afgerond": 2}},
+                                                 "onderwerpen": [{"soort": "regels", "onderwerp": "b1",
+                                                                  "label": "termijnbedrag", "stand": "in_behandeling"}]}}
+    tekst = context_tekst(wg)
+    assert "Stand van de afleidingsregels per uitvoer (1 in behandeling, 2 voorlopig afgerond):" in tekst
+    assert "- termijnbedrag: in behandeling" in tekst
+    assert context_tekst({"naam": "Termijnen", "werkvoortgang": {"telling": {}}}) == "Werkgebied: Termijnen", \
+        "zonder stand byte-gelijk"

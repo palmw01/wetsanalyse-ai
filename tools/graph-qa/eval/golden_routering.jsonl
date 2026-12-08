@@ -60,3 +60,6 @@
 {"id": "werkgebied-annoteer-deelvraag", "vraag": "Annoteer de bronnen onder deelvraag 3 die nog niet geannoteerd zijn.", "context": {"werkgebied_id": "w1"}, "verwacht": {"route": "agent_taak", "model": false}}
 {"id": "werkgebied-annoteer-geheel", "vraag": "Annoteer de bronnen van het werkgebied", "context": {"werkgebied_id": "w1"}, "verwacht": {"route": "agent_taak", "model": false}}
 {"id": "contenttoets-proefvlag-uit", "vraag": "/contenttoets U kunt uw belastingschuld betalen in maximaal 24 maanden, in gelijke termijnen.", "verwacht": {"route": "afwijzen", "model": false}}
+{"id": "regels-opstellen-actie", "vraag": "Stel regels op", "context": {"werkgebied_id": "w1", "actie": "regels_opstellen"}, "verwacht": {"route": "agent_taak", "model": false}}
+{"id": "regels-inventaris-actie", "vraag": "Welke afleidingsregels heeft dit werkgebied nodig?", "context": {"werkgebied_id": "w1", "actie": "regels_inventariseren"}, "verwacht": {"route": "agent_taak", "model": false}}
+{"id": "regels-opstellen-zin", "vraag": "Stel de afleidingsregels van dit werkgebied op als concept", "context": {"werkgebied_id": "w1"}, "verwacht": {"model": true}}

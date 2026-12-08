@@ -25,7 +25,7 @@ VAN_WETSANALYSE = [
     "tool/jas_klasse_opvragen", "regelset/jas.profielen", "regelset/jas.verklaringen",
     "workflow/begrippenketen", "agent/begrippen", "route/begrippen_lezen", "agentprofiel/begrippen_lezen",
     "sjabloon/antwoord_begrip", "tool/search_begrippen", "tool/get_begrip",
-    "workflow/werkgebied_intake", "workflow/bronselectie", "workflow/bronnen_vinden", "agent/deelvragen",
+    "workflow/werkgebied_intake", "workflow/bronselectie", "workflow/bronnen_vinden", "agent/deelvragen", "agent/regels",
     "route/werkgebied_samenstellen", "route/bronselectie", "route/dekking",
     "agentprofiel/duiding", "agentprofiel/algemeen", "agentprofiel/centraal",
     "agentprofiel/centraal_breed", "agentprofiel/retrieval",

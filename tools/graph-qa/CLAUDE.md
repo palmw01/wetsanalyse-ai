@@ -2490,6 +2490,25 @@ reeks) en `doelen`.
 - **De annotatie-agent** heeft twee taken hier: `werkgebied` en `deelvragen` (alleen de bronnen onder de
   deelvragen, of onder één; `werkgebied_annotatie.werkgebied_voorstel`), het voorstel met de bevestiging. Met `bevestigd` blijft het de eigen reeks, want die draait per bepaling een
   gewone beurt.
+- **De regels-agent** (`agents/regels.py`, kern `agent/regels_kern.py`; ADR-018 bijlage A §2.2, §4, §5; fase 4b, R5):
+  een taakagent zonder profiel en zonder model (`MODEL_TAKEN` leeg; K2 is een latere keuze). Taken `inventariseren`
+  (de dragers per soort – afleidingsregel, rechtsbetrekking met voorwaarde, tijdsaanduiding – van onder naar boven langs
+  de keten van de api), `opstellen` (per uitvoer zonder regel een conceptregel uit het regelskelet, herkomst `lex`, met de
+  stand `starten`/`afronden` bij de api), `volledigheidstoets` (de gaten van de api, niet nagerekend), `uitsluiting_toetsen`
+  (per paar gevallen: sluiten uit, sluiten niet uit, niet vast te stellen; en kringen in de keten) en `voorbeelden`
+  (normaal, niet vervuld en grenswaarden uit de voorwaarden van één regel, uitkomst open). **Hij leest, hij bouwt niet na**:
+  de weergaven `lijst` en `skelet`, de begrippen met `primair`, de regels en de hiërarchie komen van de api. Een
+  conceptregel is een voorstel: accorderen doet de jurist, en een ontbrekend begrip maakt de agent niet (het staat in
+  `ontbreekt`). Een 409 `uitvoer_heeft_regel` is geen fout. Aanroepen in `agent_toegang.TOEGESTAAN` (zie api §*Werkvoortgang*).
+  In de werkplek: *Stel regels op* en drie andere suggesties bij een werkgebied, `/regels` als lijstcommando; het dossier
+  noemt de stand per uitvoer (`werkgebied_context._werkvoortgang`, byte-gelijk zonder). Niet in de regie (4d).
+  Tests: `tests/werkgebied/test_regels_agent.py`.
+- **De meting van de regels-agent** (`eval/regels_meting.py`, bijlage A §7.1 en §7.4): op een bevroren set
+  (`eval/regelsets/<naam>.json`, schema `regelmeting/1`: een dossier `regelset/1` plus de verwachting) de recall per
+  dragersoort, per veld recall en precisie (soort, uitvoer, invoer op volgorde, aantal gevallen, grondslag), de gaten en de
+  uitsluiting met kringen; exit 1 onder de grenzen van §7.4. `klein.json` toetst het script; de set van Termijnen komt uit
+  sessie 4c. `uv run python -m eval.regels_meting eval/regelsets/klein.json --naar <map>`;
+  `tests/evals/test_regels_meting.py`.
 - **Uitvoering**: `agent_taak` draait de async agent op de event loop van de beurt
   (`agents/uitvoering.draai`, `Bouw.loop`), events via een thread-veilige wachtrij; stoppen via
   `Context.gestopt`. Hij emit `status`, de tekst als `token`, en `artefact`/`bevestiging`; de beurt-driver

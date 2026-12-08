@@ -213,6 +213,49 @@ class WetsanalyseApi:
         terug. Een 412: iemand anders wijzigde het intussen."""
         return await self._verstuur("PATCH", self._werkgebied_pad(werkgebied_id), wijziging)
 
+    # -- de regels-agent (R5, ADR-018 bijlage A §3): lezen, een conceptregel voorstellen, de stand van het werk ----------
+
+    async def haal_weergave(self, bron_iri: str, vorm: str) -> dict[str, Any]:
+        """De markeringen en relaties (`vorm=lijst`) of het regelskelet (`vorm=skelet`) van één bepaling."""
+        return await self._haal("/v1/annotatie/weergave", bron_iri=bron_iri, vorm=vorm)
+
+    async def lijst_begrippen(self, werkgebied_id: str) -> dict[str, Any]:
+        """De begrippen van het werkgebied met `primair`: per markering het begrip dat zij aanduidt."""
+        return await self._haal(f"{self._werkgebied_pad(werkgebied_id)}/begrippen")
+
+    async def lijst_regels(self, werkgebied_id: str) -> list[dict[str, Any]]:
+        """De regels van het werkgebied in hun volle vorm, met `gaten` (`regel_store.regel_gaten`)."""
+        return list((await self._haal(f"{self._werkgebied_pad(werkgebied_id)}/regels")).get("regels") or [])
+
+    async def overzicht_regels(self, werkgebied_id: str = "") -> list[dict[str, Any]]:
+        """De regels als lichte rij over alle werkgebieden (`GET /v1/regels`), voor het lijstcommando `/regels`."""
+        params = {"werkgebied_id": werkgebied_id} if werkgebied_id else {}
+        return list((await self._haal("/v1/regels", **params)).get("resultaten") or [])
+
+    async def haal_hierarchie(self, werkgebied_id: str) -> dict[str, Any]:
+        """De keten van de regels: volgorde, pijlen, basisgegevens en signalen (`regel_store.keten`)."""
+        return await self._haal(f"{self._werkgebied_pad(werkgebied_id)}/regels/hierarchie")
+
+    async def stel_regel_voor(self, werkgebied_id: str, aanmaak: dict[str, Any]) -> dict[str, Any]:
+        """Een conceptregel van Lex (herkomst `lex`). 409 `uitvoer_heeft_regel`: er is al een regel met die uitvoer."""
+        return await self._verstuur("POST", f"{self._werkgebied_pad(werkgebied_id)}/regels", aanmaak,
+                                    verwacht=frozenset({409, 422}))
+
+    async def haal_werkvoortgang(self, werkgebied_id: str, soort: str) -> list[dict[str, Any]]:
+        """De stand van het werk per onderwerp (`GET …/werkvoortgang?soort=`)."""
+        return list((await self._haal(f"{self._werkgebied_pad(werkgebied_id)}/werkvoortgang", soort=soort))
+                    .get("onderwerpen") or [])
+
+    async def zet_werkvoortgang(self, werkgebied_id: str, soort: str, onderwerp: str, actie: str, *,
+                                verwachte_revisie: int | None = None, label: str = "") -> dict[str, Any]:
+        """Starten of afronden. Staat de stand er al, dan doet de api niets (idempotent)."""
+        payload: dict[str, Any] = {"actie": actie, "label": label[:200]}
+        if verwachte_revisie:
+            payload["verwachte_revisie"] = verwachte_revisie
+        return await self._verstuur("POST", f"{self._werkgebied_pad(werkgebied_id)}/werkvoortgang/"
+                                            f"{quote(soort, safe='')}/{quote(onderwerp, safe='')}/stap", payload,
+                                    verwacht=frozenset({409, 412}))
+
     # -- juridische scenario's (G10c): Lex stelt het happy scenario op in de intake ----------------------------
 
     async def lijst_scenarios(self, werkgebied_id: str) -> list[dict[str, Any]]:

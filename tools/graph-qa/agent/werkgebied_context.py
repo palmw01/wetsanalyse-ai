@@ -75,6 +75,24 @@ def _open_punt(p: dict[str, Any]) -> str:
     return regel
 
 
+#: Hoe een stand van de werkvoortgang in het dossier heet.
+STAND_TEKST = {"in_behandeling": "in behandeling", "voorlopig_afgerond": "voorlopig afgerond", "beoordeeld": "beoordeeld",
+               "opnieuw_bekijken": "opnieuw bekijken"}
+
+
+def _werkvoortgang(werkgebied: dict[str, Any], soort: str, *, aan: bool = True) -> list[str]:
+    """De stand van één soort werk als telling en de onderwerpen in het kort, of niets."""
+    vg = werkgebied.get("werkvoortgang") or {}
+    telling = (vg.get("telling") or {}).get(soort) or {}
+    if not aan or not telling:
+        return []
+    kop = "Stand van de afleidingsregels per uitvoer (" + ", ".join(
+        f"{n} {STAND_TEKST.get(stand, stand)}" for stand, n in sorted(telling.items())) + ")"
+    rijen = [f"- {o.get('label') or o.get('onderwerp')}: {STAND_TEKST.get(o.get('stand', ''), o.get('stand', ''))}"
+             for o in vg.get("onderwerpen") or [] if o.get("soort") == soort]
+    return [kop + ":\n" + "\n".join(rijen) if rijen else kop]
+
+
 def context_tekst(werkgebied: dict[str, Any], *, deelvragen: bool = True, bronnen: bool = True,
                   open_punten: bool = True, afleidingsregels: bool = True, scenarios: bool = True) -> str:
     """Het dossier als platte tekst; alleen wat gevuld is. Leeg als er niets ligt."""
@@ -122,6 +140,9 @@ def context_tekst(werkgebied: dict[str, Any], *, deelvragen: bool = True, bronne
                       + "\n".join(f"- {r.get('naam') or r.get('uitvoer') or r.get('id')} ({r.get('status', '')}) "
                                    f"[{r.get('id', '')}]" for r in lijst)
                       + (f"\n(en {meer} meer)" if meer > 0 else ""))
+    # De stand van het regelwerk (R5, ADR-018 bijlage A §5.4): per uitvoer waar de regels-agent is. Een stand staat bij
+    # de api, niet in het gesprek; zonder stand is de tekst byte-gelijk.
+    regels += _werkvoortgang(werkgebied, "regels", aan=afleidingsregels)
     # De juridische scenario's (G10b): welke er liggen, zodat Lex weet wat hij met get_scenario kan lezen. Zonder
     # scenario's is de tekst byte-gelijk.
     if scenarios and (lijst := (werkgebied.get("scenarios") or {}).get("scenarios") or []):

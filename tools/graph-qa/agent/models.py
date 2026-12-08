@@ -183,6 +183,12 @@ ACTIE_TAAK: dict[str, tuple[str, str]] = {
     "betekenisverschil": ("begrippen", "betekenisverschil"),
     "begrip_uitwerken": ("begrippen", "uitwerken"),
     "relaties": ("begrippen", "relaties"),
+    # De regels-agent (R5, ADR-018 bijlage A §3): alles in code, zonder model.
+    "regels_inventariseren": ("regels", "inventariseren"),
+    "regels_opstellen": ("regels", "opstellen"),
+    "regels_toetsen": ("regels", "volledigheidstoets"),
+    "regels_uitsluiting": ("regels", "uitsluiting_toetsen"),
+    "regels_voorbeelden": ("regels", "voorbeelden"),
 }
 # Een actie die geen taak van een agent is: het dossier van het werkgebied aanvullen loopt via de
 # werkgebied-worker (de vraagkaarten van de intake). Welk veld, leest de worker uit de vraag.
@@ -200,7 +206,9 @@ Actie = Literal["werkgebied_annoteren", "deelvragen_annoteren", "deelvragen_voor
                 "bronnen_zoeken", "dekking", "begrippen_voorstellen", "begrippen_meedenken", "brondefinitie",
                 "scherper", "uitleg", "voorbeelden", "betekenisverschil", "begrip_uitwerken", "relaties", "dossier_aanvullen",
                 "bronselectie", "bepaling_toevoegen", "regie_bronnen", "regie_annoteren", "contenttoets",
-                "regelingen", "klassen", "werkgebieden", "connectors", "graaf", "documenten"]
+                "regels_inventariseren", "regels_opstellen", "regels_toetsen", "regels_uitsluiting",
+                "regels_voorbeelden",
+                "regelingen", "klassen", "werkgebieden", "connectors", "graaf", "documenten", "regels"]
 # Een regie binnen het werkgebied (ADR-012): de regisseur verdeelt het werk over deelgesprekken. Geen taak van een agent
 # maar een eigen stroom (`agent/regie/regisseur.py`); met `plan_id` start hij het bevestigde plan.
 REGIE_ACTIES = ("regie_bronnen", "regie_annoteren")
@@ -208,7 +216,7 @@ REGIE_ACTIES = ("regie_bronnen", "regie_annoteren")
 PLUGIN_ACTIES = ("contenttoets",)
 # Een lijstcommando van de werkplek (`bronmodel.lijsten`, de enige bron): een lijst in code, zonder model en zonder
 # werkgebied (`agent/lijsten.py`). `tests/routes/test_lijsten.py` houdt dit gelijk aan `bronmodel.lijsten.NAMEN`.
-LIJST_ACTIES = ("regelingen", "klassen", "werkgebieden", "connectors", "graaf", "documenten")
+LIJST_ACTIES = ("regelingen", "klassen", "werkgebieden", "regels", "connectors", "graaf", "documenten")
 # Acties die eerst om een bevestiging vragen; alleen daar hoort `bevestigd` bij.
 BEVESTIG_ACTIES = ("werkgebied_annoteren", "deelvragen_annoteren", "begrippen_meedenken")
 

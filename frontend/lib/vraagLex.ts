@@ -60,8 +60,10 @@ export const ACTIES = [
   "bronnen_zoeken", "dekking", "begrippen_voorstellen", "begrippen_meedenken", "brondefinitie", "scherper",
   "uitleg", "voorbeelden", "betekenisverschil", "begrip_uitwerken", "relaties", "dossier_aanvullen", "bronselectie",
   "bepaling_toevoegen", "regie_bronnen", "regie_annoteren", "contenttoets",
+  // De regels-agent (R5): alles in code, zonder model.
+  "regels_inventariseren", "regels_opstellen", "regels_toetsen", "regels_uitsluiting", "regels_voorbeelden",
   // De lijstcommando's (`lib/lijst.ts`, graph-qa `LIJST_ACTIES`): een lijst in code, zonder werkgebied.
-  "regelingen", "klassen", "werkgebieden", "connectors", "graaf", "documenten",
+  "regelingen", "klassen", "werkgebieden", "connectors", "graaf", "documenten", "regels",
 ] as const;
 
 /** Hoe de suggestie bij een leeg dossierveld het veld noemt; graph-qa herkent het woord (`dossiervelden_in`). De
@@ -203,6 +205,11 @@ const SUGGESTIES: Record<ObjectSoort, Suggestie[]> = {
     { tekst: "Welke generieke begrippen passen bij dit werkgebied?" },
     // De dekking als controle achteraf: hebben de deelvragen een bron en een geaccordeerd begrip?
     { tekst: "Hoe staat de dekking ervoor?", actie: "dekking", commando: { naam: "dekking", hulp: "Hebben de deelvragen een bron en een geaccordeerd begrip?" } },
+    // De afleidingsregels (activiteit 3b, R5): de regels-agent werkt in code; een conceptregel accordeert de jurist.
+    { tekst: "Welke afleidingsregels heeft dit werkgebied nodig?", actie: "regels_inventariseren", commando: { naam: "inventaris-regels", hulp: "Lex zet per uitvoer de dragers en de stand op een rij" } },
+    { tekst: "Stel regels op", actie: "regels_opstellen", commando: { naam: "regels-opstellen", hulp: "Lex stelt conceptregels op uit het regelskelet, van onder naar boven" } },
+    { tekst: "Toets de regels op volledigheid", actie: "regels_toetsen", commando: { naam: "regels-toetsen", hulp: "Welke gaten hebben de regels en de keten?" } },
+    { tekst: "Toets de uitsluiting", actie: "regels_uitsluiting", commando: { naam: "uitsluiting", hulp: "Sluiten de gevallen van de regels elkaar uit?" } },
   ],
   deelvraag: [
     // Eerst de vraag zelf, dan haar bronnen.

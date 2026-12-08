@@ -674,7 +674,7 @@ Het is een versneller naast de suggesties, geen vervanging, en **geen tweede rou
   en `/wetsanalyse` (de uitleg van de methode, zie hieronder). Geen `/compact`: de historie is al begrensd en wordt gecachet gelezen
   (sessie contextbeheer, 12 nov 2026), dus samenvatten levert bijna geen tokens op.
 - **Lijstcommando's** (`LIJST_COMMANDO_REGELS`, uit `lib/lijst.ts`, de spiegel van `bronmodel/lijsten.py`): `/regelingen`,
-  `/klassen`, `/werkgebieden`, `/connectors` en `/graaf`. Overal beschikbaar, met of zonder werkgebied of onderwerp. Enter is
+  `/klassen`, `/werkgebieden`, `/regels` (de afleidingsregels per werkgebied met status en aantal gevallen, fase 4b), `/connectors` en `/graaf`. Overal beschikbaar, met of zonder werkgebied of onderwerp. Enter is
   een beurt met alleen de actie (de naam; `BeurtVerzoek.lijst`, `startOpties` stuurt geen werkgebied of onderwerp mee):
   graph-qa bouwt de lijst zonder model en zonder tokens (`agent/lijsten.py`, route `lijst_bouwen`) en stuurt haar als
   `lijst`-event (`parseLijst`, `onLijst`), bewaard op het bericht (`Bericht.lijst`). **Eén weergave voor elke lijst**: in het

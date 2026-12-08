@@ -109,11 +109,12 @@ async def get_werkgebied(werkgebied_id: str, actor: str = Depends(actieve_userid
     """Het werkgebied met bronnen en deelvragen, en de open punten in het kort (L-X-1): zo leest Lex in een gesprek
     binnen het werkgebied welke lezing gekozen is en wat nog open staat (`agent/werkgebied_context.py`), en welke
     afleidingsregels er liggen (`regel_store.samenvatting`), en welke juridische scenario's (G10b,
-    `scenario_store.samenvatting`)."""
-    from . import open_punt_store, regel_store, scenario_store
+    `scenario_store.samenvatting`), en hoe ver het werk per onderwerp is (`werkvoortgang.samenvatting`)."""
+    from . import open_punt_store, regel_store, scenario_store, werkvoortgang
     return {**await store.haal(werkgebied_id), "open_punten": await open_punt_store.samenvatting(werkgebied_id),
             "regels": await regel_store.samenvatting(werkgebied_id),
-            "scenarios": await scenario_store.samenvatting(werkgebied_id)}
+            "scenarios": await scenario_store.samenvatting(werkgebied_id),
+            "werkvoortgang": await werkvoortgang.samenvatting(werkgebied_id)}
 
 
 @router.get("/{werkgebied_id}/thema-voorstel")
