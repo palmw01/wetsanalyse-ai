@@ -58,7 +58,7 @@ export function WerkgebiedSamenvatting({ wg, bronselectie, className = "" }: {
           ? <ul className="space-y-0.5">{(wg.regelingen ?? []).map((r) => <li key={r.bwb_id}>{r.label || r.bwb_id}</li>)}</ul>
           : <LeegWaarde>Nog geen regelingen.</LeegWaarde>}
       </Regel>
-      {/* Spoor I6: het TOOI-thema, als het gekozen is; kiezen gaat in *Gegevens bewerken*. */}
+      {/* Spoor I6: het TOOI-thema, als het gekozen is; kiezen gaat op het artefact Dossier. */}
       {wg.thema && (
         <Regel naam="Thema" data-dossier-veld="thema">
           {bronHref(wg.thema) ? (

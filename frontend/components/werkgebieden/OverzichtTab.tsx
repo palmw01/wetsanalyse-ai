@@ -70,7 +70,7 @@ export function OverzichtTab() {
             </dl>
           </Kaart>
 
-          <StartActiviteiten />
+          <StartActiviteiten alleenLezen />
 
           <Kaart titel="Deelvragen" telling={actief.length} toelichting={(selectie?.modus === "deelvragen" && voortgangZin(selectie)) || undefined}
             meer={{ href: artefactPad(wg.id, "dossier"), label: "Beheren" }} data-kaart="deelvragen">
