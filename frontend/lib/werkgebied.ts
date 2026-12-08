@@ -174,7 +174,8 @@ const scenarioRoute: RouteRegel = (pad) => {
   const [, , a, b, c, d] = pad;
   if (pad.length <= 3) return true;
   if (!a) return false;
-  if (pad.length === 4) return isEen(b, "accorderen", "heropenen", "revisies", "signalen", "naspelen", "naspelingen");
+  if (pad.length === 4) return isEen(b, "accorderen", "heropenen", "revisies", "signalen", "naspelen", "naspelingen",
+    "voorstel");
   if (pad.length === 5) return (b === "signalen" && c === "besluiten") || (b === "naspelingen" && !!c);
   return (b === "stappen" && !!c && d === "deelvragen") || (b === "naspelingen" && !!c && d === "oordelen");
 };
@@ -199,9 +200,9 @@ const WERKGEBIED_ROUTES = new Map<string, RouteRegel>([
   ["kandidaten", alleenDeel],
   ["regels", regelRoute],
   ["parameterwaarden", (pad) => pad.length <= 3],
-  // Open punten (lessenbundel 4): lezen, een punt vastleggen, het besluit van de jurist en omhangen (na een vervanging);
+  // Open punten (lessenbundel 4): lezen, een punt vastleggen, het besluit van de jurist en omhangen (na een vervanging) en de onderbouwing van een lezing (G12, alleen toevoegen);
   // `open-punten/export` is de lijst voor het beleid of de wetgever (G2).
-  ["open-punten", (pad) => pad.length <= 3 || (pad.length === 4 && isEen(pad[3], "besluit", "revisies", "omhangen"))],
+  ["open-punten", (pad) => pad.length <= 3 || (pad.length === 4 && isEen(pad[3], "besluit", "revisies", "omhangen", "onderbouwing"))],
   // De beoordeelde voorbeelden als validatiegevallen (G16): alleen lezen.
   ["validatiegevallen", (pad) => pad.length === 2],
   // Het traceerbaarheidsoverzicht (G4): elk resultaat tot zijn bron, als JSON of csv. Alleen lezen.
@@ -209,7 +210,7 @@ const WERKGEBIED_ROUTES = new Map<string, RouteRegel>([
   ["toets", (pad) => pad.length === 2],
   // Juridische scenario's (G10b): de lijst, de volgorde (`volgorde` staat op de plek van een id), één scenario, zijn
   // revisies en besluiten; de controle van 1e (`controle`, ook op de plek van een id) en de deelvragen van één stap
-  // (G10d); de signalen van 3c met hun besluiten, en het naspelen (G10e).
+  // (G10d); de signalen van 3c met hun besluiten, het naspelen en het stapvoorstel uit de relaties (G10e).
   ["scenarios", scenarioRoute],
   ["groepen", groepRoute],
   ["begrippen", begripRoute],

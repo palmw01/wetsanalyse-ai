@@ -94,6 +94,18 @@ Uit de verkenning van `origin/master` (8 dec 2026):
   niet kan, staat als verwachte uitkomst in de set, zodat een verandering zichtbaar wordt.
 - **Klaar als.** Op Termijnen rekent de evaluator elk voorbeeld waarvan de regel alleen bekende operatoren en
   ja/nee-voorwaarden heeft. Hij spreekt geen enkel oordeel `juist` tegen, en de kaart toont het.
+- **Stand (8 dec 2026): gebouwd, PR naar master.**
+  - De tabel staat in `.claude/skills/wetsanalyse/operatoren.json`, met de sectie *Narekenen met de operatoren* in
+    `references/afleidingsregels.md`. De generator is `tools/graph-qa/scripts/genereer_operatoren.py` (meegedraaid door
+    `genereer_jas_klassen.py`), de kopie `api/app/jas_operatoren.py`, de toets `tests/poort/test_operatoren.py`.
+  - De evaluator is `api/app/regel_rekenen.py` (puur). De kaart draagt `rekenen`, `GET …/voorbeelden` per voorbeeld
+    `berekend` en `berekend_wijkt_af`, de validatiegevallen de kolom `berekend`, en de regelkaart toont "Lex rekent: …".
+  - Op de bevroren Termijnen-set (`tools/graph-qa/eval/regels_termijnen/`) is nog geen regel rekenbaar. Alle acht
+    hebben tekst rond hun begrippen in de uitkomst ("het tijdstip dat de … na de … ligt") of een voorwaarde die niet op
+    een ja/nee-invoer rust. De kaart zegt dat één keer. Er is geen tegenspraak met een oordeel `juist`.
+  - R2 met een uitkomst in de vorm invoer-operator-invoer rekent beide voorbeelden van het team precies na
+    (`api/tests/test_regels_termijnen.py`). Rekenen op Termijnen vraagt dus dat de regels hun uitkomst in die vorm
+    vastleggen, met een operatorbegrip "na". Dat is werk voor de jurist, niet voor de evaluator.
 
 ## 4. Deel 5b: het stapvoorstel uit de relaties (G10e; zonder model, geen meting)
 
@@ -113,6 +125,19 @@ Uit de verkenning van `origin/master` (8 dec 2026):
   *Overnemen* per stap of voor alle stappen.
 - **Tests.** Afleiding op een scenario met drie stappen (ontstaat, wijzigt, eindigt), een voorstel van de keten, een gat
   en een stap die de jurist al invulde.
+- **Stand (8 dec 2026): gebouwd.** `api/app/scenario_voorstel.py` (puur) en `GET …/scenarios/{id}/voorstel`
+  (`scenario_store.voorstel`), in `agent_toegang.TOEGESTAAN` met graph-qa `WetsanalyseApi.scenario_voorstel` als
+  aanroeper voor 5c. De vorm (stabiel voor 5c): `{scenario_id, sid, revisie, status, telling: {stappen, met_voorstel,
+  met_gat, over_te_nemen}, stappen: [{stap_id, nr, gebeurtenis, toen, voorstel, overnemen, verschillen, gaten,
+  over_te_nemen}]}`; `toen`, `voorstel` en `overnemen` hebben de drie velden van een stap (`toestand_voor`, `toestand_na`,
+  `rechtsgevolgen`), een rechtsgevolg draagt daarnaast `relatie: {type, leesvorm, stand, herkomst}` en een
+  rechtsbetrekking in de toestand `relatie_stand`; `overnemen` is per veld wat er staat, of het voorstel als het veld leeg
+  is. Een gat is `{code, reden}` (codes in `scenario_voorstel.GATEN`). Een wijzigt of eindigt op iets dat niet in de
+  toestand staat, is een gat; een stap buiten het werkgebied laat de toestand ongewijzigd door. In de werkplek: het blok
+  *Voorstel uit de analyse* op de scenariopagina (`components/werkgebieden/ScenarioVoorstel.tsx`), met *Overnemen* per
+  stap en *Alles overnemen* (de PATCH via `metVoorstel`), alleen op een voorstel van de revisie in beeld. Tests:
+  `api/tests/test_scenario_voorstel.py`, `lib/scenario.test.ts`, `lib/werkgebied.test.ts`,
+  `ScenarioVoorstel.dom.test.ts`.
 
 ## 5. Deel 5c: Lex vult het scenario aan (G10e met Lex; meting)
 
@@ -152,6 +177,12 @@ Uit de verkenning van `origin/master` (8 dec 2026):
   de instantie en de stand (bij rechtspraak: onherroepelijk ja/nee). De begripskaart toont het voorstel zoals de andere
   voorstellen.
 - **Rapport.** Het hoofdstuk *Open punten* krijgt de onderbouwing per lezing. Het schema gaat naar v5 (additief).
+- **Stand.** Gebouwd (8 dec 2026). De route voegt alleen toe en zet `door` uit het token; aanmaken en de PATCH kunnen de
+  onderbouwing niet zetten of wissen. Naast de onderbouwing per lezing is er een onderbouwing bij het punt zelf, voor een
+  bron die niet over één lezing gaat. Het veld van het begripvoorstel heet `interpretatie` (de kolom is 16 tekens).
+  `DefinitieOnderbouwing` kreeg een tweede vorm (`bronnen`); de knop zet de vondsten van dezelfde bronsoort als uitkomst
+  klaar, die de jurist aanpast en afvinkt. De vorm voor 5e staat in `api/CLAUDE.md` §*Open punten*
+  (`WetsanalyseApi.onderbouw_open_punt`).
 
 ### 5e. De leesronde van Lex (graph-qa; meting)
 
@@ -181,11 +212,11 @@ Uit de verkenning van `origin/master` (8 dec 2026):
 
 ## 7. Beslisvragen
 
-- **B1. De ingang van G12 zonder R6.** R6 (`keuzes_signaleren`, een modelstap die zelf open punten met `te_toetsen`
+- **B1. De ingang van G12 zonder R6.** *Besloten 8 dec 2026: volgens het voorstel.* R6 (`keuzes_signaleren`, een modelstap die zelf open punten met `te_toetsen`
   maakt) is niet gebouwd. G12 laat een eigen ingang via het open punt toe. Mijn voorstel: G12 neemt de open punten
   zoals ze er zijn (van de jurist, de regels-agent of de import), en R6 blijft in spoor V. Gevolg: G12 werkt alleen
   waar iemand `te_toetsen` invulde.
-- **B2. De operatoren als tabel in de skill.** Mijn voorstel: `operatoren.json` in de skill wetsanalyse, bovenin
+- **B2. De operatoren als tabel in de skill.** *Besloten 8 dec 2026: volgens het voorstel.* Mijn voorstel: `operatoren.json` in de skill wetsanalyse, bovenin
   naast `regelgaten.json`. Die tekst staat buiten de methodemarkers, dus het gedrag van Lex verandert er niet door
   (geen meting volgens ADR-010). Alternatief: de tabel alleen in de api. Dan kent de skill de bewerkingen niet.
 

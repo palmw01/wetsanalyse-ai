@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   BLOKKERENDE_STANDEN, BRONSOORT_LABEL, METHODE_LABEL, VORM_LABEL, aanSoorten, aanhakingTekst, besluitFout, blokkeert,
-  filterPunten, keuzeZin, nieuwePuntInhoud, nieuwFout, ordenPunten, puntenAlsMarkdown, puntenBij, telPer, vraagOnderwerp,
+  alleOnderbouwing, filterPunten, inhoudMetToets, keuzeZin, uitkomstUitVondsten, vondstenVoor, nieuwePuntInhoud, nieuwFout, ordenPunten, puntenAlsMarkdown, puntenBij, telPer, vraagOnderwerp,
   type OpenPunt,
 } from "./openPunten";
 
@@ -161,5 +161,36 @@ describe("de lijst van het werkgebied (G1, G2)", () => {
     const n = { soort: "onderzoekspunt" as const, vraag: " Waarom? ", toelichting: "", geval: "1", lezingen: [] };
     expect(nieuwePuntInhoud({ soort: "markering", id: "e1" }, n).hangt_aan).toEqual([{ soort: "markering", id: "e1", geval: "" }]);
     expect(nieuwePuntInhoud({ soort: "regel", id: "r1" }, n).hangt_aan).toEqual([{ soort: "geval", id: "r1", geval: "1" }]);
+  });
+});
+
+describe("de onderbouwing van een lezing (G12)", () => {
+  const mvt = { soort: "wetsgeschiedenis" as const, vindplaats: "Kamerstukken II 2019/20, 35000, nr. 3", duiding: "ja, bedoeld",
+    passage: "Een deelbetaling telt mee.", door: "lex" as const };
+  const ecli = { soort: "jurisprudentie" as const, vindplaats: "ECLI:NL:HR:2020:1", passage: "Het telt.", door: "jurist" as const };
+  const p = punt({ id: "p1" }, {
+    hangt_aan: [{ soort: "regel", id: "r4", geval: "", bestaat: true, label: "regel R4" }],
+    lezingen: [{ label: "A", omschrijving: "Ja", grondslag: [], onderbouwing: [mvt] }, { label: "B", omschrijving: "Nee", grondslag: [] }],
+    onderbouwing: [ecli],
+    te_toetsen: [{ bronsoort: "wetsgeschiedenis", omschrijving: "MvT", getoetst: false, uitkomst: "" },
+      { bronsoort: "jurisprudentie", omschrijving: "", getoetst: true, uitkomst: "al gedaan" },
+      { bronsoort: "kennisgroepstandpunt", omschrijving: "", getoetst: false, uitkomst: "" }],
+  });
+
+  it("verzamelt de bronnen van de lezingen en van het punt, en kiest per toets die van dezelfde soort", () => {
+    expect(alleOnderbouwing(p)).toEqual([mvt, ecli]);
+    expect(vondstenVoor(p, p.inhoud.te_toetsen[0])).toEqual([mvt]);
+    expect(vondstenVoor(p, p.inhoud.te_toetsen[1])).toEqual([]);  // al getoetst
+    expect(vondstenVoor(p, p.inhoud.te_toetsen[2])).toEqual([]);  // geen interpretatiebron voor deze soort
+    expect(uitkomstUitVondsten([mvt, ecli])).toBe("Kamerstukken II 2019/20, 35000, nr. 3: ja, bedoeld; ECLI:NL:HR:2020:1");
+  });
+
+  it("vinkt één toets af en laat weg wat de api zelf bijhoudt", () => {
+    const uit = inhoudMetToets(p, 0, "  ja, bedoeld  ");
+    expect(uit.te_toetsen[0]).toEqual({ bronsoort: "wetsgeschiedenis", omschrijving: "MvT", getoetst: true, uitkomst: "ja, bedoeld" });
+    expect(uit.te_toetsen[2].getoetst).toBe(false);
+    expect(uit.hangt_aan).toEqual([{ soort: "regel", id: "r4", geval: "" }]);
+    expect(uit.lezingen[0]).toEqual({ label: "A", omschrijving: "Ja", grondslag: [] });
+    expect("onderbouwing" in uit).toBe(false);
   });
 });

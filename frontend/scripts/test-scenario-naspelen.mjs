@@ -135,6 +135,11 @@ await page.route("**/api/**", async (route) => {
     if (m === "GET" && !rest) return route.fulfill({ json: lees() });
     if (m === "GET" && rest === "revisies") return route.fulfill({ json: { revisies: [] } });
     if (m === "GET" && rest === "naspelen") return route.fulfill({ json: context() });
+    if (m === "GET" && rest === "voorstel") {
+      const l = lees();
+      return route.fulfill({ json: { scenario_id: "s1", sid: l.sid, revisie: l.revisie, status: l.status, stappen: [],
+        telling: { stappen: 0, met_voorstel: 0, met_gat: 0, over_te_nemen: 0 } } });
+    }
     if (rest === "signalen/besluiten" && m === "POST") {
       assert.ok(body.reden.trim(), "een besluit heeft een reden (422)");
       besluiten[body.sleutel] = { reden: body.reden, door: "browser-test", op: nu };

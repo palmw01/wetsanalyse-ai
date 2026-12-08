@@ -193,6 +193,31 @@ class Interpretatiebron(BaseModel):
             else ""
 
 
+#: De grens van een letterlijke passage uit een gelezen stuk (G12): genoeg voor een alinea uit een MvT of een rechtsoverweging.
+MAX_PASSAGE = 4000
+
+
+class GeciteerdeBron(Interpretatiebron):
+    """Een interpretatiebron met de letterlijke passage waarop de vondst rust (G12, plan methode-gaten fase 5, 5d): de
+    onderbouwing van een lezing van een open punt, en een voorstel `interpretatie` bij een begrip. De passage is een
+    citaat uit het gelezen stuk, niet in eigen woorden; de duiding blijft kort en eigen. De api kan de passage niet
+    tegen het stuk toetsen (het staat in een connector, niet in de graaf); wie haar aanlevert, staat in `door`."""
+    passage: str = Field(min_length=1, max_length=MAX_PASSAGE)
+
+    @field_validator("passage")
+    @classmethod
+    def _passage(cls, v: str) -> str:
+        # Letterlijk: alleen de rand. Binnen de passage blijft de tekst zoals het stuk haar geeft.
+        v = v.strip()
+        if not v:
+            raise ValueError("een vondst noemt de letterlijke passage uit het stuk")
+        return v
+
+    def sleutel(self) -> tuple[str, str, str]:
+        """Twee keer dezelfde vondst (dezelfde bron, dezelfde passage) telt één keer."""
+        return (self.soort, self.vindplaats, " ".join(self.passage.split()))
+
+
 def datum_of_leeg(v: str | None) -> str:
     """Een datum als JJJJ-MM-DD, of leeg (B8)."""
     v = (v or "").strip()

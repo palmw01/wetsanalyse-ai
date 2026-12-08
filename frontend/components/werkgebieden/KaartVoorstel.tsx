@@ -12,9 +12,10 @@ import { Input } from "@/components/ui/Field";
 import { OordeelKeuze, OordeelLabel } from "@/components/werkgebieden/Voorbeelden";
 import { Melding } from "@/components/ui/Melding";
 import {
-  VERGELIJKING_LABEL, aandachtTekst, duidingTekst, herkomstLabel, isDefinitie, onderzoekTekst, rustOp, verouderdReden,
+  VERGELIJKING_LABEL, aandachtTekst, duidingTekst, herkomstLabel, isDefinitie, isInterpretatie, onderzoekTekst, rustOp, verouderdReden,
   voorbeeldTekst, voorstelTekst, type Verouderd,
 } from "@/lib/kaartVoorstel";
+import { interpretatiebronZin } from "@/lib/begrippen";
 import type { KaartVoorstel, TekstWaarde, VoorbeeldOordeel } from "@/lib/types";
 
 const TINT = {
@@ -60,7 +61,7 @@ export function KaartVoorstelKaart({ v, verouderd, onbewaard, geaccordeerd, onOv
 
   return (
     <section
-      aria-label={`Voorstel van Lex: ${voorstelTekst(v).slice(0, 80)}`}
+      aria-label={`Voorstel van Lex: ${(isInterpretatie(v) ? interpretatiebronZin(v.waarde.bron) : voorstelTekst(v)).slice(0, 80)}`}
       className={`space-y-2 rounded-kaart border border-line border-l-4 p-3 text-sm ${TINT[v.aandacht]}`}
       data-voorstel={v.id}
     >
@@ -104,6 +105,14 @@ type Stand = "rust" | "aanpassen" | "afwijzen";
 
 /** De voorgestelde tekst; is de definitie intussen veranderd, dan toen, nu en het voorstel naast elkaar. */
 function VoorstelTekst({ v, verouderd, isVerouderd, nuTekst }: { v: KaartVoorstel; verouderd: Verouderd | null; isVerouderd: boolean; nuTekst: string }) {
+  // G12: een interpretatiebron is de bron, wat ze zegt en de letterlijke passage die Lex las; overnemen voegt hem toe.
+  if (isInterpretatie(v)) return (
+    <div className="space-y-1" data-interpretatie-voorstel>
+      <p className="text-ink">{interpretatiebronZin(v.waarde.bron)}</p>
+      {v.waarde.bron.duiding && <p className="text-xs text-muted">{v.waarde.bron.duiding}</p>}
+      <blockquote className="whitespace-pre-line border-l-2 border-line pl-3 text-ink">“{v.waarde.passage}”</blockquote>
+    </div>
+  );
   return (
       isVerouderd ? (
         <div className="space-y-1.5" aria-label="Vergelijking">

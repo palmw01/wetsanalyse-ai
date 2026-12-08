@@ -480,7 +480,7 @@ async def test_het_rapport_overleeft_json_heen_en_terug(client):
     rapport = export.bouw_rapport(await _data(wg), V)
     terug = Rapport.model_validate_json(rapport.model_dump_json())
     assert terug == rapport and rapport_regels(terug) == rapport_regels(rapport)
-    assert rapport.model_dump(mode="json")["schema_naam"] == "werkgebied-rapport-v4"
+    assert rapport.model_dump(mode="json")["schema_naam"] == "werkgebied-rapport-v5"
 
 
 async def test_ook_de_json_draagt_geen_modelvragen_hashes_of_beurtmeting(client):
@@ -998,9 +998,9 @@ async def test_de_route_geeft_het_document_als_json_met_een_schema_dat_erbij_hoo
     assert r.status_code == 200 and r.headers["content-type"].startswith("application/json")
     assert re.search(r'filename="werkgebied-.*-\d{8}-\d{6}\.json"', r.headers["content-disposition"])
     doc = r.json()
-    assert doc["schema_naam"] == "werkgebied-rapport-v4" and Rapport.model_validate(doc).document.werkgebied_id == wg["id"]
+    assert doc["schema_naam"] == "werkgebied-rapport-v5" and Rapport.model_validate(doc).document.werkgebied_id == wg["id"]
     schema = await client.get("/v1/werkgebieden/export-schema")
-    assert schema.status_code == 200 and schema.json()["$id"] == "urn:wetsanalyse:schema:werkgebied-rapport-v4"
+    assert schema.status_code == 200 and schema.json()["$id"] == "urn:wetsanalyse:schema:werkgebied-rapport-v5"
     # Het document voldoet aan zijn schema: elk verplicht veld staat erin.
     assert set(schema.json()["required"]) <= set(doc)
 

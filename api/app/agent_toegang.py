@@ -55,6 +55,8 @@ TOEGESTAAN: frozenset[tuple[str, str]] = frozenset({
     # De juridische scenario's (G10b): lezen, voor de leestool get_scenario en de intake.
     ("GET", "/v1/werkgebieden/{}/scenarios"),
     ("GET", "/v1/werkgebieden/{}/scenarios/{}"),
+    # Het stapvoorstel uit de relaties (G10e, fase 5b): alleen lezen, zonder model; Lex vult het scenario ermee aan (5c).
+    ("GET", "/v1/werkgebieden/{}/scenarios/{}/voorstel"),
     # G10c: Lex stelt in de intake het happy scenario op (alleen met herkomst `lex`, dus als concept; `scenarios.py`
     # weigert een ander), een nieuwe revisie of variant bij het aanvullen, en hangt de deelvragen aan de stappen.
     # Accorderen en heropenen blijven van de jurist.
@@ -107,6 +109,9 @@ TOEGESTAAN: frozenset[tuple[str, str]] = frozenset({
     # Een onderzoekspunt dat de analist in het gesprek noemt (bronselectie, lessenbundel 4): Lex legt het vast als open
     # punt. De keuze bij een open punt (`…/besluit`) staat hier nooit in (ADR-018 bijlage A §3.2).
     ("POST", "/v1/werkgebieden/{}/open-punten"),
+    # G12 (plan methode-gaten fase 5, 5d): Lex zet bij een lezing wat hij in de wetsgeschiedenis of de rechtspraak las,
+    # met de letterlijke passage. Alleen toevoegen; de keuze, de status en het afvinken van `te_toetsen` blijven van de jurist.
+    ("POST", "/v1/werkgebieden/{}/open-punten/{}/onderbouwing"),
     ("PUT", "/v1/werkgebieden/{}/begrippen-runs/{}/batches/{}"),
     ("PUT", "/v1/werkgebieden/{}/begrippen-runs/{}/uitkomst"),
     ("PUT", "/v1/werkgebieden/{}/begrippen-runs/{}/verdieping"),

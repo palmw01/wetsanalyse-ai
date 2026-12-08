@@ -110,8 +110,9 @@ ombouwen zonder reden.
 | `begrip_relaties.py` (router), `begrip_relatie_store.py`, `begrip_relatie_contracts.py` | Begripsrelaties (voorstellen uit de keten, vastleggen, afwijzen, doorwerking) en opvolging: nieuwe betekenis, combineren. |
 | `begrip_projectie.py`, `shapes/nl-sbb-1.0.0.ttl`, `shapes/begrippen-wa.ttl` | Begrippen naar de kennisgraaf (NL-SBB), conformiteit per begrip en de Turtle-export. |
 | `begrippen_overzicht.py` (router) | Begrippen over werkgebieden heen: zoeken, verifiëren voor Lex, één begrip. |
-| `scenarios.py` (router), `scenario_store.py`, `scenario_contracts.py`, `scenario_controle.py`, `scenario_naspelen.py` | Juridische scenario's (G10b): stappen met toestand, rechtsfeit en rechtsgevolgen, verwijzingen met `bestaat`, één happy scenario, accorderen, revisies en audit; de controle van 1e en §3.6.1, de signalen van 3c en het naspelen (G10e). |
+| `scenarios.py` (router), `scenario_store.py`, `scenario_contracts.py`, `scenario_controle.py`, `scenario_naspelen.py`, `scenario_voorstel.py` | Juridische scenario's (G10b): stappen met toestand, rechtsfeit en rechtsgevolgen, verwijzingen met `bestaat`, één happy scenario, accorderen, revisies en audit; de controle van 1e en §3.6.1, de signalen van 3c, het naspelen en het stapvoorstel uit de relaties (G10e). |
 | `regels.py` (router), `regel_store.py`, `regel_contracts.py`, `regeltekst.py` | Afleidingsregels (ADR-018): regels met gevallen, dragers met bewijsstand, de poort, de afgeleide regeltekst, de hiërarchie en parameterwaarden. |
+| `regel_rekenen.py`, `jas_operatoren.py` | De evaluator (G16 stap 2, besluit V5): rekent de voorbeelden van een regel na, puur en zonder opslag; de operatoren zijn gegenereerd uit de skill (`operatoren.json`). Zie §*Afleidingsregels*. |
 | `delegaties.py` (router), `delegatie_store.py`, `delegatie_contracts.py` | Delegaties (ADR-016 §A5): één lopende per gebruiker en één regie per werkgebied, hartslag en afronden. |
 | `werkplaats.py` (router), `werkplaats_store.py` + `bronmodel.werkplaats` | De werkplaats: onderdelen met een eigenaar, versies die alleen aangroeien, poort 1 bij elke opslag, audit en beleid. |
 | `documenten.py` (router), `documenten_store.py`, `documenten_extractie.py` | Eigen documenten (ADR-019): upload, controle, extractie per pagina in een eigen proces, fulltext, gebruik per gesprek, verwijderen met grafsteen, bewaartaak, audit. |
@@ -543,7 +544,7 @@ spoor D (*Werkgebied als node*).
   `bouw_rapport` vult het, `rapport_regels` maakt er tekst van, en de uitvoer gaat letterlijk door de JSON heen. Een nieuw
   veld hoort in het contract én in de tekstlaag; `test_elke_tekst_in_het_rapport_komt_in_de_uitvoer` bewaakt dat. Versie 3 (plan methode-gaten G3, 7 dec 2026) voegt de afleidingsregels toe (`Rapport.afleidingsregels`); versie 2 (ADR-009, aanvulling nov 2026) heeft
   `document` (kenmerk, concept, `inhoud_hash`: SHA-256 over de inhoud zonder `stand`, gelijk bij gelijke inhoud), `samenvatting` (kerncijfers) en een besluitenlog (`BESLUITEN`: welke audit-acties een besluit zijn). Het
-  JSON-schema (`app/schemas/werkgebied-rapport-v4.schema.json`; de v2- en v3-bestanden blijven als historie; v4 (G6, 8 dec 2026) geeft de begripskaart `kenmerk_van`, `interpretatiebronnen` en `validatie`) maak je opnieuw met `werkgebied_rapport.schrijf_schema()`, en een test vergelijkt het. Op de stand van nu en met één vaste inhoud, zonder bovengrens: voorblad met
+  JSON-schema (`app/schemas/werkgebied-rapport-v5.schema.json`; de v2-, v3- en v4-bestanden blijven als historie; v4 (G6, 8 dec 2026) geeft de begripskaart `kenmerk_van`, `interpretatiebronnen` en `validatie`; v5 (G12, 8 dec 2026) geeft elke lezing van een open punt haar `onderbouwing`, en het punt de bronnen die niet over één lezing gaan) maak je opnieuw met `werkgebied_rapport.schrijf_schema()`, en een test vergelijkt het. Op de stand van nu en met één vaste inhoud, zonder bovengrens: voorblad met
   bronstand en waarschuwingen, inhoudsopgave en bladwijzers, dossier, deelvragen en bronnen, wettekst met markeringen,
   begrippen, korte verantwoording. De indeling (v3): titelblad, colofon, inhoud, 1 Samenvatting, 2 Leeswijzer (met de JAS-legenda),
   3 Werkgebied (met de praktijkvoorbeelden als lijst, G7), 4 Deelvragen en bronnen, 5 Juridische scenario's (G10b,
@@ -892,10 +893,17 @@ laatste klare run. graph-qa rekent (`agent/begrippen_verdieping.py`), de api bew
 ## Lex naast de kaart
 
 `begrip_voorstellen.py`, `begrip_voorstel_store.py`, `begrip_voorstel_contracts.py`; PLAN spoor D, fase E.
-Zes acties op één begrip: `brondefinitie` (een graafquery, geen model), `scherper`, `uitleg` (spoor I2: de
+Zeven acties op één begrip: `brondefinitie` (een graafquery, geen model), `scherper`, `uitleg` (spoor I2: de
 uitleg in B1, alleen op een definitie – anders 409 `geen_definitie`, net als `toelichting` en `voorbeelden`),
 `toelichting` (B-6: het veld `context`, skos:scopeNote), `betekenisverschil` (met een ander begrip,
-`ander_begrip_id`) en `voorbeelden`. graph-qa rekent, de api legt vast en toetst.
+`ander_begrip_id`), `voorbeelden` en `interpretatie` (G12: één interpretatiebron voor `interpretatiebronnen`). graph-qa
+rekent, de api legt vast en toetst.
+
+- **Een interpretatiebron** (actie en veld `interpretatie`; de kolom `veld` is 16 tekens): het voorstel draagt
+  `interpretatiebron`, een `GeciteerdeBron` (`begrip_contracts`: een `Interpretatiebron` met vormtoets plus de letterlijke
+  `passage`), en geen definitie of tekst (422 anders). Starten vraagt dragende passages (409 `geen_passages`). De waarde is
+  `{bron, passage}`; overnemen voegt de bron toe aan `interpretatiebronnen` (`_neem_interpretatie_over`), nooit vervangen:
+  staat dezelfde soort en vindplaats er al, dan geen revisie. Met `aanpassing` wordt die tekst de duiding.
 
 - **Een voorstel is geen wijziging.** `begrip_voorstellen` is een eigen tabel; Lex schrijft nooit in het
   begrip. `POST …/voorstellen/{id}/overnemen` loopt door `begrip_store._gewijzigd_in` (revisie, kopie,
@@ -1213,6 +1221,19 @@ dezelfde bouwstenen (`begrip_store.bewijzen`, `actualiteit`, `in_werkgebied`, `w
   `TEGENSPRAAK`), `invoer_ontbreekt` en `niet_narekenbaar` (een signaal). Andere waarden of gevallen eronder maken een
   nieuw voorbeeld: het oordeel vervalt. Lege lijsten worden niet bewaard (`inhoud_van`). `GET …/voorbeelden` draagt per
   voorbeeld `toets`.
+- **De evaluator** (`regel_rekenen.py`, plan methode-gaten fase 5a, besluit V5): voorspelt per voorbeeld wat de regel
+  oplevert, **het oordeel blijft van de jurist**. Puur, zonder opslag: `_lees` zet `rekenen: {kan, redenen, voorbeelden:
+  [{nr, berekend, berekend_wijkt_af}]}` op de kaart; `GET …/voorbeelden` geeft per voorbeeld `berekend: {stand, geval,
+  uitkomst, waarde, stappen, reden?}` en `berekend_wijkt_af`. Hij volgt de voorrang en beslist de boom driewaardig
+  (`alle`, `een_van`, `niet`): een blad met `geval_van`, of een blad waarvan precies één markering een invoerbegrip met
+  waardebereik `ja_nee` draagt (`begrip_van` uit `_gatgegevens`, de koppeling van het gat `voorwaarde_zonder_begrip`). De
+  uitkomst is een begrip of vaste tekst, of invoer-operator-invoer; een operatorbegrip herkent hij aan naam of
+  alternatieve term in de gegenereerde `jas_operatoren.py` (`.claude/skills/wetsanalyse/operatoren.json`,
+  `tools/graph-qa/scripts/genereer_operatoren.py`, `tests/poort/test_operatoren.py`). Waarden leest hij volgens het
+  waardebereik (`past_in`). Alles wat hij niet kan (tekst rond de begrippen, een onbekende operator, werkdagen, een dag
+  die in de doelmaand niet bestaat) is `niet_te_rekenen` met een reden, nooit een gok; een ontbrekende waarde is
+  `geen_invoer`. `berekend_wijkt_af` is een signaal (geval, datum, getal of ja/nee), geen oordeel, en zwijgt bij
+  `kan_niet`. Tests: `tests/test_regel_rekenen.py` en de bevroren set in `tests/test_regels_termijnen.py`.
 - **Lex leest de regels** (stap 7): `GET /v1/werkgebieden/{id}` draagt `regels` (`regel_store.samenvatting`: een telling
   per status en hoogstens `MAX_SAMENVATTING` regels in het kort, uit het lichte overzicht), en graph-qa leest met
   `search_regels` (`GET /v1/regels`) en `get_regel` (`GET …/regels/{id}`), beide in `agent_toegang.TOEGESTAAN`. Schrijven
@@ -1376,13 +1397,36 @@ komt uit de skill (`references/afleidingsregels.md`, *Wat open blijft*):
   - De statusroute weigert het oude veld `open_punten` (422). De kolom `bronselectie_voortgang.open_punten` leest of
     schrijft niemand meer; ze blijft alleen staan voor bestaande databases.
   - Lex legt een punt vast met `POST …/open-punten`; dat staat in `agent_toegang.TOEGESTAAN`, het besluit niet.
+- **De onderbouwing van een lezing** (G12, plan methode-gaten fase 5d; `tests/test_lezingen_onderbouwen.py`).
+  `Lezing.onderbouwing` en, voor een bron die niet over één lezing gaat, `OpenPuntInhoud.onderbouwing`: elk een
+  `Onderbouwing` (een `GeciteerdeBron`: soort, vindplaats met de vormtoets van een interpretatiebron, duiding, instantie,
+  onherroepelijk, plus de letterlijke `passage`) met `door` (`lex` of `jurist`) en `op`. Lege lijsten vallen weg uit de
+  inhoud, zodat een punt zonder onderbouwing byte-gelijk blijft.
+  - **Alleen via `POST …/open-punten/{punt}/onderbouwing`** (`store.onderbouw`, invoer `OnderbouwingInvoer`): `{lezing,
+    bronnen: [1–20], verwachte_revisie?}`, met `lezing` leeg voor het punt zelf. De route voegt toe (dubbel op soort,
+    vindplaats en passage telt niet; niets nieuws is geen revisie), hoogstens `MAX_ONDERBOUWING` per lezing (422
+    `te_veel`); een onbekende lezing is 422 `lezing_onbekend`. `door` zet de api: `lex` bij het agent-token, anders
+    `jurist`. Auditregel `open-punt-onderbouwd`. Ze raakt de keuze, de status en `te_toetsen` niet, en maakt geen regel
+    concept (`_gewijzigd_in(..., naar_concept=False)`): **een onderbouwing is geen beslissing**. Ze staat in
+    `agent_toegang.TOEGESTAAN`; het besluit en de PATCH niet.
+  - Aanmaken laat een meegestuurde onderbouwing weg, en een PATCH kan haar niet wissen of invoegen
+    (`behoud_onderbouwing`: per label overgenomen; die van een verdwenen lezing gaat naar het punt).
+  - Afvinken van `te_toetsen` blijft de PATCH van de jurist; de werkplek zet de vondsten als voorstel klaar (*Neem de
+    vondst over als uitkomst*).
+  - **De vorm voor de leesronde (5e)**: graph-qa roept `WetsanalyseApi.onderbouw_open_punt(werkgebied_id, punt_id,
+    {lezing, bronnen: [{soort, vindplaats, duiding?, instantie?, onherroepelijk?, passage}]})` aan, één keer per lezing
+    waarover een subagent iets las en citeerde, met de passage letterlijk uit het stuk en instantie en stand uit de
+    metadata van de connector. Lex kiest daarmee geen lezing en vinkt niets af.
+  - Het rapport (schema v5) zet de onderbouwing per lezing en bij het punt in hoofdstuk *Open punten*
+    (`werkgebied_rapport.OpenPuntOnderbouwing`).
 
 ## Validatiegevallen
 
 `validatiegevallen.py` (G16, stap 1): `GET /v1/werkgebieden/{id}/validatiegevallen?formaat=json|csv[&download=true]`. De
 voorbeelden waarover de jurist oordeelde, als gevallen om een uitvoeringssysteem mee te toetsen: bij een regel `juist`,
 `onjuist` of `kan_niet`, bij een begrip `wel` of `niet`. Een afgewezen of vervangen regel en een vervangen begrip doen niet
-mee. Elk geval draagt de status van zijn object; `goedgekeurd` is geaccordeerd. CSV met de formuleverdediging van de
+mee. Elk geval draagt de status van zijn object; `goedgekeurd` is geaccordeerd. Een regelgeval draagt `berekend` en
+`berekend_wijkt_af` van de evaluator (§*Afleidingsregels*; in de CSV de kolom `berekend` achteraan, als tekst). CSV met de formuleverdediging van de
 exports (`annotatie_export.cel`). Alleen lezen; niet in `agent_toegang.TOEGESTAAN`. Tests: `tests/test_methode_gaten_fase1.py`.
 
 ## Herleiding
@@ -1525,6 +1569,12 @@ open punt.
   `rechtsbetrekkingen_zonder_bron`, `rechtsfeiten_zonder_gevolg`, met een eigen `in_orde`); de `in_orde` bovenaan blijft
   die van 1e. Het rapport (v3) noemt per scenario de laatste naspeling en de open signalen, en de onderbouwing na de
   *Afbakening*.
+- **Het stapvoorstel** (5b, `scenario_voorstel.py`, puur; `GET …/scenarios/{s}/voorstel`): per stap met een rechtsfeit
+  geven de relaties creëert, wijzigt en beëindigt vanaf die markering de rechtsgevolgen (een voorstel van de keten met
+  zijn stand), en de toestand na volgt uit de toestand ervoor (de eerste is leeg, ketent op het voorstel). Per stap
+  `toen`, `voorstel`, `overnemen` (een ingevuld veld blijft, een leeg krijgt het voorstel), `verschillen` en `gaten`
+  (`GATEN`, elk met een reden). Alleen lezen; schrijft niets in de annotatielaag. Overnemen is de gewone PATCH. De vorm
+  is het contract voor 5c: zie de docstring van de module.
 - Tests: `tests/test_scenarios.py`, `tests/test_scenario_naspelen.py`.
 
 ## Bronnen vinden met Lex

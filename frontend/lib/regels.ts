@@ -126,6 +126,9 @@ export interface Regel {
   /** Hoeveel open punten aan de regel of een geval hangen, en hoeveel daarvan nog open zijn (R3). Een oudere api stuurt
    *  het niet. */
   open_punten?: { open: number; totaal: number; bij_voorganger?: number };
+  /** Wat Lex bij de voorbeelden narekent (G16 stap 2, api `regel_rekenen`): een voorspelling, nooit een oordeel. Een
+   *  oudere api stuurt het niet. */
+  rekenen?: RegelRekenen;
   aangemaakt_door: string;
   aangemaakt: string | null;
   gewijzigd: string | null;
@@ -186,6 +189,44 @@ export const HERKOMST_LABEL: Record<Regel["herkomst"], string> = {
   lex: "Voorstel van Lex", jurist: "Opgesteld door de jurist", import: "Geïmporteerd",
   regelspecialist: "Opgesteld door de regelspecialist",
 };
+
+/** Wat de evaluator per voorbeeld uitrekent (api `regel_rekenen.reken`). `stand` `berekend`: `uitkomst` is wat Lex
+ *  uitrekent (`null` als geen geval geldt); anders zegt `reden` waarom niet. Nooit een gok. */
+export interface RegelBerekend {
+  stand: "berekend" | "niet_te_rekenen" | "geen_invoer";
+  geval: string | null;
+  uitkomst: string | null;
+  stappen: string[];
+  reden?: string;
+}
+export interface RegelRekenen {
+  /** Kan de evaluator deze regel narekenen? Zo niet, dan zeggen `redenen` waarom (één keer, bovenaan). */
+  kan: boolean;
+  redenen: string[];
+  voorbeelden: { nr: number; berekend: RegelBerekend; berekend_wijkt_af: string | null }[];
+}
+
+/** De regel "Lex rekent: …" bij een voorbeeld, of null als er niets te zeggen is. Is de regel niet rekenbaar, dan staat
+ *  de reden één keer boven de voorbeelden (`rekenenNiet`), niet bij elk voorbeeld. */
+export function lexRekent(r: Pick<Regel, "rekenen" | "inhoud">, nr: number):
+  { tekst: string; wijktAf: string | null; stappen: string[] } | null {
+  const rek = r.rekenen;
+  if (!rek?.kan) return null;
+  const v = rek.voorbeelden.find((x) => x.nr === nr);
+  if (!v) return null;
+  const b = v.berekend;
+  const geval = b.geval && r.inhoud.gevallen.length > 1 ? ` (geval ${b.geval})` : "";
+  const tekst = b.stand !== "berekend" ? `Lex rekent niet: ${b.reden ?? "onbekend waarom"}`
+    : b.uitkomst === null ? "Lex rekent: geen geval geldt" : `Lex rekent: ${b.uitkomst}${geval}`;
+  return { tekst, wijktAf: v.berekend_wijkt_af, stappen: b.stappen };
+}
+
+/** De reden waarom Lex de voorbeelden van deze regel niet narekent, of null als hij dat wel doet (of de api het niet
+ *  zegt). */
+export function rekenenNiet(r: Pick<Regel, "rekenen">): string | null {
+  if (!r.rekenen || r.rekenen.kan) return null;
+  return `Lex rekent niet mee: ${r.rekenen.redenen.join(" ") || "deze regel is niet na te rekenen."}`;
+}
 
 /** Het nummer van een voorbeeld voor de api (`…/voorbeelden/{nr}/oordeel`): de plek in de lijst, vanaf 1. */
 export function voorbeeldNr(r: Pick<Regel, "inhoud">, v: RegelVoorbeeld): number {

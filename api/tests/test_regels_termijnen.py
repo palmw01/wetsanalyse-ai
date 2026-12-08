@@ -179,3 +179,80 @@ def test_meer_gevallen_vragen_een_uniek_label():
         RegelInhoud.model_validate({**TERMIJNEN["R4"], "gevallen": [g | {"label": "x"} for g in TERMIJNEN["R4"]["gevallen"]]})
     with pytest.raises(ValueError):
         RegelInhoud.model_validate({**TERMIJNEN["R5"], "invoer": [{"begrip_id": "cbc694db"}]})
+
+
+# --- De evaluator op de bevroren Termijnen-set (plan methode-gaten fase 5, deel 5a) ---------------------------------
+# De bevroren uitvoer van het team op acceptatie (`tools/graph-qa/eval/regels_termijnen/`). De evaluator voorspelt alleen:
+# hij mag hier niets uitrekenen wat hij niet kan, en een oordeel `juist` van de jurist nooit tegenspreken.
+
+import copy  # noqa: E402
+import json  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+from app import regel_rekenen  # noqa: E402
+
+_SET = Path(__file__).resolve().parents[2] / "tools" / "graph-qa" / "eval" / "regels_termijnen"
+
+
+def _bevroren() -> tuple[list[dict], dict, dict]:
+    regels = json.loads((_SET / "regels.json").read_text(encoding="utf-8"))
+    rijen = json.loads((_SET / "begrippen.json").read_text(encoding="utf-8"))
+    begrippen = {r["id"]: {"id": r["id"], "naam": r["inhoud"].get("naam", ""),
+                           **({"waardebereik": r["inhoud"]["waardebereik"]} if r["inhoud"].get("waardebereik") else {}),
+                           **({"alternatieve_termen": r["inhoud"]["alternatieve_termen"]}
+                              if r["inhoud"].get("alternatieve_termen") else {})} for r in rijen}
+    begrip_van: dict[str, set[str]] = {}
+    for r in rijen:
+        for e in r.get("element_ids") or []:
+            begrip_van.setdefault(e, set()).add(r["id"])
+    return regels, begrippen, begrip_van
+
+
+def test_de_evaluator_rekent_niets_wat_hij_niet_kan_en_spreekt_juist_nooit_tegen():
+    regels, begrippen, begrip_van = _bevroren()
+    assert regels
+    for regel in regels:
+        uit = regel_rekenen.rekenen(regel["inhoud"], begrippen, begrip_van)
+        voorbeelden = regel["inhoud"].get("voorbeelden") or []
+        assert len(uit["voorbeelden"]) == len(voorbeelden)
+        if not uit["kan"]:
+            assert uit["redenen"], regel["id"]
+        for v, r in zip(voorbeelden, uit["voorbeelden"]):
+            b = r["berekend"]
+            # Wat niet te rekenen is, draagt een reden en geen uitkomst: nooit een gok.
+            if b["stand"] != "berekend":
+                assert b.get("reden") and b.get("uitkomst") is None, (regel["id"], b)
+            if v.get("oordeel") == "juist":
+                assert r["berekend_wijkt_af"] is None, (regel["id"], r)
+
+
+def test_de_set_van_nu_is_niet_rekenbaar_en_zegt_waarom():
+    """Stand bij de bouw: alle regels van Termijnen dragen tekst rond hun begrippen of voorwaarden zonder ja/nee-invoer."""
+    regels, begrippen, begrip_van = _bevroren()
+    for regel in regels:
+        uit = regel_rekenen.rekenen(regel["inhoud"], begrippen, begrip_van)
+        assert uit["kan"] is False and uit["redenen"]
+        assert all(r["berekend"]["stand"] == "niet_te_rekenen" for r in uit["voorbeelden"])
+
+
+def test_de_vervaldag_rekent_als_de_uitkomst_een_operator_is():
+    """R2 (betaling ineens) met de uitkomst als invoer-operator-invoer: de termijn na de dagtekening, zonder voorwaarden.
+    De verwachte uitkomst is die van het team (oordeel juist); de evaluator moet hem precies halen."""
+    regels, begrippen, begrip_van = _bevroren()
+    regel = next(r for r in regels if any(b.get("begrip_id", "").startswith("3a2cde36")
+                                          for g in r["inhoud"]["gevallen"] for b in g["uitkomst"]))
+    inhoud = copy.deepcopy(regel["inhoud"])
+    termijn = next(b["begrip_id"] for b in inhoud["gevallen"][0]["uitkomst"] if b["begrip_id"].startswith("3a2cde36"))
+    dag = next(b["begrip_id"] for b in inhoud["gevallen"][0]["uitkomst"] if b["begrip_id"].startswith("ab4efd4a"))
+    begrippen["op-na"] = {"id": "op-na", "naam": "na"}
+    for g in inhoud["gevallen"]:
+        g["voorwaarden"] = None
+        g["uitkomst"] = [{"soort": "begrip", "begrip_id": termijn, "tekst": ""},
+                         {"soort": "operator", "begrip_id": "op-na", "tekst": ""},
+                         {"soort": "begrip", "begrip_id": dag, "tekst": ""}]
+    uit = regel_rekenen.rekenen(inhoud, begrippen, begrip_van)
+    assert uit["kan"], uit["redenen"]
+    berekend = [r["berekend"] for r in uit["voorbeelden"]]
+    assert [b["stand"] for b in berekend] == ["berekend"] * len(berekend)
+    assert [b["uitkomst"] for b in berekend][:2] == ["26-04-2026", "01-01-2027"]
+    assert all(r["berekend_wijkt_af"] is None for r in uit["voorbeelden"])

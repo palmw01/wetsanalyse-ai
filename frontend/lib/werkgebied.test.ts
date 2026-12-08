@@ -158,7 +158,7 @@ describe("isWerkgebiedRoute", async () => {
     [["w", "parameterwaarden"]], [["w", "parameterwaarden", "p1"]],
     // Open punten (lessenbundel 4, R3).
     [["w", "open-punten"]], [["w", "open-punten", "o1"]], [["w", "open-punten", "o1", "besluit"]],
-    [["w", "open-punten", "o1", "revisies"]], [["w", "open-punten", "o1", "omhangen"]], [["w", "open-punten", "export"]], [["w", "validatiegevallen"]], [["w", "herleiding"]], [["w", "toets"]],
+    [["w", "open-punten", "o1", "revisies"]], [["w", "open-punten", "o1", "omhangen"]], [["w", "open-punten", "o1", "onderbouwing"]], [["w", "open-punten", "export"]], [["w", "validatiegevallen"]], [["w", "herleiding"]], [["w", "toets"]],
     // Juridische scenario's (G10b).
     [["w", "scenarios"]], [["w", "scenarios", "volgorde"]], [["w", "scenarios", "s1"]], [["w", "scenarios", "s1", "accorderen"]],
     [["w", "scenarios", "s1", "heropenen"]], [["w", "scenarios", "s1", "revisies"]],
@@ -363,5 +363,13 @@ describe("de routes van aanvullen en naspelen (G10e)", () => {
       ["w", "scenarios", "s1", "naspelingen", "n1", "iets"], ["w", "scenarios", "s1", "naspelingen", "", "oordelen"],
       ["w", "scenarios", "", "naspelingen"], ["w", "scenarios", "s1", "naspelingen", "n1", "stappen", "st", "oordeel"],
     ]) expect(isWerkgebiedRoute(pad)).toBe(false);
+  });
+});
+
+describe("de route van het stapvoorstel (G10e, fase 5b)", () => {
+  it("laat het voorstel door, en niets eronder", () => {
+    expect(isWerkgebiedRoute(["w", "scenarios", "s1", "voorstel"])).toBe(true);
+    expect(isWerkgebiedRoute(["w", "scenarios", "s1", "voorstel", "x"])).toBe(false);
+    expect(isWerkgebiedRoute(["w", "scenarios", "", "voorstel"])).toBe(false);
   });
 });

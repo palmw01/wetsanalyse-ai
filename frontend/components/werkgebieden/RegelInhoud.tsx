@@ -22,7 +22,7 @@ import {
 import { datumTijd } from "@/lib/datum";
 import {
   DRAGER_BEOORDELING_LABEL, DRAGER_ROL_LABEL, HERKOMST_LABEL, REGEL_SOORT_LABEL, REGEL_STATUS_LABEL, REGEL_STATUS_TOON,
-  VOORBEELD_OORDEEL_LABEL, begripNaam, bronLink, buren, dragerTekst, gevalLabels, isGeaccordeerd, isOpen, voorbeeldNr, voorbeeldTabel, voorbeeldenBij,
+  VOORBEELD_OORDEEL_LABEL, begripNaam, bronLink, buren, dragerTekst, gevalLabels, isGeaccordeerd, isOpen, lexRekent, rekenenNiet, voorbeeldNr, voorbeeldTabel, voorbeeldenBij,
   type Regel, type RegelDrager, type RegelKeten, type RegelRevisie, type VoorbeeldOordeel,
 } from "@/lib/regels";
 import type { RegelStand } from "@/lib/useRegel";
@@ -162,6 +162,9 @@ function Gevallen({ stand, regel }: { stand: RegelStand; regel: Regel }) {
   return (
     <Kaart titel={enkel ? "Voorbeelden" : "Gevallen"} telling={enkel ? regel.inhoud.voorbeelden.length : regel.inhoud.gevallen.length}
       toelichting={enkel ? "Is de uitkomst juridisch juist?" : "Per geval de voorwaarden, de uitkomst en de voorbeelden."}>
+      {rekenenNiet(regel) && regel.inhoud.voorbeelden.length > 0 && (
+        <p className="mb-2 text-xs text-muted" data-lex-rekent-niet>{rekenenNiet(regel)}</p>
+      )}
       <Lijst label={enkel ? "Voorbeelden" : "Gevallen"}>
         {regel.inhoud.gevallen.map((g, i) => {
           const voorbeelden = voorbeeldenBij(regel, g.label);
@@ -175,12 +178,19 @@ function Gevallen({ stand, regel }: { stand: RegelStand; regel: Regel }) {
                 <ul className="mt-2 space-y-1.5">
                   {voorbeelden.map((v, j) => {
                     const nr = voorbeeldNr(regel, v);
+                    const rekent = lexRekent(regel, nr);
                     return (
                       <li key={j} className="text-sm" data-regel-voorbeeld={v.oordeel} data-voorbeeld-nr={nr}>
                         <div className="flex items-start justify-between gap-3">
                           <span className="min-w-0 text-ink">{v.invoer} <span className="text-muted">→</span> {v.uitkomst}</span>
                           <StatusLabel klein toon={OORDEEL_TOON[v.oordeel]}>{VOORBEELD_OORDEEL_LABEL[v.oordeel]}</StatusLabel>
                         </div>
+                        {rekent && (
+                          <p className="text-xs text-muted" data-lex-rekent title={rekent.stappen.join("\n") || undefined}>
+                            {rekent.tekst}
+                            {rekent.wijktAf && <span className="font-medium text-ink" data-lex-wijkt-af> · {rekent.wijktAf}</span>}
+                          </p>
+                        )}
                         {(v.door || v.beoordeeld_door) && (
                           <p className="text-xs text-muted">
                             {v.door && <>Gemaakt door {v.door}</>}{v.door && v.beoordeeld_door && " · "}

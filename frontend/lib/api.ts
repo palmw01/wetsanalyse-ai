@@ -138,7 +138,7 @@ import type { DragerBeoordeling, Regel, RegelKeten, RegelRevisie, VoorbeeldOorde
 import type { RegelsOverzicht } from "./regelsOverzicht";
 import {
   teBewaren, type NaspeelContext, type Naspeling, type Oordeel, type Scenario, type ScenarioControle, type ScenarioInhoud,
-  type ScenarioRevisie, type ScenarioSignalen,
+  type ScenarioRevisie, type ScenarioSignalen, type ScenarioVoorstel,
 } from "./scenario";
 import type { Aanhaking, BesluitInvoer, Geadresseerde, OpenPunt } from "./openPunten";
 import type { Validatiegevallen } from "./validatiegevallen";
@@ -2259,6 +2259,13 @@ export async function haalNaspeelContext(id: string, scenarioId: string): Promis
   return json<NaspeelContext>(await fetch(wg(id, "scenarios", scenarioId, "naspelen"), { cache: "no-store" }));
 }
 
+/** Het stapvoorstel uit de relaties (G10e, fase 5b): per stap toen, voorstel en wat *Overnemen* oplevert, met de gaten. */
+export async function haalScenarioVoorstel(id: string, scenarioId: string): Promise<ScenarioVoorstel> {
+  const uit = await json<ScenarioVoorstel>(await fetch(wg(id, "scenarios", scenarioId, "voorstel"), { cache: "no-store" }));
+  if (!Array.isArray(uit.stappen)) throw new Error("Het voorstel heeft een onbekende vorm.");
+  return uit;
+}
+
 export async function haalNaspeling(id: string, scenarioId: string, naspelingId: string): Promise<Naspeling> {
   return json<Naspeling>(await fetch(wg(id, "scenarios", scenarioId, "naspelingen", naspelingId), { cache: "no-store" }));
 }
@@ -2301,6 +2308,12 @@ export async function besluitOpenPunt(id: string, puntId: string, verwachteRevis
   const { uitkomst, ...rest } = besluit;
   return json<OpenPunt>(await fetch(wg(id, "open-punten", puntId, "besluit"),
     jsonInit("POST", { verwachte_revisie: verwachteRevisie, ...rest, ...(uitkomst ? { uitkomst } : {}) })));
+}
+
+/** De inhoud van een open punt wijzigen (de jurist): hier om een toets af te vinken met haar uitkomst (G12, *Neem de vondst
+ *  over als uitkomst*). De onderbouwing houdt de api vast; een PATCH kan haar niet wissen. */
+export async function wijzigOpenPunt(id: string, puntId: string, verwachteRevisie: number, inhoud: unknown): Promise<OpenPunt> {
+  return json<OpenPunt>(await fetch(wg(id, "open-punten", puntId), jsonInit("PATCH", { verwachte_revisie: verwachteRevisie, inhoud })));
 }
 
 /** De besloten punten voor het beleid of de wetgever als eigen document (G2): Markdown of PDF, met de rapportzetter van

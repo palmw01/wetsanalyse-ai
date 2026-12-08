@@ -8,7 +8,7 @@ rekent (`agent/begrip_kaart.py`), de api legt de invoer vast, toetst en bewaart:
   audit) – in dezelfde transactie als het besluit over het voorstel.
 - **Niets stil overschreven.** Een definitievoorstel bewaart de definitie waarop het rust (`basis`).
   Staat er intussen een andere, dan weigert overnemen met 409 `voorstel_verouderd` en de drie waarden
-  (toen, nu, voorstel). Uitleg, toelichting en voorbeelden worden toegevoegd, nooit vervangen.
+  (toen, nu, voorstel). Uitleg, toelichting, voorbeelden en interpretatiebronnen worden toegevoegd, nooit vervangen.
 - **Op een voorgestelde definitie** (B-6, 16 nov 2026). Een uitleg, toelichting of voorbeeld kan rusten op een open
   definitievoorstel (`op_voorstel_id`): de invoer draagt dan die definitie, en het voorstel draagt haar als `basis`
   met `voorstel_id`. Zolang dat definitievoorstel open is, wacht het (`wacht_op_definitie`; overnemen: 409
@@ -141,7 +141,7 @@ async def start(werkgebied: dict, begrip_id: str, s: KaartRunStart, actor: str, 
         raise HTTPException(409, {"fout": "inventaris_onvolledig",
                                   "melding": "Niet elke bron van het werkgebied kon worden opgehaald; probeer het zo opnieuw."})
     leden = _leden(begrip, m["manifest"])
-    if s.actie in ("scherper", "betekenisverschil") and not leden:
+    if s.actie in ("scherper", "betekenisverschil", "interpretatie") and not leden:
         raise HTTPException(409, {"fout": "geen_passages",
                                   "melding": "Dit begrip heeft nog geen actuele dragende passage; daar kan Lex niets op baseren."})
     invoer = {
@@ -252,6 +252,11 @@ async def _toets(invoer: dict, v: VoorstelInvoer, resolve: Resolver) -> list[str
 
 
 def _waarde(v: VoorstelInvoer) -> dict:
+    if v.interpretatiebron is not None:
+        # G12: de bron zoals ze het begrip in gaat, en de passage apart (die staat bij het voorstel, niet in het begrip).
+        b = v.interpretatiebron.model_dump(mode="json")
+        return {"bron": {k: x for k, x in b.items() if k != "passage" and x not in ("", None)},
+                "passage": b["passage"]}
     if v.definitie is not None:
         uit = v.definitie.model_dump(mode="json")
         if v.duiding is not None:                     # spoor M: bij het voorstel, niet in het begrip
@@ -428,6 +433,8 @@ def _neem_veld_over(inhoud: dict, row, o: VoorstelOvername, basis_status: str = 
         else:
             uit.update(definitie=w["definitie"], definitie_herkomst=w["herkomst"], definitie_door="lex")
         return uit, aangepast
+    if row.veld == "interpretatie":
+        return _neem_interpretatie_over(inhoud, w, o)
     tekst = (o.aanpassing or "").strip() or w["tekst"]
     aangepast = tekst != w["tekst"] or (o.oordeel is not None and o.oordeel.value != w.get("oordeel"))
     if row.veld in ("uitleg", "context"):
@@ -439,6 +446,20 @@ def _neem_veld_over(inhoud: dict, row, o: VoorstelOvername, basis_status: str = 
             vbs.append({"tekst": tekst, "oordeel": (o.oordeel.value if o.oordeel else w["oordeel"])})
         uit["voorbeelden"] = vbs
     return uit, aangepast
+
+
+def _neem_interpretatie_over(inhoud: dict, w: dict, o: VoorstelOvername) -> tuple[dict, bool]:
+    """G12: de bron achteraan in `interpretatiebronnen`, nooit in plaats van een andere. Staat dezelfde vindplaats er al,
+    dan verandert er niets (geen revisie, wel het besluit). `aanpassing` is de duiding in de woorden van de analist."""
+    bron = dict(w["bron"])
+    duiding = " ".join((o.aanpassing or "").split())
+    aangepast = bool(duiding) and duiding != bron.get("duiding", "")
+    if aangepast:
+        bron["duiding"] = duiding
+    bronnen = list(inhoud.get("interpretatiebronnen") or [])
+    if not any(x.get("soort") == bron["soort"] and x.get("vindplaats") == bron["vindplaats"] for x in bronnen):
+        bronnen.append(bron)
+    return {**inhoud, "interpretatiebronnen": bronnen}, aangepast
 
 
 async def overnemen(werkgebied_id: str | None, begrip_id: str, voorstel_id: str, o: VoorstelOvername, actor: str) -> dict:

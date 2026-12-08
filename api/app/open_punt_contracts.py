@@ -11,6 +11,11 @@ uit ADR-018 §6. De codes van de soorten staan hier, hun namen in de skill; `tes
 gelijk (zoals de klassennamen in `jas_klassen.py`).
 
 Lex signaleert en legt lezingen voor; de jurist kiest (`Besluit`, een eigen route die het agent-token niet mag).
+
+De onderbouwing van een lezing (G12, plan methode-gaten fase 5, 5d) is wat iemand vond in de wetsgeschiedenis, de
+rechtspraak, het beleid of de literatuur: een `Interpretatiebron` met de letterlijke passage en wie het vond. Ze komt er
+alleen bij via `OnderbouwingInvoer` (een eigen route die alleen toevoegt, en die het agent-token wel mag): een
+onderbouwing is geen beslissing.
 """
 from __future__ import annotations
 
@@ -18,6 +23,8 @@ from enum import Enum
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_serializer, model_validator
+
+from .begrip_contracts import GeciteerdeBron
 
 _ID = r"^[A-Za-z0-9._:#/-]{1,300}$"
 
@@ -120,12 +127,36 @@ class Grondslag(BaseModel):
     label: str = Field(default="", max_length=300)
 
 
+#: Zoveel bronnen draagt één lezing (of het punt zelf) hoogstens.
+MAX_ONDERBOUWING = 50
+
+
+class Onderbouwing(GeciteerdeBron):
+    """Eén vondst bij een lezing, zoals ze bewaard is: de bron met haar passage, wie het vond en wanneer. `door` en `op`
+    zet de api (`lex` bij het agent-token, anders `jurist`), nooit de client van de route."""
+    door: Literal["lex", "jurist"] = "jurist"
+    op: str = Field(default="", max_length=40)
+
+
+def _zonder_lege_onderbouwing(uit: dict) -> dict:
+    # Een lezing of punt zonder onderbouwing blijft byte-gelijk aan die van vóór dit veld (geen revisie bij een gelijke PATCH).
+    if not uit.get("onderbouwing"):
+        uit.pop("onderbouwing", None)
+    return uit
+
+
 class Lezing(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     label: str = Field(min_length=1, max_length=20)              # "A", "B", "C"
     omschrijving: str = Field(min_length=1, max_length=4000)
     grondslag: list[Grondslag] = Field(default_factory=list, max_length=20)
+    #: Wat de lezing onderbouwt (G12). Alleen de route `…/onderbouwing` zet het; een PATCH neemt het over per label.
+    onderbouwing: list[Onderbouwing] = Field(default_factory=list, max_length=MAX_ONDERBOUWING)
+
+    @model_serializer(mode="wrap")
+    def _zonder_leeg(self, handler):
+        return _zonder_lege_onderbouwing(handler(self))
 
 
 class TeToetsen(BaseModel):
@@ -153,6 +184,12 @@ class OpenPuntInhoud(BaseModel):
     lezingen: list[Lezing] = Field(default_factory=list, max_length=10)
     te_toetsen: list[TeToetsen] = Field(default_factory=list, max_length=20)
     toelichting: str = Field(default="", max_length=8000)
+    #: Een vondst die over het punt gaat maar niet over één lezing (G12), en de onderbouwing van een lezing die verdween.
+    onderbouwing: list[Onderbouwing] = Field(default_factory=list, max_length=MAX_ONDERBOUWING)
+
+    @model_serializer(mode="wrap")
+    def _zonder_leeg(self, handler):
+        return _zonder_lege_onderbouwing(handler(self))
 
     @field_validator("lezingen")
     @classmethod
@@ -212,3 +249,15 @@ class Omhangen(Revisie):
     """Waar het punt aan hangt, en verder niets (A2): na een vervanging naar de opvolger, per geval. De rest van de
     inhoud en de keuze blijven staan."""
     hangt_aan: list[Aanhaking] = Field(min_length=1, max_length=40)
+
+
+class OnderbouwingInvoer(BaseModel):
+    """Wat de route `…/onderbouwing` toevoegt (G12): bronnen met hun passage bij één lezing, of met `lezing` leeg bij
+    het punt zelf. Zonder `verwachte_revisie`: toevoegen gaat niet verloren als er intussen iets anders veranderde, en
+    Lex hoeft niet op een revisie te wachten. Geeft de client er wel een, dan geldt hij (412). De keuze, de status en
+    `te_toetsen` raakt dit niet: afvinken blijft de PATCH van de jurist."""
+    model_config = ConfigDict(extra="forbid")
+
+    lezing: str = Field(default="", max_length=20)
+    bronnen: list[GeciteerdeBron] = Field(min_length=1, max_length=20)
+    verwachte_revisie: int | None = Field(default=None, ge=1)

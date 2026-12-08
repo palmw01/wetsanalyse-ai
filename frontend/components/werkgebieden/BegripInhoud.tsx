@@ -81,7 +81,8 @@ export function BegripInhoud({ stand, weergave, onOnbewaard, onNaarBegrip, onGew
 
   const betekenis = <BetekenisBlok stand={stand} begrip={begrip} weergave={weergave} onbewaard={onbewaard} onOnbewaard={meldBetekenis} />;
   const kenmerken = <KenmerkenBlok stand={stand} begrip={begrip} weergave={weergave} bewerkbaar={magBewerken(stand, begrip)}
-    onOnbewaard={meldKenmerken} />;
+    onOnbewaard={meldKenmerken}
+    vanLex={<VanLex stand={stand} begrip={begrip} veld="interpretatie" onbewaard={onbewaard} />} />;
   const voorbeelden = <VoorbeeldenBlok stand={stand} begrip={begrip} weergave={weergave} onbewaard={onbewaard} onOnbewaard={meldVoorbeelden} />;
   const melding = stand.melding && <Melding type={stand.melding.type} compact>{stand.melding.tekst}</Melding>;
 

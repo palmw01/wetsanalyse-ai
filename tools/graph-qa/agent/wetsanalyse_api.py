@@ -277,6 +277,11 @@ class WetsanalyseApi:
         return await self._verstuur("PATCH", f"{self._werkgebied_pad(werkgebied_id)}/scenarios/{quote(scenario_id, safe='')}",
                                     {"verwachte_revisie": verwachte_revisie, "inhoud": inhoud})
 
+    async def scenario_voorstel(self, werkgebied_id: str, scenario_id: str) -> dict[str, Any]:
+        """Het stapvoorstel uit de relaties (G10e, fase 5b): per stap `toen`, `voorstel`, `overnemen`, de verschillen en
+        de gaten (`GET …/scenarios/{id}/voorstel`, zonder model). De vorm staat in `api/app/scenario_voorstel.py`."""
+        return await self._haal(f"{self._werkgebied_pad(werkgebied_id)}/scenarios/{quote(scenario_id, safe='')}/voorstel")
+
     async def koppel_stap(self, werkgebied_id: str, scenario_id: str, stap_id: str, deelvragen: list[str]) -> dict[str, Any]:
         """De deelvragen van één stap (G10d): de lijst vervangt, dus herhalen is gelijk."""
         return await self._post(f"{self._werkgebied_pad(werkgebied_id)}/scenarios/{quote(scenario_id, safe='')}"
@@ -405,6 +410,14 @@ class WetsanalyseApi:
         bronselectie een onderzoekspunt aan de deelvraag. De keuze bij een open punt maakt Lex nooit: die route
         (`…/besluit`) staat niet in de toegang van het agent-token."""
         return await self._post(f"{self._werkgebied_pad(werkgebied_id)}/open-punten", punt)
+
+    async def onderbouw_open_punt(self, werkgebied_id: str, punt_id: str, onderbouwing: dict[str, Any]) -> dict[str, Any]:
+        """De onderbouwing van een lezing (G12, plan methode-gaten fase 5): `{lezing, bronnen: [{soort, vindplaats,
+        duiding?, instantie?, onherroepelijk?, passage}]}`, met `lezing` leeg voor een bron die over het punt gaat en niet
+        over één lezing. Alleen toevoegen; de api zet `door: lex`. Lex kiest geen lezing en vinkt `te_toetsen` niet af:
+        die routes staan niet in de toegang van het agent-token. De leesronde (5e) roept dit aan."""
+        return await self._post(f"{self._werkgebied_pad(werkgebied_id)}/open-punten/"
+                                f"{quote(punt_id, safe='')}/onderbouwing", onderbouwing)
 
     async def zoek_bepalingen(self, werkgebied_id: str, bwb_id: str, q: str) -> dict[str, Any]:
         """De bepalingen in één regeling bij een vindplaats ("9 lid 2", "25.4 onderdeel b"), uit de echte boom en

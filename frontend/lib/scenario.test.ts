@@ -7,7 +7,7 @@ import {
   EFFECT_LABEL, SCENARIO_STATUS_LABEL, STAP_SOORT_LABEL, betrekkingTekst, isGeanalyseerd, nieuweStap, opVolgorde,
   rechtsfeitTekst, scenarioAlsMarkdown, scenarioSoort, scenariosAlsMarkdown, teBewaren, verschuif, type Scenario,
   controleZin, signalenVoor, stapDeelvragenNa, stapKeuzes, stapLabel, type ScenarioControle,
-  OORDELEN, OORDEEL_LABEL, naspelingZin, signalenVan,
+  OORDELEN, OORDEEL_LABEL, naspelingZin, signalenVan, metVoorstel, voorstelZin, type ScenarioVoorstel, type StapDeel,
 } from "./scenario";
 
 const CONTRACT = readFileSync(path.join(__dirname, "../../api/app/scenario_contracts.py"), "utf8");
@@ -192,5 +192,47 @@ describe("aanvullen en naspelen (G10e)", () => {
       .toBe("Nagespeeld op revisie 3: 2 klopt, 1 klopt niet.");
     expect(naspelingZin({ afgerond: null, telling: { ...t, klopt: 0, klopt_niet: 0, open: 3 }, scenario_revisie: 3 }, true))
       .toBe("Naspelen loopt (revisie 3, nog 3 stappen open). Het scenario veranderde daarna: speel het opnieuw na.");
+  });
+});
+
+describe("het stapvoorstel uit de relaties (G10e, fase 5b)", () => {
+  const gevolg = {
+    effect: "ontstaat" as const, grondslag: { relatie_id: "R0000000000000001", bestaat: true, label: "creëert" },
+    rechtsbetrekking: { tekst: "de verplichting tot betaling", verwijzing: { soort: "markering" as const, id: "rb1", bestaat: true, label: "x" },
+      bronnen: [], stand: "geanalyseerd" as const },
+    relatie: { type: "creeert", leesvorm: "creëert", stand: "voorstel" as const, herkomst: "agent" },
+  };
+  const deel = (over: Partial<StapDeel> = {}): StapDeel => ({ toestand_voor: [], toestand_na: [], rechtsgevolgen: [], ...over });
+  const voorstel = (overTeNemen: boolean): ScenarioVoorstel => ({
+    scenario_id: "s1", sid: "S01", revisie: 2, status: "concept",
+    telling: { stappen: 1, met_voorstel: 1, met_gat: 0, over_te_nemen: overTeNemen ? 1 : 0 },
+    stappen: [{ stap_id: "st1", nr: "S01.1", gebeurtenis: "Aanslag opgelegd", toen: deel(), verschillen: [], gaten: [],
+      voorstel: deel({ rechtsgevolgen: [gevolg] }),
+      overnemen: deel({ rechtsgevolgen: [gevolg], toestand_na: [{ ...gevolg.rechtsbetrekking, relatie_stand: "voorstel" }] }),
+      over_te_nemen: overTeNemen }],
+  });
+
+  it("neemt per stap de velden uit `overnemen` over, en bewaart ze in de contractvorm", () => {
+    const i = scenario().inhoud;
+    const uit = metVoorstel(i, voorstel(true));
+    expect(uit.stappen[0].rechtsgevolgen).toHaveLength(1);
+    const bewaard = teBewaren(uit).stappen[0];
+    expect(bewaard.rechtsgevolgen[0]).toEqual({ effect: "ontstaat", grondslag: { relatie_id: "R0000000000000001" },
+      rechtsbetrekking: { tekst: "de verplichting tot betaling", verwijzing: { soort: "markering", id: "rb1" }, bronnen: [] } });
+    expect(bewaard.toestand_na[0]).not.toHaveProperty("relatie_stand");
+    // De rest van de stap blijft.
+    expect(uit.stappen[0].gebeurtenis).toBe(i.stappen[0].gebeurtenis);
+  });
+
+  it("raakt geen stap zonder iets over te nemen, of buiten de keuze", () => {
+    const i = scenario().inhoud;
+    expect(metVoorstel(i, voorstel(false))).toEqual(i);
+    expect(metVoorstel(i, voorstel(true), ["ander"])).toEqual(i);
+  });
+
+  it("zegt de stand in één zin", () => {
+    expect(voorstelZin({ stappen: 3, met_voorstel: 2, met_gat: 1, over_te_nemen: 2 }))
+      .toBe("2 van 3 stappen met rechtsgevolgen uit de analyse, 1 stap met een gat, 2 stappen over te nemen.");
+    expect(voorstelZin({ stappen: 0, met_voorstel: 0, met_gat: 0, over_te_nemen: 0 })).toBe("Nog geen stappen.");
   });
 });

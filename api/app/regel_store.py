@@ -36,6 +36,7 @@ from .regel_contracts import (  # noqa: F401  (GRONDSLAG_KLASSEN: ook hier te le
     GRONDSLAG_KLASSEN, Afwijzing, DragerInvoer, DragerRol, DragersToevoegen, DragerVerversing, DragerWijziging,
     ParameterWaardeInvoer, RegelAanmaak, RegelWijziging, VoorbeeldBeoordeling,
 )
+from . import regel_rekenen
 from .jas_regelgaten import gat
 from .regeltekst import genoemde_begrippen, regeltekst
 from .werkgebied_store import _audit as werkgebied_audit, toets_revisie, werkgebied_rij
@@ -94,7 +95,10 @@ async def _begrippen(conn, werkgebied_id: str, ids: set[str]) -> dict[str, dict]
         b.c.id.in_(sorted(ids)), begrip_store.in_werkgebied(werkgebied_id)))).all()
     return {r.id: {"id": r.id, "naam": (r.inhoud or {}).get("naam", ""), "status": r.status,
                    "definitie": (r.inhoud or {}).get("definitie", ""),
-                   **({"waardebereik": wb} if (wb := (r.inhoud or {}).get("waardebereik")) else {})} for r in rows}
+                   **({"waardebereik": wb} if (wb := (r.inhoud or {}).get("waardebereik")) else {}),
+                   # De evaluator herkent een operatorbegrip ook aan een alternatieve term (G16 stap 2).
+                   **({"alternatieve_termen": at} if (at := (r.inhoud or {}).get("alternatieve_termen")) else {})}
+            for r in rows}
 
 
 #: De standen van een open punt die het accorderen tegenhouden (ADR-018 besluit 2, aangevuld 20 nov 2026: "Ja,
@@ -339,11 +343,16 @@ def _nrs(nrs: list[int]) -> str:
 
 
 def smalle_voorbeelden(regel: dict) -> list[dict]:
-    """De voorbeelden met hun nummer, zonder de rest van de regel (`GET …/regels/{id}/voorbeelden`)."""
+    """De voorbeelden met hun nummer, zonder de rest van de regel (`GET …/regels/{id}/voorbeelden`). `berekend` is wat
+    Lex uitrekent (`regel_rekenen`, G16 stap 2) en `berekend_wijkt_af` een zin als dat afwijkt van de uitkomst die de
+    jurist opschreef: een voorspelling naast het oordeel, niet bewaard en zonder invloed op de poort."""
+    rekenen = {x["nr"]: x for x in (regel.get("rekenen") or {}).get("voorbeelden", [])}
     return [{"nr": i, **{k: v.get(k, "") for k in ("geval", "invoer", "uitkomst", "oordeel", "toelichting", "door",
                                                       "beoordeeld_door", "beoordeeld_op", "reden")},
              "waarden": v.get("waarden") or [], "van_geval": v.get("van_geval") or [],
-             "toets": toets_voorbeeld(regel["inhoud"], v)}
+             "toets": toets_voorbeeld(regel["inhoud"], v),
+             "berekend": (rekenen.get(i) or {}).get("berekend"),
+             "berekend_wijkt_af": (rekenen.get(i) or {}).get("berekend_wijkt_af")}
             for i, v in enumerate(regel["inhoud"].get("voorbeelden", []), start=1)]
 
 
@@ -713,9 +722,13 @@ async def _lees(conn, werkgebied_id: str, rows) -> list[dict]:
         vervangt = list(dict.fromkeys([*([r.opvolger_van] if r.opvolger_van else []), *voor.get(r.id, [])]))
         return {"vervangen_door": kort_(r.vervangen_door) if r.vervangen_door else None,
                 "vervangt": [kort_(v) for v in vervangt]}
-    return [_regel(r, dragers.get(r.id, []), begrippen, punten.get(r.id, []),
-                   regel_gaten(r.inhoud, dragers.get(r.id, []), begrippen, g),
-                   [p for v in voor.get(r.id, []) for p in punten.get(v, [])], opvolging(r)) for r in rows]
+    uit = [_regel(r, dragers.get(r.id, []), begrippen, punten.get(r.id, []),
+                  regel_gaten(r.inhoud, dragers.get(r.id, []), begrippen, g),
+                  [p for v in voor.get(r.id, []) for p in punten.get(v, [])], opvolging(r)) for r in rows]
+    for regel in uit:
+        # Lex rekent de voorbeelden na (G16 stap 2, besluit V5): afgeleid bij het lezen, nooit bewaard.
+        regel["rekenen"] = regel_rekenen.rekenen(regel["inhoud"], begrippen, g["begrip_van"])
+    return uit
 
 
 def smalle_drager(d: dict) -> dict:

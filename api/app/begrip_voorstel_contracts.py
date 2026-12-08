@@ -9,12 +9,14 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
-from .begrip_contracts import Oordeel
+from .begrip_contracts import GeciteerdeBron, Oordeel
 from .begrippen_run_contracts import Duiding, KaartFragment
 
-Actie = Literal["brondefinitie", "scherper", "uitleg", "toelichting", "betekenisverschil", "voorbeelden"]
-# `context` is het veld toelichting van NL-SBB (`skos:scopeNote`); in beeld heet het *Toelichting*.
-Veld = Literal["definitie", "uitleg", "context", "voorbeelden"]
+Actie = Literal["brondefinitie", "scherper", "uitleg", "toelichting", "betekenisverschil", "voorbeelden",
+                "interpretatie"]
+# `context` is het veld toelichting van NL-SBB (`skos:scopeNote`); in beeld heet het *Toelichting*. `interpretatie` is
+# één bron voor `interpretatiebronnen` (G12; de kolom `veld` is 16 tekens, vandaar de korte naam).
+Veld = Literal["definitie", "uitleg", "context", "voorbeelden", "interpretatie"]
 
 #: Welke velden een actie mag voorstellen.
 VELDEN: dict[str, set[str]] = {
@@ -26,10 +28,13 @@ VELDEN: dict[str, set[str]] = {
     "toelichting": {"context"},
     "betekenisverschil": {"uitleg", "context"},
     "voorbeelden": {"voorbeelden"},
+    # G12 (plan methode-gaten fase 5, 5d): een bron uit de wetsgeschiedenis, de rechtspraak, het beleid of de literatuur
+    # die de betekenis mee bepaalt, met de letterlijke passage. Overnemen voegt haar toe aan `interpretatiebronnen`.
+    "interpretatie": {"interpretatie"},
 }
 
 #: Acties die het model gebruiken (en dus tokens kosten); brondefinitie is een graafquery.
-MODEL_ACTIES = {"scherper", "uitleg", "toelichting", "betekenisverschil", "voorbeelden"}
+MODEL_ACTIES = {"scherper", "uitleg", "toelichting", "betekenisverschil", "voorbeelden", "interpretatie"}
 #: Acties die op een definitie rusten: zonder definitie 409 `geen_definitie`, tenzij ze op een voorgestelde rusten.
 OP_DEFINITIE = {"uitleg", "toelichting", "voorbeelden"}
 
@@ -91,9 +96,15 @@ class VoorstelInvoer(BaseModel):
     soort_voorbeeld: Literal["positief", "tegenvoorbeeld", "grensgeval", "afwijkend"] | None = None
     toetst: Literal["begrip", "scenario", "voorwaarde", "rechtsgevolg"] | None = None
     kenmerk: str = Field(default="", max_length=1000)
+    # Bij een interpretatie (G12): de bron met de letterlijke passage uit het stuk dat Lex las.
+    interpretatiebron: GeciteerdeBron | None = None
 
     @model_validator(mode="after")
     def _vorm(self) -> "VoorstelInvoer":
+        if (self.veld == "interpretatie") != (self.interpretatiebron is not None):
+            raise ValueError("een interpretatievoorstel draagt een interpretatiebron, en alleen dat voorstel")
+        if self.veld == "interpretatie":
+            return self
         if self.veld == "definitie":
             if self.definitie is None:
                 raise ValueError("een definitievoorstel draagt een definitie")

@@ -1876,6 +1876,10 @@ geen regels op (R5/R6 wachten op het akkoord over de agentische laag): je leest,
   en dragende passages (akkoord of afwijzen per drager); rechts de beoordeling (de poort van de api letterlijk, de signalen,
   accorderen met een verplichte reden, afwijzen met reden, heropenen), *In de keten* (volgt op, leidt tot) en de historie.
   Geen Lex-knoppen.
+- **Lex rekent** (plan methode-gaten fase 5a, G16 stap 2): bij elk voorbeeld zet de kaart wat de evaluator van de api
+  uitrekent (`Regel.rekenen`, `lexRekent` in `lib/regels.ts`): "Lex rekent: … (geval 2)", de stappen als `title`, en
+  `berekend_wijkt_af` als signaal ernaast. Een regel die niet rekenbaar is, zegt dat één keer boven de voorbeelden
+  (`rekenenNiet`), niet bij elk voorbeeld. Het oordeel blijft een knop van de jurist; de berekening verandert er niets aan.
 - **De keten** (`RegelKeten`) is het artefact *Afleidingsregels* van het werkgebied (`ARTEFACT_SOORTEN`, pagina
   `artefacten/regels`): de regels van onder naar boven, de basisgegevens, de signalen, en de afgewezen of vervangen regels
   apart; een rij is `ObjectRij` (naast het gesprek met `onKies`, zodat hij in hetzelfde paneel opent).
@@ -1891,6 +1895,13 @@ geen regels op (R5/R6 wachten op het akkoord over de agentische laag): je leest,
   `KeuzeKaartKader` (het kader van `KeuzeKaart`). Lex kiest niets: het besluit gaat met de sessie van de jurist.
   Browserregressie `scripts/test-keuzekaart.mjs` (met `KEUZEKAART_SCREENSHOT=<map>`). Na een besluit laadt de
   regel opnieuw, want de poort telt de genomen keuzes. De open punten gaan mee in de Markdown-export van een regel.
+  **De onderbouwing van een lezing** (G12, plan methode-gaten fase 5d): per lezing en bij het punt de bronnen naast de
+  wettekst met hun passage, getekend door `DefinitieOnderbouwing` in de vorm `bronnen` (één component voor beide soorten
+  onderbouwing). Een toets met vondsten van dezelfde bronsoort (`vondstenVoor`) krijgt *Neem de vondst over als uitkomst*:
+  de vondsten als voorstel in een veld, en *Toets afvinken* is de PATCH van de jurist (`wijzigOpenPunt`, `inhoudMetToets`).
+  Toevoegen doet Lex via `…/onderbouwing` (in de allowlist van de BFF); de werkplek roept die route niet aan. Een
+  voorstel `interpretatie` van Lex (de kaartactie bij een begrip) staat onder *Interpretatiebronnen* (`KenmerkenBlok
+  vanLex`), met de bron en de passage (`isInterpretatie` in `lib/kaartVoorstel.ts`).
   Bij ontbrekend uitvoeringsbeleid kiest de jurist eerst of het beleid er is of ontbreekt (`uitkomst`, status
   *gesignaleerd*). Op de kaart leg je ook een open punt vast (`NieuwPunt`: soort, regel of geval, vraag, lezingen A, B, …)
   en hang je een punt om (`Omhangen`, ingeklapt per punt; de gevallen van het doel laden pas bij openklappen; alleen

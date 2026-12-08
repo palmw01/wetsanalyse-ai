@@ -7,7 +7,7 @@ import { OORDEEL_LABEL, gevalZin, perObject, type Validatiegeval } from "./valid
 
 const geval = (over: Partial<Validatiegeval>): Validatiegeval => ({
   soort: "regel", id: "r1", naam: "bepalen termijn", status: "concept", goedgekeurd: false, nr: 1, geval: "", invoer: "",
-  waarden: [], uitkomst: "", oordeel: "juist", beoordeeld_door: "", reden: "", ...over,
+  waarden: [], uitkomst: "", oordeel: "juist", beoordeeld_door: "", reden: "", berekend: null, ...over,
 });
 
 describe("validatiegevallen (G16)", () => {

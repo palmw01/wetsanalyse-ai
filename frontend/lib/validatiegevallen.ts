@@ -1,3 +1,5 @@
+import type { RegelBerekend } from "./regels";
+
 // Validatiegevallen (G16, stap 1; api `app/validatiegevallen.py`): de beoordeelde voorbeelden van de afleidingsregels en
 // de begrippen van een werkgebied, als lijst om een uitvoeringssysteem of een eigen toets mee te voeden. Alleen lezen; het
 // oordeel valt op de regel of het begrip zelf.
@@ -17,6 +19,10 @@ export interface Validatiegeval {
   oordeel: "juist" | "onjuist" | "kan_niet" | "wel" | "niet";
   beoordeeld_door: string;
   reden: string;
+  /** Wat de evaluator uitrekent (G16 stap 2, `regel_rekenen`), alleen bij een regel; een voorspelling, geen oordeel. */
+  berekend: RegelBerekend | null;
+  /** Een zin als de berekening afwijkt van de uitkomst van het voorbeeld (een signaal). Een oudere api stuurt het niet. */
+  berekend_wijkt_af?: string | null;
 }
 
 export interface Validatiegevallen {

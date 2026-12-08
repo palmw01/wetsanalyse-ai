@@ -29,6 +29,7 @@ import {
 import type { ScenarioStand } from "@/lib/useScenario";
 import { ScenarioSignalen, StapDeelvragen, StapKoppelingContext, useScenarioControle } from "@/components/werkgebieden/ScenarioKoppeling";
 import { AanvulSignalen, NaspeelModus } from "@/components/werkgebieden/ScenarioNaspelen";
+import { VoorstelUitAnalyse } from "@/components/werkgebieden/ScenarioVoorstel";
 import type { Werkgebied } from "@/lib/types";
 import { praktijkvoorbeeldenVan } from "@/lib/werkgebied";
 import { begripPad, elementPad, scenarioPad } from "@/lib/werkgebiedPaden";
@@ -76,6 +77,7 @@ export function ScenarioInhoud({ stand, wg, scenarios, onGewijzigd }: {
       toonStap={(st) => <StapJuridisch stap={st} werkgebiedId={scenario.werkgebied_id} />} />
   ) : <>
     <Kenmerken scenario={scenario} wg={wg} scenarios={scenarios} kan={!stand.alleenLezen} bewaar={bewaar} />
+    {!stand.alleenLezen && <VoorstelUitAnalyse scenario={scenario} kan bewaar={bewaar} />}
     <Tijdlijn scenario={scenario} kan={!stand.alleenLezen} bewaar={bewaar} />
   </>;
   const zij = <>
