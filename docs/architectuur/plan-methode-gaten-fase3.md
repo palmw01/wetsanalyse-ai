@@ -260,7 +260,10 @@ Wie een keuze anders wil, zegt het vóór de bundel van dat deel. Elke keuze zit
 ## 7. Risico's
 
 - **De toets wordt traag.** De diagrammen per bepaling zijn het duurste deel. Zie de maatregel bij 3c: batch, thread,
-  eventueel een cache.
+  eventueel een cache. *Gemeten 8 dec 2026* (`api/tests/test_toets_prestatie.py`, seed van Termijnen-formaat ×1 en ×2,
+  sqlite): de toets 89 queries bij ×1 én ×2, 0,16 en 0,24 s; de herleiding 10 queries, 0,03 en 0,04 s; de graaf twee
+  keer gelezen, ook bij ×2. Eén lezing groeide mee (de genaspeelde revisie per scenario, 91 → 95 queries) en is nu een
+  batch. **Geen cache nodig.** De test bewaakt het: hoogstens 2 queries extra bij ×2 en ruim onder 5 s.
 - **Schijnzekerheid.** Een groene toets zou kunnen lijken op "het dossier is goed". Daarom staan Grammatica en
   Interpretatie altijd als *door de jurist*, en de samenvatting zegt dat de toets alleen telt wat de code kan zien.
 - **De rubriek verschuift.** De vormtest maakt een wijziging in `kwaliteit.md` zichtbaar in de toets.
