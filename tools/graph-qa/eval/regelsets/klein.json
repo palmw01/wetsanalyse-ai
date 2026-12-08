@@ -1,7 +1,7 @@
 {
  "schema": "regelmeting/1",
  "naam": "klein",
- "toelichting": "Een eigen kleine set om het meetscript te toetsen (bouwplan fase 4b): een reken- en een beslisregel, een losse tijdsaanduiding, een Afleidingsregel zonder uitvoer en een kring. Geen echte wettekst; de echte meting is Termijnen (sessie 4c). e8 leidt een tijdstip af uit e10 en is drager; e11 kwalificeert alleen en is geen drager.",
+ "toelichting": "Een eigen kleine set om het meetscript te toetsen (bouwplan fase 4b): een reken- en een beslisregel, een losse tijdsaanduiding, een Afleidingsregel zonder uitvoer en een kring. Geen echte wettekst; de echte meting is Termijnen (sessie 4c). e8 leidt een tijdstip af uit e10 en is drager; e11 kwalificeert alleen en is geen drager. De invoer is een begrip, nooit de letterlijke tekst: de voorwaarde van e6 noemt het begrip belastingschuld, en e10 heeft geen primair begrip maar heet zoals b8 (zonder lidwoord).",
  "dossier": {
   "schema": "regelset/1",
   "werkgebied_id": "wg-klein",
@@ -276,6 +276,11 @@
     "id": "b7",
     "naam": "b",
     "status": "concept"
+   },
+   {
+    "id": "b8",
+    "naam": "dagtekening van het aanslagbiljet",
+    "status": "concept"
    }
   ],
   "primair": {
@@ -473,7 +478,7 @@
     "uitvoer": "uitstel van betaling",
     "soort": "beslisregel",
     "invoer": [
-     "de belastingschuld bedraagt ten hoogste 500"
+     "belastingschuld"
     ],
     "gevallen": 1,
     "grondslag": [
@@ -484,7 +489,7 @@
     "uitvoer": "binnen zes weken",
     "soort": "rekenregel",
     "invoer": [
-     "de dagtekening van het aanslagbiljet"
+     "dagtekening van het aanslagbiljet"
     ],
     "gevallen": 1,
     "grondslag": [

@@ -81,3 +81,32 @@ def test_een_paar_met_hetzelfde_label_in_twee_regels():
     assert m._zoek(("u", frozenset({("", "lid 5"), ("", "lid 6")})), gegeven) is None
     del gegeven[("u", frozenset({("r2", "lid 5"), ("r2", "lid 6")}))]
     assert m._zoek(("u", frozenset({("", "lid 5"), ("", "lid 6")})), gegeven) == "sluiten_uit"
+
+
+TERMIJNEN = Path(__file__).resolve().parents[2] / "eval" / "regelsets" / "termijnen.json"
+
+
+def test_termijnen_haalt_wat_de_proeflijst_zegt():
+    """§7.4: een taak die de drempel op de ontwikkelset niet haalt, is een proef (`regels.PROEF`). De lijst volgt de
+    meting: haalt opstellen de drempel, of zakt de inventaris of de volledigheidstoets, dan wordt dit rood en hoort de
+    proeflijst mee te veranderen. De bevroren set zelf verandert niet."""
+    from agent.agents import regels
+
+    goed = m.meet(m.laad(TERMIJNEN))["goed_genoeg"]
+    taak = {"inventaris": regels.Taak.INVENTARISEREN, "opstellen": regels.Taak.OPSTELLEN,
+            "volledigheidstoets": regels.Taak.VOLLEDIGHEIDSTOETS}
+    assert {taak[s] for s, ja in goed.items() if not ja} == set(regels.PROEF) - {regels.Taak.UITSLUITING_TOETSEN}
+
+
+def test_termijnen_zonder_terugval_op_tekst():
+    """De invoer van een concept is een begrip, nooit de letterlijke tekst van een formulering; dubbel staat er niets in.
+    De rechtsbetrekking van art. 24 lid 2 is de drager, en de keuze bij de wijze van uitbetaling een beslisregel met een
+    geval per waarde."""
+    u = m.meet(m.laad(TERMIJNEN))
+    namen = {b["naam"] for b in m.laad(TERMIJNEN)["dossier"]["begrippen"]}
+    for c in u["opstellen"]["concepten"]:
+        assert set(c["invoer"]) <= namen and len(c["invoer"]) == len(set(c["invoer"])), c["uitvoer"]
+    assert u["dragers"]["rechtsbetrekking"]["recall"] == 1.0
+    [w] = [c for c in u["opstellen"]["concepten"] if c["uitvoer"] == "wijze van uitbetaling"]
+    assert (w["soort"], w["gevallen"], w["invoer"]) == ("beslisregel", 2, ["termijnbedrag",
+                                                                           "drempel voor uitbetaling in één keer"])

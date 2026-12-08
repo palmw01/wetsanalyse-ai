@@ -242,3 +242,87 @@ def test_de_uitvoer_volgt_uit_het_regelbegrip_van_de_drager():
     c = kern.concept(dos, kern.per_uitvoer(kern.inventaris(dos))["b1"])
     assert c.regelbegrip_id == "rb" and c.uitvoer == "termijnbedrag"
     assert dos.uitvoer_van_regelbegrip("bepalen van iets anders") is None
+
+
+# --- invoer als begrip, keuze, bevoegdheid en toepassing (meting R5, 8 dec 2026) -------------------------------------
+
+def test_een_begrip_op_naam_en_in_de_tekst():
+    d = _dossier()
+    assert d.begrip_op_naam("De belastingschuld")["id"] == "b2"
+    assert d.begrip_op_naam("belastingschuld bedraagt") is None
+    assert [b["id"] for b in d.begrippen_in("het percentage van de belastingschuld en de belastingschuld")] == ["b3", "b2"]
+    assert d.begrippen_in("bepalen termijnbedrag") == [{"id": "b1", "naam": "termijnbedrag"}], "nooit een regelbegrip"
+
+
+def _keuze_dossier() -> dict:
+    """Een Afleidingsregel zonder skelet in een bepaling met twee waarden van één uitvoer en een losse invoer."""
+    d = copy.deepcopy(SET["dossier"])
+    iri = "urn:bwb:BWBR9999999:artikel:9"
+    def e(i, klasse, tekst, start):
+        return {"id": i, "klasse": klasse, "tekst": tekst, "eigenaar_iri": iri, "lifecycle": "human_approved",
+                "ankers": [{"start": start, "eind": start + len(tekst)}]}
+    d["bepalingen"].append({"bron_iri": iri, "label": "art. 9", "rol": "analyseren", "skelet": {"regels": []},
+                            "lijst": {"relaties": [], "elementen": [
+                                e("k1", "Variabele en variabelewaarde", "maandelijks", 0),
+                                e("k2", "Variabele en variabelewaarde", "het bedrag", 20),
+                                e("k3", "Afleidingsregel", "Dan wordt in één keer betaald", 40),
+                                e("k4", "Variabele en variabelewaarde", "één keer", 51)]}})
+    d["begrippen"] += [{"id": "w", "naam": "wijze van betalen", "status": "concept"},
+                       {"id": "wb", "naam": "bepalen van de wijze van betalen", "status": "concept"},
+                       {"id": "bd", "naam": "bedrag", "status": "concept"}]
+    d["primair"].update({"k1": {"begrip_id": "w", "naam": "wijze van betalen"},
+                         "k4": {"begrip_id": "w", "naam": "wijze van betalen"},
+                         "k2": {"begrip_id": "bd", "naam": "bedrag"},
+                         "k3": {"begrip_id": "wb", "naam": "bepalen van de wijze van betalen"}})
+    return d
+
+
+def test_een_keuze_is_een_beslisregel_met_een_geval_per_waarde():
+    dos = kern.Dossier.uit(_keuze_dossier())
+    c = kern.concept(dos, kern.per_uitvoer(kern.inventaris(dos))["w"])
+    assert (c.soort, [g["label"] for g in c.gevallen]) == ("beslisregel", ["één keer", "maandelijks"])
+    assert "keuze" in c.waarom and [i["naam"] for i in c.invoer] == ["bedrag"]
+    assert any("dezelfde bepaling" in s for s in c.signalen), "invoer zonder relatie zegt het concept"
+    assert c.aanmaak is not None
+
+
+def test_een_rechtsbetrekking_in_een_afleidingsregel_is_de_drager():
+    """De skill: een beslisregel over een bevoegdheid rust op de Rechtsbetrekking, niet op de Afleidingsregel eromheen."""
+    d = _keuze_dossier()
+    d["bepalingen"][-1]["lijst"]["elementen"].append(
+        {"id": "k5", "klasse": "Rechtsbetrekking", "tekst": "wordt", "eigenaar_iri": "urn:bwb:BWBR9999999:artikel:9",
+         "lifecycle": "human_approved", "ankers": [{"start": 44, "eind": 49}]})
+    d["begrippen"].append({"id": "bv", "naam": "bevoegdheid", "status": "concept"})
+    d["begrippen"].append({"id": "bbv", "naam": "bepalen van de bevoegdheid", "status": "concept"})
+    d["primair"].update({"k5": {"begrip_id": "bv", "naam": "bevoegdheid"},
+                         "k3": {"begrip_id": "bbv", "naam": "bepalen van de bevoegdheid"}})
+    dos = kern.Dossier.uit(d)
+    [x] = [x for x in kern.inventaris(dos) if x.begrip_id == "bv"]
+    assert (x.soort, x.element_id, x.regelbegrip_id) == ("rechtsbetrekking", "k5", "bbv")
+    assert "k3" not in {y.element_id for y in kern.inventaris(dos)}
+    assert kern.concept(dos, [x]).soort == "beslisregel"
+
+
+def test_een_toepassing_van_een_andere_bepaling_is_grondslag_van_dat_geval():
+    d = copy.deepcopy(SET["dossier"])
+    bron = d["bepalingen"][0]["bron_iri"]
+    d["bepalingen"][1]["lijst"]["elementen"].append(
+        {"id": "t1", "klasse": "Afleidingsregel", "tekst": "is artikel 1 van toepassing", "lifecycle": "human_approved",
+         "eigenaar_iri": d["bepalingen"][1]["bron_iri"], "ankers": [{"start": 0, "eind": 27}]})
+    d["bepalingen"][1]["lijst"]["relaties"].append(
+        {"id": "Rt", "type": "toepassing", "van": {"id": "t1", "soort": "element"},
+         "naar": {"id": bron, "soort": "bron", "tekst": "art. 1"}})
+    for e in d["bepalingen"][0]["lijst"]["elementen"]:
+        e.setdefault("eigenaar_iri", bron)
+    dos = kern.Dossier.uit(d)
+    groep = kern.per_uitvoer(kern.inventaris(dos))["b1"]
+    assert {x.element_id for x in groep} == {"e1", "t1"}
+    c = kern.concept(dos, groep)
+    assert len(c.gevallen) == 1 and set(c.grondslag) == {"e1", "t1"}
+    assert any("van toepassing" in s for s in c.signalen)
+
+
+def test_opstellen_zegt_dat_het_een_proef_is():
+    u = _voer("opstellen", NepApi())
+    assert u.tekst.startswith("*Dit is een proef:*") and u.meting["proef"] is True
+    assert "proef" not in _voer("inventariseren", NepApi()).tekst
