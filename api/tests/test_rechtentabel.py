@@ -308,6 +308,7 @@ TABEL: dict[str, tuple[str, ...]] = {
     "POST /v1/werkgebieden/{werkgebied_id}/scenarios/{scenario_id}/heropenen": ('require_client', 'actieve_userid'),
     "POST /v1/werkgebieden/{werkgebied_id}/scenarios/{scenario_id}/stappen/{stap_id}/deelvragen": ('require_client', 'actieve_userid'),
     "POST /v1/werkgebieden/{werkgebied_id}/open-punten/{punt_id}/omhangen": ('require_client', 'actieve_userid'),
+    "POST /v1/werkgebieden/{werkgebied_id}/open-punten/{punt_id}/onderbouwing": ('require_client', 'actieve_userid'),
     "POST /v1/werkgebieden/{werkgebied_id}/parameterwaarden": ('require_client', 'actieve_userid'),
     "POST /v1/werkgebieden/{werkgebied_id}/regels": ('require_client', 'actieve_userid'),
     "POST /v1/werkgebieden/{werkgebied_id}/regels/{regel_id}/accorderen": ('require_client', 'actieve_userid'),
