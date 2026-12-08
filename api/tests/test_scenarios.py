@@ -226,6 +226,21 @@ async def test_verwijzingen_naar_de_analyse_bestaan_en_dragen_bestaat(client):
     assert (await client.patch(_url(wg, s["id"]), json={"verwachte_revisie": 1,
                                                         "inhoud": _happy(wg, stappen=[leeg])})).status_code == 422
 
+    # Een markering die nog een voorstel van de keten is, draagt dat voorbehoud (fase 5c, bevinding 5); een begrip niet.
+    async def _lifecycle(waarde):
+        async with db.get_engine().begin() as conn:
+            rij = (await conn.execute(select(db.annotatie_v2_elementen.c.inhoud).where(
+                db.annotatie_v2_elementen.c.id == ids["rs"]))).scalar_one()
+            await conn.execute(update(db.annotatie_v2_elementen).where(db.annotatie_v2_elementen.c.id == ids["rs"])
+                               .values(inhoud={**rij, "lifecycle": waarde}))
+        return (await client.get(_url(wg, s["id"]))).json()["inhoud"]["stappen"][0]
+    st = await _lifecycle("voorgesteld")
+    assert st["toestand_voor"][0]["verwijzing"]["voorstel"] is True
+    assert st["toestand_voor"][0]["stand"] == "geanalyseerd"
+    assert "voorstel" not in st["toestand_na"][0]["verwijzing"]
+    st = await _lifecycle("human_approved")
+    assert st["toestand_voor"][0]["verwijzing"]["voorstel"] is False
+
     # Een markering die verdwijnt, laat het scenario staan met `bestaat: false`.
     async with db.get_engine().begin() as conn:
         await conn.execute(db.annotatie_v2_elementen.delete().where(db.annotatie_v2_elementen.c.id == ids["rs"]))

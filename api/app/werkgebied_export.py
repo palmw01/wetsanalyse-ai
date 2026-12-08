@@ -828,6 +828,8 @@ def _scenario_betrekking(rb: dict, data: dict, nodes: dict[str, dict]) -> Scenar
     tekst = rb.get("tekst") or ""
     if v:
         label = _scenario_verwijzing(v["soort"], v["id"], data, nodes)
+        if v.get("voorstel"):  # fase 5c: de markering is nog een voorstel van de keten, niet beoordeeld
+            label += ", nog een voorstel"
         tekst = f"{tekst} ({label})" if tekst else label
     return ScenarioBetrekking(tekst=tekst, stand=rb.get("stand") or ("geanalyseerd" if v else "nog_niet_geanalyseerd"),
                               bronnen=[_scenario_verwijzing(b["soort"], b["id"], data, nodes) for b in rb.get("bronnen") or []])
