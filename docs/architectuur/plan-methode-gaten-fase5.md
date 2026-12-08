@@ -113,6 +113,19 @@ Uit de verkenning van `origin/master` (8 dec 2026):
   *Overnemen* per stap of voor alle stappen.
 - **Tests.** Afleiding op een scenario met drie stappen (ontstaat, wijzigt, eindigt), een voorstel van de keten, een gat
   en een stap die de jurist al invulde.
+- **Stand (8 dec 2026): gebouwd.** `api/app/scenario_voorstel.py` (puur) en `GET …/scenarios/{id}/voorstel`
+  (`scenario_store.voorstel`), in `agent_toegang.TOEGESTAAN` met graph-qa `WetsanalyseApi.scenario_voorstel` als
+  aanroeper voor 5c. De vorm (stabiel voor 5c): `{scenario_id, sid, revisie, status, telling: {stappen, met_voorstel,
+  met_gat, over_te_nemen}, stappen: [{stap_id, nr, gebeurtenis, toen, voorstel, overnemen, verschillen, gaten,
+  over_te_nemen}]}`; `toen`, `voorstel` en `overnemen` hebben de drie velden van een stap (`toestand_voor`, `toestand_na`,
+  `rechtsgevolgen`), een rechtsgevolg draagt daarnaast `relatie: {type, leesvorm, stand, herkomst}` en een
+  rechtsbetrekking in de toestand `relatie_stand`; `overnemen` is per veld wat er staat, of het voorstel als het veld leeg
+  is. Een gat is `{code, reden}` (codes in `scenario_voorstel.GATEN`). Een wijzigt of eindigt op iets dat niet in de
+  toestand staat, is een gat; een stap buiten het werkgebied laat de toestand ongewijzigd door. In de werkplek: het blok
+  *Voorstel uit de analyse* op de scenariopagina (`components/werkgebieden/ScenarioVoorstel.tsx`), met *Overnemen* per
+  stap en *Alles overnemen* (de PATCH via `metVoorstel`), alleen op een voorstel van de revisie in beeld. Tests:
+  `api/tests/test_scenario_voorstel.py`, `lib/scenario.test.ts`, `lib/werkgebied.test.ts`,
+  `ScenarioVoorstel.dom.test.ts`.
 
 ## 5. Deel 5c: Lex vult het scenario aan (G10e met Lex; meting)
 

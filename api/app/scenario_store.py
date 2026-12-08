@@ -234,6 +234,40 @@ async def haal(werkgebied_id: str, scenario_id: str) -> dict:
         return (await _lees(conn, werkgebied_id, [row]))[0]
 
 
+async def voorstel(werkgebied_id: str, scenario_id: str) -> dict:
+    """Het stapvoorstel uit de relaties (G10e, fase 5b; `scenario_voorstel`): per stap `toen`, `voorstel`, `overnemen`,
+    de verschillen en de gaten, op de revisie van nu. Alleen lezen. Elke verwijzing draagt `bestaat` en `label`, zoals
+    bij `haal`; wie overneemt, stuurt de stap terug in de contractvorm (PATCH met `verwachte_revisie` = `revisie`)."""
+    from . import scenario_voorstel as sv
+    t, e, r = db.scenarios, db.annotatie_v2_elementen, db.annotatie_v2_relaties
+    async with db.get_engine().connect() as conn:
+        wg_row = await werkgebied_rij(conn, werkgebied_id)
+        row = (await conn.execute(select(t).where(t.c.id == scenario_id, t.c.werkgebied_id == werkgebied_id))).first()
+        if row is None:
+            raise _niet_gevonden()
+        stappen = (row.inhoud or {}).get("stappen", [])
+        feiten = {(st.get("rechtsfeit") or {}).get("markering_id", "") for st in stappen} - {""}
+        relaties = [x.inhoud for x in (await conn.execute(select(r.c.inhoud))).all()
+                    if x.inhoud and x.inhoud.get("type") in sv.EFFECT_VAN] if feiten else []
+        per_feit = sv.relaties_per_rechtsfeit(relaties, feiten)
+        ids = feiten | {x["naar"]["id"] for lijst in per_feit.values() for x in lijst if x["naar"].get("soort") == "element"}
+        elementen = {x.id: dict(x.inhoud or {}) for x in (await conn.execute(
+            select(e.c.id, e.c.inhoud).where(e.c.id.in_(sorted(ids)))))} if ids else {}
+        rijen = sv.per_stap(stappen, [x for lijst in per_feit.values() for x in lijst], elementen, sid(row.nr))
+        noemt = [v for s in rijen for deel in ("toen", "voorstel") for v in _verwijzingen({"stappen": [s[deel]]})]
+        er = await _bestaande(conn, werkgebied_id, wg_row, noemt)
+
+    def lees(deel: dict) -> dict:
+        return {"toestand_voor": [_rb(x, er) for x in deel["toestand_voor"]],
+                "toestand_na": [_rb(x, er) for x in deel["toestand_na"]],
+                "rechtsgevolgen": [{**g, "rechtsbetrekking": _rb(g["rechtsbetrekking"], er),
+                                    "grondslag": _met_bestaat(g["grondslag"], er, "relatie", "relatie_id")
+                                    if g.get("grondslag") else None} for g in deel["rechtsgevolgen"]]}
+    stappen_uit = [{**s, **{d: lees(s[d]) for d in ("toen", "voorstel", "overnemen")}} for s in rijen]
+    return {"scenario_id": row.id, "sid": sid(row.nr), "revisie": row.revisie, "status": row.status,
+            "telling": sv.telling(rijen), "stappen": stappen_uit}
+
+
 async def stappen_in(conn, werkgebied_id: str) -> dict[str, dict]:
     """Elke stap van de scenario's van dit werkgebied, op id (G10d): waar hij staat (S01.2), de gebeurtenis, of er een
     bron bij is en of hij buiten het werkgebied valt. Wat hier niet staat, is geen geldige stap meer."""

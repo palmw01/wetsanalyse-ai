@@ -277,6 +277,11 @@ class WetsanalyseApi:
         return await self._verstuur("PATCH", f"{self._werkgebied_pad(werkgebied_id)}/scenarios/{quote(scenario_id, safe='')}",
                                     {"verwachte_revisie": verwachte_revisie, "inhoud": inhoud})
 
+    async def scenario_voorstel(self, werkgebied_id: str, scenario_id: str) -> dict[str, Any]:
+        """Het stapvoorstel uit de relaties (G10e, fase 5b): per stap `toen`, `voorstel`, `overnemen`, de verschillen en
+        de gaten (`GET …/scenarios/{id}/voorstel`, zonder model). De vorm staat in `api/app/scenario_voorstel.py`."""
+        return await self._haal(f"{self._werkgebied_pad(werkgebied_id)}/scenarios/{quote(scenario_id, safe='')}/voorstel")
+
     async def koppel_stap(self, werkgebied_id: str, scenario_id: str, stap_id: str, deelvragen: list[str]) -> dict[str, Any]:
         """De deelvragen van één stap (G10d): de lijst vervangt, dus herhalen is gelijk."""
         return await self._post(f"{self._werkgebied_pad(werkgebied_id)}/scenarios/{quote(scenario_id, safe='')}"

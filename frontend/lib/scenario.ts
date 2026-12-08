@@ -361,3 +361,65 @@ export function naspelingZin(n: Pick<Naspeling, "afgerond" | "telling" | "scenar
     aantalTekst(t.open, "stap", "stappen")} open)`;
   return `${stand}${delen.length ? `: ${delen.join(", ")}` : ""}.${opnieuw ? " Het scenario veranderde daarna: speel het opnieuw na." : ""}`;
 }
+
+// --- Het stapvoorstel uit de relaties (G10e, plan methode-gaten fase 5 §4, deel 5b) --------------------------------
+// De api leidt het af zonder model (`api/app/scenario_voorstel.py`); de werkplek toont toen en nu en neemt over met de
+// gewone PATCH. Wat de jurist invulde, blijft: `overnemen` vult per veld alleen wat leeg is.
+
+/** De drie velden van een stap waarover het voorstel gaat. */
+export const VOORSTEL_VELDEN = ["toestand_voor", "toestand_na", "rechtsgevolgen"] as const;
+export type VoorstelVeld = (typeof VOORSTEL_VELDEN)[number];
+export const VOORSTEL_VELD_LABEL: Record<VoorstelVeld, string> = {
+  toestand_voor: "Toestand ervoor", toestand_na: "Toestand erna", rechtsgevolgen: "Rechtsgevolgen",
+};
+
+/** De relatie achter een voorgesteld rechtsgevolg: een vastgestelde, of nog een voorstel van de keten. */
+export interface VoorstelRelatie { type: string; leesvorm: string; stand: "vastgesteld" | "voorstel"; herkomst: string }
+export interface VoorstelGevolg extends Rechtsgevolg { relatie?: VoorstelRelatie }
+export interface VoorstelBetrekking extends Rechtsbetrekking { relatie_stand?: VoorstelRelatie["stand"] }
+export interface StapDeel { toestand_voor: VoorstelBetrekking[]; toestand_na: VoorstelBetrekking[]; rechtsgevolgen: VoorstelGevolg[] }
+
+export interface VoorstelVerschil { veld: VoorstelVeld; soort: "alleen_voorstel" | "alleen_scenario"; label: string }
+export interface VoorstelGat { code: string; reden: string }
+
+export interface StapVoorstel {
+  stap_id: string; nr: string; gebeurtenis: string;
+  /** Wat er nu staat. */
+  toen: StapDeel;
+  /** Wat de relaties zeggen. */
+  voorstel: StapDeel;
+  /** Wat *Overnemen* oplevert: een ingevuld veld blijft, een leeg veld krijgt het voorstel. */
+  overnemen: StapDeel;
+  verschillen: VoorstelVerschil[];
+  gaten: VoorstelGat[];
+  over_te_nemen: boolean;
+}
+
+export interface ScenarioVoorstel {
+  scenario_id: string; sid: string; revisie: number; status: ScenarioStatus;
+  telling: { stappen: number; met_voorstel: number; met_gat: number; over_te_nemen: number };
+  stappen: StapVoorstel[];
+}
+
+/** De inhoud na *Overnemen*: voor de gekozen stappen (geen keuze = elke stap die iets over te nemen heeft) de velden uit
+ *  `overnemen`. De rest blijft zoals hij is; opslaan laat weg wat de api afleidt (`teBewaren`). */
+export function metVoorstel(inhoud: ScenarioInhoud, v: Pick<ScenarioVoorstel, "stappen">, stapIds?: readonly string[]): ScenarioInhoud {
+  const per = new Map(v.stappen.filter((s) => s.over_te_nemen && (!stapIds || stapIds.includes(s.stap_id)))
+    .map((s) => [s.stap_id, s.overnemen]));
+  return {
+    ...inhoud,
+    stappen: inhoud.stappen.map((st) => {
+      const o = st.id ? per.get(st.id) : undefined;
+      return o ? { ...st, toestand_voor: o.toestand_voor, toestand_na: o.toestand_na, rechtsgevolgen: o.rechtsgevolgen } : st;
+    }),
+  };
+}
+
+/** De stand van het voorstel in één zin, voor de kop van de kaart. */
+export function voorstelZin(t: ScenarioVoorstel["telling"]): string {
+  if (!t.stappen) return "Nog geen stappen.";
+  const delen = [`${t.met_voorstel} van ${aantalTekst(t.stappen, "stap", "stappen")} met rechtsgevolgen uit de analyse`];
+  if (t.met_gat) delen.push(`${aantalTekst(t.met_gat, "stap", "stappen")} met een gat`);
+  delen.push(t.over_te_nemen ? `${aantalTekst(t.over_te_nemen, "stap", "stappen")} over te nemen` : "niets over te nemen");
+  return `${delen.join(", ")}.`;
+}
