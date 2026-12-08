@@ -72,7 +72,8 @@ def test_de_regie_als_tool_naast_de_vaste_route():
     o = ALLE["workflow/regie"]
     assert REGIE_PLAN in o.ingang and "regie_bronnen" in o.ingang
     assert o.inhoud["als_tool"]["opdrachten"] == OVERDRACHT[REGIE_PLAN].invoer["opdracht"]["enum"]
-    assert len(o.inhoud["fasen"]) == 3
+    # De fasen van de methode (fase 4d, G11): 1 bronnen, 2 annoteren, 3a begrippen, 3b regels, 4 naspelen, 5 open punten.
+    assert len(o.inhoud["fasen"]) == 6 and o.inhoud["fasen"][-1].endswith("(dat doe jij)")
 
 
 def test_het_endpoint_kent_de_centrale_agent_zonder_vlag(monkeypatch):

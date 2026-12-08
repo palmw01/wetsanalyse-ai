@@ -88,6 +88,8 @@ class State(TypedDict, total=False):
     # De keuzekaart voor open punten (`agent/keuzekaart.py`, fase 4a): de route en de gebouwde kaart. Per beurt gereset.
     keuze_route: bool
     keuzekaart: dict[str, Any]
+    # *Werk dit diagram uit* (`agent/diagram_uitwerken.py`, fase 4d, G11): de route. Per beurt gereset.
+    diagram_route: bool
     # De tekst van een bepaling als workflow (ADR-010, D1): wat `bepaling_workflow.lees` las ({bwb_id, artikel, lid}).
     # Per beurt gereset; leeg betekent de gewone weg.
     bepalingsvraag: dict[str, Any]

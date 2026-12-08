@@ -61,7 +61,7 @@ describe("een object stuurt alleen soort en id's", () => {
     expect(verzoekVan(werkgebied)).toEqual({ onderwerp: { soort: "werkgebied", werkgebied_id: "wg1", label: "Invordering" } });
     const s = suggestiesVan(werkgebied);
     expect(s.map((x) => x.actie)).toEqual(["dossier_aanvullen", "dossier_aanvullen", "deelvragen_voorstellen", "bronselectie", "bepaling_toevoegen",
-      "deelvragen_annoteren", "werkgebied_annoteren", "begrippen_voorstellen", "begrippen_meedenken", undefined, "kies_lezing", "dekking",
+      "deelvragen_annoteren", "werkgebied_annoteren", "begrippen_voorstellen", "begrippen_meedenken", undefined, "regie_uitwerken", "kies_lezing", "dekking",
       "regels_inventariseren", "regels_opstellen", "regels_toetsen", "regels_uitsluiting"]);
     // Spoor J: geen losse zoekknop meer; zoeken hoort bij de bronselectie.
     expect(s.some((x) => x.actie === "bronnen_zoeken")).toBe(false);
@@ -90,6 +90,18 @@ describe("een object stuurt alleen soort en id's", () => {
 
   it("elke soort heeft een module", () => {
     expect(Object.keys(MODULES).sort()).toEqual(["begrip", "bepaling", "bron", "deelvraag", "kandidaat", "markering", "stuk", "werkgebied"]);
+  });
+
+  it("werk dit diagram uit: alleen op een annotatie in een werkgebied (fase 4d, G11)", () => {
+    const iri = "urn:bwb:BWBR0004770:artikel:9:lid:1";
+    const acties = (o: Partial<Extract<Onderwerp, { soort: "bepaling" }>>) =>
+      suggestiesVan({ soort: "bepaling", bron_iri: iri, label: "", ...o }).map((x) => x.actie);
+    expect(acties({ annotatie: true, werkgebied_id: "wg1" })[0]).toBe("diagram_uitwerken");
+    expect(acties({ annotatie: true })).not.toContain("diagram_uitwerken");
+    expect(acties({ werkgebied_id: "wg1" })).not.toContain("diagram_uitwerken");
+    const o = { soort: "bepaling" as const, bron_iri: iri, label: "art. 9", werkgebied_id: "wg1", annotatie: true };
+    expect(actieVerzoek(o, "diagram_uitwerken")).toEqual({ actie: "diagram_uitwerken",
+      onderwerp: { soort: "bepaling", bron_iri: iri, label: "art. 9", werkgebied_id: "wg1" } });
   });
 
   it("een bepaling of stuk, ook zonder werkgebied (ontdubbelen PR 5)", () => {
@@ -125,14 +137,17 @@ describe("contract met graph-qa", () => {
     const bronselectie = [...(models.match(/^BRONSELECTIE_ACTIES = \((.*?)\)/m)?.[1] ?? "").matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
     expect(bronselectie).toEqual(["bronselectie", "bronnen_zoeken", "bepaling_toevoegen"]);
     const regie = [...(models.match(/^REGIE_ACTIES = \((.*?)\)/m)?.[1] ?? "").matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
-    expect(regie).toEqual(["regie_bronnen", "regie_annoteren"]);
+    expect(regie).toEqual(["regie_bronnen", "regie_annoteren", "regie_uitwerken"]);
     const plugin = [...(models.match(/^PLUGIN_ACTIES = \((.*?)\)/m)?.[1] ?? "").matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
     expect(plugin).toEqual(["contenttoets"]);
     const lijst = [...(models.match(/^LIJST_ACTIES = \((.*?)\)/m)?.[1] ?? "").matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
     expect(lijst).toEqual(["regelingen", "klassen", "werkgebieden", "regels", "connectors", "graaf", "documenten"]);
     const keuze = [...(models.match(/^KEUZE_ACTIES = \((.*?)\)/m)?.[1] ?? "").matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
     expect(keuze).toEqual(["kies_lezing"]);
-    expect([...taken, ...intake, ...bronselectie, ...regie, ...plugin, ...lijst, ...keuze].sort()).toEqual([...ACTIES].sort());
+    const diagram = [...(models.match(/^DIAGRAM_ACTIES = \((.*?)\)/m)?.[1] ?? "").matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
+    expect(diagram).toEqual(["diagram_uitwerken"]);
+    expect([...taken, ...intake, ...bronselectie, ...regie, ...plugin, ...lijst, ...keuze, ...diagram].sort())
+      .toEqual([...ACTIES].sort());
     const actie = models.match(/^Actie = Literal\[(.*?)\]/ms)?.[1] ?? "";
     expect([...actie.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]).sort()).toEqual([...ACTIES].sort());
   });

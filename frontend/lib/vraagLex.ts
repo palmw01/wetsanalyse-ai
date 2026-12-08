@@ -59,11 +59,13 @@ export const ACTIES = [
   "werkgebied_annoteren", "deelvragen_annoteren", "deelvragen_voorstellen", "deelvraag_herformuleren", "deelvraag_splitsen",
   "bronnen_zoeken", "dekking", "begrippen_voorstellen", "begrippen_meedenken", "brondefinitie", "scherper",
   "uitleg", "voorbeelden", "betekenisverschil", "begrip_uitwerken", "relaties", "dossier_aanvullen", "bronselectie",
-  "bepaling_toevoegen", "regie_bronnen", "regie_annoteren", "contenttoets",
+  "bepaling_toevoegen", "regie_bronnen", "regie_annoteren", "regie_uitwerken", "contenttoets",
   // De regels-agent (R5): alles in code, zonder model.
   "regels_inventariseren", "regels_opstellen", "regels_toetsen", "regels_uitsluiting", "regels_voorbeelden",
   // De keuzekaart voor open punten (graph-qa `KEUZE_ACTIES`, fase 4a): Lex legt voor, de jurist kiest.
   "kies_lezing",
+  // *Werk dit diagram uit* (graph-qa `DIAGRAM_ACTIES`, fase 4d, G11): de stand per formulering, zonder model.
+  "diagram_uitwerken",
   // De lijstcommando's (`lib/lijst.ts`, graph-qa `LIJST_ACTIES`): een lijst in code, zonder werkgebied.
   "regelingen", "klassen", "werkgebieden", "connectors", "graaf", "documenten", "regels",
 ] as const;
@@ -130,7 +132,12 @@ const BEPALING: Module<Bepaling> = {
   suggesties: (o) => {
     const deel = ditDeel(o.bron_iri);
     const doel = { bron_iri: o.bron_iri, bwbId: bronDoel(o.bron_iri)?.bwb_id ?? "" };
+    // *Werk dit diagram uit* (fase 4d, G11): alleen in een werkgebied en op een annotatie, want de stand komt uit de
+    // herleiding van het werkgebied.
+    const uitwerken: Suggestie[] = o.annotatie && o.werkgebied_id ? [{ tekst: "Werk dit diagram uit",
+      actie: "diagram_uitwerken", commando: { naam: "diagram", hulp: "Per formulering de stand van begrip, regel, voorbeeld en open punt" } }] : [];
     return o.annotatie ? [
+      ...uitwerken,
       { tekst: `Annoteer ${deel} opnieuw`, doel, hergebruik: "opnieuw", commando: { naam: "annoteer", hulp: `Annoteer ${deel} opnieuw` } },
       { tekst: "Welke markeringen vragen nog aandacht?" },
       { tekst: `Wat betekent ${deel}?` },
@@ -206,6 +213,8 @@ const SUGGESTIES: Record<ObjectSoort, Suggestie[]> = {
     // Generieke begrippen (ADR-006): een vraag, geen actie; Lex zoekt ze zelf en koppelen doe je op het artefact.
     { tekst: "Welke generieke begrippen passen bij dit werkgebied?" },
     // De open punten (R3, fase 4a): Lex legt ze voor met de lezingen, de jurist kiest; zonder model.
+    // De regie langs het scenario (fase 4d, G11): stap voor stap, per stap de fasen; eerst een voorstel met een knop.
+    { tekst: "Werk dit werkgebied uit", actie: "regie_uitwerken", commando: { naam: "uitwerken", hulp: "Stap voor stap langs het happy scenario: bronnen, annoteren, begrippen, regels (eerst een voorstel)" } },
     { tekst: "Kies een lezing", actie: "kies_lezing", commando: { naam: "kies-lezing", hulp: "De open punten van het werkgebied: kies per punt een lezing" } },
     // De dekking als controle achteraf: hebben de deelvragen een bron en een geaccordeerd begrip?
     { tekst: "Hoe staat de dekking ervoor?", actie: "dekking", commando: { naam: "dekking", hulp: "Hebben de deelvragen een bron en een geaccordeerd begrip?" } },
@@ -316,7 +325,7 @@ export const overVan = (o: Onderwerp) => module(o).over(o);
 
 /** Een klik op een suggestie met een actie: geen context en geen doel, wel het onderwerp – graph-qa haalt
  *  het werkgebied daaruit als de werkplek er nog niet in staat. */
-export function actieVerzoek(o: Object_, actie: VraagLexActie) {
+export function actieVerzoek(o: Object_ | Bepaling, actie: VraagLexActie) {
   return { actie, ...(verzoekVan(o) as Extract<OnderwerpVerzoek, { onderwerp: unknown }>) };
 }
 

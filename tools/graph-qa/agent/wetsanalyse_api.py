@@ -241,6 +241,11 @@ class WetsanalyseApi:
         return await self._verstuur("POST", f"{self._werkgebied_pad(werkgebied_id)}/regels", aanmaak,
                                     verwacht=frozenset({409, 422}))
 
+    async def haal_herleiding(self, werkgebied_id: str, ingang: str = "soort") -> dict[str, Any]:
+        """Elk resultaat van het werkgebied tot zijn bron herleid (G4, `GET …/herleiding`), alleen lezen: voor de workflow
+        *werk dit diagram uit* (G11, `agent/diagram_uitwerken.py`)."""
+        return await self._haal(f"{self._werkgebied_pad(werkgebied_id)}/herleiding", ingang=ingang)
+
     async def haal_werkvoortgang(self, werkgebied_id: str, soort: str) -> list[dict[str, Any]]:
         """De stand van het werk per onderwerp (`GET …/werkvoortgang?soort=`)."""
         return list((await self._haal(f"{self._werkgebied_pad(werkgebied_id)}/werkvoortgang", soort=soort))

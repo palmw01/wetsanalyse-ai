@@ -1893,6 +1893,14 @@ geen regels op (R5/R6 wachten op het akkoord over de agentische laag): je leest,
   *gesignaleerd*). Op de kaart leg je ook een open punt vast (`NieuwPunt`: soort, regel of geval, vraag, lezingen A, B, …)
   en hang je een punt om (`Omhangen`, ingeklapt per punt; de gevallen van het doel laden pas bij openklappen; alleen
   `hangt_aan` gaat mee). E2e-run Termijnen, 20 nov 2026.
+- **Werk dit diagram uit en werk dit werkgebied uit** (plan methode-gaten fase 4d, G11). Op het tabblad *Diagram* staat in
+  een werkgebied een *Vraag Lex* met de bepaling als onderwerp; haar eerste suggestie is *Werk dit diagram uit*
+  (`/diagram`, actie `diagram_uitwerken`, alleen op een annotatie in een werkgebied). Een actie op een bepaling neemt de
+  bepaling mee als onderwerp (`actieRoute` in `lib/beurtVerzoek.ts`). graph-qa zet zonder model per formulering de stand
+  van begrip, regel, voorbeelden en open punten op een rij, met de volgende stap als tekst; de bestaande suggesties
+  (*Stel begrippen voor*, *Stel regels op*, *Kies een lezing*) starten die stap. *Werk dit werkgebied uit* (`/uitwerken`,
+  actie `regie_uitwerken`) is de regie langs het scenario: de bevestiging draagt `volgorde: true` en een opdracht uit
+  `RegieOpdracht` (ook `begrippen` en `regels`), en de knop start dan weer `regie_uitwerken` (`regieRoute`).
 - **Voorbeelden beoordeel je apart** (B4): een open voorbeeld heeft *Juist* · *Niet juist* · *Kan niet*, een beoordeeld
   *Terug naar open*, via `beoordeelVoorbeeld` (`…/voorbeelden/{nr}/oordeel`, `voorbeeldNr`); de maker en de beoordelaar
   staan erbij. Een regel aanmaken of de inhoud wijzigen (gevallen, voorwaarden, een drager of parameterwaarde toevoegen)

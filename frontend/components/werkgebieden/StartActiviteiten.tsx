@@ -10,7 +10,7 @@ import { useWerkgebied } from "@/components/werkgebieden/WerkgebiedProject";
 import { wijzigWerkgebied } from "@/lib/api";
 import { ACTIVITEITEN, afwijkingen } from "@/lib/jasStartactiviteiten";
 import {
-  AANLEIDINGEN, TYPOLOGIEEN, advies as adviesVan, aanleidingLabel, beginset, doelLabels, perHoofdactiviteit, stand,
+  AANLEIDINGEN, TYPOLOGIEEN, advies as adviesVan, aanleidingLabel, beginset, perHoofdactiviteit, stand,
   teBewaren, zonderReden,
 } from "@/lib/startactiviteiten";
 import type { ActiviteitenKeuze } from "@/lib/types";
@@ -67,7 +67,6 @@ export function StartActiviteiten() {
             {AANLEIDINGEN.map((a) => <option key={a.code} value={a.code}>{a.label}</option>)}
           </Select>
         </Regel>
-        <Regel naam="Doel">{doelLabels(wg.doel_codes).join(" · ") || <span className="text-muted">Nog niet gekozen.</span>}</Regel>
         <Regel naam="Typologie">
           <Select aria-label="Typologie" value={wg.typologie ?? ""} data-startactiviteiten-typologie
             onChange={(e) => void zetCode("typologie", e.target.value)}>

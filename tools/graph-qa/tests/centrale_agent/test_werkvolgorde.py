@@ -1,0 +1,221 @@
+"""De regie langs het scenario (plan methode-gaten fase 4d, G11; `agent/regie/werkvolgorde.py`).
+
+Eerst de basisformuleringen, dan de stappen van het happy scenario met hun deelvragen, dan de varianten; zonder scenario
+of zonder koppeling per deelvraag. Per eenheid de fasen 1 bronnen, 2 annoteren, 3a begrippen, 3b regels; naspelen en
+de open punten wijst de regie aan, ze start ze niet. De stand staat bij de api (`werkvoortgang`, soort `regie`), niet in
+het gesprek. Hier: de volgorde, dat elke deelvraag één keer aan de beurt is, dat een voorstel niets schrijft, en dat een
+bevestigde fase haar stand zet.
+"""
+from __future__ import annotations
+
+import asyncio
+from typing import Any
+
+from agent.models import ChatRequest
+from agent.regie import regisseur as rg
+from agent.regie import werkvolgorde as wv
+from centrale_agent.test_regisseur import Instellingen, Kinderen
+
+WG = "wg-1"
+
+
+def _dv(i: int, bronnen=()) -> dict[str, Any]:
+    return {"id": f"d{i}", "vraag": f"Vraag {i}?", "status": "actief", "volgorde": i, "bronnen": list(bronnen)}
+
+
+def _stap(nr: str, *deelvragen: str, buiten=False) -> dict[str, Any]:
+    return {"id": f"st-{nr.replace('.', '')}", "nr": nr, "gebeurtenis": f"gebeurtenis {nr}", "deelvragen": list(deelvragen),
+            "buiten_werkgebied": buiten}
+
+
+WERKGEBIED = {"id": WG, "naam": "Termijnen", "analysevraag": "Wanneer?",
+              "deelvragen": [_dv(1, ["s1"]), _dv(2, ["s2"]), _dv(3, ["s3"]), _dv(4)]}
+HAPPY = {"id": "sc1", "happy": True, "naspeling": None,
+         "inhoud": {"stappen": [_stap("S1.1", "d2"), _stap("S1.2", "d1", "d2"), _stap("S1.3")]}}
+VARIANT = {"id": "sc2", "happy": False, "naspeling": None, "inhoud": {"stappen": [_stap("S2.1", "d3", "d1")]}}
+
+
+def test_de_volgorde_volgt_het_happy_scenario_en_dan_de_varianten():
+    v = wv.bepaal(WERKGEBIED, [VARIANT, HAPPY])
+    assert v.ordening == "scenario"
+    assert [(e.id, [d.id for d in e.deelvragen]) for e in v.eenheden] == [
+        (wv.BASIS, []), ("st-S11", ["d2"]), ("st-S12", ["d1"]), ("st-S21", ["d3"]), (wv.LOS, ["d4"])]
+    # Elke deelvraag is één keer aan de beurt, bij de eerste stap waar ze aan hangt.
+    alle = [d.id for e in v.eenheden for d in e.deelvragen]
+    assert sorted(alle) == ["d1", "d2", "d3", "d4"] and len(alle) == len(set(alle))
+    assert v.eenheden[3].variant and not v.eenheden[1].variant
+    assert any("S1.3" in m and "geen eigen deelvraag" in m for m in v.meldingen)
+    assert any("aan geen stap" in m for m in v.meldingen)
+    # De basis doet alleen de begrippen; een stap alle vier de fasen van de regie.
+    assert v.eenheden[0].fasen == ("3a",) and v.eenheden[1].fasen == ("1", "2", "3a", "3b")
+
+
+def test_zonder_scenario_of_koppeling_per_deelvraag():
+    zonder = wv.bepaal(WERKGEBIED, [])
+    assert zonder.ordening == "deelvraag" and [e.id for e in zonder.eenheden] == [wv.BASIS, wv.WERKGEBIED]
+    assert "geen happy scenario" in zonder.meldingen[0]
+    los = {**HAPPY, "inhoud": {"stappen": [_stap("S1.1")]}}
+    ongekoppeld = wv.bepaal(WERKGEBIED, [los])
+    assert ongekoppeld.ordening == "deelvraag" and "Geen deelvraag hangt aan een stap" in ongekoppeld.meldingen[0]
+
+
+def test_een_stap_buiten_het_werkgebied_slaat_de_regie_over():
+    sc = {**HAPPY, "inhoud": {"stappen": [_stap("S1.1", "d1", buiten=True), _stap("S1.2", "d2")]}}
+    v = wv.bepaal(WERKGEBIED, [sc])
+    assert [e.id for e in v.eenheden][:2] == [wv.BASIS, "st-S12"] and "buiten het werkgebied" in v.meldingen[0]
+
+
+def test_de_stand_kiest_de_volgende_fase_en_het_naspelen_is_aan_de_jurist():
+    v = wv.bepaal(WERKGEBIED, [HAPPY])
+    stand = wv.standen([{"soort": "regie", "onderwerp": wv.onderwerp(f, "st-S11"), "stand": "voorlopig_afgerond"}
+                        for f in ("1", "2", "3a", "3b")])
+    eerste = wv.kandidaten(v, stand)[:2]
+    assert [(e.id, f) for e, f in eerste] == [(wv.BASIS, "3a"), ("st-S12", "1")]
+    regels = wv.aan_jou(v, stand, [HAPPY])
+    assert regels[0].startswith("Fase 4: speel het scenario na tot en met stap S1.1") and regels[1].startswith("Fase 5")
+    # Is het scenario al nagespeeld, dan noemt de regie fase 4 niet meer.
+    nagespeeld = [{**HAPPY, "naspeling": {"afgerond": True, "opnieuw_naspelen": False}}]
+    assert [r[:7] for r in wv.aan_jou(v, stand, nagespeeld)] == ["Fase 5:"]
+
+
+def test_een_onderwerp_past_altijd_in_de_werkvoortgang():
+    assert wv.onderwerp("2", "st-0a1b2c3d4e") == "2:st-0a1b2c3d4e"
+    lang = wv.onderwerp("3a", "x" * 80)
+    assert len(lang) <= 64 and lang.startswith("3a:h-") and lang == wv.onderwerp("3a", "x" * 80)
+
+
+def test_de_fasen_tekst_noemt_alle_fasen_en_wie_wat_doet():
+    for code, _opdracht, tekst in wv.FASEN:
+        assert f"{code}. {tekst}" in wv.FASEN_TEKST
+    assert "(dat doe jij)" in wv.FASEN_TEKST and "ik neem zelf niets op" in wv.FASEN_TEKST
+    assert set(wv.REGIE_FASEN) | set(wv.JURIST_FASEN) == {c for c, _, _ in wv.FASEN}
+
+
+class NepApi:
+    """Wat de regisseur langs het scenario leest en schrijft; een schrijfaanroep vóór de bevestiging is een fout."""
+
+    def __init__(self, *, voortgang=(), geannoteerd=()):
+        self.voortgang = list(voortgang)
+        self.geannoteerd = set(geannoteerd)
+        self.gezet: list[tuple[str, str, str]] = []
+        self.gesprekken: list[dict[str, Any]] = []
+        self.berichten: list[dict[str, Any]] = []
+        self.wijzigingen: list[dict[str, Any]] = []
+
+    async def haal_werkgebied(self, wid):
+        return WERKGEBIED
+
+    async def lijst_scenarios(self, wid):
+        return [HAPPY]
+
+    async def haal_werkvoortgang(self, wid, soort):
+        assert soort == "regie"
+        return self.voortgang
+
+    async def zet_werkvoortgang(self, wid, soort, onderwerp, actie, *, verwachte_revisie=None, label=""):
+        self.gezet.append((soort, onderwerp, actie))
+        return {"revisie": len(self.gezet)}
+
+    async def haal_bronselectie(self, wid, na=""):
+        return {"deelvragen": [{"id": f"d{i}", "nr": i, "vraag": f"Vraag {i}?", "klaar": False,
+                                "telling": {"voorgesteld": 1, "opgenomen": 0}} for i in (1, 2, 3, 4)]}
+
+    async def haal_annotatie_werkvoorraad(self, wid):
+        eenheden = [{"bron_iri": f"urn:bwb:B:artikel:{s}", "label": s, "selecties": [s],
+                     "stand": {"status": "te_beoordelen" if s in self.geannoteerd else "nieuw"}} for s in ("s1", "s2", "s3")]
+        return {"te_annoteren": [e["bron_iri"] for e in eenheden if e["stand"]["status"] == "nieuw"], "eenheden": eenheden}
+
+    async def start_bronnen_run(self, wid, zoekversie=""):
+        return {"id": "b1", "status": "klaar"}
+
+    async def start_delegatie(self, invoer):
+        return {"id": "regie-1"}
+
+    async def wijzig_delegatie(self, rid, wijziging):
+        self.wijzigingen.append(wijziging)
+        return {}
+
+    async def maak_gesprek(self, invoer):
+        self.gesprekken.append(invoer)
+        return {"id": f"kind-{len(self.gesprekken)}"}
+
+    async def voeg_bericht_toe(self, gid, bericht):
+        self.berichten.append(bericht)
+        return {}
+
+    async def aclose(self):
+        pass
+
+
+def _gedaan(eenheid: str, *fasen: str) -> list[dict[str, Any]]:
+    return [{"soort": "regie", "onderwerp": wv.onderwerp(f, eenheid), "stand": "beoordeeld"} for f in fasen]
+
+
+def test_het_eerste_plan_is_de_bronnen_van_de_eerste_stap_zonder_iets_te_schrijven():
+    api = NepApi()
+    plan = asyncio.run(rg.plan_volgorde(api, WG))
+    assert (plan.fase, plan.eenheid, plan.opdracht) == ("1", "st-S11", "bronnen")
+    assert [t.deelvraag_id for t in plan.taken] == ["d2"], "alleen de deelvraag van de stap"
+    assert any("basisformuleringen komen zodra" in m for m in plan.meldingen)
+    assert api.gezet == [], "een voorstel schrijft niets"
+    tekst, bevestiging = rg.voorstel(plan, 2)
+    assert "**Stap S1.1 (gebeurtenis S1.1) · fase 1" in tekst
+    assert bevestiging["volgorde"] is True and bevestiging["opdracht"] == "bronnen"
+
+
+def test_begrippen_wachten_op_een_annotatie_bij_de_stap():
+    # Bronnen en annoteren van S1.1 gedaan, maar niets van d2 (s2) geannoteerd: geen begrippen, door naar S1.2.
+    api = NepApi(voortgang=_gedaan("st-S11", "1", "2"))
+    plan = asyncio.run(rg.plan_volgorde(api, WG))
+    assert (plan.eenheid, plan.fase) == ("st-S12", "1")
+    assert any("S1.1" in m and "fase 3a" in m and "wacht tot" in m for m in plan.meldingen)
+    # Met een annotatie bij s2 komt eerst de basis (3a over het hele werkgebied), dan de begrippen van S1.1.
+    api = NepApi(voortgang=_gedaan("st-S11", "1", "2"), geannoteerd={"s2"})
+    plan = asyncio.run(rg.plan_volgorde(api, WG))
+    assert (plan.eenheid, plan.fase, plan.opdracht) == (wv.BASIS, "3a", "begrippen")
+    api = NepApi(voortgang=_gedaan("st-S11", "1", "2") + _gedaan(wv.BASIS, "3a"), geannoteerd={"s2"})
+    plan = asyncio.run(rg.plan_volgorde(api, WG))
+    assert (plan.eenheid, plan.fase, plan.opdracht) == ("st-S11", "3a", "begrippen")
+    assert len(plan.taken) == 1 and plan.taken[0].stap == "stap S1.1 (gebeurtenis S1.1)"
+
+
+def test_alles_gedaan_wijst_naar_de_jurist():
+    voortgang = _gedaan(wv.BASIS, "3a") + [x for s in ("st-S11", "st-S12", wv.LOS)
+                                            for x in _gedaan(s, "1", "2", "3a", "3b")]
+    plan = asyncio.run(rg.plan_volgorde(NepApi(voortgang=voortgang, geannoteerd={"s1", "s2", "s3"}), WG))
+    assert not plan.taken and "bij elke stap gedaan" in plan.buiten[0]
+    assert plan.aan_jou and plan.aan_jou[0].startswith("Fase 4")
+
+
+def _draai(verzoek, api, kinderen) -> list[dict[str, Any]]:
+    from agent.runstore import Run
+
+    run = Run(run_id="regie-run", conversation_id="regie", user_id="jurist")
+
+    async def verzamel():
+        return [ev async for ev in rg.regie_stroom(verzoek, run, settings=Instellingen(), user_id="jurist",
+                                                   start_kind=kinderen.start, stop_kind=kinderen.stop, api=api,
+                                                   graph=object(), parallel=2, hartslag_s=0.01)]
+    return asyncio.run(verzamel())
+
+
+def test_een_bevestigde_fase_zet_haar_stand_en_de_knop_vraagt_de_volgende():
+    api, kinderen = NepApi(), Kinderen()
+    plan = asyncio.run(rg.plan_volgorde(NepApi(), WG))
+    verzoek = ChatRequest(question="Werk dit werkgebied uit", conversation_id="regie", werkgebied_id=WG,
+                          actie="regie_uitwerken", plan_id=plan.plan_id)
+    events = _draai(verzoek, api, kinderen)
+    assert not [e for e in events if e["type"] == "error"], events
+    assert [v.onderwerp.id for v in kinderen.verzoeken] == ["d2"]
+    assert api.gezet == [("regie", "1:st-S11", "starten"), ("regie", "1:st-S11", "afronden")]
+    slot = api.berichten[-1]
+    assert slot["bevestiging"]["plan_id"] == rg.VOLGENDE_FASE and slot["bevestiging"]["volgorde"] is True
+
+
+def test_de_volgende_fase_knop_neemt_het_plan_van_nu():
+    api, kinderen = NepApi(voortgang=_gedaan("st-S11", "1")), Kinderen()
+    verzoek = ChatRequest(question="Werk dit werkgebied uit", conversation_id="regie", werkgebied_id=WG,
+                          actie="regie_uitwerken", plan_id=rg.VOLGENDE_FASE)
+    _draai(verzoek, api, kinderen)
+    assert not kinderen.verzoeken and api.gezet == []
+    assert "fase 2" in api.berichten[-1]["tekst"]

@@ -20,6 +20,7 @@ import { besluitOpenPunt, foutTekst, maakOpenPunt } from "@/lib/api";
 import { Input } from "@/components/ui/Field";
 import { Uitklap } from "@/components/ui/Uitklap";
 import { SluitendLabel } from "@/components/annotaties/SluitendLabel";
+import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
 
 /** Wat er in een diagram gekozen is: een knoop, eventueel via een lijn (dan is die lijn gemarkeerd), of een ontbrekende
  *  rol (dan opent *Verbind met…* bij de centrale formulering, met het type voorgekozen). */
@@ -87,6 +88,12 @@ export function DiagramTab({ view, haal, gebruiker, bediening, impliciet, afrond
         </Melding>
       )}
       {fout && <Melding type="fout" compact>{fout}</Melding>}
+      {/* *Werk dit diagram uit* (fase 4d, G11): de bepaling als onderwerp, in het werkgebied; Lex zet per formulering
+          de stand van begrip, regel, voorbeeld en open punt op een rij (een suggestie bij de chip). */}
+      {werkgebiedId && set.diagrammen.length > 0 && (
+        <VraagLexKnop naam="Vraag Lex over dit diagram" onderwerp={{ soort: "bepaling", bron_iri: bron,
+          label: view.doel.label || "", werkgebied_id: werkgebiedId, annotatie: true }} />
+      )}
       {set.sluitendheid && set.sluitendheid.markeringen > 0 && (
         <SluitendBlok s={set.sluitendheid} werkgebiedId={werkgebiedId} onGewijzigd={() => setPoging((n) => n + 1)} />
       )}

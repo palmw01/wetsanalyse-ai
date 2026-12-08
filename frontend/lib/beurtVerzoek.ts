@@ -6,7 +6,7 @@
 // zodat vitest het kan toetsen.
 
 import type { startRun } from "./api";
-import type { AgentDoelInvoer } from "./types";
+import type { AgentDoelInvoer, RegieOpdracht } from "./types";
 import { antwoordOp, type IntakeActie } from "./vraagkaart";
 import { actieVerzoek, verzoekVan, type Onderwerp, type VraagLexActie, isObjectOnderwerp } from "./vraagLex";
 
@@ -41,7 +41,9 @@ export interface BeurtVerzoek {
    *  lijst geldt overal. */
   lijst?: VraagLexActie;
   /** De knop bij een regie (ADR-012): het bevestigde plan van een regie over deelgesprekken. */
-  regie?: { werkgebiedId: string; opdracht: "bronnen" | "annoteren"; planId: string };
+  regie?: { werkgebiedId: string; opdracht: RegieOpdracht; planId: string;
+    /** Het plan volgt de werkvolgorde van het werkgebied (fase 4d, G11): de knop start `regie_uitwerken`. */
+    volgorde?: boolean };
 }
 
 export type StartOpties = NonNullable<Parameters<typeof startRun>[2]>;
@@ -58,7 +60,8 @@ const lijstRoute: VasteRoute = ({ lijst }) => (lijst ? { actie: lijst } : null);
 
 // Een regie: het plan uit de bevestiging, op het werkgebied van de bevestiging.
 const regieRoute: VasteRoute = ({ regie }) => (regie
-  ? { actie: regie.opdracht === "bronnen" ? "regie_bronnen" : "regie_annoteren", werkgebied_id: regie.werkgebiedId,
+  ? { actie: regie.volgorde ? "regie_uitwerken" : regie.opdracht === "bronnen" ? "regie_bronnen" : "regie_annoteren",
+      werkgebied_id: regie.werkgebiedId,
       plan_id: regie.planId }
   : null);
 
@@ -81,6 +84,11 @@ const actieRoute: VasteRoute = ({ actie }, { werkgebiedId, onderwerp }) => {
   if (!actie) return null;
   // Een suggestie met een actie: een vaste route op het werkgebied van het onderwerp, zonder model.
   if (isObjectOnderwerp(onderwerp)) return { ...actieVerzoek(onderwerp, actie), werkgebied_id: onderwerp.werkgebied_id };
+  // Een actie op een bepaling (*Werk dit diagram uit*, fase 4d): de bepaling gaat mee, want daar gaat de workflow over.
+  if (onderwerp?.soort === "bepaling") {
+    const wg = onderwerp.werkgebied_id || werkgebiedId;
+    return wg ? { ...actieVerzoek(onderwerp, actie), werkgebied_id: wg } : null;
+  }
   // Een werkgebiedsuggestie: dezelfde vaste handeling, op het werkgebied van het gesprek.
   return werkgebiedId ? { actie, werkgebied_id: werkgebiedId } : null;
 };

@@ -13,12 +13,14 @@ import { StartActiviteiten } from "@/components/werkgebieden/StartActiviteiten";
 import { useWerkgebied } from "@/components/werkgebieden/WerkgebiedProject";
 import { bronnenZin, deelvraagStand, voortgangZin } from "@/lib/bronselectie";
 import { splits } from "@/lib/deelvragen";
+import { doelLabels } from "@/lib/startactiviteiten";
 import type { GesprekSamenvatting } from "@/lib/types";
 import { useBronselectieStand } from "@/lib/useBronselectieStand";
 import { artefactKaarten, artefactPad, deelvraagPad, projectPad } from "@/lib/werkgebiedPaden";
 
 /** Het overzicht van een werkgebied (mock-up v4, `overview`): tellers, en daaronder twee kolommen. Links de
- *  analyseopdracht – de analysevraag centraal, aanleiding, context en doel bij elkaar – en de deelvragen met
+ *  analyseopdracht – de analysevraag centraal, aanleiding, context en doel bij elkaar (het doel met zijn codes uit de
+ *  intake; de aanleidingcode staat bij de startactiviteiten, want het advies volgt eruit) – en de deelvragen met
  *  hun stand; rechts de laatste gesprekken en de artefacten. Lange lijsten staan op hun eigen tab. */
 export function OverzichtTab() {
   const { wg, stand } = useWerkgebied();
@@ -29,6 +31,7 @@ export function OverzichtTab() {
   const annotaties = kaarten.find((k) => k.soort === "annotaties")!;
   const wv = stand.werkvoorraad;
   const klaar = wv?.eenheden.filter((e) => ["afgerond", "beoordeeld", "zonder_markeringen"].includes(e.stand.status)).length;
+  const doelen = doelLabels(wg.doel_codes);
   const begrippen = stand.begrippen?.filter((b) => b.status !== "vervangen").length;
 
   return (
@@ -54,7 +57,13 @@ export function OverzichtTab() {
                 <div key={veld} className="grid gap-0.5 py-2 sm:grid-cols-[7rem_1fr] sm:gap-3" data-dossier-veld={veld}>
                   <dt className="text-muted">{label}</dt>
                   <dd className="min-w-0 whitespace-pre-line text-ink">
-                    {(wg[veld] ?? "").trim() || <span className="text-muted">Nog niet ingevuld.</span>}
+                    {(wg[veld] ?? "").trim() || (veld === "doel" && doelen.length > 0
+                      ? null : <span className="text-muted">Nog niet ingevuld.</span>)}
+                    {veld === "doel" && doelen.length > 0 && (
+                      <ul className="mt-1.5 flex flex-wrap gap-1.5 whitespace-normal" aria-label="Gekozen doelen" data-doel-codes>
+                        {doelen.map((d) => <li key={d}><StatusLabel klein>{d}</StatusLabel></li>)}
+                      </ul>
+                    )}
                   </dd>
                 </div>
               ))}

@@ -742,8 +742,13 @@ export interface Bevestiging {
   werkvoorraad_id?: string;
   /** Bij `regie`: het plan dat de knop bevestigt, en wat de regie doet. */
   plan_id?: string;
-  opdracht?: "bronnen" | "annoteren";
+  opdracht?: RegieOpdracht;
+  /** Het plan volgt de werkvolgorde van het werkgebied (fase 4d, G11): het happy scenario, stap voor stap. */
+  volgorde?: boolean;
 }
+
+/** Wat een regie doet (api `Bevestiging.opdracht`): runs voor bronnen en annoteren, de taakagent voor begrippen en regels. */
+export type RegieOpdracht = "bronnen" | "annoteren" | "begrippen" | "regels";
 
 /** Het overzicht van een onderwerp ("welke artikelen gaan over invordering?"), door graph-qa
  *  deterministisch uit de graaf opgebouwd (`tools/graph-qa/agent/overzicht.py`). De werkplek toont

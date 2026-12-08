@@ -103,6 +103,18 @@ describe("de knop van een regie (ADR-012)", () => {
     expect(startOpties(v, { werkgebiedId: "ander" })).toEqual(
       { actie: "regie_bronnen", werkgebied_id: "w9", plan_id: "0123456789abcdef" });
     expect(startOpties({ ...v, regie: { ...v.regie!, opdracht: "annoteren" } }, {})?.actie).toBe("regie_annoteren");
+    // Langs de werkvolgorde (fase 4d, G11): elke fase, ook begrippen en regels, start `regie_uitwerken`.
+    expect(startOpties({ ...v, regie: { ...v.regie!, opdracht: "begrippen", volgorde: true } }, {})?.actie)
+      .toBe("regie_uitwerken");
     expect(bevestigt(v)).toBe(true);
+  });
+
+  it("een actie op een bepaling neemt de bepaling mee (werk dit diagram uit, fase 4d)", () => {
+    const onderwerp = { soort: "bepaling" as const, bron_iri: "urn:bwb:BWBR0004770:artikel:9", label: "art. 9",
+      annotatie: true };
+    expect(startOpties({ prompt: "Werk dit diagram uit", actie: "diagram_uitwerken" }, { onderwerp, werkgebiedId: "w1" }))
+      .toEqual({ actie: "diagram_uitwerken", onderwerp: { soort: "bepaling", bron_iri: onderwerp.bron_iri, label: "art. 9" },
+        werkgebied_id: "w1" });
+    expect(startOpties({ prompt: "Werk dit diagram uit", actie: "diagram_uitwerken" }, { onderwerp })?.actie).toBeUndefined();
   });
 });

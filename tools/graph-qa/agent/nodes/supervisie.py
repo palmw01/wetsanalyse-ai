@@ -28,8 +28,9 @@ from ..doel import _heeft_opgegeven_doel
 from ..bronselectie import is_bronselectievraag
 from ..welke_wijziging import melding as welke_wijziging
 from ..overdracht import _delegatie_stand, is_standvraag
+from ..diagram_uitwerken import is_diagramvraag
 from ..keuzekaart import is_keuzevraag
-from ..models import ACTIE_TAAK, BRONSELECTIE_ACTIES, INTAKE_ACTIES, KEUZE_ACTIES, LIJST_ACTIES
+from ..models import ACTIE_TAAK, BRONSELECTIE_ACTIES, DIAGRAM_ACTIES, INTAKE_ACTIES, KEUZE_ACTIES, LIJST_ACTIES
 from ..focus import bij_advies, bij_onderwerp
 from ..kaart_beurt import KAARTPREFIX, uit_keuze
 from ..narratie import _stap, doel_in_woorden
@@ -141,6 +142,23 @@ def _keuzekaart(writer, state: State) -> dict[str, Any]:
     logger.info("worker gekozen", extra={"categorie": "functioneel", "worker": "keuzekaart"})
     return {"specialist": "", "plan": "", "worker_plan": [], "worker_idx": 0, "afwijzen": False,
             "annotaties_lezen": False, "keuze_route": True}
+
+
+def _diagram(writer, state: State) -> dict[str, Any]:
+    """*Werk dit diagram uit* (fase 4d, G11, `agent/diagram_uitwerken.py`): per formulering de stand en de volgende stap,
+    zonder model. Zonder werkgebied of zonder bepaling is er niets uit te werken: een vaste zin, en geen model."""
+    from .diagram_uitwerken import bepaling_van
+
+    if not state.get("werkgebied_id") or not bepaling_van(state)[0]:
+        _stap(writer, "Lex", "zegt wat er nodig is om een diagram uit te werken", route="diagram_uitwerken")
+        return {"specialist": "", "plan": "", "worker_plan": [], "worker_idx": 0, "afwijzen": True,
+                "afwijs_melding": "Een diagram werk ik uit bij één bepaling binnen een werkgebied. Open het diagram van "
+                                  "de bepaling in het werkgebied en kies daar *Vraag Lex*.",
+                "afwijs_stap": "geen bepaling in een werkgebied: niets uit te werken", "annotaties_lezen": False}
+    _stap(writer, "Lex", "zet per formulering de stand op een rij", route="diagram_uitwerken")
+    logger.info("worker gekozen", extra={"categorie": "functioneel", "worker": "diagram_uitwerken"})
+    return {"specialist": "", "plan": "", "worker_plan": [], "worker_idx": 0, "afwijzen": False,
+            "annotaties_lezen": False, "diagram_route": True}
 
 
 def _overzicht(writer, vraag: str) -> dict[str, Any]:
@@ -544,7 +562,7 @@ def ingang_node(b: Bouw, state: State) -> dict[str, Any]:
     upd = _kies(b, state)
     if state.get("onderwerp") and "focus" not in upd:
         upd = {**upd, "focus": bij_onderwerp(state.get("focus"), state.get("onderwerp"))}
-    if upd.get("lijst_route") or upd.get("keuze_route"):
+    if upd.get("lijst_route") or upd.get("keuze_route") or upd.get("diagram_route"):
         # Een lijst (of de keuzekaart) gebruikt geen bron naast de wet: geen bronkeuze, en de bronstand blijft die van het gesprek.
         return upd
     if upd.get("contenttoets"):
@@ -635,6 +653,9 @@ def _kies_klik(b: Bouw, writer, state: State, modus: str, gesprek: str, vorm: di
     if state.get("actie") in KEUZE_ACTIES:
         # *Kies een lezing* (fase 4a): de open punten als kaart, zonder model; de jurist kiest in de werkplek.
         return _keuzekaart(writer, state)
+    if state.get("actie") in DIAGRAM_ACTIES:
+        # *Werk dit diagram uit* (fase 4d, G11): de stand per formulering, zonder model; de jurist kiest de volgende stap.
+        return _diagram(writer, state)
     if state.get("actie") == "contenttoets" or is_contenttoets(state.get("question", "")):
         # Een plugin naast de wetsanalyse (plan contenttoets): vóór elke andere route, want de content kan alles noemen.
         return _contenttoets(b, writer, state)
@@ -668,6 +689,9 @@ def _kies_werkgebied(b: Bouw, writer, state: State, modus: str, gesprek: str, vo
         # "Welke keuzes staan open bij regel R4?" (fase 4a): vóór de leesroute van de regels, die "afleidingsregel" ook
         # herkent. De open punten als kaart, zonder model; buiten een werkgebied een vaste zin.
         return _keuzekaart(writer, state)
+    if modus == "auto" and not _open_kaartje(state) and is_diagramvraag(state.get("question", "")):
+        # "Werk dit diagram uit" (fase 4d, G11): de stand per formulering, zonder model; buiten een werkgebied een vaste zin.
+        return _diagram(writer, state)
     if modus == "auto" and state.get("werkgebied_id") and (melding := geen_deelvraag(state)):
         return melding
     if modus == "auto" and state.get("werkgebied_id") and (taak := werkgebied_annoteeropdracht(state.get("question", ""))):
@@ -1005,6 +1029,7 @@ _SPECIALIST_INGANG: dict[Any, str] = {
 _VLAG_INGANG: tuple[tuple[str, str], ...] = (
     ("lijst_route", "lijst_bouwen"),
     ("keuze_route", "keuzekaart_bouwen"),
+    ("diagram_route", "diagram_uitwerken"),
     ("bepalingsvraag", "bepaling_lezen"),
     # Een lijstvraag over een bron naast de wet: de zoektool in code (`nodes/bron_lijst.py`), dan de controle.
     ("bron_lijst", "bron_lijst"),

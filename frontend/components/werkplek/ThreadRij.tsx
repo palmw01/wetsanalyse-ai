@@ -472,9 +472,9 @@ function BevestigingBlok({ bevestiging, keuze, bezig, geblokkeerd, acties }: {
         {bevestiging.soort === "regie" && bevestiging.plan_id && bevestiging.opdracht ? (
           <Button size="sm" className="w-full sm:w-auto" disabled={bezig || geblokkeerd}
             data-bevestiging={bevestiging.aantal}
-            onClick={() => acties.verstuur({ prompt: regiePrompt(bevestiging.opdracht!), regie:
+            onClick={() => acties.verstuur({ prompt: regiePrompt(bevestiging.opdracht!, bevestiging.volgorde), regie:
               { werkgebiedId: bevestiging.werkgebied_id, opdracht: bevestiging.opdracht!,
-                planId: bevestiging.plan_id! } })}>
+                planId: bevestiging.plan_id!, ...(bevestiging.volgorde ? { volgorde: true } : {}) } })}>
             Start de regie ({deelgesprekken(bevestiging.aantal)})
           </Button>
         ) : bevestiging.soort === "begrippen_verdiepen" ? (

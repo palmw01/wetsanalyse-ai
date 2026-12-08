@@ -714,9 +714,9 @@ OVERDRACHT: dict[str, Overdracht] = {o.naam: o for o in (
         beschrijving=(
             "Verdeel het werk per deelvraag van het werkgebied over deelgesprekken, met een plan uit de stand van het "
             "werkgebied. bronnen: de bronnen per deelvraag zoeken. annoteren: wat de gebruiker per deelvraag opnam "
-            "annoteren. uitwerken: het hele werkgebied uitwerken ('werk dit werkgebied uit'), een plan in fasen "
-            "(bronnen, dan annoteren, dan begrippen) waarvan de eerste fase de bronnen zijn. De werkplek toont het plan "
-            "met een knop; schrijf zelf niets."),
+            "annoteren. uitwerken: het hele werkgebied uitwerken ('werk dit werkgebied uit'), stap voor stap langs het "
+            "happy scenario, per stap in fasen (bronnen, annoteren, begrippen, regels); de code kiest de volgende fase. "
+            "De werkplek toont het plan met een knop; schrijf zelf niets."),
         invoer={"opdracht": {"type": "string", "enum": ["bronnen", "annoteren", "uitwerken"]}}, naar="regie_voorstel",
         zet=_regie_plan,
         strict=False, werkgebied=True),
