@@ -140,7 +140,7 @@ export function Voorstel({ titel, acties, children, className = "", ...rest }: {
   );
 }
 
-export type StatusToon = "groen" | "geel" | "rood" | "neutraal" | "lint";
+export type StatusToon = "groen" | "geel" | "rood" | "neutraal" | "lint" | "gevalideerd";
 
 export const TOON: Record<StatusToon, string> = {
   groen: "border-aandacht-groen-rand bg-aandacht-groen-bg text-aandacht-groen-tekst",
@@ -149,6 +149,8 @@ export const TOON: Record<StatusToon, string> = {
   neutraal: "border-line bg-surface text-muted",
   // Waar iets over gaat (het onderwerp van een vraag, een soort): lintblauw, zonder oordeel.
   lint: "border-lint/25 bg-lint/[0.06] text-lint",
+  // Een stempel boven het oordeel (G6: een gevalideerd begrip): groen gevuld, zodat hij zich onderscheidt van geaccordeerd.
+  gevalideerd: "border-aandacht-groen-tekst bg-aandacht-groen-tekst text-paper",
 };
 
 /** Het ene label van Lex: een pil met een getint vlak. **Een pil is een label, een afgeronde rechthoek is een knop**

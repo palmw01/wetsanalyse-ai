@@ -9,6 +9,15 @@ begrippenprojectie (`wa:schemaVersie 3`). Een nieuwe verplichte eigenschap of ee
 hoofdversie; een nieuwe optionele term of een strengere waardelijst een nieuwe tussenversie; uitleg alleen een
 nieuwe patchversie.
 
+## wa 3.1.0
+
+8 dec 2026. Begripskenmerken van de methode (plan methode-gaten fase 3, G6). Nieuwe optionele termen:
+`wa:isKenmerkVan` (subproperty van `skos:related`), `wa:waardesoort` (met de waarde `percentage`), de klasse
+`wa:Interpretatiebron` met `wa:interpretatiebron`, `wa:vindplaats`, `wa:instantie`, `wa:onherroepelijk` en `wa:document`
+(een ECLI of Kamerstuk is daarnaast een `dct:source`), en de validatie van een geaccordeerd begrip: `wa:gevalideerdOp`,
+`wa:gevalideerdMet`, `wa:gevalideerdInScenario` en `wa:gevalideerdDoorDiscipline`. `wa:soort` geldt ook voor een
+interpretatiebron. Geen nieuwe verplichting.
+
 ## bwb 1.1.1
 
 29 nov 2026. `bwb:volgnummer` staat nu op elke bronnode (structuurdeel, artikel, lid, onderdeel, divisie, bijlage), niet

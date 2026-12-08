@@ -94,7 +94,7 @@ export function isGeneriekRoute(pad: readonly string[]): boolean {
   if (a === "export" || a === "conformiteit") return pad.length === 1;
   // De voorstellen van Lex (ADR-006): lezen, en overnemen of afwijzen op de eigen route.
   if (b === "voorstellen") return pad.length === 2 || (pad.length === 4 && ["overnemen", "afwijzen"].includes(pad[3]));
-  return pad.length === 1 || ["accorderen", "heropenen", "revisies", "nieuwe-betekenis"].includes(b);
+  return pad.length === 1 || ["accorderen", "heropenen", "valideren", "revisies", "nieuwe-betekenis"].includes(b);
 }
 
 
@@ -152,7 +152,7 @@ const groepRoute: RouteRegel = (pad) => {
   return pad.length === 4 && isEen(b, "koppelen", "afwijzen", "parkeren", "heropenen");
 };
 
-const BEGRIP_ACTIES = ["koppelingen", "accorderen", "heropenen", "revisies", "nieuwe-betekenis", "combineren",
+const BEGRIP_ACTIES = ["koppelingen", "accorderen", "heropenen", "valideren", "revisies", "nieuwe-betekenis", "combineren",
   "generiek-maken", "combineren-generiek"];
 
 const begripRoute: RouteRegel = (pad) => {

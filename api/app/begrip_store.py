@@ -43,7 +43,7 @@ from .annotatie_export import cel
 from .annotatie_v2_contracts import BEOORDEELD, is_vervangen
 from .jas_relaties import als_klassen
 from .begrip_contracts import (
-    BegripInhoud, BegripInvoer, BegripWijziging, KoppelBeoordelingen, KoppelInvoer, KoppelWijziging,
+    BegripInhoud, BegripInvoer, BegripWijziging, KoppelBeoordelingen, KoppelInvoer, KoppelWijziging, Validatie,
 )
 from .werkgebied_inventaris import inventaris
 from .werkgebied_store import _audit as werkgebied_audit, niet_gevonden, toets_revisie, werkgebied_rij
@@ -365,6 +365,8 @@ def _begrip(row, koppelingen: list[dict], opvolging: dict | None = None) -> dict
             "geaccordeerd_door": row.geaccordeerd_door,
             "geaccordeerd_op": db.aware(row.geaccordeerd_op).isoformat() if row.geaccordeerd_op else None,
             "geaccordeerd_revisie": row.geaccordeerd_revisie,
+            # V3, G6 (K1): de stempel op een geaccordeerd begrip, geen eigen status. Elke nieuwe revisie wist hem.
+            "validatie": getattr(row, "validatie", None) if row.status == "geaccordeerd" else None,
             "koppelingen": koppelingen, "accorderen": p, "klasse": klasse_van(row.inhoud or {}, koppelingen),
             "aandachtspunten": [] if row.status == "vervangen" else _aandacht(row.status, p, koppelingen),
             # Opvolging (fase F2): door welk begrip dit vervangen is, en welke dit vervangt.
@@ -375,7 +377,7 @@ def _begrip(row, koppelingen: list[dict], opvolging: dict | None = None) -> dict
 _KOPPELSTAND = ("id", "element_id", "rol", "motivatie", "beoordeling", "beoordeeld_door", "beoordeeld_op", "actualiteit",
                 "lifecycle_nu", "annotatie_beoordeeld")
 _BEGRIPSTAND = ("id", "status", "revisie", "gewijzigd", "geaccordeerd_door", "geaccordeerd_op", "geaccordeerd_revisie",
-                "accorderen", "aandachtspunten")
+                "validatie", "accorderen", "aandachtspunten")
 
 
 def koppelstand(begrip: dict) -> dict:
@@ -481,6 +483,7 @@ async def haal(werkgebied_id: str | None, begrip_id: str) -> dict:
             uit["aandachtspunten"] = [*uit["aandachtspunten"],
                                       *eenduidigheid(row.inhoud, ks, _namen(rows).get(begrip_id, {}),
                                                      await _met_kenmerk(conn))]
+        await _met_kenmerken(conn, uit, werkgebied_id)
         return uit
 
 
@@ -493,6 +496,7 @@ async def haal_generiek(begrip_id: str) -> dict:
         uit = _begrip(row, await _koppelingen_van(conn, None, begrip_id), await _opvolging(conn, None))
         uit["definitie_onderbouwing"] = await definitie_onderbouwing(conn, begrip_id, row.inhoud)
         uit["gebruik"] = await gebruik_van(conn, begrip_id)
+        await _met_kenmerken(conn, uit, None)
         return uit
 
 
@@ -695,8 +699,9 @@ async def _gewijzigd_in(conn, werkgebied_id: str | None, begrip_id: str, verwach
     status = stand["status"] or (row.status if generiek and passage
                                  else "concept" if row.status == "geaccordeerd" else row.status)
     nieuw, nu = row.revisie + 1, db.utcnow()
+    # Een nieuwe revisie wist de validatie (G6, K1), net als een nieuwe inhoud de accordering; alleen valideren zet haar.
     await conn.execute(update(b).where(b.c.id == begrip_id).values(
-        revisie=nieuw, gewijzigd=nu, status=status, inhoud=stand["inhoud"], **stand["waarden"]))
+        revisie=nieuw, gewijzigd=nu, status=status, inhoud=stand["inhoud"], **{"validatie": None, **stand["waarden"]}))
     await _revisieregel(conn, begrip_id, nieuw, actie, detail, status, stand["inhoud"], actor, nu)
     audit = {**detail, "begrip_id": begrip_id, "begrip_revisie": nieuw}
     for wid in ([werkgebied_id] if werkgebied_id is not None else await _gebruikers(conn, begrip_id)):
@@ -837,6 +842,7 @@ async def maak_in(conn, werkgebied_id: str, inhoud: dict, bewijs: dict[str, dict
     `onderbouwing` (een groep van de keten) gaat in het revisiedetail, waar `definitie_onderbouwing` haar leest."""
     bid, nu = str(uuid.uuid4()), db.utcnow()
     await werkgebied_rij(conn, werkgebied_id, slot=True)
+    await toets_kenmerk_van(conn, werkgebied_id, bid, inhoud)
     await conn.execute(insert(db.begrippen).values(
         id=bid, werkgebied_id=werkgebied_id, status="concept", revisie=1, inhoud=inhoud,
         aangemaakt_door=actor, aangemaakt=nu, gewijzigd=nu))
@@ -878,6 +884,8 @@ async def _wijzig_inhoud(conn, werkgebied_id: str | None, begrip_id: str, row, s
     oud = slank(row.inhoud)
     passages = [k.get("bewijs", {}).get("tekst", "") for k in await _koppelingen_van(conn, None, begrip_id)]
     nieuw = met_afgeleid(oud, nieuw, passages)
+    if (nieuw.get("kenmerk_van") or "") != (oud.get("kenmerk_van") or ""):
+        await toets_kenmerk_van(conn, werkgebied_id if werkgebied_id is not None else row.werkgebied_id, begrip_id, nieuw)
     # Een generiek begrip heet één keer zo, ook na een nieuwe naam (`generiek_maken` toetst hetzelfde).
     if werkgebied_id is None and _term(nieuw.get("naam", "")) != _term(oud.get("naam", "")):
         await _toets_term(conn, nieuw.get("naam", ""), begrip_id)
@@ -1134,6 +1142,147 @@ async def accordeer_in(conn, werkgebied_id: str | None, begrip_id: str, verwacht
     return p
 
 
+async def valideer(werkgebied_id: str | None, begrip_id: str, v: Validatie, actor: str) -> dict:
+    """Valideren (V3, G6; K1 en K2): een stempel op een geaccordeerd begrip, met de hand. `waarmee` is een naspeling
+    (afgerond, elke stap klopte, en ze noemt dit begrip) of een review (discipline en toelichting). Een eigen revisie en
+    auditregel; de status blijft geaccordeerd. Een volgende revisie wist de stempel."""
+    waarmee = v.waarmee.model_dump(mode="json")
+    detail: dict = {"waarmee": waarmee}
+    async with _gewijzigd(werkgebied_id, begrip_id, v.verwachte_revisie, actor, "begrip-gevalideerd",
+                          detail) as (conn, row, stand):
+        if row.status != "geaccordeerd":
+            raise HTTPException(409, {"fout": "niet_geaccordeerd", "melding": "Alleen een geaccordeerd begrip kun je "
+                                      "valideren. Accordeer het eerst."})
+        if waarmee["soort"] == "naspeling":
+            waarmee.update(await _naspeling_voor(conn, werkgebied_id, begrip_id, waarmee["naspeling_id"]))
+        validatie = {"door": actor, "wanneer": db.utcnow().isoformat(), "waarmee": waarmee,
+                     "revisie": row.revisie + 1}
+        stand["status"] = "geaccordeerd"
+        # De accordering blijft: de revisie die het valideren maakt, verandert de inhoud niet.
+        stand["waarden"] = {"validatie": validatie, "geaccordeerd_revisie": row.revisie + 1}
+    return await haal(werkgebied_id, begrip_id)
+
+
+async def _naspeling_voor(conn, werkgebied_id: str | None, begrip_id: str, naspeling_id: str) -> dict:
+    """De naspeling waarmee een begrip gevalideerd wordt, getoetst: afgerond, elke stap klopte (dan staat `begrippen`
+    er), en dit begrip staat erin. Geeft wat de validatie over de naspeling bewaart."""
+    n, s = db.scenario_naspelingen, db.scenarios
+    q = select(n, s.c.nr, s.c.inhoud.label("scenario_inhoud")).join(s, s.c.id == n.c.scenario_id).where(
+        n.c.id == naspeling_id)
+    if werkgebied_id is not None:
+        q = q.where(n.c.werkgebied_id == werkgebied_id)
+    x = (await conn.execute(q)).first()
+    if x is None:
+        raise HTTPException(422, {"fout": "naspeling_onbekend", "melding": "Deze naspeling bestaat niet in dit werkgebied."})
+    if x.afgerond is None:
+        raise HTTPException(422, {"fout": "naspeling_niet_afgerond",
+                                  "melding": "Deze naspeling is nog niet afgerond: niet elke stap heeft een oordeel."})
+    noemt = {b.get("id") for b in (x.begrippen or [])}
+    if x.begrippen is None:
+        raise HTTPException(422, {"fout": "naspeling_klopt_niet",
+                                  "melding": "In deze naspeling klopte niet elke stap. Valideren kan na een naspeling "
+                                             "waarin alles klopte."})
+    if begrip_id not in noemt:
+        raise HTTPException(422, {"fout": "naspeling_noemt_begrip_niet",
+                                  "melding": "Deze naspeling noemt dit begrip niet: het kwam in geen stap voor."})
+    return {"werkgebied_id": x.werkgebied_id, "scenario_id": x.scenario_id, "sid": f"S{x.nr:02d}",
+            "scenario": (x.scenario_inhoud or {}).get("naam", ""), "scenario_revisie": x.scenario_revisie,
+            "afgerond": db.aware(x.afgerond).isoformat()}
+
+
+async def _validatie_mogelijk(conn, werkgebied_id: str | None, begrip_id: str) -> list[dict]:
+    """De afgeronde naspelingen waarin alles klopte en die dit begrip noemen, nieuwste eerst: de kaart toont "kan
+    gevalideerd worden" (K2: een voorstel, de analist valideert zelf)."""
+    n, s = db.scenario_naspelingen, db.scenarios
+    q = select(n.c.id, n.c.werkgebied_id, n.c.scenario_id, n.c.afgerond, n.c.begrippen, s.c.nr,
+               s.c.inhoud.label("scenario_inhoud")).join(s, s.c.id == n.c.scenario_id).where(
+        n.c.afgerond.is_not(None), n.c.begrippen.is_not(None))
+    if werkgebied_id is not None:
+        q = q.where(n.c.werkgebied_id == werkgebied_id)
+    uit = []
+    for x in (await conn.execute(q.order_by(n.c.afgerond.desc(), n.c.id))).all():
+        if any(b.get("id") == begrip_id for b in (x.begrippen or [])):
+            uit.append({"naspeling_id": x.id, "werkgebied_id": x.werkgebied_id, "scenario_id": x.scenario_id,
+                        "sid": f"S{x.nr:02d}", "scenario": (x.scenario_inhoud or {}).get("naam", ""),
+                        "afgerond": db.aware(x.afgerond).isoformat()})
+    return uit
+
+
+# --- kenmerk van (G6, K3) -----------------------------------------------------------------------
+
+async def toets_kenmerk_van(conn, werkgebied_id: str | None, begrip_id: str, inhoud: dict) -> None:
+    """`kenmerk_van` wijst naar een ander begrip dat dit werkgebied in beeld heeft (of, bij een generiek begrip, een
+    ander generiek begrip), niet naar zichzelf en niet in een kring."""
+    doel = (inhoud.get("kenmerk_van") or "").strip()
+    if not doel:
+        return
+    if doel == begrip_id:
+        raise HTTPException(422, {"fout": "kenmerk_van_zelf", "melding": "Een begrip is geen kenmerk van zichzelf."})
+    b = db.begrippen
+    waar = b.c.werkgebied_id.is_(None) if werkgebied_id is None else in_werkgebied(werkgebied_id)
+    rij = (await conn.execute(select(b.c.status).where(b.c.id == doel, waar))).first()
+    if rij is None or rij.status == "vervangen":
+        raise HTTPException(422, {"fout": "kenmerk_van_onbekend",
+                                  "melding": "Kies een begrip uit dit werkgebied (of een generiek begrip) dat niet "
+                                             "vervangen is."})
+    gezien, huidig = {begrip_id}, doel
+    while huidig:
+        if huidig in gezien:
+            raise HTTPException(409, {"fout": "kenmerk_van_kring",
+                                      "melding": "Dan is het begrip via een ander begrip een kenmerk van zichzelf."})
+        gezien.add(huidig)
+        volgende = (await conn.execute(select(b.c.inhoud).where(b.c.id == huidig))).scalar()
+        huidig = ((volgende or {}).get("kenmerk_van") or "").strip()
+        if len(gezien) > 200:
+            break
+
+
+async def _kenmerk_voorstellen(conn, werkgebied_id: str | None, begrip: dict) -> list[dict]:
+    """Het voorstel voor `kenmerk_van` (K3): een dragende passage van dit begrip is de kant *van* van een relatie *is
+    kenmerk van* tussen markeringen, en de markering aan de andere kant duidt een ander begrip aan. Alleen zolang het
+    veld leeg is, en niet wat de analist afwees. Niets wordt stil gevuld."""
+    inhoud = begrip.get("inhoud") or {}
+    if inhoud.get("kenmerk_van") or begrip.get("status") == "vervangen":
+        return []
+    eigen = {k["element_id"] for k in begrip.get("koppelingen") or []
+             if k["rol"] in DRAGEND and k["beoordeling"] != "afgewezen"}
+    if not eigen:
+        return []
+    naar: dict[str, str] = {}
+    for (r,) in (await conn.execute(select(db.annotatie_v2_relaties.c.inhoud))).all():
+        r = r or {}
+        if (r.get("type") == "kenmerk" and r.get("lifecycle") not in ("rejected", "vervangen")
+                and (r.get("van") or {}).get("soort") == "element" and r["van"].get("id") in eigen
+                and (r.get("naar") or {}).get("soort") == "element"):
+            naar.setdefault(r["naar"]["id"], r["van"]["id"])
+    if not naar:
+        return []
+    k, b = db.begrip_koppelingen, db.begrippen
+    q = (select(k.c.begrip_id, k.c.element_id, b.c.inhoud).join(b, b.c.id == k.c.begrip_id)
+         .where(k.c.element_id.in_(sorted(naar)), k.c.rol.in_(sorted(DRAGEND)), k.c.verwijderd.is_(None),
+                k.c.beoordeling != "afgewezen", b.c.status != "vervangen", b.c.id != begrip["id"]))
+    if werkgebied_id is not None:
+        q = q.where(k.c.werkgebied_id == werkgebied_id, in_werkgebied(werkgebied_id))
+    afgewezen = set(inhoud.get("kenmerk_van_afgewezen") or [])
+    uit: dict[str, dict] = {}
+    for x in sorted((await conn.execute(q)).all(), key=lambda x: (x.begrip_id, x.element_id)):
+        if x.begrip_id not in afgewezen:
+            uit.setdefault(x.begrip_id, {"begrip_id": x.begrip_id, "naam": (x.inhoud or {}).get("naam", ""),
+                                         "element_id": x.element_id, "via_element_id": naar[x.element_id]})
+    return sorted(uit.values(), key=lambda v: (v["naam"].casefold(), v["begrip_id"]))
+
+
+async def _met_kenmerken(conn, uit: dict, werkgebied_id: str | None) -> None:
+    """De kaart: de naam van `kenmerk_van`, het voorstel uit de markeringrelatie en de naspelingen waarmee het begrip
+    gevalideerd kan worden."""
+    doel = (uit.get("inhoud") or {}).get("kenmerk_van") or ""
+    naam = (await conn.execute(select(db.begrippen.c.inhoud).where(db.begrippen.c.id == doel))).scalar() if doel else None
+    uit["kenmerk_van"] = {"begrip_id": doel, "naam": (naam or {}).get("naam", "")} if doel else None
+    uit["kenmerk_van_voorstellen"] = await _kenmerk_voorstellen(conn, werkgebied_id, uit)
+    uit["validatie_mogelijk"] = (await _validatie_mogelijk(conn, werkgebied_id, uit["id"])
+                                 if uit["status"] == "geaccordeerd" else [])
+
+
 async def heropen(werkgebied_id: str | None, begrip_id: str, verwacht: int, actor: str) -> dict:
     async with _gewijzigd(werkgebied_id, begrip_id, verwacht, actor, "begrip-heropend", {}) as (_, row, stand):
         if row.status != "geaccordeerd":
@@ -1325,7 +1474,40 @@ EXPORT_SCHEMA = "begrippen-export-v1"
 # Nieuwe kolommen komen achteraan, zodat wie de export al inleest niet breekt.
 _KOLOMMEN = ["begrip_iri", "begrip", "status", "revisie", "definitie", "definitie_herkomst", "context",
              "alternatieve_termen", "rol", "beoordeling", "actualiteit", "annotatie_beoordeeld",
-             "passage", "klasse_passage", "vindplaats", "bron_iri", "element_id", "motivatie", "definitie_door"]
+             "passage", "klasse_passage", "vindplaats", "bron_iri", "element_id", "motivatie", "definitie_door",
+             # G6: achteraan, zodat de bestaande kolommen hun plek houden.
+             "kenmerk_van", "interpretatiebronnen", "gevalideerd_op", "gevalideerd_met"]
+
+
+def interpretatiebron_tekst(ib: dict) -> str:
+    """Eén interpretatiebron als korte regel: soort, vindplaats, (instantie, onherroepelijk) en duiding."""
+    delen = [ib.get("soort", ""), ib.get("vindplaats", "")]
+    if ib.get("instantie"):
+        delen.append(ib["instantie"])
+    if ib.get("onherroepelijk"):
+        delen.append("onherroepelijk: " + ib["onherroepelijk"])
+    tekst = ", ".join(d for d in delen if d)
+    return f"{tekst} – {ib['duiding']}" if ib.get("duiding") else tekst
+
+
+def validatie_tekst(v: dict | None) -> str:
+    """Waarmee een begrip gevalideerd is, in één regel; leeg zonder validatie."""
+    if not v:
+        return ""
+    w = v.get("waarmee") or {}
+    if w.get("soort") == "naspeling":
+        return f"naspeling van scenario {w.get('sid') or w.get('scenario_id', '')}".strip()
+    if w.get("soort") == "review":
+        return f"review ({w.get('discipline', '')})"
+    return w.get("soort", "")
+
+
+def _kenmerk_cellen(b: dict) -> list[str]:
+    i, v = b["inhoud"], b.get("validatie")
+    kv = b.get("kenmerk_van")
+    return [(kv or {}).get("naam", "") if isinstance(kv, dict) else (i.get("kenmerk_van") or ""),
+            "; ".join(interpretatiebron_tekst(x) for x in i.get("interpretatiebronnen") or []),
+            (v or {}).get("wanneer", ""), validatie_tekst(v)]
 
 
 async def export(werkgebied_id: str, actor: str) -> dict:
@@ -1358,16 +1540,17 @@ def csv_export(data: dict) -> bytes:
         kop = [b["iri"], i["naam"], b["status"], b["revisie"], i.get("definitie", ""),
                i.get("definitie_herkomst") or "", i.get("context", ""),
                "; ".join(i.get("alternatieve_termen", []))]
-        door = i.get("definitie_door") or ""
+        staart = [i.get("definitie_door") or "", *_kenmerk_cellen(b)]
         if not b["koppelingen"]:
-            w.writerow([cel(v) for v in kop] + [""] * (len(_KOLOMMEN) - len(kop) - 1) + [cel(door)])
+            w.writerow([cel(v) for v in kop] + [""] * (len(_KOLOMMEN) - len(kop) - len(staart))
+                       + [cel(v) for v in staart])
         for k in b["koppelingen"]:
             bron = k["bewijs"].get("ankers", [{}])[0].get("bron_iri", "") if k["bewijs"].get("ankers") \
                 else k["bewijs"].get("eigenaar_iri", "")
             w.writerow([cel(v) for v in kop + [
                 k["rol"], k["beoordeling"], k["actualiteit"], "ja" if k["annotatie_beoordeeld"] else "nee",
                 k["bewijs"].get("tekst", ""), k["bewijs"].get("klasse", ""), k["bewijs"].get("vindplaats", ""),
-                bron, k["element_id"], k["motivatie"], door]])
+                bron, k["element_id"], k["motivatie"], *staart]])
     return tekst.getvalue().encode("utf-8-sig")
 
 

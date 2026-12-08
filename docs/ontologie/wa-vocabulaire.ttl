@@ -34,6 +34,10 @@ wa:Begripsrelatie a owl:Class ;
     rdfs:label "begripsrelatie"@nl ;
     rdfs:comment "Een getypeerde relatie tussen twee begrippen, met herkomst. Naast deze knoop staat de relatie ook als directe triple (wa:kwalificeert, wa:omvat, …)."@nl .
 
+wa:Interpretatiebron a owl:Class ;
+    rdfs:label "interpretatiebron"@nl ;
+    rdfs:comment "Een bron die de betekenis van een begrip mee bepaalt naast de wettekst: wetsgeschiedenis, jurisprudentie, beleid of literatuur, met vindplaats en een korte duiding."@nl .
+
 wa:Afleidingsregel a owl:Class ;
     rdfs:label "afleidingsregel"@nl ;
     rdfs:comment "Een regel die één begrip afleidt uit invoerbegrippen, in één of meer gevallen (activiteit 3b)."@nl .
@@ -114,6 +118,40 @@ wa:tegenvoorbeeld a owl:DatatypeProperty ; rdfs:label "tegenvoorbeeld"@nl ;
 wa:grensgeval a owl:DatatypeProperty ; rdfs:label "grensgeval"@nl ;
     rdfs:comment "Een voorbeeld waarvan onzeker is of het onder het begrip valt."@nl ;
     schema:domainIncludes skos:Concept .
+wa:isKenmerkVan a owl:ObjectProperty ; rdfs:label "is kenmerk van"@nl ;
+    rdfs:subPropertyOf skos:related ;
+    rdfs:comment "Het begrip is een kenmerk van een ander begrip in hetzelfde kader (de methode: een kenmerk van een object)."@nl ;
+    schema:domainIncludes skos:Concept ; schema:rangeIncludes skos:Concept .
+wa:waardesoort a owl:DatatypeProperty ; rdfs:label "soort waarde"@nl ;
+    rdfs:comment "De soort waarde van het waardebereik: ja_nee, datum, bedrag, aantal, duur, tekst, opsomming of percentage (0 tot en met 100)."@nl ;
+    schema:domainIncludes skos:Concept ; schema:rangeIncludes xsd:string .
+wa:interpretatiebron a owl:ObjectProperty ; rdfs:label "interpretatiebron"@nl ;
+    rdfs:comment "Een interpretatiebron van het begrip. Een ECLI of Kamerstuk is daarnaast een dct:source."@nl ;
+    schema:domainIncludes skos:Concept ; schema:rangeIncludes wa:Interpretatiebron .
+wa:vindplaats a owl:DatatypeProperty ; rdfs:label "vindplaats"@nl ;
+    rdfs:comment "Waar de interpretatiebron te vinden is: een ECLI, een Kamerstuk, een document of een vrije verwijzing."@nl ;
+    schema:domainIncludes wa:Interpretatiebron .
+wa:instantie a owl:DatatypeProperty ; rdfs:label "instantie"@nl ;
+    rdfs:comment "De rechter die de uitspraak deed (alleen bij jurisprudentie)."@nl ;
+    schema:domainIncludes wa:Interpretatiebron .
+wa:onherroepelijk a owl:DatatypeProperty ; rdfs:label "onherroepelijk"@nl ;
+    rdfs:comment "Of de uitspraak onherroepelijk is: ja, nee of onbekend (alleen bij jurisprudentie)."@nl ;
+    schema:domainIncludes wa:Interpretatiebron .
+wa:document a owl:ObjectProperty ; rdfs:label "document"@nl ;
+    rdfs:comment "Het brondocument (dct:source) van een interpretatiebron met een ECLI of Kamerstuk."@nl ;
+    schema:domainIncludes wa:Interpretatiebron ; schema:rangeIncludes foaf:Document .
+wa:gevalideerdOp a owl:DatatypeProperty ; rdfs:label "gevalideerd op"@nl ;
+    rdfs:comment "Moment van valideren van een geaccordeerd begrip. Een nieuwe revisie wist de validatie."@nl ;
+    schema:domainIncludes skos:Concept ; schema:rangeIncludes xsd:dateTime .
+wa:gevalideerdMet a owl:DatatypeProperty ; rdfs:label "gevalideerd met"@nl ;
+    rdfs:comment "Waarmee het begrip gevalideerd is: naspeling (van een juridisch scenario) of review."@nl ;
+    schema:domainIncludes skos:Concept .
+wa:gevalideerdInScenario a owl:DatatypeProperty ; rdfs:label "gevalideerd in scenario"@nl ;
+    rdfs:comment "Het scenario (S01, S02, …) waarvan de naspeling het begrip valideerde."@nl ;
+    schema:domainIncludes skos:Concept .
+wa:gevalideerdDoorDiscipline a owl:DatatypeProperty ; rdfs:label "gevalideerd door discipline"@nl ;
+    rdfs:comment "De discipline van de review die het begrip valideerde."@nl ;
+    schema:domainIncludes skos:Concept .
 wa:koppeling a owl:ObjectProperty ; rdfs:label "koppeling"@nl ;
     rdfs:comment "Een passage die het begrip draagt of in context plaatst."@nl ;
     schema:domainIncludes skos:Concept ; schema:rangeIncludes wa:Koppeling .
@@ -121,7 +159,7 @@ wa:koppeling a owl:ObjectProperty ; rdfs:label "koppeling"@nl ;
 # ---------------------------------------------------------------- koppelingen en dragers (gedeeld)
 
 wa:rol a owl:DatatypeProperty ; rdfs:label "rol"@nl ;
-    rdfs:comment "Rol van een koppeling (duiding, afgeleid, definitie, context), een drager (grondslag, voorwaarde, invoer, uitvoer, tijd, context), een invoer, of een brondocument (definitieonderbouwing)."@nl ;
+    rdfs:comment "Rol van een koppeling (duiding, afgeleid, definitie, context), een drager (grondslag, voorwaarde, invoer, uitvoer, tijd, context), een invoer, of een brondocument (definitieonderbouwing, interpretatiebron)."@nl ;
     schema:domainIncludes wa:Koppeling, wa:Regeldrager, wa:Invoer, foaf:Document .
 wa:beoordeling a owl:DatatypeProperty ; rdfs:label "beoordeling"@nl ;
     rdfs:comment "open, akkoord of afgewezen."@nl ;
@@ -178,8 +216,8 @@ wa:inKader a owl:ObjectProperty ; rdfs:label "in kader"@nl ;
     rdfs:comment "Het begrippenkader van het werkgebied waarin de regel staat."@nl ;
     schema:domainIncludes wa:Afleidingsregel ; schema:rangeIncludes skos:ConceptScheme .
 wa:soort a owl:DatatypeProperty ; rdfs:label "soort"@nl ;
-    rdfs:comment "Soort afleidingsregel."@nl ;
-    schema:domainIncludes wa:Afleidingsregel .
+    rdfs:comment "Soort afleidingsregel, of de soort interpretatiebron (wetsgeschiedenis, jurisprudentie, beleid, literatuur)."@nl ;
+    schema:domainIncludes wa:Afleidingsregel, wa:Interpretatiebron .
 wa:brontype a owl:DatatypeProperty ; rdfs:label "brontype"@nl ;
     rdfs:comment "Waar de regel op rust, standaard wet."@nl ;
     schema:domainIncludes wa:Afleidingsregel .
