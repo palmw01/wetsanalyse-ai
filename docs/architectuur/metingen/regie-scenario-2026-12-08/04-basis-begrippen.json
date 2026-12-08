@@ -1,0 +1,148 @@
+{
+ "label": "04-basis-begrippen",
+ "conv": "bdae05a71b8c43f9",
+ "runId": "08586509f12b4beca8ceec33e55de9a7",
+ "klaar": true,
+ "seconden": 7,
+ "tokens": 0,
+ "tekst": "**Opgeleverd**\n- Begrippen · de basisformuleringen (rechtssubjecten en rechtsobjecten)\n\n**Wacht op jou**\n- Begrippen · de basisformuleringen (rechtssubjecten en rechtsobjecten): de voorgestelde begrippen beoordelen en accorderen\n\nBeoordeel wat er ligt; ik neem zelf niets op. De knop hieronder maakt het plan voor de volgende fase van de werkvolgorde, op de stand van dat moment.",
+ "bevestiging": {
+  "soort": "regie",
+  "aantal": 1,
+  "plan_id": "0000000000000000",
+  "opdracht": "begrippen",
+  "volgorde": true,
+  "schatting": null,
+  "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+ },
+ "regie": [
+  {
+   "seq": 1,
+   "fase": "start",
+   "plan": {
+    "fase": "3a",
+    "hoog": 0,
+    "stap": "de basisformuleringen (rechtssubjecten en rechtsobjecten)",
+    "taken": [
+     {
+      "nr": 0,
+      "stap": "de basisformuleringen (rechtssubjecten en rechtsobjecten)",
+      "soort": "begrippen",
+      "titel": "Begrippen · de basisformuleringen (rechtssubjecten en rechtsobjecten)",
+      "vraag": "de basisformuleringen (rechtssubjecten en rechtsobjecten)",
+      "labels": [],
+      "aandeel": null,
+      "eenheden": [],
+      "schatting": null,
+      "deelvraag_id": ""
+     }
+    ],
+    "buiten": [],
+    "aan_jou": [],
+    "eenheid": "basis",
+    "plan_id": "f41508f1b31a90ad",
+    "opdracht": "begrippen",
+    "meldingen": [
+     "1 deelvraag hangt aan geen stap; die doe ik aan het eind."
+    ],
+    "resterend": null,
+    "schatting": 0,
+    "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+   },
+   "type": "regie",
+   "regie_id": "d58f9f4ed5f74477"
+  },
+  {
+   "seq": 4,
+   "fase": "eind",
+   "type": "regie",
+   "wacht": 1,
+   "mislukt": 0,
+   "kinderen": [
+    {
+     "titel": "Begrippen · de basisformuleringen (rechtssubjecten en rechtsobjecten)",
+     "run_id": "7d34a49083d74d778551acdc098f8f7e",
+     "uitkomst": "klaar",
+     "gesprek_id": "152185d4f9f94cac"
+    }
+   ],
+   "regie_id": "d58f9f4ed5f74477",
+   "uitkomst": "klaar",
+   "opgeleverd": 1
+  }
+ ],
+ "taken": [
+  {
+   "seq": 2,
+   "fase": "start",
+   "type": "regie_taak",
+   "index": 0,
+   "titel": "Begrippen · de basisformuleringen (rechtssubjecten en rechtsobjecten)",
+   "profiel": "retrieval",
+   "regie_id": "d58f9f4ed5f74477",
+   "gesprek_id": "152185d4f9f94cac"
+  },
+  {
+   "seq": 3,
+   "fase": "eind",
+   "type": "regie_taak",
+   "index": 0,
+   "titel": "Begrippen · de basisformuleringen (rechtssubjecten en rechtsobjecten)",
+   "regie_id": "d58f9f4ed5f74477",
+   "uitkomst": "klaar",
+   "gesprek_id": "152185d4f9f94cac"
+  }
+ ],
+ "soorten": [
+  "regie",
+  "regie_taak",
+  "opgeslagen",
+  "done"
+ ],
+ "opgeslagen": [
+  {
+   "seq": 6,
+   "type": "opgeslagen",
+   "run_id": "08586509f12b4beca8ceec33e55de9a7",
+   "artefact": {
+    "ref": {
+     "regie_id": "d58f9f4ed5f74477",
+     "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+    },
+    "soort": "regie",
+    "titel": "Regie · begrippen"
+   },
+   "bevestiging": {
+    "soort": "regie",
+    "aantal": 1,
+    "plan_id": "0000000000000000",
+    "opdracht": "begrippen",
+    "volgorde": true,
+    "schatting": null,
+    "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+   }
+  }
+ ],
+ "stand": {
+  "telling": {
+   "regie": {
+    "voorlopig_afgerond": 2
+   }
+  },
+  "afgekapt": 0,
+  "onderwerpen": [
+   {
+    "soort": "regie",
+    "onderwerp": "1:st-1f256d8e54",
+    "label": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting) · fase 1",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3a:basis",
+    "label": "de basisformuleringen (rechtssubjecten en rechtsobjecten) · fase 3a",
+    "stand": "voorlopig_afgerond"
+   }
+  ]
+ }
+}

@@ -1,0 +1,129 @@
+{
+ "label": "33-plan",
+ "conv": "bdae05a71b8c43f9",
+ "runId": "911ae324b8504b90afafd7a75b8340de",
+ "klaar": true,
+ "seconden": 1,
+ "tokens": 0,
+ "tekst": "Er is nu niets te verdelen:\n- Alle fasen die ik doe (bronnen, annoteren, begrippen, regels) zijn bij elke stap gedaan.\n\nOver de volgorde:\n- 1 deelvraag hangt aan geen stap; die doe ik aan het eind.\n- Stap S01.1 (Oplegging van de aanslag inkomstenbelasting), fase 2: niets te doen.\n\nAan jou (dat start ik niet):\n- Fase 4: speel het scenario na tot en met stap S01.3 (Verzending van de aanmaning door de ontvanger) (tab *Scenario*).\n- Fase 5: besluit de open punten van de regels die er nu zijn (*Kies een lezing*).",
+ "bevestiging": null,
+ "regie": [],
+ "taken": [],
+ "soorten": [
+  "opgeslagen",
+  "done"
+ ],
+ "opgeslagen": [
+  {
+   "seq": 2,
+   "type": "opgeslagen",
+   "run_id": "911ae324b8504b90afafd7a75b8340de"
+  }
+ ],
+ "stand": {
+  "telling": {
+   "regie": {
+    "voorlopig_afgerond": 16
+   }
+  },
+  "afgekapt": 0,
+  "onderwerpen": [
+   {
+    "soort": "regie",
+    "onderwerp": "1:st-1f256d8e54",
+    "label": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting) · fase 1",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3a:basis",
+    "label": "de basisformuleringen (rechtssubjecten en rechtsobjecten) · fase 3a",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3a:st-1f256d8e54",
+    "label": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting) · fase 3a",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3b:st-1f256d8e54",
+    "label": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting) · fase 3b",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "1:st-9edf73a7e6",
+    "label": "stap S01.2 (Verstrijken van de betalingstermijn zonder betaling) · fase 1",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "2:st-9edf73a7e6",
+    "label": "stap S01.2 (Verstrijken van de betalingstermijn zonder betaling) · fase 2",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3a:st-9edf73a7e6",
+    "label": "stap S01.2 (Verstrijken van de betalingstermijn zonder betaling) · fase 3a",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3b:st-9edf73a7e6",
+    "label": "stap S01.2 (Verstrijken van de betalingstermijn zonder betaling) · fase 3b",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "1:st-38daa6eaa7",
+    "label": "stap S01.3 (Verzending van de aanmaning door de ontvanger) · fase 1",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "2:st-38daa6eaa7",
+    "label": "stap S01.3 (Verzending van de aanmaning door de ontvanger) · fase 2",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3a:st-38daa6eaa7",
+    "label": "stap S01.3 (Verzending van de aanmaning door de ontvanger) · fase 3a",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3b:st-38daa6eaa7",
+    "label": "stap S01.3 (Verzending van de aanmaning door de ontvanger) · fase 3b",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "1:los",
+    "label": "de deelvragen zonder stap · fase 1",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "2:los",
+    "label": "de deelvragen zonder stap · fase 2",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3a:los",
+    "label": "de deelvragen zonder stap · fase 3a",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3b:los",
+    "label": "de deelvragen zonder stap · fase 3b",
+    "stand": "voorlopig_afgerond"
+   }
+  ]
+ }
+}

@@ -1,0 +1,19 @@
+{
+ "label": "01-voorstel",
+ "conv": "bdae05a71b8c43f9",
+ "runId": "a2707f8c3c054f02958028423cdd3805",
+ "klaar": true,
+ "seconden": 12,
+ "tokens": 0,
+ "tekst": "**Stap S01.1 (Oplegging van de aanslag inkomstenbelasting) · fase 1: de bronnen per deelvraag zoeken**\n\nIk zoek de bronnen per deelvraag, elk in een eigen deelgesprek: **1** deelgesprek.\n\n- Bronnen · deelvraag 1: Wanneer moet een aanslag inkomstenbelasting worden betaald?\n\nDat kost geen tokens: het zoeken gebeurt zonder model. Wat Lex vindt, is een voorstel; je neemt per deelvraag zelf op wat je houdt.\nEr lopen er hoogstens 2 tegelijk. Laat dit venster open tot het klaar is; wat af is, blijft staan als het onderweg stopt.\n\nOver de volgorde:\n- 1 deelvraag hangt aan geen stap; die doe ik aan het eind.\n- De basisformuleringen komen zodra er iets geannoteerd is; ik begin bij de eerste stap.",
+ "bevestiging": null,
+ "regie": [],
+ "taken": [],
+ "soorten": [
+  "opgeslagen",
+  "done"
+ ],
+ "stand": {
+  "detail": "Onbekende werkgebiedroute."
+ }
+}

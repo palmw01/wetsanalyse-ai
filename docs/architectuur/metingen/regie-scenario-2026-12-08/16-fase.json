@@ -1,0 +1,185 @@
+{
+ "label": "16-fase",
+ "conv": "bdae05a71b8c43f9",
+ "runId": "5390905594504bccb6012fcf0208ed23",
+ "klaar": true,
+ "seconden": 19,
+ "tokens": 0,
+ "tekst": "**Opgeleverd**\n- Regels · stap S01.2 (Verstrijken van de betalingstermijn zonder betaling)\n\n**Wacht op jou**\n- Regels · stap S01.2 (Verstrijken van de betalingstermijn zonder betaling): de conceptregels beoordelen en accorderen\n\nBeoordeel wat er ligt; ik neem zelf niets op. De knop hieronder maakt het plan voor de volgende fase van de werkvolgorde, op de stand van dat moment.",
+ "bevestiging": {
+  "soort": "regie",
+  "aantal": 1,
+  "plan_id": "0000000000000000",
+  "opdracht": "regels",
+  "volgorde": true,
+  "schatting": null,
+  "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+ },
+ "regie": [
+  {
+   "seq": 1,
+   "fase": "start",
+   "plan": {
+    "fase": "3b",
+    "hoog": 0,
+    "stap": "stap S01.2 (Verstrijken van de betalingstermijn zonder betaling)",
+    "taken": [
+     {
+      "nr": 0,
+      "stap": "stap S01.2 (Verstrijken van de betalingstermijn zonder betaling)",
+      "soort": "regels",
+      "titel": "Regels · stap S01.2 (Verstrijken van de betalingstermijn zonder betaling)",
+      "vraag": "stap S01.2 (Verstrijken van de betalingstermijn zonder betaling)",
+      "labels": [],
+      "aandeel": null,
+      "eenheden": [],
+      "schatting": null,
+      "deelvraag_id": ""
+     }
+    ],
+    "buiten": [],
+    "aan_jou": [],
+    "eenheid": "st-9edf73a7e6",
+    "plan_id": "0a28713ebd6719e8",
+    "opdracht": "regels",
+    "meldingen": [
+     "1 deelvraag hangt aan geen stap; die doe ik aan het eind.",
+     "Stap S01.1 (Oplegging van de aanslag inkomstenbelasting), fase 2: niets te doen."
+    ],
+    "resterend": null,
+    "schatting": 0,
+    "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+   },
+   "type": "regie",
+   "regie_id": "b3c34d57ecdb4b3b"
+  },
+  {
+   "seq": 4,
+   "fase": "eind",
+   "type": "regie",
+   "wacht": 1,
+   "mislukt": 0,
+   "kinderen": [
+    {
+     "titel": "Regels · stap S01.2 (Verstrijken van de betalingstermijn zonder betaling)",
+     "run_id": "6bd8ed6f3fc0444d97fbdcd9df77c72c",
+     "uitkomst": "klaar",
+     "gesprek_id": "6424dbab436c409c"
+    }
+   ],
+   "regie_id": "b3c34d57ecdb4b3b",
+   "uitkomst": "klaar",
+   "opgeleverd": 1
+  }
+ ],
+ "taken": [
+  {
+   "seq": 2,
+   "fase": "start",
+   "type": "regie_taak",
+   "index": 0,
+   "titel": "Regels · stap S01.2 (Verstrijken van de betalingstermijn zonder betaling)",
+   "profiel": "retrieval",
+   "regie_id": "b3c34d57ecdb4b3b",
+   "gesprek_id": "6424dbab436c409c"
+  },
+  {
+   "seq": 3,
+   "fase": "eind",
+   "type": "regie_taak",
+   "index": 0,
+   "titel": "Regels · stap S01.2 (Verstrijken van de betalingstermijn zonder betaling)",
+   "regie_id": "b3c34d57ecdb4b3b",
+   "uitkomst": "klaar",
+   "gesprek_id": "6424dbab436c409c"
+  }
+ ],
+ "soorten": [
+  "regie",
+  "regie_taak",
+  "opgeslagen",
+  "done"
+ ],
+ "opgeslagen": [
+  {
+   "seq": 6,
+   "type": "opgeslagen",
+   "run_id": "5390905594504bccb6012fcf0208ed23",
+   "artefact": {
+    "ref": {
+     "regie_id": "b3c34d57ecdb4b3b",
+     "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+    },
+    "soort": "regie",
+    "titel": "Regie · regels"
+   },
+   "bevestiging": {
+    "soort": "regie",
+    "aantal": 1,
+    "plan_id": "0000000000000000",
+    "opdracht": "regels",
+    "volgorde": true,
+    "schatting": null,
+    "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+   }
+  }
+ ],
+ "stand": {
+  "telling": {
+   "regie": {
+    "voorlopig_afgerond": 8
+   }
+  },
+  "afgekapt": 0,
+  "onderwerpen": [
+   {
+    "soort": "regie",
+    "onderwerp": "1:st-1f256d8e54",
+    "label": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting) · fase 1",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3a:basis",
+    "label": "de basisformuleringen (rechtssubjecten en rechtsobjecten) · fase 3a",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3a:st-1f256d8e54",
+    "label": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting) · fase 3a",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3b:st-1f256d8e54",
+    "label": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting) · fase 3b",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "1:st-9edf73a7e6",
+    "label": "stap S01.2 (Verstrijken van de betalingstermijn zonder betaling) · fase 1",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "2:st-9edf73a7e6",
+    "label": "stap S01.2 (Verstrijken van de betalingstermijn zonder betaling) · fase 2",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3a:st-9edf73a7e6",
+    "label": "stap S01.2 (Verstrijken van de betalingstermijn zonder betaling) · fase 3a",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3b:st-9edf73a7e6",
+    "label": "stap S01.2 (Verstrijken van de betalingstermijn zonder betaling) · fase 3b",
+    "stand": "voorlopig_afgerond"
+   }
+  ]
+ }
+}

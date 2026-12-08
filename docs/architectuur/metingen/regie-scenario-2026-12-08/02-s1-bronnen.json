@@ -1,0 +1,143 @@
+{
+ "label": "02-s1-bronnen",
+ "conv": "bdae05a71b8c43f9",
+ "runId": "8da691d624c84e618554069014bf79c1",
+ "klaar": true,
+ "seconden": 48,
+ "tokens": 54882,
+ "tekst": "**Opgeleverd**\n- Bronnen · deelvraag 1\n\n**Wacht op jou**\n- Bronnen · deelvraag 1: 6 voorgestelde bronnen in het paneel\n\nBeoordeel wat er ligt; ik neem zelf niets op. De knop hieronder maakt het plan voor de volgende fase van de werkvolgorde, op de stand van dat moment.",
+ "bevestiging": {
+  "soort": "regie",
+  "aantal": 1,
+  "plan_id": "0000000000000000",
+  "opdracht": "bronnen",
+  "volgorde": true,
+  "schatting": null,
+  "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+ },
+ "regie": [
+  {
+   "seq": 1,
+   "fase": "start",
+   "plan": {
+    "fase": "1",
+    "hoog": 0,
+    "stap": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting)",
+    "taken": [
+     {
+      "nr": 1,
+      "stap": "",
+      "soort": "bronnen",
+      "titel": "Bronnen · deelvraag 1",
+      "vraag": "Wanneer moet een aanslag inkomstenbelasting worden betaald?",
+      "labels": [],
+      "aandeel": null,
+      "eenheden": [],
+      "schatting": null,
+      "deelvraag_id": "f2a7bfd9-ca1e-4d18-9e09-920c73f08da4"
+     }
+    ],
+    "buiten": [],
+    "aan_jou": [],
+    "eenheid": "st-1f256d8e54",
+    "plan_id": "804cbbf9c1b7380f",
+    "opdracht": "bronnen",
+    "meldingen": [
+     "1 deelvraag hangt aan geen stap; die doe ik aan het eind.",
+     "De basisformuleringen komen zodra er iets geannoteerd is; ik begin bij de eerste stap."
+    ],
+    "resterend": null,
+    "schatting": 0,
+    "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+   },
+   "type": "regie",
+   "regie_id": "41bf3104dccf4df0"
+  },
+  {
+   "seq": 5,
+   "fase": "eind",
+   "type": "regie",
+   "wacht": 1,
+   "mislukt": 0,
+   "kinderen": [
+    {
+     "titel": "Bronnen · deelvraag 1",
+     "run_id": "9c64742b89a04fbe9a41fa763792e15e",
+     "uitkomst": "klaar",
+     "gesprek_id": "fe5f8d96990a4df4"
+    }
+   ],
+   "regie_id": "41bf3104dccf4df0",
+   "uitkomst": "klaar",
+   "opgeleverd": 1
+  }
+ ],
+ "taken": [
+  {
+   "seq": 3,
+   "fase": "start",
+   "type": "regie_taak",
+   "index": 0,
+   "titel": "Bronnen · deelvraag 1",
+   "profiel": "retrieval",
+   "regie_id": "41bf3104dccf4df0",
+   "gesprek_id": "fe5f8d96990a4df4"
+  },
+  {
+   "seq": 4,
+   "fase": "eind",
+   "type": "regie_taak",
+   "index": 0,
+   "titel": "Bronnen · deelvraag 1",
+   "regie_id": "41bf3104dccf4df0",
+   "uitkomst": "klaar",
+   "gesprek_id": "fe5f8d96990a4df4"
+  }
+ ],
+ "soorten": [
+  "regie",
+  "regie_taak",
+  "opgeslagen",
+  "done"
+ ],
+ "opgeslagen": [
+  {
+   "seq": 7,
+   "type": "opgeslagen",
+   "run_id": "8da691d624c84e618554069014bf79c1",
+   "artefact": {
+    "ref": {
+     "regie_id": "41bf3104dccf4df0",
+     "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+    },
+    "soort": "regie",
+    "titel": "Regie · bronnen"
+   },
+   "bevestiging": {
+    "soort": "regie",
+    "aantal": 1,
+    "plan_id": "0000000000000000",
+    "opdracht": "bronnen",
+    "volgorde": true,
+    "schatting": null,
+    "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+   }
+  }
+ ],
+ "stand": {
+  "telling": {
+   "regie": {
+    "voorlopig_afgerond": 1
+   }
+  },
+  "afgekapt": 0,
+  "onderwerpen": [
+   {
+    "soort": "regie",
+    "onderwerp": "1:st-1f256d8e54",
+    "label": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting) · fase 1",
+    "stand": "voorlopig_afgerond"
+   }
+  ]
+ }
+}

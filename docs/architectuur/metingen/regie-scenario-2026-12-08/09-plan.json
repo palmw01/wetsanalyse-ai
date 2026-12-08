@@ -1,0 +1,74 @@
+{
+ "label": "09-plan",
+ "conv": "bdae05a71b8c43f9",
+ "runId": "6edc68cd3a484448a432d16cacd9508a",
+ "klaar": true,
+ "seconden": 1,
+ "tokens": 0,
+ "tekst": "**Stap S01.2 (Verstrijken van de betalingstermijn zonder betaling) · fase 1: de bronnen per deelvraag zoeken**\n\nIk zoek de bronnen per deelvraag, elk in een eigen deelgesprek: **1** deelgesprek.\n\n- Bronnen · deelvraag 2: Wat zijn de gevolgen als de aanslag niet binnen de betalingstermijn wordt betaald?\n\nDat kost geen tokens: het zoeken gebeurt zonder model. Wat Lex vindt, is een voorstel; je neemt per deelvraag zelf op wat je houdt.\nEr lopen er hoogstens 2 tegelijk. Laat dit venster open tot het klaar is; wat af is, blijft staan als het onderweg stopt.\n\nOver de volgorde:\n- 1 deelvraag hangt aan geen stap; die doe ik aan het eind.\n- Stap S01.1 (Oplegging van de aanslag inkomstenbelasting), fase 2: niets te doen.",
+ "bevestiging": {
+  "soort": "regie",
+  "aantal": 1,
+  "plan_id": "151cea9cfc36a94d",
+  "opdracht": "bronnen",
+  "volgorde": true,
+  "schatting": 0,
+  "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+ },
+ "regie": [],
+ "taken": [],
+ "soorten": [
+  "opgeslagen",
+  "done"
+ ],
+ "opgeslagen": [
+  {
+   "seq": 2,
+   "type": "opgeslagen",
+   "run_id": "6edc68cd3a484448a432d16cacd9508a",
+   "bevestiging": {
+    "soort": "regie",
+    "aantal": 1,
+    "plan_id": "151cea9cfc36a94d",
+    "opdracht": "bronnen",
+    "volgorde": true,
+    "schatting": 0,
+    "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+   }
+  }
+ ],
+ "stand": {
+  "telling": {
+   "regie": {
+    "voorlopig_afgerond": 4
+   }
+  },
+  "afgekapt": 0,
+  "onderwerpen": [
+   {
+    "soort": "regie",
+    "onderwerp": "1:st-1f256d8e54",
+    "label": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting) · fase 1",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3a:basis",
+    "label": "de basisformuleringen (rechtssubjecten en rechtsobjecten) · fase 3a",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3a:st-1f256d8e54",
+    "label": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting) · fase 3a",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3b:st-1f256d8e54",
+    "label": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting) · fase 3b",
+    "stand": "voorlopig_afgerond"
+   }
+  ]
+ }
+}

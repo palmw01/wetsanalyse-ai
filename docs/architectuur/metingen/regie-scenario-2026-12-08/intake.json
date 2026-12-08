@@ -1,0 +1,208 @@
+{
+ "conv": "3af66fb1f842466a",
+ "scenario_kaart": {
+  "happy": [],
+  "vragen": [
+   "Wat is de hoogte van de aanslag inkomstenbelasting?",
+   "Op welk moment wordt de aanslag opgelegd (datum dagtekening)?",
+   "Hoe lang is de betalingstermijn die op de aanslag staat vermeld?",
+   "Op welke datum verstrijkt de betalingstermijn?",
+   "Op welke datum verstuurt de ontvanger de aanmaning?",
+   "Hoe lang is de termijn die in de aanmaning wordt gesteld voor alsnog betalen?"
+  ],
+  "stappen": [
+   {
+    "soort": "gebeurtenis",
+    "moment": "",
+    "gebeurtenis": "Oplegging van de aanslag inkomstenbelasting"
+   },
+   {
+    "soort": "tijdsverloop",
+    "moment": "",
+    "gebeurtenis": "Verstrijken van de betalingstermijn zonder betaling"
+   },
+   {
+    "soort": "handeling",
+    "moment": "",
+    "gebeurtenis": "Verzending van de aanmaning door de ontvanger"
+   }
+  ],
+  "variant": false,
+  "rechtssubject": {
+   "rol": "de belastingschuldige",
+   "naam": "Mevrouw Jansen (voorbeeld)"
+  }
+ },
+ "deelvragen_kaart": [
+  {
+   "bron": {},
+   "label": "Wanneer moet een aanslag inkomstenbelasting worden betaald?",
+   "waarde": "Wanneer moet een aanslag inkomstenbelasting worden betaald?",
+   "omschrijving": "voorstel van Lex · bij stap 1 en 2"
+  },
+  {
+   "bron": {},
+   "label": "Wat zijn de gevolgen als de aanslag niet binnen de betalingstermijn wordt betaald?",
+   "waarde": "Wat zijn de gevolgen als de aanslag niet binnen de betalingstermijn wordt betaald?",
+   "omschrijving": "voorstel van Lex · bij stap 2 en 3"
+  },
+  {
+   "bron": {},
+   "label": "Onder welke voorwaarden stuurt de ontvanger een aanmaning, en welke eisen gelden daarvoor?",
+   "waarde": "Onder welke voorwaarden stuurt de ontvanger een aanmaning, en welke eisen gelden daarvoor?",
+   "omschrijving": "voorstel van Lex · bij stap 3"
+  }
+ ],
+ "samenvatting": {
+  "doel": "",
+  "naam": "acc-test-2026-12-08-regie Betaling en aanmaning",
+  "context": "",
+  "scenario": [
+   "Oplegging van de aanslag inkomstenbelasting",
+   "Verstrijken van de betalingstermijn zonder betaling",
+   "Verzending van de aanmaning door de ontvanger"
+  ],
+  "aanleiding": "",
+  "afbakening": "",
+  "deelvragen": [
+   "Wanneer moet een aanslag inkomstenbelasting worden betaald?",
+   "Wat zijn de gevolgen als de aanslag niet binnen de betalingstermijn wordt betaald?",
+   "Onder welke voorwaarden stuurt de ontvanger een aanmaning, en welke eisen gelden daarvoor?"
+  ],
+  "regelingen": [],
+  "gebeurtenis": "",
+  "analysevraag": "Wanneer moet een aanslag inkomstenbelasting worden betaald, en wat volgt als dat niet op tijd gebeurt?",
+  "praktijkvoorbeeld": "Mevrouw Jansen (voorbeeld) krijgt een aanslag inkomstenbelasting. Ze betaalt het bedrag niet binnen de betalingstermijn. De ontvanger stuurt haar daarna een aanmaning."
+ },
+ "aanmaken": {
+  "seq": 3,
+  "type": "werkgebied_aanmaken",
+  "kaart": {
+   "nr": 13,
+   "deel": null,
+   "stap": "samenvatting",
+   "modus": "samenstellen",
+   "soort": "samenvatting",
+   "terug": true,
+   "vraag": "Klopt dit werkgebied?",
+   "opties": [],
+   "totaal": 13,
+   "intake_id": "21493249c49b4e59bc416888171f529e",
+   "meerkeuze": false,
+   "beantwoord": false,
+   "meer_tekst": false,
+   "toelichting": "Pas een onderdeel aan of maak het werkgebied aan; het verschijnt dan bij Werkgebieden, en we gaan meteen verder met de bronnen per deelvraag.",
+   "vrije_tekst": false,
+   "samenvatting": {
+    "doel": "",
+    "naam": "acc-test-2026-12-08-regie Betaling en aanmaning",
+    "context": "",
+    "scenario": [
+     "Oplegging van de aanslag inkomstenbelasting",
+     "Verstrijken van de betalingstermijn zonder betaling",
+     "Verzending van de aanmaning door de ontvanger"
+    ],
+    "aanleiding": "",
+    "afbakening": "",
+    "deelvragen": [
+     "Wanneer moet een aanslag inkomstenbelasting worden betaald?",
+     "Wat zijn de gevolgen als de aanslag niet binnen de betalingstermijn wordt betaald?",
+     "Onder welke voorwaarden stuurt de ontvanger een aanmaning, en welke eisen gelden daarvoor?"
+    ],
+    "regelingen": [],
+    "gebeurtenis": "",
+    "analysevraag": "Wanneer moet een aanslag inkomstenbelasting worden betaald, en wat volgt als dat niet op tijd gebeurt?",
+    "praktijkvoorbeeld": "Mevrouw Jansen (voorbeeld) krijgt een aanslag inkomstenbelasting. Ze betaalt het bedrag niet binnen de betalingstermijn. De ontvanger stuurt haar daarna een aanmaning."
+   },
+   "vooringevuld": [],
+   "overslaanbaar": false
+  },
+  "bronnen": [],
+  "scenario": {
+   "soort": "maak",
+   "inhoud": {
+    "naam": "Happy scenario acc-test-2026-12-08-regie Betaling en aanmaning",
+    "happy": true,
+    "stappen": [
+     {
+      "soort": "gebeurtenis",
+      "moment": "",
+      "gebeurtenis": "Oplegging van de aanslag inkomstenbelasting"
+     },
+     {
+      "soort": "tijdsverloop",
+      "moment": "",
+      "gebeurtenis": "Verstrijken van de betalingstermijn zonder betaling"
+     },
+     {
+      "soort": "handeling",
+      "moment": "",
+      "gebeurtenis": "Verzending van de aanmaning door de ontvanger"
+     }
+    ],
+    "afwijking": "",
+    "variant_van": "",
+    "rechtssubject": {
+     "rol": "de belastingschuldige",
+     "naam": "Mevrouw Jansen (voorbeeld)"
+    },
+    "praktijkvoorbeeld_id": ""
+   },
+   "herkomst": "lex"
+  },
+  "intake_id": "21493249c49b4e59bc416888171f529e",
+  "werkgebied": {
+   "doel": "",
+   "naam": "acc-test-2026-12-08-regie Betaling en aanmaning",
+   "context": "",
+   "intake_id": "21493249c49b4e59bc416888171f529e",
+   "typologie": "",
+   "aanleiding": "",
+   "afbakening": "",
+   "deelvragen": [
+    {
+     "vraag": "Wanneer moet een aanslag inkomstenbelasting worden betaald?",
+     "herkomst": "lex"
+    },
+    {
+     "vraag": "Wat zijn de gevolgen als de aanslag niet binnen de betalingstermijn wordt betaald?",
+     "herkomst": "lex"
+    },
+    {
+     "vraag": "Onder welke voorwaarden stuurt de ontvanger een aanmaning, en welke eisen gelden daarvoor?",
+     "herkomst": "lex"
+    }
+   ],
+   "doel_codes": [],
+   "regelingen": [],
+   "gebeurtenis": "",
+   "analysevraag": "Wanneer moet een aanslag inkomstenbelasting worden betaald, en wat volgt als dat niet op tijd gebeurt?",
+   "aanleiding_code": "",
+   "praktijkvoorbeeld": "Mevrouw Jansen (voorbeeld) krijgt een aanslag inkomstenbelasting. Ze betaalt het bedrag niet binnen de betalingstermijn. De ontvanger stuurt haar daarna een aanmaning."
+  },
+  "koppelingen": [
+   {
+    "stap": 0,
+    "deelvragen": [
+     "Wanneer moet een aanslag inkomstenbelasting worden betaald?"
+    ]
+   },
+   {
+    "stap": 1,
+    "deelvragen": [
+     "Wanneer moet een aanslag inkomstenbelasting worden betaald?",
+     "Wat zijn de gevolgen als de aanslag niet binnen de betalingstermijn wordt betaald?"
+    ]
+   },
+   {
+    "stap": 2,
+    "deelvragen": [
+     "Wat zijn de gevolgen als de aanslag niet binnen de betalingstermijn wordt betaald?",
+     "Onder welke voorwaarden stuurt de ontvanger een aanmaning, en welke eisen gelden daarvoor?"
+    ]
+   }
+  ]
+ },
+ "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6",
+ "tokens": 12259
+}

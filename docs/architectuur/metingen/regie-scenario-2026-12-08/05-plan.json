@@ -1,0 +1,62 @@
+{
+ "label": "05-plan",
+ "conv": "bdae05a71b8c43f9",
+ "runId": "707ecc30d2494967ae318bca76cfdc99",
+ "klaar": true,
+ "seconden": 1,
+ "tokens": 0,
+ "tekst": "**Stap S01.1 (Oplegging van de aanslag inkomstenbelasting) · fase 3a: de begrippen voorstellen uit die annotaties**\n\nIn een eigen deelgesprek: de begrippen-agent stelt de begrippen voor, uit wat er nu geannoteerd is.\n\n- Begrippen · stap S01.1 (Oplegging van de aanslag inkomstenbelasting)\n\nDat kost geen tokens: de agent werkt in code, zonder model. Wat hij voorstelt, is een concept; accorderen doe jij.\nEr lopen er hoogstens 2 tegelijk. Laat dit venster open tot het klaar is; wat af is, blijft staan als het onderweg stopt.\n\nOver de volgorde:\n- 1 deelvraag hangt aan geen stap; die doe ik aan het eind.\n- Stap S01.1 (Oplegging van de aanslag inkomstenbelasting), fase 2: niets te doen.",
+ "bevestiging": {
+  "soort": "regie",
+  "aantal": 1,
+  "plan_id": "ce30010ab1d44be7",
+  "opdracht": "begrippen",
+  "volgorde": true,
+  "schatting": 0,
+  "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+ },
+ "regie": [],
+ "taken": [],
+ "soorten": [
+  "opgeslagen",
+  "done"
+ ],
+ "opgeslagen": [
+  {
+   "seq": 2,
+   "type": "opgeslagen",
+   "run_id": "707ecc30d2494967ae318bca76cfdc99",
+   "bevestiging": {
+    "soort": "regie",
+    "aantal": 1,
+    "plan_id": "ce30010ab1d44be7",
+    "opdracht": "begrippen",
+    "volgorde": true,
+    "schatting": 0,
+    "werkgebied_id": "029b45c6-f17b-4af3-835f-991d228b58d6"
+   }
+  }
+ ],
+ "stand": {
+  "telling": {
+   "regie": {
+    "voorlopig_afgerond": 2
+   }
+  },
+  "afgekapt": 0,
+  "onderwerpen": [
+   {
+    "soort": "regie",
+    "onderwerp": "1:st-1f256d8e54",
+    "label": "stap S01.1 (Oplegging van de aanslag inkomstenbelasting) · fase 1",
+    "stand": "voorlopig_afgerond"
+   },
+   {
+    "soort": "regie",
+    "onderwerp": "3a:basis",
+    "label": "de basisformuleringen (rechtssubjecten en rechtsobjecten) · fase 3a",
+    "stand": "voorlopig_afgerond"
+   }
+  ]
+ }
+}
