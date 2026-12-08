@@ -24,12 +24,19 @@ aan en start niets.
 **De stand** staat bij de api, als `werkvoortgang` met soort `regie` en onderwerp `<fase>:<eenheid>` (`onderwerp`). Een
 fase die voorlopig afgerond of beoordeeld is, is gedaan; de rest niet. Zo breekt een herladen, een tussenvraag of een
 ander gesprek niets.
+
+**De set van het werkgebied** (G8, bouwplan fase 4 §8): een fase die niet in de set activiteiten van het werkgebied
+staat, slaat de regie over, met een melding. De set is de keuze van de jurist (`activiteiten.gekozen`); zonder keuze
+het advies bij de aanleiding (`jas_startactiviteiten.advies`); zonder aanleiding (of zonder advies) doet de regie alles,
+zoals vóór G8. Welke activiteiten een fase dragen, staat op één plek: `ACTIVITEITEN_VAN_FASE`.
 """
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal
+
+from .. import jas_startactiviteiten as startactiviteiten
 
 Ordening = Literal["scenario", "deelvraag"]
 Fase = Literal["1", "2", "3a", "3b", "4", "5"]
@@ -57,6 +64,14 @@ BASIS = "basis"
 WERKGEBIED = "werkgebied"
 LOS = "los"
 
+#: De activiteiten van de methode (`startactiviteiten.json`) die een fase van de regie dragen (G8). Een fase staat in de
+#: set als minstens één van haar activiteiten erin staat.
+ACTIVITEITEN_VAN_FASE: dict[Fase, tuple[str, ...]] = {
+    "1": ("1f", "1g"), "2": ("2a", "2b", "2c"), "3a": ("3a",), "3b": ("3b",), "4": ("4a",), "5": ("5",)}
+#: Waar de jurist de set aanpast (de werkplek, `OverzichtTab`).
+SET_AANPASSEN = "Pas de set aan op de werkgebiedpagina, tab *Overzicht*, blok *Startactiviteiten*."
+Herkomst = Literal["gekozen", "advies", "alles"]
+
 #: De tekst van de fasen, zoals Lex hem vóór de eerste fase zegt (`regisseur.FASEN_TEKST`) en de catalogus hem leest.
 FASEN_TEKST = ("Dit doe ik in fasen, met jou ertussen:\n"
                + "".join(f"{f}. {tekst};\n" for f, _, tekst in FASEN[:-1])
@@ -82,11 +97,13 @@ class Eenheid:
     deelvragen: tuple[Deelvraag, ...] = ()
     variant: bool = False
     scenario_id: str = ""
+    #: De fasen die niet in de set van het werkgebied staan (G8): die slaat de regie over.
+    buiten_set: frozenset[str] = frozenset()
 
     @property
     def fasen(self) -> tuple[Fase, ...]:
-        """De fasen van de regie bij deze eenheid: de basis is alleen begrippen."""
-        return ("3a",) if self.soort == "basis" else REGIE_FASEN
+        """De fasen van de regie bij deze eenheid: de basis is alleen begrippen, en een fase buiten de set valt weg."""
+        return tuple(f for f in (("3a",) if self.soort == "basis" else REGIE_FASEN) if f not in self.buiten_set)
 
 
 @dataclass(frozen=True)
@@ -94,6 +111,50 @@ class Werkvolgorde:
     ordening: Ordening
     eenheden: tuple[Eenheid, ...]
     meldingen: tuple[str, ...] = ()
+    #: Waar de set vandaan komt: de keuze van de jurist, het advies bij de aanleiding, of alles (geen aanleiding).
+    herkomst: Herkomst = "alles"
+    #: De fasen (ook 4 en 5) die niet in de set staan, in de volgorde van de methode.
+    buiten_set: tuple[Fase, ...] = ()
+
+
+def geldende_set(werkgebied: dict[str, Any]) -> tuple[frozenset[str] | None, Herkomst]:
+    """De set activiteiten die voor de regie geldt: de keuze van de jurist, anders het advies bij de aanleiding, anders
+    None (alles)."""
+    keuze = werkgebied.get("activiteiten")
+    if isinstance(keuze, dict) and isinstance(keuze.get("gekozen"), list):
+        return frozenset(str(c) for c in keuze["gekozen"]), "gekozen"
+    advies = startactiviteiten.advies(werkgebied.get("aanleiding_code"))
+    if advies is not None:
+        return frozenset(advies["activiteiten"]), "advies"
+    return None, "alles"
+
+
+def fasen_buiten(codes: frozenset[str] | None) -> tuple[Fase, ...]:
+    """De fasen waarvan geen enkele activiteit in de set staat (geen set: geen)."""
+    if codes is None:
+        return ()
+    return tuple(f for f, _, _ in FASEN if not set(ACTIVITEITEN_VAN_FASE[f]) & codes)
+
+
+def _activiteit_tekst(fase: Fase) -> str:
+    codes = ACTIVITEITEN_VAN_FASE[fase]
+    if len(codes) == 1:
+        return f"activiteit {codes[0]}"
+    if fase == "2":
+        return f"activiteiten {codes[0]}–{codes[-1]}"
+    return "activiteiten " + ", ".join(codes[:-1]) + f" en {codes[-1]}"
+
+
+def set_melding(fasen: tuple[Fase, ...], herkomst: Herkomst) -> str:
+    """De melding bij de fasen die de regie overslaat omdat ze niet in de set staan."""
+    delen = [_activiteit_tekst(f) for f in fasen]
+    opsomming = delen[0] if len(delen) == 1 else ", ".join(delen[:-1]) + f" en {delen[-1]}"
+    meer = len(delen) > 1 or "activiteiten" in delen[0]
+    welke = ("de set van dit werkgebied (het advies bij de aanleiding: je koos nog geen set)" if herkomst == "advies"
+             else "de set van dit werkgebied")
+    fase_tekst = ", ".join(f"fase {f}" for f in fasen)
+    return (f"{opsomming[0].upper()}{opsomming[1:]} {'staan' if meer else 'staat'} niet in {welke}; "
+            f"{fase_tekst} sla ik over. {SET_AANPASSEN}")
 
 
 def onderwerp(fase: str, eenheid_id: str) -> str:
@@ -120,7 +181,21 @@ def _stap_label(stap: dict[str, Any]) -> str:
 
 
 def bepaal(werkgebied: dict[str, Any], scenarios: list[dict[str, Any]]) -> Werkvolgorde:
-    """De volgorde van het werkgebied: langs het scenario als dat kan, anders per deelvraag."""
+    """De volgorde van het werkgebied: langs het scenario als dat kan, anders per deelvraag; met alleen de fasen die
+    in de set van het werkgebied staan (G8)."""
+    codes, herkomst = geldende_set(werkgebied)
+    buiten = fasen_buiten(codes)
+    v = _bepaal(werkgebied, scenarios)
+    if not buiten:
+        return replace(v, herkomst=herkomst)
+    eenheden = tuple(replace(e, buiten_set=frozenset(buiten)) for e in v.eenheden)
+    # Een eenheid zonder fase van de regie (de basis zonder 3a) valt weg: er is daar niets te doen.
+    eenheden = tuple(e for e in eenheden if e.fasen or e.soort != "basis")
+    return Werkvolgorde(ordening=v.ordening, eenheden=eenheden, herkomst=herkomst, buiten_set=buiten,
+                        meldingen=(set_melding(buiten, herkomst), *v.meldingen))
+
+
+def _bepaal(werkgebied: dict[str, Any], scenarios: list[dict[str, Any]]) -> Werkvolgorde:
     deelvragen = _actief(werkgebied)
     per_id = {d.id: d for d in deelvragen}
     basis = Eenheid(id=BASIS, soort="basis", label="de basisformuleringen (rechtssubjecten en rechtsobjecten)")
@@ -181,11 +256,13 @@ def kandidaten(volgorde: Werkvolgorde, stand: dict[str, str]) -> list[tuple[Eenh
 
 def afgerond(volgorde: Werkvolgorde, stand: dict[str, str]) -> list[Eenheid]:
     """De stappen waarvan de regie alle fasen deed: daar wacht het naspelen en de open punten op de jurist."""
-    return [e for e in volgorde.eenheden if e.soort != "basis" and all(gedaan(e, f, stand) for f in e.fasen)]
+    return [e for e in volgorde.eenheden
+            if e.soort != "basis" and e.fasen and all(gedaan(e, f, stand) for f in e.fasen)]
 
 
 def aan_jou(volgorde: Werkvolgorde, stand: dict[str, str], scenarios: list[dict[str, Any]]) -> list[str]:
-    """Wat de jurist zelf doet (fase 4 en 5) bij de stappen die de regie afrondde. De regie start het niet."""
+    """Wat de jurist zelf doet (fase 4 en 5) bij de stappen die de regie afrondde. De regie start het niet; een fase die
+    niet in de set staat, noemt ze niet."""
     klaar = afgerond(volgorde, stand)
     if not klaar:
         return []
@@ -195,9 +272,10 @@ def aan_jou(volgorde: Werkvolgorde, stand: dict[str, str], scenarios: list[dict[
     for e in klaar:
         if e.scenario_id:
             per_scenario.setdefault(e.scenario_id, []).append(e)
-    for sid, stappen in per_scenario.items():
+    for sid, stappen in (per_scenario.items() if "4" not in volgorde.buiten_set else ()):
         n = naspeling.get(sid)
         if not n or n.get("opnieuw_naspelen") or not n.get("afgerond"):
             uit.append(f"Fase 4: speel het scenario na tot en met {stappen[-1].label} (tab *Scenario*).")
-    uit.append("Fase 5: besluit de open punten van de regels die er nu zijn (*Kies een lezing*).")
+    if "5" not in volgorde.buiten_set:
+        uit.append("Fase 5: besluit de open punten van de regels die er nu zijn (*Kies een lezing*).")
     return uit

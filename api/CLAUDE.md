@@ -439,7 +439,8 @@ spoor D (*Werkgebied als node*).
   Het advies hangt alleen af van de aanleiding en wordt niet bewaard: `GET` geeft `activiteiten_advies`,
   `activiteiten_afwijkingen` en `activiteiten_zonder_reden`. Een afwijking van het advies zonder reden is 422
   `reden_ontbreekt`; verandert later de aanleiding, dan staat de set er met de afwijkingen zonder reden (geen fout). De
-  typologie verandert het advies niet. Het rapport (schema v4, additief) zet de set in de verantwoording.
+  typologie verandert het advies niet. Het rapport (schema v4, additief) zet de set in de verantwoording, met `geldt`
+  (`gekozen`, `advies` of `alles`): de set die de regie van Lex volgt (graph-qa `regie/werkvolgorde.geldende_set`).
 - **Gedeeld**, zoals de annotaties: elke actieve gebruiker ziet en wijzigt alle werkgebieden; wie
   wat deed staat in `werkgebied_audit` (alleen inserts).
 - **Eén schrijfpad per mutatie** (`werkgebied_store._gewijzigd`): rij-lock op het werkgebied

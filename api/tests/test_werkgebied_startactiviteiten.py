@@ -118,8 +118,23 @@ async def test_de_set_staat_in_de_verantwoording(client):
     assert "Afwijking – 2b Classificeren: Classificeren doet het team later." in tekst
     assert "Afwijking – 1c Juridische scenario's opstellen: nog geen reden gegeven." in tekst
     assert s.open_punt in tekst
+    assert s.geldt == "gekozen" and "Gekozen set: 1a Hoofdvraag formuleren; 2a Markeren." in tekst
+    assert "De regie van Lex volgt deze set" in tekst
 
 
 def test_zonder_keuze_zegt_de_verantwoording_dat():
     tekst = "\n".join(t for _, t in startactiviteiten_regels(Startactiviteiten()))
     assert "Aanleiding: niet gekozen." in tekst and "geen advies" in tekst and "nog geen set" in tekst
+    assert "Zonder set doet de regie van Lex alle fasen." in tekst
+
+
+async def test_zonder_keuze_geldt_het_advies_in_de_verantwoording(client):
+    wg = await _met_codes(client, doel_codes=["webservices"], typologie="it_herbouw")
+    s = _startactiviteiten((await client.get(f"/v1/werkgebieden/{wg['id']}")).json())
+    assert s.gekozen is None and s.advies and s.geldt == "advies"
+    assert s.aanleiding and s.doelen and s.typologie
+    tekst = "\n".join(t for _, t in startactiviteiten_regels(s))
+    assert "Geldende set: advies, niet gekozen." in tekst and "Advies bij deze aanleiding: " in tekst
+    assert "De regie van Lex volgt deze set" in tekst and "Gekozen set" not in tekst
+    # Het JSON-document draagt de herkomst, zodat PDF en Markdown hetzelfde zeggen.
+    assert s.model_dump()["geldt"] == "advies"

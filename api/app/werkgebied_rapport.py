@@ -503,6 +503,9 @@ class Startactiviteiten(_Deel):
     gekozen: list[str] | None = None
     afwijkingen: list[SetAfwijking] = []
     open_punt: str = ""
+    #: Welke set er geldt, en dus welke fasen de regie van Lex doet (G8): de keuze van de jurist, het advies bij de
+    #: aanleiding (niet gekozen), of alles (geen aanleiding en geen keuze).
+    geldt: Literal["gekozen", "advies", "alles"] = "alles"
 
 
 class Verantwoording(_Deel):
@@ -1739,12 +1742,16 @@ def startactiviteiten_regels(s: Startactiviteiten) -> list[Regel]:
         uit.append(("BodyText", "Advies bij deze aanleiding: " + "; ".join(s.advies) + "."))
         if s.open_punt:
             uit.append(("Meta", s.open_punt))
-    if s.gekozen is None:
-        uit.append(("Meta", "De jurist koos nog geen set activiteiten" + (": het advies geldt." if s.advies else ".")))
-    else:
+    if s.geldt == "gekozen" and s.gekozen is not None:
         uit.append(("BodyText", "Gekozen set: " + ("; ".join(s.gekozen) if s.gekozen else "geen activiteiten") + "."))
         for a in s.afwijkingen:
             uit.append(("BodyText", f"Afwijking – {a.activiteit}: " + (a.reden or "nog geen reden gegeven") + "."))
+    elif s.geldt == "advies":
+        uit.append(("BodyText", "Geldende set: advies, niet gekozen."))
+    else:
+        uit.append(("Meta", "De jurist koos nog geen set activiteiten."))
+    uit.append(("Meta", "De regie van Lex volgt deze set: een fase waarvan geen activiteit in de set staat, slaat ze over."
+                if s.geldt != "alles" else "Zonder set doet de regie van Lex alle fasen."))
     return uit
 
 
