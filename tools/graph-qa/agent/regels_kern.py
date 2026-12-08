@@ -23,6 +23,8 @@ from typing import Any
 
 #: De drie soorten dragers van een regel volgens de methode (`references/afleidingsregels.md`, *Waarop een regel rust*).
 DRAGERSOORTEN = ("afleidingsregel", "rechtsbetrekking", "tijdsaanduiding")
+#: De relaties waarlangs een Tijdsaanduiding uit iets anders volgt.
+AFLEIDENDE_RELATIES = ("invoer", "operand")
 _KLASSE = {"Afleidingsregel": "afleidingsregel", "Rechtsbetrekking": "rechtsbetrekking",
            "Tijdsaanduiding": "tijdsaanduiding"}
 ONGELDIG = frozenset({"rejected", "vervangen"})
@@ -38,6 +40,17 @@ def normaal(tekst: str) -> str:
     """Hoofdletters, diakrieten en witruimte weg: zo vergelijkt de agent namen."""
     t = unicodedata.normalize("NFKD", tekst or "").encode("ascii", "ignore").decode()
     return " ".join(t.casefold().split())
+
+
+#: De vorm van een regelbegrip (skill, `afleidingsregels.md`): "bepalen [van] [de|het] <uitvoer>".
+_REGELBEGRIP = re.compile(r"^bepalen\s+(?:van\s+)?(?:de\s+|het\s+|een\s+)?(?P<kern>.+)$")
+
+
+def regelbegrip_kern(naam: str) -> str:
+    """Wat een regelbegrip bepaalt ("bepalen van het aantal termijnen" → "aantal termijnen"), of leeg als de naam geen
+    regelbegrip is."""
+    m = _REGELBEGRIP.match(normaal(naam))
+    return m.group("kern") if m else ""
 
 
 # --- het dossier ----------------------------------------------------------------------------------------------------
@@ -93,6 +106,20 @@ class Dossier:
         p = self.primair.get(element_id)
         return {"id": p["begrip_id"], "naam": p.get("naam", "")} if p else None
 
+    def uitvoer_van_regelbegrip(self, naam: str) -> dict[str, Any] | None:
+        """Het uitvoerbegrip bij een regelbegrip: het begrip met precies wat het bepaalt als naam, anders het langste
+        begrip waarmee dat begint ("de vervaldagen van de termijnen" → "vervaldag"). Nooit een ander regelbegrip."""
+        kern = regelbegrip_kern(naam)
+        if not kern:
+            return None
+        namen = [(normaal(b.get("naam", "")), b) for b in self.begrippen
+                 if b.get("status") != "vervangen" and not regelbegrip_kern(b.get("naam", ""))]
+        exact = next((b for n, b in namen if n == kern), None)
+        if exact:
+            return {"id": exact["id"], "naam": exact.get("naam", "")}
+        langste = max(((n, b) for n, b in namen if n and kern.startswith(n)), key=lambda nb: len(nb[0]), default=None)
+        return {"id": langste[1]["id"], "naam": langste[1].get("naam", "")} if langste else None
+
     def geldende_regels(self) -> list[dict[str, Any]]:
         return [r for r in self.regels if r.get("status") not in NIET_GELDEND]
 
@@ -122,6 +149,7 @@ class Drager:
     uitvoer_tekst: str
     begrip_id: str = ""                         # het uitvoerbegrip, als het er is
     begrip: str = ""
+    regelbegrip_id: str = ""                    # het regelbegrip dat de drager zelf aanduidt, als het er is
 
     @property
     def sleutel(self) -> str:
@@ -139,13 +167,17 @@ def inventaris(d: Dossier) -> list[Drager]:
     - elke Afleidingsregel;
     - een Rechtsbetrekking met voorwaarden, die niet zelf de uitvoer van een Afleidingsregel is (een beslisregel over een
       recht, plicht of bevoegdheid);
-    - een Tijdsaanduiding die met geen Afleidingsregel verbonden is (anders rust de regel op die Afleidingsregel).
+    - een Tijdsaanduiding die een tijdstip afleidt (met invoer of een operand) en met geen Afleidingsregel verbonden is
+      (anders rust de regel op die Afleidingsregel).
     """
     el, rel, sk = d.elementen(), d.relaties(), d.skeletten()
     ar = {i for i, e in el.items() if e.get("klasse") == "Afleidingsregel"}
     uitvoer_van_ar = {_ep(r, "naar").get("id") for r in rel if r.get("type") == "uitvoer" and _ep(r, "van").get("id") in ar}
     met_ar = {k.get("id") for r in rel for k in (_ep(r, "van"), _ep(r, "naar"))
               if _ep(r, "van").get("id") in ar or _ep(r, "naar").get("id") in ar}
+    # Een Tijdsaanduiding is alleen een drager als ze een tijdstip afleidt (bijlage A §2.2): er gaat invoer of een
+    # operand in. Een termijn die alleen iets kwalificeert ("zes weken", relatie `tijd`) is invoer van een regel.
+    afgeleid = {_ep(r, "naar").get("id") for r in rel if r.get("type") in AFLEIDENDE_RELATIES}
     uit: list[Drager] = []
     for i, e in el.items():
         soort = _KLASSE.get(e.get("klasse", ""))
@@ -162,12 +194,18 @@ def inventaris(d: Dossier) -> list[Drager]:
                 continue
             u = {"id": i, "tekst": e.get("tekst", "")}
         else:
-            if i in met_ar:
+            if i in met_ar or i not in afgeleid:
                 continue
             u = {"id": i, "tekst": e.get("tekst", "")}
         b = d.begrip_van(u["id"]) if u["id"] else None
+        # Duidt de drager zelf een regelbegrip aan ("bepalen van het aantal termijnen"), dan is dat het regelbegrip, en
+        # zonder uitvoerformulering met begrip volgt de uitvoer eruit (Termijnen, fase 4c: 12 van de 16 Afleidingsregels).
+        eigen = d.begrip_van(i)
+        rb = eigen if eigen and regelbegrip_kern(eigen.get("naam", "")) else None
+        if rb and not b:
+            b = d.uitvoer_van_regelbegrip(rb["naam"])
         uit.append(Drager(soort, i, e.get("tekst", ""), e["bron_iri"], e["label"], u["id"] or "", u.get("tekst", ""),
-                          (b or {}).get("id", ""), (b or {}).get("naam", "")))
+                          (b or {}).get("id", ""), (b or {}).get("naam", ""), (rb or {}).get("id", "")))
     return _op_keten(d, uit)
 
 
@@ -282,10 +320,11 @@ def concept(d: Dossier, dragers: list[Drager]) -> Concept:
                 gevallen=[], dragers=[], grondslag=[x.element_id for x in dragers], uitvoer_begrip_id=eerste.begrip_id)
     if not eerste.begrip_id:
         c.ontbreekt.append(f"een begrip voor de uitvoer “{eerste.uitvoer_naam}”")
-    regelbegrip = next((b for b in d.begrippen if normaal(b.get("naam", "")) == normaal(f"bepalen {eerste.begrip}")
+    regelbegrip = next((b for b in d.begrippen if regelbegrip_kern(b.get("naam", "")) == normaal(eerste.begrip)
                         and b.get("status") != "vervangen"), None) if eerste.begrip else None
-    if regelbegrip:
-        c.regelbegrip_id = regelbegrip["id"]
+    eigen = next((x.regelbegrip_id for x in dragers if x.regelbegrip_id), "")
+    if eigen or regelbegrip:
+        c.regelbegrip_id = eigen or regelbegrip["id"]
     elif eerste.begrip:
         c.ontbreekt.append(f"het regelbegrip “bepalen {eerste.begrip}”")
     meer = len(dragers) > 1

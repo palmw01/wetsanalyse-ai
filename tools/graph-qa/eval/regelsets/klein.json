@@ -1,7 +1,7 @@
 {
  "schema": "regelmeting/1",
  "naam": "klein",
- "toelichting": "Een eigen kleine set om het meetscript te toetsen (bouwplan fase 4b): een reken- en een beslisregel, een losse tijdsaanduiding, een Afleidingsregel zonder uitvoer en een kring. Geen echte wettekst; de echte meting is Termijnen (sessie 4c).",
+ "toelichting": "Een eigen kleine set om het meetscript te toetsen (bouwplan fase 4b): een reken- en een beslisregel, een losse tijdsaanduiding, een Afleidingsregel zonder uitvoer en een kring. Geen echte wettekst; de echte meting is Termijnen (sessie 4c). e8 leidt een tijdstip af uit e10 en is drager; e11 kwalificeert alleen en is geen drager.",
  "dossier": {
   "schema": "regelset/1",
   "werkgebied_id": "wg-klein",
@@ -187,6 +187,18 @@
        "klasse": "Tijdsaanduiding",
        "tekst": "binnen zes weken",
        "lifecycle": "saved"
+      },
+      {
+       "id": "e10",
+       "klasse": "Variabele",
+       "tekst": "de dagtekening van het aanslagbiljet",
+       "lifecycle": "saved"
+      },
+      {
+       "id": "e11",
+       "klasse": "Tijdsaanduiding",
+       "tekst": "jaarlijks",
+       "lifecycle": "saved"
       }
      ],
      "relaties": [
@@ -204,6 +216,22 @@
         "tekst": "de belastingschuld bedraagt ten hoogste 500"
        },
        "volgorde": null,
+       "lifecycle": "voorgesteld"
+      },
+      {
+       "id": "R5",
+       "type": "invoer",
+       "van": {
+        "soort": "element",
+        "id": "e10",
+        "tekst": "de dagtekening van het aanslagbiljet"
+       },
+       "naar": {
+        "soort": "element",
+        "id": "e8",
+        "tekst": "binnen zes weken"
+       },
+       "volgorde": 1,
        "lifecycle": "voorgesteld"
       }
      ]
@@ -455,7 +483,9 @@
    {
     "uitvoer": "binnen zes weken",
     "soort": "rekenregel",
-    "invoer": [],
+    "invoer": [
+     "de dagtekening van het aanslagbiljet"
+    ],
     "gevallen": 1,
     "grondslag": [
      "e8"

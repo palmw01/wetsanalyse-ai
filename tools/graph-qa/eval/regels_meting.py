@@ -5,8 +5,11 @@ Een set (`eval/regelsets/<naam>.json`, schema `regelmeting/1`) is een dossier in
 
 - `dragers`: per soort drager (afleidingsregel, rechtsbetrekking, tijdsaanduiding) de markeringen;
 - `regels`: per uitvoer de velden van de conceptregel (soort, uitvoer, invoer op volgorde, aantal gevallen, grondslag);
+  meer verwachte regels met dezelfde uitvoer telt de meting als één (`samengevoegd`), en een concept hoort bij de
+  verwachte regel met dezelfde uitvoer, of anders met de meeste gedeelde grondslag;
 - `gaten`: de gaten die de regelspecialist zag (`code` en `waar`: de markering, de regel of de regels van de keten);
-- `uitsluiting`: per uitvoer met meer gevallen de paren met hun uitkomst, en `kringen`.
+- `uitsluiting`: per uitvoer met meer gevallen de paren met hun uitkomst (een kant is een geval, of `{regel_id, geval}`
+  als hetzelfde label in twee regels staat), en `kringen`.
 
 Gemeten wordt wat de kern doet (`regels_kern`): dezelfde functies als de agent, op dezelfde vorm. Termijnen komt uit
 sessie 4c; `klein.json` is een eigen set om dit script te toetsen. De grenzen zijn die van §7.4; een stap die ze niet
@@ -90,17 +93,60 @@ def _gegeven(waarde: Any) -> bool:
     return waarde not in (None, "")
 
 
+def samengevoegd(verwacht: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[list[str]]]:
+    """Eén verwachte regel per uitvoer (ADR-018: één regel per uitvoer, met gevallen). Draagt de set er meer met
+    dezelfde uitvoer (zoals Lex ze na een import kan hebben; het gat `zelfde_uitvoer`), dan telt de meting ze als één:
+    de invoer als vereniging op volgorde, de gevallen opgeteld, de grondslag samen, en de soort alleen als die gelijk is.
+    Wat samengevoegd is, staat in de uitslag."""
+    per: dict[str, list[dict[str, Any]]] = {}
+    for r in verwacht:
+        per.setdefault(kern.normaal(r["uitvoer"]), []).append(r)
+    uit, samen = [], []
+    for rs in per.values():
+        if len(rs) == 1:
+            uit.append(rs[0])
+            continue
+        samen.append([r.get("id") or r["uitvoer"] for r in rs])
+        invoer: list[str] = []
+        for r in rs:
+            invoer += [i for i in r.get("invoer") or [] if kern.normaal(i) not in map(kern.normaal, invoer)]
+        soorten = {r.get("soort") for r in rs}
+        uit.append({"uitvoer": rs[0]["uitvoer"], "soort": soorten.pop() if len(soorten) == 1 else "(verschillend)",
+                    "invoer": invoer, "gevallen": sum(r.get("gevallen") or 0 for r in rs),
+                    "grondslag": sorted({g for r in rs for g in r.get("grondslag") or []})})
+    return uit, samen
+
+
+def _koppel(concepten: list[kern.Concept], verwacht: list[dict[str, Any]]) -> list[kern.Concept | None]:
+    """Per verwachte regel het concept dat erbij hoort: eerst op de uitvoer, anders op de grondslag (de meeste gedeelde
+    dragers). Zo meet een concept met een andere naam voor de uitvoer toch zijn andere velden, en is alleen `uitvoer`
+    fout. Een concept hoort bij hoogstens één verwachte regel."""
+    vrij = list(concepten)
+    uit: list[kern.Concept | None] = []
+    for r in verwacht:
+        c = next((c for c in vrij if kern.normaal(c.uitvoer) == kern.normaal(r["uitvoer"])), None)
+        if c is None:
+            grond = set(r.get("grondslag") or [])
+            c = max((c for c in vrij if grond & set(c.grondslag)), key=lambda c: len(grond & set(c.grondslag)),
+                    default=None)
+        if c is not None:
+            vrij.remove(c)
+        uit.append(c)
+    return uit
+
+
 def meet_concepten(d: kern.Dossier, verwacht: list[dict[str, Any]]) -> dict[str, Any]:
-    """Per veld recall en precisie: een conceptregel hoort bij de verwachte regel met dezelfde uitvoer; een concept
-    zonder verwachte regel telt als fout in de precisie, een verwachte regel zonder concept als gemist."""
+    """Per veld recall en precisie: een conceptregel hoort bij de verwachte regel met dezelfde uitvoer, of anders met de
+    meeste gedeelde grondslag (`_koppel`); een concept zonder verwachte regel telt als fout in de precisie, een
+    verwachte regel zonder concept als gemist."""
+    verwacht, samen = samengevoegd(verwacht)
     concepten = [kern.concept(d, ds) for ds in kern.per_uitvoer(kern.inventaris(d)).values()]
-    per_uitvoer = {kern.normaal(c.uitvoer): c for c in concepten}
+    koppeling = _koppel(concepten, verwacht)
     velden: dict[str, Any] = {}
     afwijkingen: list[dict[str, Any]] = []
     for veld in VELDEN:
         goed = 0
-        for r in verwacht:
-            c = per_uitvoer.get(kern.normaal(r["uitvoer"]))
+        for r, c in zip(verwacht, koppeling, strict=True):
             if c is not None and _veld(c, veld) == _verwacht_veld(r, veld):
                 goed += 1
             elif c is not None:
@@ -108,10 +154,10 @@ def meet_concepten(d: kern.Dossier, verwacht: list[dict[str, Any]]) -> dict[str,
                                     "gegeven": _veld(c, veld)})
         gegeven = sum(_gegeven(_veld(c, veld)) for c in concepten)
         velden[veld] = _maat(goed, len(verwacht), gegeven)
-    verwachte = {kern.normaal(r["uitvoer"]) for r in verwacht}
-    return {"velden": velden, "afwijkingen": afwijkingen,
-            "gemist": sorted(u for u in verwachte if u not in per_uitvoer),
-            "te_veel": sorted(u for u in per_uitvoer if u not in verwachte),
+    gekoppeld = {id(c) for c in koppeling if c is not None}
+    return {"velden": velden, "afwijkingen": afwijkingen, "samengevoegd": samen,
+            "gemist": sorted(r["uitvoer"] for r, c in zip(verwacht, koppeling, strict=True) if c is None),
+            "te_veel": sorted(c.uitvoer for c in concepten if id(c) not in gekoppeld),
             "concepten": [c.als_json() for c in concepten]}
 
 
@@ -131,20 +177,41 @@ def meet_gaten(d: kern.Dossier, verwacht: list[dict[str, Any]]) -> dict[str, Any
 
 # --- uitsluiting ----------------------------------------------------------------------------------------------------
 
-def _paren(uitsluiting: list[dict[str, Any]]) -> dict[tuple[str, frozenset[str]], str]:
-    return {(u["uitvoer_begrip_id"], frozenset((p["a"] if isinstance(p["a"], str) else p["a"]["geval"],
-                                                p["b"] if isinstance(p["b"], str) else p["b"]["geval"]))): p["uitkomst"]
+def _kant(k: Any) -> tuple[str, str]:
+    """Eén kant van een paar als (regel_id, geval). In een set mag een kant alleen het geval zijn; dan is de regel leeg."""
+    return ("", k) if isinstance(k, str) else (k.get("regel_id", ""), k.get("geval", ""))
+
+
+Paar = tuple[str, frozenset[tuple[str, str]]]
+
+
+def _paren(uitsluiting: list[dict[str, Any]]) -> dict[Paar, str]:
+    return {(u["uitvoer_begrip_id"], frozenset((_kant(p["a"]), _kant(p["b"])))): p["uitkomst"]
             for u in uitsluiting for p in u["paren"]}
+
+
+def _zonder_regel(k: Paar) -> Paar:
+    return k[0], frozenset(("", g) for _, g in k[1])
+
+
+def _zoek(k: Paar, gegeven: dict[Paar, str]) -> str | None:
+    """Het gegeven paar bij een verwacht paar. Noemt de set geen regel (alleen gevallen), dan telt het als er precies één
+    gegeven paar met die gevallen is; bij meer (dezelfde labels in twee regels) is het niet te koppelen: geef dan in de
+    set de regel_id mee."""
+    if k in gegeven or any(r for r, _ in k[1]):
+        return gegeven.get(k)
+    kandidaten = [u for g, u in gegeven.items() if _zonder_regel(g) == k]
+    return kandidaten[0] if len(kandidaten) == 1 else None
 
 
 def meet_uitsluiting(d: kern.Dossier, verwacht: list[dict[str, Any]], kringen: list[list[str]]) -> dict[str, Any]:
     v, gegeven = _paren(verwacht), _paren(kern.uitsluiting(d))
-    goed = sum(1 for k, u in v.items() if gegeven.get(k) == u)
+    uitkomst = {k: _zoek(k, gegeven) for k in v}
     vk = {frozenset(k) for k in kringen}
     gk = {frozenset(k) for k in kern.kringen(d)}
-    return {"paren": {**_maat(goed, len(v), len(gegeven)),
-                      "afwijkingen": [{"uitvoer": k[0], "gevallen": sorted(k[1]), "verwacht": u,
-                                       "gegeven": gegeven.get(k)} for k, u in v.items() if gegeven.get(k) != u]},
+    return {"paren": {**_maat(sum(uitkomst[k] == u for k, u in v.items()), len(v), len(gegeven)),
+                      "afwijkingen": [{"uitvoer": k[0], "gevallen": sorted(f"{r}:{g}" if r else g for r, g in k[1]),
+                                       "verwacht": u, "gegeven": uitkomst[k]} for k, u in v.items() if uitkomst[k] != u]},
             "kringen": _maat(len(vk & gk), len(vk), len(gk))}
 
 
@@ -187,6 +254,8 @@ def rapport(u: dict[str, Any]) -> str:
         regels.append(f"- {veld}: recall {_getal(m['recall'])}, precisie {_getal(m['precisie'])}")
     for a in u["opstellen"]["afwijkingen"]:
         regels.append(f"  - {a['uitvoer']} · {a['veld']}: verwacht {a['verwacht']}, gegeven {a['gegeven']}")
+    for s in u["opstellen"]["samengevoegd"]:
+        regels.append(f"- als één regel gemeten (zelfde uitvoer): {', '.join(s)}")
     if u["opstellen"]["gemist"]:
         regels.append(f"- geen concept voor: {', '.join(u['opstellen']['gemist'])}")
     g = u["gaten"]

@@ -49,3 +49,35 @@ def test_een_set_zonder_schema_weigert_het(tmp_path):
     p.write_text('{"dossier": {}}', encoding="utf-8")
     with pytest.raises(ValueError):
         m.laad(p)
+
+
+def test_verwachte_regels_met_dezelfde_uitvoer_tellen_als_een():
+    """ADR-018: één regel per uitvoer. Drie verwachte regels "vervaldag" (Termijnen R2–R4) zijn één meting, niet drie
+    waarvan er hoogstens één goed kan zijn."""
+    rs = [{"id": "R2", "uitvoer": "vervaldag", "soort": "rekenregel", "invoer": ["a", "b"], "gevallen": 1, "grondslag": ["x"]},
+          {"id": "R3", "uitvoer": "Vervaldag", "soort": "rekenregel", "invoer": ["b", "c"], "gevallen": 2, "grondslag": ["y"]}]
+    [r], samen = m.samengevoegd(rs)
+    assert r == {"uitvoer": "vervaldag", "soort": "rekenregel", "invoer": ["a", "b", "c"], "gevallen": 3,
+                 "grondslag": ["x", "y"]}
+    assert samen == [["R2", "R3"]]
+    rs[1]["soort"] = "beslisregel"
+    assert m.samengevoegd(rs)[0][0]["soort"] == "(verschillend)"
+
+
+def test_een_concept_met_een_andere_uitvoer_koppelt_op_de_grondslag():
+    data = copy.deepcopy(m.laad(SET))
+    data["verwacht"]["regels"][0]["uitvoer"] = "bedrag per termijn"
+    o = m.meet(data)["opstellen"]
+    assert o["velden"]["uitvoer"]["recall"] == 0.75 and o["velden"]["invoer"]["recall"] == 1.0
+    assert o["gemist"] == [] and o["te_veel"] == []
+
+
+def test_een_paar_met_hetzelfde_label_in_twee_regels():
+    """Een kant is een geval, of {regel_id, geval} als hetzelfde label in twee regels staat; zonder regel telt alleen een
+    paar dat eenduidig is."""
+    gegeven = {("u", frozenset({("r1", "lid 5"), ("r1", "lid 6")})): "sluiten_uit",
+               ("u", frozenset({("r2", "lid 5"), ("r2", "lid 6")})): "sluiten_niet_uit"}
+    assert m._zoek(("u", frozenset({("r2", "lid 5"), ("r2", "lid 6")})), gegeven) == "sluiten_niet_uit"
+    assert m._zoek(("u", frozenset({("", "lid 5"), ("", "lid 6")})), gegeven) is None
+    del gegeven[("u", frozenset({("r2", "lid 5"), ("r2", "lid 6")}))]
+    assert m._zoek(("u", frozenset({("", "lid 5"), ("", "lid 6")})), gegeven) == "sluiten_uit"

@@ -209,3 +209,36 @@ def test_het_dossier_noemt_de_stand_van_de_regels():
     assert "- termijnbedrag: in behandeling" in tekst
     assert context_tekst({"naam": "Termijnen", "werkvoortgang": {"telling": {}}}) == "Werkgebied: Termijnen", \
         "zonder stand byte-gelijk"
+
+
+# --- de vormen uit Termijnen (fase 4c) ------------------------------------------------------------------------------
+
+def test_een_tijdsaanduiding_die_alleen_kwalificeert_is_geen_drager():
+    """Bijlage A §2.2: alleen een Tijdsaanduiding die een tijdstip afleidt (invoer of operand erin). In Termijnen gaf
+    elke losse termijn ("zes weken") anders een eigen regel (40 dragers, geen enkele verwacht)."""
+    ids = {x.element_id for x in kern.inventaris(_dossier())}
+    assert "e8" in ids and "e11" not in ids
+
+
+@pytest.mark.parametrize(("naam", "kern_"), [("bepalen van het aantal termijnen", "aantal termijnen"),
+                                             ("Bepalen termijnbedrag", "termijnbedrag"),
+                                             ("bepalen van de vervaldagen van de termijnen", "vervaldagen van de termijnen"),
+                                             ("termijnbedrag", "")])
+def test_wat_een_regelbegrip_bepaalt(naam, kern_):
+    assert kern.regelbegrip_kern(naam) == kern_
+
+
+def test_de_uitvoer_volgt_uit_het_regelbegrip_van_de_drager():
+    """Termijnen: aan de Afleidingsregel zelf hangt "bepalen van …", zonder uitvoerrelatie. Dan is dat het regelbegrip,
+    en het uitvoerbegrip het begrip met die naam, of het langste waarmee de naam begint."""
+    d = copy.deepcopy(SET["dossier"])
+    d["bepalingen"][0]["lijst"]["relaties"] = [r for r in d["bepalingen"][0]["lijst"]["relaties"] if r["type"] != "uitvoer"]
+    d["bepalingen"][0]["skelet"]["regels"][0]["uitvoer"] = []
+    d["begrippen"] += [{"id": "rb", "naam": "bepalen van de termijnbedragen", "status": "concept"}]
+    d["primair"]["e1"] = {"begrip_id": "rb", "naam": "bepalen van de termijnbedragen"}
+    dos = kern.Dossier.uit(d)
+    [x] = [x for x in kern.inventaris(dos) if x.element_id == "e1"]
+    assert (x.begrip_id, x.regelbegrip_id) == ("b1", "rb")
+    c = kern.concept(dos, kern.per_uitvoer(kern.inventaris(dos))["b1"])
+    assert c.regelbegrip_id == "rb" and c.uitvoer == "termijnbedrag"
+    assert dos.uitvoer_van_regelbegrip("bepalen van iets anders") is None

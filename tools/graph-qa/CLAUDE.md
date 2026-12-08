@@ -2492,8 +2492,9 @@ reeks) en `doelen`.
   gewone beurt.
 - **De regels-agent** (`agents/regels.py`, kern `agent/regels_kern.py`; ADR-018 bijlage A §2.2, §4, §5; fase 4b, R5):
   een taakagent zonder profiel en zonder model (`MODEL_TAKEN` leeg; K2 is een latere keuze). Taken `inventariseren`
-  (de dragers per soort – afleidingsregel, rechtsbetrekking met voorwaarde, tijdsaanduiding – van onder naar boven langs
-  de keten van de api), `opstellen` (per uitvoer zonder regel een conceptregel uit het regelskelet, herkomst `lex`, met de
+  (de dragers per soort – afleidingsregel, rechtsbetrekking met voorwaarde, tijdsaanduiding die een tijdstip afleidt (invoer
+  of operand erin) – van onder naar boven langs de keten van de api; duidt een drager zelf een regelbegrip aan, "bepalen
+  van het aantal termijnen", dan volgt de uitvoer daaruit, `regelbegrip_kern`), `opstellen` (per uitvoer zonder regel een conceptregel uit het regelskelet, herkomst `lex`, met de
   stand `starten`/`afronden` bij de api), `volledigheidstoets` (de gaten van de api, niet nagerekend), `uitsluiting_toetsen`
   (per paar gevallen: sluiten uit, sluiten niet uit, niet vast te stellen; en kringen in de keten) en `voorbeelden`
   (normaal, niet vervuld en grenswaarden uit de voorwaarden van één regel, uitkomst open). **Hij leest, hij bouwt niet na**:
@@ -2506,7 +2507,9 @@ reeks) en `doelen`.
 - **De meting van de regels-agent** (`eval/regels_meting.py`, bijlage A §7.1 en §7.4): op een bevroren set
   (`eval/regelsets/<naam>.json`, schema `regelmeting/1`: een dossier `regelset/1` plus de verwachting) de recall per
   dragersoort, per veld recall en precisie (soort, uitvoer, invoer op volgorde, aantal gevallen, grondslag), de gaten en de
-  uitsluiting met kringen; exit 1 onder de grenzen van §7.4. `klein.json` toetst het script; de set van Termijnen komt uit
+  uitsluiting met kringen; exit 1 onder de grenzen van §7.4. Verwachte regels met dezelfde uitvoer telt het als één
+  (`samengevoegd`), een concept koppelt op de uitvoer of anders op de grondslag, en een kant van een paar mag
+  `{regel_id, geval}` zijn. `klein.json` toetst het script; de set van Termijnen komt uit
   sessie 4c. `uv run python -m eval.regels_meting eval/regelsets/klein.json --naar <map>`;
   `tests/evals/test_regels_meting.py`.
 - **Uitvoering**: `agent_taak` draait de async agent op de event loop van de beurt
