@@ -238,6 +238,10 @@ Uit de verkenning van `origin/master` (8 dec 2026):
     kaartrun van het begrip.
   - Tests: `tools/graph-qa/tests/werkgebied/test_leesronde.py`, de routeringsset en de vraagLex- en open-punten-tests
     in de frontend.
+  - Meting (8 dec 2026, licht, [`metingen/leesronde-2026-12-08/`](metingen/leesronde-2026-12-08/README.md)): op K1 van
+    Termijnen, het enige punt met zo'n toets, kost de ronde 401k tokens. De rechtspraak legt terecht niets vast. De MvT
+    komt bij het punt, maar de passage plakt drie plekken uit het stuk aan elkaar, de duiding begint midden in een zin, en
+    het aanbod *Zal ik verder lezen?* valt weg. Die drie zijn nog open.
 
 ## 7. Beslisvragen
 

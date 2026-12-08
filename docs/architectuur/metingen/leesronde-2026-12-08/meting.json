@@ -1,0 +1,99 @@
+{
+ "code": "1a42358e (bundel #2224)",
+ "werkgebied": "Termijnen (8902a152-3120-4209-a116-2faccfa79973)",
+ "open_punt": {
+  "id": "74f98e5d-f679-455f-9723-1d775fa6427c",
+  "label": "K1",
+  "te_toetsen": [
+   "wetsgeschiedenis: de memorie van toelichting bij art. 72 Mijnbouwwet",
+   "jurisprudentie: rechtspraak over art. 72 Mijnbouwwet"
+  ],
+  "keuze_voor": "C (gekozen, revisie 2)",
+  "keuze_na": "C (gekozen, revisie 3)",
+  "getoetst_na": [
+   false,
+   false
+  ]
+ },
+ "beurt_1_plan": {
+  "run_id": "7e7a2b33f3dd4944940697bba7cc67ea",
+  "route": "leesronde",
+  "modelrondes": 0,
+  "tokens": 0,
+  "duur_ms": 5989,
+  "taken": [
+   "wetsgeschiedenis_lezen",
+   "rechtspraak_lezen"
+  ],
+  "kaart": "sa_start, schatting ~600.000, plafond ~2.079.390"
+ },
+ "beurt_2_klik": {
+  "run_id": "c8a666953b5c48bd8279c1ac803baced",
+  "route": "subagent_vervolg",
+  "duur_ms": 137578,
+  "kinderen": [
+   {
+    "profiel": "wetsgeschiedenis_lezen",
+    "run_id": "58a472b5fc984e95b41cfbfc9340a57f",
+    "uitkomst": "niet_gelukt",
+    "aanroepen_model": 10,
+    "som": {
+     "invoer": 14,
+     "uitvoer": 2481,
+     "cache_lees": 154450,
+     "cache_schrijf": 24949
+    },
+    "gelezen": [
+     "BWBR0014168",
+     "Stb. 2002, 542",
+     "Stb. 2002, 603",
+     "Artikel 72",
+     "kst-26219-3"
+    ],
+    "geciteerd_in_extern": [
+     "kst-26219-3"
+    ],
+    "aanbod": true
+   },
+   {
+    "profiel": "rechtspraak_lezen",
+    "run_id": "c6eab6d504aa41da85c21a4fba300960",
+    "uitkomst": "niet_gelukt",
+    "aanroepen_model": 8,
+    "som": {
+     "invoer": 12,
+     "uitvoer": 3645,
+     "cache_lees": 170242,
+     "cache_schrijf": 45409
+    },
+    "gelezen_aantal": 13,
+    "geciteerd_in_extern": [],
+    "aanbod": true
+   }
+  ],
+  "eindtekst": "bij het punt (niet over één lezing): kst-26219-3",
+  "vraagkaart_aanbod_getoond": false
+ },
+ "tokens": {
+  "som_kinderen": 401202,
+  "verbruik_voor": 1682439,
+  "verbruik_na": 2087328,
+  "delta": 404889,
+  "plafond": 600000
+ },
+ "onderbouwing_vastgelegd": [
+  {
+   "bij": "het punt",
+   "soort": "wetsgeschiedenis",
+   "vindplaats": "kst-26219-3",
+   "instantie": "",
+   "duiding_begin": ", dossier 26219, datum 1998-09-29) bevat een paragraaf 7.8 …",
+   "passage": "In de huidige situatie is bij de verschillende afdrachten veelal niet expliciet bepaald op welk tijdstip een te betalen bedrag verschuldigd is en wanneer het verschuldigde bedrag dient te worden betaald. Het wetsvoorstel bevat een heldere en eenduidige regeling. De algemeen geldende regel wordt dat het te betalen bedrag verschuldigd is met ingang van de dag na die waarop het aan de houder of medehouder is bekendgemaakt. Een uitzondering geldt voor het oppervlakterecht dat in beginsel jaarlijks op 1 april verschuldigd is. Voor alle afdrachten geldt dat de betaling van het verschuldigde bedrag dient plaats te vinden binnen één maand na het tijdstip waarop het verschuldigd is geworden. De ingebrekestellende kracht van artikel 80, eerste lid, maakt dat niet-nakoming binnen de gestelde betalingstermijn er toe leidt dat de afdrachtplichtige zonder nadere ingebrekestelling in verzuim is. Over niet tijdig betaalde bedragen is rente verschuldigd. Het rentepercentage is gelijk aan dat van de invorderingsrente ingevolge de Invorderingswet 1990. Om redenen van redelijkheid en billijkheid is besloten in paragraaf 5.1.4. (cijns) en paragraaf 5.1.5. (winstaandeel) bepalingen op te nemen die betrekking hebben op het over en weer betalen van een rentevergoeding over de ten opzichte van de vooruitbetalingen teveel of te weinig betaalde bedragen aan cijns of winstaandeel. Deze regelingen sluiten aan op hetgeen in de belastingsfeer gebruikelijk is. Indien bijvoorbeeld bij de vaststelling van de resultatenrekening blijkt dat een maatschappij teveel winstaandeel vooruit heeft betaald, krijgt zij het teveel betaalde met daarover een rentevergoeding terug. Anderzijds zal over het te weinig vooruitbetaalde bedrag een rente aan de staat vergoed dienen te worden. Dit rentepercentage stemt overeen met het percentage van de heffingsrente uit de Algemene Wet inzake Rijksbelastingen. De onder de huidige regeling geboden mogelijkheid aan een onderneming om uitstel van betaling van het bestreden bedrag te vragen in het geval deze bezwaar of beroep heeft aangetekend of arbitrage heeft aangevraagd, is in artikel 81 geformaliseerd. Over het bedrag waarvoor uitstel van betaling is verleend wordt eveneens de heffingsrente berekend. Het komt voor dat ondernemingen niet tijdig hun resultatenrekening indienen. Tot nu toe heeft de staat geen sanctiemogelijkheid, anders dan het onevenredig zware middel van intrekking van de vergunning. Teneinde ondernemingen te bewegen tijdig en volledig de noodzakelijke gegevens te verstrekken, voert het wetsvoorstel de mogelijkheid tot het opleggen van een bestuurlijke boete in. Die heeft zowel betrekking op het indienen van de resultatenrekening als op het verstrekken van gegevens voor de vaststelling van de vooruitbetaling van het winstaandeel en de cijns. De boete is pas verschuldigd als het boetebesluit onherroepelijk is geworden. Er is dus geen betalingsverplichting hangende een bezwaar- of beroepsprocedure. Om te voorkomen dat louter vanwege het rentevoordeel bezwaar of beroep tegen het boetebesluit wordt aangetekend, bepaalt het wetsvoorstel dat de heffingsrente in rekening wordt gebracht vanaf het einde van de bezwaartermijn tot het moment waarop het boetebesluit onherroepelijk is geworden. Op de betalingstermijnen (artikel 80, eerste en tweede lid), de regeling van de vertragingsrente en de mogelijkheid van bestuurlijke boete bij niet tijdig verstrekken van gegevens (artikel 83) is reeds ingegaan in paragraaf 7.8 van het algemeen deel van deze memorie. De regeling in artikel 80, derde tot en met zevende lid, van de invordering bij dwangbevel is overgenomen uit de Mijnwet continentaal plat (zie artikel 24 van die wet). Dit artikel treft een overgangsvoorziening in verband met de afdrachten. Op de afdrachten die verschuldigd zijn geworden vóór de inwerkingtreding van deze wet, blijft na die inwerkingtreding het oude recht van toepassing, behalve wat betreft de in afdeling 5.4 opgenomen regeling van de betaling en invordering…"
+  }
+ ],
+ "toets_passage": {
+  "bron": "https://zoek.officielebekendmakingen.nl/kst-26219-3.xml (630 alinea's)",
+  "uitkomst": "alinea's 189, 190, 191, 192, 193 heel en letterlijk; daarna 476 heel; daarna het begin van 562, afgekapt",
+  "aaneengesloten": false
+ }
+}
