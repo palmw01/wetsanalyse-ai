@@ -1874,6 +1874,10 @@ geen regels op (R5/R6 wachten op het akkoord over de agentische laag): je leest,
   en dragende passages (akkoord of afwijzen per drager); rechts de beoordeling (de poort van de api letterlijk, de signalen,
   accorderen met een verplichte reden, afwijzen met reden, heropenen), *In de keten* (volgt op, leidt tot) en de historie.
   Geen Lex-knoppen.
+- **Lex rekent** (plan methode-gaten fase 5a, G16 stap 2): bij elk voorbeeld zet de kaart wat de evaluator van de api
+  uitrekent (`Regel.rekenen`, `lexRekent` in `lib/regels.ts`): "Lex rekent: … (geval 2)", de stappen als `title`, en
+  `berekend_wijkt_af` als signaal ernaast. Een regel die niet rekenbaar is, zegt dat één keer boven de voorbeelden
+  (`rekenenNiet`), niet bij elk voorbeeld. Het oordeel blijft een knop van de jurist; de berekening verandert er niets aan.
 - **De keten** (`RegelKeten`) is het artefact *Afleidingsregels* van het werkgebied (`ARTEFACT_SOORTEN`, pagina
   `artefacten/regels`): de regels van onder naar boven, de basisgegevens, de signalen, en de afgewezen of vervangen regels
   apart; een rij is `ObjectRij` (naast het gesprek met `onKies`, zodat hij in hetzelfde paneel opent).

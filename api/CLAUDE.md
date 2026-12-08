@@ -112,6 +112,7 @@ ombouwen zonder reden.
 | `begrippen_overzicht.py` (router) | Begrippen over werkgebieden heen: zoeken, verifiëren voor Lex, één begrip. |
 | `scenarios.py` (router), `scenario_store.py`, `scenario_contracts.py`, `scenario_controle.py`, `scenario_naspelen.py` | Juridische scenario's (G10b): stappen met toestand, rechtsfeit en rechtsgevolgen, verwijzingen met `bestaat`, één happy scenario, accorderen, revisies en audit; de controle van 1e en §3.6.1, de signalen van 3c en het naspelen (G10e). |
 | `regels.py` (router), `regel_store.py`, `regel_contracts.py`, `regeltekst.py` | Afleidingsregels (ADR-018): regels met gevallen, dragers met bewijsstand, de poort, de afgeleide regeltekst, de hiërarchie en parameterwaarden. |
+| `regel_rekenen.py`, `jas_operatoren.py` | De evaluator (G16 stap 2, besluit V5): rekent de voorbeelden van een regel na, puur en zonder opslag; de operatoren zijn gegenereerd uit de skill (`operatoren.json`). Zie §*Afleidingsregels*. |
 | `delegaties.py` (router), `delegatie_store.py`, `delegatie_contracts.py` | Delegaties (ADR-016 §A5): één lopende per gebruiker en één regie per werkgebied, hartslag en afronden. |
 | `werkplaats.py` (router), `werkplaats_store.py` + `bronmodel.werkplaats` | De werkplaats: onderdelen met een eigenaar, versies die alleen aangroeien, poort 1 bij elke opslag, audit en beleid. |
 | `documenten.py` (router), `documenten_store.py`, `documenten_extractie.py` | Eigen documenten (ADR-019): upload, controle, extractie per pagina in een eigen proces, fulltext, gebruik per gesprek, verwijderen met grafsteen, bewaartaak, audit. |
@@ -1213,6 +1214,19 @@ dezelfde bouwstenen (`begrip_store.bewijzen`, `actualiteit`, `in_werkgebied`, `w
   `TEGENSPRAAK`), `invoer_ontbreekt` en `niet_narekenbaar` (een signaal). Andere waarden of gevallen eronder maken een
   nieuw voorbeeld: het oordeel vervalt. Lege lijsten worden niet bewaard (`inhoud_van`). `GET …/voorbeelden` draagt per
   voorbeeld `toets`.
+- **De evaluator** (`regel_rekenen.py`, plan methode-gaten fase 5a, besluit V5): voorspelt per voorbeeld wat de regel
+  oplevert, **het oordeel blijft van de jurist**. Puur, zonder opslag: `_lees` zet `rekenen: {kan, redenen, voorbeelden:
+  [{nr, berekend, berekend_wijkt_af}]}` op de kaart; `GET …/voorbeelden` geeft per voorbeeld `berekend: {stand, geval,
+  uitkomst, waarde, stappen, reden?}` en `berekend_wijkt_af`. Hij volgt de voorrang en beslist de boom driewaardig
+  (`alle`, `een_van`, `niet`): een blad met `geval_van`, of een blad waarvan precies één markering een invoerbegrip met
+  waardebereik `ja_nee` draagt (`begrip_van` uit `_gatgegevens`, de koppeling van het gat `voorwaarde_zonder_begrip`). De
+  uitkomst is een begrip of vaste tekst, of invoer-operator-invoer; een operatorbegrip herkent hij aan naam of
+  alternatieve term in de gegenereerde `jas_operatoren.py` (`.claude/skills/wetsanalyse/operatoren.json`,
+  `tools/graph-qa/scripts/genereer_operatoren.py`, `tests/poort/test_operatoren.py`). Waarden leest hij volgens het
+  waardebereik (`past_in`). Alles wat hij niet kan (tekst rond de begrippen, een onbekende operator, werkdagen, een dag
+  die in de doelmaand niet bestaat) is `niet_te_rekenen` met een reden, nooit een gok; een ontbrekende waarde is
+  `geen_invoer`. `berekend_wijkt_af` is een signaal (geval, datum, getal of ja/nee), geen oordeel, en zwijgt bij
+  `kan_niet`. Tests: `tests/test_regel_rekenen.py` en de bevroren set in `tests/test_regels_termijnen.py`.
 - **Lex leest de regels** (stap 7): `GET /v1/werkgebieden/{id}` draagt `regels` (`regel_store.samenvatting`: een telling
   per status en hoogstens `MAX_SAMENVATTING` regels in het kort, uit het lichte overzicht), en graph-qa leest met
   `search_regels` (`GET /v1/regels`) en `get_regel` (`GET …/regels/{id}`), beide in `agent_toegang.TOEGESTAAN`. Schrijven
@@ -1382,7 +1396,8 @@ komt uit de skill (`references/afleidingsregels.md`, *Wat open blijft*):
 `validatiegevallen.py` (G16, stap 1): `GET /v1/werkgebieden/{id}/validatiegevallen?formaat=json|csv[&download=true]`. De
 voorbeelden waarover de jurist oordeelde, als gevallen om een uitvoeringssysteem mee te toetsen: bij een regel `juist`,
 `onjuist` of `kan_niet`, bij een begrip `wel` of `niet`. Een afgewezen of vervangen regel en een vervangen begrip doen niet
-mee. Elk geval draagt de status van zijn object; `goedgekeurd` is geaccordeerd. CSV met de formuleverdediging van de
+mee. Elk geval draagt de status van zijn object; `goedgekeurd` is geaccordeerd. Een regelgeval draagt `berekend` en
+`berekend_wijkt_af` van de evaluator (§*Afleidingsregels*; in de CSV de kolom `berekend` achteraan, als tekst). CSV met de formuleverdediging van de
 exports (`annotatie_export.cel`). Alleen lezen; niet in `agent_toegang.TOEGESTAAN`. Tests: `tests/test_methode_gaten_fase1.py`.
 
 ## Herleiding

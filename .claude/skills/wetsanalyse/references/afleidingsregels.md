@@ -136,6 +136,33 @@ testset die elk risico dekt.
 Een rekenvoorbeeld dat in de bron zelf staat (een beleidsregel die een termijn voorrekent), hoort als geval in deze
 tabel. Wijkt de regel af van wat de bron voorrekent, dan klopt de regel niet of is er een interpretatie gekozen.
 
+## Narekenen met de operatoren
+
+Grondslag: M01 h.6; M04 H2 *Operator* en *Tijdsaanduiding*; P22. De tabel staat in `operatoren.json` bovenin de skill.
+
+Het platform rekent een voorbeeld na waar dat kan, en zegt waar het niet kan. Het **voorspelt** de uitkomst naast die
+van de jurist; het oordeel over het voorbeeld blijft van de jurist. Een berekening die afwijkt van de uitkomst die de
+jurist opschreef, is een signaal om naar te kijken, nooit een besluit.
+
+Het platform rekent alleen met de operatoren uit de tabel. Een operatorbegrip in de uitkomst van een geval wordt
+herkend als zijn naam of een alternatieve term precies een taalpatroon is. De operanden staan in de volgorde van de
+uitkomst; bij een termijn zegt de soort welke de duur en welke het tijdstip is:
+
+- `som`: twee bedragen, aantallen of percentages opgeteld ("vermeerderd met", "het gezamenlijke bedrag van").
+- `verschil`: het eerste min het tweede ("verminderd met", "na aftrek van").
+- `meer_dan`: ja als het eerste groter is dan het tweede ("meer bedraagt dan").
+- `ten_minste`: ja als het eerste groter is of gelijk ("ten minste", "niet minder dan").
+- `minder_dan`: ja als het eerste kleiner is dan het tweede ("minder bedraagt dan").
+- `ten_hoogste`: ja als het eerste kleiner is of gelijk ("ten hoogste", "niet meer dan").
+- `termijn_na`: het tijdstip een duur na een datum ("na", "later"); dagen, weken, maanden of jaren.
+
+Wat het platform **niet** rekent, zegt het met een reden: een operator die niet in de tabel staat, een uitkomst met
+meer dan één bewerking of met vrije tekst eromheen, een waarde die niet in het waardebereik past, een duur zonder
+eenheid, en een maand waarin de dag niet bestaat (31 januari plus een maand). Het kort een termijn dan niet in op de
+laatste dag van de maand, en het past geen verlenging toe (zoals bij een termijn die op een zaterdag eindigt): dat is
+een interpretatie, en die hoort in een open punt. Een voorwaarde beslist het alleen als ze naar een geval van een
+andere regel verwijst, of als één invoerbegrip met een waardebereik ja/nee haar draagt.
+
 ## Wat open blijft
 
 Leg elk open punt vast met:

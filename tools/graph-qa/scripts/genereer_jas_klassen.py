@@ -178,6 +178,10 @@ def main() -> int:
     from scripts import genereer_regelgaten
     if genereer_regelgaten.main(["--check"] if args.check else []):
         return 1
+    # De operatoren van de evaluator (G16 stap 2, besluit V5) komen ook uit de skill.
+    from scripts import genereer_operatoren
+    if genereer_operatoren.main(["--check"] if args.check else []):
+        return 1
     # De startactiviteiten (G8: aanleiding, doel, typologie, de minimale set) komen ook uit de skill.
     from scripts import genereer_startactiviteiten
     if genereer_startactiviteiten.main(["--check"] if args.check else []):

@@ -94,6 +94,18 @@ Uit de verkenning van `origin/master` (8 dec 2026):
   niet kan, staat als verwachte uitkomst in de set, zodat een verandering zichtbaar wordt.
 - **Klaar als.** Op Termijnen rekent de evaluator elk voorbeeld waarvan de regel alleen bekende operatoren en
   ja/nee-voorwaarden heeft. Hij spreekt geen enkel oordeel `juist` tegen, en de kaart toont het.
+- **Stand (8 dec 2026): gebouwd, PR naar master.**
+  - De tabel staat in `.claude/skills/wetsanalyse/operatoren.json`, met de sectie *Narekenen met de operatoren* in
+    `references/afleidingsregels.md`. De generator is `tools/graph-qa/scripts/genereer_operatoren.py` (meegedraaid door
+    `genereer_jas_klassen.py`), de kopie `api/app/jas_operatoren.py`, de toets `tests/poort/test_operatoren.py`.
+  - De evaluator is `api/app/regel_rekenen.py` (puur). De kaart draagt `rekenen`, `GET …/voorbeelden` per voorbeeld
+    `berekend` en `berekend_wijkt_af`, de validatiegevallen de kolom `berekend`, en de regelkaart toont "Lex rekent: …".
+  - Op de bevroren Termijnen-set (`tools/graph-qa/eval/regels_termijnen/`) is nog geen regel rekenbaar. Alle acht
+    hebben tekst rond hun begrippen in de uitkomst ("het tijdstip dat de … na de … ligt") of een voorwaarde die niet op
+    een ja/nee-invoer rust. De kaart zegt dat één keer. Er is geen tegenspraak met een oordeel `juist`.
+  - R2 met een uitkomst in de vorm invoer-operator-invoer rekent beide voorbeelden van het team precies na
+    (`api/tests/test_regels_termijnen.py`). Rekenen op Termijnen vraagt dus dat de regels hun uitkomst in die vorm
+    vastleggen, met een operatorbegrip "na". Dat is werk voor de jurist, niet voor de evaluator.
 
 ## 4. Deel 5b: het stapvoorstel uit de relaties (G10e; zonder model, geen meting)
 
@@ -181,11 +193,11 @@ Uit de verkenning van `origin/master` (8 dec 2026):
 
 ## 7. Beslisvragen
 
-- **B1. De ingang van G12 zonder R6.** R6 (`keuzes_signaleren`, een modelstap die zelf open punten met `te_toetsen`
+- **B1. De ingang van G12 zonder R6.** *Besloten 8 dec 2026: volgens het voorstel.* R6 (`keuzes_signaleren`, een modelstap die zelf open punten met `te_toetsen`
   maakt) is niet gebouwd. G12 laat een eigen ingang via het open punt toe. Mijn voorstel: G12 neemt de open punten
   zoals ze er zijn (van de jurist, de regels-agent of de import), en R6 blijft in spoor V. Gevolg: G12 werkt alleen
   waar iemand `te_toetsen` invulde.
-- **B2. De operatoren als tabel in de skill.** Mijn voorstel: `operatoren.json` in de skill wetsanalyse, bovenin
+- **B2. De operatoren als tabel in de skill.** *Besloten 8 dec 2026: volgens het voorstel.* Mijn voorstel: `operatoren.json` in de skill wetsanalyse, bovenin
   naast `regelgaten.json`. Die tekst staat buiten de methodemarkers, dus het gedrag van Lex verandert er niet door
   (geen meting volgens ADR-010). Alternatief: de tabel alleen in de api. Dan kent de skill de bewerkingen niet.
 

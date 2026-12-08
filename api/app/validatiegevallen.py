@@ -5,7 +5,8 @@ als lijst om een uitvoeringssysteem of een eigen toets mee te voeden.
 een voorbeeld waarover de jurist oordeelde: bij een regel `juist`, `onjuist` of `kan_niet` (een invoer die zich niet
 voordoet), bij een begrip `wel` of `niet` (een twijfelgeval, `onzeker`, is geen geval). Elk geval draagt de status van
 zijn regel of begrip; `goedgekeurd` betekent dat die geaccordeerd is. Een voorbeeld op `open` staat er niet in: daar is
-nog geen oordeel over. Lex leest dit niet (geen regel in `agent_toegang.TOEGESTAAN`).
+nog geen oordeel over. Bij een regel staat erbij wat Lex uitrekent (`berekend`, G16 stap 2): een voorspelling naast het
+oordeel, niet bewaard. Lex leest dit niet (geen regel in `agent_toegang.TOEGESTAAN`).
 """
 from __future__ import annotations
 
@@ -28,7 +29,7 @@ SCHEMA = "validatiegevallen-v1"
 REGEL_OORDELEN = ("juist", "onjuist", "kan_niet")
 BEGRIP_OORDELEN = ("wel", "niet")
 KOLOMMEN = ("soort", "id", "naam", "status", "goedgekeurd", "nr", "geval", "invoer", "waarden", "uitkomst", "oordeel",
-            "beoordeeld_door", "reden")
+            "beoordeeld_door", "reden", "berekend")
 
 
 def _goedgekeurd(status: str) -> bool:
@@ -50,7 +51,9 @@ def regelgevallen(regels: list[dict]) -> list[dict]:
                         "waarden": [{"begrip": namen.get(w.get("begrip_id", ""), w.get("begrip_id", "")),
                                      "waarde": w.get("waarde", "")} for w in v["waarden"]],
                         "uitkomst": v["uitkomst"], "oordeel": v["oordeel"],
-                        "beoordeeld_door": v["beoordeeld_door"] or "", "reden": v["reden"] or ""})
+                        "beoordeeld_door": v["beoordeeld_door"] or "", "reden": v["reden"] or "",
+                        # Wat Lex uitrekent (G16 stap 2): een voorspelling naast het oordeel, niet bewaard.
+                        "berekend": v["berekend"], "berekend_wijkt_af": v["berekend_wijkt_af"]})
     return uit
 
 
@@ -66,7 +69,8 @@ def begripgevallen(begrippen: list[dict]) -> list[dict]:
             uit.append({"soort": "begrip", "id": b["id"], "naam": i.get("naam", ""), "status": b["status"],
                         "goedgekeurd": _goedgekeurd(b["status"]), "nr": nr, "geval": "", "invoer": v.get("tekst", ""),
                         "waarden": [], "uitkomst": "valt eronder" if v["oordeel"] == "wel" else "valt er niet onder",
-                        "oordeel": v["oordeel"], "beoordeeld_door": "", "reden": v.get("toelichting", "")})
+                        "oordeel": v["oordeel"], "beoordeeld_door": "", "reden": v.get("toelichting", ""),
+                        "berekend": None, "berekend_wijkt_af": None})
     return uit
 
 
@@ -79,6 +83,17 @@ async def verzamel(werkgebied_id: str) -> dict:
             "gevallen": gevallen}
 
 
+def berekend_tekst(b: dict | None) -> str:
+    """Wat Lex uitrekent, als één cel: de uitkomst met het geval, of waarom niet."""
+    if not b:
+        return ""
+    if b["stand"] == "berekend":
+        if b.get("geval") is None:
+            return "geen geval geldt"
+        return (b.get("uitkomst") or "") + (f" (geval {b['geval']})" if b.get("geval") else "")
+    return ("niet te rekenen: " if b["stand"] == "niet_te_rekenen" else "geen invoer: ") + (b.get("reden") or "")
+
+
 def csv_export(data: dict) -> bytes:
     """Eén rij per geval; de waarden als `begrip=waarde; …`. Elke cel met de formuleverdediging van de exports."""
     tekst = io.StringIO()
@@ -86,7 +101,8 @@ def csv_export(data: dict) -> bytes:
     w.writerow(KOLOMMEN)
     for g in data["gevallen"]:
         rij = {**g, "goedgekeurd": "ja" if g["goedgekeurd"] else "nee",
-               "waarden": "; ".join(f"{x['begrip']}={x['waarde']}" for x in g["waarden"])}
+               "waarden": "; ".join(f"{x['begrip']}={x['waarde']}" for x in g["waarden"]),
+               "berekend": berekend_tekst(g.get("berekend"))}
         w.writerow([cel(rij[k]) for k in KOLOMMEN])
     return tekst.getvalue().encode("utf-8-sig")
 

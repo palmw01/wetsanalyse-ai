@@ -11,11 +11,13 @@ import sys
 import pytest
 
 from scripts import (genereer_agentprofielen, genereer_begripverwachting, genereer_bronpakket, genereer_jas_klassen,
-                     genereer_jas_relaties, genereer_regelgaten, genereer_startactiviteiten)
+                     genereer_jas_relaties, genereer_operatoren, genereer_regelgaten,
+                     genereer_startactiviteiten)
 
 KOPIEEN = [  # (module, de constanten met een doelbestand)
     (genereer_begripverwachting, ("API_DOEL", "FRONTEND_DOEL")),
     (genereer_regelgaten, ("API_DOEL",)),
+    (genereer_operatoren, ("API_DOEL",)),
     (genereer_jas_relaties, ("API_DOEL", "GRAPHQA_DOEL", "FRONTEND_DOEL")),
     (genereer_startactiviteiten, ("API_DOEL", "GRAPHQA_DOEL", "FRONTEND_DOEL")),
 ]
@@ -52,6 +54,7 @@ def test_een_python_kopie_schrijven_en_controleren(monkeypatch, tmp_path, capsys
 
 
 @pytest.mark.parametrize("onderdeel", ["genereer_jas_relaties", "genereer_begripverwachting", "genereer_regelgaten",
+                                       "genereer_operatoren",
                                        "genereer_startactiviteiten", "genereer_agentprofielen", "genereer_bronpakket"])
 def test_een_afwijkend_onderdeel_maakt_de_check_rood(monkeypatch, onderdeel):
     from scripts import genereer_agentprofielen as _a, genereer_bronpakket as _b  # noqa: F401 – al geladen

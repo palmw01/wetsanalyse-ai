@@ -1,0 +1,28 @@
+{
+  "uitleg": "De operatoren waarmee het platform de voorbeelden van een afleidingsregel narekent (activiteit 3b en 4, besluit V5 van plan methode-gaten: een beperkte evaluator). Per operator de taalpatronen en de bewerking. Een operatorbegrip in de uitkomst van een geval wordt herkend als zijn naam of een alternatieve term precies een taalpatroon is (zonder hoofdletters en dubbele spaties); een operator die hier niet staat, rekent het platform niet. De operanden staan in de volgorde van de uitkomst, behalve bij termijn_na: daar zegt de soort welke de duur en welke het tijdstip is. De evaluator voorspelt; het oordeel over een voorbeeld is van de jurist. Bron: references/afleidingsregels.md, Narekenen met de operatoren. Broncodes: references/bronnen.md.",
+  "bewerkingen": {
+    "som": "a plus b; beide een bedrag, aantal of percentage van dezelfde soort",
+    "verschil": "a min b; beide een bedrag, aantal of percentage van dezelfde soort",
+    "groter_dan": "ja als a groter is dan b; twee getallen van dezelfde soort of twee datums",
+    "ten_minste": "ja als a groter is dan of gelijk aan b; twee getallen van dezelfde soort of twee datums",
+    "kleiner_dan": "ja als a kleiner is dan b; twee getallen van dezelfde soort of twee datums",
+    "ten_hoogste": "ja als a kleiner is dan of gelijk aan b; twee getallen van dezelfde soort of twee datums",
+    "termijn_na": "het tijdstip een duur na een datum; een dag die in de doelmaand niet bestaat, rekent het platform niet"
+  },
+  "operatoren": {
+    "som": {"bewerking": "som", "bron": ["M01 h.6", "M04 H2 Operator"],
+      "patronen": ["vermeerderd met", "verhoogd met", "het gezamenlijke bedrag van", "opgeteld bij", "plus"]},
+    "verschil": {"bewerking": "verschil", "bron": ["M01 h.6", "M04 H2 Operator"],
+      "patronen": ["verminderd met", "na aftrek van", "min"]},
+    "meer_dan": {"bewerking": "groter_dan", "bron": ["M01 h.6", "M04 H2 Operator"],
+      "patronen": ["meer bedraagt dan", "groter is dan", "hoger is dan", "meer dan", "groter dan", "hoger dan"]},
+    "ten_minste": {"bewerking": "ten_minste", "bron": ["M01 h.6", "M04 H2 Operator"],
+      "patronen": ["ten minste bedraagt", "ten minste", "tenminste", "minimaal", "niet minder dan"]},
+    "minder_dan": {"bewerking": "kleiner_dan", "bron": ["M01 h.6", "M04 H2 Operator"],
+      "patronen": ["minder bedraagt dan", "kleiner is dan", "lager is dan", "minder dan", "kleiner dan", "lager dan"]},
+    "ten_hoogste": {"bewerking": "ten_hoogste", "bron": ["M01 h.6", "M04 H2 Operator"],
+      "patronen": ["ten hoogste bedraagt", "ten hoogste", "maximaal", "niet meer dan"]},
+    "termijn_na": {"bewerking": "termijn_na", "bron": ["M04 H2 Operator", "M04 H2 Tijdsaanduiding"],
+      "patronen": ["na", "later"]}
+  }
+}

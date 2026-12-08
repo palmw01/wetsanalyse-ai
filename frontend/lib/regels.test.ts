@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   DRAGER_ROL_LABEL, REGEL_SOORT_LABEL, VOORBEELD_OORDEEL_LABEL, bronLink, buren, dragerTekst, voorbeeldWaarden, inKetenVolgorde, invoerVan, regelAlsMarkdown,
-  regelsAlsMarkdown, regelsBijBegrip, voorbeeldenBij, type Regel, type RegelKeten,
+  lexRekent, regelsAlsMarkdown, regelsBijBegrip, rekenenNiet, voorbeeldenBij, type Regel, type RegelKeten,
 } from "./regels";
 
 /** R4 van Termijnen in de vorm van de api: één rekenregel met twee gevallen (de vorm van `regel_store._regel`). */
@@ -157,5 +157,30 @@ describe("een regelantwoord (laatste meting na #1797)", () => {
     expect(bronLinkVan({ brontype: "regel", link: "/werkgebieden/w1/regels/r1" })).toBe("/werkgebieden/w1/regels/r1");
     expect(bronLinkVan({ brontype: "regel", link: "https://elders.example/x" })).toBeUndefined();
     expect(bronLinkVan({ brontype: "regel", link: "//elders.example/werkgebieden/w/regels/r" })).toBeUndefined();
+  });
+});
+
+describe("Lex rekent (G16 stap 2)", () => {
+  const berekend = (over: object = {}) => ({ stand: "berekend" as const, geval: "1", uitkomst: "26-04-2026", stappen: ["a"], ...over });
+  it("noemt de uitkomst en bij meer gevallen het geval", () => {
+    const r = r4({ rekenen: { kan: true, redenen: [], voorbeelden: [{ nr: 1, berekend: berekend(), berekend_wijkt_af: null }] } });
+    expect(lexRekent(r, 1)).toEqual({ tekst: "Lex rekent: 26-04-2026 (geval 1)", wijktAf: null, stappen: ["a"] });
+    expect(lexRekent(r, 2)).toBeNull();
+    expect(rekenenNiet(r)).toBeNull();
+  });
+  it("zegt waarom niet, en een afwijking is een signaal", () => {
+    const r = r4({ rekenen: { kan: true, redenen: [], voorbeelden: [
+      { nr: 1, berekend: berekend({ stand: "geen_invoer", uitkomst: null, reden: "Geval 1: geen waarde." }), berekend_wijkt_af: null },
+      { nr: 2, berekend: berekend({ geval: null, uitkomst: null }), berekend_wijkt_af: "Lex vindt dat geen geval geldt." },
+    ] } });
+    expect(lexRekent(r, 1)?.tekst).toBe("Lex rekent niet: Geval 1: geen waarde.");
+    expect(lexRekent(r, 2)).toMatchObject({ tekst: "Lex rekent: geen geval geldt", wijktAf: "Lex vindt dat geen geval geldt." });
+  });
+  it("een regel die niet rekenbaar is, zegt het één keer en niet per voorbeeld", () => {
+    const r = r4({ rekenen: { kan: false, redenen: ["Geval 1: tekst rond de begrippen."], voorbeelden: [
+      { nr: 1, berekend: berekend({ stand: "niet_te_rekenen", uitkomst: null, reden: "x" }), berekend_wijkt_af: null }] } });
+    expect(rekenenNiet(r)).toBe("Lex rekent niet mee: Geval 1: tekst rond de begrippen.");
+    expect(lexRekent(r, 1)).toBeNull();
+    expect(rekenenNiet(r4())).toBeNull();
   });
 });
