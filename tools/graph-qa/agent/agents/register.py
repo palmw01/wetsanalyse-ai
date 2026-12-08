@@ -12,11 +12,12 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from . import Context, Uitkomst, annotatie, begrippen, deelvragen
+from . import Context, Uitkomst, annotatie, begrippen, deelvragen, regels
 
-AGENTS = {"deelvragen": deelvragen, "begrippen": begrippen, "annotatie": annotatie}
+AGENTS = {"deelvragen": deelvragen, "begrippen": begrippen, "annotatie": annotatie, "regels": regels}
 #: Wat de werkplek en de statusregel zeggen.
-NAAM = {"deelvragen": "deelvragen-agent", "begrippen": "begrippen-agent", "annotatie": "annotatie-agent"}
+NAAM = {"deelvragen": "deelvragen-agent", "begrippen": "begrippen-agent", "annotatie": "annotatie-agent",
+        "regels": "regels-agent"}
 
 _DEELVRAAG_NR = re.compile(r"\bdeelvraag\s+(?:nummer\s+|nr\.?\s*)?(\d{1,2})\b", re.I)
 
@@ -56,6 +57,9 @@ def parameters(agent: str, taak: str, *, vraag: str = "", herschreven: str = "",
             p["vraag"] = (herschreven or vraag)[:2000]
         if actie in ("deelvraag_herformuleren", "deelvraag_splitsen"):
             p["soort"] = "splits" if actie == "deelvraag_splitsen" else "herformuleer"
+    elif agent == "regels":
+        if o.get("soort") == "regel" and o.get("id"):
+            p["regel_id"] = o["id"]
     elif agent == "begrippen":
         if o.get("soort") == "begrip" and o.get("id"):
             p["begrip_id"] = o["id"]

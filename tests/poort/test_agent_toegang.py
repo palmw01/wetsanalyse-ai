@@ -37,6 +37,14 @@ BESLISSINGEN = {
     ("POST", "/v1/werkgebieden/{}/open-punten/{}/omhangen"),
     ("POST", "/v1/werkgebieden/{}/regels/{}/voorbeelden/{}/oordeel"),
     ("POST", "/v1/werkgebieden/{}/regels/{}/dragers/{}/verversen"),
+    # Een regel accorderen, heropenen, afwijzen of wissen, en een drager beoordelen (ADR-018 bijlage A §3.2): Lex stelt
+    # een conceptregel voor, de jurist beslist. En het besluit over de stand van het werk (bijlage A §5.4).
+    ("POST", "/v1/werkgebieden/{}/regels/{}/accorderen"),
+    ("POST", "/v1/werkgebieden/{}/regels/{}/heropenen"),
+    ("POST", "/v1/werkgebieden/{}/regels/{}/afwijzen"),
+    ("DELETE", "/v1/werkgebieden/{}/regels/{}"),
+    ("PATCH", "/v1/werkgebieden/{}/regels/{}/dragers/{}"),
+    ("POST", "/v1/werkgebieden/{}/werkvoortgang/{}/{}/besluit"),
     # Een juridisch scenario accorderen of heropenen (G10b): Lex stelt op, de jurist beslist (G10c).
     ("POST", "/v1/werkgebieden/{}/scenarios/{}/accorderen"),
     ("POST", "/v1/werkgebieden/{}/scenarios/{}/heropenen"),

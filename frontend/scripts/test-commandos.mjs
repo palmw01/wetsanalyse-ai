@@ -259,7 +259,7 @@ try {
   await opzet(lp);
   await lp.goto(`${base}/workbench`);
   const lVeld = lp.locator('[data-tour="invoer"] textarea');
-  await lVeld.fill("/regel");
+  await lVeld.fill("/regeli");
   const lMenu = lp.locator("[data-commandomenu]");
   await lMenu.waitFor();
   assert.deepEqual(await lMenu.getByRole("option").locator("span.font-mono").allTextContents(), ["/regelingen"]);

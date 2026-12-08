@@ -324,12 +324,18 @@ Hieronder wat je moet weten om de code te wijzigen.
   en `volgorde`) en `weergave["impliciet"]` in knopen `impliciet` (`impliciet:<id>`, met `klasse`, `label`,
   `toelichting`). Alleen wat is vastgelegd, niets afgeleid; een afgewezen relatie valt weg, en een relatie met een
   eindpunt dat niet in de graaf staat (ander artikel, verworpen, verouderd) ook, geteld in `relaties_weggelaten`.
-  `/samenhang/meer` loopt via `samenhang()` en krijgt ze dus mee; `/graaf` leest ze in één leestransactie
+  `/samenhang/meer` loopt via `samenhangen()` (waar `samenhang()` ook op rust) en krijgt ze dus mee; `/graaf` leest ze in één leestransactie
   (`annotatie_v2_relaties.alle_relaties`), met een impliciete partij alleen als de bronnode van haar laag in beeld is.
   **`/samenhang/meer`** (hoogstens 30 `bron_iri`'s) geeft de samenhang van meerdere doelen in één
-  verzoek en haalt per regeling de bronboom één keer op (`bron_resolver.haal_bronrijen` +
-  `snapshot_uit`); een doel dat niet resolvet staat in `fouten`. Een overzicht opent zo 15 delen met 4
-  bronbomen in plaats van 15.
+  verzoek. De bronrijen komen per regeling uit de cache van `graaf._structuur` (`graaf.lees_rijen`, op `(bwb_id,
+  toestandUrl)`), hoogstens `GELIJKTIJDIGE_BRONBOMEN` tegelijk, en de snapshots worden in een thread gebouwd.
+  `samenhang.samenhangen` rekent per artikel één keer (leden van één artikel delen het werk), leest de markeringen van
+  alle doelen in één leestransactie (`store.markeringen_bij`: alleen elementen, relaties en impliciete partijen, zonder
+  dekking of prullenbak) en haalt de verwijzingen per artikel parallel (`GELIJKTIJDIG`). Zo kostte het per doel de hele
+  `weergave` (≈2 s op acceptatie), en liep een werkgebied met 22 doelen in vijf regelingen op de 30 s van de BFF.
+  Een doel dat niet resolvet staat in `fouten`; een regeling waarvan de bronboom nu niet komt ook, met een eigen melding,
+  en de rest komt gewoon (alleen als geen enkele regeling komt: 503). De werkplek vraagt per regeling apart
+  (`haalSamenhangen`), zodat één trage regeling niet de hele tab laat falen.
   **`/graaf`** (`graaf.py`, `bwb_id` herhaalbaar, leeg = alle) levert de complete graaf in dezelfde
   `Knoop`/`Relatie`-vorm, zonder tekst (≈2 MB JSON voor alles, gzip). Structuur (`haal_bronrijen`) en
   uitgaande verwijzingen (uit de named graph van de regeling, zonder LIMIT) staan per proces in een
@@ -1300,8 +1306,8 @@ dezelfde bouwstenen (`begrip_store.bewijzen`, `actualiteit`, `in_werkgebied`, `w
 - Artefactsoorten: `regel` (ref `werkgebied_id`, `regel_id`) en `regels` (ref `werkgebied_id`), allebei met versies.
 - **Termijnen als eerste bestand** (bouwplan R4, `scripts/importeer_regels_termijnen.py`): zet R1–R8 van het team met hun
   open punten, keuzes en parameterwaarden in Termijnen, via de BFF met een accounttoken uit de omgeving (herkomst `import`).
-  Droog tenzij `--uitvoeren`, idempotent op een sleutel vooraan in de toelichting, en het stopt bij een id dat niet
-  eenduidig oplost. De regels blijven concept: de poort vraagt voorbeelden (activiteit 4). Tests:
+  Droog tenzij `--uitvoeren`, idempotent op een sleutel vooraan in de toelichting. Begrippen en markeringen vindt het op
+  inhoud (tekst, klasse, bronnode), niet op vaste id's, en het stopt bij nul of meer dan één treffer. De regels blijven concept: de poort vraagt voorbeelden (activiteit 4). Tests:
   `tests/test_importeer_regels_termijnen.py`.
 - Tests: `tests/test_regels.py` en `tests/test_regels_termijnen.py` (de ontwikkelset: R1–R8 van Termijnen passen zonder
   vrije tekst).
@@ -1397,6 +1403,28 @@ opgeslagen**. Een keten is een lijst schakels (`{soort, id, label, rol?, …}`),
 - **De ingang**: `soort` geeft een groep per soort, `scenario` een groep per scenario met zijn stappen.
 - **CSV**: één regel per schakel (`KOLOMMEN`), met de formuleverdediging (`annotatie_export.cel`) en `bestandsnaam.met_tijd`.
 - Alleen lezen; niet in `agent_toegang.TOEGESTAAN`. Tests: `tests/test_werkgebied_herleiding.py`.
+
+## Werkvoortgang
+
+`werkvoortgang.py`, `werkvoortgang_contracts.py`; ADR-018 bijlage A §5.4 (besluit 7.12), PR fase 4b (R5). Stijl C, tabel
+`werkvoortgang` in `WERKGEBIED_TABELLEN`.
+
+- **Eén generieke stand** per werkgebied, soort en onderwerp: geen rij = `niet_gestart`, dan `in_behandeling`,
+  `voorlopig_afgerond`, `beoordeeld` en `opnieuw_bekijken`. Regels is de eerste soort (onderwerp = het uitvoerbegrip); de
+  bronselectie (`bronselectie_voortgang`) verhuist later (K3).
+- **Twee routes, twee rollen**: `POST …/werkvoortgang/{soort}/{onderwerp}/stap` (starten, afronden) is van de agent en de
+  werkplek en staat in `agent_toegang.TOEGESTAAN`; `…/besluit` (beoordelen, heropenen) is van de jurist en staat daar nooit in.
+- **Bij regels volgt *beoordeeld* uit het accorderen**: het lezen geeft `beoordeeld` (`afgeleid: true`) zodra een regel met
+  die uitvoer geaccordeerd is, en `beoordelen` via de besluitroute is dan 409 `afgeleid`.
+- **Idempotent**: een stap naar de stand waar de rij al staat doet niets, ook geen revisietoets; anders
+  `verwachte_revisie` → 412.
+- `GET /v1/werkgebieden/{id}` draagt `werkvoortgang` (`samenvatting`: telling per soort en stand, hoogstens
+  `MAX_SAMENVATTING` onderwerpen, `afgekapt`); graph-qa zet het in het dossier van het gesprek.
+- **Het agent-token en de regels**: `POST …/regels` mag met het agent-token alleen met herkomst `lex` (anders 403
+  `herkomst`) en niet naast een regel met dezelfde uitvoer die niet afgewezen of vervangen is (409 `uitvoer_heeft_regel`;
+  `regels._toets_voorstel_van_lex`). Accorderen, heropenen, afwijzen, wissen en een drager beoordelen staan nooit in
+  `TOEGESTAAN`.
+- Tests: `tests/test_werkvoortgang.py`, de rechtentabel en `tests/poort/test_agent_toegang.py`.
 
 ## Werkgebiedtoets
 

@@ -113,8 +113,9 @@ async def _structuur(bwb: str, toestand: str) -> dict:
     async with _SLOTEN.setdefault(f"structuur:{bwb}", asyncio.Lock()):
         if deel := _bewaard(sleutel):   # een gelijktijdig verzoek haalde hem intussen op
             return deel
-        snapshot = snapshot_uit(await haal_bronrijen(bwb), bwb, {})
-        deel = {"snapshot": snapshot, "nodes": store.nodes_van(snapshot),
+        rijen = await haal_bronrijen(bwb)
+        snapshot = snapshot_uit(rijen, bwb, {})
+        deel = {"snapshot": snapshot, "nodes": store.nodes_van(snapshot), "rijen": rijen,
                 "citeertitel": citeertitel_van(snapshot), "gehaald": time.monotonic()}
         for oud in [k for k in _STRUCTUUR if k[0] == bwb]:
             del _STRUCTUUR[oud]         # een vorige toestand van deze regeling is voorbij
@@ -122,6 +123,19 @@ async def _structuur(bwb: str, toestand: str) -> dict:
             del _STRUCTUUR[next(iter(_STRUCTUUR))]
         _STRUCTUUR[sleutel] = deel
         return deel
+
+
+async def lees_rijen(bwb: str) -> list[dict]:
+    """De bronrijen van een regeling voor een leesroute, uit de cache van deze stand (`_structuur`), om er per doel een
+    snapshot uit te bouwen (`bron_resolver.snapshot_uit`): de samenhang van een overzicht (`/samenhang/meer`), die de
+    werkplek na elke annotatiewijziging opnieuw vraagt. Gedeeld: niet wijzigen. Een schrijfroute hoort hier niet."""
+    if not _BWB.match(bwb):
+        raise BronFout("Ongeldig BWB-id")
+    async with httpx.AsyncClient(timeout=30) as client:
+        rijen = [r for r in await sparql_select(client, _toestanden_query([bwb])) if r.get("bwbId") == bwb]
+    if not rijen:
+        raise BronFout("Regeling niet gevonden in de brongraaf")
+    return (await _structuur(bwb, stand_van(rijen[0])))["rijen"]
 
 
 async def lees_bron(doel: dict) -> dict:

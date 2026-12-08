@@ -189,6 +189,8 @@ from . import werkgebied_toets  # noqa: E402 – G5: de werkgebiedtoets langs de
 app.include_router(werkgebied_toets.router, prefix="/v1")
 from . import scenarios  # noqa: E402 – G10b: de juridische scenario's van een werkgebied
 app.include_router(scenarios.router, prefix="/v1")
+from . import werkvoortgang  # noqa: E402 – ADR-018 bijlage A §5.4: de stand van het werk per werkgebied
+app.include_router(werkvoortgang.router, prefix="/v1")
 app.include_router(bronnen_runs.router, prefix="/v1")
 app.include_router(delegaties.router, prefix="/v1")
 app.include_router(berichten.router, prefix="/v1")

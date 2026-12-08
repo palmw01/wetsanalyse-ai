@@ -499,6 +499,19 @@ bronselectie_voortgang = Table("bronselectie_voortgang", metadata,
     # zijn daarna *niet gekozen*; wat een latere zoekopdracht vindt, blijft een voorstel (`bronselectie.gezien_bij`).
     # NULL = een rij van vóór 18 nov 2026: dan geldt de fase alleen, zoals toen.
     Column("gezien", _JSON, nullable=True))
+# --- De stand van het werk per werkgebied (ADR-018 bijlage A §5.4, besluit 7.12) -------
+# Eén generieke stand: soort (`regels`; later `bronselectie`, die nu nog `bronselectie_voortgang` heeft), onderwerp
+# (bij regels het uitvoerbegrip), stand, wie en wanneer. Geen rij = `niet_gestart`. Elke rij draagt een eigen revisie
+# (412). De standen zijn voor elke soort gelijk (`werkvoortgang_contracts.Stand`).
+werkvoortgang = Table("werkvoortgang", metadata,
+    Column("werkgebied_id", String(64), primary_key=True),
+    Column("soort", String(24), primary_key=True),
+    Column("onderwerp", String(64), primary_key=True),
+    Column("stand", String(24), nullable=False),
+    Column("label", String(200), nullable=False, default="", server_default=""),
+    Column("revisie", Integer, nullable=False, default=1),
+    Column("gewijzigd_door", String(64), nullable=False),
+    Column("gewijzigd", _DT, nullable=False))
 # Een besluit over een kandidaat bij één deelvraag: `uitgesloten` (met reden). Opnemen is geen rij
 # hier maar een koppeling van de selectie aan de deelvraag. Het besluit op `bron_kandidaten` blijft het
 # werkgebiedbrede besluit; een uitsluiting daar geldt voor elke deelvraag.

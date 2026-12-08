@@ -1,5 +1,6 @@
 """Het importscript van R4 (`scripts/importeer_regels_termijnen.py`): elk verzoek past in het contract van de api, de
-id's uit het verslag worden opgelost of de import stopt, en een tweede run maakt niets."""
+sleutels uit het verslag worden op inhoud opgelost (een begrip op naam, een markering op bepaling, klasse en tekst) of
+de import stopt, en een tweede run maakt niets."""
 from __future__ import annotations
 
 import importlib.util
@@ -32,9 +33,15 @@ class NepBff:
 
     def __init__(self, begrippen: list[str] | None = None, elementen: list[str] | None = None):
         b, e = _korte_ids()
-        self.begrippen = [{"id": f"{k}-0000-4000-8000-000000000000", "inhoud": {"naam": k}, "status": "geaccordeerd"}
-                          for k in (begrippen if begrippen is not None else sorted(b))]
-        self.elementen = [{"id": f"{k}00000000000000000000"} for k in (elementen if elementen is not None else sorted(e))]
+        # Andere id's dan in november: het script mag alleen op inhoud oplossen.
+        self.begrippen = [{"id": f"nieuw-{i:04d}-4000-8000-000000000000", "inhoud": {"naam": imp.BEGRIPPEN[k]},
+                           "status": "geaccordeerd"}
+                          for i, k in enumerate(begrippen if begrippen is not None else sorted(b))]
+        self.elementen = []
+        for i, k in enumerate(elementen if elementen is not None else sorted(e)):
+            bron, klasse, tekst = imp.MARKERINGEN[k]
+            self.elementen.append({"id": f"el{i:04d}" + "0" * 26, "eigenaar_iri": bron, "klasse": klasse,
+                                   "tekst": tekst})
         self.regels: list[dict] = []
         self.punten: list[dict] = []
         self.waarden: list[dict] = []
@@ -119,12 +126,42 @@ def test_een_onbekend_id_stopt_de_import_voor_er_iets_geschreven_is():
 
 
 def test_een_dubbelzinnig_id_stopt_de_import():
-    b, _ = _korte_ids()
     bff = NepBff()
-    bff.begrippen.append({"id": "de1bae54-ffff-4000-8000-000000000000", "inhoud": {"naam": "x"}, "status": "concept"})
+    bff.begrippen.append({"id": "dubbel-0000-4000-8000-000000000000", "inhoud": {"naam": "Aantal  termijnen"},
+                          "status": "concept"})
     with pytest.raises(imp.ImportFout, match="2 treffers"):
         imp.importeer(bff, WID, uitvoeren=True, log=lambda _: None)
     assert bff.schrijven == []
+
+
+def test_een_vervangen_begrip_telt_niet():
+    bff = NepBff()
+    bff.begrippen.append({"id": "oud-0000-4000-8000-000000000000", "inhoud": {"naam": "aantal termijnen"},
+                          "status": "vervangen"})
+    imp.importeer(bff, WID, uitvoeren=True, log=lambda _: None)
+    assert len(bff.regels) == 8
+
+
+def test_een_markering_met_een_andere_klasse_lost_niet_op():
+    bff = NepBff()
+    el = next(x for x in bff.elementen if x["tekst"].startswith("vindt het eerste lid"))
+    el["klasse"] = "Voorwaarde"
+    with pytest.raises(imp.ImportFout, match="1d46b64dc6aa"):
+        imp.importeer(bff, WID, uitvoeren=True, log=lambda _: None)
+    assert bff.schrijven == []
+
+
+def test_elke_sleutel_heeft_een_inhoud():
+    b, e = _korte_ids()
+    assert b <= set(imp.BEGRIPPEN) and e <= set(imp.MARKERINGEN)
+
+
+def test_de_volle_ids_gaan_mee_niet_de_sleutels():
+    bff = NepBff()
+    imp.importeer(bff, WID, uitvoeren=True, log=lambda _: None)
+    tekst = repr(bff.regels)
+    assert "'b:" not in tekst and "'e:" not in tekst
+    assert any(d["element_id"].startswith("el") for r in bff.regels for d in r["dragers"])
 
 
 def test_r8_is_een_beslisregel_op_de_rechtsbetrekking():

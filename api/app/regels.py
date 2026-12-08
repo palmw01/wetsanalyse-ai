@@ -5,10 +5,11 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from . import regel_store as store, werkgebied_store
-from .auth import require_client
+from .agent_toegang import AGENT_CLIENT
+from .auth import huidige_client, require_client
 from .regel_contracts import (
     Accordering, Afwijzing, DragersToevoegen, DragerVerversing, DragerWijziging, ParameterWaardeInvoer, RegelAanmaak,
     RegelWijziging,
@@ -46,7 +47,23 @@ async def get_lijst(werkgebied_id: str, vorm: Vorm = "volledig", actor: str = De
 
 @router.post("/regels", status_code=201)
 async def post_regel(werkgebied_id: str, req: RegelAanmaak, vorm: Vorm = "volledig", actor: str = Depends(actieve_userid)):
+    if huidige_client.get() == AGENT_CLIENT:
+        await _toets_voorstel_van_lex(werkgebied_id, req)
     return _vorm(await store.maak(await werkgebied_store.haal(werkgebied_id), req, actor, resolve_bron), vorm)
+
+
+async def _toets_voorstel_van_lex(werkgebied_id: str, req: RegelAanmaak) -> None:
+    """De begrenzing van het agent-token (ADR-018 bijlage A §3.2, `regel_voorstellen`): Lex maakt alleen een voorstel
+    (herkomst `lex`, dus een concept dat de jurist accordeert), en niet naast een regel die er al is voor dezelfde
+    uitvoer. Dragers in het werkgebied en de grondslag toetst `store.maak` voor iedereen."""
+    if req.herkomst != "lex":
+        raise HTTPException(403, {"fout": "herkomst", "melding": "Lex maakt alleen een regel met herkomst lex."})
+    uitvoer = req.inhoud.uitvoer_begrip_id
+    if any(r["inhoud"]["uitvoer_begrip_id"] == uitvoer and r["status"] not in ("afgewezen", "vervangen")
+           for r in await store.lijst(werkgebied_id)):
+        raise HTTPException(409, {"fout": "uitvoer_heeft_regel",
+                                  "melding": "Er ligt al een regel met deze uitvoer; vul die aan in plaats van een "
+                                             "tweede voor te stellen."})
 
 
 # Vóór `/regels/{regel_id}`, anders leest de router "hierarchie" als een regel-id.

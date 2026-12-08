@@ -1,0 +1,564 @@
+"""De kern van de regels-agent (R5, ADR-018 bijlage A §2.2): vijf taken in code, zonder model en zonder I/O.
+
+Alles werkt op één **dossier**: wat de api over een werkgebied geeft, in één vorm die ook als bevroren testset in de repo
+kan staan (`eval/regels_meting.py`, schema `regelset/1`):
+
+- `bepalingen`: per bron met de rol *analyseren* de weergave als lijst (`GET weergave?vorm=lijst`: de markeringen en hun
+  relaties) en het skelet (`?vorm=skelet`: per Afleidingsregel de opbouw en de gaten uit `regelskelet.gaten`);
+- `begrippen` (id, naam, status) en `primair` (per markering het begrip dat zij aanduidt);
+- `regels` (de volledige regels, met `gaten` uit `regel_store.regel_gaten`) en `keten` (`GET …/regels/hierarchie`);
+- `voortgang` (`GET …/werkvoortgang?soort=regels`).
+
+De gaten en de keten rekent de api; deze module leest ze en rekent ze niet na (één toets, bijlage A §3.3). Wat de module
+zelf afleidt, is wat er nog niet is: welke uitvoer een regel nodig heeft (`inventaris`), een conceptregel uit het skelet
+(`concept`), of de gevallen van een uitvoer elkaar uitsluiten (`uitsluiting`), en een voorbeeldtabel (`voorbeelden`).
+Lex stelt voor, de jurist beslist: niets hier is een besluit, en een gat is een signaal, geen afwijzing (M-3b-0).
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+from dataclasses import dataclass, field
+from typing import Any
+
+#: De drie soorten dragers van een regel volgens de methode (`references/afleidingsregels.md`, *Waarop een regel rust*).
+DRAGERSOORTEN = ("afleidingsregel", "rechtsbetrekking", "tijdsaanduiding")
+#: De relaties waarlangs een Tijdsaanduiding uit iets anders volgt.
+AFLEIDENDE_RELATIES = ("invoer", "operand")
+_KLASSE = {"Afleidingsregel": "afleidingsregel", "Rechtsbetrekking": "rechtsbetrekking",
+           "Tijdsaanduiding": "tijdsaanduiding"}
+ONGELDIG = frozenset({"rejected", "vervangen"})
+#: Een regel die meedoet (`regel_store.keten` laat dezelfde weg).
+NIET_GELDEND = frozenset({"afgewezen", "vervangen"})
+WAARDEN = frozenset({"Variabele en variabelewaarde", "Parameter en parameterwaarde", "Tijdsaanduiding"})
+PARAMETER = "Parameter en parameterwaarde"
+#: Hoogstens zoveel tekens vaste tekst in een uitkomst (`regel_contracts.MAX_TEKSTDEEL`).
+MAX_TEKSTDEEL = 500
+
+
+def normaal(tekst: str) -> str:
+    """Hoofdletters, diakrieten en witruimte weg: zo vergelijkt de agent namen."""
+    t = unicodedata.normalize("NFKD", tekst or "").encode("ascii", "ignore").decode()
+    return " ".join(t.casefold().split())
+
+
+#: De vorm van een regelbegrip (skill, `afleidingsregels.md`): "bepalen [van] [de|het] <uitvoer>".
+_REGELBEGRIP = re.compile(r"^bepalen\s+(?:van\s+)?(?:de\s+|het\s+|een\s+)?(?P<kern>.+)$")
+
+
+def regelbegrip_kern(naam: str) -> str:
+    """Wat een regelbegrip bepaalt ("bepalen van het aantal termijnen" → "aantal termijnen"), of leeg als de naam geen
+    regelbegrip is."""
+    m = _REGELBEGRIP.match(normaal(naam))
+    return m.group("kern") if m else ""
+
+
+# --- het dossier ----------------------------------------------------------------------------------------------------
+
+@dataclass
+class Dossier:
+    werkgebied_id: str = ""
+    bepalingen: list[dict[str, Any]] = field(default_factory=list)
+    begrippen: list[dict[str, Any]] = field(default_factory=list)
+    primair: dict[str, dict[str, Any]] = field(default_factory=dict)
+    regels: list[dict[str, Any]] = field(default_factory=list)
+    keten: dict[str, Any] = field(default_factory=dict)
+    voortgang: list[dict[str, Any]] = field(default_factory=list)
+
+    @classmethod
+    def uit(cls, data: dict[str, Any]) -> Dossier:
+        return cls(**{k: data.get(k) or v for k, v in (("werkgebied_id", ""), ("bepalingen", []), ("begrippen", []),
+                                                     ("primair", {}), ("regels", []), ("keten", {}),
+                                                     ("voortgang", []))})
+
+    def als_json(self) -> dict[str, Any]:
+        return {"schema": "regelset/1", "werkgebied_id": self.werkgebied_id, "bepalingen": self.bepalingen,
+                "begrippen": self.begrippen, "primair": self.primair, "regels": self.regels, "keten": self.keten,
+                "voortgang": self.voortgang}
+
+    # -- afgeleide indexen --
+
+    def elementen(self) -> dict[str, dict[str, Any]]:
+        """Elke geldige markering van het werkgebied, met haar bepaling; de volgorde is die van de bepalingen."""
+        uit: dict[str, dict[str, Any]] = {}
+        for b in self.bepalingen:
+            for e in (b.get("lijst") or {}).get("elementen") or []:
+                if e.get("lifecycle") != "rejected" and e["id"] not in uit:
+                    uit[e["id"]] = {**e, "bron_iri": b.get("bron_iri", ""), "label": b.get("label", "")}
+        return uit
+
+    def relaties(self) -> list[dict[str, Any]]:
+        gezien: dict[str, dict[str, Any]] = {}
+        for b in self.bepalingen:
+            for r in (b.get("lijst") or {}).get("relaties") or []:
+                if r.get("lifecycle") not in ONGELDIG:
+                    gezien.setdefault(r["id"], r)
+        return list(gezien.values())
+
+    def skeletten(self) -> dict[str, dict[str, Any]]:
+        return {s["id"]: s for b in self.bepalingen for s in (b.get("skelet") or {}).get("regels") or []}
+
+    def begrip(self, begrip_id: str) -> dict[str, Any] | None:
+        return next((b for b in self.begrippen if b.get("id") == begrip_id), None)
+
+    def begrip_van(self, element_id: str) -> dict[str, Any] | None:
+        """Het begrip dat de markering primair aanduidt (`GET …/begrippen`, `primair`)."""
+        p = self.primair.get(element_id)
+        return {"id": p["begrip_id"], "naam": p.get("naam", "")} if p else None
+
+    def uitvoer_van_regelbegrip(self, naam: str) -> dict[str, Any] | None:
+        """Het uitvoerbegrip bij een regelbegrip: het begrip met precies wat het bepaalt als naam, anders het langste
+        begrip waarmee dat begint ("de vervaldagen van de termijnen" → "vervaldag"). Nooit een ander regelbegrip."""
+        kern = regelbegrip_kern(naam)
+        if not kern:
+            return None
+        namen = [(normaal(b.get("naam", "")), b) for b in self.begrippen
+                 if b.get("status") != "vervangen" and not regelbegrip_kern(b.get("naam", ""))]
+        exact = next((b for n, b in namen if n == kern), None)
+        if exact:
+            return {"id": exact["id"], "naam": exact.get("naam", "")}
+        langste = max(((n, b) for n, b in namen if n and kern.startswith(n)), key=lambda nb: len(nb[0]), default=None)
+        return {"id": langste[1]["id"], "naam": langste[1].get("naam", "")} if langste else None
+
+    def geldende_regels(self) -> list[dict[str, Any]]:
+        return [r for r in self.regels if r.get("status") not in NIET_GELDEND]
+
+    def stand(self, sleutel: str) -> str:
+        return next((v["stand"] for v in self.voortgang if v.get("onderwerp") == sleutel), "niet_gestart")
+
+
+def _ep(r: dict[str, Any], kant: str) -> dict[str, Any]:
+    return r.get(kant) or {}
+
+
+def _is(ep: dict[str, Any], element_id: str) -> bool:
+    return ep.get("soort", "element") == "element" and ep.get("id") == element_id
+
+
+# --- inventariseren -------------------------------------------------------------------------------------------------
+
+@dataclass
+class Drager:
+    """Een formulering waarop een regel rust, met de uitvoer die de regel afleidt."""
+    soort: str                                  # DRAGERSOORTEN
+    element_id: str
+    tekst: str
+    bron_iri: str
+    label: str
+    uitvoer_element: str                        # de formulering van de uitvoer ("" als het skelet er geen heeft)
+    uitvoer_tekst: str
+    begrip_id: str = ""                         # het uitvoerbegrip, als het er is
+    begrip: str = ""
+    regelbegrip_id: str = ""                    # het regelbegrip dat de drager zelf aanduidt, als het er is
+
+    @property
+    def sleutel(self) -> str:
+        """Het onderwerp van de stand (`werkvoortgang`): het uitvoerbegrip, anders de formulering."""
+        return self.begrip_id or f"el:{self.uitvoer_element or self.element_id}"
+
+    @property
+    def uitvoer_naam(self) -> str:
+        return self.begrip or self.uitvoer_tekst or self.tekst
+
+
+def inventaris(d: Dossier) -> list[Drager]:
+    """De dragers van een regel in het werkgebied, per soort (bijlage A §4.1):
+
+    - elke Afleidingsregel;
+    - een Rechtsbetrekking met voorwaarden, die niet zelf de uitvoer van een Afleidingsregel is (een beslisregel over een
+      recht, plicht of bevoegdheid);
+    - een Tijdsaanduiding die een tijdstip afleidt (met invoer of een operand) en met geen Afleidingsregel verbonden is
+      (anders rust de regel op die Afleidingsregel).
+    """
+    el, rel, sk = d.elementen(), d.relaties(), d.skeletten()
+    ar = {i for i, e in el.items() if e.get("klasse") == "Afleidingsregel"}
+    uitvoer_van_ar = {_ep(r, "naar").get("id") for r in rel if r.get("type") == "uitvoer" and _ep(r, "van").get("id") in ar}
+    met_ar = {k.get("id") for r in rel for k in (_ep(r, "van"), _ep(r, "naar"))
+              if _ep(r, "van").get("id") in ar or _ep(r, "naar").get("id") in ar}
+    # Een Tijdsaanduiding is alleen een drager als ze een tijdstip afleidt (bijlage A §2.2): er gaat invoer of een
+    # operand in. Een termijn die alleen iets kwalificeert ("zes weken", relatie `tijd`) is invoer van een regel.
+    afgeleid = {_ep(r, "naar").get("id") for r in rel if r.get("type") in AFLEIDENDE_RELATIES}
+    uit: list[Drager] = []
+    for i, e in el.items():
+        soort = _KLASSE.get(e.get("klasse", ""))
+        if soort is None:
+            continue
+        if soort == "afleidingsregel":
+            uitvoer = [u for u in (sk.get(i) or {}).get("uitvoer") or [] if u.get("soort") == "element"]
+            if not uitvoer:
+                uitvoer = [{"id": _ep(r, "naar").get("id"), "tekst": _ep(r, "naar").get("tekst", "")}
+                           for r in rel if r.get("type") == "uitvoer" and _is(_ep(r, "van"), i)]
+            u = uitvoer[0] if uitvoer else {"id": "", "tekst": ""}
+        elif soort == "rechtsbetrekking":
+            if i in uitvoer_van_ar or not any(r.get("type") == "voorwaarde" and _is(_ep(r, "van"), i) for r in rel):
+                continue
+            u = {"id": i, "tekst": e.get("tekst", "")}
+        else:
+            if i in met_ar or i not in afgeleid:
+                continue
+            u = {"id": i, "tekst": e.get("tekst", "")}
+        b = d.begrip_van(u["id"]) if u["id"] else None
+        # Duidt de drager zelf een regelbegrip aan ("bepalen van het aantal termijnen"), dan is dat het regelbegrip, en
+        # zonder uitvoerformulering met begrip volgt de uitvoer eruit (Termijnen, fase 4c: 12 van de 16 Afleidingsregels).
+        eigen = d.begrip_van(i)
+        rb = eigen if eigen and regelbegrip_kern(eigen.get("naam", "")) else None
+        if rb and not b:
+            b = d.uitvoer_van_regelbegrip(rb["naam"])
+        uit.append(Drager(soort, i, e.get("tekst", ""), e["bron_iri"], e["label"], u["id"] or "", u.get("tekst", ""),
+                          (b or {}).get("id", ""), (b or {}).get("naam", ""), (rb or {}).get("id", "")))
+    return _op_keten(d, uit)
+
+
+def _op_keten(d: Dossier, dragers: list[Drager]) -> list[Drager]:
+    """Van onder naar boven (bijlage A §5.2): eerst wat de keten van de api als volgorde geeft, dan de rest in de volgorde
+    van de tekst. Een regel komt zo pas aan de beurt als zijn invoer er is."""
+    volgorde = {}
+    namen = {r["id"]: (r.get("inhoud") or {}).get("uitvoer_begrip_id") for r in d.regels}
+    for n, rid in enumerate(d.keten.get("volgorde") or []):
+        if namen.get(rid):
+            volgorde.setdefault(namen[rid], n)
+    return sorted(dragers, key=lambda x: volgorde.get(x.begrip_id, len(volgorde)))
+
+
+def per_uitvoer(dragers: list[Drager]) -> dict[str, list[Drager]]:
+    """Eén regel per uitvoer (*Eén regel per uitvoer*): dragers met dezelfde uitvoer worden gevallen van één regel."""
+    uit: dict[str, list[Drager]] = {}
+    for x in dragers:
+        uit.setdefault(x.sleutel, []).append(x)
+    return uit
+
+
+def regel_bij(d: Dossier, dragers: list[Drager]) -> dict[str, Any] | None:
+    """De geldende regel die er al is voor deze uitvoer, of die op een van deze dragers rust."""
+    begrip = dragers[0].begrip_id
+    ids = {x.element_id for x in dragers}
+    for r in d.geldende_regels():
+        if begrip and (r.get("inhoud") or {}).get("uitvoer_begrip_id") == begrip:
+            return r
+        if any(dr.get("element_id") in ids and dr.get("rol") == "grondslag" for dr in r.get("dragers") or []):
+            return r
+    return None
+
+
+# --- opstellen ------------------------------------------------------------------------------------------------------
+
+@dataclass
+class Concept:
+    """Een conceptregel: wat de agent als voorstel bij de api legt, of in het gesprek noemt als dat nog niet kan."""
+    sleutel: str
+    uitvoer: str
+    soort: str
+    waarom: str
+    invoer: list[dict[str, Any]]                # {begrip_id, naam, rol, element_id}, op volgorde
+    gevallen: list[dict[str, Any]]              # in de vorm van `regel_contracts.Geval`
+    dragers: list[dict[str, Any]]               # in de vorm van `regel_contracts.DragerInvoer`
+    grondslag: list[str]
+    uitvoer_begrip_id: str = ""
+    regelbegrip_id: str = ""
+    ontbreekt: list[str] = field(default_factory=list)
+    signalen: list[str] = field(default_factory=list)
+
+    @property
+    def aanmaak(self) -> dict[str, Any] | None:
+        """De `RegelAanmaak` met herkomst `lex`, of None als er een begrip ontbreekt (dan kan de api hem niet aannemen)."""
+        if self.ontbreekt:
+            return None
+        return {"herkomst": "lex", "dragers": self.dragers, "inhoud": {
+            "soort": self.soort, "regelbegrip_id": self.regelbegrip_id, "uitvoer_begrip_id": self.uitvoer_begrip_id,
+            "invoer": [{"begrip_id": i["begrip_id"], "rol": i["rol"]} for i in self.invoer if i["begrip_id"]],
+            "gevallen": self.gevallen,
+            "toelichting": f"Voorstel van Lex uit het regelskelet, zonder model. Soort: {self.soort} ({self.waarom})."}}
+
+    def als_json(self) -> dict[str, Any]:
+        return {"sleutel": self.sleutel, "uitvoer": self.uitvoer, "soort": self.soort, "waarom": self.waarom,
+                "invoer": [i["naam"] for i in self.invoer], "gevallen": len(self.gevallen),
+                "grondslag": self.grondslag, "ontbreekt": self.ontbreekt, "signalen": self.signalen}
+
+
+def regelsoort(d: Dossier, x: Drager) -> tuple[str, str]:
+    """De waarschijnlijkste soort, met waarom (bijlage A §2.2: is de soort onzeker, dan zegt de taak waarom)."""
+    if x.soort == "rechtsbetrekking":
+        return "beslisregel", "de regel rust op een recht, plicht of bevoegdheid met voorwaarden"
+    if x.soort == "tijdsaanduiding":
+        return "rekenregel", "de regel leidt een tijdstip af"
+    skelet = d.skeletten().get(x.element_id) or {}
+    klasse = (d.elementen().get(x.uitvoer_element) or {}).get("klasse", "")
+    if skelet.get("operatoren"):
+        return "rekenregel", "het skelet heeft operatoren"
+    if klasse in ("Rechtssubject", "Rechtsobject"):
+        return "specialisatie", f"de uitvoer is een {klasse.lower()}"
+    if klasse == "Rechtsbetrekking":
+        return "beslisregel", "de uitvoer is een rechtsbetrekking"
+    if skelet.get("voorwaarden") and not skelet.get("invoer"):
+        return "beslisregel", "het skelet heeft voorwaarden en geen invoer"
+    if klasse in WAARDEN:
+        return "rekenregel", f"de uitvoer is een {klasse.lower()}"
+    return "rekenregel", "geen operator, voorwaarde of uitvoerklasse die iets anders zegt; te toetsen"
+
+
+def _voorwaarden_van(rel: list[dict[str, Any]], drager: str, el: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    uit = [r for r in rel if r.get("type") == "voorwaarde" and _is(_ep(r, "van"), drager)]
+    return sorted(uit, key=lambda r: (r.get("volgorde") is None, r.get("volgorde") or 0, r["id"]))
+
+
+def _invoer_van(rel: list[dict[str, Any]], drager: str) -> list[dict[str, Any]]:
+    uit = [r for r in rel if r.get("type") == "invoer" and _is(_ep(r, "naar"), drager)]
+    return sorted(uit, key=lambda r: (r.get("volgorde") is None, r.get("volgorde") or 0, r["id"]))
+
+
+def concept(d: Dossier, dragers: list[Drager]) -> Concept:
+    """Eén conceptregel voor één uitvoer (bijlage A §2.2, `opstellen`), met een geval per drager.
+
+    Uit het skelet komen de soort, de invoer op volgorde, de voorwaarden van elk geval en de grondslag. De relaties worden
+    over bepalingen heen gevolgd: een eindpunt in een andere geannoteerde bepaling telt mee met zijn begrip; een eindpunt
+    buiten de geannoteerde bronnen wordt een signaal, geen invoer (§4.4). Ontbreekt een begrip, dan noemt `ontbreekt`
+    het: de regels-agent maakt geen begrip, de begrippen-agent stelt het voor."""
+    el, rel = d.elementen(), d.relaties()
+    eerste = dragers[0]
+    soort, waarom = regelsoort(d, eerste)
+    c = Concept(sleutel=eerste.sleutel, uitvoer=eerste.uitvoer_naam, soort=soort, waarom=waarom, invoer=[],
+                gevallen=[], dragers=[], grondslag=[x.element_id for x in dragers], uitvoer_begrip_id=eerste.begrip_id)
+    if not eerste.begrip_id:
+        c.ontbreekt.append(f"een begrip voor de uitvoer “{eerste.uitvoer_naam}”")
+    regelbegrip = next((b for b in d.begrippen if regelbegrip_kern(b.get("naam", "")) == normaal(eerste.begrip)
+                        and b.get("status") != "vervangen"), None) if eerste.begrip else None
+    eigen = next((x.regelbegrip_id for x in dragers if x.regelbegrip_id), "")
+    if eigen or regelbegrip:
+        c.regelbegrip_id = eigen or regelbegrip["id"]
+    elif eerste.begrip:
+        c.ontbreekt.append(f"het regelbegrip “bepalen {eerste.begrip}”")
+    meer = len(dragers) > 1
+    gezien_invoer: set[str] = set()
+    for n, x in enumerate(dragers, start=1):
+        label = (x.label or str(n)) if meer else ""
+        if meer and label in {g["label"] for g in c.gevallen}:
+            label = f"{label} ({n})"
+        c.dragers.append({"element_id": x.element_id, "rol": "grondslag", "geval": label})
+        if x.uitvoer_element and x.uitvoer_element != x.element_id:
+            c.dragers.append({"element_id": x.uitvoer_element, "rol": "uitvoer", "geval": label})
+        invoer = _invoer_van(rel, x.element_id)
+        bladen: list[dict[str, Any]] = []
+        for r in _voorwaarden_van(rel, x.element_id, el):
+            ep = _ep(r, "naar")
+            if ep.get("id") not in el:
+                c.signalen.append(f"De voorwaarde “{ep.get('tekst', '')}” staat in een bepaling die niet is "
+                                  f"geannoteerd in dit werkgebied.")
+                continue
+            bladen.append({"tekst": (ep.get("tekst") or "")[:1000] or "voorwaarde", "element_ids": [ep["id"]]})
+            c.dragers.append({"element_id": ep["id"], "rol": "voorwaarde", "geval": label})
+            if x.soort == "rechtsbetrekking":
+                invoer.append({"van": ep, "volgorde": r.get("volgorde")})
+        for r in invoer:
+            _voeg_invoer_toe(c, d, el, x, _ep(r, "van"), label, gezien_invoer)
+        geval: dict[str, Any] = {"label": label, "uitkomst": _uitkomst(d, x, soort, c.invoer)}
+        if bladen:
+            geval["voorwaarden"] = {"verband": "alle", "delen": bladen}
+        c.gevallen.append(geval)
+    c.dragers = list({(dr["element_id"], dr["rol"], dr["geval"]): dr for dr in c.dragers}.values())
+    return c
+
+
+def _voeg_invoer_toe(c: Concept, d: Dossier, el: dict[str, Any], x: Drager, ep: dict[str, Any], label: str,
+                     gezien: set[str]) -> None:
+    """Eén invoer van een drager in het concept: een element buiten de geannoteerde bronnen is een signaal, een begrip
+    staat er één keer in (en nooit de uitvoer zelf), een element zonder begrip noemt `ontbreekt`."""
+    if ep.get("soort", "element") != "element":
+        return
+    if ep.get("id") not in el:
+        c.signalen.append(f"De invoer “{ep.get('tekst', '')}” staat in een bepaling die niet is geannoteerd "
+                          f"in dit werkgebied.")
+        return
+    b = d.begrip_van(ep["id"])
+    sleutel = (b or {}).get("id") or ep["id"]
+    if sleutel in gezien or sleutel == c.uitvoer_begrip_id:
+        return
+    gezien.add(sleutel)
+    rol = "parameter" if el[ep["id"]].get("klasse") == PARAMETER else "invoer"
+    c.invoer.append({"begrip_id": (b or {}).get("id", ""), "naam": (b or {}).get("naam") or ep.get("tekst", ""),
+                     "rol": rol, "element_id": ep["id"]})
+    if x.soort != "rechtsbetrekking":
+        c.dragers.append({"element_id": ep["id"], "rol": "invoer", "geval": label})
+    if not b:
+        c.ontbreekt.append(f"een begrip voor de invoer “{ep.get('tekst', '')}”")
+
+
+def _uitkomst(d: Dossier, x: Drager, soort: str, invoer: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """De uitkomst van een geval: bij een rekenregel de operanden en operatoren uit het skelet (een begrip waar het er
+    is, anders de tekst), anders het taalpatroon van de soort."""
+    if soort == "beslisregel":
+        return [{"soort": "tekst", "tekst": "van toepassing"}]
+    if soort == "specialisatie":
+        return [{"soort": "tekst", "tekst": "ja"}]
+    termen: list[dict[str, Any]] = []
+    for op in (d.skeletten().get(x.element_id) or {}).get("operatoren") or []:
+        delen = op.get("operanden") or []
+        for n, operand in enumerate(delen):
+            if n:
+                termen.append(_term(d, op.get("operator") or {}, operator=True))
+            termen.append(_term(d, operand))
+        if len(delen) < 2:
+            termen.append(_term(d, op.get("operator") or {}, operator=True))
+    if not termen:
+        termen = [{"soort": "tekst", "tekst": (x.tekst or x.uitvoer_naam)[:MAX_TEKSTDEEL] or "te bepalen"}]
+    return termen
+
+
+def _term(d: Dossier, deel: dict[str, Any], *, operator: bool = False) -> dict[str, Any]:
+    b = d.begrip_van(deel.get("id", "")) if deel.get("soort", "element") == "element" else None
+    if b:
+        return {"soort": "operator" if operator else "begrip", "begrip_id": b["id"]}
+    return {"soort": "tekst", "tekst": (deel.get("tekst") or "…")[:MAX_TEKSTDEEL]}
+
+
+# --- volledigheidstoets ---------------------------------------------------------------------------------------------
+
+def gaten(d: Dossier) -> list[dict[str, Any]]:
+    """De gaten zoals de api ze rekent (bijlage A §3.3, één toets): van het skelet (per Afleidingsregel), van de regel en
+    van de keten. Elk gat met `waar`: de formulering, de regel of de keten."""
+    uit: list[dict[str, Any]] = []
+    el = d.elementen()
+    for sid, s in d.skeletten().items():
+        for g in s.get("gaten") or []:
+            uit.append({**g, "waar": {"soort": "skelet", "id": sid, "tekst": (el.get(sid) or {}).get("tekst", "")}})
+    for r in d.geldende_regels():
+        for g in r.get("gaten") or []:
+            uit.append({**g, "waar": {"soort": "regel", "id": r["id"], "tekst": r.get("naam") or r.get("uitvoer", "")}})
+    for s in d.keten.get("signalen") or []:
+        if s.get("code"):
+            uit.append({"code": s["code"], "plek": "keten", "tekst": s.get("tekst") or s.get("melding", ""),
+                        "waar": {"soort": "keten", "id": ",".join(s.get("regel_ids") or []), "tekst": ""}})
+    return uit
+
+
+# --- uitsluiting ----------------------------------------------------------------------------------------------------
+
+SLUITEN_UIT, SLUITEN_NIET_UIT, NIET_VAST_TE_STELLEN = "sluiten_uit", "sluiten_niet_uit", "niet_vast_te_stellen"
+
+
+def _literalen(groep: dict[str, Any] | None) -> tuple[set[tuple[Any, bool]], bool]:
+    """De voorwaarden van een geval als conjunctie van literalen (sleutel, niet), en of dat de hele boom is. Een groep
+    `een_van` of nesting daaronder kan de code niet als conjunctie lezen."""
+    if not groep:
+        return set(), True
+    if groep.get("verband", "alle") != "alle":
+        return set(), False
+    lits: set[tuple[Any, bool]] = set()
+    volledig = True
+    for deel in groep.get("delen") or []:
+        if "delen" in deel:
+            sub, vol = _literalen(deel)
+            lits |= sub
+            volledig = volledig and vol
+            continue
+        if deel.get("geval_van"):
+            sleutel: Any = ("geval", deel["geval_van"].get("regel_id"), deel["geval_van"].get("geval", ""))
+        elif deel.get("element_ids"):
+            sleutel = ("el", tuple(sorted(deel["element_ids"])))
+        else:
+            sleutel = ("tekst", normaal(deel.get("tekst", "")))
+        lits.add((sleutel, bool(deel.get("niet"))))
+    return lits, volledig
+
+
+def paar(a: dict[str, Any], b: dict[str, Any]) -> str:
+    """Sluiten twee gevallen elkaar uit (M-3b-1)? Op de voorwaardenboom: dezelfde markering of dezelfde voorwaarde, de
+    ene keer met `niet`. Een verschil in voorrang beslist een overlap ook. Een geval zonder voorwaarden, of waarvan de
+    voorwaarden een deel zijn van die van het andere, overlapt. Anders kan de code het niet vaststellen: dat is een
+    open punt voor de jurist, geen oordeel."""
+    la, va = _literalen(a.get("voorwaarden"))
+    lb, vb = _literalen(b.get("voorwaarden"))
+    if any((k, not n) in lb for k, n in la):
+        return SLUITEN_UIT
+    if int(a.get("voorrang") or 0) != int(b.get("voorrang") or 0):
+        return SLUITEN_UIT
+    if va and vb and (la <= lb or lb <= la):
+        return SLUITEN_NIET_UIT
+    return NIET_VAST_TE_STELLEN
+
+
+def uitsluiting(d: Dossier) -> list[dict[str, Any]]:
+    """Per uitvoer met meer gevallen (in één regel, of over twee of meer regels): de paren met hun uitkomst, en de
+    kringen uit de keten van de api."""
+    per: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = {}
+    for r in d.geldende_regels():
+        for g in (r.get("inhoud") or {}).get("gevallen") or []:
+            per.setdefault((r.get("inhoud") or {}).get("uitvoer_begrip_id", ""), []).append((r, g))
+    uit: list[dict[str, Any]] = []
+    for uitvoer, gevallen in per.items():
+        if len(gevallen) < 2:
+            continue
+        paren = []
+        for i, (ra, ga) in enumerate(gevallen):
+            for rb, gb in gevallen[i + 1:]:
+                paren.append({"a": {"regel_id": ra["id"], "geval": ga.get("label", "")},
+                              "b": {"regel_id": rb["id"], "geval": gb.get("label", "")}, "uitkomst": paar(ga, gb)})
+        naam = next((r.get("uitvoer") for r, _ in gevallen if r.get("uitvoer")), uitvoer)
+        uit.append({"uitvoer": naam, "uitvoer_begrip_id": uitvoer,
+                    "regels": sorted({r["id"] for r, _ in gevallen}), "paren": paren})
+    return uit
+
+
+def kringen(d: Dossier) -> list[list[str]]:
+    """De kringen die de keten van de api meldt (`regel_store.keten`, signaal `kring`)."""
+    return [list(s.get("regel_ids") or []) for s in d.keten.get("signalen") or [] if s.get("soort") == "kring"
+            or s.get("code") == "kring"]
+
+
+# --- voorbeelden ----------------------------------------------------------------------------------------------------
+
+#: Een vergelijking in een voorwaarde, met het getal waarop de grens ligt.
+_VERGELIJKING = re.compile(
+    r"(?P<op>ten hoogste|ten minste|niet meer dan|niet minder dan|meer dan|minder dan|hoger dan|lager dan|"
+    r"groter dan|kleiner dan|tenminste|maximaal|minimaal|<=|>=|<|>)\s*(?:€\s*)?(?P<getal>\d+(?:[.,]\d+)?)",
+    re.IGNORECASE)
+#: Of de grens zelf nog binnen de voorwaarde valt.
+_INCLUSIEF = {"ten hoogste": True, "ten minste": True, "niet meer dan": True, "niet minder dan": True,
+              "tenminste": True, "maximaal": True, "minimaal": True, "<=": True, ">=": True}
+
+
+def _bladen(groep: dict[str, Any] | None) -> list[dict[str, Any]]:
+    if not groep:
+        return []
+    uit = []
+    for deel in groep.get("delen") or []:
+        uit += _bladen(deel) if "delen" in deel else [deel]
+    return uit
+
+
+def _getal(tekst: str) -> float:
+    return float(tekst.replace(".", "").replace(",", ".")) if "," in tekst else float(tekst)
+
+
+def _fmt(x: float) -> str:
+    return str(int(x)) if x == int(x) else f"{x:.2f}".replace(".", ",")
+
+
+def voorbeelden(regel: dict[str, Any], namen: dict[str, str] | None = None) -> list[dict[str, Any]]:
+    """Een voorbeeldtabel per geval (bijlage A §2.2, `voorbeelden`): normaal, elke voorwaarde niet vervuld, de grens van
+    elke vergelijking (net eronder, erop, net erboven), en nul, negatief en onbekend voor de invoer. De waarden komen uit
+    de voorwaarden van de regel zelf, niet uit een model; de uitkomst blijft open (het oordeel geeft de jurist)."""
+    namen = namen or {}
+    inhoud = regel.get("inhoud") or {}
+    invoer = [namen.get(i["begrip_id"], i["begrip_id"]) for i in inhoud.get("invoer") or []]
+    uit: list[dict[str, Any]] = []
+    for g in inhoud.get("gevallen") or []:
+        label = g.get("label", "")
+        bladen = _bladen(g.get("voorwaarden"))
+
+        def rij(soort: str, invoertekst: str, label: str = label) -> None:
+            uit.append({"geval": label, "soort": soort, "invoer": invoertekst, "uitkomst": "open"})
+        rij("normaal", "alle voorwaarden vervuld" if bladen else "een gewone invoer")
+        for b in bladen:
+            tekst = (b.get("tekst") or "").strip()
+            rij("niet_vervuld", f"niet vervuld: {tekst}" if not b.get("niet") else f"wel: {tekst}")
+            for m in _VERGELIJKING.finditer(tekst):
+                grens = _getal(m.group("getal"))
+                stap = 1.0 if grens == int(grens) else 0.01
+                binnen = _INCLUSIEF.get(m.group("op").lower(), False)
+                for waarde, wat in ((grens - stap, "net onder"), (grens, "op"), (grens + stap, "net boven")):
+                    rij("grens", f"{wat} de grens van “{m.group(0)}”: {_fmt(waarde)}"
+                                 + (" (de grens telt mee)" if waarde == grens and binnen else ""))
+        for naam in invoer:
+            for soort, waarde in (("nul", "0"), ("negatief", "-1"), ("onbekend", "onbekend")):
+                rij(soort, f"{naam}: {waarde}")
+    return uit

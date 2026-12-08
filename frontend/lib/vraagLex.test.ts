@@ -61,7 +61,8 @@ describe("een object stuurt alleen soort en id's", () => {
     expect(verzoekVan(werkgebied)).toEqual({ onderwerp: { soort: "werkgebied", werkgebied_id: "wg1", label: "Invordering" } });
     const s = suggestiesVan(werkgebied);
     expect(s.map((x) => x.actie)).toEqual(["dossier_aanvullen", "dossier_aanvullen", "deelvragen_voorstellen", "bronselectie", "bepaling_toevoegen",
-      "deelvragen_annoteren", "werkgebied_annoteren", "begrippen_voorstellen", "begrippen_meedenken", undefined, "kies_lezing", "dekking"]);
+      "deelvragen_annoteren", "werkgebied_annoteren", "begrippen_voorstellen", "begrippen_meedenken", undefined, "kies_lezing", "dekking",
+      "regels_inventariseren", "regels_opstellen", "regels_toetsen", "regels_uitsluiting"]);
     // Spoor J: geen losse zoekknop meer; zoeken hoort bij de bronselectie.
     expect(s.some((x) => x.actie === "bronnen_zoeken")).toBe(false);
     expect(actieVerzoek(werkgebied as Extract<Onderwerp, { soort: "werkgebied" }>, "bronnen_zoeken")).toEqual({
@@ -128,7 +129,7 @@ describe("contract met graph-qa", () => {
     const plugin = [...(models.match(/^PLUGIN_ACTIES = \((.*?)\)/m)?.[1] ?? "").matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
     expect(plugin).toEqual(["contenttoets"]);
     const lijst = [...(models.match(/^LIJST_ACTIES = \((.*?)\)/m)?.[1] ?? "").matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
-    expect(lijst).toEqual(["regelingen", "klassen", "werkgebieden", "connectors", "graaf", "documenten"]);
+    expect(lijst).toEqual(["regelingen", "klassen", "werkgebieden", "regels", "connectors", "graaf", "documenten"]);
     const keuze = [...(models.match(/^KEUZE_ACTIES = \((.*?)\)/m)?.[1] ?? "").matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
     expect(keuze).toEqual(["kies_lezing"]);
     expect([...taken, ...intake, ...bronselectie, ...regie, ...plugin, ...lijst, ...keuze].sort()).toEqual([...ACTIES].sort());

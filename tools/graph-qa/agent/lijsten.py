@@ -97,6 +97,26 @@ def _werkgebieden(b, state) -> tuple[list[Kenmerk], list[LijstRij], str]:
     return kenmerken, rijen, ""
 
 
+def _regels(b, state) -> tuple[list[Kenmerk], list[LijstRij], str]:
+    from .agents.uitvoering import draai
+    from .nodes.context import met_api
+
+    async def lees(_stuur) -> list[dict[str, Any]]:
+        async with met_api(b, state.get("user_id", "")) as api:
+            return await api.overzicht_regels(state.get("werkgebied_id") or "")
+
+    regels = draai(lees, loop=b.loop, schrijf=lambda _e: None)
+    rijen = [LijstRij(
+        id=r["id"], titel=r.get("naam") or r.get("uitvoer") or r["id"], sub=r.get("uitvoer") or "",
+        waarden={k: v for k, v in {"status": r.get("status") or "", "werkgebied": r.get("werkgebied_naam") or "",
+                                    "gevallen": int(r.get("gevallen") or 0),
+                                    "gewijzigd": _datum(r.get("gewijzigd") or "")}.items() if v != ""},
+        doel=RijDoel(soort="werkgebied", id=r["werkgebied_id"]) if r.get("werkgebied_id") else None) for r in regels]
+    kenmerken = [Kenmerk(sleutel="status", label="Status"), Kenmerk(sleutel="werkgebied", label="Werkgebied"),
+                 Kenmerk(sleutel="gevallen", label="Gevallen"), Kenmerk(sleutel="gewijzigd", label="Gewijzigd")]
+    return kenmerken, rijen, ("" if rijen else "Er zijn nog geen afleidingsregels. ")
+
+
 #: De stand van een connector in een paar woorden; de volle zin staat in `bronstand.WIE_ZET_AAN`.
 STAND: dict[str, tuple[str, str]] = {
     "aan": ("staat aan", "groen"),
@@ -190,6 +210,7 @@ LIJSTEN: dict[str, Bouwer] = {
     "regelingen": _regelingen,
     "klassen": _klassen,
     "werkgebieden": _werkgebieden,
+    "regels": _regels,
     "connectors": _connectors,
     "graaf": _graaf,
     "documenten": _documenten,

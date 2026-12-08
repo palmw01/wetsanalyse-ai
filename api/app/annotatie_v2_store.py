@@ -683,29 +683,36 @@ async def actuele_elementen(nodes: dict, *, compact: bool = False, inclusief_ver
             if v["eigenaar_iri"] in nodes and (inclusief_vervangen or not is_vervangen(v))]
 
 
+def _bij_bereik(inhoud: list[dict], nodes: dict, scope: set[str]) -> tuple[list[dict], list[dict], list[dict]]:
+    """De elementen van een bereik uit alle elementen: de actuele (met `verouderd` tegen `nodes`), de ruimere
+    annotaties die er een anker in hebben, en de vervangen elementen, kort."""
+    elements, refs, vervangen = [], [], []
+    for row in inhoud:
+        eigen = row["eigenaar_iri"] in scope
+        if not eigen and not {a["bron_iri"] for a in row["ankers"]} & scope:
+            continue
+        if is_vervangen(row):
+            # Niet actueel, wel terug te vinden: kort, met de weg naar het hele element.
+            if eigen:
+                vervangen.append({"id": row["id"], "eigenaar_iri": row["eigenaar_iri"], "klasse": row["klasse"],
+                                  "tekst": row["tekst"], "vervangen_in": row.get("vervangen_in") or {},
+                                  "detail_url": f"/v1/annotatie/elementen/{row['id']}"})
+        elif eigen:
+            elements.append(_met_veroudering(dict(row), nodes))
+        else:
+            refs.append({"id": row["id"], "eigenaar_iri": row["eigenaar_iri"],
+                         "klasse": row["klasse"], "label": "Onderdeel van een ruimere annotatie",
+                         "detail_url": f"/v1/annotatie/elementen/{row['id']}"})
+    return elements, refs, vervangen
+
+
 async def weergave(snapshot: dict) -> dict:
     scope = bereik_van(snapshot)
     nodes = nodes_van(snapshot)
     async with leestransactie() as conn:
         layers = await _lagen(conn)
         rows = (await conn.execute(select(db.annotatie_v2_elementen))).mappings().all()
-        elements, refs, vervangen = [], [], []
-        for row in rows:
-            value = _met_veroudering(dict(row["inhoud"]), nodes)
-            anchor_ids = {a["bron_iri"] for a in value["ankers"]}
-            if is_vervangen(value):
-                # Niet actueel, wel terug te vinden: kort, met de weg naar het hele element.
-                if value["eigenaar_iri"] in scope:
-                    vervangen.append({"id": value["id"], "eigenaar_iri": value["eigenaar_iri"], "klasse": value["klasse"],
-                                      "tekst": value["tekst"], "vervangen_in": value.get("vervangen_in") or {},
-                                      "detail_url": f"/v1/annotatie/elementen/{value['id']}"})
-                continue
-            if value["eigenaar_iri"] in scope:
-                elements.append(value)
-            elif anchor_ids & scope:
-                refs.append({"id": value["id"], "eigenaar_iri": value["eigenaar_iri"],
-                             "klasse": value["klasse"], "label": "Onderdeel van een ruimere annotatie",
-                             "detail_url": f"/v1/annotatie/elementen/{value['id']}"})
+        elements, refs, vervangen = _bij_bereik([row["inhoud"] for row in rows], nodes, scope)
         lagen = [publiek_laag(l) for i, l in layers.items() if i in scope]
         from .annotatie_v2_relaties import bij_weergave
         relaties, impliciet = await bij_weergave(conn, {e["id"] for e in elements}, {l["id"] for l in lagen},
@@ -720,6 +727,27 @@ async def weergave(snapshot: dict) -> dict:
                 "verwijderd": None if lagen else await _verwijderd(conn, scope),
                 # Wat van deze bepaling in de prullenbak ligt: terug te zetten, of (bij een nieuwe laag) te vergelijken.
                 "prullenbak": await _prullenbak_bij(conn, scope, layers)}
+
+
+async def markeringen_bij(bereiken: list[tuple[dict, set[str]]]) -> list[dict]:
+    """Per bereik (`nodes`, `scope`) de actuele elementen met hun relaties en impliciete partijen, zoals `weergave` ze
+    geeft, voor de samenhang van meerdere doelen (`samenhang.samenhangen`). De tabellen worden één keer gelezen, en
+    zonder dekking, prullenbak en verwijderd: die leest de samenhang niet. Per doel een hele `weergave` las elke keer
+    alle elementen en, in `dekking`, alle bronstanden: ruim twee seconden per doel op acceptatie (dec 2026)."""
+    from .annotatie_v2_relaties import bij_weergave_uit, lees_verband
+    async with leestransactie() as conn:
+        layers = await _lagen(conn)
+        rows = (await conn.execute(select(db.annotatie_v2_elementen))).mappings().all()
+        verband = await lees_verband(conn)
+    inhoud = [row["inhoud"] for row in rows]
+    alle = {r["id"]: dict(r["inhoud"]) for r in rows}
+    uit = []
+    for nodes, scope in bereiken:
+        elements, _, _ = _bij_bereik(inhoud, nodes, scope)
+        laag_ids = {l["id"] for i, l in layers.items() if i in scope}
+        relaties, impliciet = bij_weergave_uit(verband, {e["id"] for e in elements}, laag_ids, alle)
+        uit.append({"elementen": elements, "relaties": relaties, "impliciet": impliciet})
+    return uit
 
 
 async def _prullenbak_bij(conn, scope: set[str], layers: dict) -> dict | None:

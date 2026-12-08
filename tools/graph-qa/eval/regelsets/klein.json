@@ -1,0 +1,537 @@
+{
+ "schema": "regelmeting/1",
+ "naam": "klein",
+ "toelichting": "Een eigen kleine set om het meetscript te toetsen (bouwplan fase 4b): een reken- en een beslisregel, een losse tijdsaanduiding, een Afleidingsregel zonder uitvoer en een kring. Geen echte wettekst; de echte meting is Termijnen (sessie 4c). e8 leidt een tijdstip af uit e10 en is drager; e11 kwalificeert alleen en is geen drager.",
+ "dossier": {
+  "schema": "regelset/1",
+  "werkgebied_id": "wg-klein",
+  "bepalingen": [
+   {
+    "bron_iri": "urn:bwb:BWBR9999999:artikel:1",
+    "label": "art. 1",
+    "rol": "analyseren",
+    "lijst": {
+     "elementen": [
+      {
+       "id": "e1",
+       "klasse": "Afleidingsregel",
+       "tekst": "wordt berekend door de belastingschuld te vermenigvuldigen met het percentage",
+       "lifecycle": "saved"
+      },
+      {
+       "id": "e2",
+       "klasse": "Variabele en variabelewaarde",
+       "tekst": "termijnbedrag",
+       "lifecycle": "saved"
+      },
+      {
+       "id": "e3",
+       "klasse": "Variabele en variabelewaarde",
+       "tekst": "de belastingschuld",
+       "lifecycle": "saved"
+      },
+      {
+       "id": "e4",
+       "klasse": "Parameter en parameterwaarde",
+       "tekst": "het percentage",
+       "lifecycle": "saved"
+      },
+      {
+       "id": "e5",
+       "klasse": "Operator",
+       "tekst": "te vermenigvuldigen",
+       "lifecycle": "saved"
+      },
+      {
+       "id": "e9",
+       "klasse": "Afleidingsregel",
+       "tekst": "wordt vastgesteld",
+       "lifecycle": "saved"
+      }
+     ],
+     "relaties": [
+      {
+       "id": "R1",
+       "type": "uitvoer",
+       "van": {
+        "soort": "element",
+        "id": "e1",
+        "tekst": "wordt berekend door de belastingschuld te vermenigvuldigen met het percentage"
+       },
+       "naar": {
+        "soort": "element",
+        "id": "e2",
+        "tekst": "termijnbedrag"
+       },
+       "volgorde": null,
+       "lifecycle": "voorgesteld"
+      },
+      {
+       "id": "R2",
+       "type": "invoer",
+       "van": {
+        "soort": "element",
+        "id": "e3",
+        "tekst": "de belastingschuld"
+       },
+       "naar": {
+        "soort": "element",
+        "id": "e1",
+        "tekst": "wordt berekend door de belastingschuld te vermenigvuldigen met het percentage"
+       },
+       "volgorde": 1,
+       "lifecycle": "voorgesteld"
+      },
+      {
+       "id": "R3",
+       "type": "invoer",
+       "van": {
+        "soort": "element",
+        "id": "e4",
+        "tekst": "het percentage"
+       },
+       "naar": {
+        "soort": "element",
+        "id": "e1",
+        "tekst": "wordt berekend door de belastingschuld te vermenigvuldigen met het percentage"
+       },
+       "volgorde": 2,
+       "lifecycle": "voorgesteld"
+      }
+     ]
+    },
+    "skelet": {
+     "regels": [
+      {
+       "id": "e1",
+       "uitvoer": [
+        {
+         "soort": "element",
+         "id": "e2",
+         "tekst": "termijnbedrag"
+        }
+       ],
+       "invoer": [
+        {
+         "soort": "element",
+         "id": "e3",
+         "tekst": "de belastingschuld"
+        },
+        {
+         "soort": "element",
+         "id": "e4",
+         "tekst": "het percentage"
+        }
+       ],
+       "operatoren": [
+        {
+         "operator": {
+          "soort": "element",
+          "id": "e5",
+          "tekst": "te vermenigvuldigen"
+         },
+         "operanden": [
+          {
+           "soort": "element",
+           "id": "e3",
+           "tekst": "de belastingschuld"
+          },
+          {
+           "soort": "element",
+           "id": "e4",
+           "tekst": "het percentage"
+          }
+         ]
+        }
+       ],
+       "voorwaarden": [],
+       "gaten": []
+      },
+      {
+       "id": "e9",
+       "uitvoer": [],
+       "invoer": [],
+       "operatoren": [],
+       "voorwaarden": [],
+       "gaten": [
+        {
+         "code": "geen_uitvoer",
+         "plek": "skelet",
+         "tekst": "Geen uitvoer vastgelegd."
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "bron_iri": "urn:bwb:BWBR9999999:artikel:2",
+    "label": "art. 2",
+    "rol": "analyseren",
+    "lijst": {
+     "elementen": [
+      {
+       "id": "e6",
+       "klasse": "Rechtsbetrekking",
+       "tekst": "de ontvanger verleent uitstel van betaling",
+       "lifecycle": "saved"
+      },
+      {
+       "id": "e7",
+       "klasse": "Voorwaarde",
+       "tekst": "de belastingschuld bedraagt ten hoogste 500",
+       "lifecycle": "saved"
+      },
+      {
+       "id": "e8",
+       "klasse": "Tijdsaanduiding",
+       "tekst": "binnen zes weken",
+       "lifecycle": "saved"
+      },
+      {
+       "id": "e10",
+       "klasse": "Variabele",
+       "tekst": "de dagtekening van het aanslagbiljet",
+       "lifecycle": "saved"
+      },
+      {
+       "id": "e11",
+       "klasse": "Tijdsaanduiding",
+       "tekst": "jaarlijks",
+       "lifecycle": "saved"
+      }
+     ],
+     "relaties": [
+      {
+       "id": "R4",
+       "type": "voorwaarde",
+       "van": {
+        "soort": "element",
+        "id": "e6",
+        "tekst": "de ontvanger verleent uitstel van betaling"
+       },
+       "naar": {
+        "soort": "element",
+        "id": "e7",
+        "tekst": "de belastingschuld bedraagt ten hoogste 500"
+       },
+       "volgorde": null,
+       "lifecycle": "voorgesteld"
+      },
+      {
+       "id": "R5",
+       "type": "invoer",
+       "van": {
+        "soort": "element",
+        "id": "e10",
+        "tekst": "de dagtekening van het aanslagbiljet"
+       },
+       "naar": {
+        "soort": "element",
+        "id": "e8",
+        "tekst": "binnen zes weken"
+       },
+       "volgorde": 1,
+       "lifecycle": "voorgesteld"
+      }
+     ]
+    },
+    "skelet": {
+     "regels": []
+    }
+   }
+  ],
+  "begrippen": [
+   {
+    "id": "b1",
+    "naam": "termijnbedrag",
+    "status": "concept"
+   },
+   {
+    "id": "b2",
+    "naam": "belastingschuld",
+    "status": "geaccordeerd"
+   },
+   {
+    "id": "b3",
+    "naam": "percentage",
+    "status": "concept"
+   },
+   {
+    "id": "b4",
+    "naam": "bepalen termijnbedrag",
+    "status": "concept"
+   },
+   {
+    "id": "b5",
+    "naam": "uitstel van betaling",
+    "status": "concept"
+   },
+   {
+    "id": "b6",
+    "naam": "a",
+    "status": "concept"
+   },
+   {
+    "id": "b7",
+    "naam": "b",
+    "status": "concept"
+   }
+  ],
+  "primair": {
+   "e2": {
+    "begrip_id": "b1",
+    "naam": "termijnbedrag"
+   },
+   "e3": {
+    "begrip_id": "b2",
+    "naam": "belastingschuld"
+   },
+   "e4": {
+    "begrip_id": "b3",
+    "naam": "percentage"
+   },
+   "e6": {
+    "begrip_id": "b5",
+    "naam": "uitstel van betaling"
+   }
+  },
+  "regels": [
+   {
+    "id": "r1",
+    "naam": "bepalen uitstel",
+    "uitvoer": "uitstel van betaling",
+    "status": "concept",
+    "inhoud": {
+     "soort": "beslisregel",
+     "uitvoer_begrip_id": "b5",
+     "invoer": [],
+     "gevallen": [
+      {
+       "label": "A",
+       "uitkomst": [
+        {
+         "soort": "tekst",
+         "tekst": "van toepassing"
+        }
+       ],
+       "voorwaarden": {
+        "verband": "alle",
+        "delen": [
+         {
+          "tekst": "de belastingschuld bedraagt ten hoogste 500",
+          "element_ids": [
+           "e7"
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "label": "B",
+       "uitkomst": [
+        {
+         "soort": "tekst",
+         "tekst": "niet van toepassing"
+        }
+       ],
+       "voorwaarden": {
+        "verband": "alle",
+        "delen": [
+         {
+          "tekst": "de belastingschuld bedraagt ten hoogste 500",
+          "element_ids": [
+           "e7"
+          ],
+          "niet": true
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "dragers": [
+     {
+      "element_id": "e6",
+      "rol": "grondslag"
+     }
+    ],
+    "gaten": [
+     {
+      "code": "voorwaarde_zonder_begrip",
+      "plek": "regel",
+      "tekst": "Geen markering in deze voorwaarde draagt een invoerbegrip."
+     }
+    ]
+   },
+   {
+    "id": "r2",
+    "naam": "bepalen a",
+    "uitvoer": "a",
+    "status": "concept",
+    "inhoud": {
+     "soort": "rekenregel",
+     "uitvoer_begrip_id": "b6",
+     "invoer": [
+      {
+       "begrip_id": "b7",
+       "rol": "invoer"
+      }
+     ],
+     "gevallen": [
+      {
+       "label": "",
+       "uitkomst": [
+        {
+         "soort": "begrip",
+         "begrip_id": "b7"
+        }
+       ]
+      }
+     ]
+    },
+    "dragers": [],
+    "gaten": []
+   },
+   {
+    "id": "r3",
+    "naam": "bepalen b",
+    "uitvoer": "b",
+    "status": "concept",
+    "inhoud": {
+     "soort": "rekenregel",
+     "uitvoer_begrip_id": "b7",
+     "invoer": [
+      {
+       "begrip_id": "b6",
+       "rol": "invoer"
+      }
+     ],
+     "gevallen": [
+      {
+       "label": "",
+       "uitkomst": [
+        {
+         "soort": "begrip",
+         "begrip_id": "b6"
+        }
+       ]
+      }
+     ]
+    },
+    "dragers": [],
+    "gaten": []
+   }
+  ],
+  "keten": {
+   "volgorde": [
+    "r2",
+    "r3",
+    "r1"
+   ],
+   "signalen": [
+    {
+     "soort": "kring",
+     "code": "kring",
+     "regel_ids": [
+      "r2",
+      "r3"
+     ],
+     "tekst": "Een kring: a en b leiden elkaars invoer af."
+    }
+   ]
+  },
+  "voortgang": []
+ },
+ "verwacht": {
+  "dragers": {
+   "afleidingsregel": [
+    "e1",
+    "e9"
+   ],
+   "rechtsbetrekking": [
+    "e6"
+   ],
+   "tijdsaanduiding": [
+    "e8"
+   ]
+  },
+  "regels": [
+   {
+    "uitvoer": "termijnbedrag",
+    "soort": "rekenregel",
+    "invoer": [
+     "belastingschuld",
+     "percentage"
+    ],
+    "gevallen": 1,
+    "grondslag": [
+     "e1"
+    ]
+   },
+   {
+    "uitvoer": "uitstel van betaling",
+    "soort": "beslisregel",
+    "invoer": [
+     "de belastingschuld bedraagt ten hoogste 500"
+    ],
+    "gevallen": 1,
+    "grondslag": [
+     "e6"
+    ]
+   },
+   {
+    "uitvoer": "binnen zes weken",
+    "soort": "rekenregel",
+    "invoer": [
+     "de dagtekening van het aanslagbiljet"
+    ],
+    "gevallen": 1,
+    "grondslag": [
+     "e8"
+    ]
+   },
+   {
+    "uitvoer": "wordt vastgesteld",
+    "soort": "rekenregel",
+    "invoer": [],
+    "gevallen": 1,
+    "grondslag": [
+     "e9"
+    ]
+   }
+  ],
+  "gaten": [
+   {
+    "code": "geen_uitvoer",
+    "waar": "e9"
+   },
+   {
+    "code": "voorwaarde_zonder_begrip",
+    "waar": "r1"
+   },
+   {
+    "code": "kring",
+    "waar": "r2,r3"
+   }
+  ],
+  "uitsluiting": [
+   {
+    "uitvoer_begrip_id": "b5",
+    "paren": [
+     {
+      "a": "A",
+      "b": "B",
+      "uitkomst": "sluiten_uit"
+     }
+    ]
+   }
+  ],
+  "kringen": [
+   [
+    "r2",
+    "r3"
+   ]
+  ]
+ }
+}

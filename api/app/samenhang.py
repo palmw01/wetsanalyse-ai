@@ -25,12 +25,14 @@ onderdelen erbij werd zo'n deel een kluwen van honderden knopen. Wie verder wil,
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 from typing import Literal, TypedDict
 
 import httpx
 from bronmodel.taal import BRON_IRI
+from fastapi import HTTPException
 from pydantic import BaseModel
 
 from . import annotatie_v2_store as store
@@ -304,17 +306,81 @@ def verwijzingen(rijen: list[tuple[str, dict]], knopen: dict[str, Knoop]) -> lis
     return relaties
 
 
-async def samenhang(snapshot: dict) -> dict:
+#: Hoeveel verwijzingsvragen `samenhangen` tegelijk aan de graaf stelt.
+GELIJKTIJDIG = 4
+
+
+class _Plan(TypedDict):
+    snapshot: dict
+    artikel_iri: str
+    scope: set[str]
+    deel: bool
+
+
+def _plan(snapshot: dict) -> _Plan:
+    """Waar de samenhang van een doel over gaat: het artikel erboven en wat daarbinnen valt."""
     nodes = store.nodes_van(snapshot)
     artikel_iri = artikel_van(nodes, snapshot["doel"]["bron_iri"])
     scope = store.bereik_van(snapshot, artikel_iri)
     deel = nodes[artikel_iri].get("type") not in {"Artikel", "Divisie"}
     if deel:
         scope = {i for i in scope if nodes[i].get("type") in _OVERZICHT}
-        weergave: dict = {"elementen": []}
-    else:
-        weergave = await store.weergave({**snapshot, "doel": nodes[artikel_iri]})
+    return {"snapshot": snapshot, "artikel_iri": artikel_iri, "scope": scope, "deel": deel}
 
+
+async def samenhang(snapshot: dict) -> dict:
+    uitkomst = (await samenhangen([snapshot]))[0]
+    if isinstance(uitkomst, Exception):
+        raise uitkomst
+    return uitkomst
+
+
+async def samenhangen(snapshots: list[dict]) -> list[dict | Exception]:
+    """De samenhang van meerdere doelen, in hun volgorde: de delen van een overzicht (`/samenhang/meer`).
+
+    De samenhang hangt af van het artikel waartoe een doel behoort, niet van het doel zelf: zes leden van één artikel
+    zijn één berekening, met elk hun eigen `doel`. De markeringen komen in één lezing voor alle artikelen
+    (`store.markeringen_bij`), de verwijzingen tegelijk (hoogstens `GELIJKTIJDIG`). Een doel dat niet op te bouwen is,
+    staat als exceptie op zijn plek; de rest komt gewoon."""
+    uit: list[dict | Exception | None] = [None] * len(snapshots)
+    plannen: dict[tuple[str, str], _Plan] = {}
+    per_plan: dict[tuple[str, str], list[int]] = {}
+    for i, snapshot in enumerate(snapshots):
+        try:
+            plan = _plan(snapshot)
+        except (HTTPException, KeyError) as exc:
+            uit[i] = exc
+            continue
+        sleutel = (snapshot["snapshot_id"], plan["artikel_iri"])
+        plannen.setdefault(sleutel, plan)
+        per_plan.setdefault(sleutel, []).append(i)
+
+    artikelen = [p for p in plannen.values() if not p["deel"]]
+    weergaven = await store.markeringen_bij([(store.nodes_van(p["snapshot"]), p["scope"]) for p in artikelen])
+    grens = asyncio.Semaphore(GELIJKTIJDIG)
+
+    async def verwijzingen_van(plan: _Plan):
+        async with grens:
+            return await _verwijzingen(sorted(plan["scope"]))
+    # Bij een structuurdeel geen verwijzingen: die hangen aan de leden, en die staan niet in het overzicht.
+    rijen = await asyncio.gather(*(verwijzingen_van(p) for p in artikelen))
+    per_artikel = {id(p): (w, r) for p, w, r in zip(artikelen, weergaven, rijen, strict=True)}
+
+    for sleutel, plan in plannen.items():
+        weergave, verwijzing = per_artikel.get(id(plan), ({"elementen": []}, ([], [])))
+        try:
+            gebouwd: dict | Exception = _bouw(plan, weergave, verwijzing)
+        except HTTPException as exc:
+            gebouwd = exc
+        for i in per_plan[sleutel]:
+            uit[i] = gebouwd if isinstance(gebouwd, Exception) else {**gebouwd, "doel": snapshots[i]["doel"]}
+    return [u for u in uit if u is not None]
+
+
+def _bouw(plan: _Plan, weergave: dict, rijen: tuple[list[dict], list[dict]] | None) -> dict:
+    """De samenhang van één artikel uit wat al gelezen is: de bronboom, de markeringen en de verwijzingen."""
+    snapshot, artikel_iri, scope = plan["snapshot"], plan["artikel_iri"], plan["scope"]
+    nodes = store.nodes_van(snapshot)
     knopen: dict[str, Knoop] = {}
     relaties: list[Relatie] = []
 
@@ -338,8 +404,6 @@ async def samenhang(snapshot: dict) -> dict:
     relaties += r_relaties
 
     # Verwijzingen: één stap, uitgaand en inkomend, alleen wat letterlijk in de bron staat.
-    # Bij een structuurdeel geen verwijzingen: die hangen aan de leden, en die staan niet in het overzicht.
-    rijen = ([], []) if deel else await _verwijzingen(sorted(scope))
     afgekapt = False
     if rijen is not None:
         uit, inn = rijen

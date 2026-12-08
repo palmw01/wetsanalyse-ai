@@ -564,8 +564,9 @@ VRAAG_UITLEG = (
     "het gesprek erin.")
 
 #: De agents die de centrale agent een taak kan geven (ADR-016 A2-3a, A2-4): de annotatie-agent annoteert het werkgebied of de
-#: bronnen onder de deelvragen, met de bevestiging uit de agent zelf; één bepaling is `annoteer`.
-TAAKAGENTS = ("deelvragen", "begrippen", "annotatie")
+#: bronnen onder de deelvragen, met de bevestiging uit de agent zelf; één bepaling is `annoteer`. De regels-agent (R5) stelt
+#: afleidingsregels op en toetst ze, in code.
+TAAKAGENTS = ("deelvragen", "begrippen", "annotatie", "regels")
 
 
 def _taken() -> list[str]:
@@ -722,7 +723,8 @@ OVERDRACHT: dict[str, Overdracht] = {o.naam: o for o in (
     Overdracht(
         naam="taakagent",
         beschrijving=(
-            "Roep dit aan als de gebruiker in een werkgebied iets met de deelvragen, de begrippen of het annoteren wil "
+            "Roep dit aan als de gebruiker in een werkgebied iets met de deelvragen, de begrippen, het annoteren of de "
+            "afleidingsregels wil "
             "laten DOEN. "
             "De agent voert de taak uit en de werkplek toont het voorstel; schrijf zelf niets. "
             "deelvragen: voorstellen (deelvragen opstellen bij de analysevraag), verbeteren (één deelvraag scherper "
@@ -734,6 +736,10 @@ OVERDRACHT: dict[str, Overdracht] = {o.naam: o for o in (
             "volledig uitwerken), relaties (de relaties van een begrip). "
             "annotatie: werkgebied (wat in het werkgebied nog niet geannoteerd is), deelvragen (alleen de bepalingen "
             "onder de deelvragen, of onder één deelvraag); de code vraagt eerst een bevestiging. "
+            "regels: inventariseren (welke afleidingsregels het werkgebied nodig heeft), opstellen (conceptregels "
+            "opstellen uit het regelskelet), volledigheidstoets (de gaten in skelet, regels en keten), uitsluiting_toetsen "
+            "(sluiten de gevallen van een uitvoer elkaar uit, kringen), voorbeelden (voorbeelden om één regel door te "
+            "rekenen). "
             "Niet voor een vraag om UITLEG over een deelvraag, bron of begrip ('waarom hoort artikel 9 bij deelvraag "
             "2?'), en niet voor de wettelijke definitie van een term: die beantwoord je zelf."),
         invoer={"agent": {"type": "string", "enum": list(TAAKAGENTS)},

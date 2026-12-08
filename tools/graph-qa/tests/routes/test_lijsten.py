@@ -81,6 +81,10 @@ class NepApi:
         return [{"id": "wg1", "naam": "Uitstel van betaling", "analysevraag": "Wanneer krijgt iemand uitstel?",
                  "status": "concept", "aantal_bronnen": 4, "peildatum": "2026-11-01", "gewijzigd": "2026-11-20T10:00:00+00:00"}]
 
+    async def overzicht_regels(self, werkgebied_id: str = ""):
+        return [{"id": "r1", "werkgebied_id": "wg1", "werkgebied_naam": "Uitstel van betaling", "naam": "bepalen termijnbedrag",
+                 "uitvoer": "termijnbedrag", "status": "concept", "gevallen": 2, "gewijzigd": "2026-11-21T10:00:00+00:00"}]
+
     async def aclose(self):
         return None
 
@@ -133,6 +137,15 @@ def test_de_klassen_komen_uit_de_methode():
     lijst = lijsten.bouw(Bouw(), {}, "klassen", vandaag=VANDAAG)
     assert [r.titel for r in lijst.rijen] == [k.naam for k in JAS_KLASSEN]
     assert all(r.label and r.label.klasse == r.titel and r.waarden["vraag"] for r in lijst.rijen)
+
+
+def test_de_regels_komen_van_de_api():
+    """`/regels` (R5): de afleidingsregels over alle werkgebieden, uit `GET /v1/regels`; een rij opent haar werkgebied."""
+    lijst = lijsten.bouw(Bouw(api=NepApi()), {"user_id": "u1"}, "regels", vandaag=VANDAAG)
+    [r] = lijst.rijen
+    assert (r.id, r.titel, r.sub) == ("r1", "bepalen termijnbedrag", "termijnbedrag")
+    assert r.waarden["status"] == "concept" and r.waarden["gevallen"] == 2
+    assert r.doel and (r.doel.soort, r.doel.id) == ("werkgebied", "wg1")
 
 
 def test_de_werkgebieden_komen_van_de_api():

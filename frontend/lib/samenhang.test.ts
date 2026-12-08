@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import vectoren from "./jci-vectoren.json";
-import { bronDoel, clusterOmschrijving, inPartijen, MAX_SAMENHANG_MEER, vindplaatsVan, type Samenhang, type SamenhangKnoop } from "./samenhang";
+import { bronDoel, clusterOmschrijving, haalSamenhangen, inPartijen, MAX_SAMENHANG_MEER, partijenPerRegeling, vindplaatsVan,
+  type Samenhang, type SamenhangKnoop } from "./samenhang";
 
 const LAW = "urn:bwb:BWBR0004770", ART = `${LAW}:artikel:9`, L1 = `${ART}:lid:1`, L2 = `${ART}:lid:2`;
 const A10 = `${LAW}:artikel:10`;
@@ -77,5 +78,42 @@ describe("inPartijen", () => {
   });
   it("geeft niets bij een lege reeks", () => {
     expect(inPartijen([], 30)).toEqual([]);
+  });
+});
+
+describe("partijenPerRegeling", () => {
+  it("één partij per regeling, in de volgorde van eerste voorkomen, elk hoogstens de grootte", () => {
+    const awr = "urn:bwb:BWBR0002320:artikel:13";
+    const doelen = [L1, awr, L2, A10, L1].map((bron_iri) => ({ bron_iri }));
+    expect(partijenPerRegeling(doelen, 2).map((p) => p.map((d) => d.bron_iri))).toEqual([[L1, L2], [A10], [awr]]);
+  });
+});
+
+describe("haalSamenhangen", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const AWR = "urn:bwb:BWBR0002320:artikel:13";
+  const deel = (bron_iri: string) => ({ doel: { bron_iri }, artikel_iri: bron_iri }) as unknown as Samenhang;
+  /** Per regeling een antwoord; de Awr komt niet op tijd (de 504 van de BFF). */
+  function graaf(awrFaalt: boolean, iwFaalt = false) {
+    return vi.fn(async (url: string) => {
+      const iris = new URLSearchParams(url.split("?")[1]).getAll("bron_iri");
+      const faalt = iris.some((i) => i.includes("BWBR0002320")) ? awrFaalt : iwFaalt;
+      return faalt ? new Response(JSON.stringify({ detail: "De API antwoordde niet binnen 30 seconden." }), { status: 504 })
+        : Response.json({ resultaten: iris.map(deel), fouten: [] });
+    });
+  }
+
+  it("een regeling die niet komt, wordt een melding voor haar doelen; de rest staat er in volgorde", async () => {
+    const fetch = graaf(true);
+    vi.stubGlobal("fetch", fetch);
+    const { resultaten, fouten } = await haalSamenhangen([{ bron_iri: L1 }, { bron_iri: AWR }, { bron_iri: A10 }]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(resultaten.map((r) => r.doel.bron_iri)).toEqual([L1, A10]);
+    expect(fouten).toEqual([{ bron_iri: AWR, reden: "De API antwoordde niet binnen 30 seconden." }]);
+  });
+
+  it("lukt geen enkel verzoek, dan is het een fout", async () => {
+    vi.stubGlobal("fetch", graaf(true, true));
+    await expect(haalSamenhangen([{ bron_iri: L1 }, { bron_iri: AWR }])).rejects.toThrow("30 seconden");
   });
 });
