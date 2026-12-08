@@ -544,7 +544,7 @@ spoor D (*Werkgebied als node*).
   `bouw_rapport` vult het, `rapport_regels` maakt er tekst van, en de uitvoer gaat letterlijk door de JSON heen. Een nieuw
   veld hoort in het contract én in de tekstlaag; `test_elke_tekst_in_het_rapport_komt_in_de_uitvoer` bewaakt dat. Versie 3 (plan methode-gaten G3, 7 dec 2026) voegt de afleidingsregels toe (`Rapport.afleidingsregels`); versie 2 (ADR-009, aanvulling nov 2026) heeft
   `document` (kenmerk, concept, `inhoud_hash`: SHA-256 over de inhoud zonder `stand`, gelijk bij gelijke inhoud), `samenvatting` (kerncijfers) en een besluitenlog (`BESLUITEN`: welke audit-acties een besluit zijn). Het
-  JSON-schema (`app/schemas/werkgebied-rapport-v4.schema.json`; de v2- en v3-bestanden blijven als historie; v4 (G6, 8 dec 2026) geeft de begripskaart `kenmerk_van`, `interpretatiebronnen` en `validatie`) maak je opnieuw met `werkgebied_rapport.schrijf_schema()`, en een test vergelijkt het. Op de stand van nu en met één vaste inhoud, zonder bovengrens: voorblad met
+  JSON-schema (`app/schemas/werkgebied-rapport-v5.schema.json`; de v2-, v3- en v4-bestanden blijven als historie; v4 (G6, 8 dec 2026) geeft de begripskaart `kenmerk_van`, `interpretatiebronnen` en `validatie`; v5 (G12, 8 dec 2026) geeft elke lezing van een open punt haar `onderbouwing`, en het punt de bronnen die niet over één lezing gaan) maak je opnieuw met `werkgebied_rapport.schrijf_schema()`, en een test vergelijkt het. Op de stand van nu en met één vaste inhoud, zonder bovengrens: voorblad met
   bronstand en waarschuwingen, inhoudsopgave en bladwijzers, dossier, deelvragen en bronnen, wettekst met markeringen,
   begrippen, korte verantwoording. De indeling (v3): titelblad, colofon, inhoud, 1 Samenvatting, 2 Leeswijzer (met de JAS-legenda),
   3 Werkgebied (met de praktijkvoorbeelden als lijst, G7), 4 Deelvragen en bronnen, 5 Juridische scenario's (G10b,
@@ -893,10 +893,17 @@ laatste klare run. graph-qa rekent (`agent/begrippen_verdieping.py`), de api bew
 ## Lex naast de kaart
 
 `begrip_voorstellen.py`, `begrip_voorstel_store.py`, `begrip_voorstel_contracts.py`; PLAN spoor D, fase E.
-Zes acties op één begrip: `brondefinitie` (een graafquery, geen model), `scherper`, `uitleg` (spoor I2: de
+Zeven acties op één begrip: `brondefinitie` (een graafquery, geen model), `scherper`, `uitleg` (spoor I2: de
 uitleg in B1, alleen op een definitie – anders 409 `geen_definitie`, net als `toelichting` en `voorbeelden`),
 `toelichting` (B-6: het veld `context`, skos:scopeNote), `betekenisverschil` (met een ander begrip,
-`ander_begrip_id`) en `voorbeelden`. graph-qa rekent, de api legt vast en toetst.
+`ander_begrip_id`), `voorbeelden` en `interpretatie` (G12: één interpretatiebron voor `interpretatiebronnen`). graph-qa
+rekent, de api legt vast en toetst.
+
+- **Een interpretatiebron** (actie en veld `interpretatie`; de kolom `veld` is 16 tekens): het voorstel draagt
+  `interpretatiebron`, een `GeciteerdeBron` (`begrip_contracts`: een `Interpretatiebron` met vormtoets plus de letterlijke
+  `passage`), en geen definitie of tekst (422 anders). Starten vraagt dragende passages (409 `geen_passages`). De waarde is
+  `{bron, passage}`; overnemen voegt de bron toe aan `interpretatiebronnen` (`_neem_interpretatie_over`), nooit vervangen:
+  staat dezelfde soort en vindplaats er al, dan geen revisie. Met `aanpassing` wordt die tekst de duiding.
 
 - **Een voorstel is geen wijziging.** `begrip_voorstellen` is een eigen tabel; Lex schrijft nooit in het
   begrip. `POST …/voorstellen/{id}/overnemen` loopt door `begrip_store._gewijzigd_in` (revisie, kopie,
@@ -1390,6 +1397,28 @@ komt uit de skill (`references/afleidingsregels.md`, *Wat open blijft*):
   - De statusroute weigert het oude veld `open_punten` (422). De kolom `bronselectie_voortgang.open_punten` leest of
     schrijft niemand meer; ze blijft alleen staan voor bestaande databases.
   - Lex legt een punt vast met `POST …/open-punten`; dat staat in `agent_toegang.TOEGESTAAN`, het besluit niet.
+- **De onderbouwing van een lezing** (G12, plan methode-gaten fase 5d; `tests/test_lezingen_onderbouwen.py`).
+  `Lezing.onderbouwing` en, voor een bron die niet over één lezing gaat, `OpenPuntInhoud.onderbouwing`: elk een
+  `Onderbouwing` (een `GeciteerdeBron`: soort, vindplaats met de vormtoets van een interpretatiebron, duiding, instantie,
+  onherroepelijk, plus de letterlijke `passage`) met `door` (`lex` of `jurist`) en `op`. Lege lijsten vallen weg uit de
+  inhoud, zodat een punt zonder onderbouwing byte-gelijk blijft.
+  - **Alleen via `POST …/open-punten/{punt}/onderbouwing`** (`store.onderbouw`, invoer `OnderbouwingInvoer`): `{lezing,
+    bronnen: [1–20], verwachte_revisie?}`, met `lezing` leeg voor het punt zelf. De route voegt toe (dubbel op soort,
+    vindplaats en passage telt niet; niets nieuws is geen revisie), hoogstens `MAX_ONDERBOUWING` per lezing (422
+    `te_veel`); een onbekende lezing is 422 `lezing_onbekend`. `door` zet de api: `lex` bij het agent-token, anders
+    `jurist`. Auditregel `open-punt-onderbouwd`. Ze raakt de keuze, de status en `te_toetsen` niet, en maakt geen regel
+    concept (`_gewijzigd_in(..., naar_concept=False)`): **een onderbouwing is geen beslissing**. Ze staat in
+    `agent_toegang.TOEGESTAAN`; het besluit en de PATCH niet.
+  - Aanmaken laat een meegestuurde onderbouwing weg, en een PATCH kan haar niet wissen of invoegen
+    (`behoud_onderbouwing`: per label overgenomen; die van een verdwenen lezing gaat naar het punt).
+  - Afvinken van `te_toetsen` blijft de PATCH van de jurist; de werkplek zet de vondsten als voorstel klaar (*Neem de
+    vondst over als uitkomst*).
+  - **De vorm voor de leesronde (5e)**: graph-qa roept `WetsanalyseApi.onderbouw_open_punt(werkgebied_id, punt_id,
+    {lezing, bronnen: [{soort, vindplaats, duiding?, instantie?, onherroepelijk?, passage}]})` aan, één keer per lezing
+    waarover een subagent iets las en citeerde, met de passage letterlijk uit het stuk en instantie en stand uit de
+    metadata van de connector. Lex kiest daarmee geen lezing en vinkt niets af.
+  - Het rapport (schema v5) zet de onderbouwing per lezing en bij het punt in hoofdstuk *Open punten*
+    (`werkgebied_rapport.OpenPuntOnderbouwing`).
 
 ## Validatiegevallen
 

@@ -36,7 +36,7 @@ from .werkgebied_inventaris import Resolver, bwb_van, inventaris_met_bronbomen
 from .werkgebied_rapport import (DOSSIERVELDEN, Afbakening, Afwijking, Artikel, Begrip, Begrippen, Bepaling, Bronvoorstel, Deelvraag,
                                  DeelvraagBron, Deelvragen, Document, Dossier, DossierVeld, Fragment, Besluit, Handeling, Herkomst, Kerncijfers, KlasseTelling, Markering,
                                  Markeringsrelatie, Regelskelet, RelatieEind, SkeletOperator, SkeletParameter, Skeletdeel,
-                                 Onbereikbaar, OpenGroep, OpenPunt, OpenPuntLezing, OpenPuntToets, OpenRelatie, Passage, Rapport, Regel, Regeling, RegelingInfo, Span, Structuurdeel, Verwijzing, Relatie, Selectie, Signaal,
+                                 Onbereikbaar, OpenGroep, OpenPunt, OpenPuntLezing, OpenPuntOnderbouwing, OpenPuntToets, OpenRelatie, Passage, Rapport, Regel, Regeling, RegelingInfo, Span, Structuurdeel, Verwijzing, Relatie, Selectie, Signaal,
                                  DocumentCitaat, GedeeldDocument, Scenario, ScenarioBetrekking, SetAfwijking, Startactiviteiten, ScenarioGevolg, ScenarioStap, Stand, Telling, Toets, ToetsAspect, UitgeslotenBron, Verantwoording, Voorbeeld, Voorblad, Wettekst, Zoekdekking, Zoekregeling,
                                  Afleidingsregel, Oplevering, RegelDrager, RegelVoorbeeld, Interpretatiebron, Validatie,
                                  BESLUITEN, datum, datum_tijd, inhoud_hash, kort, meervoud, oplevering_regels, rapport_regels)
@@ -760,6 +760,14 @@ def _aanhaking(a: dict, data: dict, nodes: dict[str, dict]) -> str:
         "" if a.get("bestaat", True) else " (bestaat niet meer)")
 
 
+def _onderbouwing(drager: dict) -> list[OpenPuntOnderbouwing]:
+    """De onderbouwing van een lezing of punt (G12) voor het rapport."""
+    return [OpenPuntOnderbouwing(soort=x["soort"], vindplaats=x["vindplaats"], duiding=x.get("duiding") or "",
+                                 instantie=x.get("instantie") or "", onherroepelijk=x.get("onherroepelijk") or "",
+                                 passage=x.get("passage") or "", door=x.get("door") or "")
+            for x in drager.get("onderbouwing") or []]
+
+
 def _open_punt(p: dict, aanhaking: Callable[[dict], str], bron: Callable[[str], str]) -> OpenPunt:
     """Eén open punt voor het rapport en de oplevering; `aanhaking` en `bron` maken waar het aan hangt leesbaar."""
     i, k = p["inhoud"], p.get("keuze") or {}
@@ -768,7 +776,9 @@ def _open_punt(p: dict, aanhaking: Callable[[dict], str], bron: Callable[[str], 
         hangt_aan=[aanhaking(a) for a in i["hangt_aan"]],
         lezingen=[OpenPuntLezing(label=x["label"], omschrijving=x["omschrijving"],
                                  grondslag=[g.get("label") or (bron(g["id"]) if g["soort"] == "bron" else g["id"])
-                                            for g in x.get("grondslag") or []]) for x in i.get("lezingen") or []],
+                                            for g in x.get("grondslag") or []],
+                                 onderbouwing=_onderbouwing(x)) for x in i.get("lezingen") or []],
+        onderbouwing=_onderbouwing(i),
         gekozen=k.get("gekozen", ""), motivering=k.get("motivering", ""), methode=k.get("methode", ""),
         door=k.get("door", ""), toelichting=i.get("toelichting", ""), geadresseerde=k.get("geadresseerde", ""),
         vorm=k.get("vorm", ""),

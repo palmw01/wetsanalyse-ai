@@ -177,6 +177,12 @@ Uit de verkenning van `origin/master` (8 dec 2026):
   de instantie en de stand (bij rechtspraak: onherroepelijk ja/nee). De begripskaart toont het voorstel zoals de andere
   voorstellen.
 - **Rapport.** Het hoofdstuk *Open punten* krijgt de onderbouwing per lezing. Het schema gaat naar v5 (additief).
+- **Stand.** Gebouwd (8 dec 2026). De route voegt alleen toe en zet `door` uit het token; aanmaken en de PATCH kunnen de
+  onderbouwing niet zetten of wissen. Naast de onderbouwing per lezing is er een onderbouwing bij het punt zelf, voor een
+  bron die niet over één lezing gaat. Het veld van het begripvoorstel heet `interpretatie` (de kolom is 16 tekens).
+  `DefinitieOnderbouwing` kreeg een tweede vorm (`bronnen`); de knop zet de vondsten van dezelfde bronsoort als uitkomst
+  klaar, die de jurist aanpast en afvinkt. De vorm voor 5e staat in `api/CLAUDE.md` §*Open punten*
+  (`WetsanalyseApi.onderbouw_open_punt`).
 
 ### 5e. De leesronde van Lex (graph-qa; meting)
 

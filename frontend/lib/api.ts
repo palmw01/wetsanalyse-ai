@@ -2310,6 +2310,12 @@ export async function besluitOpenPunt(id: string, puntId: string, verwachteRevis
     jsonInit("POST", { verwachte_revisie: verwachteRevisie, ...rest, ...(uitkomst ? { uitkomst } : {}) })));
 }
 
+/** De inhoud van een open punt wijzigen (de jurist): hier om een toets af te vinken met haar uitkomst (G12, *Neem de vondst
+ *  over als uitkomst*). De onderbouwing houdt de api vast; een PATCH kan haar niet wissen. */
+export async function wijzigOpenPunt(id: string, puntId: string, verwachteRevisie: number, inhoud: unknown): Promise<OpenPunt> {
+  return json<OpenPunt>(await fetch(wg(id, "open-punten", puntId), jsonInit("PATCH", { verwachte_revisie: verwachteRevisie, inhoud })));
+}
+
 /** De besloten punten voor het beleid of de wetgever als eigen document (G2): Markdown of PDF, met de rapportzetter van
  *  de api. Wat nog open staat telt de api mee; het document zegt het. */
 export async function exportOpenPunten(id: string, aan: Geadresseerde, formaat: "md" | "pdf"): Promise<void> {

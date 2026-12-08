@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OpenPunt } from "@/lib/openPunten";
 
 const api = vi.hoisted(() => ({
-  lijstOpenPunten: vi.fn(), besluitOpenPunt: vi.fn(), maakOpenPunt: vi.fn(), omhangOpenPunt: vi.fn(), haalRegel: vi.fn(),
+  lijstOpenPunten: vi.fn(), besluitOpenPunt: vi.fn(), maakOpenPunt: vi.fn(), omhangOpenPunt: vi.fn(), haalRegel: vi.fn(), wijzigOpenPunt: vi.fn(),
 }));
 vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), ...api }));
 
@@ -229,5 +229,70 @@ describe("bij een begrip of een markering (G1)", () => {
     toon([punt({ id: "p1", herkomst: "systeem", geadresseerde: "wetgever" })]);
     expect(await screen.findByText("voor de wetgever")).toBeTruthy();
     expect(document.querySelector('[data-open-punt="p1"]')?.textContent).toContain("Voorstel van Lex");
+  });
+});
+
+describe("de onderbouwing van een lezing (G12)", () => {
+  const mvt = { soort: "wetsgeschiedenis" as const, vindplaats: "Kamerstukken II 2019/20, 35000, nr. 3", duiding: "ja, bedoeld",
+    passage: "Een deelbetaling telt mee.", door: "lex" as const };
+  const ecli = { soort: "jurisprudentie" as const, vindplaats: "ECLI:NL:HR:2020:1", instantie: "HR", onherroepelijk: "ja" as const,
+    passage: "Het telt.", door: "jurist" as const };
+  const geladen = () => waitFor(() => expect(document.querySelector('[data-open-punt="p1"]')).toBeTruthy());
+  const metBronnen = () => punt({ id: "p1" }, {
+    lezingen: [{ label: "A", omschrijving: "Ja", grondslag: [], onderbouwing: [mvt] }, { label: "B", omschrijving: "Nee", grondslag: [] }],
+    onderbouwing: [ecli],
+    te_toetsen: [{ bronsoort: "wetsgeschiedenis", omschrijving: "MvT", getoetst: false, uitkomst: "" }],
+  });
+
+  it("toont per lezing de bronnen met passage, instantie en wie ze vond", async () => {
+    toon([metBronnen()]);
+    await geladen();
+    fireEvent.click(rij("p1").getByText("Onderbouwing van lezing A (1)"));
+    expect(rij("p1").getByText("“Een deelbetaling telt mee.”")).toBeTruthy();
+    expect(rij("p1").getByText("· gevonden door Lex")).toBeTruthy();
+    fireEvent.click(rij("p1").getByText("Onderbouwing bij het punt (1)"));
+    expect(rij("p1").getByText(/ECLI:NL:HR:2020:1 \(HR, onherroepelijk: ja\)/)).toBeTruthy();
+  });
+
+  it("neemt de vondst over als uitkomst: een PATCH van de jurist die alleen die toets afvinkt", async () => {
+    const { onBesluit } = toon([metBronnen()]);
+    await geladen();
+    fireEvent.click(rij("p1").getByText("Neem de vondst over als uitkomst"));
+    const veld = rij("p1").getByLabelText(/Uitkomst van de toets/) as HTMLTextAreaElement;
+    expect(veld.value).toBe("Kamerstukken II 2019/20, 35000, nr. 3: ja, bedoeld");
+    fireEvent.change(veld, { target: { value: "De MvT bevestigt lezing A." } });
+    fireEvent.click(rij("p1").getByText("Toets afvinken"));
+    await waitFor(() => expect(api.wijzigOpenPunt).toHaveBeenCalled());
+    const [wg, id, revisie, inhoud] = api.wijzigOpenPunt.mock.calls[0];
+    expect([wg, id, revisie]).toEqual(["wg1", "p1", 3]);
+    expect(inhoud.te_toetsen).toEqual([{ bronsoort: "wetsgeschiedenis", omschrijving: "MvT", getoetst: true, uitkomst: "De MvT bevestigt lezing A." }]);
+    expect(inhoud.lezingen[0].onderbouwing).toBeUndefined();
+    expect(api.besluitOpenPunt).not.toHaveBeenCalled();
+    await waitFor(() => expect(onBesluit).toHaveBeenCalled());
+  });
+
+  it("vraagt een uitkomst, meldt een conflict en annuleert", async () => {
+    toon([metBronnen()]);
+    await geladen();
+    fireEvent.click(rij("p1").getByText("Neem de vondst over als uitkomst"));
+    fireEvent.change(rij("p1").getByLabelText(/Uitkomst van de toets/), { target: { value: "  " } });
+    fireEvent.click(rij("p1").getByText("Toets afvinken"));
+    expect(await rij("p1").findByText("Zeg wat de toets opleverde.")).toBeTruthy();
+    api.wijzigOpenPunt.mockRejectedValueOnce(conflict);
+    fireEvent.change(rij("p1").getByLabelText(/Uitkomst van de toets/), { target: { value: "ja" } });
+    fireEvent.click(rij("p1").getByText("Toets afvinken"));
+    expect(await rij("p1").findByText(/Iemand anders wijzigde dit punt/)).toBeTruthy();
+    fireEvent.click(rij("p1").getByText("Annuleren"));
+    expect(rij("p1").getByText("Neem de vondst over als uitkomst")).toBeTruthy();
+  });
+
+  it("geen knop zonder vondst van die soort, en niet alleen-lezend", async () => {
+    toon([punt({ id: "p1" }, { te_toetsen: [{ bronsoort: "wetsgeschiedenis", omschrijving: "", getoetst: false, uitkomst: "" }] })]);
+    await geladen();
+    expect(rij("p1").queryByText("Neem de vondst over als uitkomst")).toBeNull();
+    cleanup();
+    toon([metBronnen()], { alleenLezen: true });
+    await geladen();
+    expect(rij("p1").queryByText("Neem de vondst over als uitkomst")).toBeNull();
   });
 });

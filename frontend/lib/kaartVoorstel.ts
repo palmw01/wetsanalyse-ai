@@ -9,7 +9,8 @@
 import { aantal } from "./aantal";
 import { AANDACHTSPUNT } from "@/lib/begripVoorstellen";
 import type {
-  Begrip, DefinitieOnderbouwing, DefinitieWaarde, Duiding, KaartVeld, KaartVoorstel, TekstWaarde, VindplaatsSoort,
+  Begrip, DefinitieOnderbouwing, DefinitieWaarde, Duiding, InterpretatieWaarde, KaartVeld, KaartVoorstel, TekstWaarde,
+  VindplaatsSoort,
 } from "@/lib/types";
 
 /** De codes van graph-qa `kaartacties.TEKST`; `kaartVoorstel.test.ts` leest die bron. */
@@ -53,6 +54,11 @@ export const VERGELIJKING_LABEL: Record<NonNullable<TekstWaarde["vergelijking"]>
   verschil: "Betekenisverschil",
   onbeslist: "Onbeslist",
 };
+
+/** Een voorstel voor één interpretatiebron (G12): de bron met de passage die Lex las; overnemen voegt hem toe. */
+export function isInterpretatie(v: KaartVoorstel): v is KaartVoorstel & { waarde: InterpretatieWaarde } {
+  return v.veld === "interpretatie";
+}
 
 export function isDefinitie(v: KaartVoorstel): v is KaartVoorstel & { waarde: DefinitieWaarde } {
   return v.veld === "definitie";
@@ -111,6 +117,7 @@ export function voorbeeldTekst(v: KaartVoorstel): string | null {
 
 /** "Letterlijk uit Artikel 2, lid 1, onderdeel m – Invorderingswet 1990" / "Geformuleerd door Lex". */
 export function herkomstLabel(v: KaartVoorstel): string {
+  if (isInterpretatie(v)) return "Gevonden door Lex";
   if (!isDefinitie(v)) return v.veld === "voorbeelden" ? "Bedacht door Lex" : "Voorgesteld door Lex";
   const w = v.waarde;
   if (w.herkomst === "letterlijk") {
@@ -135,13 +142,15 @@ export function definitieDoor(inhoud: Begrip["inhoud"]): string {
 
 /** De open voorstellen per veld, in de volgorde van de api (nieuwste run eerst, dan de volgorde van Lex). */
 export function openPerVeld(voorstellen: readonly KaartVoorstel[]): Record<KaartVeld, KaartVoorstel[]> {
-  const uit: Record<KaartVeld, KaartVoorstel[]> = { definitie: [], uitleg: [], context: [], voorbeelden: [] };
+  const uit: Record<KaartVeld, KaartVoorstel[]> = { definitie: [], uitleg: [], context: [], voorbeelden: [], interpretatie: [] };
   for (const v of voorstellen) if (v.status === "open") uit[v.veld].push(v);
   return uit;
 }
 
-/** De tekst die een voorstel draagt, voor het voorstel zelf en voor *Aanpassen*. */
+/** De tekst die een voorstel draagt, voor het voorstel zelf en voor *Aanpassen*. Bij een interpretatiebron is dat de
+ *  duiding: de bron en de passage pas je niet aan. */
 export function voorstelTekst(v: KaartVoorstel): string {
+  if (isInterpretatie(v)) return v.waarde.bron.duiding ?? "";
   return isDefinitie(v) ? v.waarde.definitie : (v.waarde as TekstWaarde).tekst;
 }
 
