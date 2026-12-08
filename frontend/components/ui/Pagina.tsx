@@ -361,11 +361,13 @@ export function Tellers({ children }: { children: React.ReactNode }) {
   return <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">{children}</div>;
 }
 
-export function Teller({ getal, label, href }: { getal: React.ReactNode; label: string; href: string }) {
+/** Een teller: altijd een aantal, nooit een breuk of status. De voortgang staat, waar die bestaat, als `sub` eronder. */
+export function Teller({ getal, label, href, sub }: { getal: number | undefined; label: string; href: string; sub?: string }) {
   return (
     <Link href={href} data-teller={label} className={`${KLIK_KAART} flex flex-col px-4 py-3.5`}>
       <span className="font-display text-teller font-semibold leading-tight tabular-nums text-lint">{getal ?? "–"}</span>
       <span className="mt-1 text-xs text-muted">{label}</span>
+      {sub && <span className="text-xs text-muted" data-teller-voortgang>{sub}</span>}
     </Link>
   );
 }

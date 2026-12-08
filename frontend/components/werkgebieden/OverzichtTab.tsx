@@ -16,7 +16,7 @@ import { splits } from "@/lib/deelvragen";
 import { doelLabels } from "@/lib/startactiviteiten";
 import type { GesprekSamenvatting } from "@/lib/types";
 import { useBronselectieStand } from "@/lib/useBronselectieStand";
-import { artefactKaarten, artefactPad, deelvraagPad, projectPad } from "@/lib/werkgebiedPaden";
+import { artefactKaarten, artefactPad, deelvraagPad, overzichtTellers, projectPad } from "@/lib/werkgebiedPaden";
 
 /** Het overzicht van een werkgebied (mock-up v4, `overview`): tellers, en daaronder twee kolommen. Links de
  *  analyseopdracht – de analysevraag centraal, aanleiding, context en doel bij elkaar (het doel met zijn codes uit de
@@ -29,20 +29,17 @@ export function OverzichtTab() {
   const standVan = new Map((selectie?.deelvragen ?? []).map((d) => [d.id, d]));
   const kaarten = artefactKaarten(wg, stand);
   const annotaties = kaarten.find((k) => k.soort === "annotaties")!;
-  const wv = stand.werkvoorraad;
-  const klaar = wv?.eenheden.filter((e) => ["afgerond", "beoordeeld", "zonder_markeringen"].includes(e.stand.status)).length;
+  const tellers = overzichtTellers(wg, stand, selectie);
   const doelen = doelLabels(wg.doel_codes);
-  const begrippen = stand.begrippen?.filter((b) => b.status !== "vervangen").length;
 
   return (
     <div data-werkgebied-overzicht>
       <ProjectKop tab="overzicht" />
       <Tellers>
-        <Teller getal={stand.gesprekken?.length} label="Gesprekken" href={projectPad(wg.id, "gesprekken")} />
-        <Teller getal={wg.bronnen.length} label="Bronnen" href={projectPad(wg.id, "bronnen")} />
-        <Teller getal={wv ? `${klaar}/${wv.eenheden.length}` : undefined} label="Bepalingen beoordeeld"
-          href={artefactPad(wg.id, "annotaties")} />
-        <Teller getal={begrippen} label="Begrippen" href={artefactPad(wg.id, "begrippen")} />
+        <Teller {...tellers.gesprekken} label="Gesprekken" href={projectPad(wg.id, "gesprekken")} />
+        <Teller {...tellers.bronnen} label="Bronnen" href={projectPad(wg.id, "bronnen")} />
+        <Teller {...tellers.bepalingen} label="Bepalingen" href={artefactPad(wg.id, "annotaties")} />
+        <Teller {...tellers.begrippen} label="Begrippen" href={artefactPad(wg.id, "begrippen")} />
       </Tellers>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -114,7 +111,7 @@ export function OverzichtTab() {
 
           <Melding type="uitleg" compact>
             Annotaties en begrippen zijn zelfstandige, gedeelde objecten. Wie een gesprek verwijdert, houdt ze.
-            {!annotaties.status && wg.bronnen.length > 0 && !wv && " De stand van de annotaties wordt nog geladen."}
+            {!annotaties.status && wg.bronnen.length > 0 && !stand.werkvoorraad && " De stand van de annotaties wordt nog geladen."}
           </Melding>
         </div>
       </div>
