@@ -12,14 +12,16 @@ import { Lijst, LijstRij, StatusLabel, Voorstel } from "@/components/ui/Lijst";
 import { Melding } from "@/components/ui/Melding";
 import { Kaart } from "@/components/ui/Pagina";
 import { Uitklap } from "@/components/ui/Uitklap";
-import { besluitOpenPunt, foutTekst, haalRegel, lijstOpenPunten, maakOpenPunt, omhangOpenPunt } from "@/lib/api";
+import { besluitOpenPunt, foutTekst, haalRegel, lijstOpenPunten, maakOpenPunt, omhangOpenPunt, wijzigOpenPunt } from "@/lib/api";
 import { aantal } from "@/lib/aantal";
 import {
   ADRES_LABEL, BRONSOORT_LABEL, METHODE_LABEL, OPEN_PUNT_STATUS_LABEL, SOORT_KEUZES, VORM_LABEL, aanhaking, aanhakingTekst,
-  besluitFout, blokkeert, keuzeZin, nieuwePuntInhoud, nieuwFout, ordenPunten, soortLabel,
+  besluitFout, blokkeert, inhoudMetToets, keuzeZin, nieuwePuntInhoud, nieuwFout, ordenPunten, soortLabel, uitkomstUitVondsten,
+  vondstenVoor,
   type BesluitInvoer, type Geadresseerde, type Grondslag, type Methode, type OpenPunt, type OpenPuntNieuw, type PuntDoel,
   type Vorm,
 } from "@/lib/openPunten";
+import { DefinitieOnderbouwing } from "@/components/werkgebieden/DefinitieOnderbouwing";
 import { gevalLabels, type Regel } from "@/lib/regels";
 import { isRevisieConflict } from "@/lib/werkgebied";
 import { begripPad, bronPad, elementPad } from "@/lib/werkgebiedPaden";
@@ -298,16 +300,28 @@ function PuntInhoud({ punt: p, werkgebiedId, alleenLezen, onGewijzigd }: {
                   </ul>
                 </Uitklap>
               )}
+              {/* G12: de bronnen naast de wettekst die de lezing onderbouwen, met de passage; geen beslissing. */}
+              {(l.onderbouwing?.length ?? 0) > 0 && (
+                <DefinitieOnderbouwing werkgebiedId={werkgebiedId} bronnen={l.onderbouwing!}
+                  kop={`Onderbouwing van lezing ${l.label} (${l.onderbouwing!.length})`} />
+              )}
             </li>
           ))}
         </ul>
       )}
+      {(p.inhoud.onderbouwing?.length ?? 0) > 0 && (
+        <DefinitieOnderbouwing werkgebiedId={werkgebiedId} bronnen={p.inhoud.onderbouwing!}
+          kop={`Onderbouwing bij het punt (${p.inhoud.onderbouwing!.length})`} />
+      )}
       {p.inhoud.te_toetsen.length > 0 && (
         <ul className="space-y-1" aria-label="Te toetsen">
           {p.inhoud.te_toetsen.map((t, i) => (
-            <li key={i} className="text-xs text-muted">
+            <li key={i} className="text-xs text-muted" data-toets={i}>
               {t.getoetst ? "Getoetst" : "Nog te toetsen"}: {BRONSOORT_LABEL[t.bronsoort].toLowerCase()}
               {t.omschrijving && ` (${t.omschrijving})`}{t.getoetst && t.uitkomst && `: ${t.uitkomst}`}
+              {!alleenLezen && vondstenVoor(p, t).length > 0 && (
+                <VondstOvernemen punt={p} index={i} werkgebiedId={werkgebiedId} onGewijzigd={onGewijzigd} />
+              )}
             </li>
           ))}
         </ul>
@@ -321,6 +335,52 @@ function PuntInhoud({ punt: p, werkgebiedId, alleenLezen, onGewijzigd }: {
       {!alleenLezen && (p.status === "open"
         ? <Besluit punt={p} werkgebiedId={werkgebiedId} onGewijzigd={onGewijzigd} />
         : <Heropenen punt={p} werkgebiedId={werkgebiedId} onGewijzigd={onGewijzigd} nogTeToetsen={nogTeToetsen.length} />)}
+    </div>
+  );
+}
+
+/** *Neem de vondst over als uitkomst* (G12): de jurist vinkt een toets af met de vondsten van dezelfde bronsoort als
+ *  voorstel, dat ze eerst aanpast. Lex vinkt nooit af; dit is de PATCH van de jurist, met de revisie in beeld. */
+function VondstOvernemen({ punt: p, index, werkgebiedId, onGewijzigd }: {
+  punt: OpenPunt; index: number; werkgebiedId: string; onGewijzigd: () => void;
+}) {
+  const [tekst, setTekst] = useState<string | null>(null);
+  const [fout, setFout] = useState<string | null>(null);
+  const [bezig, setBezig] = useState(false);
+  if (tekst === null) {
+    return (
+      <div className="mt-1">
+        <Button variant="secondary" size="xs" data-vondst-overnemen={index}
+          onClick={() => setTekst(uitkomstUitVondsten(vondstenVoor(p, p.inhoud.te_toetsen[index])))}>
+          Neem de vondst over als uitkomst
+        </Button>
+      </div>
+    );
+  }
+  const leg = async () => {
+    if (!tekst.trim()) { setFout("Zeg wat de toets opleverde."); return; }
+    setBezig(true);
+    setFout(null);
+    try {
+      await wijzigOpenPunt(werkgebiedId, p.id, p.revisie, inhoudMetToets(p, index, tekst));
+      onGewijzigd();
+    } catch (e) {
+      setFout(isRevisieConflict(e) ? "Iemand anders wijzigde dit punt; het is opnieuw geladen." : foutTekst(e));
+      if (isRevisieConflict(e)) onGewijzigd();
+    } finally {
+      setBezig(false);
+    }
+  };
+  return (
+    <div className="mt-1 space-y-2" role="group" aria-label="De vondst overnemen">
+      <Field label="Uitkomst van de toets" hint="het voorstel komt uit de vondsten; pas het aan waar nodig">
+        <AutoTextarea value={tekst} onChange={(e) => setTekst(e.target.value)} rows={2} maxLength={4000} autoFocus />
+      </Field>
+      {fout && <Melding type="fout" compact>{fout}</Melding>}
+      <ButtonRow>
+        <Button variant="secondary" size="sm" onClick={() => setTekst(null)} disabled={bezig}>Annuleren</Button>
+        <Button size="sm" onClick={() => void leg()} disabled={bezig}>{bezig ? "Bezig…" : "Toets afvinken"}</Button>
+      </ButtonRow>
     </div>
   );
 }

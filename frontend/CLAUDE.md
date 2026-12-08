@@ -1889,6 +1889,13 @@ geen regels op (R5/R6 wachten op het akkoord over de agentische laag): je leest,
   `KeuzeKaartKader` (het kader van `KeuzeKaart`). Lex kiest niets: het besluit gaat met de sessie van de jurist.
   Browserregressie `scripts/test-keuzekaart.mjs` (met `KEUZEKAART_SCREENSHOT=<map>`). Na een besluit laadt de
   regel opnieuw, want de poort telt de genomen keuzes. De open punten gaan mee in de Markdown-export van een regel.
+  **De onderbouwing van een lezing** (G12, plan methode-gaten fase 5d): per lezing en bij het punt de bronnen naast de
+  wettekst met hun passage, getekend door `DefinitieOnderbouwing` in de vorm `bronnen` (één component voor beide soorten
+  onderbouwing). Een toets met vondsten van dezelfde bronsoort (`vondstenVoor`) krijgt *Neem de vondst over als uitkomst*:
+  de vondsten als voorstel in een veld, en *Toets afvinken* is de PATCH van de jurist (`wijzigOpenPunt`, `inhoudMetToets`).
+  Toevoegen doet Lex via `…/onderbouwing` (in de allowlist van de BFF); de werkplek roept die route niet aan. Een
+  voorstel `interpretatie` van Lex (de kaartactie bij een begrip) staat onder *Interpretatiebronnen* (`KenmerkenBlok
+  vanLex`), met de bron en de passage (`isInterpretatie` in `lib/kaartVoorstel.ts`).
   Bij ontbrekend uitvoeringsbeleid kiest de jurist eerst of het beleid er is of ontbreekt (`uitkomst`, status
   *gesignaleerd*). Op de kaart leg je ook een open punt vast (`NieuwPunt`: soort, regel of geval, vraag, lezingen A, B, …)
   en hang je een punt om (`Omhangen`, ingeklapt per punt; de gevallen van het doel laden pas bij openklappen; alleen

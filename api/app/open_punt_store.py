@@ -12,6 +12,10 @@ Het patroon is dat van een afleidingsregel (`regel_store`), met dezelfde bouwste
   kan hem niet aanroepen, en de actor is het userid uit de sessie. Lex stelt lezingen voor, nooit de keuze.
 - **De status volgt uit de keuze en de toetsen**: `open` zonder keuze, `gekozen` met een keuze, `getoetst` als ook
   alles wat te toetsen was, getoetst is. De client zet hem nooit zelf.
+- **Een onderbouwing is geen beslissing** (G12, `onderbouw`): de route voegt bronnen met hun passage toe aan een lezing
+  of aan het punt, en raakt de keuze, de status, `te_toetsen` en de regels niet. Het agent-token mag haar (Lex vond het);
+  wie het vond staat bij elke bron (`door`). Alleen die route schrijft de onderbouwing: aanmaken laat haar weg, een
+  PATCH neemt haar over per label, en de onderbouwing van een lezing die verdwijnt, gaat naar het punt.
 """
 from __future__ import annotations
 
@@ -25,7 +29,10 @@ from fastapi import HTTPException
 from sqlalchemy import delete, insert, select, update
 
 from . import db
-from .open_punt_contracts import Besluit, Omhangen, OpenPuntAanmaak, OpenPuntInhoud, OpenPuntWijziging, Soort, SOORT_NAMEN
+from .open_punt_contracts import (
+    MAX_ONDERBOUWING, Besluit, Omhangen, Onderbouwing, OnderbouwingInvoer, OpenPuntAanmaak, OpenPuntInhoud,
+    OpenPuntWijziging, Soort, SOORT_NAMEN,
+)
 from .werkgebied_store import _audit as werkgebied_audit, toets_revisie, werkgebied_rij
 
 #: Zoveel open punten gaan mee in het werkgebied (de context van Lex); de rest staat in de lijst.
@@ -225,7 +232,8 @@ async def _revisieregel(conn, werkgebied_id, punt_id, revisie, actie, detail, st
 async def maak(werkgebied_id: str, invoer: OpenPuntAanmaak, actor: str) -> dict:
     async with db.get_engine().begin() as conn:
         await werkgebied_rij(conn, werkgebied_id, slot=True)
-        pid = await maak_in(conn, werkgebied_id, invoer.inhoud.model_dump(mode="json"), invoer.herkomst, actor)
+        pid = await maak_in(conn, werkgebied_id, _zonder_onderbouwing(invoer.inhoud.model_dump(mode="json")),
+                            invoer.herkomst, actor)
     return await haal(werkgebied_id, pid)
 
 
@@ -260,16 +268,19 @@ async def _regels_naar_concept(conn, werkgebied_id: str, inhoud: dict, status: s
 
 
 @asynccontextmanager
-async def _gewijzigd_in(conn, werkgebied_id: str, punt_id: str, verwacht: int, actor: str, actie: str, detail: dict):
+async def _gewijzigd_in(conn, werkgebied_id: str, punt_id: str, verwacht: int | None, actor: str, actie: str,
+                        detail: dict, *, naar_concept: bool = True):
     """Werkgebiedslot, puntslot, revisietoets; daarna revisie +1, de status opnieuw afgeleid, revisiekopie en audit.
-    De aanroeper muteert via `stand` (`inhoud`, `keuze`, `geen_wijziging`)."""
+    De aanroeper muteert via `stand` (`inhoud`, `keuze`, `geen_wijziging`). `verwacht` None slaat de revisietoets over
+    (alleen toevoegen, G12); `naar_concept` False laat de regels staan (een onderbouwing is geen beslissing)."""
     t = db.open_punten
     await werkgebied_rij(conn, werkgebied_id, slot=True)
     row = (await conn.execute(select(t).where(t.c.id == punt_id, t.c.werkgebied_id == werkgebied_id)
                               .with_for_update())).first()
     if row is None:
         raise _niet_gevonden()
-    toets_revisie(row.revisie, verwacht, "dit open punt")
+    if verwacht is not None:
+        toets_revisie(row.revisie, verwacht, "dit open punt")
     stand: dict[str, Any] = {"inhoud": row.inhoud, "keuze": row.keuze, "geen_wijziging": False}
     yield row, stand  # NOSONAR: na de yield staat het wegschrijven, dat alleen bij succes mag; bij een fout niets schrijven is bedoeld
     if stand["geen_wijziging"]:
@@ -282,7 +293,8 @@ async def _gewijzigd_in(conn, werkgebied_id: str, punt_id: str, verwacht: int, a
                         actor, nu)
     await werkgebied_audit(conn, werkgebied_id, actor, actie,
                            {**detail, "status": status, "open_punt_id": punt_id, "open_punt_revisie": nieuw})
-    await _regels_naar_concept(conn, werkgebied_id, stand["inhoud"], status, actor, punt_id, actie)
+    if naar_concept:
+        await _regels_naar_concept(conn, werkgebied_id, stand["inhoud"], status, actor, punt_id, actie)
 
 
 async def wijzig(werkgebied_id: str, punt_id: str, w: OpenPuntWijziging, actor: str) -> dict:
@@ -290,11 +302,11 @@ async def wijzig(werkgebied_id: str, punt_id: str, w: OpenPuntWijziging, actor: 
     wijzig je met `omhangen` (409 `omhangen`): dat toetst het geval en legt toen en nu vast (review regelstapel
     20 nov 2026, bevinding 5). Verandert de soort of de verzameling lezingen, dan vervalt de keuze: die sloeg op een
     ander punt, en anders telde een interpretatiekeuze zonder gekozen lezing als besloten (bevinding 2)."""
-    nieuw = w.inhoud.model_dump(mode="json")
     detail: dict = {}
     async with db.get_engine().begin() as conn:
         async with _gewijzigd_in(conn, werkgebied_id, punt_id, w.verwachte_revisie, actor, "open-punt-gewijzigd",
                                  detail) as (row, stand):
+            nieuw = behoud_onderbouwing(row.inhoud, w.inhoud.model_dump(mode="json"))
             if nieuw == row.inhoud:
                 stand["geen_wijziging"] = True
             else:
@@ -313,7 +325,87 @@ async def wijzig(werkgebied_id: str, punt_id: str, w: OpenPuntWijziging, actor: 
     return await haal(werkgebied_id, punt_id)
 
 
+# --- de onderbouwing van een lezing (G12) -----------------------------------------------------------------
+
+def _zonder_onderbouwing(inhoud: dict) -> dict:
+    """De inhoud zonder onderbouwing: die komt er alleen via `onderbouw` bij, met `door` van de api."""
+    uit = {k: v for k, v in inhoud.items() if k != "onderbouwing"}
+    uit["lezingen"] = [{k: v for k, v in x.items() if k != "onderbouwing"} for x in inhoud.get("lezingen") or []]
+    return uit
+
+
+def _sleutel_bron(x: dict) -> tuple[str, str, str]:
+    return (x.get("soort", ""), x.get("vindplaats", ""), " ".join((x.get("passage") or "").split()))
+
+
+def _voeg_toe(oud: list[dict], nieuw: list[dict]) -> list[dict]:
+    """Achteraan erbij, zonder een vondst die er al staat (dezelfde bron, dezelfde passage)."""
+    uit, gezien = list(oud), {_sleutel_bron(x) for x in oud}
+    for x in nieuw:
+        if _sleutel_bron(x) not in gezien:
+            gezien.add(_sleutel_bron(x))
+            uit.append(x)
+    return uit
+
+
+def behoud_onderbouwing(oud: dict, nieuw: dict) -> dict:
+    """Een PATCH wijzigt de onderbouwing niet: wat de client meestuurt telt niet, de bewaarde gaat per label mee. Valt
+    een lezing weg (of krijgt ze een ander label), dan gaat haar onderbouwing naar het punt: een vondst gaat niet stil
+    verloren. Lege lijsten blijven weg, zodat een punt zonder onderbouwing byte-gelijk blijft."""
+    uit = _zonder_onderbouwing(nieuw)
+    per_label = {x["label"]: x.get("onderbouwing") or [] for x in oud.get("lezingen") or []}
+    labels = {x["label"] for x in uit["lezingen"]}
+    lezingen = []
+    for x in uit["lezingen"]:
+        o = per_label.get(x["label"]) or []
+        lezingen.append({**x, "onderbouwing": o} if o else x)
+    uit["lezingen"] = lezingen
+    los = list(oud.get("onderbouwing") or [])
+    for label, o in per_label.items():
+        if label not in labels:
+            los = _voeg_toe(los, o)
+    if los:
+        uit["onderbouwing"] = los
+    return uit
+
+
+async def onderbouw(werkgebied_id: str, punt_id: str, invoer: OnderbouwingInvoer, actor: str, door: str) -> dict:
+    """Bronnen met hun passage bij een lezing (of, met `lezing` leeg, bij het punt), achteraan en zonder dubbele. Geen
+    keuze, geen status, geen `te_toetsen` en geen regel naar concept: een onderbouwing is geen beslissing. Wat er al
+    stond, geeft geen revisie. `door` is `lex` (het agent-token) of `jurist`."""
+    label = invoer.lezing.strip()
+    op = db.utcnow().isoformat()
+    bronnen = [Onderbouwing(**b.model_dump(), door=door, op=op).model_dump(mode="json") for b in invoer.bronnen]
+    detail: dict = {"lezing": label, "door": door}
+    async with db.get_engine().begin() as conn:
+        async with _gewijzigd_in(conn, werkgebied_id, punt_id, invoer.verwachte_revisie, actor, "open-punt-onderbouwd",
+                                 detail, naar_concept=False) as (row, stand):
+            inhoud = dict(row.inhoud)
+            if label:
+                lezingen = [dict(x) for x in inhoud.get("lezingen") or []]
+                doel = next((x for x in lezingen if x["label"] == label), None)
+                if doel is None:
+                    raise HTTPException(422, {"fout": "lezing_onbekend", "melding": f"Dit punt heeft geen lezing {label}; "
+                                              "laat `lezing` leeg om de bron bij het punt zelf te zetten."})
+                oud = doel.get("onderbouwing") or []
+                doel["onderbouwing"] = _voeg_toe(oud, bronnen)
+                nu, inhoud["lezingen"] = doel["onderbouwing"], lezingen
+            else:
+                oud = inhoud.get("onderbouwing") or []
+                nu = inhoud["onderbouwing"] = _voeg_toe(oud, bronnen)
+            if len(nu) > MAX_ONDERBOUWING:
+                raise HTTPException(422, {"fout": "te_veel", "melding": f"Hoogstens {MAX_ONDERBOUWING} bronnen per "
+                                          "lezing of punt."})
+            detail["bronnen"] = [{"soort": x["soort"], "vindplaats": x["vindplaats"]} for x in nu[len(oud):]]
+            if not detail["bronnen"]:
+                stand["geen_wijziging"] = True
+            else:
+                stand["inhoud"] = inhoud
+    return await haal(werkgebied_id, punt_id)
+
+
 async def besluit(werkgebied_id: str, punt_id: str, b: Besluit, actor: str) -> dict:
+
     """De keuze van de jurist. Met lezingen: `gekozen` is het label van een lezing. Zonder lezingen: de motivering
     zegt hoe het verder gaat. Leeg (geen keuze en geen motivering) heropent een besloten punt; op een open punt is dat
     een 422, want er gebeurt dan niets (B5). Bij ontbrekend uitvoeringsbeleid zegt `uitkomst` of het beleid gevonden is

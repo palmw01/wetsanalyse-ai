@@ -3,6 +3,8 @@
 // Het besluit is van de jurist en gaat via één route (`…/open-punten/{id}/besluit`), op de regelkaart én, later, vanuit
 // de keuzekaart in het gesprek.
 
+import type { GeciteerdeBron, InterpretatieSoort } from "./types";
+
 export type OpenPuntSoort = "interpretatiekeuze" | "ontbrekend_uitvoeringsbeleid" | "onderzoekspunt" | "gat_in_de_annotatie";
 export type OpenPuntStatus = "open" | "gesignaleerd" | "gekozen" | "getoetst";
 /** Wat een besluit is: een keuze, of (alleen bij ontbrekend uitvoeringsbeleid) de vaststelling dat het beleid ontbreekt. */
@@ -19,7 +21,10 @@ export interface Aanhaking {
   label?: string;
 }
 export interface Grondslag { soort: "markering" | "bron" | "begrip" | "stuk"; id: string; label: string }
-interface Lezing { label: string; omschrijving: string; grondslag: Grondslag[] }
+/** Een bron naast de wettekst met de letterlijke passage (G12): wat een lezing onderbouwt. Lex of de jurist voegt haar
+ *  toe (`POST …/onderbouwing`); een onderbouwing is geen beslissing. */
+export interface Onderbouwing extends GeciteerdeBron { door: "lex" | "jurist"; op?: string }
+interface Lezing { label: string; omschrijving: string; grondslag: Grondslag[]; onderbouwing?: Onderbouwing[] }
 interface TeToetsen { bronsoort: Bronsoort; omschrijving: string; getoetst: boolean; uitkomst: string }
 interface Keuze {
   gekozen: string; motivering: string; methode: Methode | null; door: string; op: string | null; uitkomst?: Uitkomst;
@@ -46,7 +51,7 @@ export interface OpenPunt {
   /** De naam zoals de skill hem schrijft ("ontbrekend uitvoeringsbeleid"). */
   soort_naam: string;
   inhoud: { soort: OpenPuntSoort; vraag: string; toelichting: string; hangt_aan: Aanhaking[]; lezingen: Lezing[];
-    te_toetsen: TeToetsen[] };
+    te_toetsen: TeToetsen[]; onderbouwing?: Onderbouwing[] };
   keuze: Keuze | null;
   /** `systeem`: de api stelde het zelf voor (G13, formuleringen onder één begrip); een client zet dat nooit. */
   herkomst: "lex" | "jurist" | "import" | "regelspecialist" | "systeem";
@@ -234,4 +239,39 @@ export function vraagOnderwerp(p: Pick<OpenPunt, "inhoud" | "werkgebied_id">, we
     return { soort: a.soort, werkgebied_id: p.werkgebied_id, id: a.id, label: (a.label ?? "").replace(/^\S+ “(.*)”$/, "$1") || a.id };
   }
   return { soort: "werkgebied", werkgebied_id: p.werkgebied_id, id: "", label: werkgebiedNaam };
+}
+
+// --- De onderbouwing van een lezing (G12, plan methode-gaten fase 5d) ---------------------------------------------
+
+/** Welke bronsoort van een toets een interpretatiebron kan beantwoorden; de rest (wettekst, kennisgroep, praktijk) niet. */
+const VONDST_VOOR: Partial<Record<Bronsoort, InterpretatieSoort>> = {
+  wetsgeschiedenis: "wetsgeschiedenis", jurisprudentie: "jurisprudentie", beleid: "beleid", literatuur: "literatuur",
+};
+
+/** Alle onderbouwing van een punt: per lezing en wat bij het punt zelf hoort. */
+export function alleOnderbouwing(p: Pick<OpenPunt, "inhoud">): Onderbouwing[] {
+  return [...p.inhoud.lezingen.flatMap((l) => l.onderbouwing ?? []), ...(p.inhoud.onderbouwing ?? [])];
+}
+
+/** De vondsten die een toets kunnen beantwoorden: de bronnen van dezelfde soort. Leeg bij een getoetste toets. */
+export function vondstenVoor(p: Pick<OpenPunt, "inhoud">, t: TeToetsen): Onderbouwing[] {
+  const soort = VONDST_VOOR[t.bronsoort];
+  return !soort || t.getoetst ? [] : alleOnderbouwing(p).filter((b) => b.soort === soort);
+}
+
+/** De uitkomst van een toets uit de vondsten, als voorstel om aan te passen: per bron de vindplaats en wat ze zegt. */
+export function uitkomstUitVondsten(vondsten: Onderbouwing[]): string {
+  return vondsten.map((b) => `${b.vindplaats}${b.duiding ? `: ${b.duiding}` : ""}`).join("; ").slice(0, 2000);
+}
+
+/** De inhoud voor een PATCH die één toets afvinkt met haar uitkomst. Wat de api zelf afleidt (`bestaat`, `label` bij een
+ *  aanhaking) en de onderbouwing (die houdt de api vast) gaan niet mee. */
+export function inhoudMetToets(p: Pick<OpenPunt, "inhoud">, index: number, uitkomst: string) {
+  const { onderbouwing: _o, ...rest } = p.inhoud;
+  return {
+    ...rest,
+    hangt_aan: rest.hangt_aan.map(({ bestaat: _b, label: _l, ...a }) => a),
+    lezingen: rest.lezingen.map(({ onderbouwing: _lo, ...l }) => l),
+    te_toetsen: rest.te_toetsen.map((t, n) => (n === index ? { ...t, getoetst: true, uitkomst: uitkomst.trim() } : t)),
+  };
 }

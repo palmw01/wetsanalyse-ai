@@ -107,6 +107,9 @@ TOEGESTAAN: frozenset[tuple[str, str]] = frozenset({
     # Een onderzoekspunt dat de analist in het gesprek noemt (bronselectie, lessenbundel 4): Lex legt het vast als open
     # punt. De keuze bij een open punt (`…/besluit`) staat hier nooit in (ADR-018 bijlage A §3.2).
     ("POST", "/v1/werkgebieden/{}/open-punten"),
+    # G12 (plan methode-gaten fase 5, 5d): Lex zet bij een lezing wat hij in de wetsgeschiedenis of de rechtspraak las,
+    # met de letterlijke passage. Alleen toevoegen; de keuze, de status en het afvinken van `te_toetsen` blijven van de jurist.
+    ("POST", "/v1/werkgebieden/{}/open-punten/{}/onderbouwing"),
     ("PUT", "/v1/werkgebieden/{}/begrippen-runs/{}/batches/{}"),
     ("PUT", "/v1/werkgebieden/{}/begrippen-runs/{}/uitkomst"),
     ("PUT", "/v1/werkgebieden/{}/begrippen-runs/{}/verdieping"),

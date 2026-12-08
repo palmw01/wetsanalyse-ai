@@ -26,7 +26,7 @@ from .diagram import Diagram
 from .pdf_opmaak import BEGRIP, BLOK_BEGIN, BLOK_EIND, DIAGRAM, DIAGRAM_BEGRIPPEN, INHOUD, MARKERING, PAGINA, PLAATS, SPANS, TITELBLAD, TOELICHTING
 
 VERSIE = 3
-SCHEMA: Final = "werkgebied-rapport-v4"
+SCHEMA: Final = "werkgebied-rapport-v5"
 
 Regel = tuple[str, str]
 Door = Literal["bron", "lex", "analist"]
@@ -522,10 +522,19 @@ class Verantwoording(_Deel):
     startactiviteiten: Startactiviteiten = Startactiviteiten()
 
 
+class OpenPuntOnderbouwing(Interpretatiebron):
+    """Een bron bij een lezing van een open punt (G12, v5): de interpretatiebron met de letterlijke passage en wie het vond
+    (`lex` of `jurist`)."""
+    passage: str = ""
+    door: str = ""
+
+
 class OpenPuntLezing(_Deel):
     label: str
     omschrijving: str
     grondslag: list[str] = []
+    #: v5 (G12): wat de lezing onderbouwt.
+    onderbouwing: list[OpenPuntOnderbouwing] = []
 
 
 class OpenPuntToets(_Deel):
@@ -551,6 +560,8 @@ class OpenPunt(_Deel):
     toelichting: str = ""
     geadresseerde: str = ""            # bij een gesignaleerd punt: beleid of wetgever (B9)
     vorm: str = ""                     # bij ontbrekend beleid: de vorm die het beleid krijgt (G2)
+    #: v5 (G12): bronnen die over het punt gaan en niet over één lezing.
+    onderbouwing: list[OpenPuntOnderbouwing] = []
 
 
 class RegelDrager(_Deel):
@@ -672,7 +683,7 @@ class GedeeldDocument(_Deel):
 
 
 class Rapport(_Deel):
-    schema_naam: Literal["werkgebied-rapport-v4"] = SCHEMA
+    schema_naam: Literal["werkgebied-rapport-v5"] = SCHEMA
     versie: int = VERSIE
     stand: Stand
     document: Document
@@ -1531,6 +1542,8 @@ def _open_punt_regels(p: OpenPunt) -> list[Regel]:
         gekozen = " (gekozen)" if x.label == p.gekozen else ""
         uit.append(("BodyText", f"Lezing {x.label}{gekozen}: {x.omschrijving}"))
         uit += [("Meta", f"Grondslag: {g}") for g in x.grondslag]
+        uit += _onderbouwing_regels(x.onderbouwing, f"Onderbouwing van lezing {x.label}")
+    uit += _onderbouwing_regels(p.onderbouwing, "Onderbouwing bij het punt")
     if p.gekozen or p.motivering:
         uit.append(("BodyText", "Keuze" + (f": lezing {p.gekozen}" if p.gekozen else "")
                     + (f", {p.methode} uitgelegd" if p.methode else "") + (f", door {p.door}" if p.door else "") + "."))
@@ -1544,6 +1557,22 @@ def _open_punt_regels(p: OpenPunt) -> list[Regel]:
     if p.toelichting:
         uit.append(("Meta", p.toelichting))
     return [*uit, *BLOK_UIT]
+
+
+_DOOR_VONDST = {"lex": "gevonden door Lex", "jurist": "gevonden door de jurist"}
+
+
+def _onderbouwing_regels(bronnen: list[OpenPuntOnderbouwing], kop: str) -> list[Regel]:
+    """De onderbouwing van een lezing (G12): per bron de vindplaats met instantie en stand, de duiding, wie het vond, en
+    de passage letterlijk. Een onderbouwing is geen keuze; die staat er apart."""
+    if not bronnen:
+        return []
+    uit: list[Regel] = [("Meta", f"{kop}:")]
+    for b in bronnen:
+        uit.append(("BodyText", f"– {_interpretatiebron(b)}" + (f" ({_DOOR_VONDST[b.door]})" if b.door in _DOOR_VONDST else "")))
+        if b.passage:
+            uit.append(("Meta", f"“{b.passage}”"))
+    return uit
 
 
 def open_punten_regels(punten: list[OpenPunt]) -> list[Regel]:

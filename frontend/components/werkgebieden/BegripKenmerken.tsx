@@ -6,7 +6,7 @@
 // (met het voorstel uit een markeringrelatie, alleen overnemen of afwijzen), de interpretatiebronnen naast de wettekst en
 // de stempel *gevalideerd* (`ValiderenBlok`, in de beoordeling).
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { BewerkKnop, BewerkVoet, useBewerken } from "@/components/ui/Bewerkbaar";
 import { AutoTextarea } from "@/components/ui/AutoTextarea";
@@ -31,12 +31,14 @@ export function GevalideerdLabel() {
   return <StatusLabel toon="gevalideerd" data-gevalideerd uitleg="Het begrip is na accorderen gevalideerd met een naspeling of een review.">Gevalideerd</StatusLabel>;
 }
 
-export function KenmerkenBlok({ stand, begrip, weergave, bewerkbaar, onOnbewaard }: {
+export function KenmerkenBlok({ stand, begrip, weergave, bewerkbaar, onOnbewaard, vanLex }: {
   stand: BegripStand;
   begrip: Begrip;
   weergave: BegripWeergaveVorm;
   bewerkbaar: boolean;
   onOnbewaard: (onbewaard: boolean) => void;
+  /** De voorstellen van Lex voor een interpretatiebron (G12, kaartactie `interpretatie`), uit `BegripInhoud`. */
+  vanLex?: ReactNode;
 }) {
   const i = begrip.inhoud;
   const [open, setOpen] = useState({ kenmerken: false, bronnen: false });
@@ -65,7 +67,8 @@ export function KenmerkenBlok({ stand, begrip, weergave, bewerkbaar, onOnbewaard
         {b.open ? <KenmerkenFormulier b={b} begrip={begrip} andere={andere} />
           : <KenmerkenLezen stand={stand} begrip={begrip} bewerkbaar={bewerkbaar} />}
       </BegripBlok>
-      <InterpretatieBlok stand={stand} begrip={begrip} weergave={weergave} bewerkbaar={bewerkbaar} onOnbewaard={meldBronnen} />
+      <InterpretatieBlok stand={stand} begrip={begrip} weergave={weergave} bewerkbaar={bewerkbaar} onOnbewaard={meldBronnen}
+        vanLex={vanLex} />
     </>
   );
 }
@@ -214,12 +217,13 @@ function bronRegel(ib: Interpretatiebron): BronRegel {
 }
 
 /** Bronnen naast de wettekst die de betekenis mee bepalen (wetsgeschiedenis, jurisprudentie, beleid, literatuur). */
-function InterpretatieBlok({ stand, begrip, weergave, bewerkbaar, onOnbewaard }: {
+function InterpretatieBlok({ stand, begrip, weergave, bewerkbaar, onOnbewaard, vanLex }: {
   stand: BegripStand;
   begrip: Begrip;
   weergave: BegripWeergaveVorm;
   bewerkbaar: boolean;
   onOnbewaard: (onbewaard: boolean) => void;
+  vanLex?: ReactNode;
 }) {
   const i = begrip.inhoud;
   const bronnen = i.interpretatiebronnen ?? [];
@@ -240,6 +244,7 @@ function InterpretatieBlok({ stand, begrip, weergave, bewerkbaar, onOnbewaard }:
           ))}
         </Lijst>
       )}
+      {!b.open && vanLex}
     </BegripBlok>
   );
 }

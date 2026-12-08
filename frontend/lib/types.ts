@@ -1201,6 +1201,14 @@ export interface Interpretatiebron {
   onherroepelijk?: "ja" | "nee" | "onbekend" | null;
 }
 
+/** Een interpretatiebron met de letterlijke passage uit het stuk (G12): de onderbouwing van een lezing van een open punt.
+ *  `door` en `op` zet de api. */
+export interface GeciteerdeBron extends Interpretatiebron {
+  passage: string;
+  door?: "lex" | "jurist";
+  op?: string;
+}
+
 /** De stempel *gevalideerd* op een geaccordeerd begrip (G6, K1): geen status, een revisie wist hem. */
 export interface BegripValidatie {
   door: string;
@@ -1783,9 +1791,9 @@ export interface GroepenAntwoord {
 
 // --- Lex naast de kaart (spoor D, fase E) ------------------------------------------------------
 
-type KaartActie = "brondefinitie" | "scherper" | "uitleg" | "toelichting" | "betekenisverschil" | "voorbeelden";
-/** `context` is het veld toelichting (NL-SBB `skos:scopeNote`). */
-export type KaartVeld = "definitie" | "uitleg" | "context" | "voorbeelden";
+type KaartActie = "brondefinitie" | "scherper" | "uitleg" | "toelichting" | "betekenisverschil" | "voorbeelden" | "interpretatie";
+/** `context` is het veld toelichting (NL-SBB `skos:scopeNote`); `interpretatie` is één bron voor `interpretatiebronnen` (G12). */
+export type KaartVeld = "definitie" | "uitleg" | "context" | "voorbeelden" | "interpretatie";
 export type VindplaatsSoort = "" | "werkgebied" | "regeling" | "definitieverwijzing" | "elders";
 
 /** Een definitie zoals Lex haar voorstelt (`api/app/begrip_voorstel_contracts.DefinitieWaarde`). */
@@ -1819,6 +1827,14 @@ export interface TekstWaarde {
   kenmerk?: string;
 }
 
+/** Een voorstel `interpretatie` (G12, plan methode-gaten fase 5): de bron zoals ze het begrip in gaat, en de letterlijke
+ *  passage uit het stuk dat Lex las (die blijft bij het voorstel). */
+export interface InterpretatieWaarde {
+  bron: Interpretatiebron;
+  passage: string;
+  fragmenten?: KaartFragment[];
+}
+
 export interface KaartVoorstel {
   id: string;
   begrip_id: string;
@@ -1829,7 +1845,7 @@ export interface KaartVoorstel {
   /** Waarop het voorstel rust. Met `voorstel_id` (B-6) is de definitie een open definitievoorstel van Lex, niet de
    *  bewaarde: *Werk het begrip volledig uit* in één beurt. */
   basis: { revisie: number; definitie: string; definitie_herkomst: DefinitieHerkomst | null; voorstel_id?: string };
-  waarde: DefinitieWaarde | TekstWaarde;
+  waarde: DefinitieWaarde | TekstWaarde | InterpretatieWaarde;
   motivatie: string;
   aandacht: "groen" | "geel";
   aandachtspunten: string[];

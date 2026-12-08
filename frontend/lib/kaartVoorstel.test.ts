@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   AANDACHTSPUNT_LEX, aandachtTekst, definitieDoor, duidingTekst, duidingZin, herkomstLabel, onderbouwingKop, onderzoekTekst,
-  openPerVeld, rustOp, verouderdReden, verouderdUit,
+  isInterpretatie, openPerVeld, voorstelTekst, rustOp, verouderdReden, verouderdUit,
   voorbeeldTekst,
 } from "./kaartVoorstel";
 import { revisieZin } from "./begrippen";
@@ -137,5 +137,19 @@ describe("een voorstel op de voorgestelde definitie (B-6)", () => {
     const e = { status: 409, data: { fout: "voorstel_verouderd", toen: { definitie: "de eerste" }, nu: { definitie: "anders" },
       voorstel: { tekst: "Alfa komt eerst." } } };
     expect(verouderdUit(e, "v1")).toEqual({ voorstelId: "v1", toen: "de eerste", nu: "anders", voorstel: "Alfa komt eerst." });
+  });
+});
+
+describe("een interpretatiebron van Lex (G12)", () => {
+  const bron = voorstel({ id: "v9", actie: "interpretatie", veld: "interpretatie",
+    waarde: { bron: { soort: "jurisprudentie", vindplaats: "ECLI:NL:HR:2020:1", duiding: "telt mee", instantie: "HR",
+      onherroepelijk: "ja" }, passage: "De Hoge Raad oordeelt dat het meetelt." } });
+
+  it("heet gevonden door Lex, de tekst is de duiding en het staat bij het eigen veld", () => {
+    expect(isInterpretatie(bron)).toBe(true);
+    expect(herkomstLabel(bron)).toBe("Gevonden door Lex");
+    expect(voorstelTekst(bron)).toBe("telt mee");
+    expect(voorstelTekst(voorstel({ ...bron, waarde: { bron: { soort: "beleid", vindplaats: "x" }, passage: "p" } }))).toBe("");
+    expect(openPerVeld([bron, voorstel()]).interpretatie.map((v) => v.id)).toEqual(["v9"]);
   });
 });

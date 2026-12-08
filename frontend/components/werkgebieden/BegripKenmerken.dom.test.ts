@@ -7,10 +7,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { createElement as h } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { Begrip } from "@/lib/types";
+import type { Begrip, KaartVoorstel } from "@/lib/types";
 import type { BegripStand } from "@/lib/useBegrip";
 
 import { GevalideerdLabel, KenmerkenBlok, ValiderenBlok } from "./BegripKenmerken";
+import { KaartVoorstelKaart } from "./KaartVoorstel";
 
 const NASPELING = { naspeling_id: "n1", werkgebied_id: "wg1", scenario_id: "s1", sid: "S01", scenario: "Ouder vraagt aan",
   afgerond: "2026-12-08T10:00:00+00:00" };
@@ -110,5 +111,31 @@ describe("interpretatiebronnen", () => {
       { soort: "jurisprudentie", vindplaats: "ECLI:NL:HR:2020:123", instantie: "Hoge Raad", onherroepelijk: "ja", duiding: "ruim uitgelegd" },
       { soort: "wetsgeschiedenis", vindplaats: "Kamerstukken II 2004/05, 29764, nr. 3" },
     ]);
+  });
+});
+
+describe("een interpretatiebron van Lex (G12)", () => {
+  const voorstel = {
+    id: "v9", begrip_id: "c1", run_id: "r1", actie: "interpretatie", veld: "interpretatie", volgorde: 0,
+    basis: { revisie: 4, definitie: "", definitie_herkomst: null },
+    waarde: { bron: { soort: "jurisprudentie", vindplaats: "ECLI:NL:HR:2020:1", duiding: "telt mee", instantie: "HR" },
+      passage: "De Hoge Raad oordeelt dat het meetelt." },
+    motivatie: "", aandacht: "geel", aandachtspunten: [], door: { bron: "model", model: "m", promptversie: "p" },
+    status: "open", reden: "", besloten_door: null, besloten_op: null, begrip_revisie: null, gemaakt: "2026-12-08T10:00:00Z",
+  } as unknown as KaartVoorstel;
+
+  it("staat onder de interpretatiebronnen; overnemen voegt toe, aanpassen gaat over de duiding", async () => {
+    const onOvernemen = vi.fn().mockResolvedValue(true);
+    const kaart = h(KaartVoorstelKaart, { v: voorstel, verouderd: null, onbewaard: false, geaccordeerd: false, onOvernemen,
+      onAfwijzen: vi.fn().mockResolvedValue(true) });
+    render(h(KenmerkenBlok, { stand: stand(), begrip: begrip(), weergave: "paneel", bewerkbaar: true, onOnbewaard: () => {}, vanLex: kaart }));
+    const blok = document.querySelector('[data-blok="interpretatiebronnen"]') as HTMLElement;
+    expect(blok.querySelector("[data-interpretatie-voorstel]")).toBeTruthy();
+    expect(screen.getByText("Gevonden door Lex")).toBeTruthy();
+    expect(screen.getByText("Jurisprudentie: ECLI:NL:HR:2020:1 (HR)")).toBeTruthy();
+    expect(screen.getByText("“De Hoge Raad oordeelt dat het meetelt.”")).toBeTruthy();
+    expect(screen.getByLabelText(/Voorstel van Lex: Jurisprudentie: ECLI/)).toBeTruthy();
+    fireEvent.click(screen.getByText("Overnemen"));
+    await waitFor(() => expect(onOvernemen).toHaveBeenCalledWith({}));
   });
 });

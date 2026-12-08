@@ -158,7 +158,7 @@ describe("isWerkgebiedRoute", async () => {
     [["w", "parameterwaarden"]], [["w", "parameterwaarden", "p1"]],
     // Open punten (lessenbundel 4, R3).
     [["w", "open-punten"]], [["w", "open-punten", "o1"]], [["w", "open-punten", "o1", "besluit"]],
-    [["w", "open-punten", "o1", "revisies"]], [["w", "open-punten", "o1", "omhangen"]], [["w", "open-punten", "export"]], [["w", "validatiegevallen"]], [["w", "herleiding"]], [["w", "toets"]],
+    [["w", "open-punten", "o1", "revisies"]], [["w", "open-punten", "o1", "omhangen"]], [["w", "open-punten", "o1", "onderbouwing"]], [["w", "open-punten", "export"]], [["w", "validatiegevallen"]], [["w", "herleiding"]], [["w", "toets"]],
     // Juridische scenario's (G10b).
     [["w", "scenarios"]], [["w", "scenarios", "volgorde"]], [["w", "scenarios", "s1"]], [["w", "scenarios", "s1", "accorderen"]],
     [["w", "scenarios", "s1", "heropenen"]], [["w", "scenarios", "s1", "revisies"]],

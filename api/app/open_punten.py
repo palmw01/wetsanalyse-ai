@@ -1,9 +1,10 @@
 """Open-punten-API (L-X-1, ADR-018 §6), onder `/v1/werkgebieden/{id}/open-punten`.
 
-Gedeeld zoals de regels; elke route vraagt een actieve gebruiker, die als actor in de revisies en de audit komt. Geen
-van deze routes staat in `agent_toegang.TOEGESTAAN`: Lex leest de open punten mee in het werkgebied
-(`GET /v1/werkgebieden/{id}`, veld `open_punten`) en schrijft er geen. Het besluit (`…/besluit`) is één route voor elke
-plek waar de jurist kiest: de regelkaart, de begripskaart, een markering of de keuzekaart in het gesprek.
+Gedeeld zoals de regels; elke route vraagt een actieve gebruiker, die als actor in de revisies en de audit komt. Lex
+leest de open punten mee in het werkgebied (`GET /v1/werkgebieden/{id}`, veld `open_punten`). Het agent-token mag
+alleen een punt vastleggen (`POST …/open-punten`) en een lezing onderbouwen (`POST …/{punt}/onderbouwing`, G12): dat
+voegt toe en beslist niets. Het besluit (`…/besluit`) is één route voor elke plek waar de jurist kiest: de regelkaart,
+de begripskaart, een markering of de keuzekaart in het gesprek; die staat niet in `agent_toegang.TOEGESTAAN`.
 Stijl C: de store gooit de fouten, de router is dun.
 """
 from __future__ import annotations
@@ -14,8 +15,9 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from . import bestandsnaam, open_punt_store as store, werkgebied_export
-from .auth import require_client
-from .open_punt_contracts import Besluit, Omhangen, OpenPuntAanmaak, OpenPuntWijziging, Soort, Status
+from .agent_toegang import AGENT_CLIENT
+from .auth import huidige_client, require_client
+from .open_punt_contracts import Besluit, Omhangen, OnderbouwingInvoer, OpenPuntAanmaak, OpenPuntWijziging, Soort, Status
 from .routers.auth import actieve_userid
 
 router = APIRouter(prefix="/werkgebieden/{werkgebied_id}", tags=["open punten"],
@@ -80,6 +82,15 @@ async def patch_punt(werkgebied_id: str, punt_id: str, req: OpenPuntWijziging, a
 @router.post("/open-punten/{punt_id}/besluit")
 async def post_besluit(werkgebied_id: str, punt_id: str, req: Besluit, actor: str = Depends(actieve_userid)):
     return await store.besluit(werkgebied_id, punt_id, req, actor)
+
+
+@router.post("/open-punten/{punt_id}/onderbouwing")
+async def post_onderbouwing(werkgebied_id: str, punt_id: str, req: OnderbouwingInvoer,
+                            actor: str = Depends(actieve_userid)):
+    """Bronnen met hun letterlijke passage bij een lezing, of bij het punt (G12). Alleen toevoegen: de keuze, de status
+    en `te_toetsen` blijven staan. Wie het vond, zegt het token: `lex` bij het agent-token, anders `jurist`."""
+    door = "lex" if huidige_client.get() == AGENT_CLIENT else "jurist"
+    return await store.onderbouw(werkgebied_id, punt_id, req, actor, door)
 
 
 @router.post("/open-punten/{punt_id}/omhangen")
