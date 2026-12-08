@@ -272,7 +272,7 @@ async def _gewijzigd_in(conn, werkgebied_id: str, punt_id: str, verwacht: int | 
                         detail: dict, *, naar_concept: bool = True):
     """Werkgebiedslot, puntslot, revisietoets; daarna revisie +1, de status opnieuw afgeleid, revisiekopie en audit.
     De aanroeper muteert via `stand` (`inhoud`, `keuze`, `geen_wijziging`). `verwacht` None slaat de revisietoets over
-    (alleen toevoegen, G12); `naar_concept` False laat de regels staan (een onderbouwing is geen beslissing)."""
+    (toevoegen, of een eerdere vondst van Lex vervangen; G12); `naar_concept` False laat de regels staan (een onderbouwing is geen beslissing)."""
     t = db.open_punten
     await werkgebied_rij(conn, werkgebied_id, slot=True)
     row = (await conn.execute(select(t).where(t.c.id == punt_id, t.c.werkgebied_id == werkgebied_id)
@@ -369,10 +369,43 @@ def behoud_onderbouwing(oud: dict, nieuw: dict) -> dict:
     return uit
 
 
+def _bron_sleutel(x: dict) -> tuple[str, str]:
+    return (x.get("soort", ""), (x.get("vindplaats") or "").lower())
+
+
+def _vervang_lex(inhoud: dict, lezingen: list[dict], bronnen: list[dict]) -> list[dict]:
+    """Haal bij het punt en bij elke lezing de vondsten van Lex weg met dezelfde bron (soort en vindplaats) als een van
+    `bronnen`, en geef ze terug. Een vondst van de jurist blijft altijd staan."""
+    weg = {_bron_sleutel(b) for b in bronnen}
+    vervangen: list[dict] = []
+
+    def zonder(lijst: list[dict]) -> list[dict]:
+        hou = []
+        for x in lijst:
+            (vervangen if x.get("door") == "lex" and _bron_sleutel(x) in weg else hou).append(x)
+        return hou
+
+    if inhoud.get("onderbouwing"):
+        inhoud["onderbouwing"] = zonder(inhoud["onderbouwing"])
+        if not inhoud["onderbouwing"]:
+            inhoud.pop("onderbouwing")
+    for x in lezingen:
+        if x.get("onderbouwing"):
+            x["onderbouwing"] = zonder(x["onderbouwing"])
+            if not x["onderbouwing"]:
+                x.pop("onderbouwing")
+    return vervangen
+
+
 async def onderbouw(werkgebied_id: str, punt_id: str, invoer: OnderbouwingInvoer, actor: str, door: str) -> dict:
     """Bronnen met hun passage bij een lezing (of, met `lezing` leeg, bij het punt), achteraan en zonder dubbele. Geen
     keuze, geen status, geen `te_toetsen` en geen regel naar concept: een onderbouwing is geen beslissing. Wat er al
-    stond, geeft geen revisie. `door` is `lex` (het agent-token) of `jurist`."""
+    stond, geeft geen revisie. `door` is `lex` (het agent-token) of `jurist`.
+
+    **Een nieuwe vondst van Lex vervangt een eerdere vondst van Lex met dezelfde bron** (soort en vindplaats), bij het
+    punt of bij welke lezing ook: een herhaalde leesronde stapelde dezelfde bron als tweede onderbouwing, en de oude,
+    foute bleef staan (nameting leesronde 9 dec 2026). Is ze gelijk (passage en duiding, op dezelfde plek), dan blijft de
+    oude en is er geen revisie. Een vondst van de jurist vervangt Lex nooit; de audit noemt `vervangen`."""
     label = invoer.lezing.strip()
     op = db.utcnow().isoformat()
     bronnen = [Onderbouwing(**b.model_dump(), door=door, op=op).model_dump(mode="json") for b in invoer.bronnen]
@@ -381,22 +414,29 @@ async def onderbouw(werkgebied_id: str, punt_id: str, invoer: OnderbouwingInvoer
         async with _gewijzigd_in(conn, werkgebied_id, punt_id, invoer.verwachte_revisie, actor, "open-punt-onderbouwd",
                                  detail, naar_concept=False) as (row, stand):
             inhoud = dict(row.inhoud)
-            if label:
-                lezingen = [dict(x) for x in inhoud.get("lezingen") or []]
-                doel = next((x for x in lezingen if x["label"] == label), None)
-                if doel is None:
-                    raise HTTPException(422, {"fout": "lezing_onbekend", "melding": f"Dit punt heeft geen lezing {label}; "
-                                              "laat `lezing` leeg om de bron bij het punt zelf te zetten."})
-                oud = doel.get("onderbouwing") or []
-                doel["onderbouwing"] = _voeg_toe(oud, bronnen)
-                nu, inhoud["lezingen"] = doel["onderbouwing"], lezingen
-            else:
-                oud = inhoud.get("onderbouwing") or []
-                nu = inhoud["onderbouwing"] = _voeg_toe(oud, bronnen)
+            lezingen = [dict(x) for x in inhoud.get("lezingen") or []]
+            doel = next((x for x in lezingen if x["label"] == label), None) if label else inhoud
+            if doel is None:
+                raise HTTPException(422, {"fout": "lezing_onbekend", "melding": f"Dit punt heeft geen lezing {label}; "
+                                          "laat `lezing` leeg om de bron bij het punt zelf te zetten."})
+            vervangen: list[dict] = []
+            if door == "lex":
+                # Wat er op deze plek al precies zo staat, blijft staan; de rest vervangt een eerdere vondst van Lex.
+                gelijk = {(*_sleutel_bron(x), x.get("duiding", "")) for x in doel.get("onderbouwing") or []}
+                bronnen = [b for b in bronnen if (*_sleutel_bron(b), b.get("duiding", "")) not in gelijk]
+                vervangen = _vervang_lex(inhoud, lezingen, bronnen) if bronnen else []
+            oud = doel.get("onderbouwing") or []
+            nu = doel["onderbouwing"] = _voeg_toe(oud, bronnen)
+            if not nu:
+                doel.pop("onderbouwing", None)
+            if "lezingen" in inhoud:
+                inhoud["lezingen"] = lezingen
             if len(nu) > MAX_ONDERBOUWING:
                 raise HTTPException(422, {"fout": "te_veel", "melding": f"Hoogstens {MAX_ONDERBOUWING} bronnen per "
                                           "lezing of punt."})
             detail["bronnen"] = [{"soort": x["soort"], "vindplaats": x["vindplaats"]} for x in nu[len(oud):]]
+            if vervangen:
+                detail["vervangen"] = [{"soort": x["soort"], "vindplaats": x["vindplaats"]} for x in vervangen]
             if not detail["bronnen"]:
                 stand["geen_wijziging"] = True
             else:

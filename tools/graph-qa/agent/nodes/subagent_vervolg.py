@@ -107,6 +107,11 @@ async def _verwerk(b: Bouw, state: State, stuur) -> dict[str, Any]:
             # Nee op een aanbod: het antwoord staat al, dus er is niets te hervatten. Het aanbod vervalt.
             kinderen[i] = {k: v for k, v in kinderen[i].items() if k not in ("aanbod", "vragen", "antwoorden")}
             await api.wijzig_delegatie(delegatie_id, {"status": sub.eindstand(kinderen), "uitkomst": {"kinderen": kinderen}})
+            if leesronde:
+                # De leesronde is afgerond: de toewijzing deed de code bij het vastleggen (`leesronde.wijs_toe`), dus er
+                # is niets te hervatten (nameting leesronde 9 dec 2026: de vaste zin klonk alsof er niets gebeurde).
+                from .. import leesronde as lr
+                return {"tekst": lr.AFGEROND}
             return {"tekst": AANBOD_AFGESLAGEN}
         if actie.get("actie") == "afbreken":
             await api.wijzig_delegatie(delegatie_id, {"status": "gestopt", "uitkomst": {"kinderen": kinderen,
@@ -202,9 +207,14 @@ def _leesronde_vast(b: Bouw, state: State, writer, meta: dict[str, Any], paren: 
 
     _stap(writer, "Lex", "legt vast wat de subagents lazen en citeerden", route="leesronde")
 
+    def wijs(stukken: list[dict[str, Any]]) -> dict[str, str]:
+        # Alleen als een subagent de vorm van de toewijzing niet volgde: één strikte stap kiest per stuk de lezing.
+        _stap(writer, "Lex", "zet de gelezen stukken bij de lezingen", route="leesronde")
+        return leesronde.wijs_toe(b.llm, b.model, meta, stukken)
+
     async def vast(_stuur) -> str:
         async with met_api(b, state.get("user_id", "")) as api:
-            return await leesronde.leg_vast(api, meta, [kind for _a, kind in paren])
+            return await leesronde.leg_vast(api, meta, [kind for _a, kind in paren], wijs=wijs)
 
     try:
         tekst = draai(vast, loop=b.loop, schrijf=writer)

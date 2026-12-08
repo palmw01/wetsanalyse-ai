@@ -42,7 +42,9 @@ def test_per_open_toets_aan_wetsgeschiedenis_of_rechtspraak_een_subagent_met_de_
     assert "Lezing A" in o.onderwerp and "Lezing B" in o.onderwerp
     assert "lezing <label>" in o.oplevering and "Kies zelf geen lezing" in o.oplevering
     assert plan.meta == {"soort": "open_punt", "werkgebied_id": "w1", "punt_id": "p1", "lezingen": ["A", "B"],
-                         "vraag": "Telt een betalingsregeling als uitstel?"}
+                         "vraag": "Telt een betalingsregeling als uitstel?",
+                         "lezing_regels": ["Lezing A: Ja, een regeling is uitstel.",
+                                           "Lezing B: Nee, alleen een besluit is uitstel."]}
 
 
 def test_hoogstens_drie_per_open_punt_en_het_plan_zegt_wat_erbuiten_valt():
@@ -401,7 +403,7 @@ def test_na_de_ronde_legt_de_code_vast_en_schrijft_de_centrale_agent_geen_bundel
     monkeypatch.setattr(vervolg, "get_stream_writer", lambda: (lambda _e: None))
 
     # Haperde de api, dan zegt de tekst waar de rapporten staan.
-    async def weg(*_a):
+    async def weg(*_a, **_k):
         from agent.wetsanalyse_api import WetsanalyseApiFout
         raise WetsanalyseApiFout("weg", status=503)
 
@@ -429,3 +431,128 @@ def test_een_id_is_geen_voorvoegsel_van_een_ander_id():
     assert lr.toewijzing(bevindingen, "kst-35925-30", ["kst-35925-3"], ["A", "B"])[0] == "A"
     # Een id dat alleen als deel van een ander id voorkomt, staat er niet.
     assert lr.toewijzing("kst-35925-30: lezing A.", "kst-35925-3", [], ["A"]) == ("", "")
+
+
+# -- de fixronde na de nameting van 9 dec 2026 --------------------------------------------------------------------------
+
+#: Hoe het kind `niet_gelukt` schreef in de nameting: het id midden in vrije tekst, geen lezing en geen 'geen lezing'.
+VRIJ = (f"Ik las paragraaf 7.8 van de memorie van toelichting ({KST}), die het punt behandelt. De toelichting bij het "
+        "artikel vond ik niet.")
+
+
+@pytest.mark.parametrize("bevindingen,verwacht", [
+    (f"{KST} lezing A: steunt A.", True),
+    (f"- {KST} geen lezing: over het punt.", True),
+    (VRIJ, False),
+    (f"{KST}: de memorie noemt het punt.", False),
+    (f"{KST} lezing A en lezing B: beide.", False),
+    (f"{KST} lezing Z: onbekend label.", False),
+])
+def test_in_vorm_alleen_met_het_id_vooraan_en_een_lezing_of_geen(bevindingen, verwacht):
+    assert lr.in_vorm(bevindingen, KST, ["A", "B"]) is verwacht
+
+
+def _niet_gelukt(bevindingen: str) -> dict:
+    kind = _kind([_extern(KST)], bevindingen, [_leestool(KST)])
+    kind["rapport"]["status"] = "niet_gelukt"
+    return kind
+
+
+def test_buiten_de_vorm_kiest_de_toewijzingsstap_de_lezing_en_de_duiding_blijft_van_het_kind():
+    gevraagd: list[list[str]] = []
+
+    def wijs(stukken):
+        gevraagd.append([v["id"] for v in stukken])
+        return {KST: "A"}
+
+    api = _Api()
+    tekst = asyncio.run(lr.leg_vast(api, META, [_niet_gelukt(VRIJ)], wijs=wijs))
+    assert gevraagd == [[KST]]
+    [(_w, _p, invoer)] = api.onderbouwd
+    assert invoer["lezing"] == "A" and invoer["bronnen"][0]["duiding"].startswith("Ik las paragraaf 7.8")
+    assert "bij lezing A" in tekst
+
+
+def test_in_de_vorm_geen_toewijzingsstap():
+    def wijs(_stukken):
+        raise AssertionError("geen modelstap als de subagent de vorm volgde")
+
+    api = _Api()
+    asyncio.run(lr.leg_vast(api, META, [_niet_gelukt(f"{KST} geen lezing: over het punt.")], wijs=wijs))
+    assert [i["lezing"] for _w, _p, i in api.onderbouwd] == [""]
+
+
+def test_dezelfde_bron_bij_twee_lezingen_staat_er_een_keer():
+    bron = {"soort": "wetsgeschiedenis", "vindplaats": KST, "duiding": "", "passage": "x"}
+    groepen = lr.per_lezing([{"lezing": "A", "bron": bron}, {"lezing": "B", "bron": {**bron, "passage": "y"}},
+                             {"lezing": "", "bron": {**bron, "vindplaats": KST.upper()}}])
+    assert groepen == {"A": [bron]}
+
+
+class _Model:
+    def __init__(self, invoer=None, fout: bool = False):
+        self.invoer, self.fout, self.calls = invoer, fout, []
+
+    def create(self, **kw):
+        from fakes import response, tool_block
+        self.calls.append(kw)
+        if self.fout:
+            raise RuntimeError("storing")
+        return response([tool_block("t1", lr.TOOL, self.invoer)], "tool_use")
+
+
+def _vondst(ident: str) -> dict:
+    return {"id": ident, "label": ident, "over": "wat het kind schreef",
+            "bron": {"soort": "wetsgeschiedenis", "vindplaats": ident, "passage": GELEZEN_PASSAGE}}
+
+
+def test_de_toewijzingsstap_is_een_enum_en_neemt_alleen_bekende_waarden_over():
+    meta = {**META, "vraag": "Telt een regeling als uitstel?", "lezing_regels": ["Lezing A: ja", "Lezing B: nee"]}
+    llm = _Model({"stukken": [{"id": KST, "lezing": "B"}, {"id": "kst-1-1", "lezing": "geen"},
+                              {"id": "kst-9-9", "lezing": "A"}, {"id": KST, "lezing": "A"}]})
+    uit = lr.wijs_toe(llm, "m", meta, [_vondst(KST), _vondst("kst-1-1")])
+    assert uit == {KST: "B", "kst-1-1": ""}
+    [kw] = llm.calls
+    stukken = kw["tools"][0]["input_schema"]["properties"]["stukken"]["items"]["properties"]
+    assert stukken["lezing"]["enum"] == ["A", "B", "geen"] and stukken["id"]["enum"] == [KST, "kst-1-1"]
+    assert kw["tool_choice"] == {"type": "tool", "name": lr.TOOL} and kw["tools"][0]["strict"] is True
+    assert "Lezing A: ja" in kw["messages"][0]["content"] and GELEZEN_PASSAGE in kw["messages"][0]["content"]
+
+
+def test_een_storing_van_de_toewijzingsstap_laat_de_bron_bij_het_punt():
+    assert lr.wijs_toe(_Model(fout=True), "m", META, [_vondst(KST)]) == {}
+    assert lr.wijs_toe(_Model({}), "m", {**META, "lezingen": []}, [_vondst(KST)]) == {}
+
+
+def test_nee_rond_af_bij_een_leesronde_hervat_niets_en_zegt_dat_de_ronde_af_is(monkeypatch):
+    from types import SimpleNamespace
+
+    from agent.nodes import subagent_vervolg as vervolg
+
+    kind = {"profiel": "wetsgeschiedenis_lezen", "uitkomst": "niet_gelukt", "aanbod": True, "gesprek_id": "g1",
+            "vragen": [{"tekst": "Zal ik verder lezen?", "opties": [sub.LEES_ZE, sub.NIET_LEZEN]}]}
+
+    class Api:
+        gewijzigd: list[dict] = []
+
+        async def haal_delegatie(self, _d):
+            return {"soort": "subagent", "status": "klaar", "plan": {"leesronde": META},
+                    "uitkomst": {"kinderen": [dict(kind)]}}
+
+        async def wijzig_delegatie(self, _d, wijziging):
+            self.gewijzigd.append(wijziging)
+
+        async def aclose(self):
+            pass
+
+    async def hervat(*_a, **_k):
+        raise AssertionError("Nee hervat niets")
+
+    monkeypatch.setattr(sub, "hervat", hervat)
+    api = Api()
+    b = SimpleNamespace(kinderen=object(), settings=SimpleNamespace(legt_zelf_vast=True), loop=None, stop_check=None,
+                        agent_api=lambda *_a: api)
+    state = {"user_id": "u", "intake_actie": {"intake_id": "sa-d1", "keuzes": [sub.NIET_LEZEN]}}
+    uit = asyncio.run(vervolg._verwerk(b, state, lambda _e: None))
+    assert uit == {"tekst": lr.AFGEROND}
+    assert "aanbod" not in api.gewijzigd[0]["uitkomst"]["kinderen"][0]

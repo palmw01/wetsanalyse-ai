@@ -466,6 +466,7 @@ def uit_workflows() -> list[Onderdeel]:
             (Stap("open punt of begrip lezen", "geen"), Stap("plan uit code", "geen"),
              Stap("bevestiging door de jurist", "geen"),
              Stap("subagents per toets (wetsgeschiedenis_lezen, rechtspraak_lezen)", "geen"),
+             Stap("toewijzing als de subagent de vorm niet volgde", "strict", rol="leesronde_toewijzing"),
              Stap("onderbouwing vastleggen", "geen")),
             bestand=("tools/graph-qa/agent/leesronde.py", "tools/graph-qa/agent/nodes/delegatie_plan.py",
                      "tools/graph-qa/agent/nodes/subagent_vervolg.py"),

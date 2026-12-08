@@ -25,6 +25,7 @@ from typing import Any, Callable
 import pytest
 
 from agent import deelvragen as dv
+from agent import leesronde as lr
 from agent import scenario_aanvullen as sav
 from agent import scenario_opzet as so
 from agent import werkgebied_intake as wi
@@ -292,6 +293,17 @@ def test_scenario_verband():
     sav.stel_vraag(llm, "m", stap, "Analysevraag: Wanneer volgt een aanmaning?", aanbod,
                    rechtssubject={"rol": "belastingschuldige", "naam": "Jansen (voorbeeld)"})
     _vergelijk("scenario_verband", llm.calls)
+
+
+def test_leesronde_toewijzing():
+    llm = Opnemer()
+    meta = {"soort": "open_punt", "lezingen": ["A", "B"], "vraag": "Telt een betalingsregeling als uitstel?",
+            "lezing_regels": ["Lezing A: Ja, een regeling is uitstel.", "Lezing B: Nee, alleen een besluit is uitstel."]}
+    lr.wijs_toe(llm, "m", meta, [{"id": "kst-26219-3", "label": "Kamerstukken II 1998/99, 26219, nr. 3",
+                                  "over": "Ik las paragraaf 7.8 van de memorie (kst-26219-3).",
+                                  "bron": {"soort": "wetsgeschiedenis", "vindplaats": "kst-26219-3",
+                                           "passage": "De regeling is een vorm van uitstel."}}])
+    _vergelijk("leesronde_toewijzing", llm.calls)
 
 
 def test_deelvragen_bij_stappen():
