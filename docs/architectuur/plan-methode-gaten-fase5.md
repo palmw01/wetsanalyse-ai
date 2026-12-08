@@ -1,0 +1,200 @@
+# Bouwplan fase 5: interpretatie en doorrekenen
+
+Dit is de uitwerking van [`plan-methode-gaten.md`](plan-methode-gaten.md), §4 fase 5. Fase 5 bestaat uit drie gaten:
+
+- **G16 stap 2.** Een beperkte evaluator rekent de voorbeelden van een regel door (besluit V5).
+- **G10e met Lex.** Lex stelt per stap van een scenario de toestand en de rechtsgevolgen voor, uit de relaties.
+- **G12.** Lex onderbouwt de lezingen van een open punt, en de interpretatie van een begrip, met wetsgeschiedenis en
+  rechtspraak (R6b van spoor V, breder).
+
+Er wordt gemeten waar Lex anders gaat werken: bij G10e voor het voorstel, en bij G12. De evaluator is deterministisch en
+krijgt een testset (Termijnen) in plaats van een meting. Beslisvragen staan in §7.
+
+## 1. Wat er al ligt
+
+Uit de verkenning van `origin/master` (8 dec 2026):
+
+- **G16.**
+  - Een regel heeft gevallen met een voorwaardenboom (`alle`/`een_van`, `niet`, `geval_van`) en een uitkomst als reeks
+    termen: begrip, operatorbegrip of tekst (`regel_contracts.py`).
+  - Een voorbeeld is narekenbaar: `waarden` per invoerbegrip en `van_geval` (20 nov 2026).
+  - `regel_store._evalueer` beslist de boom al driewaardig, maar alleen op `geval_van`. Een blad zonder verwijzing is
+    *onbekend*, want de api rekent niet.
+  - Een begrip heeft een waardebereik met soort (`ja_nee`, `datum`, `bedrag`, `aantal`, `duur`, `percentage`, …), en
+    `past_in` toetst een waarde ertegen.
+  - De validatiegevallen (stap 1) staan er (`validatiegevallen.py`).
+  - Termijnen staat als ontwikkelset in `api/tests/test_regels_termijnen.py` en `tools/graph-qa/eval/regels_termijnen/`
+    (fase 4c, optie A).
+  - De operatoren staan in de skill alleen als taalpatronen ("verminderd met", "meer bedraagt dan", "na"). Er is nog geen
+    tabel die zegt wat ze uitrekenen.
+- **G10e.**
+  - De stap kent `toestand_voor`, `toestand_na` en `rechtsgevolgen`, met `effect` (ontstaat, wijzigt, eindigt) en als
+    grondslag een relatie `R…` van het type creëert, wijzigt of beëindigt (`scenario_contracts.RELATIETYPE`).
+  - Het rechtsfeit van een stap wijst naar een markering en/of een begrip.
+  - De relaties tussen markeringen (ADR-011) liggen in de lagen, ook de voorstellen van de keten.
+  - Naspelen en de signalen van 3c staan er zonder Lex (fase 2e, `scenario_naspelen.py`, `scenario_controle.py`).
+  - Lex kan een scenario lezen (`get_scenario`) en, via de intake, een nieuwe revisie voorstellen (herkomst `lex`,
+    `scenario_opzet.py`).
+- **G12.**
+  - Een open punt draagt lezingen (label, omschrijving, grondslag) en `te_toetsen` (bronsoort, omschrijving, getoetst,
+    uitkomst). Het besluit is van de jurist (`POST …/besluit`, niet in `agent_toegang`).
+  - Een begrip draagt `interpretatiebronnen` (soort, vindplaats met vormtoets, duiding, instantie en onherroepelijk) en
+    `definitie_onderbouwing`. De werkplek toont dat laatste met `DefinitieOnderbouwing.tsx`.
+  - De kiesbare profielen `wetsgeschiedenis_lezen` en `rechtspraak_lezen` bestaan. Een delegatie met een plan, een
+    bevestigingskaart en meer subagents ook (ADR-016 §A5, `subagent_plan`).
+  - R6 (`keuzes_signaleren`, een modelstap die open punten met `te_toetsen` maakt) is niet gebouwd. R6b hing daaraan.
+
+## 2. De delen en hun volgorde
+
+```
+5a  G16-2: de evaluator en "doorrekenen" op de regelkaart         (api + werkplek; testset Termijnen, geen meting)
+5b  G10e: het stapvoorstel uit de relaties                        (api, zonder model; geen meting)
+5c  G10e: Lex vult het scenario aan, met vragen bij een gat        (graph-qa + werkplek; meting)          na 5b
+5d  G12-api: onderbouwing per lezing en voorstel van een           (api + werkplek; geen meting)
+         interpretatiebron
+5e  G12: de leesronde van Lex op te_toetsen                        (graph-qa; meting)                     na 5d
+```
+
+- **5a, 5b en 5d kunnen naast elkaar.** Ze raken verschillende bestanden:
+  - 5a: `regel_rekenen.py` (nieuw), de voorbeeldroute en de regelkaart;
+  - 5b: `scenario_voorstel.py` (nieuw) en de scenarioroute;
+  - 5d: de contracten en de store van de open punten, en de begripvoorstellen.
+- **5c komt na 5b, en 5e na 5d.**
+- **Bundels.** Elk deel is één PR. Ze worden per twee à drie gebundeld, en elke bundel gaat in één uitrol naar
+  acceptatie.
+
+## 3. Deel 5a: de evaluator (G16 stap 2; geen meting)
+
+- **Wat hij rekent (V5).**
+  - De voorwaardenboom van een geval: `alle`, `een_van` en `niet`, met de bladen die nu al te beslissen zijn
+    (`geval_van`).
+  - Daarnaast een blad waarvan een markering een invoerbegrip met waardebereik `ja_nee` draagt. De waarde komt uit
+    `waarden` van het voorbeeld. Dat is dezelfde koppeling als het gat `voorwaarde_zonder_begrip`, dus geen nieuwe.
+  - De uitkomst van een geval, als die een rekenvorm heeft: invoer, operator, invoer. De operatoren zijn som ("vermeerderd
+    met", "het gezamenlijke bedrag van"), min ("verminderd met"), de vergelijkingen ("meer bedraagt dan", "ten minste",
+    "minder dan") en een termijn na een datum ("zes weken na").
+  - Een datum, bedrag, aantal, duur of percentage leest hij volgens het waardebereik van het begrip (`past_in`). Een waarde
+    die hij niet kan lezen, is *niet te rekenen*, nooit een gok.
+- **Waar de operatoren vandaan komen.** Een tabel in de skill: `operatoren.json`, met per operator de
+  taalpatronen en de bewerking. Ze wordt gegenereerd naar `api/app/jas_operatoren.py`, met een drifttest, zoals de
+  regelgaten. Een operatorbegrip herkent de evaluator aan zijn naam of alternatieve term. Een operator die niet in de tabel
+  staat, is *niet te rekenen*.
+- **Wat hij oplevert.** Per voorbeeld `berekend: {stand, geval, uitkomst, stappen}`.
+  - `stand` is `berekend`, `niet_te_rekenen` (met de reden) of `geen_invoer`.
+  - `geval` is het geval dat geldt. Hij volgt de voorrang, net als `ander_geval_gaat_voor`.
+  - `stappen` laat zien hoe hij eraan kwam, in woorden.
+  - Wijkt de berekening af van de verwachte uitkomst, dan is dat een signaal `berekend_wijkt_af` op het voorbeeld. Het
+    oordeel blijft van de jurist: de evaluator voorspelt alleen.
+- **Waar het te zien is.** `GET …/regels/{id}/voorbeelden` en de regelkaart, bij elk voorbeeld ("Lex rekent: … (geval
+  2)"). De validatiegevallen (stap 1) krijgen de kolom `berekend`. Er wordt niets opgeslagen: de berekening is afgeleid.
+- **Kan een regel er niet mee rekenen,** dan zegt de kaart één keer waarom ("operator *naar evenredigheid* kent de
+  evaluator niet"), en blijft het handwerk.
+- **Tests.** Een tabeltest per operator en een test op de boom met `niet` en voorrang. Daarnaast een testset op Termijnen:
+  welke voorbeelden van R1–R8 hij kan rekenen, en dat elke berekening klopt met het oordeel `juist` van het team. Wat hij
+  niet kan, staat als verwachte uitkomst in de set, zodat een verandering zichtbaar wordt.
+- **Klaar als.** Op Termijnen rekent de evaluator elk voorbeeld waarvan de regel alleen bekende operatoren en
+  ja/nee-voorwaarden heeft. Hij spreekt geen enkel oordeel `juist` tegen, en de kaart toont het.
+
+## 4. Deel 5b: het stapvoorstel uit de relaties (G10e; zonder model, geen meting)
+
+- **De afleiding** (`scenario_voorstel.py`, puur). Voor een stap met een rechtsfeit (een markering):
+  - de relaties van het type creëert, wijzigt of beëindigt vanaf die markering geven de rechtsgevolgen (effect, de
+    rechtsbetrekking als verwijzing naar haar markering, en de relatie als grondslag);
+  - de toestand na is de toestand ervoor, plus wat ontstaat, min wat eindigt, met wat wijzigt vervangen;
+  - de toestand vóór de eerste stap is leeg, en die van een volgende stap is de toestand na de vorige;
+  - een relatie die nog een voorstel is (van de keten), gaat mee met die stand. De jurist ziet dat.
+  - Een begrip bij het rechtsfeit zonder markering, of een markering zonder zulke relaties, geeft een **gat**, met de
+    reden: "het rechtsfeit draagt geen relatie *creëert*".
+- **De route.** `GET …/scenarios/{id}/voorstel` geeft per stap `toen` (wat er staat) en `voorstel`, met de gaten.
+  Overnemen is de gewone PATCH met een nieuwe revisie. Wat de jurist al invulde, wordt nooit overschreven: een
+  rechtsbetrekking die er al staat, blijft; een andere komt als verschil in beeld. Alleen lezen, dus in
+  `agent_toegang.TOEGESTAAN` met de begrenzing van de scenario's.
+- **In de werkplek.** De scenariopagina krijgt per stap *Voorstel uit de analyse*, met toen en nu naast elkaar, en
+  *Overnemen* per stap of voor alle stappen.
+- **Tests.** Afleiding op een scenario met drie stappen (ontstaat, wijzigt, eindigt), een voorstel van de keten, een gat
+  en een stap die de jurist al invulde.
+
+## 5. Deel 5c: Lex vult het scenario aan (G10e met Lex; meting)
+
+- **De ingang.** "Vul het scenario aan uit de analyse", of *Vraag Lex* op een scenario. Een route in code
+  (`is_scenariovraag` breder, met de soort `aanvullen`) leest het voorstel van 5b en zet het als artefact `scenario`
+  naast het gesprek, met toen en nu, zoals de aanvulling in de intake (G10c). Daar is geen model voor nodig.
+- **Het model, alleen bij een gat.** Voor elke stap met een gat stelt één strikte modelstap (`Rol.SCENARIO_VERBAND`,
+  methode van de rol `intake`) een **vraag** aan de jurist: welke rechtsbetrekking ontstaat hier, en welke bepaling
+  draagt dat? Met hoogstens twee kandidaten uit de markeringen van de stapbronnen. De vraag komt als vraagkaart. Een
+  antwoord wordt een concept in de revisie, nooit een relatie in de laag: die legt de jurist zelf vast in de annotatie.
+  - De code toetst dat een kandidaat een bestaande markering van de klasse Rechtsbetrekking is.
+  - Zonder gat is er geen modelstap en zijn er 0 tokens.
+- **Meting** (licht, één run). Het scenario van de 4d-meting (drie stappen, aanslag tot aanmaning) met de annotaties van
+  toen, opnieuw opgebouwd op acceptatie. Gemeten wordt:
+  - hoeveel stappen het voorstel uit de relaties vult;
+  - hoeveel gaten er overblijven, en of de vraag bij elk gat terecht is (de jurist van het team beoordeelt);
+  - of een kandidaat verzonnen is (moet 0 zijn);
+  - de tokens.
+- **Klaar als.** Een scenario met geannoteerde stapbronnen krijgt zijn toestand en rechtsgevolgen voorgesteld, en de
+  jurist neemt ze over. Elk gat krijgt een vraag, en niets wordt stil aangevuld.
+
+## 6. Delen 5d en 5e: lezingen onderbouwen (G12)
+
+### 5d. De api en de werkplek (geen meting)
+
+- **Onderbouwing per lezing.** `Lezing.onderbouwing: list[Interpretatiebron]` (dezelfde vorm als bij een begrip: soort,
+  vindplaats met vormtoets, duiding, instantie en onherroepelijk), plus per bron een letterlijke passage en wie het vond
+  (`door: lex|jurist`).
+  - Een eigen route `POST …/open-punten/{punt}/onderbouwing` voegt toe. Die mag het agent-token (Lex vond het). De
+    route raakt de keuze, de status en `te_toetsen` niet, en maakt geen regel concept: een onderbouwing is geen
+    beslissing.
+  - Afvinken van `te_toetsen` (getoetst, uitkomst) blijft de PATCH van de jurist. In de werkplek komt een knop "neem de
+    vondst over als uitkomst".
+- **Bij een begrip.** Een nieuwe kaartactie `interpretatie` in `begrip_voorstellen`: een voorstel voor
+  `interpretatiebronnen`, dat de analist overneemt of afwijst zoals elk ander voorstel. Toevoegen, nooit vervangen.
+- **De werkplek.** `OpenPunten.tsx` toont per lezing de onderbouwing met `DefinitieOnderbouwing`: per bron de passage,
+  de instantie en de stand (bij rechtspraak: onherroepelijk ja/nee). De begripskaart toont het voorstel zoals de andere
+  voorstellen.
+- **Rapport.** Het hoofdstuk *Open punten* krijgt de onderbouwing per lezing. Het schema gaat naar v5 (additief).
+
+### 5e. De leesronde van Lex (graph-qa; meting)
+
+- **Het plan uit code.** Ingang: *Onderbouw de lezingen* bij een open punt (de keuzekaart en de regelkaart), of
+  "zoek de wetsgeschiedenis bij dit open punt". Per open regel van `te_toetsen` met bronsoort `wetsgeschiedenis` of
+  `jurisprudentie` komt er één subagent (`wetsgeschiedenis_lezen` of `rechtspraak_lezen`), met de bepalingen uit de
+  grondslag van de lezingen als vertrekpunt. Hoogstens drie per open punt (ADR-018, R6b). Een andere bronsoort (beleid,
+  literatuur) valt buiten het plan; het plan zegt dat.
+- **De bevestiging.** Het plan gaat via de bestaande delegatie met een bevestigingskaart (`subagent_plan`), met de
+  schatting en het plafond. Zonder `te_toetsen` met die bronsoorten is er geen plan, en zegt Lex waarom.
+- **Van rapport naar onderbouwing.** Per stuk dat een subagent las en citeerde, zet de code een `Interpretatiebron` met
+  de passage bij de lezing waarvoor de opdracht gold (`POST …/onderbouwing`). Een stuk dat alleen gevonden is, telt
+  niet. De instantie en de stand van een uitspraak komen uit de metadata van de connector, niet uit het model.
+  - Over welke lezing een stuk iets zegt, schrijft de subagent in zijn rapport per bevinding (het veld bestaat). Is het
+    niet te zeggen, dan hangt de bron aan het punt en niet aan een lezing.
+  - Lex kiest geen lezing en vinkt niets af.
+- **Begrip.** Dezelfde ronde op een begrip (*Vraag Lex* › "zoek de interpretatie"), met de dragende passages als
+  vertrekpunt. Het resultaat landt als voorstel `interpretatie` (5d).
+- **Meting** (licht, één run). Drie open punten van Termijnen met `te_toetsen`
+  (wetsgeschiedenis en rechtspraak). Gemeten wordt:
+  - of de gevonden bronnen terecht zijn: gaan ze over de bepaling en de vraag (de jurist van het team beoordeelt);
+  - of elke onderbouwing een letterlijke passage uit een gelezen stuk heeft (moet 100% zijn);
+  - of de toewijzing aan een lezing klopt;
+  - de tokens als delta van het verbruik. Het plafond staat in de brief.
+- **Klaar als.** Bij een open punt met `te_toetsen` vindt Lex na één bevestiging per lezing de stukken, met een passage.
+  De jurist ziet ze naast de lezingen en beslist.
+
+## 7. Beslisvragen
+
+- **B1. De ingang van G12 zonder R6.** R6 (`keuzes_signaleren`, een modelstap die zelf open punten met `te_toetsen`
+  maakt) is niet gebouwd. G12 laat een eigen ingang via het open punt toe. Mijn voorstel: G12 neemt de open punten
+  zoals ze er zijn (van de jurist, de regels-agent of de import), en R6 blijft in spoor V. Gevolg: G12 werkt alleen
+  waar iemand `te_toetsen` invulde.
+- **B2. De operatoren als tabel in de skill.** Mijn voorstel: `operatoren.json` in de skill wetsanalyse, bovenin
+  naast `regelgaten.json`. Die tekst staat buiten de methodemarkers, dus het gedrag van Lex verandert er niet door
+  (geen meting volgens ADR-010). Alternatief: de tabel alleen in de api. Dan kent de skill de bewerkingen niet.
+
+Beide voorstellen houden de scope van V5 en de scheiding tussen de methodes (de akte en het rechtsgevolg als eigen
+element blijven bij wetsuitvoering).
+
+## 8. Wat dit plan niet doet
+
+- Geen RegelSpraak en geen regelmodel van activiteit 6 (V5).
+- Geen keuze van een lezing door Lex, en geen afvinken van `te_toetsen` door Lex.
+- Geen relaties in de annotatielaag uit het scenario: die legt de jurist in de annotatie.
+- G14 (uitvoeringsbeleid buiten de BWB) en G9 (het team): zie §4 *Later* van het plan.
