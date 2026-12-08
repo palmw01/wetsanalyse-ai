@@ -797,8 +797,10 @@ bruikbaar is.
   (`Rol.SCENARIO_OPZET`, tool `stel_scenario_op`, de methode van de rol `intake`) geeft de stappen (gebeurtenis, moment,
   soort), het rechtssubject en vragen. **Wat niet verzonnen mag zijn, toetst de code** (`toets`): een datum, bedrag,
   termijn of getal in een stap dat het praktijkvoorbeeld niet noemt, haalt de code eruit (met zijn munt- of procentteken en
-  een voorzetsel dat erbij hoorde) en wordt een vraag; een stap zonder gebeurtenis of meer dan `MAX_STAPPEN` weigert de hele
-  opzet, en de naam van het rechtssubject heet altijd "(voorbeeld)". Zonder praktijkvoorbeeld of bij een weigering begint
+  een voorzetsel dat erbij hoorde, en lege haakjes) en wordt een vraag; een reeks gelijke stappen (de eerste, tweede, …
+  termijn, eventueel steeds met dezelfde tussenstap) vat de code samen tot één stap met het aantal ("(6 keer)"), vóór de
+  grens, zodat een lange reeks niet wordt afgekapt en een verkeerd aantal in de feitentoets valt ("Hoe vaak …?"); een stap
+  zonder gebeurtenis of daarna nog meer dan `MAX_STAPPEN` weigert de hele opzet, en de naam van het rechtssubject heet altijd "(voorbeeld)". Zonder praktijkvoorbeeld of bij een weigering begint
   de jurist met een lege stap; overslaan mag. De deelvragen-stap krijgt de stappen mee (`deelvragen_bij_stappen`, per
   deelvraag `stappen: [index]`), en die worden de koppelingen; zonder stappen is het verzoek van de deelvragen byte-gelijk.
   **Aanmaken** (`beurt._maak_scenario`): eerst het werkgebied, dan het happy scenario (herkomst `lex`, dus concept), dan de

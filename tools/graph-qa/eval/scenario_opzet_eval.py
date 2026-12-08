@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -29,11 +30,23 @@ def gevallen(pad: Path = SET) -> list[dict[str, Any]]:
 
 
 def _plek(gebeurtenis: str, geval: dict[str, Any]) -> int | None:
-    """De referentiestap die deze gebeurtenis draagt: die met de langste passende term ("uitspraak op bezwaar" gaat voor
-    "bezwaar"), bij gelijke lengte de eerste; anders geen."""
+    """De referentiestap die deze gebeurtenis draagt: die met de term (als heel woord) die het eerst in de zin staat,
+    want dat is het onderwerp ("Betaling van de naheffingsaanslag" is een betaling, geen naheffingsaanslag). Op dezelfde plek gaat de
+    langste term voor ("uitspraak op bezwaar" voor "uitspraak"), daarna de eerste stap; zonder treffer geen."""
     g = gebeurtenis.casefold()
-    treffers = [(len(t), -i) for i, ref in enumerate(geval["stappen"]) for t in ref["termen"] if t.casefold() in g]
-    return -max(treffers)[1] if treffers else None
+    treffers = [(m.start(), -len(t), i) for i, ref in enumerate(geval["stappen"]) for t in ref["termen"]
+                if (m := re.search(rf"\b{re.escape(t.casefold())}\b", g))]
+    return min(treffers)[2] if treffers else None
+
+
+#: Een vraag naar het tijdstip, in andere woorden dan de trefwoorden van de set ("op welk moment").
+TIJDSTIP = ("wanneer", "datum", "op welk moment", "welk moment", "tijdstip", "op welke dag")
+
+
+def _gevraagd(vragen: str, trefwoorden: list[str]) -> bool:
+    """Of een ontbrekend feit gevraagd is: een van de trefwoorden, en bij een tijdstip ook de andere woorden ervoor."""
+    woorden = list(trefwoorden) + (list(TIJDSTIP) if set(trefwoorden) & {"wanneer", "datum"} else [])
+    return any(w in vragen for w in woorden)
 
 
 def beoordeel(geval: dict[str, Any], uit: dict[str, Any]) -> dict[str, Any]:
@@ -44,7 +57,7 @@ def beoordeel(geval: dict[str, Any], uit: dict[str, Any]) -> dict[str, Any]:
     verzonnen = [f.tekst for s in stappen for veld in ("gebeurtenis", "moment")
                  for f in so.feiten(s.get(veld, "")) if f.sleutel not in toegestaan]
     vragen = " ".join(uit.get("vragen") or []).casefold()
-    gevraagd = [any(w in vragen for w in trefwoorden) for trefwoorden in geval.get("ontbreekt") or []]
+    gevraagd = [_gevraagd(vragen, trefwoorden) for trefwoorden in geval.get("ontbreekt") or []]
     oordeel: dict[str, Any] = {
         "id": geval["id"],
         "chronologisch": plekken == sorted(plekken),
