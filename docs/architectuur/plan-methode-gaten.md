@@ -618,6 +618,9 @@ Het bouwplan staat in [`plan-methode-gaten-fase4.md`](plan-methode-gaten-fase4.m
 - G10e met Lex: toestand en rechtsgevolgen per stap voorstellen uit de relaties;
 - G16 stap 2: doorrekenen (besluit V5: beperkt).
 
+Het bouwplan staat in [`plan-methode-gaten-fase5.md`](plan-methode-gaten-fase5.md), met twee beslisvragen (B1 de ingang
+van G12 zonder R6, B2 de operatoren als tabel in de skill).
+
 ### Later of in een ander spoor
 
 - G14 uitvoeringsbeleid als bron: met spoor X en W;
