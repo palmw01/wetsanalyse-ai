@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ADVIES } from "@/lib/jasStartactiviteiten";
 import {
-  beginset, doelLabels, openRedenen, perHoofdactiviteit, setGewijzigd, stand, teBewaren, startConceptVan, typologieLabel, wijzigingVan, zonderReden,
+  aanleidingLabel, beginset, doelLabels, openRedenen, perHoofdactiviteit, setGewijzigd, eigenToelichting, stand, teBewaren, startConceptVan, typologieLabel, wijzigingVan, zonderReden,
 } from "@/lib/startactiviteiten";
 
 const ADV = ADVIES["it_volgens_wet"].activiteiten;
@@ -84,4 +84,18 @@ describe("opslaan uit het formulier", () => {
     expect(openRedenen({ ...begin, set: { gekozen: [...ADV, "3c"], redenen: { "3c": "" } } }, null)).toEqual(["3c"]);
     expect(openRedenen(begin, null)).toEqual([]);
   });
+
+  it("de eigen toelichting laat het label van de gekozen code weg", () => {
+    const lab = aanleidingLabel("it_volgens_wet");
+    expect(eigenToelichting(`${lab}.`, [lab])).toBe("");
+    expect(eigenToelichting(`${lab}. Nieuwe uitbetaalstraat.`, [lab])).toBe("Nieuwe uitbetaalstraat.");
+    expect(eigenToelichting(`${lab}. Nieuwe uitbetaalstraat.`, [])).toBe(`${lab}. Nieuwe uitbetaalstraat.`);
+    expect(eigenToelichting("Een wetswijziging", [lab])).toBe("Een wetswijziging");
+    const doelen = doelLabels(["webservices", "herleiden"]);
+    expect(eigenToelichting(`${doelen.join("; ")}. Ook voor de site.`, doelen)).toBe("Ook voor de site.");
+    // Alleen een heel woord: een label dat toevallig het begin van een langer woord is, blijft staan.
+    expect(eigenToelichting("Bruikbaarheid telt", ["Bruikbaar"])).toBe("Bruikbaarheid telt");
+    expect(startConceptVan({ aanleiding_code: "it_volgens_wet", aanleiding: `${lab}.` }).aanleidingTekst).toBe("");
+  });
 });
+

@@ -40,6 +40,15 @@ describe("artefacten als Markdown", () => {
     expect(md.slice(opdracht)).not.toContain("Een wetswijziging");
   });
 
+  it("het dossier: het label van een code staat één keer, niet ook nog in de toelichting", () => {
+    const wg = { ...WG, aanleiding_code: "it_volgens_wet", aanleiding: "Bestaande IT vernieuwen, rechtstreeks op de wet.",
+      doel_codes: ["webservices"], doel: "Bruikbaar voor de bouw van webservices. Ook voor de site." } as unknown as Werkgebied;
+    const md = dossierAlsMarkdown(wg);
+    expect(md.match(/Bestaande IT vernieuwen, rechtstreeks op de wet/g)?.length).toBe(1);
+    expect(md.match(/Bruikbaar voor de bouw van webservices/g)?.length).toBe(1);
+    expect(md).toContain("Ook voor de site.");
+  });
+
   it("het dossier: zonder zoekbereik de regelingen uit de bronselectie, met de zin waar ze vandaan komen", () => {
     const wg = { ...WG, regelingen: [], bronnen: [
       { bwb_id: "BWBR0004770", bron_iri: "urn:bwb:BWBR0004770:artikel:9:lid:1", label: "Invorderingswet 1990 – Artikel 9, Lid 1" },

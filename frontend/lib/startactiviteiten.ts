@@ -46,6 +46,21 @@ const label = (lijst: { code: string; label: string }[], code: string | undefine
 export const aanleidingLabel = (code: string | undefined) => label(AANLEIDINGEN, code);
 export const typologieLabel = (code: string | undefined) => label(TYPOLOGIEEN, code);
 export const doelLabels = (codes: readonly string[] | undefined) => (codes ?? []).map((c) => label(DOELEN, c)).filter(Boolean);
+/** De eigen toelichting naast gekozen codes. De intake schrijft het label vóór de eigen tekst ("Label. tekst.", bij doelen
+ *  "A; B. tekst."), en naast de code is dat dubbel. Labels aan het begin vallen weg, met de leestekens erachter; wat
+ *  overblijft is wat de analist er zelf bij schreef (leeg als dat niets was). Zonder labels blijft de tekst staan. */
+export function eigenToelichting(tekst: string | null | undefined, labels: readonly string[]): string {
+  let t = (tekst ?? "").trim();
+  const kandidaten = labels.filter(Boolean).map((l) => l.toLocaleLowerCase("nl"));
+  for (let gevonden = true; gevonden && t;) {
+    const klein = t.toLocaleLowerCase("nl");
+    const l = kandidaten.find((k) => klein.startsWith(k) && !/[\p{L}\p{N}]/u.test(t.charAt(k.length)));
+    gevonden = l !== undefined;
+    if (l !== undefined) t = t.slice(l.length).replace(/^[\s.;,:]+/, "");
+  }
+  return t;
+}
+
 export { AANLEIDINGEN, DOELEN, TYPOLOGIEEN, advies };
 
 /** Het formulier van het blok: startactiviteit a (aanleiding met toelichting, context, doel met codes en toelichting),
@@ -61,8 +76,8 @@ export function startConceptVan(wg: {
   activiteiten?: ActiviteitenKeuze | null;
 }): StartConcept {
   return {
-    aanleiding: wg.aanleiding_code ?? "", aanleidingTekst: wg.aanleiding ?? "", context: wg.context ?? "",
-    doelen: DOELEN.map((d) => d.code).filter((c) => (wg.doel_codes ?? []).includes(c)), doelTekst: wg.doel ?? "",
+    aanleiding: wg.aanleiding_code ?? "", aanleidingTekst: eigenToelichting(wg.aanleiding, wg.aanleiding_code ? [aanleidingLabel(wg.aanleiding_code)] : []), context: wg.context ?? "",
+    doelen: DOELEN.map((d) => d.code).filter((c) => (wg.doel_codes ?? []).includes(c)), doelTekst: eigenToelichting(wg.doel, doelLabels(wg.doel_codes)),
     typologie: wg.typologie ?? "", set: wg.activiteiten ?? null,
   };
 }
