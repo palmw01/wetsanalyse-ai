@@ -104,8 +104,9 @@ export function StartActiviteiten({ alleenLezen = false }: { alleenLezen?: boole
             {doelen.length > 0 || (wg.doel ?? "").trim() ? (
               <>
                 {doelen.length > 0 && (
-                  <ul className="flex flex-wrap gap-1.5" aria-label="Gekozen doelen" data-doel-codes>
-                    {doelen.map((d) => <li key={d}><StatusLabel klein>{d}</StatusLabel></li>)}
+                  // Gewone tekst, zoals de context: een doel is een gegeven, geen stand (verzoek gebruiker 9 dec 2026).
+                  <ul aria-label="Gekozen doelen" data-doel-codes>
+                    {doelen.map((d) => <li key={d}>{d}</li>)}
                   </ul>
                 )}
                 {doelEigen && <span className={`block ${doelen.length ? "mt-1.5" : ""}`}><DossierWaarde wg={{ ...wg, doel: doelEigen }} veld="doel" /></span>}
