@@ -20,6 +20,15 @@ eerst beoordeeld, dan nog een voorstel. Elke kandidaat draagt zijn `reden`. Het 
 precies één sterke kandidaat op (`sterk`: in een eigen bron van de stap, in de bepaling, beoordeeld), dan zet de code hem
 met zijn reden op de kaart, zonder modelstap (`enige_sterke`). Een lege lijst: geen kandidaat en geen modelstap.
 
+**Een voorstel met een relatie is ook sterk** (fixronde 4, nameting 9 dec 2026; besluit gebruiker). Een markering die nog
+een voorstel is, is sterk als een relatie uit de catalogus waarmee een rechtsfeit een rechtsbetrekking creëert, wijzigt of
+beëindigt (`GEVOLGRELATIES`, afgeleid uit `jas_relaties.RELATIETYPEN`) ernaar wijst vanuit een rechtsfeit van dezelfde
+stap: een markering van de klasse Rechtsfeit in de bronnen van de stap, of het rechtsfeit dat de stap zelf noemt. De
+relatie mag zelf een voorstel zijn, als ze in de opgeslagen relaties staat (de weergave); de reden noemt haar. Zonder zo'n
+relatie blijft een voorstel naar het model gaan: de code kan een taakbepaling niet van een rechtsgevolg van de stap
+onderscheiden als beide een voorstel zijn in een eigen bron. In een werkgebied zonder relaties (de opzet van de metingen
+op acceptatie) verandert er dus niets.
+
 Een antwoord wordt een **concept in de revisie** (`inhoud_met_antwoord`: een rechtsgevolg *ontstaat* met de markering
 als verwijzing, en die rechtsbetrekking in de toestand na de stap), **nooit een relatie in de laag**: die legt de jurist
 zelf vast in de annotatie. Zonder gat geen modelstap en 0 tokens.
@@ -30,6 +39,7 @@ import logging
 import re
 from typing import Any
 
+from .jas_relaties import RELATIETYPEN
 from .llm_stap import Rol, vraag_tool
 from .methode import instructies
 
@@ -40,6 +50,11 @@ ACTIE = "scenario_aanvullen"
 INTAKE_PREFIX = "sc-"
 STAP = "sc_gat"
 KLASSE = "Rechtsbetrekking"
+RECHTSFEIT = "Rechtsfeit"
+#: De relaties waarmee een rechtsfeit een rechtsbetrekking creëert, wijzigt of beëindigt (ADR-011): uit de catalogus,
+#: niet uitgeschreven, zodat een nieuw type van die vorm vanzelf meetelt.
+GEVOLGRELATIES = frozenset(code for code, t in RELATIETYPEN.items()
+                           if list(t.get("van") or []) == [RECHTSFEIT] and list(t.get("naar") or []) == [KLASSE])
 MAX_KANDIDATEN = 2
 #: Hoeveel markeringen de modelstap hoogstens te zien krijgt: een korte, gerangschikte lijst.
 MAX_LIJST = 5
@@ -176,33 +191,68 @@ def _plek(element: dict[str, Any], bron_iri: str) -> int:
     return 1 if eigenaar.startswith(bron_iri + ":") else 2
 
 
-def _reden(bepaling: str, herkomst: str, plek: int, voorstel: bool) -> str:
+def _reden(bepaling: str, herkomst: str, plek: int, voorstel: bool, relatie: dict[str, Any] | None = None) -> str:
     waar = {0: f"in {bepaling}", 1: f"in een onderdeel van {bepaling}", 2: f"deels in {bepaling}"}[plek]
     van = "een eigen bron van deze stap" if herkomst == STAP_BRON else "de bron van een deelvraag bij deze stap"
     stand = "nog een voorstel" if voorstel else "beoordeeld"
-    return f"{KLASSE} {waar}, {van}; {stand}"
+    if relatie is None:
+        return f"{KLASSE} {waar}, {van}; {stand}"
+    leesvorm = str(RELATIETYPEN.get(str(relatie.get("type")), {}).get("leesvorm") or relatie.get("type"))
+    rechtsfeit = " ".join(str((relatie.get("van") or {}).get("tekst") or "").split())[:120]
+    door = f"het rechtsfeit “{rechtsfeit}”" if rechtsfeit else "een rechtsfeit van deze stap"
+    rstand = " (de relatie is nog een voorstel)" if relatie.get("lifecycle") == VOORSTEL else ""
+    return f"{KLASSE} {waar}, {van}; {stand}; {door} {leesvorm} haar{rstand}"
 
 
-def kandidaten(weergaven: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _actueel(e: dict[str, Any]) -> bool:
+    return not e.get("verouderd") and e.get("lifecycle") not in NIET_ACTUEEL
+
+
+def _rechtsfeiten(weergaven: list[dict[str, Any]], eigen: tuple[str, ...]) -> set[str]:
+    """De rechtsfeiten van de stap: de actuele markeringen van de klasse Rechtsfeit in zijn bronnen, en het rechtsfeit
+    dat de stap zelf noemt (`eigen`)."""
+    uit = {str(e.get("id")) for w in weergaven for e in w.get("elementen") or []
+           if e.get("klasse") == RECHTSFEIT and _actueel(e) and e.get("id")}
+    return uit | {i for i in eigen if i}
+
+
+def _gevolgen(weergaven: list[dict[str, Any]], rechtsfeiten: set[str]) -> dict[str, dict[str, Any]]:
+    """Per markering de eerste opgeslagen relatie uit `GEVOLGRELATIES` die ernaar wijst vanuit een rechtsfeit van de
+    stap. Een afgewezen of vervangen relatie telt niet; een voorstel wel."""
+    uit: dict[str, dict[str, Any]] = {}
+    for w in weergaven:
+        for r in w.get("relaties") or []:
+            van, naar = r.get("van") or {}, r.get("naar") or {}
+            if (r.get("type") in GEVOLGRELATIES and r.get("lifecycle") not in NIET_ACTUEEL
+                    and str(van.get("id") or "") in rechtsfeiten and naar.get("id")):
+                uit.setdefault(str(naar["id"]), r)
+    return uit
+
+
+def kandidaten(weergaven: list[dict[str, Any]], rechtsfeit_ids: tuple[str, ...] = ()) -> list[dict[str, Any]]:
     """De actuele markeringen van de klasse Rechtsbetrekking in de weergaven (lijstvorm) van de stapbronnen,
     gerangschikt en begrensd op `MAX_LIJST`: eigen bron van de stap vóór een deelvraag, de bepaling zelf vóór deels,
-    beoordeeld vóór een voorstel; daarbinnen de volgorde van de bronnen en de weergave. Elke kandidaat draagt `reden` en
-    `sterk` (eigen bron, in de bepaling of eronder, beoordeeld)."""
+    beoordeeld (of gedragen door een relatie vanuit een rechtsfeit van de stap) vóór een voorstel; daarbinnen de volgorde
+    van de bronnen en de weergave. Elke kandidaat draagt `reden` en `sterk`: eigen bron, in de bepaling of eronder, en
+    beoordeeld of gedragen (`_gevolgen`). `rechtsfeit_ids` is het rechtsfeit dat de stap zelf noemt."""
+    gevolgen = _gevolgen(weergaven, _rechtsfeiten(weergaven, rechtsfeit_ids))
     uit: dict[str, dict[str, Any]] = {}
     for w in weergaven:
         herkomst = DEELVRAAG_BRON if w.get("herkomst") == DEELVRAAG_BRON else STAP_BRON
         bepaling = str(w.get("label") or w.get("bron_iri") or "")
         for e in w.get("elementen") or []:
-            if e.get("klasse") != KLASSE or e.get("verouderd") or e.get("lifecycle") in NIET_ACTUEEL:
+            if e.get("klasse") != KLASSE or not _actueel(e):
                 continue
             eid = str(e.get("id") or "")
             if not eid or eid in uit:
                 continue
             plek, voorstel = _plek(e, str(w.get("bron_iri") or "")), e.get("lifecycle") == VOORSTEL
+            relatie = gevolgen.get(eid)
+            gedragen = not voorstel or relatie is not None
             uit[eid] = {"id": eid, "tekst": " ".join(str(e.get("tekst") or "").split())[:300], "bepaling": bepaling,
-                        "voorstel": voorstel, "reden": _reden(bepaling, herkomst, plek, voorstel),
-                        "sterk": herkomst == STAP_BRON and plek < 2 and not voorstel,
-                        "_rang": (herkomst != STAP_BRON, plek == 2, voorstel, len(uit))}
+                        "voorstel": voorstel, "reden": _reden(bepaling, herkomst, plek, voorstel, relatie),
+                        "sterk": herkomst == STAP_BRON and plek < 2 and gedragen,
+                        "_rang": (herkomst != STAP_BRON, plek == 2, not gedragen, voorstel, len(uit))}
     gerangschikt = sorted(uit.values(), key=lambda k: k["_rang"])[:MAX_LIJST]
     return [{k: v for k, v in x.items() if k != "_rang"} for x in gerangschikt]
 

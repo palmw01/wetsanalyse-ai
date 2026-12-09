@@ -12,6 +12,7 @@ import copy
 
 import pytest
 
+from agent import jas_relaties
 from agent import scenario_aanvullen as sa
 from agent.models import SCENARIO_ACTIES, ChatRequest, IntakeActie
 from fakes import FakeGraph, FakeLLM, make_settings, response, tool_block
@@ -535,3 +536,81 @@ def test_de_rangschikking_is_generiek():
     assert aanbod[0]["reden"].startswith("Rechtsbetrekking in een onderdeel van X 1.1")
     veel = [{"bron_iri": b, "label": "X", "elementen": [rb(f"r{i}") for i in range(9)]}]
     assert len(sa.kandidaten(veel)) == sa.MAX_LIJST
+
+
+# --- fixronde 4: een voorstel met een relatie vanuit het rechtsfeit van de stap is sterk (nameting 9 dec 2026) -------
+
+AANMANING = {"id": "rf-aanmaning", "klasse": "Rechtsfeit", "lifecycle": "voorgesteld", "eigenaar_iri": BRON3,
+             "tekst": "na het verstrijken van de termijn van de aanmaning"}
+TAAKBEPALING = {"id": "bc95b3a2cdd2", "klasse": "Rechtsbetrekking", "lifecycle": "voorgesteld", "eigenaar_iri": BRON3,
+                "tekst": "De ontvanger is belast met de invordering van de rijksbelastingen"}
+
+
+def _relatie(van, naar, type_="creeert", lifecycle="voorgesteld"):
+    return {"id": f"R{van}{naar}"[:17], "type": type_, "leesvorm": "creëert", "lifecycle": lifecycle,
+            "van": {"soort": "element", "id": van["id"], "klasse": van["klasse"], "tekst": van["tekst"]},
+            "naar": {"soort": "element", "id": naar["id"], "klasse": naar["klasse"], "tekst": naar["tekst"]}}
+
+
+def test_de_gevolgrelaties_komen_uit_de_catalogus():
+    assert sa.GEVOLGRELATIES == {c for c, t in jas_relaties.RELATIETYPEN.items()
+                                 if t["van"] == ["Rechtsfeit"] and t["naar"] == ["Rechtsbetrekking"]}
+    assert sa.GEVOLGRELATIES >= {"creeert", "wijzigt", "beeindigt"}
+
+
+def test_het_voorgestelde_dwangbevel_met_een_relatie_uit_de_stap_komt_zonder_model_op_de_kaart():
+    """Regressie (nameting 3): het dwangbevel is nog een voorstel, maar het rechtsfeit van de stap creëert het (een
+    relatie die zelf ook een voorstel is). De code zet het op de kaart, met het voorbehoud en de relatie in de reden."""
+    dwangbevel = {**DWANGBEVEL, "lifecycle": "voorgesteld"}
+    api = _api_met({BRON3: {"elementen": [dwangbevel, AANMANING], "relaties": [_relatie(AANMANING, dwangbevel)]}})
+    events, llm = _beurt("Vul het scenario aan uit de analyse", api=api)
+    assert llm.calls == [], "een gedragen voorstel is sterk: geen modelstap"
+    [optie] = _kaart(events)["opties"]
+    assert optie["waarde"] == "880006c438e4"
+    assert optie["label"].endswith("– nog een voorstel, niet beoordeeld")
+    assert optie["omschrijving"] == (
+        "Rechtsbetrekking in Artikel 12, lid 1, een eigen bron van deze stap; nog een voorstel; het rechtsfeit “na het "
+        "verstrijken van de termijn van de aanmaning” creëert haar (de relatie is nog een voorstel)")
+
+
+def test_de_taakbepaling_zonder_relatie_gaat_naar_het_model():
+    """S01.1 (nameting 3): één voorstel in een eigen bron, zonder relatie vanuit een rechtsfeit. Niet sterk: het model
+    kiest, en mag het weglaten."""
+    api = _api_met({BRON3: {"elementen": [TAAKBEPALING, AANMANING], "relaties": []}})
+    events, llm = _beurt("Vul het scenario aan uit de analyse", api=api, llm=_model_kiest())
+    assert len(llm.calls) == 1
+    assert _kaart(events)["opties"] == []
+
+
+def test_een_relatie_vanuit_een_rechtsfeit_van_een_andere_stap_maakt_niet_sterk():
+    """De relatie staat in de weergave, maar haar rechtsfeit hoort niet bij deze stap (niet in zijn bronnen, niet het
+    rechtsfeit van de stap): het voorstel blijft bij het model."""
+    elders = {**AANMANING, "id": "rf-elders", "eigenaar_iri": "urn:bwb:BWBR0004770:artikel:9:lid:1"}
+    dwangbevel = {**DWANGBEVEL, "lifecycle": "voorgesteld"}
+    api = _api_met({BRON3: {"elementen": [dwangbevel], "relaties": [_relatie(elders, dwangbevel)]}})
+    _events, llm = _beurt("Vul het scenario aan uit de analyse", api=api, llm=_model_kiest())
+    assert len(llm.calls) == 1
+
+
+def test_de_relatiedrempel_in_de_rangschikking():
+    """Een beoordeelde markering is sterk zoals nu; een voorstel alleen met een geldende gevolgrelatie vanuit een
+    rechtsfeit van de stap (ook het rechtsfeit dat de stap zelf noemt). Een afgewezen relatie of een ander type telt niet."""
+    b = BRON3
+    rb = {**DWANGBEVEL, "lifecycle": "voorgesteld"}
+    los = {"id": "rf-los", "klasse": "Rechtsfeit", "tekst": "x"}
+
+    def w(*relaties, elementen=(rb, AANMANING)):
+        return [{"bron_iri": b, "label": "X", "herkomst": sa.STAP_BRON, "elementen": list(elementen),
+                 "relaties": list(relaties)}]
+    assert sa.kandidaten(w(elementen=(DWANGBEVEL,)))[0]["sterk"], "beoordeeld: sterk zoals nu"
+    assert not sa.kandidaten(w())[0]["sterk"]
+    assert sa.kandidaten(w(_relatie(AANMANING, rb, "wijzigt")))[0]["sterk"]
+    assert not sa.kandidaten(w(_relatie(AANMANING, rb, lifecycle="rejected")))[0]["sterk"]
+    assert not sa.kandidaten(w(_relatie(AANMANING, rb, "voorwaarde")))[0]["sterk"]
+    assert not sa.kandidaten(w(_relatie(los, rb)))[0]["sterk"], "rechtsfeit niet in de stap"
+    assert sa.kandidaten(w(_relatie(los, rb)), ("rf-los",))[0]["sterk"], "het rechtsfeit dat de stap zelf noemt"
+    deels = {**rb, "eigenaar_iri": "urn:bwb:BWBR0004770:artikel:3"}
+    assert not sa.kandidaten(w(_relatie(AANMANING, deels), elementen=(deels, AANMANING)))[0]["sterk"], "deels: niet sterk"
+    twee = sa.kandidaten(w(_relatie(AANMANING, rb), elementen=(TAAKBEPALING, rb, AANMANING)))
+    assert [k["id"] for k in twee] == ["880006c438e4", "bc95b3a2cdd2"], "gedragen vóór een los voorstel"
+    assert sa.enige_sterke(twee) == twee[0]
