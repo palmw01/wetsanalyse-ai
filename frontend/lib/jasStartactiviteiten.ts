@@ -5,7 +5,7 @@ export type Keuze = { code: string; label: string; omschrijving: string };
 export type Activiteit = { code: string; hoofd: string; label: string };
 export type Advies = { activiteiten: string[]; notities: Record<string, string>; open_punt?: string };
 
-export const STARTACTIVITEITEN_VERSIE = "16be20569940";
+export const STARTACTIVITEITEN_VERSIE = "d3e89d21d0cf";
 
 export const AANLEIDINGEN: Keuze[] = [
   {
@@ -318,7 +318,7 @@ export const ADVIES: Record<string, Advies> = {
       "5"
     ],
     "notities": {},
-    "open_punt": "De bron noemt in een eerder hoofdstuk voor deze aanleiding activiteit 5 met 2, en 3a als mogelijkheid; de tabel noemt 3a, 3b, 3d en 5. Het advies volgt de tabel."
+    "open_punt": "De bron is hier niet eenduidig: op de ene plek noemt ze voor deze aanleiding activiteit 5 met 2, en 3a als mogelijkheid; in het overzicht van de minimale activiteiten 3a, 3b, 3d en 5. Het advies volgt dat overzicht."
   },
   "it_volgens_wet": {
     "activiteiten": [
@@ -338,7 +338,7 @@ export const ADVIES: Record<string, Advies> = {
       "5": "beperkt",
       "6": "alleen gegevensmodel en regelmodel"
     },
-    "open_punt": "Uit de tabel is niet eenduidig af te lezen of heel activiteit 2 bedoeld is of alleen 2c. Het advies neemt heel activiteit 2."
+    "open_punt": "De bron laat open of bij deze aanleiding heel activiteit 2 bedoeld is of alleen 2c. Het advies neemt 2a, 2b en 2c mee; laat je 2a of 2b weg, geef dan een reden."
   },
   "digitaliseren": {
     "activiteiten": [
