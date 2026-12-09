@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { BEGRIP_STATUS_TOON } from "@/components/werkgebieden/BegripInhoud";
 import { GevalideerdLabel } from "@/components/werkgebieden/BegripKenmerken";
 import { BegripVoorstellen } from "@/components/werkgebieden/BegripVoorstellen";
-import { BegrippenTabel } from "@/components/werkgebieden/BegrippenTabel";
+import { NogZonderBegrip } from "@/components/werkgebieden/NogZonderBegrip";
 import { GeneriekGebruiken } from "@/components/werkgebieden/GeneriekGebruiken";
 import { foutTekst, haalHerbeoordelingen, lijstBegrippen } from "@/lib/api";
 import { filterBegrippen, isGevalideerd, type BegripStatusFilter } from "@/lib/begrippen";
@@ -86,8 +86,6 @@ export function BegrippenKader({ id }: { id: string }) {
 
       {/* Verborgen in plaats van weg: BegripVoorstellen laadt zijn eigen deel. */}
       <div className="space-y-5" hidden={!gereed}>
-      {/* De werkweergave van 3a (plan begrippen-uit-markeringen, S2): één rij per begrip of kandidaatbegrip. */}
-      <BegrippenTabel id={id} />
       <BegripVoorstellen id={id} kop="Te doen" boven={teDoen} onGeladen={voorstellenGeladen}
         sub={herbeoordeling?.begrippen.length ? <>
           {strookKop(herbeoordeling)}
@@ -140,6 +138,9 @@ export function BegrippenKader({ id }: { id: string }) {
           </Groep>
         </Uitklap>
       )}
+      {/* Wat tussen Te doen en de begrippen in valt (plan begrippen-uit-markeringen, S2). Onder de lijst, zodat er niets
+          boven de begrippen bij komt als het later laadt. */}
+      {lijst !== null && <NogZonderBegrip id={id} begrippen={begrippen} onGewijzigd={() => void laad()} />}
       </div>
       {gebruiken && <GeneriekGebruiken id={id} gebruikt={begrippen} onSluit={() => setGebruiken(false)} />}
     </div>

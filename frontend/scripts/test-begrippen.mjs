@@ -18,7 +18,6 @@ import { SCHIL, controleerOnbekend, onbekend } from "./nepApi.mjs";
 const NIET_NAGEBOOTST = [
   /^GET \/api\/werkgebieden\/wg1\/kandidaten$/,
   /^GET \/api\/werkgebieden\/wg1\/annotatie-werkvoorraad$/,
-  /^GET \/api\/werkgebieden\/wg1\/dekking$/,
   /^GET \/api\/werkgebieden\/wg1\/begrippen\/b3\/voorstellen$/,
   /^GET \/api\/werkgebieden\/wg1\/herbeoordelingen$/,
   /^GET \/api\/werkgebieden\/wg1\/begrippen\/conformiteit$/,
@@ -198,6 +197,12 @@ await page.route("**/api/**", async (route) => {
     await new Promise((r) => setTimeout(r, traag.herbeoordelingen));
     return route.fulfill({ json: herbeoordeling }).catch(() => {});
   }
+  // Nog zonder begrip (plan begrippen-uit-markeringen, S2): één duur die nergens landt.
+  if (p === "/api/werkgebieden/wg1/dekking") return route.fulfill({ json: { werkgebied_id: "wg1", totaal: 5, nieuw_sinds_run: 0,
+    laatste_run: null, volledig: true, geland: 4, begrippen: { totaal: 2, af: 1 },
+    totalen: { te_verwerken: 1, voorstel: 0, gekoppeld: 4, bij_drager: 0, buiten_behandeling: 0 },
+    elementen: [{ element_id: "e9", tekst: "zes weken", klasse: "Tijdsaanduiding", rol: "analyseren", stand: "te_verwerken",
+      begrippen: [], buiten_behandeling: null, nieuw_sinds_run: false, kan_waarde: true }] } });
   if (p === "/api/gesprekken") return route.fulfill({ json: [] });
   if (p.includes("/verbruik")) return route.fulfill({ json: { actief: false, geblokkeerd: false } });
   return onbekend(route, { stil: [...SCHIL, ...NIET_NAGEBOOTST], leeg: { detail: "Niet in deze test." }, stilStatus: 404 });
@@ -375,6 +380,14 @@ try {
   await page.getByRole("group", { name: "Status" }).getByRole("button", { name: "Geaccordeerd" }).click();
   await page.waitForFunction(() => document.querySelectorAll("[data-begrip-rij]").length === 1);
   await page.getByRole("group", { name: "Status" }).getByRole("button", { name: "Alle" }).click();
+  // Nog zonder begrip: onder de begrippen, één term per rij, één handeling tegelijk.
+  const zonder = page.locator("[data-nog-zonder-begrip]");
+  await zonder.locator("[data-landing]").getByText("4 van 5 markeringen landen bij een begrip").waitFor();
+  await zonder.locator("[data-term-rij='variabelen:zes weken'] button[aria-expanded]").click();
+  await zonder.getByRole("button", { name: "Koppelen aan begrip" }).click();
+  assert.ok(await zonder.getByRole("checkbox", { name: "Als waarde van dit begrip" }).isChecked(), "een duur koppel je als waarde");
+  await foto("nog-zonder-begrip");
+  await zonder.getByRole("button", { name: "Annuleren" }).click();
   // Geen begrip zonder annotatie (19 nov 2026): het kader heeft geen *Nieuw begrip* met alleen een naam, maar wijst naar
   // de passages bij de JAS-annotaties.
   assert.equal(await page.getByRole("button", { name: "Nieuw begrip", exact: true }).count(), 0);
