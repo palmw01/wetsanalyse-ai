@@ -1624,6 +1624,7 @@ async def _reconcile_in(conn) -> None:
         if await conn.run_sync(_heeft_kolom, tabel_naam, kolom):
             await conn.execute(text(f"ALTER TABLE {tabel_naam} DROP COLUMN {kolom}"))
     await _wis_oude_zachte_verwijdering(conn)
+    await _definities_zonder_slotpunt(conn)
     # Een generiek begrip heeft geen werkgebied (ADR-006). Geen kolom erbij maar de enige uitzondering op "alleen
     # toevoegen": er gaat niets verloren, en SQLite maakt de tabel in de tests vers aan.
     if engine.dialect.name == "postgresql":
@@ -1656,6 +1657,22 @@ async def _wis_oude_zachte_verwijdering(conn) -> None:
         if ids:
             await begrip_store.wis_begrippen(conn, ids)
         await conn.execute(text("ALTER TABLE begrippen DROP COLUMN verwijderd"))
+
+
+async def _definities_zonder_slotpunt(conn) -> None:
+    """Een definitie eindigt zonder punt (skill `references/begrippen.md`; besluit gebruiker 9 dec 2026). Sinds de api
+    de punt bij elke schrijfactie weghaalt, haalt de start hem eenmalig weg bij wat er al stond: een typografische
+    correctie, dus geen revisie en geen nieuwe accordering. De oude revisiekopieën blijven zoals ze waren. Idempotent."""
+    from . import begrip_store  # die leest deze module zelf; dus hier, niet bovenaan
+
+    if not await conn.run_sync(lambda c: sa_inspect(c).has_table("begrippen")):
+        return
+    b = begrippen
+    for r in (await conn.execute(select(b.c.id, b.c.inhoud))).all():
+        oud = r.inhoud or {}
+        nieuw = begrip_store.met_definitie_zonder_punt(oud)
+        if nieuw is not oud:
+            await conn.execute(update(b).where(b.c.id == r.id).values(inhoud=nieuw))
 
 
 def _heeft_kolom(sync_conn, tabel: str, kolom: str) -> bool:

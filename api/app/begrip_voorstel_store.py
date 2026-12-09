@@ -427,7 +427,8 @@ def _neem_veld_over(inhoud: dict, row, o: VoorstelOvername, basis_status: str = 
                 "voorstel": {"definitie": w["definitie"], "definitie_herkomst": w["herkomst"]},
                 "melding": "De definitie veranderde nadat Lex dit voorstelde; vergelijk voordat je iets overneemt."})
         tekst = (o.aanpassing or "").strip()
-        aangepast = bool(tekst) and tekst != w["definitie"]
+        # Alleen een slotpunt is geen aanpassing: de api haalt hem bij het opslaan toch weg (`zonder_slotpunt`).
+        aangepast = bool(tekst) and begrip_store.zonder_slotpunt(tekst) != begrip_store.zonder_slotpunt(w["definitie"])
         if aangepast:
             uit.update(definitie=tekst, definitie_herkomst="geformuleerd", definitie_door="analist")
         else:

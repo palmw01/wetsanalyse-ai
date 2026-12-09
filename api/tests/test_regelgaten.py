@@ -162,7 +162,8 @@ def test_de_naamregels_van_de_methode():
     assert codes("termijn II") == ["De naam bevat een Romeins cijfer"]
     assert codes("niet invorderbaar") == ["De naam bevat een ontkenning"]
     assert codes("aftrek voor kalenderjaar") == ['De naam bevat "voor"']
-    assert codes("termijnbedrag", "Het bedrag van één termijn.") == ["De definitie eindigt op een punt"]
+    # Een slotpunt is geen aandachtspunt meer: de api haalt hem bij het opslaan weg (`zonder_slotpunt`).
+    assert codes("termijnbedrag", "Het bedrag van één termijn.") == []
     # Wat de methode vraagt, geeft niets: een werkwoord vooraan, een eigennaam verderop, een afkorting, één letter.
     for naam in ("bepalen vervaldag", "verzekerde Wet langdurige zorg", "BSN", "onderdeel a", "artikel I"):
         assert codes(naam, "bedrag waarboven de regel geldt") == [], naam

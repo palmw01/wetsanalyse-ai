@@ -818,137 +818,38 @@ async function wachtGereed(page) {
   echteKetting = false;
 }
 
-// 14b. Een overzicht opent de hele kennisgraaf (~6.500 knopen) met de nadruk op alles uit het overzicht;
-// de tweede keer komt de layout uit de cache.
+// 14b. Een overzicht opent op zijn eigen delen en bepalingen, niet op de hele kennisgraaf: die toont alleen `/graaf`
+// (besluit gebruiker 9 dec 2026). Er is geen schakelaar *Hele kennisgraaf*, en de kennisgraaf wordt niet opgehaald.
 {
   bijgewerkt = false;
   const { page, log } = await nieuwePagina();
   await page.goto(`${base}/workbench?gesprek=g3`);
   await page.getByTestId("overzicht-kaartje").scrollIntoViewIfNeeded();
-  const begin = Date.now();
   await openOverzichtGraaf(page);
-  await page.getByRole("heading", { name: /^De hele kennisgraaf/ }).waitFor();
-  await page.getByTestId("graaf-laadbalk").waitFor();
-  await page.locator('[data-testid="samenhang-graaf"][data-gereed="true"]').waitFor({ timeout: 60000 });
-  const eerste = Date.now() - begin;
-  assert.equal(log.graaf.length, 1, "de kennisgraaf één keer opgehaald");
-  assert.ok(Number(await page.getByTestId("graaf-tekenaar").getAttribute("data-knopen")) > 6000, "de hele kennisgraaf staat erin");
-  assert.equal(await page.getByRole("button", { name: "Hele kennisgraaf" }).getAttribute("aria-pressed"), "true");
-  assert.match(await page.getByTestId("graaf-focus").innerText(), /Nadruk op wat het antwoord noemt \(6 delen en bepalingen/);
-  assert.equal(await gekozen(page), "", "geen keuze bij het openen: de focus is het begin");
-  assert.match(await detail(page).innerText(), /7 regelingen · 6\.343 bepalingen/);
-  await page.waitForTimeout(600);
-  await page.screenshot({ path: `${shots}/5-kennisgraaf.png` });
-  // Labels: nooit over elkaar (`kiesLabels`), en meer naarmate je inzoomt.
-  const labels = async () => (await page.getByTestId("graaf-tekenaar").getAttribute("data-label-soorten")).split(",");
-  await page.getByRole("button", { name: "Alles in beeld" }).click();
-  await page.waitForTimeout(900);
-  const uitgezoomd = await labels();
-  await page.screenshot({ path: `${shots}/5a-kennisgraaf-uitgezoomd.png` });
-  const doek = await page.getByTestId("graaf-tekenaar").boundingBox();
-  await page.mouse.move(doek.x + doek.width / 2, doek.y + doek.height / 2);
-  for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, -250); await page.waitForTimeout(350); }
-  await page.waitForTimeout(600);
-  const ingezoomd = await labels();
-  await page.screenshot({ path: `${shots}/5a-kennisgraaf-ingezoomd.png` });
-  // Of uitgezoomd al artikelen een label krijgen, hangt af van de hoogte van het canvas (de effectieve zoom weegt de kaart
-  // mee): het overzicht heeft één kopregel minder dan de annotatie. Wat vastligt: uitgezoomd de opbouw zonder leden of
-  // details, ingezoomd meer soorten.
-  const DETAIL = ["lid", "onderdeel", "markering", "extern"];
-  assert.ok(uitgezoomd.includes("regeling") && !uitgezoomd.some((x) => DETAIL.includes(x)), `uitgezoomd alleen de opbouw (${uitgezoomd})`);
-  assert.ok(ingezoomd.includes("artikel") && new Set(ingezoomd).size >= new Set(uitgezoomd).size, `ingezoomd meer detail (${ingezoomd})`);
-  await page.getByRole("button", { name: "Alles in beeld" }).click();
-  await page.waitForTimeout(900);
-  assert.equal(await page.getByRole("button", { name: /^Naar het/ }).count(), 0, "één terugknop, geen tweede");
-
-  await zoekEnKies(page, "Artikel 28", A28);
-  await page.waitForTimeout(600);
-  await page.screenshot({ path: `${shots}/5b-kennisgraaf-keuze.png` });
-
-  // Wisselen naar "Dit antwoord" en terug: de keuze blijft, de kennisgraaf wordt niet opnieuw opgehaald.
-  await page.getByRole("button", { name: "Dit antwoord" }).click();
-  await page.locator('[data-testid="samenhang-graaf"][data-bereik="antwoord"][data-gereed="true"]').waitFor({ timeout: 20000 });
+  await page.locator('[data-testid="samenhang-graaf"][data-bereik="antwoord"][data-gereed="true"]').waitFor({ timeout: 60000 });
   await page.getByRole("heading", { name: /^Samenhang van / }).waitFor();
-  assert.equal(await gekozen(page), A28, "de keuze blijft bij een wissel");
-  await page.getByRole("button", { name: "Hele kennisgraaf" }).click();
-  await page.locator('[data-testid="samenhang-graaf"][data-bereik="kennisgraaf"][data-gereed="true"]').waitFor({ timeout: 20000 });
-  assert.equal(log.graaf.length, 1, "terugwisselen haalt niets opnieuw op");
-
-  // De layout staat in IndexedDB; een tweede keer openen rekent niet opnieuw.
-  const opgeslagen = await page.evaluate(() => new Promise((klaar) => {
-    const v = indexedDB.open("wetsanalyse-graaf");
-    v.onsuccess = () => { const t = v.result.transaction("layouts").objectStore("layouts").count(); t.onsuccess = () => klaar(t.result); };
-    v.onerror = () => klaar(-1);
-  }));
-  assert.ok(opgeslagen >= 2, `layouts bewaard (${opgeslagen})`);
-  await page.getByRole("button", { name: "Sluiten" }).last().click();
-  await page.getByTestId("samenhang-graaf").waitFor({ state: "detached" });
-  const tweedeBegin = Date.now();
-  let layoutGezien = false;
-  await openOverzichtGraaf(page);
-  for (let i = 0; i < 600; i++) {
-    if (await page.locator('[data-testid="samenhang-graaf"][data-gereed="true"]').count()) break;
-    if (/Layout berekenen/.test(await page.getByTestId("graaf-laadbalk").innerText().catch(() => ""))) layoutGezien = true;
-    await page.waitForTimeout(50);
-  }
-  const tweede = Date.now() - tweedeBegin;
-  assert.ok(!layoutGezien, "de tweede keer wordt er niets gerekend");
-  console.log(`kennisgraaf: eerste keer ${eerste} ms, uit de cache ${tweede} ms`);
+  assert.equal(log.graaf.length, 0, "de hele kennisgraaf wordt niet opgehaald");
+  assert.equal(await page.getByRole("group", { name: "Wat de graaf toont" }).count(), 0, "geen schakelaar");
+  assert.equal(await page.getByRole("button", { name: "Hele kennisgraaf" }).count(), 0, "geen knop Hele kennisgraaf");
+  await page.screenshot({ path: `${shots}/5-overzicht-graaf.png` });
   assert.deepEqual(log.errors, []);
   assert.deepEqual(log.console, [], "geen consolefouten");
   await page.close();
 }
 
-// 14c. Een overzicht op de grens van 30 delen, in de hele kennisgraaf: een knoop die alleen daarin staat
-// opent in het paneel. Daarna zijn het 31 doelen – die gaan in partijen naar de api, het bereik blijft de
-// hele kennisgraaf, en de kennisgraaf wordt niet opnieuw opgehaald.
+// 14c. Een overzicht op de grens van 30 delen: de doelen gaan in partijen naar de api, nooit boven de grens.
 {
   bijgewerkt = false;
   const { page, log } = await nieuwePagina();
   await page.goto(`${base}/workbench?gesprek=g4`);
   await page.getByTestId("overzicht-kaartje").scrollIntoViewIfNeeded();
   await openOverzichtGraaf(page);
-  await page.locator('[data-testid="samenhang-graaf"][data-bereik="kennisgraaf"][data-gereed="true"]').waitFor({ timeout: 60000 });
-  assert.equal(log.graaf.length, 1);
-  const ver = "urn:bwb:BWBR9000060:artikel:8.44";
-  await zoekEnKies(page, "Artikel 8.44", ver);
-  await page.getByRole("button", { name: "Open in het paneel" }).click();
-  await page.getByRole("tab", { name: "Graaf", exact: true }).click();
-  await page.locator('[data-testid="samenhang-graaf"][data-gereed="true"]').waitFor({ timeout: 60000 });
-  assert.equal(await graaf(page).getAttribute("data-bereik"), "kennisgraaf", "het bereik gaat mee naar het nieuwe paneel");
-  assert.equal(log.graaf.length, 1, "de kennisgraaf gaat mee en wordt niet opnieuw opgehaald");
+  await page.locator('[data-testid="samenhang-graaf"][data-bereik="antwoord"][data-gereed="true"]').waitFor({ timeout: 60000 });
+  assert.equal(log.graaf.length, 0, "de hele kennisgraaf wordt niet opgehaald");
   assert.ok(log.samenhangMeer.every((iris) => iris.length <= 30), "geen verzoek boven de grens van de api");
-  assert.equal(new Set(log.samenhangMeer.slice(-2).flat()).size, 31, "alle 31 doelen gevraagd, in twee partijen");
   assert.equal(await page.getByTestId("graaf-fout").count(), 0, "geen fout");
   assert.deepEqual(log.errors, []);
   assert.deepEqual(log.console, [], "geen consolefouten");
-  await page.close();
-}
-
-// 14d. Een kennisgraaf die niet laadt: de melding staat op het canvas met "Opnieuw proberen", en terug
-// in "Dit antwoord" is hij weg – hij gold alleen voor de kennisgraaf.
-{
-  bijgewerkt = false;
-  const { page, log } = await nieuwePagina();
-  let graafFaalt = true;
-  await page.route("**/api/annotatie/v2/graaf*", (route) => graafFaalt
-    ? route.fulfill({ status: 503, json: { detail: "De brongraaf is tijdelijk niet beschikbaar." } })
-    : route.fallback());
-  await page.goto(`${base}/workbench?gesprek=g1`);
-  await openGraaf(page);
-  await wachtGereed(page);
-  await page.getByRole("button", { name: "Hele kennisgraaf" }).click();
-  await page.getByTestId("graaf-fout").waitFor();
-  assert.match(await page.getByTestId("graaf-fout").innerText(), /tijdelijk niet beschikbaar/);
-  await page.getByRole("button", { name: "Dit antwoord" }).click();
-  await page.getByTestId("graaf-fout").waitFor({ state: "detached" });
-  await page.getByRole("button", { name: "Hele kennisgraaf" }).click();
-  graafFaalt = false;
-  await page.getByRole("button", { name: "Opnieuw proberen" }).click();
-  await page.locator('[data-testid="samenhang-graaf"][data-bereik="kennisgraaf"][data-gereed="true"]').waitFor({ timeout: 60000 });
-  assert.equal(await page.getByTestId("graaf-fout").count(), 0, "na herstel geen melding meer");
-  assert.equal(log.graaf.length, 1, "één geslaagde lading");
-  assert.deepEqual(log.errors, []);
   await page.close();
 }
 

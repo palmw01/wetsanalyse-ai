@@ -40,12 +40,12 @@ const ZIJBALK = "wa_graaf_zijbalk";
  *
  *  Het selectiemodel staat in `lib/graaf/weergave.ts`: lagen bepalen wat zichtbaar is, een keuze
  *  bepaalt alleen de nadruk. */
-/** De benamingen rond de doelen van de graaf: de bereikschakelaar, de weg terug, de focus en de kop
+/** De benamingen rond de doelen van de graaf: de weg terug, de focus en de kop
  *  in de inspector. */
 export interface GraafContext {
-  /** "Dit antwoord" – bereikschakelaar en inspectorkop. */
+  /** "Dit antwoord" – de inspectorkop. */
   naam: string;
-  /** "Antwoord" – de schakelaar op een smal scherm. */
+  /** "Antwoord" – de korte naam. */
   kort: string;
   /** "het antwoord" – "Terug naar …". */
   terug: string;
@@ -86,7 +86,7 @@ export function Graaf({ stand, zichtbaar, groot, onGroot, onOnderwerp, actiefEle
 }) {
   const { bronnen, getekend, laadfase, fout, selectie, setSelectie,
     lagen, setLagen, markering, setMarkering, setAangeraakt, camera, bediening,
-    laadErbij, laadtBij, bereik, setBereik, focusIds, eigenFocus, pad } = stand;
+    laadErbij, laadtBij, bereik, focusIds, eigenFocus, pad } = stand;
   const [geenWebgl, setGeenWebgl] = useState(false);
   const bedekking = useRef<HTMLDivElement>(null);
   // De zijbalk (inspector naast de vergrote graaf) in te klappen tot een strook; per kijker onthouden.
@@ -134,7 +134,6 @@ export function Graaf({ stand, zichtbaar, groot, onGroot, onOnderwerp, actiefEle
     sleutel: getekend.bereik,
     ids: gekozen && getekend.model.hasNode(gekozen) ? [gekozen] : focus ? [...focus.bereik] : [],
   }, [getekend, gekozen, focus]);
-  const wisselBereik = (nieuw: Bereik) => { setAangeraakt(true); setBereik(nieuw); };
   const groepen = useMemo(() => (gekozen ? relatieGroepen(model, gekozen) : []), [model, gekozen]);
   const tel = useMemo(() => telling(model), [model]);
   const hoofd = bronnen?.[0];
@@ -223,7 +222,7 @@ export function Graaf({ stand, zichtbaar, groot, onGroot, onOnderwerp, actiefEle
     }
   }
 
-  // Waar de graaf over gaat, los van de schakelaar *Dit antwoord* / *Hele kennisgraaf*: de titel van het venster.
+  // Waar de graaf over gaat: de titel van het venster.
   const onderwerp = graafOnderwerp(model, bronnen, ketting);
   useEffect(() => { onOnderwerp?.(`Samenhang van ${onderwerp}`); }, [onderwerp, onOnderwerp]);
 
@@ -244,7 +243,7 @@ export function Graaf({ stand, zichtbaar, groot, onGroot, onOnderwerp, actiefEle
         {/* Bediening zweeft over het canvas; de lege ruimte ertussen laat klikken door naar de graaf. */}
         {getekend && <GraafBediening bedekking={bedekking} stand={stand} model={model} verborgen={context.verborgen} gekozen={gekozen}
           terug={!!(gekozen && focus)} benaming={benaming} dekking={ongedekt.size > 0} begrippen={heeftBegrippen} relaties={heeftRelaties}
-          onKies={kies} onWijs={wijsAan} onBereik={wisselBereik} onNaarAntwoord={naarAntwoord}
+          onKies={kies} onWijs={wijsAan} onNaarAntwoord={naarAntwoord}
           onAllesInBeeld={() => { kies(null); bediening.current?.pasIn(); }} onGroot={onGroot} />}
       </div>
       {/* De inspector heeft één scrollvak (de details erin); deze schil geeft alleen de hoogte door. Een
@@ -272,7 +271,7 @@ type Bronnen = GraafStand["bronnen"];
 type Ketting = NonNullable<Bronnen>[number] | undefined;
 type Focus = ReturnType<typeof focusVan> | null;
 
-/** Waar de graaf over gaat, los van de schakelaar *Dit antwoord* / *Hele kennisgraaf*: de titel van het venster. */
+/** Waar de graaf over gaat: de titel van het venster. */
 function graafOnderwerp(model: Model, bronnen: Bronnen, ketting: Ketting): string {
   const doelen = ketting?.doelen ?? [];
   if (ketting && doelen.length > 1) {
@@ -401,29 +400,21 @@ function GraafKop({ stand, model, onderwerp, getekend, opBereik, tel, focus, ket
 /** De bediening die over het canvas zweeft: zoeken en het bereik linksboven, de weg terug eronder, lagen en legenda
  *  linksonder, het beeld rechtsonder. De lege ruimte ertussen laat klikken door naar de graaf. */
 function GraafBediening({ bedekking, stand, model, verborgen, gekozen, terug, benaming, dekking, begrippen, relaties, onKies, onWijs,
-  onBereik, onNaarAntwoord, onAllesInBeeld, onGroot }: {
+  onNaarAntwoord, onAllesInBeeld, onGroot }: {
   bedekking: React.RefObject<HTMLDivElement | null>; stand: GraafStand; model: Model; verborgen: ReadonlySet<string>; gekozen: string | null;
   /** Zolang er een keuze is: de weg terug naar het begin, onder het zoekveld. */
   terug: boolean; benaming: GraafContext; dekking: boolean; begrippen: boolean; relaties: boolean;
-  onKies: (id: string | null) => void; onWijs: (id: string | null) => void; onBereik: (b: Bereik) => void;
+  onKies: (id: string | null) => void; onWijs: (id: string | null) => void;
   onNaarAntwoord: () => void; onAllesInBeeld: () => void; onGroot?: () => void;
 }) {
-  const { bereik, lagen, setLagen, markering, setMarkering, lagenOpen, setLagenOpen, aangeraakt } = stand;
+  const { lagen, setLagen, markering, setMarkering, lagenOpen, setLagenOpen, aangeraakt } = stand;
   return (
     <div ref={bedekking} className="pointer-events-none absolute inset-0 flex flex-col justify-between p-3">
       <div className="flex flex-col items-start gap-2">
       <div className="flex w-full items-start justify-between gap-2">
         <GraafZoek model={model} verborgen={verborgen} gekozen={gekozen} onKies={(id) => onKies(id)} onWijs={onWijs} />
-        {/* Zonder antwoord (`/graaf`) is er alleen de hele kennisgraaf: dan geen schakelaar. */}
-        {stand.metAntwoord && <div role="group" aria-label="Wat de graaf toont" className="pointer-events-auto flex shrink-0 rounded-knop border border-line bg-paper/95 p-0.5 shadow-kaart">
-          {/* Mobiel kort, zodat het zoekveld ernaast leesbaar blijft; de volle naam staat in het label. */}
-          {(["antwoord", "kennisgraaf"] as const).map((b) => <button key={b} type="button" aria-pressed={bereik === b}
-            aria-label={b === "antwoord" ? benaming.naam : "Hele kennisgraaf"}
-            onClick={() => onBereik(b)}
-            className={`focus-ring min-h-8 rounded-knop-xs px-3 text-xs coarse:min-h-11 ${bereik === b ? "bg-lint text-paper" : "text-muted hover:text-lint"}`}>
-            <span className="sm:hidden">{b === "antwoord" ? benaming.kort : "Alles"}</span>
-            <span className="hidden sm:inline">{b === "antwoord" ? benaming.naam : "Hele kennisgraaf"}</span></button>)}
-        </div>}
+        {/* Geen schakelaar naar de hele kennisgraaf (besluit gebruiker 9 dec 2026): die toont alleen `/graaf`, en een
+            graaf toont wat hij opende. */}
       </div>
       {terug && <button type="button" onClick={onNaarAntwoord} data-testid="graaf-terug"
         className="focus-ring pointer-events-auto flex min-h-8 shrink-0 items-center gap-1.5 rounded-knop border border-line bg-paper/95 px-3 text-xs text-lint shadow-kaart hover:bg-surface coarse:min-h-11">

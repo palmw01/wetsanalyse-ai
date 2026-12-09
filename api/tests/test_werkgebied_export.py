@@ -202,7 +202,7 @@ async def test_begrippen_op_status_met_herkomst_passages_en_accordering(client):
     regels = export.regels(await _data(wg), V)
     teksten = [t for _s, t in regels]
     assert teksten.index("Geaccordeerde begrippen (1)") < teksten.index("Conceptbegrippen (1)")
-    assert "Degene die schuldig is & blijft <altijd>." in teksten
+    assert "Degene die schuldig is & blijft <altijd>" in teksten  # de api bewaart een definitie zonder slotpunt
     assert "analysebegrip, geformuleerd, door de analist." in teksten
     assert any(t.startswith("Geaccordeerd door jurist-a") and "Reden: Getoetst aan de wet" in t for t in teksten)
     assert ("Meta", "Niet ingevuld.") in regels                  # het begrip zonder definitie

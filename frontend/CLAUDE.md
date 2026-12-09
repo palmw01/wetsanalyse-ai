@@ -686,9 +686,10 @@ Het is een versneller naast de suggesties, geen vervanging, en **geen tweede rou
   uit de code, zonder model en zonder tokens* (`Beurt` `lijst`); tijdens een beurt of zonder budget kunnen ze niet.
   **Een lijst kan een tweede weergave dragen** (`Lijst.graaf`, per soort in `bronmodel.lijsten`): `/graaf` opent op de
   tellingen, met *Tekst | Graaf* (`WeergaveBalk`) de **hele kennisgraaf** in de bestaande graafweergave (`BronGraaf`,
-  besluit gebruiker 28 nov 2026: geen nieuwe graafcomponent, tellingen eerst, nog geen filter op rechtsgebied). Er is dan
-  geen antwoord: `useGraafStand` laadt zonder doel geen samenhang (`metAntwoord: false`), `Graaf` toont de schakelaar
-  *Dit antwoord / Hele kennisgraaf* niet, en een klik op de achtergrond brengt de hele graaf terug (`HELE_KENNISGRAAF` in
+  besluit gebruiker 28 nov 2026: geen nieuwe graafcomponent, tellingen eerst, nog geen filter op rechtsgebied). **Alleen
+  `/graaf` toont de hele kennisgraaf** (besluit gebruiker 9 dec 2026): elke andere graaf (een antwoord, een bepaling, een
+  overzicht, een werkgebied) toont wat hij opende, zonder schakelaar naar de hele kennisgraaf. Er is dan
+  geen antwoord: `useGraafStand` laadt zonder doel geen samenhang (`metAntwoord: false`), en een klik op de achtergrond brengt de hele graaf terug (`HELE_KENNISGRAAF` in
   `ContextPaneel`). De kennisgraaf laadt pas als je de tab Graaf opent: de wettekst één keer per versie, daarna bij een
   annotatiewijziging alleen de annotaties (`haalKennisgraaf` in `lib/graaf/data.ts`, `deel=` bij de api); sluit het paneel,
   dan breekt het ophalen af, en een 502/504 wordt een gewone zin (`KENNISGRAAF_TRAAG`).
