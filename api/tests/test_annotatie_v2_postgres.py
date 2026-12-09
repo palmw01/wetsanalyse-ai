@@ -50,6 +50,22 @@ async def test_graaf_elementen_rekenen_het_spoor_in_de_query_klein():
     assert {e["id"]: e for e in await store.graaf_elementen(nodes)} == verwacht
 
 
+async def test_replicas_verwarmen_de_graaf_om_de_beurt():
+    """Na een import halen drie replica's elk de hele graaf uit GraphDB; het advisory lock laat ze dat na elkaar doen."""
+    from app import graaf
+    binnen, hoogst = 0, 0
+
+    async def replica():
+        nonlocal binnen, hoogst
+        async with graaf._verwarmslot():
+            binnen += 1
+            hoogst = max(hoogst, binnen)
+            await asyncio.sleep(0.05)
+            binnen -= 1
+    await asyncio.gather(*(replica() for _ in range(3)))
+    assert hoogst == 1
+
+
 async def test_concurrent_retry_commits_once():
     snap = snapshot(ONE)
     req = request(snap, [element(snap)])

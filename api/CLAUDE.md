@@ -344,8 +344,14 @@ Hieronder wat je moet weten om de code te wijzigen.
   Markeringen komen altijd vers, maar licht (`store.graaf_elementen`: zonder meting, van het spoor alleen beslissing en
   twijfel, op Postgres al in de query); de relaties lezen hun eindpunten compact. **De cache wordt warm gehouden**
   (`graaf.lus`, `GRAAF_VERWARM_INTERVAL`, standaard 600 s, ook direct na de start): koud kost de hele graaf tientallen
-  seconden, en de BFF wacht er hoogstens 90 s op (`GRAAF_TIMEOUT_MS`). Elke bouw logt `graaf_gebouwd` met `duur_ms`,
-  `bytes` en `opgehaald` (regelingen die vers uit de graaf kwamen: > 0 is een koude bouw). `versie` = hash van de toestanden; daarop
+  seconden, en de BFF wacht er hoogstens 90 s op (`GRAAF_TIMEOUT_MS`). De replica's verwarmen om de beurt (een
+  Postgres-advisory lock, `_verwarmslot`), met spreiding op het interval; elke replica houdt wel een eigen cache, want de
+  veroudering van markeringen toetst tegen de tekst van de bronboom. **Twee delen** (`deel=wettekst|annotaties`, zonder
+  = alles in één antwoord): de wettekst staat per stand al gecomprimeerd in het geheugen (`_WETTEKST`: alleen de gzip-JSON
+  plus ids en nodes, geen knopen als dicts) en gaat met `Content-Encoding: gzip` de deur uit; de annotaties zijn klein en
+  vers. De werkplek haalt de wettekst één keer per `versie` en daarna bij een wijziging alleen de annotaties
+  (`frontend/lib/graaf/data.ts`). Elke bouw logt `graaf_gebouwd` met `duur_ms`, `bytes`, `deel` en `opgehaald`
+  (regelingen die vers uit de graaf kwamen: > 0 is een koude bouw). `versie` = hash van de toestanden; daarop
   cachet de werkplek de layout. Een BWB-id gaat letterlijk een query in en wordt strikt gevalideerd.
   Een bronknoop draagt `vindplaats` uit de importer (`bwb:vindplaats`, "Artikel 9.2, onderdeel d") en zijn
   `artikel`/`lid` komen uit de boom (`plaats_in`), niet uit de IRI: die liegt bij de Leidraad. `bron_query` leest

@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import asyncio
+import gzip
 import json
 import logging
 import uuid
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 import httpx
 from bronmodel import BronFout, element_actueel
@@ -207,14 +208,25 @@ async def get_samenhang_meer(bron_iri: list[str] = Query(default=[]), actor: str
 
 
 @router.get("/graaf")
-async def get_graaf(bwb_id: list[str] = Query(default=[]), actor: str = Depends(actieve_userid)):
-    """De complete graaf – alle regelingen, of de gekozen – met structuur, verwijzingen en markeringen.
-    Zie `graaf.py`. Groot (tientallen MB JSON voor alles, ~1 MB gecomprimeerd).
+async def get_graaf(request: Request, bwb_id: list[str] = Query(default=[]),
+                    deel: Literal["alles", "wettekst", "annotaties"] = "alles",
+                    actor: str = Depends(actieve_userid)):
+    """De complete graaf – alle regelingen, of de gekozen – met structuur, verwijzingen en markeringen, of één deel:
+    `wettekst` (verandert alleen bij een import) of `annotaties` (klein, vers). Zie `graaf.py`. Groot (tientallen MB JSON
+    voor alles, ~1 MB gecomprimeerd).
 
     Als kant-en-klare JSON-bytes en niet als dict: FastAPI haalt een dict eerst door `jsonable_encoder`, en dat kostte bij
-    de hele graaf (~125.000 knopen en relaties) seconden. `graaf_json` voegt gelijktijdige verzoeken samen."""
+    de hele graaf (~125.000 knopen en relaties) seconden. `graaf_json` voegt gelijktijdige verzoeken samen. De wettekst
+    staat al gecomprimeerd in het geheugen en gaat zo de deur uit (`GZipMiddleware` laat een antwoord met
+    `Content-Encoding` met rust); alleen een client die geen gzip leest, krijgt hem uitgepakt."""
     try:
-        return Response(await graaf_mod.graaf_json(bwb_id), media_type="application/json")
+        if deel == "wettekst":
+            gz = await graaf_mod.wettekst_gz(bwb_id)
+            if "gzip" not in request.headers.get("accept-encoding", ""):
+                return Response(await asyncio.to_thread(gzip.decompress, gz), media_type="application/json")
+            return Response(gz, media_type="application/json",
+                            headers={"Content-Encoding": "gzip", "Vary": "Accept-Encoding"})
+        return Response(await graaf_mod.graaf_json(bwb_id, deel), media_type="application/json")
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     except (httpx.HTTPError, ConnectionError) as exc:

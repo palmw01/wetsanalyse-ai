@@ -205,15 +205,78 @@ async def test_de_route_comprimeert(bron, monkeypatch):
     get_settings.cache_clear()
 
 
+async def test_de_route_geeft_de_wettekst_zoals_hij_bewaard_is(bron, monkeypatch):
+    """De wettekst gaat gecomprimeerd de deur uit zoals hij in het geheugen staat; een client zonder gzip krijgt hem
+    uitgepakt, en de annotaties zijn een eigen, klein deel."""
+    from httpx import ASGITransport, AsyncClient
+    from app.config import get_settings
+    from conftest import maak_testgebruikers
+    monkeypatch.setenv("WETSANALYSE_AUTH_REQUIRED", "0")
+    get_settings.cache_clear()
+    await maak_testgebruikers("graaf-delen")
+    from app.main import app
+    kop = {"X-User-Id": "graaf-delen"}
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        gz = await client.get("/v1/annotatie/graaf", params={"deel": "wettekst"}, headers={**kop, "Accept-Encoding": "gzip"})
+        kaal = await client.get("/v1/annotatie/graaf", params={"deel": "wettekst"}, headers={**kop, "Accept-Encoding": "identity"})
+        ann = await client.get("/v1/annotatie/graaf", params={"deel": "annotaties"}, headers=kop)
+        fout = await client.get("/v1/annotatie/graaf", params={"deel": "alles-en-meer"}, headers=kop)
+    assert gz.status_code == 200 and gz.headers["content-encoding"] == "gzip" and gz.json() == kaal.json()
+    assert "content-encoding" not in kaal.headers
+    assert ann.status_code == 200 and ann.json()["versie"] == gz.json()["versie"]
+    assert fout.status_code == 422
+    get_settings.cache_clear()
+
+
+async def test_de_graaf_in_twee_delen_is_dezelfde_graaf(bron):
+    """De werkplek haalt de wettekst één keer per versie en daarna alleen de annotaties: samen zijn ze precies `alles`."""
+    alles, wettekst, annotaties = await graaf.graaf(), await graaf.graaf(deel="wettekst"), await graaf.graaf(deel="annotaties")
+    assert wettekst["versie"] == annotaties["versie"] == alles["versie"]
+    assert not any(k["id"].startswith(("element:", "klasse:")) for k in wettekst["knopen"]), "geen annotaties in de wettekst"
+    assert all(not k["id"].startswith("urn:bwb:") for k in annotaties["knopen"]), "geen wettekst in de annotaties"
+
+    def sleutel(r):
+        return r["soort"], r["bron"], r["doel"]
+    assert sorted(k["id"] for k in wettekst["knopen"] + annotaties["knopen"]) == sorted(k["id"] for k in alles["knopen"])
+    assert sorted(map(sleutel, wettekst["relaties"] + annotaties["relaties"])) == sorted(map(sleutel, alles["relaties"]))
+    assert annotaties["relaties_weggelaten"] == alles["relaties_weggelaten"]
+    assert len(graaf._json(annotaties)) < len(graaf._json(wettekst))
+    with pytest.raises(ValueError):
+        await graaf.graaf(deel="iets")
+
+
+async def test_de_wettekst_wordt_een_keer_gecomprimeerd_en_alleen_zo_bewaard(bron, monkeypatch):
+    """Geen ~50.000 knopen als dicts per stand in het geheugen, en geen serialiseren of comprimeren per verzoek."""
+    gecomprimeerd = []
+    echt = graaf.gzip.compress
+    monkeypatch.setattr(graaf.gzip, "compress", lambda *a, **k: gecomprimeerd.append(1) or echt(*a, **k))
+    eerste, tweede = await graaf.wettekst_gz(), await graaf.wettekst_gz()
+    assert eerste is tweede and len(gecomprimeerd) == 1
+    [bewaard] = graaf._WETTEKST.values()
+    assert set(bewaard) == {"ids", "nodes", "versie", "gz"}, "alleen de gecomprimeerde JSON en wat de annotaties nodig hebben"
+    assert graaf.json.loads(graaf.gzip.decompress(eerste)) == await graaf.graaf(deel="wettekst")
+
+
+async def test_gelijktijdig_op_een_koude_cache_wordt_de_wettekst_een_keer_omgezet(bron, monkeypatch):
+    omgezet = []
+    echt = graaf.bronknoop
+    monkeypatch.setattr(graaf, "bronknoop", lambda *a, **k: omgezet.append(1) or echt(*a, **k))
+    await asyncio.gather(graaf.wettekst_gz(), graaf.graaf_json(deel="annotaties"), graaf.verwarm())
+    eén_keer = len(omgezet)
+    graaf._WETTEKST.clear()
+    await graaf.wettekst_gz()
+    assert len(omgezet) - eén_keer == eén_keer > 0, "drie vragen tegelijk kostten zoveel als één omzetting"
+
+
 async def test_gelijktijdige_verzoeken_bouwen_de_graaf_een_keer(bron, monkeypatch):
     """Na een import is de cache leeg; vijf verzoeken tegelijk mogen de graaf niet vijf keer bouwen (dat gaf een 504)."""
     gebouwd = []
     echt = graaf.graaf
 
-    async def tel(bwbs=None):
+    async def tel(bwbs=None, deel="alles"):
         gebouwd.append(1)
         await asyncio.sleep(0.01)          # laat de andere verzoeken binnenkomen terwijl er gebouwd wordt
-        return await echt(bwbs)
+        return await echt(bwbs, deel)
     monkeypatch.setattr(graaf, "graaf", tel)
     uit = await asyncio.gather(*(graaf.graaf_json() for _ in range(5)))
     assert len(gebouwd) == 1 and all(b is uit[0] for b in uit), "één bouw, dezelfde bytes voor iedereen"
@@ -226,7 +289,7 @@ async def test_gelijktijdige_verzoeken_bouwen_de_graaf_een_keer(bron, monkeypatc
 
 
 async def test_een_fout_gaat_naar_iedereen_en_blijft_niet_hangen(bron, monkeypatch):
-    async def stuk(bwbs=None):
+    async def stuk(bwbs=None, deel="alles"):
         await asyncio.sleep(0.01)
         raise ConnectionError("graaf weg")
     monkeypatch.setattr(graaf, "graaf", stuk)
@@ -250,10 +313,10 @@ async def test_na_een_commit_haakt_een_verzoek_niet_aan_bij_een_oudere_bouw(bron
     gebouwd = []
     echt = graaf.graaf
 
-    async def tel(bwbs=None):
+    async def tel(bwbs=None, deel="alles"):
         gebouwd.append(1)
         await asyncio.sleep(0.01)
-        return await echt(bwbs)
+        return await echt(bwbs, deel)
     monkeypatch.setattr(graaf, "graaf", tel)
     eerste = asyncio.create_task(graaf.graaf_json())
     await asyncio.sleep(0)
@@ -275,7 +338,7 @@ async def test_een_keuze_verdringt_de_wettekst_van_de_hele_graaf_niet(bron, monk
 
 
 async def test_een_mislukte_bouw_zonder_wachtenden_wordt_gelogd(bron, monkeypatch, caplog):
-    async def stuk(bwbs=None):
+    async def stuk(bwbs=None, deel="alles"):
         await asyncio.sleep(0.01)
         raise ConnectionError("graaf weg")
     monkeypatch.setattr(graaf, "graaf", stuk)
@@ -414,6 +477,26 @@ async def test_de_verwarmlus_overleeft_een_haperende_graaf(bron, monkeypatch, ca
     await asyncio.gather(taak, return_exceptions=True)
     berichten = [r.getMessage() for r in caplog.records]
     assert "graaf_verwarmen_mislukt" in berichten and "graaf_verwarmd" in berichten
+
+
+async def test_de_verwarmlus_spreidt_haar_rondes(bron, monkeypatch):
+    """Drie replica's met hetzelfde interval mogen niet in de pas lopen: elke ronde wijkt hoogstens `SPREIDING` af."""
+    gewacht = []
+    echt = asyncio.sleep
+
+    async def slaap(s):
+        gewacht.append(s)
+        if len(gewacht) >= 20:
+            raise asyncio.CancelledError
+        await echt(0)
+
+    async def stil():
+        return 0
+    monkeypatch.setattr(graaf, "verwarm", stil)
+    monkeypatch.setattr(graaf.asyncio, "sleep", slaap)
+    with pytest.raises(asyncio.CancelledError):
+        await graaf.lus(100)
+    assert all(90 <= s <= 110 for s in gewacht) and len(set(gewacht)) > 1
 
 
 async def test_de_snapshot_wordt_buiten_de_event_loop_gebouwd(bron, monkeypatch):

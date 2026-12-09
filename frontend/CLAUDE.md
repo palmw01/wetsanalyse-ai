@@ -689,7 +689,9 @@ Het is een versneller naast de suggesties, geen vervanging, en **geen tweede rou
   besluit gebruiker 28 nov 2026: geen nieuwe graafcomponent, tellingen eerst, nog geen filter op rechtsgebied). Er is dan
   geen antwoord: `useGraafStand` laadt zonder doel geen samenhang (`metAntwoord: false`), `Graaf` toont de schakelaar
   *Dit antwoord / Hele kennisgraaf* niet, en een klik op de achtergrond brengt de hele graaf terug (`HELE_KENNISGRAAF` in
-  `ContextPaneel`). De kennisgraaf laadt pas als je de tab Graaf opent.
+  `ContextPaneel`). De kennisgraaf laadt pas als je de tab Graaf opent: de wettekst één keer per versie, daarna bij een
+  annotatiewijziging alleen de annotaties (`haalKennisgraaf` in `lib/graaf/data.ts`, `deel=` bij de api); sluit het paneel,
+  dan breekt het ophalen af, en een 502/504 wordt een gewone zin (`KENNISGRAAF_TRAAG`).
 - **Plugincommando's** (`PLUGIN_COMMANDOS`, uit `lib/plugins.ts`, de spiegel van `bronmodel/plugins.py`): een plugin naast
   de wetsanalyse met tekst erachter, nu `/contenttoets <tekst>` (plan `docs/architectuur/plan-contenttoets.md`). Enter op de
   regel vult het commando aan; met tekst erachter is het menu dicht en gaat de hele tekst als gewone vraag naar Lex, die het
