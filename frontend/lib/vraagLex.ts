@@ -332,6 +332,20 @@ export const MODULES: { markering: Module<Markering>; bepaling: Module<Bepaling>
 /** De suggesties van het werkgebied, voor de werkplek in een werkgebied zonder ander onderwerp. */
 export const werkgebiedSuggesties = (): Suggestie[] => SUGGESTIES.werkgebied;
 
+/** *Bespreek met Lex* op een overzicht (9 dec 2026): er is nog geen object, dus geen onderwerp. De knop opent een vers
+ *  gesprek (`?start=<overzicht>`) met de suggesties van dat overzicht boven het invoerveld, tot de eerste beurt.
+ *  *Stel een nieuw werkgebied samen* is een gewone vraag: graph-qa herkent hem in code (`is_werkgebiedvraag`) en start
+ *  de vraagkaarten. */
+export type OverzichtPagina = "werkgebieden";
+const OVERZICHT_SUGGESTIES: Record<OverzichtPagina, Suggestie[]> = {
+  werkgebieden: [
+    { tekst: "Stel een nieuw werkgebied samen" },
+    { tekst: "Hoe baken ik een werkgebied af?" },
+  ],
+};
+export const overzichtSuggesties = (o: OverzichtPagina): Suggestie[] => OVERZICHT_SUGGESTIES[o];
+export const overzichtUrl = (o: OverzichtPagina) => `/workbench?start=${o}`;
+
 /** Het onderwerp van *Bespreek met Lex* op een artefact van het werkgebied (de pagina en het paneel naast het gesprek): één
  *  afbeelding, zodat elk artefact zijn eigen suggesties krijgt en niet die van het hele werkgebied. */
 export function artefactOnderwerp(werkgebiedId: string, soort: ArtefactSoort): Onderwerp {
@@ -435,6 +449,13 @@ const VELDEN = new Set<string>(Object.keys(VELD_ZIN));
 type Zoek = { get(naam: string): string | null };
 type UrlOnderwerp = Exclude<Onderwerp, Markering>;
 const param = (zoek: Zoek, naam: string) => zoek.get(naam) ?? "";
+
+/** Het overzicht uit `?start=`; alleen de vaste waarden tellen. `werkgebied` is de link van vóór 9 dec 2026, toen de
+ *  werkplek een vraag klaarzette. */
+export function overzichtUitUrl(zoek: Zoek): OverzichtPagina | null {
+  const start = param(zoek, "start");
+  return start === "werkgebieden" || start === "werkgebied" ? "werkgebieden" : null;
+}
 
 /** Het onderwerp uit de URL van de werkplek, of `null` als het er niet (geldig) staat. */
 export function onderwerpUitUrl(zoek: Zoek): UrlOnderwerp | null {

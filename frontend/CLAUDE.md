@@ -1525,9 +1525,11 @@ bestaat los van de gesprekken.
 - **Het overzicht** (`WerkgebiedenClient`): statusfilter met tellers (`lib/werkgebiedOverzicht.ts`; de
   status in de URL, `?status=`), *Door mij bewerkt* (`lijstWerkgebieden({mijn})`) en zoeken op naam,
   analysevraag, afbakening en context, client-side. **Aanmaken gaat via Lex**: er is geen formulier
-  meer, wel *Samenstellen met Lex* (`WERKGEBIED_START_URL`, `/workbench?start=werkgebied`): de werkplek
-  zet "Kunnen we een werkgebied samenstellen?" klaar in het invoerveld met de focus erin
-  (`startVraagUitUrl`, één keer gelezen en uit de URL gehaald) en verstuurt niets zelf.
+  meer, wel *Bespreek met Lex* rechtsboven (`VraagLexKnop primair overzicht="werkgebieden"`, 9 dec 2026): een vers gesprek
+  (`overzichtUrl`, `/workbench?start=werkgebieden`) met de suggesties van het overzicht boven het invoerveld tot de eerste
+  beurt (`overzichtSuggesties`, `overzichtUitUrl`, één keer gelezen en uit de URL gehaald; de oude `?start=werkgebied`
+  telt ook). *Stel een nieuw werkgebied samen* is een gewone vraag: graph-qa herkent hem in code
+  (`is_werkgebiedvraag`) en start de vraagkaarten. De werkplek verstuurt niets zelf.
 - **Verwijderen** (in het menu ⋯ van de kop, en per kaart in de lijst) wist het werkgebied echt; zie
   §*Annotaties buiten het gesprek* voor hoe verwijderen overal gelijk werkt.
 - **Gedeeld, dus elke mutatie draagt de revisie in beeld.** Alle mutaties lopen via één `muteer` in

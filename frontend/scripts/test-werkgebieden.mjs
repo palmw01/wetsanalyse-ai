@@ -186,9 +186,12 @@ try {
   await foto("werkgebieden-leeg");
   await toetsToegankelijkheid(page, "werkgebieden (leeg)");
   assert.equal(await page.getByRole("link", { name: "Werkgebieden" }).first().getAttribute("aria-current"), "page");
-  // Aanmaken gaat via Lex: geen formulier, wel een link naar de werkplek met de vraag klaar.
+  // Aanmaken gaat via Lex: geen formulier, wel *Bespreek met Lex* naar de werkplek met de suggesties van het overzicht.
   assert.equal(await page.getByRole("button", { name: "Nieuw werkgebied" }).count(), 0);
-  assert.equal(await page.getByRole("link", { name: "Samenstellen met Lex" }).first().getAttribute("href"), "/workbench?start=werkgebied");
+  const bespreekOverzicht = page.locator('[data-vraag-lex="overzicht"]');
+  assert.equal(await bespreekOverzicht.count(), 1, "één knop Bespreek met Lex");
+  assert.equal((await bespreekOverzicht.textContent())?.trim(), "Bespreek met Lex");
+  assert.equal(await bespreekOverzicht.getAttribute("href"), "/workbench?start=werkgebieden");
   nieuwWerkgebied({ naam: "Invordering bij nalatigheid", analysevraag: "Wanneer is een aanslag invorderbaar?" });
 
   // De balk zoals bij de annotaties: status met tellers, Door mij bewerkt, zoeken; kaarten.

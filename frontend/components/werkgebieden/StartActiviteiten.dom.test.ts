@@ -55,6 +55,7 @@ describe("startactiviteiten", () => {
     render(h(StartActiviteiten));
     expect(kaart().querySelector('[data-dossier-veld="aanleiding"]')?.textContent).toContain("Een wetswijziging");
     expect(kaart().querySelector("[data-doel-codes]")?.textContent).toContain("Bruikbaar voor de bouw van webservices");
+    expect(kaart().querySelector("[data-doel-codes] .rounded-full"), "een doel is tekst, geen label").toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Startactiviteiten bewerken" }));
     fireEvent.change(kaart().querySelector("[data-startactiviteiten-context]") as HTMLTextAreaElement, { target: { value: "Invordering " } });
     fireEvent.click(kaart().querySelector('[data-doel="webservices"]') as HTMLInputElement);
