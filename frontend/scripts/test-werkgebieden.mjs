@@ -305,13 +305,14 @@ try {
   await page.reload();
   await page.locator("[data-artefact-pagina=annotaties]").waitFor();
   await page.goto(`${base}/werkgebieden/wg1`);
-  await page.locator("[data-kop-dossier]").waitFor();
+  await page.getByRole("navigation", { name: "Werkgebied" }).waitFor();
+  assert.equal(await page.locator("[data-kop-dossier]").count(), 0, "de kop heeft geen knop Dossier");
   await toetsToegankelijkheid(page, "werkgebied");
   // Spoor I6: in het dossier stelt Lex een TOOI-thema voor; overnemen en opslaan stuurt de URI.
   // 4 nov 2026: bewerken gebeurt ter plekke, op de kaart van het dossier – geen venster. 8 dec 2026: *Dossier* in de
-  // kop gaat naar het artefact; daar opent *Bewerken* bij het blok het formulier, en Escape annuleert.
+  // kop ging naar het artefact (9 dec 2026: die knop is weg, het overzicht verwijst ernaar); daar opent *Bewerken* bij het blok het formulier, en Escape annuleert.
   assert.equal(await page.getByText("Gegevens bewerken").count(), 0, "de kop bewerkt zelf niets");
-  await page.locator("[data-kop-dossier]").click();
+  await page.goto(`${base}/werkgebieden/wg1/artefacten/dossier`);
   await page.waitForURL("**/werkgebieden/wg1/artefacten/dossier");
   await page.getByRole("button", { name: "Analyseopdracht bewerken" }).click();
   await page.locator("[data-gegevens-formulier]").waitFor();
