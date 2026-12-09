@@ -71,11 +71,17 @@ def _antwoord_tekst(actie: dict[str, Any]) -> str:
     return "; ".join(d for x in delen if (d := " ".join(str(x).split())))
 
 
+def _aangewezen(state: State) -> str:
+    """*Vraag Lex* op één scenario: het onderwerp wijst het aan (anders kiest de code het happy scenario)."""
+    onderwerp = state.get("onderwerp") or {}
+    return str(onderwerp.get("id") or "") if onderwerp.get("soort") == "scenario" else ""
+
+
 async def _verwerk(api, state: State, wid: str) -> dict[str, Any]:
     actie = _klik(state)
     scenarios = await api.lijst_scenarios(wid)
     scenario_id, start_totaal = sa.lees_intake(str(actie.get("intake_id", ""))) if actie else ("", 0)
-    scenario = sa.kies_scenario(scenarios, state.get("question", ""), scenario_id=scenario_id)
+    scenario = sa.kies_scenario(scenarios, state.get("question", ""), scenario_id=scenario_id or _aangewezen(state))
     if not scenario:
         return {"zin": sa.GEEN_SCENARIO}
     if actie.get("actie") == "afbreken":

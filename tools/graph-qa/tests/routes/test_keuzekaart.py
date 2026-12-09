@@ -74,6 +74,14 @@ def test_de_kaart_van_een_regel_draagt_alleen_zijn_open_punten():
     assert "1 keuze open" in zin and "ik kies niet voor je" in zin
 
 
+def test_het_onderwerp_van_vraag_lex_wijst_de_regel_aan():
+    """*Kies een lezing* bij een regel (Vraag Lex per artefact): de regel komt uit het onderwerp, niet uit de tekst."""
+    kaart = km.bouw(WG, "Kies een lezing", regel_id="r1")
+    assert kaart["regel"] == {"id": "r1", "naam": "R4 Vervaldag van de termijn"} and [p["id"] for p in kaart["punten"]] == ["op1"]
+    # Een onbekend id valt terug op wat de vraag noemt, en anders het hele werkgebied.
+    assert [p["id"] for p in km.bouw(WG, "Kies een lezing", regel_id="weg")["punten"]] == ["op1", "op2"]
+
+
 def test_zonder_regel_alle_open_punten_van_het_werkgebied():
     kaart = km.bouw(WG, "Kies een lezing")
     assert kaart["regel"] is None and [p["id"] for p in kaart["punten"]] == ["op1", "op2"]
@@ -118,14 +126,14 @@ class NepApi:
         raise AssertionError(f"de keuzekaart roept {naam} aan")
 
 
-def _beurt(vraag: str, *, actie=None, api=None):
+def _beurt(vraag: str, *, actie=None, api=None, onderwerp=None):
     from agent.agent import answer_stream
 
     llm = FakeLLM([])
 
     async def run():
         return [e async for e in answer_stream(vraag, settings=make_settings(), llm=llm, graph=FakeGraph(results=""),
-                                               actie=actie, user_id="u1", werkgebied_id="wg1",
+                                               actie=actie, user_id="u1", werkgebied_id="wg1", onderwerp=onderwerp,
                                                agent_api=lambda s, u: api or NepApi())]
     return asyncio.run(run()), llm
 
@@ -140,6 +148,18 @@ def test_de_route_legt_de_kaart_voor_zonder_model(vraag, actie):
     tekst = "".join(e["content"] for e in events if e["type"] == "token")
     assert tekst == km.samenvatting(kaart)
     assert not [e for e in events if e["type"] == "error"]
+
+
+def test_de_klik_bij_een_regel_legt_alleen_haar_punten_voor():
+    class MetRegel(NepApi):
+        async def haal_regel(self, wid, rid):
+            return {"id": rid, "naam": "R4 Vervaldag van de termijn", "status": "concept"}
+
+    events, llm = _beurt("Kies een lezing", actie="kies_lezing", api=MetRegel(),
+                         onderwerp={"soort": "regel", "werkgebied_id": "wg1", "id": "r1", "label": "R4"})
+    assert llm.calls == []
+    [ev] = [e for e in events if e["type"] == "keuzekaart"]
+    assert ev["keuzekaart"]["regel"]["id"] == "r1" and [p["id"] for p in ev["keuzekaart"]["punten"]] == ["op1"]
 
 
 def test_zonder_open_punten_geen_kaart_wel_een_zin():

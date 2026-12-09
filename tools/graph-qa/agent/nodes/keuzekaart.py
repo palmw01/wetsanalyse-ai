@@ -41,7 +41,9 @@ def bouw_keuzekaart_node(b, state: State) -> dict[str, Any]:
             async with met_api(b, state.get("user_id", "")) as api:
                 return await api.haal_werkgebied(wid)
 
-        kaart = km.bouw(draai(lees, loop=b.loop, schrijf=lambda _e: None), vraag)
+        onderwerp = state.get("onderwerp") or {}
+        regel_id = str(onderwerp.get("id") or "") if onderwerp.get("soort") == "regel" else ""
+        kaart = km.bouw(draai(lees, loop=b.loop, schrijf=lambda _e: None), vraag, regel_id=regel_id)
         gebouwd["kaart"] = kaart
         return km.voor_model(kaart)
 

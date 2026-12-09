@@ -71,14 +71,18 @@ def _hangt_aan_regel(punt: dict[str, Any], regel_id: str) -> bool:
     return any(a.get("soort") in {"regel", "geval"} and a.get("id") == regel_id for a in punt.get("hangt_aan") or [])
 
 
-def bouw(werkgebied: dict[str, Any], vraag: str) -> dict[str, Any]:
+def bouw(werkgebied: dict[str, Any], vraag: str, regel_id: str = "") -> dict[str, Any]:
     """De kaart uit het werkgebied zoals de api het geeft (`open_punten` en `regels` in het kort). Noemt de vraag een
-    regel die er niet (eenduidig) is, dan draagt de kaart geen punten en zegt `melding` waarom."""
+    regel die er niet (eenduidig) is, dan draagt de kaart geen punten en zegt `melding` waarom. `regel_id`: de regel die
+    het onderwerp van *Vraag Lex* aanwijst; die gaat voor wat de vraag noemt."""
     regels = (werkgebied.get("regels") or {}).get("regels") or []
     alle = (werkgebied.get("open_punten") or {}).get("punten") or []
     kaart: dict[str, Any] = {"werkgebied_id": werkgebied.get("id", ""), "werkgebied_naam": werkgebied.get("naam", ""),
                              "regel": None, "punten": [], "open": 0, "melding": ""}
-    if genoemd := genoemde_regel(vraag):
+    if regel_id and (regel := next((r for r in regels if r.get("id") == regel_id), None)):
+        kaart["regel"] = {"id": regel.get("id", ""), "naam": regel.get("naam") or regel.get("uitvoer") or ""}
+        alle = [p for p in alle if _hangt_aan_regel(p, regel_id)]
+    elif genoemd := genoemde_regel(vraag):
         regel = kies_regel(regels, genoemd)
         if regel is None:
             namen = ", ".join(r.get("naam") or r.get("id", "") for r in regels[:12])

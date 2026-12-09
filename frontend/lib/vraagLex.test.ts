@@ -5,9 +5,10 @@ import { describe, expect, it } from "vitest";
 import type { NodeElement, NodeWeergave } from "./annotatieNode";
 import { vraagSuggesties } from "./annotatie";
 import {
-  ACTIES, MODULES, actieVerzoek, chipTekst, onderwerpUitUrl, overVan, suggestiesVan, verzoekVan, vraagUrl,
+  ACTIES, MODULES, actieVerzoek, artefactOnderwerp, chipTekst, onderwerpUitUrl, overVan, suggestiesVan, verzoekVan, vraagUrl,
   werkgebiedSuggesties, type ObjectSoort, type Onderwerp,
 } from "./vraagLex";
+import { ARTEFACT_LABEL, ARTEFACT_SOORTEN } from "./werkgebiedPaden";
 
 const element = {
   id: "e1", eigenaar_iri: "urn:bwb:BWBR0004770:artikel:9:lid:1", klasse: "Rechtsfeit", tekst: "de aanslag",
@@ -84,7 +85,7 @@ describe("een object stuurt alleen soort en id's", () => {
     // Het betekenisverschil vraagt een tweede begrip: de analist maakt de vraag af.
     const verschil = suggestiesVan(begrip).find((x) => x.invullen);
     expect(verschil?.tekst).toMatch(/betekenisverschil met $/);
-    for (const soort of ["werkgebied", "deelvraag", "bron", "kandidaat", "begrip", "open_punt"] as const) {
+    for (const soort of ["werkgebied", "deelvraag", "bron", "kandidaat", "begrip", "open_punt", "scenario", "regel"] as const) {
       for (const x of suggestiesVan({ soort, werkgebied_id: "wg1", id: "x1", label: "" }))
         if (x.actie) expect(ACTIES).toContain(x.actie);
     }
@@ -92,7 +93,35 @@ describe("een object stuurt alleen soort en id's", () => {
   });
 
   it("elke soort heeft een module", () => {
-    expect(Object.keys(MODULES).sort()).toEqual(["begrip", "bepaling", "bron", "deelvraag", "kandidaat", "markering", "open_punt", "stuk", "werkgebied"]);
+    expect(Object.keys(MODULES).sort()).toEqual(["artefact", "begrip", "bepaling", "bron", "deelvraag", "kandidaat", "markering",
+      "open_punt", "regel", "scenario", "stuk", "werkgebied"]);
+  });
+
+  it("een scenario en een regel hebben hun eigen suggesties, met de actie voorop", () => {
+    const sc: Onderwerp = { soort: "scenario", werkgebied_id: "wg1", id: "s1", label: "S01 Aanslag" };
+    expect(suggestiesVan(sc)[0]).toMatchObject({ tekst: "Vul dit scenario aan uit de analyse", actie: "scenario_aanvullen" });
+    expect(verzoekVan(sc)).toEqual({ onderwerp: { soort: "scenario", werkgebied_id: "wg1", id: "s1", label: "S01 Aanslag" } });
+    const r: Onderwerp = { soort: "regel", werkgebied_id: "wg1", id: "r1", label: "Termijn" };
+    expect(suggestiesVan(r).map((x) => x.actie)).toEqual(["regels_voorbeelden", "kies_lezing", undefined, undefined]);
+    expect(overVan(r)).toBe("afleidingsregel Termijn");
+    for (const o of [sc, r]) expect(onderwerpUitUrl(new URL(`http://x${vraagUrl(o)!}`).searchParams)).toEqual(o);
+  });
+
+  it("elk artefact van het werkgebied heeft een eigen set, met suggesties uit het register van het werkgebied", () => {
+    for (const soort of ARTEFACT_SOORTEN) {
+      const o = artefactOnderwerp("wg1", soort);
+      const lijst = suggestiesVan(o);
+      expect(lijst.length, soort).toBeGreaterThan(0);
+      expect(lijst.length, soort).toBeLessThan(werkgebiedSuggesties().length);
+      for (const x of lijst) {
+        if (x.actie) expect(werkgebiedSuggesties(), `${soort}: ${x.tekst}`).toContainEqual(x);
+      }
+      expect(verzoekVan(o)).toEqual({ onderwerp: { soort: "artefact", werkgebied_id: "wg1", id: soort, label: ARTEFACT_LABEL[soort] } });
+      expect(onderwerpUitUrl(new URL(`http://x${vraagUrl(o)!}`).searchParams)).toEqual(o);
+    }
+    expect(suggestiesVan(artefactOnderwerp("wg1", "regels")).map((x) => x.actie)).toContain("regels_opstellen");
+    // Streng: alleen een bekend artefact.
+    expect(onderwerpUitUrl(new URLSearchParams("werkgebied=wg1&vraag=artefact:iets"))).toBeNull();
   });
 
   it("werk dit diagram uit: alleen op een annotatie in een werkgebied (fase 4d, G11)", () => {

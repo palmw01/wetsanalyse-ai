@@ -47,4 +47,36 @@ describe("één Vraag Lex", () => {
       expect(bron(p), p).toMatch(/<VraagLexKnop onderwerp=/);
     }
   });
+
+  it("elke detailpagina onder een werkgebied heeft Bespreek met Lex in de kop", () => {
+    // Elk artefact kent een *Bespreek met Lex* (verzoek gebruiker 9 dec 2026). De kop van het project zelf (`ProjectKop`)
+    // heeft *Nieuw gesprek*: dat is het werkgebied, geen artefact.
+    const zonder = bestanden(join("components", "werkgebieden"))
+      .filter((p) => !p.endsWith("ProjectKop.tsx") && /<PaginaKop\b/.test(bron(p)))
+      .filter((p) => (bron(p).match(/<PaginaKop\b/g) ?? []).length > (bron(p).match(/VraagLexKnop primair|bespreek\(/g) ?? []).length);
+    expect(zonder).toEqual([]);
+  });
+
+  it("een artefactpagina bespreekt het artefact, niet het hele werkgebied", () => {
+    // Het onderwerp heeft de suggesties van dát artefact (`artefactOnderwerp`), niet de negentien van het werkgebied.
+    for (const p of ["DetailPaginas.tsx", "BronnenRegister.tsx", "BegripTerm.tsx"]) {
+      const s = bron(join("components", "werkgebieden", p));
+      expect(s, p).toMatch(/artefactOnderwerp\(/);
+      expect(s, p).not.toMatch(/soort: "werkgebied", werkgebied_id: wg\.id, id: ""/);
+    }
+  });
+
+  it("het paneel naast het gesprek heeft voor elk soort artefact een onderwerp", () => {
+    // `vraagOverVan` is een switch zonder default: een nieuw soort zonder onderwerp breekt de typecheck. Hier: hij
+    // geeft altijd iets terug, dus de knop staat er altijd.
+    expect(bron("components/werkplek/WerkgebiedArtefactPaneel.tsx")).toMatch(/vraagOverVan\(doel: WerkgebiedArtefact, titel: string\): Onderwerp \{/);
+  });
+
+  it("geen eigen knoptekst naast Bespreek met Lex", () => {
+    // *Vul aan met Lex* en *Scenario toevoegen* waren een `VraagLexKnop` met eigen tekst en het werkgebied als onderwerp;
+    // de suggestie staat nu bij het scenario of het artefact.
+    for (const p of ["ScenarioVoorstel.tsx", "ScenarioKoppeling.tsx"]) {
+      expect(bron(join("components", "werkgebieden", p)), p).not.toMatch(/<VraagLexKnop/);
+    }
+  });
 });

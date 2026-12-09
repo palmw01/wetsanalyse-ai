@@ -25,7 +25,18 @@ logger = logging.getLogger("graph_qa.onderwerp")
 
 SOORT_NAAM = {"deelvraag": "Deelvraag", "bron": "Bronselectie", "kandidaat": "Kandidaat van Lex",
               "begrip": "Begrip", "werkgebied": "Werkgebied", "bepaling": "Bepaling", "stuk": "Stuk",
-              "open_punt": "Open punt"}
+              "open_punt": "Open punt", "scenario": "Juridisch scenario", "regel": "Afleidingsregel",
+              "artefact": "Artefact"}
+# De artefacten van een werkgebied (`models.ARTEFACT_SOORTEN`), zoals de werkplek ze noemt, en waar Lex dan op let.
+ARTEFACT = {
+    "dossier": ("Analysedossier", "het dossier: aanleiding, context, doel, analysevraag, praktijkvoorbeelden, afbakening"),
+    "scenarios": ("Juridische scenario's", "de scenario's van het werkgebied: het happy scenario en de varianten"),
+    "bronselectie": ("Bronselectie", "de bronnen per deelvraag"),
+    "annotaties": ("JAS-annotaties", "de markeringen in de bronnen van het werkgebied"),
+    "begrippen": ("Begrippenkader", "de begrippen van het werkgebied en hun samenhang"),
+    "regels": ("Afleidingsregels", "de afleidingsregels van het werkgebied"),
+    "open-punten": ("Open punten", "de interpretatiekeuzes die nog openstaan"),
+}
 STAND = {"met_bron": "gedekt (er hoort een bron bij)", "geen_bron": "nog geen bron"}
 MAX_REGELS = 12
 MAX_TEKENS = 4000
@@ -122,6 +133,67 @@ def open_punt_regels(punt: dict[str, Any]) -> list[str]:
     return regels
 
 
+def _rb_tekst(rb: dict[str, Any]) -> str:
+    tekst = rb.get("tekst", "")
+    return f"{tekst} ({rb['stand']})" if rb.get("stand") else tekst
+
+
+def scenario_regels(scenario: dict[str, Any]) -> list[str]:
+    """Een juridisch scenario (G10b): wie, de stappen met hun gebeurtenis, rechtsfeit en rechtsgevolgen. De vorm komt uit
+    de leestool `get_scenario` (`compact_scenario`), zodat het onderwerp en de tool hetzelfde zeggen."""
+    from .tools.scenario_tools import compact_scenario
+
+    c = compact_scenario(scenario)
+    soort = "het happy scenario" if c.get("happy") else (f"een variant van {c['variant_van']}" if c.get("variant_van")
+                                                          else "een scenario")
+    regels = [f"Juridisch scenario {c.get('sid', '')}: {c.get('naam', '')} – {soort}, status {c.get('scenario_status', '')}, "
+              f"id {c.get('id', '')}. Een analyse-uitkomst, geen wettekst."]
+    if c.get("afwijking"):
+        regels.append(f"Wat er anders is: {c['afwijking']}")
+    if rs := c.get("rechtssubject"):
+        regels.append("Rechtssubject: " + ", ".join(f"{k}: {v}" for k, v in rs.items()))
+    stappen = []
+    for x in c.get("stappen") or []:
+        delen = [f"{x.get('nr', '')}. {x.get('gebeurtenis', '')}" + (f" ({x['moment']})" if x.get("moment") else "")]
+        if x.get("rechtsfeit"):
+            delen.append("rechtsfeit: " + "; ".join(x["rechtsfeit"]))
+        if x.get("rechtsgevolgen"):
+            delen.append("gevolgen: " + "; ".join(f"{g.get('effect', '')} {_rb_tekst(g)}".strip()
+                                                  for g in x["rechtsgevolgen"]))
+        else:
+            delen.append("nog geen rechtsgevolgen")
+        stappen.append(" – ".join(delen))
+    _lijst(regels, "Stappen", stappen)
+    return regels
+
+
+def regel_regels(regel: dict[str, Any]) -> list[str]:
+    """Een afleidingsregel (ADR-018): naam, uitvoer, status, de gevallen, de invoer, de dragers en wat nog openstaat.
+    De vorm komt uit de leestool `get_regel` (`compact_regel`)."""
+    from .tools.regel_tools import compact_regel
+
+    c = compact_regel(regel)
+    regels = [f"Afleidingsregel: {c.get('naam') or c.get('uitvoer', '')} (uitvoer {c.get('uitvoer', '')}, status "
+              f"{c.get('regel_status', '')}, id {c.get('id', '')}). Een analyse-uitkomst, geen wettekst."]
+    tekst = c.get("regeltekst")
+    if isinstance(tekst, list):
+        _lijst(regels, "Gevallen", [f"{g.get('geval', '')}: {truncate(g.get('tekst', ''), 300)}" for g in tekst])
+    elif tekst:
+        regels.append(f"Regeltekst: {truncate(tekst, 600)}")
+    _lijst(regels, "Invoer", [f"{x['begrip']} ({x['rol']})" for x in c.get("invoer") or []])
+    _lijst(regels, "Dragers (vindplaats, klasse)", [f"{d.get('vindplaats', '')} · {d.get('klasse', '')} · {d.get('rol', '')}"
+                                                     for d in c.get("dragers") or []])
+    regels.append(f"Voorbeelden: {len(c.get('voorbeelden') or [])}")
+    _lijst(regels, "Gaten", c.get("gaten") or [])
+    return regels
+
+
+def artefact_regels(naam: str) -> list[str]:
+    titel, inhoud = ARTEFACT.get(naam, (naam, naam))
+    return [f"Artefact {titel} van het werkgebied: {inhoud}. De vraag gaat over dit artefact; het dossier van het "
+            "werkgebied staat hieronder of erboven."]
+
+
 def als_blok(soort: str, regels: list[str] | None, label: str = "") -> str:
     """Het contextblok; zonder gegevens het label uit de werkplek met de zin dat ze ontbreken."""
     if regels is None:
@@ -173,6 +245,12 @@ async def haal(api: Any, onderwerp: dict[str, Any]) -> str:
             regels = begrip_regels(begrip, voorstellen)
         elif soort == "open_punt":
             regels = open_punt_regels(await api.haal_open_punt(wid, oid))
+        elif soort == "scenario":
+            regels = scenario_regels(await api.haal_scenario(wid, oid))
+        elif soort == "regel":
+            regels = regel_regels(await api.haal_regel(wid, oid))
+        elif soort == "artefact":
+            regels = artefact_regels(oid)
         else:
             regels = None
     except Exception:  # noqa: BLE001 – een storing is geen reden de vraag te laten vallen

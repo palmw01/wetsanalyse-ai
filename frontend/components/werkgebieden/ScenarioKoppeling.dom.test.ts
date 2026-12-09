@@ -102,7 +102,7 @@ describe("het signaalblok van 1e", () => {
       scenarios_zonder_happy: [{ id: "s1", sid: "S01", naam: "Uitstel aangevraagd" }],
     }));
     expect(container.querySelector("[data-signaal=zonder-happy]")).toBeTruthy();
-    expect(screen.getByText("Scenario toevoegen")).toBeTruthy();
+    expect(container.querySelector("[data-signaal=zonder-happy] a, [data-signaal=zonder-happy] button")).toBeNull();
     expect(screen.getByText("Haar stap staat niet meer in een scenario.")).toBeTruthy();
     expect(container.querySelector("[data-signaal=stap] a")!.getAttribute("href")).toBe("/werkgebieden/wg1/scenarios/s1#stap-st1");
     expect(screen.getByText("S01 Uitstel aangevraagd")).toBeTruthy();

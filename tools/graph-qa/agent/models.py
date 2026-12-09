@@ -125,17 +125,21 @@ class IntakeActie(BaseModel):
 WERKGEBIED_MODI = ("werkgebied_annoteren", "begrippen_verdiepen")
 
 _ID = r"^[A-Za-z0-9-]{1,64}$"
+# De artefacten van een werkgebied (`frontend/lib/werkgebiedPaden.ts`, `ARTEFACT_SOORTEN`): bij soort `artefact` is `id` de
+# naam van het artefact. Een verzameling, geen object: voor Lex is het het werkgebied, met dit artefact in beeld.
+ARTEFACT_SOORTEN = ("dossier", "scenarios", "bronselectie", "annotaties", "begrippen", "regels", "open-punten")
 
 
 class Onderwerp(BaseModel):
     """Het object waarop de analist *Vraag Lex* koos (spoor F, F3b): een deelvraag, een bronselectie, een
-    kandidaat van Lex, een begrip of het werkgebied zelf. De browser stuurt alleen soort en id's; wat
+    kandidaat van Lex, een begrip, een open punt, een juridisch scenario, een afleidingsregel, een artefact van het
+    werkgebied (`id` = de naam uit `ARTEFACT_SOORTEN`) of het werkgebied zelf. De browser stuurt alleen soort en id's; wat
     het object is, haalt `agent/onderwerp.py` bij de api. Context, geen filter – net als de focus.
 
     Een markering is hier geen soort: die vraag blijft de adviesvraag (`modus: "advies"` met
     `context`), byte-gelijk aan wat de werkplek al stuurde."""
 
-    soort: Literal["deelvraag", "bron", "kandidaat", "begrip", "werkgebied", "bepaling", "stuk", "open_punt"]
+    soort: Literal["deelvraag", "bron", "kandidaat", "begrip", "werkgebied", "bepaling", "stuk", "open_punt", "scenario", "regel", "artefact"]
     # Het werkgebied van het object; een bepaling of een stuk kan ook zonder (ontdubbelen PR 5: *Vraag Lex* in het
     # bronvenster, op de bronpagina en de annotatiepagina).
     werkgebied_id: str = Field(default="", pattern=r"^[A-Za-z0-9-]{0,64}$")
@@ -163,6 +167,8 @@ class Onderwerp(BaseModel):
             raise ValueError(f"een onderwerp van soort '{self.soort}' vraagt een werkgebied_id")
         if self.soort != "werkgebied" and not self.id:
             raise ValueError(f"een onderwerp van soort '{self.soort}' vraagt een id")
+        if self.soort == "artefact" and self.id not in ARTEFACT_SOORTEN:
+            raise ValueError(f"onbekend artefact '{self.id}'")
         return self
 
 

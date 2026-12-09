@@ -9,7 +9,6 @@ import { LeegWaarde } from "@/components/ui/Leeg";
 import { Lijst, LijstRij, Regel as Veld, StatusLabel } from "@/components/ui/Lijst";
 import { Melding } from "@/components/ui/Melding";
 import { Kaart } from "@/components/ui/Pagina";
-import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
 import { useHandeling } from "@/lib/useHandeling";
 import { haalScenarioControle, koppelStapDeelvragen, wijzigDeelvraag, wijzigScenario } from "@/lib/api";
 import { splits } from "@/lib/deelvragen";
@@ -113,10 +112,8 @@ export function ScenarioSignalen({ wg, controle, scenarios, scenarioId, kan = tr
       <Lijst label="Signalen">
         {s.zonderHappy && (
           <LijstRij data-signaal="zonder-happy" titel="Er is nog geen happy scenario."
-            meta="Het gangbare pad door de regels; de andere scenario's zijn varianten daarvan."
-            status={<StatusLabel toon="geel" klein>geen happy scenario</StatusLabel>}
-            acties={kan && <VraagLexKnop tekst="Scenario toevoegen" naam="Scenario toevoegen met Lex"
-              onderwerp={{ soort: "werkgebied", werkgebied_id: wg.id, id: wg.id, label: wg.naam }} />} />
+            meta="Het gangbare pad door de regels; de andere scenario's zijn varianten daarvan. Lex stelt het op met Bespreek met Lex."
+            status={<StatusLabel toon="geel" klein>geen happy scenario</StatusLabel>} />
         )}
         {s.deelvragen.map((d) => (
           <LijstRij key={d.id} data-signaal="deelvraag" data-signaal-id={d.id}
