@@ -443,3 +443,95 @@ def test_de_intake_draagt_scenario_en_totaal(waarde, verwacht):
     assert sa.lees_intake(waarde) == verwacht
     if verwacht[0]:
         assert sa.lees_intake(sa.intake_id(verwacht[0], 7)) == (verwacht[0], 7)
+
+
+# --- fixronde 3: de code sorteert de kandidaten voor (nameting 9 dec 2026, bevinding A) --------------------------------
+
+BRON3 = "urn:bwb:BWBR0004770:artikel:12:lid:1"
+DWANGBEVEL = {"id": "880006c438e4", "klasse": "Rechtsbetrekking", "lifecycle": "accepted", "eigenaar_iri": BRON3,
+              "tekst": "De invordering van de belastingaanslag kan geschieden bij een door de ontvanger uit te vaardigen "
+                       "dwangbevel."}
+
+
+def _aanmaning_open(bronnen):
+    """Het scenario met alleen de aanmaning (stap 3) open, met de gegeven bronselecties als eigen bronnen."""
+    sc = copy.deepcopy(SCENARIO)
+    stappen = sc["inhoud"]["stappen"]
+    stappen[1]["rechtsgevolgen"] = stappen[0]["rechtsgevolgen"]
+    stappen[2]["bronnen"] = [{"soort": "bronselectie", "id": b, "bestaat": True, "label": b} for b in bronnen]
+    return sc
+
+
+def _api_met(weergave, bronnen=("bs3",)):
+    api = NepApi([_aanmaning_open(bronnen)])
+    werkgebied = {**WERKGEBIED, "bronnen": [*WERKGEBIED["bronnen"],
+                                            {"id": "bs3", "bron_iri": BRON3, "label": "Artikel 12, lid 1"}]}
+    api.haal_werkgebied = lambda _w: _klaar(werkgebied)  # type: ignore[method-assign]
+
+    async def haal_weergave(iri, vorm):
+        assert vorm == "lijst"
+        return weergave.get(iri, {"elementen": []})
+    api.haal_weergave = haal_weergave  # type: ignore[method-assign]
+    return api
+
+
+def test_het_dwangbevel_bij_de_aanmaning_zet_de_code_zelf_op_de_kaart():
+    """Regressie: art. 12 lid 1 is de eigen bron van de stap en draagt één beoordeelde rechtsbetrekking. Die komt als
+    voorstel op de kaart, met de reden, zonder modelstap."""
+    api = _api_met({BRON3: {"elementen": [DWANGBEVEL, {"id": "r2", "klasse": "Rechtssubject", "tekst": "de ontvanger",
+                                                       "lifecycle": "accepted", "eigenaar_iri": BRON3}]}})
+    events, llm = _beurt("Vul het scenario aan uit de analyse", api=api)
+    assert llm.calls == [], "één sterke kandidaat: geen modelstap"
+    kaart = _kaart(events)
+    assert kaart["deelvraag_id"] == "st-3"
+    [optie] = kaart["opties"]
+    assert optie["waarde"] == "880006c438e4"
+    assert optie["omschrijving"] == ("Rechtsbetrekking in Artikel 12, lid 1, een eigen bron van deze stap; beoordeeld")
+    assert kaart["vraag"] == sa.vaste_vraag({"nr": "S01.3", "gebeurtenis": "De ontvanger stuurt een aanmaning"})
+
+
+def test_als_niets_past_geen_kandidaat_en_geen_modelstap():
+    """De bron van de stap draagt geen rechtsbetrekking (of alleen een afgewezen): geen lijst, de code vraagt open."""
+    api = _api_met({BRON3: {"elementen": [{**DWANGBEVEL, "lifecycle": "rejected"},
+                                          {"id": "r2", "klasse": "Rechtsgevolg", "tekst": "x", "lifecycle": "accepted"}]}})
+    events, llm = _beurt("Vul het scenario aan uit de analyse", api=api)
+    assert llm.calls == []
+    kaart = _kaart(events)
+    assert kaart["deelvraag_id"] == "st-3" and kaart["opties"] == [] and kaart["vrije_tekst"]
+
+
+def test_het_model_kiest_alleen_uit_de_lijst():
+    """Twee kandidaten (geen enkele sterk): het model kiest, het schema laat alleen de lijst toe, en een id buiten de
+    lijst weigert de code toch."""
+    api = _api_met({BRON3: {"elementen": [{**DWANGBEVEL, "lifecycle": "voorgesteld"},
+                                          {**DWANGBEVEL, "id": "rb-2", "lifecycle": "voorgesteld", "tekst": "andere"}]}})
+    events, llm = _beurt("Vul het scenario aan uit de analyse", api=api,
+                         llm=_model_kiest("e7", "verzonnen", "rb-2"))
+    [aanroep] = llm.calls
+    items = aanroep["tools"][0]["input_schema"]["properties"]["kandidaten"]["items"]
+    assert items == {"type": "string", "enum": ["880006c438e4", "rb-2"]}
+    assert "e7" not in str(aanroep["messages"]), "een markering van een andere stap staat niet op de lijst"
+    assert [o["waarde"] for o in _kaart(events)["opties"]] == ["rb-2"], "e7 en een verzonnen id vallen weg"
+
+
+def test_de_rangschikking_is_generiek():
+    """Eigen bron vóór deelvraag, de bepaling zelf vóór deels, beoordeeld vóór voorstel; begrensd op de lijst."""
+    b = "urn:bwb:X:artikel:1:lid:1"
+
+    def rb(i, **kw):
+        return {"id": i, "klasse": "Rechtsbetrekking", "tekst": i, "lifecycle": "accepted", **kw}
+    weergaven = [
+        {"bron_iri": "urn:bwb:Y:artikel:2", "label": "Y 2", "herkomst": sa.DEELVRAAG_BRON,
+         "elementen": [rb("via-deelvraag")]},
+        {"bron_iri": b, "label": "X 1.1", "herkomst": sa.STAP_BRON,
+         "elementen": [rb("deels", eigenaar_iri="urn:bwb:X:artikel:3"), rb("voorstel", lifecycle="voorgesteld"),
+                       rb("onder", eigenaar_iri=b + ":onderdeel:a"), rb("zelf", eigenaar_iri=b)]},
+    ]
+    aanbod = sa.kandidaten(weergaven)
+    assert [k["id"] for k in aanbod] == ["onder", "zelf", "voorstel", "deels", "via-deelvraag"]
+    assert [k["sterk"] for k in aanbod] == [True, True, False, False, False]
+    assert sa.enige_sterke(aanbod) is None, "twee sterke: het model kiest"
+    assert sa.enige_sterke(aanbod[1:]) == aanbod[1]
+    assert aanbod[0]["reden"].startswith("Rechtsbetrekking in een onderdeel van X 1.1")
+    veel = [{"bron_iri": b, "label": "X", "elementen": [rb(f"r{i}") for i in range(9)]}]
+    assert len(sa.kandidaten(veel)) == sa.MAX_LIJST
