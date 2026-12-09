@@ -86,23 +86,37 @@ async def _verwerk(api, state: State, wid: str) -> dict[str, Any]:
         na = str(actie.get("deelvraag_id") or "")
         keuze = next(iter(actie.get("keuzes") or []), "")
         tekst = _antwoord_tekst(actie)
-        if actie.get("actie") == "antwoord" and keuze:
+        antwoord = actie.get("actie") == "antwoord" and bool(keuze or tekst)
+        if antwoord and not na:
+            # Een antwoord zonder stap: alleen af te leiden als er precies één stap openstaat. Anders raadt de code niet
+            # en zegt ze dat er niets is opgeslagen (nameting 4: "opgeslagen" terwijl er niets geschreven was).
+            na = sa.stap_van_antwoord(await api.scenario_voorstel(wid, scenario["id"]))
+            if not na:
+                zin, antwoord = sa.STAP_ONBEKEND, False
+        elif antwoord and not _scenario_stap(scenario, na):
+            zin, antwoord = sa.NIET_OPGESLAGEN, False
+        if antwoord and keuze:
             aanbod = await _aanbod(api, werkgebied, _scenario_stap(scenario, na))
             if (k := next((x for x in aanbod if x["id"] == keuze), None)) is None:
                 zin, opnieuw, keuze = sa.NIET_TOEGEPAST, na, ""
             else:
                 tekst = tekst or k["tekst"]
-        if actie.get("actie") == "antwoord" and tekst and not opnieuw:
+        if antwoord and tekst and not opnieuw:
+            revisie = int(scenario.get("revisie") or 0)
             try:
-                scenario = await api.wijzig_scenario(
-                    wid, scenario["id"], int(scenario.get("revisie") or 0),
+                nieuw = await api.wijzig_scenario(
+                    wid, scenario["id"], revisie,
                     sa.inhoud_met_antwoord(scenario.get("inhoud") or {}, na, tekst=tekst, markering_id=keuze))
             except WetsanalyseApiFout as fout:
                 if fout.status == 412:
                     return {"zin": sa.CONFLICT, "scenario": scenario}
                 raise
-            zin = sa.OPGESLAGEN
-        elif not opnieuw:
+            # Opgeslagen is pas opgeslagen als er een nieuwe revisie staat.
+            if int((nieuw or {}).get("revisie") or 0) > revisie:
+                scenario, zin = nieuw, sa.OPGESLAGEN
+            else:
+                zin, opnieuw = sa.NIET_OPGESLAGEN, na
+        elif not opnieuw and not zin:
             zin = sa.OVERGESLAGEN
     voorstel = await api.scenario_voorstel(wid, scenario["id"])
     if opnieuw:

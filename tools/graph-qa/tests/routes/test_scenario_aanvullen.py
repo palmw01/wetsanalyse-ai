@@ -614,3 +614,61 @@ def test_de_relatiedrempel_in_de_rangschikking():
     twee = sa.kandidaten(w(_relatie(AANMANING, rb), elementen=(TAAKBEPALING, rb, AANMANING)))
     assert [k["id"] for k in twee] == ["880006c438e4", "bc95b3a2cdd2"], "gedragen vóór een los voorstel"
     assert sa.enige_sterke(twee) == twee[0]
+
+
+# --- fixronde 5: de toelichting volgt de reden, en opgeslagen is alleen wat geschreven is (nameting 4) -------------
+
+def test_de_toelichting_noemt_de_relatie_die_de_kandidaat_draagt():
+    """Bijvangst nameting 4: de reden zei dat het rechtsfeit de rechtsbetrekking creëert, de toelichting dat de relaties
+    er niets over zeggen. Beide komen nu uit dezelfde relatie."""
+    dwangbevel = {**DWANGBEVEL, "lifecycle": "voorgesteld"}
+    api = _api_met({BRON3: {"elementen": [dwangbevel, AANMANING],
+                            "relaties": [_relatie(AANMANING, dwangbevel, lifecycle="human_approved")]}})
+    events, _ = _beurt("Vul het scenario aan uit de analyse", api=api)
+    kaart = _kaart(events)
+    [optie] = kaart["opties"]
+    relatie = "het rechtsfeit “na het verstrijken van de termijn van de aanmaning” creëert"
+    assert relatie in optie["omschrijving"] and relatie in kaart["toelichting"]
+    assert "Geen relatie draagt deze stap" not in kaart["toelichting"], "de gaten van de stap spreken de reden tegen"
+    assert kaart["toelichting"].startswith("Stap S01.3: De ontvanger stuurt een aanmaning.")
+
+
+def test_zonder_relatie_blijft_de_toelichting_de_gaten_van_de_stap():
+    gat = {"nr": "S01.2", "gebeurtenis": "x", "gaten": [{"code": "geen_relatie", "reden": "Geen relatie draagt deze stap."},
+                                                         {"code": "buiten_werkgebied", "reden": "niet gevraagd"}]}
+    assert sa.toelichting(gat, [{"id": "a", "relatie": None}]) == "Stap S01.2: x. Geen relatie draagt deze stap."
+
+
+def test_een_antwoord_zonder_stap_bij_meer_open_stappen_slaat_niets_op():
+    """Bijvangst nameting 4: een klik zonder deelvraag_id meldde "opgeslagen" maar schreef niets. Staan er meer stappen
+    open, dan raadt de code niet: niets geschreven, en dat zegt ze."""
+    api = NepApi()
+    events, _ = _beurt("x", api=api, intake_actie=_klik(deelvraag_id="", tekst="De plicht om te betalen"), llm=_model_kiest())
+    assert api.wijzigingen == []
+    tekst = _tekst(events)
+    assert tekst.startswith(sa.STAP_ONBEKEND) and sa.OPGESLAGEN not in tekst
+    assert _kaart(events)["deelvraag_id"] == "st-2", "de eerste open stap opnieuw"
+
+
+def test_een_antwoord_zonder_stap_bij_één_open_stap_gaat_naar_die_stap():
+    sc = copy.deepcopy(SCENARIO)
+    sc["inhoud"]["stappen"][2]["rechtsgevolgen"] = sc["inhoud"]["stappen"][0]["rechtsgevolgen"]
+    api = NepApi([sc])
+    events, _ = _beurt("x", api=api, intake_actie=_klik(deelvraag_id="", tekst="De plicht om te betalen"))
+    [w] = api.wijzigingen
+    assert w["inhoud"]["stappen"][1]["rechtsgevolgen"][0]["rechtsbetrekking"]["tekst"] == "De plicht om te betalen"
+    assert _tekst(events).startswith(sa.OPGESLAGEN)
+
+
+def test_een_onbekende_stap_of_een_opslag_zonder_nieuwe_revisie_heet_niet_opgeslagen():
+    api = NepApi()
+    events, _ = _beurt("x", api=api, intake_actie=_klik(deelvraag_id="st-9", tekst="iets"), llm=_model_kiest())
+    assert api.wijzigingen == [] and _tekst(events).startswith(sa.NIET_OPGESLAGEN)
+
+    class Stil(NepApi):
+        async def wijzig_scenario(self, werkgebied_id, scenario_id, verwachte_revisie, inhoud):
+            return copy.deepcopy(next(s for s in self.scenarios if s["id"] == scenario_id))
+    events, _ = _beurt("x", api=Stil(), intake_actie=_klik(tekst="iets"), llm=_model_kiest())
+    tekst = _tekst(events)
+    assert tekst.startswith(sa.NIET_OPGESLAGEN) and sa.OPGESLAGEN not in tekst
+    assert _kaart(events)["deelvraag_id"] == "st-2", "dezelfde stap opnieuw"
