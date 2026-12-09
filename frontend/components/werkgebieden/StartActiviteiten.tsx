@@ -151,7 +151,7 @@ export function StartActiviteiten({ alleenLezen = false }: { alleenLezen?: boole
 
       {!bewerk.open && keuze && (
         <div className="mt-3" data-startactiviteiten-set>
-          <p className="text-sm font-medium text-ink">Gekozen set</p>
+          <p className="text-sm font-medium text-ink">Activiteiten in deze analyse</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink">
             {keuze.gekozen.map((c) => (
               <li key={c}>{naam(c)}{advies?.notities[c] && <span className="text-muted"> – {advies.notities[c]}</span>}</li>
