@@ -109,7 +109,7 @@ async def test_een_wijziging_aan_een_begrip_met_vorm_stand_geeft_de_stand_zonder
     assert r.status_code == 200, r.text
     stand = r.json()
     assert stand["vorm"] == "stand" and stand["revisie"] == b["revisie"] + 1
-    assert stand["inhoud"]["definitie"] == DEFINITIE["definitie"]
+    assert stand["inhoud"]["definitie"] == DEFINITIE["definitie"].rstrip(".")  # zonder slotpunt
     assert isinstance(stand["koppelingen"], int) and "accorderen" in stand
     kaart = (await client.get(_url(wg, b))).json()
     assert kaart["revisie"] == stand["revisie"] and isinstance(kaart["koppelingen"], list)

@@ -411,8 +411,8 @@ async function wachtGereed(page) {
   await wachtGereed(page);
   assert.equal(await venster.locator("[data-bronvenster]").isVisible(), false, "de tekst staat weg op de graaf");
   assert.ok(log.keten.length >= 1, "de graaf van de bepaling is de ketting");
-  // De citatie staat in een antwoord: de bepaling neemt de samenhang van dat antwoord mee (ontdubbelen PR 3).
-  await page.getByRole("button", { name: "Dit antwoord" }).waitFor();
+  // Geen schakelaar naar de hele kennisgraaf: die toont alleen `/graaf` (besluit gebruiker 9 dec 2026).
+  assert.equal(await page.getByRole("group", { name: "Wat de graaf toont" }).count(), 0, "geen schakelaar");
   // Een knoop van deze bepaling: *Bekijk in de tekst* gaat terug naar de tekst, op die plek.
   await zoekEnKies(page, "lid 2", L2);
   await detailsOpen(page);
@@ -781,8 +781,8 @@ async function wachtGereed(page) {
   echteKetting = false;
 }
 
-// 14. Een overzichtsantwoord: het blok toont het overzicht uit het bericht; "Dit antwoord" laadt de delen
-// uit dát overzicht – niet uit de tekst – in één verzoek.
+// 14. Een overzichtsantwoord: het blok toont het overzicht uit het bericht; de graaf laadt de delen uit dát overzicht –
+// niet uit de tekst – in één verzoek.
 {
   bijgewerkt = false;
   echteKetting = true;
@@ -803,7 +803,6 @@ async function wachtGereed(page) {
   await page.screenshot({ path: `${shots}/2b-overzicht-paneel.png` });
   await page.getByRole("tab", { name: "Graaf", exact: true }).click();
   await graaf(page).waitFor();
-  await page.getByRole("button", { name: "Dit antwoord" }).click();
   await page.getByRole("heading", { name: /^Samenhang van 2 delen en bepalingen/ }).waitFor();
   assert.deepEqual(log.samenhang, [], "geen los verzoek per deel");
   assert.deepEqual(log.keten.at(-1), [HII, HV], "één verzoek met de delen in overzichtsvolgorde");
