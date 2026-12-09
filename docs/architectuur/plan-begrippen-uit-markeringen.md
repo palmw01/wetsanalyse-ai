@@ -143,6 +143,23 @@ De werkweergave voor 3a wordt de tabel uit de leidraad: **één rij per kandidaa
 - De huidige elementenlijst blijft voor raadplegen (de markering zelf), niet als werkweergave.
 - Past op het artefactmodel: lezen, bewerken en besluiten op de tabel; een nieuwe run gaat via het gesprek (*Vraag Lex*).
 
+### Aansluiting op de volgende stap: het begrip uitwerken
+
+De tabel is de ingang naar het uitwerken van elk begrip (definitie, uitleg, toelichting, voorbeelden, M03 werkbladen
+*begrippen*, *voorbeelden* en *eigenschappen*). Daarom:
+
+- Elke rij heeft een kolom **uitwerking**: welke velden er staan (definitie met herkomst, uitleg, voorbeeld, *kenmerk
+  van*) en wat de accordeerpoort nog mist. Dat is maat 2, *begrip af*, en dezelfde poort als nu (`begrip_store`).
+- *Uitwerken* op een rij opent de begripkaart naast de tabel, en *Vraag Lex* daar start het bestaande uitwerken
+  (brondefinitie zoeken, scherpere definitie, voorbeelden) met de **dragende markeringen van de rij als grondslag**. Wat
+  de landing oplevert (de passages, de brondefinitie als `definitie`-koppeling, *kenmerk van*, de waarden) is precies de
+  invoer die het uitwerken nodig heeft; er gaat niets verloren tussen de twee stappen.
+- Een *waarde*-koppeling (V1) levert bij het uitwerken het `waardebereik` en de voorbeelden van het begrip.
+- In S5 loopt de ronde van Lex na de landing door naar het uitwerken, per blok in dezelfde volgorde: eerst de begrippen
+  met een brondefinitie (letterlijk), dan die samengesteld kunnen worden uit al uitgewerkte begrippen, dan de rest.
+- De tabel sorteert binnen een blok op "klaar om uit te werken": begrippen waarvan de begrippen in de definitie al af
+  zijn eerst, zodat definities op elkaar voortbouwen (M01 h.3: gebruik eerder gedefinieerde begrippen).
+
 ### S3 · Elk element een landingsvoorstel, deterministisch (keten)
 
 In de keten (`begrippen_pipeline`), zonder model:
