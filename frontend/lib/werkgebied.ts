@@ -70,7 +70,6 @@ export const DOSSIER_HINT: Partial<Record<(typeof DOSSIER_VELDEN)[number]["veld"
 
 export type DossierVeld = (typeof DOSSIER_VELDEN)[number]["veld"];
 
-/** Staat er iets in dit dossierveld? Bij het praktijkvoorbeeld telt de lijst. */
 /** Eén regeling in het dossier: uit het zoekbereik (waarin Lex de bronnen zoekt), of alleen uit de bronselectie. */
 export interface DossierRegeling { bwb_id: string; label: string; herkomst: "zoekbereik" | "bronselectie" }
 
@@ -87,13 +86,21 @@ export function dossierRegelingen(wg: {
   for (const b of wg.bronnen ?? []) {
     const h = herkomstVan({ iri: b.bron_iri, label: b.label });
     const id = b.bwb_id || h.bwb_id;
-    if (!id || gezien.has(id)) continue;
+    const naam = h.regeling && h.regeling !== id ? h.regeling : "";
+    if (!id) continue;
+    if (gezien.has(id)) {
+      // Een eerdere bron gaf alleen het id ("Artikel 9" zonder regeling): neem de naam van deze over.
+      const eerder = uit.find((r) => r.bwb_id === id && r.herkomst === "bronselectie" && r.label === id);
+      if (eerder && naam) eerder.label = naam;
+      continue;
+    }
     gezien.add(id);
-    uit.push({ bwb_id: id, label: h.regeling || id, herkomst: "bronselectie" });
+    uit.push({ bwb_id: id, label: naam || id, herkomst: "bronselectie" });
   }
   return uit;
 }
 
+/** Staat er iets in dit dossierveld? Bij het praktijkvoorbeeld telt de lijst. */
 export function dossierGevuld(wg: { praktijkvoorbeelden?: { tekst: string }[] } & Partial<Record<DossierVeld, string>>, veld: DossierVeld): boolean {
   return veld === "praktijkvoorbeeld" ? praktijkvoorbeeldenVan(wg).length > 0 : !!(wg[veld] ?? "").trim();
 }

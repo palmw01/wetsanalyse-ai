@@ -113,10 +113,10 @@ try {
   const regelingen = page.locator('[data-dossier-veld="regelingen"]');
   assert.match(await regelingen.innerText(), /Wet inkomstenbelasting 2001[\s\S]*nog geen zoekbereik/);
   assert.equal(await regelingen.getByText("Nog geen regelingen").count(), 0);
-  // Het blok Versie herhaalt niet wat de kop al noemt (status, gewijzigd).
+  // Het blok Versie: status, peildatum en gewijzigd (de kop van deze pagina toont ze niet), de revisie niet nog eens.
   const versie = page.locator("[data-versie]");
-  assert.doesNotMatch(await versie.innerText(), /Status|Gewijzigd/);
-  assert.match(await versie.innerText(), /Revisie[\s\S]*Aangemaakt[\s\S]*aanmaakdatum/);
+  assert.match(await versie.innerText(), /Status[\s\S]*In voorbereiding[\s\S]*Peildatum[\s\S]*aanmaakdatum[\s\S]*Gewijzigd/);
+  assert.doesNotMatch(await versie.innerText(), /Revisie/);
   assert.equal(await kaart.locator("select, input").count(), 0, "ook op het dossier pas na Bewerken iets te wijzigen");
 
   // Overnemen stuurt precies het advies.

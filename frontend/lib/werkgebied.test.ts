@@ -396,6 +396,13 @@ describe("dossierRegelingen", () => {
     }).map((r) => [r.bwb_id, r.herkomst])).toEqual([["BWBR0004770", "zoekbereik"], ["BWBR0005537", "bronselectie"]]);
   });
 
+  it("een bron zonder regelingnaam eerst: de naam komt van een latere bron van dezelfde regeling", () => {
+    expect(dossierRegelingen({ bronnen: [
+      { bwb_id: "BWBR0004770", bron_iri: "urn:bwb:BWBR0004770:artikel:9", label: "Artikel 9" },
+      bron("BWBR0004770", "artikel:24", "Invorderingswet 1990"),
+    ] })).toEqual([{ bwb_id: "BWBR0004770", label: "Invorderingswet 1990", herkomst: "bronselectie" }]);
+  });
+
   it("zonder zoekbereik en zonder bronnen: niets", () => {
     expect(dossierRegelingen({})).toEqual([]);
   });

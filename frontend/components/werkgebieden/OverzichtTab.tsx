@@ -14,13 +14,13 @@ import { StartActiviteiten } from "@/components/werkgebieden/StartActiviteiten";
 import { useWerkgebied } from "@/components/werkgebieden/WerkgebiedProject";
 import { bronnenZin, deelvraagStand, voortgangZin } from "@/lib/bronselectie";
 import { splits } from "@/lib/deelvragen";
-import { dossierGevuld } from "@/lib/werkgebied";
+import { ANALYSEOPDRACHT_VELDEN, dossierGevuld } from "@/lib/werkgebied";
 import type { GesprekSamenvatting } from "@/lib/types";
 import { useBronselectieStand } from "@/lib/useBronselectieStand";
 import { artefactKaarten, artefactPad, deelvraagPad, overzichtTellers, projectPad } from "@/lib/werkgebiedPaden";
 
 /** Het overzicht van een werkgebied (mock-up v4, `overview`): tellers, en daaronder twee kolommen. Links de
- *  analyseopdracht – activiteit 1: de analysevraag centraal, het praktijkvoorbeeld en de afbakening –, de
+ *  analyseopdracht – activiteit 1: de analysevraag centraal, dan praktijkvoorbeeld, afbakening en gebeurtenis –, de
  *  startactiviteiten a–c (aanleiding, context, doel, projecttypologie en activiteiten; die staan alleen daar, besluit
  *  gebruiker 9 dec 2026) en de deelvragen met hun stand; rechts de laatste gesprekken en de artefacten. Lange lijsten staan op hun eigen tab. */
 export function OverzichtTab() {
@@ -50,7 +50,7 @@ export function OverzichtTab() {
               {wg.analysevraag.trim() || <LeegWaarde>Nog geen analysevraag.</LeegWaarde>}
             </p>
             <dl className="divide-y divide-line text-sm">
-              {([["praktijkvoorbeeld", "Praktijkvoorbeeld"], ["afbakening", "Afbakening"]] as const).map(([veld, label]) => (
+              {ANALYSEOPDRACHT_VELDEN.filter((v) => v.veld !== "analysevraag").map(({ veld, label }) => (
                 <div key={veld} className="grid gap-0.5 py-2 sm:grid-cols-[7rem_1fr] sm:gap-3" data-dossier-veld={veld}>
                   <dt className="text-muted">{label}</dt>
                   <dd className="min-w-0 text-ink">
