@@ -1,8 +1,9 @@
 """De node `scenario_aanvullen`: Lex vult het juridisch scenario aan uit de analyse (fase 5c, `agent/scenario_aanvullen.py`).
 
 Zonder model leest de code het scenario en het stapvoorstel van 5b en zet het scenario als artefact naast het gesprek: daar
-neemt de jurist over wat de analyse zegt. Alleen bij de eerste stap met een gat (`sa.open_gat`) stelt één strikte modelstap
-een vraag met hoogstens twee getoetste kandidaten; zonder markeringen in de bronnen van die stap stelt de code de vraag zelf.
+neemt de jurist over wat de analyse zegt. Alleen bij de eerste stap met een gat (`sa.open_gat`) kiest de code de kandidaten uit
+de markeringen van de stapbronnen (`sa.kandidaten`, gerangschikt). Precies één sterke: de code zet hem op de kaart. Meer:
+één strikte modelstap kiest uit die lijst. Geen: de code stelt de vraag zelf. Alleen de lijst telt (`sa.toets`).
 
 Een klik op die kaart (`intake_id` `sc-<scenario>-t<totaal>`) gaat zonder model terug hierheen: een gekozen markering wordt
 opnieuw getoetst en het antwoord een concept in een nieuwe revisie van het scenario (`sa.inhoud_met_antwoord`), nooit een
@@ -36,27 +37,29 @@ def _scenario_stap(scenario: dict[str, Any], stap_id: str) -> dict[str, Any]:
     return next((s for s in (scenario.get("inhoud") or {}).get("stappen") or [] if s.get("id") == stap_id), {})
 
 
-def _stapbronnen(werkgebied: dict[str, Any], stap: dict[str, Any]) -> list[tuple[str, str]]:
-    """De bepalingen (bron_iri, label) van een stap: zijn eigen bronselecties, anders die van de deelvragen die eraan
-    hangen. Zonder bronnen is er niets om uit te kiezen."""
+def _stapbronnen(werkgebied: dict[str, Any], stap: dict[str, Any]) -> list[tuple[str, str, str]]:
+    """De bepalingen (bron_iri, label, herkomst) van een stap: eerst zijn eigen bronselecties (`sa.STAP_BRON`), dan die
+    van de deelvragen die eraan hangen (`sa.DEELVRAAG_BRON`). Zonder bronnen is er niets om uit te kiezen."""
     selecties = {s.get("id"): s for s in werkgebied.get("bronnen") or []}
-    ids = [b.get("id") for b in stap.get("bronnen") or [] if b.get("soort") == "bronselectie"]
-    if not ids:
-        stap_id = stap.get("id")
-        ids = [i for d in werkgebied.get("deelvragen") or [] if stap_id in (d.get("stappen") or [])
-               for i in d.get("bronnen") or []]
-    uit: dict[str, str] = {}
-    for i in ids:
-        if (s := selecties.get(i)) and s.get("bron_iri"):
-            uit.setdefault(str(s["bron_iri"]), str(s.get("label") or s["bron_iri"]))
-    return list(uit.items())
+    eigen = [b.get("id") for b in stap.get("bronnen") or [] if b.get("soort") == "bronselectie"]
+    stap_id = stap.get("id")
+    via = [i for d in werkgebied.get("deelvragen") or [] if stap_id in (d.get("stappen") or [])
+           for i in d.get("bronnen") or []]
+    uit: dict[str, tuple[str, str]] = {}
+    for herkomst, ids in ((sa.STAP_BRON, eigen), (sa.DEELVRAAG_BRON, via)):
+        for i in ids:
+            if (s := selecties.get(i)) and s.get("bron_iri"):
+                uit.setdefault(str(s["bron_iri"]), (str(s.get("label") or s["bron_iri"]), herkomst))
+    return [(iri, label, herkomst) for iri, (label, herkomst) in uit.items()]
 
 
 async def _aanbod(api, werkgebied: dict[str, Any], stap: dict[str, Any]) -> list[dict[str, Any]]:
+    """De gerangschikte kandidaten van de stap (`sa.kandidaten`): de code kiest ze, niet het model."""
     weergaven = []
-    for iri, label in _stapbronnen(werkgebied, stap):
+    for iri, label, herkomst in _stapbronnen(werkgebied, stap):
         try:
-            weergaven.append({**await api.haal_weergave(iri, "lijst"), "label": label, "bron_iri": iri})
+            weergaven.append({**await api.haal_weergave(iri, "lijst"), "label": label, "bron_iri": iri,
+                              "herkomst": herkomst})
         except WetsanalyseApiFout:
             logger.info("scenario aanvullen: weergave niet gelezen", extra={"categorie": "functioneel"})
     return sa.kandidaten(weergaven)
@@ -139,7 +142,11 @@ def scenario_aanvullen_node(b, state: State) -> dict[str, Any]:
     scenario, gat, kaart = uit.get("scenario"), uit.get("gat"), None
     if gat:
         voorstel = uit["voorstel"]
-        if uit["aanbod"]:
+        if sterk := sa.enige_sterke(uit["aanbod"]):
+            _stap(writer, "Lex", f"vond bij stap {gat.get('nr')} één markering die past: {sterk['reden']}",
+                  route="scenario_aanvullen")
+            vraag = {"vraag": sa.vaste_vraag(gat), "kandidaten": [sterk]}
+        elif uit["aanbod"]:
             _stap(writer, "Lex", f"zoekt bij stap {gat.get('nr')} de rechtsbetrekking die er ontstaat",
                   route="scenario_aanvullen")
             dossier = context_tekst(uit.get("werkgebied") or {}, bronnen=False, open_punten=False,
