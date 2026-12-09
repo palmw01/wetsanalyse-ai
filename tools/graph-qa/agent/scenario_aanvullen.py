@@ -89,6 +89,12 @@ GESTOPT = "Dan stop ik met aanvullen. Wat in het scenario staat, blijft staan."
 NIET_TOEGEPAST = ("Dat kon ik niet als rechtsbetrekking opnemen: het is geen markering van de klasse Rechtsbetrekking "
                   "(meer). Kies een andere, of typ wat er ontstaat.")
 CONFLICT = "Iemand anders wijzigde het scenario intussen; ik heb niets opgeslagen. Vraag het opnieuw."
+#: Een antwoord zonder stap terwijl meer stappen openstaan: de code raadt niet en zegt dat er niets is opgeslagen.
+STAP_ONBEKEND = ("Ik weet niet bij welke stap dit antwoord hoort, dus ik heb niets opgeslagen. Beantwoord de vraag "
+                 "hieronder opnieuw.")
+#: De stap van het antwoord staat niet (meer) in het scenario, of de api schreef geen nieuwe revisie.
+NIET_OPGESLAGEN = ("Dat antwoord kon ik niet in het scenario zetten: de stap staat er niet (meer) in. Ik heb niets "
+                   "opgeslagen.")
 
 
 def is_aanvulvraag(vraag: str) -> bool:
@@ -197,11 +203,17 @@ def _reden(bepaling: str, herkomst: str, plek: int, voorstel: bool, relatie: dic
     stand = "nog een voorstel" if voorstel else "beoordeeld"
     if relatie is None:
         return f"{KLASSE} {waar}, {van}; {stand}"
+    return f"{KLASSE} {waar}, {van}; {stand}; {relatiezin(relatie, 'haar')}"
+
+
+def relatiezin(relatie: dict[str, Any], naar: str) -> str:
+    """De relatie die een kandidaat draagt, in woorden: één bron voor de reden van de optie en de toelichting van de
+    kaart, zodat die elkaar niet tegenspreken (nameting 4)."""
     leesvorm = str(RELATIETYPEN.get(str(relatie.get("type")), {}).get("leesvorm") or relatie.get("type"))
     rechtsfeit = " ".join(str((relatie.get("van") or {}).get("tekst") or "").split())[:120]
     door = f"het rechtsfeit “{rechtsfeit}”" if rechtsfeit else "een rechtsfeit van deze stap"
     rstand = " (de relatie is nog een voorstel)" if relatie.get("lifecycle") == VOORSTEL else ""
-    return f"{KLASSE} {waar}, {van}; {stand}; {door} {leesvorm} haar{rstand}"
+    return f"{door} {leesvorm} {naar}{rstand}"
 
 
 def _actueel(e: dict[str, Any]) -> bool:
@@ -251,6 +263,7 @@ def kandidaten(weergaven: list[dict[str, Any]], rechtsfeit_ids: tuple[str, ...] 
             gedragen = not voorstel or relatie is not None
             uit[eid] = {"id": eid, "tekst": " ".join(str(e.get("tekst") or "").split())[:300], "bepaling": bepaling,
                         "voorstel": voorstel, "reden": _reden(bepaling, herkomst, plek, voorstel, relatie),
+                        "relatie": relatie,
                         "sterk": herkomst == STAP_BRON and plek < 2 and gedragen,
                         "_rang": (herkomst != STAP_BRON, plek == 2, not gedragen, voorstel, len(uit))}
     gerangschikt = sorted(uit.values(), key=lambda k: k["_rang"])[:MAX_LIJST]
@@ -415,12 +428,36 @@ def optielabel(k: dict[str, Any]) -> str:
     return f"{k['tekst']} ({k['bepaling']}){voorbehoud}"[:300]
 
 
+def toelichting(stap: dict[str, Any], gekozen: list[dict[str, Any]]) -> str:
+    """De toelichting op de kaart. Draagt een relatie een kandidaat op de kaart, dan noemt de toelichting die relatie (uit
+    `relatiezin`, dezelfde bron als de reden van de optie) in plaats van de gaten van de stap, die zeggen dat de relaties
+    er niets over zeggen: de stap zelf legt het verband nog niet, haar bronnen wel."""
+    kop = f"Stap {stap.get('nr')}: {stap.get('gebeurtenis')}."
+    relaties = [f"{relatiezin(k['relatie'], 'de rechtsbetrekking die als optie op de kaart staat')}" for k in gekozen
+                if k.get("relatie")]
+    if relaties:
+        return (f"{kop} In de bronnen van deze stap {'; '.join(relaties)}. Het scenario legt dat verband nog niet vast: "
+                "dat doe je met je antwoord.")
+    gaten = "; ".join(str(g.get("reden") or "") for g in stap.get("gaten") or [] if g.get("code") in VRAAG_GATEN)
+    return f"{kop} {gaten}".strip()
+
+
+def stap_van_antwoord(voorstel: dict[str, Any]) -> str:
+    """De stap waar een antwoord zonder stap bij hoort: alleen als er precies één stap openstaat, anders leeg (de code
+    raadt niet)."""
+    open_ = []
+    sid = ""
+    while (s := open_gat(voorstel, sid)) is not None and len(open_) < 2:
+        sid = str(s.get("stap_id") or "")
+        open_.append(sid)
+    return open_[0] if len(open_) == 1 else ""
+
+
 def vraagkaart(scenario_id: str, stap: dict[str, Any], vraag: str, gekozen: list[dict[str, Any]], *, nr: int,
                totaal: int) -> dict[str, Any]:
-    gaten = "; ".join(str(g.get("reden") or "") for g in stap.get("gaten") or [] if g.get("code") in VRAAG_GATEN)
     return {"intake_id": intake_id(scenario_id, totaal), "modus": "scenario", "soort": "vraag", "stap": STAP,
             "nr": min(nr, 40), "totaal": min(max(totaal, nr), 40), "vraag": vraag[:500],
-            "toelichting": f"Stap {stap.get('nr')}: {stap.get('gebeurtenis')}. {gaten}".strip()[:1000],
+            "toelichting": toelichting(stap, gekozen)[:1000],
             "opties": [{"label": optielabel(k), "waarde": k["id"], "bron": {}, "omschrijving": str(k.get("reden") or "")}
                        for k in gekozen],
             "meerkeuze": False, "vrije_tekst": True, "overslaanbaar": True,
