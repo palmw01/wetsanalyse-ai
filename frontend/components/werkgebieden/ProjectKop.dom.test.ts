@@ -51,11 +51,15 @@ describe("de kop", () => {
     expect(tabs.getByText(/Gesprekken/).textContent).toContain("3");
     expect(tabs.getByText(/Bronnen/).textContent).toContain("2");
     fireEvent.click(screen.getByLabelText("Meer voor dit werkgebied"));
-    // De PDF en het rapport als JSON zijn de enige exports (9 dec 2026), in hetzelfde menu ⋯; verwijderen onderaan.
+    // Eén regel *Exporteren* die openklapt naar PDF en JSON (9 dec 2026), in hetzelfde menu ⋯; verwijderen onderaan.
     const menu = within(screen.getByRole("menu"));
     expect(menu.queryByText("Download als Markdown")).toBeNull();
-    expect(menu.getByText("PDF van het werkgebied")).toBeTruthy();
-    expect(menu.getByText("Rapport als JSON")).toBeTruthy();
+    expect(menu.queryByText("PDF")).toBeNull();
+    const exporteren = menu.getByRole("menuitem", { name: /Exporteren/ });
+    expect(exporteren.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(exporteren);
+    expect(exporteren.getAttribute("aria-expanded")).toBe("true");
+    expect(menu.getAllByRole("menuitem").map((m) => m.textContent?.trim()).slice(0, 3)).toEqual(["Exporteren", "PDF", "JSON"]);
     expect(screen.queryByRole("button", { name: "Exporteren" })).toBeNull();
     fireEvent.click(menu.getByText("Verwijderen"));
     fireEvent.click(menu.getByText("Verwijderen?"));

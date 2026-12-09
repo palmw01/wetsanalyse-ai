@@ -115,8 +115,8 @@ export function praktijkvoorbeeldenVan(wg: { praktijkvoorbeeld?: string; praktij
  *  hetzelfde rapport als JSON zijn de enige exports van Lex (besluit gebruiker 9 dec 2026): geen Markdown, geen export
  *  per artefact. */
 export const WERKGEBIED_EXPORT_FORMATEN = [
-  { formaat: "pdf" as const, label: "PDF van het werkgebied", uitleg: "dossier, bronnen met wettekst, annotaties en begrippen" },
-  { formaat: "json" as const, label: "Rapport als JSON", uitleg: "hetzelfde document, machineleesbaar, met schema (v2)" },
+  { formaat: "pdf" as const, label: "PDF", uitleg: "dossier, bronnen met wettekst, annotaties en begrippen" },
+  { formaat: "json" as const, label: "JSON", uitleg: "hetzelfde rapport, machineleesbaar, met schema (v2)" },
 ];
 
 export const ROL_LABEL: Record<BronRol, string> = {

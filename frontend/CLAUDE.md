@@ -367,8 +367,8 @@ Samenhang van een werkgebied (begrippen als toevoeging) roept `useGraafStand` no
     verwijst daarheen en de kop bewerkt niets (8 dec 2026; de knop *Dossier* in de kop is weg sinds 9 dec 2026). `?bewerk=1` opent het formulier nog meteen. Een keuze die meteen geldt (klasse,
     rol) en een selectie in een boom (*Bronnen koppelen*) vallen erbuiten. `app/knoppen.test.ts` bewaakt het;
   - **exporteren is alleen het rapport van het werkgebied, als PDF of JSON** (besluit gebruiker 9 dec 2026): bovenaan in het menu ⋯ van
-    `ProjectKop` (`ExportRegels` in `ExportKnop.tsx`, met `WERKGEBIED_EXPORT_FORMATEN` en de keuze *Alleen beoordeeld* /
-    *Met de voorstellen van Lex*). Geen exportknop of exportmenu op een andere pagina, in een paneel of in *Groot bekijken*,
+    `ProjectKop`: één regel *Exporteren* die in het menu openklapt naar *PDF* en *JSON* (`ExportRegels` in `ExportKnop.tsx`,
+    met `WERKGEBIED_EXPORT_FORMATEN`), zoals *Verbruik resetten* in de regel zelf verandert. Geen tweede PDF-keuze. Geen exportknop of exportmenu op een andere pagina, in een paneel of in *Groot bekijken*,
     en geen Markdown: `app/knoppen.test.ts` eist dat `ProjectKop` de enige gebruiker van `ExportRegels` is. De
     exportroutes van de api blijven bestaan (rapport, MCP), de werkplek biedt ze niet aan;
   - **menu's** delen één rijstijl (`components/ui/Menu`: `MENU_RIJ`, `MENU_PANEEL`);
@@ -2479,9 +2479,9 @@ agent-ronde) en zijn meteen `human_approved`.
 ### Het werkgebied exporteren
 
 De enige export in de werkplek (besluit gebruiker 9 dec 2026): het **rapport van het werkgebied als PDF of als JSON**
-(`WERKGEBIED_EXPORT_FORMATEN`), bovenaan in het menu ⋯ van `ProjectKop` (`exporteerWerkgebied`, `GET …/export`). Het komt uit één document in de api (`api/app/werkgebied_rapport.py`,
-ADR-009). Standaard staat alleen in het rapport wat een jurist beoordeelde (WA TRM H1, 8 nov 2026); het vinkje *Met de
-voorstellen van Lex* (`voorstellenKeuze` op `ExportRegels`) vraagt `inhoud=alles`. Het rapport gaat over de stand van nu.
+(`WERKGEBIED_EXPORT_FORMATEN`), onder *Exporteren* in het menu ⋯ van `ProjectKop` (`exporteerWerkgebied`, `GET …/export`). Het komt uit één document in de api (`api/app/werkgebied_rapport.py`,
+ADR-009). In het rapport staat alleen wat een jurist beoordeelde (WA TRM H1, 8 nov 2026; `inhoud=beoordeeld`). De keuze
+voor de voorstellen van Lex is weg (9 dec 2026: één PDF); de api kent `inhoud=alles` nog. Het rapport gaat over de stand van nu.
 De route krijgt een ruime timeout, want hij leest de bronbomen. De andere exportroutes van de api (annotatie, begrippen,
 open punten, validatiegevallen, herleiding, het diagram) blijven bestaan, maar de werkplek biedt ze niet aan.
 

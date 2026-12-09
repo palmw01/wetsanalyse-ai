@@ -69,7 +69,7 @@ export function ProjectKop({ tab }: { tab: ProjectTab }) {
               rechts={<MeerMenu label="Meer voor dit werkgebied" maat="sm" breedte="w-64">
                 {(sluit) => <>
                   <ExportRegels sluit={sluit} onFout={setFout} formaten={WERKGEBIED_EXPORT_FORMATEN}
-                    onDownload={(f, o) => exporteerWerkgebied(wg.id, f, o)} voorstellenKeuze />
+                    onDownload={(f) => exporteerWerkgebied(wg.id, f)} />
                   <MenuVerwijder ariaLabel={verwijderLabel("werkgebied")} titel={VERWIJDER_UITLEG.werkgebied} onBevestig={verwijder} />
                 </>}
               </MeerMenu>} />
