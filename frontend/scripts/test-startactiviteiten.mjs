@@ -107,6 +107,9 @@ try {
   await kaart.locator("[data-startactiviteiten-set]").waitFor();
   assert.deepEqual(patches.at(-1).activiteiten, { gekozen: ADVIES.activiteiten, redenen: {} });
   await kaart.getByText("Advies overgenomen").waitFor();
+  // Na de keuze: het open punt is weg (het hielp bij het kiezen), de notities staan bij de gekozen activiteiten.
+  assert.equal(await kaart.getByText(ADVIES.open_punt).count(), 0, "na de keuze geen open punt meer");
+  await kaart.locator("[data-startactiviteiten-set]").getByText("alleen gegevensmodel en regelmodel").waitFor();
 
   // Aanpassen: 6 eruit, 3c erbij. Zonder redenen kan opslaan niet.
   await kaart.getByRole("button", { name: "Startactiviteiten bewerken" }).click();

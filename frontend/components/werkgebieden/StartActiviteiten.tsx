@@ -20,8 +20,9 @@ import type { ActiviteitenKeuze } from "@/lib/types";
 const STAND_LABEL = {
   geen_advies: { toon: "neutraal", tekst: "Geen advies" },
   voorstel: { toon: "geel", tekst: "Voorstel" },
-  overgenomen: { toon: "groen", tekst: "Advies overgenomen" },
-  aangepast: { toon: "groen", tekst: "Eigen set" },
+  // Een stand, geen oordeel: overnemen of afwijken is allebei goed, dus neutraal (melding gebruiker 9 dec 2026).
+  overgenomen: { toon: "neutraal", tekst: "Advies overgenomen" },
+  aangepast: { toon: "neutraal", tekst: "Eigen set" },
 } as const;
 
 const naam = (code: string) => {
@@ -88,7 +89,8 @@ export function StartActiviteiten({ alleenLezen = false }: { alleenLezen?: boole
         </Regels>
       )}
 
-      {!bewerk.open && advies?.open_punt && <Melding type="uitleg" compact className="mt-3">{advies.open_punt}</Melding>}
+      {/* Het open punt gaat over de afleiding van het advies en helpt bij het kiezen; na de keuze is het ruis. */}
+      {!bewerk.open && s === "voorstel" && advies?.open_punt && <Melding type="uitleg" compact className="mt-3">{advies.open_punt}</Melding>}
 
       {!bewerk.open && s === "voorstel" && advies && (
         <Lijst label="Advies" className="mt-3">
@@ -121,7 +123,9 @@ export function StartActiviteiten({ alleenLezen = false }: { alleenLezen?: boole
         <div className="mt-3" data-startactiviteiten-set>
           <p className="text-sm font-medium text-ink">Gekozen set</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink">
-            {keuze.gekozen.map((c) => <li key={c}>{naam(c)}</li>)}
+            {keuze.gekozen.map((c) => (
+              <li key={c}>{naam(c)}{advies?.notities[c] && <span className="text-muted"> – {advies.notities[c]}</span>}</li>
+            ))}
           </ul>
           {(wg.activiteiten_afwijkingen ?? []).length > 0 && (
             <>
