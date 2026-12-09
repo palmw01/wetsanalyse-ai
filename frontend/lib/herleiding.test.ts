@@ -1,19 +1,12 @@
 // De herleiding in de werkplek (G4): de vorm, de links per schakel en wat een schakel naast zijn naam draagt.
 import { describe, expect, it } from "vitest";
 
-import { isIngang, parseHerleiding, rijHref, schakelHref, schakelMeta, type HerleidingRij, type Schakel } from "./herleiding";
+import { parseHerleiding, rijHref, schakelHref, schakelMeta, type HerleidingRij, type Schakel } from "./herleiding";
 
 const bron: Schakel = { soort: "bronnode", id: "urn:bwb:BWBR0004770:artikel:9:lid:2", label: "Artikel 9, lid 2",
   rol_bronselectie: "context", jci: "jci1.3:c:BWBR0004770&artikel=9&lid=2" };
 
 describe("herleiding", () => {
-  it("kent twee ingangen", () => {
-    expect(isIngang("soort")).toBe(true);
-    expect(isIngang("scenario")).toBe(true);
-    expect(isIngang("toets")).toBe(false);
-    expect(isIngang(null)).toBe(false);
-  });
-
   it("een antwoord zonder groepen, telling of ketens is een fout, geen leeg overzicht", () => {
     const goed = { schema: "herleiding-v1", werkgebied_id: "wg1", werkgebied: "x", ingang: "soort", op: "",
       telling: { rijen: 0, zonder_bron: 0, rust_op_contextbron: 0 }, groepen: [] };

@@ -17,7 +17,7 @@ export interface Geldigheid {
 }
 
 /** Rang en geldigheid op een blok of bepaling; `null` als de code ze niet kent. */
-export interface MetRang { rang?: Rang | null; geldigheid?: Geldigheid | null }
+interface MetRang { rang?: Rang | null; geldigheid?: Geldigheid | null }
 
 /** Een wettelijke definitie (`bronmodel.antwoord.Definitie`). `bereik` is de geldingsformule zelf ("Deze wet");
  *  `bereik_soort` en `bereik_waarde` zeggen het in woorden (`lib/geldigheid.ts`), en `gebruikt` zijn de begrippen uit

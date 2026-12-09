@@ -29,11 +29,6 @@ export interface RegelVoorbeeld {
   van_geval?: GevalVerwijzing[];
 }
 
-/** De invoer van een voorbeeld per invoerbegrip, met de naam van het begrip ("dagtekening: 10-05-2026"). */
-export function voorbeeldWaarden(regel: Regel, v: RegelVoorbeeld): string[] {
-  return (v.waarden ?? []).map((w) => `${begripNaam(regel, w.begrip_id)}: ${w.waarde}`);
-}
-
 /** De voorbeelden van één geval als tabel (V3, de vorm van de praktijk): een kolom per voorbeeld, een rij per
  *  invoerbegrip met zijn waarde. Alleen als minstens één voorbeeld zijn invoer per begrip noemt; anders `null`. */
 export function voorbeeldTabel(regel: Regel, voorbeelden: RegelVoorbeeld[]):
@@ -199,7 +194,7 @@ export interface RegelBerekend {
   stappen: string[];
   reden?: string;
 }
-export interface RegelRekenen {
+interface RegelRekenen {
   /** Kan de evaluator deze regel narekenen? Zo niet, dan zeggen `redenen` waarom (één keer, bovenaan). */
   kan: boolean;
   redenen: string[];
@@ -250,15 +245,6 @@ export function isGeaccordeerd(r: Pick<Regel, "status">): boolean {
 /** De naam van een begrip zoals de regel hem kent, of het id als het begrip er (nog) niet is. */
 export function begripNaam(r: Pick<Regel, "begrippen">, id: string): string {
   return r.begrippen[id]?.naam || id;
-}
-
-/** De invoer van een regel, gesplitst: begrippen en parameters (een vaste waarde met een eigen begrip). */
-export function invoerVan(r: Pick<Regel, "inhoud" | "begrippen">): { invoer: string[]; parameters: string[] } {
-  const naam = (id: string) => begripNaam(r, id);
-  return {
-    invoer: r.inhoud.invoer.filter((i) => i.rol !== "parameter").map((i) => naam(i.begrip_id)),
-    parameters: r.inhoud.invoer.filter((i) => i.rol === "parameter").map((i) => naam(i.begrip_id)),
-  };
 }
 
 /** De voorbeelden van één geval (leeg label bij een regel met één geval). */

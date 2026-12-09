@@ -99,12 +99,6 @@ export function blokkeert(p: Pick<OpenPunt, "soort" | "status">): boolean {
   return BLOKKERENDE_STANDEN.includes(p.status);
 }
 
-/** De punten bij één geval van een regel; met `geval` leeg de punten op de regel zelf. */
-export function puntenBij(punten: OpenPunt[], regelId: string, geval = ""): OpenPunt[] {
-  return punten.filter((p) => p.inhoud.hangt_aan.some((a) =>
-    geval ? a.soort === "geval" && a.id === regelId && a.geval === geval : a.soort === "regel" && a.id === regelId));
-}
-
 /** Eerst wat open is en tegenhoudt, dan de andere open punten, dan wat gesignaleerd, gekozen of getoetst is. */
 export function ordenPunten(punten: OpenPunt[]): OpenPunt[] {
   const rang = (p: OpenPunt) => (blokkeert(p) ? 0 : p.status === "gesignaleerd" ? 1 : 2);

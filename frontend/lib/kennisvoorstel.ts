@@ -51,7 +51,7 @@ export const VOORSTELSTATUS_TOON: Record<VoorstelStatus, StatusToon> = {
   teruggetrokken: "neutraal",
 };
 
-export interface VoorstelHerkomst {
+interface VoorstelHerkomst {
   gesprek_id: string; run_id: string; nr: number; citaat: string; oordeel: string; peildatum: string;
   toelichting: string; door: string; op: string;
   /** Bij een document: waar de regel staat. */
@@ -61,7 +61,7 @@ export interface VoorstelHerkomst {
 /** Wat de kennisbank vraagt (P6): soort, versie, datum, eventueel einddatum, en wie het vaststelde. */
 export interface KennisGegevens { soort: KennisSoort; versie: string; datum: string; geldig_tot: string; vaststeller: string }
 
-export interface VoorstelBesluitInfo {
+interface VoorstelBesluitInfo {
   besluit: string; reden: string; door: string; op: string; waar?: string; link?: string;
   /** Bij opname in de kennisbank (T3): het stuk, de versie die het verving, en de gegevens zoals opgenomen. */
   kennisbank_id?: string; vervangt?: string; kennis?: KennisGegevens;

@@ -105,7 +105,7 @@ function voorbeeldenVan(wg: Werkgebied): VoorbeeldRegel[] {
 }
 
 /** Wat de api krijgt: de gevulde voorbeelden in de volgorde van het formulier, bestaande met hun id. */
-export function teBewarenVoorbeelden(r: VoorbeeldRegel[]): { id?: string; tekst: string }[] {
+function teBewarenVoorbeelden(r: VoorbeeldRegel[]): { id?: string; tekst: string }[] {
   return r.filter((v) => v.tekst.trim()).map((v) => ({ ...(v.id ? { id: v.id } : {}), tekst: v.tekst.trim() }));
 }
 

@@ -44,7 +44,7 @@ export interface Bronnenlijst {
 }
 
 /** De naam van de groep per brontype (ADR-013), in de volgorde van `bronmodel.extern.BRONTYPEN`. */
-export const BRONTYPE_NAAM: Record<string, string> = {
+const BRONTYPE_NAAM: Record<string, string> = {
   wettekst_live: "Wetgeving buiten de kennisgraaf", kamerstuk: "Parlementaire stukken",
   bekendmaking: "Staatsblad en Staatscourant", uitspraak: "Uitspraken", standpunt: "Kennisgroepstandpunten (beleid)",
   eu: "EU-recht", regel: "Afleidingsregels (analyse-uitkomst)",

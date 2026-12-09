@@ -10,6 +10,7 @@ import { aantal } from "./aantal";
 //
 // Pure functies, zodat ze zonder DOM te testen zijn (lib/bronselectie.test.ts).
 
+/** @public Gelezen door een drift-test buiten de frontend (tests/poort/test_waardensets.py). */
 export type Voortgang = "niet_gestart" | "in_behandeling" | "voorlopig_afgerond" | "beoordeeld";
 /** `niet_gekozen`: bij het beantwoorden van het kaartje niet aangevinkt (de api leidt het af uit de fase). Er is
  *  geen *later*: wie de vragen doorloopt, kiest; opnieuw doorlopen maakt er weer een keuze van. */

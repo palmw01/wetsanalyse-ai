@@ -40,7 +40,7 @@ export const STATUS_LABEL: Record<WerkgebiedStatus, string> = {
 /** Startactiviteit a van de Leidraad (§2.2): aanleiding, context en doel. De aanleiding en het doel hebben ook een code
  *  uit een vaste lijst (`aanleiding_code`, `doel_codes`); de tekst licht die toe. Ze staan in het blok
  *  *Startactiviteiten*, samen met b (projecttypologie) en c (de activiteiten), en niet in de analyseopdracht. */
-export const STARTACTIVITEIT_A_VELDEN = [
+const STARTACTIVITEIT_A_VELDEN = [
   { veld: "aanleiding", label: "Aanleiding" },
   { veld: "context", label: "Context" },
   { veld: "doel", label: "Doel" },

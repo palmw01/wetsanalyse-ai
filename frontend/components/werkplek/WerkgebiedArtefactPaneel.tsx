@@ -153,7 +153,7 @@ export function WerkgebiedArtefactPaneel({ doel, variant = "side", bewaker, onOn
 /** *Vraag Lex* over wat het paneel toont: het werkgebied, een begrip of een deelvraag. */
 /** Het onderwerp van *Vraag Lex* in de kop: elk soort artefact heeft er een (`app/vraagLex.test.ts` bewaakt het). Een
  *  verzameling is een artefact van het werkgebied, een object zichzelf; zonder id valt het terug op de verzameling. */
-export function vraagOverVan(doel: WerkgebiedArtefact, titel: string): Onderwerp {
+function vraagOverVan(doel: WerkgebiedArtefact, titel: string): Onderwerp {
   const wg = doel.werkgebied_id;
   const obj = (soort: "begrip" | "deelvraag" | "regel" | "scenario", id: string | undefined, anders: ArtefactSoortWg) =>
     id ? { soort, werkgebied_id: wg, id, label: titel } as Onderwerp : artefactOnderwerp(wg, anders);

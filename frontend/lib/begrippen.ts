@@ -301,7 +301,7 @@ export function interpretatiebronUit(r: { soort: string; vindplaats: string; dui
 }
 
 /** Waarmee een begrip gevalideerd is: "naspeling van scenario S01 (Ouder vraagt aan)" of "review (uitvoering)". */
-export function validatieZin(v: BegripValidatie): string {
+function validatieZin(v: BegripValidatie): string {
   const w = v.waarmee;
   if (w.soort === "naspeling") return `naspeling van scenario ${w.sid ?? ""}${w.scenario ? ` (${w.scenario})` : ""}`.trim();
   return `review (${w.discipline})`;

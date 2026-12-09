@@ -82,7 +82,7 @@ export interface ScenarioKaartStap { gebeurtenis: string; moment: string; soort:
 
 /** Bij de stap `scenario` (G10c, api `gesprek_contracts.ScenarioKaart`): de opzet van Lex of je eerdere antwoord, de
  *  vragen van Lex (wat het praktijkvoorbeeld niet zegt), en bij een variant de gebeurtenissen van het happy scenario. */
-export interface ScenarioKaart {
+interface ScenarioKaart {
   stappen: ScenarioKaartStap[];
   rechtssubject: { rol: string; naam: string };
   vragen: string[];

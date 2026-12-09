@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   BLOKKERENDE_STANDEN, BRONSOORT_LABEL, METHODE_LABEL, VORM_LABEL, aanSoorten, aanhakingTekst, besluitFout, blokkeert,
-  alleOnderbouwing, filterPunten, inhoudMetToets, keuzeZin, uitkomstUitVondsten, vondstenVoor, nieuwePuntInhoud, nieuwFout, ordenPunten, puntenBij, telPer, vraagOnderwerp, kanOnderbouwen, onderbouwOnderwerp,
+  alleOnderbouwing, filterPunten, inhoudMetToets, keuzeZin, uitkomstUitVondsten, vondstenVoor, nieuwePuntInhoud, nieuwFout, ordenPunten, telPer, vraagOnderwerp, kanOnderbouwen, onderbouwOnderwerp,
   type OpenPunt,
 } from "./openPunten";
 
@@ -34,11 +34,6 @@ describe("de vorm volgt de api (open_punt_contracts.py)", () => {
 
 describe("open punten bij een regel", () => {
   const opRegel = punt({ id: "p1" });
-  const opGeval = punt({ id: "p2" }, { hangt_aan: [{ soort: "geval", id: "r4", geval: "2" }] });
-  it("op de regel of op één geval", () => {
-    expect(puntenBij([opRegel, opGeval], "r4").map((p) => p.id)).toEqual(["p1"]);
-    expect(puntenBij([opRegel, opGeval], "r4", "2").map((p) => p.id)).toEqual(["p2"]);
-  });
   it("elk open punt houdt tegen, ook een onderzoekspunt (20 nov 2026); eerst wat tegenhoudt", () => {
     const onderzoek = punt({ id: "p3", soort: "onderzoekspunt", soort_naam: "onderzoekspunt" }, { lezingen: [] });
     const gekozen = punt({ id: "p4", status: "gekozen" });
