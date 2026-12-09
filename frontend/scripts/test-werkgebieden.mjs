@@ -368,18 +368,22 @@ try {
   // Het dossier is een eigen pagina (zonder de tabs): terug naar het werkgebied voor de historie.
   await page.goto(`${base}/werkgebieden/wg1`);
   // Het rapport: standaard alleen wat een jurist beoordeelde, met het vinkje ook de voorstellen van Lex (WA TRM H1).
-  const exporteer = async (met) => {
-    // De enige export: de PDF van het werkgebied, in het menu ⋯ van de kop (9 dec 2026).
+  const exporteer = async (met, regel, formaat) => {
+    // De enige exports: de PDF en het rapport als JSON, in het menu ⋯ van de kop (9 dec 2026).
     await page.locator("[data-paginakop]").getByRole("button", { name: "Meer voor dit werkgebied" }).click();
     if (met) await page.locator("[data-met-voorstellen]").click();
-    await page.getByRole("menuitem", { name: /PDF van het werkgebied/ }).click();
-    for (let i = 0; i < 60 && !requests.some((r) => r.p.endsWith("/export") && r.q.includes(`inhoud=${met ? "alles" : "beoordeeld"}`)); i++)
+    await page.getByRole("menuitem", { name: regel }).click();
+    for (let i = 0; i < 60 && !requests.some((r) => r.p.endsWith("/export") && r.q.includes(`formaat=${formaat}`)
+      && r.q.includes(`inhoud=${met ? "alles" : "beoordeeld"}`)); i++)
       await page.waitForTimeout(50);
   };
-  await exporteer(false);
-  await exporteer(true);
-  assert.deepEqual(requests.filter((r) => r.p === "/api/werkgebieden/wg1/export").map((r) => new URLSearchParams(r.q).get("inhoud")),
-    ["beoordeeld", "alles"]);
+  await exporteer(false, /PDF van het werkgebied/, "pdf");
+  await exporteer(true, /PDF van het werkgebied/, "pdf");
+  await exporteer(false, /Rapport als JSON/, "json");
+  assert.deepEqual(requests.filter((r) => r.p === "/api/werkgebieden/wg1/export").map((r) => {
+    const q = new URLSearchParams(r.q);
+    return `${q.get("formaat")}:${q.get("inhoud")}`;
+  }), ["pdf:beoordeeld", "pdf:alles", "json:beoordeeld"]);
   await page.getByRole("navigation", { name: "Werkgebied" }).getByRole("link", { name: "Historie" }).click();
   await page.waitForURL("**/werkgebieden/wg1/historie");
   assert.equal(await page.getByRole("navigation", { name: "Werkgebied" }).getByRole("link", { name: "Historie" })
@@ -561,7 +565,7 @@ try {
   assert.equal(requests.filter((r) => r.m === "DELETE" && r.p === "/api/werkgebieden/wg1").at(-1).q, "?verwachte_revisie=1");
   assert.deepEqual(errors, []);
   controleerOnbekend();
-  console.log("Browser OK: overzicht met status, tellers, zoeken en Door mij bewerkt, aanmaken via Lex, het projectoverzicht en de tabs als paden, bron opnemen in een venster (ongeldig/idempotent/422/context), rol wijzigen, revisieconflict, inventaris met open punt en signalen, tab in de URL, historie, samenhang met opnemen vanuit de inspector, weghalen met bevestiging, opnemen vanaf een annotatie met herkansing na 412, smal scherm, verwijderen op de pagina (met 412) en in de lijst, de verwijderd-stand, het rapport standaard alleen beoordeeld en met het vinkje met voorstellen.");
+  console.log("Browser OK: overzicht met status, tellers, zoeken en Door mij bewerkt, aanmaken via Lex, het projectoverzicht en de tabs als paden, bron opnemen in een venster (ongeldig/idempotent/422/context), rol wijzigen, revisieconflict, inventaris met open punt en signalen, tab in de URL, historie, samenhang met opnemen vanuit de inspector, weghalen met bevestiging, opnemen vanaf een annotatie met herkansing na 412, smal scherm, verwijderen op de pagina (met 412) en in de lijst, de verwijderd-stand, het rapport als PDF (standaard alleen beoordeeld, met het vinkje met voorstellen) en als JSON.");
 } catch (e) {
   await foto("fout");
   throw e;

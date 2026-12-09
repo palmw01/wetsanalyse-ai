@@ -30,15 +30,16 @@ describe("één bedieningsstijl", () => {
   });
 
   // Besluit gebruiker 6 nov 2026: een klein gereedschap krijgt op een telefoon geen eigen regel. Besluit 9 dec 2026:
-  // De enige export is de PDF van het werkgebied, in het menu ⋯ van zijn kop (besluit gebruiker 9 dec 2026): geen
-  // exportknop, geen kopie als Markdown en geen JSON, CSV of Turtle per artefact.
-  it("de enige export is de PDF van het werkgebied, onder het menu ⋯", () => {
+  // De enige exports zijn de PDF van het werkgebied en hetzelfde rapport als JSON, in het menu ⋯ van zijn kop (besluit
+  // gebruiker 9 dec 2026): geen exportknop, geen Markdown en geen JSON, CSV of Turtle per artefact.
+  it("de enige export is het rapport van het werkgebied (PDF en JSON), onder het menu ⋯", () => {
     const gebruikers = readdirSync(join(ROOT, "components"), { recursive: true }).map(String)
       .filter((f) => /\.tsx$/.test(f) && !/\.test\./.test(f) && /<ExportRegels\b|<ExportKnop\b/.test(bron(`components/${f}`)));
     expect(gebruikers).toEqual(["werkgebieden/ProjectKop.tsx"]);
     const kop = bron("components/werkgebieden/ProjectKop.tsx");
     expect(kop).toMatch(/rechts=\{<MeerMenu[\s\S]*<ExportRegels\b/);
-    expect(bron("lib/werkgebied.ts")).toMatch(/WERKGEBIED_EXPORT_FORMATEN[^=]*= \[\s*\{ formaat: "pdf"[^\]]*\];/);
+    const formaten = bron("lib/werkgebied.ts").match(/WERKGEBIED_EXPORT_FORMATEN[^=]*= \[([^\]]*)\];/)?.[1] ?? "";
+    expect([...formaten.matchAll(/formaat: "(\w+)"/g)].map((m) => m[1])).toEqual(["pdf", "json"]);
     expect(bron("components/werkplek/ExportKnop.tsx")).not.toMatch(/export function ExportKnop|Kopieer als Markdown/);
     expect(bron("components/ui/Pagina.tsx")).toMatch(/flex items-center justify-end gap-2 sm:contents/);
   });

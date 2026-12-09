@@ -86,7 +86,7 @@ describe("de lijst", () => {
 });
 
 describe("geen lijsten voor buiten (9 dec 2026)", () => {
-  it("de enige export is de PDF van het werkgebied: hier staat geen exportmenu", async () => {
+  it("de enige export is het rapport van het werkgebied: hier staat geen exportmenu", async () => {
     render(h(OpenPuntenLijst, { werkgebiedId: "wg1", naam: "Termijnen" }));
     await screen.findByText("Vraag p1");
     expect(screen.queryByLabelText("Exporteren")).toBeNull();

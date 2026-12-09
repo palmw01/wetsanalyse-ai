@@ -1891,7 +1891,7 @@ export async function haalBegripRevisies(id: string, begripId: string): Promise<
 
 /** Het begrippenkader van het werkgebied als bestand; de naam komt van de server. */
 
-/** Het hele werkgebied als PDF, op de stand van nu; de naam komt van de server. Standaard alleen wat een jurist
+/** Het hele werkgebied als PDF of als JSON-rapport, op de stand van nu; de naam komt van de server. Standaard alleen wat een jurist
  *  beoordeelde (de api: `inhoud=beoordeeld`); met `metVoorstellen` ook de voorstellen van Lex. */
 export async function exporteerWerkgebied(id: string, formaat: ExportFormaat = "pdf",
   opties?: { metVoorstellen: boolean }): Promise<void> {

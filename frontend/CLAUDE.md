@@ -366,10 +366,10 @@ Samenhang van een werkgebied (begrippen als toevoeging) roept `useGraafStand` no
     artefact Dossier (`GegevensFormulier`, de startactiviteiten); het overzicht (*Dossier* bij elk blok)
     verwijst daarheen en de kop bewerkt niets (8 dec 2026; de knop *Dossier* in de kop is weg sinds 9 dec 2026). `?bewerk=1` opent het formulier nog meteen. Een keuze die meteen geldt (klasse,
     rol) en een selectie in een boom (*Bronnen koppelen*) vallen erbuiten. `app/knoppen.test.ts` bewaakt het;
-  - **exporteren is alleen de PDF van het werkgebied** (besluit gebruiker 9 dec 2026): bovenaan in het menu ⋯ van
+  - **exporteren is alleen het rapport van het werkgebied, als PDF of JSON** (besluit gebruiker 9 dec 2026): bovenaan in het menu ⋯ van
     `ProjectKop` (`ExportRegels` in `ExportKnop.tsx`, met `WERKGEBIED_EXPORT_FORMATEN` en de keuze *Alleen beoordeeld* /
     *Met de voorstellen van Lex*). Geen exportknop of exportmenu op een andere pagina, in een paneel of in *Groot bekijken*,
-    en geen kopie als Markdown: `app/knoppen.test.ts` eist dat `ProjectKop` de enige gebruiker van `ExportRegels` is. De
+    en geen Markdown: `app/knoppen.test.ts` eist dat `ProjectKop` de enige gebruiker van `ExportRegels` is. De
     exportroutes van de api blijven bestaan (rapport, MCP), de werkplek biedt ze niet aan;
   - **menu's** delen één rijstijl (`components/ui/Menu`: `MENU_RIJ`, `MENU_PANEEL`);
   - **⋯ staat op mobiel rechts boven de hoofdknoppen** (besluit gebruiker 6 nov 2026, `KleineActies` in
@@ -1951,7 +1951,7 @@ geen regels op (R5/R6 wachten op het akkoord over de agentische laag): je leest,
   formuleringen onder één begrip) staat als voorstel.
 - **De vorm van het beleid** (G2): bij ontbrekend uitvoeringsbeleid met *signaleren* kies je de vorm (`data-besluit-vorm`:
   een beleidsregel of een intern document; `VORM_LABEL`). De lijsten per geadresseerde staan niet meer in de werkplek
-  (9 dec 2026: de enige export is de PDF van het werkgebied); de api-route `open-punten/export` blijft.
+  (9 dec 2026: de enige export is het rapport van het werkgebied, als PDF of JSON); de api-route `open-punten/export` blijft.
 - **Validatiegevallen** (G16, stap 1; `Validatiegevallen` onder de keten, rekenkern `lib/validatiegevallen.ts` met een
   drifttest op `api/app/validatiegevallen.py`): de beoordeelde voorbeelden van regels en begrippen per object, met het
   oordeel en of het object geaccordeerd is. Alleen lezen, zonder export.
@@ -2477,8 +2477,8 @@ agent-ronde) en zijn meteen `human_approved`.
 
 ### Het werkgebied exporteren
 
-De enige export in de werkplek (besluit gebruiker 9 dec 2026): de **PDF van het werkgebied**, bovenaan in het menu ⋯ van
-`ProjectKop` (`exporteerWerkgebied`, `GET …/export`). Hij komt uit één document in de api (`api/app/werkgebied_rapport.py`,
+De enige export in de werkplek (besluit gebruiker 9 dec 2026): het **rapport van het werkgebied als PDF of als JSON**
+(`WERKGEBIED_EXPORT_FORMATEN`), bovenaan in het menu ⋯ van `ProjectKop` (`exporteerWerkgebied`, `GET …/export`). Het komt uit één document in de api (`api/app/werkgebied_rapport.py`,
 ADR-009). Standaard staat alleen in het rapport wat een jurist beoordeelde (WA TRM H1, 8 nov 2026); het vinkje *Met de
 voorstellen van Lex* (`voorstellenKeuze` op `ExportRegels`) vraagt `inhoud=alles`. Het rapport gaat over de stand van nu.
 De route krijgt een ruime timeout, want hij leest de bronbomen. De andere exportroutes van de api (annotatie, begrippen,

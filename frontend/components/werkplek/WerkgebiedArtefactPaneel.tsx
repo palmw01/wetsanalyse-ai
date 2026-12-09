@@ -125,7 +125,7 @@ export function WerkgebiedArtefactPaneel({ doel, variant = "side", bewaker, onOn
           // suggesties van zijn soort boven het invoerveld. Alleen op de versie van nu.
           vraag={opname === null && <VraagLexKnop onderwerp={vraagOver} />}
           // De stand en de handelingen van de inhoud (verwijderen, de begripsregels) komen via `usePaneelKopVulling` erbij;
-          // exporteren staat niet in een paneel (besluit gebruiker 9 dec 2026: alleen de PDF van het werkgebied).
+          // exporteren staat niet in een paneel (besluit gebruiker 9 dec 2026: alleen het rapport van het werkgebied).
           onder={metVersie && <VersieKiezer versie={metVersie} onKies={(v) => setOpname(v as Opname | null)} />} />
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           {bewaker.wachtend && (

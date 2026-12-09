@@ -7,7 +7,7 @@ import { Dialog } from "@/components/ui/Dialog";
 /** Een tekening (de graaf, een 2c-diagram) groot in een venster boven de pagina, met haar titel en een kruisje: *Groot
  *  bekijken* in `GraafBeeld` (melding gebruiker 24 nov 2026). Alleen de tekening, niet het paneel: het paneel groot maken
  *  blijft *Vergroten* in de kop. Geen export (besluit gebruiker 9 dec 2026: de enige export is
- *  de PDF van het werkgebied). De inhoud vult het venster; Escape en de achtergrond sluiten. */
+ *  het rapport van het werkgebied). De inhoud vult het venster; Escape en de achtergrond sluiten. */
 export function TekeningVenster({ titel, omschrijving, onSluit, children }: {
   /** Waar de tekening over gaat ("Samenhang van Artikel 9, lid 1", "Rond rechtsbetrekking …"), niet wat voor tekening. */
   titel: ReactNode;

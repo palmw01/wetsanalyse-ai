@@ -11,14 +11,14 @@ interface Props {
   onDownload: (formaat: ExportFormaat, opties?: { metVoorstellen: boolean }) => Promise<void>;
   /** Standaard alleen wat een jurist beoordeelde, met een vinkje ook de voorstellen van Lex (WA TRM H1, 8 nov 2026). */
   voorstellenKeuze?: boolean;
-  /** De vormen die er te kiezen zijn (`WERKGEBIED_EXPORT_FORMATEN`: alleen de PDF). */
+  /** De vormen die er te kiezen zijn (`WERKGEBIED_EXPORT_FORMATEN`: de PDF en het rapport als JSON). */
   formaten: { formaat: ExportFormaat; label: string; uitleg: string }[];
   /** Sluit het menu eromheen na een geslaagde keuze. */
   sluit: () => void;
 }
 
-/** De regels van het exportmenu in het menu ⋯ van een werkgebied. De PDF van het werkgebied is de enige export van Lex
- *  (besluit gebruiker 9 dec 2026): geen kopie als Markdown en geen JSON, CSV of Turtle per artefact. Elke regel is een
+/** De regels van het exportmenu in het menu ⋯ van een werkgebied. Het rapport van het werkgebied (PDF of JSON) is de
+ *  enige export van Lex (besluit gebruiker 9 dec 2026): geen Markdown en geen export per artefact. Elke regel is een
  *  `menuitem` in een `MenuLijst`; na een geslaagde keuze gaat het menu dicht. */
 export function ExportRegels({ onFout, onDownload, formaten, sluit, voorstellenKeuze = false }: Props) {
   const [bezig, setBezig] = useState<ExportFormaat | null>(null);
