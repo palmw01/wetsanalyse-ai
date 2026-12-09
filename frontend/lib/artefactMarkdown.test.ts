@@ -22,7 +22,33 @@ describe("artefacten als Markdown", () => {
     expect(md).toContain("1. Op welke rekening? (in behandeling)");
     expect(md).not.toContain("Weg");
     expect(md).not.toContain("**Context**");
+    expect(md).not.toContain("## Startactiviteiten");
     expect(md).not.toMatch(/\|/);
+  });
+
+  it("het dossier: de startactiviteiten in een eigen deel, vóór de analyseopdracht, elk gegeven één keer", () => {
+    const wg = { ...WG, aanleiding: "Een wetswijziging", aanleiding_code: "it_volgens_wet", context: "Invordering",
+      doel_codes: ["webservices"], typologie: "it_herbouw", activiteiten: { gekozen: ["1a"], redenen: {} } } as unknown as Werkgebied;
+    const md = dossierAlsMarkdown(wg);
+    const start = md.indexOf("## Startactiviteiten"), opdracht = md.indexOf("## Analyseopdracht");
+    expect(start).toBeGreaterThan(-1);
+    expect(start).toBeLessThan(opdracht);
+    expect(md).toContain("**Context**\n\nInvordering");
+    expect(md).toContain("Bruikbaar voor de bouw van webservices");
+    expect(md).toContain("**Projecttypologie**\n\nIT vernieuwen of herbouwen");
+    expect(md.match(/\*\*Aanleiding\*\*/g)?.length).toBe(1);
+    expect(md.slice(opdracht)).not.toContain("Een wetswijziging");
+  });
+
+  it("het dossier: zonder zoekbereik de regelingen uit de bronselectie, met de zin waar ze vandaan komen", () => {
+    const wg = { ...WG, regelingen: [], bronnen: [
+      { bwb_id: "BWBR0004770", bron_iri: "urn:bwb:BWBR0004770:artikel:9:lid:1", label: "Invorderingswet 1990 – Artikel 9, Lid 1" },
+      { bwb_id: "BWBR0004770", bron_iri: "urn:bwb:BWBR0004770:artikel:24", label: "Invorderingswet 1990 – Artikel 24" },
+      { bwb_id: "BWBR0024096", bron_iri: "urn:bwb:BWBR0024096:id:x", label: "Leidraad Invordering 2008 – Artikel 9, 9.3" },
+    ] } as unknown as Werkgebied;
+    const md = dossierAlsMarkdown(wg);
+    expect(md).toContain("**Regelingen**\n\n- Invorderingswet 1990\n- Leidraad Invordering 2008\n");
+    expect(md).toContain("er is nog geen zoekbereik vastgelegd");
   });
 
   it("de bronselectie: per deelvraag bronnen per rol en de voorstellen met hun zoekvraag", () => {

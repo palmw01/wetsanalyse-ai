@@ -28,9 +28,9 @@ import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
 import { wijzigWerkgebied } from "@/lib/api";
 import { splits } from "@/lib/deelvragen";
 import type { Werkgebied } from "@/lib/types";
-import { DossierWaarde } from "@/components/werkgebieden/DossierWaarde";
+import { DossierRegelingen, DossierWaarde } from "@/components/werkgebieden/DossierWaarde";
 import { StartActiviteiten } from "@/components/werkgebieden/StartActiviteiten";
-import { DOSSIER_VELDEN, dossierGevuld, ROL_LABEL, STATUS_LABEL, datumNl } from "@/lib/werkgebied";
+import { ANALYSEOPDRACHT_VELDEN, dossierGevuld, ROL_LABEL, STATUS_LABEL, datumNl } from "@/lib/werkgebied";
 import { themaLabel } from "@/lib/tooiThemas";
 import {
   ARTEFACT_LABEL, ARTEFACT_SOORTEN, DOSSIER_TABS, artefactKaarten, artefactPad, begripPad, deelvraagPad, isDossierDeel,
@@ -139,6 +139,9 @@ function Dossier() {
   return (
     <SplitDetail
       hoofd={<>
+        {/* In de volgorde van de methode: eerst de startactiviteiten a–c (aanleiding, context, doel, projecttypologie,
+            activiteiten), dan activiteit 1 (de analyseopdracht en de deelvragen). Elk gegeven staat op één plek. */}
+        <StartActiviteiten />
         <Kaart titel="Analyseopdracht" acties={!bewerken && !versieBewerken
           && <BewerkKnop wat="Analyseopdracht" onClick={() => setBewerken(true)} />}>
           {bewerken ? (
@@ -147,7 +150,7 @@ function Dossier() {
           ) : (
           <Regels className="text-sm" data-dossier>
             <Regel naam="Naam" data-dossier-veld="naam">{wg.naam}</Regel>
-            {DOSSIER_VELDEN.map(({ veld, label }) => (
+            {ANALYSEOPDRACHT_VELDEN.map(({ veld, label }) => (
               <Regel key={veld} naam={label} data-dossier-veld={veld}>
                 {dossierGevuld(wg, veld)
                   ? <DossierWaarde wg={wg} veld={veld} />
@@ -157,17 +160,14 @@ function Dossier() {
             <Regel naam="Thema" data-dossier-veld="thema">
               {wg.thema ? (wg.thema_label || themaLabel(wg.thema) || wg.thema) : <LeegWaarde>Nog geen thema.</LeegWaarde>}
             </Regel>
-            {/* Het zoekbereik pas je aan via Lex (*Vul de regelingen aan*): zoeken in de graaf hoort bij het gesprek. */}
+            {/* Het zoekbereik en de regelingen uit de bronselectie; het zoekbereik pas je aan via Lex (*Vul de regelingen
+                aan*): zoeken in de graaf hoort bij het gesprek. */}
             <Regel naam="Regelingen" data-dossier-veld="regelingen">
-              {(wg.regelingen ?? []).length
-                ? (wg.regelingen ?? []).map((r) => r.label || r.bwb_id).join("; ")
-                : <LeegWaarde>Nog geen regelingen. Lex vult ze aan in het gesprek.</LeegWaarde>}
+              <DossierRegelingen wg={wg} leeg="Nog geen regelingen. Lex vult ze aan in het gesprek." />
             </Regel>
           </Regels>
           )}
         </Kaart>
-        {/* De startactiviteiten (G8) horen bij het dossier en worden hier bewerkt; het overzicht toont ze alleen. */}
-        <StartActiviteiten />
         {/* `Deelvragen` draagt zijn eigen kop, telling en de voorstellen van Lex. */}
         <Kaart><Deelvragen wg={wg} muteer={muteer} onOnbewaard={meldOnbewaard("deelvragen")} /></Kaart>
       </>}
@@ -178,10 +178,15 @@ function Dossier() {
             <GegevensFormulier wg={wg} deel="versie" onSluit={() => setVersieBewerken(false)} onOnbewaard={meldOnbewaard("versie")}
               onBewaar={bewaar(() => setVersieBewerken(false))} />
           ) : (
+          // De kop van deze pagina toont de revisie en hoe vol het dossier is, niet de status, de peildatum of wanneer het
+          // werkgebied wijzigde: die staan hier, waar je ze ook wijzigt. De revisie niet twee keer (9 dec 2026).
           <Regels className="text-sm" data-versie>
-            <Regel naam="Revisie">{wg.revisie}</Regel>
             <Regel naam="Status">{STATUS_LABEL[wg.status]}</Regel>
-            <Regel naam="Peildatum">{wg.peildatum ? datumNl(wg.peildatum) : <span className="text-muted">de aanmaakdatum</span>}</Regel>
+            <Regel naam="Peildatum" data-versie-peildatum>
+              {wg.peildatum && !wg.peildatum_standaard
+                ? datumNl(wg.peildatum)
+                : <span className="text-muted">{wg.peildatum ? `${datumNl(wg.peildatum)}, de aanmaakdatum` : "de aanmaakdatum"}</span>}
+            </Regel>
             <Regel naam="Gewijzigd">{datum(wg.gewijzigd)}</Regel>
           </Regels>
           )}

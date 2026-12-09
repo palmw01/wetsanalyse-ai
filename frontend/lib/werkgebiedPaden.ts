@@ -210,7 +210,7 @@ function dossierKaart(wg: Werkgebied): ArtefactKaart {
   const deelvragen = (wg.deelvragen ?? []).filter((d) => d.status === "actief").length;
   return {
     soort: "dossier", titel: ARTEFACT_LABEL.dossier,
-    omschrijving: "Aanleiding, context, doel, analysevraag, praktijkvoorbeeld, afbakening en deelvragen.",
+    omschrijving: "Startactiviteiten (aanleiding, context, doel, projecttypologie, activiteiten), analysevraag, praktijkvoorbeelden, afbakening en deelvragen.",
     versie: `revisie ${wg.revisie}`,
     status: gevuld === DOSSIER_KAART_VELDEN.length
       ? { tekst: "Volledig", toon: "groen" }

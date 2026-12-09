@@ -14,8 +14,9 @@
  *  - aanpassen: een afwijking zonder reden houdt *Opslaan* tegen; met redenen gaat de set in methodevolgorde mee;
  *  - de afwijkingen staan daarna met hun reden in het blok (axe);
  *  - op het overzicht is het blok alleen-lezen, met *Dossier* als verwijzing, zoals de analyseopdracht (8 dec 2026);
+ *  - aanleiding, context en doel (startactiviteit a) staan alleen in dit blok, niet in de analyseopdracht;
  *  - bewerken gaat op het dossier zoals overal: zonder *Bewerken* is er geen invoerveld, en één *Bewerken* in de kop opent aanleiding,
- *    typologie en set samen; pas *Opslaan* stuurt een PATCH, met alleen wat veranderde (de typologie als code);
+ *    context, doel, typologie en set samen; pas *Opslaan* stuurt een PATCH, met alleen wat veranderde (de typologie als code);
  *  - op 390 px schuift de pagina niet zijwaarts.
  */
 import assert from "node:assert/strict";
@@ -50,7 +51,11 @@ const nu = "2026-12-08T10:00:00Z";
 let wg = {
   id: "wg1", naam: "Box 3", status: "in_voorbereiding", revisie: 1, peildatum: null, aangemaakt_door: "t", aangemaakt: nu,
   gewijzigd: nu, analysevraag: "Hoe wordt het werkelijk rendement belast?", afbakening: "", aanleiding: "Een wetswijziging",
-  context: "", doel: "", gebeurtenis: "", praktijkvoorbeeld: "", praktijkvoorbeelden: [], bronnen: [], deelvragen: [],
+  context: "", doel: "", gebeurtenis: "", praktijkvoorbeeld: "", praktijkvoorbeelden: [], deelvragen: [],
+  // Een bron zonder zoekbereik: het dossier noemt de regeling uit de bronselectie (melding gebruiker 9 dec 2026).
+  regelingen: [], bronnen: [{ id: "s1", bron_iri: "urn:bwb:BWBR0002629:artikel:5.2", bereik: "onderliggend", rol: "analyseren",
+    reden: "", label: "Wet inkomstenbelasting 2001 – Artikel 5.2", bwb_id: "BWBR0002629", snapshot_id: "x", bron_hash: "x",
+    toegevoegd_door: "t", toegevoegd: nu }],
   aanleiding_code: "it_volgens_wet", doel_codes: ["webservices"], typologie: "", activiteiten: null,
   activiteiten_advies: ADVIES, activiteiten_afwijkingen: [], activiteiten_zonder_reden: [],
 };
@@ -89,17 +94,29 @@ try {
   await kaart.getByText(ADVIES.open_punt).waitFor();
   assert.equal(await kaart.locator("[data-startactiviteiten-set]").count(), 0, "zonder keuze is er nog geen set");
   assert.equal(await kaart.locator("select, input").count(), 0, "zonder Bewerken is er niets te wijzigen");
-  // Het doel staat één keer op de pagina: de codes onder de doeltekst in de analyseopdracht, niet bij de startactiviteiten.
-  const doel = page.locator('[data-kaart="analyseopdracht"] [data-dossier-veld="doel"]');
+  // Startactiviteit a staat één keer op de pagina: aanleiding, context en doel bij de startactiviteiten, niet in de
+  // analyseopdracht (die draagt activiteit 1; besluit gebruiker 9 dec 2026).
+  const doel = kaart.locator('[data-dossier-veld="doel"]');
   await doel.locator("[data-doel-codes]").getByText("Bruikbaar voor de bouw van webservices").waitFor();
-  assert.equal(await doel.getByText("Nog niet ingevuld.").count(), 0, "met een doelcode is het doel ingevuld");
-  assert.equal(await kaart.getByText("Doel", { exact: true }).count(), 0, "geen tweede doelregel bij de startactiviteiten");
+  await kaart.locator('[data-dossier-veld="aanleiding"]').getByText("Een wetswijziging").waitFor();
+  for (const veld of ["aanleiding", "context", "doel"]) {
+    assert.equal(await page.locator(`[data-dossier-veld="${veld}"]`).count(), 1, `${veld} staat één keer op de pagina`);
+  }
+  assert.equal(await page.locator('[data-kaart="analyseopdracht"] [data-dossier-veld="aanleiding"]').count(), 0);
   await toetsToegankelijkheid(page, "werkgebied – startactiviteiten (voorstel)", { binnen: '[data-kaart="startactiviteiten"]' });
 
   // Bewerken gebeurt op het artefact Dossier.
   await kaart.getByRole("link", { name: "Dossier" }).click();
   await page.waitForURL("**/werkgebieden/wg1/artefacten/dossier");
   await advies.getByText("Voorstel van Lex").waitFor();
+  // De regelingen: zonder zoekbereik die van de bronselectie, met de zin waar ze vandaan komen.
+  const regelingen = page.locator('[data-dossier-veld="regelingen"]');
+  assert.match(await regelingen.innerText(), /Wet inkomstenbelasting 2001[\s\S]*nog geen zoekbereik/);
+  assert.equal(await regelingen.getByText("Nog geen regelingen").count(), 0);
+  // Het blok Versie: status, peildatum en gewijzigd (de kop van deze pagina toont ze niet), de revisie niet nog eens.
+  const versie = page.locator("[data-versie]");
+  assert.match(await versie.innerText(), /Status[\s\S]*In voorbereiding[\s\S]*Peildatum[\s\S]*aanmaakdatum[\s\S]*Gewijzigd/);
+  assert.doesNotMatch(await versie.innerText(), /Revisie/);
   assert.equal(await kaart.locator("select, input").count(), 0, "ook op het dossier pas na Bewerken iets te wijzigen");
 
   // Overnemen stuurt precies het advies.

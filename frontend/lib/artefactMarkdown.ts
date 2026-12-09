@@ -8,32 +8,67 @@ import { OORDEEL_LABEL, definitieAard } from "./begrippen";
 import { BEWIJS_LABEL, STAND_LABEL, VOORTGANG_LABEL, zoekvraagZin, type BronselectieOverzicht, type DeelvraagSelectie } from "./bronselectie";
 import { jasVolgorde, klasseLabel } from "./jas";
 import type { AnnotatieDocument, Begrip, Werkgebied } from "./types";
-import { DOSSIER_VELDEN, ROL_LABEL, STATUS_LABEL, praktijkvoorbeeldenVan } from "./werkgebied";
+import { ACTIVITEITEN } from "./jasStartactiviteiten";
+import { aanleidingLabel, doelLabels, typologieLabel } from "./startactiviteiten";
+import { ANALYSEOPDRACHT_VELDEN, ROL_LABEL, STATUS_LABEL, dossierRegelingen, praktijkvoorbeeldenVan } from "./werkgebied";
 import { zonderRand } from "./rand";
 
 const regels = (...xs: (string | false | null | undefined)[]) => xs.filter((x): x is string => typeof x === "string").join("\n");
 const blok = (titel: string, tekst: string) => (tekst.trim() ? `**${titel}**\n\n${tekst.trim()}\n` : "");
 
-/** Het dossier van een werkgebied: de velden in de volgorde van de methode, het zoekbereik en de deelvragen. */
+/** Startactiviteiten a–c (Leidraad §2.2): aanleiding, context en doel met hun codes, de projecttypologie en de gekozen
+ *  activiteiten. Leeg als er niets van is. */
+function startactiviteitenAlsMarkdown(wg: Werkgebied): string {
+  const naast = (code: string, tekst: string | undefined) => [code, (tekst ?? "").trim()].filter(Boolean).join("\n\n");
+  const doelen = doelLabels(wg.doel_codes).map((d) => `- ${d}`).join("\n");
+  const gekozen = (wg.activiteiten?.gekozen ?? []).map((c) => {
+    const a = ACTIVITEITEN.find((x) => x.code === c);
+    const reden = wg.activiteiten?.redenen[c];
+    return `- ${a ? `${a.code} ${a.label}` : c}${reden ? ` (${reden})` : ""}`;
+  }).join("\n");
+  const delen = [
+    blok("Aanleiding", naast(aanleidingLabel(wg.aanleiding_code || undefined), wg.aanleiding)),
+    blok("Context", wg.context ?? ""),
+    blok("Doel", naast(doelen, wg.doel)),
+    blok("Projecttypologie", typologieLabel(wg.typologie)),
+    blok("Activiteiten", gekozen),
+  ].filter(Boolean);
+  return delen.length ? regels("## Startactiviteiten", "", ...delen) : "";
+}
+
+/** Het dossier van een werkgebied in de volgorde van de methode: de startactiviteiten, dan de analyseopdracht
+ *  (activiteit 1) met het zoekbereik en de deelvragen. Elk gegeven één keer. */
 export function dossierAlsMarkdown(wg: Werkgebied, selectie?: BronselectieOverzicht): string {
   const stand = new Map((selectie?.deelvragen ?? []).map((d) => [d.id, d]));
   const deelvragen = (wg.deelvragen ?? []).filter((d) => d.status === "actief");
   return regels(
     `# ${wg.naam}`, "",
     `Status: ${STATUS_LABEL[wg.status]}${wg.peildatum ? ` · peildatum ${wg.peildatum}` : ""}`, "",
-    ...DOSSIER_VELDEN.map(({ veld, label }) => {
+    startactiviteitenAlsMarkdown(wg), "",
+    "## Analyseopdracht", "",
+    ...ANALYSEOPDRACHT_VELDEN.map(({ veld, label }) => {
       const voorbeelden = veld === "praktijkvoorbeeld" ? praktijkvoorbeeldenVan(wg) : [];
       // G7: meer praktijkvoorbeelden als genummerde lijst (kopieertekst: geen tabel), van gangbaar naar zeldzaam.
       return voorbeelden.length > 1
         ? blok("Praktijkvoorbeelden", voorbeelden.map((t, i) => `${i + 1}. ${t}${i === 0 ? " (meest gangbaar)" : ""}`).join("\n"))
         : blok(label, wg[veld] ?? "");
     }),
-    (wg.regelingen ?? []).length ? `**Regelingen**\n\n${(wg.regelingen ?? []).map((r) => `- ${r.label || r.bwb_id}`).join("\n")}\n` : "",
+    regelingenAlsMarkdown(wg),
     deelvragen.length ? `**Deelvragen**\n\n${deelvragen.map((d, i) => {
       const s = stand.get(d.id);
       return `${i + 1}. ${d.vraag}${s ? ` (${VOORTGANG_LABEL[s.status].toLowerCase()})` : ""}`;
     }).join("\n")}\n` : "",
   ).replace(/\n{3,}/g, "\n\n").trim() + "\n";
+}
+
+/** De regelingen van het dossier, zoals de kaart ze toont (`dossierRegelingen`): het zoekbereik en de regelingen uit de
+ *  bronselectie. */
+function regelingenAlsMarkdown(wg: Werkgebied): string {
+  const rijen = dossierRegelingen(wg);
+  if (!rijen.length) return "";
+  const alleenSelectie = rijen.every((r) => r.herkomst === "bronselectie");
+  const lijst = rijen.map((r) => `- ${r.label}${r.herkomst === "bronselectie" && !alleenSelectie ? " (alleen in de bronselectie)" : ""}`);
+  return `**Regelingen**\n\n${lijst.join("\n")}\n${alleenSelectie ? "\nDe regelingen van de bronselectie; er is nog geen zoekbereik vastgelegd.\n" : ""}`;
 }
 
 /** Eén deelvraag met haar stand, bronnen per rol en open voorstellen. */

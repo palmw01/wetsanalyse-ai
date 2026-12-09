@@ -1460,10 +1460,15 @@ bestaat los van de gesprekken.
   stil, dan geen getal). Pagina's lezen het met `useWerkgebied()`. Een tabwissel is een navigatie (eigen URL,
   Terug werkt) maar laadt niets opnieuw: de layout blijft staan.
   - **Vijf tabs als paden** (`PROJECT_TABS`, `projectPad` in `lib/werkgebiedPaden.ts`): Overzicht
-    (`OverzichtTab`: tellers, de analyseopdracht met de analysevraag centraal, het blok *Startactiviteiten* (G8,
-    `StartActiviteiten`, rekenkern `lib/startactiviteiten.ts` op de gegenereerde `lib/jasStartactiviteiten.ts`: aanleiding en
-    typologie als keuze, op het overzicht alleen-lezen met *Dossier*; bewerken op het artefact Dossier met één *Bewerken* in
-    de kop (aanleiding, typologie en set in één formulier, één PATCH bij *Opslaan*, zoals elk bewerkblok), het advies bij de aanleiding als `Voorstel` met *Overnemen* of *Aanpassen*, een afwijking vraagt
+    (`OverzichtTab`: tellers, de analyseopdracht met de analysevraag centraal (activiteit 1: analysevraag,
+    praktijkvoorbeelden, afbakening, gebeurtenis; `ANALYSEOPDRACHT_VELDEN`), het blok *Startactiviteiten* (G8,
+    `StartActiviteiten`, rekenkern `lib/startactiviteiten.ts` op de gegenereerde `lib/jasStartactiviteiten.ts`): a –
+    aanleiding (code en toelichting), context en doel (codes en toelichting), b – projecttypologie, c – de activiteiten.
+    **Elk gegeven staat op één plek** (besluit gebruiker 9 dec 2026, Leidraad §2.2 tegenover Handleiding §3.3.2):
+    aanleiding, context en doel staan alleen in dit blok, niet in de analyseopdracht (`STARTACTIVITEIT_A_VELDEN`); de
+    samenvatting naast het gesprek en de Markdown noemen ze wel (`DOSSIER_VELDEN` is beide lijsten na elkaar). Op het
+    overzicht alleen-lezen met *Dossier*; bewerken op het artefact Dossier, waar het blok vóór de analyseopdracht staat, met
+    één *Bewerken* in de kop (a, b en c in één formulier, één PATCH met alleen wat veranderde bij *Opslaan*), het advies bij de aanleiding als `Voorstel` met *Overnemen* of *Aanpassen*, een afwijking vraagt
     een reden; browserregressie `scripts/test-startactiviteiten.mjs`), deelvragen als rijen naar hun
     pagina, de laatste gesprekken, de artefacten), Gesprekken (`GesprekkenTab`: de eigen gesprekken, een klik
     opent de werkplek), Bronnen (`BronnenRegister` om `BronnenBijDeelvraag`, spoor K/L: **één lijst, per deelvraag

@@ -3,6 +3,7 @@
 
 import { aantal } from "./aantal";
 import { BEOORDEELD_LIFECYCLES } from "./annotatie";
+import { herkomstVan } from "./herkomst";
 import { isApiError } from "./api";
 import { TYPE_LABEL } from "./begripRelaties";
 import { revisieZin } from "./begrippen";
@@ -36,20 +37,68 @@ export const STATUS_LABEL: Record<WerkgebiedStatus, string> = {
   afgerond: "Afgerond",
 };
 
-/** Het dossier van een werkgebied in de volgorde van de methode: startactiviteit a, de analysevraag, het
- *  praktijkvoorbeeld en de afbakening (spoor F, F2). Eén lijst voor de samenvatting (kop van de pagina
- *  en paneel naast het gesprek) en het formulier. */
-export const DOSSIER_VELDEN = [
+/** Startactiviteit a van de Leidraad (§2.2): aanleiding, context en doel. De aanleiding en het doel hebben ook een code
+ *  uit een vaste lijst (`aanleiding_code`, `doel_codes`); de tekst licht die toe. Ze staan in het blok
+ *  *Startactiviteiten*, samen met b (projecttypologie) en c (de activiteiten), en niet in de analyseopdracht. */
+export const STARTACTIVITEIT_A_VELDEN = [
   { veld: "aanleiding", label: "Aanleiding" },
   { veld: "context", label: "Context" },
   { veld: "doel", label: "Doel" },
+] as const;
+
+/** Activiteit 1 van de Handleiding (§3.3.2): de analysevraag (1a, die ook het werkgebied afbakent), de
+ *  praktijkvoorbeelden (1b), de afbakening en de gebeurtenis (1e). De kaart *Analyseopdracht* en haar formulier. */
+export const ANALYSEOPDRACHT_VELDEN = [
   { veld: "analysevraag", label: "Analysevraag" },
   { veld: "praktijkvoorbeeld", label: "Praktijkvoorbeeld" },
   { veld: "afbakening", label: "Afbakening" },
   { veld: "gebeurtenis", label: "Gebeurtenis" },
 ] as const;
 
+/** Het hele dossier in de volgorde van de methode: startactiviteit a, dan activiteit 1 (spoor F, F2). Voor de
+ *  samenvatting naast het gesprek en de Markdown; op de pagina staan de twee delen elk in hun eigen blok. */
+export const DOSSIER_VELDEN = [...STARTACTIVITEIT_A_VELDEN, ...ANALYSEOPDRACHT_VELDEN] as const;
+
+/** Wat een dossierveld vraagt, in de woorden van de vraagkaarten. */
+export const DOSSIER_HINT: Partial<Record<(typeof DOSSIER_VELDEN)[number]["veld"], string>> = {
+  aanleiding: "waarom we analyseren",
+  context: "de situatie eromheen",
+  doel: "wat de analyse moet opleveren",
+  praktijkvoorbeeld: "hoe een burger of bedrijf het doorloopt",
+  gebeurtenis: "de handeling in de term van de wet, zoals kwijtschelding of verrekening",
+};
+
 export type DossierVeld = (typeof DOSSIER_VELDEN)[number]["veld"];
+
+/** Eén regeling in het dossier: uit het zoekbereik (waarin Lex de bronnen zoekt), of alleen uit de bronselectie. */
+export interface DossierRegeling { bwb_id: string; label: string; herkomst: "zoekbereik" | "bronselectie" }
+
+/** De regelingen van het dossier: eerst het zoekbereik, dan de regelingen waaruit de bronselectie bronnen heeft die
+ *  niet in het zoekbereik staan, elk één keer. Alleen het zoekbereik tonen zei "Nog geen regelingen" bij een
+ *  werkgebied met 22 bronnen uit zes regelingen (melding gebruiker 9 dec 2026). De naam komt uit het label van de bron
+ *  (`herkomstVan`), anders het BWB-id. */
+export function dossierRegelingen(wg: {
+  regelingen?: { bwb_id: string; label: string }[];
+  bronnen?: { bwb_id: string; bron_iri: string; label: string }[];
+}): DossierRegeling[] {
+  const uit: DossierRegeling[] = (wg.regelingen ?? []).map((r) => ({ bwb_id: r.bwb_id, label: r.label || r.bwb_id, herkomst: "zoekbereik" }));
+  const gezien = new Set(uit.map((r) => r.bwb_id));
+  for (const b of wg.bronnen ?? []) {
+    const h = herkomstVan({ iri: b.bron_iri, label: b.label });
+    const id = b.bwb_id || h.bwb_id;
+    const naam = h.regeling && h.regeling !== id ? h.regeling : "";
+    if (!id) continue;
+    if (gezien.has(id)) {
+      // Een eerdere bron gaf alleen het id ("Artikel 9" zonder regeling): neem de naam van deze over.
+      const eerder = uit.find((r) => r.bwb_id === id && r.herkomst === "bronselectie" && r.label === id);
+      if (eerder && naam) eerder.label = naam;
+      continue;
+    }
+    gezien.add(id);
+    uit.push({ bwb_id: id, label: naam || id, herkomst: "bronselectie" });
+  }
+  return uit;
+}
 
 /** Staat er iets in dit dossierveld? Bij het praktijkvoorbeeld telt de lijst. */
 export function dossierGevuld(wg: { praktijkvoorbeelden?: { tekst: string }[] } & Partial<Record<DossierVeld, string>>, veld: DossierVeld): boolean {
