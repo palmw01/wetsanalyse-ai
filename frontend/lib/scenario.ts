@@ -25,7 +25,7 @@ export const EFFECT_RELATIE: Record<Effect, string> = { ontstaat: "creëert", wi
 interface Gelezen { bestaat?: boolean; label?: string }
 /** `voorstel`: de markering is nog een voorstel van de keten, door geen jurist beoordeeld (api, fase 5c). */
 export interface Verwijzing extends Gelezen { soort: "begrip" | "markering"; id: string; voorstel?: boolean }
-export interface StapBron extends Gelezen { soort: "bronselectie" | "markering"; id: string }
+interface StapBron extends Gelezen { soort: "bronselectie" | "markering"; id: string }
 
 export interface Rechtsbetrekking {
   tekst: string;
@@ -41,7 +41,7 @@ export interface Rechtsgevolg {
   grondslag: ({ relatie_id: string } & Gelezen) | null;
 }
 
-export interface Rechtsfeit {
+interface Rechtsfeit {
   markering_id: string;
   begrip_id: string;
   markering_bestaat?: boolean;
@@ -170,13 +170,6 @@ export function isGeanalyseerd(b: Rechtsbetrekking): boolean {
   return (b.stand ?? (b.verwijzing ? "geanalyseerd" : "nog_niet_geanalyseerd")) === "geanalyseerd";
 }
 
-/** Het rechtsfeit in één regel: de markering en het begrip, wat er is. */
-export function rechtsfeitTekst(f: Rechtsfeit | null): string {
-  if (!f) return "";
-  const delen = [f.begrip_id && (f.begrip_label || f.begrip_id), f.markering_id && `“${f.markering_label || f.markering_id}”`];
-  return delen.filter(Boolean).join(" · ");
-}
-
 /** Het soort scenario in één woordgroep: het happy scenario, of een variant (van welk scenario). */
 export function scenarioSoort(s: Pick<Scenario, "happy" | "variant_van_sid">): string {
   return s.happy ? "Happy scenario" : s.variant_van_sid ? `Variant van ${s.variant_van_sid}` : "Variant";
@@ -260,7 +253,7 @@ export function controleZin(c: ScenarioControle): string {
 
 // --- Aanvullen (3c) en naspelen (4a), G10e: plan methode-gaten fase 2e ------------------------------------------------
 
-export type SignaalSoort = "begrip_zonder_stap" | "vervangen_begrip" | "rechtsfeit_zonder_bron" | "opnieuw_naspelen";
+type SignaalSoort = "begrip_zonder_stap" | "vervangen_begrip" | "rechtsfeit_zonder_bron" | "opnieuw_naspelen";
 
 /** Eén signaal zoals `scenario_controle.signalen_in` het geeft: de melding is al een zin, de werkplek bouwt hem niet. */
 export interface ScenarioSignaal {
@@ -284,9 +277,9 @@ export const OORDEEL_LABEL: Record<Oordeel, string> = { klopt: "Klopt", klopt_ni
 export const OORDEEL_TOON: Record<Oordeel, StatusToon> = { klopt: "groen", klopt_niet: "rood", onduidelijk: "geel" };
 export const OORDELEN: Oordeel[] = ["klopt", "klopt_niet", "onduidelijk"];
 
-export interface NaspelingTelling { klopt: number; klopt_niet: number; onduidelijk: number; open: number }
+interface NaspelingTelling { klopt: number; klopt_niet: number; onduidelijk: number; open: number }
 
-export interface NaspelingKort {
+interface NaspelingKort {
   id: string; scenario_revisie: number; door: string; begonnen: string; afgerond: string | null;
   telling: NaspelingTelling;
   /** De inhoud veranderde na deze naspeling (K4): speel opnieuw na. */
@@ -344,13 +337,13 @@ export const VOORSTEL_VELD_LABEL: Record<VoorstelVeld, string> = {
 };
 
 /** De relatie achter een voorgesteld rechtsgevolg: een vastgestelde, of nog een voorstel van de keten. */
-export interface VoorstelRelatie { type: string; leesvorm: string; stand: "vastgesteld" | "voorstel"; herkomst: string }
+interface VoorstelRelatie { type: string; leesvorm: string; stand: "vastgesteld" | "voorstel"; herkomst: string }
 export interface VoorstelGevolg extends Rechtsgevolg { relatie?: VoorstelRelatie }
 export interface VoorstelBetrekking extends Rechtsbetrekking { relatie_stand?: VoorstelRelatie["stand"] }
 export interface StapDeel { toestand_voor: VoorstelBetrekking[]; toestand_na: VoorstelBetrekking[]; rechtsgevolgen: VoorstelGevolg[] }
 
-export interface VoorstelVerschil { veld: VoorstelVeld; soort: "alleen_voorstel" | "alleen_scenario"; label: string }
-export interface VoorstelGat { code: string; reden: string }
+interface VoorstelVerschil { veld: VoorstelVeld; soort: "alleen_voorstel" | "alleen_scenario"; label: string }
+interface VoorstelGat { code: string; reden: string }
 
 export interface StapVoorstel {
   stap_id: string; nr: string; gebeurtenis: string;

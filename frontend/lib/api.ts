@@ -470,10 +470,6 @@ export async function zetModelkeuze(sleutel: string, profiel: string | null): Pr
   }));
 }
 
-export async function modelkeuzeAudit(sleutel: string): Promise<ConnectorAuditRegel[]> {
-  return json<ConnectorAuditRegel[]>(await fetch(`/api/admin/modelkeuzes/${pathSegment(sleutel)}/audit`, { cache: "no-store" }));
-}
-
 export async function connectorAudit(naam: string): Promise<ConnectorAuditRegel[]> {
   const res = await fetch(`/api/admin/connectors/${pathSegment(naam)}/audit`, { cache: "no-store" });
   return json<ConnectorAuditRegel[]>(res);
@@ -1364,9 +1360,8 @@ const SSE_EVENTS = new Map<string, (ev: SseEvent, h: AgentHandlers) => void>([
   }],
 ]);
 
-/** Exportformaten van een annotatie. */
-export type ExportFormaat = "pdf" | "md" | "csv" | "json" | "trig"
-;
+/** De vormen van het werkgebiedrapport (de enige export van de werkplek, 9 dec 2026). */
+export type ExportFormaat = "pdf" | "json";
 
 /** Bied een bestandsantwoord aan als download: Blob → `createObjectURL` → `<a download>`.
  *
@@ -1891,11 +1886,10 @@ export async function haalBegripRevisies(id: string, begripId: string): Promise<
 
 /** Het begrippenkader van het werkgebied als bestand; de naam komt van de server. */
 
-/** Het hele werkgebied als PDF of als JSON-rapport, op de stand van nu; de naam komt van de server. Standaard alleen wat een jurist
- *  beoordeelde (de api: `inhoud=beoordeeld`); met `metVoorstellen` ook de voorstellen van Lex. */
-export async function exporteerWerkgebied(id: string, formaat: ExportFormaat = "pdf",
-  opties?: { metVoorstellen: boolean }): Promise<void> {
-  const qs = new URLSearchParams({ formaat, inhoud: opties?.metVoorstellen ? "alles" : "beoordeeld" });
+/** Het hele werkgebied als PDF of als JSON-rapport, op de stand van nu; de naam komt van de server. Alleen wat een jurist
+ *  beoordeelde (de api: `inhoud=beoordeeld`, WA TRM H1); de keuze voor de voorstellen van Lex is weg (9 dec 2026: één PDF). */
+export async function exporteerWerkgebied(id: string, formaat: ExportFormaat = "pdf"): Promise<void> {
+  const qs = new URLSearchParams({ formaat, inhoud: "beoordeeld" });
   const res = await fetch(`${wg(id, "export")}?${qs}`, { cache: "no-store" });
   if (!res.ok) throw await parseError(res);
   await downloadAntwoord(res, `werkgebied.${formaat}`);
@@ -2203,11 +2197,6 @@ export async function heropenScenario(id: string, scenarioId: string, verwachteR
     jsonInit("POST", { verwachte_revisie: verwachteRevisie })));
 }
 
-/** De scenario's van gangbaar naar zeldzaam: alle ids, in de nieuwe volgorde. Geen revisie, wel de audit. */
-export async function zetScenarioVolgorde(id: string, ids: string[]): Promise<Scenario[]> {
-  return (await json<{ scenarios: Scenario[] }>(await fetch(wg(id, "scenarios", "volgorde"), jsonInit("POST", { ids })))).scenarios;
-}
-
 /** De controle van 1e (G10d): welke deelvraag geen gebeurtenis heeft en welke gebeurtenis geen deelvraag. Faalt stil
  *  (`null`): zonder controle toont de werkplek geen signalen, nooit "alles in orde". */
 export async function haalScenarioControle(id: string): Promise<ScenarioControle | null> {
@@ -2226,11 +2215,6 @@ export async function koppelStapDeelvragen(id: string, scenarioId: string, stapI
 }
 
 // --- Aanvullen (3c) en naspelen (4a), G10e --------------------------------------------------------------------------
-
-/** De signalen van 3c en *opnieuw naspelen*: open en besloten. */
-export async function haalScenarioSignalen(id: string, scenarioId: string): Promise<ScenarioSignalen> {
-  return json<ScenarioSignalen>(await fetch(wg(id, "scenarios", scenarioId, "signalen"), { cache: "no-store" }));
-}
 
 /** *Hoort er niet in*: een signaal besluiten, met een reden. Geen revisie van het scenario, wel de audit. */
 export async function besluitScenarioSignaal(id: string, scenarioId: string, sleutel: string, reden: string): Promise<ScenarioSignalen> {

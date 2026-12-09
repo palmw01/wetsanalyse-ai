@@ -50,7 +50,7 @@ export interface HerleidingRij {
   ketens: Schakel[][];
 }
 
-export interface HerleidingGroep {
+interface HerleidingGroep {
   soort: string;
   id: string;
   label: string;
@@ -66,10 +66,6 @@ export interface Herleiding {
   op: string;
   telling: { rijen: number; zonder_bron: number; rust_op_contextbron: number };
   groepen: HerleidingGroep[];
-}
-
-export function isIngang(s: string | null | undefined): s is Ingang {
-  return INGANGEN.some((i) => i.key === s);
 }
 
 /** De vorm die de werkplek nodig heeft; een antwoord zonder groepen of telling is een fout, geen leeg overzicht. */
@@ -88,7 +84,7 @@ export const SCHAKEL_LABEL: Record<SchakelSoort, string> = {
   stuk: "Stuk",
 };
 
-export const ROL_BRONSELECTIE_LABEL: Record<string, string> = {
+const ROL_BRONSELECTIE_LABEL: Record<string, string> = {
   analyseren: "om te analyseren", context: "context", "": "buiten de bronselectie",
 };
 

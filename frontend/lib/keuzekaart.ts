@@ -5,7 +5,7 @@
  * werkplek live uit de api, met dezelfde rij als de regelkaart (`PuntRij`), en het besluit gaat met het userid van de
  * jurist naar `besluitOpenPunt`. Zelfde vorm als het `keuzekaart`-event en `Bericht.keuzekaart`. */
 
-export interface KeuzekaartPunt { id: string; soort: string; soort_naam: string; vraag: string }
+interface KeuzekaartPunt { id: string; soort: string; soort_naam: string; vraag: string }
 
 export interface Keuzekaart {
   werkgebied_id: string;

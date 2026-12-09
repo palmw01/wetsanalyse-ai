@@ -1,11 +1,10 @@
 "use client";
 
 import { datumKort } from "@/lib/datum";
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { AutoTextarea } from "@/components/ui/AutoTextarea";
-import { Button, knopKlasse } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { BewerkVoet } from "@/components/ui/Bewerkbaar";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { Melding } from "@/components/ui/Melding";
@@ -15,6 +14,7 @@ import { VolgordeInvoer, nieuweSleutel } from "@/components/ui/VolgordeInvoer";
 import { KleineActies, PaginaKop, Stip, TabLinks, type Kruimel } from "@/components/ui/Pagina";
 import { useWerkgebied } from "@/components/werkgebieden/WerkgebiedProject";
 import { ExportRegels } from "@/components/werkplek/ExportKnop";
+import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
 import { exporteerWerkgebied, haalThemaVoorstel } from "@/lib/api";
 import { bewerkToets, isGewijzigd } from "@/lib/bewerken";
 import { themaGroepen } from "@/lib/tooiThemas";
@@ -28,7 +28,7 @@ type OpdrachtVeld = (typeof ANALYSEOPDRACHT_VELDEN)[number]["veld"];
 import { ARTEFACT_SOORTEN, PROJECT_TABS, projectPad, type ProjectTab } from "@/lib/werkgebiedPaden";
 
 /** De kop van een werkgebied boven de vijf tabs (mock-up v4, `projectHead` + `tabbar`): de naam, één zin,
- *  status en wanneer gewijzigd, en de knoppen *Exporteren*, *Dossier* en *Nieuw gesprek*. Verwijderen staat in
+ *  status en wanneer gewijzigd, en *Bespreek met Lex*. Het rapport (PDF, JSON) en verwijderen staan in
  *  het menu ernaast; de historie is een eigen tab. */
 export function ProjectKop({ tab }: { tab: ProjectTab }) {
   const { wg, verwijder, stand } = useWerkgebied();
@@ -69,17 +69,17 @@ export function ProjectKop({ tab }: { tab: ProjectTab }) {
               rechts={<MeerMenu label="Meer voor dit werkgebied" maat="sm" breedte="w-64">
                 {(sluit) => <>
                   <ExportRegels sluit={sluit} onFout={setFout} formaten={WERKGEBIED_EXPORT_FORMATEN}
-                    onDownload={(f, o) => exporteerWerkgebied(wg.id, f, o)} voorstellenKeuze />
+                    onDownload={(f) => exporteerWerkgebied(wg.id, f)} />
                   <MenuVerwijder ariaLabel={verwijderLabel("werkgebied")} titel={VERWIJDER_UITLEG.werkgebied} onBevestig={verwijder} />
                 </>}
               </MeerMenu>} />
             {/* De gegevens van het werkgebied bewerk je op het artefact Dossier, met *Bewerken* bij elk blok (4 nov 2026,
                 8 dec 2026). De kop bewerkt niets en heeft geen eigen knop Dossier (9 dec 2026): het overzicht en de
                 tab Artefacten verwijzen daarheen. */}
-            <Link href={`/workbench?werkgebied=${encodeURIComponent(wg.id)}`}
-              className={knopKlasse("primary", "sm")}>
-              Nieuw gesprek
-            </Link>
+            {/* Eén knop naar het gesprek, zoals op elke detailpagina (besluit gebruiker 9 dec 2026: geen *Nieuw gesprek*
+                ernaast): het werkgebied als onderwerp, met zijn suggesties. Een leeg gesprek is de *+* in de zijbalk. */}
+            <VraagLexKnop primair naam={`Bespreek ${wg.naam} met Lex`}
+              onderwerp={{ soort: "werkgebied", werkgebied_id: wg.id, id: "", label: wg.naam }} />
           </>
         }
       />
@@ -105,7 +105,7 @@ function voorbeeldenVan(wg: Werkgebied): VoorbeeldRegel[] {
 }
 
 /** Wat de api krijgt: de gevulde voorbeelden in de volgorde van het formulier, bestaande met hun id. */
-export function teBewarenVoorbeelden(r: VoorbeeldRegel[]): { id?: string; tekst: string }[] {
+function teBewarenVoorbeelden(r: VoorbeeldRegel[]): { id?: string; tekst: string }[] {
   return r.filter((v) => v.tekst.trim()).map((v) => ({ ...(v.id ? { id: v.id } : {}), tekst: v.tekst.trim() }));
 }
 

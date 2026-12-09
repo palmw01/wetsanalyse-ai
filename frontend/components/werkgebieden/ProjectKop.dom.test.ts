@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 //
-// De kop van een werkgebied (naam, status, tabs met tellers, *Nieuw gesprek*, verwijderen in het menu ⋯) en het
+// De kop van een werkgebied (naam, status, tabs met tellers, *Bespreek met Lex*, verwijderen in het menu ⋯) en het
 // formulier waarmee je de gegevens ter plekke bewerkt: het dossier met naam en thema (met het voorstel van Lex), of de
 // versie (peildatum en status). Escape annuleert, Ctrl+Enter slaat op.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -39,7 +39,11 @@ describe("de kop", () => {
     expect(screen.getByText("Actief")).toBeTruthy();
     expect(screen.getByText(/Peildatum /)).toBeTruthy();
     expect(screen.getByText("Aangemaakt door ada")).toBeTruthy();
-    expect(screen.getByText("Nieuw gesprek").getAttribute("href")).toBe("/workbench?werkgebied=wg1");
+    // *Bespreek met Lex* over het werkgebied, geen *Nieuw gesprek* (9 dec 2026).
+    expect(screen.queryByText("Nieuw gesprek")).toBeNull();
+    const bespreek = document.querySelector("[data-vraag-lex]");
+    expect(bespreek?.textContent).toBe("Bespreek met Lex");
+    expect(new URL(bespreek!.getAttribute("href")!, "http://x").searchParams.get("vraag")).toBe("werkgebied:wg1");
     expect(document.querySelector("[data-kop-dossier]")).toBeNull();
     expect(screen.queryByText("Dossier")).toBeNull();
     expect(screen.queryByText("Gegevens bewerken")).toBeNull();
@@ -47,11 +51,15 @@ describe("de kop", () => {
     expect(tabs.getByText(/Gesprekken/).textContent).toContain("3");
     expect(tabs.getByText(/Bronnen/).textContent).toContain("2");
     fireEvent.click(screen.getByLabelText("Meer voor dit werkgebied"));
-    // De PDF en het rapport als JSON zijn de enige exports (9 dec 2026), in hetzelfde menu ⋯; verwijderen onderaan.
+    // Eén regel *Exporteren* die openklapt naar PDF en JSON (9 dec 2026), in hetzelfde menu ⋯; verwijderen onderaan.
     const menu = within(screen.getByRole("menu"));
     expect(menu.queryByText("Download als Markdown")).toBeNull();
-    expect(menu.getByText("PDF van het werkgebied")).toBeTruthy();
-    expect(menu.getByText("Rapport als JSON")).toBeTruthy();
+    expect(menu.queryByText("PDF")).toBeNull();
+    const exporteren = menu.getByRole("menuitem", { name: /Exporteren/ });
+    expect(exporteren.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(exporteren);
+    expect(exporteren.getAttribute("aria-expanded")).toBe("true");
+    expect(menu.getAllByRole("menuitem").map((m) => m.textContent?.trim()).slice(0, 3)).toEqual(["Exporteren", "PDF", "JSON"]);
     expect(screen.queryByRole("button", { name: "Exporteren" })).toBeNull();
     fireEvent.click(menu.getByText("Verwijderen"));
     fireEvent.click(menu.getByText("Verwijderen?"));

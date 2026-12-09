@@ -28,11 +28,11 @@ import {
 type Filter = "open" | "besloten" | "alle";
 const FILTER_LABEL: Record<Filter, string> = { open: "Open", besloten: "Besloten", alle: "Alle" };
 
-export const VOORSTELLEN_UITLEG = "Uit de contenttoets: een redacteur hield een bewering aan op grond van beleid en stelde "
+const VOORSTELLEN_UITLEG = "Uit de contenttoets: een redacteur hield een bewering aan op grond van beleid en stelde "
   + "de bron voor. Wie een voorstel indiende, beslist er niet zelf over.";
 
 /** Hoe een gepubliceerde regeling in de graaf komt: de importlijst van de BWB-importer. */
-export const IMPORTLIJST_UITLEG = "Zet het BWB-id in tools/bwb-import/app/regelingen.txt (een PR) en leg hier de link vast. "
+const IMPORTLIJST_UITLEG = "Zet het BWB-id in tools/bwb-import/app/regelingen.txt (een PR) en leg hier de link vast. "
   + "Na de volgende import staat de regeling in de kennisgraaf.";
 
 /** `stukken`: de stukken van de kennisbank (om een nieuwe versie van te kiezen); `onOpgenomen` laadt die lijst opnieuw. */

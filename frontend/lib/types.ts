@@ -967,14 +967,14 @@ export interface Werkgebied extends WerkgebiedSamenvatting {
 }
 
 /** Eén praktijkvoorbeeld (G7). Zonder `id` is het nieuw (bij het bewaren); `meest_gangbaar` leidt de api af. */
-export interface Praktijkvoorbeeld {
+interface Praktijkvoorbeeld {
   id?: string;
   tekst: string;
   meest_gangbaar?: boolean;
 }
 
 /** De scenario's van een werkgebied in het kort (`scenario_store.kort`), het happy scenario eerst. */
-export interface ScenarioSamenvatting {
+interface ScenarioSamenvatting {
   telling: { concept: number; geaccordeerd: number };
   scenarios: {
     id: string; sid: string; naam: string; happy: boolean; status: "concept" | "geaccordeerd"; variant_van: string;
@@ -1236,7 +1236,7 @@ export interface ValidatieMogelijk {
 }
 
 /** Het voorstel voor *kenmerk van* uit een markeringrelatie *is kenmerk van* (K3). */
-export interface KenmerkVoorstel {
+interface KenmerkVoorstel {
   begrip_id: string;
   naam: string;
   element_id: string;

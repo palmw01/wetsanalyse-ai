@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   EFFECT_LABEL, SCENARIO_STATUS_LABEL, STAP_SOORT_LABEL, betrekkingTekst, isGeanalyseerd, nieuweStap, rustOpVoorstel, opVolgorde,
-  rechtsfeitTekst, scenarioSoort, teBewaren, verschuif, type Scenario,
+  scenarioSoort, teBewaren, verschuif, type Scenario,
   controleZin, signalenVoor, stapDeelvragenNa, stapKeuzes, stapLabel, type ScenarioControle,
   OORDELEN, OORDEEL_LABEL, naspelingZin, signalenVan, metVoorstel, voorstelZin, type ScenarioVoorstel, type StapDeel,
 } from "./scenario";
@@ -86,7 +86,6 @@ describe("scenario", () => {
     expect(betrekkingTekst({ ...g, tekst: "schuld", verwijzing: { soort: "begrip", id: "b9", bestaat: false } }))
       .toBe("schuld (de begrip bestaat niet meer)".replace("de begrip", "de begrip"));
     expect(isGeanalyseerd({ tekst: "x", verwijzing: null, bronnen: [] })).toBe(false);
-    expect(rechtsfeitTekst(scenario().inhoud.stappen[0].rechtsfeit)).toBe("aanslag · “aanslag”");
   });
 
   it("zegt bij een markering die nog een voorstel is dat voorbehoud, en bewaart het niet (fase 5c)", () => {

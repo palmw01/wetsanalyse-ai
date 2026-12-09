@@ -40,7 +40,7 @@ export const STATUS_LABEL: Record<WerkgebiedStatus, string> = {
 /** Startactiviteit a van de Leidraad (§2.2): aanleiding, context en doel. De aanleiding en het doel hebben ook een code
  *  uit een vaste lijst (`aanleiding_code`, `doel_codes`); de tekst licht die toe. Ze staan in het blok
  *  *Startactiviteiten*, samen met b (projecttypologie) en c (de activiteiten), en niet in de analyseopdracht. */
-export const STARTACTIVITEIT_A_VELDEN = [
+const STARTACTIVITEIT_A_VELDEN = [
   { veld: "aanleiding", label: "Aanleiding" },
   { veld: "context", label: "Context" },
   { veld: "doel", label: "Doel" },
@@ -115,8 +115,8 @@ export function praktijkvoorbeeldenVan(wg: { praktijkvoorbeeld?: string; praktij
  *  hetzelfde rapport als JSON zijn de enige exports van Lex (besluit gebruiker 9 dec 2026): geen Markdown, geen export
  *  per artefact. */
 export const WERKGEBIED_EXPORT_FORMATEN = [
-  { formaat: "pdf" as const, label: "PDF van het werkgebied", uitleg: "dossier, bronnen met wettekst, annotaties en begrippen" },
-  { formaat: "json" as const, label: "Rapport als JSON", uitleg: "hetzelfde document, machineleesbaar, met schema (v2)" },
+  { formaat: "pdf" as const, label: "PDF", uitleg: "dossier, bronnen met wettekst, annotaties en begrippen" },
+  { formaat: "json" as const, label: "JSON", uitleg: "hetzelfde rapport, machineleesbaar, met schema (v2)" },
 ];
 
 export const ROL_LABEL: Record<BronRol, string> = {

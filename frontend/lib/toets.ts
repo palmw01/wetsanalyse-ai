@@ -6,7 +6,7 @@ import type { StatusToon } from "@/components/ui/Lijst";
 import { scenarioPad } from "./werkgebiedPaden";
 import { schakelHref } from "./herleiding";
 
-export const OORDELEN = ["voldoende", "tekort", "niet_beoordeelbaar", "niet_van_toepassing"] as const;
+const OORDELEN = ["voldoende", "tekort", "niet_beoordeelbaar", "niet_van_toepassing"] as const;
 export type Oordeel = (typeof OORDELEN)[number];
 
 export type ToetsObjectSoort =

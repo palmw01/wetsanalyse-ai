@@ -74,7 +74,7 @@ export function deelvraagPad(id: string, deelvraagId: string): string {
 
 /** De tabs van het artefact Analysedossier (G4, plan methode-gaten fase 3): het dossier zelf, de herleiding van elk
  *  resultaat tot zijn bron, en (3c) de toets. Een nieuwe tab is een regel hier; `DOSSIER_TABS` zegt welke er al staan. */
-export const DOSSIER_DELEN = ["overzicht", "herleiding", "toets"] as const;
+const DOSSIER_DELEN = ["overzicht", "herleiding", "toets"] as const;
 export type DossierDeel = (typeof DOSSIER_DELEN)[number];
 export const DOSSIER_TABS: { key: DossierDeel; label: string }[] = [
   { key: "overzicht", label: "Overzicht" },

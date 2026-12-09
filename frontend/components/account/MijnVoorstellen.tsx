@@ -20,7 +20,7 @@ import {
   VOORSTELSTATUS_LABEL, VOORSTELSTATUS_TOON, documentFout, isOpen, kennisRegel, statusZin, type Aanvulling, type Kennisvoorstel,
 } from "@/lib/kennisvoorstel";
 
-export const MIJN_VOORSTELLEN_UITLEG = "Bronnen die je bij een contenttoets voorstelde, omdat je een bewering op beleid hield. "
+const MIJN_VOORSTELLEN_UITLEG = "Bronnen die je bij een contenttoets voorstelde, omdat je een bewering op beleid hield. "
   + "Een beheerder beoordeelt ze; wie een voorstel indiende, beslist er niet zelf over.";
 
 export function MijnVoorstellen() {

@@ -19,7 +19,7 @@ export type DocumentStatus = "ontvangen" | "controle" | "verwerken" | "klaar" | 
 const STATUSSEN: readonly DocumentStatus[] = ["ontvangen", "controle", "verwerken", "klaar", "geweigerd", "verwijderd", "ingetrokken"];
 
 /** Privé, gedeeld in een werkgebied (ADR-019, plan fase 5, 5e), of een stuk in de kennisbank (`platform`, 5f). */
-export type DocumentScope = "gebruiker" | "werkgebied" | "platform";
+type DocumentScope = "gebruiker" | "werkgebied" | "platform";
 const SCOPES: readonly DocumentScope[] = ["gebruiker", "werkgebied", "platform"];
 
 /** De soort van een stuk in de kennisbank (spoor E). */

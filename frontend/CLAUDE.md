@@ -367,8 +367,8 @@ Samenhang van een werkgebied (begrippen als toevoeging) roept `useGraafStand` no
     verwijst daarheen en de kop bewerkt niets (8 dec 2026; de knop *Dossier* in de kop is weg sinds 9 dec 2026). `?bewerk=1` opent het formulier nog meteen. Een keuze die meteen geldt (klasse,
     rol) en een selectie in een boom (*Bronnen koppelen*) vallen erbuiten. `app/knoppen.test.ts` bewaakt het;
   - **exporteren is alleen het rapport van het werkgebied, als PDF of JSON** (besluit gebruiker 9 dec 2026): bovenaan in het menu ⋯ van
-    `ProjectKop` (`ExportRegels` in `ExportKnop.tsx`, met `WERKGEBIED_EXPORT_FORMATEN` en de keuze *Alleen beoordeeld* /
-    *Met de voorstellen van Lex*). Geen exportknop of exportmenu op een andere pagina, in een paneel of in *Groot bekijken*,
+    `ProjectKop`: één regel *Exporteren* die in het menu openklapt naar *PDF* en *JSON* (`ExportRegels` in `ExportKnop.tsx`,
+    met `WERKGEBIED_EXPORT_FORMATEN`), zoals *Verbruik resetten* in de regel zelf verandert. Geen tweede PDF-keuze. Geen exportknop of exportmenu op een andere pagina, in een paneel of in *Groot bekijken*,
     en geen Markdown: `app/knoppen.test.ts` eist dat `ProjectKop` de enige gebruiker van `ExportRegels` is. De
     exportroutes van de api blijven bestaan (rapport, MCP), de werkplek biedt ze niet aan;
   - **menu's** delen één rijstijl (`components/ui/Menu`: `MENU_RIJ`, `MENU_PANEEL`);
@@ -1215,7 +1215,7 @@ in `MODULES` (`chip`, `suggesties`, `verzoek`, `over`).
   die van het werkgebied, niet de achttien). Een scenario (`scenario`) en een regel (`regel`) zijn objecten met hun eigen
   suggesties; *Vul dit scenario aan* en *Kies een lezing* gaan zo over dát scenario of díe regel. Geen knop met een eigen
   tekst ernaast (*Vul aan met Lex*, *Scenario toevoegen* zijn weg). `app/vraagLex.test.ts` eist het op elke detailpagina
-  met `PaginaKop` (behalve `ProjectKop`, het project met *Nieuw gesprek*), en `vraagOverVan` in
+  met `PaginaKop`, ook `ProjectKop` (het werkgebied als onderwerp), en `vraagOverVan` in
   `WerkgebiedArtefactPaneel` geeft elk paneel een onderwerp.
 
 - **Markering** blijft de adviesvraag, byte-gelijk (`vraagLex.test.ts` bevat de oude constructie). De
@@ -1505,8 +1505,9 @@ bestaat los van de gesprekken.
     `ObjectRij` (titel, subregel, status, chevron – geen knoppen en geen IRI's in een rij) en `Teller`.
   - **Een oude link met `?tab=`** gaat server-side naar zijn nieuwe plek (`oudeTabNaar`): bladwijzers en
     berichten van vóór G2 blijven werken. Bouw zelf geen `?tab=` meer; gebruik de padhelpers.
-  - **De kop** (`ProjectKop`) draagt *Nieuw gesprek* (een gesprek dat bij het
-    werkgebied hoort); verwijderen staat in het menu ⋯.
+  - **De kop** (`ProjectKop`) draagt *Bespreek met Lex* met het werkgebied als onderwerp (een gesprek dat bij het
+    werkgebied hoort, met zijn suggesties; tot 9 dec 2026 heette dat *Nieuw gesprek*); het rapport en verwijderen staan in
+    het menu ⋯. Een leeg gesprek in het werkgebied is de *+* in de zijbalk.
 - **Elk juridisch object heeft een eigen pagina** (spoor G3; paden in `lib/werkgebiedPaden.ts`):
   - **Bepaling** `/bronnen?bron_iri=…[&werkgebied=]` (`components/bronnen/BronPagina`): de letterlijke
     wettekst met álle markeringen in hun JAS-kleur (`WettekstBlok groot`; een klik opent het element), de
@@ -1555,8 +1556,8 @@ bestaat los van de gesprekken.
 - **De pagina is raadplegen** (F3e). Wat Lex met een werkgebied doet – deelvragen voorstellen of
   verbeteren, bepalingen zoeken, de dekking, annoteren, begrippen voorstellen, meedenken, een begrip
   uitwerken – vraag je in het gesprek: met **één *Bespreek met Lex* in de kop van een detailpagina**
-  (`VraagLexKnop primair`; spoor G2 verving *Vraag Lex* per rij, besluit 26 okt 2026), of *Nieuw gesprek* in
-  de kop van het project, en dan een suggestie of een eigen vraag (§*Eén gesprek*). Geen knop in een rij;
+  (`VraagLexKnop primair`; spoor G2 verving *Vraag Lex* per rij, besluit 26 okt 2026), ook in de kop van het
+  project, en dan een suggestie of een eigen vraag (§*Eén gesprek*). Geen knop in een rij;
   naast het gesprek één *Vraag Lex* in de kop van het paneel (ontdubbelen PR 5). Op de
   pagina staan geen knoppen die Lex starten, en de werkplek start niets vanuit de URL. De pagina toont
   wat Lex opleverde en draagt de handmatige besluiten erover. Er is daardoor geen BFF-route meer die een
@@ -2478,9 +2479,9 @@ agent-ronde) en zijn meteen `human_approved`.
 ### Het werkgebied exporteren
 
 De enige export in de werkplek (besluit gebruiker 9 dec 2026): het **rapport van het werkgebied als PDF of als JSON**
-(`WERKGEBIED_EXPORT_FORMATEN`), bovenaan in het menu ⋯ van `ProjectKop` (`exporteerWerkgebied`, `GET …/export`). Het komt uit één document in de api (`api/app/werkgebied_rapport.py`,
-ADR-009). Standaard staat alleen in het rapport wat een jurist beoordeelde (WA TRM H1, 8 nov 2026); het vinkje *Met de
-voorstellen van Lex* (`voorstellenKeuze` op `ExportRegels`) vraagt `inhoud=alles`. Het rapport gaat over de stand van nu.
+(`WERKGEBIED_EXPORT_FORMATEN`), onder *Exporteren* in het menu ⋯ van `ProjectKop` (`exporteerWerkgebied`, `GET …/export`). Het komt uit één document in de api (`api/app/werkgebied_rapport.py`,
+ADR-009). In het rapport staat alleen wat een jurist beoordeelde (WA TRM H1, 8 nov 2026; `inhoud=beoordeeld`). De keuze
+voor de voorstellen van Lex is weg (9 dec 2026: één PDF); de api kent `inhoud=alles` nog. Het rapport gaat over de stand van nu.
 De route krijgt een ruime timeout, want hij leest de bronbomen. De andere exportroutes van de api (annotatie, begrippen,
 open punten, validatiegevallen, herleiding, het diagram) blijven bestaan, maar de werkplek biedt ze niet aan.
 
