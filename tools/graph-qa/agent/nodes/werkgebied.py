@@ -34,6 +34,7 @@ _ZIN = {
     "context": "En de situatie eromheen.",
     "doel": "Wat moet de analyse opleveren?",
     "typologie": "En wat voor soort project het is.",
+    "activiteiten": "Dan de activiteiten van de methode; het advies bij de aanleiding staat aangevinkt.",
     "analysevraag": "Dan de vraag die het werkgebied moet beantwoorden.",
     "praktijkvoorbeeld": "Een voorbeeld uit de praktijk helpt om scherp te krijgen wat erbij hoort.",
     "scenario": "Uit het praktijkvoorbeeld maak ik een eerste opzet van het juridisch scenario.",
@@ -462,6 +463,8 @@ def _volgende_kaart(b, state: State, writer, intake: dict[str, Any], uitkomst: s
         zinnen.append("Dat kaartje is al beantwoord. Hier waren we gebleven:")
     elif uitkomst == "naam_nodig":
         zinnen.append("Een werkgebied heeft een naam nodig; die kan ik niet overslaan.")
+    elif uitkomst == "reden_nodig":
+        zinnen.append("Je wijkt af van het advies. Zeg in het tekstveld waarom; die reden komt bij elke afwijking te staan.")
     elif uitkomst == "scenario_leeg":
         zinnen.append("Een scenario heeft minstens één stap met een gebeurtenis. Wil je geen scenario, kies dan Sla over.")
     elif uitkomst == "zoek":

@@ -138,3 +138,16 @@ async def test_zonder_keuze_geldt_het_advies_in_de_verantwoording(client):
     assert "De regie van Lex volgt deze set" in tekst and "Gekozen set" not in tekst
     # Het JSON-document draagt de herkomst, zodat PDF en Markdown hetzelfde zeggen.
     assert s.model_dump()["geldt"] == "advies"
+
+
+async def test_de_keuze_uit_de_intake_gaat_mee_bij_het_aanmaken(client):
+    """De vraagkaart van startactiviteit c (9 dec 2026): de keuze gaat mee bij het aanmaken, een afwijking zonder reden
+    is een 422."""
+    advies = sa.advies("it_volgens_wet")["activiteiten"]
+    weg = advies[-1]
+    wg = await _met_codes(client, activiteiten={"gekozen": advies[:-1], "redenen": {weg: "Niet nodig."}})
+    assert wg["activiteiten"]["gekozen"] == advies[:-1]
+    assert wg["activiteiten_zonder_reden"] == [] and wg["activiteiten_afwijkingen"]
+    r = await client.post("/v1/werkgebieden", json={"naam": "X", "aanleiding_code": "it_volgens_wet",
+                                                    "activiteiten": {"gekozen": advies[:-1], "redenen": {}}})
+    assert r.status_code == 422

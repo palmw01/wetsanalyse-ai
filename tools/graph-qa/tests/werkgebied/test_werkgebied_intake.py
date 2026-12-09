@@ -171,7 +171,13 @@ def test_de_volgorde_ligt_vast_en_de_samenvatting_volgt():
     k = wi.kaart(i)
     assert k["overslaanbaar"] and not k["vrije_tekst"] and [o["waarde"] for o in k["opties"]][:len(wi.TYPOLOGIE)] == list(wi.TYPOLOGIE)
     i, _ = wi.verwerk(i, _klik(i, "typologie", keuzes=["it_herbouw"]))
-    assert i["stap"] == "analysevraag" and i["antwoorden"]["typologie"] == "it_herbouw"
+    # Startactiviteit c: het advies bij "wetswijziging" staat aangevinkt; overnemen vraagt geen reden.
+    assert i["stap"] == "activiteiten" and i["antwoorden"]["typologie"] == "it_herbouw"
+    k = wi.kaart(i)
+    advies = wi.startactiviteiten.advies("wetswijziging")["activiteiten"]
+    assert k["meerkeuze"] and k["vooringevuld"] == advies
+    i, _ = wi.verwerk(i, _klik(i, "activiteiten", keuzes=advies))
+    assert i["stap"] == "analysevraag"
     i, _ = wi.verwerk(i, _klik(i, "analysevraag", tekst="Wie is belastingplichtig voor box 3?"))
     assert i["stap"] == "praktijkvoorbeeld"
     i, _ = wi.verwerk(i, _klik(i, "praktijkvoorbeeld", tekst="Een spaarder met een tweede huis."))
@@ -194,7 +200,7 @@ def test_de_volgorde_ligt_vast_en_de_samenvatting_volgt():
     assert i["antwoorden"]["regelingen"] == [{"bwb_id": IB, "label": OPTIES[0]["label"]}]
     # 4 nov 2026: na het zoekbereik de gebeurtenis (een eigen term gaat voor de keuze); geen bepalingen meer.
     k = wi.kaart(i)
-    assert (k["nr"], k["totaal"], k["vraag"]) == (12, 13, "Om welke gebeurtenis gaat het?")
+    assert (k["nr"], k["totaal"], k["vraag"]) == (13, 14, "Om welke gebeurtenis gaat het?")
     i = {**i, "voorstellen": {"gebeurtenis": wi.tekst_opties(["heffing"])}}
     i, _ = wi.verwerk(i, _klik(i, "gebeurtenis", keuzes=["heffing"], tekst="  belastingheffing  box 3"))
     assert (i["stap"], i["antwoorden"]["gebeurtenis"]) == ("samenvatting", "belastingheffing box 3")
@@ -209,7 +215,8 @@ def test_de_volgorde_ligt_vast_en_de_samenvatting_volgt():
         # De afbakening is wat erbuiten valt; de regelingen zijn het zoekbereik, in een eigen veld.
         "afbakening": "Buiten de afbakening: geen overgangsrecht.",
         "regelingen": [{"bwb_id": IB, "label": OPTIES[0]["label"]}], "gebeurtenis": "belastingheffing box 3",
-        "aanleiding_code": "wetswijziging", "doel_codes": ["webservices", "traceerbaar"], "typologie": "it_herbouw"}
+        "aanleiding_code": "wetswijziging", "doel_codes": ["webservices", "traceerbaar"], "typologie": "it_herbouw",
+        "activiteiten": {"gekozen": advies, "redenen": {}}}
     # Bronnen kiest het samenstellen niet: die komen per deelvraag uit de bronselectie, direct na het aanmaken.
     assert verzoek["bronnen"] == []
     # Het happy scenario (herkomst lex) en de koppelingen van zijn stappen met de deelvragen die Lex erbij voorstelde.
@@ -223,7 +230,7 @@ def test_de_volgorde_ligt_vast_en_de_samenvatting_volgt():
     assert samen["deelvragen"] == [DV1, "Telt een tweede huis mee?"] and samen["context"].startswith("De aangifte")
     assert (samen["regelingen"], samen["gebeurtenis"]) == ([OPTIES[0]["label"]], "belastingheffing box 3")
     assert "bronnen" not in samen
-    assert wi.kaart(i)["nr"] == wi.kaart(i)["totaal"] == 13
+    assert wi.kaart(i)["nr"] == wi.kaart(i)["totaal"] == 14
 
 
 def test_weet_ik_niet_bij_de_regelingen_en_dan_de_gebeurtenis():
@@ -417,6 +424,8 @@ def test_een_heel_gesprek_tot_aanmaken(tmp_path, graaf):
     assert k["stap"] == "doel" and k["vooringevuld"] == ["webservices"]
     k = klik(k, keuzes=["webservices"])
     assert k["stap"] == "typologie" and k["overslaanbaar"]
+    k = klik(k, actie="overslaan")
+    assert k["stap"] == "activiteiten" and k["vooringevuld"] == wi.startactiviteiten.advies("wetswijziging")["activiteiten"]
     k = klik(k, actie="overslaan")
     assert k["stap"] == "analysevraag" and k["opties"][0]["waarde"] == "Wie is belastingplichtig voor box 3?"
     k = klik(k, keuzes=["Wie is belastingplichtig voor box 3?"])
@@ -713,7 +722,7 @@ def test_artikelnummers_in_eigen_tekst():
 def _tot_bepalingen(deelvragen=()):
     i = wi.nieuwe_intake("x")
     i, _ = wi.verwerk(i, _klik(i, "naam", tekst="Box 3"))
-    for stap in ("aanleiding", "context", "doel", "typologie"):
+    for stap in ("aanleiding", "context", "doel", "typologie", "activiteiten"):
         i, _ = wi.verwerk(i, _klik(i, stap, actie="overslaan"))
     i, _ = wi.verwerk(i, _klik(i, "analysevraag", tekst="Wie?"))
     i, _ = wi.verwerk(i, _klik(i, "praktijkvoorbeeld", actie="overslaan"))
@@ -1199,3 +1208,67 @@ def test_de_intake_houdt_de_codes_vast_naast_de_tekst():
     w = wi.wijzigverzoek(i)["wijziging"]
     assert w["doel_codes"] == ["webservices"] and w["typologie"] == "kwaliteit"
     assert "codes" not in str(wi.wijzigverzoek(i)["wijzigingen"])
+
+
+# --- Startactiviteit c op een vraagkaart (9 dec 2026) -----------------------------------------------------------------
+
+def _tot_activiteiten(aanleiding="wetswijziging"):
+    i = wi.nieuwe_intake("x")
+    i, _ = wi.verwerk(i, _klik(i, "naam", tekst="Box 3"))
+    i, _ = wi.verwerk(i, _klik(i, "aanleiding", keuzes=[aanleiding] if aanleiding else [], actie="antwoord" if aanleiding else "overslaan"))
+    for stap in ("context", "doel", "typologie"):
+        i, _ = wi.verwerk(i, _klik(i, stap, actie="overslaan"))
+    assert i["stap"] == "activiteiten"
+    return i
+
+
+def test_een_afwijking_van_het_advies_vraagt_een_reden_en_gaat_mee_bij_het_aanmaken():
+    i = _tot_activiteiten()
+    advies = wi.startactiviteiten.advies("wetswijziging")["activiteiten"]
+    minder = advies[:-1]
+    j, u = wi.verwerk(i, _klik(i, "activiteiten", keuzes=minder))
+    assert (u, j["stap"]) == ("reden_nodig", "activiteiten")
+    j, u = wi.verwerk(i, _klik(i, "activiteiten", keuzes=minder, tekst="Geen kennismodel nodig."))
+    assert (u, j["stap"]) == ("verder", "analysevraag")
+    keuze = wi.activiteiten_keuze(j["antwoorden"])
+    assert keuze == {"gekozen": minder, "redenen": {advies[-1]: "Geen kennismodel nodig."}}
+    assert wi.aanmaakverzoek(j)["werkgebied"]["activiteiten"] == keuze
+    # Terugbladeren toont de keuze en de reden weer; het advies niet opnieuw.
+    assert wi.kaart({**j, "stap": "activiteiten"})["vooringevuld"] == [*minder, "Geen kennismodel nodig."]
+
+
+def test_overgeslagen_activiteiten_gaan_niet_mee_en_het_advies_blijft_een_voorstel():
+    i = _tot_activiteiten()
+    j, _ = wi.verwerk(i, _klik(i, "activiteiten", actie="overslaan"))
+    assert wi.activiteiten_keuze(j["antwoorden"]) is None
+    assert "activiteiten" not in wi.aanmaakverzoek(j)["werkgebied"]
+    assert wi.kaart({**j, "stap": "activiteiten"})["vooringevuld"] == []
+
+
+def test_zonder_aanleiding_geen_advies_en_geen_reden_nodig():
+    i = _tot_activiteiten(aanleiding="")
+    k = wi.kaart(i)
+    assert k["vooringevuld"] == [] and "geen advies" in k["toelichting"]
+    assert [o["waarde"] for o in k["opties"]] == [a["code"] for a in wi.startactiviteiten.ACTIVITEITEN], "zonder advies de volgorde van de methode"
+    j, u = wi.verwerk(i, _klik(i, "activiteiten", keuzes=["1a"]))
+    assert u == "verder" and wi.activiteiten_keuze(j["antwoorden"]) == {"gekozen": ["1a"], "redenen": {}}
+
+
+def test_een_latere_andere_aanleiding_maakt_een_keuze_zonder_reden_geen_keuze():
+    i = _tot_activiteiten()
+    advies = wi.startactiviteiten.advies("wetswijziging")["activiteiten"]
+    j, _ = wi.verwerk(i, _klik(i, "activiteiten", keuzes=advies))
+    andere = next(a["code"] for a in wi.startactiviteiten.AANLEIDINGEN
+                  if wi.startactiviteiten.afwijkingen(advies, a["code"]))
+    j["antwoorden"]["aanleiding"] = {"keuze": andere, "tekst": ""}
+    assert wi.activiteiten_keuze(j["antwoorden"]) is None
+
+
+def test_het_advies_staat_bovenaan_en_zegt_dat_het_advies_is():
+    k = wi.kaart(_tot_activiteiten())
+    advies = wi.startactiviteiten.advies("wetswijziging")["activiteiten"]
+    waarden = [o["waarde"] for o in k["opties"]]
+    assert waarden[:len(advies)] == advies
+    assert sorted(waarden) == sorted(a["code"] for a in wi.startactiviteiten.ACTIVITEITEN)
+    assert all(o["omschrijving"].startswith("Advies") for o in k["opties"][:len(advies)])
+    assert not any(o["omschrijving"].startswith("Advies") for o in k["opties"][len(advies):])

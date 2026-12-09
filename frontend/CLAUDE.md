@@ -1053,7 +1053,8 @@ agent ná je vraag voorlegt uit wat hij vond (kandidaten, `KeuzeKaart`) is een a
 
 "Kunnen we een werkgebied samenstellen?" of "ik wil een wetsanalyse uitvoeren" laat Lex één vraag per
 kaartje stellen (graph-qa `agent/werkgebied_intake.py`), in de volgorde van de methode (F2): naam,
-aanleiding, context, doel (startactiviteit a), de typologie (b, met *Sla over*), analysevraag, praktijkvoorbeeld, het juridisch scenario (G10c), deelvragen, wat valt
+aanleiding, context, doel (startactiviteit a), de typologie (b, met *Sla over*), de activiteiten (c: meerkeuze, het
+advies bij de aanleiding bovenaan en aangevinkt, een afwijking vraagt een reden in het tekstveld; gaat mee als `activiteiten`), analysevraag, praktijkvoorbeeld, het juridisch scenario (G10c), deelvragen, wat valt
 erbuiten, regeling(en) (het zoekbereik), de gebeurtenis, en een samenvatting met *Werkgebied aanmaken*. Daarna gaat
 Lex zelf door met de bronselectie per deelvraag: `opgeslagen.vervolg` (`parseVervolg`, `VERVOLG_TEKST`) stuurt
 `WerkplekClient` één keer, alleen live, als een klik op *Bepaal de bronnen per deelvraag* zodra de werkplek in het

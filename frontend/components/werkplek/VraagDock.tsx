@@ -177,6 +177,11 @@ function SamenvattingRegels({ samenvatting }: { samenvatting: Samenvatting }) {
                 {samenvatting[v] || <span className="text-muted">geen</span>}
               </Regel>
             ))}
+            <Regel naam="Activiteiten">
+              {samenvatting.activiteiten.length
+                ? <ul className="space-y-0.5" data-samenvatting-activiteiten>{samenvatting.activiteiten.map((x) => <li key={x}>{x}</li>)}</ul>
+                : <span className="text-muted">nog te kiezen</span>}
+            </Regel>
             <Regel naam="Analysevraag">{samenvatting.analysevraag || <span className="text-muted">geen</span>}</Regel>
             <Regel naam="Praktijkvoorbeeld">
               {samenvatting.praktijkvoorbeeld || <span className="text-muted">geen</span>}

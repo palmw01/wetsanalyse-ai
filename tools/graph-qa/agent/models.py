@@ -90,7 +90,7 @@ class IntakeActie(BaseModel):
     intake, dan toont Lex het huidige kaartje opnieuw in plaats van stil iets anders te doen."""
 
     intake_id: str = Field(pattern=r"^[A-Za-z0-9-]{1,64}$")
-    stap: Literal["naam", "aanleiding", "context", "doel", "typologie", "analysevraag", "praktijkvoorbeeld", "scenario", "thema",
+    stap: Literal["naam", "aanleiding", "context", "doel", "typologie", "activiteiten", "analysevraag", "praktijkvoorbeeld", "scenario", "thema",
                   "deelvragen",
                   "buiten", "regelingen", "gebeurtenis", "samenvatting",
                   # Een oud kaartje (vóór 4 nov 2026, `werkgebied_intake.OUDE_STAPPEN`): een klik erop is verouderd.

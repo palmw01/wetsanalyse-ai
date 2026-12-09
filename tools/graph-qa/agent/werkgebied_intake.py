@@ -65,11 +65,11 @@ logger = logging.getLogger("graph_qa.werkgebied_intake")
 # komen daarna uit de bronselectie (spoor J), niet uit het samenstellen: zo kies je ze één keer, op één plek.
 # Het juridisch scenario (G10c, besluit V1 van 7 dec 2026) staat na het praktijkvoorbeeld en vóór de deelvragen: Lex zet
 # het voorbeeld om in een eerste opzet (`scenario_opzet.py`), en de deelvragen hangen daarna aan zijn stappen.
-STAPPEN = ("naam", "aanleiding", "context", "doel", "typologie", "analysevraag", "praktijkvoorbeeld", "scenario", "deelvragen",
+STAPPEN = ("naam", "aanleiding", "context", "doel", "typologie", "activiteiten", "analysevraag", "praktijkvoorbeeld", "scenario", "deelvragen",
            "buiten", "regelingen", "gebeurtenis")
 #: Alle stappen die een kaartje kan hebben: die van het samenstellen, en `thema` dat alleen bij het aanvullen
 #: voorkomt (na het scenario). De api (`IntakeStap`) en `IntakeActie.stap` volgen deze lijst.
-KAARTSTAPPEN = (*STAPPEN[:8], "thema", *STAPPEN[8:])
+KAARTSTAPPEN = (*STAPPEN[:9], "thema", *STAPPEN[9:])
 #: De stappen waarin het model een voorstel doet (`stel_voor` voor naam, aanleiding, doel en analysevraag;
 #: `scenario_opzet.stel_op` voor het scenario; `deelvragen.vraag_model` voor de deelvragen). De rest is een vaste lijst
 #: of vrije tekst. De catalogus toont het (ADR-014).
@@ -112,6 +112,9 @@ TYPOLOGIEEN = tuple((x["code"], x["label"], x["omschrijving"]) for x in startact
 AANLEIDING = {k: label for k, label, _ in AANLEIDINGEN}
 DOEL = {k: label for k, label, _ in DOELEN}
 TYPOLOGIE = {k: label for k, label, _ in TYPOLOGIEEN}
+# Startactiviteit c (G8): de activiteiten van de methode. Het advies bij de aanleiding staat vooraf aangevinkt; de
+# jurist kiest, en een afwijking draagt een reden (de api eist die, `toets_activiteiten`). Lex kiest niets.
+ACTIVITEIT = {x["code"]: x["label"] for x in startactiviteiten.ACTIVITEITEN}
 
 # --- Herkenning ------------------------------------------------------------------------------------
 
@@ -566,6 +569,15 @@ def _beantwoord_dossier(stap: str, antwoorden: dict[str, Any], intake: dict[str,
                               "tekst": "" if i.overslaan else i.alinea[:2000]}
     elif stap == "typologie":
         antwoorden["typologie"] = "" if i.overslaan else next((k for k in i.keuzes if k in TYPOLOGIE), "")
+    elif stap == "activiteiten":
+        if i.overslaan:
+            antwoorden["activiteiten"] = {}
+        else:
+            gekozen = [c for c in ACTIVITEIT if c in i.keuzes]
+            code = (antwoorden.get("aanleiding") or {}).get("keuze", "")
+            if startactiviteiten.afwijkingen(gekozen, code) and not i.alinea.strip():
+                return intake, "reden_nodig"
+            antwoorden["activiteiten"] = {"gekozen": gekozen, "reden": i.alinea[:1000]}
     elif stap in ("context", "praktijkvoorbeeld"):
         antwoorden[stap] = "" if i.overslaan else i.alinea[:4000]
     elif stap == "analysevraag":
@@ -670,7 +682,8 @@ def verwerk(intake: dict[str, Any], actie: dict[str, Any]) -> tuple[dict[str, An
     """Eén klik op een kaartje → de nieuwe intake en wat er gebeurde.
 
     Uitkomsten: `verder` (naar de volgende stap), `zoek` (vrije tekst bij de regelingen: opnieuw
-    zoeken, de stap blijft), `naam_nodig`, `scenario_leeg` (een scenario zonder stap: overslaan is iets anders),
+    zoeken, de stap blijft), `naam_nodig`, `scenario_leeg` (een scenario zonder stap: overslaan is iets anders), `reden_nodig` (een afwijking van
+    het advies zonder reden),
     `verouderd` (een kaartje dat al beantwoord is),
     `aanmaken`, `opslaan` (aanvullen), `afgebroken`."""
     soort = actie.get("actie", "antwoord")
@@ -781,6 +794,7 @@ def aanmaakverzoek(intake: dict[str, Any]) -> dict[str, Any]:
                            "aanleiding": wg["aanleiding"], "context": wg["context"], "doel": wg["doel"],
                            "aanleiding_code": wg["aanleiding_code"], "doel_codes": wg["doel_codes"],
                            "typologie": wg["typologie"],
+                           **({"activiteiten": keuze} if (keuze := activiteiten_keuze(a)) else {}),
                            "praktijkvoorbeeld": wg["praktijkvoorbeeld"], "intake_id": intake["id"],
                            "regelingen": [{"bwb_id": r["bwb_id"], "label": r.get("label", "")}
                                           for r in a.get("regelingen") or []],
@@ -821,6 +835,8 @@ _VRAGEN = {
     "typologie": ("Welk soort project is het?",
                   "De typologie van het project. Het advies over de activiteiten volgt nu alleen uit de aanleiding; de "
                   "typologie leggen we vast voor later. Sla over als het niet past."),
+    "activiteiten": ("Welke activiteiten van de methode doorloopt het werkgebied?",
+                     "Startactiviteit c. Wijk je af van het advies, zeg dan waarom; die reden staat bij elke afwijking."),
     "analysevraag": ("Wat is de analysevraag?",
                      "De hoofdvraag of hoofdtaak waarop de analyse antwoord geeft. Ze volgt uit aanleiding, "
                      "context en doel, en bepaalt de afbakening."),
@@ -846,7 +862,7 @@ _VRAGEN = {
     "gebeurtenis": ("Om welke gebeurtenis gaat het?",
                     ""),
 }
-_MEERKEUZE = ("doel", "deelvragen", "regelingen")
+_MEERKEUZE = ("doel", "activiteiten", "deelvragen", "regelingen")
 
 
 def _beantwoord(intake: dict[str, Any], stap: str) -> bool:
@@ -863,6 +879,9 @@ def eerder_antwoord(a: dict[str, Any], stap: str) -> list[str]:
         return [a["thema"]["uri"]] if (a.get("thema") or {}).get("uri") else []
     if stap == "typologie":
         return [a["typologie"]] if a.get("typologie") else []
+    if stap == "activiteiten":
+        x = a.get("activiteiten") or {}
+        return list(x.get("gekozen") or []) + ([x["reden"]] if x.get("reden") else [])
     if stap == "aanleiding":
         x = a.get("aanleiding") or {}
         return [v for v in (x.get("keuze", ""), x.get("tekst", "")) if v]
@@ -900,6 +919,47 @@ def scenario_kaart(intake: dict[str, Any]) -> dict[str, Any]:
 
 def _lijst_opties(lijst: tuple[tuple[str, str, str], ...]) -> list[dict[str, Any]]:
     return [{"label": label, "waarde": k, "bron": {}, "omschrijving": omschrijving} for k, label, omschrijving in lijst]
+
+
+def activiteit_opties(aanleiding_code: str) -> list[dict[str, Any]]:
+    """De activiteiten van de methode als opties: eerst het advies bij de aanleiding (aangevinkt, dus in beeld zonder te
+    scrollen), dan de rest, elk deel in de volgorde van de methode. De omschrijving noemt het advies met zijn notitie
+    ("beperkt") en de hoofdactiviteit."""
+    adv = startactiviteiten.advies(aanleiding_code) or {"activiteiten": [], "notities": {}}
+    uit = []
+    for x in startactiviteiten.ACTIVITEITEN:
+        delen = [f"{x['hoofd']} {startactiviteiten.HOOFDACTIVITEITEN.get(x['hoofd'], '')}".strip()]
+        if x["code"] in adv["activiteiten"]:
+            notitie = adv["notities"].get(x["code"])
+            delen.insert(0, f"Advies: {notitie}" if notitie else "Advies")
+        uit.append({"label": f"{x['code']} {x['label']}", "waarde": x["code"], "bron": {},
+                    "omschrijving": " · ".join(delen)})
+    return sorted(uit, key=lambda o: o["waarde"] not in adv["activiteiten"])
+
+
+def _activiteiten_toelichting(aanleiding_code: str) -> str:
+    """De toelichting van de stap: wat het advies is, en waar de bron het openlaat."""
+    adv = startactiviteiten.advies(aanleiding_code)
+    if adv is None:
+        return ("Startactiviteit c. Zonder aanleiding uit de lijst is er geen advies: kies zelf welke activiteiten het "
+                "werkgebied doorloopt, of sla over en kies later op het dossier.")
+    zin = (f"Startactiviteit c. Bij “{AANLEIDING.get(aanleiding_code, '')}” raadt de methode de aangevinkte activiteiten "
+           "aan. Wijk je af, zeg dan waarom; die reden staat bij elke afwijking.")
+    return f"{zin} {adv['open_punt']}" if adv.get("open_punt") else zin
+
+
+def activiteiten_keuze(antwoorden: dict[str, Any]) -> dict[str, Any] | None:
+    """De keuze van startactiviteit c voor de api (`ActiviteitenKeuze`), of None: overgeslagen, of een afwijking zonder
+    reden (de aanleiding veranderde na deze stap). Dan blijft het advies een voorstel op het dossier."""
+    x = antwoorden.get("activiteiten") or {}
+    if "gekozen" not in x:
+        return None
+    code = (antwoorden.get("aanleiding") or {}).get("keuze", "")
+    afwijkend = startactiviteiten.afwijkingen(list(x["gekozen"]), code)
+    reden = " ".join(str(x.get("reden") or "").split())[:1000]
+    if afwijkend and not reden:
+        return None
+    return {"gekozen": list(x["gekozen"]), "redenen": {c: reden for c in afwijkend}}
 
 
 _BUITEN_AANVULLEN = ("Wat is de afbakening van het werkgebied?",
@@ -951,6 +1011,8 @@ def kaart(intake: dict[str, Any]) -> dict[str, Any]:
                                  "scenario": [st["gebeurtenis"] + (f" ({st['moment']})" if st.get("moment") else "")
                                               for st in (a.get("scenario") or {}).get("stappen") or []],
                                  "deelvragen": [d["vraag"] for d in a.get("deelvragen") or []],
+                                 "activiteiten": [f"{c} {ACTIVITEIT[c]}" for c in
+                                                  (activiteiten_keuze(a) or {}).get("gekozen") or [] if c in ACTIVITEIT],
                                  "regelingen": [r.get("label") or r["bwb_id"] for r in a.get("regelingen") or []],
                                  "gebeurtenis": a.get("gebeurtenis", "")}}
     sleutel = kaartsleutel(intake)
@@ -959,9 +1021,15 @@ def kaart(intake: dict[str, Any]) -> dict[str, Any]:
         from .bronselectie import GEBEURTENIS_UITLEG
         toelichting = GEBEURTENIS_UITLEG
     eerder = eerder_antwoord(a, stap)
+    code = (a.get("aanleiding") or {}).get("keuze", "")
     opties = {"aanleiding": _lijst_opties(AANLEIDINGEN), "doel": _lijst_opties(DOELEN),
               "typologie": _lijst_opties(TYPOLOGIEEN)}.get(
         stap, list(intake.get("voorstellen", {}).get(sleutel, [])))
+    voorstel: list[str] = []
+    if stap == "activiteiten":
+        opties, toelichting = activiteit_opties(code), _activiteiten_toelichting(code)
+        # Het advies vooraf aangevinkt, zolang deze stap nog geen antwoord had (ook niet "overgeslagen").
+        voorstel = [] if _beantwoord(intake, stap) else list((startactiviteiten.advies(code) or {}).get("activiteiten") or [])
     if stap == "regelingen":
         opties.append({"label": ONBEKEND_LABEL, "waarde": ONBEKEND, "bron": {}, "omschrijving": ONBEKEND_OMSCHRIJVING})
     extra: dict[str, Any] = {}
@@ -981,7 +1049,7 @@ def kaart(intake: dict[str, Any]) -> dict[str, Any]:
             "vrije_tekst": stap not in ("thema", "typologie") and (stap != "scenario" or bool(extra.get("scenario", {}).get("variant"))),
             "meer_tekst": stap == "deelvragen", **({"regel": {"enkel": "deelvraag", "voorbeeld": ""}} if stap == "deelvragen" else {}), "overslaanbaar": stap != "naam",
             "vooringevuld": (intake.get("concept") or {}).get(sleutel) or eerder
-                            or list(intake.get("vooringevuld", {}).get(sleutel, [])), "samenvatting": {},
+                            or list(intake.get("vooringevuld", {}).get(sleutel, [])) or voorstel, "samenvatting": {},
             "terug": stap != STAPPEN[0], "beantwoord": bool(eerder) or _beantwoord(intake, stap)}
 
 
