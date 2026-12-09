@@ -58,6 +58,18 @@ const inkorten = (tekst: string) => (tekst.length > KORT_MAX ? tekst.slice(0, KO
  *  vindplaats uit de boom ("Artikel 9.2, onderdeel d"), en bij een oudere import het artikel erbij. Het
  *  kaartlabel binnen het eigen artikel blijft kort. */
 function namen(k: SamenhangKnoop): Pick<KnoopData, "naam" | "kort"> {
+  let uit = bekendeNamen.get(k);
+  if (!uit) bekendeNamen.set(k, (uit = berekenNamen(k)));
+  return uit;
+}
+
+/** De namen per knoopobject. De wettekst van de hele kennisgraaf blijft per versie liggen (`data.ts`), dus na een
+ *  annotatiewijziging of bij opnieuw openen zijn het dezelfde tienduizenden objecten; hun namen afleiden uit de IRI was
+ *  de helft van `bouwModel`. Een WeakMap: wat niet meer geladen is, gaat vanzelf weg. Een knoop wordt nooit gewijzigd
+ *  (het model kopieert hem), dus de naam blijft gelden. */
+const bekendeNamen = new WeakMap<SamenhangKnoop, Pick<KnoopData, "naam" | "kort">>();
+
+function berekenNamen(k: SamenhangKnoop): Pick<KnoopData, "naam" | "kort"> {
   const isLid = k.soort === "lid" && k.lid && k.artikel;
   const binnen = (k.soort === "lid" || k.soort === "onderdeel") && !k.rand;
   const vindplaats = k.soort === "lid" || k.soort === "onderdeel" ? k.vindplaats : "";
