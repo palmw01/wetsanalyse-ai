@@ -1193,7 +1193,8 @@ dezelfde bouwstenen (`begrip_store.bewijzen`, `actualiteit`, `in_werkgebied`, `w
   revisie +1, revisiekopie en audit (`regel-*`, `drager-*`). Elke mutatie behalve accorderen maakt een geaccordeerde regel
   weer een concept; een vervangen regel is alleen-lezen (409).
 - **De poort** (`accorderen: {mag, redenen}`, besluit gebruiker 19 nov 2026, aangescherpt na de e2e-run van 20 nov 2026):
-  elk genoemd begrip geaccordeerd; per geval een grondslag die akkoord en actueel is (een grondslag zonder geval geldt
+  minstens één invoer (besluit gebruiker 9 dec 2026: een regel zonder invoer leidt niets af); elk genoemd begrip
+  geaccordeerd; per geval een grondslag die akkoord en actueel is (een grondslag zonder geval geldt
   voor de hele regel, en dan noemt `signalen` de gevallen die alleen daarop rusten); elke dragende drager beoordeeld
   (`DRAGEND`, alles behalve `context`, zoals de dragende koppelingen van een begrip); geen voorwaarde op een afgewezen
   drager of op een markering die geen drager is; geen voorbeeld op `open` of `onjuist` (de redenen noemen hun nummers)
