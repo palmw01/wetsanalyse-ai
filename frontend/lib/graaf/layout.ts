@@ -17,6 +17,7 @@ import Graph from "graphology";
 import forceAtlas2 from "graphology-layout-forceatlas2";
 import { jasVolgorde, JAS_KLASSEN } from "@/lib/jas";
 import { ankerVan, isBron, voegToe, type GraafModel, type KnoopSoort, type RelatieData } from "./model";
+import { grootste, kleinste } from "./getallen";
 
 /** Verhoog bij elke wijziging die de uitkomst verandert: de cache onder de oude sleutel vervalt dan. */
 export const LAYOUT_VERSIE = 3;
@@ -53,7 +54,10 @@ export function structuurVan(g: GraafModel): Structuur {
 const RING = 6;
 const TUSSENRUIMTE = 3 * RING;
 
-const natuurlijk = (a: string, b: string) => a.localeCompare(b, "nl", { numeric: true });
+// Eén collator voor de hele layout: `localeCompare` met een taal en opties bouwt er bij elke vergelijking een nieuwe, en
+// dat was het grootste deel van de sorteertijd. Dezelfde volgorde, dus dezelfde layout (`LAYOUT_VERSIE` blijft).
+const NATUURLIJK = new Intl.Collator("nl", { numeric: true });
+const natuurlijk = (a: string, b: string) => NATUURLIJK.compare(a, b);
 
 /** Een deterministisch getal in [0, 1) uit een id (FNV-1a); `zaad` geeft per gebruik een eigen reeks. */
 function hash01(id: string, zaad = 0): number {
@@ -131,8 +135,8 @@ export function startposities(s: Structuur, vast: Posities = new Map()): Positie
   }
   if (pos.size) {
     const nieuw = [...boom.keys()].filter((id) => !pos.has(id));
-    const rechts = Math.max(...[...pos.values()].map(([x]) => x));
-    const links = Math.min(...nieuw.map((id) => boom.get(id)![0]));
+    const rechts = grootste([...pos.values()].map(([x]) => x));
+    const links = kleinste(nieuw.map((id) => boom.get(id)![0]));
     for (const id of nieuw) {
       const [x, y] = boom.get(id)!;
       pos.set(id, [x - links + rechts + TUSSENRUIMTE, y]);
@@ -146,7 +150,7 @@ export function startposities(s: Structuur, vast: Posities = new Map()): Positie
     voegToe(buren, r.doel, r.bron);
   }
   const los = s.knopen.map((k) => k.id).filter((id) => !pos.has(id)).sort(natuurlijk);
-  const buiten = Math.max(RING, ...[...pos.values()].map(([x, y]) => Math.hypot(x, y))) + TUSSENRUIMTE;
+  const buiten = grootste([...pos.values()].map(([x, y]) => Math.hypot(x, y)), RING) + TUSSENRUIMTE;
   for (const id of los) {
     const buur = (buren.get(id) ?? []).filter((b) => pos.has(b)).sort(natuurlijk)[0];
     const [bx, by] = buur ? pos.get(buur)! : [0, 0];
@@ -314,7 +318,7 @@ function schijf(pos: Posities): Schijf {
   const punten = [...pos.values()];
   const cx = punten.reduce((s, p) => s + p[0], 0) / Math.max(1, punten.length);
   const cy = punten.reduce((s, p) => s + p[1], 0) / Math.max(1, punten.length);
-  return { pos, cx, cy, r: Math.max(RING / 2, ...punten.map(([x, y]) => Math.hypot(x - cx, y - cy))) };
+  return { pos, cx, cy, r: grootste(punten.map(([x, y]) => Math.hypot(x - cx, y - cy)), RING / 2) };
 }
 
 /** Losse delen samen op één kaart: het eerste (grootste) in het midden, de andere in ringen eromheen, elke ring zo vol
@@ -365,8 +369,8 @@ export function zetSamen(taken: readonly Taak[], uitkomsten: readonly Posities[]
     for (const [id, p] of gepakt) uit.set(id, p);
     return uit;
   }
-  const rechts = Math.max(...[...uit.values()].map(([x]) => x));
-  const links = Math.min(...[...gepakt.values()].map(([x]) => x));
+  const rechts = grootste([...uit.values()].map(([x]) => x));
+  const links = kleinste([...gepakt.values()].map(([x]) => x));
   for (const [id, [x, y]] of gepakt) uit.set(id, [x - links + rechts + TUSSENRUIMTE, y]);
   return uit;
 }
@@ -465,7 +469,7 @@ export function plaatsAnnotaties(g: GraafModel, bron: Posities): Posities {
     : [0, 0];
   // Net buiten de kaart: verder weg en de ring bepaalt de omvang van het beeld, zodat een kleine
   // samenhang klein in een hoek van het canvas komt te staan.
-  const straal = Math.max(maat, ...punten.map(([x, y]) => Math.hypot(x - midden[0], y - midden[1]))) + maat * 1.5;
+  const straal = grootste(punten.map(([x, y]) => Math.hypot(x - midden[0], y - midden[1])), maat) + maat * 1.5;
   const plekken = JAS_KLASSEN.length + 1;
   g.forEachNode((id, a) => {
     if (a.soort !== "klasse") return;

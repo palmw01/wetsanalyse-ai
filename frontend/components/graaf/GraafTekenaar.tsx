@@ -13,6 +13,7 @@ import { extremityArrow, layerFill, pathLine, sdfCircle } from "sigma/rendering"
 import type { CameraState, NodeDisplayData } from "sigma/types";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import type { Posities } from "@/lib/graaf/layout";
+import { grootste, kleinste } from "@/lib/graaf/getallen";
 import { detailFactor, effectieveZoom, kiesLabels, labelPrioriteit, magLabel, type LabelKandidaat } from "@/lib/graaf/labels";
 import type { GraafModel, KnoopData, KnoopSoort, RelatieData } from "@/lib/graaf/model";
 import { GEDIMD_LABEL, LABELKLEUR } from "@/lib/graaf/stijl";
@@ -336,7 +337,8 @@ export function GraafTekenaar({ model, posities, context, zichtbaar, inpassen, r
         const punten = [...ids].map((id) => s.getNodeDisplayData(id)).filter((d) => d && d.visibility !== "hidden") as NodeDisplayData[];
         if (!punten.length) return beweeg({ x: 0.5, y: 0.5, ratio: 1, angle: 0 }, duur);
         const xs = punten.map((d) => d.x), ys = punten.map((d) => d.y);
-        const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+        // Zonder spreiding: *Alles in beeld* toont de hele kennisgraaf (`lib/graaf/getallen.ts`).
+        const [x0, x1, y0, y1] = [kleinste(xs), grootste(xs), kleinste(ys), grootste(ys)];
         // Camerastand in genormaliseerde coördinaten: ratio 1 is de hele graaf. Wat marge rond de groep; een
         // kleine groep in de hele kennisgraaf vraagt diep inzoomen, maar één knoop niet tot op de pixel: hoe
         // kleiner de kaart, hoe minder diep, zodat de buurt (het artikel om een lid) in beeld blijft.
