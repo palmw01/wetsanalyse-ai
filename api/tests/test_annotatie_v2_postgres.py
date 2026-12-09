@@ -36,6 +36,20 @@ async def test_compacte_elementen_laten_het_spoor_in_de_query_weg():
     assert store.ZWAAR.isdisjoint(compact) and compact == store.compact_element(vol)
 
 
+async def test_graaf_elementen_rekenen_het_spoor_in_de_query_klein():
+    """`/graaf` leest de hele tabel bij elk verzoek: de query geeft dezelfde vorm als `graaf_element` in Python, ook
+    zonder beslissing of twijfel in het spoor."""
+    snap = snapshot(ONE)
+    await store.batch(request(snap, [element(snap, trace={"beslissing": {"door": "model", "status": "AUTO"},
+                                                          "twijfel": [{"reden": "R"}], "kandidaat": {"x": 1}}),
+                                     element(snap, start=7, end=9, trace={})]), snap, "a")
+    nodes = store.nodes_van(snap)
+    async with db.get_engine().connect() as conn:
+        vol = (await conn.execute(select(db.annotatie_v2_elementen.c.inhoud))).scalars().all()
+    verwacht = {e["id"]: store._met_veroudering(store.graaf_element(e), nodes) for e in vol}
+    assert {e["id"]: e for e in await store.graaf_elementen(nodes)} == verwacht
+
+
 async def test_concurrent_retry_commits_once():
     snap = snapshot(ONE)
     req = request(snap, [element(snap)])

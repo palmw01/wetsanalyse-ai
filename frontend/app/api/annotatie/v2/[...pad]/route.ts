@@ -3,6 +3,8 @@ import { geenSessie, sessionUserId } from "@/app/api/_lib/session";
 import { isPuntSegment, pathSegment } from "@/lib/url";
 
 export const dynamic = "force-dynamic";
+/** Hoe lang de BFF wacht op de hele kennisgraaf, tegen de standaard van `proxy()` (30 s). */
+const GRAAF_TIMEOUT_MS = 90_000;
 type Params = { params: Promise<{ pad: string[] }> };
 async function forward(req: Request, { params }: Params) {
   const user = await sessionUserId();
@@ -19,6 +21,10 @@ async function forward(req: Request, { params }: Params) {
     method: req.method,
     headers: { "X-User-Id": user, "Content-Type": "application/json" },
     ...(req.method !== "GET" ? { body: await req.text() } : {}),
+    // De hele kennisgraaf (`/graaf`, alle regelingen): de api bouwt eerst ~35 MB JSON en stuurt pas dan de headers. Warm
+    // kost dat seconden, koud (een nieuwe replica, na een import) veel meer; de api houdt hem warm (`graaf.lus`), en dit
+    // is de ruimte voor wat dan nog koud is.
+    ...(pad[0] === "graaf" && pad.length === 1 ? { timeoutMs: GRAAF_TIMEOUT_MS } : {}),
   });
 }
 export const GET = forward;

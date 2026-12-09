@@ -338,10 +338,14 @@ Hieronder wat je moet weten om de code te wijzigen.
   en de rest komt gewoon (alleen als geen enkele regeling komt: 503). De werkplek vraagt per regeling apart
   (`haalSamenhangen`), zodat één trage regeling niet de hele tab laat falen.
   **`/graaf`** (`graaf.py`, `bwb_id` herhaalbaar, leeg = alle) levert de complete graaf in dezelfde
-  `Knoop`/`Relatie`-vorm, zonder tekst (≈2 MB JSON voor alles, gzip). Structuur (`haal_bronrijen`) en
+  `Knoop`/`Relatie`-vorm, zonder tekst (~35 MB JSON voor alles, ~1 MB gzip). Structuur (`haal_bronrijen`) en
   uitgaande verwijzingen (uit de named graph van de regeling, zonder LIMIT) staan per proces in een
-  cache onder `(bwb_id, bwb:toestandUrl)`: een herimport met een nieuwe toestand ververst vanzelf.
-  Markeringen komen altijd vers (`store.actuele_elementen`). `versie` = hash van de toestanden; daarop
+  cache onder `(bwb_id, bwb:inhoudHash)`: een herimport met nieuwe inhoud ververst vanzelf.
+  Markeringen komen altijd vers, maar licht (`store.graaf_elementen`: zonder meting, van het spoor alleen beslissing en
+  twijfel, op Postgres al in de query); de relaties lezen hun eindpunten compact. **De cache wordt warm gehouden**
+  (`graaf.lus`, `GRAAF_VERWARM_INTERVAL`, standaard 600 s, ook direct na de start): koud kost de hele graaf tientallen
+  seconden, en de BFF wacht er hoogstens 90 s op (`GRAAF_TIMEOUT_MS`). Elke bouw logt `graaf_gebouwd` met `duur_ms`,
+  `bytes` en `opgehaald` (regelingen die vers uit de graaf kwamen: > 0 is een koude bouw). `versie` = hash van de toestanden; daarop
   cachet de werkplek de layout. Een BWB-id gaat letterlijk een query in en wordt strikt gevalideerd.
   Een bronknoop draagt `vindplaats` uit de importer (`bwb:vindplaats`, "Artikel 9.2, onderdeel d") en zijn
   `artikel`/`lid` komen uit de boom (`plaats_in`), niet uit de IRI: die liegt bij de Leidraad. `bron_query` leest

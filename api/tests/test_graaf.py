@@ -79,7 +79,7 @@ def bron(monkeypatch):
     async def elementen(nodes):
         return [{"id": "e1", "klasse": "Rechtssubject", "tekst": "ontvanger", "lifecycle": "voorgesteld",
                  "eigenaar_iri": L1, "ankers": [{"bron_iri": L1}], "trace": {}}]
-    monkeypatch.setattr(store, "actuele_elementen", elementen)
+    monkeypatch.setattr(store, "graaf_elementen", elementen)
     graaf.leeg_cache()
     yield b
     graaf.leeg_cache()
@@ -129,7 +129,7 @@ async def test_de_wettekst_wordt_bewaard_en_de_markeringen_komen_vers(bron, monk
     async def anders(nodes):
         return [{"id": "e2", "klasse": "Rechtsfeit", "tekst": "vordert", "lifecycle": "voorgesteld",
                  "eigenaar_iri": L1, "ankers": [{"bron_iri": L1}], "trace": {}}]
-    monkeypatch.setattr(store, "actuele_elementen", anders)
+    monkeypatch.setattr(store, "graaf_elementen", anders)
     tweede = await graaf.graaf()
     assert len(omgezet) == aantal, "dezelfde stand: de wettekst wordt niet opnieuw omgezet"
     ids = {k["id"] for k in tweede["knopen"]}
@@ -358,7 +358,7 @@ async def test_relaties_tussen_markeringen_in_de_complete_graaf(bron, monkeypatc
                  {"id": "I2", "klasse": "Rechtssubject", "label": "elders", "toelichting": "t",
                   "bron_iri": "urn:bwb:BWBR0000001:artikel:1"}])
 
-    monkeypatch.setattr(store, "actuele_elementen", elementen)
+    monkeypatch.setattr(store, "graaf_elementen", elementen)
     monkeypatch.setattr(annotatie_v2_relaties, "alle_relaties", alle)
     g = await graaf.graaf()
     ids = {k["id"]: k for k in g["knopen"]}
@@ -380,3 +380,83 @@ async def test_lees_rijen_haalt_de_bronrijen_per_stand_een_keer_op(bron):
     assert bron.bronbomen == ["BWBR0004770", "BWBR0004770"], "een nieuwe stand haalt opnieuw op"
     with pytest.raises(BronFout):
         await graaf.lees_rijen("geen-bwb")
+
+
+async def test_verwarmen_zet_de_wettekst_klaar_zodat_een_verzoek_niets_meer_ophaalt(bron, monkeypatch):
+    """Een koude cache kost op acceptatie tientallen seconden, en de werkplek wacht hoogstens 30 s: `verwarm` doet dat
+    werk vóór het eerste verzoek. Daarna haalt `/graaf` niets op en zet hij de wettekst niet opnieuw om."""
+    assert await graaf.verwarm() == 2
+    assert sorted(bron.bronbomen) == ["BWBR0004770", "BWBR0005537"]
+    omgezet = []
+    echt = graaf.bronknoop
+    monkeypatch.setattr(graaf, "bronknoop", lambda *a, **k: omgezet.append(1) or echt(*a, **k))
+    g = await graaf.graaf()
+    assert sorted(bron.bronbomen) == ["BWBR0004770", "BWBR0005537"] and not omgezet, "alles kwam uit de cache"
+    assert "element:e1" in {k["id"] for k in g["knopen"]}, "de markeringen komen nog steeds vers"
+    assert await graaf.verwarm() == 0, "warm: niets opnieuw"
+    bron.toestand["BWBR0005537"] = "http://wetten.overheid.nl/id/BWBR0005537/2027-01-01/0"
+    assert await graaf.verwarm() == 1, "na een import alleen wat veranderde"
+
+
+async def test_de_verwarmlus_overleeft_een_haperende_graaf(bron, monkeypatch, caplog):
+    rondes = []
+
+    async def kapot():
+        rondes.append(1)
+        if len(rondes) == 1:
+            raise ConnectionError("graaf weg")
+        return 2
+    monkeypatch.setattr(graaf, "verwarm", kapot)
+    taak = asyncio.create_task(graaf.lus(0.01))
+    while len(rondes) < 3:
+        await asyncio.sleep(0.01)
+    taak.cancel()
+    await asyncio.gather(taak, return_exceptions=True)
+    berichten = [r.getMessage() for r in caplog.records]
+    assert "graaf_verwarmen_mislukt" in berichten and "graaf_verwarmd" in berichten
+
+
+async def test_de_snapshot_wordt_buiten_de_event_loop_gebouwd(bron, monkeypatch):
+    """Een koude graaf bouwt 63 snapshots; op de event loop wachtte elk ander scherm van de api mee."""
+    import threading
+    draden = []
+    echt = bron.snapshot
+
+    def snapshot(rijen, bwb, doel):
+        draden.append(threading.current_thread() is threading.main_thread())
+        return echt(rijen, bwb, doel)
+    monkeypatch.setattr(graaf, "snapshot_uit", snapshot)
+    await graaf.graaf()
+    assert draden and not any(draden)
+
+
+async def test_de_bouw_logt_duur_en_of_hij_koud_was(bron, caplog):
+    import logging
+    caplog.set_level(logging.INFO, logger="app.graaf")
+    await graaf.graaf_json()
+    await graaf.graaf_json()
+    [koud, warm] = [r for r in caplog.records if r.getMessage() == "graaf_gebouwd"]
+    assert koud.opgehaald == 2 and warm.opgehaald == 0 and warm.bytes > 0 and warm.duur_ms >= 0
+
+
+def test_het_graafelement_draagt_van_het_spoor_alleen_beslissing_en_twijfel():
+    vol = {"id": "e1", "klasse": "Rechtsfeit", "geproduceerd_door": {"model": "x", "instellingen": {"meting": {}}},
+           "trace": {"beslissing": {"door": "model", "status": "AUTO"}, "twijfel": [{"reden": "DETECTOR_CONFLICT"}],
+                     "kandidaat": {"spanopties": list(range(100))}}}
+    assert store.graaf_element(vol) == {"id": "e1", "klasse": "Rechtsfeit", "trace": {
+        "beslissing": {"door": "model"}, "twijfel": [{"reden": "DETECTOR_CONFLICT"}]}}
+    assert store.graaf_element({"id": "e2", "trace": None})["trace"] == {"beslissing": {"door": None}, "twijfel": None}
+
+
+async def test_graaf_elementen_leest_de_markeringen_met_wie_besliste(monkeypatch):
+    """Over de echte tabel (SQLite): de markeringsknoop houdt `beslist_door` en `twijfel`, het spoor zelf gaat niet mee."""
+    from gedeelde_bron import ONE, element, request, snapshot
+    from app.samenhang import markeringen
+    snap = snapshot(ONE)
+    await store.batch(request(snap, [element(snap, trace={"beslissing": {"door": "model"}, "twijfel": [{"reden": "R"}],
+                                                          "kandidaat": {"x": 1}})]), snap, "a")
+    nodes = store.nodes_van(snap)
+    [el] = await store.graaf_elementen(nodes)
+    assert set(el["trace"]) == {"beslissing", "twijfel"} and "geproduceerd_door" not in el
+    [knoop] = [k for k in markeringen([el], set(nodes))[0] if k.soort == "markering"]
+    assert knoop.beslist_door == "model" and knoop.twijfel

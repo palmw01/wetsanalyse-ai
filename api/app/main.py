@@ -113,6 +113,13 @@ async def lifespan(app: FastAPI):
         activeer(True)
         begrip_projectie.activeer(True)
         projectie_taak = asyncio.create_task(lus(settings.jas_projectie_interval_s))
+    # De wettekst van de hele graaf warm houden (`graaf.lus`): koud kost `/graaf` tientallen seconden, en de werkplek
+    # wacht hoogstens 30 s. Een nieuwe replica (`minReplicas`/schalen), een herstart en een import maken hem koud.
+    verwarm_taak = None
+    if settings.graphdb_url and settings.graaf_verwarm_interval_s > 0:
+        from . import graaf
+
+        verwarm_taak = asyncio.create_task(graaf.lus(settings.graaf_verwarm_interval_s))
     # De bewaartaak van de eigen documenten (ADR-019 D8): alleen met de proefvlag.
     documenten_taak = None
     if settings.documenten:
@@ -122,6 +129,9 @@ async def lifespan(app: FastAPI):
     try:
         yield
     finally:
+        if verwarm_taak is not None:
+            verwarm_taak.cancel()
+            await asyncio.gather(verwarm_taak, return_exceptions=True)
         if documenten_taak is not None:
             documenten_taak.cancel()
             await asyncio.gather(documenten_taak, return_exceptions=True)

@@ -285,6 +285,7 @@ wint. Op Azure staan alle secrets als bestand onder `/run/secrets/`.
 | `GRAPHDB_URL` | leeg | GraphDB voor bronboom en projectie; leeg = beide uit |
 | `GRAPHDB_REPOSITORY` | `inning` | |
 | `JAS_PROJECTIE_INTERVAL` | `60` (s) | Interval van de reconcile-lus van de projectie |
+| `GRAAF_VERWARM_INTERVAL` | `600` (s) | Hoe vaak de api de wettekst van de hele graaf (`/v1/annotatie/graaf`) warm houdt, ook direct na de start; `0` = niet |
 | `ANNOTATIE_PRULLENBAK_DAGEN` | `30` | Hoe lang een verwijderde annotatie minstens in de prullenbak blijft; daarna mag een beheerder hem legen |
 | `DOCUMENTEN` | uit | Eigen documenten (ADR-019, `1` of `true`); een proefvlag, alleen op acceptatie aan. Uit geven de routes 404 |
 | `DOCUMENTEN_EXTRACTIE_TIMEOUT` | `120` (s) | Hoe lang de extractie van één PDF in zijn eigen proces mag duren |
