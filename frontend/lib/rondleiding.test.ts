@@ -41,7 +41,7 @@ describe("de stappenlijst", () => {
     expect(RONDLEIDING_VERSIE).toBe(4);
     expect(STAPPEN.map((s) => s.titel)).toEqual([
       "Dit is Lex", "Gesprek en zijbalk", "Vraag om een annotatie", "Lex werkt", "De annotatie openen",
-      "Wettekst en markeringen", "Beoordelen", "Jij beslist", "Zelf markeren", "Diagram", "Graaf", "Afronden en exporteren",
+      "Wettekst en markeringen", "Beoordelen", "Jij beslist", "Zelf markeren", "Diagram", "Graaf", "Afronden",
     ]);
     // De stappen over het antwoord met bronnen en over brongetrouwheid vervielen bewust.
     expect(STAPPEN.some((s) => ["bronnen", "grounding"].includes(s.anker))).toBe(false);

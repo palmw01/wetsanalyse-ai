@@ -204,7 +204,9 @@ export function BegripMenu({ stand, maat = "sm", onNaarBegrip, onGestopt }: {
   if (!regels) return null;
   return (
     <>
-      <MeerMenu label="Meer voor dit begrip" maat={maat}>{regels}</MeerMenu>
+      <MeerMenu label="Meer voor dit begrip" maat={maat}>
+        {(sluit) => regels(sluit)}
+      </MeerMenu>
       {venster}
     </>
   );

@@ -66,7 +66,7 @@ export function Diagram2c({ data, gekozenKnoop, gekozenLijn, onKiesKnoop, onKies
       viewBox={`${beeld.x} ${beeld.y} ${beeld.b} ${beeld.h}`} preserveAspectRatio="xMidYMid meet"
       className={`block w-full select-none touch-none ${venster ? "h-full" : ""} ${sleept ? "cursor-grabbing" : "cursor-grab"}`}
       // In het paneel heeft het canvas de verhouding van het begin (de hele tekening, of de leesbare uitsnede), nooit hoger
-      // dan 60% van het scherm; in het venster vult het de ruimte onder de kop en de exportknop, op elke schermmaat.
+      // dan 60% van het scherm; in het venster vult het de ruimte onder de kop, op elke schermmaat.
       style={venster ? { fontFamily: "inherit" } : { fontFamily: "inherit", aspectRatio: `${begin.b} / ${begin.h}`, maxHeight: "60vh", minHeight: "8rem" }}
       {...handlers}
       // Een klik op de achtergrond (niet op een knoop of lijn) is terug, zoals in de graaf. Na slepen komt die klik

@@ -11,7 +11,6 @@ import { KlasseLabel, Sectie, StatusLabel } from "@/components/ui/Lijst";
 import { Melding } from "@/components/ui/Melding";
 import { TekeningVenster } from "@/components/graaf/TekeningVenster";
 import { aantal } from "@/lib/aantal";
-import { bewaar, diagramSvg, svgNaarPng, tekeningNaam } from "@/lib/tekeningExport";
 import { TekstEnLijst } from "@/components/ui/TekstEnLijst";
 import { weergaveVersie, type NodeImpliciet, type NodeWeergave } from "@/lib/annotatieNode";
 import { gatPuntInhoud, knoopSleutel, rollenVerdeeld, type DiagramData, type DiagramKnoop, type DiagramSet, type Gat, type OntbrekendeRol,
@@ -185,10 +184,7 @@ function DiagramKaart({ data, view, keuze, onKies, bediening }: {
       {groot && (
         <TekeningVenster titel={<>Rond {d.klasse.toLowerCase()} <span className="font-normal text-muted">“{tekst}”</span></>}
           omschrijving={`${aantal(data.diagram.knopen.length, "formulering", "formuleringen")} en ${aantal(data.lijnen.length, "relatie", "relaties")} in deze bepaling${gaten.length ? `; nog niet vastgelegd: ${gaten.map((r) => r.label).join(", ")}` : ""}.`}
-          onSluit={() => setGroot(false)} exporteer={{ formaten: ["svg", "png"], onDownload: async (f) => {
-            const naam = tekeningNaam(["diagram", d.klasse, d.centraal], f === "png" ? "png" : "svg");
-            await bewaar(async () => (f === "png" ? svgNaarPng(await diagramSvg(d.centraal)) : diagramSvg(d.centraal)), naam);
-          } }}>
+          onSluit={() => setGroot(false)}>
           <Diagram2c data={data} venster label={`Diagram rond de ${d.klasse.toLowerCase()} “${tekst}”, groot.`}
             gekozenKnoop={keuze ? knoopSleutel(keuze.knoop) : undefined} gekozenLijn={keuze?.lijn} />
         </TekeningVenster>

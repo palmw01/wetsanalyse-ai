@@ -157,7 +157,7 @@ async function doorloop(page, vast = () => true) {
       assert.ok(await page.locator('[data-paneel-balk][data-weergave="graaf"]').count(), "de stap Graaf toont de tab Graaf");
       await page.waitForTimeout(1500); // de layout van de graaf
     }
-    if (stap === "Wettekst en markeringen" || stap === "Zelf markeren" || stap === "Afronden en exporteren") {
+    if (stap === "Wettekst en markeringen" || stap === "Zelf markeren" || stap === "Afronden") {
       assert.ok(await page.locator('[data-paneel-balk][data-weergave="tekst"]').count(), `${stap} toont de tekst`);
     }
     await binnenBeeld(page);

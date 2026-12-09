@@ -14,9 +14,8 @@ import { MeerMenu, MenuVerwijder } from "@/components/ui/MeerMenu";
 import { VolgordeInvoer, nieuweSleutel } from "@/components/ui/VolgordeInvoer";
 import { KleineActies, PaginaKop, Stip, TabLinks, type Kruimel } from "@/components/ui/Pagina";
 import { useWerkgebied } from "@/components/werkgebieden/WerkgebiedProject";
-import { ExportKnop } from "@/components/werkplek/ExportKnop";
-import { exporteerWerkgebied, haalBronselectie, haalThemaVoorstel } from "@/lib/api";
-import { dossierAlsMarkdown } from "@/lib/artefactMarkdown";
+import { ExportRegels } from "@/components/werkplek/ExportKnop";
+import { exporteerWerkgebied, haalThemaVoorstel } from "@/lib/api";
 import { bewerkToets, isGewijzigd } from "@/lib/bewerken";
 import { themaGroepen } from "@/lib/tooiThemas";
 import { documentStand } from "@/lib/useBijlagen";
@@ -67,11 +66,12 @@ export function ProjectKop({ tab }: { tab: ProjectTab }) {
         acties={
           <>
             <KleineActies
-              links={<ExportKnop onFout={setFout} titel={wg.naam} formaten={WERKGEBIED_EXPORT_FORMATEN}
-                onDownload={(f, o) => exporteerWerkgebied(wg.id, f, o)} voorstellenKeuze
-                markdown={async () => dossierAlsMarkdown(wg, await haalBronselectie(wg.id).catch(() => undefined))} />}
-              rechts={<MeerMenu label="Meer voor dit werkgebied" maat="sm">
-                {() => <MenuVerwijder ariaLabel={verwijderLabel("werkgebied")} titel={VERWIJDER_UITLEG.werkgebied} onBevestig={verwijder} />}
+              rechts={<MeerMenu label="Meer voor dit werkgebied" maat="sm" breedte="w-64">
+                {(sluit) => <>
+                  <ExportRegels sluit={sluit} onFout={setFout} formaten={WERKGEBIED_EXPORT_FORMATEN}
+                    onDownload={(f, o) => exporteerWerkgebied(wg.id, f, o)} voorstellenKeuze />
+                  <MenuVerwijder ariaLabel={verwijderLabel("werkgebied")} titel={VERWIJDER_UITLEG.werkgebied} onBevestig={verwijder} />
+                </>}
               </MeerMenu>} />
             {/* De gegevens van het werkgebied bewerk je op het artefact Dossier, met *Bewerken* bij elk blok (4 nov 2026,
                 8 dec 2026). De kop bewerkt niets en heeft geen eigen knop Dossier (9 dec 2026): het overzicht en de

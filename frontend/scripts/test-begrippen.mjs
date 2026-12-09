@@ -4,12 +4,11 @@
  * en draai `node scripts/test-begrippen.mjs` (na npx playwright install chromium).
  *
  * De mock gedraagt zich als de api (api/app/begrip_store.py): revisies met 412, de poort met
- * dezelfde zinnen, één primaire duiding per element (409 `al_primair`) en de export. Het pad is de
+ * dezelfde zinnen, één primaire duiding per element (409 `al_primair`), zonder export. Het pad is de
  * acceptatie uit PLAN D: uit annotaties in twee regelingen één begrip maken, het beoordelen en
  * accorderen, en elke passage terugvinden.
  */
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { sessieCookies } from "./sessie.mjs";
 import { SCHIL, controleerOnbekend, onbekend } from "./nepApi.mjs";
@@ -360,12 +359,11 @@ try {
   await zie("Geaccordeerd door browser-test");
   await foto("begrip-geaccordeerd");
 
-  // 4. Elke passage terugvinden: de link naar de annotatie wijst het element aan, en de export draagt ze alle drie.
+  // 4. Elke passage terugvinden: de link naar de annotatie wijst het element aan.
   await passages.first().getByRole("button", { name: /^Acties: / }).click();
   const href = await page.getByRole("menuitem", { name: /^Bekijk “.*” in de annotatie$/ }).getAttribute("href");
   await page.keyboard.press("Escape");
   assert.match(href, /^\/annotaties\/node\?bron_iri=.+&element=e\d$/);
-  // Exporteren hoort bij het begrippenkader, niet bij één begrip.
   await page.goto(`${base}/werkgebieden/wg1/artefacten/begrippen`);
   assert.equal(await page.locator("[data-begrip-rij] [data-vraag-lex]").count(), 0);
   await page.locator("[data-begrip-rij]").first().waitFor();
@@ -382,12 +380,8 @@ try {
   assert.equal(await page.getByRole("button", { name: "Nieuw begrip", exact: true }).count(), 0);
   const uitleg = page.locator("[data-nieuw-begrip-uitleg]");
   assert.equal(await uitleg.getByRole("link", { name: "JAS-annotaties" }).getAttribute("href"), "/werkgebieden/wg1/artefacten/annotaties");
-  await page.getByRole("button", { name: "Exporteren" }).click();
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: /^CSV/ }).click()]);
-  assert.equal(download.suggestedFilename(), "begrippen.csv");
-  const csv = await readFile(await download.path(), "utf8");
-  for (const v of ["Invorderingswet 1990 – artikel 9 · Lid 1", "Invorderingswet 1990 – artikel 9 · Lid 2", "AWR – artikel 2"])
-    assert.ok(csv.includes(`Belastingschuldige,geaccordeerd,`) && csv.includes(v), v);
+  // Geen export bij de begrippen (9 dec 2026): de enige export is de PDF van het werkgebied.
+  assert.equal(await page.getByRole("button", { name: "Exporteren" }).count(), 0);
 
   // Een oude link naar een begrip gaat door naar zijn plek in het werkgebied.
   await page.goto(kaartUrl.replace("/werkgebieden/wg1/begrippen/", "/begrippen/wg1/"));
@@ -440,7 +434,7 @@ try {
   await foto("begrip-mobiel");
   assert.deepEqual(errors, []);
   controleerOnbekend();
-  console.log("Browser OK: begrip uit passages in twee regelingen (met al_primair), poort met redenen, opslaan met revisie, 412 met behoud van invoer, tabwissel bewaakt, beoordelen, accorderen, link naar het element, CSV-export met elke passage, herladen, historie, het kader verschijnt in één keer, smal scherm.");
+  console.log("Browser OK: begrip uit passages in twee regelingen (met al_primair), poort met redenen, opslaan met revisie, 412 met behoud van invoer, tabwissel bewaakt, beoordelen, accorderen, link naar het element, geen export, herladen, historie, het kader verschijnt in één keer, smal scherm.");
 } catch (e) {
   await foto("begrippen-fout");
   throw e;

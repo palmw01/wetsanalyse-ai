@@ -4,8 +4,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  DRAGER_ROL_LABEL, REGEL_SOORT_LABEL, VOORBEELD_OORDEEL_LABEL, bronLink, buren, dragerTekst, voorbeeldWaarden, inKetenVolgorde, invoerVan, regelAlsMarkdown,
-  lexRekent, regelsAlsMarkdown, regelsBijBegrip, rekenenNiet, voorbeeldenBij, type Regel, type RegelKeten,
+  DRAGER_ROL_LABEL, REGEL_SOORT_LABEL, VOORBEELD_OORDEEL_LABEL, bronLink, buren, dragerTekst, voorbeeldWaarden, inKetenVolgorde, invoerVan,
+  lexRekent, regelsBijBegrip, rekenenNiet, voorbeeldenBij, type Regel, type RegelKeten,
 } from "./regels";
 
 /** R4 van Termijnen in de vorm van de api: één rekenregel met twee gevallen (de vorm van `regel_store._regel`). */
@@ -55,22 +55,6 @@ describe("de vorm volgt de api (regel_contracts.py)", () => {
   ] as const)("%s", (klasse, labels) => expect(Object.keys(labels).sort()).toEqual(waarden(klasse)));
 });
 
-describe("regelAlsMarkdown", () => {
-  const md = regelAlsMarkdown(r4());
-  it("is kopieertekst: kopjes en lijsten, geen tabel", () => {
-    expect(md).toMatch(/^# bepalen termijnbedrag\n/);
-    expect(md).not.toMatch(/^\|/m);
-    expect(md).toContain("- **Geval 2 (gaat voor)**: nihil.");
-  });
-  it("noemt invoer en parameters, de grondslag die niet is afgewezen en de voorbeelden met hun oordeel", () => {
-    expect(md).toContain("- bedrag van de aanslag\n- aantal termijnen (parameter)");
-    expect(md).toContain("- el-9-1 (akkoord)");
-    expect(md).not.toContain("el-9-2");
-    expect(md).toContain("- Geval 1: € 1.200 in 12 termijnen → € 100 (juridisch juist)");
-    expect(md).toContain("**Toelichting**\n\nUit art. 9 lid 1.");
-  });
-});
-
 describe("de keten", () => {
   const keten: RegelKeten = {
     regels: [], volgorde: ["r2", "r4"], basisgegevens: [{ begrip_id: "bedrag", naam: "bedrag van de aanslag" }],
@@ -84,13 +68,7 @@ describe("de keten", () => {
     expect(buren(keten, "r4")).toEqual({ volgtOp: ["r2"], leidtTot: [] });
     expect(buren(keten, "r2")).toEqual({ volgtOp: [], leidtTot: ["r4"] });
   });
-  it("de export noemt basisgegevens en signalen, en elke regel als eigen kop", () => {
-    const md = regelsAlsMarkdown([r4()], keten, "Termijnen");
-    expect(md).toMatch(/^# Afleidingsregels – Termijnen/);
-    expect(md).toContain("- bedrag van de aanslag");
-    expect(md).toContain("- Een kring.");
-    expect(md).toContain("## bepalen termijnbedrag");
-  });
+
 });
 
 describe("hulpjes van de kaart", () => {

@@ -677,18 +677,13 @@ async function wachtGereed(page) {
   // Terug (pijl: keuze weg, alles in beeld) en Groot bekijken; in- en uitzoomen gaat met het muiswiel (melding gebruiker 24 nov 2026).
   assert.equal(await page.getByRole("button", { name: "Inzoomen" }).count(), 0, "geen knop Inzoomen");
   await page.getByRole("button", { name: "Alles in beeld" }).click();
-  // Groot bekijken: alleen de graaf in een venster, met Exporteren als PNG – een echte, niet-lege afbeelding.
+  // Groot bekijken: alleen de graaf in een venster, zonder export (9 dec 2026).
   await page.getByRole("group", { name: "Beeld" }).getByRole("button", { name: "Groot bekijken" }).click();
   const grootVenster = page.locator("[data-tekening-venster]");
   await grootVenster.getByTestId("graaf-tekenaar").waitFor();
   await page.waitForTimeout(800);
   await page.screenshot({ path: `${shots}/10a-graaf-groot.png` });
-  await grootVenster.getByRole("button", { name: "Exporteren" }).click();
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.locator('[data-export="png"]').click()]);
-  assert.ok(dl.suggestedFilename().startsWith("graaf") && dl.suggestedFilename().endsWith(".png"), dl.suggestedFilename());
-  const png = (await import("node:fs")).readFileSync(await dl.path());
-  assert.equal(png.subarray(1, 4).toString(), "PNG", "een echte PNG");
-  assert.ok(png.length > 5000, `de PNG is niet leeg (${png.length} bytes)`);
+  assert.equal(await grootVenster.getByRole("button", { name: "Exporteren" }).count(), 0, "geen export");
   await page.keyboard.press("Escape");
   await grootVenster.waitFor({ state: "detached" });
 
@@ -717,8 +712,7 @@ async function wachtGereed(page) {
   assert.deepEqual(log.errors, []);
   assert.deepEqual(log.console, [], "geen consolefouten");
   // Het venster op tablet en mobiel (aan het eind: onder de tabletmaat bouwt het paneel opnieuw op).
-  // Exporteren staat naast de kop van de graaf (geen eigen regel), op elke schermmaat binnen beeld en zonder
-  // horizontaal scrollen.
+  // Op elke schermmaat zonder horizontaal scrollen.
   // Wisselt het paneel van vorm (blad onder de tabletmaat), dan bouwt het opnieuw op en is het venster dicht.
   const weerGroot = async () => {
     if (await grootVenster.isVisible()) return;
@@ -731,9 +725,6 @@ async function wachtGereed(page) {
     await page.setViewportSize({ width: w, height: h });
     await page.waitForTimeout(500);
     await weerGroot();
-    const kop = await grootVenster.getByTestId("graaf-telling").boundingBox();
-    const knop = await grootVenster.getByRole("button", { name: "Exporteren" }).boundingBox();
-    assert.ok(knop.y < kop.y + 80 && knop.x + knop.width <= w, `${w}: Exporteren staat naast de kop (${JSON.stringify(knop)})`);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w}: geen horizontaal scrollen`);
     // Titel en kruisje van het venster staan op één lijn.
     const titelVak = await page.locator("[data-dialoog-kop] h2").boundingBox();

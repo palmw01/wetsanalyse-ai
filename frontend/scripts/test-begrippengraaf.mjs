@@ -9,7 +9,7 @@
  *  - de laag Begrippen staat in het lagenpaneel en verbergt ze;
  *  - *Open het begrip* gaat naar de tab Begrippen op dat begrip, en de kaart zegt of het begrip
  *    NL-SBB-conform is (diagnostisch, accorderen blijft zoals de poort zegt);
- *  - de export biedt Turtle (geaccordeerd) en Turtle met alle begrippen.
+ *  - er is geen export bij de begrippen (alleen de PDF van het werkgebied).
  */
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -150,19 +150,14 @@ try {
   await page.goto(`${base}/werkgebieden/wg1/begrippen/b1`);
   await page.getByTestId("nl-sbb-stand").getByText("NL-SBB-conform (profiel 1.0.0)").waitFor();
 
-  // De export: Turtle (geaccordeerd) en Turtle met alles.
+  // Geen export meer bij de begrippen (besluit gebruiker 9 dec 2026): alleen de PDF van het werkgebied.
   await page.goto(`${base}/werkgebieden/wg1/artefacten/begrippen`);
-  for (const [label, verwacht] of [["Turtle (NL-SBB)", "?formaat=ttl"], ["Turtle, alle begrippen", "?formaat=ttl&inclusief=alle"]]) {
-    await page.getByRole("button", { name: "Exporteren" }).click();
-    const download = page.waitForEvent("download");
-    await page.getByRole("menuitem", { name: new RegExp(`^${label.replace(/[()]/g, "\\$&")}`) }).click();
-    assert.equal((await download).suggestedFilename(), "begrippen.ttl");
-    assert.equal(requests.filter((r) => r.p.endsWith("/begrippen/export")).at(-1).q, verwacht);
-  }
+  await page.locator("[data-paginakop]").waitFor();
+  assert.equal(await page.getByRole("button", { name: "Exporteren" }).count(), 0, "geen exportmenu");
 
   assert.deepEqual(errors, []);
   controleerOnbekend();
-  console.log("Browser OK: begrippen als knopen in de samenhangsgraaf (passage, relatie als zin, voorstel apart), laag Begrippen, naar de begripskaart, NL-SBB-conform met meldingen, Turtle-export geaccordeerd en alles.");
+  console.log("Browser OK: begrippen als knopen in de samenhangsgraaf (passage, relatie als zin, voorstel apart), laag Begrippen, naar de begripskaart, NL-SBB-conform met meldingen, zonder eigen export.");
 } catch (e) {
   await page.screenshot({ path: "/tmp/test-begrippengraaf.png", fullPage: true }).catch(() => {});
   console.error(e);

@@ -3,11 +3,7 @@
 import { LaadStand } from "@/components/ui/LaadStand";
 import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
 import { artefactOnderwerp, type Onderwerp } from "@/lib/vraagLex";
-import { ExportRegels, type ExportKnop } from "@/components/werkplek/ExportKnop";
-import { EXPORT_FORMATEN } from "@/lib/begrippen";
-import { exporteerBegrippen, exporteerWerkgebied, haalBegrip, haalBronselectie, haalWerkgebied, lijstBegrippen } from "@/lib/api";
-import { begripAlsMarkdown, begrippenAlsMarkdown, bronselectieAlsMarkdown, deelvraagAlsMarkdown, dossierAlsMarkdown, voorstellenAlsMarkdown } from "@/lib/artefactMarkdown";
-import { termenVan } from "@/lib/begripTermen";
+import { haalWerkgebied } from "@/lib/api";
 import { PaneelKop, PaneelKopVuller, usePaneelKopVulling } from "@/components/ui/PaneelKop";
 import { VersieKiezer } from "@/components/ui/VersieKiezer";
 import Link from "next/link";
@@ -33,85 +29,17 @@ import { isRevisieConflict } from "@/lib/werkgebied";
 import { artefactKop, type WerkgebiedArtefact } from "@/lib/artefact";
 import type { ArtefactVersie, Begrip, Deelvraag, GroepenAntwoord, RelatiesAntwoord, Werkgebied } from "@/lib/types";
 import type { BronselectieOverzicht } from "@/lib/bronselectie";
-import { STATUS_LABEL, WERKGEBIED_EXPORT_FORMATEN } from "@/lib/werkgebied";
+import { STATUS_LABEL } from "@/lib/werkgebied";
 import { useOnbewaardBewaker } from "@/lib/useOnbewaardBewaker";
 import { artefactPad, begripPad, deelvraagPad, projectPad, regelPad, scenarioPad, type ArtefactSoort as ArtefactSoortWg } from "@/lib/werkgebiedPaden";
 import { RegelInhoud, RegelStatus } from "@/components/werkgebieden/RegelInhoud";
 import { RegelKeten } from "@/components/werkgebieden/RegelKeten";
-import { haalRegel, haalRegelKeten, lijstOpenPunten, lijstRegels } from "@/lib/api";
-import { puntenAlsMarkdown } from "@/lib/openPunten";
-import { regelAlsMarkdown, regelsAlsMarkdown, type Regel, type RegelKeten as RegelKetenVorm } from "@/lib/regels";
+import { type Regel, type RegelKeten as RegelKetenVorm } from "@/lib/regels";
 import { useRegel } from "@/lib/useRegel";
-import { ScenarioInhoud, ScenarioStatus, praktijkvoorbeeldTekst } from "@/components/werkgebieden/ScenarioInhoud";
+import { ScenarioInhoud, ScenarioStatus } from "@/components/werkgebieden/ScenarioInhoud";
 import { ScenarioLijst } from "@/components/werkgebieden/ScenarioLijst";
-import { haalScenario, lijstScenarios } from "@/lib/api";
-import { scenarioAlsMarkdown, scenariosAlsMarkdown, type Scenario } from "@/lib/scenario";
+import { type Scenario } from "@/lib/scenario";
 import { useScenario, useScenarios } from "@/lib/useScenario";
-
-/** Kopiëren en exporteren per soort (4 nov 2026): altijd Markdown, bij het werkgebied de PDF en bij de begrippen de
- *  bestaande exports van het begrippenkader. De inhoud wordt bij de klik opgehaald – de kop kent de gegevens van de
- *  inhoud niet. */
-function exportVan(doel: WerkgebiedArtefact, opname?: Opname | null): Pick<React.ComponentProps<typeof ExportKnop>, "markdown" | "formaten" | "onDownload" | "voorstellenKeuze"> {
-  const id = doel.werkgebied_id;
-  // Een oude versie: kopiëren en exporteren gaan over wat je ziet (besluit gebruiker), dus uit de opname.
-  if (opname) {
-    const o = opname.inhoud;
-    switch (doel.soort) {
-      case "werkgebied": return { formaten: [], markdown: () => dossierAlsMarkdown(o.werkgebied!, o.bronselectie ?? undefined) };
-      case "bronselectie": return { formaten: [], markdown: () => bronselectieAlsMarkdown(o.bronselectie!) };
-      case "deelvraag": return { formaten: [], markdown: () => {
-        const d = o.bronselectie?.deelvragen.find((x) => x.id === doel.deelvraag_id);
-        return d ? deelvraagAlsMarkdown(d) : `# ${o.deelvraag?.vraag ?? doel.titel}\n`;
-      } };
-      case "begrip": return { formaten: [], markdown: () => begripAlsMarkdown(o.begrip!) };
-      case "regel": return { formaten: [], markdown: () => regelAlsMarkdown(o.regel!) };
-      case "regels": return { formaten: [], markdown: () => regelsAlsMarkdown(o.regels ?? [], o.hierarchie ?? null, o.werkgebied?.naam) };
-      case "scenario": return { formaten: [], markdown: () => scenarioAlsMarkdown(o.scenario!) };
-      case "scenarios": return { formaten: [], markdown: () => scenariosAlsMarkdown(o.scenarios ?? [], o.werkgebied?.naam) };
-      // De PDF en de exports van het begrippenkader gaan over de stand van nu: niet bij een oude versie.
-      default: return { formaten: [], markdown: () => voorstellenAlsMarkdown(
-        o.werkgebied?.naam ? `Begripsvoorstellen – ${o.werkgebied.naam}` : "Begripsvoorstellen", termenVan(o.groepen ?? null)) };
-    }
-  }
-  switch (doel.soort) {
-    case "werkgebied":
-      return { formaten: WERKGEBIED_EXPORT_FORMATEN, onDownload: (f, o) => exporteerWerkgebied(id, f, o), voorstellenKeuze: true,
-        markdown: async () => dossierAlsMarkdown(await haalWerkgebied(id), await haalBronselectie(id).catch(() => undefined)) };
-    case "bronselectie":
-      return { formaten: [], markdown: async () => bronselectieAlsMarkdown(await haalBronselectie(id)) };
-    case "deelvraag":
-      return { formaten: [], markdown: async () => {
-        const d = (await haalBronselectie(id)).deelvragen.find((x) => x.id === doel.deelvraag_id);
-        return d ? deelvraagAlsMarkdown(d) : `# ${doel.titel}\n`;
-      } };
-    case "begrip":
-      return { formaten: [], markdown: async () => begripAlsMarkdown(await haalBegrip(id, doel.begrip_id ?? "")) };
-    case "regel":
-      return { formaten: [], markdown: async () => regelAlsMarkdown(await haalRegel(id, doel.regel_id ?? ""))
-        + puntenAlsMarkdown(await lijstOpenPunten(id, { soort: "regel", id: doel.regel_id ?? "" }).catch(() => [])) };
-    case "regels":
-      return { formaten: [], markdown: async () => {
-        const [wg, regels, keten] = await Promise.all([haalWerkgebied(id), lijstRegels(id), haalRegelKeten(id).catch(() => null)]);
-        return regelsAlsMarkdown(regels, keten, wg.naam);
-      } };
-    case "scenario":
-      return { formaten: [], markdown: async () => {
-        const [wg, s] = await Promise.all([haalWerkgebied(id), haalScenario(id, doel.scenario_id ?? "")]);
-        return scenarioAlsMarkdown(s, praktijkvoorbeeldTekst(wg, s.inhoud.praktijkvoorbeeld_id));
-      } };
-    case "scenarios":
-      return { formaten: [], markdown: async () => {
-        const [wg, lijst] = await Promise.all([haalWerkgebied(id), lijstScenarios(id)]);
-        return scenariosAlsMarkdown(lijst, wg.naam);
-      } };
-    default:
-      return { formaten: EXPORT_FORMATEN, onDownload: (f) => exporteerBegrippen(id, f as "json" | "csv" | "ttl" | "ttl-alle"),
-        markdown: async () => {
-          const [wg, lijst] = await Promise.all([haalWerkgebied(id), lijstBegrippen(id)]);
-          return begrippenAlsMarkdown(wg.naam, lijst.begrippen);
-        } };
-  }
-}
 
 /** Een versie van het artefact (api `artefact_versies`), met de inhoud die de panelen van deze soort kennen. */
 type Opname = Omit<ArtefactVersie, "inhoud"> & {
@@ -174,7 +102,6 @@ export function WerkgebiedArtefactPaneel({ doel, variant = "side", bewaker, onOn
   /** Een ander artefact in hetzelfde paneel (de opvolger van een vervangen deelvraag of begrip). */
   onWissel?: (doel: WerkgebiedArtefact) => void;
 }) {
-  const [exportFout, setExportFout] = useState<string | null>(null);
   // De vraag staat bovenaan de inhoud: wie ver naar beneden gescrold zat, moet hem toch zien.
   const vraagRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -197,12 +124,10 @@ export function WerkgebiedArtefactPaneel({ doel, variant = "side", bewaker, onOn
           // *Vraag Lex* over wat het paneel toont (besluit gebruiker 10 nov 2026, vervangt spoor K): het onderwerp met de
           // suggesties van zijn soort boven het invoerveld. Alleen op de versie van nu.
           vraag={opname === null && <VraagLexKnop onderwerp={vraagOver} />}
-          // Pas als de versie vaststaat: anders gaat de export over de stand van nu in plaats van over wat je zo ziet. De
-          // stand en de handelingen van de inhoud (verwijderen, de begripsregels) komen via `usePaneelKopVulling` erbij.
-          menu={opname !== undefined ? (afsluit) => <ExportRegels sluit={afsluit} onFout={setExportFout} titel={titel} {...exportVan(doel, opname)} /> : undefined}
+          // De stand en de handelingen van de inhoud (verwijderen, de begripsregels) komen via `usePaneelKopVulling` erbij;
+          // exporteren staat niet in een paneel (besluit gebruiker 9 dec 2026: alleen het rapport van het werkgebied).
           onder={metVersie && <VersieKiezer versie={metVersie} onKies={(v) => setOpname(v as Opname | null)} />} />
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-          {exportFout && <Melding type="waarschuwing" className="mb-4">{exportFout}</Melding>}
           {bewaker.wachtend && (
             <div ref={vraagRef} data-onbewaard-vraag className="mb-4">
               <OnbewaardMelding
@@ -271,7 +196,7 @@ function ArtefactSoortInhoud({ doel, opname, naarWerkgebied, onOnbewaard, onVerw
             <RegelPaneel key={opname?.id ?? "nu"} werkgebiedId={doel.werkgebied_id} regelId={doel.regel_id}
               opname={opname?.inhoud.regel} />
           ) : doel.soort === "regels" ? (
-            <RegelKeten werkgebiedId={doel.werkgebied_id} naam="" zonderExport
+            <RegelKeten werkgebiedId={doel.werkgebied_id}
               opname={opname ? { regels: opname.inhoud.regels ?? [], keten: opname.inhoud.hierarchie ?? null } : undefined}
               onOpen={onWissel ? (r) => onWissel({ soort: "regel", werkgebied_id: doel.werkgebied_id, run_id: "",
                 regel_id: r.id, titel: r.naam }) : undefined} />
@@ -279,7 +204,7 @@ function ArtefactSoortInhoud({ doel, opname, naarWerkgebied, onOnbewaard, onVerw
             <ScenarioPaneel key={opname?.id ?? "nu"} werkgebiedId={doel.werkgebied_id} scenarioId={doel.scenario_id}
               opname={opname?.inhoud.scenario} />
           ) : doel.soort === "scenarios" ? (
-            <ScenarioLijst werkgebiedId={doel.werkgebied_id} naam="" zonderExport opname={opname?.inhoud.scenarios}
+            <ScenarioLijst werkgebiedId={doel.werkgebied_id} opname={opname?.inhoud.scenarios}
               onOpen={onWissel ? (s) => onWissel({ soort: "scenario", werkgebied_id: doel.werkgebied_id, run_id: "",
                 scenario_id: s.id, titel: `${s.sid} ${s.naam}` }) : undefined} />
           ) : doel.soort === "bronselectie" ? (

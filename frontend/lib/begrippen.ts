@@ -195,13 +195,6 @@ export function revisieZin(r: Pick<BegripRevisie, "actie" | "detail">): string {
 export const regels = (xs: readonly string[]) => xs.join("\n");
 export const uitRegels = (tekst: string) => tekst.split("\n");
 
-export const EXPORT_FORMATEN = [
-  { formaat: "csv" as const, label: "CSV", uitleg: "één rij per passage, met vindplaats en bron" },
-  { formaat: "json" as const, label: "JSON", uitleg: "alle begrippen met hun koppelingen en bewijsstand" },
-  { formaat: "ttl" as const, label: "Turtle (NL-SBB)", uitleg: "de geaccordeerde begrippen als begrippenkader, met conformiteit per begrip" },
-  { formaat: "ttl-alle" as const, label: "Turtle, alle begrippen", uitleg: "ook concepten en vervangen begrippen, met hun status" },
-];
-
 export type BegripStatusFilter = "alle" | BegripSamenvatting["status"] | "gevalideerd";
 
 /** Gevalideerd is geen status maar een stempel op een geaccordeerd begrip (G6, K1). */

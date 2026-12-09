@@ -54,13 +54,11 @@ export interface GraafContext {
 }
 export const ANTWOORD: GraafContext = { naam: "Dit antwoord", kort: "Antwoord", terug: "het antwoord", focus: "wat het antwoord noemt" };
 
-export function Graaf({ stand, zichtbaar, groot, onGroot, kopActie, onOnderwerp, actiefElementId, weergave, dekking, onKiesElement, onOpenTekst, onWisselArtikel, vraagOnderwerp,
+export function Graaf({ stand, zichtbaar, groot, onGroot, onOnderwerp, actiefElementId, weergave, dekking, onKiesElement, onOpenTekst, onWisselArtikel, vraagOnderwerp,
   benaming = ANTWOORD, bijKnoop, herkomst }: {
   stand: GraafStand; zichtbaar: boolean; groot: boolean;
   /** *Groot bekijken*: alleen de graaf in een venster (`GraafBeeld`, `TekeningVenster`); zonder ontbreekt de knop. */
   onGroot?: () => void;
-  /** Rechts naast de kop, verticaal gecentreerd op het hele blok (titel en uitleg): *Exporteren* in `TekeningVenster`. */
-  kopActie?: ReactNode;
   /** In `TekeningVenster`: de titel van het venster ("Samenhang van Artikel 9, lid 1"). De kop van de graaf noemt dan
    *  alleen de telling en de uitleg, niet nog een keer waar het over gaat. */
   onOnderwerp?: (titel: string) => void;
@@ -236,7 +234,7 @@ export function Graaf({ stand, zichtbaar, groot, onGroot, kopActie, onOnderwerp,
     data-pad={[...padInBeeld].join(" ")}>
     <GraafKop stand={stand} model={model} onderwerp={onderwerp} getekend={!!getekend} opBereik={opBereik} tel={tel} focus={focus}
       ketting={ketting} heelArtikel={heelArtikel} herkomst={herkomst} benaming={benaming} weergave={weergave}
-      metTelling={!!onOnderwerp} kopActie={kopActie} />
+      metTelling={!!onOnderwerp} />
     <div className={`flex min-h-0 flex-1 ${groot ? "flex-col md:flex-row" : "flex-col"}`}>
       <div className="relative min-h-[260px] min-w-0 flex-1 bg-[#f7f9fc]">
         {geenWebgl ? <CanvasMelding>{GEEN_WEBGL}</CanvasMelding>
@@ -359,11 +357,11 @@ function vraagBijKnoop(vraag: ((k: KnoopData) => Onderwerp | undefined) | undefi
 
 /** De kop boven de graaf: de titel met de telling, en wat de kaart wel en niet toont. */
 function GraafKop({ stand, model, onderwerp, getekend, opBereik, tel, focus, ketting, heelArtikel, herkomst, benaming, weergave,
-  metTelling, kopActie }: {
+  metTelling }: {
   stand: GraafStand; model: Model; onderwerp: string; getekend: boolean; opBereik: boolean; tel: ReturnType<typeof telling>;
   focus: Focus; ketting: Ketting; heelArtikel: string | null; herkomst?: string; benaming: GraafContext; weergave?: NodeWeergave;
   /** In `TekeningVenster` staat het onderwerp in de titel van het venster: hier dan alleen de telling. */
-  metTelling: boolean; kopActie?: ReactNode;
+  metTelling: boolean;
 }) {
   // Het afgelegde pad (X3a): hoeveel van zijn knopen er nu staan.
   const padTelling = (stand.pad ?? []).filter((id) => model.hasNode(id)).length;
@@ -396,7 +394,6 @@ function GraafKop({ stand, model, onderwerp, getekend, opBereik, tel, focus, ket
       {stand.nietGeladen > 0 && <p className="mt-1 text-xs text-muted">{aantal(stand.nietGeladen, "deel is", "delen zijn")} niet geladen.</p>}
       {melding && <p role="alert" className="mt-1 text-xs text-fout" data-testid="graaf-melding">{melding}</p>}
     </div>
-    {kopActie}
     </div>
   );
 }

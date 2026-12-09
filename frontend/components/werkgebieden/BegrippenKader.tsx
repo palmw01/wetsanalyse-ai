@@ -15,9 +15,8 @@ import { BEGRIP_STATUS_TOON } from "@/components/werkgebieden/BegripInhoud";
 import { GevalideerdLabel } from "@/components/werkgebieden/BegripKenmerken";
 import { BegripVoorstellen } from "@/components/werkgebieden/BegripVoorstellen";
 import { GeneriekGebruiken } from "@/components/werkgebieden/GeneriekGebruiken";
-import { ExportKnop } from "@/components/werkplek/ExportKnop";
-import { exporteerBegrippen, foutTekst, haalHerbeoordelingen, lijstBegrippen } from "@/lib/api";
-import { EXPORT_FORMATEN, filterBegrippen, isGevalideerd, type BegripStatusFilter } from "@/lib/begrippen";
+import { foutTekst, haalHerbeoordelingen, lijstBegrippen } from "@/lib/api";
+import { filterBegrippen, isGevalideerd, type BegripStatusFilter } from "@/lib/begrippen";
 import { BEGRIP_STATUS_LABEL, BEGRIP_STATUSSEN, kort } from "@/lib/begrippenOverzicht";
 import { geraakteBegrippen, herbeoordelingZin, strookKop } from "@/lib/herbeoordeling";
 import type { BegripSamenvatting, BegrippenLijst, Herbeoordelingen } from "@/lib/types";
@@ -104,10 +103,6 @@ export function BegrippenKader({ id }: { id: string }) {
           ))}
         </KeuzeRij>
         <div className="flex flex-col gap-2 sm:ml-auto sm:flex-row sm:items-center">
-          {begrippen.length > 0 && (
-            <ExportKnop formaten={EXPORT_FORMATEN} onFout={setFout}
-              onDownload={(f) => exporteerBegrippen(id, f as (typeof EXPORT_FORMATEN)[number]["formaat"])} />
-          )}
           <Button size="sm" variant="ghost" className="w-full sm:w-auto" onClick={() => setGebruiken(true)}>Generiek begrip gebruiken</Button>
         </div>
       </div>

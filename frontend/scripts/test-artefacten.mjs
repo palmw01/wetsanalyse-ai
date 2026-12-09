@@ -546,13 +546,13 @@ try {
   metGraaf = false;
   await page.locator('button[data-artefact-soort="begrip"]', { hasText: "Termijn" }).click();
   const bv = page.getByRole("region", { name: "Begrip: Termijn" });
-  // Zolang de kiezer de versie laadt (de mock wacht even) is er niets te exporteren: het zou de stand van nu zijn.
+  // Zolang de kiezer de versie laadt (de mock wacht even) staat er niets in ⋯ dat over de stand van nu gaat.
   await bv.locator("[data-artefact]").waitFor();
   // In ⋯ staat dan alleen *Openen als pagina* (de pagina hangt niet van de versie af). Alleen toetsen als de kiezer na
   // het lezen nog laadt: dan las het menu een stand van vóór de versie.
   const kopRegels = await inKopMenu(bv, (m) => m.getByRole("menuitem").allInnerTexts());
   if (!await bv.locator("[data-versiekiezer]").getByText("Versie 1 van 2").count())
-    assert.deepEqual(kopRegels.map((t) => t.trim()), ["Openen als pagina"], "geen export voordat de versie vaststaat");
+    assert.deepEqual(kopRegels.map((t) => t.trim()), ["Openen als pagina"], "alleen Openen als pagina voordat de versie vaststaat");
   await bv.locator("[data-versiekiezer]").getByText("Versie 1 van 2").waitFor();
   await bv.locator("[data-begrip-paneel][data-alleen-lezen]").getByText("De oude definitie.").waitFor();
   assert.equal(await bv.getByRole("button", { name: "Betekenis bewerken" }).count(), 0, "een oude versie is niet te bewerken");
@@ -602,14 +602,9 @@ try {
   const wp = page.getByRole("region", { name: "Werkgebied: Invordering" });
   await wp.locator("[data-werkgebied-inhoud]").waitFor();
   assert.equal(await wp.locator("[data-versiekiezer]").count(), 0, "een bericht zonder versie heeft geen kiezer");
-  // Kopiëren en exporteren in het menu ⋯ van elke paneelkop (8 nov 2026): het dossier als Markdown, als bestand.
+  // Geen kopiëren of exporteren in een paneel (9 dec 2026): de enige export is de PDF van het werkgebied, op zijn pagina.
   await wp.locator("[data-paneel-kop] [data-meer-knop]").click();
-  const [md] = await Promise.all([page.waitForEvent("download"), page.locator("[data-markdown=md]").click()]);
-  assert.match(md.suggestedFilename(), /^invordering.*\.md$/);
-  const mdTekst = await (await import("node:fs/promises")).readFile(await md.path(), "utf8");
-  assert.match(mdTekst, /^# Invordering/);
-  await page.locator("[data-markdown=kopie]").count().then((n) => assert.equal(n, 0, "het menu sluit na de download"));
-  await wp.locator("[data-paneel-kop] [data-meer-knop]").click();
+  assert.equal(await page.locator("[data-markdown]").count(), 0, "geen Markdown in het menu");
   await wp.getByRole("menuitem", { name: "Werkgebied verwijderen" }).click();
   await wp.getByRole("menuitem", { name: "Verwijderen?", exact: true }).click();
   await wp.locator("[data-verwijderd]").getByText("Dit werkgebied is verwijderd op 15 okt 2026 door t.").waitFor();
@@ -621,7 +616,7 @@ try {
   assert.equal(await wp.getByText("kon niet worden geladen", { exact: false }).count(), 0);
 
   assert.deepEqual(errors, []);
-  console.log("Browser OK: begrippenartefact na herladen en live, één artefact tegelijk, laatste-artefactbalk, het regelpaneel, begrip- en deelvraagpaneel, suggesties, werkgebiedcontext in de werkplek, verwijderen in het begrip- en werkgebiedpaneel, Markdown uit de paneelkop, de versiekiezer.");
+  console.log("Browser OK: begrippenartefact na herladen en live, één artefact tegelijk, laatste-artefactbalk, het regelpaneel, begrip- en deelvraagpaneel, suggesties, werkgebiedcontext in de werkplek, verwijderen in het begrip- en werkgebiedpaneel, geen export in een paneel, de versiekiezer.");
 } finally {
   await browser.close();
 }

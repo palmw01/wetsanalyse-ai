@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   EFFECT_LABEL, SCENARIO_STATUS_LABEL, STAP_SOORT_LABEL, betrekkingTekst, isGeanalyseerd, nieuweStap, rustOpVoorstel, opVolgorde,
-  rechtsfeitTekst, scenarioAlsMarkdown, scenarioSoort, scenariosAlsMarkdown, teBewaren, verschuif, type Scenario,
+  rechtsfeitTekst, scenarioSoort, teBewaren, verschuif, type Scenario,
   controleZin, signalenVoor, stapDeelvragenNa, stapKeuzes, stapLabel, type ScenarioControle,
   OORDELEN, OORDEEL_LABEL, naspelingZin, signalenVan, metVoorstel, voorstelZin, type ScenarioVoorstel, type StapDeel,
 } from "./scenario";
@@ -98,7 +98,6 @@ describe("scenario", () => {
     expect(rustOpVoorstel({ ...b, verwijzing: { ...b.verwijzing, bestaat: false } })).toBe(false);
     const s = scenario();
     s.inhoud.stappen[0].toestand_na = [b];
-    expect(scenarioAlsMarkdown(s)).toContain("betalen (markering nog een voorstel)");
     expect(teBewaren(s.inhoud).stappen[0].toestand_na[0].verwijzing).toEqual({ soort: "markering", id: "m1" });
   });
 
@@ -109,18 +108,7 @@ describe("scenario", () => {
     expect(scenarioSoort(scenario())).toBe("Happy scenario");
   });
 
-  it("exporteert als Markdown met lijsten, zonder tabel", () => {
-    const md = scenarioAlsMarkdown(scenario(), "Sanne vraagt uitstel");
-    expect(md).toContain("# S01 Uitstel aangevraagd");
-    expect(md).toContain("## S01.1 Aanslag opgelegd");
-    expect(md).toContain("- Rechtsgevolg: betalingsverplichting ontstaat (grondslag: relatie creëert)");
-    expect(md).toContain("- Toestand erna: betalingsverplichting (nog niet geanalyseerd)");
-    expect(md).toContain("Praktijkvoorbeeld: Sanne vraagt uitstel");
-    expect(md).not.toContain("|");
-    const alle = scenariosAlsMarkdown([scenario()], "Uitstel");
-    expect(alle.startsWith("# Juridische scenario's – Uitstel")).toBe(true);
-    expect(alle).toContain("## S01 Uitstel aangevraagd");
-  });
+
 });
 
 describe("stap en deelvraag (G10d)", () => {

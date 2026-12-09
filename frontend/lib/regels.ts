@@ -294,36 +294,4 @@ export function buren(keten: RegelKeten, regelId: string): { volgtOp: string[]; 
   };
 }
 
-/** Eén regel als Markdown: kopieertekst, dus lijsten en geen tabellen. De regeltekst is die van de api. */
-export function regelAlsMarkdown(r: Regel): string {
-  const { invoer, parameters } = invoerVan(r);
-  const regels: string[] = [
-    `# ${r.naam || "Afleidingsregel"}`, "",
-    `${REGEL_SOORT_LABEL[r.inhoud.soort]} · ${REGEL_STATUS_LABEL[r.status]}${r.inhoud.brontype === "beleid" ? " · beleidsregel" : ""}`, "",
-    "**Regel**", "", r.regeltekst.markdown, "",
-  ];
-  if (invoer.length || parameters.length) {
-    regels.push("**Invoer**", "", ...invoer.map((n) => `- ${n}`), ...parameters.map((n) => `- ${n} (parameter)`), "");
-  }
-  const grondslag = r.dragers.filter((d) => d.rol === "grondslag" && d.beoordeling !== "afgewezen");
-  if (grondslag.length) {
-    regels.push("**Grondslag**", "", ...grondslag.map((d) => `- ${d.element_id} (${DRAGER_BEOORDELING_LABEL[d.beoordeling].toLowerCase()})`), "");
-  }
-  if (r.inhoud.voorbeelden.length) {
-    regels.push("**Voorbeelden**", "", ...r.inhoud.voorbeelden.map((v) =>
-      `- ${v.geval ? `Geval ${v.geval}: ` : ""}${v.invoer} → ${v.uitkomst} (${VOORBEELD_OORDEEL_LABEL[v.oordeel].toLowerCase()})`), "");
-  }
-  if (r.inhoud.toelichting.trim()) regels.push("**Toelichting**", "", r.inhoud.toelichting.trim(), "");
-  return regels.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
-}
 
-/** Alle regels van een werkgebied in de volgorde van de keten, met de basisgegevens en de signalen. */
-export function regelsAlsMarkdown(regels: Regel[], keten: RegelKeten | null, naam = ""): string {
-  const delen = [`# Afleidingsregels${naam ? ` – ${naam}` : ""}`, ""];
-  if (keten?.basisgegevens.length) {
-    delen.push("**Basisgegevens** (invoer die geen regel afleidt)", "", ...keten.basisgegevens.map((b) => `- ${b.naam || b.begrip_id}`), "");
-  }
-  if (keten?.signalen.length) delen.push("**Signalen**", "", ...keten.signalen.map((s) => `- ${s.melding}`), "");
-  delen.push(...inKetenVolgorde(regels, keten).map((r) => regelAlsMarkdown(r).replace(/^# /, "## ")));
-  return delen.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
-}

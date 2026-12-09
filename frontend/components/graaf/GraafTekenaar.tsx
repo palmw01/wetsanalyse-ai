@@ -17,7 +17,6 @@ import { detailFactor, effectieveZoom, kiesLabels, labelPrioriteit, magLabel, ty
 import type { GraafModel, KnoopData, KnoopSoort, RelatieData } from "@/lib/graaf/model";
 import { GEDIMD_LABEL, LABELKLEUR } from "@/lib/graaf/stijl";
 import { knoopBeeld, lijnBeeld, type WeergaveContext } from "@/lib/graaf/weergave";
-import { alsPng } from "@/lib/tekeningExport";
 import { opCodepunt } from "@/lib/rand";
 
 export interface GraafBediening {
@@ -32,8 +31,6 @@ export interface GraafBediening {
   /** Eén knoop van buiten aanwijzen (de zoeklijst): hij licht op zoals bij een hover, met zijn volle naam; `null`
    *  haalt dat weg. Het beeld beweegt niet. */
   wijsAan: (id: string | null) => void;
-  /** Wat er nu in beeld is als PNG, op een witte achtergrond (*Exporteren* in `TekeningVenster`). */
-  afbeelding: () => Promise<Blob>;
 }
 
 /** Het beeld van een knoop staat in zijn attributen (`schrijfBeeld`): de styles hieronder lezen alleen
@@ -349,22 +346,6 @@ export function GraafTekenaar({ model, posities, context, zichtbaar, inpassen, r
       };
       let aangewezen: string | null = null;
       bedieningRef.current = {
-        // De lagen van sigma samen op één doek. WebGL bewaart zijn buffer niet (`preserveDrawingBuffer: false`), dus
-        // eerst opnieuw tekenen en dan meteen, in dezelfde taak, kopiëren.
-        afbeelding: () => {
-          s.refresh();
-          const lagen = [...el.querySelectorAll("canvas")];
-          const b = Math.max(1, ...lagen.map((c) => c.width)), h = Math.max(1, ...lagen.map((c) => c.height));
-          const doekUit = document.createElement("canvas");
-          doekUit.width = b;
-          doekUit.height = h;
-          const ctx = doekUit.getContext("2d");
-          if (!ctx) return Promise.reject(new Error("De afbeelding kon niet worden gemaakt."));
-          ctx.fillStyle = "#ffffff";
-          ctx.fillRect(0, 0, b, h);
-          for (const laag of lagen) ctx.drawImage(laag, 0, 0, b, h);
-          return alsPng(doekUit);
-        },
         wijsAan: (id) => {
           const g = s.getGraph();
           if (aangewezen && g.hasNode(aangewezen)) s.setNodeState(aangewezen, { isHighlighted: false });

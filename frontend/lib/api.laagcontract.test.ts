@@ -162,7 +162,6 @@ const DOEL = { bron_iri: "urn:bwb:BWBR0004770:artikel:9", snapshot_id: "s1" };
 const ARGUMENTEN: Record<string, unknown[]> = {
   haalOnderdeel: ["methode", "wetsanalyse"],
   herleiding: ["a1", "scenario"],
-  exportHerleiding: ["a1", "soort"],
   werkgebiedToets: ["a1"],
   haalConceptVersie: ["a1", 2],
   toetsConcept: [{ soort: "skill", naam: "a1", bestanden: {} }],
@@ -178,7 +177,6 @@ const ARGUMENTEN: Record<string, unknown[]> = {
   haalNodeWeergave: [DOEL],
   verwijderAnnotatie: [DOEL],
   "apiOpslag.weergave": [DOEL],
-  "apiOpslag.exporteer": [{ formaat: "json" }],
 };
 
 /** Routes die terecht niet naar boven gaan: alleen een cookie, of een stap die een cookie eist die hier niet is. */

@@ -1,4 +1,4 @@
-import { downloadAntwoord, parseError, type ExportFormaat } from "./api";
+import { parseError } from "./api";
 import { RELATIETYPEN } from "./jasRelaties";
 import { OPSOMMINGSTEKENS, stapLabel } from "./bepalingLabel";
 import { pathSegment } from "./url";
@@ -260,7 +260,6 @@ export interface NodeOpslag {
   /** De prullenbak: een item lezen (de vergelijking) en terugzetten. Weglaten: geen *Terugzetten*. */
   prullenbakItem?(id: string): Promise<import("./annotatiePrullenbak").PrullenbakInhoud>;
   terugzetten?(id: string): Promise<unknown>;
-  exporteer(body: { bron_iri: string; snapshot_id: string; formaat: ExportFormaat }): Promise<void>;
   /** Relaties en impliciete partijen (ADR-011). Weglaten (de rondleiding, een oude versie) maakt het blok
    *  *Relaties* alleen-lezen. */
   legRelatie?(body: RelatieInvoer & { verwachte_revisies: Record<string, number> }): Promise<unknown>;
@@ -288,7 +287,7 @@ export interface NodeOpslag {
 export function momentopnameOpslag(weergave: NodeWeergave): NodeOpslag {
   const weiger = async (): Promise<never> => { throw new Error("Een oude versie is alleen te lezen."); };
   return { weergave: async () => weergave, beslis: weiger, beslisLaag: weiger, markeer: weiger, wis: weiger, status: weiger, verwijder: weiger,
-    exporteer: weiger, levend: false };
+    levend: false };
 }
 
 /** De annotatie van één bepaling verwijderen vanuit een lijst (`lib/verwijderen.ts`): eerst de weergave,
@@ -319,13 +318,6 @@ export const apiOpslag: NodeOpslag = {
   maakImpliciet: (body) => nodeRequest("impliciet", body),
   wisImpliciet: (id, body) => nodeRequest(`impliciet/${pathSegment(id)}/wis`, body),
   diagrammen: haalDiagrammen,
-  async exporteer(body) {
-    const response = await fetch("/api/annotatie/v2/weergave/export", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-    });
-    if (!response.ok) throw await nodeError(response);
-    // Hetzelfde downloadpatroon als de artikelexport: bestandsnaam van de server, link in het document.
-    await downloadAntwoord(response, `annotatie.${body.formaat}`);
-  },
+
   levend: true,
 };

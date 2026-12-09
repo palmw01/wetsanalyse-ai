@@ -4,30 +4,29 @@ import { Leeg } from "@/components/ui/Leeg";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { Popover } from "@/components/ui/Popover";
+import { Dialog } from "@/components/ui/Dialog";
+import { Mapje } from "@/components/ui/Icoon";
+import { MenuKnop } from "@/components/ui/MeerMenu";
 import { foutTekst, lijstWerkgebieden, neemOpInWerkgebied } from "@/lib/api";
 import type { BronRol, WerkgebiedSamenvatting } from "@/lib/types";
 import { ROL_LABEL, isAlOpgenomen } from "@/lib/werkgebied";
 
-const CHIP =
-  "focus-ring inline-flex min-h-[24px] shrink-0 items-center rounded-knop-xs border border-line px-2.5 py-0.5 text-2xs font-medium text-lint transition-colors hover:bg-surface coarse:min-h-[44px]";
+/** *Opnemen in werkgebied…* in het menu ⋯ van de kop (besluit gebruiker 9 dec 2026: geen losse knop). De regel opent een
+ *  venster, want het menu gaat dicht bij de klik. Op de annotatiepagina (`AnnotatieKop`) en de bronpagina. */
+export function MenuOpnemen({ onKies }: { onKies: () => void }) {
+  return <MenuKnop icoon={<Mapje />} onClick={onKies}>Opnemen in werkgebied…</MenuKnop>;
+}
 
-/** *Opnemen in werkgebied* bij een annotatie: kies een werkgebied en een rol, en de bepaling staat
- *  erin. De annotatie zelf verandert niet – een werkgebied verwijst ernaar. */
-export function OpnemenInWerkgebied({ bronIri }: { bronIri: string }) {
+/** Het venster: kies een werkgebied en een rol, en de bepaling staat erin. De annotatie zelf verandert niet – een
+ *  werkgebied verwijst ernaar. */
+export function OpnemenVenster({ bronIri, titel, onSluit }: { bronIri: string; titel?: string; onSluit: () => void }) {
   return (
-    <Popover
-      ariaLabel="Opnemen in werkgebied"
-      positie="right-0 top-full mt-1"
-      className="w-[min(22rem,calc(100vw-2rem))] rounded-lg border border-line bg-paper shadow-lg"
-      trigger={(open, toggle) => (
-        <button type="button" className={CHIP} aria-expanded={open} onClick={toggle}>
-          Opnemen in werkgebied
-        </button>
-      )}
-    >
-      <Keuze bronIri={bronIri} />
-    </Popover>
+    <Dialog label="Opnemen in werkgebied" variant="compact" onSluit={onSluit}
+      kop={{ titel: "Opnemen in werkgebied", soort: titel }}>
+      <div className="min-h-0 overflow-y-auto p-3" data-opnemen-venster>
+        <Keuze bronIri={bronIri} />
+      </div>
+    </Dialog>
   );
 }
 

@@ -77,24 +77,18 @@ describe("de inhoud van een paneel bouwt geen eigen kopregel", () => {
     expect(begrip.slice(begrip.indexOf("return ("))).not.toMatch(/<StatusLabel\b/);
   });
 
-  it("de annotatie zet afronden in de kop met de vorm van een knop, en exporteren en verwijderen in het menu", () => {
+  it("de annotatie zet afronden in de kop met de vorm van een knop, en verwijderen in het menu", () => {
     const a = bron("components/werkplek/ArtefactInhoud.tsx");
     const knop = a.slice(a.indexOf("function StatusKnop"));
-    expect(knop).toMatch(/knopKlasse\("secondary", "xs"\)/);
+    expect(knop).toMatch(/knopKlasse\("secondary", maat\)/);
+    expect(knop).toMatch(/w-full sm:w-auto/);
+    expect(a).toMatch(/maat=\{opPagina \? "sm" : "xs"\}/);
     expect(a).not.toMatch(/<ExportKnop\b|<VerwijderKnop\b/);
-    expect(a).toMatch(/<ExportRegels\b/);
     // Verwijderen staat onderaan als `MenuKnop gevaar`: het opent de eigen bevestiging, die noemt wat er verloren gaat
     // (`VerwijderBevestiging`), zoals een gesprek eerst archiveren aanbiedt.
     expect(a).toMatch(/<MenuKnop gevaar[\s\S]{0,80}ariaLabel=\{verwijderLabel\("annotatie"\)\}/);
     expect(a).toMatch(/<VerwijderBevestiging\b/);
     // De tab Graaf krijgt dezelfde kop, zodat hij bij een tabwissel niet springt.
     expect(bron("components/annotaties/NodeAnnotatiePaneel.tsx")).toMatch(/<AnnotatieKop\b/);
-  });
-
-  it("de export heeft één bron: ExportKnop gebruikt de regels", () => {
-    const e = bron("components/werkplek/ExportKnop.tsx");
-    const knop = e.slice(e.indexOf("export function ExportKnop"));
-    expect(knop).toMatch(/<ExportRegels\b/);
-    expect(knop).not.toMatch(/Kopieer als Markdown/);
   });
 });

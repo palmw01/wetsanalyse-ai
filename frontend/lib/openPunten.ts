@@ -154,18 +154,6 @@ export function keuzeZin(p: Pick<OpenPunt, "keuze" | "inhoud">): string {
   return [lezing, k.motivering.trim()].filter(Boolean).join(": ");
 }
 
-/** De open punten als Markdown-lijst, voor de export van een regel: kopieertekst, geen tabel. */
-export function puntenAlsMarkdown(punten: OpenPunt[]): string {
-  if (!punten.length) return "";
-  return ["**Open punten**", "", ...punten.flatMap((p) => {
-    const kop = `- ${soortLabel(p)} (${OPEN_PUNT_STATUS_LABEL[p.status].toLowerCase()}): ${p.inhoud.vraag}`;
-    const lezingen = p.inhoud.lezingen.map((l) => `  - Lezing ${l.label}: ${l.omschrijving}`);
-    const keuze = p.keuze ? [`  - Gekozen: ${keuzeZin(p)}`] : [];
-    const toets = p.inhoud.te_toetsen.filter((t) => !t.getoetst).map((t) =>
-      `  - Nog te toetsen: ${BRONSOORT_LABEL[t.bronsoort].toLowerCase()}${t.omschrijving ? ` (${t.omschrijving})` : ""}`);
-    return [kop, ...lezingen, ...keuze, ...toets];
-  }), ""].join("\n");
-}
 
 export interface OpenPuntNieuw { soort: OpenPuntSoort; vraag: string; toelichting: string; geval: string; lezingen: string[] }
 

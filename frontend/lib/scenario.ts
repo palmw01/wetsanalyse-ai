@@ -188,42 +188,6 @@ export function opVolgorde(scenarios: Scenario[]): Scenario[] {
   return [...scenarios].sort((a, b) => Number(b.happy) - Number(a.happy) || a.volgorde - b.volgorde || a.nr - b.nr);
 }
 
-const betrekkingRegel = (b: Rechtsbetrekking) =>
-  `${betrekkingTekst(b)}${!isGeanalyseerd(b) ? " (nog niet geanalyseerd)" : rustOpVoorstel(b) ? " (markering nog een voorstel)" : ""}`;
-
-/** Eén scenario als Markdown: kopieertekst, dus kopjes en lijsten, geen tabellen. */
-export function scenarioAlsMarkdown(s: Scenario, praktijkvoorbeeld = ""): string {
-  const i = s.inhoud;
-  const r: string[] = [`# ${s.sid} ${s.naam}`, "", `${scenarioSoort(s)} · ${SCENARIO_STATUS_LABEL[s.status]}`, ""];
-  if (i.afwijking.trim()) r.push(`Wat er anders is: ${i.afwijking.trim()}`, "");
-  const persoon = [i.rechtssubject.rol, i.rechtssubject.naam].filter(Boolean).join(", ");
-  if (persoon) r.push(`Persoon: ${persoon}`, "");
-  if (praktijkvoorbeeld) r.push(`Praktijkvoorbeeld: ${praktijkvoorbeeld}`, "");
-  if (i.toelichting.trim()) r.push(i.toelichting.trim(), "");
-  for (const st of i.stappen) {
-    r.push(`## ${st.nr ?? ""} ${st.gebeurtenis}`.replace("##  ", "## "), "");
-    r.push(`- Soort: ${STAP_SOORT_LABEL[st.soort].toLowerCase()}${st.moment ? ` · moment: ${st.moment}` : ""}`);
-    if (st.buiten_werkgebied) r.push(`- Buiten het werkgebied: ${st.buiten_werkgebied.reden}`);
-    if (st.toestand_voor.length) r.push(`- Toestand ervoor: ${st.toestand_voor.map(betrekkingRegel).join("; ")}`);
-    r.push(`- Rechtsfeit: ${rechtsfeitTekst(st.rechtsfeit) || "nog niet geanalyseerd"}`);
-    for (const g of st.rechtsgevolgen) {
-      r.push(`- Rechtsgevolg: ${betrekkingRegel(g.rechtsbetrekking)} ${EFFECT_LABEL[g.effect]}`
-        + (g.grondslag ? ` (grondslag: relatie ${g.grondslag.label || EFFECT_RELATIE[g.effect]})` : ""));
-    }
-    if (st.toestand_na.length) r.push(`- Toestand erna: ${st.toestand_na.map(betrekkingRegel).join("; ")}`);
-    if (st.toelichting.trim()) r.push(`- Toelichting: ${st.toelichting.trim()}`);
-    r.push("");
-  }
-  return r.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
-}
-
-/** Alle scenario's van een werkgebied, het happy scenario eerst. */
-export function scenariosAlsMarkdown(scenarios: Scenario[], naam = ""): string {
-  const delen = [`# Juridische scenario's${naam ? ` – ${naam}` : ""}`, ""];
-  delen.push(...opVolgorde(scenarios).map((s) => scenarioAlsMarkdown(s).replace(/^#/gm, "##")));
-  return delen.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
-}
-
 // --- Stap ↔ deelvraag en de controle van 1e (G10d, plan methode-gaten fase 2c) ---------------------------------------
 
 /** De controle van 1e, zoals `api/app/scenario_controle.py` haar geeft: één telling voor de werkplek, het rapport en

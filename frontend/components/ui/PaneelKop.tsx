@@ -71,11 +71,11 @@ export function usePaneelKopVulling(vulling: KopVulling | null, sleutel: string)
  *     *Openen als pagina* bovenaan in ⋯, met het gesprek erbij (`?vanuit=`, `lib/terugNaarGesprek.ts`);
  *  2. alleen als er iets is: de status links en één hoofdactie rechts (de annotatie: *Annotatie afronden*).
  *
- *  Kopiëren en exporteren, verwijderen en de zeldzame bewerkingen van een soort staan in het menu ⋯ (eerst wat de
+ *  Verwijderen en de zeldzame bewerkingen van een soort staan in het menu ⋯ (eerst wat de
  *  schil geeft, dan wat de inhoud via `usePaneelKopVulling` toevoegt; *Verwijderen* onderaan): in een paneel van 360 px
  *  passen ze niet naast de status. Twee slots onder de kop: `onder` (één regel: de reeks of de versie) en `balk` (de
  *  weergaven van de inhoud: Tekst | Graaf), zodat geen paneel een eigen kop of sluitknop nodig heeft. `app/paneelKop.test.ts` bewaakt het. */
-export function PaneelKop({ soort, titel, pagina, status, hoofdactie, vraag, menu, onder, balk }: {
+export function PaneelKop({ soort, titel, pagina, status, hoofdactie, vraag, menu, onder, balk, opPagina = false }: {
   /** De soort, klein boven de titel; weg als de titel de soortnaam al is (`artefactKop` in `lib/artefact.ts`). */
   soort?: string;
   titel: string;
@@ -87,10 +87,13 @@ export function PaneelKop({ soort, titel, pagina, status, hoofdactie, vraag, men
   hoofdactie?: React.ReactNode;
   /** *Vraag Lex* over wat het paneel toont (`VraagLexKnop`, ontdubbelen PR 5): op de tweede rij, vóór de hoofdactie. */
   vraag?: React.ReactNode;
-  /** De regels van het menu ⋯ (`MenuKnop`, `ExportRegels`, `MenuVerwijder`). */
+  /** De regels van het menu ⋯ (`MenuKnop`, `MenuVerwijder`). */
   menu?: (sluit: () => void) => React.ReactNode;
   /** Eén regel onder de kop: waar je bent in een reeks of in de versies. */
   onder?: React.ReactNode;
+  /** De kop staat op een eigen pagina (`/annotaties/node`): de knoppen zijn hoofdknoppen (*Bespreek met Lex*), dus op een
+   *  telefoon onder de status op volle breedte, zoals in `PaginaKop`; vanaf `sm:` op de rij van de status. */
+  opPagina?: boolean;
   /** De weergaven van de inhoud (de annotatie: Tekst | Graaf). */
   balk?: React.ReactNode;
 }) {
@@ -130,9 +133,11 @@ export function PaneelKop({ soort, titel, pagina, status, hoofdactie, vraag, men
         </div>
       </div>
       {(stand || actie || vraag) && (
-        <div data-kop-rij="stand" className="flex min-h-[24px] items-center justify-between gap-3">
+        <div data-kop-rij="stand" className={opPagina ? "flex min-h-[24px] flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+          : "flex min-h-[24px] items-center justify-between gap-3"}>
           <div className="flex min-w-0 items-center gap-2">{stand}</div>
-          {(actie || vraag) && <div className="flex shrink-0 items-center gap-2">{vraag}{actie}</div>}
+          {(actie || vraag) && <div className={opPagina ? "flex flex-col gap-2 sm:flex-row sm:shrink-0 sm:items-center"
+            : "flex shrink-0 items-center gap-2"}>{vraag}{actie}</div>}
         </div>
       )}
     </div>

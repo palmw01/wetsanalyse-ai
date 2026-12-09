@@ -602,7 +602,6 @@ export function maakDemoOpslag(): NodeOpslag {
       return {};
     },
     // Een voorbeeld levert geen bestand: het keuzepaneel sluit, zoals bij elke export.
-    async exporteer() {},
     // Het diagram en de graaf komen uit hetzelfde geheugen, met de stand van nu.
     diagrammen: async () => demoDiagrammen(view),
     graaf: demoGraafBron(() => view),

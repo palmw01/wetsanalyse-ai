@@ -20,7 +20,7 @@
  *    route `omhangen`, die alleen `hangt_aan` meestuurt (A2);
  *  - een 412 laadt de nieuwste stand en zegt dat;
  *  - het artefact *Open punten* (G1): alle punten met waar ze aan hangen, een voorstel van de api (G13) als voorstel,
- *    *Vraag Lex* over het begrip, het filter op waar het aan hangt, en de lijst voor het beleid als PDF (G2);
+ *    *Vraag Lex* over het begrip en het filter op waar het aan hangt, zonder export;
  *  - op 390 px schuift de pagina niet zijwaarts.
  */
 import assert from "node:assert/strict";
@@ -191,6 +191,11 @@ await page.route("**/api/**", async (route) => {
     if (m === "GET" && !rest) return route.fulfill({ json: uit(r) });
     if (m === "GET" && rest === "revisies")
       return route.fulfill({ json: { revisies: [{ revisie: r.revisie, actie: "regel-aangemaakt", detail: null, status: r.status, actor: "import", tijdstip: nu }] } });
+    if (m === "DELETE" && !rest) {
+      mutaties.push({ m, rest, q: url.search });
+      delete regels[een[1]];
+      return route.fulfill({ json: {} });
+    }
     const body = req.postDataJSON();
     mutaties.push({ m, rest, body });
     if (botsing) {
@@ -352,7 +357,7 @@ try {
   if (process.env.REGELS_SCREENSHOT) await page.screenshot({ path: `${process.env.REGELS_SCREENSHOT}/regelkaart-390.png`, fullPage: true });
 
   // Het artefact Open punten (G1, plan methode-gaten): alle punten van het werkgebied met waar ze aan hangen, filters, en
-  // de lijst voor het beleid als PDF (G2). Nog op 390 px: de pagina schuift niet zijwaarts.
+  // geen export (9 dec 2026). Nog op 390 px: de pagina schuift niet zijwaarts.
   await page.goto(`${base}/werkgebieden/wg1/artefacten/open-punten`);
   const puntenLijst = page.locator("[data-open-punten-lijst]");
   await puntenLijst.locator("[data-open-punt=op2]").getByText("begrip “termijnbedrag”").waitFor();
@@ -364,15 +369,23 @@ try {
   await puntenLijst.locator("[data-open-punt=op1]").waitFor({ state: "detached" });
   assert.equal(await puntenLijst.locator("[data-open-punt]").count(), 1);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "geen zijwaartse scroll");
-  await puntenLijst.locator('[data-oplevering-voor="beleid"]').getByRole("button", { name: "Exporteren" }).click();
-  await page.getByRole("menuitem", { name: /PDF/ }).click();
-  for (let i = 0; i < 50 && !exportVragen.length; i++) await page.waitForTimeout(100);
-  assert.deepEqual(exportVragen, ["?geadresseerde=beleid&formaat=pdf"]);
+  assert.equal(await page.getByRole("button", { name: "Exporteren" }).count(), 0, "geen exportmenu (9 dec 2026)");
   if (process.env.REGELS_SCREENSHOT) await page.screenshot({ path: `${process.env.REGELS_SCREENSHOT}/open-punten-390.png`, fullPage: true });
+
+  // Verwijderen staat in het menu ⋯ van de regelpagina, net als bij een scenario (9 dec 2026), en gaat terug naar de keten.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${base}/werkgebieden/wg1/regels/r4`);
+  await page.locator("[data-regel-inhoud=r4]").waitFor();
+  await page.locator("[data-paginakop]").getByRole("button", { name: "Meer bij de afleidingsregel" }).click();
+  await page.getByRole("menuitem", { name: "Afleidingsregel verwijderen" }).click();
+  await page.getByRole("menuitem", { name: "Verwijderen?", exact: true }).click();
+  await page.waitForURL("**/werkgebieden/wg1/artefacten/regels");
+  assert.equal(mutaties.at(-1).m, "DELETE");
+  assert.match(mutaties.at(-1).q, /^\?verwachte_revisie=\d+$/);
 
   assert.deepEqual(errors, []);
   controleerOnbekend();
-  console.log("Browser OK: open punt op een geval houdt de poort tegen, besluit op de kaart via de ene route; Afleidingsregels in de zijbalk en het overzicht met tellers, filter in de URL en doorklikken; kaart Afleidingsregels, de keten van onder naar boven met basisgegevens en signaal, de regelkaart met regeltekst, voorbeelden, grondslag, poort en keten; voorbeeld apart beoordeeld; drager akkoord, accorderen met reden, omhangen, 412 en heropenen; smal scherm.");
+  console.log("Browser OK: open punt op een geval houdt de poort tegen, besluit op de kaart via de ene route; Afleidingsregels in de zijbalk en het overzicht met tellers, filter in de URL en doorklikken; kaart Afleidingsregels, de keten van onder naar boven met basisgegevens en signaal, de regelkaart met regeltekst, voorbeelden, grondslag, poort en keten; voorbeeld apart beoordeeld; drager akkoord, accorderen met reden, omhangen, 412 en heropenen; smal scherm; verwijderen via ⋯.");
 } finally {
   await browser.close();
 }

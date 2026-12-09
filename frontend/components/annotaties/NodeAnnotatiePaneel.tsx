@@ -24,7 +24,7 @@ import { PaneelKop } from "@/components/ui/PaneelKop";
 import { VersieKiezer } from "@/components/ui/VersieKiezer";
 import { StandMelding } from "@/components/ui/StandMelding";
 import { AnnotatieKop, ArtefactInhoud } from "@/components/werkplek/ArtefactInhoud";
-import { foutTekst, type ExportFormaat } from "@/lib/api";
+import { foutTekst } from "@/lib/api";
 import {
   apiOpslag, bepalingRevisies, dragerRevisies, momentopnameOpslag, nodeLink, nogNietInWerking, segmentLabel, verwachteRevisies, weergaveVersie,
   type NodeDoel, type NodeImpliciet, type NodeOpslag, type NodeRelatie, type NodeWeergave, type RelatieInvoer,
@@ -46,6 +46,7 @@ import type { GraafOpties } from "@/components/graaf/useGraafStand";
 import { BronGraaf, WEERGAVE_TABS, WeergaveBalk, useBronGraaf, type Weergave } from "@/components/wettekst/BronGraaf";
 import { CENTRALE_KLASSEN } from "@/lib/jasRelaties";
 import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
+import { MenuOpnemen, OpnemenVenster } from "@/components/werkgebieden/OpnemenInWerkgebied";
 import { useBijWissel } from "@/lib/useBijWissel";
 import type { Onderwerp } from "@/lib/vraagLex";
 
@@ -105,7 +106,7 @@ export function NodeAnnotatiePaneel({ doel, extraDoelen, graaf, onWisselDoel, on
   const [laadFout, setLaadFout] = useState("");
   const [actiefId, setActiefId] = useState<string | undefined>(beginElement);
   const [melding, setMelding] = useState("");
-  // Een fout van afronden, exporteren of verwijderen op de tab Graaf (op de tab Tekst landt hij in de inhoud).
+  // Een fout van afronden of verwijderen op de tab Graaf (op de tab Tekst landt hij in de inhoud).
   const [kopFout, setKopFout] = useState<string | null>(null);
   const { data: sessie } = useSession();
   const openBron = useOpenBron();
@@ -258,11 +259,6 @@ export function NodeAnnotatiePaneel({ doel, extraDoelen, graaf, onWisselDoel, on
     setMelding(`Impliciete partij ${p.label} gewist.`);
   }
 
-  async function exporteer(formaat: ExportFormaat) {
-    if (!view) return;
-    await opslag.exporteer({ bron_iri: view.doel.bron_iri, snapshot_id: view.snapshot_id, formaat });
-  }
-
   /** Van graaf naar tekst: dezelfde markering blijft gekozen; bij een bron scrollt de tekst naar het lid. */
   function openTekst(knoop: KnoopData) {
     kiesTab("tekst");
@@ -287,7 +283,11 @@ export function NodeAnnotatiePaneel({ doel, extraDoelen, graaf, onWisselDoel, on
   const openVerwijzing = (v: { iri: string; label: string }) => (openBron
     ? openBron({ soort: "bron", bron_iri: v.iri, titel: vindplaatsTekst(v) }) : router.push(bronPad(v.iri)));
   const graafFeiten = basisOpslag.levend && !opname && <OverDezeBepaling bronIri={doel.bron_iri} onOpen={openVerwijzing} />;
-  const kopVraag = view && !opname && <KopVraag view={view} doel={doel} />;
+  // Op de eigen pagina is het de blauwe *Bespreek met Lex*, zoals op elke detailpagina (9 dec 2026); naast het gesprek
+  // de kleine *Vraag Lex* van elk paneel.
+  const kopVraag = view && !opname && <KopVraag view={view} doel={doel} primair={!onSluit} />;
+  // *Opnemen in werkgebied…* in het menu ⋯, op de eigen pagina (9 dec 2026: geen losse knop boven de kop).
+  const kopOpnemen = !onSluit && basisOpslag.levend && !opname ? doel.bron_iri : undefined;
   const { diagramMogelijk, toonGraaf, tabLijst, toonTabs, actief, opTekst, bewerkbaar, magImpliciet } =
     paneelStand({ view, opname, opslag, samenhang, tab, laagOpen });
   // De maat per bepaling naast de status (skill relaties.md §De maat per bepaling), alleen waar het diagram kan.
@@ -304,18 +304,18 @@ export function NodeAnnotatiePaneel({ doel, extraDoelen, graaf, onWisselDoel, on
 
   const pagina = onSluit && basisOpslag.levend ? paginaVan(view, doel) : undefined;
   const inhoud = !view || !nb || !doc ? (
-    <LaadPaneel titel={label || "Laden…"} onder={reeksBalk} fout={laadFout} onOpnieuw={() => void laad()} />
+    <LaadPaneel titel={label || "Laden…"} onder={reeksBalk} fout={laadFout} onOpnieuw={() => void laad()}
+      opnemen={!onSluit && basisOpslag.levend && !opname ? doel.bron_iri : undefined} />
   ) : (
     <div data-artefact-schil className="flex min-h-0 flex-1 flex-col">
       <p className="sr-only" aria-live="polite">{melding}</p>
       {/* Eén kop voor beide tabs: op de tab Tekst draagt de inhoud hem (met de acties), op de graaf het paneel. */}
       {!opTekst && (
         <GraafKopBlok fout={kopFout}>
-          <AnnotatieKop doc={doc} opschrift={annotatieKopTekst(nb.info, doc)} pagina={pagina} onder={reeksBalk} balk={tabs} vraag={kopVraag}
+          <AnnotatieKop doc={doc} opschrift={annotatieKopTekst(nb.info, doc)} pagina={pagina} opPagina={!onSluit} opnemen={kopOpnemen} onder={reeksBalk} balk={tabs} vraag={kopVraag}
             extraStatus={kopStatus}
             onStatus={bewerkbaar ? status : undefined}
-            onVerwijder={bewerkbaar ? verwijder : undefined} verwijderImpact={verwijderImpact}
-            onExport={opname ? undefined : exporteer} onFout={setKopFout} />
+            onVerwijder={bewerkbaar ? verwijder : undefined} verwijderImpact={verwijderImpact} onFout={setKopFout} />
         </GraafKopBlok>
       )}
       {toonGraaf && (
@@ -344,6 +344,7 @@ export function NodeAnnotatiePaneel({ doel, extraDoelen, graaf, onWisselDoel, on
         onWisEigenMarkering={wisEigenMarkering}
         vraagOnderwerp={(el) => vraagOverElement(el.id)}
         kopVraag={kopVraag}
+        kopOpnemen={kopOpnemen}
         kopStatus={kopStatus}
         naTekst={graafFeiten}
         onStatus={bewerkbaar ? status : undefined}
@@ -355,7 +356,6 @@ export function NodeAnnotatiePaneel({ doel, extraDoelen, graaf, onWisselDoel, on
         pagina={pagina}
         kopOnder={reeksBalk}
         kopBalk={tabs || undefined}
-        onExport={opname ? undefined : exporteer}
         extra={<NodeExtraBlokken view={view} doel={doel} onKies={setActiefId} historie={opslag.levend} opslag={opslag}
           bewerkbaar={!opname} terugzetten={terugzetten} gebruiker={gebruiker}
           onMaakImpliciet={magImpliciet ? maakImpliciet : undefined} onWisImpliciet={wisImpliciet} />}
@@ -441,10 +441,16 @@ function labelVan(view: NodeWeergave | undefined, doel: NodeDoel): string | unde
 
 /** Zolang de annotatie laadt (of niet laadt): de kop staat er al, met het kruisje op dezelfde plek; anders zit je op een
  *  smal scherm vast achter een paneel dat niet opent. */
-function LaadPaneel({ titel, onder, fout, onOpnieuw }: { titel: string; onder: ReactNode; fout: string; onOpnieuw: () => void }) {
+/** Zolang de annotatie laadt (of niet laadt), kan de bepaling al in een werkgebied: dat hangt niet van de annotatie af. */
+function LaadPaneel({ titel, onder, fout, onOpnieuw, opnemen }: {
+  titel: string; onder: ReactNode; fout: string; onOpnieuw: () => void; opnemen?: string;
+}) {
+  const [open, setOpen] = useState(false);
   return (
     <div data-artefact-schil className="flex min-h-0 flex-1 flex-col">
-      <PaneelKop soort={ARTEFACT_SOORT_LABEL.annotatie} titel={titel} onder={onder} />
+      <PaneelKop soort={ARTEFACT_SOORT_LABEL.annotatie} titel={titel} onder={onder}
+        menu={opnemen ? (sluit) => <MenuOpnemen onKies={() => { sluit(); setOpen(true); }} /> : undefined} />
+      {open && opnemen && <OpnemenVenster bronIri={opnemen} titel={titel} onSluit={() => setOpen(false)} />}
       <div className="min-h-0 flex-1 p-5"><LaadStand wat="De annotatie" skelet="tekst" fout={fout} onOpnieuw={onOpnieuw} /></div>
     </div>
   );
@@ -532,9 +538,10 @@ function impactVan(view: NodeWeergave | undefined, opslag: NodeOpslag) {
 }
 
 /** *Vraag Lex* in de kop: over de bepaling, met of zonder annotatie. */
-function KopVraag({ view, doel }: { view: NodeWeergave; doel: NodeDoel }) {
-  return <VraagLexKnop onderwerp={{ soort: "bepaling", bron_iri: view.doel.bron_iri, label: view.doel.label || doel.label || "",
-    annotatie: view.lagen.length > 0 }} />;
+function KopVraag({ view, doel, primair }: { view: NodeWeergave; doel: NodeDoel; primair: boolean }) {
+  const label = view.doel.label || doel.label || "";
+  return <VraagLexKnop primair={primair} naam={primair ? `Bespreek ${label || "de bepaling"} met Lex` : undefined}
+    onderwerp={{ soort: "bepaling", bron_iri: view.doel.bron_iri, label, annotatie: view.lagen.length > 0 }} />;
 }
 
 /** Tekst, en Graaf met een kennisgraaf, en Diagram met een opslag die het kent. */

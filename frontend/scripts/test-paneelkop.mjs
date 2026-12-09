@@ -4,7 +4,7 @@
  * en draai `node scripts/test-paneelkop.mjs`.
  *
  * Voor elk paneel naast het gesprek – annotatie (Tekst en Graaf), begripsvoorstellen, werkgebied, begrip, deelvraag,
- * bronselectie, Bronnen – en voor de annotatiepagina, op 375, 400, 800 en 1280 px:
+ * bronselectie, Bronnen – en voor de annotatiepagina, op 375, 400, 768, 800 en 1280 px:
  *  - geen horizontale scroll;
  *  - de kop heeft hoogstens twee rijen: titel met ⋯ (en in het zijpaneel vergroten en inklappen) en ✕ rechtsboven, en de status links met de hoofdactie rechts;
  *  - ✕ staat het meest rechts, de rest ervoor op dezelfde hoogte, en het gereedschap blijft binnen het paneel, ook bij een
@@ -152,7 +152,7 @@ const PANELEN = [
 ];
 
 const fouten = [];
-for (const breedte of [375, 400, 800, 1280]) {
+for (const breedte of [375, 400, 768, 800, 1280]) {
   const page = await browser.newPage({ viewport: { width: breedte, height: 900 } });
   page.on("pageerror", (e) => fouten.push(`${breedte}: ${e.message}`));
   await mock(page, true);
@@ -185,33 +185,25 @@ for (const breedte of [375, 400, 800, 1280]) {
   // De annotatiepagina gebruikt dezelfde kop.
   await page.goto(`${base}/annotaties/node?bron_iri=urn:lid1`);
   await meetKop(page, `annotatiepagina @${breedte}`);
+  if (process.env.SCHERMAFDRUK) {
+    await page.locator("[data-status-knop]").first().waitFor({ timeout: 15000 }).catch(() => {});
+    await page.screenshot({ path: `${process.env.SCHERMAFDRUK}/annotatiepagina-${breedte}.png` });
+  }
   await page.close();
 }
 
-// Het rapport van het werkgebied vanuit het menu ⋯: standaard alleen beoordeeld, met de keuze ook de voorstellen van Lex
-// (WA TRM H1, 8 nov 2026). Dezelfde regels als de exportknop op de pagina (`ExportRegels`).
+// Geen export in een paneel naast het gesprek (besluit gebruiker 9 dec 2026): de PDF van het werkgebied staat alleen in
+// de kop van zijn pagina.
 {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   page.on("pageerror", (e) => fouten.push(`export: ${e.message}`));
   await mock(page, true);
-  const gevraagd = [];
-  await page.route("**/api/werkgebieden/wg1/export*", (route) => {
-    gevraagd.push(new URL(route.request().url()).searchParams.get("inhoud"));
-    return route.fulfill({ body: "%PDF-1.4", contentType: "application/pdf",
-      headers: { "Content-Disposition": 'attachment; filename="werkgebied.pdf"' } });
-  });
   await page.goto(`${base}/workbench?gesprek=g1`);
   await page.locator('button[data-artefact-soort="werkgebied"]').click();
-  for (const met of [false, true]) {
-    await page.locator("[data-paneel-kop]").last().locator("[data-meer-knop]").click();
-    const menu = page.locator("[data-meer-menu]").last();
-    const keuze = menu.locator("[data-met-voorstellen]");
-    assert.equal(await keuze.getAttribute("aria-checked"), "false", "elke keer begint de keuze op alleen beoordeeld");
-    if (met) await keuze.click();
-    await menu.getByRole("menuitem", { name: /PDF van het werkgebied/ }).click();
-    for (let i = 0; i < 60 && gevraagd.length < (met ? 2 : 1); i++) await page.waitForTimeout(50);
-  }
-  assert.deepEqual(gevraagd, ["beoordeeld", "alles"]);
+  await page.locator("[data-paneel-kop]").last().locator("[data-meer-knop]").click();
+  const menu = page.locator("[data-meer-menu]").last();
+  await menu.getByRole("menuitem").first().waitFor();
+  assert.equal(await menu.getByRole("menuitem", { name: /PDF|Markdown|Exporteren/ }).count(), 0, "geen export in het paneel");
   await page.close();
 }
 
@@ -239,4 +231,4 @@ for (const breedte of [375, 400, 800, 1280]) {
 assert.deepEqual(fouten, []);
 await browser.close();
 controleerOnbekend();
-console.log("Browser OK: één paneelkop voor annotatie (Tekst en Graaf), begripsvoorstellen, werkgebied, begrip, deelvraag, Bronnen en de annotatiepagina op 375, 400, 800 en 1280 px; geen horizontale scroll, hoogstens twee rijen, het gereedschap met ✕ rechtsboven, Verwijderen onderaan in ⋯, 44 px op touch, het rapport vanuit ⋯ met en zonder voorstellen van Lex.");
+console.log("Browser OK: één paneelkop voor annotatie (Tekst en Graaf), begripsvoorstellen, werkgebied, begrip, deelvraag, Bronnen en de annotatiepagina op 375, 400, 768, 800 en 1280 px; geen horizontale scroll, hoogstens twee rijen, het gereedschap met ✕ rechtsboven, Verwijderen onderaan in ⋯, 44 px op touch, geen export in een paneel.");
