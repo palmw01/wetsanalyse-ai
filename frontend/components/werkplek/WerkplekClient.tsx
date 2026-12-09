@@ -82,7 +82,7 @@ import { DEMO_DOEL, DEMO_SLUG, type DemoScene } from "@/lib/rondleidingDemo";
 import { scrollVlak } from "@/lib/scrollVlak";
 import { openWetsanalyse } from "@/lib/wetsanalyseVenster";
 import {
-  SOORT_LABEL, VERVOLG_TEKST, chipTekst, commandoContexten, overVan, suggestiesVan, werkgebiedSuggesties, type Onderwerp, type Suggestie as SuggestieRegel,
+  SOORT_LABEL, VERVOLG_TEKST, chipTekst, commandoContexten, overVan, suggestiesVan, werkgebiedSuggesties, overzichtSuggesties, type Onderwerp, type OverzichtPagina, type Suggestie as SuggestieRegel,
   type Vervolg, type VraagLexActie,
 } from "@/lib/vraagLex";
 
@@ -147,8 +147,8 @@ interface Props {
   onRondleiding?: () => void;
   /** *Vraag Lex* van buiten de werkplek (`?vraag=<soort>:<id>`, F3b): de chip staat al klaar. */
   beginOnderwerp?: Onderwerp | null;
-  /** Een vraag die klaar staat in het invoerveld (`?start=werkgebied`); versturen doet de analist. */
-  beginInvoer?: string | null;
+  /** *Bespreek met Lex* op een overzicht (`?start=werkgebieden`): de suggesties van dat overzicht tot de eerste beurt. */
+  beginOverzicht?: OverzichtPagina | null;
   /** `/nieuw` in het invoerveld: een nieuw gesprek, zoals *Nieuw gesprek* (in een werkgebied: in dat werkgebied). */
   onNieuwGesprek?: () => void;
   /** Een ander gesprek openen, zoals in de sidebar: het deelgesprek van een subagent (ADR-016 §A5). */
@@ -160,7 +160,7 @@ export function WerkplekClient({
   onDemoArtefact, demoOpenSignaal = 0, demoSluitSignaal = 0, demoTab, onRondleiding,
   verbruik = null, onBeurtKlaar, werkgebiedId = null, onVerlaatWerkgebied, onKiesWerkgebied, onGesprekGeladen, bronnenSignaal = 0,
   beginOnderwerp = null,
-  beginInvoer = null,
+  beginOverzicht = null,
   onNieuwGesprek,
   onOpenGesprek,
 }: Props) {
@@ -192,27 +192,26 @@ export function WerkplekClient({
   const [items, setItems] = useState<Item[]>(demo?.items ?? []);
   // De open vraag die je met ✕ wegklikte (het item-id); "Een vraag stellen ›" opent hem weer.
   const [weggeklikt, setWeggeklikt] = useState<string | null>(null);
-  const [invoer, setInvoer] = useState(beginInvoer ?? "");
+  const [invoer, setInvoer] = useState("");
   // Het commandomenu bij `/` vooraan: de actieve regel, en of Escape het voor deze tekst dichtdeed.
   const [menuCursor, setMenuCursor] = useState(0);
   const [menuDicht, setMenuDicht] = useState(false);
   const commandoId = useId();
   // Het concept van de vraag per gesprek (UI-08, `lib/conceptVraag.ts`). Eerst lezen, pas daarna schrijven: anders wist
   // de lege begininvoer het concept voordat het terug is. Lezen in een effect, want `sessionStorage` bestaat niet
-  // tijdens de server-render. Een klaargezette vraag (`beginInvoer`) gaat voor; na versturen is de invoer leeg en het
-  // concept dus weg.
+  // tijdens de server-render. Na versturen is de invoer leeg en het concept dus weg.
   const conceptGelezen = useRef(false);
   useEffect(() => {
     if (demo) return;
     if (!conceptGelezen.current) {
       conceptGelezen.current = true;
-      const concept = beginInvoer ? "" : leesConcept(gesprekId);
+      const concept = leesConcept(gesprekId);
       // Eenmalig herstel uit de opslag van de browser, geen afgeleide state.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (concept) { setInvoer(concept); return; }
     }
     bewaarConcept(gesprekId, invoer);
-  }, [demo, gesprekId, invoer, beginInvoer]);
+  }, [demo, gesprekId, invoer]);
   // Niet-blokkerende melding als het opslaan van een beurt faalt (de chat loopt door).
   const [bewaarFout, setBewaarFout] = useState<string | null>(null);
   // De vraag is geweigerd omdat het tokenbudget op is. Apart van `bewaarFout`: die zegt dat het
@@ -1085,7 +1084,7 @@ export function WerkplekClient({
   // Eigen documenten (ADR-019, fase 3): paperclip, slepen en de chips; zonder de proefvlag staat er niets van.
   const eigenDocs = useDocumentInvoer(gesprekId ?? undefined, !invoerUit, werkgebiedId ?? undefined);
   const { contextSuggesties, suggesties, toonSuggesties, commandoRegels, actieveRegel } = invoerStand({
-    onderwerp, werkgebiedId, demo: !!demo, invoer, menuDicht, menuCursor, connectorStand, pluginStand, bezig, geblokkeerd,
+    onderwerp, werkgebiedId, overzicht: items.length === 0 ? beginOverzicht : null, demo: !!demo, invoer, menuDicht, menuCursor, connectorStand, pluginStand, bezig, geblokkeerd,
     documenten: eigenDocs.aan });
 
   // Hoort de open annotatie bij een reeks in dit gesprek, dan bladert het paneel door de leden.
@@ -1329,9 +1328,6 @@ export function WerkplekClient({
             {eigenDocs.actief && <PaperclipKnop onBestanden={eigenDocs.kies} />}
             <textarea
               ref={taRef}
-              // Een klaargezette vraag (`beginInvoer`) krijgt de focus, zodat één Enter volstaat. Bewust autoFocus: de
-              // gebruiker opende de vraag zelf (*Samenstellen met Lex*), en de focus moet er al vóór de hydratie staan.
-              autoFocus={Boolean(beginInvoer)} /* NOSONAR: focus na een handeling van de gebruiker, al in de server-HTML */
               value={invoer}
               onChange={(e) => { setInvoer(e.target.value); setMenuCursor(0); setMenuDicht(false); }}
               onKeyDown={opToets}
@@ -1735,13 +1731,15 @@ function dockStand(open: ReturnType<typeof openVraag>, { bezig, demo, weggeklikt
     heropenbaar: demo ? undefined : teHeropenen(open, toonDock, bezig) };
 }
 
-/** Wat Lex in deze context kan: de suggesties van het onderwerp, of anders van het werkgebied. De rij boven het invoerveld
+/** Wat Lex in deze context kan: de suggesties van het onderwerp, anders van het werkgebied, anders van het overzicht waar
+ *  het gesprek vandaan kwam (tot de eerste beurt). De rij boven het invoerveld
  *  toont die van het werkgebied alleen zolang je niet typt; het commandomenu kent ze altijd (`lib/commandos.ts`). */
 function invoerStand(v: {
-  onderwerp?: Onderwerp; werkgebiedId: string | null; demo: boolean; invoer: string; menuDicht: boolean; menuCursor: number;
+  onderwerp?: Onderwerp; werkgebiedId: string | null; overzicht: OverzichtPagina | null; demo: boolean; invoer: string; menuDicht: boolean; menuCursor: number;
   connectorStand: ConnectorStand; pluginStand: PluginStand; bezig: boolean; geblokkeerd: boolean; documenten: boolean;
 }) {
-  const contextSuggesties = v.onderwerp ? suggestiesVan(v.onderwerp) : v.werkgebiedId && !v.demo ? werkgebiedSuggesties() : [];
+  const contextSuggesties = v.onderwerp ? suggestiesVan(v.onderwerp) : v.werkgebiedId && !v.demo ? werkgebiedSuggesties()
+    : v.overzicht && !v.demo ? overzichtSuggesties(v.overzicht) : [];
   const suggesties = v.onderwerp || !v.invoer.trim() ? contextSuggesties : [];
   const commandoRegels = v.demo || v.menuDicht ? null
     : menuRegels(v.invoer, { suggesties: contextSuggesties, connectors: v.connectorStand, bezig: v.bezig, geblokkeerd: v.geblokkeerd,
