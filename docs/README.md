@@ -94,7 +94,9 @@ Toelichting bij enkele documenten:
   Lex Bench (spoor Q): een onafhankelijke kwaliteitslaag naast Lex, eerst op de bronselectie (16 nov 2026; nog niets
   gebouwd). Ook los: [`architectuur/plan-begrip-per-formulering.md`](architectuur/plan-begrip-per-formulering.md),
   elke geclassificeerde formulering een begrip (activiteit 3a): de verwachting per klasse uit de bron, de dekking per
-  klasse en de keten erachter (19 nov 2026; fase 1 in uitvoering).
+  klasse en de keten erachter (19 nov 2026; fase 1 gebouwd). Het vervolg staat in
+  [`architectuur/plan-begrippen-uit-markeringen.md`](architectuur/plan-begrippen-uit-markeringen.md): een landing voor
+  elke markering, de begrippentabel als werkweergave en een eerste ronde van Lex die 80 % goed doet (besloten 10 dec 2026).
   Ook los: [`architectuur/plan-afleidingsregels.md`](architectuur/plan-afleidingsregels.md), het onderzoek
   en plan voor activiteit 3b: van annotaties en begrippen naar afleidingsregels, met een proef op Termijnen (18 nov 2026;
   concept, nog niets gebouwd); de uitwerking staat in `architectuur/proef-afleidingsregels-termijnen.md` (op papier) en
