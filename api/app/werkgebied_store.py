@@ -228,6 +228,7 @@ async def maak(invoer: WerkgebiedInvoer, actor: str) -> dict:
                 praktijkvoorbeeld=voorbeelden[0]["tekst"] if voorbeelden else "", praktijkvoorbeelden=voorbeelden,
                 gebeurtenis=invoer.gebeurtenis, thema=invoer.thema,
                 aanleiding_code=invoer.aanleiding_code, doel_codes=invoer.doel_codes, typologie=invoer.typologie,
+                activiteiten=invoer.activiteiten.model_dump() if invoer.activiteiten else None,
                 regelingen=[r.model_dump() for r in invoer.regelingen],
                 peildatum=invoer.peildatum or dag_in_nl(nu), status="in_voorbereiding", revisie=1, aangemaakt_door=actor,
                 aangemaakt=nu, gewijzigd=nu, intake_id=invoer.intake_id))

@@ -152,7 +152,7 @@ class VraagOptie(BaseModel):
 
 # De stappen van het samenstellen, in de volgorde van graph-qa (`agent/werkgebied_intake.STAPPEN`):
 # startactiviteit a, dan activiteit 1 – de bronnen pas als vraag en deelvragen er zijn (Handleiding 1f).
-IntakeStap = Literal["naam", "aanleiding", "context", "doel", "typologie", "analysevraag", "praktijkvoorbeeld", "scenario", "thema",
+IntakeStap = Literal["naam", "aanleiding", "context", "doel", "typologie", "activiteiten", "analysevraag", "praktijkvoorbeeld", "scenario", "thema",
                      "deelvragen", "buiten", "regelingen", "gebeurtenis", "samenvatting",
                      # Een bewaard kaartje van vóór 4 nov 2026 (de bepalingen per deelvraag) blijft leesbaar.
                      "bepalingen",

@@ -82,7 +82,6 @@ export function StartActiviteiten({ alleenLezen = false }: { alleenLezen?: boole
   return (
     <Kaart titel="Startactiviteiten" data-kaart="startactiviteiten"
       meer={alleenLezen ? { href: artefactPad(wg.id, "dossier"), label: "Dossier" } : undefined}
-      toelichting="Waarom en waartoe je analyseert, wat voor project het is, en welke activiteiten van de methode het werkgebied doorloopt. Het advies volgt uit de aanleiding; jij kiest."
       acties={<>
         <StatusLabel toon={STAND_LABEL[s].toon}>{STAND_LABEL[s].tekst}</StatusLabel>
         {!alleenLezen && !bewerk.open && <BewerkKnop wat="Startactiviteiten" onClick={bewerk.start} />}

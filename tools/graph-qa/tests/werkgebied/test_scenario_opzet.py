@@ -127,7 +127,7 @@ def test_de_deelvragen_bij_de_stappen_zijn_begrensd_op_het_scenario():
 def _tot_scenario():
     i = wi.nieuwe_intake("x")
     i, _ = wi.verwerk(i, {"intake_id": i["id"], "stap": "naam", "tekst": "Uitstel"})
-    for stap in ("aanleiding", "context", "doel", "typologie"):
+    for stap in ("aanleiding", "context", "doel", "typologie", "activiteiten"):
         i, _ = wi.verwerk(i, {"intake_id": i["id"], "stap": stap, "actie": "overslaan"})
     i, _ = wi.verwerk(i, {"intake_id": i["id"], "stap": "analysevraag", "tekst": "Wanneer krijgt iemand uitstel?"})
     i, _ = wi.verwerk(i, {"intake_id": i["id"], "stap": "praktijkvoorbeeld", "tekst": VOORBEELD})
@@ -150,7 +150,7 @@ def test_het_kaartje_draagt_de_opzet_en_daarna_het_antwoord():
     i = {**_tot_scenario(), "scenario_opzet": {"stappen": [_stap("Aanslag opgelegd")], "vragen": ["Wanneer?"],
                                                 "rechtssubject": {"rol": "belastingschuldige", "naam": "Jansen (voorbeeld)"}}}
     k = wi.kaart(i)
-    assert (k["stap"], k["nr"], k["totaal"], k["vrije_tekst"], k["overslaanbaar"]) == ("scenario", 8, 13, False, True)
+    assert (k["stap"], k["nr"], k["totaal"], k["vrije_tekst"], k["overslaanbaar"]) == ("scenario", 9, 14, False, True)
     assert k["scenario"] == {"stappen": [_stap("Aanslag opgelegd")], "vragen": ["Wanneer?"], "variant": False, "happy": [],
                              "rechtssubject": {"rol": "belastingschuldige", "naam": "Jansen (voorbeeld)"}}
     i, _ = wi.verwerk(i, {"intake_id": i["id"], "stap": "scenario",

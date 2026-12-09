@@ -57,8 +57,10 @@ describe("parseVraagkaart", () => {
   it("leest de samenvatting alleen bij een samenvattingskaart, met het hele dossier", () => {
     const s = kaart({ soort: "samenvatting", stap: "samenvatting",
       samenvatting: { naam: "Box 3", aanleiding: "Wetswijziging.", doel: "Webservices.", analysevraag: "Wie?",
+        activiteiten: ["1a Hoofdvraag formuleren", 2],
         deelvragen: ["Wat telt mee?", 7], afbakening: "Regelingen: nog te bepalen.", bronnen: ["Afd. 5.1", 3] } });
     expect(s.samenvatting).toEqual({ naam: "Box 3", aanleiding: "Wetswijziging.", context: "", doel: "Webservices.",
+      activiteiten: ["1a Hoofdvraag formuleren"],
       analysevraag: "Wie?", praktijkvoorbeeld: "", scenario: [], deelvragen: ["Wat telt mee?"],
       afbakening: "Regelingen: nog te bepalen.", regelingen: [], gebeurtenis: "", bronnen: ["Afd. 5.1"], wijzigingen: [] });
     // Sinds 4 nov 2026: het zoekbereik en de gebeurtenis in plaats van de bronnen.
@@ -69,7 +71,7 @@ describe("parseVraagkaart", () => {
   });
 
   it("kent de stappen van startactiviteit a en de deelvragen", () => {
-    for (const stap of ["aanleiding", "context", "doel", "praktijkvoorbeeld", "deelvragen"]) {
+    for (const stap of ["aanleiding", "context", "doel", "activiteiten", "praktijkvoorbeeld", "deelvragen"]) {
       expect(kaart({ stap }).stap).toBe(stap);
     }
     expect(kaart({ meer_tekst: true }).meer_tekst).toBe(true);
@@ -162,7 +164,8 @@ describe("bladeren", () => {
   it("‹ gaat naar de vorige stap, vanaf de samenvatting naar de gebeurtenis", () => {
     // De bronnen komen pas na de deelvragen en wat erbuiten valt (Handleiding 1f).
     expect(vorige(kaart({ terug: true }))).toEqual({ naar: "buiten" });
-    expect(vorige(kaart({ stap: "analysevraag", terug: true }))).toEqual({ naar: "typologie" });
+    expect(vorige(kaart({ stap: "analysevraag", terug: true }))).toEqual({ naar: "activiteiten" });
+    expect(vorige(kaart({ stap: "activiteiten", terug: true }))).toEqual({ naar: "typologie" });
     expect(vorige(kaart({ stap: "typologie", terug: true }))).toEqual({ naar: "doel" });
     // Spoor I7: het thema is een kaartje van het aanvullen; ‹ gaat naar het scenario (G10c), dat erna komt.
     expect(kaart({ stap: "thema", modus: "aanvullen", terug: true }).stap).toBe("thema");

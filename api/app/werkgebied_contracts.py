@@ -187,6 +187,9 @@ class WerkgebiedInvoer(BaseModel):
     aanleiding_code: str = Field(default="", max_length=64)
     doel_codes: list[str] = Field(default_factory=list, max_length=20)
     typologie: str = Field(default="", max_length=64)
+    # Startactiviteit c, gekozen op de vraagkaart van het samenstellen (9 dec 2026); een afwijking van het advies bij
+    # de aanleiding draagt een reden, net als bij een wijziging.
+    activiteiten: ActiviteitenKeuze | None = None
     peildatum: str | None = None
     # Gezet door graph-qa bij het samenstellen in het gesprek: maak is dan idempotent op deze id.
     intake_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9-]{1,64}$")
@@ -194,6 +197,11 @@ class WerkgebiedInvoer(BaseModel):
     # staat (15 nov 2026). Zo hangt het niet af van de werkplek in de browser. Wordt niet bij het werkgebied bewaard.
     gesprek_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9-]{1,64}$")
     deelvragen: list[DeelvraagBijAanmaken] = Field(default_factory=list, max_length=20)
+
+    @model_validator(mode="after")
+    def _activiteiten(self) -> "WerkgebiedInvoer":
+        toets_activiteiten(self.activiteiten, self.aanleiding_code)
+        return self
 
     @field_validator("peildatum")
     @classmethod

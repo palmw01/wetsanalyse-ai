@@ -22,7 +22,7 @@
 import { aantal } from "./aantal";
 
 /** @public Gelezen door een drift-test buiten de frontend. */
-export const STAPPEN = ["naam", "aanleiding", "context", "doel", "typologie", "analysevraag", "praktijkvoorbeeld", "scenario",
+export const STAPPEN = ["naam", "aanleiding", "context", "doel", "typologie", "activiteiten", "analysevraag", "praktijkvoorbeeld", "scenario",
   "deelvragen", "buiten", "regelingen", "gebeurtenis"] as const;
 /** De kaartjes van de bronselectie (graph-qa `bronselectie.KAARTSTAPPEN`). */
 const BRONSELECTIE_STAPPEN = ["bs_gebeurtenis", "bs_kies", "bs_bepalingen", "bs_afhankelijkheden", "bs_afronden", "bs_verder",
@@ -141,6 +141,8 @@ interface Samenvatting {
   /** De stappen van het juridisch scenario, als "gebeurtenis (moment)"; leeg = geen scenario. */
   scenario: string[];
   deelvragen: string[];
+  /** Startactiviteit c: de gekozen activiteiten als "1a Hoofdvraag formuleren"; leeg = overgeslagen. */
+  activiteiten: string[];
   afbakening: string;
   /** Het zoekbereik (de namen van de regelingen) en de gebeurtenis; een oud kaartje droeg `bronnen`. */
   regelingen: string[];
@@ -304,7 +306,7 @@ function parseSamenvatting(s: Ruw): Samenvatting {
   return {
     naam: tekst(s.naam), aanleiding: tekst(s.aanleiding), context: tekst(s.context), doel: tekst(s.doel),
     analysevraag: tekst(s.analysevraag), praktijkvoorbeeld: tekst(s.praktijkvoorbeeld), scenario: lijst(s.scenario),
-    deelvragen: lijst(s.deelvragen), afbakening: tekst(s.afbakening), regelingen: lijst(s.regelingen),
+    deelvragen: lijst(s.deelvragen), activiteiten: lijst(s.activiteiten), afbakening: tekst(s.afbakening), regelingen: lijst(s.regelingen),
     gebeurtenis: tekst(s.gebeurtenis), bronnen: lijst(s.bronnen),
     wijzigingen: Array.isArray(s.wijzigingen) ? s.wijzigingen.flatMap(parseWijziging) : [],
   };
@@ -390,6 +392,7 @@ const STAP_NAAM: Record<IntakeStap, string> = {
   context: "de context",
   doel: "het doel",
   typologie: "de typologie",
+  activiteiten: "de activiteiten",
   analysevraag: "de analysevraag",
   praktijkvoorbeeld: "het praktijkvoorbeeld",
   scenario: "het juridisch scenario",
