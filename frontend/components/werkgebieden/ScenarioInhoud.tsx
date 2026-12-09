@@ -31,7 +31,6 @@ import { ScenarioSignalen, StapDeelvragen, StapKoppelingContext, useScenarioCont
 import { AanvulSignalen, NaspeelModus } from "@/components/werkgebieden/ScenarioNaspelen";
 import { VoorstelUitAnalyse } from "@/components/werkgebieden/ScenarioVoorstel";
 import type { Werkgebied } from "@/lib/types";
-import { praktijkvoorbeeldenVan } from "@/lib/werkgebied";
 import { begripPad, elementPad, scenarioPad } from "@/lib/werkgebiedPaden";
 
 /** De stand van een scenario in een kop: status, soort en revisie. */
@@ -591,7 +590,3 @@ function Historie({ scenario }: { scenario: Scenario }) {
   );
 }
 
-/** De praktijkvoorbeelden als tekst, voor de export van één scenario. */
-export function praktijkvoorbeeldTekst(wg: Pick<Werkgebied, "praktijkvoorbeeld" | "praktijkvoorbeelden"> | null | undefined, id: string): string {
-  return wg?.praktijkvoorbeelden?.find((v) => v.id === id)?.tekst ?? (id ? "" : praktijkvoorbeeldenVan(wg ?? {})[0] ?? "");
-}

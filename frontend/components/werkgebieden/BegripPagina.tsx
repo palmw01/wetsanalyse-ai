@@ -1,16 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 import { StatusLabel } from "@/components/ui/Lijst";
-import { Melding } from "@/components/ui/Melding";
 import { KleineActies, PaginaKop, Stip } from "@/components/ui/Pagina";
 import { BEGRIP_STATUS_TOON, BegripInhoud, BegripMenu } from "@/components/werkgebieden/BegripInhoud";
 import { useWerkgebied } from "@/components/werkgebieden/WerkgebiedProject";
-import { ExportKnop } from "@/components/werkplek/ExportKnop";
 import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
-import { begripAlsMarkdown } from "@/lib/artefactMarkdown";
 import { definitieAard } from "@/lib/begrippen";
 import { BEGRIP_STATUS_LABEL } from "@/lib/begrippenOverzicht";
 import { useBegrip } from "@/lib/useBegrip";
@@ -22,7 +19,6 @@ export function BegripPagina({ begripId }: { begripId: string }) {
   const router = useRouter();
   const { wg, zetBreed, meldOnbewaard } = useWerkgebied();
   const zetOnbewaard = meldOnbewaard("begrip");
-  const [fout, setFout] = useState<string | null>(null);
   const kader = artefactPad(wg.id, "begrippen");
   const stand = useBegrip({
     context: { soort: "werkgebied", werkgebiedId: wg.id }, begripId,
@@ -58,13 +54,12 @@ export function BegripPagina({ begripId }: { begripId: string }) {
           <Stip /><span>revisie {begrip.revisie}</span>
         </>}
         acties={begrip && <>
-          <KleineActies links={<ExportKnop onFout={setFout} titel={naam} formaten={[]} markdown={() => begripAlsMarkdown(begrip)} />}
+          <KleineActies
             rechts={<BegripMenu stand={stand} onNaarBegrip={naarBegrip} onGestopt={() => { zetOnbewaard(false); router.push(kader); }} />} />
           <VraagLexKnop primair onderwerp={{ soort: "begrip", werkgebied_id: wg.id, id: begripId, label: naam }}
             naam={`Bespreek ${naam} met Lex`} />
         </>}
       />
-      {fout && <Melding type="fout" className="mb-4">{fout}</Melding>}
       <BegripInhoud stand={stand} weergave="pagina" onOnbewaard={zetOnbewaard} onNaarBegrip={naarBegrip} />
     </div>
   );

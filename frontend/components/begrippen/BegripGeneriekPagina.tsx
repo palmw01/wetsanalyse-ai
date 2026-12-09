@@ -9,8 +9,6 @@ import { KleineActies, PaginaKop, Stip } from "@/components/ui/Pagina";
 import { BEGRIP_STATUS_TOON, BegripInhoud, BegripMenu } from "@/components/werkgebieden/BegripInhoud";
 import { OnbewaardMelding } from "@/components/werkgebieden/OnbewaardMelding";
 import { WerkgebiedSchil } from "@/components/werkgebieden/WerkgebiedSchil";
-import { ExportKnop } from "@/components/werkplek/ExportKnop";
-import { begripAlsMarkdown } from "@/lib/artefactMarkdown";
 import { definitieAard } from "@/lib/begrippen";
 import { BEGRIP_STATUS_LABEL } from "@/lib/begrippenOverzicht";
 import { useBegrip } from "@/lib/useBegrip";
@@ -48,7 +46,7 @@ export function BegripGeneriekPagina({ begripId }: { begripId: string }) {
             <Stip /><span>revisie {begrip.revisie}</span>
           </>}
           acties={begrip && <>
-            <KleineActies links={<ExportKnop onFout={setFout} titel={naam} formaten={[]} markdown={() => begripAlsMarkdown(begrip)} />}
+            <KleineActies
               rechts={<BegripMenu stand={stand} onNaarBegrip={naarBegrip} />} />
           </>}
         />

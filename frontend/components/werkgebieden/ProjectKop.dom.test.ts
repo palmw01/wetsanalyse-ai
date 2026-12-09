@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { themaGroepen } from "@/lib/tooiThemas";
 import type { Werkgebied } from "@/lib/types";
 
-const api = vi.hoisted(() => ({ haalThemaVoorstel: vi.fn(), exporteerWerkgebied: vi.fn(), haalBronselectie: vi.fn() }));
+const api = vi.hoisted(() => ({ haalThemaVoorstel: vi.fn(), exporteerWerkgebied: vi.fn() }));
 vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), ...api }));
 const project = vi.hoisted(() => ({ waarde: {} as Record<string, unknown> }));
 vi.mock("@/components/werkgebieden/WerkgebiedProject", () => ({ useWerkgebied: () => project.waarde }));
@@ -47,8 +47,13 @@ describe("de kop", () => {
     expect(tabs.getByText(/Gesprekken/).textContent).toContain("3");
     expect(tabs.getByText(/Bronnen/).textContent).toContain("2");
     fireEvent.click(screen.getByLabelText("Meer voor dit werkgebied"));
-    fireEvent.click(within(screen.getByRole("menu")).getByText("Verwijderen"));
-    fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem"));
+    // De PDF van het werkgebied is de enige export (9 dec 2026), in hetzelfde menu ⋯; verwijderen onderaan.
+    const menu = within(screen.getByRole("menu"));
+    expect(menu.queryByText("Download als Markdown")).toBeNull();
+    expect(menu.getByText("PDF van het werkgebied")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Exporteren" })).toBeNull();
+    fireEvent.click(menu.getByText("Verwijderen"));
+    fireEvent.click(menu.getByText("Verwijderen?"));
     expect(verwijder).toHaveBeenCalled();
   });
 

@@ -81,11 +81,11 @@ export function ArtefactPagina({ soort, deel }: {
       {soort === "annotaties" && <Annotaties />}
       {soort === "begrippen" && <Begrippenkader deel={deel === "samenhang" ? "samenhang" : "lijst"} />}
       {soort === "regels" && <>
-        <RegelKeten werkgebiedId={wg.id} naam={wg.naam} />
+        <RegelKeten werkgebiedId={wg.id} />
         <Validatiegevallen werkgebiedId={wg.id} />
       </>}
       {soort === "open-punten" && <OpenPuntenLijst werkgebiedId={wg.id} naam={wg.naam} />}
-      {soort === "scenarios" && <ScenarioLijst werkgebiedId={wg.id} naam={wg.naam} wg={wg} onGewijzigd={() => void laad()} />}
+      {soort === "scenarios" && <ScenarioLijst werkgebiedId={wg.id} wg={wg} onGewijzigd={() => void laad()} />}
     </div>
   );
 }

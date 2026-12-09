@@ -4,14 +4,14 @@ import { Uitklap } from "@/components/ui/Uitklap";
 import { TekstEnLijst } from "@/components/ui/TekstEnLijst";
 import { Leeg } from "@/components/ui/Leeg";
 import { ARTEFACT_SOORT_LABEL } from "@/lib/artefact";
-import { annotatieAlsMarkdown } from "@/lib/artefactMarkdown";
 import { PaneelKop } from "@/components/ui/PaneelKop";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { annotatieKopTekst } from "@/lib/herkomst";
-import { foutTekst, type ExportFormaat } from "@/lib/api";
+import { foutTekst } from "@/lib/api";
 
 import { MenuKnop } from "@/components/ui/MeerMenu";
+import { MenuOpnemen, OpnemenVenster } from "@/components/werkgebieden/OpnemenInWerkgebied";
 import { Prullenbak } from "@/components/ui/Icoon";
 import { VerwijderBevestiging } from "@/components/annotaties/Prullenbak";
 import type { VerwijderImpact } from "@/lib/annotatiePrullenbak";
@@ -21,7 +21,6 @@ import { Melding } from "@/components/ui/Melding";
 import { AnnotatieTekst } from "@/components/werkplek/AnnotatieTekst";
 import type { SegmentPlek } from "@/lib/annotatieNodeAdapter";
 import type { Onderwerp } from "@/lib/vraagLex";
-import { ExportRegels } from "@/components/werkplek/ExportKnop";
 import { ReviewQueue, type OpenRij } from "@/components/werkplek/ReviewQueue";
 import { SelectiePopover, type SelectieDoel } from "@/components/werkplek/SelectiePopover";
 import {
@@ -42,6 +41,8 @@ export interface ArtefactInhoudProps {
   kopBalk?: React.ReactNode;
   /** *Vraag Lex* over de bepaling, in de kop. */
   kopVraag?: React.ReactNode;
+  /** De bronnode voor *Opnemen in werkgebied…* in het menu ⋯ van de kop (alleen op de eigen pagina). */
+  kopOpnemen?: string;
   /** Naast de status in de kop: de maat per bepaling (`SluitendLabel`). */
   kopStatus?: React.ReactNode;
   /** Onder de wettekst, in dezelfde kolom (de annotatie: *Wat de graaf weet*). */
@@ -85,7 +86,6 @@ export interface ArtefactInhoudProps {
   pagina?: string;
   /** De export van de bronnode-annotatie; de knop, het keuzepaneel en de foutmelding blijven die
    *  van het paneel. */
-  onExport?: (formaat: ExportFormaat) => Promise<void>;
   /** Aanvullende blokken onder de reviewlijst, in dezelfde scrollzone. */
   extra?: ReactNode;
   /** Een blok in de uitgeklapte reviewkaart van een element (de relaties van een bronnode-annotatie). */
@@ -102,7 +102,7 @@ export interface ArtefactInhoudProps {
  *  schillen – anders gaan de twee weergaven uit elkaar lopen. */
 export function ArtefactInhoud({
   doc, info, plekken, actiefId, onKies, onBeslissing, onAkkoordGroen, onEigenMarkering,
-  onWisEigenMarkering, vraagOnderwerp, onStatus, onVerwijder, verwijderImpact, onSluiten, onEscapeEinde, pagina, onExport, extra, elementExtra, ongedekt, kopOnder, kopBalk, kopVraag, kopStatus, naTekst, alleenLezen = false,
+  onWisEigenMarkering, vraagOnderwerp, onStatus, onVerwijder, verwijderImpact, onSluiten, onEscapeEinde, pagina, extra, elementExtra, ongedekt, kopOnder, kopBalk, kopVraag, kopStatus, kopOpnemen, naTekst, alleenLezen = false,
 }: ArtefactInhoudProps) {
   // Eén bron voor de bewoording (`lib/herkomst.ts`): `bepalingKort` weet uit het graaf-`soort` of dit een artikel
   // met leden is of een bepaling van een beleidsregel. Hier raden op puntjes in het nummer zou bij
@@ -317,11 +317,11 @@ export function ArtefactInhoud({
     // onderscheiden van Escape in een eigen invoerveld.
     <div data-artefact className="flex min-h-0 flex-1 flex-col">
         {/* De vaste kop (`PaneelKop`, 8 nov 2026): titel met ↗ ⋯ ✕ rechtsboven, daaronder de status links en
-            afronden rechts. Exporteren en verwijderen staan in het menu ⋯: in een paneel van 360 px braken ze anders
+            afronden rechts. Verwijderen staat in het menu ⋯: in een paneel van 360 px braken ze anders
             af naar een derde rij. Elke gebruiker mag verwijderen, ook op een afgeronde annotatie; de audit legt vast
             wie het deed, en een venster noemt vooraf wat er verloren gaat. */}
-        <AnnotatieKop doc={doc} opschrift={opschrift} pagina={pagina} onder={kopOnder} balk={kopBalk} vraag={kopVraag} extraStatus={kopStatus}
-          onStatus={onStatus} onVerwijder={onVerwijder} verwijderImpact={verwijderImpact} onExport={onExport} onFout={setFout} />
+        <AnnotatieKop doc={doc} opschrift={opschrift} pagina={pagina} opPagina={!onSluiten} opnemen={kopOpnemen} onder={kopOnder} balk={kopBalk} vraag={kopVraag} extraStatus={kopStatus}
+          onStatus={onStatus} onVerwijder={onVerwijder} verwijderImpact={verwijderImpact} onFout={setFout} />
 
         {/* Tekst en kaartjes met elk een EIGEN scroll (`TekstEnLijst`). Eén gedeelde scroller liet de wettekst uit beeld
             lopen zodra je verderop in de lijst kwam – precies de context die je nodig hebt om te oordelen. Breed genoeg
@@ -435,13 +435,17 @@ function focusBijArtefact(doel: EventTarget | null): boolean {
  *  als tevreden zijn. Afronden zet de hele annotatie op slot, dus dit is óók de enige weg terug —
  *  heropenen kan altijd, want een knop die niet terug kan durft niemand te gebruiken. Bij een
  *  gepromoveerd document (in de graaf) is er niets meer te wisselen. */
-/** De kop van een annotatie (`PaneelKop`): de status links, afronden rechts, exporteren en verwijderen in het menu ⋯.
+/** De kop van een annotatie (`PaneelKop`): de status links, afronden rechts, verwijderen in het menu ⋯.
  *  Eén component voor de tab Tekst (hier) en de tab Graaf (`NodeAnnotatiePaneel`), zodat de kop bij een tabwissel
  *  niet springt. Een fout landt via `onFout` in de melding van de tab die openstaat. */
-export function AnnotatieKop({ doc, opschrift, pagina, onder, balk, vraag, extraStatus, onStatus, onVerwijder, verwijderImpact, onExport, onFout }: {
+export function AnnotatieKop({ doc, opschrift, pagina, opPagina = false, opnemen, onder, balk, vraag, extraStatus, onStatus, onVerwijder, verwijderImpact, onFout }: {
   doc: AnnotatieDocument;
   opschrift: string;
   pagina?: string;
+  /** Op de eigen pagina (`/annotaties/node`): *Annotatie afronden* in de maat van *Bespreek met Lex* ernaast. */
+  opPagina?: boolean;
+  /** De bronnode voor *Opnemen in werkgebied…* in het menu ⋯ (op de eigen pagina). */
+  opnemen?: string;
   onder?: ReactNode;
   balk?: ReactNode;
   vraag?: ReactNode;
@@ -450,12 +454,12 @@ export function AnnotatieKop({ doc, opschrift, pagina, onder, balk, vraag, extra
   onStatus?: (status: "geaccordeerd" | "in_review") => Promise<void>;
   onVerwijder?: () => Promise<void>;
   verwijderImpact?: () => Promise<VerwijderImpact>;
-  onExport?: (formaat: ExportFormaat) => Promise<void>;
   onFout: (fout: string | null) => void;
 }) {
   const [statusBezig, setStatusBezig] = useState(false);
   // De bevestiging staat buiten het menu: dat gaat dicht bij de klik, het venster moet blijven.
   const [bevestig, setBevestig] = useState(false);
+  const [opnemenOpen, setOpnemenOpen] = useState(false);
   const { actueel } = splitsVerouderd(doc.elementen);
   // Dezelfde telling als de samenvatting op de kaart: alleen actuele markeringen.
   const stand = documentStand({
@@ -479,20 +483,22 @@ export function AnnotatieKop({ doc, opschrift, pagina, onder, balk, vraag, extra
   }
 
   return (
-    // De vaste kop (8 nov 2026): titel met ↗ ⋯ ✕ rechtsboven, daaronder de status links en afronden rechts. Exporteren
-    // en verwijderen staan in het menu ⋯: in een paneel van 360 px braken ze anders af naar een derde rij. Elke
+    // De vaste kop (8 nov 2026): titel met ↗ ⋯ ✕ rechtsboven, daaronder de status links en afronden rechts. Verwijderen
+    // staat in het menu ⋯: in een paneel van 360 px braken ze anders af naar een derde rij. Elke
     // gebruiker mag verwijderen, ook op een afgeronde annotatie; de audit legt vast wie het deed. Het venster
     // `VerwijderBevestiging` noemt vooraf wat er naar de prullenbak gaat.
     <>
-    <PaneelKop soort={ARTEFACT_SOORT_LABEL.annotatie} titel={opschrift} pagina={pagina} onder={onder} balk={balk} vraag={vraag}
+    <PaneelKop soort={ARTEFACT_SOORT_LABEL.annotatie} titel={opschrift} pagina={pagina} onder={onder} balk={balk} vraag={vraag} opPagina={opPagina}
       status={<span className="flex min-w-0 items-center gap-1.5">
         <StatusLabel toon={stand.toon} uitleg={stand.uitleg}>{stand.label}</StatusLabel>{extraStatus}</span>}
-      hoofdactie={onStatus && <StatusKnop status={doc.status} bezig={statusBezig} onZet={zetStatus} />}
-      menu={(sluit) => <>
-        <ExportRegels sluit={sluit} onFout={onFout} onDownload={onExport} titel={opschrift} markdown={() => annotatieAlsMarkdown(doc, opschrift)} />
+      hoofdactie={onStatus && <StatusKnop status={doc.status} bezig={statusBezig} onZet={zetStatus} maat={opPagina ? "sm" : "xs"} />}
+      // Zonder handeling geen menu: een leeg ⋯ is een knop die niets doet.
+      menu={(opnemen || onVerwijder) ? (sluit) => <>
+        {opnemen && <MenuOpnemen onKies={() => { sluit(); setOpnemenOpen(true); }} />}
         {onVerwijder && <MenuKnop gevaar icoon={<Prullenbak />} ariaLabel={verwijderLabel("annotatie")}
           onClick={() => { onFout(null); sluit(); setBevestig(true); }}>Verwijderen…</MenuKnop>}
-      </>} />
+      </> : undefined} />
+    {opnemenOpen && opnemen && <OpnemenVenster bronIri={opnemen} titel={opschrift} onSluit={() => setOpnemenOpen(false)} />}
     {bevestig && onVerwijder && (
       // Het venster noemt wat er verloren gaat; een fout blijft in het venster staan.
       <VerwijderBevestiging bepaling={opschrift} haalImpact={verwijderImpact} onVerwijder={onVerwijder}
@@ -503,9 +509,10 @@ export function AnnotatieKop({ doc, opschrift, pagina, onder, balk, vraag, extra
 }
 
 function StatusKnop({
-  status, bezig, onZet,
+  status, bezig, onZet, maat,
 }: {
   status: DocumentStatus;
+  maat: "xs" | "sm";
   bezig: boolean;
   onZet: (status: "geaccordeerd" | "in_review") => void;
 }) {
@@ -517,7 +524,7 @@ function StatusKnop({
       disabled={bezig}
       onClick={() => onZet(afgerond ? "in_review" : "geaccordeerd")}
       data-status-knop
-      className={knopKlasse("secondary", "xs")}
+      className={`${knopKlasse("secondary", maat)} ${maat === "sm" ? "w-full sm:w-auto" : ""}`}
     >
       {bezig ? "Bezig…" : afgerond ? "Heropenen" : "Annotatie afronden"}
     </button>

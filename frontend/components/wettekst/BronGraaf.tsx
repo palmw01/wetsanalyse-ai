@@ -3,7 +3,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 
 import { TekeningVenster } from "@/components/graaf/TekeningVenster";
-import { bewaar, tekeningNaam } from "@/lib/tekeningExport";
 import { Graaf, type GraafContext } from "@/components/graaf/Graaf";
 import { useGraafStand, type GraafOpties, type GraafStand } from "@/components/graaf/useGraafStand";
 import { TabRij, type TabRijItem } from "@/components/ui/Tabs";
@@ -97,10 +96,11 @@ export function BronGraaf({ graaf, zichtbaar, pagina = false, herkomst, weergave
   const [venster, setVenster] = useState(false);
   const [onderwerp, setOnderwerp] = useState("Samenhang");
   if (!graaf.geopend) return null;
-  const teken = (groot: boolean, metVenster: boolean, kopActie?: ReactNode) => (
+  // In het venster (`inVenster`) staat het onderwerp in de titel van het venster, en de kop van de graaf alleen de telling.
+  const teken = (groot: boolean, metVenster: boolean, inVenster = false) => (
     <Graaf stand={graaf.stand as GraafStand} herkomst={herkomst} zichtbaar={zichtbaar} groot={groot}
-      onGroot={metVenster ? () => setVenster(true) : undefined} kopActie={kopActie}
-      onOnderwerp={kopActie ? setOnderwerp : undefined}
+      onGroot={metVenster ? () => setVenster(true) : undefined}
+      onOnderwerp={inVenster ? setOnderwerp : undefined}
       actiefElementId={actiefElementId} weergave={weergave} dekking={dekking} onKiesElement={onKiesElement ?? (() => {})}
       onOpenTekst={onOpenTekst} onWisselArtikel={onWisselArtikel} vraagOnderwerp={vraagOnderwerp} benaming={benaming} bijKnoop={bijKnoop} />
   );
@@ -109,11 +109,7 @@ export function BronGraaf({ graaf, zichtbaar, pagina = false, herkomst, weergave
   return (
     <div className={zichtbaar ? "flex min-h-0 flex-1 flex-col" : "hidden"} data-bron-graaf data-tour="graaf">
       {venster
-        ? <TekeningVenster titel={onderwerp} onSluit={() => setVenster(false)} exporteer={{ formaten: ["png"], onDownload: async () => {
-            const bediening = (graaf.stand as GraafStand).bediening.current;
-            if (!bediening) throw new Error("De graaf is nog niet getekend.");
-            await bewaar(() => bediening.afbeelding(), tekeningNaam(["graaf", herkomst ?? ""], "png"));
-          } }}>{(exporteren) => teken(true, false, exporteren)}</TekeningVenster>
+        ? <TekeningVenster titel={onderwerp} onSluit={() => setVenster(false)}>{teken(true, false, true)}</TekeningVenster>
         : teken(graaf.groot || pagina, !pagina)}
     </div>
   );

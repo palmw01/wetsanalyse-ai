@@ -10,9 +10,10 @@ import { BronVenster } from "@/components/wettekst/BronVenster";
 import { Regel, Regels, StatusLabel } from "@/components/ui/Lijst";
 import { HerkomstRegel } from "@/components/ui/HerkomstRegel";
 import { Melding } from "@/components/ui/Melding";
-import { Kaart, ObjectRij, ObjectRijen, PaginaKop, SplitDetail, Stip, type Kruimel } from "@/components/ui/Pagina";
+import { MeerMenu } from "@/components/ui/MeerMenu";
+import { Kaart, KleineActies, ObjectRij, ObjectRijen, PaginaKop, SplitDetail, Stip, type Kruimel } from "@/components/ui/Pagina";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { OpnemenInWerkgebied } from "@/components/werkgebieden/OpnemenInWerkgebied";
+import { MenuOpnemen, OpnemenVenster } from "@/components/werkgebieden/OpnemenInWerkgebied";
 import { WerkgebiedSchil } from "@/components/werkgebieden/WerkgebiedSchil";
 import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
 import { BEOORDEELD_LIFECYCLES } from "@/lib/annotatie";
@@ -38,6 +39,7 @@ export function BronPagina({ bronIri, werkgebiedId }: { bronIri: string; werkgeb
   const [info, setInfo] = useState<KnoopInfo | "laden" | "fout">("laden");
   const [werkgebieden, setWerkgebieden] = useState<WerkgebiedSamenvatting[] | null>(null);
   const [wg, setWg] = useState<Werkgebied | null>(null);
+  const [opnemen, setOpnemen] = useState(false);
 
   useEffect(() => {
     let levend = true;
@@ -87,13 +89,17 @@ export function BronPagina({ bronIri, werkgebiedId }: { bronIri: string; werkgeb
               </StatusLabel>
             </>}
             acties={<>
-              <OpnemenInWerkgebied bronIri={bronIri} />
+              {/* *Opnemen in werkgebied…* staat in het menu ⋯, zoals elke kleine handeling op een pagina (9 dec 2026). */}
+              <KleineActies rechts={<MeerMenu label="Meer bij de bepaling" maat="sm">
+                {(sluit) => <MenuOpnemen onKies={() => { sluit(); setOpnemen(true); }} />}
+              </MeerMenu>} />
               {/* Eén *Bespreek met Lex*, ook buiten een werkgebied (ontdubbelen PR 5): in een werkgebied de bronselectie
                   (met haar rol en reden), anders de bepaling zelf. */}
               <VraagLexKnop primair naam={`Bespreek ${naam} met Lex`}
                 onderwerp={wg && selectie ? { soort: "bron", werkgebied_id: wg.id, id: selectie.id, label: naam }
                   : { soort: "bepaling", bron_iri: bronIri, label: naam, ...(wg ? { werkgebied_id: wg.id } : {}),
                     annotatie: actueel.length > 0 }} />
+              {opnemen && <OpnemenVenster bronIri={bronIri} titel={naam} onSluit={() => setOpnemen(false)} />}
             </>}
           />
           <SplitDetail

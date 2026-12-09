@@ -66,9 +66,6 @@ await page.route("**/api/**", async (route) => {
     stand.revisie += 1;
     return route.fulfill({ json: {} });
   }
-  // *Exporteren* in *Groot bekijken*: de SVG van de api (`GET /v1/annotatie/diagram?vorm=svg`).
-  if (p.endsWith("/v2/diagram") && new URL(req.url()).searchParams.get("vorm") === "svg")
-    return route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect x="10" y="10" width="180" height="80" fill="#90a2d0"/></svg>' });
   if (p.endsWith("/capabilities")) return route.fulfill({ json: { samenhang: false } });
   if (p.endsWith("/v2/bepaling")) return route.fulfill({ json: { beschikbaar: false } });
   if (p.includes("/verbruik")) return route.fulfill({ json: { actief: false, geblokkeerd: false } });
@@ -122,22 +119,13 @@ try {
   await kaart.getByRole("button", { name: "Alles in beeld" }).click();
   assert.equal(await zoomStand(), 1, "Alles in beeld zet terug");
 
-  // *Groot bekijken*: alleen dit diagram in een venster boven de pagina, met *Exporteren* (SVG en PNG) en een kruisje.
+  // *Groot bekijken*: alleen dit diagram in een venster boven de pagina, met een kruisje; geen export (9 dec 2026).
   await kaart.getByRole("button", { name: "Groot bekijken" }).click();
   const grootVenster = page.locator("[data-tekening-venster]");
   await grootVenster.locator("[data-diagram-2c]").waitFor();
   assert.equal(await grootVenster.getByRole("button", { name: "Groot bekijken" }).count(), 0, "in het venster geen tweede Groot bekijken");
   if (map) await page.screenshot({ path: `${map}/diagram-groot.png` });
-  for (const [formaat, ext] of [["SVG", ".svg"], ["PNG", ".png"]]) {
-    await grootVenster.getByRole("button", { name: "Exporteren" }).click();
-    const [dl] = await Promise.all([page.waitForEvent("download"), page.locator(`[data-export="${formaat.toLowerCase()}"]`).click()]);
-    assert.ok(dl.suggestedFilename().endsWith(ext), `download ${dl.suggestedFilename()}`);
-    assert.ok(dl.suggestedFilename().startsWith("diagram-rechtsbetrekking-"), dl.suggestedFilename());
-    const inhoud = await import("node:fs").then((fs) => dl.path().then((p) => fs.readFileSync(p)));
-    if (ext === ".png") assert.equal(inhoud.subarray(1, 4).toString(), "PNG", "een echte PNG");
-    else assert.match(inhoud.toString(), /<svg/, "een echte SVG");
-  }
-  if (map) await page.screenshot({ path: `${map}/diagram-groot-export.png` });
+  assert.equal(await grootVenster.getByRole("button", { name: "Exporteren" }).count(), 0, "geen export");
   await page.keyboard.press("Escape");
   await grootVenster.waitFor({ state: "detached" });
 

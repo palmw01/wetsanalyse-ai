@@ -10,7 +10,7 @@
  *  - het dossier heeft de tabs Overzicht, Herleiding en Toets, elk met een eigen URL;
  *  - per soort de rijen, *zonder bron* bovenaan, en uitgeklapt de keten met een link per schakel (axe);
  *  - per scenario de stappen onder hun scenario;
- *  - *Exporteren* › CSV vraagt de csv van de gekozen ingang;
+ *  - er is geen export (alleen de PDF van het werkgebied);
  *  - een klik op de bronnode opent de bepaling, met het werkgebied in de URL;
  *  - op 390 px schuift de pagina niet zijwaarts.
  */
@@ -119,16 +119,12 @@ try {
   await toetsToegankelijkheid(page, "analysedossier – herleiding", { binnen: "[data-herleiding]" });
   if (process.env.HERLEIDING_SCREENSHOT) await page.screenshot({ path: `${process.env.HERLEIDING_SCREENSHOT}/herleiding.png`, fullPage: true });
 
-  // Per scenario, en de csv van die ingang.
+  // Per scenario.
   await kaart.locator('[data-herleiding-ingang="scenario"]').click();
   const perScenario = page.locator("[data-herleiding=scenario]");
   await perScenario.locator('[data-herleiding-groep="s1"]').getByText("S01 Uitstel aangevraagd").waitFor();
   await perScenario.locator('[data-herleiding-rij="st1"]').getByRole("link", { name: "S01.1 Uitstel gevraagd" }).waitFor();
-  const download = page.waitForEvent("download");
-  await perScenario.locator("[data-herleiding-csv]").getByRole("button", { name: /Exporteren/ }).click();
-  await page.getByText("CSV", { exact: true }).click();
-  assert.match((await download).suggestedFilename(), /^herleiding-scenario.*\.csv$/);
-  assert.deepEqual(herleidingen.at(-1), { ingang: "scenario", formaat: "csv" });
+  assert.equal(await page.getByRole("button", { name: /Exporteren/ }).count(), 0, "geen exportmenu");
 
   // Van de keten naar de bronnode.
   await perScenario.locator('[data-herleiding-rij="st1"] [data-herleiding-ketens]').getByText("1 keten").click();
@@ -144,7 +140,7 @@ try {
 
   assert.deepEqual(errors, []);
   controleerOnbekend();
-  console.log("Browser OK: het dossier heeft de tabs Overzicht, Herleiding en Toets; per soort zonder bron bovenaan met de keten tot de bepaling (axe); per scenario; de csv van de ingang; van de keten naar de bronnode; smal scherm.");
+  console.log("Browser OK: het dossier heeft de tabs Overzicht, Herleiding en Toets; per soort zonder bron bovenaan met de keten tot de bepaling (axe); per scenario; geen export; van de keten naar de bronnode; smal scherm.");
 } finally {
   await browser.close();
 }

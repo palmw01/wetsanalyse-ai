@@ -1,23 +1,25 @@
 "use client";
 
 import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
-import { Stip, PaginaKop } from "@/components/ui/Pagina";
+import { MeerMenu, MenuVerwijder } from "@/components/ui/MeerMenu";
+import { KleineActies, PaginaKop, Stip } from "@/components/ui/Pagina";
 import { RegelInhoud, RegelStatus } from "@/components/werkgebieden/RegelInhoud";
 import { useWerkgebied } from "@/components/werkgebieden/WerkgebiedProject";
-import { ExportKnop } from "@/components/werkplek/ExportKnop";
 import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
-import { downloadTekst, lijstOpenPunten } from "@/lib/api";
-import { puntenAlsMarkdown } from "@/lib/openPunten";
-import { bestandsnaam } from "@/lib/artefactMarkdown";
-import { regelAlsMarkdown } from "@/lib/regels";
+import { verwijderRegel } from "@/lib/api";
+import { metSpoor } from "@/lib/uiSpoor";
 import { useRegel, useRegelKeten } from "@/lib/useRegel";
+import { VERWIJDER_UITLEG, verwijderLabel } from "@/lib/verwijderen";
 import { artefactPad, projectPad } from "@/lib/werkgebiedPaden";
 
 /** Eén afleidingsregel op een eigen pagina binnen zijn werkgebied (ADR-018), in de vorm van `BegripPagina`. De
- *  project-laag draagt het werkgebied; de keten geeft *Volgt op* en *Leidt tot*. */
+ *  project-laag draagt het werkgebied; de keten geeft *Volgt op* en *Leidt tot*. Verwijderen staat in het menu ⋯, net als
+ *  bij een scenario en een begrip (9 dec 2026). */
 export function RegelPagina({ regelId }: { regelId: string }) {
   const { wg, zetBreed } = useWerkgebied();
+  const router = useRouter();
   const stand = useRegel({ werkgebiedId: wg.id, regelId });
   const { keten } = useRegelKeten(wg.id);
   useEffect(() => {
@@ -27,6 +29,11 @@ export function RegelPagina({ regelId }: { regelId: string }) {
 
   const regel = stand.regel;
   const naam = regel?.naam || "Afleidingsregel";
+  const verwijder = async () => {
+    if (!regel) return;
+    const gelukt = await stand.muteer((r) => metSpoor("regel_verwijderen", () => verwijderRegel(wg.id, regel.id, r)));
+    if (gelukt) router.push(artefactPad(wg.id, "regels"));
+  };
   return (
     <div data-regel-pagina={regelId}>
       <PaginaKop
@@ -39,11 +46,13 @@ export function RegelPagina({ regelId }: { regelId: string }) {
         sub={regel ? `Leidt ${regel.uitvoer || "de uitvoer"} af, met grondslag, gevallen en voorbeelden.` : undefined}
         meta={regel && <><RegelStatus regel={regel} /><Stip /><span>Afleidingsregels {wg.naam}</span></>}
         acties={regel && <>
-          <ExportKnop titel={naam} onFout={() => undefined}
-            formaten={[{ formaat: "json", label: "JSON", uitleg: "de regel, machineleesbaar" }]}
-            markdown={async () => regelAlsMarkdown(regel)
-              + puntenAlsMarkdown(await lijstOpenPunten(wg.id, { soort: "regel", id: regel.id }).catch(() => []))}
-            onDownload={async () => downloadTekst(JSON.stringify(regel, null, 2), bestandsnaam(naam, "json"), "application/json")} />
+          <KleineActies
+            rechts={<MeerMenu label="Meer bij de afleidingsregel" maat="sm">
+              {(sluit) => <>
+                <MenuVerwijder ariaLabel={verwijderLabel("regel")} titel={VERWIJDER_UITLEG.regel}
+                  onBevestig={async () => { await verwijder(); sluit(); }} />
+              </>}
+            </MeerMenu>} />
           <VraagLexKnop primair onderwerp={{ soort: "regel", werkgebied_id: wg.id, id: regel.id, label: naam }}
             naam={`Bespreek ${naam} met Lex`} />
         </>}

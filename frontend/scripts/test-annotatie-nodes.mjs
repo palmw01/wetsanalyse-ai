@@ -208,9 +208,16 @@ try {
   await page.goto(`${base}/annotaties/node?bron_iri=urn:lid1&snapshot_id=snapshot`);
   await wettekst().getByText("ontvanger", { exact: false }).waitFor();
   assert.equal(await page.getByText("UITSLUITEND TWEE", { exact: false }).count(), 0);
-  // Het vertrouwde paneel: kop met statuspil, exportknop en afronden.
+  // Het vertrouwde paneel: kop met statuspil, en op de pagina de blauwe *Bespreek met Lex* met *Annotatie afronden* ernaast,
+  // even hoog (9 dec 2026), zoals op elke detailpagina.
   await page.getByText("Invorderingswet 1990 – art. 9 lid 1", { exact: true }).waitFor();
-  await page.getByRole("button", { name: "Annotatie afronden", exact: true }).waitFor();
+  const afronden = page.getByRole("button", { name: "Annotatie afronden", exact: true });
+  await afronden.waitFor();
+  const bespreek = page.locator("[data-paneel-kop] [data-vraag-lex]").first();
+  assert.equal((await bespreek.textContent()).trim(), "Bespreek met Lex");
+  assert.match(await bespreek.getAttribute("class"), /bg-accent/, "Bespreek met Lex is de primaire knop");
+  const [hb, ha] = [await bespreek.boundingBox(), await afronden.boundingBox()];
+  assert.ok(Math.abs(hb.height - ha.height) <= 1, `even hoog (${hb.height} en ${ha.height})`);
   await toetsToegankelijkheid(page, "annotatiepaneel");
   // Historie: per revisie wie wat deed, pas bij openklappen geladen; een geraakt element kies je met één klik.
   assert.equal(requests.filter((r) => r.path.endsWith("/revisies")).length, 0);
@@ -262,14 +269,11 @@ try {
   assert.equal(creation.body.element.tekst, "😀");
   assert.equal(creation.body.snapshot_id, "snapshot");
   assert.deepEqual(creation.body.verwachte_revisies, { "urn:lid1": 1 });
-  // Exporteren staat in het menu ⋯ van de paneelkop (8 nov 2026).
+  // Geen export (9 dec 2026): het menu ⋯ houdt Openen als pagina en verwijderen.
   await page.locator("[data-paneel-kop] [data-meer-knop]").first().click();
-  await page.getByRole("menuitem", { name: /^JSON/ }).click();
-  assert.deepEqual((await verzoek((r) => r.path.endsWith("/weergave/export"))).body, { bron_iri: "urn:lid1", snapshot_id: "snapshot", formaat: "json" });
-  await page.locator("[data-paneel-kop] [data-meer-knop]").first().click();
-  await page.getByRole("menuitem", { name: /^RDF \(TriG\)/ }).click();
-  assert.deepEqual((await verzoek((r) => r.path.endsWith("/weergave/export") && r.body?.formaat === "trig")).body,
-    { bron_iri: "urn:lid1", snapshot_id: "snapshot", formaat: "trig" });
+  await page.locator("[data-meer-menu]").last().waitFor();
+  assert.equal(await page.getByRole("menuitem", { name: /^(JSON|CSV|PDF|RDF)/ }).count(), 0, "geen exportregels");
+  await page.keyboard.press("Escape");
   // Een selectie over twee leden wordt twee bronankers, zonder lidnummer ertussen.
   await page.goto(`${base}/annotaties/node?bron_iri=urn:artikel9`);
   await wettekst().getByText("UITSLUITEND TWEE", { exact: false }).waitFor();
@@ -319,7 +323,7 @@ try {
   await inBak.getByText("Deze annotatie is verwijderd op 25 sep 2026 door jurist-b", { exact: false }).waitFor();
   await inBak.getByText("9 markeringen, waarvan 7 beoordeeld", { exact: false }).waitFor();
   await schermBreedEnSmal("prullenbak", inBak);
-  // Een verwijderde annotatie is niet nog eens te verwijderen (het menu houdt alleen de export).
+  // Een verwijderde annotatie is niet nog eens te verwijderen.
   const meer = page.locator("[data-paneel-kop] [data-meer-knop]:visible");
   if (await meer.count()) {
     await meer.first().click();
@@ -474,5 +478,5 @@ try {
   await toetsToegankelijkheid(page, "annotatiepaneel met relaties");
 
   assert.deepEqual(errors, []);
-  console.log("Browser OK: relaties in het paneel (zien, beslissen, 412, impliciete partij, verbinden); vertrouwd paneel op bronnodes, verwijderen met bevestiging (wat er verloren gaat) en terugzetten, lidselectie, twee doelen, herladen toolspoor, Unicode/multiankers, klasse via palet, Vraag Lex/live SSE, mutatie/exportcontract, samenvatting van Lex na herladen en verwijderen en terugzetten vanuit de lijst.");
+  console.log("Browser OK: relaties in het paneel (zien, beslissen, 412, impliciete partij, verbinden); vertrouwd paneel op bronnodes, verwijderen met bevestiging (wat er verloren gaat) en terugzetten, lidselectie, twee doelen, herladen toolspoor, Unicode/multiankers, klasse via palet, Vraag Lex/live SSE, mutatiecontract, geen export, samenvatting van Lex na herladen en verwijderen en terugzetten vanuit de lijst.");
 } finally { await browser.close(); }

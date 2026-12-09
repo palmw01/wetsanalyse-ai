@@ -111,11 +111,10 @@ export function praktijkvoorbeeldenVan(wg: { praktijkvoorbeeld?: string; praktij
   return wg.praktijkvoorbeeld?.trim() ? [wg.praktijkvoorbeeld] : [];
 }
 
-/** Het hele werkgebied als één bestand (api `werkgebied_export`): één vaste inhoud, op de stand van nu. */
+/** Het hele werkgebied als één bestand (api `werkgebied_export`): één vaste inhoud, op de stand van nu. De PDF is de
+ *  enige export van Lex (besluit gebruiker 9 dec 2026): geen kopie als Markdown, geen JSON of CSV per artefact. */
 export const WERKGEBIED_EXPORT_FORMATEN = [
   { formaat: "pdf" as const, label: "PDF van het werkgebied", uitleg: "dossier, bronnen met wettekst, annotaties en begrippen" },
-  { formaat: "md" as const, label: "Rapport als Markdown", uitleg: "dezelfde inhoud als de PDF, als tekst" },
-  { formaat: "json" as const, label: "Rapport als JSON", uitleg: "hetzelfde document, machineleesbaar, met schema (v2)" },
 ];
 
 export const ROL_LABEL: Record<BronRol, string> = {

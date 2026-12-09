@@ -7,21 +7,16 @@ import { FilterChip, KeuzeRij } from "@/components/ui/FilterChip";
 import { LaadStand } from "@/components/ui/LaadStand";
 import { Leeg } from "@/components/ui/Leeg";
 import { Lijst, LijstRij, StatusLabel } from "@/components/ui/Lijst";
-import { Melding } from "@/components/ui/Melding";
 import { Groep, Kaart } from "@/components/ui/Pagina";
 import { Uitklap } from "@/components/ui/Uitklap";
-import { ExportKnop } from "@/components/werkplek/ExportKnop";
 import { aantal } from "@/lib/aantal";
-import { exportHerleiding, foutTekst, herleiding } from "@/lib/api";
+import { foutTekst, herleiding } from "@/lib/api";
 import {
   INGANGEN, SCHAKEL_LABEL, rijHref, schakelHref, schakelMeta,
   type Herleiding as HerleidingData, type HerleidingRij, type Ingang, type Schakel,
 } from "@/lib/herleiding";
 
 const WAT = "De herleiding";
-const FORMATEN = [
-  { formaat: "csv" as const, label: "CSV", uitleg: "één regel per schakel, van het resultaat tot de bepaling" },
-];
 
 /** De tab *Herleiding* van het analysedossier (G4, plan methode-gaten fase 3 §4): elk begrip, elke regel, elk open punt
  *  en elke scenariostap met de keten tot zijn bron, per soort of per scenario. Een rij zonder bron staat bovenaan.
@@ -32,7 +27,6 @@ export function Herleiding({ werkgebiedId }: { werkgebiedId: string }) {
   const sleutel = `${werkgebiedId}:${ingang}:${lading}`;
   // Wat geladen is hoort bij één sleutel: na een andere ingang staat er een laadstand, niet de vorige herleiding.
   const [stand, setStand] = useState<{ sleutel: string; data?: HerleidingData; fout?: string } | null>(null);
-  const [exportFout, setExportFout] = useState<string | null>(null);
   const laad = useCallback(() => setLading((n) => n + 1), []);
 
   useEffect(() => {
@@ -48,16 +42,13 @@ export function Herleiding({ werkgebiedId }: { werkgebiedId: string }) {
 
   return (
     <Kaart titel="Herleiding" telling={data?.telling.rijen} data-herleiding={ingang}
-      toelichting="Elk resultaat van de analyse tot de bepaling waarop het rust. De herleiding volgt uit wat er ligt; ze wordt niet apart bewaard."
-      acties={<span data-herleiding-csv><ExportKnop titel="Herleiding" formaten={FORMATEN} onFout={setExportFout}
-        onDownload={() => exportHerleiding(werkgebiedId, ingang)} /></span>}>
+      toelichting="Elk resultaat van de analyse tot de bepaling waarop het rust. De herleiding volgt uit wat er ligt; ze wordt niet apart bewaard.">
       <KeuzeRij label="Ingang" rol="tablist" className="mb-3">
         {INGANGEN.map((i) => (
           <FilterChip key={i.key} rol="tab" gekozen={ingang === i.key} onKies={() => setIngang(i.key)}
             data-herleiding-ingang={i.key}>{i.label}</FilterChip>
         ))}
       </KeuzeRij>
-      {exportFout && <Melding type="waarschuwing" compact className="mb-2">{exportFout}</Melding>}
       {!data ? <LaadStand wat={WAT} fout={fout} onOpnieuw={laad} skelet="rijen" /> : (
         <>
           <p className="mb-3 text-sm text-muted" data-herleiding-telling>

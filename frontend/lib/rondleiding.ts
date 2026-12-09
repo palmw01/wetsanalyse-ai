@@ -143,8 +143,8 @@ export const STAPPEN: Stap[] = [
     anker: "artefact-acties",
     artefactOpen: true,
     fase: "afronding",
-    titel: "Afronden en exporteren",
-    tekst: "Afronden zet de annotatie vast; heropenen kan altijd. Exporteren doe je via het menu ⋯.",
+    titel: "Afronden",
+    tekst: "Afronden zet de annotatie vast; heropenen kan altijd.",
   },
 ];
 

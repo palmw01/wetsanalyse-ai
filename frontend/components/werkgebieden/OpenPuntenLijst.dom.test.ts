@@ -2,13 +2,13 @@
 //
 // Het artefact *Open punten* (G1, plan methode-gaten): alle punten van het werkgebied, met filters op aan wie, soort,
 // stand en waar het aan hangt; per rij waar het aan hangt en *Vraag Lex*; de lijsten voor het beleid en de wetgever (G2).
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { createElement as h } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { OpenPunt } from "@/lib/openPunten";
 
-const api = vi.hoisted(() => ({ lijstOpenPunten: vi.fn(), exportOpenPunten: vi.fn(), besluitOpenPunt: vi.fn() }));
+const api = vi.hoisted(() => ({ lijstOpenPunten: vi.fn(), besluitOpenPunt: vi.fn() }));
 vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), ...api }));
 
 import { OpenPuntenLijst } from "./OpenPuntenLijst";
@@ -85,16 +85,11 @@ describe("de lijst", () => {
   });
 });
 
-describe("de lijsten voor buiten (G2)", () => {
-  it("exporteert de besloten punten voor het beleid als PDF en voor de wetgever als Markdown", async () => {
+describe("geen lijsten voor buiten (9 dec 2026)", () => {
+  it("de enige export is de PDF van het werkgebied: hier staat geen exportmenu", async () => {
     render(h(OpenPuntenLijst, { werkgebiedId: "wg1", naam: "Termijnen" }));
     await screen.findByText("Vraag p1");
-    const voor = (aan: string) => within(document.querySelector(`[data-oplevering-voor="${aan}"]`) as HTMLElement);
-    fireEvent.click(voor("beleid").getByText("Exporteren"));
-    fireEvent.click(await screen.findByText("PDF"));
-    await waitFor(() => expect(api.exportOpenPunten).toHaveBeenCalledWith("wg1", "beleid", "pdf"));
-    fireEvent.click(voor("wetgever").getByText("Exporteren"));
-    fireEvent.click(await screen.findByText("Markdown"));
-    await waitFor(() => expect(api.exportOpenPunten).toHaveBeenCalledWith("wg1", "wetgever", "md"));
+    expect(screen.queryByLabelText("Exporteren")).toBeNull();
+    expect(document.querySelector("[data-oplevering-voor]")).toBeNull();
   });
 });

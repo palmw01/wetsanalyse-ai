@@ -140,7 +140,7 @@ import {
   teBewaren, type NaspeelContext, type Naspeling, type Oordeel, type Scenario, type ScenarioControle, type ScenarioInhoud,
   type ScenarioRevisie, type ScenarioSignalen, type ScenarioVoorstel,
 } from "./scenario";
-import type { Aanhaking, BesluitInvoer, Geadresseerde, OpenPunt } from "./openPunten";
+import type { Aanhaking, BesluitInvoer, OpenPunt } from "./openPunten";
 import type { Validatiegevallen } from "./validatiegevallen";
 import { parseHerleiding, type Herleiding, type Ingang as HerleidingIngang } from "./herleiding";
 import { parseWerkgebiedToets, type WerkgebiedToets } from "./toets";
@@ -1366,10 +1366,7 @@ const SSE_EVENTS = new Map<string, (ev: SseEvent, h: AgentHandlers) => void>([
 
 /** Exportformaten van een annotatie. */
 export type ExportFormaat = "pdf" | "md" | "csv" | "json" | "trig"
-  /** Begrippen (fase F3): NL-SBB als Turtle, standaard alleen geaccordeerd; `ttl-alle` met de rest. */
-  | "ttl" | "ttl-alle"
-  /** Een tekening (graaf, 2c-diagram): vector en afbeelding (`lib/tekeningExport.ts`). */
-  | "svg" | "png";
+;
 
 /** Bied een bestandsantwoord aan als download: Blob → `createObjectURL` → `<a download>`.
  *
@@ -1893,14 +1890,6 @@ export async function haalBegripRevisies(id: string, begripId: string): Promise<
 }
 
 /** Het begrippenkader van het werkgebied als bestand; de naam komt van de server. */
-/** `ttl` is de NL-SBB-export (fase F3): standaard alleen geaccordeerde begrippen, `ttl-alle` ook de rest. */
-export async function exporteerBegrippen(id: string, formaat: "json" | "csv" | "ttl" | "ttl-alle"): Promise<void> {
-  const qs = formaat === "ttl-alle" ? new URLSearchParams({ formaat: "ttl", inclusief: "alle" })
-    : new URLSearchParams({ formaat });
-  const res = await fetch(`${wg(id, "begrippen", "export")}?${qs}`, { cache: "no-store" });
-  if (!res.ok) throw await parseError(res);
-  await downloadAntwoord(res, `begrippen.${formaat === "ttl-alle" ? "ttl" : formaat}`);
-}
 
 /** Het hele werkgebied als PDF, op de stand van nu; de naam komt van de server. Standaard alleen wat een jurist
  *  beoordeelde (de api: `inhoud=beoordeeld`); met `metVoorstellen` ook de voorstellen van Lex. */
@@ -2316,14 +2305,6 @@ export async function wijzigOpenPunt(id: string, puntId: string, verwachteRevisi
   return json<OpenPunt>(await fetch(wg(id, "open-punten", puntId), jsonInit("PATCH", { verwachte_revisie: verwachteRevisie, inhoud })));
 }
 
-/** De besloten punten voor het beleid of de wetgever als eigen document (G2): Markdown of PDF, met de rapportzetter van
- *  de api. Wat nog open staat telt de api mee; het document zegt het. */
-export async function exportOpenPunten(id: string, aan: Geadresseerde, formaat: "md" | "pdf"): Promise<void> {
-  const res = await fetch(`${wg(id, "open-punten", "export")}?${new URLSearchParams({ geadresseerde: aan, formaat })}`,
-    { cache: "no-store" });
-  if (!res.ok) throw await parseError(res);
-  await downloadAntwoord(res, `open-punten-${aan}.${formaat}`);
-}
 
 /** De beoordeelde voorbeelden van regels en begrippen (G16, stap 1): het overzicht, of als JSON- of CSV-bestand. */
 export async function haalValidatiegevallen(id: string): Promise<Validatiegevallen> {
@@ -2332,12 +2313,6 @@ export async function haalValidatiegevallen(id: string): Promise<Validatiegevall
   return uit;
 }
 
-export async function exportValidatiegevallen(id: string, formaat: "json" | "csv"): Promise<void> {
-  const res = await fetch(`${wg(id, "validatiegevallen")}?${new URLSearchParams({ formaat, download: "true" })}`,
-    { cache: "no-store" });
-  if (!res.ok) throw await parseError(res);
-  await downloadAntwoord(res, `validatiegevallen.${formaat}`);
-}
 
 /** Het traceerbaarheidsoverzicht (G4): elk resultaat van het werkgebied tot zijn bron, per soort of per scenario. */
 export async function herleiding(id: string, ingang: HerleidingIngang = "soort"): Promise<Herleiding> {
@@ -2350,12 +2325,6 @@ export async function werkgebiedToets(id: string): Promise<WerkgebiedToets> {
   return parseWerkgebiedToets(await json<unknown>(await fetch(wg(id, "toets"), { cache: "no-store" })));
 }
 
-/** Dezelfde herleiding als csv: één regel per schakel. */
-export async function exportHerleiding(id: string, ingang: HerleidingIngang = "soort"): Promise<void> {
-  const res = await fetch(`${wg(id, "herleiding")}?${new URLSearchParams({ ingang, formaat: "csv" })}`, { cache: "no-store" });
-  if (!res.ok) throw await parseError(res);
-  await downloadAntwoord(res, `herleiding-${ingang}.csv`);
-}
 
 /** Een open punt vastleggen (de jurist, op de regelkaart). */
 export async function maakOpenPunt(id: string, inhoud: unknown): Promise<OpenPunt> {

@@ -66,13 +66,12 @@ export function PaginaKop({ kruimels, titel, sub, meta, acties }: {
   );
 }
 
-/** Exporteren en ⋯ in de kop van een pagina: kleine knoppen met één rij samen, boven de hoofdknoppen, Exporteren
- *  links en ⋯ rechts. Vanaf `sm:` staan ze gewoon in de rij van de kop, met ⋯ als laatste. Ontwerpkeuze van
- *  6 nov 2026: een klein gereedschap krijgt op een telefoon geen eigen regel, zie `frontend/CLAUDE.md`. */
-export function KleineActies({ links, rechts }: { links: React.ReactNode; rechts: React.ReactNode }) {
+/** Het menu ⋯ in de kop van een pagina (verwijderen, en bij het werkgebied de PDF). Op een telefoon staat het rechts boven de hoofdknoppen, vanaf `sm:` als
+ *  laatste in de rij van de kop. Ontwerpkeuze van 6 nov 2026: een klein gereedschap krijgt op een telefoon geen eigen
+ *  regel van volle breedte, zie `frontend/CLAUDE.md`. */
+export function KleineActies({ rechts }: { rechts: React.ReactNode }) {
   return (
-    <div data-kleine-acties className="flex items-center justify-between gap-2 sm:contents">
-      {links}
+    <div data-kleine-acties className="flex items-center justify-end gap-2 sm:contents">
       <span className="flex sm:order-last">{rechts}</span>
     </div>
   );

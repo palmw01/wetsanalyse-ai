@@ -95,14 +95,14 @@ _backend-for-frontend_) proxyen server-side naar de API en graph-qa en injectere
   - `werkplek/` – de hele chat-werkruimte: schil, sidebar, thread (`ThreadRij`,
     `KeuzeKaart`, `VraagDock`, `VragenKaart`, `ReeksBlok`, `HergebruikMelding`, `Markdown`) en het annotatiegereedschap in het
     artefactpaneel (`ArtefactInhoud`, `AnnotatieTekst`, `ReviewQueue`,
-    `SelectiePopover`, `ExportKnop`).
+    `SelectiePopover`).
   - `annotaties/` – het overzicht en de losse annotatiepagina (`AnnotatiesClient`, `AnnotatieKaart`,
     `NodeAnnotatiePaneel`, `AnnotatiePaginaSchil`).
   - `werkgebieden/` – overzicht en pagina van een werkgebied (`WerkgebiedenClient`,
     `WerkgebiedClient`, de tabs `OverzichtTab`/`ElementenTab`/`SamenhangTab`/`HistorieTab`, het kader `BegrippenKader`,
     het begrip als `BegripInhoud` met `useBegrip` (dezelfde inhoud op de pagina en naast het gesprek),
     `WerkgebiedSchil`, en
-    `OpnemenInWerkgebied` voor de annotatiepagina).
+    `OpnemenInWerkgebied`: *Opnemen in werkgebied…* in het menu ⋯ van de annotatie- en bronpagina).
   - `graaf/` – de samenhangsgraaf (sigma); de rekenkern staat in `lib/graaf/`.
   - `admin/` – de beheertabs achter het admin-token: `ProfielenPanel` (+ `ProfileEditor`; de tab *Modellen* onder
     Aanpassingen, op `AanpassingLijst`: *Test verbinding*, *Als standaard* en *Verwijderen* in het menu ⋯),
@@ -366,17 +366,16 @@ Samenhang van een werkgebied (begrippen als toevoeging) roept `useGraafStand` no
     artefact Dossier (`GegevensFormulier`, de startactiviteiten); het overzicht (*Dossier* bij elk blok)
     verwijst daarheen en de kop bewerkt niets (8 dec 2026; de knop *Dossier* in de kop is weg sinds 9 dec 2026). `?bewerk=1` opent het formulier nog meteen. Een keuze die meteen geldt (klasse,
     rol) en een selectie in een boom (*Bronnen koppelen*) vallen erbuiten. `app/knoppen.test.ts` bewaakt het;
-  - **kopiëren en exporteren** heeft één bron (`ExportRegels` in `ExportKnop.tsx`, 4 nov 2026): in een paneel naast het
-    gesprek staan de regels in het menu ⋯ van de paneelkop, op een pagina in de knop *Exporteren* (`ExportKnop`, in
-    `KleineActies`). Bovenaan *Kopieer als Markdown* en *Download als Markdown* (`lib/artefactMarkdown.ts`: dossier, deelvraag, bronselectie, begrip,
-    begrippen, annotatie – kopjes en lijsten, geen tabellen), daaronder de formaten van de soort (annotatie
-    PDF/CSV/JSON/TriG, begrippen CSV/JSON/Turtle). De inhoud wordt bij de klik opgehaald; `downloadTekst` in
-    `lib/api.ts` maakt het bestand;
+  - **exporteren is alleen de PDF van het werkgebied** (besluit gebruiker 9 dec 2026): bovenaan in het menu ⋯ van
+    `ProjectKop` (`ExportRegels` in `ExportKnop.tsx`, met `WERKGEBIED_EXPORT_FORMATEN` en de keuze *Alleen beoordeeld* /
+    *Met de voorstellen van Lex*). Geen exportknop of exportmenu op een andere pagina, in een paneel of in *Groot bekijken*,
+    en geen kopie als Markdown: `app/knoppen.test.ts` eist dat `ProjectKop` de enige gebruiker van `ExportRegels` is. De
+    exportroutes van de api blijven bestaan (rapport, MCP), de werkplek biedt ze niet aan;
   - **menu's** delen één rijstijl (`components/ui/Menu`: `MENU_RIJ`, `MENU_PANEEL`);
-  - **Exporteren en ⋯ delen op mobiel één rij** (besluit gebruiker 6 nov 2026, `KleineActies` in
-    `components/ui/Pagina`): in de kop van een pagina staan ze samen boven de hoofdknoppen, Exporteren links en ⋯
-    rechts. De hoofdknoppen blijven op mobiel onder elkaar op volle breedte. Vanaf `sm:` staat alles in één rij, met ⋯
-    als laatste. Een klein gereedschap krijgt geen eigen regel. `app/knoppen.test.ts` bewaakt het;
+  - **⋯ staat op mobiel rechts boven de hoofdknoppen** (besluit gebruiker 6 nov 2026, `KleineActies` in
+    `components/ui/Pagina`). De hoofdknoppen blijven op mobiel onder elkaar op
+    volle breedte. Vanaf `sm:` staat alles in één rij, met ⋯ als laatste. `app/knoppen.test.ts` bewaakt het, en
+    `scripts/test-werkgebieden.mjs` meet het op 390, 768 en 1280 px;
   - **het menu ⋯ is overal hetzelfde** (5 nov 2026, `components/ui/MeerMenu`):
     - plekken: werkgebied (kop), deelvraag, bron, gesprek (kop en zijbalk);
     - de knop is `MeerKnop`, een rondje met een lijn, in twee maten: `xs` in een rij (even hoog als *Bewerken*) en
@@ -398,15 +397,17 @@ Samenhang van een werkgebied (begrippen als toevoeging) roept `useGraafStand` no
       (`data-naar-pagina`) bovenaan in ⋯;
     - rij 2, alleen als er iets is: de status links (`status`: een `StatusLabel`, eventueel met "revisie n") en
       hoogstens één hoofdactie rechts (`hoofdactie`, `knopKlasse("secondary", "xs")`; de annotatie: *Annotatie afronden*);
-    - in het menu ⋯ (`menu`): eerst kopiëren en exporteren (`ExportRegels`), dan de zeldzame handelingen van de soort,
-      onderaan rood *Verwijderen* (`MenuVerwijder`). In een paneel van 360 px passen ze niet naast de status;
+    - in het menu ⋯ (`menu`): de zeldzame handelingen van de soort, onderaan rood *Verwijderen* (`MenuVerwijder`). In een
+      paneel van 360 px passen ze niet naast de status. Zonder pagina en zonder handeling is er geen ⋯ (geen leeg menu);
     - een inhoud die zijn eigen object laadt (`WerkgebiedInhoud`, `BegripCompact`) zet zijn stand en menu in de kop met
       `usePaneelKopVulling`; de schil zet er `PaneelKopVuller` omheen. Geen kopregel in de inhoud;
     - de slots `onder` (één regel: de reeks, de versie) en `balk` (de weergaven Tekst | Graaf) staan eronder;
     - de annotatie heeft die kop via `AnnotatieKop` (in `ArtefactInhoud`) op de tab Tekst én op de graaf, dus hij springt
-      niet bij een tabwissel; de annotatiepagina `/annotaties/node` is hetzelfde paneel. Een pagina met `PaginaKop` houdt
-      `KleineActies` (Exporteren en ⋯ op één rij): daar is ruimte.
-    `app/paneelKop.test.ts` bewaakt het; `scripts/test-paneelkop.mjs` meet elk paneel op 375, 400, 800 en 1280 px en
+      niet bij een tabwissel; de annotatiepagina `/annotaties/node` is hetzelfde paneel. Op die pagina (`opPagina`) is
+      *Vraag Lex* de blauwe *Bespreek met Lex* (`VraagLexKnop primair`) en *Annotatie afronden* even groot (`sm`), zoals de
+      kop van elke andere detailpagina (9 dec 2026). Een pagina met `PaginaKop` houdt `KleineActies` (⋯ met verwijderen;
+      de regel, het scenario en het begrip).
+    `app/paneelKop.test.ts` bewaakt het; `scripts/test-paneelkop.mjs` meet elk paneel op 375, 400, 768, 800 en 1280 px en
     op touch (44 px). Geen paneel bouwt een eigen kop of sluitknop. Het
     `lex`-slot gebruikt alleen nog het annotatiepaneel; de werkgebiedpanelen hebben *Vraag Lex* in de kop (`vraag`, ontdubbelen PR 5).
 - **Symbolen zijn iconen, geen tekens.** `components/ui/Icoon.tsx` levert chevron, waarschuwing,
@@ -476,8 +477,7 @@ te wissen. Geen Escape: het is geen laag. Het gebruikersmenu draagt de voorwaard
     titel en de soort klein erboven; een verzameling (`VERZAMELING`: begripsvoorstellen, bronselectie, afleidingsregels) heeft
     de soortnaam als titel en geen soortregel. De bewaarde `titel` telt bij een verzameling niet, dus een oud bericht krijgt
     vanzelf de nieuwe titel. Eén namentabel (`ARTEFACT_SOORT_LABEL`) voor chip, `PaneelKop`, de balk *laatste artefact* en het
-    `aria-label`; het werkgebied staat al in `ChatKop`. Een Markdown-download heet naar zijn eigen kop (`kopVan`), die het
-    werkgebied wel noemt. `app/artefactTitels.test.ts` bewaakt het.
+    `aria-label`; het werkgebied staat al in `ChatKop`. `app/artefactTitels.test.ts` bewaakt het.
   - **annotatie** – het `annotatie`-item met `AnnotatieChip`, dat **`NodeAnnotatiePaneel`** opent
     `AnnotatieTekst` toont de wettekst met de **letterlijke** fragmenten
     (`laagVan` + `MarkeerStuk`, alle markeringen in banen), `ReviewQueue` de beslissingskaarten.
@@ -524,13 +524,11 @@ te wissen. Geen Escape: het is geen laag. Het gebruikersmenu draagt de voorwaard
     - een versie is de stand direct na een beurt van Lex (`artefact.ref.versie`, api §*Versies van artefacten*);
     - in het slot `onder` van `PaneelKop` staat ‹ *Versie n van m* › en daarachter *Nu*;
     - een chip opent zijn eigen versie; de nieuwste opent als *Nu*, live en bewerkbaar (`beginPlek`);
-    - een oudere versie is alleen te lezen, met "Je bekijkt de versie van … · *Ga naar de huidige versie*". Kopiëren en
-      exporteren gaan over wat je ziet;
+    - een oudere versie is alleen te lezen, met "Je bekijkt de versie van … · *Ga naar de huidige versie*";
     - het paneel toont niets zolang de kiezer nog niet koos, zodat er nooit even knoppen op een oude versie staan;
     - zonder `ref.versie` (een ouder bericht, een mislukte opname) is er geen kiezer;
     - een paneel krijgt de opname als prop `opname`: het haalt dan niets op en verbergt alles wat iets wijzigt.
-      Bij elke soort: werkgebied, deelvraag, bronselectie, begrip en begrippen. De exports van het begrippenkader gaan
-      over de stand van nu en staan op een oude versie uit;
+      Bij elke soort: werkgebied, deelvraag, bronselectie, begrip en begrippen;
     - de annotatie krijgt de opname via haar `opslag`-haak (`momentopnameOpslag`, zoals de rondleiding): ze is
       vergrendeld, zonder graaf en zonder afronden of verwijderen. Het paneel heeft twee koppen (Tekst en Graaf), dus
       de kiezer krijgt `gekozen` mee en begint na een tabwissel waar je was. `NodeDoel.versie` draagt de versie;
@@ -1258,7 +1256,7 @@ in `MODULES` (`chip`, `suggesties`, `verzoek`, `over`).
   (`models.Onderwerp`) en haalt de tekst zelf met zijn tools. *Annoteer dit onderdeel* (en *… opnieuw* met
   `hergebruik`) is een suggestie met een `doel`: hij neemt de bestaande annotatieweg (`startOpties` stuurt het doel en
   geen onderwerp), geen actie. *Neem op in een werkgebied* is geen suggestie: opnemen is een besluit, en dat staat als
-  *Opnemen in werkgebied* bij de pagina.
+  *Opnemen in werkgebied…* in het menu ⋯ van de pagina.
 - **Eén knop** (`app/vraagLex.test.ts`): de tekst *Vraag Lex*/*Bespreek met Lex* op een knop alleen in `VraagLexKnop`,
   geen `onVraagOverBron`/`onVraagLex`/`onVraag={…}`, een vraag-URL alleen uit `vraagUrl`.
 - Browserregressie: `scripts/test-vraaglex.mjs`.
@@ -1425,7 +1423,7 @@ is de tweede schil (hetzelfde patroon als `DisclaimerClient` en `InstellingenInh
 **bronnode-annotatie** gebruikt dezelfde inhoud: `NodeAnnotatiePaneel` haalt de v2-weergave op en
 vertaalt die via `lib/annotatieNodeAdapter.ts` (codepoints per bronnode ⇄ UTF-16 in de samengestelde
 bron). **Bouw geen tweede weergave, breid de adapter uit** – een eigen paneel verliest alle opmaak en
-bediening. `ArtefactInhoud` heeft daarvoor twee optionele haken: `onExport` (een eigen exportroute) en
+bediening. `ArtefactInhoud` heeft daarvoor de optionele haak
 `extra` (blokken onder de reviewlijst, zoals "overspant meerdere bepalingen" en de voortgang per
 bepaling). De paginaschil (sidebar, mobiele topbar, terug naar het overzicht) is gedeeld in
 `components/annotaties/AnnotatiePaginaSchil.tsx`.
@@ -1435,7 +1433,7 @@ want de `Dialog`-schil is er niet altijd. `NodeAnnotatiePaneel` geeft `Dialog` d
 `onEscape`; reageert die ook, dan springt Escape in één klap door alle lagen heen.
 
 **Het kruisje staat altijd rechtsboven.** De kop van `ArtefactInhoud` is de vaste `PaneelKop` (`AnnotatieKop`): titel
-met ↗ ⋯ ✕, daaronder de status links en *Annotatie afronden* rechts; exporteren en verwijderen staan in het menu ⋯. In één
+met ↗ ⋯ ✕, daaronder de status links en *Annotatie afronden* rechts; verwijderen staat in het menu ⋯. In één
 wrappende rij verhuist het kruisje mee zodra de ruimte krap wordt. Sluiten zit op dezelfde plek en met
 hetzelfde icoon (viewBox 20, `strokeWidth` 1.6) als in `InstellingenDialog`, `DisclaimerDialog`,
 `FeedbackDialoog` en de gesprekkendrawer.
@@ -1513,7 +1511,7 @@ bestaat los van de gesprekken.
   - **Bepaling** `/bronnen?bron_iri=…[&werkgebied=]` (`components/bronnen/BronPagina`): de letterlijke
     wettekst met álle markeringen in hun JAS-kleur (`WettekstBlok groot`; een klik opent het element), de
     elementen als rijen, wat de kennisgraaf weet (`BepalingFeiten`, met alle gegevens uit de kennisgraaf ingeklapt via `KnoopFeiten`), de werkgebieden met deze bepaling
-    (`lijstWerkgebieden({bronIri})`) en *Opnemen in werkgebied*. Met `werkgebied` gaat het kruimelpad via
+    (`lijstWerkgebieden({bronIri})`) en *Opnemen in werkgebied…* in het menu ⋯. Met `werkgebied` gaat het kruimelpad via
     dat werkgebied en staat *Bespreek met Lex* over de bronselectie in de kop. Het bronregister linkt hierheen.
   - **JAS-element** `/annotaties/element/[id]` (`components/annotaties/ElementPagina`, `haalElementDetail`):
     het bronvoorkomen, de classificatie met *Waarom?*, en accorderen, afwijzen met een reden of heropenen
@@ -1620,8 +1618,8 @@ bestaat los van de gesprekken.
   rijen (`Groep`/`GroepRij`). Een bronselectie
   heet *Verwijderen uit werkgebied*. Ruwe IRI's in oudere dossiertekst toont de werkplek als hun plek
   (`metLeesbareBronnen`).
-- **Opnemen vanuit een annotatie**: *Opnemen in werkgebied* in de kop van `/annotaties/node`
-  (`OpnemenInWerkgebied`). Daar is geen revisie in beeld; `neemOpInWerkgebied` haalt hem op en
+- **Opnemen vanuit een annotatie**: *Opnemen in werkgebied…* in het menu ⋯ van de kop van `/annotaties/node`
+  (`MenuOpnemen` opent `OpnemenVenster`, ook zolang de annotatie laadt; besluit gebruiker 9 dec 2026: geen losse knop). Daar is geen revisie in beeld; `neemOpInWerkgebied` haalt hem op en
   probeert bij een 412 één keer opnieuw – de bedoeling hangt niet af van de rest van het werkgebied,
   en opnemen is idempotent.
 - **Begrippen** (levering 2; api in `../api/CLAUDE.md` §*Begrippen*). `BegrippenKader` is de pagina van het kader, in de
@@ -1952,11 +1950,11 @@ geen regels op (R5/R6 wachten op het akkoord over de agentische laag): je leest,
   regelkaart, de begripskaart en de elementpagina) of Lex stelt het voor. Een punt van herkomst `systeem` (G13: twee
   formuleringen onder één begrip) staat als voorstel.
 - **De vorm van het beleid** (G2): bij ontbrekend uitvoeringsbeleid met *signaleren* kies je de vorm (`data-besluit-vorm`:
-  een beleidsregel of een intern document; `VORM_LABEL`). Onder *Lijsten voor buiten* staat per geadresseerde een
-  `ExportKnop` (PDF, Markdown) naar `open-punten/export?geadresseerde=` (`exportOpenPunten`): alleen de besloten punten.
+  een beleidsregel of een intern document; `VORM_LABEL`). De lijsten per geadresseerde staan niet meer in de werkplek
+  (9 dec 2026: de enige export is de PDF van het werkgebied); de api-route `open-punten/export` blijft.
 - **Validatiegevallen** (G16, stap 1; `Validatiegevallen` onder de keten, rekenkern `lib/validatiegevallen.ts` met een
   drifttest op `api/app/validatiegevallen.py`): de beoordeelde voorbeelden van regels en begrippen per object, met het
-  oordeel en of het object geaccordeerd is, en een export als CSV of JSON (`exportValidatiegevallen`). Alleen lezen.
+  oordeel en of het object geaccordeerd is. Alleen lezen, zonder export.
 - **Een elementpagina in een werkgebied**: `elementPad(id, werkgebiedId)` zet `?werkgebied=` op de link (passages van een
   begrip, dragers van een regel, de grondslag van een open punt); alleen dan staan de open punten van die markering op de
   pagina.
@@ -2036,7 +2034,7 @@ het overzicht; `artefactPad(id, "dossier", { deel })` maakt de link.
   `LijstRij` met het label *zonder bron* (geel, bovenaan: de api zet die rijen voorop) of *op contextbron*, en een `Uitklap`
   met de ketens: elke schakel linkt naar zijn eigen object (`schakelHref`: begrip, regel, open punt, stap met anker
   `#stap-<id>`, markering naar de elementpagina, bronnode naar de bronpagina met het werkgebied). Een stuk naast de wet heeft
-  geen pagina. *Exporteren* is `ExportKnop` met CSV (`exportHerleiding`, met de gekozen ingang).
+  geen pagina. Geen export (9 dec 2026).
 - **Alleen lezen**: de herleiding is afgeleid, niet bewaard, en de tab start Lex niet.
 - Tests: `lib/herleiding.test.ts`, `components/werkgebieden/Herleiding.dom.test.ts`, `lib/werkgebiedPaden.test.ts` en
   `scripts/test-herleiding.mjs` (dossier → *Herleiding* → bronnode, axe; met `HERLEIDING_SCREENSHOT=<map>` beelden).
@@ -2477,33 +2475,14 @@ agent-ronde) en zijn meteen `human_approved`.
   alleen banen kiest de binnenste; met het toetsenbord kies je in de reviewlijst. De bevriezingsregel (mens wint) leeft
   server-side.
 
-### De annotatie exporteren
-
-Het menu ⋯ in de kop van het artefact (`ExportRegels` in `components/werkplek/ExportKnop.tsx`) biedt **PDF / CSV /
-JSON / RDF (TriG)**. De vorm staat in de api (`api/app/annotatie_export.py`); de werkplek kiest alleen.
-
-- **Ook halverwege.** Geen statusdrempel: het bestand zegt zelf hoeveel er nog te beoordelen is.
-- **De wettekst komt van de api**, uit de bewaarde bronstand (`snapshot_id`) van de weergave: de
-  export gaat over precies de tekst die de jurist zag.
-- **De bestandsnaam komt van de server** (`Content-Disposition`); de proxy geeft die header door
-  (`PASS_THROUGH_HEADERS`). `NodeAnnotatiePaneel.exporteer` post `weergave/export` en downloadt via
-  `downloadAntwoord` in `lib/api.ts` (Blob → `createObjectURL` → `<a download>`), het enige
-  downloadpatroon in de app. `ExportKnop` krijgt de download als `onDownload`; in de rondleiding is
-  die er niet en sluit het keuzepaneel zonder bestand.
-- De export draagt het **volledige spoor** per markering en **met welk model** de agent het voorstel
-  maakte (`geproduceerd_door`), in dezelfde leesbare namen als de Waarom-uitklap: CSV met eigen
-  herkomstkolommen, PDF met een herkomstzin, beurtmeting en dekking, JSON v3 met schema
-  (`GET export-schema`), TriG met de lagen zoals de kennisgraaf ze krijgt.
-
 ### Het werkgebied exporteren
 
-*Exporteren* in de kop van het werkgebied (`ProjectKop`) en het menu ⋯ van het werkgebiedpaneel naast het gesprek bieden naast de
-Markdown van het dossier de **PDF van het werkgebied** en **Rapport als Markdown** (`exporteerWerkgebied`, `GET …/export`). Beide
-komen uit één document in de api (`api/app/werkgebied_rapport.py`, ADR-009), dus met dezelfde inhoud; *Kopieer* en *Download als
-Markdown* blijven het korte dossier uit `lib/artefactMarkdown.ts`. Eén keuze (WA TRM H1, 8 nov 2026): standaard staat alleen in het
-rapport wat een jurist beoordeelde; het vinkje *Met de voorstellen van Lex* (`voorstellenKeuze` op `ExportKnop`) vraagt
-`inhoud=alles`. Het rapport
-gaat over de stand van nu en staat daarom niet op een oude versie. De route krijgt een ruime timeout, want hij leest de bronbomen.
+De enige export in de werkplek (besluit gebruiker 9 dec 2026): de **PDF van het werkgebied**, bovenaan in het menu ⋯ van
+`ProjectKop` (`exporteerWerkgebied`, `GET …/export`). Hij komt uit één document in de api (`api/app/werkgebied_rapport.py`,
+ADR-009). Standaard staat alleen in het rapport wat een jurist beoordeelde (WA TRM H1, 8 nov 2026); het vinkje *Met de
+voorstellen van Lex* (`voorstellenKeuze` op `ExportRegels`) vraagt `inhoud=alles`. Het rapport gaat over de stand van nu.
+De route krijgt een ruime timeout, want hij leest de bronbomen. De andere exportroutes van de api (annotatie, begrippen,
+open punten, validatiegevallen, herleiding, het diagram) blijven bestaan, maar de werkplek biedt ze niet aan.
 
 ## De samenhangsgraaf (sigma.js)
 

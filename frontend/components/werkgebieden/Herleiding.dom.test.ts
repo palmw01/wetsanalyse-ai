@@ -2,11 +2,11 @@
 //
 // De tab Herleiding van het analysedossier (G4): per soort of per scenario, een rij zonder bron bovenaan, de ketens tot de
 // bepaling, en de csv.
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createElement as h } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const api = vi.hoisted(() => ({ herleiding: vi.fn(), exportHerleiding: vi.fn() }));
+const api = vi.hoisted(() => ({ herleiding: vi.fn() }));
 vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), ...api }));
 
 import { Herleiding } from "./Herleiding";
@@ -45,7 +45,7 @@ describe("herleiding", () => {
     expect(container.querySelector('[data-schakel="bronnode"]')?.textContent).toContain("om te analyseren");
   });
 
-  it("wisselt naar per scenario en exporteert de csv van die ingang", async () => {
+  it("wisselt naar per scenario", async () => {
     api.herleiding.mockImplementation(async (_wg: string, ingang: string) => antwoord(ingang, ingang === "scenario"
       ? [{ soort: "scenario", id: "s1", label: "S01 Uitstel verleend", rijen: [{ ...zonder, soort: "stap", id: "st-1", label: "S01.1", scenario_id: "s1" }] }]
       : []));
@@ -53,9 +53,7 @@ describe("herleiding", () => {
     expect(await screen.findByText(/Nog geen begrippen, regels/)).toBeTruthy();
     fireEvent.click(screen.getByText("Per scenario"));
     expect(await screen.findByText("S01 Uitstel verleend")).toBeTruthy();
-    fireEvent.click(screen.getByText("Exporteren"));
-    fireEvent.click(await screen.findByText("CSV"));
-    await waitFor(() => expect(api.exportHerleiding).toHaveBeenCalledWith("wg1", "scenario"));
+    expect(screen.queryByLabelText("Exporteren")).toBeNull();
   });
 
   it("een laadfout zegt het", async () => {

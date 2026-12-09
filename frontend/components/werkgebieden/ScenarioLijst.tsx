@@ -4,26 +4,19 @@ import { LaadStand } from "@/components/ui/LaadStand";
 import { Leeg } from "@/components/ui/Leeg";
 import { StatusLabel } from "@/components/ui/Lijst";
 import { Kaart, ObjectRij, ObjectRijen } from "@/components/ui/Pagina";
-import { ExportKnop } from "@/components/werkplek/ExportKnop";
-import { downloadTekst } from "@/lib/api";
 import { aantal } from "@/lib/aantal";
-import { bestandsnaam } from "@/lib/artefactMarkdown";
-import { SCENARIO_STATUS_LABEL, SCENARIO_STATUS_TOON, scenarioSoort, scenariosAlsMarkdown, type Scenario } from "@/lib/scenario";
+import { SCENARIO_STATUS_LABEL, SCENARIO_STATUS_TOON, scenarioSoort, type Scenario } from "@/lib/scenario";
 import { useScenarios } from "@/lib/useScenario";
 import { ScenarioSignalen, useScenarioControle, type KoppelWerkgebied } from "@/components/werkgebieden/ScenarioKoppeling";
 import { scenarioPad } from "@/lib/werkgebiedPaden";
 
 /** De juridische scenario's van een werkgebied (G10b): het happy scenario eerst, dan de varianten van gangbaar naar
  *  zeldzaam. Een rij opent het scenario. Eén inhoud voor de artefactpagina en het paneel naast het gesprek. */
-export function ScenarioLijst({ werkgebiedId, naam, onOpen, opname, zonderExport = false, wg, onGewijzigd }: {
+export function ScenarioLijst({ werkgebiedId, onOpen, opname, wg, onGewijzigd }: {
   werkgebiedId: string;
-  /** De naam van het werkgebied, voor de kop van de export. */
-  naam: string;
   /** Naast het gesprek: een scenario opent in hetzelfde paneel in plaats van op zijn pagina. */
   onOpen?: (s: Scenario) => void;
   opname?: Scenario[];
-  /** Naast het gesprek staat de export in het menu ⋯ van de paneelkop. */
-  zonderExport?: boolean;
   /** Op de pagina: het werkgebied, voor het signaalblok van 1e (G10d) boven de lijst, met de handelingen erin. */
   wg?: KoppelWerkgebied;
   /** Na een handeling in het signaalblok: het werkgebied opnieuw laden. */
@@ -33,17 +26,10 @@ export function ScenarioLijst({ werkgebiedId, naam, onOpen, opname, zonderExport
   const { controle, laad: laadControle } = useScenarioControle(wg && !opname ? werkgebiedId : undefined, wg?.revisie);
   const naWijziging = () => { laad(); laadControle(); onGewijzigd?.(); };
   if (!scenarios) return <LaadStand wat="De scenario's" fout={fout} onOpnieuw={laad} skelet="rijen" />;
-  const json = async () => downloadTekst(JSON.stringify({ scenarios }, null, 2),
-    bestandsnaam(`Juridische scenario's ${naam}`, "json"), "application/json");
   return (<>
     {wg && <ScenarioSignalen wg={wg} controle={controle} scenarios={scenarios} naWijziging={naWijziging} />}
     <Kaart titel="Scenario's" telling={scenarios.length} data-scenario-lijst
-      toelichting="Het happy scenario eerst, dan de varianten van gangbaar naar zeldzaam."
-      acties={scenarios.length > 0 && !zonderExport && (
-        <ExportKnop titel="Juridische scenario's" onFout={() => undefined}
-          formaten={[{ formaat: "json", label: "JSON", uitleg: "de scenario's, machineleesbaar" }]}
-          markdown={() => scenariosAlsMarkdown(scenarios, naam)} onDownload={json} />
-      )}>
+      toelichting="Het happy scenario eerst, dan de varianten van gangbaar naar zeldzaam.">
       {scenarios.length ? (
         <ObjectRijen label="Juridische scenario's">
           {scenarios.map((s) => {

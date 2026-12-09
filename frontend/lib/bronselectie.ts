@@ -100,7 +100,7 @@ export interface BronselectieOverzicht {
   zoekdekking: Zoekdekking;
 }
 
-export const VOORTGANG_LABEL: Record<Voortgang, string> = {
+const VOORTGANG_LABEL: Record<Voortgang, string> = {
   niet_gestart: "Nog niet gestart",
   in_behandeling: "In behandeling",
   voorlopig_afgerond: "Voorlopig afgerond",

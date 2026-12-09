@@ -369,7 +369,8 @@ try {
   await page.goto(`${base}/werkgebieden/wg1`);
   // Het rapport: standaard alleen wat een jurist beoordeelde, met het vinkje ook de voorstellen van Lex (WA TRM H1).
   const exporteer = async (met) => {
-    await page.getByRole("button", { name: "Exporteren" }).first().click();
+    // De enige export: de PDF van het werkgebied, in het menu ⋯ van de kop (9 dec 2026).
+    await page.locator("[data-paginakop]").getByRole("button", { name: "Meer voor dit werkgebied" }).click();
     if (met) await page.locator("[data-met-voorstellen]").click();
     await page.getByRole("menuitem", { name: /PDF van het werkgebied/ }).click();
     for (let i = 0; i < 60 && !requests.some((r) => r.p.endsWith("/export") && r.q.includes(`inhoud=${met ? "alles" : "beoordeeld"}`)); i++)
@@ -420,12 +421,18 @@ try {
   // Vanaf de annotatie: opnemen in een werkgebied dat daar niet in beeld is. Iemand anders wijzigt het
   // tussendoor (412); de pagina haalt de revisie opnieuw op en probeert het één keer opnieuw.
   // Artikel 9 is net weggehaald; artikel 3 staat er al als contextbron, dus dat geeft de 409-melding.
+  // *Opnemen in werkgebied…* staat in het menu ⋯ van de kop (9 dec 2026) en opent een venster.
+  const opnemen = async () => {
+    await page.locator("[data-paneel-kop] [data-meer-knop]").first().click();
+    await page.getByRole("menuitem", { name: "Opnemen in werkgebied…" }).click();
+    await page.locator("[data-opnemen-venster]").waitFor();
+  };
   await page.goto(`${base}/annotaties/node?bron_iri=${encodeURIComponent(IRI3)}`);
-  await page.getByRole("button", { name: "Opnemen in werkgebied" }).click();
+  await opnemen();
   await page.getByRole("list", { name: "Werkgebieden" }).getByRole("button", { name: /Invordering bij nalatigheid/ }).click();
   await melding("met een andere rol of een ander bereik");
   await page.goto(`${base}/annotaties/node?bron_iri=${encodeURIComponent(IRI9)}`);
-  await page.getByRole("button", { name: "Opnemen in werkgebied" }).click();
+  await opnemen();
   await page.getByRole("list", { name: "Werkgebieden" }).getByRole("button", { name: /Invordering bij nalatigheid/ }).waitFor();
   volgendeConflict = true;
   const voor = requests.filter((r) => r.m === "POST" && r.p.endsWith("/bronnen")).length;
@@ -441,14 +448,38 @@ try {
   await page.getByRole("navigation", { name: "Werkgebied" }).getByRole("link", { name: "Bronnen (3)" }).waitFor();
   await foto("werkgebied-mobiel");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
-  // Exporteren en ⋯ delen één rij boven de hoofdknoppen, die op volle breedte blijven (6 nov 2026).
+  // ⋯ (met de PDF erin, 9 dec 2026) staat rechts boven de hoofdknoppen, die op volle breedte blijven (6 nov 2026).
   const kop = page.locator("[data-paginakop]");
-  const expKnop = await kop.getByRole("button", { name: "Exporteren" }).boundingBox();
+  assert.equal(await kop.getByRole("button", { name: "Exporteren" }).count(), 0, "geen losse knop Exporteren");
   const meerKnop = await kop.getByRole("button", { name: "Meer voor dit werkgebied" }).boundingBox();
   const hoofdKnop = await kop.getByRole("link", { name: "Nieuw gesprek" }).boundingBox();
-  assert.ok(Math.abs((expKnop.y + expKnop.height / 2) - (meerKnop.y + meerKnop.height / 2)) <= 1, "Exporteren en ⋯ op één rij");
-  assert.ok(meerKnop.x > expKnop.x + expKnop.width, "⋯ staat rechts");
+  assert.ok(meerKnop.y + meerKnop.height <= hoofdKnop.y, "⋯ staat boven de hoofdknop");
+  assert.ok(Math.abs((meerKnop.x + meerKnop.width) - (hoofdKnop.x + hoofdKnop.width)) <= 1, "⋯ staat rechts");
   assert.ok(hoofdKnop.width > 300, "de hoofdknop blijft op volle breedte");
+  await kop.getByRole("button", { name: "Meer voor dit werkgebied" }).click();
+  const paneel = await page.getByRole("menu").boundingBox();
+  assert.ok(paneel.x >= 0 && paneel.x + paneel.width <= 390, `het menu past op het scherm (${JSON.stringify(paneel)})`);
+  await foto("werkgebied-mobiel-menu");
+  await page.keyboard.press("Escape");
+  // Tablet en desktop: ⋯ staat als laatste in de rij van de kop, naast *Nieuw gesprek*, en het menu past in beeld.
+  for (const [breedte, hoogte] of [[768, 1024], [1280, 900]]) {
+    await page.setViewportSize({ width: breedte, height: hoogte });
+    await page.goto(`${base}/werkgebieden/wg1`);
+    const meer = kop.getByRole("button", { name: "Meer voor dit werkgebied" });
+    await meer.waitFor();
+    const m = await meer.boundingBox();
+    const n = await kop.getByRole("link", { name: "Nieuw gesprek" }).boundingBox();
+    assert.ok(Math.abs((m.y + m.height / 2) - (n.y + n.height / 2)) <= 1, `${breedte}: ⋯ en Nieuw gesprek op één rij`);
+    assert.ok(m.x > n.x + n.width, `${breedte}: ⋯ staat als laatste`);
+    await meer.click();
+    const p = await page.getByRole("menu").boundingBox();
+    assert.ok(p.x >= 0 && p.x + p.width <= breedte, `${breedte}: het menu past (${JSON.stringify(p)})`);
+    await foto(`werkgebied-${breedte}-menu`);
+    await page.keyboard.press("Escape");
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${base}/werkgebieden/wg1`);
+  await page.locator("[data-tabrij]").waitFor();
   // De tabbalk schuift alleen horizontaal: vijf tabs, geen verticale scroll in de rij (3 nov 2026).
   const rij = page.locator("[data-tabrij]");
   assert.equal(await rij.getByRole("link").count(), 5);

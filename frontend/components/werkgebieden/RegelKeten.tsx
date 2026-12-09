@@ -5,12 +5,9 @@ import { LaadStand } from "@/components/ui/LaadStand";
 import { StatusLabel } from "@/components/ui/Lijst";
 import { Melding } from "@/components/ui/Melding";
 import { Kaart, ObjectRij, ObjectRijen } from "@/components/ui/Pagina";
-import { ExportKnop } from "@/components/werkplek/ExportKnop";
-import { downloadTekst } from "@/lib/api";
 import { aantal } from "@/lib/aantal";
-import { bestandsnaam } from "@/lib/artefactMarkdown";
 import {
-  REGEL_SOORT_LABEL, REGEL_STATUS_LABEL, REGEL_STATUS_TOON, buren, inKetenVolgorde, regelsAlsMarkdown,
+  REGEL_SOORT_LABEL, REGEL_STATUS_LABEL, REGEL_STATUS_TOON, buren, inKetenVolgorde,
   type Regel, type RegelKeten as Keten,
 } from "@/lib/regels";
 import { useRegelKeten } from "@/lib/useRegel";
@@ -19,23 +16,17 @@ import { regelPad } from "@/lib/werkgebiedPaden";
 /** De afleidingsregels van een werkgebied als keten (ADR-018 §6): de regels van onder naar boven, zodat elke regel staat
  *  na de regels waarvan hij een uitkomst gebruikt; de basisgegevens (invoer die geen regel afleidt) en de signalen
  *  (dezelfde uitvoer, een kring). Een rij opent de regel. Eén inhoud voor de pagina en het paneel naast het gesprek. */
-export function RegelKeten({ werkgebiedId, naam, onOpen, opname, zonderExport = false }: {
+export function RegelKeten({ werkgebiedId, onOpen, opname }: {
   werkgebiedId: string;
-  /** De naam van het werkgebied, voor de kop van de export. */
-  naam: string;
   /** Naast het gesprek: een regel opent in hetzelfde paneel in plaats van op zijn pagina. */
   onOpen?: (r: Regel) => void;
   opname?: { regels: Regel[]; keten: Keten | null };
-  /** Naast het gesprek staat de export in het menu ⋯ van de paneelkop. */
-  zonderExport?: boolean;
 }) {
   const { regels, keten, fout, laad } = useRegelKeten(werkgebiedId, opname);
   if (!regels) return <LaadStand wat="De afleidingsregels" fout={fout} onOpnieuw={laad} skelet="rijen" />;
 
   const actief = regels.filter((r) => r.status !== "afgewezen" && r.status !== "vervangen");
   const weg = regels.filter((r) => !actief.includes(r));
-  const json = async () => downloadTekst(JSON.stringify({ regels, keten }, null, 2),
-    bestandsnaam(`Afleidingsregels ${naam}`, "json"), "application/json");
 
   const rij = (r: Regel, i?: number) => {
     const b = keten ? buren(keten, r.id) : null;
@@ -55,9 +46,7 @@ export function RegelKeten({ werkgebiedId, naam, onOpen, opname, zonderExport = 
     <div className="space-y-4" data-regel-keten-lijst>
       {keten?.signalen.map((s, i) => <Melding key={i} type="waarschuwing" data-keten-signaal={s.soort}>{s.melding}</Melding>)}
       <Kaart titel="Regels in de volgorde van de keten" telling={actief.length}
-        toelichting="Van onder naar boven: een regel staat na de regels waarvan hij een uitkomst gebruikt."
-        acties={regels.length > 0 && !zonderExport && <ExportKnop titel="Afleidingsregels" formaten={[{ formaat: "json", label: "JSON", uitleg: "de regels en de keten, machineleesbaar" }]}
-          markdown={() => regelsAlsMarkdown(regels, keten, naam)} onDownload={json} onFout={() => undefined} />}>
+        toelichting="Van onder naar boven: een regel staat na de regels waarvan hij een uitkomst gebruikt.">
         {actief.length
           ? <ObjectRijen label="Afleidingsregels">{inKetenVolgorde(actief, keten).map((r, i) => rij(r, i))}</ObjectRijen>
           : <Leeg kader>Nog geen afleidingsregels. Vraag Lex in het gesprek om ze op te stellen.</Leeg>}

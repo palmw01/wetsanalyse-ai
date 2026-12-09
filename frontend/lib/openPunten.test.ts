@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   BLOKKERENDE_STANDEN, BRONSOORT_LABEL, METHODE_LABEL, VORM_LABEL, aanSoorten, aanhakingTekst, besluitFout, blokkeert,
-  alleOnderbouwing, filterPunten, inhoudMetToets, keuzeZin, uitkomstUitVondsten, vondstenVoor, nieuwePuntInhoud, nieuwFout, ordenPunten, puntenAlsMarkdown, puntenBij, telPer, vraagOnderwerp, kanOnderbouwen, onderbouwOnderwerp,
+  alleOnderbouwing, filterPunten, inhoudMetToets, keuzeZin, uitkomstUitVondsten, vondstenVoor, nieuwePuntInhoud, nieuwFout, ordenPunten, puntenBij, telPer, vraagOnderwerp, kanOnderbouwen, onderbouwOnderwerp,
   type OpenPunt,
 } from "./openPunten";
 
@@ -61,16 +61,11 @@ describe("het besluit", () => {
     expect(besluitFout(p, { gekozen: "", motivering: "", methode: null })).toBe("Zeg hoe het verder gaat.");
     expect(besluitFout(p, { gekozen: "", motivering: "Vragen bij de kennisgroep", methode: null })).toBeNull();
   });
-  it("de zin van een genomen keuze, en de export als lijst", () => {
+  it("de zin van een genomen keuze", () => {
     const p = punt({ id: "p1", status: "gekozen",
       keuze: { gekozen: "B", motivering: "Volgt uit lid 2.", methode: "grammaticaal", door: "jurist", op: null } },
     { te_toetsen: [{ bronsoort: "wetsgeschiedenis", omschrijving: "MvT", getoetst: false, uitkomst: "" }] });
     expect(keuzeZin(p)).toBe("Lezing B (grammaticaal): Volgt uit lid 2.");
-    const md = puntenAlsMarkdown([p]);
-    expect(md).toContain("- Interpretatiekeuze (gekozen): Telt een deelbetaling?");
-    expect(md).toContain("  - Gekozen: Lezing B (grammaticaal): Volgt uit lid 2.");
-    expect(md).toContain("  - Nog te toetsen: wetsgeschiedenis (MvT)");
-    expect(md).not.toMatch(/^\|/m);
   });
 });
 

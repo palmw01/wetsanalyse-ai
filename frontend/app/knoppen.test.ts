@@ -29,17 +29,18 @@ describe("één bedieningsstijl", () => {
     expect(bron("components/ui/Button.tsx")).not.toMatch(/rounded-button/);
   });
 
-  // Besluit gebruiker 6 nov 2026: Exporteren en ⋯ krijgen op een telefoon geen eigen regel.
-  it("in de kop van een pagina staan Exporteren en ⋯ samen in KleineActies", () => {
-    for (const pad of ["components/werkgebieden/ProjectKop.tsx", "components/werkgebieden/BegripPagina.tsx",
-      "components/begrippen/BegripGeneriekPagina.tsx"]) {
-      const code = bron(pad);
-      expect(code, pad).toMatch(/<KleineActies/);
-      expect(code, pad).toMatch(/links=\{<ExportKnop/);
-      expect(code, pad).toMatch(/rechts=\{<(MeerMenu|BegripMenu)/);
-    }
-    const regel = bron("components/ui/Pagina.tsx");
-    expect(regel).toMatch(/flex items-center justify-between gap-2 sm:contents/);
+  // Besluit gebruiker 6 nov 2026: een klein gereedschap krijgt op een telefoon geen eigen regel. Besluit 9 dec 2026:
+  // De enige export is de PDF van het werkgebied, in het menu ⋯ van zijn kop (besluit gebruiker 9 dec 2026): geen
+  // exportknop, geen kopie als Markdown en geen JSON, CSV of Turtle per artefact.
+  it("de enige export is de PDF van het werkgebied, onder het menu ⋯", () => {
+    const gebruikers = readdirSync(join(ROOT, "components"), { recursive: true }).map(String)
+      .filter((f) => /\.tsx$/.test(f) && !/\.test\./.test(f) && /<ExportRegels\b|<ExportKnop\b/.test(bron(`components/${f}`)));
+    expect(gebruikers).toEqual(["werkgebieden/ProjectKop.tsx"]);
+    const kop = bron("components/werkgebieden/ProjectKop.tsx");
+    expect(kop).toMatch(/rechts=\{<MeerMenu[\s\S]*<ExportRegels\b/);
+    expect(bron("lib/werkgebied.ts")).toMatch(/WERKGEBIED_EXPORT_FORMATEN[^=]*= \[\s*\{ formaat: "pdf"[^\]]*\];/);
+    expect(bron("components/werkplek/ExportKnop.tsx")).not.toMatch(/export function ExportKnop|Kopieer als Markdown/);
+    expect(bron("components/ui/Pagina.tsx")).toMatch(/flex items-center justify-end gap-2 sm:contents/);
   });
 
   // 7 nov 2026: de panelen staan naast de tabkolom, dus `sm:` zegt niets over de ruimte: op 640 px is de kolom 325 px

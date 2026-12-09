@@ -6,29 +6,19 @@ import { FilterChip, KeuzeRij } from "@/components/ui/FilterChip";
 import { Field, Select } from "@/components/ui/Field";
 import { LaadStand } from "@/components/ui/LaadStand";
 import { Leeg } from "@/components/ui/Leeg";
-import { Lijst, Regel, Regels } from "@/components/ui/Lijst";
-import { Melding } from "@/components/ui/Melding";
+import { Lijst } from "@/components/ui/Lijst";
 import { Kaart } from "@/components/ui/Pagina";
 import { PuntRij } from "@/components/werkgebieden/OpenPunten";
-import { ExportKnop } from "@/components/werkplek/ExportKnop";
 import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
-import { exportOpenPunten, foutTekst, lijstOpenPunten } from "@/lib/api";
+import { foutTekst, lijstOpenPunten } from "@/lib/api";
 import { aantal } from "@/lib/aantal";
 import {
   AAN_LABEL, ADRES_LABEL, OPEN_PUNT_STATUS_LABEL, SOORT_KEUZES, aanSoorten, filterPunten, ordenPunten, telPer, vraagOnderwerp,
-  type AanSoort, type Adres, type Geadresseerde, type OpenPunt, type OpenPuntSoort, type OpenPuntStatus, type PuntFilter,
+  type AanSoort, type Adres, type OpenPunt, type OpenPuntSoort, type OpenPuntStatus, type PuntFilter,
 } from "@/lib/openPunten";
 
 const WAT = "De lijst van open punten";
 const ADRESSEN: Adres[] = ["beleid", "wetgever", "intern"];
-const LIJST_VOOR: { aan: Geadresseerde; uitleg: string }[] = [
-  { aan: "beleid", uitleg: "Het ontbrekende uitvoeringsbeleid, met de vorm, en de keuzes die in een beleidsregel horen." },
-  { aan: "wetgever", uitleg: "Wat de wet zelf open laat of tegenspreekt: een signaal voor wie de wet wijzigt." },
-];
-const FORMATEN = [
-  { formaat: "pdf" as const, label: "PDF", uitleg: "de besloten punten, met de opmaak van het rapport" },
-  { formaat: "md" as const, label: "Markdown", uitleg: "dezelfde lijst, om in een eigen document te plakken" },
-];
 
 /** Het artefact *Open punten* van een werkgebied (G1, plan methode-gaten): alles wat de analyse niet stil mag beslissen,
  *  over regels, begrippen, markeringen en deelvragen heen. Filteren op aan wie het gaat, de soort, de stand en waar het
@@ -42,7 +32,6 @@ export function OpenPuntenLijst({ werkgebiedId, naam, alleenLezen = false }: {
 }) {
   const [punten, setPunten] = useState<OpenPunt[] | null>(null);
   const [fout, setFout] = useState<string | null>(null);
-  const [exportFout, setExportFout] = useState<string | null>(null);
   const [lading, setLading] = useState(0);
   const [f, setF] = useState<PuntFilter>({});
   const laad = useCallback(() => setLading((n) => n + 1), []);
@@ -111,22 +100,6 @@ export function OpenPuntenLijst({ werkgebiedId, naam, alleenLezen = false }: {
             ? "Geen open punten met deze filters."
             : "Nog geen open punten. Een punt leg je vast bij de regel, het begrip of de markering, of Lex stelt het voor in het gesprek."}</Leeg>
         )}
-      </Kaart>
-      <Kaart titel="Lijsten voor buiten"
-        toelichting="Alleen wat de jurist besloot; wat nog open staat, telt het document mee maar staat er niet in.">
-        {exportFout && <Melding type="waarschuwing" compact className="mb-2">{exportFout}</Melding>}
-        <Regels className="text-sm" data-oplevering>
-          {LIJST_VOOR.map(({ aan, uitleg }) => (
-            <Regel key={aan} naam={ADRES_LABEL[aan]} data-oplevering-voor={aan}>
-              <span className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <span className="text-muted">{uitleg}</span>
-                <ExportKnop titel={`Open punten ${ADRES_LABEL[aan].toLowerCase()}`} formaten={FORMATEN}
-                  onDownload={(formaat) => exportOpenPunten(werkgebiedId, aan, formaat === "pdf" ? "pdf" : "md")}
-                  onFout={setExportFout} />
-              </span>
-            </Regel>
-          ))}
-        </Regels>
       </Kaart>
     </div>
   );

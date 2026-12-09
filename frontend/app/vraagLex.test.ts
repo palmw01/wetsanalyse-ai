@@ -44,7 +44,7 @@ describe("één Vraag Lex", () => {
   it("de kop van venster, annotatie en werkgebiedpaneel draagt de knop", () => {
     for (const p of ["components/werkplek/ContextPaneel.tsx", "components/annotaties/NodeAnnotatiePaneel.tsx",
       "components/werkplek/WerkgebiedArtefactPaneel.tsx"]) {
-      expect(bron(p), p).toMatch(/<VraagLexKnop onderwerp=/);
+      expect(bron(p), p).toMatch(/<VraagLexKnop (primair=\{primair\} [^>]*)?onderwerp=/);
     }
   });
 

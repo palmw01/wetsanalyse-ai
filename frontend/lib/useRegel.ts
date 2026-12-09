@@ -29,12 +29,14 @@ export function useRegel({ werkgebiedId, regelId, opname }: { werkgebiedId: stri
 
   const laad = useCallback(() => setLading((n) => n + 1), []);
 
-  const muteer = useCallback(async (actie: (revisie: number) => Promise<Regel>, gelukt?: string): Promise<boolean> => {
+  const muteer = useCallback(async (actie: (revisie: number) => Promise<Regel | void>, gelukt?: string): Promise<boolean> => {
     if (!regel || opname) return false;
     setMelding(null);
     setBezig(true);
     try {
-      setRegel(await actie(regel.revisie));
+      // Zonder nieuwe stand (verwijderen) blijft de regel in beeld tot de pagina wegnavigeert.
+      const nu = await actie(regel.revisie);
+      if (nu) setRegel(nu);
       if (gelukt) setMelding({ type: "bevestiging", tekst: gelukt });
       return true;
     } catch (e) {
