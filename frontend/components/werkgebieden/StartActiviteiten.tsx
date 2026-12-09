@@ -23,8 +23,9 @@ import type { ActiviteitenKeuze } from "@/lib/types";
 const STAND_LABEL = {
   geen_advies: { toon: "neutraal", tekst: "Geen advies" },
   voorstel: { toon: "geel", tekst: "Voorstel" },
-  // Een stand, geen oordeel: overnemen of afwijken is allebei goed, dus neutraal (melding gebruiker 9 dec 2026).
-  overgenomen: { toon: "neutraal", tekst: "Advies overgenomen" },
+  // Een stand, geen oordeel: overnemen of afwijken is allebei goed, dus neutraal (melding gebruiker 9 dec 2026). Het advies
+  // overnemen is de gewone gang: daar staat geen label bij, de gekozen set zegt het al (verzoek gebruiker 9 dec 2026).
+  overgenomen: null,
   aangepast: { toon: "neutraal", tekst: "Eigen set" },
 } as const;
 
@@ -83,7 +84,7 @@ export function StartActiviteiten({ alleenLezen = false }: { alleenLezen?: boole
     <Kaart titel="Startactiviteiten" data-kaart="startactiviteiten"
       meer={alleenLezen ? { href: artefactPad(wg.id, "dossier"), label: "Dossier" } : undefined}
       acties={<>
-        <StatusLabel toon={STAND_LABEL[s].toon}>{STAND_LABEL[s].tekst}</StatusLabel>
+        {STAND_LABEL[s] && <StatusLabel toon={STAND_LABEL[s].toon}>{STAND_LABEL[s].tekst}</StatusLabel>}
         {!alleenLezen && !bewerk.open && <BewerkKnop wat="Startactiviteiten" onClick={bewerk.start} />}
       </>}>
       {!bewerk.open && (

@@ -123,7 +123,8 @@ try {
   await kaart.locator("[data-startactiviteiten-overnemen]").click();
   await kaart.locator("[data-startactiviteiten-set]").waitFor();
   assert.deepEqual(patches.at(-1).activiteiten, { gekozen: ADVIES.activiteiten, redenen: {} });
-  await kaart.getByText("Advies overgenomen").waitFor();
+  await kaart.locator("[data-startactiviteiten-set]").waitFor();
+  assert.equal(await kaart.getByText("Advies overgenomen").count(), 0, "geen label bij het overgenomen advies");
   // Na de keuze: het open punt is weg (het hielp bij het kiezen), de notities staan bij de gekozen activiteiten.
   assert.equal(await kaart.getByText(ADVIES.open_punt).count(), 0, "na de keuze geen open punt meer");
   await kaart.locator("[data-startactiviteiten-set]").getByText("alleen gegevensmodel en regelmodel").waitFor();
