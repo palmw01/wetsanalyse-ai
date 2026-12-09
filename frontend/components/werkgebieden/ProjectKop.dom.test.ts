@@ -67,13 +67,16 @@ describe("het formulier", () => {
     fireEvent.change(screen.getByDisplayValue("Box 3"), { target: { value: "  Box 3 sparen " } });
     expect(onOnbewaard).toHaveBeenLastCalledWith(true);
     fireEvent.change(screen.getByDisplayValue("heffing"), { target: { value: "aanslag" } });
-    fireEvent.change(screen.getByDisplayValue("Wetswijziging"), { target: { value: "Arrest Hoge Raad" } });
+    // Aanleiding, context en doel horen bij de startactiviteiten, niet bij de analyseopdracht (9 dec 2026).
+    expect(screen.queryByDisplayValue("Wetswijziging")).toBeNull();
+    fireEvent.change(screen.getByDisplayValue("Wie betaalt?"), { target: { value: "Wie betaalt de aanslag?" } });
     expect(await screen.findByText(/uit belastingrecht/)).toBeTruthy();
     fireEvent.click(screen.getByText("Overnemen"));
     expect(document.querySelector("[data-thema-voorstel]")).toBeNull();
     fireEvent.click(screen.getByText("Opslaan"));
     await waitFor(() => expect(onBewaar).toHaveBeenCalled());
-    expect(onBewaar.mock.calls[0][0]).toMatchObject({ naam: "Box 3 sparen", gebeurtenis: "aanslag", aanleiding: "Arrest Hoge Raad", thema: eerste.hoofd.uri });
+    expect(onBewaar.mock.calls[0][0]).not.toHaveProperty("aanleiding");
+    expect(onBewaar.mock.calls[0][0]).toMatchObject({ naam: "Box 3 sparen", gebeurtenis: "aanslag", analysevraag: "Wie betaalt de aanslag?", thema: eerste.hoofd.uri });
   });
 
   it("de versie: peildatum en status; leeg zet de peildatum terug; Ctrl+Enter slaat op", async () => {

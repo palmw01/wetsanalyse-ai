@@ -22,7 +22,22 @@ describe("artefacten als Markdown", () => {
     expect(md).toContain("1. Op welke rekening? (in behandeling)");
     expect(md).not.toContain("Weg");
     expect(md).not.toContain("**Context**");
+    expect(md).not.toContain("## Startactiviteiten");
     expect(md).not.toMatch(/\|/);
+  });
+
+  it("het dossier: de startactiviteiten in een eigen deel, vóór de analyseopdracht, elk gegeven één keer", () => {
+    const wg = { ...WG, aanleiding: "Een wetswijziging", aanleiding_code: "it_volgens_wet", context: "Invordering",
+      doel_codes: ["webservices"], typologie: "it_herbouw", activiteiten: { gekozen: ["1a"], redenen: {} } } as unknown as Werkgebied;
+    const md = dossierAlsMarkdown(wg);
+    const start = md.indexOf("## Startactiviteiten"), opdracht = md.indexOf("## Analyseopdracht");
+    expect(start).toBeGreaterThan(-1);
+    expect(start).toBeLessThan(opdracht);
+    expect(md).toContain("**Context**\n\nInvordering");
+    expect(md).toContain("Bruikbaar voor de bouw van webservices");
+    expect(md).toContain("**Projecttypologie**\n\nIT vernieuwen of herbouwen");
+    expect(md.match(/\*\*Aanleiding\*\*/g)?.length).toBe(1);
+    expect(md.slice(opdracht)).not.toContain("Een wetswijziging");
   });
 
   it("de bronselectie: per deelvraag bronnen per rol en de voorstellen met hun zoekvraag", () => {

@@ -50,6 +50,19 @@ describe("startactiviteiten", () => {
     await waitFor(() => expect(api.wijzigWerkgebied).toHaveBeenCalledWith("wg1", { verwachte_revisie: 3, typologie: "it_herbouw" }));
   });
 
+  it("startactiviteit a staat hier en nergens anders: aanleiding, context en doel in één formulier", async () => {
+    zet(wg({ aanleiding: "Een wetswijziging", context: "", doel: "", doel_codes: ["webservices"] } as Partial<Werkgebied>));
+    render(h(StartActiviteiten));
+    expect(kaart().querySelector('[data-dossier-veld="aanleiding"]')?.textContent).toContain("Een wetswijziging");
+    expect(kaart().querySelector("[data-doel-codes]")?.textContent).toContain("Bruikbaar voor de bouw van webservices");
+    fireEvent.click(screen.getByRole("button", { name: "Startactiviteiten bewerken" }));
+    fireEvent.change(kaart().querySelector("[data-startactiviteiten-context]") as HTMLTextAreaElement, { target: { value: "Invordering " } });
+    fireEvent.click(kaart().querySelector('[data-doel="webservices"]') as HTMLInputElement);
+    fireEvent.click(screen.getByText("Opslaan"));
+    await waitFor(() => expect(api.wijzigWerkgebied).toHaveBeenCalledWith("wg1",
+      { verwachte_revisie: 3, context: "Invordering", doel_codes: [] }));
+  });
+
   it("de set samenstellen: een afwijking vraagt een reden; Annuleren laat alles staan", async () => {
     zet(wg({ aanleiding_code: "", activiteiten_advies: null } as Partial<Werkgebied>));
     render(h(StartActiviteiten));

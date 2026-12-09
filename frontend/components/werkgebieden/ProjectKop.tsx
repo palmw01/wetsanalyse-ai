@@ -22,7 +22,10 @@ import { themaGroepen } from "@/lib/tooiThemas";
 import { documentStand } from "@/lib/useBijlagen";
 import type { ThemaVoorstel, Werkgebied, WerkgebiedStatus } from "@/lib/types";
 import { VERWIJDER_UITLEG, verwijderLabel } from "@/lib/verwijderen";
-import { DOSSIER_VELDEN, STATUS_LABEL, WERKGEBIED_EXPORT_FORMATEN, datumNl, type DossierVeld } from "@/lib/werkgebied";
+import { ANALYSEOPDRACHT_VELDEN, DOSSIER_HINT, STATUS_LABEL, WERKGEBIED_EXPORT_FORMATEN, datumNl } from "@/lib/werkgebied";
+
+/** De velden van de analyseopdracht (activiteit 1); aanleiding, context en doel bewerk je bij de startactiviteiten. */
+type OpdrachtVeld = (typeof ANALYSEOPDRACHT_VELDEN)[number]["veld"];
 import { ARTEFACT_SOORTEN, PROJECT_TABS, artefactPad, projectPad, type ProjectTab } from "@/lib/werkgebiedPaden";
 
 /** De kop van een werkgebied boven de vijf tabs (mock-up v4, `projectHead` + `tabbar`): de naam, één zin,
@@ -92,15 +95,6 @@ export function datum(iso: string | undefined): string {
   return datumKort(iso);
 }
 
-// Startactiviteit a en activiteit 1b: wat de velden vragen, in de woorden van de vraagkaarten.
-const DOSSIER_HINT: Partial<Record<DossierVeld, string>> = {
-  aanleiding: "waarom we analyseren",
-  context: "de situatie eromheen",
-  doel: "wat de analyse moet opleveren",
-  praktijkvoorbeeld: "hoe een burger of bedrijf het doorloopt",
-  gebeurtenis: "de handeling in de term van de wet, zoals kwijtschelding of verrekening",
-};
-
 type VoorbeeldRegel = { sleutel: string; id?: string; tekst: string };
 
 /** De praktijkvoorbeelden van een werkgebied als regels om te bewerken; een oudere api kent alleen het ene veld. */
@@ -120,18 +114,18 @@ export function teBewarenVoorbeelden(r: VoorbeeldRegel[]): { id?: string; tekst:
  *  slaat op; wat er onbewaard openstaat, meldt het formulier aan de bewaker van het werkgebied (`onOnbewaard`). */
 export function GegevensFormulier({ wg, deel = "dossier", onBewaar, onSluit, onOnbewaard }: {
   wg: Werkgebied;
-  /** Welk blok: `dossier` (de kaart *Analyseopdracht*: naam, dossiervelden, thema) of `versie` (de kaart *Versie*:
+  /** Welk blok: `dossier` (de kaart *Analyseopdracht*: naam, de velden van activiteit 1, thema) of `versie` (de kaart *Versie*:
    *  peildatum en status). Je bewerkt een gegeven op de plek waar het staat; het formulier stuurt alleen dat blok. */
   deel?: "dossier" | "versie";
   onBewaar: (w: Partial<{ naam: string; peildatum: string | null; status: WerkgebiedStatus; thema: string;
-    praktijkvoorbeelden: { id?: string; tekst: string }[] } & Record<DossierVeld, string>>) => Promise<void>;
+    praktijkvoorbeelden: { id?: string; tekst: string }[] } & Record<OpdrachtVeld, string>>) => Promise<void>;
   onSluit: () => void;
   onOnbewaard?: (onbewaard: boolean) => void;
 }) {
   const [naam, setNaam] = useState(wg.naam);
-  // Het dossier in één toestand: dezelfde velden en volgorde als de samenvatting (`DOSSIER_VELDEN`).
-  const [dossier, setDossier] = useState<Record<DossierVeld, string>>(
-    () => Object.fromEntries(DOSSIER_VELDEN.map(({ veld }) => [veld, wg[veld] ?? ""])) as Record<DossierVeld, string>);
+  // De analyseopdracht in één toestand: dezelfde velden en volgorde als de kaart (`ANALYSEOPDRACHT_VELDEN`).
+  const [dossier, setDossier] = useState<Record<OpdrachtVeld, string>>(
+    () => Object.fromEntries(ANALYSEOPDRACHT_VELDEN.map(({ veld }) => [veld, wg[veld] ?? ""])) as Record<OpdrachtVeld, string>);
   // G7: de praktijkvoorbeelden als lijst, van gangbaar naar zeldzaam. Een bestaand voorbeeld houdt zijn id (een scenario
   // verwijst ernaar); de api leidt `praktijkvoorbeeld` af uit de eerste.
   const [voorbeelden, setVoorbeelden] = useState(() => voorbeeldenVan(wg));
@@ -149,7 +143,7 @@ export function GegevensFormulier({ wg, deel = "dossier", onBewaar, onSluit, onO
   const voorgesteld = voorstel?.voorstel[0];
   const versie = deel === "versie";
   const begin = useMemo((): Record<string, unknown> => versie ? { peildatum: wg.peildatum ?? "", status: wg.status }
-    : { naam: wg.naam, thema: wg.thema ?? "", ...Object.fromEntries(DOSSIER_VELDEN.map(({ veld }) => [veld, wg[veld] ?? ""])),
+    : { naam: wg.naam, thema: wg.thema ?? "", ...Object.fromEntries(ANALYSEOPDRACHT_VELDEN.map(({ veld }) => [veld, wg[veld] ?? ""])),
       voorbeelden: teBewarenVoorbeelden(voorbeeldenVan(wg)) },
   [wg, versie]);
   const gewijzigd = isGewijzigd(begin, versie ? { peildatum, status }
@@ -183,7 +177,7 @@ export function GegevensFormulier({ wg, deel = "dossier", onBewaar, onSluit, onO
         </Field>
         {/* De tekstvakken groeien mee met hun inhoud: alles wat er staat is te zien, zonder te slepen. De gebeurtenis
             is één term ("kwijtschelding") en krijgt één regel. */}
-        {DOSSIER_VELDEN.map(({ veld, label }) => veld === "praktijkvoorbeeld" ? (
+        {ANALYSEOPDRACHT_VELDEN.map(({ veld, label }) => veld === "praktijkvoorbeeld" ? (
           <fieldset key={veld} className="space-y-1" data-praktijkvoorbeelden-invoer>
             <legend className="text-sm font-medium text-ink">Praktijkvoorbeelden</legend>
             <p className="text-xs text-muted">{DOSSIER_HINT[veld]}; van gangbaar naar zeldzaam, het eerste is het meest gangbaar.</p>

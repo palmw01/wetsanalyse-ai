@@ -36,18 +36,36 @@ export const STATUS_LABEL: Record<WerkgebiedStatus, string> = {
   afgerond: "Afgerond",
 };
 
-/** Het dossier van een werkgebied in de volgorde van de methode: startactiviteit a, de analysevraag, het
- *  praktijkvoorbeeld en de afbakening (spoor F, F2). Eén lijst voor de samenvatting (kop van de pagina
- *  en paneel naast het gesprek) en het formulier. */
-export const DOSSIER_VELDEN = [
+/** Startactiviteit a van de Leidraad (§2.2): aanleiding, context en doel. De aanleiding en het doel hebben ook een code
+ *  uit een vaste lijst (`aanleiding_code`, `doel_codes`); de tekst licht die toe. Ze staan in het blok
+ *  *Startactiviteiten*, samen met b (projecttypologie) en c (de activiteiten), en niet in de analyseopdracht. */
+export const STARTACTIVITEIT_A_VELDEN = [
   { veld: "aanleiding", label: "Aanleiding" },
   { veld: "context", label: "Context" },
   { veld: "doel", label: "Doel" },
+] as const;
+
+/** Activiteit 1 van de Handleiding (§3.3.2): de analysevraag (1a, die ook het werkgebied afbakent), de
+ *  praktijkvoorbeelden (1b), de afbakening en de gebeurtenis (1e). De kaart *Analyseopdracht* en haar formulier. */
+export const ANALYSEOPDRACHT_VELDEN = [
   { veld: "analysevraag", label: "Analysevraag" },
   { veld: "praktijkvoorbeeld", label: "Praktijkvoorbeeld" },
   { veld: "afbakening", label: "Afbakening" },
   { veld: "gebeurtenis", label: "Gebeurtenis" },
 ] as const;
+
+/** Het hele dossier in de volgorde van de methode: startactiviteit a, dan activiteit 1 (spoor F, F2). Voor de
+ *  samenvatting naast het gesprek en de Markdown; op de pagina staan de twee delen elk in hun eigen blok. */
+export const DOSSIER_VELDEN = [...STARTACTIVITEIT_A_VELDEN, ...ANALYSEOPDRACHT_VELDEN] as const;
+
+/** Wat een dossierveld vraagt, in de woorden van de vraagkaarten. */
+export const DOSSIER_HINT: Partial<Record<(typeof DOSSIER_VELDEN)[number]["veld"], string>> = {
+  aanleiding: "waarom we analyseren",
+  context: "de situatie eromheen",
+  doel: "wat de analyse moet opleveren",
+  praktijkvoorbeeld: "hoe een burger of bedrijf het doorloopt",
+  gebeurtenis: "de handeling in de term van de wet, zoals kwijtschelding of verrekening",
+};
 
 export type DossierVeld = (typeof DOSSIER_VELDEN)[number]["veld"];
 

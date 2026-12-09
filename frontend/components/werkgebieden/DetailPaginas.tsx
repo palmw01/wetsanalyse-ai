@@ -30,7 +30,7 @@ import { splits } from "@/lib/deelvragen";
 import type { Werkgebied } from "@/lib/types";
 import { DossierWaarde } from "@/components/werkgebieden/DossierWaarde";
 import { StartActiviteiten } from "@/components/werkgebieden/StartActiviteiten";
-import { DOSSIER_VELDEN, dossierGevuld, ROL_LABEL, STATUS_LABEL, datumNl } from "@/lib/werkgebied";
+import { ANALYSEOPDRACHT_VELDEN, dossierGevuld, ROL_LABEL, STATUS_LABEL, datumNl } from "@/lib/werkgebied";
 import { themaLabel } from "@/lib/tooiThemas";
 import {
   ARTEFACT_LABEL, ARTEFACT_SOORTEN, DOSSIER_TABS, artefactKaarten, artefactPad, begripPad, deelvraagPad, isDossierDeel,
@@ -139,6 +139,9 @@ function Dossier() {
   return (
     <SplitDetail
       hoofd={<>
+        {/* In de volgorde van de methode: eerst de startactiviteiten a–c (aanleiding, context, doel, projecttypologie,
+            activiteiten), dan activiteit 1 (de analyseopdracht en de deelvragen). Elk gegeven staat op één plek. */}
+        <StartActiviteiten />
         <Kaart titel="Analyseopdracht" acties={!bewerken && !versieBewerken
           && <BewerkKnop wat="Analyseopdracht" onClick={() => setBewerken(true)} />}>
           {bewerken ? (
@@ -147,7 +150,7 @@ function Dossier() {
           ) : (
           <Regels className="text-sm" data-dossier>
             <Regel naam="Naam" data-dossier-veld="naam">{wg.naam}</Regel>
-            {DOSSIER_VELDEN.map(({ veld, label }) => (
+            {ANALYSEOPDRACHT_VELDEN.map(({ veld, label }) => (
               <Regel key={veld} naam={label} data-dossier-veld={veld}>
                 {dossierGevuld(wg, veld)
                   ? <DossierWaarde wg={wg} veld={veld} />
@@ -166,8 +169,6 @@ function Dossier() {
           </Regels>
           )}
         </Kaart>
-        {/* De startactiviteiten (G8) horen bij het dossier en worden hier bewerkt; het overzicht toont ze alleen. */}
-        <StartActiviteiten />
         {/* `Deelvragen` draagt zijn eigen kop, telling en de voorstellen van Lex. */}
         <Kaart><Deelvragen wg={wg} muteer={muteer} onOnbewaard={meldOnbewaard("deelvragen")} /></Kaart>
       </>}

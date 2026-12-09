@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ADVIES } from "@/lib/jasStartactiviteiten";
 import {
-  beginset, doelLabels, openRedenen, perHoofdactiviteit, setGewijzigd, stand, teBewaren, typologieLabel, wijzigingVan, zonderReden,
+  beginset, doelLabels, openRedenen, perHoofdactiviteit, setGewijzigd, stand, teBewaren, startConceptVan, typologieLabel, wijzigingVan, zonderReden,
 } from "@/lib/startactiviteiten";
 
 const ADV = ADVIES["it_volgens_wet"].activiteiten;
@@ -49,13 +49,24 @@ describe("startactiviteiten op de werkgebiedpagina", () => {
 });
 
 describe("opslaan uit het formulier", () => {
-  const begin = { aanleiding: "it_volgens_wet", typologie: "", set: null };
+  const begin = startConceptVan({ aanleiding_code: "it_volgens_wet", aanleiding: "Een wetswijziging", doel_codes: ["webservices"] });
 
   it("alleen wat veranderde gaat mee", () => {
     expect(wijzigingVan(begin, begin, null)).toEqual({});
     expect(wijzigingVan(begin, { ...begin, typologie: "it_herbouw" }, null)).toEqual({ typologie: "it_herbouw" });
     expect(wijzigingVan(begin, { ...begin, aanleiding: "" }, null)).toEqual({ aanleiding_code: "" });
     expect(typologieLabel("it_herbouw")).toBe("IT vernieuwen of herbouwen");
+  });
+
+  it("startactiviteit a: de teksten zonder randwitruimte, de doelen in de volgorde van de lijst", () => {
+    expect(begin).toMatchObject({ aanleiding: "it_volgens_wet", aanleidingTekst: "Een wetswijziging", context: "",
+      doelen: ["webservices"], doelTekst: "", typologie: "", set: null });
+    expect(wijzigingVan(begin, { ...begin, aanleidingTekst: "Een wetswijziging " }, null)).toEqual({});
+    expect(wijzigingVan(begin, { ...begin, context: "  Invordering. " }, null)).toEqual({ context: "Invordering." });
+    expect(wijzigingVan(begin, { ...begin, doelen: ["traceerbaar", "webservices"] }, null))
+      .toEqual({ doel_codes: ["webservices", "traceerbaar"] });
+    expect(wijzigingVan(begin, { ...begin, doelen: [] }, null)).toEqual({ doel_codes: [] });
+    expect(wijzigingVan(begin, { ...begin, doelTekst: "Herleidbaar vastleggen" }, null)).toEqual({ doel: "Herleidbaar vastleggen" });
   });
 
   it("de set gaat alleen mee als hij veranderde, in methodevolgorde", () => {

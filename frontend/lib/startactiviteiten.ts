@@ -1,5 +1,6 @@
-/** Startactiviteiten a–c (G8) op de werkgebiedpagina: het advies bij de aanleiding als voorstel, de set van de jurist
- *  en de redenen bij een afwijking. De lijsten en het advies komen uit de skill (`lib/jasStartactiviteiten.ts`); deze
+/** Startactiviteiten a–c (G8) op de werkgebiedpagina: aanleiding, context en doel (a, met de codes uit de vaste lijsten
+ *  en de tekst die ze toelicht), de projecttypologie (b), het advies bij de aanleiding als voorstel, de set van de jurist
+ *  en de redenen bij een afwijking (c). De lijsten en het advies komen uit de skill (`lib/jasStartactiviteiten.ts`); deze
  *  module rekent alleen wat het blok toont. De api toetst hetzelfde (422 `reden_ontbreekt`). */
 import { ACTIVITEITEN, ACTIVITEIT_CODES, AANLEIDINGEN, DOELEN, HOOFDACTIVITEITEN, TYPOLOGIEEN, advies, afwijkingen } from "@/lib/jasStartactiviteiten";
 import type { ActiviteitenKeuze } from "@/lib/types";
@@ -45,10 +46,26 @@ const label = (lijst: { code: string; label: string }[], code: string | undefine
 export const aanleidingLabel = (code: string | undefined) => label(AANLEIDINGEN, code);
 export const typologieLabel = (code: string | undefined) => label(TYPOLOGIEEN, code);
 export const doelLabels = (codes: readonly string[] | undefined) => (codes ?? []).map((c) => label(DOELEN, c)).filter(Boolean);
-export { AANLEIDINGEN, TYPOLOGIEEN, advies };
+export { AANLEIDINGEN, DOELEN, TYPOLOGIEEN, advies };
 
-/** Het formulier van het blok: aanleiding, typologie en (als de jurist hem opende of al koos) de set. */
-export type StartConcept = { aanleiding: string; typologie: string; set: ActiviteitenKeuze | null };
+/** Het formulier van het blok: startactiviteit a (aanleiding met toelichting, context, doel met codes en toelichting),
+ *  de typologie en (als de jurist hem opende of al koos) de set. */
+export type StartConcept = {
+  aanleiding: string; aanleidingTekst: string; context: string; doelen: string[]; doelTekst: string;
+  typologie: string; set: ActiviteitenKeuze | null;
+};
+
+/** Het concept waarmee het formulier begint: wat er nu staat. */
+export function startConceptVan(wg: {
+  aanleiding_code?: string; aanleiding?: string; context?: string; doel_codes?: string[]; doel?: string; typologie?: string;
+  activiteiten?: ActiviteitenKeuze | null;
+}): StartConcept {
+  return {
+    aanleiding: wg.aanleiding_code ?? "", aanleidingTekst: wg.aanleiding ?? "", context: wg.context ?? "",
+    doelen: DOELEN.map((d) => d.code).filter((c) => (wg.doel_codes ?? []).includes(c)), doelTekst: wg.doel ?? "",
+    typologie: wg.typologie ?? "", set: wg.activiteiten ?? null,
+  };
+}
 
 const sleutel = (k: ActiviteitenKeuze) => JSON.stringify([ACTIVITEIT_CODES.filter((c) => k.gekozen.includes(c)),
   Object.keys(k.redenen).sort((a, b) => a.localeCompare(b)).map((c) => [c, k.redenen[c]])]);
@@ -58,13 +75,21 @@ export function setGewijzigd(nu: ActiviteitenKeuze, was: ActiviteitenKeuze | nul
   return !was || sleutel(nu) !== sleutel(was);
 }
 
-/** Wat *Opslaan* stuurt: alleen wat veranderde. De set gaat alleen mee als de jurist hem wijzigde, gerekend tegen de
- *  aanleiding in het formulier. */
+/** Wat *Opslaan* stuurt: alleen wat veranderde. De teksten gaan zonder witruimte aan de randen mee, de doelen in de
+ *  volgorde van de lijst. De set gaat alleen mee als de jurist hem wijzigde, gerekend tegen de aanleiding in het
+ *  formulier. */
 export function wijzigingVan(begin: StartConcept, nu: StartConcept, keuze: ActiviteitenKeuze | null): {
-  aanleiding_code?: string; typologie?: string; activiteiten?: ActiviteitenKeuze;
+  aanleiding_code?: string; aanleiding?: string; context?: string; doel_codes?: string[]; doel?: string;
+  typologie?: string; activiteiten?: ActiviteitenKeuze;
 } {
+  const tekst = (a: string, b: string) => a.trim() !== b.trim();
+  const doelen = DOELEN.map((d) => d.code).filter((c) => nu.doelen.includes(c));
   return {
     ...(nu.aanleiding !== begin.aanleiding ? { aanleiding_code: nu.aanleiding } : {}),
+    ...(tekst(nu.aanleidingTekst, begin.aanleidingTekst) ? { aanleiding: nu.aanleidingTekst.trim() } : {}),
+    ...(tekst(nu.context, begin.context) ? { context: nu.context.trim() } : {}),
+    ...(doelen.join() !== begin.doelen.join() ? { doel_codes: doelen } : {}),
+    ...(tekst(nu.doelTekst, begin.doelTekst) ? { doel: nu.doelTekst.trim() } : {}),
     ...(nu.typologie !== begin.typologie ? { typologie: nu.typologie } : {}),
     ...(nu.set && setGewijzigd(nu.set, keuze)
       ? { activiteiten: teBewaren(nu.set.gekozen, nu.set.redenen, nu.aanleiding || undefined) } : {}),

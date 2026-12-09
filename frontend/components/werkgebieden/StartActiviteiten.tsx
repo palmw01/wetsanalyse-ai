@@ -1,5 +1,6 @@
 "use client";
 
+import { AutoTextarea } from "@/components/ui/AutoTextarea";
 import { BewerkKnop, BewerkVoet, useBewerken } from "@/components/ui/Bewerkbaar";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { Lijst, Regel, Regels, StatusLabel, Voorstel } from "@/components/ui/Lijst";
@@ -7,14 +8,16 @@ import { Leeg, LeegWaarde } from "@/components/ui/Leeg";
 import { Melding } from "@/components/ui/Melding";
 import { Kaart } from "@/components/ui/Pagina";
 import { Button } from "@/components/ui/Button";
+import { DossierWaarde } from "@/components/werkgebieden/DossierWaarde";
 import { useWerkgebied } from "@/components/werkgebieden/WerkgebiedProject";
 import { wijzigWerkgebied } from "@/lib/api";
 import { artefactPad } from "@/lib/werkgebiedPaden";
 import { ACTIVITEITEN, afwijkingen } from "@/lib/jasStartactiviteiten";
 import {
-  AANLEIDINGEN, TYPOLOGIEEN, advies as adviesVan, aanleidingLabel, beginset, openRedenen, perHoofdactiviteit, stand,
-  typologieLabel, wijzigingVan, type StartConcept,
+  AANLEIDINGEN, DOELEN, TYPOLOGIEEN, advies as adviesVan, aanleidingLabel, beginset, doelLabels, openRedenen,
+  perHoofdactiviteit, stand, startConceptVan, typologieLabel, wijzigingVan, type StartConcept,
 } from "@/lib/startactiviteiten";
+import { DOSSIER_HINT } from "@/lib/werkgebied";
 import type { ActiviteitenKeuze } from "@/lib/types";
 
 const STAND_LABEL = {
@@ -30,12 +33,14 @@ const naam = (code: string) => {
   return a ? `${a.code} ${a.label}` : code;
 };
 
-/** Startactiviteiten a–c (G8): de aanleiding en typologie, het advies van de methode bij die aanleiding als voorstel,
- *  en de set van de jurist. Overnemen of aanpassen doet de jurist; een afwijking van het advies vraagt een reden. Lex
- *  beslist hier niets. Het blok hoort bij het dossier: daar bewerk je het, zoals overal (`components/ui/Bewerkbaar`) –
- *  één *Bewerken* in de kop opent aanleiding, typologie en de set samen, en pas *Opslaan* wijzigt het werkgebied, in één
- *  PATCH. Op het overzicht van het werkgebied staat het `alleenLezen`, met *Dossier* als verwijzing, zoals de
- *  analyseopdracht en de deelvragen. */
+/** Startactiviteiten a–c van de Leidraad (§2.2, G8), op één plek: a – aanleiding, context en doel (de aanleiding en het
+ *  doel uit de vaste lijsten, met de tekst die ze toelicht), b – de projecttypologie, en c – het advies van de methode
+ *  bij de aanleiding als voorstel en de set van de jurist. Aanleiding, context en doel staan dus niet ook in de
+ *  analyseopdracht: die draagt activiteit 1 (besluit gebruiker 9 dec 2026, overlap eruit). Overnemen of aanpassen doet
+ *  de jurist; een afwijking van het advies vraagt een reden. Lex beslist hier niets. Het blok hoort bij het dossier:
+ *  daar bewerk je het, zoals overal (`components/ui/Bewerkbaar`) – één *Bewerken* in de kop opent alles samen, en pas
+ *  *Opslaan* wijzigt het werkgebied, in één PATCH. Op het overzicht van het werkgebied staat het `alleenLezen`, met
+ *  *Dossier* als verwijzing, zoals de analyseopdracht en de deelvragen. */
 export function StartActiviteiten({ alleenLezen = false }: { alleenLezen?: boolean }) {
   const { wg, muteer, meldOnbewaard } = useWerkgebied();
   const code = wg.aanleiding_code || undefined;
@@ -47,7 +52,8 @@ export function StartActiviteiten({ alleenLezen = false }: { alleenLezen?: boole
   const bewaar = (nieuw: ActiviteitenKeuze | null, gelukt: string) =>
     muteer((rev) => wijzigWerkgebied(wg.id, { verwachte_revisie: rev, activiteiten: nieuw }), { gelukt });
 
-  const begin: StartConcept = { aanleiding: wg.aanleiding_code ?? "", typologie: wg.typologie ?? "", set: keuze };
+  const begin: StartConcept = startConceptVan(wg);
+  const doelen = doelLabels(wg.doel_codes);
   const bewerk = useBewerken<StartConcept>({
     begin,
     opslaan: (nu) => muteer((rev) => wijzigWerkgebied(wg.id, { verwachte_revisie: rev, ...wijzigingVan(begin, nu, keuze) }),
@@ -73,17 +79,37 @@ export function StartActiviteiten({ alleenLezen = false }: { alleenLezen?: boole
   return (
     <Kaart titel="Startactiviteiten" data-kaart="startactiviteiten"
       meer={alleenLezen ? { href: artefactPad(wg.id, "dossier"), label: "Dossier" } : undefined}
-      toelichting="Welke activiteiten van de methode dit werkgebied doorloopt. Het advies volgt uit de aanleiding; jij kiest."
+      toelichting="Waarom en waartoe je analyseert, wat voor project het is, en welke activiteiten van de methode het werkgebied doorloopt. Het advies volgt uit de aanleiding; jij kiest."
       acties={<>
         <StatusLabel toon={STAND_LABEL[s].toon}>{STAND_LABEL[s].tekst}</StatusLabel>
         {!alleenLezen && !bewerk.open && <BewerkKnop wat="Startactiviteiten" onClick={bewerk.start} />}
       </>}>
       {!bewerk.open && (
         <Regels className="text-sm">
-          <Regel naam="Aanleiding" data-startactiviteiten-aanleiding>
-            {aanleidingLabel(code) || <LeegWaarde>Nog niet gekozen.</LeegWaarde>}
+          <Regel naam="Aanleiding" data-startactiviteiten-aanleiding data-dossier-veld="aanleiding">
+            {code || (wg.aanleiding ?? "").trim() ? (
+              <>
+                {code && <span className="block font-medium">{aanleidingLabel(code)}</span>}
+                {(wg.aanleiding ?? "").trim() && <span className={`block ${code ? "mt-1" : ""}`}><DossierWaarde wg={wg} veld="aanleiding" /></span>}
+              </>
+            ) : <LeegWaarde>Nog niet gekozen.</LeegWaarde>}
           </Regel>
-          <Regel naam="Typologie" data-startactiviteiten-typologie>
+          <Regel naam="Context" data-dossier-veld="context">
+            {(wg.context ?? "").trim() ? <DossierWaarde wg={wg} veld="context" /> : <LeegWaarde>Nog niet ingevuld.</LeegWaarde>}
+          </Regel>
+          <Regel naam="Doel" data-dossier-veld="doel">
+            {doelen.length > 0 || (wg.doel ?? "").trim() ? (
+              <>
+                {doelen.length > 0 && (
+                  <ul className="flex flex-wrap gap-1.5" aria-label="Gekozen doelen" data-doel-codes>
+                    {doelen.map((d) => <li key={d}><StatusLabel klein>{d}</StatusLabel></li>)}
+                  </ul>
+                )}
+                {(wg.doel ?? "").trim() && <span className={`block ${doelen.length ? "mt-1.5" : ""}`}><DossierWaarde wg={wg} veld="doel" /></span>}
+              </>
+            ) : <LeegWaarde>Nog niet ingevuld.</LeegWaarde>}
+          </Regel>
+          <Regel naam="Projecttypologie" data-startactiviteiten-typologie>
             {typologieLabel(wg.typologie) || <LeegWaarde>Nog niet gekozen.</LeegWaarde>}
           </Regel>
         </Regels>
@@ -151,14 +177,43 @@ export function StartActiviteiten({ alleenLezen = false }: { alleenLezen?: boole
 
       {bewerk.open && (
         <div className="space-y-4" data-startactiviteiten-formulier>
-          <Field label="Aanleiding">
+          <Field label="Aanleiding" hint={DOSSIER_HINT.aanleiding}>
             <Select value={concept.aanleiding} data-startactiviteiten-aanleiding
               onChange={(e) => bewerk.zet({ ...concept, aanleiding: e.target.value })}>
               <option value="">Nog niet gekozen</option>
               {AANLEIDINGEN.map((a) => <option key={a.code} value={a.code}>{a.label}</option>)}
             </Select>
           </Field>
-          <Field label="Typologie">
+          <Field label="Toelichting op de aanleiding">
+            <AutoTextarea value={concept.aanleidingTekst} rows={2} maxLength={4000} data-startactiviteiten-aanleiding-tekst
+              onKeyDown={bewerk.toetsen(false)} onChange={(e) => bewerk.zet({ ...concept, aanleidingTekst: e.target.value })} />
+          </Field>
+          <Field label="Context" hint={DOSSIER_HINT.context}>
+            <AutoTextarea value={concept.context} rows={2} maxLength={4000} data-startactiviteiten-context
+              onKeyDown={bewerk.toetsen(false)} onChange={(e) => bewerk.zet({ ...concept, context: e.target.value })} />
+          </Field>
+          <fieldset data-startactiviteiten-doelen>
+            <legend className="mb-1 flex w-full flex-wrap items-baseline gap-x-1.5 text-sm font-medium text-ink">
+              Doel<span className="ml-auto text-xs font-normal text-faint">{DOSSIER_HINT.doel}</span>
+            </legend>
+            <ul className="space-y-1">
+              {DOELEN.map((d) => (
+                <li key={d.code}>
+                  <label className="flex items-start gap-2 text-sm text-ink">
+                    <input type="checkbox" className="mt-1" checked={concept.doelen.includes(d.code)} data-doel={d.code}
+                      onChange={(e) => bewerk.zet({ ...concept, doelen: e.target.checked
+                        ? [...concept.doelen, d.code] : concept.doelen.filter((c) => c !== d.code) })} />
+                    {d.label}
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </fieldset>
+          <Field label="Toelichting op het doel">
+            <AutoTextarea value={concept.doelTekst} rows={2} maxLength={4000} data-startactiviteiten-doel-tekst
+              onKeyDown={bewerk.toetsen(false)} onChange={(e) => bewerk.zet({ ...concept, doelTekst: e.target.value })} />
+          </Field>
+          <Field label="Projecttypologie">
             <Select value={concept.typologie} data-startactiviteiten-typologie
               onChange={(e) => bewerk.zet({ ...concept, typologie: e.target.value })}>
               <option value="">Nog niet gekozen</option>

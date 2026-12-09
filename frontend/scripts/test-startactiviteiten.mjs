@@ -14,8 +14,9 @@
  *  - aanpassen: een afwijking zonder reden houdt *Opslaan* tegen; met redenen gaat de set in methodevolgorde mee;
  *  - de afwijkingen staan daarna met hun reden in het blok (axe);
  *  - op het overzicht is het blok alleen-lezen, met *Dossier* als verwijzing, zoals de analyseopdracht (8 dec 2026);
+ *  - aanleiding, context en doel (startactiviteit a) staan alleen in dit blok, niet in de analyseopdracht;
  *  - bewerken gaat op het dossier zoals overal: zonder *Bewerken* is er geen invoerveld, en één *Bewerken* in de kop opent aanleiding,
- *    typologie en set samen; pas *Opslaan* stuurt een PATCH, met alleen wat veranderde (de typologie als code);
+ *    context, doel, typologie en set samen; pas *Opslaan* stuurt een PATCH, met alleen wat veranderde (de typologie als code);
  *  - op 390 px schuift de pagina niet zijwaarts.
  */
 import assert from "node:assert/strict";
@@ -89,11 +90,15 @@ try {
   await kaart.getByText(ADVIES.open_punt).waitFor();
   assert.equal(await kaart.locator("[data-startactiviteiten-set]").count(), 0, "zonder keuze is er nog geen set");
   assert.equal(await kaart.locator("select, input").count(), 0, "zonder Bewerken is er niets te wijzigen");
-  // Het doel staat één keer op de pagina: de codes onder de doeltekst in de analyseopdracht, niet bij de startactiviteiten.
-  const doel = page.locator('[data-kaart="analyseopdracht"] [data-dossier-veld="doel"]');
+  // Startactiviteit a staat één keer op de pagina: aanleiding, context en doel bij de startactiviteiten, niet in de
+  // analyseopdracht (die draagt activiteit 1; besluit gebruiker 9 dec 2026).
+  const doel = kaart.locator('[data-dossier-veld="doel"]');
   await doel.locator("[data-doel-codes]").getByText("Bruikbaar voor de bouw van webservices").waitFor();
-  assert.equal(await doel.getByText("Nog niet ingevuld.").count(), 0, "met een doelcode is het doel ingevuld");
-  assert.equal(await kaart.getByText("Doel", { exact: true }).count(), 0, "geen tweede doelregel bij de startactiviteiten");
+  await kaart.locator('[data-dossier-veld="aanleiding"]').getByText("Een wetswijziging").waitFor();
+  for (const veld of ["aanleiding", "context", "doel"]) {
+    assert.equal(await page.locator(`[data-dossier-veld="${veld}"]`).count(), 1, `${veld} staat één keer op de pagina`);
+  }
+  assert.equal(await page.locator('[data-kaart="analyseopdracht"] [data-dossier-veld="aanleiding"]').count(), 0);
   await toetsToegankelijkheid(page, "werkgebied – startactiviteiten (voorstel)", { binnen: '[data-kaart="startactiviteiten"]' });
 
   // Bewerken gebeurt op het artefact Dossier.
