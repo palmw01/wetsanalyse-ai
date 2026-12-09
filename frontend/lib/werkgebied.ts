@@ -3,6 +3,7 @@
 
 import { aantal } from "./aantal";
 import { BEOORDEELD_LIFECYCLES } from "./annotatie";
+import { herkomstVan } from "./herkomst";
 import { isApiError } from "./api";
 import { TYPE_LABEL } from "./begripRelaties";
 import { revisieZin } from "./begrippen";
@@ -70,6 +71,29 @@ export const DOSSIER_HINT: Partial<Record<(typeof DOSSIER_VELDEN)[number]["veld"
 export type DossierVeld = (typeof DOSSIER_VELDEN)[number]["veld"];
 
 /** Staat er iets in dit dossierveld? Bij het praktijkvoorbeeld telt de lijst. */
+/** Eén regeling in het dossier: uit het zoekbereik (waarin Lex de bronnen zoekt), of alleen uit de bronselectie. */
+export interface DossierRegeling { bwb_id: string; label: string; herkomst: "zoekbereik" | "bronselectie" }
+
+/** De regelingen van het dossier: eerst het zoekbereik, dan de regelingen waaruit de bronselectie bronnen heeft die
+ *  niet in het zoekbereik staan, elk één keer. Alleen het zoekbereik tonen zei "Nog geen regelingen" bij een
+ *  werkgebied met 22 bronnen uit zes regelingen (melding gebruiker 9 dec 2026). De naam komt uit het label van de bron
+ *  (`herkomstVan`), anders het BWB-id. */
+export function dossierRegelingen(wg: {
+  regelingen?: { bwb_id: string; label: string }[];
+  bronnen?: { bwb_id: string; bron_iri: string; label: string }[];
+}): DossierRegeling[] {
+  const uit: DossierRegeling[] = (wg.regelingen ?? []).map((r) => ({ bwb_id: r.bwb_id, label: r.label || r.bwb_id, herkomst: "zoekbereik" }));
+  const gezien = new Set(uit.map((r) => r.bwb_id));
+  for (const b of wg.bronnen ?? []) {
+    const h = herkomstVan({ iri: b.bron_iri, label: b.label });
+    const id = b.bwb_id || h.bwb_id;
+    if (!id || gezien.has(id)) continue;
+    gezien.add(id);
+    uit.push({ bwb_id: id, label: h.regeling || id, herkomst: "bronselectie" });
+  }
+  return uit;
+}
+
 export function dossierGevuld(wg: { praktijkvoorbeelden?: { tekst: string }[] } & Partial<Record<DossierVeld, string>>, veld: DossierVeld): boolean {
   return veld === "praktijkvoorbeeld" ? praktijkvoorbeeldenVan(wg).length > 0 : !!(wg[veld] ?? "").trim();
 }

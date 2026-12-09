@@ -10,7 +10,7 @@ import { jasVolgorde, klasseLabel } from "./jas";
 import type { AnnotatieDocument, Begrip, Werkgebied } from "./types";
 import { ACTIVITEITEN } from "./jasStartactiviteiten";
 import { aanleidingLabel, doelLabels, typologieLabel } from "./startactiviteiten";
-import { ANALYSEOPDRACHT_VELDEN, ROL_LABEL, STATUS_LABEL, praktijkvoorbeeldenVan } from "./werkgebied";
+import { ANALYSEOPDRACHT_VELDEN, ROL_LABEL, STATUS_LABEL, dossierRegelingen, praktijkvoorbeeldenVan } from "./werkgebied";
 import { zonderRand } from "./rand";
 
 const regels = (...xs: (string | false | null | undefined)[]) => xs.filter((x): x is string => typeof x === "string").join("\n");
@@ -53,12 +53,22 @@ export function dossierAlsMarkdown(wg: Werkgebied, selectie?: BronselectieOverzi
         ? blok("Praktijkvoorbeelden", voorbeelden.map((t, i) => `${i + 1}. ${t}${i === 0 ? " (meest gangbaar)" : ""}`).join("\n"))
         : blok(label, wg[veld] ?? "");
     }),
-    (wg.regelingen ?? []).length ? `**Regelingen**\n\n${(wg.regelingen ?? []).map((r) => `- ${r.label || r.bwb_id}`).join("\n")}\n` : "",
+    regelingenAlsMarkdown(wg),
     deelvragen.length ? `**Deelvragen**\n\n${deelvragen.map((d, i) => {
       const s = stand.get(d.id);
       return `${i + 1}. ${d.vraag}${s ? ` (${VOORTGANG_LABEL[s.status].toLowerCase()})` : ""}`;
     }).join("\n")}\n` : "",
   ).replace(/\n{3,}/g, "\n\n").trim() + "\n";
+}
+
+/** De regelingen van het dossier, zoals de kaart ze toont (`dossierRegelingen`): het zoekbereik en de regelingen uit de
+ *  bronselectie. */
+function regelingenAlsMarkdown(wg: Werkgebied): string {
+  const rijen = dossierRegelingen(wg);
+  if (!rijen.length) return "";
+  const alleenSelectie = rijen.every((r) => r.herkomst === "bronselectie");
+  const lijst = rijen.map((r) => `- ${r.label}${r.herkomst === "bronselectie" && !alleenSelectie ? " (alleen in de bronselectie)" : ""}`);
+  return `**Regelingen**\n\n${lijst.join("\n")}\n${alleenSelectie ? "\nDe regelingen van de bronselectie; er is nog geen zoekbereik vastgelegd.\n" : ""}`;
 }
 
 /** Eén deelvraag met haar stand, bronnen per rol en open voorstellen. */

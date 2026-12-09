@@ -40,6 +40,17 @@ describe("artefacten als Markdown", () => {
     expect(md.slice(opdracht)).not.toContain("Een wetswijziging");
   });
 
+  it("het dossier: zonder zoekbereik de regelingen uit de bronselectie, met de zin waar ze vandaan komen", () => {
+    const wg = { ...WG, regelingen: [], bronnen: [
+      { bwb_id: "BWBR0004770", bron_iri: "urn:bwb:BWBR0004770:artikel:9:lid:1", label: "Invorderingswet 1990 – Artikel 9, Lid 1" },
+      { bwb_id: "BWBR0004770", bron_iri: "urn:bwb:BWBR0004770:artikel:24", label: "Invorderingswet 1990 – Artikel 24" },
+      { bwb_id: "BWBR0024096", bron_iri: "urn:bwb:BWBR0024096:id:x", label: "Leidraad Invordering 2008 – Artikel 9, 9.3" },
+    ] } as unknown as Werkgebied;
+    const md = dossierAlsMarkdown(wg);
+    expect(md).toContain("**Regelingen**\n\n- Invorderingswet 1990\n- Leidraad Invordering 2008\n");
+    expect(md).toContain("er is nog geen zoekbereik vastgelegd");
+  });
+
   it("de bronselectie: per deelvraag bronnen per rol en de voorstellen met hun zoekvraag", () => {
     const o = parseBronselectie({ werkgebied_id: "wg1", naam: "R", modus: "deelvragen", deelvragen: [{
       id: "d1", nr: 1, vraag: "Op welke rekening?", status: "in_behandeling",

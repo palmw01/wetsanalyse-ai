@@ -51,7 +51,11 @@ const nu = "2026-12-08T10:00:00Z";
 let wg = {
   id: "wg1", naam: "Box 3", status: "in_voorbereiding", revisie: 1, peildatum: null, aangemaakt_door: "t", aangemaakt: nu,
   gewijzigd: nu, analysevraag: "Hoe wordt het werkelijk rendement belast?", afbakening: "", aanleiding: "Een wetswijziging",
-  context: "", doel: "", gebeurtenis: "", praktijkvoorbeeld: "", praktijkvoorbeelden: [], bronnen: [], deelvragen: [],
+  context: "", doel: "", gebeurtenis: "", praktijkvoorbeeld: "", praktijkvoorbeelden: [], deelvragen: [],
+  // Een bron zonder zoekbereik: het dossier noemt de regeling uit de bronselectie (melding gebruiker 9 dec 2026).
+  regelingen: [], bronnen: [{ id: "s1", bron_iri: "urn:bwb:BWBR0002629:artikel:5.2", bereik: "onderliggend", rol: "analyseren",
+    reden: "", label: "Wet inkomstenbelasting 2001 – Artikel 5.2", bwb_id: "BWBR0002629", snapshot_id: "x", bron_hash: "x",
+    toegevoegd_door: "t", toegevoegd: nu }],
   aanleiding_code: "it_volgens_wet", doel_codes: ["webservices"], typologie: "", activiteiten: null,
   activiteiten_advies: ADVIES, activiteiten_afwijkingen: [], activiteiten_zonder_reden: [],
 };
@@ -105,6 +109,14 @@ try {
   await kaart.getByRole("link", { name: "Dossier" }).click();
   await page.waitForURL("**/werkgebieden/wg1/artefacten/dossier");
   await advies.getByText("Voorstel van Lex").waitFor();
+  // De regelingen: zonder zoekbereik die van de bronselectie, met de zin waar ze vandaan komen.
+  const regelingen = page.locator('[data-dossier-veld="regelingen"]');
+  assert.match(await regelingen.innerText(), /Wet inkomstenbelasting 2001[\s\S]*nog geen zoekbereik/);
+  assert.equal(await regelingen.getByText("Nog geen regelingen").count(), 0);
+  // Het blok Versie herhaalt niet wat de kop al noemt (status, gewijzigd).
+  const versie = page.locator("[data-versie]");
+  assert.doesNotMatch(await versie.innerText(), /Status|Gewijzigd/);
+  assert.match(await versie.innerText(), /Revisie[\s\S]*Aangemaakt[\s\S]*aanmaakdatum/);
   assert.equal(await kaart.locator("select, input").count(), 0, "ook op het dossier pas na Bewerken iets te wijzigen");
 
   // Overnemen stuurt precies het advies.

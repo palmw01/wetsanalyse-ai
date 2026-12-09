@@ -28,9 +28,9 @@ import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
 import { wijzigWerkgebied } from "@/lib/api";
 import { splits } from "@/lib/deelvragen";
 import type { Werkgebied } from "@/lib/types";
-import { DossierWaarde } from "@/components/werkgebieden/DossierWaarde";
+import { DossierRegelingen, DossierWaarde } from "@/components/werkgebieden/DossierWaarde";
 import { StartActiviteiten } from "@/components/werkgebieden/StartActiviteiten";
-import { ANALYSEOPDRACHT_VELDEN, dossierGevuld, ROL_LABEL, STATUS_LABEL, datumNl } from "@/lib/werkgebied";
+import { ANALYSEOPDRACHT_VELDEN, dossierGevuld, ROL_LABEL } from "@/lib/werkgebied";
 import { themaLabel } from "@/lib/tooiThemas";
 import {
   ARTEFACT_LABEL, ARTEFACT_SOORTEN, DOSSIER_TABS, artefactKaarten, artefactPad, begripPad, deelvraagPad, isDossierDeel,
@@ -127,8 +127,8 @@ function Dossier() {
   const zoek = useSearchParams();
   const router = useRouter();
   const [bewerken, setBewerken] = useState(() => zoek.get("bewerk") === "1");
-  // Elk gegeven bewerk je op de plek waar het staat: het dossier op de kaart *Analyseopdracht*, peildatum en status
-  // op de kaart *Versie*. Eén tegelijk.
+  // Elk gegeven bewerk je op één plek: het dossier op de kaart *Analyseopdracht*, peildatum en status op de kaart
+  // *Versie* (de kop toont ze). Eén tegelijk.
   const [versieBewerken, setVersieBewerken] = useState(false);
   const bewaar = (sluit: () => void) => async (w: Parameters<React.ComponentProps<typeof GegevensFormulier>["onBewaar"]>[0]) => {
     if (await muteer((r) => wijzigWerkgebied(wg.id, { ...w, verwachte_revisie: r }), { gelukt: "Opgeslagen." })) sluit();
@@ -160,11 +160,10 @@ function Dossier() {
             <Regel naam="Thema" data-dossier-veld="thema">
               {wg.thema ? (wg.thema_label || themaLabel(wg.thema) || wg.thema) : <LeegWaarde>Nog geen thema.</LeegWaarde>}
             </Regel>
-            {/* Het zoekbereik pas je aan via Lex (*Vul de regelingen aan*): zoeken in de graaf hoort bij het gesprek. */}
+            {/* Het zoekbereik en de regelingen uit de bronselectie; het zoekbereik pas je aan via Lex (*Vul de regelingen
+                aan*): zoeken in de graaf hoort bij het gesprek. */}
             <Regel naam="Regelingen" data-dossier-veld="regelingen">
-              {(wg.regelingen ?? []).length
-                ? (wg.regelingen ?? []).map((r) => r.label || r.bwb_id).join("; ")
-                : <LeegWaarde>Nog geen regelingen. Lex vult ze aan in het gesprek.</LeegWaarde>}
+              <DossierRegelingen wg={wg} leeg="Nog geen regelingen. Lex vult ze aan in het gesprek." />
             </Regel>
           </Regels>
           )}
@@ -179,11 +178,16 @@ function Dossier() {
             <GegevensFormulier wg={wg} deel="versie" onSluit={() => setVersieBewerken(false)} onOnbewaard={meldOnbewaard("versie")}
               onBewaar={bewaar(() => setVersieBewerken(false))} />
           ) : (
+          // Status, peildatum en gewijzigd staan al in de kop van het werkgebied (melding gebruiker 9 dec 2026): hier
+          // alleen wat de kop niet noemt, en waarom de peildatum is wat hij is. Wijzigen gebeurt wel hier.
           <Regels className="text-sm" data-versie>
             <Regel naam="Revisie">{wg.revisie}</Regel>
-            <Regel naam="Status">{STATUS_LABEL[wg.status]}</Regel>
-            <Regel naam="Peildatum">{wg.peildatum ? datumNl(wg.peildatum) : <span className="text-muted">de aanmaakdatum</span>}</Regel>
-            <Regel naam="Gewijzigd">{datum(wg.gewijzigd)}</Regel>
+            <Regel naam="Aangemaakt">{datum(wg.aangemaakt)}</Regel>
+            <Regel naam="Peildatum" data-versie-peildatum>
+              {wg.peildatum_standaard || !wg.peildatum
+                ? <span className="text-muted">de aanmaakdatum (standaard)</span>
+                : <span className="text-muted">zelf gekozen</span>}
+            </Regel>
           </Regels>
           )}
         </Kaart>

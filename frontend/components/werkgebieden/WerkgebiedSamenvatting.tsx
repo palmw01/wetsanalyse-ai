@@ -13,7 +13,7 @@ import { splits } from "@/lib/deelvragen";
 import type { Werkgebied } from "@/lib/types";
 import { useBronselectieStand } from "@/lib/useBronselectieStand";
 import type { BronselectieOverzicht } from "@/lib/bronselectie";
-import { DossierWaarde } from "@/components/werkgebieden/DossierWaarde";
+import { DossierRegelingen, DossierWaarde } from "@/components/werkgebieden/DossierWaarde";
 import { DOSSIER_VELDEN, dossierGevuld } from "@/lib/werkgebied";
 import { artefactPad, deelvraagPad, projectPad } from "@/lib/werkgebiedPaden";
 import { controleZin } from "@/lib/scenario";
@@ -51,12 +51,10 @@ export function WerkgebiedSamenvatting({ wg, bronselectie, className = "" }: {
             : <span className="text-muted">{`Nog geen ${label.toLowerCase()}.`}</span>}
         </Regel>
       ))}
-      {/* Het zoekbereik (4 nov 2026): de regelingen waarin de bronselectie zoekt. Aanvullen gaat via Lex (*Vul de
+      {/* Het zoekbereik (4 nov 2026) en de regelingen uit de bronselectie (9 dec 2026). Aanvullen gaat via Lex (*Vul de
           regelingen aan*): zoeken in de graaf hoort bij het gesprek. */}
       <Regel naam="Regelingen" data-dossier-veld="regelingen">
-        {(wg.regelingen ?? []).length
-          ? <ul className="space-y-0.5">{(wg.regelingen ?? []).map((r) => <li key={r.bwb_id}>{r.label || r.bwb_id}</li>)}</ul>
-          : <LeegWaarde>Nog geen regelingen.</LeegWaarde>}
+        <DossierRegelingen wg={wg} leeg="Nog geen regelingen." />
       </Regel>
       {/* Spoor I6: het TOOI-thema, als het gekozen is; kiezen gaat op het artefact Dossier. */}
       {wg.thema && (

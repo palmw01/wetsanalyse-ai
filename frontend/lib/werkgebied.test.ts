@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { InventarisElement, InventarisSelectie, WerkgebiedAuditRegel } from "./types";
 import {
-  datumNl, peildatumZin, toestandMeldingen, groepeerOpOnderwerp, ZONDER_ONDERWERP, isWerkgebiedRoute,
+  datumNl, dossierRegelingen, peildatumZin, toestandMeldingen, groepeerOpOnderwerp, ZONDER_ONDERWERP, isWerkgebiedRoute,
   annotatieHref,
   auditZin,
   filterElementen,
@@ -371,5 +371,32 @@ describe("de route van het stapvoorstel (G10e, fase 5b)", () => {
     expect(isWerkgebiedRoute(["w", "scenarios", "s1", "voorstel"])).toBe(true);
     expect(isWerkgebiedRoute(["w", "scenarios", "s1", "voorstel", "x"])).toBe(false);
     expect(isWerkgebiedRoute(["w", "scenarios", "", "voorstel"])).toBe(false);
+  });
+});
+
+describe("dossierRegelingen", () => {
+  const bron = (bwb: string, staart: string, regeling: string) =>
+    ({ bwb_id: bwb, bron_iri: `urn:bwb:${bwb}:${staart}`, label: `${regeling} – ${staart}` });
+
+  it("leeg zoekbereik: elke regeling uit de bronselectie één keer, met de naam uit het label", () => {
+    expect(dossierRegelingen({ regelingen: [], bronnen: [
+      bron("BWBR0004770", "artikel:9", "Invorderingswet 1990"),
+      bron("BWBR0004770", "artikel:24", "Invorderingswet 1990"),
+      bron("BWBR0002320", "artikel:13", "Algemene wet inzake rijksbelastingen"),
+    ] })).toEqual([
+      { bwb_id: "BWBR0004770", label: "Invorderingswet 1990", herkomst: "bronselectie" },
+      { bwb_id: "BWBR0002320", label: "Algemene wet inzake rijksbelastingen", herkomst: "bronselectie" },
+    ]);
+  });
+
+  it("het zoekbereik eerst; een regeling uit de bronselectie die erin staat niet nog eens", () => {
+    expect(dossierRegelingen({
+      regelingen: [{ bwb_id: "BWBR0004770", label: "Invorderingswet 1990" }],
+      bronnen: [bron("BWBR0004770", "artikel:9", "Invorderingswet 1990"), bron("BWBR0005537", "artikel:4%3A93", "Algemene wet bestuursrecht")],
+    }).map((r) => [r.bwb_id, r.herkomst])).toEqual([["BWBR0004770", "zoekbereik"], ["BWBR0005537", "bronselectie"]]);
+  });
+
+  it("zonder zoekbereik en zonder bronnen: niets", () => {
+    expect(dossierRegelingen({})).toEqual([]);
   });
 });
