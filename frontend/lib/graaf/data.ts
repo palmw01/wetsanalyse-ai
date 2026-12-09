@@ -34,7 +34,7 @@ function samen(basis: KennisgraafAntwoord, annotaties: Annotaties): KennisgraafA
 
 /** Alle regelingen, of een keuze (BWB-id's). `signal` breekt het ophalen af (het paneel sluit). */
 export async function haalKennisgraaf(bwbIds: readonly string[] = [], signal?: AbortSignal): Promise<KennisgraafAntwoord> {
-  const keuze = [...new Set(bwbIds)].sort();
+  const keuze = [...new Set(bwbIds)].sort((a, b) => a.localeCompare(b));
   const sleutel = keuze.join(",");
   const params = (deel: string) => new URLSearchParams([...keuze.map((b) => ["bwb_id", b]), ["deel", deel]]);
   const haalWettekst = () => haal<KennisgraafAntwoord>(`graaf?${params("wettekst")}`, signal);
