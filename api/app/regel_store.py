@@ -152,10 +152,20 @@ def poort(inhoud: dict, dragers: list[dict], begrippen: dict[str, dict], open_pu
     voorwaarde op een afgewezen markering of op een markering die geen drager is, en geen voorbeeld dat nog open is."""
     actief = [d for d in dragers if d["beoordeling"] != "afgewezen"]
     labels = [g.get("label", "") for g in inhoud["gevallen"]]
-    redenen = (_begripredenen(inhoud, begrippen) + _grondslagredenen(actief, labels) + _dragerredenen(inhoud, dragers, actief)
+    redenen = (_invoerredenen(inhoud) + _begripredenen(inhoud, begrippen) + _grondslagredenen(actief, labels) + _dragerredenen(inhoud, dragers, actief)
                + _puntredenen(open_punten, geerfd) + _voorbeeldredenen(inhoud, labels))
     # Accorderen vraagt daarna nog een reden (veld `reden`); dat zegt de poort vooraf, zodat `mag` geen verrassing geeft.
     return {"mag": not redenen, "redenen": redenen, "vraagt": ["reden"]}
+
+
+def _invoerredenen(inhoud: dict) -> list[str]:
+    """Een regel zonder invoer leidt niets af: haar uitkomst hangt van niets af, en uitvoeren kan niet (besluit gebruiker
+    9 dec 2026, na een geaccordeerde import zonder invoer in Termijnen). De voorwaarden toetsen dan iets wat de regel niet
+    kent; dat noemen de gaten `voorwaarde_zonder_begrip`."""
+    if inhoud.get("invoer"):
+        return []
+    return ["De regel heeft geen invoer: noem de begrippen waarvan de uitkomst afhangt. Wat een voorwaarde toetst, is "
+            "een invoer, of het geval van een andere regel waarvan de uitvoer invoer is."]
 
 
 def _begripredenen(inhoud: dict, begrippen: dict[str, dict]) -> list[str]:

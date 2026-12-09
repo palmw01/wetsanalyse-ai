@@ -656,3 +656,16 @@ async def test_een_reden_aanvullen_houdt_het_moment_van_het_oordeel(client):
     # Een ander oordeel is een nieuw moment.
     regel = (await client.post(url, json={"verwachte_revisie": regel["revisie"], "oordeel": "onjuist", "reden": "x"})).json()
     assert regel["inhoud"]["voorbeelden"][0]["beoordeeld_op"] != v["beoordeeld_op"]
+
+
+def test_een_regel_zonder_invoer_mag_niet_geaccordeerd_worden():
+    """Besluit gebruiker 9 dec 2026: een regel zonder invoer leidt niets af (een import in Termijnen was zo geaccordeerd)."""
+    from app import regel_store
+    grondslag = {"rol": "grondslag", "geval": "", "beoordeling": "akkoord", "actualiteit": "actueel", "element_id": "e1"}
+    inhoud = {"regelbegrip_id": "r", "uitvoer_begrip_id": "u", "onderwerp_begrip_id": "", "invoer": [], "gevallen": [{"label": "", "uitkomst": [{"soort": "tekst", "tekst": "aanwezig"}]}],
+              "voorbeelden": []}
+    zonder = regel_store.poort(inhoud, [grondslag], {})
+    assert not zonder["mag"]
+    assert any("geen invoer" in r for r in zonder["redenen"])
+    met = regel_store.poort({**inhoud, "invoer": [{"begrip_id": "b1"}]}, [grondslag], {})
+    assert not any("geen invoer" in r for r in met["redenen"])

@@ -189,7 +189,8 @@ het beleid.
 
 ## Wat een regel mist
 
-Toets elke regel op deze gaten, zonder het accorderen ervan af te laten hangen (een gat is een signaal). De codes staan
+Toets elke regel op deze gaten, zonder het accorderen ervan af te laten hangen (een gat is een signaal). Eén ding is
+wel een poort: een regel zonder invoer leidt niets af en wordt niet geaccordeerd. De codes staan
 in `regelgaten.json`; het platform rekent ze uit en toont ze op de regelkaart en in het skelet.
 
 In het skelet van de Afleidingsregel-markering:
