@@ -14,6 +14,7 @@ import { Melding, MELDING_ACTIE } from "@/components/ui/Melding";
 import { Kaart, PaginaKop, Stip } from "@/components/ui/Pagina";
 import { useWerkgebied } from "@/components/werkgebieden/WerkgebiedProject";
 import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
+import { artefactOnderwerp } from "@/lib/vraagLex";
 import {
   akkoordGroep, beantwoordVraag, besluitGroep, foutTekst, haalGroepen, isApiError, koppelGroep,
 } from "@/lib/api";
@@ -27,7 +28,7 @@ import {
 import { bouwBoom } from "@/lib/bronPlaats";
 import type { Betekenisgroep, GroepenAntwoord, Passage, TwijfelVraag } from "@/lib/types";
 import { usePlaatsen } from "@/lib/usePlaatsen";
-import { artefactPad, begripPad, elementPad, projectPad } from "@/lib/werkgebiedPaden";
+import { ARTEFACT_LABEL, artefactPad, begripPad, elementPad, projectPad } from "@/lib/werkgebiedPaden";
 import { KlasseLabel } from "@/components/ui/Lijst";
 
 
@@ -73,8 +74,8 @@ export function BegripTermPagina({ sleutel }: { sleutel: string }) {
           <span>{termOmvang(term)}</span><Stip /><span>{aantal(term.passages, "passage", "passages")}</span>
           {term.lijktOp.length > 0 && <><Stip /><span>lijkt op {term.lijktOp.map((b) => (b.generiek ? `${b.naam} (generiek)` : b.naam)).join(", ")}</span></>}
         </>}
-        acties={<VraagLexKnop primair onderwerp={{ soort: "werkgebied", werkgebied_id: wg.id, id: "", label: wg.naam }}
-          naam={`Bespreek ${wg.naam} met Lex`} />}
+        acties={<VraagLexKnop primair onderwerp={artefactOnderwerp(wg.id, "begrippen")}
+          naam={`Bespreek ${ARTEFACT_LABEL["begrippen"]} met Lex`} />}
       />
       {fout && <Melding type="fout">{fout}</Melding>}
       {!data && !fout && <p className="text-sm text-muted">Laden…</p>}

@@ -41,6 +41,20 @@ BEGRIP = {"id": "b1", "status": "concept",
 VOORSTELLEN = {"voorstellen": [{"veld": "definitie", "actie": "scherper", "status": "open"},
                                {"veld": "voorbeelden", "actie": "voorbeelden", "status": "afgewezen"}]}
 
+SCENARIO = {"id": "s1", "sid": "S01", "naam": "Aanslag niet betaald", "status": "concept", "happy": True,
+            "werkgebied_id": "wg1",
+            "inhoud": {"rechtssubject": {"naam": "Jan (voorbeeld)"},
+                       "stappen": [{"nr": "S01.1", "gebeurtenis": "Aanslag opgelegd", "moment": "1 maart"},
+                                   {"nr": "S01.2", "gebeurtenis": "Termijn verstreken",
+                                    "rechtsgevolgen": [{"effect": "creëert",
+                                                        "rechtsbetrekking": {"tekst": "invorderbaarheid"}}]}]}}
+REGEL = {"id": "r1", "naam": "Betaaltermijn", "uitvoer": "uiterste betaaldatum", "status": "concept", "werkgebied_id": "wg1",
+         "inhoud": {"invoer": [{"begrip_id": "b1", "rol": "invoer"}], "voorbeelden": [{"geval": "g1"}]},
+         "begrippen": {"b1": {"naam": "dagtekening"}},
+         "regeltekst": {"tekst": "De uiterste betaaldatum is de dagtekening plus een maand."},
+         "dragers": [{"rol": "grondslag", "bewijs": {"klasse": "Tijdsaanduiding", "vindplaats": "art. 9 lid 1"}}],
+         "gaten": [{"tekst": "Geen geval voor uitstel."}]}
+
 
 class NepApi:
     def __init__(self, faal: set[str] | None = None):
@@ -71,6 +85,12 @@ class NepApi:
 
     async def haal_kaartvoorstellen(self, wid, bid):
         return await self._geef("voorstellen", VOORSTELLEN)
+
+    async def haal_scenario(self, wid, sid):
+        return await self._geef("scenario", SCENARIO)
+
+    async def haal_regel(self, wid, rid):
+        return await self._geef("regel", REGEL)
 
 
 def _blok(onderwerp: dict, api: NepApi | None = None) -> str:
@@ -318,3 +338,59 @@ def test_de_routes_die_het_blok_leest_bestaan_bij_de_api():
     assert '@router.get("/{begrip_id}")' in (API / "begrippen.py").read_text()
     assert '@router.get("/voorstellen")' in (API / "begrip_voorstellen.py").read_text()
     assert '@router.get("/kandidaten")' in (API / "bronnen_runs.py").read_text()
+
+
+# --- Een scenario, een regel en een artefact van het werkgebied (Vraag Lex per artefact, 9 dec 2026) -----------------
+
+def test_een_scenario_noemt_zijn_stappen_met_rechtsgevolgen():
+    api = NepApi()
+    blok = _blok({"soort": "scenario", "werkgebied_id": "wg1", "id": "s1", "label": "S01"}, api)
+    assert "Juridisch scenario S01: Aanslag niet betaald – het happy scenario" in blok and "id s1" in blok
+    assert "Jan (voorbeeld)" in blok and "S01.1. Aanslag opgelegd (1 maart) – nog geen rechtsgevolgen" in blok
+    assert "creëert" in blok and "invorderbaarheid" in blok and "scenario" in api.calls
+
+
+def test_een_regel_noemt_invoer_dragers_en_gaten():
+    blok = _blok({"soort": "regel", "werkgebied_id": "wg1", "id": "r1", "label": "Betaaltermijn"})
+    assert "Afleidingsregel: Betaaltermijn (uitvoer uiterste betaaldatum, status concept, id r1)" in blok
+    assert "dagtekening plus een maand" in blok and "dagtekening (invoer)" in blok
+    assert "art. 9 lid 1 · Tijdsaanduiding · grondslag" in blok and "Voorbeelden: 1" in blok
+    assert "Geen geval voor uitstel." in blok
+
+
+@pytest.mark.parametrize("soort", ["scenario", "regel"])
+def test_een_storing_bij_scenario_of_regel_is_geen_leeg_blok(soort):
+    blok = _blok({"soort": soort, "werkgebied_id": "wg1", "id": "x1", "label": "Mijn label"}, NepApi({soort}))
+    assert "Mijn label" in blok and "konden niet worden opgehaald" in blok
+
+
+def test_een_artefact_is_het_werkgebied_met_dat_artefact_in_beeld_zonder_api():
+    from agent.models import ARTEFACT_SOORTEN
+    from agent.onderwerp import ARTEFACT
+
+    assert set(ARTEFACT) == set(ARTEFACT_SOORTEN)
+    api = NepApi()
+    blok = _blok({"soort": "artefact", "werkgebied_id": "wg1", "id": "regels", "label": "Afleidingsregels"}, api)
+    assert "Artefact Afleidingsregels van het werkgebied" in blok and api.calls == []
+    assert Onderwerp(soort="artefact", werkgebied_id="wg1", id="open-punten").id == "open-punten"
+    with pytest.raises(ValidationError, match="onbekend artefact"):
+        Onderwerp(soort="artefact", werkgebied_id="wg1", id="iets")
+    # Een actie op een artefact werkt in zijn werkgebied, als op het werkgebied zelf.
+    r = ChatRequest(question="Stel regels op", actie="regels_opstellen",
+                    onderwerp=Onderwerp(soort="artefact", werkgebied_id="wg1", id="regels"))
+    assert r.werkgebied_id == "wg1"
+
+
+def test_het_artefact_spiegelt_de_artefacten_van_de_werkplek():
+    import re
+    paden = (Path(__file__).resolve().parents[4] / "frontend" / "lib" / "werkgebiedPaden.ts").read_text()
+    from agent.models import ARTEFACT_SOORTEN
+
+    lijst = re.search(r"ARTEFACT_SOORTEN = \[(.*?)\]", paden).group(1)
+    assert tuple(re.findall(r'"([a-z-]+)"', lijst)) == ARTEFACT_SOORTEN
+
+
+def test_een_regel_als_onderwerp_geeft_de_regels_agent_zijn_regel_id():
+    p = register.parameters("regels", "voorbeelden", onderwerp={"soort": "regel", "werkgebied_id": "wg1", "id": "r1"},
+                            actie="regels_voorbeelden")
+    assert p["regel_id"] == "r1" and p["werkgebied_id"] == "wg1"

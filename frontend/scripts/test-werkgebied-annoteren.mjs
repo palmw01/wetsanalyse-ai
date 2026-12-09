@@ -119,11 +119,11 @@ await context.route("**/api/**", async (route) => {
 try {
   // --- De tab Elementen: geen Lex-knop; *Vraag Lex* in de kop wijst naar het gesprek ---
   await page.goto(`${base}/werkgebieden/wg1?tab=elementen`);
-  const vraag = page.locator("header [data-vraag-lex=werkgebied]");
+  const vraag = page.locator("header [data-vraag-lex=artefact]");
   await vraag.waitFor();
   assert.equal(await page.getByRole("region", { name: "Annoteren door Lex" }).count(), 0);
   assert.equal(await page.getByRole("button", { name: /^Laat Lex annoteren/ }).count(), 0);
-  assert.match(await vraag.getAttribute("href"), /^\/workbench\?werkgebied=wg1&vraag=werkgebied%3Awg1/);
+  assert.match(await vraag.getAttribute("href"), /^\/workbench\?werkgebied=wg1&vraag=artefact%3Aannotaties/);
 
   // --- `?annoteer=` start niets meer: alleen de bevestiging in het gesprek doet dat ---
   await page.goto(`${base}/workbench?werkgebied=wg1&annoteer=2`);

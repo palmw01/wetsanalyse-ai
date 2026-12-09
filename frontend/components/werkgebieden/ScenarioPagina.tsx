@@ -8,6 +8,7 @@ import { KleineActies, PaginaKop, Stip } from "@/components/ui/Pagina";
 import { ScenarioInhoud, ScenarioStatus, praktijkvoorbeeldTekst } from "@/components/werkgebieden/ScenarioInhoud";
 import { useWerkgebied } from "@/components/werkgebieden/WerkgebiedProject";
 import { ExportKnop } from "@/components/werkplek/ExportKnop";
+import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
 import { aantal } from "@/lib/aantal";
 import { downloadTekst, verwijderScenario } from "@/lib/api";
 import { bestandsnaam } from "@/lib/artefactMarkdown";
@@ -45,7 +46,7 @@ export function ScenarioPagina({ scenarioId }: { scenarioId: string }) {
         titel={naam}
         sub="Het pad van één burger of bedrijf door de regels: de gebeurtenissen op volgorde, met wat er juridisch verandert."
         meta={s && <><ScenarioStatus scenario={s} /><Stip /><span>{aantal(s.inhoud.stappen.length, "stap", "stappen")}</span></>}
-        acties={s && (
+        acties={s && <>
           <KleineActies
             links={<ExportKnop titel={naam} onFout={(tekst) => meld("waarschuwing", tekst)}
               formaten={[{ formaat: "json", label: "JSON", uitleg: "het scenario, machineleesbaar" }]}
@@ -55,7 +56,9 @@ export function ScenarioPagina({ scenarioId }: { scenarioId: string }) {
               {(sluit) => <MenuVerwijder ariaLabel={verwijderLabel("scenario")} titel={VERWIJDER_UITLEG.scenario}
                 onBevestig={async () => { await verwijder(); sluit(); }} />}
             </MeerMenu>} />
-        )}
+          <VraagLexKnop primair onderwerp={{ soort: "scenario", werkgebied_id: wg.id, id: s.id, label: naam }}
+            naam={`Bespreek ${naam} met Lex`} />
+        </>}
       />
       <ScenarioInhoud stand={stand} wg={wg} scenarios={scenarios} onGewijzigd={naKoppeling} />
     </div>

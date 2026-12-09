@@ -8,6 +8,8 @@ import { BronnenBijDeelvraag } from "@/components/werkgebieden/BronnenBijDeelvra
 import { ProjectKop } from "@/components/werkgebieden/ProjectKop";
 import { useWerkgebied } from "@/components/werkgebieden/WerkgebiedProject";
 import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
+import { artefactOnderwerp } from "@/lib/vraagLex";
+import { ARTEFACT_LABEL } from "@/lib/werkgebiedPaden";
 import type { BronRol } from "@/lib/types";
 import { ROL_LABEL } from "@/lib/werkgebied";
 
@@ -49,8 +51,8 @@ export function BronnenRegister() {
             </p>
           )}
         </div>
-        <VraagLexKnop primair onderwerp={{ soort: "werkgebied", werkgebied_id: wg.id, id: "", label: wg.naam }}
-          naam={`Bespreek ${wg.naam} met Lex`} />
+        <VraagLexKnop primair onderwerp={artefactOnderwerp(wg.id, "bronselectie")}
+          naam={`Bespreek ${ARTEFACT_LABEL["bronselectie"]} met Lex`} />
       </div>
       <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center">
         <input type="search" value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder="Zoek op regeling of bepaling"

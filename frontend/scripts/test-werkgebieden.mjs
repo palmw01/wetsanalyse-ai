@@ -224,7 +224,7 @@ try {
   // venster; *Bespreek met Lex* opent de werkplek in dit werkgebied, waar *Noem een bepaling* bij de suggesties staat.
   assert.equal(await page.getByRole("button", { name: /Bepaling toevoegen/ }).count(), 0, "geen zoekknop op het artefact");
   assert.equal(await page.locator("[data-bepaling-toevoegen]").count(), 0);
-  const bespreek = page.locator("[data-bronnen-register] [data-vraag-lex=werkgebied]");
+  const bespreek = page.locator("[data-bronnen-register] [data-vraag-lex=artefact]");
   assert.match(await bespreek.getAttribute("href"), /^\/workbench\?.*werkgebied=wg1/);
   // Wat Lex toevoegt, komt via de api binnen; de pagina toont het na het laden.
   const voegToe = (body) => page.evaluate(async (b) => (await fetch("/api/werkgebieden/wg1/bronnen", {

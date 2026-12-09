@@ -263,6 +263,14 @@ class WetsanalyseApi:
 
     # -- juridische scenario's (G10c): Lex stelt het happy scenario op in de intake ----------------------------
 
+    async def haal_scenario(self, werkgebied_id: str, scenario_id: str) -> dict[str, Any]:
+        """Eén scenario (`GET …/scenarios/{id}`), voor het onderwerp van *Vraag Lex*."""
+        return await self._haal(f"{self._werkgebied_pad(werkgebied_id)}/scenarios/{quote(scenario_id, safe='')}")
+
+    async def haal_regel(self, werkgebied_id: str, regel_id: str) -> dict[str, Any]:
+        """Eén afleidingsregel (`GET …/regels/{id}`), voor het onderwerp van *Vraag Lex*."""
+        return await self._haal(f"{self._werkgebied_pad(werkgebied_id)}/regels/{quote(regel_id, safe='')}")
+
     async def lijst_scenarios(self, werkgebied_id: str) -> list[dict[str, Any]]:
         """De scenario's van het werkgebied, het happy scenario eerst (`GET …/scenarios`)."""
         return list((await self._haal(f"{self._werkgebied_pad(werkgebied_id)}/scenarios")).get("scenarios") or [])

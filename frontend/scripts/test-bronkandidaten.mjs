@@ -170,7 +170,7 @@ try {
   assert.equal(await page.locator("[data-bronnen-register] [data-bron]").count(), wg.bronnen.length);
   // Geen Vraag Lex per rij; in de kop staat één *Bespreek met Lex* (het zoeken en toevoegen gaat via het gesprek).
   assert.equal(await page.locator("[data-bronnen-register] [data-bron] [data-vraag-lex]").count(), 0);
-  assert.equal(await page.locator("[data-bronnen-register] [data-vraag-lex=werkgebied]").count(), 1);
+  assert.equal(await page.locator("[data-bronnen-register] [data-vraag-lex=artefact]").count(), 1);
   await page.goBack();
   await kaart(A8).waitFor();
 
