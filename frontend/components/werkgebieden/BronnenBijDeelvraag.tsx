@@ -17,7 +17,7 @@ import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
 import { besluitBronselectie, foutTekst, haalBronselectie, verwijderBron, wijzigBron, type BronselectieBesluit } from "@/lib/api";
 import { haalSamenhang } from "@/lib/samenhang";
 import {
-  BRONSELECTIE_GEWIJZIGD, BEWIJS_LABEL, STAND_LABEL, ledenVan, ordenVoorstellen, voorstellenBij, zoekvraagZin, meldBronselectieGewijzigd, bronnenZin, deelvraagStand, opnieuwZin, slotZin, voortgangZin, zoekBeperkingen,
+  BRONSELECTIE_GEWIJZIGD, BEWIJS_LABEL, STAND_LABEL, ledenVan, deelvraagInhoud, zoekvraagZin, meldBronselectieGewijzigd, bronnenZin, deelvraagStand, opnieuwZin, slotZin, voortgangZin, zoekBeperkingen,
   type BronselectieOverzicht, type DeelvraagSelectie, type KandidaatHier, type UitgeslotenWeergave,
 } from "@/lib/bronselectie";
 import { bepalingEnRegeling, ookBijZin } from "@/lib/bronnenPerDeelvraag";
@@ -165,16 +165,13 @@ export function BronnenBijDeelvraag({ werkgebiedId, revisie = 0, deelvraagId, in
 
       {vragen.map((d) => {
         const kort = inGesprek && !deelvraagId && d.id !== huidig && o.modus === "deelvragen";
-        // Met het filter *Uitgesloten* gaat het alleen om de uitgesloten voorstellen (op de zoekterm), zonder de bronnen.
-        const bronnen = alleenUitgesloten ? []
-          : d.bronnen.filter((b) => !filter?.actief || filter.past(selecties.get(b.selectie_id), b.label, b.rol));
-        const uit = alleenUitgesloten
-          ? voorstellenBij(d.kandidaten, "alleen").filter((k) => !filter || filter.past(undefined, `${k.label} ${k.reden}`, "analyseren"))
-          : [];
-        if (alleenUitgesloten ? uit.length === 0 : filter?.actief && bronnen.length === 0) return null;
-        // Bij een filter (zoeken, rol) gaat het om de bronnen; de voorstellen staan er dan niet bij.
-        const { open: voorstellen, nietGekozen } = alleenUitgesloten ? { open: uit, nietGekozen: [] }
-          : ordenVoorstellen(filter?.actief ? [] : voorstellenBij(d.kandidaten, uitgesloten));
+        const inhoud = deelvraagInhoud(d, uitgesloten, filter && {
+          actief: filter.actief,
+          bron: (b) => filter.past(selecties.get(b.selectie_id), b.label, b.rol),
+          kandidaat: (k) => filter.past(undefined, `${k.label} ${k.reden}`, "analyseren"),
+        });
+        if (!inhoud) return null;
+        const { bronnen, voorstellen, nietGekozen } = inhoud;
         const v = deelvraagStand(d);
         const titel = o.modus === "analysevraag" ? "De analysevraag" : deelvraagId ? "Bronnen" : `${d.nr}. ${d.vraag}`;
         const telling = [bronnenZin(d.bronnen.length), d.telling.voorgesteld ? `${d.telling.voorgesteld} ter beoordeling` : ""]

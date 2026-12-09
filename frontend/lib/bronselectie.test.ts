@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { bronselectieVanKaart } from "./artefact";
 import {
-  ledenVan, ordenVoorstellen, paneelTelling, voorstellenBij,
+  deelvraagInhoud, ledenVan, ordenVoorstellen, paneelTelling, voorstellenBij,
   bronnenZin, deelvraagStand, parseBronselectie, zoekvraagZin, slotZin, voortgangToon, voortgangZin, zoekBeperkingen,
 } from "./bronselectie";
 import { parseVraagkaart } from "./vraagkaart";
@@ -150,5 +150,29 @@ describe("opnieuwZin", () => {
     expect(opnieuwZin({ opnieuw_bekijken: true, opnieuw_reden: "voorstel" })).toContain("nieuw voorstel");
     expect(opnieuwZin({ opnieuw_bekijken: true, opnieuw_reden: "tekst" })).toContain("analysevraag");
     expect(opnieuwZin({ opnieuw_bekijken: true, opnieuw_reden: null })).toContain("Er veranderde iets");
+  });
+});
+
+describe("deelvraagInhoud: bronnen en voorstellen per deelvraag, met het filter", () => {
+  const d = {
+    bronnen: [{ id: "b1", label: "art. 9" }, { id: "b2", label: "art. 10" }],
+    kandidaten: [{ id: "k1", stand: "voorgesteld" as const }, { id: "k2", stand: "uitgesloten" as const },
+      { id: "k3", stand: "niet_gekozen" as const }],
+  };
+  const ids = (x: { id: string }[]) => x.map((y) => y.id);
+  it("zonder filter: alle bronnen, de open voorstellen en wat niet gekozen is", () => {
+    const r = deelvraagInhoud(d, "verbergen")!;
+    expect([ids(r.bronnen), ids(r.voorstellen), ids(r.nietGekozen)]).toEqual([["b1", "b2"], ["k1"], ["k3"]]);
+  });
+  it("met een zoekfilter alleen de passende bronnen, zonder voorstellen; geen treffer is geen deelvraag", () => {
+    const f = (term: string) => ({ actief: true, bron: (b: { label: string }) => b.label.includes(term), kandidaat: () => true });
+    const r = deelvraagInhoud(d, "verbergen", f("10"))!;
+    expect([ids(r.bronnen), ids(r.voorstellen)]).toEqual([["b2"], []]);
+    expect(deelvraagInhoud(d, "verbergen", f("99"))).toBeNull();
+  });
+  it("met Uitgesloten alleen de uitgesloten voorstellen op de zoekterm, zonder bronnen", () => {
+    const r = deelvraagInhoud(d, "alleen")!;
+    expect([ids(r.bronnen), ids(r.voorstellen), ids(r.nietGekozen)]).toEqual([[], ["k2"], []]);
+    expect(deelvraagInhoud(d, "alleen", { actief: true, bron: () => true, kandidaat: () => false })).toBeNull();
   });
 });

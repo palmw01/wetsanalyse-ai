@@ -138,6 +138,15 @@ async def test_aanpassen_maakt_de_definitie_van_de_analist(client):
     assert v["status"] == "aangepast"
 
 
+async def test_alleen_een_slotpunt_erbij_is_geen_aanpassing(client):
+    wg, b, run, [v] = await _met_voorstel(client)
+    r = await _neem_over(client, wg, b, v, aanpassing=v["waarde"]["definitie"] + ".")
+    i = r.json()["inhoud"]
+    assert (i["definitie"], i["definitie_door"]) == (v["waarde"]["definitie"].rstrip("."), "lex"), r.text
+    [v] = (await client.get(f"{_pad(wg, b)}/voorstellen")).json()["voorstellen"]
+    assert v["status"] == "overgenomen"
+
+
 async def test_herkomst_blijft_lex_tot_de_analist_de_tekst_raakt(client):
     wg, b, run, [v] = await _met_voorstel(client)
     nb = (await _neem_over(client, wg, b, v)).json()

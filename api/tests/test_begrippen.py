@@ -649,3 +649,11 @@ async def test_de_start_haalt_de_slotpunt_weg_bij_bestaande_definities(client):
         await db._definities_zonder_slotpunt(conn)  # idempotent
         inhoud = (await conn.execute(select(db.begrippen.c.inhoud).where(db.begrippen.c.id == b["id"]))).scalar_one()
     assert inhoud["definitie"] == "Iets met een punt"
+
+
+async def test_de_opschoning_slaat_een_database_zonder_begrippen_over():
+    from sqlalchemy.ext.asyncio import create_async_engine
+    leeg = create_async_engine("sqlite+aiosqlite://")
+    async with leeg.begin() as conn:
+        await db._definities_zonder_slotpunt(conn)  # geen tabel: niets te doen, geen fout
+    await leeg.dispose()
