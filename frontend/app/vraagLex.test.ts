@@ -49,12 +49,13 @@ describe("één Vraag Lex", () => {
   });
 
   it("elke detailpagina onder een werkgebied heeft Bespreek met Lex in de kop", () => {
-    // Elk artefact kent een *Bespreek met Lex* (verzoek gebruiker 9 dec 2026). De kop van het project zelf (`ProjectKop`)
-    // heeft *Nieuw gesprek*: dat is het werkgebied, geen artefact.
+    // Elk artefact kent een *Bespreek met Lex* (verzoek gebruiker 9 dec 2026), en de kop van het werkgebied zelf ook:
+    // daar stond *Nieuw gesprek*, dezelfde handeling met een andere naam.
     const zonder = bestanden(join("components", "werkgebieden"))
-      .filter((p) => !p.endsWith("ProjectKop.tsx") && /<PaginaKop\b/.test(bron(p)))
+      .filter((p) => /<PaginaKop\b/.test(bron(p)))
       .filter((p) => (bron(p).match(/<PaginaKop\b/g) ?? []).length > (bron(p).match(/VraagLexKnop primair|bespreek\(/g) ?? []).length);
     expect(zonder).toEqual([]);
+    expect(bron("components/werkgebieden/ProjectKop.tsx")).not.toMatch(/>\s*Nieuw gesprek\s*</);
   });
 
   it("een artefactpagina bespreekt het artefact, niet het hele werkgebied", () => {

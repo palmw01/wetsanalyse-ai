@@ -1215,7 +1215,7 @@ in `MODULES` (`chip`, `suggesties`, `verzoek`, `over`).
   die van het werkgebied, niet de achttien). Een scenario (`scenario`) en een regel (`regel`) zijn objecten met hun eigen
   suggesties; *Vul dit scenario aan* en *Kies een lezing* gaan zo over dát scenario of díe regel. Geen knop met een eigen
   tekst ernaast (*Vul aan met Lex*, *Scenario toevoegen* zijn weg). `app/vraagLex.test.ts` eist het op elke detailpagina
-  met `PaginaKop` (behalve `ProjectKop`, het project met *Nieuw gesprek*), en `vraagOverVan` in
+  met `PaginaKop`, ook `ProjectKop` (het werkgebied als onderwerp), en `vraagOverVan` in
   `WerkgebiedArtefactPaneel` geeft elk paneel een onderwerp.
 
 - **Markering** blijft de adviesvraag, byte-gelijk (`vraagLex.test.ts` bevat de oude constructie). De
@@ -1505,8 +1505,9 @@ bestaat los van de gesprekken.
     `ObjectRij` (titel, subregel, status, chevron – geen knoppen en geen IRI's in een rij) en `Teller`.
   - **Een oude link met `?tab=`** gaat server-side naar zijn nieuwe plek (`oudeTabNaar`): bladwijzers en
     berichten van vóór G2 blijven werken. Bouw zelf geen `?tab=` meer; gebruik de padhelpers.
-  - **De kop** (`ProjectKop`) draagt *Nieuw gesprek* (een gesprek dat bij het
-    werkgebied hoort); verwijderen staat in het menu ⋯.
+  - **De kop** (`ProjectKop`) draagt *Bespreek met Lex* met het werkgebied als onderwerp (een gesprek dat bij het
+    werkgebied hoort, met zijn suggesties; tot 9 dec 2026 heette dat *Nieuw gesprek*); het rapport en verwijderen staan in
+    het menu ⋯. Een leeg gesprek in het werkgebied is de *+* in de zijbalk.
 - **Elk juridisch object heeft een eigen pagina** (spoor G3; paden in `lib/werkgebiedPaden.ts`):
   - **Bepaling** `/bronnen?bron_iri=…[&werkgebied=]` (`components/bronnen/BronPagina`): de letterlijke
     wettekst met álle markeringen in hun JAS-kleur (`WettekstBlok groot`; een klik opent het element), de
@@ -1555,8 +1556,8 @@ bestaat los van de gesprekken.
 - **De pagina is raadplegen** (F3e). Wat Lex met een werkgebied doet – deelvragen voorstellen of
   verbeteren, bepalingen zoeken, de dekking, annoteren, begrippen voorstellen, meedenken, een begrip
   uitwerken – vraag je in het gesprek: met **één *Bespreek met Lex* in de kop van een detailpagina**
-  (`VraagLexKnop primair`; spoor G2 verving *Vraag Lex* per rij, besluit 26 okt 2026), of *Nieuw gesprek* in
-  de kop van het project, en dan een suggestie of een eigen vraag (§*Eén gesprek*). Geen knop in een rij;
+  (`VraagLexKnop primair`; spoor G2 verving *Vraag Lex* per rij, besluit 26 okt 2026), ook in de kop van het
+  project, en dan een suggestie of een eigen vraag (§*Eén gesprek*). Geen knop in een rij;
   naast het gesprek één *Vraag Lex* in de kop van het paneel (ontdubbelen PR 5). Op de
   pagina staan geen knoppen die Lex starten, en de werkplek start niets vanuit de URL. De pagina toont
   wat Lex opleverde en draagt de handmatige besluiten erover. Er is daardoor geen BFF-route meer die een

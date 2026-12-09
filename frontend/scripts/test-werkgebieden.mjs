@@ -456,7 +456,9 @@ try {
   const kop = page.locator("[data-paginakop]");
   assert.equal(await kop.getByRole("button", { name: "Exporteren" }).count(), 0, "geen losse knop Exporteren");
   const meerKnop = await kop.getByRole("button", { name: "Meer voor dit werkgebied" }).boundingBox();
-  const hoofdKnop = await kop.getByRole("link", { name: "Nieuw gesprek" }).boundingBox();
+  // De hoofdknop is *Bespreek met Lex* over het werkgebied (9 dec 2026: niet meer *Nieuw gesprek*).
+  assert.equal(await kop.getByText("Nieuw gesprek").count(), 0, "geen Nieuw gesprek in de kop");
+  const hoofdKnop = await kop.locator("[data-vraag-lex]").boundingBox();
   assert.ok(meerKnop.y + meerKnop.height <= hoofdKnop.y, "⋯ staat boven de hoofdknop");
   assert.ok(Math.abs((meerKnop.x + meerKnop.width) - (hoofdKnop.x + hoofdKnop.width)) <= 1, "⋯ staat rechts");
   assert.ok(hoofdKnop.width > 300, "de hoofdknop blijft op volle breedte");
@@ -465,15 +467,16 @@ try {
   assert.ok(paneel.x >= 0 && paneel.x + paneel.width <= 390, `het menu past op het scherm (${JSON.stringify(paneel)})`);
   await foto("werkgebied-mobiel-menu");
   await page.keyboard.press("Escape");
-  // Tablet en desktop: ⋯ staat als laatste in de rij van de kop, naast *Nieuw gesprek*, en het menu past in beeld.
+  // Tablet en desktop: ⋯ staat als laatste in de rij van de kop, naast *Bespreek met Lex*, en het menu past in beeld.
   for (const [breedte, hoogte] of [[768, 1024], [1280, 900]]) {
     await page.setViewportSize({ width: breedte, height: hoogte });
     await page.goto(`${base}/werkgebieden/wg1`);
     const meer = kop.getByRole("button", { name: "Meer voor dit werkgebied" });
     await meer.waitFor();
+    await foto(`werkgebied-kop-${breedte}`);
     const m = await meer.boundingBox();
-    const n = await kop.getByRole("link", { name: "Nieuw gesprek" }).boundingBox();
-    assert.ok(Math.abs((m.y + m.height / 2) - (n.y + n.height / 2)) <= 1, `${breedte}: ⋯ en Nieuw gesprek op één rij`);
+    const n = await kop.locator("[data-vraag-lex]").boundingBox();
+    assert.ok(Math.abs((m.y + m.height / 2) - (n.y + n.height / 2)) <= 1, `${breedte}: ⋯ en Bespreek met Lex op één rij`);
     assert.ok(m.x > n.x + n.width, `${breedte}: ⋯ staat als laatste`);
     await meer.click();
     const p = await page.getByRole("menu").boundingBox();
