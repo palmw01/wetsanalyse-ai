@@ -361,7 +361,8 @@ async def _bouw_json(bwbs: list[str], deel: str = "alles") -> bytes:
     # Meetpunt voor Grafana: hoe lang de bouw duurde en of hij regelingen uit de graaf moest halen (een koude cache).
     logger.info("graaf_gebouwd", extra={"duur_ms": round((time.monotonic() - start) * 1000), "bytes": len(uit),
                                         "regelingen": len(bwbs) or None, "opgehaald": _OPGEHAALD - voor,
-                                        "deel": deel})
+                                        # Uit de vaste tuple, niet de invoer zelf (CodeQL: log injection).
+                                        "deel": next((d for d in DELEN if d == deel), "onbekend")})
     return uit
 
 
