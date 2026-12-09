@@ -24,6 +24,11 @@ time-out (504). `graaf_json` voegt daarom gelijktijdige verzoeken voor dezelfde 
 dezelfde bytes. Alleen wie vroeg zonder dat er intussen iets is vastgelegd (`db.commits`), haakt aan: wie net een
 markering opsloeg, krijgt een eigen, verse bouw. De regelingen zelf worden naast elkaar opgehaald (`GELIJKTIJDIG`), en
 het omzetten en serialiseren gebeurt in een thread, zodat de event loop andere verzoeken blijft bedienen.
+
+Warm houden. De cache is per proces, en de api schaalt (tot drie replica's, 0,5 vCPU): elke nieuwe replica, herstart of
+import met nieuwe inhoud maakte hem koud, en dan haalde het eerste `/graaf` de 30 s van de werkplek niet (een 504 "af en
+toe"). `lus` zet de wettekst daarom bij de start en daarna periodiek klaar (`verwarm`), en `graaf_gebouwd` logt per bouw
+hoe lang hij duurde en hoeveel regelingen vers uit de graaf kwamen.
 """
 from __future__ import annotations
 
@@ -63,6 +68,8 @@ MAX_WETTEKST = 3
 GELIJKTIJDIG = 8
 # De graaf die nu gebouwd wordt, per keuze van regelingen en stand van de database (`graaf_json`).
 _LOPEND: dict[tuple, asyncio.Task] = {}
+# Hoeveel regelingen dit proces vers uit de graaf haalde (`_regeling`): het verschil voor en na zegt of een bouw koud was.
+_OPGEHAALD = 0
 
 
 def _toestanden_query(bwbs: list[str]) -> str:
@@ -114,8 +121,10 @@ async def _structuur(bwb: str, toestand: str) -> dict:
         if deel := _bewaard(sleutel):   # een gelijktijdig verzoek haalde hem intussen op
             return deel
         rijen = await haal_bronrijen(bwb)
-        snapshot = snapshot_uit(rijen, bwb, {})
-        deel = {"snapshot": snapshot, "nodes": store.nodes_van(snapshot), "rijen": rijen,
+        # De snapshot bouwen is pure Python over duizenden knopen (Awb: ~2.300): in een thread, anders hield een koude
+        # graaf (63 regelingen) de event loop seconden vast en wachtte elk ander scherm mee.
+        snapshot, nodes = await asyncio.to_thread(_snapshot_en_nodes, rijen, bwb)
+        deel = {"snapshot": snapshot, "nodes": nodes, "rijen": rijen,
                 "citeertitel": citeertitel_van(snapshot), "gehaald": time.monotonic()}
         for oud in [k for k in _STRUCTUUR if k[0] == bwb]:
             del _STRUCTUUR[oud]         # een vorige toestand van deze regeling is voorbij
@@ -123,6 +132,11 @@ async def _structuur(bwb: str, toestand: str) -> dict:
             del _STRUCTUUR[next(iter(_STRUCTUUR))]
         _STRUCTUUR[sleutel] = deel
         return deel
+
+
+def _snapshot_en_nodes(rijen: list[dict], bwb: str) -> tuple[dict, dict]:
+    snapshot = snapshot_uit(rijen, bwb, {})
+    return snapshot, store.nodes_van(snapshot)
 
 
 async def lees_rijen(bwb: str) -> list[dict]:
@@ -159,6 +173,7 @@ async def lees_bron(doel: dict) -> dict:
 
 async def _regeling(client: httpx.AsyncClient, bwb: str, toestand: str) -> dict:
     """Structuur en uitgaande verwijzingen van één regeling, uit de cache of vers."""
+    global _OPGEHAALD
     sleutel = (bwb, toestand)
     if deel := _bewaard(sleutel, _CACHE):
         return deel
@@ -167,6 +182,7 @@ async def _regeling(client: httpx.AsyncClient, bwb: str, toestand: str) -> dict:
             return deel
         structuur = await _structuur(bwb, toestand)
         rijen = await sparql_select(client, _verwijzingen_query(bwb))
+        _OPGEHAALD += 1
         # Een eigen stempel: `_wettekst` herkent hieraan een vers opgehaald deel, ook als de bronboom bleef.
         deel = {**structuur, "verwijzingen": rijen, "gehaald": time.monotonic()}
         for oud in [k for k in _CACHE if k[0] == bwb]:
@@ -221,27 +237,31 @@ def _wettekst(delen: list[tuple[dict, dict]]) -> dict:
     return bewaard
 
 
+async def _delen(bwbs: list[str]) -> list[tuple[dict, dict]]:
+    """Per regeling (leeg = alle) haar toestandsrij en haar deel uit `_regeling`, in de volgorde van de toestanden."""
+    async with httpx.AsyncClient(timeout=60) as client:
+        toestanden = [r for r in await sparql_select(client, _toestanden_query(bwbs)) if r.get("bwbId")]
+        rem = asyncio.Semaphore(GELIJKTIJDIG)
+
+        async def deel(r: dict) -> tuple[dict, dict]:
+            async with rem:
+                return r, await _regeling(client, r["bwbId"], stand_van(r))
+        return list(await asyncio.gather(*(deel(r) for r in toestanden)))   # gather houdt de volgorde
+
+
 async def graaf(bwbs: list[str] | None = None) -> dict:
     """De graaf van de gekozen regelingen (leeg = alle) als `{versie, regelingen, knopen, relaties}`.
 
     Een BWB-id gaat letterlijk een SPARQL-query in: alleen de vorm `BWBR…`/`BWBV…` wordt aangenomen."""
     if any(not _BWB.match(b) for b in bwbs or []):
         raise ValueError("Ongeldig BWB-id.")
-    async with httpx.AsyncClient(timeout=60) as client:
-        toestanden = [r for r in await sparql_select(client, _toestanden_query(sorted(set(bwbs or []))))
-                      if r.get("bwbId")]
-        rem = asyncio.Semaphore(GELIJKTIJDIG)
-
-        async def deel(r: dict) -> tuple[dict, dict]:
-            async with rem:
-                return r, await _regeling(client, r["bwbId"], stand_van(r))
-        delen = list(await asyncio.gather(*(deel(r) for r in toestanden)))   # gather houdt de volgorde
-
+    delen = await _delen(sorted(set(bwbs or [])))
     wettekst = await asyncio.to_thread(_wettekst, delen)
     ids: frozenset[str] = wettekst["ids"]
     # De bronknopen alleen als sleutels: `jas_relaties` toetst erop en vult de impliciete partijen aan.
     knopen: dict[str, Knoop | None] = dict.fromkeys(ids)
-    m_knopen, m_relaties = markeringen(await store.actuele_elementen(wettekst["nodes"]), set(ids))
+    # Alleen wat een markeringsknoop draagt (`store.graaf_elementen`): het hele spoor parsen kostte per verzoek seconden.
+    m_knopen, m_relaties = markeringen(await store.graaf_elementen(wettekst["nodes"]), set(ids))
     knopen.update({k.id: k for k in m_knopen})
     # Relaties tussen markeringen (ADR-011), in één lezing. Een impliciete partij staat erin als haar laag bij een
     # regeling in beeld hoort; een relatie met een eindpunt buiten de graaf valt weg en telt.
@@ -295,7 +315,39 @@ def _json(graaf_: dict) -> bytes:
 
 async def _bouw_json(bwbs: list[str]) -> bytes:
     # Eén keer voor iedereen die wacht, in een thread: 35 MB serialiseren hield de event loop anders seconden bezet.
-    return await asyncio.to_thread(_json, await graaf(bwbs))
+    start, voor = time.monotonic(), _OPGEHAALD
+    uit = await asyncio.to_thread(_json, await graaf(bwbs))
+    # Meetpunt voor Grafana: hoe lang de bouw duurde en of hij regelingen uit de graaf moest halen (een koude cache).
+    logger.info("graaf_gebouwd", extra={"duur_ms": round((time.monotonic() - start) * 1000), "bytes": len(uit),
+                                        "regelingen": len(bwbs) or None, "opgehaald": _OPGEHAALD - voor})
+    return uit
+
+
+async def verwarm() -> int:
+    """Zet de wettekst van de hele graaf klaar zonder een verzoek: de bronbomen, de verwijzingen en hun omzetting
+    (`_wettekst`). Een koude cache kost tientallen seconden, en de werkplek wacht op `/graaf` hoogstens 30 s tot de
+    headers (de BFF, daarna een 504). Een nieuwe replica, een herstart en een import met nieuwe inhoud maken de cache koud;
+    `lus` houdt hem daarom warm. Geeft het aantal regelingen dat vers uit de graaf kwam."""
+    voor = _OPGEHAALD
+    await asyncio.to_thread(_wettekst, await _delen([]))
+    return _OPGEHAALD - voor
+
+
+async def lus(interval_s: float) -> None:
+    """Houdt de wettekst van de hele graaf warm: direct bij de start en daarna elke `interval_s`. Warm kost een ronde één
+    lichte SPARQL-query; alleen wat een import veranderde, wordt opnieuw opgehaald. Een fout (de graaf is weg) wacht op de
+    volgende ronde: de graafwacht vult hem dan weer."""
+    while True:
+        start = time.monotonic()
+        try:
+            if opgehaald := await verwarm():
+                logger.info("graaf_verwarmd", extra={"opgehaald": opgehaald,
+                                                     "duur_ms": round((time.monotonic() - start) * 1000)})
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 – een warme cache is een gemak, nooit een reden om te stoppen
+            logger.warning("graaf_verwarmen_mislukt", extra={"fout": type(exc).__name__})
+        await asyncio.sleep(interval_s)
 
 
 _IRI_BWB = re.compile(r"^urn:bwb:(BWB[RV]\d+)(?::.*)?$")

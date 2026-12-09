@@ -31,8 +31,8 @@ from . import jas_relaties
 from .annotatie_v2_contracts import (AFGEHANDELD, NIET_ACTUEEL, ImplicietInvoer, Lifecycle, RelatieBeslissing,
                                      Relatiebesluiten,
                                       RelatieInvoer, RelatieVoorstel, is_vervangen)
-from .annotatie_v2_store import (_audit, _laag, _lagen, _raak, leestransactie, publiek_laag, schrijftransactie,
-                                 verwacht_per_bron, zonder_meting)
+from .annotatie_v2_store import (_audit, _laag, _lagen, _raak, compacte_elementen, leestransactie, publiek_laag,
+                                 schrijftransactie, verwacht_per_bron, zonder_meting)
 from .begrip_store import element_hash
 
 
@@ -595,10 +595,12 @@ async def alle_relaties() -> tuple[list[dict], list[dict]]:
     complete graaf (`graaf.py`). Een partij draagt `bron_iri`: de bronnode van haar laag, zodat de graaf haar kan
     toetsen tegen de regelingen in beeld."""
     async with leestransactie() as conn:
-        elementen = await _alle(conn, db.annotatie_v2_elementen)
-        impliciet = await _alle(conn, db.annotatie_v2_impliciet)
         relaties = await _alle(conn, db.annotatie_v2_relaties)
+        impliciet = await _alle(conn, db.annotatie_v2_impliciet)
         per_id = _layers_per_id(await _lagen(conn))
+        # Een eindpunt vraagt klasse, tekst, laag en stand (`_info`), nooit het spoor: compact, en alleen als er
+        # relaties zijn. Met het spoor kostte deze lezing bij de hele graaf seconden op de event loop.
+        elementen = {e["id"]: e for e in await compacte_elementen(conn)} if relaties else {}
     # Een vervangen relatie is niet actueel (ADR-011): historie en audit, geen graaf.
     beschreven = [beschrijf(r, elementen, impliciet) for _, r in sorted(relaties.items())
                   if r.get("lifecycle") not in NIET_ACTUEEL]

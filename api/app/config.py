@@ -163,6 +163,9 @@ class Settings:
         self.graphdb_url = os.environ.get("GRAPHDB_URL", "").strip().rstrip("/")
         self.graphdb_repository = os.environ.get("GRAPHDB_REPOSITORY", "inning").strip()
         self.jas_projectie_interval_s = float(os.environ.get("JAS_PROJECTIE_INTERVAL", "60"))
+        # Hoe vaak de api de wettekst van de hele graaf warm houdt (`graaf.lus`), en 0 = niet. Koud kost `/graaf`
+        # tientallen seconden, en de werkplek wacht hoogstens 30 s.
+        self.graaf_verwarm_interval_s = float(os.environ.get("GRAAF_VERWARM_INTERVAL", "600"))
         # Hoe lang een verwijderde annotatie minstens in de prullenbak blijft (`annotatie_prullenbak`). Daarna mag een
         # beheerder hem legen; vanzelf gaat er niets weg.
         self.annotatie_prullenbak_dagen = int(os.environ.get("ANNOTATIE_PRULLENBAK_DAGEN", "30"))

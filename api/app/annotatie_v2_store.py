@@ -671,6 +671,37 @@ async def compacte_elementen(conn) -> list[dict]:
     return [compact_element(v) for v in (await conn.execute(select(inhoud))).scalars().all()]
 
 
+#: Wat de complete graaf uit het spoor van een element nodig heeft (`samenhang.markeringen`): wie besliste en of er twijfel
+#: was. Op Postgres rekent de query het spoor al zo klein; de rest van `ZWAAR` valt weg.
+_GRAAF_INHOUD = ("(inhoud - 'trace' - 'geproduceerd_door') || jsonb_build_object('trace', jsonb_build_object("
+                 "'beslissing', jsonb_build_object('door', inhoud #> '{trace,beslissing,door}'), "
+                 "'twijfel', inhoud #> '{trace,twijfel}'))")
+
+
+def graaf_element(element: dict) -> dict:
+    """Een element zoals de complete graaf het leest: zonder `ZWAAR`, met van het spoor alleen beslissing en twijfel.
+    Dezelfde vorm als `_GRAAF_INHOUD` (een ontbrekend veld is `None`)."""
+    spoor = element.get("trace") or {}
+    beslissing = spoor.get("beslissing") if isinstance(spoor, dict) else None
+    return {**compact_element(element), "trace": {
+        "beslissing": {"door": beslissing.get("door") if isinstance(beslissing, dict) else None},
+        "twijfel": spoor.get("twijfel") if isinstance(spoor, dict) else None}}
+
+
+async def graaf_elementen(nodes: dict) -> list[dict]:
+    """`actuele_elementen` voor de complete graaf (`graaf.py`), die bij elk verzoek de hele tabel leest. Het spoor en de
+    meting zijn het grootste deel van een element, en parsen gebeurt op de event loop: op 0,5 vCPU kostte dat bij de hele
+    graaf seconden per verzoek. Van het spoor gaat alleen mee wat een markeringsknoop draagt (`graaf_element`)."""
+    async with leestransactie() as conn:
+        if conn.dialect.name == "postgresql":
+            inhoud = literal_column(_GRAAF_INHOUD, type_=JSONB)
+            rows = (await conn.execute(select(inhoud).select_from(db.annotatie_v2_elementen))).scalars().all()
+        else:
+            rows = [graaf_element(v) for v in
+                    (await conn.execute(select(db.annotatie_v2_elementen.c.inhoud))).scalars().all()]
+    return [_met_veroudering(dict(v), nodes) for v in rows if v["eigenaar_iri"] in nodes and not is_vervangen(v)]
+
+
 async def actuele_elementen(nodes: dict, *, compact: bool = False, inclusief_vervangen: bool = False) -> list[dict]:
     """De elementen waarvan de eigenaar in `nodes` ligt (een of meer hele bronbomen), met
     `verouderd` bepaald tegen die bronbomen. De complete graaf (`graaf.py`) leest het spoor; wie dat niet doet,
