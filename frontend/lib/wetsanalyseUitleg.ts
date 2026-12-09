@@ -164,7 +164,7 @@ export const STAPPEN = [
         lex: "ja", lexUitleg: "Het zoekbereik van het werkgebied, en Lex zoekt bepalingen in de kennisgraaf.",
       },
       {
-        code: "1g", titel: "Deelvragen aan bronnen koppelen",
+        code: "1g", titel: "Deelvragen en gebeurtenissen aan bronnen koppelen",
         kort: "Per deelvraag de bepalingen die je analyseert, en die je alleen als context leest.",
         lex: "ja", lexUitleg: "De bronselectie per deelvraag: Lex stelt voor, jij neemt op of sluit uit.",
       },

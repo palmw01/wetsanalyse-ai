@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 #: De eerste twaalf tekens van de sha256 van de bron.
-STARTACTIVITEITEN_VERSIE = 'd3e89d21d0cf'
+STARTACTIVITEITEN_VERSIE = '3e58ebdce44a'
 
 #: Startactiviteit a: de aanleidingen, in de volgorde van de methode.
 AANLEIDINGEN = [{'code': 'nieuwe_wet_nieuw_proces',
@@ -92,7 +92,7 @@ ACTIVITEITEN = [{'code': '1a', 'hoofd': '1', 'label': 'Hoofdvraag formuleren'},
  {'code': '1d', 'hoofd': '1', 'label': 'Deelvragen formuleren'},
  {'code': '1e', 'hoofd': '1', 'label': 'Deelvragen aan gebeurtenissen koppelen'},
  {'code': '1f', 'hoofd': '1', 'label': 'Primaire juridische bronnen verzamelen'},
- {'code': '1g', 'hoofd': '1', 'label': 'Deelvragen aan bronnen koppelen'},
+ {'code': '1g', 'hoofd': '1', 'label': 'Deelvragen en gebeurtenissen aan bronnen koppelen'},
  {'code': '2a', 'hoofd': '2', 'label': 'Markeren'},
  {'code': '2b', 'hoofd': '2', 'label': 'Classificeren'},
  {'code': '2c', 'hoofd': '2', 'label': 'Samenhang in een diagram'},
@@ -181,7 +181,9 @@ ADVIES = {'nieuwe_wet_nieuw_proces': {'activiteiten': ['1a',
                                      'overzicht van de minimale activiteiten 3a, 3b, 3d en 5. Het advies '
                                      'volgt dat overzicht.'},
  'it_volgens_wet': {'activiteiten': ['1a', '1c', '1g', '2a', '2b', '2c', '3a', '3b', '4a', '5', '6'],
-                    'notities': {'5': 'beperkt', '6': 'alleen gegevensmodel en regelmodel'},
+                    'notities': {'1g': 'alleen de gebeurtenissen uit het scenario, zonder deelvragen',
+                                 '5': 'beperkt',
+                                 '6': 'alleen gegevensmodel en regelmodel'},
                     'open_punt': 'De bron laat open of bij deze aanleiding heel activiteit 2 bedoeld is of '
                                  'alleen 2c. Het advies neemt 2a, 2b en 2c mee; laat je 2a of 2b weg, geef '
                                  'dan een reden.'},

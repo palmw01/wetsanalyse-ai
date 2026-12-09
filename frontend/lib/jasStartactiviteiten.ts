@@ -5,7 +5,7 @@ export type Keuze = { code: string; label: string; omschrijving: string };
 export type Activiteit = { code: string; hoofd: string; label: string };
 export type Advies = { activiteiten: string[]; notities: Record<string, string>; open_punt?: string };
 
-export const STARTACTIVITEITEN_VERSIE = "d3e89d21d0cf";
+export const STARTACTIVITEITEN_VERSIE = "3e58ebdce44a";
 
 export const AANLEIDINGEN: Keuze[] = [
   {
@@ -170,7 +170,7 @@ export const ACTIVITEITEN: Activiteit[] = [
   {
     "code": "1g",
     "hoofd": "1",
-    "label": "Deelvragen aan bronnen koppelen"
+    "label": "Deelvragen en gebeurtenissen aan bronnen koppelen"
   },
   {
     "code": "2a",
@@ -335,6 +335,7 @@ export const ADVIES: Record<string, Advies> = {
       "6"
     ],
     "notities": {
+      "1g": "alleen de gebeurtenissen uit het scenario, zonder deelvragen",
       "5": "beperkt",
       "6": "alleen gegevensmodel en regelmodel"
     },
