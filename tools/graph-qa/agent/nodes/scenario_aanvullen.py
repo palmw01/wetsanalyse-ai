@@ -62,7 +62,8 @@ async def _aanbod(api, werkgebied: dict[str, Any], stap: dict[str, Any]) -> list
                               "herkomst": herkomst})
         except WetsanalyseApiFout:
             logger.info("scenario aanvullen: weergave niet gelezen", extra={"categorie": "functioneel"})
-    return sa.kandidaten(weergaven)
+    rechtsfeit = str((stap.get("rechtsfeit") or {}).get("markering_id") or "")
+    return sa.kandidaten(weergaven, (rechtsfeit,) if rechtsfeit else ())
 
 
 def _antwoord_tekst(actie: dict[str, Any]) -> str:
