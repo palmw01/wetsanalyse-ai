@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 #: De eerste twaalf tekens van de sha256 van de bron.
-VERWACHTING_VERSIE = 'fc06e86e0c68'
+VERWACHTING_VERSIE = 'adf3bbac36a8'
 
 #: De drie verwachtingen.
 VERWACHTINGEN = ('begrip', 'omschrijving', 'definitie')
@@ -30,7 +30,21 @@ UITLEG = {'begrip': 'De formulering krijgt een begrip: een nieuw, of een bestaan
                  'het rechtsfeit of de afleidingsregel waar ze bij hoort.',
  'definitie': 'De formulering is de wettelijke definitie van een begrip en hangt daar als definitie aan.'}
 
+#: Klassen waarvan een formulering ook als waarde kan landen (V1).
+OOK_WAARDE = ('Variabele en variabelewaarde', 'Parameter en parameterwaarde', 'Tijdsaanduiding')
+
+#: Wat een landing als waarde betekent.
+UITLEG_WAARDE = ('Een formulering van deze klasse die alleen een waarde of duur is (een variabelewaarde, een parameterwaarde '
+ 'als getal of bedrag, een kale duur als zes weken), krijgt geen eigen begrip maar landt als waarde bij het '
+ 'begrip waar ze bij hoort. Projectkeuze V1 (plan-begrippen-uit-markeringen, 10 dec 2026): de bron werkt '
+ 'zulke begrippen niet uit en noemt de waarden bij de variabele (M01 h.4, h.6).')
+
 
 def verwacht(klasse: str) -> str:
     """Wat de methode van een formulering van deze klasse verwacht; een onbekende klasse verwacht een begrip."""
     return VERWACHTING.get(klasse, "begrip")
+
+
+def kan_waarde(klasse: str) -> bool:
+    """Of een formulering van deze klasse ook als waarde bij een begrip kan landen (V1), in plaats van een eigen begrip."""
+    return klasse in OOK_WAARDE

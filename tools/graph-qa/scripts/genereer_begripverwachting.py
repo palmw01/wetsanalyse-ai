@@ -33,12 +33,22 @@ _API_FUNCTIES = '''
 def verwacht(klasse: str) -> str:
     """Wat de methode van een formulering van deze klasse verwacht; een onbekende klasse verwacht een begrip."""
     return VERWACHTING.get(klasse, "begrip")
+
+
+def kan_waarde(klasse: str) -> bool:
+    """Of een formulering van deze klasse ook als waarde bij een begrip kan landen (V1), in plaats van een eigen begrip."""
+    return klasse in OOK_WAARDE
 '''
 
 _TS_FUNCTIES = """
 /** Wat de methode van een formulering van deze klasse verwacht; een onbekende klasse verwacht een begrip. */
 export function verwacht(klasse: string): Verwachting {
   return VERWACHTING[klasse] ?? "begrip";
+}
+
+/** Of een formulering van deze klasse ook als waarde bij een begrip kan landen (V1), in plaats van een eigen begrip. */
+export function kanWaarde(klasse: string): boolean {
+  return OOK_WAARDE.includes(klasse);
 }
 """
 
@@ -50,12 +60,17 @@ def lees(bron: Path = BRON) -> dict:
     for klasse, k in data["klassen"].items():
         if k["verwacht"] not in VERWACHTINGEN:
             raise ValueError(f"onbekende verwachting bij {klasse}: {k['verwacht']}")
-        if set(k) - {"verwacht", "bron", "projectkeuze"}:
-            raise ValueError(f"onbekend veld bij {klasse}: {sorted(set(k) - {'verwacht', 'bron', 'projectkeuze'})}")
+        velden = {"verwacht", "bron", "projectkeuze", "ook_waarde"}
+        if set(k) - velden:
+            raise ValueError(f"onbekend veld bij {klasse}: {sorted(set(k) - velden)}")
+        if k.get("ook_waarde") and k["verwacht"] != "begrip":
+            raise ValueError(f"ook_waarde kan alleen bij een klasse die een begrip verwacht: {klasse}")
     return {
         "versie": hashlib.sha256(bron.read_bytes()).hexdigest()[:12],
         "verwachting": {klasse: k["verwacht"] for klasse, k in data["klassen"].items()},
         "uitleg": data["verwachtingen"],
+        "ook_waarde": [klasse for klasse, k in data["klassen"].items() if k.get("ook_waarde")],
+        "uitleg_waarde": data["ook_waarde"]["uitleg"],
     }
 
 
@@ -69,7 +84,9 @@ def api_bron(v: dict) -> str:
             + blok("VERWACHTING_VERSIE", v["versie"], "De eerste twaalf tekens van de sha256 van de bron.")
             + blok("VERWACHTINGEN", VERWACHTINGEN, "De drie verwachtingen.")
             + blok("VERWACHTING", v["verwachting"], "klasse → verwachting.")
-            + blok("UITLEG", v["uitleg"], "verwachting → wat ze betekent.").rstrip("\n")
+            + blok("UITLEG", v["uitleg"], "verwachting → wat ze betekent.")
+            + blok("OOK_WAARDE", tuple(v["ook_waarde"]), "Klassen waarvan een formulering ook als waarde kan landen (V1).")
+            + blok("UITLEG_WAARDE", v["uitleg_waarde"], "Wat een landing als waarde betekent.").rstrip("\n")
             + "\n" + _API_FUNCTIES)
 
 
@@ -81,7 +98,9 @@ def frontend_bron(v: dict) -> str:
             f"export type Verwachting = {' | '.join(json.dumps(x) for x in VERWACHTINGEN)};\n\n"
             f"export const VERWACHTING_VERSIE = {j(v['versie'])};\n\n"
             f"export const VERWACHTING: Record<string, Verwachting> = {j(v['verwachting'])};\n\n"
-            f"export const UITLEG: Record<Verwachting, string> = {j(v['uitleg'])};\n"
+            f"export const UITLEG: Record<Verwachting, string> = {j(v['uitleg'])};\n\n"
+            f"export const OOK_WAARDE: readonly string[] = {j(v['ook_waarde'])};\n\n"
+            f"export const UITLEG_WAARDE = {j(v['uitleg_waarde'])};\n"
             + _TS_FUNCTIES)
 
 

@@ -36,7 +36,7 @@ from bronmodel import tekst_hash
 from sqlalchemy import insert, select, update
 
 from . import annotatie_v2_relaties, begrip_relatie_store, begrip_store, begrippen_run_store, db, diagram
-from .jas_begripverwachting import verwacht as verwachting_van
+from .jas_begripverwachting import kan_waarde, verwacht as verwachting_van
 from .jas_klassen import JAS_KLASSEN_VOLGORDE
 from .annotatie_v2_contracts import BEOORDEELD, is_vervangen
 from .begrip_manifest import _vindplaats
@@ -383,22 +383,25 @@ async def bevestig_alle(werkgebied: dict, begrip_id: str, bv: Bevestigingen, act
 # --- dekking -----------------------------------------------------------------------------------
 
 STANDEN = ("te_verwerken", "voorstel", "gekoppeld", "bij_drager", "buiten_behandeling")
+#: De standen waarin een element een plek heeft in 3a (P28): de eerste maat van de dekking.
+GELAND = ("gekoppeld", "bij_drager", "buiten_behandeling")
 
 
-def _samenhang(relaties: list[dict]) -> tuple[set[str], set[str]]:
-    """Uit de relaties van de inventaris: welke elementen een relatie hebben, en welke voorwaarden aan een drager
-    hangen (het type `voorwaarde`, ADR-011). Een afgewezen relatie telt niet: die is niet vastgelegd. Voor de samenhang
-    telt een voorstel van de keten mee (het laat zien waar een element bij hoort); voor `bij_drager` alleen een relatie
+def _samenhang(relaties: list[dict]) -> tuple[set[str], dict[str, set[str]]]:
+    """Uit de relaties van de inventaris: welke elementen een relatie hebben, en per voorwaarde de dragers waaraan ze
+    hangt (het type `voorwaarde`, ADR-011). Een afgewezen relatie telt niet: die is niet vastgelegd. Voor de samenhang
+    telt een voorstel van de keten mee (het laat zien waar een element bij hoort); voor de drager alleen een relatie
     die een jurist beoordeelde, naar een drager die niet verworpen is: de mens beoordeelt, niet de keten."""
-    met_relatie, bij_drager = set(), set()
+    met_relatie: set[str] = set()
+    dragers: dict[str, set[str]] = {}
     for r in relaties:
         if r.get("lifecycle") == "rejected":
             continue
         met_relatie |= {k["id"] for k in (r["van"], r["naar"]) if k.get("soort") == "element"}
         if (r["type"] == "voorwaarde" and r["naar"].get("soort") == "element" and r.get("lifecycle") in BEOORDEELD
                 and r["van"].get("bestaat", True) and r["van"].get("lifecycle") != "rejected"):
-            bij_drager.add(r["naar"]["id"])
-    return met_relatie, bij_drager
+            dragers.setdefault(r["naar"]["id"], set()).add(r["van"].get("id", ""))
+    return met_relatie, dragers
 
 
 async def _besluiten(conn, werkgebied_id: str) -> dict[str, dict]:
@@ -408,11 +411,31 @@ async def _besluiten(conn, werkgebied_id: str) -> dict[str, dict]:
             for r in rows}
 
 
+def _landing(eid: str, verwacht: str, ks: list[dict], besluiten: dict, in_groep: set[str],
+           dragers: set[str], geland: set[str]) -> str:
+    """De landing van één element (P28, besluit V2): gekoppeld (een dragende of waarde-koppeling met een begrip,
+    concept of geaccordeerd) → buiten behandeling → bij drager (een voorwaarde aan een drager die zelf geland is) →
+    voorstel (een open groep van de laatste run) → te verwerken. Of het begrip áf is, is de tweede maat (`begrip_af`)."""
+    if any(k["rol"] in begrip_store.LANDEND for k in ks):
+        return "gekoppeld"
+    if eid in besluiten:
+        return "buiten_behandeling"
+    if verwacht == "omschrijving" and dragers & geland:
+        return "bij_drager"
+    if eid in in_groep:
+        return "voorstel"
+    return "te_verwerken"
+
+
 async def dekking(werkgebied: dict, resolve: Resolver) -> dict:
-    """Elk element van de inventaris één keer. Volgorde van voorrang: gekoppeld (een dragende koppeling
-    met een geaccordeerd begrip) → buiten behandeling → voorstel (een concept-begrip of een open groep)
-    → bij drager (een voorwaarde met een relatie naar haar drager: ze krijgt geen begrip, M01 h.6–7) → te verwerken.
-    De voortgang zegt niets over juridische dekking (PLAN §D)."""
+    """Elk element van de inventaris één keer, met twee maten los van elkaar (P28, besluit V2):
+
+    1. de landing (`stand`): heeft het element een plek in 3a — een begrip, een waarde van een begrip, een drager
+       (voorwaarde, M01 h.6–7) of bewust buiten behandeling;
+    2. begrip af (`begrip_af`): draagt het element een begrip dat geaccordeerd is.
+
+    Een concept-begrip telt dus als geland: de jurist heeft de plek bepaald, het uitwerken volgt. De voortgang zegt
+    niets over juridische dekking (PLAN §D)."""
     inv = await inventaris(werkgebied["bronnen"], resolve)
     b = db.begrippen
     async with db.get_engine().connect() as conn:
@@ -432,40 +455,41 @@ async def dekking(werkgebied: dict, resolve: Resolver) -> dict:
             per_element.setdefault(k["element_id"], []).append(k)
     relaties = await annotatie_v2_relaties.bij_elementen({e["id"] for e in inv["elementen"]}) \
         if inv["elementen"] else []
-    _, aan_drager = _samenhang(relaties)
+    _, dragers = _samenhang(relaties)
+    # Een drager is geland als hij zelf een plek heeft; een voorwaarde aan een drager die nog niets is, telt niet.
+    geland = {eid for eid, ks in per_element.items() if any(k["rol"] in begrip_store.LANDEND for k in ks)} | set(besluiten)
     # Eén definitie met het diagram en de maat per bepaling (`diagram.is_los`, skill relaties.md §De maat per bepaling).
     verbonden = diagram.verbonden(relaties)
     elementen, totalen = [], dict.fromkeys(STANDEN, 0)
     per_klasse: dict[str, dict[str, int]] = {}
+    af_per_klasse: dict[str, int] = {}
     for e in inv["elementen"]:
         klasse = e.get("klasse", "")
         verwacht = verwachting_van(klasse)
         ks = per_element.get(e["id"], [])
         begrippen = sorted({(k["begrip_id"], status[k["begrip_id"]][1], k["rol"]) for k in ks})
-        if any(k["rol"] in begrip_store.DRAGEND and status[k["begrip_id"]][0] == "geaccordeerd" for k in ks):
-            stand = "gekoppeld"
-        elif e["id"] in besluiten:
-            stand = "buiten_behandeling"
-        elif any(status[k["begrip_id"]][0] != "geaccordeerd" for k in ks) or e["id"] in in_groep:
-            # Alleen een concept-begrip of een open groep is een voorstel. Een koppeling als context aan een
-            # geaccordeerd begrip zegt niet dat het element zelf verwerkt wordt (een voorwaarde bij haar drager).
-            stand = "voorstel"
-        elif verwacht == "omschrijving" and e["id"] in aan_drager:
-            stand = "bij_drager"
-        else:
-            stand = "te_verwerken"
+        stand = _landing(e["id"], verwacht, ks, besluiten, in_groep, dragers.get(e["id"], set()), geland)
+        begrip_af = any(k["rol"] in begrip_store.DRAGEND and status[k["begrip_id"]][0] == "geaccordeerd" for k in ks)
         totalen[stand] += 1
         per_klasse.setdefault(klasse, dict.fromkeys(STANDEN, 0))[stand] += 1
+        af_per_klasse[klasse] = af_per_klasse.get(klasse, 0) + begrip_af
         elementen.append({"element_id": e["id"], "tekst": e.get("tekst", ""), "klasse": klasse,
-                          "rol": e["rol"], "stand": stand, "verwacht": verwacht,
+                          "rol": e["rol"], "stand": stand, "verwacht": verwacht, "begrip_af": begrip_af,
+                          "kan_waarde": kan_waarde(klasse),
                           "zonder_samenhang": diagram.is_los(klasse, e["id"], verbonden),
                           "begrippen": [{"begrip_id": i, "naam": n, "rol": r} for i, n, r in begrippen],
                           "buiten_behandeling": besluiten.get(e["id"]),
                           "nieuw_sinds_run": gezien is not None and e["id"] not in gezien})
     volgorde = {k: i for i, k in enumerate(JAS_KLASSEN_VOLGORDE)}
-    klassen = [{"klasse": k, "verwacht": verwachting_van(k), "totalen": t, "totaal": sum(t.values())}
+    klassen = [{"klasse": k, "verwacht": verwachting_van(k), "kan_waarde": kan_waarde(k), "totalen": t,
+                "totaal": sum(t.values()), "geland": sum(t[s] for s in GELAND), "begrip_af": af_per_klasse.get(k, 0)}
                for k, t in sorted(per_klasse.items(), key=lambda kv: (volgorde.get(kv[0], len(volgorde)), kv[0]))]
+    # De tweede maat per begrip: de begrippen die in dit werkgebied iets dragen, en hoeveel daarvan af zijn.
+    dragend = {k["begrip_id"] for ks in per_element.values() for k in ks if k["rol"] in begrip_store.DRAGEND}
     return {"werkgebied_id": werkgebied["id"], "totalen": totalen, "totaal": len(elementen),
+            "geland": sum(totalen[s] for s in GELAND),
+            "begrip_af": sum(x["begrip_af"] for x in elementen),
+            "begrippen": {"totaal": len(dragend), "af": sum(status[i][0] == "geaccordeerd" for i in dragend)},
             "per_klasse": klassen, "zonder_samenhang": sum(x["zonder_samenhang"] for x in elementen),
             "nieuw_sinds_run": sum(x["nieuw_sinds_run"] for x in elementen),
             "laatste_run": run.id if run is not None else None,

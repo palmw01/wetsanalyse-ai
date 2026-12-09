@@ -5,6 +5,11 @@
     "omschrijving": "De formulering krijgt geen eigen begrip, maar een omschrijving bij de rechtsbetrekking, het rechtsfeit of de afleidingsregel waar ze bij hoort.",
     "definitie": "De formulering is de wettelijke definitie van een begrip en hangt daar als definitie aan."
   },
+  "ook_waarde": {
+    "uitleg": "Een formulering van deze klasse die alleen een waarde of duur is (een variabelewaarde, een parameterwaarde als getal of bedrag, een kale duur als zes weken), krijgt geen eigen begrip maar landt als waarde bij het begrip waar ze bij hoort. Projectkeuze V1 (plan-begrippen-uit-markeringen, 10 dec 2026): de bron werkt zulke begrippen niet uit en noemt de waarden bij de variabele (M01 h.4, h.6).",
+    "bron": ["M01 h.4", "M01 h.6"],
+    "projectkeuze": true
+  },
   "klassen": {
     "Rechtssubject": {"verwacht": "begrip", "bron": ["M01 h.3 stap 3a", "M01 h.6 §6.3.4"]},
     "Rechtsobject": {"verwacht": "begrip", "bron": ["M01 h.3 stap 3a", "M01 h.6 §6.3.4"]},
@@ -12,10 +17,10 @@
     "Rechtsfeit": {"verwacht": "begrip", "bron": ["M01 h.7", "M02 §3.5.2a"]},
     "Voorwaarde": {"verwacht": "omschrijving", "bron": ["M01 h.6", "M01 h.7"]},
     "Afleidingsregel": {"verwacht": "begrip", "bron": ["M01 h.3 stap 3b", "M02 §3.5.2b"]},
-    "Variabele en variabelewaarde": {"verwacht": "begrip", "bron": ["M01 h.6"]},
-    "Parameter en parameterwaarde": {"verwacht": "begrip", "bron": ["M01 h.6", "M01 h.7"]},
+    "Variabele en variabelewaarde": {"verwacht": "begrip", "bron": ["M01 h.6"], "ook_waarde": true},
+    "Parameter en parameterwaarde": {"verwacht": "begrip", "bron": ["M01 h.6", "M01 h.7"], "ook_waarde": true},
     "Operator": {"verwacht": "begrip", "bron": ["M01 h.3 stap 3b", "M01 h.6"]},
-    "Tijdsaanduiding": {"verwacht": "begrip", "bron": ["M01 h.6", "M01 h.7"]},
+    "Tijdsaanduiding": {"verwacht": "begrip", "bron": ["M01 h.6", "M01 h.7"], "ook_waarde": true},
     "Plaatsaanduiding": {"verwacht": "begrip", "bron": ["M01 h.3 stap 3a"], "projectkeuze": true},
     "Delegatiebevoegdheid en delegatie-invulling": {"verwacht": "begrip", "bron": ["M01 h.6", "M01 h.7"]},
     "Brondefinitie": {"verwacht": "definitie", "bron": ["M01 h.4 punt 16", "M01 h.6 §6.3.4"]}

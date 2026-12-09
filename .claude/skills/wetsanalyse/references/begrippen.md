@@ -51,6 +51,17 @@ verwacht. Per klasse:
 - **Brondefinitie**: geen eigen begrip. Ze is de wettelijke definitie van het begrip dat de gedefinieerde term draagt, en
   levert daar de omschrijving.
 
+**Een waarde is geen eigen begrip** (projectkeuze V1, P28). Een formulering van een variabele, parameter of
+tijdsaanduiding die alleen een waarde of duur noemt ("zes weken", "maand", "een positief bedrag", "nihil"), landt als
+*waarde* bij het begrip waar ze bij hoort (de variabele, de parameter of de termijn), met de koppelrol `waarde`. Het boek
+werkt zulke begrippen niet uit en noemt de waarden bij de variabele (M01 h.4, h.6). Is de duur zelf de betekenis die de
+regel gebruikt ("betalingstermijn van zes weken"), dan blijft het een begrip.
+
+**Elke formulering landt ergens.** Een begrip (nieuw of hergebruikt), een generiek operatorbegrip, een waarde bij een
+begrip, een omschrijving bij de drager (voorwaarde), de definitie van een begrip (brondefinitie), of bewust buiten
+behandeling met een reden. De dekking van een werkgebied telt twee dingen los van elkaar: of elke formulering geland is,
+en of elk begrip af is (naam, definitie met herkomst, toelichting, aanduidende passage, geaccordeerd).
+
 Twee dingen volgen hieruit voor de beoordeling:
 
 - **Een begrip is geen gegeven.** Begrippen zijn de bouwstenen van het gegevensmodel, het regelmodel én het procesmodel.

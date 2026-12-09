@@ -986,10 +986,15 @@ Acceptatie: *een gewijzigde dragende passage verschijnt bij de geraakte begrippe
   letterlijk op zijn plek staat (422 `fragment_weg`). Niets te bevestigen: geen revisie.
 - **Geaccordeerd blijft geaccordeerd** bij herkoppelen en bevestigen (besloten 16 okt 2026). Wat dan nog
   openstaat, noemt `aandachtspunten` (ook een dragende annotatie die een jurist nog niet beoordeelde).
-- **Dekking** (`GET …/dekking`): elk element van de inventaris één keer, voorrang `gekoppeld` (dragend
-  aan een geaccordeerd begrip) → `buiten_behandeling` → `voorstel` (concept-begrip of open groep van de
-  laatste klare run) → `bij_drager` (een voorwaarde met een beoordeelde ADR-011-relatie `voorwaarde` vanaf een
-  niet-verworpen drager: ze krijgt geen begrip, M01 h.6–7) → `te_verwerken`; plus `nieuw_sinds_run` (niet in manifest
+- **Dekking** (`GET …/dekking`, twee maten, plan begrippen-uit-markeringen V2/P28): elk element van de inventaris één
+  keer, voorrang `gekoppeld` (een landende koppeling, `begrip_store.LANDEND`: dragend of `waarde`, aan een concept of
+  geaccordeerd begrip) → `buiten_behandeling` → `bij_drager` (een voorwaarde met een beoordeelde ADR-011-relatie
+  `voorwaarde` vanaf een niet-verworpen drager **die zelf geland is**: ze krijgt geen begrip, M01 h.6–7) → `voorstel`
+  (open groep van de laatste klare run) → `te_verwerken`. Maat 1 is `geland` (gekoppeld, bij de drager of buiten
+  behandeling), maat 2 `begrip_af` per element (een dragende koppeling aan een geaccordeerd begrip) en bovenaan
+  `begrippen: {totaal, af}`. De rol `waarde` (V1) landt een waarde of duur bij haar begrip zonder het te dragen: ze telt
+  niet voor de klasse, de poort of `begrip_af`, en `kan_waarde` (skill `ook_waarde`) zegt per element en klasse of dat
+  mag; plus `nieuw_sinds_run` (niet in manifest
   of `overgeslagen` van die run). Per element `verwacht` (`jas_begripverwachting`, gegenereerd uit de skill:
   `begrip`, `omschrijving` of `definitie`) en `zonder_samenhang` (geen relatie, ook geen voorstel, en zelf geen centrale
   klasse: een vraag, geen stand, M02 §3.4.2c); `per_klasse` met de totalen per klasse in JAS-volgorde. `POST …/dekking/buiten-behandeling {element_ids, reden}` (reden verplicht, idempotent, tabel

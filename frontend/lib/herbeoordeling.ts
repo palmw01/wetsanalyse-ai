@@ -21,7 +21,7 @@ export function isDekking(x: unknown): x is Dekking {
 export const DEKKING_LABEL: Record<DekkingStand, string> = {
   te_verwerken: "te verwerken",
   voorstel: "voorstel",
-  gekoppeld: "gekoppeld aan een geaccordeerd begrip",
+  gekoppeld: "landt bij een begrip",
   bij_drager: "voorwaarde bij haar drager",
   buiten_behandeling: "bewust buiten behandeling",
 };

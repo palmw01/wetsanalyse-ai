@@ -1546,6 +1546,12 @@ bestaat los van de gesprekken.
   het paneel, en daar lees en besluit je, net als bij de voorstellen van Lex. Op de tab staat *Bespreek met
   Lex*. Bouw geen eigen zoekvenster op een artefact. Verwijderen is een `BevestigKnop` en laat de
   bepaling en haar annotaties staan.
+- **De begrippentabel** (`BegrippenTabel` bovenaan `BegrippenKader`, rekenkern `lib/begrippentabel.ts`; plan
+  begrippen-uit-markeringen S2): één rij per begrip, voorstel van Lex of term, per blok in de volgorde van de methode
+  (`BLOKKEN`: sokkel, betrekkingen, variabelen/tijd/parameters, regels; brondefinities, voorwaarden en operatoren
+  ingeklapt). Elk element staat in precies één rij (`tabelRijen`). Bovenaan de landing en hoeveel begrippen af zijn
+  (`landingTeller`); filters op stand en klasse. Per rij aannemen, splitsen, samenvoegen, koppelen (ook als *waarde*) of
+  geen begrip; per blok *Alle groene aannemen* met een bevestiging. Een begriprij opent het begrip om uit te werken.
 - **Elementen** toont wat de api meldt in plaats van het weg te poetsen: `volledig: false` en
   `onbereikbaar` als open punt, `bron_gewijzigd` als signaal, `deels_buiten` bij het element, en een
   onbeoordeeld element (voorstel van Lex, hergebruik) met zichtbaar voorbehoud (`isBeoordeeld`). Elk

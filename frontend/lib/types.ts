@@ -1147,7 +1147,8 @@ export interface WerkgebiedAuditRegel {
 
 export type DefinitieHerkomst = "letterlijk" | "samengesteld" | "geformuleerd";
 export type VoorbeeldOordeel = "wel" | "niet" | "onzeker";
-export type KoppelRol = "duiding" | "afgeleid" | "definitie" | "context";
+/** `waarde` (P28, besluit V1): een waarde of duur die bij het begrip landt, zonder het te dragen. */
+export type KoppelRol = "duiding" | "afgeleid" | "definitie" | "waarde" | "context";
 export type KoppelBeoordeling = "open" | "akkoord" | "afgewezen";
 export type Actualiteit = "actueel" | "gewijzigd" | "verworpen" | "verdwenen";
 /** `vervangen` (fase F2): alleen-lezen, opgevolgd door een ander begrip (nieuwe betekenis, combineren). */
@@ -1454,6 +1455,10 @@ export interface DekkingElement {
   /** Geen relatie (ADR-011) en zelf geen centrale klasse: hoort dit element bij de analyse? */
   zonder_samenhang?: boolean;
   begrippen: { begrip_id: string; naam: string; rol: KoppelRol }[];
+  /** Twee maten (P28, V2): het element draagt een geaccordeerd begrip. Een oudere api stuurt het niet. */
+  begrip_af?: boolean;
+  /** De klasse mag als waarde bij een begrip landen (skill `ook_waarde`). */
+  kan_waarde?: boolean;
   buiten_behandeling: { reden: string; door: string; op: string } | null;
   nieuw_sinds_run: boolean;
 }
@@ -1463,6 +1468,9 @@ interface DekkingKlasse {
   verwacht: Verwachting;
   totalen: Record<DekkingStand, number>;
   totaal: number;
+  kan_waarde?: boolean;
+  geland?: number;
+  begrip_af?: number;
 }
 
 export interface Dekking {
@@ -1471,6 +1479,11 @@ export interface Dekking {
   totaal: number;
   /** De totalen per klasse, in JAS-volgorde. Een oudere api stuurt het niet. */
   per_klasse?: DekkingKlasse[];
+  /** Twee maten (P28, V2): hoeveel elementen ergens landen, en hoeveel een geaccordeerd begrip dragen. */
+  geland?: number;
+  begrip_af?: number;
+  /** De dragende begrippen van het werkgebied, en hoeveel daarvan geaccordeerd. */
+  begrippen?: { totaal: number; af: number };
   zonder_samenhang?: number;
   nieuw_sinds_run: number;
   laatste_run: string | null;

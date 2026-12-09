@@ -33,6 +33,9 @@ class KoppelRol(str, Enum):
     afgeleid = "afgeleid"              # het element is de afleidingsregel die dit begrip afleidt: een tussenresultaat
     #                                    zonder eigen formulering (M01 §2.2.2 en h.6; M02 §1.2)
     context = "context"                # het element geeft context, draagt het begrip niet
+    waarde = "waarde"                  # het element is een waarde of duur van dit begrip (een variabelewaarde, een
+    #                                    parameterwaarde als getal, "zes weken"); het landt, maar draagt het begrip niet
+    #                                    (besluit V1, plan-begrippen-uit-markeringen; P28)
 
 
 class Beoordeling(str, Enum):
