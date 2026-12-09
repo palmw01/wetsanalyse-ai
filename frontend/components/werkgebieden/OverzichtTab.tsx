@@ -64,7 +64,7 @@ export function OverzichtTab() {
           <StartActiviteiten alleenLezen />
 
           <Kaart titel="Deelvragen" telling={actief.length} toelichting={(selectie?.modus === "deelvragen" && voortgangZin(selectie)) || undefined}
-            meer={{ href: artefactPad(wg.id, "dossier"), label: "Beheren" }} data-kaart="deelvragen">
+            meer={{ href: artefactPad(wg.id, "dossier"), label: "Dossier" }} data-kaart="deelvragen">
             <ObjectRijen label="Deelvragen" leeg="Nog geen deelvragen. Lex stelt ze voor in het gesprek, of voeg ze toe in het dossier.">
               {actief.map((d, i) => {
                 const s = deelvraagStand(standVan.get(d.id));
