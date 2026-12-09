@@ -4,7 +4,7 @@ import Link from "next/link";
 import { createContext, useContext } from "react";
 
 import { KNOP_XS, knopKlasse } from "@/components/ui/Button";
-import { SOORT_LABEL, chipTekst, vraagUrl, type Onderwerp } from "@/lib/vraagLex";
+import { SOORT_LABEL, chipTekst, overzichtUrl, vraagUrl, type Onderwerp, type OverzichtPagina } from "@/lib/vraagLex";
 
 /** In de werkplek: zet het onderwerp boven het invoerveld (`WerkplekClient`). Daarbuiten is er geen
  *  provider en wordt de knop een link naar een vers gesprek met het onderwerp klaar (`vraagUrl`). */
@@ -21,8 +21,10 @@ const KLASSE = `${KNOP_XS} border-line text-lint hover:border-lint hover:bg-lint
  *  op een telefoon over de volle breedte, ook buiten de `PaginaKop` (7 nov 2026; op de tab Bronnen stond hij smal). */
 const PRIMAIR = `${knopKlasse("primary", "sm")} w-full sm:w-auto`;
 
-export function VraagLexKnop({ onderwerp, naam: eigenNaam, tekst: eigenTekst, primair = false, alleenInGesprek = false, className = "" }: {
-  onderwerp: Onderwerp;
+export function VraagLexKnop({ onderwerp, overzicht, naam: eigenNaam, tekst: eigenTekst, primair = false, alleenInGesprek = false, className = "" }: {
+  onderwerp?: Onderwerp;
+  /** Op een overzicht, waar nog geen object is: een vers gesprek met de suggesties van dat overzicht (`overzichtUrl`). */
+  overzicht?: OverzichtPagina;
   /** De toegankelijke naam, als de standaard ("Vraag Lex over …") niet zegt waar de knop voor is. */
   naam?: string;
   /** De zichtbare tekst, als de knop een handeling is en geen vraag (*Ga verder met deelvraag 2*, spoor K). */
@@ -38,6 +40,10 @@ export function VraagLexKnop({ onderwerp, naam: eigenNaam, tekst: eigenTekst, pr
   const klasse = `${primair ? PRIMAIR : KLASSE} ${className}`;
   const kies = useContext(VraagLexContext);
   if (alleenInGesprek && !kies) return null;
+  if (overzicht) {
+    return <Link href={overzichtUrl(overzicht)} data-vraag-lex="overzicht" aria-label={eigenNaam} className={klasse}>{tekst}</Link>;
+  }
+  if (!onderwerp) return null;
   // Een knop bij een leeg dossierveld heet anders dan *Vraag Lex* over het werkgebied zelf (in de kop).
   const label = onderwerp.soort === "markering" ? chipTekst(onderwerp) : onderwerp.label;
   const naam = eigenNaam ?? `Vraag Lex over ${SOORT_LABEL[onderwerp.soort].toLowerCase()}${label ? `: ${label}` : ""}`;

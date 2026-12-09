@@ -105,13 +105,15 @@ export function LijstRij({ voor, titel, meta, status, acties, actief = false, ch
         <div className="min-w-0 flex-1">
           {/* De status staat ook op een telefoon rechts naast de titel, zoals bij de elementkaartjes: onder de titel
               gestapeld lijnde hij links uit en bleef rechts een lege strook over. Hij krijgt hoogstens de helft van de
-              rij en loopt dan door naar een volgende regel, rechts uitgelijnd. */}
-          <div className="flex items-start justify-between gap-3">
+              rij en loopt dan door naar een volgende regel, rechts uitgelijnd. Is de rij zelf te smal (een paneel naast het
+              gesprek, 9 dec 2026: de titel werd een kolom van één woord), dan krijgt de titel minstens 10rem en schuift de
+              status eronder, rechts. */}
+          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
             {/* `overflow-wrap: anywhere` en niet `break-words`: een bron-IRI is één lang woord, en alleen
                 `anywhere` telt mee in de minimale breedte – anders duwt hij de rij uit beeld (Safari). `flex-1`: een
                 titel die ter plekke een invoerveld wordt, neemt de breedte van de rij en niet die van de tekst. */}
-            <div className="min-w-0 flex-1 text-sm text-ink [overflow-wrap:anywhere]">{titel}</div>
-            {status && <div className="flex max-w-[50%] shrink-0 flex-wrap items-center justify-end gap-1.5">{status}</div>}
+            <div className="min-w-[min(10rem,100%)] flex-1 basis-0 text-sm text-ink [overflow-wrap:anywhere]">{titel}</div>
+            {status && <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1.5">{status}</div>}
           </div>
           {meta && <div className="mt-0.5 text-xs text-muted [overflow-wrap:anywhere]">{meta}</div>}
           {acties && <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">{acties}</div>}

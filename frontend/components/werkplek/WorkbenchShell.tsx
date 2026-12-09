@@ -25,8 +25,7 @@ import { GESPREKKEN_GEWIJZIGD, gevolgVoorWerkplek, type GesprekkenGewijzigd } fr
 import { kaleTitel, tabTitel } from "@/lib/tabTitel";
 import { resetdatum, tokensKort } from "@/lib/tokenbudget";
 import type { BeslissingType, Gesprek, GesprekSamenvatting, Verbruiksstand } from "@/lib/types";
-import { onderwerpUitUrl } from "@/lib/vraagLex";
-import { startVraagUitUrl } from "@/lib/werkgebied";
+import { onderwerpUitUrl, overzichtUitUrl } from "@/lib/vraagLex";
 
 // De rondleiding rendert alleen bij `demo` – eerste bezoek of een expliciete klik. Statisch
 // geïmporteerd zat hij (met TourBubbel) toch in de bundel van iedereen die de werkplek opent,
@@ -69,17 +68,17 @@ export function WorkbenchShell({
   // in een vers gesprek. Eén keer gelezen en meteen uit de URL gehaald – herladen zet hem niet opnieuw;
   // het werkgebied blijft in de URL.
   const [beginOnderwerp] = useState(() => onderwerpUitUrl(zoek));
-  // *Samenstellen met Lex* vanuit het overzicht Werkgebieden (`?start=werkgebied`): de vraag staat klaar
-  // in het invoerveld, versturen doet de analist. Ook één keer gelezen.
-  const [beginInvoer] = useState(() => startVraagUitUrl(zoek));
+  // *Bespreek met Lex* op een overzicht (`?start=werkgebieden`): een vers gesprek met de suggesties van dat overzicht
+  // boven het invoerveld; er start niets vanzelf. Ook één keer gelezen.
+  const [beginOverzicht] = useState(() => overzichtUitUrl(zoek));
   // *Start de rondleiding* in de instellingen: ook één keer gelezen.
   const [beginRondleiding] = useState(() => startUitUrl(zoek));
   useEffect(() => {
-    if (beginOnderwerp === null && beginInvoer === null && !beginRondleiding) return;
+    if (beginOnderwerp === null && beginOverzicht === null && !beginRondleiding) return;
     const url = new URL(window.location.href);
     for (const naam of ["vraag", "vraag_label", "vraag_veld", "vraag_bron", "vraag_connector", "vraag_stuk", "start", START_PARAMETER]) url.searchParams.delete(naam);
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-  }, [beginOnderwerp, beginInvoer, beginRondleiding]);
+  }, [beginOnderwerp, beginOverzicht, beginRondleiding]);
   const [mountKey, setMountKey] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
   // Verhoogd zodra de chat een gesprek aanmaakte: de sidebar bezit de lijst en haalt hem dan opnieuw.
@@ -498,7 +497,7 @@ export function WorkbenchShell({
             onOpenGesprek={openGesprek}
             // Alleen het venster waarmee de pagina opende; een nieuw gesprek start niets.
             beginOnderwerp={mountKey === 0 && !beginGesprekId ? beginOnderwerp : null}
-            beginInvoer={mountKey === 0 && !beginGesprekId ? beginInvoer : null}
+            beginOverzicht={mountKey === 0 && !beginGesprekId ? beginOverzicht : null}
             onVerlaatWerkgebied={() => zetWerkgebied(null)}
             onKiesWerkgebied={zetWerkgebied}
             onGesprekGeladen={setGeladen}

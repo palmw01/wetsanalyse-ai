@@ -2,7 +2,6 @@
 
 import { OverzichtRaster, OverzichtSkelet } from "@/components/ui/Pagina";
 import { Leeg } from "@/components/ui/Leeg";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
@@ -13,7 +12,8 @@ import { WerkgebiedSchil } from "@/components/werkgebieden/WerkgebiedSchil";
 import { foutTekst, lijstWerkgebieden, verwijderWerkgebied } from "@/lib/api";
 import type { WerkgebiedSamenvatting } from "@/lib/types";
 import { metSpoor } from "@/lib/uiSpoor";
-import { STATUS_LABEL, isRevisieConflict, WERKGEBIED_START_URL } from "@/lib/werkgebied";
+import { STATUS_LABEL, isRevisieConflict } from "@/lib/werkgebied";
+import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
 import { STATUS_FILTERS, metStatus, perStatus, statusUitParam, zoek, type StatusFilter } from "@/lib/werkgebiedOverzicht";
 
 /** Het overzicht van de werkgebieden, in de lijn van de annotaties: een statusfilter met tellers,
@@ -68,12 +68,6 @@ export function WerkgebiedenClient() {
   const alles = lijst ?? [];
   const aantal = perStatus(alles);
   const getoond = zoek(metStatus(alles, status), term);
-  const samenstellen = (
-    <Link href={WERKGEBIED_START_URL} className="focus-ring rounded font-medium text-lint underline-offset-2 hover:underline">
-      Samenstellen met Lex
-    </Link>
-  );
-
   return (
     <WerkgebiedSchil titel="Werkgebieden" onFout={setFout}>
       <header className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
@@ -84,7 +78,8 @@ export function WerkgebiedenClient() {
             annotaties blijven gedeeld; een werkgebied legt alleen vast welke erbij horen en waarom.
           </p>
         </div>
-        <p className="shrink-0 text-sm">{samenstellen}</p>
+        {/* Een nieuw werkgebied stel je samen in het gesprek: de suggesties van het overzicht staan daar klaar. */}
+        <VraagLexKnop primair overzicht="werkgebieden" naam="Bespreek met Lex, bijvoorbeeld een nieuw werkgebied" className="shrink-0" />
       </header>
 
       <OverzichtBalk
@@ -110,7 +105,7 @@ export function WerkgebiedenClient() {
         <OverzichtSkelet />
       ) : alles.length === 0 && !mijn ? (
         <Leeg kader>
-          Nog geen werkgebieden. Vraag Lex in het gesprek om er samen een samen te stellen: {samenstellen}.
+          Nog geen werkgebieden. Stel er samen met Lex een samen: de knop rechtsboven opent het gesprek.
         </Leeg>
       ) : getoond.length === 0 ? (
         <Leeg kader>

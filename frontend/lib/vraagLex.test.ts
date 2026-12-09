@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import type { NodeElement, NodeWeergave } from "./annotatieNode";
 import { vraagSuggesties } from "./annotatie";
 import {
-  ACTIES, MODULES, actieVerzoek, artefactOnderwerp, chipTekst, onderwerpUitUrl, overVan, suggestiesVan, verzoekVan, vraagUrl,
+  ACTIES, MODULES, actieVerzoek, artefactOnderwerp, chipTekst, onderwerpUitUrl, overVan, overzichtSuggesties, overzichtUitUrl,
+  overzichtUrl, suggestiesVan, verzoekVan, vraagUrl,
   werkgebiedSuggesties, type ObjectSoort, type Onderwerp,
 } from "./vraagLex";
 import { ARTEFACT_LABEL, ARTEFACT_SOORTEN } from "./werkgebiedPaden";
@@ -232,5 +233,20 @@ describe("buiten de werkplek", () => {
     expect(q("werkgebied=wg1&vraag=markering:e1")).toBeNull();
     expect(q("werkgebied=wg1&vraag=begrip:../x")).toBeNull();
     expect(q("vraag=begrip:b1")).toBeNull();
+  });
+});
+
+describe("Bespreek met Lex op een overzicht", () => {
+  const zoek = (url: string) => new URL(`http://x${url}`).searchParams;
+  it("leest het overzicht uit ?start=, ook de oude link, en verder niets", () => {
+    expect(overzichtUitUrl(zoek(overzichtUrl("werkgebieden")))).toBe("werkgebieden");
+    expect(overzichtUitUrl(zoek("/workbench?start=werkgebied"))).toBe("werkgebieden");
+    expect(overzichtUitUrl(zoek("/workbench?start=iets"))).toBeNull();
+    expect(overzichtUitUrl(zoek("/workbench"))).toBeNull();
+  });
+  it("biedt bij de werkgebieden een nieuw werkgebied aan als gewone vraag, zonder actie", () => {
+    const s = overzichtSuggesties("werkgebieden");
+    expect(s[0].tekst).toBe("Stel een nieuw werkgebied samen");
+    expect(s.every((r) => !r.actie && !r.doel)).toBe(true);
   });
 });

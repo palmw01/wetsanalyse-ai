@@ -128,17 +128,31 @@ try {
   assert.deepEqual([runs[1].onderwerp.soort, runs[1].onderwerp.id, runs[1].onderwerp.werkgebied_id], ["deelvraag", "d1", "wg1"]);
   await chip().waitFor({ state: "detached" });
 
-  // *Samenstellen met Lex* vanuit het overzicht Werkgebieden: de vraag staat klaar, met de focus erin;
-  // er start niets vanzelf en de parameter gaat uit de URL.
+  // *Bespreek met Lex* op het overzicht Werkgebieden: een vers gesprek met de suggesties van dat overzicht boven het
+  // invoerveld; er start niets vanzelf en de parameter gaat uit de URL. Een klik is een gewone vraag.
   const voor = runs.length;
-  await page.goto(`${base}/workbench?start=werkgebied`);
-  for (let i = 0; i < 50 && (await invoer().inputValue()) === ""; i++) await page.waitForTimeout(100);
-  assert.equal(await invoer().inputValue(), "Kunnen we een werkgebied samenstellen?");
-  assert.equal(await invoer().evaluate((el) => el === document.activeElement), true, "de vraag heeft de focus");
+  await page.goto(`${base}/workbench?start=werkgebieden`);
+  const ovSuggesties = page.getByTestId("vraag-suggesties").getByRole("button");
+  await ovSuggesties.first().waitFor();
+  assert.deepEqual(await ovSuggesties.allTextContents(), ["Stel een nieuw werkgebied samen", "Hoe baken ik een werkgebied af?"]);
+  assert.equal(await invoer().inputValue(), "", "er staat geen vraag klaar");
+  if (process.env.SCREENSHOT_DIR) {
+    for (const [breedte, hoogte] of [[1280, 800], [768, 900], [390, 760]]) {
+      await page.setViewportSize({ width: breedte, height: hoogte });
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/werkplek-overzicht-${breedte}.png` });
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+  }
   for (let i = 0; i < 30 && new URL(page.url()).searchParams.has("start"); i++) await page.waitForTimeout(100);
   assert.ok(!new URL(page.url()).searchParams.has("start"), "de parameter gaat uit de URL");
   await page.waitForTimeout(300);
   assert.equal(runs.length, voor, "de werkplek start niets vanuit de URL");
+  await ovSuggesties.first().click();
+  await wachtOp(voor + 1);
+  assert.equal(runs[voor].question, "Stel een nieuw werkgebied samen");
+  assert.equal(runs[voor].actie, undefined, "geen actie: graph-qa herkent de vraag in code");
+  assert.equal(runs[voor].onderwerp, undefined);
 
   // Een bepaling buiten een werkgebied (ontdubbelen PR 5): de link van de bron- of annotatiepagina zet de bepaling als
   // onderwerp; *Annoteer dit onderdeel* stuurt het doel (de annotatieweg), een gewone vraag het onderwerp.
