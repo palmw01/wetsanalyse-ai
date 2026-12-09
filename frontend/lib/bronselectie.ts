@@ -259,6 +259,17 @@ export function ordenVoorstellen<T extends Pick<KandidaatHier, "stand">>(kandida
     nietGekozen: kandidaten.filter((k) => k.stand === "niet_gekozen") };
 }
 
+/** Wat er met de uitgesloten voorstellen gebeurt: `tonen` (de deelvraagpagina en het paneel naast het gesprek),
+ *  `verbergen` (de tab Bronnen zonder filter: ze nemen ruimte in en gaan niet over de bronnen van de analyse; verzoek
+ *  gebruiker 9 dec 2026) of `alleen` (het filter *Uitgesloten*). */
+export type UitgeslotenWeergave = "tonen" | "verbergen" | "alleen";
+
+/** De voorstellen die een deelvraag toont bij een weergave van de uitgesloten voorstellen; opgenomen staat als bron. */
+export function voorstellenBij<T extends Pick<KandidaatHier, "stand">>(kandidaten: readonly T[], weergave: UitgeslotenWeergave): T[] {
+  if (weergave === "alleen") return kandidaten.filter((k) => k.stand === "uitgesloten");
+  return kandidaten.filter((k) => k.stand !== "opgenomen" && (weergave === "tonen" || k.stand !== "uitgesloten"));
+}
+
 export function paneelTelling(d: Pick<DeelvraagSelectie, "kandidaten">, stap: string): { kandidaten: number; opgenomen: number } {
   const kern = stap === "bs_bepalingen";
   // Na de kernfase hoort een kernvoorstel dat nog openstaat bij wat eraan hangt: een latere zoekopdracht vond het, en

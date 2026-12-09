@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { bronselectieVanKaart } from "./artefact";
 import {
-  ledenVan, ordenVoorstellen, paneelTelling,
+  ledenVan, ordenVoorstellen, paneelTelling, voorstellenBij,
   bronnenZin, deelvraagStand, parseBronselectie, zoekvraagZin, slotZin, voortgangToon, voortgangZin, zoekBeperkingen,
 } from "./bronselectie";
 import { parseVraagkaart } from "./vraagkaart";
@@ -90,6 +90,20 @@ describe("ordenVoorstellen", () => {
     const { open, nietGekozen } = ordenVoorstellen([k("a", "niet_gekozen"), k("b", "uitgesloten"), k("c", "voorgesteld"), k("d", "niet_gekozen")]);
     expect(open.map((x) => x.id)).toEqual(["c", "b"]);
     expect(nietGekozen.map((x) => x.id)).toEqual(["a", "d"]);
+  });
+});
+
+describe("voorstellenBij: de uitgesloten voorstellen (verzoek gebruiker 9 dec 2026)", () => {
+  const k = (id: string, stand: "voorgesteld" | "niet_gekozen" | "uitgesloten" | "opgenomen") => ({ id, stand });
+  const lijst = [k("a", "voorgesteld"), k("b", "uitgesloten"), k("c", "opgenomen"), k("d", "niet_gekozen")];
+  it("toont ze op de deelvraagpagina en naast het gesprek", () => {
+    expect(voorstellenBij(lijst, "tonen").map((x) => x.id)).toEqual(["a", "b", "d"]);
+  });
+  it("verbergt ze op de tab Bronnen zonder filter", () => {
+    expect(voorstellenBij(lijst, "verbergen").map((x) => x.id)).toEqual(["a", "d"]);
+  });
+  it("toont alleen die met het filter Uitgesloten", () => {
+    expect(voorstellenBij(lijst, "alleen").map((x) => x.id)).toEqual(["b"]);
   });
 });
 

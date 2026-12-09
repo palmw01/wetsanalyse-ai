@@ -17,8 +17,8 @@ import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
 import { besluitBronselectie, foutTekst, haalBronselectie, verwijderBron, wijzigBron, type BronselectieBesluit } from "@/lib/api";
 import { haalSamenhang } from "@/lib/samenhang";
 import {
-  BRONSELECTIE_GEWIJZIGD, BEWIJS_LABEL, STAND_LABEL, ledenVan, ordenVoorstellen, zoekvraagZin, meldBronselectieGewijzigd, bronnenZin, deelvraagStand, opnieuwZin, slotZin, voortgangZin, zoekBeperkingen,
-  type BronselectieOverzicht, type DeelvraagSelectie, type KandidaatHier,
+  BRONSELECTIE_GEWIJZIGD, BEWIJS_LABEL, STAND_LABEL, ledenVan, ordenVoorstellen, voorstellenBij, zoekvraagZin, meldBronselectieGewijzigd, bronnenZin, deelvraagStand, opnieuwZin, slotZin, voortgangZin, zoekBeperkingen,
+  type BronselectieOverzicht, type DeelvraagSelectie, type KandidaatHier, type UitgeslotenWeergave,
 } from "@/lib/bronselectie";
 import { bepalingEnRegeling, ookBijZin } from "@/lib/bronnenPerDeelvraag";
 import type { BronRol, Bronselectie, Werkgebied } from "@/lib/types";
@@ -42,9 +42,10 @@ export interface BronBeheer {
  *  - `deelvraagId` toont één deelvraag (de deelvraagpagina);
  *  - `inGesprek` is het paneel: de deelvraag waar het gesprek staat volledig, de andere als kop met *Ga verder
  *    met deelvraag n*;
- *  - `filter` (de tab Bronnen: zoeken, rol) laat alleen de passende bronnen zien. */
+ *  - `filter` (de tab Bronnen: zoeken, rol) laat alleen de passende bronnen zien;
+ *  - `uitgesloten` zegt wat er met de uitgesloten voorstellen gebeurt (`UitgeslotenWeergave`; standaard tonen). */
 export function BronnenBijDeelvraag({ werkgebiedId, revisie = 0, deelvraagId, inGesprek = false, huidig: huidigId,
-  beheer, filter, versie = 0, onKlaar, klaarVoor, opname }: {
+  beheer, filter, uitgesloten = "tonen", versie = 0, onKlaar, klaarVoor, opname }: {
   werkgebiedId: string;
   /** Laadt opnieuw bij een nieuwe revisie van het werkgebied. */
   revisie?: number;
@@ -54,6 +55,7 @@ export function BronnenBijDeelvraag({ werkgebiedId, revisie = 0, deelvraagId, in
   huidig?: string;
   beheer?: BronBeheer;
   filter?: { past: (s: Bronselectie | undefined, label: string, rol: BronRol) => boolean; actief: boolean };
+  uitgesloten?: UitgeslotenWeergave;
   versie?: number;
   /** Naast het gesprek: *Klaar met deze deelvraag* stuurt de actie van het open kaartje (alleen bij `klaarVoor`). */
   onKlaar?: (deelvraagId: string) => void;
@@ -146,7 +148,8 @@ export function BronnenBijDeelvraag({ werkgebiedId, revisie = 0, deelvraagId, in
   const bij = new Map<string, number[]>();
   o.deelvragen.forEach((d) => d.bronnen.forEach((b) => bij.set(b.selectie_id, [...(bij.get(b.selectie_id) ?? []), d.nr])));
   const gekoppeld = new Set(bij.keys());
-  const zonder = deelvraagId || inGesprek || o.modus === "analysevraag" ? []
+  const alleenUitgesloten = uitgesloten === "alleen";
+  const zonder = deelvraagId || inGesprek || o.modus === "analysevraag" || alleenUitgesloten ? []
     : (beheer?.wg.bronnen ?? []).filter((s) => !gekoppeld.has(s.id) && (!filter?.actief || filter.past(s, s.label, s.rol)));
 
   return (
@@ -162,10 +165,16 @@ export function BronnenBijDeelvraag({ werkgebiedId, revisie = 0, deelvraagId, in
 
       {vragen.map((d) => {
         const kort = inGesprek && !deelvraagId && d.id !== huidig && o.modus === "deelvragen";
-        const bronnen = d.bronnen.filter((b) => !filter?.actief || filter.past(selecties.get(b.selectie_id), b.label, b.rol));
-        if (filter?.actief && bronnen.length === 0) return null;
+        // Met het filter *Uitgesloten* gaat het alleen om de uitgesloten voorstellen (op de zoekterm), zonder de bronnen.
+        const bronnen = alleenUitgesloten ? []
+          : d.bronnen.filter((b) => !filter?.actief || filter.past(selecties.get(b.selectie_id), b.label, b.rol));
+        const uit = alleenUitgesloten
+          ? voorstellenBij(d.kandidaten, "alleen").filter((k) => !filter || filter.past(undefined, `${k.label} ${k.reden}`, "analyseren"))
+          : [];
+        if (alleenUitgesloten ? uit.length === 0 : filter?.actief && bronnen.length === 0) return null;
         // Bij een filter (zoeken, rol) gaat het om de bronnen; de voorstellen staan er dan niet bij.
-        const { open: voorstellen, nietGekozen } = ordenVoorstellen(filter?.actief ? [] : d.kandidaten.filter((k) => k.stand !== "opgenomen"));
+        const { open: voorstellen, nietGekozen } = alleenUitgesloten ? { open: uit, nietGekozen: [] }
+          : ordenVoorstellen(filter?.actief ? [] : voorstellenBij(d.kandidaten, uitgesloten));
         const v = deelvraagStand(d);
         const titel = o.modus === "analysevraag" ? "De analysevraag" : deelvraagId ? "Bronnen" : `${d.nr}. ${d.vraag}`;
         const telling = [bronnenZin(d.bronnen.length), d.telling.voorgesteld ? `${d.telling.voorgesteld} ter beoordeling` : ""]
