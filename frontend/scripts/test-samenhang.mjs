@@ -236,7 +236,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 
 async function nieuwePagina({ width = 1440, height = 1000, webgl = true } = {}) {
   const page = await browser.newPage({ viewport: { width, height }, acceptDownloads: true });
-  const log = { errors: [], console: [], samenhang: [], samenhangMeer: [], keten: [], mutaties: [], graaf: [] };
+  const log = { errors: [], console: [], samenhang: [], samenhangMeer: [], keten: [], mutaties: [], graaf: [], graafAnnotaties: [] };
   page.on("pageerror", (e) => log.errors.push(e.message));
   // React meldt in dev dat de CSP geen eval toestaat; in productie gebruikt React geen eval.
   page.on("console", (m) => { if (m.type() === "error" && !/React will never use eval\(\) in production/.test(m.text())) log.console.push(m.text()); });
@@ -271,7 +271,16 @@ async function nieuwePagina({ width = 1440, height = 1000, webgl = true } = {}) 
       if (iris.length > 30) return route.fulfill({ status: 422, json: { detail: "Hoogstens 30 doelen per verzoek." } });
       return route.fulfill({ json: { resultaten: iris.map(samenhangNu), fouten: [] } });
     }
-    if (url.pathname.endsWith("/v2/graaf")) { log.graaf.push(url.search); return route.fulfill({ json: kennisgraaf() }); }
+    if (url.pathname.endsWith("/v2/graaf")) {
+      // Twee delen (`lib/graaf/data.ts`): de wettekst is de lading die telt, de annotaties zijn klein en komen bij elke
+      // verversing opnieuw. De fixture draagt alles in de wettekst.
+      if (url.searchParams.get("deel") === "annotaties") {
+        log.graafAnnotaties.push(url.search);
+        return route.fulfill({ json: { schema_versie: 1, versie: kennisgraaf().versie, knopen: [], relaties: [], relaties_weggelaten: 0 } });
+      }
+      log.graaf.push(url.search);
+      return route.fulfill({ json: kennisgraaf() });
+    }
     if (url.pathname.endsWith("/v2/knoop")) return route.fulfill({ json: knoopInfo(url.searchParams.get("bron_iri")) });
     if (url.pathname.endsWith("/v2/weergave")) return route.fulfill({ json: weergave(url.searchParams.get("bron_iri")) });
     if (url.pathname.endsWith("/v2/elementen/e1")) return route.fulfill({ json: { element: weergave(ART).elementen[0] } });

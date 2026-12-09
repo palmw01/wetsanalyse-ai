@@ -15,7 +15,8 @@ export interface GraafDataBron {
   samenhang(doel: Pick<NodeDoel, "bron_iri">): Promise<Samenhang>;
   samenhangen(doelen: Pick<NodeDoel, "bron_iri">[]): Promise<{ resultaten: Samenhang[]; fouten: { bron_iri: string; reden: string }[] }>;
   keten(doelen: Pick<NodeDoel, "bron_iri">[], werkgebiedId?: string): Promise<Samenhang>;
-  kennisgraaf(): Promise<KennisgraafAntwoord>;
+  /** `signal` breekt het ophalen af: het paneel sluit, of er komt een nieuwere ronde. */
+  kennisgraaf(signal?: AbortSignal): Promise<KennisgraafAntwoord>;
   knoopInfo(iri: string): Promise<KnoopInfo>;
   /** De tekst van een bepaling met haar markeringen, voor de inspector. */
   bepaling(iri: string): Promise<NodeWeergave>;
@@ -26,7 +27,7 @@ export const apiGraafBron: GraafDataBron = {
   samenhang: haalSamenhang,
   samenhangen: haalSamenhangen,
   keten: haalKeten,
-  kennisgraaf: () => haalKennisgraaf(),
+  kennisgraaf: (signal) => haalKennisgraaf([], signal),
   knoopInfo: haalKnoopInfo,
   bepaling: haalBepalingWeergave,
   element: haalElement,

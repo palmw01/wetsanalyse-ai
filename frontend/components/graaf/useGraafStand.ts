@@ -101,10 +101,21 @@ export function useGraafStand(doel: NodeDoel, actief: boolean, zichtbaar: boolea
   // Telt op bij elke verversing: de inspector haalt de tekst van de gekozen knoop dan opnieuw op.
   const [detailVersie, setDetailVersie] = useState(0);
   const levend = useRef(true);
+  // Het lopende ophalen van de kennisgraaf (tientallen MB bij een koude cache): sluit het paneel, dan breekt het af in
+  // plaats van door te lopen voor een paneel dat er niet meer is. Een nieuwe ronde breekt de vorige af.
+  const kennisgraafOphalen = useRef<AbortController | null>(null);
+  const nieuwOphalen = useCallback(() => {
+    kennisgraafOphalen.current?.abort();
+    kennisgraafOphalen.current = new AbortController();
+    return kennisgraafOphalen.current.signal;
+  }, []);
   // Ook bij de tweede montage van StrictMode weer aan: die doet eerst een cleanup.
   useEffect(() => {
     levend.current = true;
-    return () => { levend.current = false; };
+    return () => {
+      levend.current = false;
+      kennisgraafOphalen.current?.abort();
+    };
   }, []);
 
   // Verversen is een toestand, geen handeling: `gevraagd` telt de annotatiewijzigingen, `gedaan` tot
@@ -146,14 +157,17 @@ export function useGraafStand(doel: NodeDoel, actief: boolean, zichtbaar: boolea
     if (actief) void laad();
   }, [laad, actief]);
 
-  /** De hele kennisgraaf (`/graaf`), één keer per paneel; opnieuw na een annotatiewijziging, want de
-   *  markeringen erin komen vers uit de api. */
+  /** De hele kennisgraaf (`/graaf`), één keer per paneel; na een annotatiewijziging alleen zijn annotaties opnieuw
+   *  (`haalKennisgraaf`), want de markeringen erin komen vers uit de api. */
   const laadKennisgraaf = useCallback(async () => {
     setFouten((f) => ({ ...f, kennisgraaf: undefined }));
     setLaadfase({ fase: "ophalen" });
-    try { setKennisgraaf(await bron.kennisgraaf()); }
-    catch (e) { setFouten((f) => ({ ...f, kennisgraaf: foutTekst(e, "De kennisgraaf is niet geladen.") })); }
-  }, [bron]);
+    const signal = nieuwOphalen();
+    try { setKennisgraaf(await bron.kennisgraaf(signal)); }
+    catch (e) {
+      if (!signal.aborted) setFouten((f) => ({ ...f, kennisgraaf: foutTekst(e, "De kennisgraaf is niet geladen.") }));
+    }
+  }, [bron, nieuwOphalen]);
   const kennisgraafGevraagd = useRef(!!opties.kennisgraaf);
   useEffect(() => {
     if (!actief || bereik !== "kennisgraaf" || kennisgraafGevraagd.current) return;
@@ -216,12 +230,16 @@ export function useGraafStand(doel: NodeDoel, actief: boolean, zichtbaar: boolea
   // tijdens een ronde nog een wijziging bij, dan volgt er daarna precies één.
   const bezig = useRef(false);
   useEffect(() => {
-    if (!zichtbaar || gevraagd <= gedaan || bezig.current || !bronnen?.length) return;
+    // Iets om te verversen: de samenhang, of (bij `/graaf`, zonder doel) alleen de kennisgraaf. Op `bronnen?.length`
+    // alleen bleef de hele kennisgraaf daar na een annotatiewijziging staan zoals hij was.
+    if (!zichtbaar || gevraagd <= gedaan || bezig.current || !(bronnen?.length || kennisgraaf)) return;
     bezig.current = true;
     const ronde = gevraagdRef.current;
-    const doelen = bronnen.filter((d) => !d.keten).map((d) => d.doel);
-    const ketting = bronnen.find((d) => d.keten);
+    const doelen = (bronnen ?? []).filter((d) => !d.keten).map((d) => d.doel);
+    const ketting = bronnen?.find((d) => d.keten);
     const metKennisgraaf = !!kennisgraaf;
+    // Alleen de annotaties komen opnieuw (`haalKennisgraaf`): de wettekst ligt er nog zolang zijn versie geldt.
+    const signal = metKennisgraaf ? nieuwOphalen() : undefined;
     void (async () => {
       // De markeringen in de opgehaalde teksten kunnen veranderd zijn.
       detailCache.current = new Map();
@@ -230,21 +248,21 @@ export function useGraafStand(doel: NodeDoel, actief: boolean, zichtbaar: boolea
         const [{ resultaten }, nieuweKetting, kg] = await Promise.all([
           doelen.length ? bron.samenhangen(doelen) : Promise.resolve({ resultaten: [] as Samenhang[] }),
           ketting ? bron.keten([doel, ...extraDoelen], opties.werkgebiedId ?? undefined) : Promise.resolve(undefined),
-          metKennisgraaf ? bron.kennisgraaf() : Promise.resolve(undefined),
+          metKennisgraaf ? bron.kennisgraaf(signal) : Promise.resolve(undefined),
         ]);
         if (!levend.current) return;
         setBronnen((oud) => oud?.map((d) => (d.keten ? nieuweKetting ?? d : resultaten.find((n) => n.artikel_iri === d.artikel_iri) ?? d)));
         if (kg) setKennisgraaf(kg);
         setMelding("");
       } catch (e) {
-        if (levend.current) setMelding(foutTekst(e, "De graaf is niet bijgewerkt; herlaad om de laatste stand te zien."));
+        if (levend.current && !signal?.aborted) setMelding(foutTekst(e, "De graaf is niet bijgewerkt; herlaad om de laatste stand te zien."));
       } finally {
         bezig.current = false;
         // Ook na een fout: anders probeert hij het eindeloos. De volgende wijziging probeert opnieuw.
         if (levend.current) bijTot(ronde);
       }
     })();
-  }, [zichtbaar, gevraagd, gedaan, bronnen, kennisgraaf, bijTot, doel, extraDoelen, opties.werkgebiedId, bron]);
+  }, [zichtbaar, gevraagd, gedaan, bronnen, kennisgraaf, bijTot, doel, extraDoelen, opties.werkgebiedId, bron, nieuwOphalen]);
 
   /** Een bepaling buiten wat geladen is erbij laden, als eigen deel. De kaart blijft liggen; alleen
    *  het nieuwe wordt geplaatst. */
