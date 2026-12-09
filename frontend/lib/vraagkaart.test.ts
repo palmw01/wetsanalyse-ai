@@ -235,6 +235,20 @@ describe("groepeerVragen", () => {
     expect(openVraag(groepen)?.open?.stap).toBe("analysevraag");
   });
 
+  it("stoppen na een tussenvraag sluit de open vraag: de dock stelt haar niet opnieuw", () => {
+    const items = [{ id: "l1", type: "antwoord", tekst: "", vraagkaart: naam }, ant("u1", "naam", "Box 3"),
+      { id: "l2", type: "antwoord", tekst: "", vraagkaart: vraag },
+      { id: "u2", type: "user", tekst: "Wat is box 3?" }, { id: "l3", type: "antwoord", tekst: "Sparen en beleggen." },
+      { id: "u3", type: "user", tekst: "Stop met samenstellen.", antwoordOp: { intake_id: "ik1", stap: "analysevraag" as const, actie: "afbreken" as const } },
+      { id: "l4", type: "antwoord", tekst: "Ik stop met samenstellen." }];
+    const { groepen, verborgen } = groepeerVragen(items, false);
+    expect(openVraag(groepen)).toBeUndefined();
+    expect(verborgen.has("u3") || verborgen.has("l4")).toBe(false);
+    // Terugbladeren na een tussenvraag is geen antwoord: de vraag blijft open tot het nieuwe kaartje er is.
+    const terug = [...items.slice(0, 5), ant("u3", "analysevraag", "Terug.", "wijzig")];
+    expect(openVraag(groepeerVragen(terug, false).groepen)?.open?.stap).toBe("analysevraag");
+  });
+
   it("elk bepalingen-kaartje is een eigen paar: deelvraag 2 vervangt deelvraag 1 niet", () => {
     const bep = (index: number) => kaart({ stap: "bepalingen", vraag: `Welke bepalingen horen bij deelvraag ${index + 1}?`,
       deel: { index, totaal: 2, deelvraag: "?" } });
