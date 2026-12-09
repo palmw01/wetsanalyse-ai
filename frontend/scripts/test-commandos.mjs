@@ -103,7 +103,13 @@ async function opzet(page) {
     }
     if (p === "/api/werkgebieden/wg1") return route.fulfill({ json: wg });
     if (p === "/api/annotatie/v2/capabilities") return route.fulfill({ json: { schema_versie: 2, bronnodes_actief: true, samenhang: true } });
-    if (p === "/api/annotatie/v2/graaf") { graafGehaald += 1; return route.fulfill({ json: KENNISGRAAF }); }
+    if (p === "/api/annotatie/v2/graaf") {
+      // De annotaties zijn een eigen, klein deel (`lib/graaf/data.ts`); de wettekst is de lading die telt.
+      if (new URL(route.request().url()).searchParams.get("deel") === "annotaties")
+        return route.fulfill({ json: { schema_versie: 1, versie: KENNISGRAAF.versie, knopen: [], relaties: [], relaties_weggelaten: 0 } });
+      graafGehaald += 1;
+      return route.fulfill({ json: KENNISGRAAF });
+    }
     if (p.startsWith("/api/annotatie/v2/samenhang")) { samenhangGehaald += 1; return route.fulfill({ status: 500, json: {} }); }
     if (p === "/api/werkgebieden/wg1/kandidaten") return route.fulfill({ json: { kandidaten: [], run: null } });
     const gesprek = p.match(/^\/api\/gesprekken\/(g\d)$/);
