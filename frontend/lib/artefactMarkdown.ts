@@ -9,7 +9,7 @@ import { BEWIJS_LABEL, STAND_LABEL, VOORTGANG_LABEL, zoekvraagZin, type Bronsele
 import { jasVolgorde, klasseLabel } from "./jas";
 import type { AnnotatieDocument, Begrip, Werkgebied } from "./types";
 import { ACTIVITEITEN } from "./jasStartactiviteiten";
-import { aanleidingLabel, doelLabels, typologieLabel } from "./startactiviteiten";
+import { aanleidingLabel, doelLabels, eigenToelichting, typologieLabel } from "./startactiviteiten";
 import { ANALYSEOPDRACHT_VELDEN, ROL_LABEL, STATUS_LABEL, dossierRegelingen, praktijkvoorbeeldenVan } from "./werkgebied";
 import { zonderRand } from "./rand";
 
@@ -19,17 +19,19 @@ const blok = (titel: string, tekst: string) => (tekst.trim() ? `**${titel}**\n\n
 /** Startactiviteiten a–c (Leidraad §2.2): aanleiding, context en doel met hun codes, de projecttypologie en de gekozen
  *  activiteiten. Leeg als er niets van is. */
 function startactiviteitenAlsMarkdown(wg: Werkgebied): string {
-  const naast = (code: string, tekst: string | undefined) => [code, (tekst ?? "").trim()].filter(Boolean).join("\n\n");
-  const doelen = doelLabels(wg.doel_codes).map((d) => `- ${d}`).join("\n");
+  const naast = (code: string, tekst: string) => [code, tekst].filter(Boolean).join("\n\n");
+  const aanleiding = aanleidingLabel(wg.aanleiding_code || undefined);
+  const doelLijst = doelLabels(wg.doel_codes);
+  const doelen = doelLijst.map((d) => `- ${d}`).join("\n");
   const gekozen = (wg.activiteiten?.gekozen ?? []).map((c) => {
     const a = ACTIVITEITEN.find((x) => x.code === c);
     const reden = wg.activiteiten?.redenen[c];
     return `- ${a ? `${a.code} ${a.label}` : c}${reden ? ` (${reden})` : ""}`;
   }).join("\n");
   const delen = [
-    blok("Aanleiding", naast(aanleidingLabel(wg.aanleiding_code || undefined), wg.aanleiding)),
+    blok("Aanleiding", naast(aanleiding, eigenToelichting(wg.aanleiding, aanleiding ? [aanleiding] : []))),
     blok("Context", wg.context ?? ""),
-    blok("Doel", naast(doelen, wg.doel)),
+    blok("Doel", naast(doelen, eigenToelichting(wg.doel, doelLijst))),
     blok("Projecttypologie", typologieLabel(wg.typologie)),
     blok("Activiteiten", gekozen),
   ].filter(Boolean);

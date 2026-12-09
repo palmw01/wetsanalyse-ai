@@ -14,7 +14,7 @@ import { wijzigWerkgebied } from "@/lib/api";
 import { artefactPad } from "@/lib/werkgebiedPaden";
 import { ACTIVITEITEN, afwijkingen } from "@/lib/jasStartactiviteiten";
 import {
-  AANLEIDINGEN, DOELEN, TYPOLOGIEEN, advies as adviesVan, aanleidingLabel, beginset, doelLabels, openRedenen,
+  AANLEIDINGEN, DOELEN, TYPOLOGIEEN, advies as adviesVan, aanleidingLabel, beginset, doelLabels, eigenToelichting, openRedenen,
   perHoofdactiviteit, stand, startConceptVan, typologieLabel, wijzigingVan, type StartConcept,
 } from "@/lib/startactiviteiten";
 import { DOSSIER_HINT } from "@/lib/werkgebied";
@@ -54,6 +54,9 @@ export function StartActiviteiten({ alleenLezen = false }: { alleenLezen?: boole
 
   const begin: StartConcept = startConceptVan(wg);
   const doelen = doelLabels(wg.doel_codes);
+  // Naast de code alleen wat de analist er zelf bij schreef: de intake zet het label ook in de tekst.
+  const aanleidingEigen = eigenToelichting(wg.aanleiding, code ? [aanleidingLabel(code)] : []);
+  const doelEigen = eigenToelichting(wg.doel, doelen);
   const bewerk = useBewerken<StartConcept>({
     begin,
     opslaan: (nu) => muteer((rev) => wijzigWerkgebied(wg.id, { verwachte_revisie: rev, ...wijzigingVan(begin, nu, keuze) }),
@@ -90,7 +93,7 @@ export function StartActiviteiten({ alleenLezen = false }: { alleenLezen?: boole
             {code || (wg.aanleiding ?? "").trim() ? (
               <>
                 {code && <span className="block font-medium">{aanleidingLabel(code)}</span>}
-                {(wg.aanleiding ?? "").trim() && <span className={`block ${code ? "mt-1" : ""}`}><DossierWaarde wg={wg} veld="aanleiding" /></span>}
+                {aanleidingEigen && <span className={`block ${code ? "mt-1" : ""}`}><DossierWaarde wg={{ ...wg, aanleiding: aanleidingEigen }} veld="aanleiding" /></span>}
               </>
             ) : <LeegWaarde>Nog niet gekozen.</LeegWaarde>}
           </Regel>
@@ -105,7 +108,7 @@ export function StartActiviteiten({ alleenLezen = false }: { alleenLezen?: boole
                     {doelen.map((d) => <li key={d}><StatusLabel klein>{d}</StatusLabel></li>)}
                   </ul>
                 )}
-                {(wg.doel ?? "").trim() && <span className={`block ${doelen.length ? "mt-1.5" : ""}`}><DossierWaarde wg={wg} veld="doel" /></span>}
+                {doelEigen && <span className={`block ${doelen.length ? "mt-1.5" : ""}`}><DossierWaarde wg={{ ...wg, doel: doelEigen }} veld="doel" /></span>}
               </>
             ) : <LeegWaarde>Nog niet ingevuld.</LeegWaarde>}
           </Regel>

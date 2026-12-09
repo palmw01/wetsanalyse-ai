@@ -12,7 +12,7 @@ import { MENU_PANEEL } from "@/components/ui/Menu";
 import { BewerkVoet, useBewerken } from "@/components/ui/Bewerkbaar";
 import { GesprekStatus } from "@/components/ui/GesprekStatus";
 import { GesprekActies } from "@/components/werkplek/GesprekActies";
-import { bewaarDicht, deelgesprekProfiel, deelIn, leesDicht } from "@/lib/gesprekGroepen";
+import { bewaarDicht, deelIn, leesDicht } from "@/lib/gesprekGroepen";
 import { STAND_TEKST, type TaakStand } from "@/lib/delegatie";
 import type { GesprekRunStand } from "@/lib/runStanden";
 import type { GesprekSamenvatting } from "@/lib/types";
@@ -296,7 +296,6 @@ function Rij({ gesprek, actief, acties, toonPlek = false, status, delegatie }: {
           <span className={`mt-0.5 block text-3xs ${actief ? "text-muted" : "text-faint"}`}>
             {gesprek.aantal_berichten} berichten{korteDatum(gesprek.updated) ? ` · ${korteDatum(gesprek.updated)}` : ""}
             {toonPlek && (gesprek.gearchiveerd ? " · archief" : gesprek.werkgebied_naam ? ` · ${gesprek.werkgebied_naam}` : "")}
-            {deelgesprekProfiel(gesprek) && ` · ${deelgesprekProfiel(gesprek)}`}
             {delegatie && (
               <span data-deelgesprek-stand={delegatie}
                 className={delegatie === "vraag" ? "font-medium text-aandacht-geel-tekst" : undefined}>
