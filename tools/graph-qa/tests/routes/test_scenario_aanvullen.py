@@ -116,7 +116,7 @@ class NepApi:
         raise AssertionError(f"de route roept {naam} aan")
 
 
-def _beurt(vraag, *, api, llm=None, actie=None, intake_actie=None, werkgebied=WID):
+def _beurt(vraag, *, api, llm=None, actie=None, intake_actie=None, werkgebied=WID, onderwerp=None):
     from agent.agent import answer_stream
 
     llm = llm or FakeLLM([])
@@ -125,7 +125,8 @@ def _beurt(vraag, *, api, llm=None, actie=None, intake_actie=None, werkgebied=WI
     async def run():
         return [e async for e in answer_stream(vraag, "g1", settings=settings, llm=llm, graph=FakeGraph(results=""),
                                                actie=actie, intake_actie=intake_actie, user_id="u1",
-                                               werkgebied_id=werkgebied, agent_api=lambda s, u: api)]
+                                               werkgebied_id=werkgebied, onderwerp=onderwerp,
+                                               agent_api=lambda s, u: api)]
     return asyncio.run(run()), llm
 
 
@@ -235,6 +236,26 @@ def test_zonder_gat_geen_modelstap_en_geen_tokens():
     assert llm.calls == [], "zonder gat: 0 tokens"
     assert _kaart(events) is None
     assert [e["artefact"]["soort"] for e in events if e["type"] == "artefact"] == ["scenario"]
+
+
+def test_vraag_lex_op_een_scenario_vult_dat_scenario_aan():
+    """*Vul dit scenario aan uit de analyse* bij een variant: het onderwerp wijst het scenario aan (acc 9 dec 2026: de
+    code koos altijd het happy scenario)."""
+    variant = copy.deepcopy(SCENARIO)
+    variant.update(id="sc-0002", sid="S02", naam="Uitstel", happy=False)
+    for st in variant["inhoud"]["stappen"]:
+        st["rechtsgevolgen"] = SCENARIO["inhoud"]["stappen"][0]["rechtsgevolgen"]
+
+    class MetScenario(NepApi):
+        async def haal_scenario(self, werkgebied_id, scenario_id):
+            return next(x for x in self.scenarios if x["id"] == scenario_id)
+
+    events, llm = _beurt("Vul dit scenario aan uit de analyse", api=MetScenario([SCENARIO, variant]),
+                         actie="scenario_aanvullen",
+                         onderwerp={"soort": "scenario", "werkgebied_id": WID, "id": "sc-0002", "label": "S02 Uitstel"})
+    assert llm.calls == [], "de variant heeft geen gat: geen modelstap"
+    [art] = [e["artefact"] for e in events if e["type"] == "artefact"]
+    assert art["soort"] == "scenario" and art["ref"]["scenario_id"] == "sc-0002"
 
 
 def test_zonder_scenario_een_vaste_zin():

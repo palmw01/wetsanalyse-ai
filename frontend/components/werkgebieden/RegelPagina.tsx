@@ -6,6 +6,7 @@ import { Stip, PaginaKop } from "@/components/ui/Pagina";
 import { RegelInhoud, RegelStatus } from "@/components/werkgebieden/RegelInhoud";
 import { useWerkgebied } from "@/components/werkgebieden/WerkgebiedProject";
 import { ExportKnop } from "@/components/werkplek/ExportKnop";
+import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
 import { downloadTekst, lijstOpenPunten } from "@/lib/api";
 import { puntenAlsMarkdown } from "@/lib/openPunten";
 import { bestandsnaam } from "@/lib/artefactMarkdown";
@@ -37,13 +38,15 @@ export function RegelPagina({ regelId }: { regelId: string }) {
         titel={naam}
         sub={regel ? `Leidt ${regel.uitvoer || "de uitvoer"} af, met grondslag, gevallen en voorbeelden.` : undefined}
         meta={regel && <><RegelStatus regel={regel} /><Stip /><span>Afleidingsregels {wg.naam}</span></>}
-        acties={regel && (
+        acties={regel && <>
           <ExportKnop titel={naam} onFout={() => undefined}
             formaten={[{ formaat: "json", label: "JSON", uitleg: "de regel, machineleesbaar" }]}
             markdown={async () => regelAlsMarkdown(regel)
               + puntenAlsMarkdown(await lijstOpenPunten(wg.id, { soort: "regel", id: regel.id }).catch(() => []))}
             onDownload={async () => downloadTekst(JSON.stringify(regel, null, 2), bestandsnaam(naam, "json"), "application/json")} />
-        )}
+          <VraagLexKnop primair onderwerp={{ soort: "regel", werkgebied_id: wg.id, id: regel.id, label: naam }}
+            naam={`Bespreek ${naam} met Lex`} />
+        </>}
       />
       <RegelInhoud stand={stand} keten={keten} />
     </div>

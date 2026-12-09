@@ -1209,7 +1209,16 @@ in het bladeren.
 *Vraag Lex* zet een vraag klaar in het chatveld; er is geen aparte mini-chat bij het object. Sinds F3b is
 dat één mechanisme voor elk object (`lib/vraagLex.ts`): `Onderwerp` is een markering (`{element, view}`)
 of een object uit een werkgebied (`{soort, werkgebied_id, id, label}` – deelvraag, bron, kandidaat,
-begrip, werkgebied), met per soort een module in `MODULES` (`chip`, `suggesties`, `verzoek`, `over`).
+begrip, werkgebied, open punt, juridisch scenario, afleidingsregel, of een artefact van het werkgebied), met per soort een module
+in `MODULES` (`chip`, `suggesties`, `verzoek`, `over`).
+- **Elk artefact heeft zijn eigen *Bespreek met Lex*** (verzoek gebruiker 9 dec 2026). Een verzameling van het werkgebied
+  (dossier, scenario's, bronselectie, annotaties, begrippen, afleidingsregels, open punten) is de soort `artefact` met de
+  `ArtefactSoort` als id (`artefactOnderwerp`), en heeft de suggesties van dát artefact (`ARTEFACT_SUGGESTIES`, gekozen uit
+  die van het werkgebied, niet de achttien). Een scenario (`scenario`) en een regel (`regel`) zijn objecten met hun eigen
+  suggesties; *Vul dit scenario aan* en *Kies een lezing* gaan zo over dát scenario of díe regel. Geen knop met een eigen
+  tekst ernaast (*Vul aan met Lex*, *Scenario toevoegen* zijn weg). `app/vraagLex.test.ts` eist het op elke detailpagina
+  met `PaginaKop` (behalve `ProjectKop`, het project met *Nieuw gesprek*), en `vraagOverVan` in
+  `WerkgebiedArtefactPaneel` geeft elk paneel een onderwerp.
 
 - **Markering** blijft de adviesvraag, byte-gelijk (`vraagLex.test.ts` bevat de oude constructie). De
   rest gaat als `onderwerp` (alleen soort en id's; graph-qa haalt het object bij de api,

@@ -80,16 +80,16 @@ const wachtOp = async (n, lijst = runs) => {
 
 try {
   // --- Buiten de werkplek: een link met het onderwerp ---
-  // Op een detailpagina is het één knop in de kop: *Bespreek met Lex* (spoor G2).
+  // Op een detailpagina is het één knop in de kop: *Bespreek met Lex* (spoor G2), over dát artefact (9 dec 2026).
   await page.goto(`${base}/werkgebieden/wg1/artefacten/dossier`);
-  const link = page.getByRole("link", { name: "Bespreek Invordering met Lex" });
+  const link = page.getByRole("link", { name: "Bespreek Analysedossier met Lex" });
   const href = await link.getAttribute("href");
-  assert.equal(href, "/workbench?werkgebied=wg1&vraag=werkgebied%3Awg1&vraag_label=Invordering");
+  assert.equal(href, "/workbench?werkgebied=wg1&vraag=artefact%3Adossier&vraag_label=Analysedossier");
 
   // --- Binnenkomst: chip klaar, parameters weg, werkgebied blijft ---
   await link.click();
-  await chip().getByText("Invordering").waitFor();
-  assert.equal(await chip().getAttribute("data-onderwerp"), "werkgebied");
+  await chip().getByText("Analysedossier").waitFor();
+  assert.equal(await chip().getAttribute("data-onderwerp"), "artefact");
   for (let i = 0; i < 40 && new URL(page.url()).searchParams.get("vraag"); i++) await page.waitForTimeout(50);
   const zoek = new URL(page.url()).searchParams;
   assert.equal(zoek.get("vraag"), null, "herladen zet de chip niet opnieuw");
@@ -97,21 +97,19 @@ try {
   assert.equal(zoek.get("werkgebied"), "wg1");
 
   // --- Een suggestie met een actie: vaste route, geen modus, context of doel ---
+  // Het dossier heeft zijn eigen suggesties (vier), niet de achttien van het hele werkgebied.
   const suggesties = page.getByTestId("vraag-suggesties").getByRole("button");
-  // Spoor I7: ook *Kies een thema*; spoor J: *Bepaal de bronnen per deelvraag* in plaats van de losse zoekknop;
-  // fase 4a: *Kies een lezing*; fase 4b (R5): vier handelingen voor de afleidingsregels; fase 4d: *Werk dit werkgebied uit*;
-  // fase 5c: *Vul het scenario aan uit de analyse*.
-  assert.equal(await suggesties.count(), 18);
-  assert.equal(await page.getByRole("button", { name: "Zoek bepalingen bij alle deelvragen" }).count(), 0);
-  await page.getByRole("button", { name: "Bepaal de bronnen per deelvraag" }).click();
+  assert.equal(await suggesties.count(), 4);
+  assert.equal(await page.getByRole("button", { name: "Bepaal de bronnen per deelvraag" }).count(), 0);
+  await page.getByRole("button", { name: "Stel deelvragen voor" }).click();
   await wachtOp(1);
   assert.deepEqual(runs[0], {
-    question: "Bepaal de bronnen per deelvraag", conversation_id: "g2", werkgebied_id: "wg1",
-    onderwerp: { soort: "werkgebied", werkgebied_id: "wg1", label: "Invordering" }, actie: "bronselectie",
+    question: "Stel deelvragen voor", conversation_id: "g2", werkgebied_id: "wg1",
+    onderwerp: { soort: "artefact", werkgebied_id: "wg1", id: "dossier", label: "Analysedossier" }, actie: "deelvragen_voorstellen",
   });
   await chip().waitFor({ state: "detached" });
   await wachtOp(1, berichten);
-  assert.equal(berichten[0].tekst, "Bij werkgebied Invordering: Bepaal de bronnen per deelvraag");
+  assert.equal(berichten[0].tekst, "Bij analysedossier: Stel deelvragen voor");
 
   // --- In de werkplek: geen Vraag Lex in het paneel (spoor K); een klik op een deelvraag zet de chip ---
   await page.goto(`${base}/workbench?gesprek=g5`);

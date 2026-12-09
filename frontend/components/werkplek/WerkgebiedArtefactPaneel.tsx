@@ -2,7 +2,7 @@
 
 import { LaadStand } from "@/components/ui/LaadStand";
 import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
-import type { Onderwerp } from "@/lib/vraagLex";
+import { artefactOnderwerp, type Onderwerp } from "@/lib/vraagLex";
 import { ExportRegels, type ExportKnop } from "@/components/werkplek/ExportKnop";
 import { EXPORT_FORMATEN } from "@/lib/begrippen";
 import { exporteerBegrippen, exporteerWerkgebied, haalBegrip, haalBronselectie, haalWerkgebied, lijstBegrippen } from "@/lib/api";
@@ -35,7 +35,7 @@ import type { ArtefactVersie, Begrip, Deelvraag, GroepenAntwoord, RelatiesAntwoo
 import type { BronselectieOverzicht } from "@/lib/bronselectie";
 import { STATUS_LABEL, WERKGEBIED_EXPORT_FORMATEN } from "@/lib/werkgebied";
 import { useOnbewaardBewaker } from "@/lib/useOnbewaardBewaker";
-import { artefactPad, begripPad, deelvraagPad, projectPad, regelPad, scenarioPad } from "@/lib/werkgebiedPaden";
+import { artefactPad, begripPad, deelvraagPad, projectPad, regelPad, scenarioPad, type ArtefactSoort as ArtefactSoortWg } from "@/lib/werkgebiedPaden";
 import { RegelInhoud, RegelStatus } from "@/components/werkgebieden/RegelInhoud";
 import { RegelKeten } from "@/components/werkgebieden/RegelKeten";
 import { haalRegel, haalRegelKeten, lijstOpenPunten, lijstRegels } from "@/lib/api";
@@ -196,7 +196,7 @@ export function WerkgebiedArtefactPaneel({ doel, variant = "side", bewaker, onOn
         <PaneelKop soort={soort} titel={titel} pagina={naarWerkgebied}
           // *Vraag Lex* over wat het paneel toont (besluit gebruiker 10 nov 2026, vervangt spoor K): het onderwerp met de
           // suggesties van zijn soort boven het invoerveld. Alleen op de versie van nu.
-          vraag={vraagOver && opname === null && <VraagLexKnop onderwerp={vraagOver} />}
+          vraag={opname === null && <VraagLexKnop onderwerp={vraagOver} />}
           // Pas als de versie vaststaat: anders gaat de export over de stand van nu in plaats van over wat je zo ziet. De
           // stand en de handelingen van de inhoud (verwijderen, de begripsregels) komen via `usePaneelKopVulling` erbij.
           menu={opname !== undefined ? (afsluit) => <ExportRegels sluit={afsluit} onFout={setExportFout} titel={titel} {...exportVan(doel, opname)} /> : undefined}
@@ -226,13 +226,23 @@ export function WerkgebiedArtefactPaneel({ doel, variant = "side", bewaker, onOn
 }
 
 /** *Vraag Lex* over wat het paneel toont: het werkgebied, een begrip of een deelvraag. */
-function vraagOverVan(doel: WerkgebiedArtefact, titel: string): Onderwerp | undefined {
-  if (doel.soort === "werkgebied") return { soort: "werkgebied", werkgebied_id: doel.werkgebied_id, id: "", label: titel };
-  if (doel.soort === "begrip" && doel.begrip_id) return { soort: "begrip", werkgebied_id: doel.werkgebied_id, id: doel.begrip_id, label: titel };
-  if (doel.soort === "deelvraag" && doel.deelvraag_id) {
-    return { soort: "deelvraag", werkgebied_id: doel.werkgebied_id, id: doel.deelvraag_id, label: titel };
+/** Het onderwerp van *Vraag Lex* in de kop: elk soort artefact heeft er een (`app/vraagLex.test.ts` bewaakt het). Een
+ *  verzameling is een artefact van het werkgebied, een object zichzelf; zonder id valt het terug op de verzameling. */
+export function vraagOverVan(doel: WerkgebiedArtefact, titel: string): Onderwerp {
+  const wg = doel.werkgebied_id;
+  const obj = (soort: "begrip" | "deelvraag" | "regel" | "scenario", id: string | undefined, anders: ArtefactSoortWg) =>
+    id ? { soort, werkgebied_id: wg, id, label: titel } as Onderwerp : artefactOnderwerp(wg, anders);
+  switch (doel.soort) {
+    case "werkgebied": return { soort: "werkgebied", werkgebied_id: wg, id: "", label: titel };
+    case "begrip": return obj("begrip", doel.begrip_id, "begrippen");
+    case "deelvraag": return obj("deelvraag", doel.deelvraag_id, "dossier");
+    case "regel": return obj("regel", doel.regel_id, "regels");
+    case "scenario": return obj("scenario", doel.scenario_id, "scenarios");
+    case "begrippen": return artefactOnderwerp(wg, "begrippen");
+    case "bronselectie": return artefactOnderwerp(wg, "bronselectie");
+    case "regels": return artefactOnderwerp(wg, "regels");
+    case "scenarios": return artefactOnderwerp(wg, "scenarios");
   }
-  return undefined;
 }
 
 /** De inhoud per soort artefact, op de gekozen versie (`null` is *Nu*). */

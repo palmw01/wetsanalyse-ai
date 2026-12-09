@@ -25,6 +25,7 @@ import { Validatiegevallen } from "@/components/werkgebieden/Validatiegevallen";
 import { ScenarioLijst } from "@/components/werkgebieden/ScenarioLijst";
 import { useWerkgebied } from "@/components/werkgebieden/WerkgebiedProject";
 import { VraagLexKnop } from "@/components/werkplek/VraagLexKnop";
+import { artefactOnderwerp } from "@/lib/vraagLex";
 import { wijzigWerkgebied } from "@/lib/api";
 import { splits } from "@/lib/deelvragen";
 import type { Werkgebied } from "@/lib/types";
@@ -41,9 +42,9 @@ function basisKruimels(wg: Werkgebied): Kruimel[] {
   return [{ label: "Werkgebieden", href: "/werkgebieden" }, { label: wg.naam, href: projectPad(wg.id) }];
 }
 
-const bespreek = (wg: Werkgebied) => (
-  <VraagLexKnop primair onderwerp={{ soort: "werkgebied", werkgebied_id: wg.id, id: "", label: wg.naam }}
-    naam={`Bespreek ${wg.naam} met Lex`} />
+/** *Bespreek met Lex* over een artefact: het artefact is het onderwerp, met zijn eigen suggesties (`artefactOnderwerp`). */
+const bespreek = (wg: Werkgebied, soort: ArtefactSoort) => (
+  <VraagLexKnop primair onderwerp={artefactOnderwerp(wg.id, soort)} naam={`Bespreek ${ARTEFACT_LABEL[soort]} met Lex`} />
 );
 
 /** Eén artefact op een eigen pagina (mock-up v4, `artifactPage`): het product, met rechts waar het op
@@ -74,7 +75,7 @@ export function ArtefactPagina({ soort, deel }: {
           {(kaart.status || kaart.versie) && <Stip />}
           <span>Zelfstandig analyseproduct</span>
         </>}
-        acties={bespreek(wg)}
+        acties={bespreek(wg, soort)}
       />
       {soort === "dossier" && <DossierTabs deel={isDossierDeel(deel) ? deel : "overzicht"} />}
       {soort === "annotaties" && <Annotaties />}
@@ -296,7 +297,7 @@ export function BronVoorstellenPagina() {
         kruimels={[...basisKruimels(wg), { label: "Bronnen", href: projectPad(wg.id, "bronnen") }, { label: "Voorstellen van Lex" }]}
         titel="Bepalingen voorgesteld door Lex"
         sub="Wat Lex vond bij de laatste zoekopdracht, met het bewijs. Kiezen doe je per deelvraag, in de bronselectie."
-        acties={bespreek(wg)} />
+        acties={bespreek(wg, "bronselectie")} />
       <Kaart><BronKandidaten id={wg.id} labels={labels} /></Kaart>
       <p className="mt-3 text-xs text-muted">
         {ROL_LABEL.analyseren}: telt mee in de werkvoorraad · {ROL_LABEL.context}: ondersteunt de analyse.

@@ -3,6 +3,7 @@ import type { NodeElement, NodeWeergave } from "./annotatieNode";
 import { bronDoel } from "./samenhang";
 import type { AgentContext } from "./types";
 import type { DossierVeld } from "./werkgebied";
+import { ARTEFACT_LABEL, isArtefactSoort, type ArtefactSoort } from "./werkgebiedPaden";
 
 /** Eén *Vraag Lex* vanuit elk object (spoor F, F3b).
  *
@@ -31,8 +32,9 @@ import type { DossierVeld } from "./werkgebied";
  *    artefact: daarop lees, bewerk en besluit je. */
 
 export type OnderwerpSoort = "markering" | "deelvraag" | "bron" | "kandidaat" | "begrip" | "werkgebied" | "bepaling" | "stuk"
-  | "open_punt";
-/** De objecten uit een werkgebied: ze dragen altijd een werkgebied en een id daarin. */
+  | "open_punt" | "scenario" | "regel" | "artefact";
+/** De objecten uit een werkgebied: ze dragen altijd een werkgebied en een id daarin. Een `artefact` is een verzameling
+ *  van het werkgebied (het dossier, de scenario's, de regels, …): zijn `id` is de naam uit `ARTEFACT_SOORTEN`. */
 export type ObjectSoort = Exclude<OnderwerpSoort, "markering" | "bepaling" | "stuk">;
 
 /** Een bepaling en een stuk uit een bronconnector (ontdubbelen PR 5): *Vraag Lex* in het bronvenster, op de bronpagina en
@@ -107,7 +109,8 @@ export type OnderwerpVerzoek =
 
 export const SOORT_LABEL: Record<OnderwerpSoort, string> = {
   markering: "Markering", deelvraag: "Deelvraag", bron: "Bron", kandidaat: "Kandidaat", begrip: "Begrip",
-  werkgebied: "Werkgebied", bepaling: "Bepaling", stuk: "Stuk", open_punt: "Open punt",
+  werkgebied: "Werkgebied", bepaling: "Bepaling", stuk: "Stuk", open_punt: "Open punt", scenario: "Juridisch scenario",
+  regel: "Afleidingsregel", artefact: "Artefact",
 };
 
 interface Module<O> {
@@ -200,7 +203,7 @@ function objectModule(suggesties: (o: Object_) => Suggestie[] = () => []): Modul
  *  agent (de deelvragen-, begrippen- of annotatie-agent); een bron of kandidaat heeft alleen vragen, die
  *  de antwoord-worker met het object als context beantwoordt. In de werkplek staan de suggesties van het
  *  werkgebied ook zonder chip boven het invoerveld (`werkgebiedSuggesties`). */
-const SUGGESTIES: Record<ObjectSoort, Suggestie[]> = {
+const SUGGESTIES: Record<Exclude<ObjectSoort, "artefact">, Suggestie[]> = {
   werkgebied: [
     { tekst: "Vul het dossier aan", actie: "dossier_aanvullen", commando: { naam: "dossier", hulp: "Vul de lege velden van het dossier aan" } },
     // Een vraagkaart van het aanvullen (spoor I7): graph-qa leest het veld `thema` uit de tekst.
@@ -266,6 +269,41 @@ const SUGGESTIES: Record<ObjectSoort, Suggestie[]> = {
     { tekst: "Onderbouw de lezingen", actie: "lezingen_onderbouwen", commando: { naam: "onderbouw", hulp: "Lex leest de wetsgeschiedenis en de rechtspraak bij de open toetsen (eerst een bevestiging)" } },
     { tekst: "Waarin verschillen de lezingen?" },
   ],
+  // Eén juridisch scenario (G10b): graph-qa leest het scenario zelf (`onderwerp.scenario_regels`) en vult dít scenario aan.
+  scenario: [
+    { tekst: "Vul dit scenario aan uit de analyse", actie: "scenario_aanvullen", commando: { naam: "aanvullen", hulp: "Het voorstel uit de relaties naast het gesprek, en een vraag bij een stap zonder rechtsgevolg" } },
+    { tekst: "Wat verandert er juridisch per stap?" },
+    { tekst: "Welke deelvragen horen bij de stappen?" },
+    { tekst: "Welke varianten op dit scenario zijn er nog?" },
+  ],
+  // Eén afleidingsregel (ADR-018): de voorbeelden en de open punten van díé regel.
+  regel: [
+    { tekst: "Geef voorbeelden om door te rekenen", actie: "regels_voorbeelden", commando: { naam: "voorbeelden", hulp: "Voorbeelden bij deze regel; de uitkomst vul jij in" } },
+    { tekst: "Kies een lezing", actie: "kies_lezing", commando: { naam: "kies-lezing", hulp: "De open punten van deze regel: kies per punt een lezing" } },
+    { tekst: "Op welke formuleringen rust deze regel?" },
+    { tekst: "Welke gaten heeft deze regel nog?" },
+  ],
+};
+
+/** Een suggestie van het werkgebied, bij haar actie: de artefacten nemen ze over, met dezelfde tekst en hetzelfde commando. */
+function vanWerkgebied(...acties: VraagLexActie[]): Suggestie[] {
+  return acties.map((a) => SUGGESTIES.werkgebied.find((s) => s.actie === a)!);
+}
+
+/** Per artefact van het werkgebied wat erbij hoort: de suggesties van het werkgebied voor dat deel van het werk, en een paar
+ *  vragen. Een `Record` op `ArtefactSoort`: een nieuw artefact zonder suggesties breekt de typecheck. */
+const ARTEFACT_SUGGESTIES: Record<ArtefactSoort, Suggestie[]> = {
+  dossier: [...vanWerkgebied("dossier_aanvullen"), SUGGESTIES.werkgebied[1], ...vanWerkgebied("deelvragen_voorstellen"),
+    { tekst: "Is de analysevraag scherp genoeg?" }],
+  // Opstellen gaat via de vraagkaart van de intake: graph-qa herkent de vraag in een werkgebied (`is_scenariovraag`).
+  scenarios: [{ tekst: "Stel het juridisch scenario op" }, ...vanWerkgebied("scenario_aanvullen", "regie_uitwerken"),
+    { tekst: "Welke varianten op het happy scenario zijn er nog?" }],
+  bronselectie: [...vanWerkgebied("bronselectie", "bepaling_toevoegen", "dekking")],
+  annotaties: [...vanWerkgebied("deelvragen_annoteren", "werkgebied_annoteren"), { tekst: "Welke markeringen vragen nog aandacht?" }],
+  begrippen: [...vanWerkgebied("begrippen_voorstellen", "begrippen_meedenken"),
+    { tekst: "Welke generieke begrippen passen bij dit werkgebied?" }],
+  regels: [...vanWerkgebied("regels_inventariseren", "regels_opstellen", "regels_toetsen", "regels_uitsluiting", "kies_lezing")],
+  "open-punten": [...vanWerkgebied("kies_lezing"), { tekst: "Welke open punten houden de regels nog tegen?" }],
 };
 
 export const MODULES: { markering: Module<Markering>; bepaling: Module<Bepaling>; stuk: Module<Stuk> }
@@ -277,6 +315,10 @@ export const MODULES: { markering: Module<Markering>; bepaling: Module<Bepaling>
   bron: objectModule(() => SUGGESTIES.bron),
   kandidaat: objectModule(() => SUGGESTIES.kandidaat),
   open_punt: objectModule(() => SUGGESTIES.open_punt),
+  scenario: objectModule(() => SUGGESTIES.scenario),
+  regel: objectModule(() => SUGGESTIES.regel),
+  artefact: { ...objectModule((o) => isArtefactSoort(o.id) ? ARTEFACT_SUGGESTIES[o.id] : SUGGESTIES.werkgebied),
+    over: (o) => (isArtefactSoort(o.id) ? ARTEFACT_LABEL[o.id] : o.label).toLowerCase() },
   // Bij een leeg veld (`veld`) eerst de suggestie die precies dat veld aanvult.
   begrip: objectModule((o) => o.veld === "uitleg"
     ? [...SUGGESTIES.begrip.filter((s) => s.actie === "uitleg"), ...SUGGESTIES.begrip.filter((s) => s.actie !== "uitleg")]
@@ -289,6 +331,12 @@ export const MODULES: { markering: Module<Markering>; bepaling: Module<Bepaling>
 
 /** De suggesties van het werkgebied, voor de werkplek in een werkgebied zonder ander onderwerp. */
 export const werkgebiedSuggesties = (): Suggestie[] => SUGGESTIES.werkgebied;
+
+/** Het onderwerp van *Bespreek met Lex* op een artefact van het werkgebied (de pagina en het paneel naast het gesprek): één
+ *  afbeelding, zodat elk artefact zijn eigen suggesties krijgt en niet die van het hele werkgebied. */
+export function artefactOnderwerp(werkgebiedId: string, soort: ArtefactSoort): Onderwerp {
+  return { soort: "artefact", werkgebied_id: werkgebiedId, id: soort, label: ARTEFACT_LABEL[soort] };
+}
 
 /** Waar de suggesties van een soort onderwerp te krijgen zijn, voor `/help` (`lib/commandos.ts`). Een `Record` op de soort: een
  *  nieuwe soort onderwerp breekt hier de typecheck tot hij erbij staat. De markering heeft alleen vragen, geen commando's. */
@@ -309,6 +357,12 @@ const WAAR: Record<Exclude<OnderwerpSoort, "markering">, { titel: string; reden:
     voorbeeld: { soort: "open_punt", werkgebied_id: "", id: "", label: "" } },
   stuk: { titel: "Bij een stuk", reden: "alleen met Vraag Lex bij een stuk uit een bron naast de wet",
     voorbeeld: { soort: "stuk", connector: "", stuk_id: "", label: "" } },
+  scenario: { titel: "Bij een juridisch scenario", reden: "alleen met Vraag Lex bij een scenario",
+    voorbeeld: { soort: "scenario", werkgebied_id: "", id: "", label: "" } },
+  regel: { titel: "Bij een afleidingsregel", reden: "alleen met Vraag Lex bij een regel",
+    voorbeeld: { soort: "regel", werkgebied_id: "", id: "", label: "" } },
+  artefact: { titel: "Bij een artefact", reden: "alleen met Bespreek met Lex bij een artefact van het werkgebied",
+    voorbeeld: { soort: "artefact", werkgebied_id: "", id: "regels", label: "" } },
 };
 
 export interface CommandoContext {
@@ -349,7 +403,7 @@ export function actieVerzoek(o: Object_ | Bepaling, actie: VraagLexActie) {
 
 // --- Buiten de werkplek: naar het gesprek met het onderwerp klaar ---------------------------------------
 
-const SOORTEN: ObjectSoort[] = ["deelvraag", "bron", "kandidaat", "begrip", "werkgebied", "open_punt"];
+const SOORTEN: ObjectSoort[] = ["deelvraag", "bron", "kandidaat", "begrip", "werkgebied", "open_punt", "scenario", "regel", "artefact"];
 const ID = /^[A-Za-z0-9-]{1,64}$/;
 
 const BRON_IRI = /^urn:bwb:[A-Za-z0-9:._-]{1,200}$/;
@@ -403,6 +457,7 @@ export function onderwerpUitUrl(zoek: Zoek): UrlOnderwerp | null {
 function objectUitUrl(vraag: string, werkgebied: string, label: string, veld: string): UrlOnderwerp | null {
   const [soort, id] = vraag.split(":");
   if (!SOORTEN.includes(soort as ObjectSoort) || !ID.test(id ?? "") || !ID.test(werkgebied)) return null;
+  if (soort === "artefact" && !isArtefactSoort(id)) return null;
   return {
     soort: soort as ObjectSoort, werkgebied_id: werkgebied, id: soort === "werkgebied" ? "" : id, label,
     ...(soort === "werkgebied" && VELDEN.has(veld) ? { veld: veld as DossierVeld } : {}),
