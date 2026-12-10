@@ -138,6 +138,12 @@ await page.route("**/api/**", async (route) => {
   // Het overzicht van een werkgebied (plan annotaties-en-begrippen-scheiden A1/A2): lid 2 met een laag, lid 4 nog niet
   // geannoteerd, lid 5 zonder markeringen.
   if (url.pathname === "/api/werkgebieden") return route.fulfill({ json: { werkgebieden: [WG] } });
+  // De begripregel op de reviewkaart (A5): e1 duidt in het werkgebied het begrip Ontvanger aan.
+  if (url.pathname === "/api/werkgebieden/wg-1/dekking") return route.fulfill({ json: { werkgebied_id: WG.id, totaal: 1,
+    nieuw_sinds_run: 0, laatste_run: null, volledig: true, geland: 1,
+    totalen: { te_verwerken: 0, voorstel: 0, gekoppeld: 1, bij_drager: 0, buiten_behandeling: 0 },
+    elementen: [{ element_id: "e1", tekst: "ontvanger", klasse: "Rechtssubject", rol: "analyseren", stand: "gekoppeld",
+      begrippen: [{ begrip_id: "b1", naam: "Ontvanger", rol: "duiding" }], buiten_behandeling: null, nieuw_sinds_run: false }] } });
   if (url.pathname.endsWith("/node-lagen") && url.searchParams.get("werkgebied_id")) return route.fulfill({ json: {
     werkgebied_id: WG.id, naam: WG.naam, volledig: true, open_punten: [],
     lagen: [{ bron_iri: "urn:lid2", label: "Artikel 9 · Lid 2", snapshot_id: "snapshot", slug: "lid2", bwbId: "BWBR0004770",
@@ -437,6 +443,18 @@ try {
   await page.locator("select[data-werkgebied-filter]").selectOption("");
   await page.waitForURL("**/annotaties?weergave=alles");
   assert.equal(await page.getByRole("button", { name: /^Nog niet geannoteerd/ }).count(), 0);
+
+  // De verwijzing van markering naar begrip (A5): vanuit het werkgebied noemt de reviewkaart het begrip, met een link
+  // naar de begrippagina; zonder werkgebied staat de regel er niet.
+  await page.goto(`${base}/annotaties/node?bron_iri=urn:lid1&snapshot_id=snapshot&element=e1&werkgebied=wg-1`);
+  const begripRegel = page.locator("[data-begrip-regel=begrip]");
+  await begripRegel.waitFor();
+  assert.equal((await begripRegel.textContent()).trim(), "Begrip: Ontvanger");
+  assert.equal(await begripRegel.getByRole("link", { name: "Ontvanger" }).getAttribute("href"), "/werkgebieden/wg-1/begrippen/b1");
+  await toetsToegankelijkheid(page, "reviewkaart met begrip");
+  await page.goto(`${base}/annotaties/node?bron_iri=urn:lid1&snapshot_id=snapshot&element=e1`);
+  await page.getByText("Review: Handelende instantie geverifieerd", { exact: true }).waitFor();
+  assert.equal(await page.locator("[data-begrip-regel]").count(), 0);
 
   // In de lijst: dezelfde knop per kaart als in het paneel; eerst de weergave (de revisies), dan
   // hetzelfde verzoek. De kaart gaat meteen weg.
