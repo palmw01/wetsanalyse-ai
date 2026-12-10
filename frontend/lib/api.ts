@@ -2337,6 +2337,12 @@ export async function maakOpenPunt(id: string, inhoud: unknown): Promise<OpenPun
   return json<OpenPunt>(await fetch(wg(id, "open-punten"), jsonInit("POST", { inhoud })));
 }
 
+/** Een open punt echt verwijderen (de jurist), ook als het nog open staat. Een reden is optioneel en komt in de audit. */
+export async function verwijderOpenPunt(id: string, puntId: string, verwachteRevisie: number, reden = ""): Promise<void> {
+  const q = new URLSearchParams({ verwachte_revisie: String(verwachteRevisie), ...(reden.trim() ? { reden: reden.trim() } : {}) });
+  await json<unknown>(await fetch(`${wg(id, "open-punten", puntId)}?${q}`, { method: "DELETE" }));
+}
+
 /** Waar een open punt aan hangt, en verder niets: na een vervanging naar de opvolger. */
 export async function omhangOpenPunt(id: string, puntId: string, verwachteRevisie: number, hangtAan: Aanhaking[]): Promise<OpenPunt> {
   return json<OpenPunt>(await fetch(wg(id, "open-punten", puntId, "omhangen"),
@@ -2454,13 +2460,16 @@ export async function haalDocumentAudit(filter: { eigenaar?: string; actie?: str
   return parseDocumentAudit(await json<unknown>(await fetch(`/api/admin/documenten/audit${qs}`, { cache: "no-store" })));
 }
 
-export async function beheerVerwijderDocument(id: string, reden: string): Promise<void> {
-  await json<unknown>(await fetch(`/api/admin/documenten/${pathSegment(id)}?${new URLSearchParams({ reden })}`, { method: "DELETE" }));
+/** Eén document verwijderen als beheerder; de reden is optioneel (een lege gaat niet mee). */
+export async function beheerVerwijderDocument(id: string, reden = ""): Promise<void> {
+  const q = reden.trim() ? `?${new URLSearchParams({ reden: reden.trim() })}` : "";
+  await json<unknown>(await fetch(`/api/admin/documenten/${pathSegment(id)}${q}`, { method: "DELETE" }));
 }
 
 /** Alles van één gebruiker (bij vertrek); geeft de ids die weggingen. */
-export async function beheerVerwijderDocumentenVan(eigenaar: string, reden: string): Promise<string[]> {
-  const uit = await json<{ verwijderd?: unknown }>(await fetch(`/api/admin/documenten?${new URLSearchParams({ eigenaar, reden })}`,
+export async function beheerVerwijderDocumentenVan(eigenaar: string, reden = ""): Promise<string[]> {
+  const q = new URLSearchParams({ eigenaar, ...(reden.trim() ? { reden: reden.trim() } : {}) });
+  const uit = await json<{ verwijderd?: unknown }>(await fetch(`/api/admin/documenten?${q}`,
     { method: "DELETE" }));
   return Array.isArray(uit.verwijderd) ? uit.verwijderd.filter((x): x is string => typeof x === "string") : [];
 }

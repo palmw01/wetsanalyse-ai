@@ -948,7 +948,7 @@ antwoord is "uit". Rekenkern in `lib/documenten.ts` (parsers, de toets vooraf, d
   grootte, pagina's, de gesprekken als link, laatst gebruikt, de vervaldatum, het origineel downloaden en verwijderen met
   `VerwijderKnop soort="document"` (tweede klik *Definitief verwijderen?*). De beheertab **Documenten**
   (`?instellingen=documentenbeheer`, `DocumentenBeheerPanel`): de som per eigenaar, alle documenten met metadata en nooit
-  de inhoud (K9), verwijderen van één document of alles van een gebruiker met een verplichte reden, de limieten en de
+  de inhoud (K9), verwijderen van één document of alles van een gebruiker met een optionele reden, de limieten en de
   bewaartermijn (`beleidWijziging`, binnen het maximum van de api) en de audit, filterbaar op gebruiker en handeling.
   Beide tabs staan in `DOCUMENTEN_TABS` en zijn weg zolang de vlag uit staat. Het lijstcommando `/documenten` (de
   bijlagen van het gesprek) staat alleen in het menu met de vlag (`Stand.vlaggen`, `LijstCommando.vlag`); een rij opent

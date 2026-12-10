@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { OpenPunt } from "@/lib/openPunten";
 
-const api = vi.hoisted(() => ({ lijstOpenPunten: vi.fn(), besluitOpenPunt: vi.fn() }));
+const api = vi.hoisted(() => ({ lijstOpenPunten: vi.fn(), besluitOpenPunt: vi.fn(), verwijderOpenPunt: vi.fn() }));
 vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), ...api }));
 
 import { OpenPuntenLijst } from "./OpenPuntenLijst";
@@ -45,6 +45,17 @@ describe("de lijst", () => {
     expect(document.querySelector('[data-open-punt="p1"] [data-vraag-lex="begrip"]')).toBeTruthy();
     expect(document.querySelector('[data-open-punt="p3"] [data-vraag-lex="werkgebied"]')).toBeTruthy();
     expect(screen.getByText("1 punt wacht op een besluit van de jurist.")).toBeTruthy();
+  });
+
+  it("verwijdert een punt dat nog open staat, zonder reden, na een tweede klik, en laadt opnieuw", async () => {
+    render(h(OpenPuntenLijst, { werkgebiedId: "wg1", naam: "Termijnen" }));
+    await screen.findByText("Vraag p1");
+    const knop = within(document.querySelector('[data-open-punt-verwijder="p1"]') as HTMLElement).getByRole("button");
+    fireEvent.click(knop);
+    expect(api.verwijderOpenPunt).not.toHaveBeenCalled();
+    fireEvent.click(within(document.querySelector('[data-open-punt-verwijder="p1"]') as HTMLElement).getByRole("button"));
+    await vi.waitFor(() => expect(api.verwijderOpenPunt).toHaveBeenCalledWith("wg1", "p1", 1));
+    await vi.waitFor(() => expect(api.lijstOpenPunten).toHaveBeenCalledTimes(2));
   });
 
   it("een punt met een open toets aan de rechtspraak krijgt Onderbouw de lezingen (fase 5e)", async () => {

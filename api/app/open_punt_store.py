@@ -562,9 +562,9 @@ async def _toets_gevallen(conn, werkgebied_id: str, aanhakingen: list[dict]) -> 
 
 
 async def verwijder(werkgebied_id: str, punt_id: str, verwacht: int, actor: str, reden: str = "") -> dict:
-    """Echt wissen, zoals een regel: het punt en zijn revisies. De audit blijft, met de reden. Een punt dat nog
-    blokkeert, wis je alleen met een reden (422 `reden`): anders was de poort te omzeilen zonder besluit (review
-    regelstapel 20 nov 2026, bevinding 5)."""
+    """Echt wissen, zoals een regel: het punt en zijn revisies. De audit blijft, met de reden als die er is. Een reden
+    is nergens verplicht bij verwijderen, ook niet bij een punt dat nog open is (besluit gebruiker 10 dec 2026; dat
+    herziet bevinding 5 van de review regelstapel, 20 nov 2026): de audit legt vast wie het punt wiste en wat het was."""
     reden = reden.strip()
     t = db.open_punten
     async with db.get_engine().begin() as conn:
@@ -574,9 +574,6 @@ async def verwijder(werkgebied_id: str, punt_id: str, verwacht: int, actor: str,
         if row is None:
             raise _niet_gevonden()
         toets_revisie(row.revisie, verwacht, "dit open punt")
-        if row.status == "open" and not reden:
-            raise HTTPException(422, {"fout": "reden", "melding": "Dit punt staat nog open. Besluit het, hang het om, of "
-                                      "geef een reden om het te verwijderen."})
         await conn.execute(delete(db.open_punt_revisies).where(db.open_punt_revisies.c.open_punt_id == punt_id))
         await conn.execute(delete(t).where(t.c.id == punt_id))
         await werkgebied_audit(conn, werkgebied_id, actor, "open-punt-verwijderd",
@@ -648,7 +645,7 @@ def synoniem_inhoud(naam: str, begrip_id: str, passages: list[tuple[str, str]]) 
                   {"label": "B", "omschrijving": "Een verschil in betekenis: het begrip splitsen, met een eigen begrip "
                    "per betekenis.", "grondslag": grondslag}],
         toelichting="Voorgesteld door de werkplek, omdat formuleringen onder één begrip zijn gebracht (methode 3a). "
-                    "Accepteer het met een besluit, of verwijder het met een reden.",
+                    "Accepteer het met een besluit, of verwijder het.",
     ).model_dump(mode="json")
 
 

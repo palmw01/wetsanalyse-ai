@@ -798,17 +798,16 @@ async def test_de_beheerder_ziet_metadata_en_verwijdert_met_reden(client):
     assert "tekst" not in repr(lijst) and "uitstel" not in repr(lijst)
     alleen_c = (await client.get("/v1/admin/documenten?eigenaar=gebruiker-c", headers=_ADMIN)).json()
     assert [d["eigenaar"] for d in alleen_c["documenten"]] == ["gebruiker-c"]
-    # Verwijderen vraagt een beheerder met 2FA en een reden.
+    # Verwijderen vraagt een beheerder met 2FA; een reden mag, maar hoeft niet.
     assert (await client.delete(f"/v1/admin/documenten/{doc['id']}?reden=test", headers={**_ADMIN, **B})).status_code == 403
-    assert (await client.delete(f"/v1/admin/documenten/{doc['id']}", headers={**_ADMIN, **A})).status_code == 422
     r = await client.delete(f"/v1/admin/documenten/{doc['id']}?reden=op verzoek", headers={**_ADMIN, **A})
     assert r.status_code == 200 and r.json()["status"] == "verwijderd"
     assert (await client.delete("/v1/admin/documenten/onbekend?reden=weg", headers={**_ADMIN, **A})).status_code == 404
-    r = await client.delete("/v1/admin/documenten?eigenaar=gebruiker-b&reden=vertrek", headers={**_ADMIN, **A})
+    r = await client.delete("/v1/admin/documenten?eigenaar=gebruiker-b", headers={**_ADMIN, **A})
     assert r.status_code == 200 and len(r.json()["verwijderd"]) == 1
     assert await tel("document_paginas") == await tel("document_paginas", document_id=alleen_c["documenten"][0]["id"])
     audit = (await client.get("/v1/admin/documenten/audit?actie=verwijderd", headers=_ADMIN)).json()
-    assert [(a["actor"], a["rol"], a["reden"]) for a in audit] == [("gebruiker-a", "beheerder", "vertrek"),
+    assert [(a["actor"], a["rol"], a["reden"]) for a in audit] == [("gebruiker-a", "beheerder", None),
                                                                    ("gebruiker-a", "beheerder", "op verzoek")]
     per_doc = (await client.get(f"/v1/admin/documenten/audit?document_id={doc['id']}&eigenaar=gebruiker-b",
                                 headers=_ADMIN)).json()

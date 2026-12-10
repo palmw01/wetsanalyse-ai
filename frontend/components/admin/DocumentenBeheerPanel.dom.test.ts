@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 //
-// Beheer › Documenten (ADR-019 D9): de som per eigenaar, alle documenten met een filter, verwijderen met een verplichte
+// Beheer › Documenten (ADR-019 D9): de som per eigenaar, alle documenten met een filter, verwijderen met een optionele
 // reden, de limieten binnen het maximum van de api, en de audit met zijn filters.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createElement as h } from "react";
@@ -71,15 +71,14 @@ describe("de documenten", () => {
   });
 });
 
-describe("verwijderen met een reden", () => {
-  it("één document: pas met een reden van drie tekens, daarna een melding en de audit opnieuw", async () => {
+describe("verwijderen, met of zonder reden", () => {
+  it("één document: zonder reden kan het, met een reden gaat die mee; daarna een melding en de audit opnieuw", async () => {
     api.beheerVerwijderDocument.mockResolvedValue(undefined);
     render(h(DocumentenBeheerPanel));
     fireEvent.click(await screen.findByLabelText("notitie verwijderen"));
     const knop = screen.getByText("Verwijderen (niet terug te halen)") as HTMLButtonElement;
-    expect(knop.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText(/Reden/), { target: { value: " AVG " } });
     expect(knop.disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText(/Reden/), { target: { value: " AVG " } });
     fireEvent.click(knop);
     expect(await screen.findByText("notitie is verwijderd.")).toBeTruthy();
     expect(api.beheerVerwijderDocument).toHaveBeenCalledWith("d1", "AVG");
@@ -96,6 +95,15 @@ describe("verwijderen met een reden", () => {
     fireEvent.click(screen.getByText("Alles verwijderen (niet terug te halen)"));
     expect(await screen.findByText("2 documenten van ada verwijderd.")).toBeTruthy();
     expect(api.beheerVerwijderDocumentenVan).toHaveBeenLastCalledWith("ada", "vertrek");
+  });
+
+  it("zonder reden gaat een lege reden mee", async () => {
+    api.beheerVerwijderDocument.mockResolvedValue(undefined);
+    render(h(DocumentenBeheerPanel));
+    fireEvent.click(await screen.findByLabelText("notitie verwijderen"));
+    fireEvent.click(screen.getByText("Verwijderen (niet terug te halen)"));
+    expect(await screen.findByText("notitie is verwijderd.")).toBeTruthy();
+    expect(api.beheerVerwijderDocument).toHaveBeenCalledWith("d1", "");
   });
 
   it("annuleren klapt het veld weer dicht", async () => {

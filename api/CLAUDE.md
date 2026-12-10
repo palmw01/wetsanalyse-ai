@@ -1927,7 +1927,7 @@ de vlag geven alle routes 404 en draait de bewaartaak niet, behalve `GET /v1/doc
     het uploaden met `?werkgebied_id=` (een onbekend werkgebied is een 404 vóór er iets bewaard is). Een document hoort bij
     één werkgebied: een ander is 409 `al_gedeeld`; hetzelfde nog eens is gelijk.
   - **Wie mag wat**: delen, privé maken en verwijderen alleen wie uploadde (`_eigen`; een lezer krijgt 403
-    `niet_eigenaar`), of de beheerder (verwijderen, met een reden). Koppelen en ontkoppelen doet iedereen die het document
+    `niet_eigenaar`), of de beheerder (verwijderen, met een reden als hij die geeft). Koppelen en ontkoppelen doet iedereen die het document
     leest, alleen aan een **eigen** gesprek (`_eigen_gesprek`, anders 404). Het maximum per gesprek telt onder het slot van
     wie koppelt: het gesprek is van hem.
   - **Gesprekken van een ander zie je niet**: `gesprekken` op een document noemt alleen die van de vrager
@@ -1970,7 +1970,7 @@ de vlag geven alle routes 404 en draait de bewaartaak niet, behalve `GET /v1/doc
     `klaar` is, in de transactie van `_leg_vast` (`_vervang_versie`, reden "nieuwe versie", `vervangen_door` in de audit).
   - **Intrekken is niet wissen**: status `ingetrokken` (`INGETROKKEN`). De pagina's, het origineel en het beeld blijven te
     lezen (`_klaar`), voor een oud citaat; zoeken met `kennisbank` en `GET /v1/kennisbank` laten het weg, koppelen kan niet
-    (409). Hetzelfde bestand opnieuw is 409 `ingetrokken`. Echt verwijderen blijft de beheerroute met een reden; het
+    (409). Hetzelfde bestand opnieuw is 409 `ingetrokken`. Echt verwijderen blijft de beheerroute, met een optionele reden; het
     opschonen neemt dan ook elk gesprek mee waarvan een bericht `doc:<id>` noemt (`_schoon_gesprekken`).
   - **Geen bewaartermijn**: `ruim_op` en `_gebruikt` slaan de scope over, en de metadata zegt `verloopt_op: null`.
   - **Een eigen limiet** (`max_kennisbank`, `max_mb_kennisbank` in `BELEID`, ingetrokken versies tellen mee:
