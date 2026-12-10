@@ -1772,7 +1772,7 @@ def startactiviteiten_regels(s: Startactiviteiten) -> list[Regel]:
         if s.open_punt:
             uit.append(("Meta", s.open_punt))
     if s.geldt == "gekozen" and s.gekozen is not None:
-        uit.append(("BodyText", "Gekozen set: " + ("; ".join(s.gekozen) if s.gekozen else "geen activiteiten") + "."))
+        uit.append(("BodyText", "Activiteiten in deze analyse: " + ("; ".join(s.gekozen) if s.gekozen else "geen activiteiten") + "."))
         for a in s.afwijkingen:
             uit.append(("BodyText", f"Afwijking – {a.activiteit}: " + (a.reden or "nog geen reden gegeven") + "."))
     elif s.geldt == "advies":

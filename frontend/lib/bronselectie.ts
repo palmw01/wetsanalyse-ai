@@ -259,6 +259,35 @@ export function ordenVoorstellen<T extends Pick<KandidaatHier, "stand">>(kandida
     nietGekozen: kandidaten.filter((k) => k.stand === "niet_gekozen") };
 }
 
+/** Wat er met de uitgesloten voorstellen gebeurt: `tonen` (de deelvraagpagina en het paneel naast het gesprek),
+ *  `verbergen` (de tab Bronnen zonder filter: ze nemen ruimte in en gaan niet over de bronnen van de analyse; verzoek
+ *  gebruiker 9 dec 2026) of `alleen` (het filter *Uitgesloten*). */
+export type UitgeslotenWeergave = "tonen" | "verbergen" | "alleen";
+
+/** De voorstellen die een deelvraag toont bij een weergave van de uitgesloten voorstellen; opgenomen staat als bron. */
+export function voorstellenBij<T extends Pick<KandidaatHier, "stand">>(kandidaten: readonly T[], weergave: UitgeslotenWeergave): T[] {
+  if (weergave === "alleen") return kandidaten.filter((k) => k.stand === "uitgesloten");
+  return kandidaten.filter((k) => k.stand !== "opgenomen" && (weergave === "tonen" || k.stand !== "uitgesloten"));
+}
+
+/** Wat er bij één deelvraag staat: haar bronnen en de voorstellen van Lex, of `null` als ze bij dit filter wegvalt.
+ *  Met *Uitgesloten* (`alleen`) alleen de uitgesloten voorstellen op de zoekterm, zonder de bronnen; bij een ander filter
+ *  (zoeken, rol) alleen de bronnen, zonder voorstellen. */
+export function deelvraagInhoud<B, K extends Pick<KandidaatHier, "stand">>(
+  d: { bronnen: readonly B[]; kandidaten: readonly K[] },
+  uitgesloten: UitgeslotenWeergave,
+  filter?: { actief: boolean; bron: (b: B) => boolean; kandidaat: (k: K) => boolean },
+): { bronnen: B[]; voorstellen: K[]; nietGekozen: K[] } | null {
+  if (uitgesloten === "alleen") {
+    const uit = voorstellenBij(d.kandidaten, "alleen").filter((k) => !filter || filter.kandidaat(k));
+    return uit.length ? { bronnen: [], voorstellen: uit, nietGekozen: [] } : null;
+  }
+  const bronnen = d.bronnen.filter((b) => !filter?.actief || filter.bron(b));
+  if (filter?.actief && bronnen.length === 0) return null;
+  const { open, nietGekozen } = ordenVoorstellen(filter?.actief ? [] : voorstellenBij(d.kandidaten, uitgesloten));
+  return { bronnen, voorstellen: open, nietGekozen };
+}
+
 export function paneelTelling(d: Pick<DeelvraagSelectie, "kandidaten">, stap: string): { kandidaten: number; opgenomen: number } {
   const kern = stap === "bs_bepalingen";
   // Na de kernfase hoort een kernvoorstel dat nog openstaat bij wat eraan hangt: een latere zoekopdracht vond het, en

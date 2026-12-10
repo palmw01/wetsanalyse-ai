@@ -287,9 +287,26 @@ def naamregels(inhoud: dict) -> list[str]:
         uit.append("De naam bevat een ontkenning: in een regel geeft dat een dubbele ontkenning.")
     if _VOOR.search(naam) and not _LIDWOORD_VOORAAN.match(naam):
         uit.append("De naam bevat \"voor\": dat is vaak voor meer uitleg vatbaar (vóór of ten behoeve van).")
-    if (inhoud.get("definitie") or "").rstrip().endswith("."):
-        uit.append("De definitie eindigt op een punt: zonder punt kan ze de naam in een zin vervangen.")
     return uit
+
+
+def zonder_slotpunt(tekst: str) -> str:
+    """Een definitie eindigt zonder punt (skill `references/begrippen.md`): zo kan ze de naam in een zin vervangen
+    zonder dat er een punt midden in de zin staat. Een beletselteken ("…", "...") blijft staan. De api haalt de punt
+    zelf weg bij elke schrijfactie (`met_definitie_zonder_punt`), in plaats van er een aandachtspunt over te geven op
+    elk begrip (verzoek gebruiker 9 dec 2026)."""
+    t = (tekst or "").rstrip()
+    if t.endswith(".") and not t.endswith(".."):
+        return t[:-1].rstrip()
+    return t
+
+
+def met_definitie_zonder_punt(inhoud: dict) -> dict:
+    """De inhoud zoals ze wordt opgeslagen: de definitie zonder slotpunt. Een gelijke inhoud blijft hetzelfde object."""
+    d = inhoud.get("definitie")
+    if not isinstance(d, str) or zonder_slotpunt(d) == d:
+        return inhoud
+    return {**inhoud, "definitie": zonder_slotpunt(d)}
 
 
 def eenduidigheid(inhoud: dict, koppelingen: list[dict], andere_namen: dict[str, str],
@@ -459,7 +476,7 @@ async def definitie_onderbouwing(conn, begrip_id: str, inhoud: dict) -> dict | N
     (`onderbouwing`). `inhoud` blijft slank. Paste de analist de definitie aan, bij het overnemen of later, dan blijft
     de onderbouwing staan met `aangepast: true` (S8): de bronnen zijn nog steeds waar hij mee begon, maar de tekst is
     niet meer wat ze dragen. None als er nooit een voorstel of groep achter zat."""
-    definitie = (inhoud.get("definitie") or "").strip()
+    definitie = zonder_slotpunt(inhoud.get("definitie") or "")
     if not definitie:
         return None
     r, v, k = db.begrip_revisies, db.begrip_voorstellen, db.begrip_kaartruns
@@ -467,7 +484,7 @@ async def definitie_onderbouwing(conn, begrip_id: str, inhoud: dict) -> dict | N
                                    .order_by(r.c.revisie.desc()))).all()
     aangepast = False
     for x in revisies:
-        if (x.inhoud or {}).get("definitie", "").strip() != definitie:
+        if zonder_slotpunt((x.inhoud or {}).get("definitie", "")) != definitie:
             aangepast = True                            # de definitie van nu is hierna geschreven
         d = x.detail or {}
         if d.get("onderbouwing"):
@@ -724,6 +741,7 @@ async def _gewijzigd_in(conn, werkgebied_id: str | None, begrip_id: str, verwach
     yield conn, row, stand  # NOSONAR: na de yield staat het wegschrijven, dat alleen bij succes mag; bij een fout niets schrijven is bedoeld
     if stand["geen_wijziging"]:
         return
+    stand["inhoud"] = met_definitie_zonder_punt(stand["inhoud"])
     status = stand["status"] or (row.status if generiek and passage
                                  else "concept" if row.status == "geaccordeerd" else row.status)
     nieuw, nu = row.revisie + 1, db.utcnow()
@@ -885,6 +903,7 @@ async def maak_in(conn, werkgebied_id: str, inhoud: dict, bewijs: dict[str, dict
     """Een nieuw begrip (revisie 1, concept) binnen de transactie van de aanroeper; geeft het id.
     `onderbouwing` (een groep van de keten) gaat in het revisiedetail, waar `definitie_onderbouwing` haar leest."""
     bid, nu = str(uuid.uuid4()), db.utcnow()
+    inhoud = met_definitie_zonder_punt(inhoud)
     await werkgebied_rij(conn, werkgebied_id, slot=True)
     await toets_kenmerk_van(conn, werkgebied_id, bid, inhoud)
     await conn.execute(insert(db.begrippen).values(
@@ -927,7 +946,7 @@ async def _wijzig_inhoud(conn, werkgebied_id: str | None, begrip_id: str, row, s
                          nieuw: dict) -> None:
     oud = slank(row.inhoud)
     passages = [k.get("bewijs", {}).get("tekst", "") for k in await _koppelingen_van(conn, None, begrip_id)]
-    nieuw = met_afgeleid(oud, nieuw, passages)
+    nieuw = met_afgeleid(oud, met_definitie_zonder_punt(nieuw), passages)
     if (nieuw.get("kenmerk_van") or "") != (oud.get("kenmerk_van") or ""):
         await toets_kenmerk_van(conn, werkgebied_id if werkgebied_id is not None else row.werkgebied_id, begrip_id, nieuw)
     # Een generiek begrip heet één keer zo, ook na een nieuwe naam (`generiek_maken` toetst hetzelfde).

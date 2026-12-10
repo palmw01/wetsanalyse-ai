@@ -510,6 +510,13 @@ export function groepeerVragen<T extends GroepItem>(items: T[], bezig: boolean):
       verwerkAntwoord(huidig, x.antwoordOp, x.tekst ?? "");
       return;
     }
+    if (x.type === "user" && x.antwoordOp && x.antwoordOp.actie !== "wijzig") {
+      // Een antwoord op een open vraag van een eerdere reeks, na een tussenvraag: de dock toonde die vraag nog. Het
+      // beantwoordt haar (zeker bij afbreken, waarna geen kaartje meer volgt); anders bleef ze open en stelde de dock
+      // haar opnieuw (melding gebruiker 9 dec 2026: *Stop met aanvullen* stopte niet). De bubbel blijft staan.
+      const eerder = [...groepen.values()].reverse().find((g) => g.intake_id === x.antwoordOp?.intake_id && g.open);
+      if (eerder) verwerkAntwoord(eerder, x.antwoordOp, x.tekst ?? "");
+    }
     if (x.type === "antwoord" && huidig && !huidig.open && bezig && i === items.length - 1) {
       verborgen.add(x.id);
       huidig.denkt = true;

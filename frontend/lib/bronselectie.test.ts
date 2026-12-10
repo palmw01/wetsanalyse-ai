@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { bronselectieVanKaart } from "./artefact";
 import {
-  ledenVan, ordenVoorstellen, paneelTelling,
+  deelvraagInhoud, ledenVan, ordenVoorstellen, paneelTelling, voorstellenBij,
   bronnenZin, deelvraagStand, parseBronselectie, zoekvraagZin, slotZin, voortgangToon, voortgangZin, zoekBeperkingen,
 } from "./bronselectie";
 import { parseVraagkaart } from "./vraagkaart";
@@ -93,6 +93,20 @@ describe("ordenVoorstellen", () => {
   });
 });
 
+describe("voorstellenBij: de uitgesloten voorstellen (verzoek gebruiker 9 dec 2026)", () => {
+  const k = (id: string, stand: "voorgesteld" | "niet_gekozen" | "uitgesloten" | "opgenomen") => ({ id, stand });
+  const lijst = [k("a", "voorgesteld"), k("b", "uitgesloten"), k("c", "opgenomen"), k("d", "niet_gekozen")];
+  it("toont ze op de deelvraagpagina en naast het gesprek", () => {
+    expect(voorstellenBij(lijst, "tonen").map((x) => x.id)).toEqual(["a", "b", "d"]);
+  });
+  it("verbergt ze op de tab Bronnen zonder filter", () => {
+    expect(voorstellenBij(lijst, "verbergen").map((x) => x.id)).toEqual(["a", "d"]);
+  });
+  it("toont alleen die met het filter Uitgesloten", () => {
+    expect(voorstellenBij(lijst, "alleen").map((x) => x.id)).toEqual(["b"]);
+  });
+});
+
 describe("de stand van een deelvraag in een rij (spoor K)", () => {
   it("is de voortgang van de bronselectie, geen begrip", () => {
     expect(deelvraagStand(undefined)).toBeNull();
@@ -136,5 +150,29 @@ describe("opnieuwZin", () => {
     expect(opnieuwZin({ opnieuw_bekijken: true, opnieuw_reden: "voorstel" })).toContain("nieuw voorstel");
     expect(opnieuwZin({ opnieuw_bekijken: true, opnieuw_reden: "tekst" })).toContain("analysevraag");
     expect(opnieuwZin({ opnieuw_bekijken: true, opnieuw_reden: null })).toContain("Er veranderde iets");
+  });
+});
+
+describe("deelvraagInhoud: bronnen en voorstellen per deelvraag, met het filter", () => {
+  const d = {
+    bronnen: [{ id: "b1", label: "art. 9" }, { id: "b2", label: "art. 10" }],
+    kandidaten: [{ id: "k1", stand: "voorgesteld" as const }, { id: "k2", stand: "uitgesloten" as const },
+      { id: "k3", stand: "niet_gekozen" as const }],
+  };
+  const ids = (x: { id: string }[]) => x.map((y) => y.id);
+  it("zonder filter: alle bronnen, de open voorstellen en wat niet gekozen is", () => {
+    const r = deelvraagInhoud(d, "verbergen")!;
+    expect([ids(r.bronnen), ids(r.voorstellen), ids(r.nietGekozen)]).toEqual([["b1", "b2"], ["k1"], ["k3"]]);
+  });
+  it("met een zoekfilter alleen de passende bronnen, zonder voorstellen; geen treffer is geen deelvraag", () => {
+    const f = (term: string) => ({ actief: true, bron: (b: { label: string }) => b.label.includes(term), kandidaat: () => true });
+    const r = deelvraagInhoud(d, "verbergen", f("10"))!;
+    expect([ids(r.bronnen), ids(r.voorstellen)]).toEqual([["b2"], []]);
+    expect(deelvraagInhoud(d, "verbergen", f("99"))).toBeNull();
+  });
+  it("met Uitgesloten alleen de uitgesloten voorstellen op de zoekterm, zonder bronnen", () => {
+    const r = deelvraagInhoud(d, "alleen")!;
+    expect([ids(r.bronnen), ids(r.voorstellen), ids(r.nietGekozen)]).toEqual([[], ["k2"], []]);
+    expect(deelvraagInhoud(d, "alleen", { actief: true, bron: () => true, kandidaat: () => false })).toBeNull();
   });
 });

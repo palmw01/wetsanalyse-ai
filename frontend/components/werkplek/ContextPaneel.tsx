@@ -202,7 +202,7 @@ export function ContextPaneel({ doel, variant, onSluit, onVerberg, onWissel, onM
     if (!ov) return undefined;
     const [eerste, ...rest] = overzichtDoelen(ov).doelen;
     const samenhang: Samenhang = { extra: [...rest, ...overzichtDefinities(ov)],
-      graaf: { bereik: "kennisgraaf", focus: overzichtFocus(ov), keten: true }, van: "antwoord" };
+      graaf: { focus: overzichtFocus(ov), keten: true }, van: "antwoord" };
     return eerste && { doel: eerste, samenhang };
   }, [ov]);
   // De bepalingen van een antwoord: de graaf toont ze samen ("Dit antwoord"), zoals de tab Graaf van één ervan.

@@ -159,7 +159,7 @@ async def test_een_wijziging_noemt_alleen_wat_verandert_en_een_nieuw_begrip_kent
     assert r.status_code == 200, r.text
     inhoud = r.json()["inhoud"]
     assert (inhoud["naam"], inhoud["uitleg"], inhoud["definitie"]) == ("termijn", "Een deel van de aanslag.",
-                                                                        "Een deelbetaling.")
+                                                                        "Een deelbetaling")  # zonder slotpunt
     r = await client.patch(_url(wg, b), json={"verwachte_revisie": r.json()["revisie"], "inhoud": {"naam": " "}})
     assert r.status_code == 422
 
@@ -614,3 +614,46 @@ async def test_export_met_html_in_de_inhoud_is_een_inerte_download(client, forma
     assert r.headers["content-disposition"].startswith("attachment;")
     assert r.headers["x-content-type-options"] == "nosniff"
     assert r.headers["content-security-policy"] == "default-src 'none'; sandbox"
+
+
+# --- een definitie zonder slotpunt (skill references/begrippen.md; verzoek gebruiker 9 dec 2026) -----------------
+
+def test_zonder_slotpunt_laat_een_beletselteken_staan():
+    from app.begrip_store import zonder_slotpunt
+    assert zonder_slotpunt("Degene die de belasting verschuldigd is. ") == "Degene die de belasting verschuldigd is"
+    assert zonder_slotpunt("Het bedrag, enz...") == "Het bedrag, enz..."
+    assert zonder_slotpunt("Geen punt") == "Geen punt"
+
+
+async def test_de_api_haalt_de_slotpunt_weg_bij_het_opslaan(client):
+    wg = await _werkgebied(client)
+    b = await _begrip(client, wg)
+    r = await client.patch(_url(wg, b), json={"verwachte_revisie": b["revisie"], "inhoud": DEFINITIE})
+    assert r.status_code == 200, r.text
+    b = (await client.get(_url(wg, b))).json()
+    assert b["inhoud"]["definitie"] == "Degene die de belasting verschuldigd is"
+    assert not any("punt" in p for p in b.get("aandachtspunten", []))
+    # Dezelfde definitie mét punt nog eens is geen wijziging.
+    r = await client.patch(_url(wg, b), json={"verwachte_revisie": b["revisie"], "inhoud": DEFINITIE})
+    assert r.status_code == 200 and r.json()["revisie"] == b["revisie"], r.text
+
+
+async def test_de_start_haalt_de_slotpunt_weg_bij_bestaande_definities(client):
+    from sqlalchemy import select, update
+    wg = await _werkgebied(client)
+    b = await _begrip(client, wg)
+    async with db.get_engine().begin() as conn:
+        await conn.execute(update(db.begrippen).where(db.begrippen.c.id == b["id"]).values(
+            inhoud={**b["inhoud"], "definitie": "Iets met een punt."}))
+        await db._definities_zonder_slotpunt(conn)
+        await db._definities_zonder_slotpunt(conn)  # idempotent
+        inhoud = (await conn.execute(select(db.begrippen.c.inhoud).where(db.begrippen.c.id == b["id"]))).scalar_one()
+    assert inhoud["definitie"] == "Iets met een punt"
+
+
+async def test_de_opschoning_slaat_een_database_zonder_begrippen_over():
+    from sqlalchemy.ext.asyncio import create_async_engine
+    leeg = create_async_engine("sqlite+aiosqlite://")
+    async with leeg.begin() as conn:
+        await db._definities_zonder_slotpunt(conn)  # geen tabel: niets te doen, geen fout
+    await leeg.dispose()
