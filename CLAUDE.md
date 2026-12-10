@@ -43,6 +43,10 @@ plaats van schijnzekerheid.
 > classificeren in JAS-klassen; de annotatiecontracten dragen `scope: "act2"`. Van activiteit 3
 > (PLAN spoor D) staan de **werkgebieden** er: bepalingen samenbrengen rond één analysevraag, met
 > bronselecties (rol *analyseren* of *context*) en een inventaris van de geannoteerde elementen.
+> **Annoteren (2) en begrippen (3a) zijn gescheiden**: het artefact JAS-annotaties is het annotatieoverzicht met het
+> werkgebied vast (wat geannoteerd is, wat nog niet, met *Vraag Lex*), en een begrip uit markeringen maak je alleen in
+> het begrippenkader, onder *Nog zonder begrip* (ook *Samen één begrip* over termen heen); de reviewkaart noemt in een
+> werkgebied het begrip van een markering (plan `docs/architectuur/plan-annotaties-en-begrippen-scheiden.md`).
 > Lex annoteert op verzoek het hele werkgebied, of alleen de bronnen onder de deelvragen (alle, of
 > één), altijd pas na een bevestiging.
 > Daarop formuleert de analist **begrippen**: een begripskaart, gekoppeld aan de annotatiepassages
