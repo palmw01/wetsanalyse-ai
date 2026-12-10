@@ -1,6 +1,7 @@
 import { AnnotatiePaginaSchil } from "@/components/annotaties/AnnotatiePaginaSchil";
 import { NodeAnnotatiePaneel } from "@/components/annotaties/NodeAnnotatiePaneel";
 import { Melding } from "@/components/ui/Melding";
+import { overzichtUrl } from "@/lib/annotatieOverzicht";
 
 export const metadata = { title: "Annotatie · Wetsanalyse" };
 
@@ -9,10 +10,11 @@ export default async function NodeAnnotatiePagina({ searchParams }: {
   searchParams: Promise<{ bron_iri?: string; snapshot_id?: string; element?: string; werkgebied?: string }>;
 }) {
   const { bron_iri, snapshot_id, element, werkgebied } = await searchParams;
-  // Vanuit het overzicht van een werkgebied: de pagina weet in welke analyse je kijkt (het begrip op de reviewkaart).
+  // Vanuit het overzicht van een werkgebied: de pagina weet in welke analyse je kijkt (het begrip op de reviewkaart), en
+  // *Alle annotaties* gaat terug naar dat overzicht.
   const werkgebiedId = werkgebied && /^[A-Za-z0-9-]{1,64}$/.test(werkgebied) ? werkgebied : undefined;
   return (
-    <AnnotatiePaginaSchil titel="Annotatie">
+    <AnnotatiePaginaSchil titel="Annotatie" terugHref={overzichtUrl("te-beoordelen", werkgebiedId)}>
       {bron_iri ? (
         // Een `key` per bronnode: een link naar een andere bepaling (bv. "overspant meerdere
         // bepalingen") is een soft navigation naar dezelfde pagina. Zonder key bleef het paneel

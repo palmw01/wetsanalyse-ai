@@ -499,6 +499,11 @@ try {
     const n = await kop.locator("[data-vraag-lex]").boundingBox();
     assert.ok(Math.abs((m.y + m.height / 2) - (n.y + n.height / 2)) <= 1, `${breedte}: ⋯ en Bespreek met Lex op één rij`);
     assert.ok(m.x > n.x + n.width, `${breedte}: ⋯ staat als laatste`);
+    // Rechtsboven, naast de titel, op elke breedte vanaf `sm` (verzoek gebruiker 10 dec 2026).
+    const titel = await kop.locator("h1").boundingBox();
+    assert.ok(n.y < titel.y + titel.height && n.x > titel.x + titel.width - 1, `${breedte}: Bespreek met Lex naast de titel`);
+    assert.ok(Math.abs((m.x + m.width) - (await kop.boundingBox()).x - (await kop.boundingBox()).width) <= 1,
+      `${breedte}: de knoppen sluiten rechts aan`);
     await meer.click();
     const p = await page.getByRole("menu").boundingBox();
     assert.ok(p.x >= 0 && p.x + p.width <= breedte, `${breedte}: het menu past (${JSON.stringify(p)})`);

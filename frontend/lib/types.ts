@@ -429,6 +429,8 @@ export interface WerkgebiedLagen {
   werkgebied_id: string;
   naam: string;
   lagen: DocumentSamenvatting[];
+  /** Hoeveel lagen het werkgebied heeft; `lagen` is één bladzijde daarvan. */
+  totaal: number;
   eenheden: WerkgebiedEenheid[];
   volledig: boolean;
   open_punten: string[];

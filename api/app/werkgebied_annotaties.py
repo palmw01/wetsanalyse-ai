@@ -10,7 +10,9 @@ niet genoeg, want een selectie op een structuurdeel draagt de artikelen niet in 
   `context`);
 - de eenheden gaan mee met hun stand, zodat het overzicht ook laat zien wat nog niet geannoteerd is. Een contextbron
   die niet geannoteerd is, staat er niet: die hoef je niet te annoteren;
-- een onbereikbare regeling maakt het antwoord `volledig: false` met een open punt; nooit stil een kortere lijst.
+- een onbereikbare regeling maakt het antwoord `volledig: false` met een open punt; nooit stil een kortere lijst;
+- `lagen` is één bladzijde (`limit`, `offset`), `totaal` het aantal lagen van het werkgebied: wie minder kreeg dan
+  `totaal`, haalt de volgende bladzijde (`lijstWerkgebiedLagen`). De eenheden komen altijd helemaal mee.
 """
 from __future__ import annotations
 
@@ -48,5 +50,5 @@ async def overzicht(werkgebied: dict, resolve: Resolver, actor: str | None, bwb_
              if (not bwb_id or x["bwb_id"] == bwb_id)
              and (x["rol"] == "analyseren" or x["bron_iri"] in gevonden)]
     return {"werkgebied_id": werkgebied["id"], "naam": werkgebied["naam"],
-            "lagen": binnen[offset:offset + limit], "eenheden": lijst,
+            "lagen": binnen[offset:offset + limit], "totaal": len(binnen), "eenheden": lijst,
             "volledig": not e["open_punten"], "open_punten": e["open_punten"]}
