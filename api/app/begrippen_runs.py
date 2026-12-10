@@ -12,7 +12,8 @@ from fastapi import APIRouter, Depends, Response
 from . import begrippen_run_store as store, begrippen_verdieping as verdieping, werkgebied_store
 from .auth import require_client
 from .begrippen_run_contracts import (
-    Akkoord, BatchInvoer, GroepBesluit, GroepKoppeling, MisluktInvoer, UitkomstInvoer, VerdiepingInvoer, VraagBesluit,
+    Akkoord, BatchInvoer, GroepBesluit, GroepKoppeling, MisluktInvoer, RunStart, UitkomstInvoer, VerdiepingInvoer,
+    VraagBesluit,
 )
 from .routers.auth import actieve_userid
 from .werkgebieden import lees_bron, resolve_bron
@@ -22,8 +23,10 @@ router = APIRouter(prefix="/werkgebieden/{werkgebied_id}", tags=["begrippen-runs
 
 
 @router.post("/begrippen-runs")
-async def post_run(werkgebied_id: str, response: Response, actor: str = Depends(actieve_userid)):
-    run, nieuw = await store.start(await werkgebied_store.haal(werkgebied_id), actor, resolve_bron)
+async def post_run(werkgebied_id: str, response: Response, invoer: RunStart | None = None,
+                   actor: str = Depends(actieve_userid)):
+    keten = invoer.keten.model_dump() if invoer and invoer.keten else None
+    run, nieuw = await store.start(await werkgebied_store.haal(werkgebied_id), actor, resolve_bron, keten=keten)
     response.status_code = 201 if nieuw else 200
     return {**run, "nieuw": nieuw}
 
