@@ -22,7 +22,7 @@ import hashlib
 import json
 import re
 import uuid
-from typing import Awaitable, Callable
+from typing import Any, Awaitable, Callable
 
 from fastapi import HTTPException
 from pydantic import ValidationError
@@ -68,10 +68,21 @@ def onderzoek_samenvatting(onderzoek: dict | None) -> dict | None:
 
 
 
-async def start(werkgebied: dict, actor: str, resolve: Resolver) -> tuple[dict, bool]:
+def _zelfde_keten(row: Any, keten: dict | None) -> bool:
+    """Rekende deze run met de keten die nu zou rekenen? Zonder `keten` (een oudere aanroeper) telt dat niet mee. Een
+    run die nog loopt heeft geen uitkomst: die nemen we over, anders rekenen twee ketens tegelijk."""
+    if keten is None or row.status != "klaar":
+        return True
+    meting = (row.uitkomst or {}).get("meting") or {}
+    return meting.get("pijplijn") == keten["pijplijn"] and (meting.get("versies") or {}) == keten["versies"]
+
+
+async def start(werkgebied: dict, actor: str, resolve: Resolver, keten: dict | None = None) -> tuple[dict, bool]:
     """Bouwt het manifest en geeft de run erop: de bestaande als die er al is, anders een nieuwe.
     Geeft (run, nieuw). De sleutel is (werkgebied, manifest, onderzoek): een nieuwe contextbron of een
-    gewijzigde bepaling ernaast is een andere invoer."""
+    gewijzigde bepaling ernaast is een andere invoer. Met `keten` telt ook de versie van de keten: een klare run van een
+    andere versie is geen uitkomst van deze keten (acceptatie 10 dec 2026: bundel 2 rekende niet, de run van de vorige
+    keten kwam terug)."""
     m = await begrip_onderzoek.manifest_en_onderzoek(werkgebied, resolve)
     if not m["volledig"]:
         raise HTTPException(409, {"fout": "inventaris_onvolledig",
@@ -88,7 +99,8 @@ async def start(werkgebied: dict, actor: str, resolve: Resolver) -> tuple[dict, 
             r.c.werkgebied_id == werkgebied["id"], r.c.manifest_id == m["manifest_id"],
             r.c.onderzoek_id == m["onderzoek_id"])
             .order_by(r.c.gestart.desc()).limit(1))).first()
-        if bestaand is not None and runs.status(bestaand) in (*runs.LOPEND, "klaar"):
+        if (bestaand is not None and runs.status(bestaand) in (*runs.LOPEND, "klaar")
+                and _zelfde_keten(bestaand, keten)):
             return _run(bestaand), False
         nu, rid = db.utcnow(), str(uuid.uuid4())
         await conn.execute(insert(r).values(
@@ -98,7 +110,8 @@ async def start(werkgebied: dict, actor: str, resolve: Resolver) -> tuple[dict, 
             gestart=nu, gewijzigd=nu))
         await werkgebied_audit(conn, werkgebied["id"], actor, "begrippen-run-gestart",
                                {"run": rid, "manifest_id": m["manifest_id"], "onderzoek_id": m["onderzoek_id"],
-                                "formuleringen": len(m["manifest"]["formuleringen"])})
+                                "formuleringen": len(m["manifest"]["formuleringen"]),
+                                **({"keten": keten} if keten else {})})
         row = (await conn.execute(select(r).where(r.c.id == rid))).first()
     return _run(row), True
 
