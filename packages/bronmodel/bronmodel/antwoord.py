@@ -57,6 +57,8 @@ class VastgelegdBegrip(BaseModel):
     werkgebied: str = ""
     werkgebied_id: str = ""
     herbeoordelen: bool = False
+    #: Gevalideerd is een stempel op een geaccordeerd begrip, geen eigen status (G6, K1): met een naspeling of review.
+    gevalideerd: bool = False
     #: Een generiek begrip staat boven de werkgebieden (ADR-006): geen werkgebied, wel dit kenmerk.
     generiek: bool = False
 
@@ -572,7 +574,7 @@ def _blok_tekst(b: BaseModel) -> str:
             _definitie_tekst(d) for d in b.items)
     if isinstance(b, Begrippen):
         return "\n".join(
-            f"- **{x.naam}** ({x.status}{', generiek' if x.generiek else ', ' + x.werkgebied if x.werkgebied else ''})" + (f": {x.definitie}" if x.definitie else "")
+            f"- **{x.naam}** ({x.status}{', gevalideerd' if x.gevalideerd else ''}{', generiek' if x.generiek else ', ' + x.werkgebied if x.werkgebied else ''})" + (f": {x.definitie}" if x.definitie else "")
             for x in b.items)
     if isinstance(b, Regels):
         return "\n\n".join(_regel_tekst(x) for x in b.items)

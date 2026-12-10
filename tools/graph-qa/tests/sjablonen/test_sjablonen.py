@@ -1259,6 +1259,17 @@ def test_een_generiek_begrip_draagt_dat_kenmerk_in_blok_en_tekst():
                [definitie(), begrip()]).blokken[1].items[0].generiek is False
 
 
+def test_concept_geaccordeerd_en_gevalideerd_staan_in_blok_en_tekst():
+    """Acceptatie, 10 dec 2026: elke stand van een vastgelegd begrip staat in het antwoord, gevalideerd naast de status."""
+    for rij, tekst in (({"status": "concept"}, "(concept, Rekeningafspraak)"),
+                       ({}, "(geaccordeerd, Rekeningafspraak)"),
+                       ({"gevalideerd": True}, "(geaccordeerd, gevalideerd, Rekeningafspraak)")):
+        a = vul("antwoord_begrip", {"begrip": "belastingschuldige", "toelichting": ""}, [definitie(), begrip(**rij)])
+        [b] = a.blokken[1].items
+        assert b.gevalideerd is bool(rij.get("gevalideerd"))
+        assert tekst in antwoord_tekst(a)
+
+
 def test_een_einde_uit_een_ander_lid_maakt_de_code_af_tot_het_einde_van_de_zin():
     """Meting 19 nov 2026 (acceptatie): 103 van de 124 weigeringen "staat niet in" hadden het begin in de aangewezen
     bepaling en het einde uit een ander lid. Een weigering liet het model het hele sjabloon opnieuw schrijven (~10 s). Nu

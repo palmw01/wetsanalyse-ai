@@ -138,6 +138,7 @@ def _vastgelegd(begrip: str, trace: Trace) -> list[VastgelegdBegrip]:
             uit[rij["id"]] = VastgelegdBegrip(
                 id=rij["id"], naam=rij.get("naam", ""), status=rij.get("status", ""), definitie=rij.get("definitie", ""),
                 werkgebied=rij.get("werkgebied", ""), werkgebied_id=rij.get("werkgebied_id", ""), herbeoordelen=bool(rij.get("herbeoordelen")),
+                gevalideerd=bool(rij.get("gevalideerd")),
                 generiek=bool(rij.get("generiek")))
     # `get_begrip` draagt de hele definitie; de zoekrij een ingekorte.
     for data in resultaten(trace, ["get_begrip"]):

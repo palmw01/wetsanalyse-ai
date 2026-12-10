@@ -164,6 +164,46 @@ def test_kandidaatquery_vindt_naam_term_en_definitie_in_de_projectie():
     assert [(str(a), str(b)) for a, b in ds.query(Q_REGISTER)] == [("wg-termijnen", "h1")]
 
 
+def _iris_in(query: str) -> set[str]:
+    """De IRI's die een query noemt, zoals de GraphDB-MCP ze toetst (uit de algebra, dus met de prefixen uitgeschreven)."""
+    from rdflib import URIRef
+    from rdflib.plugins.sparql import prepareQuery
+
+    gevonden: set[str] = set()
+
+    def loop(x):
+        if isinstance(x, URIRef):
+            gevonden.add(str(x))
+        elif isinstance(x, dict):
+            for v in x.values():
+                loop(v)
+        elif isinstance(x, (list, tuple, set)):
+            for v in x:
+                loop(v)
+    loop(prepareQuery(query).algebra)
+    return gevonden
+
+
+def _zoals_graphdb(query: str, ds: Dataset) -> set[str]:
+    """Wat de GraphDB-MCP met de query doet: hij weigert (als tekst, dus nul rijen) een query met een IRI die nergens in de
+    data staat."""
+    in_data = {str(t) for quad in ds.quads() for t in quad}
+    if _iris_in(query) - in_data:
+        return set()
+    return {str(r[0]).removeprefix("urn:wa:begrip:") for r in ds.query(query)}
+
+
+def test_een_begrip_wordt_gevonden_als_geen_enkel_begrip_een_alternatieve_term_heeft():
+    """Acceptatie, 10 dec 2026: een geaccordeerd begrip zonder alternatieve term, en geen ander begrip met een. De
+    GraphDB-MCP weigerde de kandidaatquery om skos:altLabel ("not used in the data") en Lex vond geen enkel begrip."""
+    from agent import anker
+    ds = Dataset()
+    ds.parse(data=PROJECTIE.replace('skos:altLabel "Tijdvak"@nl ; ', ""), format="trig")
+    assert _zoals_graphdb(q_begrippen("termijn", [], "", 50), ds) == {"b1"}
+    assert _zoals_graphdb(q_begrippen("uitstel", ["geaccordeerd", "concept"], WG, 50), ds) == {"b2"}
+    assert _zoals_graphdb(anker._q_begrippen(WG), ds) == {"b1", "b2"}
+
+
 def test_een_zoekterm_wordt_geen_sparql():
     q = q_begrippen('x") } DROP ALL #', [], "", 50)
     assert '"x\\")"' in q and "DROP ALL" not in q
@@ -199,6 +239,14 @@ def test_een_te_herbeoordelen_begrip_draagt_dat_mee():
     assert per["b1"]["herbeoordelen"] == 2 and "herbeoordelen" not in per["b2"]
     from agent.prompts import SYSTEM_PROMPT
     assert "`herbeoordelen`" in SYSTEM_PROMPT, "de prompt zegt Lex wat hij ermee doet"
+
+
+def test_een_gevalideerd_begrip_draagt_dat_mee():
+    """Gevalideerd is een stempel op een geaccordeerd begrip (G6), geen status: de rij noemt het, anders niets."""
+    port = Port([rij("b1", "Termijn", status="geaccordeerd", gevalideerd=True), rij("b2", "Uitstel", gevalideerd=False)])
+    out = json.loads(dispatch_begrip("search_begrippen", {}, graaf([("b1", WG), ("b2", WG)], {}), port))
+    per = {r["id"]: r for r in out["resultaten"]}
+    assert per["b1"]["gevalideerd"] is True and "gevalideerd" not in per["b2"]
 
 
 def test_een_achterlopende_projectie_is_onvolledig():

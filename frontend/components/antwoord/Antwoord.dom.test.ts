@@ -58,3 +58,18 @@ describe("de rang bij een blok", () => {
     expect([...container.querySelectorAll("[data-rang]")].map((e) => e.textContent)).toEqual(["Gepubliceerd beleid"]);
   });
 });
+
+describe("vastgelegde begrippen", () => {
+  const begrip = (status: string, gevalideerd?: boolean) => ({
+    id: `b-${status}`, naam: "belastingschuldige", status, definitie: "", werkgebied: "Termijnen", werkgebied_id: "wg1",
+    herbeoordelen: false, ...(gevalideerd ? { gevalideerd } : {}),
+  });
+
+  it("toont de status als label, en gevalideerd als eigen label ernaast", () => {
+    render(h(Antwoord, { antwoord: antwoord([{ soort: "begrippen", door: "bron",
+      items: [begrip("concept"), begrip("geaccordeerd", true)] }]) }));
+    expect(screen.getByText("concept")).toBeTruthy();
+    expect(screen.getByText("geaccordeerd")).toBeTruthy();
+    expect(screen.getAllByText("gevalideerd")).toHaveLength(1);
+  });
+});
