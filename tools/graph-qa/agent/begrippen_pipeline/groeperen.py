@@ -60,11 +60,17 @@ class _UnionFind:
             self.ouder[max(ra, rb)] = min(ra, rb)        # deterministisch: kleinste id is wortel
 
 
-ENKEL = "één formulering: ze komt in het werkgebied geen tweede keer voor met dezelfde betekenis"
+# De uitleg van een voorstel zonder kandidaatpaar heeft dezelfde vorm als die uit de beslistabel (`uitleg.uitleg`): een
+# regel met de richting en de regelcode, en een regel met het besluit.
+ENKEL = ("voor (sterk): één formulering, die in het werkgebied geen tweede keer voorkomt met dezelfde betekenis "
+         "[begrip.landing.enkel]",
+         "besluit groep (begrip.landing.enkel): een groep van één, het voorstel is één begrip")
 
 
-def _operator_uitleg(code: str) -> str:
-    return f"operator {code.replace('_', ' ')}: de tekst is een taalpatroon uit de uitdrukkingstabel"
+def _operator_uitleg(code: str) -> tuple[str, ...]:
+    return (f"voor (sterk): operator {code.replace('_', ' ')}, een taalpatroon uit de uitdrukkingstabel "
+            "[begrip.landing.operator]",
+            "besluit groep (begrip.landing.operator): elke formulering van deze operator is hetzelfde operatorbegrip")
 
 
 def groepeer(element_ids: list[str], kandidaten: list[Kandidaat], beslissingen: dict[str, Beslissing],
@@ -92,11 +98,11 @@ def groepeer(element_ids: list[str], kandidaten: list[Kandidaat], beslissingen: 
     for wortel, ids in sorted(leden.items()):
         code = operator.get(ids[0], "")
         if code and all(operator.get(x) == code for x in ids):
-            groepen.append(Betekenisgroep.maak(ids, [], aandacht=Aandacht.GROEN, uitleg=(_operator_uitleg(code),)))
+            groepen.append(Betekenisgroep.maak(ids, [], aandacht=Aandacht.GROEN, uitleg=_operator_uitleg(code)))
             continue
         if len(ids) < 2:
             if ids[0] in enkel and ids[0] not in in_vraag:
-                groepen.append(Betekenisgroep.maak(ids, [], aandacht=Aandacht.GROEN, uitleg=(ENKEL,)))
+                groepen.append(Betekenisgroep.maak(ids, [], aandacht=Aandacht.GROEN, uitleg=ENKEL))
             continue
         links = [k for k in zelfde if beslissingen[k.id].besluit is Besluit.LINK
                  and uf.wortel(k.van) == wortel]

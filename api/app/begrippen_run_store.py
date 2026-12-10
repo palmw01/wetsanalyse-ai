@@ -167,7 +167,7 @@ async def zet_uitkomst(werkgebied_id: str, run_id: str, invoer: UitkomstInvoer, 
         if invoer.manifest_id != row.manifest_id:
             raise HTTPException(422, "De uitkomst hoort bij een ander manifest dan deze run.")
         bekend = {f["element_id"] for f in row.manifest["formuleringen"]}
-        genoemd = {e for x in invoer.groepen for e in (*x.leden, *x.voorstel.waarden)} \
+        genoemd = {e for x in invoer.groepen for e in (*x.leden, *x.voorstel.waarden, *x.voorstel.waarde_bij.values())} \
             | {e for x in invoer.relaties for e in (x.van, x.naar)} | {e for x in invoer.vragen for e in (x.van, x.naar)}
         if genoemd - bekend:
             raise HTTPException(422, {"fout": "onbekend_element", "element_ids": sorted(genoemd - bekend),
@@ -283,28 +283,42 @@ def _hergebruik(x, rest: list[str], passages: dict, begrippen: list[dict]) -> di
     b = next((b for b in begrippen if b["status"] != "vervangen" and _norm(b["inhoud"]["naam"]) == naam), None)
     if b is None or not rest:
         return None
+    from .jas_klassen import JAS_KLASSEN_VOLGORDE
     tel: dict[str, int] = {}
     for e in rest:
         kl = passages[e].get("jas_klasse", "")
         tel[kl] = tel.get(kl, 0) + 1
-    klasse = max(tel, key=lambda k: tel[k])
+    # Zoals begrip_store.klasse_van: de meest voorkomende, bij gelijk aantal de eerste in JAS-volgorde.
+    volgorde = {kl: i for i, kl in enumerate(JAS_KLASSEN_VOLGORDE)}
+    klasse = min(tel, key=lambda kl: (-tel[kl], volgorde.get(kl, 99)))
     zijn = (b.get("klasse") or {}).get("klasse", "")
     groen = zijn == klasse and x.aandacht == "groen" and not x.conflicten
+    if groen:
+        reden = ""
+    elif not zijn:
+        reden = "De klasse van het begrip is nog niet bekend: kijk of het hetzelfde begrip is."
+    elif zijn != klasse:
+        reden = "Het begrip draagt een andere klasse."
+    else:
+        reden = "Er is tegenbewijs: kijk of het hetzelfde begrip is."
     return {"begrip_id": b["id"], "naam": b["inhoud"]["naam"], "generiek": b.get("kader") == "generiek",
-            "status": b["status"], "aandacht": "groen" if groen else "geel",
-            "reden": "" if groen else ("Het begrip draagt een andere klasse." if zijn and zijn != klasse
-                                       else "Er is tegenbewijs: kijk of het hetzelfde begrip is.")}
+            "status": b["status"], "aandacht": "groen" if groen else "geel", "reden": reden}
 
 
 async def _waarden_bewijs(werkgebied: dict, rows, leden: list[str], resolve: Resolver) -> dict[str, dict]:
     """De waarden van de gekozen groepen (rol `waarde`, bundel 2 stap 5) met hun bewijs. Best effort: staat een waarde
     niet meer in de inventaris, dan gaat het akkoord gewoon door zonder waarden; de dekking toont ze dan als te doen."""
-    waarden = [e for e in dict.fromkeys(w for x in rows for w in (x.voorstel or {}).get("waarden", [])) if e not in leden]
+    gekozen = set(leden)
+    waarden = [w for x in rows for w in (x.voorstel or {}).get("waarden", [])
+               if w not in gekozen and (x.voorstel or {}).get("waarde_bij", {}).get(w, "") in ("", *gekozen)]
+    waarden = list(dict.fromkeys(waarden))
     if not waarden:
         return {}
     try:
         return await begrip_store.bewijzen(werkgebied, waarden, resolve)
-    except HTTPException:
+    except HTTPException as e:
+        if e.status_code != 422:      # een storing van de graaf is geen waarde buiten de inventaris
+            raise
         return {}
 
 

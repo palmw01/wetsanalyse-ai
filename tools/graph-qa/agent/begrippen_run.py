@@ -56,6 +56,8 @@ def voorstel(manifest: Manifest, uitkomst: Uitkomst, leden: tuple[str, ...],
         uit = dict(naam_en_letterlijk(manifest, taal, definities.wettelijke_termen(manifest, taal), leden, onderzoek))
     if waarden := sorted(w for w, a in land.anker.items() if a in leden):
         uit["waarden"] = waarden
+        # Het anker per waarde: splitst de jurist de groep, dan landt de waarde bij het begrip van haar lid.
+        uit["waarde_bij"] = {w: land.anker[w] for w in waarden}
     return uit
 
 

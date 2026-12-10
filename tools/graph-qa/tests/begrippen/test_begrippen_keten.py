@@ -183,8 +183,10 @@ def test_iw_art_9_zelfde_term_in_een_lid_wordt_een_gele_groep_en_zinnen_doen_nie
                                for i, t in tekst.items()), formuleringen=tuple(fs))
     uit = keten.analyseer(m, p)
     groepen = {g.leden: g for g in uit.groepen}
-    assert set(groepen) == {("e01", "e02", "e03"), ("e04", "e05")}
-    assert all(g.aandacht is Aandacht.GEEL for g in uit.groepen)          # een aanname, geen wet
+    # Bundel 2: een formulering die nergens anders in deze betekenis voorkomt, is een groep van één (groen).
+    assert set(groepen) == {("e01", "e02", "e03"), ("e04", "e05"), ("e06",), ("e09",)}
+    assert all(g.aandacht is Aandacht.GEEL for g in uit.groepen if len(g.leden) > 1)  # een aanname, geen wet
+    assert all(g.aandacht is Aandacht.GROEN for g in uit.groepen if len(g.leden) == 1)
     assert any("Zelfde term in dezelfde bepaling" in r for r in groepen[("e01", "e02", "e03")].uitleg)
     # Tussen de leden blijft het een vraag; de zinnen (e07, e08) komen nergens in voor.
     assert {(v.van, v.naar) for v in uit.vragen} == {("e00", "e01"), ("e10", "e11")}

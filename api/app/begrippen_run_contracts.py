@@ -26,6 +26,9 @@ class Voorstel(BaseModel):
     operator: str | None = Field(default=None, max_length=200)
     generiek: bool = False
     waarden: list[str] = Field(default_factory=list, max_length=500)
+    # Bij welk lid elke waarde landt (het anker): wie een groep splitst, geeft een waarde alleen aan het begrip van
+    # haar anker. Zonder anker (een uitkomst van vóór dit veld) gaat ze mee met elk deel.
+    waarde_bij: dict[str, str] = Field(default_factory=dict, max_length=500)
 
 
 class UitkomstGroep(BaseModel):

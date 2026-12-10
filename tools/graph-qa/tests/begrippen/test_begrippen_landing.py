@@ -95,3 +95,33 @@ def test_omvattend_anker_wint():
 def test_zonder_taalanalyse_geen_landing():
     a = _f("a", "belastingaanslag", "Rechtsobject")
     assert bepaal(_manifest(a), {}) == Landing()
+
+
+def test_de_landingsmeting_telt_wat_echt_landt():
+    """Review bundel 2: `enkel` telt geen operatorgroep, en een waarde telt pas als geland als haar anker in een groep
+    staat (een anker in een twijfelvraag krijgt nog geen voorstel)."""
+    from types import SimpleNamespace
+
+    from agent.begrippen_pipeline.keten import _landingsmeting
+    land = Landing(enkel=frozenset({"a"}), operator={"o": "som"}, anker={"w1": "a", "w2": "t"}, zonder_anker=("w3",))
+    groepen = [SimpleNamespace(leden=("a",)), SimpleNamespace(leden=("o",))]
+    assert _landingsmeting(land, groepen) == {"enkel": 1, "operatoren": 1, "waarden": 1, "waarde_zonder_groep": 1,
+                                              "waarde_zonder_anker": 1}
+
+
+def test_een_groep_van_een_en_een_operator_hebben_een_uitleg_met_regel():
+    """Review bundel 2: ook deze groepen hebben de vorm van de uitleg (een regel met de regel, een besluitregel)."""
+    from agent.begrippen_pipeline.groeperen import ENKEL, _operator_uitleg
+    for uitleg in (ENKEL, _operator_uitleg("groter_dan")):
+        assert any("[begrip." in r for r in uitleg) and any(r.startswith("besluit ") for r in uitleg)
+    assert "groter dan" in _operator_uitleg("groter_dan")[0]
+
+
+def test_het_voorstel_noemt_het_anker_van_elke_waarde():
+    """Review bundel 2: splitst de jurist een groep, dan landt een waarde bij het begrip van haar anker (`waarde_bij`)."""
+    from types import SimpleNamespace
+
+    from agent.begrippen_run import voorstel
+    land = Landing(operator={"o": "som"}, anker={"w": "o", "x": "elders"})
+    uit = voorstel(_manifest(), SimpleNamespace(taal=()), ("o",), land=land)
+    assert uit == {"naam": "som", "operator": "som", "generiek": True, "waarden": ["w"], "waarde_bij": {"w": "o"}}

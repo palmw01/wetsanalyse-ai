@@ -105,5 +105,14 @@ def analyseer(manifest: Manifest, provider: TaalProvider | None = None,
                 "taalmodel": getattr(provider, "model", ""), "gedegradeerd": gedegradeerd,
                 "geen_begrip": sum(taal_mod.geen_begrip(f, taal[f.element_id]) for f in manifest.formuleringen),
                 "besluiten": per_besluit, "fasen": fasen,
-                "landing": {"enkel": sum(len(g.leden) == 1 for g in groepen), "operatoren": len(land.operator),
-                            "waarden": len(land.anker), "waarde_zonder_anker": len(land.zonder_anker)}})
+                "landing": _landingsmeting(land, groepen)})
+
+
+def _landingsmeting(land: landing.Landing, groepen) -> dict[str, int]:
+    """Wat er landt: een groep van één (geen operator), operatoren, en waarden. Een waarde telt alleen als geland als
+    haar anker in een groep staat; staat het anker in een twijfelvraag, dan krijgt ze nog geen voorstel."""
+    in_groep = {x for g in groepen for x in g.leden}
+    geland = sum(a in in_groep for a in land.anker.values())
+    return {"enkel": sum(len(g.leden) == 1 and g.leden[0] in land.enkel for g in groepen),
+            "operatoren": len(land.operator), "waarden": geland, "waarde_zonder_groep": len(land.anker) - geland,
+            "waarde_zonder_anker": len(land.zonder_anker)}
