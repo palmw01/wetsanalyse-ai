@@ -1,7 +1,7 @@
 """Het manifest van de begrippenketen (spoor D, levering 3; ADR-004): de vaste invoer van één run.
 
 De api materialiseert het uit Postgres en de bronboom (PLAN D, verwerking stap 1), via dezelfde
-inventaris als de tab Elementen: actuele, niet-verworpen elementen binnen de selecties, contextbronnen
+inventaris als het werkgebied (`werkgebied_inventaris`): actuele, niet-verworpen elementen binnen de selecties, contextbronnen
 inbegrepen – een definitie buiten de analyseselectie hoort juist als contextbron in het manifest.
 
 De vorm volgt `tools/graph-qa/agent/begrippen_pipeline/model.py` (`Bron`, `Formulering`,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BLOKKEN, blokVan, koppelbaar, landingTeller, perBlok, termenZonderBegrip } from "./begrippentabel";
+import { BLOKKEN, blokVan, geenBegrip, koppelbaar, landingTeller, perBlok, samenGekozen, termenZonderBegrip } from "./begrippentabel";
 import { JAS_KLASSEN } from "./jas";
 import type { BegripSamenvatting, Dekking, DekkingElement, GroepenAntwoord } from "./types";
 
@@ -72,5 +72,30 @@ describe("de teller en de doelen", () => {
   it("koppelen kan aan een begrip dat niet vervangen is en geen regel benoemt, op naam", () => {
     expect(koppelbaar([begrip("2", "termijn", "concept"), begrip("1", "aanslag", "geaccordeerd"), begrip("3", "oud", "vervangen"),
       begrip("4", "bepalen x", "concept", { regelbegrip: true })]).map((b) => b.id)).toEqual(["1", "2"]);
+  });
+});
+
+describe("samen één begrip en geen begrip (A4)", () => {
+  it("samenGekozen neemt de markeringen van de gekozen termen, elk één keer, en de naam van de eerste", () => {
+    const rijen = termenZonderBegrip(dekking([
+      el("a", "de ontvanger", "Rechtssubject"), el("b", "ontvanger", "Rechtssubject"),
+      el("c", "de inspecteur", "Rechtssubject"), el("d", "de aanslag", "Rechtsobject"),
+    ]), null);
+    const sleutel = (naam: string) => rijen.find((r) => r.naam === naam)!.sleutel;
+    const samen = samenGekozen(rijen, new Set([sleutel("de ontvanger"), sleutel("de inspecteur")]));
+    expect(samen.naam).toBe("de ontvanger");
+    expect([...samen.elementIds].sort()).toEqual(["a", "b", "c"]);
+    expect(samenGekozen(rijen, new Set())).toEqual({ naam: "", elementIds: [] });
+  });
+
+  it("geenBegrip geeft alleen wat buiten behandeling staat, met reden, op tekst", () => {
+    const reden = { reden: "Alleen een tijdsaanduiding.", door: "jurist", op: "2026-12-10" };
+    const lijst = geenBegrip(dekking([
+      el("a", "zes weken", "Tijdsaanduiding", { stand: "buiten_behandeling", buiten_behandeling: reden }),
+      el("b", "de ontvanger", "Rechtssubject"),
+      el("c", "binnen", "Tijdsaanduiding", { stand: "buiten_behandeling", buiten_behandeling: reden }),
+    ]));
+    expect(lijst.map((e) => e.element_id)).toEqual(["c", "a"]);
+    expect(geenBegrip(null)).toEqual([]);
   });
 });

@@ -1,7 +1,6 @@
 "use client";
 
 import { aantal } from "@/lib/aantal";
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -21,7 +20,7 @@ import { filterBegrippen, isGevalideerd, type BegripStatusFilter } from "@/lib/b
 import { BEGRIP_STATUS_LABEL, BEGRIP_STATUSSEN, kort } from "@/lib/begrippenOverzicht";
 import { geraakteBegrippen, herbeoordelingZin, strookKop } from "@/lib/herbeoordeling";
 import type { BegripSamenvatting, BegrippenLijst, Herbeoordelingen } from "@/lib/types";
-import { ARTEFACT_LABEL, artefactPad, begripPad } from "@/lib/werkgebiedPaden";
+import { begripPad } from "@/lib/werkgebiedPaden";
 
 /** Hoe lang het kader wacht op *Te doen* voordat de begrippen er toch staan: een haperende bron mag de lijst niet
  *  verbergen. Alleen wat daarna nog binnenkomt, schuift de lijst omlaag. */
@@ -108,11 +107,11 @@ export function BegrippenKader({ id }: { id: string }) {
         </div>
       </div>
 
-      {/* Geen begrip zonder annotatie (19 nov 2026): een nieuw begrip ontstaat alleen uit passages, op de tab Elementen. */}
+      {/* Geen begrip zonder annotatie (19 nov 2026): een nieuw begrip ontstaat alleen uit markeringen, in *Nog zonder
+          begrip* hieronder (plan annotaties-en-begrippen-scheiden A4). */}
       <p className="text-sm text-ink-soft" data-nieuw-begrip-uitleg>
-        Een begrip rust altijd op gemarkeerde passages. Een nieuw begrip maak je bij de{" "}
-        <Link href={artefactPad(id, "annotaties")} className="underline">{ARTEFACT_LABEL.annotaties}</Link>: kies de
-        passages en daarna <em>Nieuw begrip uit selectie</em>.
+        Een begrip rust altijd op gemarkeerde passages. Een nieuw begrip maak je onder <em>Nog zonder begrip</em>: kies
+        een term, of vink meer termen aan voor <em>Samen één begrip</em>.
       </p>
 
       {lijst === null ? (
@@ -121,7 +120,7 @@ export function BegrippenKader({ id }: { id: string }) {
         <Groep kop="Begrippen" telling={getoond.filter((b) => !b.regelbegrip).length} label="Begrippen in dit werkgebied"
           leeg={begrippen.length
             ? "Geen begrippen bij deze keuze."
-            : `Nog geen begrippen. Kies bij de ${ARTEFACT_LABEL.annotaties} de passages waaruit een begrip ontstaat.`}>
+            : "Nog geen begrippen. Maak er een onder Nog zonder begrip, uit de markeringen."}>
           {getoond.filter((b) => !b.regelbegrip).map((b) => <BegripRij key={b.id} id={id} begrip={b}
             aandacht={geraakt.has(b.id)
               ? `Herbeoordelen: ${herbeoordelingZin(geraakt.get(b.id)!.passages, geraakt.get(b.id)!.relaties)}`

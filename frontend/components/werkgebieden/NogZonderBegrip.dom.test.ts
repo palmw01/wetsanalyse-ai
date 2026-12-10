@@ -10,7 +10,7 @@ import type { BegripSamenvatting, DekkingElement } from "@/lib/types";
 
 const api = vi.hoisted(() => ({
   haalDekking: vi.fn(), haalGroepen: vi.fn(), koppelElementen: vi.fn(), haalBegrip: vi.fn(), maakBegrip: vi.fn(),
-  zetBuitenBehandeling: vi.fn(),
+  zetBuitenBehandeling: vi.fn(), zetTerugInBehandeling: vi.fn(),
   isApiError: (e: unknown) => typeof e === "object" && e !== null && "status" in e && "detail" in e,
   foutTekst: (_e: unknown, standaard: string) => standaard,
 }));
@@ -30,6 +30,8 @@ beforeEach(() => {
     el("c", "aanslag", "Rechtsobject"), el("d", "aanslag", "Rechtsobject"),
     el("g", "zes weken", "Tijdsaanduiding", { kan_waarde: true }),
     el("v", "indien", "Voorwaarde"),
+    el("x", "binnen", "Tijdsaanduiding", { stand: "buiten_behandeling",
+      buiten_behandeling: { reden: "alleen een voorzetsel", door: "jurist", op: "2026-12-10" } }),
   ];
   api.haalDekking.mockResolvedValue({ werkgebied_id: "wg", totaal: 5, nieuw_sinds_run: 0, laatste_run: null, volledig: true,
     totalen: { te_verwerken: 4, voorstel: 0, gekoppeld: 1, bij_drager: 0, buiten_behandeling: 0 }, geland: 1,
@@ -46,6 +48,52 @@ async function blok(onGewijzigd = vi.fn()) {
 const open = (c: HTMLElement, sleutel: string) =>
   fireEvent.click(c.querySelector(`[data-term-rij='${sleutel}'] button[aria-expanded]`)!);
 
+describe("samen één begrip en geen begrip (A4)", () => {
+  it("vinkt meer termen aan en maakt er samen één begrip van", async () => {
+    api.maakBegrip.mockResolvedValue({});
+    const c = await blok();
+    expect(c.querySelector("[data-samen-een-begrip]")).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Kies de term “aanslag” voor samen één begrip" }));
+    expect(c.querySelector("[data-samen-een-begrip]")).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Kies de term “zes weken” voor samen één begrip" }));
+    expect(screen.getByText("2 termen gekozen, samen 3 markeringen.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Keuze wissen" }));
+    expect(c.querySelector("[data-samen-een-begrip]")).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Kies de term “aanslag” voor samen één begrip" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Kies de term “zes weken” voor samen één begrip" }));
+    fireEvent.click(screen.getByRole("button", { name: "Samen één begrip" }));
+    fireEvent.change(screen.getByLabelText("Naam van het begrip"), { target: { value: "aanslagtermijn" } });
+    fireEvent.click(screen.getByRole("button", { name: "Begrip maken" }));
+    await waitFor(() => expect(api.maakBegrip).toHaveBeenCalledWith("wg",
+      { inhoud: { naam: "aanslagtermijn" }, element_ids: ["c", "d", "g"], rol: "duiding" }));
+    await waitFor(() => expect(c.querySelector("[data-samen-een-begrip]")).toBeNull());
+  });
+
+  it("een mislukt begrip zegt het; annuleren gaat terug", async () => {
+    api.maakBegrip.mockRejectedValue(new Error("x"));
+    await blok();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Kies de term “aanslag” voor samen één begrip" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Kies de term “indien” voor samen één begrip" }));
+    fireEvent.click(screen.getByRole("button", { name: "Samen één begrip" }));
+    fireEvent.click(screen.getByRole("button", { name: "Begrip maken" }));
+    expect(await screen.findByText("Dat is niet gelukt.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Annuleren" }));
+    expect(screen.getByRole("button", { name: "Samen één begrip" })).toBeTruthy();
+  });
+
+  it("toont geen begrip met de reden, en haalt een markering terug", async () => {
+    api.zetTerugInBehandeling.mockRejectedValueOnce(new Error("x")).mockResolvedValue({ element_id: "x" });
+    const c = await blok();
+    expect(c.querySelector("[data-geen-begrip] summary")!.textContent).toBe("Geen begrip (1)");
+    expect(screen.getByText("Geen begrip: alleen een voorzetsel")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Haal “binnen” terug in behandeling" }));
+    expect(await screen.findByText("Terughalen is niet gelukt.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Haal “binnen” terug in behandeling" }));
+    await waitFor(() => expect(api.zetTerugInBehandeling).toHaveBeenLastCalledWith("wg", "x"));
+    await waitFor(() => expect(api.haalDekking).toHaveBeenCalledTimes(2));
+  });
+});
+
 describe("nog zonder begrip", () => {
   it("toont de landing en de termen per blok in de volgorde van de methode", async () => {
     const c = await blok();
@@ -59,7 +107,7 @@ describe("nog zonder begrip", () => {
     const gewijzigd = vi.fn();
     const c = await blok(gewijzigd);
     open(c, "sokkel:aanslag");
-    fireEvent.click(screen.getAllByRole("checkbox")[1]);
+    fireEvent.click(c.querySelectorAll<HTMLInputElement>("[data-term-handelingen] input[type=checkbox]")[1]);
     fireEvent.click(screen.getByRole("button", { name: "Begrip maken" }));
     fireEvent.change(screen.getByLabelText("Naam van het begrip"), { target: { value: "belastingaanslag" } });
     fireEvent.click(screen.getByRole("button", { name: "Begrip maken" }));

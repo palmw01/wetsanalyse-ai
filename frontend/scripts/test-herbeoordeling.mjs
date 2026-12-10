@@ -15,8 +15,7 @@
  *  - herkoppelen met het toetsenbord: de nieuwe passage staat er, met de oude als "Vervangt een eerdere
  *    passage", het begrip blijft geaccordeerd, de strook verdwijnt;
  *  - bevestigen met een toelichting;
- *  - de dekking op de tab Elementen, per klasse met wat de methode verwacht (P21), een element zonder samenhang als
- *    vraag, buiten behandeling met een reden en weer terughalen.
+ *  - onder Nog zonder begrip: geen begrip met een reden, en weer terughalen (A4).
  */
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -206,28 +205,22 @@ try {
   await passages().getByText("Na een wijziging bevestigd door browser-test").waitFor();
   assert.equal(await passages().getByRole("group", { name: "Herbeoordelen" }).count(), 0);
 
-  // 5. De dekking: buiten behandeling met een reden, en weer terughalen.
-  await page.goto(`${base}/werkgebieden/wg1?tab=elementen`);
-  const balk = page.getByRole("region", { name: "Dekking" });
-  // De totalen staan vooraan; dezelfde woorden staan ook in de uitklap per klasse.
-  await balk.getByText("landt bij een begrip").first().waitFor();
-  await balk.getByText("zag de laatste begrippenronde van Lex nog niet", { exact: false }).waitFor();
-  await page.getByText("Nieuw sinds de laatste begrippenronde van Lex.").waitFor();
-  // P21: de dekking per klasse met wat de methode verwacht, en een element zonder samenhang als vraag.
-  await balk.getByText("Per klasse").click();
-  await balk.getByRole("list", { name: "Dekking per klasse" }).getByText("Rechtssubject").waitFor();
-  await balk.getByText("(krijgt een begrip)", { exact: false }).waitFor();
-  await balk.getByText("1 element hangt nergens aan een rechtsbetrekking", { exact: false }).waitFor();
-  // De hint staat bij de rij van het element zelf (de balk zegt het ook, in kleine letters).
-  await page.locator("li").filter({ hasText: "“Gamma”" }).first()
-    .getByText("Hangt nergens aan een rechtsbetrekking, rechtsfeit, afleidingsregel of voorwaarde. Hoort het bij de analyse?", { exact: true }).waitFor();
-  await page.getByRole("checkbox", { name: 'Kies "Gamma"' }).check();
-  await page.getByLabel("Reden om buiten behandeling te zetten").fill("Alleen een tijdsaanduiding.");
-  await page.keyboard.press("Enter");
-  await page.getByText("Bewust buiten behandeling: Alleen een tijdsaanduiding.", { exact: false }).waitFor();
-  assert.equal(await balk.locator("li").filter({ hasText: "bewust buiten behandeling" }).locator("span").first().textContent(), "1");
-  await page.getByRole("button", { name: 'Haal "Gamma" terug in behandeling' }).click();
-  await page.getByText("Bewust buiten behandeling:", { exact: false }).waitFor({ state: "detached" });
+  // 5. Geen begrip met een reden, en weer terughalen: in het kader, onder Nog zonder begrip (plan
+  // annotaties-en-begrippen-scheiden A4; de dekkingsbalk van de oude tab Elementen is weg, de teller zegt hetzelfde).
+  await page.goto(`${base}/werkgebieden/wg1/artefacten/begrippen`);
+  const zonder = page.locator("[data-nog-zonder-begrip]");
+  await zonder.locator("[data-landing]").getByText(/van 3 markeringen landen bij een begrip/).waitFor();
+  await zonder.getByRole("button", { name: "Gamma: markeringen en handelingen" }).click();
+  await zonder.getByRole("button", { name: "Geen begrip", exact: true }).click();
+  await zonder.getByLabel("Reden voor geen begrip").fill("Alleen een tijdsaanduiding.");
+  await zonder.locator("[data-term-handelingen]").getByRole("button", { name: "Geen begrip", exact: true }).click();
+  const bb = requests.findLast((r) => r.p === "/api/werkgebieden/wg1/dekking/buiten-behandeling" && r.m === "POST");
+  assert.deepEqual(bb.body, { element_ids: ["e4"], reden: "Alleen een tijdsaanduiding." });
+  await zonder.locator("[data-geen-begrip] summary").getByText("Geen begrip (1)").click();
+  await zonder.getByText("Geen begrip: Alleen een tijdsaanduiding.").waitFor();
+  await zonder.getByRole("button", { name: "Haal “Gamma” terug in behandeling" }).click();
+  await zonder.locator("[data-geen-begrip]").waitFor({ state: "detached" });
+  await zonder.getByRole("button", { name: "Gamma: markeringen en handelingen" }).waitFor();
 
   assert.deepEqual(errors, []);
   controleerOnbekend();

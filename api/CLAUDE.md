@@ -816,7 +816,7 @@ spoor D (*Werkgebied als node*).
 PLAN spoor D (*Verwerking*). De keten zelf draait in graph-qa (`agent/begrippen_run.py`); de api
 bouwt de invoer, toetst en bewaart de uitkomst, en legt de besluiten vast.
 
-- **Het manifest** (`begrip_manifest.bouw`) komt uit dezelfde inventaris als de tab Elementen
+- **Het manifest** (`begrip_manifest.bouw`) komt uit de inventaris van het werkgebied
   (`inventaris_met_bronbomen`), dus met contextbronnen: een definitie buiten de analyseselectie
   hoort juist mee. Vorm = `Bron`/`Formulering` van `begrippen_pipeline.model`; `aanhef` is de tekst
   van de directe ouder (de houder: "Deze wet verstaat onder:"), `label` de vindplaats. Een element met
