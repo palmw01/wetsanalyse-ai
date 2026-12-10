@@ -166,7 +166,7 @@ function VoorstelRij({ voorstel: v, onAkkoord, onAfwijzen }: {
       {afwijzen && (
         <form className="mt-2 space-y-2" onSubmit={(e) => {
           e.preventDefault();
-          if (reden.trim()) void onAfwijzen(reden.trim());
+          void onAfwijzen(reden.trim());
         }}>
           <Input autoFocus value={reden} onChange={(e) => setReden(e.target.value)} placeholder="Waarom niet"
             aria-label={`Reden om “${naam}” af te wijzen`} maxLength={2000} />
@@ -209,7 +209,7 @@ function RelatieRij({ relatie: r, vervangen, onBevestig, onAfwijzen, onWeg }: {
       {afwijzen && (
         <form className="mt-2 space-y-2" onSubmit={async (e) => {
           e.preventDefault();
-          if (reden.trim() && await onAfwijzen(reden.trim())) { setAfwijzen(false); setReden(""); }
+          if (await onAfwijzen(reden.trim())) { setAfwijzen(false); setReden(""); }
         }}>
           <Input autoFocus value={reden} onChange={(e) => setReden(e.target.value)} placeholder="Waarom klopt ze niet"
             aria-label={`Reden om “${naam}” af te wijzen`} maxLength={2000} />

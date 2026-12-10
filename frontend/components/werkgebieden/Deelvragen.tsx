@@ -10,7 +10,7 @@ import { Prullenbak } from "@/components/ui/Icoon";
 import { Button, IcoonKnop } from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/Field";
 import { Lijst, LijstRij, Sectie, StatusLabel, Voorstel as VoorstelRij } from "@/components/ui/Lijst";
-import { RedenKnop, useScenarioControle } from "@/components/werkgebieden/ScenarioKoppeling";
+import { BUITEN_SCENARIO_STANDAARD, RedenKnop, useScenarioControle } from "@/components/werkgebieden/ScenarioKoppeling";
 import type { Mutatie } from "@/components/werkgebieden/WerkgebiedProject";
 import { haalDeelvraagOnderwerpen, slaDeelvragenOp, wijzigDeelvraag } from "@/lib/api";
 import { bronnenZin, deelvraagStand, voortgangZin, type DeelvraagSelectie } from "@/lib/bronselectie";
@@ -218,14 +218,13 @@ export function DeelvraagVoorstel({ wgId, deelvraag: d, alle, muteer }: {
       {afwijzen && (
         <form className="mt-2 flex flex-col gap-2 sm:flex-row" onSubmit={(e) => {
           e.preventDefault();
-          if (!reden.trim()) return;
           void muteer((r) => wijzigDeelvraag(wgId, d.id, { status: "afgewezen", reden: reden.trim() }, r),
             { gelukt: "Voorstel afgewezen; Lex stelt het niet opnieuw voor." });
         }}>
           <label className="sr-only" htmlFor={`reden-${d.id}`}>Reden van afwijzen</label>
           <Input id={`reden-${d.id}`} value={reden} onChange={(e) => setReden(e.target.value)} autoFocus
-            placeholder="Waarom hoort dit er niet bij?" maxLength={2000} />
-          <Button type="submit" size="sm" variant="secondary" className="w-full sm:w-auto" disabled={!reden.trim()}>
+            placeholder="Waarom hoort dit er niet bij? (optioneel)" maxLength={2000} />
+          <Button type="submit" size="sm" variant="secondary" className="w-full sm:w-auto">
             Afwijzen
           </Button>
           <Button type="button" size="sm" variant="ghost" className="w-full sm:w-auto" onClick={() => setAfwijzen(false)}>
@@ -281,7 +280,7 @@ function DeelvraagRij({ nummer, wg, deelvraag: d, selectie, muteer, stappen, zon
       )}
       acties={zonderGebeurtenis && (
         <RedenKnop tekst="Buiten het scenario…" wat={`deelvraag ${nummer}`} bezig={false} data-deelvraag-buiten={d.id}
-          onReden={(reden) => muteer((r) => wijzigDeelvraag(wg.id, d.id, { buiten_scenario: reden }, r),
+          onReden={(reden) => muteer((r) => wijzigDeelvraag(wg.id, d.id, { buiten_scenario: reden || BUITEN_SCENARIO_STANDAARD }, r),
             { gelukt: "De deelvraag staat nu buiten het scenario." })} />
       )} />
   );

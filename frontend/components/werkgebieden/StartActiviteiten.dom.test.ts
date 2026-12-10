@@ -85,7 +85,7 @@ describe("startactiviteiten", () => {
     render(h(StartActiviteiten));
     expect(screen.getByText("Eigen set")).toBeTruthy();
     expect(screen.getAllByText(/Scenario's/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/De aanleiding veranderde/)).toBeTruthy();
+    expect(screen.queryByText(/De aanleiding veranderde/)).toBeNull(); // een reden is optioneel
   });
 
   it("alleen-lezen op het overzicht: geen knoppen, wel Dossier", () => {

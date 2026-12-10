@@ -106,8 +106,9 @@ class Rechtsfeit(_Vorm):
 
 
 class Buiten(_Vorm):
-    """Deze gebeurtenis valt buiten het werkgebied: een expliciete keuze, met de reden (M02 §3.3.4)."""
-    reden: str = Field(min_length=1, max_length=_LANG)
+    """Deze gebeurtenis valt buiten het werkgebied: een expliciete keuze (M02 §3.3.4), met een optionele reden. Het
+    object zelf is de markering, niet de reden."""
+    reden: str = Field(default="", max_length=_LANG)
 
 
 class Stap(_Vorm):
@@ -206,15 +207,13 @@ BESLISBAAR = frozenset({SignaalSoort.begrip_zonder_stap, SignaalSoort.vervangen_
 
 
 class SignaalBesluit(_Vorm):
-    """*Hoort er niet in*: het signaal met deze sleutel verdwijnt, met de reden."""
+    """*Hoort er niet in*: het signaal met deze sleutel verdwijnt, met een optionele reden."""
     sleutel: str = Field(min_length=3, max_length=200, pattern=r"^[a-z_]+:[A-Za-z0-9._:#/-]{1,190}$")
-    reden: str = Field(min_length=1, max_length=_LANG)
+    reden: str = Field(default="", max_length=_LANG)
 
     @field_validator("reden")
     @classmethod
     def _reden(cls, v: str) -> str:
-        if not v.strip():
-            raise ValueError("een besluit heeft een reden")
         return v.strip()
 
 
@@ -225,8 +224,7 @@ class Oordeel(str, Enum):
 
 
 class StapOordeel(_Vorm):
-    """Het oordeel over één stap bij het naspelen. `onduidelijk` vraagt een reden (een twijfel zonder reden is niets om
-    op te pakken); `klopt_niet` maakt een open punt aan de stap, met de reden in de vraag. De stap staat in de body: zo
+    """Het oordeel over één stap bij het naspelen, met een optionele reden; `klopt_niet` maakt een open punt aan de stap, met de reden in de vraag. De stap staat in de body: zo
     blijft het pad kort genoeg voor de allowlist van de werkplek (`isWerkgebiedRoute`, hoogstens zes segmenten)."""
     stap_id: str = Field(min_length=1, max_length=64)
     oordeel: Oordeel
@@ -235,6 +233,4 @@ class StapOordeel(_Vorm):
     @model_validator(mode="after")
     def _reden(self) -> "StapOordeel":
         self.reden = self.reden.strip()
-        if self.oordeel is Oordeel.onduidelijk and not self.reden:
-            raise ValueError("bij onduidelijk hoort een reden")
         return self

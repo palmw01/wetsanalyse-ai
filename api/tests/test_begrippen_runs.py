@@ -284,8 +284,6 @@ async def test_afwijzen_met_buiten_behandeling_laat_de_passages_niet_terugvallen
     run = await _start(client, wg)
     await _uitkomst(client, wg, run, [_groep("Gaaa111", [ids["alfa1"], ids["alfa2"]])])
     url = f"/v1/werkgebieden/{wg['id']}/groepen/Gaaa111/afwijzen"
-    r = await client.post(url, json={"reden": " ", "passages": "buiten_behandeling"})
-    assert r.status_code == 422
     r = await client.post(url, json={"reden": "Een verwijzingsformule, geen begrip.", "passages": "buiten_behandeling"})
     assert r.status_code == 200, r.text
     assert r.json()["groepen"][0]["besluit"] == "afgewezen"

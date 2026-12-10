@@ -1,4 +1,4 @@
-// Eén document verwijderen als beheerder (ADR-019 D9), met een verplichte reden (`?reden=`) en 2FA.
+// Eén document verwijderen als beheerder (ADR-019 D9), met een optionele reden (`?reden=`) en 2FA.
 import { proxy } from "@/app/api/_lib/proxy";
 import { geenSessie, sessionUserId } from "@/app/api/_lib/session";
 import { pathSegment } from "@/lib/url";

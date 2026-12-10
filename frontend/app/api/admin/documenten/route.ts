@@ -1,5 +1,5 @@
 // Beheer van de eigen documenten (ADR-019 D9, K9): alle documenten met eigenaar en metadata, nooit de inhoud, met de som per
-// eigenaar; en alles van één gebruiker verwijderen (bij vertrek), met een verplichte reden. Verwijderen vraagt een beheerder
+// eigenaar; en alles van één gebruiker verwijderen (bij vertrek), met een optionele reden. Verwijderen vraagt een beheerder
 // mét 2FA: die gaat uit de sessie mee, en `admin: true` toetst het hier al.
 import { proxy } from "@/app/api/_lib/proxy";
 import { geenSessie, sessionUserId } from "@/app/api/_lib/session";

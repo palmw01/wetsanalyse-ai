@@ -113,7 +113,7 @@ AANLEIDING = {k: label for k, label, _ in AANLEIDINGEN}
 DOEL = {k: label for k, label, _ in DOELEN}
 TYPOLOGIE = {k: label for k, label, _ in TYPOLOGIEEN}
 # Startactiviteit c (G8): de activiteiten van de methode. Het advies bij de aanleiding staat vooraf aangevinkt; de
-# jurist kiest, en een afwijking draagt een reden (de api eist die, `toets_activiteiten`). Lex kiest niets.
+# jurist kiest, en een afwijking mag een reden dragen (optioneel, besluit gebruiker 10 dec 2026). Lex kiest niets.
 ACTIVITEIT = {x["code"]: x["label"] for x in startactiviteiten.ACTIVITEITEN}
 
 # --- Herkenning ------------------------------------------------------------------------------------

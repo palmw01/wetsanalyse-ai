@@ -111,14 +111,14 @@ describe("de voorstellen van Lex", () => {
     expect(muteer).toHaveBeenCalledWith(expect.any(Function), { gelukt: "Deelvraag vervangen; haar bronnen en begrippen gingen mee." });
   });
 
-  it("afwijzen vraagt een reden; annuleren klapt het formulier dicht", async () => {
+  it("afwijzen met een optionele reden; annuleren klapt het formulier dicht", async () => {
     render(h(Deelvragen, { wg: wg([dv("d9", "Extra?", { status: "voorgesteld", herkomst: "lex" })]), muteer: maakMuteer() }));
     fireEvent.click(screen.getByLabelText("Afwijzen: Extra?"));
     fireEvent.click(screen.getByText("Annuleren"));
     fireEvent.click(screen.getByLabelText("Afwijzen: Extra?"));
     const knop = screen.getByText("Afwijzen") as HTMLButtonElement;
-    expect(knop.disabled).toBe(true);
-    fireEvent.change(screen.getByPlaceholderText("Waarom hoort dit er niet bij?"), { target: { value: " valt erbuiten " } });
+    expect(knop.disabled).toBe(false);
+    fireEvent.change(screen.getByPlaceholderText("Waarom hoort dit er niet bij? (optioneel)"), { target: { value: " valt erbuiten " } });
     fireEvent.click(knop);
     await waitFor(() => expect(api.wijzigDeelvraag).toHaveBeenCalledWith("wg1", "d9", { status: "afgewezen", reden: "valt erbuiten" }, 7));
   });

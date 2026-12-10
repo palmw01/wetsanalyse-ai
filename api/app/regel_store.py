@@ -154,8 +154,8 @@ def poort(inhoud: dict, dragers: list[dict], begrippen: dict[str, dict], open_pu
     labels = [g.get("label", "") for g in inhoud["gevallen"]]
     redenen = (_invoerredenen(inhoud) + _begripredenen(inhoud, begrippen) + _grondslagredenen(actief, labels) + _dragerredenen(inhoud, dragers, actief)
                + _puntredenen(open_punten, geerfd) + _voorbeeldredenen(inhoud, labels))
-    # Accorderen vraagt daarna nog een reden (veld `reden`); dat zegt de poort vooraf, zodat `mag` geen verrassing geeft.
-    return {"mag": not redenen, "redenen": redenen, "vraagt": ["reden"]}
+    # Een reden bij accorderen is optioneel (besluit gebruiker 10 dec 2026); `vraagt` is daarom leeg.
+    return {"mag": not redenen, "redenen": redenen, "vraagt": []}
 
 
 def _invoerredenen(inhoud: dict) -> list[str]:
@@ -1414,8 +1414,6 @@ async def accordeer(werkgebied_id: str, regel_id: str, verwacht: int, reden: str
             await _leesslot(conn, werkgebied_id, row)
             # Dezelfde lezing als een GET, in deze transactie: ook de punten die nog aan een voorganger hangen.
             p = (await _lees(conn, werkgebied_id, [row]))[0]["accorderen"]
-            if not reden:
-                p = {"mag": False, "redenen": [*p["redenen"], "De reden van het accorderen ontbreekt."]}
             if not p["mag"]:
                 stand["geen_wijziging"] = True
             else:
@@ -1482,8 +1480,6 @@ async def wijs_af(werkgebied_id: str, regel_id: str, w: Afwijzing, actor: str) -
     is hij vervangen (A2): de status wordt `vervangen` met `vervangen_door`, de opvolger draagt `opvolger_van`, en de
     open punten die hier nog hangen, tellen in de poort van de opvolger tot ze zijn omgehangen."""
     reden, opvolger = w.reden.strip(), w.opvolger_id.strip()
-    if not reden:
-        raise HTTPException(422, {"fout": "reden", "melding": "Geef de reden van het afwijzen."})
     if opvolger == regel_id:
         raise HTTPException(422, {"fout": "opvolger", "melding": "Een regel vervangt zichzelf niet."})
     r = db.regels

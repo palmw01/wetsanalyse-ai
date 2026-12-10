@@ -316,7 +316,7 @@ try {
   assert.deepEqual(mutaties.at(-1), { m: "POST", rest: "open-punten/op1/besluit", body: { verwachte_revisie: 1, gekozen: "B",
     motivering: "Lid 1 spreekt van het termijnbedrag.", methode: "grammaticaal" } });
   await r4.locator("[data-regel-poort]").waitFor({ state: "detached" });
-  assert.equal(await r4.locator("[data-regel-accorderen]").isDisabled(), true, "zonder reden niet");
+  assert.equal(await r4.locator("[data-regel-accorderen]").isDisabled(), false, "de reden is optioneel");
   await r4.locator("[data-regel-reden]").fill("Volgt letterlijk uit art. 9 lid 1.");
   if (process.env.REGELS_SCREENSHOT) await page.screenshot({ path: `${process.env.REGELS_SCREENSHOT}/regelkaart.png`, fullPage: true });
   await r4.locator("[data-regel-accorderen]").click();

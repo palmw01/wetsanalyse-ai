@@ -1080,7 +1080,7 @@ export interface WerkgebiedWijziging {
   aanleiding_code?: string;
   doel_codes?: string[];
   typologie?: string;
-  /** G8: de set van de jurist; elke afwijking van het advies draagt een reden (422 `reden_ontbreekt`); `null` haalt haar weg. */
+  /** G8: de set van de jurist; een afwijking van het advies mag een reden dragen (optioneel); `null` haalt haar weg. */
   activiteiten?: ActiviteitenKeuze | null;
 }
 
@@ -1774,7 +1774,7 @@ export interface AkkoordInvoer {
   kandidaat_id?: string;
   /** Spoor H4: alle twijfelvragen tussen de gekozen groepen in één keer "samen". */
   kandidaat_ids?: string[];
-  /** Waarom de jurist accordeert. Zonder reden wordt het begrip een concept. */
+  /** Waarom de jurist accordeert (optioneel). Accorderen gebeurt als de poort het toelaat. */
   reden?: string;
 }
 

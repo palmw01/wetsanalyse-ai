@@ -58,7 +58,6 @@ async def test_een_afgewezen_voorstel_komt_niet_terug(client):
     await _uitkomst(client, wg, run, [], relaties=[
         {"kandidaat_id": "P1", "hypothese": "kwalificatie", "van": ids["lid1"], "naar": ids["awr"], "aandacht": "geel"}])
     [v] = (await client.get(_rel(wg))).json()["voorstellen"]
-    assert (await client.post(_rel(wg, "voorstellen", v["id"], "afwijzen"), json={"reden": " "})).status_code == 422
     r = await client.post(_rel(wg, "voorstellen", v["id"], "afwijzen"), json={"reden": "Geen fictie."})
     assert r.status_code == 200 and r.json()["voorstellen"] == []
     [x] = r.json()["relaties"]
@@ -96,7 +95,6 @@ async def test_een_vastgelegde_relatie_afwijzen_houdt_haar_historie(client):
     _, wg, a, b = await _twee(client)
     [x] = (await client.post(_rel(wg), json={"van_begrip": b["id"], "naar_begrip": a["id"], "type": "hierarchie",
                                              "toelichting": "Soort."})).json()["relaties"]
-    assert (await client.post(_rel(wg, x["id"], "afwijzen"), json={"reden": " "})).status_code == 422
     r = await client.post(_rel(wg, x["id"], "afwijzen"), json={"reden": "De richting is omgekeerd."})
     assert r.status_code == 200, r.text
     [y] = r.json()["relaties"]

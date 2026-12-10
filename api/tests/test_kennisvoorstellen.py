@@ -148,10 +148,16 @@ async def test_vier_ogen_en_opnemen_in_de_graaf(client):
     assert acties == ["ingediend", "in_behandeling", "opgenomen"]
 
 
-async def test_afwijzen_vraagt_een_reden(client):
+async def test_afwijzen_mag_zonder_reden(client):
+    """De reden is optioneel (besluit gebruiker 10 dec 2026)."""
+    v = await dien_in(client, await toets(client))
+    af = await besluit(client, v["id"], besluit="afgewezen")
+    assert af["status"] == "afgewezen" and af["besluit"]["reden"] == ""
+
+
+async def test_afwijzen_bewaart_de_reden(client):
     g = await toets(client)
     v = await dien_in(client, g)
-    assert (await besluit(client, v["id"], besluit="afgewezen", status=422))["detail"]["fout"] == "reden"
     af = await besluit(client, v["id"], besluit="afgewezen", reden="Dit is geen vastgesteld beleid.")
     assert af["status"] == "afgewezen" and af["besluit"]["reden"] == "Dit is geen vastgesteld beleid."
     mijn = (await client.get("/v1/kennisvoorstellen", headers=B)).json()
@@ -384,7 +390,6 @@ async def test_aanvulling_vragen_en_aanvullen(client):
     doc = await _klaar_doc(client)
     g = await toets(client)
     v = await dien_in(client, g, bron=_doc_bron(doc["id"]))
-    assert (await besluit(client, v["id"], besluit="aanvulling", status=422))["detail"]["fout"] == "reden"
     gevraagd = await besluit(client, v["id"], besluit="aanvulling", reden="Vul de einddatum in.")
     assert gevraagd["status"] == "aanvulling_gevraagd" and gevraagd["besluit"]["reden"] == "Vul de einddatum in."
     # Alleen een indiener vult aan.

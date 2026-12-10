@@ -325,13 +325,13 @@ function IntrekFormulier({ onBevestig, onAnnuleer }: { onBevestig: (reden: strin
   const { bezig, fout, doe } = useActie();
   return (
     <div className="flex w-full flex-col gap-2" data-kennisbank-intrekformulier>
-      <Field label="Reden (verplicht, staat in de audit)">
+      <Field label="Reden (optioneel, staat in de audit)">
         <Input value={reden} onChange={(e) => setReden(e.target.value)} maxLength={500} autoFocus data-reden />
       </Field>
       <p className="text-xs text-muted">Lex zoekt er daarna niet meer in. De inhoud blijft bewaard, zodat een oud citaat te openen blijft.</p>
       {fout && <Melding type="fout" compact>{fout}</Melding>}
       <FormKnoppen>
-        <Button size="sm" variant="danger" disabled={reden.trim().length < 3 || bezig}
+        <Button size="sm" variant="danger" disabled={bezig}
           onClick={() => void doe(() => onBevestig(reden.trim()), "Het stuk is niet ingetrokken.")} data-kennisbank-trek-in>
           {bezig ? "Bezig…" : "Intrekken"}</Button>
         <Button size="sm" variant="secondary" onClick={onAnnuleer}>Annuleren</Button>

@@ -222,9 +222,8 @@ async def test_8_accorderen_leest_begrippen_en_markeringen_onder_een_leesslot(cl
 
 # --- 9 (laag) ---------------------------------------------------------------------------------------
 
-def test_9_een_akkoord_op_de_nieuwe_stand_vraagt_een_motivering():
-    with pytest.raises(ValueError):
-        regel_contracts.DragerVerversing(verwachte_revisie=1, beoordeling="akkoord")
+def test_9_een_akkoord_op_de_nieuwe_stand_mag_zonder_motivering():
+    regel_contracts.DragerVerversing(verwachte_revisie=1, beoordeling="akkoord")  # optioneel (besluit gebruiker 10 dec 2026)
     regel_contracts.DragerVerversing(verwachte_revisie=1, beoordeling="akkoord", motivering="Gezien.")
     regel_contracts.DragerVerversing(verwachte_revisie=1)
 

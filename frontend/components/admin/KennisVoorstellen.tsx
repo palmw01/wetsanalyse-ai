@@ -199,8 +199,8 @@ function OpnemenGraaf({ bezig, onBevestig, onAnnuleer }: {
   );
 }
 
-/** Een besluit met een verplichte reden: afwijzen, of een aanvulling vragen. */
-function RedenFormulier({ bezig, knop, label = "Reden (verplicht, de indiener ziet haar)", gevaar = false, onBevestig, onAnnuleer }: {
+/** Een besluit met een optionele reden: afwijzen, of een aanvulling vragen. */
+function RedenFormulier({ bezig, knop, label = "Reden (optioneel, de indiener ziet haar)", gevaar = false, onBevestig, onAnnuleer }: {
   bezig: boolean; knop: string; label?: string; gevaar?: boolean; onBevestig: (reden: string) => void; onAnnuleer: () => void;
 }) {
   const [reden, setReden] = useState("");
@@ -210,7 +210,7 @@ function RedenFormulier({ bezig, knop, label = "Reden (verplicht, de indiener zi
         <Input value={reden} onChange={(e) => setReden(e.target.value)} maxLength={500} autoFocus data-reden />
       </Field>
       <FormKnoppen>
-        <Button size="sm" variant={gevaar ? "danger" : "primary"} disabled={reden.trim().length < 3 || bezig} onClick={() => onBevestig(reden.trim())}
+        <Button size="sm" variant={gevaar ? "danger" : "primary"} disabled={bezig} onClick={() => onBevestig(reden.trim())}
           data-kennisvoorstel-wijs-af>{bezig ? "Bezig…" : knop}</Button>
         <Button size="sm" variant="secondary" onClick={onAnnuleer}>Annuleren</Button>
       </FormKnoppen>

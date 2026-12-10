@@ -141,8 +141,6 @@ async def test_vervangen_kan_alleen_een_geldend_stuk(client):
 async def test_intrekken_bewaart_de_inhoud(client):
     await _gesprek("g1", "gebruiker-c")
     doc = await stuk(client)
-    zonder_reden = await client.post(f"/v1/admin/kennisbank/{doc['id']}/intrekken", json={}, headers=BEHEER)
-    assert zonder_reden.status_code == 422
     r = await client.post(f"/v1/admin/kennisbank/{doc['id']}/intrekken", json={"reden": "beleid vervallen"},
                           headers=BEHEER)
     assert r.status_code == 200 and r.json()["status"] == "ingetrokken"

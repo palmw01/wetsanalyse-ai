@@ -167,7 +167,6 @@ async def _besluit(client, wg, kid, besluit, verwacht=200, **velden):
 async def test_een_uitgesloten_kandidaat_komt_niet_terug(client):
     wg, lijst = await _met_kandidaten(client)
     kid = lijst[ART2]["id"]
-    await _besluit(client, wg, kid, "uitsluiten", 422, reden="")
     await _besluit(client, wg, kid, "uitsluiten", reden="Buiten de analysevraag")
     k = (await _lijst(client, wg))[ART2]
     assert k["status"] == "uitgesloten" and k["besloten_door"] == "jurist-a"

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 //
 // Stap ↔ deelvraag en het signaalblok van 1e (G10d, plan methode-gaten fase 2c): koppelen en losmaken bij de stap, de
-// signalen met hun handeling, en een uitzondering alleen met een reden.
+// signalen met hun handeling, en een uitzondering met een optionele reden.
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { createElement as h } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -151,11 +151,11 @@ describe("het signaalblok van 1e", () => {
 });
 
 describe("de reden van een uitzondering", () => {
-  it("vraagt een reden, en Annuleren of Escape sluit het veld", async () => {
+  it("bewaart ook zonder reden, en Annuleren of Escape sluit het veld", async () => {
     const onReden = vi.fn().mockResolvedValue(true);
     const { container } = render(h(RedenKnop, { tekst: "Buiten het scenario…", wat: "deelvraag 1", bezig: false, onReden }));
     fireEvent.click(screen.getByText("Buiten het scenario…"));
-    expect((container.querySelector("[data-reden-bewaar]") as HTMLButtonElement).disabled).toBe(true);
+    expect((container.querySelector("[data-reden-bewaar]") as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByText("Annuleren"));
     fireEvent.click(screen.getByText("Buiten het scenario…"));
     fireEvent.keyDown(screen.getByLabelText("Reden voor deelvraag 1"), { key: "Escape" });

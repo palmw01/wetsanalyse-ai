@@ -52,23 +52,23 @@ async def test_de_set_overnemen_en_afwijken_met_een_reden(client):
     r = await client.patch(f"/v1/werkgebieden/{wg['id']}",
                            json={"verwachte_revisie": 1, "activiteiten": {"gekozen": advies}})
     assert r.status_code == 200 and r.json()["activiteiten"] == {"gekozen": advies, "redenen": {}}
-    # Afwijken zonder reden: 422 met de activiteiten die er een vragen.
+    # Afwijken mag zonder reden (besluit gebruiker 10 dec 2026): de lezing noemt de afwijking zonder reden.
     anders = [c for c in advies if c != "6"] + ["3c"]
     r = await client.patch(f"/v1/werkgebieden/{wg['id']}",
                            json={"verwachte_revisie": 2, "activiteiten": {"gekozen": anders, "redenen": {"6": "Geen model"}}})
-    assert r.status_code == 422 and r.json()["detail"]["fout"] == "reden_ontbreekt" and "3c" in r.json()["detail"]["melding"]
+    assert r.status_code == 200 and r.json()["activiteiten_zonder_reden"] == ["3c"], r.text
     r = await client.patch(f"/v1/werkgebieden/{wg['id']}", json={
-        "verwachte_revisie": 2, "activiteiten": {"gekozen": anders, "redenen": {"6": "Geen  model nodig", "3c": "Scenario's lopen mee"}}})
+        "verwachte_revisie": 3, "activiteiten": {"gekozen": anders, "redenen": {"6": "Geen  model nodig", "3c": "Scenario's lopen mee"}}})
     assert r.status_code == 200, r.text
     uit = r.json()
     assert uit["activiteiten"]["gekozen"] == [c for c in sa.ACTIVITEIT_CODES if c in anders]
     assert uit["activiteiten"]["redenen"]["6"] == "Geen model nodig"
     assert (uit["activiteiten_afwijkingen"], uit["activiteiten_zonder_reden"]) == (["3c", "6"], [])
     # Een andere aanleiding laat de set staan en zegt welke afwijking nu nog geen reden heeft.
-    r = await client.patch(f"/v1/werkgebieden/{wg['id']}", json={"verwachte_revisie": 3, "aanleiding_code": "herleiden"})
+    r = await client.patch(f"/v1/werkgebieden/{wg['id']}", json={"verwachte_revisie": 4, "aanleiding_code": "herleiden"})
     assert r.json()["activiteiten_zonder_reden"] and r.json()["activiteiten"]["gekozen"] == uit["activiteiten"]["gekozen"]
     # De set weghalen kan; dan geldt weer het advies.
-    r = await client.patch(f"/v1/werkgebieden/{wg['id']}", json={"verwachte_revisie": 4, "activiteiten": None})
+    r = await client.patch(f"/v1/werkgebieden/{wg['id']}", json={"verwachte_revisie": 5, "activiteiten": None})
     assert r.json()["activiteiten"] is None and r.json()["activiteiten_advies"] == sa.advies("herleiden")
 
 
@@ -150,4 +150,4 @@ async def test_de_keuze_uit_de_intake_gaat_mee_bij_het_aanmaken(client):
     assert wg["activiteiten_zonder_reden"] == [] and wg["activiteiten_afwijkingen"]
     r = await client.post("/v1/werkgebieden", json={"naam": "X", "aanleiding_code": "it_volgens_wet",
                                                     "activiteiten": {"gekozen": advies[:-1], "redenen": {}}})
-    assert r.status_code == 422
+    assert r.status_code == 201 and r.json()["activiteiten_zonder_reden"], r.text

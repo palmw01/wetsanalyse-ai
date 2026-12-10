@@ -136,7 +136,7 @@ export function ScenarioSignalen({ wg, controle, scenarios, scenarioId, kan = tr
                 )}
                 <RedenKnop tekst="Buiten het scenario…" wat={`deelvraag ${nr.get(d.id) ?? ""}`.trim()} bezig={bezig}
                   data-signaal-buiten={d.id}
-                  onReden={(reden) => doe(() => wijzigDeelvraag(wg.id, d.id, { buiten_scenario: reden }, wg.revisie))} />
+                  onReden={(reden) => doe(() => wijzigDeelvraag(wg.id, d.id, { buiten_scenario: reden || BUITEN_SCENARIO_STANDAARD }, wg.revisie))} />
               </div>
             )} />
         ))}
@@ -175,20 +175,23 @@ export function ScenarioSignalen({ wg, controle, scenarios, scenarioId, kan = tr
   );
 }
 
-/** Een gemotiveerde uitzondering: de knop opent een veld voor de reden; zonder reden kan het niet. */
+/** Een uitzondering: de knop opent een veld voor een optionele reden. */
+/** De markering *buiten het scenario* is de tekst zelf; zonder reden staat deze zin er. */
+export const BUITEN_SCENARIO_STANDAARD = "valt buiten het scenario";
+
 export function RedenKnop({ tekst, wat, bezig, onReden, ...data }: {
   tekst: string; wat: string; bezig: boolean; onReden: (reden: string) => Promise<boolean>;
 } & Record<`data-${string}`, string>) {
   const [open, setOpen] = useState(false);
   const [reden, setReden] = useState("");
   if (!open) return <Button size="sm" variant="secondary" disabled={bezig} onClick={() => setOpen(true)} {...data}>{tekst}</Button>;
-  const bewaar = async () => { if (reden.trim() && await onReden(reden.trim())) { setOpen(false); setReden(""); } };
+  const bewaar = async () => { if (await onReden(reden.trim())) { setOpen(false); setReden(""); } };
   return (
     <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); void bewaar(); }}>
-      <Input autoFocus value={reden} onChange={(e) => setReden(e.target.value)} placeholder="Waarom?"
+      <Input autoFocus value={reden} onChange={(e) => setReden(e.target.value)} placeholder="Waarom? (optioneel)"
         aria-label={`Reden voor ${wat}`} className="sm:w-64" data-reden-veld
         onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setOpen(false); } }} />
-      <Button size="sm" type="submit" disabled={bezig || !reden.trim()} data-reden-bewaar>Opslaan</Button>
+      <Button size="sm" type="submit" disabled={bezig} data-reden-bewaar>Opslaan</Button>
       <Button size="sm" variant="secondary" type="button" onClick={() => setOpen(false)}>Annuleren</Button>
     </form>
   );

@@ -127,7 +127,7 @@ describe("de modus naspelen", () => {
     expect(container.querySelector("[data-naspeling-stand]")!.textContent).toContain("Naspelen loopt");
     const stap1 = container.querySelector('[data-naspeel-stap="S01.1"]')!;
     fireEvent.click(stap1.querySelector('[data-oordeel-kies="onduidelijk"]')!);
-    expect((stap1.querySelector("[data-oordeel-bewaar]") as HTMLButtonElement).disabled).toBe(true);
+    expect((stap1.querySelector("[data-oordeel-bewaar]") as HTMLButtonElement).disabled).toBe(false); // reden optioneel
     fireEvent.click(stap1.querySelector('[data-oordeel-kies="klopt_niet"]')!);
     fireEvent.change(stap1.querySelector("[data-oordeel-reden]")!, { target: { value: " Anders. " } });
     fireEvent.click(stap1.querySelector("[data-oordeel-bewaar]")!);

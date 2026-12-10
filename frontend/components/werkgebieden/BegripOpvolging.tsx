@@ -15,7 +15,7 @@ import { isRevisieConflict } from "@/lib/werkgebied";
 
 /** Nieuwe betekenis en combineren (fase F2), uit het menu van het begrip. Beide leveren een ander begrip op en maken
  *  het ene `vervangen`: alleen te lezen, vindbaar, en terug te halen door de opvolger te verwijderen. De vergelijking
- *  staat vooraf in beeld, zodat de analist ziet welke definitie blijft; de reden is verplicht. */
+ *  staat vooraf in beeld, zodat de analist ziet welke definitie blijft; de reden is optioneel. */
 export function BegripOpvolging({ soort, id, begrip, kandidaten, onSluit, onKlaar }: {
   soort: "nieuw" | "combineren" | "generiek";
   id: string;
@@ -70,7 +70,7 @@ export function BegripOpvolging({ soort, id, begrip, kandidaten, onSluit, onKlaa
             <form aria-label="Nieuwe betekenis" className="space-y-2" onSubmit={(e) => {
               e.preventDefault();
               const body = { verwachte_revisie: begrip.revisie, reden: reden.trim(), geldig_vanaf: geldigVanaf };
-              if (!reden.trim() || (!id && !herkomstWg)) return;
+              if (!id && !herkomstWg) return;
               void voer(() => id ? geefNieuweBetekenis(id, begrip.id, body)
                 : geefGeneriekNieuweBetekenis(begrip.id, { ...body, werkgebied_id: herkomstWg }));
             }}>
@@ -99,12 +99,12 @@ export function BegripOpvolging({ soort, id, begrip, kandidaten, onSluit, onKlaa
                 <Input type="date" value={geldigVanaf} onChange={(e) => setGeldigVanaf(e.target.value)}
                   aria-label="Geldig vanaf" className="mt-1" />
               </label>
-              <BewerkVoet submit onAnnuleer={onSluit} bezig={bezig} gewijzigd={!!reden.trim() && (!!id || !!herkomstWg)} opslaanTekst="Maak opvolger" />
+              <BewerkVoet submit onAnnuleer={onSluit} bezig={bezig} gewijzigd={!!id || !!herkomstWg} opslaanTekst="Maak opvolger" />
             </form>
           ) : soort === "generiek" ? (
             <form aria-label="Combineren met generiek begrip" className="space-y-2" onSubmit={(e) => {
               e.preventDefault();
-              if (!g || !reden.trim()) return;
+              if (!g) return;
               void voer(() => combineerMetGeneriek(id, begrip.id, { verwachte_revisie: begrip.revisie, generiek_id: g.id, reden: reden.trim() }));
             }}>
               <Select value={ander} onChange={(e) => setAnder(e.target.value)} aria-label="Generiek begrip">
@@ -125,12 +125,12 @@ export function BegripOpvolging({ soort, id, begrip, kandidaten, onSluit, onKlaa
               </p>
               <Input value={reden} onChange={(e) => setReden(e.target.value)} placeholder="Waarom dit hetzelfde begrip is"
                 aria-label="Reden om te combineren" maxLength={2000} />
-              <BewerkVoet submit onAnnuleer={onSluit} bezig={bezig} gewijzigd={!!g && !!reden.trim()} opslaanTekst="Combineren" />
+              <BewerkVoet submit onAnnuleer={onSluit} bezig={bezig} gewijzigd={!!g} opslaanTekst="Combineren" />
             </form>
           ) : (
             <form aria-label="Combineren" className="space-y-2" onSubmit={(e) => {
               e.preventDefault();
-              if (!a || !reden.trim()) return;
+              if (!a) return;
               void voer(() => blijft === "dit"
                 ? combineerBegrippen(id, begrip.id, { verwachte_revisie: begrip.revisie, ander_begrip_id: a.id, ander_revisie: a.revisie, reden: reden.trim() })
                 : combineerBegrippen(id, a.id, { verwachte_revisie: a.revisie, ander_begrip_id: begrip.id, ander_revisie: begrip.revisie, reden: reden.trim() }));
@@ -159,7 +159,7 @@ export function BegripOpvolging({ soort, id, begrip, kandidaten, onSluit, onKlaa
               )}
               <Input value={reden} onChange={(e) => setReden(e.target.value)} placeholder="Waarom dit één begrip is"
                 aria-label="Reden om te combineren" maxLength={2000} />
-              <BewerkVoet submit onAnnuleer={onSluit} bezig={bezig} gewijzigd={!!a && !!reden.trim()} opslaanTekst="Combineren" />
+              <BewerkVoet submit onAnnuleer={onSluit} bezig={bezig} gewijzigd={!!a} opslaanTekst="Combineren" />
             </form>
           )}
         </div>

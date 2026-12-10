@@ -26,7 +26,7 @@ from sqlalchemy.exc import IntegrityError
 from . import db, jas_startactiviteiten as startactiviteiten, tooi
 from .auth import huidige_client
 from .werkgebied_contracts import (
-    BronselectieInvoer, BronselectieWijziging, WerkgebiedInvoer, WerkgebiedWijziging, toets_activiteiten,
+    BronselectieInvoer, BronselectieWijziging, WerkgebiedInvoer, WerkgebiedWijziging,
 )
 
 
@@ -330,10 +330,8 @@ async def wijzig(werkgebied_id: str, w: WerkgebiedWijziging, actor: str) -> dict
             await _toets_voorbeelden_in_gebruik(conn, werkgebied_id, oud, nieuw)
             velden.update(praktijkvoorbeelden=nieuw, praktijkvoorbeeld=nieuw[0]["tekst"] if nieuw else "")
         if "activiteiten" in velden and w.activiteiten is not None:
-            try:
-                toets_activiteiten(w.activiteiten, velden.get("aanleiding_code", row.aanleiding_code) or "")
-            except ValueError as e:
-                raise HTTPException(422, {"fout": "reden_ontbreekt", "melding": str(e)}) from e
+            # Een afwijking van het advies mag zonder reden (besluit gebruiker 10 dec 2026); `activiteiten_zonder_reden`
+            # noemt ze bij het lezen.
             velden["activiteiten"] = w.activiteiten.model_dump()
         if velden:
             await conn.execute(update(db.werkgebieden).where(db.werkgebieden.c.id == werkgebied_id)

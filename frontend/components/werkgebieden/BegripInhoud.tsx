@@ -493,11 +493,11 @@ function BeoordelingBlok({ stand, begrip, weergave, onbewaard, onNaarBegrip }: O
             )}
             <NlSbbStand stand={stand} begrip={begrip} />
             {mag && !onbewaard && (
-              <Field label="Reden van accorderen" hint="waarom dit begrip klopt; het komt in de historie" required>
+              <Field label="Reden van accorderen (optioneel)">
                 <AutoTextarea value={reden} onChange={(e) => setReden(e.target.value)} rows={2} maxLength={2000} />
               </Field>
             )}
-            <Button size="sm" className="w-full sm:w-auto" disabled={!mag || onbewaard || bezig || !reden.trim()}
+            <Button size="sm" className="w-full sm:w-auto" disabled={!mag || onbewaard || bezig}
               onClick={() => void doe((r) => stand.api.accordeer(r, reden.trim()), "Geaccordeerd.")}>
               Accorderen
             </Button>

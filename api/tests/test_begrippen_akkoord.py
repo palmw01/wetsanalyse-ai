@@ -255,14 +255,14 @@ def test_de_context_volgt_de_concept_kaart_van_graph_qa():
         "Komt voor in Lid 1; y. Wettelijke definitie in Lid 3."
 
 
-async def test_een_akkoord_zonder_reden_blijft_een_concept(client):
-    """Accorderen zonder reden bestaat niet, ook niet in één handeling met het voorstel."""
+async def test_een_akkoord_zonder_reden_accordeert_als_de_poort_het_toelaat(client):
+    """De reden is optioneel (besluit gebruiker 10 dec 2026): de poort beslist, niet een leeg veld."""
     ids, wg, _ = await _voorstel(client, lambda ids: _alfa(ids, definitie="Alfa Alfa", definitie_vindplaats=LID1))
     await _keur_goed(ids["alfa1"], ids["alfa2"])
     r = await _akkoord(client, wg, groep_ids=["Gaaa111"], reden="  ")
     assert r.status_code == 201, r.text
-    assert r.json()["geaccordeerd"] is False and r.json()["begrip"]["status"] == "concept"
-    assert "De reden van het accorderen ontbreekt." in r.json()["poort"]["redenen"]
+    assert "De reden van het accorderen ontbreekt." not in r.json()["poort"]["redenen"]
+    assert r.json()["geaccordeerd"] is r.json()["poort"]["mag"]
 
 
 async def test_een_waarde_landt_bij_het_akkoord_met_de_rol_waarde(client):

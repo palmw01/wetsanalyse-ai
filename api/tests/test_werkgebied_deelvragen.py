@@ -138,8 +138,6 @@ async def test_voorstellen_van_lex_overnemen_en_afwijzen(client):
     termijn, uitzondering = (d for d in wg["deelvragen"] if d["status"] == "voorgesteld")
     assert termijn["herkomst"] == "lex"
     wg = await _patch(client, wg, termijn["id"], status="actief")
-    # Afwijzen vraagt een reden.
-    await _patch(client, wg, uitzondering["id"], verwacht=422, status="afgewezen")
     wg = await _patch(client, wg, uitzondering["id"], status="afgewezen", reden="hoort bij een ander werkgebied")
     assert [d["vraag"] for d in wg["deelvragen"]] == ["Wie is de belastingschuldige?", "Wanneer vervalt de termijn?"]
     # Wat is afgewezen, stelt Lex niet opnieuw voor.

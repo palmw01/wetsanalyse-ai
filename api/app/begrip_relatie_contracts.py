@@ -34,13 +34,12 @@ class RelatieInvoer(BaseModel):
 
 
 class Reden(BaseModel):
-    reden: str = Field(min_length=1, max_length=2000)
+    """Een optionele reden (besluit gebruiker 10 dec 2026); ze staat in de audit als ze er is."""
+    reden: str = Field(default="", max_length=2000)
 
     @field_validator("reden")
     @classmethod
     def _reden(cls, v: str) -> str:
-        if not v.strip():
-            raise ValueError("reden is verplicht")
         return v.strip()
 
 
