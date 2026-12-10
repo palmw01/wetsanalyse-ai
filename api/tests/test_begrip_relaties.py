@@ -186,7 +186,7 @@ async def test_nieuwe_betekenis_vervangt_en_geeft_de_duiding_vrij(client):
     assert r.status_code == 201, r.text
     nieuw = r.json()
     assert nieuw["id"] != oud["id"] and nieuw["status"] == "concept"
-    assert nieuw["inhoud"]["definitie"] == DEFINITIE["definitie"]
+    assert nieuw["inhoud"]["definitie"] == DEFINITIE["definitie"].rstrip(".")  # zonder slotpunt
     [k] = nieuw["koppelingen"]
     assert (k["element_id"], k["rol"], k["beoordeling"]) == (ids["lid1"], "duiding", "open")
     assert nieuw["vervangt"] == [{"begrip_id": oud["id"], "naam": "Belastingschuldige", "reden": "Na de wetswijziging ruimer."}]

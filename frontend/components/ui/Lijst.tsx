@@ -203,12 +203,13 @@ export function PassageCitaat({ tekst, className = "", ...rest }: { tekst: strin
 }
 
 export function Regels({ children, className = "", ...rest }: { children: React.ReactNode; className?: string } & Attrs) {
-  return <dl className={`divide-y divide-line ${className}`} {...rest}>{children}</dl>;
+  // Een containerquery, geen schermbreedte: in een smalle zijkolom (de begripskaart) staat de waarde onder de naam.
+  return <dl className={`regels divide-y divide-line ${className}`} {...rest}>{children}</dl>;
 }
 
 export function Regel({ naam, children, ...rest }: { naam: React.ReactNode; children: React.ReactNode } & Attrs) {
   return (
-    <div className="grid gap-0.5 py-2.5 sm:grid-cols-[8rem_1fr] sm:gap-3" {...rest}>
+    <div className="regel grid gap-0.5 py-2.5" {...rest}>
       <dt className="text-sm text-muted">{naam}</dt>
       <dd className="min-w-0 break-words text-ink">{children}</dd>
     </div>

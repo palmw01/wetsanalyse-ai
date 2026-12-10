@@ -296,6 +296,20 @@ a {
 /* Een object met een zijkolom (`SplitDetail` in `components/ui/Pagina.tsx`): de inhoud en rechts 20rem voor beoordeling,
    relaties en historie. Net als tekst en lijst een containerquery op het blok zelf (`SPLIT_DETAIL_BREED`, getest), zodat
    een begrip en een regel op hun pagina, vergroot en in een breed gesleept paneel naast elkaar staan, en smal onder elkaar. */
+/* `Regels` (`components/ui/Lijst.tsx`): naam en waarde naast elkaar zodra het blok zelf 26rem breed is; daaronder, zoals
+   in de zijkolom van een begrip (320 px), de waarde onder de naam, zodat een lijst met labels niet in een smalle kolom
+   van een paar woorden wordt geperst. */
+.regels {
+  container-type: inline-size;
+  container-name: regels;
+}
+@container regels (min-width: 26rem) {
+  .regel {
+    grid-template-columns: 8rem minmax(0, 1fr);
+    column-gap: 0.75rem;
+  }
+}
+
 .split-detail-schil {
   container-type: inline-size;
   container-name: split-detail;

@@ -216,7 +216,7 @@ async def test_een_wijziging_staat_bij_herbeoordelen_en_een_passage_elders_niet(
     assert r.status_code == 200, r.text
     h = (await client.get(f"/v1/werkgebieden/{wg['id']}/herbeoordelingen")).json()["generiek"]
     assert [x["begrip_id"] for x in h] == [g["id"]] and h[0]["velden"] == ["definitie"]
-    assert h[0]["toen"]["definitie"] == DEFINITIE["definitie"] and h[0]["nu"]["definitie"] == "Een andere definitie."
+    assert h[0]["toen"]["definitie"] == DEFINITIE["definitie"].rstrip(".") and h[0]["nu"]["definitie"] == "Een andere definitie"
     r = await client.post(f"/v1/werkgebieden/{wg['id']}/begrippen/gebruik/{g['id']}/bevestigen")
     assert r.status_code == 200, r.text
     assert (await client.get(f"/v1/werkgebieden/{wg['id']}/herbeoordelingen")).json()["generiek"] == []

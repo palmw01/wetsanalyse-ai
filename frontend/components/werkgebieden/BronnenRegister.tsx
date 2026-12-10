@@ -13,7 +13,9 @@ import { ARTEFACT_LABEL } from "@/lib/werkgebiedPaden";
 import type { BronRol } from "@/lib/types";
 import { ROL_LABEL } from "@/lib/werkgebied";
 
-type RolFilter = "alle" | BronRol;
+/** De rol, of *Uitgesloten*: de voorstellen die bij een deelvraag zijn uitgesloten. Zonder dat filter staan ze er niet
+ *  (verzoek gebruiker 9 dec 2026): ze nemen ruimte in en gaan niet over de bronnen van de analyse. */
+type RolFilter = "alle" | BronRol | "uitgesloten";
 
 /** De bronnen van een werkgebied (mock-up v4, `projectSources`): één plek voor de bronselectie per deelvraag
  *  (spoor K en L, methode 1f/1g). Eén lijst voor het werkgebied, getoond onder de deelvragen waar ze bij hoort,
@@ -30,7 +32,7 @@ export function BronnenRegister() {
   const term = zoek.trim().toLowerCase();
   const actief = rol !== "alle" || !!term;
   const past = (s: { label: string; bwb_id?: string; reden?: string } | undefined, label: string, r: BronRol) =>
-    (rol === "alle" || r === rol) && (!term || `${label} ${s?.bwb_id ?? ""} ${s?.reden ?? ""}`.toLowerCase().includes(term));
+    (rol === "alle" || rol === "uitgesloten" || r === rol) && (!term || `${label} ${s?.bwb_id ?? ""} ${s?.reden ?? ""}`.toLowerCase().includes(term));
   const weergegeven = wg.bronnen.filter((b) => past(b, b.label, b.rol)).length;
 
   return (
@@ -59,16 +61,17 @@ export function BronnenRegister() {
           aria-label="Bronnen doorzoeken"
           className="focus-ring min-h-[36px] w-full rounded-field border border-line bg-paper px-3 text-sm sm:max-w-sm" />
         <KeuzeRij label="Rol">
-          {(["alle", "analyseren", "context"] as const).map((r) => (
+          {(["alle", "analyseren", "context", "uitgesloten"] as const).map((r) => (
             <FilterChip key={r} gekozen={rol === r} onKies={() => setRol(r)}>
-              {r === "alle" ? "Alle" : ROL_LABEL[r]}
+              {r === "alle" ? "Alle" : r === "uitgesloten" ? "Uitgesloten" : ROL_LABEL[r]}
             </FilterChip>
           ))}
         </KeuzeRij>
-        <span className="text-xs text-muted sm:ml-auto">{weergegeven} weergegeven</span>
+        {rol !== "uitgesloten" && <span className="text-xs text-muted sm:ml-auto">{weergegeven} weergegeven</span>}
       </div>
       <BronnenBijDeelvraag werkgebiedId={wg.id} revisie={wg.revisie}
-        beheer={{ wg, muteer, laad, werkvoorraad: stand.werkvoorraad }} filter={{ past, actief }} />
+        beheer={{ wg, muteer, laad, werkvoorraad: stand.werkvoorraad }} filter={{ past, actief }}
+        uitgesloten={rol === "uitgesloten" ? "alleen" : "verbergen"} />
     </div>
   );
 }
