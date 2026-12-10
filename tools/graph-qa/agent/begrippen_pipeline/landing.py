@@ -30,6 +30,8 @@ VERWACHT_BEGRIP = frozenset({
 #: De klassen waarvan een formulering ook alleen een waarde kan zijn (skill: `ook_waarde`).
 OOK_WAARDE = frozenset({"Variabele en variabelewaarde", "Parameter en parameterwaarde", "Tijdsaanduiding"})
 OPERATOR = "Operator"
+#: Telt mee in de ketenversie (`keten.versie`): een andere landing is een andere uitkomst.
+VERSIE = "1"
 #: Waar een waarde aan kan landen: een begrip dat een waarde draagt.
 ANKERKLASSEN = OOK_WAARDE
 

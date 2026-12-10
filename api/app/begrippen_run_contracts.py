@@ -13,6 +13,19 @@ from pydantic import BaseModel, Field, model_validator
 from .grenzen import INT4_MAX
 
 
+class Ketenversie(BaseModel):
+    """De versie van de keten die gaat rekenen (graph-qa `begrippen_pipeline.keten.versie`). Een klare run met een
+    andere versie neemt de api niet over: dan rekent de nieuwe keten opnieuw."""
+    pijplijn: str = Field(min_length=1, max_length=64)
+    versies: dict[str, str] = Field(default_factory=dict, max_length=32)
+
+
+class RunStart(BaseModel):
+    """`POST …/begrippen-runs`. Zonder `keten` (een oudere graph-qa) blijft de sleutel (werkgebied, manifest,
+    onderzoek)."""
+    keten: Ketenversie | None = None
+
+
 class Voorstel(BaseModel):
     """Wat de keten bij een groep voorstelt: een naam en, als een lid een wettelijke term vastlegt,
     de letterlijke definitie uit de bron."""

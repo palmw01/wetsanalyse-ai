@@ -295,12 +295,13 @@ class WetsanalyseApi:
         return await self._post(f"{self._werkgebied_pad(werkgebied_id)}/scenarios/{quote(scenario_id, safe='')}"
                                 f"/stappen/{quote(stap_id, safe='')}/deelvragen", {"deelvragen": deelvragen}, herhaal=True)
 
-    async def start_begrippen_run(self, werkgebied_id: str) -> dict[str, Any]:
-        """Manifest vastleggen en de run maken, of de bestaande op dezelfde stand (`nieuw: false`).
+    async def start_begrippen_run(self, werkgebied_id: str, keten: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Manifest vastleggen en de run maken, of de bestaande op dezelfde stand en ketenversie (`nieuw: false`).
 
         Het manifest vraagt per regeling de bronboom uit de graaf; vandaar de ruimere leestijd."""
         antwoord = await self._client.post(f"{self._basis}{self._werkgebied_pad(werkgebied_id)}/begrippen-runs",
-                                           json={}, headers=self._headers, timeout=MANIFEST_TIMEOUT)
+                                           json={"keten": keten} if keten else {}, headers=self._headers,
+                                           timeout=MANIFEST_TIMEOUT)
         if antwoord.status_code >= 400:
             raise WetsanalyseApiFout(f"POST begrippen-runs → {antwoord.status_code}", antwoord.status_code,
                                      api_reden(antwoord))

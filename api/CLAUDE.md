@@ -830,7 +830,10 @@ bouwt de invoer, toetst en bewaart de uitkomst, en legt de besluiten vast.
   dragen het in hun `invoer`. De garanties gelden over manifest + onderzoek
   (`begrippen_verdieping.fragmentruimte`).
 - **Runs zijn idempotent op (werkgebied, manifest, onderzoek)**: een andere onderzoeksstand is een nieuwe
-  run, en `laatste` meldt dan `verouderd`. Een tweede start geeft de bestaande run (200,
+  run, en `laatste` meldt dan `verouderd`. **De versie van de keten telt ook** (`RunStart.keten`, graph-qa
+  `begrippen_pipeline.keten.versie`): een klare run die met een andere pijplijn of andere stapversies rekende
+  (`uitkomst.meting`), neemt de api niet over, anders rekent een nieuwe keten nooit op een werkgebied waar de vorige al
+  rekende (acceptatie 10 dec 2026). Een run die nog loopt, wel; zonder `keten` blijft de oude sleutel. Een tweede start geeft de bestaande run (200,
   `nieuw: false`). Een run in `wacht`/`loopt` die `VERLOPEN` (5 min) niets van zich liet horen, telt
   als `mislukt` en mag opnieuw; graph-qa meldt `…/loopt` bij de start. Een onvolledige inventaris of
   geen bruikbare passage: 409 met melding, geen run (bundel 2: één passage is genoeg, de keten maakt groepen van één).

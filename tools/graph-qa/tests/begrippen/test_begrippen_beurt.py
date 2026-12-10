@@ -17,6 +17,7 @@ import pytest
 
 from agent import begrippen_beurt, begrippen_run
 from agent.begrippen_beurt import begrippen_artefact, samenvatting
+from agent.begrippen_pipeline.keten import versie as ketenversie
 from agent.jas_pipeline.taal.provider import NullProvider
 from agent.models import ChatRequest
 from fakes import agent_ctx, make_settings
@@ -66,6 +67,7 @@ class NepApi:
         self.berichten: list[dict] = []
         self.uitkomst: dict | None = None
         self.peilingen = 0
+        self.start: dict | None = None
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         pad, m = request.url.path, request.method
@@ -73,6 +75,7 @@ class NepApi:
         if pad == "/v1/werkgebieden/wg1" and m == "GET":
             return httpx.Response(200, json={"id": "wg1", "naam": "Invordering"})
         if pad == "/v1/werkgebieden/wg1/begrippen-runs" and m == "POST":
+            self.start = json.loads(request.content)
             if self.weiger:
                 return httpx.Response(self.weiger[0], json={"detail": self.weiger[1]})
             return httpx.Response(200, json={"id": "r1", "status": self.run_status, "aantal_formuleringen": 10,
@@ -136,6 +139,16 @@ def test_een_nieuwe_run_rekent_en_geeft_een_begrippenartefact(nep):
                                                    "ref": {"werkgebied_id": "wg1", "run_id": "r1"}}
     assert api.uitkomst is not None and uit.voorstellen == ["G1", "G2"] and uit.meting["model"] is False
     assert "**2** begrippen" in uit.tekst and "1 twijfelpunt " in uit.tekst
+
+
+def test_de_start_noemt_de_ketenversie_die_de_uitkomst_draagt(nep):
+    """De api neemt een klare run alleen over als die met dezelfde keten rekende (acceptatie 10 dec 2026)."""
+    api = nep()
+    _uit()
+    keten = api.start["keten"]
+    assert keten == ketenversie() and "landing" in keten["versies"]
+    meting = api.uitkomst["meting"]
+    assert (meting["pijplijn"], meting["versies"]) == (keten["pijplijn"], keten["versies"])
 
 
 def test_al_klaar_op_deze_stand_rekent_niet_opnieuw(nep):
