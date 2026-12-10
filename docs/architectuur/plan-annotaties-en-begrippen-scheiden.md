@@ -1,6 +1,6 @@
 # Plan: annotaties en begrippen scheiden (activiteit 2 en 3a)
 
-Stand: voorstel, 10 dec 2026. Aanleiding: een vraag van de gebruiker over het artefact *JAS-annotaties* in een
+Stand: besloten, 10 dec 2026 (de vier keuzes volgens de aanbeveling; nog niets gebouwd). Aanleiding: een vraag van de gebruiker over het artefact *JAS-annotaties* in een
 werkgebied: "het voelt alsof hier dezelfde functionaliteit zit als in het begrippenkader".
 
 ## Aanleiding
@@ -152,7 +152,9 @@ Werkwijze:
 A1 en A2 kunnen vóór de rest naar acceptatie: ze voegen alleen iets toe. A3 en A4 horen samen in één bundel, anders
 staat het artefact even zonder begripshandelingen terwijl het kader ze nog niet heeft.
 
-## Keuzes voor de gebruiker
+## Keuzes van de gebruiker
+
+Besloten op 10 dec 2026: alle vier volgens de aanbeveling ("Akkoord, alle vier").
 
 1. **Nog niet geannoteerde bepalingen tonen in het annotatieoverzicht van het werkgebied.** Aanbeveling: ja, als
    filter *Nog niet geannoteerd* naast *te doen* en *alles*. Zonder dat filter zie je in een nieuw werkgebied een leeg
