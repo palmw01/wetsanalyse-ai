@@ -120,9 +120,12 @@ export function nogNietInWerking(segment: { status?: string }): boolean {
   return segment.status === "nogniet";
 }
 
-export function nodeLink(doel: NodeDoel): string {
+/** De annotatiepagina van een bronnode; met een werkgebied weet de pagina in welke analyse je kijkt (het begrip op de
+ *  reviewkaart, plan annotaties-en-begrippen-scheiden A5). */
+export function nodeLink(doel: NodeDoel, werkgebiedId?: string): string {
   return `/annotaties/node?${new URLSearchParams({ bron_iri: doel.bron_iri,
-    ...(doel.snapshot_id ? { snapshot_id: doel.snapshot_id } : {}) })}`;
+    ...(doel.snapshot_id ? { snapshot_id: doel.snapshot_id } : {}),
+    ...(werkgebiedId ? { werkgebied: werkgebiedId } : {}) })}`;
 }
 export function codepointOffset(tekst: string, utf16: number): number {
   return Array.from(tekst.slice(0, utf16)).length;

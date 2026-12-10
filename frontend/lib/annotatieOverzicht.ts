@@ -4,10 +4,10 @@
 // alleen pure helpers zijn te testen – dezelfde reden waarom `lib/selectie.ts` los staat van het
 // documentpaneel. Het component eromheen doet alleen nog weergave.
 
-import type { DocumentSamenvatting } from "./types";
+import type { DocumentSamenvatting, WerkgebiedEenheid } from "./types";
 import { bepalingKort } from "./herkomst";
 
-export type Weergave = "te-beoordelen" | "af-te-ronden" | "afgerond" | "alles";
+export type Weergave = "te-beoordelen" | "af-te-ronden" | "afgerond" | "niet-geannoteerd" | "alles";
 
 /** De weergaven volgen de weg van een annotatie: eerst beoordelen, dan afronden. "Te doen" heette de eerste vroeger,
  *  maar afronden is ook nog te doen. De eerste drie sluiten elkaar uit; *Alles* telt ook een laag zonder markeringen. */
@@ -18,8 +18,50 @@ export const WEERGAVEN: { waarde: Weergave; label: string }[] = [
   { waarde: "alles", label: "Alles" },
 ];
 
-export function weergaveUitParam(param: string | null | undefined): Weergave {
-  return WEERGAVEN.find((w) => w.waarde === param)?.waarde ?? "te-beoordelen";
+/** In een werkgebied komt *Nog niet geannoteerd* erbij, vóór *Alles* (keuze 1 van het plan annotaties-en-begrippen-
+ *  scheiden): de werkvoorraad weet wat er ligt, dus een nieuw werkgebied is geen leeg overzicht. Buiten een werkgebied is
+ *  er geen selectie en dus niets dat nog niet geannoteerd is. */
+export function weergavenVoor(metWerkgebied: boolean): { waarde: Weergave; label: string }[] {
+  if (!metWerkgebied) return WEERGAVEN;
+  return [...WEERGAVEN.slice(0, 3), { waarde: "niet-geannoteerd", label: "Nog niet geannoteerd" }, WEERGAVEN[3]];
+}
+
+export function weergaveUitParam(param: string | null | undefined, metWerkgebied = false): Weergave {
+  return weergavenVoor(metWerkgebied).find((w) => w.waarde === param)?.waarde ?? "te-beoordelen";
+}
+
+/** Een eenheid van het werkgebied zonder laag: nog niet geannoteerd, of geannoteerd zonder dat er iets uit kwam. Een
+ *  eenheid met een laag staat er al als kaart. */
+export interface OpenEenheid {
+  bron_iri: string;
+  label: string;
+  regeling: string;
+  bwbId: string;
+  soort: "nieuw" | "leeg";
+}
+
+export function openEenheden(eenheden: readonly WerkgebiedEenheid[]): OpenEenheid[] {
+  return eenheden
+    .filter((e) => e.lagen.length === 0 && (e.stand.status === "nieuw" || e.stand.status === "zonder_markeringen"))
+    .map((e) => ({ bron_iri: e.bron_iri, label: e.label, regeling: e.regeling, bwbId: e.bwb_id,
+      soort: e.stand.status === "nieuw" ? "nieuw" as const : "leeg" as const }));
+}
+
+/** Welke open eenheden een weergave toont: *Nog niet geannoteerd* de nieuwe, *Alles* ook wat zonder markeringen bleef. */
+export function openInWeergave(e: OpenEenheid, weergave: Weergave): boolean {
+  if (weergave === "niet-geannoteerd") return e.soort === "nieuw";
+  return weergave === "alles";
+}
+
+/** Zoeken in de open eenheden op dezelfde manier als in de kaarten: regeling, label en BWB-id, woord voor woord. */
+export function zoekOpen(eenheden: OpenEenheid[], term: string): OpenEenheid[] {
+  const woorden = term.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (woorden.length === 0) return eenheden;
+  return eenheden.filter((e) => {
+    const hooiberg = [e.regeling, e.label, e.bwbId].join(" ").toLowerCase();
+    const heleWoorden = hooiberg.split(/[^\p{L}\p{N}]+/u);
+    return woorden.every((w) => (w.length <= 2 ? heleWoorden.includes(w) : hooiberg.includes(w)));
+  });
 }
 
 /** De naam waaronder een annotatie in beeld komt, met dezelfde terugval als de server hanteert:
@@ -51,6 +93,7 @@ export function inWeergave(d: DocumentSamenvatting, weergave: Weergave): boolean
   if (weergave === "te-beoordelen") return isTeBeoordelen(d);
   if (weergave === "af-te-ronden") return isKlaarOmAfTeRonden(d);
   if (weergave === "afgerond") return d.status !== "in_review";
+  if (weergave === "niet-geannoteerd") return false;
   return true;
 }
 
@@ -58,6 +101,7 @@ const UITLEG: Record<Weergave, string> = {
   "te-beoordelen": "Bepalingen met markeringen die je nog moet beoordelen, rood eerst.",
   "af-te-ronden": "Alle markeringen zijn beoordeeld; alleen het afronden ontbreekt. Dat doe je in de annotatie zelf.",
   afgerond: "Bepalingen waarvan een jurist de annotatie heeft afgerond, per regeling.",
+  "niet-geannoteerd": "Bepalingen uit de analysebronnen van het werkgebied waar nog geen annotatie op ligt. Annoteren vraag je Lex.",
   alles: "Alle bepalingen met een annotatie, per regeling.",
 };
 
@@ -72,6 +116,7 @@ export function legeWeergave(weergave: Weergave): string {
   if (weergave === "te-beoordelen") return "Niets meer te beoordelen.";
   if (weergave === "af-te-ronden") return "Niets af te ronden.";
   if (weergave === "afgerond") return "Nog niets afgerond.";
+  if (weergave === "niet-geannoteerd") return "Alles in de analysebronnen is geannoteerd.";
   return "Geen annotatie die hierop past.";
 }
 
@@ -192,4 +237,28 @@ export function kleurstrip(
     .filter(([k, n]) => n > 0 && !volgorde.includes(k))
     .map(([klasse, aantal]) => ({ klasse, aantal }));
   return [...bekend, ...rest];
+}
+
+/** De lagen per regeling, met de open eenheden van dezelfde regeling erachter; een regeling met alleen open eenheden
+ *  komt na de andere (het overzicht van een werkgebied, plan annotaties-en-begrippen-scheiden A3). */
+export function groepeerMetOpen(docs: DocumentSamenvatting[], open: readonly OpenEenheid[]):
+  (Regeling & { open: OpenEenheid[] })[] {
+  const groepen = groepeerPerRegeling(docs).map((g) => ({ ...g, open: [] as OpenEenheid[] }));
+  for (const e of open) {
+    let g = groepen.find((x) => x.bwbId === e.bwbId);
+    if (!g) {
+      g = { bwbId: e.bwbId, naam: e.regeling || e.bwbId, documenten: [], open: [] };
+      groepen.push(g);
+    }
+    g.open.push(e);
+  }
+  return groepen;
+}
+
+/** De URL van `/annotaties` bij een weergave en een werkgebied; de standaard blijft weg. */
+export function overzichtUrl(weergave: Weergave, werkgebiedId?: string): string {
+  const qs = new URLSearchParams();
+  if (weergave !== "te-beoordelen") qs.set("weergave", weergave);
+  if (werkgebiedId) qs.set("werkgebied", werkgebiedId);
+  return qs.size ? `/annotaties?${qs}` : "/annotaties";
 }

@@ -408,6 +408,30 @@ export interface DocumentSamenvatting {
   /** Markeringen bij een oudere versie van de wettekst. */
   verouderd?: number;
   updated?: string | null;
+  /** Alleen in het overzicht van een werkgebied: de rol van de bron waar de laag onder valt. */
+  rol?: "analyseren" | "context";
+}
+
+/** Een annotatie-eenheid van een werkgebied (plan annotaties-en-begrippen-scheiden A1): wat de werkvoorraad telt, met
+ *  de laagsleutels die erbij horen. */
+export interface WerkgebiedEenheid {
+  bron_iri: string;
+  label: string;
+  regeling: string;
+  bwb_id: string;
+  rol: "analyseren" | "context";
+  stand: { status: "afgerond" | "te_beoordelen" | "beoordeeld" | "zonder_markeringen" | "nieuw" };
+  lagen: string[];
+}
+
+/** `GET /v1/annotatie/node-lagen?werkgebied_id=`: de lagen van het werkgebied en zijn eenheden. */
+export interface WerkgebiedLagen {
+  werkgebied_id: string;
+  naam: string;
+  lagen: DocumentSamenvatting[];
+  eenheden: WerkgebiedEenheid[];
+  volledig: boolean;
+  open_punten: string[];
 }
 
 /** Lex hergebruikte (een deel van) de gedeelde laag: die leden waren al geannoteerd en de wettekst
