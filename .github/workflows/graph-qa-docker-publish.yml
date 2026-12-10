@@ -54,8 +54,13 @@ jobs:
       - run: uv run --locked --no-build pytest -q
       # De image-build installeert `.[otel]` en spaCy; `dev` en `mcp` draaien mee omdat de stdio-MCP en
       # de tests uit dezelfde lock komen.
+      # Tijdelijke uitzondering (10 dec 2026, opnieuw bekijken uiterlijk 10 jan 2027): orjson 3.11.9 komt alleen
+      # transitief binnen (langgraph-checkpoint, langsmith, langchain) en voor PYSEC-2026-4403, -4405 en -4406 bestaat
+      # nog geen versie met een fix. Komt die er, werk orjson dan bij en haal deze drie --ignore-vuln weg.
       - name: pip-audit (faalt bij bekende kwetsbaarheden)
-        run: uv run --extra dev --extra mcp --extra otel --extra nlp --locked --no-build --with pip-audit pip-audit
+        run: >-
+          uv run --extra dev --extra mcp --extra otel --extra nlp --locked --no-build --with pip-audit pip-audit
+          --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406
 
   build-and-push:
     needs: test
