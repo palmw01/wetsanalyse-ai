@@ -336,8 +336,10 @@ async def test_een_stap_buiten_het_werkgebied_vraagt_een_reden(client):
     assert s["inhoud"]["stappen"][0]["buiten_werkgebied"]["reden"].startswith("Betalen")
     w = (await client.get(f"/v1/werkgebieden/{wg['id']}")).json()
     assert w["scenarios"]["scenarios"][0]["buiten_werkgebied"] == 1
+    # Zonder reden valt de stap er ook buiten (besluit gebruiker 10 dec 2026).
     r = await client.post(_url(wg), json={"inhoud": _happy(wg, happy=False, stappen=[{**buiten, "buiten_werkgebied": {"reden": ""}}])})
-    assert r.status_code == 422
+    assert r.status_code == 201, r.text
+    assert r.json()["inhoud"]["stappen"][0]["buiten_werkgebied"] == {"reden": ""}
 
 
 async def test_een_werkgebied_wissen_wist_zijn_scenarios(client):

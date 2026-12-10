@@ -36,10 +36,10 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("een nieuwe betekenis", () => {
-  it("vraagt een reden; geldig vanaf gaat mee, en de opvolger opent", async () => {
+  it("met een optionele reden; geldig vanaf gaat mee, en de opvolger opent", async () => {
     const { onKlaar } = toon("nieuw");
     const knop = screen.getByText("Maak opvolger") as HTMLButtonElement;
-    expect(knop.disabled).toBe(true);
+    expect(knop.disabled).toBe(false);
     fireEvent.change(screen.getByLabelText("Reden voor de nieuwe betekenis"), { target: { value: " wetswijziging " } });
     fireEvent.change(screen.getByLabelText("Geldig vanaf"), { target: { value: "2027-01-01" } });
     fireEvent.click(knop);

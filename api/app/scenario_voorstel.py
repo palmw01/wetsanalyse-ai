@@ -111,7 +111,7 @@ def relaties_per_rechtsfeit(relaties: Iterable[dict], markeringen: set[str]) -> 
 
 def _gevolgen(stap: dict, per_feit: dict[str, list[dict]], elementen: dict[str, dict]) -> tuple[list[dict], list[dict]]:
     """De rechtsgevolgen van één stap uit de relaties, en de gaten."""
-    if (stap.get("buiten_werkgebied") or {}).get("reden"):
+    if stap.get("buiten_werkgebied"):
         return [], [gat("buiten_werkgebied")]
     feit = stap.get("rechtsfeit") or {}
     m = feit.get("markering_id", "")

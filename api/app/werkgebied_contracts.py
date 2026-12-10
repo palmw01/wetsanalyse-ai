@@ -156,15 +156,6 @@ def _typologie(v: str) -> str:
     return v
 
 
-def toets_activiteiten(keuze: "ActiviteitenKeuze | None", aanleiding_code: str) -> None:
-    """Elke afwijking van het advies bij deze aanleiding draagt een reden (422 anders). Zonder advies geen eis."""
-    if keuze is None:
-        return
-    zonder = [c for c in startactiviteiten.afwijkingen(keuze.gekozen, aanleiding_code) if not keuze.redenen.get(c)]
-    if zonder:
-        raise ValueError(f"geef een reden bij de afwijking van het advies: {', '.join(zonder)}")
-
-
 class WerkgebiedInvoer(BaseModel):
     naam: str = Field(min_length=1, max_length=200)
     analysevraag: str = Field(default="", max_length=4000)
@@ -197,11 +188,6 @@ class WerkgebiedInvoer(BaseModel):
     # staat (15 nov 2026). Zo hangt het niet af van de werkplek in de browser. Wordt niet bij het werkgebied bewaard.
     gesprek_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9-]{1,64}$")
     deelvragen: list[DeelvraagBijAanmaken] = Field(default_factory=list, max_length=20)
-
-    @model_validator(mode="after")
-    def _activiteiten(self) -> "WerkgebiedInvoer":
-        toets_activiteiten(self.activiteiten, self.aanleiding_code)
-        return self
 
     @field_validator("peildatum")
     @classmethod
@@ -475,8 +461,6 @@ class DeelvraagWijziging(BaseModel):
 
     @model_validator(mode="after")
     def _afwijzen(self) -> DeelvraagWijziging:
-        if self.status == DeelvraagStatus.afgewezen and not self.reden.strip():
-            raise ValueError("afwijzen vraagt een reden")
         if self.status == DeelvraagStatus.vervangen:
             raise ValueError("een deelvraag wordt alleen vervangen door een voorstel over te nemen")
         return self

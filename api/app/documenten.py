@@ -5,7 +5,7 @@ geven alle routes 404, behalve `GET /v1/documenten/stand` (`{aan: false}`), zoda
 
 De gebruikersroutes zijn per gebruiker gescopet zoals `/v1/gesprekken/*`: het privédocument van een ander is een 404. Een
 document dat in een werkgebied gedeeld is (`PUT /{id}/werkgebied`, plan fase 5, 5e), leest iedere gebruiker; delen, privé
-maken en verwijderen doet alleen wie het uploadde (403 voor een ander). De beheerroutes geven alleen metadata (K9); verwijderen vraagt een beheerder met 2FA en een reden. De store
+maken en verwijderen doet alleen wie het uploadde (403 voor een ander). De beheerroutes geven alleen metadata (K9); verwijderen vraagt een beheerder met 2FA; een reden is optioneel. De store
 (`documenten_store.py`) toetst en bewaart; deze router leest alleen het verzoek.
 """
 from __future__ import annotations
@@ -273,13 +273,13 @@ async def zet_instellingen(body: BeleidIn, door: str = Depends(beheerder_met_2fa
 
 @admin_router.delete("")
 async def beheer_verwijder_van(eigenaar: str = Query(min_length=1, max_length=64),
-                               reden: str = Query(min_length=3, max_length=500),
+                               reden: str = Query("", max_length=500),
                                door: str = Depends(beheerder_met_2fa)) -> dict[str, Any]:
-    """Alles van één gebruiker (bij vertrek), met een verplichte reden."""
+    """Alles van één gebruiker (bij vertrek); de reden is optioneel."""
     return await store.verwijder_alles_van(eigenaar, door, reden)
 
 
 @admin_router.delete("/{document_id}")
-async def beheer_verwijder(document_id: str, reden: str = Query(min_length=3, max_length=500),
+async def beheer_verwijder(document_id: str, reden: str = Query("", max_length=500),
                            door: str = Depends(beheerder_met_2fa)) -> dict[str, Any]:
     return await store.verwijder(document_id, door, rol="beheerder", reden=reden)

@@ -24,12 +24,11 @@ def test_een_waardebereik_heeft_een_vorm():
         Waardebereik(soort="kleur")
 
 
-def test_een_klassekeuze_is_een_jas_klasse_met_een_reden():
+def test_een_klassekeuze_is_een_jas_klasse_met_een_optionele_reden():
     assert KlasseKeuze(klasse="Variabele en variabelewaarde", reden="ja/nee-kenmerk").reden == "ja/nee-kenmerk"
     with pytest.raises(ValidationError):
         KlasseKeuze(klasse="Kenmerk", reden="x")
-    with pytest.raises(ValidationError):
-        KlasseKeuze(klasse="Rechtsobject", reden="  ")
+    assert KlasseKeuze(klasse="Rechtsobject", reden="  ").reden == ""  # optioneel (besluit gebruiker 10 dec 2026)
     assert BegripInhoud(naam="x").waardebereik is None
 
 

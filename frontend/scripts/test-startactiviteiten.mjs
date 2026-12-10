@@ -11,7 +11,7 @@
  *  - het advies bij de aanleiding staat er als voorstel van Lex, met de notities en het open punt; de set is nog niet
  *    gekozen (Lex beslist niet);
  *  - *Overnemen* stuurt precies het advies, zonder redenen;
- *  - aanpassen: een afwijking zonder reden houdt *Opslaan* tegen; met redenen gaat de set in methodevolgorde mee;
+ *  - aanpassen: een reden bij een afwijking is optioneel; met redenen gaat de set in methodevolgorde mee;
  *  - de afwijkingen staan daarna met hun reden in het blok (axe);
  *  - op het overzicht is het blok alleen-lezen, met *Dossier* als verwijzing, zoals de analyseopdracht (8 dec 2026);
  *  - aanleiding, context en doel (startactiviteit a) staan alleen in dit blok, niet in de analyseopdracht;
@@ -129,15 +129,14 @@ try {
   assert.equal(await kaart.getByText(ADVIES.open_punt).count(), 0, "na de keuze geen open punt meer");
   await kaart.locator("[data-startactiviteiten-set]").getByText("alleen gegevensmodel en regelmodel").waitFor();
 
-  // Aanpassen: 6 eruit, 3c erbij. Zonder redenen kan opslaan niet.
+  // Aanpassen: 6 eruit, 3c erbij. Een reden is optioneel.
   await kaart.getByRole("button", { name: "Startactiviteiten bewerken" }).click();
   const form = kaart.locator("[data-startactiviteiten-formulier]");
   await form.locator('[data-activiteit="6"]').uncheck();
   await form.locator('[data-activiteit="3c"]').check();
   const opslaan = form.getByRole("button", { name: "Opslaan" });
-  assert.equal(await opslaan.isDisabled(), true, "een afwijking zonder reden houdt opslaan tegen");
+  assert.equal(await opslaan.isDisabled(), false, "een afwijking zonder reden houdt opslaan niet tegen");
   await form.locator('[data-reden="6"]').fill("Geen gegevensmodel nodig");
-  assert.equal(await opslaan.isDisabled(), true, "nog één afwijking zonder reden");
   await form.locator('[data-reden="3c"]').fill("Scenario's lopen mee");
   await toetsToegankelijkheid(page, "werkgebied – startactiviteiten (aanpassen)", { binnen: '[data-kaart="startactiviteiten"]' });
   await opslaan.click();
@@ -171,7 +170,7 @@ try {
 
   assert.deepEqual(errors, []);
   controleerOnbekend();
-  console.log("Browser OK: alleen-lezen op het overzicht, bewerken op het dossier; het advies als voorstel met notities en open punt (axe); overnemen; aanpassen vraagt een reden per afwijking en bewaart in methodevolgorde; pas na Bewerken en Opslaan, de typologie als code; smal scherm.");
+  console.log("Browser OK: alleen-lezen op het overzicht, bewerken op het dossier; het advies als voorstel met notities en open punt (axe); overnemen; aanpassen met een optionele reden per afwijking bewaart in methodevolgorde; pas na Bewerken en Opslaan, de typologie als code; smal scherm.");
 } finally {
   await browser.close();
 }

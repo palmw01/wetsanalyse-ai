@@ -138,11 +138,14 @@ async def _klaar(client):
 
 
 @pytest.mark.parametrize("body", [{}, {"reden": ""}, {"reden": "   "}])
-async def test_accorderen_zonder_reden_kan_niet(client, body):
+async def test_accorderen_mag_zonder_reden(client, body):
+    """De reden is optioneel (besluit gebruiker 10 dec 2026): wie accordeerde staat in de revisie, de reden is leeg."""
     wg, b = await _klaar(client)
     r = await client.post(_url(wg, b, "accorderen"), json={"verwachte_revisie": b["revisie"], **body})
-    assert r.status_code == 422
-    assert (await client.get(_url(wg, b))).json()["status"] == "concept"
+    assert r.status_code == 200, r.text
+    assert (await client.get(_url(wg, b))).json()["status"] == "geaccordeerd"
+    [revisie, *_] = (await client.get(_url(wg, b, "revisies"))).json()["revisies"]
+    assert (revisie["actie"], revisie["detail"]["reden"]) == ("begrip-geaccordeerd", "")
 
 
 async def test_de_reden_staat_in_de_revisie_en_de_audit(client):

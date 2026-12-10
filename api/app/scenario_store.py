@@ -292,8 +292,17 @@ async def stappen_in(conn, werkgebied_id: str) -> dict[str, dict]:
             if st.get("id"):
                 uit[st["id"]] = {"id": st["id"], "scenario_id": r.id, "sid": s, "nr": f"{s}.{n}",
                                  "gebeurtenis": st.get("gebeurtenis", ""), "met_bron": bool(st.get("bronnen")),
-                                 "buiten_werkgebied": ((st.get("buiten_werkgebied") or {}).get("reden") or "")}
+                                 "buiten_werkgebied": buiten_tekst(st)}
     return uit
+
+
+def buiten_tekst(stap: dict) -> str:
+    """Wat er over een stap buiten het werkgebied te zeggen valt: de reden, of zonder reden dat hij erbuiten valt (de reden
+    is optioneel, besluit gebruiker 10 dec 2026). Leeg als de stap binnen het werkgebied valt."""
+    b = stap.get("buiten_werkgebied")
+    if not b:
+        return ""
+    return (b.get("reden") or "").strip() or "valt buiten het werkgebied"
 
 
 async def stap_van(conn, werkgebied_id: str, scenario_id: str, stap_id: str) -> dict:

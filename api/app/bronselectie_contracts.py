@@ -74,8 +74,6 @@ class KandidaatBesluit(BaseModel):
     def _velden(self):
         if self.besluit in ("opnemen", "loskoppelen") and self.verwachte_revisie is None:
             raise ValueError("verwachte_revisie is verplicht bij opnemen en loskoppelen")
-        if self.besluit == "uitsluiten" and not self.reden.strip():
-            raise ValueError("uitsluiten vraagt een reden")
         return self
 
 

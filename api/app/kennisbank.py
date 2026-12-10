@@ -236,7 +236,7 @@ async def wijzig_route(document_id: str, body: Wijziging, door: str = Depends(be
 
 class Intrekken(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    reden: str = Field(min_length=3, max_length=500)
+    reden: str = Field(default="", max_length=500)
 
 
 @admin_router.post("/{document_id}/herbeoordeeld")

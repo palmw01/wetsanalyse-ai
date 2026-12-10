@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Deelvraag, Werkgebied } from "@/lib/types";
 
-const api = vi.hoisted(() => ({ slaDeelvragenOp: vi.fn(), wijzigDeelvraag: vi.fn(), haalBronselectie: vi.fn() }));
+const api = vi.hoisted(() => ({ slaDeelvragenOp: vi.fn(), wijzigDeelvraag: vi.fn(), haalBronselectie: vi.fn(), haalScenarioControle: vi.fn() }));
 vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), ...api }));
 
 import { Deelvragen } from "./Deelvragen";
@@ -33,6 +33,7 @@ beforeEach(() => {
   for (const f of Object.values(api)) f.mockReset();
   api.slaDeelvragenOp.mockResolvedValue({});
   api.wijzigDeelvraag.mockResolvedValue({});
+  api.haalScenarioControle.mockResolvedValue(null);
   api.haalBronselectie.mockResolvedValue({
     modus: "deelvragen", deelvragen: [{ id: "d1", klaar: true, status: "beoordeeld", opnieuw_bekijken: false }, { id: "d2", klaar: false, status: "niet_gestart" }],
   });
@@ -111,15 +112,29 @@ describe("de voorstellen van Lex", () => {
     expect(muteer).toHaveBeenCalledWith(expect.any(Function), { gelukt: "Deelvraag vervangen; haar bronnen en begrippen gingen mee." });
   });
 
-  it("afwijzen vraagt een reden; annuleren klapt het formulier dicht", async () => {
+  it("afwijzen met een optionele reden; annuleren klapt het formulier dicht", async () => {
     render(h(Deelvragen, { wg: wg([dv("d9", "Extra?", { status: "voorgesteld", herkomst: "lex" })]), muteer: maakMuteer() }));
     fireEvent.click(screen.getByLabelText("Afwijzen: Extra?"));
     fireEvent.click(screen.getByText("Annuleren"));
     fireEvent.click(screen.getByLabelText("Afwijzen: Extra?"));
     const knop = screen.getByText("Afwijzen") as HTMLButtonElement;
-    expect(knop.disabled).toBe(true);
-    fireEvent.change(screen.getByPlaceholderText("Waarom hoort dit er niet bij?"), { target: { value: " valt erbuiten " } });
+    expect(knop.disabled).toBe(false);
+    fireEvent.change(screen.getByPlaceholderText("Waarom hoort dit er niet bij? (optioneel)"), { target: { value: " valt erbuiten " } });
     fireEvent.click(knop);
     await waitFor(() => expect(api.wijzigDeelvraag).toHaveBeenCalledWith("wg1", "d9", { status: "afgewezen", reden: "valt erbuiten" }, 7));
+  });
+});
+
+describe("buiten het scenario", () => {
+  it("zonder reden krijgt de deelvraag een vaste zin, want de tekst is de markering", async () => {
+    api.haalScenarioControle.mockResolvedValue({
+      deelvragen_zonder_stap: [{ id: "d1", vraag: "Wie betaalt?", soort: "direct", stap_verdwenen: false }],
+      stappen_zonder_deelvraag: [], scenarios_zonder_happy: [], in_orde: false,
+      telling: { deelvragen: 1, stappen: 0, scenarios: 0, deelvragen_buiten_scenario: 0, stappen_buiten_werkgebied: 0 },
+    });
+    render(h(Deelvragen, { wg: wg([dv("d1", "Wie betaalt?")]), muteer: maakMuteer() }));
+    fireEvent.click(await screen.findByText("Buiten het scenario…"));
+    fireEvent.click(document.querySelector("[data-reden-bewaar]")!);
+    await waitFor(() => expect(api.wijzigDeelvraag).toHaveBeenCalledWith("wg1", "d1", { buiten_scenario: "valt buiten het scenario" }, 7));
   });
 });

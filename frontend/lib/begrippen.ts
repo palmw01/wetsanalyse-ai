@@ -75,6 +75,13 @@ export const OORDEEL_TOON: Record<VoorbeeldOordeel, "groen" | "rood" | "geel"> =
   onzeker: "geel",
 };
 
+/** De voorbeelden op oordeel: eerst wat eronder valt, dan wat er niet onder valt, dan de twijfel (de volgorde van
+ *  `OORDEEL_LABEL`). Binnen een oordeel blijft de volgorde waarin ze zijn ingevoerd. */
+export function voorbeeldenOpOordeel<T extends { oordeel: VoorbeeldOordeel }>(voorbeelden: readonly T[]): T[] {
+  const rang = Object.keys(OORDEEL_LABEL) as VoorbeeldOordeel[];
+  return [...voorbeelden].sort((a, b) => rang.indexOf(a.oordeel) - rang.indexOf(b.oordeel));
+}
+
 export const KOPPELROL_LABEL: Record<KoppelRol, string> = {
   duiding: "Duidt dit begrip aan",
   afgeleid: "Afleidingsregel die dit begrip afleidt",

@@ -29,11 +29,9 @@ class Bevestigingen(KoppelSelectie):
 
 class BuitenBehandeling(BaseModel):
     element_ids: list[str] = Field(min_length=1, max_length=500)
-    reden: str = Field(min_length=1, max_length=2000)
+    reden: str = Field(default="", max_length=2000)
 
     @field_validator("reden")
     @classmethod
     def _reden(cls, v: str) -> str:
-        if not v.strip():
-            raise ValueError("reden is verplicht")
         return v.strip()

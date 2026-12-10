@@ -387,8 +387,8 @@ try {
   await openPassages(0);
   assert.deepEqual(bulkOp, [2]);
   await zie("Alles is er");
-  // Accorderen vraagt een reden: zonder blijft de knop uit, en de reden gaat mee.
-  assert.equal(await page.getByRole("button", { name: "Accorderen" }).isDisabled(), true);
+  // De reden is optioneel: de knop staat aan, en een reden gaat mee.
+  assert.equal(await page.getByRole("button", { name: "Accorderen" }).isDisabled(), false);
   await page.getByLabel("Reden van accorderen").fill("Getoetst aan de bron.");
   await page.getByRole("button", { name: "Accorderen" }).click();
   await zie("Geaccordeerd door browser-test");

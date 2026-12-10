@@ -152,7 +152,6 @@ async def test_uitsluiten_bij_een_deelvraag_raakt_de_andere_niet_en_overal_wel(c
                                        _kd(ONE, "kern", deelvragen=[ids[0], ids[2]])])
     ov = await _overzicht(client, wg)
     art, one = _kid(_dq(ov, ids[0]), ART)["id"], _kid(_dq(ov, ids[0]), ONE)["id"]
-    await _besluit(client, wg, ids[0], art, "uitsluiten", verwacht=422)            # reden verplicht
     ov = await _besluit(client, wg, ids[0], art, "uitsluiten", reden="Gaat over aanslagen, niet over termijnen.")
     assert _kid(_dq(ov, ids[0]), ART)["stand"] == "uitgesloten"
     assert _kid(_dq(ov, ids[2]), ART)["stand"] == "voorgesteld"

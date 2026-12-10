@@ -289,7 +289,7 @@ function AfwijzenKnop({ onAfwijzen }: { onAfwijzen: (reden: string) => void }) {
   }
   return (
     <FormRij className="w-full">
-      <Field label="Reden" hint="komt alleen in het logboek">
+      <Field label="Reden (optioneel)">
         <Input
           type="text"
           autoFocus

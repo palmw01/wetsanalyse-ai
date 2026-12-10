@@ -138,7 +138,7 @@ export function teBewaren(i: ScenarioInhoud): ScenarioInhoud {
         grondslag: g.grondslag ? { relatie_id: g.grondslag.relatie_id } : null,
       })),
       bronnen: s.bronnen.map(verw),
-      buiten_werkgebied: s.buiten_werkgebied?.reden.trim() ? { reden: s.buiten_werkgebied.reden.trim() } : null,
+      buiten_werkgebied: s.buiten_werkgebied ? { reden: s.buiten_werkgebied.reden.trim() } : null,
     })),
   };
 }

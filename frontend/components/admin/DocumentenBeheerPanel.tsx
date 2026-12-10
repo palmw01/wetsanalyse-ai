@@ -21,7 +21,7 @@ import {
 } from "@/lib/documenten";
 
 /** Beheer › Documenten (ADR-019 D9): alle eigen documenten met eigenaar en metadata, nooit de inhoud (K9); de som per
- *  eigenaar; verwijderen van één document of alles van een gebruiker, altijd met een reden; de limieten en de
+ *  eigenaar; verwijderen van één document of alles van een gebruiker, met een reden als je wilt; de limieten en de
  *  bewaartermijn; en de audit, filterbaar op gebruiker en handeling. Achter het admin-token; verwijderen en instellen
  *  vraagt 2FA (de BFF en de api toetsen het). */
 export function DocumentenBeheerPanel() {
@@ -105,22 +105,22 @@ export function DocumentenBeheerPanel() {
   );
 }
 
-/** Verwijderen met een verplichte reden (D9): de eerste klik opent het veld, *Verwijderen* met een reden voert uit. */
+/** Verwijderen met een optionele reden (besluit gebruiker 10 dec 2026): de eerste klik opent het veld, *Verwijderen*
+ *  voert uit, met of zonder reden. De audit legt vast wie wat verwijderde. */
 function RedenVerwijderen({ label, knop, onBevestig }: { label: string; knop: string; onBevestig: (reden: string) => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [reden, setReden] = useState("");
   const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState<string | null>(null);
   if (!open) return <Button size="sm" variant="danger" onClick={() => setOpen(true)} aria-label={label}>{knop}…</Button>;
-  const geldig = reden.trim().length >= 3;
   return (
     <div className="flex w-full flex-col gap-2" data-reden-verwijderen>
-      <Field label="Reden (verplicht, staat in de audit)">
+      <Field label="Reden (optioneel, staat in de audit)">
         <Input value={reden} onChange={(e) => setReden(e.target.value)} maxLength={500} autoFocus data-reden />
       </Field>
       {fout && <Melding type="fout" compact>{fout}</Melding>}
       <FormKnoppen>
-        <Button size="sm" variant="danger" disabled={!geldig || bezig} onClick={async () => {
+        <Button size="sm" variant="danger" disabled={bezig} onClick={async () => {
           setBezig(true);
           setFout(null);
           try {

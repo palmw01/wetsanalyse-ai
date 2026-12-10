@@ -82,10 +82,8 @@ async def test_de_drie_signalen_en_een_besluit(client):
     assert vervangen["sleutel"] == f"vervangen_begrip:{oud['id']}"
     assert vervangen["opvolger"]["id"] == opvolger["id"] and "S01.1" in vervangen["melding"]
 
-    # Hoort er niet in: met een reden verdwijnt het signaal; zonder reden of voor iets dat er niet is, niet.
+    # Hoort er niet in: het signaal verdwijnt (de reden is optioneel (besluit gebruiker 10 dec 2026)); voor iets dat er niet is, niet.
     besluit_url = _url(wg, s["id"], "signalen", "besluiten")
-    r = await client.post(besluit_url, json={"sleutel": f"begrip_zonder_stap:{schuld['id']}", "reden": " "})
-    assert r.status_code == 422
     r = await client.post(besluit_url, json={"sleutel": "begrip_zonder_stap:bestaat-niet", "reden": "x"})
     assert r.status_code == 422 and r.json()["detail"]["fout"] == "onbekend_signaal"
     r = await client.post(besluit_url, json={"sleutel": f"begrip_zonder_stap:{schuld['id']}",
@@ -203,9 +201,7 @@ async def test_een_naspeling_met_een_open_punt_aan_de_stap(client):
     assert r.status_code == 200 and r.json()["id"] == n["id"]
 
     oordeel = lambda stap, **b: client.post(_url(wg, s["id"], "naspelingen", n["id"], "oordelen"), json={"stap_id": stap, **b})  # noqa: E731
-    # Onduidelijk zonder reden: geweigerd. Een onbekende stap: 404.
-    assert (await oordeel(st1, oordeel="onduidelijk")).status_code == 422
-    assert (await oordeel(st1, oordeel="onduidelijk", reden=" ")).status_code == 422
+    # Een onbekende stap: 404. (Onduidelijk mag zonder reden (besluit gebruiker 10 dec 2026).)
     assert (await oordeel("st-0000000000", oordeel="klopt")).status_code == 404
 
     r = await oordeel(st1, oordeel="klopt")

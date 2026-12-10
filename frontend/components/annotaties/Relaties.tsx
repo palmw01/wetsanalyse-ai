@@ -203,7 +203,7 @@ function RelatieRij({ regel, gebruiker, bediening, doe, nadruk = false }: {
           if (await stuur(() => bediening.beslis(r, "reject", reden.trim()))) { setAfwijzen(false); setReden(""); }
         }}>
           <Input autoFocus value={reden} onChange={(e) => setReden(e.target.value)} maxLength={2000}
-            placeholder="Waarom niet? (mag leeg)" aria-label={`Reden om “${naam}” af te wijzen`} />
+            placeholder="Waarom niet? (optioneel)" aria-label={`Reden om “${naam}” af te wijzen`} />
           <BewerkVoet submit onAnnuleer={() => { setAfwijzen(false); setReden(""); }} bezig={bezig} gewijzigd
             opslaanTekst="Afwijzen" />
         </form>

@@ -379,7 +379,7 @@ function StapFormulier({ stap, werkgebiedId, nieuw = false, onSluit, bewaar }: {
     begin,
     opslaan: (c) => bewaar({
       ...stap, gebeurtenis: c.gebeurtenis.trim(), moment: c.moment.trim(), soort: c.soort, toelichting: c.toelichting,
-      buiten_werkgebied: c.buiten && c.reden.trim() ? { reden: c.reden.trim() } : null,
+      buiten_werkgebied: c.buiten ? { reden: c.reden.trim() } : null,
       rechtsfeit: c.begrip_id || stap.rechtsfeit?.markering_id
         ? { markering_id: stap.rechtsfeit?.markering_id ?? "", begrip_id: c.begrip_id } : null,
       toestand_voor: c.voor.filter(telt).map(alsBetrekking), toestand_na: c.na.filter(telt).map(alsBetrekking),
@@ -477,7 +477,7 @@ function StapFormulier({ stap, werkgebiedId, nieuw = false, onSluit, bewaar }: {
         Valt buiten het werkgebied
       </label>
       {c.buiten && (
-        <Field label="Waarom buiten het werkgebied" required>
+        <Field label="Waarom buiten het werkgebied (optioneel)">
           <AutoTextarea value={c.reden} rows={2} maxLength={4000} onChange={(e) => b.zet({ ...c, reden: e.target.value })} />
         </Field>
       )}
@@ -485,7 +485,7 @@ function StapFormulier({ stap, werkgebiedId, nieuw = false, onSluit, bewaar }: {
         <AutoTextarea value={c.toelichting} rows={2} maxLength={4000} onChange={(e) => b.zet({ ...c, toelichting: e.target.value })} />
       </Field>
       <BewerkVoet onAnnuleer={b.annuleer} onOpslaan={() => void b.slaOp()} bezig={b.bezig}
-        gewijzigd={(nieuw || b.gewijzigd) && !!c.gebeurtenis.trim() && (!c.buiten || !!c.reden.trim())}
+        gewijzigd={(nieuw || b.gewijzigd) && !!c.gebeurtenis.trim()}
         opslaanTekst={nieuw ? "Toevoegen" : "Opslaan"} fout={b.fout} />
     </div>
   );

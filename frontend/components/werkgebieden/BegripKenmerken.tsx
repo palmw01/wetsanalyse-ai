@@ -87,10 +87,9 @@ function kenmerkenVan(i: BegripInhoud) {
 
 type Kenmerken = ReturnType<typeof kenmerkenVan>;
 
-/** Wat opslaan tegenhoudt: een andere klasse zonder reden, een opsomming zonder waarden, een geldigheid die omkeert. */
-function kenmerkenFouten(c: Kenmerken, begrip: Begrip) {
+/** Wat opslaan tegenhoudt: een opsomming zonder waarden, een geldigheid die omkeert. De reden bij een andere klasse is optioneel. */
+function kenmerkenFouten(c: Kenmerken) {
   return {
-    zonderReden: !!c.klasse && c.klasse !== begrip.klasse?.afgeleid && !c.reden.trim(),
     zonderWaarden: c.soort === "opsomming" && !c.waarden.trim(),
     omgekeerd: !!c.geldig_vanaf && !!c.geldig_tot && c.geldig_tot < c.geldig_vanaf,
   };
@@ -103,7 +102,7 @@ function KenmerkenFormulier({ b, begrip, andere }: {
 }) {
   const c = b.concept;
   const zet = (v: Partial<Kenmerken>) => b.zet({ ...c, ...v });
-  const { zonderReden, zonderWaarden, omgekeerd } = kenmerkenFouten(c, begrip);
+  const { zonderWaarden, omgekeerd } = kenmerkenFouten(c);
   return (
         <div className="space-y-4" role="group" aria-label="Kenmerken bewerken" onKeyDown={b.toetsen(false)}>
           <Field label="Klasse" hint={begrip.klasse?.afgeleid ? `uit de passages: ${begrip.klasse.afgeleid}` : "nog geen passage"}>
@@ -113,7 +112,7 @@ function KenmerkenFormulier({ b, begrip, andere }: {
             </Select>
           </Field>
           {c.klasse && c.klasse !== begrip.klasse?.afgeleid && (
-            <Field label="Reden" hint="waarom het begrip een andere klasse heeft dan de passages" required>
+            <Field label="Reden (optioneel)">
               <AutoTextarea value={c.reden} onChange={(e) => zet({ reden: e.target.value })} rows={2} maxLength={2000} />
             </Field>
           )}
@@ -159,7 +158,7 @@ function KenmerkenFormulier({ b, begrip, andere }: {
             </Select>
           </Field>
           <BewerkVoet onAnnuleer={b.annuleer} onOpslaan={() => void b.slaOp()} bezig={b.bezig}
-            gewijzigd={b.gewijzigd && !zonderReden && !zonderWaarden && !omgekeerd}
+            gewijzigd={b.gewijzigd && !zonderWaarden && !omgekeerd}
             fout={b.fout ?? (omgekeerd ? "Geldig tot ligt vóór geldig vanaf." : undefined)} />
         </div>
   );

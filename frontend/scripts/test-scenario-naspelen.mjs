@@ -4,15 +4,15 @@
  * en draai `node scripts/test-scenario-naspelen.mjs`. Met `NASPELEN_SCREENSHOT=<map>` maakt hij beelden.
  *
  * De mock gedraagt zich als de api (`api/app/scenario_naspelen.py`, `scenario_controle.signalen_in`): signalen op het
- * gelezen scenario, een besluit met een verplichte reden (geen revisie van het scenario), een naspeling op de revisie van
- * nu met per stap een oordeel (`onduidelijk` zonder reden 422, `stap_id` in de body), afgerond als elke stap een oordeel
+ * gelezen scenario, een besluit met een optionele reden (geen revisie van het scenario), een naspeling op de revisie van
+ * nu met per stap een oordeel (de reden optioneel, `stap_id` in de body), afgerond als elke stap een oordeel
  * heeft, en *opnieuw naspelen* zodra de inhoud verandert.
  *
  * Bewaakt:
  *  - het blok *Aanvullen* met de signalen van 3c (axe), *Hoort er niet in…* met een reden, en terugnemen;
  *  - de modus *Naspelen*: per stap de toestand ervoor, het rechtsfeit, de rechtsgevolgen en de toestand erna, met de
  *    begrippen en regels en hun status (axe);
- *  - een naspeling beginnen, *onduidelijk* zonder reden kan niet, *klopt niet* met een reden en *klopt*; daarna afgerond;
+ *  - een naspeling beginnen, *onduidelijk* kan zonder reden, *klopt niet* met een reden en *klopt*; daarna afgerond;
  *  - een wijziging van het scenario geeft het signaal *opnieuw naspelen*;
  *  - op 390 px schuift de pagina niet zijwaarts.
  */
@@ -141,7 +141,6 @@ await page.route("**/api/**", async (route) => {
         telling: { stappen: 0, met_voorstel: 0, met_gat: 0, over_te_nemen: 0 } } });
     }
     if (rest === "signalen/besluiten" && m === "POST") {
-      assert.ok(body.reden.trim(), "een besluit heeft een reden (422)");
       besluiten[body.sleutel] = { reden: body.reden, door: "browser-test", op: nu };
       return route.fulfill({ json: signalen() });
     }
@@ -158,9 +157,6 @@ await page.route("**/api/**", async (route) => {
     if (nm && naspeling && nm[1] === naspeling.id) {
       if (m === "GET" && !nm[2]) return route.fulfill({ json: naspelingLees() });
       if (m === "POST" && nm[2]) {
-        if (body.oordeel === "onduidelijk" && !body.reden.trim()) {
-          return route.fulfill({ status: 422, json: { detail: [{ msg: "bij onduidelijk hoort een reden" }] } });
-        }
         naspeling.oordelen[body.stap_id] = { oordeel: body.oordeel, reden: body.reden, door: "browser-test", op: nu };
         if (Object.keys(naspeling.oordelen).length === inhoudVanNaspeling.stappen.length) naspeling.afgerond = nu;
         return route.fulfill({ json: naspelingLees() });
@@ -219,9 +215,9 @@ try {
   await nasp.locator("[data-naspeling-stand]").getByText("Naspelen loopt (revisie 2, nog 2 stappen open).").waitFor();
   await toetsToegankelijkheid(page, "scenario – naspelen", { binnen: "[data-naspelen]" });
 
-  // Onduidelijk zonder reden kan niet; klopt niet met een reden; klopt.
+  // Onduidelijk kan ook zonder reden; klopt niet met een reden; klopt.
   await stap1.locator('[data-oordeel-kies="onduidelijk"]').click();
-  assert.equal(await stap1.locator("[data-oordeel-bewaar]").isDisabled(), true, "onduidelijk vraagt een reden");
+  assert.equal(await stap1.locator("[data-oordeel-bewaar]").isDisabled(), false, "de reden is optioneel");
   await stap1.locator('[data-oordeel-kies="klopt_niet"]').click();
   await stap1.locator("[data-oordeel-reden]").fill("Uitstel volgt op verzoek, niet ambtshalve.");
   await stap1.locator("[data-oordeel-bewaar]").click();
@@ -259,7 +255,7 @@ try {
 
   assert.deepEqual(errors, []);
   controleerOnbekend();
-  console.log("Browser OK: aanvullen met de signalen van 3c (axe), hoort er niet in met een reden en terugnemen; de modus naspelen met per stap de juridische kern, begrippen en regels met status (axe); naspelen beginnen, onduidelijk vraagt een reden, klopt niet met een open punt, klopt, afgerond; een wijziging geeft opnieuw naspelen; smal scherm.");
+  console.log("Browser OK: aanvullen met de signalen van 3c (axe), hoort er niet in met een reden en terugnemen; de modus naspelen met per stap de juridische kern, begrippen en regels met status (axe); naspelen beginnen, onduidelijk zonder reden kan, klopt niet met een open punt, klopt, afgerond; een wijziging geeft opnieuw naspelen; smal scherm.");
 } finally {
   await browser.close();
 }

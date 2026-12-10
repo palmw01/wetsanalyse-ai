@@ -142,7 +142,7 @@ try {
   await rij("Wie is de belastingschuldige?").waitFor();
   await sectie().getByRole("button", { name: "Afwijzen: Welke uitzonderingen zijn er?" }).click();
   const afwijzen = sectie().getByRole("button", { name: "Afwijzen", exact: true });
-  assert.equal(await afwijzen.isDisabled(), true, "afwijzen vraagt een reden");
+  assert.equal(await afwijzen.isDisabled(), false, "de reden is optioneel");
   await sectie().getByLabel("Reden van afwijzen").fill("Hoort bij een ander werkgebied");
   await afwijzen.click();
   await voorstellen.waitFor({ state: "detached" });

@@ -7,12 +7,13 @@ import { AutoTextarea } from "@/components/ui/AutoTextarea";
 import { Button } from "@/components/ui/Button";
 import { ButtonRow } from "@/components/ui/ButtonRow";
 import { Field, Select } from "@/components/ui/Field";
+import { IcoonBevestig } from "@/components/ui/IcoonBevestig";
 import { LaadRegel } from "@/components/ui/LaadStand";
 import { Lijst, LijstRij, StatusLabel, Voorstel } from "@/components/ui/Lijst";
 import { Melding } from "@/components/ui/Melding";
 import { Kaart } from "@/components/ui/Pagina";
 import { Uitklap } from "@/components/ui/Uitklap";
-import { besluitOpenPunt, foutTekst, haalRegel, lijstOpenPunten, maakOpenPunt, omhangOpenPunt, wijzigOpenPunt } from "@/lib/api";
+import { besluitOpenPunt, foutTekst, haalRegel, lijstOpenPunten, maakOpenPunt, omhangOpenPunt, verwijderOpenPunt, wijzigOpenPunt } from "@/lib/api";
 import { aantal } from "@/lib/aantal";
 import {
   ADRES_LABEL, BRONSOORT_LABEL, METHODE_LABEL, OPEN_PUNT_STATUS_LABEL, SOORT_KEUZES, VORM_LABEL, aanhaking, aanhakingTekst,
@@ -252,14 +253,15 @@ export function PuntRij({ punt: p, werkgebiedId, alleenLezen, onGewijzigd, regel
   );
   const inhoud = <>
     <PuntInhoud punt={p} werkgebiedId={werkgebiedId} alleenLezen={alleenLezen} onGewijzigd={onGewijzigd} />
-    {(vraag || (!alleenLezen && kanOnderbouwen(p))) && (
-      <div className="mt-2 flex flex-wrap gap-2">
+    {(vraag || !alleenLezen) && (
+      <div className="mt-2 flex flex-wrap items-center gap-2">
         {vraag}
         {/* De leesronde (G12, fase 5e): Lex leest bij de open toetsen; vastleggen doet de code, kiezen de jurist. */}
         {!alleenLezen && kanOnderbouwen(p) && (
           <VraagLexKnop onderwerp={onderbouwOnderwerp(p)} tekst="Onderbouw de lezingen"
             naam="Vraag Lex de lezingen van dit punt te onderbouwen" />
         )}
+        {!alleenLezen && <VerwijderPunt punt={p} werkgebiedId={werkgebiedId} onGewijzigd={onGewijzigd} />}
       </div>
     )}
     {!alleenLezen && regels.length > 0 && (
@@ -275,6 +277,27 @@ export function PuntRij({ punt: p, werkgebiedId, alleenLezen, onGewijzigd, regel
       status={<StatusLabel toon={p.status === "open" || p.status === "gesignaleerd" ? "geel" : "groen"}>{OPEN_PUNT_STATUS_LABEL[p.status]}</StatusLabel>}>
       {inhoud}
     </LijstRij>
+  );
+}
+
+/** Een open punt verwijderen, ook als het nog open staat en zonder reden (besluit gebruiker 10 dec 2026): de audit legt
+ *  vast wie het wiste en wat het was. Het idioom van een rij: prullenbak, tweede klik *Verwijderen?*. */
+function VerwijderPunt({ punt: p, werkgebiedId, onGewijzigd }: { punt: OpenPunt; werkgebiedId: string; onGewijzigd: () => void }) {
+  const [fout, setFout] = useState<string | null>(null);
+  return (
+    <span className="ml-auto inline-flex items-center gap-2" data-open-punt-verwijder={p.id}>
+      {fout && <Melding type="fout" compact>{fout}</Melding>}
+      <IcoonBevestig soort="verwijderen" label="Verwijder dit open punt" onBevestig={async () => {
+        setFout(null);
+        try {
+          await verwijderOpenPunt(werkgebiedId, p.id, p.revisie);
+          onGewijzigd();
+        } catch (e) {
+          setFout(foutTekst(e, "Verwijderen is niet gelukt."));
+          if (isRevisieConflict(e)) onGewijzigd();
+        }
+      }} />
+    </span>
   );
 }
 

@@ -253,13 +253,6 @@ class DragerVerversing(Revisie):
     beoordeling: Literal["open", "akkoord"] = "open"
     motivering: str = Field(default="", max_length=2000)
 
-    @model_validator(mode="after")
-    def _akkoord_met_grond(self) -> "DragerVerversing":
-        # Een akkoord op de nieuwe stand zegt waarom (review regelstapel 20 nov 2026, bevinding 9).
-        if self.beoordeling == "akkoord" and not self.motivering.strip():
-            raise ValueError("een akkoord op de nieuwe stand vraagt een motivering: wat zag je aan de markering van nu")
-        return self
-
 
 class VoorbeeldBeoordeling(Revisie):
     """Het oordeel over één voorbeeld. `open` zet het oordeel terug."""

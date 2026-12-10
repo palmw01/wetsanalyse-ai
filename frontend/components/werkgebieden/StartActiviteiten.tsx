@@ -14,7 +14,7 @@ import { wijzigWerkgebied } from "@/lib/api";
 import { artefactPad } from "@/lib/werkgebiedPaden";
 import { ACTIVITEITEN, afwijkingen } from "@/lib/jasStartactiviteiten";
 import {
-  AANLEIDINGEN, DOELEN, TYPOLOGIEEN, advies as adviesVan, aanleidingLabel, beginset, doelLabels, eigenToelichting, openRedenen,
+  AANLEIDINGEN, DOELEN, TYPOLOGIEEN, advies as adviesVan, aanleidingLabel, beginset, doelLabels, eigenToelichting,
   perHoofdactiviteit, stand, startConceptVan, typologieLabel, wijzigingVan, type StartConcept,
 } from "@/lib/startactiviteiten";
 import { DOSSIER_HINT } from "@/lib/werkgebied";
@@ -38,7 +38,7 @@ const naam = (code: string) => {
  *  doel uit de vaste lijsten, met de tekst die ze toelicht), b – de projecttypologie, en c – het advies van de methode
  *  bij de aanleiding als voorstel en de set van de jurist. Aanleiding, context en doel staan dus niet ook in de
  *  analyseopdracht: die draagt activiteit 1 (besluit gebruiker 9 dec 2026, overlap eruit). Overnemen of aanpassen doet
- *  de jurist; een afwijking van het advies vraagt een reden. Lex beslist hier niets. Het blok hoort bij het dossier:
+ *  de jurist; bij een afwijking van het advies kun je een reden geven. Lex beslist hier niets. Het blok hoort bij het dossier:
  *  daar bewerk je het, zoals overal (`components/ui/Bewerkbaar`) – één *Bewerken* in de kop opent alles samen, en pas
  *  *Opslaan* wijzigt het werkgebied, in één PATCH. Op het overzicht van het werkgebied staat het `alleenLezen`, met
  *  *Dossier* als verwijzing, zoals de analyseopdracht en de deelvragen. */
@@ -48,7 +48,6 @@ export function StartActiviteiten({ alleenLezen = false }: { alleenLezen?: boole
   const keuze = wg.activiteiten ?? null;
   const advies = wg.activiteiten_advies ?? adviesVan(code);
   const s = stand(code, keuze);
-  const zonderRedenNu = wg.activiteiten_zonder_reden ?? [];
 
   const bewaar = (nieuw: ActiviteitenKeuze | null, gelukt: string) =>
     muteer((rev) => wijzigWerkgebied(wg.id, { verwachte_revisie: rev, activiteiten: nieuw }), { gelukt });
@@ -68,7 +67,6 @@ export function StartActiviteiten({ alleenLezen = false }: { alleenLezen?: boole
   const conceptCode = concept.aanleiding || undefined;
   const conceptAdvies = adviesVan(conceptCode);
   const set = concept.set;
-  const open = openRedenen(concept, keuze);
   const conceptAf = set ? afwijkingen(set.gekozen, conceptCode) : [];
   const zetSet = (nieuw: ActiviteitenKeuze) => bewerk.zet({ ...concept, set: nieuw });
   const vink = (c: string, aan: boolean) => set && zetSet({
@@ -165,16 +163,11 @@ export function StartActiviteiten({ alleenLezen = false }: { alleenLezen?: boole
                   <li key={c} data-startactiviteiten-afwijking={c}>
                     <span className="text-ink">{naam(c)}</span>
                     <span className="text-muted"> ({keuze.gekozen.includes(c) ? "erbij" : "weggelaten"})</span>:{" "}
-                    {keuze.redenen[c] || <span className="text-aandacht-geel-tekst">nog geen reden</span>}
+                    {keuze.redenen[c] || <span className="text-muted">geen reden</span>}
                   </li>
                 ))}
               </ul>
             </>
-          )}
-          {zonderRedenNu.length > 0 && (
-            <Melding type="waarschuwing" compact className="mt-3">
-              De aanleiding veranderde. Geef een reden bij {zonderRedenNu.map(naam).join(", ")}, of pas de set aan.
-            </Melding>
           )}
         </div>
       )}
@@ -252,8 +245,7 @@ export function StartActiviteiten({ alleenLezen = false }: { alleenLezen?: boole
                       </label>
                       {wijkt && (
                         <div className="ml-6 mt-1">
-                          <Field label={`Reden: ${gekozen ? "erbij" : "weggelaten"}`}
-                            error={open.includes(a.code) ? "Geef een reden bij deze afwijking." : undefined}>
+                          <Field label={`Reden: ${gekozen ? "erbij" : "weggelaten"} (optioneel)`}>
                             <Input value={set.redenen[a.code] ?? ""} data-reden={a.code} maxLength={1000}
                               onKeyDown={bewerk.toetsen(true)}
                               onChange={(e) => zetSet({ ...set, redenen: { ...set.redenen, [a.code]: e.target.value } })} />
@@ -267,7 +259,7 @@ export function StartActiviteiten({ alleenLezen = false }: { alleenLezen?: boole
             </fieldset>
           ))}
           <BewerkVoet onAnnuleer={bewerk.annuleer} onOpslaan={() => void bewerk.slaOp()} bezig={bewerk.bezig}
-            gewijzigd={bewerk.gewijzigd && open.length === 0} fout={bewerk.fout} />
+            gewijzigd={bewerk.gewijzigd} fout={bewerk.fout} />
         </div>
       )}
     </Kaart>

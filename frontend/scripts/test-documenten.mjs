@@ -16,7 +16,7 @@
  *    Lex kan dit document lezen", uploaden met `werkgebied_id`, *Maak privé* alleen bij een eigen document; en in een
  *    gesprek in een werkgebied de keuze privé of het werkgebied; een privé-document achteraf delen, vanuit *Mijn
  *    documenten* (kies het werkgebied) en vanuit de tab (kies het document);
- *  - de beheertab *Documenten*: de som per eigenaar, verwijderen met een verplichte reden, alles van een gebruiker, de
+ *  - de beheertab *Documenten*: de som per eigenaar, verwijderen met of zonder reden, alles van een gebruiker, de
  *    limieten en de audit (met `DOCUMENTEN_SCREENSHOT=<map>` beelden van het paneel en de beheertab).
  */
 import assert from "node:assert/strict";
@@ -411,11 +411,11 @@ try {
     assert.equal(await beheer.getByText("Origineel downloaden").count(), 0);
     if (shots) await page.screenshot({ path: `${shots}/documenten-beheer.png`, fullPage: true });
 
-    // Eén document verwijderen: een reden is verplicht.
+    // Eén document verwijderen: een reden mag, maar hoeft niet.
     const rij = beheer.locator(`[data-beheer-document="${ID}"]`);
     await rij.getByRole("button", { name: "Beleidsnotitie invordering verwijderen" }).click();
     const knop = rij.getByRole("button", { name: "Verwijderen (niet terug te halen)" });
-    assert.equal(await knop.isDisabled(), true, "zonder reden niet");
+    assert.equal(await knop.isDisabled(), false, "ook zonder reden");
     await rij.locator("[data-reden]").fill("Bevat persoonsgegevens");
     await knop.click();
     await page.getByText("Beleidsnotitie invordering is verwijderd.").waitFor();
@@ -425,10 +425,9 @@ try {
     // Alles van een gebruiker.
     const ander = beheer.locator("[data-document-eigenaar=jurist-b]");
     await ander.getByRole("button", { name: "Alles van jurist-b verwijderen" }).click();
-    await ander.locator("[data-reden]").fill("Uit dienst");
     await ander.getByRole("button", { name: "Alles verwijderen (niet terug te halen)" }).click();
     await page.getByText("1 document van jurist-b verwijderd.").waitFor();
-    assert.ok(log.includes("DELETE /api/admin/documenten?eigenaar=jurist-b&reden=Uit+dienst"));
+    assert.ok(log.includes("DELETE /api/admin/documenten?eigenaar=jurist-b"));
 
     // De limieten en de bewaartermijn.
     const beleid = beheer.locator("[data-documenten-beleid]");

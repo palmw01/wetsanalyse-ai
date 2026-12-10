@@ -5,7 +5,7 @@ import { tijdOfDag } from "@/lib/datum";
 import { LeegWaarde } from "@/components/ui/Leeg";
 import Link from "next/link";
 
-import { StatusLabel } from "@/components/ui/Lijst";
+import { Regel, Regels, StatusLabel } from "@/components/ui/Lijst";
 import { Melding } from "@/components/ui/Melding";
 import { Kaart, ObjectRij, ObjectRijen, Teller, Tellers } from "@/components/ui/Pagina";
 import { ProjectKop } from "@/components/werkgebieden/ProjectKop";
@@ -49,16 +49,13 @@ export function OverzichtTab() {
               data-analysevraag>
               {wg.analysevraag.trim() || <LeegWaarde>Nog geen analysevraag.</LeegWaarde>}
             </p>
-            <dl className="divide-y divide-line text-sm">
+            <Regels className="text-sm">
               {ANALYSEOPDRACHT_VELDEN.filter((v) => v.veld !== "analysevraag").map(({ veld, label }) => (
-                <div key={veld} className="grid gap-0.5 py-2 sm:grid-cols-[7rem_1fr] sm:gap-3" data-dossier-veld={veld}>
-                  <dt className="text-muted">{label}</dt>
-                  <dd className="min-w-0 text-ink">
-                    {dossierGevuld(wg, veld) ? <DossierWaarde wg={wg} veld={veld} /> : <span className="text-muted">Nog niet ingevuld.</span>}
-                  </dd>
-                </div>
+                <Regel key={veld} naam={label} data-dossier-veld={veld}>
+                  {dossierGevuld(wg, veld) ? <DossierWaarde wg={wg} veld={veld} /> : <span className="text-muted">Nog niet ingevuld.</span>}
+                </Regel>
               ))}
-            </dl>
+            </Regels>
           </Kaart>
 
           <StartActiviteiten alleenLezen />

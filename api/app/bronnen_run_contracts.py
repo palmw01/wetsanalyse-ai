@@ -66,6 +66,6 @@ class Opnemen(BaseModel):
 
 
 class Uitsluiten(BaseModel):
-    """Uitsluiten vraagt een reden: anders weet niemand later waarom Lex hem niet meer voorstelt."""
+    """Uitsluiten, met een optionele reden (besluit gebruiker 10 dec 2026); ze staat in de audit als ze er is."""
 
-    reden: str = Field(min_length=1, max_length=2000)
+    reden: str = Field(default="", max_length=2000)

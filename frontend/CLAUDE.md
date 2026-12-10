@@ -948,7 +948,7 @@ antwoord is "uit". Rekenkern in `lib/documenten.ts` (parsers, de toets vooraf, d
   grootte, pagina's, de gesprekken als link, laatst gebruikt, de vervaldatum, het origineel downloaden en verwijderen met
   `VerwijderKnop soort="document"` (tweede klik *Definitief verwijderen?*). De beheertab **Documenten**
   (`?instellingen=documentenbeheer`, `DocumentenBeheerPanel`): de som per eigenaar, alle documenten met metadata en nooit
-  de inhoud (K9), verwijderen van één document of alles van een gebruiker met een verplichte reden, de limieten en de
+  de inhoud (K9), verwijderen van één document of alles van een gebruiker met een optionele reden, de limieten en de
   bewaartermijn (`beleidWijziging`, binnen het maximum van de api) en de audit, filterbaar op gebruiker en handeling.
   Beide tabs staan in `DOCUMENTEN_TABS` en zijn weg zolang de vlag uit staat. Het lijstcommando `/documenten` (de
   bijlagen van het gesprek) staat alleen in het menu met de vlag (`Stand.vlaggen`, `LijstCommando.vlag`); een rij opent
@@ -1055,7 +1055,7 @@ agent ná je vraag voorlegt uit wat hij vond (kandidaten, `KeuzeKaart`) is een a
 "Kunnen we een werkgebied samenstellen?" of "ik wil een wetsanalyse uitvoeren" laat Lex één vraag per
 kaartje stellen (graph-qa `agent/werkgebied_intake.py`), in de volgorde van de methode (F2): naam,
 aanleiding, context, doel (startactiviteit a), de typologie (b, met *Sla over*), de activiteiten (c: meerkeuze, het
-advies bij de aanleiding bovenaan en aangevinkt, een afwijking vraagt een reden in het tekstveld; gaat mee als `activiteiten`), analysevraag, praktijkvoorbeeld, het juridisch scenario (G10c), deelvragen, wat valt
+advies bij de aanleiding bovenaan en aangevinkt, bij een afwijking kun je een reden geven (optioneel); gaat mee als `activiteiten`), analysevraag, praktijkvoorbeeld, het juridisch scenario (G10c), deelvragen, wat valt
 erbuiten, regeling(en) (het zoekbereik), de gebeurtenis, en een samenvatting met *Werkgebied aanmaken*. Daarna gaat
 Lex zelf door met de bronselectie per deelvraag: `opgeslagen.vervolg` (`parseVervolg`, `VERVOLG_TEKST`) stuurt
 `WerkplekClient` één keer, alleen live, als een klik op *Bepaal de bronnen per deelvraag* zodra de werkplek in het
@@ -1626,7 +1626,7 @@ bestaat los van de gesprekken.
     - de voorstellen van Lex staan erboven en blijven los beslisbaar.
   - Voorstellen en verbeteren doet de deelvragen-agent in het gesprek (*Stel deelvragen voor*, of
     *Formuleer scherper* / *Splits* via *Bespreek met Lex* op de deelvraagpagina). Een voorstel staat hier geel met
-    *Overnemen* of *Afwijzen…* (reden verplicht; Lex stelt het niet opnieuw voor).
+    *Overnemen* of *Afwijzen…* (reden optioneel; Lex stelt het niet opnieuw voor).
   - De stand per deelvraag is de voortgang van haar bronselectie (spoor K; `GET …/bronselectie` per revisie,
     faalt stil, via `useBronselectieStand`): *Nog niet gestart*, *In behandeling*, *Voorlopig afgerond*,
     *Beoordeeld* (groen) of *Opnieuw bekijken* (geel) – `deelvraagStand` in `lib/bronselectie.ts`, met het
@@ -1744,7 +1744,7 @@ bestaat los van de gesprekken.
       (per `lijkt_op`), *Later* en *Heropenen*. Heeft de term `hergebruik` (bundel 2: een bestaand begrip met dezelfde
       naam, `hergebruikVan`), dan is *Koppelen aan …* de hoofdknop en *Eén begrip maken* de tweede keuze, met een melding
       erboven (geel met de reden als het niet zeker is). De waarden die meegaan staan als *Landt als waarde*; een
-      operatorvoorstel zegt dat je het na het akkoord generiek maakt op de pagina van het begrip, en *Geen begrip…* met een verplichte reden (afwijzen, per hele
+      operatorvoorstel zegt dat je het na het akkoord generiek maakt op de pagina van het begrip, en *Geen begrip…* met een optionele reden (afwijzen, per hele
       groep). Een 409 `al_besloten` noemt het bestaande begrip.
     - **Geen sneltoetsen**: de oude toetsenbord-review (`BegripReview`, `j`/`k`/`a`/…) is weg.
   - Browserregressie: `scripts/test-begripvoorstellen.mjs` (het kader per term en de termpagina) en de
@@ -1823,13 +1823,13 @@ bestaat los van de gesprekken.
     (bevestigen) lopen via `muteer`, met een optionele toelichting; zonder opvolger en met een
     veranderde tekst op de plek een link om de bepaling opnieuw te annoteren. Een herkoppelde passage
     toont *Vervangt een eerdere passage* met het oude bewijs; een bevestigde zegt door wie.
-  - **Buiten behandeling** staat onder *Nog zonder begrip* in het kader: *Geen begrip* met een verplichte reden per term,
+  - **Buiten behandeling** staat onder *Nog zonder begrip* in het kader: *Geen begrip* met een optionele reden per term,
     en *Geen begrip (n)* met de reden en *Terughalen*. Een fout bij terughalen is een eigen melding in dat blok.
   - De allowlist laat `herbeoordelingen`, `dekking`, `dekking/buiten-behandeling[/{element}]` en
     `…/koppelingen/{k}/herkoppelen|bevestigen` door; herbeoordelingen en dekking krijgen 90 s.
   - Browserregressie: `scripts/test-herbeoordeling.mjs`.
 - **Relaties en opvolging** (fase F2; api §*Begripsrelaties en opvolging*). `BegripRelaties` is een blok in de zijkolom;
-  *Nieuwe betekenis* en *Combineren* staan in het menu ⋯ (`BegripOpvolging`, een venster met de verplichte reden).
+  *Nieuwe betekenis* en *Combineren* staan in het menu ⋯ (`BegripOpvolging`, een venster met een optionele reden).
   - **Een relatie is een zin met richting** (`relatieZin` in `lib/begripRelaties.ts`): "belastingaanslag
     omvat ook navorderingsaanslag", nooit alleen een lijn of "verwant". Bij `hierarchie` wijst de keten van
     de bredere term naar de soort, dus draait de zin om ("Y is een soort X"); ook de relaties "ter
@@ -1839,7 +1839,7 @@ bestaat los van de gesprekken.
     ook, omvat niet, is een soort, heeft als soort, is verwant aan); `relatieInvoer` zet de richting,
     `magVastleggen` eist een toelichting bij verwant. Een relatie waarvan een kant veranderde staat geel met
     *Klopt nog*; *Verwijderen* is een `BevestigKnop`.
-  - **Nieuwe betekenis** (reden verplicht) en **Combineren met…** (vergelijking van de definities vooraf,
+  - **Nieuwe betekenis** (reden optioneel) en **Combineren met…** (vergelijking van de definities vooraf,
     een keuzerondje welk begrip blijft) leveren een ander begrip op; `onNaarBegrip` opent dat. Een vervangen
     begrip toont *Vervangen door …*, heeft geen *Lex naast de kaart* en geen opvolgknoppen; in de lijst staat
     het ingeklapt onder *Vervangen (n)*.
@@ -1917,7 +1917,7 @@ geen regels op (R5/R6 wachten op het akkoord over de agentische laag): je leest,
   (de pagina `RegelPagina`, `/werkgebieden/[id]/regels/[regel]`, vergroot en naast het gesprek), breed naast elkaar en smal onder elkaar. Links de regel
   (tekst, uitvoer, invoer, parameters), de gevallen met hun voorbeelden en het oordeel "juridisch juist?", en de grondslag
   en dragende passages (akkoord of afwijzen per drager); rechts de beoordeling (de poort van de api letterlijk, de signalen,
-  accorderen met een verplichte reden, afwijzen met reden, heropenen), *In de keten* (volgt op, leidt tot) en de historie.
+  accorderen en afwijzen met een optionele reden, heropenen), *In de keten* (volgt op, leidt tot) en de historie.
   Geen Lex-knoppen.
 - **Lex rekent** (plan methode-gaten fase 5a, G16 stap 2): bij elk voorbeeld zet de kaart wat de evaluator van de api
   uitrekent (`Regel.rekenen`, `lexRekent` in `lib/regels.ts`): "Lex rekent: … (geval 2)", de stappen als `title`, en
@@ -2034,7 +2034,7 @@ toestand ervoor, het rechtsfeit, de rechtsgevolgen (ontstaat, wijzigt, eindigt, 
   stappen staat het blok *Aanvullen* (`AanvulSignalen`, `data-scenario-aanvullen`) met de signalen van 3c die de api op het
   scenario zet (`Scenario.signalen`, `signalenVan`): een begrip op een rechtsbetrekking of rechtsfeit dat in geen stap staat,
   een stap met een vervangen begrip (met de opvolger), een rechtsfeit zonder bron, en *opnieuw naspelen*. De melding is een
-  zin van de api; de werkplek bouwt hem niet. *Hoort er niet in…* (`RedenKnop`, reden verplicht) besluit een signaal
+  zin van de api; de werkplek bouwt hem niet. *Hoort er niet in…* (`RedenKnop`, reden optioneel) besluit een signaal
   (`besluitScenarioSignaal`), *Terugnemen* onder *Hoort er niet in (n)* zet het weer open (`neemSignaalbesluitTerug`, DELETE
   met `?sleutel=`); *opnieuw naspelen* is niet te besluiten. Een keuze *Scenario* | *Naspelen* (`KeuzeRij` met `FilterChip`
   als tabs, `data-modus`) wisselt de hoofdkolom: `NaspeelModus` toont per stap de juridische kern (`StapJuridisch`, dezelfde

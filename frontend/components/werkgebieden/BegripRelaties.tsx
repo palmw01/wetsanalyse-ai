@@ -166,11 +166,11 @@ function VoorstelRij({ voorstel: v, onAkkoord, onAfwijzen }: {
       {afwijzen && (
         <form className="mt-2 space-y-2" onSubmit={(e) => {
           e.preventDefault();
-          if (reden.trim()) void onAfwijzen(reden.trim());
+          void onAfwijzen(reden.trim());
         }}>
-          <Input autoFocus value={reden} onChange={(e) => setReden(e.target.value)} placeholder="Waarom niet"
+          <Input autoFocus value={reden} onChange={(e) => setReden(e.target.value)} placeholder="Waarom niet (optioneel)"
             aria-label={`Reden om “${naam}” af te wijzen`} maxLength={2000} />
-          <Button type="submit" size="sm" variant="secondary" disabled={!reden.trim()} className="w-full sm:w-auto">Afwijzen</Button>
+          <Button type="submit" size="sm" variant="secondary" className="w-full sm:w-auto">Afwijzen</Button>
         </form>
       )}
     </Voorstel>
@@ -209,11 +209,11 @@ function RelatieRij({ relatie: r, vervangen, onBevestig, onAfwijzen, onWeg }: {
       {afwijzen && (
         <form className="mt-2 space-y-2" onSubmit={async (e) => {
           e.preventDefault();
-          if (reden.trim() && await onAfwijzen(reden.trim())) { setAfwijzen(false); setReden(""); }
+          if (await onAfwijzen(reden.trim())) { setAfwijzen(false); setReden(""); }
         }}>
-          <Input autoFocus value={reden} onChange={(e) => setReden(e.target.value)} placeholder="Waarom klopt ze niet"
+          <Input autoFocus value={reden} onChange={(e) => setReden(e.target.value)} placeholder="Waarom klopt ze niet (optioneel)"
             aria-label={`Reden om “${naam}” af te wijzen`} maxLength={2000} />
-          <Button type="submit" size="sm" variant="secondary" disabled={!reden.trim()} className="w-full sm:w-auto">Afwijzen</Button>
+          <Button type="submit" size="sm" variant="secondary" className="w-full sm:w-auto">Afwijzen</Button>
         </form>
       )}
     </LijstRij>

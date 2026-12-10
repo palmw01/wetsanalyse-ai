@@ -89,7 +89,7 @@ def betrekking_met_bron(rb: dict, bron: Bronstand) -> bool:
 
 
 def _binnen(stap: dict) -> bool:
-    return not (stap.get("buiten_werkgebied") or {}).get("reden")
+    return not stap.get("buiten_werkgebied")
 
 
 async def bronstand(conn, werkgebied_id: str, scenarios) -> Bronstand:

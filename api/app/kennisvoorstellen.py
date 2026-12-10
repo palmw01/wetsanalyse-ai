@@ -456,8 +456,6 @@ async def beslis(voorstel_id: str, door: str, invoer: Besluit) -> dict[str, Any]
         if invoer.besluit == "in_behandeling":
             nieuw["status"] = "in_behandeling"
         elif invoer.besluit in ("afgewezen", "aanvulling"):
-            if len(invoer.reden) < 3:
-                raise _fout(422, "Dit besluit draagt een reden; de indiener ziet haar.", "reden")
             nieuw["status"] = "afgewezen" if invoer.besluit == "afgewezen" else "aanvulling_gevraagd"
             nieuw["besluit"] = {"besluit": invoer.besluit, "reden": invoer.reden, "door": door,
                                 "op": db.aware(nieuw["bijgewerkt_op"]).isoformat()}

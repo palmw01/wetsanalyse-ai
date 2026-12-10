@@ -292,7 +292,7 @@ function GatRij({ gat, werkgebiedId, onGewijzigd }: { gat: Gat; werkgebiedId?: s
   const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState("");
   async function leg() {
-    if (!werkgebiedId || !reden.trim()) return;
+    if (!werkgebiedId) return;
     setBezig(true); setFout("");
     try {
       const p = await maakOpenPunt(werkgebiedId, gatPuntInhoud(gat));
@@ -315,10 +315,10 @@ function GatRij({ gat, werkgebiedId, onGewijzigd }: { gat: Gat; werkgebiedId?: s
       </div>
       {open && (
         <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
-          <Input aria-label={`Waarom draagt de tekst dit niet: ${gat.label}`} placeholder="Waarom niet (bijv. staat in een andere regeling)"
+          <Input aria-label={`Waarom draagt de tekst dit niet: ${gat.label}`} placeholder="Waarom niet, optioneel (bijv. staat in een andere regeling)"
             value={reden} onChange={(e) => setReden(e.target.value)} className="sm:flex-1"
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void leg(); } if (e.key === "Escape") setOpen(false); }} />
-          <Button size="xs" variant="secondary" disabled={bezig || !reden.trim()} onClick={() => void leg()}>{bezig ? "Bezig…" : "Vastleggen"}</Button>
+          <Button size="xs" variant="secondary" disabled={bezig} onClick={() => void leg()}>{bezig ? "Bezig…" : "Vastleggen"}</Button>
           <Button size="xs" variant="ghost" onClick={() => setOpen(false)}>Annuleren</Button>
         </div>
       )}

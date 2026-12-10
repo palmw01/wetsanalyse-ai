@@ -232,9 +232,10 @@ def _afbakening(data: dict) -> Afbakening:
         scenarios_zonder_happy=[f"{x['sid']} {x['naam']}" for x in c.get("scenarios_zonder_happy") or []],
         deelvragen_buiten_scenario=[f"{namen.get(d['id'], d['vraag'])} — {d['buiten_scenario']}" for d in vragen
                                     if d.get("buiten_scenario") and not d.get("stappen")],
-        stappen_buiten_werkgebied=[f"{st['nr']} {st['gebeurtenis']} — {st['buiten_werkgebied']['reden']}"
+        stappen_buiten_werkgebied=[f"{st['nr']} {st['gebeurtenis']}"
+                                   + (f" — {st['buiten_werkgebied']['reden']}" if st["buiten_werkgebied"].get("reden") else "")
                                    for sc in data.get("scenarios") or [] for st in sc["inhoud"].get("stappen") or []
-                                   if (st.get("buiten_werkgebied") or {}).get("reden")],
+                                   if st.get("buiten_werkgebied")],
         rechtsfeiten_zonder_bron=[f"{x['nr']} {x['gebeurtenis']}" for x in o.get("rechtsfeiten_zonder_bron") or []],
         rechtsbetrekkingen_zonder_bron=[f"{x['nr']} {x['gebeurtenis']} — toestand {'ervoor' if x['toestand'] == 'voor' else 'erna'}"
                                         + (f": {x['tekst']}" if x.get("tekst") else "")
@@ -864,7 +865,7 @@ def _scenarios(data: dict, nodes: dict[str, dict]) -> list[Scenario]:
                                          grondslag=f"relatie {g['grondslag']['relatie_id']}" if g.get("grondslag") else "")
                           for g in st.get("rechtsgevolgen") or []],
                 bronnen=[_scenario_verwijzing(b["soort"], b["id"], data, nodes) for b in st.get("bronnen") or []],
-                buiten=(st.get("buiten_werkgebied") or {}).get("reden") or "", toelichting=st.get("toelichting") or "",
+                buiten=scenario_store.buiten_tekst(st), toelichting=st.get("toelichting") or "",
                 deelvragen=[deelvragen[x] for x in st.get("deelvragen") or [] if x in deelvragen])
                 for st in i.get("stappen") or []],
             naspeling=_naspeling_zin(sc.get("naspeling")),

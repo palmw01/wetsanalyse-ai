@@ -313,8 +313,6 @@ async def test_dekking_telt_elk_element_een_keer(client):
     assert (d["geland"], d["begrip_af"], d["begrippen"]) == (2, 1, {"totaal": 2, "af": 1})
     assert d["totaal"] == 3 and d["laatste_run"] is None and d["nieuw_sinds_run"] == 0
 
-    assert (await client.post(url + "/buiten-behandeling", json={"element_ids": [ids["lid2"]], "reden": " "})
-            ).status_code == 422
     r = await client.post(url + "/buiten-behandeling", json={"element_ids": ["vreemd"], "reden": "x"})
     assert r.status_code == 422 and r.json()["detail"]["element_ids"] == ["vreemd"]
     r = await client.post(url + "/buiten-behandeling",

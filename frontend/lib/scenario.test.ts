@@ -64,13 +64,13 @@ describe("scenario", () => {
     expect(JSON.stringify(uit)).not.toMatch(/"(label|bestaat|stand)"/);
   });
 
-  it("maakt een leeg rechtsfeit en een buiten-reden zonder tekst leeg, en een nieuwe stap heeft geen id", () => {
+  it("maakt een leeg rechtsfeit leeg, houdt buiten het werkgebied zonder reden, en een nieuwe stap heeft geen id", () => {
     const i = scenario().inhoud;
     const uit = teBewaren({ ...i, stappen: [{ ...nieuweStap("Beslissing"), rechtsfeit: { markering_id: "", begrip_id: "" },
       buiten_werkgebied: { reden: "  " } }] });
     expect(uit.stappen[0]).not.toHaveProperty("id");
     expect(uit.stappen[0].rechtsfeit).toBeNull();
-    expect(uit.stappen[0].buiten_werkgebied).toBeNull();
+    expect(uit.stappen[0].buiten_werkgebied).toEqual({ reden: "" });
   });
 
   it("verschuift binnen de grenzen", () => {

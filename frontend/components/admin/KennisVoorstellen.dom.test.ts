@@ -69,13 +69,13 @@ describe("de voorstellen", () => {
       { besluit: "opgenomen", link: "https://github.com/x/y/pull/9", reden: "" }));
   });
 
-  it("afwijzen pas met een reden; een fout van de api staat bij de rij", async () => {
+  it("afwijzen met een optionele reden; een fout van de api staat bij de rij", async () => {
     api.beslisKennisvoorstel.mockRejectedValue({ status: 403, message: "Over een voorstel dat je zelf indiende, beslist een andere beheerder." });
     render(h(KennisVoorstellen));
     await screen.findByText("Leidraad Invordering 2008 (BWBR0024096)");
     fireEvent.click(rij("v1").querySelector("[data-kennisvoorstel-afwijzen]")!);
     const wijsAf = rij("v1").querySelector("[data-kennisvoorstel-wijs-af]") as HTMLButtonElement;
-    expect(wijsAf.disabled).toBe(true);
+    expect(wijsAf.disabled).toBe(false);
     fireEvent.change(rij("v1").querySelector("[data-reden]")!, { target: { value: "Geen vastgesteld beleid." } });
     fireEvent.click(wijsAf);
     expect(await screen.findByText(/niet vastgelegd|andere beheerder/)).toBeTruthy();

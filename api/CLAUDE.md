@@ -448,8 +448,8 @@ spoor D (*Werkgebied als node*).
   codes uit de skill (`references/startactiviteiten.json`, gegenereerd in `app/jas_startactiviteiten.py`; een andere code
   geeft 422), naast de tekst. `activiteiten` is de set van de jurist (`{gekozen, redenen}`), `null` = nog niet gekozen.
   Het advies hangt alleen af van de aanleiding en wordt niet bewaard: `GET` geeft `activiteiten_advies`,
-  `activiteiten_afwijkingen` en `activiteiten_zonder_reden`. Een afwijking van het advies zonder reden is 422
-  `reden_ontbreekt`; verandert later de aanleiding, dan staat de set er met de afwijkingen zonder reden (geen fout). De
+  `activiteiten_afwijkingen` en `activiteiten_zonder_reden`. Een reden bij een afwijking van het advies is optioneel (besluit
+  gebruiker 10 dec 2026); `activiteiten_zonder_reden` noemt de afwijkingen zonder reden, ter informatie. De
   typologie verandert het advies niet. Het rapport (schema v4, additief) zet de set in de verantwoording, met `geldt`
   (`gekozen`, `advies` of `alles`): de set die de regie van Lex volgt (graph-qa `regie/werkvolgorde.geldende_set`).
 - **Gedeeld**, zoals de annotaties: elke actieve gebruiker ziet en wijzigt alle werkgebieden; wie
@@ -678,7 +678,7 @@ spoor D (*Werkgebied als node*).
 - **Klasse, waardebereik en eigenaar** (plan lessen Termijnen-bibliotheek, V2/V4; besluit gebruiker 24 nov 2026: P15
   bijgesteld). `BegripInhoud` draagt optioneel `waardebereik` (`Waardebereik`: soort `ja_nee|datum|bedrag|aantal|duur|
   tekst|opsomming`, eenheid, decimalen, minimum, maximum, waarden alleen bij een opsomming), `klasse_keuze` (een JAS-klasse
-  met verplichte reden) en `eigenaar`. Elke kaart draagt `klasse` (`begrip_store.klasse_van`): afgeleid uit de klassen van
+  met een optionele reden) en `eigenaar`. Elke kaart draagt `klasse` (`begrip_store.klasse_van`): afgeleid uit de klassen van
   de dragende passages (meest voorkomend, bij gelijk in JAS-volgorde), en de keuze wint. De poort vraagt ze niet. Leeg en
   afwezig tellen bij een wijziging als gelijk (`_wijzig_inhoud`), zodat een begrip van vóór deze velden geen revisie krijgt.
   De lijst zegt per begrip `regelbegrip` (V11: het benoemt een regel). Een regel draagt optioneel `eigenaar` (niet
@@ -797,10 +797,10 @@ spoor D (*Werkgebied als node*).
   zonder geeft 409 `{fout: "poort", redenen}`. Voorwaarden: definitie, toelichting (`context`; de gegenereerde
   vindplaatsregel "Komt voor in …" telt niet, `eigen_toelichting`, S6), minstens één aanduidende passage, en elke dragende koppeling (`duiding`/`definitie`, niet
   afgewezen) beoordeeld, actueel en op een door een jurist beoordeelde annotatie. Een voorbeeld is
-  geen voorwaarde. Elke analist mag accorderen; de revisie en de audit leggen vast wie en waarom: `Accordering.reden`
-  is verplicht (422 zonder), staat in het revisiedetail en de audit, en `accordeer_in` weigert zonder reden. Een akkoord op
-  een voorstel zonder reden blijft dus een concept met beoordeelde passages; alleen het opnieuw accorderen na koppelen vanuit
-  de review draagt een vaste zin, omdat er dan al een geaccordeerd begrip lag.
+  geen voorwaarde. Elke analist mag accorderen; de revisie en de audit leggen vast wie (en waarom, als er een reden is):
+  `Accordering.reden` is optioneel (besluit gebruiker 10 dec 2026), net als elke reden bij een besluit. Een akkoord op een
+  voorstel accordeert dus ook zonder reden als de poort het toelaat; alleen het opnieuw accorderen na koppelen vanuit de
+  review draagt een vaste zin, omdat er dan al een geaccordeerd begrip lag.
 - **Verwijderen is echt wissen** (`DELETE …/begrippen/{id}`, `begrip_store.verwijder`/`wis_begrippen`):
   het begrip met zijn revisies, koppelingen, relaties (beide richtingen), voorstellen en kaartruns
   (`BEGRIP_TABELLEN`), en zijn plek bij de deelvragen; een betekenisgroep houdt haar uitkomst en verliest
@@ -1016,7 +1016,7 @@ Acceptatie: *een gewijzigde dragende passage verschijnt bij de geraakte begrippe
   mag; plus `nieuw_sinds_run` (niet in manifest
   of `overgeslagen` van die run). Per element `verwacht` (`jas_begripverwachting`, gegenereerd uit de skill:
   `begrip`, `omschrijving` of `definitie`) en `zonder_samenhang` (geen relatie, ook geen voorstel, en zelf geen centrale
-  klasse: een vraag, geen stand, M02 §3.4.2c); `per_klasse` met de totalen per klasse in JAS-volgorde. `POST …/dekking/buiten-behandeling {element_ids, reden}` (reden verplicht, idempotent, tabel
+  klasse: een vraag, geen stand, M02 §3.4.2c); `per_klasse` met de totalen per klasse in JAS-volgorde. `POST …/dekking/buiten-behandeling {element_ids, reden}` (reden optioneel, idempotent, tabel
   `werkgebied_element_besluiten`) en `DELETE …/buiten-behandeling/{element_id}` (soft). Audit
   `element-buiten-behandeling` / `element-in-behandeling`; geen revisie, het raakt de scope niet.
 - Tests: `tests/test_begrip_onderhoud.py`.
@@ -1232,8 +1232,8 @@ dezelfde bouwstenen (`begrip_store.bewijzen`, `actualiteit`, `in_werkgebied`, `w
   voor de hele regel, en dan noemt `signalen` de gevallen die alleen daarop rusten); elke dragende drager beoordeeld
   (`DRAGEND`, alles behalve `context`, zoals de dragende koppelingen van een begrip); geen voorwaarde op een afgewezen
   drager of op een markering die geen drager is; geen voorbeeld op `open` of `onjuist` (de redenen noemen hun nummers)
-  en een beoordeeld voorbeeld per geval; geen open punt, ook niet op een regel die deze vervangt; plus een reden, die
-  de poort vooraf noemt (`vraagt: ["reden"]`). Wat niet blokkeert, staat in `signalen`.
+  en een beoordeeld voorbeeld per geval; geen open punt, ook niet op een regel die deze vervangt; de reden is optioneel
+  (`vraagt: []`, besluit gebruiker 10 dec 2026). Wat niet blokkeert, staat in `signalen`.
 - **De grond van accorderen en afwijzen heet `reden`**, zoals bij een begrip; `motivering` (de naam bij een drager en
   een open punt) is hetzelfde veld (`AliasChoices`). `GET …/regels/{id}/voorbeelden` geeft de voorbeelden smal met hun
   `nr` voor `…/voorbeelden/{nr}/oordeel`.
@@ -1339,7 +1339,7 @@ dezelfde bouwstenen (`begrip_store.bewijzen`, `actualiteit`, `in_werkgebied`, `w
 - **De eenduidigheid van een begrip** (L-3a-2, `begrip_store.eenduidigheid`): de lijst en de kaart van een begrip noemen
   in `aandachtspunten` een alternatieve term die de naam van een ander begrip in het werkgebied is (een homoniem), en een
   waarde in de definitie van een begrip dat op een parameter rust. Een signaal, geen poort.
-- **Afwijzen bewaart** (`POST …/afwijzen`, reden verplicht); **verwijderen is echt wissen**, met een auditregel.
+- **Afwijzen bewaart** (`POST …/afwijzen`, reden optioneel); **verwijderen is echt wissen**, met een auditregel.
 - **Een geaccordeerde regel die een blokkerend open punt krijgt, is weer een concept** (besluit gebruiker 20 nov 2026,
   review regelstapel bevinding 3, optie a): `open_punt_store` roept bij aanmaken, heropenen en omhangen naar de regel
   `regel_store.naar_concept_door_open_punt` aan, in dezelfde transactie, met revisie en audit
@@ -1401,7 +1401,7 @@ komt uit de skill (`references/afleidingsregels.md`, *Wat open blijft*):
 - **Een keuze vervalt als het punt een ander punt wordt**: een PATCH die de soort of de verzameling lezingen verandert,
   laat de keuze vallen (`keuze_vervallen`). Waar een punt aan hangt, wijzig je alleen met omhangen (de PATCH geeft 409
   `omhangen`), en een geval moet al bij het aanmaken een label van zijn regel zijn (422 `geval_onbekend`). Een punt dat
-  nog open is, wis je alleen met een `reden` (query, 422 `reden`; de reden staat in de audit). Review regelstapel,
+  nog open is, wis je ook zonder reden (besluit gebruiker 10 dec 2026); een `reden` (query) staat in de audit. Review regelstapel,
   20 nov 2026.
 - **Omhangen** (`POST …/{punt}/omhangen {verwachte_revisie, hangt_aan}`, A2): alleen waar het punt aan hangt, met een
   revisie en de auditregel `open-punt-omgehangen` (`toen`, `nu`). De rest van de inhoud en de keuze blijven staan. Een
@@ -1556,7 +1556,7 @@ open punt.
   (rechtsbetrekkingen: een verwijzing naar een begrip of markering, of vrije tekst; `stand` leidt de api af:
   `geanalyseerd` of `nog_niet_geanalyseerd`), rechtsgevolgen (`effect` ontstaat, wijzigt of eindigt, met als
   grondslag een relatie `R…` van het type creëert, wijzigt of beëindigt: 422 `grondslag_type` bij een ander type),
-  bronnen (een bronselectie of markering) en `buiten_werkgebied {reden}`. Een rechtsgevolg is dus geen eigen element.
+  bronnen (een bronselectie of markering) en `buiten_werkgebied {reden}` (het object is de markering, de reden optioneel). Een rechtsgevolg is dus geen eigen element.
 - **Verwijzingen bestaan** bij schrijven (422 `onbekend` met de lijst), en dragen bij lezen `bestaat`
   (`markering_bestaat`, `begrip_bestaat` bij het rechtsfeit): een markering kan later verdwijnen. Een verwijzing naar een markering
   draagt ook `voorstel` (de lifecycle is nog `voorgesteld`): de stand blijft `geanalyseerd`, maar werkplek, Markdown en
@@ -1595,14 +1595,14 @@ open punt.
   direct of via een markering die het begrip draagt), `vervangen_begrip` (met de opvolger) en `rechtsfeit_zonder_bron`
   (een stap binnen het werkgebied met een rechtsfeit, zonder bronnen en zonder een markering die er nog is), plus
   `opnieuw_naspelen` (K4). Elk scenario draagt bij lezen `signalen: {open, besloten}`, ook in de lijst;
-  `GET …/scenarios/{s}/signalen` geeft hetzelfde. *Hoort er niet in*: `POST …/signalen/besluiten {sleutel, reden}` (alleen
+  `GET …/scenarios/{s}/signalen` geeft hetzelfde. *Hoort er niet in*: `POST …/signalen/besluiten {sleutel, reden}` (de reden optioneel; alleen
   een signaal dat er nu is en waarover je beslist, anders 422 `onbekend_signaal`), terugnemen met
   `DELETE …/signalen/besluiten?sleutel=`. Tabel `scenario_signaalbesluiten` op (scenario, sleutel); de sleutel is de soort
   plus het id van het begrip of de stap. Geen revisie van het scenario, wel de audit (`scenario-signaal-*`).
 - **Naspelen** (4a, `scenario_naspelen.py`): tabel `scenario_naspelingen` (scenario, `scenario_revisie`, door, begonnen,
   afgerond, `oordelen` per stap-id, `begrippen`). `POST …/naspelingen` begint er een op de revisie van nu (201), of geeft
   de lopende op dezelfde inhoud (200); een scenario zonder stappen 422. `POST …/naspelingen/{n}/oordelen`
-  met `{stap_id, oordeel: klopt|klopt_niet|onduidelijk, reden}` (de stap in de body: het pad blijft binnen de allowlist): onduidelijk zonder reden 422; `klopt_niet` maakt in dezelfde transactie
+  met `{stap_id, oordeel: klopt|klopt_niet|onduidelijk, reden}` (de stap in de body: het pad blijft binnen de allowlist): de reden is optioneel, ook bij onduidelijk; `klopt_niet` maakt in dezelfde transactie
   een open punt (onderzoekspunt) aan de stap (`Aanhaking` soort `stap` met `scenario`, `open_punt_store.maak_in`), één per
   stap per naspeling. Afgerond zodra elke stap een oordeel heeft; klopte alles, dan legt `begrippen` de geaccordeerde
   begrippen van de stappen vast met hun revisie (V3; de status *gevalideerd* is G6, fase 3). Een naspeling hoort bij één
@@ -1649,7 +1649,7 @@ invoer vast, toetst en bewaart de kandidaten, en legt de besluiten vast.
   wordt geen kandidaat.
 - **Het besluit hoort bij de kandidaat**: een latere run werkt bewijs, rol en `run_id` bij en laat de
   status staan. **Een uitgesloten kandidaat komt dus niet terug** (de acceptatie van L1). Uitsluiten
-  vraagt een reden (422 zonder). Besluiten lopen alleen via de bronselectie per deelvraag
+  mag met een reden (optioneel). Besluiten lopen alleen via de bronselectie per deelvraag
   (`POST …/bronselectie/{deelvraag}/kandidaten/{id}`; zonder deelvragen `analysevraag`, dan werkgebiedbreed);
   de werkgebiedbrede routes `…/kandidaten/{id}/{opnemen,later,uitsluiten,heropenen}` en de status `later` zijn
   weg (`reconcile_schema` maakt van een oude rij een voorstel). Uitsluiten en heropenen nemen het slot op het
@@ -1677,7 +1677,7 @@ werkgebied zonder deelvragen werkt zoals altijd.
   `GET /v1/werkgebieden/{id}` draagt `deelvragen` (actief en voorgesteld, met hun geldige koppelingen).
 - **Een actieve deelvraag hoort bij de scope**: toevoegen en weghalen (`POST …/deelvragen/samen`, de bewerkstand in
   één revisie) en wijzigen (`PATCH …/deelvragen/{id}`: tekst, volgorde, overnemen met `status: actief`, afwijzen met
-  verplichte reden) lopen door `werkgebied_store._gewijzigd` (revisie, 412, audit `deelvraag-*`). Een gewijzigde tekst
+  een optionele reden) lopen door `werkgebied_store._gewijzigd` (revisie, 412, audit `deelvraag-*`). Een gewijzigde tekst
   van een voorstel van Lex zet de herkomst op `lex_aangepast`; een reden bij overnemen of aanpassen blijft staan. Met
   `?vorm=deelvraag` geeft de PATCH `{revisie, deelvraag}` (de deelvraag in elke stand, ook afgewezen met haar reden)
   in plaats van het hele werkgebied. Elke deelvraag draagt `bron_rollen` (selectie-id → eigen rol, alleen waar die er is). Dezelfde vraag nog
@@ -1783,7 +1783,7 @@ na herladen, in een ander gesprek en bij een collega ook is.
     `opgenomen_delen`; loskoppelen en uitsluiten gaan over alles van de kandidaat bij die deelvraag, en een weggehaalde
     lid-selectie maakt de kandidaat weer een voorstel als er geen deel meer staat;
   - `loskoppelen` haalt alleen de koppeling weg (revisie);
-  - `uitsluiten` (reden verplicht) schrijft `bron_kandidaat_deelvragen`; met `overal: true` gaat de
+  - `uitsluiten` (reden optioneel) schrijft `bron_kandidaat_deelvragen`; met `overal: true` gaat de
     uitsluiting naar `bron_kandidaten` en geldt ze bij elke deelvraag. `heropenen` wist het besluit hier, met
     `overal` ook het werkgebiedbrede. Geen revisie, wel het slot en een audit `bronselectie-*`;
   - een besluit start de deelvraag als dat nog niet gebeurd was.
@@ -1927,7 +1927,7 @@ de vlag geven alle routes 404 en draait de bewaartaak niet, behalve `GET /v1/doc
     het uploaden met `?werkgebied_id=` (een onbekend werkgebied is een 404 vóór er iets bewaard is). Een document hoort bij
     één werkgebied: een ander is 409 `al_gedeeld`; hetzelfde nog eens is gelijk.
   - **Wie mag wat**: delen, privé maken en verwijderen alleen wie uploadde (`_eigen`; een lezer krijgt 403
-    `niet_eigenaar`), of de beheerder (verwijderen, met een reden). Koppelen en ontkoppelen doet iedereen die het document
+    `niet_eigenaar`), of de beheerder (verwijderen, met een reden als hij die geeft). Koppelen en ontkoppelen doet iedereen die het document
     leest, alleen aan een **eigen** gesprek (`_eigen_gesprek`, anders 404). Het maximum per gesprek telt onder het slot van
     wie koppelt: het gesprek is van hem.
   - **Gesprekken van een ander zie je niet**: `gesprekken` op een document noemt alleen die van de vrager
@@ -1970,7 +1970,7 @@ de vlag geven alle routes 404 en draait de bewaartaak niet, behalve `GET /v1/doc
     `klaar` is, in de transactie van `_leg_vast` (`_vervang_versie`, reden "nieuwe versie", `vervangen_door` in de audit).
   - **Intrekken is niet wissen**: status `ingetrokken` (`INGETROKKEN`). De pagina's, het origineel en het beeld blijven te
     lezen (`_klaar`), voor een oud citaat; zoeken met `kennisbank` en `GET /v1/kennisbank` laten het weg, koppelen kan niet
-    (409). Hetzelfde bestand opnieuw is 409 `ingetrokken`. Echt verwijderen blijft de beheerroute met een reden; het
+    (409). Hetzelfde bestand opnieuw is 409 `ingetrokken`. Echt verwijderen blijft de beheerroute, met een optionele reden; het
     opschonen neemt dan ook elk gesprek mee waarvan een bericht `doc:<id>` noemt (`_schoon_gesprekken`).
   - **Geen bewaartermijn**: `ruim_op` en `_gebruikt` slaan de scope over, en de metadata zegt `verloopt_op: null`.
   - **Een eigen limiet** (`max_kennisbank`, `max_mb_kennisbank` in `BELEID`, ingetrokken versies tellen mee:

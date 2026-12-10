@@ -275,7 +275,8 @@ function DragerBron({ d }: { d: RegelDrager }) {
 
 /** De beoordeling: wat er openstaat (de poort van de api, letterlijk), de signalen, en accorderen, heropenen of afwijzen.
  *  Afwijzen kan met een opvolger: dan is de regel vervangen, en hang je zijn open punten om naar de opvolger. */
-function Beoordeling({ stand, regel, keten }: { stand: RegelStand; regel: Regel; keten?: RegelKeten | null }) {
+/** Geëxporteerd voor de test. */
+export function Beoordeling({ stand, regel, keten }: { stand: RegelStand; regel: Regel; keten?: RegelKeten | null }) {
   const [reden, setReden] = useState("");
   const [afwijzen, setAfwijzen] = useState(false);
   const [opvolger, setOpvolger] = useState("");
@@ -329,7 +330,7 @@ function Beoordeling({ stand, regel, keten }: { stand: RegelStand; regel: Regel;
       {kan && (isOpen(regel) || (regel.status === "afgewezen" && !regel.vervangen_door)) && (
         <div className="mt-4 space-y-2">
           <label className="block text-sm text-muted" htmlFor={`reden-${regel.id}`}>
-            {!isOpen(regel) ? "Vervangt een andere regel deze afgewezen regel? Zeg waarom." : afwijzen ? "Waarom wijs je de regel af?" : "Waarom accordeer je de regel?"}
+            {!isOpen(regel) ? "Vervangt een andere regel deze afgewezen regel? Zeg waarom (optioneel)." : afwijzen ? "Waarom wijs je de regel af? (optioneel)" : "Waarom accordeer je de regel? (optioneel)"}
           </label>
           <AutoTextarea id={`reden-${regel.id}`} value={reden} onChange={(e) => setReden(e.target.value)} rows={2}
             className="w-full" data-regel-reden />
@@ -342,11 +343,11 @@ function Beoordeling({ stand, regel, keten }: { stand: RegelStand; regel: Regel;
           )}
           <ButtonRow>
             {afwijzen || !isOpen(regel) ? <>
-              <Button size="sm" variant="danger" disabled={stand.bezig || !reden.trim() || (!isOpen(regel) && !opvolger)}
+              <Button size="sm" variant="danger" disabled={stand.bezig || (!isOpen(regel) && !opvolger)}
                 onClick={() => void wijsAf()}>{opvolger ? "Vervangen" : "Afwijzen"}</Button>
               {isOpen(regel) && <Button size="sm" variant="ghost" onClick={() => setAfwijzen(false)}>Annuleren</Button>}
             </> : <>
-              <Button size="sm" disabled={stand.bezig || !regel.accorderen.mag || !reden.trim()} onClick={() => void accordeer()}
+              <Button size="sm" disabled={stand.bezig || !regel.accorderen.mag} onClick={() => void accordeer()}
                 data-regel-accorderen>Accorderen</Button>
               <Button size="sm" variant="secondary" onClick={() => setAfwijzen(true)}>Afwijzen…</Button>
             </>}

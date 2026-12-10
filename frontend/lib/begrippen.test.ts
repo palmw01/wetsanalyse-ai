@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   LEGE_INHOUD, begripUitParam, metKoppelstand, filterBegrippen, revisieZin, gevalideerdZin, interpretatiebronUit,
   interpretatiebronZin, kanValiderenZin, waardebereikZin,
-  sorteerKoppelingen, volledigeInhoud,
+  sorteerKoppelingen, volledigeInhoud, voorbeeldenOpOordeel,
 } from "./begrippen";
 import { INTERPRETATIE_SOORTEN, WAARDE_SOORTEN, type Begrip, type KoppelStand, type Koppeling } from "./types";
 
@@ -139,5 +139,19 @@ describe("de soorten zijn die van de api (begrip_contracts.py)", () => {
   it("waardesoorten en interpretatiesoorten", () => {
     expect([...WAARDE_SOORTEN]).toEqual(literal("WaardeSoort"));
     expect([...INTERPRETATIE_SOORTEN]).toEqual(literal("InterpretatieSoort"));
+  });
+});
+
+describe("voorbeeldenOpOordeel", () => {
+  it("zet valt eronder, valt er niet onder en twijfel achter elkaar, en houdt de invoervolgorde per oordeel", () => {
+    const lijst = [
+      { tekst: "a", oordeel: "onzeker" as const },
+      { tekst: "b", oordeel: "niet" as const },
+      { tekst: "c", oordeel: "wel" as const },
+      { tekst: "d", oordeel: "niet" as const },
+      { tekst: "e", oordeel: "wel" as const },
+    ];
+    expect(voorbeeldenOpOordeel(lijst).map((v) => v.tekst)).toEqual(["c", "e", "b", "d", "a"]);
+    expect(lijst.map((v) => v.tekst)).toEqual(["a", "b", "c", "d", "e"]);
   });
 });

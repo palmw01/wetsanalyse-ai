@@ -138,11 +138,9 @@ async def test_van_aanmaken_tot_accorderen(client):
     assert regel["inhoud"]["voorbeelden"][0]["oordeel"] == "open"
     assert "Voorbeeld 1 is nog niet beoordeeld." in regel["accorderen"]["redenen"]
     regel = await _beoordeel(client, wg, regel)
-    assert regel["accorderen"] == {"mag": True, "redenen": [], "vraagt": ["reden"]}
+    assert regel["accorderen"] == {"mag": True, "redenen": [], "vraagt": []}
+    # Accorderen mag zonder reden (besluit gebruiker 10 dec 2026).
     r = await client.post(_url(wg, regel["id"], "accorderen"), json={"verwachte_revisie": regel["revisie"], "reden": ""})
-    assert r.status_code == 409, "zonder reden geen akkoord"
-    r = await client.post(_url(wg, regel["id"], "accorderen"),
-                          json={"verwachte_revisie": regel["revisie"], "reden": "Getoetst"})
     assert r.status_code == 200, r.text
     regel = r.json()
     assert (regel["status"], regel["geaccordeerd_door"]) == ("geaccordeerd", "jurist-a")
@@ -202,7 +200,7 @@ async def test_de_poort_telt_de_genomen_keuzes(client):
         "te_toetsen": [{"bronsoort": "beleid", "omschrijving": "Leidraad Invordering"}]}})).json()
 
     regel = (await client.get(_url(wg, regel["id"]))).json()
-    assert regel["accorderen"] == {"mag": False, "vraagt": ["reden"], "redenen": [
+    assert regel["accorderen"] == {"mag": False, "vraagt": [], "redenen": [
         f"2 open punten zijn nog niet besloten: interpretatiekeuze {keuze['id'][:8]}: Telt een gedeeltelijke "
         f"betaling als termijn; onderzoekspunt {onderzoek['id'][:8]}: Wat zegt de Leidraad."]}
     assert regel["open_punten"] == {"open": 2, "totaal": 2, "bij_voorganger": 0}
@@ -224,7 +222,7 @@ async def test_de_poort_telt_de_genomen_keuzes(client):
                           json={"verwachte_revisie": onderzoek["revisie"], "motivering": "De Leidraad zegt niets anders."})
     assert r.status_code == 200, r.text
     regel = (await client.get(_url(wg, regel["id"]))).json()
-    assert regel["accorderen"] == {"mag": True, "redenen": [], "vraagt": ["reden"]}
+    assert regel["accorderen"] == {"mag": True, "redenen": [], "vraagt": []}
     assert regel["open_punten"] == {"open": 0, "totaal": 2, "bij_voorganger": 0}
     r = await client.post(_url(wg, regel["id"], "accorderen"), json={"verwachte_revisie": regel["revisie"], "reden": "Getoetst"})
     assert r.status_code == 200 and r.json()["status"] == "geaccordeerd"
@@ -260,8 +258,6 @@ async def test_hierarchie_en_afwijzen(client):
     assert h["pijlen"] == [{"van": eerst["id"], "naar": daarna["id"], "begrip_id": b["in"]["id"], "via": "invoer"}]
     assert h["basisgegevens"] == [{"begrip_id": jaar["id"], "naam": "jaar"}]
     # Afwijzen bewaart de regel met de reden; hij doet niet meer mee in de keten.
-    r = await client.post(_url(wg, eerst["id"], "afwijzen"), json={"verwachte_revisie": eerst["revisie"], "reden": ""})
-    assert r.status_code == 422
     r = await client.post(_url(wg, eerst["id"], "afwijzen"),
                           json={"verwachte_revisie": eerst["revisie"], "reden": "Geen afleiding"})
     assert r.json()["status"] == "afgewezen"
@@ -546,9 +542,6 @@ async def test_een_gewijzigde_drager_houdt_tegen_en_ververs_je(client):
     assert kort["accorderen"]["mag"] is True, kort["accorderen"]
     # Nog eens hetzelfde verandert niets.
     r = await client.post(_url(wg, regel["id"], "dragers", d["id"], "verversen"),
-                          json={"verwachte_revisie": kort["revisie"], "beoordeling": "akkoord"})
-    assert r.status_code == 422, "een akkoord op de nieuwe stand vraagt een motivering (review, bevinding 9)"
-    r = await client.post(_url(wg, regel["id"], "dragers", d["id"], "verversen"),
                           json={"verwachte_revisie": kort["revisie"], "beoordeling": "akkoord", "motivering": "Gezien."})
     assert r.json()["revisie"] == kort["revisie"]
 
@@ -594,7 +587,7 @@ async def test_een_onjuist_voorbeeld_houdt_tegen_met_nummers(client):
         "Voorbeeld 3 geeft een onjuiste uitkomst: pas de regel of het voorbeeld aan."]
     regel = (await client.post(_url(wg, regel["id"], "voorbeelden", "3", "oordeel"),
                                json={"verwachte_revisie": regel["revisie"], "oordeel": "kan_niet"})).json()
-    assert regel["accorderen"] == {"mag": True, "redenen": [], "vraagt": ["reden"]}
+    assert regel["accorderen"] == {"mag": True, "redenen": [], "vraagt": []}
     # `motivering` is hetzelfde veld als `reden`.
     r = await client.post(_url(wg, regel["id"], "accorderen"),
                           json={"verwachte_revisie": regel["revisie"], "motivering": "Getoetst aan lid 1."})

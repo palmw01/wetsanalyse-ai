@@ -141,7 +141,7 @@ async def test_4_wie_de_opvolger_wist_herstelt_de_voorganger(client):
 
 # --- 5 (middel) -------------------------------------------------------------------------------------
 
-async def test_5_een_open_punt_verdwijnt_niet_zonder_besluit(client):
+async def test_5_een_open_punt_verdwijnt_niet_via_de_patch_en_mag_zonder_reden_weg(client):
     wg, ids, b = await _opzet(client)
     regel = (await client.post(_url(wg), json={"inhoud": _inhoud(b),
                                               "dragers": [{"element_id": ids["ar"], "rol": "grondslag"}]})).json()
@@ -151,16 +151,17 @@ async def test_5_een_open_punt_verdwijnt_niet_zonder_besluit(client):
     r = await client.patch(f"{_punten(wg)}/{p['id']}", json={"verwachte_revisie": 1, "inhoud": {
         **inhoud, "hangt_aan": [{"soort": "werkgebied", "id": wg["id"]}]}})
     assert r.status_code == 409 and r.json()["detail"]["fout"] == "omhangen"
-    # Wissen vraagt een reden zolang het punt open is.
+    # Wissen mag zonder reden, ook als het punt open is (besluit gebruiker 10 dec 2026); een reden komt in de audit.
     r = await client.delete(f"{_punten(wg)}/{p['id']}", params={"verwachte_revisie": 1})
-    assert r.status_code == 422 and r.json()["detail"]["fout"] == "reden"
-    r = await client.delete(f"{_punten(wg)}/{p['id']}", params={"verwachte_revisie": 1, "reden": "Dubbel met O2."})
+    assert r.status_code == 200
+    q = (await client.post(_punten(wg), json={"inhoud": {**inhoud, "vraag": "O2"}})).json()
+    r = await client.delete(f"{_punten(wg)}/{q['id']}", params={"verwachte_revisie": 1, "reden": "Dubbel met O3."})
     assert r.status_code == 200
     a = db.werkgebied_audit
     async with db.get_engine().connect() as conn:
-        detail = (await conn.execute(select(a.c.detail).where(a.c.werkgebied_id == wg["id"],
-                                                               a.c.actie == "open-punt-verwijderd"))).scalar_one()
-    assert detail["reden"] == "Dubbel met O2."
+        details = [d for (d,) in (await conn.execute(select(a.c.detail).where(
+            a.c.werkgebied_id == wg["id"], a.c.actie == "open-punt-verwijderd"))).all()]
+    assert sorted(d.get("reden", "") for d in details) == ["", "Dubbel met O3."]
 
 
 # --- 6 (middel) -------------------------------------------------------------------------------------
@@ -221,9 +222,8 @@ async def test_8_accorderen_leest_begrippen_en_markeringen_onder_een_leesslot(cl
 
 # --- 9 (laag) ---------------------------------------------------------------------------------------
 
-def test_9_een_akkoord_op_de_nieuwe_stand_vraagt_een_motivering():
-    with pytest.raises(ValueError):
-        regel_contracts.DragerVerversing(verwachte_revisie=1, beoordeling="akkoord")
+def test_9_een_akkoord_op_de_nieuwe_stand_mag_zonder_motivering():
+    regel_contracts.DragerVerversing(verwachte_revisie=1, beoordeling="akkoord")  # optioneel (besluit gebruiker 10 dec 2026)
     regel_contracts.DragerVerversing(verwachte_revisie=1, beoordeling="akkoord", motivering="Gezien.")
     regel_contracts.DragerVerversing(verwachte_revisie=1)
 

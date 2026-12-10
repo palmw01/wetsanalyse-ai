@@ -372,14 +372,13 @@ function Voorstel({ o, d, k, beslis, inGesprek = false, alleenLezen = false }: {
           {uitsluiten ? (
             <form className="flex w-full flex-col gap-2 sm:flex-row" onSubmit={(e) => {
               e.preventDefault();
-              if (!reden.trim()) return;
               const b: BronselectieBesluit = metReden === "opnemen" ? opnemen(reden.trim()) : { besluit: "uitsluiten", reden: reden.trim() };
               void doe(b).then(() => setUitsluiten(false));
             }}>
               <Input autoFocus value={reden} onChange={(e) => setReden(e.target.value)}
                 aria-label={metReden === "opnemen" ? `Waarom neem je ${k.label} op bij deze deelvraag?` : `Waarom sluit je ${k.label} uit bij deze deelvraag?`}
-                placeholder={metReden === "opnemen" ? "Waarom bij deze deelvraag?" : "Waarom niet bij deze deelvraag?"} />
-              <Button type="submit" size="xs" variant="secondary" disabled={!reden.trim() || bezig}>
+                placeholder={metReden === "opnemen" ? "Waarom bij deze deelvraag? (optioneel)" : "Waarom niet bij deze deelvraag? (optioneel)"} />
+              <Button type="submit" size="xs" variant="secondary" disabled={bezig}>
                 {metReden === "opnemen" ? "Opnemen" : "Uitsluiten"}
               </Button>
               <Button type="button" size="xs" variant="ghost" onClick={() => setUitsluiten(false)}>Annuleren</Button>

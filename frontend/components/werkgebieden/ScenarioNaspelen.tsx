@@ -213,7 +213,7 @@ function Elementen({ lijst, pad, leeg }: { lijst: NaspeelElement[]; pad: (id: st
   );
 }
 
-/** Het oordeel over één stap: klopt, klopt niet of onduidelijk, met een reden (bij onduidelijk verplicht). */
+/** Het oordeel over één stap: klopt, klopt niet of onduidelijk, met een optionele reden. */
 function OordeelInvoer({ stapNr, huidig, bezig, onOordeel }: {
   stapNr: string; huidig?: Oordeel; bezig: boolean; onOordeel: (o: Oordeel, reden: string) => Promise<boolean>;
 }) {
@@ -230,12 +230,12 @@ function OordeelInvoer({ stapNr, huidig, bezig, onOordeel }: {
       </KeuzeRij>
       {keuze && <>
         <label className="block text-xs text-muted" htmlFor={`reden-${stapNr}`}>
-          {redenNodig ? "Wat is er onduidelijk?" : keuze === "klopt_niet" ? "Wat klopt er niet? (wordt de vraag van het open punt)" : "Toelichting (optioneel)"}
+          {redenNodig ? "Wat is er onduidelijk? (optioneel)" : keuze === "klopt_niet" ? "Wat klopt er niet? (wordt de vraag van het open punt)" : "Toelichting (optioneel)"}
         </label>
         <AutoTextarea id={`reden-${stapNr}`} value={reden} rows={2} maxLength={4000} className="w-full"
           onChange={(e) => setReden(e.target.value)} data-oordeel-reden />
         <ButtonRow>
-          <Button size="sm" disabled={bezig || (redenNodig && !reden.trim())} data-oordeel-bewaar
+          <Button size="sm" disabled={bezig} data-oordeel-bewaar
             onClick={() => void onOordeel(keuze, reden.trim()).then((ok) => { if (ok) { setKeuze(null); setReden(""); } })}>
             Oordeel vastleggen
           </Button>

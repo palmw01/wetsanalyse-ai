@@ -312,7 +312,7 @@ function TermBeoordeling({ werkgebiedId, term, data, onHerlaad, onGewijzigd }: {
             </div>
           )}
           {redenen.length === 0 && (
-            <Field label="Reden van accorderen" hint="zonder reden wordt het begrip eerst een concept">
+            <Field label="Reden van accorderen (optioneel)">
               <AutoTextarea value={reden} onChange={(e) => setReden(e.target.value)} rows={2} maxLength={2000} />
             </Field>
           )}
@@ -418,7 +418,8 @@ export function VraagRegel({ vraag: v, data, bezig, onApart, onSamen }: {
   );
 }
 
-function ActieBalk({ aantal: gekozen, bezig, lijktOp, hergebruik, later, geparkeerd, geenBegrip, onGeenBegripOpen, onMaak, onKoppel, onLater,
+/** Geëxporteerd voor de test. */
+export function ActieBalk({ aantal: gekozen, bezig, lijktOp, hergebruik, later, geparkeerd, geenBegrip, onGeenBegripOpen, onMaak, onKoppel, onLater,
   onHeropenen, onGeenBegrip, onWis }: {
   aantal: number; bezig: boolean; lijktOp: Term["lijktOp"]; hergebruik: Term["hergebruik"]; later: boolean; geparkeerd: boolean; geenBegrip: boolean;
   onGeenBegripOpen: (open: boolean) => void; onMaak: () => void; onKoppel: (begripId: string) => void; onLater: () => void;
@@ -455,12 +456,12 @@ function ActieBalk({ aantal: gekozen, bezig, lijktOp, hergebruik, later, geparke
       </div>
       {geenBegrip && (
         <form className="mt-2 flex flex-col gap-2 sm:flex-row"
-          onSubmit={(e) => { e.preventDefault(); if (reden.trim()) { onGeenBegrip(reden.trim()); setReden(""); } }}>
+          onSubmit={(e) => { e.preventDefault(); onGeenBegrip(reden.trim()); setReden(""); }}>
           <label className="sr-only" htmlFor="reden-geen-begrip">Reden om geen begrip te maken</label>
           <Input id="reden-geen-begrip" ref={redenRef} value={reden} onChange={(e) => setReden(e.target.value)}
-            placeholder="Waarom krijgen deze passages geen begrip? Ze gaan buiten behandeling, met deze reden." maxLength={2000}
+            placeholder="Waarom krijgen deze passages geen begrip? (optioneel)" maxLength={2000}
             onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onGeenBegripOpen(false); } }} />
-          <Button type="submit" size="sm" disabled={bezig || !reden.trim()} className="w-full sm:w-auto">Geen begrip</Button>
+          <Button type="submit" size="sm" disabled={bezig} className="w-full sm:w-auto">Geen begrip</Button>
         </form>
       )}
     </div>

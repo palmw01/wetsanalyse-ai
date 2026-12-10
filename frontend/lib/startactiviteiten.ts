@@ -1,7 +1,7 @@
 /** Startactiviteiten a–c (G8) op de werkgebiedpagina: aanleiding, context en doel (a, met de codes uit de vaste lijsten
  *  en de tekst die ze toelicht), de projecttypologie (b), het advies bij de aanleiding als voorstel, de set van de jurist
  *  en de redenen bij een afwijking (c). De lijsten en het advies komen uit de skill (`lib/jasStartactiviteiten.ts`); deze
- *  module rekent alleen wat het blok toont. De api toetst hetzelfde (422 `reden_ontbreekt`). */
+ *  module rekent alleen wat het blok toont. Een reden bij een afwijking is optioneel (besluit gebruiker 10 dec 2026). */
 import { ACTIVITEITEN, ACTIVITEIT_CODES, AANLEIDINGEN, DOELEN, HOOFDACTIVITEITEN, TYPOLOGIEEN, advies, afwijkingen } from "@/lib/jasStartactiviteiten";
 import type { ActiviteitenKeuze } from "@/lib/types";
 
@@ -19,7 +19,7 @@ export function beginset(aanleidingCode: string | undefined, keuze: Activiteiten
   return keuze?.gekozen ?? advies(aanleidingCode)?.activiteiten ?? [];
 }
 
-/** De afwijkingen van het advies die nog geen reden hebben; leeg = de set mag worden opgeslagen. */
+/** De afwijkingen van het advies die (nog) geen reden hebben. Informatief: opslaan kan altijd. */
 export function zonderReden(gekozen: readonly string[], redenen: Record<string, string>, aanleidingCode: string | undefined): string[] {
   return afwijkingen(gekozen, aanleidingCode).filter((c) => !(redenen[c] ?? "").trim());
 }
@@ -109,9 +109,4 @@ export function wijzigingVan(begin: StartConcept, nu: StartConcept, keuze: Activ
     ...(nu.set && setGewijzigd(nu.set, keuze)
       ? { activiteiten: teBewaren(nu.set.gekozen, nu.set.redenen, nu.aanleiding || undefined) } : {}),
   };
-}
-
-/** De afwijkingen zonder reden die *Opslaan* tegenhouden: alleen als de set in het formulier veranderde. */
-export function openRedenen(nu: StartConcept, keuze: ActiviteitenKeuze | null): string[] {
-  return nu.set && setGewijzigd(nu.set, keuze) ? zonderReden(nu.set.gekozen, nu.set.redenen, nu.aanleiding || undefined) : [];
 }

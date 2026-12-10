@@ -644,8 +644,6 @@ async def afwijzen_buiten_behandeling(werkgebied: dict, groep_id: str, reden: st
     from . import begrip_onderhoud_store
     from .begrip_onderhoud_contracts import BuitenBehandeling
     from .werkgebied_inventaris import inventaris
-    if not reden.strip():
-        raise HTTPException(422, "Een reden is verplicht als de passages buiten behandeling gaan.")
     async with db.get_engine().connect() as conn:
         [row] = await _groepen_rij(conn, werkgebied["id"], [groep_id])
     _niet_al_besloten([row])

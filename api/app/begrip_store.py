@@ -1196,15 +1196,13 @@ async def accordeer(werkgebied_id: str | None, begrip_id: str, verwacht: int, re
 
 async def accordeer_in(conn, werkgebied_id: str | None, begrip_id: str, verwacht: int, reden: str, actor: str) -> dict:
     """Accorderen als de poort het toelaat, binnen de transactie van de aanroeper. Mag het niet, dan
-    verandert er niets en komen de redenen terug: de aanroeper beslist of dat een fout is. Een akkoord op
-    een voorstel zonder reden blijft dus een concept: accorderen zonder reden bestaat niet."""
+    verandert er niets en komen de redenen terug: de aanroeper beslist of dat een fout is. De reden is optioneel
+    (besluit gebruiker 10 dec 2026)."""
     reden = reden.strip()
     detail = {"reden": reden}
     async with _gewijzigd_in(conn, werkgebied_id, begrip_id, verwacht, actor, "begrip-geaccordeerd",
                              detail) as (_, row, stand):
         p = poort(row.inhoud, await _koppelingen_van(conn, werkgebied_id, begrip_id))
-        if not reden:
-            p = {"mag": False, "redenen": [*p["redenen"], "De reden van het accorderen ontbreekt."]}
         if not p["mag"]:
             stand["geen_wijziging"] = True
         else:

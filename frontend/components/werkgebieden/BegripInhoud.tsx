@@ -32,7 +32,7 @@ import { bevestigGebruik, foutTekst, maakGeneriek, neemOpvolgerOver, stopGebruik
 import { conformZin, veldVanPad, type Conformiteit } from "@/lib/begripGraaf";
 import { relatieZin } from "@/lib/begripRelaties";
 import { useOnbewaardPerBlok } from "@/lib/useOnbewaardBewaker";
-import { definitieAard, isGevalideerd, regels, revisieZin, sorteerKoppelingen, uitRegels, volledigeInhoud } from "@/lib/begrippen";
+import { definitieAard, isGevalideerd, regels, revisieZin, sorteerKoppelingen, uitRegels, volledigeInhoud, voorbeeldenOpOordeel } from "@/lib/begrippen";
 import { BEGRIP_STATUS_LABEL } from "@/lib/begrippenOverzicht";
 import { herkomstNaAanpassing } from "@/lib/begripVoorstellen";
 import { geraaktPerKoppeling } from "@/lib/herbeoordeling";
@@ -386,7 +386,7 @@ function DefinitieAard({ inhoud }: { inhoud: Parameters<typeof definitieAard>[0]
 
 /** De voorbeelden, met hun oordeel. Ook grensgevallen en tegenvoorbeelden: ze toetsen de afbakening. */
 function VoorbeeldenBlok({ stand, begrip, weergave, onbewaard, onOnbewaard }: BlokProps) {
-  const lijst = volledigeInhoud(begrip.inhoud).voorbeelden;
+  const lijst = voorbeeldenOpOordeel(volledigeInhoud(begrip.inhoud).voorbeelden);
   const b = useBewerken<Voorbeeld[]>({
     begin: lijst, onOnbewaard,
     opslaan: (voorbeelden) => stand.muteer((r) => stand.api.wijzig(r, { ...begrip.inhoud, voorbeelden: voorbeelden.filter((v) => v.tekst.trim()) }), { gelukt: "Opgeslagen." }),
@@ -493,11 +493,11 @@ function BeoordelingBlok({ stand, begrip, weergave, onbewaard, onNaarBegrip }: O
             )}
             <NlSbbStand stand={stand} begrip={begrip} />
             {mag && !onbewaard && (
-              <Field label="Reden van accorderen" hint="waarom dit begrip klopt; het komt in de historie" required>
+              <Field label="Reden van accorderen (optioneel)">
                 <AutoTextarea value={reden} onChange={(e) => setReden(e.target.value)} rows={2} maxLength={2000} />
               </Field>
             )}
-            <Button size="sm" className="w-full sm:w-auto" disabled={!mag || onbewaard || bezig || !reden.trim()}
+            <Button size="sm" className="w-full sm:w-auto" disabled={!mag || onbewaard || bezig}
               onClick={() => void doe((r) => stand.api.accordeer(r, reden.trim()), "Geaccordeerd.")}>
               Accorderen
             </Button>

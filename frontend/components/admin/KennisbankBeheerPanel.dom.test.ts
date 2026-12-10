@@ -186,13 +186,13 @@ describe("een geldend stuk", () => {
     expect(await screen.findByText("Nieuwe titel is bijgewerkt.")).toBeTruthy();
   });
 
-  it("intrekken pas met een reden", async () => {
+  it("intrekken met een optionele reden", async () => {
     api.trekKennisstukIn.mockResolvedValue(stuk({ status: "ingetrokken" }));
     render(h(KennisbankBeheerPanel));
     await screen.findByText("Werkinstructie uitstel");
     fireEvent.click(within(rij("k1")).getByText("Intrekken…"));
     const knop = screen.getByText("Intrekken") as HTMLButtonElement;
-    expect(knop.disabled).toBe(true);
+    expect(knop.disabled).toBe(false);
     fireEvent.change(document.querySelector("[data-reden]") as HTMLInputElement, { target: { value: "beleid vervallen" } });
     fireEvent.click(knop);
     await waitFor(() => expect(api.trekKennisstukIn).toHaveBeenCalledWith("k1", "beleid vervallen"));

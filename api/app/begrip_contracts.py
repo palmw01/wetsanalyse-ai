@@ -109,11 +109,11 @@ class Waardebereik(BaseModel):
 
 class KlasseKeuze(BaseModel):
     """De klasse van het begrip als de analist afwijkt van wat de markeringen zeggen: wat de tekst als rechtsobject noemt,
-    kan in de regels een ja/nee-kenmerk zijn. Altijd met een reden."""
+    kan in de regels een ja/nee-kenmerk zijn. De reden is optioneel (besluit gebruiker 10 dec 2026)."""
     model_config = ConfigDict(extra="forbid")
 
     klasse: str = Field(min_length=1, max_length=80)
-    reden: str = Field(min_length=1, max_length=2000)
+    reden: str = Field(default="", max_length=2000)
 
     @field_validator("klasse")
     @classmethod
@@ -126,8 +126,6 @@ class KlasseKeuze(BaseModel):
     @field_validator("reden")
     @classmethod
     def _reden(cls, v: str) -> str:
-        if not v.strip():
-            raise ValueError("reden is verplicht")
         return v.strip()
 
 
@@ -368,15 +366,14 @@ class Revisie(BaseModel):
 
 
 class Accordering(Revisie):
-    """Accorderen zonder reden bestaat niet: de reden staat in de revisie en de audit, naast wie accordeerde."""
+    """Accorderen, met een optionele reden (besluit gebruiker 10 dec 2026): wie accordeerde staat altijd in de revisie
+    en de audit, de reden als die er is."""
 
-    reden: str = Field(min_length=1, max_length=2000)
+    reden: str = Field(default="", max_length=2000)
 
     @field_validator("reden")
     @classmethod
     def _reden(cls, v: str) -> str:
-        if not v.strip():
-            raise ValueError("reden is verplicht")
         return v.strip()
 
 

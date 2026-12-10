@@ -255,7 +255,7 @@ De gebruiker nam de richting en de voorstellen bij alle open keuzes over:
    - Wat de poort verder vraagt, volgt uit de bestaande regel ("niets waarop de regel rust, blijft onbeoordeeld"): een
      voorwaarde rust op een *dragende* drager (een contextdrager telt niet), een oordeel over een voorbeeld vervalt als
      zijn geval of de regel zelf inhoudelijk verandert, en een keuze vervalt als de soort of de lezingen van het punt
-     veranderen. Een open punt wis je alleen met een reden, en waar het aan hangt wijzig je met omhangen.
+     veranderen. Een open punt wis je met een optionele reden (tot 10 dec 2026 verplicht zolang het open stond), en waar het aan hangt wijzig je met omhangen.
 3. **Interpretatiekeuzes** horen bij het werkgebied en worden gekoppeld aan regels, gevallen, markeringen en begrippen.
 4. **Beleidsregels** staan in dezelfde lijst, met het brontype zichtbaar en de status `geaccordeerd_als_beleidsregel`.
 5. **De soort van een begrip** (bedrag, aantal, datum, ja of nee) komt later, na een besluit over P15. De

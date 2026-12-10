@@ -231,9 +231,9 @@ function TermHandelingen({ id, rij: r, doelen, onKlaar }: {
 
       {stap === "geen" && (
         <div>
-          <Input value={reden} onChange={(e) => setReden(e.target.value)} placeholder="Waarom deze markering geen begrip nodig heeft"
+          <Input value={reden} onChange={(e) => setReden(e.target.value)} placeholder="Waarom deze markering geen begrip nodig heeft (optioneel)"
             aria-label="Reden voor geen begrip" maxLength={2000} autoFocus />
-          <BewerkVoet onAnnuleer={sluit} bezig={bezig} gewijzigd={!!reden.trim()} opslaanTekst="Geen begrip" fout={fout}
+          <BewerkVoet onAnnuleer={sluit} bezig={bezig} gewijzigd opslaanTekst="Geen begrip" fout={fout}
             onOpslaan={() => void doe(() => zetBuitenBehandeling(id, { element_ids: ids, reden: reden.trim() }))} />
         </div>
       )}
