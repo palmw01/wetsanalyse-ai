@@ -418,7 +418,8 @@ export function VraagRegel({ vraag: v, data, bezig, onApart, onSamen }: {
   );
 }
 
-function ActieBalk({ aantal: gekozen, bezig, lijktOp, hergebruik, later, geparkeerd, geenBegrip, onGeenBegripOpen, onMaak, onKoppel, onLater,
+/** Geëxporteerd voor de test. */
+export function ActieBalk({ aantal: gekozen, bezig, lijktOp, hergebruik, later, geparkeerd, geenBegrip, onGeenBegripOpen, onMaak, onKoppel, onLater,
   onHeropenen, onGeenBegrip, onWis }: {
   aantal: number; bezig: boolean; lijktOp: Term["lijktOp"]; hergebruik: Term["hergebruik"]; later: boolean; geparkeerd: boolean; geenBegrip: boolean;
   onGeenBegripOpen: (open: boolean) => void; onMaak: () => void; onKoppel: (begripId: string) => void; onLater: () => void;

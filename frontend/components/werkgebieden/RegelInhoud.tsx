@@ -275,7 +275,8 @@ function DragerBron({ d }: { d: RegelDrager }) {
 
 /** De beoordeling: wat er openstaat (de poort van de api, letterlijk), de signalen, en accorderen, heropenen of afwijzen.
  *  Afwijzen kan met een opvolger: dan is de regel vervangen, en hang je zijn open punten om naar de opvolger. */
-function Beoordeling({ stand, regel, keten }: { stand: RegelStand; regel: Regel; keten?: RegelKeten | null }) {
+/** Geëxporteerd voor de test. */
+export function Beoordeling({ stand, regel, keten }: { stand: RegelStand; regel: Regel; keten?: RegelKeten | null }) {
   const [reden, setReden] = useState("");
   const [afwijzen, setAfwijzen] = useState(false);
   const [opvolger, setOpvolger] = useState("");
