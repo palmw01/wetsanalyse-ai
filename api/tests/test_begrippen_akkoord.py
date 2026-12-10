@@ -263,3 +263,39 @@ async def test_een_akkoord_zonder_reden_blijft_een_concept(client):
     assert r.status_code == 201, r.text
     assert r.json()["geaccordeerd"] is False and r.json()["begrip"]["status"] == "concept"
     assert "De reden van het accorderen ontbreekt." in r.json()["poort"]["redenen"]
+
+
+async def test_een_waarde_landt_bij_het_akkoord_met_de_rol_waarde(client):
+    """Bundel 2, stap 5 (plan begrippen-uit-markeringen S3): een waarde in dezelfde bepaling landt bij het begrip met de
+    rol `waarde`; ze draagt het niet, dus de poort en de klasse blijven die van de duiding."""
+    ids, wg, _ = await _voorstel(client, lambda ids: [_groep("Gaaa111", [ids["alfa1"]], waarden=[ids["alfa2"]])])
+    g = (await _groepen(client, wg))["Gaaa111"]
+    assert [w["element_id"] for w in g["waarden"]] == [ids["alfa2"]]
+    r = await _akkoord(client, wg, groep_ids=["Gaaa111"])
+    assert r.status_code == 201, r.text
+    rollen = {k["element_id"]: k["rol"] for k in r.json()["begrip"]["koppelingen"]}
+    assert rollen == {ids["alfa1"]: "duiding", ids["alfa2"]: "waarde"}
+
+
+async def test_een_onbekende_waarde_in_de_uitkomst_is_een_fout(client):
+    ids = await _annoteer()
+    wg = await _werkgebied(client)
+    run = await _start(client, wg)
+    r = await _uitkomst(client, wg, run, [_groep("Gaaa111", [ids["alfa1"]], waarden=["onbekend"])])
+    assert r.status_code == 422 and r.json()["detail"]["fout"] == "onbekend_element"
+
+
+async def test_een_gelijke_naam_wordt_koppelen_aan_het_bestaande_begrip(client):
+    """Bundel 2, stap 2: heet een voorstel precies zoals een bestaand begrip, dan is het voorstel "koppel aan". Groen bij
+    dezelfde klasse en zonder tegenbewijs, anders geel."""
+    ids, wg, _ = await _voorstel(client, lambda ids: [
+        _groep("Gaaa111", [ids["alfa1"]], naam="Alfa"), _groep("Gbbb222", [ids["alfa2"]], naam="alfa"),
+        {**_groep("Gccc333", [ids["beta"]], naam="Alfa"), "aandacht": "geel"}])
+    r = await _akkoord(client, wg, groep_ids=["Gaaa111"])
+    assert r.status_code == 201, r.text
+    bid = r.json()["begrip"]["id"]
+    groepen = await _groepen(client, wg)
+    assert groepen["Gaaa111"]["hergebruik"] is None or groepen["Gaaa111"]["besluit"] == "overgenomen"
+    h = groepen["Gbbb222"]["hergebruik"]
+    assert (h["begrip_id"], h["aandacht"], h["generiek"]) == (bid, "groen", False)
+    assert groepen["Gccc333"]["hergebruik"]["aandacht"] == "geel"

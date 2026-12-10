@@ -833,7 +833,7 @@ bouwt de invoer, toetst en bewaart de uitkomst, en legt de besluiten vast.
   run, en `laatste` meldt dan `verouderd`. Een tweede start geeft de bestaande run (200,
   `nieuw: false`). Een run in `wacht`/`loopt` die `VERLOPEN` (5 min) niets van zich liet horen, telt
   als `mislukt` en mag opnieuw; graph-qa meldt `…/loopt` bij de start. Een onvolledige inventaris of
-  minder dan twee passages: 409 met melding, geen run.
+  geen bruikbare passage: 409 met melding, geen run (bundel 2: één passage is genoeg, de keten maakt groepen van één).
 - **De uitkomst wordt getoetst** (`PUT …/uitkomst`): zelfde `manifest_id`, en elk genoemd element-id
   staat in het manifest (422 `onbekend_element`). Dezelfde uitkomst nog eens is idempotent; een andere
   op een klare run 409. `…/uitkomst`, `…/loopt` en `…/mislukt` zijn voor graph-qa; de BFF laat ze niet
@@ -848,7 +848,14 @@ bouwt de invoer, toetst en bewaart de uitkomst, en legt de besluiten vast.
   mee (het antwoord *samen* op een twijfelvraag), mits ze in het manifest van de laatste klare run
   staat; `groep_ids` mag dan leeg zijn. Uit elke gekozen groep moet minstens één eigen passage mee.
   `lijkt_op` per groep: begrippen die een passage delen of de voorgestelde naam als naam of
-  alternatieve term dragen.
+  alternatieve term dragen. **`hergebruik`** per groep (bundel 2, `_hergebruik`): een bestaand, niet vervangen begrip
+  (in het werkgebied of generiek) met precies dezelfde genormaliseerde naam; het voorstel wordt dan *koppel aan …*.
+  `aandacht` groen alleen bij dezelfde klasse (de meest voorkomende `jas_klasse` van de leden tegen de klasse van het
+  begrip), een groene groep en geen conflicten; anders geel met een `reden`. **`waarden`** per groep: de passages uit
+  `voorstel.waarden` (een waarde of kale duur in dezelfde bepaling, V1); akkoord en koppelen leggen ze vast met de rol
+  `waarde` (`koppel_in`, met de revisie van na het koppelen). `zet_uitkomst` toetst ook die element-id's tegen het manifest.
+  Een operatorvoorstel draagt `operator` en `generiek: true`; het akkoord maakt niets generiek (ADR-006): de jurist doet
+  dat daarna met `generiek-maken`, en een volgend werkgebied koppelt via `hergebruik`.
   Het oordeel van de jurist zit erin, in **één transactie** (`akkoord`; een los *overnemen* zonder oordeel bestaat
   sinds H3 niet meer): begrip, koppelingen met `beoordeling: akkoord`, accorderen als de poort
   het toelaat (`begrip_store.accordeer_in`), groepsbesluit en – met `kandidaat_id` of `kandidaat_ids`

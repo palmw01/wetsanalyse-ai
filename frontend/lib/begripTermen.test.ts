@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { losseVragen, normTerm, regelingVan, standaardKeuze, termAkkoord, termenVan, termOmvang, termVan } from "./begripTermen";
+import { hergebruikVan, losseVragen, normTerm, regelingVan, standaardKeuze, termAkkoord, termenVan, termOmvang, termVan } from "./begripTermen";
 import type { Betekenisgroep, GroepenAntwoord, Passage } from "./types";
 
 const p = (id: string, tekst: string, vindplaats: string): Passage => ({
@@ -49,6 +49,26 @@ describe("begripTermen", () => {
     expect(tv.lijktOp).toEqual([{ begrip_id: "b1", naam: "tijdvak" }]);
     expect(t[2].open).toEqual([]);
     expect(t[2].besloten.map((x) => x.id)).toEqual(["g5"]);
+  });
+
+  it("hergebruik, waarden en operator per term (bundel 2)", () => {
+    const h = { begrip_id: "b9", naam: "tijdvak", generiek: true, status: "geaccordeerd", reden: "" };
+    const w = p("w1", "zes maanden", `Artikel 9 · Lid 1 – ${IW}`);
+    const d: GroepenAntwoord = { ...data, groepen: [
+      g("a", "tijdvak", [p("e1", "tijdvak", `Artikel 9 – ${IW}`)], { hergebruik: { ...h, aandacht: "groen" }, waarden: [w] }),
+      g("b", "tijdvak", [p("e2", "tijdvak", `Artikel 10 – ${IW}`)],
+        { hergebruik: { ...h, aandacht: "geel", reden: "Andere klasse." }, waarden: [w] }),
+      g("c", "vermeerderd met", [p("e3", "vermeerderd met", `Artikel 9 – ${IW}`)],
+        { voorstel: { naam: "vermeerderd met", operator: "optellen", generiek: true } }),
+    ] };
+    const [tv, op] = termenVan(d);
+    expect(tv.hergebruik).toMatchObject({ begrip_id: "b9", aandacht: "geel", reden: "Andere klasse." });
+    expect(tv.waarden.map((x) => x.element_id)).toEqual(["w1"]);
+    expect(tv.operator).toBeNull();
+    expect(op.operator).toBe("optellen");
+    expect(op.hergebruik).toBeNull();
+    expect(hergebruikVan([])).toBeNull();
+    expect(hergebruikVan(d.groepen.slice(0, 1))).toMatchObject({ aandacht: "groen" });
   });
 
   it("splitst de vragen binnen de term van die naar een andere passage", () => {

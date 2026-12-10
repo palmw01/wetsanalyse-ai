@@ -363,8 +363,8 @@ class Betekenisgroep(_Vast):
 
     @model_validator(mode="after")
     def _vorm(self) -> Betekenisgroep:
-        if len(self.leden) < 2:
-            raise ValueError("een groep heeft minstens twee leden")
+        if not self.leden:
+            raise ValueError("een groep heeft minstens één lid")
         if tuple(sorted(self.leden)) != self.leden:
             raise ValueError("groepsleden staan gesorteerd")
         if self.id != groep_id(self.leden):

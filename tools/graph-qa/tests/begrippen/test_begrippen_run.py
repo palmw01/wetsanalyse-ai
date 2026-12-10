@@ -54,7 +54,7 @@ def test_de_uitkomst_heeft_de_velden_van_het_api_contract():
         for rij in rijen:
             assert set(rij) <= velden, (klasse, set(rij) - velden)
     for g in uit["groepen"]:
-        assert re.fullmatch(r"G[0-9a-f]{6,64}", g["id"]) and len(g["leden"]) >= 2
+        assert re.fullmatch(r"G[0-9a-f]{6,64}", g["id"]) and len(g["leden"]) >= 1
         assert set(g["voorstel"]) <= set(_api_velden("Voorstel", CONTRACT)) and g["voorstel"]["naam"]
 
 

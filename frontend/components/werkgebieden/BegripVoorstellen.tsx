@@ -200,7 +200,9 @@ function TermRij({ id, t }: { id: string; t: Term }) {
                   </>}
                   status={<>
                     <StatusLabel toon="lint">Voorstel van Lex</StatusLabel>
-                    {t.lijktOp.length > 0 && <StatusLabel rekbaar><span className="truncate">lijkt op {t.lijktOp[0].naam}{t.lijktOp[0].generiek ? " (generiek)" : ""}</span></StatusLabel>}
+                    {t.hergebruik && <StatusLabel toon={t.hergebruik.aandacht === "geel" ? "geel" : "groen"} rekbaar><span className="truncate">koppelen aan {t.hergebruik.naam}</span></StatusLabel>}
+                    {t.operator && <StatusLabel>operator</StatusLabel>}
+                    {!t.hergebruik && t.lijktOp.length > 0 && <StatusLabel rekbaar><span className="truncate">lijkt op {t.lijktOp[0].naam}{t.lijktOp[0].generiek ? " (generiek)" : ""}</span></StatusLabel>}
                     {t.open.some((g) => g.aandacht === "geel") && <StatusLabel toon="geel">{AANDACHT_LABEL.geel}</StatusLabel>}
                   </>} />
   );

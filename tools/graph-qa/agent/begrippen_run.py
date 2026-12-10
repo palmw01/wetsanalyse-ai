@@ -19,6 +19,7 @@ import logging
 from typing import Any, AsyncIterator
 
 from .begrippen_pipeline import definities
+from .begrippen_pipeline import landing
 from .begrippen_pipeline.kaart import naam_en_letterlijk
 from .begrippen_pipeline.keten import Uitkomst, analyseer
 from .begrippen_pipeline.model import Bron, Formulering, Manifest, Onderzoek
@@ -41,18 +42,31 @@ def onderzoek_uit(data: dict[str, Any] | None, manifest: Manifest) -> Onderzoek 
 
 
 def voorstel(manifest: Manifest, uitkomst: Uitkomst, leden: tuple[str, ...],
-             onderzoek: Onderzoek | None = None) -> dict[str, str]:
-    """Naam en (als die er letterlijk is) definitie bij een groep."""
+             onderzoek: Onderzoek | None = None, land: landing.Landing | None = None) -> dict[str, Any]:
+    """Naam en (als die er letterlijk is) definitie bij een groep. Een groep operatoren uit de uitdrukkingstabel
+    krijgt de naam van de operator en `generiek` (B5: het eerste werkgebied maakt het operatorbegrip, de volgende
+    koppelen); de waarden die bij een lid landen (V1) staan in `waarden`."""
     taal = {t.element_id: t for t in uitkomst.taal}
-    return naam_en_letterlijk(manifest, taal, definities.wettelijke_termen(manifest, taal), leden, onderzoek)
+    if land is None:
+        land = landing.bepaal(manifest, taal)
+    code = land.operator.get(leden[0], "") if leden else ""
+    if code and all(land.operator.get(x) == code for x in leden):
+        uit: dict[str, Any] = {"naam": landing.operatornaam(code), "operator": code, "generiek": True}
+    else:
+        uit = dict(naam_en_letterlijk(manifest, taal, definities.wettelijke_termen(manifest, taal), leden, onderzoek))
+    if waarden := sorted(w for w, a in land.anker.items() if a in leden):
+        uit["waarden"] = waarden
+    return uit
 
 
 def naar_uitkomst(manifest: Manifest, uitkomst: Uitkomst, onderzoek: Onderzoek | None = None) -> dict[str, Any]:
     """De uitkomst in de vorm van het api-contract (`api/app/begrippen_run_contracts.py`)."""
+    land = landing.bepaal(manifest, {t.element_id: t for t in uitkomst.taal})
     return {
         "manifest_id": manifest.id,
         "groepen": [{"id": g.id, "leden": list(g.leden), "aandacht": g.aandacht.value, "uitleg": list(g.uitleg),
-                     "conflicten": list(g.conflicten), "voorstel": voorstel(manifest, uitkomst, g.leden, onderzoek)}
+                     "conflicten": list(g.conflicten),
+                     "voorstel": voorstel(manifest, uitkomst, g.leden, onderzoek, land)}
                     for g in uitkomst.groepen],
         "relaties": [{"kandidaat_id": r.kandidaat_id, "hypothese": r.hypothese.value, "van": r.van, "naar": r.naar,
                       "aandacht": r.aandacht.value, "uitleg": list(r.uitleg)} for r in uitkomst.relaties],

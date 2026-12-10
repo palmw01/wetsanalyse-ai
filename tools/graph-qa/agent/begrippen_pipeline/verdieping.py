@@ -21,7 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from . import besluit as besluit_mod, classificatie, definities, groeperen, kaart as kaart_mod
+from . import besluit as besluit_mod, classificatie, definities, groeperen, kaart as kaart_mod, landing
 from .keten import Uitkomst
 from .model import (
     Aandacht, Besluit, Beslissing, Betekenisgroep, Hypothese, Kaart, Manifest, ModelOordeel, Onderzoek, Oordeel, Relatie,
@@ -60,8 +60,10 @@ def hergroepeer(manifest: Manifest, uitkomst: Uitkomst, oordelen: list[ModelOord
         beslissingen[o.kandidaat_id] = Beslissing(
             kandidaat_id=o.kandidaat_id, besluit=besluit, door="model", regel=regel,
             reden=f"Lex: {o.motivatie}" if o.motivatie else "oordeel van Lex")
+    land = landing.bepaal(manifest, {t.element_id: t for t in uitkomst.taal})
     groepen, relaties, vragen = groeperen.groepeer(
-        [f.element_id for f in manifest.formuleringen], list(uitkomst.kandidaten), beslissingen)
+        [f.element_id for f in manifest.formuleringen], list(uitkomst.kandidaten), beslissingen,
+        land.enkel, land.operator)
     return Hergroepering(tuple(groepen), tuple(relaties), tuple(vragen),
                          tuple(sorted(oordelen, key=lambda o: o.kandidaat_id)))
 

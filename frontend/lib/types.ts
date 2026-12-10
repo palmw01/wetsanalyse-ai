@@ -1686,6 +1686,15 @@ export interface ConceptKaart {
   aandachtspunten: string[];
 }
 
+export interface Hergebruik {
+  begrip_id: string;
+  naam: string;
+  generiek: boolean;
+  status: string;
+  aandacht: "groen" | "geel";
+  reden: string;
+}
+
 export interface Betekenisgroep {
   id: string;
   aandacht: "groen" | "geel";
@@ -1693,7 +1702,14 @@ export interface Betekenisgroep {
   door?: "regel" | "model";
   /** De concept-kaart van de verdieping (fase C); `null` zolang er niet is meegedacht. */
   kaart?: ConceptKaart | null;
-  voorstel: { naam: string; definitie?: string; definitie_bron_iri?: string; definitie_vindplaats?: string };
+  voorstel: {
+    naam: string; definitie?: string; definitie_bron_iri?: string; definitie_vindplaats?: string;
+    /** De operator uit de uitdrukkingstabel (bundel 2): het voorstel is een generiek operatorbegrip. */
+    operator?: string | null;
+    generiek?: boolean;
+    /** Element-id's van waarden die bij dit begrip landen met de rol `waarde`. */
+    waarden?: string[];
+  };
   uitleg: string[];
   conflicten: string[];
   besluit: GroepBesluit;
@@ -1705,6 +1721,11 @@ export interface Betekenisgroep {
   /** Hoeveel leden al een begrip werden (splitsen, fase D). */
   afgehandeld?: number;
   lijkt_op: { begrip_id: string; naam: string; gedeeld: string[]; generiek?: boolean }[];
+  /** Een bestaand begrip met dezelfde naam: het voorstel wordt koppelen (api `_hergebruik`). Groen bij dezelfde
+   *  klasse zonder tegenbewijs, anders geel met de reden. */
+  hergebruik?: Hergebruik | null;
+  /** De waarden die bij het akkoord of koppelen landen met de rol `waarde`. */
+  waarden?: Passage[];
   /** Wat de poort na een akkoord nog zou tegenhouden (alleen bij een open of geparkeerde groep). */
   poort_vooraf?: Poort | null;
 }

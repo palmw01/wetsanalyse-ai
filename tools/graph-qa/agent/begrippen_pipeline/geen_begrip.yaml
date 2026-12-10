@@ -27,6 +27,20 @@ woorden:
   - wijze
   - grond
   - verband
+# Losse eenheden en woorden die alleen in een waarde of duur iets betekenen (plan begrippen-uit-markeringen, S3:
+# Termijnen gaf "maand", "dag" en "telkens maand" als eigen begrip). De waarde landt bij haar begrip (landing.py).
+  - maand
+  - maanden
+  - week
+  - weken
+  - dag
+  - dagen
+  - jaar
+  - jaren
+  - tijdstip
+  - bedrag
+  - laat
+  - telkens maand
 # voorzetsel: een formulering die hiermee begint, is een bepaling bij een ander woord, geen zelfstandige term.
 voorzetsels:
   - van

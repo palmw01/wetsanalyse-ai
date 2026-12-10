@@ -43,7 +43,7 @@ MANIFEST = Manifest(
     bronnen=(Bron(bron_iri=I1, tekst=A, bron_hash=_h(A), label="art. 1 X", regeling="BWBR1"),
              Bron(bron_iri=I2, tekst=B, bron_hash=_h(B), label="art. 4 Y", regeling="BWBR2")),
     formuleringen=(_f("e1", I1, A, "de aanslag"), _f("e2", I2, B, "de aanslag"),
-                   _f("e3", I1, A, "De ontvanger", "Rechtssubject")))
+                   _f("e3", I1, A, "De ontvanger", "Voorwaarde")))  # geen groep van één (B4): hier alleen een buur
 UITKOMST = keten.analyseer(MANIFEST, NullProvider())
 VRAAG = UITKOMST.vragen[0].kandidaat_id
 
