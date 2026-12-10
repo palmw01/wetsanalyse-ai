@@ -58,6 +58,19 @@ describe("de lijst", () => {
     await vi.waitFor(() => expect(api.lijstOpenPunten).toHaveBeenCalledTimes(2));
   });
 
+  it("een mislukte verwijdering zegt het; een conflict laadt opnieuw", async () => {
+    api.verwijderOpenPunt.mockRejectedValueOnce({ status: 500, detail: "stuk" })
+      .mockRejectedValueOnce({ status: 412, detail: "conflict", data: { fout: "revisie_conflict" } });
+    render(h(OpenPuntenLijst, { werkgebiedId: "wg1", naam: "Termijnen" }));
+    await screen.findByText("Vraag p1");
+    const knop = () => within(document.querySelector('[data-open-punt-verwijder="p1"]') as HTMLElement).getAllByRole("button").at(-1)!;
+    fireEvent.click(knop()); fireEvent.click(knop());
+    expect(await screen.findByText("stuk")).toBeTruthy();
+    expect(api.lijstOpenPunten).toHaveBeenCalledTimes(1);
+    fireEvent.click(knop()); fireEvent.click(knop());
+    await vi.waitFor(() => expect(api.lijstOpenPunten).toHaveBeenCalledTimes(2));
+  });
+
   it("een punt met een open toets aan de rechtspraak krijgt Onderbouw de lezingen (fase 5e)", async () => {
     const p4 = punt("p4", {}, [{ soort: "regel", id: "r1", geval: "", label: "regel" }]);
     p4.inhoud.te_toetsen = [{ bronsoort: "jurisprudentie", omschrijving: "", getoetst: false, uitkomst: "" }];
