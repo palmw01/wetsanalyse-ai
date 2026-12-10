@@ -103,6 +103,16 @@ def _stand(bereik: set[str], lagen: dict[str, dict], elementen: list[dict], gede
     return {"status": status, "voorstellen": len(eigen), "te_beoordelen": te_beoordelen}
 
 
+def _boven(nodes: dict[str, dict], iri: str) -> set[str]:
+    """De bronnodes boven `iri`, zonder de regeling zelf: een laag op het artikel hoort bij de eenheid van een lid."""
+    uit: set[str] = set()
+    iri = nodes.get(iri, {}).get("parent_iri", "")
+    while iri in nodes and nodes[iri].get("parent_iri"):
+        uit.add(iri)
+        iri = nodes[iri]["parent_iri"]
+    return uit
+
+
 async def schatting(userid: str) -> dict | None:
     """Mediaan van het verbruik van de laatste annotatiebeurten van `userid`, per bepaling.
 
@@ -151,11 +161,13 @@ def selecties_in_bereik(selecties: list[dict], deelvragen: list[dict],
             [{"id": d["id"], "vraag": d["vraag"], "selecties": len(d.get("bronnen") or [])} for d in actief])
 
 
-async def eenheden(selecties: list[dict], resolve: Resolver) -> dict:
+async def eenheden(selecties: list[dict], resolve: Resolver, *, met_context: bool = False) -> dict:
     """De annotatie-eenheden van de analysebronnen met hun stand, zonder schatting en budget. Elke eenheid draagt intern
-    `_bereik` (de bronnodes eronder) en `_markeringen` (de actuele markeringen met hun eigenaar daarin): de werkgebiedtoets
-    (G5) leest daaruit de maat per bepaling. `werkvoorraad` haalt ze weg."""
-    analyse = [s for s in selecties if s["rol"] == "analyseren"]
+    `_bereik` (de bronnodes eronder), `_boven` (de bronnodes erboven, zonder de regeling) en `_markeringen` (de actuele
+    markeringen met hun eigenaar daarin): de werkgebiedtoets (G5) leest daaruit de maat per bepaling. `werkvoorraad`
+    haalt ze weg. Met `met_context` komen de contextbronnen mee; elke eenheid draagt dan haar `rol` (`analyseren` zodra
+    één selectie haar analyseert), zoals het annotatieoverzicht van een werkgebied ze toont."""
+    analyse = [s for s in selecties if met_context or s["rol"] == "analyseren"]
     per_bwb, fouten = await bronbomen(analyse, resolve)
     alle_nodes = {i: n for snap in per_bwb.values() for i, n in store.nodes_van(snap).items()}
     lagen, elementen, gedekt = await _annotatiestaat(alle_nodes)
@@ -184,9 +196,11 @@ async def eenheden(selecties: list[dict], resolve: Resolver) -> dict:
                 per_iri[iri] = {"bron_iri": iri, "label": _label(nodes, iri),
                                 "regeling": _regeling(nodes, iri), "bwb_id": bwb_van(sel),
                                 "stand": _stand(bereik, lagen, elementen, gedekt), "selecties": [],
-                                "_bereik": bereik,
+                                "rol": sel["rol"], "_bereik": bereik, "_boven": _boven(nodes, iri),
                                 "_markeringen": [e for e in elementen if e.get("eigenaar_iri") in bereik]}
             per_iri[iri]["selecties"].append(sel["id"])
+            if sel["rol"] == "analyseren":
+                per_iri[iri]["rol"] = "analyseren"
             status = per_iri[iri]["stand"]["status"]
             regel["eenheden"] += 1
             regel["per_stand"][status] = regel["per_stand"].get(status, 0) + 1

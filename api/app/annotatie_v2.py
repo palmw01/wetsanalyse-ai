@@ -621,8 +621,16 @@ async def post_zoeken(req: Zoekvraag, actor: str = Depends(actieve_userid)):
 
 @router.get("/node-lagen")
 async def node_lagen(mijn: bool = False, bwbId: str = "", limit: int = Query(50, ge=1, le=200),
-                     offset: int = Query(0, ge=0, le=INT4_MAX), actor: str = Depends(actieve_userid)):
-    return await store.overzicht(actor if mijn else None, bwbId, limit, offset)
+                     offset: int = Query(0, ge=0, le=INT4_MAX),
+                     werkgebied_id: str = Query("", pattern=r"^[A-Za-z0-9-]{0,64}$"),
+                     actor: str = Depends(actieve_userid)):
+    """De lagen, nieuwste eerst. Met `werkgebied_id` alleen die van het werkgebied, met de eenheden van de werkvoorraad
+    en `volledig` (`werkgebied_annotaties.overzicht`); een onbekend werkgebied is 404."""
+    if not werkgebied_id:
+        return await store.overzicht(actor if mijn else None, bwbId, limit, offset)
+    from . import werkgebied_annotaties, werkgebied_store, werkgebieden
+    return await werkgebied_annotaties.overzicht(await werkgebied_store.haal(werkgebied_id), werkgebieden.lees_bron,
+                                                 actor if mijn else None, bwbId, limit, offset)
 
 
 class VerwijderInvoer(BaseModel):
