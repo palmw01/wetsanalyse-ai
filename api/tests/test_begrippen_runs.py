@@ -98,6 +98,35 @@ async def test_een_tweede_start_op_hetzelfde_manifest_rekent_niet_opnieuw(client
     assert c["id"] != a["id"]
 
 
+KETEN = {"pijplijn": "begrippen_v1", "versies": {"groeperen": "3", "landing": "1"}}
+
+
+async def test_een_klare_run_van_een_andere_keten_rekent_opnieuw(client):
+    """Acceptatie 10 dec 2026: na bundel 2 kwam de run van de vorige keten terug, en de nieuwe keten rekende nooit."""
+    ids = await _annoteer()
+    wg = await _werkgebied(client)
+    pad = f"/v1/werkgebieden/{wg['id']}/begrippen-runs"
+    oud = (await client.post(pad, json={"keten": {**KETEN, "versies": {"groeperen": "2"}}})).json()
+    # Een lopende run van een andere keten nemen we over: anders rekenen twee ketens tegelijk.
+    r = await client.post(pad, json={"keten": KETEN})
+    assert (r.status_code, r.json()["id"]) == (200, oud["id"])
+    meting = {"pijplijn": "begrippen_v1", "versies": {"groeperen": "2"}}
+    assert (await _uitkomst(client, wg, oud, [_groep("Gabc123", [ids["alfa1"], ids["alfa2"]])],
+                            meting=meting)).status_code == 200
+    # Dezelfde keten: de klare run komt terug; zonder keten (een oudere graph-qa) ook.
+    for body in ({"keten": {**KETEN, "versies": {"groeperen": "2"}}}, {}, None):
+        r = await client.post(pad, json=body) if body is not None else await client.post(pad)
+        assert (r.status_code, r.json()["id"]) == (200, oud["id"]), body
+    # Een andere keten: een nieuwe run op hetzelfde manifest, en die is de laatste.
+    nieuw = await client.post(pad, json={"keten": KETEN})
+    assert nieuw.status_code == 201 and nieuw.json()["id"] != oud["id"]
+    assert nieuw.json()["manifest_id"] == oud["manifest_id"]
+    laatste = (await client.get(f"{pad}/laatste")).json()["run"]
+    assert laatste["id"] == nieuw.json()["id"]
+    r = await client.post(pad, json={"keten": {"pijplijn": "", "versies": {}}})
+    assert r.status_code == 422
+
+
 async def test_te_weinig_passages_is_geen_run(client):
     wg = await _werkgebied(client)
     r = await client.post(f"/v1/werkgebieden/{wg['id']}/begrippen-runs")

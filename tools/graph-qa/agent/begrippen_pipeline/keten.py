@@ -97,15 +97,22 @@ def analyseer(manifest: Manifest, provider: TaalProvider | None = None,
         kandidaten=tuple(kandidaten),
         beslissingen=tuple(beslissingen[k.id] for k in kandidaten),
         taal=tuple(taal[f.element_id] for f in manifest.formuleringen),
-        meting={"manifest_id": manifest.id, "pijplijn": "begrippen_v1",
+        meting={"manifest_id": manifest.id, **versie(),
                 **({"onderzoek_id": onderzoek.id} if onderzoek else {}),
-                "versies": {"taal": taal_mod.VERSIE, "definities": definities.VERSIE,
-                            "signalen": signalen.VERSIE, "patronen": patronen.VERSIE,
-                            "besluit": besluit_mod.VERSIE, "groeperen": groeperen.VERSIE},
                 "taalmodel": getattr(provider, "model", ""), "gedegradeerd": gedegradeerd,
                 "geen_begrip": sum(taal_mod.geen_begrip(f, taal[f.element_id]) for f in manifest.formuleringen),
                 "besluiten": per_besluit, "fasen": fasen,
                 "landing": _landingsmeting(land, groepen)})
+
+
+def versie() -> dict[str, Any]:
+    """De versie van de keten: de pijplijn en de versie van elke stap. De api neemt een klare run alleen over als die
+    met dezelfde versie rekende (`begrippen_run_store.start`); anders rekent een nieuwe keten nooit op een werkgebied
+    waar de vorige al rekende."""
+    return {"pijplijn": "begrippen_v1",
+            "versies": {"taal": taal_mod.VERSIE, "definities": definities.VERSIE, "signalen": signalen.VERSIE,
+                        "patronen": patronen.VERSIE, "besluit": besluit_mod.VERSIE, "groeperen": groeperen.VERSIE,
+                        "landing": landing.VERSIE}}
 
 
 def _landingsmeting(land: landing.Landing, groepen) -> dict[str, int]:

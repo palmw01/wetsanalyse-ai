@@ -18,6 +18,7 @@ import asyncio
 import logging
 from typing import Any, AsyncIterator
 
+from .begrippen_pipeline.keten import versie as ketenversie
 from .begrippen_run import begrippen_stroom
 from .config import Settings
 from .jas_pipeline.taal.provider import TaalProvider
@@ -108,7 +109,7 @@ async def begrippen_kern(ctx: Context, werkgebied_id: str) -> Uitkomst:
         wg = await api.haal_werkgebied(werkgebied_id)
         naam = str(wg.get("naam") or "zonder naam")
         ctx.melding(f"Werkgebied {naam}: passages verzamelen")
-        api_run = await api.start_begrippen_run(werkgebied_id)
+        api_run = await api.start_begrippen_run(werkgebied_id, ketenversie())
     except WetsanalyseApiFout as fout:
         if fout.status == 404:
             return geweigerd(taak, "Dit werkgebied bestaat niet (meer).")
