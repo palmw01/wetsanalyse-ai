@@ -14,7 +14,7 @@ import { foutTekst, isApiError, lijstLagen, lijstWerkgebiedLagen } from "@/lib/a
 import { apiOpslag, verwijderAnnotatie } from "@/lib/annotatieNode";
 import {
   groepeerMetOpen, inWeergave, legeWeergave, naamVan, openEenheden, openInWeergave, sorteerTeBeoordelen,
-  uitlegWeergave, weergavenVoor, zoek, zoekOpen, type OpenEenheid, type Weergave,
+  uitlegWeergave, weergavenVoor, werkgebiedTelling, zoek, zoekOpen, type OpenEenheid, type Weergave,
 } from "@/lib/annotatieOverzicht";
 import type { DocumentSamenvatting, WerkgebiedLagen } from "@/lib/types";
 import { metSpoor } from "@/lib/uiSpoor";
@@ -118,7 +118,10 @@ export function AnnotatieOverzicht({ werkgebiedId, weergave, onWeergave, extra }
         placeholder="Zoek op wet, artikel of lid"
       />
 
-      {!leeg && <p className="-mt-2 mb-4 text-xs text-muted">{uitlegWeergave(weergave, metWg)}</p>}
+      {!leeg && <p className="-mt-2 mb-4 text-xs text-muted">
+        {wg && <span className="font-medium text-ink-soft" data-werkgebied-telling>{werkgebiedTelling(wg)}. </span>}
+        {uitlegWeergave(weergave, metWg)}
+      </p>}
 
       {fout && <Melding type="fout" className="mb-4">{fout}</Melding>}
       {wg && !wg.volledig && (

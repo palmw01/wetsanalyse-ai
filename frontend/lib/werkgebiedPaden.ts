@@ -278,7 +278,9 @@ function annotatieKaart(wv: Werkvoorraad | null | undefined): ArtefactKaart {
   return {
     soort: "annotaties", titel: ARTEFACT_LABEL.annotaties,
     omschrijving: "De annotaties van de bepalingen in dit werkgebied, en wat nog niet geannoteerd is.",
-    versie: wv ? `${eenheden} bepalingen` : "",
+    // De werkvoorraad telt alleen wat Lex annoteert (rol analyseren); het overzicht noemt daarnaast de context en de
+    // annotaties (`werkgebiedTelling`). Zeg dus wat dit getal is.
+    versie: wv ? aantal(eenheden, "bepaling om te analyseren", "bepalingen om te analyseren") : "",
     status: wv ? voortgangStatus(klaar, eenheden, "Beoordeeld", "beoordeeld") : null,
   };
 }

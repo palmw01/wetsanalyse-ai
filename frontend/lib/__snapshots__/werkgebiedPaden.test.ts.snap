@@ -4,10 +4,10 @@ exports[`artefactKaarten – karakterisering > elke stand per kaart 1`] = `
 {
   "annotaties": [
     " | -",
-    "0 bepalingen | -",
-    "1 bepalingen | 0 van 1 beoordeeld (neutraal)",
-    "2 bepalingen | 1 van 2 beoordeeld (geel)",
-    "2 bepalingen | Beoordeeld (groen)",
+    "0 bepalingen om te analyseren | -",
+    "1 bepaling om te analyseren | 0 van 1 beoordeeld (neutraal)",
+    "2 bepalingen om te analyseren | 1 van 2 beoordeeld (geel)",
+    "2 bepalingen om te analyseren | Beoordeeld (groen)",
   ],
   "begrippen": [
     " | -",

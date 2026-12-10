@@ -138,8 +138,8 @@ export function BegrippenKader({ id }: { id: string }) {
         </Uitklap>
       )}
       {/* Wat tussen Te doen en de begrippen in valt (plan begrippen-uit-markeringen, S2). Onder de lijst, zodat er niets
-          boven de begrippen bij komt als het later laadt. */}
-      {lijst !== null && <NogZonderBegrip id={id} begrippen={begrippen} onGewijzigd={() => void laad()} />}
+          boven de begrippen bij komt als het later laadt. Het laadt meteen, naast de lijst: de dekking is het trage deel. */}
+      <NogZonderBegrip id={id} begrippen={begrippen} onGewijzigd={() => void laad()} />
       </div>
       {gebruiken && <GeneriekGebruiken id={id} gebruikt={begrippen} onSluit={() => setGebruiken(false)} />}
     </div>

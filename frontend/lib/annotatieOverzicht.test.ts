@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  werkgebiedTelling,
   groepeerPerRegeling, inWeergave, isKlaarOmAfTeRonden, isTeBeoordelen, kleurstrip, legeWeergave, sorteerTeBeoordelen,
   uitlegWeergave, weergaveUitParam, WEERGAVEN, zoek,
 } from "./annotatieOverzicht";
@@ -52,7 +53,7 @@ describe("te doen", () => {
 
   it("legt elke weergave uit en noemt dat de aantallen bepalingen tellen", () => {
     for (const { waarde } of WEERGAVEN) {
-      expect(uitlegWeergave(waarde)).toContain("De aantallen tellen bepalingen, niet markeringen.");
+      expect(uitlegWeergave(waarde)).toContain("De aantallen tellen annotaties, niet markeringen");
       expect(legeWeergave(waarde)).toBeTruthy();
     }
     expect(legeWeergave("te-beoordelen")).not.toContain("afgehandeld");
@@ -210,5 +211,16 @@ describe("decimale bepalingnummers", () => {
     expect(bepalingKort({ artikel: "25", lid: "25.1", soort: "Divisie" })).toBe(
       "bepaling 25, 25.1",
     );
+  });
+});
+
+describe("werkgebiedTelling", () => {
+  const e = (rol: "analyseren" | "context") => ({ rol });
+  it("noemt bepalingen om te analyseren, als context en de annotaties (Termijnen: 10 + 2, 15 annotaties)", () => {
+    const wg = { eenheden: [...Array(10).fill(e("analyseren")), e("context"), e("context")], totaal: 15 };
+    expect(werkgebiedTelling(wg)).toBe("12 bepalingen: 10 om te analyseren, 2 als context · 15 annotaties");
+  });
+  it("zonder context geen uitsplitsing", () => {
+    expect(werkgebiedTelling({ eenheden: [e("analyseren")], totaal: 1 })).toBe("1 bepaling · 1 annotatie");
   });
 });
