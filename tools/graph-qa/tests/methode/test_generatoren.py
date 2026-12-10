@@ -95,3 +95,22 @@ def test_het_blinde_formulier_schrijven(monkeypatch, tmp_path, capsys):
     assert blind_formulier.main() == 0
     assert "Formulier geschreven" in capsys.readouterr().out
     assert casus in uit.read_text(encoding="utf-8")
+
+
+def test_ook_waarde_alleen_bij_een_klasse_met_een_begrip(tmp_path):
+    """P28 (besluit V1): `ook_waarde` kan alleen bij een klasse die een begrip verwacht, en een onbekend veld is een fout."""
+    import json
+
+    bron = json.loads(genereer_begripverwachting.BRON.read_text(encoding="utf-8"))
+    klasse = next(k for k, v in bron["klassen"].items() if v["verwacht"] != "begrip")
+    fout = json.loads(json.dumps(bron))
+    fout["klassen"][klasse]["ook_waarde"] = True
+    pad = tmp_path / "fout.json"
+    pad.write_text(json.dumps(fout), encoding="utf-8")
+    with pytest.raises(ValueError, match="ook_waarde"):
+        genereer_begripverwachting.lees(pad)
+    fout = json.loads(json.dumps(bron))
+    fout["klassen"][klasse]["verzonnen"] = 1
+    pad.write_text(json.dumps(fout), encoding="utf-8")
+    with pytest.raises(ValueError, match="onbekend veld"):
+        genereer_begripverwachting.lees(pad)

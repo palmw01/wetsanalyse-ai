@@ -3,7 +3,7 @@
 
 export type Verwachting = "begrip" | "omschrijving" | "definitie";
 
-export const VERWACHTING_VERSIE = "fc06e86e0c68";
+export const VERWACHTING_VERSIE = "adf3bbac36a8";
 
 export const VERWACHTING: Record<string, Verwachting> = {
   "Rechtssubject": "begrip",
@@ -27,7 +27,20 @@ export const UITLEG: Record<Verwachting, string> = {
   "definitie": "De formulering is de wettelijke definitie van een begrip en hangt daar als definitie aan."
 };
 
+export const OOK_WAARDE: readonly string[] = [
+  "Variabele en variabelewaarde",
+  "Parameter en parameterwaarde",
+  "Tijdsaanduiding"
+];
+
+export const UITLEG_WAARDE = "Een formulering van deze klasse die alleen een waarde of duur is (een variabelewaarde, een parameterwaarde als getal of bedrag, een kale duur als zes weken), krijgt geen eigen begrip maar landt als waarde bij het begrip waar ze bij hoort. Projectkeuze V1 (plan-begrippen-uit-markeringen, 10 dec 2026): de bron werkt zulke begrippen niet uit en noemt de waarden bij de variabele (M01 h.4, h.6).";
+
 /** Wat de methode van een formulering van deze klasse verwacht; een onbekende klasse verwacht een begrip. */
 export function verwacht(klasse: string): Verwachting {
   return VERWACHTING[klasse] ?? "begrip";
+}
+
+/** Of een formulering van deze klasse ook als waarde bij een begrip kan landen (V1), in plaats van een eigen begrip. */
+export function kanWaarde(klasse: string): boolean {
+  return OOK_WAARDE.includes(klasse);
 }

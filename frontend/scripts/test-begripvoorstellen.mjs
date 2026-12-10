@@ -23,6 +23,7 @@ const NIET_NAGEBOOTST = [
   /^GET \/api\/werkgebieden\/wg1\/begrippen\/b2\/voorstellen$/,
   /^GET \/api\/werkgebieden\/wg1\/begrippen\/conformiteit$/,
   /^GET \/api\/werkgebieden\/wg1\/relaties$/,
+  /^GET \/api\/werkgebieden\/wg1\/dekking$/,
 ];
 
 const base = process.env.TEST_URL || "http://localhost:3109";

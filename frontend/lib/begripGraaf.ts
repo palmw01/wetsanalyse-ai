@@ -31,7 +31,7 @@ const begripKnoopId = (id: string) => `begrip:${id}`;
 export const begripIdVan = (knoopId: string) => (knoopId.startsWith("begrip:") ? knoopId.slice(7) : undefined);
 
 const ROL_ZIN: Record<BegripSamenhang["koppelingen"][number]["rol"], string> = {
-  duiding: "duidt het begrip aan", afgeleid: "leidt het begrip af", definitie: "ondersteunt de definitie", context: "geeft context",
+  duiding: "duidt het begrip aan", afgeleid: "leidt het begrip af", definitie: "ondersteunt de definitie", waarde: "is een waarde van het begrip", context: "geeft context",
 };
 
 function knoop(b: BegripSamenhang["begrippen"][number]): SamenhangKnoop {

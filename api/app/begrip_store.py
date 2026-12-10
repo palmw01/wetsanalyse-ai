@@ -53,6 +53,8 @@ Resolver = Callable[[dict], Awaitable[dict]]
 DRAGEND = {"duiding", "definitie", "afgeleid"}
 #: De rollen die zeggen wát het begrip is: een passage die het aanduidt, of de afleidingsregel die het afleidt.
 AANDUIDEND = {"duiding", "afgeleid"}
+#: Een koppeling waarmee een element een plek heeft in 3a (P28): het draagt het begrip, of is er een waarde van.
+LANDEND = DRAGEND | {"waarde"}
 AFLEIDINGSREGEL = "Afleidingsregel"
 
 

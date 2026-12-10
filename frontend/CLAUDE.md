@@ -1547,6 +1547,14 @@ bestaat los van de gesprekken.
   het paneel, en daar lees en besluit je, net als bij de voorstellen van Lex. Op de tab staat *Bespreek met
   Lex*. Bouw geen eigen zoekvenster op een artefact. Verwijderen is een `BevestigKnop` en laat de
   bepaling en haar annotaties staan.
+- **Nog zonder begrip** (`NogZonderBegrip` onder de begrippen in `BegrippenKader`, rekenkern `lib/begrippentabel.ts`; plan
+  begrippen-uit-markeringen S2): alleen wat tussen *Te doen* (de voorstellen van Lex) en de begrippen in valt – de
+  markeringen die nergens landen en in geen open voorstel zitten, per term (`termenZonderBegrip`) en per blok in de volgorde
+  van de methode (`BLOKKEN`: sokkel, betrekkingen, variabelen/tijd/parameters, regels; brondefinities, voorwaarden en
+  operatoren ingeklapt). Bovenaan de landing en hoeveel begrippen af zijn (`landingTeller`). Een rij klapt uit naar de
+  markeringen (aan te vinken, zo splits je een homoniem) en één handeling tegelijk: *Begrip maken*, *Koppelen aan begrip*
+  (ook *als waarde*, `kan_waarde`) of *Geen begrip* met een reden, elk met `BewerkVoet`. Geen filters, geen tabel en geen
+  bulkknoppen: een voorstel beoordelen gebeurt bij *Te doen*, Lex aan het werk zetten via *Bespreek met Lex*.
 - **Elementen** toont wat de api meldt in plaats van het weg te poetsen: `volledig: false` en
   `onbereikbaar` als open punt, `bron_gewijzigd` als signaal, `deels_buiten` bij het element, en een
   onbeoordeeld element (voorstel van Lex, hergebruik) met zichtbaar voorbehoud (`isBeoordeeld`). Elk

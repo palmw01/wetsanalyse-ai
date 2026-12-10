@@ -79,6 +79,7 @@ export const KOPPELROL_LABEL: Record<KoppelRol, string> = {
   duiding: "Duidt dit begrip aan",
   afgeleid: "Afleidingsregel die dit begrip afleidt",
   definitie: "Ondersteunt de definitie",
+  waarde: "Een waarde van dit begrip",
   context: "Context",
 };
 
@@ -96,7 +97,7 @@ export const ACTUALITEIT_LABEL: Record<Actualiteit, string> = {
   verdwenen: "annotatie bestaat niet meer",
 };
 
-const ROL_VOLGORDE: Record<KoppelRol, number> = { duiding: 0, afgeleid: 1, definitie: 2, context: 3 };
+const ROL_VOLGORDE: Record<KoppelRol, number> = { duiding: 0, afgeleid: 1, definitie: 2, waarde: 3, context: 4 };
 
 /** Passages: eerst wat het begrip aanduidt, dan wat de definitie draagt, dan context; daarbinnen op
  *  vindplaats (natuurlijk: lid 2 vóór lid 10) en tekst. */

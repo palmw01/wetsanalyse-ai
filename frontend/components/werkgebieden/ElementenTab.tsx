@@ -242,6 +242,13 @@ function DekkingBalk({ dekking: d }: { dekking: Dekking }) {
   return (
     <section aria-label="Dekking" className="rounded-kaart border border-line bg-paper px-3 py-2">
       <p className="text-xs font-medium text-ink">Dekking door begrippen</p>
+      {d.geland !== undefined && (
+        <p className="mt-1 text-sm text-ink" data-twee-maten>
+          <span className="font-semibold">{d.geland}</span> van {d.totaal} elementen landen ergens ·{" "}
+          <span className="font-semibold">{d.begrip_af ?? 0}</span> dragen een geaccordeerd begrip
+          {d.begrippen && <> · {d.begrippen.af} van {aantal(d.begrippen.totaal, "begrip", "begrippen")} af</>}
+        </p>
+      )}
       <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
         {DEKKING_VOLGORDE.map((st) => (
           <li key={st}><span className="font-semibold text-ink">{d.totalen[st]}</span> {DEKKING_LABEL[st]}</li>
@@ -438,7 +445,8 @@ function SelectieBalk({ id, selectie, begrippen, onWis, onKlaar, onBuiten }: {
           }}
         >
           <Input value={naam} onChange={(e) => setNaam(e.target.value)} placeholder="Naam van het nieuwe begrip" aria-label="Naam van het nieuwe begrip" maxLength={200} />
-          <Button type="submit" size="sm" disabled={bezig || !naam.trim()} className="w-full sm:w-auto">
+          <Button type="submit" size="sm" disabled={bezig || !naam.trim() || rol === "waarde"} className="w-full sm:w-auto"
+            title={rol === "waarde" ? "Een waarde landt bij een bestaand begrip; ze draagt geen eigen begrip." : undefined}>
             Nieuw begrip uit selectie
           </Button>
         </form>

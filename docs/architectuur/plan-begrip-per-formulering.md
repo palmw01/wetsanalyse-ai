@@ -1,6 +1,6 @@
 # Plan: elke geclassificeerde formulering een begrip (activiteit 3a)
 
-Status: **fase 1 (B1–B3) in uitvoering**, de rest concept · 18–19 nov 2026. De onderbouwing (de bron per klasse, de
+Status: **fase 1 (B1–B3) gebouwd**; fase 2 en 3 (B4–B8) gaan op in `plan-begrippen-uit-markeringen.md` (9 dec 2026) · 18–19 nov 2026. De onderbouwing (de bron per klasse, de
 verdeling in werkgebied *Termijnen* op acceptatie) staat in een lokaal onderzoeksrapport; de kern staat hieronder en in de
 skill (`references/begrippen.md`, *Welke formulering krijgt wat*; register P21). Het hoort naast
 plan-afleidingsregels ([PR #1737](https://github.com/palmw01/wetsanalyse-ai/pull/1737)) (activiteit 3b). Dat plan stelt in A2 en D5

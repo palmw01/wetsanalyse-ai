@@ -306,9 +306,11 @@ async def test_dekking_telt_elk_element_een_keer(client):
     await _begrip(client, wg, [ids["awr"]], naam="Wet")
     url = f"/v1/werkgebieden/{wg['id']}/dekking"
     d = (await client.get(url)).json()
-    per = {e["element_id"]: e["stand"] for e in d["elementen"]}
-    assert per == {ids["lid1"]: "gekoppeld", ids["awr"]: "voorstel", ids["lid2"]: "te_verwerken"}
-    assert d["totalen"] == {"te_verwerken": 1, "voorstel": 1, "gekoppeld": 1, "bij_drager": 0, "buiten_behandeling": 0}
+    per = {e["element_id"]: (e["stand"], e["begrip_af"]) for e in d["elementen"]}
+    # Twee maten (P28, besluit V2): een concept-begrip is geland, maar het begrip is nog niet af.
+    assert per == {ids["lid1"]: ("gekoppeld", True), ids["awr"]: ("gekoppeld", False), ids["lid2"]: ("te_verwerken", False)}
+    assert d["totalen"] == {"te_verwerken": 1, "voorstel": 0, "gekoppeld": 2, "bij_drager": 0, "buiten_behandeling": 0}
+    assert (d["geland"], d["begrip_af"], d["begrippen"]) == (2, 1, {"totaal": 2, "af": 1})
     assert d["totaal"] == 3 and d["laatste_run"] is None and d["nieuw_sinds_run"] == 0
 
     assert (await client.post(url + "/buiten-behandeling", json={"element_ids": [ids["lid2"]], "reden": " "})
@@ -372,18 +374,20 @@ async def test_een_voorwaarde_bij_haar_drager_is_verwerkt_en_een_los_element_mis
     r = (await rel.leg(RelatieInvoer(van={"soort": "element", "id": ids["rb"]}, naar={"soort": "element", "id": ids["vw"]},
                                      type="voorwaarde", verwachte_revisies={ONE: revs[ONE]}), "jurist"))["relatie"]
     assert r["lifecycle"] == "human_approved"
+    # Een drager die zelf nog nergens landt, draagt de voorwaarde nog niet (P28).
     d = (await client.get(url)).json()
-    per = {e["element_id"]: e for e in d["elementen"]}
-    assert per[ids["vw"]]["stand"] == "bij_drager" and d["totalen"]["bij_drager"] == 1
-    assert next(k for k in d["per_klasse"] if k["klasse"] == "Voorwaarde")["totalen"]["bij_drager"] == 1
+    assert {e["element_id"]: e["stand"] for e in d["elementen"]}[ids["vw"]] == "te_verwerken"
 
-    # Ook als context aan een geaccordeerd begrip blijft ze bij haar drager: alleen een concept is een voorstel.
+    # Zodra de drager een begrip draagt (ook een concept), staat de voorwaarde bij haar drager; een contextkoppeling
+    # maakt haar niet zelf geland.
     await _beslis(ids["rb"], "approve", snapshot())
     b = await _begrip(client, wg, [ids["rb"]], naam="Verplichting")
     b = (await client.post(_url(wg, b, "koppelingen"), json={"verwachte_revisie": b["revisie"],
                                                             "element_ids": [ids["vw"]], "rol": "context"})).json()
     d = (await client.get(url)).json()
-    assert {e["element_id"]: e["stand"] for e in d["elementen"]}[ids["vw"]] == "voorstel"
+    per = {e["element_id"]: e for e in d["elementen"]}
+    assert per[ids["vw"]]["stand"] == "bij_drager" and d["totalen"]["bij_drager"] == 1
+    assert next(k for k in d["per_klasse"] if k["klasse"] == "Voorwaarde")["totalen"]["bij_drager"] == 1
     b = (await client.patch(_url(wg, b), json={"verwachte_revisie": b["revisie"],
                                                "inhoud": {"naam": "Verplichting", **DEFINITIE}})).json()
     for k in b["koppelingen"]:
@@ -407,11 +411,30 @@ def test_alleen_een_beoordeelde_relatie_naar_een_levende_drager_hangt_een_voorwa
         return {"type": type_, "lifecycle": lifecycle, "van": {"soort": "element", "id": "D", "bestaat": True,
                                                               "lifecycle": drager_lifecycle},
                 "naar": {"soort": "element", "id": "V"}}
-    assert _samenhang([r("human_approved")]) == ({"D", "V"}, {"V"})
-    assert _samenhang([r("voorgesteld")]) == ({"D", "V"}, set())
-    assert _samenhang([r("human_approved", drager_lifecycle="rejected")]) == ({"D", "V"}, set())
-    assert _samenhang([r("rejected")]) == (set(), set())
-    assert _samenhang([r("human_approved", type_="invoer")]) == ({"D", "V"}, set())
+    assert _samenhang([r("human_approved")]) == ({"D", "V"}, {"V": {"D"}})
+    assert _samenhang([r("voorgesteld")]) == ({"D", "V"}, {})
+    assert _samenhang([r("human_approved", drager_lifecycle="rejected")]) == ({"D", "V"}, {})
+    assert _samenhang([r("rejected")]) == (set(), {})
+    assert _samenhang([r("human_approved", type_="invoer")]) == ({"D", "V"}, {})
+
+
+async def test_een_waarde_landt_bij_haar_begrip_zonder_het_te_dragen(client):
+    """P28, besluit V1: een waarde of duur krijgt geen eigen begrip, maar landt als `waarde` bij het begrip waar ze bij
+    hoort. Ze telt als geland, draagt het begrip niet (geen klasse, geen poort) en maakt het begrip dus niet af."""
+    ids = await _annoteer()
+    wg = await _werkgebied(client)
+    b = await _begrip(client, wg, [ids["lid1"]], naam="Termijn")
+    r = await client.post(_url(wg, b, "koppelingen"), json={"verwachte_revisie": b["revisie"],
+                                                            "element_ids": [ids["lid2"]], "rol": "waarde"})
+    assert r.status_code == 200, r.text
+    d = (await client.get(f"/v1/werkgebieden/{wg['id']}/dekking")).json()
+    per = {e["element_id"]: e for e in d["elementen"]}
+    assert (per[ids["lid2"]]["stand"], per[ids["lid2"]]["begrip_af"]) == ("gekoppeld", False)
+    assert [x["rol"] for x in per[ids["lid2"]]["begrippen"]] == ["waarde"]
+    assert d["begrippen"] == {"totaal": 1, "af": 0}
+    kaart = (await client.get(_url(wg, b))).json()
+    # De klasse van het begrip komt alleen uit de dragende passages: de waarde telt niet mee.
+    assert kaart["klasse"]["uit_passages"] == {next(e["klasse"] for e in d["elementen"] if e["element_id"] == ids["lid1"]): 1}
 
 
 async def test_een_open_groep_is_een_voorstel_en_wat_de_run_niet_zag_is_nieuw(client):
