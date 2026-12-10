@@ -57,11 +57,12 @@ describe("voorstellen van Lex", () => {
     expect(onGewijzigd).toHaveBeenCalled();
   });
 
-  it("afwijzen vraagt een reden", async () => {
+  it("afwijzen met een optionele reden", async () => {
     api.haalRelaties.mockResolvedValue({ relaties: [], voorstellen: [voorstel] });
     toon();
     fireEvent.click(await screen.findByLabelText("Wijs af: belastingaanslag geldt als navorderingsaanslag"));
     const veld = screen.getByLabelText("Reden om “belastingaanslag geldt als navorderingsaanslag” af te wijzen");
+    expect((screen.getByText("Afwijzen") as HTMLButtonElement).disabled).toBe(false);
     fireEvent.change(veld, { target: { value: " te ruim " } });
     fireEvent.submit(veld.closest("form")!);
     expect(await screen.findByText("Voorstel afgewezen; Lex stelt het niet opnieuw voor.")).toBeTruthy();
@@ -82,6 +83,14 @@ describe("vastgelegde relaties", () => {
     fireEvent.click(screen.getByLabelText("Verwijder: belastingaanslag omvat ook navorderingsaanslag"));
     fireEvent.click(screen.getByText("Verwijderen?"));
     expect(await screen.findByText("Al verwijderd.")).toBeTruthy();
+  });
+
+  it("een vastgelegde relatie afwijzen kan zonder reden", async () => {
+    api.haalRelaties.mockResolvedValue({ relaties: [relatie("r1", { type: "hierarchie" })], voorstellen: [] });
+    toon();
+    fireEvent.click(await screen.findByLabelText("Wijs af: navorderingsaanslag is een soort belastingaanslag"));
+    fireEvent.click(screen.getByText("Afwijzen"));
+    await waitFor(() => expect(api.wijsVastgelegdeRelatieAf).toHaveBeenCalledWith("wg1", "r1", ""));
   });
 
   it("afwijzen met een reden; de afgewezen staan ingeklapt met wie en waarom", async () => {

@@ -85,6 +85,17 @@ describe("kenmerk van", () => {
     await waitFor(() => expect(s.api.wijzig).toHaveBeenCalledWith(4, expect.objectContaining({ kenmerk_van: "c2" })));
   });
 
+  it("een andere klasse kan zonder reden; het veld zegt dat de reden optioneel is", async () => {
+    const s = stand();
+    render(h(KenmerkenBlok, props(s, begrip())));
+    fireEvent.click(screen.getByLabelText("Kenmerken bewerken"));
+    fireEvent.change(screen.getByLabelText(/^Klasse/), { target: { value: "Rechtssubject" } });
+    expect(screen.getByLabelText("Reden (optioneel)")).toBeTruthy();
+    fireEvent.click(screen.getByText("Opslaan"));
+    await waitFor(() => expect(s.api.wijzig).toHaveBeenCalled());
+    expect(s.api.wijzig.mock.calls[0][1].klasse_keuze).toEqual({ klasse: "Rechtssubject", reden: "" });
+  });
+
   it("toont de naam van het begrip waarvan het een kenmerk is", () => {
     render(h(KenmerkenBlok, props(stand(), begrip({ inhoud: { naam: "leeftijd", kenmerk_van: "c2" }, kenmerk_van: { begrip_id: "c2", naam: "kind" } } as Partial<Begrip>))));
     expect(screen.getByText("kind")).toBeTruthy();

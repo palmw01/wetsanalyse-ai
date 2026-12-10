@@ -112,7 +112,7 @@ function KenmerkenFormulier({ b, begrip, andere }: {
             </Select>
           </Field>
           {c.klasse && c.klasse !== begrip.klasse?.afgeleid && (
-            <Field label="Reden" hint="waarom het begrip een andere klasse heeft dan de passages" required>
+            <Field label="Reden (optioneel)">
               <AutoTextarea value={c.reden} onChange={(e) => zet({ reden: e.target.value })} rows={2} maxLength={2000} />
             </Field>
           )}
