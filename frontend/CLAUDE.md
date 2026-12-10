@@ -1726,7 +1726,10 @@ bestaat los van de gesprekken.
     - **De actiebalk** (sticky): *Eén begrip maken (n)* → `groepen/akkoord` met de groepen van de gekozen
       passages, `element_ids` bij een deel, en `kandidaat_ids`: de twijfelvragen met beide kanten gekozen
       (`termAkkoord`); daarna naar de begripspagina, waar een concept verder wordt afgemaakt. *Koppelen aan …*
-      (per `lijkt_op`), *Later* en *Heropenen*, en *Geen begrip…* met een verplichte reden (afwijzen, per hele
+      (per `lijkt_op`), *Later* en *Heropenen*. Heeft de term `hergebruik` (bundel 2: een bestaand begrip met dezelfde
+      naam, `hergebruikVan`), dan is *Koppelen aan …* de hoofdknop en *Eén begrip maken* de tweede keuze, met een melding
+      erboven (geel met de reden als het niet zeker is). De waarden die meegaan staan als *Landt als waarde*; een
+      operatorvoorstel zegt dat je het na het akkoord generiek maakt op de pagina van het begrip, en *Geen begrip…* met een verplichte reden (afwijzen, per hele
       groep). Een 409 `al_besloten` noemt het bestaande begrip.
     - **Geen sneltoetsen**: de oude toetsenbord-review (`BegripReview`, `j`/`k`/`a`/…) is weg.
   - Browserregressie: `scripts/test-begripvoorstellen.mjs` (het kader per term en de termpagina) en de

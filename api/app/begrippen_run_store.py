@@ -77,9 +77,10 @@ async def start(werkgebied: dict, actor: str, resolve: Resolver) -> tuple[dict, 
         raise HTTPException(409, {"fout": "inventaris_onvolledig",
                                   "melding": "Niet elke bron van het werkgebied kon worden opgehaald. Een voorstel op een "
                                              "onvolledige inventaris zou passages missen; probeer het zo opnieuw."})
-    if len(m["manifest"]["formuleringen"]) < 2:
+    if not m["manifest"]["formuleringen"]:
+        # Bundel 2 (plan begrippen-uit-markeringen S3): ook één formulering krijgt een voorstel (een groep van één).
         raise HTTPException(409, {"fout": "te_weinig_passages",
-                                  "melding": "Er zijn minder dan twee bruikbare passages; daar valt niets te groeperen."})
+                                  "melding": "Er is geen bruikbare passage; daar valt niets voor te stellen."})
     r = db.begrippen_runs
     async with db.get_engine().begin() as conn:
         await werkgebied_rij(conn, werkgebied["id"], slot=True)
@@ -166,8 +167,8 @@ async def zet_uitkomst(werkgebied_id: str, run_id: str, invoer: UitkomstInvoer, 
         if invoer.manifest_id != row.manifest_id:
             raise HTTPException(422, "De uitkomst hoort bij een ander manifest dan deze run.")
         bekend = {f["element_id"] for f in row.manifest["formuleringen"]}
-        genoemd = {e for x in invoer.groepen for e in x.leden} | {e for x in invoer.relaties for e in (x.van, x.naar)} \
-            | {e for x in invoer.vragen for e in (x.van, x.naar)}
+        genoemd = {e for x in invoer.groepen for e in (*x.leden, *x.voorstel.waarden, *x.voorstel.waarde_bij.values())} \
+            | {e for x in invoer.relaties for e in (x.van, x.naar)} | {e for x in invoer.vragen for e in (x.van, x.naar)}
         if genoemd - bekend:
             raise HTTPException(422, {"fout": "onbekend_element", "element_ids": sorted(genoemd - bekend),
                                       "melding": "De uitkomst noemt elementen die niet in het manifest staan."})
@@ -254,6 +255,7 @@ async def groepen(werkgebied_id: str) -> dict:
                  for b in begrippen if b["status"] != "vervangen"
                  if leden & set(b["element_ids"]) or termen &
                  {_norm(b["inhoud"]["naam"]), *(_norm(t) for t in b["inhoud"].get("alternatieve_termen", []))}]
+        hergebruik = _hergebruik(x, rest, passages, begrippen)
         vooraf = None
         if x.besluit in ("open", "geparkeerd") and rest:
             inhoud = _inhoud([x], Overname(groep_ids=[x.id], naam=x.voorstel["naam"]), run.manifest, rest)
@@ -263,12 +265,61 @@ async def groepen(werkgebied_id: str) -> dict:
                     "besloten_door": x.besloten_door, "door": x.door or "regel", "kaart": x.kaart,
                     "leden": [_passage(passages[e], labels, huidig.get(e)) for e in rest],
                     "afgehandeld": len(x.afgehandeld or []),
-                    "lijkt_op": lijkt, "poort_vooraf": vooraf})
+                    "lijkt_op": lijkt, "hergebruik": hergebruik, "poort_vooraf": vooraf,
+                    "waarden": [_passage(passages[e], labels, huidig.get(e)) for e in x.voorstel.get("waarden", [])
+                                if e in passages]})
     return {"run": _run(run), "groepen": uit,
             "passages": {e: _passage(passages[e], labels, huidig.get(e)) for e in sorted(genoemd) if e in passages},
             # De oordelen van het model per twijfelvraag, en welke vragen na de verdieping open zijn.
             "verdieping": {"vragen_open": verdieping["vragen"], "oordelen": verdieping["oordelen"],
                            "model": verdieping["model"], "op": verdieping.get("op")} if verdieping else None}
+
+
+def _hergebruik(x, rest: list[str], passages: dict, begrippen: list[dict]) -> dict | None:
+    """Bundel 2, stap 2 (plan begrippen-uit-markeringen S3): heet het voorstel precies zoals een bestaand begrip (in het
+    werkgebied of generiek), dan is het voorstel "koppel aan dat begrip". Groen bij dezelfde klasse en zonder tegenbewijs
+    (een groene groep zonder conflicten), anders geel. Alleen op de naam: een alternatieve term is `lijkt_op`."""
+    naam = _norm(x.voorstel["naam"])
+    b = next((b for b in begrippen if b["status"] != "vervangen" and _norm(b["inhoud"]["naam"]) == naam), None)
+    if b is None or not rest:
+        return None
+    from .jas_klassen import JAS_KLASSEN_VOLGORDE
+    tel: dict[str, int] = {}
+    for e in rest:
+        kl = passages[e].get("jas_klasse", "")
+        tel[kl] = tel.get(kl, 0) + 1
+    # Zoals begrip_store.klasse_van: de meest voorkomende, bij gelijk aantal de eerste in JAS-volgorde.
+    volgorde = {kl: i for i, kl in enumerate(JAS_KLASSEN_VOLGORDE)}
+    klasse = min(tel, key=lambda kl: (-tel[kl], volgorde.get(kl, 99)))
+    zijn = (b.get("klasse") or {}).get("klasse", "")
+    groen = zijn == klasse and x.aandacht == "groen" and not x.conflicten
+    if groen:
+        reden = ""
+    elif not zijn:
+        reden = "De klasse van het begrip is nog niet bekend: kijk of het hetzelfde begrip is."
+    elif zijn != klasse:
+        reden = "Het begrip draagt een andere klasse."
+    else:
+        reden = "Er is tegenbewijs: kijk of het hetzelfde begrip is."
+    return {"begrip_id": b["id"], "naam": b["inhoud"]["naam"], "generiek": b.get("kader") == "generiek",
+            "status": b["status"], "aandacht": "groen" if groen else "geel", "reden": reden}
+
+
+async def _waarden_bewijs(werkgebied: dict, rows, leden: list[str], resolve: Resolver) -> dict[str, dict]:
+    """De waarden van de gekozen groepen (rol `waarde`, bundel 2 stap 5) met hun bewijs. Best effort: staat een waarde
+    niet meer in de inventaris, dan gaat het akkoord gewoon door zonder waarden; de dekking toont ze dan als te doen."""
+    gekozen = set(leden)
+    waarden = [w for x in rows for w in (x.voorstel or {}).get("waarden", [])
+               if w not in gekozen and (x.voorstel or {}).get("waarde_bij", {}).get(w, "") in ("", *gekozen)]
+    waarden = list(dict.fromkeys(waarden))
+    if not waarden:
+        return {}
+    try:
+        return await begrip_store.bewijzen(werkgebied, waarden, resolve)
+    except HTTPException as e:
+        if e.status_code != 422:      # een storing van de graaf is geen waarde buiten de inventaris
+            raise
+        return {}
 
 
 def _als_akkoord(huidig: dict | None) -> dict:
@@ -469,6 +520,7 @@ async def akkoord(werkgebied: dict, a: Akkoord, actor: str, resolve: Resolver) -
                                                                          for x in e.errors())}) from e
     # Het bewijs vraagt de graaf (de inventaris); dat gebeurt vóór de schrijftransactie.
     bewijs = await begrip_store.bewijzen(werkgebied, leden, resolve)
+    waarden = await _waarden_bewijs(werkgebied, rows, leden, resolve)
     async with db.get_engine().begin() as conn:
         await werkgebied_rij(conn, wid, slot=True)
         # Opnieuw onder het slot: een tweede akkoord tegelijk ziet het besluit van het eerste.
@@ -477,7 +529,12 @@ async def akkoord(werkgebied: dict, a: Akkoord, actor: str, resolve: Resolver) -
         _kies_leden(rows, leden, run)
         bid = await begrip_store.maak_in(conn, wid, inhoud, bewijs, "duiding", actor, "akkoord",
                                          onderbouwing=_onderbouwing(rows, a, inhoud, run, "definitie" in velden))
-        p = await begrip_store.accordeer_in(conn, wid, bid, 1, a.reden, actor)
+        revisie = 1
+        if waarden:
+            # De waarde landt bij het begrip (rol `waarde`): ze draagt het niet en telt niet voor de poort.
+            await begrip_store.koppel_in(conn, wid, bid, 1, waarden, "waarde", "", actor, "akkoord")
+            revisie = (await conn.execute(select(db.begrippen.c.revisie).where(db.begrippen.c.id == bid))).scalar_one()
+        p = await begrip_store.accordeer_in(conn, wid, bid, revisie, a.reden, actor)
         detail = {"geaccordeerd": p["mag"], **({"aangepast": velden} if velden else {})}
         await _verwerk(conn, wid, rows, leden, actor, bid, "overgenomen", "groep-akkoord", detail)
         for kid in dict.fromkeys([*([a.kandidaat_id] if a.kandidaat_id else []), *a.kandidaat_ids]):
@@ -535,6 +592,7 @@ async def koppelen(werkgebied: dict, groep_id: str, k: GroepKoppeling, actor: st
     _niet_al_besloten([row])
     leden = _kies_leden([row], k.element_ids, None)
     bewijs = await begrip_store.bewijzen(werkgebied, leden, resolve)
+    waarden = await _waarden_bewijs(werkgebied, [row], leden, resolve)
     b = db.begrippen
     async with db.get_engine().begin() as conn:
         await werkgebied_rij(conn, wid, slot=True)
@@ -551,6 +609,9 @@ async def koppelen(werkgebied: dict, groep_id: str, k: GroepKoppeling, actor: st
             await begrip_store.gebruik_in(conn, wid, k.begrip_id, actor)
         await begrip_store.koppel_in(conn, wid, k.begrip_id, voor.revisie, bewijs, "duiding", "", actor,
                                      "akkoord" if k.akkoord else "open")
+        if waarden:
+            await begrip_store.koppel_in(conn, wid, k.begrip_id, (await conn.execute(q)).one().revisie, waarden,
+                                         "waarde", "", actor, "akkoord" if k.akkoord else "open")
         if k.akkoord and voor.status == "geaccordeerd" and not generiek:
             await begrip_store.accordeer_in(conn, wid, k.begrip_id, (await conn.execute(q)).one().revisie,
                                             "Opnieuw geaccordeerd: passages uit een voorstel gekoppeld.", actor)

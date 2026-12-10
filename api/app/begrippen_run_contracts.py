@@ -21,11 +21,19 @@ class Voorstel(BaseModel):
     definitie: str = Field(default="", max_length=8000)
     definitie_bron_iri: str = ""
     definitie_vindplaats: str = ""
+    # Bundel 2 (plan begrippen-uit-markeringen S3): een operator landt op een generiek operatorbegrip, en een
+    # waarde of kale duur in dezelfde bepaling landt bij dit begrip met de rol `waarde`.
+    operator: str | None = Field(default=None, max_length=200)
+    generiek: bool = False
+    waarden: list[str] = Field(default_factory=list, max_length=500)
+    # Bij welk lid elke waarde landt (het anker): wie een groep splitst, geeft een waarde alleen aan het begrip van
+    # haar anker. Zonder anker (een uitkomst van vóór dit veld) gaat ze mee met elk deel.
+    waarde_bij: dict[str, str] = Field(default_factory=dict, max_length=500)
 
 
 class UitkomstGroep(BaseModel):
     id: str = Field(pattern=r"^G[0-9a-f]{6,64}$")
-    leden: list[str] = Field(min_length=2, max_length=500)
+    leden: list[str] = Field(min_length=1, max_length=500)
     aandacht: Literal["groen", "geel"]
     uitleg: list[str] = Field(default_factory=list)
     conflicten: list[str] = Field(default_factory=list)

@@ -154,7 +154,7 @@ def test_een_lopende_run_van_een_ander_wordt_afgewacht(nep):
 def test_een_weigering_is_een_antwoord_zonder_artefact(nep):
     nep(weiger=(409, {"fout": "te_weinig_passages", "melding": "…"}))
     uit, _ = _uit()
-    assert uit.status == "geweigerd" and uit.artefact is None and "minder dan twee" in uit.gesprekstekst
+    assert uit.status == "geweigerd" and uit.artefact is None and "nog geen geannoteerde passage" in uit.gesprekstekst
 
 
 def test_een_storing_van_de_api_is_een_fout_voor_de_node(nep):

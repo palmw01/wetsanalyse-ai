@@ -5,7 +5,7 @@
 
 import { aantal } from "./aantal";
 import { openVragen } from "./begripVoorstellen";
-import type { Betekenisgroep, GroepenAntwoord, Passage, TwijfelVraag } from "./types";
+import type { Betekenisgroep, GroepenAntwoord, Hergebruik, Passage, TwijfelVraag } from "./types";
 
 const LIDWOORD = /^(de|het|een)\s+/;
 
@@ -31,6 +31,13 @@ export interface Term {
   vragenBuiten: TwijfelVraag[];
   /** Bestaande begrippen waar de open groepen op lijken (`lijkt_op` van de api), zonder dubbelen. */
   lijktOp: { begrip_id: string; naam: string; generiek?: boolean }[];
+  /** Het bestaande begrip met dezelfde naam (bundel 2): dan is koppelen de hoofdactie. Geel als een open groep
+   *  twijfel heeft; de redenen zonder dubbelen. */
+  hergebruik: Hergebruik | null;
+  /** De waarden die bij het begrip landen (rol `waarde`), zonder dubbelen. */
+  waarden: Passage[];
+  /** De operator als het een operatorbegrip is (generiek, via de uitdrukkingstabel). */
+  operator: string | null;
   passages: number;
   regelingen: string[];
 }
@@ -72,11 +79,26 @@ export function termenVan(data: GroepenAntwoord | null): Term[] {
       naam: groepNaam(open[0] ?? gs[0]),
       open, besloten, vragenBinnen: binnen, vragenBuiten: buiten,
       lijktOp: [...new Map(open.flatMap((g) => g.lijkt_op).map((b) => [b.begrip_id, { begrip_id: b.begrip_id, naam: b.naam, generiek: b.generiek }])).values()],
+      hergebruik: hergebruikVan(open),
+      waarden: [...new Map(open.flatMap((g) => g.waarden ?? []).map((p) => [p.element_id, p])).values()],
+      operator: open.find((g) => g.voorstel.operator)?.voorstel.operator ?? null,
       passages: leden.length,
       regelingen: [...new Set(leden.map(regelingVan).filter(Boolean))].sort((a, b) => a.localeCompare(b, "nl")),
     });
   }
   return termen.sort((a, b) => b.passages - a.passages || a.naam.localeCompare(b.naam, "nl"));
+}
+
+/** Het hergebruik van de open groepen van een term: één begrip; geel zodra één groep geel is. */
+export function hergebruikVan(open: readonly Betekenisgroep[]): Hergebruik | null {
+  const alle = open.map((g) => g.hergebruik).filter((h): h is Hergebruik => !!h);
+  if (!alle.length) return null;
+  const geel = alle.filter((h) => h.aandacht === "geel");
+  return {
+    ...alle[0],
+    aandacht: geel.length ? "geel" : "groen",
+    reden: [...new Set((geel.length ? geel : alle).map((h) => h.reden).filter(Boolean))].join(" "),
+  };
 }
 
 /** De open twijfelvragen die bij geen term horen: geen van beide passages staat (nog) in een open groep,

@@ -99,8 +99,9 @@ def test_groep_identiteit_en_vorm():
     g = Betekenisgroep.maak(["e3", "e1", "e2"], ["P2", "P1"])
     assert g.leden == ("e1", "e2", "e3") and g.id == groep_id(["e2", "e3", "e1"])
     assert g.kandidaten == ("P1", "P2")
-    with pytest.raises(ValidationError, match="minstens twee"):
-        Betekenisgroep.maak(["e1"], [])
+    assert Betekenisgroep.maak(["e1"], []).leden == ("e1",)      # een groep van één (B4)
+    with pytest.raises(ValidationError, match="minstens één"):
+        Betekenisgroep.maak([], [])
 
 
 def test_een_groep_met_conflict_kan_niet_groen_zijn():

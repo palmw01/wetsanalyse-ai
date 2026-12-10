@@ -67,6 +67,10 @@ def _zelfde(van: str, naar: str, bewijs: Bewijs) -> Signaal:
     return Signaal(Hypothese.ZELFDE_BETEKENIS, a, b, bewijs)
 
 
+#: Klassen waarvan dezelfde term in een ander artikel een andere grootheid kan zijn (M01 h.6).
+HOMONIEM_KLASSEN = frozenset({"Variabele en variabelewaarde", "Parameter en parameterwaarde"})
+
+
 def zelfde_term(manifest: Manifest, taal: dict[str, Taalanalyse]) -> list[Signaal]:
     """Dezelfde term is een aanleiding om te vergelijken (zwak). Binnen één bronnode is het meer: in
     één lid of onderdeel draagt hetzelfde woord dezelfde betekenis, tenzij iets dat doorbreekt
@@ -84,8 +88,17 @@ def zelfde_term(manifest: Manifest, taal: dict[str, Taalanalyse]) -> list[Signaa
             for b in ids[i + 1:]:
                 uit.append(_zelfde(a, b, _b("ZELFDE_TERM", Polariteit.STEUN, Sterkte.ZWAK,
                                             "begrip.term.gelijk", term)))
-                bron = manifest.formulering(a).bron_iri
-                if bron == manifest.formulering(b).bron_iri:
+                fa, fb = manifest.formulering(a), manifest.formulering(b)
+                bron = fa.bron_iri
+                if bron != fb.bron_iri and fa.jas_klasse in HOMONIEM_KLASSEN and fb.jas_klasse in HOMONIEM_KLASSEN:
+                    # Dezelfde naam voor een variabele of parameter in twee artikelen, en één ervan beperkt of
+                    # berekent haar: vaak een homoniem (M01 h.6). Een vraag aan de jurist, nooit stil samen.
+                    for iri in (bron, fb.bron_iri):
+                        if hit := _berekening(manifest.bron(iri).tekst, term):
+                            uit.append(_zelfde(a, b, _b("HOMONIEM_VARIABELE", Polariteit.ONBESLIST, Sterkte.ZWAK,
+                                                        hit[0], hit[1], iri)))
+                            break
+                if bron == fb.bron_iri:
                     uit.append(_zelfde(a, b, _b("ZELFDE_BEPALING", Polariteit.STEUN, Sterkte.STERK,
                                                 "begrip.term.zelfde_bepaling", term, bron)))
                     # Bewerkt de bepaling de term zelf, dan is "één betekenis per bepaling" niet vanzelf

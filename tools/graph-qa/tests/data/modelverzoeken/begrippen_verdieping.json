@@ -67,10 +67,10 @@
  {
   "methode": "create",
   "verzoek": {
-   "max_tokens": 1424,
+   "max_tokens": 1824,
    "messages": [
     {
-     "content": "Stel per groep een definitie voor.\n\nGROEP G418e45a182a7 – voorlopige naam \"aanslag\"\n  passage: \"de aanslag\" (Rechtsobject) – art. 1 X\n  passage: \"de aanslag\" (Rechtsobject) – art. 4 Y\n  ONDERZOCHTE CONTEXT: 0 bepalingen naast de passages\n  BEVINDINGEN (bronfeit = staat in de wet; signaal = vraagt aandacht)\n    - [bronfeit] VOORKOMENS: \"aanslag\" staat in 2 onderzochte bepalingen\n    - [bronfeit] VOORKOMENS: \"de aanslag\" staat in 2 onderzochte bepalingen\n    - [bronfeit] GEEN_DEFINITIE_GEVONDEN: Geen definitie van \"aanslag\" gevonden (alleen de bepalingen met de passages onderzocht)\n  fragmenten:\n    [F04ab867124] \"De ontvanger verzendt de aanslag binnen zes weken\"\n    [F57fa9389b1] \"Daarna volgt de betaling\"\n    [F5611a85814] \"Tegen de aanslag kan bezwaar worden gemaakt\"\n    [Fdf2088e6a0] \"de inspecteur beslist\"",
+     "content": "Stel per groep een definitie voor.\n\nGROEP G418e45a182a7 – voorlopige naam \"aanslag\"\n  passage: \"de aanslag\" (Rechtsobject) – art. 1 X\n  passage: \"de aanslag\" (Rechtsobject) – art. 4 Y\n  ONDERZOCHTE CONTEXT: 0 bepalingen naast de passages\n  BEVINDINGEN (bronfeit = staat in de wet; signaal = vraagt aandacht)\n    - [bronfeit] VOORKOMENS: \"aanslag\" staat in 2 onderzochte bepalingen\n    - [bronfeit] VOORKOMENS: \"de aanslag\" staat in 2 onderzochte bepalingen\n    - [bronfeit] GEEN_DEFINITIE_GEVONDEN: Geen definitie van \"aanslag\" gevonden (alleen de bepalingen met de passages onderzocht)\n  fragmenten:\n    [F04ab867124] \"De ontvanger verzendt de aanslag binnen zes weken\"\n    [F57fa9389b1] \"Daarna volgt de betaling\"\n    [F5611a85814] \"Tegen de aanslag kan bezwaar worden gemaakt\"\n    [Fdf2088e6a0] \"de inspecteur beslist\"\n\nGROEP Gcef7fc13a381 – voorlopige naam \"ontvanger\"\n  passage: \"De ontvanger\" (Rechtssubject) – art. 1 X\n  ONDERZOCHTE CONTEXT: 0 bepalingen naast de passages\n  BEVINDINGEN (bronfeit = staat in de wet; signaal = vraagt aandacht)\n    - [bronfeit] GEEN_DEFINITIE_GEVONDEN: Geen definitie van \"ontvanger\" gevonden (alleen de bepalingen met de passages onderzocht)\n  fragmenten:\n    [F04ab867124] \"De ontvanger verzendt de aanslag binnen zes weken\"\n    [F57fa9389b1] \"Daarna volgt de betaling\"",
      "role": "user"
     }
    ],
@@ -113,7 +113,8 @@
           },
           "groep": {
            "enum": [
-            "G418e45a182a7"
+            "G418e45a182a7",
+            "Gcef7fc13a381"
            ],
            "type": "string"
           },
@@ -174,10 +175,10 @@
  {
   "methode": "create",
   "verzoek": {
-   "max_tokens": 1424,
+   "max_tokens": 1824,
    "messages": [
     {
-     "content": "Stel per groep een definitie voor.\n\nGROEP G418e45a182a7 – voorlopige naam \"aanslag\"\n  passage: \"de aanslag\" (Rechtsobject) – art. 1 X\n  passage: \"de aanslag\" (Rechtsobject) – art. 4 Y\n  ONDERZOCHTE CONTEXT: 0 bepalingen naast de passages\n  BEVINDINGEN (bronfeit = staat in de wet; signaal = vraagt aandacht)\n    - [bronfeit] VOORKOMENS: \"aanslag\" staat in 2 onderzochte bepalingen\n    - [bronfeit] VOORKOMENS: \"de aanslag\" staat in 2 onderzochte bepalingen\n    - [bronfeit] GEEN_DEFINITIE_GEVONDEN: Geen definitie van \"aanslag\" gevonden (alleen de bepalingen met de passages onderzocht)\n  fragmenten:\n    [F04ab867124] \"De ontvanger verzendt de aanslag binnen zes weken\"\n    [F57fa9389b1] \"Daarna volgt de betaling\"\n    [F5611a85814] \"Tegen de aanslag kan bezwaar worden gemaakt\"\n    [Fdf2088e6a0] \"de inspecteur beslist\"",
+     "content": "Stel per groep een definitie voor.\n\nGROEP G418e45a182a7 – voorlopige naam \"aanslag\"\n  passage: \"de aanslag\" (Rechtsobject) – art. 1 X\n  passage: \"de aanslag\" (Rechtsobject) – art. 4 Y\n  ONDERZOCHTE CONTEXT: 0 bepalingen naast de passages\n  BEVINDINGEN (bronfeit = staat in de wet; signaal = vraagt aandacht)\n    - [bronfeit] VOORKOMENS: \"aanslag\" staat in 2 onderzochte bepalingen\n    - [bronfeit] VOORKOMENS: \"de aanslag\" staat in 2 onderzochte bepalingen\n    - [bronfeit] GEEN_DEFINITIE_GEVONDEN: Geen definitie van \"aanslag\" gevonden (alleen de bepalingen met de passages onderzocht)\n  fragmenten:\n    [F04ab867124] \"De ontvanger verzendt de aanslag binnen zes weken\"\n    [F57fa9389b1] \"Daarna volgt de betaling\"\n    [F5611a85814] \"Tegen de aanslag kan bezwaar worden gemaakt\"\n    [Fdf2088e6a0] \"de inspecteur beslist\"\n\nGROEP Gcef7fc13a381 – voorlopige naam \"ontvanger\"\n  passage: \"De ontvanger\" (Rechtssubject) – art. 1 X\n  ONDERZOCHTE CONTEXT: 0 bepalingen naast de passages\n  BEVINDINGEN (bronfeit = staat in de wet; signaal = vraagt aandacht)\n    - [bronfeit] GEEN_DEFINITIE_GEVONDEN: Geen definitie van \"ontvanger\" gevonden (alleen de bepalingen met de passages onderzocht)\n  fragmenten:\n    [F04ab867124] \"De ontvanger verzendt de aanslag binnen zes weken\"\n    [F57fa9389b1] \"Daarna volgt de betaling\"",
      "role": "user"
     }
    ],
@@ -220,7 +221,8 @@
           },
           "groep": {
            "enum": [
-            "G418e45a182a7"
+            "G418e45a182a7",
+            "Gcef7fc13a381"
            ],
            "type": "string"
           },

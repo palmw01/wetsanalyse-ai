@@ -606,7 +606,16 @@ async def generieke_buiten(werkgebied_id: str) -> list[dict]:
         rows = (await conn.execute(select(b).where(b.c.werkgebied_id.is_(None),
                                                    b.c.status != "vervangen", b.c.id.not_in(gebruikt))
                                    .order_by(b.c.aangemaakt, b.c.id))).all()
-    return [{"id": r.id, "kader": GENERIEK, "status": r.status, "inhoud": slank(r.inhoud), "element_ids": []} for r in rows]
+        # De klasse (V2) over de passages in alle werkgebieden: hergebruik vergelijkt haar met die van een voorstel.
+        k = db.begrip_koppelingen
+        per_begrip: dict[str, list[dict]] = {}
+        if rows:
+            for x in (await conn.execute(select(k.c.begrip_id, k.c.rol, k.c.beoordeling, k.c.bewijs).where(
+                    k.c.begrip_id.in_([r.id for r in rows]), k.c.verwijderd.is_(None)))).all():
+                per_begrip.setdefault(x.begrip_id, []).append(
+                    {"rol": x.rol, "beoordeling": x.beoordeling, "bewijs": x.bewijs})
+    return [{"id": r.id, "kader": GENERIEK, "status": r.status, "inhoud": slank(r.inhoud), "element_ids": [],
+             "klasse": klasse_van(r.inhoud or {}, per_begrip.get(r.id, []))} for r in rows]
 
 
 async def samenhang(werkgebied_id: str) -> dict:

@@ -1,6 +1,6 @@
 # Plan: van markeringen naar begrippen (activiteit 3a), fundamenteel
 
-Status: **besloten** (V1–V5 akkoord, 10 dec 2026), bundel 1 in uitvoering · 9 dec 2026. Bouwt voort op `plan-begrip-per-formulering.md` (B1–B3 gebouwd, B4–B8 open) en
+Status: **besloten** (V1–V5 akkoord, 10 dec 2026), bundel 1 op acceptatie (#2263), bundel 2 gebouwd · 10 dec 2026. Bouwt voort op `plan-begrip-per-formulering.md` (B1–B3 gebouwd, B4–B8 open) en
 vervangt daarvan fase 2 en 3. Broncodes (M01 boek, M02 handleiding, M03 leidraad, M04 rijksspecificatie) zoals in
 `.claude/skills/wetsanalyse/references/bronnen.md`. Het boek en de readers staan alleen lokaal; hieronder in eigen woorden.
 
@@ -219,7 +219,9 @@ Klasse (`klasse_keuze`, afgeleid uit de dragende markeringen), soort (`waardeber
 ## 5. Volgorde en bundels
 
 - **Bundel 1**: S0 + S1 + S2. De maat en het overzicht; Lex verandert niet. Handmatig werken wordt hiermee al haalbaar.
-- **Bundel 2**: S3 (stappen 1–5), meten.
+- **Bundel 2**: S3 (stappen 1–5), meten. Gebouwd 10 dec 2026, met twee afwijkingen: een waarde zonder anker in
+  dezelfde bepaling krijgt geen voorstel (liever geen dan een verkeerd anker), en een operatorbegrip wordt niet bij het
+  akkoord generiek: dat blijft een handeling van de jurist (ADR-006), daarna koppelen volgende werkgebieden via hergebruik.
 - **Bundel 3**: S3 (stappen 6–9) + S4, meten.
 - **Bundel 4**: S5 + S6.
 

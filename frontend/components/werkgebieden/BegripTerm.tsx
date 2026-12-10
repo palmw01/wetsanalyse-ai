@@ -72,6 +72,7 @@ export function BegripTermPagina({ sleutel }: { sleutel: string }) {
         sub="Waar Lex deze term vond, per regeling en artikel. Vink aan wat één begrip draagt, en beslis in één keer."
         meta={term && <>
           <span>{termOmvang(term)}</span><Stip /><span>{aantal(term.passages, "passage", "passages")}</span>
+          {term.operator && <><Stip /><span data-term-operator>operator · generiek begrip</span></>}
           {term.lijktOp.length > 0 && <><Stip /><span>lijkt op {term.lijktOp.map((b) => (b.generiek ? `${b.naam} (generiek)` : b.naam)).join(", ")}</span></>}
         </>}
         acties={<VraagLexKnop primair onderwerp={artefactOnderwerp(wg.id, "begrippen")}
@@ -225,6 +226,32 @@ function TermBeoordeling({ werkgebiedId, term, data, onHerlaad, onGewijzigd }: {
         </div>
       </Kaart>
 
+      {term.hergebruik && (
+        <Melding type={term.hergebruik.aandacht === "geel" ? "waarschuwing" : "uitleg"} compact>
+          <span data-term-hergebruik={term.hergebruik.aandacht}>
+            Er is al een begrip “{term.hergebruik.naam}”{term.hergebruik.generiek ? " (generiek)" : ""}: Lex stelt voor deze passages daaraan te koppelen.
+            {term.hergebruik.aandacht === "geel" && term.hergebruik.reden && <> {term.hergebruik.reden}</>}
+          </span>
+        </Melding>
+      )}
+
+      {term.waarden.length > 0 && (
+        <Kaart titel={`Landt als waarde (${term.waarden.length})`}>
+          <p className="mb-2 text-xs text-muted">
+            Deze waarden staan in dezelfde bepaling en worden geen eigen begrip: ze landen bij dit begrip met de rol waarde.
+          </p>
+          <ul className="space-y-1 text-sm" data-term-waarden>
+            {term.waarden.map((p) => (
+              <li key={p.element_id}>
+                <KlasseLabel klasse={p.jas_klasse} klein className="mr-1" />
+                <span className="text-ink">“{p.tekst}”</span>
+                <span className="text-xs text-muted"> · {p.vindplaats}</span>
+              </li>
+            ))}
+          </ul>
+        </Kaart>
+      )}
+
       <Kaart titel="Het begrip">
         <div className="space-y-3 text-sm" data-term-begrip>
           <Field label="Naam">
@@ -271,6 +298,12 @@ function TermBeoordeling({ werkgebiedId, term, data, onHerlaad, onGewijzigd }: {
               {punten.map((a) => <li key={a}>{a}</li>)}
             </ul>
           )}
+          {term.operator && (
+            <p className="text-xs text-muted" data-operator-uitleg>
+              Een operator is een begrip voor alle werkgebieden. Na het akkoord maak je het generiek op de pagina van het
+              begrip (menu ⋯); een volgend werkgebied koppelt er dan aan.
+            </p>
+          )}
           {redenen.length > 0 && (
             <div className="rounded-kaart border border-aandacht-geel-rand bg-aandacht-geel-bg/40 px-2 py-1.5 text-xs text-ink">
               Het begrip blijft eerst een concept:
@@ -313,7 +346,7 @@ function TermBeoordeling({ werkgebiedId, term, data, onHerlaad, onGewijzigd }: {
       )}
 
       {items.length > 0 && (
-        <ActieBalk aantal={n} bezig={bezig} lijktOp={term.lijktOp} geparkeerd={geparkeerd.length > 0}
+        <ActieBalk aantal={n} bezig={bezig} lijktOp={term.lijktOp} hergebruik={term.hergebruik} geparkeerd={geparkeerd.length > 0}
           later={akkoord.groepen.some((g) => g.besluit === "open")} geenBegrip={geenBegrip} onGeenBegripOpen={setGeenBegrip}
           onMaak={maak} onKoppel={(b) => void koppel(b)}
           onLater={() => void besluitAlle("parkeren", akkoord.groepen.filter((g) => g.besluit === "open"))}
@@ -385,9 +418,9 @@ export function VraagRegel({ vraag: v, data, bezig, onApart, onSamen }: {
   );
 }
 
-function ActieBalk({ aantal: gekozen, bezig, lijktOp, later, geparkeerd, geenBegrip, onGeenBegripOpen, onMaak, onKoppel, onLater,
+function ActieBalk({ aantal: gekozen, bezig, lijktOp, hergebruik, later, geparkeerd, geenBegrip, onGeenBegripOpen, onMaak, onKoppel, onLater,
   onHeropenen, onGeenBegrip, onWis }: {
-  aantal: number; bezig: boolean; lijktOp: Term["lijktOp"]; later: boolean; geparkeerd: boolean; geenBegrip: boolean;
+  aantal: number; bezig: boolean; lijktOp: Term["lijktOp"]; hergebruik: Term["hergebruik"]; later: boolean; geparkeerd: boolean; geenBegrip: boolean;
   onGeenBegripOpen: (open: boolean) => void; onMaak: () => void; onKoppel: (begripId: string) => void; onLater: () => void;
   onHeropenen: () => void; onGeenBegrip: (reden: string) => void; onWis: () => void;
 }) {
@@ -402,8 +435,13 @@ function ActieBalk({ aantal: gekozen, bezig, lijktOp, later, geparkeerd, geenBeg
     <div data-actiebalk className="sticky bottom-0 z-10 -mx-1 rounded-kaart border border-line bg-paper p-3 shadow-kaart">
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <span className="text-sm font-medium text-ink">{bezig ? "Bezig…" : `${aantal(gekozen, "passage", "passages")} gekozen`}</span>
-        <Button size="sm" disabled={uit} onClick={onMaak}>Eén begrip maken {n}</Button>
-        {lijktOp.map((b) => (
+        {hergebruik && (
+          <Button size="sm" disabled={uit} onClick={() => onKoppel(hergebruik.begrip_id)} data-koppel-hergebruik>
+            Koppelen aan {hergebruik.naam}{hergebruik.generiek ? " (generiek)" : ""} {n}
+          </Button>
+        )}
+        <Button size="sm" variant={hergebruik ? "secondary" : undefined} disabled={uit} onClick={onMaak}>Eén begrip maken {n}</Button>
+        {lijktOp.filter((b) => b.begrip_id !== hergebruik?.begrip_id).map((b) => (
           <Button key={b.begrip_id} size="sm" variant="secondary" disabled={uit} onClick={() => onKoppel(b.begrip_id)}>
             Koppelen aan {b.naam}{b.generiek ? " (generiek)" : ""} {n}
           </Button>

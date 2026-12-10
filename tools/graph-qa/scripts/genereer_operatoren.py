@@ -24,6 +24,8 @@ from pathlib import Path
 WORTEL = Path(__file__).resolve().parents[3]
 BRON = WORTEL / ".claude" / "skills" / "wetsanalyse" / "operatoren.json"
 API_DOEL = WORTEL / "api" / "app" / "jas_operatoren.py"
+#: Dezelfde tabel voor de begrippenketen (plan begrippen-uit-markeringen S3.4: een operator wordt een operatorbegrip).
+GRAPHQA_DOEL = WORTEL / "tools" / "graph-qa" / "agent" / "jas_operatoren.py"
 
 BEWERKINGEN = ("som", "verschil", "groter_dan", "ten_minste", "kleiner_dan", "ten_hoogste", "termijn_na")
 VELDEN = {"bewerking", "bron", "patronen"}
@@ -90,7 +92,8 @@ def api_bron(v: dict) -> str:
 
 def genereer(bron: Path = BRON) -> dict[Path, str]:
     """Doelbestand → verwachte inhoud."""
-    return {API_DOEL: api_bron(lees(bron))}
+    tekst = api_bron(lees(bron))
+    return {API_DOEL: tekst, GRAPHQA_DOEL: tekst}
 
 
 def main(argv: list[str] | None = None) -> int:

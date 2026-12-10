@@ -263,3 +263,103 @@ async def test_een_akkoord_zonder_reden_blijft_een_concept(client):
     assert r.status_code == 201, r.text
     assert r.json()["geaccordeerd"] is False and r.json()["begrip"]["status"] == "concept"
     assert "De reden van het accorderen ontbreekt." in r.json()["poort"]["redenen"]
+
+
+async def test_een_waarde_landt_bij_het_akkoord_met_de_rol_waarde(client):
+    """Bundel 2, stap 5 (plan begrippen-uit-markeringen S3): een waarde in dezelfde bepaling landt bij het begrip met de
+    rol `waarde`; ze draagt het niet, dus de poort en de klasse blijven die van de duiding."""
+    ids, wg, _ = await _voorstel(client, lambda ids: [_groep("Gaaa111", [ids["alfa1"]], waarden=[ids["alfa2"]])])
+    g = (await _groepen(client, wg))["Gaaa111"]
+    assert [w["element_id"] for w in g["waarden"]] == [ids["alfa2"]]
+    r = await _akkoord(client, wg, groep_ids=["Gaaa111"])
+    assert r.status_code == 201, r.text
+    rollen = {k["element_id"]: k["rol"] for k in r.json()["begrip"]["koppelingen"]}
+    assert rollen == {ids["alfa1"]: "duiding", ids["alfa2"]: "waarde"}
+
+
+async def test_een_onbekende_waarde_in_de_uitkomst_is_een_fout(client):
+    ids = await _annoteer()
+    wg = await _werkgebied(client)
+    run = await _start(client, wg)
+    r = await _uitkomst(client, wg, run, [_groep("Gaaa111", [ids["alfa1"]], waarden=["onbekend"])])
+    assert r.status_code == 422 and r.json()["detail"]["fout"] == "onbekend_element"
+
+
+async def test_een_gelijke_naam_wordt_koppelen_aan_het_bestaande_begrip(client):
+    """Bundel 2, stap 2: heet een voorstel precies zoals een bestaand begrip, dan is het voorstel "koppel aan". Groen bij
+    dezelfde klasse en zonder tegenbewijs, anders geel."""
+    ids, wg, _ = await _voorstel(client, lambda ids: [
+        _groep("Gaaa111", [ids["alfa1"]], naam="Alfa"), _groep("Gbbb222", [ids["alfa2"]], naam="alfa"),
+        {**_groep("Gccc333", [ids["beta"]], naam="Alfa"), "aandacht": "geel"}])
+    r = await _akkoord(client, wg, groep_ids=["Gaaa111"])
+    assert r.status_code == 201, r.text
+    bid = r.json()["begrip"]["id"]
+    groepen = await _groepen(client, wg)
+    assert groepen["Gaaa111"]["hergebruik"] is None or groepen["Gaaa111"]["besluit"] == "overgenomen"
+    h = groepen["Gbbb222"]["hergebruik"]
+    assert (h["begrip_id"], h["aandacht"], h["generiek"]) == (bid, "groen", False)
+    assert groepen["Gccc333"]["hergebruik"]["aandacht"] == "geel"
+
+
+def _hergebruik_van(naam, aandacht, klassen, begrip_klasse, kader="werkgebied"):
+    from types import SimpleNamespace
+    x = SimpleNamespace(voorstel={"naam": naam}, aandacht=aandacht, conflicten=[])
+    passages = {f"e{i}": {"jas_klasse": kl} for i, kl in enumerate(klassen)}
+    begrip = {"id": "b1", "status": "concept", "kader": kader, "inhoud": {"naam": naam.upper()},
+              "klasse": {"klasse": begrip_klasse}}
+    return begrippen_run_store._hergebruik(x, list(passages), passages, [begrip])
+
+
+def test_hergebruik_vergelijkt_de_klasse_zoals_klasse_van():
+    """Review bundel 2: bij gelijke stand telt de JAS-volgorde (zoals `begrip_store.klasse_van`), een generiek begrip
+    met dezelfde klasse is groen, en een begrip zonder klasse is geel met een eigen reden."""
+    from app.jas_klassen import JAS_KLASSEN_VOLGORDE
+    eerste, tweede = JAS_KLASSEN_VOLGORDE[0], JAS_KLASSEN_VOLGORDE[1]
+    h = _hergebruik_van("alfa", "groen", [tweede, eerste], eerste, kader="generiek")
+    assert (h["aandacht"], h["generiek"], h["reden"]) == ("groen", True, "")
+    h = _hergebruik_van("alfa", "groen", [eerste], "")
+    assert h["aandacht"] == "geel" and "nog niet bekend" in h["reden"]
+    assert _hergebruik_van("alfa", "groen", [eerste], tweede)["reden"] == "Het begrip draagt een andere klasse."
+    assert "tegenbewijs" in _hergebruik_van("alfa", "geel", [eerste], eerste)["reden"]
+
+
+async def test_een_generiek_begrip_buiten_het_werkgebied_draagt_zijn_klasse(client):
+    """Review bundel 2: `generieke_buiten` geeft de klasse mee, anders is hergebruik van een generiek begrip altijd geel."""
+    from test_begrippen_generiek import _nieuw, generiek
+    _, _, g = await generiek(client)
+    ander = await _nieuw(client, "Ander")
+    buiten = await begrip_store.generieke_buiten(ander["id"])
+    assert [b["id"] for b in buiten] == [g["id"]]
+    assert buiten[0]["klasse"]["klasse"] == g["klasse"]["klasse"] != ""
+
+
+async def test_bij_splitsen_gaat_een_waarde_naar_haar_anker(client):
+    """Review bundel 2: een waarde gaat alleen mee met het begrip waarvan haar anker gekozen is (`waarde_bij`)."""
+    ids, wg, _ = await _voorstel(client, lambda ids: [_groep(
+        "Gaaa111", [ids["alfa1"], ids["alfa2"]], waarden=[ids["beta"]], waarde_bij={ids["beta"]: ids["alfa2"]})])
+    r = await _akkoord(client, wg, groep_ids=["Gaaa111"], element_ids=[ids["alfa1"]])
+    assert r.status_code == 201, r.text
+    assert {k["rol"] for k in r.json()["begrip"]["koppelingen"]} == {"duiding"}
+    r = await _akkoord(client, wg, groep_ids=["Gaaa111"], element_ids=[ids["alfa2"]], naam="Alfa twee")
+    assert r.status_code == 201, r.text
+    rollen = {k["element_id"]: k["rol"] for k in r.json()["begrip"]["koppelingen"]}
+    assert rollen == {ids["alfa2"]: "duiding", ids["beta"]: "waarde"}
+
+
+async def test_een_storing_bij_de_waarden_is_geen_akkoord_zonder_waarden(monkeypatch):
+    """Review bundel 2: alleen een waarde buiten de inventaris (422) laat het akkoord zonder waarden doorgaan; een
+    storing van de graaf (503) breekt het af."""
+    from types import SimpleNamespace
+    from fastapi import HTTPException
+
+    async def stuk(*args, **kwargs):
+        raise HTTPException(503, "graaf weg")
+    monkeypatch.setattr(begrip_store, "bewijzen", stuk)
+    rij = SimpleNamespace(voorstel={"waarden": ["w1"]})
+    with pytest.raises(HTTPException):
+        await begrippen_run_store._waarden_bewijs({}, [rij], ["e1"], None)
+
+    async def buiten(*args, **kwargs):
+        raise HTTPException(422, "buiten")
+    monkeypatch.setattr(begrip_store, "bewijzen", buiten)
+    assert await begrippen_run_store._waarden_bewijs({}, [rij], ["e1"], None) == {}

@@ -33,7 +33,7 @@ PEIL_S = 2.0
 # Wat de api weigert, in de woorden van Lex (`api/app/begrippen_run_store.py`). `api_reden` geeft de
 # foutcode, niet de melding.
 WEIGERING = {
-    "te_weinig_passages": "Er zijn minder dan twee geannoteerde passages in dit werkgebied; laat eerst "
+    "te_weinig_passages": "Er is nog geen geannoteerde passage in dit werkgebied; laat eerst "
                           "de bepalingen annoteren.",
     "inventaris_onvolledig": "Niet elke bron van het werkgebied kon worden opgehaald; probeer het straks opnieuw.",
 }

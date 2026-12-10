@@ -1842,6 +1842,15 @@ manifest → taal.py → definities.py + signalen.py + patronen.py → kandidate
   in elke beslissing) kent link / non-link / possible link. Sterk tegenbewijs wint altijd; zwak bewijs
   alleen levert géén relatievoorstel op.
 - **Relaties worden geen groepen, en conflicten worden gemarkeerd, niet geknipt.**
+- **Waar een markering landt** (`landing.py`, plan begrippen-uit-markeringen S3 stap 1, 4 en 5; `groeperen.VERSIE` 3):
+  een formulering van een klasse die een begrip verwacht (`VERWACHT_BEGRIP`, drift-test tegen de skill
+  `begripverwachting.json`) krijgt ook alleen een voorstel (groep van één, `ENKEL`); een operator uit de
+  uitdrukkingstabel (`jas_operatoren.herken`) wordt één groep per operator met `voorstel.operator` en `generiek`; een
+  waarde of kale duur (`is_waarde`, klassen `ook_waarde`) wordt geen begrip maar landt in `voorstel.waarden` van het
+  begrip in dezelfde bepaling (omvattend, anders ervoor, anders erna). Zonder anker: geen voorstel (`zonder_anker`).
+  Een gelijke term als variabele of parameter met een berekening of beperking in een ander artikel is
+  `HOMONIEM_VARIABELE` (geel, niet samengevoegd). Ruis als maand, jaar of bedrag staat in `geen_begrip.yaml`.
+  `tests/begrippen/test_begrippen_landing.py`.
 - **Geen begrip** (`geen_begrip.yaml`, `taal.geen_begrip`): een operator of parameterwaarde, een functiewoord, de kern van
   een vaste voorzetseluitdrukking ("kader", "betrekking") of een formulering die met "van" begint, doet niet mee aan
   zelfde term en de kop. De markering blijft; ze wordt alleen geen groep. `meting.geen_begrip` telt ze.
