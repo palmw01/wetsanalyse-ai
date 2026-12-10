@@ -107,8 +107,11 @@ const UITLEG: Record<Weergave, string> = {
 
 /** De zin onder de weergaveknoppen. De aantallen tellen bepalingen, want één annotatie hoort bij één artikel, lid of
  *  onderdeel – niet bij één markering. */
-export function uitlegWeergave(weergave: Weergave): string {
-  return `${UITLEG[weergave]} De aantallen tellen bepalingen, niet markeringen.`;
+export function uitlegWeergave(weergave: Weergave, metWerkgebied = false): string {
+  const uitleg = metWerkgebied && weergave === "alles"
+    ? "Alle bepalingen van het werkgebied, per regeling: met een annotatie, nog niet geannoteerd of zonder markeringen."
+    : UITLEG[weergave];
+  return `${uitleg} De aantallen tellen bepalingen, niet markeringen.`;
 }
 
 /** De lege staat van een weergave. Alleen voor als er wel annotaties zijn, maar geen in deze weergave. */

@@ -13,7 +13,8 @@ import { BegrippenKader } from "@/components/werkgebieden/BegrippenKader";
 import { BronKandidaten } from "@/components/werkgebieden/BronKandidaten";
 import { DeelvraagPaneel } from "@/components/werkgebieden/DeelvraagPaneel";
 import { Deelvragen } from "@/components/werkgebieden/Deelvragen";
-import { ElementenTab } from "@/components/werkgebieden/ElementenTab";
+import { AnnotatieOverzicht } from "@/components/annotaties/AnnotatieOverzicht";
+import type { Weergave } from "@/lib/annotatieOverzicht";
 import { Herleiding } from "@/components/werkgebieden/Herleiding";
 import { Toets } from "@/components/werkgebieden/Toets";
 import { HistorieTab } from "@/components/werkgebieden/HistorieTab";
@@ -198,16 +199,14 @@ function Dossier() {
   );
 }
 
+/** Het artefact JAS-annotaties (plan annotaties-en-begrippen-scheiden A3): het annotatieoverzicht van `/annotaties`, met
+ *  dit werkgebied vast. Een kaart opent de annotatiepagina; wat nog niet geannoteerd is, vraag je Lex. Begrippen maken
+ *  gebeurt in het begrippenkader (*Nog zonder begrip*), niet hier. */
 function Annotaties() {
   const { wg } = useWerkgebied();
-  const router = useRouter();
-  return (
-    // Opnieuw ophalen bij elke nieuwe revisie: een andere selectie is een andere inventaris.
-    <Kaart>
-      <ElementenTab key={wg.revisie} id={wg.id}
-        onNaarBegrip={(b) => router.push(begripPad(wg.id, b))} />
-    </Kaart>
-  );
+  const [weergave, setWeergave] = useState<Weergave>("alles");
+  // Opnieuw ophalen bij elke nieuwe revisie: een andere selectie is een ander overzicht.
+  return <AnnotatieOverzicht key={wg.revisie} werkgebiedId={wg.id} weergave={weergave} onWeergave={setWeergave} />;
 }
 
 function Begrippenkader({ deel }: { deel: "lijst" | "samenhang" }) {

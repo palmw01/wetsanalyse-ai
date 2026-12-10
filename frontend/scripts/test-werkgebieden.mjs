@@ -146,24 +146,25 @@ await page.route("**/api/**", async (route) => {
       () => { s.weg = true; });
     return r ?? route.fulfill({ json: uit() });
   }
-  if (p === "/api/werkgebieden/wg1/elementen") return route.fulfill({ json: {
-    werkgebied_id: "wg1", revisie: wg.revisie, volledig: false,
-    selecties: [
-      { id: "s1", bron_iri: IRI9, label: "Invorderingswet 1990 – artikel 9", rol: "analyseren", bereik: "onderliggend",
-        aantal: 2, afgewezen: 1, bron_gewijzigd: true, onbereikbaar: null },
-      { id: "s2", bron_iri: IRI3, label: "Algemene wet inzake rijksbelastingen – artikel 3", rol: "context", bereik: "onderliggend",
-        aantal: 0, afgewezen: 0, bron_gewijzigd: false, onbereikbaar: "De brongraaf is tijdelijk niet beschikbaar." },
-    ],
-    elementen: [
-      { id: "e1", klasse: "Rechtssubject", tekst: "de ontvanger", lifecycle: "human_approved", eigenaar_iri: `${IRI9}:lid1`,
-        laag_id: "l1", ankers: [], rol: "analyseren", selecties: ["s1"], deels_buiten: false },
-      { id: "e2", klasse: "Rechtsfeit", tekst: "de aanslag is invorderbaar", lifecycle: "voorgesteld", eigenaar_iri: `${IRI9}:lid2`,
-        laag_id: "l2", ankers: [], rol: "analyseren", selecties: ["s1"], deels_buiten: true },
-    ],
-    afgewezen: [
-      { id: "e3", klasse: "Rechtsobject", tekst: "de verworpen passage", lifecycle: "rejected", eigenaar_iri: `${IRI9}:lid1`,
-        laag_id: "l1", ankers: [], rol: "analyseren", selecties: ["s1"], deels_buiten: false },
-    ] } });
+  // Het artefact JAS-annotaties is het annotatieoverzicht met dit werkgebied vast (plan annotaties-en-begrippen-scheiden
+  // A3): artikel 9 lid 1 met een laag, lid 2 nog niet geannoteerd, lid 3 zonder markeringen, artikel 3 als context
+  // met een laag, en een regeling die niet te lezen was.
+  if (p === "/api/annotatie/v2/node-lagen" && url.searchParams.get("werkgebied_id") === "wg1") {
+    const laag = (iri, lid, over = {}) => ({ bron_iri: iri, label: `Artikel ${lid}`, snapshot_id: "snap", slug: iri,
+      bwbId: iri.split(":")[2], artikel: iri.split("artikel")[1].split(":")[0], lid: iri.includes(":lid") ? iri.split(":lid")[1] : "",
+      citeertitel: iri.includes("BWBR0004770") ? "Invorderingswet 1990" : "Algemene wet inzake rijksbelastingen",
+      werkgebied: wg.naam, rol: "analyseren", status: "in_review", aantal_elementen: 2, te_beoordelen: 1,
+      per_aandacht: { geel: 1 }, per_klasse: { Rechtssubject: 1, Rechtsfeit: 1 }, laatste_model: "", updated: nu, ...over });
+    const eenheid = (iri, label, status, lagen = []) => ({ bron_iri: iri, label, regeling: "Invorderingswet 1990",
+      bwb_id: "BWBR0004770", rol: "analyseren", stand: { status }, lagen });
+    return route.fulfill({ json: { werkgebied_id: "wg1", naam: wg.naam, volledig: false,
+      open_punten: ["De brongraaf is tijdelijk niet beschikbaar."],
+      lagen: [laag(`${IRI9}:lid1`, "9"), laag(IRI3, "3", { rol: "context", te_beoordelen: 0, aantal_elementen: 1, per_aandacht: {} })],
+      eenheden: [eenheid(`${IRI9}:lid1`, "Artikel 9, lid 1", "te_beoordelen", [`${IRI9}:lid1`]),
+        eenheid(`${IRI9}:lid2`, "Artikel 9, lid 2", "nieuw"), eenheid(`${IRI9}:lid3`, "Artikel 9, lid 3", "zonder_markeringen"),
+        { ...eenheid(IRI3, "Artikel 3", "beoordeeld", [IRI3]), regeling: "Algemene wet inzake rijksbelastingen",
+          bwb_id: "BWBR0002320", rol: "context" }] } });
+  }
   if (p === "/api/werkgebieden/wg1/audit") return route.fulfill({ json: { audit } });
   if (p === "/api/werkgebieden/wg1/begrippen") return route.fulfill({ json: { kader_iri: "urn:wa:kader:wg1", begrippen: [], primair: {} } });
   if (p === "/api/annotatie/v2/samenhang") return route.fulfill({ json: samenhang(url.searchParams.get("bron_iri")) });
@@ -285,24 +286,39 @@ try {
   await page.locator("[data-dossier-veld=analysevraag]").getByText("Wanneer is een aanslag invorderbaar?").waitFor();
   await page.getByRole("navigation", { name: "Kruimelpad" }).getByRole("link", { name: "Artefacten" }).waitFor();
 
-  // Elementen zijn het artefact Annotaties; een oude link met ?tab=elementen gaat erheen.
+  // Het artefact JAS-annotaties is het annotatieoverzicht met dit werkgebied vast (A3); een oude link met ?tab=elementen
+  // gaat erheen.
   await page.goto(`${base}/werkgebieden/wg1?tab=elementen`);
   await page.waitForURL("**/werkgebieden/wg1/artefacten/annotaties");
-  await melding("De inventaris is niet volledig");
-  await melding("Open punt: De brongraaf is tijdelijk niet beschikbaar.");
-  await melding("Brontekst gewijzigd sinds opname");
-  // Verworpen elementen blijven terug te vinden, achter een filter, en zijn niet te kiezen.
-  await page.getByRole("button", { name: "Verworpen (1)" }).click();
-  await melding("de verworpen passage");
-  assert.equal(await page.getByRole("checkbox", { name: /de verworpen passage/ }).count(), 0);
-  await page.getByRole("button", { name: "Verworpen (1)" }).click();
-  await melding("voorstel van Lex · nog niet beoordeeld");
-  await melding("Valt deels buiten de selecties");
-  await melding("1 van 2 in de werkvoorraad beoordeeld");
-  await foto("werkgebied-elementen");
-  await page.getByLabel("Klasse").selectOption("Rechtsfeit");
-  assert.equal(await page.getByText("“de ontvanger”").count(), 0);
-  await page.getByText("“de aanslag is invorderbaar”").waitFor();
+  const overzicht = page.locator('[data-annotatie-overzicht="wg1"]');
+  await overzicht.locator("[data-onvolledig]").getByText("De brongraaf is tijdelijk niet beschikbaar.", { exact: false }).waitFor();
+  // Geen keuze van het werkgebied: het staat vast. Geen selectiebalk en geen begrip maken (A4: dat is het kader).
+  assert.equal(await page.locator("select[data-werkgebied-filter]").count(), 0);
+  assert.equal(await page.getByRole("button", { name: /Nieuw begrip/ }).count(), 0);
+  assert.equal(await page.getByRole("checkbox", { name: /^Kies/ }).count(), 0);
+  // Alles: per regeling de lagen en wat zonder laag is; een contextbron draagt het label.
+  await overzicht.getByRole("button", { name: "Alles (4)" }).waitFor();
+  await overzicht.locator('[data-regeling="BWBR0004770"]').getByText("art. 9 lid 1", { exact: false }).first().waitFor();
+  await overzicht.locator('[data-open-eenheid="leeg"]').getByText("Geen markeringen", { exact: true }).waitFor();
+  await overzicht.locator('[data-regeling="BWBR0002320"]').getByText("context", { exact: true }).waitFor();
+  const openLink = await overzicht.locator("article", { hasText: "art. 9 lid 1" }).getByRole("link", { name: "Openen" }).getAttribute("href");
+  assert.equal(new URL(openLink, base).pathname, "/annotaties/node");
+  assert.equal(new URL(openLink, base).searchParams.get("werkgebied"), "wg1");
+  // Nog niet geannoteerd: met Vraag Lex over die bepaling in dit werkgebied.
+  await overzicht.getByRole("button", { name: "Nog niet geannoteerd (1)" }).click();
+  const nieuw = overzicht.locator('[data-open-eenheid="nieuw"]');
+  await nieuw.getByText("Artikel 9, lid 2", { exact: true }).waitFor();
+  const vraag = new URL(await nieuw.locator('[data-vraag-lex="bepaling"]').getAttribute("href"), base);
+  assert.equal(vraag.searchParams.get("vraag"), "bepaling");
+  assert.equal(vraag.searchParams.get("werkgebied"), "wg1");
+  assert.equal(await overzicht.locator("article").count(), 1);
+  await overzicht.getByRole("button", { name: "Alles (4)" }).click();
+  await toetsToegankelijkheid(page, "artefact JAS-annotaties");
+  await foto("werkgebied-annotaties-1280");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await overzicht.getByRole("button", { name: "Alles (4)" }).waitFor();
+  await foto("werkgebied-annotaties-390");
+  await page.setViewportSize({ width: 1280, height: 900 });
 
   // Herladen houdt de pagina; Terug gaat naar waar je was. De historie is de vijfde tab.
   await page.reload();

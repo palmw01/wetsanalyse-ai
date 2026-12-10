@@ -52,6 +52,8 @@ describe("het overzicht van een werkgebied (plan annotaties-en-begrippen-scheide
     expect(openInWeergave(leeg, "alles")).toBe(true);
     expect(inWeergave(doc(), "niet-geannoteerd")).toBe(false);
     expect(uitlegWeergave("niet-geannoteerd")).toMatch(/nog geen annotatie/);
+    expect(uitlegWeergave("alles", true)).toMatch(/nog niet geannoteerd/);
+    expect(uitlegWeergave("alles")).not.toMatch(/nog niet geannoteerd/);
     expect(legeWeergave("niet-geannoteerd")).toMatch(/geannoteerd/);
   });
 

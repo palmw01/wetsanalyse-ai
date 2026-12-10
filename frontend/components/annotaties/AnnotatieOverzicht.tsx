@@ -115,7 +115,7 @@ export function AnnotatieOverzicht({ werkgebiedId, weergave, onWeergave, extra }
         placeholder="Zoek op wet, artikel of lid"
       />
 
-      {!leeg && <p className="-mt-2 mb-4 text-xs text-muted">{uitlegWeergave(weergave)}</p>}
+      {!leeg && <p className="-mt-2 mb-4 text-xs text-muted">{uitlegWeergave(weergave, metWg)}</p>}
 
       {fout && <Melding type="fout" className="mb-4">{fout}</Melding>}
       {wg && !wg.volledig && (

@@ -277,7 +277,7 @@ function annotatieKaart(wv: Werkvoorraad | null | undefined): ArtefactKaart {
   const klaar = wv?.eenheden.filter((e) => EENHEID_KLAAR.includes(e.stand.status)).length ?? 0;
   return {
     soort: "annotaties", titel: ARTEFACT_LABEL.annotaties,
-    omschrijving: "De geannoteerde elementen van de bepalingen om te analyseren, met hun beoordeling.",
+    omschrijving: "De annotaties van de bepalingen in dit werkgebied, en wat nog niet geannoteerd is.",
     versie: wv ? `${eenheden} bepalingen` : "",
     status: wv ? voortgangStatus(klaar, eenheden, "Beoordeeld", "beoordeeld") : null,
   };

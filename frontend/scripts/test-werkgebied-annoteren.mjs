@@ -8,7 +8,7 @@
  * bevestiging maakt graph-qa zelf; de werkplek leest ze niet meer (F3e).
  *
  * Bewaakt:
- *  - op de tab Elementen geen Lex-knop meer; *Vraag Lex* in de kop wijst naar het gesprek in het werkgebied;
+ *  - op het artefact JAS-annotaties geen Lex-knop om te annoteren; *Vraag Lex* in de kop wijst naar het gesprek in het werkgebied;
  *  - in het werkgebied is *Annoteer wat nog niet geannoteerd is* een suggestie boven het invoerveld (F3d):
  *    een beurt met de actie en zonder `bevestigd` – de bevestiging komt in het gesprek;
  *  - `?annoteer=` op de werkplek start niets (F3e);
@@ -92,10 +92,8 @@ await context.route("**/api/**", async (route) => {
   const body = m === "GET" ? null : req.postDataJSON?.() ?? null;
   requests.push({ p, m, body });
   if (p === "/api/werkgebieden/wg1") return route.fulfill({ json: wg });
-  if (p === "/api/werkgebieden/wg1/elementen")
-    return route.fulfill({ json: { werkgebied_id: "wg1", revisie: 4, volledig: true, elementen: [],
-      selecties: wg.bronnen.map((b) => ({ id: b.id, bron_iri: b.bron_iri, label: b.label, rol: b.rol, bereik: b.bereik,
-        aantal: 0, afgewezen: 0, bron_gewijzigd: false, onbereikbaar: null })) } });
+  if (p === "/api/annotatie/v2/node-lagen" && url.searchParams.get("werkgebied_id") === "wg1")
+    return route.fulfill({ json: { werkgebied_id: "wg1", naam: wg.naam, volledig: true, open_punten: [], lagen: [], eenheden: [] } });
   if (p.startsWith("/api/werkgebieden/wg1/")) return route.fulfill({ json: {} });
   if (p === "/api/gesprekken" && m === "POST") return route.fulfill({ status: 201, json: { id: "g9", titel: body?.titel ?? "", berichten: [] } });
   if (p === "/api/gesprekken") return route.fulfill({ json: [{ id: "g2", titel: "Voorstel", aantal_berichten: 2 },
@@ -117,8 +115,9 @@ await context.route("**/api/**", async (route) => {
 });
 
 try {
-  // --- De tab Elementen: geen Lex-knop; *Vraag Lex* in de kop wijst naar het gesprek ---
-  await page.goto(`${base}/werkgebieden/wg1?tab=elementen`);
+  // --- Het artefact JAS-annotaties: geen Lex-knop; *Vraag Lex* in de kop wijst naar het gesprek ---
+  await page.goto(`${base}/werkgebieden/wg1/artefacten/annotaties`);
+  await page.locator('[data-annotatie-overzicht="wg1"]').waitFor();
   const vraag = page.locator("header [data-vraag-lex=artefact]");
   await vraag.waitFor();
   assert.equal(await page.getByRole("region", { name: "Annoteren door Lex" }).count(), 0);
@@ -203,7 +202,7 @@ try {
   assert.equal(await page.getByRole("button", { name: "Annuleren", exact: true }).count(), 0);
 
   assert.deepEqual(errors, []);
-  console.log("Browser OK: annuleren zonder run en na herladen zonder knoppen; geen Lex-knop op de tab Elementen, Vraag Lex in de kop, annoteer= start niets, de suggestie in het werkgebied, knop bij een voorstel na herladen met het bevestigde aantal, reeks over artikelen met samenvatting, en annoteren onder de deelvragen (alle en één, knop met bereik).");
+  console.log("Browser OK: annuleren zonder run en na herladen zonder knoppen; geen Lex-knop op het artefact JAS-annotaties, Vraag Lex in de kop, annoteer= start niets, de suggestie in het werkgebied, knop bij een voorstel na herladen met het bevestigde aantal, reeks over artikelen met samenvatting, en annoteren onder de deelvragen (alle en één, knop met bereik).");
 } finally {
   await browser.close();
 }
