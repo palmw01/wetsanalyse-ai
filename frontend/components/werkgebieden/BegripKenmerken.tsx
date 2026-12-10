@@ -253,7 +253,7 @@ function InterpretatieFormulier({ b }: { b: ReturnType<typeof useBewerken<BronRe
   const zet = (n: number, v: Partial<BronRegel>) => b.zet(rijen.map((x, k) => (k === n ? { ...x, ...v } : x)));
   return (
     <div className="space-y-4" role="group" aria-label="Interpretatiebronnen bewerken" onKeyDown={b.toetsen(false)}>
-      {rijen.length === 0 && <LeegWaarde>Nog geen interpretatiebron.</LeegWaarde>}
+      {rijen.length === 0 && <p><LeegWaarde>Nog geen interpretatiebron.</LeegWaarde></p>}
       {rijen.map((x, n) => (
         <fieldset key={n} className="space-y-3 border-b border-line pb-4" data-interpretatiebron-rij={n}>
           <legend className="sr-only">Interpretatiebron {n + 1}</legend>
