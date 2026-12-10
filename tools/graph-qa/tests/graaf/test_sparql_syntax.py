@@ -205,6 +205,7 @@ def test_elke_publieke_bouwer_wordt_getoetst():
         if not naam.startswith("_") and callable(getattr(q, naam)) and getattr(q, naam).__module__ == q.__name__
     }
     # Helpers die geen complete query opleveren.
-    helpers = {"regeling_iri", "artikel_iri", "lid_iri", "node_patroon", "is_artikelnummer", "opbouw_lucene", "onderwerpwoorden", "is_bron_iri"}
+    helpers = {"regeling_iri", "artikel_iri", "lid_iri", "node_patroon", "is_artikelnummer", "opbouw_lucene", "onderwerpwoorden", "is_bron_iri",
+               "een_van_predicaten"}
     ontbreekt = publiek - getoetst - helpers
     assert not ontbreekt, f"deze query-bouwers staan niet in GEVALLEN: {sorted(ontbreekt)}"

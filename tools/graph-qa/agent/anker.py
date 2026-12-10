@@ -56,7 +56,7 @@ from bronmodel.extern import externe_verwijzingen
 
 from . import procestoestand
 from .graph import queries
-from .graph.queries import _lit
+from .graph.queries import _lit, een_van_predicaten
 from .graph.results import parse_select
 
 logger = logging.getLogger("graph_qa.anker")
@@ -334,6 +334,9 @@ def stukken(vraag: str, bronstand: dict[str, Any] | None) -> list[Anker]:
 
 _WA = "urn:wa-ns:"
 _GRAAF = "urn:wa:graph:werkgebied:"
+#: Naam of alternatieve term, als tekst (`een_van_predicaten`): zonder één alternatieve term in de graaf weigerde de
+#: GraphDB-MCP een UNION met skos:altLabel, en vond de ankerstap geen begrip (acceptatie, 10 dec 2026).
+NAAM_OF_TERM = ("http://www.w3.org/2004/02/skos/core#prefLabel", "http://www.w3.org/2004/02/skos/core#altLabel")
 
 
 def _q_begrippen(werkgebied_id: str) -> str:
@@ -342,7 +345,7 @@ SELECT ?c ?naam ?term ?status WHERE {{
   GRAPH ?g {{
     ?c a skos:Concept ; skos:inScheme ?k ; skos:prefLabel ?naam ; <{_WA}status> ?status .
     ?k <{_WA}werkgebiedId> ?wid .
-    {{ ?c skos:prefLabel ?term }} UNION {{ ?c skos:altLabel ?term }}
+    {een_van_predicaten("?c", "?term", NAAM_OF_TERM)}
   }}
   FILTER(STRSTARTS(STR(?g), {_lit(_GRAAF)}) && ?wid IN ({_lit(werkgebied_id)}, "generiek"))
 }} LIMIT {MAX_BEGRIPPEN}"""

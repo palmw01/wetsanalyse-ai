@@ -134,6 +134,18 @@ def _lit(text: str) -> str:
     return f'"{s}"'
 
 
+def een_van_predicaten(onderwerp: str, voorwerp: str, predicaten: tuple[str, ...]) -> str:
+    """`onderwerp ?p voorwerp` met `?p` een van `predicaten` (volle IRI's), als tekst vergeleken.
+
+    De GraphDB-MCP weigert elke query die een IRI noemt die nergens in de data staat ("not used in the data"), en die
+    weigering is tekst, geen fout: `parse_select` maakt er nul rijen van. Een UNION met een predicaat dat (nog) niemand
+    draagt, maakt zo de hele query leeg. Acceptatie, 10 dec 2026: zonder één alternatieve term in de graaf vond
+    `search_begrippen` via `{prefLabel} UNION {altLabel}` geen enkel begrip meer. Een predicaat dat soms ontbreekt, noem
+    je daarom hier, als tekst; de variabele volgt uit het voorwerp, zodat twee aanroepen elkaar niet raken."""
+    p = f"?p_{voorwerp.lstrip('?')}"
+    return f"{onderwerp} {p} {voorwerp} . FILTER(STR({p}) IN ({', '.join(_lit(x) for x in predicaten)}))"
+
+
 # ------------------------------------------------------------------
 # IRI-bouwers
 # ------------------------------------------------------------------

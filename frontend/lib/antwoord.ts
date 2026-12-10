@@ -38,7 +38,7 @@ interface AntwoordRegel {
 export type AntwoordBlok =
   | { soort: "definities"; door: "bron"; items: AntwoordDefinitie[] }
   | { soort: "regels"; door: "bron"; items: AntwoordRegel[] }
-  | { soort: "begrippen"; door: "bron"; items: { id: string; naam: string; status: string; definitie: string; werkgebied: string; werkgebied_id: string; herbeoordelen: boolean; generiek?: boolean }[] }
+  | { soort: "begrippen"; door: "bron"; items: { id: string; naam: string; status: string; definitie: string; werkgebied: string; werkgebied_id: string; herbeoordelen: boolean; gevalideerd?: boolean; generiek?: boolean }[] }
   | { soort: "wettekst"; door: "bron"; items: ({ tekst: string; vindplaats: AntwoordVindplaats; nog_niet_in_werking?: boolean } & MetRang)[] }
   | { soort: "citaten"; door: "bron"; items: { tekst: string; vindplaats: AntwoordVindplaats; waarom: string }[] }
   | { soort: "verwijzingen"; door: "bron"; items: AntwoordVindplaats[] }

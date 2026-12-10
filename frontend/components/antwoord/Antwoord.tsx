@@ -90,6 +90,7 @@ const BLOKKEN: { [S in BlokSoort]: (p: Props<S>) => React.ReactNode } = {
             <p className="flex flex-wrap items-center gap-2">
               <Link href={b.werkgebied_id ? begripPad(b.werkgebied_id, b.id) : generiekPad(b.id)} className="focus-ring rounded font-medium text-lint underline underline-offset-2">{b.naam}</Link>
               <StatusLabel toon={STATUS_TOON[b.status] ?? "neutraal"} klein>{b.status}</StatusLabel>
+              {b.gevalideerd && <StatusLabel toon="groen" klein>gevalideerd</StatusLabel>}
               {b.herbeoordelen && <StatusLabel toon="geel" klein>herbeoordelen</StatusLabel>}
               {b.generiek && <StatusLabel toon="lint" klein>Generiek</StatusLabel>}
             </p>

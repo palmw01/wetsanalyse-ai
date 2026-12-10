@@ -20,7 +20,7 @@ from typing import Any
 
 from bronmodel.definities import term_vindplaats
 
-from ..graph.queries import _lit
+from ..graph.queries import _lit, een_van_predicaten
 from ..graph.results import parse_select
 from .annotatie_tools import ANNOTATIE_TOOL_NAMEN, _d, schema, uitkomsten, vindplaats_label
 
@@ -39,6 +39,9 @@ WA = "urn:wa-ns:"
 GRAPH_PREFIX = "urn:wa:graph:werkgebied:"
 REGISTER = "urn:wa:graph:register:begrippen"
 _PREFIX = "PREFIX skos: <http://www.w3.org/2004/02/skos/core#>\n"
+SKOS = "http://www.w3.org/2004/02/skos/core#"
+#: Waarin een zoekterm mag staan: naam, alternatieve term of definitie. Alleen de naam draagt elk begrip.
+ZOEKVELDEN = (f"{SKOS}prefLabel", f"{SKOS}altLabel", f"{SKOS}definition")
 
 TOELICHTING = ("Begrippen zijn analyse-uitkomsten van juristen binnen een werkgebied, geen wettelijke "
                "definities. Noem bij elk begrip de status en het werkgebied; citeer wettekst alleen nadat "
@@ -120,8 +123,10 @@ def q_begrippen(zoekterm: str, statussen: list[str], werkgebied_id: str, limit: 
     # Elk woord moet ergens staan, niet alle woorden in hetzelfde veld: dezelfde regel als de api ("alle woorden
     # ergens", `begrippen_overzicht.treffer`). Anders vindt "bestemming bankrekening" niets als de naam het ene
     # woord draagt en de definitie het andere.
+    # De predicaten als tekst (`een_van_predicaten`): zonder één alternatieve term in de graaf weigert de GraphDB-MCP
+    # anders de hele query, en vond Lex geen enkel begrip (acceptatie, 10 dec 2026).
     tekst = "\n    ".join(
-        f"{{ {{ ?c skos:prefLabel ?t{i} }} UNION {{ ?c skos:altLabel ?t{i} }} UNION {{ ?c skos:definition ?t{i} }}\n"
+        f"{{ {een_van_predicaten('?c', f'?t{i}', ZOEKVELDEN)}\n"
         f"      FILTER(CONTAINS(LCASE(STR(?t{i})), {_lit(w)})) }}" for i, w in enumerate(_woorden(zoekterm)))
     filters = [f"STRSTARTS(STR(?g), {_lit(GRAPH_PREFIX)})"]
     if statussen:
@@ -198,6 +203,10 @@ def _rij(r: dict[str, Any]) -> dict[str, Any]:
     # Geaccordeerd, maar een dragende passage veranderde sindsdien: Lex zegt het (prompt, TOOLKEUZE 7).
     if r.get("herbeoordelen"):
         uit["herbeoordelen"] = r["herbeoordelen"]
+    # Gevalideerd is een stempel op een geaccordeerd begrip (G6), geen status: Lex noemt het, zodat de jurist ziet dat
+    # het begrip ook getoetst is.
+    if r.get("gevalideerd"):
+        uit["gevalideerd"] = True
     if r.get("vervangen_door"):
         uit["vervangen_door"] = r["vervangen_door"]
     return uit
