@@ -11,6 +11,7 @@ import { SCHIL, controleerOnbekend, onbekend } from "./nepApi.mjs";
 const NIET_NAGEBOOTST = [
   /^GET \/api\/werkgebieden\/wg1\/kandidaten$/,
   /^GET \/api\/werkgebieden\/wg1\/begrippen\/conformiteit$/,
+  /^GET \/api\/werkgebieden\/wg1\/dekking$/,
   /^GET \/api\/werkgebieden$/,
 ];
 
