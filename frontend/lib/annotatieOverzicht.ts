@@ -4,6 +4,7 @@
 // alleen pure helpers zijn te testen – dezelfde reden waarom `lib/selectie.ts` los staat van het
 // documentpaneel. Het component eromheen doet alleen nog weergave.
 
+import { aantal } from "./aantal";
 import type { DocumentSamenvatting, WerkgebiedEenheid } from "./types";
 import { bepalingKort } from "./herkomst";
 
@@ -105,13 +106,25 @@ const UITLEG: Record<Weergave, string> = {
   alles: "Alle bepalingen met een annotatie, per regeling.",
 };
 
-/** De zin onder de weergaveknoppen. De aantallen tellen bepalingen, want één annotatie hoort bij één artikel, lid of
- *  onderdeel – niet bij één markering. */
+/** De zin onder de weergaveknoppen. De aantallen tellen kaarten: één annotatie hoort bij één artikel, lid of onderdeel
+ *  (een lid met onderdelen kan er dus meer hebben), en in een werkgebied één kaart per bepaling zonder annotatie. Nooit
+ *  markeringen. */
 export function uitlegWeergave(weergave: Weergave, metWerkgebied = false): string {
   const uitleg = metWerkgebied && weergave === "alles"
     ? "Alle bepalingen van het werkgebied, per regeling: met een annotatie, nog niet geannoteerd of zonder markeringen."
     : UITLEG[weergave];
-  return `${uitleg} De aantallen tellen bepalingen, niet markeringen.`;
+  return `${uitleg} De aantallen tellen annotaties, niet markeringen; een lid met onderdelen kan meer annotaties hebben.`;
+}
+
+/** De telling boven het annotatieoverzicht van een werkgebied, in dezelfde eenheden als de kaart van het artefact:
+ *  de bepalingen (om te analyseren, en als context) en de annotaties die erop liggen. Zo verklaart ze waarom er meer
+ *  kaarten kunnen staan dan bepalingen. */
+export function werkgebiedTelling(wg: { eenheden: { rol: "analyseren" | "context" }[]; totaal: number }): string {
+  const analyse = wg.eenheden.filter((e) => e.rol === "analyseren").length;
+  const context = wg.eenheden.length - analyse;
+  const bepalingen = aantal(wg.eenheden.length, "bepaling", "bepalingen");
+  const delen = [analyse ? `${analyse} om te analyseren` : "", context ? `${context} als context` : ""].filter(Boolean);
+  return `${bepalingen}${context ? `: ${delen.join(", ")}` : ""} · ${aantal(wg.totaal, "annotatie", "annotaties")}`;
 }
 
 /** De lege staat van een weergave. Alleen voor als er wel annotaties zijn, maar geen in deze weergave. */

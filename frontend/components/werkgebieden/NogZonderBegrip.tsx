@@ -27,7 +27,8 @@ import { isRevisieConflict } from "@/lib/werkgebied";
  *  annotaties-en-begrippen-scheiden A4). Dit is de enige plek waar een begrip uit markeringen ontstaat. Wat Lex moet
  *  doen, vraag je in het gesprek.
  *
- *  Faalt de dekking, dan staat er niets: de lijst erboven is er gewoon. */
+ *  Zolang de dekking laadt, staat de kop er met een laadregel, zodat de plek niet later verschijnt; faalt ze, dan staat
+ *  er niets: de lijst erboven is er gewoon. */
 export function NogZonderBegrip({ id, begrippen, onGewijzigd }: {
   id: string;
   begrippen: readonly BegripSamenvatting[];
@@ -38,11 +39,13 @@ export function NogZonderBegrip({ id, begrippen, onGewijzigd }: {
   const [groepen, setGroepen] = useState<GroepenAntwoord | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [gekozen, setGekozen] = useState<ReadonlySet<string>>(() => new Set());
+  const [geladen, setGeladen] = useState(false);
 
   const laad = useCallback(async () => {
     const [d, g] = await Promise.all([haalDekking(id).catch(() => null), haalGroepen(id).catch(() => null)]);
     setDekking(d);
     setGroepen(g);
+    setGeladen(true);
   }, [id]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -54,6 +57,12 @@ export function NogZonderBegrip({ id, begrippen, onGewijzigd }: {
   const geen = useMemo(() => geenBegrip(dekking), [dekking]);
   const teller = landingTeller(dekking);
   const doelen = useMemo(() => koppelbaar(begrippen), [begrippen]);
+  if (!geladen) return (
+    <section className="space-y-4" aria-label="Nog zonder begrip" aria-busy data-nog-zonder-begrip="laadt">
+      <Groep kop="Nog zonder begrip" label="Termen zonder begrip"
+        sub={<span role="status">De markeringen zonder begrip worden geteld…</span>} />
+    </section>
+  );
   if (!teller) return null;
   const aantalTermen = blokken.reduce((n, b) => n + b.rijen.length, 0);
 
