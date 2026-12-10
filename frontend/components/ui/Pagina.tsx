@@ -51,16 +51,20 @@ export function PaginaKop({ kruimels, titel, sub, meta, acties }: {
   return (
     <header className="mb-5" data-paginakop>
       <Kruimelpad items={kruimels} />
-      {/* Tekst en knoppen pas naast elkaar vanaf `lg`: daaronder kreeg de tekst naast vier knoppen een smalle kolom
-          en stond de meta-regel stip voor stip onder elkaar (melding gebruiker 18 nov 2026). Tussen `sm` en `lg` staan
-          de knoppen in een rij onder de tekst. */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-        <div className="min-w-0">
-          <h1 className="font-display text-xl font-semibold text-lint [overflow-wrap:anywhere]">{titel}</h1>
-          {sub && <p className="mt-1 max-w-3xl text-sm text-muted">{sub}</p>}
-          {meta && <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">{meta}</div>}
-        </div>
-        {acties && <div className="flex shrink-0 flex-col gap-2 empty:hidden sm:flex-row sm:items-center">{acties}</div>}
+      {/* De knoppen staan op elke pagina op dezelfde plek: vanaf `sm` rechtsboven, naast de titel (verzoek gebruiker 10 dec
+          2026: *Bespreek met Lex* stond tussen `sm` en `lg` onder de tekst, en op de tab Bronnen wel rechts). Alleen de titel
+          deelt de rij; de zin en de meta-regel lopen eronder over de volle breedte, zodat ze niet in een smalle kolom naast de
+          knoppen belanden (melding gebruiker 18 nov 2026). Op een telefoon staan de knoppen onder de meta-regel. */}
+      <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-4">
+        <h1 className="min-w-0 font-display text-xl font-semibold text-lint [overflow-wrap:anywhere] sm:col-start-1 sm:row-start-1">{titel}</h1>
+        {acties && (
+          <div data-paginakop-acties
+            className="order-last mt-3 flex shrink-0 flex-col gap-2 empty:hidden sm:order-none sm:col-start-2 sm:row-start-1 sm:mt-0 sm:flex-row sm:items-center sm:self-start">
+            {acties}
+          </div>
+        )}
+        {sub && <p className="mt-1 max-w-3xl text-sm text-muted sm:col-span-2">{sub}</p>}
+        {meta && <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted sm:col-span-2">{meta}</div>}
       </div>
     </header>
   );
