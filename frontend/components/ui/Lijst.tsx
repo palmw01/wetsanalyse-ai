@@ -207,10 +207,11 @@ export function Regels({ children, className = "", ...rest }: { children: React.
   return <dl className={`regels divide-y divide-line ${className}`} {...rest}>{children}</dl>;
 }
 
+/** Een naam die niet in de kolom past, breekt op een lettergreep (`hyphens-auto`, de pagina is `lang="nl"`), nooit midden in een letter. */
 export function Regel({ naam, children, ...rest }: { naam: React.ReactNode; children: React.ReactNode } & Attrs) {
   return (
     <div className="regel grid gap-0.5 py-2.5" {...rest}>
-      <dt className="text-sm text-muted">{naam}</dt>
+      <dt className="hyphens-auto text-sm text-muted">{naam}</dt>
       <dd className="min-w-0 break-words text-ink">{children}</dd>
     </div>
   );
