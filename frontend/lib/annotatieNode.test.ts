@@ -29,6 +29,11 @@ describe("canonieke bronnode-annotaties", () => {
     expect(url.pathname).toBe("/annotaties/node");
     expect(url.searchParams.get("bron_iri")).toBe("urn:lid:1/a");
     expect(url.searchParams.get("snapshot_id")).toBe("v2");
+    expect(url.searchParams.has("werkgebied")).toBe(false);
+  });
+  it("draagt het werkgebied mee als de link uit een werkgebied komt", () => {
+    const url = new URL(nodeLink({ bron_iri: "urn:lid:1/a" }, "wg-1"), "http://localhost");
+    expect(url.searchParams.get("werkgebied")).toBe("wg-1");
   });
 });
 describe("momentopnameOpslag", () => {

@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 const lees = (pad: string) => readFileSync(join(__dirname, "..", pad), "utf8");
 
 const KAARTEN = ["annotaties/AnnotatieKaart.tsx", "werkgebieden/WerkgebiedKaart.tsx", "begrippen/BegripOverzichtKaart.tsx"];
-const OVERZICHTEN = ["annotaties/AnnotatiesClient.tsx", "werkgebieden/WerkgebiedenClient.tsx", "begrippen/BegrippenOverzichtClient.tsx"];
+const OVERZICHTEN = ["annotaties/AnnotatieOverzicht.tsx", "werkgebieden/WerkgebiedenClient.tsx", "begrippen/BegrippenOverzichtClient.tsx"];
 
 describe("overzichten blijven binnen de schermbreedte", () => {
   it("het raster van een overzicht heeft een expliciete kolom", () => {

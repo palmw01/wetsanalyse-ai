@@ -104,6 +104,7 @@ import type {
   BronRol,
   Dekking,
   DocumentSamenvatting,
+  WerkgebiedLagen,
   Gesprek,
   GesprekSamenvatting,
   GroepenAntwoord,
@@ -729,6 +730,14 @@ export async function lijstLagen(opties: { mijn?: boolean; limit?: number } = {}
   const qs = new URLSearchParams({ limit: String(opties.limit ?? 200) });
   if (opties.mijn) qs.set("mijn", "true");
   return json<DocumentSamenvatting[]>(await fetch(`/api/annotatie/v2/node-lagen?${qs}`, { cache: "no-store" }));
+}
+
+/** De lagen van één werkgebied, met de eenheden van de werkvoorraad (plan annotaties-en-begrippen-scheiden A1/A2): wat
+ *  bij het werkgebied hoort rekent de api uit de bronboom. `volledig: false` als een regeling niet te lezen was. */
+export async function lijstWerkgebiedLagen(werkgebiedId: string, opties: { mijn?: boolean } = {}): Promise<WerkgebiedLagen> {
+  const qs = new URLSearchParams({ limit: "200", werkgebied_id: werkgebiedId });
+  if (opties.mijn) qs.set("mijn", "true");
+  return json<WerkgebiedLagen>(await fetch(`/api/annotatie/v2/node-lagen?${qs}`, { cache: "no-store" }));
 }
 
 // --- Gesprekken (chatgeschiedenis; per-gebruiker via de BFF-X-User-Id) ------

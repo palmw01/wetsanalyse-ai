@@ -549,6 +549,13 @@ spoor D (*Werkgebied als node*).
   `bereik`, `deelvragen` (`{id, vraag, selecties}`) en `buiten_bereik` (analysebronnen die niet meegaan).
   `deelvraag_id` zonder `bereik=deelvragen` 422; een onbekende deelvraag 404; een niet-actieve 409
   `niet_actief`; geen actieve deelvragen 409 `geen_deelvragen` (elk met `melding`).
+- **Het annotatieoverzicht van een werkgebied** (`GET /v1/annotatie/node-lagen?werkgebied_id=`,
+  `werkgebied_annotaties.py`, plan annotaties-en-begrippen-scheiden A1): de lagen die bij het werkgebied horen, gerekend
+  uit de eenheden van de werkvoorraad (`eenheden(..., met_context=True)`), niet uit `omvat`. Een laag hoort erbij als haar
+  bronnode in of boven een eenheid ligt (zonder de regeling zelf); ze draagt `werkgebied` (de naam) en `rol`
+  (`analyseren` wint van `context`). De eenheden gaan mee met hun stand en `lagen` (de laagsleutels die erbij horen), een
+  contextbron alleen als er een laag op ligt (keuze 4). Een onbereikbare regeling: `volledig: false` met een open punt.
+  Een onbekend werkgebied 404. Zonder `werkgebied_id` blijft het antwoord de lijst van altijd.
 - **De export** (`GET {id}/export?formaat=pdf|md|json&inhoud=beoordeeld|alles`, `werkgebied_export.py`; het schema op `GET /v1/werkgebieden/export-schema`): het hele werkgebied als één PDF of Markdown, een
   overdrachtsdossier voor wie niet in Lex werkt. De PDF komt uit één gestructureerd document (`werkgebied_rapport.Rapport`, ADR-009):
   `bouw_rapport` vult het, `rapport_regels` maakt er tekst van, en de uitvoer gaat letterlijk door de JSON heen. Een nieuw
@@ -809,7 +816,7 @@ spoor D (*Werkgebied als node*).
 PLAN spoor D (*Verwerking*). De keten zelf draait in graph-qa (`agent/begrippen_run.py`); de api
 bouwt de invoer, toetst en bewaart de uitkomst, en legt de besluiten vast.
 
-- **Het manifest** (`begrip_manifest.bouw`) komt uit dezelfde inventaris als de tab Elementen
+- **Het manifest** (`begrip_manifest.bouw`) komt uit de inventaris van het werkgebied
   (`inventaris_met_bronbomen`), dus met contextbronnen: een definitie buiten de analyseselectie
   hoort juist mee. Vorm = `Bron`/`Formulering` van `begrippen_pipeline.model`; `aanhef` is de tekst
   van de directe ouder (de houder: "Deze wet verstaat onder:"), `label` de vindplaats. Een element met

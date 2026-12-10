@@ -22,6 +22,7 @@ const segment = (lid) => ({ bron_iri: `urn:lid${lid}`, parent_iri: "urn:artikel9
   tekst: lid === 1 ? "A😀 ontvanger" : "UITSLUITEND TWEE", bron_hash: `hash${lid}`, volgorde: lid });
 // Bepalingen waarvan de annotatie in deze run is verwijderd (POST weergave/verwijder).
 const verwijderd = new Set();
+const WG = { id: "wg-1", naam: "Invordering", status: "concept", revisie: 1 };
 // Een verwijderde annotatie ligt in de prullenbak en is terug te zetten (`prullenbak/<id>/terugzetten`).
 const prullenbak = (iri) => ({ id: `p-${iri}`, weergave_iri: iri, bron_iris: [iri], door: "jurist-b", op: "2026-09-25T10:00:00+00:00",
   bewaard_tot: "2026-10-25T10:00:00+00:00", markeringen: 9, beoordeeld: 7, lagen: 2, terugzetbaar: true, bezet: [] });
@@ -134,6 +135,27 @@ await page.route("**/api/**", async (route) => {
   }
   if (/\/v2\/(relaties|impliciet)(\/|$)/.test(url.pathname)) return route.fulfill({ json: {} });
   let body = [];
+  // Het overzicht van een werkgebied (plan annotaties-en-begrippen-scheiden A1/A2): lid 2 met een laag, lid 4 nog niet
+  // geannoteerd, lid 5 zonder markeringen.
+  if (url.pathname === "/api/werkgebieden") return route.fulfill({ json: { werkgebieden: [WG] } });
+  // De begripregel op de reviewkaart (A5): e1 duidt in het werkgebied het begrip Ontvanger aan.
+  if (url.pathname === "/api/werkgebieden/wg-1/dekking") return route.fulfill({ json: { werkgebied_id: WG.id, totaal: 1,
+    nieuw_sinds_run: 0, laatste_run: null, volledig: true, geland: 1,
+    totalen: { te_verwerken: 0, voorstel: 0, gekoppeld: 1, bij_drager: 0, buiten_behandeling: 0 },
+    elementen: [{ element_id: "e1", tekst: "ontvanger", klasse: "Rechtssubject", rol: "analyseren", stand: "gekoppeld",
+      begrippen: [{ begrip_id: "b1", naam: "Ontvanger", rol: "duiding" }], buiten_behandeling: null, nieuw_sinds_run: false }] } });
+  if (url.pathname.endsWith("/node-lagen") && url.searchParams.get("werkgebied_id")) return route.fulfill({ json: {
+    werkgebied_id: WG.id, naam: WG.naam, volledig: true, open_punten: [],
+    lagen: [{ bron_iri: "urn:lid2", label: "Artikel 9 · Lid 2", snapshot_id: "snapshot", slug: "lid2", bwbId: "BWBR0004770",
+      artikel: "9", lid: "2", citeertitel: "Invorderingswet 1990", werkgebied: WG.naam, rol: "analyseren", status: "in_review",
+      aantal_elementen: 1, te_beoordelen: 1, per_aandacht: { geel: 1 }, per_klasse: {}, laatste_model: "", updated: null }],
+    eenheden: [
+      { bron_iri: "urn:lid2", label: "Artikel 9, lid 2", regeling: "Invorderingswet 1990", bwb_id: "BWBR0004770", rol: "analyseren",
+        stand: { status: "te_beoordelen" }, lagen: ["urn:lid2"] },
+      { bron_iri: "urn:lid4", label: "Artikel 9, lid 4", regeling: "Invorderingswet 1990", bwb_id: "BWBR0004770", rol: "analyseren",
+        stand: { status: "nieuw" }, lagen: [] },
+      { bron_iri: "urn:lid5", label: "Artikel 9, lid 5", regeling: "Invorderingswet 1990", bwb_id: "BWBR0004770", rol: "analyseren",
+        stand: { status: "zonder_markeringen" }, lagen: [] }] } });
   // Het overzicht /annotaties: één annotatie (lid 2), weg zodra ze verwijderd is.
   if (url.pathname.endsWith("/node-lagen")) return route.fulfill({ json: verwijderd.has("urn:lid2") ? [] : [{
     bron_iri: "urn:lid2", label: "Artikel 9 · Lid 2", snapshot_id: "snapshot", slug: "lid2", bwbId: "BWBR0004770", artikel: "9",
@@ -398,6 +420,41 @@ try {
   await page.getByLabel("Zoeken in annotaties").fill("artikel 9 lid 3");
   await page.locator("article", { hasText: "art. 9 lid 3" }).waitFor();
   assert.equal(await page.locator("article").count(), 1);
+
+  // Het filter op een werkgebied (A2): de weergave Nog niet geannoteerd komt erbij, het werkgebied staat in de URL, en
+  // de kaart opent de annotatie mét het werkgebied.
+  await page.goto(`${base}/annotaties`);
+  await page.locator("select[data-werkgebied-filter]").selectOption("wg-1");
+  await page.waitForURL("**/annotaties?werkgebied=wg-1");
+  const lagenVraag = await verzoek((r) => r.path.endsWith("/node-lagen") && r.query.includes("werkgebied_id"));
+  assert.equal(new URLSearchParams(lagenVraag.query).get("werkgebied_id"), "wg-1");
+  await page.getByRole("button", { name: "Nog niet geannoteerd (1)" }).click();
+  await page.waitForURL("**/annotaties?weergave=niet-geannoteerd&werkgebied=wg-1");
+  const open = page.locator('[data-open-eenheid="nieuw"]');
+  await open.getByText("Artikel 9, lid 4", { exact: true }).waitFor();
+  assert.equal(await open.locator('[data-vraag-lex="bepaling"]').count(), 1);
+  assert.equal(await page.locator("article").count(), 1);
+  await page.getByRole("button", { name: "Alles (3)" }).click();
+  await page.locator('[data-open-eenheid="leeg"]').getByText("Geen markeringen", { exact: true }).waitFor();
+  const href = await page.locator("article", { hasText: "art. 9 lid 2" }).getByRole("link", { name: "Openen" }).getAttribute("href");
+  assert.equal(new URL(href, base).searchParams.get("werkgebied"), "wg-1");
+  await toetsToegankelijkheid(page, "annotaties van een werkgebied");
+  // Terug naar alle werkgebieden: Nog niet geannoteerd is er dan niet.
+  await page.locator("select[data-werkgebied-filter]").selectOption("");
+  await page.waitForURL("**/annotaties?weergave=alles");
+  assert.equal(await page.getByRole("button", { name: /^Nog niet geannoteerd/ }).count(), 0);
+
+  // De verwijzing van markering naar begrip (A5): vanuit het werkgebied noemt de reviewkaart het begrip, met een link
+  // naar de begrippagina; zonder werkgebied staat de regel er niet.
+  await page.goto(`${base}/annotaties/node?bron_iri=urn:lid1&snapshot_id=snapshot&element=e1&werkgebied=wg-1`);
+  const begripRegel = page.locator("[data-begrip-regel=begrip]");
+  await begripRegel.waitFor();
+  assert.equal((await begripRegel.textContent()).trim(), "Begrip: Ontvanger");
+  assert.equal(await begripRegel.getByRole("link", { name: "Ontvanger" }).getAttribute("href"), "/werkgebieden/wg-1/begrippen/b1");
+  await toetsToegankelijkheid(page, "reviewkaart met begrip");
+  await page.goto(`${base}/annotaties/node?bron_iri=urn:lid1&snapshot_id=snapshot&element=e1`);
+  await page.getByText("Review: Handelende instantie geverifieerd", { exact: true }).waitFor();
+  assert.equal(await page.locator("[data-begrip-regel]").count(), 0);
 
   // In de lijst: dezelfde knop per kaart als in het paneel; eerst de weergave (de revisies), dan
   // hetzelfde verzoek. De kaart gaat meteen weg.

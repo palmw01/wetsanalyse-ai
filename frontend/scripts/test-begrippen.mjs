@@ -5,7 +5,7 @@
  *
  * De mock gedraagt zich als de api (api/app/begrip_store.py): revisies met 412, de poort met
  * dezelfde zinnen, één primaire duiding per element (409 `al_primair`), zonder export. Het pad is de
- * acceptatie uit PLAN D: uit annotaties in twee regelingen één begrip maken, het beoordelen en
+ * acceptatie uit PLAN D: uit annotaties in twee regelingen één begrip maken (onder Nog zonder begrip), het beoordelen en
  * accorderen, en elke passage terugvinden.
  */
 import assert from "node:assert/strict";
@@ -120,6 +120,23 @@ const herbeoordeling = {
     relaties: [{ relatie_id: "r1", type: "verwant", ander: { begrip_id: "b2", naam: "Ontvanger" }, reden: "Veranderd." }] }],
 };
 const bulkOp = [];
+let geenBegripE10 = true;
+function dekking() {
+  const p = primair();
+  const el = (element_id, tekst, klasse, extra = {}) => ({ element_id, tekst, klasse, rol: "analyseren", stand: "te_verwerken",
+    begrippen: [], buiten_behandeling: null, nieuw_sinds_run: false, ...extra });
+  const lijst = [
+    ...Object.entries(elementen).map(([id, e]) => el(id, e.tekst, "Rechtssubject", p[id]
+      ? { stand: "gekoppeld", begrippen: [{ begrip_id: p[id].begrip_id, naam: p[id].naam, rol: "duiding" }] } : {})),
+    el("e9", "zes weken", "Tijdsaanduiding", { kan_waarde: true }),
+    el("e10", "binnen", "Tijdsaanduiding", geenBegripE10
+      ? { stand: "buiten_behandeling", buiten_behandeling: { reden: "Alleen een voorzetsel.", door: "browser-test", op: nu } } : {}),
+  ];
+  const totalen = { te_verwerken: 0, voorstel: 0, gekoppeld: 0, bij_drager: 0, buiten_behandeling: 0 };
+  for (const e of lijst) totalen[e.stand]++;
+  return { werkgebied_id: "wg1", totaal: lijst.length, nieuw_sinds_run: 0, laatste_run: null, volledig: true,
+    geland: totalen.gekoppeld + totalen.buiten_behandeling, begrippen: { totaal: begrippen.size, af: 0 }, totalen, elementen: lijst };
+}
 await page.route("**/api/**", async (route) => {
   const req = route.request(), url = new URL(req.url()), p = url.pathname, m = req.method();
   if (p.startsWith("/api/auth/")) return route.continue();
@@ -197,12 +214,14 @@ await page.route("**/api/**", async (route) => {
     await new Promise((r) => setTimeout(r, traag.herbeoordelingen));
     return route.fulfill({ json: herbeoordeling }).catch(() => {});
   }
-  // Nog zonder begrip (plan begrippen-uit-markeringen, S2): één duur die nergens landt.
-  if (p === "/api/werkgebieden/wg1/dekking") return route.fulfill({ json: { werkgebied_id: "wg1", totaal: 5, nieuw_sinds_run: 0,
-    laatste_run: null, volledig: true, geland: 4, begrippen: { totaal: 2, af: 1 },
-    totalen: { te_verwerken: 1, voorstel: 0, gekoppeld: 4, bij_drager: 0, buiten_behandeling: 0 },
-    elementen: [{ element_id: "e9", tekst: "zes weken", klasse: "Tijdsaanduiding", rol: "analyseren", stand: "te_verwerken",
-      begrippen: [], buiten_behandeling: null, nieuw_sinds_run: false, kan_waarde: true }] } });
+  // Nog zonder begrip (plan begrippen-uit-markeringen, S2; annotaties-en-begrippen-scheiden A4): de dekking volgt de
+  // begrippen. e1–e3 zijn drie termen tot ze samen één begrip worden, e4 duidt Ontvanger aan, e9 is een duur die nergens
+  // landt, en e10 kreeg bewust geen begrip tot je hem terughaalt.
+  if (p === "/api/werkgebieden/wg1/dekking/buiten-behandeling/e10" && m === "DELETE") {
+    geenBegripE10 = false;
+    return route.fulfill({ json: { element_id: "e10" } });
+  }
+  if (p === "/api/werkgebieden/wg1/dekking") return route.fulfill({ json: dekking() });
   if (p === "/api/gesprekken") return route.fulfill({ json: [] });
   if (p.includes("/verbruik")) return route.fulfill({ json: { actief: false, geblokkeerd: false } });
   return onbekend(route, { stil: [...SCHIL, ...NIET_NAGEBOOTST], leeg: { detail: "Niet in deze test." }, stilStatus: 404 });
@@ -213,18 +232,29 @@ const foto = (naam) => process.env.SCREENSHOT_DIR
 const zie = (tekst) => page.getByText(tekst, { exact: false }).first().waitFor();
 const kaart = () => page.locator("[data-begrip-paneel]");
 try {
-  // 1. Uit de inventaris: passages uit twee regelingen kiezen. Met e4 erbij weigert de api (al_primair).
-  await page.goto(`${base}/werkgebieden/wg1?tab=elementen`);
-  await zie("Duidt het begrip");
-  for (const t of ["de belastingschuldige", "degene die de belasting verschuldigd is", "de belastingplichtige", "de ontvanger"])
-    await page.getByRole("checkbox", { name: `Kies "${t}"` }).check();
-  await zie("4 elementen gekozen");
-  await page.getByRole("textbox", { name: "Naam van het nieuwe begrip" }).fill("Belastingschuldige");
-  await page.getByRole("button", { name: "Nieuw begrip uit selectie" }).click();
-  await zie('duidt al het begrip "Ontvanger" aan');
-  await page.getByRole("checkbox", { name: 'Kies "de ontvanger"' }).uncheck();
-  await page.getByRole("button", { name: "Nieuw begrip uit selectie" }).click();
-  // Spoor N: een nieuw begrip opent op zijn eigen pagina. In het kader is het een rij; geen *Vraag Lex* in een rij.
+  // 1. Uit Nog zonder begrip (A4): drie termen uit twee regelingen samen één begrip. Wat geen begrip kreeg, haal je terug.
+  await page.goto(`${base}/werkgebieden/wg1/artefacten/begrippen`);
+  const nogZonder = page.locator("[data-nog-zonder-begrip]");
+  for (const t of ["de belastingschuldige", "degene die de belasting verschuldigd is", "de belastingplichtige"])
+    await nogZonder.getByRole("checkbox", { name: `Kies de term “${t}” voor samen één begrip` }).check();
+  const samen = nogZonder.locator("[data-samen-een-begrip]");
+  await samen.getByText("3 termen gekozen, samen 3 markeringen.").waitFor();
+  await samen.getByRole("button", { name: "Samen één begrip" }).click();
+  await samen.getByRole("textbox", { name: "Naam van het begrip" }).fill("Belastingschuldige");
+  await samen.getByRole("button", { name: "Begrip maken" }).click();
+  const gemaakt = requests.findLast((r) => r.p === "/api/werkgebieden/wg1/begrippen" && r.m === "POST");
+  assert.deepEqual([...gemaakt.body.element_ids].sort(), ["e1", "e2", "e3"]);
+  assert.equal(gemaakt.body.rol, "duiding");
+  await samen.waitFor({ state: "detached" });
+  await nogZonder.locator("[data-term-rij='sokkel:belastingschuldige']").waitFor({ state: "detached" });
+  // Geen begrip (1): de reden, en Terughalen zet de markering weer bij de termen.
+  await nogZonder.locator("[data-geen-begrip] summary").click();
+  await nogZonder.getByText("Geen begrip: Alleen een voorzetsel.").waitFor();
+  await nogZonder.getByRole("button", { name: "Haal “binnen” terug in behandeling" }).click();
+  await nogZonder.locator("[data-term-rij='variabelen:binnen']").waitFor();
+  assert.equal(await nogZonder.locator("[data-geen-begrip]").count(), 0);
+  // Spoor N: het begrip heeft een eigen pagina; in het kader is het een rij.
+  await page.locator("[data-begrip-rij]").filter({ hasText: "Belastingschuldige" }).getByRole("link").first().click();
   await page.waitForURL(/\/werkgebieden\/wg1\/begrippen\/b\d+$/);
   await page.locator("[data-begrip-pagina]").waitFor();
   // De knop staat er zodra het begrip geladen is; eerst wachten, dan tellen.
@@ -382,17 +412,16 @@ try {
   await page.getByRole("group", { name: "Status" }).getByRole("button", { name: "Alle" }).click();
   // Nog zonder begrip: onder de begrippen, één term per rij, één handeling tegelijk.
   const zonder = page.locator("[data-nog-zonder-begrip]");
-  await zonder.locator("[data-landing]").getByText("4 van 5 markeringen landen bij een begrip").waitFor();
+  await zonder.locator("[data-landing]").getByText("4 van 6 markeringen landen bij een begrip").waitFor();
   await zonder.locator("[data-term-rij='variabelen:zes weken'] button[aria-expanded]").click();
   await zonder.getByRole("button", { name: "Koppelen aan begrip" }).click();
   assert.ok(await zonder.getByRole("checkbox", { name: "Als waarde van dit begrip" }).isChecked(), "een duur koppel je als waarde");
   await foto("nog-zonder-begrip");
   await zonder.getByRole("button", { name: "Annuleren" }).click();
-  // Geen begrip zonder annotatie (19 nov 2026): het kader heeft geen *Nieuw begrip* met alleen een naam, maar wijst naar
-  // de passages bij de JAS-annotaties.
+  // Geen begrip zonder annotatie (19 nov 2026): het kader heeft geen *Nieuw begrip* met alleen een naam; een begrip
+  // ontstaat onder Nog zonder begrip (A4), niet bij de JAS-annotaties.
   assert.equal(await page.getByRole("button", { name: "Nieuw begrip", exact: true }).count(), 0);
-  const uitleg = page.locator("[data-nieuw-begrip-uitleg]");
-  assert.equal(await uitleg.getByRole("link", { name: "JAS-annotaties" }).getAttribute("href"), "/werkgebieden/wg1/artefacten/annotaties");
+  await page.locator("[data-nieuw-begrip-uitleg]").getByText("Samen één begrip", { exact: false }).waitFor();
   // Geen export bij de begrippen (9 dec 2026): de enige export is de PDF van het werkgebied.
   assert.equal(await page.getByRole("button", { name: "Exporteren" }).count(), 0);
 
@@ -447,7 +476,7 @@ try {
   await foto("begrip-mobiel");
   assert.deepEqual(errors, []);
   controleerOnbekend();
-  console.log("Browser OK: begrip uit passages in twee regelingen (met al_primair), poort met redenen, opslaan met revisie, 412 met behoud van invoer, tabwissel bewaakt, beoordelen, accorderen, link naar het element, geen export, herladen, historie, het kader verschijnt in één keer, smal scherm.");
+  console.log("Browser OK: Samen één begrip uit drie termen in twee regelingen, Geen begrip terughalen, poort met redenen, opslaan met revisie, 412 met behoud van invoer, tabwissel bewaakt, beoordelen, accorderen, link naar het element, geen export, herladen, historie, het kader verschijnt in één keer, smal scherm.");
 } catch (e) {
   await foto("begrippen-fout");
   throw e;

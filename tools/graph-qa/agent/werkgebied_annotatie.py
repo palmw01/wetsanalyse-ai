@@ -170,7 +170,7 @@ def samenvatting(naam: str, uitkomsten: dict[str, str], eind: dict[str, Any], re
     if rest:
         tekst += f" Er {'staat' if rest == 1 else 'staan'} nog {rest} {_bepalingen(rest)} buiten deze run (plafond {PLAFOND})."
     if gedaan:
-        tekst += " Beoordeel de voorstellen per bepaling via *Open ›*, of op de tab Elementen van het werkgebied."
+        tekst += " Beoordeel de voorstellen per bepaling via *Open ›*, of bij de JAS-annotaties van het werkgebied."
     return tekst
 
 

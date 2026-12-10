@@ -98,3 +98,20 @@ export function koppelbaar(begrippen: readonly BegripSamenvatting[]): BegripSame
   return begrippen.filter((b) => b.status !== "vervangen" && !b.regelbegrip)
     .sort((a, b) => a.inhoud.naam.localeCompare(b.inhoud.naam, "nl"));
 }
+
+/** *Samen één begrip* (plan annotaties-en-begrippen-scheiden A4): de markeringen van de gekozen termen samen, elk één
+ *  keer, in de volgorde van de rijen; de naam van de eerste gekozen term is het voorstel voor de naam. */
+export function samenGekozen(rijen: readonly TermRij[], gekozen: ReadonlySet<string>): { naam: string; elementIds: string[] } {
+  const termen = rijen.filter((r) => gekozen.has(r.sleutel));
+  const ids = [...new Set(termen.flatMap((r) => r.elementen.map((e) => e.element_id)))];
+  return { naam: termen[0]?.naam ?? "", elementIds: ids };
+}
+
+/** *Geen begrip (n)*: de markeringen die bewust buiten behandeling staan, met hun reden, op tekst. */
+export function geenBegrip(d: Dekking | null): (DekkingElement & { buiten_behandeling: NonNullable<DekkingElement["buiten_behandeling"]> })[] {
+  if (!d) return [];
+  return d.elementen
+    .filter((e): e is DekkingElement & { buiten_behandeling: NonNullable<DekkingElement["buiten_behandeling"]> } =>
+      e.stand === "buiten_behandeling" && !!e.buiten_behandeling)
+    .sort((a, b) => a.tekst.localeCompare(b.tekst, "nl"));
+}

@@ -99,7 +99,7 @@ _backend-for-frontend_) proxyen server-side naar de API en graph-qa en injectere
   - `annotaties/` – het overzicht en de losse annotatiepagina (`AnnotatiesClient`, `AnnotatieKaart`,
     `NodeAnnotatiePaneel`, `AnnotatiePaginaSchil`).
   - `werkgebieden/` – overzicht en pagina van een werkgebied (`WerkgebiedenClient`,
-    `WerkgebiedClient`, de tabs `OverzichtTab`/`ElementenTab`/`SamenhangTab`/`HistorieTab`, het kader `BegrippenKader`,
+    `WerkgebiedClient`, de tabs `OverzichtTab`/`SamenhangTab`/`HistorieTab`, het kader `BegrippenKader`,
     het begrip als `BegripInhoud` met `useBegrip` (dezelfde inhoud op de pagina en naast het gesprek),
     `WerkgebiedSchil`, en
     `OpnemenInWerkgebied`: *Opnemen in werkgebied…* in het menu ⋯ van de annotatie- en bronpagina).
@@ -1358,6 +1358,12 @@ sidebar blijft staan.
   een weergavewissel is geen stap in de geschiedenis). De kaart toont een **JAS-kleurstrip**
   (`KleurStrip`) met de klasseverdeling. Sorteer-, groepeer- en zoeklogica staan in
   `lib/annotatieOverzicht.ts`.
+- **Eén annotatieoverzicht** (plan annotaties-en-begrippen-scheiden A2/A3): de inhoud is `AnnotatieOverzicht`, en
+  `AnnotatiesClient` is alleen de schil met de keuzelijst *Werkgebied* (`data-werkgebied-filter`, `?werkgebied=` in de
+  URL). Met een werkgebied komt de weergave *Nog niet geannoteerd* erbij (de eenheden met stand `nieuw`, met *Vraag Lex*)
+  en *Geen markeringen*; de kaart opent de annotatie met `?werkgebied=` (`nodeLink(doel, werkgebiedId)`). Het artefact
+  JAS-annotaties van een werkgebied is hetzelfde overzicht met het werkgebied vast. `app/annotatieOverzicht.test.ts`
+  bewaakt dat er geen tweede overzicht naast komt.
 - **Het overzicht toont de gedeelde lagen** (`lijstLagen` → `app/api/annotatie/lagen` plus
   `…/v2/node-lagen`): één annotatie per bepaling voor iedereen, zodat Lex een al geannoteerde bepaling
   kan hergebruiken. Een kaart met een `bron_iri` opent de bronnode-weergave (`/annotaties/node`), de
@@ -1495,7 +1501,7 @@ bestaat los van de gesprekken.
     een venster `GegevensDialoog` – met het TOOI-thema (spoor I6: een keuzelijst per hoofdthema uit
     `lib/tooiThemas.ts`, gelijk aan de api-snapshot, en het voorstel van Lex uit `…/thema-voorstel` met
     *Overnemen*) –, het beheer van de deelvragen), `bronselectie`, `annotaties` (de
-    inventaris, `ElementenTab`) en `begrippen` (`BegrippenKader` en, met `?deel=samenhang`, `SamenhangTab`; een oude link met `?begrip=` gaat
+    `AnnotatieOverzicht` met het werkgebied vast, zie *Het artefact JAS-annotaties* hieronder) en `begrippen` (`BegrippenKader` en, met `?deel=samenhang`, `SamenhangTab`; een oude link met `?begrip=` gaat
     naar de pagina van het begrip) –, `deelvragen/[did]` (`DeelvraagPaneel` op een pagina, `SplitDetail`: links de
     deelvraag met haar bronnen, rechts de analysevraag en de andere deelvragen),
     `historie` en `bronnen/voorstellen` (`BronKandidaten`).
@@ -1553,15 +1559,21 @@ bestaat los van de gesprekken.
   van de methode (`BLOKKEN`: sokkel, betrekkingen, variabelen/tijd/parameters, regels; brondefinities, voorwaarden en
   operatoren ingeklapt). Bovenaan de landing en hoeveel begrippen af zijn (`landingTeller`). Een rij klapt uit naar de
   markeringen (aan te vinken, zo splits je een homoniem) en één handeling tegelijk: *Begrip maken*, *Koppelen aan begrip*
-  (ook *als waarde*, `kan_waarde`) of *Geen begrip* met een reden, elk met `BewerkVoet`. Geen filters, geen tabel en geen
-  bulkknoppen: een voorstel beoordelen gebeurt bij *Te doen*, Lex aan het werk zetten via *Bespreek met Lex*.
-- **Elementen** toont wat de api meldt in plaats van het weg te poetsen: `volledig: false` en
-  `onbereikbaar` als open punt, `bron_gewijzigd` als signaal, `deels_buiten` bij het element, en een
-  onbeoordeeld element (voorstel van Lex, hergebruik) met zichtbaar voorbehoud (`isBeoordeeld`). Elk
-  element staat één keer, onder de eerste selectie die het dekt (`groepeerPerSelectie`). De voortgang
-  telt alleen de werkvoorraad en zegt niets over juridische dekking.
-- **De inventaris laadt pas op zijn pagina** (het artefact Annotaties), en opnieuw bij elke nieuwe
-  revisie (`key`).
+  (ook *als waarde*, `kan_waarde`) of *Geen begrip* met een reden, elk met `BewerkVoet`. Vink je meer termen aan (het
+  vinkje rechts in de rij), dan verschijnt *Samen één begrip* (`samenGekozen`: de markeringen van de gekozen termen, als
+  duiding). Wat bewust geen begrip kreeg, staat ingeklapt onder *Geen begrip (n)* met de reden en *Terughalen*
+  (`geenBegrip`, `DELETE …/dekking/buiten-behandeling/{id}`). **Dit is de enige plek waar een begrip uit markeringen
+  ontstaat** (plan annotaties-en-begrippen-scheiden A4; `app/begripMaken.test.ts`: `maakBegrip` alleen hier, koppelen
+  hier en op de begrippagina). Geen filters, geen tabel en geen bulkknoppen: een voorstel beoordelen gebeurt bij *Te
+  doen*, Lex aan het werk zetten via *Bespreek met Lex*.
+- **Het artefact JAS-annotaties is het annotatieoverzicht** (plan annotaties-en-begrippen-scheiden A3): dezelfde
+  `AnnotatieOverzicht` als op `/annotaties`, met het werkgebied vast (`werkgebiedId`, geen keuzelijst). Per regeling de
+  lagen van het werkgebied (`GET /v1/annotatie/node-lagen?werkgebied_id=`), een contextbron met het label *context*, en
+  de eenheden *Nog niet geannoteerd* (met *Vraag Lex* over die bepaling) en *Geen markeringen*. Een onvolledig antwoord
+  (`volledig: false`) staat als melding met het open punt. Een kaart opent de annotatie met `?werkgebied=`, zodat de
+  reviewkaart het begrip kan noemen. Geen selectievakjes en geen begripshandelingen: die staan in het kader
+  (`app/annotatieOverzicht.test.ts`; de oude tab Elementen met `SelectieBalk` en `DekkingBalk` is weg, de teller boven
+  *Nog zonder begrip* zegt hoeveel er landt).
 - **Samenhang** is de samenhangsgraaf met de bronselecties als doelen en focus (`useGraafStand` met
   stabiele doelen – een nieuw doel-object per render laadt eindeloos opnieuw) en `benaming` op het
   werkgebied in plaats van het antwoord. Opnemen kan in de inspector (`bijKnoop`), altijd met een rol.
@@ -1638,7 +1650,7 @@ bestaat los van de gesprekken.
   en opnemen is idempotent.
 - **Begrippen** (levering 2; api in `../api/CLAUDE.md` §*Begrippen*). `BegrippenKader` is de pagina van het kader, in de
   vorm van de tab Bronnen: *Te doen* (de termen die Lex voorstelt en de begrippen om te herbeoordelen), dan zoeken, de
-  status, export en de begrippen als `GroepRij`. Een nieuw begrip ontstaat alleen uit passages (*Nieuw begrip uit selectie* in `ElementenTab`): een begrip zonder annotatie bestaat niet (19 nov 2026, de api weigert het met 422 `geen_passage`), dus het kader heeft geen *Nieuw begrip* met alleen een naam, maar een zin die naar de JAS-annotaties wijst. Een rij opent de pagina van het
+  status, export en de begrippen als `GroepRij`. Een nieuw begrip ontstaat alleen uit markeringen, onder *Nog zonder begrip* (A4): een begrip zonder annotatie bestaat niet (19 nov 2026, de api weigert het met 422 `geen_passage`), dus het kader heeft geen *Nieuw begrip* met alleen een naam, maar een zin die naar *Nog zonder begrip* wijst. Een rij opent de pagina van het
   begrip. **Eén begrip is één inhoud** (spoor N, ADR-006): `useBegrip`
   (`lib/useBegrip.ts`) laadt het en draagt `muteer` – dezelfde vorm als bij het werkgebied: revisie in beeld, 412 laadt
   opnieuw en zegt het, een fout met een `melding` van de api (`al_primair`, `poort`, `element_buiten_werkgebied`)
@@ -1700,8 +1712,11 @@ bestaat los van de gesprekken.
     beoordeling en wat er nu mee is (`ACTUALITEIT_LABEL`, *annotatie nog niet door een jurist
     beoordeeld*). *Bekijk in de annotatie* gaat naar `/annotaties/node?bron_iri=…&element=<id>`; de
     pagina geeft `element` als `beginElement` aan `NodeAnnotatiePaneel`, dat die markering kiest.
-  - **Elementselectie** in `ElementenTab`: selectievakjes en een balk met *Nieuw begrip uit selectie*
-    en *Koppelen*; een element dat al een begrip aanduidt, noemt dat begrip (`primair` uit de lijst).
+  - **De reviewkaart noemt het begrip** (A5, `BegripRegel` met `useDekkingPerElement`, rekenkern `lib/begripRegel.ts`): in
+    de context van een werkgebied (het gesprek, of `/annotaties/node?…&werkgebied=`) staat op de kaart *Begrip: …* met een
+    link naar de begrippagina, of *Nog zonder begrip* met een link naar het kader; *Geen begrip* toont de reden, en bij de
+    drager of in een voorstel van Lex zegt de regel dat. De stand komt uit de dekking (`GET …/dekking`), opnieuw bij elke
+    revisie; zonder werkgebied of bij een fout staat er geen regel.
 - **Voorstellen van Lex** (levering 3a; api §*Voorstellen van Lex*, graph-qa §*De begrippenrun*):
   `BegripVoorstellen` bovenaan het kader (en als artefact naast het gesprek), naast zelf
   een begrip maken. Voorstellen vraag je Lex in het gesprek (*Stel begrippen voor*, de begrippen-agent);
@@ -1738,7 +1753,7 @@ bestaat los van de gesprekken.
   §*Lex annoteert het werkgebied*). Lex begint nooit zonder akkoord.
   - **In de werkplek** (F3d): de suggestie *Annoteer wat nog niet geannoteerd is* vraagt Lex om het voorstel
     (aantal, schatting, budget, wat niet meegaat – graph-qa leest de werkvoorraad zelf); de bevestiging komt
-    als bericht in het gesprek. Op de tab Elementen staat sinds F3e geen knop meer.
+    als bericht in het gesprek. Op het artefact JAS-annotaties staat geen knop.
   - **Alleen de deelvragen**: *Annoteer de bepalingen van de deelvragen* (werkgebied) en *Annoteer de
     bepalingen hierbij* (deelvraag) sturen de actie `deelvragen_annoteren`; graph-qa annoteert dan alleen de
     bronnen onder de deelvragen, of onder die ene. De bevestiging draagt `bereik` en `deelvraag_id`.
@@ -1808,10 +1823,8 @@ bestaat los van de gesprekken.
     (bevestigen) lopen via `muteer`, met een optionele toelichting; zonder opvolger en met een
     veranderde tekst op de plek een link om de bepaling opnieuw te annoteren. Een herkoppelde passage
     toont *Vervangt een eerdere passage* met het oude bewijs; een bevestigde zegt door wie.
-  - **Tab Elementen**: `DekkingBalk` (te verwerken / voorstel / gekoppeld / buiten behandeling, plus
-    *nieuw sinds de laatste begrippenronde*); per element de reden van *buiten behandeling* met
-    *terughalen*, en in de selectiebalk *Buiten behandeling* met een verplichte reden. Een fout bij
-    terughalen is een eigen melding, niet de fout van de tab.
+  - **Buiten behandeling** staat onder *Nog zonder begrip* in het kader: *Geen begrip* met een verplichte reden per term,
+    en *Geen begrip (n)* met de reden en *Terughalen*. Een fout bij terughalen is een eigen melding in dat blok.
   - De allowlist laat `herbeoordelingen`, `dekking`, `dekking/buiten-behandeling[/{element}]` en
     `…/koppelingen/{k}/herkoppelen|bevestigen` door; herbeoordelingen en dekking krijgen 90 s.
   - Browserregressie: `scripts/test-herbeoordeling.mjs`.

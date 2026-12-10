@@ -1,25 +1,17 @@
 "use client";
 
-import { OverzichtRaster, OverzichtSkelet } from "@/components/ui/Pagina";
-import { Leeg } from "@/components/ui/Leeg";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
-import { AnnotatieKaart } from "@/components/annotaties/AnnotatieKaart";
+import { AnnotatieOverzicht } from "@/components/annotaties/AnnotatieOverzicht";
 import { AppSidebar } from "@/components/werkplek/AppSidebar";
 import { MobieleTopbar } from "@/components/werkplek/MobieleTopbar";
-import { Melding, MeldingActie } from "@/components/ui/Melding";
-import { OverzichtBalk } from "@/components/ui/OverzichtBalk";
+import { Select } from "@/components/ui/Field";
+import { Melding } from "@/components/ui/Melding";
 import { SkipLink, HOOFDINHOUD_ID } from "@/components/ui/SkipLink";
-import { foutTekst, isApiError, lijstLagen } from "@/lib/api";
-import { apiOpslag, verwijderAnnotatie } from "@/lib/annotatieNode";
-import { VerwijderBevestiging } from "@/components/annotaties/Prullenbak";
-import { metSpoor } from "@/lib/uiSpoor";
-import {
-  WEERGAVEN, groepeerPerRegeling, inWeergave, legeWeergave, sorteerTeBeoordelen, uitlegWeergave, zoek,
-  type Weergave, naamVan,
-} from "@/lib/annotatieOverzicht";
-import type { DocumentSamenvatting } from "@/lib/types";
+import { lijstWerkgebieden } from "@/lib/api";
+import { overzichtUrl, weergaveUitParam, type Weergave } from "@/lib/annotatieOverzicht";
+import type { WerkgebiedSamenvatting } from "@/lib/types";
 
 /** Het annotatie-overzicht: de annotaties los van de gesprekken waarin ze zijn gemaakt.
  *
@@ -27,73 +19,56 @@ import type { DocumentSamenvatting } from "@/lib/types";
  *  geannoteerd is niet opnieuw hoeft te doen. "Door mij bewerkt" beperkt de lijst
  *  tot de lagen waar je zelf iets aan deed – een laag heeft geen eigenaar, dus dat staat in de audit.
  *
- *  Vier weergaven op één lijst, langs de weg van een annotatie. *Te beoordelen* is werkvoorraad, rood
- *  eerst. *Af te ronden*, *Afgerond* en *Alles* staan per regeling, want juristen zoeken in wetten en
- *  niet in documenten-op-datum. De stand staat in de URL zodat terugbladeren en delen werken. */
-export function AnnotatiesClient({ beginWeergave }: { beginWeergave: Weergave }) {
+ *  De lijst zelf is `AnnotatieOverzicht`, dezelfde als het artefact JAS-annotaties van een werkgebied. Deze schil
+ *  voegt de sidebar toe en de keuze van een werkgebied; weergave en werkgebied staan in de URL, zodat terugbladeren
+ *  en delen werken. */
+export function AnnotatiesClient({ beginWeergave, beginWerkgebied = "" }: { beginWeergave: Weergave; beginWerkgebied?: string }) {
   const router = useRouter();
-  const [docs, setDocs] = useState<DocumentSamenvatting[] | null>(null);
-  const [fout, setFout] = useState<string | null>(null);
   const [weergave, setWeergave] = useState<Weergave>(beginWeergave);
-  const [term, setTerm] = useState("");
-  const [alleenMijn, setAlleenMijn] = useState(false);
+  const [werkgebied, setWerkgebied] = useState(beginWerkgebied);
+  const [werkgebieden, setWerkgebieden] = useState<WerkgebiedSamenvatting[] | null>(null);
+  const [fout, setFout] = useState<string | null>(null);
   // Onder `lg` is de sidebar een drawer. Zonder deze state was er op een smal scherm géén sidebar
   // én geen manier om er een te openen: geen gesprekken, geen account, geen uitloggen.
   const [drawerOpen, setDrawerOpen] = useState(false);
-  // De bevestiging (welke kaart), en na verwijderen de weg terug.
-  const [teVerwijderen, setTeVerwijderen] = useState<DocumentSamenvatting | null>(null);
-  const [verwijderd, setVerwijderd] = useState<{ id: string; naam: string } | null>(null);
-  const [teruggezet, setTeruggezet] = useState("");
-
-  const laad = useCallback(async () => {
-    setFout(null);
-    try {
-      setDocs(await lijstLagen({ mijn: alleenMijn }));
-    } catch (e) {
-      setFout(isApiError(e) ? `${e.detail} (${e.status})` : (e as Error).message);
-      setDocs([]);
-    }
-  }, [alleenMijn]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    laad();
-  }, [laad]);
+    // De keuzelijst faalt stil: zonder werkgebieden is het overzicht er gewoon, zonder filter.
+    lijstWerkgebieden().then(setWerkgebieden, () => setWerkgebieden([]));
+  }, []);
 
-  /** Verwijderen vanuit de lijst, na de bevestiging die noemt wat er verloren gaat. De kaart gaat daarna weg; een fout
-   *  blijft in het venster staan. Daarna kun je het in een melding terugzetten. */
-  async function verwijder(doc: DocumentSamenvatting) {
-    const doel = { bron_iri: doc.bron_iri ?? "", snapshot_id: doc.snapshot_id };
-    const uit = await metSpoor("annotatie_verwijderen", () => verwijderAnnotatie(doel));
-    setDocs((d) => d?.filter((x) => x.slug !== doc.slug) ?? d);
-    setTeruggezet("");
-    setVerwijderd(uit?.prullenbak ? { id: uit.prullenbak.id, naam: naamVan(doc) } : null);
-  }
-
-  async function zetTerug(item: { id: string; naam: string }) {
-    setFout(null);
-    try {
-      await apiOpslag.terugzetten!(item.id);
-      setVerwijderd(null);
-      setTeruggezet(item.naam);
-      await laad();
-    } catch (e) {
-      setFout(foutTekst(e, "De annotatie is niet teruggezet."));
-    }
+  function naar(nieuweWeergave: Weergave, nieuwWerkgebied: string) {
+    // `replace`, niet `push`: een wissel tussen twee weergaven van dezelfde lijst is geen stap in de
+    // geschiedenis – anders moet je vijf keer terug om weg te komen.
+    router.replace(overzichtUrl(nieuweWeergave, nieuwWerkgebied), { scroll: false });
   }
 
   function kiesWeergave(nieuw: Weergave) {
     setWeergave(nieuw);
-    // `replace`, niet `push`: een wissel tussen twee weergaven van dezelfde lijst is geen stap in de
-    // geschiedenis – anders moet je vijf keer terug om weg te komen.
-    router.replace(nieuw === "te-beoordelen" ? "/annotaties" : `/annotaties?weergave=${nieuw}`, {
-      scroll: false,
-    });
+    naar(nieuw, werkgebied);
   }
 
-  const alles = docs ?? [];
-  const gezocht = zoek(alles, term);
-  const getoond = gezocht.filter((d) => inWeergave(d, weergave));
+  function kiesWerkgebied(id: string) {
+    // *Nog niet geannoteerd* bestaat alleen in een werkgebied.
+    const w = id ? weergave : weergaveUitParam(weergave, false);
+    setWerkgebied(id);
+    setWeergave(w);
+    naar(w, id);
+  }
+
+  const keuze = (
+    <label className="inline-flex items-center gap-2 text-xs text-muted sm:ml-auto">
+      Werkgebied
+      <Select value={werkgebied} onChange={(e) => kiesWerkgebied(e.target.value)} data-werkgebied-filter
+        aria-label="Werkgebied" className="w-full sm:w-64">
+        <option value="">Alle werkgebieden</option>
+        {(werkgebieden ?? []).map((w) => <option key={w.id} value={w.id}>{w.naam}</option>)}
+        {werkgebied && werkgebieden && !werkgebieden.some((w) => w.id === werkgebied) && (
+          <option value={werkgebied}>Dit werkgebied</option>
+        )}
+      </Select>
+    </label>
+  );
 
   return (
     <div className="relative flex h-screen h-[100dvh] flex-col overflow-hidden bg-surface">
@@ -119,77 +94,9 @@ export function AnnotatiesClient({ beginWeergave }: { beginWeergave: Weergave })
                 ze zijn gemaakt.
               </p>
             </header>
-
-            <OverzichtBalk
-              filters={WEERGAVEN.map((w) => ({ ...w, aantal: alles.filter((d) => inWeergave(d, w.waarde)).length }))}
-              gekozen={weergave}
-              onKies={kiesWeergave}
-              filterLabel="Weergave"
-              mijn={alleenMijn}
-              onMijn={setAlleenMijn}
-              zoekterm={term}
-              onZoek={setTerm}
-              zoekLabel="Zoeken in annotaties"
-              placeholder="Zoek op wet, artikel of lid"
-            />
-
-            {alles.length > 0 && (
-              <p className="-mt-2 mb-4 text-xs text-muted">{uitlegWeergave(weergave)}</p>
-            )}
-
-            {fout && (
-              <Melding type="fout" className="mb-4">
-                {fout}
-              </Melding>
-            )}
-            {verwijderd && (
-              <Melding type="bevestiging" className="mb-4" data-verwijderd-melding>
-                De annotatie van {verwijderd.naam} staat in de prullenbak.{" "}
-                <MeldingActie onClick={() => void zetTerug(verwijderd)} data-terugzetten>Terugzetten</MeldingActie>
-              </Melding>
-            )}
-            {teruggezet && <Melding type="bevestiging" className="mb-4">De annotatie van {teruggezet} is teruggezet.</Melding>}
-            {teVerwijderen && (
-              <VerwijderBevestiging bepaling={naamVan(teVerwijderen)}
-                haalImpact={() => apiOpslag.verwijderImpact!({ bron_iri: teVerwijderen.bron_iri ?? "", snapshot_id: teVerwijderen.snapshot_id ?? "" })}
-                onVerwijder={() => verwijder(teVerwijderen)} onSluit={() => setTeVerwijderen(null)} />
-            )}
-
-            {docs === null ? (
-              <OverzichtSkelet />
-            ) : alles.length === 0 ? (
-              <Leeg kader>Nog geen annotaties. Vraag Lex in de werkplek om een artikel te annoteren.</Leeg>
-            ) : getoond.length === 0 ? (
-              <Leeg kader>
-                {term.trim() ? "Geen annotatie die hierop past." : legeWeergave(weergave)}
-              </Leeg>
-            ) : weergave === "te-beoordelen" ? (
-              <OverzichtRaster>
-                {sorteerTeBeoordelen(getoond).map((d) => (
-                  <AnnotatieKaart key={d.slug} doc={d} onVerwijder={() => setTeVerwijderen(d)} />
-                ))}
-              </OverzichtRaster>
-            ) : (
-              <div className="space-y-6">
-                {groepeerPerRegeling(getoond).map((regeling) => (
-                  <section key={regeling.bwbId}>
-                    <div className="mb-3 flex items-baseline gap-3 border-b border-line pb-2">
-                      <h2 className="font-display text-base font-semibold text-lint">
-                        {regeling.naam}
-                      </h2>
-                      <span className="font-mono text-xs text-faint">
-                        {regeling.documenten.length}
-                      </span>
-                    </div>
-                    <OverzichtRaster>
-                      {regeling.documenten.map((d) => (
-                        <AnnotatieKaart key={d.slug} doc={d} onVerwijder={() => setTeVerwijderen(d)} />
-                      ))}
-                    </OverzichtRaster>
-                  </section>
-                ))}
-              </div>
-            )}
+            {fout && <Melding type="fout" className="mb-4">{fout}</Melding>}
+            <AnnotatieOverzicht key={werkgebied} werkgebiedId={werkgebied || undefined}
+              weergave={weergave} onWeergave={kiesWeergave} extra={keuze} />
           </div>
         </main>
         </div>

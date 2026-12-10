@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { DekkingOverzicht } from "@/components/annotaties/DekkingOverzicht";
 import { PrullenbakBlok } from "@/components/annotaties/Prullenbak";
 import type { PrullenbakInhoud } from "@/lib/annotatiePrullenbak";
+import { BegripRegel, useDekkingPerElement } from "@/components/annotaties/BegripRegel";
 import { DiagramTab } from "@/components/annotaties/DiagramTab";
 import { SluitendLabel } from "@/components/annotaties/SluitendLabel";
 import { useSluitendheid } from "@/lib/useSluitendheid";
@@ -132,6 +133,8 @@ export function NodeAnnotatiePaneel({ doel, extraDoelen, graaf, onWisselDoel, on
     [view, nb, doc],
   );
   const dekkingPerKnoop = useMemo(() => ongedektPerBron(ongedekt), [ongedekt]);
+  // A5: waar elke markering in het werkgebied landt; opnieuw bij elke nieuwe revisie (een besluit, een markering).
+  const dekkingPer = useDekkingPerElement(opname ? null : werkgebiedId, view ? weergaveVersie(view) : "");
 
   /** Elke mutatie: versturen, daarna altijd opnieuw laden – ook na een fout, want een 412 betekent
    *  juist dat de stand in beeld niet meer klopt. De fout gaat dóór naar `ArtefactInhoud`, die hem
@@ -361,8 +364,13 @@ export function NodeAnnotatiePaneel({ doel, extraDoelen, graaf, onWisselDoel, on
           onMaakImpliciet={magImpliciet ? maakImpliciet : undefined} onWisImpliciet={wisImpliciet} />}
         elementExtra={(el) => {
           const node = view.elementen.find((e) => e.id === el.id);
-          return node ? <RelatieBlok view={view} elementId={el.id} gebruiker={gebruiker}
-            bediening={relatieBediening && laagOpen(node.laag_id) ? relatieBediening : undefined} /> : null;
+          if (!node) return null;
+          // A5: in een werkgebied zegt de kaart waar de markering landt (begrip, of nog zonder begrip).
+          const begrip = werkgebiedId && dekkingPer
+            ? <BegripRegel werkgebiedId={werkgebiedId} element={dekkingPer.get(el.id)} /> : null;
+          const relaties = <RelatieBlok view={view} elementId={el.id} gebruiker={gebruiker}
+            bediening={relatieBediening && laagOpen(node.laag_id) ? relatieBediening : undefined} />;
+          return begrip ? <div className="space-y-3">{begrip}{relaties}</div> : relaties;
         }}
         ongedekt={ongedekt}
       />}

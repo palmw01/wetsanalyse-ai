@@ -56,6 +56,9 @@ export const SCHIL = [
   // De controle van 1e (G10d) in de werkgebiedsamenvatting en bij de deelvragen, en de scenario's waarvan de deelvragen
   // hun stappen noemen. Een leeg antwoord: geen controle (dus geen signaal) en geen scenario's.
   /^GET \/api\/werkgebieden\/[^/]+\/scenarios\/controle$/, /^GET \/api\/werkgebieden\/[^/]+\/scenarios$/,
+  // De dekking van het werkgebied: de reviewkaart noemt in een werkgebied het begrip van een markering (A5). Een lege
+  // dekking: geen regel op de kaart.
+  /^GET \/api\/werkgebieden\/[^/]+\/dekking$/,
 ];
 
 /** Een pad uit de schil waarvan het lege antwoord een eigen vorm heeft: de werkplek toetst die vorm, dus een kale `[]`
@@ -63,6 +66,9 @@ export const SCHIL = [
 const SCHIL_LEEG = [
   [/^GET \/api\/werkgebieden\/[^/]+\/open-punten$/, { open_punten: [] }],
   [/^GET \/api\/werkgebieden\/[^/]+\/scenarios$/, { scenarios: [] }],
+  [/^GET \/api\/werkgebieden\/[^/]+\/dekking$/, { werkgebied_id: "", totaal: 0, nieuw_sinds_run: 0, laatste_run: null,
+    volledig: true, geland: 0, totalen: { te_verwerken: 0, voorstel: 0, gekoppeld: 0, bij_drager: 0, buiten_behandeling: 0 },
+    elementen: [] }],
   [/^GET \/api\/werkgebieden\/[^/]+\/validatiegevallen$/,
     { schema: "validatiegevallen-v1", werkgebied_id: "", werkgebied: "", op: "", telling: { totaal: 0, goedgekeurd: 0 }, gevallen: [] }],
 ];
