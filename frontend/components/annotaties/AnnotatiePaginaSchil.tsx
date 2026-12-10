@@ -11,8 +11,10 @@ import { SkipLink, HOOFDINHOUD_ID } from "@/components/ui/SkipLink";
 
 /** De paginaschil om één annotatie op eigen benen (`/annotaties/node`): sidebar (met de mobiele
  *  drawer), een kop met de weg terug naar het overzicht, en het hoofdgebied. */
-export function AnnotatiePaginaSchil({ titel, werkplekHref, actie, onFout, children }: {
+export function AnnotatiePaginaSchil({ titel, terugHref = "/annotaties", werkplekHref, actie, onFout, children }: {
   titel: string;
+  /** Waar *Alle annotaties* heen gaat: het overzicht, met het werkgebied als je daarvandaan kwam. */
+  terugHref?: string;
   /** Een extra handeling in de kop, naast *Openen in de werkplek* (bv. opnemen in een werkgebied). */
   actie?: ReactNode;
   /** Knop "Openen in de werkplek"; weglaten als er geen werkplek-ingang voor deze annotatie is. */
@@ -44,7 +46,8 @@ export function AnnotatiePaginaSchil({ titel, werkplekHref, actie, onFout, child
           <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-5 py-3 lg:pt-[max(0.75rem,env(safe-area-inset-top))]">
             <div className="min-w-0 flex-1 basis-56">
               <Link
-                href="/annotaties"
+                href={terugHref}
+                data-terug-overzicht
                 className="focus-ring inline-flex items-center gap-1 rounded text-xs text-muted transition-colors hover:text-ink"
               >
                 <ChevronOmlaag className="rotate-90" /> Alle annotaties

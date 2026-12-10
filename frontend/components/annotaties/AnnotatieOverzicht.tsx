@@ -72,6 +72,9 @@ export function AnnotatieOverzicht({ werkgebiedId, weergave, onWeergave, extra }
     setDocs((d) => d?.filter((x) => x.slug !== doc.slug) ?? d);
     setTeruggezet("");
     setVerwijderd(uit?.prullenbak ? { id: uit.prullenbak.id, naam: naamVan(doc) } : null);
+    // In een werkgebied hangt de stand van de eenheden aan de lagen: de bepaling hoort nu weer onder *Nog niet
+    // geannoteerd*, en dat weet alleen de api (review van #2267).
+    if (werkgebiedId) await laad();
   }
 
   async function zetTerug(item: { id: string; naam: string }) {
@@ -140,7 +143,9 @@ export function AnnotatieOverzicht({ werkgebiedId, weergave, onWeergave, extra }
         <OverzichtSkelet />
       ) : leeg ? (
         <Leeg kader>
-          {metWg
+          {metWg && alleenMijn
+            ? "Je bewerkte in dit werkgebied nog geen annotatie."
+            : metWg
             ? "Dit werkgebied heeft nog geen bronnen om te annoteren. Kies eerst de bronnen per deelvraag."
             : "Nog geen annotaties. Vraag Lex in de werkplek om een artikel te annoteren."}
         </Leeg>

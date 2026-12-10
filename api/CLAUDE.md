@@ -555,7 +555,9 @@ spoor D (*Werkgebied als node*).
   bronnode in of boven een eenheid ligt (zonder de regeling zelf); ze draagt `werkgebied` (de naam) en `rol`
   (`analyseren` wint van `context`). De eenheden gaan mee met hun stand en `lagen` (de laagsleutels die erbij horen), een
   contextbron alleen als er een laag op ligt (keuze 4). Een onbereikbare regeling: `volledig: false` met een open punt.
-  Een onbekend werkgebied 404. Zonder `werkgebied_id` blijft het antwoord de lijst van altijd.
+  `lagen` is één bladzijde (`limit`, `offset`) en `totaal` het aantal lagen van het werkgebied; de werkplek bladert door
+  (`lijstWerkgebiedLagen`), want een stille grens op 200 liet kaarten wegvallen. De eenheden komen bij elke bladzijde
+  helemaal mee. Een onbekend werkgebied 404. Zonder `werkgebied_id` blijft het antwoord de lijst van altijd.
 - **De export** (`GET {id}/export?formaat=pdf|md|json&inhoud=beoordeeld|alles`, `werkgebied_export.py`; het schema op `GET /v1/werkgebieden/export-schema`): het hele werkgebied als één PDF of Markdown, een
   overdrachtsdossier voor wie niet in Lex werkt. De PDF komt uit één gestructureerd document (`werkgebied_rapport.Rapport`, ADR-009):
   `bouw_rapport` vult het, `rapport_regels` maakt er tekst van, en de uitvoer gaat letterlijk door de JSON heen. Een nieuw

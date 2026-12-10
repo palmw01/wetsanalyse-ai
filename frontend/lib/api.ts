@@ -735,10 +735,23 @@ export async function lijstLagen(opties: { mijn?: boolean; limit?: number } = {}
 /** De lagen van één werkgebied, met de eenheden van de werkvoorraad (plan annotaties-en-begrippen-scheiden A1/A2): wat
  *  bij het werkgebied hoort rekent de api uit de bronboom. `volledig: false` als een regeling niet te lezen was. */
 export async function lijstWerkgebiedLagen(werkgebiedId: string, opties: { mijn?: boolean } = {}): Promise<WerkgebiedLagen> {
-  const qs = new URLSearchParams({ limit: "200", werkgebied_id: werkgebiedId });
-  if (opties.mijn) qs.set("mijn", "true");
-  return json<WerkgebiedLagen>(await fetch(`/api/annotatie/v2/node-lagen?${qs}`, { cache: "no-store" }));
+  // De api geeft hoogstens 200 lagen per verzoek (`le=200`) en zegt hoeveel er zijn (`totaal`): blader door tot alles er
+  // is, anders vallen kaarten stil weg (review van #2267). De eenheden komen bij elke bladzijde helemaal mee.
+  const blad = async (offset: number) => {
+    const qs = new URLSearchParams({ limit: String(WERKGEBIED_LAGEN_PER_BLAD), offset: String(offset), werkgebied_id: werkgebiedId });
+    if (opties.mijn) qs.set("mijn", "true");
+    return json<WerkgebiedLagen>(await fetch(`/api/annotatie/v2/node-lagen?${qs}`, { cache: "no-store" }));
+  };
+  const eerste = await blad(0);
+  const lagen = [...eerste.lagen];
+  while (lagen.length < (eerste.totaal ?? 0)) {
+    const volgende = await blad(lagen.length);
+    if (!volgende.lagen.length) break;
+    lagen.push(...volgende.lagen);
+  }
+  return { ...eerste, lagen };
 }
+const WERKGEBIED_LAGEN_PER_BLAD = 200;
 
 // --- Gesprekken (chatgeschiedenis; per-gebruiker via de BFF-X-User-Id) ------
 

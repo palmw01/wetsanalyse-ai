@@ -33,7 +33,7 @@ const doc = (extra: Partial<DocumentSamenvatting> = {}): DocumentSamenvatting =>
   citeertitel: "Invorderingswet 1990", werkgebied: "", status: "in_review", aantal_elementen: 2, te_beoordelen: 1,
   per_aandacht: {}, per_klasse: { Rechtssubject: 2 }, laatste_model: "", ...extra } as DocumentSamenvatting);
 const WG: WerkgebiedLagen = { werkgebied_id: "wg", naam: "Invordering", lagen: [doc({ rol: "context" } as Partial<DocumentSamenvatting>)],
-  volledig: false, open_punten: ["Regeling X was niet te lezen."],
+  totaal: 1, volledig: false, open_punten: ["Regeling X was niet te lezen."],
   eenheden: [
     { bron_iri: "urn:bwb:BWBR0004770/art9/lid4", label: "Artikel 9, lid 4", regeling: "Invorderingswet 1990",
       bwb_id: "BWBR0004770", rol: "analyseren", stand: { status: "nieuw" }, lagen: [] },
@@ -80,6 +80,26 @@ describe("AnnotatieOverzicht", () => {
     api.lijstWerkgebiedLagen.mockRejectedValueOnce({ status: 503, detail: "graaf weg" });
     render(h(AnnotatieOverzicht, { werkgebiedId: "wg", weergave: "alles", onWeergave: vi.fn() }));
     expect(await screen.findByText("graaf weg (503)")).toBeTruthy();
+  });
+
+  it("met Door mij bewerkt en niets van jou: geen zin over ontbrekende bronnen", async () => {
+    api.lijstWerkgebiedLagen.mockResolvedValue({ ...WG, lagen: [], totaal: 0, eenheden: [], volledig: true });
+    render(h(AnnotatieOverzicht, { werkgebiedId: "wg", weergave: "alles", onWeergave: vi.fn() }));
+    await screen.findByText(/nog geen bronnen om te annoteren/);
+    fireEvent.click(screen.getByRole("checkbox", { name: /Door mij bewerkt/ }));
+    expect(await screen.findByText("Je bewerkte in dit werkgebied nog geen annotatie.")).toBeTruthy();
+  });
+
+  it("verwijderen in een werkgebied laadt opnieuw: de bepaling staat weer onder Nog niet geannoteerd", async () => {
+    api.lijstWerkgebiedLagen.mockResolvedValueOnce(WG).mockResolvedValueOnce({ ...WG, lagen: [], totaal: 0 });
+    node.verwijderImpact.mockResolvedValue({ lagen: 1, markeringen: 2, beoordeeld: 0, historie: 0, relaties: 0, begrippen: [], regels: [], bewaartermijn_dagen: 30 });
+    node.verwijderAnnotatie.mockResolvedValue({ prullenbak: { id: "p1", bewaartermijn_dagen: 30 } });
+    render(h(AnnotatieOverzicht, { werkgebiedId: "wg", weergave: "alles", onWeergave: vi.fn() }));
+    await kaart();
+    fireEvent.click(screen.getByRole("button", { name: "Annotatie verwijderen" }));
+    const dialoog = await screen.findByRole("dialog");
+    fireEvent.click([...dialoog.querySelectorAll("button")].find((b) => /verwijder/i.test(b.textContent ?? "") && !/annuleren/i.test(b.textContent ?? ""))!);
+    await waitFor(() => expect(api.lijstWerkgebiedLagen).toHaveBeenCalledTimes(2));
   });
 
   it("zoeken zonder treffer zegt het", async () => {

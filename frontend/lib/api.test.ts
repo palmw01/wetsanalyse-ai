@@ -1,6 +1,6 @@
 import { definitieveStroomfout } from "./lopendeRun";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { begin2fa, isApiError, laadGesprekken, login2fa, loginVerify, parseError, startRun, volgRun } from "./api";
+import { begin2fa, isApiError, laadGesprekken, lijstWerkgebiedLagen, login2fa, loginVerify, parseError, startRun, volgRun } from "./api";
 import type { AgentGrounding } from "./types";
 
 describe("parseError", () => {
@@ -615,5 +615,38 @@ describe("startRun – de body", () => {
       question: "v", conversation_id: "g", modus: "advies", hergebruik: "opnieuw", werkgebied_id: "w", bevestigd: 0,
       bereik: "deelvragen", deelvraag_id: "d", plan_id: "pl", bronnen: ["b"], bronnen_herkomst: "gesprek", plugins: ["p"],
     }));
+  });
+});
+
+
+describe("lijstWerkgebiedLagen", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("bladert door tot alle lagen er zijn (review van #2267: geen stille grens op 200)", async () => {
+    const laag = (n: number) => ({ slug: `l${n}` });
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      urls.push(url);
+      const offset = Number(new URL(url, "http://x").searchParams.get("offset"));
+      const lagen = Array.from({ length: Math.max(0, Math.min(200, 450 - offset)) }, (_, i) => laag(offset + i));
+      return new Response(JSON.stringify({ werkgebied_id: "wg", naam: "W", lagen, totaal: 450, eenheden: [],
+        volledig: true, open_punten: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }));
+    const uit = await lijstWerkgebiedLagen("wg", { mijn: true });
+    expect(uit.lagen).toHaveLength(450);
+    expect(urls.map((u) => new URL(u, "http://x").searchParams.get("offset"))).toEqual(["0", "200", "400"]);
+    expect(urls.every((u) => u.includes("mijn=true") && u.includes("werkgebied_id=wg"))).toBe(true);
+  });
+
+  it("stopt bij een lege bladzijde, ook als het totaal intussen niet klopt", async () => {
+    let n = 0;
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      n += 1;
+      const lagen = n === 1 ? [{ slug: "a" }] : [];
+      return new Response(JSON.stringify({ werkgebied_id: "wg", naam: "W", lagen, totaal: 3, eenheden: [],
+        volledig: true, open_punten: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }));
+    expect((await lijstWerkgebiedLagen("wg")).lagen).toHaveLength(1);
+    expect(n).toBe(2);
   });
 });

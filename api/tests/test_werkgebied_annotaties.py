@@ -75,3 +75,19 @@ async def test_onbekend_werkgebied_is_404_en_zonder_werkgebied_de_lijst(client):
     await _annoteer(ONE)
     r = await client.get("/v1/annotatie/node-lagen")
     assert isinstance(r.json(), list) and r.json()[0]["werkgebied"] == ""
+
+
+async def test_bladzijden_met_totaal(client, monkeypatch):
+    """Meer lagen dan `limit`: het antwoord zegt hoeveel er zijn, zodat de werkplek doorbladert in plaats van stil af te
+    kappen (review van #2267)."""
+    from app import werkgebied_annotaties
+
+    async def lagen(*_):
+        return [{"laag_sleutel": ONE}, {"laag_sleutel": TWO}]
+    monkeypatch.setattr(werkgebied_annotaties.store, "overzicht", lagen)
+    wg = (await _bron(client, await _nieuw(client), bron_iri=ART))["werkgebied"]
+    eerste = await _overzicht(client, wg, limit=1)
+    tweede = await _overzicht(client, wg, limit=1, offset=1)
+    assert eerste["totaal"] == tweede["totaal"] == 2
+    assert [l["laag_sleutel"] for l in eerste["lagen"] + tweede["lagen"]] == [ONE, TWO]
+    assert eerste["eenheden"] == tweede["eenheden"]
