@@ -150,3 +150,13 @@ def test_meer_praktijkvoorbeelden_en_de_scenarios_staan_in_het_dossier():
                           "- S02 Niet betaald (beoordeeld, variant van S01, 1 stap, 1 buiten het werkgebied) [sc2]\n"
                           "(en 1 meer)")
     assert "Juridische scenario's" not in context_tekst(wg, scenarios=False)
+
+
+def test_een_stap_buiten_het_werkgebied_zonder_reden_valt_er_toch_buiten():
+    """De reden is optioneel (10 dec 2026): een lege reden mag niet lezen als "binnen het werkgebied"."""
+    stap = compact_scenario(SCENARIO | {"inhoud": SCENARIO["inhoud"] | {
+        "stappen": [STAP | {"buiten_werkgebied": {"reden": ""}}]}})["stappen"][0]
+    assert stap["buiten_werkgebied"] == "valt buiten het werkgebied"
+    stap = compact_scenario(SCENARIO | {"inhoud": SCENARIO["inhoud"] | {
+        "stappen": [STAP | {"buiten_werkgebied": {"reden": "Hoort bij de AWR."}}]}})["stappen"][0]
+    assert stap["buiten_werkgebied"] == "Hoort bij de AWR."

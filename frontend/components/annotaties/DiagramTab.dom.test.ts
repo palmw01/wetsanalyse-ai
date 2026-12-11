@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({ maakOpenPunt: vi.fn(), besluitOpenPunt: vi.fn() }));
 vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), ...api }));
 
-import { DiagramTab } from "./DiagramTab";
+import { DiagramTab, GAT_ZONDER_REDEN } from "./DiagramTab";
 import type { NodeWeergave } from "@/lib/annotatieNode";
 import type { DiagramSet } from "@/lib/diagram2c";
 
@@ -40,7 +40,7 @@ describe("een gat in de samenhang", () => {
     const knop = screen.getByText("Vastleggen") as HTMLButtonElement;
     expect(knop.disabled).toBe(false);
     fireEvent.click(knop);
-    await waitFor(() => expect(api.besluitOpenPunt).toHaveBeenCalledWith("wg1", "p1", 1, { gekozen: "", motivering: "", methode: null }));
+    await waitFor(() => expect(api.besluitOpenPunt).toHaveBeenCalledWith("wg1", "p1", 1, { gekozen: "", motivering: GAT_ZONDER_REDEN, methode: null }));
     expect(api.maakOpenPunt).toHaveBeenCalledWith("wg1", expect.objectContaining({ soort: "gat_in_de_annotatie" }));
     await waitFor(() => expect(haal).toHaveBeenCalledTimes(2));
   });

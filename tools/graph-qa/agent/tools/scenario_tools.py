@@ -80,7 +80,8 @@ def _stap(x: dict[str, Any]) -> dict[str, Any]:
     if x.get("bronnen"):
         uit["bronnen"] = [_verwijzing(b) for b in x["bronnen"]]
     if (buiten := x.get("buiten_werkgebied")):
-        uit["buiten_werkgebied"] = _kort(buiten.get("reden", ""), 300)
+        # De reden is optioneel (10 dec 2026): zonder reden valt de stap er toch buiten, net als `scenario_store.buiten_tekst`.
+        uit["buiten_werkgebied"] = _kort((buiten.get("reden") or "").strip() or "valt buiten het werkgebied", 300)
     if x.get("toelichting"):
         uit["toelichting"] = _kort(x["toelichting"], 300)
     return uit

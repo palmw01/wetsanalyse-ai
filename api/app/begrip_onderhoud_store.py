@@ -441,7 +441,7 @@ async def dekking(werkgebied: dict, resolve: Resolver) -> dict:
     async with db.get_engine().connect() as conn:
         await werkgebied_rij(conn, werkgebied["id"])
         status = {r.id: (r.status, r.inhoud.get("naam", "")) for r in (await conn.execute(select(b.c.id, b.c.status, b.c.inhoud)
-                  .where(b.c.werkgebied_id == werkgebied["id"], b.c.status != "vervangen"))).all()}
+                  .where(begrip_store.in_werkgebied(werkgebied["id"]), b.c.status != "vervangen"))).all()}
         koppelingen = await begrip_store._koppelingen_van(conn, werkgebied["id"])
         besluiten = await _besluiten(conn, werkgebied["id"])
         run = await begrippen_run_store._laatste_klare(conn, werkgebied["id"])

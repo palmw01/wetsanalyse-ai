@@ -372,3 +372,33 @@ async def test_lex_werkt_een_generiek_begrip_uit_en_het_besluit_valt_op_zijn_eig
     assert r.status_code == 200, r.text
     statussen = {x["id"]: x["status"] for x in r.json()["voorstellen"]}
     assert statussen == {v1["id"]: "overgenomen", v2["id"]: "afgewezen"}
+
+
+async def test_een_passage_aan_een_generiek_begrip_landt_in_de_dekking(client):
+    """Review 11 dec 2026: de dekking las alleen de eigen begrippen, dus koppelen aan een generiek begrip leek niets te
+    doen (de term bleef onder *Nog zonder begrip*)."""
+    ids, _, g = await generiek(client)
+    ander, b = await tweede(client, g)
+    r = await client.post(_url(ander, b, "koppelingen"), json={"verwachte_revisie": b["revisie"],
+                                                               "element_ids": [ids["lid2"]], "rol": "duiding"})
+    assert r.status_code == 200, r.text
+    d = (await client.get(f"/v1/werkgebieden/{ander['id']}/dekking")).json()
+    lid2 = next(e for e in d["elementen"] if e["element_id"] == ids["lid2"])
+    assert lid2["stand"] == "gekoppeld", lid2
+    assert [x["begrip_id"] for x in lid2["begrippen"]] == [g["id"]]
+
+
+async def test_een_slotpunt_in_een_oude_revisie_is_geen_wijziging_van_een_generiek_begrip(client):
+    """De startmigratie haalde de slotpunt uit de inhoud, niet uit de revisies; dat mag geen herbeoordeling geven."""
+    from sqlalchemy import select, update
+
+    _, wg, g = await generiek(client)
+    r = db.begrip_revisies
+    async with db.get_engine().begin() as conn:
+        gezien = (await conn.execute(select(db.werkgebied_begrippen.c.gezien_revisie).where(
+            db.werkgebied_begrippen.c.werkgebied_id == wg["id"],
+            db.werkgebied_begrippen.c.begrip_id == g["id"]))).scalar()
+        inhoud = (await conn.execute(select(r.c.inhoud).where(r.c.begrip_id == g["id"], r.c.revisie == gezien))).scalar()
+        await conn.execute(update(r).where(r.c.begrip_id == g["id"], r.c.revisie == gezien).values(
+            inhoud={**inhoud, "definitie": inhoud["definitie"].rstrip(".") + "."}))
+    assert (await client.get(f"/v1/werkgebieden/{wg['id']}/herbeoordelingen")).json()["generiek"] == []

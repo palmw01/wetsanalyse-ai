@@ -288,7 +288,7 @@ function StapBlok({ stap, werkgebiedId, kan, eerder, later, verwijder, bewaar }:
         </div>
         {stap.buiten_werkgebied && (
           <Melding type="uitleg" compact className="mt-2" data-scenario-buiten>
-            Buiten het werkgebied: {stap.buiten_werkgebied.reden}
+            {stap.buiten_werkgebied.reden?.trim() ? `Buiten het werkgebied: ${stap.buiten_werkgebied.reden}` : "Valt buiten het werkgebied."}
           </Melding>
         )}
         <Regels className="mt-2 text-sm">

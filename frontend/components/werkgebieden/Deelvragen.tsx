@@ -270,7 +270,7 @@ function DeelvraagRij({ nummer, wg, deelvraag: d, selectie, muteer, stappen, zon
             ))}
           </span>
         )}
-        {d.buiten_scenario && <span className="mt-0.5 block" data-buiten-scenario>Buiten het scenario: {d.buiten_scenario}</span>}
+        {d.buiten_scenario && <span className="mt-0.5 block" data-buiten-scenario>{d.buiten_scenario === BUITEN_SCENARIO_STANDAARD ? "Valt buiten het scenario." : `Buiten het scenario: ${d.buiten_scenario}`}</span>}
       </>}
       status={(st || zonderGebeurtenis) && (
         <span className="flex flex-wrap justify-end gap-1">

@@ -286,6 +286,9 @@ function SluitendBlok({ s, werkgebiedId, onGewijzigd }: { s: Sluitendheid; werkg
   );
 }
 
+/** Het besluit bij *Niet in deze tekst…* zonder reden (de reden is optioneel, besluit 10 dec 2026). */
+export const GAT_ZONDER_REDEN = "De tekst van deze bepaling draagt dit niet.";
+
 function GatRij({ gat, werkgebiedId, onGewijzigd }: { gat: Gat; werkgebiedId?: string | null; onGewijzigd: () => void }) {
   const [open, setOpen] = useState(false);
   const [reden, setReden] = useState("");
@@ -296,7 +299,8 @@ function GatRij({ gat, werkgebiedId, onGewijzigd }: { gat: Gat; werkgebiedId?: s
     setBezig(true); setFout("");
     try {
       const p = await maakOpenPunt(werkgebiedId, gatPuntInhoud(gat));
-      await besluitOpenPunt(werkgebiedId, p.id, p.revisie, { gekozen: "", motivering: reden.trim(), methode: null });
+      // De reden is optioneel, maar een besluit zonder lezingen rust op zijn motivering: zonder reden een vaste zin.
+      await besluitOpenPunt(werkgebiedId, p.id, p.revisie, { gekozen: "", motivering: reden.trim() || GAT_ZONDER_REDEN, methode: null });
       setOpen(false); onGewijzigd();
     } catch (e) {
       setFout(foutTekst(e, "Het besluit is niet vastgelegd."));

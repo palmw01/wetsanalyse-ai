@@ -315,7 +315,7 @@ function GeenBegrip({ id, elementen, onKlaar }: {
         sub={fout ?? "Bewust buiten behandeling gezet, met een reden. Terughalen zet een markering weer bij de termen hierboven."}>
         {elementen.map((e) => (
           <GroepRij key={e.element_id} data-geen-begrip-rij={e.element_id} titel={`“${e.tekst}”`}
-            sub={`Geen begrip: ${e.buiten_behandeling.reden}`}
+            sub={e.buiten_behandeling.reden ? `Geen begrip: ${e.buiten_behandeling.reden}` : "Geen begrip"}
             status={e.klasse ? <KlasseLabel klasse={e.klasse} klein /> : undefined}
             eind={<Button size="sm" variant="secondary" disabled={bezig !== null} onClick={() => void haalTerug(e.element_id)}
               aria-label={`Haal “${e.tekst}” terug in behandeling`}>Terughalen</Button>} />

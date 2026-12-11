@@ -22,12 +22,17 @@ export function dekkingPerElement(d: Dekking | null): Map<string, DekkingElement
 export function begripRegel(werkgebiedId: string, e: DekkingElement | undefined): BegripRegel | null {
   if (!e) return null;
   const kader = artefactPad(werkgebiedId, "begrippen");
-  if (e.stand === "gekoppeld" && e.begrippen.length) {
-    const gezien = new Set<string>();
-    const begrippen = e.begrippen
-      .filter((b) => !gezien.has(b.begrip_id) && gezien.add(b.begrip_id))
-      .map((b) => ({ naam: b.naam, href: begripPad(werkgebiedId, b.begrip_id), waarde: b.rol === "waarde" }));
-    return { soort: "begrip", begrippen };
+  // Alleen de rollen die landen (api `begrip_store.LANDEND`): een contextkoppeling is geen begrip van de markering.
+  const landend = e.begrippen.filter((b) => b.rol !== "context");
+  if (e.stand === "gekoppeld" && landend.length) {
+    const perBegrip = new Map<string, { naam: string; href: string; waarde: boolean }>();
+    for (const b of landend) {
+      const was = perBegrip.get(b.begrip_id);
+      // Dragend wint van waarde: een begrip dat de markering ook aanduidt, heet niet "(als waarde)".
+      perBegrip.set(b.begrip_id, { naam: b.naam, href: begripPad(werkgebiedId, b.begrip_id),
+        waarde: (was ? was.waarde : true) && b.rol === "waarde" });
+    }
+    return { soort: "begrip", begrippen: [...perBegrip.values()] };
   }
   if (e.stand === "buiten_behandeling" && e.buiten_behandeling) return { soort: "geen", reden: e.buiten_behandeling.reden, href: kader };
   if (e.stand === "bij_drager") return { soort: "drager", href: kader };
