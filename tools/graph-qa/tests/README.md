@@ -14,6 +14,7 @@ verhuizing gelijk gebleven, dus de historie is te volgen met `git log --follow`.
 | `begrippen/` | de begrippenketen (ADR-004) en de begrippen-agent |
 | `werkgebied/` | het werkgebied en de bronselectie: intake, deelvragen, bronnen zoeken, zoekvragen |
 | `connectors/` | de bronconnectors (ADR-013), met de live-proeven `test_*_live.py` voor `bronnenwacht.yml` |
+| `documenten/` | eigen documenten (ADR-019) en de kennisbank: opschonen, blokken, zoeken, peildatum |
 | `denkproces/` | het denkproces en het toolspoor |
 | `context/` | de contextopbouw en de modelstap: caching, trimming, verzoekopbouw, strict-grenzen, verbruik |
 | `graaf/` | de graaf en de getypeerde toollaag: queries, het resultaatcontract, de MCP-client |

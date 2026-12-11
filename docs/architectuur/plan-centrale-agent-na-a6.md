@@ -5,6 +5,11 @@ Soort: *plan* (16 nov 2026). Er is nog niets gebouwd. Het hoort bij
 [`PLAN.md`](../PLAN.md) over, met bevinding B-2 uit het
 [E2E-verslag Rekeningafspraken](../acceptatie/verslag-e2e-rekeningafspraak-2026-11-16.md).
 
+**Stand 12 dec 2026:** PR A–E zijn gebouwd en op master, 16 nov 2026 (bundels 142–143): A 95b89af2, B 143352fe,
+C b75771a0, D 22b916f3, E 2eb43f22 (de twee meetvlaggen van B-2 staan standaard uit). De meting erna (c312cf45,
+`metingen/centrale-agent-2026-11-16-na-plan/`) haalde de profielkeuze, de grenzen en de leesweg, maar de vraag naar
+boven van PR C hield elk antwoord tegen, waardoor PR A niet gemeten is; dat is dezelfde dag hersteld (8350ce63).
+
 Getoetst op master `ac100b81`. Bronnen:
 - de korte meting na A6 ([`na-a6.md`](metingen/centrale-agent-2026-11-15-na-a6/na-a6.md));
 - de slotmeting met de slotlijst ([`a6-slot.md`](metingen/centrale-agent-2026-11-15-a6-slot/a6-slot.md));

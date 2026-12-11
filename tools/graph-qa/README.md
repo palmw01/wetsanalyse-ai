@@ -25,6 +25,7 @@ ingang ────┬→ agent ⇄ tools [→ sjabloon] → verify ─┬→ co
            │                                       └→ finalize → advance
            ├→ annotaties_zoeken → agent …                       leesroute annotaties
            ├→ begrippen_zoeken → agent …                        leesroute begrippen
+           ├→ regels_zoeken → agent …                           leesroute afleidingsregels
            ├→ overzicht_bouwen → verify …                       overzichtsroute
            ├→ [agent ⇄ tools →] annoteer → emit → advance       annotatie-worker
            ├→ werkgebied_intake                                 werkgebied-worker
@@ -36,7 +37,8 @@ ingang ────┬→ agent ⇄ tools [→ sjabloon] → verify ─┬→ co
 - **Antwoord** (vragen): een specialist redeneert en roept getypeerde tools aan tegen de graaf
   (*tool-trace*) → een deterministische **grounding-controle** toetst vindplaatsen en citaten, met zo
   nodig één corrigerende ronde → **finalize** bouwt de bronnenlijst. Rondt het model af met een
-  **sjabloon** ([ADR-008](../../docs/architectuur/adr-008-antwoordsjablonen.md), nu voor `begrip`), dan vult
+  **sjabloon** ([ADR-008](../../docs/architectuur/adr-008-antwoordsjablonen.md); onder meer voor duiding, een bepaling,
+  een begrip, annotaties en afleidingsregels, `agent/sjablonen/`), dan vult
   de code de blokken uit de trace en levert het model alleen de eigen tekst.
 - **Annotatie** (*"annoteer artikel 36 lid 4 van de Invorderingswet 1990"*): de bronnode gericht
   ophalen → deterministische **detectoren** leveren kandidaat-fragmenten → een kleine **classifier**
@@ -48,7 +50,7 @@ ingang ────┬→ agent ⇄ tools [→ sjabloon] → verify ─┬→ co
   `hergebruik: "opnieuw"` vraag je om een nieuwe ronde. Wijst een opdracht een artikel met leden aan,
   dan krijgt de jurist eerst een keuzekaart. Lex annoteert op verzoek ook een heel werkgebied of de
   bronnen onder de deelvragen, altijd pas na een bevestiging.
-- **Leesroutes**: een vraag óver bestaande annotaties of begrippen. De route zoekt eerst zelf en laat
+- **Leesroutes**: een vraag óver bestaande annotaties, begrippen of afleidingsregels. De route zoekt eerst zelf en laat
   het model daarna formuleren; zoeken is een stap in de keten, geen keuze van het model.
 - **Overzichtsroute** ("welke artikelen gaan over X?"): overzicht en tekst komen deterministisch uit de
   graaf, zonder model.
@@ -67,7 +69,7 @@ De volledige keten en haar regels staan in [`CLAUDE.md`](CLAUDE.md) en in
 ### Specialisten
 
 De centrale agent (`centraal`, met `centraal_breed` voor de tools buiten de kernset) beantwoordt een gewone vraag zelf;
-`duiding` en `algemeen` draaien als subagent, net als de taakprofielen. De twee leesspecialisten horen bij de
+`duiding` en `algemeen` draaien als subagent, net als de taakprofielen. De drie leesspecialisten horen bij de
 deterministische leesroutes. Het profiel `definitie` verviel met de supervisor (ADR-016 §A7): een begripsvraag doet de
 centrale agent. Elk is een **agentprofiel** (ADR-016): een bestand `.claude/lex-agents/<naam>.md` met een
 eigen instructie en een **subset** van de tools, gebundeld in `agent/agentprofielen.py` en geladen door
@@ -79,15 +81,18 @@ eigen instructie en een **subset** van de tools, gebundeld in `agent/agentprofie
 | `algemeen` | Overige juridische vragen. | alle tools |
 | `annotaties_lezen` | Vragen over bestaande annotaties. | `search_annotaties`, `overzicht_annotaties`, `get_annotatie`, `get_annotatiedekking` + de ophaaltools |
 | `begrippen_lezen` | Vragen over vastgelegde begrippen. | `search_begrippen`, `get_begrip`, `zoek_definitie` + de ophaaltools |
+| `regels_lezen` | Vragen over vastgelegde afleidingsregels. | `search_regels`, `get_regel` + de ophaaltools |
 
 De ophaal-agent van de annotatieketen (`retrieval`) krijgt bewust géén `grondslagen`/`geldigheid`: die
 rol wijst een bepaling **aan**, hij duidt haar niet.
 
 ### De toollaag
 
-Het model krijgt geen vrije SPARQL maar 29 getypeerde tools (`agent/tools/`): 21 op de kennisgraaf, 4 op
-de opgeslagen annotaties, 2 op de begrippen en 2 op de Kamerstukken. De annotatie- en begriptools lopen via de
-wetsanalyse-API; de Kamerstuktools staan achter een vlag (hieronder).
+Het model krijgt geen vrije SPARQL maar 46 getypeerde tools (`agent/tools/`, `TOOLS`): 22 op de kennisgraaf, 4 op
+de opgeslagen annotaties, 2 op de begrippen, 2 op de afleidingsregels, 1 op de scenario's, 4 op eigen documenten en
+11 van de bronconnectors (Kamerstukken, Staatsblad en Staatscourant, Rechtspraak, kennisgroepstandpunten en wetgeving
+live). De annotatie-, begrip-, regel-, scenario- en documenttools lopen via de wetsanalyse-API; de documenttools en de
+connectortools staan achter een vlag (hieronder).
 
 - **Zoeken** – `search_wetgeving` (full-text, veldgericht, te beperken tot één regeling of knooptype,
   met paginatie), `semantic_search` (op betekenis, via een GraphDB-similarity-index), `zoek_opbouw`
@@ -103,6 +108,9 @@ wetsanalyse-API; de Kamerstuktools staan achter een vlag (hieronder).
   bepalingniveau), `referenced_by` (inkomend, alleen regelingen).
 - **Context** – `get_context`: een bepaling met haar bevattende delen, leden, verwijzingen in beide
   richtingen en buren, in één query.
+- **Omgeving** – `omgeving`: per soort verbinding van een bepaling (plaats, verwijzingen, beleidsregels,
+  grondslag, wijzigingen, Kamerdossiers, uitspraken, standpunten, kennisbank, documenten) een telling en de eerste
+  paar, met rang en geldigheid; met één soort de rijen.
 - **Definities** – `zoek_definitie` (waar de wet het begrip zelf definieert) en `resolve_begrip` (de
   SKOS-thesaurus; redactionele trefwoorden, géén wettelijke definitie).
 - **Herkomst en tijd** – `grondslagen` (delegatieketen) en `geldigheid` (inwerkingtreding,
@@ -110,6 +118,7 @@ wetsanalyse-API; de Kamerstuktools staan achter een vlag (hieronder).
 - **Annotaties** – `search_annotaties`, `overzicht_annotaties`, `get_annotatie`, `get_annotatiedekking`.
   Elke treffer wordt tegen PostgreSQL geverifieerd.
 - **Begrippen** – `search_begrippen`, `get_begrip`.
+- **Afleidingsregels en scenario's** – `search_regels`, `get_regel`, `get_scenario`.
 - **Introspectie** – `graph_schema`; **laatste redmiddel** – `raw_sparql` (read-only).
 
 `jas_klasse_opvragen` staat daarbuiten en is opt-in per specialist.
@@ -207,6 +216,10 @@ werk door en legt de agent de uitkomst zelf vast.
 | `GET /v1/conversations/{id}/run` | De run waar je op kunt aanhaken, of `null`. |
 | `GET /v1/runs?actief=true` | Je eigen runs die lopen of de laatste 10 minuten eindigden, nieuwste eerst: `[{run_id, conversation_id, status, afgerond_op}]`. Voor de sidebar en de tab; geen rate-limit. |
 | `DELETE /v1/conversations/{id}` | Wist het agent-geheugen van één gesprek (idempotent → 204) en stopt een lopende beurt. |
+| `POST /v1/conversations/verwijderen` | Hetzelfde voor een reeks gesprekken in één verzoek (`ids`); een gesprek met de run van een ander slaat hij over. |
+| `GET /v1/bronnen` | De bronconnectors (ADR-013) en of deze straat ze aanbiedt. |
+| `GET /v1/bronnen/{connector}/stukken/{id}` | Eén stuk van een connector lezen voor het bronvenster van de werkplek (zie CLAUDE.md §*Routering*). |
+| `GET /v1/catalogus`, `GET /v1/catalogus/{soort}/{naam}` | De catalogus van Lex (ADR-014): de onderdelen, en één onderdeel met zijn inhoud. |
 
 **Events.** Antwoord: `status` · `reason` (denkproces) · `token` (eindantwoord) · `sources` ·
 `grounding` · `conversation_id` · `tool_execution` · `overzicht` · `antwoord` (de blokken van een
@@ -284,7 +297,12 @@ Secrets kunnen ook als `<NAAM>_FILE` (pad naar een bestand) worden gezet: `GRAPH
 | `CONNECTOR_KAMERSTUKKEN` | `false` | De bronconnector Kamerstukken (ADR-013): `zoek_kamerstukken` en `get_kamerstuk` op de officiële publicaties van KOOP. Uit = niet aangeboden. |
 | `CONNECTOR_BEKENDMAKINGEN` | `false` | De bronconnector Staatsblad en Staatscourant (ADR-013, fase 1d): `zoek_bekendmakingen` en `get_bekendmaking`, op de SRU van KOOP. Uit = niet aangeboden. |
 | `CONNECTOR_RECHTSPRAAK` | `false` | De bronconnector Rechtspraak (ADR-013, fase 1c): `zoek_uitspraken` (uitspraken die een artikel noemen, uit Linked Data Overheid) en `get_uitspraak` (de tekst, uit de open data van de Rechtspraak). Uit = niet aangeboden. |
+| `CONNECTOR_KENNISGROEPEN` | `false` | De bronconnector Kennisgroepstandpunten (ADR-013): `zoek_standpunten` (in de index in de graaf) en `get_standpunt`. Uit = niet aangeboden. |
+| `CONNECTOR_WETGEVING_LIVE` | `false` | De bronconnector Wetgeving buiten de kennisgraaf (ADR-013): `zoek_regelingen`, `zoek_artikelen` en `get_wettekst`, live bij overheid.nl op een peildatum. Uit = niet aangeboden. |
 | `KAMERSTUKKEN_SRU_URL` | de SRU-dienst van KOOP | Alleen voor een andere SRU-dienst; de documenten komen altijd uit `repository.overheid.nl`. |
+| `RELATIE_VOORSTELLEN` | `false` | Proefvlag (ADR-011): de annotatieketen stelt deterministisch relaties tussen haar voorstellen voor (`jas_pipeline/relaties.py`). |
+| `CONTENTTOETS` | `false` | Proefvlag (plan contenttoets): de route `/contenttoets` met het profiel `contenttoets`. Uit zegt Lex het in een vaste zin. |
+| `ANKERSTAP` | `false` | Proefvlag (plan kennis-retrieval, X2a): wat de vraag letterlijk noemt als regel in de beurtcontext van de centrale agent (`agent/anker.py`). |
 | `AZURE_FOUNDRY_API_KEY` *(verplicht)* | – | Azure-AI-Foundry-key. |
 | `AZURE_FOUNDRY_BASE_URL` *(verplicht)* | – | Foundry-endpoint **met** `/anthropic`-suffix. |
 | `LLM_MODEL` | `claude-sonnet-4-6` | Draagt de classifier, de reviewer en de QA-specialisten; die hebben bewust geen eigen knop. |

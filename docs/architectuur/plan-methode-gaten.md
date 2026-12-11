@@ -4,6 +4,11 @@
 wat er staat en stelt een volgorde voor. Activiteit 6 (het kennismodel: feitmodel, regelmodel, procesmodel) valt
 buiten dit plan, net als buiten de skill.
 
+**Stand 12 dec 2026:** fase 1–5 zijn gebouwd en op acceptatie, 7–8 dec 2026: fase 1 en 2a–2c-1 (#2173), 2c-2 tot en
+met 2e (#2180), fase 3 (#2190, #2191), fase 4 (#2203, #2207, #2212, #2213) en fase 5 (#2220, #2224), met de metingen
+van 5c en 5e (#2225, #2226). Daarna de fixrondes voor 5c en 5e (#2232, #2241, #2243, #2245, #2249) met hun nametingen.
+Open volgens §4 *Later of in een ander spoor*: G9, G14 en G15.
+
 > **Over het materiaal.** Het boek (M01), de Handleiding (M02) en de Leidraad (M03) zijn van derden en staan niet in
 > deze repo. Dit plan beschrijft ze in eigen woorden, met een vindplaats (hoofdstuk, paragraaf, deelactiviteit of
 > pagina). De codes M01–M16 en P01–P24 zijn die van het bronregister van de skill

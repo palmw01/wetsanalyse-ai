@@ -5,6 +5,13 @@ gelezen, nog niets gebouwd. Aanleiding: het denkproces stond bij een antwoord bo
 een ander label, omdat elke soort Lex-beurt zijn kop zelf opbouwde (opgelost met `LexRij`, vormtest `app/lexRij.test.ts`).
 Dit plan zoekt de andere plekken waar één patroon met de hand en in eigen Tailwind-klassen terugkomt.
 
+**Stand 12 dec 2026:** voor alle twaalf patronen uit het overzicht staat er sinds 15 nov 2026 een gedeelde vorm:
+`PaneelChip` (1c837999), `LaadStand` (9d1b9016), `Melding` met strook en `MeldingActie` (d14c74bd), `Leeg` en
+`LeegWaarde` (5e94b7ba), `OverzichtKaart` en `OverzichtSkelet` (931216df), `Uitklap` (e1b5a2be), de kop van een venster
+(835b07bf), `lib/datum.ts` (2a661da2), `Denkt` (0c331899), `lib/kopieer.ts` (6f129241), de tokens `text-2xs`/`text-3xs`
+(130f6f43) en `aantal()` (0129ece3). Een gedeelde `KopieerKnop` is er niet: die staat alleen in `ThreadRij.tsx`. Of
+elke oude variant weg is, is hier niet nagegaan.
+
 Het kernprincipe staat in `frontend/CLAUDE.md` §*Generieke componenten*: één component per patroon, de oude varianten
 verdwijnen en een vormtest in `app/*.test.ts` bewaakt dat ze niet terugkomen. Wat al bewaakt wordt (knoppen en labels,
 het menu ⋯, de paneelkop, KeuzeRij, KaartActies, BlokKop, herkomst, wettekst, ingangen, Vraag Lex, het denkproces, de

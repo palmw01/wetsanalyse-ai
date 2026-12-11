@@ -11,10 +11,11 @@ wie code wijzigt staan in [`CLAUDE.md`](CLAUDE.md).
 |---|---|
 | `/workbench` (`/` leidt hierheen) | Eén gespreksvenster voor vragen en werk: bepalingen laten annoteren, een werkgebied samenstellen, bronnen per deelvraag kiezen, begrippen uitwerken. Wat een beurt oplevert (een *artefact*) opent naast het gesprek, met een versiekiezer. |
 | `/annotaties` | Overzicht van de gedeelde annotaties. `/annotaties/node` toont één bronnode-annotatie, `/annotaties/element/[id]` één markering. |
-| `/werkgebieden` | Overzicht, en per werkgebied de tabs Overzicht, Gesprekken, Bronnen, Artefacten en Historie, met detailpagina's voor deelvragen, begrippen en het dossier. Aanmaken gaat via Lex. |
+| `/werkgebieden` | Overzicht, en per werkgebied de tabs Overzicht, Gesprekken, Bronnen, Artefacten en Historie (met de proefvlag `documenten` ook Documenten), met detailpagina's voor deelvragen, begrippen en het dossier. Aanmaken gaat via Lex. |
 | `/begrippen` | Begrippen over alle werkgebieden heen; `/begrippen/[id]` is de pagina van een generiek begrip. |
+| `/afleidingsregels` | De afleidingsregels over alle werkgebieden heen. |
 | `/bronnen?bron_iri=…` | De pagina van één bepaling: wettekst met markeringen en wat de kennisgraaf erover weet. |
-| `/instellingen/*` | Dialoog over de werkplek: account (wachtwoord, 2FA, verbruik), berichten en voor beheerders modelprofielen, gebruikers, aanvragen, API-tokens, berichtenbeheer en feedback. `/beheer` en `/account` leiden door naar de juiste tab. |
+| `?instellingen=<tab>` | Pop-up over de pagina waar je bent: Persoonlijk (account, beveiliging met 2FA, verbruik, berichten, …), Aanpassingen (methodes, agents, connectors, plugins, voor beheerders modellen) en voor beheerders Beheer (gebruikers, aanvragen, API-tokens, berichtenbeheer, feedback, …). `/instellingen/*`, `/beheer` en `/account` leiden door naar de werkplek met het venster open. |
 | `/login`, `/login/2fa`, `/setup`, `/registreren`, `/disclaimer` | Inloggen, de eerste beheerder, toegang aanvragen en de disclaimer. |
 
 ## Architectuur: BFF met server-side token

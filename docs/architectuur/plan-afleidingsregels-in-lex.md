@@ -7,6 +7,11 @@ de regels van het team voor Termijnen (`afleidingsregels-termijnen-team.md`, PR 
 [ADR-009](adr-009-werkgebiedrapport.md), [ADR-016](adr-016-centrale-agent-en-werkplaats.md),
 [artefacten-langs-claude.md](artefacten-langs-claude.md) en [bronselectie-per-deelvraag.md](bronselectie-per-deelvraag.md).
 
+**Stand 12 dec 2026:** R0 ([ADR-018](adr-018-afleidingsregels.md), #1767; bijlage A #1771), R1 (#1768), R2 (#1770),
+R3 (#1774) en R4 (#1781) zijn gebouwd. R5, de regels-agent zonder model met `werkvoortgang`, kwam met methode-gaten
+fase 4 (#2207) en is bijgesteld in #2212; `opstellen` haalt de drempel nog niet en heet een proef. R6 (de modelstappen)
+is niet gebouwd, en de bronselectie (`bronselectie_voortgang`) is nog niet naar `werkvoortgang` verhuisd.
+
 **De mock-ups** van de vier richtingen staan in [`media/afleidingsregels-richtingen.html`](media/afleidingsregels-richtingen.html)
 (statische kopie, opent in elke browser) met een schermafbeelding per richting ernaast
 (`media/afleidingsregels-richting-a.png` tot en met `-d.png`).

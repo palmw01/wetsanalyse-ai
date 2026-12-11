@@ -3,6 +3,9 @@
 Stand: besloten, 10 dec 2026 (de vier keuzes volgens de aanbeveling; nog niets gebouwd). Aanleiding: een vraag van de gebruiker over het artefact *JAS-annotaties* in een
 werkgebied: "het voelt alsof hier dezelfde functionaliteit zit als in het begrippenkader".
 
+**Stand 12 dec 2026:** A1–A6 zijn gebouwd, in één bundel (#2267, 10 dec 2026); het nalopen van het annotatieoverzicht
+volgde in #2269.
+
 ## Aanleiding
 
 De methode heeft twee aparte stappen.

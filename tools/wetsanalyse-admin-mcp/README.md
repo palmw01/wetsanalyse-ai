@@ -2,8 +2,8 @@
 
 Een **stdio-MCP-server** die de bestaande admin-API van de Wetsanalyse-webapp (`/v1/admin/*`) als
 agent-tools ontsluit, zodat een MCP-client (Claude Code) de app kan configureren en de
-annotatiekwaliteit kan inzien: modelprofielen, gebruikers, de genereerbare API-tokens (read) en twee
-annotatie-controles. Het *wrapt* de admin-API – er is geen tweede configuratie-API. De code is één
+annotatiekwaliteit kan inzien: modelprofielen, gebruikers, de genereerbare API-tokens (read), de
+bronconnectors en modelkeuzes (read) en twee annotatie-controles. Het *wrapt* de admin-API – er is geen tweede configuratie-API. De code is één
 bestand: `src/index.ts`.
 
 Draait **lokaal** (op jouw machine) wanneer je Claude Code draait en praat met de API met een
@@ -16,6 +16,7 @@ het token wordt nooit gelogd.
 |---|---|---|
 | annotatiekwaliteit | `annotatie_statistiek` (optioneel `limit`), `annotatie_graafcontrole` (optioneel `shacl`) | `GET /v1/admin/annotatie-statistiek`, `GET /v1/admin/annotatie/graafcontrole` |
 | modelprofielen | `list_profiles`, `get_profile`, `upsert_profile`, `set_default_profile`, `test_profile`, `delete_profile` | `/v1/admin/profiles[/{name}[/default\|/test]]` |
+| bronconnectors (ADR-013, alleen lezen) | `list_connectors`, `connector_audit` | `/v1/admin/connectors[/{naam}/audit]` |
 | modelkeuzes per agentprofiel en stap (alleen lezen) | `list_modelkeuzes`, `modelkeuze_audit` | `/v1/admin/modelkeuzes[/{sleutel}/audit]` |
 | gebruikers | `list_users`, `create_user` (rol default `analist`), `patch_user` (rol en/of `active`) | `/v1/admin/users[/{userid}]` |
 | API-tokens | `list_api_tokens` (alleen metadata, nooit het token; ook accounttokens, scope `gebruiker`) | `GET /v1/admin/api-tokens` |

@@ -5,6 +5,13 @@ Status: **aanvaard voor acceptatie (1 dec 2026); fase 1 (api), fase 2 (graph-qa)
 [ADR-013](adr-013-connectors-en-externe-bronnen.md), [ADR-015](adr-015-contextbeheer.md),
 [ADR-016](adr-016-centrale-agent-en-werkplaats.md)
 
+**Stand 12 dec 2026:** ook gebouwd, nog steeds achter de proefvlag `documenten` (alleen acceptatie): fase 6, het
+paginabeeld (#2020); fase 4a opschonen na verwijderen (#2028), 4b de virusscan (#2031), 4c TXT, Markdown en DOCX
+(#2034), afgerond met #2050; 4d (Docling) bleef na een meting uit. Uit fase 5: 5a de meting (#2067), 5b de OF-terugval
+en Lex zoekt eerst (#2071), 5e delen in een werkgebied (#2067), 5f de kennisbank (#2077; `api/app/kennisbank.py`) en 5g
+(#2086, #2087); embeddings (5c, 5d) en `pg_trgm` zijn niet gebouwd. Zie §*Stand van de bouw* en
+[`plan-documenten-fase5.md`](plan-documenten-fase5.md).
+
 Dit document legt het ontwerp en de volgorde vast. De keuzes K1–K11 zijn op 1 dec 2026 door de
 gebruiker besloten, allemaal volgens het voorstel (§*Keuzes*). Fase 1 (de api) en fase 2 (graph-qa) zijn gebouwd; wat er staat en waar het
 afwijkt, staat in §*Stand van de bouw*. Productie volgt zodra het op acceptatie allemaal werkt (K11); dat is een latere stap.

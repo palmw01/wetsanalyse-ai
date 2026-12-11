@@ -4,6 +4,13 @@ Status: **concept, wacht op akkoord**. Fase 2 wacht ook op het besluit over ADR-
 [onderzoek connectors en externe bronnen](onderzoek-connectors-en-bronnen-2026-11.md) · Hangt samen met:
 [ADR-007](adr-007-llm-pad-en-verwerker.md), [ADR-008](adr-008-antwoordsjablonen.md), [ADR-010](adr-010-agentarchitectuur.md)
 
+**Stand 12 dec 2026:** fase 1 is gebouwd. 1a en 1b in de PR's 1–5 van dit ADR: de externe vindplaats in
+`packages/bronmodel` (8f5e126d), Kamerstukken (be5102e7), de bronnen van een beurt (baa0da26), het register met de
+beheertab (`api/app/connectors.py`, 731bdc83) en het menu *Bronnen en tools* (46d09c32). Daarna de bronconnectors
+Rechtspraak (1c, a16832d1), Staatsblad en Staatscourant (1d, e434431b), Wetgeving buiten de kennisgraaf (1e, 4675eeb4)
+en Kennisgroepstandpunten (1f, 9c6a039a); alle vijf staan in `bronmodel.connectors`. Niet gebouwd: EUR-Lex (1c) en
+fase 2 (contextconnectors, die op ADR-007 wacht).
+
 ## Context
 
 De gebruiker wil dat connectors werken zoals in Claude:

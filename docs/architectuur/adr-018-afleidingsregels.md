@@ -9,6 +9,13 @@ richting, §13 het bouwplan, R0), [ADR-011](adr-011-relaties-tussen-markeringen.
 [`references/afleidingsregels.md`](../../.claude/skills/wetsanalyse/references/afleidingsregels.md) (PR #1766),
 `plan-lessen-e2e-termijnen.md` (PR #1764).
 
+**Stand 12 dec 2026:** R1 de regel als object in de api (#1768; `api/app/regel_store.py`), R2 de regelkaart, de keten
+en het overzicht (#1770), R3 open punten op de regel (#1774) en R4 het importscript voor Termijnen (#1781) zijn
+gebouwd. R5, de regels-agent zonder model met `werkvoortgang`, kwam in #2207 en is in #2212 bijgesteld; de taak
+`opstellen` haalt de drempel van bijlage A §7.4 nog niet en heet een proef. Het doorrekenen staat in
+`api/app/regel_rekenen.py` (methode-gaten fase 5a, #2220). De modelstappen van R6 (`REGEL_KEUZES`, `REGEL_SOORT`,
+`REGEL_VOORBEELD`) zijn niet gebouwd.
+
 ## Context
 
 Lex dekt activiteit 1 tot en met 3a: werkgebied, markeren en relaties, begrippen. Deelactiviteit 3b, de

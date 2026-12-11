@@ -2,6 +2,11 @@
 
 Status: **concept, wacht op akkoord**. Datum: 2026-11-12.
 
+**Stand 12 dec 2026:** C1, C2, C5 en C6 zijn gebouwd (5be209df, a838ec9f, eeba7121, 24cc6b68, 12 nov 2026):
+`tools/graph-qa/agent/catalogus.py` en `GET /v1/catalogus` met de BFF. De verdere stappen staan in de tabel *Stand* van
+[catalogus.md](catalogus.md). C7 werd gebouwd (973f8f92, 983c869c) en is met het besluit van 15 nov 2026 weer weg. De
+pagina *Werkwijze van Lex* uit C6 bestaat niet meer: `/werkwijze` verwijst naar Instellingen › Aanpassingen.
+
 Hangt samen met [ADR-005](adr-005-vraag-lex-en-agents.md), [ADR-008](adr-008-antwoordsjablonen.md),
 [ADR-010](adr-010-agentarchitectuur.md), [ADR-012](adr-012-multi-agent-regie.md) en [ADR-013](adr-013-connectors-en-externe-bronnen.md).
 

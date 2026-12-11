@@ -1,7 +1,8 @@
-# Wetsanalyse
+# Lex – wetsanalyse met een agent
 
 Agent-platform dat Nederlandse wet- en regelgeving brongetrouw en traceerbaar duidt volgens de methode
-Wetsanalyse en het Juridisch Analyseschema (JAS).
+Wetsanalyse en het Juridisch Analyseschema (JAS). **Lex** is de agent waarmee de jurist werkt; de repository heet
+`wetsanalyse-ai`.
 
 > [!NOTE]
 > **Status: werkend prototype in actieve ontwikkeling.** Acceptatie en productie draaien met proefdata.
@@ -15,41 +16,58 @@ moet expliciet maken wie het rechtssubject is, welke voorwaarden gelden, welke t
 begrip gedefinieerd staat. Dat gebeurt nu grotendeels in Word en in hoofden: het kost veel tijd, het
 resultaat is moeilijk herleidbaar naar de wettekst, en bij een wetswijziging begint het opnieuw.
 
-Dit platform is voor juristen en analisten die dat werk doen volgens de methode Wetsanalyse (Ausems,
-Bulles & Lokin). Het uitgangspunt is dat **de AI produceert en de mens beoordeelt**:
+Dit platform is voor juristen, analisten, gegevens- en regelspecialisten die dat werk doen volgens de methode
+Wetsanalyse (Ausems, Bulles & Lokin). Het uitgangspunt is dat **de AI produceert en de mens beoordeelt**:
 
 - **Brongetrouw.** Alleen letterlijk opgehaalde wettekst. Elk voorstel is herleidbaar naar artikel, lid
   en `bronreferentie` (jci-uri).
 - **Traceerbaar.** Elke beslissing van de jurist landt in een append-only auditlog.
 - **Geen schijnzekerheid.** Twijfel en aannames worden zichtbaar gemaakt, niet weggepoetst. Het platform
   is een hulpmiddel voor de jurist, geen vervanger.
+- **Code beslist, het model formuleert.** Routes, fragmentgrenzen, ankers, bronnenlijsten, overzichten en de
+  controle op citaten komen uit code; een taalmodel kiest een label, stelt iets voor of formuleert, en alleen in een
+  afgebakende stap. Dat maakt de uitkomst controleerbaar en herhaalbaar waar het kan.
 
 ## Wat je ermee doet
 
-Alles begint in één gesprek met de agent **Lex**, en wat Lex oplevert opent naast dat gesprek om te
-beoordelen.
+Alles begint in één gesprek met **Lex**, en wat Lex oplevert – een annotatie, een werkgebied, een bronselectie,
+een begrip, een afleidingsregel, een scenario – opent naast dat gesprek om te beoordelen.
 
-1. **Vragen stellen over wetgeving.** Lex antwoordt vanuit de kennisgraaf, met bronnen uit wat hij
-   werkelijk ophaalde en een controle op elk citaat.
-2. **Een werkgebied samenstellen** (activiteit 1). Met vraagkaarten leg je naam, aanleiding, doel,
-   analysevraag, praktijkvoorbeeld, deelvragen en afbakening vast.
+**Gerealiseerd** (op `master` en dus op acceptatie; productie loopt achter tot de volgende tag – de juridische
+scenario's, de herleiding en de werkgebiedtoets staan sinds 8 dec 2026 alleen op acceptatie):
+
+1. **Vragen stellen over wetgeving.** Lex antwoordt vanuit de kennisgraaf, met vaste antwoordsjablonen, bronnen uit
+   wat hij werkelijk ophaalde en een controle op elk citaat. Overzichten ("welke artikelen gaan over X?") komen
+   zonder model uit de graaf.
+2. **Een werkgebied samenstellen** (activiteit 1). Met vraagkaarten leg je naam, aanleiding, doel, analysevraag,
+   praktijkvoorbeeld, juridisch scenario, deelvragen, afbakening, zoekbereik en gebeurtenis vast.
 3. **Bronnen kiezen per deelvraag.** Lex zoekt kernbepalingen en wat eraan hangt; jij neemt op of sluit uit.
-4. **Bepalingen annoteren** (activiteit 2). Detectoren bepalen de fragmentgrenzen en de mogelijke klassen,
-   een kleine classifier kiest in de dertien JAS-klassen, en een gerichte reviewer kijkt alleen naar
-   twijfelgevallen. Jij keurt goed, corrigeert of wijst af.
-5. **Begrippen formuleren** (begin van activiteit 3). Begripskaarten rusten op annotatiepassages, met
-   beoordeling, historie, relaties en een NL-SBB-export. Een begrip kan generiek worden en boven de
+4. **Bepalingen annoteren** (activiteit 2). Detectoren bepalen de fragmentgrenzen en de mogelijke klassen, een
+   kleine classifier kiest in de dertien JAS-klassen, en een gerichte reviewer kijkt alleen naar twijfelgevallen.
+   Jij keurt goed, corrigeert of wijst af.
+5. **Begrippen formuleren** (activiteit 3a). Begripskaarten rusten op annotatiepassages, met beoordeling, historie,
+   relaties en opvolging, en gaan als NL-SBB-begrippenkader de graaf in. Een begrip kan generiek worden en boven de
    werkgebieden staan.
+6. **Afleidingsregels vastleggen** (activiteit 3b). Een regel is een eigen object met dragers in de gemarkeerde
+   formuleringen, een afgeleide regeltekst, een poort, narekenen met voorbeelden en open punten voor de
+   interpretatiekeuzes. Lex inventariseert de regels en toetst ze op volledigheid.
+7. **Scenario's en controle.** Juridische scenario's (het pad van één burger of bedrijf), de herleiding van het
+   dossier, de werkgebiedtoets en validatiegevallen. Het werkgebied gaat als rapport naar PDF of JSON.
+8. **Grotere opdrachten verdelen.** Lex kan een regie over deelgesprekken per deelvraag voorstellen, of subagents
+   inzetten; altijd pas na jouw bevestiging.
 
-> [!IMPORTANT]
-> **Scope: activiteit 2, en het begin van activiteit 3.** Afleidingsregels en de
-> RegelSpraak-formalisering zijn *niet* gebouwd. De annotatiecontracten dragen `scope: "act2"`.
+**In ontwikkeling** (proefvlaggen, alleen op acceptatie): eigen documenten uploaden en een kennisbank (ADR-019), de
+contenttoets (content toetsen tegen de bron), de werkplaats (zelf skills en agentprofielen maken, ADR-016) en
+relatievoorstellen uit de annotatieketen. Het opstellen van regels door Lex staat erin, maar meldt zichzelf als proef. Externe bronnen (rechtspraak,
+Kamerstukken, Staatsblad en Staatscourant, kennisgroepen) zet een beheerder per connector aan (ADR-013).
+
+**Nog niet gebouwd:** de formalisering in RegelSpraak. Wat verder openstaat, houdt [`docs/PLAN.md`](docs/PLAN.md) bij.
 
 ## Opbouw
 
 De webapp is de enige die een mens ziet. Zij praat met de API voor alles wat bewaard moet blijven, en
-rechtstreeks met de agent voor de lopende beurt (SSE). De API is de waarheid over annotaties en
-begrippen (PostgreSQL) en projecteert ze naar de graaf.
+met de agent voor de lopende beurt (SSE, via haar eigen server). De API is de waarheid over annotaties,
+begrippen, regels en werkgebieden (PostgreSQL) en projecteert ze naar de graaf.
 
 ```mermaid
 flowchart TB
@@ -88,12 +106,13 @@ Per straat draaien vijf container apps (frontend, api, graph-qa, GraphDB, OTel-c
 |---|---|---|
 | **frontend** | [`frontend/`](frontend/README.md) | Next.js-webapp en BFF: de werkplek, annotaties, werkgebieden, begrippen, login en beheer. |
 | **wetsanalyse-api** | [`api/`](api/README.md) | Headless FastAPI. Annotaties, werkgebieden, begrippen, gesprekken, gebruikers, modelprofielen, tokenbudget. |
-| **graph-qa (Lex)** | [`tools/graph-qa/`](tools/graph-qa/README.md) | De agent: één LangGraph-graaf met een supervisor boven de routes voor antwoorden, annoteren, werkgebieden, bronselectie en begrippen. |
+| **graph-qa (Lex)** | [`tools/graph-qa/`](tools/graph-qa/README.md) | De agent: één LangGraph-graaf. Een ingang kiest in code de route; anders beantwoordt een centrale agent de vraag of draagt hij haar over aan de keten voor annoteren, werkgebieden, bronselectie, begrippen of regels. |
 | **bwb-import** | [`tools/bwb-import/`](tools/bwb-import/README.md) | Haalt wettekst bij overheid.nl en schrijft RDF naar GraphDB, per wet idempotent. |
 | **bronmodel** | [`packages/bronmodel/`](packages/bronmodel/README.md) | Gedeeld Python-pakket: bronboom, snapshot-ID's, teksthashes en tekstankers. |
 | **uitrol** | [`deploy/azure/`](deploy/azure/README.md) | Bicep voor de straten, GraphDB 11.4 met de ingebouwde MCP-server, en Grafana. |
 | **de skill** | [`.claude/skills/wetsanalyse/`](.claude/skills/wetsanalyse/SKILL.md) | De JAS-methode als inhoudelijke bron, en build-input van graph-qa. |
 | **MCP-hulpmiddelen** | [`admin`](tools/wetsanalyse-admin-mcp/README.md) · [`acceptatie`](tools/wetsanalyse-acceptatie-mcp/README.md) | De admin-API als tools, en de webapp op acceptatie bedienen zoals een gebruiker. |
+| **lex-bench** | [`tools/lex-bench/`](tools/lex-bench/README.md) · [`docs/lex-bench/`](docs/lex-bench/README.md) | De benchmark van Lex tegen een teamverwachting. |
 | **nl-sbb-begrip** | [`tools/nl-sbb-begrip/`](tools/nl-sbb-begrip/README.md) | Side project: één NL-SBB-definitie als losse bestanden. |
 
 De naam **Lex** is wat de gebruiker ziet; de code, het image en de env-variabelen heten `graph-qa`.
@@ -108,7 +127,9 @@ De naam **Lex** is wat de gebruiker ziet; de code, het image en de env-variabele
 | **bron** | Eén `bwbId` + `artikel` + optioneel `lid`. De kleinste citeerbare eenheid. |
 | **bronnode** | Een artikel, lid of onderdeel in de graaf. Een annotatielaag hoort bij precies één bronnode. |
 | **begrip** | Een door de analist geformuleerde betekenis, gekoppeld aan de passages die haar dragen. Een analyse-uitkomst, geen wettelijke definitie. |
-| **artefact** | Wat een beurt van Lex oplevert en naast het gesprek opent: annotatie, werkgebied, deelvraag, bronselectie, begrip of begrippenvoorstellen. |
+| **afleidingsregel** | Een regel die uit gemarkeerde formuleringen volgt (activiteit 3b): uitvoer, gevallen, voorwaarden, met open punten voor de interpretatiekeuzes. |
+| **artefact** | Wat een beurt van Lex oplevert en naast het gesprek opent: annotatie, werkgebied, deelvraag, bronselectie, begrip(pen), regel(s), scenario('s) of een regie. |
+| **centrale agent** | Het deel van Lex dat een vraag zelf beantwoordt of overdraagt aan een keten, als geen vaste route in code past. |
 | **grounding** | Deterministische controle of elke vindplaats en elk citaat uit wat Lex ophaalde komt. |
 | **straat** | Een zelfstandige omgeving op Azure: *acceptatie* of *productie*. |
 
@@ -157,17 +178,20 @@ beheerder aanmaakt. Beheer vraagt daarna 2FA, en daarvoor moet `LLM_CONFIG_SECRE
 
 ## Ontwikkelen
 
-Lees eerst [`CLAUDE.md`](CLAUDE.md): dat is het overzicht voor wie code wijzigt, met per onderdeel een
-eigen `CLAUDE.md` ([api](api/CLAUDE.md) · [frontend](frontend/CLAUDE.md) ·
-[graph-qa](tools/graph-qa/CLAUDE.md)). Bouwen en testen staan in de README van elk onderdeel.
+Lees eerst [`CLAUDE.md`](CLAUDE.md): het overzicht voor wie code wijzigt (mens of agent), met per onderdeel een
+eigen `CLAUDE.md` met de regels die je niet breekt ([api](api/CLAUDE.md) · [frontend](frontend/CLAUDE.md) ·
+[graph-qa](tools/graph-qa/CLAUDE.md)). Hoe elk domein, elke keten en elk scherm werkt staat in
+[`docs/componenten/`](docs/componenten/); bouwen en testen in de README van elk onderdeel.
 
 ```bash
 git config core.hooksPath .githooks     # eenmalig per kloon: de pre-push-hook draait de suites die je raakt
 ```
 
 De verplichte PR-check `poort` draait ook alleen de suites van wat je raakt, plus de contract- en vormtests
-in `scripts/kruistests.sh`. Twee bestanden zijn gegenereerd uit de skill: wil je het gedrag van de agent
-bijsturen, bewerk dan de markdown en draai het script (zie [`CLAUDE.md`](CLAUDE.md)).
+in `scripts/kruistests.sh`, en SonarQube Cloud eist 80% dekking op nieuwe code. Een reeks bestanden is gegenereerd
+uit de methode-skill en de agentprofielen: wil je het gedrag van de agent bijsturen, bewerk dan de markdown en draai
+het script (zie [`CLAUDE.md`](CLAUDE.md) §*De methode-skills*). De hele ontwikkelstraat staat in
+[`docs/ontwikkelstraat.md`](docs/ontwikkelstraat.md).
 
 ## Uitrollen
 
@@ -187,12 +211,15 @@ blijft handmatig via `azure-infra.yml`. Het runbook staat in
 - **Netwerkgrens.** GraphDB draait zonder eigen security en is alleen binnen de Container Apps Environment
   bereikbaar; `poort` bewaakt dat. De api is alleen op acceptatie publiek.
 - **De repo is publiek.** Een CI-guard blokkeert hostnamen, interne IP's en machinenamen.
-- **Afhankelijkheden.** `pip-audit` bij de Python-onderdelen en `npm audit` bij de frontend, Trivy met een
-  gate op HIGH en CRITICAL op alle images, en wekelijks Dependabot.
+- **Afhankelijkheden en code.** `pip-audit` bij de Python-onderdelen en `npm audit` bij de frontend, Trivy met een
+  gate op HIGH en CRITICAL op alle images, wekelijks Dependabot, CodeQL en SonarQube Cloud.
+- **Begrensd gebruik.** Een tokenbudget per gebruiker en rol; Lex mag van de api alleen de routes op een vaste
+  lijst aanroepen.
 
 ## Beperkingen
 
-- **Geen afleidingsregels en geen RegelSpraak.** Die horen nog niet tot de functionaliteit.
+- **Geen RegelSpraak.** De afleidingsregels staan in natuurlijke taal; formalisering hoort nog niet tot de
+  functionaliteit.
 - **De graaf op Azure is niet-persistent.** GraphDB kan geen netwerkschijf gebruiken. De graaf is volledig
   reproduceerbaar uit overheid.nl en vult zichzelf: na een deploy, wekelijks, en via de graafwacht binnen
   een kwartier na verlies. Tot dan is hij leeg.
@@ -210,6 +237,8 @@ blijft handmatig via `azure-infra.yml`. Het runbook staat in
 |---|---|
 | [`docs/README.md`](docs/README.md) | Wegwijzer door `docs/`: bron van derden, specificatie, plan, meting of runbook |
 | [`docs/PLAN.md`](docs/PLAN.md) | Het plan: open sporen en open keuzes |
+| [`docs/componenten/`](docs/componenten/) | Hoe elk domein van de api, elke keten van Lex en elk scherm werkt |
+| [`docs/ontwikkelstraat.md`](docs/ontwikkelstraat.md) | Workflows, de verplichte poort, het kwaliteitsrapport en de infra |
 | [`docs/architectuur/annotatieketen.md`](docs/architectuur/annotatieketen.md) | Hoe de annotatieketen nu werkt |
 | [`docs/architectuur/annotatie-bronnodes.md`](docs/architectuur/annotatie-bronnodes.md) | Het contract van de annotaties op bronnodes |
 | [`docs/architectuur/bronselectie-per-deelvraag.md`](docs/architectuur/bronselectie-per-deelvraag.md) | De bronselectie per deelvraag |
