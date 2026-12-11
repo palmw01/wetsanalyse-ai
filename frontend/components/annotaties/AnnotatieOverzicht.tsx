@@ -91,7 +91,8 @@ export function AnnotatieOverzicht({ werkgebiedId, weergave, onWeergave, extra }
 
   const metWg = !!werkgebiedId;
   const alles = docs ?? [];
-  const open = wg ? openEenheden(wg.eenheden) : [];
+  // Door mij bewerkt: een bepaling die nog niet geannoteerd is, heeft niemand bewerkt (de api filtert alleen de lagen).
+  const open = wg && !alleenMijn ? openEenheden(wg.eenheden) : [];
   const gezocht = zoek(alles, term);
   const getoond = gezocht.filter((d) => inWeergave(d, weergave));
   const openGetoond = zoekOpen(open, term).filter((e) => openInWeergave(e, weergave));

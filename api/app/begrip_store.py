@@ -1510,6 +1510,8 @@ async def generiek_veranderd(conn, werkgebied_id: str, begrip_id: str | None = N
     for x in (await conn.execute(q)).all():
         toen = (await conn.execute(select(r.c.inhoud).where(r.c.begrip_id == x.id, r.c.revisie == x.gezien_revisie))).scalar()
         toen, nu = slank(toen or {}), slank(x.inhoud)
+        # De startmigratie haalde de slotpunt alleen uit de huidige inhoud, niet uit de revisies: een punt telt niet.
+        toen["definitie"] = zonder_slotpunt(toen.get("definitie") or "")
         velden = [v for v in INHOUD_VELDEN if (toen.get(v) or None) != (nu.get(v) or None)]
         opvolger = None
         if x.status == "vervangen":

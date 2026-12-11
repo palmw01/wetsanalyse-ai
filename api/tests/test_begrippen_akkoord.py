@@ -259,10 +259,11 @@ async def test_een_akkoord_zonder_reden_accordeert_als_de_poort_het_toelaat(clie
     """De reden is optioneel (besluit gebruiker 10 dec 2026): de poort beslist, niet een leeg veld."""
     ids, wg, _ = await _voorstel(client, lambda ids: _alfa(ids, definitie="Alfa Alfa", definitie_vindplaats=LID1))
     await _keur_goed(ids["alfa1"], ids["alfa2"])
-    r = await _akkoord(client, wg, groep_ids=["Gaaa111"], reden="  ")
+    r = await _akkoord(client, wg, groep_ids=["Gaaa111"], reden="  ", aanpassing={"context": TOELICHTING})
     assert r.status_code == 201, r.text
-    assert "De reden van het accorderen ontbreekt." not in r.json()["poort"]["redenen"]
-    assert r.json()["geaccordeerd"] is r.json()["poort"]["mag"]
+    assert r.json()["poort"]["mag"] is True, r.json()["poort"]
+    assert r.json()["geaccordeerd"] is True
+    assert r.json()["begrip"]["status"] == "geaccordeerd"
 
 
 async def test_een_waarde_landt_bij_het_akkoord_met_de_rol_waarde(client):

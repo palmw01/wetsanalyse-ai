@@ -43,7 +43,7 @@ export function BegripRegel({ werkgebiedId, element }: { werkgebiedId: string; e
           ))}
         </>
       ) : r.soort === "geen" ? (
-        <>Geen begrip: {r.reden} · <Link href={r.href} className={LINK}>Naar de begrippen</Link></>
+        <>{r.reden ? `Geen begrip: ${r.reden}` : "Geen begrip"} · <Link href={r.href} className={LINK}>Naar de begrippen</Link></>
       ) : r.soort === "drager" ? (
         <>Geen eigen begrip: landt bij haar drager · <Link href={r.href} className={LINK}>Naar de begrippen</Link></>
       ) : r.soort === "voorstel" ? (

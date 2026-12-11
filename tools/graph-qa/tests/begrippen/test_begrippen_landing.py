@@ -125,3 +125,24 @@ def test_het_voorstel_noemt_het_anker_van_elke_waarde():
     land = Landing(operator={"o": "som"}, anker={"w": "o", "x": "elders"})
     uit = voorstel(_manifest(), SimpleNamespace(taal=()), ("o",), land=land)
     assert uit == {"naam": "som", "operator": "som", "generiek": True, "waarden": ["w"], "waarde_bij": {"w": "o"}}
+
+
+@pytest.mark.parametrize("code", sorted(__import__("agent.jas_operatoren", fromlist=["OPERATOREN"]).OPERATOREN))
+def test_de_naam_van_een_operatorbegrip_rekent(code):
+    """Een groep operatoren krijgt de naam van de operator ("som", "termijn na"); een geaccordeerd operatorbegrip
+    rekent ook zonder alternatieve termen (review 11 dec 2026: "de operator ‘som’ kent de evaluator niet")."""
+    from agent.jas_operatoren import herken
+
+    assert herken(operatornaam(code)) == code
+
+
+def test_twee_waarden_met_dezelfde_eenheid_zijn_geen_betekenisgroep():
+    """"4 procent" en "8 procent" landen elk bij hun begrip (V1); dezelfde eenheid maakt ze geen term om te vergelijken."""
+    from agent.begrippen_pipeline import signalen
+
+    tekst = "De rente is 4 procent, en na een jaar 8 procent."
+    fs = tuple(Formulering(element_id=e, bron_iri=IRI, start=tekst.index(t), eind=tekst.index(t) + len(t), tekst=t,
+                           jas_klasse="Parameter en parameterwaarde") for e, t in (("p4", "4 procent"), ("p8", "8 procent")))
+    m = Manifest(bronnen=(Bron(bron_iri=IRI, tekst=tekst, bron_hash="h"),), formuleringen=fs)
+    taal = {f.element_id: Taalanalyse(element_id=f.element_id, kern="procent", term="procent") for f in fs}
+    assert signalen.zelfde_term(m, taal) == []

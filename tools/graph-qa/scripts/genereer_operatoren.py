@@ -40,12 +40,16 @@ def normaal(tekst: str) -> str:
 #: patroon → code van de operator (elk patroon hoort bij precies één operator).
 PATROON = {p: code for code, o in OPERATOREN.items() for p in o["patronen"]}
 
+#: de naam van een operatorbegrip (de code met spaties: "termijn na") → code. Een groep operatoren krijgt die naam
+#: (`landing.operatornaam`), dus een geaccordeerd operatorbegrip rekent ook zonder alternatieve termen.
+NAAM = {code.replace("_", " "): code for code in OPERATOREN}
+
 
 def herken(*termen: str) -> str | None:
-    """De code van de operator waarvan een taalpatroon precies een van deze termen is (naam, alternatieve termen), of
-    None. Geen gedeeltelijke treffer: een operator die niet in de tabel staat, rekent de evaluator niet."""
+    """De code van de operator waarvan een taalpatroon of de naam precies een van deze termen is (naam, alternatieve
+    termen), of None. Geen gedeeltelijke treffer: een operator die niet in de tabel staat, rekent de evaluator niet."""
     for t in termen:
-        if (code := PATROON.get(normaal(t))) is not None:
+        if (code := PATROON.get(normaal(t)) or NAAM.get(normaal(t))) is not None:
             return code
     return None
 '''

@@ -40,9 +40,10 @@ from .definities import (
     verwijst_door, verwijzing_na, wettelijke_termen,
 )
 from .model import Bewijs, Hypothese, Manifest, Onderzoek, Polariteit, Sterkte, Taalanalyse
+from .landing import is_waarde
 from .taal import geen_begrip
 
-VERSIE = "5"
+VERSIE = "6"
 
 _AFWIJKING = re.compile(r"\bin afwijking\b.*?\b(?:lid|leden|artikel|artikelen)\b", re.IGNORECASE | re.DOTALL)
 _GELDT_ALS = re.compile(r"\bgeldt\b.*?\bals\s+(?P<term>[\w-]+)", re.IGNORECASE | re.DOTALL)
@@ -79,7 +80,8 @@ def zelfde_term(manifest: Manifest, taal: dict[str, Taalanalyse]) -> list[Signaa
     per: dict[str, list[str]] = {}
     for f in manifest.formuleringen:
         t = taal[f.element_id]
-        if not t.beperkt and not t.zin and not geen_begrip(f, t):
+        # Een waarde of duur ("4 procent") landt bij haar begrip (V1) en is geen term om te vergelijken.
+        if not t.beperkt and not t.zin and not geen_begrip(f, t) and not is_waarde(f):
             per.setdefault(t.term, []).append(f.element_id)
     uit = []
     for term, ids in sorted(per.items()):
@@ -353,7 +355,7 @@ def _termen_met_passages(manifest: Manifest, taal: dict[str, Taalanalyse]) -> di
     per: dict[str, list[str]] = {}
     for f in manifest.formuleringen:
         t = taal[f.element_id]
-        if not t.beperkt and not t.zin and not geen_begrip(f, t):
+        if not t.beperkt and not t.zin and not geen_begrip(f, t) and not is_waarde(f):
             per.setdefault(t.term, []).append(f.element_id)
     return {term: sorted(ids)[:_MAX_PER_TERM] for term, ids in sorted(per.items())}
 

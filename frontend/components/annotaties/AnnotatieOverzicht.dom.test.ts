@@ -82,6 +82,15 @@ describe("AnnotatieOverzicht", () => {
     expect(await screen.findByText("graaf weg (503)")).toBeTruthy();
   });
 
+  it("met Door mij bewerkt geen open eenheden: die heeft niemand bewerkt", async () => {
+    api.lijstWerkgebiedLagen.mockResolvedValue(WG);
+    const { container } = render(h(AnnotatieOverzicht, { werkgebiedId: "wg", weergave: "alles", onWeergave: vi.fn() }));
+    await screen.findByText("Artikel 9, lid 4");
+    fireEvent.click(screen.getByRole("checkbox", { name: /Door mij bewerkt/ }));
+    await waitFor(() => expect(container.querySelector("[data-open-eenheid]")).toBeNull());
+    expect(screen.getByRole("button", { name: /^Nog niet geannoteerd \(0\)/ })).toBeTruthy();
+  });
+
   it("met Door mij bewerkt en niets van jou: geen zin over ontbrekende bronnen", async () => {
     api.lijstWerkgebiedLagen.mockResolvedValue({ ...WG, lagen: [], totaal: 0, eenheden: [], volledig: true });
     render(h(AnnotatieOverzicht, { werkgebiedId: "wg", weergave: "alles", onWeergave: vi.fn() }));
