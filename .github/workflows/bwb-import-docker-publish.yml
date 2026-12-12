@@ -11,6 +11,7 @@ on:
       - "tools/bwb-import/**"
       - "packages/bronmodel/**"
       - "!tools/bwb-import/**/*.md"
+      - "!packages/bronmodel/**/*.md"
       - ".github/workflows/bwb-import-docker-publish.yml"
   workflow_dispatch:
 
