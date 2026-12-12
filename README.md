@@ -54,14 +54,14 @@ Wetsanalyse (Ausems, Bulles & Lokin). Het uitgangspunt: **de AI produceert, de m
 <tr>
 <td width="50%" valign="top">
 
-### 📜 Brongetrouw
+### Brongetrouw
 Alleen letterlijk opgehaalde wettekst. Elk voorstel is herleidbaar naar artikel, lid en `bronreferentie`
 (jci-uri).
 
 </td>
 <td width="50%" valign="top">
 
-### 🔍 Traceerbaar
+### Traceerbaar
 Elke beslissing van de jurist landt in een append-only auditlog.
 
 </td>
@@ -69,14 +69,14 @@ Elke beslissing van de jurist landt in een append-only auditlog.
 <tr>
 <td width="50%" valign="top">
 
-### ⚖️ Geen schijnzekerheid
+### Geen schijnzekerheid
 Twijfel en aannames worden zichtbaar gemaakt, niet weggepoetst. Lex is een hulpmiddel voor de jurist, geen
 vervanger.
 
 </td>
 <td width="50%" valign="top">
 
-### ⚙️ Code beslist, het model formuleert
+### Code beslist, het model formuleert
 Routes, fragmentgrenzen, ankers, bronnenlijsten, overzichten en de controle op citaten komen uit code; een
 taalmodel kiest een label, stelt iets voor of formuleert, en alleen in een afgebakende stap. Dat maakt de
 uitkomst controleerbaar en herhaalbaar waar het kan.
@@ -92,36 +92,36 @@ een begrip, een afleidingsregel, een scenario – opent naast dat gesprek, en ji
 
 ```mermaid
 flowchart LR
-    V(["💬 Vraag<br/>over wetgeving"])
+    V(["Vraag<br/>over wetgeving"])
     W["<b>1</b> · Werkgebied<br/><i>analysevraag, deelvragen</i>"]
     B["Bronselectie<br/><i>per deelvraag</i>"]
     A["<b>2</b> · Annoteren<br/><i>13 JAS-klassen</i>"]
     G["<b>3a</b> · Begrippen<br/><i>NL-SBB</i>"]
     R["<b>3b</b> · Afleidingsregels"]
     S["<b>1c / 4a</b> · Scenario<br/>en controle"]
-    J{{"👩‍⚖️ jurist beoordeelt<br/>→ audit"}}
+    J{{"jurist beoordeelt<br/>→ audit"}}
 
     V -.-> W --> B --> A --> G --> R --> S
     W & B & A & G & R & S -.-> J
 ```
 
-### ✅ Gerealiseerd
+### Gerealiseerd
 
 Op `master` en dus op acceptatie; productie loopt achter tot de volgende tag – de juridische scenario's, de
 herleiding en de werkgebiedtoets staan sinds 8 dec 2026 alleen op acceptatie.
 
-| | Activiteit | Wat Lex doet |
-|---|---|---|
-| 💬 | **Vragen over wetgeving** | Antwoordt vanuit de kennisgraaf, met vaste antwoordsjablonen, bronnen uit wat hij werkelijk ophaalde en een controle op elk citaat. Overzichten ("welke artikelen gaan over X?") komen zonder model uit de graaf. |
-| 🗂️ | **Werkgebied** (activiteit 1) | Met vraagkaarten leg je naam, aanleiding, doel, analysevraag, praktijkvoorbeeld, juridisch scenario, deelvragen, afbakening, zoekbereik en gebeurtenis vast. |
-| 📚 | **Bronselectie** | Lex zoekt per deelvraag kernbepalingen en wat eraan hangt; jij neemt op of sluit uit. |
-| 🖍️ | **Annoteren** (activiteit 2) | Detectoren bepalen de fragmentgrenzen en de mogelijke klassen, een kleine classifier kiest in de dertien JAS-klassen, en een gerichte reviewer kijkt alleen naar twijfelgevallen. Jij keurt goed, corrigeert of wijst af. |
-| 🏷️ | **Begrippen** (activiteit 3a) | Begripskaarten rusten op annotatiepassages, met beoordeling, historie, relaties en opvolging, en gaan als NL-SBB-begrippenkader de graaf in. Een begrip kan generiek worden en boven de werkgebieden staan. |
-| 🧮 | **Afleidingsregels** (activiteit 3b) | Een regel is een eigen object met dragers in de gemarkeerde formuleringen, een afgeleide regeltekst, een poort, narekenen met voorbeelden en open punten voor de interpretatiekeuzes. Lex inventariseert de regels en toetst ze op volledigheid. |
-| 🧪 | **Scenario's en controle** | Juridische scenario's (het pad van één burger of bedrijf), de herleiding van het dossier, de werkgebiedtoets en validatiegevallen. Het werkgebied gaat als rapport naar PDF of JSON. |
-| 🧭 | **Grotere opdrachten verdelen** | Lex kan een regie over deelgesprekken per deelvraag voorstellen, of subagents inzetten; altijd pas na jouw bevestiging. |
+| Activiteit | Wat Lex doet |
+|---|---|
+| **Vragen over wetgeving** | Antwoordt vanuit de kennisgraaf, met vaste antwoordsjablonen, bronnen uit wat hij werkelijk ophaalde en een controle op elk citaat. Overzichten ("welke artikelen gaan over X?") komen zonder model uit de graaf. |
+| **Werkgebied** (activiteit 1) | Met vraagkaarten leg je naam, aanleiding, doel, analysevraag, praktijkvoorbeeld, juridisch scenario, deelvragen, afbakening, zoekbereik en gebeurtenis vast. |
+| **Bronselectie** | Lex zoekt per deelvraag kernbepalingen en wat eraan hangt; jij neemt op of sluit uit. |
+| **Annoteren** (activiteit 2) | Detectoren bepalen de fragmentgrenzen en de mogelijke klassen, een kleine classifier kiest in de dertien JAS-klassen, en een gerichte reviewer kijkt alleen naar twijfelgevallen. Jij keurt goed, corrigeert of wijst af. |
+| **Begrippen** (activiteit 3a) | Begripskaarten rusten op annotatiepassages, met beoordeling, historie, relaties en opvolging, en gaan als NL-SBB-begrippenkader de graaf in. Een begrip kan generiek worden en boven de werkgebieden staan. |
+| **Afleidingsregels** (activiteit 3b) | Een regel is een eigen object met dragers in de gemarkeerde formuleringen, een afgeleide regeltekst, een poort, narekenen met voorbeelden en open punten voor de interpretatiekeuzes. Lex inventariseert de regels en toetst ze op volledigheid. |
+| **Scenario's en controle** | Juridische scenario's (het pad van één burger of bedrijf), de herleiding van het dossier, de werkgebiedtoets en validatiegevallen. Het werkgebied gaat als rapport naar PDF of JSON. |
+| **Grotere opdrachten verdelen** | Lex kan een regie over deelgesprekken per deelvraag voorstellen, of subagents inzetten; altijd pas na jouw bevestiging. |
 
-### 🧪 In ontwikkeling
+### In ontwikkeling
 
 Achter proefvlaggen, alleen op acceptatie: eigen documenten uploaden en een kennisbank (ADR-019), de
 contenttoets (content toetsen tegen de bron), de werkplaats (zelf skills en agentprofielen maken, ADR-016) en
@@ -129,7 +129,7 @@ relatievoorstellen uit de annotatieketen. Het opstellen van regels door Lex staa
 proef. Externe bronnen (rechtspraak, Kamerstukken, Staatsblad en Staatscourant, kennisgroepen) zet een beheerder
 per connector aan (ADR-013).
 
-### 🔭 Nog niet gebouwd
+### Nog niet gebouwd
 
 De formalisering in RegelSpraak. Wat verder openstaat, houdt [`docs/PLAN.md`](docs/PLAN.md) bij.
 
@@ -286,9 +286,9 @@ het script (zie [`CLAUDE.md`](CLAUDE.md) §*De methode-skills*). De hele ontwikk
 
 ```mermaid
 flowchart LR
-    PR["Pull request"] -->|"poort ✔"| M["merge naar master"]
-    M -->|"automatisch"| ACC["🧪 acceptatie<br/><i>tevens proeftuin</i>"]
-    ACC -->|"tag v* · required reviewer<br/>dezelfde digests"| PRD["🏛️ productie"]
+    PR["Pull request"] -->|"poort groen"| M["merge naar master"]
+    M -->|"automatisch"| ACC["acceptatie<br/><i>tevens proeftuin</i>"]
+    ACC -->|"tag v* · required reviewer<br/>dezelfde digests"| PRD["productie"]
 ```
 
 Twee straten op Azure Container Apps. Een merge naar `master` rolt uit naar **acceptatie**, dat tevens de
@@ -299,17 +299,17 @@ blijft handmatig via `azure-infra.yml`. Het runbook staat in
 
 ## Beveiliging en privacy
 
-- 🔐 **Login.** Gebruikers loggen in op de webapp (Auth.js, bcrypt). TOTP-2FA is optioneel, behalve voor
+- **Login.** Gebruikers loggen in op de webapp (Auth.js, bcrypt). TOTP-2FA is optioneel, behalve voor
   beheer. De BFF praat server-naar-server met een token dat de browser nooit ziet.
-- 👥 **Gesprekken per gebruiker, annotaties gedeeld.** Een gesprek van een ander geeft een 404. Annotaties
+- **Gesprekken per gebruiker, annotaties gedeeld.** Een gesprek van een ander geeft een 404. Annotaties
   en werkgebieden zijn gedeeld; wie wat deed staat in de audit.
-- 🗝️ **Versleuteld at rest.** API-keys van modelprofielen en 2FA-secrets, met dezelfde Fernet-sleutel.
-- 🧱 **Netwerkgrens.** GraphDB draait zonder eigen security en is alleen binnen de Container Apps Environment
+- **Versleuteld at rest.** API-keys van modelprofielen en 2FA-secrets, met dezelfde Fernet-sleutel.
+- **Netwerkgrens.** GraphDB draait zonder eigen security en is alleen binnen de Container Apps Environment
   bereikbaar; `poort` bewaakt dat. De api is alleen op acceptatie publiek.
-- 🌍 **De repo is publiek.** Een CI-guard blokkeert hostnamen, interne IP's en machinenamen.
-- 📦 **Afhankelijkheden en code.** `pip-audit` bij de Python-onderdelen en `npm audit` bij de frontend, Trivy met een
+- **De repo is publiek.** Een CI-guard blokkeert hostnamen, interne IP's en machinenamen.
+- **Afhankelijkheden en code.** `pip-audit` bij de Python-onderdelen en `npm audit` bij de frontend, Trivy met een
   gate op HIGH en CRITICAL op alle images, wekelijks Dependabot, CodeQL en SonarQube Cloud.
-- 🎚️ **Begrensd gebruik.** Een tokenbudget per gebruiker en rol; Lex mag van de api alleen de routes op een vaste
+- **Begrensd gebruik.** Een tokenbudget per gebruiker en rol; Lex mag van de api alleen de routes op een vaste
   lijst aanroepen.
 
 ## Beperkingen
