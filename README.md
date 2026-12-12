@@ -33,6 +33,10 @@ van analysevraag tot annotatie, begrip en afleidingsregel, elk voorstel herleidb
 
 </div>
 
+<p align="center">
+  <img src="docs/beeld/lex-werkplek.png" alt="De werkplek van Lex: links de zijbalk met werkgebieden, annotaties, begrippen en afleidingsregels, rechts het gesprek met voorbeeldvragen en het invoerveld" width="900">
+</p>
+
 ---
 
 > [!NOTE]
