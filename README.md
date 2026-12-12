@@ -87,23 +87,10 @@ uitkomst controleerbaar en herhaalbaar waar het kan.
 
 ## Wat je ermee doet
 
-Alles begint in één gesprek met **Lex**. Wat Lex oplevert – een annotatie, een werkgebied, een bronselectie,
-een begrip, een afleidingsregel, een scenario – opent naast dat gesprek, en jij accordeert, corrigeert of wijst af.
-
-```mermaid
-flowchart LR
-    V(["Vraag<br/>over wetgeving"])
-    W["<b>1</b> · Werkgebied<br/><i>analysevraag, deelvragen</i>"]
-    B["Bronselectie<br/><i>per deelvraag</i>"]
-    A["<b>2</b> · Annoteren<br/><i>13 JAS-klassen</i>"]
-    G["<b>3a</b> · Begrippen<br/><i>NL-SBB</i>"]
-    R["<b>3b</b> · Afleidingsregels"]
-    S["<b>1c / 4a</b> · Scenario<br/>en controle"]
-    J{{"jurist beoordeelt<br/>→ audit"}}
-
-    V -.-> W --> B --> A --> G --> R --> S
-    W & B & A & G & R & S -.-> J
-```
+Alles begint in één gesprek met **Lex**. Je stelt een vraag over wetgeving, of je werkt de methode stap voor stap
+af: een werkgebied afbakenen (activiteit 1), bronnen kiezen per deelvraag, bepalingen annoteren in de JAS-klassen (2),
+begrippen formuleren (3a), afleidingsregels vastleggen (3b) en de analyse toetsen met een juridisch scenario. Wat Lex
+oplevert opent naast het gesprek, en jij accordeert, corrigeert of wijst af; elke beslissing landt in de audit.
 
 ### Gerealiseerd
 
